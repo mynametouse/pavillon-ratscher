@@ -160,7 +160,10 @@ test('on a slope the walls reach into the ground everywhere and no window drowns
     for (const q of w.L)
       if (q.art === 'fenster' || q.art === 'keller') assert.ok(q.z0 > Math.max(w.boden(q.t0), w.boden(q.t1)) + 0.15, `${q.art} above the ground`); // prettier-ignore
   assert.ok(N.grenzen()[0][2] < -0.99 - 0.5, 'below the lowest ground');
-  assert.ok(E.O.some(q => q.art === 'keller'), 'cellar windows down the slope');
+  assert.ok(
+    E.O.some(q => q.art === 'keller'),
+    'cellar windows down the slope'
+  );
   const t = E.O.find(q => q.art === 'tuer');
   assert.ok(E.W[t.wand].boden((t.t0 + t.t1) / 2, -0.5) < t.z0 + 0.15, 'the door is not under the ground');
 });
@@ -187,6 +190,24 @@ test('the three examples: budgets, the front door by the path or the street, the
       }
     }
   }
+});
+
+test('from afar: whole walls with the openings in front of them, few triangles and materials, half-timbering too', () => {
+  let fach = 0;
+  for (let i = 0; i < 90; i++) {
+    const land = ['HE', 'TH', 'NI'][i % 3],
+      { N, E, look } = haus({ grundriss: rechteck(9 + (i % 6), 8 + (i % 4), i * 13.5, (i % 7) * 7.5), traufe: 3 + (i % 3) * 1.4, first: 7.4 + (i % 3) * 1.4, funktion: 'Wohnhaus' }, { land, fein: false }); // prettier-ignore
+    if (look.fachwerk) fach++;
+    assert.ok(N.zahl() <= 500, `house ${i}: ${N.zahl()} triangles`);
+    assert.ok(N.teile.size <= 4, `house ${i}: ${[...N.teile.keys()]}`);
+    // every pane stands in front of the wall it belongs to
+    const t = N.teile.get('glas');
+    for (let k = 0; k < t.pos.length; k += 3) {
+      const aus = Math.max(...E.W.map(w => (t.pos[k] - w.a[0]) * w.n[0] + (t.pos[k + 1] - w.a[1]) * w.n[1]));
+      assert.ok(aus > 0.03 && aus < 0.12, `house ${i}: a pane ${aus.toFixed(3)} m in front`);
+    }
+  }
+  assert.ok(fach >= 5, fach + ' half-timbered houses among ninety');
 });
 
 test('uses in words and codes of the official data', () => {

@@ -4,7 +4,7 @@
 //     paket (may be missing): the property – its ways, terrace and border say where the front door and the garden side are
 //   BAUWAND.plan({ … the same }) → { W: walls, O: openings [{ wand, t0, t1, z0, z1, art, licht }] }   t along the wall from its first corner, z above the house's zero
 // Real openings, no pictures of windows: a wall is cut into strips at the sides of its openings, both sides of a cut have the same corners (no cracks); reveals, frames, sashes,
-// panes and a dark room behind them stand in the opening. fein: false: the same openings with frame and panes only.
+// panes and a dark room behind them stand in the opening. fein: false: whole walls, the same openings as a frame with panes in front of them.
 // Seen from outside a wall runs from left to right (t), z is up, depth (d) goes into the house: d < 0 stands out.
 import { BAUNETZ } from './bau_netz.js';
 import { BAULOOK } from './bau_look.js';
@@ -451,9 +451,9 @@ export const BAUWAND = (() => {
     }
   }
   // half-timbering: a beam on every floor, posts at the corners and beside the openings, rails at their sills and heads, braces next to the corners, rafters on the gable
-  function fachwerk(S, w, L, zs, fein) {
+  function fachwerk(S, w, L, zs) {
     const c = L.fachwerk.farbe,
-      v = fein ? -0.012 : -0.022,
+      v = -0.012,
       b = 0.15,
       Z = [];
     if (!L.fachwerk.ab) Z.push(zs);
@@ -513,17 +513,60 @@ export const BAUWAND = (() => {
       }
       if (w.hoch - w.tiefst < 0.1 && zb === Infinity) balken(sp[0], sp[1], w.hoch - b, w.hoch);
     });
-    // rafters along a gable's edge
-    const ab = Z.length ? Z[0] : Infinity;
+    sparren(S, w, c, Z.length ? Z[0] : Infinity, b, v - 0.004);
+  }
+  // rafters along a gable's edge
+  function sparren(S, w, c, ab, b, v) {
     for (let k = 0; k + 1 < w.O.length; k++) {
       const [ta, ya] = w.O[k],
         [tb, yb] = w.O[k + 1];
       if (tb - ta < 0.3 || abs(yb - ya) < 0.2 || min(ya, yb) < ab) continue;
       const d = b * Math.hypot(1, (yb - ya) / (tb - ta));
-      S.q('holz', [ta, ya - d, v - 0.004], [tb, yb - d, v - 0.004], [tb, yb, v - 0.004], [ta, ya, v - 0.004], c, {
-        u: [0, 0, 1],
-      });
+      S.q('holz', [ta, ya - d, v], [tb, yb - d, v], [tb, yb, v], [ta, ya, v], c, { u: [0, 0, 1] });
     }
+  }
+  // the same from afar, a third of the pieces: posts from the plinth to the roof, beams and the rail under the windows from corner to corner – the windows stand in front of them
+  function fachwerkFern(S, w, L, zs) {
+    const c = L.fachwerk.farbe,
+      v = -0.014,
+      b = 0.16,
+      o1 = { u: [0, 0, 1] },
+      ab = L.fachwerk.ab ? L.eg + L.geschoss - 0.1 : zs,
+      hier = w.L.filter(o => o.z1 > ab + 0.1),
+      T = [b / 2, w.l - b / 2],
+      Z = [];
+    if (ab > w.hoch - 0.9) return;
+    for (const o of hier) for (const t of [o.t0 - b / 2, o.t1 + b / 2]) if (T.every(p => abs(p - t) > b)) T.push(t);
+    T.sort((p, q) => p - q);
+    const frei = (l, r) => !hier.some(o => o.t0 < r - 0.02 && o.t1 > l + 0.02);
+    for (let k = 0, n = T.length; k + 1 < n; k++) {
+      const m = frei(T[k] + b / 2, T[k + 1] - b / 2) ? Math.round((T[k + 1] - T[k]) / 1.35) : 0;
+      for (let i = 1; i < m; i++) T.push(T[k] + ((T[k + 1] - T[k]) * i) / m);
+    }
+    T.sort((p, q) => p - q);
+    for (const t of T) {
+      const [p, q] = [t - b / 2, t + b / 2];
+      if (min(w.oben(p), w.oben(q)) > ab + 0.4) S.q('holz', [p, ab, v], [q, ab, v], [q, w.oben(q), v], [p, w.oben(p), v], c, o1); // prettier-ignore
+    }
+    for (let y = ab; y < w.hoch - 0.9; y = Z.length === 1 && !L.fachwerk.ab ? L.eg + L.geschoss - 0.1 : y + L.geschoss) Z.push(y); // prettier-ignore
+    const R = new Set(hier.filter(o => o.art === 'fenster' && o.z0 - b > ab + b).map(o => Math.round((o.z0 - b) * 10) / 10)); // prettier-ignore
+    for (const y of [...Z, ...R]) {
+      const x = w.spanne(y + b);
+      if (x) S.vorn('holz', x[0], x[1], y, y + b, v, c, o1);
+    }
+    // braces at the corners
+    Z.forEach((za, k) => {
+      for (const s of [1, -1]) {
+        const [l, r] = s > 0 ? [T[0] + b / 2, T[1] - b / 2] : [T[T.length - 2] + b / 2, T[T.length - 1] - b / 2],
+          h = min(k + 1 < Z.length ? Z[k + 1] : Infinity, w.oben(l), w.oben(r)),
+          [x0, x1] = s > 0 ? [r, l] : [l, r],
+          B = 0.17 * s;
+        if (r - l < 0.55 || h < za + 1.8 || !frei(l, r)) continue;
+        const V = [[x0 - B, za + b, v], [x0, za + b, v], [x1 + B, h - 0.02, v], [x1, h - 0.02, v]]; // prettier-ignore
+        S.q('holz', ...(s > 0 ? V : [V[1], V[0], V[3], V[2]]), c, o1);
+      }
+    });
+    sparren(S, w, c, ab, b, v - 0.004);
   }
   // a balcony in front of a French window upstairs: slab, rail of bars, or a parapet on a plain house
   function balkon(S, w, L, o, fein) {
@@ -600,27 +643,28 @@ export const BAUWAND = (() => {
     if (L.art === 'garage') S.kasten('lack', (t0 + t1) / 2 - 0.09, (t0 + t1) / 2 + 0.09, z0 + 0.72, z0 + 0.75, D - 0.03, D, f('#3a3c3e')); // prettier-ignore
   }
 
-  // the same opening for a house across the street: no reveals – frame or leaf stand behind the wall, a hand wider than the hole, so that no gap shows from any side
-  function einfach(S, L, o) {
+  // the same opening for a house across the street: the wall behind it stays whole, frame and panes stand three centimetres in front of it (from afar nobody can tell),
+  // the shade of the lintel lies on their upper edge
+  function einfach(S, L, o, vor = 0) {
     const { t0, t1, z0, z1 } = o,
-      D = 0.09,
-      u = 0.13,
+      D = vor - 0.03,
       b = t1 - t0,
       c = o.farbe || L.tuer,
-      flaechig = (stoff, d, farbe) => S.vorn(stoff, t0 - u, t1 + u, z0 - u, z1 + u, d, farbe);
-    if (o.art === 'tor')
-      return flaechig(L.art === 'scheune' ? 'holz' : 'lack', L.art === 'scheune' ? 0.05 : 0.12, L.tor);
-    if (o.art === 'luke' || o.art === 'bretter') return flaechig('holz', 0.05, o.art === 'luke' ? L.tor : c);
+      blatt = (stoff, farbe) => S.vorn(stoff, t0, t1, z0, z1, D, [farbe, farbe, mal(farbe, 0.62), mal(farbe, 0.62)]);
+    if (o.art === 'tor') return blatt(L.art === 'scheune' ? 'holz' : 'lack', L.tor);
+    if (o.art === 'luke' || o.art === 'bretter') return blatt('holz', o.art === 'luke' ? L.tor : c);
     if (o.art === 'tuer') {
-      flaechig('lack', D, c);
-      return S.vorn('glas', t0 + 0.2, t1 - 0.2, z0 + (z1 - z0) * 0.55, z1 - 0.15, D - 0.014, LAMPE);
+      blatt('lack', c);
+      return S.vorn('glas', t0 + 0.2, t1 - 0.2, z0 + (z1 - z0) * 0.55, z1 - 0.15, D - 0.016, LAMPE);
     }
     const r = b < 0.8 ? 0.07 : 0.09,
       n = b > 1.9 ? 3 : b > 0.92 ? 2 : 1,
       yo = z1 - r - (L.rollladen && o.roll ? (z1 - z0) * o.roll : 0),
-      k = (b - r) / n;
-    flaechig('lack', D, L.rahmen);
-    for (let i = 0; i < n; i++) S.vorn('glas', t0 + i * k + r, t0 + (i + 1) * k, z0 + r, yo, D - 0.014, o.licht ? [-0.8, -0.56, -0.28] : [1, 1, 1]); // prettier-ignore
+      k = (b - r) / n,
+      h = 0.75 + ((t0 * 7.3 + z0 * 3.1 + (L.saat % 97) / 97) % 1) * 0.9, // (each pane mirrors a little more or less: curtains, a window ajar)
+      pane = o.licht ? [-0.8, -0.56, -0.28] : [h * 0.95, h, h * 1.07];
+    blatt('lack', L.rahmen);
+    for (let i = 0; i < n; i++) S.vorn('glas', t0 + i * k + r, t0 + (i + 1) * k, z0 + r, yo, D - 0.016, pane);
   }
 
   // ---------------- a whole house ----------------
@@ -631,6 +675,7 @@ export const BAUWAND = (() => {
       tief = min(...E.W.map(w => w.gmin)) - 0.6,
       zs = L.sockel.hoehe,
       sockelAus = fein && zs > 0.1 ? 0.022 : 0,
+      sockelStoff = !fein && L.sockel.stoff === 'stein' ? 'putz' : L.sockel.stoff, // (from afar one material less)
       traufe = o.traufe,
       gewaechs = L.art === 'gewaechshaus';
     // the plinth stands out: the outline a little wider, its corners mitred
@@ -644,7 +689,8 @@ export const BAUWAND = (() => {
       if (w.l < 0.03) continue;
       const S = flaeche(N, w, z0),
         i = w.i,
-        O = w.L;
+        O = w.L,
+        loch = fein ? O : []; // (a simple wall has no holes, its windows stand in front of it)
       // dirt towards the ground, a shade under the eaves
       const schmutz = (t, y) => {
           const g = y - w.boden(t, 0),
@@ -664,7 +710,7 @@ export const BAUWAND = (() => {
         }
         if (w.hoch - zg < 0.8) zg = Infinity;
       }
-      const stufenZ = fein ? [zs + 0.55, zs + 0.18, traufe - 0.5] : [],
+      const stufenZ = fein ? [zs + 0.55, zs + 0.18, traufe - 0.5] : [zs + 0.7, traufe - 0.6],
         aus = GB && zg < Infinity ? -0.04 : 0,
         fuge = [];
       // plinth
@@ -677,9 +723,9 @@ export const BAUWAND = (() => {
         v.O = w.O.map(([t, y]) => [t * k, max(y, zs + 1)]);
         v.oben = () => 1e6;
         const V = flaeche(N, v, z0),
-          LO = O.map(q => ({ ...q, t0: q.t0 - dt, t1: q.t1 - dt }));
-        const R = band(N, v, z0, { stoff: L.sockel.stoff, za: tief, zb: zs, ton: (t, y) => mal(L.sockel.farbe, 1 - 0.25 * exp(-max(0, y - w.boden(t, 0)) / 0.25)), L: LO }); // prettier-ignore
-        for (const r of R) laibung(N, V, L.sockel.stoff, r, 0, TIEFE + sockelAus, mal(L.sockel.farbe, 0.85), { ohne: (r.o.z0 < tief + 0.01 ? 'u' : '') + (r.o.z1 > zs - 1e-3 ? 'o' : '') }); // prettier-ignore
+          LO = loch.map(q => ({ ...q, t0: q.t0 - dt, t1: q.t1 - dt }));
+        const R = band(N, v, z0, { stoff: sockelStoff, za: tief, zb: zs, ton: (t, y) => mal(L.sockel.farbe, 1 - 0.25 * exp(-max(0, y - w.boden(t, 0)) / 0.25)), L: LO }); // prettier-ignore
+        for (const r of R) laibung(N, V, sockelStoff, r, 0, TIEFE + sockelAus, mal(L.sockel.farbe, 0.85), { ohne: (r.o.z0 < tief + 0.01 ? 'u' : '') + (r.o.z1 > zs - 1e-3 ? 'o' : '') }); // prettier-ignore
         // its upper edge, sloping a little; open where a door goes through
         if (sockelAus) {
           const X = [0, w.l];
@@ -687,15 +733,15 @@ export const BAUWAND = (() => {
           X.sort((p, q) => p - q);
           for (let j = 0; j + 1 < X.length; j += 2) {
             const g = t => (t <= 0 ? [a[0], a[1], z0 + zs] : t >= w.l ? [b[0], b[1], z0 + zs] : S.p(t, zs, -sockelAus));
-            N.viereck(L.sockel.stoff, g(X[j]), g(X[j + 1]), S.p(X[j + 1], zs, 0), S.p(X[j], zs, 0), { farbe: mal(L.sockel.farbe, 0.95) }); // prettier-ignore
+            N.viereck(sockelStoff, g(X[j]), g(X[j + 1]), S.p(X[j + 1], zs, 0), S.p(X[j], zs, 0), { farbe: mal(L.sockel.farbe, 0.95) }); // prettier-ignore
           }
         }
       }
       // the wall, the gable above it
-      const alles = band(N, w, z0, { stoff: L.wand.stoff, za: zs > 0.02 ? zs : tief, zb: min(zg, 1e5), ton: ton(L.wand.farbe), L: O, stufen: stufenZ }); // prettier-ignore
+      const alles = band(N, w, z0, { stoff: L.wand.stoff, za: zs > 0.02 ? zs : tief, zb: min(zg, 1e5), ton: ton(L.wand.farbe), L: loch, stufen: stufenZ }); // prettier-ignore
       for (const r of alles) fuge.push([r, L.wand.stoff, L.wand.farbe, 0]);
       if (zg < Infinity) {
-        const G = band(N, w, z0, { stoff: GB.stoff, za: zg, zb: 1e5, d: aus, ton: ton(GB.farbe), L: O });
+        const G = band(N, w, z0, { stoff: GB.stoff, za: zg, zb: 1e5, d: aus, ton: ton(GB.farbe), L: loch });
         for (const r of G) fuge.push([r, GB.stoff, GB.farbe, aus]);
         // the drip edge under the skin
         const X = w.spanne(zg);
@@ -716,11 +762,11 @@ export const BAUWAND = (() => {
         }
         continue;
       }
-      if (L.fachwerk) fachwerk(S, w, L, zs, fein);
+      if (L.fachwerk) (fein ? fachwerk : fachwerkFern)(S, w, L, zs);
       // what stands in the openings and beside them
       for (const q of O) {
         const vor = q.z0 > zg ? aus : 0;
-        if (!fein) einfach(S, L, q);
+        if (!fein) einfach(S, L, q, vor);
         else if (q.art === 'tor') tor(S, w, L, q, vor);
         else if (q.art === 'tuer' || q.art === 'bretter') tuerFein(N, S, w, L, q, z);
         else if (q.art === 'luke') {

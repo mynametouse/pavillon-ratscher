@@ -1,7 +1,8 @@
 // ===================== bau3d: the materials of walls, windows and doors (WANDSTOFF) =====================
 // A wall's colour stands at its corners as it shall look in white light; the pictures of the website are divided by their mean here, so that only their pattern is left.
 //   putz, holz, klinker, schiefer, blech, stein   surfaces      lack      painted wood, metal, plastic (no picture)
-//   glas     a pane that mirrors the sky, opaque      zimmer   the room behind the panes of a detailed house      scheibe   the pane in front of it: only what it mirrors
+//   glas     a pane that mirrors the sky, opaque; partly a grey of its own, for seen from above it mirrors the ground and would be a black hole
+//   zimmer   the room behind the panes of a detailed house      scheibe   the pane in front of it: only what it mirrors
 //   In glas and zimmer a colour below zero ([-1, -0.8, -0.5]) is a light of that colour, on in the evening (S.zeit({ nacht })) – so lit and dark windows are one mesh.
 // klinker has no picture on the website: bricks 24 × 7.1 cm with joints of 1.2 cm, reckoned when the first brick house comes (2 × 2 m, some thirty milliseconds).
 export const WANDSTOFF = (() => {
@@ -160,7 +161,7 @@ export const WANDSTOFF = (() => {
     glas: {
       schatten: false,
       mach: (S, THREE) =>
-        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.13, 0.15, 0.17), roughness: 0.06, metalness: 1, envMapIntensity: 1.1 }), 0.9), // prettier-ignore
+        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1 }), 0.9), // prettier-ignore
     },
     zimmer: {
       schatten: false,
