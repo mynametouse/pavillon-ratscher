@@ -31,5 +31,13 @@ with lib.browser() as b:
         pg.evaluate("PROBE.S.licht('daemmerung')"); abend = pg.evaluate(BILD); pg.screenshot(path=os.path.join(OUT, n + '-abend.png'))
         ck(f'{n}: in the evening it is darker', sum(abend['m']) < sum(tag['m']), f"{tag['m']} {abend['m']}")
         ck(f'{n}: nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
+    # a place the way the open services describe it (made up, without any network): every house of the packet stands there, with the roof it really has
+    if len(nur) != 1:
+        pg.goto(f'http://localhost:{port}/planer/probe/bau3d.html?ort=muster&still=1&leiste=0', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=90000)
+        z = pg.evaluate('PROBE.bild()'); print('muster', json.dumps(z), 'made in', pg.evaluate('PROBE.ms'), 'ms'); pg.screenshot(path=os.path.join(OUT, 'muster.png'))
+        ck('a place from the services: at most 150 draw calls, 400 000 triangles', z['rufe'] <= 150 and z['dreiecke'] <= 400000, json.dumps(z))
+        H = pg.evaluate("(P => ({ soll: P.bestand.filter(d => d.typ === 'haus').map(d => [d.id, d.first]), flaechen: [...P.bestand, ...P.umgebung.haeuser].filter(d => d.flaechen).length }))(PROBE.paket)")
+        ist = pg.evaluate("Object.fromEntries([...PROBE.B.dinge].filter(([, o]) => o.userData.typ === 'haus').map(([k, o]) => [k, new PROBE.THREE.Box3().setFromObject(o).max.y - o.userData.fuss]))")
+        ck('… its houses are as high as the services say', H['flaechen'] >= 3 and all(k in ist and f - 0.2 < ist[k] < f + 2.2 for k, f in H['soll']), json.dumps([H, ist]))
     ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
     ck.errors(errs); ck.done()

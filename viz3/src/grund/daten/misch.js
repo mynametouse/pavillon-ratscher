@@ -437,12 +437,13 @@ export const MISCH = (() => {
       ...gut((haeuser || []).map(d => ({ ...d, typ: 'haus' }))),
       ...alle.flat().filter(d => d.typ === 'haus'),
     ]) {
-      const G = { umriss: h.grundriss },
+      const flach = d => ({ umriss: d.grundriss, loecher: d.loecher }), // (a court is no part of the house)
+        G = flach(h),
         K = kasten(h.grundriss);
       let summe = 0,
         meist = [0];
       for (const a of H) {
-        const g = a.quelle === h.quelle || getrennt(kasten(a.grundriss), K) ? 0 : gemeinsam(G, { umriss: a.grundriss });
+        const g = a.quelle === h.quelle || getrennt(kasten(a.grundriss), K) ? 0 : gemeinsam(G, flach(a));
         summe += g;
         if (g > meist[0]) meist = [g, a];
       }

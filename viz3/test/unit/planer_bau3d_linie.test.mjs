@@ -192,6 +192,28 @@ const REIHE = [
   frei = (N, x0, x1) => ecken(N, eben).filter(p => p.x > x0 && p.x < x1 && p.ueber > 0.06).length,
   mit = (bestand, mehr = {}) => ({ ...H(), paket: { ort: {}, bestand, umgebung: {} }, ...mehr });
 const WEG = { id: 'w', typ: 'weg', linie: [[8, -6], [8, 6]], breite: 1.2 }; // prettier-ignore
+test('a cut hedge is closed down to the ground on both sides: no light falls through under it', () => {
+  for (const [art, h] of [['hainbuche', eben], ['liguster', hang], ['thuja', eben]]) {
+    const d = { id: 'h', typ: 'hecke', art, linie: [[0, 0], [6, 0]], hoehe: 1.8, breite: 0.8 }, // prettier-ignore
+      N = L.netz(d, H(h)),
+      t = [...N.teile].find(([k]) => k.startsWith('linie-blatt'))[1];
+    // looked at from the side, a hand above the ground and a hand below: at every place along the hedge there is a face on its left and one on its right side
+    for (const seite of [1, -1])
+      for (const ueber of [0.07, -0.1])
+        for (let x = 0.6; x < 5.5; x += 0.7) {
+          let da = false;
+          for (let i = 0; i < t.idx.length && !da; i += 3) {
+            const q = [0, 1, 2].map(k => [0, 1, 2].map(c => t.pos[t.idx[i + k] * 3 + c]));
+            if (q.some(v => v[1] * seite < 0.15)) continue;
+            const z = h(x, q[0][1]) + ueber,
+              s = (a, b) => (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]),
+              v = [s(q[0], q[1]), s(q[1], q[2]), s(q[2], q[0])];
+            da = v.every(w => w >= 0) || v.every(w => w <= 0);
+          }
+          assert.ok(da, `${art}, side ${seite}, ${ueber} m, at ${x.toFixed(1)}`);
+        }
+  }
+});
 test('a way that crosses a fence, a hedge or a wall has an opening there', () => {
   for (const [typ, art] of [['zaun', 'draht'], ['zaun', 'latten'], ['zaun', 'stabmatte'], ['hecke', 'hainbuche'], ['hecke', 'wild'], ['mauer', 'trocken'], ['mauer', 'putz']]) // prettier-ignore
     for (const fein of [true, false]) {
