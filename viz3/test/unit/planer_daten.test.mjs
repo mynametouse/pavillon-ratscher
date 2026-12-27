@@ -212,3 +212,18 @@ test('a wall that holds a slope ends a little above the upper ground', () => {
     d
   );
 });
+
+test('a wall around a basin is its rim, not a wall to look over', () => {
+  const becken = { typ: 'wasser', umriss: [[-6, -4], [6, -4], [6, 4], [-6, 4]] }, // prettier-ignore
+    rand = [[-6.3, -4.3], [6.3, -4.3], [6.3, 4.3], [-6.3, 4.3], [-6.3, -4.3]]; // prettier-ignore
+  const a = PASSEND.amWasser({ typ: 'mauer', linie: rand, hoehe: 1.2, hoeheGeschaetzt: true }, [becken]);
+  assert.deepEqual([a.hoehe, a.hoeheGeschaetzt], [0.45, true]);
+  // measured, or only passing by, or no wall: as it was
+  const quer = [[-30, 5], [30, 5]]; // prettier-ignore
+  for (const d of [
+    { typ: 'mauer', linie: rand, hoehe: 1.2 },
+    { typ: 'mauer', linie: quer, hoehe: 1.2, hoeheGeschaetzt: true },
+    { typ: 'zaun', linie: rand, hoehe: 1.2, hoeheGeschaetzt: true },
+  ])
+    assert.equal(PASSEND.amWasser(d, [becken]), d);
+});

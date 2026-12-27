@@ -85,10 +85,10 @@ export const DATEN = (() => {
         }
       );
       const boden = G.gelaende ? GRUND.hoehe({ gelaende: G.gelaende }) : () => 0;
-      bestand.forEach(
-        (d, i) => (bestand[i] = d.typ === 'haus' ? PASSEND.aufBoden(d, boden) : PASSEND.amHang(d, boden))
-      );
-      umgebung.linien = umgebung.linien.map(d => PASSEND.amHang(d, boden));
+      const wasser = [...umgebung.wasser, ...bestand.filter(d => d.typ === 'wasser')],
+        linie = d => PASSEND.amWasser(PASSEND.amHang(d, boden), wasser);
+      bestand.forEach((d, i) => (bestand[i] = d.typ === 'haus' ? PASSEND.aufBoden(d, boden) : linie(d)));
+      umgebung.linien = umgebung.linien.map(linie);
       // what stands around needs its true faces only where its kind of roof does not tell them
       umgebung.haeuser = umgebung.haeuser.map(({ kennung, neigung, ...h }) => {
         if (h.flaechen && HAEUSER.einfach(h)) delete h.flaechen;
