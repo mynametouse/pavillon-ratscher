@@ -1,10 +1,12 @@
 // ===================== planer: „Das habe ich gefunden“ – the page's third step (FUNDE) =====================
 // Everything found on the property lies on the aerial photo; the person says what is right, puts right what is not and sets what is missing (docs/planer/baeume.md).
-//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, monat?, finde? }) → { paket(), suche(), weg() }
+//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, weiter?, fuss? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), weg() }
 //     el      the place of the panel (some 320 px wide, as high as the window); everything else is drawn on the map
 //     karte   grund/karte (or musterkarte.js): .schicht, .aufBild, .vomBild, .zeige, .bild, .el
 //     paket   grund_schema.js: ort, grenze, what the services found in bestand and umgebung
-//     bild    the photo as pixels, when it is there already; else karte.bild is asked for the border and 15 m around it
+//     bild    the photo as pixels, when it is there already; else karte.bild is asked for the border and 15 m around it (foto: FUNDE.foto(karte, paket), asked for earlier)
+//     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
+//     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
 // What the list does: funde_rein.js (pure). How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
 // a tool stays in the hand until Esc. Enter: right, on to the next uncertain one; Entf: away, on to the next; Strg+Z, Strg+Y; arrows push by 10 cm (Umschalt: 1 m).
 import { GRUNDGEO } from '../grund_geo.js';
@@ -67,6 +69,26 @@ export const FUNDE = (() => {
   function stil() {
     if (document.getElementById('gp-fu-stil')) return;
     document.head.append(h('style', { id: 'gp-fu-stil' }, FUNDESTIL));
+  }
+
+  // the photo of a property and what lies around it, true colour and infrared, both on their way at once: { bild, rot } promises (null: there is none)
+  function fotografiere(karte, paket) {
+    const K = GBFORM.kasten(paket.grenze),
+      frage = {
+        ort: paket.ort,
+        kasten: [K[0] - UM, K[2] - UM, K[1] + UM, K[3] + UM],
+        // 20 cm is what the states photograph; a very large property is looked at more coarsely
+        mProPx: Math.max(0.2, Math.max(K[1] - K[0], K[3] - K[2]) / 1500),
+      },
+      hole = async f => {
+        try {
+          return await karte.bild(f);
+        } catch (e) {
+          console.info('planer: no photo:', String((e && e.message) || e));
+          return null;
+        }
+      };
+    return { bild: hole(frage), rot: hole({ ...frage, infrarot: true }) };
   }
 
   function baue(el, karte, paket, o = {}) {
@@ -468,9 +490,17 @@ export const FUNDE = (() => {
       dazu = h('section', { class: 'gp-fu-dazu' }, tipp, wz),
       bZur = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'zurueck', 'aria-label': T('Rückgängig'), title: T('Rückgängig (Strg+Z)'), onclick: () => schritt(-1) }), // prettier-ignore
       bVor = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'vor', 'aria-label': T('Wiederholen'), title: T('Wiederholen (Strg+Y)'), onclick: () => schritt(1) }), // prettier-ignore
-      bWeiter = h('button', { type: 'button', class: 'gp-fu-k voll gp-fu-weiter', 'data-tu': 'weiter', onclick: weiter }, T('Weiter')), // prettier-ignore
+      bWeiter = h('button', { type: 'button', class: 'gp-fu-k voll gp-fu-weiter', 'data-tu': 'weiter', onclick: weiter }, o.weiter || T('Weiter')), // prettier-ignore
       bleibt = h('p', {}),
-      unten = h('footer', { class: 'gp-fu-unten' }, h('div', { class: 'gp-fu-schritt' }, bZur, bVor, bWeiter), bleibt),
+      notizEl = h('p', { class: 'gp-fu-notiz', role: 'status', hidden: true }),
+      unten = h(
+        'footer',
+        { class: 'gp-fu-unten' },
+        notizEl,
+        h('div', { class: 'gp-fu-schritt' }, bZur, bVor, bWeiter),
+        bleibt,
+        ...(o.fuss || [])
+      ),
       leiste = h('div', { class: 'gp-fu' }, kopf, karteEl, dazu, unten);
     bZur.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></svg>';
@@ -612,7 +642,6 @@ export const FUNDE = (() => {
       tipp.classList.toggle('leise', !!w);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;
-      bWeiter.disabled = sucht;
       bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere bleibt weg.') : T('Die {n} Unsicheren bleiben weg.', { n: n.offen }); // prettier-ignore
       bleibt.hidden = sucht || !n.offen;
       ebene.neu();
@@ -929,32 +958,18 @@ export const FUNDE = (() => {
     const atem = () => new Promise(r => setTimeout(r, 40)), // (the page shows what it is doing before it is busy)
       monat = s => +(/^\d{4}-(\d\d)/.exec(String(s || '')) || [])[1] || undefined;
     const hoechstens = (p, s) => Promise.race([p, new Promise(r => setTimeout(r, s * 1000, null))]);
-    const hole = async frage1 => {
-      try {
-        return await karte.bild(frage1);
-      } catch (e) {
-        console.info('planer: no photo:', String((e && e.message) || e));
-        return null;
-      }
-    };
     async function suche() {
       if (sucht && !erste) return;
+      const foto = erste && o.foto; // (asked for already, while the services were)
       erste = false;
       sucht = true;
       ausfall = '';
       neu();
-      const K = GBFORM.kasten(G),
-        frage1 = {
-          ort,
-          kasten: [K[0] - UM, K[2] - UM, K[1] + UM, K[3] + UM],
-          // 20 cm is what the states photograph; a very large property is looked at more coarsely
-          mProPx: Math.max(0.2, Math.max(K[1] - K[0], K[3] - K[2]) / 1500),
-        },
-        rot = o.bild ? null : hole({ ...frage1, infrarot: true });
+      const F0 = o.bild ? { bild: o.bild } : foto || fotografiere(karte, paket);
       try {
-        bild = o.bild || (await hoechstens(hole(frage1), WARTE));
+        bild = await hoechstens(Promise.resolve(F0.bild), WARTE);
         if (!bild) throw new Error('no picture');
-        const cir = bild.infrarot || (rot && (await hoechstens(rot, ROT)));
+        const cir = bild.infrarot || (F0.rot && ((await hoechstens(F0.rot, ROT)) || {}).data);
         await atem();
         if (aus) return;
         const haeuser = [...Z.dinge, ...((paket.umgebung && paket.umgebung.haeuser) || [])].filter(d => d.grundriss),
@@ -980,6 +995,16 @@ export const FUNDE = (() => {
       paket: () => Z.paket(),
       gesucht,
       suche,
+      dazu(spaeter) {
+        if (aus) return;
+        Z.dazu(spaeter);
+        neu();
+      },
+      notiz(satz, laeuft) {
+        notizEl.hidden = !satz;
+        notizEl.classList.toggle('laeuft', !!laeuft);
+        notizEl.textContent = satz || '';
+      },
       waehle, // (for tests, and for whoever wants to point at something)
       zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {
@@ -992,5 +1017,5 @@ export const FUNDE = (() => {
       },
     };
   }
-  return { baue };
+  return { baue, foto: fotografiere, stil };
 })();

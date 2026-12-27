@@ -3,10 +3,11 @@
 //   .matte .gitter .bretter .weide (N, Z, P, H, k)            welded mesh panels, wrought iron, boards, posts with wires
 //   .ziegel .beton .putz .gabione (N, Z, P, H, k)             walls in level steps on a slope
 //   .schlicht(N, typ, Z, P, H)                                anything seen from far: a few triangles a metre, a picture for the rest
-//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .fuss(N, stoff, P, b, hoehe, { uv, farbe })   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
+//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .fuss(N, stoff, P, b, hoehe, { uv, farbe })   .saumlaub(part)   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
 //   Z: as BAULINIE.sorte(d) says (hoehe, breite, art …), P: the line [[x, y, corner?] …], k: a seed
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
+import { BODENSTOFFE } from './bau_boden_stoff.js';
 export const BAULINTEILE = (() => {
   const { farbe, mal } = BAUNETZ,
     { max, min, hypot, floor, ceil, round, abs, sin, cos, sqrt, PI } = Math;
@@ -59,45 +60,70 @@ export const BAULINTEILE = (() => {
       return quer(q[0], q[1], q[2], q[3]);
     };
   }
-  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends
+  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends; downwards it stands back behind the leaves
   function fuss(N, stoff, P, b, hoehe, { uv, farbe: f }) {
     const W = weg(P),
-      r = b / 2 - 0.07,
-      n = max(1, ceil(W.G / 0.9)),
-      ort = (i, s) => {
-        const q = W.at(0.06 + ((W.G - 0.12) * i) / n);
-        return [q.x + q.nx * s * r, q.y + q.ny * s * r];
+      n = max(1, ceil(W.G / 0.45)),
+      ring = (r, e, k) => {
+        const R = [];
+        for (const s of [-1, 1])
+          for (let j = 0; j <= n; j++) {
+            const i = s < 0 ? j : n - j,
+              q = W.at(e + ((W.G - 2 * e) * i) / n),
+              v = s * (r - k * rnd(i, s));
+            R.push([q.x + q.nx * v, q.y + q.ny * v]);
+          }
+        return R;
       },
-      R = [];
-    for (let i = 0; i <= n; i++) R.push(ort(i, -1));
-    for (let i = n; i >= 0; i--) R.push(ort(i, 1));
-    R.forEach((a, i) => {
-      const c = R[(i + 1) % R.length],
-        [za, zc] = [hoehe(...a), hoehe(...c)];
-      N.viereck(stoff, [...a, za - 0.3], [...c, zc - 0.3], [...c, zc + 0.24], [...a, za + 0.24], { uv: [uv, uv, uv, uv], farbe: f }); // prettier-ignore
+      oben = ring(b / 2 - 0.07, 0.06, 0),
+      unten = ring(max(0.03, b / 2 - 0.19), min(0.2, W.G / 3), min(0.05, b / 8));
+    oben.forEach((a, i) => {
+      const j = (i + 1) % oben.length,
+        [c, d, e] = [oben[j], unten[j], unten[i]],
+        o = { uv: [uv, uv, uv, uv], farbe: f };
+      N.viereck(stoff, [...e, hoehe(...e) - 0.02], [...d, hoehe(...d) - 0.02], [...c, hoehe(...c) + 0.24], [...a, hoehe(...a) + 0.24], o); // prettier-ignore
+      N.viereck(stoff, [...e, hoehe(...e) - 0.3], [...d, hoehe(...d) - 0.3], [...d, hoehe(...d) - 0.02], [...e, hoehe(...e) - 0.02], o); // prettier-ignore
     });
   }
-  // the bare earth a hedge stands in: a little dome whose edges dip into the ground
+  // the maker's leaves end a hand above the ground: his part and the lowest of them once more, a hand further down
+  function saumlaub(p) {
+    const q = { ...p, pos: [...p.pos], nor: [...p.nor], uv: [...p.uv], c: [...p.c], tri: [...p.tri] };
+    for (let i = 0; i < p.tri.length; i += 3) {
+      const D = [p.tri[i], p.tri[i + 1], p.tri[i + 2]],
+        z = min(...D.map(k => p.pos[k * 3 + 2]));
+      if (z < 0.1 || z > 0.36) continue;
+      for (const k of D) {
+        q.tri.push(q.pos.length / 3);
+        q.pos.push(p.pos[k * 3], p.pos[k * 3 + 1], p.pos[k * 3 + 2] - 0.19);
+        q.nor.push(p.nor[k * 3], p.nor[k * 3 + 1], p.nor[k * 3 + 2]);
+        q.uv.push(p.uv[k * 2], p.uv[k * 2 + 1]);
+        for (const c of [0, 1, 2]) q.c.push(p.c[k * 3 + c] * 0.8); // (less light comes down there)
+      }
+    }
+    return q;
+  }
+  // the bare earth a hedge stands in: the soil of the beds (bau_boden_stoff.js). It frays towards its edge – the second number of its colour is the way there in metres
   function erdstreifen(N, P, b, hoehe) {
     const W = weg(P),
-      n = max(1, ceil(W.G / 0.7)),
-      t = N.teil('linie-erde'),
-      k = t.pos.length / 3,
-      R = [-0.5, -0.32, 0, 0.32, 0.5],
-      Z = [-0.05, 0.025, 0.05, 0.025, -0.05];
-    for (let i = 0; i <= n; i++) {
-      const q = W.at((W.G * i) / n);
-      R.forEach((r, j) => {
-        const v = r * b * (0.93 + 0.14 * rnd(i, j)),
+      e = 0.15,
+      r = b / 2 + 0.12,
+      n = max(1, ceil((W.G - 0.5) / 0.7)),
+      S = [-e, ...(W.G < 0.8 ? [W.G / 2] : Array.from({ length: n + 1 }, (_, i) => 0.25 + ((W.G - 0.5) * i) / n)), W.G + e], // prettier-ignore
+      t = N.teil('erde'),
+      k = t.pos.length / 3;
+    S.forEach((s, i) => {
+      const q = W.at(s);
+      [-1, -0.45, 0, 0.45, 1].forEach((c, j) => {
+        const v = c * r * (0.93 + 0.07 * rnd(i, j)),
           x = q.x + q.nx * v,
           y = q.y + q.ny * v;
-        t.pos.push(x, y, hoehe(x, y) + Z[j]);
-        t.nor.push(q.nx * r * 0.4, q.ny * r * 0.4, 0.95);
+        t.pos.push(x, y, hoehe(x, y) + 0.05 - 0.03 * abs(c));
+        t.nor.push(q.nx * c * 0.2, q.ny * c * 0.2, 0.98);
         t.uv.push(x, y);
-        t.col.push(0.13, 0.15, 0.11); // (the picture is of orange needles)
+        t.col.push(0.9, abs(c) === 1 ? 0 : min(r - abs(v), s + e, W.G + e - s), 1);
       });
-    }
-    for (let i = 0; i < n; i++)
+    });
+    for (let i = 0; i < S.length - 1; i++)
       for (let j = 0; j < 4; j++) {
         const a = k + i * 5 + j;
         t.idx.push(a, a + 5, a + 6, a, a + 6, a + 1);
@@ -896,7 +922,7 @@ export const BAULINTEILE = (() => {
     'linie-holz': { tex: 'deck', kachel: [1, 1], rau: 1.25, glanz: 0.75 },
     'linie-rinde': { tex: 'bark', kachel: [1, 1], rau: 1.1, relief: 1.1, glanz: 0.75 },
     'linie-stein': { tex: 'flagstone', kachel: [1.5, 1.5], rau: 1.3, relief: 1.1, glanz: 0.75 },
-    'linie-erde': { tex: 'forestfloor', kachel: [3, 3], rau: 1.1, schatten: false },
+    erde: BODENSTOFFE.erde,
     'linie-beton': { tex: 'concrete', kachel: [2, 2], rau: 1.1, glanz: 0.8 },
     'linie-putz': { tex: 'plaster_ext', kachel: [2, 2], glanz: 0.9 },
     'linie-schotter': { tex: 'gravel', kachel: [7.5, 7.5], relief: 1.8, glanz: 0.8 },
@@ -947,5 +973,5 @@ export const BAULINTEILE = (() => {
       },
     },
   };
-  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
+  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, saumlaub, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
 })();

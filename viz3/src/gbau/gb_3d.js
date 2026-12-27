@@ -1721,6 +1721,7 @@ export const GB3D = (() => {
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
       if (it.typ === 'werkschuppen' && /^(dach_|schal$|wgsteg$)/.test(e.m)) m.userData.dachhaut = true; // v25-werkstatt: opened while one furnishes it
+      if (it.typ === 'werkschuppen' && e.m === 'wgsteg') m.userData.lichtplatte = true; // V53: it glows when somebody works in there after dark (gg/gg_werk_licht.js)
       if (it.typ === 'werkschuppen' && /^(fassV|fassH|werk_osb|glas|trim)$/.test(e.m)) m.userData.wandhaut = true; // v44-werk: … and its walls, while one watches the work in it
       if (it.typ === 'werkschuppen' && e.m === 'holz') {
         m.userData.geruest = true; // … posts and rafters only as long as they stand before the camera

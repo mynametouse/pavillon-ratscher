@@ -227,3 +227,16 @@ test('uses in words and codes of the official data', () => {
   assert.equal(a(undefined), 'wohnhaus');
   assert.equal(a('Wohngebäude', { grundriss: rechteck(24, 12), traufe: 9 }), 'mehrfamilienhaus');
 });
+
+test('brick walls are as calm as brick is in a photo: brown red, some nearly grey, never signal red', () => {
+  const srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
+    W = [];
+  for (let i = 0; i < 300; i++) {
+    const { wand } = BAULOOK.von({ grundriss: rechteck(10, 9, i * 17, 3), traufe: 4.4, first: 8.6, funktion: 'Wohnhaus' }, { land: 'SH' }); // prettier-ignore
+    if (wand.stoff === 'klinker') W.push(wand.farbe.map(srgb));
+  }
+  const satt = W.map(c => 1 - Math.min(...c) / Math.max(...c));
+  assert.ok(W.length > 100, `${W.length} of 300`);
+  assert.ok(Math.max(...satt) <= 0.5, `most colourful: ${Math.max(...satt).toFixed(2)}`);
+  assert.ok(Math.min(...satt) < 0.32, `calmest: ${Math.min(...satt).toFixed(2)}`);
+});

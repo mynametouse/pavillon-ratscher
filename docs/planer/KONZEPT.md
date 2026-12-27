@@ -78,7 +78,7 @@ Alles Folgende geht ohne Schlüssel, ohne Kosten und ohne eigenen Server. „COR
 
 **Zu den 3D-Gebäuden** (nirgends erklärt, am 27.12. herausgefunden): Die Datei oben nennt 115 Blöcke, `box: [x, y, breite, hoehe, z, "lod2_3857_null_data/red_external_<n>.json"]`. Jeder Block listet Kacheln `b: [dx, dy, "<nummer>"]`; ihre Mitte liegt bei
 `root.box[0] + dx`, `root.box[1] + dy` (bezogen auf die **Wurzel**, nicht auf den Block). Inhalt: `lod2_3857_null_data/tiles/<nummer>.b3dm` (glTF 2.0 hinter dem b3dm-Kopf; `_BATCHID` je Punkt, dazu `gml_id`, `gebaeudefunktion`, `surface` = roof, wall oder bridge). Die Punkte
-sind schon auf die Wurzel bezogen: Ost = `root.box[0] + x`, Nord = `root.box[1] − z`, Höhe über dem Boden = `y + root.box[4]` (573,385). Zwei Fallen: Web-Mercator streckt x und y um 1/cos(Breite), in Thüringen um das 1,57-Fache, die Höhen aber nicht.
+sind schon auf die Wurzel bezogen: Ost = `root.box[0] + x`, Nord = `root.box[1] − z`, Höhe über dem Boden = `y + root.box[4]` (573,385). Zwei Fallen: Web-Mercator streckt x und y um 1/cos(Breite), in Thüringen um das 1,57-Fache, und dieser Dienst die Höhen gleich mit (geprüft an 1100 Häusern in vier Ländern, 27.12.2026, docs/planer/daten.md).
 Und „null“ heißt, jedes Haus steht auf Höhe null und muss aufs Gelände gesetzt werden. Lizenz und Quellenvermerk stehen auf https://basemap.de/produkte-und-dienste/3d/ („3D-Beta“); vor dem ersten Livegang lesen.
 
 **KI:** Für den Anfang braucht es keine. Später gern ein kleines Modell zum Umreißen per Klick (SlimSAM, 14 MB, läuft im Browser auch ohne Grafikkarte), erst auf Knopfdruck geladen. Aus Fotos lernt der Planer am ehesten über einen Claude-Chat, der daraus ein Paket
