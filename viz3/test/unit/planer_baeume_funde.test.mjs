@@ -266,6 +266,21 @@ test('a kind chosen: the height follows, unless it was set by hand; a roof chang
   assert.equal(H.ding('haus1').dach, 'walm');
 });
 
+test('a tree that is a shrub; a plant that is there already is not set twice', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const u = Z.offen().find(d => d.typ === 'baum');
+  Z.andersrum(u.id);
+  const d = Z.ding(u.id);
+  assert.deepEqual([d.typ, d.sicher, d.id, d.krone], ['strauch', 1, u.id, u.krone]);
+  assert.ok(d.hoehe > 0.4 && d.hoehe <= 7);
+  heil(Z.paket());
+  Z.zurueck();
+  assert.equal(Z.ding(u.id).typ, 'baum');
+  assert.equal(Z.hier({ x: u.x + 0.6, y: u.y, krone: 4 }), u.id);
+  assert.equal(Z.hier({ x: u.x + 4, y: u.y, krone: 4 }), null);
+});
+
 test('the border helps: points snap to corners and sides, a whole side at once', () => {
   const Z = F.neu(paket());
   assert.deepEqual(Z.fang([14.7, -19.6], 0.8).p, [15, -20]);
@@ -284,6 +299,12 @@ test('every kind of choice is known and has a measure', () => {
     for (const [id, name] of g.arten) assert.ok(id && name && F.groesse('baum', id).h > 0, id);
   for (const g of F.ARTEN.strauch) for (const [id, name] of g.arten) assert.ok(id && name, id);
   assert.ok(F.ARTEN.hecke.length && F.ARTEN.zaun.length && F.ARTEN.weg.length);
+  for (const g of [...F.ARTEN.baum, ...F.ARTEN.strauch])
+    for (const [id] of g.arten) assert.ok(F.baumart(id), `${id}: a tree of today's planner`);
+  assert.deepEqual(
+    [F.baumart('apfel'), F.baumart('linde'), F.baumart('palme'), F.baumart(undefined)],
+    ['apple', 'linde', null, null]
+  );
   // the names in the example gardens are among them
   const alle = new Set(F.ARTEN.baum.flatMap(g => g.arten.map(a => a[0])));
   for (const a of ['apfel', 'kirsche', 'birke', 'birne', 'erle', 'weide', 'walnuss', 'pflaume'])

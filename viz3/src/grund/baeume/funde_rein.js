@@ -7,6 +7,7 @@
 //     Z.finde(list)              the finder's things put in: nothing twice, nothing that was taken away, what is confirmed stays as it is
 //     Z.ding(id) .offen() .naechstes([x, y]) → id of the nearest uncertain one | null     .zaehle() → { haus, baum …, offen }
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
+//     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y) → degrees: along the nearest wall or side
@@ -14,7 +15,7 @@
 //   One thing → another one:  .verschoben(d, dx, dy) .mitKrone(d, k) .mitPunkt(d, i, p) .punktDazu(d, k, p) .punktWeg(d, i) .mitEcke(d, i, p) .gedreht(d, degrees)
 //   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .kasten(d) .drehGriff(d, m)
 //   geschaetzt: true on a plant or hedge: its height is only an estimate (from crown, kind or shadow); a height set by hand takes it away
-//   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
+//   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .baumart(art) → that kind's name in GBBESTREIN.ARTEN | null  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
 import { GRUND } from '../grund_schema.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GGECKEN } from '../../gg/gg_ecken.js';
@@ -34,6 +35,11 @@ export const FUNDEREIN = (() => {
   // the packet names them in German; today's planner has some of them under older names (gb_bestand_rein.js: how large each usually grows)
   const ALT = { laubbaum: 'tree', birke: 'birch', erle: 'alder', weide: 'willow', fichte: 'spruce', apfel: 'apple', kirsche: 'cherry', strauch: 'busch' }, // prettier-ignore
     NEU = Object.fromEntries(Object.entries(ALT).map(([a, b]) => [b, a]));
+  // art as the packet has it → the name of that kind in today's planner (GBBESTREIN.ARTEN) | null
+  const baumart = art => {
+    const k = ALT[art] || art;
+    return Object.hasOwn(GBBESTREIN.ARTEN, k) ? k : art === 'nadelbaum' ? 'spruce' : null;
+  };
   const gruppe = (g, ohne = []) =>
     Object.entries(GBBESTREIN.ARTEN)
       .filter(([k, A]) => A.gruppe === g && !ohne.includes(k))
@@ -95,8 +101,7 @@ export const FUNDEREIN = (() => {
   };
   const VORGABE = { hecke: { breite: 0.8, hoehe: 1.8 }, zaun: { hoehe: 1.2 }, weg: { breite: 1.2 }, mauer: { breite: 0.3, hoehe: 1 } }; // prettier-ignore
   function groesse(typ, art) {
-    const A = art && GBBESTREIN.ARTEN[ALT[art] || art];
-    if (art === 'nadelbaum') return groesse('baum', 'fichte');
+    const A = GBBESTREIN.ARTEN[baumart(art)];
     if (A) return { h: A.h, k: 2 * A.r };
     return typ === 'strauch' ? { h: 1.6, k: 1.8 } : { h: 7, k: 5 };
   }
@@ -402,7 +407,7 @@ export const FUNDEREIN = (() => {
       if (pflanze(d)) {
         if (!d.krone) d.krone = groesse(d.typ, d.art).k;
         Object.assign(d, { x: r2(d.x), y: r2(d.y), krone: r1(d.krone) });
-        if (!d.hoehe) d.hoehe = hoehe(d.typ, d.krone, d.art);
+        d.hoehe = d.hoehe ? r1(d.hoehe) : hoehe(d.typ, d.krone, d.art);
         if (!roh.hoehe || roh.quelle !== 'hand') d.geschaetzt = true;
       }
       if (d.linie) d.linie = d.linie.map(p2);
@@ -438,6 +443,26 @@ export const FUNDEREIN = (() => {
         delete d.flaechen;
       }
       tu(mitDing(id, { ...d, sicher: 1 }));
+    }
+    // a tree that is a shrub, a shrub that is a tree
+    function andersrum(id) {
+      const a = ding(id);
+      if (!a || !pflanze(a)) return;
+      const typ = a.typ === 'baum' ? 'strauch' : 'baum',
+        d = { ...a, typ, sicher: 1 };
+      delete d.art;
+      if (a.geschaetzt || !a.hoehe) Object.assign(d, { hoehe: hoehe(typ, a.krone), geschaetzt: true });
+      tu(mitDing(id, d));
+    }
+    // the plant that stands already where this one would be set
+    function hier(p) {
+      let best = null,
+        m = Infinity;
+      for (const d of stand.dinge) {
+        const w = pflanze(d) ? abst([d.x, d.y], [p.x, p.y]) : Infinity;
+        if (w < m && gleicherBaum(d, p)) ((m = w), (best = d.id));
+      }
+      return best;
     }
     function wandern(von, nach) {
       if (!von.length) return false;
@@ -551,10 +576,12 @@ export const FUNDEREIN = (() => {
       setze,
       ersetze,
       aendere,
+      andersrum,
+      hier,
       treffer,
       fang,
       seite,
-      winkel, // prettier-ignore
+      winkel,
       paket: alsPaket,
       fasse: () => void (anfang = stand),
       lasse(vergiss) {
@@ -597,6 +624,7 @@ export const FUNDEREIN = (() => {
     unsicher,
     mitte,
     kasten,
+    baumart,
     groesse,
     hoehe,
     klein,

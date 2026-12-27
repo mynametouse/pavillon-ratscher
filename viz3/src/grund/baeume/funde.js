@@ -418,7 +418,10 @@ export const FUNDE = (() => {
     };
     const FLAECHE = { terrasse: 'Terrasse', beet: 'Beet', rasen: 'Rasen', wiese: 'Wiese', acker: 'Acker', wald: 'Wald', hof: 'Hof', parkplatz: 'Parkplatz', sand: 'Sand' }; // prettier-ignore
     function titel(d) {
-      if (d.typ === 'haus') return d.funktion ? T(d.funktion[0].toUpperCase() + d.funktion.slice(1)) : T('Gebäude');
+      if (d.typ === 'haus') {
+        const f = String(d.funktion || 'Gebäude');
+        return T(f[0].toUpperCase() + f.slice(1));
+      }
       if (d.typ === 'flaeche') return T(FLAECHE[d.art] || 'Fläche');
       if (d.typ === 'baum' || d.typ === 'strauch') return artName(d) || T(NAME[d.typ]);
       return T(NAME[d.typ]);
@@ -472,12 +475,16 @@ export const FUNDE = (() => {
         kennt = liste.some(g => (Array.isArray(g) ? g[0] === jetzt : g.arten.some(a => a[0] === jetzt)));
       if (leer) L.unshift(h('option', { value: '', selected: !jetzt }, T(leer)));
       if (jetzt && !kennt) L.unshift(h('option', { value: jetzt, selected: true }, String(jetzt)));
-      const s = h(
-        'select',
-        { 'data-feld': k, onchange: () => (Z.aendere(wahl, { [k]: s.value }), s.blur(), neu()) },
-        L
-      );
+      // a tree that is a shrub, and the other way round
+      if (d.krone) L.push(h('option', { value: '#' }, d.typ === 'baum' ? T('Kein Baum, ein Strauch') : T('Kein Strauch, ein Baum'))); // prettier-ignore
+      const s = h('select', { 'data-feld': k, onchange: () => waehleArt(s, k) }, L);
       return h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), s);
+    }
+    function waehleArt(s, k) {
+      if (s.value === '#') Z.andersrum(wahl);
+      else Z.aendere(wahl, { [k]: s.value });
+      s.blur(); // (Enter means the thing again)
+      neu();
     }
     function regler(k, name) {
       const d = Z.ding(wahl),
@@ -555,10 +562,21 @@ export const FUNDE = (() => {
           h('div', { class: 'gp-fu-r', style: 'justify-content:space-around' },
             h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'alleja', onclick: () => (Z.alle('ja'), neu()) }, T('Alle behalten')),
             h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'alleweg', onclick: () => (Z.alle('weg'), neu()) }, T('Alle weg'))), // prettier-ignore
-        ];
+          stand(),
+        ].filter(Boolean);
       return [
         h('p', {}, durch ? T('Alles angesehen. Stimmt etwas nicht, klick es im Bild an.') : T('Stimmt etwas nicht? Klick es im Bild an: verschieben, ändern oder weg damit.')), // prettier-ignore
-      ];
+        stand(),
+      ].filter(Boolean);
+    }
+    // when the photo was taken: what came later is not on it, and before May a broadleaved tree has no leaves to be seen by
+    const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
+    function stand() {
+      const [, jahr, mon] = /^(\d{4})(?:-(\d\d))?/.exec(String((bild && bild.stand) || '')) || [];
+      if (!jahr) return null;
+      const wann = mon ? `${T(MONATE[mon - 1])}\u00a0${jahr}` : jahr,
+        kahl = mon && (+mon < 5 || +mon > 10);
+      return h('p', { class: 'gp-fu-herkunft' }, kahl ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann }) : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })); // prettier-ignore
     }
     function neu() {
       if (aus) return;
@@ -566,7 +584,12 @@ export const FUNDE = (() => {
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
       kopf.lastChild.textContent = sucht ? '' : zaehlsatz(n);
-      if (!schiebt) karteEl.replaceChildren(...mitteKarte(n));
+      if (!schiebt) {
+        const a = document.activeElement,
+          feld = a && karteEl.contains(a) && a.dataset.feld;
+        karteEl.replaceChildren(...mitteKarte(n));
+        if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
+      }
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);
@@ -738,9 +761,15 @@ export const FUNDE = (() => {
         return;
       }
       if (z.teil === 'setzen') {
-        const d = geist && geist.d;
+        const d = geist && geist.d,
+          da = d && !z.bewegt && d.krone && Z.hier(d);
         geist = null;
-        if (d) wahl = Z.setze(d);
+        if (da) {
+          // a click on what is there already says yes to it, and what it is
+          if (F.unsicher(Z.ding(da)) && Z.ding(da).typ !== d.typ) Z.andersrum(da);
+          else Z.ja(da);
+          wahl = da;
+        } else if (d) wahl = Z.setze(d);
         return neu();
       }
       if (z.teil === 'strich') {
@@ -817,6 +846,10 @@ export const FUNDE = (() => {
           const s = Z.seite(p, 14 / L.mass);
           if (s) ((strich = s), beende());
         }
+        // … on a point of the chosen line: the point goes
+        const d = !werkzeug && wahl && Z.ding(wahl),
+          g = d && d.linie && griffBei(p, L);
+        if (g && g.teil === 'punkt') (Z.ersetze(wahl, F.punktWeg(d, g.i)), neu());
         return !!werkzeug || !!wahl;
       }
       return false;
@@ -859,11 +892,8 @@ export const FUNDE = (() => {
     document.addEventListener('keydown', tasten);
 
     // ---------------- looking at the photo ----------------
-    const atem = () => new Promise(r => setTimeout(r, 40)); // (the page shows what it is doing before it is busy)
-    const monat = s => {
-      const m = /^\d{4}-(\d{2})/.exec(String(s || ''));
-      return m ? +m[1] : undefined;
-    };
+    const atem = () => new Promise(r => setTimeout(r, 40)), // (the page shows what it is doing before it is busy)
+      monat = s => +(/^\d{4}-(\d\d)/.exec(String(s || '')) || [])[1] || undefined;
     async function suche() {
       sucht = true;
       ausfall = '';
