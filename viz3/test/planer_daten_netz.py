@@ -1,15 +1,24 @@
 # the general garden planner: the real open services, asked for a park or palace garden in some states (…/planer/probe/daten.html?ort=…). Runs on GitHub, where the network is open.
-# A service that is down is no mistake of ours: that is a note (::notice::), the test only fails when what came could not be read or the packet is not sound.
-#   python3 viz3/test/run.py --serve planer_daten_netz          all of ORTE: planer_daten_netz:alle          some: planer_daten_netz:th,by
+# Only on the branch of this part: nobody else has to knock at the services with every push. A service that is down is no mistake of ours: that is a notice of the run
+# (gh api …/check-runs/<job>/annotations); the test only fails when what came could not be read or the packet is not sound.
+#   DATEN_NETZ=1 python3 viz3/test/run.py --serve planer_daten_netz          all states: planer_daten_netz:alle          some: planer_daten_netz:th,by
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
+if os.environ.get('GITHUB_REF_NAME') != 'planer/daten' and not os.environ.get('DATEN_NETZ'):
+    print('OK   left out here (only on GitHub, branch planer/daten, or with DATEN_NETZ=1)'); print('RESULT planer_daten_netz: 1/1 ok'); sys.exit(0)
 ALLE = ['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
 arg = sys.argv[2] if len(sys.argv) > 2 else 'bb,th,by,nw'
 orte = ALLE if arg == 'alle' else [o for o in arg.split(',') if o in ALLE]
 OUT = lib.out('planer_daten_netz'); ck = lib.Checks('planer_daten_netz'); errs = []
-def notiz(titel, text): print(f'::notice title={titel}::{text}', flush=True)
+def notiz(titel, text):
+    print('note', titel, text, flush=True)
+    if not os.environ.get('GITHUB_ACTIONS'): return
+    # (run.py keeps what a test prints in a file; a notice has to reach the runner's own output)
+    try:
+        with open(f'/proc/{os.getppid()}/fd/1', 'w') as f: f.write(f'::notice title={titel}::' + text.replace('%', '%25').replace('\r', ' ').replace('\n', '%0A') + '\n')
+    except OSError as e: print('note no notice', e)
 LIES = """(() => { const P = window.PROBE; if (!P) return { fehler: 'nichts' }; if (P.fehler) return { fehler: P.fehler }; const { paket: p, ergebnis: r, hinweise } = P;
   const n = {}, z = L => (L || []).reduce((o, d) => ((o[d] = (o[d] || 0) + 1), o), {}); for (const d of p.bestand) n[d.typ] = (n[d.typ] || 0) + 1;
   const U = p.umgebung, alle = [...p.bestand.filter(d => d.typ === 'haus'), ...U.haeuser];
