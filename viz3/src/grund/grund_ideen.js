@@ -3,36 +3,8 @@
 // packet: border, the houses with the door one steps out of into the garden, ways, water, trees, what stands around, the gate, the street, the neighbours, the fences.
 // A plain object: it goes to the worker as it is (gbau/gb_entwurf.js).
 import { GBFORM } from '../gbau/gb_form.js';
-import { ortVon } from './grund_ort.js';
-const r2 = v => Math.round(v * 100) / 100,
-  paar = p => [r2(p[0]), r2(p[1])];
-const zurStrecke = (p, a, b) => {
-  const ux = b[0] - a[0],
-    uy = b[1] - a[1],
-    t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
-    q = [a[0] + ux * t, a[1] + uy * t];
-  return { q, d: Math.hypot(p[0] - q[0], p[1] - q[1]) };
-};
-// the nearest place on a line
-const naechste = (p, L, zu) => {
-  let m = { d: Infinity, q: null };
-  for (let i = zu ? 0 : 1; i < L.length; i++) {
-    const k = zurStrecke(p, L[(i + L.length - 1) % L.length], L[i]);
-    if (k.d < m.d) m = k;
-  }
-  return m;
-};
-// a point every s metres along a line
-function schritte(L, s) {
-  const out = [];
-  for (let i = 1; i < L.length; i++) {
-    const [a, b] = [L[i - 1], L[i]],
-      n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / s));
-    for (let k = 0; k < n; k++)
-      out.push([a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n]);
-  }
-  return out;
-}
+import { naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
+const r2 = v => Math.round(v * 100) / 100;
 // ---------------- the doors: where the packet knows them, else in the middle of the wall with the most garden before it ----------------
 function tuerVon(foot, grenze, hindernis) {
   let best = null;
@@ -63,37 +35,8 @@ export function ideenOrt(p, S = ortVon(p)) {
     nah = (q, m) => q[0] > K[0] - m && q[0] < K[1] + m && q[1] > K[2] - m && q[1] < K[3] + m,
     eigen = S.haeuser.filter(h => !h.nachbar),
     dinge = t => p.bestand.filter(d => d.typ === t),
-    [cx, cy] = GBFORM.mitte(bd);
-  // the street: the nearest way of the surroundings, as far as it lies near
-  const strassen = (U.wege || []).filter(w => w.linie).map(w => ({ w, d: naechste([cx, cy], w.linie).d }));
-  strassen.sort((a, b) => a.d - b.d);
-  const lane = strassen.length
-    ? schritte(strassen[0].w.linie, 8)
-        .filter(q => nah(q, 40))
-        .map(paar)
-    : [];
-  // the gate: that of a fence, else where a way of the garden meets the border, else the place of the border nearest to the street
-  const amRand = q => naechste(q, bd, true);
-  let gate = null;
-  for (const z of S.zaeune)
-    if (!gate && z.gate != null) {
-      let s = z.gate;
-      for (let i = 1; i < z.pts.length && !gate; i++) {
-        const [a, b] = [z.pts[i - 1], z.pts[i]],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (s <= l) gate = [a[0] + ((b[0] - a[0]) * s) / l, a[1] + ((b[1] - a[1]) * s) / l];
-        s -= l;
-      }
-    }
-  if (!gate) for (const L of S.wege) for (const q of [L[0], L[L.length - 1]]) if (!gate && amRand(q).d < 1.2) gate = q;
-  if (!gate) {
-    let m = Infinity;
-    for (const q of schritte([...bd, bd[0]], 1)) {
-      const d = lane.length ? Math.min(...lane.map(s => Math.hypot(s[0] - q[0], s[1] - q[1]))) : -q[1];
-      if (d < m) ((m = d), (gate = q));
-    }
-  }
-  gate = paar(amRand(gate).q);
+    lane = strasseVon(p),
+    gate = torVon(p, S, lane);
   const doors = [];
   for (const h of eigen) {
     const d = p.bestand.find(q => q.id === h.key),
