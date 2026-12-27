@@ -147,7 +147,7 @@ export const OSM = (() => {
       `tilia linde, quercus eiche, acer ahorn, aesculus kastanie, betula birke, fagus buche, fraxinus esche, platanus platane, picea fichte, pinus kiefer,
       abies tanne, larix laerche, malus apfel, pyrus birne, prunus kirsche, prunus domestica pflaume, prunus cerasifera pflaume, prunus persica pfirsich,
       prunus armeniaca aprikose, prunus spinosa schlehe, prunus laurocerasus kirschlorbeer, juglans walnuss, salix weide, populus pappel, carpinus hainbuche,
-      robinia robinie, taxus eibe, thuja thuja, sorbus eberesche, ulmus ulme, alnus erle, corylus hasel, castanea esskastanie, crataegus weissdorn,
+      robinia robinie, taxus eibe, thuja thuja, sorbus eberesche, ulmus ulme, alnus erle, corylus hasel, castanea esskastanie, ficus feige, morus maulbeere, crataegus weissdorn,
       ginkgo ginkgo, liquidambar amberbaum, magnolia magnolie, gleditsia gleditschie, catalpa trompetenbaum, ailanthus goetterbaum, liriodendron tulpenbaum,
       sequoiadendron mammutbaum, metasequoia urweltmammutbaum, pseudotsuga douglasie, cedrus zeder, juniperus wacholder, chamaecyparis scheinzypresse,
       ilex stechpalme, cornus hartriegel, sambucus holunder, syringa flieder, amelanchier felsenbirne, cydonia quitte, morus maulbeere, celtis zuergelbaum,
