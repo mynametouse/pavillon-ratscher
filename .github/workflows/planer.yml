@@ -1,0 +1,72 @@
+# The general garden planner (docs/planer/START.md; built in Falko's second Claude account): checks for every push to planer/** – the quick checks,
+# its own unit tests (viz3/test/unit/planer_*.test.mjs) and the browser tests of viz3/planer/tests.txt on the page as it will be published, below
+# the website's own files. Kept small on purpose: both accounts share GitHub's twenty machines. Nothing is published from here (planer-live.yml).
+# Changes to common code go to kern/planer instead (Prüfen, Prüfpaket).
+name: Planer
+
+on:
+  push:
+    branches: ['planer/**']
+    paths-ignore: ['docs/**', '**.md']
+
+concurrency:
+  group: planer-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rechnen:
+    name: Schnellprüfung und Einheitentests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen, Lint, Format, Abhängigkeiten, Typen
+        run: UNIT=0 bash tools/check.sh
+      - name: Einheitentests des Planers
+        run: |
+          shopt -s nullglob; T=(viz3/test/unit/planer_*.test.mjs)
+          if [ ${#T[@]} -eq 0 ]; then echo "noch keine"; else node --no-warnings --test "${T[@]}"; fi
+
+  seite:
+    name: Seite im Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Vorrat an Bildern und Modellen
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
+          git checkout -q
+          cd "$GITHUB_WORKSPACE"; mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Werkzeuge
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install playwright
+          timeout 300 python -m playwright install chromium
+      - name: Bauen
+        run: bash viz3/planer/bauen.sh viz3/dist/planer
+      - name: Browser-Tests
+        run: python viz3/test/run.py --serve $(sed 's/#.*//' viz3/planer/tests.txt)
+      - name: Bilder und Protokolle aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3

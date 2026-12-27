@@ -1,0 +1,47 @@
+# The general garden planner goes live (docs/planer/START.md): a checked commit of planer/** is pushed to the branch live-planer; this builds it with
+# viz3/planer/bauen.sh and writes nothing but the folder planer/ of the website: https://mynametouse.github.io/pavillon-ratscher/planer/
+# Ratscher's own page goes live by itself (live.yml, branch live) and leaves that folder alone (viz3/deploy_site.py KEEP), so neither can break the other.
+name: Planer live stellen
+
+on:
+  push:
+    branches: [live-planer]
+
+concurrency:
+  group: planer-live
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  live:
+    name: Ordner /planer/ aktualisieren
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website holen (nur der Ordner planer)
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          git sparse-checkout set planer
+          git checkout -q
+      - name: Bauen
+        run: |
+          if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
+          bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
+      - name: Hochladen
+        run: |
+          cd "$RUNNER_TEMP/site"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A planer
+          git commit -q -m "planer live: $(git -C "$GITHUB_WORKSPACE" log -1 --format='%h %s' | cut -c1-100)" || { echo "nichts geändert"; exit 0; }
+          for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && { echo "Live: https://mynametouse.github.io/pavillon-ratscher/planer/"; exit 0; }; git pull -q --rebase origin gh-pages; done
+          exit 1

@@ -1,5 +1,6 @@
 # Hinweise für Claude-Sitzungen in diesem Repo
 
+- **Zweites Konto, allgemeiner Gartenplaner** (jedes Grundstück, Adresse `…/planer/`, seit 27.12.2026)? Dann ist `docs/planer/START.md` deine erste Seite. Alles Weitere hier gilt für Falkos eigenen Garten.
 - **Zuerst `docs/UEBERGABE.md`** (Stand, was Falko will, wer arbeitet, wie ein Stand live geht, offene Punkte). Danach nur, was dein Thema braucht:
   `docs/WORKFLOW.md` (bauen, testen, veröffentlichen, Rezepte), `docs/ARCHITECTURE.md` (Aufbau, Modulkarte), `docs/features/<thema>.md`.
 - **Vor jedem Push auf `src`, `kern/*`, `live`:** `git fetch -q origin && git show origin/src:docs/PARALLEL.md` – wer woran arbeitet, Absprachen, Nachrichten.
