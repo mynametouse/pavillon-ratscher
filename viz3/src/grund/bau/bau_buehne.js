@@ -13,7 +13,16 @@ export const BUEHNE = (() => {
     daemmerung: { az: 262, el: 1.5, sonne: 0.8, farbe: 0xff9658, hemi: 0.08, umwelt: 0.75, belichtung: 1.5, dunst: [0.557, 0.357, 0.424], bild: 'dusk', u: 0.604, nacht: 1 }, // prettier-ignore
     nacht: { az: 200, el: 38, sonne: 0.16, farbe: 0x9fb4ff, hemi: 0.05, umwelt: 0.07, belichtung: 1.5, dunst: [0.02, 0.025, 0.045], bild: 'dusk', u: 0.604, nacht: 1, himmel: 0.05 }, // prettier-ignore
   };
+  // the finish of today's picture after tone mapping – more colour, a little more contrast (render/render.js gradePass with render/stimmung_rein.js on a clear day). In three's own
+  // last lines instead of a pass of its own; at dusk and at night (exposed longer: LICHT.belichtung) hardly any of it, or the dark would turn black
+  const SCHLIFF = `
+#if defined( TONE_MAPPING )
+  { float k = clamp( ( 1.5 - toneMappingExposure ) * 3.6, 0.0, 1.0 ); // schliff
+    vec3 x = ( 1.0 + 0.03 * k ) * gl_FragColor.rgb;
+    gl_FragColor.rgb = clamp( ( mix( vec3( dot( x, vec3( 0.2126, 0.7152, 0.0722 ) ) ), x, 1.0 + 0.19 * k ) - 0.5 ) * ( 1.06 + 0.07 * k ) + 0.5, 0.0, 1.0 ); }
+#endif`;
   function neu({ THREE, RGBELoader, wo, basis = '../', schatten = 2048, antialias = true }) {
+    if (!THREE.ShaderChunk.colorspace_fragment.includes('schliff')) THREE.ShaderChunk.colorspace_fragment += SCHLIFF;
     const R = new THREE.WebGLRenderer({ antialias, powerPreference: 'high-performance' }),
       scene = new THREE.Scene(),
       kamera = new THREE.PerspectiveCamera(42, 1, 0.3, 6000),
