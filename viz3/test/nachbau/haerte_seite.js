@@ -537,7 +537,17 @@ window.HAERTE = (() => {
     await gruppe(e.fach, e.ort, e.gruppe);
     for (let i = 0; i < 60 && !karten(e.gruppe)[e.i]; i++) await bildDa();
     const c = karten(e.gruppe)[e.i];
-    if (c && e.art) return (await streifen(e.gruppe, e.i)).find(a => a.dataset.key === e.art);
+    if (c && e.art) {
+      const art = async () => (await streifen(e.gruppe, e.i)).find(a => a.dataset.key === e.art);
+      let a = await art();
+      // (a long strip shows one part of it – Laub, Nadel, Obst, Strauch –, the one used last)
+      for (let k = 0; !a && k < qa('#ggbib .gg-arten-t [data-teil]').length; k++) {
+        klick(qa('#ggbib .gg-arten-t [data-teil]')[k]);
+        await ruhe(1);
+        a = await art();
+      }
+      return a;
+    }
     return c && e.auch ? q('.gg-auch', c) : c;
   }
   // ---------------------------------------------------------------- one card, everything once ----------------------------------------------------------------

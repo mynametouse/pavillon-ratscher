@@ -77,6 +77,10 @@ with lib.browser() as b:
         ck("the photo on: the garden of today – the greenhouse where it stands, not where the draft put it, and nothing planned", weg(w0['c'], a['c']) > 2.5 and weg(w1['c'], a['c']) < 0.01 and n0 >= 1 and n1 == 0 and E("GGANSICHT.vorherAn"), json.dumps([w0['c'], w1['c'], a['c'], n0, n1]))
         E("GG.waehle('bestand', 'greenhouse')"); steps(3); ziehe(a['c'], [a['c'][0] - 1.2, a['c'][1] + 0.9]); w2 = ort()
         ck('put right by as much as it was dragged, today still shown', weg(w2['c'], [a['c'][0] - 1.2, a['c'][1] + 0.9]) < 0.25 and E("GGANSICHT.vorherAn") and w2['site'], json.dumps([w2, a['c']]))
+        # (the card is written again when the building rests, not with every step of the hand)
+        for _ in range(40):
+            if E("document.querySelector('#ggeig').textContent.includes('Richtiggestellt')"): break
+            steps(2); pg.wait_for_timeout(100)
         t = J("({ teile: [...document.querySelectorAll('#ggeig .gg-teil')].map(q => q.dataset.teil), text: document.querySelector('#ggeig').textContent })"); lib.page_shot(pg, OUT, '6_entwurf_weg')
         ck('its properties: only what is about today', 'bestand-aendern' in t['teile'] and set(t['teile']) <= {'bestand', 'bestand-aendern', 'heute-richtig'} and 'Abreißen' not in t['text'] and 'Richtiggestellt: 1,5' in t['text'], json.dumps(t, ensure_ascii=False)[:600])
         pg.keyboard.press('Delete'); steps(3); f1 = E("!!GBBEST.fehlt('greenhouse')"); E("GG.verlauf.zurueck()"); steps(3); f2 = E("!!GBBEST.fehlt('greenhouse')")

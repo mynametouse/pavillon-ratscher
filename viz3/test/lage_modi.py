@@ -122,7 +122,8 @@ with lib.browser() as b:
         q = J("({ nacht: DN.state.sunEl, an: DN.active })"); ck('it is night', q['an'] and q['nacht'] < -5, json.dumps(q)); zeit(13 * 60)
 
     def auto():
-        zeit(13 * 60); E("window.VKSTROM && (VKSTROM.off = true); VEH.reset()"); steps(0.3)
+        # (the tractor is built when it is needed: vehicles/tractor.js ensureTractor)
+        zeit(13 * 60); E("window.ensureTractor && (ensureTractor(), 0); window.VKSTROM && (VKSTROM.off = true); VEH.reset()"); steps(0.3)
         s = J("VEH.state()"); h = J("VEH.state().map(v => [v.id, __M.haus(v.x, v.y, 0.8), __M.graben(v.x, v.y), Math.hypot(v.x - __M.tor.weg[0], v.y - __M.tor.weg[1])])"); print('     at home', json.dumps(s), json.dumps(h), flush=True)
         ck('at home neither car nor tractor stands in the brook or in a house', not any(q[1] or q[2] for q in h), json.dumps(h))
         # in the bridge's own measures (metres along the brook, across it from the deck's middle, the garden positive), the rear axle's way as in
