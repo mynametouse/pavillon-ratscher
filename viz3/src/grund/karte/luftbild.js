@@ -3,6 +3,7 @@
 // the map of basemap.de, for the way there and wherever a photo is missing. No key, no account, no server of ours; every source is named on the map and in the packet.
 //   LUFTBILD.LAND['TH'] → { url, ebene, infrarot?, von, lizenz, … }          LUFTBILD.adresse('TH', [w, s, e, n] in EPSG:3857, [breite, hoehe], { png, infrarot }) → URL
 //   LUFTBILD.lagen() → the layers of karte.js                                 LUFTBILD.quelle('TH') → the entry for paket.quellen
+//   LUFTBILD.ausschnitt({ ort, kasten, mProPx }) → [{ land, url, b, h, quelle } …]   who may have a photo of this piece, best first ([] abroad): addresses for an <img>
 //   LUFTBILD.bild({ ort, kasten: [w, s, o, n] metres around ort, mProPx, infrarot }, { holen }) → { data: ImageData, x0, y0, mProPx, land, quelle } | null (no infrared there)
 //       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
 // Where the addresses are from and what was tested: docs/planer/karte.md
@@ -149,33 +150,38 @@ export const LUFTBILD = (() => {
       clearTimeout(uhr);
     }
   }
-  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
+  function ausschnitt({ ort, kasten, mProPx = 0.2 }, wie) {
     const [w, s, o, n] = kasten,
       b = Math.round((o - w) / mProPx),
       h = Math.round((n - s) / mProPx);
     if (!(b > 0 && h > 0 && b <= 4000 && h <= 4000)) throw new Error(T('Der Ausschnitt ist zu groß für ein Luftbild.'));
     const sw = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w, n - h * mProPx)),
       no = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w + b * mProPx, n)),
-      mitte = GRUNDGEO.grad(ort, (w + o) / 2, (s + n) / 2),
-      A = LAND.bei(...mitte, 1.5);
+      vorn = land => (land === ort.bundesland ? 0 : 1); // (the parcel has said which state it is, the outlines here are coarse)
+    return LAND.bei(...GRUNDGEO.grad(ort, (w + o) / 2, (s + n) / 2), 1.5)
+      .sort((a, c) => vorn(a) - vorn(c))
+      .map(land => ({ land, url: adresse(land, [...sw, ...no], [b, h], wie), b, h, quelle: quelle(land) }));
+  }
+  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
+    const A = ausschnitt({ ort, kasten, mProPx }, { infrarot });
     if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland.'));
     let grund = '';
-    for (const land of A) {
+    for (const { land, url, b, h, quelle } of A) {
       if (infrarot && !L[land].infrarot) {
-        if (land === A[0]) return null;
+        if (land === A[0].land) return null;
         continue;
       }
       try {
-        const data = await pixel(adresse(land, [...sw, ...no], [b, h], { infrarot }), b, h, wie);
+        const data = await pixel(url, b, h, wie);
         if (leer(data.data)) throw new Error('leer');
-        return { data, x0: w, y0: n, mProPx, land, quelle: quelle(land), stand: L[land].stand };
+        return { data, x0: kasten[0], y0: kasten[3], mProPx, land, quelle, stand: L[land].stand };
       } catch (e) {
         grund = grund || (e && e.message) || 'Fehler';
       }
     }
-    const f = new Error(T('Das Luftbild {in} lässt sich gerade nicht auswerten.', { in: LAND.IN[A[0]] }));
+    const f = new Error(T('Das Luftbild {in} lässt sich gerade nicht auswerten.', { in: LAND.IN[A[0].land] }));
     f.grund = grund;
     throw f;
   }
-  return { LAND: L, BASIS, AB, adresse, lagen, quelle, ausfall, langsam, bild, pixel, leer, text };
+  return { LAND: L, BASIS, AB, adresse, ausschnitt, lagen, quelle, ausfall, langsam, bild, pixel, leer, text };
 })();

@@ -1,0 +1,95 @@
+// ===================== planer: the aerial photo under the plan of any property (LUFTWELT) =====================
+// „Vergleichen: Luftbild“ (gg/gg_luftbild.js) lays the photo of the other garden under the plan; here it is the photo of this property, from its state's service (grund/karte/luftbild.js) –
+// asked for when somebody wants to see it, never before. When none comes a sentence says so, and what stands can be put right on the plan all the same. (planer/naht.py: where it is asked)
+//   LUFTWELT.kasten   { x0, x1, y0, y1 } the piece of the ground, metres        .linien   what of the packet is drawn over it (luftbild_rein.js)
+//   LUFTWELT.lade(img, fertig)   the photo into an <img>; fertig(true | false) when it is there or none comes, false once at the beginning
+//   .url   '' until it is there      .nr   grows with every news      .regler(mix)  .quellzeile()   words for the tool's bar      .grund()   what lies under a card's lines (svg, metres from x0, y1)
+import { T } from '../grund_text.js';
+import { LAND } from '../karte/laender.js';
+import { LUFTBILD } from '../karte/luftbild.js';
+import { LUFTREIN } from './luftbild_rein.js';
+export const LUFTWELT = (() => {
+  const P = window.GRUNDSTUECK,
+    K = LUFTREIN.kasten(P.grenze),
+    Z = LUFTREIN.linien(P, K),
+    // (an invented garden lies in a public park: the photo there has nothing to do with it)
+    erfunden = (P.quellen || []).some(q => /^erfunden/.test(q.von || '')),
+    U = { url: '', land: '', satz: '', nochmal: false, nr: 0, lauf: 0 },
+    esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const GEDULD = 25000;
+  // a picture shown in an <img> → true when it is there
+  const zeigt = (el, url) =>
+    new Promise(ok => {
+      const uhr = setTimeout(() => ok(false), GEDULD),
+        ende = da => () => (clearTimeout(uhr), ok(da));
+      el.onload = ende(true);
+      el.onerror = ende(false);
+      el.src = url;
+    });
+  // nothing but one colour: this state has no photo here
+  function leer(el) {
+    const g = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true });
+    g.drawImage(el, 0, 0, 64, 64);
+    return LUFTBILD.leer(g.getImageData(0, 0, 64, 64).data);
+  }
+  async function versuch(el, q) {
+    let url = q.url;
+    try {
+      const r = await fetch(q.url, { signal: AbortSignal.timeout(GEDULD) }),
+        b = await r.blob();
+      if (!r.ok || !/^image\//.test(b.type)) return false;
+      url = URL.createObjectURL(b); // (once over the net, then for the plan and every card)
+    } catch (e) {
+      // (a service that does not let itself be read: its picture can still be shown)
+      if (e && e.name === 'TimeoutError') return false;
+    }
+    if (!(await zeigt(el, url)) || (url !== q.url && leer(el))) return false;
+    Object.assign(U, { url, land: q.land });
+    return true;
+  }
+  async function lade(el, fertig) {
+    const nr = ++U.lauf,
+      neu = (da, satz, nochmal = false) => {
+        if (nr !== U.lauf) return;
+        Object.assign(U, { satz, nochmal, nr: U.nr + 1 });
+        fertig(da);
+      };
+    if (U.url) return void neu(await zeigt(el, U.url), '');
+    const A = erfunden ? [] : LUFTBILD.ausschnitt({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx });
+    if (!A.length)
+      return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland.')); // prettier-ignore
+    neu(false, T('Das Luftbild wird geholt …'));
+    for (const q of A) if (await versuch(el, q)) return neu(true, '');
+    neu(false, T('Das Luftbild {in} antwortet gerade nicht.', { in: LAND.IN[A[0].land] }), true);
+  }
+  const regler = mix =>
+    U.satz
+      ? `<p class="gg-luft-satz">${esc(U.satz)}</p>` +
+        (U.nochmal ? `<button type="button" class="gg-btn sm" data-luft="nochmal">${T('Noch einmal')}</button>` : '')
+      : `<label class="gg-luft-regler"><span>${T('Modell')}</span><input type="range" min="0" max="100" step="5" value="${mix}" data-luft-mix aria-label="${T('Wie stark das Luftbild zu sehen ist')}"><span>${T('Foto')}</span></label>`; // prettier-ignore
+  function quellzeile() {
+    const q = U.url && LUFTBILD.quelle(U.land);
+    return q ? `<small><a href="${esc(q.link)}" target="_blank" rel="noopener" style="color:inherit">${esc(T('Luftbild {von}', { von: q.von + ', ' + q.lizenz }))}</a></small>` : ''; // prettier-ignore
+  }
+  function grund() {
+    const b = K.x1 - K.x0,
+      form = (L, art) => (L.length ? `<path d="${L.map(P => 'M' + P.map(p => (p[0] - K.x0).toFixed(1) + ' ' + (K.y1 - p[1]).toFixed(1)).join('L') + 'Z').join('')}" ${art}/>` : ''); // prettier-ignore
+    if (U.url) return `<image href="${esc(U.url)}" width="${b}" height="${b}" preserveAspectRatio="none"/>`;
+    return `<rect width="${b}" height="${b}" fill="#93a56f"/>${form(Z.nb, 'fill="#c3bfb2"')}${form(Z.haus, 'fill="#efe9dc"')}`; // prettier-ignore
+  }
+  return {
+    kasten: K,
+    linien: Z,
+    lade,
+    regler,
+    quellzeile,
+    grund,
+    get url() {
+      return U.url;
+    },
+    get nr() {
+      return U.nr;
+    },
+  };
+})();
+window.LUFTWELT = LUFTWELT;

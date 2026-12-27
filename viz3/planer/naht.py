@@ -21,8 +21,8 @@ RAUS = [
     # today's things of the other garden, built by hand
     r'garden/(details_|carport|holzhaus|greenhouse|bungalow|washhouse|stil|atelier|places|stream|workshop|garage|nachbarn_echt|hof_|ronald|baum_jung|heute_moebel)',
     r'garden/(garten_heute|dorf_jahr|dinge_jahr|boden_alt)',
-    # proposals drawn for that one garden, and its aerial photo under the plan
-    r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
+    # proposals drawn for that one garden
+    r'gg/gg_vor\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
 BLEIBT = [
     r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/siteplan\.js',
@@ -33,6 +33,7 @@ DAZU = {
     'grund/welt/boden_bild.js': 'grund/welt/gelaende.js',
     'grund/welt/wuchs.js': 'grund/welt/boden_bild.js',
     'grund/welt/haeuser.js': 'time/abend.js',
+    'grund/welt/luftbild.js': 'grund/welt/haeuser.js',
 }
 TEXT = {
     # a frame of its own between the drawing and the garden is a matter of the other garden: here world = garden (metres east and north of the packet's place)
@@ -268,6 +269,47 @@ for (const [k, v] of Object.entries({
     'gg/gg_fertig.js': [
         # (what a garden costs is said once it has been drawn for this plot)
         ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
+    ],
+    # „Vergleichen: Luftbild“: the photo of this property from its state's service, once it is asked for (grund/welt/luftbild.js), and what of the packet lies in the picture
+    'gg/gg_luftbild.js': [
+        ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),
+        ('  const X0 = -64,\n    X1 = 64,\n    Y0 = -60,\n    Y1 = 68;\n', '  const { x0: X0, x1: X1, y0: Y0, y1: Y1 } = LUFTWELT.kasten;\n'),
+        ("    el.onload = () => {\n      U.da = true;\n      neuZeichnen();\n    };\n    el.src = BASE + 'luftbild/garten.jpg';\n", ''),
+        ('    else stage.appendChild(el);\n    U.bild = el;\n    return el;\n  }\n', '''    else stage.appendChild(el);
+    U.bild = el;
+    holeFoto();
+    return el;
+  }
+  function holeFoto() {
+    LUFTWELT.lade(U.bild, da => {
+      U.da = da;
+      if (!da && U.bild) U.bild.style.display = 'none';
+      panel();
+      neuZeichnen();
+      const G = rahmen();
+      if (da && G && G.neu) G.neu();
+    });
+  }
+'''),
+        ('  function linien() {\n', '  const punkte = (L, pr) =>', '  const linien = () => LUFTWELT.linien;\n'),
+        ("    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n", "    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n    for (const H of Z.nb) poly(H, 'gg-luft-nb');\n"),
+        ("    poly(rectCorners(LAGE.kasten([0, 4, 0, 4])), 'gg-luft-haus');\n", "    for (const H of Z.haus) poly(H, 'gg-luft-haus');\n"),
+        ('  function garagenWort(gp) {\n', '  const ECKEN = {', '  function garagenWort() {}\n'),
+        ("        if (a === 'lage') lage();\n", "        if (a === 'nochmal') holeFoto();\n"),
+        ('      key = [LAGE.an, U.was,', '      key = [LUFTWELT.nr, U.was,'),
+        ("'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist'", "'Die Grenze, wie du sie auf der Karte festgelegt hast'"),
+        ('<label class="gg-luft-regler" title=', '<div class="gg-luft-was"', '${LUFTWELT.regler(U.mix)}` +\n      `'),
+        ('      (LAGE.an\n        ? `', "      '</div>' +\n", '      LUFTWELT.quellzeile() +\n'),
+        ('    if (x - w / 2 < X0 ||', '    if (!LUFTWELT.url || x - w / 2 < X0 ||'),
+        ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/><polygon', '${LUFTWELT.grund()}<polygon'),
+        ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>${L.map(', '${LUFTWELT.grund()}${L.map('),
+    ],
+    # (a property may be longer than the other garden)
+    'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
+    'gg/gg_bibliothek.js': [
+        ('<img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async">', '''${window.GGLUFT.linienBild('grenze').replace('<svg ', '<svg style="display:block;width:100%;height:96px" ')}'''),
+        ("          bild: BASE + 'luftbild/garten.jpg',\n          zeile: 'auf dem Luftbild',", "          bild: window.GGLUFT.linienBild('baum'),\n          zeile: 'auf dem Luftbild',"),
+        ("window.GGLUFT.linienBild(was) || BASE + 'luftbild/garten.jpg'", "window.GGLUFT.linienBild(was) || window.GGLUFT.linienBild('grenze')"),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),
