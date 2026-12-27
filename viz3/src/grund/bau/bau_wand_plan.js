@@ -86,7 +86,8 @@ export const WANDPLAN = (() => {
   function lage(P, paket) {
     const m = mittel(P),
       A = { m, strasse: null, garten: null, pfade: [], terrassen: [] };
-    if (!paket) return A;
+    // (nothing known of the plot: the garden lies in the sun)
+    if (!paket) return ((A.garten = [0, -1]), A);
     const U = paket.umgebung || {},
       B = paket.bestand || [];
     let best = [90, null];
@@ -109,7 +110,7 @@ export const WANDPLAN = (() => {
     if (best[1]) A.strasse = zu(best[1]);
     for (const d of B) if (d.typ === 'flaeche' && d.art === 'terrasse' && d.umriss) A.terrassen.push(mittel(d.umriss));
     if (paket.grenze && drin(paket.grenze, m)) A.garten = zu(mittel(paket.grenze));
-    if (!A.garten && A.strasse) A.garten = [-A.strasse[0], -A.strasse[1]];
+    if (!A.garten) A.garten = A.strasse ? [-A.strasse[0], -A.strasse[1]] : [0, -1];
     return A;
   }
   function drin(P, p) {
@@ -335,10 +336,14 @@ export const WANDPLAN = (() => {
         } else if (wohnen && w !== haustuer && w !== garten && blind < 0.3 && X.length > 1)
           X = X.length > 2 ? X.filter((_, k) => k !== floor(X.length / 2)) : [w.l / 2];
         for (let k = 0; k < (klein ? 1 : Z.length); k++) {
-          const u = Z[k] + FF.bruestung,
-            k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
+          let u = Z[k] + FF.bruestung;
+          const k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
           let hw = FF.h;
-          if (!k2 && w.tiefst - 0.2 < u + hw) hw = w.tiefst - 0.2 - u;
+          if (!k2 && w.tiefst - 0.2 < u + hw) {
+            // low eaves: the sill goes down to knee height, a window of one metre at least – or none
+            if (wohnen && w.tiefst - 1.25 > Z[k] + 0.42) u = min(u, w.tiefst - 1.25);
+            hw = w.tiefst - 0.2 - u;
+          }
           if (hw < (klein || !wohnen ? 0.42 : 0.8)) continue; // (no letter boxes under the eaves)
           const oben = u + hw,
             sp = k2 ? w.spanne(oben + 0.34) : [0, w.l];

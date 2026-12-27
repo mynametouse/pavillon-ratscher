@@ -3,7 +3,7 @@
 //   putz, holz, klinker, schiefer, blech, stein   surfaces      lack      painted wood, metal, plastic (no picture)
 //   glas     a pane that mirrors the sky, opaque      zimmer   the room behind the panes of a detailed house      scheibe   the pane in front of it: only what it mirrors
 //   In glas and zimmer a colour below zero ([-1, -0.8, -0.5]) is a light of that colour, on in the evening (S.zeit({ nacht })) – so lit and dark windows are one mesh.
-// klinker has no picture on the website: bricks 24 × 7.1 cm with joints of 1.2 cm, reckoned when the first brick house comes (2 × 2 m, a tenth of a second).
+// klinker has no picture on the website: bricks 24 × 7.1 cm with joints of 1.2 cm, reckoned when the first brick house comes (2 × 2 m, some thirty milliseconds).
 export const WANDSTOFF = (() => {
   // mean of a picture (linear): only pattern and grain are to come from it
   const MITTEL = {
@@ -69,96 +69,80 @@ export const WANDSTOFF = (() => {
   }
 
   // ---------------- bricks ----------------
-  function klinker(S, THREE) {
-    const n = 1024,
-      m = 2, // metres a picture
-      col = new Uint8Array(n * n * 4),
+  function ziegelbild(n = 512, m = 2) {
+    const col = new Uint8Array(n * n * 4),
       nrm = new Uint8Array(n * n * 4),
       H = new Float32Array(n * n),
-      B = 0.25,
-      C = m / 24,
-      f = 0.006,
-      h2 = (a, b) => {
-        const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-        return s - Math.floor(s);
-      };
-    // value noise on a grid that repeats
-    const rausch = (x, y, g) => {
-      const u = x / g,
-        v = y / g,
-        i = Math.floor(u),
-        j = Math.floor(v),
-        p = n / g,
-        a = u - i,
-        b = v - j,
-        q = (k, l) => h2(((k % p) + p) % p, ((l % p) + p) % p),
-        s = a * a * (3 - 2 * a),
-        t = b * b * (3 - 2 * b);
-      return (q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t;
-    };
+      B = 0.25, // a brick and a joint
+      C = m / 24, // a course
+      Z = new Float32Array(4096), // chance, read again and again
+      srgb = new Uint8Array(1025),
+      mittel = [0, 0, 0];
+    let s = 20261227;
+    for (let i = 0; i < 4096; i++) Z[i] = (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+    for (let i = 0; i <= 1024; i++)
+      srgb[i] = 255 * (i < 4 ? (i / 1024) * 12.92 : 1.055 * (i / 1024) ** (1 / 2.4) - 0.055);
     for (let y = 0; y < n; y++) {
-      const v = (y / n) * m,
+      const v = ((y + 0.5) / n) * m,
         r = Math.floor(v / C),
         dv = Math.min(v - r * C, (r + 1) * C - v);
       for (let x = 0; x < n; x++) {
-        const u = (x / n) * m + (r % 2 ? B / 2 : 0),
-          s = Math.floor(u / B),
-          du = Math.min(u - s * B, (s + 1) * B - u),
+        const u = ((x + 0.5) / n) * m + (r % 2 ? B / 2 : 0),
+          q = Math.floor(u / B) % (m / B),
+          e = u - Math.floor(u / B) * B,
           k = y * n + x,
-          w = (rausch(x, y, 8) - 0.5) * 0.004,
-          d = Math.min(du, dv) + w,
-          stein = Math.max(0, Math.min(1, (d - f) / 0.0035)),
-          a = h2((s % 8) + 3, r + 11),
-          b = h2((s % 8) + 41, r + 5),
-          fein = rausch(x, y, 4) - 0.5,
-          grob = rausch(x, y, 32) - 0.5;
-        // around 1: the brick's own shade, burnt ones darker; the joint light and grey
-        const hell = 0.78 + a * 0.44 - (b > 0.88 ? 0.28 : 0) + fein * 0.22 + grob * 0.16,
-          S3 = [hell * (1 + (b - 0.5) * 0.08), hell * (1 - (b - 0.5) * 0.12), hell * (1 - (b - 0.5) * 0.16)],
-          J = 1.45 + fein * 0.3 + grob * 0.2,
-          F3 = [J * 0.92, J * 1.75, J * 2.1];
+          fein = Z[(x * 7 + y * 613 + ((x * y) >> 3)) & 4095] - 0.5,
+          d = Math.min(e, B - e, dv) + fein * 0.0016,
+          stein = Math.max(0, Math.min(1, (d - 0.0045) / 0.004)),
+          a = Z[(q * 97 + r * 389) & 4095],
+          b = Z[(q * 211 + r * 53 + 1000) & 4095],
+          // around 1: each brick has its own shade, some are burnt darker; the joint is light and grey
+          hell = 0.8 + a * 0.4 - (b > 0.88 ? 0.28 : 0) + fein * 0.2,
+          J = 1.4 + fein * 0.35;
         for (let i = 0; i < 3; i++) {
-          const L = (F3[i] * (1 - stein) + S3[i] * stein) * 0.42;
-          col[k * 4 + i] = Math.max(
-            0,
-            Math.min(255, 255 * (L <= 0.0031308 ? L * 12.92 : 1.055 * Math.min(1, L) ** (1 / 2.4) - 0.055))
-          );
+          const f = [0.92, 1.7, 2][i] * J * (1 - stein) + hell * (1 + (b - 0.5) * [0.08, -0.12, -0.16][i]) * stein,
+            L = Math.min(1024, Math.round(f * 420));
+          mittel[i] += L;
+          col[k * 4 + i] = srgb[L];
         }
         col[k * 4 + 3] = 255;
-        H[k] = stein * 1.0 + fein * 0.18 * stein + a * 0.12;
+        H[k] = stein + fein * 0.2 * stein + a * 0.12;
       }
     }
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
         const k = y * n + x,
-          dx = H[y * n + ((x + 1) % n)] - H[y * n + ((x + n - 1) % n)],
-          dy = H[((y + 1) % n) * n + x] - H[((y + n - 1) % n) * n + x],
-          l = 1 / Math.hypot(dx * 0.9, dy * 0.9, 1);
-        nrm[k * 4] = 127.5 - dx * 0.9 * l * 127.5;
-        nrm[k * 4 + 1] = 127.5 - dy * 0.9 * l * 127.5;
-        nrm[k * 4 + 2] = 127.5 + l * 127.5;
+          dx = (H[y * n + ((x + 1) % n)] - H[y * n + ((x + n - 1) % n)]) * 0.8,
+          dy = (H[((y + 1) % n) * n + x] - H[((y + n - 1) % n) * n + x]) * 0.8,
+          l = 127.5 / Math.sqrt(dx * dx + dy * dy + 1);
+        nrm[k * 4] = 127.5 - dx * l;
+        nrm[k * 4 + 1] = 127.5 - dy * l;
+        nrm[k * 4 + 2] = 127.5 + l;
         nrm[k * 4 + 3] = 255;
       }
-    const T = (d, farbe) => {
-      const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(1 / m, 1 / m);
-      t.magFilter = THREE.LinearFilter;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.generateMipmaps = true;
-      t.anisotropy = 8;
-      if (farbe) t.colorSpace = THREE.SRGBColorSpace;
-      t.needsUpdate = true;
-      return t;
-    };
-    const M = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.88,
-      map: T(col, true),
-      normalMap: T(nrm),
-    });
-    M.color.setRGB(1 / 0.42, 1 / 0.42, 1 / 0.42);
-    M.normalScale.set(0.8, 0.8);
+    return { n, m, col, nrm, mittel: mittel.map(v => v / 1024 / (n * n)) };
+  }
+  function klinker(S, THREE) {
+    const Q = ziegelbild(),
+      T = (d, farbe) => {
+        const t = new THREE.DataTexture(d, Q.n, Q.n, THREE.RGBAFormat);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1 / Q.m, 1 / Q.m);
+        t.magFilter = THREE.LinearFilter;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.anisotropy = 8;
+        if (farbe) t.colorSpace = THREE.SRGBColorSpace;
+        t.needsUpdate = true;
+        return t;
+      },
+      M = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.88,
+        map: T(Q.col, true),
+        normalMap: T(Q.nrm),
+      });
+    M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);
     return M;
   }
 
@@ -199,5 +183,5 @@ export const WANDSTOFF = (() => {
         }),
     },
   };
-  return { STOFFE, MITTEL };
+  return { STOFFE, MITTEL, ziegelbild };
 })();

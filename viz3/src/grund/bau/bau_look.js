@@ -5,7 +5,7 @@
 //     { art, saat, wand: { stoff, farbe }, sockel: { stoff, farbe, hoehe }, dach: { stoff, farbe }, holz: colour of boards and soffit, rahmen, tuer, laeden (null: none): colours,
 //       geschoss: height of a storey, eg: floor of the ground floor above the ground, fenster: { b, h, bruestung, achse }, kamin: true | false, ueberstand: [eaves, verge],
 //       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
-//       window sills, tor: colour of a gate, eck: null | colour of the corner boards }
+//       window sills, tor: colour of a gate, eck: null | colour of the corner boards, fachwerk: null | { farbe, ab: 0 from the ground, 1 from the first floor } }
 //   colours are linear [r, g, b] as they shall be seen in white light (the materials take the mean of their picture out, bau_wand.js)
 //   BAULOOK.art(haus) → 'wohnhaus' | 'mehrfamilienhaus' | 'garage' | 'schuppen' | 'scheune' | 'gewerbe' | 'oeffentlich' | 'kirche' | 'gewaechshaus'
 //   BAULOOK.zufall(saat) → () → 0 … 1, always the same row     BAULOOK.saat(haus)
@@ -50,19 +50,19 @@ export const BAULOOK = (() => {
     SH: { klinker: 0.75, rot: 0.55, hell: 0.5 },
     HH: { klinker: 0.6, rot: 0.5, hell: 0.6 },
     HB: { klinker: 0.7, rot: 0.6, hell: 0.5 },
-    NI: { klinker: 0.62, rot: 0.65, hell: 0.45 },
-    NW: { klinker: 0.38, rot: 0.3, hell: 0.65, schiefer: 0.12 },
+    NI: { fachwerk: 0.1, klinker: 0.62, rot: 0.65, hell: 0.45 },
+    NW: { fachwerk: 0.1, klinker: 0.38, rot: 0.3, hell: 0.65, schiefer: 0.12 },
     MV: { klinker: 0.3, rot: 0.7, hell: 0.35 },
     BB: { klinker: 0.1, rot: 0.62, hell: 0.3 },
     BE: { klinker: 0.08, rot: 0.6, hell: 0.4 },
-    ST: { klinker: 0.12, rot: 0.68, hell: 0.25 },
-    SN: { klinker: 0.04, rot: 0.5, hell: 0.3, schiefer: 0.2 },
-    TH: { klinker: 0.03, rot: 0.55, hell: 0.25, schiefer: 0.28, giebel: 0.3 },
-    HE: { klinker: 0.04, rot: 0.62, hell: 0.5, schiefer: 0.12, laeden: 0.2 },
-    RP: { klinker: 0.05, rot: 0.45, hell: 0.6, schiefer: 0.3, laeden: 0.2 },
+    ST: { fachwerk: 0.14, klinker: 0.12, rot: 0.68, hell: 0.25 },
+    SN: { fachwerk: 0.07, klinker: 0.04, rot: 0.5, hell: 0.3, schiefer: 0.2 },
+    TH: { fachwerk: 0.16, klinker: 0.03, rot: 0.55, hell: 0.25, schiefer: 0.28, giebel: 0.3 },
+    HE: { fachwerk: 0.24, klinker: 0.04, rot: 0.62, hell: 0.5, schiefer: 0.12, laeden: 0.2 },
+    RP: { fachwerk: 0.14, klinker: 0.05, rot: 0.45, hell: 0.6, schiefer: 0.3, laeden: 0.2 },
     SL: { klinker: 0.04, rot: 0.55, hell: 0.6, schiefer: 0.1, laeden: 0.25 },
-    BW: { klinker: 0.02, rot: 0.75, hell: 0.72, laeden: 0.42, holz: 0.18 },
-    BY: { klinker: 0.01, rot: 0.8, hell: 0.85, laeden: 0.4, holz: 0.38 },
+    BW: { fachwerk: 0.13, klinker: 0.02, rot: 0.75, hell: 0.72, laeden: 0.42, holz: 0.18 },
+    BY: { fachwerk: 0.05, klinker: 0.01, rot: 0.8, hell: 0.85, laeden: 0.4, holz: 0.38 },
   };
   const inhalt = P => {
     let s = 0;
@@ -156,6 +156,7 @@ export const BAULOOK = (() => {
       faschen: null,
       giebel: null,
       eck: null,
+      fachwerk: null,
       bank: f(r[9] < 0.55 ? '#b9b8b3' : '#8f8a82'),
       tor: f(eins(['#e6e4dd', '#8b8f92', '#5c4a3b', '#4f5459', '#7d6248'], r[10])),
       geschoss: 2.75,
@@ -177,7 +178,14 @@ export const BAULOOK = (() => {
         L.fenster = { b: 0.95, h: 1.35, bruestung: 0.85, achse: 2.55 + r[14] * 0.45 };
         L.sprossen = r[15] < 0.62 ? 1 : 2;
         L.sockel.hoehe = L.eg = r[16] < 0.5 ? 0.6 : 0.42;
-        if (L.wand.stoff === 'putz') {
+        if (L.wand.stoff === 'putz' && a === 'wohnhaus' && r[22] < (G.fachwerk || 0) * 2) {
+          L.fachwerk = {
+            farbe: f(eins(['#4a3527', '#3b2c22', '#6a2f26', '#5a4030'], r[23])),
+            ab: t > 4.6 && r[21] < 0.5 ? 1 : 0,
+          };
+          L.wand.farbe = eins([PASTEL[4], PASTEL[9], PASTEL[0]], r[2]);
+          L.sockel.stoff = 'stein';
+        } else if (L.wand.stoff === 'putz') {
           if (r[17] < (G.laeden || 0) * 1.6) L.laeden = eins(LADEN, r[18]);
           else if (r[17] < 0.62) L.faschen = L.wand.farbe.map(v => v * 0.55 + 0.42);
           if (r[19] < 0.45) L.sockel.stoff = 'stein';
@@ -188,7 +196,7 @@ export const BAULOOK = (() => {
         L.ueberstand = [0.55, 0.35];
         if (L.wand.stoff === 'putz' && r[17] < (G.laeden || 0) * 0.6) L.laeden = eins(LADEN, r[18]);
       }
-      if (steil && L.wand.stoff !== 'klinker') {
+      if (steil && L.wand.stoff !== 'klinker' && !L.fachwerk) {
         if (r[20] < (G.giebel || 0)) L.giebel = { stoff: 'schiefer', farbe: SCHIEFER };
         else if (r[20] < (G.giebel || 0) + (G.holz || 0)) L.giebel = { stoff: 'holz', farbe: eins(BRETT, r[21]) };
         else if (r[20] > 0.92) L.giebel = { stoff: 'holz', farbe: eins(BRETT, r[21]) };
