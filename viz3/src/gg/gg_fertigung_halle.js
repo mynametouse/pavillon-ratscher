@@ -15,6 +15,7 @@
 //   GGFHALLE.zeig(H, id, key)     which of them stands there now (null: none, there somebody works)
 //   GGFHALLE.sicht(H, eyes, aims) once a shot: what stands between an eye and its aims ([x, y, z] …), or right before the eye, is left out of the picture as long as the shot goes on
 //   GGFHALLE.klar(H, a, b)        → true: nothing stands between two places (boxes only)       .ueberblick(H, aspect) → [eye, aim, angle]       .worte(H) → how many places, how much roof
+//   GGFHALLE.oben(H, aspect, at)  V52: from above over all of it, the yard at the lower edge, leaning to where the work is (at: [x, y]) → [eye, aim, angle]      .OB what whoever looks made of it
 //   H.garage                      does a place of the story lie in the garage?
 //   GGFHALLE.zahl(H) → { bilder, netze, dreiecke }  (tests)      .frei(H)
 import * as THREE from 'three';
@@ -31,6 +32,7 @@ import { FHALLE } from '../fert/fert_halle.js';
 import { FPLATZ } from '../fert/fert_platz.js';
 import { FWERKST } from '../fert/fert_werkstatt.js';
 import { BUILD, DOORS } from '../core/geo.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { GARAGE } from '../garden/garage.js';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
@@ -641,17 +643,18 @@ export const GGFHALLE = (() => {
         const [p, q] = FWERKST.torFeld(o);
         for (let x = q; x < q + (q - p); x += 0.3) D.push([x, o.d / 2 + 0.06, 0.2]);
       }
-      const davor = pfostenDavor(lok, o.w, o.d, D, augen, ziele);
+      const davor = pfostenDavor(lok, o.w, o.d, D, augen, ziele),
+        ohne = !!(window.GGWOBEN && window.GGWOBEN.ohneBalken); // (V52: the beams are off as long as one wants them off)
       for (const me of L.group.children)
         if (me.userData.geruest) {
-          me.visible = !davor;
-          me.layers.mask = davor ? 0 : 1;
+          me.visible = !davor && !ohne;
+          me.layers.mask = me.visible ? 1 : 0;
         }
-      for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor;
+      for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor && !ohne;
     }
     // V49: … and the garage's as well: the oiling in the L-shape was a picture of its door frame, in the barn one looks from its door to the bench
     const lokG = q => GARAGE.innen(...WPREIN.welt(H.P, q[0], q[1])).map(v => v - 2);
-    GARAGE.gestell(pfostenDavor(lokG, 4, 4, ECKEN, augen, ziele));
+    GARAGE.gestell(pfostenDavor(lokG, 4, 4, ECKEN, augen, ziele) || !!(window.GGWOBEN && window.GGWOBEN.ohneBalken));
   }
   // does the line from a to b go through the box [half its width, half its depth, from, to]?
   const durch = (a, b, [x, y, z0, z1]) => {
@@ -678,22 +681,26 @@ export const GGFHALLE = (() => {
       const lok = q => [...WPREIN.lokal(it, ...WPREIN.welt(H.P, q[0], q[1])), q[2]],
         z0 = min(...(o.moebel && o.moebel.length ? o.moebel : [{}]).map(m => m.z || 0)),
         K = [o.w / 2 + 0.08, o.d / 2 + 0.08, z0 - 0.08, z0 + o.h + 0.08];
-      L.group.visible = !augen.some((a, i) => {
-        const e = lok(a),
-          // (V49: … and so does a shelf right beside the eye that fills a side of the picture)
-          c = [clamp(e[0], -K[0], K[0]) - e[0], clamp(e[1], -K[1], K[1]) - e[1]],
-          eng = K[3] > e[2] - 0.5 && hypot(c[0], c[1]) < 0.9;
-        return bei(ziele, i).some(z => {
-          const t = lok(z),
-            v = [t[0] - e[0], t[1] - e[1]],
-            w = hypot(v[0], v[1]) || 1,
-            u = (c[0] * v[0] + c[1] * v[1]) / w,
-            l = hypot(w, t[2] - e[2]),
-            k = max(0.1, 1 - 0.3 / l); // (what one looks at stands on something)
-          if (eng && u > 0 && abs(c[0] * v[1] - c[1] * v[0]) / w < 0.1 + 0.74 * u) return true;
-          return durch(e, e.map((v, i) => v + (t[i] - v) * k), K); // prettier-ignore
+      // (V52: from above nothing hangs on a wall that is not there: gg/gg_werk_oben.js)
+      const O = window.GGWOBEN;
+      L.group.visible =
+        !(O && O.ohneBalken && O.haengt(it)) &&
+        !augen.some((a, i) => {
+          const e = lok(a),
+            // (V49: … and so does a shelf right beside the eye that fills a side of the picture)
+            c = [clamp(e[0], -K[0], K[0]) - e[0], clamp(e[1], -K[1], K[1]) - e[1]],
+            eng = K[3] > e[2] - 0.5 && hypot(c[0], c[1]) < 0.9;
+          return bei(ziele, i).some(z => {
+            const t = lok(z),
+              v = [t[0] - e[0], t[1] - e[1]],
+              w = hypot(v[0], v[1]) || 1,
+              u = (c[0] * v[0] + c[1] * v[1]) / w,
+              l = hypot(w, t[2] - e[2]),
+              k = max(0.1, 1 - 0.3 / l); // (what one looks at stands on something)
+            if (eng && u > 0 && abs(c[0] * v[1] - c[1] * v[0]) / w < 0.1 + 0.74 * u) return true;
+            return durch(e, e.map((v, i) => v + (t[i] - v) * k), K); // prettier-ignore
+          });
         });
-      });
     }
   }
   function sicht(H, augen, ziele) {
@@ -729,36 +736,60 @@ export const GGFHALLE = (() => {
     return true;
   };
   // ---------------------------------------------------------------- the whole of it ----------------------------------------------------------------
-  // half from above, from the side one looks from, so far away that all of it is in the picture (above the strip at its lower edge); from where no crown stands before it
+  // so far away that the points E are in the picture (above the strip at its lower edge), seen from az (0: from +y), el high → [eye, aim, distance]
+  function passe(E, az, el, asp, fov) {
+    const s = sin(az * D2R),
+      c = cos(az * D2R),
+      se = sin(el * D2R),
+      ce = cos(el * D2R),
+      th = tan((fov * D2R) / 2),
+      rechts = [-c, s, 0],
+      hoch = [-se * s, -se * c, ce],
+      vor = [-ce * s, -ce * c, -se],
+      am = (p, m, v) => (p[0] - m[0]) * v[0] + (p[1] - m[1]) * v[1] + (p[2] - m[2]) * v[2],
+      M = [0, 1].map(i => (min(...E.map(p => p[i])) + max(...E.map(p => p[i]))) / 2);
+    let m = [M[0], M[1], 0.6],
+      r = 10;
+    for (let k = 0; k < 5; k++) {
+      r = max(...E.map(p => max(abs(am(p, m, rechts)) / (th * asp * 0.93), am(p, m, hoch) / (th * 0.9), -am(p, m, hoch) / (th * 0.72)) - am(p, m, vor))); // prettier-ignore
+      // (its middle to the middle of the picture)
+      const X = E.map(p => am(p, m, rechts) / (r + am(p, m, vor))),
+        dx = ((min(...X) + max(...X)) / 2) * r;
+      m = m.map((v, i) => v + dx * rechts[i]);
+    }
+    return [m.map((v, i) => v - r * vor[i]), m, r];
+  }
+  const ecken = (L, h) =>
+    L.flatMap(({ r }) => [0, h].flatMap(z => [[r[0], r[2], z], [r[1], r[2], z], [r[1], r[3], z], [r[0], r[3], z]])); // prettier-ignore
+  // V52 (Falko, 27.12.2026: „… ähnlich wie jetzt bei GTA 2 oder bei den Sims, zuschauen zu können, wie das Ganze dann abläuft“): from above over all of it, the yard at the lower edge.
+  // It leans to where the work is, the nearer one is the more. OB: turned (az), raised (el), how near (nah, 1: all of it in the picture) – by the mouse of whoever looks
+  const OB = { az: 0, el: 62, nah: 0.94 };
+  function oben(H, asp = 1.78, wo = null, fov = 38) {
+    const k = [asp.toFixed(2), OB.az.toFixed(1), OB.el.toFixed(1)].join();
+    if (!H.von || H.von.k !== k) {
+      const [a, b] = [LAGE.nach(0, 0), LAGE.nach(0, 1)].map(q => WPREIN.lokal(H.P, q[0], q[1])),
+        az = Math.atan2(b[0] - a[0], b[1] - a[1]) / D2R + OB.az,
+        // (what runs outside alone – the generator – need not be in it)
+        L = H.plan.L.filter(e => hypot(e.x, e.y) < WEIT && !/^(aggregat|karre)$/.test(e.id));
+      H.von = { k, az, E: passe(ecken(L.length ? L : H.plan.L, 1.9), az, OB.el, asp, fov) };
+    }
+    const [e, m] = H.von.E,
+      // (the nearer, the more it goes along with the work)
+      nah = clamp((1 - OB.nah) * 2, 0, 1) * (wo ? 1 : 0),
+      z = wo ? [m[0] + (wo[0] - m[0]) * nah, m[1] + (wo[1] - m[1]) * nah, m[2]] : m;
+    return [e.map((v, i) => z[i] + (v - m[i]) * OB.nah), z, fov];
+  }
+  // half from above, from the side one looks from; from where no crown stands before it
   function ueberblick(H, asp = 1.78, fov = 44) {
     if (H.ueber && abs(H.ueber.asp - asp) < 0.02) return H.ueber.K;
     const L = H.plan.L.filter(e => hypot(e.x, e.y) < WEIT),
-      E = L.flatMap(({ r }) => [0, 1.5].flatMap(z => [[r[0], r[2], z], [r[1], r[2], z], [r[1], r[3], z], [r[0], r[3], z]])), // prettier-ignore
-      M = [0, 1].map(i => (min(...E.map(p => p[i])) + max(...E.map(p => p[i]))) / 2),
-      th = tan((fov * D2R) / 2),
+      E = ecken(L, 1.5),
       S = window.GPLAN && window.GPLAN.site ? window.GPLAN.site() : {},
       T = (S.trees || []).map(q => [...WPREIN.lokal(H.P, q[0], q[1]), q[2] || 2, q[3] || 6]);
     let best = null;
     for (const az of [-16, 16, 0, -32, 32, 180])
       for (const el of [36, 46, 28]) {
-        const s = sin(az * D2R),
-          c = cos(az * D2R),
-          se = sin(el * D2R),
-          ce = cos(el * D2R),
-          rechts = [-c, s, 0],
-          hoch = [-se * s, -se * c, ce],
-          vor = [-ce * s, -ce * c, -se],
-          am = (p, m, v) => (p[0] - m[0]) * v[0] + (p[1] - m[1]) * v[1] + (p[2] - m[2]) * v[2];
-        let m = [M[0], M[1], 0.6],
-          r = 10;
-        for (let k = 0; k < 5; k++) {
-          r = max(...E.map(p => max(abs(am(p, m, rechts)) / (th * asp * 0.93), am(p, m, hoch) / (th * 0.9), -am(p, m, hoch) / (th * 0.72)) - am(p, m, vor))); // prettier-ignore
-          // (its middle to the middle of the picture)
-          const X = E.map(p => am(p, m, rechts) / (r + am(p, m, vor))),
-            dx = ((min(...X) + max(...X)) / 2) * r;
-          m = m.map((v, i) => v + dx * rechts[i]);
-        }
-        const e = m.map((v, i) => v - r * vor[i]);
+        const [e, m, r] = passe(E, az, el, asp, fov);
         let zu = 0;
         for (const q of L)
           for (const [x, y, br, ho] of T) {
@@ -802,6 +833,24 @@ export const GGFHALLE = (() => {
     FSTOFF.frei(H.G);
     H.G.removeFromParent();
   }
-  return { grundriss, bau, lage, hoehe, raum, bild, ohneArm, hat, zeig, sicht, klar, ueberblick, worte, zahl, frei };
+  return {
+    grundriss,
+    bau,
+    lage,
+    hoehe,
+    raum,
+    bild,
+    ohneArm,
+    hat,
+    zeig,
+    sicht,
+    klar,
+    ueberblick,
+    oben,
+    OB,
+    worte,
+    zahl,
+    frei,
+  };
 })();
 if (typeof window !== 'undefined') window.GGFHALLE = GGFHALLE;

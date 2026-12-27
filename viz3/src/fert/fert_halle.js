@@ -1272,6 +1272,11 @@ export const FHALLE = (() => {
   }
   // what of the others stands between an eye and what it looks at, both in the frame of the saw: ids        (gg/gg_fertigung_station.js asks before it takes a shot)
   const sicht = (p, id, auge, ziel) => p.L.filter(e => e.id !== id && e.moebel.some(r => verdeckt([...auge, ...ziel], r))).map(e => e.id); // prettier-ignore
-  return { ORT, ortVon, folge, plan, weg, sicht, TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) };
+  // V52: on foot from one place to another, round everything that stands there, and round the rectangles dazu → [[x, y] …]
+  const zuFuss = (p, a, b, dazu = []) => {
+    const H = dazu.length ? mitR([...hindernisse(p).R, ...dazu]) : hindernisse(p);
+    return pfad(H, a, b, 0.3) || pfad(H, a, b, 0.2) || [a, b];
+  };
+  return { ORT, ortVon, folge, plan, weg, zuFuss, sicht, TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) };
 })();
 if (typeof window !== 'undefined') window.FHALLE = FHALLE;

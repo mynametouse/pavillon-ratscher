@@ -36,6 +36,7 @@
 //   BAUMLICHT.satt(c, tint)   the mean colour c of a leaf picture as this material shows it (garden/laub_jahr.js bildMittel)
 //   BAUMLICHT.BLICK           { value: { x, y, z, w: r } } v45-aufbau: a free view through the crowns: leaves between the camera and this place (three's axes) are left out, in
 //                 a cone that is r wide there; r = 0: every leaf is drawn (as long as one watches something being built: gg/gg_schau.js). Their shadows stay
+//   BAUMLICHT.AST             { value: 0 | 1 } V52: 1: the boughs there as well (one looks straight down into a workshop: gg/gg_werkbereich.js)
 //   BAUMLICHT.RAUM            { n: { value }, k: { value: Float32Array } } V48: no bough in a house. n boxes of eight numbers (garden/baum_raum_rein.js): a card of a tree
 //                 (blatt … raum) whose middle lies in one is not there – cut back, as one does with a crown that leans on a roof (gg/gg_kronen.js says which houses:
 //                 planned, moved, today's). A tree that stands in the house itself – a lemon tree in the orangery – keeps its leaves
@@ -173,6 +174,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
   const KORN = { laub: [0.16, 0.66, 2.2, 0], reisig: [0, 0, 50, 1], streu: [0.01, 0.72, 0.4, 0] };
   const EINS = { value: 1 },
     BLICK = { value: { x: 0, y: 0, z: 0, w: 0 } },
+    AST = { value: 0 },
     KEIN = { value: 0 },
     RAUM = { max: MAXR, rand: RAND, n: { value: 0 }, k: { value: new Float32Array(8 * MAXR) } },
     MARKE = { value: 1 }; // what the leaves write into the alpha channel (garden/baum_ao.js; 1: solid, like everything)
@@ -217,6 +219,8 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
     m.onBeforeCompile = sh => {
       sh.uniforms.lbRaumN = RAUM.n;
       sh.uniforms.lbRaum = RAUM.k;
+      sh.uniforms.lbBlick = BLICK;
+      sh.uniforms.lbAst = AST;
       sh.vertexShader = sh.vertexShader
         .replace('void main() {', 'varying float lbAb;\n' + DRIN + 'void main() {')
         .replace(
@@ -233,10 +237,19 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
         );
       sh.fragmentShader = sh.fragmentShader.replace(
         'void main() {',
-        'varying float lbAb;\nvoid main() {\n  if ( lbAb > 0.5 ) discard;'
+        `varying float lbAb;
+uniform vec4 lbBlick;
+uniform float lbAst;
+void main() {
+  if ( lbAb > 0.5 ) discard;
+  if ( lbAst > 0.5 && lbBlick.w > 0.0 ) {
+    vec3 lbD = ( viewMatrix * vec4( lbBlick.xyz, 1.0 ) ).xyz;
+    float lbLg = length( lbD ), lbTa = - dot( vViewPosition, lbD ) / lbLg;
+    if ( lbTa < lbLg - 0.6 * lbBlick.w && length( vViewPosition + lbD * ( lbTa / lbLg ) ) < lbBlick.w * mix( 0.5, 1.0, clamp( lbTa / lbLg, 0.0, 1.0 ) ) ) discard;
+  }`
       );
     };
-    m.customProgramCacheKey = () => 'laub, ab';
+    m.customProgramCacheKey = () => 'laub, ab, ast';
     return m;
   }
   function schatten(m, raum) {
@@ -259,5 +272,5 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|ab';
     return m;
   }
-  return { blatt, holz, schatten, satt, KORN, MARKE, BLICK, RAUM, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
+  return { blatt, holz, schatten, satt, KORN, MARKE, BLICK, AST, RAUM, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
 })();

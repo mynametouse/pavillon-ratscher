@@ -9,6 +9,7 @@
 //                              (planner type werkschuppen), alt: today's lean-to stays, this far from its place, hof: the yard one works in, garage: [middle x, y, where its gate looks],
 //                              boden: slabs [[x0, x1, y0, y1] …], blick: from where one sees it best (heading), nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
 //   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', lage?, satz }] the equipment, the first stages of FABLAUF and the ideas
+//   FWERKST.mit(W, { bau, lage })   the same workshop with more roofs and places of its own
 //   FWERKST.finde(id)        .stufe(id)        .geht(W, stage) has it room for this equipment        .unterstand(W) today's lean-to where it stands then, or null
 //   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage        .pfosten(options) its posts [x, y]
 //   FWERKST.waende(W)        its walls as thin rectangles, the gates left open        .raeume(W) → { halle, garage, dach … } inner rectangles        .durch(W) its hall opens into the garage
@@ -162,6 +163,8 @@ export const FWERKST = (() => {
   const BY = new Map(LISTE.map(W => [W.id, W])),
     SBY = new Map(STUFEN.map(s => [s.id, s]));
   const W_ = W => (typeof W === 'string' ? BY.get(W) : W);
+  // V52: the ticks of one's own (fert/fert_baukasten.js), as good as a stage; gruppe: with the router or without (gg/gg_werkbereich.js sets it)
+  const EIGEN = { id: 'eigen', name: 'Eigene Auswahl', gruppe: 'a', satz: 'So, wie ihr sie angehakt habt.' };
   // ---------------------------------------------------------------- walls and rooms ----------------------------------------------------------------
   const PS = 0.12; // a post
   // the field its sliding gate fills, along the front (gbau/gb_mehr_werkbau.js: between two posts, a little to the right of the middle)
@@ -243,6 +246,11 @@ export const FWERKST = (() => {
     W = W_(W);
     return (s.lage && W.lage[s.lage]) || W.lage[s.gruppe] || W.lage.a;
   };
+  // V52: the same workshop with more roofs and with places of its own (fert/fert_aufstellen.js): all that takes a workshop takes this one too
+  const mit = (W, { bau = [], lage = null } = {}) => {
+    W = W_(W);
+    return Object.assign({}, W, bau.length && { bau: [...W.bau, ...bau] }, lage && { lage: { a: lage, b: lage, i: lage, p: lage }, nur: null }); // prettier-ignore
+  };
   // from the drawing into the frame of the mill and back (there az says where a front looks, 0: +y)
   function rahmen(M) {
     const a = M[2] * D2R,
@@ -314,7 +322,14 @@ export const FWERKST = (() => {
     if (!W.alt) {
       for (const [k, key] of Object.entries(HEUTE)) heute[key] = L[k] ? L[k].slice() : null;
       for (const k of FORT) heute[k] = null;
-    } else heute['h:kram'] = null;
+    } else {
+      heute['h:kram'] = null;
+      // (V52: one that is not ticked goes, one that has been moved stands there)
+      const alt = (BY.get(W.id) || W).lage.a;
+      for (const [k, key] of Object.entries(HEUTE))
+        if (!L[k]) heute[key] = null;
+        else if (alt[k] && String(alt[k]) !== String(L[k])) heute[key] = L[k].slice();
+    }
     // (what is given no place stays where it is: the wood behind the hall at the fence)
     for (const k of ['aggregat', 'karre']) if (L[k]) heute['h:ws-' + k] = L[k].slice();
     // every place of the story as things of the planner (the table fert/fert_platz.js, the same the film finds them by)
@@ -327,10 +342,10 @@ export const FWERKST = (() => {
       da.add(f.ort);
       for (const e of E) {
         const q = FPLATZ.da({ x: p[0], y: p[1], az: p[2] }, e);
-        D.push({ typ: e.typ, x: r2(q.x), y: r2(q.y), w: r2(n360(q.az)), o: Object.assign({}, e.o), was: FHALLE.ORT[f.ort].n }); // prettier-ignore
+        D.push({ typ: e.typ, x: r2(q.x), y: r2(q.y), w: r2(n360(q.az)), o: Object.assign({}, e.o), was: FHALLE.ORT[f.ort].n, ort: f.ort }); // prettier-ignore
       }
     }
-    if (L.trocken) D.push({ typ: 'ws-trockenregal', x: L.trocken[0], y: L.trocken[1], w: L.trocken[2], o: { boeden: '12' }, was: 'Trockenregal' }); // prettier-ignore
+    if (L.trocken) D.push({ typ: 'ws-trockenregal', x: L.trocken[0], y: L.trocken[1], w: L.trocken[2], o: { boeden: '12' }, was: 'Trockenregal', ort: 'trocken' }); // prettier-ignore
     return { dinge: D, heute, garage: W.garage, neben: W.neben || NEBEN };
   }
   // v51: the mower and its two cans stand outside at a wall of the cleared garage: where in its own frame (0 … 4, its gate at y 4; garden/garage.js GARAGE.neben)
@@ -379,9 +394,12 @@ export const FWERKST = (() => {
     return L.filter(w => hypot(w[2] - w[0], w[3] - w[1]) > 0.7);
   }
   // the scenes the story F plays at the place id (none of its own: the film's)
+  const szenenNamen = (id, F) => [...new Set(F.filter(f => f.ort === id).map(f => (f.weg ? f.szene + ':' + f.weg : f.szene)))]; // prettier-ignore
   function szenen(id, F) {
     const O = FHALLE.ORT[id],
-      S = [...new Set(F.filter(f => f.ort === id).map(f => (f.weg ? f.szene + ':' + f.weg : f.szene)))].map(k => O.szenen[k]).filter(Boolean); // prettier-ignore
+      S = szenenNamen(id, F)
+        .map(k => O.szenen[k])
+        .filter(Boolean);
     return S.length ? S : [Object.values(O.szenen)[0]];
   }
   const orteVon = F => [...new Set(F.map(f => f.ort).filter(id => FHALLE.ORT[id]))];
@@ -444,5 +462,5 @@ export const FWERKST = (() => {
     const h = (minuten * bretter) / 60;
     return { stunden: round(h), tage: ceil(h / 8 / max(1, leute) - 1e-9) };
   }
-  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, pfosten, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
+  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, pfosten, mit, finde: id => BY.get(id) || null, stufe: id => (id === 'eigen' ? EIGEN : SBY.get(id) || STUFEN[0]), geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, szenenNamen, moebel, flaechen, ziel, lege }; // prettier-ignore
 })();

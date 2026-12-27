@@ -89,14 +89,20 @@ export const GGFSTROM = (() => {
         m.ab
           ? `ab ${m.ab.Q.kurz}${m.ab.lv ? (m.id === 'exzenter' ? ', wenn der Sauger sanft anläuft' : ' mit Sanftanlauf') : ''}`
           : 'mit keiner davon',
-      fr = r.masch.find(m => m.id === 'fraese');
-    return `<p>In jedem Brett stecken rund <b>${de(r.b.liter, 1)} Liter Benzin</b>, das sind ${geld(r.b.eur)}. Für einen Block mit ${n} Brettern sind es ${de(rund(r.b.liter * n))} Liter. Der Generator läuft dafür auch, wenn gerade nichts schneidet.</p>
-<h5>Liter je Brett, und welche Powerstation reicht</h5><ul class="ff-kl">${je.map(m => zeile(m.name, m.l / je[0].l, `${de(m.l, 2)} l`, ab(m))).join('')}${fr.min ? '' : zeile('Portalfräse', 0, '', `später: ${ab(fr)}`)}</ul>
-${best ? `<p>Ganz ohne Benzin, ein Block an jedem Wochenende von April bis September: Dafür braucht ihr ${satz(best)}. ${nimm(best, 'Ansehen')}</p>` : ''}${
+      fr = r.masch.find(m => m.id === 'fraese'),
+      kw = m => `${de(m.kw, 1)} kW${m.id === 'exzenter' || m.id === 'fraese' ? ' mit Sauger' : ''}, ${ab(m)}`,
+      // V52 (Falko, 27.12.2026: „Reichen die solar module mit welcher power station?“): the answer first
+      sonne = best && F.rechne(J, { q: best.Q.id, n: best.n }).monate;
+    return `${
+      best
+        ? `<h5>Reicht die Sonne?</h5><p>Ja. Ganz ohne Benzin geht es mit einem Block an jedem Wochenende von April bis September, dafür braucht ihr ${satz(best)}. Im Schnitt reicht das an einem Wochenende ${liste(sonne.map(e => `im ${e.name} für ${de(Math.floor(e.wochenende))}`))} Bretter. ${nimm(best, 'Ansehen')}</p>`
+        : ''
+    }${
       flott && best && flott.eur < best.eur - 100
         ? `<p>Mit der Stufe „Schneller“ genügt ${satz(flott)}. Wer kürzer schleift, braucht auch weniger Strom. ${nimm(flott, 'Ansehen')}</p>`
         : ''
-    }`;
+    }<p>In jedem Brett stecken rund <b>${de(r.b.liter, 1)} Liter Benzin</b>, das sind ${geld(r.b.eur)}. Für einen Block mit ${n} Brettern sind es ${de(rund(r.b.liter * n))} Liter. Der Generator läuft dafür auch, wenn gerade nichts schneidet.</p>
+<h5>Liter je Brett, Leistung, kleinste Powerstation</h5><ul class="ff-kl">${je.map(m => zeile(m.name, m.l / je[0].l, `${de(m.l, 2)} l`, kw(m))).join('')}${fr.min ? '' : zeile('Portalfräse', 0, '', `später: ${kw(fr)}`)}</ul>`;
   }
   function station(J, r) {
     const { Q, n } = r,

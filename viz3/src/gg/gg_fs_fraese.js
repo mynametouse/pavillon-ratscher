@@ -9,6 +9,7 @@
 //                             H.traegt (the board is in his hands), H.saugt; H.w beforehand: where the machine is (FBAHN.stelle)
 //      .klemmt(H, i, t)       how far the right (0) or the rear (1) clamps are closed
 //      .sekunden(s, arm)      so many seconds of the film a step wants at least, for a man to do it (0: no matter)      .film(s, prog)   and as a chapter of a longer one
+//      H.neben                V52: he has other work meanwhile: { P: [[x, y] …] the way over there or back, az } – while the machine cuts H.leute[0] is null then, he is over there
 //      .nocke(H)              the cam he turns just now { i, p, t: how far }, or null
 //      .blick(H)              how one sees him at it just now: a name of .BLICKE, or null (nothing of his to be seen: the machine's own views, fert/fert_blick.js)
 //      .BLICKE[name]          [[eye, aim, angle of view], others to fall back on …]
@@ -109,10 +110,13 @@ export const GGFSFRAESE = (() => {
   };
   function film(s, prog) {
     if (prog.arm && s.art !== 'bahn' && s.art !== 'wechsel') return s.arm ? (s.art === 'mensch' ? 7 : 0.8) : s.art === 'start' ? 6 : 1.2; // prettier-ignore
+    // (V52: he comes back from the bench)
+    if (s.art === 'heim' && prog.nebenan) return max(1.7, prog.nebenan / 1.7 + 0.3);
     if (FILM[s.id]) return FILM[s.id];
     // (what takes longer in the shop does so here too, but not as much; right after „Start“ one sees him step back)
-    if (s.art === 'wechsel') return kommtVon(prog, s) ? 1.9 : 0.7;
-    return 0.8 + 0.085 * Math.sqrt(s.t);
+    if (s.art === 'wechsel') return kommtVon(prog, s) ? max(1.9, (prog.nebenan || 0) / 1.7 + 0.5) : 0.7;
+    // (V52: somebody works beside it: long enough to see what he does)
+    return (0.8 + 0.085 * Math.sqrt(s.t)) * (prog.nebenan ? 1.5 : 1);
   }
   // ---------------------------------------------------------------- the clamps ----------------------------------------------------------------
   // the windows of the cams in a step: [from, to] of its time; what comes after them in it
@@ -394,8 +398,35 @@ export const GGFSFRAESE = (() => {
     w.hand.L = { p: l, art: 'locker', f: [0.2, -0.95, -0.15], n: [0, 0, -1] };
   }
   // ---- a step back, hands off: it works alone ----
+  // V52: along a way with corners, k of it; he looks where he goes, at its end where he shall look
+  function entlang(w, N, k) {
+    const P = N.P;
+    let m = P.reduce((n, p, i) => n + (i ? hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0) * k,
+      i = 1;
+    for (; i < P.length - 1; i++) {
+      const l = hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (m <= l) break;
+      m -= l;
+    }
+    const a = P[i - 1],
+      b = P[i] || a,
+      l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    w.x = mix(a[0], b[0], min(1, m / l));
+    w.y = mix(a[1], b[1], min(1, m / l));
+    w.az = k > 0.985 ? N.az : undefined;
+  }
   function zuschauen(H, w, s, u) {
-    const { O, prog } = H;
+    const { O, prog } = H,
+      N = H.neben;
+    // V52 (Falko, 27.12.2026: „Er muss ja nicht bloß zuschauen.“): over to the board before, back when the spindle is home
+    if (N) {
+      if (s.art !== 'heim' && !kommtVon(prog, s)) H.leute[0] = null;
+      else {
+        entlang(w, N, clamp((u - 0.05) / 0.93, 0, 1));
+        w.an = u > 0.75 ? N.an : null;
+      }
+      return;
+    }
     if (s.art === 'heim') gehe(w, O.weg, O.brett, teil(u, 0.1, 1), 0);
     else if (kommtVon(prog, s)) gehe(w, O.schirm, O.weg, teil(u, 0.04, 0.8), 14);
     else gehe(w, O.weg, O.weg, 0);
@@ -635,6 +666,7 @@ export const GGFSFRAESE = (() => {
       return startet(prog, s) && u > b + 0.35 * (1 - b) ? 'tippt' : 'spannt';
     }
     // he steps back when it has started, and comes again when it is done
+    if (H.neben) return s.art === 'heim' || (s.art === 'wechsel' && kommtVon(prog, s)) ? 'hinueber' : null;
     if (s.art === 'heim' || (s.art === 'wechsel' && kommtVon(prog, s))) return 'geht';
     return null;
   }

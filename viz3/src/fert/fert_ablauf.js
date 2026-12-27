@@ -210,7 +210,8 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', q.m * t) : 0,
+          // (V52: mehr: minutes a variant of a jig takes more or less than the one that is reckoned with, fert/fert_varianten.js)
+          m: da ? max(0, eigen(s.id, W.k, 'm', q.m * t) + ((E.mehr && E.mehr[s.id + '.' + W.k]) || 0)) : 0,
           a: da ? eigen(s.id, W.k, 'a', q.a * t) : 0,
           // (what they timed or typed themselves is all of the step, setting up as well)
           t: t * (trommel(s, W) ? M.plan : 1),
@@ -239,7 +240,10 @@ export const FABLAUF = (() => {
       let sek = P.maschine;
       for (const id of FRAES)
         if (id !== 'format' && !S[id].W.cnc) for (const q of P.schritte) if (PFAD[id].test(q.id)) sek -= q.t;
-      const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60)) + S.wenden.a,
+      // V52: a small router goes slower and has its tools changed by hand. E.klein: { mal: so many times the minutes, hand: minutes a board at it more }
+      const mal = (E.klein && E.klein.mal) || 1;
+      if (E.klein) S.wenden.m += E.klein.hand || 0;
+      const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60) * mal) + S.wenden.a,
         arm = S.wenden.weg === 'arm' && !nein;
       // there is one place on its table: while hands lay in, turn over and take out, it stands still
       cnc = { min: min1, arm, steht: arm ? 0 : S.wenden.m };
@@ -247,9 +251,11 @@ export const FABLAUF = (() => {
       for (const id of FRAES)
         if (S[id].W.cnc && S[id].da) {
           const t = P.schritte.filter(q => PFAD[id].test(q.id)).reduce((n, q) => n + q.t, 0);
-          S[id].a = t / 60;
+          S[id].a = (t / 60) * mal;
           S[id].m = 0;
         }
+      // (V52: who only stands beside it and looks on gives it all of its minutes)
+      if (E.zusehen && !arm) S[FRAES.find(id => S[id].W.cnc && S[id].da)].m += min1;
     }
     // what goes quicker only after the router, the drum sander, or once the drums have made it smooth, takes as long as by hand without it
     for (const id of ['schleifen', 'fein']) {

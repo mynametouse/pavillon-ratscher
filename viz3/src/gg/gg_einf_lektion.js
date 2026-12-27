@@ -295,8 +295,7 @@ export const GGEINLEKTION = (() => {
     },
   ];
   // ---------------------------------------------------------------- the workshop ----------------------------------------------------------------
-  const WB = () => window.GGWB,
-    film = () => safe(() => window.GGWBAU.an, false);
+  const WB = () => window.GGWB;
   const werkstatt = [
     {
       id: 'bereich',
@@ -323,73 +322,72 @@ export const GGEINLEKTION = (() => {
         await H.warte(1.2);
       },
     },
+    // V52 (Falko, 27.12.2026: „… einen schönen Einrichtungsmodus haben und eben auch sehr leicht aktivieren und deaktivieren können“): from above, a tick, a machine moved, a board made there
     {
-      id: 'plan',
-      titel: 'Der Hallenplan',
-      beginn: c => (c.ort = ''),
+      id: 'einrichten',
+      titel: 'Von oben hinein',
       satz: (c, mach) =>
-        WB().S.schritt !== 'plan'
-          ? `Der <b>Hallenplan</b> zeigt, wo was steht und wie das Holz läuft.${mach ? ' Klick oben auf den zweiten Schritt.' : ''}`
-          : `Klick auf einen Platz, und die Ansicht fliegt hin. Darüber blendest du Lager, Strom und Wärme ein.`,
-      ziel: () => (WB().S.schritt === 'plan' ? q('#ggwb .wb-liste [data-wbo]') : q('#ggwb [data-wbk="plan"]')),
-      fertig: () => WB().S.schritt === 'plan' && !!WB().S.ort,
+        `Unter <b>Einrichten</b> schaust du von oben in die echte Halle, das Dach ist weg.${mach ? ' Klick darauf.' : ''}`,
+      ziel: () => q('#ggwb [data-wbk="einrichten"]'),
+      fertig: () => WB().S.schritt === 'einrichten',
       async tu(H) {
-        if (WB().S.schritt !== 'plan') await H.klick(() => q('#ggwb [data-wbk="plan"]'));
-        await H.warte(1.1);
-        await H.klick(() => q('#ggwb .wb-liste [data-wbo]'));
+        await H.klick(() => q('#ggwb [data-wbk="einrichten"]'));
         await H.warte(1);
       },
     },
     {
-      id: 'aufbau',
-      titel: 'Beim Aufbau zusehen',
-      beginn: c => (c.lief = 0),
+      id: 'haken',
+      titel: 'Was ihr nutzt',
+      beginn: c => (c.an = WB().S.E ? WB().S.E.an.join() : ''),
       satz: (c, mach) =>
-        film()
-          ? '<b>Nächste Etappe</b> springt weiter, daneben stellst du das Tempo. Genug gesehen? Dann hier auf Weiter.'
-          : WB().S.schritt !== 'bauen'
-            ? `Unter <b>Aufbauen</b> stehen die Etappen, mit Tagen und Helfern.${mach ? ' Klick darauf.' : ''}`
-            : 'Vier Leute bauen die Werkstatt, vom ersten Pflock bis zum letzten Regal. Klick auf <b>Beim Aufbau zusehen</b>.',
-      ziel: () =>
-        film()
-          ? q('#ggschau [data-s="etappe"]')
-          : WB().S.schritt === 'bauen'
-            ? q('#ggwb [data-wba="baufilm"]')
-            : q('#ggwb [data-wbk="bauen"]'),
-      // (one may watch as long as one likes: „Weiter“ goes on)
-      weiter: c => (c.lief ? 'Weiter' : ''),
-      fertig(c) {
-        if (film()) c.lief = 1;
-        return !!c.lief && !film();
-      },
+        `Ein Haken holt eine Maschine oder einen Kniff dazu. Daneben steht, was er spart und kostet, unten sofort die neue Summe.${mach ? ' Setz einen.' : ''}`,
+      ziel: () => (e => e && e.closest('li'))(q('#ggwb [data-wean="walze"]')),
+      fertig: c => !!WB().S.E && !WB().S.baut && WB().S.E.an.join() !== c.an,
       async tu(H) {
-        if (WB().S.schritt !== 'bauen') await H.klick(() => q('#ggwb [data-wbk="bauen"]'));
-        await H.warte(1.1);
-        await H.klick(() => q('#ggwb [data-wba="baufilm"]'));
-        await H.bis(film, 40);
+        await H.klick(() => q('#ggwb [data-wean="walze"]'));
+        await H.bis(() => !!WB().S.E && !WB().S.baut, 30);
+        await H.warte(1.4);
       },
-      raus: () => film() && safe(() => window.GGWBAU.ende()),
     },
     {
-      id: 'arbeiten',
-      titel: 'Arbeiten',
+      id: 'umstellen',
+      titel: 'Umstellen',
+      beginn: c => (c.n = WB().S.vor.length),
+      satz: (c, mach) =>
+        `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, R dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`,
+      ziel: () => q('#ggwbn [data-wn="kreis"]') || q('#ggwbn button'),
+      weiter: () => 'Weiter',
+      fertig: c => WB().S.vor.length > c.n && !WB().S.baut,
+      async tu(H) {
+        const O = window.GGWOBEN,
+          id = ['kreis', 'bank', 'ende', 'platten'].find(k => O.daneben(k)),
+          d = id && O.daneben(id);
+        if (!d) return;
+        await H.zieh([{ p: O.punkt(id) }, { p: O.punkt(id, d) }], 1.6);
+        await H.bis(() => !WB().S.baut, 30);
+        await H.warte(1);
+      },
+    },
+    {
+      id: 'zusehen',
+      titel: 'Zusehen',
       geht: () => WB().S.an && !!WB().S.E,
       satz: (c, mach) =>
-        WB().S.schritt === 'arbeiten'
-          ? '<b>Vom Block zum Brett</b> zeigt jeden Handgriff in genau dieser Halle. Darunter stehen Minuten, Kosten und die Arbeitstage für euer Ziel.'
-          : `Unter <b>Arbeiten</b> entsteht darin ein Brett.${mach ? ' Klick darauf.' : ''}`,
-      ziel: () => (WB().S.schritt === 'arbeiten' ? q('#ggwb [data-wba="film"]') : q('#ggwb [data-wbk="arbeiten"]')),
-      weiter: () => (WB().S.schritt === 'arbeiten' ? 'Weiter' : ''),
+        WB().S.schritt === 'zusehen'
+          ? '<b>Von oben zusehen</b> zeigt, wie ein Brett durch genau diese Halle läuft, <b>Aus der Nähe</b> jeden Handgriff. Darunter steht, wohin die Minuten gehen.'
+          : `Unter <b>Zusehen</b> entsteht darin ein Brett.${mach ? ' Klick darauf.' : ''}`,
+      ziel: () => (WB().S.schritt === 'zusehen' ? q('#ggwb [data-wba="oben"]') : q('#ggwb [data-wbk="zusehen"]')),
+      weiter: () => (WB().S.schritt === 'zusehen' ? 'Weiter' : ''),
       fertig: () => false,
       async tu(H) {
-        if (WB().S.schritt !== 'arbeiten') await H.klick(() => q('#ggwb [data-wbk="arbeiten"]'));
+        if (WB().S.schritt !== 'zusehen') await H.klick(() => q('#ggwb [data-wbk="zusehen"]'));
       },
     },
     {
       id: 'ende',
       titel: 'So geht Werkstatt',
       satz: () =>
-        'Bis hierhin war alles nur geliehen. Erst <b>Das ist unsere Werkstatt</b> stellt sie wirklich in euren Garten. Schließt du das Fenster, ist er wie vorher.',
+        'Unter <b>Kaufen, bauen</b> steht, was noch fehlt und wie ihr sie aufbaut. Bis hierhin war alles nur geliehen: Erst <b>Das ist unsere Werkstatt</b> stellt sie in euren Garten.',
       ziel: () => q('#ggwb [data-wba="nimm"]'),
       fertig: () => false,
       async tu() {},

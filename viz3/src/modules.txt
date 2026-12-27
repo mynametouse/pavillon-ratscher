@@ -427,6 +427,12 @@ fert/fert_werkstatt_lagen.js # v44-werk where everything stands in the ready-mad
 fert/fert_werkstatt.js      # v44-werk ready-made workshops at the southern edge: walls, plan, ways, what is set up, what hangs on the walls – pure (FWERKST)
 fert/fert_werkstatt_bild.js # v44-werk the plan of a workshop as a drawing: way of the wood, storage and walls, power and heat (FWBILD)
 fert/fert_werkstatt_bau.js  # v44-werk the workshop built stage by stage: days, people, what stands there after each (FWBAU)
+# feat/natur-v52: the workshop as a box of bricks – ticks, makes, places, one page for every machine
+fert/fert_varianten.js      # v52 the same machine or knack in another make: what holds the board, which router, which bridge – pure (FVAR)
+fert/fert_baukasten.js      # v52 what stands in the workshop and how one works, ticked on and off: ways, minutes, money – pure (FBK)
+fert/fert_aufstellen.js     # v52 is there room for it: every place set up, what one moves oneself, what stands in the rain, roofs to add – pure (FSTELL)
+fert/fert_skizze.js         # v52 how it is built, as drawings: clamps, bridge, frame, press, sled – pure (FSKIZZE)
+fert/fert_lexikon.js        # v52 everything about one machine or knack on one page: what for, makes, putting up, using, where to buy – pure (FLEX)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -754,6 +760,7 @@ gg/gg_fs_packen.js          # v39 drawn: checking and packing
 gg/gg_fertigung_zelle.js    # v42 one arm, two heads, one place to dock: the cell in which all scenes of the arm play, how a head is changed, a device docked (GGFZELLE)
 gg/gg_fs_arm.js             # v39 drawn: what the arm does by itself
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
+gg/gg_fertigung_halle.js      # v42 the workshop stands there from the first picture to the last: ground plan, floor, still pictures of what rests (GGFHALLE) (v52: before the router, it is seen from above, too)
 gg/gg_fs_fraese.js          # v39 the one who works at the router: lays the blank in, turns the key, types, steps back (GGFSFRAESE)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
@@ -761,7 +768,6 @@ gg/gg_fertigung_kauf.js     # v42 the plan of purchases: what a board costs afte
 gg/gg_fertigung_treppe.js   # v35, v42 the plan of purchases wired to the sheet: switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
-gg/gg_fertigung_halle.js      # v42 the workshop stands there from the first picture to the last: ground plan, floor, still pictures of what rests (GGFHALLE)
 gg/gg_fertigung_dach.js     # v42 what stands in the rain, and a roof over it and its neighbours: the sentence and the button in the properties
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
@@ -1203,6 +1209,10 @@ gg/gg_geniessen_tun.js      # natur-geniessen … what one does with things that
 gg/gg_geniessen.js          # natur-geniessen … in, out, E and click by the look, the sign at a thing, T for the hour (GGGENUSS)
 gg/gg_vor.js                # v43-vor the window „Vorschläge“: a click shows one built in the garden, from above and on foot, as it is today, and keeps it (GGVOR)
 gg/gg_werkbau.js            # v45-aufbau a workshop built stage by stage with people: garage and lean-to taken down, carried over, put up again (GGWBAU)
+# feat/natur-v52: the pages and the look from above of the area „Werkstatt“
+gg/gg_werk_oben.js          # v52 the real workshop from above: names, machines gripped, moved, turned, beams off, the lowest course of the walls (GGWOBEN)
+gg/gg_werk_einrichten.js    # v52 the page „Einrichten“: ticks with what each is worth, what does not fit, the page of one machine (GGWEIN)
+gg/gg_werk_kaufen.js        # v52 the pages „Zusehen“ and „Kaufen, bauen“: how a board runs through, what is missing, what comes next (GGWKAUF)
 gg/gg_werkbereich.js        # v44-werk the area „Werkstatt“: choose one, read its plan, see it built, work in it, keep one’s own states (GGWB)
 gg/gg_einf_rein.js          # natur-einfuehrung the introduction, the pure part: lessons, what the film says, where a card stands, which hint is due (GGEINREIN)
 gg/gg_einf_film.js          # natur-einfuehrung … the film over everything, also while the model loads (GGEINFILM)

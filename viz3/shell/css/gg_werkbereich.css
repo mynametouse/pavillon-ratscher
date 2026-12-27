@@ -74,3 +74,168 @@ body[data-ggwb="1"] [data-gg="hinweise"],body[data-ggwb="1"] [data-gg="kosten"]{
 #ggwb .wb-zwei{display:flex;gap:8px;margin-top:8px}
 #ggwb .wb-zwei .gg-btn{flex:1 1 0;min-width:0;margin:0;justify-content:center;padding-inline:8px;white-space:nowrap}
 #ggwb .wb-zwei svg{flex:none}
+/* ---------------- V52: four pages, one line of numbers, ticks, the page of one machine, the bar over the picture ---------------- */
+#p-3d>#ggwb{width:384px}
+#ggwb .gg-inhalt{overflow-anchor:none}
+.wb-seiten{flex:none;display:grid;grid-template-columns:auto auto auto auto;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
+.wb-seiten button{padding:9px 6px 8px;border:0;border-bottom:2.5px solid transparent;border-radius:0;background:none;color:var(--muted);font:550 13.5px/1.2 var(--f-body);white-space:nowrap;cursor:pointer}
+.wb-seiten button:hover:not(:disabled){color:var(--ink)}
+.wb-seiten button:disabled{opacity:.42;cursor:default}
+.wb-seiten [aria-current="page"]{color:var(--ink);border-bottom-color:var(--larch);font-weight:650}
+#ggwb>footer .gg-btn.pri{flex:none}
+/* what a board takes with these ticks: under every page */
+.we-summe{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;padding:8px 12px 9px 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--plate) 62%,transparent)}
+.we-summe span+span{padding-left:10px;border-left:1px solid var(--line)}
+.we-summe b{display:block;font:700 16px/1.15 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.we-summe small{display:block;margin-top:2px;font:400 11px/1.25 var(--f-body);color:var(--muted);white-space:nowrap}
+.we-stufen{position:sticky;top:0;z-index:2;gap:4px!important;margin:0 -6px!important;padding:2px 2px 8px!important;background:var(--paper)}
+.we-stufen .gg-chip.sm{padding:0 8px}
+.we-warnt{margin:2px 0 6px;padding:8px 10px;border-radius:10px;background:#f6e4c8;color:#4d3413}
+#ggwb .we-warnt p{font-size:12.5px;line-height:1.38}
+#ggwb .we-warnt p+p{margin-top:5px}
+.we-dach{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.we-dach .gg-chip small{margin-left:5px;opacity:.72}
+.we-g h5{display:flex;justify-content:space-between;align-items:baseline;margin:13px 0 2px!important;padding-bottom:4px!important;border-bottom:1px solid var(--line);font:650 13px/1.2 var(--f-body)}
+.we-g h5 em{font:500 12px/1.2 var(--f-body);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.we-mehr h5 button{display:flex;justify-content:space-between;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.we-g ul{list-style:none}
+.we-z{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;align-items:center;gap:8px;margin:0 -6px;padding:5px 6px;border-radius:9px}
+.we-z+.we-z{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.we-z:hover{background:var(--plate)}
+.we-z.sel{background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--larch)}
+.we-z label{display:flex;gap:9px;align-items:flex-start;min-width:0;cursor:pointer}
+.we-z input{flex:none;width:17px;height:17px;margin:1px 0 0;accent-color:#5c7f45;cursor:pointer}
+.we-z input:disabled{opacity:.6;cursor:default}
+.we-z b{font:600 13px/1.3 var(--f-body)}
+.we-z:not(.an) label b{font-weight:550}
+.we-z small{display:block;font-size:11.8px;line-height:1.32;color:var(--muted)}
+.we-w{text-align:right;white-space:nowrap}
+.we-w b{display:block;font:600 12.5px/1.3 var(--f-body);color:#47702f;font-variant-numeric:tabular-nums}
+.we-w b.rot{color:#a4431c}
+.we-z.an .we-w b{color:var(--muted);font-weight:550}
+.we-w b:empty::after{content:"\00a0"}
+.we-i{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1.3px solid var(--line);border-radius:50%;background:none;color:var(--muted);font:italic 650 12.5px/1 Georgia,serif;cursor:pointer}
+.we-i:hover{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.we-nass{margin-left:4px;color:#3f7a9c;vertical-align:-1px}
+.we-fuss{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+#ggwb .gv-vorwort{margin-bottom:9px}
+/* the page of one machine or knack */
+.we-blatt .we-an{width:100%;justify-content:center;margin:10px 0 4px}
+.we-foto{margin:10px 0 0;overflow:hidden;border-radius:10px;background:var(--plate)}
+.we-foto img{display:block;width:100%;height:150px;object-fit:cover}
+.we-bild{margin:10px 0 0;padding:10px 6px 8px;border:1px solid var(--line);border-radius:10px;background:#fbf8f1}
+.we-bild figcaption{padding:6px 6px 0;font-size:12px;line-height:1.4;color:#6a6152}
+.we-ol{display:grid;gap:5px;padding-left:19px!important}
+.we-ol li{line-height:1.42}
+.we-ol li::marker{color:var(--larch);font-weight:650}
+.we-vars{list-style:none;display:grid;gap:6px}
+.we-var{padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.we-var.an{border-color:var(--larch);box-shadow:inset 0 0 0 .5px var(--larch)}
+.we-var label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.we-var input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:var(--larch)}
+.we-var b{display:block;font:600 13px/1.3 var(--f-body)}
+.we-var small{display:block;margin-top:2px;font-size:12px;line-height:1.38;color:var(--muted)}
+.we-var em{display:block;margin:4px 0 0 25px;font:500 12px/1.3 var(--f-body);font-style:normal;color:var(--larch)}
+.we-pro{list-style:none;display:grid;gap:2px;margin-top:8px!important;padding-left:25px!important;font-size:12px;line-height:1.38}
+.we-pro li{position:relative;color:#8a4a26}
+.we-pro li::before{content:"–";position:absolute;left:-14px;font-weight:700}
+.we-pro .gut{color:#47702f}
+.we-pro .gut::before{content:"+"}
+.we-plan{margin-bottom:6px!important}
+.we-teile{list-style:none;font-size:12.5px}
+.we-teile li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.we-teile b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.we-teile .sum{border-bottom:0;font-weight:650}
+.we-kauf{display:grid;gap:6px}
+.we-kauf a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
+.we-kauf a:hover{border-color:var(--larch);background:var(--plate)}
+.we-kauf b{font:600 13px/1.3 var(--f-body)}
+.we-kauf span{font-weight:650;font-variant-numeric:tabular-nums}
+.we-kauf small{grid-column:1/-1;font-size:12px;line-height:1.35;color:var(--muted)}
+/* watching: where the minutes go, two tracks */
+.wz-r{list-style:none;display:grid;gap:5px}
+.wz-r li{display:grid;grid-template-columns:118px minmax(0,1fr) 32px;align-items:center;gap:8px;font-size:12.5px;line-height:1.25}
+.wz-r i{position:relative;height:13px;border-radius:3px;background:linear-gradient(color-mix(in srgb,var(--c) 24%,var(--paper)),color-mix(in srgb,var(--c) 24%,var(--paper))) 0 0/var(--a) 100% no-repeat}
+.wz-r i::after{content:"";position:absolute;left:0;top:2px;bottom:2px;width:var(--n);border-radius:3px;background:var(--c)}
+.wz-r b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.wz-spur{display:block;width:100%;height:auto;margin:2px 0 4px}
+.wz-spur text{fill:#fff;font:600 10.5px/1 var(--f-body)}
+.wz-spur .l{fill:var(--ink);font-size:11.5px}
+.wz-spur .z{fill:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.wz-extra{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px}
+.wz-extra label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.wz-extra input{width:16px;height:16px;margin:0;accent-color:#5c7f45}
+/* buying and building: folds */
+.wk-falt{margin-top:8px;border:1px solid var(--line);border-radius:11px}
+.wk-falt>button{display:flex;align-items:center;gap:8px;width:100%;padding:10px 11px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wk-falt>button b{flex:1 1 auto;font:650 13.5px/1.25 var(--f-body)}
+.wk-falt>button span{color:var(--muted);font-size:12.5px;text-align:right}
+.wk-falt>button i{flex:none;width:7px;height:7px;margin:-3px 3px 0 2px;border:solid var(--muted);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.wk-falt.auf>button i{margin-top:4px;transform:rotate(225deg)}
+.wk-falt>div{padding:0 11px 11px}
+.wk-l{list-style:none}
+.wk-l li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.wk-l li:last-child{border-bottom:0}
+.wk-l .sum{font-weight:650}
+.wk-l .wk-n{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wk-n b{display:block;font:600 13px/1.3 var(--f-body)}
+.wk-n:hover b{color:var(--larch);text-decoration:underline;text-underline-offset:2px}
+.wk-n small{display:block;font-size:12px;line-height:1.3;color:var(--muted)}
+.wk-p{font:600 12.5px/1.25 var(--f-body);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the bar over the picture, and the names at the machines */
+#ggwbs{position:absolute;z-index:6;left:404px;right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#ggwbs>div{pointer-events:auto}
+/* (from where one looks is said there: the planner's own bar would say it twice) */
+body[data-ggwb="1"]:has(#ggwbs:not([hidden])) #gghebel{visibility:hidden}
+#ggwbs[hidden]{display:none}
+#ggwbs>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;padding:6px 8px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--paper) 96%,transparent);box-shadow:0 8px 26px rgba(30,24,16,.2)}
+#ggwbs>div>span{display:flex;gap:5px}
+#ggwbs>div>i{width:1px;height:20px;margin:0 4px;background:var(--line)}
+#ggwbs .wbs-wahl b{margin:0 6px 0 5px;font:650 13.5px/1.2 var(--f-body)}
+#ggwbn{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+#ggwbn[hidden]{display:none}
+#ggwbn button{position:absolute;left:0;top:0;padding:3px 8px;border:1px solid rgba(40,32,22,.28);border-radius:20px;background:rgba(255,253,247,.9);color:#2f2a22;font:600 12px/1.25 var(--f-body);white-space:nowrap;pointer-events:auto;cursor:grab;will-change:transform}
+#ggwbn button:hover{background:#fff}
+#ggwbn .an,#ggwbn .an:hover{border-color:#b4561c;background:#b4561c;color:#fff}
+#ggwbn .ruht{opacity:.66}
+#ggwbn .nass::after{content:"";display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:0 50% 50% 50%;background:#3f7a9c;transform:rotate(45deg);vertical-align:1px}
+/* the film from above: what a board has taken so far (gg/gg_fertigung_block.js konto) */
+#ggfkonto{position:absolute;z-index:61;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--paper) 95%,transparent);box-shadow:0 8px 26px rgba(30,24,16,.2);pointer-events:none}
+#ggfkonto[hidden]{display:none}
+#ggfkonto b{min-width:58px;font:700 21px/1.1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+#ggfkonto span{font:400 12px/1.35 var(--f-body);color:var(--muted);white-space:nowrap}
+#ggfkonto i{width:1px;height:28px;background:var(--line)}
+/* construction drawings (fert/fert_skizze.js) */
+.sk{display:block;width:100%;height:auto}
+.sk text{font:500 11.5px/1 var(--f-body);fill:#3b342b}
+.sk .sk-z{fill:#6d6455;font-variant-numeric:tabular-nums}
+.sk .sk-h{font-weight:650}
+.sk .sk-th{fill:#fff}
+.sk .sk-nt{fill:#fff;font-weight:650}
+.sk-nr{fill:#b4561c}
+.sk-l{fill:none;stroke:#4b443a;stroke-width:1.2}
+.sk-hilf{fill:none;stroke:#8d8372;stroke-width:1}
+.sk-m{fill:none;stroke:#6d6455;stroke-width:1}
+.sk-pf{fill:none;stroke:#b4561c;stroke-width:2;stroke-linecap:round}
+.sk-pf.voll{fill:#b4561c;stroke-width:0}
+.sk-tisch{fill:#efe5d1;stroke:#cdbd9d}
+.sk-holz{fill:#dcb983;stroke:#a9824f}
+.sk-holz2{fill:#c9a06b;stroke:#97713f}
+.sk-brett{fill:#b98a53;stroke:#7d5a31}
+.sk-roh{fill:#8d6438}
+.sk-fuge{fill:none;stroke:#8f6839;stroke-width:.8;opacity:.75}
+.sk-pore{fill:none;stroke:#f4e6cd;stroke-width:1;stroke-dasharray:4 3;opacity:.75}
+.sk-stahl{fill:#9aa3a8;stroke:#6b7478}
+.sk-metall{fill:#c5cdd0;stroke:#8b9599}
+.sk-stift{fill:#3b342b}
+.sk-loch{fill:#fbf8f1;stroke:#8b9599}
+.sk-gummi{fill:#3a3f42}
+.sk-masch{fill:#59636a;stroke:#3a4247}
+.sk-acryl{fill:#d6e6ea;stroke:#8fb0b8;fill-opacity:.85}
+.sk-fraes{fill:#d9dfe1;stroke:#4b443a;stroke-width:1.2}
+.sk-geist{fill:none;stroke:#8d8372;stroke-dasharray:4 3}
+.sk-band{fill:#e9d9a8;stroke:#bfa964}
+.sk-leim{fill:#f7efd9;stroke:#bfa964}
+.sk-schlauch{fill:none;stroke:#3a3f42;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.sk-band-saege{fill:none;stroke:#4b5a63;stroke-width:2.5;stroke-dasharray:6 2}
+.sk-saege{fill:#b9c2c6;stroke:#59636a}

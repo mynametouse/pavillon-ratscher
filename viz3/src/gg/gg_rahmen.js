@@ -835,6 +835,7 @@ export const GG = (() => {
   function gruppen() {
     const W = werkzeuge(),
       E = Object.entries(GGORD.WERKZEUG).map(([id, w]) => {
+        if (w.still) return null; // (V52: it has its place at the top)
         const T = (w.teile || [id]).map(k => W.find(q => q.id === k)).filter(Boolean);
         return T.length ? Object.assign({ id }, w, { T: w.teile ? T : null, q: T[0], an: T.some(q => q.an) }) : null;
       });
@@ -1454,7 +1455,11 @@ export const GG = (() => {
           e.preventDefault();
           e.stopImmediatePropagation();
         };
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement && document.activeElement.tagName)) {
+      // (V52: a check mark one has just set is no field one writes in: Strg+Z takes it back; the space bar and the arrows are its own)
+      const feld = document.activeElement,
+        haken = !!feld && feld.tagName === 'INPUT' && /^(checkbox|radio)$/.test(feld.type);
+      if (haken && /^( |enter|arrow\w+)$/.test(k)) return;
+      if (!haken && ['INPUT', 'TEXTAREA', 'SELECT'].includes(feld && feld.tagName)) {
         // typing in the search or a number: Esc leaves the field (and does not open the game's menu)
         if (k === 'escape') {
           document.activeElement.blur();
