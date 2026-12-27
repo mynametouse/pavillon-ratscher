@@ -208,4 +208,8 @@ with lib.browser() as b:
     pg.goto(f'http://localhost:{port}/planer/probe/karte.html', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000); bild(pg, '11-dienste')
     e = pg.evaluate('PROBE_ERGEBNIS.text'); ck('the page that asks the states has a line for each', e.count('\n') == 17 and 'FEHLT' not in e, e[:300])
     ctx.close()
+    ctx, pg, G = seite(b, aus=('luftbild-anders',))
+    pg.goto(f'http://localhost:{port}/planer/probe/karte.html?nur=TH&ohnesuche', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000)
+    e = pg.evaluate('PROBE_ERGEBNIS.text'); ck('… and says of a service without a picture what every way of asking it brought', 'kachel 512 px' in e and 'anders dop20_neu EPSG:4326 image/png' in e and 'image/jpeg: kein Bild (text/xml): Diese Ebene gibt es nicht' in e and 'Beschreibung: 200' in e, e)
+    ctx.close()
     ck.errors(errs); ck.done()
