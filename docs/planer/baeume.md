@@ -33,7 +33,7 @@ MUSTER.garten(nr, { kahl, rauschen }); // → { bild, paket, wahrheit, sonne }: 
 1. `WEITER.funde` holt mit `DATEN.hole` Häuser, Gelände, Wege und Flächen und zur selben Zeit das Luftbild. Ein Balken zeigt, wie weit es ist. „Abbrechen und selbst setzen“ und „Passt so, in 3D öffnen“ gehen sofort.
 2. Nach 3 bis 7 Sekunden ist alles Amtliche da und wird auf dem Foto gezeigt (`zwischen`). Der Finder kennt dann die Dächer und braucht rund eine Sekunde.
 3. OpenStreetMap kommt 10 bis 60 Sekunden später dazu (`dazu`). Übernommen werden nur neue Dinge daraus; was die Person schon entschieden hat, bleibt.
-4. Was fehlt, steht in einem kurzen Satz unten (`notiz`). Fällt alles aus, geht es von Hand weiter.
+4. Was fehlt, steht in einem kurzen Satz unten (`notiz`), auch wenn mehrere Dienste ausfallen. Fällt alles aus, geht es von Hand weiter.
 5. „Passt so, in 3D öffnen“ legt den Garten ins Regal und öffnet ihn. „Name ändern oder als Datei speichern“ führt zu Schritt 4 und von dort zurück.
 
 Ein Paket, in dem schon Häuser oder Dinge stehen, wird nicht noch einmal abgefragt.
@@ -76,6 +76,8 @@ Stand 27.12.2026, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, gro�
 - Die Höhe ist eine Faustregel aus der Kronenbreite.
 - Nordrhein-Westfalen, Sachsen-Anhalt und Schleswig-Holstein ließen sich vom Chat-Rechner nicht abrufen, Hessen, Hamburg und Bremen sind nicht abgefragt.
 
+Als Nächstes lohnt sich, in dieser Reihenfolge: mehr markierte Hecken aus anderen Ländern, Höhen aus der Schattenlänge (dafür fehlt das Flugdatum), ein Knopf „Noch einmal holen“, wenn ein Dienst ausfiel, Schmuckbeete von Bäumen trennen.
+
 Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfundenen Gärten angepasst. Kein Foto liegt im Repo. Orte und Rechte (abgerufen am 27.12.2026 über die Dienste der Länder, je 100 × 100 m):
 
 - **Thüringen** (© GDI-Th, CC BY 4.0): Schlosspark und Englischer Garten Meiningen, Park an der Ilm und Belvedere Weimar
@@ -103,6 +105,7 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 
 - Sicheres in `bestand`, Unentschiedenes in `offen`, Entferntes in `entfernt: [{ typ, x, y }]`, Bäume der Nachbarn ab `sicher` 0,5 in `umgebung.baeume`.
 - Ein Stamm bis 1 m außerhalb der Grenze zählt als eigener.
+- Von den unsicheren Funden bleiben die wahrscheinlichsten und größten: 8 bis 20, einer je 100 m².
 - Beim zweiten Durchgang wird Unbestätigtes aus dem Luftbild ersetzt; Bestätigtes und Entferntes bleibt. Ein Baum aus Karte und Foto wird einer, mit der Krone des Fotos.
 - Arten heißen deutsch (`apfel`, `birke`, `laubbaum` …). `FUNDEREIN.baumart(art)` nennt die Art des heutigen Planers.
 
