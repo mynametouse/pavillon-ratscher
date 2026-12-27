@@ -1,0 +1,17 @@
+// planer: the first page (…/planer/): „Meine Gärten“ (src/grund/ablage/gaerten.js) – a new property (neu.html), one of the gardens of this browser or an example, in 3D
+// (garten.html?g=<id>). A garden is put on the shelf before the page changes: garten.html reads it from there.
+import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { GAERTEN } from '../src/grund/ablage/gaerten.js';
+import { RAUM } from '../src/grund/ablage/raum.js';
+import { T } from '../src/grund/grund_text.js';
+document.title = T('Gartenplaner für dein Grundstück');
+const g = GAERTEN.baue(document.body, {
+  neu: () => (location.href = 'neu.html'),
+  async oeffne(paket) {
+    const r = await ABLAGE.schreib(paket);
+    if (!r.ok) return g.melde(r.text);
+    location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
+  },
+});
+// the small store is shared by all pages of this address: rooms of gardens that are safe on the shelf go
+RAUM.raeum();

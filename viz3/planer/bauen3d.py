@@ -85,10 +85,34 @@ def programm():
         if not os.path.exists(p): ende(f'naht.py TEXT: {f} does not exist')
         t = aendere(f, lies(p), liste)
         with open(p, 'w', encoding='utf8') as g: g.write(t)
+    # words of the other garden in the sentences: in the named files, at least once each
+    for muster, was, wort in naht.WORTE:
+        n = 0
+        for f in sorted(glob.glob(os.path.join(src, muster))):
+            t, k = re.subn(was, wort, lies(f), flags=re.M)
+            if k:
+                n += k
+                with open(f, 'w', encoding='utf8') as g: g.write(t)
+        if not n: ende(f'naht.py WORTE: nowhere in {muster}: {was}')
     # what is left out must not come back by an import: then its file is missing and esbuild says who asks for it
     drin = set(L)
     for m in [z.split('#', 1)[0].strip() for z in lies(os.path.join(SRC, 'modules.txt')).split('\n')]:
         if m and m not in drin: os.remove(os.path.join(src, m))
+    # programs that run beside the page: made of the same copy, by a name that changes with their content
+    for n in naht.LAZY:
+        roh = os.path.join(BAU, 'lazy', n + '.js')
+        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(src, 'lazy', n + '.js'), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
+        if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
+        name = f'{n}-{hashlib.sha1(open(roh, "rb").read()).hexdigest()[:8]}.js'
+        os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True)
+        shutil.copy2(roh, os.path.join(ziel, 'lazy', name))
+        a, wer = f"new URL('lazy/{n}.js', new URL(BASE, document.baseURI))", []
+        for m in L:
+            t = lies(os.path.join(src, m))
+            if a in t:
+                wer.append(m)
+                with open(os.path.join(src, m), 'w', encoding='utf8') as g: g.write(t.replace(a, f"new URL('lazy/{name}', document.baseURI)"))
+        if len(wer) != 1: ende(f'naht.py LAZY: {n} is asked for by {wer or "nobody"}')
     with open(os.path.join(src, '_main.js'), 'w', encoding='utf8') as g:
         g.write(''.join("import './%s';\nimport 'data:text/javascript,window.PAVZ&&PAVZ(%%22%s%%22)';\n" % (m, m) for m in L))
     aus = os.path.join(BAU, 'garten.js')

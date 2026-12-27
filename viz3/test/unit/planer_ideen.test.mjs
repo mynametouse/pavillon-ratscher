@@ -1,0 +1,49 @@
+// the packet of a property as the idea generator reads a plot (src/grund/grund_ideen.js → gbau/gb_ideen.js), and what comes out of it: whole gardens on properties nobody
+// tuned the generator for
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GRUND } from '../../src/grund/grund_schema.js';
+import { ideenOrt } from '../../src/grund/grund_ideen.js';
+import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GPMODEL } from '../../src/gplan/gplan_model.js';
+const B = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')).paket,
+  J = f => JSON.parse(fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/' + f, import.meta.url), 'utf8')),
+  DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
+const NAMEN = ['eben', 'hang', 'l-form'];
+
+test('the plot: border, own houses with a door to the garden, trees that reach in, neighbours, a gate on the border', () => {
+  for (const n of NAMEN) {
+    const p = B(n),
+      S = ideenOrt(p);
+    assert.deepEqual(S.boundary, p.grenze);
+    assert.equal(S.buildings.length, p.bestand.filter(d => d.typ === 'haus').length, n);
+    assert.ok(S.neigh.length >= 2, n + ': neighbours');
+    assert.ok(S.trees.length >= p.bestand.filter(d => d.typ === 'baum').length, n);
+    const [t] = S.doors;
+    assert.ok(GBREGELN.inP([t.ax, t.ay], p.grenze) && !S.buildings.some(b => GBREGELN.inP([t.ax, t.ay], b.foot)), n + ': one steps out into the garden');
+    const rand = Math.min(...p.grenze.map((a, i) => { const b = p.grenze[(i + 1) % p.grenze.length], u = [b[0] - a[0], b[1] - a[1]], l = u[0] ** 2 + u[1] ** 2, q = Math.max(0, Math.min(1, ((S.gate[0] - a[0]) * u[0] + (S.gate[1] - a[1]) * u[1]) / l)); return Math.hypot(S.gate[0] - a[0] - q * u[0], S.gate[1] - a[1] - q * u[1]); })); // prettier-ignore
+    assert.ok(rand < 0.6, n + ': the gate lies on the border, ' + rand);
+  }
+});
+test('water: a brook is a line with its width, a pond is kept free, without water nothing is wet', () => {
+  assert.ok(ideenOrt(B('hang')).bach.line.length >= 2);
+  assert.deepEqual(ideenOrt(B('eben')).bach.line, []);
+  const p = B('eben');
+  p.bestand.push({ id: 'wasser1', typ: 'wasser', art: 'teich', umriss: [[0, -10], [4, -10], [4, -7], [0, -7]] }); // prettier-ignore
+  assert.deepEqual(ideenOrt(p).reserve.map(r => [r.name, r.foot.length]), [['Teich', 4]]); // prettier-ignore
+});
+test('it can be sent to the worker: nothing in it is a function', () => {
+  assert.deepEqual(structuredClone(ideenOrt(B('hang'))), ideenOrt(B('hang')));
+});
+for (const n of NAMEN)
+  test(`${n}: a garden of every theme – on the plot, in nothing that stands there, nothing the adviser warns about`, () => {
+    const site = ideenOrt(B(n));
+    for (const T of GBIDEEN.THEMEN) {
+      const i = GBIDEEN.erzeuge({ site, db: DB, thema: T.id, seed: 3, dichte: 0.5, zeit: 1e9 });
+      assert.ok(i && i.items.length >= 6, `${n} ${T.id}: ${i && i.items.length} things`);
+      for (const it of i.items) assert.ok(GBREGELN.inP([it.x, it.y], site.boundary), `${n} ${T.id}: ${it.typ} on the plot`);
+      for (const it of i.items) assert.ok(!site.buildings.some(b => GBREGELN.inP([it.x, it.y], b.foot)) || /anbau|vordach/.test(it.typ), `${n} ${T.id}: ${it.typ} not in a house`);
+    }
+  });
