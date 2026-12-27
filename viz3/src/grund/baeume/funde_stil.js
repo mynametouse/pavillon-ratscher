@@ -1,0 +1,62 @@
+// planer: how the panel of „Das habe ich gefunden“ looks (funde.js puts it into the page once). Colours and shapes are those of today's garden planner
+// (shell/css/layout.css: --paper, --ink, --plate …), with their values as a fallback for the small page.
+export const FUNDESTIL = `
+.gp-fu{--p:var(--paper,#eceee8);--i:var(--ink,#23241f);--m:var(--muted,#666a61);--l:var(--line,#cfd3c8);--t:var(--plate,#e2e5dd);--gut:#3f6b3a;--weg:#9c3a2a;
+  box-sizing:border-box;display:flex;flex-direction:column;gap:11px;width:100%;height:100%;min-height:0;padding:16px 16px 14px;overflow:hidden auto;
+  background:var(--p);color:var(--i);font:400 13.5px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif)}
+.gp-fu *{box-sizing:border-box}
+.gp-fu [hidden]{display:none!important}
+.gp-fu>*{flex:none}
+.gp-fu h2{margin:0;font:700 18px/1.25 var(--f-display,"Zen Kaku Gothic New",system-ui,sans-serif)}
+.gp-fu p{margin:0}
+.gp-fu-zahl{margin-top:3px!important;font-size:14px}
+.gp-fu button,.gp-fu select{font:500 13px/1.2 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif);color:inherit}
+.gp-fu button{cursor:pointer}
+.gp-fu button:disabled{opacity:.4;cursor:default}
+.gp-fu button:focus-visible,.gp-fu select:focus-visible,.gp-fu input:focus-visible{outline:2px solid #2f6fb3;outline-offset:2px}
+.gp-fu-k{min-height:34px;padding:7px 13px;border:1px solid var(--l);border-radius:999px;background:var(--p)}
+.gp-fu-k:hover:not(:disabled){border-color:var(--m)}
+.gp-fu-k.voll{border-color:var(--i);background:var(--i);color:var(--p)}
+.gp-fu-k.voll:hover{background:#3b3d35}
+.gp-fu-k.ja{border-color:var(--gut);background:var(--gut);color:#fff}
+.gp-fu-k.ja:hover{background:#345a30}
+.gp-fu-k.nein{color:var(--weg)}
+.gp-fu-k.nein:hover{border-color:var(--weg)}
+.gp-fu-k kbd{margin-left:7px;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.22);font:500 10.5px/1.3 var(--f-body,system-ui,sans-serif)}
+.gp-fu-r{display:flex;align-items:center;gap:8px}
+.gp-fu-r>.gp-fu-k{flex:1 1 0}
+.gp-fu-link{padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px}
+.gp-fu-link:hover{text-decoration-color:currentColor}
+/* the one place that changes: what is uncertain, or the thing chosen */
+.gp-fu-karte{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:12px;background:var(--t)}
+.gp-fu-karte b{font-weight:600}
+.gp-fu-titel{display:flex;align-items:baseline;gap:8px}
+.gp-fu-titel b{flex:1;min-width:0;font:700 15px/1.25 var(--f-display,"Zen Kaku Gothic New",system-ui,sans-serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-fu-titel small{color:var(--m);font-size:12px;white-space:nowrap}
+.gp-fu-herkunft{color:var(--m);font-size:12px;line-height:1.35}
+.gp-fu-frage{display:flex;align-items:center;gap:8px}
+.gp-fu-frage i{flex:none;width:18px;height:18px;border:1.6px dashed var(--i);border-radius:50%;text-align:center;font:700 11px/15px var(--f-body,system-ui,sans-serif)}
+.gp-fu-zeile{display:grid;grid-template-columns:48px 1fr 52px;align-items:center;gap:8px;min-height:26px}
+.gp-fu-zeile>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.gp-fu-zeile select{grid-column:2/4;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p)}
+.gp-fu-zeile input{width:100%;min-width:0;margin:0;accent-color:var(--i)}
+.gp-fu-such{display:flex;align-items:center;gap:10px}
+.gp-fu-such i{flex:none;width:16px;height:16px;border:2px solid var(--l);border-top-color:var(--i);border-radius:50%;animation:gp-fu-dreh .9s linear infinite}
+@keyframes gp-fu-dreh{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.gp-fu-such i{animation-duration:3s}}
+/* what one can set */
+.gp-fu-tipp{min-height:19px;margin-bottom:8px!important;font-weight:600}
+.gp-fu-tipp.leise{color:var(--m);font-weight:400;font-size:12.5px;line-height:1.4}
+.gp-fu-wz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gp-fu-wz button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:5px 4px 4px;border:1px solid var(--l);border-radius:10px;background:var(--p);font-size:12.5px}
+.gp-fu-wz button:hover{border-color:var(--m)}
+.gp-fu-wz button[aria-pressed="true"]{border-color:var(--i);background:var(--i);color:var(--p)}
+.gp-fu-wz svg{display:block;width:24px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gp-fu-unten{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.gp-fu-unten .gp-fu-weiter{min-height:42px;font-size:14.5px}
+.gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}
+.gp-fu-schritt{display:flex;gap:8px}
+.gp-fu-schritt .gp-fu-weiter{flex:1}
+.gp-fu-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
+.gp-fu-rund svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+`;
