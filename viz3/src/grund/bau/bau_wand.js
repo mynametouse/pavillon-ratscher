@@ -14,8 +14,7 @@ export const BAUWAND = (() => {
   const STOFFE = WANDSTOFF.STOFFE,
     f = BAUNETZ.farbe,
     { max, min, abs, exp } = Math,
-    mal = (c, k) => [c[0] * k, c[1] * k, c[2] * k],
-    misch = (a, b, k) => [0, 1, 2].map(i => a[i] * (1 - k) + b[i] * k);
+    mal = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
   // ---------------- one wall as a place to draw on ----------------
   // S.q(stoff, [t, z, d] × 4, farbe): a flat piece; S.kasten: a box that stands in front of the wall or in an opening
@@ -170,16 +169,19 @@ export const BAUWAND = (() => {
   }
 
   // ---------------- what stands in an opening ----------------
-  const TIEFE = 0.13; // the frame's face behind the wall's
+  const TIEFE = 0.13, // the frame's face behind the wall's
+    LAMPE = [-0.6, -0.42, -0.22]; // a pane with light behind it in the evening (below zero, bau_wand_stoff.js)
   const VORHANG = ['#e9e4d8', '#f1efe9', '#d9cdb8', '#cfd6d8', '#e2d5cf', '#c9b79b'].map(h => f(h));
 
-  // the room behind a pane: dark by day; the lit ones glow in the evening (zimmer-licht)
+  // the room behind a pane: dark by day; the lit ones glow in the evening (a colour below zero, bau_wand_stoff.js)
   function zimmer(S, o, z, t0, t1, za, zb, d, L) {
-    const s = o.licht ? 'zimmer-licht' : 'zimmer',
+    const s = 'zimmer',
       m = 0.32,
       D = d + 0.55,
-      warm = o.licht ? [1, 0.93 - z() * 0.1, 0.8 - z() * 0.16] : [1, 1, 1],
-      c = k => mal(warm, k);
+      an = o.licht ? -1 : 1,
+      warm = o.licht ? [1, 0.68 - z() * 0.1, 0.34 - z() * 0.12] : [1, 1, 1],
+      c = k => mal(warm, k * an),
+      mit = (q, k) => [q[0] * k * warm[0], q[1] * k * warm[1], q[2] * k * warm[2]];
     S.vorn(s, t0 - m, t1 + m, za - m, zb + 0.15, D, c(0.17));
     S.innen(s, t0 - m, t1 + m, za - m, zb + 0.15, d, D, c(0.12), { oben: c(0.2), unten: c(0.09) });
     const art = z(),
@@ -191,7 +193,7 @@ export const BAUWAND = (() => {
           k = (e - a) / n;
         for (let i = 0; i < n; i++) {
           const x = a + i * k;
-          S.q(s, [x, u, g + (i % 2 ? 0.035 : 0)], [x + k, u, g + (i % 2 ? 0 : 0.035)], [x + k, w, g + (i % 2 ? 0 : 0.035)], [x, w, g + (i % 2 ? 0.035 : 0)], mal(stoffe, o.licht ? 0.75 : i % 2 ? 0.5 : 0.62)); // prettier-ignore
+          S.q(s, [x, u, g + (i % 2 ? 0.035 : 0)], [x + k, u, g + (i % 2 ? 0 : 0.035)], [x + k, w, g + (i % 2 ? 0 : 0.035)], [x, w, g + (i % 2 ? 0.035 : 0)], mit(stoffe, an * (i % 2 ? 0.5 : 0.62))); // prettier-ignore
         }
       };
     if (o.art === 'keller' || L.art === 'schuppen' || L.art === 'scheune' || L.art === 'garage') return;
@@ -208,8 +210,8 @@ export const BAUWAND = (() => {
       for (let i = 0; i < n; i++) {
         const x = t0 + (b * (i + 0.5)) / n + (z() - 0.5) * 0.08,
           h = 0.13 + z() * 0.18;
-        S.vorn(s, x - 0.055, x + 0.055, za - 0.02, za + 0.09, g, mal(f('#9a5a40'), 0.7));
-        S.q(s, [x - 0.03, za + 0.08, g + 0.01], [x + 0.03, za + 0.08, g + 0.01], [x + 0.09 + h * 0.2, za + 0.09 + h, g + 0.01], [x - 0.09 - h * 0.2, za + 0.09 + h, g + 0.01], mal(f('#4f6b3c'), 0.6)); // prettier-ignore
+        S.vorn(s, x - 0.055, x + 0.055, za - 0.02, za + 0.09, g, mit(f('#9a5a40'), 0.7 * an));
+        S.q(s, [x - 0.03, za + 0.08, g + 0.01], [x + 0.03, za + 0.08, g + 0.01], [x + 0.09 + h * 0.2, za + 0.09 + h, g + 0.01], [x - 0.09 - h * 0.2, za + 0.09 + h, g + 0.01], mit(f('#4f6b3c'), 0.6 * an)); // prettier-ignore
       }
     }
   }
@@ -327,7 +329,7 @@ export const BAUWAND = (() => {
       e = seite ? b - seite : b;
     if (seite) {
       S.rahmen('lack', e, b, u, v, 0.05, T + 0.012, T + 0.04, L.rahmen);
-      S.vorn('glas-licht', e + 0.05, b - 0.05, u + 0.05, v - 0.05, T + 0.04, [0.9, 0.8, 0.62]);
+      S.vorn('glas', e + 0.05, b - 0.05, u + 0.05, v - 0.05, T + 0.04, LAMPE);
     }
     const D = T + 0.03;
     if (o.art === 'bretter') {
@@ -358,19 +360,19 @@ export const BAUWAND = (() => {
             y1 = u + (v - u) * q;
           const [i0, i1, j0, j1] = S.rahmen('lack', x0, x1, y0, y1, 0.028, D - 0.012, D - 0.002, mal(c, 1.12));
           S.aussen('lack', x0, x1, y0, y1, D - 0.012, D, mal(c, 0.75));
-          S.vorn(glas ? 'glas-licht' : 'lack', i0, i1, j0, j1, D - 0.003, glas ? [0.8, 0.68, 0.5] : mal(c, 0.93));
+          S.vorn(glas ? 'glas' : 'lack', i0, i1, j0, j1, D - 0.003, glas ? LAMPE : mal(c, 0.93));
         }
     } else {
       S.vorn('lack', a, e, u, v, D, c);
       const m = a + (e - a) * 0.62;
       if ((L.saat >> 5) & 1) {
         S.rahmen('lack', m - 0.02, m + 0.2, u + 0.3, v - 0.2, 0.02, D - 0.01, D - 0.004, f('#9aa0a4'));
-        S.vorn('glas-licht', m, m + 0.18, u + 0.32, v - 0.22, D - 0.004, [0.85, 0.75, 0.58]);
+        S.vorn('glas', m, m + 0.18, u + 0.32, v - 0.22, D - 0.004, LAMPE);
       } else
         for (let i = 0; i < 4; i++) {
           const y = u + (v - u) * (0.34 + i * 0.16);
           S.rahmen('lack', a + 0.14, e - 0.24, y - 0.015, y + 0.135, 0.015, D - 0.01, D - 0.004, f('#9aa0a4'));
-          S.vorn('glas-licht', a + 0.155, e - 0.255, y, y + 0.12, D - 0.004, [0.85, 0.75, 0.58]);
+          S.vorn('glas', a + 0.155, e - 0.255, y, y + 0.12, D - 0.004, LAMPE);
         }
     }
     // handle
@@ -387,7 +389,7 @@ export const BAUWAND = (() => {
       const m = re + 0.14,
         y = min(z0 + 2.05, z1 - 0.08);
       S.kasten('lack', m - 0.045, m + 0.045, y - 0.02, y + 0.17, -0.03, 0, f('#33363a'));
-      S.kasten('glas-licht', m - 0.05, m + 0.05, y, y + 0.14, -0.12, -0.03, [1, 0.86, 0.62]);
+      S.kasten('glas', m - 0.05, m + 0.05, y, y + 0.14, -0.12, -0.03, [-1.6, -1.3, -0.85]);
       S.kasten('lack', m - 0.065, m + 0.065, y + 0.14, y + 0.17, -0.135, 0, f('#33363a'));
     }
     // canopy
@@ -423,17 +425,18 @@ export const BAUWAND = (() => {
     if (h < 0.07) return;
     const n = max(1, Math.ceil(h / 0.18 - 0.05)),
       s = h / n,
-      c = f(L.alter === 'alt' ? '#9a9184' : '#a5a4a0'),
+      st = L.sockel.stoff === 'stein' ? 'stein' : 'putz',
+      c = f(st === 'stein' ? '#9a9184' : '#a5a4a0'),
       haupt = o.art === 'tuer',
       tief = haupt ? 1.05 : 0.45,
       x0 = o.t0 - (haupt ? 0.25 : 0.1),
       x1 = o.t1 + (haupt ? 0.45 : 0.1),
       u = g - 0.5;
     let vor = -tief;
-    S.kasten('stein', x0, x1, u, o.z0 - 0.015, vor, 0, c, { ohne: 'u' });
+    S.kasten(st, x0, x1, u, o.z0 - 0.015, vor, 0, c, { ohne: 'u' });
     for (let i = 1; i < n; i++) {
       const y = o.z0 - 0.015 - i * s;
-      S.kasten('stein', x0, x1, u, y, vor - 0.29, vor, mal(c, 0.97), { ohne: 'u' });
+      S.kasten(st, x0, x1, u, y, vor - 0.29, vor, mal(c, 0.97), { ohne: 'u' });
       vor -= 0.29;
     }
     if (n > 3 && haupt) {
@@ -444,8 +447,37 @@ export const BAUWAND = (() => {
       }
     }
   }
+  // a balcony in front of a French window upstairs: slab, rail of bars, or a parapet on a plain house
+  function balkon(S, w, L, o, fein) {
+    const u = o.balkon,
+      x0 = max(0.1, o.t0 - u),
+      x1 = min(w.l - 0.1, o.t1 + u),
+      y = o.z0 - 0.05,
+      vor = -1.45,
+      c = f('#c9c7c1'),
+      g = L.alter === 'alt' ? L.holz : f('#7d8488');
+    S.kasten('putz', x0, x1, y - 0.18, y, vor, 0, c);
+    if (!fein || L.saat & 8) {
+      const t = 0.05,
+        P = L.alter === 'alt' ? L.holz : mal(L.rahmen, 0.9);
+      S.kasten('lack', x0, x1, y - 0.1, y + 0.95, vor - t, vor, P);
+      S.vorn('lack', x1, x0, y, y + 0.95, vor, mal(P, 0.8));
+      for (const x of [x0, x1 - t]) S.kasten('lack', x, x + t, y, y + 0.95, vor, 0, P);
+      return;
+    }
+    for (const [a, b, d0, d1] of [[x0, x1, vor, vor + 0.04], [x0, x0 + 0.04, vor, 0], [x1 - 0.04, x1, vor, 0]]) for (const h of [0.12, 1.0]) S.kasten('lack', a, b, y + h - 0.02, y + h + 0.02, d0, d1, g); // prettier-ignore
+    const n = Math.round((x1 - x0) / 0.13),
+      m = Math.round(-vor / 0.13);
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0 - 0.02) * i) / n;
+      S.kasten('lack', x, x + 0.018, y + 0.12, y + 1, vor + 0.01, vor + 0.028, g, { ohne: 'o u' });
+    }
+    for (let i = 1; i < m; i++)
+      for (const x of [x0 + 0.01, x1 - 0.028])
+        S.kasten('lack', x, x + 0.018, y + 0.12, y + 1, (vor * i) / m, (vor * i) / m + 0.018, g, { ohne: 'o u' });
+  }
   // garage gate in sections, barn gate of planks, roller gate of a hall
-  function tor(N, S, w, L, o, z, fein, d0) {
+  function tor(S, w, L, o, d0) {
     const { t0, t1, z0, z1 } = o,
       c = L.tor,
       D = 0.12;
@@ -456,7 +488,6 @@ export const BAUWAND = (() => {
         [m + 0.008, t1 - 0.03, -1],
       ]) {
         S.vorn('holz', a, b, z0 + 0.05, z1 - 0.04, 0.05, c);
-        if (!fein) continue;
         const h = z1 - z0,
           Y = [z0 + 0.35, z0 + h * 0.52, z1 - 0.35];
         for (const y of Y) S.kasten('holz', a + 0.02, b - 0.02, y - 0.08, y + 0.08, 0.015, 0.05, mal(c, 0.85), { u: [w.d[0], w.d[1], 0] }); // prettier-ignore
@@ -470,11 +501,9 @@ export const BAUWAND = (() => {
         }
         for (const y of [Y[0], Y[2]]) S.kasten('lack', s > 0 ? a - 0.02 : b - 0.5, s > 0 ? a + 0.5 : b + 0.02, y - 0.022, y + 0.022, 0.004, 0.02, f('#2c2c2c')); // prettier-ignore
       }
-      S.vorn('holz', m - 0.008, m + 0.008, z0 + 0.05, z1 - 0.04, 0.07, mal(c, 0.2));
-      S.innen('holz', t0, t1, z0, z1, max(d0, 0) + 0.0001, 0.07, mal(c, 0.6), { ohne: 'u' });
+      S.vorn('holz', t0, t1, z0, z1, 0.075, mal(c, 0.12));
       return;
     }
-    if (!fein) return S.vorn('lack', t0, t1, z0, z1, D, c);
     const F = f('#d9d8d2');
     S.rahmen('lack', t0, t1, z0, z1, 0.06, D - 0.03, D + 0.02, L.art === 'gewerbe' ? mal(c, 0.8) : F, 0.004);
     const n = max(3, Math.round((z1 - z0) / (L.art === 'gewerbe' ? 0.28 : 0.52))),
@@ -493,45 +522,27 @@ export const BAUWAND = (() => {
     if (L.art === 'garage') S.kasten('lack', (t0 + t1) / 2 - 0.09, (t0 + t1) / 2 + 0.09, z0 + 0.72, z0 + 0.75, D - 0.03, D, f('#3a3c3e')); // prettier-ignore
   }
 
-  // the same opening for a house across the street: frame and panes in one plane
-  function einfach(N, S, w, L, o) {
+  // the same opening for a house across the street: no reveals – frame or leaf stand behind the wall, a hand wider than the hole, so that no gap shows from any side
+  function einfach(S, L, o) {
     const { t0, t1, z0, z1 } = o,
       D = 0.09,
-      c = L.rahmen,
-      b = t1 - t0;
-    if (o.art === 'tor') return tor(N, S, w, L, o, null, false, 0);
-    if (o.art === 'tuer' || o.art === 'bretter' || o.art === 'luke') {
-      const s = o.art === 'tuer' ? 'lack' : 'holz';
-      if (o.art === 'tuer') {
-        const m = z0 + (z1 - z0) * 0.55;
-        S.vorn(s, t0, t1, z0, m, D, o.farbe || L.tuer);
-        S.vorn(s, t0, t0 + 0.2, m, z1, D, o.farbe || L.tuer);
-        S.vorn(s, t1 - 0.2, t1, m, z1, D, o.farbe || L.tuer);
-        S.vorn(s, t0 + 0.2, t1 - 0.2, z1 - 0.15, z1, D, o.farbe || L.tuer);
-        S.vorn('glas-licht', t0 + 0.2, t1 - 0.2, m, z1 - 0.15, D, [0.8, 0.68, 0.5]);
-      } else S.vorn(s, t0, t1, z0, z1, 0.05, o.farbe || L.tuer);
-      return;
+      u = 0.13,
+      b = t1 - t0,
+      c = o.farbe || L.tuer,
+      flaechig = (stoff, d, farbe) => S.vorn(stoff, t0 - u, t1 + u, z0 - u, z1 + u, d, farbe);
+    if (o.art === 'tor')
+      return flaechig(L.art === 'scheune' ? 'holz' : 'lack', L.art === 'scheune' ? 0.05 : 0.12, L.tor);
+    if (o.art === 'luke' || o.art === 'bretter') return flaechig('holz', 0.05, o.art === 'luke' ? L.tor : c);
+    if (o.art === 'tuer') {
+      flaechig('lack', D, c);
+      return S.vorn('glas', t0 + 0.2, t1 - 0.2, z0 + (z1 - z0) * 0.55, z1 - 0.15, D - 0.014, LAMPE);
     }
-    const g = o.licht ? 'glas-licht' : 'glas',
-      r = b < 0.8 ? 0.07 : 0.09,
+    const r = b < 0.8 ? 0.07 : 0.09,
       n = b > 1.9 ? 3 : b > 0.92 ? 2 : 1,
-      zu = L.rollladen && o.roll ? (z1 - z0) * o.roll : 0,
-      yo = z1 - r - zu,
+      yo = z1 - r - (L.rollladen && o.roll ? (z1 - z0) * o.roll : 0),
       k = (b - r) / n;
-    S.vorn('lack', t0, t1, z0, z0 + r, D, c);
-    S.vorn('lack', t0, t1, yo, z1, D, zu ? mal(c, 0.85) : c);
-    for (let i = 0; i <= n; i++) S.vorn('lack', t0 + i * k, t0 + i * k + r, z0 + r, yo, D, c);
-    const gl = o.licht ? [1, 0.85, 0.6] : [1, 1, 1];
-    for (let i = 0; i < n; i++) {
-      const a = t0 + i * k + r,
-        e = t0 + (i + 1) * k;
-      if (o.sprossen && z1 - z0 > 0.8) {
-        const y = z0 + (z1 - z0) * 0.62;
-        S.vorn(g, a, e, z0 + r, y, D, gl);
-        S.vorn('lack', a, e, y, y + 0.04, D, c);
-        S.vorn(g, a, e, y + 0.04, yo, D, gl);
-      } else S.vorn(g, a, e, z0 + r, yo, D, gl);
-    }
+    flaechig('lack', D, L.rahmen);
+    for (let i = 0; i < n; i++) S.vorn('glas', t0 + i * k + r, t0 + (i + 1) * k, z0 + r, yo, D - 0.014, o.licht ? [-0.8, -0.56, -0.28] : [1, 1, 1]); // prettier-ignore
   }
 
   // ---------------- a whole house ----------------
@@ -613,23 +624,32 @@ export const BAUWAND = (() => {
         if (X) S.q('lack', [X[0], zg, 0], [X[1], zg, 0], [X[1], zg, aus], [X[0], zg, aus], mal(GB.farbe, 0.5));
       }
       const holzwand = s => s === 'holz' || s === 'blech' || s === 'schiefer';
-      for (const [r, s, c, d] of fuge) {
+      for (const [r, s, c, d] of fein ? fuge : []) {
         const q = r.o,
-          D = q.art === 'tor' ? 0.12 : fein ? TIEFE : q.art === 'luke' || q.art === 'bretter' ? 0.05 : 0.09;
+          D = q.art === 'tor' ? 0.12 : TIEFE;
         laibung(N, S, holzwand(s) ? 'lack' : s, r, d, D, holzwand(s) ? L.eck || L.rahmen : s === 'klinker' ? c : mal(c, 0.97), { ohne: (r.za > q.z0 + 1e-3 ? 'u' : '') + (r.zb < q.z1 - 1e-3 ? 'o' : '') }); // prettier-ignore
       }
-      if (gewaechs) continue;
+      if (gewaechs) {
+        // a frame of white bars round the glass
+        const n = max(1, Math.round(w.l / 0.75));
+        for (let k = 0; k <= n; k++) {
+          const t = min(w.l - 0.04, (w.l * k) / n);
+          S.kasten('lack', t, t + 0.04, zs, min(w.oben(t), w.oben(t + 0.04)), -0.015, 0, L.rahmen, { ohne: 'u o' });
+        }
+        continue;
+      }
       // what stands in the openings and beside them
       for (const q of O) {
         const vor = q.z0 > zg ? aus : 0;
-        if (!fein) einfach(N, S, w, L, q);
-        else if (q.art === 'tor') tor(N, S, w, L, q, z, true, vor);
+        if (!fein) einfach(S, L, q);
+        else if (q.art === 'tor') tor(S, w, L, q, vor);
         else if (q.art === 'tuer' || q.art === 'bretter') tuerFein(N, S, w, L, q, z);
         else if (q.art === 'luke') {
           S.vorn('holz', q.t0, q.t1, q.z0, q.z1, 0.05, L.tor);
           S.rahmen('holz', q.t0, q.t1, q.z0, q.z1, 0.09, 0.02, 0.05, mal(L.tor, 0.85));
         } else fensterFein(N, S, w, L, null, q, z, vor);
-        if (fein && (q.art === 'tuer' || q.art === 'terrasse' || q.art === 'bretter')) stufen(N, S, w, L, q);
+        if (q.balkon) balkon(S, w, L, q, fein);
+        else if (fein && (q.art === 'tuer' || q.art === 'terrasse' || q.art === 'bretter')) stufen(N, S, w, L, q);
         if (q.art === 'fenster' && q.laden) {
           const lb = q.laden;
           laden(S, q.t0 - lb - 0.01, q.t0 - 0.01, q.z0, q.z1, L.laeden, fein);
@@ -649,5 +669,5 @@ export const BAUWAND = (() => {
     }
     return E;
   }
-  return { baue, plan: WANDPLAN.plan, band, flaeche, misch, STOFFE };
+  return { baue, plan: WANDPLAN.plan, band, laibung, flaeche, STOFFE };
 })();

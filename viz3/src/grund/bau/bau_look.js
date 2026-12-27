@@ -270,6 +270,7 @@ export const BAULOOK = (() => {
       L.kamin = false;
       L.ueberstand = [0.05, 0.05];
     }
+    if (a === 'schuppen' || a === 'scheune') L.bank = (L.eck || L.rahmen).map(v => v * 0.9);
     if (fern) L.fern = true;
     return L;
   }

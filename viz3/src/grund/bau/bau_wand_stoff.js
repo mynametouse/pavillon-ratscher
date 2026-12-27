@@ -1,8 +1,8 @@
 // ===================== bau3d: the materials of walls, windows and doors (WANDSTOFF) =====================
 // A wall's colour stands at its corners as it shall look in white light; the pictures of the website are divided by their mean here, so that only their pattern is left.
 //   putz, holz, klinker, schiefer, blech, stein   surfaces      lack      painted wood, metal, plastic (no picture)
-//   glas, glas-licht       a pane that mirrors the sky; glas-licht glows in the evening (the colour at its corners is that of its light)
-//   zimmer, zimmer-licht   the room behind the panes of a detailed house      scheibe      the pane in front of it: only what it mirrors
+//   glas     a pane that mirrors the sky, opaque      zimmer   the room behind the panes of a detailed house      scheibe   the pane in front of it: only what it mirrors
+//   In glas and zimmer a colour below zero ([-1, -0.8, -0.5]) is a light of that colour, on in the evening (S.zeit({ nacht })) – so lit and dark windows are one mesh.
 // klinker has no picture on the website: bricks 24 × 7.1 cm with joints of 1.2 cm, reckoned when the first brick house comes (2 × 2 m, a tenth of a second).
 export const WANDSTOFF = (() => {
   // mean of a picture (linear): only pattern and grain are to come from it
@@ -44,43 +44,29 @@ export const WANDSTOFF = (() => {
       return m;
     },
   });
-  // light that comes from the corners' colour, by the evening's share
-  function glueht(S, m, k) {
+  // a colour below zero at the corners: a light of that colour behind it in the evening. farbe: the corners' colour is that of the surface too
+  function glueht(S, m, k, farbe) {
     const u = { value: 0 };
     m.onBeforeCompile = sh => {
       sh.uniforms.uAbend = u;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uAbend;')
         .replace(
+          '#include <color_fragment>',
+          farbe
+            ? 'diffuseColor.rgb *= vColor.r < 0.0 ? vec3( dot( vColor.rgb, vec3( -0.4, -0.4, -0.2 ) ) ) : vColor.rgb;' // (by day a lit room is as grey as the others)
+            : ''
+        )
+        .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uAbend;'
+          '#include <emissivemap_fragment>\n if ( vColor.r < 0.0 ) totalEmissiveRadiance -= vColor.rgb * uAbend;'
         );
     };
-    m.customProgramCacheKey = () => 'abend';
+    m.customProgramCacheKey = () => 'abend' + !!farbe;
     m.userData.abend = u;
     if (S.beiZeit) S.beiZeit(z => (u.value = k * Math.max(0, ((z.nacht || 0) - 0.15) / 0.85)));
     return m;
   }
-  // a pane as one opaque surface: dark, mirrors the sky (about 16 % straight on)
-  const pane = (S, THREE, licht) => {
-    const m = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0.13, 0.15, 0.17),
-      roughness: 0.06,
-      metalness: 1,
-      envMapIntensity: 1.1,
-    });
-    if (!licht) return m;
-    m.vertexColors = true;
-    // (its corners carry the light's colour, not the pane's)
-    const g = glueht(S, m, 1.35),
-      f = g.onBeforeCompile;
-    g.onBeforeCompile = sh => {
-      f(sh);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '');
-    };
-    g.customProgramCacheKey = () => 'abendscheibe';
-    return g;
-  };
 
   // ---------------- bricks ----------------
   function klinker(S, THREE) {
@@ -176,6 +162,8 @@ export const WANDSTOFF = (() => {
     return M;
   }
 
+  // (pushed back by its own slope: a side seen edge-on, thinner than a pixel, must not show through the wall in front of it)
+  const HINTEN = { polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 1 };
   const STOFFE = {
     putz: bild('plaster_ext', [2, 2], { relief: 0.7, kraft: 0.45 }),
     holz: bild('weatherwood', [1.5, 1.5], { grau: true, kraft: 0.8 }),
@@ -184,10 +172,16 @@ export const WANDSTOFF = (() => {
     stein: bild('flagstone', [1.5, 1.5], { relief: 1.4, kraft: 0.8 }),
     klinker: { mach: klinker },
     lack: { rau: 0.5 },
-    glas: { mach: (S, THREE) => pane(S, THREE, false) },
-    'glas-licht': { mach: (S, THREE) => pane(S, THREE, true) },
-    zimmer: { rau: 0.95, glanz: 0.35, schatten: false },
-    'zimmer-licht': { schatten: false, mach: (S, THREE) => glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), 5.5) }, // prettier-ignore
+    // a pane as one opaque surface: dark, mirrors the sky (about 16 % straight on)
+    glas: {
+      schatten: false,
+      mach: (S, THREE) =>
+        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.13, 0.15, 0.17), roughness: 0.06, metalness: 1, envMapIntensity: 1.1 }), 0.9), // prettier-ignore
+    },
+    zimmer: {
+      schatten: false,
+      mach: (S, THREE) => glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35, ...HINTEN }), 3.8, true), // prettier-ignore
+    },
     scheibe: {
       schatten: false,
       zuletzt: 1,

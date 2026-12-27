@@ -151,7 +151,6 @@ export const WANDPLAN = (() => {
       ALLE.push(q);
       return q;
     };
-    const mitteVon = w => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
     // t of the point on a wall next to p, and how far away it is
     const fuss = (w, p) => {
       const t = max(0, min(w.l, (p[0] - w.a[0]) * w.d[0] + (p[1] - w.a[1]) * w.d[1]));
@@ -236,27 +235,38 @@ export const WANDPLAN = (() => {
       const w = waehle(1.8, 2.6, eg, w => 2 * (w.hoch - w.tiefst > 1.5) - dot(w.n, [1, 0]) - 0.03 * w.l);
       if (w) haustuer = setze(w, { art: 'tuer', t0: w.l / 2 - 0.95, t1: w.l / 2 + 0.95, z0: eg, z1: eg + 2.8 }) && w;
     } else if (wohnen) {
+      // how a garden path meets a wall: metres it runs in front of it, and where; an end near the wall counts like three metres
       const pfad = w => {
-        let r = [Infinity, w.l / 2];
+        let laenge = 0,
+          summe = 0,
+          ende = 0;
         for (const Z of A.pfade)
-          for (const p of [...Z, naechst(Z, mitteVon(w))[1]]) {
-            const [t, a, v] = fuss(w, p);
-            if (v > -0.2 && a < r[0]) r = [a, t];
+          for (let k = 0; k + 1 < Z.length; k++) {
+            const n = max(1, Math.ceil(hypot(Z[k + 1][0] - Z[k][0], Z[k + 1][1] - Z[k][1]) / 0.5));
+            for (let i = 0; i <= n; i++) {
+              const p = [0, 1].map(q => Z[k][q] + ((Z[k + 1][q] - Z[k][q]) * i) / n),
+                [t, a, v] = fuss(w, p);
+              if (a > 2.8 || v < -0.3 || t < 0.4 || t > w.l - 0.4) continue;
+              const g = ((k === 0 && i === 0) || (k === Z.length - 2 && i === n)) && a < 2.2 ? 3 : i ? 0.5 : 0;
+              laenge += g;
+              summe += g * t;
+              if (g === 3) ende = t;
+            }
           }
-        return r;
+        return laenge ? [min(6, laenge), ende || summe / laenge] : [0, w.l / 2];
       };
       const b = L.art === 'wohnhaus' ? 1.04 : 1.5,
         h = min(2.14, traufe - eg - 0.12);
       const w = waehle(b, 1.95, eg, w => {
         const q = pfad(w);
-        return 1.6 * dot(w.n, A.strasse) - 1.1 * dot(w.n, A.garten) + max(0, 2.4 - q[0]) + min(0.5, w.l * 0.04);
+        return 1.6 * dot(w.n, A.strasse) - 1.1 * dot(w.n, A.garten) + 0.6 * q[0] + min(0.5, w.l * 0.04);
       });
       if (w) {
         const X = raster(w, FF.b, FF.achse, 0.75),
           q = pfad(w);
         let m = X.length ? X[floor(X.length / 2)] : w.l / 2;
         if (X.length > 2 && R[2] < 0.5) m = X[R[3] < 0.5 ? 1 : X.length - 2];
-        if (q[0] < 2.4 && X.length) m = X.reduce((s, x) => (abs(x - q[1]) < abs(s - q[1]) ? x : s), X[0]);
+        if (q[0] > 1 && X.length) m = X.reduce((s, x) => (abs(x - q[1]) < abs(s - q[1]) ? x : s), X[0]);
         const s = L.alter === 'neu' && L.art === 'wohnhaus' && R[4] < 0.5 && w.l > 5 ? 0.42 : 0;
         const T = { art: 'tuer', t0: m - b / 2 - s / 2, t1: m + b / 2 + s / 2, z0: eg, z1: eg + h, seitenlicht: s, dach: w.oben(m) > eg + h + 0.75 && R[5] < 0.72 }; // prettier-ignore
         if (setze(w, T)) haustuer = w;
@@ -295,6 +305,19 @@ export const WANDPLAN = (() => {
       }
     }
 
+    // flats: French windows with balconies on the garden side, upstairs
+    if (L.art === 'mehrfamilienhaus') {
+      const gw = waehle(4, 2, eg, w => 1.5 * dot(w.n, A.garten) - 0.6 * w.n[1] + 0.08 * w.l - (w === haustuer ? 3 : 0));
+      if (gw) {
+        const X = raster(gw, FF.b, FF.achse, 0.75),
+          jede = X.length > 5 ? 3 : 2;
+        for (let y = eg + L.geschoss; y + 2.35 < gw.tiefst; y += L.geschoss)
+          for (let k = 1; k < X.length; k += jede)
+            setze(gw, { art: 'terrasse', t0: X[k] - 0.9, t1: X[k] + 0.9, z0: y, z1: y + 2.15, licht: z() < 0.4, sprossen: 0, fluegel: 2, balkon: 0.55 }); // prettier-ignore
+        garten = gw;
+      }
+    }
+
     // ---------------- windows: one raster per wall, storey over storey ----------------
     if (L.art !== 'gewaechshaus') {
       const Z = [];
@@ -316,7 +339,7 @@ export const WANDPLAN = (() => {
             k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
           let hw = FF.h;
           if (!k2 && w.tiefst - 0.2 < u + hw) hw = w.tiefst - 0.2 - u;
-          if (hw < 0.42) continue;
+          if (hw < (klein || !wohnen ? 0.42 : 0.8)) continue; // (no letter boxes under the eaves)
           const oben = u + hw,
             sp = k2 ? w.spanne(oben + 0.34) : [0, w.l];
           if (!sp) {
