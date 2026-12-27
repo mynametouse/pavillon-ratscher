@@ -32,7 +32,14 @@ with lib.browser() as b:
             pg.wait_for_timeout(60)
         return False
     def bild(name): lib.page_shot(pg, OUT, name)
-    def klick(s): pg.locator(s).first.click(timeout=20000, force=True)
+    def klick(s):
+        # (the card glides to what it speaks of: a click beside it was a click into the garden – only what stands still is hit)
+        b = pg.locator(s).first; r = None
+        for _ in range(60):
+            a, r = r, b.bounding_box()
+            if a and a == r: break
+            pg.wait_for_timeout(50)
+        b.click(timeout=20000, force=True)
     schritt = lambda: J("GGEIN.S.L[GGEIN.S.i] && GGEIN.S.L[GGEIN.S.i].id")
     satz = lambda: E("(document.querySelector('#ge-s') || {}).textContent || ''")
     ruhe = "!GGEIN.S.flug && !document.body.dataset.ggFlug"
