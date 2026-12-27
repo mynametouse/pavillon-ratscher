@@ -313,8 +313,8 @@ export const BAUDACH = (() => {
             tief = [G.U[p[0]].v - G.U[r[0]].v, G.U[r[1]].v - G.U[p[1]].v, G.V[p[2]].v - G.V[r[2]].v, G.V[r[3]].v - G.V[p[3]].v]; // prettier-ignore
           const seiten = aus.filter(Boolean).length,
             k = aus.indexOf(true),
-            weit = k < 2 ? mass(r)[1] : mass(r)[0];
-          if (seiten === 1 && ueber(p) > 0 && (tief[k] < 1.3 || weit < 1.4)) {
+            steigung = max(...E.E.map(e => hypot(e[0], e[1])));
+          if (seiten === 1 && ueber(p) > 0 && tief[k] < min(1.3, 0.95 / max(0.3, steigung))) {
             // a bay: the roof it stands under runs on over it
             const grenze = [um(G.U[p[0]].h), G.U[p[1]].h, um(G.V[p[2]].h), G.V[p[3]].h][k];
             teile.push({
@@ -636,7 +636,8 @@ export const BAUDACH = (() => {
         b = P[(i + 1) % P.length],
         l = hypot(b[0] - a[0], b[1] - a[1]),
         t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
-        e = G.echt ? 0.12 : 0.012, // (looked up a little inside)
+        // looked up a little inside: as far as the faces keep back from this wall
+        e = K.reduce((q, k) => (k.seite === i ? max(q, 0.012 + max(wert(linie(a, b), k.a), wert(linie(a, b), k.b))) : q), G.echt ? 0.03 : 0.012), // prettier-ignore
         o = [a[0] - t[1] * e, a[1] + t[0] * e],
         T = [0, l],
         X = F.map(f => {
@@ -650,7 +651,7 @@ export const BAUDACH = (() => {
             S.push((p[0] + (q[0] - p[0]) * s - o[0]) * t[0] + (p[1] + (q[1] - p[1]) * s - o[1]) * t[1]);
           });
           S.sort((p, q) => p - q);
-          for (const s of S) if (s > 0.03 && s < l - 0.03) T.push(s);
+          for (const s of S) if (s > 0.02 + e && s < l - 0.02 - e) T.push(s);
           return S;
         });
       T.sort((p, q) => p - q);

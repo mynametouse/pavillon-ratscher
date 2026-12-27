@@ -52,7 +52,7 @@ export const BAUHAUT = (() => {
   };
   const STOFFE = {
     ziegel: bild({ tex: 'rooftiles', kachel: [2.6, 2.6], relief: 1.2, bunt: 0.75 }),
-    schiefer: bild({ tex: 'slate', kachel: [2.3, 2.3], rau: 0.75, bunt: 0.3 }),
+    schiefer: bild({ tex: 'slate', kachel: [1.3, 1.3], rau: 0.8, bunt: 0.3, relief: 1.4 }),
     eternit: bild({ tex: 'fibrecement', kachel: [1.8, 1.8], bunt: 0.6 }),
     blech: bild({ tex: 'roofmetal', kachel: [1.12, 1.12], rau: 0.55, metall: 0.25, bunt: 0.2 }),
     wellblech: bild({ tex: 'corrugated', kachel: [1.8, 1.8], rau: 0.7, metall: 0.2, bunt: 0.8 }),
@@ -63,7 +63,7 @@ export const BAUHAUT = (() => {
     kamin: klinker,
     dachglas: { farbe: '#ffffff', rau: 0.06, metall: 0.1, glanz: 1.4 },
   };
-  const WIE = { ziegel: '#8c4a31', schiefer: '#50545a', eternit: '#7a766e', blech: '#8a9092', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
+  const WIE = { ziegel: '#8c4a31', schiefer: '#3c4046', eternit: '#7a766e', blech: '#757c7f', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
   const ZINK = farbe('#8d9496'),
     DUNKEL = farbe('#34373a'),
     GLAS = farbe('#2b3942');
@@ -130,7 +130,7 @@ export const BAUHAUT = (() => {
           const u0 = min(...K.map(p => p[0])),
             u1 = max(...K.map(p => p[0])),
             v1 = max(...K.map(p => p[1])),
-            nu = max(1, round((u1 - u0) / 1.3)),
+            nu = max(1, min(14, round((u1 - u0) / 1.3))),
             G = [unten];
           for (const s of [0.4, 1.1, 2.1]) G.push(unten + s);
           while (G[G.length - 1] < v1) G.push(G[G.length - 1] + 1.25);
@@ -358,14 +358,16 @@ export const BAUHAUT = (() => {
     const rund = haut === 'ziegel' || haut === 'eternit' || haut === 'schiefer',
       n = 6,
       f1 = heller(ton, 0.92);
-    for (const s of zuege(D, ['first', 'grat'], 'egal')) {
+    const Z = zuege(D, ['first', 'grat'], 'egal'),
+      stueck = 0.4 * max(1, Z.reduce((q, s) => q + hypot(...minus(s.b, s.a)), 0) / 34); // (a large roof: fewer, longer pieces)
+    for (const s of Z) {
       let [A, B] = [s.a, s.b].map(p => [p[0], p[1], p[2] + z0]);
       if (A[2] > B[2] + 0.02) [A, B] = [B, A]; // (from below: the upper tile lies over the lower one)
       const l = hypot(...minus(B, A)),
         t = eins(minus(B, A)),
         q = eins([t[1], -t[0], 0]),
         auf = kreuz(q, t),
-        zahl = rund ? max(1, round(l / 0.4)) : 1,
+        zahl = rund ? max(1, round(l / stueck)) : 1,
         r0 = D.neben ? 0.075 : 0.105,
         ring = (M, r) =>
           Array.from({ length: n + 1 }, (_, i) => {
@@ -440,36 +442,45 @@ export const BAUHAUT = (() => {
   }
 
   // ---------------- chimney ----------------
-  function kamin(N, D, L, z0, fein, W, belegt) {
+  // where it stands: beside the highest, longest ridge, near the high side of a lean-to roof, in the middle of the largest face otherwise
+  function kaminplatz(D, W, a, b) {
     const F = zuege(D, ['first'], 'egal')
         .map(q => ({ a: q.a, b: q.b, l: hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) }))
-        .sort((a, b) => b.l + 3 * b.a[2] - a.l - 3 * a.a[2])[0],
-      H = D.kanten.filter(k => k.art === 'hochkante').sort((a, b) => b.l - a.l)[0];
-    let M, t;
-    const w = W(),
-      seite = W() < 0.5 ? -1 : 1,
-      a = 0.3 + 0.08 * W(),
-      b = 0.22;
-    if (F && F.l > 1.5) {
-      t = eins([F.b[0] - F.a[0], F.b[1] - F.a[1], 0]);
-      const s = F.l * (0.24 + 0.2 * w) * 1,
-        o = W() < 0.5 ? s : F.l - s;
-      M = [F.a[0] + t[0] * o - t[1] * seite * (b + 0.24), F.a[1] + t[1] * o + t[0] * seite * (b + 0.24)];
-    } else if (H && H.l > 1.5) {
-      t = eins([H.b[0] - H.a[0], H.b[1] - H.a[1], 0]);
-      const o = H.l * (0.2 + 0.6 * w);
-      M = [H.a[0] + t[0] * o - t[1] * 0.7, H.a[1] + t[1] * o + t[0] * 0.7];
-    } else {
-      const P = D.grundriss,
-        i = P.reduce((q, _, k) => (hypot(P[(k + 1) % P.length][0] - P[k][0], P[(k + 1) % P.length][1] - P[k][1]) > hypot(P[(q + 1) % P.length][0] - P[q][0], P[(q + 1) % P.length][1] - P[q][1]) ? k : q), 0), // prettier-ignore
-        m = [0, 1].map(k => P.reduce((s, p) => s + p[k], 0) / P.length);
-      t = eins([P[(i + 1) % P.length][0] - P[i][0], P[(i + 1) % P.length][1] - P[i][1], 0]);
-      M = [m[0] + t[0] * 0.9 - t[1] * seite * 0.5, m[1] + t[1] * 0.9 + t[0] * seite * 0.5];
+        .filter(q => q.l > 1.5)
+        .sort((p, q) => q.l + 3 * q.a[2] - p.l - 3 * p.a[2])[0],
+      H = D.kanten.filter(k => k.art === 'hochkante' && k.l > 1.5).sort((p, q) => q.l - p.l)[0],
+      G = D.flaechen.reduce((p, q) => (D.flaeche(q.P) > D.flaeche(p.P) ? q : p)),
+      R = F || H || { a: G.P[0], b: G.P[1] },
+      t = eins([R.b[0] - R.a[0], R.b[1] - R.a[1], 0]),
+      q = [-t[1], t[0], 0];
+    for (let versuch = 0; versuch < 8; versuch++) {
+      const w = W(),
+        s = W() < 0.5 ? -1 : 1;
+      let M;
+      if (F) {
+        const o = F.l * (0.22 + 0.24 * w),
+          x = W() < 0.5 ? o : F.l - o;
+        M = [F.a[0] + t[0] * x + q[0] * s * (b + 0.24), F.a[1] + t[1] * x + q[1] * s * (b + 0.24)];
+      } else if (H) {
+        const x = H.l * (0.15 + 0.7 * w);
+        M = [H.a[0] + t[0] * x + q[0] * 0.7, H.a[1] + t[1] * x + q[1] * 0.7];
+      } else {
+        const K = [0, 1].map(k => G.P.reduce((z, p) => z + p[k], 0) / G.P.length);
+        M = [K[0] + (w - 0.5) * 2.4, K[1] + (W() - 0.5) * 2.4];
+      }
+      const ecke = (x, y) => [M[0] + t[0] * x + q[0] * y, M[1] + t[1] * x + q[1] * y],
+        E = [ecke(-a, -b), ecke(a, -b), ecke(a, b), ecke(-a, b)].map(p => [p[0], p[1], D.hoehe(p[0], p[1])]),
+        z = E.map(p => p[2]);
+      if (z.every(Number.isFinite) && max(...z) - min(...z) < (F || H ? 1.1 : 0.25)) return { M, t, q, ecke, E };
     }
-    const q = [-t[1], t[0], 0],
-      ecke = (x, y) => [M[0] + t[0] * x + q[0] * y, M[1] + t[1] * x + q[1] * y],
-      E = [ecke(-a, -b), ecke(a, -b), ecke(a, b), ecke(-a, b)].map(p => [p[0], p[1], D.hoehe(p[0], p[1])]);
-    if (E.some(p => !Number.isFinite(p[2]))) return;
+    return null;
+  }
+  function kamin(N, D, L, z0, fein, W, belegt) {
+    const a = 0.3 + 0.08 * W(),
+      b = 0.22,
+      ort = kaminplatz(D, W, a, b);
+    if (!ort) return;
+    const { M, t, q, ecke, E } = ort;
     const unten = min(...E.map(p => p[2])) - 0.3,
       oben = max(D.first, ...E.map(p => p[2])) + (D.flach ? 0.9 : 0.55 + 0.35 * W()),
       art = W(),
