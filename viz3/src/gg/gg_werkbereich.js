@@ -1079,7 +1079,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
 <ul class="gv-bringt">${W.bringt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
 <dl class="gv-daten">${
       q
-        ? zeile('Bauen', `${spanne(q.alles)}<small>Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Garage umsetzen, Boden, Ofen, Regale und Strom sind drin.</small>`) +
+        ? zeile('Bauen', `${spanne(q.alles)}<small>Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Garage umsetzen, Boden, Ofen, Regale, Licht und Strom sind drin.</small>`) +
           zeile('Fläche', `${E.W.bau.length ? zahl(E.W.bau.reduce((s, b) => s + b.o.w * b.o.d, 0)) + ' m²' : 'Euer Unterstand mit Hof'} und 16 m² Garage`)
         : zeile('Kosten', '…')
     }${zeile('Im Weg', E ? (stoert.length ? `${esc([...new Set(stoert)].slice(0, 5).join(', '))}<small>${E.um.length ? 'Lose Dinge rücken ein Stück weiter. ' : ''}${E.weg.length ? 'Was keinen Platz findet, kommt aus dem Entwurf.' : ''}</small>` : 'Nichts. Kein Baum muss weg.') : '')}${zeile('Achtung', esc(W.acht))}</dl>`; // prettier-ignore

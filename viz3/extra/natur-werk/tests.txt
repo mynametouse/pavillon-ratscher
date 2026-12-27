@@ -1,5 +1,7 @@
 # natur-werk: der Bereich „Werkstatt“ (gg/gg_werkbereich.js); die Nachbarn: der Film (Halle, Tore, Garage als Raum), die Vorschläge (derselbe Blick, dieselbe Garage), Genießen (der Knopf steht jetzt oben), Unterstand und Maschinen von heute, der Rahmen
 natur_werk
+natur_werklicht:halle
+natur_werklicht:bau
 natur_vor
 natur_fertigung
 natur_geniessen

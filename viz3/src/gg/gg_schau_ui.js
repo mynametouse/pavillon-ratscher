@@ -25,6 +25,7 @@ export const GGSCHUI = (() => {
     auf: '<path d="M10 3 5 8l5 5"/>',
     x: '<path d="M4 4l8 8M12 4l-8 8"/>',
     kamera: '<path d="M2 5h2.5L6 3.5h4L11.5 5H14v7.5H2z"/><circle cx="8" cy="8.5" r="2.3"/>',
+    mond: '<path d="M12.8 9.6A5.4 5.4 0 0 1 6.4 3.2a5.4 5.4 0 1 0 6.4 6.4z"/>', // V53
     raffer: '<path d="M2.5 3.5v9L8 8zM8 3.5v9L13.5 8z" fill="currentColor" stroke="none"/>',
   };
   const ic = (n, s = 15) =>
@@ -150,7 +151,7 @@ export const GGSCHUI = (() => {
       `<span class="gg-schau-nr"></span><span class="gg-schau-uhr" title="So weit wäre man dann (angenommen)" hidden></span>` +
       `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
       (o.abend
-        ? '<button type="button" class="gg-chip" data-s="abend" aria-pressed="false" title="Nach Sonnenuntergang weiterbauen, die Baustrahler brennen">Abend</button>'
+        ? `<button type="button" class="gg-chip" data-s="abend" aria-pressed="false" aria-label="Abend" title="Abend: nach Sonnenuntergang weiterbauen, die Baustrahler brennen">${ic('mond', 14)}<span>Abend</span></button>`
         : '') + // V53
       '<span class="gg-schau-luecke"></span>' +
       `<button type="button" class="gg-chip" data-s="kamera" aria-pressed="true" title="Die Kamera geht mit. Ziehen oder das Mausrad gibt dir den Blick, ein Klick hier gibt ihn zurück.">${ic('kamera', 14)}<span>Kamera folgt</span></button>` +
