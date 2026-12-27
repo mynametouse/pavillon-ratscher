@@ -22,7 +22,7 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 | `arten_mehr.js` `ARTENMEHR` | nur Standortwerte für Arten, die der 3D-Garten zeichnen kann, `pflanzen.json` aber nicht kennt (17 von 58) |
 | `recht.js` `RECHT` | Grenzabstände und Genehmigung je Land; Daten in `recht_pflanzen.js`, `recht_bauten.js` |
 
-`arten_neu.js` und `recht_*.js` sind groß (99, 64, 34 kB; gepackt 26, 12, 8): erst laden, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
+`arten_neu.js` und `recht_*.js` sind groß (100, 70, 44 kB; gepackt 26, 13, 10): erst laden, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
 
 ## Wie genau ist das?
 
@@ -36,9 +36,9 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 
 ## Recht: was geprüft ist, was fehlt
 
-Grenzabstände für Pflanzen: 15 Länder aus Gesetz oder Broschüre des Ministeriums (Saarland: Merkblätter zweier Gemeinden). Bremen, Hamburg und Mecklenburg-Vorpommern haben kein Nachbarrechtsgesetz. **Schleswig-Holstein ist offen** (`m: null`, `art: 'offen'`).
-Bauten: vollständig NW, NI, SN, BY, TH; Lücken in BW, HE, ST, HB, HH, BE, BB, MV, RP, SH, SL. Was fehlt, sagt „noch nicht geprüft, bitte beim Bauamt fragen“; `unsicher` im Datensatz sagt, warum. Nie eine Zahl raten.
-In `RECHT.regeln` steht für Länder ohne Zahl `abstand_m: 0`: Der Berater schweigt dann, statt Falsches zu sagen.
+Grenzabstände für Pflanzen: alle 16 Länder aus Gesetz oder Broschüre des Ministeriums (Saarland: Merkblätter zweier Gemeinden). Bremen, Hamburg und Mecklenburg-Vorpommern haben kein Nachbarrechtsgesetz (`kein: true`, `m: 0`); in Schleswig-Holstein zählt ein Drittel der Höhe (`anteil`).
+Bauten: Gartenhaus, Garage und Abstandsflächen für alle 16 Länder. Offen sind in Hamburg Terrassendach, Zaun, Mauer, Pool, Aufschüttung und Pergola, im Saarland das Terrassendach; dort steht „noch nicht geprüft, bitte beim Bauamt fragen“. Nie eine Zahl raten.
+Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer Abschrift (gesetze.co, haufe.de); die Quelle sagt es dann: „Abschrift (nicht amtlich)“. `unsicher` im Datensatz heißt: nicht am ganzen Gesetzestext geprüft, der Satz sagt es dazu.
 
 ## Quellen
 

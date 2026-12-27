@@ -1,8 +1,8 @@
 // ===================== planer: how far a plant stays off the boundary, state by state (RECHTPFLANZEN, data) =====================
 // In our own words after the neighbour laws of the states and the leaflets of their ministries; read on the date in quellen (stand). Rules for the reader: recht.js,
-// what is checked and what is open: docs/planer/klima.md.   A line: m the distance in metres, p the paragraph, t the text, q the source,
+// what is checked: docs/planer/klima.md.   A line: m the distance in metres, p the paragraph, t the text, q the source,
 //   stufen [[up to this height, distance] …, [null, …]] or anteil { ab, faktor } (above that height a share of it) where the law goes by the height, unsicher: what is not certain
-//   kein: the state has no such law      offen: its numbers are not here yet
+//   kein: the state has no such law
 /* prettier-ignore */
 export const RECHTPFLANZEN = {
   BW: {
@@ -382,11 +382,33 @@ export const RECHTPFLANZEN = {
   },
   SH: {
     name: 'Schleswig-Holstein', gesetz: 'NachbG Schl.-H.', stand: '2026-12-27',
-    messung: 'Maßgeblich ist das Nachbarrechtsgesetz ab § 37.',
-    offen: { t: 'Für Schleswig-Holstein sind die Zahlen hier noch nicht hinterlegt: Sie stehen im Nachbarrechtsgesetz ab § 37.', p: '§ 37 NachbG Schl.-H.', q: 'gesetz' },
+    messung: 'Gemessen wird waagerecht und rechtwinklig zur Grenze, für jeden Teil der Pflanze: Ein Ast in 3 m Höhe braucht 1 m Abstand (§ 37 Abs. 1 NachbG Schl.-H.).',
+    grenz: {
+      'baum-sehr-stark': { m: 6.67, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Sehr stark wachsende Bäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'baum-stark': { m: 4, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Stark wachsende Bäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'baum-uebrige': { m: 2, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Alle übrigen Bäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'walnuss-saemling': { m: 5, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Walnussbäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'obst-stark': { m: 2.33, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Große Obstbäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'obst-schwach': { m: 1.33, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Kleine Obstbäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'strauch-stark': { m: 1.17, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Große Sträucher: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'strauch-uebrige': { m: 0.67, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Alle übrigen Sträucher: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      brombeere: { m: 0.6, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Brombeeren: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      beerenobst: { m: 0.5, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Beerensträucher: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      rebstock: { m: 0.67, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Rebstöcke: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'hecke-bis-1m': { m: 0, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Hecken: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'hecke-bis-1-5m': { m: 0.5, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Hecken: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'hecke-bis-2m': { m: 0.67, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Hecken: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      'hecke-ueber-2m': { m: 0.83, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Hecken: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
+      krautig: { m: 0, p: '§ 37 Abs. 1 NachbG Schl.-H. (nicht erfasst)', t: 'Stauden, Kräuter und Zwiebelblumen: nicht erfasst, § 37 nennt Bäume, Sträucher und Hecken.', q: 'gesetz' },
+    },
+    fakten: {
+      ausnahmen: { t: 'Die Abstände gelten u. a. nicht hinter einer geschlossenen Einfriedung, die nicht überragt wird, an Grenzen zu öffentlichen Straßen, Grünflächen und Gewässern von mehr als 4 m Breite und für Hecken, die auf der Grenze stehen dürfen.', p: '§ 39 NachbG Schl.-H.', q: 'p39' },
+      frist: { t: 'Den Rückschnitt kann der Nachbar nicht mehr verlangen, wenn er bis zum Ende des vierten Kalenderjahres nach dem Überschreiten nicht geklagt hat; danach darf die Pflanze nur nicht weiter wachsen (Bäume ab 10 m Höhe ausgenommen).', p: '§ 40 NachbG Schl.-H.', q: 'p40', jahre: 4 },
+    },
     quellen: {
-      gesetz: { titel: 'Nachbarrechtsgesetz für das Land Schleswig-Holstein (NachbG Schl.-H.), § 37 Grenzabstände (Wortlaut hier nicht abgerufen)', url: 'https://www.gesetze-rechtsprechung.sh.juris.de/jportal/?quelle=jlink&query=NachbG+SH+%C2%A7+37&psml=bsshoprod.psml&max=true', herausgeber: 'Land Schleswig-Holstein', stand: '2026-12-27' },
-      landtag: { titel: 'Schleswig-Holsteinischer Landtag, Umdruck 19/5197 (Stellungnahme zu §§ 37–40 NachbG Schl.-H.)', url: 'https://www.landtag.ltsh.de/infothek/wahl19/umdrucke/05100/umdruck-19-05197.pdf', herausgeber: 'Schleswig-Holsteinischer Landtag', stand: '2026-12-27' },
+      gesetz: { titel: 'Nachbarrechtsgesetz für das Land Schleswig-Holstein (NachbG Schl.-H.), § 37 Grenzabstände (Gesetzestext, Abschrift)', url: 'https://gesetze.co/SH/NachbG_Schl.-H./37', herausgeber: 'gesetze.co (nicht amtlich)', stand: '2026-12-27' },
+      p39: { titel: 'Nachbarrechtsgesetz für das Land Schleswig-Holstein (NachbG Schl.-H.), § 39 Ausnahmen (Gesetzestext, Abschrift)', url: 'https://gesetze.co/SH/NachbG_Schl.-H./39', herausgeber: 'gesetze.co (nicht amtlich)', stand: '2026-12-27' },
+      p40: { titel: 'Nachbarrechtsgesetz für das Land Schleswig-Holstein (NachbG Schl.-H.), § 40 Ausschluss des Anspruchs (Gesetzestext, Abschrift)', url: 'https://gesetze.co/SH/NachbG_Schl.-H./40', herausgeber: 'gesetze.co (nicht amtlich)', stand: '2026-12-27' },
     },
   },
   TH: {

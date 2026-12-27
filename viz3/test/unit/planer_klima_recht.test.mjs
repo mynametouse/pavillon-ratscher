@@ -73,14 +73,30 @@ test('three states have no distances for plants, and it says so', () => {
   }
 });
 
+test('Schleswig-Holstein: from 1.20 m on a third of the height', () => {
+  const m = (was, hoehe) => RECHT.abstand('SH', was, { hoehe }).m;
+  assert.equal(m('hecke-bis-1-5m', 1.2), 0);
+  assert.equal(m('hecke-bis-2m', 1.8), 0.6);
+  assert.equal(m('hecke-ueber-2m', 3), 1);
+  assert.equal(m('baum-stark', 12), 4);
+  const H = RECHT.hinweise('SH', { ding: 'hecke', hoehe: 3, abstand: 0.8 });
+  sauber(H, 'SH hedge');
+  assert.equal(H[0].art, 'zu-nah');
+  assert.match(H[0].paragraf, /§ 37/);
+});
+
+test('every state has its numbers for the usual things of a garden', () => {
+  for (const land of LAENDER)
+    for (const o of [
+      { ding: 'schuppen', hoehe: 2.4, laenge: 4, abstand: 0.5 },
+      { ding: 'garage', hoehe: 2.4, laenge: 6, abstand: 0.5 },
+      { ding: 'baum', hoehe: 12, abstand: 3 },
+    ])
+      assert.ok(!RECHT.hinweise(land, o).some(h => h.art === 'offen'), land + ' ' + JSON.stringify(RECHT.hinweise(land, o)));
+});
+
 test('what is not known is said, not guessed', () => {
-  for (const land of LAENDER) {
-    const a = RECHT.abstand(land, 'baum-sehr-stark');
-    if (!a.offen) continue;
-    assert.equal(a.m, null);
-    assert.match(RECHT.hinweise(land, { ding: 'baum', abstand: 1 })[0].text, /nicht (hinterlegt|geprüft)/);
-  }
-  const H = RECHT.hinweise('HB', { ding: 'becken', raum: 40 });
+  const H = RECHT.hinweise('SL', { ding: 'terrassendach', abstand: 4 });
   assert.ok(H.some(h => h.art === 'offen' && /Bauamt/.test(h.text)), JSON.stringify(H));
   const X = RECHT.hinweise(null, { ding: 'baum' });
   assert.equal(X.length, 1);
