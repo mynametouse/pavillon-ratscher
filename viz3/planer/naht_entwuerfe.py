@@ -47,7 +47,8 @@ TEXT = {
         ("  function rueckgrat(W) {\n", "  function rueckgrat(W) {\n    if (W.L.site.belag) return EW.rueckgrat(W);\n"),
         ("  function zugang(W) {\n", "  function zugang(W) {\n    if (W.L.site.belag) return EW.zugang(W);\n"),
         # a side path leaves the new ways, those of today, the terrace or the gate
-        ("      W.wege.map(k => k.L),\n      p,\n", "      EW.quellen(W),\n      p,\n"),
+        ("    let r = N.suche(\n      E,\n      W.wege.map(k => k.L),\n      p,\n      { b, pfad: o.pfad ?? 0.8, max: o.max || 60 }\n    );\n",
+         "    let r = (o.st === 'tuer' ? EW.suche : N.suche)(E, EW.quellen(W), p, { b, pfad: o.pfad ?? 0.8, max: o.max || 60 });\n"),
         ("    if (F.laenge(r) < 1.1 || !W.wege.length) return { da: true };\n    let v = W.wege[0],\n", "    const G = F.laenge(r),\n",
          "    if (F.laenge(r) < 1.1) return { da: true };\n    const v = EW.ab(W, r[0]);\n"),
         ("      g = N.gabel(E, v, r, {\n", "      g = (v ? (e, t, q, z) => N.gabel(e, t, q, z) : (e, t, q, z) => N.kurs(e, q, z))(E, v, r, {\n"),
@@ -61,5 +62,9 @@ TEXT = {
         ("        return E.klar(p[0], p[1]) >= o.b / 2 + 0.25 && k >= 0", "        if (L.site.wege && feld(W, 'dWeg', p[0], p[1]) < 1.1 + o.b / 2) return false;\n        return E.klar(p[0], p[1]) >= o.b / 2 + 0.25 && k >= 0"),
         ("  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);\n  return {\n",
          "  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);\n  const EW = ENTWSTUECKE(Object.assign(X2, { weg, zweig, haltFrei }));\n  for (const [k, f] of Object.entries(EW.STUECK)) STUECK[k] = f(STUECK[k]);\n  return {\n    EW,\n"),
+    ],
+    # a finer raster for a gap beside a house
+    'gbau/gb_natuerlich.js': [
+        ("    const S = 0.5,\n      G = E.G,\n      nx = Math.ceil(((G.nx - 1) * Q) / S),", "    const S = o.schritt || 0.5,\n      G = E.G,\n      nx = Math.ceil(((G.nx - 1) * Q) / S),"),
     ],
 }

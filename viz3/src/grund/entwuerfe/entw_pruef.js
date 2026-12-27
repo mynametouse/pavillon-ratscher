@@ -61,14 +61,47 @@ export const ENTWPRUEF = (() => {
       return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
     };
     // every cell whose middle lies in P or nearer than pad to its edge
+    const stempel = new Uint32Array(G.n);
+    let nr = 0;
     G.male = (P, pad, f, offen) => {
-      const B = kasten(P);
-      for (let j = Math.max(0, Math.floor((B[2] - pad - y0) / Q)); j <= Math.min(ny - 1, Math.ceil((B[3] + pad - y0) / Q)); j++)
-        for (let i = Math.max(0, Math.floor((B[0] - pad - x0) / Q)); i <= Math.min(nx - 1, Math.ceil((B[1] + pad - x0) / Q)); i++) {
-          const x = x0 + (i + 0.5) * Q,
-            y = y0 + (j + 0.5) * Q;
-          if ((!offen && inP([x, y], P)) || (pad > 0 && rand(x, y, P, offen) < pad)) f(j * nx + i, x, y);
+      nr++;
+      const setz = (i, j) => {
+        const k = j * nx + i;
+        if (stempel[k] === nr) return;
+        stempel[k] = nr;
+        f(k, x0 + (i + 0.5) * Q, y0 + (j + 0.5) * Q);
+      };
+      const n = P.length,
+        von = (v, o) => Math.max(0, Math.ceil((v - o) / Q - 0.5)),
+        bis = (v, o, m) => Math.min(m - 1, Math.floor((v - o) / Q - 0.5));
+      if (!offen) {
+        const B = kasten(P);
+        for (let j = von(B[2], y0); j <= bis(B[3], y0, ny); j++) {
+          const y = y0 + (j + 0.5) * Q,
+            X = [];
+          for (let i = 0, l = n - 1; i < n; l = i++)
+            if (P[i][1] > y !== P[l][1] > y) X.push(((P[l][0] - P[i][0]) * (y - P[i][1])) / (P[l][1] - P[i][1]) + P[i][0]);
+          X.sort((p, q) => p - q);
+          for (let t = 0; t + 1 < X.length; t += 2) for (let i = von(X[t], x0); i <= bis(X[t + 1], x0, nx); i++) setz(i, j);
         }
+      }
+      if (!(pad > 0)) return;
+      for (let i = offen ? 1 : 0; i < n; i++) {
+        const [ax, ay] = P[(i + n - 1) % n],
+          [bx, by] = P[i],
+          ux = bx - ax,
+          uy = by - ay,
+          l = ux * ux + uy * uy || 1e-9;
+        for (let r = von(Math.min(ay, by) - pad, y0); r <= bis(Math.max(ay, by) + pad, y0, ny); r++)
+          for (let s = von(Math.min(ax, bx) - pad, x0); s <= bis(Math.max(ax, bx) + pad, x0, nx); s++) {
+            const x = x0 + (s + 0.5) * Q - ax,
+              y = y0 + (r + 0.5) * Q - ay,
+              t = Math.max(0, Math.min(1, (x * ux + y * uy) / l)),
+              dx = x - ux * t,
+              dy = y - uy * t;
+            if (dx * dx + dy * dy < pad * pad) setz(s, r);
+          }
+      }
     };
     return G;
   }
@@ -147,6 +180,8 @@ export const ENTWPRUEF = (() => {
     // … and where one can go at all
     const frei = new Uint8Array(G.n);
     G.male(site.boundary, 0, k => (frei[k] = 1));
+    // (a gap of less than about 80 cm between a house and the border is no way)
+    G.male([...site.boundary, site.boundary[0]], 0.25, k => (frei[k] = 0), true);
     for (const b of [...site.buildings, ...(site.reserve || [])]) (G.male(b.foot, 0.3, k => (sperr[k] = 1)), G.male(b.foot, 0.3, k => (frei[k] = 0)));
     const nah = (M, p, r) => {
         const L = [];
@@ -198,9 +233,19 @@ export const ENTWPRUEF = (() => {
     let terrasse = 0;
     if (gartentuer) {
       const d = gartentuer.d,
-        m = [d.x + (d.ax - d.x) * 0.45, d.y + (d.ay - d.y) * 0.45],
-        t = flut(G, hof, nah(hof, m, 0.5));
+        m = [d.x + (d.ax - d.x) * 0.45, d.y + (d.ay - d.y) * 0.45];
+      let t = flut(G, hof, nah(hof, m, 0.5));
       terrasse = t.reduce((s, v) => s + v, 0) * Q * Q;
+      if (terrasse < 3.6) {
+        // no room before the door: then at another wall of its house, one step on a way from the door
+        const b = site.buildings.find(q => rand(d.x, d.y, q.foot) < 0.5 || inP([d.x, d.y], q.foot));
+        for (const u of U)
+          if (u && u.it.st === 'terrasse' && HART.has(u.it.typ) && b && u.P.some(p => rand(p[0], p[1], b.foot) < 0.3)) {
+            t = new Uint8Array(G.n);
+            G.male(u.P, 0, k => (t[k] = 1));
+            terrasse = t.reduce((s, v) => s + v, 0) * Q * Q;
+          }
+      }
       const S = U.some(u => u && sitz(u.it, o.dinge) && nah(t, [u.it.x, u.it.y], 0.4).length);
       if (terrasse < 3.6) sag('terrasse', `vor der Tür liegt keine Terrasse (${terrasse.toFixed(1)} m²)`);
       else if (!S) sag('terrasse', 'auf der Terrasse steht nichts zum Sitzen');

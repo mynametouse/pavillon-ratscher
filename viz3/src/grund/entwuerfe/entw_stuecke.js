@@ -26,6 +26,8 @@ export const ENTWSTUECKE = X => {
       naturgarten: ['stammbank', 'vogeltraenke'], japanisch: ['steinbank', 'wasserschale'], modern: ['steinbank', 'laterne'], landhaus: ['sz-gartenbank', 'fasshortensie'],
       selbstversorger: ['sz-gartenbank', 'bohnentipi'], mediterran: ['steinbank', 'olive'], wald: ['stammbank', 'vogeltraenke'],
     }; // prettier-ignore
+  // (a raster of half a metre may miss a gap of a metre beside the house: then once more with a finer one)
+  const suche = (E, von, nach, o) => N.suche(E, von, nach, o) || N.suche(E, von, nach, { ...o, schritt: 0.25 });
   const einheit = (a, b) => {
     const d = weit(a, b) || 1;
     return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
@@ -150,14 +152,8 @@ export const ENTWSTUECKE = X => {
       moebliere(W);
       return W.terrasse;
     }
-    // how far the wall runs to both sides
-    const B = S.buildings.map(b => b.foot),
-      wand = s => B.some(P => inP(R.p(s, -0.2), P)) && !B.some(P => inP(R.p(s, 0.25), P));
-    let s0 = 0,
-      s1 = 0;
-    while (s0 > -9 && wand(s0 - 0.2)) s0 -= 0.2;
-    while (s1 < 9 && wand(s1 + 0.2)) s1 += 0.2;
     const E = umwelt(W),
+      B = S.buildings.map(b => b.foot),
       A = W.gross || 200,
       soll = A < 70 ? [3.6, 2.4] : A < 160 ? [4.6, 2.9] : A < 500 ? [5.4, 3.3] : A < 1300 ? [6.4, 3.7] : [7.4, 4.1],
       klar = !!O.klar,
@@ -165,7 +161,7 @@ export const ENTWSTUECKE = X => {
         klar
           ? [[a, 0.05, 1], [b, 0.05, 1], [b, v, 1], [a, v, 1]] // prettier-ignore
           : [[a, 0.05, 1], [b, 0.05, 1], [b, v * 0.62], [b - (b - a) * 0.13, v * 0.94], [(a + b) / 2, v * 1.03], [a + (b - a) * 0.13, v * 0.94], [a, v * 0.62]]; // prettier-ignore
-    const frei = P => {
+    const frei = (R, P) => {
       const U = N.umriss('platz', P);
       if (U.some(q => E.innen(q[0], q[1]) < 0.12)) return null;
       for (const b of [...S.buildings, ...(S.reserve || [])]) {
@@ -177,26 +173,58 @@ export const ENTWSTUECKE = X => {
         if (N.nahe(U, [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]]], 0.05)) return null; // prettier-ignore
       return U;
     };
-    let best = null;
-    for (const f of [1, 0.87, 0.75, 0.64, 0.54])
-      for (const g of [1, 0.85, 0.72]) {
-        const w = Math.min(soll[0] * f, s1 - s0 - 0.2),
-          v = soll[1] * g;
-        if (w < 2.1 || v < 1.7) continue;
-        // the door towards one end leaves room for a table beside it
-        for (let a = Math.max(s0 + 0.1, 0.75 - w); a <= Math.min(-0.75, s1 - 0.1 - w) + 1e-6; a += 0.25) {
-          const P = form(a, a + w, v).map(q => [...r2(R.p(q[0], q[1])), ...(q[2] ? [1] : [])]),
-            m = R.p(a + w / 2, v / 2),
-            wert = w * v + 0.35 * L.at(L.ab, m[0], m[1]) + 0.5 * Math.abs(a + w / 2);
-          if (best && wert <= best.wert) continue;
-          const U = frei(P);
-          if (U) best = { wert, P, U, a, w, v };
+    // the best one that lies in the frame R (at the door itself, or at another point of a wall: then without a way out of a door)
+    const beste = (R, tuer) => {
+      // how far the wall runs to both sides; before a shed the place is wider than its wall
+      const wand = s => B.some(P => inP(R.p(s, -0.2), P)) && !B.some(P => inP(R.p(s, 0.25), P));
+      let s0 = 0,
+        s1 = 0,
+        best = null;
+      while (s0 > -9 && wand(s0 - 0.2)) s0 -= 0.2;
+      while (s1 < 9 && wand(s1 + 0.2)) s1 += 0.2;
+      if (s1 - s0 < 3.6) ((s0 = Math.min(s0, -1.9)), (s1 = Math.max(s1, 1.9)));
+      for (const f of [1, 0.87, 0.75, 0.64, 0.54])
+        for (const g of [1, 0.85, 0.72, 0.6, 0.5]) {
+          const w = Math.min(soll[0] * f, s1 - s0 - 0.2),
+            v = soll[1] * g;
+          if (w < 2.1 || v < 1.65 || w * v < 4.4) continue;
+          // the door towards one end leaves room for a table beside it
+          for (let a = Math.max(s0 + 0.1, 0.75 - w); a <= Math.min(-0.75, s1 - 0.1 - w) + 1e-6; a += 0.25) {
+            const P = form(a, a + w, v).map(q => [...r2(R.p(q[0], q[1])), ...(q[2] ? [1] : [])]),
+              m = R.p(a + w / 2, v / 2),
+              wert = w * v + 0.35 * L.at(L.ab, m[0], m[1]) + (tuer ? 0.5 * Math.abs(a + w / 2) : 0);
+            if (best && wert <= best.wert) continue;
+            const U = frei(R, P);
+            if (U) best = { wert, P, U, R };
+          }
+        }
+      return best;
+    };
+    let best = beste(R, true);
+    if (!best) {
+      // no room before the door: at another wall of its house, the nearer the better
+      const D = fern(W),
+        h = S.buildings.find(b => inP(R.p(0, -0.2), b.foot)),
+        Q = h ? h.foot : [];
+      for (let i = 0; i < Q.length; i++) {
+        const p = Q[i],
+          q = Q[(i + 1) % Q.length],
+          l = weit(p, q);
+        for (let s = 1.2; s <= l - 1.2; s += 1.2) {
+          const m = [p[0] + ((q[0] - p[0]) * s) / l, p[1] + ((q[1] - p[1]) * s) / l],
+            u = [(q[1] - p[1]) / l, (p[0] - q[0]) / l],
+            o = inP([m[0] + u[0] * 0.2, m[1] + u[1] * 0.2], h.foot) ? -1 : 1,
+            k = L.idx(m[0] + u[0] * o * 1.3, m[1] + u[1] * o * 1.3);
+          if (k < 0 || !(D[k] < 14)) continue;
+          const c = beste(tuerRahmen({ x: m[0], y: m[1], ax: m[0] + u[0] * o, ay: m[1] + u[1] * o }), false);
+          if (c && (!best || c.wert - 0.8 * D[k] > best.w2)) best = { ...c, w2: c.wert - 0.8 * D[k] };
         }
       }
+    }
     if (!best) return null;
     const [belag] = TERRASSE[W.gestalt] || ['platten'],
       e = legForm(W, 'platz', best.P, { belag, rand: belag === 'holz' ? 'weich' : O.platzRand || O.weg.rand || 'weich' }, 'terrasse', { typ: 'platten', hof: true }); // prettier-ignore
-    W.terrasse = { e, R, P: best.U };
+    W.terrasse = { e, R: best.R, P: best.U, weg: best.R !== R };
     W.stuecke.push('terrasse');
     moebliere(W);
     return W.terrasse;
@@ -214,7 +242,7 @@ export const ENTWSTUECKE = X => {
       let b = null;
       for (let s = K[0] + w / 2 + 0.1; s <= K[1] - w / 2 - 0.1; s += 0.2)
         for (let v = K[2] + d / 2 + 0.12; v <= K[3] - d / 2 - 0.1; v += 0.2) {
-          if (Math.abs(s) < w / 2 + 0.55) continue;
+          if (!T.weg && Math.abs(s) < w / 2 + 0.55) continue;
           const E = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => R.p(s + (a * w) / 2, v + (c * d) / 2)); // prettier-ignore
           if (!E.every(p => inP(p, P)) || E.some(p => (T.belegt || []).some(q => inP(p, q)))) continue;
           const g = wert(s, v);
@@ -280,7 +308,7 @@ export const ENTWSTUECKE = X => {
     T.sitz = da;
     if (da) {
       W.sitzE = W.sitzE || { e: T.e, hof: T.e };
-      satz(W, 6.5, `Vor der Tür ${T.alt ? 'wird die Terrasse von heute zum Platz' : 'liegt eine Terrasse'} mit ${{ picknick: 'einem langen Picknicktisch', rund: 'einem runden Tisch', sessel: 'zwei Sesseln', liege: 'zwei Liegen', sofa: 'einem Sofa', stamm: 'einer Bank am Haus', bank: 'einer Bank am Haus' }[art] || 'einem Tisch für zwei'}.`); // prettier-ignore
+      satz(W, 6.5, `${T.weg ? 'Am Haus' : 'Vor der Tür'} ${T.alt ? 'wird die Terrasse von heute zum Platz' : 'liegt eine Terrasse'} mit ${{ picknick: 'einem langen Picknicktisch', rund: 'einem runden Tisch', sessel: 'zwei Sesseln', liege: 'zwei Liegen', sofa: 'einem Sofa', stamm: 'einer Bank am Haus', bank: 'einer Bank am Haus' }[art] || 'einem Tisch für zwei'}.`); // prettier-ignore
     }
   }
   // ---------------- the end of the main path ----------------
@@ -469,9 +497,12 @@ export const ENTWSTUECKE = X => {
       if (an) for (const s of [0.2, 0.4, 0.6, 0.8]) ziele.push(N.bei(an.L, F.laenge(an.L) * s).p);
       let r = null;
       for (const p of ziele) {
-        const q = N.suche(E2, von, p, { b: bz, pfad: 0.3 });
+        const q = (r ? N.suche : suche)(E2, von, p, { b: bz, pfad: 0.3 });
         if (q && (!r || F.laenge(q) < F.laenge(r) - 0.5)) r = q;
       }
+      // (it ends at the edge of the terrace, not under its table)
+      const i = r ? r.findIndex(p => N.aussen(T.P, p[0], p[1]) < -0.35) : -1;
+      if (i > 0) r = r.slice(0, i + 1);
       if (r && F.laenge(r) > 1.2) {
         const k = N.kurs(E2, r, { b: bz, weit: 0.35, welle: 8, ruhe: 30, k: Math.floor(W.R() * 999) });
         if (k) weg(W, k, 'haupt', 'zuweg');
@@ -754,5 +785,5 @@ export const ENTWSTUECKE = X => {
   };
   void GBFORM;
   void r1;
-  return { heute, fern, terrasse, endplatz, zugang, rueckgrat, quellen, ab, tueren, wegSatz, torIn, kleinListe, STUECK };
+  return { heute, fern, terrasse, endplatz, zugang, rueckgrat, quellen, suche, ab, tueren, wegSatz, torIn, kleinListe, STUECK };
 };
