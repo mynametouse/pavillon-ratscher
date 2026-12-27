@@ -13,7 +13,6 @@ import { SUCHE } from '../src/grund/karte/suche.js';
 import { FLUR } from '../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../src/grund/karte/grenze.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
-import { UMRISS } from '../src/grund/karte/umriss.js';
 import { WEITER } from './weiter.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
@@ -53,7 +52,8 @@ const anfang = hash
   : alt.karte
     ? { ort: [alt.karte.lon, alt.karte.lat], zoom: alt.karte.zoom }
     : { ort: [10.35, 51.1], zoom: 5.9 };
-const karte = KARTE.baue($('bild'), anfang),
+const linien = FLUR.lage(), // (only Bavaria has them as a picture)
+  karte = KARTE.baue($('bild'), { ...anfang, lagen: [linien] }),
   namen = NAMEN.baue(karte, { an: alt.namen !== false }), // (before the border: that lies on top)
   sammler = FLUR.sammler(),
   grenze = GRENZE.baue(karte, { sammler, start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null });
@@ -122,6 +122,7 @@ function hin(t, knopf) {
   S.bundesland = t.bundesland;
   if (!LAND.bei(t.lon, t.lat, 1).length) sag(sucheSagt, T('Dieser Ort liegt nicht in Deutschland. Luftbild und Grenzen gibt es hier noch nicht.')); // prettier-ignore
   if (karte.modus() === 'karte') karte.modus('luftbild');
+  karte.nadel(t.zoom >= NAH ? [t.lon, t.lat] : null); // (a village needs none)
   karte.zeige(t.lon, t.lat, t.zoom).then(() => {
     if (S.schritt > 2) return;
     zeig(karte.ort().zoom >= NAH ? 2 : 1);
@@ -151,6 +152,7 @@ function zeig(n) {
   tafel.dataset.schritt = n;
   kasten.hidden = n > 2;
   grenze.an(n === 2 || (n > 2 && 'zeigen'));
+  linien.an = n < 3;
   $('schritte').replaceChildren(
     ...SCHRITTE.map((t, i) => {
       const da = i + 1 === n,
@@ -225,22 +227,22 @@ function neuZwei() {
     { K } = zwei,
     w = karte.ort(),
     laender = LAND.bei(w.lon, w.lat, 0.3),
-    ohne = laender.length > 0 && !FLUR.LAND[laender[0]],
-    stumm = laender.length > 0 && !ohne && (sammler.stand(laender[0]) || {}).schlecht >= 2;
+    bild = laender.length > 0 && !!FLUR.LAND[laender[0]].bild, // (no parcels there, only a picture of them)
+    stumm = laender.length > 0 && (sammler.stand(laender[0]) || {}).schlecht >= 2;
   K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
   K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
   let s;
   if (g.kreuzt) s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
   else if (g.zu)
     s = g.art === 'klick' ? T('Gehört noch ein Flurstück dazu? Klick es an. Ein zweiter Klick nimmt es wieder weg. Punkte und Seiten der Grenze lassen sich ziehen.') : T('Zieh Punkte oder Seiten, bis alles passt. Das Plus auf einer Seite setzt einen neuen Punkt, ein Rechtsklick löscht einen.'); // prettier-ignore
-  else if (g.wartet) s = T('Das Flurstück wird geholt …');
+  else if (g.wartet) s = bild ? T('Die Grenze wird abgelesen …') : T('Das Flurstück wird geholt …');
   else if (g.art === 'klick') {
-    if (ohne)
-      s = T('{land} gibt die Grenzen der Flurstücke nicht frei. Zeichne deine Grenze selbst, das geht genauso gut.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
-    else if (stumm)
+    if (stumm)
       s = T('Die amtlichen Grenzen {in} antworten gerade nicht. Zeichne deine Grenze selbst, oder versuch es später noch einmal.', { in: LAND.IN[laender[0]] }); // prettier-ignore
     else if (w.zoom < NAH)
       s = T('Zoom näher heran, bis die Grenzen der Flurstücke erscheinen. Dann klick auf dein Grundstück.'); // prettier-ignore
+    else if (bild)
+      s = T('Klick mitten auf dein Grundstück. {land} gibt die Flurstücke nur als Bild frei, darum liest der Planer die Grenze vom amtlichen Kartenbild ab, auf etwa 20 cm genau.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
     else if (g.laedt) s = T('Die amtlichen Grenzen kommen gleich. Dann klick auf dein Grundstück.');
     else s = T('Klick auf dein Grundstück. Gehören mehrere Flurstücke dazu, klick sie nacheinander an.');
   } else if (!g.P.length) s = T('Klick die Ecken deines Grundstücks der Reihe nach an.');
@@ -253,11 +255,11 @@ function neuZwei() {
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));
   zwei.umfang.replaceChildren(zahl(g.umfang), el('small', {}, ' m'));
   const summe = g.S.length && g.S.every(q => q.flaeche) ? g.S.reduce((a, q) => a + q.flaeche, 0) : 0;
-  zwei.amtlich.textContent = summe && !g.hand ? T('Amtlich eingetragen: {f} m²', { f: summe }) : '';
+  zwei.amtlich.textContent = g.hand ? '' : summe ? T('Amtlich eingetragen: {f} m²', { f: summe }) : g.S.some(q => q.gelesen) ? T('Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.') : ''; // prettier-ignore
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
     const weg = T('Dieses Flurstück gehört nicht dazu');
-    zwei.stuecke.replaceChildren(...g.S.map((q, i) => el('li', {}, el('span', {}, T('Flurstück {n}', { n: q.nummer || '?' }) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
+    zwei.stuecke.replaceChildren(...g.S.map((q, i) => el('li', {}, el('span', {}, (q.gelesen ? T('Fläche {n}', { n: i + 1 }) : T('Flurstück {n}', { n: q.nummer || '?' })) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
   }
   K.zurueck.disabled = !g.kannZurueck;
   K.vor.disabled = !g.kannVor;
@@ -341,6 +343,7 @@ function speichere() {
 // ---------------- everything together ----------------
 grenze.hoer(() => {
   neuZwei();
+  if (grenze.stand().P.length) karte.nadel(null);
   const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore
   karte.quelle('flur', q.filter(l => FLUR.LAND[l]).map(l => ({ text: T('Flurstücke {von}', { von: `${FLUR.LAND[l].von}, ${FLUR.LAND[l].lizenz}` }), link: FLUR.LAND[l].link }))); // prettier-ignore
   merke();
@@ -360,4 +363,4 @@ addEventListener('hashchange', () => {
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (!('ontouchstart' in window)) feld.focus();
 // for tests and for looking into it
-window.PLANER = { S, karte, namen, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND, UMRISS, GRUNDGEO };
+window.PLANER = { S, karte, namen, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND, GRUNDGEO };

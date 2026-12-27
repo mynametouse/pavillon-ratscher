@@ -4,7 +4,7 @@
 //   NAMEN.baue(karte, { holen, an }) → { an(ja) → bool, neu(), weg() }      hangs itself below the layers that come later; shown over the photo only, the map has its own names
 //   pure:  NAMEN.will(layer) → bool, for MVT.lies          NAMEN.lies(tile, z, x, y) → { nummern: [{ w, text }], strassen: [{ P: [w …], text }] }      w: [0 … 1, 0 … 1] of the world
 //          NAMEN.verbinde(strassen, tol) → the same with pieces of one street put together
-//          NAMEN.setze({ nummern, strassen }, auf(w) → [px, py], B, H, { messe(text, art), rand }) → [{ w, px, winkel, text, art: 'strasse' | 'nummer' }]     none covers another
+//          NAMEN.setze({ nummern, strassen }, auf(w) → [px, py], B, H, { messe(text, art), rand }) → [{ px, winkel, text, art: 'strasse' | 'nummer', K }]     none covers another, K: boxes round px
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -126,7 +126,10 @@ export const NAMEN = (() => {
       },
       frei = K => K.every(k => felder(k).every(f => (belegt.get(f) || []).every(q => q[2] <= k[0] || k[2] <= q[0] || q[3] <= k[1] || k[3] <= q[1]))), // prettier-ignore
       belege = K => K.forEach(k => felder(k).forEach(f => (belegt.get(f) || belegt.set(f, []).get(f)).push(k))),
-      drin = p => p[0] > -rand && p[1] > -rand && p[0] < B + rand && p[1] < H + rand;
+      drin = p => p[0] > -rand && p[1] > -rand && p[0] < B + rand && p[1] < H + rand,
+      WEIT = 250, // so many pixels lie between a name and the same name again
+      da = new Map(), // name → where it stands
+      um = (K, p) => K.map(k => [k[0] - p[0], k[1] - p[1], k[2] - p[0], k[3] - p[1]]);
     for (const s of strassen) {
       const P = s.P.map(auf),
         W = [0];
@@ -151,7 +154,7 @@ export const NAMEN = (() => {
           const a = bei(t - halb),
             b = bei(t + halb),
             p = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          if (!drin(p)) continue;
+          if (!drin(p) || (da.get(s.text) || []).some(q => ab(p, q) < WEIT)) continue;
           let krumm = 0;
           for (let q = 1; q < 8; q++) krumm = Math.max(krumm, GBFORM.fuss(bei(t - halb + (breit * q) / 8), a, b).d);
           if (krumm > 4) continue;
@@ -162,7 +165,8 @@ export const NAMEN = (() => {
             K = [...Array(n + 1)].map((_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]).map(q => [q[0] - 8, q[1] - 8, q[0] + 8, q[1] + 8]); // prettier-ignore
           if (!frei(K)) continue;
           belege(K);
-          aus.push({ art: 'strasse', text: s.text, px: p, winkel: winkel || 0 });
+          (da.get(s.text) || da.set(s.text, []).get(s.text)).push(p);
+          aus.push({ art: 'strasse', text: s.text, px: p, winkel: winkel || 0, K: um(K, p) });
           gut = true;
         }
       }
@@ -174,7 +178,7 @@ export const NAMEN = (() => {
         K = [[p[0] - b, p[1] - 9, p[0] + b, p[1] + 9]];
       if (!frei(K)) continue;
       belege(K);
-      aus.push({ art: 'nummer', text: q.text, px: p, winkel: 0 });
+      aus.push({ art: 'nummer', text: q.text, px: p, winkel: 0, K: um(K, p) });
     }
     return aus;
   }
@@ -270,10 +274,10 @@ export const NAMEN = (() => {
       g.lineJoin = 'round';
       for (const q of satz.L) {
         const [x, y] = karte.ausWelt(q.w);
-        if (x < -90 || y < -90 || x > B + 90 || y > H + 90) continue;
+        if (x < -90 || y < -90 || x > B + 90 || y > H + 90 || (q.art === 'nummer' && !nr)) continue;
+        for (const k of q.K) karte.platz([x + k[0], y + k[1], x + k[2], y + k[3]], true); // (what is written later keeps clear of it)
         g.font = SCHRIFT[q.art];
         if (q.art === 'nummer') {
-          if (!nr) continue;
           const b = messe(q.text, 'nummer');
           g.fillStyle = '#1d4f91';
           g.strokeStyle = 'rgba(255,255,255,.9)';
