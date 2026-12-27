@@ -192,5 +192,5 @@ export const ERDE = (() => {
     B.info = { erd: e || null };
     return B;
   }
-  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein };
+  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein, LOCKER };
 })();
