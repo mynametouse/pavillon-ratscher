@@ -1058,7 +1058,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
       q = E && E.eur,
       stoert = E ? [...E.um.map(u => u.name), ...E.weg] : [];
     if (!W) return liste();
-    return `<p class="gv-satz">${esc(W.satz)}</p>
+    return `<p class="gv-satz">${esc(W.satz)} <button type="button" class="ff-link" data-wba="liste">Andere Halle wählen</button></p>
 <button type="button" class="gg-btn pri wb-film" data-wbk="einrichten"${E ? '' : ' disabled'}>Von oben einrichten</button>
 <div class="wb-zwei"><button type="button" class="gg-btn" data-wba="rundgang" title="Eine Minute vom Leimen bis zum fertigen Brett, mit Stimme. Lässt sich als Datei sichern und verschicken">${SPIEL} Als Film ansehen</button><button type="button" class="gg-btn gv-heute${vor ? ' on' : ''}" data-wba="heute" aria-pressed="${vor}">${ic('eye', 14)}${vor ? 'Wieder mit Werkstatt' : 'So ist es heute'}</button></div>
 <ul class="gv-bringt">${W.bringt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
