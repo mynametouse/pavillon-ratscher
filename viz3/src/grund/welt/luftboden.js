@@ -52,6 +52,7 @@ export const LUFTBODEN = (() => {
     const b = await LUFTBILD.bild({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx }).catch(() => null);
     if (!b) return false;
     const { width: w, height: h, data } = b.data;
+    LUFTREIN.dunst(data);
     tex = new THREE.DataTexture(LUFTREIN.wende(data, w, h), w, h);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = true;
