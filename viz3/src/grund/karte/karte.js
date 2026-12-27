@@ -708,7 +708,12 @@ export const KARTE = (() => {
       if (s.lage !== 'luftbild') return;
       if (s.gut) sagHinweis('');
       else if (s.langsam) sagHinweis(LUFTBILD.langsam(s.quelle));
-      else sagHinweis(LUFTBILD.ausfall(s.quelle), T('Nochmal versuchen'), () => (sagHinweis(''), nochmal()));
+      else
+        LUFTBILD.finde(s.quelle).then(anders => {
+          if (tot) return;
+          if (anders) return void (sagHinweis(''), nochmal());
+          sagHinweis(LUFTBILD.ausfall(s.quelle), T('Nochmal versuchen'), () => (sagHinweis(''), nochmal()));
+        });
     });
     function setzModus(neuer) {
       if (neuer === undefined) return modus;

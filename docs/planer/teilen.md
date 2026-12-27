@@ -44,6 +44,9 @@ await ABLAGE.schreib({ ...p, entwurf: RAUM.nach(id) });
    weg, was weiter als 90, 60, 30 m entfernt ist, zuletzt die Nachbarschaft; `weggelassen` sagt es. Vom Entwurf gehen nur die Namen aus `ABLAGE.WICHTIG` mit. Zweimal geteilt gibt denselben Link.
 2. **Packen** (`teilen_packen.js`): jede Ja-Nein-Frage wird aus sechs Blickwinkeln geraten, geschrieben wird nur die Überraschung. Anfangs kennt das Verfahren einen Mustergarten (`teilen_vorrat.js`). Rund 2,3-mal kleiner als mit dem Packer des Browsers.
 3. Größen: die Beispiele 700 bis 1 600 Zeichen, erfundene Gärten mit 90 Häusern und großem Plan rund 6 200. Gewählt wird die feinste Stufe unter 1 900 Zeichen (passt fast überall), sonst unter 4 000, sonst unter 8 000.
+4. Gemessen am 27.12.2026 mit echten Daten an acht öffentlichen Orten, noch ohne Entwurf (Pakete von 99 bis 280 kB): 5 700 bis 7 700 Zeichen, bei sechs Orten fehlt nichts Sichtbares. Nur in dichten Altstädten fällt etwas weg: in Weimar (224 Häuser) alles jenseits von 90 m, in Rothenburg (309 Häuser) alles
+   jenseits von 60 m. Am meisten kosten Häuser (ein Viertel), Wege, Flächen und das Gelände.
+   Neu messen: `node viz3/extra/planer-teilen/messen.mjs garten.json … [--link]` (eine Zeile je Paket, Zeichen je Stufe und je Teil), oder `planer_teilen_netz` für einen Push in `viz3/extra/planer-teilen/tests.txt` eintragen: Der Test fragt die echten Dienste, die Zahlen stehen als Hinweise „Links …“ am Lauf.
 
 - **Verschickte Links gelten für immer.** `teilen_vorrat.js` und alles in `teilen_packen.js`, was Bytes ändert, bleiben, wie sie sind; `planer_teilen_alt.test.mjs` hält drei Links Buchstabe für Buchstabe fest. Besser geht nur als zweite Fassung daneben (`#garten=2.…`). Frei ändern darf man
   `SCHLANK.mach`: Es entscheidet nur, was hineinkommt.
@@ -67,6 +70,13 @@ await ABLAGE.schreib({ ...p, entwurf: RAUM.nach(id) });
 - **Voll:** erst geht der Papierkorb, dann alle Stände bis auf den jüngsten je Garten, dann kommt die Meldung. Was der Browser nicht nimmt, bleibt für diesen Besuch da und wird beim nächsten Schreiben nachgeholt (`ABLAGE.nachholen()`).
 - **Wiedererkennen:** `ABLAGE.habe(paket)` findet einen Garten auch, wenn seitdem darin geplant wurde (`von` auf der Karte), und den eigenen am eigenen Link (`ABLAGE.merke`). Deshalb gibt ein zweiter Klick auf denselben Link keinen zweiten Garten.
 - **Datei** `<Name>.garten.json`: das Paket selbst als lesbarer Text, eine Zeile je Ding. Mehrere Gärten: `{ v: 1, art: 'gaerten', gaerten: […] }`.
+
+## Texte des anderen Gartens
+
+Das große Programm spricht an rund 250 Stellen von Falkos Garten: Namen, Häuser, Ort, Baumschule, Bauamt, Thüringer Recht, „ihr“ und „euer“. `viz3/planer/naht_worte.py` macht daraus beim Bauen allgemeine Sätze, auch im Menü der Seite und in den Pflanzendaten beim Einlesen. Ändert sich ein Satz in `viz3/src`, hält das Bauen an und nennt die Zeile.
+`viz3/test/planer_worte.py` sucht, was übrig ist: erst in den gebauten Dateien (2 s, `planer_worte:dateien`), dann öffnet es wie ein Besucher jedes Regal, jedes Ding, jede Pflanze, jedes Werkzeug, alle Listen, Menü und Einführung (80 s). Erlaubtes steht mit Grund oben im Test.
+
+- **Angenommen, nicht gewusst:** Schneelastzone 2 und Windzone 1 (gerechnet für die Höhe des Grundstücks, mindestens 400 m), lehmiger Boden mit pH 6, Grenzabstände nach Thüringer Recht. Die Sätze sagen es dazu. Richtig wird es erst mit Werten je Ort (`RECHT`, Klima).
 
 ## Fallen
 

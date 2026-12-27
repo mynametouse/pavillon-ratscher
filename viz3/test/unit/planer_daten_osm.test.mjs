@@ -174,6 +174,17 @@ test('hedges, fences, walls: height and make, guesses marked', () => {
   const g = eins(strecke(L, { barrier: 'hedge' }));
   assert.deepEqual([g.hoehe, g.hoeheGeschaetzt], [1.7, true]);
   assert.equal(eins(ring(F, { barrier: 'hedge' })).linie.length, 5, 'rundherum, geschlossen');
+  // ten metres are no hedge and no wall (Karlsaue, Kassel): the usual width, and it says so
+  for (const [barrier, width, breite, geraten] of [
+    ['hedge', '10', 1, true],
+    ['hedge', '2.5', 2.5, undefined],
+    ['wall', '10', 0.35, true],
+    ['wall', '0.6', 0.6, undefined],
+    ['city_wall', '4', 4, undefined],
+  ]) {
+    const d = eins(strecke(L, { barrier, width }));
+    assert.deepEqual([d.breite, d.breiteGeschaetzt], [breite, geraten], barrier + ' ' + width);
+  }
   for (const [tags, typ, art, hoehe] of [
     [{ barrier: 'fence', fence_type: 'chain_link', height: '1.5' }, 'zaun', 'draht', 1.5],
     [{ barrier: 'fence', fence_type: 'picket' }, 'zaun', 'latten', 1.2],
@@ -353,6 +364,17 @@ test('houses: outline, use, height, storeys, roof; a court is a hole', () => {
     assert.deepEqual([d.funktion, d.dach], [funktion, dach], JSON.stringify(tags));
     assert.ok(GRUND.DACH.includes(d.dach) || d.dach === undefined);
   }
+  // where the ridge runs: across the way the water runs off. The low side of a pent roof lies to its right
+  for (const [tags, az] of [
+    [{ 'roof:shape': 'gabled', 'roof:direction': '100' }, 10],
+    [{ 'roof:shape': 'hipped', 'roof:direction': 'SE' }, 45],
+    [{ 'roof:shape': 'skillion', 'roof:direction': 'S' }, 90],
+    [{ 'roof:shape': 'skillion', 'roof:direction': 'hoch' }, undefined],
+    [{ 'roof:direction': '100' }, undefined],
+  ])
+    assert.equal(lies(ring(F, { building: 'house', ...tags })).haeuser[0].az, az, JSON.stringify(tags));
+  const [q] = lies(ring(F, { building: 'house', 'roof:shape': 'gabled', 'roof:orientation': 'across', 'roof:height': '3 m' })).haeuser; // prettier-ignore
+  assert.deepEqual([q.quer, q.dachhoehe], [true, 3]);
   const [hof] = lies(
     multi([teil('outer', [...F, F[0]]), teil('inner', [...kiste(-24, -36, 8, 8), [-24, -36]])], { building: 'school' })
   ).haeuser;
