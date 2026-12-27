@@ -51,6 +51,12 @@ const mat2 boA = mat2( 0.8, -0.6, 0.6, 0.8 ), boB = mat2( 0.6, 0.8, -0.8, 0.6 );
   float klee = smoothstep( 0.54, 0.74, 0.42 * n.x + 0.4 * n.y + 0.18 * n.z + 0.05 );
   t = mix( t, vec3( 0.088, 0.152, 0.033 ), 0.6 * klee );
   t *= mix( vec3( 0.87, 0.9, 0.86 ), vec3( 1.14, 1.1, 1.05 ), smoothstep( 0.15, 0.85, 0.45 * n.y + 0.55 * n.z ) );
+  // far from the property: fields and meadows, each a little different (a backdrop)
+  float fern = smoothstep( 150.0, 330.0, length( q ) );
+  if ( fern > 0.0 ) { vec2 u = boB * q + 14.0 * vec2( boN( q * 0.02 ), boN( q * 0.02 + 40.0 ) ), z = vec2( 85.0, 150.0 ), i = floor( u / z ), r = min( fract( u / z ), 1.0 - fract( u / z ) ) * z;
+    float a = boH( i + 3.1 ), b = boH( i.yx + 17.9 );
+    vec3 fe = mix( vec3( 0.8, 0.92, 0.75 ), vec3( 1.3, 1.1, 1.0 ), a ); fe = mix( fe, vec3( 1.75, 1.18, 1.35 ), step( 0.78, b ) );
+    t *= mix( vec3( 1.0 ), fe * mix( 0.72, 1.0, smoothstep( 0.0, 3.0 + 0.8 * fw, min( r.x, r.y ) ) ), 0.8 * fern ); }
   float g = dot( t, vec3( 0.2126, 0.7152, 0.0722 ) ), k = clamp( uJahr.a * 1.25 - 0.25 * n.y - 0.15 * n.x * ( 1.0 - uJahr.a ), 0.0, 1.0 );
   t = mix( t, uJahr.rgb * g * 1.12, 0.86 * k );
   diffuseColor.rgb *= t * vec3( 0.95, 0.95, 0.8 ) * pow( max( korn, vec3( 0.02 ) ), vec3( mix( 1.35, 0.9, smoothstep( 20.0, 90.0, d ) ) ) );
@@ -61,7 +67,7 @@ const mat2 boA = mat2( 0.8, -0.6, 0.6, 0.8 ), boB = mat2( 0.6, 0.8, -0.8, 0.6 );
   // ---------------- gravel, soil, sand: a photo of the grain with its height; the edge frays: the nearer to it, the higher a grain has to stand ----------------
   //   kachel: metres of a picture, ton: factor on its colour, saum: width of the thinning edge, moos: green and humus between the grains at the edge, hoehe: 1 – the picture has the height in its alpha
   const LOSE = {
-    kies: { bild: 'natur/kies', kachel: 1.1, ton: [0.8, 0.73, 0.63], saum: 0.26, moos: 0.75, hoehe: 1 },
+    kies: { bild: 'natur/kies', kachel: 1.1, ton: [0.74, 0.7, 0.62], saum: 0.26, moos: 0.75, hoehe: 1 },
     splitt: { bild: 'natur/splitt', kachel: 1, ton: [1, 1, 1], saum: 0.2, moos: 0.6, hoehe: 1 },
     mulch: { bild: 'natur/mulch', kachel: 1.2, ton: [1, 1, 1], saum: 0.24, moos: 0.4, hoehe: 1 },
     erde: { bild: 'natur/erde', kachel: 1.4, ton: [0.86, 0.83, 0.78], saum: 0.3, moos: 0.7, hoehe: 1 },
@@ -96,7 +102,7 @@ const mat2 boA = mat2( 0.8, -0.6, 0.6, 0.8 ), boB = mat2( 0.6, 0.8, -0.8, 0.6 );
   float h = uLo.w > 0.5 ? clamp( ( c.a - 0.35 ) / 0.65, 0.0, 1.0 ) : clamp( dot( c.rgb, vec3( 1.4 ) ), 0.0, 1.0 );
   float s = vColor.g + ( ( n1 - 0.5 ) * 0.5 + ( n2 - 0.5 ) * 0.42 + ( n3 - 0.5 ) * 0.2 ) * uLo.y, duenn = uLo.y < 0.01 ? 0.0 : 1.0 - smoothstep( 0.0, uLo.y, s );
   if ( duenn > 0.0 && h < duenn * 1.04 - 0.03 ) discard;
-  c.rgb *= uTon * vColor.r * mix( 0.9, 1.1, n1 ) * ( 0.82 + 0.3 * h );
+  c.rgb *= uTon * vColor.r * mix( 0.9, 1.1, n1 ) * ( 0.6 + 0.66 * h );
   float gruen = uLo.z * smoothstep( 0.0, 0.9, duenn + 0.35 * ( n2 - 0.5 ) ) * ( 1.0 - 0.7 * h );
   c.rgb = mix( c.rgb, mix( vec3( 0.075, 0.095, 0.022 ), vec3( 0.1, 0.085, 0.045 ), uJahr ), gruen );
   ${E.furchen ? 'c.rgb *= 0.78 + 0.34 * smoothstep( -0.6, 0.8, sin( q.x * 8.4 + 0.5 * n1 ) );' : ''}
@@ -135,7 +141,7 @@ const mat2 boA = mat2( 0.8, -0.6, 0.6, 0.8 ), boB = mat2( 0.6, 0.8, -0.8, 0.6 );
         vertexColors: true,
         map: S.gelegt(S.datei(E.tex, 0), { farbe: true }, E.kachel, E.dreh),
         normalMap: S.gelegt(S.datei(E.tex, 1), {}, E.kachel, E.dreh),
-        roughnessMap: S.gelegt(S.datei(E.tex, 2), {}, E.kachel, E.dreh),
+        roughnessMap: E.matt ? null : S.gelegt(S.datei(E.tex, 2), {}, E.kachel, E.dreh),
       });
       m.normalScale.setScalar(E.relief ?? 1);
       const teile = {
@@ -164,7 +170,7 @@ vec4 feStein( vec2 q ) { // x tone, y joint 0 … 1, zw the direction of the edg
 
   // ---------------- water: dark, still, it mirrors the sky the flatter one looks at it ----------------
   function wasser(S, THREE) {
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.07, metalness: 0, transparent: true, vertexColors: true, envMapIntensity: 1.25 }), // prettier-ignore
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.07, metalness: 0, transparent: true, vertexColors: true, envMapIntensity: 1.9 }), // prettier-ignore
       U = { uUhr: { value: 0 } };
     S.beiZeit(z => (U.uUhr.value = z.uhr || 0));
     // (the ripples need a frame of their own: uv along the water in metres)
@@ -172,9 +178,9 @@ vec4 feStein( vec2 q ) { // x tone, y joint 0 … 1, zw the direction of the edg
     return umbau(m, 'bau-wasser', U, {
       kopf: `uniform float uUhr;
 float waH( vec2 p ) { return boN( p * vec2( 1.1, 2.6 ) - vec2( uUhr * 0.35, 0.0 ) ) * 0.6 + boN( boA * p * vec2( 3.1, 5.0 ) - vec2( uUhr * 0.6, uUhr * 0.1 ) ) * 0.3 + boN( boB * p * 9.0 + uUhr * 0.4 ) * 0.1; }`,
-      color_fragment: `{ float tief = vColor.r; vec3 klar = mix( vec3( 0.075, 0.42, 0.5 ), vec3( 0.021, 0.026, 0.014 ), vColor.g );
-  diffuseColor.rgb = mix( vec3( 0.045, 0.042, 0.022 ), klar, tief ); diffuseColor.a = mix( 0.3, 0.86, smoothstep( 0.0, 1.0, tief ) ); }`,
-      normal_fragment_maps: `{ vec2 p = vUv; float e = 0.03, k = 0.06 * ( 1.0 - smoothstep( 0.05, 0.4, length( fwidth( p ) ) ) );
+      color_fragment: `{ float tief = vColor.r; vec3 klar = mix( vec3( 0.075, 0.42, 0.5 ), vec3( 0.011, 0.042, 0.043 ), vColor.g );
+  diffuseColor.rgb = mix( vec3( 0.045, 0.05, 0.032 ), klar, tief ); diffuseColor.a = mix( 0.3, 0.86, smoothstep( 0.0, 1.0, tief ) ); }`,
+      normal_fragment_maps: `{ vec2 p = vUv; float e = 0.03, k = 0.075 * ( 1.0 - smoothstep( 0.08, 0.5, length( fwidth( p ) ) ) );
   float h = waH( p ); vec2 g = vec2( waH( p + vec2( e, 0.0 ) ) - h, waH( p + vec2( 0.0, e ) ) - h ) / e;
   vec3 up = normal, r = normalize( dFdx( vViewPosition ) ), s = normalize( cross( up, r ) ); normal = normalize( up + k * ( g.x * r + g.y * s ) ); }`,
     });
@@ -200,7 +206,7 @@ float waH( vec2 p ) { return boN( p * vec2( 1.1, 2.6 ) - vec2( uUhr * 0.35, 0.0 
   const STOFFE = {
     halm: { mach: halm, schatten: false },
     wiese: { mach: wiese },
-    asphalt: { mach: fest({ tex: 'asphalt', kachel: [2.5, 2.5], farbe: '#ffffff', fleck: 0.22, mehr: 'diffuseColor.rgb = ( diffuseColor.rgb * 1.5 + 0.012 ) * vec3( 1.02, 1.0, 0.95 );' }) }, // prettier-ignore
+    asphalt: { mach: fest({ tex: 'asphalt', matt: true, rau: 0.93, relief: 0.6, kachel: [2.5, 2.5], farbe: '#ffffff', fleck: 0.22, mehr: 'diffuseColor.rgb = ( diffuseColor.rgb * 1.5 + 0.012 ) * vec3( 1.02, 1.0, 0.95 );' }) }, // prettier-ignore
     pflaster: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#ffffff', fleck: 0.14, relief: 0.8, stein: 0.2, verband: [0.2, 0.1, 0.0035], mehr: `diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.305, 0.27 ), 0.6 );` }) }, // prettier-ignore
     platten: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#e9e4da', fleck: 0.1, relief: 0.8, stein: 0.22, verband: [0.55, 0.4, 0.004], mehr: `diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.4, 0.36 ), 0.42 );` }) }, // prettier-ignore
     bord: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#ffffff', fleck: 0.12, mehr: 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5 ), 0.5 );' }) }, // prettier-ignore

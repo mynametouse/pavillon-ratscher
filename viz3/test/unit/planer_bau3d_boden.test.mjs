@@ -48,7 +48,7 @@ test('what lies on the land is cut along its triangles: nothing pokes through, n
   assert.ok(Math.abs(s - BAUGITTER.flaeche(Q)) < 1e-6);
   // the road: every corner of its asphalt the same few centimetres above the land, the triangles look up
   const t = BAUBODEN.netz({ ...paket.umgebung.wege[0], typ: 'weg' }, { ...H, fein: false, fern: true }).teile.get('asphalt');
-  for (const p of ecken(t)) assert.ok(Math.abs(p[2] - G.hoch(p[0], p[1]) - BAUBODEN.LAGE.asphalt) < 1e-6);
+  for (const p of ecken(t)) assert.ok(Math.abs(p[2] - G.hoch(p[0], p[1]) - BAUBODEN.LAGE.strasse) < 1e-6);
   for (let i = 0; i < t.idx.length; i += 3) {
     const [a, b, c] = dreieck(t, i);
     assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0);
@@ -110,7 +110,8 @@ test('every kind of way, water and area gives finite triangles, also on the slop
     for (const h of [H, { ...H, fein: false, fern: true }]) {
       const N = BAUBODEN.netz(d, h),
         name = `${d.typ} ${d.belag || d.art}`;
-      assert.ok(N.zahl() > 0, name);
+      // (far out the land is meadow already: a meadow of its own would only cost triangles)
+      assert.equal(N.zahl() > 0, !(h.fern && d.typ === 'flaeche' && ['rasen', 'wiese', undefined].includes(d.art)), name);
       for (const [stoff, t] of N.teile) {
         assert.ok(BAUBODEN.STOFFE[stoff], `${name}: ${stoff} is no material`);
         assert.ok([...t.pos, ...t.nor, ...t.uv, ...t.col].every(Number.isFinite), name);
@@ -118,6 +119,21 @@ test('every kind of way, water and area gives finite triangles, also on the slop
         assert.equal(t.col.length, t.pos.length);
       }
     }
+});
+
+test('where ways meet: the lesser one ends at the edge of the road, no kerb runs across a way that crosses it', () => {
+  const strasse = { typ: 'weg', belag: 'asphalt', breite: 5, linie: [[-60, 20], [60, 20]] }, // prettier-ignore
+    seite = { typ: 'weg', belag: 'asphalt', breite: 4, linie: [[0, 20], [0, 70]] }, // prettier-ignore
+    pfad = { typ: 'weg', belag: 'pflaster', breite: 2, linie: [[20, -10], [20, 20]] }, // prettier-ignore
+    paket = { grenze: E.eben.paket.grenze, bestand: [pfad], umgebung: { wege: [strasse, seite] } },
+    H = { hoehe: () => 0, paket, fein: true };
+  const yMax = Math.max(...ecken(BAUBODEN.netz(pfad, H).teile.get('pflaster')).map(p => p[1]));
+  assert.ok(yMax > 17.5 && yMax < 18.2, `the path ends at y = ${yMax.toFixed(2)}, the road's edge lies at 17.5`);
+  const kerbs = (d, f) => ecken(BAUBODEN.netz(d, H).teile.get('bord')).filter(f).length;
+  assert.equal(kerbs(strasse, p => Math.abs(p[0]) < 1.9 && p[1] > 22), 0, 'kerb across the side road');
+  assert.equal(kerbs(strasse, p => Math.abs(p[0] - 20) < 0.9 && p[1] < 18), 0, 'kerb across the path');
+  assert.equal(kerbs(seite, p => p[1] < 22.4), 0, 'kerb of the side road in the middle of the road');
+  assert.ok(kerbs(strasse, p => p[0] > 30) > 0);
 });
 
 test('the ground of an example stays within its budget', () => {

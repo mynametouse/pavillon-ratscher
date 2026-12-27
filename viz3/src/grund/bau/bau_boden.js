@@ -17,7 +17,7 @@ export const BAUBODEN = (() => {
     rnd = GBFORM.rnd,
     STOFFE = BODENSTOFFE;
   // how high above the land things lie (m): so that two that cross do not flicker
-  const LAGE = { wiese: 0.012, rasen: 0.012, wald: 0.014, acker: 0.016, sand: 0.018, gras: 0.018, erde: 0.02, beet: 0.024, kies: 0.024, splitt: 0.024, mulch: 0.024, asphalt: 0.028, hof: 0.032, pflaster: 0.032, platten: 0.034, holz: 0.06 }; // prettier-ignore
+  const LAGE = { wiese: 0.012, rasen: 0.012, wald: 0.014, acker: 0.016, sand: 0.018, gras: 0.018, erde: 0.02, beet: 0.024, kies: 0.024, splitt: 0.024, mulch: 0.024, asphalt: 0.028, hof: 0.032, strasse: 0.042, pflaster: 0.032, platten: 0.034, holz: 0.06 }; // prettier-ignore
 
   // ---------------- laying something on the land ----------------
   // Q: a convex outline (counter-clockwise); o: { ab: height above the land, uv(x, y) (none: metres of the site), farbe: [r, g, b] | (x, y) → [r, g, b], hoch: a level instead of the land }
@@ -120,6 +120,73 @@ export const BAUBODEN = (() => {
     return [...r, ...kappe(r[r.length - 1], l[0]), ...l, ...kappe(l[l.length - 1], r[0])];
   }
 
+  // ---------------- where ways meet ----------------
+  // The ways of official data and of OpenStreetMap end in the middle of the road they run into. So the lesser way ends at the edge of the greater one, and no kerb runs across a
+  // way that crosses it.
+  const WEGE = new WeakMap();
+  const breit = d => d.breite || (belagVon(d) === 'asphalt' ? 5 : 1.2),
+    belagVon = d => BELAG[d.belag] || ((d.breite || 1) >= 3 ? 'asphalt' : 'kies'),
+    rang = d => breit(d) + (belagVon(d) === 'asphalt' ? 100 : 0);
+  function andere(d, H) {
+    const p = H.paket || {};
+    let A = WEGE.get(p);
+    if (!A) {
+      const U = p.umgebung || {};
+      A = [...(p.bestand || []).filter(q => q.typ === 'weg'), ...(U.wege || [])]
+        .filter(q => q.linie)
+        .map(q => {
+          // prettier-ignore
+          const b = breit(q),
+          L = BAUZUG.rund(q.linie, max(2, 1.4 * b)),
+          K = GBFORM.kasten(L);
+          return { linie: q.linie, L, h: b / 2, r: rang(q), K: [K[0] - b, K[1] + b, K[2] - b, K[3] + b] };
+        });
+      if (p.umgebung || p.bestand) WEGE.set(p, A);
+    }
+    const K = GBFORM.kasten(d.linie);
+    return A.filter(q => q.linie !== d.linie && q.K[0] < K[1] && q.K[1] > K[0] && q.K[2] < K[3] && q.K[3] > K[2]);
+  }
+  // how far a point lies inside the nearest of these ways (negative: outside all)
+  const tiefe = (A, x, y) => {
+    let t = -Infinity;
+    for (const q of A) {
+      if (x < q.K[0] || x > q.K[1] || y < q.K[2] || y > q.K[3]) continue;
+      for (let i = 0; i + 1 < q.L.length; i++) t = max(t, q.h - GBFORM.fuss([x, y], q.L[i], q.L[i + 1]).d);
+    }
+    return t;
+  };
+  // the pieces of a row of stations along which ausserhalb(z) holds, their ends set exactly
+  function stuecke(Z, innen) {
+    const R = [];
+    let S = [];
+    const mitte = (a, b, u) => ({ p: [0, 1].map(k => a.p[k] + (b.p[k] - a.p[k]) * u), m: [0, 1].map(k => a.m[k] + (b.m[k] - a.m[k]) * u), s: a.s + (b.s - a.s) * u }); // prettier-ignore
+    for (let i = 0; i < Z.length; i++) {
+      const z = Z[i],
+        ein = innen(z);
+      if (i && innen(Z[i - 1]) !== ein) {
+        let a = 0,
+          b = 1;
+        for (let k = 0; k < 9; k++) {
+          const u = (a + b) / 2;
+          if (innen(mitte(Z[i - 1], z, u)) === ein) b = u;
+          else a = u;
+        }
+        const g = mitte(Z[i - 1], z, (a + b) / 2);
+        if (ein) (S.push(g), R.push(S), (S = []));
+        else S = [g];
+      }
+      if (!ein) S.push(z);
+    }
+    R.push(S);
+    return R.filter(q => q.length > 1);
+  }
+  // a way without what lies inside greater ones: lines
+  function gekuerzt(L, d, A) {
+    const G = A.filter(q => q.r > rang(d) + 1e-6);
+    if (!G.length) return [L];
+    return stuecke(BAUZUG.zug(BAUZUG.dicht(L, 0.7)), z => tiefe(G, z.p[0], z.p[1]) > 0.35).map(S => BAUZUG.rein(S.map(z => z.p))).filter(q => q.length > 1 && BAUZUG.weg(q[0], q[q.length - 1]) > 0.3); // prettier-ignore
+  }
+
   // ---------------- firm: asphalt, paving, slabs, boards ----------------
   // where the picture of an area lies: along its longest side, whole rows between that side and the opposite one
   function richtung(P) {
@@ -148,11 +215,11 @@ export const BAUBODEN = (() => {
   };
   const REIHE = { pflaster: 0.1, platten: 0.55, holz: 0.1111 };
 
-  function fest(N, G, L, b, belag, H, k0) {
+  function fest(N, G, L, b, belag, H, A) {
     const uneben = G.schritt < 3,
       Z = BAUZUG.zug(L),
       h = b / 2,
-      ab = LAGE[belag] || 0.04,
+      ab = belag === 'asphalt' && b >= 3 ? LAGE.strasse : LAGE[belag] || 0.04,
       n = Z.length - 1;
     const eng = H.fein && !H.fern,
       quer = belag === 'platten' || belag === 'holz', // rows and boards lie across the way
@@ -178,24 +245,22 @@ export const BAUBODEN = (() => {
       const [w, z] = bord,
         gross = b >= 3,
         farbe = gross ? BORD : KANTE;
-      zieh(N, G, 'bord', D, [[h - 0.004, 0], [h, z], [h + w, z], [h + w, -0.08]], { farbe, auf: h }); // prettier-ignore
-      zieh(N, G, 'bord', D, [[-h - w, -0.08], [-h - w, z], [-h, z], [-h + 0.004, 0]], { farbe, auf: -h }); // prettier-ignore
-      if (gross) {
-        // the verge behind the kerb: grass that runs up to it
-        const r = h + w,
-          Q = (sg, a, c) => D.map(q => ({ ...q, a: BAUZUG.an(q, sg * a), c: BAUZUG.an(q, sg * c) }));
-        for (const sg of [1, -1]) {
-          const R = Q(sg, r, r + 0.5);
-          for (let i = 0; i + 1 < R.length; i++) {
-            const o = R[i],
-              m = R[i + 1],
-              p = (q, dz) => [q[0], q[1], G.hoch(q[0], q[1]) + dz],
-              V = [p(o.a, z - 0.012), p(m.a, z - 0.012), p(m.c, -0.02), p(o.c, -0.02)];
+      for (const sg of [1, -1])
+        for (const S of A.length ? stuecke(D, q => tiefe(A, ...BAUZUG.an(q, sg * (h + w / 2))) > -0.03) : [D]) {
+          const K = [[h - 0.004, 0], [h, z], [h + w, z], [h + w, -0.08]]; // prettier-ignore
+          zieh(N, G, 'bord', S, sg > 0 ? K : K.map(q => [-q[0], q[1]]).reverse(), { farbe, auf: sg * h });
+          if (!gross) continue;
+          // the verge behind the kerb: grass that runs up to it
+          for (let i = 0; i + 1 < S.length; i++) {
+            const an = (q, r, dz) => {
+                const p = BAUZUG.an(q, sg * r);
+                return [p[0], p[1], G.hoch(p[0], p[1]) + dz];
+              },
+              V = [an(S[i], h + w, z - 0.012), an(S[i + 1], h + w, z - 0.012), an(S[i + 1], h + w + 0.5, -0.02), an(S[i], h + w + 0.5, -0.02)]; // prettier-ignore
             if (sg < 0) V.reverse();
             N.viereck('wiese', ...V, { uv: V, farbe: [0.97, 0.98, 0.95], n: V.map(q => G.normale(q[0], q[1])) });
           }
         }
-      }
     } else if (belag === 'holz') {
       zieh(N, G, 'holz', D, [[h, ab], [h, -0.05]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
       zieh(N, G, 'holz', D, [[-h, -0.05], [-h, ab]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
@@ -204,7 +269,7 @@ export const BAUBODEN = (() => {
       zieh(N, G, 'bord', D, [[-h, -0.06], [-h, ab]], { farbe: KANTE }); // prettier-ignore
     }
   }
-  function festFlaeche(N, G, P0, belag, H, k0) {
+  function festFlaeche(N, G, P0, belag, H) {
     const P = ccw(BAUZUG.rein(P0, true)),
       ab = LAGE[belag] || 0.04,
       R = richtung(P),
@@ -218,7 +283,7 @@ export const BAUBODEN = (() => {
   }
 
   // a terrace: level, of slabs, with an edge that goes down into the ground
-  function terrasse(N, G, P0, H, k0) {
+  function terrasse(N, G, P0) {
     const P = ccw(BAUZUG.rein(P0, true)),
       R = BAUZUG.dicht(P, 1, true).map(p => G.hoch(p[0], p[1])).sort((a, b) => a - b), // prettier-ignore
       oben = R[floor(0.85 * (R.length - 1))] + 0.07;
@@ -339,7 +404,8 @@ export const BAUBODEN = (() => {
           const Q = [E[0].boden[j], E[1].boden[j], E[1].boden[j + 1], E[0].boden[j + 1]];
           N.viereck(STOFF[j], ...Q, { farbe: TON[j], uv: Q });
         }
-        const tief = [0, 1, 1, 0];
+        const flach = d.art === 'fluss' ? 1 : 0.72, // a brook is shallow: its gravel shows through
+          tief = [0, flach, flach, 0];
         for (let j = 0; j < 3; j++) {
           const Q = [E[0].wasser[j], E[1].wasser[j], E[1].wasser[j + 1], E[0].wasser[j + 1]],
             v = [-1, -0.6, 0.6, 1];
@@ -473,39 +539,32 @@ export const BAUBODEN = (() => {
   // ---------------- one thing ----------------
   const BELAG = { asphalt: 'asphalt', pflaster: 'pflaster', platten: 'platten', kies: 'kies', erde: 'erde', gras: 'gras', holz: 'holz', schotter: 'splitt', splitt: 'splitt', sand: 'sand', beton: 'asphalt', mulch: 'mulch' }; // prettier-ignore
   const FLAECHE = { beet: ['erde', 0.12], acker: ['acker', 0.5], wald: ['wald', 0.9], sand: ['sand', 0.25] };
-  const zahl = d => {
-    const p = (d.linie || d.umriss)[0];
-    return abs(round(p[0] * 71 + p[1] * 131)) % 9973;
-  };
   function netz(d, H) {
     const N = BAUNETZ.neu(),
-      G = BAUGITTER.neu(H.paket || {}, H.hoehe),
-      k = zahl(d);
+      G = BAUGITTER.neu(H.paket || {}, H.hoehe);
     if (d.typ === 'wasser') wasser(N, G, d, H);
     else if (d.typ === 'weg') {
-      const belag = BELAG[d.belag] || ((d.breite || 1) >= 3 ? 'asphalt' : 'kies'),
+      const belag = belagVon(d),
         lo = ['kies', 'splitt', 'erde', 'sand', 'mulch', 'gras'].includes(belag);
       if (d.umriss) {
         if (lo) lose(N, G, belag, d.umriss, { ab: LAGE[belag] ?? 0.03, saum: 0.35 });
-        else festFlaeche(N, G, d.umriss, belag, H, k);
+        else festFlaeche(N, G, d.umriss, belag, H);
       } else {
-        const b = d.breite || (belag === 'asphalt' ? 5 : 1.2),
-          L = belag === 'platten' || belag === 'holz' ? BAUZUG.rein(d.linie) : BAUZUG.rund(d.linie, lo ? 2.5 + b : max(2, 1.4 * b)); // prettier-ignore
-        if (L.length < 2) return N;
-        if (lo)
-          lose(N, G, belag, bandUmriss(L, b + 0.16), {
-            ab: LAGE[belag] ?? 0.03,
-            saum: min(0.35, b * 0.36),
-            ton: belag === 'gras' ? 1.28 : 1,
-          });
-        else fest(N, G, L, b, belag, H, k);
+        const b = breit(d),
+          A = andere(d, H),
+          R = belag === 'platten' || belag === 'holz' ? BAUZUG.rein(d.linie) : BAUZUG.rund(d.linie, lo ? 2.5 + b : max(2, 1.4 * b)); // prettier-ignore
+        if (R.length < 2) return N;
+        for (const L of gekuerzt(R, d, A))
+          if (lo)
+            lose(N, G, belag, bandUmriss(L, b + 0.16), { ab: LAGE[belag] ?? 0.03, saum: min(0.35, b * 0.36), ton: belag === 'gras' ? 1.28 : 1 }); // prettier-ignore
+          else fest(N, G, L, b, belag, H, A);
       }
     } else if (d.typ === 'flaeche') {
       const P = ccw(BAUZUG.rein(d.umriss, true));
-      if (P.length < 3) return N;
-      if (d.art === 'terrasse') terrasse(N, G, P, H, k);
-      else if (d.art === 'hof') festFlaeche(N, G, P, 'pflaster', H, k);
-      else if (d.art === 'parkplatz') festFlaeche(N, G, P, 'asphalt', H, k);
+      if (P.length < 3 || (H.fern && !['terrasse', 'hof', 'parkplatz'].includes(d.art) && !FLAECHE[d.art])) return N; // (out there the land is meadow already)
+      if (d.art === 'terrasse') terrasse(N, G, P);
+      else if (d.art === 'hof') festFlaeche(N, G, P, 'pflaster', H);
+      else if (d.art === 'parkplatz') festFlaeche(N, G, P, 'asphalt', H);
       else if (FLAECHE[d.art]) {
         lose(N, G, FLAECHE[d.art][0], P, { ab: LAGE[d.art] ?? 0.02, saum: FLAECHE[d.art][1] + 0.25 });
         if (d.art === 'beet' && H.fein) BODENGRUEN.beet(N, (x, y) => G.hoch(x, y) + 0.02, P);
@@ -613,17 +672,22 @@ export const BAUBODEN = (() => {
         if (abs(G.X[i]) < 500 && abs(G.Y[j]) < 500)
           ((lo = min(lo, G.Z[j * G.nx + i])), (hi = max(hi, G.Z[j * G.nx + i])));
     const t = N.teil('wiese'),
-      n = 72;
+      n = 180;
     for (const [r, h0, ton, k] of [
-      [780, 11, [0.3, 0.36, 0.34], 1],
-      [1450, 26, [0.3, 0.37, 0.44], 2],
+      [780, 10, [0.4, 0.5, 0.45], 1],
+      [1400, 22, [0.26, 0.33, 0.4], 2],
     ]) {
       // prettier-ignore
       const o = t.pos.length / 3,
-        H = h0 + (hi - lo) * 0.55 * k;
+        H = h0 + min(16, (hi - lo) * 0.3) * k;
       for (let i = 0; i <= n; i++) {
         const w = (2 * PI * i) / n,
-          v = 0.5 + 0.28 * sin(3 * w + 1.3 * k) + 0.16 * sin(7 * w + 2.1 * k) + 0.08 * sin(17 * w + k),
+          v =
+            0.5 +
+            0.28 * sin(3 * w + 1.3 * k) +
+            0.16 * sin(7 * w + 2.1 * k) +
+            0.08 * sin(17 * w + k) +
+            (k === 1 ? 0.22 * rnd(i % n, 95) : 0), // (near: the tops of a wood)
           x = r * cos(w),
           y = r * sin(w),
           z = G.hoch(x, y);

@@ -72,8 +72,15 @@ export const BODENGRUEN = (() => {
           py = y + (rnd(k, 52) - 0.5) * q * 1.3,
           d = wolke(px, py);
         if (rnd(k, 53) > 0.25 + 0.75 * d || !GBFORM.drin(P, px, py) || !frei(px, py)) continue;
-        const g = rnd(k, 54);
-        bueschel(N, [px, py, G.hoch(px, py)], k, { n: 4 + floor(3 * d), h: 0.05 + 0.07 * d * g + (g > 0.94 ? 0.09 : 0), b: 0.013, r: 0.06 + 0.05 * g, neig: 0.7, farbe: [0.085 + 0.05 * g, 0.15 + 0.03 * g, 0.026] }); // prettier-ignore
+        const g = rnd(k, 54),
+          kraut = rnd(k, 55) < 0.36; // plantain, dandelion, clover: broad leaves flat on the ground, a flower now and then
+        bueschel(N, [px, py, G.hoch(px, py)], k, kraut
+          ? { n: 6, h: 0.07 + 0.05 * g, b: 0.034, r: 0.03, neig: 1.25, farbe: [0.05 + 0.02 * g, 0.125 + 0.03 * g, 0.022] }
+          : { n: 4 + floor(2.5 * d), h: 0.06 + 0.08 * d * g + (g > 0.94 ? 0.1 : 0), b: 0.015, r: 0.05 + 0.05 * g, neig: 0.7, farbe: [0.065 + 0.05 * g, 0.135 + 0.03 * g, 0.022] }); // prettier-ignore
+        if (kraut && g > 0.62) {
+          const c = [[0.62, 0.42, 0.02], [0.68, 0.66, 0.6], [0.68, 0.66, 0.6], [0.5, 0.2, 0.36]][floor(4 * wolke(px * 0.5 + 9, py * 0.5)) % 4]; // prettier-ignore
+          bluete(N, px, py, G.hoch(px, py) + 0.05 + 0.05 * g, 0.017, c, k);
+        }
         z++;
       }
     return z;
