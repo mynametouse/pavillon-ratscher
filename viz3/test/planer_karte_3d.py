@@ -75,6 +75,8 @@ with lib.browser() as b:
         k = pg.evaluate("""(() => { const E = [...document.querySelectorAll('#topsvg .gg-luft-e')].map(c => { const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); return E.find(p => document.elementFromPoint(...p)?.closest('#topsvg, canvas')) || E[0]; })()""")
         pg.mouse.move(*k); pg.mouse.down(); pg.mouse.move(k[0] + 14, k[1] + 9, steps=5); pg.mouse.up(); pg.wait_for_timeout(500); neu = pg.evaluate('GBLAGE.garten.map(p => p.slice())'); bild(pg, '3-grenze')
         d = [round(((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** .5, 2) for p, q in zip(alt, neu)]; ck('one corner of the border was put right', len(alt) == len(neu) and sum(v > .2 for v in d) == 1, d)
+        try: pg.wait_for_function('(() => (' + DECKT + ')[1] === 0)()', timeout=10000, polling=500) # (it follows twice a second, on a slow computer more slowly)
+        except Exception: pass
         r = pg.evaluate(DECKT); ck('… and the photo round the property goes along with it', max(d) > 1 and r[0] > 500 and r[1] == 0, [d, r])
         pg.wait_for_function('window.PLANER_GESICHERT', timeout=30000); garten(pg, pg.url); ck('… and is still there when the garden is opened again', pg.evaluate('GBLAGE.garten.map(p => p.slice())') == neu)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
