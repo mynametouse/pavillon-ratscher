@@ -61,7 +61,9 @@ with lib.browser() as b:
     ck('before and after are saved as one picture', D.value.suggested_filename.startswith('Vorher-nachher-') and D.value.suggested_filename.endswith('2027-06-01.jpg') and n > 150000, f'{D.value.suggested_filename} {n}')
     pg.click('[data-tbk=zu]'); pg.wait_for_selector('#gpfotos .gp-fo-g img'); pg.wait_for_timeout(700); bild('6-fenster')
     ck('back in the garden the photo lies in „Vergleichen: Foto“', pg.locator('#gpfotos .gp-fo-g li').count() == 1 and pg.locator('#gpfotos [data-reiter=foto][aria-selected=true]').count() == 1)
-    ck('the head of the window holds all its tabs', E("(() => { const a = document.querySelector('#gpfotos .gg-kopf-x').getBoundingClientRect(), b = document.querySelector('#gpfotos').getBoundingClientRect(); return b.right - a.right; })()") >= 6)
+    # (also where the letters are wider than those of the website)
+    E("document.querySelector('#gpfotos').style.setProperty('--f-body', 'DejaVu Sans, Verdana, sans-serif')")
+    rand = E("(() => { const a = document.querySelector('#gpfotos .gg-kopf-x').getBoundingClientRect(), b = document.querySelector('#gpfotos').getBoundingClientRect(); return b.right - a.right; })()"); ck('the head of the window holds all its tabs and the ×', rand >= 6, rand)
 
     # ---- one that knows nothing ----
     E(WURF, [[J, None]]); pg.wait_for_function("GGTBBLICK.an && GGTBBLICK.S.art === 'finden'"); ruhig()

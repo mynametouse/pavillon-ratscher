@@ -37,8 +37,10 @@ const TEXT = `
 .gp-fo-ziel{position:absolute;z-index:40;inset:14px;display:grid;place-content:center;border:3px dashed #ffb52e;border-radius:18px;background:rgba(24,22,17,.34);pointer-events:none}
 .gp-fo-ziel[hidden]{display:none}
 .gp-fo-ziel b{padding:12px 24px;border-radius:999px;background:#ffb52e;color:#231d10;font:700 20px/1.2 var(--f-display)}
-/* (four tabs beside a long name) */
-.gg-reiter:has([data-reiter="foto"]) button{padding:0 7px}
+/* four tabs beside a long name: rather a shorter word than a × outside the window */
+.gg-kopf .gg-reiter:has([data-reiter="foto"]){flex:0 1 auto;min-width:0}
+.gg-reiter:has([data-reiter="foto"]) button{min-width:0;padding:0 7px;overflow:hidden;text-overflow:ellipsis}
+#p-3d>#gpfotos{width:392px}
 #gpfotos p{margin:12px 0 0}
 #gpfotos .gp-fo-leise{color:var(--muted);font-size:12.5px}
 .gp-fo-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:68px;border:2px dashed var(--line);border-radius:12px;background:none;color:var(--ink);cursor:pointer}
