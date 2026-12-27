@@ -47,6 +47,22 @@ test('it goes on as the garden’s own ground begins: no step, no cliff', () =>
     }
   }));
 
+test('what grows at the near ground’s edge goes on beyond it and ends along no straight line', () =>
+  jede(({ B }, n) => {
+    const E = [];
+    for (let t = -118; t <= 118; t += 4)
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+        const da = r => an(B[0], a * r + b * t, b * r + a * t);
+        let r = 117;
+        if (da(r) !== K.gruen) continue; // (the street)
+        while (r < 260 && da(r) === K.gruen) r++;
+        E.push(r);
+      }
+    E.sort((a, b) => a - b);
+    const q = f => E[Math.floor(E.length * f)];
+    assert.ok(E.length > 180 && q(0.03) > 128 && q(0.9) - q(0.1) > 25, `${n}: ${E.length} places, it ends at ${q(0.03)} … ${q(0.1)} … ${q(0.9)} m`);
+  }));
+
 test('hills in Thuringia, hardly any in Brandenburg', () => {
   const spanne = ({ h }) => {
     const L = [];
