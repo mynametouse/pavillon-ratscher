@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 port = sys.argv[1]
 OUT = lib.out('planer_karte'); ck = lib.Checks('planer_karte'); errs = []
-URL = f'http://localhost:{port}/planer/index.html'
+URL = f'http://localhost:{port}/planer/neu.html'
 
 def seite(b, aus=(), **kw):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True, accept_downloads=True, **kw)

@@ -1,0 +1,69 @@
+// planer: how „Meine Gärten“ looks (gaerten.js puts it into the page once). The colours are those of today's planner (shell/css/layout.css, gestalten.css) unless the page
+// around it says otherwise. Every garden is a sheet of a site plan with its name written below it, not a box with a picture in it.
+export const GAERTENSTIL = `
+.gp-gaerten{--p:var(--paper,#eceee8);--t:var(--ink,#23241f);--l:var(--muted,#5f635a);--r:var(--line,#c9cdc1);--f:var(--gg-feld,#f6f7f3);--a:var(--larch,#9b6a3a);
+ position:relative;box-sizing:border-box;max-width:1240px;margin:0 auto;padding:22px 28px 18px;color:var(--t);font:400 14px/1.45 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-gaerten *{box-sizing:border-box}
+.gp-gaerten h2,.gp-gaerten h3,.gp-gaerten p{margin:0}
+.gp-gaerten button{font:inherit;color:inherit;cursor:pointer}
+.gp-gaerten :is(button,input,a):focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.gp-kopf{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.gp-kopf h2{flex:1;font:700 25px/1.15 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em}
+.gp-knopf{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border:1px solid var(--r);border-radius:9px;background:var(--f);font-weight:500!important;white-space:nowrap}
+.gp-knopf:hover{border-color:var(--l)}
+.gp-knopf.pri{background:var(--t);border-color:var(--t);color:var(--p)!important}
+.gp-text{padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r)}
+.gp-text:hover{text-decoration-color:currentColor}
+
+.gp-reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:18px 20px}
+.gp-blatt,.gp-beispiel{position:relative;min-width:0}
+.gp-auf{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.gp-plan{display:block;width:100%;aspect-ratio:320/214;border:1px solid var(--r);border-radius:5px;overflow:hidden;background:#e3e6d8}
+.gp-plan img,.gp-plan svg{display:block;width:100%;height:100%}
+.gp-auf:hover .gp-plan,.gp-neu:hover .gp-plan{border-color:var(--t)}
+.gp-unter{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center;padding:7px 0 0 1px}
+.gp-name{min-width:0;overflow:hidden;font:600 14.5px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif);white-space:nowrap;text-overflow:ellipsis}
+.gp-daten{display:flex;gap:12px;color:var(--l);font-size:13px;line-height:1.4;white-space:nowrap}
+.gp-unter>:is(.gp-name,.gp-daten){grid-column:1}
+.gp-mehr{grid-row:1/span 2;grid-column:2;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:9px;background:none}
+.gp-mehr:hover,.gp-mehr[aria-expanded=true]{border-color:var(--r);background:var(--f)}
+.gp-mehr svg{fill:currentColor}
+.gp-namefeld{grid-column:1/-1;width:100%;height:34px;padding:0 9px;border:1px solid var(--l);border-radius:8px;background:#fff;color:#23241f;font:600 14.5px/1 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-neu{display:block;align-self:start;width:100%;padding:0;border:0;background:none;text-align:left}
+.gp-neu .gp-plan{border-style:dashed}
+.gp-neu .gp-luft{stroke-dasharray:7 6}
+.gp-neu:hover .gp-luft{stroke-dasharray:none}
+
+.gp-zwischen{margin:22px 0 10px!important;font:600 15px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-schmal{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 20px}
+.gp-schmal .gp-auf{display:flex;align-items:center;gap:13px}
+.gp-schmal .gp-plan{flex:none;width:128px}
+.gp-schmal .gp-daten{white-space:normal}
+
+.gp-fuss{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px;color:var(--l);font-size:13px}
+.gp-hinweis{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:10px 14px;border-radius:9px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#6b360c)}
+.gp-hinweis p{flex:1}
+.gp-hinweis .gp-knopf{background:transparent;border-color:currentColor}
+
+.gp-menue{position:absolute;z-index:5;right:0;top:calc(100% + 4px);min-width:176px;padding:5px;border:1px solid var(--r);border-radius:11px;background:var(--f);box-shadow:0 8px 26px rgb(35 36 31/.2)}
+.gp-menue button{display:block;width:100%;padding:7px 11px;border:0;border-radius:7px;background:none;text-align:left}
+.gp-menue button:is(:hover,:focus-visible){background:var(--p);outline-offset:-2px}
+.gp-menue button.gp-schlimm{color:var(--gg-bad,#a3231b)}
+
+.gp-gaerten dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 40px);padding:20px 22px 18px;overflow:auto;border:1px solid var(--r);border-radius:13px;background:var(--f);color:var(--t);box-shadow:0 18px 60px rgb(35 36 31/.35)}
+.gp-gaerten dialog::backdrop{background:rgb(35 36 31/.38)}
+.gp-gaerten dialog h3{margin:0 40px 12px 0;font:700 18px/1.3 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);overflow-wrap:anywhere}
+.gp-zu{position:absolute;top:13px;right:13px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:9px;background:none}
+.gp-zu:hover{background:var(--p)}
+.gp-weg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--r)}
+.gp-weg p,.gp-klein{color:var(--l);font-size:13px}
+.gp-weg .gp-knopf{grid-column:2;grid-row:1/span 2;min-width:150px}
+.gp-klein{padding-top:12px;border-top:1px solid var(--r)}
+.gp-zeile{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--r)}
+.gp-zeile .gp-plan{border-radius:4px}
+
+.gp-meldung{position:fixed;z-index:20;left:50%;bottom:22px;display:flex;align-items:center;gap:16px;max-width:min(560px,calc(100vw - 32px));padding:11px 16px;transform:translateX(-50%);border-radius:11px;background:#23241f;color:#f1f2ec;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.gp-meldung button{flex:none;padding:0;border:0;background:none;color:#f4c542;font-weight:600}
+.gp-gaerten.gp-zieht::after{content:attr(data-zieh);position:fixed;z-index:30;inset:14px;display:grid;place-items:center;border:2px dashed var(--a);border-radius:14px;background:rgb(236 238 232/.9);font:600 20px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+@media (prefers-reduced-motion:no-preference){.gp-meldung{animation:gp-hoch .18s ease-out}@keyframes gp-hoch{from{transform:translate(-50%,10px);opacity:0}}}
+`;
