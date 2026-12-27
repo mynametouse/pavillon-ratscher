@@ -20,7 +20,8 @@ export const FORMENREIN = (() => {
     KANTE = 0.05, // the upper edge of a bank is rounded, so is its foot
     FUSS = 0.1,
     SAUM = 0.03, // the drawn step of a wall lies this far outside the outline: under the wall
-    SPUR = 0.06; // a step lower than this needs no wall
+    SPUR = 0.06, // a step lower than this needs no wall
+    LEISTE = 0.25; // … and up to this one the ground closes it itself, there the wall may have run out
 
   // ---------------- outlines ----------------
   // without the points that lie on a straight line between their neighbours: a rectangle has four sides again
@@ -36,7 +37,8 @@ export const FORMENREIN = (() => {
     }
     return Q.length >= 3 ? Q : P.map(q => [q[0], q[1]]);
   }
-  const flaeche = P => P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2;
+  const flaeche = P =>
+    P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2;
   const links = P => (flaeche(P) < 0 ? P.slice().reverse() : P);
   // its nearest point: an(x, y) → metres from the edge (inside positive), the point itself in R.x, R.y until the next question
   function rand(P) {
@@ -100,11 +102,11 @@ export const FORMENREIN = (() => {
       const u = x - M[0],
         v = y - M[1],
         h = vor(x, y);
-      (xx += u * u), (xy += u * v), (yy += v * v), (xz += u * h), (yz += v * h);
-      (z += h), (sx += u), (sy += v), n++;
+      ((xx += u * u), (xy += u * v), (yy += v * v), (xz += u * h), (yz += v * h));
+      ((z += h), (sx += u), (sy += v), n++);
     });
     if (n < 3) return [0, 0];
-    (xx -= (sx * sx) / n), (xy -= (sx * sy) / n), (yy -= (sy * sy) / n), (xz -= (sx * z) / n), (yz -= (sy * z) / n);
+    ((xx -= (sx * sx) / n), (xy -= (sx * sy) / n), (yy -= (sy * sy) / n), (xz -= (sx * z) / n), (yz -= (sy * z) / n));
     const d = xx * yy - xy * xy;
     return abs(d) < 1e-9 ? [0, 0] : [(xz * yy - yz * xy) / d, (yz * xx - xz * xy) / d];
   }
@@ -145,16 +147,35 @@ export const FORMENREIN = (() => {
           h = p < z ? weichMax(p, z - g, k) : weichMin(p, z + g, k);
         return a > WEIT - AUS ? p + ((h - p) * (WEIT - a)) / AUS : h;
       };
-    const W = Object.assign({}, E, { P, n, tal: tal ? 'mauer' : 'boeschung', berg: berg ? 'mauer' : 'boeschung', gef: [gx, gy], R });
+    const W = Object.assign({}, E, {
+      P,
+      n,
+      tal: tal ? 'mauer' : 'boeschung',
+      berg: berg ? 'mauer' : 'boeschung',
+      gef: [gx, gy],
+      R,
+    });
     const reicht = z => {
       let r = 0.75;
-      for (; r < WEIT; r = min(WEIT, r * 1.4)) if (!amRand(weiter(K, r), (x, y) => abs(hoehe(z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 1e-4)) break;
+      for (; r < WEIT; r = min(WEIT, r * 1.4))
+        if (
+          !amRand(
+            weiter(K, r),
+            (x, y) => abs(hoehe(z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 1e-4
+          )
+        )
+          break;
       return r;
     };
     W.z = Number.isFinite(E.z) ? E.z : stufe() + (E.dz || 0);
     const r = reicht(W.z);
     W.kasten = weiter(K, r + 0.1);
-    W.endlos = r >= WEIT - AUS && amRand(weiter(K, WEIT - AUS), (x, y) => abs(hoehe(W.z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 0.02);
+    W.endlos =
+      r >= WEIT - AUS &&
+      amRand(
+        weiter(K, WEIT - AUS),
+        (x, y) => abs(hoehe(W.z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 0.02
+      );
     W.stand = (x, y) => W.z + an(x, y);
     W.nach = (x, y, p, s = 0) => {
       const d = R.an(x, y);
@@ -209,24 +230,38 @@ export const FORMENREIN = (() => {
     for (let i = 0; i <= ny; i++) for (const x of [K[0], K[1]]) if (f(x, K[2] + ((K[3] - K[2]) * i) / ny)) return true;
     return false;
   }
+  // a hollow. For the rain (sohle 'eben') it has a level rim, dug into the hill on one side, a dam on the other, so that it holds its water on any slope; a soft one follows the land
   function mulde(E, vor) {
-    const P = links(schlank(E.P)),
-      R = rand(P),
-      n = E.n || 3,
+    const n = E.n || 3,
       tief = E.tief || 0.3,
-      saum = min(...dicht(P, 0.3).map(q => vor(q[0], q[1]))), // where the water would run over
-      boden = saum - tief;
+      // the smooth step is steepest in its middle, one and a half times its mean
+      senke = d => tief * glatt(d / (1.5 * n * tief));
+    if (E.sohle === 'eben') {
+      const W = eben({ P: E.P, n: min(2, n) }, vor);
+      return Object.assign({}, E, {
+        P: W.P,
+        n,
+        R: W.R,
+        saum: W.z,
+        endlos: W.endlos,
+        kasten: W.kasten,
+        nach(x, y, p, s = 0) {
+          const d = W.R.an(x, y);
+          return d <= 0 ? W.nach(x, y, p, s) : W.z - senke(d);
+        },
+      });
+    }
+    const P = links(schlank(E.P)),
+      R = rand(P);
     return Object.assign({}, E, {
       P,
       n,
       R,
-      saum,
+      saum: min(...dicht(P, 0.3).map(q => vor(q[0], q[1]))), // where the water would run over
       kasten: weiter(GBFORM.kasten(P), 0.05),
-      // the smooth step is steepest in its middle, one and a half times its mean
       nach(x, y, p) {
-        const d = R.an(x, y),
-          t = E.sohle === 'eben' ? p - boden : tief;
-        return d <= 0 || t <= 0 ? p : p - t * glatt(d / (1.5 * n * t));
+        const d = R.an(x, y);
+        return d <= 0 ? p : p - senke(d);
       },
     });
   }
@@ -262,7 +297,14 @@ export const FORMENREIN = (() => {
         }
         return i && fest.length && imHaus(x, y, s) ? grund(x, y) : h;
       };
-    for (const E of L) werke.push(E.art === 'eben' ? eben(E, nach(werke.length)) : E.art === 'mulde' ? mulde(E, nach(werke.length)) : Object.assign({}, E));
+    for (const E of L)
+      werke.push(
+        E.art === 'eben'
+          ? eben(E, nach(werke.length))
+          : E.art === 'mulde'
+            ? mulde(E, nach(werke.length))
+            : Object.assign({}, E)
+      );
     const hoehe = nach(werke.length),
       mauer = W => W.art === 'eben' && (W.tal === 'mauer' || W.berg === 'mauer');
     function bilanz(i) {
@@ -272,7 +314,10 @@ export const FORMENREIN = (() => {
         dann = alle ? hoehe : nach(i + 1),
         B = { ab: 0, auf: 0, tief: 0, hoch: 0, flaeche: 0, wasser: 0 };
       if (!N.length) return B;
-      const K = N.reduce((k, W) => [min(k[0], W.kasten[0]), max(k[1], W.kasten[1]), min(k[2], W.kasten[2]), max(k[3], W.kasten[3])], [1e9, -1e9, 1e9, -1e9]),
+      const K = N.reduce(
+          (k, W) => [min(k[0], W.kasten[0]), max(k[1], W.kasten[1]), min(k[2], W.kasten[2]), max(k[3], W.kasten[3])],
+          [1e9, -1e9, 1e9, -1e9]
+        ),
         q = klemm(sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 12000), 0.04, 0.5),
         M = N.filter(mauer),
         saum = alle || N[0].art !== 'mulde' ? null : N[0].saum;
@@ -289,7 +334,8 @@ export const FORMENREIN = (() => {
       // … along a wall, where the height jumps, finer
       raster(K, q, (x, y) => {
         if (!M.some(W => abs(W.R.an(x, y)) < q) && !fest.some(({ R }) => abs(R.an(x, y)) < q)) return punkt(x, y, 1);
-        for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) punkt(x + ((a + 0.5) / 4 - 0.5) * q, y + ((b + 0.5) / 4 - 0.5) * q, 1 / 16);
+        for (let a = 0; a < 4; a++)
+          for (let b = 0; b < 4; b++) punkt(x + ((a + 0.5) / 4 - 0.5) * q, y + ((b + 0.5) / 4 - 0.5) * q, 1 / 16);
       });
       const A = ((K[1] - K[0]) / max(1, ceil((K[1] - K[0]) / q))) * ((K[3] - K[2]) / max(1, ceil((K[3] - K[2]) / q)));
       for (const k of ['ab', 'auf', 'flaeche', 'wasser']) B[k] *= A;
@@ -314,7 +360,8 @@ export const FORMENREIN = (() => {
           e = max(0.35, 1 + u[0] * v[0] + u[1] * v[1]),
           z = max(1, ceil(l / 0.3 - 1e-9));
         Q.push([b[0], b[1], (u[0] + v[0]) / e, (u[1] + v[1]) / e]);
-        for (let j = 1; j < z; j++) Q.push([b[0] + ((c[0] - b[0]) * j) / z, b[1] + ((c[1] - b[1]) * j) / z, u[0], u[1]]);
+        for (let j = 1; j < z; j++)
+          Q.push([b[0] + ((c[0] - b[0]) * j) / z, b[1] + ((c[1] - b[1]) * j) / z, u[0], u[1]]);
       });
       const S = Q.map(([x, y, u, v]) => {
         const z = W.stand(x, y),
@@ -328,8 +375,17 @@ export const FORMENREIN = (() => {
         gleich = (a, b) => (a && a.seite) === (b && b.seite),
         von = S.findIndex((s, j) => !gleich(s, S[(j + N - 1) % N])),
         aus = [];
-      if (von < 0) return S[0] ? [lauf(S[0].seite, S.map(s => s.p), true)] : [];
-      for (let j = 0; j < N; ) {
+      if (von < 0)
+        return S[0]
+          ? [
+              lauf(
+                S[0].seite,
+                S.map(s => s.p),
+                true
+              ),
+            ]
+          : [];
+      for (let j = 0; j < N;) {
         const s = S[(von + j) % N],
           p = [];
         while (j < N && gleich(S[(von + j) % N], s)) {
@@ -342,11 +398,15 @@ export const FORMENREIN = (() => {
     }
     function lauf(seite, p, zu) {
       let lang = 0;
-      for (let j = zu ? 0 : 1; j < p.length; j++) lang += hypot(p[j][0] - p[(j + p.length - 1) % p.length][0], p[j][1] - p[(j + p.length - 1) % p.length][1]);
+      for (let j = zu ? 0 : 1; j < p.length; j++)
+        lang += hypot(p[j][0] - p[(j + p.length - 1) % p.length][0], p[j][1] - p[(j + p.length - 1) % p.length][1]);
       return { seite, p, zu, lang, hoch: max(...p.map(q => q[3] - q[2])) };
     }
-    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies }]
-    const kanten = [...werke.filter(mauer).map(W => ({ R: W.R, s: SAUM })), ...fest.map(({ R }) => ({ R, s: -SAUM }))];
+    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies, wand: a wall stands there where the step is high enough }]
+    const kanten = [
+      ...werke.filter(mauer).map(W => ({ R: W.R, s: SAUM, wand: true })),
+      ...fest.map(({ R }) => ({ R, s: -SAUM })),
+    ];
     return { hoehe, nach, werke, bilanz, mauern, grund, kanten };
   }
 
@@ -402,11 +462,24 @@ export const FORMENREIN = (() => {
                 l = (j - j0) * F + b;
               neu = abs(wert(i, l) - G[l * nx + i]) > 4e-4;
             }
-          if (neu) (an[j * n + k] = 1), zellen.push(j * n + k);
+          if (neu) ((an[j * n + k] = 1), zellen.push(j * n + k));
         }
     }
-    const rest = zellen.length ? new Uint32Array(N.ix.length - zellen.length * 6) : N.ix;
-    if (zellen.length) for (let c = 0, i = 0; c < n * n; c++) if (!an[c]) (rest.set(N.ix.subarray(c * 6, c * 6 + 6), i), (i += 6));
+    // what stays of the net: its triangles in all other cells (where a brook has its bed a cell has more than two, bau/bau_bett.js)
+    let rest = N.ix;
+    if (zellen.length) {
+      rest = new Uint32Array(N.ix.length);
+      let i = 0;
+      for (let t = 0; t < N.ix.length; t += 3) {
+        const [a, b, c] = [N.ix[t] * 3, N.ix[t + 1] * 3, N.ix[t + 2] * 3];
+        if (
+          an[zelle((N.pos[a + 1] + N.pos[b + 1] + N.pos[c + 1]) / 3) * n + zelle((N.pos[a] + N.pos[b] + N.pos[c]) / 3)]
+        )
+          continue;
+        for (let k = 0; k < 3; k++) rest[i++] = N.ix[t + k];
+      }
+      rest = rest.slice(0, i);
+    }
 
     const pos = [],
       nrm = [],
@@ -457,6 +530,27 @@ export const FORMENREIN = (() => {
         normale(x, y, gx, gy, w);
       });
     }
+    // where the wall has run out (or none is needed) the low step has a side of its own, turned to the lower ground
+    function kante(p, q, a, b) {
+      const l = hypot(q[0] - p[0], q[1] - p[1]);
+      if (l < 1e-6) return;
+      let u = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+      if (u[0] * (a[0] - p[0]) + u[1] * (a[1] - p[1]) < 0) u = [-u[0], -u[1]];
+      const h = (P, w) => K.hoehe(P[0] + u[0] * w, P[1] + u[1] * w, SAUM),
+        A = [h(p, 0.002), h(q, 0.002)],
+        B = [h(p, -0.002), h(q, -0.002)],
+        d = max(abs(A[0] - B[0]), abs(A[1] - B[1]));
+      if (d < 0.002 || d > LEISTE) return;
+      const w = A[0] + A[1] < B[0] + B[1] ? 1 : -1, // to where it looks
+        g = (q[1] - p[1]) * u[0] * w - (q[0] - p[0]) * u[1] * w > 0,
+        [r, s, i, j] = g ? [p, q, 0, 1] : [q, p, 1, 0],
+        E = [[...r, min(A[i], B[i])], [...s, min(A[j], B[j])], [...s, max(A[j], B[j])], [...r, max(A[i], B[i])]]; // prettier-ignore
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        ix.push(pos.length / 3);
+        pos.push(...E[k]);
+        normale(E[k][0], E[k][1], -0.6 * w * u[0], -0.6 * w * u[1], 1);
+      }
+    }
     function teile(T, w) {
       if (w === M.length) return stueck(T);
       const f = T.map(p => M[w].R.an(p[0], p[1]) + M[w].s),
@@ -467,6 +561,7 @@ export const FORMENREIN = (() => {
         auf = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t],
         ab = auf(a, b, u / (u - v)),
         ac = auf(a, c, u / (u - x));
+      if (M[w].wand) kante(ab, ac, a, b);
       teile([a, ab, ac], w + 1);
       teile([ab, b, c], w + 1);
       teile([ab, c, ac], w + 1);
@@ -496,7 +591,8 @@ export const FORMENREIN = (() => {
     for (let i = 0; i < uv.length / 2; i++) uv.set([pos[i * 3] / weite + 0.5, pos[i * 3 + 1] / weite + 0.5], i * 2);
     // the height one stands on: that of the triangle drawn there
     function hoehe(x, y) {
-      if (!zellen.length || !(x >= -halb && x <= halb && y >= -halb && y <= halb) || !an[zelle(y) * n + zelle(x)]) return N.hoehe(x, y);
+      if (!zellen.length || !(x >= -halb && x <= halb && y >= -halb && y <= halb) || !an[zelle(y) * n + zelle(x)])
+        return N.hoehe(x, y);
       const u = (x - x0) / q,
         v = (y - y0) / q,
         i = klemm(floor(u), 0, nx - 2),
@@ -513,7 +609,8 @@ export const FORMENREIN = (() => {
   }
 
   // ---------------- the planned things that are earthworks ----------------
-  const NEIG = { steil: 1.5, mittel: 2, flach: 3 };
+  const NEIG = { steil: 1.5, mittel: 2, flach: 3 },
+    DICK = { trocken: 0.4, beton: 0.14, gabionen: 0.5, palisaden: 0.14 }; // how thick a wall is (formen_mauer.js)
   function werk(it) {
     const o = (it && it.o) || {},
       f = GBFORM.ok(o.f, 'flaeche'),
@@ -534,7 +631,15 @@ export const FORMENREIN = (() => {
       };
     }
     const P = GBFORM.welt(L, GBFORM.umriss(f, { q: 0.25 })).map(q => [q[0], q[1]]);
-    if (it.typ === 'boden-mulde') return { id: it.id, art: 'mulde', P, n, tief: zahl(o.h, 0.05, 3, 0.3), sohle: o.sohle === 'weich' ? 'weich' : 'eben' };
+    if (it.typ === 'boden-mulde')
+      return {
+        id: it.id,
+        art: 'mulde',
+        P,
+        n,
+        tief: zahl(o.h, 0.05, 3, 0.3),
+        sohle: o.sohle === 'weich' ? 'weich' : 'eben',
+      };
     const m = o.rand === 'mauer';
     return {
       id: it.id,
@@ -545,6 +650,7 @@ export const FORMENREIN = (() => {
       dz: zahl(o.h, -5, 5, 0),
       tal: m || o.rand === 'mauer-unten' ? 'mauer' : 'boeschung',
       berg: m || o.rand === 'mauer-oben' ? 'mauer' : 'boeschung',
+      dick: DICK[o.mauer] || DICK.trocken,
       fall: o.fall === 'zwei' ? 0.02 : o.fall === 'hang' ? 'hang' : 0,
       vorn: GBFORM.welt({ x: 0, y: 0, az: it.az }, [[0, 1]])[0],
     };
@@ -552,5 +658,5 @@ export const FORMENREIN = (() => {
   const TYPEN = new Set(['boden-eben', 'boden-mulde', 'huegel-frei']),
     ist = it => !!it && TYPEN.has(it.typ),
     aus = (dinge, grund, o) => kette(dinge.filter(ist).map(werk).filter(Boolean), grund, o);
-  return { aus, kette, flicken, werk, ist, rand, dicht, SAUM, WEIT };
+  return { aus, kette, flicken, werk, ist, rand, dicht, SAUM, WEIT, DICK };
 })();

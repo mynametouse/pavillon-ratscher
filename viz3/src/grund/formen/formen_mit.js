@@ -1,30 +1,103 @@
 // ===================== planer: what stood on the ground goes along when it is shaped (FORMENMIT) =====================
 // formen_boden.js says where the ground changed. Planned things follow by themselves (gbau/gb_3d.js); here the rest: the trees and shrubs of the packet, its fences, hedges
-// and walls, the foot of its houses, the plants of the plan, the blades of the lawn, the leaves under the trees.
+// and walls, the plinth of a house beside which is dug, the plants of the plan, the blades of the lawn, the leaves under the trees.
+import * as THREE from 'three';
+import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
+import { COL } from '../../core/geo.js';
 import { KERN } from '../../core/kern.js';
+import { MAT } from '../../core/mats.js';
 import { FENCES } from '../../garden/fences.js';
+import { rebuildGrids } from '../../game/walkable.js';
 import { HAEUSER } from '../welt/haeuser.js';
 import { LINIEN } from '../welt/linien.js';
+import { FORMEN } from './formen_boden.js';
+import { FORMENREIN } from './formen_rein.js';
 export const FORMENMIT = (() => {
   const P = window.GRUNDSTUECK,
-    NAH = 0.6; // so near to a change a thing is looked after as well
-  const trifft = (L, K) => {
-    let k = [1e9, -1e9, 1e9, -1e9];
-    for (const [x, y] of L) k = [Math.min(k[0], x), Math.max(k[1], x), Math.min(k[2], y), Math.max(k[3], y)];
-    return K.some(b => k[0] < b[1] + NAH && k[1] > b[0] - NAH && k[2] < b[3] + NAH && k[3] > b[2] - NAH);
-  };
-  function folge({ kasten }) {
+    NAH = 0.6, // so near to a change a thing is looked after as well
+    LINIE = new Set(['mauer', 'hecke', 'fence']);
+  const drin = (K, x, y, r = NAH) => K.some(k => x > k[0] - r && x < k[1] + r && y > k[2] - r && y < k[3] + r),
+    trifft = (L, K) => {
+      let k = [1e9, -1e9, 1e9, -1e9];
+      for (const [x, y] of L) k = [Math.min(k[0], x), Math.max(k[1], x), Math.min(k[2], y), Math.max(k[3], y)];
+      return K.some(b => k[0] < b[1] + NAH && k[1] > b[0] - NAH && k[2] < b[3] + NAH && k[3] > b[2] - NAH);
+    };
+  // what stops a walker along a line: each piece reaches from the lower of its two ends to its height over the higher one (grund/welt/haus_rein.js mauer)
+  function halt(K, vor) {
+    for (const c of COL) {
+      const d = c[9];
+      if (!d || !LINIE.has(c[6]) || c[5] <= c[4]) continue;
+      const E = [c[0], c[1]].map(u => [d.cx + d.c * u, d.cy + d.s * u]);
+      if (!E.some(q => drin(K, q[0], q[1]))) continue;
+      const z0 = E.map(q => vor(q[0], q[1])),
+        z1 = E.map(q => FORMEN.hoehe(q[0], q[1]));
+      c[4] += Math.min(...z1) - Math.min(...z0);
+      c[5] += Math.max(...z1) - Math.max(...z0);
+    }
+  }
+  // the plinth of a house where the ground beside it lies lower than the land it was built on
+  let SOCKEL = null;
+  function sockel() {
+    if (SOCKEL) {
+      SOCKEL.removeFromParent();
+      SOCKEL.geometry.dispose();
+      SOCKEL = null;
+    }
+    if (!FORMEN.K) return;
+    const pos = [],
+      nor = [],
+      uv = [],
+      KA = FORMEN.K.werke.map(W => W.kasten);
+    for (const F of FORMEN.haeuser().filter(F => trifft(F, KA))) {
+      const Q = FORMENREIN.dicht(F, 0.25),
+        R = FORMENREIN.rand(F);
+      Q.forEach((a, i) => {
+        const b = Q[(i + 1) % Q.length],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+        if (R.an((a[0] + b[0]) / 2 + n[0] * 0.05, (a[1] + b[1]) / 2 + n[1] * 0.05) > 0) n = [-n[0], -n[1]];
+        // from the land under the wall down to the ground beside it
+        const [oa, ob] = [a, b].map(q => FORMEN.grund(q[0], q[1]) + 0.03),
+          [ua, ub] = [a, b].map(q => FORMEN.hoehe(q[0] + n[0] * 0.08, q[1] + n[1] * 0.08) - 0.05);
+        if (oa - ua < 0.1 && ob - ub < 0.1) return;
+        const p = [a, b, b, a].map((q, k) => [
+            q[0] + n[0] * 0.015,
+            q[1] + n[1] * 0.015,
+            [Math.min(oa, ua), Math.min(ob, ub), ob, oa][k],
+          ]),
+          vorn = (p[1][0] - p[0][0]) * -n[1] + (p[1][1] - p[0][1]) * n[0] > 0;
+        for (const k of vorn ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+          pos.push(p[k][0], p[k][2], -p[k][1]);
+          nor.push(n[0], 0, -n[1]);
+          uv.push((i + (k === 1 || k === 2 ? 1 : 0)) * 0.25, p[k][2]);
+        }
+      });
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    SOCKEL = new THREE.Mesh(g, MAT.conc);
+    SOCKEL.name = 'gelaende-sockel';
+    SOCKEL.receiveShadow = true;
+    SOCKEL.userData.noMerge = true;
+    scene.add(SOCKEL);
+  }
+  function folge({ kasten, vor }) {
     for (const d of P.bestand) {
-      if (d.typ === 'haus' && trifft(d.grundriss, kasten)) HAEUSER.neu(d.id, d);
-      else if (d.typ === 'mauer' && trifft(d.linie, kasten)) HAEUSER.neu(d.id, d);
+      if (d.typ === 'mauer' && trifft(d.linie, kasten)) HAEUSER.neu(d.id, d);
       else if (d.typ === 'hecke' && trifft(d.linie, kasten)) LINIEN.neu(d.id, d);
     }
-    for (const f of FENCES) if (trifft(f.pts, kasten)) LINIEN.zaun(f);
+    for (const f of FENCES) if (trifft(f.pts, kasten)) LINIEN.zaun(f, true);
+    halt(kasten, vor);
+    sockel();
     if (window.GBBEST && window.GBBEST.nachForm) window.GBBEST.nachForm(kasten);
     if (window.GBSTRAUCH && window.GBSTRAUCH.nachForm) window.GBSTRAUCH.nachForm(kasten);
     if (window.BAUMBODEN && window.BAUMBODEN.neu) window.BAUMBODEN.neu();
-    if (window.GP3D && window.GP3D.neu && window.GPLAN && window.GPLAN.plannedGet && window.GPLAN.plannedGet().length) window.GP3D.neu();
+    if (window.GP3D && window.GP3D.neu && window.GPLAN && window.GPLAN.plannedGet && window.GPLAN.plannedGet().length)
+      window.GP3D.neu();
     // the blades remember the heights of their corners
     const H = window.BWHALM;
     if (H && H.z && H.z.clear) {
@@ -32,9 +105,15 @@ export const FORMENMIT = (() => {
       if (H.update) H.update(true);
     }
     if (window.SITE_STRAEUCHER) window.SITE_STRAEUCHER.v++;
+    rebuildGrids();
     markDirty(true);
   }
   KERN.on('boden:geformt', folge);
-  return { folge };
+  return {
+    folge,
+    get sockel() {
+      return SOCKEL;
+    },
+  };
 })();
 window.FORMENMIT = FORMENMIT;

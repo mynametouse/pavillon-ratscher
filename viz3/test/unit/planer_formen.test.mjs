@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
+import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
 import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
 import { ERDE } from '../../src/grund/formen/formen_typen.js';
 
@@ -34,8 +35,7 @@ test('where the banks have run out nothing changes', () => {
 test('there is no step anywhere between a level area and its banks', () => {
   const K = F.kette([eben()], (x, y) => 0.1 * x + 0.04 * Math.sin(2 * y));
   for (let x = -6; x < 6; x += 0.11)
-    for (let y = -5; y < 5; y += 0.01)
-      assert.ok(Math.abs(K.hoehe(x, y + 0.01) - K.hoehe(x, y)) < 0.012, `${x} ${y}`);
+    for (let y = -5; y < 5; y += 0.01) assert.ok(Math.abs(K.hoehe(x, y + 0.01) - K.hoehe(x, y)) < 0.012, `${x} ${y}`);
 });
 test('a wall on the valley side: the ground outside stays as it was', () => {
   const K = F.kette([eben({ tal: 'mauer' })], hang);
@@ -93,15 +93,25 @@ test('one work after another: the second acts on what the first one left', () =>
   nah(K.bilanz().ab, 12 + 1.2, 0.2, 'both together');
   assert.deepEqual([K.nach(0)(0, 0), K.nach(1)(0, 0), K.nach(2)(0, 0)], [0, -0.5, -0.8]);
 });
-test('a hollow for the rain has a level bottom, however the land falls, and says how much water it holds', () => {
-  const K = F.kette([{ art: 'mulde', P: RE(-4, -3, 4, 3), tief: 0.4, n: 3, sohle: 'eben' }], x => 0.03 * x),
+test('a hollow for the rain has a level bottom and a level rim, however the land falls, and says how much water it holds', () => {
+  const P = RE(-4, -3, 4, 3),
+    K = F.kette([{ art: 'mulde', P, tief: 0.4, n: 3, sohle: 'eben' }], x => 0.03 * x),
     z = K.hoehe(0, 0);
-  nah(z, -0.12 - 0.4, 0.01, 'below the lowest point of its edge');
+  nah(z, -0.4, 0.01, 'as deep as asked below the land in its middle');
   nah(K.hoehe(-1, 0.5), z, 1e-6);
   nah(K.hoehe(1, -0.5), z, 1e-6);
-  for (const [x, y] of [[-4.05, 0], [4.05, 0], [0, 3.05]]) assert.equal(K.hoehe(x, y), 0.03 * x); // prettier-ignore
+  for (const [x, y] of [[-4, 0], [4, 0], [0, 3], [-3.9, 2.9], [3, -3]]) nah(K.hoehe(x, y), 0, 0.02, `the rim at ${x} ${y}`); // prettier-ignore
+  assert.ok(K.hoehe(-4.3, 0) < -0.03, 'behind the dam the land falls away again');
+  nah(K.hoehe(-5.5, 0), 0.03 * -5.5, 1e-3);
   const { ab, wasser } = K.bilanz(0);
-  assert.ok(wasser > 6 && wasser < 0.4 * 48 && wasser < ab, `${wasser} m³ water, ${ab} m³ earth`);
+  assert.ok(wasser > 8 && wasser < 0.4 * 48 && wasser < ab, `${wasser} m³ water, ${ab} m³ earth`);
+});
+test('… on a steep slope the dam on the valley side holds the water, too', () => {
+  const F5 = [[-2.5, -1.5], [2.5, -1.5], [2.5, 1.5], [-2.5, 1.5]],
+    w = f => F.kette([{ art: 'mulde', P: F5, tief: 0.3, n: 3, sohle: 'eben' }], (x, y) => f * y).bilanz(0); // prettier-ignore
+  assert.ok(w(0).wasser > 1.5, String(w(0).wasser));
+  nah(w(0.17).wasser, w(0).wasser, 0.1);
+  assert.ok(w(0.17).auf > 0.4 && w(0).auf < 0.01, 'a dam only where the land falls');
 });
 test('a soft hollow follows the slope and its sides are no steeper than asked', () => {
   const K = F.kette([{ art: 'mulde', P: RE(-4, -3, 4, 3), tief: 0.4, n: 3 }], x => 0.03 * x);
@@ -111,7 +121,10 @@ test('a soft hollow follows the slope and its sides are no steeper than asked', 
   assert.ok(steil <= 1 / 3 + 1e-6 && steil > 0.25, String(steil));
 });
 test('a mound is ground as well: its own heights are laid on what is there', () => {
-  const K = F.kette([{ art: 'huegel', kasten: [-2, 2, -2, 2], auf: (x, y) => Math.max(0, 1 - Math.hypot(x, y) / 2) }], hang);
+  const K = F.kette(
+    [{ art: 'huegel', kasten: [-2, 2, -2, 2], auf: (x, y) => Math.max(0, 1 - Math.hypot(x, y) / 2) }],
+    hang
+  );
   nah(K.hoehe(0, 0), 1, 1e-9);
   nah(K.hoehe(1, 0), 0.1 + 0.5, 1e-9);
   assert.equal(K.hoehe(3, 0), hang(3));
@@ -136,7 +149,10 @@ test('a wall stands where there is a step, as high as the step', () => {
   const tief = L.p.filter(q => q[0] < -2.99);
   assert.ok(tief.length > 5);
   for (const [, , fuss, kopf] of tief) (nah(kopf, 0, 1e-6), nah(fuss, -0.34, 0.021));
-  assert.ok(L.p.every(q => q[0] < 0), 'none on the hill side');
+  assert.ok(
+    L.p.every(q => q[0] < 0),
+    'none on the hill side'
+  );
   nah(L.hoch, 0.34, 0.03);
   assert.ok(L.p[0][3] - L.p[0][2] < 0.15 && L.p.at(-1)[3] - L.p.at(-1)[2] < 0.15, 'it runs out low');
 });
@@ -166,7 +182,10 @@ function gezeichnet({ pos, ix }, x, y) {
       d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]),
       u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d,
       v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
-    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) z = Number.isNaN(z) ? u * a[2] + v * b[2] + (1 - u - v) * c[2] : Math.max(z, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6)
+      z = Number.isNaN(z)
+        ? u * a[2] + v * b[2] + (1 - u - v) * c[2]
+        : Math.max(z, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
   }
   return z;
 }
@@ -175,12 +194,17 @@ const flaeche = ({ pos, ix }) => {
   for (let t = 0; t < ix.length; t += 3) {
     const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3],
       q = ((pos[b] - pos[a]) * (pos[c + 1] - pos[a + 1]) - (pos[b + 1] - pos[a + 1]) * (pos[c] - pos[a])) / 2;
+    if (Math.abs(q) < 1e-7) continue; // a ledge, upright
     assert.ok(q > 0, 'every triangle looks up');
     A += q;
   }
   return A;
 };
-for (const [was, o] of [['banks', {}], ['walls', { tal: 'mauer', berg: 'mauer' }]]) // prettier-ignore
+for (const [was, o] of [
+  ['banks', {}],
+  ['walls', { tal: 'mauer', berg: 'mauer' }],
+])
+  // prettier-ignore
   test(`the patch takes the place of the cells it covers, without a gap (${was})`, () => {
     const E = [eben(Object.assign({ z: 0.1 }, o))],
       B = F.flicken(NETZ, F.kette(E, NETZ.hoehe));
@@ -206,6 +230,55 @@ test('at a wall the drawn ground is level right up to it and untouched right beh
     nah(gezeichnet(B, -3.06, y), NETZ.hoehe(-3.06, y), 0.002);
   }
 });
+test('where a wall has run out the last low step is closed too: nobody looks through the ground', () => {
+  const K = F.kette([eben({ z: 0.1, tal: 'mauer', berg: 'mauer' })], NETZ.hoehe),
+    B = F.flicken(NETZ, K),
+    L = K.mauern(0),
+    steil = [];
+  for (let t = 0; t < B.ix.length; t += 3) {
+    const P = [0, 1, 2].map(k => [0, 1, 2].map(c => B.pos[B.ix[t + k] * 3 + c])),
+      q = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]);
+    if (Math.abs(q) < 1e-7) steil.push(P);
+  }
+  let offen = 0;
+  // once round, just outside of the outline
+  for (let i = 0; i < 400; i++) {
+    const u = (i / 400) * 20 - 10,
+      s = Math.abs(u), // half way round: 3 along x, 4 along y, 3 along x
+      v = s < 3 ? [s, -2, 0, -1] : s < 7 ? [3, s - 5, 1, 0] : [10 - s, 2, 0, 1],
+      [x, y] = [v[0] * Math.sign(u || 1), v[1]],
+      [nx, ny] = [v[2] * Math.sign(u || 1), v[3]],
+      a = K.hoehe(x + nx * 0.029, y + ny * 0.029, F.SAUM),
+      b = K.hoehe(x + nx * 0.032, y + ny * 0.032, F.SAUM);
+    if (
+      Math.abs(a - b) < 0.004 ||
+      L.some(M =>
+        M.p.some(
+          (p, j) =>
+            j &&
+            Math.hypot(p[0] - x, p[1] - y) + Math.hypot(M.p[j - 1][0] - x, M.p[j - 1][1] - y) <
+              Math.hypot(p[0] - M.p[j - 1][0], p[1] - M.p[j - 1][1]) + 1e-6
+        )
+      )
+    )
+      continue; // no step here, or a wall before it
+    offen++;
+    const zu = steil
+      .filter(P =>
+        [0, 1].every(
+          c =>
+            Math.min(...P.map(p => p[c])) < [x + nx * F.SAUM, y + ny * F.SAUM][c] + 0.002 &&
+            Math.max(...P.map(p => p[c])) > [x + nx * F.SAUM, y + ny * F.SAUM][c] - 0.002
+        )
+      )
+      .flatMap(P => P.map(p => p[2]));
+    assert.ok(
+      zu.length && Math.min(...zu) < Math.min(a, b) + 0.01 && Math.max(...zu) > Math.max(a, b) - 0.01,
+      `open at ${x.toFixed(2)} ${y.toFixed(2)}: ${a.toFixed(3)} ${b.toFixed(3)}`
+    );
+  }
+  assert.ok(offen > 5, 'there is such a place');
+});
 test('beside the work the patch is shaded like the ground round it, on the level like a level', () => {
   const n = [],
     K = F.kette([eben({ z: 0.1 })], NETZ.hoehe),
@@ -216,9 +289,42 @@ test('beside the work the patch is shaded like the ground round it, on the level
       N = [B.nrm[i * 3], B.nrm[i * 3 + 1], B.nrm[i * 3 + 2]];
     nah(Math.hypot(...N), 1, 1e-5);
     if (Math.abs(x) < 2.5 && Math.abs(y) < 1.5) (nah(N[2], 1, 1e-6), n.push(i));
-    else if (Math.abs(K.hoehe(x, y) - NETZ.hoehe(x, y)) < 1e-6 && Math.hypot(Math.max(0, Math.abs(x) - 3), Math.max(0, Math.abs(y) - 2)) > 3) (nah(-N[0] / N[2], hangt(x, y)[0], 1e-4), nah(-N[1] / N[2], hangt(x, y)[1], 1e-4));
+    else if (
+      Math.abs(K.hoehe(x, y) - NETZ.hoehe(x, y)) < 1e-6 &&
+      Math.hypot(Math.max(0, Math.abs(x) - 3), Math.max(0, Math.abs(y) - 2)) > 3
+    )
+      (nah(-N[0] / N[2], hangt(x, y)[0], 1e-4), nah(-N[1] / N[2], hangt(x, y)[1], 1e-4));
   }
   assert.ok(n.length > 100);
+});
+test('a land with a brook in it: its finer squares go or stay whole, and nothing gapes where the two nets meet', () => {
+  const L = GELAENDEREIN.netz(hang, 60, 1.5),
+    N = BAUBETT.netz(L, { bestand: [{ typ: 'wasser', art: 'bach', id: 'b', linie: [[-25, 6], [0, 5], [25, 7]], breite: 1.2 }] }), // prettier-ignore
+    B = F.flicken(N, F.kette([eben({ z: 0.3, P: RE(-3, 0, 3, 5) })], N.hoehe), { fein: 10 });
+  assert.ok(N.ix.length > L.ix.length, 'the brook cuts its squares finer');
+  assert.ok(B.zellen.length > 8);
+  nah(flaeche(B), B.zellen.length * 2.25, 0.001);
+  nah(flaeche(B) + flaeche({ pos: N.pos, ix: B.rest }), 3600, 0.01);
+  // along the edge of the patch both nets have the same height
+  const an = new Set(B.zellen);
+  let zahl = 0;
+  for (const c of B.zellen)
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (an.has(c + dx + dy * N.n)) continue;
+      const x = -30 + ((c % N.n) + 0.5 + dx / 2) * 1.5,
+        y = -30 + (Math.floor(c / N.n) + 0.5 + dy / 2) * 1.5;
+      for (const t of [-0.6, -0.33, 0.1, 0.52]) {
+        const [u, v] = [x + dy * t, y + dx * t];
+        nah(B.hoehe(u - dx * 1e-6, v - dy * 1e-6), N.hoehe(u + dx * 1e-6, v + dy * 1e-6), 1e-3, `${u} ${v}`);
+        zahl++;
+      }
+    }
+  assert.ok(zahl > 50);
 });
 test('nothing planned: nothing drawn, the net stays whole', () => {
   const B = F.flicken(NETZ, F.kette([], NETZ.hoehe));
@@ -231,7 +337,10 @@ test('nothing planned: nothing drawn, the net stays whole', () => {
 const DING = (typ, o = {}, r = {}) => Object.assign({ id: 7, typ, x: 10, y: 5, az: 90, o }, r),
   F64 = { p: [[-3, -2, 1], [3, -2, 1], [3, 2, 1], [-3, 2, 1]], zu: true }; // prettier-ignore
 test('a draft: its earthworks work, everything else in it is passed over', () => {
-  const K = F.aus([DING('gartenbank', { w: 1.5 }), DING('boden-eben', { f: F64 }), DING('beet-frei', { f: F64 })], hang);
+  const K = F.aus(
+    [DING('gartenbank', { w: 1.5 }), DING('boden-eben', { f: F64 }), DING('beet-frei', { f: F64 })],
+    hang
+  );
   assert.equal(K.werke.length, 1);
   assert.equal(K.werke[0].id, 7);
   nah(K.hoehe(10, 5), 1, 0.005);
@@ -258,7 +367,10 @@ test('two in a hundred down the hill, so that the rain runs off', () => {
   nah(K.hoehe(10, 6) - K.hoehe(10, 4), 0, 0.001);
 });
 test('an area that keeps the slope only loses its bumps', () => {
-  const K = F.aus([DING('boden-eben', { f: F64, fall: 'hang' })], (x, y) => 0.1 * x + 0.05 * Math.sin(5 * x) * Math.cos(4 * y));
+  const K = F.aus(
+    [DING('boden-eben', { f: F64, fall: 'hang' })],
+    (x, y) => 0.1 * x + 0.05 * Math.sin(5 * x) * Math.cos(4 * y)
+  );
   for (const [x, y] of [[8, 4], [10, 5], [12.4, 6.6]]) nah(K.hoehe(x, y), 0.1 * x, 0.03); // prettier-ignore
 });
 test('a mound of the draft lies on the slope; two that run into one another are not piled up', () => {
@@ -270,7 +382,14 @@ test('a mound of the draft lies on the slope; two that run into one another are 
   assert.equal(eins.hoehe(14, 5), 1.4000000000000001);
 });
 test('a form that is none, a thing without options: nothing breaks', () => {
-  for (const o of [undefined, {}, { f: null }, { f: { p: [[0, 0]], zu: true } }, { f: F64, h: 'x', rand: 5, boesch: null, stufe: {} }]) // prettier-ignore
+  for (const o of [
+    undefined,
+    {},
+    { f: null },
+    { f: { p: [[0, 0]], zu: true } },
+    { f: F64, h: 'x', rand: 5, boesch: null, stufe: {} },
+  ])
+    // prettier-ignore
     assert.ok(Number.isFinite(F.aus([DING('boden-eben', o), DING('boden-mulde', o), DING('huegel-frei', o)], hang).hoehe(10, 5)));
 });
 
@@ -282,7 +401,7 @@ test('under a house the land stays as it is, whatever is shaped round it', () =>
   assert.equal(K.hoehe(0, -1), 0.6);
   const ohne = F.kette([eben({ z: 0.6, tal: 'mauer' })], hang).bilanz(0).auf,
     mit = K.bilanz(0).auf;
-  nah(ohne - mit, 3 * 2 * 0.6 - 0.05 * 3 * 2, 0.15, 'the part under the house is nobody\'s work');
+  nah(ohne - mit, 3 * 2 * 0.6 - 0.05 * 3 * 2, 0.15, "the part under the house is nobody's work");
 });
 test('no wall is built through a house', () => {
   const [L, ...mehr] = F.kette([eben({ z: -0.5, berg: 'mauer' })], () => 0, { bleibt: [RE(-2, 1.9, 2, 8)] }).mauern(0);
@@ -304,16 +423,36 @@ const H = d => Object.assign({ dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur',
       r = Object.assign({}, T.def, o);
     if (!r.f) r.f = T.form(r);
     T.passe(r, o || {});
-    const K = { P: [], L: [], fl: (kat, bez, menge, einheit) => K.L.push([bez, menge, einheit]), col() {}, phase() {}, teil() {} };
+    const K = {
+      P: [],
+      L: [],
+      fl: (kat, bez, menge, einheit) => K.L.push([bez, menge, einheit]),
+      col() {},
+      phase() {},
+      teil() {},
+    };
     return { B: ERDE.klein[typ](K, T, r, { zf: 0, zE: r.h }), K, r, T };
   };
 test('every kind stands in the garden with one click: an outline, choices with a default, cards that choose something', () => {
-  assert.deepEqual(TYPEN.map(t => t.id), ['boden-eben', 'boden-mulde']);
+  assert.deepEqual(
+    TYPEN.map(t => t.id),
+    ['boden-eben', 'boden-mulde']
+  );
   for (const T of TYPEN) {
     assert.equal(T.frei, 'flaeche');
     assert.ok(F.ist({ typ: T.id }), T.id);
-    for (const e of T.wahl) assert.ok(e.opt.some(q => q.id === T.def[e.k]), `${T.id} ${e.k}`);
-    for (const k of T.karten) for (const [a, v] of Object.entries(k.o)) if (a !== 'h') assert.ok(T.wahl.find(e => e.k === a).opt.some(q => q.id === v), `${k.id} ${a}`);
+    for (const e of T.wahl)
+      assert.ok(
+        e.opt.some(q => q.id === T.def[e.k]),
+        `${T.id} ${e.k}`
+      );
+    for (const k of T.karten)
+      for (const [a, v] of Object.entries(k.o))
+        if (a !== 'h')
+          assert.ok(
+            T.wahl.find(e => e.k === a).opt.some(q => q.id === v),
+            `${k.id} ${a}`
+          );
     const w = F.werk({ id: 1, typ: T.id, x: 0, y: 0, az: 90, o: Object.assign({}, T.def, { f: T.form(T.def) }) });
     assert.ok(w && w.P.length >= 4);
   }
@@ -326,21 +465,44 @@ test('what a work moves is written into its thing, in its own frame, to the cent
   assert.equal(e.mauer.length, 1);
   // the valley is to the west: in the frame of a thing turned to the north that is its left side, +y
   assert.ok(e.mauer[0].p.some(([x, y]) => y > 1.9 && Math.abs(x) < 2));
-  for (const [, , fuss, kopf] of e.mauer[0].p) assert.ok(Math.abs(kopf) < 0.02 && fuss < 0, 'heights from its own level');
+  for (const [, , fuss, kopf] of e.mauer[0].p)
+    assert.ok(Math.abs(kopf) < 0.02 && fuss < 0, 'heights from its own level');
   assert.equal(JSON.stringify(e).includes('000000'), false);
   assert.deepEqual(ERDE.rein(JSON.parse(JSON.stringify(e))), e, 'and is the same again when a plan is read');
 });
 test('what comes from outside is cleaned: no measure, no text, no endless list gets into a plan', () => {
   assert.equal(ERDE.rein(null), undefined);
   assert.equal(ERDE.rein({ ab: 'x' }), undefined);
-  const e = ERDE.rein({ ab: 1, auf: 2, tief: 0.5, hoch: 0.5, m2: 10, mauer: [{ seite: '<b>', p: [[1, 2, 3, 4], ['a', 1, 1, 1]] }], mehr: '<script>' });
+  const e = ERDE.rein({
+    ab: 1,
+    auf: 2,
+    tief: 0.5,
+    hoch: 0.5,
+    m2: 10,
+    mauer: [
+      {
+        seite: '<b>',
+        p: [
+          [1, 2, 3, 4],
+          ['a', 1, 1, 1],
+        ],
+      },
+    ],
+    mehr: '<script>',
+  });
   assert.equal(e.mehr, undefined);
   assert.equal(e.mauer.length, 0);
 });
 test('the list says what earth is moved, what is left over or missing', () => {
-  const L = o => bau('boden-eben', { erd: Object.assign({ ab: 0, auf: 0, tief: 0, hoch: 0, m2: 30, mauer: [] }, o) }).K.L.map(q => q[0] + ' ' + q[1]);
+  const L = o =>
+    bau('boden-eben', { erd: Object.assign({ ab: 0, auf: 0, tief: 0, hoch: 0, m2: 30, mauer: [] }, o) }).K.L.map(
+      q => q[0] + ' ' + q[1]
+    );
   assert.ok(L({ ab: 4, auf: 4 }).some(t => /^Boden abtragen .* 4$/.test(t)));
   assert.ok(!L({ ab: 4, auf: 4 }).some(t => /abfahren|anliefern/.test(t)));
-  assert.ok(L({ ab: 6, auf: 1 }).some(t => /^Boden abfahren.* 6.3$/.test(t)), 'five more than needed, loose a quarter more: ' + L({ ab: 6, auf: 1 }).join(' | '));
+  assert.ok(
+    L({ ab: 6, auf: 1 }).some(t => /^Boden abfahren.* 6.3$/.test(t)),
+    'five more than needed, loose a quarter more: ' + L({ ab: 6, auf: 1 }).join(' | ')
+  );
   assert.ok(L({ ab: 1, auf: 6 }).some(t => /^Füllboden/.test(t)));
 });

@@ -34,9 +34,15 @@ TEXT = {
         ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
         ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
     ],
-    # hedges of the packet are built again as its walls are
+    # hedges of the packet are built again as its walls are; a fence on shaped ground is built anew, what stops a walker there goes along by itself (formen_mit.js)
     'grund/welt/linien.js': [
+        ('  function zaun(f) {\n', '  function zaun(f, form) {\n'),
+        ('    zaunWeg(f);\n    B.neu(f.id, d);\n', '    if (form) return void B.neu(f.id, d);\n    zaunWeg(f);\n    B.neu(f.id, d);\n'),
         ('  return { dinge: B.dinge, umgebung: B.umgebung, zaun, zaunWeg };', '  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg };'),
+    ],
+    # what stops a walker along a wall, a hedge, a fence follows the land in pieces of three metres, not only from corner to corner
+    'grund/welt/haus_rein.js': [
+        ("  const mauer = (L, breite, boden, hoehe, was = 'mauer') =>\n    L.slice(1).map((b, i) => {\n", "  const kurz = L => L.flatMap((b, i) => {\n    const a = L[i - 1] || b,\n      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3 - 1e-9));\n    return i ? Array.from({ length: n }, (_, k) => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]) : [b];\n  });\n  const mauer = (L0, breite, boden, hoehe, was = 'mauer', L = kurz(L0)) =>\n    L.slice(1).map((b, i) => {\n"),
     ],
     # the trees of the packet stand on the land: put elsewhere they go up and down with it, made larger they grow from their foot, and a shaped ground takes them along
     'gbau/gb_bestand.js': [

@@ -8,10 +8,12 @@
 //   FORMEN.hoehe(x, y)  .grund(x, y)   the ground now, the land as the packet has it       FORMEN.hub(x, y)   by how much it was raised
 //   FORMEN.stand(id)               the height a level area's own measures count from, or null
 //   FORMEN.K, .FLICK               the chain of works and the patch that is drawn, or null
-//   event 'boden:geformt' { kasten: [[x0, x1, y0, y1] …] }   where the ground changed just now
+//   FORMEN.haeuser()               the outlines of the houses as they stand now: under them nothing is dug
+//   event 'boden:geformt' { kasten: [[x0, x1, y0, y1] …], vor(x, y) }   where the ground changed just now, and the ground before
 import * as THREE from 'three';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
+import { BUILD } from '../../core/geo.js';
 import { KERN } from '../../core/kern.js';
 import { GELAENDE } from '../welt/gelaende.js';
 import { GELAENDEREIN } from '../welt/gelaende_rein.js';
@@ -21,8 +23,6 @@ export const FORMEN = (() => {
   const WEITE = 240, // the near ground (grund/welt/gelaende.js)
     SCHRITT = 1.5,
     P = window.GRUNDSTUECK || {},
-    // under these nothing is dug: the houses of the property and its neighbours
-    haeuser = [...(P.bestand || []).filter(d => d.typ === 'haus'), ...((P.umgebung && P.umgebung.haeuser) || [])].map(d => d.grundriss).filter(G => G && G.length > 2),
     land = GELAENDE.hoehe,
     netz0 = GELAENDE.netz;
   let NAH = null, // the geometry garden/env.js laid down
@@ -34,7 +34,8 @@ export const FORMEN = (() => {
     liste = [],
     an = true,
     weg = null,
-    KEY = '';
+    KEY = '',
+    HAUS = '';
   const hoehe = (x, y) => (B ? B.hoehe(x, y) : land(x, y));
   Object.assign(GELAENDE, { hoehe, grund: land, netz: () => (NAH = netz0()) });
   KERN.provide('ground', hoehe, 6);
@@ -42,17 +43,32 @@ export const FORMEN = (() => {
 
   // ---------------- the net of the land ----------------
   const attr = (a, n) => new THREE.BufferAttribute(a, n);
+  // the net that is drawn, with the beds of its brooks; a level garden has only a few large cells and gets small ones
   function netz() {
     if (N) return N;
-    N = GELAENDEREIN.netz(land, WEITE, SCHRITT);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', attr(N.pos, 3));
-    g.setIndex(attr(N.ix, 1));
-    g.computeVertexNormals();
-    N.nrm = g.attributes.normal.array;
+    const g = NAH && NAH.attributes,
+      s = g ? g.position.array[3] - g.position.array[0] : 1e3;
+    if (s > SCHRITT * 1.01) {
+      N = GELAENDEREIN.netz(land, WEITE, SCHRITT);
+      const G = new THREE.BufferGeometry();
+      G.setAttribute('position', attr(N.pos, 3));
+      G.setIndex(attr(N.ix, 1));
+      G.computeVertexNormals();
+      N.nrm = G.attributes.normal.array;
+    } else N = { weite: WEITE, schritt: s, n: Math.round(WEITE / s), pos: g.position.array, uv: g.uv.array, nrm: g.normal.array, ix: NAH.index.array, hoehe: land }; // prettier-ignore
+    // the cells cut finer for the bed of a brook or a pond
+    const m = (N.n + 1) ** 2,
+      z = v => Math.min(N.n - 1, Math.max(0, Math.floor((v + WEITE / 2) / N.schritt)));
+    N.bett = new Set();
+    for (let t = 0; t < N.ix.length; t += 3) {
+      const [a, b, c] = [N.ix[t], N.ix[t + 1], N.ix[t + 2]];
+      if (a < m && b < m && c < m) continue;
+      const mitte = q => (N.pos[a * 3 + q] + N.pos[b * 3 + q] + N.pos[c * 3 + q]) / 3;
+      N.bett.add(z(mitte(1)) * N.n + z(mitte(0)));
+    }
     return N;
   }
-  // the slope the net is shaded with at a place: its corners' normals, blended over the triangle there
+  // the slope the net is shaded with at a place: its corners' normals, blended over the triangle there; in a bed that of the land itself
   function neigung(x, y) {
     const { n, schritt: s, nrm } = N,
       u = (x + WEITE / 2) / s,
@@ -60,8 +76,10 @@ export const FORMEN = (() => {
       k = Math.max(0, Math.min(n - 1, Math.floor(u))),
       j = Math.max(0, Math.min(n - 1, Math.floor(v))),
       a = u - k,
-      b = v - j,
-      c = (j * (n + 1) + k) * 3,
+      b = v - j;
+    if (N.bett.has(j * n + k))
+      return [(land(x + 0.3, y) - land(x - 0.3, y)) / 0.6, (land(x, y + 0.3) - land(x, y - 0.3)) / 0.6];
+    const c = (j * (n + 1) + k) * 3,
       e = c + (n + 1) * 3,
       m = [0, 1, 2].map(q => {
         const C = nrm[c + q],
@@ -73,7 +91,7 @@ export const FORMEN = (() => {
   function zeichne() {
     if (!BODEN && NAH) scene.traverse(o => !BODEN && o.isMesh && o.geometry === NAH && (BODEN = o));
     if (!BODEN) return;
-    // a level garden lies on a few large cells: from the first work on on small ones
+    // (a level garden: from the first work on on small cells)
     if (B && BODEN.geometry.attributes.position.count !== N.pos.length / 3) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', attr(N.pos, 3));
@@ -116,30 +134,49 @@ export const FORMEN = (() => {
   }
 
   // ---------------- the works of the draft ----------------
-  const ohneErd = o => {
-    const { erd, ...r } = o || {};
-    return r;
+  // the houses of the property where they stand now (grund/welt/haeuser.js: one may have been moved or taken away), and the neighbours'
+  function haeuser() {
+    const eigen = (P.bestand || []).filter(d => d.typ === 'haus' && !(BUILD[d.id] && BUILD[d.id].weg));
+    return [
+      ...eigen.map(d => (BUILD[d.id] ? d.grundriss.map(q => BUILD[d.id].tf(q[0], q[1])) : d.grundriss)),
+      ...((P.umgebung && P.umgebung.haeuser) || []).map(d => d.grundriss),
+    ].filter(G => G && G.length > 2);
+  }
+  // with every option it was not given (a mound set with one click has no outline of its own), without what the last work moved
+  const voll = it => {
+    const { erd, ...o } = (window.GBKAT && window.GBKAT.opts(it.typ, it.o)) || it.o || {};
+    return { id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o };
   };
   function wirke() {
-    const L = an ? liste.filter(it => !(weg && weg.has(it.id))) : [],
-      key = JSON.stringify(L.map(it => [it.id, it.typ, it.x, it.y, it.az, ohneErd(it.o)]));
+    const L = an ? liste.filter(it => !(weg && weg.has(it.id))).map(voll) : [],
+      H = L.length ? haeuser() : [],
+      haus = JSON.stringify(H.map(F => F.map(q => [Math.round(q[0] * 100), Math.round(q[1] * 100)]))),
+      key = L.length ? JSON.stringify(L) + haus : '';
     if (key === KEY) return false;
     KEY = key;
-    const alt = K ? K.werke : [];
+    const alt = K ? K.werke : [],
+      B0 = B;
     if (L.length) {
-      K = FORMENREIN.aus(L, netz().hoehe, { bleibt: haeuser });
+      K = FORMENREIN.aus(L, netz().hoehe, { bleibt: H });
       const m2 = K.werke.reduce((s, { kasten: k }) => s + (k[1] - k[0]) * (k[3] - k[2]), 0);
-      // small works finely, whole hillsides in cells of half a metre
-      B = FORMENREIN.flicken(N, K, { neigung, fein: m2 < 160 ? 8 : m2 < 900 ? 6 : m2 < 2500 ? 4 : 3 });
+      // small works finely, whole hillsides in cells of half a metre (beside the bed of a brook in fifths, as it is cut)
+      B = FORMENREIN.flicken(N, K, {
+        neigung,
+        fein: N.bett.size ? (m2 < 160 ? 10 : 5) : m2 < 160 ? 8 : m2 < 900 ? 6 : m2 < 2500 ? 4 : 3,
+      });
     } else K = B = null;
     zeichne();
-    // the boxes in which something is another way now: those of the works that came, went or changed
-    const s = W => JSON.stringify([W.id, W.z, W.kasten, W.n, W.tal, W.berg, W.P]),
-      A = new Map(alt.map(W => [s(W), W])),
-      J = new Map((K ? K.werke : []).map(W => [s(W), W]));
-    const kasten = [...[...A].filter(([k]) => !J.has(k)), ...[...J].filter(([k]) => !A.has(k))].map(([, W]) => W.kasten);
+    // the boxes in which something is another way now: those of the works that came, went or changed – or lie on one that did (or all, when a house was moved)
+    for (const W of K ? K.werke : []) W.wer = JSON.stringify([L.find(it => it.id === W.id), W.z, W.kasten]);
+    const da = new Set((K ? K.werke : []).map(W => W.wer)),
+      war = new Set(alt.map(W => W.wer)),
+      kasten = [
+        ...alt.filter(W => HAUS !== haus || !da.has(W.wer)),
+        ...(K ? K.werke : []).filter(W => HAUS !== haus || !war.has(W.wer)),
+      ].map(W => W.kasten);
+    HAUS = haus;
     markDirty(true);
-    if (kasten.length) KERN.emit('boden:geformt', { kasten });
+    if (kasten.length) KERN.emit('boden:geformt', { kasten, vor: (x, y) => (B0 ? B0.hoehe(x, y) : land(x, y)) });
     return true;
   }
   // what each work moves, for its list, its costs, its walls
@@ -179,6 +216,7 @@ export const FORMEN = (() => {
     hub: (x, y) => (B ? hoehe(x, y) - land(x, y) : 0),
     stand,
     werk,
+    haeuser,
     get K() {
       return K;
     },
