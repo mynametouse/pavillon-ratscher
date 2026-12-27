@@ -242,3 +242,20 @@ test('one piece is no plural', () => {
   });
   assert.deepEqual(['1 Stück', '11 Stück', '1 Pfosten mit Kies', '1,5 Liter', '1 Liter'].map(u), ['1 piece', '11 pieces', '1 post with gravel', '1.5 litres', '1 litre']); // prettier-ignore
 });
+test('a state keeps its capital in the middle of a sentence', () => {
+  const u = mit({ Niedersachsen: 'Lower Saxony', 'Nordrhein-Westfalen': 'North Rhine-Westphalia', 'Rheinland-Pfalz': 'Rhineland-Palatinate', 'Mecklenburg-Vorpommern': 'Mecklenburg-Western Pomerania' }); // prettier-ignore
+  assert.deepEqual(
+    ['in Niedersachsen', 'in Nordrhein-Westfalen', 'in Rheinland-Pfalz', 'in Mecklenburg-Vorpommern'].map(u),
+    ['in Lower Saxony', 'in North Rhine-Westphalia', 'in Rhineland-Palatinate', 'in Mecklenburg-Western Pomerania']
+  );
+});
+test('a sentence of the table without its full stop, because something follows', () => {
+  const u = mit({ 'Am Zaun reichen {0} m.': 'By the fence {0} m are enough.', 'Gebäude halten Abstand.': 'Buildings keep their distance.', '§ 6 BO': 'section 6 BO' }); // prettier-ignore
+  assert.equal(u('Gebäude halten Abstand (§ 6 BO).'), 'Buildings keep their distance (section 6 BO).');
+  assert.equal(u('Am Zaun reichen 0,5 m (§ 6 BO).'), 'By the fence 0.5 m are enough (section 6 BO).');
+});
+test('a month with its year, whatever stands around it', () => {
+  const offen = new Set(), u = mit({ 'Luftbild {von}': 'Aerial photo {von}' }, { offen }); // prettier-ignore
+  assert.equal(u('Luftbild März 2024 © GDI-Th, CC BY 4.0'), 'Aerial photo March 2024 © GDI-Th, CC BY 4.0');
+  assert.deepEqual([...offen], []);
+});

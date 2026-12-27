@@ -21,6 +21,7 @@ export const UEBERSETZER = (() => {
   const RE = {
     tag: /(?<![\d.,])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2}(?!\d))?(?![\d])/g,
     monat: new RegExp(`(?<![\\d.,])(\\d{1,2})\\. ?(${MONATE.join('|')})(?![a-zäöü])`, 'g'),
+    monatJahr: new RegExp(`(?<!\\p{L})(${MONATE.join('|')}) (?=\\d{4}(?!\\d))`, 'gu'),
     uhr: /(\d{1,2}:\d{2}) Uhr\b/g,
     uhrVon: /(?<![\d:.,])(\d{1,2})( bis | ?– ?)(\d{1,2}) Uhr\b/g,
     uhrVoll: /(?<![\d:.,])(\d{1,2}) Uhr\b/g,
@@ -42,6 +43,7 @@ export const UEBERSETZER = (() => {
           : w
       ) // prettier-ignore
       .replace(RE.monat, (w, d, m) => `${d} ${MONTHS[MONATE.indexOf(m)]}`)
+      .replace(RE.monatJahr, (w, m) => MONTHS[MONATE.indexOf(m)] + ' ')
       .replace(RE.uhr, '$1')
       .replace(RE.uhrVon, (w, a, z, b) => `${a}:00${z === ' bis ' ? ' to ' : '–'}${b}:00`)
       .replace(RE.uhrVoll, '$1:00')
@@ -71,7 +73,7 @@ export const UEBERSETZER = (() => {
 
   // ---------------- capitals: a German noun has one everywhere, an English word only at the beginning ----------------
   const EIGEN =
-    /^(?:I|I'\w+|I’\w+|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|German\w*|Europe\w*|English|British|Norway|Norwegian|Scots|Scottish|Swiss|Swedish|Danish|Dutch|French|Italian|Spanish|Austrian?|Turkish|Persian|Siberian|Chinese|Japanese|Korean|Himalayan|American|Canadian|Virginia\w*|Douglas|Oregon|Bavaria\w*|Thuringia\w*|Saxon\w*|Hesse|Berlin|Hamburg|Christmas|Easter|Advent|OpenStreetMap|Google|Nordic|Mediterranean|Alpine|Lebanon|Carpathian|Caucasian|Serbian|Cornelian|Portuguese|Greek|Roman|Atlantic|Pacific|African|Asian|Australian|Indian|St)\b/;
+    /^(?:I|I'\w+|I’\w+|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|German\w*|Europe\w*|English|British|Norway|Norwegian|Scots|Scottish|Swiss|Swedish|Danish|Dutch|French|Italian|Spanish|Austrian?|Turkish|Persian|Siberian|Chinese|Japanese|Korean|Himalayan|American|Canadian|Virginia\w*|Douglas|Oregon|Bavaria\w*|Lower Saxony|North Rhine|Rhineland|Mecklenburg|Thuringia\w*|Saxon\w*|Hesse|Berlin|Hamburg|Christmas|Easter|Advent|OpenStreetMap|Google|Nordic|Mediterranean|Alpine|Lebanon|Carpathian|Caucasian|Serbian|Cornelian|Portuguese|Greek|Roman|Atlantic|Pacific|African|Asian|Australian|Indian|St)\b/;
   const klein = (en, de) => (/^\p{Lu}\p{Ll}/u.test(en) && en !== de && !EIGEN.test(en) ? en[0].toLowerCase() + en.slice(1) : en); // prettier-ignore
   const gross = s => s.replace(/^((?:<\w+>|[“„"'(])*)(\p{Ll})/u, (w, v, b) => v + b.toUpperCase());
 
@@ -129,7 +131,7 @@ export const UEBERSETZER = (() => {
     KURZ =
       /(?:^|[ (‚„“‘])(?:[zduosiv]|Abs|Art|Kap|Buchst|gem|lt|bes|usw|z\. ?B|ca|bzw|Nr|St|Dr|Abb|S|u\. ?a|d\. ?h|ggf|inkl|zzgl|max|min|Std|Min|Mio|evtl|vgl|sog|bot|var|subsp|cv)\.$/;
   // („1 Stück“ and „2 Stück“ are the same word, piece and pieces are not)
-  const EINZAHL = /^( (?:more )?(?:piece|set|window|post|rafter|beam|joist|frame|length|panel|litre|metre|step|part|helper|error|sausage|character))s\b/; // prettier-ignore
+  const EINZAHL = /(?<![\d.,\/–-])(1 (?:more )?(?:piece|set|window|post|rafter|beam|joist|frame|length|panel|litre|metre|step|part|helper|error|sausage|character))s(?!\p{L})/gu; // prettier-ignore
   // a text sentence by sentence (the tables hold single sentences: viz3/extra/planer-englisch/saetze.mjs)
   function saetze(s) {
     const S = s.split(SATZ);
@@ -235,27 +237,9 @@ export const UEBERSETZER = (() => {
       GEDAECHTNIS.set(s, { q, ab: schnitte > vor ? tiefe : 0 });
       return q;
     }
-    // → { t: the English text, r: how much German is left in it }
-    function suche(s, tiefe) {
-      if (!s) return { t: s, r: 0 };
-      const g = GENAU.get(s);
-      if (g !== undefined) return { t: g, r: 0 };
-      if (nurZahl(s)) return { t: zahlen(s), r: 0 };
-      const z = zahlen(s);
-      if (nurMonat(z)) return { t: s[0] === z[0] && /\p{Lu}/u.test(s[0]) ? gross(monate(z)) : monate(z), r: 0 };
-      let best = { t: z, r: rest(z) };
-      if (!best.r) return best;
-      if (tiefe > 7 || ++arbeit > GENUG) return (schnitte++, best);
-      if (s.length > 60000) return best;
-      const kurz = s.length < 4000; // (a list as long as a book: only its parts)
-      const nimm = q => {
-        if (q && (q.r < best.r || (q.r === best.r && best.roh))) best = q;
-        return best.r === 0 || (q && q.r < 0.5 && q.ganz);
-      };
-      best.roh = true;
-
-      // 1. a sentence with gaps
-      for (const p of kurz ? kandidaten(s) : []) {
+    // every sentence with gaps that fits, the one that says most first, until one is good enough
+    function muster(s, tiefe, nimm) {
+      for (const p of kandidaten(s)) {
         // (two gaps side by side: a number takes its unit along)
         p.re =
           p.re ||
@@ -284,24 +268,51 @@ export const UEBERSETZER = (() => {
           if (!eigen) r += q.r;
           if (p.uhr.includes(n) && /^\d{1,2}$/.test(W[n].t)) W[n].t += ':00';
         });
-        let en = '',
-          eins = false;
+        let en = '';
         p.en.split(/\{(\w+)\}/).forEach((t, i) => {
-          if (i % 2 === 0) return void (en += eins ? t.replace(EINZAHL, '$1') : t);
+          if (i % 2 === 0) return void (en += t);
           const w = W[t];
-          eins = w?.t === '1';
           if (!w) return void (en += `{${t}}`);
           const vorn = /^(?:<\w+>|[“"'(])*$/.test(en) || /[.!?:·] (?:<\w+>|[“"'(])*$/.test(en);
           en += vorn ? (/^\p{Lu}/u.test(s) ? gross(w.t) : w.t) : /<\w+>$/.test(en) ? w.t : klein(w.t, w.de); // (a word in marks is the name of a button: as it stands there)
         });
-        if (nimm({ t: en, r, ganz: true })) return best;
+        if (nimm({ t: en, r, ganz: true })) return true;
       }
+      return false;
+    }
+    // → { t: the English text, r: how much German is left in it }
+    function suche(s, tiefe) {
+      if (!s) return { t: s, r: 0 };
+      const g = GENAU.get(s);
+      if (g !== undefined) return { t: g, r: 0 };
+      if (nurZahl(s)) return { t: zahlen(s), r: 0 };
+      const z = zahlen(s);
+      if (nurMonat(z)) return { t: s[0] === z[0] && /\p{Lu}/u.test(s[0]) ? gross(monate(z)) : monate(z), r: 0 };
+      let best = { t: z, r: rest(z) };
+      if (!best.r) return best;
+      if (tiefe > 7 || ++arbeit > GENUG) return (schnitte++, best);
+      if (s.length > 60000) return best;
+      const kurz = s.length < 4000; // (a list as long as a book: only its parts)
+      const nimm = q => {
+        if (q && (q.r < best.r || (q.r === best.r && best.roh))) best = q;
+        return best.r === 0 || (q && q.r < 0.5 && q.ganz);
+      };
+      best.roh = true;
+
+      // 1. a sentence with gaps
+      if (kurz && muster(s, tiefe, nimm)) return best;
       // 2. the same with the other first letter („im Schatten“ – „Im Schatten“)
       const c = s[0],
         d = c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase();
       if (c !== d && !best.flip) {
         const q = GENAU.get(d + s.slice(1));
         if (q !== undefined) return { t: c === c.toUpperCase() ? gross(q) : klein(q, ''), r: 0 };
+      }
+      // (a sentence of the table without its full stop: a bracket with the paragraph follows)
+      if (kurz && / \S+ /.test(s) && !/[.:!?…]$/.test(s)) {
+        const g = GENAU.get(s + '.'),
+          ohne = q => nimm({ ...q, t: q.t.replace(/\.$/, '') });
+        if (g !== undefined ? ohne({ t: g, r: 0 }) : muster(s + '.', tiefe, ohne)) return best;
       }
       // 3. all of it in marks or in quotation marks or brackets
       let m = s.match(/^<(\w+)>((?:(?!<\1>).)*)<\/\1>$/s);
@@ -421,7 +432,7 @@ export const UEBERSETZER = (() => {
       if (offen && !still && q.r >= 1) offen.add(s);
       if (q.t === s) return roh;
       const m = roh.match(/^(\s*)[\s\S]*?(\s*)$/);
-      return m[1] + q.t + m[2];
+      return m[1] + (q.t.includes('1 ') ? q.t.replace(EINZAHL, '$1') : q.t) + m[2];
     };
     const u = text => mache(text);
     u.leise = text => mache(text, true); // (the same, but what has no English is not noted)

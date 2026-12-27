@@ -40,7 +40,7 @@ node --no-warnings --test viz3/test/unit/planer_englisch.test.mjs
 bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_englisch planer_englisch_3d:weg
 ```
 
-`planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40.
+`planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40. Auf GitHub läuft auf `planer/englisch` nur die Schicht selbst (`viz3/extra/planer-englisch/tests.txt`), die ganzen Seiten stehen in `viz3/planer/tests.txt`.
 
 ## Fehlt
 

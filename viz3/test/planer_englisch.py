@@ -101,5 +101,6 @@ with lib.browser() as b:
         pg.goto(f'http://localhost:{port}/planer/neu.html#ort=50.9836,11.0276,18.8'); pg.reload(); pg.wait_for_function('window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=20000); pg.wait_for_timeout(500); bild(pg, 'klein-2')
         pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); pg.wait_for_timeout(300); bild(pg, 'klein-3')
         pg.get_by_role('button', name='This is my plot').click(); pg.wait_for_function('PLANER.S.schritt === 3'); pg.wait_for_timeout(700); bild(pg, 'klein-4'); L += pg.evaluate(offen)
+        n = pg.evaluate('PLANER.S.name'); ck('a new garden starts with an English name', n == 'My garden' or n.startswith('Garden in '), n)
         ck('not one German word on the small pages', not L, json.dumps(L[:12], ensure_ascii=False)); ctx.close()
     ck.errors(errs); ck.done()

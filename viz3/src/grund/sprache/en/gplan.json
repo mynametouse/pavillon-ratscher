@@ -124,10 +124,7 @@
 "lehmig, frisch bis feucht, pH etwa 6 (angenommen – eine Bodenprobe zeigt, wie er wirklich ist)": "loamy, moist to damp, pH about 6 (assumed – a soil test shows what it is really like)",
 "{0} steht außerhalb des Grundstücks.": "{0} is outside the plot.",
 "Gepflanzt wird auf dem eigenen Grundstück; die Grenze ist gestrichelt gezeichnet.": "You plant on your own plot; the boundary is shown as a dashed line.",
-"{0}: {1} m bis zur Grenze – nach dem Nachbarrecht in Thüringen mindestens {2} m.": "{0}: {1} m to the boundary – under neighbour law in Thuringia at least {2} m.",
-"In deinem Bundesland können andere Abstände gelten. {0} ({1}). {2} {3}": "In your federal state other distances may apply. {0} ({1}). {2} {3}",
-"In deinem Bundesland können andere Abstände gelten. {0} ({1}). {2}": "In your federal state other distances may apply. {0} ({1}). {2}",
-"In deinem Bundesland können andere Abstände gelten. {0} ({1}).": "In your federal state other distances may apply. {0} ({1}).",
+"{0}: {1} m bis zur Grenze – {2} mindestens {3} m.": "{0}: {1} m to the boundary – {2} at least {3} m.",
 "{0} steht {1}.": "{0} is {1}.",
 "{0} steht direkt {1}.": "{0} is right {1}.",
 "Dort ist kein Boden zum Pflanzen.": "There is no soil to plant in there.",
@@ -1660,5 +1657,9 @@
 "{0} mehr Arbeit im Jahr": "{0} more work a year",
 "{0} weniger Arbeit im Jahr": "{0} less work a year",
 "{0} statt {1} des Bodens unter Bäumen und Sträuchern bedeckt": "{0} instead of {1} of the ground under trees and shrubs covered",
-"Das ändert an diesem Garten nichts Wesentliches.": "That doesn't change anything significant in this garden."
+"Das ändert an diesem Garten nichts Wesentliches.": "That doesn't change anything significant in this garden.",
+"In deinem Bundesland können andere Abstände gelten. {0} ({1}).": "In your federal state other distances may apply. {0} ({1}).",
+"In deinem Bundesland können andere Abstände gelten. {0} ({1}). {2}": "In your federal state other distances may apply. {0} ({1}). {2}",
+"In deinem Bundesland können andere Abstände gelten. {0} ({1}). {2} {3}": "In your federal state other distances may apply. {0} ({1}). {2} {3}",
+"{0}: {1} m bis zur Grenze – nach dem Nachbarrecht in Thüringen mindestens {2} m.": "{0}: {1} m to the boundary – under neighbour law in Thuringia at least {2} m."
 }

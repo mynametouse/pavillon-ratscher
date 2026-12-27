@@ -8,6 +8,9 @@
 "Add",
 "Failed to fetch",
 "is_in({0},{1})->.h",
+"Ersterstellung",
+"Befliegungszeitraum",
+"Erstellung",
 "gk-seg auf",
 "search?{0}",
 "reverse?{0}",
@@ -177,5 +180,6 @@
 "tomate bohne erbse möhre kartoffel zwiebel blume beere kirsche linde eiche buche erle esche weide schlehe eibe kiefer lärche tanne fichte birke pappel ulme robinie kastanie hasel quitte mispel rose zwetsche mirabelle reneklode nektarine aprikose rebe traube pflaume narzisse ölweide",
 "name art stockwerk wurzel zehrt gibt licht wasser wind frost_bluete hemmt grund bienen falter voegel isst arbeit_min_jahr bleibt_jahre sät_sich_selbst quellen satz",
 "scene",
-"opacity {0}ms ease-in-out"
+"opacity {0}ms ease-in-out",
+"Tree"
 ]
