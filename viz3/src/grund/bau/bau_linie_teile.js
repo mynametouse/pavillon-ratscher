@@ -76,7 +76,7 @@ export const BAULINTEILE = (() => {
         t.pos.push(x, y, hoehe(x, y) + Z[j]);
         t.nor.push(q.nx * r * 0.4, q.ny * r * 0.4, 0.95);
         t.uv.push(x, y);
-        t.col.push(0.17, 0.18, 0.12); // (the picture is of orange needles)
+        t.col.push(0.13, 0.15, 0.11); // (the picture is of orange needles)
       });
     }
     for (let i = 0; i < n; i++)

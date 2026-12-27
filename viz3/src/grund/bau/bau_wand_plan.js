@@ -1,7 +1,7 @@
 // ===================== bau3d: where a house has its windows and doors (WANDPLAN, pure) =====================
 // Invented, but as houses are: storeys from the height of the eaves, windows on one raster over all storeys, symmetrical on every wall, attic windows where the gable is wide
 // enough, the front door towards the street or the garden path, a French window to the terrace, a gate for a car, a cart or a lorry. Used by bau_wand.js.
-//   WANDPLAN.plan({ P, boden, z0, oben, traufe, look, paket }) → { W, O, haustuer: wall, garten: wall }
+//   WANDPLAN.plan({ P, boden, z0, oben, traufe, look, paket, attika: how far the wall stands above a flat roof, hof: true round a courtyard }) → { W, O, haustuer: wall, garten: wall }
 //     W: walls [{ i, a, b, l, d: along, n: outwards, oben(t, side), boden(t, d), gmin, hoch, spanne(z), L: its openings }]
 //     O: openings [{ wand, t0, t1, z0, z1, art: 'fenster' | 'keller' | 'tuer' | 'terrasse' | 'bretter' | 'tor' | 'luke', licht: lit in the evening, … }]
 import { BAULOOK } from './bau_look.js';
@@ -134,16 +134,17 @@ export const WANDPLAN = (() => {
       FF = L.fenster,
       ALLE = [],
       dot = (a, b) => (a && b ? a[0] * b[0] + a[1] * b[1] : 0),
-      hoch = max(...W.map(w => w.hoch));
+      ab = o.attika ? o.attika + 0.3 : 0, // (parapet and roof: no window there)
+      hoch = max(...W.map(w => w.hoch)) - ab;
 
     // room for an opening: inside the wall, under its edge, clear of the others
     const passt = (w, q, rand = 0.22, luft = 0.16) =>
       q.t0 >= rand &&
       q.t1 <= w.l - rand &&
       q.z1 > q.z0 + 0.25 &&
-      q.z1 + 0.09 <= min(w.oben(q.t0), w.oben(q.t1), w.oben((q.t0 + q.t1) / 2)) &&
+      q.z1 + 0.09 <= min(w.oben(q.t0), w.oben(q.t1), w.oben((q.t0 + q.t1) / 2)) - ab &&
       // (a gable or a step in between)
-      w.O.every(k => k[0] <= q.t0 || k[0] >= q.t1 || k[1] >= q.z1 + 0.09) &&
+      w.O.every(k => k[0] <= q.t0 || k[0] >= q.t1 || k[1] - ab >= q.z1 + 0.09) &&
       !w.L.some(p => p.t0 < q.t1 + luft && p.t1 > q.t0 - luft && p.z0 < q.z1 + 0.14 && p.z1 > q.z0 - 0.14);
     const setze = (w, q, rand, luft) => {
       if (!passt(w, q, rand, luft)) return null;
@@ -187,20 +188,25 @@ export const WANDPLAN = (() => {
     let haustuer = null,
       garten = null;
 
-    // ---------------- doors and gates first ----------------
-    if (L.art === 'garage') {
-      const w = waehle(2.3, 2.0, eg, w => 3 * dot(w.n, A.strasse || [0, 1]) - w.l * 0.12);
+    // ---------------- doors and gates first (none into a courtyard) ----------------
+    if (o.hof) {
+      // (windows only)
+    } else if (L.art === 'garage') {
+      // (a row of garages has its gates on a long side, a single one at an end)
+      const lang = max(...W.map(w => w.l)),
+        reihe = lang > 9 && min(...W.filter(w => w.l > 2).map(w => w.l)) < 7.8,
+        w = waehle(2.3, 2.0, eg, w => (reihe ? 1.2 : 3) * dot(w.n, A.strasse || [0, 1]) + (reihe ? 6 * (w.l > lang * 0.7) : -w.l * 0.12)); // prettier-ignore
       if (w) {
-        const zwei = w.l > 5.5,
-          b = zwei ? 2.4 : min(2.5, w.l - 0.5),
+        const n = w.l > 8.6 ? floor((w.l - 0.4) / 2.85) : w.l > 5.5 ? 2 : 1,
+          b = n > 1 ? 2.4 : min(2.5, w.l - 0.5),
           h = min(2.12, w.oben(w.l / 2) - eg - 0.12);
-        for (const m of zwei ? [w.l / 2 - 1.42, w.l / 2 + 1.42] : [w.l / 2])
+        for (const m of Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * 2.84))
           setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + h }, 0.12);
         haustuer = w;
         const s = W.filter(q => q !== w && q.l > 1.6).sort((p, q) => abs(dot(p.n, w.n)) - abs(dot(q.n, w.n)) || q.l - p.l)[R[1] < 0.5 ? 0 : 1]; // prettier-ignore
-        if (s && s.l > 3) setze(s, { art: 'bretter', t0: s.l * 0.72 - 0.42, t1: s.l * 0.72 + 0.42, z0: eg, z1: eg + min(1.98, s.tiefst - eg - 0.12), farbe: L.tor }); // prettier-ignore
+        if (s && s.l > 3 && n < 3) setze(s, { art: 'bretter', t0: s.l * 0.72 - 0.42, t1: s.l * 0.72 + 0.42, z0: eg, z1: eg + min(1.98, s.tiefst - eg - 0.12), farbe: L.tor }); // prettier-ignore
       }
-    } else if (L.art === 'schuppen') {
+    } else if (L.art === 'schuppen' || L.art === 'technik') {
       const w = waehle(0.85, 1.7, eg, w => 2 * dot(w.n, A.garten) + 0.3 * w.l + (w.tiefst > eg + 1.9 ? 0.4 : 0));
       if (w) {
         const m = w.l > 2.5 ? w.l * 0.32 : w.l / 2,
@@ -320,12 +326,13 @@ export const WANDPLAN = (() => {
     }
 
     // ---------------- windows: one raster per wall, storey over storey ----------------
-    if (L.art !== 'gewaechshaus') {
+    if (L.art !== 'gewaechshaus' && L.art !== 'technik') {
       const Z = [];
       for (let y = eg; y + 1.6 < hoch; y += L.geschoss) Z.push(y);
       for (const w of W) {
         if (w.l < 1.5) continue;
-        const klein = L.art === 'garage' || L.art === 'schuppen' || L.art === 'scheune';
+        const tiefst = w.tiefst - ab,
+          klein = L.art === 'garage' || L.art === 'schuppen' || L.art === 'scheune';
         let b = w.l < 3 ? min(FF.b, 0.75) : FF.b,
           X = raster(w, b, FF.achse, klein ? 0.55 : 0.75);
         const blind = z(),
@@ -339,10 +346,10 @@ export const WANDPLAN = (() => {
           let u = Z[k] + FF.bruestung;
           const k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
           let hw = FF.h;
-          if (!k2 && w.tiefst - 0.2 < u + hw) {
+          if (!k2 && tiefst - 0.2 < u + hw) {
             // low eaves: the sill goes down to knee height, a window of one metre at least – or none
-            if (wohnen && w.tiefst - 1.25 > Z[k] + 0.42) u = min(u, w.tiefst - 1.25);
-            hw = w.tiefst - 0.2 - u;
+            if (wohnen && tiefst - 1.25 > Z[k] + 0.42) u = min(u, tiefst - 1.25);
+            hw = tiefst - 0.2 - u;
           }
           if (hw < (klein || !wohnen ? 0.42 : 0.8)) continue; // (no letter boxes under the eaves)
           const oben = u + hw,
