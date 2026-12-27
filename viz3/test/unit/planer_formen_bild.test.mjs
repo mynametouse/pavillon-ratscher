@@ -18,7 +18,7 @@ test('every card of an earthwork has a drawing of its own', () => {
         !/NaN|undefined/.test(s),
       id
     );
-    assert.ok(s.length < 2200, `${id}: ${s.length}`);
+    assert.ok(s.length < 3200, `${id}: ${s.length}`);
   }
 });
 test('as a picture of a page it is one address, for anything else there is none', () => {

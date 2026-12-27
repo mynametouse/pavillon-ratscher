@@ -188,6 +188,7 @@ export const FORMEN = (() => {
     });
   }
   function setze(dinge) {
+    FORMENREIN.folge(dinge);
     liste = dinge.filter(FORMENREIN.ist);
     const neu = wirke();
     // (a thing read from a plan, a copy, another draft: the measures are those of this very land)

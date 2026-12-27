@@ -3,16 +3,19 @@
 // earthwork that is chosen; in its properties that cut, what is dug and filled, how high its walls get, what a hollow holds, and what to mind, with the source.
 // The reckoning: formen_linien.js. The little drawings on the cards of the library: formen_bild.js
 //   FORMENPLAN.zeige(on), .an      .linien() → [{ z, haupt, P }]      .teil(id) → html of the section | ''
+//   FORMENPLAN.platz(id) → { fall (m), ding } | null: the level place a thing on a slope is offered      .eben(id): sets it → its id
 import { P as SPIEL } from '../../game/walkable.js';
 import { KERN } from '../../core/kern.js';
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBBILD } from '../../gbau/gb_bilder.js';
+import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GPLAN } from '../../gplan/gplan.js';
 import { SITEPLAN } from '../../world/siteplan.js';
 import { T } from '../grund_text.js';
 import { FORMEN } from './formen_boden.js';
 import { FORMENBILD } from './formen_bild.js';
 import { FORMENLINIEN as L } from './formen_linien.js';
+import { FORMENREIN } from './formen_rein.js';
 import { ERDE } from './formen_typen.js';
 
 export const FORMENPLAN = (() => {
@@ -187,9 +190,47 @@ export const FORMENPLAN = (() => {
       h += `<details class="gg-mehr gg-falt" data-falt="eig:erde"${GGr && GGr.falt && GGr.falt.offen('eig:erde') ? ' open' : ''}><summary><span class="gg-falt-n">${mehr.length === 1 ? T('Noch ein Hinweis') : T('Noch {n} Hinweise', { n: mehr.length })}</span></summary>${mehr.join('')}</details>`;
     return h + '</div>';
   }
+  // ---------------- a thing that stands on a slope: one click makes its place level ----------------
+  function platz(id) {
+    const it = GBAU.state.items.find(q => q.id === id),
+      T0 = it && GBKAT.typ(it.typ),
+      B = T0 && !FORMENREIN.ist(it) && !T0.anbau && !T0.vs && !T0.masch && GBAU.built(it),
+      f = B && B.foot;
+    // what lies on the ground like a cloth (a lawn, a bed, a path) may lie on a slope, a place to sit or a pond may not; lines and small things stand anywhere
+    if (
+      !f ||
+      (f.drape && !B.facts.terrasse && !/^teich/.test(it.typ)) ||
+      T0.frei === 'linie' ||
+      f.hx * f.hy < 0.7 ||
+      min(f.hx, f.hy) < 0.45
+    )
+      return null;
+    return FORMENREIN.platz(it, f, FORMEN.hoehe);
+  }
+  function platzTeil(id) {
+    const p = platz(id);
+    if (!p) return '';
+    return `<div class="gp-erd gp-platz"><p>${T('Der Boden fällt hier um {n} cm.', { n: round(p.fall * 100) })}</p><button type="button" class="gg-btn sm" data-platz="eben">${T('Platz eben machen')}</button></div>`;
+  }
+  function eben(id) {
+    const p = platz(id);
+    if (!p) return 0;
+    const { typ, x, y, az, o } = p.ding,
+      neu = GBAU.add(typ, x, y, { az, o, genau: true });
+    GBAU.select(id);
+    return neu;
+  }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
     GGr = GG;
+    if (GG.eigenschaften && GG.eigenschaften.teil)
+      GG.eigenschaften.teil({
+        id: 'platz',
+        order: 10.25,
+        fuer: s => s.art === 'bau' && !!platz(s.id),
+        html: s => platzTeil(s.id),
+        klick: (t, s) => t.closest('[data-platz]') && eben(s.id),
+      });
     if (GG.eigenschaften && GG.eigenschaften.teil)
       GG.eigenschaften.teil({
         id: 'erdarbeiten',
@@ -222,13 +263,13 @@ export const FORMENPLAN = (() => {
 .gp-erd{display:grid;gap:7px;padding:2px 0 4px}.gp-erd svg{display:block;width:100%;height:auto;border-radius:8px;background:#e4ecee}
 .gp-erd ul{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0;padding:0;list-style:none;font-size:12.5px}
 .gp-erd li.ab::before,.gp-erd li.auf::before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;background:#d98b55}.gp-erd li.auf::before{background:#8fb65f}
-.gp-erd p{margin:0;font-size:12px;line-height:1.35;color:#57564f}.gp-erd .gp-rat{padding-left:9px;border-left:2px solid #c98a2e}.gp-erd a{color:inherit;white-space:nowrap}
+.gp-platz{grid-template-columns:1fr auto;align-items:center}.gp-erd p{margin:0;font-size:12px;line-height:1.35;color:#57564f}.gp-erd .gp-rat{padding-left:9px;border-left:2px solid #c98a2e}.gp-erd a{color:inherit;white-space:nowrap}
 .gp-schnitt .erde{fill:#b99a74}.gp-schnitt .ab{fill:#d98b55}.gp-schnitt .auf{fill:#8fb65f}
 .gp-schnitt .vor{fill:none;stroke:#5b4733;stroke-width:1.2;stroke-dasharray:4 3}.gp-schnitt .nach{fill:none;stroke:#3f6b2a;stroke-width:2;stroke-linejoin:round}
 .gp-schnitt .wand{fill:none;stroke:#7d766b;stroke-width:5}.gp-schnitt text{font:600 10.5px/1 var(--f-body);fill:#33322d;text-anchor:middle}.gp-schnitt .ende{fill:#fff;font-weight:700}`;
   document.head.append(css);
 
-  const api = { zeige, linien, teil };
+  const api = { zeige, linien, teil, platz, eben };
   Object.defineProperty(api, 'an', { get: soll });
   return api;
 })();

@@ -427,6 +427,11 @@ const H = d => Object.assign({ dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur',
       P: [],
       L: [],
       fl: (kat, bez, menge, einheit) => K.L.push([bez, menge, einheit]),
+      holz: (kat, bez, q, menge) => K.L.push([bez, menge, 'm']),
+      netz: (m, p) => K.P.push({ m, ...p }),
+      stein: (m, p) => K.P.push({ m, ...p }),
+      walk() {},
+      W: [],
       col() {},
       phase() {},
       teil() {},
@@ -456,6 +461,28 @@ test('every kind stands in the garden with one click: an outline, choices with a
     const w = F.werk({ id: 1, typ: T.id, x: 0, y: 0, az: 90, o: Object.assign({}, T.def, { f: T.form(T.def) }) });
     assert.ok(w && w.P.length >= 4);
   }
+});
+const GERADE = { ab: 5, auf: 5, tief: 0.5, hoch: 0.5, m2: 24, z: 0, mauer: [] };
+test('a level area may be a terrace: paved, with what that takes on its list, no lawn under it', () => {
+  const g = bau('boden-eben', { erd: GERADE });
+  assert.equal(g.r.belag, 'gras');
+  assert.equal(g.B.bare, false);
+  assert.equal(g.K.P.length, 0);
+  for (const belag of ['platten', 'kies', 'splitt', 'holz']) {
+    const { B, K } = bau('boden-eben', { belag, rand: 'mauer', erd: GERADE });
+    assert.ok(K.P.length > 0 && K.L.length > g.K.L.length, belag);
+    assert.match(B.name, /^Terrasse/);
+    assert.ok(B.bare !== false && !B.drape && B.info.erd.ab === 5, belag);
+  }
+  assert.ok(
+    TYPEN[0].karten.some(k => k.o.belag === 'platten' && k.o.rand !== 'boeschung'),
+    'one card is a terrace'
+  );
+});
+test('paving lies level, whatever the lawn there did before', () => {
+  const W = (belag, fall) => F.aus([DING('boden-eben', { f: F64, fall, belag }, { az: 0 })], x => 0.1 * x).werke[0].gef;
+  assert.deepEqual([W('platten', 'zwei'), W('holz', 'hang')], [[0, 0], [0, 0]]); // prettier-ignore
+  assert.ok(Math.hypot(...W('gras', 'zwei')) > 0.019 && Math.hypot(...W(undefined, 'zwei')) > 0.019);
 });
 test('what a work moves is written into its thing, in its own frame, to the centimetre', () => {
   const it = DING('boden-eben', { f: F64, rand: 'mauer-unten' }, { az: 0 }),
@@ -505,4 +532,78 @@ test('the list says what earth is moved, what is left over or missing', () => {
     'five more than needed, loose a quarter more: ' + L({ ab: 6, auf: 1 }).join(' | ')
   );
   assert.ok(L({ ab: 1, auf: 6 }).some(t => /^Füllboden/.test(t)));
+});
+
+test('a wall is told in few points, and is the same wall to a centimetre: plans stay small', () => {
+  const it = DING('boden-eben', { f: F64, rand: 'mauer' }, { x: 0, y: 0, az: 90 }),
+    K = F.aus([it], (x, y) => 0.12 * x + 0.2 * y + 0.05 * Math.sin(1.3 * x)),
+    e = ERDE.miss(K, 0, it),
+    voll = K.mauern(0),
+    z = K.werke[0].stand(0, 0);
+  assert.ok(JSON.stringify(e).length < 900, String(JSON.stringify(e).length));
+  voll.forEach((M, i) => {
+    const Q = e.mauer[i].p;
+    for (const [x, y, a, b] of M.p) {
+      // the nearest piece of the short wall
+      let best = 9;
+      for (let j = 1; j < Q.length; j++) {
+        const [A, B] = [Q[j - 1], Q[j]],
+          l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1,
+          t = Math.max(0, Math.min(1, ((x - A[0]) * (B[0] - A[0]) + (y - A[1]) * (B[1] - A[1])) / l / l)),
+          w = A.map((v, k) => v + (B[k] - v) * t);
+        best = Math.min(best, Math.hypot(w[0] - x, w[1] - y) * 3 + Math.abs(w[2] - (a - z)) + Math.abs(w[3] - (b - z)));
+      }
+      assert.ok(best < 0.045, `${x} ${y}: ${best}`);
+    }
+  });
+});
+
+// ---------------- a level place for a thing on a slope ----------------
+test('a hut on a slope is offered a level place, half a metre larger than it; on level ground nothing', () => {
+  const hut = { id: 7, typ: 'laube', x: 2, y: 3, az: 30, o: {} },
+    p = F.platz(hut, { hx: 1.5, hy: 1.2 }, (x, y) => 0.15 * y);
+  assert.equal(
+    F.platz(hut, { hx: 1.5, hy: 1.2 }, (x, y) => 0.02 * y),
+    null
+  );
+  nah(p.fall, 0.15 * (3 * Math.cos(Math.PI / 6) + 2.4 * Math.sin(Math.PI / 6)), 1e-6);
+  assert.deepEqual([p.ding.typ, p.ding.x, p.ding.y, p.ding.az], ['boden-eben', 2, 3, 30]);
+  assert.deepEqual(p.ding.o.f.p.map(q => q.slice(0, 2)), [[-2, -1.7], [2, -1.7], [2, 1.7], [-2, 1.7]]); // prettier-ignore
+  assert.equal(p.ding.o.rand, 'boeschung');
+  assert.deepEqual(p.ding.o.fuer, { id: 7, typ: 'laube', x: 2, y: 3, az: 30 });
+  // it does what it says
+  const K = F.aus([{ id: 8, ...p.ding }], (x, y) => 0.15 * y);
+  nah(K.hoehe(2, 3), K.hoehe(3, 4), 1e-6);
+  assert.equal(F.platz(hut, { hx: 1.5, hy: 1.2 }, K.hoehe), null, 'done once is enough');
+  // where it is steep, walls: a bank would eat the garden
+  assert.equal(F.platz(hut, { hx: 1.5, hy: 1.2 }, (x, y) => 0.4 * y).ding.o.rand, 'mauer');
+});
+test('the place goes along when its thing is moved or turned, and comes back with a step back', () => {
+  const hut = { id: 7, typ: 'laube', x: 2, y: 3, az: 0, o: {} },
+    platz = {
+      id: 8,
+      typ: 'boden-eben',
+      x: 2,
+      y: 4,
+      az: 0,
+      o: { f: F64, fuer: { id: 7, typ: 'laube', x: 2, y: 3, az: 0 } },
+    },
+    L = [hut, platz];
+  assert.equal(F.folge(L), false);
+  Object.assign(hut, { x: 10, y: 0 });
+  assert.equal(F.folge(L), true);
+  assert.deepEqual([platz.x, platz.y, platz.az], [10, 1, 0]);
+  assert.equal(F.folge(L), false);
+  hut.az = 90; // turned clockwise by a quarter: what lay north of it lies east
+  F.folge(L);
+  assert.deepEqual([platz.x, platz.y, platz.az], [11, 0, 90]);
+  Object.assign(hut, { x: 2, y: 3, az: 0 });
+  F.folge(L);
+  assert.deepEqual([platz.x, platz.y, platz.az], [2, 4, 0]);
+  // moved by itself it keeps its new place beside the thing; another thing under that number is not followed
+  Object.assign(platz, { x: 5 });
+  assert.equal(F.folge(L), false);
+  Object.assign(hut, { typ: 'sauna', x: 0 });
+  assert.equal(F.folge(L), false);
+  assert.equal(platz.x, 5);
 });

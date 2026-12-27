@@ -34,8 +34,15 @@ export const FORMENBILD = (() => {
     rahmen = s =>
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2}" height="${H * 2}"><rect width="${W}" height="${H}" fill="#dfeaf0"/><path d="M0 ${r(hang(0) - 26)}Q60 34 ${W} 12V${H}H0z" fill="#cfe0c4"/>${s}</svg>`;
 
+  // what a place to sit is paved with, and the parasol that makes it one
+  const BELAG = {
+      platten: x => `<rect x="${x}" y="${r(Z - 3)}" width="12.500" height="5" rx="1" fill="#d5cdbd" stroke="#968c7c" stroke-width=".8"/>`,
+      holz: x => `<rect x="${x}" y="${r(Z - 5)}" width="12.500" height="3.500" fill="#b9814c" stroke="#7a5230" stroke-width=".8"/><rect x="${x + 4}" y="${r(Z - 1.5)}" width="4" height="4" fill="#7a5230"/>`,
+      kies: x => `<circle cx="${x + 2.5}" cy="${r(Z - 0.6)}" r="2.400" fill="#e3d8b8"/><circle cx="${x + 6.5}" cy="${r(Z - 1.2)}" r="2.500" fill="#cfc29d"/><circle cx="${x + 10.5}" cy="${r(Z - 0.6)}" r="2.400" fill="#ddd0ac"/>`,
+    }, // prettier-ignore
+    schirm = `<path d="M92 ${r(Z - 3)}V${r(Z - 34)}" stroke="#7a5a3c" stroke-width="2"/><path d="M73 ${r(Z - 27)}Q92 ${r(Z - 45)} 111 ${r(Z - 27)}z" fill="#d9704e"/>`;
   // a level place: a wall or a bank to the valley, a wall or a bank to the hill
-  function eben(tal, berg) {
+  function eben(tal, berg, belag) {
     const [t, b] = [auslauf(A, -1), auslauf(B, 1)],
       L = [
         [0, hang(0)],
@@ -44,17 +51,19 @@ export const FORMENBILD = (() => {
         [B, Z],
         ...(berg ? [[B, hang(B)]] : [b]),
         [W, hang(W)],
-      ];
+      ],
+      wiese = belag ? gras(L.slice(0, 2)) + gras(L.slice(-2)) : gras(L);
     return rahmen(
       baum(149, hang(149), 0.85) +
         boden(L, '#a98259') +
         // what was put on is lighter than what has always lain there
         `<path d="M${linie([tal ? [A, hang(A)] : t, [A, Z], [(A + B) / 2, Z]])}Z" fill="#c8a679"/>` +
-        gras(L) +
+        wiese +
         gestrichelt([tal ? [A, hang(A)] : t, berg ? [B, hang(B)] : b]) +
+        (belag ? schirm + [0, 1, 2, 3, 4].map(k => BELAG[belag](A + 1 + k * 13.4)).join('') : '') +
         (tal ? mauer(A - 9, Z - 1.5, hang(A) + 7) : '') +
         (berg ? mauer(B, hang(B) - 2.5, Z + 4) : '') +
-        bank(70, Z - 2)
+        bank(belag ? 58 : 70, Z - (belag === 'holz' ? 5 : 2))
     );
   }
   function mulde(wasser) {
@@ -82,6 +91,9 @@ export const FORMENBILD = (() => {
     'boden-eben-mauer-unten': () => eben(true, false),
     'boden-eben-mauer-oben': () => eben(false, true),
     'boden-eben-mauer': () => eben(true, true),
+    'boden-eben-terrasse': () => eben(true, true, 'platten'),
+    'boden-eben-terrasse-holz': () => eben(true, true, 'holz'),
+    'boden-eben-terrasse-kies': () => eben(true, true, 'kies'),
     'boden-mulde': () => mulde(true),
     'boden-mulde-eben': () => mulde(true),
     'boden-mulde-weich': () => mulde(false),
