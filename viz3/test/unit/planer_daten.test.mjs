@@ -278,7 +278,10 @@ test('abroad without OpenStreetMap: the sentence names the houses, too', async (
   assert.equal(haeuserVon(r).length, 0);
   assert.ok(r.gelaende);
   assert.equal(r.hinweise.length, 1);
-  assert.match(r.hinweise[0], /^Häuser, Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden/);
+  assert.match(
+    r.hinweise[0],
+    /^Häuser, Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden/
+  );
 });
 
 test('north is up and east is right on either half of the earth', async () => {

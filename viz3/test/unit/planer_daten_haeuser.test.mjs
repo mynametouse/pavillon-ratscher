@@ -275,7 +275,7 @@ test('from the service to houses: the right files, the right places', async () =
   assert.deepEqual(r.hinweise, []);
   assert.equal(r.haeuser.length, m.haeuser.length);
   assert.equal(netz.zahl.anfragen, 3); // the root, one block, one tile
-  assert.match(r.quelle.von, /BKG \(2026\)/);
+  assert.match(r.quelle.von, /BKG 2026/);
   for (const h of m.haeuser) {
     const f = r.haeuser.find(q => q.kennung === h.kennung),
       M = [0, 1].map(k => f.grundriss.reduce((s, p) => s + p[k], 0) / f.grundriss.length);
