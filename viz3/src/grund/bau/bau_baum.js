@@ -34,6 +34,12 @@ export const BAUBAUM = (() => {
 #ifdef USE_INSTANCING_COLOR
   if ( uv.x > 1.5 ) vColor.xyz = color.xyz;
 #endif`;
+  // what the leaves throw from one to the next falls on the boughs among them as well (garden/baum_licht.js lights only the leaves that way): no black wood in the shade
+  const ABGLANZ = `#include <lights_fragment_end>
+  reflectedLight.indirectDiffuse *= 1.8;
+#if NUM_DIR_LIGHTS > 0
+  reflectedLight.indirectDiffuse += directionalLights[ 0 ].color * diffuseColor.rgb * vec3( 0.1, 0.11, 0.08 ) * RECIPROCAL_PI;
+#endif`;
   const STOFFE = {
     // laub:<kind>, laub:<kind>:fern (the trees round about: wood and leaves in one mesh), laub:putz (blossom and fruit)
     laub: {
@@ -71,12 +77,19 @@ export const BAUBAUM = (() => {
             normalMap: B('normal'),
             roughnessMap: B('roughness'),
             aoMap: B('ao'),
+            aoMapIntensity: 0.6,
             roughness: 1,
             envMapIntensity: 1.1,
             vertexColors: true,
           })
         );
         m.color.set(ton);
+        const holz = m.onBeforeCompile;
+        m.onBeforeCompile = (sh, r) => {
+          holz.call(m, sh, r);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', ABGLANZ);
+        };
+        m.customProgramCacheKey = () => 'laub, ab, ast, abglanz';
         return m;
       },
     },
@@ -85,6 +98,7 @@ export const BAUBAUM = (() => {
   function neu({ THREE, S, hoehe, paket }) {
     const SATZ = new Map(), // kind → its set: materials, shapes with draw ranges of their own, the trees that wear them
       TIEFE = new Map(),
+      NETZE = [],
       EINS = new THREE.InstancedBufferAttribute(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 16),
       HELL = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3),
       zahlen = { einzeln: 0, viele: 0, dreiecke: 0, ms: 0, arten: [] };
@@ -140,6 +154,13 @@ export const BAUBAUM = (() => {
         t = los(x, y, 3) * 2 - 1;
       return [h * (1 + 0.1 * t), h * (1 + 0.03 * t), h * (1 - 0.14 * t)];
     };
+    // where its foot stands: a little in the ground, on a slope as deep as the lower side of its trunk
+    const fuss = (x, y, h) => {
+      const f = 0.025 * h;
+      return (
+        Math.min(hoehe(x, y), hoehe(x - f, y), hoehe(x + f, y), hoehe(x, y - f), hoehe(x, y + f)) - 0.03 - 0.004 * h
+      );
+    };
     // n trees with places of their own, or (n = 0) the one whose place is that of its parent
     function mesh(geo, stoff, n = 0) {
       const m = new THREE.InstancedMesh(geo, stoff, 1);
@@ -147,6 +168,7 @@ export const BAUBAUM = (() => {
       m.count = n || 1;
       m.userData.geteilt = true; // (its shape is not its own: bau.js leaves it alone)
       m.receiveShadow = true;
+      NETZE.push(m);
       return m;
     }
 
@@ -198,7 +220,7 @@ export const BAUBAUM = (() => {
         neig = (0.2 + 0.8 * los(x, y, 2)) * (h > 9 ? 0.03 : 0.05);
       baum.name = d.id || art;
       baum.userData.art = art;
-      baum.position.set(x, hoehe(x, y) - 0.03, -y);
+      baum.position.set(x, fuss(x, y, h), -y);
       // no tree stands like a post, none is turned as the next (garden/trees.js flushTreeInst)
       baum.quaternion
         .setFromAxisAngle(new THREE.Vector3(Math.cos(w0), 0, Math.sin(w0)), neig)
@@ -301,7 +323,7 @@ export const BAUBAUM = (() => {
             farbe = (m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(W.length * 3), 3));
           W.forEach((d, i) => {
             const { r, h } = BAUBAUMREIN.masse(d, d.a);
-            M.compose(P.set(d.x, hoehe(d.x, d.y) - 0.03, -d.y), Q.setFromAxisAngle(AUF, los(d.x, d.y, 4) * 6.283), V.set(r / K.R, h / K.H, r / K.R)); // prettier-ignore
+            M.compose(P.set(d.x, fuss(d.x, d.y, h), -d.y), Q.setFromAxisAngle(AUF, los(d.x, d.y, 4) * 6.283), V.set(r / K.R, h / K.H, r / K.R)); // prettier-ignore
             M.toArray(m.instanceMatrix.array, i * 16);
           });
           m.computeBoundingSphere();
@@ -341,8 +363,9 @@ export const BAUBAUM = (() => {
         weg = true;
         for (const g of SATZ.values())
           for (const q of [...g.geos, ...Object.values(g.putz).flatMap(p => p.geo)]) q.dispose();
-        for (const m of TIEFE.values()) m.dispose();
+        for (const m of [...NETZE, ...TIEFE.values()]) m.dispose();
         SATZ.clear();
+        NETZE.length = 0;
       },
     };
   }
