@@ -23,6 +23,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
 export const HAEUSER = (() => {
   const WURZEL = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_3857_null.json',
     QUELLE = { was: 'Häuser und Dächer', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de/produkte-und-dienste/3d/' }; // prettier-ignore
@@ -880,17 +881,17 @@ export const HAEUSER = (() => {
   }
   async function hole({ ort }, { netz, radius = 120, meldung = () => {}, stand } = {}) {
     const hinweise = [],
-      leer = satz => ({ haeuser: [], quelle: null, hinweise: [satz] });
+      leer = () => ({ haeuser: [], quelle: null, hinweise: [T('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.')] }); // prettier-ignore
     const [e, n] = GRUNDGEO.merc(ort.lon, ort.lat),
       r = radius * GRUNDGEO.streckung(ort.lat),
       q = [e - r, e + r, n - r, n + r];
     let K;
     try {
-      meldung('Häuser suchen', 0.1);
+      meldung(T('Häuser suchen'), 0.1);
       K = await suche(netz, WURZEL, q);
     } catch (f) {
       if (f.art === 'abbruch') throw f;
-      return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
+      return leer();
     }
     const nach = new Map();
     let fertig = 0,
@@ -904,11 +905,11 @@ export const HAEUSER = (() => {
           if (f.art === 'abbruch') throw f;
           schlecht++;
         }
-        meldung('Häuser laden', 0.2 + (0.7 * ++fertig) / K.length);
+        meldung(T('Häuser laden'), 0.2 + (0.7 * ++fertig) / K.length);
       })
     );
-    if (schlecht && schlecht === K.length) return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
-    if (schlecht) hinweise.push('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.');
+    if (schlecht && schlecht === K.length) return leer();
+    if (schlecht) hinweise.push(T('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.'));
     const haeuser = [];
     for (const H of nach.values()) {
       const w = funktion(H.zweck);

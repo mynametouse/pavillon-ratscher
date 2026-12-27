@@ -227,3 +227,75 @@ test('a wall around a basin is its rim, not a wall to look over', () => {
   ])
     assert.equal(PASSEND.amWasser(d, [becken]), d);
 });
+
+test('water with a wall along its whole rim is a basin, also where the border cuts it', () => {
+  const rand = { typ: 'mauer', linie: [[-6.3, -4.3], [6.3, -4.3], [6.3, 4.3], [-6.3, 4.3], [-6.3, -4.3]] }, // prettier-ignore
+    teich = { typ: 'wasser', art: 'teich', umriss: [[-6, -4], [6, -4], [6, 4], [-6, 4]] }, // prettier-ignore
+    grenze = [[0, -20], [30, -20], [30, 20], [0, 20]], // prettier-ignore
+    halb = { ...teich, umriss: [[0, -4], [6, -4], [6, 4], [0, 4]] }; // prettier-ignore
+  assert.equal(PASSEND.gefasst(teich, [rand], grenze).art, 'becken');
+  assert.equal(PASSEND.gefasst(halb, [rand], grenze).art, 'becken');
+  // a wall on one side, none at all, a river: as it was
+  assert.equal(PASSEND.gefasst(teich, [{ typ: 'mauer', linie: rand.linie.slice(0, 2) }], grenze), teich);
+  assert.equal(PASSEND.gefasst(teich, [], grenze), teich);
+  const fluss = { ...teich, art: 'fluss' };
+  assert.equal(PASSEND.gefasst(fluss, [rand], grenze), fluss);
+});
+
+// (public places: the botanical garden of Cape Town, the palace garden of Vienna, Central Park)
+const FERN = [
+  { lat: -33.9877, lon: 18.4326, land: 'ZA' },
+  { lat: 48.1845, lon: 16.3119, land: 'AT' },
+  { lat: 40.7812, lon: -73.9665, land: 'US' },
+];
+const haeuserVon = r => [...r.bestand.filter(d => d.typ === 'haus'), ...r.umgebung.haeuser];
+
+test('abroad nobody asks the German services, and OpenStreetMap has the houses', async () => {
+  for (const ort of FERN) {
+    const m = MUSTER.ort(ort),
+      gefragt = new Set(),
+      r = await hole(m, { holen: (url, o) => (gefragt.add(new URL(url).host), m.holen(url, o)) });
+    assert.deepEqual([...gefragt].sort(), ['overpass.private.coffee', 'tiles.mapterhorn.com'], ort.land);
+    assert.equal(haeuserVon(r).length, m.haeuser.length, ort.land);
+    assert.equal(r.bestand.filter(d => d.typ === 'haus').length, 2, ort.land);
+    assert.deepEqual(r.quellen.map(q => q.was), ['Gelände', 'Häuser, Bäume, Hecken, Zäune, Wege'], ort.land); // prettier-ignore
+  }
+});
+
+test('abroad it says how many heights are guessed; near the German border both sides are asked', async () => {
+  const m = MUSTER.ort(FERN[0]);
+  assert.deepEqual((await hole(m)).hinweise, ['Bei 4 von 9 Häusern steht in OpenStreetMap keine Höhe, sie ist nach der Größe geschätzt.']); // prettier-ignore
+  const n = MUSTER.ort({ lat: 47.5617, lon: 7.602, land: 'CH' }), // (Basel, on the Rhine: a kilometre and a half from Weil)
+    gefragt = new Set();
+  await hole(n, { holen: (url, o) => (gefragt.add(new URL(url).host), n.holen(url, o)) });
+  assert.ok(gefragt.has('sgx.geodatenzentrum.de'));
+});
+
+test('abroad without OpenStreetMap: the sentence names the houses, too', async () => {
+  const m = MUSTER.ort(FERN[1]);
+  m.aus.add('overpass.private.coffee').add('ovp.dresel.systems');
+  const r = await hole(m);
+  assert.equal(haeuserVon(r).length, 0);
+  assert.ok(r.gelaende);
+  assert.equal(r.hinweise.length, 1);
+  assert.match(r.hinweise[0], /^Häuser, Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden/);
+});
+
+test('north is up and east is right on either half of the earth', async () => {
+  for (const ort of FERN) {
+    const m = MUSTER.ort(ort),
+      r = await hole(m),
+      g = GRUND.lies(DATEN.paket({ id: 'fern', name: 'Fern', ort: m.ort, grenze: m.grenze }, r)),
+      H = GRUND.hoehe(g.paket),
+      mitte = P => [0, 1].map(k => P.reduce((s, q) => s + q[k], 0) / P.length);
+    assert.deepEqual([g.fehler, g.hinweise], [[], []]);
+    for (const [x, y] of [[0, 0], [12, 20], [-11, -24], [90, -60]]) nah(r.hoehe + H(x, y), m.hoehe(x, y), Math.abs(x) > 40 ? 0.6 : 0.12, ort.land + ' ground ' + x); // prettier-ignore
+    m.haeuser.forEach((d, i) => {
+      const f = haeuserVon(r).find(b => Math.hypot(mitte(b.grundriss)[0] - d.x, mitte(b.grundriss)[1] - d.y) < 0.5);
+      assert.ok(f, ort.land + ' ' + d.kennung);
+      if (i > 4) return assert.equal(f.hoeheGeschaetzt, true);
+      assert.equal(f.dach, d.art);
+      nah(r.hoehe + H(...mitte(f.grundriss)) + f.first, Math.min(...f.grundriss.map(q => m.hoehe(...q))) + d.first, 0.25, d.kennung + ' ridge'); // prettier-ignore
+    });
+  }
+});

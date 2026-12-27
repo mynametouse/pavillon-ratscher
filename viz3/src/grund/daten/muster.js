@@ -1,7 +1,8 @@
 // ===================== planer: a made-up place that answers like the open services (MUSTER, pure) =====================
 // For tests and for trying things without a network: houses, ground, ways, water and trees nobody lives in, given out in the services' own forms, so that the loaders
 // go the whole way they go with real data.
-//   const m = MUSTER.ort({ lat, lon })       m.holen(url, options): a stand-in for fetch, null-safe: what it does not know is a 404       m.aus: Set of hosts that are down
+//   const m = MUSTER.ort({ lat, lon, land = 'DE' })       m.holen(url, options): a stand-in for fetch, null-safe: what it does not know is a 404       m.aus: Set of hosts that are
+//     down. land: anything but 'DE' has its houses in OpenStreetMap
 //   m.grenze, m.haeuser, m.hoehe(x, y)       what it is made of (metres around the place, m above the sea)
 //   MUSTER.koerper({ art, w, d, traufe, first, az, x, y }) → { dach: [face …], wand: [face …], grundriss }     a house as faces [[x, y, z] …]; w along its ridge
 //   MUSTER.b3dm([{ kennung, zweck, dach, wand }], nullpunkt) → bytes     faces [[e, n, h] …] in Web Mercator and metres
@@ -194,7 +195,7 @@ export const MUSTER = (() => {
 
   // ---------------- the place ----------------
   function ort(wo) {
-    const { lat, lon } = wo;
+    const { lat, lon, land = 'DE' } = wo;
     // a gentle slope to the south with a hollow the brook runs in; 214 m above the sea
     const bach = x => -34 - 0.06 * x + 3 * Math.sin(x / 22);
     const hoehe = (x, y) =>
@@ -269,6 +270,12 @@ export const MUSTER = (() => {
       }); // prettier-ignore
     }
     // ---- OpenStreetMap
+    // (in Germany the official services have the houses; elsewhere they are drawn here, some with their heights and roofs, some without, as it is in life)
+    const DACHWORT = { sattel: 'gabled', pult: 'skillion', walm: 'hipped', krueppelwalm: 'half-hipped', flach: 'flat' },
+      gebaeude = (h, i) => ({
+        building: h.w * h.d > 150 ? 'barn' : h.w * h.d > 60 ? 'house' : 'garage',
+        ...(i < 5 ? { 'roof:shape': DACHWORT[h.art], height: h.first.toFixed(1), 'roof:height': (h.first - h.traufe).toFixed(1) } : {}), // prettier-ignore
+      });
     const osm = () => {
       let id = 1;
       const punkte = L => linie(L).map(([l, b]) => ({ lat: b, lon: l })),
@@ -282,6 +289,7 @@ export const MUSTER = (() => {
           weg(gartenweg, { highway: 'footway', width: '1.2', surface: 'paving_stones' }),
           weg(hecke.map(p => [p[0] + 0.3, p[1]]), { barrier: 'hedge', height: '1.6' }),
           weg(zaun, { barrier: 'fence', fence_type: 'wood' }),
+          ...(land === 'DE' ? [] : haeuser).map((h, i) => weg([...koerper(h).grundriss, koerper(h).grundriss[0]], gebaeude(h, i))),
         ],
       }); // prettier-ignore
     };
@@ -311,7 +319,16 @@ export const MUSTER = (() => {
       if (/api.interpreter$/.test(url)) return antwort(osm());
       return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
     }
-    return { ort: { lat, lon, land: 'DE', bundesland: 'BB' }, grenze, haeuser, baeume, hoehe, bach, holen, aus };
+    return {
+      ort: { lat, lon, land, ...(land === 'DE' ? { bundesland: 'BB' } : {}) },
+      grenze,
+      haeuser,
+      baeume,
+      hoehe,
+      bach,
+      holen,
+      aus,
+    };
   }
   return { ort, koerper, dreiecke, b3dm, png, entziffere };
 })();
