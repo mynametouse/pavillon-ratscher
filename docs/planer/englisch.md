@@ -1,0 +1,47 @@
+# Englisch: die zweite Sprache (`viz3/src/grund/sprache/`)
+
+Das Programm bleibt deutsch: Es denkt, vergleicht und speichert deutsch. In Englisch übersetzt eine Schicht über der Seite jeden Text auf dem Weg zum Bildschirm, bevor der Browser ihn zeichnet.
+Niemand muss dafür etwas an seinen Dateien ändern. Der deutsche Satz ist der Schlüssel, Lücken heißen `{0}` oder wie in `T('…')`.
+
+- **Umschalten:** Knopf „English“ im Kopf der kleinen Seiten und im Menü (☰) des 3D-Gartens, ohne Neuladen, hin und zurück. Oder `?sprache=en`. Gemerkt unter `gp-sprache`. Ohne Wahl gilt immer Deutsch, egal was der Browser spricht.
+- **Deutsch kostet nichts:** 18 kB Programm im Kopf jeder Seite, keine Tabelle, kein Beobachter. Englisch lädt eine kleine Tabelle (12 kB gepackt), der 3D-Garten dazu eine große (rund 700 kB gepackt).
+
+| Datei | Aufgabe |
+|---|---|
+| `sprache/uebersetzer.js` UEBERSETZER | rein: Text → Englisch. Ganzer Satz, Satz mit Lücken, sonst zerlegt (Sätze, Punkte, Kommas, „und“, Artikel); Zahlen, Datum, Uhrzeit, Euro englisch |
+| `sprache/sprache.js` SPRACHE | die Schicht: Texte, `title`, `placeholder` …, Auswahllisten, Schrift in Bildern (canvas), Rückfragen, Druckfenster, Textdateien, Zwischenablage; der Knopf |
+| `sprache/en/*.json` | die Tabellen, ein Satz je Zeile, in der Reihenfolge des Programms (`klein`: die kleinen Seiten) |
+| `viz3/extra/planer-englisch/` | Werkzeuge: `sammeln.mjs` (welche Sätze gibt es, welche fehlen), `einpflegen.mjs` (Übersetztes aufnehmen), `bauen.mjs` (vom Bauen gerufen), `ohne.json` (sieht niemand) |
+| `viz3/planer/naht_englisch.py` | Platz für den Knopf im Menü des 3D-Gartens |
+
+## Neue Sätze nachziehen
+
+```bash
+bash viz3/planer/bauen.sh viz3/dist/planer
+node --no-warnings viz3/extra/planer-englisch/sammeln.mjs                     # wie viele fehlen, je Datei
+node --no-warnings viz3/extra/planer-englisch/sammeln.mjs --teile /tmp/blatt  # Arbeitsblätter: Nummer TAB Deutsch TAB was in die Lücken kommt
+# /tmp/blatt/<name>.tsv schreiben: Nummer TAB Englisch („-“: sieht niemand)
+node --no-warnings viz3/extra/planer-englisch/einpflegen.mjs /tmp/blatt       # prüft Lücken und Marken, sortiert ein
+```
+
+Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`. Ein Satz ohne Englisch bleibt auf Deutsch stehen und liegt in `SPRACHE.offen`. Britische Schreibweise, einfach und freundlich, Pflanzen mit dem üblichen britischen Namen.
+
+## Für andere Pakete
+
+- Nicht übersetzen (Namen, die jemand gewählt hat): `translate="no"` am Element. Straßennamen auf der Karte bleiben von selbst.
+- Text, der in ein Eingabefeld geschrieben wird: `window.SPRACHE ? SPRACHE.u(text) : text`. Felder fasst die Schicht nicht an.
+- Nach dem Umschalten kommt am Fenster das Ereignis `sprache` (für Bilder mit Schrift, die neu gemalt werden müssen).
+- Zwei Wörter, ein Schlüssel: „Schwalbenschwanz“ ist Falter und Holzverbindung. Dann im deutschen Satz genauer werden.
+
+## Testen
+
+```bash
+node --no-warnings --test viz3/test/unit/planer_englisch.test.mjs
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_englisch planer_englisch_3d:weg
+```
+
+`planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40.
+
+## Fehlt
+
+Eigene Maße und Währung für Länder außerhalb Deutschlands (heute Meter und Euro), Stimmen (sprechen deutsch).

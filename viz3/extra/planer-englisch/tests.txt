@@ -1,0 +1,4 @@
+# Browser-Tests für den Zweig planer/englisch (läuft statt viz3/planer/tests.txt)
+#website
+planer_englisch
+planer_englisch_3d
