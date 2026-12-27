@@ -96,6 +96,14 @@ with lib.browser() as b:
       return { drin: j, weg: Math.hypot(-3 - q.x, -15.5 - q.y), neben: Math.abs((zu - q.yaw + 900) % 360 - 180) }; }""")
     ck('„Genießen“ begins in the garden, a few steps before what is planned, looking at it', Z['drin'] and 2 < Z['weg'] < 16 and Z['neben'] < 50, json.dumps(Z))
 
+    # --- „Genießen“ clicked while a garden is still being laid: one goes in when it stands, and not at all when something else was clicked in between
+    Z = E('''async () => { const alt = Object.getOwnPropertyDescriptor(GGFERTIG, 'stand'), warte = ms => new Promise(q => setTimeout(q, ms)), W = [], lock = Element.prototype.requestPointerLock; let l = 'x';
+      Element.prototype.requestPointerLock = function () {}; Object.defineProperty(GGFERTIG, 'stand', { configurable: true, get: () => ({ laeuft: l }) });
+      GGGENUSS.start(); await warte(400); W.push(GGGENUSS.an); l = null; await warte(700); W.push(GGGENUSS.an); GGGENUSS.ende();
+      l = 'x'; GGGENUSS.start(); document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); l = null; await warte(700); W.push(GGGENUSS.an); GGGENUSS.ende();
+      Object.defineProperty(GGFERTIG, 'stand', alt); Element.prototype.requestPointerLock = lock; return W; }''')
+    ck('„Genießen“ waits for a garden still being laid', Z == [False, True, False], json.dumps(Z))
+
     # --- „Winter“, and no hour named: by day
     h = E("() => { GGSONNE.jahreszeit('sommer'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17.5 * 60; GGSONNE.jahreszeit('winter'); const h = (CLOCK.t % 1440) / 60; GGSONNE.heute && GGSONNE.heute(); return h; }")
     ck('winter is shown by day', 10 <= h <= 15, str(h))
