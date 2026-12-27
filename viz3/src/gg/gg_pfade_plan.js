@@ -116,8 +116,7 @@ export const GGPFADEPLAN = (() => {
         ...LAGE.nach(7.6, 3),
         1.2
       );
-      if (BUILD.werkstatt && !BUILD.werkstatt.weg)
-        hinzu('werkstatt', 'Werkstatt', 'werk', ...LAGE.nach(-4.3, LAGE.an ? -23.4 : -35.4));
+      if (BUILD.werkstatt && !BUILD.werkstatt.weg) hinzu('werkstatt', 'Werkstatt', 'werk', ...LAGE.nach(-4.3, -35.4));
       for (const d of safe(() => GBBEST.dinge(), [])) {
         if (!d || d.weg || d.fehlt || !d.r) continue;
         const F = GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]);

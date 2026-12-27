@@ -26,6 +26,7 @@ auf der ersten Handzeichnung. Seit V19u folgte der Bach östlich vom Tor der ech
 | Waschhaus bis Böschung | | 6 m mehr |
 | Tiefe des Grabens | 1,5 m | 0,8 m (Wasser bei −0,65 m) |
 | Tor | 12 m daneben | an der Überfahrt |
+| Unterstand der Werkstatt | am Südzaun | am Südzaun (22. bis 27.12.2026 stand er 12 m davor, `echt.werkstatt` war [0, 12]; seit V51 [0, 0]) |
 | zweite Überfahrt 13 m weiter östlich | fehlte | zwei Fahrspuren (K2) |
 | Ronalds lange Scheune, zwei Dächer auf seiner Wiese | fehlten | da |
 | Sonne und Schatten | 20,5° falsch | richtig |

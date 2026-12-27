@@ -8,7 +8,7 @@ Die 44 Vorschläge vom selben Morgen standen nur als Tabelle in einem Dokument. 
 ## Was man sieht
 
 - **Liste** mit Bildern in fünf Kapiteln, oben „Alles zusammen“. 14 Vorschläge (von den 44 alle, die man im Garten sehen kann).
-- **Seite je Vorschlag:** Ausführungen zum Umschalten (Garage daneben, mit Durchgang, dahinter; sechs Ideen für die Platte; drei Farben), zwei bis vier Blicke („Von oben“, „Zu Fuß“ …), „So ist es heute“ als Vergleich, was es bringt, Kosten,
+- **Seite je Vorschlag:** Ausführungen zum Umschalten (Garage daneben, mit Durchgang, seit V51 als Flügel statt dahinter; sechs Ideen für die Platte; drei Farben), zwei bis vier Blicke („Von oben“, „Zu Fuß“ …), „So ist es heute“ als Vergleich, was es bringt, Kosten,
   Arbeit, worauf zu achten ist. Mit ‹ › blättert man weiter.
 - **Licht:** Die Bank für den Sonnenuntergang erscheint im Abendlicht mit drei Linien (21. Juni, 23. September, 21. Dezember), der Regenplatz im Regen, die Laternen um 21:45 Uhr, der Winterabend mit Schnee und Feuer.
 - **Zu Fuß** sieht man mit eigenen Augen, niemand steht im Bild. Danach gilt wieder die Sicht von vorher.

@@ -195,7 +195,8 @@ export const GPLAY = (() => {
     return L.side * L.travel * k;
   };
   // a leaf is there in the phases of its garage (the old one in phase 0, the one at the south end from phase 1)
-  const leafOn = L => PHASE >= L.gar.ph[0] && PHASE < L.gar.ph[1] && !(GARAGE.off && L.gar === ALT);
+  const leafOn = L =>
+    PHASE >= L.gar.ph[0] && PHASE < L.gar.ph[1] && !((GARAGE.off || GARAGE.angedockt) && L.gar === ALT);
   const unit = v => {
     const n = Math.hypot(v[0], v[1]) || 1;
     return [v[0] / n, v[1] / n];

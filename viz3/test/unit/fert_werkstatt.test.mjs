@@ -57,10 +57,44 @@ test('jede Werkstatt hat jeden Platz des Films, und zwar in einem ihrer Räume',
     }
   }
 });
+// v51 (Falko, 27.12.2026: „Außerdem ist die angedockte garage mit satteldach bei einer werkstatt mit pultdach sowie anderen dachformen der werkstatt an vielen stellen luftoffen wodurch die
+// warme luft des werkstattofens verfliegen würde.“)
+test('v51: wo ein Ofen steht, bleibt die Wärme drin – keine offene Seite, keine Fuge, und in die Garage geht es durch einen Rahmen', () => {
+  for (const c of FAELLE) {
+    const ofen = FWERKST.lageVon(c.W, c.st).ofen;
+    if (!ofen) continue;
+    const R = FWERKST.raeume(c.W),
+      in_ = Object.keys(R).find(k => drin([ofen[0] - 0.1, ofen[0] + 0.1, ofen[1] - 0.1, ofen[1] + 0.1], R[k]));
+    assert.ok(/^(Halle|Garage)/.test(in_), `${c.name}: der Ofen steht in ${in_}`);
+    // (in the garage: it keeps its own two leaves)
+    if (/^Garage/.test(in_)) {
+      assert.equal(FWERKST.durch(c.W), false, c.name);
+      continue;
+    }
+    const H = c.W.bau.find(b => Math.abs(ofen[0] - b.m[0]) < b.o.w / 2 && Math.abs(ofen[1] - b.m[1]) < b.o.d / 2),
+      L = GBBAU.build('werkschuppen', H.o).facts.luft;
+    assert.equal(L.alle, 0, `${c.name}: offen sind ${JSON.stringify(L)}`);
+    if (!FWERKST.durch(c.W)) continue;
+    // the gate of the garage stands before the way through, a hand's breadth from the wall: the frame reaches over
+    const G = c.W.garage,
+      spalt = G[0] - 2 - (H.m[0] + H.o.w / 2);
+    assert.equal(G[2], 270, c.name + ': ihr Tor schaut zur Halle');
+    assert.ok(Math.abs(G[1] - H.m[1]) < 0.01, `${c.name}: Tor und Durchgang um ${G[1] - H.m[1]} m versetzt`);
+    assert.ok(spalt > 0.05 && spalt < 0.17, `${c.name}: ${spalt.toFixed(2)} m zwischen den Wänden`);
+  }
+});
 test('nichts steht in etwas anderem, auch nicht in einer Wand', () => {
+  // (v51, Falko: „teilweise überlappen sich in den filmen auch immernoch maschinen“ – what stands outside as well: generator, barrow, the mower that has left the garage, the pallet with
+  // the wood at the fence)
+  const DRAUSSEN = { aggregat: [0.4, 0.4], karre: [0.45, 0.75] },
+    HOLZ = [-9.75, -7.65, -40.6, -38.5];
   for (const c of FAELLE) {
     const O = orte(c),
+      L = FWERKST.lageVon(c.W, c.st),
       WAND = FWERKST.waende(c.W);
+    for (const [k, [b, t]] of Object.entries(DRAUSSEN))
+      if (L[k]) O.push({ id: k, M: [L[k][2] % 180 ? [L[k][0] - t, L[k][0] + t, L[k][1] - b, L[k][1] + b, 1] : [L[k][0] - b, L[k][0] + b, L[k][1] - t, L[k][1] + t, 1]] }); // prettier-ignore
+    O.push({ id: 'maeher', M: [[...FWERKST.maeher(c.W), 1]] }, { id: 'holz', M: [[...HOLZ, 1]] });
     for (const [i, a] of O.entries()) {
       for (const r of a.M) for (const w of WAND) assert.ok(ueber(r, w) < 0.09, `${c.name}: ${a.id} in der Wand ${w}`);
       for (const b of O.slice(i + 1)) {

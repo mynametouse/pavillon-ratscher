@@ -9,7 +9,7 @@ import { bldEigen, bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/
 import { STREAM } from '../garden/stream_geo.js';
 import { dirFromAz, placeSun, S0, setSunDir, sun, sunC } from '../garden/env.js';
 import { KERN } from '../core/kern.js';
-import { FENCE_DEFAULT, FENCE_KINDS, FENCES, mkFence, rmFence } from '../garden/fences.js';
+import { FENCE_KINDS, FENCE_SUED, FENCES, FENCES_DEFAULT, mkFence, rmFence } from '../garden/fences.js';
 import { TREEG } from '../garden/trees.js';
 import { footHideApply, inPoly } from '../garden/grass.js';
 import { giApply } from '../render/render.js';
@@ -112,7 +112,9 @@ export const SITEPLAN = (() => {
         B = { dx: B0.dx - h.dx, dy: B0.dy - h.dy, da: B0.da - h.da };
       if (r2(B.dx) || r2(B.dy) || r2(B.da)) bld[k] = { dx: r2(B.dx), dy: r2(B.dy), da: r2(B.da) };
     }
-    const isDef = FENCES.length === 1 && FENCES[0].builtin && sameSpec(fenceSpec(FENCES[0]), FENCE_DEFAULT);
+    const isDef =
+      FENCES.length === FENCES_DEFAULT.length &&
+      FENCES.every((f, i) => f.builtin && sameSpec(fenceSpec(f), FENCES_DEFAULT[i]));
     const st = { v: 1, bld, fences: isDef ? null : FENCES.map(fenceSpec) };
     // garten-richtig (V20v): the trees of today put right belong to the plan of the site (gbau/gb_bestand.js keeps and applies
     // them, garden/heute_frueh.js: the format) – before that module is there, what this browser has stored
@@ -194,6 +196,11 @@ export const SITEPLAN = (() => {
           f => f && typeof f === 'object' && Array.isArray(f.pts) && f.pts.length >= 2 && f.pts.every(okPt)
         )
       : null;
+    // v51: a plan with fences of its own from before there was one in the south gets it too, unless something runs there already
+    if (fences && st.zaunSued && FENCE_SUED) {
+      const da = p => FENCE_SUED.pts.slice(0, -1).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 2.5);
+      if (!fences.some(f => f.pts.some(da))) fences.push(FENCE_SUED);
+    }
     // garten-bestand: the plan of the site under a draft's changes – they are taken back first and laid on again after
     const gbbest = window.GBBEST ? GBBEST.zurueck() : null;
     for (const k of BKEYS) {
@@ -205,7 +212,7 @@ export const SITEPLAN = (() => {
         z = [h.dx + n(q.dx), h.dy + n(q.dy), h.da + n(q.da)];
       if (B.dx !== z[0] || B.dy !== z[1] || B.da !== z[2]) moveBld(k, z[0], z[1], z[2]);
     }
-    const want = fences || [FENCE_DEFAULT], // an empty list is a plan without fences
+    const want = fences || FENCES_DEFAULT, // an empty list is a plan without fences
       have = FENCES.map(fenceSpec);
     if (JSON.stringify(have) !== JSON.stringify(want.map(fenceSpec))) {
       S.fsel = null;

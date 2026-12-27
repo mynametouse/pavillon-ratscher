@@ -4,7 +4,9 @@
 // budget, the step-by-step plan and the booklet know them); here come the four sides – open, boards, plywood, a band of windows, a sliding gate –, sheets
 // that let the light in and the floor a machine stands on. The parts are named and belong to phase 6 (sides) and 7 (floor), so watching it being built works.
 //   o.zu        the sides at one tap: 'heute' (as it stands today: back and one end closed), 'dach', 'drei' (front open), 'rund' (gate in front), 'einzeln'
-//   o.sv sr sh sl   each side with 'einzeln': 'offen' | 'bretter' | 'platten' | 'fenster' | 'tor' (front and back only)
+//   o.sv sr sh sl   each side with 'einzeln': 'offen' | 'bretter' | 'platten' | 'fenster' | 'tor' (front and back only) | 'durch' (ends only: a wall with a way through to the room beside it)
+//   o.fugen     'luftig' | 'dicht': v51 (Falko, 27.12.2026: „… ist die angedockte garage … an vielen stellen luftoffen wodurch die warme luft des werkstattofens verfliegen würde“): the walls go on
+//               up between the rafters, a base sheet closes them at the ground, brushes close the gate; the way through has a frame that reaches to the wall beside it
 //   o.licht     clear sheets in the roof: 'keine' | 'eins' | 'halb' (every third field) | 'ganz'            o.boden   'kies' | 'platten' | 'beton'
 // Frame as everywhere: x along the front (−w/2 … w/2), y the depth, the front at +d/2.
 export const WERKBAU2 = (() => {
@@ -27,6 +29,7 @@ export const WERKBAU2 = (() => {
       ['fenster', 'Fensterband'],
     ],
     TOR = [['tor', 'Schiebetor']],
+    DURCH = [['durch', 'Durchgang', 'Bretter, in der Mitte offen zum Raum daneben']],
     einzeln = o => o.zu === 'einzeln';
   const WAHL = [
     W('zu', 'Wände', 'heute', [
@@ -38,8 +41,18 @@ export const WERKBAU2 = (() => {
     ]),
     W('sv', 'Vorn', 'offen', [...ART, ...TOR], einzeln),
     W('sh', 'Hinten', 'platten', [...ART, ...TOR], einzeln),
-    W('sl', 'Links', 'platten', ART, einzeln),
-    W('sr', 'Rechts', 'offen', ART, einzeln),
+    W('sl', 'Links', 'platten', [...ART, ...DURCH], einzeln),
+    W('sr', 'Rechts', 'offen', [...ART, ...DURCH], einzeln),
+    W(
+      'fugen',
+      'Fugen',
+      'luftig',
+      [
+        ['luftig', 'luftig', 'unten und an der Traufe bleibt Luft'],
+        ['dicht', 'dicht', 'für einen Ofen: Sockel, Traufe und Tor geschlossen'],
+      ],
+      o => geschlossen(o) > 2
+    ),
     W('licht', 'Lichtplatten', 'keine', [
       ['keine', 'keine'],
       ['eins', 'ein Feld', 'über der Mitte'],
@@ -95,6 +108,29 @@ export const WERKBAU2 = (() => {
   ];
   const geschlossen = o => Object.keys(SEITEN).filter(k => o[k] !== 'offen').length;
 
+  // v51: the way through at an end of the hall: its width and height, how far its frame reaches out (the old garage stands 15 cm beside the hall: fert/fert_werkstatt.js)
+  const DURCHGANG = { b: 2.5, h: 2.05, vor: 0.17 };
+  const durchgang = o => Math.min(DURCHGANG.b, o.d - 0.9);
+  // v51: where the air goes through, in square metres: { side: m², alle }. zu: is there a room behind the way through (the garage beside it) that is closed itself?
+  function luft(o, hoch, sparren = 0.12, zu = true) {
+    const L = { alle: 0 };
+    for (const [key, k] of Object.entries(SEITEN)) {
+      const l = k === 'v' || k === 'h' ? o.w : o.d,
+        h = hoch(k),
+        b = durchgang(o),
+        art = o[key],
+        dicht = o.fugen === 'dicht';
+      let m2 = 0;
+      if (art === 'offen') m2 = l * h;
+      else {
+        if (!dicht) m2 = l * 0.04 + l * sparren + (art === 'tor' ? 0.35 : 0);
+        if (art === 'durch' && !zu) m2 += b * DURCHGANG.h;
+      }
+      L[key] = Math.round(m2 * 100) / 100;
+      L.alle = Math.round((L.alle + m2) * 100) / 100;
+    }
+    return L;
+  }
   // what comes to the posts, the beams and the roof of gb_bau.js offen (K its kit, B what it handed back: RF the roof's faces, R how it lies)
   function dazu(K, T0, o, B) {
     const hw = o.w / 2,
@@ -112,7 +148,12 @@ export const WERKBAU2 = (() => {
       k === 'v' || k === 'h' ? U(laengs ? (k === 'v' ? hd : -hd) : a) : U(laengs ? a : k === 'r' ? hw : -hw);
     const balken = B.zE - 0.14; // the underside of the beams on the posts where the roof is not a slope
     const fass = o.wand === 'deckel' ? 'fassV' : 'fassH',
-      faser = o.wand === 'deckel' ? 'z' : null;
+      faser = o.wand === 'deckel' ? 'z' : null,
+      dicht = o.fugen === 'dicht',
+      // (v51: up to the boards of the roof, not only to the underside of the rafters)
+      auf = dicht ? B.RF.sparren - 0.002 : 0,
+      unten = dicht ? 0.02 : 0.04;
+    let fuge = 0; // metres of what closes the joints
     const m2 = { bretter: 0, platten: 0, glas: 0 };
     let stiele = 0,
       stielL = 0,
@@ -127,10 +168,10 @@ export const WERKBAU2 = (() => {
       else K.box(m, lo, hi, a0, a1, z0, z1, g || 'y', x);
     };
     // a sheet of side k whose upper edge follows the roof
-    const blatt = (m, k, a0, a1, p, q, z0, x) => {
+    const blatt = (m, k, a0, a1, p, q, z0, x, mehr = 0) => {
       const knick = !laengs === (k === 'v' || k === 'h') && B.R.kind === 'sattel' && a0 < -0.01 && a1 > 0.01,
         A = knick ? [a0, 0, a1] : [a0, a1],
-        z = A.map(a => oben(k, a));
+        z = A.map(a => oben(k, a) + mehr);
       if (A.length === 2 && Math.abs(z[0] - z[1]) < 1e-4) return void kasten(m, k, a0, a1, p, q, z0, z[0], x && x.g, x);
       const t = k === 'v' ? hd : k === 'h' ? -hd : k === 'r' ? hw : -hw,
         s = k === 'v' || k === 'r' ? -1 : 1;
@@ -173,6 +214,10 @@ export const WERKBAU2 = (() => {
           bis = P[i + 1] - ps / 2;
         tor = { a0: von, a1: bis, h: Math.min(2.4, oben(k, 0) - 0.2) };
       }
+      if (art === 'durch') {
+        const b = durchgang(o);
+        tor = { a0: -b / 2, a1: b / 2, h: Math.min(DURCHGANG.h, oben(k, 0) - 0.25), durch: true };
+      }
       const imTor = (p, q) => !!tor && q > tor.a0 + 0.01 && p < tor.a1 - 0.01;
       // sill, studs, a rail at breast height
       for (let i = 0; i + 1 < P.length; i++) {
@@ -182,9 +227,15 @@ export const WERKBAU2 = (() => {
           X = Array.from({ length: n + 1 }, (_, j) => p + ((q - p) * j) / n);
         if (!(tor && P.length > 2 && imTor(p, q))) {
           K.teil('Schwelle', k);
-          const e = tor && P.length === 2 ? tor.a0 : q;
-          kasten('holz', k, p, e, 0, 0.06, 0.06, 0.12);
-          riegel += e - p;
+          for (const [a, e] of tor && tor.durch
+            ? [
+                [p, tor.a0 - 0.08],
+                [tor.a1 + 0.08, q],
+              ]
+            : [[p, tor && P.length === 2 ? tor.a0 : q]]) {
+            kasten('holz', k, a, e, 0, 0.06, 0.06, 0.12);
+            riegel += e - a;
+          }
         }
         for (let j = 0; j < n; j++) {
           const u = X[j],
@@ -211,6 +262,33 @@ export const WERKBAU2 = (() => {
           stielL = Math.max(stielL, z1 - 0.12);
         }
       }
+      if (tor && tor.durch) {
+        // v51: a post on each side of the way through, a beam over it, and the frame that reaches to the wall of the room beside
+        const z1 = oben(k, tor.a1) - (B.R.kind === 'pult' ? 0.08 : 0.14);
+        K.teil('Stiel', k);
+        for (const [a, e] of [
+          [tor.a0 - 0.08, tor.a0],
+          [tor.a1, tor.a1 + 0.08],
+        ]) {
+          kasten('holz', k, a, e, 0, 0.08, 0.02, z1, 'z');
+          stiele++;
+        }
+        K.teil('Riegel', k);
+        kasten('holz', k, tor.a0, tor.a1, 0, 0.08, tor.h, tor.h + 0.12);
+        riegel += tor.a1 - tor.a0;
+        K.teil('Anschlussbrett', k);
+        const v = -DURCHGANG.vor;
+        kasten('holz', k, tor.a0 - 0.03, tor.a0, v, 0, 0, tor.h + 0.03, 'z');
+        kasten('holz', k, tor.a1, tor.a1 + 0.03, v, 0, 0, tor.h + 0.03, 'z');
+        kasten('holz', k, tor.a0, tor.a1, v, 0, tor.h, tor.h + 0.03);
+        kasten('holz', k, tor.a0, tor.a1, v, 0, -0.01, 0.016);
+        // a strip of rubber all round where it meets the other wall, a sheet over it against the rain
+        K.teil('Dichtleiste', k);
+        kasten('ofen', k, tor.a0 - 0.045, tor.a0 - 0.03, v, v + 0.03, 0, tor.h + 0.045, 'z');
+        kasten('ofen', k, tor.a1 + 0.03, tor.a1 + 0.045, v, v + 0.03, 0, tor.h + 0.045, 'z');
+        kasten('zink', k, tor.a0 - 0.1, tor.a1 + 0.1, v - 0.02, -0.02, tor.h + 0.03, tor.h + 0.036);
+        fuge += tor.a1 - tor.a0 + 2 * tor.h;
+      }
       if (!lang && B.R.kind === 'pult') {
         // the rail along the slope, from beam to beam
         const y0 = -hd + ps / 2 + 0.04,
@@ -235,7 +313,7 @@ export const WERKBAU2 = (() => {
             d = brett ? 0.02 : 0.015;
           K.teil(brett ? 'Schalung' : 'Wandplatte', k);
           if (z1 === undefined) {
-            blatt(m, k, p, q, -d, 0, z0, { g: brett ? faser || (lang ? 'x' : 'y') : null });
+            blatt(m, k, p, q, -d, 0, z0, { g: brett ? faser || (lang ? 'x' : 'y') : null }, auf);
             m2[brett ? 'bretter' : 'platten'] += inhalt(k, p, q, z0);
           } else {
             kasten(m, k, p, q, -d, 0, z0, z1, brett ? faser || (lang ? 'x' : 'y') : null);
@@ -249,7 +327,7 @@ export const WERKBAU2 = (() => {
           f0 = a0 + 0.32,
           f1 = a1 - 0.32,
           n = Math.max(1, Math.round((f1 - f0) / 0.9));
-        haut(e0, e1, 0.04, zu);
+        haut(e0, e1, unten, zu);
         haut(e0, f0, zu, zo);
         haut(f1, e1, zu, zo);
         haut(e0, e1, zo);
@@ -275,11 +353,26 @@ export const WERKBAU2 = (() => {
           'Stück'
         );
       } else if (tor) {
-        haut(e0, tor.a0, 0.04);
-        haut(tor.a1, e1, 0.04);
+        haut(e0, tor.a0, unten);
+        haut(tor.a1, e1, unten);
         haut(tor.a0, tor.a1, tor.h);
-      } else haut(e0, e1, 0.04);
-      if (tor) {
+      } else haut(e0, e1, unten);
+      if (dicht) {
+        // v51: the base sheet before the foot of the boards, into the ground
+        K.teil('Sockelblech', k);
+        for (const [p, q] of tor
+          ? [
+              [e0, tor.a0],
+              [tor.a1, e1],
+            ]
+          : [[e0, e1]]) {
+          if (q - p < 0.05) continue;
+          kasten('zink', k, p, q, -0.026, -0.021, -0.05, 0.09);
+          fuge += q - p;
+        }
+        fuge += a1 - a0; // (the strip under the roof)
+      }
+      if (tor && !tor.durch) {
         const w = tor.a1 - tor.a0 + 0.1,
           s = k === 'v' ? 1 : -1,
           y = s * (hd + 0.065),
@@ -313,6 +406,18 @@ export const WERKBAU2 = (() => {
         });
         for (const x of [0.25, w - 0.25]) put('stahl', x - 0.02, x + 0.02, -0.006, 0.02, h - 0.12, h + 0.06);
         put('ofen', w - 0.13, w - 0.1, 0.012, 0.045, 0.95, 1.2);
+        if (dicht) {
+          // v51: brushes: at the leaf's foot down to the ground, on the wall beside and over the opening against the closed leaf
+          put('ofen', 0.01, w - 0.01, -0.02, -0.004, -0.026, 0.02);
+          K.teil('Dichtleiste', k);
+          for (const [p, q] of [
+            [tor.a0 - 0.045, tor.a0 - 0.01],
+            [tor.a1 + 0.01, tor.a1 + 0.045],
+          ])
+            kasten('ofen', k, p, q, -0.027, -0.021, 0.03, tor.h, 'z');
+          kasten('ofen', k, tor.a0, tor.a1, -0.027, -0.021, tor.h - 0.035, tor.h);
+          fuge += w + 2 * h;
+        }
         doors.push({
           key: 'tor-' + k,
           x: tor.a0 - 0.05,
@@ -361,6 +466,7 @@ export const WERKBAU2 = (() => {
       );
     if (m2.platten) K.fl('Wände', 'Holzplatten 15 mm, wetterfest verleimt', m2.platten * 1.05);
     if (m2.glas) K.fl('Glas', 'Fensterglas', m2.glas);
+    if (fuge) K.fl('Wände', 'Fugendichtband, Bürsten und Sockelblech', fuge, 'm');
 
     // ---- clear sheets instead of the covering and the boards under it ----
     if (o.licht !== 'keine') {
@@ -461,6 +567,7 @@ export const WERKBAU2 = (() => {
       raum:
         zu >= 3 ? Math.round(o.w * o.d * ((U(-hd) + U(hd)) / 2 + (B.R.kind === 'sattel' ? 0.25 : 0)) * 100) / 100 : 0,
       seiten: Object.fromEntries(Object.keys(SEITEN).map(k => [k, o[k]])),
+      luft: luft(o, k => (oben(k, -1) + oben(k, 0) + oben(k, 1)) / 3, B.RF.sparren), // v51
     };
     const seite = {
       offen: 'offen',
@@ -468,6 +575,7 @@ export const WERKBAU2 = (() => {
       platten: 'aus Holzplatten',
       fenster: 'mit Fensterband',
       tor: 'mit Schiebetor',
+      durch: 'mit Durchgang',
     };
     B.phasen = {
       6: [
@@ -484,7 +592,9 @@ export const WERKBAU2 = (() => {
             .filter(([, a]) => a !== 'offen')
             .map(([n, a]) => n + ' ' + seite[a])
             .join(', ') +
-          '. Unten 4 cm Luft lassen, damit das Holz trocken bleibt.',
+          (dicht
+            ? '. Oben zwischen den Sparren bis unter das Dach verbrettern, unten ein Blech in den Kies: So bleibt die Wärme drin.'
+            : '. Unten 4 cm Luft lassen, damit das Holz trocken bleibt.'),
       ],
       7: [
         'boden',
@@ -501,5 +611,5 @@ export const WERKBAU2 = (() => {
     };
     if (!zu) delete B.phasen[6];
   }
-  return { typen, dazu: { werkschuppen: dazu }, PRE, SEITEN, geschlossen };
+  return { typen, dazu: { werkschuppen: dazu }, PRE, SEITEN, geschlossen, DURCHGANG, durchgang, luft };
 })();

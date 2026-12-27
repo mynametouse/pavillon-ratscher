@@ -5,10 +5,14 @@
 //   rahmen: 2, lage: { phi, d: [x, y], c: [x, y] }   the real place – with the turn it was saved with (LAGE's own numbers, written down by
 //                                                the program: a plan can always be brought back, also where the turn is switched off or was
 //                                                measured anew since)
+//     … and w: [x, y] in it (v51)              how far today's workshop stood from where the drawing has it, along the garden's axes. None: the 12 m towards the gate (WERK0) it stood until
+//                                                27.12.2026, when Falko said that it stands at the southern fence
 // Read in the other frame it is converted – there and back gives the same numbers (tested: viz3/test/unit/gb_rahmen.test.mjs):
 //   a point (things, plants, fences, trees)      through the drawing to its new place
 //   a heading (az)                               turned with the garden
 //   a pure offset (a building moved, a tree put right: dx, dy)   only turned; its own turn da stays – it is relative
+//   the workshop where a draft or the plan of the site has moved it (v51)   stays where it was put, although its place of today is another now: and with it its machines, whose way
+//                                                is kept against the building. Where it was left alone it goes to the fence, and what was set up round it for the production goes along
 // Lengths, sizes, what lies in a thing's own frame (its options o, an opening in a wall) stay. The garden: within WEIT of the slab – a pot
 // that stands at the nursery in Kammbach stays there.
 //   L in all of these: LAGE or anything like it – { an, PHI, D, C } (off: the plan is wanted in the drawing's frame)
@@ -20,12 +24,14 @@
 //   GBRAHMEN.ganz(v, L)          a whole plan state (plan code, plan.json): its plan of the site – the furniture in it (layout) always keeps
 //                                the drawing's coordinates (pavilion/plan.js) and stays as it is
 //   GBRAHMEN.datei(v, L)         a file of drafts (gg/gg_datei.js)
+//   GBRAHMEN.werkstatt(best, L)  the changes to today's garden of a store that has no mark, from before v51 (gg/gg_werkbereich.js)
 // Each hands back a new object with the mark of the frame it is now in, or the very same object when there is nothing to do. Never throws on
 // a broken plan: what is no number stays as it is (the reader's own checks leave it out).
 export const GBRAHMEN = (() => {
   const RAD = Math.PI / 180,
     ECHT = 2,
-    WEIT = 90;
+    WEIT = 90,
+    WERK0 = [0, 12];
   const zahl = Number.isFinite;
   const paar = p => Array.isArray(p) && p.length === 2 && p.every(zahl);
   const okLage = t => !!t && typeof t === 'object' && zahl(t.phi) && paar(t.d) && paar(t.c);
@@ -37,11 +43,11 @@ export const GBRAHMEN = (() => {
   };
   const n360 = a => ((a % 360) + 360) % 360;
   const marke = L =>
-    L && L.an ? { rahmen: ECHT, lage: { phi: L.PHI, d: [L.D[0], L.D[1]], c: [L.C[0], L.C[1]] } } : {};
+    L && L.an ? { rahmen: ECHT, lage: { phi: L.PHI, d: [L.D[0], L.D[1]], c: [L.C[0], L.C[1]], w: [0, 0] } } : {};
   // the turn a plan was saved with: null – the drawing; undefined – at the real place, but nobody wrote down where that was
   function turnVon(v, L) {
     if (!v || typeof v !== 'object' || v.rahmen !== ECHT) return null;
-    if (okLage(v.lage)) return v.lage;
+    if (okLage(v.lage)) return paar(v.lage.w) ? v.lage : Object.assign({}, v.lage, { w: WERK0 });
     return L && L.an ? marke(L).lage : undefined;
   }
   const gleich = (a, b) =>
@@ -49,7 +55,9 @@ export const GBRAHMEN = (() => {
     (!!a &&
       !!b &&
       Math.abs(a.phi - b.phi) < 1e-9 &&
-      [0, 1].every(i => Math.abs(a.d[i] - b.d[i]) < 1e-9 && Math.abs(a.c[i] - b.c[i]) < 1e-9));
+      [0, 1].every(
+        i => Math.abs(a.d[i] - b.d[i]) < 1e-9 && Math.abs(a.c[i] - b.c[i]) < 1e-9 && Math.abs(a.w[i] - b.w[i]) < 1e-9
+      ));
   // from the frame of the turn A (null: the drawing) into that of B
   function zwischen(A, B) {
     const dreh = (x, y, w) => {
@@ -62,7 +70,11 @@ export const GBRAHMEN = (() => {
       r = rund(B ? 6 : 4),
       // the middle of the turn: where the plan has it, where it shall lie
       mA = A ? A.c : (B || A).d,
-      mB = B ? B.c : A.d;
+      mB = B ? B.c : A.d,
+      // v51: where today's workshop stood then and stands now
+      wA = (A && A.w) || [0, 0],
+      wB = (B && B.w) || [0, 0],
+      werk = dreh(wA[0] - wB[0], wA[1] - wB[1], phiB).map(r);
     // two real places (measured anew): both turns are about the same point of the drawing in all practice; if not, through the drawing
     const punkt0 = (x, y) => {
       if (A && B && (A.d[0] !== B.d[0] || A.d[1] !== B.d[1])) {
@@ -79,8 +91,19 @@ export const GBRAHMEN = (() => {
       punkt: (x, y) => punkt0(x, y).map(r),
       vektor: (dx, dy) => dreh(dx, dy, phiB - phiA).map(r),
       az: a => r(n360(a - (phiB - phiA))),
+      rund: r,
       // near enough to the slab to belong to the garden
       nah: (x, y) => Math.hypot(x - mA[0], y - mA[1]) <= WEIT,
+      // v51: what is added to the way of a workshop that was moved, so that it stays there – null: its own place is the same as then
+      werk: werk[0] || werk[1] ? werk : null,
+      // … and does this place belong to the yard before and beside it, as it stood then? (as drawn: the lean-to is x −5.6 … 1.2, y −40.5 … −38)
+      hof(x, y) {
+        const D = (A || B).d,
+          q = dreh(x - mA[0], y - mA[1], -phiA),
+          a = D[0] + q[0] - wA[0],
+          b = D[1] + q[1] - wA[1];
+        return a > -14 && a < 9 && b > -43.5 && b < -28;
+      },
     };
   }
   function wandler(v, L) {
@@ -112,10 +135,11 @@ export const GBRAHMEN = (() => {
     if (!obj(b)) return b;
     const out = {};
     for (const [k, c] of Object.entries(b)) {
-      if (!obj(c) || (!zahl(c.dx) && !zahl(c.dy))) out[k] = c;
+      const v = (k === 'werkstatt' && W.werk) || null;
+      if (!obj(c) || (!zahl(c.dx) && !zahl(c.dy) && !v)) out[k] = c;
       else {
         const [dx, dy] = W.vektor(zahl(c.dx) ? c.dx : 0, zahl(c.dy) ? c.dy : 0);
-        out[k] = Object.assign({}, c, { dx, dy });
+        out[k] = Object.assign({}, c, v ? { dx: W.rund(dx + v[0]), dy: W.rund(dy + v[1]) } : { dx, dy });
       }
     }
     return out;
@@ -141,6 +165,14 @@ export const GBRAHMEN = (() => {
     if (!obj(d)) return d;
     const o = Object.assign({}, d);
     if ('items' in d) o.items = orte(W, d.items);
+    // v51: what was set up for the production round today's workshop goes back to the fence with it
+    if (W.werk && Array.isArray(o.items) && !(obj(d.best) && obj(d.best.werkstatt)))
+      o.items = o.items.map((e, i) => {
+        const v = d.items[i];
+        if (!obj(e) || !/^((ws|fert)-|werkschuppen$)/.test(e.typ) || !zahl(v.x) || !zahl(v.y) || !W.hof(v.x, v.y))
+          return e;
+        return Object.assign({}, e, { x: W.rund(e.x - W.werk[0]), y: W.rund(e.y - W.werk[1]) });
+      });
     if ('best' in d) o.best = versaetze(W, d.best);
     if ('pfl' in d) o.pfl = orte(W, d.pfl);
     if ('pflanzen' in d) o.pflanzen = orte(W, d.pflanzen);
@@ -181,6 +213,8 @@ export const GBRAHMEN = (() => {
       neu.bld = da;
       neu.bldAnders = Object.keys(weg).length ? weg : undefined;
     } else if ('bld' in v) neu.bld = versaetze(W, v.bld);
+    // (v51: … from a time when there was no fence in the south: world/siteplan.js)
+    if (W.werk && !W.seite && Array.isArray(v.fences)) neu.zaunSued = 1;
     if (Array.isArray(v.fences))
       neu.fences = v.fences.map(f =>
         obj(f) && Array.isArray(f.pts)
@@ -219,6 +253,11 @@ export const GBRAHMEN = (() => {
     if (!W || !Array.isArray(v.entwuerfe)) return v;
     return mitMarke(v, L, { entwuerfe: v.entwuerfe.map(e => entwurf(W, e)) });
   }
-  return { ECHT, WEIT, marke, turnVon, wandler, zwischen, plan, pflanzen, lageplan, ganz, datei };
+  function werkstatt(best, L) {
+    if (!L || !L.an || !obj(best) || !obj(best.werkstatt)) return best;
+    const B = marke(L).lage;
+    return versaetze(zwischen(Object.assign({}, B, { w: WERK0 }), B), best);
+  }
+  return { ECHT, WEIT, WERK0, marke, turnVon, wandler, zwischen, plan, pflanzen, lageplan, ganz, datei, werkstatt };
 })();
 if (typeof window !== 'undefined') window.GBRAHMEN = GBRAHMEN;

@@ -94,7 +94,7 @@ export const GBWWERK = (() => {
         art === 'bretter'
           ? S(
               'Wände verbrettern',
-              `Die Bretter von außen gegen die Riegel schrauben (${wo}). An einer Ecke beginnen, das erste Brett genau lotrecht. Oben folgt die Schnittkante dem Dach, unten bleiben 4 cm Luft zum Boden.`,
+              `Die Bretter von außen gegen die Riegel schrauben (${wo}). An einer Ecke beginnen, das erste Brett genau lotrecht. ${o.fugen === 'dicht' ? 'Oben reichen sie zwischen den Sparren bis unter das Dach, unten bis kurz über den Kies' : 'Oben folgt die Schnittkante dem Dach, unten bleiben 4 cm Luft zum Boden'}.`,
               'Alle fünf Bretter mit der Wasserwaage prüfen: Aus 2 mm je Brett werden sonst 5 cm an der anderen Ecke.',
               'Die Bretter dicht an dicht pressen. Nasses Holz quillt und wölbt sich dann von der Wand.',
               '',
@@ -185,7 +185,7 @@ export const GBWWERK = (() => {
       X.mal(griff(T[0], 'schauen', [d.x + d.w / 2, d.y, 1.2], N[k]));
       Tore.push({ d, r, blatt });
     }
-    if (!Tore.length) return;
+    if (!Tore.length) return void dicht(W, H);
     const { d, blatt } = Tore[0],
       zwei = Tore.length > 1;
     W.schritt(
@@ -206,6 +206,42 @@ export const GBWWERK = (() => {
         ]
       ),
       { setzt: Tore.flatMap(e => [e.r, e.blatt]), film: X, minuten: 150 * Tore.length }
+    );
+    dicht(W, H);
+  }
+  // v51: what keeps the warmth in: the base sheet, the brushes, the frame of the way through
+  function dicht(W, H) {
+    const { film, serie } = H,
+      L = [];
+    for (const k of ['h', 'l', 'r', 'v'])
+      for (const [bt, name] of [
+        ['Anschlussbrett', 'Rahmen am Durchgang'],
+        ['Sockelblech', 'Sockelblech'],
+        ['Dichtleiste', 'Dichtleiste'],
+      ]) {
+        const P = W.nimm(bt, k);
+        if (!P.length) continue;
+        const t = W.teil(`${bt.toLowerCase()}-${k}`, `${name} ${SEITE[k]}`, P);
+        t.seite = k;
+        L.push(t);
+      }
+    if (!L.length) return;
+    const X = film(),
+      durch = L.some(t => t.id.startsWith('anschlussbrett'));
+    serie(X, L, W.leute(2), { art: 'setzen', pruef: 'wasserwaage', n: t => N[t.seite] });
+    W.schritt(
+      'dicht',
+      6,
+      S(
+        'Dicht machen',
+        `Das Sockelblech vor den Fuß der Bretter schrauben, unten steckt es 5 cm im Kies.${durch ? ' Den Rahmen des Durchgangs bis an die Garage führen, ringsum ein Gummiband, oben ein Blech gegen den Regen.' : ''} Bürstenleisten schließen die Spalten am Tor.`,
+        'Mit einer Kerze an den Fugen entlanggehen. Die Flamme steht still.',
+        'Alles zukleben und die Absaugung vergessen. Ohne Filter im Raum zieht sie die warme Luft nach draußen.',
+        'Ein Ofen braucht Luft: Bei dichten Wänden bekommt er eine eigene Zuluft von draußen.',
+        ['Akkuschrauber', 'Blechschere', 'Cuttermesser'],
+        ['Zinkblech 14 cm hoch', 'Bürstenleisten', 'Gummiband, selbstklebend']
+      ),
+      { setzt: L, film: X, minuten: 60 + L.length * 15 }
     );
   }
   // clear sheets on battens, in the fields the boards leave open

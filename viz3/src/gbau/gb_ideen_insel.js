@@ -94,35 +94,53 @@ export const GBIDINSEL = X => {
   };
   const RULE = { beet: 'stauden', wiese: 'wiese', platz: 'platten' };
   // may the island lie there? every bed must, and every plant it is nothing without (fehlt: how many of those may stay away)
+  // v51: at the foot of an old tree one of its beds may stay away as well (the workshop stands beside the cherry): a tree cannot step aside for the island
   function passtInsel(W, L, m, a, q, fehlt = 0) {
     const an = setzer(m, a),
       E = umwelt(W);
     if (E.innen(m[0], m[1]) < 1 || E.klar(m[0], m[1]) < (q.baum ? -9 : 0.3)) return null;
     // first a cheap look at the outlines on the raster (most places fall here), then the exact rules
     const G = W.gang,
-      K = W.L;
-    for (const b of L.beete)
-      for (const p of b.P) {
+      K = W.L,
+      weg = [], // the beds that stay away
+      teil = q.baum && fehlt > 0 && L.beete.length > 1;
+    for (const b of L.beete) {
+      const frei = b.P.every(p => {
         const z = an(p[0], p[1]);
-        if (E.innen(z[0], z[1]) < 0.7 || (!q.baum && E.klar(z[0], z[1]) < 0.12)) return null;
+        if (E.innen(z[0], z[1]) < 0.7 || (!q.baum && E.klar(z[0], z[1]) < 0.12)) return false;
         const k = K.idx(z[0], z[1]);
-        if (k < 0 || (G && G[k])) return null;
-      }
+        return k >= 0 && !(G && G[k]);
+      });
+      if (frei) continue;
+      if (!teil) return null;
+      weg.push(b);
+    }
+    const imWeg = p => weg.some(b => inP([p.x, p.y], b.P));
     let ohne = 0;
     for (const p of L.pflanzen) {
-      if (!p.fest || (p.baum && q.baum)) continue;
+      if (!p.fest || (p.baum && q.baum) || imWeg(p)) continue;
       const P = W.db.byId.get(p.id),
         z = an(p.x, p.y);
       if (P && !passtPfl(W, P, z[0], z[1], { licht: false }) && (istBaum(P) || ++ohne > fehlt)) return null;
     }
-    const B = L.beete.map(b => ({ b, P: b.P.map(p => an(p[0], p[1])) }));
-    for (const e of B) {
-      e.U = N.umriss(e.b.art, e.P);
-      if (e.b.art === 'platz') continue;
-      if (!passtForm(W, RULE[e.b.art], e.U, { fuge: 0.35, luft: 0.35, rand: 0.75, stammOk: !!q.baum })) return null;
-      // (the hedge of today stays: a bed may lie at a shrub's foot, not where it stands – as gb_strauch_rein.js weicht())
-      if ((W.L.site.busch || []).some(b => inP([b[0], b[1]], e.U) && edgeDist(b[0], b[1], e.U) > 0.15)) return null;
+    const B = [];
+    for (const b of L.beete) {
+      if (weg.includes(b)) continue;
+      const e = { b, P: b.P.map(p => an(p[0], p[1])) };
+      e.U = N.umriss(b.art, e.P);
+      if (
+        b.art === 'platz' ||
+        (passtForm(W, RULE[b.art], e.U, { fuge: 0.35, luft: 0.35, rand: 0.75, stammOk: !!q.baum }) &&
+          // (the hedge of today stays: a bed may lie at a shrub's foot, not where it stands – as gb_strauch_rein.js weicht())
+          !(W.L.site.busch || []).some(s => inP([s[0], s[1]], e.U) && edgeDist(s[0], s[1], e.U) > 0.15))
+      ) {
+        B.push(e);
+        continue;
+      }
+      if (!teil) return null;
+      weg.push(b);
     }
+    if (weg.length && !B.some(e => e.b.art === 'beet')) return null;
     // one comes in from ahead: that ground is free
     const tor = L.wege.length ? L.wege[0].P : null,
       z = tor ? (hypot(...tor[0]) > hypot(...tor[tor.length - 1]) ? tor[0] : tor[tor.length - 1]) : [0, L.r + 0.6],
@@ -131,19 +149,19 @@ export const GBIDINSEL = X => {
     // … and light enough for what the island is nothing without, now and when all of it has grown (last: that is the longest sum)
     ohne = 0;
     for (const p of L.pflanzen) {
-      if (!p.fest || (p.baum && q.baum)) continue;
+      if (!p.fest || (p.baum && q.baum) || imWeg(p)) continue;
       const P = W.db.byId.get(p.id),
         y = an(p.x, p.y);
       if (P && !passtPfl(W, P, y[0], y[1]) && (istBaum(P) || ++ohne > fehlt)) return null;
     }
-    return { an, B, vor };
+    return { an, B, vor, imWeg };
   }
   // … and its plants, beds, things: what finds no room stays away
   function legInsel(W, L, a, T, st, q) {
     const da = [],
       db = W.db;
     for (const p of L.pflanzen) {
-      if (p.baum && q.baum) continue;
+      if ((p.baum && q.baum) || T.imWeg(p)) continue;
       const P = db.byId.get(p.id),
         z = T.an(p.x, p.y).map(v => Math.round(v * 10) / 10);
       if (!P) continue;

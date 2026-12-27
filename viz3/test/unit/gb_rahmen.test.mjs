@@ -53,7 +53,7 @@ test('read with the garden at its real place: points and headings go with it, th
     n = R.plan(PLAN, AN);
   assert.deepEqual(PLAN, vor);
   assert.equal(n.rahmen, 2);
-  assert.deepEqual(n.lage, { phi: AN.PHI, d: AN.D, c: AN.C });
+  assert.deepEqual(n.lage, { phi: AN.PHI, d: AN.D, c: AN.C, w: [0, 0] });
   const it = n.items[0],
     p = AN.nach(3.4, -20.1);
   near(it.x, p[0]);
@@ -204,7 +204,7 @@ test('measured anew: a plan saved with another turn comes to the new place', () 
     x = R.plan(PLAN, alt),
     n = R.plan(x, AN);
   assert.deepEqual(R.plan(PLAN, AN).items.map(i => [i.x.toFixed(4), i.y.toFixed(4), i.az.toFixed(4)]), n.items.map(i => [i.x.toFixed(4), i.y.toFixed(4), i.az.toFixed(4)]));
-  assert.deepEqual(n.lage, { phi: AN.PHI, d: AN.D, c: AN.C });
+  assert.deepEqual(n.lage, { phi: AN.PHI, d: AN.D, c: AN.C, w: [0, 0] });
   assert.deepEqual(R.plan(n, AUS), PLAN);
 });
 
@@ -284,4 +284,73 @@ test('the garden’s frame for the views: along its own axes, its middle where i
   near(a[0], b[0]);
   near(a[1], b[1]);
   near(M.von(...a)[0], AN.nach(3, 4)[0]);
+});
+
+// ---- v51 (Falko, 27.12.2026: „… steht die alte werkstatt auch nicht dort wo sie heute eigentlich steht (am südzaun)“): from 22.12. to 27.12.2026 the planner had today's workshop
+// 12 m towards the gate; plans saved in those days say so by having no `w` in their mark
+const DAMALS = { rahmen: 2, lage: { phi: AN.PHI, d: [...AN.D], c: [...AN.C] } };
+const nachVorn = AN.nach(0, 12).map((v, i) => v - AN.nach(0, 0)[i]);
+const an = (x, y) => (p => ({ x: p[0], y: p[1] }))(AN.nach(x, y));
+
+test('v51: where the program has the workshop now is what the mark says', () => {
+  const site = JSON.parse(readFileSync(new URL('../../site.json', import.meta.url), 'utf8'));
+  assert.deepEqual(site.echt.werkstatt || [0, 0], R.marke(AN).lage.w);
+});
+
+test('v51: a workshop left alone goes to the fence, its machines with it, and what was set up round it for the production', () => {
+  const v = {
+      v: 1,
+      ...DAMALS,
+      items: [
+        { id: 1, typ: 'fert-oeltisch', ...an(-7, -22), az: 90, o: {} }, // in the yard of then
+        { id: 2, typ: 'gartenbank', ...an(-6, -21), az: 90, o: {} }, // a bench beside it stays where it was put
+        { id: 3, typ: 'ws-trockenregal', ...an(2.8, 3), az: 90, o: {} }, // in the garage on the slab
+      ],
+      best: { 'h:ws-saege': { dx: 0.5, dy: 0.25, da: 90, weg: false } },
+    },
+    vor = kopie(v),
+    n = R.plan(v, AN);
+  assert.deepEqual(v, vor);
+  assert.deepEqual(n.lage.w, [0, 0]);
+  assert.deepEqual(n.best, v.best);
+  near(n.items[0].x, an(-7, -34).x, 3e-6);
+  near(n.items[0].y, an(-7, -34).y, 3e-6);
+  for (const i of [1, 2]) for (const k of ['x', 'y']) near(n.items[i][k], v.items[i][k]);
+  assert.equal(R.plan(n, AN), n); // once is enough
+});
+
+test('v51: a workshop a draft has moved, or taken down for a hall, stays where it was put, with the machines in the hall', () => {
+  for (const c of [{ dx: 0, dy: 0, da: 0, weg: true }, { dx: 1.2, dy: -3.4, da: 0, weg: false }, { weg: true }]) {
+    const v = { v: 1, ...DAMALS, items: [{ id: 1, typ: 'fert-oeltisch', ...an(-7, -22), az: 90, o: {} }], best: { werkstatt: c, 'h:ws-saege': { dx: 3, dy: -9, da: 0, weg: false } } },
+      n = R.plan(v, AN);
+    near(n.best.werkstatt.dx, (c.dx || 0) + nachVorn[0], 3e-6);
+    near(n.best.werkstatt.dy, (c.dy || 0) + nachVorn[1], 3e-6);
+    assert.equal(n.best.werkstatt.weg, c.weg);
+    assert.deepEqual(n.best['h:ws-saege'], v.best['h:ws-saege']);
+    for (const k of ['x', 'y']) near(n.items[0][k], v.items[0][k]);
+  }
+});
+
+test('v51: put right by hand in the plan of the site it stays there too; files, links and stores without a mark', () => {
+  const s = R.lageplan({ v: 1, ...DAMALS, bld: { werkstatt: { dx: -4.8, dy: -11, da: 0 }, bungalow: { dx: 1, dy: 0, da: 3 } }, fences: null }, AN);
+  near(s.bld.werkstatt.dx, -4.8 + nachVorn[0], 3e-6);
+  near(s.bld.werkstatt.dy, -11 + nachVorn[1], 3e-6);
+  assert.deepEqual(s.bld.bungalow, { dx: 1, dy: 0, da: 3 });
+  const d = R.datei({ art: 'x', ...DAMALS, entwuerfe: [{ name: 'A', items: [], best: { werkstatt: { dx: 0, dy: 0, da: 0, weg: true } } }] }, AN);
+  near(d.entwuerfe[0].best.werkstatt.dy, nachVorn[1], 3e-6);
+  const b = { werkstatt: { dx: 0, dy: 0, da: 0, weg: true }, garage: { dx: 1, dy: 2, da: 0 } };
+  near(R.werkstatt(b, AN).werkstatt.dy, nachVorn[1], 3e-6);
+  assert.deepEqual(R.werkstatt(b, AN).garage, b.garage);
+  assert.equal(R.werkstatt({ garage: b.garage }, AN).werkstatt, undefined);
+  assert.equal(R.werkstatt(b, AUS), b);
+});
+
+test('v51: read in the drawing a plan of those days has its workshop where it stood, and comes back to the same place', () => {
+  const v = { v: 1, ...DAMALS, items: [], best: { werkstatt: { dx: 0, dy: 0, da: 0, weg: true } } },
+    z = R.plan(v, AUS);
+  near(z.best.werkstatt.dx, 0, 1e-4);
+  near(z.best.werkstatt.dy, 12, 1e-4);
+  const n = R.plan(z, AN),
+    m = R.plan(v, AN);
+  for (const k of ['dx', 'dy']) near(n.best.werkstatt[k], m.best.werkstatt[k], 1e-4);
 });

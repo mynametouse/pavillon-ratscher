@@ -167,7 +167,9 @@ with lib.browser() as b:
         E("GG.bibliothek.zeige('bestand')")
         raf(3)
         b0 = J("[...document.querySelectorAll('#ggbib .gg-card b')].slice(0, 9).map(b => b.textContent)")
-        ck('the shelf „Bestand“ starts with the garage of today, the pavilion is not in it', b0[:1] == ['Garage'] and 'Pavillon' not in b0, json.dumps(b0, ensure_ascii=False))
+        # (since V27 two cards for the trees of today stand before the buildings)
+        h0 = [q for q in b0 if 'aum' not in q and 'äume' not in q]
+        ck('the shelf „Bestand“: the garage is the first of the buildings of today, the pavilion is not in it', h0[:1] == ['Garage'] and 'Pavillon' not in b0, json.dumps(b0, ensure_ascii=False))
         E("GG.bibliothek.zeige('ideen')")
         raf(3)
         KARTE = "[...document.querySelectorAll('#ggbib .gg-card')].pop()"

@@ -110,7 +110,11 @@ test('on: workshop and fence inside the garden', async () => {
   // the hall's outline as garden/workshop.js builds it, with the way it goes north
   for (const x of [-6.95, 3.95])
     for (const y of [-41.0, -36.4]) assert.ok(drin(...L.nach(x + H.werkstatt[0], y + H.werkstatt[1])), `${x} ${y}`);
-  assert.ok(-41 + H.werkstatt[1] >= -29.3); // the garden really ends 9 to 15 m north of the drawn one
+  // (v51: today's lean-to stands at the southern fence, 0.4 to 2.5 m before it – Falko, 27.12.2026; for five days it was 12 m further north)
+  for (const x of [-5.6, 1.2]) {
+    const d = rand(P, L.nach(x + H.werkstatt[0], -40.5 + H.werkstatt[1]));
+    assert.ok(d > 0.4 && d < 2.5, `${x}: ${d.toFixed(2)} m`);
+  }
   // the fence is the border's east side, 10 cm inside it
   for (const z of H.zaun) {
     assert.ok(drin(...z), 'fence outside ' + z);

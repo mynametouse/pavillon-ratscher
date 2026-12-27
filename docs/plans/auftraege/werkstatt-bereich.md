@@ -23,7 +23,8 @@ warmem Raum) · die größte Stufe höchstens **10.000 €** ohne Maschinen · Z
 
 ## Der Platz
 
-Hinter dem heutigen Unterstand (−5,6 … 1,2 × −28,5 … −26 in der Gartenzeichnung) sind bis zur Südhecke rund 11 × 9 m frei: x −12 … −0,8, y −38 … −29. Kein Baum muss weg. Ostwärts steht die Kirsche (5,1 | −34,7, Krone 5,9 m),
+(Berichtigt am 27.12.2026, V51: Der Unterstand steht am Südzaun, −5,6 … 1,2 × −40,5 … −38 in der Gartenzeichnung. Davor ist der Hof frei, dort stehen die Hallen: x −12 … −0,9, y −37,8 … −32,3, drei Meter von der Grenze. Kein Baum muss weg.
+Bis dahin stand er im Modell zwölf Meter weiter vorn, und die Hallen dahinter.) Ostwärts steht die Kirsche (5,1 | −34,7, Krone 5,9 m),
 nordwestlich der Apfel (−8,2 | −22,2, Krone 4,5 m).
 
 ## Was gelten soll

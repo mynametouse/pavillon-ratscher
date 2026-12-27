@@ -15,7 +15,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 
 | Werkstatt | Halle | Bauen (eigenes Holz und gebraucht … alles neu) | Mit Fräse |
 |---|---|---|---|
-| Klein anfangen | Unterstand und Garage umgesetzt, Hof davor | 850 … 2.400 € | nein, zu eng |
+| Klein anfangen | Unterstand bleibt am Südzaun, die Garage kommt daneben, Hof davor | 850 … 2.400 € | nein, zu eng |
 | Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.600 … 8.200 € | ja |
 | L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 8.200 … 14.900 € | ja |
 | Halle mit Giebeldach | 10 × 5,5 m | 6.300 … 12.500 € | ja |
@@ -25,6 +25,19 @@ Gerechnet mit der Preisliste des Planers, dazu Garage umsetzen (390 bis 1.060 �
 Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
 
 1.000 Bretter im Jahr (40 × 25 cm, zu zweit, acht Stunden am Tag): heute rund 90 Arbeitstage, Schneller 50, Ideen 40, Mit Fräse 30. Gerechnet mit den Zeiten der Fertigung, nicht gemessen.
+
+## Der Platz am Südzaun und dichte Hallen (V51)
+
+Falko, 27.12.2026, 9:35: „… die alte werkstatt wird in den filmen zwar gezeigt ist aber im planer selbst unsichtbar samt ihrer maschinen … In manchen ausgangsplänen steht die alte werkstatt auch nicht dort wo sie heute eigentlich steht (am südzaun)
+sonst mittiger mit fläche weiter südlich. dadurch plant der planer anscheinend manchmal auch die garage an der falschen stelle … Außerdem ist die angedockte garage … an vielen stellen luftoffen“.
+
+- **Unsichtbar:** Wer eine Halle übernommen und die Seite neu geladen hatte, verlor den Unterstand mit allen Maschinen in jedem Entwurf (`gbau/gb_bestand.js`: Das Ereignis des Seitenstarts blendete ihn aus, nichts blendete ihn wieder ein). Dasselbe
+  passierte, wenn man den Bereich mitten im Aufbaufilm schloss. Jetzt hat der Entwurf sein Wort und der Film seines (`werk/platz_stueck.js` `leihe`), und wer den Bereich schließt, beendet erst den Film.
+- **Der Ort:** Der Unterstand steht am Südzaun (`viz3/site.json`, `echt.werkstatt` [0, 0]), zwölf Meter weiter hinten als seit V21. Alle Hallen beginnen drei Meter vor der Grenze, dort wo heute sein Vorplatz ist; die Garage steht rechts davon, unter der
+  Kirsche hindurch erreichbar, ohne dass ein Stamm im Weg ist. „Klein anfangen“ lässt den Unterstand stehen und stellt nur die Garage daneben; vorher tragen zwei Leute Palette, Säcke und Kisten weg, die heute dort liegen.
+- **Alte Entwürfe** (22. bis 27.12.) werden beim Laden einmal umgerechnet (`gbau/gb_rahmen.js`, die Marke `lage.w`): Was am alten Unterstand geplant war, geht mit; was jemand selbst verschoben hatte, bleibt, wo er es hingestellt hat.
+- **Dicht:** Hallen mit Ofen haben `fugen: 'dicht'` (Sockelblech, Bretter zwischen den Sparren, Bürsten am Tor), der Bau zeigt den Schritt „Dicht machen“. Zur Garage daneben führt ein Durchgang mit Rahmen, Dichtband und Blech (`sr: 'durch'`), 2,5 × 2,05 m,
+  genau vor ihrem Tor; ihre beiden Schiebetüren sind dann ab (`best.garage.dock`, `GARAGE.dock`). `FWERKST.durch(W)` sagt, wo das gilt. `GBMWERK.luft()` rechnet, wie viel Quadratmeter offen sind, der Test verlangt null.
 
 ## Der Fräsplatz von Hand (V50)
 

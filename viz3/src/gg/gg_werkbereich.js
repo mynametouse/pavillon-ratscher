@@ -21,6 +21,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBBUDGET } from '../gbau/gb_budget.js';
+import { GBRAHMEN } from '../gbau/gb_rahmen.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
@@ -60,8 +61,16 @@ export const GGWB = (() => {
     def: null,
     check: v => v === null || (!!v && v.v === 1 && !!v.steht && Array.isArray(v.eigene)),
   });
-  const M = Object.assign({ v: 1, ziel: 1000, leute: 2, brett: 'mittel', steht: {}, eigene: [] }, SAVE.get(KS) || {});
+  const M0 = SAVE.get(KS),
+    M = Object.assign({ v: 1, ziel: 1000, leute: 2, brett: 'mittel', steht: {}, eigene: [] }, M0 || { wo: 2 });
   const merke = () => SAVE.set(KS, M);
+  // (v51: from the time when today's workshop stood 12 m too far towards the gate – gbau/gb_rahmen.js; wo: 2 says that it is done)
+  if (!M.wo) {
+    M.wo = 2;
+    M.eigene = M.eigene.map(o => Object.assign({}, o, { best: GBRAHMEN.werkstatt(o.best || {}, LAGE) }));
+    for (const e of Object.values(M.steht)) if (e && e.vor) e.vor = GBRAHMEN.werkstatt(e.vor, LAGE);
+    merke();
+  }
   const S = {
     an: false,
     schritt: 'waehlen',
@@ -213,7 +222,7 @@ export const GGWB = (() => {
       m = W.alt ? LAGE.nach(W.alt[0], W.alt[1]) : o;
     best.werkstatt = { dx: m[0] - o[0], dy: m[1] - o[1], da: 0, weg: !W.alt };
     for (const [k, p] of Object.entries(Q.heute)) best[k] = heute(k, p, best.werkstatt);
-    best.garage = Object.assign(GBBEST.garVon(-Q.garage[2], LAGE.nach(Q.garage[0], Q.garage[1])), { weg: false, frei: true }); // prettier-ignore
+    best.garage = Object.assign(GBBEST.garVon(-Q.garage[2], LAGE.nach(Q.garage[0], Q.garage[1])), { weg: false, frei: true, neben: Q.neben }, FWERKST.durch(W) && { dock: true }); // prettier-ignore
     for (const k of Object.keys(best)) if (!best[k]) delete best[k];
     return { items, best, moebel };
   }
@@ -580,7 +589,7 @@ export const GGWB = (() => {
       drin = it => e.ids.includes(it.id) || (/^(ws|fert)-|^werkschuppen$/.test(it.typ) && Z.some(z => GBREGELN.inP([it.x, it.y], z))), // prettier-ignore
       items = (G.items || []).filter(drin).map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: JSON.parse(JSON.stringify(it.o)) })), // prettier-ignore
       best = {};
-    for (const k of new Set([...(e.best || []), ...Object.keys(G.best || {}).filter(k => /^h:ws-|^garage$|^werkstatt$/.test(k))])) if ((G.best || {})[k]) best[k] = G.best[k]; // prettier-ignore
+    for (const k of new Set([...(e.best || []), ...Object.keys(G.best || {}).filter(k => /^h:(ws-|kram$)|^garage$|^werkstatt$/.test(k))])) if ((G.best || {})[k]) best[k] = G.best[k]; // prettier-ignore
     M.eigene.push({
       name: String(name || `${W.name}, ${FWERKST.stufe(e.st).name}`).slice(0, 40),
       id: e.id,
@@ -604,10 +613,12 @@ export const GGWB = (() => {
       const T = FWBAU.stand(L[S.etappe].id),
         // (before anything is touched the garden is as it is now)
         { items, best } = ohne(),
-        rest = T.frei ? E.bleibt : items;
-      for (const k of E.keys)
-        if (E.best[k] && (k === 'garage' ? T.garage : k === 'werkstatt' ? T.unterstand : T.maschinen))
-          best[k] = E.best[k];
+        rest = T.frei ? E.bleibt : items,
+        dann = { garage: T.garage, werkstatt: T.unterstand, 'h:kram': T.frei };
+      for (const k of E.keys) if (E.best[k] && (k in dann ? dann[k] : T.maschinen)) best[k] = E.best[k];
+      // (v51: the leaves of its gate come off when the hall is built before it)
+      if (best.garage && best.garage.dock && !T.teil({ typ: 'werkschuppen' }))
+        best.garage = Object.assign({}, best.garage, { dock: false });
       GBAU.probe({ items: [...rest, ...E.items.filter(it => T.teil(it))], best, pflanzen: E.pfl });
     }
     offen();
@@ -725,6 +736,14 @@ export const GGWB = (() => {
     const [x, y, , r, , az] = blicke()[0].v;
     return { m: [x, y], weit: r / 1.25, az };
   };
+  // whatever plays in it is over first (v51: it played on in a garden that was no longer this one)
+  function filmAus() {
+    const W = window;
+    if (W.GGWBAU && W.GGWBAU.an) W.GGWBAU.ende();
+    if (!S.film) return;
+    if (S.art === 'schau' && W.GGSCHAU && W.GGSCHAU.an) W.GGSCHAU.ende();
+    if (S.art === 'film') for (const k of ['GGFBLOCK', 'GGFRAESE']) if (W[k] && W[k].S.an) W[k].zu();
+  }
   const filmAn = () => (S.art === 'bau' ? !!(window.GGWBAU && window.GGWBAU.an) : S.art === 'schau' ? !!(window.GGSCHAU && window.GGSCHAU.an) : ['GGFBLOCK', 'GGFRAESE'].some(k => window[k] && window[k].S.an)); // prettier-ignore
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   const ic = (n, s) => (window.GG ? window.GG.ic(n, s) : ''),
@@ -941,6 +960,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
   function zu() {
     if (!S.an) return false;
     S.laeuft++;
+    filmAus();
     Object.assign(S, { an: false, E: null, baut: false, film: false, etappe: -1, spielt: false });
     heuteWeg();
     offen();

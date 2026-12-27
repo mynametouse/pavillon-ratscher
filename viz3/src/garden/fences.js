@@ -384,5 +384,21 @@ export const FENCE_DEFAULT = (() => {
     builtin: true,
   };
 })();
-mkFence(FENCE_DEFAULT);
+// v51: the one at the southern end, behind the workshop (Falko, 27.12.2026: „… dort wo sie heute eigentlich steht (am südzaun)“), along the border from the south-western corner to where the one
+// towards Ronald begins; the same wire, as long as nobody has said what stands there. Only at the garden's real place: the drawing has another border
+export const FENCE_SUED = (() => {
+  if (!LAGE.an || !SITELAGE.zaun) return null;
+  const pts = SITELAGE.grund.filter(p => p[1] < -40).map(p => LAGE.nach(p[0], p[1]));
+  if (pts.length < 3) return null;
+  pts[pts.length - 1] = FENCE_DEFAULT.pts[0];
+  return {
+    id: 'sued',
+    kind: 'mesh',
+    pts: pts.map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]),
+    gate: null,
+    builtin: true,
+  };
+})();
+export const FENCES_DEFAULT = [FENCE_DEFAULT, FENCE_SUED].filter(Boolean);
+for (const f of FENCES_DEFAULT) mkFence(f);
 window.WORKS = WORKS;

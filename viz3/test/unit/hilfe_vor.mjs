@@ -20,7 +20,7 @@ export const bach = (x, y) => {
   for (let i = 0; i + 1 < L.length; i++) d = Math.min(d, segD([x, y], L[i], L[i + 1]));
   return d;
 };
-export const UNTERSTAND = [[-5.6, -28.5], [1.2, -28.5], [1.2, -26], [-5.6, -26]]; // prettier-ignore
+export const UNTERSTAND = [[-5.6, -40.5], [1.2, -40.5], [1.2, -38], [-5.6, -38]]; // prettier-ignore
 const viereck = (m, h, a = 2) => {
   const r = (h * Math.PI) / 180,
     c = Math.cos(r),

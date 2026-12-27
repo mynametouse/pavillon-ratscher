@@ -843,7 +843,13 @@ export const GBSZENEN = (() => {
       const K = kronen(pflanzen);
       for (const q of pflanzen) {
         const s = IM_DUNKELN[q.id];
-        if (s && U.schatten(q.x, q.y, 0.3, s[2] ? K.filter(k => !STAMM[k.q.id]) : K) > s[1]) q.id = s[0];
+        // (v51: at the foot of its tree, yes – but not where houses and old trees take the rest of the light: the adviser, who sees the grown shrubs as well, would call it too dark, gplan/gplan_rules.js)
+        if (
+          s &&
+          (U.schatten(q.x, q.y, 0.3, s[2] ? K.filter(k => !STAMM[k.q.id]) : K) > s[1] ||
+            (s[2] && U.schatten(q.x, q.y, 0.3, K) > 0.7))
+        )
+          q.id = s[0];
       }
     }
     // how it fits, in one line

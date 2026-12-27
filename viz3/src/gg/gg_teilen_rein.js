@@ -137,7 +137,7 @@ export const GGTEILREIN = (() => {
     if (j.rahmen === 2) {
       out.rahmen = 2;
       if (obj(l) && zahl(l.phi) && Math.abs(l.phi) <= 360 && paar(l.d) && paar(l.c))
-        out.lage = { phi: l.phi, d: [...l.d], c: [...l.c] };
+        out.lage = Object.assign({ phi: l.phi, d: [...l.d], c: [...l.c] }, paar(l.w) && { w: [...l.w] }); // (w: where today's workshop stood, v51)
     }
     return { j: out, weg: D.length - items.length + P.length - pflanzen.length };
   }

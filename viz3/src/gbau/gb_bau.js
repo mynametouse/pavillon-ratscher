@@ -360,6 +360,7 @@ export const GBBAU = (() => {
       },
       under: b => (R.kind === 'sattel' ? R.zE + (R.half - Math.abs(b)) * tan : f0.zu((b - f0.off) * f0.dir)),
       dick: tv + ts + tc, // garten-anbau: the roof's build-up, measured plumb
+      sparren: tv, // v51: … of it the rafters: where a wall has to go on up to between them
       area: faces.reduce((s, f) => s + ((f.be - f.b0) / cos) * len, 0),
     };
   }

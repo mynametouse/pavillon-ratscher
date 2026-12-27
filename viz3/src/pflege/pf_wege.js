@@ -573,7 +573,8 @@ export const PFWEGE = (() => {
       yield w.id;
       const E2 = nach(E1, w.tun, K),
         R2 = PFAUF.rechne(E2);
-      if (R1.h - R2.h < 0.3) continue; // (another way has done it already)
+      // (another way has done it already; or it only shifts the work into the weeks that are full: a meadow is cut in June, once a machine mows the rest)
+      if (R1.h - R2.h < 0.3 || R2.woche > R1.woche + 1e-9) continue;
       preis = [preis[0] + w.preis[0], preis[1] + w.preis[1]];
       out.push({ w, woche: R2.woche, h: R2.h, plus: R1.h - R2.h, preis: preis.slice() });
       E1 = E2;

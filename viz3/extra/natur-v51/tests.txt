@@ -1,0 +1,14 @@
+# natur-v51: die Werkstatt steht am Südzaun und bleibt sichtbar, Hallen mit Ofen sind dicht, die fertigen Gärten dazu neu gewählt
+# (Lauf 52100053685 vom 27.12.2026 hat alles hier geprüft. Diese Liste ist die zweite Runde: was dort rot war und jetzt geheilt ist, was neue Fotos zeigt, was wegen der Zeitgrenze nicht drankam.)
+natur_aufbau
+natur_werk
+natur_film_werk
+natur_vor
+natur_gaerten
+garten_ideen
+garten_ideen_regal
+garten_luftbild
+v25_haerte
+v25_stimmig:selbstversorger,mediterran,wald,regal,blick
+lage_modi
+natur_fertigung:kette

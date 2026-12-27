@@ -17,6 +17,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GARAGE } from '../garden/garage.js';
 import { WORKS } from '../garden/workshop.js';
 import { WSTUECK } from '../werk/platz_stueck.js';
+import { WKRAM } from '../werk/platz_kram.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -37,10 +38,14 @@ export const GGWBAU = (() => {
   };
   // ---------------------------------------------------------------- things of the model, hidden while their pieces play ----------------------------------------------------------------
   // (a layer no camera draws, as werk/platz_stueck.js does it: core/assets.js CULL and render/fern.js ask `fort` first)
+  // FORT: what is hidden now – all of it comes back at the end, however a film was left (v51)
+  const FORT = new Set();
   function verstecke(netze, an) {
     for (const o of netze) {
       o.userData.fort = an;
       o.layers.mask = an ? 0 : 1;
+      if (an) FORT.add(o);
+      else FORT.delete(o);
     }
     markDirty(true);
   }
@@ -294,7 +299,7 @@ export const GGWBAU = (() => {
       dreh = Z.dreh,
       F = [{ id: 'ab', name: 'Unterstand abbauen', ort: A, W: U.film({ id: 'unterstand-ab', name: 'Unterstand abbauen', teile: T, von: () => A, nach: auf, rahmen: A, haus: true, leisten: [{ von: p1, a: H1.leisten }], schritte: U.UNTERSTAND.ab, ankunft: TOR(), dreh }) }]; // prettier-ignore
     if (B) F.push({ id: 'auf', name: 'Unterstand aufstellen', ort: B, W: U.film({ id: 'unterstand-auf', name: 'Unterstand aufstellen', teile: T, von: auf, nach: () => B, rahmen: B, fertig: true, leisten: [{ von: p1, a: H1.leisten }], schritte: U.UNTERSTAND.auf, ankunft: TOR(), dreh }) }); // prettier-ignore
-    const L = F.map(f => film('abbau', f, { zeig: an => WSTUECK.haus(an || !B), haus: 'werkstatt', raus: ['leisten'], nachher: B ? null : q => lasse('unterstand', zuletzt(q), [feld(p1, H1.w + 0.3, H1.d + 0.3)]) })); // prettier-ignore
+    const L = F.map(f => film('abbau', f, { zeig: an => WSTUECK.leihe(an || !B), haus: 'werkstatt', raus: ['leisten'], nachher: B ? null : q => lasse('unterstand', zuletzt(q), [feld(p1, H1.w + 0.3, H1.d + 0.3)]) })); // prettier-ignore
     L.latten = [latten(p1, H1)];
     return L;
   }
@@ -508,7 +513,9 @@ export const GGWBAU = (() => {
             'Einmessen und Pflöcke schlagen',
             {
               was: `Vom Zaun aus einmessen und an jede Ecke einen Pflock schlagen. Zusammen werden es rund ${Math.round(R.reduce((q, r) => q + (r[1] - r[0]) * (r[3] - r[2]), 0))} Quadratmeter.`,
-              achten: 'Zur Grenze bleiben drei Meter frei.',
+              achten: E.W.alt
+                ? 'Von den Grenzsteinen aus messen, nicht vom Zaun.'
+                : 'Zur Grenze bleiben drei Meter frei. Von den Grenzsteinen aus messen, nicht vom Zaun.',
               fehler: 'Nach Augenmaß abstecken. Zehn Zentimeter fehlen später genau an der Fräse.',
               werkzeug: ['Maßband 20 m', 'Hammer'],
               material: [`${pf.length} Pflöcke`],
@@ -545,6 +552,39 @@ export const GGWBAU = (() => {
       };
     pf.forEach((id, i) => (teile.find(t => t.id === id).wo = { m: [B0.t[0] + ((i % 4) - 1.5) * 0.06, B0.t[1], B0.t[2] + 0.03 + (i >> 2) * 0.046], q: LIEGT, haus: false, n: null })); // prettier-ignore
     return film('platz', { id: 'abstecken', name: 'Platz abstecken', ort: P, W }, { nachher: f => lasse('schnur', zuletzt(f)) }); // prettier-ignore
+  }
+  // v51: what lies about from building beside the lean-to (werk/platz_kram.js) goes first, to the way at the gate: the garage comes to stand there
+  function baureste(E) {
+    // (cleared away once it is a group of its own; one's own garden may have cleared it long ago)
+    stelle('');
+    if (WKRAM.weg) return null;
+    stelle('platz');
+    const A = woUnterstand(),
+      M = U.UNTERSTAND.MITTE,
+      WAS = [['palette', 'Holzreste auf der Palette', 70], ['saecke', 'Säcke, Rahmen und Kisten', 60], ['kiste', 'Kiste', 8]], // prettier-ignore
+      N = netzeIn(WKRAM.S.g).filter(o => sichtbar(o, WKRAM.S.g)),
+      T = Z.nimm(N, Z.matrix(A).invert(), WKRAM.S.kasten.map((k, i) => ({ id: WAS[i][0], name: WAS[i][1], kg: WAS[i][2], lager: 'platten', roll: WAS[i][2] > 38, n: [0, 1], passt: b => (b[0] + b[1]) / 2 + M[0] > k[0] - 0.1 && (b[0] + b[1]) / 2 + M[0] < k[1] + 0.1 && (b[2] + b[3]) / 2 + M[1] > k[2] - 0.1 && (b[2] + b[3]) / 2 + M[1] < k[3] + 0.1 })), { nah: 0.4 }).teile, // prettier-ignore
+      L = T.map(teil => ({ teil, von: A }));
+    stelle('');
+    if (!L.length) return null;
+    const R = reihen(L, 5),
+      [tx, ty] = TOR(),
+      l = hypot(A.t[0] - tx, A.t[1] - ty) || 1,
+      s = 3.2 / l,
+      nicht = FWERKST.umriss(E.W).map(r => [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]].map(p => LAGE.nach(p[0], p[1]))), // prettier-ignore
+      P = platz([tx + (A.t[0] - tx) * s, ty + (A.t[1] - ty) * s], R.w + 0.4, R.d + 0.4, -U.gradVon(A), nicht, GGSCHAU.frei(null, null)); // prettier-ignore
+    for (const e of L) e.nach = U.nach(P, e.lage);
+    return umraeumen('platz', 'baureste', 'Baureste wegbringen', L, A, {
+      phase: 'Platz',
+      zeig: an => {
+        if (WKRAM.S.g) WKRAM.S.g.visible = !an && !WKRAM.weg;
+      },
+      nachher: f => lasse('schutt', zuletzt(f), [feld(P, R.w, R.d)]),
+      texte: {
+        schwer: { titel: 'Palette und Säcke wegfahren', was: 'Die Holzreste auf ihrer Palette und die Säcke neben dem Unterstand kommen an den Weg beim Tor. Dort steht bald die Garage.', achten: 'Was noch trocken ist, gibt Brennholz für den Ofen.', fehler: 'Erst wegräumen, wenn die Garage schon in Teilen daneben liegt.', werkzeug: ['Rollwagen', 'Handschuhe'], material: ['Säcke'] }, // prettier-ignore
+        klein: { titel: 'Der Rest von Hand', was: 'Kisten, Leisten und was sonst im Gras liegt. Danach einmal kurz mähen.', achten: 'Schrauben und Nägel aufsammeln, sie finden sonst den Mäher.', fehler: '', werkzeug: ['Eimer', 'Magnet'], material: [] }, // prettier-ignore
+      },
+    });
   }
   // the garden as it is after a stage (S.hin of gg/gg_werkbereich.js), changed only where it is another one
   function stelle(k) {
@@ -603,9 +643,11 @@ export const GGWBAU = (() => {
     S.reihe = REIHE;
     let F = [];
     if (k === 'platz') {
+      const R = E.best && E.best['h:kram'] ? baureste(E) : null;
       stelle('');
-      F = [platzFilm(E)];
+      F = [R, platzFilm(E)].filter(Boolean);
       F[0].steht = '';
+      if (R) R.neu = 'Zuerst wird aufgeräumt.';
     } else if (k === 'abbau') {
       stelle(vor);
       const A = woUnterstand(),
@@ -697,9 +739,9 @@ export const GGWBAU = (() => {
         const x = k => (o.texte && o.texte[k]) || {},
           titel = (k, t) => x(k).titel || t;
         const hol = (ids, w) => ids.slice(0, 2).forEach((q, i) => K.hol(q, w + i * 2, null, { los: null }));
-        K.schritt('schwer', 'Einrichten', titel('schwer', 'Schweres auf den Rollwagen'), Object.assign({ was: 'Was mehr als vierzig Kilo wiegt, kommt auf ein flaches Rollbrett und wird geschoben, nicht getragen.', achten: 'Einer schiebt, einer geht voraus und räumt den Weg frei.', fehler: 'Eine Maschine am Tisch anheben. Angefasst wird nur am Gestell.', sicher: 'Stecker ab, bewegliche Teile festbinden.', werkzeug: ['Rollbrett', 'Hebeisen'], material: ['Spanngurt'], leute: 2, minuten: 60, setzt: G[0] }, x('schwer')), () => hol(G[0], 0)); // prettier-ignore
-        K.schritt('tragen', 'Einrichten', titel('tragen', 'Tische und Regale tragen'), Object.assign({ was: 'Zu zweit an ihren Platz tragen und mit der Wasserwaage ausrichten.', achten: 'Zwischen zwei Plätzen bleiben neunzig Zentimeter frei: So breit ist der Rollwagen mit Block.', fehler: 'Regale nicht festschrauben. Ein volles Regal kippt nach vorn.', sicher: '', werkzeug: ['Wasserwaage', 'Akkuschrauber'], material: ['Winkel und Schrauben'], leute: 2, minuten: 60, setzt: G[1] }, x('tragen')), () => hol(G[1], 0)); // prettier-ignore
-        K.schritt('klein', 'Einrichten', 'Werkzeugwand, Leiter, Uhr', { was: 'Zum Schluss, was an die Wände kommt: jedes Werkzeug dort, wo es gebraucht wird.', achten: 'Was man täglich braucht, hängt zwischen Hüfte und Augen.', fehler: 'Alles an eine Wand hängen und dann ständig laufen.', sicher: '', werkzeug: ['Akkuschrauber'], material: ['Haken, Schrauben'], leute: 2, minuten: 45, setzt: G[2] }, () => hol(G[2], 0)); // prettier-ignore
+        K.schritt('schwer', o.phase || 'Einrichten', titel('schwer', 'Schweres auf den Rollwagen'), Object.assign({ was: 'Was mehr als vierzig Kilo wiegt, kommt auf ein flaches Rollbrett und wird geschoben, nicht getragen.', achten: 'Einer schiebt, einer geht voraus und räumt den Weg frei.', fehler: 'Eine Maschine am Tisch anheben. Angefasst wird nur am Gestell.', sicher: 'Stecker ab, bewegliche Teile festbinden.', werkzeug: ['Rollbrett', 'Hebeisen'], material: ['Spanngurt'], leute: 2, minuten: 60, setzt: G[0] }, x('schwer')), () => hol(G[0], 0)); // prettier-ignore
+        K.schritt('tragen', o.phase || 'Einrichten', titel('tragen', 'Tische und Regale tragen'), Object.assign({ was: 'Zu zweit an ihren Platz tragen und mit der Wasserwaage ausrichten.', achten: 'Zwischen zwei Plätzen bleiben neunzig Zentimeter frei: So breit ist der Rollwagen mit Block.', fehler: 'Regale nicht festschrauben. Ein volles Regal kippt nach vorn.', sicher: '', werkzeug: ['Wasserwaage', 'Akkuschrauber'], material: ['Winkel und Schrauben'], leute: 2, minuten: 60, setzt: G[1] }, x('tragen')), () => hol(G[1], 0)); // prettier-ignore
+        K.schritt('klein', o.phase || 'Einrichten', titel('klein', 'Werkzeugwand, Leiter, Uhr'), Object.assign({ was: 'Zum Schluss, was an die Wände kommt: jedes Werkzeug dort, wo es gebraucht wird.', achten: 'Was man täglich braucht, hängt zwischen Hüfte und Augen.', fehler: 'Alles an eine Wand hängen und dann ständig laufen.', sicher: '', werkzeug: ['Akkuschrauber'], material: ['Haken, Schrauben'], leute: 2, minuten: 45, setzt: G[2] }, x('klein')), () => hol(G[2], 0)); // prettier-ignore
       },
     });
   }
@@ -785,6 +827,8 @@ export const GGWBAU = (() => {
   }
   function aus() {
     raeume();
+    if (FORT.size) verstecke([...FORT], false);
+    WSTUECK.leihe(false);
     still();
     Object.assign(S, { filme: [], lager: null, steht: null, hin: null });
   }

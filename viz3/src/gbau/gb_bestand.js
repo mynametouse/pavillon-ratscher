@@ -165,6 +165,10 @@ export const GBBEST = (() => {
     if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     if (k === 'garage' && c.frei) o.frei = true; // v43-vor: cleared out (GARAGE.raeume)
+    if (k === 'garage' && c.dock && !o.weg) o.dock = true; // v51: a hall right before its gate (GARAGE.dock)
+    // v51: where the mower stands outside when it is cleared (GARAGE.neben)
+    if (o.frei && Array.isArray(c.neben) && c.neben.length === 2 && c.neben.every(v => Math.abs(+v) < 8))
+      o.neben = c.neben.map(v => r2(+v));
     return o.dx || o.dy || o.da || o.weg || o.frei ? o : null;
   }
   // garten-richtig (V20w): a small thing's base and the draft's change together
@@ -186,6 +190,8 @@ export const GBBEST = (() => {
       a.da === b.da &&
       a.weg === b.weg &&
       !a.frei === !b.frei &&
+      !a.dock === !b.dock &&
+      String(a.neben || '') === String(b.neben || '') &&
       JSON.stringify(a.o || 0) === JSON.stringify(b.o || 0));
   const basis = k => {
     // garten-richtig (V20w): a small thing of today – where it was put right
@@ -914,11 +920,16 @@ export const GBBEST = (() => {
   }
   // how far a pointer may be from the trunk to take a chosen tree (its crown's inner part, at least a metre)
   const baumGriff = t => Math.max(1, (t[2] || 0) * 0.6);
+  // away with all that belongs to it (v51: of the workshop only the lean-to goes while today's garden is shown; its machines stand in the hall of the draft. They were hidden with it as soon as
+  // the page was loaded with such a draft, and stayed away in every other one too – Falko, 27.12.2026: „… ist aber im planer selbst unsichtbar samt ihrer maschinen“)
+  const ganzWeg = B => !!B && !!B.weg && !(B.nurHaus && (window.PHASE | 0) <= PHN.bestand);
   // a phase change shows again what has a phase (game/walkable.js applyVisibility): what is taken away stays hidden
   function nachPhase() {
+    if (GARAGE.angedockt) GARAGE.dock(true, true);
     for (const k of KEYS) {
       const B = BUILD[k];
-      if (!B || !B.weg) continue;
+      if (B && B.nurHaus) B.root.visible = !ganzWeg(B);
+      if (!ganzWeg(B)) continue;
       B.root.visible = false;
       for (const q of B.doors) if (DOORS[q.key] && DOORS[q.key].group) DOORS[q.key].group.visible = false;
       for (const it of B.items.concat(B.wegDazu || [])) if (it.root && !it.removed) it.root.visible = false;
@@ -938,7 +949,8 @@ export const GBBEST = (() => {
     if (NEUM.size && performance.now() < bodenBis) nachBoden();
     for (const k of KEYS) {
       const B = BUILD[k];
-      if (!B || !B.weg) continue;
+      if (B && B.nach) B.nach(); // (v51: what the lean-to of the workshop got after it was taken away)
+      if (!ganzWeg(B)) continue;
       for (const it of B.items.concat(B.wegDazu || [])) {
         if (it.removed) continue;
         if (it.root && it.root.visible) it.root.visible = false;
@@ -1043,7 +1055,9 @@ export const GBBEST = (() => {
       const e = EFFB.garage || null,
         A = GARAGE.lage();
       if (GARAGE.entwurf(!e ? '' : e.weg ? 'weg' : 'neu', garOrt(e))) garMit(A);
+      GARAGE.neben = (e && e.neben) || null; // v51
       GARAGE.raeume(!!(e && e.frei)); // v43-vor
+      GARAGE.dock(!!(e && e.dock)); // v51
     }
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {

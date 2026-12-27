@@ -42,11 +42,11 @@ with lib.browser() as b:
 
     # ---- the garage at the workshop, its three places ----
     def zeig(id): klick(f'#ggvor .gv-karte[data-gv="{id}"]'); pg.wait_for_function(f"GGVOR.S.id === '{id}' && GGVOR.S.E && !GGVOR.S.baut", timeout=90000); flug()
-    zeig('garage'); g = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(4.35, -28), p = LAGE.nach(2, 2); return { d: Math.hypot(r[0] - s[0], r[1] - s[1]), platte: Math.hypot(r[0] - p[0], r[1] - p[1]), t: document.querySelector('#ggvor').innerText } })()")
+    zeig('garage'); g = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(4.35, -40), p = LAGE.nach(2, 2); return { d: Math.hypot(r[0] - s[0], r[1] - s[1]), platte: Math.hypot(r[0] - p[0], r[1] - p[1]), t: document.querySelector('#ggvor').innerText } })()")
     ck('the garage stands beside the workshop, its slab is free', g['d'] < 0.2 and g['platte'] > 20, json.dumps(g)[:200]); ck('the page says what it brings, what it costs, how long it takes', all(q in g['t'] for q in ('Kosten', '€', 'Arbeit', 'Achtung', 'Behalten')), g['t'][:600]); foto('garage.jpg')
-    klick('#ggvor [data-gvv="hinter"]'); pg.wait_for_function("GGVOR.S.v === 'hinter' && GGVOR.S.E && GGVOR.S.E.v === 'hinter' && !GGVOR.S.baut", timeout=60000); d = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(-0.9, -31.6); return Math.hypot(r[0] - s[0], r[1] - s[1]) })()"); ck('another place with one click', d < 0.2, str(d))
+    klick('#ggvor [data-gvv="fluegel"]'); pg.wait_for_function("GGVOR.S.v === 'fluegel' && GGVOR.S.E && GGVOR.S.E.v === 'fluegel' && !GGVOR.S.baut", timeout=60000); d = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(-10.5, -33.9); return Math.hypot(r[0] - s[0], r[1] - s[1]) })()"); ck('another place with one click', d < 0.2, str(d))
     klick('#ggvor [data-gva="heute"]'); steps(4); d = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(2, 2); return Math.hypot(r[0] - s[0], r[1] - s[1]) })()"); ck('„So ist es heute“: the garage stands on its slab', d < 0.3, str(d)); klick('#ggvor [data-gva="heute"]'); steps(4)
-    d = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(-0.9, -31.6); return Math.hypot(r[0] - s[0], r[1] - s[1]) })()"); ck('… and back again', d < 0.2, str(d))
+    d = J("(() => { const r = GARAGE.recht().c, s = LAGE.nach(-10.5, -33.9); return Math.hypot(r[0] - s[0], r[1] - s[1]) })()"); ck('… and back again', d < 0.2, str(d))
     z = stand(); ck('nothing of it is kept while one looks', z['spei'] == vor['spei'] and z['undo'] == 0, json.dumps([z['undo'], z['entw']]))
 
     # ---- on foot, with one's own eyes; the garage cleared, its gate open ----
