@@ -503,7 +503,7 @@ export const GBIDAT = (() => {
   const GESTALT = [
     {
       id: 'bauerngarten',
-      beste: [5, 2, 7], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [16, 27, 28], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['wegekreuz'],
       bild: true,
       name: 'Bauerngarten',
@@ -578,7 +578,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'naturgarten',
-      beste: [10, 9, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [17, 2, 3], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['teichplatz', 'hinten'],
       bild: true,
       name: 'Naturgarten',
@@ -631,7 +631,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'japanisch',
-      beste: [10, 2, 5], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [6, 7, 23], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['teichplatz', 'hinten'],
       bild: true,
       name: 'Japanisch', // (v26-stimmig: names that fit on a card; such: further words for the search)
@@ -688,7 +688,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'modern',
-      beste: [4, 7, 6], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [9, 25, 18], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['achse'],
       bild: true,
       name: 'Weich und modern',
@@ -737,7 +737,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'landhaus',
-      beste: [5, 2, 1], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [18, 9, 2], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['rabatten'],
       bild: true,
       name: 'Landhausgarten',
@@ -796,7 +796,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'selbstversorger',
-      beste: [1, 3, 2], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [5, 28, 13], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['kuechengarten'],
       bild: true,
       name: 'Selbstversorger',
@@ -845,7 +845,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'mediterran',
-      beste: [9, 4, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [4, 8, 22], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['kiesgarten'],
       bild: true,
       name: 'Mediterran',
@@ -904,7 +904,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'wald',
-      beste: [9, 8, 4], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
+      beste: [22, 24, 30], // (v51, 27.12.2026: the best of seeds 1–30 since the workshop stands at the south fence)
       foto: ['lichtung'],
       bild: true,
       name: 'Skandinavisch',

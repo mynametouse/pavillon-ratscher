@@ -654,7 +654,16 @@ function hedges() {
       )
         continue;
       const r = rr(1.3, 2.0);
-      if (inBuilding(x, y, r * 0.9)) continue; // the crown keeps clear of walls and roofs
+      if (inBuilding(x, y, r * 0.9)) {
+        // the crown keeps clear of walls and roofs. v51: today's workshop stands so near the southern fence that the hedge grows behind the wire there (the photos of 26.10.2026:
+        // dense behind the lean-to). Its numbers are drawn as before, so every other bush stays where it was
+        if (!LAGE.an || !BUILD.werkstatt || !bldRects(BUILD.werkstatt).some(q => inRectM(q, x, y, r * 0.9))) continue;
+        const v = rnd(),
+          h = rr(2.6, 3.4);
+        strauch(v, x0 + ((x1 - x0) * t) / L - nx * 0.55, y0 + ((y1 - y0) * t) / L - ny * 0.55, h, 1.1);
+        HEC++;
+        continue;
+      }
       strauch(rnd(), x, y, rr(2.6, 3.4), r); // calmer (E4.7): the belt's crowns differ by at most 0.8 m
       HEC++;
     }

@@ -1,7 +1,7 @@
 // ===================== V43: the proposals for garden and workshop (GBVORDAT, pure) =====================
 // What Claude proposed on 25.12.2026 („44 Vorschläge für Garten und Werkstatt Ratscher“), as far as one can see it in the garden, and what Falko answered (12:01): the garage goes to the back
 // as a further room of the workshop, its slab is free for something new. The recipes are carried out by gb_vor.js – coordinates of the garden's drawing: x to the right, y up, the slab of the
-// garage 0 … 4 × 0 … 4, the brook in the north, the workshop −5.6 … 1.2 × −28.5 … −26 in the south; w is where a thing looks (0 up, 90 right, 180 down, 270 left, towards the evening sun).
+// garage 0 … 4 × 0 … 4, the brook in the north, the workshop −5.6 … 1.2 × −40.5 … −38 at the southern fence (v51); w is where a thing looks (0 up, 90 right, 180 down, 270 left, towards the evening sun).
 //   id, kap (its chapter), nr (its number in the list of the 25th), name, kurz (under its name in the list), satz (what one sees), bringt [2 … 3 short lines], acht (what to look out for),
 //   dazu [€ from, to, what] what the planner's own list does not know (a move, loose things) – everything else is priced by that list, so that window and bar say the same –, arbeit;
 //   var [{ id, name, satz? }] forms to choose from; mit [ids] what it is built on; stimmung: the light it is shown in (gg/gg_stimmung.js) or 'regen', uhr: at this hour of that day; tor: the garage's gate stands open; blick [{ name, v: [x, y, z, distance, height °, from where °] | f: [x, y, looks to °, pitch °] }], or a function of the variant; baue(K, variant)
@@ -17,7 +17,9 @@ export const GBVORDAT = (() => {
   ];
   // the covered way between the workshop's annex and the garage: one roof line with it, clear sheets, slabs on the ground
   const DURCHGANG = { w: 2.5, d: 2.6, h: 2.1, dach: 'pult', neig: 6, ueb: 0.1, zu: 'einzeln', sv: 'offen', sh: 'platten', sl: 'offen', sr: 'offen', licht: 'ganz', boden: 'platten' }; // prettier-ignore
-  const GARAGE = { neben: [4.35, -28, 0], gang: [5.95, -28, 0], hinter: [-0.9, -31.6, 90] };
+  // (v51: behind the workshop there is no room any more, the fence runs there. The third way is a wing on the western side of the yard; and what was kept before is known by ALT, gg/gg_vor.js)
+  const GARAGE = { neben: [4.35, -40, 0], gang: [5.95, -40, 0], fluegel: [-10.5, -33.9, 90] },
+    ALT = { neben: [4.35, -28, 0], gang: [5.95, -28, 0], hinter: [-0.9, -31.6, 90] };
   // from the garage's own corner (its door looks up) to the drawing
   const inGarage = v => {
     const [mx, my, h] = GARAGE[v] || GARAGE.neben,
@@ -57,7 +59,7 @@ export const GBVORDAT = (() => {
         { name: 'Von oben', v: [-1, -7, 0, 50, 42, 215] },
         { name: 'Vom Tor', f: [1.9, 20.4, 188, -3] },
         { name: 'Vom Haus', f: [-3.4, 5.6, 190, -3] },
-        { name: 'Am Werkhof', f: [-0.8, -20.6, 176, -3] },
+        { name: 'Am Werkhof', f: [-0.8, -27.4, 178, -3] },
       ],
     },
     // ---------------------------------------------------------------- the garage and its slab ----------------------------------------------------------------
@@ -84,28 +86,29 @@ export const GBVORDAT = (() => {
           satz: 'Dazwischen ein Dach mit hellen Platten, 2,5 m breit. Trommelschleifer und Rollwagen stehen dann ganz im Trockenen.',
         },
         {
-          id: 'hinter',
-          name: 'Dahinter',
-          satz: 'Vom Garten aus fast nicht zu sehen. Dafür sind es ein paar Meter mehr, und das Werkstattdach braucht hinten eine Regenrinne.',
+          id: 'fluegel',
+          name: 'Als Flügel',
+          satz: 'An der Westseite des Hofs, das Tor zur Säge. Kein Ast über dem Dach und Schutz vor dem Westwind. Dafür sind es ein paar Meter mehr.',
         },
       ],
       blick: v =>
-        v === 'hinter'
+        v === 'fluegel'
           ? [
-              { name: 'Von hinten', v: [-0.8, -29.4, 0.8, 16, 30, 222] },
-              { name: 'Vom Garten', v: [-1.5, -27, 0.8, 22, 12, 8] },
-              { name: 'Zu Fuß', f: [4.6, -29.4, 236, -4] },
+              { name: 'Vom Hof', v: [-6.2, -36.2, 0.8, 16, 24, 40] },
+              { name: 'Von oben', v: [-5, -36.4, 0, 22, 62, 20] },
+              { name: 'Zu Fuß', f: [-2.4, -28.6, 214, -4] },
+              { name: 'Die freie Platte', v: [2, 2, 0.4, 15, 32, 205] },
             ]
           : [
-              { name: 'Vom Hof', v: [0.8, -26.8, 0.8, 14.5, 17, 16] },
-              { name: 'Von oben', v: [1, -27.6, 0, 21, 62, 20] },
-              { name: 'Zu Fuß', f: [0.4, -20.6, 162, -4] },
+              { name: 'Vom Hof', v: [0.8, -38.8, 0.8, 14.5, 20, 342] },
+              { name: 'Von oben', v: [1, -39.4, 0, 21, 62, 340] },
+              { name: 'Zu Fuß', f: [-1.6, -31.4, 158, -4] },
               { name: 'Die freie Platte', v: [2, 2, 0.4, 15, 32, 205] },
             ],
       baue(K, v) {
         K.garage(...GARAGE[v]);
-        if (v !== 'hinter') K.raeumt('h:kram'); // (tarpaulins, sacks and rubble beside the annex: they can only go)
-        if (v === 'gang') K.fest('werkschuppen', 2.65, -27.3, 0, DURCHGANG);
+        if (v !== 'fluegel') K.raeumt('h:kram'); // (tarpaulins, sacks and rubble beside the annex: they can only go)
+        if (v === 'gang') K.fest('werkschuppen', 2.65, -39.3, 0, DURCHGANG);
       },
     },
     {
@@ -131,7 +134,7 @@ export const GBVORDAT = (() => {
         return [
           { name: 'Durchs Tor', f: [x, y, w, -5] },
           { name: 'Drinnen', f: [x2, y2, w2, -9] },
-          { name: 'Von oben', v: [...G(2, 2, 0).slice(0, 2), 0.8, 14, 24, da.garage === 'hinter' ? 110 : 14] },
+          { name: 'Von oben', v: [...G(2, 2, 0).slice(0, 2), 0.8, 14, 24, da.garage === 'fluegel' ? 100 : 342] },
         ];
       },
       baue(K, v, da = {}) {
@@ -299,7 +302,7 @@ export const GBVORDAT = (() => {
         K.schild(1.6, 20.4, 'Ankommen', 3.2);
         K.schild(-2.6, 7.2, 'Wohnen', 3.6);
         K.schild(-0.6, -9.4, 'Wiese', 2.6);
-        K.schild(-2.0, -23.4, 'Werkhof', 3.4);
+        K.schild(-2.0, -30.4, 'Werkhof', 3.4);
       },
     },
     {
@@ -386,7 +389,7 @@ export const GBVORDAT = (() => {
       satz: 'Warmes, niedriges Licht vom Tor über den Wohnplatz bis zur Werkstatt. Jede Laterne zeigt nur bis zur nächsten.',
       bringt: ['Abends ohne Taschenlampe', 'Der Himmel bleibt dunkel genug für Sterne'],
       acht: 'Solarleuchten mit Bewegungsmelder nehmen, dann brennt nachts nichts umsonst und Insekten bleiben verschont.',
-      dazu: [110, 250, 'vierzehn Solarlaternen'],
+      dazu: [125, 285, 'sechzehn Solarlaternen'],
       arbeit: 'Eine Stunde.',
       stimmung: 'lampen',
       uhr: 21.75,
@@ -394,10 +397,10 @@ export const GBVORDAT = (() => {
         { name: 'Zu Fuß', f: [0.1, 1.4, 183, -5] },
         { name: 'Am Tor', f: [2.2, 20.2, 188, -5] },
         { name: 'Von oben', v: [-0.5, -4, 0, 34, 40, 200] },
-        { name: 'An der Werkstatt', f: [-0.6, -14.8, 184, -4] },
+        { name: 'An der Werkstatt', f: [-0.6, -26.8, 184, -4] },
       ],
       baue(K) {
-        const L = [[0.9, 19.0, 90], [3.2, 16.4, 270], [0.9, 13.2, 90], [3.6, 9.0, 250], [1.2, 6.9, 110], [-1.1, 2.4, 90], [-0.8, -1.6, 90], [0.4, -5.6, 260], [-0.5, -9.9, 90], [0.3, -13.9, 270], [-2.1, -17.0, 90], [0.2, -21.4, 270], [-3.4, -23.4, 120]]; // prettier-ignore
+        const L = [[0.9, 19.0, 90], [3.2, 16.4, 270], [0.9, 13.2, 90], [3.6, 9.0, 250], [1.2, 6.9, 110], [-1.1, 2.4, 90], [-0.8, -1.6, 90], [0.4, -5.6, 260], [-0.5, -9.9, 90], [0.3, -13.9, 270], [-2.1, -17.0, 90], [0.2, -21.4, 270], [-2.2, -25.4, 90], [0.1, -29.4, 270], [-3.9, -33.2, 120]]; // prettier-ignore
         for (const [x, y, w] of L) K.stell(['laterne-haken', 'laterne'], x, y, w);
         K.stell(['laternen-gruppe', 'laterne'], -2.6, 11.9, 200);
       },
@@ -459,13 +462,13 @@ export const GBVORDAT = (() => {
       acht: 'Vor dem Auspuff einen Meter Luft lassen und oben offen halten.',
       arbeit: 'Ein Tag.',
       blick: [
-        { name: 'Vom Hof', f: [-4.6, -21.0, 214, -4] },
-        { name: 'Von oben', v: [-7.4, -26.8, 0.6, 10, 46, 62] },
+        { name: 'Vom Hof', f: [-4.6, -32.6, 214, -4] },
+        { name: 'Von oben', v: [-7.4, -38.8, 0.6, 10, 46, 62] },
         { name: 'Am Gewächshaus', f: [5.2, 1.4, 104, -7] },
       ],
       baue(K) {
         const Z = (P, o) => K.form('zaun-frei', P, o, 0.2, false);
-        Z([[-10.1, -28.4], [-10.1, -25.95, 1], [-6.85, -25.95]], { zaun: 'sichtschutz', h: 1.6, holz: 'neu', ranke: 'waldrebe' }); // prettier-ignore
+        Z([[-10.1, -40.2], [-10.1, -37.95, 1], [-6.85, -37.95]], { zaun: 'sichtschutz', h: 1.6, holz: 'neu', ranke: 'waldrebe' }); // prettier-ignore
         Z(
           [
             [7.72, 0.42],
@@ -504,5 +507,5 @@ export const GBVORDAT = (() => {
       },
     },
   ];
-  return { KAPITEL, LISTE, GARAGE };
+  return { KAPITEL, LISTE, GARAGE, ALT };
 })();

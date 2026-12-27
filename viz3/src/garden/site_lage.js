@@ -10,7 +10,8 @@
 //   bld, zaun       where they really stand (world coordinates): read by garden/site_base.js and garden/fences.js
 //   namen           where the first list had the trees once the brook of before had arranged them – what a plan kept before calls them
 //                   (garden/heute_frueh.js)
-//   werkstatt       the workshop's way inside the garden along the garden's own axes (it stood behind the garden's real end)
+//   werkstatt       the workshop's way inside the garden along the garden's own axes, against where the drawing has it. None: Falko, 27.12.2026, „… dort wo sie heute eigentlich steht
+//                   (am südzaun)“. From 22.12. to 27.12.2026 it was 12 m towards the gate, from the hours when the border was still drawn too far north (gbau/gb_rahmen.js: plans from then)
 // Loads before garden/stream_geo.js, the first to read the trees.
 //   SITELAGE.alt    the first set (what a stored plan from before names: { garden, trees, bld })
 import { LAGE } from '../core/gartenrahmen.js';

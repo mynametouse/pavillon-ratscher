@@ -101,8 +101,11 @@ test('broken links do no harm: cut off, letters changed, other files, nothing at
       e = await los(s);
     if (e === 'kaputt' || e === null) continue;
     heil++;
-    // a letter that changes a number or a name inside: what comes out is still a clean draft
-    for (const it of e.items) assert.deepEqual(GBKAT.opts(it.typ, it.o), it.o);
+    // a letter that changes a number or a name inside: what comes out is still a clean draft (v51: a choice whose name it hit is gone, the rest is as the catalogue has it)
+    for (const it of e.items) {
+      const o = GBKAT.opts(it.typ, it.o);
+      for (const [k, v] of Object.entries(it.o)) assert.deepEqual(o[k], v, `${it.typ}.${k}`);
+    }
   }
   assert.ok(heil < t.length / 3);
   const pack = s => zlib.deflateRawSync(s).toString('base64url');

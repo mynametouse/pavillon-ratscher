@@ -69,7 +69,9 @@ test('one planting comes back in all beds, a second one stands only beside the m
     for (const b of beete) assert.ok(eigen.includes(b) || dazu.includes(b), `${g.id}: a bed with ${b}`);
     if (beete.length > 3)
       assert.ok(
-        beete.filter(b => b === eigen[0]).length >= Math.min(2, beete.length / 3),
+        // (v51: in a garden under trees what comes back may be the floor of the wood)
+        Math.max(...[eigen[0], (g.organ.fuss || {}).art].map(e => beete.filter(b => b === e).length)) >=
+          Math.min(2, beete.length / 3),
         `${g.id}: ${beete.join(', ')}`
       );
     const wiesen = new Set(

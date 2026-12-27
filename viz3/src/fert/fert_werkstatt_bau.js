@@ -3,7 +3,7 @@
 // Also auch die Zwischenschritte sollen gezeigt werden.“ The order in which it goes with little money: clear the ground, take down what is used again, floor, garage, hall, power, furnishing.
 //   FWBAU.etappen(W, stage)   [{ id, name, text, tage: days, leute }]
 //   FWBAU.kalender(W, stage)  { stage: [the first day, the last day] }
-//   FWBAU.stand(id)           what stands there after this stage: { frei: the ground is cleared, unterstand: today's lean-to is gone or has moved, garage: it has moved, maschinen: the machines
+//   FWBAU.stand(id)           what stands there after this stage: { frei: the ground is cleared, unterstand: today's lean-to is gone, garage: it has moved, maschinen: the machines
 //                             stand at their new places, teil(item): is this thing of the workshop there already }
 import { FWERKST } from './fert_werkstatt.js';
 export const FWBAU = (() => {
@@ -14,8 +14,7 @@ export const FWBAU = (() => {
   // [id, name, text, days, people]
   function umzug() {
     return [
-      ['platz', 'Platz frei machen', PLATZ, 0.5, 2],
-      ['abbau', 'Unterstand umsetzen', 'Erst die Maschinen herausrollen, dann Dach und Wände in großen Stücken abnehmen. Hinten kommen die Pfosten auf neue Schraubfundamente, das Dach wieder drauf.', 2, 3], // prettier-ignore
+      ['platz', 'Platz frei machen', 'Das Gerümpel neben dem Anbau kommt weg. Gras kurz mähen, Schnur spannen, die Ecken der Garage mit Pflöcken abstecken.', 0.5, 2], // prettier-ignore
       [
         'boden',
         'Boden für die Garage',

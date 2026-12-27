@@ -1067,11 +1067,14 @@ function schuppen(G) {
     d = it => Math.hypot(it.x - m[0], it.y - m[1]),
     it = ((window.GBAU && window.GBAU.state.items) || []).filter(q => q.typ === 'schuppen' && d(q) < 45).sort((a, b) => d(a) - d(b))[0], // prettier-ignore
     o = {};
-  const a = it ? (it.az * Math.PI) / 180 : 0;
+  // (v51: a draft may say at which wall – beside a hall the east one is not always free)
+  const a = it ? (it.az * Math.PI) / 180 : 0,
+    [lx, ly] = GARAGE.neben || [4.75, 1.6],
+    kx = lx > 2 ? lx - 0.15 : lx + 0.15;
   for (const [k, l, q] of [
-    ['mower', [4.75, 1.6], 0],
-    ['petrol', [4.6, 0.7], 0.55],
-    ['diesel', [4.6, 0.35], 0.8],
+    ['mower', [lx, ly], 0],
+    ['petrol', [kx, ly - 0.9], 0.55],
+    ['diesel', [kx, ly - 1.25], 0.8],
   ]) {
     const w = it ? [it.x + Math.sin(a) * q, it.y + Math.cos(a) * q] : G.toW(...l);
     o[k] = [w[0], w[1], it ? 0.1 : 0, it ? it.az : headOf(G)];
@@ -1107,6 +1110,7 @@ export const GARAGE = {
   off: false,
   // v43-vor: cleared out in a draft – shelves, bench, garden tools, mower: the room is there for something else → true when that changed
   frei: false,
+  neben: null, // v51: where the mower stands outside then, in its own frame [x, y] (null: at its east wall)
   raeume(on) {
     if (GARAGE.frei === !!on) return false;
     GARAGE.frei = !!on;
@@ -1115,6 +1119,15 @@ export const GARAGE = {
       if (on) g.remove(o);
       else g.add(o);
     for (const e of INHALTC) e[7] = on || GARAGE.off ? 1e9 : PHN.bestand;
+    GARAGE.z++;
+    return true;
+  },
+  // v51: a hall stands right before its gate and has a way through for it (gbau/gb_mehr_werkbau.js 'durch'): its two leaves are taken off, the rail stays → true when that changed
+  angedockt: false,
+  dock(on, immer = false) {
+    if (GARAGE.angedockt === !!on && !immer) return false;
+    GARAGE.angedockt = !!on;
+    for (const L of leaves) L.g.visible = !on;
     GARAGE.z++;
     return true;
   },

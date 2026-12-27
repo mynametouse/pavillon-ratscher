@@ -2203,7 +2203,14 @@ const C0 = COL.length,
       if (it.registered && it.root) {
         Object.assign(it, neu);
         if (LATE.applyItem) LATE.applyItem(it);
-        it.root.visible = it.root.visible && !aus;
+        // (v51: what was put away with its piece comes back with it – it used to stay away)
+        if (aus && it.root.visible) {
+          it.root.visible = false;
+          it.wsAus = true;
+        } else if (!aus && it.wsAus) {
+          it.wsAus = false;
+          it.root.visible = phNow() === 0;
+        }
       } else it.pending = Object.assign(it.pending || {}, neu);
     }
   }
@@ -2387,9 +2394,9 @@ const C0 = COL.length,
   };
 }
 bldEnd();
-// lage (22.12.2026): with ?lage=echt the whole block – the lean-to of today and the hall of the plan – turns with the garden and stands 12 m
-// further north in it (site.json `echt.werkstatt`): where the drawing has it, it stood behind the garden's real end. BUILD.werkstatt.tf goes on
-// answering for the coordinates used above; a move in the plan of the site counts from here (world/siteplan.js)
+// lage (22.12.2026): with ?lage=echt the whole block – the lean-to of today and the hall of the plan – turns with the garden (site.json `echt.werkstatt`: a way
+// inside it, none since v51 – it stands at the southern fence, where the drawing has it). BUILD.werkstatt.tf goes on answering for the coordinates used above; a move in the
+// plan of the site counts from here (world/siteplan.js)
 if (LAGE.an) {
   const [px, py] = BUILD.werkstatt.pivot,
     [x, y] = LAGE.nach(px + SITELAGE.werkstatt[0], py + SITELAGE.werkstatt[1]);

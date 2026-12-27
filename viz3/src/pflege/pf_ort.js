@@ -249,32 +249,53 @@ export const PFORT = (() => {
     const out = [];
     for (const L of inseln(R, M)) {
       if (out.length >= n || L.length * R.q * R.q < 24) break;
-      const P0 = rand(R, L);
-      let p = GBFORM.strich(P0, 0.9, true);
-      if (!p || p.length < 4) continue;
-      // the smooth line may swing out between its points: drawn in until it lies on free ground
-      const c = GBFORM.mitte(P0);
-      let gut = null;
-      for (let s = 0; s < 6 && !gut; s++) {
-        const q = p.map(z => {
-            const d = Math.hypot(z[0] - c[0], z[1] - c[1]) || 1,
-              e = Math.max(0.5, 1 - (0.25 + s * 0.3) / d);
-            return [c[0] + (z[0] - c[0]) * e, c[1] + (z[1] - c[1]) * e];
-          }),
-          K = GBFORM.kurve(q, true, 0.4),
-          aus = K.filter(z => {
-            const i = Math.floor((z[0] - R.x0) / R.q),
-              j = Math.floor((z[1] - R.y0) / R.q);
-            return i < 0 || j < 0 || i >= R.nx || j >= R.ny || !R.frei[j * R.nx + i];
-          }).length;
-        if (aus <= K.length * 0.02) gut = q;
+      // (v51: a part that lies round a house or a way in a bow has no outline drawn in towards its middle: then what lies farther off of it, step by step)
+      let T = L,
+        it = null;
+      for (let t = 0; t < 9 && T && !it; t++) {
+        it = eine(R, T);
+        if (!it) T = ferner(R, T);
       }
-      if (!gut) continue;
-      const it = GBFORM.legen(gut, { zu: true, az: 90 });
-      if (!it) continue;
-      out.push(Object.assign(it, { m2: Math.abs(GBFORM.inhalt(GBFORM.kurve(gut, true))) }));
+      if (it) out.push(it);
     }
     return out;
+  }
+  // of a part of the lawn what lies farthest from where one goes, again without narrow tongues
+  function ferner(R, L) {
+    const N = L.map(k => R.nah[k]).sort((a, b) => b - a),
+      ab = N[Math.floor(N.length * 0.86)],
+      M = new Uint8Array(R.frei.length);
+    for (const k of L) if (R.nah[k] > ab) M[k] = 1;
+    const K = kreis(R, kreis(R, M, 3, true), 3, false);
+    for (let k = 0; k < K.length; k++) if (!R.frei[k]) K[k] = 0;
+    const T = inseln(R, K)[0];
+    return T && T.length * R.q * R.q >= 24 ? T : null;
+  }
+  // one part as a meadow with a soft edge, null when it cannot be drawn on free ground alone
+  function eine(R, L) {
+    const P0 = rand(R, L);
+    let p = GBFORM.strich(P0, 0.9, true);
+    if (!p || p.length < 4) return null;
+    // the smooth line may swing out between its points: drawn in until it lies on free ground
+    const c = GBFORM.mitte(P0);
+    let gut = null;
+    for (let s = 0; s < 6 && !gut; s++) {
+      const q = p.map(z => {
+          const d = Math.hypot(z[0] - c[0], z[1] - c[1]) || 1,
+            e = Math.max(0.5, 1 - (0.25 + s * 0.3) / d);
+          return [c[0] + (z[0] - c[0]) * e, c[1] + (z[1] - c[1]) * e];
+        }),
+        K = GBFORM.kurve(q, true, 0.4),
+        aus = K.filter(z => {
+          const i = Math.floor((z[0] - R.x0) / R.q),
+            j = Math.floor((z[1] - R.y0) / R.q);
+          return i < 0 || j < 0 || i >= R.nx || j >= R.ny || !R.frei[j * R.nx + i];
+        }).length;
+      if (aus <= K.length * 0.02) gut = q;
+    }
+    if (!gut) return null;
+    const it = GBFORM.legen(gut, { zu: true, az: 90 });
+    return it && Object.assign(it, { m2: Math.abs(GBFORM.inhalt(GBFORM.kurve(gut, true))) });
   }
   function ecke(R, w, d, o = {}) {
     const r = Math.hypot(w, d) / 2,

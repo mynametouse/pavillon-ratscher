@@ -28,6 +28,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBVOR } from '../gbau/gb_vor.js';
+import { GBVORDAT } from '../gbau/gb_vor_daten.js';
 import { GGSZENEN } from './gg_szenen.js';
 import { GGANSICHT } from './gg_ansicht.js';
 import { GGSTIMMUNG } from './gg_stimmung.js';
@@ -37,7 +38,7 @@ export const GGVOR = (() => {
     eur = v => (Math.round(v / 10) * 10).toLocaleString('de-DE') + '\u00a0€',
     rahmen = () => (window.GG && window.GG.on ? window.GG : null),
     luft = () => new Promise(r => setTimeout(r, 0));
-  // merk: { k: the draft the kept ones are in, da: { id: { v, ids: [things], best: [keys] } } }
+  // merk: { k: the draft the kept ones are in, da: { id: { v, ids: [things], best: [keys] } }, wo: 2 (kept since today's workshop stands at the southern fence, v51) }
   const KS = SAVE.key('pav-gg-vor-v1', {
     owner: 'gg-vor',
     kind: 'json',
@@ -60,7 +61,7 @@ export const GGVOR = (() => {
     kam: null, // where one stood when the window opened
   };
   // ---------------------------------------------------------------- what is kept ----------------------------------------------------------------
-  const leer = () => ({ v: 1, k: '', da: {} });
+  const leer = () => ({ v: 1, wo: 2, k: '', da: {} });
   let M = SAVE.get(KS) || leer();
   const merke = () => SAVE.set(KS, M);
   const inhalt = k => {
@@ -68,6 +69,63 @@ export const GGVOR = (() => {
       a = k === ST.entw.cur ? GBAU.geprobt || ST : ST.entw.rest[k];
     return a ? { items: a.items || [], best: a.best || {} } : null;
   };
+  // v51: kept while today's workshop still stood 12 m too far towards the gate (Falko, 27.12.2026: „… dadurch plant der planer anscheinend manchmal auch die garage an der falschen stelle
+  // (mittiger)“). The workshop is at the fence now; the garage beside it, what stands in it and the screen before the generator follow, once
+  function nachHinten() {
+    if (M.wo) return;
+    M.wo = 2;
+    const cur = M.k === GBAU.state.entw.cur,
+      a = LAGE.an && M.k ? (cur ? GBAU.state : GBAU.state.entw.rest[M.k]) : null,
+      e = M.da.garage,
+      alt = e && GBVORDAT.ALT[e.v],
+      zug = [];
+    if (!a || !a.items) return void (M.k && merke());
+    const by = new Map(a.items.map(it => [it.id, it])),
+      von = id => ((M.da[id] || {}).ids || []).map(i => by.get(i)).filter(Boolean),
+      um = (it, x, y, w = 0) => {
+        const [X, Y] = LAGE.nach(x, y);
+        zug.push([it, { x: X, y: Y, az: (((it.az + w) % 360) + 360) % 360 }]);
+      };
+    let garage = null;
+    if (alt && a.best && a.best.garage) {
+      const v = GBVORDAT.GARAGE[e.v] ? e.v : 'neben',
+        neu = GBVORDAT.GARAGE[v],
+        war = GBBEST.garVon(-alt[2], LAGE.nach(alt[0], alt[1])),
+        g = a.best.garage;
+      if (Math.hypot(g.dx - war.dx, g.dy - war.dy) < 0.4) {
+        garage = Object.assign({}, g, GBBEST.garVon(-neu[2], LAGE.nach(neu[0], neu[1])));
+        e.v = v;
+        const w = ((neu[2] - alt[2]) * Math.PI) / 180;
+        for (const it of [...von('garage'), ...von('werkraum')]) {
+          const [x, y] = LAGE.zurueck(it.x, it.y),
+            dx = x - alt[0],
+            dy = y - alt[1];
+          if (Math.hypot(dx, dy) > 4.4) continue;
+          um(
+            it,
+            neu[0] + dx * Math.cos(w) + dy * Math.sin(w),
+            neu[1] - dx * Math.sin(w) + dy * Math.cos(w),
+            neu[2] - alt[2]
+          );
+        }
+      }
+    }
+    for (const it of von('technik')) {
+      const [x, y] = LAGE.zurueck(it.x, it.y);
+      if (y < -24 && y > -31) um(it, x, y - 12);
+    }
+    if (garage || zug.length) {
+      if (cur) {
+        for (const [it, o] of zug) GBAU.versetze(it.id, o);
+        if (garage) GBAU.bestand('garage', garage);
+      } else {
+        for (const [it, o] of zug) Object.assign(it, o);
+        if (garage) a.best.garage = garage;
+        GBAU.anpassen();
+      }
+    }
+    merke();
+  }
   // the draft with the kept ones, as it is now; what was taken out of it by hand is no longer kept
   function grund() {
     const a = M.k && GBAU.draftUsed(M.k) ? inhalt(M.k) : null;
@@ -431,7 +489,7 @@ export const GGVOR = (() => {
         // the first one: a draft of its own, the one before keeps its letter
         const k = G.entwurf.neu('Vorschläge', { items: E.items, best: E.best, pflanzen: E.pflanzen });
         if (!k) return (await zeige(E.id, E.v, { bleib: true }), false);
-        M = { v: 1, k, da: {} };
+        M = Object.assign(leer(), { k });
         ids = GBAU.state.items.map(it => it.id);
       } else {
         if (GBAU.state.entw.cur !== M.k) G.entwurf.zeige(M.k);
@@ -663,6 +721,11 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
         wenn: () => S.an,
         fenster: 'ggvor',
       });
+    try {
+      nachHinten();
+    } catch (e) {
+      console.warn('GGVOR', e);
+    }
     GG.neu();
   });
   return {

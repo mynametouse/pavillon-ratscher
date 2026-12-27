@@ -40,11 +40,11 @@ test('every proposal and every variant finds its place: nothing is left out, no 
 
 test('the garage stands at the workshop, the slab in the middle is free', () => {
   const innen = (p, P) => GBREGELN.inP(p, P);
-  for (const v of ['neben', 'gang', 'hinter']) {
+  for (const v of ['neben', 'gang', 'fluegel']) {
     const E = zeige('garage', v),
       G = E.U.bauten.find(b => b.key === 'garage').P,
       m = G.reduce((s, p) => [s[0] + p[0] / G.length, s[1] + p[1] / G.length], [0, 0]);
-    assert.ok(m[1] < -24, v + ' ' + m);
+    assert.ok(m[1] < -33, v + ' ' + m); // (v51: at the southern fence, no longer in the middle)
     // it touches neither the lean-to nor a trunk, and lies on the plot
     for (const p of G) assert.ok(!innen(p, UNTERSTAND) && innen(p, SITE.boundary), v + ' ' + p);
     for (const p of UNTERSTAND) assert.ok(!innen(p, G), v);

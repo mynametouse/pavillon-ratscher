@@ -14,6 +14,7 @@
 // They are there in today's garden only (phase 0): later the hall of the plan stands with its own layout.
 //   WSTUECK.da()            today's workshop is shown         WSTUECK.von(key)   the piece of 'h:ws-saege' (garden/workshop.js) or null
 //   WSTUECK.dach(ab)        the sheets of the lean-to's roof off (one looks in from above)        WSTUECK.haus(weg)   the lean-to alone taken down
+//   WSTUECK.leihe(an)       … and while a film plays with its parts (gg/gg_werkbau.js)
 //   WSTUECK.aenderung(key, { x, y, az, o, weg })   the change of the draft that puts it there
 //   WSTUECK.kopfFest(key, o, c)   the change that gives the mill other rails without moving the end where its head is parked
 import { KERN } from '../core/kern.js';
@@ -173,9 +174,15 @@ export const WSTUECK = (() => {
     return out;
   };
   const blech = o => WORKS.T0.dach.includes(o.material);
+  // v51: two may take it down: the draft (haus: Bw().weg) and a film (leihe). Each has a word of its own, so a film that is left half-way gives back what the draft has. It used to speak for the
+  // draft: closed while it played, the lean-to stayed away until the page was loaded again
+  let film = false;
+  const fortJetzt = () => !!Bw().weg || film;
   // (a layer no camera draws and no ray meets: the visibility belongs to the construction phases)
   function zeigen() {
-    const weg = !!Bw().weg;
+    const weg = fortJetzt();
+    // (the hall of the later phases belongs to the same group: a draft without the workshop has none of it)
+    Bw().root.visible = !(Bw().weg && !da());
     for (const o of netze()) {
       // (what is drawn from near only – tools on the wall, chips, footprints – is switched on again by core/assets.js CULL and render/fern.js: they ask `fort` first)
       const fort = (o.userData.fort = weg || (T.dach && blech(o)));
@@ -195,6 +202,18 @@ export const WSTUECK = (() => {
     if (!!B.weg === !!weg) return false;
     B.weg = !!weg;
     neu = true; // (what the game keeps on its walls follows)
+    raeume();
+    return true;
+  }
+  function leihe(an) {
+    if (film === !!an) return false;
+    film = !!an;
+    raeume();
+    return true;
+  }
+  function raeume() {
+    const B = Bw(),
+      weg = fortJetzt();
     // every piece out of the building's nets first
     if (weg) WORKS.loese();
     if (!T.col) {
@@ -207,9 +226,10 @@ export const WSTUECK = (() => {
     }
     for (const [e, i, v] of T.col) e[i] = weg ? NIE : v;
     zeigen();
-    return true;
   }
   Bw().nurHaus = haus;
+  // (a model of its walls that was still on its way when it was taken down)
+  Bw().nach = () => fortJetzt() && modelle().some(o => !o.userData.fort) && zeigen();
   // (render/nah_heute.js reads nails and joints back from the nets: again when a piece has left them)
   Bw().stand = () => (window.WLOESEN ? window.WLOESEN.n : 0);
   // what the advisers and the plan read as its ground plan: as soon as a draft changes the workshop, today's lean-to and what stands outside it – until
@@ -325,6 +345,7 @@ export const WSTUECK = (() => {
     dach,
     dachAb: () => T.dach,
     haus,
+    leihe,
     netze, // v45-aufbau: what the lean-to itself is made of (gg/gg_werkbau.js takes it apart)
     geaendert,
   };
