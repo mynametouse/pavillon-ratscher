@@ -1,5 +1,21 @@
 # natur-v50: der Fräsplatz von Hand – Stufe, Ausstattung, Einkauf, Film mit jedem Handgriff, sein Platz in den fünf Werkstätten; auf den Wegen tritt auch das aus dem Blick, was erst später dazwischen käme
-natur_fertigung
+natur_fertigung:kette
+natur_fertigung:ideen
+natur_fertigung:platz
+natur_fertigung:strom
+natur_fertigung:aufbau
+natur_fertigung:einrichten
+natur_fertigung:vorschlag
+natur_fertigung:brett
+natur_fertigung:fraese
+natur_fertigung:block_a
+natur_fertigung:block_b
+natur_fertigung:block_c
+natur_fertigung:hand
+natur_fertigung:zusehen_a
+natur_fertigung:zusehen_b
+natur_fertigung:zusehen_c
+natur_fertigung:durch
 natur_werk
 natur_film_werk
 natur_aufbau

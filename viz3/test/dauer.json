@@ -77,7 +77,7 @@
 "natur_ernte:kuechen": 320,
 "natur_ernte:vorrat,feuer": 240,
 "natur_ferne": 382,
-"natur_fertigung": 400,
+"natur_fertigung": 4100,
 "natur_fertigung:aufbau": 173,
 "natur_fertigung:block": 480,
 "natur_fertigung:block_a": 455,
@@ -226,5 +226,7 @@
 "v27_waldgarten": 311,
 "werkstatt_heute:nogeo=1": 106,
 "wetter": 480,
-"natur_fertigung:ideen": 260
+"natur_fertigung:ideen": 260,
+"natur_fertigung:platz": 240,
+"natur_fertigung:vorschlag": 300
 }
