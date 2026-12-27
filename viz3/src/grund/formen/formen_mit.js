@@ -6,7 +6,6 @@ import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
 import { COL } from '../../core/geo.js';
 import { KERN } from '../../core/kern.js';
-import { MAT } from '../../core/mats.js';
 import { FENCES } from '../../garden/fences.js';
 import { rebuildGrids } from '../../game/walkable.js';
 import { HAEUSER } from '../welt/haeuser.js';
@@ -37,7 +36,8 @@ export const FORMENMIT = (() => {
     }
   }
   // the plinth of a house where the ground beside it lies lower than the land it was built on
-  let SOCKEL = null;
+  let SOCKEL = null,
+    PUTZ = null;
   function sockel() {
     if (SOCKEL) {
       SOCKEL.removeFromParent();
@@ -79,7 +79,8 @@ export const FORMENMIT = (() => {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    SOCKEL = new THREE.Mesh(g, MAT.conc);
+    PUTZ = PUTZ || new THREE.MeshStandardMaterial({ color: 0xa29d94, roughness: 0.95 }); // (plain, like the foot of the houses)
+    SOCKEL = new THREE.Mesh(g, PUTZ);
     SOCKEL.name = 'gelaende-sockel';
     SOCKEL.receiveShadow = true;
     SOCKEL.userData.noMerge = true;

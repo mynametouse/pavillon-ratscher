@@ -7,6 +7,7 @@
 //                                    mauer: [{ seite, zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's own frame, heights from its own level }
 //   ERDE.rein(erd)                   the same read from a plan: numbers only, or undefined
 import { GBFORM } from '../../gbau/gb_form.js';
+import { GBFLPLATZ } from '../../gbau/gb_flaeche_platz.js';
 import { FORMENMAUER } from './formen_mauer.js';
 export const ERDE = (() => {
   const { max, round, abs } = Math,
@@ -14,6 +15,31 @@ export const ERDE = (() => {
     // small amounts to ten litres, large ones to a hundred
     rm = v => (abs(v) < 3 ? r2(v) : round(v * 10) / 10),
     LOCKER = 1.25; // dug soil takes a quarter more room (gbau/gb_gelaende.js MASS.AUF)
+  // a run of points [x, y, foot, top] without those the straight way between their neighbours passes within a centimetre anyway: a plan is sent as a link
+  function schlank(P, e = 0.012) {
+    const L = [0],
+      weg = (a, b) => {
+        const [A, B] = [P[a], P[b]],
+          l2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2 || 1;
+        let k = 0,
+          w = e;
+        for (let i = a + 1; i < b; i++) {
+          const t = ((P[i][0] - A[0]) * (B[0] - A[0]) + (P[i][1] - A[1]) * (B[1] - A[1])) / l2,
+            d = max(...A.map((v, c) => abs(v + (B[c] - v) * t - P[i][c])));
+          if (d > w) [k, w] = [i, d];
+        }
+        if (k) {
+          weg(a, k);
+          weg(k, b);
+        } else L.push(b);
+      };
+    // (a ring starts and ends at the same place: halves of it first)
+    const m = P.length >> 1;
+    if (P.length < 4) return P;
+    weg(0, m);
+    weg(m, P.length - 1);
+    return L.map(i => P[i]);
+  }
   // ---------------- the measures ----------------
   function miss(K, i, it) {
     const W = K.werke[i],
@@ -29,7 +55,7 @@ export const ERDE = (() => {
         zu: M.zu,
         hoch: r2(M.hoch),
         lang: r2(M.lang),
-        p: GBFORM.eigen(it, M.p).map(([x, y, a, b]) => [r2(x), r2(y), r2(a - z), r2(b - z)]),
+        p: GBFORM.eigen(it, schlank(M.p)).map(([x, y, a, b]) => [r2(x), r2(y), r2(a - z), r2(b - z)]),
       }));
     }
     return e;
@@ -81,6 +107,8 @@ export const ERDE = (() => {
       opt('zwei', '2 % Gefälle', 'das Regenwasser läuft zum Tal ab'),
       opt('hang', 'Wie der Hang', 'die Neigung bleibt, nur Buckel und Löcher gehen'),
     ],
+    // the lawn, or what a place to sit is paved with (gbau/gb_flaeche_platz.js)
+    BELAG = [opt('gras', 'Rasen', 'der Boden bleibt grün'), ...GBFLPLATZ.BELAEGE],
     SOHLE = [
       opt('eben', 'Waagerecht', 'das Regenwasser steht überall gleich hoch'),
       opt('weich', 'Wie der Hang', 'sanft vertieft, die Neigung bleibt'),
@@ -100,17 +128,26 @@ export const ERDE = (() => {
         form: r => ecken(r.w, r.d),
         wahl: [
           wahl('rand', 'Rand', 'boeschung', RAND),
+          wahl('belag', 'Belag', 'gras', BELAG),
           wahl('stufe', 'Höhe', 'aus', STUFE),
           wahl('mauer', 'Mauer', 'trocken', MAUER, { wenn: o => o.rand !== 'boeschung' }),
           wahl('boesch', 'Böschung', 'mittel', BOESCH, { wenn: o => o.rand !== 'mauer' }),
-          wahl('fall', 'Fläche', 'null', FALL),
+          wahl('fall', 'Fläche', 'null', FALL, { wenn: o => o.belag === 'gras' }), // paving lies level
         ],
         karten: [
           ['boeschung', 'Ebene Fläche mit Böschung', { rand: 'boeschung' }],
           ['mauer-unten', 'Ebene Fläche mit Mauer zum Tal', { rand: 'mauer-unten' }],
           ['mauer-oben', 'Ebene Fläche, in den Hang gegraben', { rand: 'mauer-oben' }],
           ['mauer', 'Ebene Fläche mit Mauer rundum', { rand: 'mauer' }],
-        ].map(([id, name, o]) => ({ id, name, text: RAND.find(e => e.id === id).text, o })),
+          ['terrasse', 'Terrasse im Hang', { rand: 'mauer', belag: 'platten' }],
+          ['terrasse-holz', 'Holzterrasse im Hang', { rand: 'mauer', belag: 'holz' }],
+          ['terrasse-kies', 'Kiesplatz im Hang', { rand: 'mauer', belag: 'kies' }],
+        ].map(([id, name, o]) => ({
+          id,
+          name,
+          text: (o.belag ? BELAG.find(e => e.id === o.belag) : RAND.find(e => e.id === id)).text,
+          o: { belag: 'gras', ...o },
+        })),
         zeichen: { fuell: '#c9d6a4' },
       },
       {
@@ -155,6 +192,11 @@ export const ERDE = (() => {
         const e = rein(o.erd);
         if (e) r.erd = e;
         else delete r.erd;
+        // the thing it was made for (formen_rein.js folge)
+        const F = o.fuer;
+        if (F && typeof F.typ === 'string' && [F.id, F.x, F.y, F.az].every(v => zahl(v, 1e6)))
+          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az }; // prettier-ignore
+        else delete r.fuer;
       },
     }));
 
@@ -168,8 +210,21 @@ export const ERDE = (() => {
     if (-uebrig > max(0.1, 0.1 * e.auf))
       K.fl('Garten', 'Füllboden anliefern (lose gemessen)', rm(-uebrig * LOCKER), 'm³');
   }
+  // the edging each paving gets where the area ends; a wall is edge enough, there a band of steel only keeps the gravel together
+  const KANTE = { platten: 'weich', kies: 'stein', splitt: 'stahl', holz: 'weich' };
+  function belegt(K, o, B) {
+    const b = GBFLPLATZ.platz(
+      K,
+      { name: 'Terrasse' },
+      { ...o, rand: o.rand !== 'boeschung' && KANTE[o.belag] === 'stein' ? 'stahl' : KANTE[o.belag] },
+      {}
+    );
+    B.terrasse = b.terrasse;
+    B.name = o.rand === 'boeschung' ? 'Terrasse' : 'Terrasse im Hang';
+  }
   function eben(K, T0, o, B) {
-    const e = o.erd;
+    const e = o.erd,
+      gras = !KANTE[o.belag];
     if (e) erdliste(K, e);
     if (e) FORMENMAUER.baue(K, o, e.mauer, B);
     B.name = {
@@ -178,7 +233,8 @@ export const ERDE = (() => {
       'mauer-oben': 'Ebene Fläche im Hang',
       mauer: 'Ebene Fläche mit Mauern',
     }[o.rand];
-    B.bare = false;
+    if (gras) B.bare = false;
+    else belegt(K, o, B);
     B.top = 0.3;
     B.info = { erd: e || null, mauer: B.mauer || null };
     return B;
@@ -192,5 +248,5 @@ export const ERDE = (() => {
     B.info = { erd: e || null };
     return B;
   }
-  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein };
+  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein, LOCKER };
 })();

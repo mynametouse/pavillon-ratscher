@@ -1,11 +1,11 @@
 # the ground of a property is shaped (viz3/src/grund/formen): a level area, a hollow and a mound change the ground itself, everything on it goes along, a step back brings
 # the land back, each draft has its own.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_formen        one garden only: planer_formen:hang
-import sys, os, json, time
+import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-nur = sys.argv[2:] or ['hang', 'l-form']
+nur = sys.argv[2:] or ['hang', 'plan', 'l-form']
 OUT = lib.out('planer_formen'); ck = lib.Checks('planer_formen'); errs = []
 j = lambda v: json.dumps(v, ensure_ascii=False)
 RECHT = lambda b, t: f"{{ p: [[{-b / 2}, {-t / 2}, 1], [{b / 2}, {-t / 2}, 1], [{b / 2}, {t / 2}, 1], [{-b / 2}, {t / 2}, 1]], zu: true }}"
@@ -83,6 +83,40 @@ with lib.browser() as b:
         pg.evaluate("GBAU.draft('A')"); pg.wait_for_timeout(800); pg.reload(wait_until='load'); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
         pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000); pg.evaluate(HILFE); w = pg.evaluate("[PF.z(5, -13.7), PF.baum(1)[2]]")
         ck('loaded again the ground is shaped, the tree stands on it', w == [jetzt['z'][2], jetzt['baum'][2]], j([w, jetzt['z'][2], jetzt['baum'][2]]))
+        ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
+    if 'plan' in nur:
+        ctx, pg = auf(b, 'hang'); pg.evaluate("GG.ansicht('plan')"); pg.wait_for_timeout(1200)
+        PLAN = "(() => { const g = document.querySelector('.gp-hoehen'), t = g ? [...g.querySelectorAll('text')].map(q => q.textContent) : []; return { linien: g ? g.querySelectorAll('path').length : 0, t, d: g ? g.innerHTML.length : 0, buch: [...document.querySelectorAll('.gp-schnittlinie text')].map(q => q.textContent) }; })()"
+        p0 = pg.evaluate(PLAN)
+        ck('the plan of a slope shows contour lines with their heights', p0['linien'] >= 2 and len(p0['t']) >= 3 and all(re.fullmatch(r'-?[0-9.]+(,[0-9]+)?', t) for t in p0['t']) and p0['buch'] == [], j(p0))
+        pg.evaluate("FORMENPLAN.zeige(false)"); ohne = pg.evaluate(PLAN); pg.evaluate("FORMENPLAN.zeige(true)")
+        ck('they can be switched off and on', ohne['linien'] == 0 and pg.evaluate(PLAN)['linien'] == p0['linien'], j(ohne))
+        fl = pg.evaluate(f"GBAU.add('boden-eben', 5, -13, {{ az: 90, o: {{ f: {RECHT(12, 7)}, rand: 'mauer-unten', stufe: 'oben' }} }})"); pg.evaluate(f'GBAU.select({fl})'); pg.wait_for_timeout(600)
+        innen = pg.evaluate("FORMENPLAN.linien().flatMap(l => l.P).filter(([x, y]) => Math.abs(x - 5) < 5 && Math.abs(y + 13) < 2.6).length"); p1 = pg.evaluate(PLAN)
+        ck('on the level area there is no line any more, the others bend round it', innen == 0 and p1['d'] != p0['d'] and p1['buch'] == ['A', 'B'], j([innen, p1]))
+        E = pg.evaluate("""(() => { const s = document.querySelector('#ggeig .gp-erd'), P = document.querySelector('#ggeig'), r = s && s.getBoundingClientRect(); if (!s) return null;
+          return { text: s.innerText, bild: [...s.querySelectorAll('svg.gp-schnitt path')].map(p => p.getAttribute('class')), links: [...s.querySelectorAll('a')].map(a => [a.href, a.target, a.rel]), oben: r.top, breit: P.scrollWidth - P.clientWidth, laut: s.scrollWidth - s.clientWidth }; })()""")
+        ck('its properties show the cut through the slope, what is dug and filled, how high the wall gets', E and set(E['bild']) >= {'erde', 'auf', 'vor', 'nach'} and re.search(r'm³', E['text']) and re.search(r'Mauer.*m hoch', E['text']) and E['oben'] < 631 and E['breit'] <= 0 and E['laut'] <= 0, j(E))
+        ck('a wall over 1 m: a hint with its source', E and any('bauministerkonferenz.de' in l[0] and l[1] == '_blank' and 'noopener' in l[2] for l in E['links']), j(E and E['links']))
+        pg.screenshot(path=os.path.join(OUT, 'plan.png'))
+        mu = pg.evaluate(f"GBAU.add('boden-mulde', -3, -18, {{ az: 0, o: {{ f: {RECHT(5, 3)}, h: 0.4 }} }})"); pg.evaluate(f'GBAU.select({mu})'); pg.wait_for_timeout(500); w = pg.evaluate("document.querySelector('#ggeig .gp-erd')?.innerText || ''")
+        ck('a hollow says how much water it holds and what roof that is', re.search(r'Liter', w) and re.search(r'm² Dach', w), w)
+        kosten = pg.evaluate("(document.querySelector('#ggeig')?.innerText.match(/([\\d.]+) € gekauft/) || [0, '0'])[1]"); ck('soil that is carted away costs something', int(kosten.replace('.', '')) > 50, kosten)
+        pg.evaluate("GBAU.select(null); GBAU.clear()"); pg.wait_for_timeout(300); ck('all gone: the lines of the land again', pg.evaluate(PLAN)['d'] == p0['d'])
+        # a hut on the slope: one click makes its place level, it goes along with the hut and back
+        hu = pg.evaluate("GBAU.add('laube', 7, -15, { az: 180, o: {} })"); pg.evaluate(f'GBAU.select({hu})'); pg.wait_for_timeout(500)
+        ST = f"(() => {{ const p = GBAU.state.items.find(q => q.typ === 'boden-eben'), h = GBAU.state.items.find(q => q.id === {hu}), F = GB3D.LIVE.get({hu}).B.foot; return {{ knopf: document.querySelector('#ggeig [data-platz]') ? document.querySelector('#ggeig .gp-platz').innerText : '', platz: p ? [p.x, p.y, p.az] : null, fall: +(KERN.ground(h.x + 1, h.y + 1) - KERN.ground(h.x - 1, h.y - 1)).toFixed(3), steht: +(GB3D.LIVE.get({hu}).group.position.y - KERN.ground(h.x, h.y)).toFixed(3), sel: GBAU.ui.sel }}; }})()"
+        s0 = pg.evaluate(ST); ck('a hut on a slope says how much the ground falls there', re.search(r'fällt hier um \d+ cm', s0['knopf']) and s0['platz'] is None and abs(s0['fall']) > 0.12, j(s0))
+        pg.dispatch_event('#ggeig [data-platz]', 'click'); pg.wait_for_timeout(700); s1 = pg.evaluate(ST)
+        ck('one click: its place is level, it stands on it and stays chosen', s1['fall'] == 0 and s1['platz'] == [7, -15, 180] and abs(s1['steht']) < 0.01 and s1['sel'] == hu and s1['knopf'] == '', j(s1))
+        pg.evaluate(f"GBAU.setze({hu}, {{ x: 9, y: -14 }})"); s2 = pg.evaluate(ST); ck('moved, its place goes along', s2['fall'] == 0 and s2['platz'] == [9, -14, 180] and pg.evaluate("Math.abs(KERN.ground(5.6, -15) - FORMEN.grund(5.6, -15)) < 0.01"), j(s2))
+        pg.evaluate("GBAU.undo()"); s3 = pg.evaluate(ST); ck('a step back brings both back', s3['fall'] == 0 and s3['platz'] == [7, -15, 180], j(s3))
+        tz = pg.evaluate("(() => { const t = GBAU.add('teich-frei', -9, -17, { az: 180, o: {} }), p = FORMENPLAN.platz(t); if (!p) return null; FORMENPLAN.eben(t); const H = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => FORMEN.hoehe(-9 + a * 1.9, -17 + b * 1.6)); return [p.fall, Math.max(...H) - Math.min(...H)]; })()"); ck('a pond on the slope gets a level rim', tz and tz[0] > 0.3 and tz[1] < 0.005, j(tz)); bild(pg, 'teich', -9, -17)
+        te = pg.evaluate(f"GBAU.add('boden-eben', -5, -14, {{ az: 90, o: {{ f: {RECHT(5, 4)}, rand: 'mauer', belag: 'platten' }} }})"); B = pg.evaluate(f"(() => {{ const L = GB3D.LIVE.get({te}); return [L.B.facts.name, L.tris, L.B.facts.terrasse, KERN.ground(-5, -14) - KERN.ground(-4, -13)]; }})()")
+        ck('a terrace in the slope is one thing: paved, walled, level', B[0].startswith('Terrasse') and B[1] > 4000 and B[2] and B[3] == 0, j(B)); bild(pg, 'terrasse', -5, -14)
+        pg.evaluate("GG.ansicht('vogel')"); pg.wait_for_timeout(900); ck('no lines from the bird\'s eye', pg.evaluate(PLAN)['linien'] == 0)
+        karte = pg.evaluate("['boden-eben', 'boden-eben-mauer', 'boden-mulde-eben'].map(i => GBBILD.url('bau', i).slice(0, 18)).concat(GBBILD.url('bau', 'sauna'))")
+        ck('the cards have their drawings, the others their pictures', all(k == 'data:image/svg+xml' for k in karte[:3]) and karte[3].endswith('bau-sauna.jpg'), j(karte))
         ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
     if 'l-form' in nur:
         ctx, pg = auf(b, 'l-form')

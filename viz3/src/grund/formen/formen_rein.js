@@ -651,12 +651,50 @@ export const FORMENREIN = (() => {
       tal: m || o.rand === 'mauer-unten' ? 'mauer' : 'boeschung',
       berg: m || o.rand === 'mauer-oben' ? 'mauer' : 'boeschung',
       dick: DICK[o.mauer] || DICK.trocken,
-      fall: o.fall === 'zwei' ? 0.02 : o.fall === 'hang' ? 'hang' : 0,
+      // (a paved place lies level: its slabs are one body)
+      fall: o.belag && o.belag !== 'gras' ? 0 : o.fall === 'zwei' ? 0.02 : o.fall === 'hang' ? 'hang' : 0,
       vorn: GBFORM.welt({ x: 0, y: 0, az: it.az }, [[0, 1]])[0],
     };
   }
   const TYPEN = new Set(['boden-eben', 'boden-mulde', 'huegel-frei']),
     ist = it => !!it && TYPEN.has(it.typ),
     aus = (dinge, grund, o) => kette(dinge.filter(ist).map(werk).filter(Boolean), grund, o);
-  return { aus, kette, flicken, werk, ist, rand, dicht, SAUM, WEIT, DICK };
+
+  // ---------------- a level place for a thing that stands on a slope ----------------
+  // half a metre wider than its foot { hx, hy }, as high as the ground there is on the average; null where the ground falls by less than a hand's breadth
+  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6 } = {}) {
+    const [a, b] = [hx + saum, hy + saum].map(v => Math.round(v * 100) / 100),
+      f = { p: [[-a, -b, 1], [a, -b, 1], [a, b, 1], [-a, b, 1]], zu: true }, // prettier-ignore
+      Z = GBFORM.welt(it, dicht([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]], 0.4)).map(q => grund(q[0], q[1])), // prettier-ignore
+      fall = max(...Z) - min(...Z);
+    if (!(fall >= ab)) return null;
+    const { x, y, az = 0 } = it;
+    return {
+      fall,
+      ding: {
+        typ: 'boden-eben',
+        x,
+        y,
+        az,
+        o: { f, rand: fall > steil ? 'mauer' : 'boeschung', fuer: { id: it.id, typ: it.typ, x, y, az } },
+      },
+    };
+  }
+  // such a place goes along when its thing is moved or turned: how the two stand to each other is kept, where the thing stood is written down (o.fuer) →
+  // true when one moved. The same again changes nothing, so a step back needs nothing of its own
+  function folge(dinge) {
+    let neu = false;
+    for (const it of dinge) {
+      const F = ist(it) && it.o && it.o.fuer,
+        P = F && dinge.find(q => q.id === F.id && q.typ === F.typ);
+      if (!P || (P.x === F.x && P.y === F.y && P.az === F.az)) continue;
+      const r = v => Math.round(v * 1e4) / 1e4 || 0,
+        [q] = GBFORM.welt(P, GBFORM.eigen(F, [[it.x, it.y]]));
+      Object.assign(it, { x: r(q[0]), y: r(q[1]), az: (((it.az + P.az - F.az) % 360) + 360) % 360 });
+      it.o = { ...it.o, fuer: { id: P.id, typ: P.typ, x: P.x, y: P.y, az: P.az } };
+      neu = true;
+    }
+    return neu;
+  }
+  return { aus, kette, flicken, werk, ist, rand, dicht, platz, folge, SAUM, WEIT, DICK };
 })();

@@ -61,9 +61,15 @@ test('the picture of the cut: earth taken away and put on, both heights in words
   assert.ok(/^<svg[^>]*viewBox="0 0 260 /.test(s) && s.endsWith('</svg>'));
   assert.ok(s.includes('class="ab"') && s.includes('class="auf"') && !/NaN|undefined|Infinity/.test(s));
 });
+test('a wall is seen in the cut, a bank is none; the ends carry the letters they have in the plan', () => {
+  const S = o => L.bild(L.schnitt(F.aus([ding(o)], hang), 0), { b: 260 }),
+    n = s => (s.match(/class="wand"/g) || []).length;
+  assert.deepEqual([n(S({})), n(S({ rand: 'mauer-unten' })), n(S({ rand: 'mauer' }))], [0, 1, 2]);
+  assert.match(S({}), /class="ende"[^>]*>A<.*class="ende"[^>]*>B</);
+});
 const saetze = (o, r = {}, typ) => {
   const K = F.aus([ding(o, typ)], r.hang || hang);
-  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [] }); // prettier-ignore
+  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [], land: r.land || '' }); // prettier-ignore
 };
 test('nothing to say about a small level area in the middle of the garden', () =>
   assert.deepEqual(saetze({ boesch: 'flach' }), []));
@@ -76,4 +82,31 @@ test('it says when roots are dug up or buried, when is dug beside a house', () =
   assert.deepEqual(saetze({}, { baeume: [{ x: 0, y: 2, r: 2 }] }).map(q => q.id), ['wurzeln']); // prettier-ignore
   assert.deepEqual(saetze({}, { baeume: [{ x: 0, y: 12, r: 2 }] }), []);
   assert.deepEqual(saetze({ stufe: 'unten' }, { haeuser: [[[-3, 2.4], [3, 2.4], [3, 8], [-3, 8]]] }).map(q => q.id), ['haus']); // prettier-ignore
+});
+const steil = { hang: (x, y) => 0.7 * y };
+test('what a rule says comes with its source', () => {
+  const S = [
+    ...saetze({ rand: 'mauer', stufe: 'oben' }, { ...steil, land: 'TH' }),
+    ...saetze({}, { baeume: [{ x: 0, y: 2, r: 2 }] }),
+    ...saetze({ stufe: 'unten' }, { haeuser: [[[-3, 2.4], [3, 2.4], [3, 8], [-3, 8]]] }), // prettier-ignore
+  ];
+  assert.deepEqual([...new Set(S.map(q => q.id))].sort(), ['haus', 'mauer', 'recht', 'wurzeln']);
+  for (const h of S) assert.ok(/^https:\/\//.test(h.link) && h.von.length > 8, h.id);
+});
+test('the law of the state: a wall higher than it lets one build needs a permit, a lower one needs no word', () => {
+  const recht = (o, r) => saetze(o, r).filter(q => q.id === 'recht');
+  const [r, ...mehr] = recht({ rand: 'mauer', stufe: 'oben' }, { ...steil, land: 'TH' });
+  assert.match(r.text, /Mauer.*Thüringen/);
+  assert.deepEqual(mehr, []);
+  assert.deepEqual(recht({ rand: 'mauer', stufe: 'oben' }, steil), [], 'no state, no law');
+  assert.deepEqual(recht({ rand: 'mauer' }, { land: 'TH' }), []);
+  assert.match(recht({ stufe: 'oben' }, { ...steil, land: 'BY' })[0].text, /Aufschüttung.*Bayern/);
+});
+test('a hollow tells how large a roof it can take the rain of', () => {
+  assert.equal(L.dach(1.8), 60); // m² in a downpour of 30 l/m²
+  assert.equal(L.dach(0.02), 0);
+});
+test('the gravest comes first: what cannot be built, then danger, then law and roots', () => {
+  const ids = saetze({ rand: 'mauer', stufe: 'unten' }, { ...steil, land: 'TH', baeume: [{ x: 0, y: 2, r: 2 }], haeuser: [[[-3, 2.4], [3, 2.4], [3, 8], [-3, 8]]] }).map(q => q.id); // prettier-ignore
+  assert.deepEqual(ids, ['haus', 'mauer', 'recht', 'wurzeln']);
 });

@@ -3,6 +3,7 @@
 DAZU = {
     'grund/formen/formen_boden.js': 'grund/welt/gelaende.js',
     'grund/formen/formen_mit.js': 'grund/welt/linien.js',
+    'grund/formen/formen_plan.js': 'gg/gg_masse.js',
 }
 TEXT = {
     # level areas and hollows are things of the catalogue
@@ -27,12 +28,20 @@ TEXT = {
         ('<label>Höhe</label><span><input type="number" data-num="h"', '<label>${T.hWort || \'Höhe\'}</label><span><input type="number" data-num="h"'),
     ],
     # … on the shelves: a group of their own beside fences and walls
+    # soil that comes or goes by lorry costs something, estimated (docs/planer/formen.md); what is dug in the own garden stays free
+    'gbau/gb_liste.js': [
+        ("        ['Füllboden', 0, false],\n", "        ['Füllboden anliefern', 18, false],\n        ['Boden abfahren', 40, false],\n        ['Füllboden', 0, false],\n"),
+    ],
     'gg/gg_ordnung.js': [
+        # the contour lines have their place among the tools (grund/formen/formen_plan.js)
+        ("    messen: {\n      s: 'pruefen',\n", "    hoehenlinien: {\n      s: 'pruefen',\n      r: 12,\n      name: 'Höhenlinien',\n      satz: 'Wie hoch der Boden liegt',\n      such: 'hoehe hang gelaende relief steigung gefaelle',\n      bild: '<path d=\"M1.5 12.500c3-1 3.500-4.500 6.500-4.500s3 2.500 6.500 1.500M1.5 9c2.500-1 3-5.500 6.500-5.500S11 6.500 14.500 5.500M5 13.500c1-1.500 1.700-2 3-2s2 .8 3.500.8\"/>',\n    },\n    messen: {\n      s: 'pruefen',\n"),
         ("      grenzen: 'Zaun, Hecke, Mauer',\n    },", "      grenzen: 'Zaun, Hecke, Mauer',\n      boden: 'Boden formen',\n    },"),
     ],
     'gg/gg_familie.js': [
-        ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
-        ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
+        # the terrace of before reckons with a slope of its own: the one that takes the land as it is has its place
+        ("    trockenmauer: 'mauer-frei:trocken',\n", "    trockenmauer: 'mauer-frei:trocken',\n    hangterrasse: 'boden-eben:terrasse',\n"),
+        ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'terrasse-hang',\n      'Terrasse im Hang',\n      'wege/boden',\n      'Eben, gepflastert und von Mauern gehalten',\n      'boden-eben:terrasse boden-eben:terrasse-holz boden-eben:terrasse-kies',\n    ],\n    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
+        ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-eben:terrasse=Naturstein|boden-eben:terrasse-holz=Holzdeck|boden-eben:terrasse-kies=Kies',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
     ],
     # hedges of the packet are built again as its walls are; a fence on shaped ground is built anew, what stops a walker there goes along by itself (formen_mit.js)
     'grund/welt/linien.js': [

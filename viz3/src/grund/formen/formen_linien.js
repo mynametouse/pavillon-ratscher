@@ -2,8 +2,11 @@
 //   FORMENLINIEN.stufe(relief) → metres between two contour lines        .hoehenlinien(h, [x0, x1, y0, y1], { schritt, stufe }) → [{ z, haupt, zu, P: [[x, y] …] }]
 //   FORMENLINIEN.schnitt(K, i) → { a, b, lang, q: [{ s, vor, nach }] }    down the hill through the middle of work i of a chain (formen_rein.js), a: its lower end
 //   FORMENLINIEN.bild(S, { b }) → svg          the land before and after, true to scale, taken away and put on in two colours
-//   FORMENLINIEN.hinweise(K, i, { grenze, baeume: [{ x, y, r }], haeuser: [outline …] }) → [{ id, text }]
+//   FORMENLINIEN.hinweise(K, i, { grenze, baeume: [{ x, y, r }], haeuser: [outline …], land: 'HE' }) → [{ id, text, von?, link? }]
+//   FORMENLINIEN.dach(wasser) → m² of roof whose downpour (REGEN l/m²) a hollow of so many m³ takes      .QUELLE.regen → { von, link }
 import { GBFORM } from '../../gbau/gb_form.js';
+import { RECHT } from '../klima/recht.js';
+import { T } from '../grund_text.js';
 export const FORMENLINIEN = (() => {
   const { abs, min, max, round, ceil, floor, hypot } = Math,
     HAUPT = { 0.1: 0.5, 0.25: 1, 0.5: 1, 1: 5, 2: 10, 5: 20, 10: 50 };
@@ -153,35 +156,78 @@ export const FORMENLINIEN = (() => {
       zwischen = k => 'M' + weg(S.q, q => q.vor) + 'L' + weg(zurueck, k) + 'Z',
       tief = S.q.reduce((p, q) => (q.vor - q.nach > p.vor - p.nach ? q : p)),
       hoch = S.q.reduce((p, q) => (q.nach - q.vor > p.nach - p.vor ? q : p)),
+      // a step in no length at all is a wall
+      wand = S.q
+        .map((q, j) => [S.q[j - 1], q])
+        .filter(([a, c]) => a && c.s - a.s < 0.011 && abs(c.nach - a.nach) > 0.1)
+        .map(([a, c]) => `<path class="wand" d="M${X(a.s)} ${Y(a.nach)}V${Y(c.nach)}"/>`)
+        .join(''),
+      ende = (t, x) => `<text class="ende" x="${x}" y="${h - 5}" text-anchor="middle">${t}</text>`,
       text = (q, k) => (abs(q.nach - q.vor) < 0.05 ? '' : `<text class="${k}t" x="${X(min(S.lang - 22 / f, max(22 / f, q.s)))}" y="${(Y(max(q.vor, q.nach)) - 4).toFixed(1)}" text-anchor="middle">${zahl(q.nach - q.vor)} m</text>`); // prettier-ignore
     return (
       `<svg class="gp-schnitt" viewBox="0 0 ${b} ${h}" width="${b}" height="${h}" role="img" aria-label="Schnitt durch den Hang, vorher und nachher">` +
       `<path class="erde" d="M${weg(S.q, q => min(q.nach, q.vor))}L${X(S.lang)} ${h}L${X(0)} ${h}Z"/>` +
       `<path class="ab" d="${zwischen(q => min(q.vor, q.nach))}"/><path class="auf" d="${zwischen(q => max(q.vor, q.nach))}"/>` +
-      `<path class="vor" d="M${weg(S.q, q => q.vor)}"/><path class="nach" d="M${weg(S.q, q => q.nach)}"/>${text(tief, 'ab')}${text(hoch, 'auf')}</svg>`
+      `<path class="vor" d="M${weg(S.q, q => q.vor)}"/><path class="nach" d="M${weg(S.q, q => q.nach)}"/>${wand}${ende('A', R + 8)}${ende('B', b - R - 8)}${text(tief, 'ab')}${text(hoch, 'auf')}</svg>`
     );
   }
 
   // ---------------- what is said about it ----------------
-  function hinweise(K, i, { grenze, baeume = [], haeuser = [] }) {
+  // where a rule stands that one can read
+  const QUELLE = {
+    mauer: {
+      von: 'Musterbauordnung § 38, in deinem Bundesland kann es anders sein',
+      link: 'https://bauministerkonferenz.de/Dokumente/42323530.pdf',
+    },
+    haus: {
+      von: 'BG BAU, Ausschachtungen neben Gebäuden (DIN 4123)',
+      link: 'https://www.bgbau.de/fileadmin/Medien-Objekte/Medien/Bausteine/c_467/c_467.pdf',
+    },
+    wurzeln: {
+      von: 'Merkblatt Baumschutz auf Baustellen, Bremen 2025',
+      link: 'https://umwelt.bremen.de/sixcms/media.php/13/SUKW_Merkblatt%2BBaumschutz%2Bauf%2BBaustellen_16-12-2025.pdf',
+    },
+    regen: {
+      von: 'Deutscher Wetterdienst, Warnstufen für Starkregen',
+      link: 'https://www.dwd.de/DE/service/lexikon/begriffe/S/Starkregen.html',
+    },
+  };
+  // the roof whose rain a hollow of so many m³ takes: 30 l/m² in an hour, a downpour the weather service gives its severe warning for (from 25 l/m²)
+  const REGEN = 30;
+  const dach = wasser => round((wasser * 1000) / REGEN / 5) * 5;
+  // what the state's building law says about it, only where it wants a permit or where nobody knows and it is a lot; one sentence is enough
+  function recht(land, hoch, hub, m2) {
+    if (!land || !RECHT.LAENDER.includes(land)) return [];
+    const L = [
+      ...(hoch > 0 ? RECHT.hinweise(land, { ding: 'mauer', hoehe: round(hoch * 10) / 10 }) : []),
+      ...RECHT.hinweise(land, { ding: 'aufschuettung', hoehe: round(hub * 10) / 10, flaeche: round(m2) }),
+    ];
+    const h = L.find(h => h.art === 'genehmigung' || (h.art === 'offen' && (hub > 1 || m2 > 100)));
+    return h ? [{ id: 'recht', text: h.text, von: h.paragraf, link: h.link }] : [];
+  }
+  function hinweise(K, i, { grenze, baeume = [], haeuser = [], land = '' }) {
     const W = K.werke[i],
       B = W.kasten,
       vor = K.nach(i),
       nach = K.nach(i + 1),
       nah = Object.fromEntries(['grenze', 'wurzeln', 'haus'].map(k => [k, false])),
       q = min(0.5, max(0.15, (B[1] - B[0] + B[3] - B[2]) / 120)),
-      T = baeume.filter(
+      KRONEN = baeume.filter(
         t => t.x + t.r + 1.5 > B[0] && t.x - t.r - 1.5 < B[1] && t.y + t.r + 1.5 > B[2] && t.y - t.r - 1.5 < B[3]
       ),
       F = haeuser.filter(f =>
         ((k = GBFORM.kasten(f)) => k[0] < B[1] + 2 && k[1] > B[0] - 2 && k[2] < B[3] + 2 && k[3] > B[2] - 2)()
       );
+    let hub = 0,
+      m2 = 0;
     for (let y = B[2] + q / 2; y < B[3]; y += q)
       for (let x = B[0] + q / 2; x < B[1]; x += q) {
         const d = nach(x, y) - vor(x, y);
         if (abs(d) < 0.05) continue;
+        hub = max(hub, abs(d));
+        m2 += q * q;
         if (!nah.grenze && grenze && GBFORM.abstand(grenze, x, y) < -0.05) nah.grenze = true;
-        if (!nah.wurzeln && abs(d) > 0.1 && T.some(t => hypot(x - t.x, y - t.y) < t.r + 1.5)) nah.wurzeln = true;
+        if (!nah.wurzeln && abs(d) > 0.1 && KRONEN.some(t => hypot(x - t.x, y - t.y) < t.r + 1.5)) nah.wurzeln = true;
         if (!nah.haus && d < -0.3 && F.some(f => GBFORM.abstand(f, x, y) > -2)) nah.haus = true;
       }
     const hoch = max(0, ...K.mauern(i).map(M => M.hoch)),
@@ -189,29 +235,35 @@ export const FORMENLINIEN = (() => {
     if (W.endlos)
       S.push({
         id: 'endlos',
-        text: 'Der Hang ist so steil, dass die Böschung nicht ausläuft. Nimm eine Mauer oder eine steilere Böschung.',
+        text: T(
+          'Der Hang ist so steil, dass die Böschung nicht ausläuft. Nimm eine Mauer oder eine steilere Böschung.'
+        ),
       });
     if (nah.grenze)
       S.push({
         id: 'grenze',
-        text: 'Die Böschung reicht über deine Grenze. Rück die Fläche weg oder nimm dort eine Mauer.',
-      });
-    if (hoch > 1)
-      S.push({
-        id: 'mauer',
-        text: 'Eine Stützmauer über 1 m berechnet ein Statiker, und oben braucht sie ein Geländer. Frag vorher beim Bauamt nach.',
+        text: T('Die Böschung reicht über deine Grenze. Rück die Fläche weg oder nimm dort eine Mauer.'),
       });
     if (nah.haus)
       S.push({
         id: 'haus',
-        text: 'So nah am Haus nicht ohne Fachleute graben: Sein Fundament braucht den Boden daneben (DIN 4123).',
+        text: T('So nah am Haus nur mit Fachleuten graben: Sein Fundament braucht den Boden daneben.'),
+        ...QUELLE.haus,
       });
+    if (hoch > 1)
+      S.push({
+        id: 'mauer',
+        text: T('Über 1 m Höhe gehört oben ein Geländer hin, und ein Statiker sollte die Mauer berechnen.'),
+        ...QUELLE.mauer,
+      });
+    S.push(...recht(land, hoch, hub, m2));
     if (nah.wurzeln)
       S.push({
         id: 'wurzeln',
-        text: 'Hier liegen Wurzeln. Unter der Krone und 1,5 m darum herum nicht graben und nichts aufschütten (DIN 18920).',
+        text: T('Hier liegen Wurzeln: Unter der Krone und 1,5 m darum herum nichts abgraben und nichts aufschütten.'),
+        ...QUELLE.wurzeln,
       });
     return S;
   }
-  return { stufe, hoehenlinien, schnitt, bild, hinweise };
+  return { stufe, hoehenlinien, schnitt, bild, hinweise, dach, REGEN, QUELLE };
 })();
