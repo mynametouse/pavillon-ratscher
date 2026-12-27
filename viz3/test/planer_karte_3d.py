@@ -68,7 +68,11 @@ with lib.browser() as b:
         F = fotos(G)[n:]; q = urllib.parse.parse_qs(urllib.parse.urlparse(F[0]).query)
         ck('asked once, of the state the property lies in', len(F) == 1 and 'geoportal-th' in F[0] and q['LAYERS'] == ['th_dop'], F)
         e = pg.evaluate(ECKEN); ck('it lies where it belongs: the corners within 60 cm', max(e) < 0.6, e)
-        pg.evaluate('GAME.P.tx += 5; GAME.P.ty -= 4; GAME.P.th *= 0.75; 0'); pg.wait_for_timeout(500); e = pg.evaluate(ECKEN); ck('… and stays there when the plan is moved and zoomed', max(e) < 0.6, e)
+        pg.evaluate('GAME.P.tx += 5; GAME.P.ty -= 4; GAME.P.th *= 0.75; 0'); e = [99]
+        for _ in range(60): # (the photo moves along with the plan's next picture: a slow computer needs more than half a second for that one)
+            pg.wait_for_timeout(250); e = pg.evaluate(ECKEN)
+            if max(e) < 0.6: break
+        ck('… and stays there when the plan is moved and zoomed', max(e) < 0.6, e)
         t = pg.locator('#ggluft'); ck('source and licence stand beside it', 'GDI-Th' in t.inner_text() and 'CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text())
         ck('… and when it was taken', 'Luftbild Mai 2024' in t.inner_text() and [a for a, _ in G].count('tag') >= 1, t.inner_text())
         ck('nothing of the other garden in the words', not any(w in t.inner_text() + t.inner_html() for w in ('April 2024', 'Echten Platz', 'Alte Lage')), t.inner_text())
