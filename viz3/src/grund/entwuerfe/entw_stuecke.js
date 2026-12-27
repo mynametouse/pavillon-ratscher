@@ -317,6 +317,7 @@ export const ENTWSTUECKE = X => {
             D[k] / dMax +
             0.55 * (L.ab[k] / abMax) +
             0.2 * L.ruhe[k] -
+            (L.hang ? 2.5 * L.hang[k] : 0) -
             0.05 * Math.abs(L.dG[k] - r - 1.6) -
             (L.krD[k] < -0.3 ? 0.1 : 0) +
             0.06 * W.R(),
@@ -367,6 +368,11 @@ export const ENTWSTUECKE = X => {
   function zugang(W) {
     W.E = W.wegD = null;
     W.gang = new Uint8Array(W.L.n);
+    // (a row of lamps on one rail is for level ground)
+    const eben = q => q && { ...q, weg: (q.weg || []).filter(id => id !== 'wegleuchten') };
+    if (W.L.site.boden && W.organ.licht !== W.eben) {
+      W.organ = { ...W.organ, licht: (W.eben = eben(W.organ.licht)), abend: eben(W.organ.abend) };
+    }
     heute(W);
     fern(W);
     terrasse(W);
@@ -379,6 +385,8 @@ export const ENTWSTUECKE = X => {
     for (const k of W.wege || []) if (!k.alt || H.an.has(k)) Q.push(k.L);
     for (const q of H.an) if (!q.L) Q.push([...q.poly, q.poly[0]]);
     if (T && !H.an.has(T.e)) Q.push(vorn(T));
+    for (const e of W.flaechen)
+      if (e.hof && !e.alt && e !== (T && T.e) && (W.wege || []).some(k => !k.alt && inP(k.L[k.L.length - 1], e.poly))) Q.push(N.gleich([...e.poly, e.poly[0]], 0.4)); // prettier-ignore
     if (W.torAn !== false) Q.push([torIn(W)]);
     return Q;
   }
@@ -404,6 +412,8 @@ export const ENTWSTUECKE = X => {
   function ab(W, p) {
     let v = null,
       d = 0.75;
+    // (from the edge of a place it goes on by itself)
+    if (W.flaechen.some(e => e.hof && Math.abs(N.aussen(e.poly, p[0], p[1])) < 0.3)) return null;
     for (const k of W.wege || []) {
       const l = N.lot(k.L, p),
         q = l.d - (k.alt ? k.b / 2 - 0.2 : 0);
@@ -447,17 +457,23 @@ export const ENTWSTUECKE = X => {
         X.zweig(W, Z.m, { hof: Z.e.poly, art: 'haupt', b, max: 70, st: 'haupt' });
       } else hauptweg(W, E, b, T, Z);
     }
-    // … and one comes in: from the gate to what hangs together already
-    const tor = torIn(W),
-      netz = [...W.wege.map(k => k.L), ...(T ? [vorn(T)] : [])];
+    // … and one comes in: from the gate, or a way of today that hangs on it, to the terrace or the main path that begins there – whichever is nearer
     W.torAn = true;
     const verbunden = [...H.an].some(q => T && (q === T.e || (q.L ? N.gleich(q.L, 0.5).some(p => N.aussen(T.P, p[0], p[1]) < q.b / 2 + 0.7) : N.nahe(q.poly, T.P, 0.7)))); // prettier-ignore
     if (T && !verbunden) {
-      const von = [...[...H.an].map(q => q.L || [...q.poly, q.poly[0]]), [tor]],
-        // from the terrace back to where one comes in: past the front door where that is no detour
-        r = N.suche(umwelt(W), von, naechster(netz, tor), { b: Math.min(b, 1.2), pfad: 0.3 });
+      const E2 = umwelt(W),
+        bz = Math.min(b, 1.2),
+        von = [...[...H.an].map(q => (q.L ? N.gleich(q.L, 0.4) : N.gleich([...q.poly, q.poly[0]], 0.4))), [torIn(W)]],
+        an = W.wege.find(k => k.st === 'haupt' && !k.von),
+        ziele = [T.R.p((Math.min(...T.P.map(p => T.R.von(p)[0])) + Math.max(...T.P.map(p => T.R.von(p)[0]))) / 2, 1.4)];
+      if (an) for (const s of [0.2, 0.4, 0.6, 0.8]) ziele.push(N.bei(an.L, F.laenge(an.L) * s).p);
+      let r = null;
+      for (const p of ziele) {
+        const q = N.suche(E2, von, p, { b: bz, pfad: 0.3 });
+        if (q && (!r || F.laenge(q) < F.laenge(r) - 0.5)) r = q;
+      }
       if (r && F.laenge(r) > 1.2) {
-        const k = N.kurs(umwelt(W), r, { b: Math.min(b, 1.2), weit: 0.35, welle: 8, ruhe: 30, k: Math.floor(W.R() * 999) }); // prettier-ignore
+        const k = N.kurs(E2, r, { b: bz, weit: 0.35, welle: 8, ruhe: 30, k: Math.floor(W.R() * 999) });
         if (k) weg(W, k, 'haupt', 'zuweg');
       }
     }
@@ -468,15 +484,6 @@ export const ENTWSTUECKE = X => {
     if (W.wege[0] && W.wege[0].alt) W.wege[0].art = 'haupt';
     return W.wege.length > 0;
   }
-  const naechster = (netz, p) => {
-    let b = null;
-    for (const L of netz)
-      for (const q of L) {
-        const d = weit(q, p);
-        if (!b || d < b.d) b = { d, q };
-      }
-    return b ? b.q : p;
-  };
   // from the terrace to the seat at the far end; it passes the garden's main piece and swings to one side and the other where there is room
   function hauptweg(W, E, b, T, Z) {
     const O = W.organ,
@@ -638,6 +645,102 @@ export const ENTWSTUECKE = X => {
     satz(W, 8, `Dein Teich bleibt und wird zum Mittelpunkt: ${S ? 'eine Bank am Ufer schaut übers Wasser' : 'er bekommt ein bepflanztes Ufer'}${S && m2 ? `, ringsum wachsen auf ${de(m2, 0)} m² Iris, Blutweiderich und Taglilien` : ''}.`); // prettier-ignore
     return true;
   }
+  // ---------------- a garden too small for the large pieces ----------------
+  // fewer than 140 m² or nowhere seven metres wide: the terrace, one path, a seat at its end – and what makes it this garden and no other in a small form; beds along both
+  // sides, the middle stays open
+  const KLEINES = {
+    waldgarten: [['erdbeerturm'], ['kraeuterkisten']], abendgarten: [['laternen-gruppe'], ['glaeser-licht']], haengematte: [['haengematte']], duftgarten: [['sz-kraeuterspirale'], ['kraeuterkisten']],
+    bachgarten: [['vogeltraenke'], ['sz-pilzstaemme']], waldrandgarten: [['sz-totholz'], ['vogeltraenke']], rosenbogen: [['rosenbogen-alt'], ['fasshortensie']], bienenwiese: [['vogeltraenke'], ['sz-totholz']],
+    familiengarten: [['@sandkasten'], ['sonnenblumen-eimer']], sternengarten: [['sz-fernrohr']], tafelgarten: [['tomatendach', 'erdbeerturm'], ['kraeuterkisten']], bauerngarten: [['sonnenblumen-eimer'], ['stiefelblumen']],
+    naturgarten: [['sz-totholz'], ['insektenhaus']], japanisch: [['steinbank'], ['laterne']], modern: [['pflanzkasten-hoch'], ['pflanzkasten-hoch']], landhaus: [['fasshortensie'], ['vogeltraenke']],
+    selbstversorger: [['@hochbeet'], ['@hochbeet'], ['tomatendach']], mediterran: [['zitrone'], ['terrakotta-gruppe'], ['feige']], wald: [['sz-hackklotz'], ['sz-totholz']],
+  }; // prettier-ignore
+  const klein = W => (fern(W), W.gross < 140 || W.breit < 7);
+  // (which pieces of the list are asked for at all)
+  const kleinListe = (W, liste) =>
+    klein(W)
+      ? {
+          vor: ['kleinform', 'gehoelz'],
+          nach: ['randbeete', 'sitzbeet', 'wegbeete', ...liste.nach.filter(id => ['wiesen', 'lichterweg', 'ecken', 'abendlicht'].includes(id))], // prettier-ignore
+        }
+      : liste;
+  function kleinform(W) {
+    const st = 'kleinform',
+      D = fern(W),
+      L = W.L,
+      H = W.wege && W.wege[0],
+      da = [];
+    for (const [id] of KLEINES[W.gestalt] || []) {
+      const typ = id[0] === '@' ? id.slice(1) : null,
+        d = typ ? null : nimm([id]) && X.DINGE.byId.get(id);
+      if (!typ && !d) continue;
+      const wert = (x, y) => {
+        const k = L.idx(x, y);
+        if (k < 0 || !(D[k] < 1e9)) return -Infinity;
+        const w = H ? N.wegRand(H, x, y) : 1.5;
+        return -0.5 * Math.abs(w - (typ ? 1.1 : 0.4 + Math.min(d.mass[0], d.mass[2]) / 2)) + 0.12 * L.s6[k] - Math.max(0, ...da.map(q => 2.4 - weit(q, [x, y]))); // prettier-ignore
+      };
+      if (typ) {
+        // (beside the way, its long side along it)
+        const v = H ? N.bei(H.L, F.laenge(H.L) / 2).v : [0, 1],
+          az = n360(kompass([0, 0], v)),
+          e = X.setz(W, typ, typ === 'sandkasten' ? { w: 1.4, d: 1.4 } : {}, { az: [az, n360(az + 90)], schritt: 0.5, nimm: 1, nahOk: 0.3, wert }, st);
+        if (e) da.push([e.cx, e.cy]);
+        continue;
+      }
+      const C = [];
+      for (let k = 0; k < L.n; k++) if (D[k] < 1e9 && !L.blk[k] && L.dG[k] > 0.6) C.push({ p: [L.cx(k), L.cy(k)], w: wert(L.cx(k), L.cy(k)) }); // prettier-ignore
+      C.sort((a, b) => b.w - a.w);
+      for (const c of C.slice(0, 60)) {
+        const blick = H ? N.lot(H.L, c.p).p : L.haus ? [L.haus.ax, L.haus.ay] : L.tor,
+          e = ding(W, [id], c.p[0], c.p[1], blick, { st, spiel: 0.25 });
+        if (!e) continue;
+        da.push([e.cx, e.cy]);
+        break;
+      }
+    }
+    if (!da.length) return false;
+    W.stuecke.push(st);
+    return true;
+  }
+  // beds along the border, waist-deep, in soft waves; gaps where one looks or walks
+  function randbeete(W) {
+    const L = W.L,
+      D = fern(W),
+      O = W.organ,
+      gr = X.beetGrund(W, null, 0.75),
+      phase = W.seed * 0.37,
+      tief = (x, y) => (W.breit < 5 ? 1 : 1.3) * (O.beetTief ?? 1) * (0.92 + 0.18 * Math.sin(x * 0.9 + phase) + 0.14 * Math.sin(y * 0.75 - phase)), // prettier-ignore
+      E = umwelt(W),
+      f = (x, y) => Math.min(gr(x, y) - 0.02, tief(x, y) - E.innen(x, y) + 0.3),
+      gelegt = [],
+      C = [];
+    for (let k = 0; k < L.n; k++) {
+      if (!(D[k] < 1e9) || L.blk[k] & (BIT.WEG | BIT.STAMM) || L.dG[k] > 1.2 || L.dG[k] < 0.6) continue;
+      const x = L.cx(k),
+        y = L.cy(k);
+      if (f(x, y) > 0.05) C.push({ x, y, w: 0.1 * L.s6[k] + 0.3 * Math.min(1, f(x, y)) + 0.5 * F.rnd(k, W.seed) });
+    }
+    C.sort((a, b) => b.w - a.w);
+    let m2 = 0;
+    for (const c of C) {
+      if (gelegt.length >= 6 || m2 > 0.3 * W.gross) break;
+      if (gelegt.some(g => weit([c.x, c.y], g.c) < 4.6 || N.aussen(g.e.poly, c.x, c.y) < 0.9)) continue;
+      const R = 2.3 + 0.8 * F.rnd(gelegt.length, W.seed + 9),
+        P = N.form((x, y) => N.smin(f(x, y), R - Math.hypot(x - c.x, y - c.y), 0.4), [c.x - R - 0.6, c.x + R + 0.6, c.y - R - 0.6, c.y + R + 0.6], { q: 0.25, min: 1.5, tol: 0.08, weich: 5, darf: gr }); // prettier-ignore
+      if (!P || P.length < 4) continue;
+      const U = N.umriss('beet', P);
+      if (Math.abs(F.inhalt(U)) < 1.5 || F.kreuzt(U) || !passtForm(W, 'stauden', U, { gangOk: true, fuge: 0.03, luft: 0.15, rand: 0.22 })) continue; // prettier-ignore
+      const m = F.mitte(U),
+        e = legForm(W, 'beet', P, { pflanzung: X.pflanzungFuer(W, m), rand: O.beetRand || 'weich' }, 'randbeete');
+      gelegt.push({ e, c: [c.x, c.y] });
+      m2 += Math.abs(F.inhalt(e.poly));
+    }
+    if (!gelegt.length) return false;
+    W.stuecke.push('randbeete');
+    satz(W, 6, `${gelegt.length === 1 ? 'Ein Beet zieht' : `${gelegt.length} Beete ziehen`} sich in weichen Wellen an der Grenze entlang (${de(m2, 0)} m²), die Mitte bleibt frei: So wirkt der Garten breiter, als er ist.`); // prettier-ignore
+    return true;
+  }
   const NAME = { kies: 'Kiesweg', splitt: 'Splittweg', mulch: 'Weg aus Rindenmulch', platten: 'Weg aus Naturstein', bohlen: 'Bohlenweg' };
   const wegSatz = W =>
     W.wege && W.wege.length && W.wege[0].st === 'haupt'
@@ -646,8 +749,10 @@ export const ENTWSTUECKE = X => {
   const STUECK = {
     // (the recipe that would dig one: only where there is none)
     teichplatz: alt => W => ((W.L.site.reserve || []).length ? ufer(W) : alt(W)),
+    kleinform: () => kleinform,
+    randbeete: () => randbeete,
   };
   void GBFORM;
   void r1;
-  return { heute, fern, terrasse, endplatz, zugang, rueckgrat, quellen, ab, tueren, wegSatz, torIn, STUECK };
+  return { heute, fern, terrasse, endplatz, zugang, rueckgrat, quellen, ab, tueren, wegSatz, torIn, kleinListe, STUECK };
 };

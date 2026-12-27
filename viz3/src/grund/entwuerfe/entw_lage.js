@@ -5,7 +5,7 @@
 //   ENTWLAGE.boden(p)   the heights round the property where it is not level, else null: { x0, y0, schritt, nx, ny, z: [cm …] }
 //   ENTWLAGE.rang(d)    which house is the house: 0 one lives in, 1 an arbour, 2 a garden house, 3 what else stands there
 //   ENTWLAGE.sortiert(doors, p)   the doors in the order a garden asks for them: first the one through which one steps out into the garden
-//   ENTWLAGE.hoehe(site)          (x, y) → metres, of boden (0 everywhere on level ground)
+//   ENTWLAGE.hoehe(site)          (x, y) → metres, of boden (0 everywhere on level ground)      ENTWLAGE.hang(L, site)   how steep each cell of the generator's raster is
 import { GBFORM } from '../../gbau/gb_form.js';
 export const ENTWLAGE = (() => {
   const HART = new Set(['terrasse', 'hof', 'parkplatz', 'stellplatz']),
@@ -66,6 +66,18 @@ export const ENTWLAGE = (() => {
       return ((G.z[k] * (1 - a) + G.z[k + 1] * a) * (1 - b) + (G.z[k + G.nx] * (1 - a) + G.z[k + G.nx + 1] * a) * b) / 100;
     };
   };
+  // how steep it is in each cell of the generator's raster (metres of height per metre)
+  function hang(L, site) {
+    const h = hoehe(site),
+      H = new Float32Array(L.n);
+    for (let k = 0; k < L.n; k++) {
+      if (!L.inn[k]) continue;
+      const x = L.cx(k),
+        y = L.cy(k);
+      H[k] = Math.hypot(h(x + 1, y) - h(x - 1, y), h(x, y + 1) - h(x, y - 1)) / 2;
+    }
+    return H;
+  }
   const RANG = { wohnhaus: 0, haus: 0, laube: 1, gartenhaus: 2 },
     rang = d => RANG[String(d.funktion || 'haus').toLowerCase()] ?? 3;
   // how a door leads into the garden: a terrace before it says so, then a glass door, then a door with much garden before it; a garage's gate last
@@ -100,5 +112,5 @@ export const ENTWLAGE = (() => {
       .sort((a, b) => a.w - b.w || a.i - b.i)
       .map(q => q.d);
   }
-  return { belag, wege, boden, hoehe, rang, sortiert };
+  return { belag, wege, boden, hoehe, hang, rang, sortiert };
 })();

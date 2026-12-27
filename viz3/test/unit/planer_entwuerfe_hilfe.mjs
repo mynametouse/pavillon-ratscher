@@ -25,7 +25,9 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { GGDATEN } = await hol('gg/gg_dinge_daten.js'),
   { BAUHAUS } = await hol('grund/bau/bau_haus.js'),
   { ENTWMUSTER } = await hol('grund/entwuerfe/entw_muster.js'),
-  { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js');
+  { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js'),
+  { ENTWHANG } = await hol('grund/entwuerfe/entw_hang.js'),
+  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
 export const DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
 GBIDEEN.dinge = GGDATEN;
@@ -47,13 +49,14 @@ export function grundstueck(name) {
     }),
   };
 }
-export function urteil(idee, site, p) {
+// what is wrong with a garden on its property: nothing, as it should be
+export function urteil(idee, site) {
   return ENTWPRUEF.pruefe(idee, site, {
     bau: GBIDEEN.bau,
     db: DB,
     dinge: GGDATEN,
     L: GBIDEEN.lies(site),
-    hoehe: GRUND.hoehe(p),
+    hoehe: ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)),
     berater: GBIDEEN.pruefe(idee, site, DB, {}),
   });
 }

@@ -2,6 +2,25 @@
 (viz3/src/grund/grund_ideen.js). The recipes themselves stay as they are; what is new stands in viz3/src/grund/entwuerfe/."""
 TEXT = {
     'gbau/gb_ideen.js': [
+        ("import { GBIDNATUR } from './gb_ideen_natur.js';\n", "import { GBIDNATUR } from './gb_ideen_natur.js';\nimport { ENTWLAGE } from '../grund/entwuerfe/entw_lage.js';\nimport { ENTWHANG } from '../grund/entwuerfe/entw_hang.js';\nimport { ENTWWAHL } from '../grund/entwuerfe/entw_wahl.js';\n"),
+        # on a slope the flatter place is the better one, and what stands gets level ground
+        ("    sonne(L, site);\n    L.tor", "    sonne(L, site);\n    if (site.boden) L.hang = ENTWLAGE.hang(L, site);\n    L.tor"),
+        ("          const w = q.wert ? q.wert(x, y, az, k) : 0;\n", "          const w = (q.wert ? q.wert(x, y, az, k) : 0) - (L.hang ? 5 * L.hang[k] : 0);\n"),
+        ("    return {\n      v: 1,\n      name: nameVon(W, thema),\n", "    const eben = ENTWHANG.ebenen(W.items, site, bau);\n    if (eben.length && GBKAT.typ('boden-eben')) W.items.unshift(...eben);\n    return {\n      v: 1,\n      eben: eben.length ? eben : undefined,\n      name: nameVon(W, thema),\n"),
+        # every ready-made garden is looked at before it is shown; the next seed is asked where it does not fit
+        ("  function* lauf(opt = {}) {\n",
+         """  function* lauf(opt = {}) {
+    const q = opt._q || (quelle ? quelle() || {} : {}),
+      site = opt.site || q.site,
+      db = opt.db || q.db || null;
+    if (!opt.gestalt || opt.roh || !site || !site.belag) return yield* lauf1(opt);
+    return yield* ENTWWAHL.lauf({ ...opt, site, db }, { lauf: lauf1, lies, bau, pruefe, summe, dinge: () => dinge, uhr: opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)) });
+  }
+  function* lauf1(opt = {}) {
+"""),
+        # a small garden has its own list of pieces
+        ("    const liste = G\n", "    const liste = (l => (W.organ && site.belag ? NAT.EW.kleinListe(W, l) : l))(G\n"),
+        ("      : stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []);\n    let knapp = false;\n", "      : stueckListe(themen, dichte, W.muss, W.ohne, R, opt.stuecke || []));\n    let knapp = false;\n"),
         # what is paved today, and how wide the ways of today are
         ("        for (const w of wege) dw = Math.min(dw, lineDist(x, y, w));\n",
          """        for (const w of site.wege ? [] : wege) dw = Math.min(dw, lineDist(x, y, w));

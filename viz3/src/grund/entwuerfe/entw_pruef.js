@@ -95,7 +95,11 @@ export const ENTWPRUEF = (() => {
         const B = o.bau(it.typ, it.o);
         return B ? { it, B, P: GBREGELN.grundriss(it, B) } : null;
       });
-    for (const m of o.berater || []) if (!m.ok) sag('berater', m.art + ':' + m.k + ' ' + m.text, Array.isArray(m.i) ? m.i[0] : m.i);
+    for (const m of o.berater || [])
+      if (!m.ok) {
+        sag('berater', m.art + ':' + m.k + ' ' + m.text, m.art === 'bau' ? m.i : -1);
+        if (m.art !== 'bau') fehler[fehler.length - 1].pflanze = [].concat(m.i).pop() ?? -1;
+      }
     // ---------------- where it stands ----------------
     U.forEach((u, i) => {
       if (!u || BODEN.has(u.it.typ)) return;
@@ -166,7 +170,7 @@ export const ENTWPRUEF = (() => {
     }
     // … none that ends in the grass
     U.forEach((u, i) => {
-      if (!u || u.it.typ !== 'weg-frei') return;
+      if (!u || u.it.typ !== 'weg-frei' || u.it.o.belag === 'gras') return; // (a mown path may lead into the meadow)
       const L = GBFORM.welt(u.it, u.it.o.f.p),
         b = u.it.o.f.b || 1;
       for (const [z, w] of [[L[L.length - 1], L], [L[0], L.slice().reverse()]]) { // prettier-ignore
@@ -214,7 +218,8 @@ export const ENTWPRUEF = (() => {
     if (o.hoehe)
       U.forEach((u, i) => {
         if (!u || BODEN.has(u.it.typ) || WEG.has(u.it.typ) || (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese')) return;
-        if (/^(zaun|mauer|hecke|sichtschutz|trockenmauer)/.test(u.it.typ)) return;
+        // (lines follow the ground, an arch has four posts, and a lantern is too small to stand askew)
+        if (/^(zaun|mauer|hecke|sichtschutz|trockenmauer|rosenbogen)/.test(u.it.typ) || Math.max(u.B.foot.hx, u.B.foot.hy) < 0.45) return;
         const Z = u.P.map(p => o.hoehe(p[0], p[1])),
           h = Math.max(...Z) - Math.min(...Z);
         if (h > 0.16) sag('eben', `${u.it.typ} (${u.it.st}) steht schief: ${(h * 100).toFixed(0)} cm Unterschied`, i);

@@ -60,6 +60,7 @@ export function ideenOrt(p, S = ortVon(p)) {
           ay: r2(q.y + Math.cos(a) * 1.3),
           az: r2(q.az),
           art: q.art || 'tuer',
+          ...(Number.isFinite(q.z) ? { z: r2(q.z) } : null),
         });
       }
     if (t) {
