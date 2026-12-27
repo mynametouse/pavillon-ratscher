@@ -4,6 +4,11 @@ import re, json, math, zlib, struct, urllib.parse
 R = 6378137.0
 HALB = math.pi * R
 
+# two houses for the search, each on a parcel of the village
+def haus(nr, lat, lon): return {'place_id': 10 + nr, 'osm_type': 'node', 'lat': str(lat), 'lon': str(lon), 'category': 'place', 'type': 'house', 'place_rank': 30, 'addresstype': 'place', 'name': '', 'display_name': f'{nr}, Musterweg, Musterdorf, Thüringen, Deutschland',
+    'address': {'house_number': str(nr), 'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': [str(lat - 1e-4), str(lat + 1e-4), str(lon - 1e-4), str(lon + 1e-4)]}
+HAEUSER = {'musterweg 7': [haus(7, 50.98365, 11.0277)], 'musterweg 9': [haus(9, 50.98365, 11.0285)]}
+
 def png(w, h, zeilen):
     def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
     return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + teil(b'IDAT', zlib.compress(b''.join(b'\0' + z for z in zeilen), 1)) + teil(b'IEND', b'')
@@ -49,6 +54,38 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
         zeilen.append(bytes(z))
     return png(b, h, zeilen)
 
+# the vector tiles of basemap.de with two of their layers: a house number on every parcel, the names of the streets between the blocks. Mapbox vector tile 2.1, written by hand
+LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
+def varint(v):
+    b = b''
+    while v > 127: b += bytes([v & 127 | 128]); v >>= 7
+    return b + bytes([v])
+def feld(nr, d): return varint(nr << 3 | 2) + varint(len(d)) + d
+def ebene(name, dinge):
+    K, V, F = [], [], b''
+    for art, P, werte in dinge:
+        T = b''
+        for k, v in werte.items():
+            if k not in K: K.append(k)
+            if v not in V: V.append(v)
+            T += varint(K.index(k)) + varint(V.index(v))
+        G, x, y = b'', 0, 0
+        for i, (a, c) in enumerate(P):
+            if i < 2: G += varint((1 if i == 0 else 2) | (1 if i == 0 else len(P) - 1) << 3)
+            G += b''.join(varint(d << 1 if d >= 0 else -d * 2 - 1) for d in (a - x, c - y)); x, y = a, c
+        F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
+    return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
+def vektorkachel(z, x, y, zone=32):
+    grad = lambda u, v: (u / 2 ** z * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / 2 ** z)))))
+    o, p, q = (utm(*grad(x + a, y + b), zone) for a, b in ((0, 0), (1, 0), (0, 1)))
+    a, b, c, d = p[0] - o[0], q[0] - o[0], p[1] - o[1], q[1] - o[1]; det = a * d - b * c
+    def tk(e, n): e, n = e - o[0], n - o[1]; return round((d * e - b * n) / det * 4096), round((a * n - c * e) / det * 4096)
+    e0, e1, n0, n1 = o[0] - 40, p[0] + 40, q[1] - 40, o[1] + 40
+    A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': str(nr % 97 + 1)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1)]
+    S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
+    S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
+    return ebene('Adresse', A) + ebene('Verkehrslinie', S)
+
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
      'address': {'park': 'Musterpark', 'suburb': 'Unterdorf', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': ['50.98260', '50.98460', '11.02600', '11.02920']},
@@ -56,9 +93,17 @@ ORTE = [
      'address': {'village': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'country_code': 'de'}, 'boundingbox': ['50.95', '50.99', '11.0', '11.08']},
 ]
 
+class Gefragt(list):
+    """what was asked; los() lets go of the requests that were left hanging (before the page is closed, else Playwright complains)"""
+    def __init__(self): self.offen = []
+    def los(self):
+        for r in self.offen:
+            try: r.abort()
+            except Exception: pass
+        self.offen = []
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte'; 'luftbild-haengt': it never answers at all. Returns the list of what was asked: (kind, url)."""
-    gefragt = []; fotos = {}
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all. Returns the list of what was asked: (kind, url)."""
+    gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
         u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
@@ -68,14 +113,20 @@ def route(ctx, aus=()):
             if 'karte' in aus: return r.fulfill(status=503, body='')
             if 'k' not in fotos: fotos['k'] = png(256, 256, [bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for j in range(256) for i in [0]] and [b''.join(bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for i in range(256)) for j in range(256)])
             return r.fulfill(status=200, body=fotos['k'], content_type='image/png', headers=CORS)
+        if p.path.endswith('.pbf'):
+            gefragt.append(('namen', u))
+            if 'namen' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=vektorkachel(*map(int, p.path[:-4].split('/')[-3:])), content_type='application/x-protobuf', headers=CORS)
         if 'nominatim' in p.hostname:
             gefragt.append(('suche', u))
             if 'suche' in aus: return r.fulfill(status=503, body='', headers=CORS)
             if p.path == '/reverse': return r.fulfill(status=200, body=json.dumps(ORTE[1]), content_type='application/json', headers=CORS)
+            for k, L in HAEUSER.items():
+                if k in q.get('Q', '').lower(): return r.fulfill(status=200, body=json.dumps(L), content_type='application/json', headers=CORS)
             return r.fulfill(status=200, body=json.dumps(ORTE if 'muster' in q.get('Q', '').lower() else []), content_type='application/json', headers=CORS)
         if q.get('REQUEST') == 'GetMap':
             gefragt.append(('luftbild', u))
-            if 'luftbild-haengt' in aus: return
+            if 'luftbild-haengt' in aus: gefragt.offen.append(r); return
             if 'luftbild' in aus: return r.fulfill(status=200, body='<ServiceExceptionReport/>', content_type='text/xml', headers=CORS)
             w, s, o, n = map(float, q['BBOX'].split(',')); k = 1.59
             rot = 'cir' in q['LAYERS']

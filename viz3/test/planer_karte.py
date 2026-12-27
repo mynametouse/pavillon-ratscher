@@ -16,7 +16,7 @@ def seite(b, aus=(), **kw):
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and not (aus and 'Failed to load resource' in m.text) else None)
     return ctx, pg, G
 def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
-def ruhe(pg, ms=15000): pg.wait_for_function('PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=ms); pg.wait_for_timeout(260)
+def ruhe(pg, ms=15000): pg.wait_for_function('PLANER.karte.fertig() && !PLANER.sammler.laedt() && !PLANER.namen.laedt()', timeout=ms); pg.wait_for_timeout(260)
 def stand(pg): return json.loads(pg.evaluate('JSON.stringify(PLANER.grenze.stand())'))
 # where a place of the map is in the window
 def px(pg, lon, lat): return pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", [lon, lat])
@@ -45,8 +45,18 @@ with lib.browser() as b:
     ck('the photo comes from Thuringia', any('geoportal-th.de' in u for a, u in G if a == 'luftbild') and not any('geoportal-th.de' not in u for a, u in G if a == 'luftbild'))
     q = pg.inner_text('.gk-quellen'); ck('the sources are named', 'GDI-Th' in q and 'OpenStreetMap' in q and 'Flurstücke' in q, q)
 
+    # ---------------- names of streets, numbers of houses ----------------
+    pg.evaluate('PLANER.karte.zeige(11.0276, 50.9836, 18.8, { sofort: true })'); ruhe(pg); bild(pg, '2b-namen')
+    N = lambda: json.loads(pg.evaluate("JSON.stringify(PLANER.namen.gezeigt().map(q => ({ art: q.art, text: q.text, winkel: q.winkel, p: PLANER.karte.aufBild([0, 0]) && PLANER.karte.ausWelt(q.w) })))"))
+    L = N(); da = {q['text'] for q in L if q['art'] == 'strasse'}; nr = [q for q in L if q['art'] == 'nummer' and 0 < q['p'][0] < 930 and 0 < q['p'][1] < 580]
+    ck('the photo carries the names of the streets and the numbers of the houses', len(da) >= 3 and da <= set(M.LAENGS + M.QUER) and len(nr) >= 20, json.dumps([sorted(da), len(nr)], ensure_ascii=False))
+    ck('… from as few tiles as there are', 1 <= len([1 for a, u in G if a == 'namen']) <= 9 and len({u for a, u in G if a == 'namen'}) == len([1 for a, u in G if a == 'namen']))
+    schalter = pg.get_by_role('button', name='Straßennamen und Hausnummern zeigen'); schalter.click(); pg.wait_for_timeout(100)
+    ck('a switch takes them away', not N() and schalter.get_attribute('aria-pressed') == 'false')
+    pg.get_by_role('button', name='Karte', exact=True).click(); pg.wait_for_timeout(100); ck('the map has names of its own: no switch there', not schalter.is_visible())
+    pg.get_by_role('button', name='Luftbild', exact=True).click(); schalter.click(); ruhe(pg); ck('… and brings them back', len(N()) == len(L), [len(N()), len(L)])
+
     # ---------------- parcels by click ----------------
-    pg.evaluate('PLANER.karte.zeige(11.0276, 50.9836, 18.8, { sofort: true })'); ruhe(pg)
     # three parcels side by side in the middle of the picture, as the made-up register has them
     F = json.loads(pg.evaluate("""(() => { const m = [11.0276, 50.9836], L = [...PLANER.sammler.flaechen.values()].map(f => { const R = f.teile[0].aussen, k = [Math.min(...R.map(p => p[0])), Math.min(...R.map(p => p[1])), Math.max(...R.map(p => p[0])), Math.max(...R.map(p => p[1]))];
         return { id: f.id, nummer: f.nummer, R, m: [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2], d: Math.hypot((k[0] + k[2]) / 2 - m[0], ((k[1] + k[3]) / 2 - m[1]) * 1.6) }; }); L.sort((a, b) => a.d - b.d); return JSON.stringify(L.slice(0, 12)); })()"""))
@@ -124,6 +134,17 @@ with lib.browser() as b:
     else: ck('points snap to official corners', False, 'no parcel there')
     ctx.close()
 
+    # ---------------- an address with its house number ----------------
+    ctx, pg, G = seite(b); pg.goto(URL, wait_until='load')
+    such = lambda t: (pg.fill('input[name=q]', t), pg.keyboard.press('Enter'))
+    such('Musterweg 7, Musterdorf'); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000); ruhe(pg); s = stand(pg); bild(pg, '9b-adresse')
+    ck('an address takes the parcel it stands on as a first guess', s['zu'] and nah(s['flaeche'], 816, 0.6))
+    such('Musterweg 9, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); s2 = stand(pg)
+    ck('… and the next address, another one, not both', len(s2['S']) == 1 and s2['S'][0]['id'] != s['S'][0]['id'], json.dumps([q['nummer'] for q in s2['S']]))
+    pg.evaluate("(() => { const r = PLANER.sammler.bei(11.0277, 50.98365).f.teile[0].aussen; PLANER.grenze.nimm((r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2 - 0.0003); })()"); pg.wait_for_timeout(100); n = len(stand(pg)['S'])
+    such('Musterweg 7, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); ck('a border the person has worked on is left alone', len(stand(pg)['S']) == n, [n, len(stand(pg)['S'])])
+    ctx.close()
+
     # ---------------- services that do not answer ----------------
     ctx, pg, G = seite(b, aus=('luftbild', 'flur', 'suche'))
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='load'); pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=20000); pg.wait_for_timeout(1500); bild(pg, '10-ausfall')
@@ -139,7 +160,7 @@ with lib.browser() as b:
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); pg.wait_for_timeout(2500)   # („load“ waits for the pictures, too)
     n = len([1 for a, u in G if a == 'karte' and '/19/' in u]); ck('a photo that hangs: the map comes all the same', n >= 12, n)
     pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=9000); ck('… and it is said', 'lässt auf sich warten' in pg.inner_text('.gk-hinweis'), pg.inner_text('.gk-hinweis'))
-    ctx.close()
+    G.los(); ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)
     pg.goto(f'http://localhost:{port}/planer/probe/karte.html', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000); bild(pg, '11-dienste')

@@ -3,6 +3,7 @@
 //   …/planer/neu.html#ort=52.4042,13.0385,18   opens there
 import './stil.css';
 import { SAVE } from '../src/core/save.js';
+import { GRUNDGEO } from '../src/grund/grund_geo.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { KARTE } from '../src/grund/karte/karte.js';
@@ -11,6 +12,8 @@ import { LUFTBILD } from '../src/grund/karte/luftbild.js';
 import { SUCHE } from '../src/grund/karte/suche.js';
 import { FLUR } from '../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../src/grund/karte/grenze.js';
+import { NAMEN } from '../src/grund/karte/namen.js';
+import { UMRISS } from '../src/grund/karte/umriss.js';
 import { WEITER } from './weiter.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
@@ -51,6 +54,7 @@ const anfang = hash
     ? { ort: [alt.karte.lon, alt.karte.lat], zoom: alt.karte.zoom }
     : { ort: [10.35, 51.1], zoom: 5.9 };
 const karte = KARTE.baue($('bild'), anfang),
+  namen = NAMEN.baue(karte, { an: alt.namen !== false }), // (before the border: that lies on top)
   sammler = FLUR.sammler(),
   grenze = GRENZE.baue(karte, { sammler, start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null });
 const NAH = GRENZE.AB_FLUR; // from here on a single property can be seen
@@ -61,7 +65,7 @@ function merke() {
   sichern = setTimeout(() => {
     const g = grenze.stand();
     eigene = eigene || g.P.length > 0;
-    SAVE.set(MERK, { v: 1, id: S.id, name: S.name, ortName: S.ort, karte: karte.ort(), grenze: g.P.length ? { o: g.o, P: g.P, zu: g.zu, S: g.S, hand: g.hand, art: g.art } : (!eigene && alt.grenze) || null }); // prettier-ignore
+    SAVE.set(MERK, { v: 1, id: S.id, name: S.name, ortName: S.ort, karte: karte.ort(), namen: namen.an(), grenze: g.P.length ? { o: g.o, P: g.P, zu: g.zu, S: g.S, hand: g.hand, art: g.art } : (!eigene && alt.grenze) || null }); // prettier-ignore
   }, 400);
 }
 
@@ -122,12 +126,23 @@ function hin(t, knopf) {
     if (S.schritt > 2) return;
     zeig(karte.ort().zoom >= NAH ? 2 : 1);
     // an address with its house number lies on its parcel: that one is taken as a first guess, one click takes it away again
-    if (t.haus && FLUR.LAND[t.bundesland] && !grenze.stand().P.length && grenze.art() === 'klick') grenze.nimm(t.lon, t.lat); // prettier-ignore
+    if (!t.haus || !FLUR.LAND[t.bundesland] || grenze.art() !== 'klick' || !unberuehrt()) return;
+    if (grenze.stand().P.length) grenze.leere();
+    geraten = [t.lon, t.lat];
+    grenze.nimm(...geraten);
   });
+}
+// no border yet, or only the one that was guessed from an address: the next address may guess anew
+let geraten = null;
+function unberuehrt() {
+  const { P, S: teile, hand } = grenze.stand();
+  if (!P.length) return true;
+  const b = geraten && sammler.bei(...geraten);
+  return !!b && !hand && teile.length === 1 && teile[0].id === b.f.id;
 }
 
 // ---------------- the four steps ----------------
-const NAMEN = [T('Wo?'), T('Welches Grundstück?'), T('Das habe ich gefunden'), T('Hineingehen')];
+const SCHRITTE = [T('Wo?'), T('Welches Grundstück?'), T('Das habe ich gefunden'), T('Hineingehen')];
 let teil = null; // the step of somebody else that is showing
 function zeig(n) {
   if (teil && teil.weg) teil.weg();
@@ -137,7 +152,7 @@ function zeig(n) {
   kasten.hidden = n > 2;
   grenze.an(n === 2 || (n > 2 && 'zeigen'));
   $('schritte').replaceChildren(
-    ...NAMEN.map((t, i) => {
+    ...SCHRITTE.map((t, i) => {
       const da = i + 1 === n,
         offen = i + 1 < n || (i === 1 && n === 1);
       return el('li', { class: i + 1 < n ? 'fertig' : null }, el('button', { type: 'button', 'aria-current': da ? 'step' : null, disabled: !offen && !da, onclick: () => i + 1 !== S.schritt && zeig(i + 1) }, el('i', {}, String(i + 1)), el('span', {}, t))); // prettier-ignore
@@ -330,6 +345,7 @@ grenze.hoer(() => {
   karte.quelle('flur', q.filter(l => FLUR.LAND[l]).map(l => ({ text: T('Flurstücke {von}', { von: `${FLUR.LAND[l].von}, ${FLUR.LAND[l].lizenz}` }), link: FLUR.LAND[l].link }))); // prettier-ignore
   merke();
 });
+namen.hoer(merke);
 karte.hoer('ruht', w => {
   // near enough to see a single property: the second question. Far away again without a border: back to the first
   if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
@@ -344,4 +360,4 @@ addEventListener('hashchange', () => {
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (!('ontouchstart' in window)) feld.focus();
 // for tests and for looking into it
-window.PLANER = { S, karte, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND };
+window.PLANER = { S, karte, namen, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND, UMRISS, GRUNDGEO };

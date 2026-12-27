@@ -9,6 +9,7 @@
 //   karte.hoer('bewegt' | 'ruht' | 'klick' | 'zeiger' | 'stoerung' | 'modus', fn) → weg()     klick: { lonlat, px, e }, a press without a drag that no layer used up
 //   karte.modus('luftbild' | 'karte')   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
 //   karte.welt([lon, lat]) → [0 … 1, 0 … 1]   .ausWelt([u, v]) → [px, py]     for layers with many points: the first once, the second every time
+//   karte.schalter(text, titel, tu) → button      a switch beside „Luftbild | Karte“, in a box of its own (parentNode); who asked for it keeps aria-pressed right
 //   karte.el  .neu()  .weg()
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -22,8 +23,10 @@ export const KARTE = (() => {
 .gk:focus,.gk:focus-visible{outline:none}
 .gk:focus-visible:not(.maus)::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f4c542;pointer-events:none}
 .gk-knoepfe{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gk-reihe{display:flex;gap:10px}
 .gk-seg{display:flex;border-radius:9px;overflow:hidden;background:#fbf8f0;box-shadow:0 1px 5px #0005}
 .gk-seg.auf{flex-direction:column}
+.gk-seg[hidden]{display:none}
 .gk-seg button{border:0;background:transparent;color:#23301f;font:500 13px/1 inherit;font-family:inherit;min-height:34px;padding:0 13px;cursor:pointer}
 .gk-seg.auf button{width:36px;height:36px;padding:0;font-size:20px;line-height:1}
 .gk-seg button+button{border-left:1px solid #d9d3c3}
@@ -616,7 +619,8 @@ export const KARTE = (() => {
       b.addEventListener('click', tu);
       return b;
     };
-    const wahl = mach('div', 'gk-seg', knoepfe),
+    const reihe = mach('div', 'gk-reihe', knoepfe),
+      wahl = mach('div', 'gk-seg', reihe),
       wahlen = {
         luftbild: knopf(wahl, T('Luftbild'), '', () => setzModus('luftbild')),
         karte: knopf(wahl, T('Karte'), '', () => setzModus('karte')),
@@ -721,6 +725,11 @@ export const KARTE = (() => {
       nochmal,
       quelle,
       hinweis: sagHinweis,
+      schalter(text, titel, tu) {
+        const s = mach('div', 'gk-seg');
+        reihe.insertBefore(s, reihe.firstChild);
+        return knopf(s, text, titel, tu);
+      },
       modus: setzModus,
       bild: w => LUFTBILD.bild(w),
       schicht(s) {
