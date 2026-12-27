@@ -38,7 +38,7 @@ export const LUFTREIN = (() => {
   }
   // Air between the ground and the plane throws back blue light, the same for every pixel: nobody sees it on a light roof, but it turns shade into water. What the darkest
   // twenty-fifth of the picture has too much of is that air; it is taken off all of it (dark object subtraction), and the shade gets back a little of its light.
-  const REST = [0.51, 0.6, 0.45]; // (what is left of the darkest: a dark green)
+  const REST = [0.52, 0.68, 0.34]; // (what is left of the darkest: the green of grass in the shade)
   function dunst(d) {
     const n = d.length / 4,
       s = Math.max(1, Math.floor(n / 20000)),
