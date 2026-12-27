@@ -17,7 +17,7 @@ export const BAUBODEN = (() => {
     rnd = GBFORM.rnd,
     STOFFE = BODENSTOFFE;
   // how high above the land things lie (m): so that two that cross do not flicker
-  const LAGE = { wiese: 0.012, rasen: 0.012, wald: 0.014, acker: 0.016, sand: 0.018, gras: 0.018, erde: 0.02, beet: 0.024, kies: 0.024, splitt: 0.024, mulch: 0.024, asphalt: 0.028, hof: 0.032, strasse: 0.042, pflaster: 0.032, platten: 0.034, holz: 0.06 }; // prettier-ignore
+  const LAGE = { wiese: 0.012, rasen: 0.012, wald: 0.014, acker: 0.016, sand: 0.018, gras: 0.018, erde: 0.02, beet: 0.024, kies: 0.024, splitt: 0.024, mulch: 0.024, asphalt: 0.028, hof: 0.032, strasse: 0.042, pflaster: 0.032, platten: 0.034, bohlen: 0.06 }; // prettier-ignore
 
   // ---------------- laying something on the land ----------------
   // Q: a convex outline (counter-clockwise); o: { ab: height above the land, uv(x, y) (none: metres of the site), farbe: [r, g, b] | (x, y) → [r, g, b], hoch: a level instead of the land }
@@ -220,7 +220,7 @@ export const BAUBODEN = (() => {
     const n = max(1, round(breite / reihe));
     return (n * reihe) / breite;
   };
-  const REIHE = { pflaster: 0.1, platten: 0.55, holz: 0.1111 };
+  const REIHE = { pflaster: 0.1, platten: 0.55, bohlen: 0.1111 };
 
   function fest(N, G, L, b, belag, H, A) {
     const uneben = G.schritt < 3,
@@ -229,7 +229,7 @@ export const BAUBODEN = (() => {
       ab = belag === 'asphalt' && b >= 3 ? LAGE.strasse : LAGE[belag] || 0.04,
       n = Z.length - 1;
     const eng = H.fein && !H.fern,
-      quer = belag === 'platten' || belag === 'holz', // rows and boards lie across the way
+      quer = belag === 'platten' || belag === 'bohlen', // rows and boards lie across the way
       q = REIHE[belag] ? passend(b, REIHE[belag]) : 0;
     for (let i = 0; i < n; i++) {
       const ort = BAUZUG.lage(Z, i);
@@ -268,9 +268,9 @@ export const BAUBODEN = (() => {
             N.viereck('wiese', ...V, { uv: V, farbe: [0.97, 0.98, 0.95], n: V.map(q => G.normale(q[0], q[1])) });
           }
         }
-    } else if (belag === 'holz') {
-      zieh(N, G, 'holz', D, [[h, ab], [h, -0.05]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
-      zieh(N, G, 'holz', D, [[-h, -0.05], [-h, ab]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
+    } else if (belag === 'bohlen') {
+      zieh(N, G, 'bohlen', D, [[h, ab], [h, -0.05]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
+      zieh(N, G, 'bohlen', D, [[-h, -0.05], [-h, ab]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
     } else if (belag === 'platten' && eng) {
       zieh(N, G, 'bord', D, [[h, ab], [h, -0.06]], { farbe: KANTE }); // prettier-ignore
       zieh(N, G, 'bord', D, [[-h, -0.06], [-h, ab]], { farbe: KANTE }); // prettier-ignore
@@ -281,7 +281,7 @@ export const BAUBODEN = (() => {
       ab = LAGE[belag] || 0.04,
       R = richtung(P),
       q = REIHE[belag] ? 1 : 0;
-    for (const D of dreiecke(P)) lege(N, G, belag, D, { ab, uv: q ? (x, y) => (belag === 'holz' ? R(x, y).reverse() : R(x, y)) : null }); // prettier-ignore
+    for (const D of dreiecke(P)) lege(N, G, belag, D, { ab, uv: q ? (x, y) => (belag === 'bohlen' ? R(x, y).reverse() : R(x, y)) : null }); // prettier-ignore
     if (H.fern) return;
     const D = BAUZUG.zug(BAUZUG.dicht(P, 2, true), true),
       w = 0.08,
@@ -602,7 +602,7 @@ export const BAUBODEN = (() => {
       fx = r * (0.8 + 0.5 * rnd(k, 32)),
       fy = r * (0.7 + 0.4 * rnd(k, 33)),
       fz = r * (0.45 + 0.3 * rnd(k, 34)),
-      t = N.teil('stein'),
+      t = N.teil('bachstein'),
       g = 0.55 + 0.6 * rnd(k, 35),
       w = 0.1 * (rnd(k, 36) - 0.4),
       o = t.pos.length / 3,
@@ -624,7 +624,7 @@ export const BAUBODEN = (() => {
   }
 
   // ---------------- one thing ----------------
-  const BELAG = { asphalt: 'asphalt', pflaster: 'pflaster', platten: 'platten', kies: 'kies', erde: 'erde', gras: 'gras', holz: 'holz', schotter: 'splitt', splitt: 'splitt', sand: 'sand', beton: 'asphalt', mulch: 'mulch' }; // prettier-ignore
+  const BELAG = { asphalt: 'asphalt', pflaster: 'pflaster', platten: 'platten', kies: 'kies', erde: 'erde', gras: 'gras', holz: 'bohlen', schotter: 'splitt', splitt: 'splitt', sand: 'sand', beton: 'asphalt', mulch: 'mulch' }; // prettier-ignore
   const FLAECHE = { beet: ['erde', 0.12], acker: ['acker', 0.5], wald: ['wald', 0.9], sand: ['sand', 0.25] };
   function netz(d, H) {
     const N = BAUNETZ.neu(),
@@ -639,7 +639,7 @@ export const BAUBODEN = (() => {
       } else {
         const b = breit(d),
           A = andere(d, H),
-          R = belag === 'platten' || belag === 'holz' ? BAUZUG.rein(d.linie) : BAUZUG.rund(d.linie, lo ? 2.5 + b : max(2, 1.4 * b)); // prettier-ignore
+          R = belag === 'platten' || belag === 'bohlen' ? BAUZUG.rein(d.linie) : BAUZUG.rund(d.linie, lo ? 2.5 + b : max(2, 1.4 * b)); // prettier-ignore
         if (R.length < 2) return N;
         for (const L of gekuerzt(R, d, A))
           if (lo)

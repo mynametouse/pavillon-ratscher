@@ -23,7 +23,7 @@ with lib.browser() as b:
         ck('the example opens in 3D under a name of its own', pg.evaluate('PAV_RAUM') == 'gp-' + id and pg.evaluate('SITE.haeuser.length') > 1, id)
         # something planned: a bench beside where one stands
         n = pg.evaluate("(() => { const [x, y] = SITE.start.pos; GBAU.add('gartenbank', x, y, 0); return GBAU.state.items.length; })()"); ck('a bench is planned', n == 1, n)
-        pg.wait_for_timeout(900); bild(pg, '2-geplant')
+        pg.wait_for_function('window.PLANER_GESICHERT', timeout=30000); bild(pg, '2-geplant')
         pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector(f'.gp-blatt[data-id="{id}"]', timeout=20000); pg.wait_for_timeout(500); bild(pg, '3-regal')
         ck('the garden lies on the shelf now', pg.locator('.gp-blatt').count() == 1)
         # the room is emptied: what comes back can only come from the shelf

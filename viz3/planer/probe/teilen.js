@@ -2,9 +2,11 @@
 import { ABLAGE } from '../../src/grund/ablage/ablage.js';
 import { RAUM } from '../../src/grund/ablage/raum.js';
 import { TEILEN } from '../../src/grund/ablage/teilen.js';
+import { TEILFENSTER } from '../../src/grund/ablage/teilen_fenster.js';
+import { MUSTER } from '../../src/grund/ablage/ablage_muster.js';
 import { GAERTEN } from '../../src/grund/ablage/gaerten.js';
 document.body.style.cssText = 'background:#eceee8;color:#23241f';
-const P = (window.PROBE = { ABLAGE, RAUM, TEILEN, neu: 0, offen: null, gespeichert: null });
+const P = (window.PROBE = { ABLAGE, RAUM, TEILEN, TEILFENSTER, MUSTER, neu: 0, offen: null, gespeichert: null });
 P.schreib = () => (P.gespeichert = ABLAGE.schreib(P.offen));
 const g = GAERTEN.baue(document.body, {
   beispiele: '../beispiele/',

@@ -1,0 +1,140 @@
+# the general garden planner, step „Das habe ich gefunden“ (viz3/src/grund/baeume/funde.js) with a real mouse and real keys, on an invented aerial photo whose truth is known
+# (…/planer/probe/baeume.html, viz3/planer/probe/baeume.js). ?finder=wahrheit: the suggestions are the truth itself, every fourth one uncertain, so that this test looks at the
+# page and not at how well the finder does; the finder has a look at the same photo at the end.
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_baeume
+import sys, os, json, math, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+OUT = lib.out('planer_baeume'); ck = lib.Checks('planer_baeume'); errs = []; fehlt = []
+with lib.browser() as b:
+    pg = b.new_page(viewport={'width': 1280, 'height': 631})
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+    pg.on('response', lambda r: fehlt.append(f'{r.status} {r.url}') if r.status >= 400 and 'favicon' not in r.url else None)
+    bild = lambda name: pg.screenshot(path=os.path.join(OUT, name + '.png'))
+    def oeffne(q):
+        pg.goto(f'http://localhost:{port}/planer/probe/baeume.html{q}', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=30000)
+        pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    Z = lambda: pg.evaluate("(() => { const z = PROBE.funde.zustand(); return { wahl: z.wahl, werkzeug: z.werkzeug, dinge: z.dinge, aussen: z.aussen, knoepfe: z.knoepfe, mass: z.mass, sucht: z.sucht, ausfall: z.ausfall }; })()")
+    def auf(x, y):  # metres of the property → the page
+        return pg.evaluate("([x, y]) => { const r = PROBE.karte.el.getBoundingClientRect(), p = PROBE.funde.zustand().auf(x, y); return [p[0] + r.left, p[1] + r.top]; }", [x, y])
+    def ruhe(): pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    def klick(x, y, n=1): p = auf(x, y); pg.mouse.move(*p); pg.mouse.click(*p, click_count=n); ruhe()
+    def zieh(a, z):
+        p, q = auf(*a), auf(*z); pg.mouse.move(*p); pg.mouse.down()
+        for i in range(1, 7): pg.mouse.move(p[0] + (q[0] - p[0]) * i / 6, p[1] + (q[1] - p[1]) * i / 6)
+        pg.mouse.up(); ruhe()
+    gewaehlt = lambda: next((d for d in Z()['dinge'] if d['id'] == Z()['wahl']), None)
+    ding = lambda i: next((d for d in Z()['dinge'] if d['id'] == i), None)
+    unsicher = lambda: [d for d in Z()['dinge'] if d.get('sicher', 1) < .5]
+    satz = lambda: pg.inner_text('.gp-fu-zahl').replace('\u00a0', ' ')
+    platz = lambda: pg.evaluate("(() => { const e = document.querySelector('.gp-fu'), d = document.documentElement; return [e.scrollWidth <= e.clientWidth, d.scrollWidth <= innerWidth, e.scrollHeight <= e.clientHeight + 1]; })()")
+    enge = []
+
+    # ---- what was found lies on the photo ----
+    oeffne('?finder=wahrheit')
+    s = Z(); alle = len(s['dinge']); u0 = unsicher()
+    ck('something found, some of it uncertain, the neighbours only to look at', alle > 6 and len(u0) >= 3 and len(s['aussen']) > 0, f"{alle} things, {len(u0)} uncertain, {len(s['aussen'])} outside")
+    ck('the panel counts it', 'Bäume' in satz() and f'Bei {len(u0)} bin ich nicht sicher' in pg.inner_text('.gp-fu-karte'), satz())
+    farben = pg.evaluate("(() => { const c = document.querySelector('main canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return s.size; })()")
+    ck('drawn on the photo', farben > 40, farben); bild('1_gefunden'); enge.append(platz())
+
+    # ---- one after the other: Enter, Entf, and the two round buttons ----
+    pg.click('[data-tu=reihe]'); ruhe(); erst = gewaehlt()
+    ck('one after the other: an uncertain one is chosen', bool(erst) and erst['sicher'] < .5); bild('2_reihe'); enge.append(platz())
+    pg.keyboard.press('Enter'); ruhe(); zweit = gewaehlt()
+    ck('Enter: right, and on to the next', ding(erst['id'])['sicher'] == 1 and zweit and zweit['id'] != erst['id'] and zweit['sicher'] < .5)
+    pg.keyboard.press('Delete'); ruhe()
+    ck('Entf: away, and on', ding(zweit['id']) is None and len(unsicher()) == len(u0) - 2)
+    dritt = gewaehlt(); k = next((q for q in Z()['knoepfe'] if q['was'] == 'weg'), None)
+    ck('the chosen one has its two buttons on the photo', bool(k) and any(q['was'] == 'ja' for q in Z()['knoepfe']))
+    if k: r = pg.evaluate("(() => { const r = PROBE.karte.el.getBoundingClientRect(); return [r.left, r.top]; })()"); pg.mouse.click(r[0] + k['x'], r[1] + k['y']); ruhe()
+    ck('✕ on the photo takes it away', dritt and ding(dritt['id']) is None)
+    pg.keyboard.press('Control+z'); ruhe(); ck('Strg+Z brings it back', dritt and ding(dritt['id']) is not None)
+    pg.keyboard.press('Control+y'); ruhe(); ck('Strg+Y takes it away again', dritt and ding(dritt['id']) is None)
+    pg.keyboard.press('Escape'); ruhe(); ck('Esc: nothing chosen', Z()['wahl'] is None)
+
+    # ---- the crown pulled, the tree moved ----
+    baeume = sorted([d for d in Z()['dinge'] if d['typ'] == 'baum' and d.get('sicher', 1) >= .5 and d['quelle'] == 'luftbild' and d['sicher'] < 1], key=lambda d: -d['krone'])
+    frei = lambda d: all(q['id'] == d['id'] or 'x' not in q or math.hypot(q['x'] - d['x'], q['y'] - d['y']) > (q['krone'] + d['krone']) / 2 + 1 for q in Z()['dinge'])
+    t = next((d for d in baeume if frei(d)), baeume[0]); klick(t['x'], t['y'])
+    ck('a click chooses the tree', Z()['wahl'] == t['id']); bild('3_baum')
+    zieh((t['x'] + t['krone'] / 2, t['y']), (t['x'] + t['krone'] / 2 + 1, t['y'])); d = ding(t['id'])
+    ck('its rim pulled by 1 m: the crown 2 m wider, confirmed, the height goes along', abs(d['krone'] - t['krone'] - 2) < .25 and d['sicher'] == 1 and d['hoehe'] > t['hoehe'], f"{t['krone']} → {d['krone']}, height {t['hoehe']} → {d['hoehe']}")
+    zieh((t['x'], t['y']), (t['x'] + 1.5, t['y'] - 1)); d = ding(t['id'])
+    ck('its middle pulled: it stands there', abs(d['x'] - t['x'] - 1.5) < .1 and abs(d['y'] - t['y'] + 1) < .1)
+    pg.keyboard.press('ArrowRight'); ruhe(); ck('an arrow pushes it by 10 cm', abs(ding(t['id'])['x'] - d['x'] - .1) < .001)
+    for _ in range(3): pg.click('[data-tu=zurueck]')
+    ruhe(); d = ding(t['id']); ck('three steps back: as it was found', d['krone'] == t['krone'] and d['x'] == t['x'] and d['sicher'] == t['sicher'])
+    p = auf(t['x'], t['y']); pg.mouse.move(*p); pg.mouse.down(); pg.mouse.move(p[0] + 30, p[1], steps=3); w = ding(t['id'])['x']; pg.keyboard.press('Control+z'); pg.keyboard.press('Escape'); pg.mouse.up(); ruhe()
+    ck('Esc in the middle of a drag: as it was', w > t['x'] + 1 and ding(t['id']) == d, f"{t['x']} → {w} → {ding(t['id'])['x']}")
+    p0 = auf(0, 0); q = auf(*pg.evaluate("(() => { const K = PROBE.paket.grenze; return [Math.min(...K.map(p => p[0])) - 6, Math.min(...K.map(p => p[1])) + 3]; })()")); pg.mouse.move(*q); pg.mouse.down(); pg.mouse.move(q[0] + 60, q[1] - 30, steps=4); pg.mouse.up(); ruhe(); p1 = auf(0, 0)
+    ck('the map itself can still be dragged', abs(p1[0] - p0[0] - 60) < 2 and abs(p1[1] - p0[1] + 30) < 2, f'{p0} → {p1}')
+    pg.mouse.move(q[0], q[1]); pg.mouse.down(); pg.mouse.move(q[0] - 60, q[1] + 30, steps=4); pg.mouse.up(); ruhe()
+
+    # ---- kind and height in the panel ----
+    if Z()['wahl'] != t['id']: klick(t['x'], t['y'])
+    pg.select_option('[data-feld=art]', 'birke'); ruhe(); d = ding(t['id'])
+    ck('a kind chosen, the estimated height follows', d['art'] == 'birke' and d['sicher'] == 1 and d.get('geschaetzt') is True, json.dumps(d, ensure_ascii=False))
+    pg.focus('input[data-feld=hoehe]'); [pg.keyboard.press('ArrowRight') for _ in range(4)]; ruhe(); d2 = ding(t['id'])
+    ck('the height set with the slider is no longer an estimate', d2['hoehe'] >= d['hoehe'] + 1.2 and 'geschaetzt' not in d2, f"{d['hoehe']} → {d2['hoehe']}"); enge.append(platz())
+    pg.keyboard.press('Escape'); ruhe()
+
+    # ---- set what is missing ----
+    G = pg.evaluate('PROBE.paket.grenze'); K = [min(p[0] for p in G), max(p[0] for p in G), min(p[1] for p in G), max(p[1] for p in G)]
+    # a place on the lawn where nothing stands
+    leer = pg.evaluate("""(k => { const D = PROBE.funde.zustand().dinge, w = (d, x, y) => d.x !== undefined ? Math.hypot(d.x - x, d.y - y) - d.krone / 2 : Math.min(...(d.linie || d.grundriss || d.umriss).map((p, i, L) => { const q = L[(i + 1) % L.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y); }));
+      let b = null, m = -1; for (let x = k[0] + 4; x < k[1] - 4; x += .5) for (let y = k[2] + 4; y < k[3] - 4; y += .5) { const n = Math.min(...D.filter(d => d.typ !== 'flaeche').map(d => w(d, x, y))); if (n > m) { m = n; b = [x, y]; } } return [...b, m]; })""", K)
+    x, y, weit = leer; vor = {d['id'] for d in Z()['dinge']}; neue = lambda: [d for d in Z()['dinge'] if d['id'] not in vor]
+    pg.click('[data-wz=baum]'); weg = next((q for q in pg.evaluate('PROBE.funde.paket()').get('entfernt', []) if q['typ'] == 'baum'), None)
+    klick(x, y); ck('tool „Baum“: a click sets one', len(neue()) == 1 and neue()[0]['quelle'] == 'hand' and neue()[0]['sicher'] == 1, json.dumps(neue(), ensure_ascii=False)); bild('4_baum_gesetzt'); enge.append(platz())
+    pg.keyboard.press('Control+z'); ruhe()
+    zieh((x, y), (x + 1.2, y)); n = neue(); ck('pressed and pulled: as wide as one pulls, the tool stays in the hand', len(n) == 1 and abs(n[0]['krone'] - 2.4) < .2 and Z()['werkzeug'] == 'baum', json.dumps(n, ensure_ascii=False))
+    r = n[0]['krone'] / 2; oben = 27 / Z()['mass']; klick(x, y + r + oben); n2 = neue()
+    ck('the next click close above it sets the next one, no button lies in the way', len(n2) == 2 and not Z()['knoepfe'], json.dumps([n2, Z()['knoepfe']], ensure_ascii=False)); pg.keyboard.press('Control+z'); pg.keyboard.press('Control+z'); ruhe()
+    o = next(d for d in Z()['dinge'] if d['typ'] == 'baum' and d['quelle'] == 'luftbild' and d['sicher'] < 1); n0 = len(Z()['dinge']); klick(o['x'], o['y'])
+    ck('a click with the tool on a tree that is there already: yes to it, not a second one', len(Z()['dinge']) == n0 and ding(o['id'])['sicher'] == 1); pg.keyboard.press('Control+z'); ruhe()
+    if weg: klick(weg['x'], weg['y']); n = neue(); ck('a click into a crown of the photo that is not on the list: its place', len(n) == 1 and math.hypot(n[0]['x'] - weg['x'], n[0]['y'] - weg['y']) < 1.5, json.dumps([weg, n], ensure_ascii=False)); pg.keyboard.press('Control+z'); ruhe()
+    pg.click('[data-wz=hecke]'); a = min(2.5, max(1.2, weit * .6)); L = [(x - a, y), (x, y + .8), (x + a, y)]
+    for q in L[:2]: klick(*q); time.sleep(.35)
+    p = auf(*L[2]); pg.mouse.move(*p); bild('5_hecke'); pg.mouse.dblclick(*p); ruhe(); n = neue()
+    ck('tool „Hecke“: click by click, a double click ends it', len(n) == 1 and n[0]['typ'] == 'hecke' and len(n[0]['linie']) == 3 and all(math.hypot(n[0]['linie'][i][0] - L[i][0], n[0]['linie'][i][1] - L[i][1]) < .3 for i in range(3)), json.dumps(n, ensure_ascii=False))
+    time.sleep(.4); klick(*L[2]); st = pg.evaluate('PROBE.funde.zustand().strich'); ck('… and a click on its end begins the next one there', len(neue()) == 1 and bool(st) and len(st) == 1 and Z()['wahl'] is None, json.dumps(st))
+    pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); klick(*L[1]); k = Z()['knoepfe']; m = pg.evaluate("([x, y]) => PROBE.funde.zustand().auf(x, y)", L[1])
+    ck('chosen again: its button stands beside it, not on it', len(k) == 1 and 18 < math.hypot(k[0]['x'] - m[0], k[0]['y'] - m[1]) < 75, json.dumps([k, m]))
+    pg.click('[data-wz=zaun]'); s0 = [G[0], G[1]]; m = [(s0[0][0] * .6 + s0[1][0] * .4), (s0[0][1] * .6 + s0[1][1] * .4)]; vor |= {d['id'] for d in neue()}
+    p = auf(*m); time.sleep(.4); pg.mouse.dblclick(*p); ruhe(); n = neue()
+    ck('tool „Zaun“: a double click on a side of the border takes the whole side', len(n) == 1 and n[0]['typ'] == 'zaun' and len(n[0]['linie']) == 2 and all(math.hypot(n[0]['linie'][i][0] - s0[i][0], n[0]['linie'][i][1] - s0[i][1]) < .02 for i in (0, 1)), json.dumps(n, ensure_ascii=False)); vor |= {d['id'] for d in n}
+    pg.click('[data-wz=weg]'); time.sleep(.4); p = auf(x - a, y - 1); pg.mouse.move(*p); pg.mouse.down(); pg.mouse.move(p[0] + 30, p[1], steps=3); pg.keyboard.press('Escape'); pg.mouse.up(); ruhe()
+    ck('Esc while a line is being pulled: none of it stays, the tool does', not neue() and Z()['werkzeug'] == 'weg' and not pg.evaluate('PROBE.funde.zustand().strich'))
+    time.sleep(.4); zieh((x - a, y - 1), (x + a, y - 1)); n = neue()
+    ck('tool „Weg“: pressed and pulled gives a straight one', len(n) == 1 and n[0]['typ'] == 'weg' and len(n[0]['linie']) == 2, json.dumps(n, ensure_ascii=False)); pg.keyboard.press('Control+z'); ruhe()
+    pg.click('[data-wz=schuppen]'); klick(x, y); n = neue(); fl = lambda P: abs(sum(P[i][0] * P[(i + 1) % 4][1] - P[(i + 1) % 4][0] * P[i][1] for i in range(4)) / 2)
+    ck('tool „Schuppen“: a click sets 3 × 2,5 m', len(n) == 1 and n[0].get('funktion') == 'schuppen' and abs(fl(n[0]['grundriss']) - 7.5) < .1, json.dumps(n, ensure_ascii=False)); bild('6_schuppen'); enge.append(platz())
+    if n:
+        P = n[0]['grundriss']; c = [sum(q[i] for q in P) / 4 for i in (0, 1)]; e = P[1]; zieh(e, (e[0] + (e[0] - c[0]) * .5, e[1] + (e[1] - c[1]) * .5)); d = ding(n[0]['id'])
+        ck('its corner pulled: larger, the corner opposite stays', fl(d['grundriss']) > 10 and math.hypot(d['grundriss'][3][0] - P[3][0], d['grundriss'][3][1] - P[3][1]) < .02, json.dumps(d['grundriss']))
+    pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); ruhe(); ck('Esc puts the tool away, then the choice', Z()['werkzeug'] is None and Z()['wahl'] is None)
+
+    # ---- on ----
+    offen = len(unsicher()); ck('the page says what becomes of the open ones', (('bleiben weg' in pg.inner_text('.gp-fu-unten')) or ('bleibt weg' in pg.inner_text('.gp-fu-unten'))) == (offen > 0), pg.inner_text('.gp-fu-unten'))
+    pg.click('[data-tu=weiter]'); ruhe(); bild('7_fertig')
+    r = pg.evaluate("(() => { const p = PROBE.fertig, r = PROBE.lies(p); return { fehler: r.fehler, hinweise: r.hinweise, p }; })()"); P = r['p']
+    ck('„Weiter“ hands over a packet that is in order', not r['fehler'] and not r['hinweise'], json.dumps([r['fehler'], r['hinweise']], ensure_ascii=False))
+    ck('in it: sure things only; the open ones and what was taken away beside it; the neighbours’ trees', all(d.get('sicher', 1) >= .5 for d in P['bestand']) and len(P.get('offen', [])) == offen and len(P['entfernt']) >= 2 and len(P.get('umgebung', {}).get('baeume', [])) > 0, f"{len(P['bestand'])} things, {len(P.get('offen', []))} open, {len(P['entfernt'])} away, {len(P['umgebung']['baeume'])} outside")
+    # … and taken up again, with the finder looking once more: nothing twice, nothing back
+    pg.evaluate("PROBE.noch(PROBE.fertig)"); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe(); s = Z()
+    sig = lambda D: sorted((d['typ'], d['id']) for d in D if d.get('sicher', 1) == 1)
+    ck('taken up again: what was confirmed is there once, what was taken away stays away', len(s['dinge']) == len(P['bestand']) + offen and sig(s['dinge']) == sig(P['bestand']), f"{len(s['dinge'])} statt {len(P['bestand']) + offen}")
+
+    # ---- without a photo everything can still be set by hand ----
+    oeffne('?unterlage=0'); s = Z(); ck('no photo: a sentence says so', bool(s['ausfall']) and s['ausfall'] in pg.inner_text('.gp-fu-karte'), s['ausfall'])
+    pg.click('[data-wz=baum]'); klick(K[0] + 5, K[2] + 5); ck('… and a tree can be set all the same', any(d['quelle'] == 'hand' for d in Z()['dinge']))
+    pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.evaluate('PROBE.unterlage()'); pg.click('[data-tu=nochmal]'); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); s = Z()
+    ck('… and looked for once more when the photo is there: found, and the tree set by hand is still there', not s['ausfall'] and any(d['quelle'] == 'luftbild' for d in s['dinge']) and any(d['quelle'] == 'hand' for d in s['dinge']))
+    # ---- the finder itself looks at the photo ----
+    t0 = time.time(); oeffne(''); s = Z(); ck('the finder’s own suggestions', any(d.get('quelle') == 'luftbild' for d in s['dinge']) and not s['ausfall'], f"{len([d for d in s['dinge'] if d.get('quelle') == 'luftbild'])} on the property, {time.time() - t0:.1f} s with the page"); bild('8_finder')
+    ck('nothing to scroll sideways; the panel fits the window', all(q[0] and q[1] and q[2] for q in enge), json.dumps(enge))
+    ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
+    ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
+    ck.errors(errs); ck.done()

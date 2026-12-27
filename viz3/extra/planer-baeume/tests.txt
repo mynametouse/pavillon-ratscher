@@ -1,0 +1,2 @@
+# browser tests of planer/baeume (planer.yml): „Das habe ich gefunden“ with a real mouse and real keys, on an invented aerial photo
+planer_baeume
