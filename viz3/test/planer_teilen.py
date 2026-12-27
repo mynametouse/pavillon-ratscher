@@ -10,7 +10,7 @@ OUT = lib.out('planer_teilen'); ck = lib.Checks('planer_teilen'); errs = []; feh
 URL = f'http://localhost:{port}/planer/probe/teilen.html'
 
 def seite(b, init=None, **kw):
-    cx = b.new_context(viewport={'width': 1280, 'height': 631}, accept_downloads=True, **kw)
+    cx = b.new_context(**{'viewport': {'width': 1280, 'height': 631}, 'accept_downloads': True, **kw})
     pg = cx.new_page(); pg.set_default_timeout(8000)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.on('response', lambda r: fehlt.append(f'{r.status} {r.url}') if r.status >= 400 and 'favicon' not in r.url else None)
@@ -21,6 +21,10 @@ def seite(b, init=None, **kw):
 def auf(pg, url=URL):
     pg.goto(url, wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=15000)
 
+def sagt(pg, wort):
+    # (the line at the bottom may still be the one before)
+    try: pg.wait_for_function("w => [...document.querySelectorAll('.gp-meldung')].some(e => e.textContent.includes(w))", arg=wort); return True
+    except Exception: return False
 namen = lambda pg: pg.eval_on_selector_all('.gp-blatt .gp-name', 'L => L.map(e => e.textContent)')
 def menue(pg, name, tu):
     pg.locator('.gp-blatt', has=pg.locator('.gp-name', has_text=name)).first.locator('.gp-mehr').click()
@@ -62,7 +66,7 @@ with lib.browser() as b:
     pg.keyboard.press('Escape'); ck('Escape closes it', pg.locator('.gp-menue').count() == 0 and pg.evaluate("document.activeElement.classList.contains('gp-mehr')"))
     # ---------------- the bin ----------------
     menue(pg, '(Kopie)', 'weg'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 3")
-    ck('thrown away, and it is said', 'gelöscht' in pg.inner_text('.gp-meldung'), pg.inner_text('.gp-meldung'))
+    ck('thrown away, and it is said', sagt(pg, 'gelöscht'), pg.inner_text('.gp-meldung'))
     pg.screenshot(path=os.path.join(OUT, '4-geloescht.png'))
     pg.click('.gp-meldung button'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 4")
     ck('taken back with one click', 'Omas Garten <b> (Kopie)' in namen(pg))
@@ -76,8 +80,8 @@ with lib.browser() as b:
     f = os.path.join(OUT, d.value.suggested_filename); d.value.save_as(f); j = json.load(open(f, encoding='utf8'))
     ck('a file with a name one recognises', os.path.basename(f) == 'Garten-um-die-Ecke.garten.json' and j['name'] == 'Garten um die Ecke' and len(j['bestand']) > 5, os.path.basename(f))
     pg.keyboard.press('Escape')
-    pg.set_input_files('.gp-gaerten input[type=file]', f); pg.wait_for_selector('.gp-meldung')
-    ck('the very same garden is not taken in twice', 'schon' in pg.inner_text('.gp-meldung') and pg.locator('.gp-blatt').count() == 4, pg.inner_text('.gp-meldung'))
+    pg.set_input_files('.gp-gaerten input[type=file]', f)
+    ck('the very same garden is not taken in twice', sagt(pg, 'hast du schon') and pg.locator('.gp-blatt').count() == 4, pg.inner_text('.gp-meldung'))
     pg.evaluate("async () => { const k = (await PROBE.ABLAGE.liste()).find(k => k.name === 'Garten um die Ecke'); const p = await PROBE.ABLAGE.lies(k.id); p.bestand.pop(); await PROBE.ABLAGE.schreib(p); }")
     pg.set_input_files('.gp-gaerten input[type=file]', f); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 5"); pg.wait_for_timeout(200)
     ck('planned in since: the file brings the earlier one back beside it', namen(pg).count('Garten um die Ecke') == 2, json.dumps(namen(pg)))
@@ -102,7 +106,7 @@ with lib.browser() as b:
     pg.click('.gp-beispiel[data-b=hang] .gp-auf'); pg.wait_for_timeout(300)
     ck('an example opened twice, unchanged: still one garden', pg.locator('.gp-blatt').count() == 1)
     menue(pg, 'Garten am Hang', 'teile'); pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, '5-teilen.png'))
-    pg.click('dialog[open] [data-tu=link]'); pg.wait_for_selector('.gp-meldung'); link = pg.evaluate('navigator.clipboard.readText()')
+    pg.click('dialog[open] [data-tu=link]'); sagt(pg, 'kopiert'); link = pg.evaluate('navigator.clipboard.readText()')
     ck('one click, and the link is copied', link.startswith(URL + '#garten=1.') and len(link) < 2000 and 'kopiert' in pg.inner_text('.gp-meldung') and pg.locator('dialog[open]').count() == 0, f'{len(link)} {link[:80]}')
     hash_auf = lambda l: (pg.evaluate("h => { location.hash = h; }", l[l.index('#'):]), pg.wait_for_selector('dialog.gp-gast[open]'))
     hash_auf(link); ck('one’s own link, opened to see what it does: one has this garden', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]'))
@@ -141,7 +145,7 @@ with lib.browser() as b:
     ck('the window with link and file opens over any page', pg.locator('dialog[open] .gp-knopf').count() == 2 and pg.evaluate("document.querySelector('dialog[open]').getBoundingClientRect().width") == 520 and pg.locator('dialog[open]').is_visible())
     pg.keyboard.press('Tab'); ck('the page below does not hear the keys', pg.evaluate('TASTEN.length') == 0, pg.evaluate('TASTEN'))
     with pg.expect_download() as d: pg.click('dialog[open] [data-tu=datei]')
-    ck('… and says what it has done', d.value.suggested_filename == 'Von-nebenan.garten.json' and 'Von-nebenan.garten.json' in pg.inner_text('.gp-meldung') and pg.locator('dialog[open]').count() == 0, d.value.suggested_filename)
+    ck('… and says what it has done', d.value.suggested_filename == 'Von-nebenan.garten.json' and sagt(pg, 'Von-nebenan.garten.json') and pg.locator('dialog[open]').count() == 0, d.value.suggested_filename)
     ck('nothing of the other garden was touched by it', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
     pg.context.close()
 
@@ -194,6 +198,17 @@ with lib.browser() as b:
     ck('a browser that keeps nothing says so before one plans', 'privat' in pg.inner_text('.gp-hinweis'), pg.inner_text('.gp-hinweis'))
     pg.click('.gp-beispiel[data-b=hang] .gp-auf'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 1")
     ck('and works for this visit', namen(pg) == ['Garten am Hang'], json.dumps(namen(pg)))
+    pg.context.close()
+    # ---------------- on a phone: that is where a link arrives ----------------
+    pg = seite(b, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True); auf(pg)
+    ck('on a phone: nothing to roll sideways, the heading has a line of its own', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.gp-kopf h2').getBoundingClientRect().width > 300"),
+       pg.evaluate("[document.documentElement.scrollWidth, document.querySelector('.gp-kopf h2').getBoundingClientRect().width]"))
+    link = pg.evaluate("async () => PROBE.TEILEN.alsLink(PROBE.TEILEN.pruefe(await (await fetch('../beispiele/hang.json')).json()).paket).link")
+    auf(pg, link); pg.wait_for_selector('dialog.gp-gast[open]')
+    ck('a garden received is there at one glance, plan, words and both buttons', pg.evaluate('''() => { const d = document.querySelector('dialog.gp-gast'), k = [...d.querySelectorAll('.gp-knopf')].map(e => e.getBoundingClientRect());
+      return d.scrollHeight <= d.clientHeight + 1 && k.length === 2 && k.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && r.height >= 34); }'''))
+    pg.screenshot(path=os.path.join(OUT, '8-handy.png'))
+    pg.tap('dialog.gp-gast [data-tu=nimm]'); pg.wait_for_function("PROBE.offen && PROBE.offen.name === 'Garten am Hang'"); ck('a tap opens it', True)
     pg.context.close()
     ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
     ck.errors(errs); ck.done()

@@ -6,6 +6,7 @@
 //     D.mit       the same with the overhang (P, K)          D.dicke  how much the underside lies below (straight down)
 //     D.kanten    [{ a, b, art, f, g, seite, unten }]  art: traufe | ortgang | hochkante | rand (flat) on the outside, first | grat | kehle | knick | glatt between two faces,
 //                 stufe (this face ends above another: unten = the other's height at a and b) | anschluss (this face ends at a higher one's wall)
+//     D.kante(a, b) → the same for a wall from a to b inside the outline (round a courtyard), the house on its left
 //     D.oben(i) → [[t, z] …]   the upper edge of the wall over the i-th side of the outline: t metres from its beginning, z above the house's zero; twice the same t: a step
 //     D.hoehe(x, y) → height of the roof's skin over a point (NaN: none)     D.traufe, D.first, D.flach
 //     D.male(N, { z0, fein, boden(x, y) })  puts the roof into a bag (bau_dach_haut.js)
@@ -101,7 +102,8 @@ export const BAUDACH = (() => {
   }
 
   // ---------------- heights and form that nobody told ----------------
-  const NEBEN = /garage|carport|schuppen|gartenhaus|stall|neben|laube/;
+  const NEBEN =
+    /garage|carport|schuppen|gartenhaus|stall|neben|laube|h(ü|ue)tte|technik|^dach|(ü|ue)berdach|unterstand/;
   const PITCH = { sattel: 40, walm: 34, krueppelwalm: 45, pult: 9, zelt: 28, mansard: 48, rund: 32 };
   function angaben(d, L, halb) {
     const art = String(d.funktion || (L && L.art) || ''),
@@ -116,7 +118,7 @@ export const BAUDACH = (() => {
             : d.first - d.traufe < 0.32 * halb
               ? 'pult'
               : 'sattel'
-          : A > 420 || (neben && /garage|carport/.test(art))
+          : A > 420 || (neben && /garage|carport|dach|technik/.test(art))
             ? 'flach'
             : neben && A < 22
               ? 'pult'
@@ -425,7 +427,7 @@ export const BAUDACH = (() => {
       if (Q.length >= 3) dazu(Q);
     }
     if (!F.length) return null;
-    const A = abs(flaeche(d.grundriss)),
+    const A = abs(flaeche(d.grundriss)) - (d.loecher || []).reduce((s, l) => s + abs(flaeche(l)), 0),
       B = F.reduce((s, f) => s + flaeche(f.P), 0);
     if (B < 0.55 * A) return null; // (half a roof is worse than an invented one)
     const Z = F.flatMap(f => f.P.map(p => wert(f.e, p)));
@@ -631,14 +633,17 @@ export const BAUDACH = (() => {
     const traufe = G.t,
       first = G.f;
     // what the wall below a face reaches: into the thickness of the roof, or up over a flat roof as its parapet
+    // (looked up a little inside: as far as the faces keep back from this wall)
     const wandoben = (f, z) => (f.m < 0.06 && attika ? z + attika : z - dicke + 0.02);
     function oben(i) {
       const a = P[i],
-        b = P[(i + 1) % P.length],
-        l = hypot(b[0] - a[0], b[1] - a[1]),
+        b = P[(i + 1) % P.length];
+      return kante(a, b, K.reduce((q, k) => (k.seite === i ? max(q, 0.012 + max(wert(linie(a, b), k.a), wert(linie(a, b), k.b))) : q), G.echt ? 0.03 : 0.012)); // prettier-ignore
+    }
+    // … of any wall from a to b with the house on its left; e: how far inside it is looked up
+    function kante(a, b, e = 0.03) {
+      const l = hypot(b[0] - a[0], b[1] - a[1]),
         t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
-        // looked up a little inside: as far as the faces keep back from this wall
-        e = K.reduce((q, k) => (k.seite === i ? max(q, 0.012 + max(wert(linie(a, b), k.a), wert(linie(a, b), k.b))) : q), G.echt ? 0.03 : 0.012), // prettier-ignore
         o = [a[0] - t[1] * e, a[1] + t[0] * e],
         T = [0, l],
         X = F.map(f => {
@@ -692,7 +697,7 @@ export const BAUDACH = (() => {
       if (R.length === 1) R.push([l, R[0][1]]);
       return R;
     }
-    const D = { flaechen: F, mit, kanten: K, dicke, traufe, first, flach, attika, neben, form: G.form, echt: !!G.echt, hoehe, oben, grundriss: P, ueberstand: weit, weiter, konvex, schnitte, innen, flaeche }; // prettier-ignore
+    const D = { flaechen: F, mit, kanten: K, dicke, traufe, first, flach, attika, neben, form: G.form, echt: !!G.echt, hoehe, oben, kante, grundriss: P, ueberstand: weit, weiter, konvex, schnitte, innen, flaeche }; // prettier-ignore
     D.male = (N, o) => BAUHAUT.male(N, D, d, L, o);
     return D;
   }

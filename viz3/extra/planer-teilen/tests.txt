@@ -1,2 +1,3 @@
 # Browser-Tests von planer/teilen (Paket F): laufen bei jedem Push auf diesen Zweig (.github/workflows/planer.yml)
 planer_teilen
+planer_teilen_netz

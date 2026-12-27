@@ -183,3 +183,60 @@ test('in the surroundings everything is simple', () => {
     assert.ok(N.teile.size <= 2, `${d.typ} ${d.art}: ${N.teile.size} materials`);
   }
 });
+
+// ---------------- where something passes through a line ----------------
+const REIHE = [
+    [0, 0],
+    [20, 0],
+  ],
+  frei = (N, x0, x1) => ecken(N, eben).filter(p => p.x > x0 && p.x < x1 && p.ueber > 0.06).length,
+  mit = (bestand, mehr = {}) => ({ ...H(), paket: { ort: {}, bestand, umgebung: {} }, ...mehr });
+const WEG = { id: 'w', typ: 'weg', linie: [[8, -6], [8, 6]], breite: 1.2 }; // prettier-ignore
+test('a way that crosses a fence, a hedge or a wall has an opening there', () => {
+  for (const [typ, art] of [['zaun', 'draht'], ['zaun', 'latten'], ['zaun', 'stabmatte'], ['hecke', 'hainbuche'], ['hecke', 'wild'], ['mauer', 'trocken'], ['mauer', 'putz']]) // prettier-ignore
+    for (const fein of [true, false]) {
+      const d = { id: 'd', typ, art, linie: REIHE },
+        N = L.netz(d, mit([d, WEG], { fein })),
+        rand = typ === 'hecke' ? 0.3 : 0.05; // (leaves may lean in a little)
+      assert.equal(frei(N, 7.4 + rand, 8.6 - rand), 0, `${art} ${fein}: free where the way is`);
+      assert.ok(frei(N, 2, 7) > 0 && frei(N, 9, 18) > 0, `${art} ${fein}: there on both sides`);
+      assert.ok(frei(L.netz(d, mit([d], { fein })), 7.4, 8.6) > 0 || !fein || art === 'draht' || art === 'stabmatte', `${art}: closed without a way`); // prettier-ignore
+    }
+});
+test('openings: the pieces that are left, from ways, named places, brooks, houses', () => {
+  const zaun = { id: 'z', typ: 'zaun', linie: REIHE },
+    hecke = { id: 'h', typ: 'hecke', linie: REIHE },
+    enden = (d, h) => L.stuecke(d, h).map(P => [P[0][0], P[P.length - 1][0]].map(v => Math.round(v * 10) / 10));
+  assert.deepEqual(enden(zaun, mit([])), [[0, 20]]);
+  const [a, b] = enden(zaun, mit([WEG]));
+  assert.ok(a[1] < 7.4 && a[1] > 7 && b[0] > 8.6 && b[0] < 9, 'as wide as the way and a hand more');
+  // a slanting way needs more room, one that runs alongside none
+  const schraeg = enden(zaun, mit([{ ...WEG, linie: [[4, -6], [12, 6]] }])); // prettier-ignore
+  assert.ok(schraeg[1][0] - schraeg[0][1] > b[0] - a[1]);
+  assert.deepEqual(enden(zaun, mit([{ ...WEG, linie: [[0, 0.5], [20, 0.5]] }])), [[0, 20]]); // prettier-ignore
+  // an area of paving that reaches across it; one the whole fence stands on does not take it away
+  assert.deepEqual(enden(zaun, mit([{ id: 'w', typ: 'weg', umriss: [[10, -2], [13, -2], [13, 2], [10, 2]] }])).length, 2); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([{ id: 'w', typ: 'weg', umriss: [[-10, -2], [33, -2], [33, 2], [-10, 2]] }])), [[0, 20]]); // prettier-ignore
+  // a place the program names – not one far from the line
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 0.4, 1]] })), [[0, 4.5], [5.5, 20]]); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 3, 1]] })), [[0, 20]]);
+  // its own gate; nothing smaller than a post is left over
+  assert.deepEqual(enden({ ...zaun, tor: 0.6 }, mit([])), [[1.1, 20]]);
+  // no hedge grows in the brook, a fence goes over it
+  const bach = { id: 'b', typ: 'wasser', art: 'bach', linie: [[12, -5], [12, 5]], breite: 1 }; // prettier-ignore
+  assert.equal(enden(hecke, mit([bach])).length, 2);
+  assert.equal(enden(zaun, mit([bach])).length, 1);
+  // a line does not go through a house
+  const haus = { id: 'g', typ: 'haus', grundriss: [[16, -3], [24, -3], [24, 3], [16, 3]] }; // prettier-ignore
+  const rest = enden(zaun, mit([haus]));
+  assert.ok(rest.length === 1 && Math.abs(rest[0][1] - 16) < 0.3, JSON.stringify(rest));
+  // round about, too
+  assert.equal(enden(zaun, { ...mit([]), paket: { bestand: [], umgebung: { wege: [{ linie: WEG.linie, breite: 5 }] } } }).length, 2); // prettier-ignore
+});
+test('a fence all round with an opening is one piece, not two that meet', () => {
+  const ring = { id: 'z', typ: 'zaun', art: 'latten', linie: [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]] }, // prettier-ignore
+    T = L.stuecke(ring, mit([{ id: 'w', typ: 'weg', linie: [[5, -4], [5, 4]], breite: 1 }])); // prettier-ignore
+  assert.equal(T.length, 1);
+  assert.ok(T[0][0][0] > 5.4 && T[0][T[0].length - 1][0] < 4.6);
+  assert.equal(T[0].filter(q => q[2]).length, 4, 'its corners stay corners');
+});

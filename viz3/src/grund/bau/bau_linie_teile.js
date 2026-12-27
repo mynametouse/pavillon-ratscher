@@ -65,7 +65,7 @@ export const BAULINTEILE = (() => {
       n = max(1, ceil(W.G / 0.7)),
       t = N.teil('linie-erde'),
       k = t.pos.length / 3,
-      R = [-0.54, -0.34, 0, 0.34, 0.54],
+      R = [-0.5, -0.32, 0, 0.32, 0.5],
       Z = [-0.05, 0.025, 0.05, 0.025, -0.05];
     for (let i = 0; i <= n; i++) {
       const q = W.at((W.G * i) / n);
@@ -76,7 +76,7 @@ export const BAULINTEILE = (() => {
         t.pos.push(x, y, hoehe(x, y) + Z[j]);
         t.nor.push(q.nx * r * 0.4, q.ny * r * 0.4, 0.95);
         t.uv.push(x, y);
-        t.col.push(0.5, 0.47, 0.42);
+        t.col.push(0.13, 0.15, 0.11); // (the picture is of orange needles)
       });
     }
     for (let i = 0; i < n; i++)
@@ -588,12 +588,13 @@ export const BAULINTEILE = (() => {
     if (je) t.repeat.set(1 / je[0], 1 / je[1]);
     return t;
   }
-  // a skin of leaves whose corners all look the same way would shine as one body: a fifth of the highlight is left (gb_linie_bild.js)
+  // a skin of leaves whose corners all look the same way would shine as one body: a fifth of the highlight is left (gb_linie_bild.js). And its shady side is not black: leaves let
+  // light through and look up to the sky one by one, which the one direction of the skin does not know
   function matt(m) {
     m.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2;'
+        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2; reflectedLight.indirectDiffuse *= 2.2;'
       );
     };
     m.customProgramCacheKey = () => 'linienblatt';

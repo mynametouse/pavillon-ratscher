@@ -2,6 +2,7 @@
 // Put together from its look (bau_look.js), its roof (bau_dach.js) and its walls (bau_wand.js).
 //   BAUHAUS.netz(haus, H) → bag (bau_netz.js)
 //   BAUHAUS.angebaut(haus, H) → the sides of its outline that touch another house at least as high as its eaves: no overhang, no gutter, no window there
+//   BAUHAUS.offen(haus) → true for a roof on posts: one walks through
 //   BAUHAUS.fuss(haus, H) → the height all heights of the house count from (traufe, first, flaechen): the ground in the middle of its outline
 import { BAUNETZ } from './bau_netz.js';
 import { BAUDACH } from './bau_dach.js';
@@ -108,6 +109,62 @@ export const BAUHAUS = (() => {
         };
       });
   }
+  // a roof on posts (a carport, a shelter, the canopy of a petrol station): one at each corner and every few metres between them, a beam on top; none along a house it leans on
+  function stuetzen(N, { P, D, z0, boden, look, fein, an }) {
+    const stahl = look.wand.stoff === 'lack',
+      weit = stahl ? 6 : 4,
+      r = stahl ? 0.08 : 0.06,
+      c = look.wand.farbe,
+      n = P.length,
+      S = P.map((a, i) => {
+        const b = P[(i + 1) % n],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6,
+          t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        return { a, b, l, t, rein: [-t[1], t[0]], O: D.oben(i), zu: an.includes(i) };
+      }),
+      rand = r + 0.06, // so far inside the edge
+      auf = (s, t) => {
+        // the upper edge over t (the lower of two at a step)
+        let z = Infinity;
+        for (let k = 0; k + 1 < s.O.length; k++) {
+          const [p, q] = [s.O[k], s.O[k + 1]];
+          if (t < p[0] - 1e-6 || t > q[0] + 1e-6) continue;
+          z = Math.min(
+            z,
+            q[0] - p[0] < 1e-6 ? Math.min(p[1], q[1]) : p[1] + ((q[1] - p[1]) * (t - p[0])) / (q[0] - p[0])
+          );
+        }
+        return z === Infinity ? s.O[0][1] : z;
+      },
+      pfosten = (x, y, s, z) => {
+        const u = boden(x, y) - z0 - 0.3;
+        if (z - u > 0.5) N.kasten(look.wand.stoff, [x, y, z0 + (z + u) / 2], [s.t[0] * r, s.t[1] * r, 0], [s.rein[0] * r, s.rein[1] * r, 0], [0, 0, (z - u) / 2], { farbe: c, ohne: 'C-' }); // prettier-ignore
+      };
+    S.forEach((s, i) => {
+      const v = S[(i + n - 1) % n];
+      if (!(s.zu && v.zu)) {
+        const k = 1 + v.rein[0] * s.rein[0] + v.rein[1] * s.rein[1],
+          m = k < 0.3 ? s.rein : [(v.rein[0] + s.rein[0]) / k, (v.rein[1] + s.rein[1]) / k];
+        pfosten(s.a[0] + m[0] * rand, s.a[1] + m[1] * rand, s, auf(s, 0) - 0.02);
+      }
+      if (s.zu) return;
+      const m = Math.max(1, Math.ceil(s.l / weit));
+      for (let k = 1; k < m; k++) {
+        const t = (s.l * k) / m;
+        pfosten(s.a[0] + s.t[0] * t + s.rein[0] * rand, s.a[1] + s.t[1] * t + s.rein[1] * rand, s, auf(s, t) - 0.02);
+      }
+      if (!fein) return;
+      for (let k = 0; k + 1 < s.O.length; k++) {
+        const [p, q] = [s.O[k], s.O[k + 1]],
+          h = (q[0] - p[0]) / 2;
+        if (h < 0.05) continue;
+        const t = (p[0] + q[0]) / 2;
+        N.kasten(look.wand.stoff, [s.a[0] + s.t[0] * t + s.rein[0] * rand, s.a[1] + s.t[1] * t + s.rein[1] * rand, z0 + (p[1] + q[1]) / 2 - 0.09], [s.t[0] * h, s.t[1] * h, (q[1] - p[1]) / 2], [s.rein[0] * 0.05, s.rein[1] * 0.05, 0], [0, 0, 0.09], { farbe: c }); // prettier-ignore
+      }
+    });
+  }
+  // open all round: nobody is stopped there
+  const offen = d => BAULOOK.art(d) === 'dach';
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       P = rein(d.grundriss),
@@ -116,20 +173,31 @@ export const BAUHAUS = (() => {
       an = angebaut(d, H, P),
       D = BAUDACH.neu({ ...d, grundriss: P, angebaut: an }, L);
     D.male(N, { z0, fein: H.fein, boden: H.hoehe });
-    const W = BAUWAND.baue(N, {
-      P,
+    N.daten = { fuss: z0, tueren: [], geschaetzt: BAULOOK.HINWEIS };
+    if (L.art === 'dach') {
+      stuetzen(N, { P, D, z0, boden: H.hoehe, look: L, fein: H.fein, an });
+      N.daten.offen = true;
+      return N;
+    }
+    const wand = {
       boden: H.hoehe,
       z0,
-      oben: D.oben,
       traufe: D.traufe,
       first: D.first,
+      attika: D.attika,
       look: L,
       fein: H.fein,
-      angebaut: an,
       paket: H.paket,
-    });
-    N.daten = { fuss: z0, tueren: tueren(W, z0), geschaetzt: BAULOOK.HINWEIS };
+    };
+    // the walls round a courtyard look into it: the ring the other way round (an invented roof covers the yard, then there is none)
+    if (D.echt)
+      for (const l of d.loecher || []) {
+        const R = rein(l).reverse();
+        if (R.length > 2) BAUWAND.baue(N, { ...wand, P: R, oben: i => D.kante(R[i], R[(i + 1) % R.length]), angebaut: [], hof: true }); // prettier-ignore
+      }
+    const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an });
+    N.daten.tueren = tueren(W, z0);
     return N;
   }
-  return { netz, fuss, angebaut, rein, mitte, STOFFE };
+  return { netz, fuss, offen, angebaut, rein, mitte, STOFFE };
 })();

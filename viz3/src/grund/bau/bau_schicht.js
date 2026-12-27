@@ -1,12 +1,13 @@
 // ===================== bau3d: from bags of triangles to three (BAUSCHICHT) =====================
 // BAUSCHICHT.neu({ haus, linie, boden, baum }) → a builder with these makers (bau.js: all of them, bau_fest.js: houses and lines):
 //   const S = BAU.stoffe({ THREE, basis: '../', nachher(material, name) })      the materials (bau_stoff.js); S.zeit({ tag, nacht }): season and evening
-//   const B = BAU.baue(paket, { THREE, S, hoehe, fein, teil, nur, bett })
+//   const B = BAU.baue(paket, { THREE, S, hoehe, fein, teil, nur, bett, oeffnungen })
 //     hoehe(x, y)   height of the ground (m above the origin); without: GRUND.hoehe(paket)
 //     fein          true: what stands on the property in full, the surroundings simply; false: everything simply
 //     teil          'bestand' | 'umgebung': only this half      nur: ['haus', 'mauer', …]: only these kinds
 //     bett          false: somebody else draws the ground, without a bed for the brook – the water lies on top
-//   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, weg() }
+//     oeffnungen    [[x, y, width] …]: places a fence, a hedge, a wall leaves open besides those where a way crosses it (the gate the visitor comes in by)
+//   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, stuecke(line thing) → [line …], weg() }
 //   userData of a thing: { id, typ, … }; of a house also { fuss: the height its own heights count from, tueren: [{ x, y, z, az: heading outwards, breite, art }], geschaetzt }
 // The property stands in three's axes as everywhere in the planner: x east, y up, z south – a point (x, y, z) of the packet is (x, z, −y).
 import { GRUND } from '../grund_schema.js';
@@ -75,7 +76,14 @@ export const BAUSCHICHT = (() => {
         will = typ => !o.nur || o.nur.includes(typ),
         gruppe = new THREE.Group(),
         dinge = new Map(),
-        H = { hoehe, land: (paket.ort && paket.ort.bundesland) || '', paket, fein, bett: o.bett },
+        H = {
+          hoehe,
+          land: (paket.ort && paket.ort.bundesland) || '',
+          paket,
+          fein,
+          bett: o.bett,
+          oeffnungen: o.oeffnungen,
+        },
         baeume = MACHER.baum && (will('baum') || will('strauch')) ? MACHER.baum.neu({ THREE, S, hoehe, paket }) : null;
       let umgebung = null;
       gruppe.name = 'bau';
@@ -124,6 +132,8 @@ export const BAUSCHICHT = (() => {
         dinge,
         umgebung,
         S,
+        // the pieces of a hedge, a fence, a wall that stand (ways and gates leave it open): for those who stop a walker at it
+        stuecke: d => MACHER.linie.stuecke(d, H),
         neu(id, d) {
           raus(id);
           return d ? ein(d) : null;
