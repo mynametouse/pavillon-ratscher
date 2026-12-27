@@ -1,0 +1,229 @@
+// bau3d: walls, windows, doors and looks (src/grund/bau/bau_wand*.js, bau_look.js) – the geometry without three
+//   node --no-warnings --test viz3/test/unit/planer_bau3d_wand.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { BAUNETZ } from '../../src/grund/bau/bau_netz.js';
+import { BAULOOK } from '../../src/grund/bau/bau_look.js';
+import { BAUWAND } from '../../src/grund/bau/bau_wand.js';
+import { GRUND } from '../../src/grund/grund_schema.js';
+
+const rechteck = (b, t, x = 0, y = 0) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]]; // prettier-ignore
+// a gable roof over a rectangle, ridge along x: the upper edge of its four walls
+const sattel = (P, traufe, first) => i => {
+  const a = P[i],
+    b = P[(i + 1) % P.length],
+    l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return Math.abs(a[0] - b[0]) < 1e-9 ? [[0, traufe], [l / 2, first], [l, traufe]] : [[0, traufe], [l, traufe]]; // prettier-ignore
+};
+function haus(d, o = {}) {
+  const P = d.grundriss,
+    look = BAULOOK.von(d, { land: o.land || 'TH' }),
+    N = BAUNETZ.neu(),
+    E = BAUWAND.baue(N, { P, boden: () => 0, z0: 0, oben: sattel(P, d.traufe, d.first), traufe: d.traufe, first: d.first, look, fein: true, ...o }); // prettier-ignore
+  return { N, E, look, P };
+}
+const HAEUSER = [];
+for (const land of ['BY', 'NI', 'TH'])
+  for (const [b, t, traufe, first, funktion] of [
+    [11, 9, 4.4, 8.6, 'Wohnhaus'],
+    [9, 8.5, 3.0, 7.4, 'Wohnhaus'],
+    [10, 9, 5.9, 9.6, 'Wohnhaus'],
+    [18, 12, 8.9, 12.4, 'Mehrfamilienhaus'],
+    [5.8, 3.2, 2.4, 3.3, 'Garage'],
+    [4, 3, 2.2, 2.9, 'Schuppen'],
+    [14, 10, 4.6, 9, 'Scheune'],
+    [24, 14, 5.5, 6.5, 'Gebäude für Wirtschaft oder Gewerbe'],
+    [18, 10, 7.5, 13, 'Kirche'],
+  ])
+    HAEUSER.push({ land, d: { typ: 'haus', grundriss: rechteck(b, t, b * 3 + traufe, t), traufe, first, dach: 'sattel', az: 90, funktion } }); // prettier-ignore
+
+test('openings lie inside their wall and never touch each other', () => {
+  for (const { land, d } of HAEUSER) {
+    const { E } = haus(d, { land });
+    assert.ok(E.O.length > 0, d.funktion + ' has openings');
+    for (const w of E.W) {
+      for (const q of w.L) {
+        assert.ok(q.t0 > 0.05 && q.t1 < w.l - 0.05 && q.z0 < q.z1, `${d.funktion}: ${q.art} inside wall ${w.i}`);
+        for (const t of [q.t0, (q.t0 + q.t1) / 2, q.t1]) assert.ok(w.oben(t) > q.z1 + 0.05, `${d.funktion}: ${q.art} under the edge`); // prettier-ignore
+      }
+      for (const a of w.L)
+        for (const b of w.L)
+          if (a !== b)
+            assert.ok(
+              a.t1 < b.t0 - 0.05 || b.t1 < a.t0 - 0.05 || a.z1 < b.z0 - 0.05 || b.z1 < a.z0 - 0.05,
+              `${d.funktion}: ${a.art} and ${b.art} apart`
+            );
+    }
+  }
+});
+
+test('a dwelling has one front door, more windows than doors, and the same raster on every storey', () => {
+  const { E } = haus(HAEUSER[2].d, { land: 'BY' });
+  assert.equal(E.O.filter(q => q.art === 'tuer').length, 1);
+  assert.ok(E.O.filter(q => q.art === 'fenster').length >= 8);
+  for (const w of E.W) {
+    const mitten = q => (q.t0 + q.t1) / 2,
+      eg = w.L.filter(q => q.z0 < 2.5).map(mitten),
+      og = w.L.filter(q => q.art === 'fenster' && q.z0 > 3 && q.z1 < 5.9).map(mitten);
+    for (const m of og) if (eg.length === og.length) assert.ok(eg.some(e => Math.abs(e - m) < 0.75), 'over a window or door below'); // prettier-ignore
+  }
+});
+
+// every edge of a surface without holes belongs to two triangles, once in each direction
+function offeneKanten(teile) {
+  const E = new Map(),
+    k = p => p.map(v => (Math.round(v * 2000) / 2000 + 0).toFixed(4)).join(',');
+  for (const t of teile)
+    for (let i = 0; i < t.idx.length; i += 3) {
+      const P = [0, 1, 2].map(j => t.pos.slice(t.idx[i + j] * 3, t.idx[i + j] * 3 + 3));
+      for (let j = 0; j < 3; j++) {
+        const a = k(P[j]),
+          b = k(P[(j + 1) % 3]);
+        if (E.get(b + '|' + a)) E.set(b + '|' + a, E.get(b + '|' + a) - 1);
+        else E.set(a + '|' + b, (E.get(a + '|' + b) || 0) + 1);
+      }
+    }
+  return [...E].filter(([, n]) => n > 0).map(([s]) => s.split('|').map(p => p.split(',').map(Number)));
+}
+test('a wall is closed: between wall, openings and reveals there is no crack', () => {
+  const P = rechteck(10, 8),
+    look = BAULOOK.von({ grundriss: P, traufe: 4.4, first: 8.4 }, { land: 'TH' }),
+    { W } = BAUWAND.plan({ P, boden: () => 0, z0: 0, oben: sattel(P, 4.4, 8.4), traufe: 4.4, look });
+  for (const w of W) {
+    const N = BAUNETZ.neu(),
+      S = BAUWAND.flaeche(N, w, 0),
+      R = BAUWAND.band(N, w, 0, { stoff: 'putz', za: -0.5, zb: 1e5, ton: () => [1, 1, 1], L: w.L, stufen: [0.9, 3.9] });
+    assert.equal(R.length, w.L.length);
+    for (const r of R) BAUWAND.laibung(N, S, 'putz', r, 0, 0.13, [1, 1, 1]);
+    for (const [a, b] of offeneKanten(N.teile.values())) {
+      const tief = p => -((p[0] - w.a[0]) * w.n[0] + (p[1] - w.a[1]) * w.n[1]),
+        t = p => (p[0] - w.a[0]) * w.d[0] + (p[1] - w.a[1]) * w.d[1];
+      if (tief(a) > 0.129 && tief(b) > 0.129) continue; // the inner edge of a reveal: the frame begins there
+      const m = [0, 1, 2].map(i => (a[i] + b[i]) / 2),
+        rand = Math.abs(t(m)) < 0.002 || Math.abs(t(m) - w.l) < 0.002 || Math.abs(m[2] + 0.5) < 0.002 || Math.abs(m[2] - w.oben(t(m))) < 0.004; // prettier-ignore
+      assert.ok(rand, `open edge at ${m.map(v => v.toFixed(3))} of wall ${w.i}`);
+    }
+    // the wall's face is the whole wall without its openings
+    let F = 0;
+    const T = N.teile.get('putz');
+    for (let i = 0; i < T.idx.length; i += 3) {
+      const Q = [0, 1, 2].map(j => T.pos.slice(T.idx[i + j] * 3, T.idx[i + j] * 3 + 3)),
+        n = BAUNETZ.kreuz(BAUNETZ.minus(Q[1], Q[0]), BAUNETZ.minus(Q[2], Q[0]));
+      if (Math.abs(n[0] * w.n[0] + n[1] * w.n[1]) > 0.999 * Math.hypot(...n)) F += Math.hypot(...n) / 2;
+    }
+    const ganz = w.l * 4.9 + (w.hoch > 5 ? (w.l * 4) / 2 : 0),
+      loch = w.L.reduce((s, q) => s + (q.t1 - q.t0) * (q.z1 - q.z0), 0);
+    assert.ok(Math.abs(F - (ganz - loch)) < 0.01, `area of wall ${w.i}: ${F} instead of ${ganz - loch}`);
+  }
+});
+
+test('triangles face the way their normals point, walls face outwards', () => {
+  for (const { land, d } of HAEUSER.slice(9))
+    for (const fein of [true, false]) {
+      const { N, P } = haus(d, { land, fein }),
+        m = [0, 1].map(i => P.reduce((s, p) => s + p[i], 0) / P.length);
+      for (const [stoff, t] of N.teile) {
+        assert.ok(t.pos.every(Number.isFinite) && t.uv.every(Number.isFinite) && t.col.every(Number.isFinite));
+        for (let i = 0; i < t.idx.length; i += 3) {
+          const Q = [0, 1, 2].map(j => t.pos.slice(t.idx[i + j] * 3, t.idx[i + j] * 3 + 3)),
+            n = BAUNETZ.kreuz(BAUNETZ.minus(Q[1], Q[0]), BAUNETZ.minus(Q[2], Q[0])),
+            e = t.nor.slice(t.idx[i] * 3, t.idx[i] * 3 + 3);
+          if (Math.hypot(...n) > 1e-7) assert.ok(BAUNETZ.punkt(n, e) > 0, `${stoff}: triangle and normal agree`);
+          // the wall itself (on the outline): away from the middle of the house
+          const auf = Math.abs(Q[0][0] - P[0][0]) < 1e-6 || Math.abs(Q[0][0] - P[1][0]) < 1e-6;
+          if (auf && Math.abs(e[0]) > 0.99 && Q.every(q => Math.abs(q[0] - Q[0][0]) < 1e-6)) assert.ok((Q[0][0] - m[0]) * e[0] > 0, `${stoff}: outwards`); // prettier-ignore
+        }
+      }
+    }
+});
+
+test('the same house always looks the same, whichever corner its outline begins with; neighbours differ', () => {
+  const d = HAEUSER[0].d,
+    A = haus(d, { land: 'BY' }),
+    B = haus(d, { land: 'BY' });
+  assert.deepEqual([...A.N.teile], [...B.N.teile]);
+  const g = { ...d, grundriss: [...d.grundriss.slice(2), ...d.grundriss.slice(0, 2)] };
+  assert.deepEqual(BAULOOK.von(g, { land: 'BY' }), A.look);
+  assert.equal(haus(g, { land: 'BY' }).E.O.length, A.E.O.length);
+  const farben = new Set();
+  for (let i = 0; i < 12; i++) farben.add(JSON.stringify(BAULOOK.von({ ...d, grundriss: rechteck(10, 9, i * 17, 3) }, { land: 'BB' }).wand)); // prettier-ignore
+  assert.ok(farben.size >= 5, farben.size + ' different walls among twelve');
+});
+
+test('on a slope the walls reach into the ground everywhere and no window drowns in it', () => {
+  const P = rechteck(10, 9),
+    boden = (x, y) => 0.22 * (y - 4.5),
+    d = { grundriss: P, traufe: 4.6, first: 8.6, funktion: 'Wohnhaus' },
+    { N, E } = haus(d, { land: 'TH', boden });
+  for (const w of E.W)
+    for (const q of w.L)
+      if (q.art === 'fenster' || q.art === 'keller') assert.ok(q.z0 > Math.max(w.boden(q.t0), w.boden(q.t1)) + 0.15, `${q.art} above the ground`); // prettier-ignore
+  assert.ok(N.grenzen()[0][2] < -0.99 - 0.5, 'below the lowest ground');
+  assert.ok(
+    E.O.some(q => q.art === 'keller'),
+    'cellar windows down the slope'
+  );
+  const t = E.O.find(q => q.art === 'tuer');
+  assert.ok(E.W[t.wand].boden((t.t0 + t.t1) / 2, -0.5) < t.z0 + 0.15, 'the door is not under the ground');
+});
+
+test('the three examples: budgets, the front door by the path or the street, the French window by the terrace', () => {
+  for (const b of ['eben', 'hang', 'l-form']) {
+    const { paket } = GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')),
+      hoehe = GRUND.hoehe(paket);
+    for (const d of [...paket.bestand.filter(d => d.typ === 'haus'), ...paket.umgebung.haeuser]) {
+      const P = GRUND.inhalt(d.grundriss) < 0 ? [...d.grundriss].reverse() : d.grundriss,
+        z0 = hoehe(P[0][0], P[0][1]),
+        fein = !!d.id,
+        look = BAULOOK.von(d, { land: paket.ort.bundesland }),
+        N = BAUNETZ.neu(),
+        E = BAUWAND.baue(N, { P, boden: hoehe, z0, oben: i => [[0, d.traufe], [Math.hypot(P[(i + 1) % P.length][0] - P[i][0], P[(i + 1) % P.length][1] - P[i][1]), d.traufe]], traufe: d.traufe, first: d.first, look, fein, paket }); // prettier-ignore
+      assert.ok(N.zahl() <= (fein ? 15000 : 500), `${b}: ${N.zahl()} triangles`);
+      assert.ok(N.teile.size <= 8, `${b}: ${[...N.teile.keys()]}`);
+      if (b === 'eben' && d.id === 'haus1') {
+        const t = E.O.find(q => q.art === 'tuer'),
+          w = E.W[t.wand],
+          g = E.W[E.garten];
+        assert.ok(w.n[0] > 0.99, 'the door in the east wall, where the path runs');
+        assert.ok(g.n[1] < -0.99, 'the French window in the south wall, at the terrace');
+      }
+    }
+  }
+});
+
+test('from afar: whole walls with the openings in front of them, few triangles and materials, half-timbering too', () => {
+  let fach = 0;
+  for (let i = 0; i < 90; i++) {
+    const land = ['HE', 'TH', 'NI'][i % 3],
+      { N, E, look } = haus({ grundriss: rechteck(9 + (i % 6), 8 + (i % 4), i * 13.5, (i % 7) * 7.5), traufe: 3 + (i % 3) * 1.4, first: 7.4 + (i % 3) * 1.4, funktion: 'Wohnhaus' }, { land, fein: false }); // prettier-ignore
+    if (look.fachwerk) fach++;
+    assert.ok(N.zahl() <= 500, `house ${i}: ${N.zahl()} triangles`);
+    assert.ok(N.teile.size <= 4, `house ${i}: ${[...N.teile.keys()]}`);
+    // every pane stands in front of the wall it belongs to
+    const t = N.teile.get('glas');
+    for (let k = 0; k < t.pos.length; k += 3) {
+      const aus = Math.max(...E.W.map(w => (t.pos[k] - w.a[0]) * w.n[0] + (t.pos[k + 1] - w.a[1]) * w.n[1]));
+      assert.ok(aus > 0.03 && aus < 0.12, `house ${i}: a pane ${aus.toFixed(3)} m in front`);
+    }
+  }
+  assert.ok(fach >= 5, fach + ' half-timbered houses among ninety');
+});
+
+test('uses in words and codes of the official data', () => {
+  const g = rechteck(10, 9),
+    a = (funktion, o = {}) => BAULOOK.art({ grundriss: g, traufe: 4, funktion, ...o });
+  assert.equal(a('Wohnhaus'), 'wohnhaus');
+  assert.equal(a('31001_1010'), 'wohnhaus');
+  assert.equal(a('31001_2463'), 'garage');
+  assert.equal(a('Garage'), 'garage');
+  assert.equal(a('Gebäude für Wirtschaft oder Gewerbe'), 'gewerbe');
+  assert.equal(a('Land- und forstwirtschaftliches Betriebsgebäude'), 'scheune');
+  assert.equal(a('Gebäude für religiöse Zwecke'), 'kirche');
+  assert.equal(a('Allgemein bildende Schule'), 'oeffentlich');
+  assert.equal(a('shed'), 'schuppen');
+  assert.equal(a('', { grundriss: rechteck(3, 3), traufe: 2.2 }), 'schuppen');
+  assert.equal(a('', { grundriss: rechteck(6, 3.5), traufe: 2.6 }), 'garage');
+  assert.equal(a(undefined), 'wohnhaus');
+  assert.equal(a('Wohngebäude', { grundriss: rechteck(24, 12), traufe: 9 }), 'mehrfamilienhaus');
+});

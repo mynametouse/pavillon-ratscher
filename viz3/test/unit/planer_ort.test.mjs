@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { ortVon } from '../../src/grund/grund_ort.js';
+import { ideenOrt } from '../../src/grund/grund_ideen.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 const B = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')).paket;
 
 test('the border of the packet is the border of the site, for each of the three', () => {
@@ -81,4 +83,31 @@ test('how far it is to the water, from its bank; without water very far', () => 
 test('the ways of the garden, for what keeps clear of them', () => {
   const p = B('hang');
   assert.deepEqual(ortVon(p).wege, [p.bestand.find(d => d.typ === 'weg').linie]);
+});
+test('one comes in at the gate: from a step outside the border, through it, and on into the garden', () => {
+  for (const n of ['eben', 'hang', 'l-form']) {
+    const p = B(n),
+      A = ortVon(p).ankunft;
+    assert.ok(!GBFORM.drin(p.grenze, ...A.vor), n + ': the first step lies outside');
+    assert.ok(Math.hypot(A.vor[0] - A.tor[0], A.vor[1] - A.tor[1]) < 3, n + ': a step before the gate');
+    assert.deepEqual(A.tor, ideenOrt(p).gate);
+    assert.ok(A.weg.length >= 2, n);
+    const e = A.weg[A.weg.length - 1];
+    assert.ok(GBFORM.drin(p.grenze, ...e), n + ': the way ends in the garden');
+    let l = 0;
+    [A.tor, ...A.weg].forEach((q, i, L) => (l += i ? Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) : 0));
+    assert.ok(l >= 8, n + ': long enough to stand behind the gate, ' + l);
+  }
+});
+test('without a fence, a way or a street there is a way in, too', () => {
+  const p = GRUND.leer({ id: 'g1', name: 'Probe', ort: { lat: 51, lon: 10, land: 'DE' }, grenze: [[0, 0], [24, 0], [24, 34], [0, 34]] }); // prettier-ignore
+  const A = ortVon(p).ankunft;
+  assert.ok([...A.vor, ...A.tor, ...A.weg.flat()].every(Number.isFinite));
+  assert.ok(!GBFORM.drin(p.grenze, ...A.vor) && GBFORM.drin(p.grenze, ...A.weg[A.weg.length - 1]));
+});
+test('one may walk round the whole property and a bit further, however large it is', () => {
+  const p = B('eben'),
+    S = ortVon(p),
+    weit = Math.max(...p.grenze.map(q => Math.hypot(q[0] - S.mitte[0], q[1] - S.mitte[1])));
+  assert.ok(S.umkreis >= weit + 20 && S.umkreis <= 112);
 });
