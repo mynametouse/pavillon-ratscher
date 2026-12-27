@@ -165,6 +165,13 @@ with lib.browser() as b:
     ck('an address takes the parcel it stands on as a first guess', s['zu'] and nah(s['flaeche'], 816, 0.6))
     such('Musterweg 9, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); s2 = stand(pg)
     ck('… and the next address, another one, not both', len(s2['S']) == 1 and s2['S'][0]['id'] != s['S'][0]['id'], json.dumps([q['nummer'] for q in s2['S']]))
+    # a large parcel (a castle's garden) round the first of the two houses: all of it is shown, not the corner with the house
+    im_bild = "(() => { const [w, s, o, n] = PLANER.grenze.kasten(), a = PLANER.karte.aufBild([w, n]), b = PLANER.karte.aufBild([o, s]), r = PLANER.karte.el.getBoundingClientRect(); return a[0] >= 0 && a[1] >= 0 && b[0] <= r.width && b[1] <= r.height; })()"
+    z = pg.evaluate('PLANER.karte.ort().zoom'); ck('a parcel that fits stays as near as the address is shown', pg.evaluate(im_bild) and z >= 18, z)
+    pg.evaluate("PLANER.sammler.flaechen.set('gross', { id: 'gross', land: 'TH', nummer: '1', gemarkung: 'Musterdorf', gemeinde: 'Musterdorf', flur: '1', flaeche: 9, teile: [{ aussen: [[11.0227, 50.9826], [11.0279, 50.9826], [11.0279, 50.9847], [11.0227, 50.9847]], innen: [] }] })")
+    such('Musterweg 7, Musterdorf'); pg.wait_for_function("(PLANER.grenze.stand().S[0] || {}).id === 'gross'", timeout=20000); pg.wait_for_timeout(900); ruhe(pg); bild(pg, '9c-gross')
+    ck('a guessed parcel larger than the picture: the map steps back until all of it is seen', pg.evaluate(im_bild), json.dumps(pg.evaluate('PLANER.karte.ort()')))
+    such('Musterweg 9, Musterdorf'); pg.wait_for_function("(PLANER.grenze.stand().S[0] || {}).id === '%s'" % s2['S'][0]['id'], timeout=20000); pg.evaluate("PLANER.sammler.flaechen.delete('gross')"); ruhe(pg)
     pg.evaluate("(() => { const r = PLANER.sammler.bei(11.0277, 50.98365).f.teile[0].aussen; PLANER.grenze.nimm((r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2 - 0.0003); })()"); pg.wait_for_timeout(100); n = len(stand(pg)['S'])
     such('Musterweg 7, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); ck('a border the person has worked on is left alone', len(stand(pg)['S']) == n, [n, len(stand(pg)['S'])])
     ctx.close()
@@ -174,6 +181,7 @@ with lib.browser() as b:
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='load'); pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=20000); pg.wait_for_timeout(1500); bild(pg, '10-ausfall')
     ck('no photo: it is said, and the map is there', 'Das Luftbild in Thüringen antwortet gerade nicht' in pg.inner_text('.gk-hinweis') and pg.evaluate("(() => { const c = PLANER.karte.el.querySelector('canvas'), x = document.createElement('canvas'); return PLANER.karte.fertig() && c.width > 0; })()"))
     ck('no parcels: draw it yourself', 'antworten gerade nicht' in sagt(pg), sagt(pg)[:300])
+    klick(pg, (470, 330)); ck('… and a click says the same, not that there is no parcel', 'kein Flurstück' not in sagt(pg) and sagt(pg).count('antworten gerade nicht') == 2, sagt(pg)[:400])
     pg.fill('input[name=q]', 'Musterdorf'); pg.keyboard.press('Enter'); pg.wait_for_selector('.suche .meldung:not([hidden])', timeout=20000)
     ck('no search: it is said, coordinates still work', 'Ortssuche antwortet gerade nicht' in pg.inner_text('.suche .meldung'))
     pg.fill('input[name=q]', '51,0500 13,7400'); pg.keyboard.press('Enter'); pg.wait_for_function('Math.abs(PLANER.karte.ort().lon - 13.74) < 1e-4', timeout=20000)

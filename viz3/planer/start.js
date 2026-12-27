@@ -130,16 +130,27 @@ function hin(t, knopf) {
     if (!t.haus || !FLUR.LAND[t.bundesland] || grenze.art() !== 'klick' || !unberuehrt()) return;
     if (grenze.stand().P.length) grenze.leere();
     geraten = [t.lon, t.lat];
+    ganz = true;
     grenze.nimm(...geraten);
   });
 }
 // no border yet, or only the one that was guessed from an address: the next address may guess anew
-let geraten = null;
+let geraten = null,
+  ganz = false; // the guess is on its way: when it is there, all of it is shown
 function unberuehrt() {
   const { P, S: teile, hand } = grenze.stand();
   if (!P.length) return true;
   const b = geraten && sammler.bei(...geraten);
   return !!b && !hand && teile.length === 1 && teile[0].id === b.f.id;
+}
+
+// a parcel larger than the picture (a castle's garden): step back until its whole border is seen, never nearer
+function ganzImBild() {
+  const [w, s, o, n] = grenze.kasten(),
+    [x0, y0] = karte.aufBild([w, n]),
+    [x1, y1] = karte.aufBild([o, s]),
+    r = karte.el.getBoundingClientRect();
+  if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20) karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
 
 // ---------------- the four steps ----------------
@@ -348,6 +359,10 @@ function speichere() {
 // ---------------- everything together ----------------
 grenze.hoer(() => {
   neuZwei();
+  if (ganz && grenze.stand().P.length) {
+    ganz = false;
+    if (unberuehrt()) ganzImBild();
+  }
   if (grenze.stand().P.length) karte.nadel(null);
   const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore
   karte.quelle('flur', q.filter(l => FLUR.LAND[l]).map(l => ({ text: T('Flurstücke {von}', { von: `${FLUR.LAND[l].von}, ${FLUR.LAND[l].lizenz}` }), link: FLUR.LAND[l].link }))); // prettier-ignore
