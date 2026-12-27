@@ -77,7 +77,12 @@ jobs:
       - name: Browser-Tests
         run: |
           T=$(sed 's/#.*//' "${{ steps.welche.outputs.datei }}" | awk 'NF { if (k++ % n == i) print $1 }' n=${{ strategy.job-total }} i=${{ strategy.job-index }})
-          if [ -n "$T" ]; then python viz3/test/run.py --serve $T; fi
+          [ -n "$T" ] || exit 0
+          set +e +o pipefail
+          python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          # what failed as a note on the run (the logs cannot be read from everywhere)
+          grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed 's/^/::error title=Browser-Test::/'
+          exit $s
       - name: Bilder und Protokolle aufheben
         if: always()
         uses: actions/upload-artifact@v4
