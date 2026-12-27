@@ -52,7 +52,7 @@ export const BAUHAUS = (() => {
       L = BAULOOK.von({ ...d, grundriss: P }, { land: H.land, fern: !!H.fern }),
       z0 = fuss(d, H),
       D = BAUDACH.neu({ ...d, grundriss: P }, L);
-    D.male(N, { z0, fein: H.fein });
+    D.male(N, { z0, fein: H.fein, boden: H.hoehe });
     BAUWAND.baue(N, { P, boden: H.hoehe, z0, oben: D.oben, traufe: D.traufe, first: D.first, look: L, fein: H.fein });
     return N;
   }
