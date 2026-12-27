@@ -283,7 +283,9 @@ async function fertig() {
     if (w && w.ort) S.ort = S.ort || w.ort;
   }
   S.name = S.name || (S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
-  const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land)].filter(Boolean) }); // prettier-ignore
+  // (the day of the photo is known by now, as a rule; a slow service is not waited for)
+  if (land) await Promise.race([LUFTBILD.tag(land, { lon, lat }), new Promise(ok => setTimeout(ok, 1500))]);
+  const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land, { lon, lat })].filter(Boolean) }); // prettier-ignore
   if (!r || !r.paket) return grenze.sag((r && r.fehler[0]) || T('Die Grenze ist noch nicht geschlossen.'));
   S.paket = r.paket;
   zeig(3);

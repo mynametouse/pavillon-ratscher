@@ -13,8 +13,8 @@ import { BAUSCHICHT } from '../bau/bau_schicht.js';
 import { GELAENDE } from './gelaende.js';
 export const BACH = (() => {
   const P = window.GRUNDSTUECK;
-  // (no water in the packet, or a land without beds: nothing to lay into it)
-  if (!GELAENDE.roh || !BAUBETT.nass(P)) return { dinge: new Map(), umgebung: null };
+  // (no water in the packet: nothing to lay into the land)
+  if (!GELAENDE.roh || !BAUBETT.da(P)) return { dinge: new Map(), umgebung: null };
   const BAU = BAUSCHICHT.neu({ boden: BAUBODEN }),
     S = BAU.stoffe({ THREE, basis: BASE, nachher: m => patchSV(m) }),
     B = BAU.baue(P, { THREE, S, hoehe: GELAENDE.roh, nur: ['wasser'], bett: 'fremd' }),

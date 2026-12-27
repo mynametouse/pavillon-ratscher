@@ -78,6 +78,15 @@ Das große Programm spricht an rund 250 Stellen von Falkos Garten: Namen, Häuse
 
 - **Angenommen, nicht gewusst:** Schneelastzone 2 und Windzone 1 (gerechnet für die Höhe des Grundstücks, mindestens 400 m), lehmiger Boden mit pH 6, Grenzabstände nach Thüringer Recht. Die Sätze sagen es dazu. Richtig wird es erst mit Werten je Ort (`RECHT`, Klima).
 
+## Bilder auf den Karten
+
+Fertige Gärten, Stile, Ecken, Lichterketten und das Willkommen zeigten Fotos aus Falkos Garten. Jetzt sind es 111 eigene, aufgenommen im Programm selbst, in den drei erfundenen Gärten: `viz3/planer/beispiele/bilder/` (480 × 288, WebP, zusammen gut 3 MB; auf der Seite `…/planer/beispiele/bilder/`). Welche Karte welches Bild zeigt, steht in `viz3/planer/naht_bilder.py`.
+
+- **Neu aufnehmen** (nötig, wenn sich Gärten, Häuser oder Landschaft deutlich ändern; 6 Minuten, ohne GitHub): `bash viz3/planer/bauen.sh viz3/dist/planer`, dann `bash tools/browser_lock.sh python3 tools/planer/bilder.py`, einzelne mit `--nur ecke-teich,abendgarten`. Vorher muss die Website ganz in `viz3/dist` liegen, sonst stehen Bäume ohne Nadeln im Bild; das Werkzeug meldet jede fehlende Datei. Danach `out/planer-bilder/blatt.jpg` ansehen.
+- **Gefällt ein Bild nicht:** `--nur stil-wald --in hang` nimmt es zum Vergleich in einem anderen Garten auf; der bessere kommt oben im Werkzeug in `WO`.
+- Bilder einzelner Dinge kommen weiter von der Website, sie zeigen nur das Ding auf Gras. Die Dinge am Bach und „Bestand“ haben dort Falkos Bach und Häuser im Bild: Ihre Karten zeigen im Planer die Zeichnung (`FREMD`).
+- Geprüft wird mit `viz3/test/unit/planer_bilder.test.mjs` (jede Karte hat ihr Bild, keines ist übrig, klein genug) und `planer_worte` (kein Bild des anderen Gartens steht irgendwo in der Seite).
+
 ## Fallen
 
 - Ein privates Fenster lässt sich nicht sicher erkennen: In Chrome und Safari geht die Datenbank dort, sie ist nur nach dem Schließen weg. Gemeldet wird nur, wenn der Browser das Speichern verweigert.
