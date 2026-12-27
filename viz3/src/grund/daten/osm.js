@@ -211,6 +211,13 @@ export const OSM = (() => {
     return x >= min && x <= max ? r2(x) : undefined;
   }
 
+  // „135“ or „SE“ → degrees from north
+  function himmel(v) {
+    const s = String(v ?? '').trim(),
+      k = 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ').indexOf(s.toUpperCase());
+    return k >= 0 ? k * 22.5 : /^\d+(\.\d+)?$/.test(s) && +s <= 360 ? +s % 360 : undefined;
+  }
+
   // ---------------- the question ----------------
   function frage(ort, radius = 120) {
     const R = radius + 10,
@@ -474,7 +481,7 @@ export const OSM = (() => {
       const typ = wort(SCHRANKE, 'barrier', t.barrier);
       if (!typ || drinnen(t)) return;
       const [hoehe, mh] = oder(meter(t.height, 0.1, 30), typ === 'hecke' ? 1.7 : 1.2, 'hoeheGeschaetzt'),
-        gemessen = meter(t.width, 0.05, 20);
+        gemessen = meter(t.width, 0.05, typ === 'hecke' ? 6 : t.barrier === 'city_wall' ? 8 : 3); // (wider: a slip of whoever drew it)
       if (typ === 'hecke') {
         const mehr = { hoehe, ...mh, art: art(t) };
         if (e.type === 'relation' || t.area === 'yes') {
@@ -511,8 +518,13 @@ export const OSM = (() => {
           hoehe: meter(t.height, 1, 250),
           geschosse: meter(t['building:levels'], 0.5, 80),
           dach: wort(DACH, 'roof:shape', t['roof:shape']),
+          dachhoehe: meter(t['roof:height'], 0.2, 60),
+          quer: t['roof:orientation'] === 'across' || undefined,
         },
-        L = umrisse(e).map(ganz).filter(g => g.umriss.length > 2 && GBFORM.inhalt(g.umriss) > 1 && innen(...GBFORM.mitte(g.umriss)) >= 0); // prettier-ignore
+        // the way the water runs off: straight across the ridge
+        ab = himmel(t['roof:direction']);
+      if (ab !== undefined && mehr.dach) mehr.az = mehr.dach === 'pult' ? (ab + 270) % 360 : (ab + 90) % 180;
+      const L = umrisse(e).map(ganz).filter(g => g.umriss.length > 2 && GBFORM.inhalt(g.umriss) > 1 && innen(...GBFORM.mitte(g.umriss)) >= 0); // prettier-ignore
       for (const { umriss, loecher } of L) {
         const h = { typ: 'haus', grundriss: umriss, loecher, ...mehr, quelle: 'osm', sicher: 0.9 };
         for (const k in h) if (h[k] === undefined) delete h[k];

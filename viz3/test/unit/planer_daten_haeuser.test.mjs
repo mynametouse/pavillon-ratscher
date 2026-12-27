@@ -108,7 +108,12 @@ test('the faces out of the kind of roof: the same roof again', () => {
 
 test('a dome: its eaves are where it meets the wall', () => {
   // twelve sides, three rings of faces that get flatter
-  const R = [[6, 9], [5, 11.5], [3, 13], [0, 13.6]], // [radius, height]
+  const R = [
+      [6, 9],
+      [5, 11.5],
+      [3, 13],
+      [0, 13.6],
+    ], // [radius, height]
     P = (r, z, k) => [r * Math.cos((k * Math.PI) / 6) + 3, r * Math.sin((k * Math.PI) / 6) - 4, z],
     dach = [],
     wand = [];
