@@ -9,8 +9,8 @@ def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
 def drin(pg):
     pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
 def rahmen(pg): pg.goto(pg.url + '&gg'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000); pg.wait_for_timeout(1200)
-def seite(b):
-    ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); M.route(ctx); pg = ctx.new_page()
+def seite(b, aus=()):
+    ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); M.route(ctx, aus); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); return ctx, pg
 fremd = "Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length"
 
@@ -32,7 +32,8 @@ with lib.browser() as b:
         ck('opened again it is as it was left', pg.evaluate("GBAU.state.items.map(i => i.typ).join()") == 'gartenbank', pg.evaluate('JSON.stringify(GBAU.state.items)')[:300])
         ck('nothing of the other garden in the store', pg.evaluate(fremd) == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); ctx.close()
     if 'eigen' in nur:
-        ctx, pg = seite(b); pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-neu', timeout=20000); pg.locator('.gp-neu').click(); pg.wait_for_url('**/neu.html', timeout=20000)
+        # (out: 'namen', the official map with the names of the streets – and the houses)
+        ctx, pg = seite(b, ('namen',)); pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-neu', timeout=20000); pg.locator('.gp-neu').click(); pg.wait_for_url('**/neu.html', timeout=20000)
         pg.goto(f'http://localhost:{port}/planer/neu.html#ort=50.9836,11.0276,18.8'); pg.reload(); pg.wait_for_function('window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=20000); pg.wait_for_timeout(500)
         pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000)
         pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); soll = pg.evaluate('JSON.stringify(PLANER.S.paket.grenze)')
