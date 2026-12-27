@@ -514,6 +514,8 @@ export const FUNDEREIN = (() => {
         if ('first' in werte && d.traufe > d.first) d.traufe = d.first;
         if (d.dach === 'flach' && 'dach' in werte && d.traufe) d.first = d.traufe;
         delete d.flaechen;
+        // (and daten/frisch.js, which fetches the measured roofs whenever the garden is opened, leaves it alone)
+        d.geaendert = true;
       }
       tu(mitDing(id, { ...d, sicher: 1 }));
     }

@@ -194,3 +194,20 @@ test('under a flat roof the windows end below its skin, not up in the parapet; a
   const O = offen(haus('technik', 3, 2.6, 2.6));
   assert.deepEqual(O.map(o => o.art), ['bretter']); // prettier-ignore
 });
+
+// a chimney or a roof window more is a guess nobody minds; solar panels on a real roof that has none are a false statement
+test('solar panels only where the packet says there are some', () => {
+  // (chance follows the outline: every house stands somewhere else)
+  const glas = (i, mehr) => {
+    const x = 7 * i,
+      d = { typ: 'haus', grundriss: [[x, 0], [x + 12, 0], [x + 12, 9], [x, 9]], traufe: 4, first: 8.2, dach: 'sattel', az: 90, funktion: 'wohnhaus', ...mehr }, // prettier-ignore
+      t = BAUHAUS.netz(d, { ...EBEN, fein: true }).teile.get('dachglas');
+    return t ? t.idx.length / 6 : 0;
+  };
+  let mit = 0;
+  for (let i = 0; i < 60; i++) {
+    assert.ok(glas(i) <= 3, `house ${i}: ${glas(i)} panes`); // (three roof windows at most)
+    if (glas(i, { solar: true }) > 20) mit++;
+  }
+  assert.ok(mit > 50, String(mit));
+});
