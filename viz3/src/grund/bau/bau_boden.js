@@ -1,7 +1,8 @@
 // ===================== bau3d: ways, water, areas and the ground itself (BAUBODEN, pure) =====================
 //   BAUBODEN.gelaende(paket, { hoehe, bett })   bag of the land: fine on the property, ever wider triangles to the horizon; the beds of brooks and ponds are cut out of it
 //   BAUBODEN.netz(thing, H)   bag of a weg { linie | umriss, breite, belag }, wasser { linie | umriss, breite, art } or flaeche { umriss, art }
-//     H = { hoehe(x, y), paket, fein, fern, bett: false – somebody else draws the ground, without beds: water lies on it }
+//     H = { hoehe(x, y), paket, fein, fern, bett: false – somebody else draws the ground, without beds: water lies on it; 'fremd' – … with the beds of bau_bett.js: the water in
+//     them, its stones and sedge }
 //   BAUBODEN.hoehe(paket, hoehe) → (x, y) → height with the beds
 // Everything lies on the triangles of the land (bau_boden_gitter.js), a few centimetres above, in an order of its own (LAGE). Loose things (gravel, soil, forest floor) carry in their
 // colour: tone, metres inside the edge, – ; their edge frays in the shader (bau_boden_stoff.js).
@@ -426,7 +427,8 @@ export const BAUBODEN = (() => {
   }
   // a piece of a brook (the k-th)
   function bach(N, G, d, H, Z, nr) {
-    const eng = H.fein && !H.fern;
+    const eng = H.fein && !H.fern,
+      fremd = H.bett === 'fremd';
     if (H.bett === false) {
       for (let i = 0; i + 1 < Z.length; i++) {
         const ort = BAUZUG.lage(Z, i),
@@ -464,7 +466,7 @@ export const BAUBODEN = (() => {
       const E = [quer(Z[i]), quer(Z[i + 1])];
       const STOFF = ['wiese', 'wiese', 'wiese', 'bett', 'bett', 'bett', 'wiese', 'wiese', 'wiese'],
           TON = [[1, 1, 1], [0.94, 0.95, 0.92], [0.7, 0.72, 0.66], [0.9, 0.5, 0], [0.75, 0.5, 0], [0.9, 0.5, 0], [0.7, 0.72, 0.66], [0.94, 0.95, 0.92], [1, 1, 1]]; // prettier-ignore
-      for (let j = 0; j < 9; j++) {
+      for (let j = 0; j < 9 && !fremd; j++) {
         const Q = [E[0].boden[j], E[1].boden[j], E[1].boden[j + 1], E[0].boden[j + 1]];
         N.viereck(STOFF[j], ...Q, { farbe: TON[j], uv: Q });
       }
@@ -489,6 +491,7 @@ export const BAUBODEN = (() => {
         muendung(N, G, z, sg);
         continue;
       }
+      if (fremd) continue;
       const B = quer(z).boden.slice(1, -1),
         O = B.map(p => [p[0], p[1], G.hoch(p[0], p[1])]);
       for (let j = 0; j + 1 < B.length; j++) {
@@ -507,10 +510,13 @@ export const BAUBODEN = (() => {
       for (let i = 2; i < Z.length - 2; i++)
         for (const sg of [-1, 1])
           for (let k = 0; k < 2; k++) {
-            const d = Z[i].b + Z[i].u * (0.12 + 0.6 * rnd(i * 4 + k, 81 + sg)),
-              p = BAUZUG.an(Z[i], sg * d),
-              e = (d - Z[i].b) / Z[i].u;
-            L.push([p[0] + 0.5 * (rnd(i * 4 + k, 84) - 0.5), p[1] + 0.3 * (rnd(i * 4 + k, 85) - 0.5), Z[i].wl + (G.hoch(p[0], p[1]) - Z[i].wl) * min(1, 1.15 * e)]); // prettier-ignore
+            const z = Z[i],
+              d = z.b + z.u * (0.12 + 0.6 * rnd(i * 4 + k, 81 + sg)),
+              p = BAUZUG.an(z, sg * d),
+              x = p[0] + 0.5 * (rnd(i * 4 + k, 84) - 0.5),
+              y = p[1] + 0.3 * (rnd(i * 4 + k, 85) - 0.5),
+              q = abs((x - z.p[0]) * z.m[0] + (y - z.p[1]) * z.m[1]) / hypot(z.m[0], z.m[1]); // how far from the middle it stands
+            L.push([x, y, fremd ? bachhoehe(G.hoch(x, y), q, z.b, z.u, z.wl, z.tief) : z.wl + (G.hoch(p[0], p[1]) - z.wl) * min(1, (1.15 * (d - z.b)) / z.u)]); // prettier-ignore
           }
       BODENGRUEN.ufer(N, L);
     }
@@ -524,8 +530,9 @@ export const BAUBODEN = (() => {
     const D = BAUZUG.dicht(P, 1, true),
       n = D.length,
       ringe = steil(d) ? [[0, null, 0], [0.02, -1.2, 0]] : [[0, null, 0], [0.35, 0.02, 0], [0.9, -0.35, 1], [1.8, -0.7, 1]]; // prettier-ignore
+    const land = H.bett !== 'fremd' || steil(d); // (its bed is not drawn yet by whoever draws the land)
     let vor = null;
-    for (const [ein, z] of ringe) {
+    for (const [ein, z] of land ? ringe : []) {
       const Q = ein ? BAUZUG.einzug(D, ein) : D;
       if (!Q) break;
       const R = Q.map(p => [p[0], p[1], z === null ? G.hoch(p[0], p[1]) - 0.004 : wl + z]);
@@ -537,7 +544,12 @@ export const BAUBODEN = (() => {
         }
       vor = R;
     }
-    N.vieleck(steil(d) ? 'bord' : 'bett', vor, steil(d) ? { farbe: f('#cfd6d4') } : { uv: vor, farbe: [0.7, 0.5, 0] });
+    if (land)
+      N.vieleck(
+        steil(d) ? 'bord' : 'bett',
+        vor,
+        steil(d) ? { farbe: f('#cfd6d4') } : { uv: vor, farbe: [0.7, 0.5, 0] }
+      );
     // the water: shallow at its edge
     const I = BAUZUG.einzug(D, 0.9);
     if (I && !steil(d)) {
@@ -548,14 +560,14 @@ export const BAUBODEN = (() => {
       N.vieleck('wasser', I.map(p => [...p, wl]), { farbe: [1, 1, 1] }); // prettier-ignore
     } else N.vieleck('wasser', P.map(p => [...p, wl]), { farbe: steil(d) ? [0.55, 0.2, 1] : [1, 1, 1] }); // prettier-ignore
     if (eng && !steil(d)) {
-      const L = [];
+      const L = [],
+        ort = (x, y, p, t) => [x, y, (H.bett === 'fremd' ? teichhoehe(G.hoch(x, y), GBFORM.abstand(P, x, y), wl) : G.hoch(p[0], p[1])) - t]; // prettier-ignore
       D.forEach((p, i) => {
-        if (rnd(i, 86) < 0.75)
-          L.push([p[0] + 0.2 * (rnd(i, 87) - 0.5), p[1] + 0.2 * (rnd(i, 88) - 0.5), G.hoch(p[0], p[1]) - 0.03]);
+        if (rnd(i, 86) < 0.75) L.push(ort(p[0] + 0.2 * (rnd(i, 87) - 0.5), p[1] + 0.2 * (rnd(i, 88) - 0.5), p, 0.03));
       });
       BODENGRUEN.ufer(N, L);
       D.forEach((p, i) => {
-        for (let k = 0; k < 3; k++) stein(N, [p[0] + 0.5 * (rnd(i * 3 + k, 89) - 0.5), p[1] + 0.5 * (rnd(i * 3 + k, 90) - 0.5), G.hoch(p[0], p[1]) - 0.04], 0.07 + 0.13 * rnd(i * 3 + k, 91), i * 3 + k); // prettier-ignore
+        for (let k = 0; k < 3; k++) stein(N, ort(p[0] + 0.5 * (rnd(i * 3 + k, 89) - 0.5), p[1] + 0.5 * (rnd(i * 3 + k, 90) - 0.5), p, 0.04), 0.07 + 0.13 * rnd(i * 3 + k, 91), i * 3 + k); // prettier-ignore
       });
     }
     if (steil(d) && !H.fern) {
@@ -793,13 +805,28 @@ export const BAUBODEN = (() => {
     }
   }
 
-  // the height with the beds, for whoever stands in the water
-  function hoehe(paket, h) {
+  // the height of a bank and a bed: z the land there, q metres from the middle of the brook (half its width b, its bank u, its level wl, its depth tief)
+  function bachhoehe(z, q, b, u, wl, tief) {
+    if (q < b) return min(z, wl - tief * (1 - (q / b) ** 2));
+    const e = min(1, (q - b) / u);
+    return min(z, wl + (z - wl) * e * (1.6 - 0.6 * e)); // (steep at the water, round at the top)
+  }
+  // … of a pond, q metres inside its edge
+  const teichhoehe = (z, q, wl) =>
+    q <= 0 ? z : min(z, q < 0.35 ? z + ((wl - z) * q) / 0.35 : max(wl - 0.7, wl - 0.6 * (q - 0.35)));
+  // the waters of a packet that have a bed: L brooks as lists of stations, T ponds as { P, wl }
+  function laeufe(paket, h) {
     const G = BAUGITTER.neu(paket, h),
       U = paket.umgebung || {},
-      W = [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])],
-      L = W.filter(d => d.linie).flatMap(d => offen(d, G, paket)),
-      T = W.filter(d => !d.linie && d.umriss).map(d => teichrand(d, G));
+      W = [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])];
+    return {
+      L: W.filter(d => d.linie).flatMap(d => offen(d, G, paket)),
+      T: W.filter(d => !d.linie && d.umriss && !steil(d)).map(d => teichrand(d, G)),
+    };
+  }
+  // the height with the beds, for whoever stands in the water
+  function hoehe(paket, h) {
+    const { L, T } = laeufe(paket, h);
     return (x, y) => {
       const z = h(x, y);
       for (const Z of L)
@@ -811,14 +838,14 @@ export const BAUBODEN = (() => {
           if (t < 0 || t > 1) continue;
           const q = hypot(x - a.p[0] - dx * t, y - a.p[1] - dy * t);
           if (q >= a.b + a.u) continue;
-          return q < a.b ? a.wl - a.tief * (1 - (q / a.b) ** 2) : a.wl + ((z - a.wl) * (q - a.b)) / a.u;
+          return bachhoehe(z, q, a.b, a.u, a.wl, a.tief);
         }
       for (const t of T) {
         const q = GBFORM.abstand(t.P, x, y);
-        if (q > 0) return q < 0.35 ? z + ((t.wl - z) * q) / 0.35 : max(t.wl - 0.7, t.wl - 0.6 * (q - 0.35));
+        if (q > 0) return teichhoehe(z, q, t.wl);
       }
       return z;
     };
   }
-  return { netz, gelaende, hoehe, gitter: BAUGITTER.neu, STOFFE, LAGE };
+  return { netz, gelaende, hoehe, laeufe, bachhoehe, teichhoehe, gitter: BAUGITTER.neu, STOFFE, LAGE };
 })();

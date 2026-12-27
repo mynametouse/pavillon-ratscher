@@ -114,6 +114,11 @@ ORTE = [
      'address': {'village': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'country_code': 'de'}, 'boundingbox': ['50.95', '50.99', '11.0', '11.08']},
 ]
 
+# a photo service that has given its layer a new name and knows neither Web Mercator nor JPEG: what it says about itself, and what it says when it is asked as before
+ANDERS = """<?xml version="1.0"?><WMS_Capabilities version="1.3.0"><Capability><Request><GetMap><Format>image/png</Format></GetMap></Request><Layer><Title>Musterdienst</Title><CRS>EPSG:25832</CRS><CRS>EPSG:4326</CRS>
+<Layer><Name>dop20_neu_cir</Name><Title>Orthophotos 20 cm Infrarot</Title></Layer><Layer><Name>dop20_neu</Name><Title>Orthophotos 20 cm</Title></Layer></Layer></Capability></WMS_Capabilities>"""
+NEIN = '<?xml version="1.0"?><ServiceExceptionReport><ServiceException code="LayerNotDefined">Diese Ebene gibt es nicht</ServiceException></ServiceExceptionReport>'
+
 class Gefragt(list):
     """what was asked; los() lets go of the requests that were left hanging (before the page is closed, else Playwright complains)"""
     def __init__(self): self.offen = []
@@ -123,7 +128,7 @@ class Gefragt(list):
             except Exception: pass
         self.offen = []
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
@@ -149,11 +154,15 @@ def route(ctx, aus=()):
             gefragt.append(('parzellen', u))
             if 'flur' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=linienbild(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'farbe' in q['LAYERS']), content_type='image/png', headers=CORS)
+        if q.get('REQUEST') == 'GetCapabilities':
+            gefragt.append(('auskunft', u)); return r.fulfill(status=200, body=ANDERS, content_type='text/xml', headers=CORS) if 'luftbild-anders' in aus else r.fulfill(status=503, body='', headers=CORS)
         if q.get('REQUEST') == 'GetMap':
             gefragt.append(('luftbild', u))
             if 'luftbild-haengt' in aus: gefragt.offen.append(r); return
             if 'luftbild' in aus: return r.fulfill(status=200, body='<ServiceExceptionReport/>', content_type='text/xml', headers=CORS)
+            if 'luftbild-anders' in aus and [q['LAYERS'], q['CRS'], q['FORMAT']] != ['dop20_neu', 'EPSG:4326', 'image/png']: return r.fulfill(status=200, body=NEIN, content_type='text/xml', headers=CORS)
             w, s, o, n = map(float, q['BBOX'].split(',')); k = 1.59
+            if q['CRS'] == 'EPSG:4326': (w, o), (s, n) = ([math.radians(v) * R for v in (s, n)], [math.asinh(math.tan(math.radians(v))) * R for v in (w, o)]) # (latitude first)
             rot = 'cir' in q['LAYERS']
             key = (round(w, 1), round(n, 1), round(o, 1), q['WIDTH'], rot)
             if key not in fotos: fotos[key] = foto(w / k, s / k, o / k, n / k, int(q['WIDTH']), int(q['HEIGHT']), (150, 84, 80) if rot else (96, 124, 72))
