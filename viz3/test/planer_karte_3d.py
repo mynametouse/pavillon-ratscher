@@ -55,7 +55,11 @@ with lib.browser() as b:
         t = pg.locator('#geoattr'); ck('its source stands at the edge of the page', t.is_visible() and 'Umgebung: Luftbild Mai 2024 © GDI-Th, CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text()); bild(pg, '0-umland')
         r = pg.evaluate("(() => { const a = document.querySelector('#geoattr').getBoundingClientRect(); return ['#ggbib', '#ggtop', '#ggeig', '#gghebel'].filter(s => { const e = document.querySelector(s), b = e && e.getBoundingClientRect(); return b && b.width && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }); })()"); ck('… and covers nothing', r == [], r)
         pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); pg.wait_for_timeout(700); c = rand(pg); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'GDI-Th' not in t.inner_text(), [a, c, t.inner_text()])
-        t.locator('button').click(); pg.wait_for_timeout(700); c = rand(pg); ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
+        t.locator('button').click(); c = None
+        for _ in range(16): # (a slow computer draws the plan anew after a while)
+            pg.wait_for_timeout(500); c = rand(pg)
+            if max(abs(x - y) for x, y in zip(a, c)) < 3: break
+        ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
         pg.evaluate("GG.ansicht('vogel')"); pg.wait_for_timeout(1200); n = len(fotos(G)); pg.evaluate("GG.bibliothek.zeige('bestand')"); pg.wait_for_selector('[data-heute=luft]', timeout=15000); pg.wait_for_timeout(600); bild(pg, '1-regal')
         ck('the sharper photo of the plan is not asked for before it is wanted', len(fotos(G)) == n, fotos(G)[n:])
         ck('the shelf „Heute“ leads to it, with a small plan of this garden', pg.locator('[data-heute=luft] svg polygon').count() >= 1 and 'Stimmt hier alles?' in pg.locator('[data-heute=luft]').inner_text())
