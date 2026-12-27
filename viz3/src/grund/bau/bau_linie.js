@@ -202,12 +202,71 @@ export const BAULINIE = (() => {
     hinein(N, K.P, m => (m === 'ln_stein' ? ['linie-stein'] : m === 'ln_laub:ef' ? ['linie-blatt:ef'] : null), z);
   }
 
+  // ---------------------------------------------------------------- how much a property can bear ----------------------------------------------------------------
+  // triangles a metre of the makers' things, and of the plainer ones that take their place (null: there is none)
+  const PREIS = {
+      schnitt: [690, 95],
+      buchs: [600, 95],
+      wild: [2500, 95],
+      benjes: [2700, 95], // prettier-ignore
+      maschendraht: [45],
+      lattenzaun: [360, 85],
+      kastanie: [740, 110],
+      jaegerzaun: [360, 150],
+      koppelzaun: [170],
+      weidenzaun: [1750, 6],
+      sichtschutz: [190, 105], // prettier-ignore
+      matte: [12],
+      bretter: [330, 85],
+      gitter: [110],
+      weide: [40],
+      trocken: [2100, 18],
+      ziegel: [20],
+      beton: [15],
+      putz: [22],
+      gabione: [70], // prettier-ignore
+    },
+    HOECHSTENS = 58000,
+    sparsam = new WeakMap();
+  // the things of a packet that are drawn plainer, so that all its lines together stay below HOECHSTENS: the dearest first
+  function knapp(d, H) {
+    const kosten = q => {
+      const Z = sorte(q),
+        p = PREIS[Z.form || Z.teil],
+        l = lang(q.linie) * (Z.form === 'schnitt' ? 0.45 + (0.55 * Z.hoehe) / 1.8 : 1);
+      return { id: q.id, viel: p[0] * l, spart: p.length > 1 ? (p[0] - p[1]) * l : 0 };
+    };
+    const alle = H.paket && Array.isArray(H.paket.bestand) ? H.paket.bestand : [];
+    if (!d.id || !alle.some(q => q.id === d.id)) return kosten(d).spart > 0 && kosten(d).viel > HOECHSTENS * 0.6;
+    let M = sparsam.get(H.paket);
+    if (!M || M.zahl !== alle.length) {
+      M = new Set();
+      M.zahl = alle.length;
+      const K = alle.filter(q => TAFEL[q.typ] && Array.isArray(q.linie)).map(kosten);
+      let summe = K.reduce((s, q) => s + q.viel, 0);
+      for (const q of K.sort((a, b) => b.spart - a.spart)) {
+        if (summe <= HOECHSTENS || !q.spart) break;
+        M.add(q.id);
+        summe -= q.spart;
+      }
+      sparsam.set(H.paket, M);
+    }
+    return M.has(d.id);
+  }
+
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       Z = sorte(d),
-      P = zug(d.linie);
-    if (!H.fein) T.schlicht(N, d.typ, Z, P, H, saat(d));
-    else if (Z.teil) T[Z.teil](N, Z, P, H, saat(d));
+      P = zug(d.linie),
+      k = saat(d);
+    if (!H.fein) T.schlicht(N, d.typ, Z, P, H, k);
+    else if (knapp(d, H)) {
+      if (d.typ === 'hecke') {
+        T.heckenkoerper(N, Z, P, H, true);
+        T.erdstreifen(N, P, Z.breite, H.hoehe);
+      } else if (d.typ === 'zaun' && Z.form !== 'weidenzaun') T.kistenzaun(N, Z, P, H, k);
+      else T.schlicht(N, d.typ, Z, P, H, k);
+    } else if (Z.teil) T[Z.teil](N, Z, P, H, k);
     else ({ hecke, zaun, mauer })[d.typ](N, d, Z, P, H);
     return N;
   }

@@ -290,12 +290,15 @@ export const BAULINTEILE = (() => {
   // o: { stoff, farbe(s) → colour, uvk (how large the picture is laid), kappe: { stoff, farbe, h, ueber, sattel } }
   function mauerkoerper(N, P, hoehe, h, halb, o) {
     const W = weg(P),
-      S = schnitte(W, o.stufe || 2.4),
       z = mauergrund(P, halb * 2, hoehe),
-      G = S.map(s => {
+      grund = s => {
         const q = W.at(s);
         return z(q.x, q.y);
-      }),
+      },
+      // no step is higher than a hand's length and a bit
+      neig = max(0.001, ...schnitte(W, 3).map((s, i, L) => (i ? abs(grund(s) - grund(L[i - 1])) / (s - L[i - 1] || 1) : 0))), // prettier-ignore
+      S = schnitte(W, max(0.7, min(o.stufe || 2.4, 0.24 / neig))),
+      G = S.map(grund),
       steil = S.slice(1).some((s, i) => abs(G[i + 1] - G[i]) / (s - S[i]) > 0.045) && !o.folgt,
       R = rand(W, halb),
       kh = o.kappe ? o.kappe.h : 0,
@@ -396,43 +399,51 @@ export const BAULINTEILE = (() => {
   }
 
   // ---------------------------------------------------------------- seen from far ----------------------------------------------------------------
-  // a hedge as one body: at every step a section of six corners, no two alike; the leaves are a picture (linie-wand)
-  function heckenkoerper(N, Z, P, H) {
+  // a hedge as one body: at every step a section of six corners, no two alike; the leaves are a picture (linie-wand). nah: a long hedge on the property itself – closer steps, and
+  // sprays of leaves on its skin that break its outline
+  function heckenkoerper(N, Z, P, H, nah) {
     const W = weg(P),
       wild = Z.form === 'wild' || Z.form === 'benjes',
-      je = H.fern ? 1.9 : 1.1,
-      S = schnitte(W, je),
+      S = schnitte(W, nah ? 0.5 : H.fern ? 1.9 : 1.1),
       R = rand(W, 1),
       b = Z.breite / 2,
       h = Z.hoehe,
-      t = N.teil('linie-wand:' + (wild ? 'fa' : Z.blatt || 'ig') + (Z.zelle ? '-n' : '')),
+      blatt = wild ? 'fa' : Z.blatt || 'ig',
+      t = N.teil(`linie-wand:${blatt}${Z.zelle ? '-n' : ''}`),
       k = t.pos.length / 3,
-      f = mal(Z.ton || [1.2, 1.4, 0.95], 1.25),
+      f = mal(Z.ton || [1.2, 1.4, 0.95], 0.95),
       // across (in half widths), up (in heights), how light
       Q = [[1.02, 0, 0.42], [1.08, 0.45, 0.72], [0.86, 0.95, 1], [-0.86, 0.95, 1.02], [-1.08, 0.45, 0.72], [-1.02, 0, 0.42]], // prettier-ignore
-      n = S.length;
-    let lauf = 0;
+      n = S.length,
+      E = [];
     S.forEach((s, i) => {
       const ende = i === 0 || i === n - 1,
         q = W.at(s),
         m = R(s, 1),
         mx = m[0] - q.x,
         my = m[1] - q.y,
-        hoch = wild ? 0.72 + 0.4 * rnd(i, 1) : 1 + 0.03 * pm(i, 1),
-        weit = (wild ? 0.75 + 0.4 * rnd(i, 2) : 1 + 0.05 * pm(i, 2)) * (ende ? 0.72 : 1),
+        w0 = floor(s / 1.6), // (what grows as it likes: shrub by shrub)
+        t_ = s / 1.6 - w0,
+        zug = z => rnd(w0, z) * (1 - t_) + rnd(w0 + 1, z) * t_,
+        hoch = wild ? 0.72 + 0.4 * zug(1) : 1 + 0.03 * pm(i, 1),
+        weit = (wild ? 0.75 + 0.4 * zug(2) : 1 + 0.05 * pm(i, 2)) * (ende ? 0.72 : 1),
         vor = ende ? (i ? -1 : 1) * -b * 0.25 : 0;
-      lauf = 0;
+      let lauf = 0;
       Q.forEach(([c, u, l], j) => {
         const w = c * b * weit * (1 + 0.05 * pm(i + j * 7, 3)),
           x = q.x + mx * w + q.tx * vor,
           y = q.y + my * w + q.ty * vor,
           z = u * h * hoch * (ende ? 0.94 : 1);
         if (j) lauf += hypot(c * b - Q[j - 1][0] * b, (u - Q[j - 1][1]) * h);
-        t.pos.push(x, y, H.hoehe(x, y) + z - (u ? 0 : 0.08));
-        const nn = BAUNETZ.eins([mx * c * (u > 0.9 ? 0.55 : 1) + (ende ? (i ? q.tx : -q.tx) * 0.6 : 0), my * c * (u > 0.9 ? 0.55 : 1) + (ende ? (i ? q.ty : -q.ty) * 0.6 : 0), u > 0.9 ? 0.85 : 0.18]); // prettier-ignore
+        const p = [x, y, H.hoehe(x, y) + z - (u ? 0 : 0.08)],
+          quer = u > 0.9 ? 0.55 : 1,
+          stirn = ende ? (i ? 0.6 : -0.6) : 0,
+          nn = BAUNETZ.eins([mx * c * quer + q.tx * stirn, my * c * quer + q.ty * stirn, u > 0.9 ? 0.85 : 0.18]);
+        t.pos.push(...p);
         t.nor.push(...nn);
         t.uv.push(s, lauf);
         t.col.push(...mal(f, l * (0.92 + 0.16 * rnd(i * 3 + j, 4))));
+        E.push({ p, n: nn, l, u });
       });
     });
     for (let i = 0; i < n - 1; i++)
@@ -443,6 +454,82 @@ export const BAULINTEILE = (() => {
     // (its two ends)
     const e = k + (n - 1) * 6;
     for (let j = 1; j < 5; j++) t.idx.push(k, k + j + 1, k + j, e, e + j, e + j + 1);
+    if (!nah) return;
+    const dv = Z.zelle ? -0.5 : 0,
+      je = 9 + 5 * h; // sprays a metre
+    for (let q = 0, m = floor(W.G * je); q < m; q++) {
+      const u = rnd(q, 21) * (n - 1) * 0.9999,
+        v = rnd(q, 22) < 0.45 ? 1.6 + 1.8 * rnd(q, 23) : rnd(q, 23) * 4.999,
+        i = floor(u),
+        j = floor(v),
+        [fu, fv] = [u - i, v - j],
+        L = [E[i * 6 + j], E[i * 6 + 6 + j], E[i * 6 + 7 + j], E[i * 6 + 1 + j]],
+        G = [(1 - fu) * (1 - fv), fu * (1 - fv), fu * fv, (1 - fu) * fv],
+        mix = g => L.reduce((s, x, z) => s + g(x) * G[z], 0),
+        nn = BAUNETZ.eins([0, 1, 2].map(x => mix(g => g.n[x]))),
+        o = [0, 1, 2].map(x => mix(g => g.p[x]) + nn[x] * 0.03),
+        g = 0.13 + 0.07 * rnd(q, 24),
+        hoch = mix(g_ => g_.u) * h,
+        [U, V] = BAUNETZ.achsen(
+          BAUNETZ.eins([nn[0] + 0.5 * pm(q, 25), nn[1] + 0.5 * pm(q, 26), nn[2] + 0.4 * pm(q, 27)])
+        ),
+        w = rnd(q, 28) * 6.3,
+        A = [0, 1, 2].map(x => (U[x] * cos(w) + V[x] * sin(w)) * g),
+        B = [0, 1, 2].map(x => (V[x] * cos(w) - U[x] * sin(w)) * g),
+        ecke = (x, y) => [0, 1, 2].map(z => o[z] + A[z] * x + B[z] * y);
+      if (hoch < g * 1.1) continue; // (not into the ground)
+      N.viereck(`linie-blatt:${blatt}`, ecke(-1, -1), ecke(1, -1), ecke(1, 1), ecke(-1, 1), {
+        farbe: mal(Z.ton || [1.2, 1.4, 0.95], mix(x => x.l) * (0.8 + 0.4 * rnd(q, 29))),
+        n: BAUNETZ.eins([nn[0], nn[1], nn[2] + 0.25]),
+        uv: [[0.006, 0.506 + dv], [0.494, 0.506 + dv], [0.494, 0.994 + dv], [0.006, 0.994 + dv]], // prettier-ignore
+      });
+    }
+  }
+  // a long wooden fence on the property itself, piece by piece but every piece a plain box: [width, gap, thickness, how uneven its head] of what stands on the rails
+  const STAEBE = { lattenzaun: [0.088, 0.056, 0.02, 0.012], kastanie: [0.04, 0.06, 0.025, 0.05], jaegerzaun: null, sichtschutz: null, bretter: [0.125, 0.01, 0.02, 0.006] }; // prettier-ignore
+  function kistenzaun(N, Z, P, H, k) {
+    const h = Z.hoehe,
+      art = Z.form || Z.teil,
+      B = STAEBE[art],
+      { PO, FE } = felder(P, H.hoehe, 2),
+      ton = (i, v = 1) => mal(GBLINIE.ton(i, HOLZALTER[k % 4]), v);
+    for (const p of PO) stab(N, 'linie-holz', { ...p, x: p.x - p.nx * 0.05, y: p.y - p.ny * 0.05 }, -0.1, h - 0.03, 0.045, 0.045, ton(p.s * 9, 0.9)); // prettier-ignore
+    for (const F of FE) {
+      if (art === 'sichtschutz') {
+        for (let z = 0.08, i = 0; z < h - 0.02; z += 0.085, i++) holm(N, 'linie-holz', F, 0, F.L, z + 0.034, 0.01, 0.034, ton(F.i * 41 + i), 0.012); // prettier-ignore
+        continue;
+      }
+      for (const z of [0.25, h - 0.25]) holm(N, 'linie-holz', F, 0, F.L, z, 0.017, 0.035, ton(F.i * 7 + z, 0.88), 0.012); // prettier-ignore
+      if (art === 'jaegerzaun') {
+        const n = max(2, round((F.L * 1.02) / 0.17));
+        for (const s of [1, -1])
+          for (let i = -4; i < n + 1; i++) {
+            // half-round bars at a slant, cut off at the posts
+            const u0 = (F.L * i) / n,
+              l = h * 0.72,
+              a = max(0, u0),
+              e = min(F.L, u0 + l);
+            if (e - a < 0.06) continue;
+            const zz = u => (s > 0 ? u - u0 : l - (u - u0)) * (h / l),
+              A = F.at(a),
+              C = F.at(e),
+              w = 0.036 + (s > 0 ? 0 : 0.016),
+              q = 0.017,
+              p = (Q, z) => [Q.x + F.nx * w, Q.y + F.ny * w, Q.g + z];
+            const m = BAUNETZ.mal(BAUNETZ.plus(p(A, zz(a)), p(C, zz(e))), 0.5),
+              r = BAUNETZ.mal(BAUNETZ.minus(p(C, zz(e)), p(A, zz(a))), 0.5),
+              quer = BAUNETZ.eins(BAUNETZ.kreuz([F.nx, F.ny, 0], r));
+            N.kasten('linie-holz', m, r, [F.nx * 0.008, F.ny * 0.008, 0], BAUNETZ.mal(quer, -q), { farbe: ton(F.i * 31 + i + s), u: quer, ohne: 'A-' }); // prettier-ignore
+          }
+        continue;
+      }
+      const n = max(1, round(F.L / (B[0] + B[1])));
+      for (let i = 0; i < n; i++) {
+        const q = F.at((F.L * (i + 0.5)) / n),
+          s = F.i * 97 + i;
+        stab(N, 'linie-holz', { ...q, x: q.x + q.nx * 0.039, y: q.y + q.ny * 0.039 }, 0.05, h + B[3] * pm(s, 2), B[0] / 2, B[2] / 2, ton(s), 'C-'); // prettier-ignore
+      }
+    }
   }
   // the rows of the picture of fences seen from far (linie-zaunbild): 1 m along, from the foot to the head
   const REIHE = { lattenzaun: 0, kastanie: 1, bretter: 2, sichtschutz: 3, koppelzaun: 4, jaegerzaun: 5, gitter: 6, weidenzaun: 7 }; // prettier-ignore
@@ -793,7 +880,7 @@ export const BAULINTEILE = (() => {
     'linie-erde': { tex: 'forestfloor', kachel: [3, 3], rau: 1.1, schatten: false },
     'linie-beton': { tex: 'concrete', kachel: [2, 2], rau: 1.1, glanz: 0.8 },
     'linie-putz': { tex: 'plaster_ext', kachel: [2, 2], glanz: 0.9 },
-    'linie-schotter': { tex: 'gravel', kachel: [4.6, 4.6], relief: 1.6, glanz: 0.8 },
+    'linie-schotter': { tex: 'gravel', kachel: [7.5, 7.5], relief: 1.8, glanz: 0.8 },
     'linie-stahl': { metall: 0.35, rau: 0.5 },
     'linie-ziegel': { mach: backstein },
     'linie-bruch': { mach: bruchstein },
@@ -805,7 +892,7 @@ export const BAULINTEILE = (() => {
       mach: draht(0.2, (q, n) => {
         q.lineWidth = 3.2;
         q.lineCap = 'round';
-        for (let k = -2; k <= 4; k++)
+        for (let k = -2; k <= 6; k++)
           for (const s of [-1, 1]) {
             q.beginPath();
             q.moveTo(k * 32 + s * 64, 0);
@@ -841,5 +928,5 @@ export const BAULINTEILE = (() => {
       },
     },
   };
-  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, erdstreifen, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
+  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
 })();
