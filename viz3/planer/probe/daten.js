@@ -279,6 +279,7 @@ async function zeige(k) {
         { ort, grenze },
         {
           radius,
+          daecher: true,
           abbruch: ich.signal,
           ...(m ? { holen: m.holen } : {}),
           zwischen: r => lauf === ich && stelle(r),
