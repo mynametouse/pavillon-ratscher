@@ -20,6 +20,8 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 
 Bis 130 m²: Terrasse, Mitte, ein Sitzplatz, Schuppen. Bis 400 m²: dazu Gemüse und ein Wunsch. Darüber: so viele, wie Wünsche da sind, aber jeder ganz. Lieber einen Raum weniger als zwei halbe.
 
+Ein Garten ohne zweites Ziel wird kaum benutzt: Findet der Sitzplatz keinen Platz, gibt die offene Mitte etwas nach. Reicht auch das nicht, steht dort eine Bank für zwei auf 1,6 bis 2,1 m im Quadrat, mit der Hecke im Rücken und dem Blick zurück.
+
 ## Was zuerst seinen Platz wählt
 
 Was sich jemand gewünscht hat, dann das, was am meisten verlangt: Teich an der nassen Stelle, Häuschen, Sitzplatz, Gemüse, Spielplatz, Feuer, Arbeitshof. Eine Laube ist schon ein Sitzplatz und ersetzt ihn in kleinen Gärten.

@@ -69,7 +69,7 @@ export const ENTGUETE = (() => {
       const k = R.zelle(m[0], m[1]);
       return k < 0 ? 0 : F[k];
     }
-    teil('ziel', 'Ein Ziel im Garten', 11, z ? 0.35 + 0.35 * clamp(abend / 2.2, 0, 1) + 0.3 * clamp(fern / 0.6, 0, 1) : klein ? 0.2 : 0, z ? 'Ein zweiter Platz, {m} m von der Terrasse, abends mit {h} Stunden Sonne.' : 'Kein Platz, zu dem man geht.', { m: z ? Math.round(feldM(D.dT, z.m)) : 0, h: Math.round(abend * 10) / 10 }); // prettier-ignore
+    teil('ziel', 'Ein Ziel im Garten', 11, z ? (z.bank ? 0.8 : 1) * (0.35 + 0.35 * clamp(abend / 2.2, 0, 1) + 0.3 * clamp(fern / 0.6, 0, 1)) : klein ? 0.2 : 0, z ? 'Ein zweiter Platz, {m} m von der Terrasse, abends mit {h} Stunden Sonne.' : 'Kein Platz, zu dem man geht.', { m: z ? Math.round(feldM(D.dT, z.m)) : 0, h: Math.round(abend * 10) / 10 }); // prettier-ignore
     if (!z && !klein) M.push(T('Es gibt keinen zweiten Sitzplatz.'));
     // 6 every room can be reached, and the ways are not longer than they need to be
     const begehbar = maske(k => {

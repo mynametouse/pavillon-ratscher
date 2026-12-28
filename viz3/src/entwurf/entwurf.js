@@ -65,6 +65,14 @@ export const ENTWURF = (() => {
       probiere(V[(i + (o.saat || 0)) % V.length]);
       yield i;
     }
+    // no second seat, or only a bench: a slightly smaller middle often makes room for one (the better drawing stays)
+    const ohnePlatz = () => best && best.L.typ.garten > 130 && !(best.raum.ziel && !best.raum.ziel.bank) && !best.raum.haeuschen && !best.raum.feuer; // prettier-ignore
+    if (!o.variante)
+      for (const v of [{ mitte: 0.8 }, { mitte: 0.7, spiegel: true }, { mitte: 0.6 }]) {
+        if (!ohnePlatz()) break;
+        probiere(v);
+        yield n;
+      }
     // a wish that found no room: the open middle gives way, step by step, until it does
     const offen = () => best && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1);
     if (!o.variante)

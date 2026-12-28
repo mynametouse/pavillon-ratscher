@@ -520,7 +520,30 @@ export const ENTPLAN = (() => {
     const SETZE = {
       ziel() {
         const gr = t.garten < 130 ? [2.4, 3] : t.garten > 700 ? [3.4, 4.6] : [2.8, 3.8];
-        return setze('ziel', {
+        // no room for a table: a bench for two still gives the garden a place to walk to
+        const bank = rand => {
+          const f = setze('ziel', {
+            art: 'platz',
+            name: 'Bank im Grünen',
+            rund: true,
+            quer: true,
+            fein: true,
+            r: [0.85, 1.1],
+            w: [1.6, 2.1],
+            d: [1.6, 2.1],
+            rand,
+            abst: 0.4,
+            wert: q => {
+              const d = weg0(q);
+              if (d < Math.min(4, tief * 0.42) || q.m[1] < 0.5) return 0;
+              return 0.36 * (mittel(L.abend, q) / 3.2) + 0.4 * glocke(d / tief, 0.86, 0.35) + 0.2 * (1 - mittel(L.schau, q)) + 0.04 * seite(q) - (L.laut ? 0.35 * mittel(L.laut, q) : 0) - (L.nass ? 0.4 * mittel(L.nass, q) : 0); // prettier-ignore
+            },
+            grund: (f, q) => T('Für einen Tisch ist hier kein Platz, für eine Bank schon: {m} m vom Haus, mit Blick zurück in den Garten.', { m: Math.round(weg0(q)) }), // prettier-ignore
+          });
+          if (f) f.bank = true;
+          return f;
+        };
+        const platz = setze('ziel', {
           art: 'platz',
           name: 'Sitzplatz in der Abendsonne',
           rund: true,
@@ -540,6 +563,8 @@ export const ENTPLAN = (() => {
           },
           grund: (f, q) => T('{m} m vom Haus, damit man wirklich in den Garten geht.', { m: Math.round(weg0(q)) }) + ' ' + (mittel(L.abend, q) < 0.25 ? T('Abends liegt er im Schatten, im Rücken stehen Pflanzen.') : T('Abends hat er rund {h} Stunden Sonne, im Rücken stehen Pflanzen.', { h: k1(mittel(L.abend, q)) })), // prettier-ignore
         });
+        // (with the hedge behind it, if that is possible)
+        return platz || (t.garten > 90 ? bank(1.3) || bank(0.6) : null);
       },
       kueche() {
         const m2 = W.gemuese,
@@ -1058,7 +1083,7 @@ export const ENTPLAN = (() => {
     for (const id of folge) if (!raum[id] && SETZE[id] && !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)) SETZE[id](); // prettier-ignore
     for (const e of W.ecken || []) ecke(e);
     // no room for a fire of its own: a bowl stands by the seat
-    if (W.feuer && !raum.feuer && raum.ziel && feld(L.dH, raum.ziel.m[0], raum.ziel.m[1]) > 3.5) {
+    if (W.feuer && !raum.feuer && raum.ziel && !raum.ziel.bank && feld(L.dH, raum.ziel.m[0], raum.ziel.m[1]) > 3.5) {
       raum.ziel.feuerschale = true;
       raum.ziel.grund += ' ' + T('Für einen eigenen Feuerplatz ist es zu eng, eine Feuerschale steht hier.');
     }

@@ -649,13 +649,13 @@ export const ENTPFLANZ = (() => {
       ding(
         'bank',
         [ziel.m[0] - f[0] * (r - 0.45), ziel.m[1] - f[1] * (r - 0.45)],
-        Math.min(1.7, r * 1.3),
+        ziel.bank ? 1.4 : Math.min(1.7, r * 1.3),
         0.5,
         g,
         '#8a6240'
       );
       if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
-      else rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
+      else if (!ziel.bank) rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
     if (raum.feuer) {
       const m = raum.feuer.m;

@@ -147,7 +147,9 @@ export const ENTBILD = (() => {
         const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
         seen.push({ m, name: f.name });
-        const kurz = { ziel: 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] || f.name;
+        const kurz =
+          { ziel: f.bank ? 'Bank' : 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] ||
+          f.name;
         s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(kurz));
       }
       s += zeichen;
