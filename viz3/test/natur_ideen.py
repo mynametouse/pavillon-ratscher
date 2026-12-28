@@ -102,7 +102,7 @@ with lib.browser() as b:
             # (V56: the templates of the one library; the generator of the styles draws them where a building may give way)
             E("GG.bibliothek.zeige('ideen')"); raf(3); E("document.querySelector('[data-ideen-bestand=\"1\"]').click(); 0"); raf(3)
             # (as many as have their place there: the four of V57 have no garden in that generator)
-            n = E("document.querySelectorAll('#ggbib .gg-card').length")
+            n = E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length")
             dt = warte(f'GGIDEEN.regal.stile >= {n} && GGIDEEN.regal.stileFertig', 900)
             raf(2)
             ck('a card for every template, its sketch drawn', dt is not None and n >= 15 and E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length") >= n, f'{n} templates after {dt} s')

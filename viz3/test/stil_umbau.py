@@ -42,7 +42,7 @@ with lib.browser() as b:
         pg.click('[data-ideen-bestand="1"]', timeout=60000)
         steps(4)
         # (from here on the generator that can move buildings: the four templates of V57 have no garden there, one of them, the Kiesgarten, stands on the shelf of this garden)
-        N = J("document.querySelectorAll('#ggbib .gg-card').length")
+        N = J("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length"); print('templates with rebuilding', N, flush=True)
         z = J("[...document.querySelectorAll('.gg-ideen-umbau-zeile')].map(e => e.querySelector('.gg-ideen-umbau-name').textContent + ':' + [...e.querySelectorAll('.gg-chip.on')].map(c => c.textContent).join('+'))")
         ck('„Bestand darf sich ändern“: a row per building of today, set as Falko said (Holzhaus, Bungalow, Carport stay)',
            len(z) == 7 and any(x == 'Garage:versetzen+abreißen+streichen' for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
