@@ -27,8 +27,9 @@ with lib.browser() as b:
     ruhig = lambda: pg.wait_for_function("FOTOBUEHNE.B.an && !FOTOBUEHNE.B.alt && !GGTBBLICK.S.flug && !!FOTOBUEHNE.B.sig")
     kamera = lambda: E("(({ x, y, yaw, pitch }) => ({ x, y, yaw, pitch }))(GGTBBLICK.S.k)")
     def daneben(k): return ((k['x'] - W['x']) ** 2 + (k['y'] - W['y']) ** 2) ** .5, abs((k['yaw'] - W['yaw'] + 180) % 360 - 180)
-    # the camera of the photo: a place of its own on this example, in front of the house (where a visitor starts may change)
-    W = E("(() => { const [x, y, yaw] = [-11.29, -26.59, 0]; return { x, y, z: KERN.ground(x, y) + 1.6, yaw, pitch: -3, roll: 0, fov: 52 }; })()")
+    # the camera of the photo: a place of its own on this example, with the house and a tree before it (where a visitor starts may change). No trunk stands within ten metres: right before
+    # the lens it would be somewhere else in the picture for every hand's breadth the camera is found beside the right place
+    W = E("(() => { const [x, y, yaw] = [-4, -18.5, 0]; return { x, y, z: KERN.ground(x, y) + 1.6, yaw, pitch: -3, roll: 0, fov: 52 }; })()")
     E("GBAU.view('3d')"); foto = "(k => GGTBBLICK.modellbild(k, 4 / 3, 1600).split(',')[1])"
     pg.wait_for_function('DETAIL.ready') # (blades and grit in the ground come after the garden: a photo without them is another lawn than the plan it is compared with)
     E(foto, W); pg.wait_for_timeout(2500); J = E(foto, W) # (near trees come in full)
@@ -51,8 +52,9 @@ with lib.browser() as b:
     # ---- beside the plan ----
     pg.click('[data-tbk=fertig]'); pg.wait_for_function("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich' && !GGTBBLICK.S.flug"); pg.wait_for_timeout(500); bild('3-schieber')
     ck('done: photo and plan with the slider between them, the book stays shut', pg.locator('.gg-tbk-teiler i').is_visible() and not E('GGTAGEBUCH.an') and pg.inner_text('[data-tbk=zu]') == 'Garten')
-    d = E("""async () => { const c = await FOTOBILD.blatt('neben'), k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }), b = Math.round(c.width * .47), T = [];
-      k.width = 48; k.height = 36; for (const l of [c.width * .017, c.width * .507]) { x.drawImage(c, l, c.height * .12, b, c.height * .74, 0, 0, 48, 36); T.push(x.getImageData(0, 0, 48, 36).data); }
+    d = E("""async () => { const c = await FOTOBILD.blatt('neben'), b = Math.round(c.width * .47), T = [];
+      // (made smaller by halves: every point is the mean of what lies there – picked out one by one the blades of the lawn differ more than the two pictures do)
+      for (const l of [c.width * .017, c.width * .507]) { let q = c, r = [l, c.height * .12, b, c.height * .74], x; for (let w = 768; w >= 48; w /= 2) { const k = document.createElement('canvas'); k.width = w; k.height = w * .75; x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(q, ...r, 0, 0, w, w * .75); q = k; r = [0, 0, w, w * .75]; } T.push(x.getImageData(0, 0, 48, 36).data); }
       // how much the two differ when one is pushed over the other: least when not at all
       const D = (dx, dy) => { let s = 0; for (let y = 4; y < 32; y++) for (let X = 4; X < 44; X++) for (let q = 0; q < 3; q++) s += Math.abs(T[0][(y * 48 + X) * 4 + q] - T[1][((y + dy) * 48 + X + dx) * 4 + q]); return s / (28 * 40 * 3); };
       return [c.width, c.height, D(0, 0), D(3, 0), D(-3, 0), D(0, 3), D(0, -3)].map(v => Math.round(v * 10) / 10); }""")

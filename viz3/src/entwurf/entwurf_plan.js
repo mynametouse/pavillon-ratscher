@@ -975,6 +975,7 @@ export const ENTPLAN = (() => {
       }
       g = bisKante(g, q.eigen, weichW);
       if (!g) return { fertig: true };
+      if (weichW) g = geradeDurch(g, q, b);
       const { LW, dicht } = g;
       Lu = g.P;
       const Z = R.linie(dicht, b),
@@ -1029,6 +1030,44 @@ export const ENTPLAN = (() => {
         neu = true;
       }
       return neu ? { P, LW, dicht: weichW ? GBFORM.kurve(LW, false, 0.3) : LW } : g;
+    }
+    // (a bow drawn through few points meets a wall of today askew: a point before it and one behind, and it goes straight across, where the way was found to go through)
+    function geradeDurch(g, q, b) {
+      const RAUS = 0.9;
+      for (const { p, u, sinus } of schnitte(q.roh ? inWelt(q.roh) : g.dicht)) {
+        const da = schnitte(g.dicht).find(o => weit(o.p, p) < 2.5);
+        if (!da || da.sinus > 0.8) continue;
+        const v = (da.v[0] * -u[1] + da.v[1] * u[0] < 0 ? -1 : 1) * RAUS,
+          [a, c] = [-1, 1].map(k => [r2(p[0] - u[1] * v * k), r2(p[1] + u[0] * v * k)]),
+          // (its own points stay but those beside the opening, in front of it and behind each on its side)
+          seite = o => (o[0] - p[0]) * -u[1] * v + (o[1] - p[1]) * u[0] * v,
+          j = g.LW.findIndex(o => seite(o) > 0),
+          N = [...g.LW.slice(0, j).filter((o, i) => !i || seite(o) < -1.6 * RAUS * RAUS), a, c, ...g.LW.slice(j).filter((o, i, L) => i === L.length - 1 || seite(o) > 1.6 * RAUS * RAUS)]; // prettier-ignore
+        if (j < 1) continue;
+        const h = { P: N.map(o => [...R.lok(o[0], o[1]), ...o.slice(2)]), LW: N, dicht: GBFORM.kurve(N, false, 0.3) },
+          neu = schnitte(h.dicht).find(o => weit(o.p, p) < 1),
+          eng = x => (passtHin(x.dicht, b) ? 0 : 100) + schaden(x.dicht.map(o => R.lok(o[0], o[1])), b, q.eigen); // prettier-ignore
+        if (neu && neu.sinus > da.sinus && eng(h) <= eng(g)) g = h;
+      }
+      return g;
+    }
+    // where a line [[x, y] …] crosses a wall, a hedge, a fence of today: [{ d, p, u: along the wall, v: along the line, sinus: of the angle between them, s: along the wall }]
+    function schnitte(W) {
+      const aus = [];
+      for (const d of L.site.linien || [])
+        for (let i = 1, s = 0; i < d.L.length; s += weit(d.L[i - 1], d.L[i]), i++)
+          for (let j = 1; j < W.length; j++) {
+            const [a, c] = [d.L[i - 1], W[j - 1]],
+              u = [d.L[i][0] - a[0], d.L[i][1] - a[1]],
+              v = [W[j][0] - c[0], W[j][1] - c[1]],
+              [lu, lv] = [Math.hypot(...u), Math.hypot(...v)],
+              n = u[0] * v[1] - u[1] * v[0],
+              t = ((c[0] - a[0]) * v[1] - (c[1] - a[1]) * v[0]) / (n || 1e-9),
+              r = ((c[0] - a[0]) * u[1] - (c[1] - a[1]) * u[0]) / (n || 1e-9);
+            if (!n || t < 0 || t >= 1 || r < 0 || r >= 1) continue;
+            aus.push({ d, p: [a[0] + u[0] * t, a[1] + u[1] * t], u: [u[0] / lu, u[1] / lu], v: [v[0] / lv, v[1] / lv], sinus: Math.abs(n) / lu / lv, s: s + lu * t }); // prettier-ignore
+          }
+      return aus;
     }
     // does a way of this width lie on the plot, beside the houses and past the trunks?
     function passtHin(dicht, b) {
@@ -1478,25 +1517,13 @@ export const ENTPLAN = (() => {
     // where the ways go through something of today that has no opening there: [{ typ, id, p, b }]
     function durchgaenge() {
       const aus = [];
-      for (const d of L.site.linien || [])
-        for (const w of wege) {
-          const W = GBFORM.kurve(w.L, false, 0.2);
-          for (let i = 1, s = 0; i < d.L.length; s += weit(d.L[i - 1], d.L[i]), i++)
-            for (let j = 1; j < W.length; j++) {
-              const [a, c] = [d.L[i - 1], W[j - 1]],
-                u = [d.L[i][0] - a[0], d.L[i][1] - a[1]],
-                v = [W[j][0] - c[0], W[j][1] - c[1]],
-                n = u[0] * v[1] - u[1] * v[0],
-                t = ((c[0] - a[0]) * v[1] - (c[1] - a[1]) * v[0]) / (n || 1e-9),
-                r = ((c[0] - a[0]) * u[1] - (c[1] - a[1]) * u[0]) / (n || 1e-9);
-              if (!n || t < 0 || t >= 1 || r < 0 || r >= 1) continue;
-              const p = [a[0] + u[0] * t, a[1] + u[1] * t],
-                k = R.zelle(...R.lok(...p));
-              if (k < 0 || !L.innen[k] || L.hart[k] || (d.tor !== undefined && Math.abs(s + Math.hypot(...u) * t - d.tor) < 0.6)) continue; // prettier-ignore
-              const da = aus.find(q => q.id === d.id && weit(q.p, p) < 1.6);
-              if (da) da.b = Math.max(da.b, w.b);
-              else aus.push({ typ: d.typ, id: d.id, p, b: w.b });
-            }
+      for (const w of wege)
+        for (const { d, p, s } of schnitte(GBFORM.kurve(w.L, false, 0.2))) {
+          const k = R.zelle(...R.lok(...p));
+          if (k < 0 || !L.innen[k] || L.hart[k] || (d.tor !== undefined && Math.abs(s - d.tor) < 0.6)) continue;
+          const da = aus.find(q => q.id === d.id && weit(q.p, p) < 1.6);
+          if (da) da.b = Math.max(da.b, w.b);
+          else aus.push({ typ: d.typ, id: d.id, p, b: w.b });
         }
       return aus;
     }

@@ -3,6 +3,7 @@
 # Called by .github/workflows/planer-live.yml (…/planer/ of the website) and planer.yml (viz3/dist/planer/ for the tests).
 #   index.html                „Meine Gärten“, the first page (gaerten.js)
 #   neu.html                  a new property: choose the place, draw the border … (start.js, start.css), each program bundled with everything it imports
+#   alles.html                „Was alles geht“: everything there is to try (alles.js)
 #   garten.html               the garden in 3D (bauen3d.py); needs the website's page one folder up for the lists of its pictures and models
 #   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
 # <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js)
@@ -37,6 +38,8 @@ buendel planer/gaerten.js "$ziel/gaerten.js"
 seite "$hier/index.html" gaerten.js "$ziel/index.html"
 buendel planer/start.js "$ziel/start.js"
 seite "$hier/neu.html" start.js "$ziel/neu.html"
+buendel planer/alles.js "$ziel/alles.js"
+seite "$hier/alles.html" alles.js "$ziel/alles.html"
 for f in "$hier"/probe/*.js; do
   [ -e "$f" ] || continue
   n="$(basename "$f" .js)"
@@ -47,6 +50,7 @@ for f in "$hier"/probe/*.js; do
   rm "$ziel/probe/.$n.html"
 done
 cp -r "$hier/beispiele" "$ziel/beispiele"
+cp extra/garten-bilder/dist/gbau/bilder/moebel-al-*.jpg extra/garten-bilder/dist/gbau/bilder/vorlage-carport.jpg "$ziel/beispiele/bilder/" # (naht_bilder.py NEU)
 cp -r "$hier/schrift" "$ziel/schrift"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi

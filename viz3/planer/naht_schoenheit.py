@@ -5,6 +5,9 @@ DAZU = {
     'grund/welt/belag.js': 'grund/welt/linien.js',
     # the border as a fine line on the ground, seen from above
     'grund/welt/grenzlinie.js': 'gg/gg_ansicht.js',
+    # what falls out of the windows of today's houses in the evening, and a calmer light of dusk
+    'grund/welt/abendlicht_rein.js': 'render/stimmung.js',
+    'grund/welt/abendlicht.js': 'grund/welt/abendlicht_rein.js',
 }
 TEXT = {
     # the tile of the group „Am Bach“: a corner of its own as it was photographed in the invented garden (the drawing of the first card says little)

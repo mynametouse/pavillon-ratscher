@@ -10,6 +10,7 @@ import { GRUND } from '../../src/grund/grund_schema.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { MVT } from '../../src/grund/daten/mvt.js';
 import { RECHTECK, bfg } from './planer_karte_bfg.mjs';
+import { bfn } from './planer_karte_bfn.mjs';
 
 const PARK = { lat: 50.973, lon: 11.3345, bundesland: 'BB' },
   GARTEN = RECHTECK(-20, -20, 20, 20),
@@ -139,20 +140,22 @@ test('into the packet, once, with its source; it passes the check of the garden 
   assert.deepEqual(GRUND.lies(q).paket.schutz, s);
 });
 
-// ---------------- the waters: a second map, of the whole country ----------------
+// ---------------- the other maps: the waters, and the landscape protection areas where the first does not have them ----------------
 const FLUT = { schicht: 15, Name: 'Null', thematicIdentifier: 'x', specialisedZoneType: 'establishedFloodplain' },
   WSG = { schicht: 1, Name: 'WSG Mühltal', thematicIdentifier: 'x' },
   WEIT = RECHTECK(-300, -300, 300, 300),
-  // both services: the tiles with the areas of nature, the BfG with those of water
-  beide = (natur, wasser, { land = 'TH', ...o } = {}) => {
+  // all services: the tiles with the areas of nature, the BfG (or the state) with those of water, the BfN with the landscape protection areas (lsg)
+  beide = (natur, wasser, { land = 'TH', lsg = [], ...o } = {}) => {
     const ort = { ...PARK, bundesland: land },
       A = dienst(natur, { ort }),
-      B = bfg(wasser, { ort, ...o });
-    return [{ ort, grenze: o.grenze || GARTEN }, { holen: (url, x) => (/bafg/.test(url) ? B : A).holen(url, x), pixel: B.pixel, zuerst: o.zuerst }]; // prettier-ignore
+      B = bfg(wasser, { ort, ...o }),
+      C = bfn(lsg, { ort, ...o });
+    if (o.gefragt) o.gefragt.push(B.gefragt, C.gefragt);
+    return [{ ort, grenze: o.grenze || GARTEN }, { holen: (url, x) => (/bfn\.de/.test(url) ? C : /bafg|lubw|lfu/.test(url) ? B : A).holen(url, x), pixel: B.pixel, zuerst: o.zuerst }]; // prettier-ignore
   };
 
 test('flood plains and water protection areas come along, each once and with where it lies', async () => {
-  const s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [{ ...FLUT, ring: RECHTECK(-300, -300, 300, -10) }, { ...WSG, ring: WEIT }])); // prettier-ignore
+  const s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [{ ...FLUT, ring: RECHTECK(-300, -300, 300, -10) }, { ...WSG, ring: WEIT }], { land: 'SN' })); // prettier-ignore
   assert.deepEqual(s.gebiete.map(g => [g.art, g.name]), [['lsg', 'Ilmaue'], ['usg', ''], ['wsg', 'Mühltal']]); // prettier-ignore
   const [, flut, wasser] = s.gebiete;
   nah(flut.anteil, 0.25, 0.02);
@@ -175,44 +178,90 @@ test('Berlin and Hamburg name the zones of their water protection areas in the f
   assert.deepEqual(s.gebiete.map(g => [g.art, g.name, g.zone]), [['usg', '', undefined], ['wsg', 'Wuhlheide', 'II']]); // prettier-ignore
 });
 
+test('eleven states do not hand their landscape protection areas on to the first map: there the BfN has them', async () => {
+  const lsg = [{ name: 'LSG "Ilmaue"', ring: RECHTECK(-900, 5, 900, 900) }],
+    s = await SCHUTZ.fuer(...beide([], [], { lsg }));
+  assert.deepEqual(s.gebiete.map(g => [g.art, g.name, g.zone]), [['lsg', 'Ilmaue', undefined]]); // prettier-ignore
+  nah(s.gebiete[0].anteil, 0.375, 0.02);
+  assert.ok(SCHUTZ.drin(s.gebiete[0], 0, 10) && !SCHUTZ.drin(s.gebiete[0], 0, 0));
+  assert.deepEqual(s.fehlt, []);
+  // what the first map shows of them there comes from next door: said once, by the map that has all
+  assert.equal((await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [], { lsg }))).gebiete.length, 1);
+  assert.deepEqual((await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [], { lsg, aus: 'wfs wms' }))).gebiete.map(g => g.anteil), [1]); // prettier-ignore
+});
+
+test('… the other five have them in the first map, exact and with their zones: the BfN is not asked', async () => {
+  for (const land of ['BB', 'BE', 'HH', 'SN', 'ST']) {
+    const gefragt = [],
+      s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [], { land, gefragt, lsg: [{ name: 'X', ring: WEIT }] })); // prettier-ignore
+    assert.deepEqual([s.gebiete.map(g => g.name), gefragt[1]], [['Ilmaue'], []], land);
+  }
+});
+
+test('Baden-Württemberg and Bavaria: their own maps of the waters', async () => {
+  const flut = [{ bei: 'flut', schicht: 1, ring: RECHTECK(-300, 5, 300, 300) }, { bei: 'lfu', schicht: 'festsetzung', ring: RECHTECK(-300, 5, 300, 300) }], // prettier-ignore
+    zone = [{ bei: 'zonen', schicht: 0, STATUS: 'festgesetzt', WSG: 'WSG-1-Au', ZONE: 'Zone IIB', ring: WEIT }];
+  for (const land of ['BW', 'BY']) {
+    const { gebiete: G } = await SCHUTZ.fuer(...beide([], [...flut, ...zone, { ...WSG, ring: WEIT }], { land })),
+      [u, w] = G;
+    assert.deepEqual([u.art, w.art, w.name, w.zone, G.length], land === 'BW' ? ['usg', 'wsg', 'Au', 'II b', 2] : ['usg', 'wsg', 'Mühltal', undefined, 2]); // prettier-ignore
+    nah(u.anteil, 0.375, 0.03);
+  }
+  // (the outer half of the inner zone: huts are forbidden there as well)
+  assert.deepEqual(SCHUTZ.lies({ gebiete: ['I', 'II', 'II b', 'III', 'III a'].map(zone => ({ art: 'wsg', zone })) }).map(g => g.streng), [true, true, true, false, false]); // prettier-ignore
+});
+
 test('it says what it could not know there', async () => {
   const fehlt = async (land, o) => (await SCHUTZ.fuer(...beide([], [], { land, ...o }))).fehlt;
-  assert.deepEqual(await fehlt('BE'), []);
-  assert.deepEqual(await fehlt('TH'), ['lsg']);
-  assert.deepEqual(await fehlt('BY'), ['lsg', 'usg']);
-  assert.deepEqual(await fehlt('BW'), ['lsg', 'usg', 'wsg', 'hqs']);
-  // the map of waters gives no answer: the areas of nature count all the same
+  for (const land of ['BE', 'TH', 'BY', 'NW']) assert.deepEqual(await fehlt(land), [], land);
+  assert.deepEqual(await fehlt('BW'), ['hqs']);
+  // one of the maps gives no answer: the others count all the same
+  assert.deepEqual(await fehlt('TH', { aus: 'wfs wms' }), ['lsg']);
   assert.deepEqual(await fehlt('SN', { aus: 'identify' }), ['usg', 'wsg', 'hqs']);
   assert.deepEqual(await fehlt('BE', { aus: 'identify' }), ['usg', 'hqs']);
+  assert.deepEqual(await fehlt('BY', { aus: 'lfu' }), ['usg']);
   // whoever reads the packet later gets that, and for one from before what was known then
   assert.deepEqual(SCHUTZ.fehlt('BY', { gebiete: [], fehlt: ['lsg', 'usg', '<b>', 7] }), ['lsg', 'usg']);
   assert.deepEqual(SCHUTZ.fehlt('SN', { gebiete: [] }), ['usg', 'wsg', 'hqs']);
   assert.deepEqual(SCHUTZ.fehlt(''), []);
 });
 
-test('the areas of nature are told at once, the waters as soon as they are there', async () => {
+test('what the first map knows is told at once, what the others know as soon as it is there', async () => {
   const zuerst = [],
-    s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [{ ...FLUT, ring: WEIT }], { zuerst: q => zuerst.push(q) })); // prettier-ignore
-  assert.deepEqual(zuerst.map(q => q.gebiete.map(g => g.art).join()), ['lsg']); // prettier-ignore
-  assert.deepEqual(zuerst[0].fehlt, ['lsg', 'usg', 'wsg', 'hqs']);
-  assert.deepEqual(s.gebiete.map(g => g.art), ['lsg', 'usg']); // prettier-ignore
+    NSG = { klasse: 'Naturschutzgebiet', name: 'Au', ring: WEIT },
+    s = await SCHUTZ.fuer(...beide([NSG], [{ ...FLUT, ring: WEIT }], { lsg: [{ name: 'Ilmaue', ring: WEIT }], zuerst: q => zuerst.push(q) })), // prettier-ignore
+    arten = q => q.gebiete.map(g => g.art).join();
+  assert.deepEqual([arten(zuerst[0]), zuerst[0].fehlt], ['nsg', ['lsg', 'usg', 'wsg', 'hqs']]);
+  // (whichever of the two comes first)
+  assert.equal(zuerst.length, 2);
+  assert.ok(['nsg,lsg', 'nsg,usg'].includes(arten(zuerst[1])), arten(zuerst[1]));
+  assert.ok(zuerst[1].fehlt.length < 4 && zuerst[1].fehlt.length > 0);
+  assert.deepEqual([arten(s), s.fehlt], ['nsg,lsg,usg', []]);
 });
 
-test('into the packet: the source of the waters only where they were asked with success', async () => {
-  const p = { ort: PARK, grenze: GARTEN, quellen: [] },
-    was = async o => SCHUTZ.trageEin(p, await SCHUTZ.fuer(...beide([], [{ ...FLUT, ring: WEIT }], o))).quellen.map(q => q.was); // prettier-ignore
-  assert.deepEqual(await was(), ['Schutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']);
-  assert.deepEqual(await was({ aus: 'export' }), ['Schutzgebiete']);
+test('into the packet: every map that answered is a source, no other', async () => {
+  const p = land => ({ ort: { ...PARK, bundesland: land }, grenze: GARTEN, quellen: [] }),
+    was = async (land, o) => SCHUTZ.trageEin(p(land), await SCHUTZ.fuer(...beide([], [{ ...FLUT, ring: WEIT }], { land, ...o }))).quellen.map(q => q.was); // prettier-ignore
+  assert.deepEqual(await was('SN'), ['Schutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']);
+  assert.deepEqual(await was('SN', { aus: 'export' }), ['Schutzgebiete']);
+  assert.deepEqual(await was('TH'), ['Schutzgebiete', 'Landschaftsschutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']); // prettier-ignore
+  assert.deepEqual(await was('TH', { aus: 'wfs wms' }), ['Schutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']);
+  assert.deepEqual(await was('BY'), ['Schutzgebiete', 'Landschaftsschutzgebiete', 'Überschwemmungsgebiete', 'Wasserschutzgebiete']); // prettier-ignore
+  assert.deepEqual(await was('BY', { aus: 'bfg' }), ['Schutzgebiete', 'Landschaftsschutzgebiete', 'Überschwemmungsgebiete']); // prettier-ignore
+  assert.deepEqual(await was('BW'), ['Schutzgebiete', 'Landschaftsschutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']); // prettier-ignore
   // asked once more: no source twice
   const s = await SCHUTZ.fuer(...beide([], [{ ...FLUT, ring: WEIT }])),
-    q = SCHUTZ.trageEin(SCHUTZ.trageEin(p, s), s);
-  assert.equal(q.quellen.length, 2);
-  assert.match(JSON.stringify(q.quellen[1]), /WasserBLIcK\/BfG.*CC BY 4\.0.*\d{4}-\d\d-\d\d/);
+    q = SCHUTZ.trageEin(SCHUTZ.trageEin(p('TH'), s), s);
+  assert.equal(q.quellen.length, 3);
+  assert.match(JSON.stringify(q.quellen[1]), /Bundesamt für Naturschutz.*GeoNutzV.*\d{4}-\d\d-\d\d/);
+  assert.match(JSON.stringify(q.quellen[2]), /WasserBLIcK\/BfG.*CC BY 4\.0.*\d{4}-\d\d-\d\d/);
+  // (one from before says nothing of what was missing: only the first map had been asked then)
+  assert.deepEqual(SCHUTZ.trageEin(p('TH'), { stand: '2026-12-27', gebiete: [] }).quellen.map(k => k.was), ['Schutzgebiete']); // prettier-ignore
 });
 
 // ---------------- what is said ----------------
 const im = (art, name = 'Ilmaue', mehr = {}) => ({ stand: '2026-12-28', gebiete: [{ art, name, anteil: 1, ...mehr }] }),
-  worte = s => SCHUTZ.saetze(s).map(z => [z.satz, z.rat].join(' ')).join(' '); // prettier-ignore
+  worte = s => SCHUTZ.saetze(s, 'SN').map(z => [z.satz, z.rat].join(' ')).join(' '); // prettier-ignore
 
 test('beside the map: where the property lies, what that means, and the law to read', () => {
   const [z] = SCHUTZ.saetze(im('lsg'));
@@ -243,7 +292,21 @@ test('… and whose map says so: the waters come from the federal one, two city 
     von = land => SCHUTZ.saetze(s, land).map(z => z.quellen.map(q => `${q.von.slice(0, 12)} ${q.lizenz}`));
   assert.deepEqual(von('SN'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0']]);
   assert.deepEqual(von('BE'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0', '© GeoBasis-D CC BY 4.0']]);
-  assert.ok(SCHUTZ.saetze(s, 'BE').every(z => z.quellen.every(q => /^https:/.test(q.link))));
+  assert.deepEqual(von('TH'), [['Bundesamt fü GeoNutzV'], ['WasserBLIcK/ CC BY 4.0']]);
+  assert.deepEqual(von('BW')[1], ['Grundlage: D Nutzungsvereinbarung der LUBW']);
+  assert.deepEqual(von('BY')[1], ['Bayerisches  CC BY-SA 4.0', 'WasserBLIcK/ CC BY 4.0']);
+  for (const land of ['BE', 'TH', 'BW', 'BY'])
+    assert.ok(
+      SCHUTZ.saetze(s, land).every(z => z.quellen.every(q => /^https:/.test(q.link))),
+      land
+    );
+});
+
+test('… where only a part lies in it and the map is the coarse one, it says that its line may be off', () => {
+  const rat = (land, o) => SCHUTZ.saetze(im('lsg', 'Ilmaue', { anteil: 0.42, ...o }), land)[0].rat;
+  assert.match(rat('TH'), /auf dem Bild schraffiert\. Die Grenze kann einige Meter anders liegen, diese Karte ist nicht so genau\. Für Bauten/); // prettier-ignore
+  assert.doesNotMatch(rat('SN'), /einige Meter/);
+  assert.doesNotMatch(rat('TH', { anteil: 1 }), /einige Meter/);
 });
 
 test('in a flood plain: what the water may do there, and what is forbidden without leave', () => {

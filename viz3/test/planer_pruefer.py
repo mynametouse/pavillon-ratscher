@@ -60,7 +60,11 @@ with lib.browser() as b:
 
     # --- „Laufwege“: the ways of this garden
     W = E("(async () => { document.querySelector('#ggtop [data-gg=werkzeuge]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('#ggpop [data-w=pfade]').click(); await new Promise(r => setTimeout(r, 1500)); return GGPFADE.wege().length; })()")
-    ck('„Laufwege“ finds ways of this garden, from the house', W >= 3 and 'Haus –' in E("document.body.innerText"), f'{W}')
+    # (a route is named after the two places it joins: the gate, the doors, a building; the terrace door is one of the house. A route that has its path already is not listed)
+    N = E("[...document.querySelectorAll('[data-pf-l] span')].map(e => e.innerText.trim())")
+    ORTE = E("['Tor', 'Terrassentür', ...GPLAN.site().buildings.map(b => b.name)]")
+    ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
+    ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
     E("GG.fenster && GG.fenster.zu && GG.fenster.zu()")
 
     # --- a lamp on the wall of the own house, with the mouse
@@ -140,6 +144,21 @@ with lib.browser() as b:
     E("document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(400); Z = E("[...document.querySelectorAll('#menu [data-gp-teilen]')].map(a => a.getClientRects().length)"); E("document.querySelector('#menu [data-mclose]').click()"); pg.wait_for_timeout(300)
     ck('an example that lies on no shelf offers no sharing in the menu', Z == [0], json.dumps(Z))
 
+    # --- what is printed, for a garden with many things: nothing stands out of the sheet (the browser would shrink the whole page, and the scale with it), a metre is as long as the scale says,
+    # what is there today is in the plan, equal beds are one row, and to buy there is every stuff once
+    E("""() => { const L = []; for (let i = 0; i < 18; i++) L.push({ typ: 'stauden', x: -9 + (i % 6) * 3.4, y: -8 - Math.floor(i / 6) * 4, az: 0, o: { w: 2 + (i % 4) * 0.3, d: 1.4 } });
+      L.push({ typ: 'laube', x: 4, y: -22, az: 180, o: {} }, { typ: 'hochbeet', x: -8, y: -23, az: 0, o: {} }, { typ: 'hochbeet', x: -5, y: -23, az: 0, o: {} }, { typ: 'platten', x: 0, y: -21, az: 0, o: {} }); GBAU.ersetze([], L); GPLAN.add('apfel-remo', 9, -10, {}); }""")
+    dr = b.new_page(viewport={'width': 703, 'height': 1000}); dr.emulate_media(media='print')
+    for name, js in (('massplan', 'GBAU.massplan()'), ('materialliste', 'GBAU.listSeite()'), ('gartenplan', 'GGGARTENPLAN.html({})')):
+        dr.set_content(E(js)); T = dr.inner_text('body')
+        Z = dr.evaluate("""() => { const s = document.querySelector('svg'), w = s && s.getBoundingClientRect().width / 96 * 25.4, b = s && s.querySelector('.sb').getBBox(), M = s && +/1 : (\\d+)/.exec(s.querySelector('.mst').textContent)[1], m = s && +/(\\d+) m/.exec([...s.querySelectorAll('.kant')].map(t => t.textContent).filter(t => / m$/.test(t)).pop())[1];
+          return { breit: document.documentElement.scrollWidth, leiste: s ? (b.width / s.viewBox.baseVal.width) * w / ((m * 1000) / M) : 1, M }; }""")
+        dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        ck(f'„{name}“ fits on its sheet, to scale', Z['breit'] <= 703 and abs(Z['leiste'] - 1) < 0.005 and 'Garten am Hang' in T and not re.search(r'NaN|undefined|Ratscher|Hildburghausen', T), json.dumps(Z) + ' ' + T[:80])
+        if name == 'gartenplan':
+            ck('the garden plan: what is there today, equal beds in one row, everything to buy once by the shop', all(w in T for w in ('Weg', 'Eingang', 'Einkaufen, nach Händler', 'Sägewerk, Holzhandel', 'dein Bauamt')) and re.search(r'Staudenbeet\s+18\s', T) and T.count('Lärchenbohlen 4 cm\t') == 1, T[:900])
+    dr.close(); E("GBAU.undo()")
+
     # --- the short help
     E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)
     hilfe = E("(document.querySelector('#menu [data-go=hilfe]').click(), document.querySelector('#menu [data-page=hilfe]').innerText)")
@@ -154,12 +173,40 @@ with lib.browser() as b:
     pg.wait_for_function("window.PLANER_TEILEN", timeout=30000); Z = pg.evaluate("(() => { const a = document.querySelector('#menu [data-gp-teilen]'), da = !a.hidden; a.click(); return da; })()"); TEILEN = 'dialog[open][aria-label*="teilen"]'; pg.wait_for_selector(TEILEN, timeout=20000)
     ck('and it is shared from the menu', Z and 'Link kopieren' in pg.inner_text(TEILEN), pg.inner_text(TEILEN)[:120]); ctx.close()  # (the program is held back here, a window of its own says so)
 
-    # --- a phone
+    # --- a phone: the garden mode by itself, no word about a mouse, every window as wide as the screen, a way out of „Genießen“ without a key
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
-    pg = ctx.new_page(); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
-    Z = pg.evaluate("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
-      return { zu: document.getElementById('gbau').classList.contains('folded'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
-    ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z)); ctx.close()
+    pg = ctx.new_page(); E = pg.evaluate; pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
+    Z = E("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+      return { zu: document.getElementById('ggbib').classList.contains('zu'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
+    ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z))
+    # (only windows are asked about now: nothing more is drawn)
+    E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
+    ENG = """() => { const L = [], W = innerWidth, wer = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) + ' „' + (e.innerText || '').replace(/\\s+/g, ' ').slice(0, 24) + '“';
+      for (const e of document.querySelectorAll('#p-3d *')) { if (!(e instanceof HTMLElement) || e.tagName === 'CANVAS' || !e.getClientRects().length) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (c.visibility === 'hidden' || c.opacity < 0.1 || r.width < 4 || r.height < 4 || r.right < 0) continue;
+        if (r.left < -1 || r.right > W + 1) { let p = e.parentElement, in_ = false; for (; p && p.id !== 'p-3d'; p = p.parentElement) { const q = p.getBoundingClientRect(); if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX) && q.left >= -1 && q.right <= W + 1) { in_ = true; break; } } if (!in_) L.push('ragt hinaus: ' + wer(e)); }
+        if (!e.children.length && e.closest('header.gg-kopf') && e.scrollWidth > e.clientWidth + 2 && c.overflowX !== 'visible') L.push('abgeschnitten: ' + wer(e)); } return L.slice(0, 4); }"""
+    pg.locator('#ggneu button', has_text='Los geht').tap(timeout=20000); pg.wait_for_timeout(600)
+    eng, maus, zu, auf = {}, {}, {}, 0
+    # (its ×: in sight, on top and as good as its word)
+    KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x')].find(k => k.getClientRects().length); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"
+    for id in E("Object.keys(GGORD.REITER).filter(k => !GGORD.REITER[k].ohne)"):
+        E("id => GG.tue(id)", id); pg.wait_for_timeout(900); x = E(KREUZ)
+        for _ in range(16):  # (the aerial photo opens its window when the camera has come to rest over the plan: on a busy computer later than the others)
+            if x: break
+            pg.wait_for_timeout(500); x = E(KREUZ)
+        auf += bool(x)
+        if L := E(ENG): eng[id] = L
+        if L := re.findall(r'[^.\n]*(?:[Kk]lick|\bMaus\b|Strg)[^.\n]*', E("[...document.querySelectorAll('#p-3d > *')].filter(e => e.getClientRects().length).map(e => e.innerText).join('\\n')")): maus[id] = L[:3]
+        if x and x['frei']: pg.touchscreen.tap(x['x'], x['y']); pg.wait_for_timeout(400)
+        if not x or E(KREUZ): zu[id] = x; E("GG.zuFenster()")
+    ck('every window of a tool fits on the phone', auf >= 18 and not eng, json.dumps([auf, eng], ensure_ascii=False)[:900])
+    ck('… is closed with a tap', not zu, json.dumps(zu))
+    ck('… and none of them speaks of a mouse or of keys', not maus, json.dumps(maus, ensure_ascii=False)[:900])
+    pg.locator('#ggtop [data-genuss]').tap(); pg.wait_for_function("GGGENUSS.an", timeout=20000); pg.wait_for_timeout(8000)
+    Z = E("(() => { const k = document.getElementById('gggzurueck'), r = k.getBoundingClientRect(), o = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return [+getComputedStyle(k).opacity, k.contains(o), (r.left + r.right) / 2, (r.top + r.bottom) / 2]; })()")
+    if Z[1]: pg.touchscreen.tap(*Z[2:]); pg.wait_for_timeout(1500)
+    ck('„Genießen“ is left with a tap, however long one stayed', Z[0] > 0.6 and not E("GGGENUSS.an") and E("document.body.dataset.gg") == '1', json.dumps(Z))
+    ck('no error on the phone', not errs, json.dumps(errs[:5], ensure_ascii=False)); ctx.close()
 ck.done()

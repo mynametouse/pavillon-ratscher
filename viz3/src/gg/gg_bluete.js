@@ -39,6 +39,7 @@ export const GGBLUETE = (() => {
     Mo: [],
     vor: [],
     neuT: 0,
+    N: 196, // the width of the names' column (px), and of the twelve months
     W: 0,
     frisch: '',
     n: { gesetzt: 0, monate: 0 },
@@ -54,8 +55,8 @@ export const GGBLUETE = (() => {
     }
   };
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
-  const NAMEN = 196, // the width of the names' column (px, as in gg_ernte.css)
-    ZH = 25; // the height of a stripe
+  const ZH = 25, // the height of a stripe
+    hochkant = () => window.innerWidth < 620; // a phone held upright: all twelve months fit beside shorter names, a letter each
   // ---------------- signs ----------------
   const BIENE =
       '<svg class="gg-bl-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.4 6.2C5.4 2.6 2.6 3 2.4 4.8c-.2 1.7 2.2 2.6 5 1.9M9 6.1c.6-4 3.6-4.6 4.4-2.8.7 1.6-1.4 3.4-4.2 3.5" fill="none" stroke="currentColor" stroke-width="1"/><ellipse cx="8.4" cy="9.4" rx="4.6" ry="3" fill="#e2a82a" stroke="currentColor" stroke-width=".9"/><path d="M6.6 6.8v5.2M9 6.5v5.8M11.2 7.2v4.4" stroke="currentColor" stroke-width="1.2"/></svg>',
@@ -134,7 +135,7 @@ export const GGBLUETE = (() => {
     U.pfl = q.pflanzen;
     U.vor = [];
     const m = ziel();
-    if (q.db && m) U.vor = B.vorschlaege(q.db, U.Z, m, 3);
+    if (q.db && m) U.vor = B.vorschlaege(q.db, U.Z, m, 3, window.STANDORT && window.STANDORT.urteil);
   }
   // the month the sheet speaks about: the one kept, else the first gap from now on, else a month with little
   const eigenerMonat = () => {
@@ -217,7 +218,7 @@ export const GGBLUETE = (() => {
       const t = U.el.querySelector('.gg-bl-tafel');
       if (!t || !e.target.closest || !e.target.closest('.gg-bl-tafel')) return 0;
       const r = t.getBoundingClientRect(),
-        x = e.clientX - r.left - NAMEN;
+        x = e.clientX - r.left - U.N;
       return x < 0 || x > U.W ? 0 : Math.max(1, Math.min(12, Math.floor((x / U.W) * 12) + 1));
     };
     el.addEventListener('pointermove', e => {
@@ -301,7 +302,7 @@ export const GGBLUETE = (() => {
           return `<circle cx="${x.toFixed(1)}" cy="${y}" r="${s > 1 ? 2.9 : 2.1}" fill="${f}" stroke="${B.misch(f, '#3a2a30', 0.35)}" stroke-width=".6"/>`;
         })
         .join('');
-    return `<button type="button" class="gg-bl-m ${q.stand}${q.m === U.fest ? ' fest' : ''}${heute ? ' heute' : ''}" data-m="${q.m}" aria-pressed="${q.m === U.fest}" title="${esc(B.satz(U.Mo, q.m))}${heute ? ' (jetzt im Garten)' : ''}"><b>${B.KURZ[q.m - 1]}</b>${q.stand === 'luecke' ? '<em>Lücke</em>' : `<svg viewBox="0 0 56 14" aria-hidden="true">${tupf}</svg>`}</button>`;
+    return `<button type="button" class="gg-bl-m ${q.stand}${q.m === U.fest ? ' fest' : ''}${heute ? ' heute' : ''}" data-m="${q.m}" aria-pressed="${q.m === U.fest}" title="${esc(B.satz(U.Mo, q.m))}${heute ? ' (jetzt im Garten)' : ''}"><b>${hochkant() ? B.KURZ[q.m - 1][0] : B.KURZ[q.m - 1]}</b>${q.stand === 'luecke' ? '<em>Lücke</em>' : `<svg viewBox="0 0 56 14" aria-hidden="true">${tupf}</svg>`}</button>`;
   }
   function render() {
     const el = U.el;
@@ -310,7 +311,8 @@ export const GGBLUETE = (() => {
     const vor = el.querySelector('.gg-bl-roll'),
       roll = vor ? vor.scrollTop : 0;
     el.hidden = false;
-    U.W = Math.max(420, el.clientWidth - 26 - NAMEN - 10);
+    U.N = hochkant() ? 124 : 196;
+    U.W = hochkant() ? el.clientWidth - 26 - U.N : Math.max(420, el.clientWidth - 26 - U.N - 10);
     const L = B.luecken(U.Mo),
       m = ziel(),
       q = U.Mo[m - 1];
@@ -320,7 +322,7 @@ export const GGBLUETE = (() => {
       'data-bl="zu"',
       `<span class="gg-bl-satz"></span><span class="gg-bl-leg"><span>${BIENE}Bienen</span><span>${DUFT}Duft</span><span class="k">${KORB}Ernte</span></span>`
     );
-    h += `<div class="gg-bl-tafel" style="--n:${NAMEN}px;--w:${U.W}px"><div class="gg-bl-mon"><span class="gg-mono">${U.Z.length ? U.Z.filter(z => z.tage.length).length + ' Arten' : ''}</span>${U.Mo.map(monatHtml).join('')}</div>`;
+    h += `<div class="gg-bl-tafel" style="--n:${U.N}px;--w:${U.W}px"><div class="gg-bl-mon"><span class="gg-mono">${U.Z.length ? U.Z.filter(z => z.tage.length).length + ' Arten' : ''}</span>${U.Mo.map(monatHtml).join('')}</div>`;
     h += `<div class="gg-bl-roll"><div class="gg-bl-grund">${U.Mo.map(e => `<i class="${e.stand}"></i>`).join('')}</div>`;
     h += U.Z.length ? U.Z.map(zeile).join('') : '<p class="gg-bl-leer">Noch keine Pflanzen im Entwurf.</p>';
     h += '</div><div class="gg-bl-spalte" hidden></div><div class="gg-bl-heute"></div></div>';
@@ -328,7 +330,7 @@ export const GGBLUETE = (() => {
     h += '<footer class="gg-bl-fuss"><div class="gg-bl-wort">';
     h +=
       q.stand === 'luecke'
-        ? `<b class="luecke">Lücke im ${M.monthName(m)}</b><span>Da blüht nichts. Das passt auf deinen Lehmboden:</span>`
+        ? `<b class="luecke">Lücke im ${M.monthName(m)}</b><span>${window.STANDORT ? 'Da blüht nichts. Das passt hierher:' : 'Da blüht nichts. Das passt auf deinen Lehmboden:'}</span>`
         : q.stand === 'wenig'
           ? `<b class="wenig">Wenig im ${M.monthName(m)}</b><span>${q.arten ? 'Nur ' + esc(q.namen[0]) + ' blüht.' : ''} Das kommt dazu:</span>`
           : q.stand === 'ruhe'
@@ -349,7 +351,7 @@ export const GGBLUETE = (() => {
     const e = U.echt ? U.echt.tag : tagHeute(),
       d = new Date(e * 864e5),
       doy = (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;
-    el.querySelector('.gg-bl-heute').style.left = (NAMEN + B.X(doy, U.W)).toFixed(1) + 'px';
+    el.querySelector('.gg-bl-heute').style.left = (U.N + B.X(doy, U.W)).toFixed(1) + 'px';
     if (U.frisch) {
       const z = el.querySelector('.gg-bl-z.neu');
       if (z) r.scrollTop = Math.max(0, z.offsetTop - r.clientHeight / 2);
@@ -365,7 +367,7 @@ export const GGBLUETE = (() => {
     const m = U.wunsch || U.fest;
     s.hidden = !m;
     if (m) {
-      s.style.left = (NAMEN + ((m - 1) / 12) * U.W).toFixed(1) + 'px';
+      s.style.left = (U.N + ((m - 1) / 12) * U.W).toFixed(1) + 'px';
       s.style.width = (U.W / 12).toFixed(1) + 'px';
     }
   }

@@ -77,10 +77,12 @@ export const GPKALENDER = (() => {
   const frost = v => (v < 0 ? '−' : '') + (Number.isInteger(Math.abs(v)) ? String(Math.abs(v)) : M.de(Math.abs(v), 1));
   function schuetzen(eintraege, m) {
     if (m !== 10 && m !== 11) return [];
-    const by = new Map();
+    const by = new Map(),
+      ort = typeof window !== 'undefined' && window.STANDORT && window.STANDORT.klima(),
+      winter = ort && ort.tmin < 0 ? ort.tmin : -15; // the coldest night of a usual winter here
     for (const e of eintraege || []) {
       const p = e && e.p;
-      if (!p || p.form === 'einjaehrig' || typeof p.frosthaerte_c !== 'number' || p.frosthaerte_c <= -15) continue;
+      if (!p || p.form === 'einjaehrig' || typeof p.frosthaerte_c !== 'number' || p.frosthaerte_c <= winter) continue;
       byName(by, p, 'hält nur ' + frost(p.frosthaerte_c) + ' °C aus');
     }
     return zeilen(by);

@@ -78,8 +78,10 @@ test('no step is too high or too short for a foot, and every way ends on the gro
       // (as deep as the norm asks of a stair in a house, 23 cm; before a single step there is level ground enough, however short its stone; steps that stand free before a wall are counted from there)
       w.stufen.forEach((q, i) => {
         const v = w.stufen[i - 1];
-        if (v && v.dir === q.dir && !v.frei === !q.frei)
-          assert.ok(q.s - v.s > 0.225, `${wo}: ${(q.s - v.s).toFixed(2)} deep`);
+        if (!v || v.dir !== q.dir) return;
+        // (stones that stand free before a wall count from there)
+        const l = !v.frei === !q.frei ? q.s - v.s : Math.hypot(q.x - v.x, q.y - v.y);
+        assert.ok(l > 0.245, `${wo}: ${l.toFixed(2)} deep`);
       });
       assert.ok(!w.eng, `${wo}: too steep`);
       for (const d of w.haengt) assert.ok(Math.abs(d) < 0.08, `${wo}: ends ${d.toFixed(2)} off the ground`);
@@ -98,7 +100,7 @@ test('what has to stand level stays level: no way beside it lies on it, no bank 
           if (wege.some(v => v.R.an(x, y) > -0.3 && v.stufen.some(t => !t.frei && Math.hypot(t.x - x, t.y - y) < 1.6))) continue; // prettier-ignore
           assert.ok(Math.abs(K.hoehe(x, y) - w.stand(x, y)) < 0.03, `${n}/${id} at ${x.toFixed(1)} ${y.toFixed(1)}: ${(K.hoehe(x, y) - w.stand(x, y)).toFixed(2)}`); // prettier-ignore
         }
-      // a way that only passes by does not lie on it
+      // a way that only passes by does not lie on it; one that comes in askew is as high as the place from where its first side touches it
       for (const v of wege) {
         const ort = FORMENWEG.ort(v.L),
           lang = GBFORM.laenge(v.L),
@@ -110,8 +112,9 @@ test('what has to stand level stays level: no way beside it lies on it, no bank 
           if ([-1, -0.5, 0, 0.5, 1].some(d => drauf(Math.max(0, Math.min(lang, s + d))))) continue;
           const { x, y, u } = ort(s);
           for (const q of [-1, 1]) {
-            const t = (q * v.b) / 2;
-            assert.ok(w.R.an(x - u[1] * t, y + u[0] * t) < 0.08, `${n}/${id}: a way over the edge of a place at ${x.toFixed(1)} ${y.toFixed(1)}`); // prettier-ignore
+            const t = (q * v.b) / 2,
+              kante = Math.abs(K.hoehe(x - u[1] * t * 0.9, y + u[0] * t * 0.9) - K.hoehe(x, y));
+            assert.ok(w.R.an(x - u[1] * t, y + u[0] * t) < 0.08 || kante < 0.03, `${n}/${id}: the edge of a place, ${kante.toFixed(2)} high, in a way at ${x.toFixed(1)} ${y.toFixed(1)}`); // prettier-ignore
           }
         }
       }

@@ -51,6 +51,12 @@ test('a handful is enough: chives, a few berries, three tomatoes, one apple', ()
     [{ apfel: 0.16 }, /Äpfeln|Apfel/],
     [{ minze: 0.035 }, /Pfefferminztee/],
     [{ kuerbis: 1.3 }, /Kürbissuppe/],
+    [{ gurke: 0.32 }, /Gurkensalat/],
+    [{ radieschen: 0.13 }, /Radieschenbrot/],
+    [{ 'rote-bete': 0.36 }, /Rote-Bete-Suppe/],
+    [{ esskastanie: 0.2 }, /Geröstete Esskastanien/],
+    [{ blutpflaume: 0.4 }, /Blutpflaumenkuchen/],
+    [{ basilikum: 0.025 }, /Kräuterbutter/],
   ]) {
     const L = R.vorschlaege(korb(o), { h: 13 });
     assert.ok(L.length >= 1 && L.length <= 3, JSON.stringify(o));
@@ -100,6 +106,7 @@ test('nothing that must not be eaten raw is offered raw', () => {
     'vogelbeere',
     'schlehe',
     'farnspitzen',
+    'esskastanie',
   ])
     for (const v of R.vorschlaege(korb({ [s]: 0.5, salat: 0.3 }), { h: 13 }, 9))
       if (['salat', 'brot', 'quark', 'roh'].includes(v.art)) assert.ok(!v.g.S.includes(s), v.name + ' with ' + s);

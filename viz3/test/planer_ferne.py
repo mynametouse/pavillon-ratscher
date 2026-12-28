@@ -48,7 +48,7 @@ def seite(b, tot=False, halt=None, see=False):
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); return ctx, pg, G
 # the first picture of the far land has to wait a sixth of a second at the graphics, as it does where the picture before is still being drawn
 BREMSE = """{ const a = WebGL2RenderingContext.prototype.texSubImage2D; let n = 0; WebGL2RenderingContext.prototype.texSubImage2D = function (...q) { const t = performance.now(), d = q[q.length - 1], r = a.apply(this, q);
-  if (d instanceof Uint8Array && d.length >= 1e6 && d.length === q[4] * q[5] * 4 && !n++) while (performance.now() - t < 160); return r; }; }"""
+  if (d instanceof Uint8Array && d.length >= 1e6 && d.length === q[4] * q[5] * 4 && n++ < 6) while (performance.now() - t < 160); return r; }; }"""
 def garten(pg, name):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')

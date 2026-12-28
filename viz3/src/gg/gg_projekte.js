@@ -185,6 +185,8 @@ export const GGPROJEKTE = (() => {
     const auf = einzeln.has(r.art + r.name);
     return `<span class="gg-projekte-g"><button type="button" class="gg-projekte-zahl" data-proj="einzeln" data-g="${esc(r.art + r.name)}" aria-expanded="${auf}" title="${auf ? 'Wieder in eine Zeile' : 'Jedes für sich zeigen'}">${mehr.length} ×</button>${knopf}</span>`;
   }
+  // (a level place, a path without steps: „0 €“ says less than what it takes)
+  const preis = r => (r.alles < 0.5 && r.std > 0 ? 'nur Arbeit' : eur(r.alles));
   function zeile(r, R, frisch, mehr, kl = '') {
     // garten-umbau2: a job of the rebuilding – the building is shown by a click on its name
     if (r.art === 'umbau')
@@ -192,14 +194,14 @@ export const GGPROJEKTE = (() => {
         `<li class="gg-projekte-z um st-${r.stand}" data-um="${esc(r.key)}:${esc(r.was)}"><button type="button" class="gg-projekte-n" data-zeig="bestand:${esc(r.key)}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
         chip(r.stand) +
         jahrKnoepfe(r.jahr, 'j') +
-        `<span class="gg-projekte-k" title="Material gekauft · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
+        `<span class="gg-projekte-k" title="Material gekauft · etwa ${r.std} Stunden Arbeit">${preis(r)}</span></li>`
       );
     if (r.art === 'bau')
       return (
         `<li class="gg-projekte-z st-${r.stand}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.id)}"` : `data-id="${r.id}"`}>${nameHtml(r, R, frisch, mehr)}` +
         chip(r.stand) +
         jahrKnoepfe(r.jahr, 'j') +
-        `<span class="gg-projekte-k" title="${GBPROJ.eigenes(r) ? `alles gekauft · mit eigenem Holz ${eur(r.eigen)}` : 'Material gekauft'} · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
+        `<span class="gg-projekte-k" title="${GBPROJ.eigenes(r) ? `alles gekauft · mit eigenem Holz ${eur(r.eigen)}` : 'Material gekauft'} · etwa ${r.std} Stunden Arbeit">${preis(r)}</span></li>`
       );
     return (
       `<li class="gg-projekte-z pf${r.fest ? ' fest' : ''}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.i)}"` : `data-i="${r.i}"`}>${nameHtml(r, R, frisch, mehr)}` +

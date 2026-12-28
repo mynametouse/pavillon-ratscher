@@ -2,6 +2,7 @@
 
 Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://mynametouse.github.io/pavillon-ratscher/planer/ und geht nur mit der Maus. Alles hier am 28.12. mit echten Klicks durchgegangen, Fenster 1280 × 631.
 **Am schnellsten:** eines der drei Beispiele anklicken. Es kommt zu deinen Gärten, nichts kann kaputtgehen, und „Rückgängig“ (Pfeil oben) nimmt jeden Schritt zurück.
+**Oder der Reihe nach:** auf der Startseite unter „Zum Ausprobieren“ die Karte „Was alles geht“ (`…/planer/alles.html`, im 3D-Garten auch im Menü). Jede Kachel öffnet einen Garten zum Ausprobieren gleich an der richtigen Stelle, unten steht, was zu klicken ist, und „Weiter“ führt durch alles. Ein Haken zeigt, was du schon angesehen hast.
 
 | Was | Wo man klickt | Was noch nicht geht |
 |---|---|---|
@@ -15,6 +16,9 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Stufen am Hang** | Beispiel „am Hang“ öffnen. **Von selbst:** links „Gärten“ → „Für dein Grundstück gezeichnet“ → Karte anklicken, die Wege haben Stufen, die Terrasse ein Geländer. **Im eigenen Weg:** links „Wege“ → Kiesweg quer durch den Hang zeichnen → anklicken → rechts „… Stufen anlegen“. **Einzeln:** links „Wege“ → „Boden formen“ → „Stufen aus Naturstein“. Rechts wählt man Stein, Beton oder Holz, Mauern, Geländer und Handlauf | Rampen für Rollstuhl und Rollator |
 | **Eigene Fotos** | oben „Werkzeuge“ → „Foto“ → ins gestrichelte Feld klicken, Bild wählen → im Plan zeigen, wo du standest → drei Ringe ziehen → „Fertig, vergleichen“ → Schieber | Fotos bleiben in diesem Browser, sie reisen nicht mit Link oder Datei |
 | **Pflanzen nach Klima und Boden** | links „Pflanzen“: oben steht, was hier wächst. „Boden prüfen“ stellt drei Fragen, „Nur was passt“ blendet den Rest aus. Eine Pflanze anklicken: Darunter steht, warum sie passt | |
+| **Für Kinder und rund ums Haus** | links „Dinge“ → „Spiel und Spaß“ oder „Haus und Werkzeug“ → Karte → in den Garten klicken: Trampolin, Rutsche, Pool, Wäschespinne, Mülltonnen, Fahrräder. Die Markise hängt an der Hauswand. Steht ein Spielgerät zu eng, sagt es der Haken oben | Preise sind geschätzt |
+| **Suchen** | im 3D-Garten oben links tippen, was fehlt: „Carport“, „Kirschbaum“, „Sonnenliege“; auf Englisch „letterbox“ oder „rain barrel“ | Slackline, Regenschirm, Vogelscheuche und Sonnenuhr gibt es noch nicht |
+| **Gemessene Höhen und Bodenart** | „Neuer Garten“, dritter Schritt: Bäume und Hecken mit gemessener Höhe, dazu Sand, Lehm oder Ton | Höhen nur in Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen, sonst geschätzt |
 | **Abend und Jahreszeit** | oben auf die Uhr („Mo 1.6. · 17:10“) | |
 | **Herumgehen** | oben „Genießen“, oder unten „Zu Fuß“ | |
 | **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
@@ -23,4 +27,5 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Datei öffnen** | Startseite oben rechts „Garten-Datei öffnen“, oder die Datei auf die Seite ziehen | |
 | **Englisch** | Startseite „English“; im 3D-Garten Menü (drei Striche) → „English“ | Stimmen sprechen deutsch |
 | **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |
-| **Zurück zu deinem Garten** | „Zurück zu Falkos Garten“ oben auf der Startseite und im Menü, wenn du aus deinem Garten kommst | |
+| **Einfache Ansicht** | im 3D-Garten Menü → „Einstellungen“ → „Grafik“ → „Einfache Ansicht“. Für langsame Rechner; stürzt die Grafik beim Laden ab, kommt sie von selbst | |
+| **Zurück zu deinem Garten** | wenn du aus deinem Garten kommst: „Ratscher“ ist die erste Karte unter „Meine Gärten“, dazu „Zurück zu Falkos Garten“ im Menü | |

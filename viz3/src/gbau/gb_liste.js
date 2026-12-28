@@ -208,6 +208,8 @@ export const GBLISTE = (() => {
         ['Kompost', 35, false],
         ['Saatgut', 2.5, false],
         ['Stauden', 3.5, false],
+        ['Sandthymian', 3.5, false],
+        ['Thymian und Blauschwingel', 3.5, false],
         ['Rindenmulch', 4.5, true],
         ['Natursteinplatten', 55, false],
         ['Splittbett', 9, false],
@@ -290,11 +292,22 @@ export const GBLISTE = (() => {
         ['Dränagekies', 58, false],
         ['Filtervlies', 2, false],
         ['Dränrohr', 4, false],
+        // (soil that comes or goes by lorry costs something, estimated: docs/planer/formen.md; what is dug in the own garden stays free)
+        ['Füllboden anliefern', 18, false],
+        ['Boden abfahren', 40, false],
         ['Füllboden', 0, false],
         ['Noppenbahn', 6, false],
         ['Gabionenkörbe', 58, false],
         ['Gabionensteine', 62, false],
         ['Blockstufen Naturstein', 48, false],
+        // (steps, railings and handrails where a way climbs: grund/formen)
+        ['Blockstufen Beton', 95, false],
+        ['Eichenbalken 16', 36, true],
+        ['Eichenbohlen 4', 14, true],
+        ['Geländer aus Stahl', 190, false],
+        ['Geländer aus Lärche', 75, true],
+        ['Handlauf aus Stahl', 95, false],
+        ['Handlauf aus Lärche', 38, true],
         ['Pfostenträger', 9, false],
         ['Findlinge', 85, false],
         ['Mutterboden', 0, false],
@@ -389,62 +402,99 @@ export const GBLISTE = (() => {
   // garden of the planner, grund/grund_ort.js) – there the list is what one buys. S: summe(), a draft's or a year's sums
   const eigenes = S =>
     S.eigen < S.alles && !(typeof window !== 'undefined' && window.SITE && window.SITE.eigenHolz === false);
-  // the text of the timber and material list of all buildings (copy, download, print)
-  function text(items, o = {}) {
-    const L = ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''];
-    let tot = { m3: 0, rund: 0, alles: 0, eigen: 0 };
-    for (const it of items) {
-      const B = it.B,
-        R = rows(B),
-        S = summe(B),
-        f = B.facts;
-      L.push(
-        f.linie
-          ? `${f.name}: ${de(f.lang || B.o.w)} m lang, ${de(B.o.h, 2)} m hoch` // natur-linien: f.lang – the way along a curve
-          : B.foot && B.foot.form && f.flaeche // natur-wege: a free form
-            ? `${f.name}: ${f.lang ? de(f.lang) + ' m lang, ' + de(f.breit) + ' m breit, ' : ''}${de(f.grund)} m²`
-            : f.flaeche
-              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
-              : f.klein
-                ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
-                : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+  // „1.440 €“
+  const geld = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
+  // one thing: its line of measures and the rows of what it takes. L: [thing], or areas, ways and hedges of one kind (planer-pruefer): what they take together
+  function einzeln(L, o) {
+    const B = L.length > 1 ? { ...L[0], list: L.flatMap(q => q.list) } : L[0],
+      R = rows(B),
+      S = L.map(summe).reduce((a, b) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] + b[k]]))),
+      f = B.facts,
+      lae = GBBDAT.balken(B.o) > 1, // natur-budget
+      sum = k => L.reduce((s, q) => s + (q.facts[k] || 0), 0),
+      grund = f.linie ? 0 : sum('grund'),
+      von = (F, n, e) => {
+        const [a, b] = [Math.min(...F), Math.max(...F)].map(v => de(v, n));
+        return a === b ? a + e : `${a} bis ${b}${e}`;
+      },
+      kopf =
+        L.length > 1
+          ? `${L.length} × ${f.name}: zusammen ${f.linie || f.lang ? `${de(L.reduce((s, q) => s + (q.facts.lang || q.o.w), 0))} m lang` : `${de(grund)} m², einzeln ${von(L.map(q => q.facts.grund), 1, ' m²')}`}${f.linie ? `, ${von(L.map(q => q.o.h), 2, ' m')} hoch` : f.lang ? `, ${de(grund)} m²` : ''}` // prettier-ignore
+          : f.linie
+            ? `${f.name}: ${de(f.lang || B.o.w)} m lang, ${de(B.o.h, 2)} m hoch` // natur-linien: f.lang – the way along a curve
+            : B.foot && B.foot.form && f.flaeche // natur-wege: a free form
+              ? `${f.name}: ${f.lang ? de(f.lang) + ' m lang, ' + de(f.breit) + ' m breit, ' : ''}${de(f.grund)} m²`
+              : f.flaeche
+                ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
+                : f.klein
+                  ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+                  : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`,
+      Z = [];
+    if (R.holz.length) Z.push(`  Konstruktionsholz${lae ? ' aus Lärche' : ''} (Querschnitt in cm, Länge in m)`);
+    let kat = '';
+    for (const r of R.holz) {
+      // (planer-pruefer: that a thing of the garden is one for the garden needs no word)
+      if (r.kat !== kat && !(f.klein && r.kat === 'Garten' && !kat)) Z.push('  ' + r.kat);
+      kat = r.kat;
+      Z.push(
+        `    ${String(r.n).padStart(3)} × ${r.bez} ${de(r.q[0], r.q[0] % 1 ? 1 : 0)}/${de(r.q[1], r.q[1] % 1 ? 1 : 0)}, ${de(r.len, 2)} m  (${de(r.lfm)} lfm)`
       );
-      const lae = GBBDAT.balken(B.o) > 1; // natur-budget
-      if (R.holz.length) L.push(`  Konstruktionsholz${lae ? ' aus Lärche' : ''} (Querschnitt in cm, Länge in m)`);
-      let kat = '';
-      for (const r of R.holz) {
-        if (r.kat !== kat) L.push('  ' + (kat = r.kat));
-        L.push(
-          `    ${String(r.n).padStart(3)} × ${r.bez} ${de(r.q[0], r.q[0] % 1 ? 1 : 0)}/${de(r.q[1], r.q[1] % 1 ? 1 : 0)}, ${de(r.len, 2)} m  (${de(r.lfm)} lfm)`
-        );
-      }
-      if (R.fl.length) L.push('  Flächen, Bauteile, Zubehör');
-      for (const r of R.fl)
-        L.push(
-          `    ${r.kat}: ${r.bez} – ${r.einheit === 'Stück' || r.einheit === 'Satz' ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`
-        );
-      L.push(
+    }
+    if (R.fl.length && !f.flaeche) Z.push('  Flächen, Bauteile, Zubehör');
+    for (const r of R.fl) {
+      const topf = /^Stauden im/.test(r.bez),
+        arten = topf && o.bett ? o.bett(L) : ''; // (which kinds of them: gbau/gb_einkauf.js)
+      Z.push(
+        `    ${f.klein && r.kat === 'Garten' ? '' : r.kat + ': '}${r.bez} – ${r.einheit === 'Stück' || r.einheit === 'Satz' ? Math.round(r.m2) : de(r.m2)} ${r.einheit}${topf && grund > 0.5 ? `, etwa ${Math.max(1, Math.round(r.m2 / grund))} je m²` : ''}`,
+        ...(arten ? ['      ' + arten] : [])
+      );
+    }
+    if (S.m3 >= 0.005)
+      Z.push(
         `  Holz gesamt: ${de(S.kant, 2)} m³ Kantholz + ${de(S.bretter, 2)} m³ Bretter = ${de(S.m3, 2)} m³ Schnittholz`
       );
+    return { kopf, L: Z, S, f };
+  }
+  // the text of the timber and material list of all buildings (copy, download, print)
+  // items: [{ B, nr }]   nr: its number in the plan (gbau/gb_massblatt.js; many beds of one kind have one: they are one entry then)   o: { datum, zusammen, bett, nummern: name the numbers }
+  function text(items, o = {}) {
+    const L = o.ohneKopf ? [] : ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''],
+      tot = { m3: 0, rund: 0, alles: 0, eigen: 0 },
+      G = new Map(),
+      // planer-pruefer: four raised beds alike are one entry with „4 ×“ before it
+      M = new Map();
+    if (o.zusammen) L.push(o.zusammen, '', 'Einzeln, Stück für Stück', ''); // (gbau/gb_einkauf.js: everything together, by the shop)
+    for (const it of items) {
+      const k = it.nr != null && (it.B.facts.flaeche || it.B.facts.linie) ? it.nr : it;
+      G.has(k) ? G.get(k).B.push(it.B) : G.set(k, { nr: it.nr, B: [it.B] });
+    }
+    for (const { nr, B } of o.nummern ? [...G.values()].sort((a, b) => a.nr - b.nr) : G.values()) {
+      const e = einzeln(B, o),
+        k = [e.kopf, ...e.L, e.S.alles].join('\n');
+      M.has(k) ? M.get(k).n++ : M.set(k, Object.assign(e, { n: 1, nr: new Set() }));
+      M.get(k).nr.add(nr);
+      for (const f of ['m3', 'rund', 'alles', 'eigen']) tot[f] += e.S[f];
+    }
+    for (const { kopf, L: Z, S, f, n, nr } of M.values()) {
+      const je = v => (n > 1 ? `${n} × ${geld(v)} = ${geld(n * v)}` : geld(v));
+      L.push((o.nummern ? `Nr. ${[...nr].join(', ')} · ` : '') + (n > 1 ? `${n} × ${kopf} (Mengen für ein Stück)` : kopf), ...Z); // prettier-ignore
       if (eigenes(S)) {
         L.push(
           `  Aus eigenem Holz: rund ${de(S.rund)} Festmeter Rundholz (Faustwert: 55 % Ausbeute an der Blockbandsäge)`
         );
         L.push(
-          `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (${f.klein ? 'Zubehör, Schrauben' : 'Dach, Glas, Türen, Fundament, Schrauben'})`
+          `  Kosten grob: alles gekauft etwa ${je(S.alles)}; mit eigenem Holz etwa ${je(S.eigen)} (${f.klein ? 'Zubehör, Schrauben' : 'Dach, Glas, Türen, Fundament, Schrauben'})`
         );
-      } else L.push(`  Kosten grob: etwa ${S.alles} €`);
+      } else L.push(`  Kosten grob: etwa ${je(S.alles)}`);
       L.push('');
-      tot.m3 += S.m3;
-      tot.rund += S.rund;
-      tot.alles += S.alles;
-      tot.eigen += S.eigen;
     }
     if (items.length > 1) {
       L.push(
         eigenes(tot)
-          ? `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz (rund ${de(tot.rund)} Festmeter Rundholz); etwa ${tot.alles} € gekauft, etwa ${tot.eigen} € mit eigenem Holz.`
-          : `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz, etwa ${tot.alles} €.`
+          ? `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz (rund ${de(tot.rund)} Festmeter Rundholz); etwa ${geld(tot.alles)} gekauft, etwa ${geld(tot.eigen)} mit eigenem Holz.`
+          : tot.m3 >= 0.005
+            ? `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz, etwa ${geld(tot.alles)}.`
+            : `Zusammen: etwa ${geld(tot.alles)}.`
       );
       L.push('');
     }
@@ -453,5 +503,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, eigenes, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
+  return { rows, summe, eigenes, text, PREIS, de, geld, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();

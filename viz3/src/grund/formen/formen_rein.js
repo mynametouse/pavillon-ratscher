@@ -385,6 +385,7 @@ export const FORMENREIN = (() => {
     auf.unshift(...anfang.map(() => auf[0]));
     Q.push(...ende);
     auf.push(...ende.map(() => auf[auf.length - 1]));
+    schraeg(Q, auf, E.b, DS, vor);
     const { frei, zu, schnitt, eng } = davor(Q, auf, E.b, DS, vor),
       // so much earlier than drawn it begins now
       vorn = anfang.length * DS,
@@ -622,6 +623,39 @@ export const FORMENREIN = (() => {
     W.kasten = weiter(B, r + 0.05);
     return W;
   }
+  // where a way comes in askew one of its sides lies on the level place before its middle does. From there on it is as high as the place over its whole width, or the edge of the
+  // place, a wall even, would run across half of it. Only as far as there is room left for the steps before it
+  function schraeg(Q, auf, b, DS, vor) {
+    const n = Q.length,
+      mitte = auf.slice(),
+      seite = (j, W) => {
+        const [a, c] = [Q[max(0, j - 2)], Q[min(n - 1, j + 2)]],
+          l = hypot(c[0] - a[0], c[1] - a[1]) || 1,
+          t = (b / 2 - 0.02) / l,
+          [nx, ny] = [-(c[1] - a[1]) * t, (c[0] - a[0]) * t];
+        return W.R.an(Q[j][0] + nx, Q[j][1] + ny) > 0.03 || W.R.an(Q[j][0] - nx, Q[j][1] - ny) > 0.03;
+      };
+    for (const v of [1, -1])
+      for (let i = 0; i < n; i++) {
+        const W = mitte[i];
+        if (!W || W.art !== 'eben' || !Q[i - v] || mitte[i - v]) continue;
+        // (a way that turns in at last has run along the edge before that)
+        let m = 0;
+        for (let k = 1; k * DS < 2.5 && Q[i - v * k] && !auf[i - v * k]; k++) if (seite(i - v * k, W)) m = k;
+        const z = W.stand(...Q[i]),
+          // (to what comes next, or down to the land and to its end)
+          platz = k => {
+            let trifft = false,
+              g = i - v * (k + 1),
+              d = 0;
+            for (; Q[g] && !auf[g]; g -= v) if (abs(vor(...Q[g]) - z) <= 0.45 * (d += DS)) trifft = true;
+            const ziel = auf[g] ? auf[g].stand(...Q[g]) : d ? vor(...Q[g + v]) : z;
+            return (!!auf[g] || trifft) && abs(ziel - z) <= 0.45 * d;
+          };
+        while (m > 1 && !platz(m)) m = floor(m * 0.7);
+        if (m > 1) for (let k = 1; k <= m; k++) auf[i - v * k] = W;
+      }
+  }
   // two level places so near each other that no stair finds room between them: it stands on the lower one, straight before the wall of the upper, which is its topmost step. Where the
   // lower one is too small the stair is cut into the upper: that one then counts as land as far as the stair needs it (auf changes). The same before the wall that holds the land
   // above a place dug into the slope, when the way comes down over that land from near by → { frei, zu: [[s0, s1] …] here the way itself does nothing to the ground, schnitt: here it is cut into a place, eng }
@@ -651,7 +685,8 @@ export const FORMENREIN = (() => {
         [zA, zB] = [z(A, ja), z(B, jb)],
         H = abs(zA - zB),
         l = (jb - ja) * DS;
-      if (H < 0.08 || H <= FORMENWEG.MASS.STEIL * l) continue;
+      // (from place to place it leads straight up the land as long as its steps are 17 cm high and 29 deep: better than to dig a stair down to the lower one)
+      if (H < 0.08 || H <= (land ? FORMENWEG.MASS.STEIL : 0.59) * l) continue;
       const [O, T, jo, jt] = zA > zB ? [A, B, ja, jb] : [B, A, jb, ja],
         r = [Q[jt][0] - Q[jo][0], Q[jt][1] - Q[jo][1]];
       if (eben(T) && T.W.berg === 'mauer' && !(eben(O) && O.W.tal === 'mauer')) {
@@ -1280,11 +1315,29 @@ export const FORMENREIN = (() => {
 
   // ---------------- a level place for a thing that stands on a slope ----------------
   // half a metre wider than its foot { hx, hy }, as high as the ground there is on the average; null where the ground falls by less than a hand's breadth
-  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6 } = {}) {
+  // (what was drawn with an outline of its own, a pond, a terrace, is judged by that: the corners of the box round it are none of its business, and neither is
+  // the ground under the house it touches, haeuser)
+  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6, haeuser = [] } = {}) {
     const [a, b] = [hx + saum, hy + saum].map(v => Math.round(v * 100) / 100),
       f = { p: [[-a, -b, 1], [a, -b, 1], [a, b, 1], [-a, b, 1]], zu: true }, // prettier-ignore
-      Z = GBFORM.welt(it, dicht([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]], 0.4)).map(q => grund(q[0], q[1])), // prettier-ignore
-      fall = max(...Z) - min(...Z);
+      eigen = it.o && it.o.f && it.o.f.zu && GBFORM.ok(it.o.f, 'flaeche'),
+      Z = GBFORM.welt(
+        it,
+        dicht(
+          eigen
+            ? GBFORM.kurve(eigen.p, true, 0.4)
+            : [
+                [-hx, -hy],
+                [hx, -hy],
+                [hx, hy],
+                [-hx, hy],
+              ],
+          0.4
+        )
+      ) // prettier-ignore
+        .filter(q => !haeuser.some(H => GBFORM.drin(H, q[0], q[1]) || Math.abs(GBFORM.abstand(H, q[0], q[1])) < 0.15))
+        .map(q => grund(q[0], q[1])),
+      fall = Z.length ? max(...Z) - min(...Z) : 0;
     if (!(fall >= ab)) return null;
     const { x, y, az = 0 } = it;
     return {

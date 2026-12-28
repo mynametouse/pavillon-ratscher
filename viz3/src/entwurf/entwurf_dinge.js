@@ -534,6 +534,8 @@ export const ENTDINGE = (() => {
       if (nah[0].d < 0.5) return ohne;
       const z = nah.find(k => k.d < nah[0].d + 2.5 && frei(q.p, k.p));
       if (z) return [...ohne, neuerWeg(stein, [q.p, z.p], breit)];
+      const um = rundum(e, q.p, nah, frei, D.L.typ);
+      if (um) return [...ohne, neuerWeg(stein, um, breit)];
     }
     if (w < 0) return L;
     const P = mitte(L[w]),
@@ -560,6 +562,28 @@ export const ENTDINGE = (() => {
         ((Math.max(...hoch) - Math.min(...hoch)) * D.L.typ.hang < 0.4 &&
           !stufen.some(f => GBFORM.kurve(W, false, 0.25).some(p => GBFORM.abstand(f.P, p[0], p[1]) > -breit / 2 - 0.35))); // prettier-ignore
     return sauber && W.slice(1).every((p, i) => i >= n || frei(W[i], p)) ? [...ohne, neuerWeg(fest ? stein : L[w], W, breit)] : ohne; // prettier-ignore
+  }
+  // no straight line from p to one of the places at the edge of a corner's paving (nah: [{ p }]): once round what stands before it, the shortest such way → [p, bend, end] | null
+  function rundum(e, p, nah, frei, typ) {
+    const l = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+      g = (typ.bergab * Math.PI) / 180,
+      tal = q => (q[0] * Math.sin(g) + q[1] * Math.cos(g)) * typ.hang,
+      W = [];
+    for (let r = e.r - 0.4; r > 1; r -= 0.7)
+      for (let i = 0; i < 24; i++) {
+        const m = [e.x + r * Math.sin((i * Math.PI) / 12), e.y + r * Math.cos((i * Math.PI) / 12)];
+        if (l(p, m) < 0.8 || !frei(p, m)) continue;
+        const Z = nah.map(k => ({ z: k.p, d: l(m, k.p) })).sort((a, b) => a.d - b.d); // prettier-ignore
+        for (const { z, d } of Z.slice(0, 6)) W.push({ W: [p, m, z], l: l(p, m) + d });
+      }
+    // (on a slope it gets its steps, but it does not go down to climb up again)
+    const gut = q => {
+      const [a, m, z] = q.W.map(tal),
+        K = GBFORM.kurve(q.W, false, 0.15);
+      return m > Math.min(a, z) - 0.2 && m < Math.max(a, z) + 0.2 && K.every((o, i) => !i || frei(K[i - 1], o));
+    };
+    const z = W.sort((a, b) => a.l - b.l).find(gut);
+    return z && z.l < 2 * e.r + 2 ? z.W : null;
   }
   // where a way of the garden meets the round place of a corner → { p: at the way's edge, az: heading from there to its middle }
   function einmuendung(D, e) {
