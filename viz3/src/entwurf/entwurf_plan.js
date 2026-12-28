@@ -223,7 +223,8 @@ export const ENTPLAN = (() => {
     // the open middle: lawn or meadow, joined to the terrace
     function mitte() {
       if (!K.mitte) return null;
-      const soll = clamp(m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1), 12, K.mitte.max || 280),
+      // (lawn is the most work of all: who has little time gets less of it, and more meadow)
+      const soll = clamp(m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1) * (W.pflege < 2 && K.mitte.art !== 'wiese' ? 0.62 : 1), 12, K.mitte.max || 280),
         ohneT = besetzt(0.05),
         E = maske(k => G[k] && L.frei[k] && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
         // (where the garden is long, something has to lie behind it: a room one walks to)
@@ -491,16 +492,18 @@ export const ENTPLAN = (() => {
         });
       },
       kueche() {
-        const m2 = W.gemuese;
+        const m2 = W.gemuese,
+          eng = t.garten < 190;
         if (!m2) return null;
+        // (where it is tight, two raised beds do: they need a metre and a half)
         return setze('kueche', {
           art: 'kueche',
-          name: 'Küchengarten',
-          w: [2.4, 12],
-          d: [2.4, 12],
-          m2: [Math.min(m2 * 0.55, 14), m2 * 1.15],
-          rand: 0.9,
-          abst: 0.9,
+          name: eng && m2 < 11 ? 'Hochbeete' : 'Küchengarten',
+          w: [eng ? 1.4 : 2.4, 12],
+          d: [eng ? 1.4 : 2.4, 12],
+          m2: [eng ? 2.8 : Math.min(m2 * 0.55, 14), m2 * 1.15],
+          rand: eng ? 0.4 : 0.9,
+          abst: eng ? 0.45 : 0.9,
           weich: true,
           fein: true,
           wert: q => {
@@ -520,12 +523,12 @@ export const ENTPLAN = (() => {
           rund: true,
           quer: true,
           fein: true,
-          r: [1.6, 2.4],
-          w: [3, 5],
-          d: [3, 5],
-          m2: [9, 22],
-          rand: 1.2,
-          abst: 0.8,
+          r: t.garten < 190 ? [1.1, 1.6] : [1.6, 2.4],
+          w: t.garten < 190 ? [1.9, 3.2] : [3, 5],
+          d: t.garten < 190 ? [1.9, 3.2] : [3, 5],
+          m2: t.garten < 190 ? [3.6, 9] : [9, 22],
+          rand: t.garten < 190 ? 0.5 : 1.2,
+          abst: t.garten < 190 ? 0.45 : 0.8,
           wert: q => {
             const d = weg0(q);
             return d > 22 || !feld(sicht, q.m[0], q.m[1]) ? 0 : 0.42 * glocke(d, 7, 7) + 0.2 * glocke(mittel(L.sonne, q), 6, 4) + 0.2 * clamp(1 - Math.abs(q.m[0] - tm[0]) / 16, 0, 1) + 0.1 * (q.m2 / 22) + 0.08 * seite(q); // prettier-ignore
@@ -895,8 +898,17 @@ export const ENTPLAN = (() => {
     // ---------------- all together ----------------
     const symm = form === 'achse' && achsenGarten();
     if (!symm) mitte();
-    for (const id of K.raeume || ['ziel', 'kueche', 'hof', 'spiel', 'wasser', 'feuer', 'haeuschen']) if (!raum[id] && SETZE[id]) SETZE[id]();
+    // what somebody asked for chooses its place first, the big things before the small ones; an arbour is a seat already, and takes the place of one
+    const F = W.fest || {},
+      zuerst = [F.haus && 'haeuschen', F.haus && W.haus === 'pavillon' ? null : 'ziel', F.gemuese && 'kueche', F.wasser && 'wasser', F.spiel && 'spiel', F.feuer && 'feuer'].filter(Boolean), // prettier-ignore
+      folge = [...(zuerst.length > 1 ? zuerst : []), ...(K.raeume || ['ziel', 'kueche', 'hof', 'spiel', 'wasser', 'feuer', 'haeuschen'])];
+    for (const id of folge) if (!raum[id] && SETZE[id] && !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)) SETZE[id](); // prettier-ignore
     for (const e of W.ecken || []) ecke(e);
+    // no room for a fire of its own: a bowl stands by the seat
+    if (W.feuer && !raum.feuer && raum.ziel && feld(L.dH, raum.ziel.m[0], raum.ziel.m[1]) > 3.5) {
+      raum.ziel.feuerschale = true;
+      raum.ziel.grund += ' Für einen eigenen Feuerplatz ist es zu eng, eine Feuerschale steht hier.';
+    }
     fuelle();
     // ways: first the one people walk every day, then the others; they branch off what is there
     const klein = t.garten < 160;

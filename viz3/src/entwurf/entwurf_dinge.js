@@ -88,6 +88,8 @@ export const ENTDINGE = (() => {
       rund = eins('tischrund');
     if (bank) moebel('sz-gartenbank', bank.x, bank.y, bank.az, 1.6, 0.6, 'ent-ziel');
     if (rund) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75);
+    const glut = eins('feuerschale');
+    if (glut) moebel('feuerschale', glut.x, glut.y, 0, 0.8, 0.8, 'ent-ziel', 0.5);
     const feuer = eins('feuerstelle');
     if (feuer) stelle('feuerstelle', feuer.x, feuer.y, 0, { w: 2.6, d: 2.6 }, 'ent-feuer');
     const sand = eins('sandkasten'),

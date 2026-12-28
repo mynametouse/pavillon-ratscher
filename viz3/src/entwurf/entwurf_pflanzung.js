@@ -77,6 +77,7 @@ export const ENTPFLANZ = (() => {
               k = R.zelle(l[0], l[1]);
             if (k < 0 || art[k] || L.bau[k] || L.hart[k] || L.wasser[k] || L.dH[k] < 0.9) return false;
             if (gate && weit(l, gate) < 2.2) return false;
+            if ((L.blick || []).some(b => weit(l, b) < 4)) return false;
             if (steht[k] < 1.2 && L.dG[k] < 2) return false;
             return true;
           });
@@ -90,7 +91,7 @@ export const ENTPFLANZ = (() => {
                 return k >= 0 && L.gebiet[k] === L.vorn;
               }).length > S.length / 2, // prettier-ignore
               P = glatt(S, 0.18);
-            D.hecken.push({ art: vorn && artH !== 'beeren' ? 'schnitt' : artH, L: P, dicht: S, b: vorn ? Math.min(breit, 0.8) : breit, h: vorn ? 0.9 : artH === 'beeren' ? 1.5 : 1.8, vorn, farbe: artH === 'wild' ? '#5c8a4c' : artH === 'beeren' ? '#6d9153' : '#4f7a45' }); // prettier-ignore
+            D.hecken.push({ art: vorn && artH !== 'beeren' ? 'schnitt' : artH, L: P, dicht: S, b: vorn ? Math.min(breit, 0.8) : breit, h: vorn ? 0.9 : artH === 'beeren' ? 1.5 : Math.min(1.8, W.hecke || 1.6), vorn, farbe: artH === 'wild' ? '#5c8a4c' : artH === 'beeren' ? '#6d9153' : '#4f7a45' }); // prettier-ignore
             const Z = R.linie(S, (vorn ? Math.min(breit, 0.8) : breit) + 0.1);
             for (let k = 0; k < R.n; k++) if (Z[k] && !art[k]) heck[k] = 1;
           }
@@ -107,7 +108,7 @@ export const ENTPFLANZ = (() => {
     const rest = maske(k => D.rest[k] && !heck[k] && !(L.dG[k] < 0.55 && !schmal)),
       offen = R.weite(maske(k => art[k] > 0)),
       halb = R.weite(rest.map(v => 1 - v)),
-      bandS = [0.9, 1.4, 2][clamp(W.pflege || 2, 1, 3) - 1];
+      bandS = [0.55, 1.3, 2][clamp(W.pflege || 2, 1, 3) - 1];
     // ---------------- trees: the roof ----------------
     const sued = L.lat < 0 ? 0 : 180,
       baeume = (L.site.trees || []).map(t => ({ m: R.lok(t[0], t[1]), r: t[2], alt: true })),
@@ -214,7 +215,7 @@ export const ENTPFLANZ = (() => {
     const klasse = new Uint8Array(R.n); // 1 perennials 2 shrubs, + 2 where it is shady
     for (let k = 0; k < R.n; k++) {
       if (!rest[k]) continue;
-      const nah = offen[k] <= bandS || halb[k] < 0.45 || L.dH[k] < 1.1;
+      const nah = offen[k] <= bandS || halb[k] < 0.35 || (L.dH[k] < 1.1 && W.pflege > 1);
       klasse[k] = (nah ? 1 : 2) + (L.sonne[k] < 5 ? 2 : 0);
     }
     // little pieces go to their neighbours
@@ -411,7 +412,8 @@ export const ENTPFLANZ = (() => {
         f = [Math.sin(g * RAD), Math.cos(g * RAD)],
         r = Math.min(ziel.w, ziel.d) / 2;
       ding('bank', [ziel.m[0] - f[0] * (r - 0.45), ziel.m[1] - f[1] * (r - 0.45)], Math.min(1.7, r * 1.3), 0.5, g, '#8a6240');
-      rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
+      if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
+      else rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
     if (raum.feuer) {
       const m = raum.feuer.m;

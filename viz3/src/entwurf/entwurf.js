@@ -55,6 +55,14 @@ export const ENTWURF = (() => {
       D.guete = ENTGUETE.miss(D);
       if (!best || D.guete.punkte > best.guete.punkte) best = D;
     }
+    // a wish that found no room: the open middle gives way, step by step, until it does
+    if (best && !o.variante && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1))
+      for (const v of [{ mitte: 0.66 }, { mitte: 0.66, spiegel: true }, { mitte: 0.48, rand: 0.8 }, { mitte: 0.34, rand: 0.7, spiegel: true }, { mitte: 0.2, rand: 0.6 }]) { // prettier-ignore
+        const D = ENTPLAN.entwirf(L, K, W, v);
+        D.guete = ENTGUETE.miss(D);
+        if (D.guete.punkte > best.guete.punkte) best = D;
+        if (best.guete.teile.every(t => t.id !== 'wunsch' || t.wert === 1)) break;
+      }
     if (!best) return null;
     ENTPFLANZ.pflanze(best, o);
     ENTPFLANZ.richte(best);
