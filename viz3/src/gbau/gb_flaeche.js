@@ -769,7 +769,7 @@ export const GBFLAECHE = (() => {
       out.push([
         'tipp',
         'platz',
-        `${B.facts.name} ${de(A)} m²: ${A < 7 ? 'reicht für zwei Stühle und einen kleinen Tisch' : A < 13 ? 'reicht für einen Tisch mit vier Stühlen' : 'reicht für eine lange Tafel'}.`,
+        `${B.facts.name} ${de(A)} m²: ${A < 3 ? 'reicht für eine Bank' : A < 8.5 ? 'reicht für zwei Stühle und einen kleinen Tisch' : A < 13 ? 'reicht für einen Tisch mit vier Stühlen' : 'reicht für eine lange Tafel'}.`,
         o.belag === 'holz'
           ? 'Die Dielen zuerst überstehen lassen, dann die Rundung anzeichnen und mit der Stichsäge schneiden; außen herum eine dünne Bohle biegen (einsägen oder wässern). Darunter Schotter, damit das Holz trocknet.'
           : 'Erst Tisch und Stühle hinstellen und mit einem Schlauch oder Sand umlegen, was sich gut anfühlt; dann ausheben. 2 % Gefälle vom Haus weg, 15 cm Schotter darunter, kein Beton: Der Regen versickert.',
