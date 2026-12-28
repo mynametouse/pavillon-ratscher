@@ -333,7 +333,12 @@
 "Deine Wünsche": "Your wishes",
 "Nicht untergebracht: {namen}.": "No room found for: {namen}.",
 "Alles dabei, was du dir gewünscht hast.": "Everything you wished for is included.",
-"„{name}“ hat hier keinen guten Platz gefunden.": "There was no good spot here for “{name}”.",
+"Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen, fünf Meter vom Haus und nicht unter Bäumen.": "There is no room here for a permanent fire area. A fire bowl can stand on the lawn for an evening, five metres from the house and not under trees.",
+"Für ein Gemüsebeet fehlt hier ein Platz mit genug Sonne.": "There is no spot here with enough sun for a vegetable bed.",
+"Für einen Spielplatz in Sichtweite der Terrasse ist es hier zu eng.": "There is no room here for a play area within sight of the terrace.",
+"Für einen Teich fehlt hier ein sonniger Platz mit Abstand zu Haus und Bäumen.": "There is no sunny spot here for a pond, clear of the house and trees.",
+"Für ein Gartenhaus mit Abstand zur Grenze ist es hier zu eng.": "There is no room here for a garden house that keeps its distance from the boundary.",
+"Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.": "An open fire would be too close to the house, trees and neighbours here.",
 "Arbeit": "Work",
 "Geschätzt eine Stunde in der Woche von April bis Oktober.": "An estimated one hour a week from April to October.",
 "Geschätzt {h} Stunden in der Woche von April bis Oktober.": "An estimated {h} hours a week from April to October.",
@@ -416,5 +421,7 @@
 "Himbeere": "Raspberry",
 "Jostabeere": "Jostaberry",
 "Bank in der Abendsonne": "Bench in the evening sun",
-"Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.": "Terrace and seating area are in the shade in the evening; here the sun still shines for about {n} hours."
+"Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.": "Terrace and seating area are in the shade in the evening; here the sun still shines for about {n} hours.",
+"Miniteich": "Mini pond",
+"Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.": "With small children there is no open water here. A bubbling stone without a basin is fine with them, too."
 }

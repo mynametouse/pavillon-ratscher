@@ -905,7 +905,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
     if (raum.spiel) {
       // sand at one end, the swing at the other – where there is no room to swing, only sand
       const f = raum.spiel,
-        q = f.quer ? 45 : 0,
+        q = f.quer ? -45 : 0, // (the slanted raster is turned against the clock)
         lang = f.r ? 2 * f.r : Math.max(f.w, f.d),
         a = (f.r ? 0 : f.w >= f.d ? 90 : 0) + q,
         sw = clamp(Math.min(f.w, f.d) - 1, 1.2, 2),
@@ -926,12 +926,12 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
           for (const a of [-0.6, 0, 0.6]) {
             const k = R.zelle(m[0] + a * vy + b * vx, m[1] - a * vx + b * vy),
               was = k >= 0 && D.art[k] ? D.flaechen[D.art[k] - 1].art : '';
-            if (k >= 0 && L.innen[k] && !L.bau[k] && !L.wasser[k] && !L.stamm[k] && L.dG[k] > 0.7 && !['platz', 'hof', 'kueche', 'terrasse', 'wasser'].includes(was)) n++; // prettier-ignore
+            if (k >= 0 && L.innen[k] && !L.bau[k] && !L.wasser[k] && !L.stamm[k] && L.dG[k] > 0.6 && !['platz', 'hof', 'kueche', 'terrasse', 'wasser', 'weg'].includes(was)) n++; // prettier-ignore
           }
         return n / 18;
       };
       let gut = null;
-      for (const g of [a, a + 180])
+      for (const g of f.r ? [0, 45, 90, 135, 180, 225, 270, 315] : [a, a + 180])
         for (const k of [sw, 1.6, 1.4])
           for (const ein of [0, 0.2, 0.4]) {
             const e = [Math.sin(g * RAD), Math.cos(g * RAD)],
@@ -940,7 +940,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
             if (k > sw || s + w < k / 2 + 1.45) continue;
             const S = [f.m[0] - e[0] * s, f.m[1] - e[1] * s],
               W = [f.m[0] + e[0] * w, f.m[1] + e[1] * w],
-              da = Math.min(drauf(W, 2.4, 2, g + 90), drauf(S, k, k, q)),
+              da = Math.min(drauf(W, 2.4, 2, g + 90), drauf(S, k, k, f.r ? g : q)),
               frei = luft(W, g + 90);
             if (da < 0.92 || frei < 0.85) continue;
             const wert = da + frei + 0.1 * k - 0.05 * ein;
@@ -949,7 +949,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       // (a swing that finds no room of its own stays away; the sand is what small children need)
       f.schaukel = !!gut;
       if (gut) {
-        ding('sandkasten', gut.S, gut.k, gut.k, q, '#efdca2');
+        ding('sandkasten', gut.S, gut.k, gut.k, f.r ? gut.g : q, '#efdca2');
         ding('schaukel', gut.W, 2.4, 1.8, gut.g, '#b0573c');
       } else ding('sandkasten', f.m, sw, sw, q, '#efdca2');
     }

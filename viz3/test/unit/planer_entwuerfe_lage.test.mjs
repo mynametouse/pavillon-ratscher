@@ -98,6 +98,72 @@ test('level ground under a place on a slope: larger all round, square where the 
     );
   }
 });
+test('a terrace on a slope ends on the height of the door it lies before; a door on another side says nothing', () => {
+  const site0 = ideenOrt(grundstueck('steil')),
+    hoehe = ENTWLAGE.hoehe(site0),
+    // a terrace of 4 by 3 metres on free ground, and a door right at its edge or twelve metres off
+    frei = p => Math.min(GBFORM.abstand(site0.boundary, ...p), ...site0.buildings.map(b => -GBFORM.abstand(b.foot, ...p))), // prettier-ignore
+    K = GBFORM.kasten(site0.boundary);
+  let m = [0, 0];
+  for (let x = K[0]; x < K[1]; x++) for (let y = K[2]; y < K[3]; y++) if (frei([x, y]) > frei(m)) m = [x, y];
+  const e = GBFORM.legen([[-2, -1.5], [2, -1.5], [2, 1.5], [-2, 1.5]].map(p => [m[0] + p[0], m[1] + p[1], 1]), { zu: true, az: 90 }), // prettier-ignore
+    I = [{ typ: 'platz-frei', x: e.x, y: e.y, az: e.az, o: e.o, st: 'terrasse' }],
+    mit = doors => ENTWHANG.ebenen(I, { ...site0, doors }, GBIDEEN.bau),
+    hoch = E => ENTWHANG.mit(E, hoehe)(...m);
+  // before it, a little up the slope: its steps end on the terrace
+  const vor = [m[0] + 1.2, m[1] + 2.2],
+    E1 = mit([{ key: 'haus1', x: vor[0], y: vor[1] + 1, ax: vor[0], ay: vor[1] }]);
+  assert.ok(Math.abs(hoch(E1) - hoehe(...vor)) < 0.12, `${hoch(E1)} at the door ${hoehe(...vor)}`);
+  // on the other side of the house: as much is cut as filled
+  const weg = K[0] + 1 > m[0] - 12 ? [m[0] + 12, m[1] + 8] : [m[0] - 12, m[1] - 8],
+    E2 = mit([{ key: 'haus1', x: weg[0], y: weg[1], ax: weg[0], ay: weg[1] }]);
+  assert.equal(E2[0].o.stufe, 'aus');
+  assert.ok(Math.abs(hoch(E2) - hoehe(...m)) < 0.2, `${hoch(E2)} on ground of ${hoehe(...m)}`);
+});
+test('two places that meet on a slope lie on one height', () => {
+  const site = ideenOrt(grundstueck('steil')),
+    hoehe = ENTWLAGE.hoehe(site),
+    frei = p => Math.min(GBFORM.abstand(site.boundary, ...p), ...site.buildings.map(b => -GBFORM.abstand(b.foot, ...p))), // prettier-ignore
+    K = GBFORM.kasten(site.boundary);
+  let m = [0, 0];
+  for (let x = K[0]; x < K[1]; x++) for (let y = K[2]; y < K[3]; y++) if (frei([x, y]) > frei(m)) m = [x, y];
+  // a terrace and a pond below it, wall to wall
+  const teil = (typ, st, y0, y1) => {
+      const e = GBFORM.legen([[-1.6, y0], [1.6, y0], [1.6, y1], [-1.6, y1]].map(p => [m[0] + p[0], m[1] + p[1], 1]), { zu: true, az: 90 }); // prettier-ignore
+      return { typ, x: e.x, y: e.y, az: e.az, o: e.o, st };
+    },
+    I = [teil('platz-frei', 'sitz', 0, 3.4), teil('teich-frei', 'wasser', -2.4, -0.05)],
+    h = ENTWHANG.mit(ENTWHANG.ebenen(I, site, GBIDEEN.bau), hoehe),
+    a = h(m[0], m[1] + 1.7),
+    b = h(m[0], m[1] - 1.2);
+  assert.ok(Math.abs(hoehe(m[0], m[1] + 1.7) - hoehe(m[0], m[1] - 1.2)) > 0.3, 'the ground falls between them');
+  assert.ok(Math.abs(a - b) < 0.05, `${a.toFixed(2)} and ${b.toFixed(2)}`);
+});
+test('a level area beside the border ends before it, with room for its wall', () => {
+  const site = ideenOrt(grundstueck('steil')),
+    bd = site.boundary;
+  let n = 0;
+  bd.forEach((a, i) => {
+    const b = bd[(i + 1) % bd.length],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 9) return;
+    // two and a half metres square, half a metre from the middle of this side
+    const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      z = GBFORM.drin(bd, (a[0] + b[0]) / 2 - u[1] * 0.3, (a[1] + b[1]) / 2 + u[0] * 0.3) ? 1 : -1,
+      p = (s, t) => [(a[0] + b[0]) / 2 + u[0] * s - u[1] * t * z, (a[1] + b[1]) / 2 + u[1] * s + u[0] * t * z, 1],
+      e = GBFORM.legen([p(-1.25, 0.5), p(1.25, 0.5), p(1.25, 3), p(-1.25, 3)], { zu: true, az: 90 });
+    for (const q of ENTWHANG.ebenen(
+      [{ typ: 'platz-frei', x: e.x, y: e.y, az: e.az, o: e.o, st: 'sitz' }],
+      site,
+      GBIDEEN.bau
+    )) {
+      const U = GBFORM.welt(q, GBFORM.umriss(q.o.f));
+      n++;
+      for (const v of U) assert.ok(GBFORM.abstand(bd, v[0], v[1]) > 0.25, `side ${i}: ${GBFORM.abstand(bd, v[0], v[1]).toFixed(2)} m`); // prettier-ignore
+    }
+  });
+  assert.ok(n >= 2, `${n} sides`);
+});
 test('the check knows the whole of a way that turns a corner, and the old bench of the scenes as a seat', () => {
   const site = { ...ideenOrt(grundstueck('reihe')), boundary: [[-20, -20], [20, -20], [20, 20], [-20, 20]], buildings: [], doors: [], belag: [], wege: [{ L: [[-5, -5], [5, -5], [5, 5]], b: 4 }] }, // prettier-ignore
     e = GBFORM.legen([[1, -7, 1], [6.8, -7, 1], [6.8, -6.5, 1], [1, -6.5, 1]], { zu: true, az: 90 }), // prettier-ignore

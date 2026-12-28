@@ -23,9 +23,11 @@ export const ENTEIN = (() => {
       def: null,
       check: w => !!w && w.v === 1 && !!w.antworten && !!w.info,
     }),
+    // what the engine can ask and this page cannot do yet: today's ways stay in the picture, so nobody is asked whether they may go
+    OHNE = ['bestand'],
     esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     zahl = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }),
-    eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €',
+    eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + '\u00a0€',
     neu = () => window.GG && GG.neu && GG.neu();
   const S = {
     site: null, // the plot the cards are drawn for …
@@ -42,7 +44,10 @@ export const ENTEIN = (() => {
   };
   const wunsch = () => {
     const w = SAVE.get(WUNSCH);
-    return w ? { antworten: w.antworten, info: w.info } : { antworten: {}, info: {} };
+    if (!w) return { antworten: {}, info: {} };
+    const antworten = { ...w.antworten };
+    for (const id of OHNE) delete antworten[id];
+    return { antworten, info: w.info };
   };
   const gesagt = w => [...Object.values(w.antworten), ...Object.values(w.info)].some(v => (Array.isArray(v) ? v.length : v)); // prettier-ignore
 
@@ -114,7 +119,8 @@ export const ENTEIN = (() => {
         id: 'entwurf-' + id,
         name: k.name,
         bild: `<img class="gg-ideen-skizze" src="${k.url}" alt="" decoding="async">`,
-        zeile: S.wird === id ? 'wird angelegt …' : (k.preis ? eur(k.preis) + ' · ' : '') + zahl(k.stunden) + ' h/Woche',
+        zeile:
+          S.wird === id ? 'wird angelegt …' : (k.preis ? eur(k.preis) + ' · ' : '') + zahl(k.stunden) + '\u00a0h/Woche',
         text: `${k.warum} ${k.satz}`,
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
@@ -192,6 +198,7 @@ export const ENTEIN = (() => {
         zeig,
         ...wunsch(),
         ...ENTWMOTOR.haken(site, GPLAN.data && GPLAN.data.db),
+        ohne: OHNE,
         merke: w => SAVE.set(WUNSCH, { v: 1, ...w }),
         // (the window covers everything: the 3D picture rests behind it, the gardens are there five to ten times sooner)
         offen: an => bild && (bild.hidden = an),

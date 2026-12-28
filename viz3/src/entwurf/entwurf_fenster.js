@@ -2,7 +2,7 @@
 // Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …, die man sich als Vorschlag anschauen kann … fertige Ecken … Fragen beantworten und Zusatzinfos geben“.
 // One window for all three: on the left what the plot says and what one can tell it, on the right the gardens, each drawn on the plot's own measures; one click opens a garden,
 // says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
-//   ENTFENSTER.oeffne({ site, el, T, zeig, abstand, darf, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
+//   ENTFENSTER.oeffne({ site, el, T, zeig, abstand, darf, antworten, info, legen(D), merke({ antworten, info }), ohne }) → { zu(), S }
 //     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     offen(an): true as it opens, false as it closes – it covers everything, so whoever draws a 3D picture behind it can rest that
 //     zeig: the window opens with this garden, the id of an idea or a design (that one as it is)     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
 import { ENTWURF } from './entwurf.js';
@@ -124,7 +124,7 @@ export const ENTFENSTER = (() => {
     // ---- the left side ----
     function zeigLinks() {
       const oben = links.scrollTop,
-        F = ENTFRAGEN.FRAGEN;
+        F = ENTFRAGEN.FRAGEN.filter(f => !(o.ohne || []).includes(f.id));
       const namen = f => {
         const a = S.antworten[f.id];
         if (a === undefined) return `<i>${T('offen')}</i>`;

@@ -93,3 +93,6 @@ p { margin: 0 0 10px }
   .schritte button span { display: none }
   .schritte [aria-current] span { display: inline }
 }
+
+/* the gardens drawn for this plot: what one costs and asks for stands on two lines where one is too short */
+.gg-card .gg-bild:has(> img[src^="blob:"]) ~ small { white-space: normal }

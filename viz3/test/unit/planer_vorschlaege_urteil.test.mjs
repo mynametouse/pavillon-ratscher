@@ -338,3 +338,34 @@ test('the fence for a dog stands on the plot and leaves no gap but the gate', ()
     });
   }
 });
+test('a swing has two metres free before and behind it and never goes over the sand', () => {
+  for (const [nr, id] of [
+    [2, 'klar'],
+    [5, 'ernte'],
+    [8, 'diagonal'],
+    ['hof', 'kreise'],
+    ['steil', 'klar'],
+  ]) {
+    const site = ort(grundstueck(nr)),
+      I = ENTWMOTOR.idee(mit(site, { wer: ['kinder'], wofuer: ['spiel'] }, id), site),
+      s = I.items.find(it => it.typ === 'schaukel'),
+      sand = I.items.find(it => it.typ === 'sandkasten'),
+      wo = `${nr} ${id}`;
+    assert.ok(s && sand, `${wo}: sand and a swing`);
+    const g = (s.az * Math.PI) / 180,
+      vor = [-Math.cos(g), Math.sin(g)], // (az: where the width of a thing points)
+      hart = I.items
+        .filter(it => /^(platz|teich|weg)-frei$/.test(it.typ))
+        .map(it => GBFORM.welt(it, GBFORM.umriss(it.o.f)));
+    for (const t of [-2.8, -2, -1.2, 1.2, 2, 2.8]) {
+      const p = [s.x + vor[0] * t, s.y + vor[1] * t];
+      assert.ok(GBFORM.abstand(site.boundary, p[0], p[1]) > 0.4, `${wo}: ${t} m from the swing is the border`);
+      assert.ok(!site.buildings.some(b => GBFORM.drin(b.foot, p[0], p[1])), `${wo}: ${t} m from the swing is a house`);
+      assert.ok(!hart.some(P => GBFORM.drin(P, p[0], p[1])), `${wo}: ${t} m from the swing is paving or water`);
+    }
+    // the sand lies beside the swing, along its beam
+    assert.ok(Math.abs((sand.x - s.x) * vor[0] + (sand.y - s.y) * vor[1]) < 0.3, `${wo}: the sand is before the swing`);
+    assert.ok(Math.hypot(sand.x - s.x, sand.y - s.y) > 1.2 + sand.o.w / 2, `${wo}: the sand is under the swing`);
+    assert.deepEqual(einwaende(I, site), [], wo);
+  }
+});
