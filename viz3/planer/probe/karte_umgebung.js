@@ -1,5 +1,5 @@
-// probe: services about the surroundings that do not answer computers in data centres. In what form do they answer a browser at home? Asked are public parks, each a few times.
-//   …/planer/probe/karte_umgebung.html            all          ?nur=bfn,nw   only these
+// probe: services about the surroundings that do not answer computers in data centres. In what form do they answer a browser at home? Asked are public parks and squares, each a few times.
+//   …/planer/probe/karte_umgebung.html            all          ?nur=bfn,nw   only these          ?nur=plan   the development plans of eight states
 // Every line says what came back, so that the planner can be built for it without guessing. The result stands in window.PROBE_ERGEBNIS (viz3/test/planer_karte_umgebung.py). docs/planer/karte.md
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { T } from '../../src/grund/grund_text.js';
@@ -107,27 +107,63 @@ const WMS = url => ({
     return `${A.kurz}; ${/image/.test(A.typ) ? await farben(A.b) : sagt(A.text()).slice(0, 200)}`;
   },
 });
-const WFS = url => ({
+// what may be done with it, in the service's own words
+const nutzung = X => einmal([...alle(X, 'Fees'), ...alle(X, 'AccessConstraints')].map(e => eine(e.textContent)).filter(Boolean)).join(' / ').slice(0, 260) || '?'; // prettier-ignore
+// one thing in GML, every leaf of it: a plan keeps its papers three levels deep. Its outline is only counted
+function blaetter(ding) {
+  const L = [];
+  (function geh(e, weg) {
+    for (const c of e.children) {
+      if (/\/gml/.test(c.namespaceURI) && !/^(name|identifier|description)$/.test(c.localName)) continue;
+      const n = [...weg, c.localName];
+      if (c.firstElementChild) geh(c, n);
+      else L.push(n.slice(-2).join('/') + '=' + (eine(c.textContent).slice(0, 110) || c.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '')); // prettier-ignore
+    }
+  })(ding, []);
+  return L.filter(s => !s.endsWith('=')).join(' | ');
+}
+const anfang = K => (Array.isArray(K[0]) ? anfang(K[0]) : K.slice(0, 2).join(' ')),
+  ohneLeere = o => Object.fromEntries(Object.entries(o || {}).filter(e => e[1] != null && e[1] !== ''));
+function dinge(A) {
+  const t = A.text();
+  if (t.trim()[0] === '{') {
+    const j = JSON.parse(t),
+      f = (j.features || [])[0],
+      g = f && f.geometry;
+    return `${A.kurz}; gefunden ${j.numberMatched ?? '?'}, JSON ${(j.features || []).length} Flächen; ${g ? `${g.type} ab ${anfang(g.coordinates)}; ` : ''}${JSON.stringify(f ? ohneLeere(f.properties) : j).slice(0, 1100)}`; // prettier-ignore
+  }
+  const X = xml(t),
+    f = [...alle(X, 'member'), ...alle(X, 'featureMember')].map(m => m.firstElementChild).filter(Boolean),
+    P = [...alle(X, 'posList'), ...alle(X, 'coordinates')].map(e => eine(e.textContent).split(/[ ,]/));
+  return `${A.kurz}; gefunden ${X.documentElement.getAttribute('numberMatched')}, geliefert ${f.length}, ${P.reduce((n, L) => n + L.length / 2, 0)} Punkte ab ${(P[0] || []).slice(0, 2).join(' ')}; ${f.length ? blaetter(f[0]).slice(0, 1400) : sagt(t).slice(0, 200)}`; // prettier-ignore
+}
+const WFS = (url, zone = 32) => ({
   was: async () => {
     const A = await hol(url + q({ SERVICE: 'WFS', REQUEST: 'GetCapabilities', VERSION: '2.0.0' })),
       X = xml(A.text()),
       op = alle(X, 'Operation').find(e => e.getAttribute('name') === 'GetFeature'),
       form = op ? alle(op, 'Parameter').filter(e => /outputFormat/i.test(e.getAttribute('name'))).flatMap(e => alle(e, 'Value').map(v => v.textContent)) : []; // prettier-ignore
-    return `${A.kurz}; ${alle(X, 'FeatureType').map(e => kind(e, 'Name') + ' ' + kind(e, 'DefaultCRS').split(':').pop()).join(' | ')}; Formate ${form.join(', ')}; höchstens ${alle(X, 'Constraint').filter(e => e.getAttribute('name') === 'CountDefault').map(e => eine(e.textContent)).join()}`; // prettier-ignore
+    return `${A.kurz}; ${alle(X, 'FeatureType').map(e => [kind(e, 'Name'), kind(e, 'Title')].filter((s, i, L) => s && L.indexOf(s) === i).join('=') + ' ' + kind(e, 'DefaultCRS').split(':').pop()).join(' | ').slice(0, 1800)}; Formate ${form.join(', ')}; höchstens ${alle(X, 'Constraint').filter(e => e.getAttribute('name') === 'CountDefault').map(e => eine(e.textContent)).join()}; Nutzung ${nutzung(X)}`; // prettier-ignore
   },
-  hol: async (typ, ort, mehr = {}) => {
-    const K = utm(ort, 60, 32),
-      crs = 'urn:ogc:def:crs:EPSG::25832',
-      A = await hol(url + q({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typ, SRSNAME: crs, BBOX: [...K, crs].join(), COUNT: 5, ...mehr })), // prettier-ignore
-      t = A.text();
-    if (t.trim()[0] === '{') {
-      const j = JSON.parse(t);
-      return `${A.kurz}; JSON ${(j.features || []).length} Flächen; ${JSON.stringify(((j.features || [])[0] || {}).properties || j).slice(0, 500)}`;
-    }
-    const X = xml(t),
-      f = [...alle(X, 'member'), ...alle(X, 'featureMember')].map(m => m.firstElementChild).filter(Boolean),
-      zahlen = alle(X, 'posList').reduce((n, e) => n + eine(e.textContent).split(' ').length / 2, 0);
-    return `${A.kurz}; gefunden ${(X.documentElement || {}).getAttribute ? X.documentElement.getAttribute('numberMatched') : '?'}, geliefert ${f.length}, ${zahlen} Punkte; ${f.length ? [...f[0].children].filter(c => !c.firstElementChild).map(c => c.localName + '=' + eine(c.textContent).slice(0, 60)).join(' | ') : sagt(t).slice(0, 200)}`; // prettier-ignore
+  hol: async (typ, ort, mehr = {}, r = 60) => {
+    const K = utm(ort, r, zone),
+      crs = 'urn:ogc:def:crs:EPSG::258' + zone;
+    return dinge(await hol(url + q({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typ, SRSNAME: crs, BBOX: [...K, crs].join(), COUNT: 5, ...mehr }))); // prettier-ignore
+  },
+});
+// the newer way to ask for the same (OGC API – Features): collections, and in them pages of JSON
+const SEITEN = url => ({
+  was: async () => {
+    const A = await hol(url + '/collections?f=json'),
+      j = JSON.parse(A.text()),
+      C = j.collections || [],
+      L = [...(j.links || []), ...C.flatMap(c => c.links || [])].filter(l => l.rel === 'license').map(l => l.href);
+    return `${A.kurz}; ${C.map(c => c.id + '=' + c.title).join(' | ').slice(0, 1200)}; Nutzung ${einmal(L).join(' ') || '?'}`; // prettier-ignore
+  },
+  hol: async (id, ort, mehr, r) => {
+    const o = { lat: ort[0], lon: ort[1] },
+      K = [...GRUNDGEO.grad(o, -r, -r), ...GRUNDGEO.grad(o, r, r)].map(v => v.toFixed(5));
+    return dinge(await hol(`${url}/collections/${id}/items?` + q({ f: 'json', limit: 2, bbox: K.join() })));
   },
 });
 const REST = url => ({
@@ -224,8 +260,29 @@ const bilder = (vorn, S, ort) => {
 };
 function ebene(t) {
   const L = ((/Ebenen (.*?); Auskunft/.exec(t) || [])[1] || '').split(' | ').map(s => s.split('='));
-  return (L.find(([n, titel = n]) => /festgesetzt|zone/i.test(titel)) || L.find(([n, titel = n]) => /schwemmung|schutz/i.test(titel)) || L[0])[0]; // prettier-ignore
+  return (L.find(([n, titel = n]) => /bebauungspl/i.test(titel) && !/aufstellung|verfahren/i.test(titel)) || L.find(([n, titel = n]) => /festgesetzt|zone/i.test(titel)) || L.find(([n, titel = n]) => /schwemmung|schutz/i.test(titel)) || L[0])[0]; // prettier-ignore
 }
+// development plans: which of its types (collections) is the plan itself, what one says, and whether it speaks JSON
+const plaene = (wort, S, ort, r = 400, name = '') => {
+  let typ = '',
+    json = '';
+  // (a name says little: b_bp_fs; its title does: „Bebauungspläne, festgesetzt“)
+  const waehl = t => {
+    const N = ((/; (.*?); (?:Formate|Nutzung) /.exec(t) || [])[1] || '').split(' | ').map(s => [s.split(/[ =]/)[0], s.replace(/^[\w-]+:/, '')]), // prettier-ignore
+      nimm = (ja, nein = /^$/) => (N.find(([, s]) => ja.test(s) && !nein.test(s)) || [])[0],
+      NICHT = /verfahren|aufstellung|außer kraft|bereich/i;
+    typ = nimm(/^BP_Plan\b|^spatialplan\b/i) || nimm(/festgesetzt|festgestellt|verbindlich|rechtskr|in kraft/i, NICHT) || nimm(/b_?plan|bebauungspl/i, NICHT) || N[0][0]; // prettier-ignore
+    json = ((/Formate (.*?); höchstens/.exec(t) || [])[1] || '').split(', ').find(f => /json/i.test(f));
+    return t;
+  };
+  return [
+    [wort, () => S.was().then(waehl)],
+    [name + 'Plan', () => S.hol(typ, ort, {}, r).then(t => typ + ': ' + t)],
+    ...(wort === 'Sammlungen' ? [] : [[name + 'Plan als JSON', () => S.hol(typ, ort, { OUTPUTFORMAT: json || 'application/json', COUNT: 2 }, r)]]), // prettier-ignore
+  ];
+};
+const BWR = 'https://www.geoportal-raumordnung-bw.de/ows/services/org.1.',
+  LANDPLAN = land => T('Bebauungspläne in {land}', { land });
 const ST = 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_';
 const DIENSTE = {
   bfn: [
@@ -269,6 +326,32 @@ const DIENSTE = {
     T('Überschwemmungsgebiete in Bayern'),
     bilder('', WMS('https://www.lfu.bayern.de/gdi/wms/wasser/ueberschwemmungsgebiete?'), [48.1075, 11.557]),
   ],
+  'plan-bw': [
+    LANDPLAN('Baden-Württemberg'),
+    [
+      ['XPlanung', 'e1abbdc5-f886-406b-b3f7-64fe9152d024'],
+      ['AROK', '89ce64b3-5e63-440c-ae65-cbbe2f7a08c0'],
+    ].flatMap(([wort, nr]) => plaene(wort, WFS(BWR + nr + '_wfs?'), [48.785, 9.187], 400, wort + ' ')), // (Schlossgarten Stuttgart)
+  ],
+  'plan-rp': [LANDPLAN('Rheinland-Pfalz'), plaene('Sammlungen', SEITEN('https://www.geoportal.rlp.de/spatial-objects/557'), [50.0135, 8.26], 1000)], // prettier-ignore
+  'plan-nw': [LANDPLAN('Nordrhein-Westfalen'), plaene('Sammlungen', SEITEN('https://ogc-api.nrw.de/inspire-lu-bplan/v1'), [51.489, 7.508], 1500)], // prettier-ignore
+  'plan-bb': [LANDPLAN('Brandenburg'), plaene('WFS', WFS('https://plis-bb.de/plisproject/inspire/index.php/geoserver/bebauungsplaene_rechtswirksam_wfs/wfs?', 33), [52.3945, 13.0605])], // prettier-ignore
+  'plan-sh': [LANDPLAN('Schleswig-Holstein'), plaene('WFS', WFS('https://service.gdi-sh.de/WFS_SH_PLANUNG?'), [54.3225, 10.1345], 600)], // prettier-ignore
+  'plan-hh': [
+    LANDPLAN('Hamburg'),
+    [
+      ...plaene('Sammlungen', SEITEN('https://api.hamburg.de/datasets/v1/bebauungsplaene'), [53.5425, 10.0045], 300),
+      ...plaene('WFS', WFS('https://geodienste.hamburg.de/HH_WFS_Bebauungsplaene?'), [53.5425, 10.0045], 300, 'WFS '),
+    ],
+  ],
+  'plan-hb': [
+    LANDPLAN('Bremen'),
+    [
+      ...plaene('WFS', WFS('https://geodienste.bremen.de/wfs_bebauungsplaene_hb?'), [53.0975, 8.769]),
+      ...bilder('', WMS('https://geodienste.bremen.de/wms_bebauungsplaene_hb?'), [53.0975, 8.769]),
+    ],
+  ],
+  'plan-st': [LANDPLAN('Sachsen-Anhalt'), bilder('', WMS('https://geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU?'), [52.1395, 11.667])], // prettier-ignore
 };
 
 // ---------------- the page ----------------
@@ -289,7 +372,7 @@ document.body.append(
 knopf.onclick = () => navigator.clipboard.writeText(aus.text).then(() => (knopf.textContent = T('Kopiert')));
 await Promise.all(
   Object.entries(DIENSTE)
-    .filter(([d]) => !nur.length || nur.includes(d))
+    .filter(([d]) => !nur.length || nur.some(n => d === n || d.startsWith(n + '-')))
     .map(async ([d, [titel, SCHRITTE]]) => {
       const A = (aus[d] = {}),
         ul = E('ul');
