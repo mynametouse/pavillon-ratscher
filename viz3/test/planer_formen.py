@@ -5,7 +5,7 @@ import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-nur = sys.argv[2:] or ['hang', 'plan', 'l-form']
+nur = sys.argv[2:] or ['hang', 'plan', 'l-form', 'regal']
 OUT = lib.out('planer_formen'); ck = lib.Checks('planer_formen'); errs = []
 j = lambda v: json.dumps(v, ensure_ascii=False)
 # what stopped the test stands in the note on the run, too: its log cannot be fetched from everywhere
@@ -34,8 +34,8 @@ def auf(b, name):
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000); pg.evaluate(HILFE)
     print(name, 'loaded in', round(time.time() - t0, 1), 's'); return ctx, pg
 # waits until something is there – the check after it says whether it is right
-def da(pg, was, alle='raf'):
-    try: pg.wait_for_function(was, timeout=60000, polling=alle)
+def da(pg, was):
+    try: pg.wait_for_function(was, timeout=60000)
     except Exception: print('note not there after a minute:', was[:140], flush=True)
 def bild(pg, name, x, y):
     pg.evaluate(f"(() => {{ GBAU.select(null); GBAU.view('3d'); GG.ansicht('vogel', {{ x: {x}, y: {y}, sofort: true }}); }})()"); pg.wait_for_timeout(1500)
@@ -93,7 +93,7 @@ with lib.browser() as b:
         ck('loaded again the ground is shaped, the tree stands on it', w == [jetzt['z'][2], jetzt['baum'][2]], j([w, jetzt['z'][2], jetzt['baum'][2]]))
         ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
     if 'plan' in nur:
-        ctx, pg = auf(b, 'hang'); pg.evaluate("GG.ansicht('plan')"); da(pg, "(d => (d > 0 && d === PF.d) || ((PF.d = d), false))((document.querySelector('.gp-hoehen') || { innerHTML: '' }).innerHTML.length)", 1200)  # (the plan glides to its place first)
+        ctx, pg = auf(b, 'hang'); pg.evaluate("GG.ansicht('plan')"); da(pg, "document.querySelector('.gp-hoehen path')"); pg.evaluate("PF.linien = () => JSON.stringify(FORMENPLAN.linien().map(l => [l.z, l.P.length])); PF.vorher = PF.linien()")
         PLAN = "(() => { const g = document.querySelector('.gp-hoehen'), t = g ? [...g.querySelectorAll('text')].map(q => q.textContent) : []; return { linien: g ? g.querySelectorAll('path').length : 0, t, d: g ? g.innerHTML.length : 0, buch: [...document.querySelectorAll('.gp-schnittlinie text')].map(q => q.textContent) }; })()"
         p0 = pg.evaluate(PLAN)
         ck('the plan of a slope shows contour lines with their heights', p0['linien'] >= 2 and len(p0['t']) >= 3 and all(re.fullmatch(r'-?[0-9.]+(,[0-9]+)?', t) for t in p0['t']) and p0['buch'] == [], j(p0))
@@ -110,7 +110,7 @@ with lib.browser() as b:
         mu = pg.evaluate(f"GBAU.add('boden-mulde', -3, -18, {{ az: 0, o: {{ f: {RECHT(5, 3)}, h: 0.4 }} }})"); pg.evaluate(f'GBAU.select({mu})'); da(pg, "/Liter/.test((document.querySelector('#ggeig .gp-erd') || {}).innerText)"); w = pg.evaluate("document.querySelector('#ggeig .gp-erd')?.innerText || ''")
         ck('a hollow says how much water it holds and what roof that is', re.search(r'Liter', w) and re.search(r'm² Dach', w), w)
         kosten = pg.evaluate("(document.querySelector('#ggeig')?.innerText.match(/([\\d.]+) € gekauft/) || [0, '0'])[1]"); ck('soil that is carted away costs something', int(kosten.replace('.', '')) > 50, kosten)
-        pg.evaluate("GBAU.select(null); GBAU.clear()"); da(pg, f"(document.querySelector('.gp-hoehen') || {{ innerHTML: '' }}).innerHTML.length === {p0['d']}"); ck('all gone: the lines of the land again', pg.evaluate(PLAN)['d'] == p0['d'])
+        pg.evaluate("GBAU.select(null); GBAU.clear()"); da(pg, "PF.linien() === PF.vorher"); ck('all gone: the lines of the land again', pg.evaluate("PF.linien() === PF.vorher && PF.vorher.length > 20") and pg.evaluate(PLAN)['linien'] > 0)
         # a hut on the slope: one click makes its place level, it goes along with the hut and back
         hu = pg.evaluate("GBAU.add('laube', 7, -15, { az: 180, o: {} })"); pg.evaluate(f'GBAU.select({hu})'); da(pg, "document.querySelector('#ggeig [data-platz]')")
         ST = f"(() => {{ const p = GBAU.state.items.find(q => q.typ === 'boden-eben'), h = GBAU.state.items.find(q => q.id === {hu}), F = GB3D.LIVE.get({hu}).B.foot; return {{ knopf: document.querySelector('#ggeig [data-platz]') ? document.querySelector('#ggeig .gp-platz').innerText : '', platz: p ? [p.x, p.y, p.az] : null, fall: +(KERN.ground(h.x + 1, h.y + 1) - KERN.ground(h.x - 1, h.y - 1)).toFixed(3), steht: +(GB3D.LIVE.get({hu}).group.position.y - KERN.ground(h.x, h.y)).toFixed(3), sel: GBAU.ui.sel }}; }})()"
@@ -140,4 +140,31 @@ with lib.browser() as b:
         for _ in range(3): pg.evaluate('GBAU.undo()')
         z = pg.evaluate(mess); ck('three steps back everything stands as before', z == vor, j([z, vor]))
         ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
+    if 'regal' in nur:
+        # whatever there is to set: first the thing and then the ground under it, or the other way round – it stands the same way. (The page stands still meanwhile: nothing is drawn.)
+        ctx, pg = auf(b, 'hang'); r = pg.evaluate("""async () => { window.FREEZE = true; await GPLAN.loadData();
+          const takt = () => { for (let i = 0; i < 3; i++) GAME.step(0.05); }, erde = () => { GBAU.add('boden-eben', 5, -10.5, { az: 0, o: { f: FLAECHE } }); takt(); }, aus = [], pfl = [];
+          // how low its lowest corner lies over the ground and how high it goes, within three metres of where it was set
+          const mass = G => { let u = 1e9, o = -1e9; G.updateWorldMatrix(true, true); G.traverse(q => { const p = q.isMesh && q.visible && q.geometry.attributes.position; if (!p || !p.count) return; const s = Math.max(1, Math.floor(p.count / 150)), A = q.isInstancedMesh ? q.instanceMatrix.array : null;
+            for (let i = 0; i < (A ? q.count : 1); i++) { const m = A ? A.subarray(i * 16, i * 16 + 16) : q.matrixWorld.elements;
+              for (let k = 0; k < p.count; k += s) { const a = p.getX(k), b = p.getY(k), c = p.getZ(k), X = m[0] * a + m[4] * b + m[8] * c + m[12], Y = m[1] * a + m[5] * b + m[9] * c + m[13], Z = m[2] * a + m[6] * b + m[10] * c + m[14];
+                if (Math.hypot(X - 5, -Z + 13) < 3) { u = Math.min(u, Y - KERN.ground(X, -Z)); o = Math.max(o, Y); } } } }); return [u, o]; };
+          const gleich = (A, B) => A.every((v, i) => Math.abs(v - B[i]) < 0.011), rund = L => L.map(v => +v.toFixed(2));
+          const T = GBKAT.TYPEN.map(t => t.id).filter(t => !/^(boden-|huegel|teich|bach|pool|schwimm)/.test(t));
+          for (const t of T) { let i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); erde(); const A = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt();
+            erde(); i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); const B = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt(); if (!gleich(A, B)) aus.push([t, rund(A), rund(B)]); }
+          const L = GPLAN.data.db.list.map(p => p.id).filter((_, i) => i % 13 === 0), leer = GPLAN.plannedGet(), G = GPLAN.G3;
+          for (const id of L) { GPLAN.add(id, 5, -13); takt(); erde(); const A = mass(G.group); GBAU.clear(); GPLAN.plannedSet(leer); takt(); erde(); GPLAN.add(id, 5, -13); takt(); const B = mass(G.group); GBAU.clear(); GPLAN.plannedSet(leer); takt(); if (!gleich(A, B)) pfl.push([id, rund(A), rund(B)]); }
+          // the shade at the foot of what stands there today
+          const streu = () => { let m = null; GAME.scene.traverse(q => q.name === 'gbecht:heute' && (m = q)); const p = m.geometry.attributes.position, H = []; for (let k = 0; k < p.count; k++) if (Math.hypot(p.getX(k) - 5, -p.getZ(k) + 13) < 3.5) H.push(p.getY(k) - KERN.ground(p.getX(k), -p.getZ(k))); return [H.length, +Math.min(...H).toFixed(2), +Math.max(...H).toFixed(2)]; };
+          const s0 = streu(); erde(); await new Promise(r => setTimeout(r, 400)); const s1 = streu(); return { n: [T.length, L.length], aus, pfl, streu: [s0, s1] }; }""".replace('FLAECHE', RECHT(12, 7)))
+        ck(f"all {r['n'][0]} things of the shelf stand the same, set before the ground is shaped or after", r['n'][0] > 150 and not r['aus'], j(r['aus'][:6]))
+        ck(f"… and the plants of the plan ({r['n'][1]} of them)", r['n'][1] > 12 and not r['pfl'], j(r['pfl'][:6]))
+        ck('… and the shade under the tree that stands there', r['streu'][0][0] > 5 and r['streu'][1][0] > 5 and r['streu'][1][1] > -0.05 and r['streu'][1][2] < 0.35, j(r['streu']))
+        # pebbles, twigs and clover within a few steps of the eye (only with a graphics card): worked out before the ground was shaped, they are not left hanging in the air
+        r = pg.evaluate("""async () => { GBAU.clear(); GAME.setQuality('mittel'); const L = [], takte = async n => { for (let i = 0; i < n; i++) { GAME.step(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } };
+          const geh = async () => { GAME.go('garten'); Object.assign(GAME.P, { x: 5, y: -13, feet: KERN.ground(5, -13), yaw: 0 }); await takte(120); const g = NAH.mesh.geometry, A = g.attributes.nA, H = [];
+            for (let i = 0; i < g.instanceCount; i++) if (Math.hypot(A.getX(i) - 5, -A.getZ(i) + 13) < 2.5) H.push(A.getY(i) - KERN.ground(A.getX(i), -A.getZ(i))); L.push([H.length, +Math.min(...H).toFixed(2), +Math.max(...H).toFixed(2)]); };
+          await geh(); GBAU.view('3d'); await takte(5); GBAU.add('boden-eben', 5, -10.5, { az: 0, o: { f: FLAECHE } }); await takte(5); await geh(); return L; }""".replace('FLAECHE', RECHT(12, 7)))
+        ck('… and the pebbles and twigs near the eye', all(n > 50 and -0.05 < u and o < 0.1 for n, u, o in r), j(r)); ck.errors(errs, ['404']); ctx.close()
 ck.done()

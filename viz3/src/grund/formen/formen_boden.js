@@ -35,6 +35,7 @@ export const FORMEN = (() => {
     an = true,
     weg = null,
     KEY = '',
+    nr = 0,
     HAUS = '';
   const hoehe = (x, y) => (B ? B.hoehe(x, y) : land(x, y));
   Object.assign(GELAENDE, { hoehe, grund: land, netz: () => (NAH = netz0()) });
@@ -176,6 +177,7 @@ export const FORMEN = (() => {
       ].map(W => W.kasten);
     HAUS = haus;
     markDirty(true);
+    nr++;
     if (kasten.length) KERN.emit('boden:geformt', { kasten, vor: (x, y) => (B0 ? B0.hoehe(x, y) : land(x, y)) });
     return true;
   }
@@ -218,6 +220,10 @@ export const FORMEN = (() => {
     stand,
     werk,
     haeuser,
+    // how often the ground took another shape: who remembers heights asks for it (render/nah.js)
+    get nr() {
+      return nr;
+    },
     get K() {
       return K;
     },

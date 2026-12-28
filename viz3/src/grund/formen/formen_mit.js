@@ -86,6 +86,17 @@ export const FORMENMIT = (() => {
     SOCKEL.userData.noMerge = true;
     scene.add(SOCKEL);
   }
+  // what is laid on the land once and in one piece – the wet patch of a drip hose, a barrow on its wheels – is built anew: this happens at the start of gbau/gb_3d.js sync,
+  // and a thing without its key is taken down and set up again there
+  function geraete(K) {
+    for (const M of [window.ROBWASSERLEBEN, window.ROBKARRELEBEN])
+      for (const id of M ? M.DA.keys() : []) {
+        const L = window.GB3D.LIVE.get(id);
+        if (!L || !L.key || !drin(K, L.it.x, L.it.y, 1.6)) continue;
+        if (!L.own) window.GB3D.release(L.key);
+        L.key = '';
+      }
+  }
   function folge({ kasten, vor }) {
     for (const d of P.bestand) {
       if (d.typ === 'mauer' && trifft(d.linie, kasten)) HAEUSER.neu(d.id, d);
@@ -97,8 +108,13 @@ export const FORMENMIT = (() => {
     if (window.GBBEST && window.GBBEST.nachForm) window.GBBEST.nachForm(kasten);
     if (window.GBSTRAUCH && window.GBSTRAUCH.nachForm) window.GBSTRAUCH.nachForm(kasten);
     if (window.BAUMBODEN && window.BAUMBODEN.neu) window.BAUMBODEN.neu();
-    if (window.GP3D && window.GP3D.neu && window.GPLAN && window.GPLAN.plannedGet && window.GPLAN.plannedGet().length)
-      window.GP3D.neu();
+    // the plants of the plan are set again where the ground is now, and the shade at the foot of houses and trees is laid again
+    if (window.GPLAN && window.GPLAN.plannedGet().length) window.GPLAN.view3d();
+    if (window.GBECHT) {
+      window.GBECHT.heute();
+      window.GBECHT.pflanzen();
+    }
+    geraete(kasten);
     // the blades remember the heights of their corners
     const H = window.BWHALM;
     if (H && H.z && H.z.clear) {
