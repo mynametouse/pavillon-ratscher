@@ -3,13 +3,15 @@
 counts is what is left of it. On 28.12.2026 the ground of the planner – the program with the most in it – made the graphics driver of a new laptop run out of its stack, and the
 browser then gave no 3D at all. Since then planer_grafik keeps an eye on it.
     aktiv(text)      the lines that take part (the #if branches worked out)        groesse(text)   main() and every function it calls, in characters
-    LAUSCHER         for a page, before it loads: window.GLSL = [{ v, f }], the two texts of every program it makes"""
+    LAUSCHER         for a page, before it loads: window.GLSL = [{ v, f }], the two texts of every program it makes – and the page takes this machine for one with a graphics card,
+                     so they are the programs somebody's computer gets"""
 import re
 
 LAUSCHER = """(() => { const P = WebGL2RenderingContext.prototype, S = new WeakMap(), A = new WeakMap(), L = (window.GLSL = []), [s0, a0, l0] = [P.shaderSource, P.attachShader, P.linkProgram];
   P.shaderSource = function (s, t) { S.set(s, [this.getShaderParameter(s, this.SHADER_TYPE) === this.VERTEX_SHADER ? 'v' : 'f', t]); return s0.call(this, s, t); };
   P.attachShader = function (p, s) { const a = A.get(p) || {}, q = S.get(s); if (q) a[q[0]] = q[1]; A.set(p, a); return a0.call(this, p, s); };
-  P.linkProgram = function (p) { const a = A.get(p); if (a) L.push({ v: a.v, f: a.f }); return l0.call(this, p); }; })();"""
+  P.linkProgram = function (p) { const a = A.get(p); if (a) L.push({ v: a.v, f: a.f }); return l0.call(this, p); };
+  const g0 = P.getParameter; P.getParameter = function (p) { return p === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)' : g0.call(this, p); }; })();"""
 
 
 def aktiv(text, mit_define=False):
