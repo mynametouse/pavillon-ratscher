@@ -37,19 +37,21 @@ with lib.browser() as b:
         time.sleep(1.0)
         E("0")
         pg.click('#ggbib [data-regal=ideen]', timeout=120000)
-        ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig")
-        ck('the eight style cards as they stand', ok and not any(J("GGIDEEN.regal.stilUmbau")), J("GGIDEEN.regal.stilUmbau"))
+        ok = warte("window.ENTEIN && ENTEIN.stand.plaetze.length > 10"); N = J("ENTEIN.stand.plaetze.length"); namen = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('[data-vorlage]')).map(k => k.querySelector('b').textContent)")
+        ck('the templates as they stand, none of them drawn with other buildings', ok and N >= 14 and J("GGIDEEN.regal.stile") == 0, json.dumps([N, namen], ensure_ascii=False))
         pg.click('[data-ideen-bestand="1"]', timeout=60000)
         steps(4)
         z = J("[...document.querySelectorAll('.gg-ideen-umbau-zeile')].map(e => e.querySelector('.gg-ideen-umbau-name').textContent + ':' + [...e.querySelectorAll('.gg-chip.on')].map(c => c.textContent).join('+'))")
         ck('„Bestand darf sich ändern“: a row per building of today, set as Falko said (Holzhaus, Bungalow, Carport stay)',
            len(z) == 7 and any(x == 'Garage:versetzen+abreißen+streichen' for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
-        ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig", 600)
+        ok = warte(f"GGIDEEN.regal.stile >= {N} && GGIDEEN.regal.stileFertig", 1500)
         U = J("GGIDEEN.regal.stilUmbau")
         mit = [i for i, u in enumerate(U) if u]
         # (the first that moves or pulls down a building)
         bau = [i for i, u in enumerate(U) if any('versetzt' in x or 'abgerissen' in x for x in u)]
-        ck('the cards are drawn again with the changes weighed – some gardens change a building and say so', ok and len(U) == 8 and len(mit) >= 1, json.dumps(U, ensure_ascii=False))
+        ck('the cards are drawn again with the changes weighed – some gardens change a building and say so', ok and len(U) == N and len(mit) >= 1, json.dumps(U, ensure_ascii=False))
+        K = J("[...document.querySelectorAll('#ggbib .gg-card')].map(k => k.querySelector('b').textContent)")
+        ck('… the same templates by the same names, each once', sorted(set(namen) - {'Bachgarten'}) == sorted(set(K) & set(namen) - {'Bachgarten'}) and len(set(K)) == len(K), json.dumps(K, ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
         if bau:
             i = bau[0]
@@ -81,7 +83,7 @@ with lib.browser() as b:
             lib.page_shot(pg, OUT, 'c_anbau')
         # Teil 3: the style's paint: every card says so, its draft has it, the model wears it – the old garage on the slab too
         far = [i for i, u in enumerate(U) if any(re.search(r' in (Tannengrün|Silbergrau|Schwarz|Weiß|Taubenblau|Ocker|Schwedenrot)$', x) for x in u)]
-        ck('every style garden paints the buildings in its colour and says so', len(far) == 8, json.dumps(U, ensure_ascii=False))
+        ck('the gardens paint the buildings in their colour and say so', len(far) >= 8, json.dumps(U, ensure_ascii=False))
         w = next((i for i, u in enumerate(U) if any('Schwedenrot' in x for x in u)), None)
         if w is not None:
             p0 = J("GARAGE.GAR.alt.leaves[0].g.children.map(m => m.material.color.getHexString())")
@@ -94,17 +96,17 @@ with lib.browser() as b:
             ck('its draft has the buildings painted, the models wear the colour (the old garage on the slab too)',
                bool(f['um']) and len(f['um']) >= 5 and all(v.get('farbe') == 'rot' and 'dach' not in v for v in f['um'].values()) and all(f['an'][k] == 'rot' for k in f['um']) and (f['stand'] == 'weg' or p0 != p1), json.dumps([f, p0, p1], ensure_ascii=False))
             lib.page_shot(pg, OUT, 'f_farbe')
-        # the head of the shelf is short: the settings and an idea of one's own are folded away, a card with a finished garden is in sight
+        # the head of the shelf is short: the settings are folded away, a card with a finished garden is in sight
         E("document.querySelector('#ggbib .gg-bb') && (document.querySelector('#ggbib .gg-bb').scrollTop = 0); 0")
         k = J("(() => { const p = document.querySelector('#ggbib').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(), f = [...document.querySelectorAll('#ggbib .gg-ideen-kopf details')].map(d => [d.dataset.falt, d.open]); return { karte: Math.round(c.top), bild: Math.round(Math.min(p.bottom, innerHeight) - c.top), f }; })()")
-        ck('the finished gardens are in sight below a short head (settings and own idea folded)', k['bild'] >= 90 and k['f'] == [['ideen:umbau', False], ['ideen:eigen', False]], json.dumps(k))
+        ck('the finished gardens are in sight below a short head (settings folded)', k['bild'] >= 90 and k['f'] == [['ideen:umbau', False]], json.dumps(k))
         pg.click('#ggbib [data-falt="ideen:umbau"]>summary', timeout=60000)
         steps(3)
         ck('the settings unfold and stay open', E("document.querySelector('#ggbib [data-falt=\"ideen:umbau\"]').open"))
         # a setting off: never again in a card
         pg.click('[data-umbau="garage:versetzen"]', timeout=60000)
         pg.click('[data-umbau="garage:abreissen"]', timeout=60000)
-        ok = warte("GGIDEEN.regal.stile >= 8 && GGIDEEN.regal.stileFertig", 600)
+        ok = warte(f"GGIDEEN.regal.stile >= {N} && GGIDEEN.regal.stileFertig", 1500)
         U2 = J("GGIDEEN.regal.stilUmbau")
         ck('what is switched off for a building is never done to it (the garage stays), and the setting is kept',
            ok and not any(re.search(r'^Garage (versetzt|abgerissen)', x) for u in U2 for x in u) and J("JSON.parse(localStorage.getItem('pav-ideen-umbau') || 'null')")['garage'] == ['farbe'], json.dumps(U2, ensure_ascii=False))

@@ -171,7 +171,7 @@ with lib.browser() as b:
         def zeig(name, leg):
             E(leg); warte('window.__f', 150); steps(20); raf(3); time.sleep(0.8); steps(20); E("GGRUNDGANG.start(); 0"); gang(None, [0.5], name); E("GGRUNDGANG.ende(false); 0"); steps(8)
         zeig('g', "window.__f = null; GGFERTIG.zeige('haengematte').then(() => { window.__f = 1; }); 0")
-        warte('GGIDEEN.regal.stile >= 2', 200)
+        E("document.querySelector('[data-ideen-bestand=\"1\"]').click(); 0"); warte('GGIDEEN.regal.stile >= 2', 300)  # (V56: a building may give way – the generator of the styles draws the templates)
         # a garden in a style comes up as the finished ones do, behind the picture of the garden before it, and offers its walk
         # (chosen from the plan: the change to the view from above must not let the held picture go while the garden still rises)
         E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4)

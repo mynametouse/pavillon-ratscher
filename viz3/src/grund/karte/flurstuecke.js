@@ -10,6 +10,7 @@
 import { GRUNDGEO } from '../grund_geo.js';
 import { ABLESEN } from './ablesen.js';
 import { ABTAST } from './abtasten.js';
+import { GML } from './gml.js';
 import { LAND } from './laender.js';
 import { LUFTBILD } from './luftbild.js';
 export const FLUR = (() => {
@@ -108,29 +109,22 @@ export const FLUR = (() => {
       };
     });
   }
-  const ZEICHEN = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-  const klar = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (g, k) => (k[0] === '#' ? String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : +k.slice(1)) : (ZEICHEN[k] ?? g))).trim(); // prettier-ignore
-  // GML without a parser of its own: names are compared without prefix and case, for the states write them differently
   function liesGml(text, land) {
-    if (/<(?:\w+:)?(?:ExceptionReport|ServiceExceptionReport)\b/i.test(text.slice(0, 3000)))
-      throw new Error(klar((text.match(/<(?:\w+:)?(?:ExceptionText|ServiceException)\b[^>]*>([^<]*)/i) || [, 'Fehler'])[1]).slice(0, 200)); // prettier-ignore
-    if (!/<(?:\w+:)?FeatureCollection\b/i.test(text.slice(0, 3000))) throw new Error('keine Flurstücke in der Antwort');
+    GML.sammlung(text, 'keine Flurstücke in der Antwort');
     const zone = +((text.match(/srsName="[^"]*\b258(3[1-3])"/i) || [])[1] || LAND.zone(land)),
       A = [];
     for (const m of text.matchAll(
       /<((?:[\w.-]+:)?(?:AX_Flurstueck|Flurstueck|CadastralParcel))(\s[^>]*)?>([\s\S]*?)<\/\1>/gi
     )) {
       const s = m[3].replace(/<((?:\w+:)?(?:boundedBy|referencePoint|objektkoordinaten))\b[\s\S]*?<\/\1>/gi, ''),
-        feld = n => klar((s.match(new RegExp(`<(?:[\\w.-]+:)?${n}(?:\\s[^>]*)?>([^<]*)<`, 'i')) || [, ''])[1]),
+        feld = n => GML.feld(s, n),
         kz = feld('flstkennz') || feld('flurstueckskennzeichen') || feld('nationalCadastralReference'),
         zae = feld('flstnrzae') || feld('zaehler'),
         nen = feld('flstnrnen') || feld('nenner');
-      const teile = [];
-      for (const g of s.matchAll(/<((?:\w+:)?(?:PolygonPatch|Polygon))\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-        const ringe = art => [...g[2].matchAll(new RegExp(`<((?:\\w+:)?${art})\\b[^>]*>([\\s\\S]*?)</\\1>`, 'gi'))].map(r => ring(punkte(r[2]), zone)); // prettier-ignore
-        const aussen = ringe('exterior')[0];
-        if (aussen && aussen.length >= 3) teile.push({ aussen, innen: ringe('interior').filter(r => r.length >= 3) });
-      }
+      const teile = GML.flaechen(s).map(P => {
+        const [aussen, ...innen] = P.map(r => ring(r, zone));
+        return { aussen, innen: innen.filter(r => r.length >= 3) };
+      });
       A.push({
         id: kz || (String(m[2] || '').match(/gml:id="([^"]+)"/) || [, ''])[1],
         nummer: feld('flurstnr') || (zae ? zae.replace(/^0+/, '') + (nen ? '/' + nen.replace(/^0+/, '') : '') : '') || feld('label') || nummerAus(kz), // prettier-ignore
@@ -143,19 +137,6 @@ export const FLUR = (() => {
       });
     }
     return A;
-  }
-  // every posList of a ring one after the other (a ring may be made of several pieces, arcs come as their three points)
-  function punkte(s) {
-    const R = [];
-    for (const m of s.matchAll(/<(?:\w+:)?(?:posList|pos)\b([^>]*)>([^<]*)</gi)) {
-      const n = /srsDimension="3"/.test(m[1]) ? 3 : 2,
-        Z = m[2].trim().split(/\s+/).map(Number);
-      for (let i = 0; i + 1 < Z.length; i += n) {
-        const a = R[R.length - 1];
-        if (!(a && Math.abs(a[0] - Z[i]) < 1e-4 && Math.abs(a[1] - Z[i + 1]) < 1e-4)) R.push([Z[i], Z[i + 1]]);
-      }
-    }
-    return R.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1])) ? R : [];
   }
   function lies(text, land) {
     const A = /^\s*[{[]/.test(text) ? liesJson(text, land) : liesGml(text, land),

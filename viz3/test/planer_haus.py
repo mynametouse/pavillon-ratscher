@@ -26,9 +26,7 @@ with lib.browser() as b:
     # (the panel is drawn anew a frame after each choice, on a slow computer a good while later: the button has to be there first, and to be marked afterwards)
     def waehle(teil, wert):
         pg.wait_for_function(DA, arg=[teil, wert], timeout=30000); x, y = E(CHIP, [teil, wert]); pg.mouse.click(x, y); pg.wait_for_function(DA + "?.getAttribute('aria-pressed') === 'true'", arg=[teil, wert], timeout=30000)
-    lade()
-    if os.environ.get('LANGSAM'): ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['LANGSAM'])})  # (how it goes on a slower computer)
-    vor = E(HAUS); ck('the house stands there as guessed', vor['drin'] and vor['gruppen'] == 1 and len(vor['stoffe']) > 3, json.dumps(vor))
+    lade(); vor = E(HAUS); ck('the house stands there as guessed', vor['drin'] and vor['gruppen'] == 1 and len(vor['stoffe']) > 3, json.dumps(vor))
 
     # --- a click on the house in the picture opens its properties
     PUNKT = """() => { const d = GRUNDSTUECK.bestand.find(q => q.id === 'haus1'), P = d.grundriss, m = [P.reduce((s, q) => s + q[0], 0) / P.length, P.reduce((s, q) => s + q[1], 0) / P.length], v = new THREE.Vector3(m[0], KERN.ground(...m) + (d.first || 5) * 0.8, -m[1]).project(GAME.cam);

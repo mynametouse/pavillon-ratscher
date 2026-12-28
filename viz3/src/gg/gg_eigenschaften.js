@@ -14,6 +14,7 @@ import { $ } from '../core/head.js';
 import { GGORD } from './gg_ordnung.js';
 import { GG } from './gg_rahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPAV } from '../gbau/gb_pavillon.js';
 
@@ -124,14 +125,25 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       const rat = w =>
           `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`,
         warn = I.hinweise.filter(w => w.level === 'warn'),
-        hint = I.hinweise.filter(w => w.level !== 'warn');
+        hint = I.hinweise.filter(w => w.level !== 'warn'),
+        // planer-pruefer: what the adviser says of the sandpit beside it is said here too
+        neben = GBAU.warnings
+          .filter(w => w.mit && w.mit.some(q => q[0] === it.x && q[1] === it.y))
+          .map(w => ({ level: w.lvl, text: w.text, reason: w.grund }));
       if (!I.hinweise.length)
-        h += `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
+        h += neben.length
+          ? ''
+          : `<p class="gg-note ok">${ic('check', 14)}<span>Der Berater hat an diesem Platz nichts einzuwenden.</span></p>`;
       else if (hint.length < 2) h += '<ul class="gb-warns">' + I.hinweise.map(rat).join('') + '</ul>';
       else
         h +=
           (warn.length ? '<ul class="gb-warns">' + warn.map(rat).join('') + '</ul>' : '') +
           `<details class="gg-mehr gg-falt gg-rat" data-falt="eig:rat"${GG.falt.offen('eig:rat') ? ' open' : ''}><summary><span class="gg-falt-n">${hint.length} Hinweise zum Pflanzen</span></summary><ul class="gb-warns">${hint.map(rat).join('')}</ul></details>`;
+      if (neben.length) h += '<ul class="gb-warns gg-neben">' + neben.map(rat).join('') + '</ul>';
+      // planer-pruefer: is it poisonous? (it stands with the plant itself, whatever is near it; or that nurseries may plant it)
+      const gift = GPGIFT.von(it.id);
+      if (gift || GPGIFT.gut(it.id))
+        h += `<p class="gg-note${gift && /^(stark|giftig)$/.test(gift.stufe) ? ' warn' : ''} gg-gift">${ic(gift ? 'warn' : 'check', 14)}<span>${esc(gift ? GPGIFT.satz(it.id) : GPGIFT.harmlos(it.id))}</span></p>`;
       if (I.tipps && I.tipps.length)
         h += `<details class="gg-mehr gg-tipps gg-falt" data-falt="eig:tipps"${GG.falt.offen('eig:tipps') ? ' open' : ''}><summary><span class="gg-falt-n">Was diese Pflanze braucht</span></summary><ul>${I.tipps.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
       return h;

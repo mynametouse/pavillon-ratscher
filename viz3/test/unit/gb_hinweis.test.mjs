@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GBHINWEIS as H } from '../../src/gbau/gb_hinweis_rein.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 const w = (text, id, lv = 'warn', art = 'bau', grund = 'G') => ({ lv, text, id, art, grund });
 test('whom a sentence speaks of', () => {
   for (const [text, name, rest] of [
@@ -33,6 +34,11 @@ test('whom a sentence speaks of', () => {
   ])
     assert.deepEqual(H.teile(text), { name, rest }, text);
   assert.equal(H.teile('Der Teich liegt unter Linde.').name, '', 'one of its kind stands for itself');
+});
+test('what is to be done is no name: two jobs for the same trees stay two lines, each with its reason', () => {
+  const L = [w('Beim Pflanzen einen Wühlmauskorb um den Ballen: Apfel, Quitte.', 1, 'hint', 'g', 'Mäuse'), w('Mit Pfahl pflanzen und anbinden: Apfel, Quitte.', 2, 'hint', 'g', 'Wind')], // prettier-ignore
+    G = H.gruppen(L);
+  assert.deepEqual(G.map(g => [g.kopf, g.grund, g.L.length]), L.map(q => [q.text, q.grund, 1])); // prettier-ignore
 });
 test('one matter, one line; the places behind it, each with a name of its own', () => {
   const L = [
@@ -74,4 +80,15 @@ test('one matter, one line; the places behind it, each with a name of its own', 
     L.length,
     'nothing is lost'
   );
+});
+test('a remark may say where more stands about it; without that nothing is added', () => {
+  const { mehr } = GBREGELN;
+  assert.deepEqual([mehr({ text: 'x' }), mehr({ link: null })], ['', '']);
+  assert.equal(mehr({ link: { wort: 'Plan ansehen', url: 'https://a.de/x?a=1&b="2"' } }), '<a class="gb-mehr" href="https://a.de/x?a=1&#38;b=&#34;2&#34;" target="_blank" rel="noopener">Plan ansehen</a>'); // prettier-ignore
+  // (whose page it is, where that is not to be seen otherwise; no sentence for the translator)
+  assert.match(mehr({ link: { wort: 'Plan <b>', url: 'http://a.de/', wo: 'a.de' } }), />Plan &#60;b&#62;<\/a><span class="gb-mehr" translate="no"> \(a\.de\)<\/span>$/); // prettier-ignore
+  assert.equal(mehr({ link: { wort: 'x', url: 'javascript:alert(1)' } }), '');
+  // one matter in one line: its link goes with it
+  const G = H.gruppen([{ ...w('Für das Grundstück gilt: Plan 5.', 0, 'hint'), link: { wort: 'W', url: 'https://a.de/' } }, w('Sauna: zu nah.', 1)]); // prettier-ignore
+  assert.deepEqual(G.map(g => mehr(g)), ['<a class="gb-mehr" href="https://a.de/" target="_blank" rel="noopener">W</a>', '']); // prettier-ignore
 });

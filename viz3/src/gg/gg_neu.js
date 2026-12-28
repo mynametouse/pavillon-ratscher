@@ -15,12 +15,9 @@ export const GGNEU = (() => {
   // name, one sentence, a picture that is there anyway (of a card or a corner), where a click leads
   const KANN = [
     {
-      name: 'Fertige Gärten',
+      name: 'Vorlagen',
       satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
-      bild: () => {
-        const g = window.GGFERTIG && window.GGFERTIG.liste.find(q => q.bild);
-        return g ? `${BASE}gaerten/${g.id}-abend.jpg` : GGSZBILD.url('abendbank', 'abend');
-      },
+      bild: () => BASE + 'gaerten/v-abendgarten-abend.jpg',
       hin: regal('gaerten'),
     },
     {
@@ -68,7 +65,14 @@ export const GGNEU = (() => {
   // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte“; 9:18: „wenn die Bibliothek erweitert wird zum Beispiel, soll die
   // allen zur Verfügung stehen“)
   // V55 (Falko, 28.12.2026, 9:18: „… neue Baumsorten … vielleicht höherwertige Grafiken … Die sollen auch im Privatgartenprojekt zur Verfügung stehen“)
+  // V56 (Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …“; 9:45: „der Privatgarten … ist sozusagen einer von vielen allgemeinen Gärten“)
   const NEUES = [
+    {
+      name: 'Eine Vorlagenbibliothek',
+      satz: 'Fünfzehn ganze Gärten, jeder um die Häuser und Bäume von heute herum',
+      bild: idee('vorlagen'),
+      hin: regal('gaerten'),
+    },
     {
       name: 'Jeder Baum als er selbst',
       satz: 'Eigene Krone, Blüte und Herbstfarbe, im Winter kahle Zweige',
@@ -80,12 +84,6 @@ export const GGNEU = (() => {
       satz: 'Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen',
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
-    },
-    {
-      name: 'Sechzig Pflanzen mehr',
-      satz: 'Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter',
-      bild: () => karte('pflanze', 'faecherahorn'),
-      hin: regal('pflanzen'),
     },
     {
       name: 'Abends in der Werkstatt',
@@ -101,7 +99,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V55',
+  const VERSION = 'V56',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

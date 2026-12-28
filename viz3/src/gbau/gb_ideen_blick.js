@@ -48,9 +48,31 @@ export const GBIDBLICK = (() => {
       ruhebaum: /bank/,
       rueckzug: /wagen|baumhaus/,
       kiesgarten: /feuer/,
+      // V56: the pieces of the design engine (entwurf/entwurf_dinge.js)
+      'ent-kueche': /hochbeet/,
+      'ent-wasser': /^teich/,
+      'ent-ecke-feuerplatz': /feuer/,
+      'ent-ecke-teich': /^teich/,
+      'ent-ecke-trockenmauer': /bank/,
+      'ent-ecke-rosenbogen': /rosenbogen/,
+      'ent-ecke-haengematte': /haengematte/,
+      'ent-ecke-kaffeetafel': /tafel/,
+      'ent-ecke-kerzentisch': /tisch/,
+      'ent-ecke-sueden': /garnitur/,
+      'ent-ecke-bienenplatz': /bienenstock/,
+      'ent-ecke-kraeuterspirale': /kraeuterspirale/,
     },
     // what is wide – a house, a round of four beds, borders on both sides of a lawn – needs more distance than a table
-    WEIT = new Set(['rueckzug', 'wegekreuz', 'rabatten', 'achse', 'kuechengarten', 'lichtung']),
+    WEIT = new Set([
+      'rueckzug',
+      'wegekreuz',
+      'rabatten',
+      'achse',
+      'kuechengarten',
+      'lichtung',
+      'ent-kueche',
+      'ent-bau',
+    ]),
     // slender and as high as the eye: right before the thing one looks at it cuts the picture in two
     PFOSTEN = /laterne-haken|lichterkette|fackel|wegweiser/;
   // ---------------- (v25-stimmig) nothing right before the camera ----------------
@@ -89,6 +111,11 @@ export const GBIDBLICK = (() => {
       if (p && GPMODEL.isTree(p)) stab.push([q.x, q.y, 0.15]);
     }
     for (const it of g.items) {
+      // (V56: a hedge as high as the eye closes the picture like a wall)
+      if (it.typ === 'hecke-frei' && (it.o.h || 0) > 1.2)
+        wand.push({ P: F.welt(it, F.umriss(it.o.f, { q: 0.5 })), it });
+      // (V56: a drawn string of lights hangs between posts)
+      if (it.typ === 'lichterkette-frei') for (const p of F.welt(it, it.o.f.p)) stab.push([p[0], p[1], 0.06]);
       if (it.o && it.o.f) continue;
       const a = it.az * RAD,
         ort = (x, y) => [it.x + x * Math.sin(a) - y * Math.cos(a), it.y + x * Math.cos(a) + y * Math.sin(a)],
@@ -241,13 +268,16 @@ export const GBIDBLICK = (() => {
       busch = g.pflanzen.filter(p => art(p.id) && art(p.id).schicht === 'strauch').map(p => [p.x, p.y, 0.9]),
       baeume = [...stamm, ...busch],
       jung = (site.young || []).map(t => [t[0], t[1]]),
+      heute = (site.things || []).filter(t => !/^(hecke|strauch|baum)$/.test(t[4])),
+      randWeit = (t, p) => Math.hypot(Math.max(t[0] - p[0], 0, p[0] - t[1]), Math.max(t[2] - p[1], 0, p[1] - t[3])),
       pfosten = dinge
         .filter(it => PFOSTEN.test(was(it)))
         .flatMap(it => {
           if (!/lichterkette/.test(was(it))) return [[it.x, it.y]];
           const a = it.az * RAD;
           return [2.1, -2.1].map(t => [it.x + Math.sin(a) * t, it.y + Math.cos(a) * t]);
-        });
+        })
+        .concat(...g.items.filter(it => it.typ === 'lichterkette-frei').map(it => F.welt(it, it.o.f.p).map(p => [p[0], p[1]]))); // prettier-ignore
     const A = aufrecht(g, site, db),
       B = laub(g, site, db),
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
@@ -275,6 +305,8 @@ export const GBIDBLICK = (() => {
           )
             continue;
           if (site.buildings.some(b => quer(p, m, b.foot))) continue;
+          // (V56: … nor a thing of today: the drawbar of the caravan, a stack of planks; the shrubs among them frame a picture)
+          if (heute.some(t => randWeit(t, p) < 1.9 && neben([(t[0] + t[1]) / 2, (t[2] + t[3]) / 2]) < 62)) continue;
           if (waende.some(it => N.randD([p, m], it.x, it.y, true) < 2.2 || weit([it.x, it.y], p) < 3)) continue;
           if (baeume.some(t => N.randD([p, m], t[0], t[1], true) < t[2] || weit(t, p) < 1.6)) continue;
           if (ausser && weit(ausser, p) < 2.5) continue;

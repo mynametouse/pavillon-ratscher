@@ -315,9 +315,9 @@ export const ENTWPRUEF = (() => {
           (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese')
         )
           return;
-        // (lines follow the ground, an arch has four posts, and a lantern is too small to stand askew)
+        // (lines follow the ground, an arch has four posts, a string of lights one at each end, and a lantern is too small to stand askew)
         if (
-          /^(zaun|mauer|hecke|sichtschutz|trockenmauer|rosenbogen)/.test(u.it.typ) ||
+          /^(zaun|mauer|hecke|sichtschutz|trockenmauer|rosenbogen|lichterkette)/.test(u.it.typ) ||
           Math.max(u.B.foot.hx, u.B.foot.hy) < 0.45
         )
           return;

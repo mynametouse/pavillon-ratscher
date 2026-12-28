@@ -17,10 +17,12 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Eigene Fotos** | oben „Werkzeuge“ → „Foto“ → ins gestrichelte Feld klicken, Bild wählen → im Plan zeigen, wo du standest → drei Ringe ziehen → „Fertig, vergleichen“ → Schieber | Fotos bleiben in diesem Browser, sie reisen nicht mit Link oder Datei |
 | **Pflanzen nach Klima und Boden** | links „Pflanzen“: oben steht, was hier wächst. „Boden prüfen“ stellt drei Fragen, „Nur was passt“ blendet den Rest aus. Eine Pflanze anklicken: Darunter steht, warum sie passt | |
 | **Für Kinder und rund ums Haus** | links „Dinge“ → „Spiel und Spaß“ oder „Haus und Werkzeug“ → Karte → in den Garten klicken: Trampolin, Rutsche, Pool, Wäschespinne, Mülltonnen, Fahrräder. Die Markise hängt an der Hauswand. Steht ein Spielgerät zu eng, sagt es der Haken oben | Preise sind geschätzt |
+| **Giftig oder nicht** | links „Pflanzen“: „giftig“ steht auf der Karte. Oben links „ungiftig“ oder „ungiftige Hecke“ tippen. Neben Sandkasten, Schaukel und Kaninchenstall sagt der Haken oben, was dort giftig ist oder sticht | Was keine der amtlichen Listen nennt, bleibt ohne Wort |
 | **Suchen** | im 3D-Garten oben links tippen, was fehlt: „Carport“, „Kirschbaum“, „Sonnenliege“; auf Englisch „letterbox“ oder „rain barrel“ | Slackline, Regenschirm, Vogelscheuche und Sonnenuhr gibt es noch nicht |
 | **Gemessene Höhen und Bodenart** | „Neuer Garten“, dritter Schritt: Bäume und Hecken mit gemessener Höhe, dazu Sand, Lehm oder Ton | Höhen nur in Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen, sonst geschätzt |
 | **Abend und Jahreszeit** | oben auf die Uhr („Mo 1.6. · 17:10“) | |
 | **Herumgehen** | oben „Genießen“, oder unten „Zu Fuß“ | |
+| **Gäste einladen** | oben „Werkzeuge“ → „Gäste“ → Anlass und Zahl wählen → „Einladen“. Zusehen, oder „Gleich auswerten“: Dann steht da, was dem Garten fehlt, oft mit einem Knopf („Ebene Fläche anlegen“, „Stufen anlegen“, „Sitzplatz dazustellen“). „Noch einmal“ zeigt, ob es hilft | Autos parken nur an der Straße, nicht in der eigenen Einfahrt |
 | **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
 | **Plan, Einkauf, Kosten** | oben „Plan & Listen“ | Preise sind Richtwerte |
 | **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |

@@ -4,8 +4,6 @@
     "ablage/": "die Gärten dieses Browsers, teilen als Datei oder Link",
     "baeume/": "Bäume und Hecken im Luftbild finden",
     "daten/": "amtliche Karten, Häuser und Höhen holen",
-    "entwuerfe/": "die fertigen Gärten auf einem Paket",
-    "entwurf_ein.js": "der Entwurfs-Motor (viz3/src/entwurf/) auf einem Paket",
     "ersatz/": "steht für das ein, was nur Ratscher hat",
     "ferne/": "das Land bis zum Horizont aus offenen Karten",
     "grund_geo.js": "Grad und Meter",
@@ -20,6 +18,8 @@
   },
   "basis": {
     "bau/": { "was": "Häuser mit Fenstern, Dächern und Gauben, Hecken, Zäune, Mauern, Böden", "beide": false },
+    "entwuerfe/": { "was": "ganze Gärten auf ein Grundstück legen: Lage, Motor, Prüfer, Kosten", "beide": true },
+    "entwurf_ein.js": { "was": "der Entwurfs-Motor (viz3/src/entwurf/) im Regal „Gärten“ und in seinem Fenster", "beide": true },
     "formen/": { "was": "Boden formen, Stützmauern, Stufen", "beide": false },
     "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
     "ideen/": { "was": "Bilder aus Pinterest, Instagram und Fotos werden zu Ecken im Garten", "beide": false },

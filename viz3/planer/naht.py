@@ -9,7 +9,7 @@ stands here – and when a file of the other garden changes under a patch, the p
   TEXT   { file: [(what stands there – exactly once –, what stands there instead) or (from this, up to before that – None: to the end –, what stands there instead), …] }
   SEITE  the same for the page (viz3/shell/*.html)
   WORTE  [(files, regular expression, what stands there instead) …]   words of the other garden in the sentences of the kept modules
-  LAZY   programs beside the page (viz3/src/lazy/): bundled from the same copy into …/planer/lazy/
+  LAZY   programs beside the page (viz3/src/lazy/): bundled from the same copy into …/planer/lazy/      NEBEN  modules left out of the page's program that those are made of
 
 A package that needs places of its own (docs/planer/AUFTRAEGE.md) keeps them in a file beside this one, naht_<package>.py, with the same names; they are added at the end.
 """
@@ -210,7 +210,7 @@ for (const [k, v] of Object.entries({
         ('la = LAT * D2R;', 'la = hier().lat * D2R;'),
         ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
     ],
-    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
+    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort, kleingarten: o.site.kleingarten });')],
     # … and so do the two pictures of the smallest things (seen from less than three metres)
     'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
     # the walking figure comes when the garden stands there, too
@@ -282,16 +282,8 @@ for (const [k, v] of Object.entries({
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
         ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
         # which of the other garden's buildings may give way, and its pavilion
-        ('      `<div class="gg-row gg-ideen-bestand"', '      falt(\n        \'ideen:eigen\',', ''),
+        ('      `<div class="gg-row gg-ideen-bestand"', '      (R.status ? `<p class="gg-note gg-ideen-status">', ''),
         ('    out.push(pavillon());\n', ''),
-        # (price and lights a line each, as the gardens drawn for this plot have them)
-        ('    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`,', '    zeile: `${eur(c.idee.kosten.alles)}\\n${GBIDBLICK.lichter(c.idee)} Lichter`,'),
-    ],
-    'gg/gg_fertig.js': [
-        # (what a garden costs is said once it has been drawn for this plot)
-        ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
-        # (price and lights a line each, as the gardens drawn for this plot have them)
-        ('    return `${eur(preis)} · ${licht} Lichter`;\n', '    return `${eur(preis)}\\n${licht} Lichter`;\n'),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),
@@ -322,11 +314,12 @@ SEITE = {
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']
 WORTE = []  # naht_worte.py
 LAZY = ['entwurf', 'stauden', 'roboter']
+NEBEN = []
 
 # the packages' own lists, after these and in the order of their names
 for _p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'naht_*.py'))):
     _s = importlib.util.spec_from_file_location(os.path.basename(_p)[:-3], _p); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
-    for _n in ('RAUS', 'BLEIBT', 'SEITE_OHNE', 'WORTE', 'LAZY'): globals()[_n].extend(getattr(_m, _n, []))
+    for _n in ('RAUS', 'BLEIBT', 'SEITE_OHNE', 'WORTE', 'LAZY', 'NEBEN'): globals()[_n].extend(getattr(_m, _n, []))
     for _n in ('TEXT', 'SEITE'):
         for _f, _l in getattr(_m, _n, {}).items(): globals()[_n].setdefault(_f, []).extend(_l)
     for _f, _nach in getattr(_m, 'DAZU', {}).items():

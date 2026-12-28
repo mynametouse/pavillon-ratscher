@@ -88,6 +88,7 @@ Nie den Rahmen importieren – anmelden über die Warteschlange (wird beim Start
   `{ id, name, bild, zeile, text, klick, art, gruppe, such, an, sel }`: `bild` eine Adresse **oder** SVG-Text (beginnt mit `<`);
   ohne `klick` wählt die Karte `{ art, id }` zum Setzen; `gruppe` eine kleine Überschrift im Regal; `such` weitere Suchwörter;
   hervorgehoben bei `an()` oder wenn `sel: [art, id]` ausgewählt ist. `GG.bibliothek.zeige(id)`, `.suche()`.
+  `wort: () => text` (V56, „Gärten“): was es zu den Karten zu sagen gibt, eine leise Zeile ohne Kasten direkt darüber, damit die Bilder oben beginnen.
 - `GG.eigenschaften.teil({ id, order, fuer: sel => bool, html: sel => string, klick: (target, sel, e) => {}, eingabe: (target,
   sel, e) => {}, live: (target, sel, e) => {} })` – `eingabe` bei `change`, `live` bei `input` (ein Regler, der gezogen wird, behält
   sein Element).

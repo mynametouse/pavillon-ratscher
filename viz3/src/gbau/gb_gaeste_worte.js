@@ -87,6 +87,7 @@ export const GBGAWORTE = (() => {
       'Endlich mal wieder!',
     ],
     halloAuto: ['Das Auto steht am Weg, passt das?', 'Wir haben gleich gefunden!'],
+    halloStrasse: ['Das Auto steht an der Straße, passt das?', 'Wir haben gleich gefunden!'],
     halloRad: ['Mit dem Rad geht’s am schnellsten.', 'Die Räder stehen am Tor.'],
     halloWinter: ['Brrr! Wo ist das Feuer?', 'Es knirscht so schön unter den Schuhen.'],
     keinPlatz: ['Rückt mal jemand zusammen?', 'Gibt’s noch einen Stuhl?', 'Dann steh ich eben.'],
@@ -142,6 +143,8 @@ export const GBGAWORTE = (() => {
     'Bei dem Licht sehen alle gut aus.',
     'War das eine Fledermaus?',
   ];
+  // (south of the equator nobody sees the Plough in the evening)
+  const SUED = SPAET.map(t => (/Große Wagen/.test(t) ? 'Schau, das Kreuz des Südens!' : t));
   const WINTER = [
     'Riecht nach Zimt!',
     'Meine Nase ist schon rot, oder?',
@@ -177,10 +180,14 @@ export const GBGAWORTE = (() => {
     if (anlass === 'staunt') return wahl(R() < 0.5 && m.ort && vonOrt(m.ort) ? vonOrt(m.ort) : STAUNT, R, war);
     if (anlass === 'bringt') return BRINGT[m.was] ? wahl(BRINGT[m.was], R, war) : null;
     if (anlass === 'plausch')
-      return wahl(a.kind ? KINDER : m.winter ? WINTER : m.spaet && R() < 0.5 ? SPAET : PLAUSCH, R, war);
+      return wahl(
+        a.kind ? KINDER : m.winter ? WINTER : m.spaet && R() < 0.5 ? (m.sued ? SUED : SPAET) : PLAUSCH,
+        R,
+        war
+      );
     if (anlass === 'hallo') {
       if (m.winter && R() < 0.5) return wahl(W.halloWinter, R, war);
-      if (R() < 0.3 && (m.wie === 'auto' || m.wie === 'rad')) return wahl(m.wie === 'auto' ? W.halloAuto : W.halloRad, R, war); // prettier-ignore
+      if (R() < 0.3 && (m.wie === 'auto' || m.wie === 'rad')) return wahl(m.wie === 'auto' ? (m.strasse ? W.halloStrasse : W.halloAuto) : W.halloRad, R, war); // prettier-ignore
       return wahl(W.hallo, R, war);
     }
     if (anlass === 'singt') return m.g === 'f' ? 'Hoch soll sie leben!' : 'Hoch soll er leben!';
@@ -216,7 +223,7 @@ export const GBGAWORTE = (() => {
     else L.push('Schön, dass wir hier sind.', 'Zeigst du uns den Garten?', 'Kann ich etwas helfen?', 'Euer Garten wird jedes Mal schöner.'); // prettier-ignore
     if (a.hunger > 0 && F.grill && !F.mess.grill.wer.has(a.i)) L.push('Es riecht schon so gut!');
     if (F.mess.sitz.ohneWer.has(a.i) && a.zust !== 'sitzt') L.push('Ein paar Stühle mehr wären nicht schlecht.');
-    if (F.min > a.blase - 8 && !F.klos.length && !a.kind) L.push('Wo ist denn hier das stille Örtchen?');
+    if (F.min > a.blase - 8 && !F.klos.length && !F.N.W.wc && !a.kind) L.push('Wo ist denn hier das stille Örtchen?');
     if (F.regen) L.push('Nur Wasser von oben, das trocknet wieder.');
     return wahl(L, R, war);
   }

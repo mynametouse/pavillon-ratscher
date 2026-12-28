@@ -11,22 +11,22 @@ import {
   grundstueck,
   hol,
   ideenOrt,
+  motor,
   urteil,
 } from './planer_entwuerfe_hilfe.mjs';
-const { ENTWURF } = await hol('entwurf/entwurf.js'),
+// (the lines of a garden → the template of the library that is known by them)
+const { ENTWURF, ENTVORLAGEN, ENTWMOTOR, entwurf, vorlage } = await motor(),
   { ENTDINGE } = await hol('entwurf/entwurf_dinge.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
   { GBLAST } = await hol('gbau/gb_last.js'),
   { GBLASTHILF } = await hol('gbau/gb_last_hilf.js');
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p));
-function garten(site, nur) {
-  const g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { ...ENTWMOTOR.haken(site, DB), nur });
-  let s;
-  while (!(s = g.next()).done);
-  return s.value[0] && ENTWMOTOR.idee(s.value[0], site);
+function garten(site, form) {
+  const D = entwurf(site, form);
+  return D && ENTWMOTOR.idee(D, site);
 }
-// (what the law allows is no objection, even when the adviser says so; beds as low as these get sun on both sides whichever way they lie, and a narrow strip leaves no choice)
-const ERLAUBT = new Set(['hecke-grenze', 'grenze-ok', 'beet-sonne']),
+// (what the law allows is no objection, even when the adviser says so; beds as low as these get sun on both sides whichever way they lie, and a narrow strip leaves no choice;
+// who wishes for water and for something to play with gets both, and is told what makes a pond safe)
+const ERLAUBT = new Set(['hecke-grenze', 'grenze-ok', 'beet-sonne', 'wasser-kinder']),
   einwaende = (I, site) => [
     ...GBIDEEN.pruefe(I, site, ENTWLAGE.recht(DB, site.land), {}).filter(w => !w.ok && !ERLAUBT.has(w.k)).map(w => w.text), // prettier-ignore
     ...urteil(I, site).fehler.filter(q => q.art !== 'berater').map(q => q.text), // prettier-ignore
@@ -71,9 +71,10 @@ test('what is new ends at the walls, the paving and the ways of today, whatever 
         U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
         B = GBFORM.kasten(U);
       let auf = 0;
+      // (outlines are drawn in whole centimetres: what lies less than two of them on another one only touches it)
       for (let x = B[0]; x < B[1]; x += 0.25)
         for (let y = B[2]; y < B[3]; y += 0.25)
-          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.drin(P, x, y))) auf += 1 / 16;
+          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.abstand(P, x, y) > 0.02)) auf += 1 / 16; // prettier-ignore
       assert.ok(auf < 0.35, `${k.id}: ${it.typ} ${it.st} ${auf.toFixed(1)} m² auf dem, was da ist`);
       n++;
     }
@@ -210,11 +211,10 @@ test('a new way begins where the way of today ends, however wide that one is', (
 test('the low hedge of the front garden stands right behind its strip to cut it from, not where a high one would', () => {
   let n = 0;
   for (const nr of ['hof', 'steil', 4, 5, 7]) {
+    // (a template with a hedge one cuts)
     const site = ort(grundstueck(nr)),
-      g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { nur: 'fluss' });
-    let s;
-    while (!(s = g.next()).done);
-    for (const h of s.value[0] ? s.value[0].hecken.filter(q => q.vorn) : []) {
+      D = ENTWURF.zeichne(ENTWURF.lies(site, {}), ENTVORLAGEN.mitForm(ENTVORLAGEN.finde('familiengarten'), 'fluss'), {}, { versuche: 2 }); // prettier-ignore
+    for (const h of D ? D.hecken.filter(q => q.vorn) : []) {
       n++;
       assert.ok(h.h <= 0.9 && h.b <= 0.8);
       for (const p of h.L) {
@@ -235,11 +235,8 @@ test('every hut takes the snow and the storm of the place from the start', () =>
     ['hof', 'wild', 'werkstatt'],
   ]) {
     // prettier-ignore
-    const site = ort(grundstueck(nr)),
-      g = ENTWURF.alle(ENTWURF.lies(site, {}), { haus: will }, { ...ENTWMOTOR.haken(site, DB), nur: id });
-    let s;
-    while (!(s = g.next()).done);
-    for (const it of ENTWMOTOR.idee(s.value[0], site).items) {
+    const site = ort(grundstueck(nr));
+    for (const it of ENTWMOTOR.idee(entwurf(site, id, { haus: will }), site).items) {
       const B = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/.test(it.typ) && GBIDEEN.bau(it.typ, it.o);
       if (!B) continue;
       da.add(it.typ);
@@ -257,10 +254,8 @@ test('a hut somebody asks for comes smaller rather than not at all', () => {
   ])
     // prettier-ignore
     for (const [will, typ] of [['pavillon', /^gartenlaube$/], ['sauna', /^saunahaus$/], ['werkstatt', /^(gartenhaus-pult|geraeteschuppen)$/]]) { // prettier-ignore
-      const g = ENTWURF.alle(ENTWURF.lies(ort(grundstueck(nr)), {}), { haus: will }, { nur: id });
-      let s;
-      while (!(s = g.next()).done);
-      const b = s.value[0].bauten.find(q => typ.test(q.typ) && !/^Schuppen$/.test(q.name));
+      const D = entwurf(ort(grundstueck(nr)), id, { haus: will }),
+        b = D.bauten.find(q => typ.test(q.typ) && !/^Schuppen$/.test(q.name));
       assert.ok(b && b.w >= 2.4 && b.d >= 2, `${nr}/${id}: ${will}`);
     }
 });
@@ -269,10 +264,9 @@ test('a hut somebody asks for comes smaller rather than not at all', () => {
 test('an apple whose partner had to go gives way to a fruit that bears alone', () => {
   const site = ort(grundstueck('hof')),
     lauf = nachsehen => {
-      const g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { nur: 'ernte', nachsehen });
-      let s;
-      while (!(s = g.next()).done);
-      return s.value[0].baeume.filter(b => b.wozu === 'obst').map(b => b.id);
+      return entwurf(site, 'ernte', {}, { abstand: undefined, licht: undefined, darf: undefined, nachsehen })
+        .baeume.filter(b => b.wozu === 'obst')
+        .map(b => b.id);
     },
     vorher = lauf(() => []);
   assert.ok(vorher.includes('apfel-rewena') && vorher.includes('apfel-remo'), vorher.join());
@@ -313,12 +307,7 @@ test('a table never stands on a way of today', () => {
 });
 
 // ---------------- with wishes ----------------
-const mit = (site, antworten, nur) => {
-  const g = ENTWURF.alle(ENTWURF.lies(site, {}), antworten, { ...ENTWMOTOR.haken(site, DB), nur });
-  let s;
-  while (!(s = g.next()).done);
-  return s.value[0];
-};
+const mit = (site, antworten, form) => entwurf(site, form, antworten);
 test('the fence for a dog stands on the plot and leaves no gap but the gate', () => {
   for (const nr of [1, 3, 'teich', 'hof']) {
     const site = ort(grundstueck(nr)),
