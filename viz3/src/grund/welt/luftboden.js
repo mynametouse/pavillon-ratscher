@@ -78,8 +78,17 @@ export const LUFTBODEN = (() => {
         zeile();
         return da;
       }));
+  // the blades beyond the border stand where the photo is green, in a colour near its own (bewuchs/bw_halm.js, planer/naht_karte.py)
+  function halme() {
+    const U = window.BWHALM && window.BWHALM.U;
+    if (!U || !tex) return;
+    U.tBwF.value = tex;
+    U.uBwAB.value.set(1, 0);
+    U.uBwF.value.set(-K.x0, -K.y0, 1 / (K.x1 - K.x0), Z.an ? 1 : 0);
+  }
   function zeige() {
     GEOGU.uGeoOn.value = Z.da && Z.an ? 1 : 0;
+    halme();
     markDirty(true);
     zeile();
   }

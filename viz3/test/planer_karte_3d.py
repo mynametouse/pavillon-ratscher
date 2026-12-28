@@ -5,7 +5,7 @@ import sys, os, json, math, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -145,4 +145,23 @@ with lib.browser() as b:
         for _ in range(12): pg.mouse.wheel(0, 400); pg.wait_for_timeout(60)
         pg.wait_for_timeout(600); r = pg.evaluate('GAME.P.r'); bild(pg, '9-gross-weit'); ck('the wheel steps back until the land round it is seen', r > 250, r); g = pg.evaluate("GBLAGE.garten.map(p => [p[0] * 1.15, p[1] * 1.3]).map(p => LUFTBODEN.farbe(...p))")
         ck('its photo reaches beyond it on every side', u['da'] and all(f and f[3] > 240 for f in g), [u, g]); G.los(); ctx.close()
+    if 'nah' in nur:
+        # the ground beyond the border at one's feet (grund/welt/nahfoto_glsl.js). A photo of its own: two greens (one colour alone counts as no photo), a grey way of 6 m from south to north, a red smear beside it
+        ctx, pg, G = seite(b); grau, rot = (150, 148, 142), (168, 72, 50); Z = [b''.join(bytes(rot if 600 <= i < 640 and voll else grau if 480 <= i < 520 else (96 + i // 100 % 2 * 6, 124 + i // 100 % 2 * 6, 72)) for i in range(1600)) for voll in (0, 1)]
+        eigen(pg); ctx.route(lambda u: 'REQUEST=GetMap' in u and 'WIDTH=1600&' in u, lambda r: r.fulfill(status=200, body=M.png(1600, 1600, [Z[700 <= j < 900] for j in range(1600)]), content_type='image/png', headers={'Access-Control-Allow-Origin': '*'}))
+        pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg&novoegel'); umland(pg); pg.wait_for_function('DETAIL.ready', timeout=60000); pg.wait_for_timeout(1500)
+        ORTE = "(() => { const f = LUFTBODEN.farbe, wo = (y, ja) => { const X = []; for (let x = -110; x < 0; x += .05) { const c = f(x, y); if (c && ja(c)) X.push(x); } return [X[0], X[X.length - 1]]; }; return { weg: wo(-30, c => c[2] > 100), rot: wo(0, c => c[0] > 150 && c[1] < 110) }; })()"
+        o = pg.evaluate(ORTE); ck('the made-up way and the smear lie beyond the border', 5 < o['weg'][1] - o['weg'][0] < 7 and 5 < o['rot'][1] - o['rot'][0] < 7, o)
+        # the ground in front of the eye, seen from 1.7 m, read place by place (metres → colour, the mean of 3 x 3 pixels)
+        SIEH = """([x, y, h, X, Y]) => { const c = document.querySelector('#stage canvas'), gl = c.getContext('webgl2'), b = new Uint8Array(c.width * c.height * 4), v = new THREE.Vector3(); window.FREEZE = true; GAME.view(x, y, KERN.ground(x, y) + h, 0, h > 9 ? -89 : -52, 60); GAME.shot(); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, b);
+          return Y.map(q => X.map(p => { v.set(p, KERN.ground(p, q), -q).project(GAME.cam); const i = Math.round((v.x + 1) / 2 * c.width), j = Math.round((v.y + 1) / 2 * c.height), s = [0, 0, 0]; if (i < 1 || j < 1 || i > c.width - 2 || j > c.height - 2) return null; for (const k of [-1, 0, 1]) for (const l of [-1, 0, 1]) for (const m of [0, 1, 2]) s[m] += b[((j + l) * c.width + i + k) * 4 + m] / 9; return s; })); }"""
+        x = o['weg'][1]; X = [x - 1.5 + .02 * i for i in range(151)]; Y = [-29 + .05 * j for j in range(41)]; F = pg.evaluate(SIEH, [x, -30, 1.7, X, Y]); bild(pg, '10-weg')
+        q = lambda c: c[1] / max(c[0], c[2]); im_mittel = lambda P: sum(P) / len(P); stein = [c for z in F for c in z[8:45]]; gras = [c for z in F for c in z[105:143]]; koern = lambda P: (lambda m: im_mittel([(c[1] - m) ** 2 for c in P]) ** .5 / m)(im_mittel([c[1] for c in P]))
+        s, g = im_mittel([q(c) for c in stein]), im_mittel([q(c) for c in gras]); gr = lambda c: q(c) > (s + g) / 2
+        ck('at one\'s feet a grey way is stone with hardly a tuft on it, and what is green is grass', s < 1 and g > 1.05 and im_mittel([gr(c) for c in stein]) < .04, [s, g, im_mittel([gr(c) for c in stein])])
+        z = pg.evaluate("[BWHALM.U.uBwF.value.w, BWHALM.U.tBwF.value?.image.width]"); ck('… the blades ask the same photo where they may stand', z == [1, 1600], z)
+        ck('… both with a grain, no smear', koern(stein) > .03 and koern(gras) > .03, [koern(stein), koern(gras)])
+        K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
+        x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])
+        ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

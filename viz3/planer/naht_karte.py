@@ -1,13 +1,31 @@
 """The places of package A (karte) in the seam (how it works: naht.py, bauen3d.py): the aerial photo of the property under the plan, its houses as things of today."""
 # „Vergleichen: Luftbild“ stays, with the photo of this property from its state's service, once it is asked for (grund/welt/luftbild.js)
 BLEIBT = [r'gg/gg_luftbild\.js']
-DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js', 'grund/welt/luftboden.js': 'grund/welt/luftbild.js'}
+DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js', 'grund/welt/luftboden.js': 'grund/welt/luftbild.js', 'grund/welt/nahfoto_glsl.js': 'core/detail.js'}
 TEXT = {
     # the real land round the property: where the photo counts says its fourth channel (grund/welt/luftboden.js), not the zone and the track of the other garden
     'garden/env.js': [('          float gKeep = max( 1.0 - smoothstep( 0.0, 18.0, gdz )', '          if ( uGeoMap > 0.5 ) gKeep = gMsk.g;', '''          vec2 gou = vec2( uGeoAB.x * gW.x - uGeoAB.y * gW.y + uGeoBox.x, uGeoAB.y * gW.x + uGeoAB.x * gW.y + uGeoBox.y ) * uGeoBox.z;
           vec2 goIn = step( vec2( 0.0 ), gou ) * step( gou, vec2( 1.0 ) );   // (beyond the picture its edge would be drawn on and on)
           float gKeep = 1.0 - texture2D( uGeoTex, gou ).a * goIn.x * goIn.y;
-''')],
+'''),
+        # … and at one's feet its edges, blades and grit instead of a smear (grund/welt/nahfoto_glsl.js)
+        ("import { BODENGLSL } from './boden_glsl.js'; // natur-boden\n", "import { BODENGLSL } from './boden_glsl.js'; // natur-boden\nimport { NAHFOTO } from '../grund/welt/nahfoto_glsl.js';\n"),
+        ('      BODENGLSL.LAUB +\n', '      BODENGLSL.LAUB +\n      NAHFOTO(DETAIL.L.asphalt, DETAIL.tile.asphalt) +\n'),
+        ('          dt = mix( vec3( dl ), dt, 0.55 );\n', '''          dt = mix( vec3( dl ), dt, 0.55 );
+          gNahGras = dt; gNahKies = grav / max( textureLod( tDet, vec3( 0.5, 0.5, ${LY('gravel')} ), 12.0 ).rgb, vec3( 0.015 ) );
+'''),
+        ('if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = landDetail( gW, gO, length( vViewPosition ) );', 'if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = nahFoto( gW, gou, landDetail( gW, gO, length( vViewPosition ) ), 1.0 - gKeep, bTon, bN, gMsk.r, vViewPosition );'),
+        ('mix( nL, nG, gMsk.r ), gMsk.g )', 'mix( nL, nG, max( gMsk.r, gNahK * gNah ) ), max( gMsk.g, gNah ) )'),
+    ],
+    # the blades follow the photo wherever it counts (its fourth channel), not only beyond the box of the finer map: none on grey and brown ground, as in the ground under them
+    'bewuchs/bw_halm.js': [
+        ('  if ( uBwF.w > 0.5 && site < 0.5 && crop < 0.5 ) {\n', '  if ( uBwF.w > 0.5 && crop < 0.5 ) {\n'),
+        ('      vec3 pc = texture( tBwF, uv ).rgb;\n', '      col = mix( col, pc *', '''      vec4 pf = texture( tBwF, uv ); vec3 pc = pf.rgb;
+      float lp = max( dot( pc, vec3( 0.3, 0.59, 0.11 ) ), 0.004 ), gr = smoothstep( -0.05, 0.05, ( pc.g - max( pc.r, pc.b ) ) / lp + 0.16 * ( 1.0 - smoothstep( 0.03, 0.12, lp ) ) );
+      dens *= mix( 1.0, gr, pf.a );
+'''),
+        ('max( lp, 0.01 ) ), 0.3 );', 'max( lp, 0.01 ) ), 0.45 * pf.a );'),
+    ],
     # how far one can step back: until the whole property and the street round it are seen, however large it is (the other garden: 70 m from above, a plan of 170 m)
     'gg/gg_luftbild.js': [
         ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),

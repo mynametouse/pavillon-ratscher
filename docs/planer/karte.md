@@ -32,6 +32,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
 | `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
 | `welt/luftboden.js` | `LUFTBODEN`: das Foto als Boden rund ums Grundstück, 240 m und mehr, von selbst, sobald der Garten steht. Schalter und Quelle in der Zeile am unteren Rand (`#geoattr`), gemerkt unter `gp-umland` |
+| `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
 | `welt/luftbild_rein.js` | `LUFTREIN`: rein; welches Stück, was darüber gezeichnet wird, wie hell das Foto sein soll, wo es zählt |
 
 ## Was die Dienste antworten
@@ -77,4 +78,4 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 ## Offen
 
-Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · 3D-Gras jenseits der Grenze nach dem Foto (Straße, Dach, Wiese).
+Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Blumen und Farne des Umlands wachsen über Wege des Fotos · Bäume des Fotos liegen verschmiert auf steilen Hängen.
