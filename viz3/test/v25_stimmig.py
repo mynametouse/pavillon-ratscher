@@ -6,7 +6,7 @@
 #   v25_stimmig:kurz,suche,wald    by day and in the evening only; and what the black frame in the wood is (prints its name)
 #   v25_stimmig:regal,blick    the shelf with its cards; „Blick“ in the properties of a bench (say, turn, take back); what of today is cleared away and what the
 #   project list says of it. out/v25_stimmig/site_echt.json: the site as the page gives it to the generator (test/unit/fixtures/garten_site_echt.json)
-import sys, os, json, time, base64
+import sys, os, re, json, time, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -106,10 +106,10 @@ with lib.browser() as b:
         open(os.path.join(OUT, 'site_echt.json'), 'w', encoding='utf-8').write(E('JSON.stringify(GGIDEEN.site0())'))
         if not NUR or 'regal' in NUR:
             # the shelf: what it is about under every name, the photos as they are in the repository
-            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); warte('GGIDEEN.regal.stileFertig', 300); raf(3); time.sleep(1.0); steps(4)
-            txt = E("[...document.querySelectorAll('#ggbib .gg-card')].map(e => e.title).join(' | ')")
-            fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') + J('GBIDEEN.D.GESTALT.map(g => g.idee)') if i not in txt]
-            ck('the shelf: the card of every garden and style says its idea first', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
+            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); warte("window.ENTEIN && ENTEIN.stand.plaetze.length > 10", 120); raf(3); time.sleep(1.0); steps(4)
+            txt = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(e => e.querySelector('[data-vorlage]')).map(e => [e.querySelector('b').textContent, e.title])")
+            fehlt = [n for n, t in txt if len(t) < len(n) + 30 or not re.search(r'[.!]', t)]
+            ck('the shelf: the card of every template says its idea', len(txt) > 10 and not fehlt, json.dumps([len(txt), fehlt[:3]], ensure_ascii=False))
             lib.page_shot(pg, OUT, 'regal_1')
             E("(e => e && e.scrollBy(0, 620))([...document.querySelectorAll('#ggbib, #ggbib *')].find(e => e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible')); 0"); raf(3); time.sleep(0.8)
             lib.page_shot(pg, OUT, 'regal_2')

@@ -16,6 +16,5 @@ garten_heute
 garten_innen_ein
 garten_listen
 garten_sonne
-garten_ideen_regal
 garten_zaeune
 garten_wasser

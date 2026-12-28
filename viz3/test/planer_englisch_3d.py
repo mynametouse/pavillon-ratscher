@@ -11,7 +11,7 @@ OUT = lib.out('planer_englisch_3d'); ck = lib.Checks('planer_englisch_3d'); errs
 STRENG = os.environ.get('GITHUB_REF_NAME', 'planer/englisch') == 'planer/englisch'; GRENZE = 0 if STRENG else 40
 # words nobody writes in English, for a second look that does not ask the translator itself
 DEUTSCH = re.compile(r'(?<![\w‘’\'-])(?:und|der|das|nicht|für|ist|sind|wird|auf|eine[nmrs]?|oder|keine?|zum|zur|noch|nur|wie|über|nach|bei|aus|vom|beim|heute|hier|wenn|dein[es]?|Garten|Haus|Baum)(?![\w‘’\'-])')
-ERLAUBT = re.compile(r'Garten\+Landschaft|Mein schöner Garten|bei der|‘[^’]*’')
+ERLAUBT = re.compile(r'Garten\+Landschaft|Mein schöner Garten|Das Sichere Haus|bei der|‘[^’]*’')
 def bild(pg, name): lib.page_shot(pg, OUT, name)
 
 with lib.browser() as b:
@@ -107,7 +107,7 @@ with lib.browser() as b:
         for a in A:
             if E("GG.fenster !== 'listen'"): tu('lists', '#ggtop [data-gg=listen]', 40)
             tu('list ' + a, f'#ggpop [data-akt="{a}"]', 200); zu()
-        E("(d => { document.body.append(d); d.hidden = true; d.append(...new DOMParser().parseFromString(GGGARTENPLAN.html({}), 'text/html').body.childNodes); })(document.createElement('div'))"); pg.wait_for_timeout(300); merk('garden plan')
+        E("(d => { document.body.append(d); d.hidden = true; d.append(...new DOMParser().parseFromString(GGPAPIER.html(), 'text/html').body.childNodes); })(document.createElement('div'))"); pg.wait_for_timeout(300); merk('garden plan')
         for i, p in enumerate(fenster):
             if p.is_closed(): continue
             t = p.inner_text('body'); D = [z.strip()[:160] for z in t.split('\n') if DEUTSCH.search(ERLAUBT.sub('', z))]; p.screenshot(path=os.path.join(OUT, f'print-{i}.png')); print(f'    page to print „{p.title()}“: {len(t)} characters, {len(D)} lines look German', D[:3]); merk('print ' + p.title()); p.close()

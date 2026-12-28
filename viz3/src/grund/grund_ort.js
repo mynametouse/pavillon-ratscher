@@ -302,6 +302,7 @@ export function ortVon(p) {
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
     bauamt: 'dein Bauamt',
+    kleingarten: p.kleingarten || null, // a plot in a colony of allotments, another law holds: gbau/gb_kleingarten.js
     heute: heuteVon(p),
     tempo: true, // the first picture waits only for what it shows (grund/tempo/an.js)
     lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)

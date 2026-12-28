@@ -95,7 +95,8 @@ def programm():
                 with open(f, 'w', encoding='utf8') as g: g.write(t)
         if not n: ende(f'naht.py WORTE: nowhere in {muster}: {was}')
     # what is left out must not come back by an import: then its file is missing and esbuild says who asks for it
-    drin = set(L)
+    # (naht.NEBEN: only the programs beside the page are made of them)
+    drin = set(L) | set(naht.NEBEN)
     for m in [z.split('#', 1)[0].strip() for z in lies(os.path.join(SRC, 'modules.txt')).split('\n')]:
         if m and m not in drin: os.remove(os.path.join(src, m))
     # programs that run beside the page: made of the same copy, by a name that changes with their content

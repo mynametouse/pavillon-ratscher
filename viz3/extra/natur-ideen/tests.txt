@@ -4,5 +4,4 @@ natur_gaerten:abendgarten,duftgarten,rosenbogen,sternengarten
 natur_gaerten:haengematte,bachgarten,waldrandgarten
 natur_gaerten:bienenwiese,familiengarten,tafelgarten
 natur_ideen
-garten_ideen_regal
 stil_umbau

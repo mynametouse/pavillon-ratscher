@@ -63,7 +63,7 @@ export const ALLES3D = (() => {
   };
   const AUF = {
     regal: (fach, gruppe) => GG.bibliothek.zeige(fach, gruppe),
-    suche: wort => GG.bibliothek.suche(wort),
+    suche: wort => GG.bibliothek.suche(T(wort)),
     werk: id => GG.tue(id),
     fenster: id => GG.zeigeFenster(id),
     tu: id => TU[id](),

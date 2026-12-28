@@ -4008,7 +4008,7 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- checking -------------------------------------------------------------
   // what the advisers may still say about a generated garden: notes that come with the thing itself, not with its place
   const ERLAUBT = {
-    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall']),
+    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall', 'wasser-kinder', 'gift', 'dornen', 'kleingarten-laube', 'kleingarten-drittel']), // prettier-ignore
     pflanze: new Set(['frost', 'boden', 'schutz']),
   };
   // ---- the advisers of the app look at an idea: [{ art: 'bau' | 'pflanze', i: index or indices, lvl, k, text, ok }] – ok: a tip, a
@@ -5140,6 +5140,7 @@ export const GBIDEEN = (() => {
       rahmen = typeof f === 'function' ? f : null;
     },
     bau,
+    summe, // (what a thing costs)
     zufall,
     STUECK,
     ERLAUBT,

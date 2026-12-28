@@ -2,7 +2,7 @@
 // Falko, 28.12.2026, 0:51: „… etwas allgemein Brauchbares, so dass der allgemeine Gartenplaner für alle möglichen Grundstücke individuelle Vorschläge fürs gesamte Grundstück liefern kann“.
 // Everything here is calculated, no AI and no network: read the plot → take a leading thought → share out the whole plot → plant and furnish → judge → keep the best of several drawings.
 //   ENTWURF.lies(site, info)                       L, what is there (ENTLAGE)
-//   ENTWURF.liste(L, antworten)                    the ideas for this plot, the best first: [{ K, wert, warum }]
+//   ENTWURF.liste(L, antworten)                    the templates for this plot (ENTVORLAGEN), the best first: [{ K, wert, warum }]
 //   ENTWURF.zeichne(L, K, antworten, o)            D, the finished design of one idea        o: { versuche: how many drawings to choose from (6), abstand, saat }
 //   ENTWURF.schritte(L, K, antworten, o)           the same as a generator with a pause after every drawing; its return value is D        o.saat: 0, 1, 2 … another version
 //   ENTWURF.alle(L, antworten, o)                  all the gardens as a generator: every idea drawn once, then the weaker ones better; yields { sagt: [sentence, values], D?, rest? } after
@@ -15,7 +15,7 @@
 //   D: { K, L, W, guete, flaechen, beete, wege, bauten, baeume, straeucher, hecken, moebel, text: { idee, warum: [..] } }
 import { ENTLAGE } from './entwurf_lage.js';
 import { ENTPLAN } from './entwurf_plan.js';
-import { ENTKONZEPT } from './entwurf_konzept.js';
+import { ENTVORLAGEN } from './entwurf_vorlagen.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
@@ -24,37 +24,63 @@ import { ENTWORTE } from './entwurf_worte.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
+  // what somebody wishes for moves a template up or down, but never makes a bad one good
+  const NEIGUNG = {
+    wer: { kinder: { familiengarten: 0.2 }, gaeste: { tafelgarten: 0.16, abendgarten: 0.05 }, zwei: { haengematte: 0.06, rosengarten: 0.06, abendgarten: 0.06 }, alt: { rosengarten: 0.05 } }, // prettier-ignore
+    wofuer: { gemuese: { selbstversorger: 0.18, bauerngarten: 0.1, waldgarten: 0.05 }, obst: { waldgarten: 0.12, selbstversorger: 0.1, bauerngarten: 0.05 }, spiel: { familiengarten: 0.18 }, wasser: { wassergarten: 0.18, naturgarten: 0.1, japanisch: 0.06 }, feuer: { abendgarten: 0.16, familiengarten: 0.08, skandinavisch: 0.08 }, natur: { naturgarten: 0.18, waldgarten: 0.1, wassergarten: 0.05 } }, // prettier-ignore
+    haus: { sauna: { skandinavisch: 0.18 }, gewaechs: { selbstversorger: 0.12 }, pavillon: { tafelgarten: 0.06, landhaus: 0.06 } }, // prettier-ignore
+    pflege: { wenig: { haengematte: 0.12, naturgarten: 0.08, waldgarten: 0.08, modern: 0.05, selbstversorger: -0.14, bauerngarten: -0.12, landhaus: -0.12, rosengarten: -0.08 }, viel: { landhaus: 0.08, bauerngarten: 0.08, selbstversorger: 0.06, rosengarten: 0.06 } }, // prettier-ignore
+  };
   function liste(L, antworten = {}) {
-    const A = ENTKONZEPT.fuer(L),
-      w = antworten.wofuer || [],
-      wer = antworten.wer || [];
-    // what somebody wishes for moves an idea up or down, but never makes a bad one good
+    const A = ENTVORLAGEN.fuer(L, antworten);
     for (const a of A) {
       let p = 0;
-      if (w.includes('gemuese') && a.K.id === 'ernte') p += 0.14;
-      if (w.includes('natur') && (a.K.id === 'fluss' || a.K.id === 'wild')) p += 0.12;
-      if (wer.includes('kinder') && a.K.id === 'achse') p -= 0.15;
-      if (antworten.pflege === 'wenig' && a.K.id === 'wild') p += 0.1;
-      if (antworten.pflege === 'wenig' && (a.K.id === 'achse' || a.K.id === 'ernte')) p -= 0.14;
+      for (const [f, N] of Object.entries(NEIGUNG))
+        for (const id of [].concat(antworten[f] || [])) p += (N[id] && N[id][a.K.id]) || 0;
+      if ([].concat(antworten.wer || []).includes('kinder') && a.K.form === 'achse') p -= 0.15;
       a.wert = Math.max(0, Math.min(1, a.wert + p));
     }
     return A.sort((a, b) => b.wert - a.wert);
   }
-  // one idea drawn: a generator that stops after every drawing, so that a page can breathe in between; the last thing it says (return) is the design
+  // a large plot takes a second or two to draw: the parts of the drawing stop often, and of these pauses only those are handed on that are worth one (a page that breathes after every
+  // millisecond gets nowhere, one that breathes ten times in a second feels awake)
+  const jetzt = () => (typeof performance === 'object' ? performance.now() : Date.now());
+  function* ruhig(g, was) {
+    for (let t = jetzt(); ;) {
+      const s = g.next();
+      if (s.done) return s.value;
+      if (jetzt() - t < 60) continue;
+      yield was;
+      t = jetzt();
+    }
+  }
+  // one idea drawn: a generator that stops after every drawing and within a long one, so that a page can breathe in between; the last thing it says (return) is the design
   function* schritte(L, K, antworten = {}, o = {}) {
+    const L0 = L;
+    K = ENTPFLANZ.fuerBoden(K, L);
     const W = ENTFRAGEN.programm(L, K, antworten),
       V = o.variante ? [o.variante] : VARIANTEN,
-      n = Math.max(1, Math.min(V.length, o.versuche || 6));
+      // (a large plot has room for everything in its first drawing already, and each takes ten times as long)
+      weit = L.typ.garten > 2500,
+      n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8));
     if (W.neu) L = ENTLAGE.ohneWege(L);
-    W.ecken = (o.ecken || [])
-      .map(e => ENTECKEN.fuer(e.id, e.m, e.g))
+    // the corners the template brings, as many as the garden has room for – or those somebody has chosen
+    const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
+    W.ecken = eigen
+      .map(e => {
+        const E = ENTECKEN.fuer(e.id, e.m, e.g);
+        return E && { ...E, haupt: !!e.haupt };
+      })
       .filter(Boolean)
       .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
+    // (a garden too small for the corner the template is about has what that would bring, as small as it goes)
+    const kern = !o.ecken && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
+    if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
-    const probiere = v => {
+    const probiere = function* (v, i) {
       let D;
       try {
-        D = ENTPLAN.entwirf(L, K, W, v);
+        D = yield* ruhig(ENTPLAN.schritte(L, K, W, v), i);
         if (!D) return;
         D.guete = ENTGUETE.miss(D);
       } catch (e) {
@@ -65,7 +91,7 @@ export const ENTWURF = (() => {
     };
     for (let i = 0; i < n; i++) {
       // („another version“: the same idea, beginning with another drawing)
-      probiere(V[(i + (o.saat || 0)) % V.length]);
+      yield* probiere(V[(i + (o.saat || 0)) % V.length], i);
       yield i;
     }
     // no second seat, or only a bench: a slightly smaller middle often makes room for one (the better drawing stays)
@@ -73,7 +99,7 @@ export const ENTWURF = (() => {
     if (!o.variante)
       for (const v of [{ mitte: 0.8 }, { mitte: 0.7, spiegel: true }, { mitte: 0.6 }]) {
         if (!ohnePlatz()) break;
-        probiere(v);
+        yield* probiere(v, n);
         yield n;
       }
     // a wish that found no room: the open middle gives way, step by step, until it does
@@ -88,15 +114,25 @@ export const ENTWURF = (() => {
       ]) {
         // prettier-ignore
         if (!offen()) break;
-        probiere(v);
+        yield* probiere(v, n);
         yield n;
       }
-    if (!best) return null;
+    if (!best) {
+      // (these lines have no room here: the others that suit the theme)
+      if (!o.variante && !o.festeForm)
+        for (const form of K.anders || []) {
+          const D = yield* schritte(L0, ENTVORLAGEN.mitForm(K, form), antworten, { ...o, festeForm: true });
+          if (D) return D;
+        }
+      return null;
+    }
     ENTPFLANZ.pflanze(best, o);
+    yield n;
     ENTPFLANZ.richte(best);
     best.guete = ENTGUETE.miss(best);
     best.text = text(best);
-    best.wunsch = { antworten, o };
+    // (what found no room is no part of it: the window shows the corners that are there)
+    best.wunsch = { antworten, o: { ...o, ecken: eigen.filter(e => best.raum['ecke-' + e.id]) } };
     return best;
   }
   function* alle(L, antworten = {}, o = {}) {
@@ -124,7 +160,7 @@ export const ENTWURF = (() => {
       if (alt.guete.punkte > 92) continue;
       const sagt = ['Suche eine bessere Fassung von „{name}“ …', { name: ENTWORTE.T(alt.K.name) }],
         D = yield* male(
-          A.find(a => a.K === alt.K),
+          A.find(a => a.K.id === alt.K.id),
           6,
           sagt
         );
@@ -155,6 +191,62 @@ export const ENTWURF = (() => {
       D,
       (D.wunsch.o.ecken || []).filter(e => e.id !== id)
     );
+  // a part of a large plot in words: what it is for, what stands in it, why it lies there
+  function teilText(D, z) {
+    const T = ENTWORTE.T,
+      { L } = D,
+      bei = (F, m) => {
+        const k = m ? L.R.zelle(m[0], m[1]) : -1;
+        return k < 0 ? 0 : F[k];
+      },
+      ort = (z.raeume[0] && z.raeume[0].m) || z.mitte,
+      h = Math.round(bei(L.sonne, z.garten ? z.garten.m : ort)),
+      abend = Math.round(bei(L.abend, ort)),
+      darin = [...new Set(z.raeume.filter(f => !f.still && !f.klein).map(f => T(f.name)))],
+      grund = {
+        nutz: () => (h > 6 ? T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : ''),
+        feld: () => (h > 6 ? T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : ''),
+        obst: () => T('Jeder Baum hat rundum Platz und Licht.'),
+        wiese: () => T('Zweimal im Jahr gemäht, nur der Weg hindurch bleibt kurz.'),
+        teich: () =>
+          z.wasser
+            ? T('Das Wasser ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', {
+                m2: Math.round(z.wasser.m2),
+              })
+            : '',
+        wald: () => (z.nord ? T('Im Norden wirft es keinen Schatten auf die Beete.') : T('Es schließt den Garten ab und ist im Sommer der kühlste Platz.')), // prettier-ignore
+        spiel: () => (bei(D.sicht, ort) ? T('Von der Terrasse aus ist alles zu sehen.') : ''),
+        fest: () => (abend > 1 ? T('Abends scheint hier noch rund {h} Stunden die Sonne.', { h: abend }) : ''),
+        stauden: () => T('Zwischen den Beeten geht man über Gras und hat die Blüten auf beiden Seiten.'),
+        tiere: () => T('Abseits der Sitzplätze, mit Schatten unter den Sträuchern.'),
+        weide: () => T('Abseits der Sitzplätze, mit Schatten unter den Sträuchern.'),
+        ruhe: () => (bei(L.schau, ort) < 0.35 ? T('Von außen sieht hier niemand herein.') : ''),
+        gast: () => T('Weit genug vom Haus, dass jeder seine Ruhe hat.'),
+        werk: () => (L.gate && Math.hypot(ort[0] - L.R.lok(...L.gate)[0], ort[1] - L.R.lok(...L.gate)[1]) < 32 ? T('Nah am Tor, damit nichts quer durch den Garten gefahren wird.') : ''), // prettier-ignore
+        wild: () => T('Hier wird fast nichts getan. Genau davon lebt sie.'),
+      }[z.art];
+    return { was: T(z.name), m2: Math.round(z.m2), art: z.art, satz: [T(z.a.kurz) + '.', darin.length ? T('Dabei: {namen}.', { namen: darin.join(', ') }) : '', grund ? grund() : ''].filter(Boolean).join(' ') }; // prettier-ignore
+  }
+  // what somebody should ask before he builds it
+  function vorher(D) {
+    const T = ENTWORTE.T,
+      BAU = ['baumhaus', 'sauna', 'werkschuppen', 'gewaechshaus', 'pf-huehner', 'schuppen'],
+      N = ((D.ausbau || {}).sachen || []).filter(s => BAU.includes(s.typ)).map(s => T(s.name)),
+      w = Math.max(0, ...((D.ausbau || {}).zonen || []).map(z => (z.wasser ? z.wasser.m2 : 0))),
+      mauer = Math.max(0, ...D.flaechen.map(f => (f.eben === 'mauer' && f.hub ? f.hub / 2 : 0))),
+      S = [];
+    // (a dry wall that holds a slope pushes back: up to waist height one sets it oneself, a higher one is a matter for somebody who can reckon it)
+    if (mauer > 0.8) S.push(T('Stützmauern ab einem Meter Höhe setzt ein Fachbetrieb, und für hohe braucht man oft eine Genehmigung vom Bauamt.')); // prettier-ignore
+    if (N.length) S.push(T('Am Ortsrand und außerhalb brauchen auch kleine Häuser oft eine Genehmigung. Frag vor dem Bau beim Bauamt nach: {namen}.', { namen: [...new Set(N)].join(', ') })); // prettier-ignore
+    // (water that stands high in the soil lifts an empty liner like a boat)
+    if (w > 0 && (D.L.erde || {}).nass === 'grund') S.push(T('Das Grundwasser steht hier hoch und kann eine Teichfolie anheben. Lass dir für den Teich vorher den Wasserstand im Boden zeigen.')); // prettier-ignore
+    if (w > 100) S.push(T('Ein Teich von {m2} m² braucht in vielen Gemeinden eine Anzeige oder Genehmigung. Das Bauamt sagt dir, was bei dir gilt.', { m2: Math.round(w / 10) * 10 })); // prettier-ignore
+    // (where nature is protected that holds for much smaller things, too)
+    const G = (D.L.site.schutz || {}).gebiete || [];
+    if ((N.length || w > 0) && G.some(g => ['nsg', 'np', 'br', 'nd', 'glb', 'lsg', 'ffh', 'spa'].includes(g.art)))
+      S.push(T('Hier ist die Natur geschützt: Zeig diesen Plan der Naturschutzbehörde, bevor du etwas baust.'));
+    return S.length ? [{ was: T('Vorher fragen'), satz: S.join(' ') }] : [];
+  }
   // what of today a new way goes through, in whole sentences
   const DURCH = {
     mauer: 'Ein neuer Weg geht durch die Mauer von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
@@ -166,8 +258,10 @@ export const ENTWURF = (() => {
     const T = ENTWORTE.T,
       seen = new Set(),
       warum = [];
+    // (on a large plot first its parts, as one meets them from the terrace on)
+    if (D.ausbau) for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) warum.push(teilText(D, z));
     for (const f of D.flaechen) {
-      if (!f.grund || f.m2 < 1.5 || seen.has(f.name)) continue;
+      if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
       warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
     }
@@ -199,6 +293,7 @@ export const ENTWURF = (() => {
       const Q = D.durch.filter(q => q.typ === typ);
       if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
     }
+    warum.push(...vorher(D));
     if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
     return { name: T(D.K.name), idee: T(D.K.idee), warum };
   }

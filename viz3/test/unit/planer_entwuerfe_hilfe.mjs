@@ -28,10 +28,16 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js'),
   { ENTWHANG } = await hol('grund/entwuerfe/entw_hang.js'),
   { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
-  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
+  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js'),
+  { ARTENNEU } = await hol('grund/klima/arten_neu.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
-// (as the files hold it: what the worker is sent)
-export const ROH = { pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') };
+// (the plants as the page has them: with the sixty of grund/klima/arten_neu.js, gplan/gplan.js; ROH: as they are sent to the worker)
+const PFL = J('pflanzen.json');
+export const ROH = {
+  pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten.filter(a => !PFL.arten.some(b => b.id === a.id))] },
+  regeln: J('regeln.json'),
+  gilden: J('gilden.json'),
+};
 export const DB = GPMODEL.index(ROH);
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
@@ -72,4 +78,19 @@ export function urteil(idee, site) {
     hoehe: ENTWSTUFEN.boden(idee.eben || [], site, idee.items),
     berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
+}
+// a whole garden of the engine (src/entwurf/) with the lines somebody asks for: a template that suits them, drawn as the shelf draws it
+export const VORLAGE = { klar: 'modern', ernte: 'selbstversorger', wild: 'waldgarten', fluss: 'naturgarten', achse: 'bauerngarten', kreise: 'abendgarten', diagonal: 'tafelgarten' }; // prettier-ignore
+export async function motor() {
+  const { ENTWURF } = await hol('entwurf/entwurf.js'),
+    { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
+    { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+    vorlage = form => ENTVORLAGEN.mitForm(ENTVORLAGEN.finde(VORLAGE[form]), form);
+  return {
+    ENTWURF,
+    ENTVORLAGEN,
+    ENTWMOTOR,
+    vorlage,
+    entwurf: (site, form, antworten = {}, o = {}) => ENTWURF.zeichne(ENTWURF.lies(site, {}), vorlage(form), antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 2, ...o }), // prettier-ignore
+  };
 }

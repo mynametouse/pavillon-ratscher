@@ -209,7 +209,7 @@ export const GGAR = (() => {
   //   fokus   the thing to look at or null: { x, y, z: ground, gr: its largest side, h, front: where its front looks or null, klein,
   //           flach, r, el0: distance and height of its Vogelblick when not by its size, vor: { x, y } the spot before its door,
   //           fest: { tgt, r, az, el } a fixed Vogelblick (the pavilion) }
-  //   ort     { x, y, yaw, r } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance) or null
+  //   ort     { x, y, yaw, r, frei } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance, frei: from the side it is seen from) or null
   //   garten  rahmen(boundary);  W, H, rand  the picture and what covers it;  weit: W by the free width (a chosen thing from farther);
   //   orbmax, topmax  the limits of the game's cameras
   //   boden(x, y) → height of the ground;  eigen: { az, el } the side the user turned the Vogelblick to, or null
@@ -271,16 +271,16 @@ export const GGAR = (() => {
         el: w.el,
       };
     }
+    // (planer, seite: where a house or a crown stands in the way, from another side – freieSeite)
+    const frei = Z => (seite ? Object.assign(Z, seite(Z)) : Z);
     if (c.ort)
-      return {
+      return (c.ort.frei ? frei : Z => Z)({
         mode: 'orbit',
         tgt: [c.ort.x, c.ort.y, z(c.ort.x, c.ort.y) + 1],
         r: clamp(c.ort.r > 0 ? c.ort.r : 22, 4, rmax),
         az: norm(eig.az ?? azG),
         el: eig.el ?? 26,
-      };
-    // (planer, seite: where a house or a crown stands in the way, from another side – freieSeite)
-    const frei = Z => (seite ? Object.assign(Z, seite(Z)) : Z);
+      });
     if (c.von === 'walk')
       return frei({ mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 });
     if (c.von === 'top' && P.th < 0.8 * planGanz(g, c.W, c.H, c.rand).th)

@@ -18,6 +18,8 @@ Bepflanzung ist Masse, Rasen und Plätze sind Leere. Beides braucht das andere. 
 | Schwung | Flächen ohne Ecken, Buchten mit hohen Pflanzen schieben sich hinein, man sieht nie alles auf einmal | Naturnah, Waldrand und Wiese |
 | Achse | gerader Weg aus der Tür bis zu einem Ziel, links und rechts das Gleiche | Achse und Rahmen |
 
+Eine Sprache ist noch kein Thema. Die Themen (Waldgarten, Abendgarten, Modern …) stehen in der Vorlagenbibliothek (`entwurf_vorlagen.js`, `motor.md`): Jede Vorlage nennt die Sprachen, die ihr stehen, und das Grundstück entscheidet zwischen ihnen.
+
 Die Sprachen selbst sind altes Handwerk ([Q3]). Regeln dazu:
 
 - **Eine Sprache je Garten.** Ein runder Teich in einem geraden Garten ist ein Fremdkörper, ein eckiger im Schwung auch.
