@@ -18,6 +18,7 @@ import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
 import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
+import { GBTON } from './gb_ton.js'; // planer „Ideen“: timber in the colour of a picture
 import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
 import { GBSTRAUCH } from './gb_strauch.js'; // v25-sinn: today's shrubs make room
@@ -731,6 +732,9 @@ export const GB3D = (() => {
     if (key.startsWith('fert_')) return FSTOFF.mat(key.slice(5)); // v25-fertigung
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
+    // planer „Ideen“: posts, beams and seats of what is built in the colour of a picture (o.th)
+    if (o && o.th && (key === 'holz' || key === 'moebel'))
+      return GBTON.zwilling(mat(key, Object.assign({}, o, { th: '' })), o.th, 0xead7b4);
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);

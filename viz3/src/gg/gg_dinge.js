@@ -19,6 +19,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
 import { INNENBILD, INNENMAT, INNENWELT } from './gg_dinge_innen_bild.js'; // natur-innen
+import { GGTON } from './gg_dinge_ton.js'; // planer „Ideen“: cloth and timber of one thing in the colours of a picture
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -489,8 +490,8 @@ export const GGDINGE = (() => {
     return m;
   }
   // natur-innen: the cloths of a thing in the colours of a room's world (INNENWELT) – its materials exchanged, the geometry shared as ever; '' or
-  // 'natur': as they were
-  function farbwelt(g, welt) {
+  // 'natur': as they were. ton: the options of a loose thing, for its own colours (gg_dinge_ton.js)
+  function farbwelt(g, welt, ton) {
     g.traverse(m => {
       if (!m.isMesh || Array.isArray(m.material) || m.userData.flamme || m.userData.leucht) return;
       let k = m.userData.stoff;
@@ -506,6 +507,7 @@ export const GGDINGE = (() => {
         m.material = n;
         markDirty();
       }
+      if (GGTON.mesh(m, m.userData.ding, ton || {})) markDirty();
     });
   }
   function baue(d, T = D.teile(d.id)) {
@@ -521,6 +523,7 @@ export const GGDINGE = (() => {
       const st = D.STOFF[p.m],
         ge = D.geo(GK, p);
       if (!st || !ge) throw new Error(d.id + ': part ' + p.t + ' of ' + p.m);
+      GGTON.merke(d.id, p.m, ge);
       let art = st.glow ? (p.an ? 'an' : 'gl') : st.mat || st.bild ? 'foto' : 'pal';
       if (art === 'pal') {
         // a plain colour: its swatch in the palette (the whole part on it), or a material of its own when the palette is full
@@ -549,8 +552,10 @@ export const GGDINGE = (() => {
           um: p.um,
           achse: p.achse,
           geos: [],
+          aus: [], // what it is made of, part by part (gg_dinge_ton.js)
         });
       by.get(eimer).geos.push(ge);
+      by.get(eimer).aus.push([p.m, ge.attributes.position.count]);
     }
     const inner = new THREE.Group();
     for (const b of by.values()) {
@@ -559,6 +564,7 @@ export const GGDINGE = (() => {
       // natur-aussen: a piece that moves turns about its own point
       if (b.teil) ge.translate(-b.um[0], -b.um[2], b.um[1]);
       ge.computeBoundingSphere();
+      if (b.aus.some(e => GGTON.rolle(e[0]))) ge.userData = { stoffe: b.aus, palette: b.art === 'pal' };
       const m = new THREE.Mesh(ge, b.mat);
       if (b.teil) {
         m.position.set(b.um[0], b.um[2], -b.um[1]);

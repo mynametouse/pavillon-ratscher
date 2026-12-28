@@ -41,7 +41,7 @@ export const IDECKE = (() => {
   // the names of what is in it, as they follow „mit“
   const MIT = { trittsteine: 'Trittsteinen', kraeuter: 'Kräutern', findling: 'Findlingen', obst: 'Obstbäumen', beeren: 'Beerensträuchern', farn: 'Farnen', krokus: 'Krokussen', kuerbis: 'Kürbissen', weg: 'geschwungenem Weg', hecke: 'Hecke', stammbank: 'Baumstämmen', holzsessel: 'Holzsesseln', klinker: 'Klinkerpflaster', bruecke: 'kleiner Brücke', rankgitter: 'grüner Wand', kissen: 'Kissen', sichtschutz: 'Sichtschutz', upcycling: 'bepflanzter Schubkarre', bauklotz: '' }; // prettier-ignore
   const NENNT = new Set(['bau', 'sitzen', 'licht', 'wasser', 'beet', 'kind', 'pflanze', 'grenze', 'boden']);
-  const VORRANG = { pflanze: 1.12, bau: 1.1, licht: 1, wasser: 1.15, sitzen: 0.95, beet: 0.9, grenze: 0.85, kind: 0.9, boden: 0.7 }; // prettier-ignore
+  const VORRANG = { pflanze: 1.08, bau: 1.12, licht: 1, wasser: 1.15, sitzen: 0.95, beet: 0.9, grenze: 0.85, kind: 0.9, boden: 0.7 }; // prettier-ignore
   function name(b, h = haupt(b)) {
     const c = IDWORTE.von(h.id),
       L = Object.entries(b)
@@ -100,7 +100,7 @@ export const IDECKE = (() => {
       if (t) Object.assign(t.o, ton);
       return t;
     };
-    const bau = (ids, x, y, w, o, q) => K.bau(ids, x, y, w, { farbe, ...o }, q);
+    const bau = (ids, x, y, w, o, q) => K.bau(ids, x, y, w, { farbe, ...(I.th && { th: I.th }), ...o }, q);
     const ecke = (x, y, wx, dy) => P2([[x - wx / 2, y - dy / 2, 1], [x + wx / 2, y - dy / 2, 1], [x + wx / 2, y + dy / 2, 1], [x - wx / 2, y + dy / 2, 1]]); // prettier-ignore
     const boden = (x, y, wx, dy, q) =>
       eckig && belag !== 'mulch' && K.gibt(['platz-frei'])
@@ -117,8 +117,9 @@ export const IDECKE = (() => {
   function dach(B, w, d, y = 0) {
     const { K } = B,
       c = B.hat('pergola', 'pavillon', 'segel', 'schirm');
-    if (c === 'pergola') B.bau(['pergola'], 0, y, 0, { w: r2(w), d: r2(d) }, { kern: true, dach: true });
-    else if (c === 'pavillon') B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d) }, { kern: true, dach: true });
+    // (what one sits on comes from the picture, not with the roof)
+    if (c === 'pergola') B.bau(['pergola'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer' }, { kern: true, dach: true });
+    else if (c === 'pavillon') B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer' }, { kern: true, dach: true });
     else if (c === 'segel') B.stell(['al-sonnensegel', 'sonnenschirm'], 0, y, 0, { los: true });
     else if (c === 'schirm') B.stell(['sonnenschirm'], w * 0.32, y - d * 0.3, K.r(-20, 20), { los: true });
     return c;
@@ -171,12 +172,15 @@ export const IDECKE = (() => {
     // round a fire, open towards the view
     feuer(B) {
       const { K } = B,
-        c = B.hat('feuerstelle', 'feuerschale', 'kamin'),
+        // (straight lines and steel go with a bowl of steel, not with logs on the ground)
+        glatt = ['modern', 'formal', 'skandinavisch'].includes(B.st) || !!B.I.b.corten || !!B.I.b.beton,
+        c0 = B.hat('feuerstelle', 'feuerschale', 'kamin'),
+        c = c0 === 'feuerstelle' && glatt ? 'feuerschale' : c0,
         R0 = K.gr(1.75, 1.9, 2.2),
         w = K.gr(4.6, 5.2, 6.4);
       B.boden(0, -0.1, w, w * 0.94);
       B.stell(c === 'feuerschale' ? ['feuerschale', 'feuerkorb'] : c === 'kamin' ? ['steingrill', 'feuerkorb'] : ['lagerfeuer', 'feuerschale'], 0, c === 'kamin' ? 1.2 : 0, c === 'kamin' ? 180 : K.r(0, 90), { kern: true }); // prettier-ignore
-      const s = B.hat('holzsessel', 'lounge', 'bank', 'stammbank', 'haengesessel') || 'stammbank',
+      const s = B.hat('holzsessel', 'lounge', 'bank', 'stammbank', 'haengesessel') || (glatt ? 'holzsessel' : 'stammbank'),
         sitz = (a, r, q) => {
           const p = K.ring(a + K.r(-3, 3), r);
           return B.stell(SITZ[s], p[0], p[1], [0, 0], q);

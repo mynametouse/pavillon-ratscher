@@ -6,6 +6,7 @@
 //   await IDWERK.schau(I, { text, brett })     looks at it; I.b, I.farben, I.stil are filled
 //   IDWERK.marken(I)  IDWERK.name(I)           the chips, what it is called
 //   IDWERK.ecke(I)                             → the recipe, handed to GBSZENEN             IDWERK.hin(I): in the hand, at its best place       IDWERK.neuGelegt(I): after a change
+import { KERN } from '../../core/kern.js';
 import { GPLAN } from '../../gplan/gplan.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
@@ -117,6 +118,10 @@ export const IDWERK = (() => {
     GGSZENEN.dorthin();
     return GGSZENEN.S.ziel;
   }
+  // it stands: shown as it will have grown, like every whole garden of the shelf (the switch „heute“ of the planner turns it back)
+  KERN.on('gg:gesetzt', d => {
+    if (d && d.art === 'szene' && vonEcke(d.id) && GPLAN.setAge && GPLAN.state.age !== 10) GPLAN.setAge(10);
+  });
   // what was in the hand or stands since a moment ago follows what somebody switches on or off
   function neuGelegt(I) {
     if (inHand() !== I.id && steht() !== I.id) return false;

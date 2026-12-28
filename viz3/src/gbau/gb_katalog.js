@@ -1623,6 +1623,9 @@ export const GBKAT = (() => {
     // natur-innen: walls, ceiling, floor inside, the colours of the cloths, the light of the evening
     for (const k of ['iw', 'ik', 'ib', 'is', 'il'])
       if (typeof o[k] === 'string' && /^[a-z]{2,12}$/.test(o[k])) r[k] = o[k];
+    // planer „Ideen“: a loose thing's own colours – its cloth, the small cloths on it, its timber (gg/gg_dinge_ton.js)
+    for (const k of ['ts', 'ta', 'th'])
+      if (typeof o[k] === 'string' && /^[0-9a-f]{6}$/.test(o[k])) r[k] = o[k];
     // garten-innen end
     // garten-anbau (V20x): the wall a lean-to leans on and the height its roof may reach there (gbau/gb_anbau.js sets both); the
     // veranda's railings

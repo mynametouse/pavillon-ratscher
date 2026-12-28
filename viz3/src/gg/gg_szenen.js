@@ -354,6 +354,7 @@ export const GGSZENEN = (() => {
           GGDINGE.bau(m.d, q => {
             // (come too late: the corner was changed or put away meanwhile)
             if (!q || TL.indexOf(e) < 0) return void (q && GGDINGE.weg(q));
+            if (t.o.ts || t.o.ta || t.o.th) GGDINGE.farbwelt(q, '', t.o); // planer „Ideen“
             q.position.set(m.x, m.z || 0, -m.y);
             q.rotation.set(0, -rad(m.az - 90), 0);
             q.traverse(o => o.isMesh && nur(o));
@@ -814,6 +815,22 @@ export const GGSZENEN = (() => {
     return ORT.get(k);
   }
   let ortNr = 0;
+  // from where one sees a corner from its front, d metres away: the first of these sides with no house in between
+  function freierBlick(o, d, blick) {
+    const U = umfeld(),
+      H = [...(U.bauten || []), ...(U.geplant || []).filter(q => !q.fl)].map(q => q.P).filter(q => q && q.length > 2),
+      quer = (a, b, p, q) => {
+        const s = (u, v, t) => (v[0] - u[0]) * (t[1] - u[1]) - (v[1] - u[1]) * (t[0] - u[0]);
+        return s(a, b, p) * s(a, b, q) < 0 && s(p, q, a) * s(p, q, b) < 0;
+      };
+    for (const w of [334, 26, 306, 54, 278, 82, 244, 116]) {
+      const a = rad(blick + w),
+        p = [o.x + Math.sin(a) * (d + 1.2), o.y + Math.cos(a) * (d + 1.2)],
+        q = [o.x, o.y];
+      if (!H.some(P => GBFORM.drin(P, p[0], p[1]) || P.some((e, i) => quer(p, q, e, P[(i + 1) % P.length])))) return w;
+    }
+    return 152;
+  }
   function dorthin() {
     const O = orte(S.id),
       g = rahmen();
@@ -831,9 +848,13 @@ export const GGSZENEN = (() => {
       P.ty = o.y;
       if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
     } else {
-      // from behind and a little to the side, so that one sees what the corner sees
-      const blick = GBSZENEN.blickVon(o.az);
-      const dahin = () => g.schau(o.x, o.y, boden(o.x, o.y) + 0.6, Q.r * 2.2 + 4, 30, (blick + 152) % 360);
+      // from behind and a little to the side, so that one sees what the corner sees; one made after a picture as the picture shows it, from the front (planer-ideen)
+      const blick = GBSZENEN.blickVon(o.az),
+        vorn = !!GBSZENEN.finde(S.id).idee,
+        r = Q.r * (vorn ? 1.9 : 2.2) + 4,
+        el = vorn ? 21 : 30,
+        w = vorn ? freierBlick(o, r * Math.cos(rad(el)), blick) : 152;
+      const dahin = () => g.schau(o.x, o.y, boden(o.x, o.y) + 0.6, r, el, (blick + w) % 360);
       dahin();
       setTimeout(dahin, 40);
     }

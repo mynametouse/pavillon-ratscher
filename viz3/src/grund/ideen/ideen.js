@@ -11,6 +11,7 @@ import { KERN } from '../../core/kern.js';
 import { toast } from '../../audio/audio.js';
 import { GGORD } from '../../gg/gg_ordnung.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
+import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { FOTOS } from '../fotos/fotos.js';
 import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
@@ -454,7 +455,7 @@ export const IDEEN = (() => {
             T('Farben aus dem Bild'),
             el('span', { class: 's' })
           ),
-        (hand || steht) && html(GGSZENEN.kopf()),
+        (hand || steht) && platz(hand),
         M.length > 0 &&
           el(
             'div',
@@ -493,6 +494,37 @@ export const IDEEN = (() => {
       ];
     },
   };
+  // the corner that is in the hand or stands: how large, what it costs, another place, another mixture (gg/gg_szenen.js answers the buttons data-sz)
+  function platz(hand) {
+    const G = GGSZENEN.S,
+      Q = hand ? G : G.letzte,
+      c = GGSZENEN.kosten(Q.id, Q.g, Q.k),
+      n = hand ? GGSZENEN.orte(Q.id).length : 0,
+      sz = (was, name, q = {}) => el('button', { type: 'button', class: 'gg-btn sm', 'data-sz': was, ...q }, name);
+    return el(
+      'div',
+      { class: 'gp-id-platz' },
+      el('p', {}, el('b', {}, GBSZENEN.preisWort(c.eur)), ' · ' + T('Arbeit: {a}', { a: GBSZENEN.aufwand(c.std) })),
+      el(
+        'div',
+        { class: 'gp-id-reihe' },
+        el(
+          'span',
+          { class: 'gp-id-gr', role: 'group', 'aria-label': T('Größe') },
+          GBSZENEN.GROESSEN.map((g, i) => sz('g', T(g), { class: Q.g === i ? 'on' : '', 'data-v': String(i), 'aria-pressed': String(Q.g === i) })) // prettier-ignore
+        ),
+        sz('misch', T('Andere Mischung'), { title: T('Andere Pflanzen, andere Kleinigkeiten (X)') })
+      ),
+      el(
+        'div',
+        { class: 'gp-id-reihe' },
+        hand && n > 1 && sz('dort', T('Anderer Platz')),
+        hand && knopf('dreh', { class: 'gg-btn sm' }, T('Drehen')),
+        !hand && sz('hin', T('Hingehen')),
+        !hand && sz('abend', G.nacht ? T('Zurück zum Tag') : T('Am Abend ansehen'))
+      )
+    );
+  }
   const quelle = I => (I.art === 'worte' ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
   function bildfeld(I, R, M) {
     const c = IDBILD.klein(R.bild.c, 720);
@@ -564,6 +596,7 @@ export const IDEEN = (() => {
     else if (w === 'einzeln') einzeln(b.dataset.fund);
     else if (w === 'garten') inDenGarten();
     else if (w === 'leg') (GGSZENEN.ende(), male());
+    else if (w === 'dreh') GGSZENEN.drehe(1, 45);
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
     else if (w === 'pin') {

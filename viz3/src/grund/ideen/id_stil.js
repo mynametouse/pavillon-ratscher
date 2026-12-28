@@ -51,9 +51,11 @@ const TEXT = `
 .gp-id-name{display:flex;flex-direction:column;gap:3px}
 .gp-id-name h3{margin:0;font:700 17px/1.25 var(--f-display);text-wrap:balance}
 .gp-id-marken{display:flex;flex-wrap:wrap;gap:6px}
-.gp-id-marken .gg-chip{height:29px}
+.gp-id-marken .gg-chip{height:30px;padding:0 12px 0 10px;font-size:13px}
+.gp-id-marken .gg-chip.on{border-color:color-mix(in srgb,var(--larch) 55%,transparent);background:color-mix(in srgb,var(--larch) 17%,var(--paper));color:var(--ink)}
+.gp-id-marken button.gg-chip::before{content:"+";color:var(--muted);font-size:15px;line-height:1}
+.gp-id-marken button.gg-chip.on::before{content:"✓";color:var(--larch);font-size:12px;font-weight:700}
 .gp-id-marken .gg-chip:not(.on){color:var(--muted)}
-.gp-id-marken .gg-chip:not(.on)::before{content:"+";margin-right:-1px;font-size:14px;line-height:1}
 .gp-id-marken .mehr{border-style:dashed}
 .gp-id-marken .mehr::before{content:none!important}
 .gp-id-farben{display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:var(--ink);font:400 13px/1.3 var(--f-body);text-align:left;cursor:pointer}
@@ -68,10 +70,13 @@ const TEXT = `
 .gp-id-tu{display:flex;gap:8px}
 .gp-id-tu .gg-btn{height:42px;border-radius:11px;font-size:14px}
 .gp-id-tu .pri{flex:1;font-weight:600}
-#gpideen .gg-sz-kopf{margin:0}
-#gpideen .gg-sz-an h4,#gpideen .gg-sz-an [data-sz="weg"],#gpideen .gg-sz-an .gg-sz-licht{display:none}
-#gpideen .gg-sz-an .gg-row{display:flex;flex-wrap:wrap;gap:6px}
-#gpideen .gg-sz-an p{font:400 12.5px/1.45 var(--f-body)}
+.gp-id-platz{display:flex;flex-direction:column;gap:9px;padding:11px 12px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld)}
+.gp-id-platz p{font-size:13px;line-height:1.35}
+.gp-id-reihe{display:flex;gap:7px}
+.gp-id-reihe .gg-btn{flex:1;height:32px;padding:0 6px;white-space:nowrap}
+.gp-id-gr{flex:none;display:flex;border:1px solid var(--line);border-radius:9px;background:var(--paper);overflow:hidden}
+.gp-id-gr button{height:30px;padding:0 10px;border:0;background:none;color:var(--muted);font:500 12.5px/1 var(--f-body);cursor:pointer}
+.gp-id-gr button.on{background:color-mix(in srgb,var(--larch) 20%,var(--paper));color:var(--ink)}
 /* what one has gathered */
 .gp-id-l{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;padding:0;list-style:none}
 .gp-id-l li{position:relative;min-width:0}
