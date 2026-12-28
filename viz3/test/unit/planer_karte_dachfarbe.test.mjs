@@ -133,6 +133,14 @@ test('flat roofs keep the colour they have today', () => {
   assert.ok(steil.dachfarbe);
 });
 
+test('one odd house takes nobody his colour, and nothing keeps the garden from opening', () => {
+  const H = [haus(-12, 0), { typ: 'haus', id: 'x' }, haus(12, 0)],
+    L = farbig(H, bild([...seiten(H[0], SONNE.ziegel), ...seiten(H[2], SONNE.grau)]));
+  assert.deepEqual(L.map(h => !!h.dachfarbe), [true, false, true]); // prettier-ignore
+  const P = paket([H[0]]);
+  assert.equal(DACHFARBE.lege(P, { get data() { throw Error('odd'); } }), P); // prettier-ignore
+});
+
 test('another camera, another light: the same roofs keep their colours', () => {
   const H = [haus(-25, 20), haus(0, 20), haus(25, 20), haus(-25, -20), haus(0, -20), haus(25, -20)],
     farbe = [SONNE.rot, SONNE.ziegel, SONNE.braun, SONNE.grau, SONNE.schwarz, SONNE.hell],

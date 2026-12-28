@@ -3,7 +3,7 @@
 // them. It is the one that lies on the ground of the 3D garden (luftboden.js) and comes once, while the program loads (planer/laden.js).
 //   DACHFARBE.hole(packet, { bild = LUFTBILD.bild }) → Promise of that photo, or null: abroad, an invented garden, trouble. Never throws
 //   DACHFARBE.lege(packet, photo) → a new packet: every steep roof has its dachfarbe ('#8f4a34'), and the photo stands among the sources. One in the shade or below a tree has the
-//       colour of the nearest roof that is seen well (dachfarbeGeschaetzt: true). The very same packet if the photo says nothing. To be shown, not kept
+//       colour of the nearest roof that is seen well (dachfarbeGeschaetzt: true). The very same packet if the photo says nothing, or in trouble. To be shown, not kept
 // A roof is the median of the brighter half of its sunniest side, measured against the grey of the place: its streets in the sun. So neither the camera nor the light counts.
 // What comes out is always a colour roofs have (FAECHER). Measured against OpenStreetMap in twelve towns: docs/planer/karte.md, „Dachfarben“.
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -20,9 +20,9 @@ export const DACHFARBE = (() => {
     NAH = 60, // metres to the roof whose colour is borrowed
     // from grey over brown to red, each from dark to light, as roofs look from the street (the tones of bau/bau_look.js lie in it)
     FAECHER = [
-      ['#3b3d41', '#55575a', '#7f8183'],
-      ['#4b3831', '#6b473a', '#8b6552'],
-      ['#743a2b', '#934d37', '#b06c4e'],
+      ['#3b3d41', '#4e5054', '#707276'],
+      ['#4b3831', '#65463a', '#80604f'],
+      ['#743a2b', '#8f4a34', '#a35f43'],
     ].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
   const lin = Float64Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)),
     hell = (d, p) => 0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2],
@@ -136,10 +136,9 @@ export const DACHFARBE = (() => {
     return '#' + misch(zeile(FAECHER[i]), zeile(FAECHER[i + 1]), r - i).map(x => round(x).toString(16).padStart(2, '0')).join(''); // prettier-ignore
   }
 
-  function lege(paket, B) {
-    if (!B || !B.data) return paket;
+  function faerbe(paket, B) {
     const U = paket.umgebung || {},
-      H = [...paket.bestand.filter(d => d.typ === 'haus'), ...(U.haeuser || [])].filter(h => h.dach !== 'flach' && !h.dachfarbe), // prettier-ignore
+      H = [...paket.bestand.filter(d => d.typ === 'haus'), ...(U.haeuser || [])].filter(h => h.grundriss && h.dach !== 'flach' && !h.dachfarbe), // prettier-ignore
       G = grau(paket, B),
       da = H.map(h => ({ h, s: sieh(B, h, G), o: GBFORM.kasten(h.grundriss) })),
       klar = da.filter(q => q.s);
@@ -160,6 +159,15 @@ export const DACHFARBE = (() => {
       ...(paket.umgebung && { umgebung: { ...U, haeuser: wie(U.haeuser || []) } }),
       quellen: [...(paket.quellen || []), ...(B.quelle ? [{ ...B.quelle, was: 'Dachfarben' }] : [])],
     };
+  }
+
+  // (a garden opens without them as well)
+  function lege(paket, B) {
+    try {
+      return B && B.data ? faerbe(paket, B) : paket;
+    } catch (e) {
+      return paket;
+    }
   }
 
   async function hole({ ort, grenze, quellen }, { bild = LUFTBILD.bild } = {}) {

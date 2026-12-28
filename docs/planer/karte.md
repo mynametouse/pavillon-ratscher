@@ -37,6 +37,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
 | `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
 | `welt/luftboden.js` | `LUFTBODEN`: das Foto als Boden rund ums Grundstück, 240 m und mehr, von selbst, sobald der Garten steht. Schalter und Quelle in der Zeile am unteren Rand (`#geoattr`), gemerkt unter `gp-umland` |
+| `welt/dachfarbe.js` | `DACHFARBE`: die Dächer ringsum in den Farben des Fotos, siehe unten |
 | `welt/quellen.js` | `QUELLENTAFEL`: der Knopf „Quellen“ in dieser Zeile und die Tafel dahinter. Sie nennt jeden, dessen Daten im Garten stecken (Paket, Foto der Umgebung, weite Landschaft), mit Lizenz, Stand und Link. Das verlangen CC BY, dl-de/by und ODbL. Wer eine neue Quelle nutzt, trägt sie mit `{ was, von, lizenz, stand, link }` in `paket.quellen` ein, dann steht sie dort von selbst |
 | `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
 | `welt/luftbild_rein.js` | `LUFTREIN`: Dunst heraus (`dunst`), **Winterfotos werden Sommer** (`winter`, `sommer`): Berlin, Niedersachsen und andere fliegen im März, der Rasen ist dann Stroh, der Waldboden braun. Was wächst, wirft wenig Blau zurück, Stein so viel wie vom Rest (gemessen an neun Ländern): das eine wird grün, das andere bleibt. Eine trockene Wiese im Juni bleibt Stroh, nur eben grün genug, um als Wiese zu gelten. `stein` sagt `welt/wuchs.js`, wo keine Blumen stehen. Der Quellenvermerk nennt „Farben angepasst“ (verlangen CC BY und dl-de/by). „Vergleichen: Luftbild“ zeigt das Foto unverändert |
@@ -220,6 +221,26 @@ Welcher Boden es ist, sagt die [Bodenübersichtskarte 1 : 200 000](https://servi
 - **Pflanzen** (`klima/passt.js`): Auf nassem Boden warnt das Urteil nur bei denen, die es trocken wollen (Lavendel, Thymian, 28 von 197), Sumpfpflanzen passen dort ohne Weiteres, alle übrigen bekommen den Satz mit der Senke. Kalk zählt bei Arten, die höchstens pH 6,5 vertragen (Heidelbeere, Himbeere).
 - **Genau:** Sie gilt für die Gegend. An 24 Parks nannte sie bei 21 einen Boden, nur mitten in Kiel, Trier und Würzburg nicht (aufgefüllt). An 77 zufälligen Stellen im Land verglichen mit der Karte der gemessenen Oberböden (1 : 1 000 000, dieselbe Behörde): Sand gegen Lehm oder Schluff gegen Ton stimmt in 4 von 5 Fällen überein; Lehm und Schluff verwechseln sie öfter, für die Pflanzen ist das fast dasselbe.
 - Gefragt wird mit drei Nachkommastellen (etwa 100 m), 1 kB, 0,5 bis 1,2 s.
+
+## Dachfarben: rot, wo es rot ist
+
+Wie ein Haus aussieht, wird ausgelost, so wie es im Land üblich ist (`bau/bau_look.js`). Für die Dächer war das kaum besser als eine Münze: Von 1.242 schrägen Dächern in elf Städten, deren Farbe in OpenStreetMap steht, traf das Los bei 57 von 100 die richtige (rot oder grau). Das Luftbild trifft 88; der Rest ist meist braun, oder die Notiz stimmt nicht (in Heidelberg waren es so viele, dass die Stadt nicht mitzählt).
+
+| Datei | Was |
+|---|---|
+| `welt/dachfarbe.js` `DACHFARBE` | `hole` holt das Foto, `lege` liest daraus die Farbe jedes schrägen Dachs (rein) |
+| `planer/laden.js` | fragt nach dem Foto, sobald das Paket da ist, und wartet höchstens 5 s darauf (die echten Dachformen dürfen 6 s brauchen) |
+| `welt/luftboden.js` | nimmt dasselbe Foto als Boden (`window.GP_UMLAND`): eine Anfrage für beides |
+| `bau/bau_look.js` | `haus.dachfarbe` geht vor dem Los, bei Ziegel und Schiefer. Pappe, Blech, Glas und Flachdächer bleiben |
+
+- **Ein Dach** ist der Mittelwert (Median) der helleren Hälfte seiner sonnigsten Seite, 60 cm vom Rand weg, ohne Laub. Eine Seite, die zu mehr als der Hälfte unter einem Baum liegt, zählt nicht. Bläuliches Dunkel sind Solarplatten: Dann sagt die andere Seite, welche Ziegel es sind.
+- **Gemessen am Grau des Ortes:** den Straßen in der Sonne, ohne Ränder und Laub. So zählen weder Kamera noch Licht. Ohne Straße nimmt es, was sonst grau ist.
+- **Immer eine Farbe, die es als Dach gibt:** Das Ergebnis liegt in einem Fächer von Anthrazit über Braun bis Ziegelrot (`FAECHER`), Rosa oder Blau kann nicht herauskommen.
+- **Im Schatten oder unter Bäumen** bekommt es die Farbe des nächsten Dachs, das man gut sieht, höchstens 60 m weit (`dachfarbeGeschaetzt: true`). Gibt es keins, entscheidet wie bisher das Los.
+- **Nichts davon wird gespeichert.** Die Farben entstehen bei jedem Öffnen neu, im Speicher der Seite. Alte Gärten und Links haben sie also auch; Regal, Datei und Link kennen sie nicht. In „Quellen“ steht „Dachfarben“ mit dem Land.
+- Dauer: 60 bis 240 ms Rechnen, das Foto wiegt etwa 0,4 MB und braucht 1 bis 2 s, neben den Dachformen (3,8 MB). In erfundenen Gärten und im Ausland wird nicht gefragt.
+
+Prüfungen: `planer_karte_dachfarbe` (Einheiten, gemalte Fotos), `planer_karte_3d:dach` im Browser.
 
 ## Was die Dienste antworten
 
