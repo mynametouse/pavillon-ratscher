@@ -38,9 +38,14 @@ export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({
   name: g.name,
   seed: (g.beste || [1])[0],
 }));
-// a property as the page has it: checked, its houses with the doors they get in 3D (grund/welt/haeuser.js mitTueren)
+// a property as the page has it: checked, its houses with the doors they get in 3D (grund/welt/haeuser.js mitTueren); name: one of ENTWMUSTER, a seed, or a packet
 export function grundstueck(name) {
-  const o = typeof name === 'number' ? ENTWMUSTER.zufall(name) : ENTWMUSTER.ORTE[name].paket(),
+  const o =
+      typeof name === 'object'
+        ? name
+        : typeof name === 'number'
+          ? ENTWMUSTER.zufall(name)
+          : ENTWMUSTER.ORTE[name].paket(),
     l = GRUND.lies(o);
   if (!l.paket) throw new Error(name + ': ' + l.fehler.join(' '));
   const p = l.paket,
