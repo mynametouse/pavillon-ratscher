@@ -1,12 +1,13 @@
-// ===================== planer: the photos of materials come when something made of them is seen (BILDER) =====================
+// ===================== tempo: the photos of materials come when something made of them is seen (BILDER) =====================
 // The program makes the materials of everything one can build when it starts, and every one of them used to ask for its three photos at once – a hundred files, for cushions and
-// saunas nobody has placed. Now they wait (core/assets.js VORRAT, by planer/naht.py): the colours of what stands in the garden come before the first picture, its relief and shine
-// while the shader programs are made (grund/tempo/), what is placed in the next seconds comes first of all, and the rest one after another when the garden is there.
-//   BILDER.jetzt()    the photos of what the scene shows → Promise      BILDER.offen()   how many still wait
+// saunas nobody has placed. In a garden with SITE.tempo they wait (core/assets.js VORRAT): the colours of what stands in the garden come before the first picture, its relief and shine
+// while the shader programs are made, what is placed in the next seconds comes first of all, and the rest one after another when the garden is there.
+//   BILDER.jetzt()    the photos of what the scene shows → Promise      BILDER.offen()   how many still wait (0 where nothing waits)
 import * as THREE from 'three';
 import { LM, VORRAT, whenLoaded } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
-import { HOCH, NACHHER } from '../tempo/hoch.js';
+import { NACHHER, TEMPO } from './an.js';
+import { HOCH } from './hoch.js';
 export const BILDER = (() => {
   const EIGEN = new THREE.LoadingManager(), // (the big one counts the start)
     ZUGLEICH = 4;
@@ -24,6 +25,8 @@ export const BILDER = (() => {
     return L;
   }
   const jetzt = (manager = EIGEN, auchFein = true) => Promise.all([...gesucht(auchFein)].map(r => r.hol(manager)));
+  const api = { jetzt, gesucht, offen: () => VORRAT.size };
+  if (!TEMPO.an) return api;
   jetzt(LM, false); // the last module but the start itself: everything that stands from the beginning is in the scene
   whenLoaded(() => {
     jetzt();
@@ -42,6 +45,6 @@ export const BILDER = (() => {
       r.hol(EIGEN).then(() => laeuft--);
     }
   }, 'grund/bilder');
-  return { jetzt, gesucht, offen: () => VORRAT.size };
+  return api;
 })();
 window.BILDER = BILDER;

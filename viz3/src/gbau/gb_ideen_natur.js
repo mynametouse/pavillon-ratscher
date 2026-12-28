@@ -56,7 +56,7 @@ export const GBIDNATUR = X => {
     const L = W.L,
       weitD = 2.5,
       K = F.kasten(k.L),
-      G = N.gleich(k.L, 0.5);
+      nah = N.randVon(N.gleich(k.L, 0.5), true);
     // W.wegD: metres to the nearest edge of a way, up to 2.5 (plants ask that)
     if (!W.wegD) W.wegD = new Float32Array(L.n).fill(9);
     const i0 = Math.max(0, Math.floor((K[0] - weitD - L.x0) / 0.5)),
@@ -66,7 +66,7 @@ export const GBIDNATUR = X => {
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const c = j * L.nx + i,
-          d = N.randD(G, L.x0 + (i + 0.5) * 0.5, L.y0 + (j + 0.5) * 0.5, true) - k.b / 2;
+          d = nah(L.x0 + (i + 0.5) * 0.5, L.y0 + (j + 0.5) * 0.5, Math.max(W.wegD[c], pad) + k.b / 2) - k.b / 2;
         if (d < W.wegD[c]) W.wegD[c] = d;
         if (d < pad) W.gang[c] = 1;
       }
@@ -544,7 +544,9 @@ export const GBIDNATUR = X => {
   function beetGrund(W, k, rand = 0.9) {
     const E = umwelt(W),
       G = (W.wege || []).filter(h => h !== k),
-      A = W.flaechen.filter(a => !a.weg),
+      A = W.flaechen
+        .filter(a => !a.weg)
+        .map(a => ({ cx: a.cx, cy: a.cy, rad: a.rad, typ: a.typ, aussen: N.aussenVon(a.poly) })),
       // under a planned crown only what bears the shade – as long as the beds know no such planting, they keep out of it
       B = N.kennt('beet', 'pflanzung', 'schatten') ? [] : W.baeume.filter(t => t.tree);
     return (x, y) => {
@@ -554,7 +556,7 @@ export const GBIDNATUR = X => {
       for (const h of G) c = Math.min(c, N.wegRand(h, x, y) + 0.1);
       for (const a of A) {
         if (Math.hypot(a.cx - x, a.cy - y) > a.rad + 3) continue;
-        c = Math.min(c, N.aussen(a.poly, x, y) + (a.typ === 'wiese' || a.typ === 'rasen' ? 0 : 0.1));
+        c = Math.min(c, a.aussen(x, y, c) + (a.typ === 'wiese' || a.typ === 'rasen' ? 0 : 0.1));
       }
       for (const s of W.stand) if (s.vor && inP([x, y], s.vor)) return -1;
       return c;
@@ -679,8 +681,9 @@ export const GBIDNATUR = X => {
     for (const b of bauten) {
       const k = F.kasten(b.P);
       b.K = [k[0] - 4, k[1] + 4, k[2] - 4, k[3] + 4];
+      b.aussen = N.aussenVon(b.P);
     }
-    const G = W.wege.map(k => ({ L: N.gleich(k.L, 0.7), b: k.b / 2 + saum, K: F.kasten(k.L) }));
+    const G = W.wege.map(k => ({ nah: N.randVon(N.gleich(k.L, 0.7), true), b: k.b / 2 + saum, K: F.kasten(k.L) }));
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const x = K[0] + i * S,
@@ -691,12 +694,12 @@ export const GBIDNATUR = X => {
         for (const b of bauten) {
           if (c <= -0.5) break;
           if (x < b.K[0] || x > b.K[1] || y < b.K[2] || y > b.K[3]) continue;
-          c = Math.min(c, N.aussen(b.P, x, y) - b.luft);
+          c = Math.min(c, b.aussen(x, y, c + b.luft) - b.luft);
         }
         for (const g of G) {
           if (c <= -0.5) break;
           if (x < g.K[0] - 5 || x > g.K[1] + 5 || y < g.K[2] - 5 || y > g.K[3] + 5) continue;
-          c = Math.min(c, N.randD(g.L, x, y, true) - g.b);
+          c = Math.min(c, g.nah(x, y, c + g.b) - g.b);
         }
         for (const o of site.orte || []) c = Math.min(c, Math.hypot(x - o.x, y - o.y) - o.r - 0.4);
         // (v25-stimmig: a lawn stops before the hazel and elder of today, a meadow grows on under them)
@@ -784,13 +787,14 @@ export const GBIDNATUR = X => {
           e = legForm(W, typ, P, o.wahl ? o.wahl(nr, U) : {}, st, { pad: 0.6 });
       }
       // what is taken is no more free (a shape that did not pass leaves its middle out of the next try)
+      const an = e && N.aussenVon(e.poly);
       for (let k = 0; k < A.length; k++) {
         if (A[k] <= 0) continue;
         const x = K[0] + (k % nx) * S,
           y = K[2] + Math.floor(k / nx) * S;
         if (e) {
           if (Math.hypot(x - e.cx, y - e.cy) < e.rad + 5)
-            A[k] = Math.min(A[k], N.aussen(e.poly, x, y) - (typ === 'rasen' ? 0.8 : 0.9));
+            A[k] = Math.min(A[k], an(x, y, A[k] + 0.9) - (typ === 'rasen' ? 0.8 : 0.9));
         } else if (Math.hypot(x - c[0], y - c[1]) < 1.6) A[k] = -1;
       }
       if (e) {

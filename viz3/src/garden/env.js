@@ -6,6 +6,9 @@ import { ANISO, cellsOf, LM, markDirty, patchSV, pbrMat, texFileOf, TEXMAN, texU
 import { MAT } from '../core/mats.js';
 import { phase } from '../core/geo.js';
 import { DETAIL } from '../core/detail.js';
+import { TEMPO } from '../grund/tempo/an.js';
+import { BODENMALEN } from '../grund/tempo/boden_malen.js';
+import { HOCH } from '../grund/tempo/hoch.js';
 import { KERN } from '../core/kern.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
@@ -381,14 +384,17 @@ export const gpaint = mkCanvasG(GPX),
     toPx = toPxF(p);
   g.fillStyle = '#71834d';
   g.fillRect(0, 0, p, p);
-  g.globalAlpha = 0.4; // natur-boden: (seen from above these grains were spots all over the neighbours' meadows)
-  for (let k = 0; k < (p * p) / 90; k++) {
-    const c = new THREE.Color('#71834d');
-    c.offsetHSL(rr(-0.025, 0.025), rr(-0.08, 0.06), rr(-0.08, 0.08));
-    g.fillStyle = '#' + c.getHexString();
-    g.fillRect(rnd() * p, rnd() * p, rr(1, 3), rr(1, 4));
+  if (TEMPO.an) BODENMALEN.korn(g, p, '#71834d');
+  else {
+    g.globalAlpha = 0.4; // natur-boden: (seen from above these grains were spots all over the neighbours' meadows)
+    for (let k = 0; k < (p * p) / 90; k++) {
+      const c = new THREE.Color('#71834d');
+      c.offsetHSL(rr(-0.025, 0.025), rr(-0.08, 0.06), rr(-0.08, 0.08));
+      g.fillStyle = '#' + c.getHexString();
+      g.fillRect(rnd() * p, rnd() * p, rr(1, 3), rr(1, 4));
+    }
+    g.globalAlpha = 1;
   }
-  g.globalAlpha = 1;
   for (let k = 0; k < 70; k++) {
     const cx = rr(-GSZ / 2, GSZ / 2),
       cy = rr(-GSZ / 2, GSZ / 2);
@@ -442,7 +448,12 @@ export const gpaint = mkCanvasG(GPX),
   g.lineWidth = 5;
   for (const o of [-0.7, 0.7]) poly(along(o));
   g.fillStyle = '#829a58';
-  // natur-boden: no lawn ends along a ruler – the garden's green runs out over a metre and a half
+  // natur-boden: no lawn ends along a ruler – the garden's green runs out over a metre and a half (BODENMALEN.nah: the blur is reckoned round the garden only)
+  BODENMALEN.nah(
+    g,
+    STREAM.GARTEN.map(q => toPx(q[0], q[1])),
+    (p / GSZ) * 3
+  );
   g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
   g.beginPath();
   STREAM.GARTEN.forEach((q, i) => {
@@ -451,7 +462,7 @@ export const gpaint = mkCanvasG(GPX),
   });
   g.closePath();
   g.fill();
-  g.filter = 'none';
+  g.restore();
   // garten-echt: the lawn seen from above is not one colour – drier and lusher places (garden/rasen_echt.js); ?noecht: as before.
   // natur-boden: shade under the crowns, the green along the brook, the trodden ways and doors come from the map of the ground
   // (garden/boden_echt.js), which follows buildings that are moved; here only what still shows where that map ends
@@ -530,6 +541,11 @@ export const gpaint = mkCanvasG(GPX),
   grd.addColorStop(1, 'rgb(0,0,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, p, p);
+  BODENMALEN.nah(
+    g,
+    STREAM.GARTEN.map(q => toPx(q[0], q[1])),
+    (p / GSZ) * 3
+  );
   g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
   g.fillStyle = 'rgb(0,255,0)';
   g.beginPath();
@@ -539,6 +555,7 @@ export const gpaint = mkCanvasG(GPX),
   });
   g.closePath();
   g.fill();
+  g.restore();
   g.filter = 'blur(' + Math.max(1, (p / GSZ) * 0.12) + 'px)';
   g.fillStyle = 'rgb(255,255,0)';
   padFill(g, toPx);
@@ -570,9 +587,10 @@ export function mkGroundMat(cut) {
   const rep = [GSZ / lt[0], GSZ / lt[1]];
   // V16b1: the colour detail (lawn, second lawn, gravel) comes from the texture array of core/detail.js – one texture unit instead of three
   // (the near ground had reached the 16 units many GPUs allow; with the road detail it went over and did not compile there)
-  const lawnN = TEXMAN.lawn ? texUse(texFileOf('lawn', 'nrm'), false, rep).t : null,
-    lawnO = TEXMAN.lawn ? texUse(texFileOf('lawn', 'orm'), false, rep).t : null;
-  const gravN = TEXMAN.gravel ? texUse(texFileOf('gravel', 'nrm'), false, [1, 1]).t : null;
+  const lawnN = TEXMAN.lawn ? texUse(texFileOf('lawn', 'nrm'), false, rep, 0, true).t : null,
+    lawnO = TEXMAN.lawn ? texUse(texFileOf('lawn', 'orm'), false, rep, 0, true).t : null;
+  const gravN = TEXMAN.gravel ? texUse(texFileOf('gravel', 'nrm'), false, [1, 1], 0, true).t : null;
+  if (gravN) HOCH.IMMER.add(gravN);
   if (lawnN) {
     m.normalMap = lawnN;
     m.normalScale.set(1, 1);
@@ -615,7 +633,7 @@ export function mkGroundMat(cut) {
     const RD = window.ROADS
       ? LATE.ROADS.shader(sh)
       : 'float gRdCov = 0.0, gRdPud = 0.0; vec3 roadShade( vec2 p, vec3 c, float d ) { return c; } vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi( vec3 c ) { return c; } vec3 jahrGras( vec2 p, vec3 c ) { return c; }'; // V16b roads (world/roads.js); garten-jahr: jahrGras
-    sh.uniforms.tDet = { value: DETAIL.tex };
+    sh.uniforms.tDet = DETAIL.U;
     const decl = /sampler2DArray\s+tDet\b/.test(RD) ? '' : 'uniform highp sampler2DArray tDet;\n'; // shared with the road shader's declaration
     sh.fragmentShader =
       RD +

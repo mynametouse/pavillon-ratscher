@@ -18,6 +18,7 @@ import { scene } from '../core/head.js';
 import { markDirty, patchSV } from '../core/assets.js';
 import { WXWIND } from '../wetter/wx_wind.js';
 import { BWKARTE } from './bw_karte.js';
+import { NACHHER, TEMPO } from '../grund/tempo/an.js';
 import { BWHALM } from './bw_halm.js';
 import { BWPHAENO } from './bw_phaeno.js';
 import { BODENGLSL } from '../garden/boden_glsl.js'; // natur-boden
@@ -580,12 +581,22 @@ export const BWBLUME = (() => {
         })
         .catch(() => null);
     const img = file =>
-      new Promise(res => {
-        const im = new Image();
-        im.onload = () => res(im);
-        im.onerror = () => res(null);
-        im.src = base + 'bewuchs/' + file;
-      });
+      new Promise(res =>
+        // (planer, SITE.tempo: when the network is free, and unpacked beside the page)
+        NACHHER.dann(() => {
+          const im = new Image();
+          if (!TEMPO.an) {
+            im.onload = () => res(im);
+            im.onerror = () => res(null);
+          }
+          im.src = base + 'bewuchs/' + file;
+          if (TEMPO.an)
+            im.decode().then(
+              () => res(im),
+              () => res(null)
+            );
+        })
+      );
     // one picture of 8 × 24 cells: the wildflowers above, the bed plants below them, the crops at the bottom (one material, one draw call
     // per ring); on phones and tablets at the texture level of every other image (core/assets.js TEXHALF: half or a quarter the size)
     Promise.all([

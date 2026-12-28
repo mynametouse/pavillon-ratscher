@@ -12,7 +12,7 @@ import { markDirty } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
 import { BAUBODEN } from '../bau/bau_boden.js';
 import { BAUGITTER } from '../bau/bau_boden_gitter.js';
-import { NACHHER } from '../tempo/hoch.js';
+import { NACHHER } from '../tempo/an.js';
 import { BELAGREIN } from './belag_rein.js';
 import { BELAGSTOFF } from './belag_stoff.js';
 import { GELAENDE } from './gelaende.js';
