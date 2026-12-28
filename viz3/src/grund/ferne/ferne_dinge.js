@@ -6,8 +6,8 @@
 //        0 … 1 its own chance …], art: [number in BAEUME …] }  from near to far      reihen: [{ art: 'laub' | 'nadel' | 'hecke', P: [[x, y] …] }], one point: a single tree
 //        Within the near ground (120 m) only woods and thickets: every other tree there is the packet's matter. frei: may one stand there?
 //   FERNEDINGE.schatten(bilder, the trees)     the ground under each of them a little darker
-//   FERNEDINGE.krone({ bilder, weit }) → (x, y, how wide the net is there) → m above the ground: the closed roof of a wood, lower than its trees as far as they stand (weit),
-//        beyond as high as they are; the houses and trees of a village out there, together
+//   FERNEDINGE.krone({ bilder, weit }) → (x, y, how wide the net is there) → m above the ground: the closed roof of a wood, none near by (DACH), lower than its trees as far as they
+//        stand (weit), beyond as high as they are; the houses and trees of a village out there, together
 //   *FERNEDINGE.haeuser({ nah, hoehe, land, ohne(x, y), weit }) → { netze: [{ pos, nor, col, fen, ix } …] by direction, zahl }     x east, y north, z up
 //        fen: [window columns along the wall, storeys up the wall, how many storeys have windows (0: roof, shed), 0 … 1 the house's own chance]
 // (functions with a star are generators, as in ferne_rein.js)
@@ -20,6 +20,7 @@ export const FERNEDINGE = (() => {
     { floor, min, max, hypot, abs, PI, round } = Math,
     HOLZ = new Set([K.laubwald, K.nadelwald, K.mischwald]),
     NAH = 120, // half the near ground
+    DACH = [230, 400], // so far away (m) the roof of a wood begins and is whole; nearer its trees stand close
     RAND = 1.7; // so much further than anything else the trees at the edges of woods stand
   const klasse = (bilder, x, y) => {
     const r = max(abs(x), abs(y));
@@ -74,6 +75,19 @@ export const FERNEDINGE = (() => {
       um = (x, y, d, was) => RUND.some(([a, b]) => was(klasse(bilder, x + a * d, y + b * d))),
       keinWald = c => !WALD.has(c),
       hart = c => HART.has(c);
+    // a tree of the wood; mal: how high it is beside the others
+    const waldbaum = (c, x, y, z, los, mal) => {
+      const con = c === K.nadelwald || (c === K.mischwald && 0.6 * rausch(x / 45 + 20, y / 45) + 0.4 * z > 0.5),
+        h = (con ? 23 : 20.5) * (0.78 + 0.26 * rausch(x / 60 + 8, y / 60) + 0.2 * (z - 0.4)) * mal;
+      dazu(
+        x,
+        y,
+        h,
+        con ? h * (0.13 + 0.03 * los) : h * (0.2 + 0.07 * z),
+        con ? nadel(x, y, z) : laub(x, y, z),
+        wuerfel(floor(x * 9), floor(y * 9), 61)
+      );
+    };
     yield* plaetze(7, 51, RAND * weit, (x, y, z, los) => {
       const c = klasse(bilder, x, y),
         r = hypot(x, y),
@@ -83,16 +97,7 @@ export const FERNEDINGE = (() => {
         if (!rand && (los > 0.66 * duenn || r > weit)) return;
         if (rand && los > 0.94 * (0.4 + 0.6 * duenn)) return;
         if (um(x, y, 2.4, hart) || um(x, y, 1.2, hart) || !frei(x, y)) return;
-        const con = c === K.nadelwald || (c === K.mischwald && 0.6 * rausch(x / 45 + 20, y / 45) + 0.4 * z > 0.5),
-          h = (con ? 23 : 20.5) * (0.78 + 0.26 * rausch(x / 60 + 8, y / 60) + 0.2 * (z - 0.4)) * (rand ? 0.9 : 1);
-        dazu(
-          x,
-          y,
-          h,
-          con ? h * (0.13 + 0.03 * los) : h * (0.2 + 0.07 * z),
-          con ? nadel(x, y, z) : laub(x, y, z),
-          wuerfel(floor(x * 9), floor(y * 9), 61)
-        );
+        waldbaum(c, x, y, z, los, rand ? 0.9 : 1);
         return;
       }
       if (nah(x, y) || r > weit) return;
@@ -118,6 +123,29 @@ export const FERNEDINGE = (() => {
         con = c !== K.obst && eigen < 0.16;
       dazu(x, y, h, con ? k * 0.6 : k, con ? 4 : laub(x, y, eigen), wuerfel(floor(x * 9), floor(y * 9), 61));
     });
+    // near by a wood is closed: younger trees where there is still room between the crowns (no roof lies under them there: krone)
+    const G = 12,
+      fach = new Map(),
+      ins = b => {
+        const k = floor(b[0] / G) * 4096 + floor(b[1] / G);
+        fach.has(k) ? fach.get(k).push(b) : fach.set(k, [b]);
+      },
+      eng = (x, y, r) => {
+        const [u, v] = [floor(x / G), floor(y / G)];
+        for (let a = u - 1; a <= u + 1; a++)
+          for (let b = v - 1; b <= v + 1; b++)
+            for (const q of fach.get(a * 4096 + b) || []) if (hypot(q[0] - x, q[1] - y) < 0.78 * q[3] + r) return true;
+        return false;
+      };
+    for (const b of L) if (b[6] < DACH[1] + G && b[2] > 9) ins(b);
+    for (const nr of [55, 57])
+      yield* plaetze(4.2, nr, DACH[1], (x, y, z, los) => {
+        const c = klasse(bilder, x, y);
+        if (!HOLZ.has(c) || los < zu(...DACH, hypot(x, y)) || eng(x, y, 1.1)) return;
+        if (um(x, y, 2.4, hart) || um(x, y, 1.2, hart) || !frei(x, y)) return;
+        waldbaum(c, x, y, z, los, 0.72 + 0.2 * los);
+        ins(L.at(-1));
+      });
     // bushes: the edge of a wood down to the ground, thickets
     yield* plaetze(3.8, 71, weit, (x, y, z, los) => {
       const c = klasse(bilder, x, y),
@@ -160,7 +188,7 @@ export const FERNEDINGE = (() => {
     let M = L;
     if (L.length > grenze) {
       // too many: the nearest stay, of the others an even share
-      const n = min(grenze, L.findIndex(b => b[6] > 200) >>> 0),
+      const n = min(grenze, L.findIndex(b => b[6] > 300) >>> 0),
         q = (grenze - n) / max(1, L.length - n);
       M = L.filter((b, i) => i < n || wuerfel(i, 5, 91) < q * 0.98).slice(0, grenze);
     }
@@ -201,7 +229,9 @@ export const FERNEDINGE = (() => {
   function krone({ bilder, weit = 640 }) {
     return (x, y, breit) => {
       const r = hypot(x, y),
-        f = zu(0.8 * weit, 1.1 * weit, r), // 0: single trees stand in front of it and over it
+        da = zu(...DACH, r);
+      if (!da) return 0;
+      const f = zu(0.8 * weit, 1.1 * weit, r), // 0: single trees stand in front of it and over it
         voll = zu((RAND - 0.3) * weit, (RAND + 0.05) * weit, r), // 1: none at its edge either
         d = f < 1 ? 7 * (1 - f) + f * min(0.3 * breit, 6) : min(0.3 * breit, 60);
       let s = 0,
@@ -217,7 +247,7 @@ export const FERNEDINGE = (() => {
       }
       // (waves no shorter than the net can show)
       const w = max(26, 14 * breit);
-      if (n >= 3) return (s / n) * (0.62 + 0.24 * voll + 0.28 * rausch(x / w, y / w));
+      if (n >= 3) return da * (s / n) * (0.62 + 0.24 * voll + 0.28 * rausch(x / w, y / w));
       // houses and their trees, where they no longer stand there one by one
       return dorf ? (dorf / 5) * zu(820, 1000, r) * (0.45 + 1.0 * rausch(x / 13 + 50, y / 13)) : 0;
     };

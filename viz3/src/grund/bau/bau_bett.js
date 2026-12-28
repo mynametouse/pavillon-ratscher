@@ -7,6 +7,7 @@
 import { BAUBODEN } from './bau_boden.js';
 import { BAUGITTER } from './bau_boden_gitter.js';
 import { GBFORM } from '../../gbau/gb_form.js';
+//   BAUBETT.saum(z, q, wl)   the bed of a lake where the net ends and beyond it (z: the land, q: metres from the bank, wl: the water): not as deep, still under water
 export const BAUBETT = (() => {
   const { min, max, floor, ceil, hypot } = Math,
     T = 5; // a square into 5 × 5
@@ -16,6 +17,8 @@ export const BAUBETT = (() => {
   ];
   const da = paket => wasser(paket).some(d => d.linie || d.umriss);
   const nass = paket => wasser(paket).some(d => d.linie || (d.umriss && d.art !== 'becken'));
+
+  const saum = (z, q, wl) => min(z, max(BAUBODEN.teichhoehe(z, q, wl), wl - 0.25));
 
   function netz(G, paket0) {
     if (!da(paket0)) return G;
@@ -68,8 +71,9 @@ export const BAUBETT = (() => {
       jede(min(...x), max(...x), min(...y), max(...y), (x, y, k) => {
         const q = GBFORM.abstand(t.P, x, y);
         if (q <= 0) return;
-        const z = roh(x, y);
-        Q.set(k, [0, z + (BAUBODEN.teichhoehe(z, q, t.wl) - z) * rand(x, y)]);
+        const z = roh(x, y),
+          s = saum(z, q, t.wl);
+        Q.set(k, [0, s + (BAUBODEN.teichhoehe(z, q, t.wl) - s) * rand(x, y)]);
       });
     }
     // the squares that are cut finer: every one with a sunken point in it or on its edge
@@ -199,5 +203,5 @@ export const BAUBETT = (() => {
     }
     return { ...G, pos, uv, nor, ix: Uint32Array.from(IX, i => (i < 0 ? M - 1 - i : i)), hoehe, roh };
   }
-  return { netz, nass, da };
+  return { netz, nass, da, saum };
 })();

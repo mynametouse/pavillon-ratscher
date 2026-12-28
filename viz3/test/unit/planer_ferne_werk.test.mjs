@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 import { FERNEDATEN as D } from '../../src/grund/ferne/ferne_daten.js';
 import { FERNEREIN as F } from '../../src/grund/ferne/ferne_rein.js';
 import { FERNEWERK as W } from '../../src/grund/ferne/ferne_werk.js';
@@ -13,10 +15,10 @@ const { K } = F,
   },
   paket = name => JSON.parse(readFileSync(new URL(`../../planer/beispiele/${name}.json`, import.meta.url))),
   // a place that is real for the planner, with a lake east of it up to the end of what the packet knows
-  see = () => {
+  see = (bis = 147) => {
     const P = paket('eben');
     P.quellen = [{ was: 'Test', von: 'Test' }];
-    P.umgebung = { ...P.umgebung, wasser: [{ id: 's', art: 'teich', umriss: [[90, -80], [147, -80], [147, 60], [90, 60]] }] }; // prettier-ignore
+    P.umgebung = { ...P.umgebung, wasser: [{ id: 's', art: 'teich', umriss: [[90, -80], [bis, -80], [bis, 60], [90, 60]] }] }; // prettier-ignore
     return P;
   },
   // a level land: meadow to the horizon, one wood
@@ -67,7 +69,11 @@ test('while the maps are on their way: a green plain, the lake of the packet fad
   const { A } = await lauf(see(), { netz: tot });
   assert.deepEqual(A.map(a => a.art), ['vorab', 'land']); // prettier-ignore
   assert.equal(A[1].was, 'leer');
-  for (const [n, T] of [['vorab', A[0].bild.farben[0]], ['leer', A[1].bild.farben[0]]]) {  // prettier-ignore
+  for (const [n, T] of [
+    ['vorab', A[0].bild.farben[0]],
+    ['leer', A[1].bild.farben[0]],
+  ]) {
+    // prettier-ignore
     const a = r => bei(T, r, -8)[3];
     assert.equal(a(119), 0, `${n}: water at the edge of the near ground`);
     assert.equal(a(132), 0, `${n}: … and a little beyond it`);
@@ -109,6 +115,45 @@ test('over the lake’s last metres the net lies as water, elsewhere it has its 
     sonst = innen.filter(([x]) => x < 0);
   assert.ok(am.length > 50 && am.every(([, y, z, r]) => r < 115 && z > h(120, y) && z < h(120, y) + 0.05));
   assert.ok(sonst.every(([x, y, z, r]) => r > 118 && z < h(x, y) - 0.4));
+});
+test('the bed of a lake goes on beyond the edge a hand under the water, and comes up to the land’s own height far out', async () => {
+  const P = see(200);
+  P.umgebung.radius = 195;
+  const h = W.see(
+      () => 2,
+      P,
+      () => 2
+    ),
+    wl = 2 - 0.14;
+  for (let x = 121; x < 146; x += 3) assert.ok(Math.abs(h(x, 0) - (wl - 0.25)) < 0.02, `${x}: ${h(x, 0)}`);
+  assert.equal(h(130, 112), 2, 'beside the lake');
+  assert.equal(h(-130, 0), 2);
+  assert.equal(h(600, 0), 2);
+  let sprung = 0;
+  for (let x = 150; x < 600; x++) sprung = Math.max(sprung, Math.abs(h(x + 1, 0) - h(x, 0)));
+  assert.ok(sprung < 0.02, `a step of ${sprung}`);
+  // the bank rises on the land, not in the picture's water: the net is coarse out there
+  const [{ P: U }] = BAUBODEN.laeufe(BAUBODEN.ganz(P), () => 2).T,
+    ufer = x => {
+      let y = 0;
+      while (GBFORM.abstand(U, x, y) > 0) y += 0.5;
+      return y;
+    };
+  for (const d of [1, 4])
+    assert.ok(Math.abs(h(150, ufer(150) + d) - wl - 0.02) < 0.01, `${d}: ${h(150, ufer(150) + d)}`);
+  assert.equal(h(150, ufer(150) + 25), 2);
+  assert.ok(
+    Math.abs(h(120.1, ufer(120) + 1) - 2) < 0.01,
+    'at the edge of the near ground the land is as high as there'
+  );
+  const { A } = await lauf(P, { liegt: land() }),
+    g = W.boden(P);
+  for (const { pos } of A[0].bild.netze)
+    for (let i = 0; i < pos.length; i += 3) {
+      const [x, y, z] = pos.subarray(i, i + 3);
+      if (x > 121 && x < 144 && y > -76 && y < 56)
+        assert.ok(z < g(120, 0) + 0.01 && z > g(120, 0) - 0.05, `${x}, ${y}: ${z}`);
+    }
 });
 test('another day: only its colours, for the last day asked for', async () => {
   const { A, w } = await lauf(see(), { liegt: land() });

@@ -90,7 +90,12 @@ export const FERNE = (() => {
       sh.fragmentShader =
         ROADS.shader(sh) +
         FIELD_GLSL +
-        `uniform sampler2D uF0, uF1, uF2; uniform vec3 uFM, uFW; varying vec3 vFern; float fWas = 0.0;\n` +
+        `uniform sampler2D uF0, uF1, uF2; uniform vec3 uFM, uFW; varying vec3 vFern; float fWas = 0.0;
+        // the roof of a wood is crowns side by side, each brightest in its middle: 0 between them … 1
+        float fKrone( vec2 p ) { vec2 i = floor( p ), f = p - i; float d = 1.0;
+          for ( int a = -1; a < 2; a ++ ) for ( int b = -1; b < 2; b ++ ) { vec2 g = vec2( float( a ), float( b ) ), h = fract( sin( vec2( dot( i + g, vec2( 12.99, 78.23 ) ), dot( i + g, vec2( 39.35, 11.14 ) ) ) ) * 4375.55 );
+            vec2 q = g + 0.15 + 0.7 * h - f; d = min( d, dot( q, q ) * ( 0.75 + 0.6 * h.x ) ); }
+          return 1.0 - d; }\n` +
         sh.fragmentShader
           .replace(
             '#include <map_fragment>',
@@ -99,12 +104,14 @@ export const FERNE = (() => {
           vec4 c = mix( texture2D( uF2, p * uFM.z + 0.5 ), texture2D( uF1, p * uFM.y + 0.5 ), 1.0 - smoothstep( 2150.0, 2500.0, r ) );
           c = mix( c, texture2D( uF0, p * uFM.x + 0.5 ), 1.0 - smoothstep( 420.0, 500.0, r ) );
           c.rgb *= mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( c.g - c.r ) * 16.0 + 0.1, 0.0, 1.0 ) );   // (as the near ground takes this picture: geoAlbN in garden/env.js)
-          fWas = 1.0 - smoothstep( 0.1, 0.32, c.a );
+          fWas = ( 1.0 - smoothstep( 0.1, 0.32, c.a ) ) * ( 1.0 - smoothstep( 0.2, 1.2, vFern.z ) );   // (where a wood rises out of the water's picture it is wood)
           float w = smoothstep( 0.6, 0.9, c.a ), hoch = smoothstep( 0.8, 3.0, vFern.z );
           // the edge of a wood: leaves down to the ground, whatever lies in front of it
           // (lower than the trees that stand there one by one: in their shade)
           c.rgb *= 1.0 - 0.45 * hoch * w * ( 1.0 - smoothstep( 520.0, 700.0, length( p ) ) );
           c.rgb = mix( c.rgb, uFW * ( 0.75 + 0.5 * jgN( vec2( dot( p, vec2( 0.8, 0.6 ) ) * 0.21, vFern.z * 0.3 ) ) ), hoch * ( 1.0 - w ) );
+          float fa = length( fwidth( p ) );
+          if ( w * hoch > 0.01 && fa < 5.0 ) c.rgb *= mix( 1.0, 0.42 + 1.05 * fKrone( p / 7.5 ), w * hoch * ( 1.0 - smoothstep( 2.0, 5.0, fa ) ) );
           c.rgb = landDetail( p, c.rgb, length( vViewPosition ) );
           c.rgb *= 1.0 - uCloudK * cloudSh( p );
           // water near by is as deep and dark as the garden's own (bau/bau_boden_stoff.js), further off it takes on the colour of the sky's haze
@@ -188,7 +195,7 @@ export const FERNE = (() => {
       S.stufe = 'vorab';
     } else if (o.art === 'land') {
       await zeig(o.bild);
-      S.hoehe = FERNEREIN.hoehen({ nah: GELAENDE.hoehe, felder: o.felder });
+      S.hoehe = FERNEWERK.see(FERNEREIN.hoehen({ nah: GELAENDE.hoehe, felder: o.felder }), P, GELAENDE.roh);
       Object.assign(S, { art: o.was, quellen: o.quellen, baeume: o.baeume, zahl: o.geladen, stufe: 'land', ready: true }); // prettier-ignore
       Object.assign(S.ms, o.ms);
       if (!o.dorf) hausDa(null);
@@ -210,7 +217,7 @@ export const FERNE = (() => {
     werk = null; // { tag(d) }
   function hier() {
     S.wo = 'seite';
-    werk = FERNEWERK.mach({ paket: P, tag, nah: GELAENDE.hoehe, nach, atem: ruhe, sende: an });
+    werk = FERNEWERK.mach({ paket: P, tag, nah: GELAENDE.hoehe, roh: GELAENDE.roh, nach, atem: ruhe, sende: an });
     werk.los().catch(aus);
   }
   function los() {
