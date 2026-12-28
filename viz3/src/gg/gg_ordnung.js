@@ -620,6 +620,8 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     if (in_(I.t, v)) return 5;
     return 9;
   };
+  // what an everyday word means, and what only looks like it: „Porree“ is „Lauch“, no „Gartenschlauch“; a „Hütte“ a „Laube“, no „Laubhaufen“
+  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ };
   function suche(W, L, werk, ganz_, wie) {
     const T = [],
       trifft_ = werk ? trifftWerk : trifft,
@@ -640,7 +642,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of auch(w, wie && wie[j])) {
-            const t = trifft_(I, z);
+            const t = KEIN[z] && KEIN[z].test(I.n) ? 9 : trifft_(I, z);
             if (t < 5) b = Math.min(b, 4 + t / 10);
           }
         if (b === 9) return;
@@ -679,7 +681,6 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     }
     return '';
   }
-  const stufe = p => (p > 4 && p < 5 ? Math.floor(p * 5 + 1e-6) / 5 : Math.floor(p));
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
   // (o.werk: L are tools; genau: a card was asked for in its own words)
   // („nicht giftig“, „non-toxic“ ask for the opposite of the word in them)
@@ -745,8 +746,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     // (asked for in so many words: beside it only what has the word in its name)
     if (T.some(t => t.p < 0)) T = T.filter(t => t.p < 3);
     return {
-      // (met by an everyday word: what is called so before what only has it inside – „Porree“ is „Lauch“, then „Schnittlauch“, not the „Gartenschlauch“)
-      treffer: T.sort((a, b) => stufe(a.p) - stufe(b.p) || a.i - b.i).map(t => t.i),
+      treffer: T.sort((a, b) => Math.floor(a.p) - Math.floor(b.p) || a.i - b.i).map(t => t.i),
       statt,
       ...(T.length && { guete: Math.min(...T.map(t => Math.floor(t.p))) }), // (how well the best one is met, as in trifft)
       ...(T.some(t => t.p < 0) && { genau: true }),
