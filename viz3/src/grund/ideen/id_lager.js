@@ -1,6 +1,6 @@
 // ===================== planer: where ideas are kept (IDLAGER) =====================
-// In this browser's own database „pav-ideen“ (SAVE.name makes it gp-ideen in the general planner), for all gardens of it together: what one likes stays liked when the garden
-// changes. Never part of a garden's packet, a link or a file. Of pictures out of Pinterest or Instagram only the address and what somebody decided about them is kept, the
+// In this browser's own database: „pav-ideen“, in the general planner „gp-ideen“ for all its gardens together (not one per garden, as SAVE.name would have it): what one likes stays
+// liked when the garden changes. Never part of a garden's packet, a link or a file. Of pictures out of Pinterest or Instagram only the address and what somebody decided about them is kept, the
 // picture itself comes from there again each time; pictures of one's own (a screenshot, a file) lie here, made small.
 //   await IDLAGER.alle()               → [idea …], the newest first           an idea: { id, art, url, bild (address of the picture) , name, b, farben, stil, wille, zeit … }
 //   await IDLAGER.merke(idea, blob?)   write it (and its picture)              await IDLAGER.weg(id)
@@ -10,7 +10,8 @@ import { SAVE } from '../../core/save.js';
 export const IDLAGER = (() => {
   const LAGER = ['ideen', 'bilder', 'formen'],
     MEM = Object.fromEntries(LAGER.map(n => [n, new Map()])),
-    HOECHSTENS = 200;
+    HOECHSTENS = 200,
+    NAME = SAVE.raum ? 'gp-ideen' : 'pav-ideen';
   let auf = null;
   const S = { art: '' };
   function oeffne() {
@@ -19,7 +20,7 @@ export const IDLAGER = (() => {
       new Promise(gut => {
         let r;
         try {
-          r = window.indexedDB && window.indexedDB.open(SAVE.name('pav-ideen'), 1);
+          r = window.indexedDB && window.indexedDB.open(NAME, 1);
         } catch {
           r = null;
         }

@@ -1,0 +1,225 @@
+// Ideas out of Pinterest, Instagram or a photo (src/grund/ideen/): what somebody brings, what its words say, what of it is offered, the corner that is built from it, and the
+// body made of one thing in a picture. Only the pure parts; the window and the small networks are tried in the browser (test/planer_ideenbild.py).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { IDQUELLE } from '../../src/grund/ideen/id_quelle.js';
+import { IDTEXT } from '../../src/grund/ideen/id_text.js';
+import { IDWORTE } from '../../src/grund/ideen/id_worte.js';
+import { IDSICHT } from '../../src/grund/ideen/id_sicht.js';
+import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
+import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
+import { IDFORM } from '../../src/grund/ideen/id_form.js';
+import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
+import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
+
+const kurz = q => q && [q.art, q.pin || q.brett || q.code || '', q.url];
+
+// ---------------- what somebody brings ----------------
+test('a link says what it is, in a sentence, from any country, with whatever hangs behind it', () => {
+  const FAELLE = {
+    'https://www.pinterest.de/pin/123456789012/': ['pin', '123456789012', 'https://www.pinterest.com/pin/123456789012/'],
+    'https://de.pinterest.com/pin/kleiner-garten--987654321098765/?lp=true': ['pin', '987654321098765', 'https://www.pinterest.com/pin/987654321098765/'], // prettier-ignore
+    'schau mal https://pin.it/abC12dE.': ['kurz', '', 'https://pin.it/abC12dE'],
+    'https://www.pinterest.co.uk/lena/garten-ideen/': ['brett', 'garten-ideen', 'https://www.pinterest.com/lena/garten-ideen/'],
+    'https://www.pinterest.de/lena/_saved/': ['profil', '', 'https://www.pinterest.com/lena/'],
+    'https://www.pinterest.de/search/pins/?q=garten': ['seite', '', 'https://www.pinterest.de/search/pins/?q=garten'],
+    'https://www.instagram.com/p/DAbc_12-x/?img_index=2': ['insta', 'DAbc_12-x', 'https://www.instagram.com/p/DAbc_12-x/'],
+    'https://www.instagram.com/gartenfreude/reel/DAbc12345/?igsh=xx': ['insta', 'DAbc12345', 'https://www.instagram.com/p/DAbc12345/'], // prettier-ignore
+    'https://example.org/a.webp?x=1': ['bild', '', 'https://example.org/a.webp?x=1'],
+    'pinterest.de/lena/terrasse': ['brett', 'terrasse', 'https://www.pinterest.com/lena/terrasse/'],
+  };
+  for (const [s, soll] of Object.entries(FAELLE)) assert.deepEqual(kurz(IDQUELLE.link(s)), soll, s);
+  assert.equal(IDQUELLE.link('https://www.pinterest.com/lena/garten/pergola/').teil, 'pergola');
+  for (const s of ['', 'nur ein Satz', 'javascript:alert(1)', 'ftp://pinterest.de/a/b']) assert.equal(IDQUELLE.link(s), null, s);
+});
+test('a picture dragged over from Pinterest: its largest size, the pin it belongs to, what the page says about it', () => {
+  const q = IDQUELLE.bringt({
+    uri: 'https://de.pinterest.com/pin/55555555555/',
+    html: '<a href="https://de.pinterest.com/pin/55555555555/"><img alt="Dies k&#246;nnte enthalten: eine Pergola mit Glyzinien &amp; Laternen" src="https://i.pinimg.com/236x/aa/1.jpg" srcset="https://i.pinimg.com/236x/aa/1.jpg 1x, https://i.pinimg.com/474x/aa/1.jpg 2x"></a>', // prettier-ignore
+  });
+  assert.equal(q.link.art, 'pin');
+  assert.equal(q.bild, 'https://i.pinimg.com/736x/aa/1.jpg');
+  assert.equal(q.alt, 'eine Pergola mit Glyzinien & Laternen');
+  assert.equal(IDQUELLE.name(q.link), 'Pinterest');
+  // a file of one's own, and nothing at all
+  assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.png', type: 'image/png' }] }).eigen, true);
+  assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.pdf', type: 'application/pdf' }] }), null);
+  assert.equal(IDQUELLE.bringt({ text: 'nur Text' }), null);
+});
+
+// ---------------- the words ----------------
+test('the words under a picture, German and English, and no word inside another one', () => {
+  const da = s => [...IDTEXT.finde(s)].filter(([, v]) => v >= 0.7).map(([k]) => k);
+  const hat = (s, ...L) => L.forEach(k => assert.ok(da(s).includes(k), `${s}: ${k} fehlt in ${da(s)}`));
+  hat('Kleiner Reihenhausgarten: Holzterrasse mit Lounge, Hochbeete und Kiesweg', 'holzdeck', 'lounge', 'hochbeet', 'kies');
+  hat('Cozy backyard fire pit with string lights and adirondack chairs', 'feuerstelle', 'lichterkette', 'holzsessel');
+  hat('Gartenbank unter der Kletterrose', 'bank', 'kletterrose');
+  assert.deepEqual(da('Datenbank Prosecco Autobahn'), []);
+  assert.ok(!da('modern fire pit').includes('teich'));
+  assert.deepEqual(IDTEXT.farben('weiße Hortensien, Lavendel in Violett'), ['weiss', 'violett']);
+});
+test('every concept has a name, something to be found by, and stands for something the planner has', () => {
+  const ids = IDWORTE.LISTE.map(c => c.id),
+    J = f => JSON.parse(fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/' + f, import.meta.url), 'utf8')),
+    arten = new Set([...J('pflanzen.json').arten, ...ARTENNEU.arten].map(p => p.id));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const c of IDWORTE.LISTE) {
+    assert.ok(c.name && c.en.length && c.en.every(Boolean), c.id);
+    for (const p of c.was.pflanze || []) assert.ok(arten.has(p), `${c.id}: keine Pflanze ${p}`);
+  }
+  for (const [k, v] of Object.entries(IDSICHT.STATT)) for (const x of [k, ...v.split(' ')]) assert.ok(IDWORTE.von(x), 'kein Begriff ' + x);
+});
+test('the sentences of the small model are those of the list', () => {
+  const ort = new URL('../../planer/blick/', import.meta.url),
+    L = JSON.parse(fs.readFileSync(new URL('liste.json', ort), 'utf8')),
+    B = fs.readFileSync(new URL(L.worte.datei, ort)),
+    n = B.readUInt32LE(0),
+    K = JSON.parse(B.subarray(4, 4 + n).toString('utf8'));
+  assert.deepEqual([...K.id].sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  assert.equal(B.length, 4 + n + K.von.length * 768);
+  assert.equal(K.f.length, K.von.length);
+  assert.equal(K.mehr.length, K.id.length);
+  for (const q of Object.values(L)) assert.ok(fs.statSync(new URL(q.datei, ort)).size > 0.9e6 * q.mb && /-[0-9a-f]{8}\./.test(q.datei), q.datei); // prettier-ignore
+});
+
+// ---------------- what is offered ----------------
+test('what of it goes into the garden: the particular one instead of the general, one roof, what somebody says wins', () => {
+  const an = (b, wille) => IDSICHT.marken(b, wille).filter(m => m.an).map(m => m.id); // prettier-ignore
+  assert.deepEqual(an({ kletterrose: 0.9, rose: 0.95 }), ['kletterrose']);
+  assert.deepEqual(an({ pergola: 0.9, pavillon: 0.8, lounge: 0.7 }), ['pergola', 'lounge']);
+  assert.ok(!an({ pergola: 0.9, lounge: 0.7 }, { pergola: false }).includes('pergola'));
+  assert.ok(an({ lounge: 0.7 }, { teich: true }).includes('teich'));
+  // nothing sure: the likeliest alone
+  assert.deepEqual(an({ bank: 0.4, teich: 0.3 }), ['bank']);
+  assert.deepEqual(an({ bank: 0.1 }), []);
+  // never more than one can take in
+  assert.ok(an(Object.fromEntries(IDWORTE.LISTE.map(c => [c.id, 0.9]))).length <= 9);
+});
+test('a picture that shows no garden says so, words and look together are surer than one of them', () => {
+  const k = IDWORTE.LISTE.find(c => c.g === 'sonst').id;
+  assert.ok(IDSICHT.zusammen({ blick: { [k]: 0.95 } }).garten < 0.5);
+  assert.equal(IDSICHT.zusammen({ blick: { pergola: 0.9, [k]: 0.6 } }).garten, 1);
+  const w = new Map([['pergola', 0.9]]),
+    z = q => IDSICHT.zusammen(q).b.pergola;
+  assert.ok(z({ worte: w, blick: { pergola: 0.6 } }) > Math.max(z({ worte: w }), z({ blick: { pergola: 0.6 } })));
+  assert.ok(z({ worte: w, blick: {} }) < z({ worte: w }));
+});
+test('a board: what most of its pictures have in common comes first', () => {
+  const V = IDSICHT.viele([{ pergola: 0.9, lounge: 0.8 }, { pergola: 0.7, teich: 0.9 }, { pergola: 0.9, lounge: 0.6 }, null]);
+  assert.deepEqual(V.map(v => [v.id, v.n]), [['pergola', 3], ['lounge', 2], ['teich', 1]]); // prettier-ignore
+  assert.ok(Math.abs(V[0].teil - 1) < 1e-9);
+});
+
+// ---------------- the corner ----------------
+const IDEE = {
+  lounge: { pergola: 0.9, lounge: 0.8, lichterkette: 0.7, holzdeck: 0.6, modern: 0.5, kuebel: 0.4 },
+  essen: { esstisch: 0.9, pergola: 0.8, lichterkette: 0.7, mediterran: 0.6, lavendel: 0.7, kies: 0.6 },
+  feuer: { feuerstelle: 0.9, holzsessel: 0.8, kies: 0.7, graeser: 0.5 },
+  liege: { liege: 0.9, pool: 0.8, modern: 0.6, palme: 0.6 },
+  teich: { teich: 0.9, bruecke: 0.5, findling: 0.5, japanisch: 0.7, ahorn: 0.6 },
+  haus: { gartenhaus: 0.9, laendlich: 0.8, hortensie: 0.7, staudenbeet: 0.6 },
+  beet: { hochbeet: 0.9, kies: 0.8, kraeuter: 0.6, erdbeere: 0.5 },
+  kind: { sandkasten: 0.8, spielturm: 0.8, tipi: 0.5 },
+  tor: { rosenbogen: 0.9, holzzaun: 0.7, laendlich: 0.8, rose: 0.8 },
+  mauer: { steinmauer: 0.9, steingarten: 0.7, sukkulente: 0.5, bank: 0.4 },
+  kueche: { aussenkueche: 0.9, pizzaofen: 0.7, esstisch: 0.6, naturstein: 0.6 },
+};
+test('typical ideas become corners in all three sizes: something stands in each, larger is not smaller, nothing is a hole in the list', () => {
+  for (const [n, b] of Object.entries(IDEE)) {
+    const Z = GBSZENEN.dazu(IDECKE.rezept({ id: 'idee-' + n, b, pflanzen: [] })),
+      R = [];
+    assert.ok(Z && Z.name, n);
+    for (const g of [0, 1, 2]) {
+      const L = GBSZENEN.baue(Z.id, { g, k: 0 });
+      assert.ok(L.teile.length >= 1, `${n} ${g}`);
+      assert.ok([L.r, ...L.teile.flatMap(t => [t.x, t.y])].every(v => v == null || Number.isFinite(v)), `${n} ${g}`);
+      assert.ok(GBSZENEN.kosten(L).eur >= 0);
+      R.push(L.r);
+    }
+    assert.ok(R[2] >= R[0], `${n}: ${R}`);
+  }
+});
+test('one thing alone is a corner without anything round it', () => {
+  const Z = GBSZENEN.dazu(IDECKE.einzeln({ id: 'idee-ding-x', name: 'Laterne', ding: 'laterne', o: { ts: 'aa8866' } })),
+    L = GBSZENEN.baue(Z.id, { g: 1, k: 0 });
+  assert.equal(L.teile.length, 1);
+  assert.equal(L.teile[0].d, 'laterne');
+  assert.ok(Z.allein);
+});
+
+// ---------------- its colours ----------------
+test('the colours of a picture: how much of it they are, their names, and what they are painted with', () => {
+  const b = 60,
+    h = 40,
+    px = new Uint8ClampedArray(b * h * 4);
+  for (let i = 0; i < b * h; i++) px.set(i % b < 30 ? [232, 228, 220, 255] : i % b < 48 ? [122, 84, 52, 255] : [60, 110, 50, 255], i * 4);
+  const P = IDFARBE.palette(px, b, h, { n: 6 });
+  assert.ok(P.length >= 3);
+  assert.ok(Math.abs(P.reduce((s, f) => s + f.teil, 0) - 1) < 0.05);
+  for (const f of P) assert.match(f.hex, /^#[0-9a-f]{6}$/);
+  const t = IDFARBE.toene(P, { weiss: false });
+  for (const v of Object.values(t)) assert.match(v, /^([0-9a-f]{6})?$/);
+});
+
+// ---------------- a body out of a cut-out ----------------
+// a mask of 512 × 512 as the scissors give it, and the picture's size
+const maske = fn => ({ b: 512, h: 512, m: Uint8Array.from({ length: 512 * 512 }, (_, i) => (fn((i % 512) + 0.5, ((i / 512) | 0) + 0.5) ? 255 : 0)) }); // prettier-ignore
+const MASKEN = {
+  topf: [maske((x, y) => y > 120 && y < 400 && Math.abs(x - 256) < 120 - (y - 120) * 0.15), [0.5, 0.5], 'kuebel', 'rund'],
+  kugel: [maske((x, y) => Math.hypot(x - 256, y - 256) < 130), [0.5, 0.5], 'buchs', 'rund'],
+  figur: [maske((x, y) => Math.hypot(x - 256, y - 150) < 50 || (y > 180 && y < 420 && Math.abs(x - 256) < 60 + (y - 180) * 0.35)), [0.5, 0.5], 'skulptur', 'figur'], // prettier-ignore
+  gitter: [maske((x, y) => x > 120 && x < 392 && y > 90 && y < 420 && (x % 45 < 12 || y % 45 < 12)), [0.5, 0.5], 'rankgitter', 'flach'],
+};
+// every edge of a closed body is walked once in each direction
+function offen({ pos, idx }) {
+  const N = new Map(),
+    k = i => [0, 1, 2].map(j => Math.round(pos[i * 3 + j] * 1e5) + 0).join();
+  for (let i = 0; i < idx.length; i += 3) {
+    const T = [idx[i], idx[i + 1], idx[i + 2]].map(k);
+    if (new Set(T).size === 3) for (let j = 0; j < 3; j++) N.set(T[j] + '|' + T[(j + 1) % 3], (N.get(T[j] + '|' + T[(j + 1) % 3]) || 0) + 1); // prettier-ignore
+  }
+  return [...N].filter(([e, n]) => (N.get(e.split('|').reverse().join('|')) || 0) !== n).length;
+}
+const inhalt = ({ pos: P, idx: I }) => {
+  let v = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = [I[i], I[i + 1], I[i + 2]].map(k => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]]);
+    v += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+  }
+  return v;
+};
+test('a thing of a picture becomes a closed body of the height one says, turned, rounded or flat as suits it', () => {
+  for (const [n, [m, p, was, soll]] of Object.entries(MASKEN)) {
+    const M = IDFORM.schneide(m, p, 1024, 1024);
+    assert.ok(M, n);
+    assert.equal(IDFORM.art(M, was), soll, n);
+    for (const art of ['rund', 'figur', 'flach']) {
+      const N = IDFORM.netz(M, art, 0.8, null);
+      assert.ok(N.pos.every(Number.isFinite), `${n} ${art}`);
+      // (a panel is two pictures of itself with an edge between them: what is cut away in them is clear, not open)
+      if (art !== 'flach') assert.equal(offen(N), 0, `${n} ${art}: offene Kanten`);
+      if (art !== 'flach') assert.ok(inhalt(N) > 0, `${n} ${art}: außen ist außen`);
+      assert.ok(Math.abs(N.mass[1] - 0.8) < 0.09, `${n} ${art}: ${N.mass}`);
+      assert.ok(N.pos.length / 3 < 12200, `${n} ${art}: ${N.pos.length / 3} Punkte`);
+      const ys = N.pos.filter((_, i) => i % 3 === 1);
+      assert.ok(Math.abs(ys.reduce((a, b) => Math.min(a, b))) < 0.02, `${n} ${art} steht auf dem Boden`);
+    }
+  }
+});
+test('beside the thing there is nothing to cut out', () => {
+  assert.equal(IDFORM.schneide(MASKEN.kugel[0], [0.02, 0.02], 1024, 1024), null);
+});
+test('the name of such a thing says enough for a plain stand-in elsewhere, and nothing about the picture', () => {
+  for (const art of ['rund', 'figur', 'flach']) {
+    const M = IDFORM.schneide(MASKEN.topf[0], [0.5, 0.5], 1024, 1024),
+      N = IDFORM.netz(M, art, 0.45, null),
+      id = IDFORM.kurz({ art, mass: N.mass, radien: art === 'flach' ? null : IDFORM.kontur(M).radien, farbe: 'a1b2c3', nr: 'abc12' }), // prettier-ignore
+      q = IDFORM.lies(id);
+    assert.match(id, /^eigen-[a-z0-9-]{8,40}$/);
+    assert.equal(q.art, art);
+    assert.equal(q.nr, 'abc12');
+    q.mass.forEach((v, i) => assert.ok(Math.abs(v - N.mass[i]) < 0.011, `${art} ${q.mass} ${N.mass}`));
+  }
+  for (const s of ['', 'eigen-', 'bank', 'eigen-x99', 'eigen-r1', 'eigen-r0a0b0c12345-x']) assert.doesNotThrow(() => IDFORM.lies(s), s);
+});

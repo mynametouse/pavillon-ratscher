@@ -130,7 +130,7 @@ export const IDDING = (() => {
     const R = IDWERK.lauf(I);
     if (!R.bild) return;
     if (G && G.I === I) return;
-    zu();
+    zu(); // (the post one took it from goes)
     const c = IDBILD.klein(R.bild.c, 768),
       k = D('canvas', 'k'),
       f = D('div', 'f', c, k),
@@ -152,8 +152,22 @@ export const IDDING = (() => {
     groesse();
     male();
   }
+  // a page of somebody else at the same place (a post of Instagram): only shown
+  function seite(url, name) {
+    zu();
+    const f = document.createElement('iframe'),
+      x = D('button', 'zu', '×'),
+      e = D('div', 'fremd', f, x);
+    e.id = 'gpideengross';
+    for (const [k, v] of [['sandbox', 'allow-scripts allow-same-origin allow-popups'], ['referrerpolicy', 'no-referrer'], ['title', name], ['src', url]]) f.setAttribute(k, v); // prettier-ignore
+    x.type = 'button';
+    x.setAttribute('aria-label', T('Schließen'));
+    x.addEventListener('click', zu);
+    G = { I: null, e, fremd: true };
+    ($('p-3d') || stage).append(e);
+  }
   function groesse() {
-    if (!G) return;
+    if (!G || G.fremd) return;
     // (as large as it fits between the edges, the window „Ideen“ stays beside it)
     const r = G.e.getBoundingClientRect(),
       f = Math.min((r.width - 40) / G.c.width, (r.height - 84) / G.c.height, 1.6);
@@ -193,7 +207,7 @@ export const IDDING = (() => {
   }
   // the rest of the picture steps back, a light line runs round the thing
   function male() {
-    if (!G) return;
+    if (!G || G.fremd) return;
     const { k, c } = G,
       n = Math.min(2, window.devicePixelRatio || 1),
       r = c.getBoundingClientRect(),
@@ -292,7 +306,7 @@ export const IDDING = (() => {
       el('li', {}, knopf('dwahl', { 'data-w': id, class: S.wahl === id ? 'on' : '', 'aria-pressed': String(S.wahl === id), title: name }, bild, el('span', {}, name))); // prettier-ignore
     const regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
     return [
-      el('div', { class: 'gp-id-name' }, el('h3', {}, S.name || T('Dieses Ding'))),
+      el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })), // prettier-ignore
       el(
         'ul',
         { class: 'gp-id-wahl' },
@@ -343,10 +357,14 @@ export const IDDING = (() => {
     if (o) o.textContent = mass(S.hoehe);
     if (fertig) anders();
   }
+  function nenne(name) {
+    S.name = name.trim();
+    if (S.R) ((S.R.name = S.name), IDEIGEN.merke(S.R));
+  }
   function weg() {
     zu();
     setze({ ...LEER, v: S.v + 1 });
     neu();
   }
-  return { S, auf, zu, tippe, feld, klick, regle, weg, hand, hin, hoer: fn => void (neu = fn), offen: () => !!G };
+  return { S, auf, seite, zu, tippe, feld, klick, regle, nenne, weg, hand, hin, hoer: fn => void (neu = fn), offen: () => !!G };
 })();

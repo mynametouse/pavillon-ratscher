@@ -119,9 +119,12 @@ export const IDFORM = (() => {
   const RUND = new Set('kuebel feuerschale laterne kerze leuchtkugel fass brunnen vogelbad schirm buchs wegleuchte miniteich grill kuerbis ampel olive zitrus kiefer ahorn huehner fackel ding feuerstelle'.split(' ')), // prettier-ignore
     FLACH = new Set('sichtschutz gartentor rankgitter holzzaun flechtzaun wimpel windspiel rosenbogen kino spielturm holzlager insektenhotel wein efeu clematis'.split(' ')), // prettier-ignore
     FIGUR = new Set('skulptur zwerg tier findling mensch upcycling'.split(' '));
+  // (a bowl seen from above has a dark hole in its middle, and is round all the same)
+  const SCHALE = new Set('kuebel feuerschale fass brunnen vogelbad miniteich ampel'.split(' '));
   function art(M, c = '') {
     const g = gleich(M),
       rund = g.schief < 0.1 && g.voll > 0.93;
+    if (SCHALE.has(c) && g.schief < 0.16 && g.voll > 0.6) return 'rund';
     if (FLACH.has(c) || g.voll < 0.72) return 'flach';
     if (FIGUR.has(c)) return 'figur';
     if (RUND.has(c)) return g.schief < 0.2 && g.voll > 0.93 ? 'rund' : 'figur';

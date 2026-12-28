@@ -3,7 +3,7 @@
 // understand (id_ecke.js → gbau/gb_szenen.js) → it lies in the hand, is set, is set anew when somebody changes their mind.
 //   IDWERK.neu(art, { url, adr, titel … })     an idea with nothing in it yet      IDWERK.lauf(I): what is known of it only while the page is open { bild, blick, P, Z, … }
 //   await IDWERK.lade(I, blob?)                its picture: a file, or its address      → true / false
-//   await IDWERK.schau(I, { text, brett })     looks at it; I.b, I.farben, I.stil are filled
+//   await IDWERK.schau(I, { text, brett })     looks at it; I.b, I.farben, I.stil are filled      await IDWERK.wieder(I): the points of an idea of an earlier visit
 //   IDWERK.marken(I)  IDWERK.name(I)           the chips, what it is called
 //   IDWERK.ecke(I)                             → the recipe, handed to GBSZENEN             IDWERK.hin(I): in the hand, at its best place       IDWERK.neuGelegt(I): after a change
 import { KERN } from '../../core/kern.js';
@@ -68,15 +68,42 @@ export const IDWERK = (() => {
     }
     return T;
   }
+  const OHNE = new Set(['stil', 'zeit', 'stoff', 'sonst']);
+  async function woher(I, R, k) {
+    const B = R.blick,
+      ids = Object.keys(B.w)
+        .filter(c => B.w[c] >= 0.3 && IDWORTE.von(c) && !OHNE.has(IDWORTE.von(c).g))
+        .sort((p, q) => B.w[q] - B.w[p])
+        .slice(0, 14),
+      q = ids.length ? await IDAUGE.wo(R.bild.c, ids) : null;
+    if (!q || R.blick !== B) return false;
+    Object.assign(B, { orte: q.orte, karten: q.karten });
+    I.toene = toene(k, B, R.P);
+    return true;
+  }
+  function palette(R) {
+    const k = IDBILD.klein(R.bild.c, 224);
+    R.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 8 });
+    return k;
+  }
+  // an idea of an earlier visit: what is in it is known, where it is gets looked up again
+  async function wieder(I) {
+    const R = lauf(I);
+    if (R.blick || R.wo || !R.bild || !R.bild.lesbar || !Object.keys(I.b).length) return false;
+    const k = palette(R);
+    R.blick = { w: { ...I.b } };
+    return (R.wo = woher(I, R, k));
+  }
   async function schau(I, { text = '', brett = '', eng = false } = {}) {
     const R = lauf(I),
       les = R.bild && R.bild.lesbar;
     if (les) {
-      const k = IDBILD.klein(R.bild.c, 224);
-      R.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 8 });
+      const k = palette(R);
       I.farben = R.P.map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
       R.blick = await IDAUGE.schau(R.bild.c, { eng });
       I.toene = R.blick && !eng ? toene(k, R.blick, R.P) : {};
+      // where everything is comes a few seconds later (R.wo): the points in the picture, and each thing's own colours
+      if (R.blick && !eng) R.wo = woher(I, R, k);
     }
     const s = IDSICHT.zusammen({
       worte: IDTEXT.finde(text),
@@ -171,5 +198,5 @@ export const IDWERK = (() => {
     if (w.weg) return ['bau', 'weg-frei:' + w.weg];
     return null;
   }
-  return { neu, lauf, lade, schau, marken, wahl, name, ecke, hin, neuGelegt, inHand, steht, einzeln, T };
+  return { neu, lauf, lade, schau, wieder, marken, wahl, name, ecke, hin, neuGelegt, inHand, steht, einzeln, T };
 })();

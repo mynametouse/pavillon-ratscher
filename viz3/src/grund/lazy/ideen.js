@@ -5,13 +5,12 @@
 //                How it was made: viz3/extra/planer-ideen/.
 //   the scissors MediaPipe's „magic touch“ (Google, Apache-2.0): a picture and a point in it → the thing under the point
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
-// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, orte, karten, ms } · { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }
-//           { art: 'laedt', teil } while a file comes · { nr, fehler }
+// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
+//           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 import * as ort from 'onnxruntime-web/wasm';
 let O = null, // the addresses
   LISTE = null;
 const NETZ = new Map();
-let AUGE = 0; // the edge of the picture the eye takes
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
 ort.env.logLevel = 'error';
@@ -146,7 +145,26 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
     }
   }
 }
-// the whole picture, and five parts of it: what is small in it is large in one of them
+// what one look says of every concept: the best of its sentences, as the large model counts likeness (its own scale and shift)
+const D = 768;
+async function sieh(P, b, h, B) {
+  const [S, K, L] = await Promise.all([netz('auge'), worte(), liste()]),
+    N = L.auge.kante,
+    ein = new Float32Array(B.length * 3 * N * N);
+  B.forEach((q, i) => ausschnitt(P, b, h, q, N, ein, i * 3 * N * N));
+  const e = (await S.run({ bild: new ort.Tensor('float32', ein, [B.length, 3, N, N]) })).e.data;
+  return B.map((_, i) => {
+    const Z = new Float32Array(K.id.length).fill(-99),
+      a = i * D;
+    for (let o = 0; o < K.von.length; o++) {
+      let s = 0;
+      for (let j = 0, q = o * D; j < D; j++) s += e[a + j] * K.v[q + j];
+      Z[K.von[o]] = Math.max(Z[K.von[o]], 112.9 * s * K.f[o] - 16.77);
+    }
+    return Z;
+  });
+}
+// ---------------- what is in it: the whole picture, and five parts of it – what is small in it is large in one of them ----------------
 const TEILE = [
   [0, 0, 1, 1],
   [0, 0, 0.62, 0.62],
@@ -157,100 +175,71 @@ const TEILE = [
 ];
 async function blick({ px, b, h, eng }) {
   const t0 = performance.now(),
-    [S, K] = await Promise.all([netz('auge'), worte()]),
-    B = eng ? TEILE.slice(0, 1) : TEILE,
-    N = (AUGE = (await liste()).auge.kante),
-    P = new Uint8ClampedArray(px),
-    D = 768,
-    nk = K.id.length,
-    nv = K.von.length,
-    ein = new Float32Array(B.length * 3 * N * N);
-  B.forEach((q, i) => ausschnitt(P, b, h, q, N, ein, i * 3 * N * N));
-  const r = await S.run({ bild: new ort.Tensor('float32', ein, [B.length, 3, N, N]) }),
-    e = r.e.data,
-    p = r.p.data,
-    n = r.p.dims[1],
-    // how near a sentence is: the likeness as the large model counts it (its own scale and shift)
-    nah = (v, o) => {
-      let s = 0;
-      for (let j = 0, q = o * D; j < D; j++) s += v[j] * K.v[q + j];
-      return s * K.f[o];
-    };
-  const Zz = B.map(() => new Float32Array(nk).fill(-99)),
-    satz = new Int32Array(nk);
-  B.forEach((_, i) => {
-    const v = e.subarray(i * D, (i + 1) * D);
-    for (let o = 0; o < nv; o++) {
-      const z = 112.9 * nah(v, o) - 16.77,
-        c = K.von[o];
-      if (z > Zz[i][c]) {
-        Zz[i][c] = z;
-        if (!i) satz[c] = o;
-      }
-    }
-  });
-  // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture.
-  // A part of the picture has to be surer than the whole
-  const w = {},
-    orte = {},
-    karten = {},
+    K = await worte(),
+    Zz = await sieh(new Uint8ClampedArray(px), b, h, eng ? TEILE.slice(0, 1) : TEILE),
+    w = {},
+    // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture.
+    // A part of the picture has to be surer than the whole
     zs = K.id.map((_, c) => Math.max(Zz[0][c], ...Zz.slice(1).map(z => z[c] - K.teil)) + K.mehr[c]),
     grenze = Math.min(K.hi, Math.max(K.lo, Math.max(...zs) - K.unter));
   zs.forEach((z, c) => {
     const s = 1 / (1 + Math.exp(-K.a * (z - grenze)));
     if (s >= 0.06) w[K.id[c]] = Math.round(s * 1000) / 1000;
   });
-  // where it is: what each patch of the picture adds to the likeness
-  if (!eng) {
-    const G = Math.round(Math.sqrt(n)),
-      M = new Float32Array(n),
-      W = new Float32Array(n);
-    for (const id of Object.keys(w)) {
-      if (w[id] < 0.2) continue;
-      const o = satz[K.id.indexOf(id)];
-      for (let i = 0; i < n; i++) M[i] = nah(p.subarray(i * D, (i + 1) * D), o);
-      let lo = Infinity,
-        hi = -Infinity,
-        bi = 0;
-      for (let y = 0; y < G; y++)
-        for (let x = 0; x < G; x++) {
-          let s = 0,
-            g = 0;
-          for (let v = -1; v <= 1; v++)
-            for (let u = -1; u <= 1; u++) {
-              const X = x + u,
-                Y = y + v;
-              if (X < 0 || Y < 0 || X >= G || Y >= G) continue;
-              const q = u || v ? (u && v ? 0.5 : 0.7) : 1;
-              s += M[Y * G + X] * q;
-              g += q;
-            }
-          s /= g;
-          W[y * G + x] = s;
-          if (s > hi) [hi, bi] = [s, y * G + x];
-          if (s < lo) lo = s;
-        }
-      // (the middle of what is nearly as sure as the surest place)
-      let sx = 0,
-        sy = 0,
-        sg = 0;
-      const k = new Uint8Array(n);
-      for (let i = 0; i < n; i++) {
-        const v = (W[i] - lo) / (hi - lo || 1);
-        k[i] = Math.round(255 * Math.min(1, Math.max(0, (v - 0.35) / 0.5)));
-        const x = i % G,
-          y = (i / G) | 0;
-        if (v > 0.8 && Math.hypot(x - (bi % G), y - ((bi / G) | 0)) < 2.9) {
-          sx += (x + 0.5) * v;
-          sy += (y + 0.5) * v;
-          sg += v;
+  return { w, ms: Math.round(performance.now() - t0) };
+}
+// ---------------- where it is: windows over the picture, each tells most of its middle ----------------
+const FENSTER = [[0.5, 3, 0.45], [0.33, 5, 0.55]], // edge, how many beside each other, weight // prettier-ignore
+  GITTER = 28;
+async function wo({ px, b, h, ids }) {
+  const t0 = performance.now(),
+    K = await worte(),
+    P = new Uint8ClampedArray(px),
+    C = ids.map(id => K.id.indexOf(id)),
+    A = C.map(() => new Float32Array(GITTER * GITTER));
+  for (const [s, n, g] of FENSTER) {
+    const B = [];
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) B.push([(i / (n - 1)) * (1 - s), (j / (n - 1)) * (1 - s), (i / (n - 1)) * (1 - s) + s, (j / (n - 1)) * (1 - s) + s]); // prettier-ignore
+    const Z = [];
+    // (a few at a time: somebody who taps something meanwhile is served first)
+    for (let a = 0; a < B.length; a += 5) Z.push(...(await dran(() => sieh(P, b, h, B.slice(a, a + 5)))));
+    for (let y = 0; y < GITTER; y++)
+      for (let x = 0; x < GITTER; x++) {
+        const G = B.map(q => Math.exp(-((((x + 0.5) / GITTER - (q[0] + q[2]) / 2) / (s * 0.36)) ** 2) - (((y + 0.5) / GITTER - (q[1] + q[3]) / 2) / (s * 0.36)) ** 2)), // prettier-ignore
+          su = G.reduce((p, q) => p + q, 0) || 1;
+        for (let c = 0; c < C.length; c++) {
+          let v = 0;
+          for (let i = 0; i < B.length; i++) v += G[i] * Z[i][C[c]];
+          A[c][y * GITTER + x] += (g * v) / su;
         }
       }
-      orte[id] = [sx / sg / G, sy / sg / G];
-      karten[id] = k;
-    }
   }
-  return { w, orte, karten, ms: Math.round(performance.now() - t0) };
+  const orte = {},
+    karten = {};
+  ids.forEach((id, c) => {
+    const M = A[c];
+    let top = -Infinity,
+      bi = 0;
+    for (let i = 0; i < M.length; i++) if (M[i] > top) [top, bi] = [M[i], i];
+    // (the middle of what is nearly as sure as the surest place, round that place)
+    const bx = bi % GITTER,
+      by = (bi / GITTER) | 0,
+      k = new Uint8Array(M.length);
+    let sx = 0,
+      sy = 0,
+      sg = 0;
+    for (let i = 0; i < M.length; i++) {
+      const x = i % GITTER,
+        y = (i / GITTER) | 0,
+        v = Math.max(0, (M[i] - top + 1.2) / 1.2) ** 2;
+      k[i] = Math.round(255 * Math.min(1, Math.max(0, (M[i] - top + 3) / 2.4)));
+      if (v && Math.hypot(x - bx, y - by) < GITTER * 0.2) ((sx += (x + 0.5) * v), (sy += (y + 0.5) * v), (sg += v));
+    }
+    orte[id] = [sx / sg / GITTER, sy / sg / GITTER];
+    karten[id] = k;
+  });
+  return { orte, karten, ms: Math.round(performance.now() - t0) };
 }
 
 // ---------------- the thing under a point, cut out ----------------
@@ -275,19 +264,23 @@ async function tipp({ px, b, h, x, y }) {
   return { b: N, h: N, m: aus };
 }
 
+// one after the other
 let reihe = Promise.resolve();
-self.onmessage = ({ data }) => {
+function dran(fn) {
+  const p = reihe.then(fn);
+  reihe = p.catch(() => {});
+  return p;
+}
+self.onmessage = async ({ data }) => {
   if (data.op === 'start') {
     O = data;
     ort.env.wasm.wasmPaths = data.ort;
     return;
   }
   const { nr, op } = data;
-  reihe = reihe.then(async () => {
-    try {
-      postMessage({ nr, ...(await (op === 'tipp' ? tipp(data) : blick(data))) });
-    } catch (e) {
-      postMessage({ nr, fehler: String((e && e.message) || e) });
-    }
-  });
+  try {
+    postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => (op === 'tipp' ? tipp(data) : blick(data))))) });
+  } catch (e) {
+    postMessage({ nr, fehler: String((e && e.message) || e) });
+  }
 };

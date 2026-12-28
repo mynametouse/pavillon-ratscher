@@ -83,6 +83,7 @@ export const IDEEN = (() => {
   // ---------------- something comes in ----------------
   async function nimm(d) {
     const q = IDQUELLE.bringt(d);
+    U.kurz = '';
     zeige(true);
     if (!q) {
       const w = (d.text || '').trim();
@@ -115,6 +116,7 @@ export const IDEEN = (() => {
     return eine(I, F[0], q.alt);
   }
   async function eine(I, datei, text, brettName = '') {
+    IDDING.weg(); // (the post it was cut out of, the thing one was at)
     U.L.unshift(I);
     U.I = I;
     U.seite = 'idee';
@@ -136,6 +138,8 @@ export const IDEEN = (() => {
     if (U.I === I) U.warte = '';
     await merke(I);
     male();
+    // (where everything is comes a little later: the points, the colours of each thing)
+    if (R.wo) R.wo.then(da => da && (merke(I), U.I === I && male()));
     return I;
   }
   async function merke(I) {
@@ -147,6 +151,7 @@ export const IDEEN = (() => {
   }
   async function worte(w) {
     const I = IDWERK.neu('worte', { wort: w });
+    IDDING.weg();
     U.L.unshift(I);
     U.I = I;
     U.seite = 'idee';
@@ -184,11 +189,14 @@ export const IDEEN = (() => {
     U.insta = L.url;
     U.seite = 'insta';
     male();
+    // the post as large as the garden is: what somebody cuts out of the screen is as sharp as it can be
+    IDDING.seite(L.url + 'embed/', 'Instagram');
     return null;
   }
 
   // ---------------- a whole board ----------------
   async function brett(L) {
+    IDDING.weg();
     U.seite = 'liste';
     U.warte = T('Fragt Pinterest …');
     male();
@@ -300,7 +308,13 @@ export const IDEEN = (() => {
     U.weg = '';
     U.zeigt = '';
     male();
-    if (I && !IDWERK.lauf(I).bild) IDWERK.lade(I).then(ok => ok && U.I === I && male());
+    if (!I) return;
+    // (an idea of an earlier visit: its picture, then the points in it)
+    const nun = da => da && U.I === I && male();
+    IDWERK.lade(I).then(ok => {
+      nun(ok);
+      if (ok) IDWERK.wieder(I).then(nun);
+    });
   }
   // ---- the things made out of pictures: once more into the hand, or gone ----
   const stueckbild = R => {
@@ -343,6 +357,7 @@ export const IDEEN = (() => {
     });
     e.addEventListener('input', ev => {
       if (ev.target.matches('[data-wort]')) U.wort = ev.target.value;
+      else if (ev.target.matches('[data-dname]')) IDDING.nenne(ev.target.value);
       else if (ev.target.matches('[data-dhoehe]')) IDDING.regle(ev.target, false);
     });
     e.addEventListener('change', ev => ev.target.matches('[data-dhoehe]') && IDDING.regle(ev.target, true));
@@ -544,7 +559,7 @@ export const IDEEN = (() => {
     insta() {
       return [
         el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
-        el('iframe', { class: 'gp-id-ig', src: U.insta + 'embed/', title: 'Instagram', loading: 'lazy', sandbox: 'allow-scripts allow-same-origin allow-popups', referrerpolicy: 'no-referrer' }), // prettier-ignore
+        el('div', { class: 'gp-id-tu' }, knopf('igauf', { class: 'gg-btn' }, T('Beitrag zeigen')), el('a', { class: 'gg-btn', href: U.insta, target: '_blank', rel: 'noopener noreferrer' }, T('Bei Instagram öffnen') + ' ↗')), // prettier-ignore
         el('p', { class: 'leise' }, T('Instagram gibt Bilder an andere Programme nicht heraus, deshalb der Bildausschnitt. Er bleibt in diesem Browser.')), // prettier-ignore
       ];
     },
@@ -608,7 +623,9 @@ export const IDEEN = (() => {
           el('span', {}, T(m.name))
         )
       ),
-      U.warte && el('div', { class: 'gp-id-warte', role: 'status' }, U.teil > 0 && U.teil < 1 ? T('Lernt einmal sehen … {p} %', { p: Math.round(U.teil * 100) }) : U.warte) // prettier-ignore
+      U.warte
+        ? el('div', { class: 'gp-id-warte laeuft', role: 'status' }, U.teil > 0 && U.teil < 1 ? T('Lernt einmal sehen … {p} %', { p: Math.round(U.teil * 100) }) : U.warte) // prettier-ignore
+        : R.bild.lesbar && el('div', { class: 'gp-id-warte' }, T('Tippe an, was du genau so haben möchtest')) // prettier-ignore
     );
   }
   let bild = 0;
@@ -620,7 +637,9 @@ export const IDEEN = (() => {
       const alt = U.el.querySelector('.gg-inhalt'),
         oben = alt && U.el.dataset.seite === U.seite ? alt.scrollTop : 0,
         // (whoever is writing goes on writing)
-        schreibt = document.activeElement && document.activeElement.matches && document.activeElement.matches('#gpideen [data-wort]'); // prettier-ignore
+        feld = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gpideen input[type="text"]'),
+        schreibt = feld && (feld.matches('[data-wort]') ? '[data-wort]' : '[data-dname]'),
+        stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
@@ -630,9 +649,10 @@ export const IDEEN = (() => {
       );
       U.zeigt = '';
       U.el.querySelector('.gg-inhalt').scrollTop = oben;
-      if (schreibt) {
-        const i = U.el.querySelector('[data-wort]');
-        if (i) i.focus();
+      const f = schreibt && U.el.querySelector(schreibt);
+      if (f) {
+        f.focus();
+        f.setSelectionRange(stelle, stelle);
       }
     });
   }
@@ -659,6 +679,7 @@ export const IDEEN = (() => {
     else if (w === 'dreh') GGSZENEN.drehe(1, 45);
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
+    else if (w === 'igauf') IDDING.seite(U.insta + 'embed/', 'Instagram');
     else if (w === 'stueck') einStueck(v);
     else if (w === 'stueckweg') loescheStueck(v);
     else if (w === 'pin') {
@@ -761,7 +782,12 @@ export const IDEEN = (() => {
         text = d.getData('text/plain'),
         q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
       // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
-      if (!q || (feld && !dateien.length && !t.matches('[data-wort]'))) return;
+      if (feld && !dateien.length && !t.matches('[data-wort]')) return;
+      if (!q) {
+        // (words, while the window is open and nobody is writing)
+        if (U.an && !feld && text.trim()) (e.preventDefault(), nimm({ text }));
+        return;
+      }
       if (!dateien.length && !q.bild && q.link && q.link.art === 'seite' && !U.an) return;
       e.preventDefault();
       e.stopImmediatePropagation();

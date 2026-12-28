@@ -1,8 +1,8 @@
 // ===================== planer: what a picture shows, seen on this device (IDAUGE) =====================
 // The page's side of the small model (grund/lazy/ideen.js, a program beside the page): it is asked for when the first picture comes, never before. No service is asked, no picture
 // leaves the browser; the model's file comes once from the planner's own address and stays in the browser's cache.
-//   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 }, orte: { concept: [x, y] (0 … 1) }, karten: { concept: 14 × 14 bytes } } or null: no eyes in this browser
-//                                            eng: one look instead of six – the many pictures of a board
+//   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 } } or null: no eyes in this browser       eng: one look instead of six – the many pictures of a board
+//   await IDAUGE.wo(canvas, [concepts])   → { orte: { concept: [x, y] (0 … 1) }, karten: { concept: 28 × 28 bytes } }: where they are; takes a few seconds more, done beside the rest
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out            IDAUGE.hoer(fn): fn(0 … 1) while the file comes
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
 import { BASE } from '../../core/head.js';
@@ -30,7 +30,7 @@ export const IDAUGE = (() => {
       S.offen.delete(data.nr);
       if (data.fehler) S.fehler = data.fehler;
       else S.da = true;
-      if (data.ms) S.ms = data.ms;
+      if (data.ms) (data.orte ? (S.msWo = data.ms) : (S.ms = data.ms));
       o(data.fehler ? null : data);
       clearTimeout(uhr);
       if (!S.offen.size) uhr = setTimeout(fort, RUHE);
@@ -62,6 +62,10 @@ export const IDAUGE = (() => {
     const px = IDBILD.px(c);
     return frage({ op: 'blick', px: px.buffer, b: c.width, h: c.height, eng }, [px.buffer]);
   }
+  function wo(c, ids) {
+    const px = IDBILD.px(c);
+    return frage({ op: 'wo', px: px.buffer, b: c.width, h: c.height, ids }, [px.buffer]);
+  }
   function tipp(c, x, y) {
     const px = IDBILD.px(c);
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
@@ -74,6 +78,7 @@ export const IDAUGE = (() => {
   return {
     S,
     schau,
+    wo,
     tipp,
     fort,
     hoer: fn => void (S.hoerer = fn),
