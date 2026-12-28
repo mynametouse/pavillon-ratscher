@@ -1,4 +1,0 @@
-# The two tests that were made patient for slow machines after the full run 52379075018 of the same program (every other test was green there)
-#website
-planer_haus
-planer_alles
