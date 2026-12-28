@@ -500,6 +500,106 @@ const lform = {
   boden: { art: "lehm", ph: 7.4 },
   quellen: ERFUNDEN,
 };
+// The neighbours, so that the plot does not lie in an empty meadow: each has a drive, a path to the door, a terrace, a few beds and a shed inside a hedge or a fence. As the
+// houses they are invented. Nothing of it touches the border of the plot itself, and trees stay well away from it (their shade counts when a garden is laid out).
+//   haus: [x, y, w, d] as above      lot: [x0, x1, rear y]      vorn: +1 the street lies north of the house, -1 south      dreh: turned as the house is
+//   seite: +1 the drive lies east of the house, -1 west          offen: 'w' | 'o' the side where the plot itself or the next neighbour stands (no fence of its own there)
+const strasseBei = (U, x) => {
+  const L = U.wege[0].linie,
+    i = Math.max(1, L.findIndex((q) => q[0] >= x)),
+    [a, b] = [L[i - 1], L[i]];
+  return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+};
+function nachbar(U, o) {
+  const { haus: [hx, hy, w, d], lot: [x0, x1, hinten], vorn = 1, dreh = 0, seite = 1, art = 0, offen = "", gehweg = 1.4 } = o; // prettier-ignore
+  const a = (-dreh * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a),
+    P = (x, y) => [
+      GRUND.r2(hx + (x - hx) * c - (y - hy) * s),
+      GRUND.r2(hy + (x - hx) * s + (y - hy) * c),
+    ],
+    // where the street (or its pavement) begins, straight ahead of a point
+    vor = ([x], weit = 0) => [
+      x,
+      GRUND.r2(strasseBei(U, x) - vorn * (U.wege[0].breite / 2 + gehweg - 0.15 + weit)),
+    ],
+    kiste = (ax, ay, bx, by) => [P(ax, ay), P(bx, ay), P(bx, by), P(ax, by)],
+    wand = hy + (vorn * d) / 2,
+    gart = hy - (vorn * d) / 2,
+    fahrt = hx + seite * (w / 2 + 2.1),
+    tuer = hx - seite * 1.5;
+  U.flaechen ??= [];
+  U.linien ??= [];
+  const [l, r] = [P(fahrt - 1.5, hy), P(fahrt + 1.5, hy)];
+  U.flaechen.push(
+    { art: "hof", umriss: [l, r, vor(r), vor(l)] },
+    { art: "terrasse", umriss: kiste(hx - w * 0.36, gart, hx + w * 0.3, gart - vorn * 3.4) }, // prettier-ignore
+  );
+  U.wege.push({ linie: [P(tuer, wand), vor(P(tuer, wand))], breite: 1.3, belag: "platten" }); // prettier-ignore
+  if (Math.abs(gart - hinten) > 13) {
+    // the kitchen garden at the back, on the side away from the drive, a row of something green in each bed; the shed opposite
+    const bx = seite > 0 ? x0 + 2.4 : x1 - 2.4,
+      y = (i) => hinten + vorn * (2.6 + i * 2.2);
+    for (let i = 0; i < 2 + (art % 2); i++) {
+      U.flaechen.push({ art: "beet", umriss: kiste(bx, y(i) - 0.7, bx + seite * 6.4, y(i) + 0.7) }); // prettier-ignore
+      U.linien.push({ typ: "hecke", linie: [P(bx + seite * 0.5, y(i)), P(bx + seite * 5.9, y(i))], breite: 0.5, hoehe: 0.4, art: "buchs" }); // prettier-ignore
+    }
+    U.wege.push({ linie: [P(hx, gart - vorn * 3.3), P(hx - seite * 1.2, (gart + hinten) / 2), P(bx + seite * 7.6, y(0.5))], breite: 0.9, belag: "platten" }); // prettier-ignore
+    U.haeuser.push({ grundriss: kiste(fahrt - 1.9, hinten + vorn * 1.8, fahrt + 1.7, hinten + vorn * 4.8), traufe: 2.1, first: 2.9, dach: "pult", funktion: "schuppen" }); // prettier-ignore
+  }
+  const rand = (typ, L) => U.linien.push({ typ, linie: L, breite: typ === "hecke" ? 0.8 : 0.08, hoehe: typ === "hecke" ? 1.5 : 1.1, art: typ === "hecke" ? "hainbuche" : "latten" }), // prettier-ignore
+    [sw, so] = [P(x0, hinten), P(x1, hinten)],
+    um = art % 2 ? "zaun" : "hecke";
+  const seiten = [
+    ...(offen.includes("w") ? [] : [vor(P(x0, wand), 0.5)]),
+    sw,
+    so,
+    ...(offen.includes("o") ? [] : [vor(P(x1, wand), 0.5)]),
+  ];
+  if (um === "hecke") rand("hecke", seiten);
+  else {
+    // a fence at the side, the hedge at the back
+    rand("hecke", [sw, so]);
+    if (!offen.includes("w")) rand("zaun", [seiten[0], P(x0, hinten + vorn * 0.6)]);
+    if (!offen.includes("o")) rand("zaun", [P(x1, hinten + vorn * 0.6), seiten[seiten.length - 1]]); // prettier-ignore
+  }
+}
+// a pavement on both sides of the street
+function gehwege(U) {
+  const { linie, breite } = U.wege[0];
+  for (const v of [1, -1]) U.wege.push({ linie: linie.map(([x, y]) => [x, GRUND.r2(y + v * (breite / 2 + 0.65))]), breite: 1.5, belag: "pflaster" }); // prettier-ignore
+}
+{
+  const U = eben.umgebung;
+  nachbar(U, { haus: [-31, 13.4, 10, 9], lot: [-43.8, -13.4, -21], seite: -1, offen: "o" }); // prettier-ignore
+  nachbar(U, { haus: [28, 12.4, 10, 9], lot: [13.8, 41, -21], seite: 1, offen: "w", art: 1 }); // prettier-ignore
+  nachbar(U, { haus: [-58, 12.4, 10, 9], lot: [-72, -44.6, -19], seite: 1, offen: "o", art: 1 }); // prettier-ignore
+  nachbar(U, { haus: [55, 13.4, 10, 9], lot: [41.8, 70, -19], seite: -1, offen: "w" });
+  for (const [i, x] of [-44, -14, 18, 49].entries())
+    nachbar(U, { haus: [x, 47, 11, 9], lot: [i ? x - 15.5 : x - 17, x + 14.3, 74], vorn: -1, seite: i % 2 ? 1 : -1, art: i, offen: i < 3 ? "o" : "" }); // prettier-ignore
+  gehwege(U);
+}
+{
+  const U = hang.umgebung;
+  nachbar(U, { haus: [-34, 18, 9, 11], lot: [-47, -20.5, -13], dreh: 4, seite: -1, offen: "o", gehweg: 0 }); // prettier-ignore
+  nachbar(U, { haus: [38, 15, 10, 8], lot: [22, 52, -12], dreh: 4, seite: 1, offen: "w", art: 1, gehweg: 0 }); // prettier-ignore
+  for (const [i, [x, y, w, d]] of [[-22, 52, 12, 9], [14, 55, 9, 8], [52, 49, 11, 9]].entries()) // prettier-ignore
+    nachbar(U, { haus: [x, y, w, d], lot: [x - 16, x + 15, 78], vorn: -1, dreh: 4, seite: i % 2 ? 1 : -1, art: i, gehweg: 0 }); // prettier-ignore
+}
+{
+  const U = lform.umgebung;
+  U.haeuser.push(
+    { grundriss: kasten(-24, 44, 11, 9, 2), traufe: 4.2, first: 8.4, dach: "sattel", az: 92, funktion: "wohnhaus" }, // prettier-ignore
+    { grundriss: kasten(12, 43, 10, 9, 0), traufe: 4.6, first: 8.6, dach: "walm", az: 90, funktion: "wohnhaus" }, // prettier-ignore
+  );
+  nachbar(U, { haus: [-32, 10, 10, 13], lot: [-45, -19.5, -18], dreh: 3, seite: -1, offen: "o" }); // prettier-ignore
+  nachbar(U, { haus: [30, 8, 12, 9], lot: [16.6, 44, -18], dreh: -4, seite: 1, offen: "w", art: 1 }); // prettier-ignore
+  nachbar(U, { haus: [-24, 44, 11, 9], lot: [-40, -7, 70], vorn: -1, dreh: 2, seite: 1 });
+  nachbar(U, { haus: [12, 43, 10, 9], lot: [-6, 28, 70], vorn: -1, seite: 1, art: 1, offen: "w" }); // prettier-ignore
+  U.baeume.push([-34, 60, 7, 8, "apfel"], [20, 60, 6, 7, "kirsche"]);
+  gehwege(U);
+}
 fs.mkdirSync(ZIEL, { recursive: true });
 for (const [name, p] of Object.entries({ eben, hang, "l-form": lform })) {
   const r = GRUND.lies(p);
