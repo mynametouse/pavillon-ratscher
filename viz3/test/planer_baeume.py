@@ -2,7 +2,7 @@
 # (…/planer/probe/baeume.html, viz3/planer/probe/baeume.js). ?finder=wahrheit: the suggestions are the truth itself, every fourth one uncertain, so that this test looks at the
 # page and not at how well the finder does; the finder has a look at the same photo at the end.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_baeume
-import sys, os, json, math, time
+import sys, os, json, math, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -116,6 +116,18 @@ with lib.browser() as b:
         ck('its corner pulled: larger, the corner opposite stays', fl(d['grundriss']) > 10 and math.hypot(d['grundriss'][3][0] - P[3][0], d['grundriss'][3][1] - P[3][1]) < .02, json.dumps(d['grundriss']))
     pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); ruhe(); ck('Esc puts the tool away, then the choice', Z()['werkzeug'] is None and Z()['wahl'] is None)
 
+    # ---- a house that no map knows: new, or only planned ----
+    vor |= {d['id'] for d in neue()}; da = {d['id'] for d in Z()['dinge']}; karte = lambda: ' '.join(pg.inner_text('.gp-fu-karte').replace('\u00a0', ' ').split())
+    pg.click('[data-wz=haus]'); klick(x, y); n = neue(); h = n[0] if n else {}; seiten = lambda d: [round(math.hypot(d['grundriss'][i + 1][0] - d['grundriss'][i][0], d['grundriss'][i + 1][1] - d['grundriss'][i][1]), 1) for i in (0, 1)]
+    ck('tool „Haus“: a click sets 11 × 9 m, chosen, and the tool is done', len(n) == 1 and h.get('funktion') == 'wohnhaus' and seiten(h) == [11, 9] and Z()['wahl'] == h['id'] and Z()['werkzeug'] is None, json.dumps(n, ensure_ascii=False)); bild('6b_haus'); enge.append(platz())
+    ck('its panel says how large it is and how far from the border', bool(re.search(r'99 m², \d+(,\d)? m (zur|über der) Grenze', karte())), karte()[:200])
+    weg = da - {d['id'] for d in Z()['dinge']}; ck('no plant of the photo stands in it any more', not any(d['typ'] in ('baum', 'strauch') and d['quelle'] != 'hand' and math.hypot(d['x'] - x, d['y'] - y) < 4.4 for d in Z()['dinge']), f'{len(weg)} below it')
+    pg.fill('[data-feld=mass0]', '12.4'); pg.keyboard.press('Tab'); ruhe(); d = ding(h['id']); ck('a side typed in: 12,4 m, the middle stays', seiten(d) == [12.4, 9] and math.hypot(*[sum(q[i] for q in d['grundriss']) / 4 - (x, y)[i] for i in (0, 1)]) < .05, json.dumps(d['grundriss']))
+    pg.select_option('[data-feld=etagen]', label='2'); ruhe(); d = ding(h['id']); ck('two floors: higher walls, the roof on them as steep as before', d['traufe'] == 5.8 and abs(d['first'] - d['traufe'] - (h['first'] - h['traufe'])) < .05, json.dumps([d['traufe'], d['first']]))
+    pg.select_option('[data-feld=funktion]', 'garage'); ruhe(); d = ding(h['id']); ck('a garage instead: a flat roof, low', d['funktion'] == 'garage' and d['dach'] == 'flach' and d['first'] == 2.7 and not pg.locator('[data-feld=etagen]').count(), json.dumps(d))
+    pg.keyboard.press('Delete'); ruhe(); ck('taken away, what grew there is back', ding(h['id']) is None and {d['id'] for d in Z()['dinge']} == da, json.dumps(sorted(da ^ {d['id'] for d in Z()['dinge']})))
+    pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); ruhe()
+
     # ---- on ----
     offen = len(unsicher()); ck('the page says what becomes of the open ones', (('kommen mit' in pg.inner_text('.gp-fu-unten')) or ('kommt mit' in pg.inner_text('.gp-fu-unten'))) == (offen > 0), pg.inner_text('.gp-fu-unten'))
     pg.click('[data-tu=weiter]'); ruhe(); bild('7_fertig')
@@ -126,6 +138,12 @@ with lib.browser() as b:
     pg.evaluate("PROBE.noch(PROBE.fertig)"); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe(); s = Z()
     sig = lambda D: sorted((d['typ'], d['id']) for d in D if d.get('sicher', 1) == 1)
     ck('taken up again: what was confirmed is there once, what was taken away stays away', len(s['dinge']) == len(P['bestand']) and sig(s['dinge']) == sig(P['bestand']), f"{len(s['dinge'])} statt {len(P['bestand'])}"); ck('… and what was uncertain is open again', len(unsicher()) == offen, f'{len(unsicher())} statt {offen}')
+
+    # ---- a plot without a house: the page asks ----
+    ohne = "(() => { const p = JSON.parse(JSON.stringify(PROBE.fertig)); p.bestand = p.bestand.filter(d => d.typ !== 'haus' || /schuppen/.test(d.funktion || '')); PROBE.noch(p); })()"
+    ck('with a house nobody is asked for one', 'Kein Haus gefunden' not in karte()); pg.evaluate(ohne); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
+    ck('no house on the plot: a new one? One button', 'Neubauten stehen oft noch in keiner Karte' in karte(), karte()[:200]); pg.click('[data-tu=haus]'); ruhe(); ck('… takes the tool', Z()['werkzeug'] == 'haus' and not pg.locator('[data-tu=haus]').count())
+    klick(x, y); pg.keyboard.press('Escape'); ruhe(); ck('once it stands the question is gone', 'Kein Haus gefunden' not in karte() and any(d.get('funktion') == 'wohnhaus' for d in Z()['dinge']), karte()[:160])
 
     # ---- without a photo everything can still be set by hand ----
     oeffne('?unterlage=0'); s = Z(); ck('no photo: a sentence says so', bool(s['ausfall']) and s['ausfall'] in pg.inner_text('.gp-fu-karte'), s['ausfall'])

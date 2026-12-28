@@ -58,6 +58,7 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | „Weide am Bach“ in Gärten ohne Bach | Name aus dem anderen Garten | nur, wo ein Bach läuft (`SITE.amBach`) |
 | Wer den Sandkasten neben Kirschlorbeer, Eibe oder Goldregen stellte, erfuhr nichts davon; auch ein Teich neben der Rutsche blieb ohne Wort | Was giftig ist, sticht oder ertrinken lässt, stand in keiner Liste | `gplan/gp_gift.js`: „giftig“ auf der Karte, ein Satz im Fenster der Pflanze, „ungiftig“ und „kindersicher“ in der Suche, Hinweise des Beraters an Spielgeräten und Ställen ([giftpflanzen.md](../features/giftpflanzen.md)) |
 | Wer seinen Kleingarten anklickte, bekam die ganze Anlage als „Garten“, und der Berater sprach von Baugenehmigung und Grenzabstand des Landes | Das Kataster kennt keine Parzellen, und dass dort eine Anlage liegt, wusste niemand | Schritt 2 sagt es und bietet das Zeichnen an, Schritt 3 nennt die Anlage, der Berater rechnet mit 24 m² Laube und einem Drittel Obst und Gemüse ([kleingarten.md](../features/kleingarten.md)) |
+| Wer neu baut, stand in Schritt 3 vor einem leeren Grundstück: Das Haus fehlt ein bis zwei Jahre lang in Luftbild und Karten, und ohne Haus kennt kein Entwurf Terrasse und Weg zur Tür | Einzeichnen ließ sich nur ein Schuppen | Werkzeug „Haus“ mit Länge, Tiefe, Etagen, Dach und Abstand zur Grenze; ohne Haus fragt Schritt 3 danach. Bäume auf dem Bauplatz verschwinden mit dem Haus und kommen wieder, wenn es weiterrückt ([baeume.md](baeume.md)) |
 
 ### Am Handy (28.12.2026)
 

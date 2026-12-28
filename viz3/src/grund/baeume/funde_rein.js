@@ -305,10 +305,8 @@ export const FUNDEREIN = (() => {
   // only what a hand has set has corners to pull: an official outline is measured better than anybody can see it in the photo
   const formbar = d => d.typ === 'haus' && d.quelle === 'hand' && istRechteck(d);
   // a house drawn by hand is newer than the photo: what grew where it stands now is gone (a hut may well stand below a crown)
-  const verbaut = (p, D) =>
-    pflanze(p) &&
-    p.quelle !== 'hand' &&
-    D.some(d => formbar(d) && GBFORM.inhalt(d.grundriss) >= 20 && GBFORM.drin(d.grundriss, p.x, p.y));
+  const neubau = d => formbar(d) && GBFORM.inhalt(d.grundriss) >= 20,
+    verbaut = (p, H) => pflanze(p) && p.quelle !== 'hand' && H.some(d => GBFORM.drin(d.grundriss, p.x, p.y));
   // the handle that turns it stands m metres outside its third side
   function drehGriff(d, m) {
     const P = d.grundriss,
@@ -401,9 +399,20 @@ export const FUNDEREIN = (() => {
       }
       stand = { ...stand, ...s };
     }
+    // what is there: all but the plants where a new house stands. They stay in the list, for the house may yet move on, but nobody sees, counts or gets them
+    let freiVon = null,
+      freie = null;
+    function frei() {
+      if (freiVon !== stand) {
+        const H = stand.dinge.filter(neubau);
+        freie = H.length ? stand.dinge.filter(d => !verbaut(d, H)) : stand.dinge;
+        freiVon = stand;
+      }
+      return freie;
+    }
     const ding = id => stand.dinge.find(d => d.id === id) || null,
       mitDing = (id, d) => ({ dinge: stand.dinge.map(q => (q.id === id ? { ...d, id } : q)) }),
-      offen = () => stand.dinge.filter(unsicher);
+      offen = () => frei().filter(unsicher);
 
     // what the maps know around the property, as far as one sees it beside the border
     const umher = U =>
@@ -425,7 +434,7 @@ export const FUNDEREIN = (() => {
         neue = [];
       for (const roh of spaeter.bestand || []) {
         const f = roh && roh.quelle === 'osm' && heil(roh);
-        if (!f || warWeg(f) || verbaut(f, D)) continue;
+        if (!f || warWeg(f)) continue;
         const da = [...D, ...neue].some(d =>
           pflanze(f)
             ? (pflanze(d) && gleicherBaum(d, f)) || (d.typ === 'hecke' && f.krone < 3 * (d.breite || 1) && weit(d, [f.x, f.y]) < 0.3)
@@ -462,7 +471,7 @@ export const FUNDEREIN = (() => {
       const L = (liste || []).map(heil).filter(Boolean);
       L.sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1));
       for (const f of L) {
-        if (warWeg(f) || verbaut(f, D)) continue;
+        if (warWeg(f)) continue;
         if (!drinnen(G, f)) {
           nachbarn.push(f);
           continue;
@@ -514,15 +523,9 @@ export const FUNDEREIN = (() => {
     function alle(was) {
       const O = offen();
       if (!O.length) return;
-      if (was === 'ja') tu({ dinge: stand.dinge.map(d => (unsicher(d) ? { ...d, sicher: 1 } : d)) });
-      else tu({ dinge: stand.dinge.filter(d => !unsicher(d)), entfernt: [...stand.entfernt, ...O.flatMap(notiz)] });
+      if (was === 'ja') tu({ dinge: stand.dinge.map(d => (O.includes(d) ? { ...d, sicher: 1 } : d)) });
+      else tu({ dinge: stand.dinge.filter(d => !O.includes(d)), entfernt: [...stand.entfernt, ...O.flatMap(notiz)] });
     }
-    const gerodet = z => {
-      const U = z.dinge.filter(d => verbaut(d, z.dinge));
-      return U.length
-        ? { dinge: z.dinge.filter(d => !U.includes(d)), entfernt: [...z.entfernt, ...U.flatMap(notiz)] }
-        : z;
-    };
     function setze(roh) {
       const d = { ...VORGABE[roh.typ], ...roh, quelle: 'hand', sicher: 1 };
       delete d.id;
@@ -536,7 +539,7 @@ export const FUNDEREIN = (() => {
       const o = heil(d);
       if (!o) return null;
       o.id = name(o.typ);
-      tu(gerodet({ ...stand, dinge: [...stand.dinge, o] }));
+      tu({ dinge: [...stand.dinge, o] });
       return o.id;
     }
     function ersetze(id, d) {
@@ -583,7 +586,7 @@ export const FUNDEREIN = (() => {
     function hier(p) {
       let best = null,
         m = Infinity;
-      for (const d of stand.dinge) {
+      for (const d of frei()) {
         const w = pflanze(d) ? abst([d.x, d.y], [p.x, p.y]) : Infinity;
         if (w < m && gleicherBaum(d, p)) ((m = w), (best = d.id));
       }
@@ -600,7 +603,7 @@ export const FUNDEREIN = (() => {
     const RANG = { baum: 0, strauch: 0, hecke: 0, zaun: 1, mauer: 1, haus: 1, weg: 2, wasser: 2, flaeche: 3 };
     function treffer(x, y, tol = 0.4) {
       const T = [];
-      for (const d of stand.dinge) {
+      for (const d of frei()) {
         // (a meadow or a yard is only taken at its edge: it lies under everything)
         const w = d.typ === 'flaeche' ? Math.abs(weit(d, [x, y])) : weit(d, [x, y]);
         if (w > tol) continue;
@@ -623,7 +626,7 @@ export const FUNDEREIN = (() => {
         if (abst(p, q) < m) ((m = abst(p, q)), (best = { p: p2(q), art }));
       };
       for (const q of G) nimm(q, 'ecke');
-      for (const d of stand.dinge) {
+      for (const d of frei()) {
         if (d.typ === 'haus') for (const q of d.grundriss) nimm(q, 'ecke');
         else if (d.linie && d.typ !== 'wasser') for (const q of [d.linie[0], d.linie.at(-1)]) nimm(q, 'ende');
       }
@@ -664,7 +667,7 @@ export const FUNDEREIN = (() => {
     // ---------------- counted, and as a packet ----------------
     function zaehle() {
       const n = {};
-      for (const d of stand.dinge) {
+      for (const d of frei()) {
         const k = d.typ === 'haus' && klein(d) ? 'klein' : d.typ;
         n[k] = (n[k] || 0) + 1;
       }
@@ -674,7 +677,7 @@ export const FUNDEREIN = (() => {
     const vergeben = f => stand.dinge.some(d => pflanze(d) && gleicherBaum(d, f)),
       draussen = () => aussen.filter(f => !pflanze(f) || !vergeben(f));
     function alsPaket() {
-      const P = { ...paket, bestand: stand.dinge };
+      const P = { ...paket, bestand: frei() };
       delete P.offen;
       if (stand.entfernt.length) P.entfernt = stand.entfernt;
       else delete P.entfernt;
@@ -727,7 +730,6 @@ export const FUNDEREIN = (() => {
         if (!a || a === stand) return false;
         if (vergiss) stand = a;
         else {
-          stand = gerodet(stand);
           hin.push(a);
           her = [];
         }
@@ -739,7 +741,7 @@ export const FUNDEREIN = (() => {
         return { zurueck: hin.length > 0, vor: her.length > 0 };
       },
       get dinge() {
-        return stand.dinge;
+        return frei();
       },
       get entfernt() {
         return stand.entfernt;

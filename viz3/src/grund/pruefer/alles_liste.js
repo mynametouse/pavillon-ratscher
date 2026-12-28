@@ -30,6 +30,22 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'neubau',
+          name: T('Dein Haus steht in keiner Karte?'),
+          satz: T('Neubau oder erst geplant: Zieh es selbst auf, mit Länge, Tiefe, Etagen und Dach.'),
+          weg: T('Startseite, „Neuer Garten“, dritter Schritt, „Haus“'),
+          fehlt: T('Nur rechteckige Häuser. Ein Haus über Eck setzt du aus zweien zusammen.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'kleingarten',
+          name: T('Kleingarten in einer Kolonie'),
+          satz: T('Der Planer erkennt die Anlage. Der Berater kennt dann die Regeln dort, etwa 24 m² für die Laube.'),
+          weg: T('Startseite, „Neuer Garten“, auf die Anlage klicken und den eigenen Garten einzeichnen'),
+          fehlt: T('Die Gartenordnung deines Vereins kennt er nicht.'),
+          seite: 'neu.html',
+        },
+        {
           id: 'karten',
           name: T('Starkregen und Schutzgebiete'),
           satz: T('Amtliche Karten für dein Grundstück: wo Wasser steht, was geschützt ist.'),

@@ -84,7 +84,7 @@ function funde(el, karte, paket, o) {
   const liegt = s => ((schutz = s), zeigeAmtliches());
   // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
   let klein = paket.kleingarten || null;
-  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && zeigeAmtliches())); // prettier-ignore
+  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
@@ -219,6 +219,7 @@ function funde(el, karte, paket, o) {
       finde,
       weiter: PASST,
       fertig: los,
+      hausfrage: () => !klein,
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
     el.querySelector('.gp-fu>header').after(amtlich);

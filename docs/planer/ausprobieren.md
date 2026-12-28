@@ -7,6 +7,8 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | Was | Wo man klickt | Was noch nicht geht |
 |---|---|---|
 | **Neuer Garten** | „Neuer Garten“ → Adresse eingeben, „Suchen“ → aufs Grundstück klicken (oder „Selbst zeichnen“) → „Das ist mein Grundstück“ → Häuser und Bäume ansehen → „Passt so, in 3D öffnen“ | Hecken im Luftbild werden oft übersehen; Höhen der Bäume sind geschätzt |
+| **Haus fehlt in der Karte** | „Neuer Garten“ → im dritten Schritt „Haus einzeichnen“ oder das Werkzeug „Haus“ → ins Grundstück klicken oder in der Größe aufziehen → links Länge, Tiefe, Etagen und Dach einstellen, am Haus schieben und drehen | Nur Rechtecke, ein Haus über Eck setzt man aus zweien zusammen |
+| **Kleingarten** | „Neuer Garten“ → zum Beispiel „Kleingartenanlage Bornholm II, Berlin“ suchen, auf die Anlage klicken → „Meinen Garten zeichnen“ → „Das ist mein Grundstück“ → „Meine Laube einzeichnen“ → „Passt so, in 3D öffnen“. Setz dort eine Laube oder ein Beet: Der Haken oben rechnet die 24 m² und das Drittel für Obst und Gemüse mit | Namen der Kolonien nur in Berlin. Die Gartenordnung des Vereins kennt er nicht |
 | **Beispielgärten** | unten „Zum Ausprobieren“: eben, am Hang, um die Ecke | |
 | **Ganze Gärten für dein Grundstück** | im 3D-Garten links „Gärten“ → „Für dein Grundstück gezeichnet“ → Karte anklicken, der Garten steht da. „Warum so?“ erklärt ihn | auf sehr großen Grundstücken dauern die Preise auf den Karten |
 | **… mit deinen Wünschen** | links „Gärten“ → „Wünsche angeben“ → sechs Fragen, dazu „Zeig es im Plan“: Zeichen wählen („Hier ist es oft nass“, „Schöner Blick“, „Das bleibt frei“ …) und in den Plan klicken → rechts einen Garten wählen → „In den Garten legen“ | |

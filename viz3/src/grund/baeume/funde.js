@@ -1,6 +1,6 @@
 // ===================== planer: „Das habe ich gefunden“ – the page's third step (FUNDE) =====================
 // Everything found on the property lies on the aerial photo; the person says what is right, puts right what is not and sets what is missing (docs/planer/baeume.md).
-//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, weiter?, fuss? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), weg() }
+//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, weiter?, fuss?, hausfrage? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), neu(), weg() }
 //     el      the place of the panel (some 320 px wide, as high as the window); everything else is drawn on the map
 //     karte   grund/karte (or musterkarte.js): .schicht, .aufBild, .vomBild, .zeige, .bild, .el
 //     paket   grund_schema.js: ort, grenze, what the services found in bestand and umgebung
@@ -8,6 +8,7 @@
 //     finde   what looks at the photo instead of BAEUME.finde (same call; karte/hochfund.js: with the heights measured from the air). It is also asked when there is no photo (null) and may
 //             throw then; its list can carry .quelle (for paket.quellen), .satz (a line of the panel) and .krone(x, y, typ, crown of the photo) → the crown under a click
 //     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
+//     hausfrage  () → false: a plot without a house is none that lacks one (an allotment); neu: the panel once more, when that has changed
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
 // What the list does: funde_rein.js (pure). How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
 // a tool stays in the hand until Esc. Enter: right, on to the next uncertain one; Entf: away, on to the next; Strg+Z, Strg+Y; arrows push by 10 cm (Umschalt: 1 m).
@@ -663,9 +664,18 @@ export const FUNDE = (() => {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
-      if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)];
+      // a plot without a house: a new one is in no map for a year or two, and gardens are designed from the house
+      const haus =
+        !n.haus && !(o.hausfrage && !o.hausfrage())
+          ? [
+              h('p', {}, T('Kein Haus gefunden. Neubauten stehen oft noch in keiner Karte.')),
+              werkzeug !== 'haus' && knopf('haus', T('Haus einzeichnen'), '', () => nimm('haus')),
+            ]
+          : [];
+      if (ausfall) return [...haus, h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)].filter(Boolean); // prettier-ignore
       if (n.offen)
         return [
+          ...haus,
           h('div', { class: 'gp-fu-frage' }, h('i', { 'aria-hidden': 'true' }, '?'),
             h('b', {}, n.offen === 1 ? T('Bei einem bin ich nicht sicher.') : T('Bei {n} bin ich nicht sicher.', { n: n.offen }))), // prettier-ignore
           knopf('reihe', T('Der Reihe nach ansehen'), 'voll', () => weiterZu(true)),
@@ -675,7 +685,9 @@ export const FUNDE = (() => {
           stand(),
         ].filter(Boolean);
       return [
-        h('p', {}, durch ? T('Alles angesehen. Stimmt etwas nicht, klick es im Bild an.') : T('Stimmt etwas nicht? Klick es im Bild an: verschieben, ändern oder weg damit.')), // prettier-ignore
+        ...haus,
+        (!haus.length || Z.dinge.length > 0) &&
+          h('p', {}, durch ? T('Alles angesehen. Stimmt etwas nicht, klick es im Bild an.') : T('Stimmt etwas nicht? Klick es im Bild an: verschieben, ändern oder weg damit.')), // prettier-ignore
         stand(),
       ].filter(Boolean);
     }
@@ -1090,6 +1102,7 @@ export const FUNDE = (() => {
         notizEl.classList.toggle('laeuft', !!laeuft);
         notizEl.textContent = satz || '';
       },
+      neu,
       waehle, // (for tests, and for whoever wants to point at something)
       zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {

@@ -98,6 +98,9 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 - Ein Werkzeug bleibt in der Hand. Baum und Strauch: Klick (Größe aus `BAEUME.krone`) oder aufziehen; ein Klick auf einen vorhandenen bestätigt ihn.
 - Hecke, Zaun, Weg: Klick für Klick, Doppelklick beendet. Bei Hecke und Zaun nimmt ein Doppelklick auf eine Grenzseite die ganze Seite. Punkte rasten an Ecken, Enden und Grenze ein.
 - Schuppen: 3 × 2,5 m, parallel zur nächsten Wand oder Grenze, mit Ecken und Drehgriff.
+- **Haus** (28.12.2026): für Neubauten und Geplantes, das in keiner Karte steht. Ein Klick setzt 11 × 9 m parallel zur nächsten Wand oder Grenze, Aufziehen die eigene Größe; danach ist das Werkzeug fertig. Steht auf dem Grundstück kein Haus ab 20 m², fragt das Fenster danach (nicht im Kleingarten, `hausfrage`).
+- Von Hand gesetzte Bauten haben im Fenster: was es ist (Wohnhaus, Garage, Carport, Schuppen, Gewächshaus; bringt Dach und Höhen mit), Länge × Tiefe auf 10 cm, beim Wohnhaus die Etagen, dazu m² und Abstand zur Grenze. Der Abstand steht auch am Bild, solange man zieht.
+- Bäume und Sträucher aus Luftbild und Karten, die unter einem gezeichneten Haus stehen (ab 20 m²), sind nicht da: nicht im Bild, nicht gezählt, nicht im Paket. Zieht das Haus weiter, sind sie es wieder. Von Hand Gesetztes bleibt.
 - Amtliche Häuser lassen sich nur bestätigen, entfernen und in Dach und Höhe ändern.
 - Ohne Luftbild geht alles von Hand. Gewartet wird höchstens 25 s, danach auf Infrarot höchstens 6 s.
 
