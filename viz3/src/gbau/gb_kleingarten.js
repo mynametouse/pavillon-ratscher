@@ -60,7 +60,7 @@ export const KLEINGARTEN = (() => {
       warum = T('So hat es der Bundesgerichtshof entschieden (17.6.2004, III ZR 281/03), gemeint ist die Anlage im Ganzen. Was heute schon wächst, kommt dazu. Baumkronen zählen hier mit, viele Vereine rechnen anders.'); // prettier-ignore
     return ess >= soll
       ? ['gut', 'kleingarten-drittel', T('Obst und Gemüse auf etwa {n} m², das sind {p} % deines Gartens. Im Kleingarten soll es ein Drittel sein.', w), warum] // prettier-ignore
-      : ['hint', 'kleingarten-drittel', T('Obst und Gemüse: bisher etwa {n} m² im Plan. Im Kleingarten soll es ein Drittel sein, hier {s} m².', w), warum]; // prettier-ignore
+      : ['hint', 'kleingarten-drittel', T(ess < 1 ? 'Obst und Gemüse: noch nichts im Plan. Im Kleingarten soll es ein Drittel sein, hier {s} m².' : 'Obst und Gemüse: bisher etwa {n} m² im Plan. Im Kleingarten soll es ein Drittel sein, hier {s} m².', w), warum]; // prettier-ignore
   }
   function rat(items, site, plants = []) {
     if (!da() || !(items.length || plants.length)) return [];

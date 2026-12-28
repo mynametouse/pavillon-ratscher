@@ -83,9 +83,10 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
         zeilen.append(bytes(z))
     return png(b, h, zeilen)
 
-# the vector tiles of basemap.de with three of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
+# the vector tiles of basemap.de with four of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
 # runs down the middle of the property picked in planer_karte.py, two parcels one behind the other). Mapbox vector tile 2.1, written by hand
 AUE = (11.0276, 50.9836)
+KOLONIE = (11.0450, 50.9750) # a colony of allotments, 240 m square
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -120,7 +121,8 @@ def vektorkachel(z, x, y, zone=32):
     ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
     # (a second one, with a long name, lies round the property in Dresden)
     de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
+    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 else []
+    return ebene('Siedlungsflaeche', [(3, K, {'klasse': 'Kleingarten', 'name': 'Musterkolonie'})] if K else []) + ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',

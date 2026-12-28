@@ -129,7 +129,7 @@ test('one hut of 24 m², the roofed seat counts, glass houses are the club’s b
 test('a third for fruit and vegetables: beds and crowns, none counted twice', () => {
   const [w] = wort(rat([setz(1, 'laube', 0, 0)]), 'drittel');
   assert.equal(w.lvl, 'hint');
-  assert.match(w.text, /bisher etwa 0 m² im Plan\. .* ein Drittel sein, hier 128 m²\.$/);
+  assert.match(w.text, /^Obst und Gemüse: noch nichts im Plan\. .* ein Drittel sein, hier 128 m²\.$/);
   const beet = (id, x, y, w, d) => setz(id, 'gemuese', x, y, { w, d }),
     L = [beet(1, 0, 0, 7, 9), beet(2, 0, 10, 7, 9)];
   const [g] = wort(rat(L), 'drittel');

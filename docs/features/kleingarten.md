@@ -10,8 +10,8 @@ Aus Sicht von jemandem mit einer Parzelle im Kleingartenverein geprüft. Drei Di
 
 | Wo | Was man sieht |
 |---|---|
-| Schritt 2, ein Flurstück über 1.000 m² in einer Anlage angeklickt | „Dieses Flurstück umfasst mehrere Gärten der Kleingartenanlage „…“. Welcher davon deiner ist, weiß das Amt nicht. Zeichne ihn selbst ein.“, daneben „Meinen Garten zeichnen“ |
-| Schritt 3 | eine Zeile „Liegt in der Kleingartenanlage „…““ mit den Regeln, dem Gesetz und der Quelle |
+| Schritt 2, ein Flurstück über 1.000 m² in einer Anlage angeklickt | „Dieses Flurstück umfasst mehrere Gärten der Kleingartenanlage „…“. Welcher davon deiner ist, weiß das Amt nicht. Zeichne ihn selbst ein.“, daneben „Meinen Garten zeichnen“: Die Karte geht so nah heran, dass man Lauben und Hecken sieht, dorthin, wo geklickt wurde |
+| Schritt 3 | eine Zeile „Liegt in der Kleingartenanlage „…““ mit den Regeln, dem Gesetz und der Quelle, dazu „Meine Laube einzeichnen“ (das Werkzeug „Schuppen“): Lauben stehen in keiner amtlichen Karte, der Berater zählt sie aber mit |
 | Berater im 3D-Garten | Laube: bis 24 m² mit überdachtem Sitzplatz, nur eine, das Vorhandene und ein Anbau daran zählen mit. Obst und Gemüse: wie viel m² im Plan sind und wie viel ein Drittel wäre. Nah am Rand: „steht in der Gartenordnung“ statt der Abstände des Landes |
 
 Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenze, nicht geändert): Das ist kaum ein Pachtgarten, für Eigentümergärten gilt das Gesetz nicht (§ 1 Abs. 2 Nr. 1). Dort bleibt der Berater beim üblichen Recht, Schritt 3 sagt beides.
@@ -21,7 +21,7 @@ Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenz
 - `viz3/src/grund/karte/kleingartenkarte.js` (`KLEINKARTE`): fragt basemap.de (Ebene `Siedlungsflaeche`, `klasse: 'Kleingarten'`), eine Kachel, 49 Stellen im Grundstück, die Hälfte muss in einer Anlage liegen. Namen gibt es bisher nur in Berlin. Die Antwort steht im Paket (`kleingarten: { name, stand, eigen }`), reist also in Dateien und Links mit; der 3D-Garten fragt nichts nach.
 - `viz3/src/gbau/gb_kleingarten.js` (`KLEINGARTEN`): die Regeln, rein. Falkos Garten hat kein Paket mit diesem Feld, dort sagt das Modul nichts.
 - `viz3/src/grund/klima/ortsrecht.js`: in einer Anlage kennt es kein Bundesland; Genehmigung, Abstände und Hecken des Landes schweigen damit überall.
-- Prüfung: `viz3/test/unit/kleingarten.test.mjs` (erfundene Kacheln, kein Netz).
+- Prüfung: `viz3/test/unit/kleingarten.test.mjs` und in `planer_karte` (erfundene Kacheln, kein Netz).
 
 ## Quellen
 

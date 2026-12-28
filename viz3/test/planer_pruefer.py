@@ -89,6 +89,13 @@ with lib.browser() as b:
     pg.wait_for_timeout(900); H = [h for h in E("GG.hinweise().map(h => h.text)") if 'Haus' in h or 'Hier steht heute' in h]
     ck('a bench in the house: „… mit dem Haus“, once', len(H) == 1 and 'dem Haus' in H[0], json.dumps(H, ensure_ascii=False))
 
+    # --- a poisonous plant set after the sandpit beside it: the adviser looks again, the plant's own panel says it too; when it goes, the word goes
+    Z = E("""async () => { const W = () => GBAU.warnings.filter(w => w.k === 'gift').map(w => w.text), wann = async f => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 100)); return f(); };
+      const F = WAND, x = (F.a[0] + F.b[0]) / 2 + F.n[0] * 7, y = (F.a[1] + F.b[1]) / 2 + F.n[1] * 7, id = GBAU.add('sandkasten', x, y, {}); await wann(() => GBAU.warnings.some(w => w.id === id)); const vor = W();
+      GPLAN.add('kirschlorbeer', x + 2.6, y, {}); await wann(() => W().length); const n = GPLAN.state.items.length - 1, da = W(); GPLAN.select(n);
+      const eig = await wann(() => (document.querySelector('.gg-neben') || {}).innerText || ''); GPLAN.remove(n); await wann(() => !W().length); const weg = W(); GBAU.remove(id); return { vor, da, eig, weg }; }""")
+    ck('a poisonous plant set after the sandpit: the adviser says it, the plant’s own panel too, until it is gone', not Z['vor'] and len(Z['da']) == 1 and 'Kirschlorbeer' in Z['da'][0] and 'Kirschlorbeer' in Z['eig'] and not Z['weg'], json.dumps(Z, ensure_ascii=False))
+
     # --- „Genießen“: not at the gate but in the garden, looking at what is planned (only the place is asked for: a headless browser floods a locked pointer with events)
     Z = E("""() => { GBAU.state.items.slice().forEach(q => GBAU.remove ? GBAU.remove(q.id) : 0); for (const [x, y] of [[-3, -17], [-1, -15], [-4, -15]]) GBAU.add('gartenbank', x, y); GAME.step(0.05);
       const q = GGGENUSS.eingang(), F = SITE.garden, zu = (Math.atan2(-3 - q.x, -15.5 - q.y) * 180) / Math.PI; let j = false;

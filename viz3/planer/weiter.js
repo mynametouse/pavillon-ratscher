@@ -122,6 +122,13 @@ function funde(el, karte, paket, o) {
     });
     return p;
   }
+  // (the summerhouse of an allotment is on no official map, but the adviser counts it: the tool for a shed is in the hand and in sight)
+  function laube() {
+    const w = el.querySelector('[data-wz=schuppen]');
+    if (!w) return;
+    if (w.getAttribute('aria-pressed') !== 'true') w.click();
+    w.scrollIntoView({ block: 'center' });
+  }
   function zeigeAmtliches() {
     const land = paket.ort.bundesland,
       quelle = Q => {
@@ -130,7 +137,16 @@ function funde(el, karte, paket, o) {
         return p;
       },
       K = [
-        ...KLEINKARTE.saetze(klein).map(z => kasten('klein', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))),
+        ...KLEINKARTE.saetze(klein).map(z =>
+          kasten(
+            'klein',
+            z.satz,
+            z.offen,
+            absatz(z.rat, [z]),
+            knopf('', T('Meine Laube einzeichnen'), laube),
+            quelle(z.quellen)
+          )
+        ),
         ...SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
       ],
       b = BPLAN.zeile(bplan);

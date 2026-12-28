@@ -237,6 +237,15 @@ with lib.browser() as b:
     pg.fill('input[name=q]', '51,0500 13,7400'); pg.keyboard.press('Enter'); pg.wait_for_function('Math.abs(PLANER.karte.ort().lon - 13.74) < 1e-4', timeout=20000)
     ck('coordinates lead to Dresden', True)
     ctx.close()
+    # a colony of allotments is one large parcel in the register (here two): it is said, one draws one's own garden, near enough to see its hedges
+    ctx, pg, G = seite(b); lon, lat = M.KOLONIE
+    pg.goto(f'{URL}#ort={lat},{lon},18.6', wait_until='load'); ruhe(pg); da = lambda: pg.locator('.herkunft:not([hidden]) button').count()
+    klick(pg, px(pg, lon, lat)); ruhe(pg); eins = [len(stand(pg)['S']), da()]
+    klick(pg, px(pg, lon + .0004, lat)); ruhe(pg); pg.wait_for_selector('.herkunft button', timeout=15000); s = sagt(pg); bild(pg, '12-kolonie')
+    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Kleingartenanlage „Musterkolonie“' in s, [eins, s[:500]])
+    pg.click('.herkunft button'); pg.wait_for_function('PLANER.karte.ort().zoom > 19.9', timeout=20000); st = stand(pg); o = pg.evaluate('PLANER.karte.ort()')
+    ck('… and one draws one’s own garden there, near by', not st['P'] and pg.get_attribute('.wahl button:nth-child(2)', 'aria-pressed') == 'true' and not da() and nah(o['lon'], lon + .0004, 1e-4), [st['P'], o])
+    ctx.close()
     # a photo service that takes the question and never answers must not hold up the map below it
     ctx, pg, G = seite(b, aus=('luftbild-haengt',))
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); pg.wait_for_timeout(2500)   # („load“ waits for the pictures, too)
