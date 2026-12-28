@@ -6,6 +6,7 @@
 //   ALLES3D.stand        { id, offen: it is open, voll: the draft holds a planned garden } (tests)
 // What an entry needs is seen to first: an empty draft to set things in, or a planned garden to look at – the one of the picture on the first page is laid where nothing is planned.
 // Nothing of what somebody has planned is touched: it stays in its draft.
+import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { ALLES } from './alles_liste.js';
 import { GGFINGER } from '../../gg/gg_finger.js';
@@ -39,6 +40,14 @@ export const ALLES3D = (() => {
   const TU = {
     nichts() {}, // (the ring round the button says it)
     wuensche: () => (S.fenster = ENTEIN.oeffne()),
+    // the largest building of the property, seen from its front door
+    haus() {
+      const gross = d => Math.abs(GRUND.inhalt(d.grundriss)),
+        [d] = GRUNDSTUECK.bestand.filter(q => HAEUSER.dinge.has(q.id) && q.typ === 'haus').sort((a, b) => gross(b) - gross(a)); // prettier-ignore
+      if (!d) return;
+      GG.waehle('heute', d.id);
+      ['tuer', 'terrasse', 'tor'].some(art => HAUSWAHL.sieh(d.id, art));
+    },
     zeit: () => $('ggtop').querySelector('[data-knopf="jahreszeit"]').click(),
     teilen: () => PLANER_TEILEN(),
     tempo() {

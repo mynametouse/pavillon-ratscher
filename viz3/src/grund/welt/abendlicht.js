@@ -106,6 +106,7 @@ export const ABENDLICHT = (() => {
     markDirty();
   }
   KERN.on('boden:geformt', () => (k > 0.01 ? neu() : weg()));
+  KERN.on('haus:anders', () => netze.length && (k > 0.01 ? neu() : weg())); // (its light hung on the house that went: haeuser.js)
   KERN.tick(dt => {
     if ((acc += dt) < 0.2 && !ABEND.laeuft) return;
     acc = 0;

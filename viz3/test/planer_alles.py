@@ -13,7 +13,7 @@ OBEN = "(() => { const h = [...document.querySelectorAll('#ggbib .gg-gr, #ggbib 
 AN = "GG.werkzeugAn('%s')"
 # what is true at each stop
 DA = {
-    'heute': FACH % 'Heute', 'gaerten': FACH % 'Gärten', 'wuensche': "!!document.querySelector('.entw') && document.querySelector('.entw').getClientRects().length > 0", 'ecken': FACH % 'Ecken',
+    'haus': "GG.sel && GG.sel.art === 'heute' && document.querySelectorAll('#ggeig [data-hw=wandfarbe]').length > 5 && !GGANSICHT.fliegt", 'heute': FACH % 'Heute', 'gaerten': FACH % 'Gärten', 'wuensche': "!!document.querySelector('.entw') && document.querySelector('.entw').getClientRects().length > 0", 'ecken': FACH % 'Ecken',
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
     'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
     'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
