@@ -41,6 +41,8 @@
 //                 (blatt … raum) whose middle lies in one is not there – cut back, as one does with a crown that leans on a roof (gg/gg_kronen.js says which houses:
 //                 planned, moved, today's). A tree that stands in the house itself – a lemon tree in the orangery – keeps its leaves
 //   BAUMLICHT.holz(mat)       … and its boughs: patches the bark's material      BAUMLICHT.schatten(mat, raum)   … and the shadow of its leaves
+//   BAUMLICHT.RUNDUM          { value } the share of the light that comes from around (1: as on a sunny day, whose light is thrown from leaf to leaf; at dusk nothing throws it on, and a crown
+//                 is darker than the lawn, not brighter: the general planner lowers it, grund/welt/abendlicht.js)
 //   BAUMLICHT.MARKE           { value } what leaves write into the alpha channel (garden/baum_ao.js), 1 but for the still picture's own pass
 export const BAUMLICHT = (() => {
   const FERN = `#include <begin_vertex>
@@ -129,13 +131,14 @@ float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 381
   // was then taken off again. A leaf is matt: each lamp once, the sky read once instead of three times, its sheen a hint of the same light;
   // the sun's sheen is a line in DURCH
   const MATT = `#include <lights_physical_pars_fragment>
+uniform float lbRundum;
 void lbLampe( const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial m, inout ReflectedLight r ) {
   r.directDiffuse += saturate( dot( n, l.direction ) ) * RECIPROCAL_PI * l.color * m.diffuseColor;
 }
 void lbHimmel( const in vec3 g, const in vec3 e, const in vec3 k, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial m, inout ReflectedLight r ) {
   // light from the sky, thrown on from leaf to leaf: two thirds more of it. (The page's picture of the sky stands on brown ground: from below it lit
   // the leaves olive and the blossom salmon; here it is a lawn.) Only the sky's: a camp fire's light comes by lbRund, as strong as on the grass beside it
-  r.indirectDiffuse += 0.96 * RECIPROCAL_PI * e * m.diffuseColor * mix( vec3( 1.47, 1.94, 1.58 ), vec3( 1.8, 1.78, 1.42 ), smoothstep( - 0.9, 0.5, dot( n, viewMatrix[ 1 ].xyz ) ) );
+  r.indirectDiffuse += 0.96 * lbRundum * RECIPROCAL_PI * e * m.diffuseColor * mix( vec3( 1.47, 1.94, 1.58 ), vec3( 1.8, 1.78, 1.42 ), smoothstep( - 0.9, 0.5, dot( n, viewMatrix[ 1 ].xyz ) ) );
   r.indirectSpecular += 0.012 * RECIPROCAL_PI * e;
 }
 void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial m, inout ReflectedLight r ) {
@@ -177,6 +180,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
     AST = { value: 0 },
     KEIN = { value: 0 },
     RAUM = { max: MAXR, rand: RAND, n: { value: 0 }, k: { value: new Float32Array(8 * MAXR) } },
+    RUNDUM = { value: 1 },
     MARKE = { value: 1 }; // what the leaves write into the alpha channel (garden/baum_ao.js; 1: solid, like everything)
   // what a leaf picture's mean colour c comes out as under a kind's tint (linear, both): as BILD reckons it, the tint taken out again
   function satt(c, ton = [1, 1, 1]) {
@@ -196,6 +200,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
       sh.uniforms.lbFlach = { value: flach };
       sh.uniforms.lbKorn = korn;
       sh.uniforms.lbMarke = MARKE;
+      sh.uniforms.lbRundum = RUNDUM;
       sh.uniforms.lbBlick = BLICK;
       sh.uniforms.lbRaumN = raum ? RAUM.n : KEIN; // (one program for all of them)
       sh.uniforms.lbRaum = RAUM.k;
@@ -272,5 +277,23 @@ void main() {
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|ab';
     return m;
   }
-  return { blatt, holz, schatten, satt, KORN, MARKE, BLICK, AST, RAUM, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
+  return {
+    blatt,
+    holz,
+    schatten,
+    satt,
+    KORN,
+    MARKE,
+    RUNDUM,
+    BLICK,
+    AST,
+    RAUM,
+    FERN,
+    HASH,
+    BILD,
+    TEST,
+    NORMAL,
+    MATT,
+    DURCH,
+  };
 })();
