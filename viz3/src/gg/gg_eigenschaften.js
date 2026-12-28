@@ -14,6 +14,7 @@ import { $ } from '../core/head.js';
 import { GGORD } from './gg_ordnung.js';
 import { GG } from './gg_rahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPAV } from '../gbau/gb_pavillon.js';
 
@@ -132,6 +133,10 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         h +=
           (warn.length ? '<ul class="gb-warns">' + warn.map(rat).join('') + '</ul>' : '') +
           `<details class="gg-mehr gg-falt gg-rat" data-falt="eig:rat"${GG.falt.offen('eig:rat') ? ' open' : ''}><summary><span class="gg-falt-n">${hint.length} Hinweise zum Pflanzen</span></summary><ul class="gb-warns">${hint.map(rat).join('')}</ul></details>`;
+      // planer-pruefer: is it poisonous? (it stands with the plant itself, whatever is near it; or that nurseries may plant it)
+      const gift = GPGIFT.von(it.id);
+      if (gift || GPGIFT.gut(it.id))
+        h += `<p class="gg-note${gift && /^(stark|giftig)$/.test(gift.stufe) ? ' warn' : ''} gg-gift">${ic(gift ? 'warn' : 'check', 14)}<span>${esc(gift ? GPGIFT.satz(it.id) : GPGIFT.HARMLOS)}</span></p>`;
       if (I.tipps && I.tipps.length)
         h += `<details class="gg-mehr gg-tipps gg-falt" data-falt="eig:tipps"${GG.falt.offen('eig:tipps') ? ' open' : ''}><summary><span class="gg-falt-n">Was diese Pflanze braucht</span></summary><ul>${I.tipps.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
       return h;

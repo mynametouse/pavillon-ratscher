@@ -408,7 +408,7 @@ export const GBAU = (() => {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
           const g = GPMODEL.sizeAt(e.p, 999, e.seed);
-          plants.push({ x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
+          plants.push({ id: e.p.id, x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
         }
     } catch (e) {}
     return plants;

@@ -495,6 +495,18 @@ export const GGORD = (() => {
     ['deko dekoration', 'gartenzwerg windspiel windlicht laterne'],
     ['bollerwagen handwagen', 'schubkarre'],
     ['schatten sonnenschutz', 'sonnensegel markise sonnenschirm pergola'],
+    // (a card says „kindersicher“, never „ungiftig“: whoever looks for „giftig“ would find it inside that word – gplan/gp_gift.js)
+    ['ungiftig giftfrei unbedenklich kinderfreundlich', 'kindersicher'],
+    ['karotte mohrruebe', 'moehre'],
+    ['ruebe', 'moehre pastinake'],
+    ['porree', 'lauch'],
+    ['traube weintraube', 'tafeltraube weinrebe'],
+    ['chili peperoni', 'paprika'],
+    ['melisse zitronenmelisse', 'pfefferminze'],
+    ['majoran', 'oregano'],
+    ['brokkoli blumenkohl weisskohl rotkohl rosenkohl wirsing', 'gruenkohl kohlrabi'],
+    ['rucola feldsalat kopfsalat eisbergsalat', 'pfluecksalat'],
+    ['melone wassermelone', 'kuerbis gurke'],
   ];
   const norm = t =>
     String(t || '')
@@ -527,7 +539,7 @@ export const GGORD = (() => {
   for (const z of `letterbox mailbox postbox: briefkasten|dustbin rubbish trash garbage: mulltonne mull|can: tonne kanne dose|sandbox: sandkasten
 frame: gerust kuppel turm|kid child children playground: kinder spiel|doghouse: hundehutte|hen hens: huhn|house: haus stall kasten|feeder: futter|birdhouse: vogelhaus nistkasten
 clothesline laundry: wasche|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
-railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
+railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|poisonous toxic: giftig|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
 cascade: wasserfall|creek: bach|jetty pier: steg|arbour arbor bower: laube rosenbogen pergola pavillon|umbrella: schirm|sunbed: liege|obelisk: rankgitter|privacy windbreak: sichtschutz hecke
 screen: sichtschutz wand|polytunnel: gewachshaus|climbing climber: kletter rankgitter|plant: pflanze|ornamental: zier gras|groundcover: bodendecker|evergreen: immergrun|bush: strauch
 pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|teepee tepee: tipi|veg veggies: gemuse|berries: beere|power electricity: strom|wildlife: igel insekt nistkasten`.split(
@@ -667,9 +679,14 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     }
     return '';
   }
+  const stufe = p => (p > 4 && p < 5 ? Math.floor(p * 5 + 1e-6) / 5 : Math.floor(p));
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
   // (o.werk: L are tools; genau: a card was asked for in its own words)
+  // („nicht giftig“, „non-toxic“ ask for the opposite of the word in them)
+  const HARMLOS =
+    /\b(?:nicht|keine?|non|not|un)[ -]?(?:giftige?[nrs]?|toxic|poisonous)\b|\b(?:child|kid)s?[ -]?(?:safe|proof)\b/gi;
   function finde(q, L, o = {}) {
+    q = String(q || '').replace(HARMLOS, 'kindersicher');
     const wie = norm(q)
         .split(/[^a-z0-9]+/)
         .filter(Boolean),
@@ -728,7 +745,8 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     // (asked for in so many words: beside it only what has the word in its name)
     if (T.some(t => t.p < 0)) T = T.filter(t => t.p < 3);
     return {
-      treffer: T.sort((a, b) => Math.floor(a.p) - Math.floor(b.p) || a.i - b.i).map(t => t.i),
+      // (met by an everyday word: what is called so before what only has it inside – „Porree“ is „Lauch“, then „Schnittlauch“, not the „Gartenschlauch“)
+      treffer: T.sort((a, b) => stufe(a.p) - stufe(b.p) || a.i - b.i).map(t => t.i),
       statt,
       ...(T.length && { guete: Math.min(...T.map(t => Math.floor(t.p))) }), // (how well the best one is met, as in trifft)
       ...(T.some(t => t.p < 0) && { genau: true }),

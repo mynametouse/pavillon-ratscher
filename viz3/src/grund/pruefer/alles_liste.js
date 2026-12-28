@@ -184,6 +184,20 @@ export const ALLES = (() => {
           braucht: 'platz',
         },
         {
+          id: 'kindersicher',
+          name: T('Sicher für kleine Kinder'),
+          satz: T('Jede Pflanze sagt, ob sie giftig ist. Der Berater warnt neben Sandkasten und Rutsche.'),
+          tu: T(
+            'Oben links steht „ungiftig“. Schreib dort „giftig“, dann siehst du, was nicht neben den Sandkasten gehört.'
+          ),
+          finger: T(
+            'Im Suchfeld steht „ungiftig“. Schreib dort „giftig“, dann siehst du, was nicht neben den Sandkasten gehört.'
+          ),
+          weg: T('oben links das Feld „Suchen“ und oben „Hinweise“'),
+          auf: ['suche', 'ungiftig'],
+          braucht: 'platz',
+        },
+        {
           id: 'suchen',
           name: T('Suchen statt blättern'),
           satz: T('Die Suche kennt Alltagswörter und verzeiht Tippfehler: Carport, Kirschbaum, Sonnenliege.'),

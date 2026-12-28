@@ -241,6 +241,7 @@ npc/ki.js                   # feat/ki talking with the people of Ratscher by voi
 gplan/gplan_schema.js       # the plant data contract: fields, enums, checks of pflanzen.json, regeln.json, gilden.json – pure (GPSCHEMA)
 gplan/gplan_model.js        # feat/gartenplaner growth, seasons, the saved plan, guilds, plant and shopping lists – pure (GPMODEL)
 gplan/gplan_sun.js          # feat/gartenplaner the sun over the garden, shadows of crowns and buildings, shade over a day – pure (GPSUN)
+gplan/gp_gift.js            # planer-pruefer: which plants are poisonous, for whom, and what stands too near a sandpit – data, pure (GPGIFT)
 gplan/gplan_rules.js        # feat/gartenplaner the adviser: warnings with reasons (boundary, buildings, brook, frost, pollinator …), tips – pure (GPRULES)
 gplan/gp_bluete_daten.js    # natur-ernte what blooms how: form, middle, scent, bees; the beds' kinds, the trees of today – data (GPBLDATEN)
 gplan/gp_bluete_form.js    # natur-sinn a blossom of a planned tree or shrub as a small bunch of flowers – pure (GPBLFORM)
