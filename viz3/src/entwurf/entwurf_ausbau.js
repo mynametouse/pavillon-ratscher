@@ -116,7 +116,7 @@ export const ENTAUSBAU = (() => {
     }
     // cells of a part that are still free, and how deep each lies inside
     function neu(z) {
-      z.frei = maske(k => nr[k] === z.nr && !art[k] && L.frei[k]);
+      z.frei = maske(k => nr[k] === z.nr && !art[k] && L.frei[k] && (z.art === 'teich' || !L.steht || !L.steht[k]));
       z.tief = R.weite(z.frei.map(v => 1 - v));
     }
 
@@ -188,6 +188,22 @@ export const ENTAUSBAU = (() => {
         beete.push({ P: Q, pflanzung, name, m2: r2(GBFORM.inhalt(Q)), art: 'beet', ...q });
       };
 
+    // the corners of the theme (A.thema, their ids): each goes into the first part it belongs to that has none of them yet, or into the largest of those
+    for (const id of A.thema || []) {
+      const Z = (ENTBEREICH.ECKEN[id] || []).flatMap(a => B.filter(z => z.art === a)),
+        r = ENTECKEN.finde(id).r[0],
+        gross = Z.filter(z => z.m2 > 90 + 1.4 * (2 * r + 3) ** 2),
+        z = gross.find(z => !z.thema) || gross.sort((a, b) => b.m2 / b.thema.length - a.m2 / a.thema.length)[0];
+      if (z) (z.thema ||= []).push(id);
+    }
+    // what stands in a part, the theme's own first: so many of them, none twice in the garden
+    const schon = new Set(flaechen.filter(f => f.ecke).map(f => f.ecke)),
+      wahl = (z, n, ...standard) => {
+        const A0 = [...(z.thema || []), ...standard].filter((id, i, L0) => id && !schon.has(id) && L0.indexOf(id) === i).slice(0, n); // prettier-ignore
+        for (const id of A0) schon.add(id);
+        return A0;
+      };
+
     // ---------------- 1 the place each part is there for ----------------
     const VOR = {
       nutz(z) {
@@ -216,18 +232,19 @@ export const ENTAUSBAU = (() => {
       },
       obst(z) {
         const wert = p => 0.5 * mittig(z, p.m) + 0.3 * hinten(z, p.m) + 0.2 * abend(p.m),
-          f = (z.m2 > 620 && ecke(z, W.spiel ? 'picknick' : zufall(z.saat, 1) < 0.5 ? 'leseecke' : 'picknick', { wert })) || bank(z, wert, 'Bank unter den Obstbäumen'); // prettier-ignore
+          [eins, zwei] = wahl(z, z.m2 > 1500 ? 2 : z.m2 > 520 ? 1 : z.thema ? 1 : 0, W.spiel || zufall(z.saat, 1) >= 0.5 ? 'picknick' : 'leseecke', 'bienenplatz'), // prettier-ignore
+          f = (eins && ecke(z, eins, { wert })) || bank(z, wert, 'Bank unter den Obstbäumen');
         if (f) z.ziele.push(f.m);
-        if (z.m2 > 1500) {
-          const b = ecke(z, 'bienenplatz', { wert: p => 0.5 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.5 * (f ? clamp(weit(p.m, f.m) / 30, 0, 1) : 0.5) }); // prettier-ignore
+        if (zwei) {
+          const b = ecke(z, zwei, { wert: p => 0.5 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.5 * (f ? clamp(weit(p.m, f.m) / 30, 0, 1) : 0.5) }); // prettier-ignore
           if (b) z.ziele.push(b.m);
         }
       },
       wiese(z) {
         const n = z.m2 > 4200 ? 3 : z.m2 > 1500 ? 2 : 1,
-          ids = ['sterne', 'picknick', 'insel-hummel'];
-        for (let i = 0; i < n; i++) {
-          const f = ecke(z, ids[(i + (zufall(z.saat, 2) < 0.5 ? 0 : 1)) % ids.length], {
+          dreh = zufall(z.saat, 2) < 0.5 ? ['sterne', 'picknick', 'insel-hummel'] : ['picknick', 'insel-hummel', 'sterne'];
+        for (const id of wahl(z, n, ...dreh)) {
+          const f = ecke(z, id, {
             rand: z.m2 > 900 ? 3 : 1.6,
             wert: p => 0.45 * (z.ziele.length ? clamp(Math.min(...z.ziele.map(q => weit(q, p.m))) / 34, 0, 1) : mittig(z, p.m)) + 0.3 * hinten(z, p.m) + 0.25 * (feld(sicht, ...p.m) ? 1 : 0), // prettier-ignore
           });
@@ -243,10 +260,12 @@ export const ENTAUSBAU = (() => {
       },
       wald(z) {
         const wert = p => 0.6 * mittig(z, p.m) + 0.2 * hinten(z, p.m) + 0.2 * ruhig(p.m),
-          f = (W.spiel && z.m2 > 500 && baumhaus(z, wert)) || ecke(z, 'haengematte', { wert, rand: 2 }) || bank(z, wert, 'Waldbank');
+          haus = W.spiel && z.m2 > 500 && baumhaus(z, wert),
+          [eins, zwei] = wahl(z, (z.m2 > 1700 ? 2 : 1) - (haus && z.m2 < 1700 ? 1 : 0), 'haengematte', 'insel-pilz'),
+          f = haus || (eins && ecke(z, eins, { wert, rand: 2 })) || bank(z, wert, 'Waldbank');
         if (f) z.ziele.push(f.m);
-        if (z.m2 > 1700) {
-          const g = ecke(z, 'insel-pilz', { rand: 2, wert: p => (f ? clamp(weit(p.m, f.m) / 34, 0, 1) : 0.5) * (0.6 + 0.4 * hinten(z, p.m)) }); // prettier-ignore
+        for (const id of [haus && eins, zwei]) {
+          const g = id && ecke(z, id, { rand: 2, wert: p => (f ? clamp(weit(p.m, f.m) / 34, 0, 1) : 0.5) * (0.6 + 0.4 * hinten(z, p.m)) }); // prettier-ignore
           if (g) z.ziele.push(g.m);
         }
       },
@@ -255,18 +274,27 @@ export const ENTAUSBAU = (() => {
         if (f) z.ziele.push(f.m);
       },
       fest(z) {
-        const f = ecke(z, 'feuerplatz', { rand: 1.8, wert: p => (feld(L.dH, ...p.m) < 8 || L.dG[p.k] < 6.5 || feld(L.krone, ...p.m) ? 0 : 0.35 * hinten(z, p.m) + 0.3 * abend(p.m) + 0.25 * ruhig(p.m) + 0.1) }); // prettier-ignore
+        // the fire first: it needs the most room round it; then a table, and where there is room something for the long evening
+        const [feu, tisch, dritte] = wahl(z, z.m2 > 430 ? 3 : 2, 'feuerplatz', W.personen > 5 ? 'kaffeetafel' : 'grillabend', W.spiel ? 'kino' : 'boule').sort((a, b) => (b === 'feuerplatz') - (a === 'feuerplatz')), // prettier-ignore
+          brennt = p => feld(L.dH, ...p.m) < 8 || L.dG[p.k] < 6.5 || feld(L.krone, ...p.m),
+          f = feu && ecke(z, feu, { rand: 1.8, wert: p => ((ENTECKEN.finde(feu) || {}).feuer && brennt(p) ? 0 : 0.35 * hinten(z, p.m) + 0.3 * abend(p.m) + 0.25 * ruhig(p.m) + 0.1) }); // prettier-ignore
         if (f) z.ziele.push(f.m);
-        const g = ecke(z, W.personen > 5 ? 'kaffeetafel' : 'grillabend', { rand: 1.4, wert: p => 0.5 * abend(p.m) + 0.3 * (1 - hinten(z, p.m)) + 0.2 * (f ? glocke(weit(p.m, f.m), 13, 7) : 0.5) }); // prettier-ignore
+        const g = tisch && ecke(z, tisch, { rand: 1.4, wert: p => ((ENTECKEN.finde(tisch) || {}).feuer && brennt(p) ? 0.05 : 0.5 * abend(p.m) + 0.3 * (1 - hinten(z, p.m)) + 0.2 * (f ? glocke(weit(p.m, f.m), 13, 7) : 0.5)) }); // prettier-ignore
         if (g) z.ziele.push(g.m);
-        if (z.m2 > 430) {
-          const h = ecke(z, W.spiel ? 'kino' : 'boule', { rand: 1.2, wert: p => 0.4 + 0.3 * (f ? glocke(weit(p.m, f.m), 16, 9) : 0) }); // prettier-ignore
-          if (h) z.ziele.push(h.m);
-        }
+        const h = dritte && ecke(z, dritte, { rand: 1.2, wert: p => 0.4 + 0.3 * (f ? glocke(weit(p.m, f.m), 16, 9) : 0) }); // prettier-ignore
+        if (h) z.ziele.push(h.m);
       },
       stauden(z) {
         // (the beds are cut when the ways are there; the place to walk to is a bench at the far end)
-        const f = bank(z, p => 0.6 * hinten(z, p.m) + 0.25 * abend(p.m) + 0.15 * mittig(z, p.m), 'Bank zwischen den Stauden', 1.1); // prettier-ignore
+        const wert = p => 0.6 * hinten(z, p.m) + 0.25 * abend(p.m) + 0.15 * mittig(z, p.m),
+          n = z.thema ? (z.m2 > 420 ? 2 : 1) : 0,
+          E = wahl(z, Math.min(n, (z.thema || []).length)).map(id => {
+            const f = ecke(z, id, { rand: 1.2, wert: p => wert(p) * (z.ziele.length ? clamp(Math.min(...z.ziele.map(q => weit(q, p.m))) / 16, 0.1, 1) : 1) }); // prettier-ignore
+            if (f) z.ziele.push(f.m);
+            return f;
+          });
+        if (E.some(Boolean)) return;
+        const f = bank(z, wert, 'Bank zwischen den Stauden', 1.1);
         if (f) z.ziele.push(f.m);
       },
       tiere(z) {

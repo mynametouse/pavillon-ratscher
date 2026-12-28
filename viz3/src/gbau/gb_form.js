@@ -731,11 +731,17 @@ export const GBFORM = (() => {
   };
   function legen(L, o = {}) {
     const az = o.az ?? 90,
-      roh = eigen({ x: 0, y: 0, az }, L),
-      f0 = ok({ p: roh, b: o.b, zu: o.zu }, o.zu ? 'flaeche' : 'linie');
+      an = { x: 0, y: 0, az };
+    let roh = eigen(an, L);
+    if (roh.some(q => Math.abs(q[0]) > 80 || Math.abs(q[1]) > 80)) {
+      const K = kasten(L);
+      Object.assign(an, { x: (K[0] + K[1]) / 2, y: (K[2] + K[3]) / 2 });
+      roh = eigen(an, L);
+    }
+    const f0 = ok({ p: roh, b: o.b, zu: o.zu }, o.zu ? 'flaeche' : 'linie');
     if (!f0) return null;
     const K0 = kasten(umriss(f0)),
-      m = welt({ x: 0, y: 0, az }, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],
+      m = welt(an, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],
       x = Math.round(m[0] * 10) / 10,
       y = Math.round(m[1] * 10) / 10,
       f = ok({ ...f0, p: eigen({ x, y, az }, L) }, o.zu ? 'flaeche' : 'linie');
@@ -746,6 +752,35 @@ export const GBFORM = (() => {
     const K = kasten(umriss(f)),
       auf = v => Math.round(Math.ceil(v * 10 - 1e-6)) / 10;
     return { w: auf(2 * Math.max(-K[0], K[1])), d: auf(2 * Math.max(-K[2], K[3])) };
+  }
+  // (planer) heights H along a way, at its metres S, laid calm as a mason does it, with a string: over a dip it runs straight from one shoulder to the other, as far as
+  // lang metres and hoch metres above the ground. A slope stays a slope up to its ends, a rise stays a rise; the bends where the string begins are rounded
+  function ruhig(S, H, lang = 6.5, hoch = 0.5) {
+    const n = S.length,
+      R = H.slice();
+    for (let a = 0; a < n; a++)
+      for (let b = a + 2; b < n && S[b] - S[a] <= lang; b++)
+        for (let j = a + 1; j < b; j++) R[j] = Math.max(R[j], H[a] + ((H[b] - H[a]) * (S[j] - S[a])) / (S[b] - S[a]));
+    for (let j = 0; j < n; j++) R[j] = Math.min(R[j], H[j] + hoch);
+    // the straight line that fits best what lies within half a metre or so of a place
+    return S.map(s => {
+      let w = 0,
+        a = 0,
+        b = 0,
+        aa = 0,
+        ab = 0;
+      S.forEach((t, i) => {
+        const d = t - s,
+          g = Math.exp(-d * d);
+        w += g;
+        a += g * d;
+        b += g * R[i];
+        aa += g * d * d;
+        ab += g * d * R[i];
+      });
+      const D = w * aa - a * a;
+      return D > 1e-9 ? (b * aa - a * ab) / D : b / w;
+    });
   }
   return {
     ok,
@@ -776,6 +811,7 @@ export const GBFORM = (() => {
     duenn,
     rnd,
     welle,
+    ruhig,
   };
 })();
 if (typeof window !== 'undefined') window.GBFORM = GBFORM;

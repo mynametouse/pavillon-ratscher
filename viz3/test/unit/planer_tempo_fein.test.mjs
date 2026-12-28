@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { FEIN } from '../../src/grund/tempo/fein.js';
+globalThis.window = { SITE: { tempo: true } };
+const { FEIN } = await import('../../src/grund/tempo/fein.js');
 
 const foto = { width: 1024, height: 1024 };
 const weg = t => {

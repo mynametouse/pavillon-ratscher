@@ -11,6 +11,9 @@ import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
 import { vergroebert } from './grob.js'; // altlasten
 import { $, BASE, COARSE, R, rnd, scene, V } from './head.js';
+import { TEMPO } from '../grund/tempo/an.js'; // planer
+import { FEIN } from '../grund/tempo/fein.js';
+import { HOCH } from '../grund/tempo/hoch.js';
 export const LM = new THREE.LoadingManager();
 export const LOAD = { done: 0, total: 0, finished: false, cbs: [] };
 // V16b4: load log – every step of loading with its time, written to localStorage while the page loads ('pav-loadlog'). If the browser kills the
@@ -687,10 +690,16 @@ TEX2.files = () =>
     w: (r.tex.image && r.tex.image.width) || 0,
     mb: r.tex.isCompressedTexture ? r.tex.mipmaps.reduce((s, m) => s + m.data.byteLength, 0) / 1e6 : 0,
   }));
+// planer: photos that wait until something made of them is seen (SITE.tempo; grund/tempo/bilder.js fetches them): { tex, hol(manager), fein: relief or shine }
+export const VORRAT = new Set();
 // img: always the image (pixels on the CPU – the ground's detail array draws them into a canvas)
-export function texFile(file, srgb, img) {
+// spaeter: this photo may wait, if the garden lets photos wait; whoever asks without it gets it at once
+export function texFile(file, srgb, img, spaeter) {
   const key = file + (srgb ? '|s' : '|l') + (img ? '|i' : '');
-  if (texCache[key]) return texCache[key];
+  if (texCache[key]) {
+    if (!spaeter && texCache[key].hol) texCache[key].hol();
+    return texCache[key];
+  }
   const rec = { tex: null, ok: null, fails: [], clones: [] };
   const done = () => {
       rec.ok = true;
@@ -727,6 +736,23 @@ export function texFile(file, srgb, img) {
         );
       }
     );
+  } else if (spaeter && TEMPO.an) {
+    const art = FEIN.art(file);
+    rec.fein = !!art;
+    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture());
+    VORRAT.add(rec);
+    rec.hol = (manager = LM) => {
+      rec.hol = null;
+      VORRAT.delete(rec);
+      return new Promise(fertig =>
+        new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
+          BASE + file,
+          im => HOCH.nimm(rec.tex, im, () => (done(), fertig())),
+          undefined,
+          () => (fail(), fertig())
+        )
+      );
+    };
   } else rec.tex = TXL.load(BASE + file, done, undefined, fail);
   rec.tex.wrapS = rec.tex.wrapT = THREE.RepeatWrapping;
   rec.tex.anisotropy = ANISO;
@@ -734,8 +760,8 @@ export function texFile(file, srgb, img) {
   texCache[key] = rec;
   return rec;
 }
-export function texUse(file, srgb, rep, rot = 0) {
-  const rec = texFile(file, srgb);
+export function texUse(file, srgb, rep, rot = 0, spaeter = false) {
+  const rec = texFile(file, srgb, false, spaeter);
   const t = rec.tex.clone();
   t.repeat.set(rep[0], rep[1]);
   t.rotation = rot;
@@ -1194,9 +1220,9 @@ export function pbrMat(name, o = {}) {
     return patchSV(m);
   }
   const ex = tm.ext || {},
-    c = texUse(`tex/${name}_col.${ex.col || 'jpg'}`, true, rep, rot),
-    n = texUse(`tex/${name}_nrm.${ex.nrm || 'jpg'}`, false, rep, rot),
-    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot);
+    c = texUse(`tex/${name}_col.${ex.col || 'jpg'}`, true, rep, rot, true),
+    n = texUse(`tex/${name}_nrm.${ex.nrm || 'jpg'}`, false, rep, rot, true),
+    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot, true);
   m.map = c.t;
   m.normalMap = n.t;
   const ns = o.nrm ?? 1;

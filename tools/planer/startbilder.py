@@ -8,6 +8,7 @@
 They go to viz3/planer/beispiele/start/ (WebP, sRGB without a profile):
     garten-tag, garten-abend     the ready evening garden on the flat plot, from the place one is led to       1600 × 760, at most 330 kB
     eben, hang, l-form           each example as it is today, a few steps above the ground                    720 × 450, at most 90 kB
+kaskade=an: the fine shadows a real computer has (a browser without a graphics card leaves them out by itself and shows teeth like a comb's at their edges).
 Take them again when houses, plants, light or the examples have clearly changed. Checked by viz3/test/unit/planer_start_bilder.test.mjs.
 """
 import argparse, base64, io, json, os, subprocess, sys, time
@@ -23,7 +24,7 @@ BLICK = {'eben': (-1, -22, 3, 0, -5, 58), 'hang': (1.5, -33, 6.4, 1, -8, 55), 'l
 def oeffne(b, port, name, w, h, stufe):
     ctx = b.new_context(viewport={'width': w, 'height': h}); ctx.add_init_script(f"localStorage.setItem('gp-beispiel-{name}-tier', '{stufe}')")
     pg = ctx.new_page(); fehlt = []; pg.on('response', lambda r: r.status >= 400 and fehlt.append(r.url[-90:])); E = pg.evaluate
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg&novoegel', wait_until='load')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg&novoegel&kaskade=an', wait_until='load')
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_timeout(1000)
     E('window.FREEZE = true'); E(bilder.HELP); E(bilder.HELP2)
     E("GAME.setView3 && GAME.setView3(false); GGSONNE.jahreszeit('sommer'); GBAU.view('3d'); NSZ.uhr(17); 0"); schritte(pg, 6); E('GPLAN.loadData().then(() => 0)'); ruhig(pg)

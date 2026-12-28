@@ -27,6 +27,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGDATEN } from './gg_dinge_daten.js';
+import { GGTEILE } from './gg_teile.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGFINGER } from './gg_finger.js';
 
@@ -603,7 +605,7 @@ export const GG = (() => {
   }
   // ---------------- sums of the whole plan ----------------
   function summe() {
-    const R = { alles: 0, eigen: 0, m3: 0, n: 0 };
+    const R = { alles: 0, eigen: 0, m3: 0, n: 0, je: new Map() }; // (je: thing → what it costs, for imPlan)
     for (const it of GBAU.state.items)
       safe(() => {
         const S = GBLISTE.summe(GBAU.built(it));
@@ -611,6 +613,7 @@ export const GG = (() => {
         R.eigen += S.eigen;
         R.m3 += S.m3;
         R.n++;
+        R.je.set(it.id, S.alles);
       });
     // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering in this draft – material bought
     safe(() => {
@@ -1092,6 +1095,34 @@ export const GG = (() => {
     G.pop = G.pop === k ? null : k;
     render();
   }
+  // (planer) what is in the plan, under what it is, equal things in one row: a click shows the first, the next click the next (gg/gg_teile.js)
+  function teileListe(its, S) {
+    const L = [];
+    for (const it of its) {
+      const B = safe(() => GBAU.built(it), null),
+        ding = it.typ === 'ding' ? safe(() => GGDATEN.byId.get(it.o.moebel[0].d), null) : null;
+      if (B)
+        L.push({ art: 'bau', id: it.id, typ: it.typ, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0 }); // prettier-ignore
+    }
+    ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
+      const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
+      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p), mass: `wird ${de(GPLAN.M.finalSize(p).h)} m hoch` }); // prettier-ignore
+    });
+    const h = GGTEILE.gruppen(L)
+      .map(
+        g =>
+          `<h5>${esc(g.titel)}${g.eur ? `<span>${eur(g.eur)}</span>` : ''}</h5><ul class="gg-imp">${g.zeilen
+            .map(z => {
+              const n = z.ids.length,
+                i = G.sel && G.sel.art === z.art ? z.ids.indexOf(G.sel.id) : -1,
+                wie = [n > 1 ? (i < 0 ? n + ' ×' : i + 1 + ' von ' + n) : z.mass, z.eur ? eur(z.eur) : ''].filter(Boolean).join(' · '); // prettier-ignore
+              return `<li><button type="button" data-zeig="${z.art}:${z.ids.join(',')}" title="${n > 1 ? 'Zeigen, eins nach dem anderen' : 'Zeigen'}"${i < 0 ? '' : ' class="on"'}><b>${esc(z.name)}</b><span>${wie}</span></button></li>`;
+            })
+            .join('')}</ul>`
+      )
+      .join('');
+    return `<div class="gg-teile">${h}</div>`;
+  }
   function renderPop() {
     const el = G.el.pop;
     el.hidden = !G.pop || !G.on;
@@ -1125,13 +1156,17 @@ export const GG = (() => {
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
-        h += '<h4>Im Plan</h4><ul class="gg-imp">';
-        for (const it of its) {
-          const B = safe(() => GBAU.built(it), null);
-          if (B)
-            h += `<li><button type="button" data-zeig="bau:${it.id}"${G.sel && G.sel.art === 'bau' && G.sel.id === it.id ? ' class="on"' : ''}><b>${esc(B.facts.name)}</b><span>${de(B.o.w)} × ${de(B.o.d)} m</span></button></li>`;
+        h += '<h4>Im Plan</h4>';
+        if (document.documentElement.dataset.look === 'ruhig') h += teileListe(its, S);
+        else {
+          h += '<ul class="gg-imp">';
+          for (const it of its) {
+            const B = safe(() => GBAU.built(it), null);
+            if (B)
+              h += `<li><button type="button" data-zeig="bau:${it.id}"${G.sel && G.sel.art === 'bau' && G.sel.id === it.id ? ' class="on"' : ''}><b>${esc(B.facts.name)}</b><span>${de(B.o.w)} × ${de(B.o.d)} m</span></button></li>`;
+          }
+          h += '</ul>';
         }
-        h += '</ul>';
       }
       const used = GBAU.ALLE.filter(k => GBAU.draftUsed(k));
       if (used.length > 1) {
@@ -1265,8 +1300,10 @@ export const GG = (() => {
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
     const z = e.target.closest('[data-zeig]');
     if (z) {
-      const [art, id] = z.dataset.zeig.split(':');
-      if (Number.isFinite(+id) && +id >= 0 && (art !== 'bau' || +id > 0)) zeig(art, +id);
+      const [art, ids] = z.dataset.zeig.split(':'),
+        L = ids.split(','),
+        id = +L[(G.sel && G.sel.art === art ? L.indexOf(String(G.sel.id)) + 1 : 0) % L.length]; // several alike in one row (imPlan): the next with every click
+      if (Number.isFinite(id) && id >= 0 && (art !== 'bau' || id > 0)) zeig(art, id);
       return;
     }
     const b = e.target.closest('[data-akt]');

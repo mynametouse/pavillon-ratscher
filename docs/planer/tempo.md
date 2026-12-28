@@ -1,6 +1,15 @@
 # Paket H: flüssig auf einem Büro-Laptop
 
-Ordner `viz3/src/grund/tempo/`, Änderungen am Programm in `viz3/planer/naht_tempo.py`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `viz3/test/unit/planer_tempo_*.test.mjs`.
+Ordner `viz3/src/grund/tempo/`, seit dem 28.12.2026 ohne Naht: Es steht im gemeinsamen Programm hinter dem Wert `SITE.tempo`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `viz3/test/unit/planer_tempo_*.test.mjs`, dazu `tempo_aus` (ohne den Wert bleibt alles, wie es war) und `tempo_gleich` (mit ihm steht alles, wo es stand).
+
+## Der Schalter `SITE.tempo`
+
+- **An:** im allgemeinen Planer immer (`grund/grund_ort.js`). Ein eigener Garten wie Ratscher schaltet mit `tempo: true` in `viz3/site.json` ein, sonst nichts. Ohne den Wert läuft Zeile für Zeile der alte Weg.
+- **Gleiches Bild:** Geprüft an Ratscher mit und ohne, von oben, schräg und zu Fuß: im Mittel 0,1 bis 0,2 von 255 Unterschied, also nur Blattränder.
+- **Was es dort bringt:** 280 statt 328 Dateien und 82 statt 89 MB vor dem ersten Bild, der Rest kommt danach. Im Rechner ohne Grafikkarte dauert der Start gleich lang (42 s), weil dort das Rechnen bremst und nicht das Netz.
+- **Gemeinsame Zufallszahlen** (`core/zufall.js`): Alles, was gebaut wird, nimmt seine Drehung der Reihe nach aus einer Folge. Wer weniger Zahlen nimmt als früher, sagt es mit `rnd.vor(n)`, sonst steht danach jeder Baum anders.
+- **Wer eine Baumart braucht, ohne sie zu pflanzen** (ferne Wälder in `world/ratscher.js`), fragt beim Laden nach ihr. Fragt er erst später, fehlt ihr Bild, und es steht kein Wald.
+- **Bilder zum Vergleichen** erst machen, wenn `BILDER.offen() === 0` und `HOCH.S.wartet === 0`. Vorher sind Oberflächen noch glatt.
 
 ## Messen
 

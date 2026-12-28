@@ -113,10 +113,9 @@ export const TOPMAX = '''),
       q = GGANSICHT.platz(o[0], o[1]),
       p = q && q.ok ? [q.x, q.y] : o,
 '''), ('yaw: R.blick(p, R.kompass(k.p, k.b), D, zu) };', 'yaw: R.blick(p, N.length ? (Math.atan2(c[0] - p[0], c[1] - p[1]) * 180) / Math.PI : A.yaw, D, zu) };')],
-    # a garage there may be or not, a word about a key nobody has asked for; a group with one table in it
+    # a garage there may be or not; a group with one table in it
     'gg/gg_ideen.js': [
         ("}. ${idee.best && idee.best.garage ? 'Die Platte der Garage bleibt.' : 'Die Garage bleibt auf ihrer Platte.'}`;", '}.`;'),
-        ("'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'", "'Stichwörter genügen, zum Beispiel: Sauna, Gemüse, Kinder, wenig Arbeit.'"),
     ],
     'gg/gg_ordnung.js': [("'ws-packtisch': 'technik/fertigung',", "'ws-packtisch': 'technik/werkstatt',")],
     # „Winter“ at ten past five showed the dark: who asks for a season and for no hour sees it by day

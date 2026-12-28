@@ -3,11 +3,12 @@
 // is at noon and in the evening, who looks in, what falls away, what stays. Works for every plot and every latitude; needs nothing but the plain object the idea
 // generator reads too (grund/grund_ideen.js ideenOrt, gg/gg_ideen.js site0): boundary, buildings [{ key, name, foot, h }], doors [{ key, x, y, ax, ay }] (the first one
 // leads into the garden), gate, lane, trees [[x, y, r, h, kind]], neigh, belag, wege, reserve, bach, things, linien (walls, hedges, fences of today), boden, ort { lat }.
-//   ENTLAGE.lies(site, info)   → L   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
+//   ENTLAGE.lies(site, info)   → L   site.nass: where water stands after a cloudburst (docs/planer/karte.md)   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
 //     L.R the grid, masks L.innen .bau .hart .wasser .stamm (trunks, walls, hedges, fences) .linie (of these all but the trunks) .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
 //     L.gebiet 1 before the garden door, 2 behind the house, 3 left, 4 right of it     L.vorn the one with the gate (0: the gate lies in the garden itself)
-//     L.relief how high and how steep every cell lies (entwurf_relief.js), null on level ground     L.flut metres of water in a cloudburst (site.nass), null where nobody knows of any
-//     L.erde { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph, nass, stein, kalk } the soil, {} where nobody knows it     L.schutz the protected areas the plot lies in (site.schutz)
+//     L.klein the small things of today: [{ name, P, G (in the grid), K its box there, tisch }]
+//     L.relief how high and how steep every cell lies (entwurf_relief.js), null on level ground
+//     L.erde { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph, nass, stein, kalk } the soil, {} where nobody knows it     L.schutz the protected areas the plot lies in [{ art, name, anteil }]
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
@@ -262,6 +263,24 @@ export const ENTLAGE = (() => {
       }
       return F2;
     };
+    // where water stands after a cloudburst, and how deep (site.nass, a map the general planner has of the plot: outlines, the deeper ones inside the shallower)
+    const tiefe = () => {
+      const F = (site.nass && site.nass.flaechen) || [];
+      if (!F.length) return null;
+      const N = new Float32Array(R.n);
+      for (const f of F) {
+        const m = R.maske(f.umriss),
+          loch = mische(leer(), ...(f.loecher || []).map(l => R.maske(l)));
+        for (let k = 0; k < R.n; k++) if (m[k] && !loch[k]) N[k] = Math.max(N[k], f.ab);
+      }
+      return N;
+    };
+    // a puddle is no place for a hut or a seat, knee-deep water none for anything that minds wet feet. Beside the map counts what somebody points at
+    const regen = N => {
+      const hand = punkte(info.nass, 3.5);
+      if (!N) return hand;
+      return N.map((t, k) => Math.max(hand ? hand[k] : 0, t >= 0.5 ? 1 : t >= 0.3 ? 0.7 : t > 0 ? 0.35 : 0));
+    };
     const krone = leer();
     for (const t of site.trees || []) {
       const m = R.linie([[t[0], t[1]], [t[0] + 0.01, t[1]]], 2 * (t[2] || 2)); // prettier-ignore
@@ -328,16 +347,35 @@ export const ENTLAGE = (() => {
     const modul = haus && hausbreite > 2 ? hausbreite / Math.max(2, Math.round(hausbreite)) : 1,
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
-    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
-    // the land itself: how it lies, what it is made of, where a cloudburst gathers, what protects it
+    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: null, laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+    // the land itself: how it lies, what it is made of, what protects it
     L.relief = ENTRELIEF.lies(site, R, innen, lat);
     L.erde = site.erde || (site.ort && site.ort.boden) || {};
-    L.schutz = site.schutz || [];
-    L.flut = flut(site, R, innen);
+    L.schutz = (site.schutz && site.schutz.gebiete) || [];
     // where water stands at times: beside a brook, and where somebody says so
     const bachD =
         site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
       bachN = bachD ? (site.bach.w || 1) / 2 + (site.bach.wet ?? 6) : 0;
+    // … and after a cloudburst: so deep, or said by somebody, that no room is laid there (L.steht) – unless half the garden is like that: then there is nothing to dodge.
+    // L.regen, for the findings: how much of the garden the map shows under water, and how deep
+    const N = tiefe();
+    L.nass = regen(N);
+    L.steht = L.regen = null;
+    if (L.nass) {
+      const S = leer();
+      let alle = 0,
+        da = 0,
+        n = 0,
+        tief = 0;
+      for (let k = 0; k < R.n; k++) {
+        if (!frei[k]) continue;
+        alle++;
+        if (L.nass[k] > 0.6) da += S[k] = 1;
+        if (N && N[k] >= 0.3) (n++, (tief = Math.max(tief, N[k])));
+      }
+      if (da && da < 0.5 * alle) L.steht = S;
+      if (n * q * q >= 3) L.regen = { m2: n * q * q, tief, alles: n >= 0.5 * alle };
+    }
     L.feucht = null;
     if (bachD || L.nass) {
       L.feucht = leer();
@@ -364,21 +402,15 @@ export const ENTLAGE = (() => {
     // … and the garden door of the house itself, where it is on another side than the garden
     const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
+    // the small things of today – a table, a fire pit, a bench (site.klein: [{ key, name, P }]): lawn and paving may lie under one, nothing is put on it
+    L.klein = (site.klein || [])
+      .filter(q => q.P && q.P.length > 2)
+      .map(q => {
+        const G = q.P.map(p => R.lok(p[0], p[1]));
+        return { ...q, G, K: GBFORM.kasten(G), tisch: /^(Tisch|Gartentisch)\b/.test(q.name || '') };
+      });
     L.befund = befund(L);
     return L;
-  }
-  // how deep a cloudburst stands in each cell: site.nass [{ ab: metres at least, umriss, loecher }] (docs/planer/karte.md)
-  function flut(site, R, innen) {
-    const A = (site.nass || []).filter(a => a.umriss && a.umriss.length > 2);
-    if (!A.length) return null;
-    const F = new Float32Array(R.n);
-    let da = false;
-    for (const a of A.slice().sort((p, q) => p.ab - q.ab)) {
-      const M = R.maske(a.umriss),
-        O = (a.loecher || []).map(l => R.maske(l));
-      for (let k = 0; k < R.n; k++) if (M[k] && innen[k] && !O.some(o => o[k])) ((F[k] = Math.max(F[k], a.ab)), (da = true));
-    }
-    return da ? F : null;
   }
   function naechsteZelle(R, m, p) {
     let best = -1,
@@ -501,6 +533,26 @@ export const ENTLAGE = (() => {
       sag('klein', 'Viel Platz ist es nicht.', 'Wenige große Flächen statt vieler kleiner, in die Höhe pflanzen.');
     if (t.gross) sag('gross', 'Es ist viel Platz.', 'Am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain.');
     if (t.hang > 0.06) sag('hang', 'Das Gelände fällt nach {himmel}, rund {cm} cm auf jeden Meter.', t.hang > 0.14 ? 'Ebene Stufen mit Mauern oder Böschung, Wege quer zum Hang, Treppen.' : 'Plätze eben legen, Wege quer zum Hang führen.', { himmel: T(himmel(t.bergab)), cm: z(t.hang * 100) }); // prettier-ignore
+    if (L.regen && L.regen.alles)
+      sag(
+        'regen',
+        'Bei Starkregen steht mehr als der halbe Garten unter Wasser.',
+        'Plätze und Hütten ein Stück höher setzen, und dem Wasser einen Weg hinaus lassen.'
+      );
+    else if (L.regen)
+      sag(
+        'regen',
+        'Bei Starkregen steht auf {m2} m² Wasser, mehr als {cm} cm hoch.',
+        'Dort kommt kein Sitzplatz hin, keine Hütte und kein Gemüse. Ein Teich oder ein Regengarten passt.',
+        { m2: z(L.regen.m2), cm: z(L.regen.tief * 100) }
+      );
+    const fluss = ((L.site.schutz || {}).gebiete || []).find(g => g.art === 'usg');
+    if (fluss)
+      sag(
+        'fluss',
+        fluss.anteil < 0.95 ? 'Ein Teil liegt im Überschwemmungsgebiet eines Flusses.' : 'Das Grundstück liegt im Überschwemmungsgebiet eines Flusses.', // prettier-ignore
+        'Bauten, Mauern und dichte Hecken erlaubt dort nur die Wasserbehörde.'
+      );
     if (L.vorn)
       sag(
         'vorn',

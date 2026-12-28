@@ -5,12 +5,19 @@
     lib.shot(pg, out, 'name')                          # renders one full frame (GAME.shot) → out/name.jpg
 Port: first CLI argument of every test (test server: bash tools/csp/start8951.sh → 8951).
 """
-import os, time, json, base64, contextlib
+import os, sys, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
 
 def out(name):
     d = os.path.join(ROOT, 'out', name); os.makedirs(d, exist_ok=True); return d
+
+def parts(known):
+    """The parts of a test somebody asked for (a line of a list of tests: planer_karte_3d:ohne,haus), without a wish all of them. A part nobody knows
+    ends the test: 28.12.2026 four parts of planer_karte_3d had passed on GitHub in no time, because two names with a comma between them were none."""
+    asked = [a for s in sys.argv[2:] for a in s.split(',') if a]
+    if wrong := [a for a in asked if a not in known]: sys.exit(f'FAIL no such part: {", ".join(wrong)} – there are {", ".join(known)}')
+    return asked or known
 
 @contextlib.contextmanager
 def browser():
@@ -168,7 +175,6 @@ class Checks:
         return self('no uncaught page errors', not bad, ' | '.join(e[:200] for e in bad[:3]))
 
     def done(self):
-        import sys
         n = len(self.ok) + len(self.fail)
         tail = (' – FAIL: ' + ', '.join(self.fail[:6])) if self.fail else ''
         print(f'RESULT {self.name}: {len(self.ok)}/{n} ok in {round(time.time() - self.t0)} s{tail}', flush=True)

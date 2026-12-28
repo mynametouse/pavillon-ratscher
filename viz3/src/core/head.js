@@ -107,12 +107,7 @@ ${k.slice(p, e)}#endif
 }
 export const BASE = window.ASSET_BASE || '';
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y);
-let _s = 12345;
-export const rnd = () => {
-  _s = (_s * 16807) % 2147483647;
-  return (_s - 1) / 2147483646;
-};
-export const rr = (a, b) => a + (b - a) * rnd();
+export { rnd, rr } from './zufall.js';
 export const $ = id => document.getElementById(id);
 export const stage = $('stage') || document.body;
 export const scene = new THREE.Scene();

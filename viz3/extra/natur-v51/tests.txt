@@ -6,7 +6,6 @@ natur_film_werk
 natur_vor
 natur_gaerten
 garten_ideen
-garten_ideen_regal
 garten_luftbild
 v25_haerte
 v25_stimmig:selbstversorger,mediterran,wald,regal,blick

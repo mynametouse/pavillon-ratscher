@@ -1,2 +1,3 @@
 # Browser-Tests von Paket I (entwuerfe): laufen bei jedem Push auf planer/entwuerfe
-planer_entwuerfe
+# (seit V56 eine Vorlagenbibliothek für beide Seiten: ihre Karten prüft planer_vorschlaege)
+planer_vorschlaege

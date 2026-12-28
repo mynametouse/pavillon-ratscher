@@ -4,16 +4,25 @@
 //     D: a design, planted or not (ENTPLAN.entwirf, ENTPFLANZ.pflanze)
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTBEREICH } from './entwurf_bereiche.js';
+import { GPJDAT } from '../gplan/gp_jahre_daten.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTGUETE = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     pz = v => Math.round(v * 100),
     glocke = (x, a, b, w) => (x < a ? Math.exp(-(((a - x) / w) ** 2)) : x > b ? Math.exp(-(((x - b) / w) ** 2)) : 1);
-  // hours of work a square metre (a hedge: a metre) asks for in a year – estimated, for comparing designs, not for planning a Saturday
-  const STUNDEN = { rasen: 0.28, wiese: 0.06, obst: 0.12, hain: 0.05, beet: 0.3, gehoelz: 0.08, kueche: 1.1, wasser: 0.25, weg: 0.04, terrasse: 0.05, platz: 0.05, spiel: 0.08, hof: 0.03, hecke: 0.12 }; // prettier-ignore
-  // … and in the parts of a large plot, where one sits on the mower and cuts a meadow twice a year; every tree there asks for its hour with the saw
-  const WEIT = { rasen: 0.06, wiese: 0.025, obst: 0.03, hain: 0.012, kueche: 0.12, wasser: 0.1, platz: 0.04, weg: 0.03, baum: 0.7, acker: 0.3, gemuese: 0.9 }; // prettier-ignore
+  // hours of work a square metre asks for in a year: the rates of „Jahre“ and „Pflege“ (gplan/gp_jahre_daten.js, with their sources), so that a card and the care window tell one story
+  const FL = GPJDAT.FLAECHEN,
+    GR = GPJDAT.GROSS,
+    je = id => (FL[id].min[0] + FL[id].min[1]) / 120,
+    // (lawns and meadows: beyond the first few square metres the mower is out anyway)
+    maehen = (id, m2) => Math.min(m2, GR.m2) * je(id) + Math.max(0, m2 - GR.m2) * (GR[id] / 60) || 0,
+    // (vegetables are watered twice a week from May to September, half a minute a square metre)
+    STUNDEN = { beet: je('stauden'), gehoelz: je('wildhecke') * 0.6, kueche: je('gemuese') + 0.35, wasser: je('teich'), weg: je('kies'), terrasse: je('kies'), platz: je('kies'), spiel: je('kies'), hof: je('kies'), stell: je('kies') }, // prettier-ignore
+    // (a field in rows is hoed, not weeded by hand)
+    ACKER = je('gemuese') * 0.5,
+    // what closes the ground weeds itself half
+    DICHT = /^(graeser|praerie|schatten)$/;
   // what to say when a wish finds no place
   const FEHLT = {
     obst: 'Obst braucht Sonne: Für einen Baum oder Beeren ist hier kein Platz, der genug davon hat.',
@@ -35,7 +44,7 @@ export const ENTGUETE = (() => {
       m2 = {},
       nah = {}, // … at the house alone, where a large plot has parts (entwurf_bereiche.js)
       A = D.ausbau,
-      land = { ...m2 }, // … and in those parts
+      land = {}, // … and in those parts
       maske = f => {
         const m = new Uint8Array(R.n);
         for (let k = 0; k < R.n; k++) m[k] = f(k) ? 1 : 0;
@@ -189,17 +198,23 @@ export const ENTGUETE = (() => {
     // (small children and open water do not go together: said, not silently left out)
     if (W.ohneWasser) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
     // the hours of a year
-    let h = 0;
-    for (const [a, v] of Object.entries(A ? nah : m2)) if (a !== 'rest' && a !== 'bestand') h += v * (STUNDEN[a] || 0);
+    // (on a large plot the rooms at the house and the parts beyond are counted apart: out there a kitchen garden is mostly the way between its beds)
+    let h = maehen('rasen', m2.rasen || 0) + maehen('wiese', (m2.wiese || 0) + (m2.obst || 0) + (m2.hain || 0));
+    for (const [a, v] of Object.entries(A ? nah : m2))
+      if (!/^(rest|bestand|rasen|wiese|obst|hain|beet)$/.test(a)) h += v * (STUNDEN[a] || 0);
+    h += (nah.beet || 0) * STUNDEN.beet;
     if (A) {
-      for (const [a, v] of Object.entries(land)) h += v * (WEIT[a] || 0);
-      h += (D.baeume || A.baeume).filter(b => b.zone).length * WEIT.baum;
+      for (const [a, v] of Object.entries(land))
+        if (!/^(rest|bestand|rasen|wiese|obst|hain|beet)$/.test(a)) h += v * STUNDEN[a === 'kueche' ? 'weg' : a] || 0;
+      // (a tree out there: looked after every few years)
+      h += (D.baeume || A.baeume).filter(b => b.zone && b.wozu !== 'obst').length * 0.25;
     }
     if (D.beete && D.beete.length) {
-      for (const b of D.beete) h += b.m2 * (b.zone && b.acker ? WEIT.acker : b.zone && b.pflanzung === 'gemuese' ? WEIT.gemuese : STUNDEN[b.art]); // prettier-ignore
-      for (const c of D.hecken || [])
-        h += laenge(c.dicht || c.L) * STUNDEN.hecke * (c.art === 'schnitt' || c.art === 'buchs' ? 1.4 : 0.5);
-    } else h += (m2.rest || 0) * 0.2;
+      for (const b of D.beete) h += b.m2 * (b.acker ? ACKER : b.pflanzung === 'gemuese' ? STUNDEN.kueche : STUNDEN[b.art] * (DICHT.test(b.pflanzung) && b.art === 'beet' ? 0.55 : 1)); // prettier-ignore
+      for (const c of D.hecken || []) h += laenge(c.dicht || c.L) * (c.b || 0.8) * je(c.art === 'schnitt' || c.art === 'buchs' ? 'hecke' : 'wildhecke'); // prettier-ignore
+      // (a fruit tree: pruned once a year)
+      h += (D.baeume || []).filter(b => b.wozu === 'obst').length * 0.7;
+    } else h += (m2.rest || 0) * 0.1;
     // … and on a large plot: every part has what it is there for, and one can go round
     if (A) {
       const Z = A.zonen,
@@ -207,10 +222,10 @@ export const ENTGUETE = (() => {
         m = Math.round(flaechen.filter(f => f.art === 'weg' && f.zone).reduce((s, f) => s + laenge(f.linie), 0) / 5) * 5;
       teil('bereiche', 'Das weite Land', 14, 0.75 * (n / (Z.length || 1)) + 0.25 * (flaechen.some(f => f.ring) ? 1 : 0.4), '{n} Bereiche, jeder mit einem Ziel, dazwischen {m} m Wege.', { n: Z.length, m }); // prettier-ignore
     }
-    // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks)
+    // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks), as he said it – a large garden does not make more time
     const woche = h / 30,
-      // (a large plot wants more of somebody, and he knows it: two hours in the week and hectare … its parts are chosen so that it stays with that)
-      zeit = [1.6, 3.4, 8][clamp(W.pflege || 2, 1, 3) - 1] * clamp(garten / 450, 0.7, 2.6) + (A ? D.bereiche.m2 / 1000 : 0); // prettier-ignore
+      // (whoever has a large plot knows that it asks for more: an hour in the week for every thousand square metres)
+      zeit = [1.2, 3.2, 9][clamp(W.pflege || 2, 1, 3) - 1] + (A ? D.bereiche.m2 / 1000 : 0);
     teil('arbeit', 'Arbeit', 8, glocke(woche, 0, zeit, zeit * 0.6), woche < 1.75 ? 'Geschätzt eine Stunde in der Woche von April bis Oktober.' : 'Geschätzt {h} Stunden in der Woche von April bis Oktober.', { h: Math.round(woche) }); // prettier-ignore
     const G = S0.reduce((s, t) => s + t.gewicht, 0),
       punkte = Math.round((100 * S0.reduce((s, t) => s + t.gewicht * t.wert, 0)) / G) - Math.min(12, M.length * 3);

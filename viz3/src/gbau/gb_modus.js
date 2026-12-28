@@ -163,7 +163,8 @@ export const GBAU = (() => {
     U.sagte = true;
     toast(
       'Dieser Browser hebt den Plan gerade nicht auf (privates Fenster oder Speicher voll). Bitte als Datei sichern: „+“ neben den Entwürfen.',
-      9000
+      9000,
+      true // (it is said once: no hint may push it away, core/meldung.js)
     );
   }
   // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)
@@ -911,6 +912,15 @@ export const GBAU = (() => {
   const C = (it, B) => GBREGELN.grundriss(it, B); // natur-wege: a free form by its outline, everything else its rectangle
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
   const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
+  // (planer: <html data-look="ruhig"> – in the calm plan the things show themselves, their outlines stand back (shell/css/ruhig.css); what the
+  // pointer rests on gets its outline and its name: that is what a click would take)
+  const RUHIG = document.documentElement.dataset.look === 'ruhig';
+  function ueber(it) {
+    const id = RUHIG && it ? it.id : 0;
+    if (id === (U.ueber || 0)) return;
+    U.ueber = id;
+    if (SITEPLAN.S.on) SITEPLAN.drawOverlay();
+  }
   function draw(pr) {
     if ((!ST.items.length && !U.arm) || P.mode !== 'top') return '';
     const pts = L =>
@@ -926,16 +936,19 @@ export const GBAU = (() => {
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,
+        zeigt = it.id === U.ueber,
         // garten-griff3: the other pieces of a line taken as a whole are drawn as chosen
         ganz = !on && !!(window.GGGRIFF && GGGRIFF.inLinie && GGGRIFF.inLinie(it.id)),
-        r = GB3D.rotOf(it),
+        erde = !!(GBKAT.typ(it.typ) || {}).erde;
+      if (RUHIG && erde && !on && !ganz && !zeigt && !flag.get(it.id)) continue;
+      const r = GB3D.rotOf(it),
         f = B.foot,
         cls =
           'gb-f' +
           (B.facts.geschlossen ? '' : ' open') +
           (B.facts.klein ? ' klein' : '') +
           (B.facts.flaeche ? ' fl' : '') +
-          (on || ganz ? ' on' : '') +
+          (on || ganz ? ' on' : zeigt ? ' ueber' : '') +
           (flag.get(it.id) ? ' lv-' + flag.get(it.id) : '');
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
@@ -978,13 +991,19 @@ export const GBAU = (() => {
         }
       const c = pr(it.x, it.y, 0.06);
       // a small thing: its name only where it fits (zoomed in); chosen, its name stands in the panel
-      const fp = C(it, B).map(q => pr(q[0], q[1], 0.06)),
+      const fp = C(it, B)
+          .slice(0, 3)
+          .map(q => pr(q[0], q[1], 0.06)),
         span = Math.max(
           Math.hypot(fp[1][0] - fp[0][0], fp[1][1] - fp[0][1]),
           Math.hypot(fp[2][0] - fp[1][0], fp[2][1] - fp[1][1])
         );
       // (v25-menue: a chosen house likewise – over a small picture of it lay its name, its two sizes and the signs of the distances)
-      if (on ? !B.facts.klein && span > B.facts.name.length * 7 : !B.facts.klein || span > B.facts.name.length * 6.2)
+      if (
+        on
+          ? !B.facts.klein && span > B.facts.name.length * 7
+          : !B.facts.klein || zeigt || (!RUHIG && span > B.facts.name.length * 6.2)
+      )
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it (natur-wege: a free form shows its own measures – gg/gg_zeichnen.js)
@@ -2507,6 +2526,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     onChange: e => onChange(e),
     // garten-tempo (V20u): the planned thing at a point of the ground (what a tap in the plan would take) or null
     treffer: gp => hit(gp),
+    ueber, // planer: the thing under the pointer in the calm plan (gg/gg_masse.js)
     // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
     anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
     uferOrt, // natur-bach

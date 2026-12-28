@@ -20,18 +20,18 @@ export const ENTBEREICH = (() => {
   // m2: what it needs at least, what does it good, and where more of it would only be more work; dehnt: how much of what is left over it takes
   // lage(f): how well a place suits it (f: the place in numbers, see felder()), about 0 … 1;   mag: which others it likes beside it, which not
   // hang: [up to so steep it is no trouble, from so steep on it does not go] (metres of fall per metre); what else the lie of the land means for it, each 0 … 1, less than 0 it shuns:
-  // steil: steep ground nobody can use otherwise, sonn: a slope towards the sun, senke: a hollow, where water and cold air gather, hoch: high up, with a view, flut (how much it minds): water after a cloudburst
+  // steil: steep ground nobody can use otherwise, sonn: a slope towards the sun, senke: a hollow, where water and cold air gather, hoch: high up, with a view (water after a cloudburst is f.nass)
   const ARTEN = [
     {
       id: 'nutz', name: 'Küchengarten', kurz: 'Gemüse, Kräuter und Beeren in Beeten, mit Gewächshaus', farbe: '#c9b08a', m2: [130, 260, 640], dehnt: 0,
       lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.5 * glocke(f.dT, 15, 22) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum,
-      hang: [0.05, 0.16], sonn: 0.25, senke: -0.2, flut: 0.6,
+      hang: [0.05, 0.16], sonn: 0.25, senke: -0.2,
       mag: { werk: 0.8, obst: 0.7, feld: 0.8, tiere: 0.4, stauden: 0.2 },
     },
     {
       id: 'obst', name: 'Obstwiese', kurz: 'Hochstämme im Gras: Äpfel, Birnen, Kirschen, Zwetschen', farbe: '#bcd58a', m2: [260, 800, 3200], dehnt: 1,
       lage: f => 0.5 * clamp((f.so - 5) / 7, 0, 1) + 0.25 * glocke(f.dT, 45, 45) + 0.25 * (1 - f.nass) - 0.3 * f.krone,
-      hang: [0.16, 0.42], steil: 0.15, sonn: 0.12, senke: -0.25, flut: 0.3,
+      hang: [0.16, 0.42], steil: 0.15, sonn: 0.12, senke: -0.25,
       mag: { nutz: 0.6, tiere: 0.7, wiese: 0.4 },
     },
     {
@@ -43,7 +43,7 @@ export const ENTBEREICH = (() => {
     {
       id: 'teich', name: 'Teichgarten', kurz: 'Ein Naturteich mit Steg, Schilf und einem Platz am Ufer', farbe: '#9cc9dd', m2: [170, 460, 1500], dehnt: 0.25,
       lage: f => 0.5 * f.tief + 0.7 * f.nass + 0.25 * glocke(f.so, 8, 4) + 0.25 * f.sicht - 0.7 * f.baum - 0.8 * f.bach,
-      hang: [0.025, 0.09], senke: 0.5, flut: -0.5,
+      hang: [0.025, 0.09], senke: 0.5,
       mag: { ruhe: 0.9, wiese: 0.4, wald: 0.2, spiel: -1, werk: -0.8, tiere: -0.3 },
     },
     {
@@ -55,61 +55,61 @@ export const ENTBEREICH = (() => {
     {
       id: 'spiel', name: 'Spielwiese', kurz: 'Sand, Schaukel, Hügel und Platz zum Rennen, vom Haus zu sehen', farbe: '#ecd9a4', m2: [160, 360, 900], dehnt: 0.12,
       lage: f => 0.45 * glocke(f.dT, 24, 18) + 0.25 * f.sicht + 0.2 * glocke(f.so, 8, 5) + 0.1 * (1 - f.laut) - 0.3 * f.nass - 0.3 * f.tor,
-      hang: [0.06, 0.18], senke: -0.05, flut: 0.3,
+      hang: [0.06, 0.18], senke: -0.05,
       mag: { fest: 0.4, stauden: 0.1, teich: -1, werk: -0.8, ruhe: -0.8 },
     },
     {
       id: 'fest', name: 'Festwiese', kurz: 'Feuer, lange Tafel und Lichter für warme Abende', farbe: '#b7d37f', m2: [190, 380, 900], dehnt: 0.15,
       lage: f => 0.35 * clamp(f.ab / 3.2, 0, 1) + 0.3 * glocke(f.dT, 30, 22) + 0.25 * (1 - f.schau) + 0.1 * f.sicht - 0.3 * f.nass - 0.3 * f.laut,
-      hang: [0.05, 0.15], senke: -0.05, flut: 0.4,
+      hang: [0.05, 0.15], senke: -0.05,
       mag: { wiese: 0.4, spiel: 0.3, stauden: 0.3, teich: 0.3, werk: -0.7, tiere: -0.6 },
     },
     {
       id: 'stauden', name: 'Staudengarten', kurz: 'Große Beete zum Hindurchgehen, von Mai bis November in Blüte', farbe: '#d9a9b8', m2: [170, 340, 900], dehnt: 0.12,
       lage: f => 0.5 * glocke(f.dT, 14, 18) + 0.28 * clamp((f.so - 4) / 7, 0, 1) + 0.22 * f.sicht - 0.4 * f.nass,
-      hang: [0.08, 0.28], sonn: 0.12, flut: 0.2,
+      hang: [0.08, 0.28], sonn: 0.12,
       mag: { fest: 0.3, ruhe: 0.2, nutz: 0.2, werk: -0.8, tiere: -0.4 },
     },
     {
       id: 'tiere', name: 'Hühnergarten', kurz: 'Stall, Auslauf unter Sträuchern, jeden Morgen frische Eier', farbe: '#cfd9a0', m2: [130, 260, 700], dehnt: 0.1,
       lage: f => 0.35 * glocke(f.dT, 45, 28) + 0.35 * (1 - f.schau) + 0.3 * (1 - f.sicht) - 0.3 * f.nass,
-      hang: [0.12, 0.3], flut: 0.6,
+      hang: [0.12, 0.3],
       mag: { obst: 0.8, nutz: 0.4, werk: 0.5, feld: 0.4, ruhe: -1, fest: -0.6, gast: -0.5 },
     },
     {
       id: 'weide', name: 'Weide', kurz: 'Ein paar Schafe halten das Gras kurz, Zaun und Unterstand stehen bereit', farbe: '#b9cf85', m2: [900, 1600, 6000], dehnt: 0.9,
       lage: f => 0.4 * clamp(f.dT / 60, 0, 1) + 0.3 * (1 - f.schau) + 0.3 * (1 - f.nass),
-      hang: [0.22, 0.5], steil: 0.15, flut: 0.1,
+      hang: [0.22, 0.5], steil: 0.15,
       mag: { obst: 0.6, tiere: 0.6, werk: 0.3, ruhe: -0.4 },
     },
     {
       id: 'ruhe', name: 'Saunagarten', kurz: 'Sauna, Badezuber und Liegen, vor Blicken geschützt', farbe: '#d2c2a4', m2: [120, 210, 420], dehnt: 0,
       lage: f => 0.42 * (1 - f.schau) + 0.3 * clamp(f.ab / 3.2, 0, 1) + 0.2 * glocke(f.dT, 38, 24) + 0.08 * f.rand - 0.3 * f.laut - 0.4 * f.nass - 0.35 * f.baum,
-      hang: [0.06, 0.2], hoch: 0.1, senke: -0.1, flut: 0.7,
+      hang: [0.06, 0.2], hoch: 0.1, senke: -0.1,
       mag: { teich: 1, wald: 0.4, spiel: -0.9, werk: -0.9, tiere: -1 },
     },
     {
       id: 'gast', name: 'Gästeplatz', kurz: 'Ein Schäferwagen am Feuer: Schlafen zwischen Wiese und Bäumen', farbe: '#c9b79a', m2: [230, 320, 600], dehnt: 0,
       lage: f => 0.42 * (1 - f.schau) + 0.3 * glocke(f.dT, 55, 30) + 0.18 * clamp(f.mo / 3.5, 0, 1) + 0.1 * f.rand - 0.3 * f.laut - 0.4 * f.nass,
-      hang: [0.07, 0.2], hoch: 0.12, flut: 0.7,
+      hang: [0.07, 0.2], hoch: 0.12,
       mag: { wald: 0.6, teich: 0.5, wiese: 0.4, werk: -0.8, tiere: -0.4, spiel: -0.3 },
     },
     {
       id: 'werk', name: 'Werkhof', kurz: 'Schuppen, Holz, Kompost und Platz zum Arbeiten, nah am Tor', farbe: '#cfc6b4', m2: [90, 160, 360], dehnt: 0,
-      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand - 0.45 * f.baum,
-      hang: [0.035, 0.12], flut: 0.7,
+      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.25 * f.torweit - 0.45 * f.baum - 0.5 * f.nass,
+      hang: [0.035, 0.12],
       mag: { nutz: 0.8, tiere: 0.4, feld: 0.4, ruhe: -1, stauden: -0.7, fest: -0.6 },
     },
     {
       id: 'feld', name: 'Acker und Schnittblumen', kurz: 'Kartoffeln, Kürbisse, Mais und Sträuße in langen Reihen', farbe: '#d5bd83', m2: [160, 420, 1600], dehnt: 0.3,
       lage: f => 0.5 * clamp((f.so - 5) / 7, 0, 1) + 0.3 * glocke(f.dT, 42, 34) + 0.2 * (1 - f.sicht) - 0.7 * f.nass - 0.6 * f.baum,
-      hang: [0.06, 0.15], sonn: 0.12, flut: 0.4,
+      hang: [0.06, 0.15], sonn: 0.12,
       mag: { nutz: 0.8, werk: 0.5, obst: 0.4, tiere: 0.3 },
     },
     {
       id: 'wild', name: 'Wilde Ecke', kurz: 'Hecke, Totholz und Steine: Hier wohnen Igel, Vögel und Eidechsen', farbe: '#a7b983', m2: [110, 380, 5000], dehnt: 0.7,
       lage: f => 0.4 * clamp(f.dT / 70, 0, 1) + 0.3 * f.rand + 0.2 * f.nass + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * (1 - f.sicht),
-      hang: [0.6, 1.5], steil: 0.4, sonn: -0.05, senke: 0.1, flut: -0.1,
+      hang: [0.6, 1.5], steil: 0.4, sonn: -0.05, senke: 0.1,
       mag: { wald: 0.8, teich: 0.3, wiese: 0.3, fest: -0.3, stauden: -0.4 },
     },
   ]; // prettier-ignore
@@ -119,6 +119,32 @@ export const ENTBEREICH = (() => {
   // from here on there are parts; below that a garden is one room beside the other, as it was
   const ab = 1300;
   const hausgarten = m2 => clamp(430 + 0.07 * m2, 520, 950);
+
+  // what the themes of the library (entwurf_vorlagen.js) make of a large plot: how much each likes a part, over what its rooms and its planting say anyway
+  const THEMA = {
+    waldgarten: { obst: 0.95, wald: 0.85, wild: 0.6, wiese: 0.6, nutz: 0.5, stauden: 0.2, fest: 0.3, teich: 0.3 },
+    naturgarten: { teich: 0.95, wiese: 1, wild: 0.85, obst: 0.6, wald: 0.6, stauden: 0.35, fest: 0.35, werk: 0.25 },
+    familiengarten: { spiel: 1, fest: 0.85, obst: 0.65, wiese: 0.6, nutz: 0.55, tiere: 0.45, wald: 0.5, teich: 0.05 },
+    abendgarten: { fest: 1, stauden: 0.8, wiese: 0.7, teich: 0.55, ruhe: 0.55, wald: 0.5, nutz: 0.3 },
+    selbstversorger: { nutz: 1, obst: 0.95, feld: 0.9, tiere: 0.75, werk: 0.75, wiese: 0.5, weide: 0.35, fest: 0.3, stauden: 0.2 },
+    bauerngarten: { nutz: 0.95, obst: 0.9, tiere: 0.7, stauden: 0.6, wiese: 0.6, werk: 0.55, weide: 0.5, feld: 0.5, fest: 0.4 },
+    rosengarten: { stauden: 1, wiese: 0.65, obst: 0.55, wald: 0.5, fest: 0.45, teich: 0.45, nutz: 0.35 },
+    wassergarten: { teich: 1, wiese: 0.8, wald: 0.6, stauden: 0.5, wild: 0.5, ruhe: 0.45, fest: 0.4, nutz: 0.3 },
+    tafelgarten: { fest: 1, nutz: 0.7, obst: 0.65, stauden: 0.6, wiese: 0.6, feld: 0.35, wald: 0.4 },
+    haengematte: { wald: 1, wiese: 0.95, wild: 0.7, obst: 0.6, teich: 0.35, fest: 0.2, nutz: 0.2, stauden: 0.15 },
+    modern: { wiese: 0.85, stauden: 0.7, wald: 0.65, teich: 0.6, fest: 0.5, ruhe: 0.5, nutz: 0.35 },
+    landhaus: { stauden: 1, wiese: 0.7, obst: 0.7, teich: 0.6, wald: 0.6, nutz: 0.55, fest: 0.45 },
+    mediterran: { stauden: 0.9, obst: 0.8, fest: 0.75, wiese: 0.7, nutz: 0.5, wald: 0.4, ruhe: 0.3, teich: 0.2 },
+    japanisch: { teich: 1, wald: 0.85, stauden: 0.55, wiese: 0.5, ruhe: 0.45, wild: 0.3, nutz: 0.2, fest: 0.15 },
+    skandinavisch: { ruhe: 1, wald: 0.95, wiese: 0.75, fest: 0.7, teich: 0.6, wild: 0.5, gast: 0.45, nutz: 0.3 },
+  };
+  // which parts a ready-made corner (entwurf_ecken.js) belongs into, the best first; one that is not here, or one that wants to be near the door, stays in the house garden
+  const ECKEN = {
+    feuerplatz: ['fest'], grillabend: ['fest'], kaffeetafel: ['fest'], musikecke: ['fest'], kino: ['fest'], boule: ['fest', 'wiese'], kerzentisch: ['stauden', 'fest'], sueden: ['stauden', 'fest'],
+    kinderecke: ['spiel'], teich: ['teich'], sterne: ['wiese'], picknick: ['wiese', 'obst'], 'insel-hummel': ['wiese', 'wild'], bienenplatz: ['obst', 'wiese'], 'insel-apfel': ['obst'], 'insel-nuss': ['obst', 'wald'],
+    'insel-beeren': ['nutz', 'obst'], leseecke: ['obst', 'stauden', 'wiese'], haengematte: ['wald', 'obst'], 'insel-pilz': ['wald'], 'insel-schatten': ['wald'], trockenmauer: ['stauden'], rosenbogen: ['stauden'],
+    abendbank: ['stauden', 'wiese', 'teich'], winter: ['stauden'], schaeferwagen: ['gast'], werkbank: ['werk'], kompostecke: ['werk'], bachbank: ['wiese', 'wild'],
+  }; // prettier-ignore
 
   // what an idea has a liking for (0 … 1): its own field `bereiche`, or what its rooms, its filling, its planting and its language say
   const GRUND = { nutz: 0.55, obst: 0.6, wiese: 0.85, teich: 0.5, wald: 0.55, spiel: 0.3, fest: 0.55, stauden: 0.55, tiere: 0.12, weide: 0.05, ruhe: 0.28, gast: 0.18, werk: 0.4, feld: 0.1, wild: 0.4 }; // prettier-ignore
@@ -153,7 +179,9 @@ export const ENTBEREICH = (() => {
     if (K.sprache === 'fluss') mehr('teich', 0.15);
     if (K.sprache === 'achse' || K.sprache === 'gerade') mehr('stauden', 0.2);
     if (so.includes('rosen') || so.includes('lavendel')) mehr('stauden', 0.25);
-    return Object.assign(G, K.bereiche || {});
+    // (the part its first corner belongs into has to be there, or the garden is not about what it says)
+    (K.ecken || []).forEach(([id], i) => ECKEN[id] && mehr(ECKEN[id][0], i ? 0.08 : 0.3));
+    return Object.assign(G, THEMA[K.id] || {}, K.bereiche || {});
   }
 
   // what the soil means for the parts, added to the liking: a bog bears no orchard, and where there is rock nobody ploughs
@@ -169,14 +197,14 @@ export const ENTBEREICH = (() => {
     const H = L.relief,
       q2 = L.R.q * L.R.q,
       O = [];
-    let [senke, flut] = [0, 0];
+    let [senke, nass] = [0, 0];
     for (let k = 0; k < land.length; k++) {
       if (!land[k]) continue;
       if (H) {
         O.push(H.steil[k]);
         if (H.senke[k] > 0.45 && H.steil[k] < 0.08) senke += q2;
       }
-      if ((L.flut && L.flut[k] >= 0.1) || (L.nass && L.nass[k] > 0.4)) flut += q2;
+      if (L.nass && L.nass[k] > 0.4) nass += q2;
     }
     O.sort((a, b) => a - b);
     const bis = s => {
@@ -188,7 +216,7 @@ export const ENTBEREICH = (() => {
       }
       return p * q2;
     };
-    return { da: !!H, bis: H ? bis : () => land.length * q2, steil: H ? 1 - bis(0.2) / (O.length * q2 || 1) : 0, senke, flut }; // prettier-ignore
+    return { da: !!H, bis: H ? bis : () => land.length * q2, steil: H ? 1 - bis(0.2) / (O.length * q2 || 1) : 0, senke, nass }; // prettier-ignore
   }
 
   // which parts there are, and how large. Few large ones and some small ones, never a row of equal fields
@@ -220,7 +248,7 @@ export const ENTBEREICH = (() => {
         // (no larger than the ground that suits it, and a rim of what lies round it)
         eben[a.id] = Math.max(a.m2[0], 1.25 * da);
       }
-    if (H && G.teich > 0.05 && (H.senke > 60 || H.flut > 60)) G.teich = clamp(G.teich + 0.25, 0, 1);
+    if (H && G.teich > 0.05 && (H.senke > 60 || H.nass > 60)) G.teich = clamp(G.teich + 0.25, 0, 1);
     for (const a of ARTEN) {
       if (will[a.id] === false) continue;
       const w = !!will[a.id];
@@ -319,9 +347,9 @@ export const ENTBEREICH = (() => {
           so: L.sonne[k], ab: L.abend[k], mo: L.morgen[k], schau: L.schau[k], krone: L.krone[k] ? 1 : 0, baum: clamp(1 - dBaum[k] / 7, 0, 1),
           dT: d, sicht: Q.sicht[k] ? 1 : 0, rand: Math.exp(-dRand[k] / 8),
           tief: Q.tief ? Q.tief(m) : 0.4, nass: L.nass ? L.nass[k] : 0, laut: L.laut ? L.laut[k] : 0,
-          tor: tor ? Math.exp(-weit(m, tor) / 26) : 0.3,
+          tor: tor ? Math.exp(-weit(m, tor) / 26) : 0.3, torweit: tor ? clamp(1 - weit(m, tor) / 100, 0, 1) - 1 : 0,
           nord: clamp(0.5 + (0.5 * (m[0] * nord[0] + m[1] * nord[1] - Q.tm[0] * nord[0] - Q.tm[1] * nord[1])) / hoeher, 0, 1), // prettier-ignore
-          st: H ? H.steil[k] : 0, sonn: H ? H.sonn[k] : 0, senke: H ? H.senke[k] : 0, hoch: H ? H.hoch[k] : 0.5, flut: L.flut && L.flut[k] ? clamp(0.4 + L.flut[k], 0, 1) : 0, // prettier-ignore
+          st: H ? H.steil[k] : 0, sonn: H ? H.sonn[k] : 0, senke: H ? H.senke[k] : 0, hoch: H ? H.hoch[k] : 0.5, // prettier-ignore
           bach: bach ? clamp(1 - (Math.min(...bach.slice(1).map((c, i) => ENTFORM.segD(m[0], m[1], bach[i], c))) - 8) / 6, 0, 1) : 0, // prettier-ignore
         }); // prettier-ignore
       }
@@ -334,8 +362,7 @@ export const ENTBEREICH = (() => {
     (a.steil || 0) * clamp((f.st - 0.08) / 0.22, 0, 1) +
     (a.sonn || 0) * f.sonn +
     (a.senke || 0) * f.senke +
-    (a.hoch || 0) * (f.hoch - 0.5) -
-    (a.flut || 0) * f.flut;
+    (a.hoch || 0) * (f.hoch - 0.5);
 
   // ---------------- sharing out ----------------
   // every part has a place it leans to and a size it is to have; every cell goes to the part that is nearest, near being shifted until the sizes fit
@@ -756,5 +783,5 @@ export const ENTBEREICH = (() => {
     }
   }
   const teile = (L, Q) => ENTFORM.ende(schritte(L, Q));
-  return { ARTEN, finde, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte };
+  return { ARTEN, THEMA, ECKEN, finde, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte };
 })();

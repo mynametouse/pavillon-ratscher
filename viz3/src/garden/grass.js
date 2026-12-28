@@ -885,13 +885,13 @@ function buildDetailPlants() {
     const L = [];
     return { list: L, done: () => (L.forEach(im => footHideReg(im, kind)), nach && nach(L)) };
   };
-  if (MODELS.grass1)
+  if (MODELS.grass1 && tufts.length)
     instanceVariants(
       'grass1',
       tufts.filter((_, i) => i % 2 === 0),
       Object.assign({ cast: false, env: 0.6, tint: 0xe9f0d8, maxD: 38 }, reg())
     );
-  if (MODELS.grass2)
+  if (MODELS.grass2 && tufts.length)
     instanceVariants(
       'grass2',
       tufts.filter((_, i) => i % 2 === 1),
@@ -899,8 +899,9 @@ function buildDetailPlants() {
     );
   // V17g: the ferns cast no sun shadow (under the trees and on the banks it was a third of the shadow map's triangles there; the ambient
   // occlusion still darkens the ground under them)
-  if (MODELS.fern) instanceVariants('fern', ferns, Object.assign({ cast: false, env: 0.6, maxD: 45 }, reg()));
-  if (MODELS.dandelion)
+  if (MODELS.fern && ferns.length)
+    instanceVariants('fern', ferns, Object.assign({ cast: false, env: 0.6, maxD: 45 }, reg()));
+  if (MODELS.dandelion && dand.length)
     instanceVariants(
       'dandelion',
       dand,

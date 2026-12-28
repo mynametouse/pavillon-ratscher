@@ -368,6 +368,90 @@ test('the standing spot: never inside a building or the water – the nearest fr
   assert.ok(G.inPoly(0, 0, haus) && !G.inPoly(2.1, 0, haus));
 });
 
+test('a good place to stand: not in leaves, something to see, looking about where one wanted to', () => {
+  const flach = () => 0,
+    busch = { x: 0, y: 0, z: 0.85, rh: 0.9, rv: 0.8 }, // 5 cm … 1.65 m
+    baum = { x: 0, y: 0, z: 5, rh: 3, rv: 3 }, // its crown begins at 2 m
+    staude = { x: 0, y: 0, z: 0.2, rh: 0.3, rv: 0.2 };
+  // in a shrub and right before it: no; two steps away, under a high crown, beside a low plant: yes
+  assert.ok(G.imLaub(0, 0, 0, busch) && G.imLaub(1.1, 0, 0, busch) && !G.imLaub(1.5, 0, 0, busch));
+  assert.ok(!G.imLaub(0.5, 0, 0, baum) && !G.imLaub(2.5, 0, 0, baum));
+  assert.ok(G.imLaub(0.2, 0, 0, staude) && !G.imLaub(0.5, 0, 0, staude));
+  assert.ok(!G.imLaub(0, 0, 4, busch), 'on a wall above it');
+  // how far one sees: up to the leaves, up to the wall, over what is lower than the eye, under what is higher
+  const H = { kronen: [{ x: 0, y: 5, z: 1.5, rh: 1, rv: 1 }, { ...baum, x: 6 }, { ...staude, x: -4 }], koerper: [{ poly: [[-1, -9], [1, -9], [1, -7], [-1, -7]], z0: -1, z1: 3 }] },
+    auge = [0, 0, 1.5];
+  assert.ok(near(G.sicht(auge, 0, H), 4) && near(G.sicht(auge, 180, H), 7));
+  assert.equal(G.sicht(auge, 90, H), 12);
+  assert.equal(G.sicht(auge, 270, H), 12);
+  assert.equal(G.sicht([0, 5, 1.5], 90, H), 0, 'in the leaves');
+  // the place is free and one sees something: exactly there
+  const o = K => ({ boden: flach, H: { kronen: K, koerper: [] }, frei: (x, y) => !K.some(k => G.imLaub(x, y, 0, k)) });
+  assert.deepEqual(G.guterPlatz(0, 0, 200, o([])), { x: 0, y: 0, yaw: 200, neu: false });
+  // inside a new shrub: out of it, not far, looking on in the same direction
+  const a = G.guterPlatz(0, 0, 200, o([busch]));
+  assert.ok(a.neu && Math.hypot(a.x, a.y) > 1.2 && Math.hypot(a.x, a.y) < 3 && Math.abs(G.wrap(a.yaw - 200)) < 40, JSON.stringify(a));
+  // free, but a hedge right before the eyes: he turns or steps aside until there is something to see
+  const hecke = Array.from({ length: 9 }, (_, i) => ({ x: -4 + i, y: 1.6, z: 1, rh: 0.8, rv: 1 })),
+    b = G.guterPlatz(0, 0, 0, o(hecke));
+  let s = 0;
+  for (let k = -4; k <= 4; k++) s += G.sicht([b.x, b.y, 1.65], b.yaw + k * 7.5, { kronen: hecke, koerper: [] }) / 9;
+  assert.ok(b.neu && s > 6, JSON.stringify(b) + ' sees ' + s);
+  // … but who walked there himself may look at the hedge
+  assert.equal(G.guterPlatz(0, 0, 0, { ...o(hecke), genug: 0 }).neu, false);
+  // nowhere to stand: where he is
+  assert.equal(G.guterPlatz(0, 0, 0, { ...o([]), frei: () => false }).neu, false);
+});
+
+test('a wall as high as the eyes is one to look past, planned hedges too', () => {
+  // (planer) the border hedge 1.8 m high two steps north of him: he does not stay before it
+  const hecke = { poly: [[-20, 1.6], [20, 1.6], [20, 2.4], [-20, 2.4]], z0: 0, z1: 1.8 },
+    o = { boden: () => 0, H: { kronen: [], koerper: [hecke] }, frei: (x, y) => y < 1.1 },
+    a = G.guterPlatz(0, 0, 0, o);
+  assert.ok(a.neu && Math.abs(G.wrap(a.yaw)) > 60, JSON.stringify(a));
+  // a low one he looks over
+  assert.equal(G.guterPlatz(0, 0, 0, { ...o, H: { kronen: [], koerper: [{ ...hecke, z1: 1 }] } }).neu, false);
+});
+
+test('the Vogelblick of a place: past the neighbour’s house, else as asked', () => {
+  const Z = { mode: 'orbit', tgt: [0, 0, 1.2], r: 20, az: 180, el: 30 },
+    leer = { kronen: [], koerper: [] },
+    haus = { poly: [[-12, -16], [12, -16], [12, -6], [-12, -6]], z0: -1, z1: 11 };
+  assert.deepEqual(G.freieSeite(Z, leer), { az: 180, el: 30 });
+  assert.deepEqual(G.freieSeite(Z, { kronen: [], koerper: [{ ...haus, z1: 2.5 }] }), { az: 180, el: 30 }, 'over a low one');
+  const a = G.freieSeite(Z, { kronen: [], koerper: [haus] }),
+    c = [Math.sin((a.az * Math.PI) / 180) * Math.cos((a.el * Math.PI) / 180) * 20, Math.cos((a.az * Math.PI) / 180) * Math.cos((a.el * Math.PI) / 180) * 20, 1.2 + Math.sin((a.el * Math.PI) / 180) * 20]; // prettier-ignore
+  assert.ok(Math.abs(G.wrap(a.az - 180)) >= 25 && Math.abs(G.wrap(a.az - 180)) <= 140, JSON.stringify(a));
+  assert.equal(G.durchKoerper(c, Z.tgt, haus), false, 'the place itself is seen');
+  // closed in by houses: from as high as it goes
+  const ring = [0, 90, 180, 270].map(w => ({ ...haus, poly: haus.poly.map(([x, y]) => (w === 0 ? [x, -y] : w === 90 ? [-y, x] : w === 180 ? [x, y] : [y, x])) }));
+  assert.equal(G.freieSeite(Z, { kronen: [], koerper: ring }).el, 64);
+  // zielVogel asks for it from a walk and from a corner of the plan, not for the whole garden
+  const g = G.rahmen([[-20, -20], [20, -20], [20, 20], [-20, 20]]),
+    ctx = von => ({ von, P: { x: 0, y: 0, feet: 0, yaw: 0, tx: 3, ty: 4, th: 12 }, garten: g, W: 1280, H: 631, rand: { l: 0, r: 0, t: 0, b: 0 }, boden: () => 0 }),
+    seite = () => ({ az: 77, el: 44 });
+  assert.deepEqual(['walk', 'top', 'orbit'].map(v => G.zielVogel(ctx(v), null, seite).az === 77), [true, true, false]);
+  assert.equal(G.zielVogel(ctx('walk'), null).az, 180);
+});
+
+test('on foot after a garden was laid down: the place is asked for, the way back stays exact', () => {
+  const c0 = { P: { x: 6, y: 12, yaw: 140, pitch: -3, tx: 0, ty: 0, th: 40, tgt: [2, -3, 0], r: 25, az: 100 }, garten: { achse: 0 }, fokus: null, unberuehrt: true, von: 'orbit' },
+    platz = (x, y) => ({ x, y }),
+    fragen = [],
+    gut = (x, y, yaw, selbst) => (fragen.push([x, y, yaw, selbst]), { x: x + 2, y, yaw: 90, neu: true }),
+    passt = (x, y, yaw) => ({ x, y, yaw, neu: false });
+  const a = G.zielFuss({ ...c0, daheim: true, start: { x: 6.1, y: 12, yaw: 4 } }, platz, gut);
+  assert.deepEqual(a, { mode: 'walk', x: 8, y: 12, yaw: 90, pitch: -3 });
+  assert.deepEqual(fragen.pop(), [6, 12, 140, false], 'still where he came in');
+  G.zielFuss({ ...c0, daheim: true, start: { x: -9, y: 12, yaw: 4 } }, platz, gut);
+  assert.equal(fragen.pop()[3], true, 'he walked there himself');
+  assert.equal(G.zielFuss({ ...c0, daheim: true, start: { x: 6, y: 12, yaw: 4 } }, platz, passt).bleibt, true);
+  assert.equal(G.zielFuss({ ...c0, daheim: false, start: { x: 1, y: 2, yaw: 4, pitch: 0 } }, platz, gut).x, 3);
+  // the view from above moved: before what it shows, where there is room and a view
+  assert.equal(G.zielFuss({ ...c0, unberuehrt: false }, platz, gut).yaw, 90);
+  assert.ok(near(G.zielFuss({ ...c0, unberuehrt: false }, platz, passt).yaw, 280));
+});
+
 test('the ground under a ray: flat ground, a slope, the sky', () => {
   const flat = () => 0,
     d = G.richtung(90, -30),

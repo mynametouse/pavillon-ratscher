@@ -236,7 +236,8 @@ export const BAUBODEN = (() => {
       const ort = BAUZUG.lage(Z, i);
       lege(N, G, belag, BAUZUG.stueck(Z, i, -h, h), {
         ab,
-        farbe: GRAU,
+        // (a road tells its material where one stands on it: metres along, metres across, half its width)
+        farbe: belag === 'asphalt' && b >= 3 ? (x, y) => [...ort(x, y), h] : GRAU,
         // asphalt in metres of the site (no seam at a bend), everything laid by hand along the way
         uv: q
           ? (x, y) => {

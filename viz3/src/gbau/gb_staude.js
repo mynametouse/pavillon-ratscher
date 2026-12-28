@@ -47,8 +47,15 @@ export const GBSTAUDE = (() => {
   };
   const { min, max, floor, hypot, sin, cos, sqrt, round, abs } = Math;
   // metres from the eye: [fine … coarse] a band, [near … cards] a band – by the render tier; „schnell“ has cards only
-  const WEITE = { hoch: [2.5, 2.9, 8, 9.2], mittel: [2.1, 2.5, 7, 8.2], schnell: null };
-  const TRIS = 60000,
+  // (planer: with <html data-stauden="nah"> it has the coarse ones right before one's feet: a card seen from a step away is a blur, the spikes of a tall grass
+  // stood in the air like sausages. The net and its program are there on every tier; half the triangles. And on the cards a stalk is a pixel wide at least)
+  const NAHAUF = typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'nah',
+    WEITE = {
+      hoch: [2.5, 2.9, 8, 9.2],
+      mittel: [2.1, 2.5, 7, 8.2],
+      schnell: NAHAUF ? [0, 0.001, 3.2, 4] : null,
+    };
+  const TRIS = { hoch: 60000, mittel: 60000, schnell: 30000 },
     NV = 90000, // corners and indices of the near net
     NI = 270000,
     NA = 64; // kinds at once
@@ -167,9 +174,10 @@ varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying
 varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying vec3 vFu;
 `;
   // which of the two pictures of a plant this pixel shows: the near net and the cards ask the same noise
+  // (vZu.x / 0.12: how high above the plant's foot a card's pixel is – both measure to the foot, or the spike before one's eyes stood in neither)
   const WAHL_BILD = `
   { vec3 stQ = uAuge - vOrt;
-    float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : length( stQ ) + 0.3, stR = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), stNah = 1.0 - smoothstep( uNah.z, uNah.w, stD );
+    float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : length( stQ + vec3( 0.0, vZu.x / 0.12, 0.0 ) ) + 0.3, stR = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), stNah = 1.0 - smoothstep( uNah.z, uNah.w, stD );
     if ( uKarte < 0.5 ) {
       float stF = 1.0 - smoothstep( uNah.x, uNah.y, stD );
       if ( abs( vZu.w ) < 1.5 && ( stR >= stNah || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ? stR >= stF : stR < stF ) ) ) ) discard;
@@ -178,7 +186,7 @@ varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying
       if ( stR < stNah * vZu.z || stR >= ( vZu.w > 0.5 ? smoothstep( 0.66, 0.78, stS ) : smoothstep( 0.08, 0.34, stS ) ) ) discard;
     } }`;
   const WAHL_TIEFE = `
-  { float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : distance( uAuge, vOrt ) + 0.3;
+  { float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : distance( uAuge, vOrt - vec3( 0.0, vZu.x / 0.12, 0.0 ) ) + 0.3;
     bool stN = stD < 0.5 * ( uNah.z + uNah.w );
     if ( uKarte < 0.5 ? ( abs( vZu.w ) < 1.5 && ( ! stN || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ) != ( stD < 0.5 * ( uNah.x + uNah.y ) ) ) ) ) : ( stN && vZu.z > 0.5 ) ) discard; }`;
   // the leaves' own light: what falls on their other side comes through, warmer and greener than it went in; deep in the plant little sky
@@ -426,6 +434,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
             ob: p.o.w,
             bunt: E.P[1].o !== p.o,
             ohne: !S.fruechte,
+            halm: NAHAUF ? 0.6 : 0,
           };
     if (werk()) W.postMessage(o);
     else
@@ -884,10 +893,10 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       if (!M) continue;
       const f = M.f || M.g,
         g = M.g || M.f,
-        nah = d < w[1] + 0.8,
+        nah = w[0] > 0 && d < w[1] + 0.8,
         weit = d > w[0] - 0.8,
         m = (nah ? f.tris : 0) + (weit ? g.tris : 0);
-      if (tris + m > TRIS) {
+      if (tris + m > TRIS[RENDER.tier]) {
         grenze = min(grenze, max(1.2, d - 0.6));
         break;
       }

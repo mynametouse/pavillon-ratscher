@@ -10,6 +10,9 @@
 import * as THREE from 'three';
 import { QUALITY, R, scene } from './head.js';
 import { ANISO, markDirty, texFile, texFileOf, TEXMAN, whenLoaded } from './assets.js';
+import { BASE } from './head.js';
+import { NACHHER, TEMPO } from '../grund/tempo/an.js';
+import { HOCH } from '../grund/tempo/hoch.js';
 export const DETAIL = (() => {
   const NAMES = ['lawn', 'lawn2', 'gravel', 'forestfloor', 'asphalt', 'needles', 'mossfloor'];
   const SZ = QUALITY === 'high' ? 1024 : 512,
@@ -19,12 +22,14 @@ export const DETAIL = (() => {
     S.L[n] = i;
     S.tile[n] = (TEXMAN[n] && TEXMAN[n].tile && TEXMAN[n].tile[0]) || 2;
   });
-  const data = new Uint8Array(SZ * SZ * 4 * N);
+  // planer: with SITE.tempo the photos come after the first picture, straight to the card (HOCH.schichten) – no 29 MB of them in the page; until then one grey pixel a layer
+  const PX = TEMPO.an ? 1 : SZ,
+    data = new Uint8Array(PX * PX * 4 * N);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = data[i + 1] = data[i + 2] = 128;
     data[i + 3] = 255;
   }
-  const tex = new THREE.DataArrayTexture(data, SZ, SZ, N);
+  const tex = new THREE.DataArrayTexture(data, PX, PX, N);
   tex.format = THREE.RGBAFormat;
   tex.type = THREE.UnsignedByteType;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -35,7 +40,23 @@ export const DETAIL = (() => {
   tex.anisotropy = ANISO;
   tex.needsUpdate = true;
   S.tex = tex;
+  S.U = { value: tex }; // (one for every shader that looks into it)
   S.has = n => !!TEXMAN[n];
+  if (TEMPO.an) {
+    NACHHER.dann(() =>
+      HOCH.schichten(
+        NAMES.map(n => TEXMAN[n] && BASE + texFileOf(n, 'col')),
+        SZ
+      ).then(t => {
+        S.U.value = S.tex = t;
+        tex.dispose();
+        S.ready = true;
+        S.layers = N;
+        markDirty(true);
+      })
+    );
+    return S;
+  }
   const recs = NAMES.map(n => (TEXMAN[n] ? texFile(texFileOf(n, 'col'), true, true) : null)); // the images (pixels for the canvas), not KTX2
   whenLoaded(() => {
     const cv = document.createElement('canvas');
