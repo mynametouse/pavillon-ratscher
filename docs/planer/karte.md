@@ -155,11 +155,12 @@ paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', an
 
 ## Bebauungsplan: gilt einer, und wo steht er?
 
-Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird. Bisher in Berlin und Mecklenburg-Vorpommern.
+Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird. In Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern und Nordrhein-Westfalen.
 
 | Datei | Was |
 |---|---|
 | `karte/bplan.js` `BPLAN` | fragt den Dienst des Landes (`DIENST`: ein Eintrag je Land), Feld fürs Paket, Worte und Links |
+| `karte/gml.js` `GML` | liest Flächen und Felder aus GML (Hamburgs Pläne, Flurstücke vieler Länder) |
 | `welt/schutz_rein.js` `SCHUTZREIN.plan` | der eine Hinweis des Beraters |
 | `welt/schutz.js`, `karte/schutz_bild.js` | Linie im Plan, Linie und Schraffur auf dem Foto, zusammen mit den Schutzgebieten |
 
@@ -167,19 +168,25 @@ Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte
 |---|---|---|---|
 | BE | `gdi.berlin.de/services/wfs/bplan`, `b_bp_fs` (2.852 geltende), `a_bp_iv` (1.198 in Arbeit) | dl-de/zero-2-0 | Plan und Begründung als PDF |
 | MV | `www.geodaten-mv.de/dienste/bauleitplan_wfs`, `sm:B_Plan_wfs` | dl-de/by-2-0, „Land Mecklenburg-Vorpommern“ | Seite des Plans im Bauportal |
+| NW | `ogc-api.nrw.de/inspire-lu-bplan/v1`, `spatialplan` (JSON-Seiten in Grad); [freiwillig gemeldet, darum lückenhaft](https://ckan-open-nrw.nrw.de/id/dataset/ccd26dd4-239b-4ac5-be56-dccb5babd24f) | dl-de/by-2-0, [„Land NRW, Abrufdatum“](https://inspire-geoportal.ec.europa.eu/srv/api/records/b9e45388-b761-497f-9fa6-a02a76bc9376/formatters/xml) | Plan (und Text) bei der Stadt |
+| BB | `plis-bb.de/…/bebauungsplaene_rechtswirksam_wfs/wfs`, `bp_rechtswirksam_flaechen` | [dl-de/by-2-0, „GL Berlin-Brandenburg“](https://gdk.gdi-de.org/geonetwork/srv/api/records/00e2a688-dadc-4043-acc9-502be162170f) | – |
+| HH | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `hh_hh_festgestellt` (nur GML) | dl-de/by-2-0, „Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen“ | Plan und Begründung als PDF |
 
 - **Nur der Umriss ist bekannt.** Was der Plan festlegt, steht in keinem Dienst. Darum heißt es überall „kann festlegen“ und „steht im Plan“, nie, was gebaut werden darf. Der Platz-Finder färbt deshalb auch nichts (der Hinweis kommt ohne Ort genauso).
 - **Welche:** höchstens vier. Erst die, die gelten, der mit dem größten Teil des Grundstücks zuerst, dann die in Arbeit (solange einer entsteht, kann das Bauamt Vorhaben zurückstellen, § 15 BauGB). In Arbeit zählt nur, was in den letzten 15 Jahren begonnen wurde: In Berlin sind 697 von 1.198 älter, die ältesten von 1965. Aufgehobene (MV: `rechtsstand` ab 5000) bleiben weg. Auch Satzungen nach §§ 34 und 35 BauGB stehen in der Liste von MV, sie haben eigene Sätze.
 - **Mehrere Pläne:** Die Liste nennt jeden. Zeigt die Maus auf einen, ist auf dem Foto schraffiert, wo er gilt.
 - **Genau:** Der Umriss kommt als Linie, nicht als Raster. Am Mauerpark in Berlin liegt sie auf dem Foto genau am Rand des Wegs.
 - **Dauer:** 0,7 bis 1,2 s je Grundstück (28.12.2026).
-- **Namen in MV** sind zusammengesetzt aus Gemeinde, Nummer und Name, manches doppelt; `lies` räumt auf.
-- **Die anderen Länder** stehen unter [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Kommt eines dazu: Eintrag in `DIENST`, die Rechner der Links in `AMT` (andere Links wirft `lies` weg, eine Datei kann von Fremden kommen).
+- **Namen in MV** sind zusammengesetzt aus Gemeinde, Nummer und Name, manches doppelt; `lies` räumt auf. In BB stehen Nummer und Name in einem Feld (`Nr. 1 "Neuer Markt/Plantage"`), in NW wiederholt der Titel oft die Nummer.
+- **NW, BB und HH antworten nur zu Hause.** Gebaut sind sie nach den Antworten der Probeseite vom 28.12.2026, geprüft mit erfundenen Plänen in genau dieser Form. Was dort nicht zu sehen war: die Nummern der Planarten in NW stammen aus dem Standard XPlanung (`BP_PlanArt`, `BP_Rechtsstand`), Hamburgs Pläne in Arbeit (`prosin_imverfahren`) fehlen, weil ihre Felder unbekannt sind.
+- **Alte Pläne in Hamburg** gelten weiter: Baustufen-, Teilbebauungs- und Fluchtlinienpläne als einfache Bebauungspläne, Durchführungspläne als qualifizierte ([Bauprüfdienst „Altes Planrecht“](https://epub.sub.uni-hamburg.de/epub/volltexte/2016/61151/pdf/bpd_altes_planrecht.pdf)). Sie behalten ihren eigenen Namen.
+- **Wohin ein Link führt:** Die Rechner der Ämter stehen in `AMT`. In NW liegt jeder Plan bei seiner Stadt, also irgendwo; dann steht der Name des Rechners neben dem Link („Plan ansehen (stadt-muster.de)“). Das gilt auch für Pakete aus fremden Dateien. Alles außer `http(s)` mit einem richtigen Rechnernamen wirft `lies` weg.
+- **Die anderen Länder** stehen unter [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Kommt eines dazu: Eintrag in `DIENST`, die Rechner der Links in `AMT`. BW und SH liefern den Standard XPlanung, HB nur Text zu einem Punkt.
 
 ### Im Paket: `bplan`
 
 ```js
-paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2023, anteil: 0.34, flaechen: [{ umriss: [[x, y], …] }], plan: 'https://…pdf', gruende: 'https://…pdf' }, { art: '', nr: '4-61', jahr: 2024, neu: true, anteil: 1 }] };
+paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2023, anteil: 0.34, flaechen: [{ umriss: [[x, y], …] }], plan: 'https://…pdf', text: 'https://…pdf', gruende: 'https://…pdf' }, { art: '', nr: '4-61', jahr: 2024, neu: true, anteil: 1 }] };
 ```
 
 `art`: `voll`, `einfach` (regelt nur einen Teil), `vorhaben`, `innen`, `aussen`, `vorschrift`, leer: nicht genannt. `neu`: in Arbeit, `jahr` ist dann das Jahr des Beginns. `flaechen` nur, wenn `anteil` unter 1 liegt. Leere Liste: gefragt, keiner bekannt. Kein Feld: Das Land hat keinen solchen Dienst, oder er hat nicht geantwortet. Lesen immer über `BPLAN.lies`.
@@ -320,8 +327,8 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. In welcher Form sie dem Browser des Nutzers antworten, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese, `?nur=plan` nur die Bebauungspläne. **Das Ergebnis ist da (28.12.2026, 17:45 Uhr):**
 
-- **Geht, eingebaut:** Landschaftsschutzgebiete (BfN), Überschwemmungs- und Wasserschutzgebiete BW (LUBW), Überschwemmungsgebiete BY (LfU).
-- **Geht:** Höhen NW; Bebauungspläne NW (JSON), BB (JSON), HH (nur GML), SH (nur GML, Typ `xplan:BP_Plan`), BW (GML; JSON braucht 3 s), HB (nur Auskunft als Text).
+- **Geht, eingebaut:** Landschaftsschutzgebiete (BfN), Überschwemmungs- und Wasserschutzgebiete BW (LUBW), Überschwemmungsgebiete BY (LfU), Höhen NW, Bebauungspläne NW, BB (beide JSON) und HH (nur GML).
+- **Geht:** Bebauungspläne SH (nur GML, Typ `xplan:BP_Plan`), BW (GML; JSON braucht 3 s), HB (nur Auskunft als Text).
 - **Geht nicht:** Höhen ST (keine Antwort, 403), Bebauungspläne RP und ST (antworten nicht für fremde Seiten).
 
 | Was | Dienst | Lizenz |
@@ -338,7 +345,7 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 | Bebauungspläne SH | `service.gdi-sh.de/WFS_SH_PLANUNG` (XPlanung) | dl-de/by-2-0, „© GDI-SH“ |
 | Bebauungspläne HH, HB, ST | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `api.hamburg.de/datasets/v1/bebauungsplaene`; `geodienste.bremen.de/wms_bebauungsplaene_hb` (und wohl `wfs_…`); `geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU` | HH dl-de/by-2-0, HB CC BY 4.0, ST steht in der Antwort |
 
-SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. BE und MV antworten überall, sie sind im Planer: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
+SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. Im Planer sind BE, BB, HH, MV und NW: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
 
 ## Fallen
 

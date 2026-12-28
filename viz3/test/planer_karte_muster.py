@@ -274,6 +274,12 @@ def bplaene(q):
     if x > 390000 and 'b_bp_fs' in q['TYPENAMES']: L = [plan('V-1', 0, schief=90, festsg_am='1993-02-01', scan_www=BLATT + 'V-1.pdf'), plan('V-2', 0, -300, 90, festsg_am='1994-02-01', scan_www=BLATT + 'V-2.pdf')]
     return json.dumps({'type': 'FeatureCollection', 'features': L})
 
+STADT = 'https://geo.stadt-muster.de/bplan/67'
+def nrwplaene(q):
+    """the same list as North Rhine-Westphalia hands it out: a page of GeoJSON in degrees, the plans on the machines of the towns"""
+    w, s, o, n = map(float, q['BBOX'].split(',')); y = s + (n - s) * .625; R = [[w - .01, y], [o + .01, y], [o + .01, n + .01], [w - .01, n + .01]]
+    return json.dumps({'type': 'FeatureCollection', 'numberMatched': 1, 'features': [{'type': 'Feature', 'geometry': {'type': 'MultiPolygon', 'coordinates': [[R + R[:1]]]}, 'properties': {'officialTitle': 'Bebauungsplan Nr. 67 - Musterstraße', 'planTypeName.code': 1000, 'planTypeName.title': 'Bebauungsplan', 'processStepGeneral.code': 4000, 'validFrom': '1965-10-29', 'officialDocument': STADT + '.pdf', 'texturl': STADT + '_Text.pdf', 'kommune': 'Musterstadt', 'nr': '67', 'planart.code': '10001'}}]})
+
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen', 'haeuser' (the ones with roofs; 'haeuser-haengt': their tile never comes); 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen', 'wasser', 'natur', 'boden', 'bplan': the maps of heavy rain, waters, landscape protection, soil, development plans. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -302,10 +308,10 @@ def route(ctx, aus=()):
             gefragt.append(('boden', u))
             if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
-        if p.path.endswith('/wfs/bplan'):
+        if p.path.endswith('/wfs/bplan') or p.hostname == 'ogc-api.nrw.de':
             gefragt.append(('bplan', u))
             if 'bplan' in aus: return r.fulfill(status=503, body='', headers=CORS)
-            return r.fulfill(status=200, body=bplaene(q), content_type='application/json', headers=CORS)
+            return r.fulfill(status=200, body=nrwplaene(q) if 'nrw' in p.hostname else bplaene(q), content_type='application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
