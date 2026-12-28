@@ -8,18 +8,17 @@
 //   await SCHUTZ.fuer({ ort, grenze }, { holen, pixel, zuerst }) → such a field | null (abroad, or no answer)      zuerst(field): the areas of nature, while the waters are still asked for
 //   SCHUTZ.trageEin(paket, schutz) → the packet with it and its sources      SCHUTZ.lies(schutz) → its areas as they may be used: a file or a link brings anything      SCHUTZ.drin(gebiet, x, y)
 //   SCHUTZ.fehlt('HE', schutz) → ['lsg'], what it could not know      SCHUTZ.WASSER.has(art): the water board's, not the nature board's
-//   SCHUTZ.saetze(schutz) → [{ satz, rat, wort, link, wasser, offen }] for the page: one for nature, one for water      SCHUTZ.ist(gebiet) „Nationalpark“ .kurz „im Nationalpark“ .im „im Nationalpark „Harz““
+//   SCHUTZ.saetze(schutz, 'BE') → [{ satz, rat, wort, link, wasser, offen, quellen }] for the page: one for nature, one for water      SCHUTZ.ist(gebiet) „Nationalpark“ .kurz „im Nationalpark“ .im „im Nationalpark „Harz““
 // How exact it is, and what it leaves out: docs/planer/karte.md, „Schutzgebiete“.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
+import { ANTEIL } from './anteil.js';
 import { BUNDKACHEL } from './bundkachel.js';
 import { BUNDWASSER } from './bundwasser.js';
 import { LAND } from './laender.js';
-import { NASS } from './nass.js';
 export const SCHUTZ = (() => {
-  const { max, min, round, ceil } = Math,
-    SAUM = 3, // metres: along the border the lines of map and register may differ that much
+  const { max, min, round } = Math,
     BNATSCHG = n => ({ wort: `§ ${n} BNatSchG`, link: `https://www.gesetze-im-internet.de/bnatschg_2009/__${n}.html` }), // prettier-ignore
     WHG = n => ({ wort: `§ ${n} WHG`, link: `https://www.gesetze-im-internet.de/whg_2009/__${n}.html` });
   // the kinds that ask something of a garden, the strictest first. Nature parks and the wide belt of a biosphere reserve do not. streng: nothing may be changed
@@ -89,32 +88,12 @@ export const SCHUTZ = (() => {
   const zone = s => (String(s ?? '').match(/\b(I{1,3})\s?([ab])?$/i) || []).slice(1).filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t.toUpperCase())).join(' '); // prettier-ignore
 
   // ---------------- out of the map ----------------
-  // the pixels of a grid inside an outline and outside its holes: line by line, from crossing to crossing
-  function fuelle(F, { b, h, m, x0, y1 }, ringe) {
-    const Q = Array.from({ length: h }, () => []);
-    for (const R of ringe)
-      R.forEach((p, i) => {
-        const q = R[(i + 1) % R.length],
-          [u, o] = p[1] < q[1] ? [p, q] : [q, p];
-        for (let j = max(0, ceil((y1 - o[1]) / m - 0.5)); j < h; j++) {
-          const y = y1 - (j + 0.5) * m;
-          if (y <= u[1]) break;
-          if (y <= o[1]) Q[j].push(u[0] + ((o[0] - u[0]) * (y - u[1])) / (o[1] - u[1]));
-        }
-      });
-    Q.forEach((L, j) => {
-      L.sort((a, c) => a - c);
-      for (let k = 0; k + 1 < L.length; k += 2)
-        for (let i = max(0, ceil((L[k] - x0) / m - 0.5)); i < b && x0 + (i + 0.5) * m < L[k + 1]; i++) F[j * b + i] = 1;
-    });
-  }
   async function fuer({ ort, grenze }, { holen = (...a) => fetch(...a), pixel, zuerst } = {}) {
     const land = ort.bundesland;
     if (!LAND.NAME[land]) return null;
     const [w, o, s, n] = GBFORM.kasten(grenze),
-      r = NASS.RAND + 2,
-      m = max(0.5, max(o - w, n - s) / 600),
-      K = { b: ceil((o - w + 2 * r) / m), h: ceil((n - s + 2 * r) / m), m, x0: w - r, y1: n + r },
+      r = ANTEIL.RAND,
+      K = ANTEIL.gitter(grenze, r),
       M = new Map(), // one area of several tiles is one
       wasser = BUNDWASSER.fuer(ort, K, { holen, ...(pixel && { pixel }) });
     try {
@@ -128,7 +107,7 @@ export const SCHUTZ = (() => {
             if (was !== 'flaeche' || !art || (ARTEN[art].zone && !ARTEN[art].zone.test(werte.zone))) continue;
             const k = [art, g.name, g.zone].join('|');
             if (!M.has(k)) M.set(k, { ...g, K: new Uint8Array(K.b * K.h) });
-            for (const { aussen, loecher = [] } of geo) fuelle(M.get(k).K, K, [aussen, ...loecher].map(R => R.map(meter))); // prettier-ignore
+            for (const { aussen, loecher = [] } of geo) ANTEIL.fuelle(M.get(k).K, K, [aussen, ...loecher].map(R => R.map(meter))); // prettier-ignore
           }
         })
       );
@@ -145,41 +124,27 @@ export const SCHUTZ = (() => {
   // which of the areas reach into the property, how far, and where
   function liegt(G, K, grenze) {
     const gebiete = [],
-      { m } = K;
-    if (G.length) {
-      const tief = GBFORM.feld(grenze),
-        D = Float32Array.from({ length: K.b * K.h }, (_, q) => tief(K.x0 + ((q % K.b) + 0.5) * m, K.y1 - (((q / K.b) | 0) + 0.5) * m)), // prettier-ignore
-        saum = min(SAUM, D.reduce((a, d) => max(a, d), 0) / 2);
-      for (const g of G) {
-        let ganz = 0,
-          davon = 0,
-          rein = 0, // how far the area reaches into the property …
-          raus = 0; // … and what lies outside of it
-        D.forEach((d, q) => {
-          if (d <= 0) return;
-          ganz++;
-          if (g.K[q]) (davon++, (rein = max(rein, d)));
-          else raus = max(raus, d);
-        });
-        if (rein <= saum) continue;
-        const alles = raus <= saum;
+      wie = G.length && ANTEIL.messer(grenze, K);
+    for (const g of G) {
+      const anteil = wie(g.K);
+      if (anteil)
         gebiete.push({
           art: g.art,
           name: g.name,
           ...(g.zone && { zone: g.zone }),
-          anteil: alles ? 1 : max(0.01, round((davon / ganz) * 100) / 100),
-          ...(!alles && { flaechen: NASS.flaechen({ ...K, K: g.K }, grenze).map(({ umriss, loecher }) => ({ umriss, ...(loecher && { loecher }) })) }), // prettier-ignore
+          anteil,
+          ...(anteil < 1 && { flaechen: ANTEIL.wo(g.K, K, grenze) }),
         });
-      }
     }
     const rang = g => REIHE.indexOf(g.art) * 10 + (g.zone || '').split(' ')[0].length;
     return gebiete.sort((a, c) => rang(a) - rang(c) || c.anteil - a.anteil);
   }
 
   // ---------------- in the packet ----------------
+  const QUELLE = { was: 'Schutzgebiete', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de' };
   function trageEin(paket, schutz) {
     if (!schutz) return paket;
-    const q = { was: 'Schutzgebiete', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', stand: schutz.stand, link: 'https://basemap.de' }; // prettier-ignore
+    const q = { ...QUELLE, stand: schutz.stand };
     // (the map of waters answered if it is not all of them that are missing)
     const Q = (schutz.fehlt || ['hqs', 'usg']).filter(a => a === 'hqs' || a === 'usg').length < 2 ? [q, { ...BUNDWASSER.QUELLE, stand: schutz.stand }] : [q]; // prettier-ignore
     return { ...paket, schutz, quellen: [...(paket.quellen || []).filter(k => !Q.some(n => n.was === k.was)), ...Q] };
@@ -193,15 +158,11 @@ export const SCHUTZ = (() => {
         zone: zone(g.zone),
         streng: !!ARTEN[g.art].streng || (g.art === 'wsg' && /^I{1,2}$/.test(zone(g.zone))),
         anteil: min(1, max(0.01, +g.anteil || 1)),
-        flaechen: Array.isArray(g.flaechen)
-          ? g.flaechen
-              .filter(f => f && NASS.ring(f.umriss))
-              .map(f => ({ umriss: f.umriss, loecher: (Array.isArray(f.loecher) ? f.loecher : []).filter(NASS.ring) }))
-          : null,
+        flaechen: ANTEIL.lies(g.flaechen),
       }))
       .sort((a, c) => REIHE.indexOf(a.art) - REIHE.indexOf(c.art));
   }
-  const drin = ({ flaechen }, x, y) => !flaechen || flaechen.some(f => GBFORM.drin(f.umriss, x, y) && !(f.loecher || []).some(L => GBFORM.drin(L, x, y))); // prettier-ignore
+  const drin = ({ flaechen }, x, y) => ANTEIL.drin(flaechen, x, y);
 
   // ---------------- in words ----------------
   const kurz = g => ARTEN[g.art].im(),
@@ -221,9 +182,10 @@ export const SCHUTZ = (() => {
   // „Auch im FFH-Gebiet …“: the others that lie there
   const auch = L =>
     L.map(g => (g.anteil < 1 ? T('Zum Teil auch {im}.', { im: im(g) }) : T('Auch {im}.', { im: im(g) })));
-  function saetze(schutz) {
+  function saetze(schutz, land) {
     const G = lies(schutz),
-      nass = g => WASSER.has(g.art);
+      nass = g => WASSER.has(g.art),
+      quelle = g => (nass(g) && !(MIT[g.art] || []).includes(land) ? BUNDWASSER.QUELLE : QUELLE);
     return [G.filter(g => !nass(g)), G.filter(nass).filter((g, i, L) => L.findIndex(q => q.art === g.art) === i)] // (of the zones the strictest)
       .filter(L => L.length)
       .map(([g, ...mehr]) => ({
@@ -233,6 +195,7 @@ export const SCHUTZ = (() => {
         offen: g.streng && g.art !== 'usg', // (that name says enough, and the page has little room)
         wort: ARTEN[g.art].wort,
         link: ARTEN[g.art].link,
+        quellen: [...new Set([g, ...mehr].map(quelle))],
       }));
   }
   return { WASSER, fuer, trageEin, lies, drin, fehlt, saetze, ist: g => ARTEN[g.art].ist(), im, kurz, auch };

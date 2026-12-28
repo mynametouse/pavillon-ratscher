@@ -26,6 +26,7 @@ import { markDirty, patchSV, TXL } from '../core/assets.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
 import { warmUp } from '../render/render.js';
 import { GBSTAUDE } from './gb_staude.js';
+import { NACHHER } from '../grund/tempo/an.js';
 import { GBSTAUDEBAU } from './gb_staude_bau.js';
 export const GBKARTEN = (() => {
   const S = { bereit: false, laed: null, err: '', karten: 0 };
@@ -637,5 +638,6 @@ export const GBKARTEN = (() => {
   };
 })();
 window.GBKARTEN = GBKARTEN;
-// garten-tempo (V20u): the pictures belong to the start (they were fetched with the first thing that has plants)
-GBKARTEN.lade();
+// garten-tempo (V20u): the pictures belong to the start (they were fetched with the first thing that has plants); planer: with SITE.tempo they come when the network is
+// free, a garden with beds asks for them when those are laid out
+NACHHER.dann(() => GBKARTEN.lade());

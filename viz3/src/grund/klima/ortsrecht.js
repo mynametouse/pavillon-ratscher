@@ -4,6 +4,7 @@
 // where it is not known, no hedge and no tree is judged, and a building near the boundary only gets the hint to ask. The numbers: recht.js
 // Advice is [level, key, text, why] as in gb_regeln.js; the keys stay the other garden's, gb_zonen.js and gb_ideen.js know them.
 //   ORTSRECHT.land() → 'HE' | ''      ORTSRECHT.wo() → 'in Hessen' | ''
+//   ORTSRECHT.feld(points, packet) → is there a field, a meadow or a pasture within 4 m of one of them? null: nobody knows what lies next door
 //   hedges      heckenrat({ name, h, mitte, tiefe, eng, P }) → advice | null   mitte: its middle line to the boundary (m), tiefe: how deep it is, eng: along a curve, P: points of it
 //               heckenstufe(h, mitte, tiefe) → 'warn' | 'hint' | 'ok'          heckenplatz(h, tiefe) → how far off its middle has to stand so that nothing is said
 //   buildings   bauabstand() → m      baurat({ name, d, f: facts, lang, dach }) → { rat: advice, anGrenze: m of building at the boundary } | null      baustufe(d, f)
@@ -27,9 +28,8 @@ export const ORTSRECHT = (() => {
   // ---------------- hedges ----------------
   // is there a field beside these places (without them: anywhere beside the plot)? null: nobody knows what lies next door
   const NEBEN = 4; // (a path may run between)
-  function feld(P) {
-    const G = globalThis.GRUNDSTUECK || {},
-      F = G.umgebung && G.umgebung.flaechen;
+  function feld(P, G = globalThis.GRUNDSTUECK || {}) {
+    const F = G.umgebung && G.umgebung.flaechen;
     if (!Array.isArray(F)) return null;
     const Q = P && P.length ? P : G.grenze || [];
     return F.some(
@@ -204,5 +204,5 @@ export const ORTSRECHT = (() => {
       },
     };
   }
-  return { land, wo, heckenrat, heckenstufe, heckenplatz, bauabstand, baurat, baustufe, grenzsumme, genehmigung, pergola, daten }; // prettier-ignore
+  return { land, wo, feld, heckenrat, heckenstufe, heckenplatz, bauabstand, baurat, baustufe, grenzsumme, genehmigung, pergola, daten }; // prettier-ignore
 })();

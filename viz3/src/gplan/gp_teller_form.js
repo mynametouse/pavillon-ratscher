@@ -297,6 +297,8 @@ export const GPTELLER = (() => {
   ART.spinat = ['blatt', { l: 0.05, b: 0.03, c: '#2a5f26', d: '#44813a', rippe: '#9cc06c' }];
   ART.esskastanie = ['kugel', { r: 0.0115, c: '#e2c48c', d: '#c99e5e' }];
   ART.blutpflaume = STEIN(0.012, '#5a1226', '#b0303c', '#6a2a2a');
+  // V56: a fig in quarters, dark outside, red and full of seeds inside
+  ART.feige = ['spalte', { r: 0.021, w: 1.5, haut: '#4a2440', haut2: '#6d3a48', fleisch: '#e9cfae', innen: '#b8404a', hoch: 1.05 }]; // prettier-ignore
   ART['dicke-bohne'] = ['kugel', { r: 0.0075, c: '#8fb35c', d: '#b9d08a' }];
   ART.feuerbohne = ['kugel', { r: 0.007, c: '#7a2a4a', d: '#3a1428' }];
   ART['ewiger-kohl'] = ART.gruenkohl;
@@ -438,6 +440,8 @@ export const GPTELLER = (() => {
     kapuzinerkresse: '#e0701a',
     ringelblume: '#ea9216',
     lavendel: '#6a58a8',
+    basilikum: '#4a9a38', // V56
+    oregano: '#6a8748',
   };
   const gruen = s => GRUEN[s] || GRUEN[Object.keys(GRUEN).find(k => S[s] && S[s].ding === S[k].ding)] || '#3f7f2c';
   function streue(G, M, R, s, n, r, y) {
@@ -615,6 +619,7 @@ export const GPTELLER = (() => {
     'scheibe',
     { r: 0.0245, h: 0.0052, rand: '#bd2414', innen: '#de5334', mitte: '#efb48a', kern: ['#f0c06a', 10] },
   ];
+  ART['flach:radieschen'] = ['scheibe', { r: 0.0165, h: 0.0028, rand: '#cf2a3c', innen: '#f7eeee', mitte: '#fbf6f4' }]; // V56
   F.def('brotscheibe', [0.055, 0.02, 50], (G, M, R, o) => brot(G, M, R, o));
   const HOLZ = lin('#b98549'),
     HOLZ2 = lin('#94622f');

@@ -9,7 +9,7 @@ import { markDirty } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
 import { warmUp } from '../../render/render.js';
 import { GBLAGE } from '../../gbau/gb_lage.js';
-import { NACHHER } from '../tempo/hoch.js';
+import { NACHHER } from '../tempo/an.js';
 import { GRENZREIN } from './grenzlinie_rein.js';
 export const GRENZLINIE = (() => {
   const U = { uBild: { value: new THREE.Vector3(1, 1, 1) }, uTakt: { value: 1 } },

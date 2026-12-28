@@ -30,6 +30,32 @@ test('round a hill they are closed, one inside the other', () => {
     for (const [x, y] of q.P) nah(Math.hypot(x, y), r, 0.05);
   }
 });
+test('a contour line stops at a building and goes on behind it', () => {
+  const haus = [[-4, -3], [4, -3], [4, 3], [-4, 3]], // prettier-ignore
+    alle = L.hoehenlinien(hang, [-10, 10, -10, 10], { schritt: 1, stufe: 0.5 }),
+    Q = L.ohneDach(alle, [haus]);
+  assert.equal(alle.length, 7);
+  assert.equal(Q.length, 10, 'the three that would cross the roof are in two pieces'); // y = -2.5, 0, 2.5
+  const durch = Q.filter(q => Math.abs(q.z) < 0.6).sort((a, b) => a.z - b.z || a.P[0][0] - b.P[0][0]);
+  assert.equal(durch.length, 6);
+  for (const q of durch) {
+    const X = q.P.map(p => p[0]);
+    nah(Math.min(...X.map(Math.abs)), 4.5, 0.01, 'half a metre beside the wall: there is the eaves');
+    nah(Math.max(...X.map(Math.abs)), 10, 0.01);
+  }
+  assert.deepEqual(L.ohneDach(alle, []), alle, 'without buildings nothing changes');
+  // a ring round a hill with a hut on it: a small one is gone, a larger one is whole
+  const berg = L.hoehenlinien((x, y) => 2 - 0.02 * (x * x + y * y), [-9.7, 9.7, -9.7, 9.7], {
+      schritt: 0.5,
+      stufe: 0.5,
+    }),
+    auf = L.ohneDach(berg, [haus]);
+  assert.ok(berg.some(q => q.z === 1.5) && !auf.some(q => q.z === 1.5 && q.zu), 'r = 5 m runs into the corners');
+  assert.ok(
+    auf.some(q => q.z === 1 && q.zu),
+    'r = 7 m does not'
+  );
+});
 test('the step between two lines follows how much the land rises: never a jungle, never nothing', () => {
   for (const [hoch, stufe] of [[0.3, 0.1], [1.2, 0.1], [2.5, 0.25], [6, 0.5], [12, 1], [40, 5]]) assert.equal(L.stufe(hoch), stufe, String(hoch)); // prettier-ignore
 });

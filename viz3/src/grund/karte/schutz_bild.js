@@ -1,12 +1,11 @@
-// ===================== planer: where on the photo a protected area lies (SCHUTZBILD) =====================
+// ===================== planer: where on the photo a protected area or a development plan lies (SCHUTZBILD) =====================
 // „Zum Teil im Überschwemmungsgebiet“ asks for the next word: where? Its edge runs across the photo, dashed as in the garden's plan (welt/schutz.js), and while its box in the panel is open
 // the part that lies in it is hatched in the colour of the box. Where the whole property lies in one there is nothing to show.
 //   const s = SCHUTZBILD.baue(karte, { ort, grenze })     a layer of the map: hang it in before whatever shall lie on top
-//   s.zeige(SCHUTZ.lies(schutz), g => is its box open?)   s.weg()
+//   s.zeige([{ flaechen: as ANTEIL.lies gives them | null: all of it, farbe: 'natur' | 'wasser' | 'plan', offen: hatched? } …])   s.weg()
 import { GRUNDGEO } from '../grund_geo.js';
-import { SCHUTZ } from './schutz.js';
 export const SCHUTZBILD = (() => {
-  const FARBE = { natur: ['#8fe07f', '#2f6b34'], wasser: ['#7cc8ff', '#1f5f96'] }, // [on the photo, on the light map]
+  const FARBE = { natur: ['#8fe07f', '#2f6b34'], wasser: ['#7cc8ff', '#1f5f96'], plan: ['#dcb3ff', '#6d4fa0'] }, // [on the photo, on the light map]
     WEIT = 11; // px from line to line
 
   function baue(karte, { ort, grenze }) {
@@ -60,8 +59,8 @@ export const SCHUTZBILD = (() => {
 
     const schicht = karte.schicht({ male });
     return {
-      zeige(G, offen) {
-        L = G.filter(q => q.flaechen).map(q => ({ ringe: q.flaechen.flatMap(f => [f.umriss, ...f.loecher]).map(welt), farbe: FARBE[SCHUTZ.WASSER.has(q.art) ? 'wasser' : 'natur'], offen: offen(q) })); // prettier-ignore
+      zeige(G) {
+        L = G.map(q => ({ ringe: q.flaechen ? q.flaechen.flatMap(f => [f.umriss, ...f.loecher]).map(welt) : RAND, farbe: FARBE[q.farbe], offen: q.offen })); // prettier-ignore
         schicht.neu();
       },
       weg: () => schicht.weg(),

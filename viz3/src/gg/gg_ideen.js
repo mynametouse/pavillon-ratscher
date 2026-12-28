@@ -5,6 +5,7 @@
 // shelf or asks for an idea: no request, no geometry, no work per frame – only the registration at the frame's queue.
 import { KERN } from '../core/kern.js';
 import { FORTSCHRITT } from '../core/haeppchen.js';
+import { MELDUNG } from '../core/meldung.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { BASE } from '../core/head.js';
@@ -873,9 +874,10 @@ export const GGIDEEN = (() => {
         const vorn = WEG.L.at(-1) === ich;
         if (aus) WEG.L = WEG.L.filter(q => q !== ich);
         if (!vorn) return;
-        if (!aus) WEG.p = p;
-        toast(['Der Garten entsteht …', p.satz].filter(Boolean).join(' '), aus && p.anteil < 1 ? 0 : 1500, p.anteil);
-        for (const k of aus ? [] : document.querySelectorAll('.gg-card.wird')) {
+        if (aus) return MELDUNG.fort();
+        WEG.p = p;
+        MELDUNG.fort(['Der Garten entsteht …', p.satz].filter(Boolean).join(' '), p.anteil);
+        for (const k of document.querySelectorAll('.gg-card.wird')) {
           k.style.setProperty('--fort', p.anteil);
           const s = k.querySelector('small');
           if (s && s.textContent !== p.satz) s.textContent = p.satz;

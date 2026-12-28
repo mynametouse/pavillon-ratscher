@@ -20,7 +20,7 @@ with lib.browser() as b:
     pg.click('[data-entw=A]'); pg.click('[data-akt=teilen]'); pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])'); pg.wait_for_timeout(300); bild(pg, '1-teilen')
     ck('„Garten teilen“ opens the window with link and file over the garden', 'Garten am Hang' in pg.inner_text('dialog[open]') and pg.locator('dialog[open] .gp-knopf').count() == 2, pg.inner_text('dialog[open]'))
     pg.click('dialog[open] [data-tu=link]'); pg.wait_for_selector('.gp-meldung'); bild(pg, '2-kopiert'); link = pg.evaluate('navigator.clipboard.readText()')
-    ck('the link leads to the first page of the planner', link.startswith(f'http://localhost:{port}/planer/#garten=1.') and len(link) < 2500, f'{len(link)} {link[:70]}')
+    ck('the link leads to the first page of the planner', link.startswith(f'http://localhost:{port}/planer/#garten=1.') and len(link) < 3200, f'{len(link)} {link[:70]}') # (2 900 letters since the neighbours have trees, 28.12.2026)
     ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0"), pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-'))"))
     pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); ck('who opens his own link has this garden already', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')); pg.context.close()
 

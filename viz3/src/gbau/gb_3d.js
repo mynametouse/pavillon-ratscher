@@ -1084,6 +1084,26 @@ export const GB3D = (() => {
     GEO.set(key, G);
     return G;
   }
+  // (planer: a page asks for it with window.SITE.kroneRuhig) The crown of a wall runs calmly. It followed every dip like a cloth hung over it; now its foot lies on the
+  // ground as before, its crown on the ground laid calm (GBFORM.ruhig), and over a dip the wall is higher. → (x, y, z): metres to add to what is z above the ground
+  // at (x, y) in the wall's own frame, or null
+  function krone(L) {
+    const A = window.SITE && window.SITE.kroneRuhig ? L.B.foot.achse : null;
+    if (!A || A.P.length < 6) return null;
+    const H = A.P.map(p => ground(...toSite(L.r, p[0], p[1]))),
+      D = GBFORM.ruhig(A.P.map((p, i) => i * A.s), H).map((v, i) => v - H[i]); // prettier-ignore
+    if (Math.max(...D.map(Math.abs)) < 0.02) return null;
+    return (x, y, z) => {
+      if (!(z > 0)) return 0;
+      let j = 0,
+        d = 1e9;
+      for (let i = 0; i < A.P.length; i++) {
+        const q = (A.P[i][0] - x) ** 2 + (A.P[i][1] - y) ** 2;
+        if (q < d) ((d = q), (j = i));
+      }
+      return D[j] * Math.min(1, z / A.h);
+    };
+  }
   // areas lie on the ground: every vertex takes the ground's height at its own place, its height above the ground stays. Their
   // geometry is their own (not shared between two lawns) and is laid anew wherever they are put.
   function drape(L, eben) {
@@ -1106,13 +1126,17 @@ export const GB3D = (() => {
     if (eben != null && lvl > -1e8) lvl = Math.max(lvl, eben);
     L.lvl = lvl;
     L.relief = lvl > -1e8 ? lvl - lo : 0;
-    const merk = GBGRUEN3D.boden(ground); // natur-flaechen: a plant's many corners ask for the same few places
+    const merk = GBGRUEN3D.boden(ground), // natur-flaechen: a plant's many corners ask for the same few places
+      auf = krone(L);
     for (const e of L.own) {
       if (e.m.startsWith('teich_')) {
         GBTEICH3D.lege(L, e, toSite); // natur-flaechen: at its rim on the lawn, further in level
         continue;
       }
-      if (/^(gruen|wiese|pflanze)$/.test(e.m) && GBWIESE3D.lege(L, e, (x, y) => ground(...toSite(r, x, y)) - L.gz))
+      if (
+        /^(gruen|wiese|pflanze)$/.test(e.m) &&
+        GBWIESE3D.lege(L, e, (x, y, z) => ground(...toSite(r, x, y)) - L.gz + (auf ? auf(x, y, z) : 0))
+      )
         continue; // natur-flaechen, natur-stauden: plant by plant
       const p = e.g.attributes.position,
         b = e.base,
@@ -1125,6 +1149,7 @@ export const GB3D = (() => {
           else {
             const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
             p.setY(i, b[i * 3 + 1] + (e.m === 'gruen' ? merk : ground)(q[0], q[1]) - L.gz); // natur-flaechen: merk
+            if (auf) p.setY(i, p.getY(i) + auf(b[i * 3], -b[i * 3 + 2], b[i * 3 + 1]));
           }
         }
       p.needsUpdate = true;

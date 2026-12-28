@@ -9,6 +9,7 @@ import { DATEN } from '../src/grund/daten/daten.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
@@ -69,41 +70,81 @@ function funde(el, karte, paket, o) {
   // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
   let nass = null;
   if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
-  // … and which protected areas it lies in, those of nature first (the federal maps)
+  // … and which protected areas it lies in, those of nature first (the federal maps), and which development plan holds there (its state's service)
   const amtlich = document.createElement('div'),
     gebiet = SCHUTZBILD.baue(karte, paket), // (hung in before the finds: it lies below them)
     offen = {}; // what somebody opened or closed stays so when the waters come
-  let schutz = paket.schutz || null;
-  const liegt = s => ((schutz = s), zeigeSchutz());
+  let schutz = paket.schutz || null,
+    bplan = paket.bplan || null;
+  const liegt = s => ((schutz = s), zeigeAmtliches());
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
+  if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
-    return { ...SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), name: paket.name };
+    return { ...BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), name: paket.name };
   };
-  // on the photo not before its box explains it
-  const zeichne = () => gebiet.zeige(F && !aus ? SCHUTZ.lies(schutz) : [], g => offen[SCHUTZ.WASSER.has(g.art)]);
+  // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
+  let plaene = [],
+    zeigt = null;
+  function zeichne() {
+    const L = SCHUTZ.lies(schutz).filter(g => g.flaechen).map(g => ({ ...g, farbe: SCHUTZ.WASSER.has(g.art) ? 'wasser' : 'natur' })), // prettier-ignore
+      allein = plaene.filter(p => p.vorn).length === 1;
+    for (const g of L) g.offen = offen[g.farbe];
+    for (const p of plaene)
+      if (p === zeigt || (p.vorn && p.flaechen)) L.push({ ...p, farbe: 'plan', offen: offen.plan && (zeigt ? p === zeigt : allein) }); // prettier-ignore
+    gebiet.zeige(F && !aus ? L : []);
+  }
   // one line each beneath „Das habe ich gefunden“, what it means behind it; where nothing may be changed at all it stands open
-  function zeigeSchutz() {
+  function kasten(art, satz, auf, ...absaetze) {
+    const d = document.createElement('details'),
+      s = document.createElement('summary'),
+      b = document.createElement('b');
+    d.className = art;
+    d.open = offen[art] ??= auf;
+    d.ontoggle = () => ((offen[art] = d.open), zeichne());
+    b.textContent = satz;
+    s.append(b);
+    d.append(s, ...absaetze);
+    return d;
+  }
+  function absatz(text, links) {
+    const p = document.createElement('p');
+    p.append(text);
+    links.forEach(({ wort, link }, i) => {
+      const a = document.createElement('a');
+      Object.assign(a, { href: link, target: '_blank', rel: 'noopener', textContent: wort });
+      p.append(i ? '\u00a0· ' : ' ', a);
+    });
+    return p;
+  }
+  function zeigeAmtliches() {
+    const land = paket.ort.bundesland,
+      quelle = Q => {
+        const p = absatz(T('Quelle:'), Q.map(q => ({ wort: `${q.von}, ${q.lizenz}`, link: q.link }))); // prettier-ignore
+        p.className = 'gp-quelle';
+        return p;
+      },
+      K = SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
+      b = BPLAN.zeile(bplan);
+    ((plaene = b ? b.plaene : []), (zeigt = null));
+    if (b) {
+      const liste = plaene.map(p => absatz(p.wort + (p.links.length ? ':' : ''), p.links));
+      if (plaene.length > 1 && plaene.some(p => p.flaechen))
+        plaene.forEach((p, i) => {
+          liste[i].className = 'gp-zeigt';
+          for (const [art, q] of [
+            ['pointerenter', p],
+            ['focusin', p],
+            ['pointerleave', null],
+            ['focusout', null],
+          ])
+            liste[i].addEventListener(art, () => ((zeigt = q), zeichne()));
+        });
+      K.push(kasten('plan', b.satz, false, absatz(b.rat, []), ...liste, quelle([BPLAN.quelle(land)].filter(Boolean))));
+    }
     amtlich.className = 'gp-schutz';
-    amtlich.replaceChildren(
-      ...SCHUTZ.saetze(schutz).map(z => {
-        const d = document.createElement('details'),
-          s = document.createElement('summary'),
-          b = document.createElement('b'),
-          p = document.createElement('p'),
-          a = document.createElement('a');
-        d.open = offen[z.wasser] ??= z.offen;
-        d.ontoggle = () => ((offen[z.wasser] = d.open), zeichne());
-        if (z.wasser) d.className = 'wasser';
-        b.textContent = z.satz;
-        s.append(b);
-        Object.assign(a, { href: z.link, target: '_blank', rel: 'noopener', textContent: z.wort });
-        p.append(z.rat + ' ', a);
-        d.append(s, p);
-        return d;
-      })
-    );
+    amtlich.replaceChildren(...K);
     zeichne();
   }
   async function los(p) {
@@ -154,7 +195,7 @@ function funde(el, karte, paket, o) {
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
     el.querySelector('.gp-fu>header').after(amtlich);
-    zeigeSchutz();
+    zeigeAmtliches();
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore

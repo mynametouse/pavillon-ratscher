@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { patchSV, TEXMAN } from '../../core/assets.js';
 import { DETAIL } from '../../core/detail.js';
+import { STRASSENHAUT } from '../bau/bau_strasse_glsl.js';
 export const BELAGSTOFF = (() => {
   const f = v => v.toFixed(4),
     kachel = (n, k) => f(1 / (((TEXMAN[n] && TEXMAN[n].tile && TEXMAN[n].tile[0]) || 2) * k)),
@@ -18,7 +19,7 @@ float beN( vec2 p ) { vec2 i = floor( p ), u = fract( p ); u = u * u * ( 3.0 - 2
 const mat2 beA = mat2( 0.8, -0.6, 0.6, 0.8 ), beB = mat2( 0.6, 0.8, -0.8, 0.6 );
 // the photo of a layer over its own mean: 1 where it is as light as all of it
 vec3 beKorn( vec2 u, float s, vec2 dx, vec2 dy ) { return textureGrad( tDet, vec3( u, s ), dx, dy ).rgb / max( textureLod( tDet, vec3( 0.5, 0.5, s ), 12.0 ).rgb, vec3( 0.015 ) ); }
-`;
+${STRASSENHAUT('be')}`;
   const FARBE = `{
   vec2 q = vBe.xy; float art = floor( vBe.z + 0.5 ); bool lose = art > 3.5 && art < 8.5, teer = art > 1.5 && art < 2.5;
   float fw = length( fwidth( q ) ), n1 = beN( q * 0.31 + 2.1 ), n2 = beN( beA * q * 1.7 ), n3 = beN( beB * q * 0.07 );
@@ -53,11 +54,12 @@ vec3 beKorn( vec2 u, float s, vec2 dx, vec2 dy ) { return textureGrad( tDet, vec
   if ( lose || teer ) { vec3 g2 = beKorn( u2, s, vec2( - dx.y, dx.x ) * 0.71, vec2( - dy.y, dy.x ) * 0.71 ); g = mix( g, g2, smoothstep( 0.42, 0.6, beN( vBe.xy * 0.9 + 1.7 ) + ( g2.g - g.g ) * 0.2 ) ); }
   float hell = dot( g, vec3( 0.3, 0.59, 0.11 ) );
   hoch = clamp( 0.5 + 0.55 * ( hell - 1.0 ), 0.0, 1.0 );
-  c *= ton * vBeT * mix( vec3( 1.0 ), mix( vec3( hell ), g, 0.6 ), kraft );
+  c *= ton * ( teer ? vec3( 1.0 ) : vBeT ) * mix( vec3( 1.0 ), mix( vec3( hell ), g, 0.6 ), kraft );
   float nahK = 1.0 - smoothstep( 0.004, 0.03, fw );
   beHoe += nahK * ( lose ? 0.007 : 0.0012 ) * kraft * ( hoch - 0.5 );
   // slow patches: washed pale here, damp and dark there
   float gang = teer ? 0.08 : 0.17; c *= mix( 1.0 - gang, 1.0 + gang, 0.45 * n1 + 0.3 * n2 + 0.25 * n3 );
+  if ( teer ) c = beStrasse( c, vBe.xy, vBeT, fw );   // (where on the road one is comes in place of the tone)
   if ( lose ) {
     float saum = art > 5.5 && art < 6.5 ? 0.3 : 0.24, n4 = mix( beN( beB * vBe.xy * 11.0 ), 0.5, smoothstep( 0.03, 0.1, fw ) ), n5 = mix( beN( beA * vBe.xy * 3.9 ), 0.5, smoothstep( 0.08, 0.3, fw ) );
     float rein = vBe.w + ( ( n1 - 0.5 ) * 0.5 + ( n5 - 0.5 ) * 0.42 + ( n4 - 0.5 ) * 0.2 ) * saum, duenn = 1.0 - smoothstep( 0.0, saum, rein );
@@ -82,7 +84,7 @@ vec3 beKorn( vec2 u, float s, vec2 dx, vec2 dy ) { return textureGrad( tDet, vec
     M.polygonOffsetFactor = -1.5;
     M.polygonOffsetUnits = -3;
     M.onBeforeCompile = sh => {
-      sh.uniforms.tDet = DETAIL.U || { value: DETAIL.tex }; // (U: the photos come after the first picture, grund/tempo)
+      sh.uniforms.tDet = DETAIL.U; // (U: the photos come after the first picture, grund/tempo)
       sh.vertexShader = 'attribute vec4 aBe; attribute vec3 aBeT; varying vec4 vBe; varying vec3 vBeT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBe = aBe; vBeT = aBeT;'); // prettier-ignore
       sh.fragmentShader = KOPF + sh.fragmentShader.replace('#include <map_fragment>', FARBE).replace('#include <normal_fragment_maps>', LAGE); // prettier-ignore
     };

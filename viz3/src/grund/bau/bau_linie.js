@@ -153,7 +153,7 @@ export const BAULINIE = (() => {
       for (let i = 0; i < n; i++) {
         const x = p.pos[i * 3],
           y = p.pos[i * 3 + 1];
-        t.pos.push(x, y, p.pos[i * 3 + 2] + z(x, y));
+        t.pos.push(x, y, p.pos[i * 3 + 2] + z(x, y, p.pos[i * 3 + 2]));
         t.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]);
         t.uv.push(p.uv[i * 2], p.uv[i * 2 + 1] + dv);
         t.col.push(p.c[i * 3] * f[0], p.c[i * 3 + 1] * f[1], p.c[i * 3 + 2] * f[2]);
@@ -210,10 +210,18 @@ export const BAULINIE = (() => {
   function mauer(N, d, Z, P, H, tor) {
     const K = werkbank(),
       z = T.mauergrund(P, Z.breite, H.hoehe),
+      // where somebody has dug before a wall of today its crown stays where it was and the wall reaches down to the ground of now (it hung over the hole like a cloth)
+      z0 = H.vorher && T.mauergrund(P, Z.breite, H.vorher),
+      auf = z0
+        ? (x, y, v) => {
+            const g = z(x, y);
+            return g + Math.max(0, z0(x, y) - g) * Math.min(1, Math.max(0, v / Z.hoehe));
+          }
+        : z,
       o = { mauer: Z.form, stein: Z.stein, wuchs: lang(d.linie) > 14 ? 'ohne' : 'etwas', h: Z.hoehe, f: { p: P, b: Z.breite } }; // prettier-ignore
     if (tor) Object.assign(o, { tor: tor[0], torw: tor[1] });
     GBLINIE.SORTEN.klein['mauer-frei'](K, {}, o, {});
-    hinein(N, K.P, m => (m === 'ln_stein' ? ['linie-stein'] : m === 'ln_laub:ef' ? ['linie-blatt:ef'] : null), z);
+    hinein(N, K.P, m => (m === 'ln_stein' ? ['linie-stein'] : m === 'ln_laub:ef' ? ['linie-blatt:ef'] : null), auf);
   }
 
   // ---------------------------------------------------------------- how much a property can bear ----------------------------------------------------------------

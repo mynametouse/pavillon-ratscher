@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_hoehen.py` (gemessene Bäume), `planer_karte_bplan.py` (Bebauungspläne), `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -32,11 +32,12 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
-| `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand |
+| `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand. `liste(quellen)`: alle Quellen eines Gartens, je Geber eine Zeile |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
 | `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
 | `welt/luftboden.js` | `LUFTBODEN`: das Foto als Boden rund ums Grundstück, 240 m und mehr, von selbst, sobald der Garten steht. Schalter und Quelle in der Zeile am unteren Rand (`#geoattr`), gemerkt unter `gp-umland` |
+| `welt/quellen.js` | `QUELLENTAFEL`: der Knopf „Quellen“ in dieser Zeile und die Tafel dahinter. Sie nennt jeden, dessen Daten im Garten stecken (Paket, Foto der Umgebung, weite Landschaft), mit Lizenz, Stand und Link. Das verlangen CC BY, dl-de/by und ODbL. Wer eine neue Quelle nutzt, trägt sie mit `{ was, von, lizenz, stand, link }` in `paket.quellen` ein, dann steht sie dort von selbst |
 | `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
 | `welt/luftbild_rein.js` | `LUFTREIN`: Dunst heraus (`dunst`), **Winterfotos werden Sommer** (`winter`, `sommer`): Berlin, Niedersachsen und andere fliegen im März, der Rasen ist dann Stroh, der Waldboden braun. Was wächst, wirft wenig Blau zurück, Stein so viel wie vom Rest (gemessen an neun Ländern): das eine wird grün, das andere bleibt. Eine trockene Wiese im Juni bleibt Stroh, nur eben grün genug, um als Wiese zu gelten. `stein` sagt `welt/wuchs.js`, wo keine Blumen stehen. Der Quellenvermerk nennt „Farben angepasst“ (verlangen CC BY und dl-de/by). „Vergleichen: Luftbild“ zeigt das Foto unverändert |
 | `welt/luftbild_rein.js` | `LUFTREIN`: rein; welches Stück, was darüber gezeichnet wird, wie hell das Foto sein soll, wo es zählt |
@@ -92,6 +93,7 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 - `ab`: dort steht das Wasser mindestens so hoch, in Metern: 0,1 · 0,3 · 0,5 · 1 · 2 · 4. Das Tiefere liegt im Flacheren; **alles Nasse** sind also die Einträge mit `ab === 0.1`.
 - `umriss`: Meter wie die Grenze, gegen den Uhrzeigersinn, nicht geschlossen, bis 5 m jenseits der Grenze. `loecher` nur, wo mindestens 4 m² darin trocken bleiben.
 - Leere Liste: gefragt, nirgends mehr als 10 cm. Kein Feld: nicht bekannt (Bayern, Baden-Württemberg, Ausland, Dienst aus, älterer Garten). Beides ist nicht dasselbe.
+- Der Entwurfs-Motor liest das Feld seit dem 28.12. selbst (`grund/grund_ideen.js` gibt `nass` und `schutz` weiter, `entwurf/entwurf_lage.js` macht `L.nass`, `L.steht` und die Befunde daraus).
 - Für Entwürfe: Teich, Mulde, Sumpfbeet gern in `ab: 0.1` und tiefer; Terrasse nicht in `ab: 0.3`, Hütte, Strom und Kompost nicht in `ab: 0.1`. So denkt auch der Berater. Wer viele Orte prüft, nimmt `NASS.raster(paket.nass.flaechen)` und `STARKREGEN.tiefe(K, x, y)` → 0 … 6.
 - An vier Parks gemessen: 98,6 bis 99,9 % der Stellen behalten ihre Tiefe, 0,1 bis 0,9 kB gepackt im Link, 10 bis 40 ms.
 
@@ -104,6 +106,7 @@ Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundst�
 | `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
 | `karte/bundwasser.js` `BUNDWASSER` | Überschwemmungs-, Wasserschutz- und Heilquellenschutzgebiete von der BfG, als Raster über dem Grundstück |
 | `karte/schutz.js` `SCHUTZ` | holt die Gebiete aus beiden Karten, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/anteil.js` `ANTEIL` | welcher Teil des Grundstücks in einer Fläche liegt: Raster und Anteil; `stueck` schneidet einen genau bekannten Umriss zu, `wo` macht aus dem Raster Flächen mit geraden Kanten |
 | `karte/schutz_bild.js` `SCHUTZBILD` | Schicht auf der Karte in Schritt 3: die Linie, und schraffiert, was dazugehört, solange der Text dazu offen ist |
 | `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
 | `welt/schutz.js` `SCHUTZWELT` | hängt beides in den 3D-Garten |
@@ -132,6 +135,37 @@ paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', an
 ```
 
 `art`: `nsg np br nd glb lsg ffh spa usg wsg hqs`, das Strengste zuerst; `SCHUTZ.WASSER` sind die drei letzten, die gehören der Wasserbehörde. `fehlt`: Arten, von denen hier niemand etwas wusste (fehlt das Feld selbst, gilt `SCHUTZ.fehlt(land)`). `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
+
+## Bebauungsplan: gilt einer, und wo steht er?
+
+Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird. Bisher in Berlin und Mecklenburg-Vorpommern.
+
+| Datei | Was |
+|---|---|
+| `karte/bplan.js` `BPLAN` | fragt den Dienst des Landes (`DIENST`: ein Eintrag je Land), Feld fürs Paket, Worte und Links |
+| `welt/schutz_rein.js` `SCHUTZREIN.plan` | der eine Hinweis des Beraters |
+| `welt/schutz.js`, `karte/schutz_bild.js` | Linie im Plan, Linie und Schraffur auf dem Foto, zusammen mit den Schutzgebieten |
+
+| Land | Dienst | Lizenz | Link führt zu |
+|---|---|---|---|
+| BE | `gdi.berlin.de/services/wfs/bplan`, `b_bp_fs` (2.852 geltende), `a_bp_iv` (1.198 in Arbeit) | dl-de/zero-2-0 | Plan und Begründung als PDF |
+| MV | `www.geodaten-mv.de/dienste/bauleitplan_wfs`, `sm:B_Plan_wfs` | dl-de/by-2-0, „Land Mecklenburg-Vorpommern“ | Seite des Plans im Bauportal |
+
+- **Nur der Umriss ist bekannt.** Was der Plan festlegt, steht in keinem Dienst. Darum heißt es überall „kann festlegen“ und „steht im Plan“, nie, was gebaut werden darf. Der Platz-Finder färbt deshalb auch nichts (der Hinweis kommt ohne Ort genauso).
+- **Welche:** höchstens vier. Erst die, die gelten, der mit dem größten Teil des Grundstücks zuerst, dann die in Arbeit (solange einer entsteht, kann das Bauamt Vorhaben zurückstellen, § 15 BauGB). In Arbeit zählt nur, was in den letzten 15 Jahren begonnen wurde: In Berlin sind 697 von 1.198 älter, die ältesten von 1965. Aufgehobene (MV: `rechtsstand` ab 5000) bleiben weg. Auch Satzungen nach §§ 34 und 35 BauGB stehen in der Liste von MV, sie haben eigene Sätze.
+- **Mehrere Pläne:** Die Liste nennt jeden. Zeigt die Maus auf einen, ist auf dem Foto schraffiert, wo er gilt.
+- **Genau:** Der Umriss kommt als Linie, nicht als Raster. Am Mauerpark in Berlin liegt sie auf dem Foto genau am Rand des Wegs.
+- **Dauer:** 0,7 bis 1,2 s je Grundstück (28.12.2026).
+- **Namen in MV** sind zusammengesetzt aus Gemeinde, Nummer und Name, manches doppelt; `lies` räumt auf.
+- **Die anderen Länder** stehen unter [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Kommt eines dazu: Eintrag in `DIENST`, die Rechner der Links in `AMT` (andere Links wirft `lies` weg, eine Datei kann von Fremden kommen).
+
+### Im Paket: `bplan`
+
+```js
+paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2023, anteil: 0.34, flaechen: [{ umriss: [[x, y], …] }], plan: 'https://…pdf', gruende: 'https://…pdf' }, { art: '', nr: '4-61', jahr: 2024, neu: true, anteil: 1 }] };
+```
+
+`art`: `voll`, `einfach` (regelt nur einen Teil), `vorhaben`, `innen`, `aussen`, `vorschrift`, leer: nicht genannt. `neu`: in Arbeit, `jahr` ist dann das Jahr des Beginns. `flaechen` nur, wenn `anteil` unter 1 liegt. Leere Liste: gefragt, keiner bekannt. Kein Feld: Das Land hat keinen solchen Dienst, oder er hat nicht geantwortet. Lesen immer über `BPLAN.lies`.
 
 ## Bäume, Hecken und Schuppen: amtliche Höhen
 
@@ -232,7 +266,7 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 | Bebauungspläne SH | `service.gdi-sh.de/WFS_SH_PLANUNG` (XPlanung) | dl-de/by-2-0, „© GDI-SH“ |
 | Bebauungspläne HH, HB, ST | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `api.hamburg.de/datasets/v1/bebauungsplaene`; `geodienste.bremen.de/wms_bebauungsplaene_hb` (und wohl `wfs_…`); `geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU` | HH dl-de/by-2-0, HB CC BY 4.0, ST steht in der Antwort |
 
-SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. BE und MV antworten überall, sie sind im Planer (Abschnitt „Bebauungsplan“).
+SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. BE und MV antworten überall, sie sind im Planer: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
 
 ## Fallen
 
