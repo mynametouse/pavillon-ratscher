@@ -15,14 +15,16 @@ AN = "GG.werkzeugAn('%s')"
 DA = {
     'haus': "GG.sel && GG.sel.art === 'heute' && document.querySelectorAll('#ggeig [data-hw=wandfarbe]').length > 5 && !GGANSICHT.fliegt", 'heute': FACH % 'Heute', 'gaerten': FACH % 'Gärten', 'wuensche': "!!document.querySelector('.entw') && document.querySelector('.entw').getClientRects().length > 0", 'ecken': FACH % 'Ecken',
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
-    'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
+    'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
+    'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
     'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
     'messen': AN % 'messen', 'hoehenlinien': AN % 'hoehenlinien', 'sonne': AN % 'sonne', 'hinweise': "GG.fenster === 'hinweise'",
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',
 }
+ALLE = len(DA) + 4 # (four begin on the map, in a garden of one’s own)
 # words of buttons that come only after the click the sentence asks for
-SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren']}
+SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig']} # (these two stand in the field itself)
 STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = b.getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), t = document.querySelector('#gpalles p').innerText;
   const sicht = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const text = [...document.querySelectorAll('body *')].filter(e => !e.closest('#gpalles,script,style') && sicht(e) && !e.children.length).map(e => e.textContent).join('\\n') + [...document.querySelectorAll('button,a,summary,h4')].filter(e => !e.closest('#gpalles') && sicht(e)).map(e => e.innerText).join('\\n');
@@ -38,17 +40,18 @@ with lib.browser() as b:
     pg.goto(f'http://localhost:{port}/planer/', wait_until='load'); pg.get_by_role('link', name='Was alles geht').click(); pg.wait_for_url('**/planer/alles.html'); pg.wait_for_selector('.ga-gruppe a'); ck('one click from the first page leads here', True)
     Z = E("""() => ({ n: document.querySelectorAll('.ga-gruppe a').length, breit: document.documentElement.scrollWidth, haken: document.querySelectorAll('.ga-gruppe a [class*=da], .ga-gruppe a.da').length,
       leer: [...document.querySelectorAll('.ga-gruppe a')].filter(a => a.innerText.trim().split('\\n').length < 2 || !a.querySelector('.ga-bild svg *')).length, neu: document.querySelector('.ga-gruppe a').getAttribute('href') })""")
-    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 34 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
+    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == ALLE and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
     fremd = E("/Ratscher|Falko/.test(document.body.innerText)"); p2 = ctx.new_page(); p2.goto(f'http://localhost:{port}/planer/alles.html', wait_until='load'); p2.evaluate("localStorage.setItem('gp-von', 'ratscher')"); p2.reload(wait_until='load')  # (grund/ablage/zurueck.js)
     p2.wait_for_selector('.ga-gruppe a'); R = p2.evaluate("(() => { const a = document.querySelector('.ga-gruppe a[data-id=ratscher]'); localStorage.removeItem('gp-von'); return [document.querySelectorAll('.ga-gruppe a').length, a && a.getAttribute('href')]; })()"); p2.close()
-    ck('the garden at the main address is named only to whoever came from there', not fremd and R == [35, './'], json.dumps([fremd, R]))
+    ck('the garden at the main address is named only to whoever came from there', not fremd and R == [ALLE + 1, './'], json.dumps([fremd, R]))
     pg.screenshot(path=os.path.join(OUT, 'seite.png'), full_page=True)
     IDS = list(DA); pg.click(f'[data-id={IDS[0]}]'); pg.wait_for_url('**/garten.html*', timeout=60000)
     for i, id in enumerate(IDS):
         pg.wait_for_function(f"window.ALLES3D && ALLES3D.stand.id === '{id}' && ALLES3D.stand.offen", timeout=180000)
         # (from here on nothing is drawn any more: this is about what opens, and a machine without a graphics card spends a second on every picture)
         if i == 0: lib.page_shot(pg, OUT, 'garten'); E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
-        try: pg.wait_for_function(DA[id], timeout=8000); da = True
+        # (the contour lines, say, fly to the view from above first: on a slow machine that takes its time)
+        try: pg.wait_for_function(DA[id], timeout=60000); da = True
         except Exception: da = False
         S = E(STAND); viel = [w for w in S['fehlt'] if w not in SPAETER.get(id, [])]
         ck(f'{id}: open, alone, said in words that stand on the screen', da and len(S['offen']) <= 1 and not viel and S['unten'] == 0 and S['wo'] == id, json.dumps({k: S[k] for k in ('offen', 'fehlt', 'satz', 'unten', 'wo', 'dinge')}, ensure_ascii=False))
@@ -58,7 +61,7 @@ with lib.browser() as b:
         if id == IDS[-1]: ck('the last one says so', S['wort'] == 'Fertig', S['wort'])
         pg.mouse.click(S['x'], S['y'])
     ck('one empty draft to set things in and one planned garden were enough', S['entwuerfe'] <= 2 and S['dinge'] >= 15, json.dumps([S['entwuerfe'], S['dinge']]))
-    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von 34 angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
-    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == ['31 von 34 angesehen', 31], json.dumps(Z))
+    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von \\d+ angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
+    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == [f'{len(IDS)} von {ALLE} angesehen', len(IDS)], json.dumps(Z))
 ck.errors(errs)
 ck.done()

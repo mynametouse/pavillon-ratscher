@@ -23,6 +23,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBHINWEIS } from '../gbau/gb_hinweis_rein.js'; // V48
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBEINKAUF } from '../gbau/gb_einkauf.js'; // planer-pruefer
 import { GBBLATT } from '../gbau/gb_blatt.js'; // planer-pruefer
@@ -668,7 +669,7 @@ export const GG = (() => {
     const L = [];
     for (const w of GBAU.warnings || [])
       if (w.lvl === 'warn' || w.lvl === 'hint')
-        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', art: 'bau', id: w.id || 0 });
+        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', link: w.link, art: 'bau', id: w.id || 0 });
     for (const w of GPLAN.warnings || [])
       if (w.level === 'warn' || w.level === 'hint')
         L.push({
@@ -1175,7 +1176,7 @@ export const GG = (() => {
                 g.L.length > 1
                   ? `<b>${wort}</b> ${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
                   : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen"><b>${wort}</b> ${esc(g.kopf)}</button>`;
-            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
+            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${GBREGELN.mehr(g)}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
           }).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
@@ -1185,8 +1186,8 @@ export const GG = (() => {
         its = GBAU.state.items,
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + (GBLISTE.eigenes(S) ? eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : eur(S.alles) + (S.m3 >= 0.05 ? ' · ' + de(S.m3) + ' m³ Schnittholz' : '')) : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
-      // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
-      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
+      // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first; the new one (gg/gg_papier.js) has something for an empty garden, too: a sheet to draw into
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np || (window.GGPAPIER && document.documentElement.dataset.look === 'ruhig') ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4>';

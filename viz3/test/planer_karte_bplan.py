@@ -1,16 +1,19 @@
 # which development plan holds for a property (grund/karte/bplan.js), as the third step says it: a made-up property in a public park in Berlin, made-up plans out of planer_karte_muster.py
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_bplan
-import sys, os, re, base64
+import sys, os, re, json, base64, datetime, pathlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'zwei', 'fehlt', 'woanders']
+port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'zwei', 'fehlt', 'woanders', 'stadt', 'englisch']
 OUT = lib.out('planer_karte_bplan'); ck = lib.Checks('planer_karte_bplan'); errs = []
 def bild(pg, name): foto(pg, OUT, name)
-def schritt3(b, aus=(), lat=52.4856, lon=13.328):
+# (the English page with the words this package hands over; the main thread takes them into the tables)
+WORTE = json.loads((pathlib.Path(__file__).resolve().parents[1] / 'extra/planer-karte/en.json').read_text(encoding='utf8'))
+def schritt3(b, aus=(), lat=52.4856, lon=13.328, en=False):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); G = M.route(ctx, aus); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300]))
-    pg.goto(f'http://localhost:{port}/planer/neu.html#ort={lat},{lon},18.8'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig()', timeout=20000)
-    pg.evaluate("o => PLANER.grenze.setze({ P: [[-15, -20], [15, -20], [15, 20], [-15, 20]], zu: true, S: [], hand: true, o })", {'lat': lat, 'lon': lon}); pg.get_by_role('button', name='Das ist mein Grundstück').click()
+    if en: ctx.route('**/sprache/en-klein-*.json', lambda r: r.fulfill(json={**r.fetch().json(), **WORTE}))
+    pg.goto(f'http://localhost:{port}/planer/neu.html{"?sprache=en" if en else ""}#ort={lat},{lon},18.8'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig()', timeout=20000)
+    pg.evaluate("o => PLANER.grenze.setze({ P: [[-15, -20], [15, -20], [15, 20], [-15, 20]], zu: true, S: [], hand: true, o })", {'lat': lat, 'lon': lon}); pg.get_by_role('button', name='This is my plot' if en else 'Das ist mein Grundstück').click()
     pg.wait_for_function('PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_timeout(400); return ctx, pg, G
 LILA = """async b => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), g = new OffscreenCanvas(i.width, i.height).getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data;
   let n = 0; for (let k = 0; k < d.length; k += 4) n += d[k] > d[k + 1] + 15 && d[k + 2] > d[k + 1] + 15; return n / (d.length / 4); }"""
@@ -46,4 +49,15 @@ with lib.browser() as b:
         ctx, pg, G = schritt3(b, aus=('bplan',)); ck('the service is down: no word about it, and the step goes on', pg.locator('.gp-schutz .plan').count() == 0 and pg.get_by_role('button', name='Passt so, in 3D öffnen').is_enabled() and any(a == 'bplan' for a, _ in G)); G.los(); ctx.close()
     if 'woanders' in nur:
         ctx, pg, G = schritt3(b, lat=50.9836, lon=11.0276); ck('a state without such a service is not asked', not any(a == 'bplan' for a, _ in G) and pg.locator('.gp-schutz .plan').count() == 0, [a for a, _ in G]); G.los(); ctx.close()
+    if 'stadt' in nur:
+        # North Rhine-Westphalia: its towns keep their plans themselves, on machines the planner does not know
+        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); z = pg.locator('.gp-schutz .plan'); z.wait_for(timeout=20000); z.locator('summary').click(); pg.wait_for_timeout(250); bild(pg, '5-stadt'); t = z.inner_text().replace('\u00a0', ' '); F = [u for a, u in G if a == 'bplan']
+        ck('a list whose plans lie with the towns: asked once, the plan by its number and its name', len(F) == 1 and t.startswith('Zum Teil im Bebauungsplan 67 „Musterstraße“') and re.search(r'Etwa 3[78] % deines', t), [t, F])
+        L = z.locator('a').evaluate_all('A => A.map(a => [a.textContent, a.href])'); ck('… beside the link stands where it leads, once', L[:2] == [['Plan ansehen', M.STADT + '.pdf'], ['Text zum Plan', M.STADT + '_Text.pdf']] and 'gilt seit 1965: Plan ansehen (stadt-muster.de) · Text zum Plan' in t and t.count('stadt-muster.de') == 1, [t, L])
+        d = datetime.date.today(); ck('… whose list it is, with the day it was asked', f'Quelle: Land NRW, {d.day}.{d.month}.{d.year}, dl-de/by-2-0' in t and L[-1][1].startswith('https://ogc-api.nrw.de/'), t); G.los(); ctx.close()
+    if 'englisch' in nur:
+        # the boxes about protected areas and plans on the English page: every sentence has its English, the name of a plan with its number and the authorities, too
+        for wo, lat, lon, von in (('plan', 52.4856, 13.328, 'Geoportal Berlin / development plans, '), ('natur', 50.9836, 11.0276, 'Federal Agency for Nature Conservation (BfN) (data modified), ')):
+            ctx, pg, G = schritt3(b, lat=lat, lon=lon, en=True); z = pg.locator('.gp-schutz .' + wo); z.wait_for(timeout=20000); z.evaluate('d => (d.open = true)'); pg.wait_for_timeout(300); bild(pg, '4-englisch-' + wo); t = z.inner_text(); L = z.locator('.gp-quelle').all_inner_texts()
+            ck(f'in English ({wo}): whose map it is, and what has been done to it', len(L) == 1 and L[0].startswith('Source: ' + von) and 'bearbeitet' not in t, t); ck('… and not one sentence waits for its English', not pg.evaluate('[...SPRACHE.offen]'), pg.evaluate('[...SPRACHE.offen]')); G.los(); ctx.close()
 ck.errors(errs); ck.done()

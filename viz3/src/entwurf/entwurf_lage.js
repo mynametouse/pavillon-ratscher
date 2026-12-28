@@ -6,9 +6,13 @@
 //   ENTLAGE.lies(site, info)   → L   site.nass: where water stands after a cloudburst (docs/planer/karte.md)   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
 //     L.R the grid, masks L.innen .bau .hart .wasser .stamm (trunks, walls, hedges, fences) .linie (of these all but the trunks) .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
 //     L.gebiet 1 before the garden door, 2 behind the house, 3 left, 4 right of it     L.vorn the one with the gate (0: the gate lies in the garden itself)
+//     L.klein the small things of today: [{ name, P, G (in the grid), K its box there, tisch }]
+//     L.relief how high and how steep every cell lies (entwurf_relief.js), null on level ground
+//     L.erde { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph, nass, stein, kalk } the soil, {} where nobody knows it     L.schutz the protected areas the plot lies in [{ art, name, anteil }]
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
+import { ENTRELIEF } from './entwurf_relief.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTLAGE = (() => {
   const RAD = Math.PI / 180,
@@ -344,10 +348,30 @@ export const ENTLAGE = (() => {
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
     const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: null, laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+    // the land itself: how it lies, what it is made of, what protects it
+    L.relief = ENTRELIEF.lies(site, R, innen, lat);
+    L.erde = site.erde || (site.ort && site.ort.boden) || {};
+    L.schutz = (site.schutz && site.schutz.gebiete) || [];
     // where water stands at times: beside a brook, and where somebody says so
     const bachD =
         site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
       bachN = bachD ? (site.bach.w || 1) / 2 + (site.bach.wet ?? 6) : 0;
+    // what lies on the other side of running water, where nobody gets to without a bridge: it stays as it is, and nothing is planned there (on a plot in the middle of a valley the larger side is the garden)
+    L.drueben = null;
+    if (bachD) {
+      const land = leer().map((_, k) => (innen[k] && !bau[k] ? 1 : 0)),
+        mit = R.teile(land),
+        ohne = R.teile(land.map((x, k) => (x && !wasser[k] ? 1 : 0))),
+        zahl = new Map();
+      for (let k = 0; k < R.n; k++) if (ohne.nr[k] >= 0) zahl.set(ohne.nr[k], (zahl.get(ohne.nr[k]) || 0) + (gebiet[k] === 1 && dH[k] < 14 ? 6 : 1)); // prettier-ignore
+      const haupt = [...zahl].sort((a, b) => b[1] - a[1])[0],
+        k0 = haupt ? ohne.nr.indexOf(haupt[0]) : -1,
+        D = leer();
+      let n = 0;
+      for (let k = 0; k < R.n; k++) if (k0 >= 0 && ohne.nr[k] >= 0 && ohne.nr[k] !== haupt[0] && mit.nr[k] === mit.nr[k0]) n += D[k] = 1; // prettier-ignore
+      if (n * q * q > 4) L.drueben = D;
+      if (L.drueben) for (let k = 0; k < R.n; k++) if (D[k]) frei[k] = 0;
+    }
     // … and after a cloudburst: so deep, or said by somebody, that no room is laid there (L.steht) – unless half the garden is like that: then there is nothing to dodge.
     // L.regen, for the findings: how much of the garden the map shows under water, and how deep
     const N = tiefe();
@@ -394,6 +418,13 @@ export const ENTLAGE = (() => {
     // … and the garden door of the house itself, where it is on another side than the garden
     const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
+    // the small things of today – a table, a fire pit, a bench (site.klein: [{ key, name, P }]): lawn and paving may lie under one, nothing is put on it
+    L.klein = (site.klein || [])
+      .filter(q => q.P && q.P.length > 2)
+      .map(q => {
+        const G = q.P.map(p => R.lok(p[0], p[1]));
+        return { ...q, G, K: GBFORM.kasten(G), tisch: /^(Tisch|Gartentisch)\b/.test(q.name || '') };
+      });
     L.befund = befund(L);
     return L;
   }
@@ -531,7 +562,35 @@ export const ENTLAGE = (() => {
         'Dort kommt kein Sitzplatz hin, keine Hütte und kein Gemüse. Ein Teich oder ein Regengarten passt.',
         { m2: z(L.regen.m2), cm: z(L.regen.tief * 100) }
       );
-    const fluss = ((L.site.schutz || {}).gebiete || []).find(g => g.art === 'usg');
+    // the soil, as far as somebody knows it: what grows in it by itself, and what it asks of whoever builds
+    const E = L.erde || {},
+      ERDE = {
+        sand: ['Der Boden ist sandig.', 'Er ist leicht und schnell trocken: Lavendel, Gräser und Steppenpflanzen wachsen von allein, Gemüse braucht Kompost und Wasser.'], // prettier-ignore
+        lehm: ['Der Boden ist lehmig.', 'Damit wächst fast alles, auch mit wenig Dünger.'],
+        schluff: [
+          'Der Boden ist lehmig und fein.',
+          'Damit wächst fast alles. Nicht betreten, wenn er nass ist, sonst wird er hart.',
+        ],
+        ton: ['Der Boden ist schwer und tonig.', 'Er hält Wasser und Nährstoffe fest und trocknet im Frühjahr spät: kräftige Stauden und Obst statt Lavendel und Steingarten.'], // prettier-ignore
+        moor: ['Der Boden ist moorig, sauer und weich.', 'Birken, Weiden, Heidelbeeren und Rhododendren fühlen sich hier wohl. Für Mauern und Hütten vorher den Untergrund prüfen lassen.'], // prettier-ignore
+      }[E.art];
+    if (ERDE) sag('boden', ...ERDE);
+    if (E.stein) sag('stein', 'Der Boden ist steinig.', 'Kräuter und Steingartenpflanzen passen gut, Bäume brauchen ein großes Pflanzloch. Aus den Steinen lässt sich eine Trockenmauer setzen.'); // prettier-ignore
+    if (E.nass)
+      sag(
+        'grundwasser',
+        E.nass === 'stau' ? 'Nach Regen steht das Wasser hier lange im Boden.' : 'Das Grundwasser steht hier hoch.',
+        'Obst und Kräuter kommen auf die höheren Stellen oder in Hochbeete. Erlen, Weiden und Uferstauden mögen es so.'
+      );
+    // where nature or drinking water is protected somebody else has a say
+    const G = (L.site.schutz || {}).gebiete || [],
+      streng = G.find(g => ['nsg', 'np', 'br', 'nd', 'glb'].includes(g.art)),
+      weich = G.find(g => ['lsg', 'ffh', 'spa'].includes(g.art)),
+      trink = G.find(g => ['wsg', 'hqs'].includes(g.art));
+    if (streng) sag('schutz', 'Hier ist Natur streng geschützt.', 'Fast jede Veränderung braucht eine Erlaubnis. Frag zuerst bei der Naturschutzbehörde.'); // prettier-ignore
+    else if (weich) sag('schutz', 'Hier ist die Landschaft geschützt.', 'Hütten, Mauern, Teiche und Erdarbeiten brauchen oft eine Erlaubnis der Naturschutzbehörde.'); // prettier-ignore
+    if (trink) sag('trinkwasser', 'Hier wird Trinkwasser geschützt.', 'Sparsam düngen, nichts spritzen, und vor einem Brunnen oder tiefen Erdarbeiten bei der Wasserbehörde fragen.'); // prettier-ignore
+    const fluss = G.find(g => g.art === 'usg');
     if (fluss)
       sag(
         'fluss',

@@ -12,7 +12,6 @@ garten_teich
 garten_korn
 garten_bilder
 garten_listen
-garten_ideen_regal
 garten_richtig
 garten_bestand
 garten_heute

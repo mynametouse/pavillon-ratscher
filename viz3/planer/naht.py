@@ -210,7 +210,7 @@ for (const [k, v] of Object.entries({
         ('la = LAT * D2R;', 'la = hier().lat * D2R;'),
         ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
     ],
-    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
+    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort, kleingarten: o.site.kleingarten });')],
     # … and so do the two pictures of the smallest things (seen from less than three metres)
     'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
     # the walking figure comes when the garden stands there, too
@@ -282,16 +282,8 @@ for (const [k, v] of Object.entries({
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
         ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
         # which of the other garden's buildings may give way, and its pavilion
-        ('      `<div class="gg-row gg-ideen-bestand"', '      falt(\n        \'ideen:eigen\',', ''),
+        ('      `<div class="gg-row gg-ideen-bestand"', '      (R.status ? `<p class="gg-note gg-ideen-status">', ''),
         ('    out.push(pavillon());\n', ''),
-        # (price and lights a line each, as the gardens drawn for this plot have them)
-        ('    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`,', '    zeile: `${eur(c.idee.kosten.alles)}\\n${GBIDBLICK.lichter(c.idee)} Lichter`,'),
-    ],
-    'gg/gg_fertig.js': [
-        # (what a garden costs is said once it has been drawn for this plot)
-        ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
-        # (price and lights a line each, as the gardens drawn for this plot have them)
-        ('    return `${eur(preis)} · ${licht} Lichter`;\n', '    return `${eur(preis)}\\n${licht} Lichter`;\n'),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),

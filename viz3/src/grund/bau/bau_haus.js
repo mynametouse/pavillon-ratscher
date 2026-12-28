@@ -128,11 +128,12 @@ export const BAUHAUS = (() => {
     return E.O.filter(o => o.art in TUER)
       .sort((a, b) => TUER[a.art] - TUER[b.art] || (b.wand === E.haustuer) - (a.wand === E.haustuer) || a.z0 - b.z0)
       .map(o => {
-        // (where steps lead down: the place where one arrives counts, `weit` metres before the wall)
+        // (where steps lead down: the place where one arrives counts, `weit` metres before the wall; the door itself is at `an`, for a flight runs along the wall)
         const F = o.fuss,
           w = E.W[o.wand],
           q = { ...stelle(E, o), z: z0 + o.z0, art: o.art };
-        return F ? { ...q, x: w.a[0] + w.d[0] * F.t, y: w.a[1] + w.d[1] * F.t, z: z0 + F.z, weit: F.weit } : q;
+        if (o.balkon) q.balkon = true; // (nobody goes into the garden there)
+        return F ? { ...q, an: [q.x, q.y], x: w.a[0] + w.d[0] * F.t, y: w.a[1] + w.d[1] * F.t, z: z0 + F.z, weit: F.weit } : q; // prettier-ignore
       });
   }
   // where light falls out in the evening: the lit openings low enough to reach the ground, and the front doors, whose panes always shine. unten, oben: sill and lintel over the
