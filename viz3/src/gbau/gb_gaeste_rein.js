@@ -18,6 +18,8 @@ import { GBGAPROG as PR } from './gb_gaeste_programm.js';
 export const GBGAESTE = (() => {
   const NAH = 0.46, // two people never closer than this …
     ENG = 0.33, // … but when one squeezes past sideways
+    KNAPP = 0.12,
+    HEIM = ['gehen', 'einsteigen'],
     LUECKE = 0.345, // between two in a queue there is just room for one
     TAKT = 0.75; // minutes of the party in a second one watches
   const { Z, LEIB, RAD, clamp, azVon, dreh, inP, zumRand, zurLinie, kasten, netz, nahe, pfad, gerade } = NZ;
@@ -90,6 +92,7 @@ export const GBGAESTE = (() => {
       P0 = o.P0 || {},
       St = W.strasse || null,
       tor = W.zugang[0],
+      her = (St && St.fuss) || W.fuss || tor, // where those on foot come from
       hof = W.zugang[W.zugang.length - 1],
       dauer = D.bis - D.von,
       abend = (D.bett || D.bis) - D.von; // (a party over night: its first evening)
@@ -114,7 +117,7 @@ export const GBGAESTE = (() => {
       grill: { erste: 0, letzte: 0, portionen: 0, gewartet: 0, wer: new Set() },
       kueche: { mal: 0, weit: 0 },
       parken: { autos: 0, ohne: 0 },
-      bett: { zelt: 0, haus: 0, auto: 0, ohne: 0 },
+      bett: { zelt: 0, haus: 0, sofa: 0, auto: 0, ohne: 0 },
       moment: {}, // id → { name, ging, grund }
       regen: null,
     };
@@ -333,7 +336,7 @@ export const GBGAESTE = (() => {
       const spaet = F.min > F.dunkel - 25;
       for (const s of N.sitze) {
         if (s.wer !== null || (s.art === 'schaukeln') !== spiel || s.art === 'baden' || s.nur) continue;
-        if (s.art === 'boden' && (!F.feuerAn || a.alter > 60)) continue;
+        if (s.art === 'boden' && ((!F.feuerAn && !s.decke) || a.alter > 60)) continue;
         let w = -Math.hypot(s.x - a.x, s.y - a.y) * 0.12 + R() * 2;
         for (const q of N.sitze) if (q.wer !== null && q.gr === s.gr) w += F.G[q.wer].gruppe === a.gruppe ? 2.2 : 1.3;
         if (s.art === 'liegen') w -= a.teller ? 9 : 1.5;
@@ -490,7 +493,9 @@ export const GBGAESTE = (() => {
         return p ? { art: 'boden', ziel: p, dauer: zuf(20, 40) } : null;
       },
       stehen(a) {
-        const p = nahe(N, a.x + zuf(-1.5, 1.5), a.y + zuf(-1.5, 1.5), 2.5, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)); // prettier-ignore
+        // (nobody hangs about in the street: in to the others)
+        const u = N.W.verbinde && N.aussen[N.zelle(a.x, a.y)] ? { x: P0.mi[0] + zuf(-2, 2), y: P0.mi[1] + zuf(-2, 2) } : a,
+          p = nahe(N, u.x + zuf(-1.5, 1.5), u.y + zuf(-1.5, 1.5), 2.5, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)); // prettier-ignore
         return { art: 'stehen', ziel: p || [a.x, a.y], dauer: zuf(3, 7) };
       },
       // one of them helps: more from the kitchen, later the plates back
@@ -528,12 +533,18 @@ export const GBGAESTE = (() => {
         const K = mess.klo;
         if (F.klos.length) {
           const S = F.klos.filter(q => q.L.length < q.platz.length).sort((p, q) => p.L.length * 6 + Math.hypot(p.x - a.x, p.y - a.y) - q.L.length * 6 - Math.hypot(q.x - a.x, q.y - a.y))[0]; // prettier-ignore
-          return S ? { art: 'klo', S, ziel: S.platz[S.L.length], wichtig: true, dauer: 0 } : null;
+          if (S || !W.wc) return S ? { art: 'klo', S, ziel: S.platz[S.L.length], wichtig: true, dauer: 0 } : null;
         }
         const zurueck = b => {
           b.blase = F.min + zuf(60, 100);
           return null;
         };
+        // (a house one lives in has its own. Two wait in the hall, whoever comes then looks in again later – in the morning after a night in the tents nobody does)
+        if (W.wc && haus) {
+          const vor = F.G.filter(b => b.tun && b.tun.wc).length;
+          if (vor > 2 && F.min < 1440) return null;
+          return { art: 'klo', wc: true, ziel: haus.zuP, tuer: 'haus', dauer: zuf(3, 5.5) + vor * 3.2, wichtig: true, danach: zurueck }; // prettier-ignore
+        }
         const B = (P0.busch || []).filter(q => !F.G.some(b => b.tun && b.tun.busch === q));
         if (!a.kind && B.length) {
           const q = B[Math.floor(R() * Math.min(2, B.length))];
@@ -554,10 +565,10 @@ export const GBGAESTE = (() => {
         const A = a.auto === undefined ? null : F.autos[a.auto];
         if (A && A.rad) return { art: 'einsteigen', ziel: nahe(N, A.x, A.y, 2) || tor, dauer: 0, wichtig: true };
         if (A) {
-          const s = AN.sitz(A, A.leute.indexOf(a.i), N);
+          const s = AN.sitz(A, A.leute.indexOf(a.i), N, a.kind);
           return { art: 'einsteigen', s, ziel: s.zuP, dauer: 0, wichtig: true };
         }
-        return { art: 'gehen', ziel: (St && St.fuss) || tor, dauer: 0, wichtig: true };
+        return { art: 'gehen', ziel: her, dauer: 0, wichtig: true };
       },
     };
     // he puts down what he carries
@@ -839,8 +850,8 @@ export const GBGAESTE = (() => {
     function geht(a, x, y) {
       const c = N.zelle(x, y);
       if (c < 0 || N.zu[c]) return false;
-      // (somebody who has been stuck for a while squeezes past sideways)
-      const m = a.stau > 5 ? ENG : NAH;
+      // (somebody who has been stuck for a while squeezes past sideways; where three on their way home block each other between house and fence, one gives way)
+      const m = a.stau > 9 && a.tun && HEIM.includes(a.tun.art) ? KNAPP : a.stau > 5 ? ENG : NAH;
       for (const b of F.G) {
         if (b === a || !da(b)) continue;
         // (people in a queue let one through between them)
@@ -850,6 +861,13 @@ export const GBGAESTE = (() => {
         const z = stehtAuf(b);
         if (z && Math.hypot(z[0] - x, z[1] - y) < Math.min(m, Math.hypot(z[0] - a.x, z[1] - a.y) - 1e-6)) return false;
       }
+      // (at a street one shares the edge with the bicycles: nobody walks into one, but past it where both would wait for ever)
+      if (W.strasse && W.strasse.naechste && a.stau < 3)
+        for (const b of F.G) {
+          if (b === a || b.zust !== 'faehrt') continue;
+          const d = Math.hypot(b.x - x, b.y - y);
+          if (d < m && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false;
+        }
       const w = F.wirt;
       if (w) {
         const d = Math.hypot(w.x - x, w.y - y);
@@ -1189,7 +1207,7 @@ export const GBGAESTE = (() => {
       const T = a.tun;
       if (a.zust === 'weg' || a.zust === 'faehrt') return;
       if (a.zust === 'draussen') {
-        const p = (St && St.fuss) || tor;
+        const p = her;
         if (F.min >= a.ab && platzFrei0(p[0], p[1], a, 0.8)) {
           a.x = p[0];
           a.y = p[1];
@@ -1439,6 +1457,7 @@ export const GBGAESTE = (() => {
       mess.sitz.max = Math.max(mess.sitz.max, S);
       if (F.tisch) mess.schlange.max = Math.max(mess.schlange.max, F.tisch.L.filter(i => F.G[i].zust === 'wartet').length); // prettier-ignore
       for (const K of F.klos) mess.klo.max = Math.max(mess.klo.max, K.L.length);
+      if (W.wc) mess.klo.max = Math.max(mess.klo.max, F.G.filter(a => a.drin && a.tun && a.tun.wc).length - 1);
       for (const a of F.G) {
         if (!da(a)) continue;
         if (a.kind && a.rennt) mess.toben += dt;

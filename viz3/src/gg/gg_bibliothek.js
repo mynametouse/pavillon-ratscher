@@ -22,6 +22,7 @@ import { GGFAM } from './gg_familie.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js'; // v27-menue
@@ -287,6 +288,7 @@ import { GGFINGER } from './gg_finger.js';
           ex = [];
         if ((p.funktionen || []).includes('ertrag')) ex.push('essbar');
         if ((p.funktionen || []).includes('stickstoff')) ex.push('Stickstoff');
+        if (GPGIFT.wort(p)) ex.push(GPGIFT.wort(p)); // planer-pruefer
         out.push({
           id: p.id,
           art: 'pflanze',
@@ -298,7 +300,7 @@ import { GGFINGER } from './gg_finger.js';
             ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
             : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
-          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
+          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer], GPGIFT.such(p)].join(' '),
         });
       }
     // (v27-insel: the plant islands among the corners are what the guilds were, with beds, a way and a seat – one card per kind of thing)

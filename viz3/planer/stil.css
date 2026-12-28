@@ -133,6 +133,8 @@ p { margin: 0 0 10px }
 .herkunft[hidden] { display: none }
 .herkunft:is([data-art=geaendert], [data-art=gezeichnet]) { border-color: var(--rand); background: var(--grund) }
 .herkunft[data-art=achtung] { border-color: #e2a21d; background: var(--hinweis) }
+.herkunft button, .gp-schutz details button { display: block; margin: 7px 0 2px; border: 1px solid var(--linie); background: var(--feld); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 550 }
+.herkunft button:hover, .gp-schutz details button:hover { border-color: var(--tinte) }
 .stuecke { list-style: none; margin: 0 0 10px; padding: 0 }
 .stuecke li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px }
 .stuecke span { flex: 1 }
@@ -177,6 +179,7 @@ p { margin: 0 0 10px }
 .gp-schutz details:not([open]) summary b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .gp-schutz p { padding: 0 10px 9px 34px; color: var(--tinte-hell) }
 .gp-schutz p + p { margin-top: -5px } /* several plans, a line each */
+.gp-schutz details button { margin: 0 10px 10px 34px }
 .gp-schutz .gp-quelle { font-size: 11.5px; color: var(--leise) }
 .gp-schutz .gp-quelle a { white-space: normal }
 .gp-schutz .gp-zeigt { margin: -8px 4px 3px 28px; padding: 3px 6px; border-radius: 6px }

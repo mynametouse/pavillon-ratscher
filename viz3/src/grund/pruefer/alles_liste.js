@@ -198,6 +198,20 @@ export const ALLES = (() => {
           braucht: 'platz',
         },
         {
+          id: 'kindersicher',
+          name: T('Sicher für kleine Kinder'),
+          satz: T('Jede Pflanze sagt, ob sie giftig ist. Der Berater warnt neben Sandkasten und Rutsche.'),
+          tu: T(
+            'Oben links steht „ungiftig“. Schreib dort „giftig“, dann siehst du, was nicht neben den Sandkasten gehört.'
+          ),
+          finger: T(
+            'Im Suchfeld steht „ungiftig“. Schreib dort „giftig“, dann siehst du, was nicht neben den Sandkasten gehört.'
+          ),
+          weg: T('oben links das Feld „Suchen“ und oben „Hinweise“'),
+          auf: ['suche', 'ungiftig'],
+          braucht: 'platz',
+        },
+        {
           id: 'suchen',
           name: T('Suchen statt blättern'),
           satz: T('Die Suche kennt Alltagswörter und verzeiht Tippfehler: Carport, Kirschbaum, Sonnenliege.'),
@@ -233,6 +247,17 @@ export const ALLES = (() => {
           weg: T('oben „Genießen“'),
           auf: ['tu', 'nichts'],
           da: '#ggtop [data-bereich="geniessen"]',
+          braucht: 'garten',
+        },
+        {
+          id: 'gaeste',
+          name: T('Gäste einladen'),
+          satz: T('Vom Grillabend bis zum Kindergeburtstag. Danach weißt du, was dem Garten noch fehlt.'),
+          tu: T(
+            'Wähl ein Fest und wie viele kommen, dann „Einladen“. „Gleich auswerten“ zeigt sofort, was der Garten braucht.'
+          ),
+          weg: T('oben „Werkzeuge“, „Gäste“'),
+          auf: ['werk', 'gaeste'],
           braucht: 'garten',
         },
         {

@@ -495,6 +495,18 @@ export const GGORD = (() => {
     ['deko dekoration', 'gartenzwerg windspiel windlicht laterne'],
     ['bollerwagen handwagen', 'schubkarre'],
     ['schatten sonnenschutz', 'sonnensegel markise sonnenschirm pergola'],
+    // (a card says „kindersicher“, never „ungiftig“: whoever looks for „giftig“ would find it inside that word – gplan/gp_gift.js)
+    ['ungiftig giftfrei unbedenklich kinderfreundlich', 'kindersicher'],
+    ['karotte mohrruebe', 'moehre'],
+    ['ruebe', 'moehre pastinake'],
+    ['porree', 'lauch'],
+    ['traube weintraube', 'tafeltraube weinrebe'],
+    ['chili peperoni', 'paprika'],
+    ['melisse zitronenmelisse', 'pfefferminze'],
+    ['majoran', 'oregano'],
+    ['brokkoli blumenkohl weisskohl rotkohl rosenkohl wirsing', 'gruenkohl kohlrabi'],
+    ['rucola feldsalat kopfsalat eisbergsalat', 'pfluecksalat'],
+    ['melone wassermelone', 'kuerbis gurke'],
   ];
   const norm = t =>
     String(t || '')
@@ -527,7 +539,7 @@ export const GGORD = (() => {
   for (const z of `letterbox mailbox postbox: briefkasten|dustbin rubbish trash garbage: mulltonne mull|can: tonne kanne dose|sandbox: sandkasten
 frame: gerust kuppel turm|kid child children playground: kinder spiel|doghouse: hundehutte|hen hens: huhn|house: haus stall kasten|feeder: futter|birdhouse: vogelhaus nistkasten
 clothesline laundry: wasche|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
-railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
+railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|poisonous toxic: giftig|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
 cascade: wasserfall|creek: bach|jetty pier: steg|arbour arbor bower: laube rosenbogen pergola pavillon|umbrella: schirm|sunbed: liege|obelisk: rankgitter|privacy windbreak: sichtschutz hecke
 screen: sichtschutz wand|polytunnel: gewachshaus|climbing climber: kletter rankgitter|plant: pflanze|ornamental: zier gras|groundcover: bodendecker|evergreen: immergrun|bush: strauch
 pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|teepee tepee: tipi|veg veggies: gemuse|berries: beere|power electricity: strom|wildlife: igel insekt nistkasten`.split(
@@ -608,6 +620,8 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     if (in_(I.t, v)) return 5;
     return 9;
   };
+  // what an everyday word means, and what only looks like it: „Porree“ is „Lauch“, no „Gartenschlauch“; a „Hütte“ a „Laube“, no „Laubhaufen“
+  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ };
   function suche(W, L, werk, ganz_, wie) {
     const T = [],
       trifft_ = werk ? trifftWerk : trifft,
@@ -628,7 +642,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of auch(w, wie && wie[j])) {
-            const t = trifft_(I, z);
+            const t = KEIN[z] && KEIN[z].test(I.n) ? 9 : trifft_(I, z);
             if (t < 5) b = Math.min(b, 4 + t / 10);
           }
         if (b === 9) return;
@@ -669,7 +683,11 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
   }
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
   // (o.werk: L are tools; genau: a card was asked for in its own words)
+  // („nicht giftig“, „non-toxic“ ask for the opposite of the word in them)
+  const HARMLOS =
+    /\b(?:nicht|keine?|non|not|un)[ -]?(?:giftige?[nrs]?|toxic|poisonous)\b|\b(?:child|kid)s?[ -]?(?:safe|proof)\b/gi;
   function finde(q, L, o = {}) {
+    q = String(q || '').replace(HARMLOS, 'kindersicher');
     const wie = norm(q)
         .split(/[^a-z0-9]+/)
         .filter(Boolean),

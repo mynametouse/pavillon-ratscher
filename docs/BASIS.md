@@ -62,6 +62,7 @@ Alles, was in `viz3/src` liegt, kommt beim nächsten Einmischen von selbst mit: 
 
 | Was | Wo | Was dafür fehlt | Stand |
 |---|---|---|---|
+| Gäste und Gartenfest | `gbau/gb_gaeste_*.js`, `gg/gg_gaeste*.js` | nichts mehr: Straße, Tor, Häuser, Nachbarn und Hang kommen als Werte (`SITE.gaeste()`), Vorgabe ist Ratscher | **fertig, 28.12.**, `docs/planer/gaeste.md` |
 | Werkstatt planen, Fertigung, Filme von Arbeitsschritten | `werk/`, `fert/`, `gg/gg_werk*`, `gg/gg_fertigung*`, `gg/gg_fs_*` | der Platz der Werkstatt als Wert statt als Zahl von Ratscher | wenn der Planer sie braucht; der Ratscher-Chat macht sie dann ortsfrei |
 | Räume einrichten | `drinnen/`, `gg/gg_einrichten.js` | Grundriss als Wert | wie oben |
 | Menschen | `npc/` | im Planer steht dafür ein Ersatz | wie oben |
