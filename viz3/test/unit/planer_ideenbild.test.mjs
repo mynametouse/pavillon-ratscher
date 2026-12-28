@@ -11,6 +11,7 @@ import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
 import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { IDTEILE } from '../../src/grund/ideen/id_teile.js';
+import { IDSCHNITT } from '../../src/grund/ideen/id_schnitt.js';
 import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
 
@@ -47,6 +48,33 @@ test('a picture dragged over from Pinterest: its largest size, the pin it belong
   assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.png', type: 'image/png' }] }).eigen, true);
   assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.pdf', type: 'application/pdf' }] }), null);
   assert.equal(IDQUELLE.bringt({ text: 'nur Text' }), null);
+});
+
+// ---------------- one screenshot of many pictures ----------------
+// paper of one colour with pictures on it (each point of them another colour), lines of text, plain buttons
+function schirm(b, h, grund, { bilder = [], text = [], flach = [] }) {
+  const px = new Uint8ClampedArray(b * h * 4);
+  for (let i = 0; i < b * h; i++) px.set([...grund, 255], i * 4);
+  const mal = ([x, y, w, k], f) => {
+    for (let j = y; j < y + k; j++) for (let i = x; i < x + w; i++) px.set(f(i, j), (j * b + i) * 4);
+  };
+  for (const q of bilder) mal(q, (i, j) => [60 + ((i * 7 + j * 3) % 140), 70 + ((i * 3 + j * 11) % 120), 40 + ((i * j) % 90)]);
+  for (const q of text) mal(q, (i, j) => ((i + j) % 5 ? grund : [120, 120, 120]));
+  for (const q of flach) mal(q, () => [230, 0, 35]);
+  return IDSCHNITT.teile(px, b, h).map(q => [q.x, q.y, q.b, q.h]);
+}
+test('a screenshot of a board is cut into its pictures: columns of different heights, text and buttons left out', () => {
+  // Pinterest: a line above, three columns that are not aligned, words below some pictures
+  const bilder = [[20, 90, 200, 260], [240, 90, 200, 150], [460, 90, 200, 300], [240, 300, 200, 220], [20, 400, 200, 140], [460, 430, 200, 110]], // prettier-ignore
+    da = schirm(680, 560, [255, 255, 255], { bilder, text: [[200, 20, 260, 30], [240, 250, 150, 16], [20, 360, 120, 16]], flach: [[590, 14, 80, 40]] }); // prettier-ignore
+  assert.deepEqual(da, bilder.slice().sort((p, q) => p[1] - q[1] || p[0] - q[0]));
+  // Instagram: squares with four points between them, up to the edge, on black too
+  const quadrate = [0, 1, 2, 3, 4, 5].map(i => [(i % 3) * 154, ((i / 3) | 0) * 154, 150, 150]);
+  for (const f of [[255, 255, 255], [0, 0, 0]]) assert.deepEqual(schirm(458, 304, f, { bilder: quadrate }), quadrate);
+  // one picture, two of them, nothing but text: no board
+  assert.deepEqual(schirm(400, 300, [255, 255, 255], { bilder: [[0, 0, 400, 300]] }), []);
+  assert.deepEqual(schirm(400, 300, [255, 255, 255], { bilder: [[10, 10, 180, 280], [210, 10, 180, 280]] }), []);
+  assert.deepEqual(schirm(600, 300, [255, 255, 255], { text: [[0, 0, 180, 300], [200, 0, 180, 300], [400, 0, 180, 300]] }), []);
 });
 
 // ---------------- the words ----------------

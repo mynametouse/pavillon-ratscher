@@ -31,7 +31,7 @@ export const IDAUGE = (() => {
       S.offen.delete(data.nr);
       if (data.fehler) S.fehler = data.fehler;
       else S.da = true;
-      if (data.ms) (data.orte ? (S.msWo = data.ms) : (S.ms = data.ms));
+      if (data.ms) data.orte ? (S.msWo = data.ms) : (S.ms = data.ms);
       o(data.fehler ? null : data);
       clearTimeout(uhr);
       if (!S.offen.size) uhr = setTimeout(fort, RUHE);

@@ -141,9 +141,13 @@ export const IDFARBE = (() => {
         f.teil = w;
       } else aus.push(e);
     }
-    return aus
-      .slice(0, n)
-      .map(e => ({ hex: hex(e.lab), lab: e.lab, teil: round(e.teil * 1000) / 1000, art: art(e.lab), name: name(e.lab) }));
+    return aus.slice(0, n).map(e => ({
+      hex: hex(e.lab),
+      lab: e.lab,
+      teil: round(e.teil * 1000) / 1000,
+      art: art(e.lab),
+      name: name(e.lab),
+    }));
   }
   // ---- as the plant list names the colours of blossoms (gplan/pflanzen.json bluete.farbe, grund/klima/arten_neu.js) ----
   const BLUETEN = { weiss: [0.95, 0, 0.012], gelb: [0.86, -0.01, 0.16], orange: [0.74, 0.09, 0.13], rot: [0.54, 0.18, 0.08], rosa: [0.76, 0.12, 0.0], violett: [0.52, 0.09, -0.13], blau: [0.55, -0.02, -0.14] }; // prettier-ignore
@@ -191,8 +195,27 @@ export const IDFARBE = (() => {
       hell = Q.filter(e => (e.art === 'weiss' || e.art === 'stein') && e.lab[0] > 0.5 && e.teil > 0.05).sort((p, q) => q.teil ** 0.4 * q.lab[0] ** 4 - p.teil ** 0.4 * p.lab[0] ** 4)[0], // prettier-ignore
       s = bunt || hell,
       a = Q.filter(e => e !== s && e.art === 'bunt' && e.teil > 0.012 && (!s || fern(e.lab, s.lab) > 0.1)).sort((p, q) => q.teil * satt(q.lab) - p.teil * satt(p.lab))[0]; // prettier-ignore
-    const heben = e => (e && e.art !== 'bunt' && e.lab[0] < 0.78 ? hex([e.lab[0] * 0.55 + 0.38, e.lab[1], e.lab[2]]).slice(1) : kurz(e));
+    const heben = e =>
+      e && e.art !== 'bunt' && e.lab[0] < 0.78 ? hex([e.lab[0] * 0.55 + 0.38, e.lab[1], e.lab[2]]).slice(1) : kurz(e);
     return { ts: heben(s), ta: kurz(a), th };
   }
-  return { lab, rgb, hex, vonHex, ton, satt, fern, art, name, palette, bluete, holz, stoff, toene, naechste, BLUETEN, HOLZ };
+  return {
+    lab,
+    rgb,
+    hex,
+    vonHex,
+    ton,
+    satt,
+    fern,
+    art,
+    name,
+    palette,
+    bluete,
+    holz,
+    stoff,
+    toene,
+    naechste,
+    BLUETEN,
+    HOLZ,
+  };
 })();

@@ -156,7 +156,12 @@ export const IDTEILE = (() => {
     for (let y = 0; y < h; y++)
       for (let x = 0; x < b; x++) {
         const s = [0, 0, 0, 0];
-        for (const j of [y * 2 * B + x * 2, y * 2 * B + x * 2 + 1, (y * 2 + 1) * B + x * 2, (y * 2 + 1) * B + x * 2 + 1])
+        for (const j of [
+          y * 2 * B + x * 2,
+          y * 2 * B + x * 2 + 1,
+          (y * 2 + 1) * B + x * 2,
+          (y * 2 + 1) * B + x * 2 + 1,
+        ])
           for (let k = 0; k < 4; k++) s[k] += F[j * 4 + k];
         for (let k = 0; k < 3; k++) px[(y * b + x) * 4 + k] = 255 * srgb(min(1, s[k] / (s[3] || 1)));
         px[(y * b + x) * 4 + 3] = 63.75 * s[3];

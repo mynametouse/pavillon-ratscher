@@ -63,7 +63,8 @@ export const IDDING = (() => {
       I = window.GBINNEN,
       url = (art, id) => (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '',
       L = [];
-    for (const d of w.ding || []) if (I && I.ding(d)) L.push({ art: 'moebel', id: d, name: I.ding(d).name, bild: url('moebel', d) });
+    for (const d of w.ding || [])
+      if (I && I.ding(d)) L.push({ art: 'moebel', id: d, name: I.ding(d).name, bild: url('moebel', d) });
     for (const b of [w.bau, w.grenze].flat().filter(Boolean)) {
       const t = window.GBKAT && window.GBKAT.typ(b);
       if (t) L.push({ art: 'bau', id: b, name: t.name, bild: url('bau', b) });
@@ -74,7 +75,10 @@ export const IDDING = (() => {
   function farben(c, M) {
     const k = IDBILD.flaeche(M.b, M.h);
     k.getContext('2d', { willReadFrequently: true }).drawImage(c, M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height, 0, 0, M.b, M.h); // prettier-ignore
-    const P = IDFARBE.palette(IDBILD.px(k), M.b, M.h, { maske: Float32Array.from(M.a, v => (v > 200 ? v / 255 : 0)), n: 7 }),
+    const P = IDFARBE.palette(IDBILD.px(k), M.b, M.h, {
+        maske: Float32Array.from(M.a, v => (v > 200 ? v / 255 : 0)),
+        n: 7,
+      }),
       hell = P.filter(e => e.lab[0] > 0.8 && IDFARBE.satt(e.lab) < 0.04).reduce((s, e) => s + e.teil, 0);
     return { ...IDFARBE.toene(P, { weiss: hell > 0.45 }), holz: (IDFARBE.holz(P) || {}).farbe || '' };
   }
@@ -289,7 +293,10 @@ export const IDDING = (() => {
 
   // ---------------- its part of the window ----------------
   const FORMEN = [['rund', 'Rund', 'Ein Topf, eine Laterne, eine Kugel: rundum gleich'], ['figur', 'Gewölbt', 'Eine Figur, ein Tier, ein Stein: vorn gewölbt, hinten glatt'], ['flach', 'Flach', 'Ein Tor, ein Gitter, ein Schild: was offen ist, bleibt offen']], // prettier-ignore
-    mass = h => (h < 1 ? Math.round(h * 100) + ' cm' : (Math.round(h * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m'),
+    mass = h =>
+      h < 1
+        ? Math.round(h * 100) + ' cm'
+        : (Math.round(h * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m',
     // the slider runs evenly from 10 cm to 5 m in steps that feel alike
     zuS = h => Math.round((1000 * Math.log(h / 0.1)) / Math.log(50)),
     vonS = s => {
@@ -353,7 +360,11 @@ export const IDDING = (() => {
           el('label', {}, regler, el('output', {}, mass(S.hoehe)))
         ),
       form
-        ? el('p', { class: 'leise' }, T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.'))
+        ? el(
+            'p',
+            { class: 'leise' },
+            T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')
+          )
         : el('p', { class: 'leise' }, T('Aus der Bibliothek, gleich in den Farben vom Bild.')),
       form && !wo && echter({ el, knopf }),
       wo && platz(wo === 'hand'),
@@ -411,7 +422,11 @@ export const IDDING = (() => {
     IDBILD.blob(k, 'image/png').then(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (S.name || T('Ding aus einem Bild')).replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/ +/g, '-') + '.png';
+      a.download =
+        (S.name || T('Ding aus einem Bild'))
+          .replace(/[^\p{L}\p{N} -]/gu, '')
+          .trim()
+          .replace(/ +/g, '-') + '.png';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
@@ -429,8 +444,7 @@ export const IDDING = (() => {
         const e = document.querySelector('#gpideen .gp-id-echter');
         if (e) e.scrollIntoView({ block: 'end', behavior: 'smooth' });
       })); // prettier-ignore
-    }
-    else if (w === 'dbild') speichere();
+    } else if (w === 'dbild') speichere();
     else if (w === 'ddazu') ((S.dazu = !S.dazu), auf(S.I), male(), neu());
     else if (w === 'dmehr') {
       const e = IDWORTE.von(S.was),
@@ -456,5 +470,21 @@ export const IDDING = (() => {
     setze({ ...LEER, v: S.v + 1 });
     neu();
   }
-  return { S, auf, seite, zu, tippe, zeig, feld, klick, regle, nenne, weg, hand, hin, hoer: fn => void (neu = fn), offen: () => !!G };
+  return {
+    S,
+    auf,
+    seite,
+    zu,
+    tippe,
+    zeig,
+    feld,
+    klick,
+    regle,
+    nenne,
+    weg,
+    hand,
+    hin,
+    hoer: fn => void (neu = fn),
+    offen: () => !!G,
+  };
 })();

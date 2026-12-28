@@ -74,7 +74,10 @@ export const IDQUELLE = (() => {
       L = [];
     for (const m of s.matchAll(/\bhttps?:\/\/[^\s<>"'`]+/gi)) L.push(m[0].replace(/[),.;:!?\]]+$/, ''));
     if (!L.length)
-      for (const m of s.matchAll(/(^|[\s(])((?:[a-z]{2,3}\.|www\.)?(?:pinterest\.[a-z.]{2,6}|pin\.it|instagram\.com)\/[^\s<>"'`]+)/gi)) // prettier-ignore
+      for (const m of s.matchAll(
+        /(^|[\s(])((?:[a-z]{2,3}\.|www\.)?(?:pinterest\.[a-z.]{2,6}|pin\.it|instagram\.com)\/[^\s<>"'`]+)/gi
+      ))
+        // prettier-ignore
         L.push('https://' + m[2].replace(/[),.;:!?\]]+$/, ''));
     const G = L.map(eine).filter(Boolean);
     return G.sort((a, b) => RANG[a.art] - RANG[b.art])[0] || null;

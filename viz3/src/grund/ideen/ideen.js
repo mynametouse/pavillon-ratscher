@@ -2,8 +2,9 @@
 // The person, 28.12.2026: „ideen und inspirationen möglichst einfach oder direkt aus pinterrest sowie instagram in den gartneplaner“, and as real 3D things. One movement: a picture is
 // dragged over from the other window, or copied and put in with Ctrl + V (a link, a screenshot, a file, or a few words do as well) → this window says what is in it, each find a chip and a
 // point in the picture → „In meinen Garten“: a corner of real things and plants that looks like it lies at its best place, as large as fits, and follows every chip one switches.
-// A public board of Pinterest brings all its pictures at once and says what they have in common. A single thing tapped in the picture comes as a body of its own (id_ding.js), and a
-// 3D model somebody has as a file (GLB) by the same door (id_modell.js).
+// A screenshot of a whole board, or of all one has saved, is cut into its pictures (id_schnitt.js): each is looked at, and the window says what they have in common. The link of a public
+// board brings its pictures as well, but Pinterest lets them only be shown: there the words count, and the window says so. A single thing tapped in the picture comes as a body of its own
+// (id_ding.js), and a 3D model somebody has as a file (GLB) by the same door (id_modell.js).
 //   the steps in between: id_werk.js        what a drag or the clipboard holds: id_quelle.js        boards: id_pinterest.js        kept: id_lager.js
 //   IDEEN.nimm({ dateien, html, uri, text })   takes whatever was brought          IDEEN.zeige(on)          IDEEN.nimmt(e): a drag that is this window's (grund/fotos/fotos.js asks)
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
@@ -36,7 +37,10 @@ export const IDEEN = (() => {
     seite: 'liste', // 'liste' | 'idee' | 'brett' | 'insta' | 'ding' (one that was made before, or came as a file)
     I: null, // the idea that is open
     L: [], // all of them, the newest first
-    brett: null, // the board that is open: { name, url, pins: [{ …, b, P, bild }], n: how many were looked at }
+    // the board that is open: { name, wort (its name, when it says something), url, pins: [{ …, b, P, bild }], n: how many were looked at, eigen: a screenshot, nurWorte: only shown }
+    brett: null,
+    her: '', // the idea that was opened out of it
+    kopie: null, // the picture somebody clicked with the right button in here: { I } or { p } – the browser's own menu copies it, and what is put in next is that one
     insta: '', // the post the next picture comes from
     mehr: false, // all chips
     weg: '', // asked for twice
@@ -64,23 +68,28 @@ export const IDEEN = (() => {
   const Z = {
     idee: '<rect x="1.8" y="3" width="9.4" height="10" rx="1.6"/><path d="m2.2 11 2.6-2.8 2 1.9 1.5-1.4 2.6 2.6M13.4 2.4v4M11.4 4.4h4"/>',
     pin: '<path d="M8.3 5.6 6.4 14.2M7.2 10.7c.4.5 1 .8 1.7.8 2 0 3.7-1.9 3.7-4.6A4.6 4.6 0 0 0 8 2.2a4.7 4.7 0 0 0-4.7 4.6c0 1.2.4 2.2 1.1 2.9"/>',
-    insta: '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="3.2"/><circle cx="8" cy="8" r="2.7"/><path d="M11.3 4.7h.01"/>',
+    insta:
+      '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="3.2"/><circle cx="8" cy="8" r="2.7"/><path d="M11.3 4.7h.01"/>',
     bild: '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.5" cy="6.2" r="1.1"/><path d="m2.2 11.8 3.4-3 2.4 2 2.2-2 3.6 3"/>',
   };
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''),
     finger = () => document.body.dataset.finger === '1' || matchMedia('(pointer:coarse)').matches;
   const taste = () => (mac ? ['⌘', 'V'] : [T('Strg'), 'V']);
-  const mitTaste = s => {
-    // „… {t} …“: the keys drawn as keys
-    const [a, b = ''] = T(s).split('{t}'),
-      [x, y] = taste();
-    return [a, el('kbd', {}, x), ' + ', el('kbd', {}, y), b];
-  };
-  const mitAusschnitt = s => {
-    const [a, b = ''] = T(s).split('{a}');
-    const K = mac ? ['⌘', 'Ctrl', '⇧', '4'] : ['Win', T('Umschalt'), 'S'];
-    return [a, ...K.flatMap((k, i) => (i ? [' + ', el('kbd', {}, k)] : [el('kbd', {}, k)])), b];
-  };
+  // „… {a} … {t} …“: the keys that cut a piece out of the screen, those that put it in, drawn as keys
+  const mitTaste = s =>
+    T(s)
+      .split(/(\{[at]\})/)
+      .map(q => {
+        const K =
+          q === '{t}' ? taste() : q === '{a}' ? (mac ? ['⌘', 'Ctrl', '⇧', '4'] : ['Win', T('Umschalt'), 'S']) : null;
+        return K
+          ? el(
+              'span',
+              { class: 't' },
+              K.flatMap((k, i) => [i ? ' + ' : '', el('kbd', {}, k)])
+            )
+          : q;
+      });
 
   // ---------------- something comes in ----------------
   async function nimm(d) {
@@ -106,10 +115,17 @@ export const IDEEN = (() => {
       return null;
     }
     // where a picture of an Instagram post was asked for a moment ago, this is it
-    const von = L && L.art !== 'bild' ? L.url : U.insta;
+    const von = L && L.art !== 'bild' ? L.url : U.insta,
+      K = U.kopie;
     U.insta = '';
+    U.kopie = null;
     let I = null;
     const F = q.dateien.slice(0, 12);
+    if (F.length === 1 && !q.bild) {
+      if (K && (await dasselbe(F[0], K.mass))) return nachgereicht(K, F[0]);
+      const S = await IDBILD.stuecke(F[0]);
+      if (S.length) return sammlung(S, von);
+    }
     if (F.length > 1) {
       for (const f of F) I = await eine(IDWERK.neu('eigen', { url: von }), f, '');
       if (F.length > 1) oeffne(null);
@@ -119,9 +135,26 @@ export const IDEEN = (() => {
     I = q.bild ? IDWERK.neu('netz', { url: von || '', adr: q.bild }) : IDWERK.neu('eigen', { url: von || '' });
     return eine(I, F[0], q.alt);
   }
+  // is this file the picture that was clicked with the right button in here?
+  async function dasselbe(f, mass) {
+    const b = await IDBILD.datei(f);
+    return !!b && Math.abs(b.b / b.h / mass - 1) < 0.015;
+  }
+  // a picture that could only be shown, copied by hand: now it can be looked at, and it is still that pin
+  async function nachgereicht({ I, p, B }, f) {
+    if (I) {
+      Object.assign(I, { art: 'eigen', adr: '' });
+      return eine(I, f, IDWERK.lauf(I).text || '');
+    }
+    const N = IDWERK.neu('eigen', { url: p.url });
+    U.her = N.id;
+    await eine(N, f, p.text, B.wort);
+    Object.assign(p, { bild: IDWERK.lauf(N).bild, k: null, b: N.b, P: IDWERK.lauf(N).P, I: N });
+    return N;
+  }
   async function eine(I, datei, text, brettName = '') {
     IDDING.weg(); // (the post it was cut out of, the thing one was at)
-    U.L.unshift(I);
+    if (!U.L.includes(I)) U.L.unshift(I);
     U.I = I;
     U.seite = 'idee';
     U.mehr = false;
@@ -140,6 +173,7 @@ export const IDEEN = (() => {
     male();
     await IDWERK.schau(I, { text, brett: brettName });
     if (U.I === I) U.warte = '';
+    male();
     await merke(I);
     male();
     // (where everything is comes a little later: the points, the colours of each thing)
@@ -199,8 +233,8 @@ export const IDEEN = (() => {
   const keiner = g =>
     toast(
       g === 'geheim' || g === 'leer'
-        ? T('Pinterest zeigt das niemandem ohne Konto. Zieh das Bild selbst hierher, das geht immer.')
-        : T('Pinterest antwortet gerade nicht. Zieh das Bild selbst hierher, das geht immer.'),
+        ? T('Pinterest zeigt das niemandem ohne Konto. Füge einen Bildausschnitt davon hier ein, das geht immer.')
+        : T('Pinterest antwortet gerade nicht. Füge einen Bildausschnitt davon hier ein, das geht immer.'),
       6000,
       true
     );
@@ -214,9 +248,9 @@ export const IDEEN = (() => {
   function insta(L) {
     U.insta = L.url;
     U.seite = 'insta';
+    IDDING.weg();
+    // (Instagram is asked for the post only once somebody wants to see it: „Beitrag zeigen“)
     male();
-    // the post as large as the garden is: what somebody cuts out of the screen is as sharp as it can be
-    IDDING.seite(L.url + 'embed/', 'Instagram');
     return null;
   }
 
@@ -229,23 +263,44 @@ export const IDEEN = (() => {
     const r = await IDPIN.brett(L);
     U.warte = '';
     if (r.grund) return void (male(), keiner(r.grund));
-    const B = (U.brett = { ...r, name: r.name || L.brett.replace(/-/g, ' '), n: 0, laeuft: true });
+    const name = r.name || L.brett.replace(/-/g, ' ');
+    return durch({ ...r, name, wort: name });
+  }
+  // a screenshot with many pictures on it: that board, when one is open that could only be shown; more of it, when its first screenshot is open (a long board does not fit on one screen)
+  function sammlung(S, von) {
+    const A = U.seite === 'brett' ? U.brett : null,
+      neu = S.map(bild => ({ bild, text: '', k: IDBILD.klein(bild.c, 160) }));
+    if (A && A.eigen) {
+      // (what was on the last one as well is there already)
+      const kern = p => p.kern || (p.kern = IDBILD.px(IDBILD.klein(p.k, 12))),
+        gleich = (p, q) => kern(p).length === kern(q).length && kern(p).reduce((s, v, i) => s + Math.abs(v - kern(q)[i]), 0) < 5 * kern(p).length; // prettier-ignore
+      A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
+      return A.laeuft ? A : durch(A);
+    }
+    return durch({ name: A ? A.name : T('Dein Bildausschnitt'), wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
+  }
+  // one after the other, the pictures one sees first
+  async function durch(B) {
+    IDDING.weg();
+    Object.assign(B, { n: 0, laeuft: true, nurWorte: false });
+    U.brett = B;
     U.seite = 'brett';
     male();
-    // one after the other, the pictures one sees first
     for (const p of B.pins) {
-      if (U.brett !== B) return null;
-      const bild = await IDBILD.netz(p.adr, { eng: true });
-      p.bild = bild;
+      if (p.b && ++B.n) continue;
+      // (at the end of 2026 Pinterest shows its pictures to everybody and lets nobody read them: the first one tells)
+      const bild = p.bild || (B.nurWorte ? null : await IDBILD.netz(p.adr, { eng: true }));
       let blick = null;
       if (bild && bild.lesbar) {
+        p.bild = bild;
         const k = IDBILD.klein(bild.c, 96);
         p.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 6 });
         blick = await IDAUGE.schau(bild.c, { eng: true });
-      }
-      p.b = IDSICHT.zusammen({ worte: IDTEXT.finde(p.text), brett: IDTEXT.finde(B.name), blick: blick && blick.w }).b;
+      } else if (bild) B.nurWorte = true;
+      if (U.brett !== B) return null;
+      p.b = IDSICHT.zusammen({ worte: IDTEXT.finde(p.text), brett: IDTEXT.finde(B.wort), blick: blick && blick.w }).b;
       B.n++;
-      if (U.seite === 'brett') male();
+      if (U.seite === 'brett' && !B.nurWorte) male();
     }
     B.laeuft = false;
     male();
@@ -256,9 +311,11 @@ export const IDEEN = (() => {
     const V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
       b = {},
       je = {};
+    // (what there is only once counts where nothing is there more often)
+    const oft = V.some(v => v.n > 1) && B.pins.length > 3;
     for (const v of V) {
       je[v.g] = (je[v.g] || 0) + 1;
-      if (v.n > 1 || B.pins.length < 4) b[v.id] = Math.min(1, (je[v.g] < 3 ? 0.55 : 0.3) + v.teil);
+      if (v.n > 1 || !oft) b[v.id] = Math.min(1, (je[v.g] < 3 ? 0.55 : 0.3) + v.teil);
     }
     const bestes = B.pins
       .filter(p => p.b && !p.aus)
@@ -266,12 +323,12 @@ export const IDEEN = (() => {
       .sort((x, y) => y[0] - x[0])[0];
     if (!bestes || !Object.keys(b).length) return void toast(T('Auf diesen Bildern ist nichts, was im Garten stehen könnte.'), 4200); // prettier-ignore
     const p = bestes[1],
-      I = IDWERK.neu('netz', { url: B.url, adr: p.adr, brett: B.name }),
+      I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: B.url, adr: p.adr || '', brett: B.wort || '-' }),
       st = V.find(v => v.g === 'stil');
     I.b = b;
     I.stil = st && st.id !== 'klein' ? st.id : '';
     I.farben = (p.P || []).map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
-    IDWERK.lauf(I).bild = p.bild;
+    IDWERK.lauf(I).bild = p.bild || null;
     U.L.unshift(I);
     await merke(I);
     oeffne(I);
@@ -284,7 +341,8 @@ export const IDEEN = (() => {
     if (!I) return;
     if (IDWERK.inHand() === I.id) return void GGSZENEN.setze();
     if (!IDSICHT.marken(I.b, I.wille).some(m => m.an)) return void toast(T('Tippe an, was in den Garten soll.'), 3200);
-    if (!IDWERK.hin(I)) toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
+    if (!IDWERK.hin(I))
+      toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
     male();
   }
   function schalte(id) {
@@ -388,6 +446,13 @@ export const IDEEN = (() => {
     e.addEventListener('pointerover', ueber);
     e.addEventListener('focusin', ueber);
     e.addEventListener('pointerleave', () => zeigeFund(null));
+    // „Bild kopieren“ on a picture that can only be shown: the next one that is put in is this one
+    e.addEventListener('contextmenu', ev => {
+      const m = ev.target.closest && ev.target.closest('img'),
+        k = m && m.closest('[data-id="pin"]'),
+        mass = m && m.naturalHeight ? m.naturalWidth / m.naturalHeight : 0;
+      U.kopie = !mass ? null : k ? { p: U.brett.pins[+k.dataset.w], B: U.brett, mass } : m.closest('.gp-id-bild') ? { I: U.I, mass } : null; // prettier-ignore
+    });
     // (on the way to „Hier hinstellen“ the corner must not stay where the pointer left the garden)
     e.addEventListener('pointerenter', () => GGSZENEN.zurueck());
     return (U.el = e);
@@ -473,13 +538,17 @@ export const IDEEN = (() => {
             { class: 'gp-id-wege' },
             ...(finger()
               ? [
-                  weg('pin', 'Pinterest', T('Bild speichern oder Bildschirmfoto machen, dann oben auswählen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
-                  weg('insta', 'Instagram', T('Bildschirmfoto machen und oben auswählen. Auch für Gemerktes und Storys.')),
+                  weg('pin', 'Pinterest', T('Bildschirmfoto machen, von einem Bild oder gleich der ganzen Pinnwand, dann oben auswählen.')), // prettier-ignore
+                  weg('insta', 'Instagram', T('Genauso: ein Beitrag, eine Story oder alles Gemerkte auf einmal.')),
                   weg('bild', T('Alles andere'), T('Fotos und Dateien vom Gerät, auch fertige 3D-Modelle (GLB).')),
                 ]
               : [
-                  weg('pin', 'Pinterest', T('Bild aus dem anderen Fenster herüberziehen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
-                  weg('insta', 'Instagram', ...mitAusschnitt('{a} drücken, das Bild einrahmen,'), ' ', ...mitTaste('hier {t}. Auch für Gemerktes und Storys.')), // prettier-ignore
+                  weg(
+                    'pin',
+                    'Pinterest',
+                    ...mitTaste('{a}, ein Bild oder gleich die ganze Pinnwand einrahmen, hier {t}.')
+                  ),
+                  weg('insta', 'Instagram', T('Genauso: ein Beitrag, eine Story oder alles Gemerkte auf einmal.')),
                   weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).')), // prettier-ignore
                 ])
           ),
@@ -493,7 +562,7 @@ export const IDEEN = (() => {
                 {},
                 knopf('auf', { 'data-w': I.id, title: I.titel || IDWERK.name(I) }, bildVon(I, 240)),
                 el('b', {}, I.titel || IDWERK.name(I)),
-                el('small', {}, I.brett ? T('Pinnwand „{n}“', { n: I.brett }) : quelle(I)),
+                el('small', {}, I.brett ? ausBild(I) : quelle(I)),
                 knopf('weg', { class: 'gp-id-weg' + (U.weg === I.id ? ' ja' : ''), 'data-w': I.id, title: T('Idee löschen'), 'aria-label': T('Idee löschen') }, U.weg === I.id ? T('Löschen?') : '×') // prettier-ignore
               )
             )
@@ -513,7 +582,18 @@ export const IDEEN = (() => {
               )
             )
           ),
-        el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit.')), // prettier-ignore
+        el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit. Nur nach einem Link von Pinterest fragt der Planer dort nach.')), // prettier-ignore
+        el(
+          'details',
+          { class: 'leise gp-id-womit' },
+          el('summary', {}, T('Womit erkannt wird')),
+          T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
+          el(
+            'a',
+            { href: new URL('blick/LIZENZEN.txt', document.baseURI).href, target: '_blank', rel: 'noopener' },
+            T('Alle Lizenzen')
+          )
+        ),
       ];
     },
     idee() {
@@ -536,10 +616,10 @@ export const IDEEN = (() => {
           'div',
           { class: 'gp-id-name' },
           el('h3', {}, Object.keys(I.b).length ? IDWERK.name(I) : U.warte ? '…' : T('Hier erkenne ich nichts für den Garten')), // prettier-ignore
-          I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? T('Pinnwand „{n}“', { n: I.brett }) : quelle(I)) + ' ↗')) // prettier-ignore
+          I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? ausBild(I) : quelle(I)) + ' ↗')) // prettier-ignore
         ),
         R.bild && !R.bild.lesbar && !U.warte &&
-          el('p', { class: 'leise' }, ...(M.length ? [T('Erkannt nur aus dem Text dazu.') + ' '] : []), ...mitTaste('Kopiere das Bild (Rechtsklick, „Bild kopieren“) und füge es mit {t} ein, dann wird es genauer.')), // prettier-ignore
+          el('p', { class: 'gp-id-hin' }, M.length ? T('Erkannt nur aus den Worten dazu.') + ' ' : T('Pinterest zeigt das Bild, gibt es aber nicht zum Erkennen frei.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
         R.kein && el('p', { class: 'leise' }, T('Das sieht nicht nach einem Garten aus. Tippe an, was du trotzdem haben möchtest.')), // prettier-ignore
         (M.length || stil) &&
           el(
@@ -573,20 +653,33 @@ export const IDEEN = (() => {
     brett() {
       const B = U.brett,
         V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-        n = B.pins.length;
+        n = B.pins.length,
+        zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
       return [
-        el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, T('{n} Bilder von Pinterest', { n }) + ' ↗'))), // prettier-ignore
-        B.laeuft && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
+        el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
+        B.laeuft && !B.nurWorte && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
+        // (only shown, not read: that is said, and what somebody can do about it in one movement)
+        B.nurWorte &&
+          el(
+            'p',
+            { class: 'gp-id-hin' },
+            (V.length ? T('Pinterest zeigt diese Bilder nur. Erkannt ist, was in Worten dabeisteht.') : T('Pinterest zeigt diese Bilder nur, und Worte stehen kaum dabei.')) + ' ', // prettier-ignore
+            ...(finger()
+              ? [T('Mach ein Bildschirmfoto der Pinnwand und wähle es unter „Alle Ideen“ aus: Dann schaut sich der Planer jedes Bild an.')] // prettier-ignore
+              : [el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, T('Öffne die Pinnwand')), ...mitTaste(', rahme sie mit {a} ein und drück hier {t}: Dann schaut sich der Planer jedes Bild an.')]) // prettier-ignore
+          ),
         V.length > 0 &&
           el('div', { class: 'gp-id-marken' }, V.slice(0, 9).map(v => el('span', { class: 'gg-chip on' }, `${v.n} × ${T(v.name)}`))), // prettier-ignore
-        !B.laeuft && el('div', { class: 'gp-id-tu' }, knopf('ausbrett', { class: 'gg-btn pri' }, T('Ecke daraus bauen'))),
+        !B.laeuft && V.length > 0 && el('div', { class: 'gp-id-tu' }, knopf('ausbrett', { class: 'gg-btn pri' }, T('Ecke daraus bauen'))), // prettier-ignore
+        !B.laeuft && B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Passt nicht alles auf ein Bildschirmfoto? Das nächste kommt dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Passt nicht alles auf den Bildschirm? Der nächste Ausschnitt kommt mit {t} dazu.'))), // prettier-ignore
         !B.laeuft && ganze(B.pins.filter(p => !p.aus).map(p => p.b)),
         el(
           'ul',
           { class: 'gp-id-brett' },
-          B.pins.map((p, i) =>
-            el('li', {}, knopf('pin', { 'data-w': String(i), title: p.text.slice(0, 90) || T('Diese Idee ansehen') }, p.bild ? IDBILD.klein(p.bild.c, 160) : el('img', { src: p.klein, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }))) // prettier-ignore
-          )
+          B.pins.map((p, i) => {
+            if (p.bild && !p.k) p.k = IDBILD.klein(p.bild.c, 160);
+            return el('li', {}, knopf('pin', { 'data-w': String(i), class: p.bild && !p.b ? 'offen' : '', title: p.text.slice(0, 90) || T('Diese Idee ansehen') }, p.k || el('img', { src: p.klein, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }))); // prettier-ignore
+          })
         ),
       ];
     },
@@ -595,10 +688,10 @@ export const IDEEN = (() => {
       return [
         finger()
           ? el('p', {}, T('Nur noch zwei Griffe: Bildschirmfoto machen, dann hier auswählen.'))
-          : el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
+          : el('p', {}, ...mitTaste('Nur noch zwei Griffe: {a} und das Bild einrahmen, dann hier {t}.')),
         finger() && knopf('waehle', { class: 'gg-btn pri' }, T('Bild auswählen')),
         el('div', { class: 'gp-id-tu' }, knopf('igauf', { class: 'gg-btn' }, T('Beitrag zeigen')), el('a', { class: 'gg-btn', href: U.insta, target: '_blank', rel: 'noopener noreferrer' }, T('Bei Instagram öffnen') + ' ↗')), // prettier-ignore
-        el('p', { class: 'leise' }, T('Instagram gibt Bilder an andere Programme nicht heraus, deshalb der Bildausschnitt. Er bleibt in diesem Browser.')), // prettier-ignore
+        el('p', { class: 'leise' }, T('Instagram gibt Bilder an andere Programme nicht heraus, deshalb der Bildausschnitt. Er bleibt in diesem Browser. „Beitrag zeigen“ lädt den Beitrag von Instagram.')), // prettier-ignore
       ];
     },
   };
@@ -664,16 +757,17 @@ export const IDEEN = (() => {
       { class: 'gp-id-platz' },
       // (what somebody's own thing costs, nobody here knows)
       (c.eur > 0 || !allein) && el('p', {}, el('b', {}, GBSZENEN.preisWort(c.eur)), c.std > 0 && ' · ' + T('Arbeit: {a}', { a: GBSZENEN.aufwand(c.std) })), // prettier-ignore
-      !allein && el(
-        'div',
-        { class: 'gp-id-reihe' },
+      !allein &&
         el(
-          'span',
-          { class: 'gp-id-gr', role: 'group', 'aria-label': T('Größe') },
-          GBSZENEN.GROESSEN.map((g, i) => sz('g', T(g), { class: Q.g === i ? 'on' : '', 'data-v': String(i), 'aria-pressed': String(Q.g === i) })) // prettier-ignore
+          'div',
+          { class: 'gp-id-reihe' },
+          el(
+            'span',
+            { class: 'gp-id-gr', role: 'group', 'aria-label': T('Größe') },
+            GBSZENEN.GROESSEN.map((g, i) => sz('g', T(g), { class: Q.g === i ? 'on' : '', 'data-v': String(i), 'aria-pressed': String(Q.g === i) })) // prettier-ignore
+          ),
+          sz('misch', T('Andere Mischung'), { title: T('Andere Pflanzen, andere Kleinigkeiten (X)') })
         ),
-        sz('misch', T('Andere Mischung'), { title: T('Andere Pflanzen, andere Kleinigkeiten (X)') })
-      ),
       el(
         'div',
         { class: 'gp-id-reihe' },
@@ -684,10 +778,12 @@ export const IDEEN = (() => {
       )
     );
   }
+  const ausBild = I => (I.brett === '-' ? T('Dein Bildausschnitt') : T('Pinnwand „{n}“', { n: I.brett }));
   const quelle = I => (I.art === 'worte' ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
   function bildfeld(I, R, M) {
-    const c = IDBILD.klein(R.bild.c, 720);
-    c.className = 'b';
+    // (what can only be shown is an <img>: on that the browser offers „Bild kopieren“)
+    const c = R.bild.lesbar ? IDBILD.klein(R.bild.c, 720) : el('img', { src: R.bild.url, alt: '', referrerpolicy: 'no-referrer' }); // prettier-ignore
+    c.classList.add('b');
     const O = (R.blick && R.blick.orte) || {},
       hoch = Math.min(262, (340 * R.bild.h) / R.bild.b),
       f = Math.max(340 / R.bild.b, hoch / R.bild.h),
@@ -715,6 +811,8 @@ export const IDEEN = (() => {
         : R.bild.lesbar && el('div', { class: 'gp-id-warte' }, T('Tippe an, was du genau so haben möchtest')) // prettier-ignore
     );
   }
+  // the idea that is open came out of the board that is open
+  const vomBrett = () => U.seite === 'idee' && U.brett && U.I && (U.I.brett || U.I.id === U.her);
   let bild = 0;
   function male() {
     if (!U.an || !U.el || bild) return;
@@ -724,11 +822,14 @@ export const IDEEN = (() => {
       const alt = U.el.querySelector('.gg-inhalt'),
         oben = alt && U.el.dataset.seite === U.seite ? alt.scrollTop : 0,
         // (whoever is writing goes on writing)
-        feld = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gpideen input[type="text"]'),
+        feld =
+          document.activeElement &&
+          document.activeElement.closest &&
+          document.activeElement.closest('#gpideen input[type="text"]'),
         schreibt = feld && (feld.matches('[data-wort]') ? '[data-wort]' : '[data-dname]'),
         stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
-        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : T('Alle Ideen')}</button>`; // prettier-ignore
+        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
       U.el.replaceChildren(
@@ -754,7 +855,7 @@ export const IDEEN = (() => {
     if (IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
-    else if (w === 'liste') U.brett && U.seite === 'idee' && U.I && U.I.brett ? ((U.seite = 'brett'), male()) : oeffne(null); // prettier-ignore
+    else if (w === 'liste') vomBrett() ? (IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
     else if (w === 'waehle') waehle();
     else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
     else if (w === 'weg') loesche(v);
@@ -768,12 +869,22 @@ export const IDEEN = (() => {
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
     else if (w === 'ganzer') lege(v);
+    // the post as large as the garden is: what somebody cuts out of the screen is as sharp as it can be
     else if (w === 'igauf') IDDING.seite(U.insta + 'embed/', 'Instagram');
     else if (w === 'stueck') stueck(IDEIGEN.von(v));
     else if (w === 'stueckweg') loescheStueck(v);
     else if (w === 'pin') {
-      const p = U.brett.pins[+v];
-      eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text, U.brett.name);
+      const B = U.brett,
+        p = B.pins[+v];
+      if (p.I && U.L.includes(p.I)) oeffne(p.I);
+      else {
+        p.I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: p.url || B.url, adr: p.adr || '' });
+        // (a piece of a screenshot is here already)
+        if (!p.adr) IDWERK.lauf(p.I).bild = p.bild;
+        eine(p.I, null, p.text, B.wort);
+      }
+      U.her = p.I.id;
+      male();
     }
   }
   function zeige(v) {

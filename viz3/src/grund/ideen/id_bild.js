@@ -2,10 +2,12 @@
 // A picture out of a file, the clipboard or another address, made small enough to be looked at. What lies at another address can always be shown; reading its colours needs that
 // address to agree (CORS) – where it does not, the idea lives from its words, and the window says how the picture itself comes along (copy it, Ctrl + V).
 //   await IDBILD.datei(blob)     → { c (canvas, long side ≤ 768), b, h, lesbar: true } or null: no picture
-//   await IDBILD.netz(url, { eng })   → { c, b, h, lesbar } or null; eng: the smaller one is enough
+//   await IDBILD.netz(url, { eng })   → { c, b, h, lesbar, url } or null; eng: the smaller one is enough
+//   await IDBILD.stuecke(blob)   → a screenshot of many pictures: each of them (as datei gives one), or [] when it is a single one (id_schnitt.js)
 //   IDBILD.px(c)                 → its bytes (RGBA)          IDBILD.klein(c, n) → a smaller canvas, long side n
 //   await IDBILD.blob(c, art, g) → a file of it
 // Nothing goes out here but the call for the picture itself, without saying from which page it comes.
+import { IDSCHNITT } from './id_schnitt.js';
 export const IDBILD = (() => {
   const LANG = 768;
   const flaeche = (b, h) => {
@@ -54,6 +56,27 @@ export const IDBILD = (() => {
       }
     }
   }
+  // (at its full size: the gaps between the pictures are a few points wide)
+  async function stuecke(f) {
+    try {
+      const b = await createImageBitmap(f);
+      // (no screen has so many points, a camera does)
+      if (b.width * b.height > 16e6) return (b.close(), []);
+      const c = flaeche(b.width, b.height),
+        g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(b, 0, 0);
+      b.close();
+      return IDSCHNITT.teile(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+        .slice(0, 60)
+        .map(q => {
+          const t = flaeche(q.b, q.h);
+          t.getContext('2d').drawImage(c, q.x, q.y, q.b, q.h, 0, 0, q.b, q.h);
+          return fertig(zeichne(t, q.b, q.h), true);
+        });
+    } catch {
+      return [];
+    }
+  }
   function lade(url, cors, ms = 15000) {
     return new Promise(gut => {
       const m = new Image(),
@@ -95,10 +118,10 @@ export const IDBILD = (() => {
     const m = await lade(u.href, false);
     if (!m) return null;
     ZU.add(u.host);
-    return fertig(zeichne(m, m.naturalWidth, m.naturalHeight, eng ? 384 : LANG), false);
+    return { ...fertig(zeichne(m, m.naturalWidth, m.naturalHeight, eng ? 384 : LANG), false), url: u.href };
   }
   const px = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
   const klein = (c, n) => zeichne(c, c.width, c.height, n);
   const blob = (c, art = 'image/jpeg', g = 0.82) => new Promise(gut => c.toBlob(gut, art, g));
-  return { datei, netz, px, klein, blob, flaeche, zeichne };
+  return { datei, stuecke, netz, px, klein, blob, flaeche, zeichne };
 })();

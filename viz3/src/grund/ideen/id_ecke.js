@@ -17,14 +17,43 @@ export const IDECKE = (() => {
     WAS = c => (IDWORTE.von(c) || {}).was || {};
   // what leads a corner: the larger and rarer, the sooner (a pergola over a sofa is a lounge, a pergola alone is a place under a pergola)
   const FUEHRT = {
-    haus: { gewaechshaus: 1.1, orangerie: 1.05, gartenhaus: 1, sauna: 1.2, teehaus: 1.1, wagen: 1.2, jurte: 1.2, baumhaus: 1.2 },
+    haus: {
+      gewaechshaus: 1.1,
+      orangerie: 1.05,
+      gartenhaus: 1,
+      sauna: 1.2,
+      teehaus: 1.1,
+      wagen: 1.2,
+      jurte: 1.2,
+      baumhaus: 1.2,
+    },
     wasser: { pool: 1.15, badezuber: 1.2, teich: 1, bachlauf: 0.95, brunnen: 0.9, miniteich: 0.85 },
     feuer: { feuerstelle: 1.1, feuerschale: 0.95, kamin: 1 },
     kind: { spielturm: 1.1, sandkasten: 1.1, spielhaus: 1.05, trampolin: 1.1, tipi: 1 },
     essen: { esstisch: 1, picknicktisch: 1, bistro: 0.95, aussenkueche: 1.05, pizzaofen: 0.95, grill: 0.85 },
     lounge: { lounge: 1, paletten: 1, kissen: 0.75 },
-    ruhe: { haengematte: 1.1, haengesessel: 1.05, liege: 1, strandkorb: 1.1, schaukel: 1, baumbank: 1.05, holzsessel: 0.95, stammbank: 0.85, bank: 0.85 },
-    nutz: { hochbeet: 1, gemuesebeet: 1, kraeuter: 0.85, tomate: 0.8, erdbeere: 0.75, beeren: 0.8, kuerbis: 0.7, huehner: 1, bienen: 0.9 },
+    ruhe: {
+      haengematte: 1.1,
+      haengesessel: 1.05,
+      liege: 1,
+      strandkorb: 1.1,
+      schaukel: 1,
+      baumbank: 1.05,
+      holzsessel: 0.95,
+      stammbank: 0.85,
+      bank: 0.85,
+    },
+    nutz: {
+      hochbeet: 1,
+      gemuesebeet: 1,
+      kraeuter: 0.85,
+      tomate: 0.8,
+      erdbeere: 0.75,
+      beeren: 0.8,
+      kuerbis: 0.7,
+      huehner: 1,
+      bienen: 0.9,
+    },
     tor: { rosenbogen: 1.05, gartentor: 0.95 },
     dach: { pergola: 0.85, pavillon: 0.95, segel: 0.8, kino: 1.1 },
     mauer: { steinmauer: 0.72, rankgitter: 0.6, sichtschutz: 0.6 },
@@ -70,17 +99,81 @@ export const IDECKE = (() => {
   // floor, its edge, the kind of bed, what stands about, and whether lines are straight
   const STIL = {
     modern: { belag: 'platten', rand: 'stahl', beet: 'graeser', eckig: true, toepfe: ['al-graeserkuebel', 'pflanzkasten-hoch', 'lorbeer'], licht: ['bodenstrahler', 'leuchtkugeln', 'laterne'], farbe: 'grau' }, // prettier-ignore
-    laendlich: { belag: 'splitt', rand: 'klinker', beet: 'bauern', toepfe: ['fasshortensie', 'terrakotta-gruppe'], licht: ['laternen-gruppe'], farbe: 'natur' },
-    mediterran: { belag: 'kies', rand: 'weich', beet: 'kraeuter', toepfe: ['olive', 'zitrone', 'terrakotta-gruppe'], licht: ['laternen-gruppe'], farbe: 'ocker' },
-    japanisch: { belag: 'kies', rand: 'weich', beet: 'schatten', toepfe: ['wasserschale'], licht: ['laterne'], farbe: 'schwarz' },
-    naturnah: { belag: 'splitt', rand: 'weich', beet: 'falter', toepfe: ['insektenhaus', 'vogeltraenke'], licht: ['laterne-haken'], farbe: 'grau' },
-    rustikal: { belag: 'platten', rand: 'weich', beet: 'stauden', toepfe: ['fasshortensie', 'holzfass'], licht: ['laternen-gruppe'], farbe: 'grau' },
+    laendlich: {
+      belag: 'splitt',
+      rand: 'klinker',
+      beet: 'bauern',
+      toepfe: ['fasshortensie', 'terrakotta-gruppe'],
+      licht: ['laternen-gruppe'],
+      farbe: 'natur',
+    },
+    mediterran: {
+      belag: 'kies',
+      rand: 'weich',
+      beet: 'kraeuter',
+      toepfe: ['olive', 'zitrone', 'terrakotta-gruppe'],
+      licht: ['laternen-gruppe'],
+      farbe: 'ocker',
+    },
+    japanisch: {
+      belag: 'kies',
+      rand: 'weich',
+      beet: 'schatten',
+      toepfe: ['wasserschale'],
+      licht: ['laterne'],
+      farbe: 'schwarz',
+    },
+    naturnah: {
+      belag: 'splitt',
+      rand: 'weich',
+      beet: 'falter',
+      toepfe: ['insektenhaus', 'vogeltraenke'],
+      licht: ['laterne-haken'],
+      farbe: 'grau',
+    },
+    rustikal: {
+      belag: 'platten',
+      rand: 'weich',
+      beet: 'stauden',
+      toepfe: ['fasshortensie', 'holzfass'],
+      licht: ['laternen-gruppe'],
+      farbe: 'grau',
+    },
     romantisch: { belag: 'kies', rand: 'stein', beet: 'rosen', toepfe: ['fasshortensie', 'blumenampel'], licht: ['laternen-gruppe', 'glaeser-licht'], farbe: 'weiss' }, // prettier-ignore
-    boho: { belag: 'holz', rand: 'weich', beet: 'graeser', toepfe: ['terrakotta-gruppe', 'olive'], licht: ['laternen-gruppe', 'glaeser-licht'], farbe: 'honig' },
-    tropisch: { belag: 'holz', rand: 'weich', beet: 'schatten', toepfe: ['feige', 'zitrone'], licht: ['fackeln', 'laterne'], farbe: 'honig' },
-    formal: { belag: 'kies', rand: 'stein', beet: 'weiss', eckig: true, toepfe: ['lorbeer', 'zitrone'], licht: ['laterne'], farbe: 'weiss' },
+    boho: {
+      belag: 'holz',
+      rand: 'weich',
+      beet: 'graeser',
+      toepfe: ['terrakotta-gruppe', 'olive'],
+      licht: ['laternen-gruppe', 'glaeser-licht'],
+      farbe: 'honig',
+    },
+    tropisch: {
+      belag: 'holz',
+      rand: 'weich',
+      beet: 'schatten',
+      toepfe: ['feige', 'zitrone'],
+      licht: ['fackeln', 'laterne'],
+      farbe: 'honig',
+    },
+    formal: {
+      belag: 'kies',
+      rand: 'stein',
+      beet: 'weiss',
+      eckig: true,
+      toepfe: ['lorbeer', 'zitrone'],
+      licht: ['laterne'],
+      farbe: 'weiss',
+    },
     skandinavisch: { belag: 'holz', rand: 'weich', beet: 'graeser', eckig: true, toepfe: ['lorbeer', 'terrakotta-gruppe'], licht: ['laternen-gruppe'], farbe: 'natur' }, // prettier-ignore
-    '': { belag: 'kies', rand: 'weich', beet: 'stauden', toepfe: ['terrakotta-gruppe', 'lorbeer'], licht: ['laternen-gruppe'], farbe: 'natur' },
+    '': {
+      belag: 'kies',
+      rand: 'weich',
+      beet: 'stauden',
+      toepfe: ['terrakotta-gruppe', 'lorbeer'],
+      licht: ['laternen-gruppe'],
+      farbe: 'natur',
+    },
   };
   const stilVon = b => Object.keys(STIL).filter(s => s && b[s]).sort((p, q) => b[q] - b[p])[0] || ''; // prettier-ignore
   const BELAG = { holzdeck: ['holz'], naturstein: ['platten'], kies: ['kies'], klinker: ['splitt', 'klinker'], beton: ['platten', 'stahl'], mulch: ['mulch', 'weich'] }; // prettier-ignore
@@ -136,7 +229,8 @@ export const IDECKE = (() => {
       c = B.hat('pergola', 'pavillon', 'segel', 'schirm');
     // (what one sits on comes from the picture, not with the roof)
     if (c === 'pergola') B.bau(['pergola'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer' }, { kern: true, dach: true });
-    else if (c === 'pavillon') B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer', regen: false }, { kern: true, dach: true });
+    else if (c === 'pavillon')
+      B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer', regen: false }, { kern: true, dach: true });
     else if (c === 'segel') B.stell(['al-sonnensegel', 'sonnenschirm'], 0, y, 0, { los: true });
     else if (c === 'schirm') B.stell(['sonnenschirm'], w * 0.32, y - d * 0.3, K.r(-20, 20), { los: true });
     return c;
@@ -197,7 +291,8 @@ export const IDECKE = (() => {
         w = K.gr(4.6, 5.2, 6.4);
       B.boden(0, -0.1, w, w * 0.94);
       B.stell(c === 'feuerschale' ? ['feuerschale', 'feuerkorb'] : c === 'kamin' ? ['steingrill', 'feuerkorb'] : ['lagerfeuer', 'feuerschale'], 0, c === 'kamin' ? 1.2 : 0, c === 'kamin' ? 180 : K.r(0, 90), { kern: true }); // prettier-ignore
-      const s = B.hat('holzsessel', 'lounge', 'bank', 'stammbank', 'haengesessel') || (glatt ? 'holzsessel' : 'stammbank'),
+      const s =
+          B.hat('holzsessel', 'lounge', 'bank', 'stammbank', 'haengesessel') || (glatt ? 'holzsessel' : 'stammbank'),
         sitz = (a, r, q) => {
           const p = K.ring(a + K.r(-3, 3), r);
           return B.stell(SITZ[s], p[0], p[1], [0, 0], q);
@@ -233,7 +328,8 @@ export const IDECKE = (() => {
       } else if (c === 'holzsessel' || c === 'haengesessel') {
         for (const s of K.gr([-0.4], [-1, 1], [-1, 1])) B.stell(SITZ[c], s * 0.82, -0.35, s * -14, { kern: true, auf: c === 'holzsessel' ? [kissen(K, 0)] : [] }); // prettier-ignore
         tisch(K.gr(0.6, 0, 0), -0.05);
-      } else if (c === 'schaukel' && !K.gibt(['al-hollywood'])) B.bau(['schaukel'], 0, -0.1, 0, { w: K.gr(2, 2.4, 2.8) }, { kern: true }); // prettier-ignore
+      } else if (c === 'schaukel' && !K.gibt(['al-hollywood']))
+        B.bau(['schaukel'], 0, -0.1, 0, { w: K.gr(2, 2.4, 2.8) }, { kern: true }); // prettier-ignore
       else {
         B.stell(SITZ[c], 0, -0.45, K.r(-3, 3), { kern: true, auf: c === 'strandkorb' ? [] : [kissen(K, 0.4), kissen(K, -0.42)] }); // prettier-ignore
         tisch(K.gr(1.15, 1.3, 1.4), -0.4);
@@ -430,15 +526,29 @@ export const IDECKE = (() => {
         l = K.gr(2.6, 3.4, 4.6),
         c = B.hat('trittsteine') ? 'tritt' : '';
       B.hat('weg');
-      const W = P2([[s * 0.5, -l], [-s * 0.35, -l * 0.35], [s * 0.2, l * 0.4], [-s * 0.5, l]]);
-      if (B.eckig) W.splice(0, 4, ...P2([[0, -l], [0, l]]));
+      const W = P2([
+        [s * 0.5, -l],
+        [-s * 0.35, -l * 0.35],
+        [s * 0.2, l * 0.4],
+        [-s * 0.5, l],
+      ]);
+      if (B.eckig)
+        W.splice(
+          0,
+          4,
+          ...P2([
+            [0, -l],
+            [0, l],
+          ])
+        );
       K.weg(W, c ? 0.6 : 1.05, c || (B.belag === 'holz' ? 'kies' : B.belag), B.rand, { kern: true });
       const gross = [K.gr(2.6, 3.4, 4.4), K.gr(1.9, 2.3, 2.8)],
         x = 0.8 + gross[1] / 2;
       const art = B.hat('blumenwiese') ? 'wiese' : '';
       for (const t of [-1, 1]) {
         const y = t * s * 0.35 * l * 0.6;
-        if (art) K.wiese(K.rund(t * x, y, gross[1] + 0.5, gross[0] + 0.8, 0, 0.16), B.hat('mohn') || B.I.b.mohn ? 'mohn' : 'bunt'); // prettier-ignore
+        if (art)
+          K.wiese(K.rund(t * x, y, gross[1] + 0.5, gross[0] + 0.8, 0, 0.16), B.hat('mohn') || B.I.b.mohn ? 'mohn' : 'bunt'); // prettier-ignore
         else B.beet(t * x, y, gross[1], gross[0], undefined, t * 6);
       }
       const z = B.hat('skulptur', 'vogelbad', 'insektenhotel', 'vogelhaus');
@@ -536,7 +646,15 @@ export const IDECKE = (() => {
         x = F.haus ? rx + 0.2 : rx + 0.08;
       K.seil('birnen', P2(F.haus ? [[-x, 0.1], [0.1, ry * 2 - 0.4], [x, 0.1]] : [[-x, ry * 0.72], [K.r(-0.2, 0.2), y], [x, ry * 0.68]])); // prettier-ignore
     }
-    if (B.hat('wimpel')) K.seil('wimpel', P2([[-rx - 0.1, -ry * 0.8], [0, -ry], [rx + 0.1, -ry * 0.8]]));
+    if (B.hat('wimpel'))
+      K.seil(
+        'wimpel',
+        P2([
+          [-rx - 0.1, -ry * 0.8],
+          [0, -ry],
+          [rx + 0.1, -ry * 0.8],
+        ])
+      );
     // 5. things: own ones made from the picture first, then what it shows; at the edge of the place, nothing high in the view
     const W = (F.W || [[rx * 0.84, ry * 0.5], [-rx * 0.84, -ry * 0.74], [-rx * 0.86, ry * 0.46], [rx * 0.84, -ry * 0.72], [rx + 0.6, ry * 0.95], [-rx - 0.6, ry * 0.95], [rx * 0.5, ry + 0.45], [-rx * 0.55, ry + 0.5], [rx + 1.1, ry * 0.5], [-rx - 1.2, ry * 0.55]]).slice(); // prettier-ignore
     const naechst = (ids, hoch) => {
@@ -558,7 +676,8 @@ export const IDECKE = (() => {
       const e = IDWORTE.von(id),
         w = (e && e.was) || {};
       // (what is a look, a floor or a plant has been seen to – but a plant that lives in a pot stands with the things)
-      if (!e || ['stil', 'zeit', 'stoff', 'boden', 'sonst', 'grenze'].includes(e.g) || (e.g === 'pflanze' && !w.ding)) continue;
+      if (!e || ['stil', 'zeit', 'stoff', 'boden', 'sonst', 'grenze'].includes(e.g) || (e.g === 'pflanze' && !w.ding))
+        continue;
       B.offen.delete(id);
       if (id === 'findling') {
         const p = naechst(0, true);
@@ -669,7 +788,8 @@ export const IDECKE = (() => {
         .join(', '),
       gut: S(GUT[h.art]),
       gruppe: GRUPPE[h.art],
-      sucht: h.art === 'essen' || h.art === 'lounge' ? 'abend' : h.art === 'nutz' || h.art === 'wasser' ? 'sued' : 'blick',
+      sucht:
+        h.art === 'essen' || h.art === 'lounge' ? 'abend' : h.art === 'nutz' || h.art === 'wasser' ? 'sued' : 'blick',
       feuer: h.art === 'feuer' || undefined,
       haus: h.art === 'haus' || undefined,
       nah: { essen: 0.8, lounge: 0.8, nutz: 0.6, kind: 1, feuer: 0.4, wasser: 0.3, haus: 0.2 }[h.art] ?? 0.4,

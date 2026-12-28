@@ -53,7 +53,13 @@ export const IDFORM = (() => {
       x1 = max(x1, x);
       y0 = min(y0, y);
       y1 = max(y1, y);
-      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+      for (const [u, v] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        // prettier-ignore
         const X = x + u,
           Y = y + v,
           j = Y * b + X;
@@ -112,7 +118,8 @@ export const IDFORM = (() => {
     for (const [c, w] of P) if ((s += w) >= W / 2) { achse = c; break; } // prettier-ignore
     return {
       achse,
-      schief: Z.reduce((t, z) => t + abs((z.l + z.r) / 2 - achse) * z.w, 0) / Z.reduce((t, z) => t + (z.w * z.w) / 2, 1),
+      schief:
+        Z.reduce((t, z) => t + abs((z.l + z.r) / 2 - achse) * z.w, 0) / Z.reduce((t, z) => t + (z.w * z.w) / 2, 1),
       voll: Z.reduce((t, z) => t + z.n, 0) / W,
     };
   }
@@ -256,7 +263,8 @@ export const IDFORM = (() => {
         fy = min(G - 1, max(0, (y / h) * G - 0.5)),
         X = floor(fx),
         Y = floor(fy),
-        w = (u, v) => S[(min(G - 1, v) * G + min(G - 1, u)) * 4 + k] / (S[(min(G - 1, v) * G + min(G - 1, u)) * 4 + 3] || 1);
+        w = (u, v) =>
+          S[(min(G - 1, v) * G + min(G - 1, u)) * 4 + k] / (S[(min(G - 1, v) * G + min(G - 1, u)) * 4 + 3] || 1);
       return (w(X, Y) * (1 - fx + X) + w(X + 1, Y) * (fx - X)) * (1 - fy + Y) + (w(X, Y + 1) * (1 - fx + X) + w(X + 1, Y + 1) * (fx - X)) * (fy - Y); // prettier-ignore
     };
     for (let y = 0; y < h; y++)
@@ -324,7 +332,12 @@ export const IDFORM = (() => {
         w = min(0.05, max(0.012, ri * 0.09)), // how thick its wall is
         t = min(0.06, H * 0.12), // how far down it is filled
         o = pos.length / 3;
-      for (const [q, y] of [[ri, H], [ri - w, H], [ri - w * 1.15, H - t]]) // prettier-ignore
+      for (const [q, y] of [
+        [ri, H],
+        [ri - w, H],
+        [ri - w * 1.15, H - t],
+      ])
+        // prettier-ignore
         for (let j = 0; j <= N; j++) {
           const a = -PI + (2 * PI * j) / N;
           pos.push(-q * sin(a), y, -q * cos(a));
@@ -381,7 +394,17 @@ export const IDFORM = (() => {
       let sx = 0,
         sy = 0,
         n = 0;
-      for (const [u, v, g] of [[1, 0, 3], [-1, 0, 3], [0, 1, 3], [0, -1, 3], [1, 1, 1], [1, -1, 1], [-1, 1, 1], [-1, -1, 1]]) { // prettier-ignore
+      for (const [u, v, g] of [
+        [1, 0, 3],
+        [-1, 0, 3],
+        [0, 1, 3],
+        [0, -1, 3],
+        [1, 1, 1],
+        [1, -1, 1],
+        [-1, 1, 1],
+        [-1, -1, 1],
+      ]) {
+        // prettier-ignore
         const j = i + u + v * B;
         if (!drin[j]) continue;
         let t = 1;
@@ -487,9 +510,19 @@ export const IDFORM = (() => {
       pos = [],
       uv = [],
       idx = [];
-    for (const [z, hinten] of [[-t, 0], [t, 1]]) { // prettier-ignore
+    for (const [z, hinten] of [
+      [-t, 0],
+      [t, 1],
+    ]) {
+      // prettier-ignore
       const o = pos.length / 3;
-      for (const [x, y] of [[0, 0], [M.b, 0], [M.b, M.h], [0, M.h]]) { // prettier-ignore
+      for (const [x, y] of [
+        [0, 0],
+        [M.b, 0],
+        [M.b, M.h],
+        [0, M.h],
+      ]) {
+        // prettier-ignore
         pos.push(-(x - M.b / 2) * m, H - y * m, z);
         uv.push(...ecke(M, x, y, hinten));
       }
@@ -505,7 +538,13 @@ export const IDFORM = (() => {
           // the colour of the edge: a little inside
           ex = (-(q[1] - p[1]) / l) * 2.2,
           ey = ((q[0] - p[0]) / l) * 2.2;
-        for (const [e, z] of [[p, -t], [q, -t], [q, t], [p, t]]) { // prettier-ignore
+        for (const [e, z] of [
+          [p, -t],
+          [q, -t],
+          [q, t],
+          [p, t],
+        ]) {
+          // prettier-ignore
           pos.push(-(e[0] - M.b / 2) * m, H - e[1] * m, z);
           uv.push(...ecke(M, e[0] + ex, e[1] + ey));
         }

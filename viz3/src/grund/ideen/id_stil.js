@@ -22,10 +22,13 @@ const TEXT = `
 .gp-id-ein b{font:600 15.5px/1.3 var(--f-body)}
 .gp-id-ein span{color:var(--muted);font:400 13px/1.4 var(--f-body)}
 #gpideen kbd{padding:1px 6px 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--paper);font:500 12px/1.3 var(--f-body);white-space:nowrap}
+#gpideen .t{white-space:nowrap}
 .gp-id-wort{display:flex;gap:6px}
 .gp-id-wort input{flex:1;min-width:0;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--ink);font:400 13.5px/1 var(--f-body)}
 .gp-id-wort input::placeholder{color:var(--muted)}
 .gp-id-wort .gg-btn{height:36px}
+.gp-id-hin{margin:0;padding:9px 12px 10px;border-radius:10px;background:var(--plate);font-size:13px;line-height:1.6}
+.gp-id-hin a{font-weight:600}
 .gp-id-wege{display:flex;flex-direction:column;gap:11px;margin:2px 0 0;padding:0;list-style:none}
 .gp-id-wege li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;font-size:13px;line-height:1.5}
 .gp-id-wege li>svg{margin-top:1px;color:var(--larch)}
@@ -126,6 +129,9 @@ const TEXT = `
 .gp-id-echter button{margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
 .gp-id-echter ol{margin:7px 0 0;padding-left:18px}
 .gp-id-echter p{margin:0}
+.gp-id-womit summary{width:fit-content;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.gp-id-womit[open] summary{margin-bottom:5px}
+.gp-id-womit a{color:inherit}
 .gp-id-echter p+p{margin-top:6px}
 .gp-id-echter li{margin-top:3px}
 /* the picture large over the garden */
@@ -148,6 +154,7 @@ const TEXT = `
 .gp-id-brett button{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--plate);aspect-ratio:1;cursor:pointer}
 .gp-id-brett :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
 .gp-id-brett button:hover{box-shadow:0 0 0 2px var(--larch)}
+.gp-id-brett button.offen :is(img,canvas){opacity:.45}
 .gp-id-brett button.aus :is(img,canvas){opacity:.28}
 .gp-id-balken{height:4px;border-radius:9px;background:var(--line);overflow:hidden}
 .gp-id-balken i{display:block;height:100%;background:var(--larch);transition:width .25s}

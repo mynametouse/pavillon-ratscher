@@ -31,7 +31,8 @@ export const IDMODELL = (() => {
     g.drawImage(im, 0, 0, c.width, c.height);
     let blob = await IDBILD.blob(c, 'image/webp', art === 'karte' ? 0.86 : 0.9);
     // (a browser that writes no WebP gives a PNG: large; what has nothing clear in it goes as JPEG)
-    if (blob && blob.type !== 'image/webp' && blob.size > 4e5 && art !== 'karte') blob = await IDBILD.blob(c, 'image/jpeg', 0.9);
+    if (blob && blob.type !== 'image/webp' && blob.size > 4e5 && art !== 'karte')
+      blob = await IDBILD.blob(c, 'image/jpeg', 0.9);
     return { blob, c };
   }
   const kreis = (m, k, wie) => (m[k] && m[k].wrapS === THREE.ClampToEdgeWrapping ? 1 : 0) | (wie || 0);
@@ -156,7 +157,9 @@ export const IDMODELL = (() => {
   const kante = v => (v ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping);
   async function karte(blob, farbig, fest) {
     if (!blob) return null;
-    const t = new THREE.Texture(await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+    const t = new THREE.Texture(
+      await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+    );
     if (farbig) t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = false;
     t.wrapS = t.wrapT = kante(fest);

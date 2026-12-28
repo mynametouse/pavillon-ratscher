@@ -108,7 +108,9 @@ export const IDPFLANZEN = (() => {
     const STILID = new Set((STIL[stil] || STIL['']).split(' '));
     for (const e of satt) {
       if (aus.length >= Math.min(n, 5)) break;
-      const L = ZIER.filter(p => !drin.has(p.id) && farbeVon(p) && ['kraut', 'strauch'].includes(p.schicht) && gut(p) === 'ja') // prettier-ignore
+      const L = ZIER.filter(
+        p => !drin.has(p.id) && farbeVon(p) && ['kraut', 'strauch'].includes(p.schicht) && gut(p) === 'ja'
+      ) // prettier-ignore
         .map(p => [IDFARBE.fern(farbeVon(p), e.lab) - (STILID.has(p.id) ? 0.05 : 0), p])
         .filter(q => q[0] < 0.17)
         .sort((x, y) => x[0] - y[0]);

@@ -63,7 +63,18 @@ export const IDSICHT = (() => {
     ['sichtschutz', 'holzzaun', 'flechtzaun', 'steinmauer', 'hecke'],
   ];
   // so many of a kind go into one corner by themselves
-  const HOECHSTENS = { bau: 2, sitzen: 2, licht: 2, wasser: 1, boden: 2, grenze: 1, beet: 2, kind: 2, deko: 2, pflanze: 3 };
+  const HOECHSTENS = {
+    bau: 2,
+    sitzen: 2,
+    licht: 2,
+    wasser: 1,
+    boden: 2,
+    grenze: 1,
+    beet: 2,
+    kind: 2,
+    deko: 2,
+    pflanze: 3,
+  };
   const ZEIGT = new Set(Object.keys(HOECHSTENS));
   const oder = (a, b) => 1 - (1 - a) * (1 - b);
   function zusammen({ worte, brett, blick }) {
@@ -151,7 +162,13 @@ export const IDSICHT = (() => {
     if (da.length > 3) for (const c in Z) Z[c] = Math.min(1, Z[c] * 2);
     return Z;
   }
-  const HAUS = { sauna: 'sauna', pavillon: 'pavillon', teehaus: 'pavillon', gewaechshaus: 'gewaechs', orangerie: 'gewaechs' };
+  const HAUS = {
+    sauna: 'sauna',
+    pavillon: 'pavillon',
+    teehaus: 'pavillon',
+    gewaechshaus: 'gewaechs',
+    orangerie: 'gewaechs',
+  };
   function wuensche(L) {
     const Z = teile(L),
       da = Object.keys(Z).filter(c => Z[c] >= 0.45),
@@ -185,7 +202,11 @@ export const IDSICHT = (() => {
           W.push([c, g * Z[c]]);
         }
         // (one that is about many things finds something in every picture: that counts less)
-        return { id: k.id, wert: alle ? s / Math.sqrt(1 + alle) : 0, wegen: W.sort((p, q) => q[1] - p[1]).map(q => q[0]) };
+        return {
+          id: k.id,
+          wert: alle ? s / Math.sqrt(1 + alle) : 0,
+          wegen: W.sort((p, q) => q[1] - p[1]).map(q => q[0]),
+        };
       })
       .filter(k => k.wert > 0)
       .sort((p, q) => q.wert - p.wert);

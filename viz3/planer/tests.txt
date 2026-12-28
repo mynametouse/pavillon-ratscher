@@ -52,3 +52,6 @@ planer_klima
 planer_paket
 planer_papier:eben
 planer_papier:hang,reihe
+planer_ideen:bild
+planer_ideen:brett,insta
+planer_ideen:handy

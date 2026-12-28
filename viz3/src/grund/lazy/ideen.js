@@ -28,7 +28,7 @@ async function datei(name, mb) {
   const L = [],
     g = mb * 1e6;
   let n = 0;
-  for (const l = r.body.getReader(); ; ) {
+  for (const l = r.body.getReader(); ;) {
     const { done, value } = await l.read();
     if (done) break;
     L.push(value);
@@ -188,7 +188,10 @@ async function blick({ px, b, h, eng }) {
       const q = Zz.slice(1).map(z => z[c]).sort((p, r) => r - p); // prettier-ignore
       return eng ? [Zz[0][c]] : [Zz[0][c], q[0], q[1]];
     }),
-    grenze = Math.min(K.hi, Math.max(K.lo, Math.max(...T.map(t => (eng ? t[0] : Math.max(t[0], t[1] - K.teil)))) - K.unter));
+    grenze = Math.min(
+      K.hi,
+      Math.max(K.lo, Math.max(...T.map(t => (eng ? t[0] : Math.max(t[0], t[1] - K.teil)))) - K.unter)
+    );
   T.forEach((t, c) => {
     const x = t.reduce((v, z, i) => v + Q.a[i] * (z - grenze), Q.a[t.length] * grenze + Q.grund + Q.mehr[c]),
       s = 1 / (1 + Math.exp(-x));
@@ -197,7 +200,10 @@ async function blick({ px, b, h, eng }) {
   return { w, ms: Math.round(performance.now() - t0) };
 }
 // ---------------- where it is: windows over the picture, each tells most of its middle ----------------
-const FENSTER = [[0.5, 3, 0.45], [0.33, 5, 0.55]], // edge, how many beside each other, weight // prettier-ignore
+const FENSTER = [
+    [0.5, 3, 0.45],
+    [0.33, 5, 0.55],
+  ], // edge, how many beside each other, weight // prettier-ignore
   GITTER = 28;
 async function wo({ px, b, h, ids }) {
   const t0 = performance.now(),

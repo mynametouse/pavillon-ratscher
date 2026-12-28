@@ -60,8 +60,7 @@ export const IDLAGER = (() => {
     });
   }
   const lies = (n, id) => tue(n, 'readonly', (s, m) => (s ? s.get(id) : m.get(id))).catch(() => MEM[n].get(id));
-  const alles = n =>
-    tue(n, 'readonly', (s, m) => (s ? s.getAll() : [...m.values()])).catch(() => [...MEM[n].values()]);
+  const alles = n => tue(n, 'readonly', (s, m) => (s ? s.getAll() : [...m.values()])).catch(() => [...MEM[n].values()]);
   const setz = (n, id, v) =>
     tue(n, 'readwrite', (s, m) => (s ? s.put(v, id) : void m.set(id, v))).then(
       () => true,

@@ -1,30 +1,66 @@
-# Ideen aus Pinterest, Instagram und Fotos (Zwischenstand, 28.12.2026)
+# Ideen aus Pinterest, Instagram, Fotos und 3D-Dateien (Fenster „Ideen“)
 
-Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was darauf ist, und stellt eine passende Ecke oder genau dieses Ding in 3D in den Garten. Erkannt wird auf dem Gerät, ohne KI-Dienst.
+Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was darauf ist, und stellt eine passende Ecke, genau dieses eine Ding oder einen ganzen Garten in 3D hin. Erkannt wird auf dem Gerät, ohne KI-Dienst, ohne Schlüssel, ohne Server.
 
-| Datei | Was darin steht |
+**Wo man klickt:** im 3D-Garten links oben „Idee aus Pinterest, Instagram, Foto“ (auch unter „Werkzeuge“ und auf „Was alles geht“).
+
+| Woher | Was man tut | Was geschieht |
+|---|---|---|
+| Pinterest oder Instagram, ein Bild | Win+Umschalt+S, Bild einrahmen, Strg+V (bei Pinterest geht auch Rechtsklick, „Bild kopieren“, Strg+V) | wird erkannt, „In meinen Garten“ baut die Ecke |
+| eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), jedes erkannt: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
+| Link einer öffentlichen Pinnwand | Strg+V | alle Bilder zum Ansehen (höchstens 50). Erkannt wird nur, was in Worten dabeisteht, siehe unten; das Fenster sagt es und nennt den Ausschnitt |
+| Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link: Es zählt die Beschreibung, die Pinterest mitgibt |
+| Link eines Instagram-Beitrags | Strg+V | zeigt ihn auf Wunsch groß zum Einrahmen |
+| Foto, Katalog, Webseite | ziehen, kopieren, Datei wählen | wie ein Bild |
+| Handy | Bildschirmfoto oder gespeichertes Bild auswählen | wie ein Bild |
+| Worte | „Rosenbogen mit Bank“ ins Feld | dieselbe Ecke ohne Bild |
+| 3D-Datei (GLB, glTF) | hineinziehen | steht so da, wie sie ist, mit wählbarer Höhe |
+
+**Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
+
+## Dateien
+
+| Datei in `viz3/src/grund/ideen/` | Was darin steht |
 |---|---|
-| `viz3/src/grund/ideen/ideen.js` | Fenster „Ideen“, Einfügen, Hineinziehen, Link, Datei |
-| `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände über Pinterests eigene Einbettung, in einem abgeschotteten Rahmen |
-| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | kleines Bildmodell (6 MB) und Ausschneiden (3 MB), laufen neben der Seite |
+| `ideen.js`, `id_stil.js` | das Fenster, Einfügen, Hineinziehen, Link, Datei |
+| `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
+| `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
+| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild |
 | `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 169 Begriffe, Texte, Urteil, Farben |
-| `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird eine Ecke für `GGSZENEN` |
-| `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding im Bild antippen: ausgeschnitten und als Körper gestellt |
-| `id_modell.js`, `id_teile.js` | fertige 3D-Modelle (GLB) |
-| `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (`gp-ideen`) |
+| `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
+| `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding antippen: ausgeschnitten und als Körper gestellt |
+| `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
+| `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
+
+Der Ordner hängt an keinem Ort und kann in Falkos Garten übernommen werden. Für andere Fenster: `IDSICHT.wuensche([b …])` sagt, welche Antworten auf die Fragen des Entwurfs-Motors die Bilder geben, `IDSICHT.gaerten([b …], karten)`, welche Vorlage dazu passt.
 
 ## Entscheidungen
 
-- Fremde Bilder reisen nie in Links oder Dateien mit. In einem geteilten Garten steht an ihrer Stelle eine schlichte Form.
-- Instagram wird nicht ausgelesen (Bedingungen von Meta). Der Beitrag erscheint groß, die Person schneidet selbst aus und fügt ein.
-- Kein Schlüssel, kein Server, kein bezahlter Dienst.
+- **Fremde Bilder reisen nie mit.** In Link und Datei steht nur ein Kürzel mit Form, Maß und Farbe (`eigen-…`); auf einem anderen Gerät steht dort eine schlichte Form.
+- **Nichts verlässt den Browser von selbst.** Nur Pinterest wird gefragt, und nur nach einem Link, den jemand einfügt. Ein Instagram-Beitrag wird erst nach einem Klick gezeigt.
+- **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
+- **Instagram wird nicht ausgelesen:** Die Bedingungen von Meta verbieten es, und für Gemerktes gibt es keine Schnittstelle. Deshalb der eigene Bildausschnitt.
+- **Tests fragen Pinterest und Instagram nicht:** Beide sperren Programme in ihrer `robots.txt`. `planer_ideen` spielt ihre Antworten nach. Das Echte prüft ein Mensch.
+- **Kein Dienst für 3D-Modelle aus Bildern.** Ob einer genannt wird, entscheidet Falko, weil das Bild dann an andere geht (`DIENST` in `id_ding.js`, leer).
 
-## Noch offen
+## Wie gut es erkennt
 
-- Übergabe an den Haupt-Thread: Browsertest `planer_ideenbild`, englische Sätze, Quellenangaben, Eintrag in „Was alles geht“, `tools/check.sh`.
-- Echte Probe mit Pinterest und Instagram (hier nur nachgestellt).
-- Ein größeres Bildmodell ist in Arbeit; der Tausch betrifft nur `viz3/planer/blick/`.
+Geprüft an 5.671 Gartenfotos, die das Modell nie gesehen hat: Wo Menschen zu einem Foto eine Angabe gemacht haben, stimmten 82 % der Nennungen (591 bestätigt, 126 widerlegt). Zehn Bilder einer Pinnwand dauern auf einem freien Rechner 2,5 s. Schwach: Gewächshaus gegen Pavillon, einzelne Staudenarten und Bilder, die der Planer selbst gezeichnet hat, denn gelernt hat es an Fotos.
+Das Modell entstand mit `viz3/extra/planer-ideen/werkstatt/`. Ein größeres (rund 20 MB) ist begonnen; der Tausch beträfe nur `viz3/planer/blick/`.
+
+## Quellen und Lizenzen
+
+Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LIZENZEN.txt`: Vision Transformer, SigLIP 2 und MediaPipe (Google, Apache 2.0), Open Images (Fotos CC BY 2.0, Angaben CC BY 4.0; kein Foto liegt im Repo), ONNX Runtime (Microsoft, MIT), three.js (MIT), meshoptimizer (MIT).
 
 ## Tests
 
-`node --test viz3/test/unit/planer_ideenbild.test.mjs` (15). Bauen: `bash viz3/planer/bauen.sh viz3/dist/planer`.
+```bash
+node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs
+bash viz3/planer/bauen.sh viz3/dist/planer
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:handy
+```
+
+## Fehlt
+
+- Kurze Links (`pin.it`) kann eine Seite nicht auflösen; das Fenster bittet, ihn zu öffnen.
+- Die Rückseite eines Dings aus einem Foto ist ergänzt. Echt von allen Seiten wird es nur mit einer 3D-Datei.

@@ -55,7 +55,10 @@ export const IDWERK = (() => {
       b = k.width,
       h = k.height,
       w = id => blick.w[id] || 0,
-      an = { weiss: w('weiss') >= 0.5 && w('weiss') > Math.max(w('holzhell'), w('holzdunkel')), dunkel: w('holzdunkel') >= 0.5 };
+      an = {
+        weiss: w('weiss') >= 0.5 && w('weiss') > Math.max(w('holzhell'), w('holzdunkel')),
+        dunkel: w('holzdunkel') >= 0.5,
+      };
     T[''] = IDFARBE.toene(P, an);
     for (const [id, K] of Object.entries(blick.karten || {})) {
       const c = IDWORTE.von(id);

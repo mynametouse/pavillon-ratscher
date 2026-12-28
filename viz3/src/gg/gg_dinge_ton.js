@@ -135,7 +135,8 @@ export const GGTON = (() => {
     let i = 0;
     L.forEach(([m, n], j) => {
       const st = GGDATEN.STOFF[m],
-        t = Z[j] >= 0 && PAL.uv({ color: col.setRGB(...anstrich(Z[j])), roughness: st.r ?? 0.85, metalness: st.me || 0 });
+        t =
+          Z[j] >= 0 && PAL.uv({ color: col.setRGB(...anstrich(Z[j])), roughness: st.r ?? 0.85, metalness: st.me || 0 });
       if (t) for (let k = i; k < i + n; k++) uv.setXY(k, t[0], t[1]);
       i += n;
     });
