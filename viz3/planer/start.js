@@ -150,7 +150,8 @@ function ganzImBild() {
     [x0, y0] = karte.aufBild([w, n]),
     [x1, y1] = karte.aufBild([o, s]),
     r = karte.el.getBoundingClientRect();
-  if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20) karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
+  if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20)
+    karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
 
 // ---------------- the four steps ----------------
@@ -240,7 +241,8 @@ function neuZwei() {
     w = karte.ort(),
     laender = LAND.bei(w.lon, w.lat, 0.3),
     bild = laender.length > 0 && !!FLUR.LAND[laender[0]].bild, // (no parcels there, only a picture of them)
-    stumm = laender.length > 0 && (sammler.stand(laender[0]) || {}).schlecht >= 2;
+    amt = (laender.length > 0 && sammler.stand(laender[0])) || {},
+    stumm = amt.schlecht >= 2 || (amt.schlecht > 0 && !amt.gut && !g.laedt); // (right above a house one box is all that is asked)
   K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
   K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
   let s;
@@ -371,7 +373,11 @@ grenze.hoer(() => {
   merke();
 });
 namen.hoer(merke);
+// far away the outlines of the states decide what is asked (laender_form.js); near by the photo and the parcels name their own
+const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && [LAND.QUELLE]);
+umrisse();
 karte.hoer('ruht', w => {
+  umrisse();
   // near enough to see a single property: the second question. Far away again without a border: back to the first
   if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
   else if (S.schritt === 2 && w.zoom < 13 && !grenze.stand().P.length) zeig(1);
