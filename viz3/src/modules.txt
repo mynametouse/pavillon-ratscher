@@ -476,6 +476,7 @@ gbau/gb_heft_bild.js        # echt-bauen heft the booklet's drawings: flat fills
 gbau/gb_heft.js             # echt-bauen heft what stands in the building booklet: positions, saw plan, tools, shopping, care – pure (GBHEFT)
 gbau/gb_heft_szene.js       # echt-bauen heft … what each of its pictures shows: view, nearness, the house behind, front, side, footings – pure (GBHEFTSZENE)
 gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing torn, nothing running over – pure (GBHEFTSEITEN)
+gbau/gb_kleingarten.js      # planer-pruefer: a plot in a colony of allotments: one hut of 24 m², a third for fruit and vegetables – pure (KLEINGARTEN)
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_blickrat.js         # v25-stimmig what one looks at from a seat: five rays, the goal they pass, what ends them, a better way to turn – pure (GBBLICKRAT)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)

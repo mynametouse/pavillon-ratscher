@@ -409,7 +409,15 @@ export const GBAU = (() => {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
           const g = GPMODEL.sizeAt(e.p, 999, e.seed);
-          plants.push({ id: e.p.id, x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
+          plants.push({
+            id: e.p.id,
+            x: e.x,
+            y: e.y,
+            r: g.w / 2,
+            tree: GPMODEL.isTree(e.p),
+            name: e.p.name,
+            ertrag: (e.p.funktionen || []).includes('ertrag'),
+          });
         }
     } catch (e) {}
     return plants;
@@ -545,6 +553,16 @@ export const GBAU = (() => {
         });
     }
   }
+  // planer-pruefer: and when a plant was set, moved or taken away (a yew beside the sandpit, a tree beside a footing); together with the change of a building it is one look
+  KERN.on('gplan:geaendert', () => {
+    if (!ST.items.length) return;
+    clearTimeout(checkT);
+    checkT = setTimeout(() => {
+      recheck();
+      if (U.on) render();
+      redraw();
+    }, 120);
+  });
   // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
   KERN.on('phase', () => {
     if (!ST.items.length) return;

@@ -2,6 +2,7 @@
 // hutch: poisonous or prickly plants near it, open water in the same plan. Run: node --test viz3/test/unit/giftpflanzen.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 const { GPGIFT } = await import('../../src/gplan/gp_gift.js');
 const { ARTENNEU } = await import('../../src/grund/klima/arten_neu.js');
 const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
@@ -33,7 +34,12 @@ test('the lists agree: what the authorities call poisonous is so here, what nurs
   for (const id of liste('eibe narzisse holunder buschbohne feuerbohne lebensbaum-smaragd rhododendron rittersporn christrose blauregen wilder-wein kirschlorbeer pfaffenhuetchen stechpalme'))
     assert.match(GPGIFT.von(id).stufe, /^(stark|giftig|roh)$/, id);
   for (const id of GPGIFT.GUT) assert.ok(GPGIFT.gut(id) && !GPGIFT.von(id) && !GPGIFT.STACHLIG.has(id), id);
-  assert.deepEqual(liste('hasel eibe apfel-topaz').map(GPGIFT.such), ['kindersichere Pflanze', 'giftig Giftpflanze', '']);
+  assert.deepEqual(liste('hasel lavendel eibe apfel-topaz').map(GPGIFT.such), ['kindersichere Pflanze', 'kindersichere Pflanze', 'giftig Giftpflanze', '']);
+  // … and each harmless one says who says so
+  for (const id of Object.keys(GPGIFT.AUCHGUT)) assert.ok(GPGIFT.gut(id) && !GPGIFT.von(id) && !GPGIFT.STACHLIG.has(id) && !GPGIFT.GUT.has(id), id);
+  assert.match(GPGIFT.harmlos('lavendel'), /^Ungiftig, sagt die Aktion/);
+  assert.match(GPGIFT.harmlos({ id: 'hasel' }), /^Für Kinder unbedenklich: Auch Kitas/);
+  assert.equal(GPGIFT.harmlos('eibe') + GPGIFT.harmlos('apfel-topaz'), '');
 });
 
 const setz = (id, typ, x, y, o = {}, az = 0, q = GBKAT.opts(typ, o)) => ({ id, typ, x, y, az, o: q, B: GBBAU.build(typ, q) }),
@@ -44,6 +50,8 @@ const setz = (id, typ, x, y, o = {}, az = 0, q = GBKAT.opts(typ, o)) => ({ id, t
   sand = setz(1, 'sandkasten', 0, 0);
 
 test('every thing and plant these lists name exists', () => {
+  const da = new Set([...JSON.parse(readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/pflanzen.json', import.meta.url), 'utf8')).arten, ...ARTENNEU.arten].map(p => p.id));
+  for (const id of [...Object.keys(GPGIFT.GIFT), ...GPGIFT.GUT, ...Object.keys(GPGIFT.AUCHGUT), ...GPGIFT.STACHLIG]) assert.ok(da.has(id), id);
   for (const id of [...GPGIFT.KINDER, ...GPGIFT.TIERE]) assert.ok(GBKAT.typ(id) || D.byId.has(id), id);
 });
 
@@ -65,6 +73,12 @@ test('every plant is named once, at the thing it stands next to', () => {
     W = gift(L, [busch('eibe', 'Eibe', 8, 0), busch('narzisse', 'Narzisse', -2, 0, 0.1), busch('narzisse', 'Narzisse', -2.2, 0.3, 0.1)]);
   assert.deepEqual(W.map(w => [w.id, (w.text.match(/Eibe|Narzisse/g) || []).join()]).sort(), [[1, 'Narzisse'], [2, 'Eibe']]);
   assert.deepEqual(gift([ding(3, 'al-gasgrill', 0, 0)], [busch('eibe', 'Eibe', 1, 0)]), []); // (nobody plays there)
+});
+
+test('the hint knows where the plants stand it speaks of: their own panel says it too', () => {
+  const [w] = gift([sand], [busch('eibe', 'Eibe', 4, 0), busch('kirschlorbeer', 'Kirschlorbeer', 0, 2.4), busch('kirschlorbeer', 'Kirschlorbeer', 1, 2.4), busch('kirschlorbeer', 'Kirschlorbeer', 30, 0)]);
+  assert.deepEqual(w.mit, [[0, 2.4], [1, 2.4], [4, 0]]);
+  assert.deepEqual(gift([sand, setz(5, 'hecke-frei', 0, 2.6, { f: { p: [[-3, 0], [3, 0]], b: 0.4 }, hecke: 'buchs' })], []).map(q => q.mit), []); // (box is no matter beside a sandpit)
 });
 
 test('beside a hutch it speaks of animals: ivy on a wall, a hedge of box', () => {
@@ -103,7 +117,7 @@ test('open water where children play is said once, with what makes it safe', () 
 });
 
 test('the search: who asks for harmless plants never gets a poisonous one, and the other way round', () => {
-  const L = liste('eibe hasel lavendel').map(id => ({ id, art: 'pflanze', regal: 'pflanzen', name: { eibe: 'Eibe', hasel: 'Haselnuss', lavendel: 'Lavendel' }[id], text: '', gruppe: '', such: GPGIFT.such(id) })),
+  const L = liste('eibe hasel fetthenne').map(id => ({ id, art: 'pflanze', regal: 'pflanzen', name: { eibe: 'Eibe', hasel: 'Haselnuss', fetthenne: 'Fetthenne' }[id], text: '', gruppe: '', such: GPGIFT.such(id) })),
     da = q => GGORD.finde(q, L).treffer.map(i => L[i].name);
   for (const q of ['giftig', 'Giftpflanzen', 'giftige Pflanzen']) assert.deepEqual(da(q), ['Eibe'], q);
   for (const q of ['ungiftig', 'nicht giftig', 'ungiftige Pflanzen', 'keine giftigen Pflanzen', 'giftfrei', 'kindersicher', 'non-toxic', 'not poisonous', 'child safe']) assert.deepEqual(da(q), ['Haselnuss'], q);

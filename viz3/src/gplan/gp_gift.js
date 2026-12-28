@@ -4,9 +4,9 @@
 //     stufe 'stark'   a severe poisoning is possible     'giftig'   a poisoning is possible     'roh'   only raw: cooked one eats it     'gruen'   only what one does not eat of it
 //           'leicht'  a light one, or only much of it    'tiere'    only for animals: the text says for which
 //   GPGIFT.wort(p)    the word for its card: „giftig“, „roh giftig“, ''            GPGIFT.satz(p)   the sentence for its panel: „Giftig: Samen und Blätter.“ or ''
-//   GPGIFT.gut(p)     nurseries may plant it, even for the smallest (HARMLOS: the sentence)   GPGIFT.such(p)   the words to find it by: „giftig“ or „kindersicher“ (never „ungiftig“, that has the other word in it)
+//   GPGIFT.gut(p)     harmless, an authority says so: GPGIFT.harmlos(p) is the sentence that names it, or ''   GPGIFT.such(p)   the words to find it by: „giftig“ or „kindersicher“ (never „ungiftig“, that has the other word in it)
 //   GPGIFT.fuer(id)   who is about a thing or a kind of building: 'kinder' (a sandpit, a slide …), 'tiere' (a hutch …) or ''
-//   GPGIFT.gift(things, plants), GPGIFT.dornen(things, plants) → Map(thing → [{ id, name, d }])   what is poisonous within NAH metres, thorny within DORN metres: each plant once,
+//   GPGIFT.gift(things, plants), GPGIFT.dornen(things, plants) → Map(thing → [{ id, name, d, wo: [[x, y] …] }])   what is poisonous within NAH metres, thorny within DORN metres: each plant once,
 //     at the thing it is nearest to; the nearest first      things: [{ wer, von(x, y) → metres to its outline }]      plants: [{ id, name, x, y, r } | { id, name, von(thing) → metres }]
 // Sources, the first that knows a plant decides: the list of particularly poisonous garden plants of the Bundesinstitut für Risikobewertung, 19 May 2021 (BAnz AT 02.07.2021 B4), its brochure
 // „Risiko Pflanze“ (+++ stark, ++ giftig, + leicht), the lists of Giftzentrale Bonn (gizbonn.de) and Aktion Das Sichere Haus („Achtung giftig“, 2017), a plant's own source. Next to a play thing
@@ -27,6 +27,7 @@ export const GPGIFT = (() => {
     kartoffel: ['gruen', 'Kraut, Keime und grün gewordene Knollen.'],
     'gemeiner-schneeball': ['leicht', 'Vor allem die rohen Beeren.'],
     liguster: ['leicht', 'Beeren und Blätter.'],
+    eberesche: ['leicht', 'Rohe Beeren in größerer Menge. Gekocht sind sie essbar.'],
     akelei: ['leicht', 'Alle frischen Teile.'],
     suesslupine: ['leicht', 'Rohe Samen.'],
     funkie: ['tiere', 'Für Hunde und Katzen giftig.'],
@@ -41,6 +42,8 @@ export const GPGIFT = (() => {
     AUCH = { buschbohne: 'k', feuerbohne: 'k', efeu: 't', buchsbaum: 't', funkie: 't', taglilie: 't', gundermann: 't' },
     // nurseries may plant them even for the smallest (dark green; the sweet cherries are cultivars of the wild one, the golden currant is one of the ornamental ones)
     GUT = liste('stieleiche esskastanie hasel felsenbirne kornelkirsche mispel vogelkirsche suesskirsche-regina suesskirsche-namare himbeere-herbst himbeere-sommer johannisbeere-gold roter-hartriegel krokus'), // prettier-ignore
+    // … and what two others call „ungiftig“: das = the list in „Achtung giftig!“, Aktion Das Sichere Haus, 2024 (roses too, they prick; its „Kräuter“ are left out but for mint), gbo = Giftzentrale Bonn
+    AUCHGUT = { kapuzinerkresse: 'das', ringelblume: 'das', sonnenblume: 'das', lavendel: 'das', minze: 'das', garteneibisch: 'gbo' }, // prettier-ignore
     STACHLIG = liste('weissdorn schlehe hundsrose sanddorn-weiblich sanddorn-maennlich stachelbeere berberitze beetrose kletterrose brennnessel'), // prettier-ignore
     KINDER = liste('sandkasten schaukel baumhaus wackelbruecke murmelbahn sz-tipi kinderzelt sz-sandspielzeug kindertisch al-trampolin al-rutsche al-spielturm al-kletterkuppel al-wippe al-spielhaus al-planschbecken'), // prettier-ignore
     TIERE = liste('al-kaninchenstall al-hundehuette pf-huehner'),
@@ -54,8 +57,13 @@ export const GPGIFT = (() => {
   const stufe = p => (von(p) || {}).stufe || '';
   const wort = p => ({ stark: 'giftig', giftig: 'giftig', roh: 'roh giftig' })[stufe(p)] || '';
   const satz = p => (g => (g ? VOR[g.stufe] + g.text : ''))(von(p));
-  const gut = p => GUT.has(nr(p)) && !von(p),
-    HARMLOS = 'Für Kinder unbedenklich: Auch Kitas dürfen sie pflanzen, selbst bei den Kleinsten.';
+  const HARMLOS = {
+    kita: 'Für Kinder unbedenklich: Auch Kitas dürfen sie pflanzen, selbst bei den Kleinsten.',
+    das: 'Ungiftig, sagt die Aktion „Das Sichere Haus“.',
+    gbo: 'Ungiftig, sagt die Giftzentrale Bonn.',
+  };
+  const harmlos = p => (von(p) ? '' : HARMLOS[GUT.has(nr(p)) ? 'kita' : AUCHGUT[nr(p)]] || ''),
+    gut = p => !!harmlos(p);
   const such = p => (wort(p) ? 'giftig Giftpflanze' : gut(p) ? 'kindersichere Pflanze' : '');
   const fuer = id => (KINDER.has(id) ? 'kinder' : TIERE.has(id) ? 'tiere' : '');
   // each plant that counts beside a thing (gilt(p, q)), at the one it stands nearest to
@@ -69,10 +77,11 @@ export const GPGIFT = (() => {
         if (d <= weit && (!best || d < best.d)) best = { q, d };
       }
       if (!best) continue;
-      const L = R.get(best.q) || R.set(best.q, []).get(best.q),
-        da = L.find(e => e.name === p.name);
+      const L = R.get(best.q) || R.set(best.q, []).get(best.q);
+      let da = L.find(e => e.name === p.name);
       if (da) da.d = Math.min(da.d, best.d);
-      else L.push({ id: p.id, name: p.name, d: best.d });
+      else L.push((da = { id: p.id, name: p.name, d: best.d, wo: [] }));
+      if (!p.von) da.wo.push([p.x, p.y]);
     }
     for (const L of R.values()) L.sort((a, b) => a.d - b.d);
     return R;
@@ -82,6 +91,24 @@ export const GPGIFT = (() => {
       (AUCH[p.id] || (/^(stark|giftig)$/.test(stufe(p)) ? 'kt' : '')).includes(q.wer[0])
     );
   const dornen = (dinge, pflanzen) => nah(dinge, pflanzen, DORN, (p, q) => q.wer === 'kinder' && STACHLIG.has(p.id));
-  return { von, wort, satz, gut, HARMLOS, such, fuer, gift, dornen, NAH, DORN, GIFT, GUT, STACHLIG, KINDER, TIERE };
+  return {
+    von,
+    wort,
+    satz,
+    gut,
+    harmlos,
+    such,
+    fuer,
+    gift,
+    dornen,
+    NAH,
+    DORN,
+    GIFT,
+    GUT,
+    AUCHGUT,
+    STACHLIG,
+    KINDER,
+    TIERE,
+  };
 })();
 if (typeof window !== 'undefined') window.GPGIFT = GPGIFT;

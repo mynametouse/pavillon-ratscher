@@ -56,6 +56,8 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Wer keine eigene Säge hat, dem fehlte auf dem Einkaufszettel fürs Wochenende das Holz | „Eigenes Holz“ war voreingestellt | der Knopf steht nur, wo es eigenes Holz gibt (`SITE.eigenHolz`), sonst wird jeder Balken eingekauft; ebenso im Bauheft und bei den Preisen der Vorlagen |
 | Mauern, Stufen und ebene Flächen kosteten auf der Karte „0 €/m²“ | der Preis kommt von einem ebenen Musterstück | „Preis je nach Hang“, „nur Erdarbeit“ oder „ab …“ (`zeile`, `ab` an der Karte in `formen_typen.js`) |
 | „Weide am Bach“ in Gärten ohne Bach | Name aus dem anderen Garten | nur, wo ein Bach läuft (`SITE.amBach`) |
+| Wer den Sandkasten neben Kirschlorbeer, Eibe oder Goldregen stellte, erfuhr nichts davon; auch ein Teich neben der Rutsche blieb ohne Wort | Was giftig ist, sticht oder ertrinken lässt, stand in keiner Liste | `gplan/gp_gift.js`: „giftig“ auf der Karte, ein Satz im Fenster der Pflanze, „ungiftig“ und „kindersicher“ in der Suche, Hinweise des Beraters an Spielgeräten und Ställen ([giftpflanzen.md](../features/giftpflanzen.md)) |
+| Wer seinen Kleingarten anklickte, bekam die ganze Anlage als „Garten“, und der Berater sprach von Baugenehmigung und Grenzabstand des Landes | Das Kataster kennt keine Parzellen, und dass dort eine Anlage liegt, wusste niemand | Schritt 2 sagt es und bietet das Zeichnen an, Schritt 3 nennt die Anlage, der Berater rechnet mit 24 m² Laube und einem Drittel Obst und Gemüse ([kleingarten.md](../features/kleingarten.md)) |
 
 ### Am Handy (28.12.2026)
 
@@ -109,6 +111,8 @@ Das meiste steckt im gemeinsamen Programm. Diese Stellen sieht man auch unter de
 | Regal „Dinge“ und „Ecken“ | 30 neue Dinge und ein Carport mit Kartenbildern (`alltag.md`), die Gruppe „Regale und Werkzeug“ heißt „Haus und Werkzeug“, die Schubkarre steht bei den Gartenwerkzeugen, „Decke“ heißt „Wolldecke“ |
 | Suche in der Bibliothek | Alltagswörter und zusammengesetzte Wörter finden etwas, ein Treffer springt zu seiner Gruppe, ohne Treffer kommt ein Rat |
 | Berater | Hinweis, wenn um ein Spielgerät die 2 m Platz fehlen (`freiraum`), nur für Dinge mit `platz` |
+| Pflanzen: Karte, Fenster, Suche | „giftig“ oder „roh giftig“ auf der Karte, im Fenster ein Satz dazu, „ungiftig“ und „kindersicher“ finden Unbedenkliches |
+| Berater, neben Spielgeräten und Ställen | Hinweise auf Giftiges bis 5 m und Stachliges bis 2 m, auf einen Teich oder Pool, sobald auch etwas für kleine Kinder im Plan steht. Der Kleingarten ändert dort nichts |
 | Zu Fuß | Wer zu weit weg klickt, liest „Das ist zu weit weg …“ statt eines falschen Hinweises |
 | „Plan & Listen“ | Maßplan auf einem Blatt im Maßstab, mit dem Bach; Einkaufsliste nach Händlern; Gartenplan mit 10 statt 26 Seiten; „Im Plan“ mit Preisen; der Kopf mit dem × bleibt stehen (`gb_massblatt.js`, `gb_einkauf.js`, `gb_blatt.js`) |
 | Preise und Gewichte | fehlende ergänzt (Erden, Kiese, Stufen, Geländer, Stauden in Mauerfugen), „nur Arbeit“ statt „0 €“, „Preis je nach Hang“ bei Mauern |

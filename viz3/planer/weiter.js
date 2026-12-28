@@ -11,6 +11,7 @@ import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
+import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
@@ -77,12 +78,15 @@ function funde(el, karte, paket, o) {
   let schutz = paket.schutz || null,
     bplan = paket.bplan || null;
   const liegt = s => ((schutz = s), zeigeAmtliches());
+  // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
+  let klein = paket.kleingarten || null;
+  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && zeigeAmtliches())); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
-    return { ...BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), name: paket.name };
+    return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore
   };
   // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
   let plaene = [],
@@ -125,7 +129,10 @@ function funde(el, karte, paket, o) {
         p.className = 'gp-quelle';
         return p;
       },
-      K = SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
+      K = [
+        ...KLEINKARTE.saetze(klein).map(z => kasten('klein', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))),
+        ...SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
+      ],
       b = BPLAN.zeile(bplan);
     ((plaene = b ? b.plaene : []), (zeigt = null));
     if (b) {

@@ -1,17 +1,19 @@
 // ===================== planer: the law of the garden's own state in the adviser of the 3D garden (ORTSRECHT, pure) =====================
 // The adviser (gbau/gb_regeln.js, gb_linie.js, gb_masse.js, the ideas, gplan/) was written for one garden in Thuringia; planer/naht_klima.py lets it ask here instead.
 // The state is that of the packet (globalThis.GRUNDSTUECK), read at every question: the program beside the page (lazy/entwurf.js) sets it the same way. Abroad, and
-// where it is not known, no hedge and no tree is judged, and a building near the boundary only gets the hint to ask. The numbers: recht.js
+// where it is not known, no hedge and no tree is judged, and a building near the boundary only gets the hint to ask. So it is in a colony of allotments, where the club's rules hold
+// (gbau/gb_kleingarten.js). The numbers: recht.js
 // Advice is [level, key, text, why] as in gb_regeln.js; the keys stay the other garden's, gb_zonen.js and gb_ideen.js know them.
 //   ORTSRECHT.land() → 'HE' | ''      ORTSRECHT.wo() → 'in Hessen' | ''
 //   ORTSRECHT.feld(points, packet) → is there a field, a meadow or a pasture within 4 m of one of them? null: nobody knows what lies next door
 //   hedges      heckenrat({ name, h, mitte, tiefe, eng, P }) → advice | null   mitte: its middle line to the boundary (m), tiefe: how deep it is, eng: along a curve, P: points of it
 //               heckenstufe(h, mitte, tiefe) → 'warn' | 'hint' | 'ok'          heckenplatz(h, tiefe) → how far off its middle has to stand so that nothing is said
 //   buildings   bauabstand() → m      baurat({ name, d, f: facts, lang, dach }) → { rat: advice, anGrenze: m of building at the boundary } | null      baustufe(d, f)
-//               grenzsumme(all of them, the longest) → advice | null      genehmigung([{ typ, name, f }]) → advice      pergola() → advice
+//               grenzsumme(all of them, the longest) → advice | null      genehmigung([{ typ, name, f }]) → advice | null      pergola() → advice | null
 //   plants      daten({ pflanzen, regeln, gilden }) → the same with the state's distances. Where the law goes by the height, a plant's category gets its distance behind it:
 //               'baum-stark-cm833'
 import { GBFORM } from '../../gbau/gb_form.js';
+import { KLEINGARTEN } from '../../gbau/gb_kleingarten.js';
 import { RECHT } from './recht.js';
 import { T } from '../grund_text.js';
 export const ORTSRECHT = (() => {
@@ -21,7 +23,7 @@ export const ORTSRECHT = (() => {
     mitP = s => `${ohnePunkt(s.text)} (${s.paragraf}).`;
   const land = () => {
     const l = ((globalThis.GRUNDSTUECK || {}).ort || {}).bundesland;
-    return RECHT.LAENDER.includes(l) ? l : '';
+    return RECHT.LAENDER.includes(l) && !KLEINGARTEN.da() ? l : '';
   };
   const wo = () => RECHT.wo(land());
 
@@ -83,6 +85,7 @@ export const ORTSRECHT = (() => {
       w = { name, d: r2(d), m, wo: wo() },
       rat = (stufe, key, text, warum, anGrenze = 0) => ({ anGrenze, rat: [stufe, key, T(text, w), warum] }),
       nah = '{name}: {d} m von der Grenze.';
+    if (KLEINGARTEN.da()) return { anGrenze: 0, rat: KLEINGARTEN.grenze(w) };
     if (!g)
       return rat('hint', 'grenze-offen', nah, T('Wie nah ein Bau an die Grenze darf, regelt das Recht vor Ort. Frag vorher beim Bauamt und am besten auch die Nachbarn.')); // prettier-ignore
     if (!f.geschlossen)
@@ -106,6 +109,7 @@ export const ORTSRECHT = (() => {
   }
   // does what is planned need a permit? B: the closed buildings
   function genehmigung(B) {
+    if (KLEINGARTEN.da()) return null; // (KLEINGARTEN.rat speaks for the whole plan)
     const n = B.length,
       w = { n, name: B[0].name, wo: wo() },
       aus = (stufe, text, ...warum) => [stufe, 'aussenbereich', T(text, w), warum.join(' ')];
@@ -152,6 +156,7 @@ export const ORTSRECHT = (() => {
     );
   }
   function pergola() {
+    if (KLEINGARTEN.da()) return null;
     const r = land() ? RECHT.frei(land(), 'pergola').regel : null,
       trotzdem = T('Abstände, Gewässerschutz und Naturschutz gelten trotzdem.');
     if (r) return ['gut', 'pergola', T('Pergolen ohne Dach und Terrassen brauchen {wo} meist keine Genehmigung.', { wo: wo() }), mitP(r) + ' ' + trotzdem]; // prettier-ignore
@@ -175,7 +180,7 @@ export const ORTSRECHT = (() => {
       rat = alt.fakten.filter(f => !/^thuernrg/.test(f.quelle) && !['klima-region', 'ziegen-verbiss'].includes(f.id)),
       fakten = R ? R.fakten : [],
       wasser = fakten.find(f => f.id === 'grenzabstand-ausnahmen' && /Gewässer|Ufer/.test(f.text)),
-      leer = { text: T('Grenzabstände regelt das Recht vor Ort'), abstand_m: 0, paragraf: '–' },
+      leer = { text: KLEINGARTEN.da() ? T('Grenzabstände regelt die Gartenordnung des Vereins') : T('Grenzabstände regelt das Recht vor Ort'), abstand_m: 0, paragraf: '–' }, // prettier-ignore
       G = new Map(
         R
           ? R.grenzabstand.map(g => [g.id, { ...g, text: ohnePunkt(g.text) }])

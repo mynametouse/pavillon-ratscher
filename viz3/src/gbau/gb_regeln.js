@@ -24,6 +24,7 @@ import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as
 import { GBLINIE } from './gb_linie.js'; // natur-linien
 import { GBLAST } from './gb_last.js'; // natur-last
 import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
+import { KLEINGARTEN } from './gb_kleingarten.js'; // planer-pruefer: a plot in a colony of allotments
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -425,7 +426,7 @@ export const GBREGELN = (() => {
     };
     items = items.filter(it => !drinnen(it));
     const out = [],
-      add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
+      add = (id, lvl, k, text, grund, mit) => out.push({ id, lvl, k, text, grund: grund || '', ...(mit && { mit }) }); // (mit: where the plants stand it speaks of)
     const closed = items.filter(it => it.B.facts.geschlossen),
       lose = []; // natur-szenen: [id, metres to the brook] of the loose things there
     let atBoundary = 0;
@@ -1286,6 +1287,7 @@ export const GBREGELN = (() => {
       }
       // what children put into their mouths, what a rabbit nibbles at, what one falls into: each plant is named once, at the thing it stands next to
       const reihe = L => L.slice(0, 3).map(e => `${e.name} (${e.d < 0.05 ? 'direkt daneben' : de(e.d) + ' m'})`).join(', ') + (L.length > 3 ? ' …' : '.'), // prettier-ignore
+        mit = L => L.flatMap(e => e.wo),
         gift = SPIEL.gift.get(it),
         dornen = SPIEL.dornen.get(it);
       if (gift)
@@ -1297,7 +1299,8 @@ export const GBREGELN = (() => {
           (GPGIFT.von(gift[0].id) ? `${gift[0].name}: ${GPGIFT.von(gift[0].id).text} ` : '') +
             (SPIEL.wer.get(it) === 'kinder'
               ? 'Kleine Kinder stecken in den Mund, was sie finden. Unbedenklich sind zum Beispiel Haselnuss, Felsenbirne, Kornelkirsche und Roter Hartriegel. Hat ein Kind etwas Giftiges gegessen: Giftnotruf anrufen, bei Beschwerden die 112.'
-              : 'Tiere knabbern an, was sie erreichen. Hier besser etwas anderes pflanzen oder den Platz einzäunen.')
+              : 'Tiere knabbern an, was sie erreichen. Hier besser etwas anderes pflanzen oder den Platz einzäunen.'),
+          mit(gift)
         );
       if (dornen)
         add(
@@ -1305,7 +1308,8 @@ export const GBREGELN = (() => {
           'hint',
           'dornen',
           `${nm}: Daneben wächst, was sticht: ${reihe(dornen)}`,
-          'Wer hier stolpert oder daneben springt, fällt hinein. Dornen und Stacheln gehören nicht an Spielgeräte und nicht dorthin, wo die Kleinsten spielen. So hält es auch die Unfallversicherung für Kitas (DGUV Information 202-023).'
+          'Wer hier stolpert oder daneben springt, fällt hinein. Dornen und Stacheln gehören nicht an Spielgeräte und nicht dorthin, wo die Kleinsten spielen. So hält es auch die Unfallversicherung für Kitas (DGUV Information 202-023).',
+          mit(dornen)
         );
       if (typeOf(it) === 'sandkasten')
         add(
@@ -1455,6 +1459,8 @@ export const GBREGELN = (() => {
         `${lose.length === 1 ? 'Ein loses Ding steht' : lose.length + ' lose Dinge stehen'} nah am Bach (${de(Math.min(...lose.map(q => q[1])))} m) – vor Hochwasser wegräumen.`,
         `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf nichts auf Dauer liegen, was Hochwasser forttragen kann. Bank, Laterne und Kissen für die Zeit, in der man dort sitzt, sind kein Bauwerk (${QUELLE.bach}).`
       );
+    // ---- the whole plan: in a colony of allotments (the garden's packet says so) one hut, and a third for fruit and vegetables ----
+    for (const r of KLEINGARTEN.rat(items, site, x.plants)) add(null, ...r);
     // ---- the whole plan: building law in the Außenbereich ----
     if (closed.length) {
       const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);
