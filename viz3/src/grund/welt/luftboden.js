@@ -11,13 +11,14 @@ import { T } from '../grund_text.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
+import { WUCHSWELT } from './wuchs.js';
 export const LUFTBODEN = (() => {
   const P = window.GRUNDSTUECK,
     K = LUFTREIN.umland(P.grenze),
     // (an invented garden lies in a public park: the photo there has nothing to do with it)
     erfunden = (P.quellen || []).some(q => /^erfunden/.test(q.von || '')),
     NAME = 'gp-umland',
-    Z = { da: false, an: true, fertig: erfunden, land: '', key: 0 },
+    Z = { da: false, an: true, fertig: erfunden, land: '', key: 0, winter: 0 },
     esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   try {
     Z.an = localStorage.getItem(NAME) !== '0';
@@ -53,6 +54,13 @@ export const LUFTBODEN = (() => {
     if (!b) return false;
     const { width: w, height: h, data } = b.data;
     LUFTREIN.dunst(data);
+    // (a photo of March is made a photo of June, a piece at a time: the page goes on drawing)
+    const kalt = LUFTREIN.winter(data);
+    for (let i = 0; i < w * h; i += 320000) {
+      LUFTREIN.sommer(data, kalt, i, Math.min(w * h, i + 320000));
+      await new Promise(weiter => setTimeout(weiter));
+    }
+    Z.winter = kalt;
     tex = new THREE.DataTexture(LUFTREIN.wende(data, w, h), w, h);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = true;
@@ -78,17 +86,26 @@ export const LUFTBODEN = (() => {
         zeile();
         return da;
       }));
-  // the blades beyond the border stand where the photo is green, in a colour near its own (bewuchs/bw_halm.js, planer/naht_karte.py)
-  function halme() {
+  // stone at a place where the photo counts (grund/welt/wuchs.js: nothing grows there)
+  function stein(x, y) {
+    const { data, width: w, height: h } = tex.image,
+      i = Math.floor(((x - K.x0) / (K.x1 - K.x0)) * w),
+      j = Math.floor(((y - K.y0) / (K.y1 - K.y0)) * h);
+    return i >= 0 && j >= 0 && i < w && j < h && data[(j * w + i) * 4 + 3] > 127 && LUFTREIN.stein(data, w, h, i, j);
+  }
+  // what grows beyond the border goes by the photo: flowers, shrubs and blades not on stone, the blades in a colour near its own (bewuchs/bw_halm.js, planer/naht_karte.py)
+  function wuchs() {
+    if (!tex) return;
+    WUCHSWELT.foto(Z.an ? stein : null);
     const U = window.BWHALM && window.BWHALM.U;
-    if (!U || !tex) return;
+    if (!U) return;
     U.tBwF.value = tex;
     U.uBwAB.value.set(1, 0);
     U.uBwF.value.set(-K.x0, -K.y0, 1 / (K.x1 - K.x0), Z.an ? 1 : 0);
   }
   function zeige() {
     GEOGU.uGeoOn.value = Z.da && Z.an ? 1 : 0;
-    halme();
+    wuchs();
     markDirty(true);
     zeile();
   }
@@ -109,7 +126,7 @@ export const LUFTBODEN = (() => {
     if (e.hidden) return;
     stil('umland', STIL);
     e.innerHTML = q
-      ? `${esc(T('Umgebung: {quelle}', { quelle: LUFTBILD.name(q) }))} · <a href="${esc(q.link)}" target="_blank" rel="noopener">${T('Lizenz')}</a> · <button type="button" data-umland="0">${T('ausblenden')}</button>` // prettier-ignore
+      ? `${esc(T('Umgebung: {quelle}, Farben angepasst', { quelle: LUFTBILD.name(q) }))} · <a href="${esc(q.link)}" target="_blank" rel="noopener">${T('Lizenz')}</a> · <button type="button" data-umland="0">${T('ausblenden')}</button>` // prettier-ignore
       : `<button type="button" data-umland="1">${T('Luftbild der Umgebung zeigen')}</button>`;
   }
   const STIL = `body[data-gg="1"] #p-3d>#geoattr:not([hidden]){display:block;left:0;right:auto;bottom:0;width:auto;max-width:100%;padding:0 8px;border-radius:0 6px 0 0;font-size:9.5px;line-height:13px;white-space:nowrap;opacity:1;pointer-events:auto}
@@ -135,6 +152,6 @@ export const LUFTBODEN = (() => {
       j = Math.floor(((y - K.y0) / (K.y1 - K.y0)) * h);
     return i < 0 || j < 0 || i >= w || j >= h ? null : [...data.subarray((j * w + i) * 4, (j * w + i) * 4 + 4)];
   }
-  return { hole, an, farbe, zustand: () => ({ da: Z.da, an: Z.an, fertig: Z.fertig, land: Z.land }) };
+  return { hole, an, farbe, zustand: () => ({ da: Z.da, an: Z.an, fertig: Z.fertig, land: Z.land, winter: Z.winter }) };
 })();
 window.LUFTBODEN = LUFTBODEN;

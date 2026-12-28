@@ -346,4 +346,17 @@ test('a hut under a tree is no tower, a tower beside its house stays one', () =>
     );
     assert.deepEqual([h.grundriss, h.quelle, h.id], [L[i].grundriss, L[i].quelle, L[i].id]);
   }
+  // by the lake in Berlin: a hut in two halves, wall to wall; a small public pavilion in the park; a shed at the wall of a low house
+  const B = [
+      haus(140, 0, 4, 4.5),
+      haus(144, 0, 4, 5),
+      haus(170, 0, 7.1, 7.2, { funktion: 'oeffentlich', traufe: 13.92, first: 18.8 }),
+      haus(200, 0, 12, 10, { traufe: 4.2, first: 8.5 }),
+      haus(212.1, 2, 4, 4, { traufe: 14.2, first: 15 }),
+      haus(230, 0, 7.1, 7.2, { funktion: 'kirche', traufe: 13.92, first: 18.8 }),
+    ],
+    C = PASSEND.huetten(B);
+  for (const i of [0, 1, 4]) assert.ok(C[i].traufe < 2.7 && C[i].funktion === 'schuppen', 'a hut: ' + i);
+  assert.ok(C[2].traufe < 3.6 && C[2].first < 7 && C[2].funktion === 'oeffentlich' && C[2].hoeheGeschaetzt, JSON.stringify(C[2])); // prettier-ignore
+  for (const i of [3, 5]) assert.equal(C[i], B[i], 'untouched: ' + i);
 });

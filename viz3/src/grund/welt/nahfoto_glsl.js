@@ -23,9 +23,9 @@ vec3 nahFoto( vec2 p, vec2 u, vec3 c, float gilt, vec3 rasen, vec3 n, float weg,
     vec3 um = geoAlbN( textureLod( uGeoTex, u, 5.0 ).rgb, uGeoGain );
     f = mix( f, um / max( dot( um, L ), 0.004 ), 1.0 - smoothstep( 0.03, 0.085, l ) );
     float hell = 0.125 * pow( l / 0.125, l < 0.125 ? 0.42 : 0.62 );
-    // what is green has blades, and so has what is dark and no way (shade falls on grass more often than on a square); a way of the packet has none, whatever crown hangs over it in the
-    // photo; grey is stone, brown is soil
-    float gr = smoothstep( -0.035, 0.045, f.g - max( f.r, f.b ) + 0.08 * fein * ( n.z - 0.5 ) + 0.05 * ( z.x + z.y ) + 0.16 * ( 1.0 - smoothstep( 0.03, 0.12, l ) ) ) * ( 1.0 - weg );
+    // what is green has blades (LUFTREIN.sommer has made dry and winter grass just green enough for this), and so has what is dark and no way (shade falls on grass more often than on a square);
+    // a way of the packet has none, whatever crown hangs over it in the photo; grey is stone, brown is soil
+    float gr = smoothstep( -0.01, 0.055, f.g - max( f.r, f.b ) + 0.08 * fein * ( n.z - 0.5 ) + 0.05 * ( z.x + z.y ) + 0.16 * ( 1.0 - smoothstep( 0.03, 0.12, l ) ) ) * ( 1.0 - weg );
     vec3 halm = mix( f, rasen / max( dot( rasen, L ), 0.01 ), 0.6 ) * gNahGras * mix( 0.82, 1.16, 0.5 * n.y + 0.5 * n.z );
     // (a roof that leans over its wall in the photo lies red on the ground beside it; and shade makes no blue stone)
     vec3 g = mix( f, vec3( 1.04, 1.0, 0.92 ), 0.35 + 0.6 * max( smoothstep( 0.2, 0.5, f.r - f.g ), smoothstep( 0.0, 0.2, f.b - f.r ) ) );

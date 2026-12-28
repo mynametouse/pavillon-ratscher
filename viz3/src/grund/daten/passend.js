@@ -2,7 +2,7 @@
 //   PASSEND.haus({ grundriss, hoehe?, dachhoehe?, geschosse?, dach?, quer?, funktion? … }) → a house of the packet out of a house known by little more than its outline:
 //     traufe, first, dach, az and funktion as they are usual for its size (quer: the ridge runs the short way). What was guessed says so (hoeheGeschaetzt, dachGeschaetzt,
 //     funktionGeschaetzt)
-//   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut
+//   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut or of one storey
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
@@ -174,17 +174,31 @@ export const PASSEND = (() => {
     return wand > 0.8 * rand ? { ...d, art: 'becken' } : d;
   }
 
-  // The roofs are measured from the air. Over a hut under a tree that is the top of the tree, and the model has a tower of 15 m there. What stands alone on less than 30 m²,
-  // is much higher than wide and is called nothing that may be a tower gets the height of a hut.
-  const TURM = /turm|kirche|kapelle|burg|schloss|technik|silo|schornstein|mast|oeffentlich|denkmal|tor$/;
+  // The roofs are measured from the air. Over a hut under a tree that is the top of the tree, and the model has a tower of 15 m there. What stands on less than 60 m², is much higher than
+  // wide and is called nothing that may be a tower gets the height of a hut (from 30 m² on: of one storey). Wall to wall is one building: a stair or a bay beside its house is as high as that
+  // allows, and a tower may look over its house, though not by 5 m.
+  const TURM = /turm|kirche|kapelle|burg|schloss|technik|silo|schornstein|mast|denkmal|tor$/;
   function huetten(L) {
     const K = L.map(h => GBFORM.kasten(h.grundriss)),
-      nah = (a, b) => a[0] < b[1] + 0.6 && b[0] < a[1] + 0.6 && a[2] < b[3] + 0.6 && b[2] < a[3] + 0.6;
+      A = L.map(h => Math.abs(inhalt(h.grundriss))),
+      nah = (a, b) => a[0] < b[1] + 0.6 && b[0] < a[1] + 0.6 && a[2] < b[3] + 0.6 && b[2] < a[3] + 0.6,
+      schlank = (h, a) => h.traufe > Math.max(5.5, 1.8 * Math.sqrt(a));
     return L.map((h, i) => {
-      const a = Math.abs(inhalt(h.grundriss));
-      if (a >= 30 || !(h.traufe > Math.max(5.5, 1.8 * Math.sqrt(a))) || TURM.test(h.funktion || '')) return h;
-      if (K.some((k, j) => j !== i && nah(k, K[i]))) return h;
+      const a = A[i];
+      if (a >= 60 || !schlank(h, a) || TURM.test(h.funktion || '')) return h;
+      const bei = [i];
+      for (const k of bei) K.forEach((q, j) => !bei.includes(j) && nah(q, K[k]) && bei.push(j));
+      if (
+        !schlank(
+          h,
+          bei.reduce((s, j) => s + A[j], 0)
+        )
+      ) {
+        const haeuser = bei.filter(j => j !== i && !schlank(L[j], A[j])).map(j => L[j].first);
+        if (a >= 30 || !haeuser.length || h.traufe < Math.max(...haeuser) + 5) return h;
+      }
       const { flaechen, neigung, traufe, first, az, geschosse, ...o } = h; // eslint-disable-line no-unused-vars
+      if (a >= 30) return { ...haus({ ...o, geschosse: 1, dach: 'sattel' }), hoeheGeschaetzt: true, dachGeschaetzt: true }; // prettier-ignore
       return {
         ...haus({ ...o, funktion: 'schuppen', dach: a < 8 ? 'pult' : 'sattel' }),
         funktionGeschaetzt: true,

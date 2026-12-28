@@ -21,7 +21,7 @@ TEXT = {
     'bewuchs/bw_halm.js': [
         ('  if ( uBwF.w > 0.5 && site < 0.5 && crop < 0.5 ) {\n', '  if ( uBwF.w > 0.5 && crop < 0.5 ) {\n'),
         ('      vec3 pc = texture( tBwF, uv ).rgb;\n', '      col = mix( col, pc *', '''      vec4 pf = texture( tBwF, uv ); vec3 pc = pf.rgb;
-      float lp = max( dot( pc, vec3( 0.3, 0.59, 0.11 ) ), 0.004 ), gr = smoothstep( -0.05, 0.05, ( pc.g - max( pc.r, pc.b ) ) / lp + 0.16 * ( 1.0 - smoothstep( 0.03, 0.12, lp ) ) );
+      float lp = max( dot( pc, vec3( 0.3, 0.59, 0.11 ) ), 0.004 ), gr = smoothstep( -0.01, 0.055, ( pc.g - max( pc.r, pc.b ) ) / lp + 0.16 * ( 1.0 - smoothstep( 0.03, 0.12, lp ) ) );
       dens *= mix( 1.0, gr, pf.a );
 '''),
         ('max( lp, 0.01 ) ), 0.3 );', 'max( lp, 0.01 ) ), 0.45 * pf.a );'),

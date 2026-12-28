@@ -200,3 +200,46 @@ test('a photo without haze is left as it is, also one of nothing but a meadow in
   }
   assert.equal(LUFTREIN.dunst(new Uint8ClampedArray(0)), 0);
 });
+
+// colours as measured in the photos of Berlin (March) and of the Mecklenburg lakes (June), light thrown back
+const MAERZ = { rasen: [0.293, 0.227, 0.111], laub: [0.118, 0.093, 0.063], kahl: [0.169, 0.122, 0.095], strasse: [0.337, 0.274, 0.23], dach: [0.86, 0.531, 0.34], tanne: [0.033, 0.044, 0.025] },
+  mitJedem = (P, n) => P.map(farbe => ({ n, farbe })); // prettier-ignore
+
+test('a photo of March becomes one of June: lawns and the ground under bare trees turn green, the street and the roof stay', () => {
+  const N = 2000,
+    d = foto([
+      ...mitJedem([MAERZ.rasen, MAERZ.laub, MAERZ.kahl, MAERZ.strasse, MAERZ.dach], N),
+      { n: 300, farbe: MAERZ.tanne },
+    ]),
+    vorher = d.slice(),
+    w = LUFTREIN.winter(d);
+  assert.ok(w > 0.95, 'a winter: ' + w);
+  // in pieces as the page does it
+  for (let i = 0; i < d.length / 4; i += 1700) LUFTREIN.sommer(d, w, i, Math.min(d.length / 4, i + 1700));
+  const [rasen, laub, kahl, strasse, dach] = [0, 1, 2, 3, 4].map(k => mittel(d, k * N, N)),
+    war = k => mittel(vorher, k * N, N);
+  for (const [name, q] of Object.entries({ rasen, laub, kahl }))
+    assert.ok(q[1] > q[0] * 1.06 && q[1] > q[2] * 1.2, name + ' is green: ' + q);
+  for (const [k, q] of [[3, strasse], [4, dach]]) assert.ok(q.every((v, c) => Math.abs(v - war(k)[c]) < 4), 'as it was: ' + q + ' / ' + war(k)); // prettier-ignore
+  assert.ok(d.every((v, i) => i % 4 !== 3 || v === 255));
+});
+test('a dry meadow in June stays straw, only just green; trees and streets stay as they are', () => {
+  const N = 2000,
+    d = foto(mitJedem([[0.257, 0.249, 0.172], [0.02, 0.041, 0.014], [0.467, 0.45, 0.428]], N)), // prettier-ignore
+    vorher = d.slice(),
+    w = LUFTREIN.winter(d);
+  assert.equal(w, 0);
+  LUFTREIN.sommer(d, w);
+  const wiese = mittel(d, 0, N),
+    war = mittel(vorher, 0, N);
+  assert.ok(wiese[1] > wiese[0] * 1.01 && wiese.every((v, c) => Math.abs(v - war[c]) < 14), wiese + ' / ' + war);
+  assert.deepEqual(d.subarray(N * 4), vorher.subarray(N * 4));
+  for (const leer of [new Uint8ClampedArray(0), new Uint8ClampedArray(4000)]) assert.equal(LUFTREIN.winter(leer), 0);
+});
+test('stone is told from what grows, shade counts as growing', () => {
+  const N = 100,
+    d = foto(mitJedem([[0.257, 0.249, 0.172], MAERZ.rasen, WIESE, STRASSE, MAERZ.strasse, [0.624, 0.533, 0.517], [0.012, 0.012, 0.012]], N)), // prettier-ignore
+    w = LUFTREIN.winter(d);
+  LUFTREIN.sommer(d, w);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(j => LUFTREIN.stein(d, N, 7, 50, j, 0)), [false, false, false, true, true, true, false]); // prettier-ignore
+});

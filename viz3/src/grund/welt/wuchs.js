@@ -1,6 +1,8 @@
 // ===================== planer: the vegetation's map of the property (WUCHSWELT) =====================
 // bewuchs/bw_karte.js asks for the class of each place: here it is read off the packet (wuchs_rein.js), once over the near ground (240 m, half a metre), once finer over the
 // property and what lies beside it.
+// Out there the aerial photo knows more than the packet (a yard, a car park, a drive): where it shows stone nothing grows.
+//   WUCHSWELT.foto((x, y) → stone there | null)   as long as the photo is shown (welt/luftboden.js)
 //   WUCHSWELT.at(x, y)   the code (class | vigour << 5)        .KASTEN  { x0, x1, y0, y1 } the property with a few metres round it        .RES  metres per cell there
 import { WUCHS } from './wuchs_rein.js';
 export const WUCHSWELT = (() => {
@@ -17,7 +19,8 @@ export const WUCHSWELT = (() => {
     RES = Math.max(KASTEN.x1 - KASTEN.x0, KASTEN.y1 - KASTEN.y0) > 130 ? 0.5 : 0.25,
     raster = (x0, y0, x1, y1, res) => {
       const k = { x0, y0, w: Math.round((x1 - x0) / res), h: Math.round((y1 - y0) / res), res };
-      return { k, A: WUCHS.raster(P, k) };
+      const A = WUCHS.raster(P, k);
+      return { k, A, war: A };
     },
     FERN = raster(-120, -120, 120, 120, 0.5),
     NAH = raster(KASTEN.x0, KASTEN.y0, KASTEN.x1, KASTEN.y1, RES),
@@ -32,5 +35,17 @@ export const WUCHSWELT = (() => {
     const f = aus(FERN, x, y);
     return f >= 0 ? f : 2 | (5 << 5); // beyond the near ground nothing is known: public green
   };
-  return { at, KASTEN, RES };
+  function foto(stein) {
+    for (const R of [FERN, NAH]) {
+      const { x0, y0, w, h, res } = R.k;
+      R.A = stein
+        ? R.war.map((c, i) =>
+            c & 31 && stein(x0 + ((i % w) + 0.5) * res, y0 + (Math.floor(i / w) + 0.5) * res) ? 0 : c
+          )
+        : R.war;
+    }
+    const K = window.BWKARTE;
+    if (K) (K.neu(), K.basisNeu());
+  }
+  return { at, foto, KASTEN, RES };
 })();

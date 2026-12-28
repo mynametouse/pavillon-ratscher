@@ -30,6 +30,7 @@ with lib.browser() as b:
     # the camera of the photo: a place of its own on this example, in front of the house (where a visitor starts may change)
     W = E("(() => { const [x, y, yaw] = [-11.29, -26.59, 0]; return { x, y, z: KERN.ground(x, y) + 1.6, yaw, pitch: -3, roll: 0, fov: 52 }; })()")
     E("GBAU.view('3d')"); foto = "(k => GGTBBLICK.modellbild(k, 4 / 3, 1600).split(',')[1])"
+    pg.wait_for_function('DETAIL.ready') # (blades and grit in the ground come after the garden: a photo without them is another lawn than the plan it is compared with)
     E(foto, W); pg.wait_for_timeout(2500); J = E(foto, W) # (near trees come in full)
     handy = dict(x=W['x'] + 3.1, y=W['y'] - 2.2, genau=4.7, richtung=W['yaw'] + 9, b35=26, zeit='2027:06:01 17:10:00', w=1600, h=1200)
 

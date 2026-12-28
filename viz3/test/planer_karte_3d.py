@@ -160,6 +160,8 @@ with lib.browser() as b:
         s, g = im_mittel([q(c) for c in stein]), im_mittel([q(c) for c in gras]); gr = lambda c: q(c) > (s + g) / 2
         ck('at one\'s feet a grey way is stone with hardly a tuft on it, and what is green is grass', s < 1 and g > 1.05 and im_mittel([gr(c) for c in stein]) < .04, [s, g, im_mittel([gr(c) for c in stein])])
         z = pg.evaluate("[BWHALM.U.uBwF.value.w, BWHALM.U.tBwF.value?.image.width]"); ck('… the blades ask the same photo where they may stand', z == [1, 1600], z)
+        WAS = f'(() => {{ return [{x - 3}, {x + 3}].map(x => BWKARTE.ruleAt(x, -30) & 31); }})()'; z = [pg.evaluate(WAS), pg.evaluate('LUFTBODEN.an(false)') or pg.evaluate(WAS), pg.evaluate('LUFTBODEN.an(true)') or pg.evaluate(WAS)]
+        ck('… and no flower stands on that way as long as the photo is shown', z[0] == z[2] and z[0][0] == 0 and z[0][1] > 0 and z[1][0] == z[0][1], z)
         ck('… both with a grain, no smear', koern(stein) > .03 and koern(gras) > .03, [koern(stein), koern(gras)])
         K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
         x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])

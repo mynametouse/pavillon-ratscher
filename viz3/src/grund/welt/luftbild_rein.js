@@ -3,6 +3,8 @@
 //   LUFTREIN.umland(grenze) → the same, larger: the land round the property (welt/luftboden.js)
 //   LUFTREIN.licht(pixels) → how much brighter or darker the photo is to be        .wende(pixels, w, h) → the picture with its first row in the south
 //   LUFTREIN.dunst(pixels) → 0 … 1, how much haze was taken out of them (in place): most photos have blue shadows, as if water lay there
+//   LUFTREIN.winter(pixels) → 0 … 1, how much of a winter photo it is        .sommer(pixels, that, from, to)   what grows is made green (in place), stone and roofs stay
+//   LUFTREIN.stein(pixels, w, h, i, j) → is that place bare stone
 //   LUFTREIN.deckt(picture of wende, mask, w, h)   the mask's red (rows from the north) as the picture's fourth channel, nothing where the photo has no picture
 //   LUFTREIN.linien(paket, kasten) → { haus: [{ id, foot }], nb: [outline … next door], weg: [line …], bach: [line …] }   ways and water by both their edges
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -66,6 +68,72 @@ export const LUFTREIN = (() => {
     }
     return k;
   }
+  // Half of the states fly in March, when no leaf hides the ground: their lawns are straw and their woods brown, while everything that grows in 3D stands in leaf. And in June a meadow may be
+  // dry. What grows is told from stone by its blue: plants, dry or not, and the soil under them throw back little of it, asphalt, slabs and grit about as much as of the rest; the lighter a
+  // place, the more it takes; and tiles are redder than leaves on the ground. A winter shows in the whole of the photo: much straw, hardly any green. Then what grows becomes a summer's green;
+  // else only just green, so that one can tell (welt/nahfoto_glsl.js).
+  const LIN = Float32Array.from({ length: 256 }, (_, v) => linear(v)),
+    AUS = Uint8Array.from({ length: 1025 }, (_, v) => Math.round(255 * (v / 1024) ** (2 / 2.2))), // (by the root of the light: even steps)
+    stufe = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+  // how surely something grows there: its light, its red and its blue over its green
+  function pflanze(l, rg, bg) {
+    if (bg > 0.91 || l > 0.55 || rg > 2) return 0;
+    const hell = stufe(0.12, 0.34, l),
+      t = 0.86 - 0.14 * hell,
+      z = 1.8 - 0.38 * hell;
+    return (1 - stufe(t - 0.05, t + 0.05, bg)) * (1 - stufe(z, z + 0.2, rg)) * (1 - stufe(0.38, 0.55, l));
+  }
+  // 0 … 1, how much of a winter the photo is
+  function winter(d) {
+    const n = d.length / 4,
+      s = Math.max(1, Math.floor(n / 20000));
+    let stroh = 0,
+      gruen = 0;
+    for (let k = 0; k < n; k += s) {
+      const r = LIN[d[k * 4]],
+        g = LIN[d[k * 4 + 1]],
+        b = LIN[d[k * 4 + 2]],
+        l = 0.3 * r + 0.59 * g + 0.11 * b;
+      if (l < 0.02) continue;
+      if (r < 0.86 * g && b < 0.86 * g) gruen++;
+      else if (r > 0.98 * g) stroh += pflanze(l, r / g, b / g);
+    }
+    return stroh + gruen > 0.02 * (n / s) ? stufe(0.55, 0.72, stroh / (stroh + gruen)) : 0;
+  }
+  // (in place, the pixels from von up to bis: the page does it in pieces)
+  function sommer(d, w, von = 0, bis = d.length / 4) {
+    const RG = 0.92 - 0.14 * w,
+      BG = 0.72 - 0.24 * w,
+      auf = (1 - 0.3 * w) / (0.3 * RG + 0.59 + 0.11 * BG);
+    for (let i = von * 4; i < bis * 4; i += 4) {
+      const r = LIN[d[i]],
+        g = LIN[d[i + 1]];
+      if (r < 0.86 * g || g < 0.004) continue;
+      const b = LIN[d[i + 2]],
+        l = 0.3 * r + 0.59 * g + 0.11 * b,
+        k = pflanze(l, r / g, b / g) * stufe(0.86, 0.98, r / g);
+      if (k < 0.02) continue;
+      const y = l * auf;
+      d[i] = AUS[(Math.sqrt(r + (RG * y - r) * k) * 1024) | 0];
+      d[i + 1] = AUS[(Math.sqrt(g + (y - g) * k) * 1024) | 0];
+      d[i + 2] = AUS[(Math.sqrt(b + (BG * y - b) * k) * 1024) | 0];
+    }
+  }
+  // stone there, or something growing: the same question as in the shader (welt/nahfoto_glsl.js), for a square of the picture 2 × k + 1 pixels wide. What is dark counts as growing
+  function stein(d, w, h, i, j, k = 1) {
+    let r = 0,
+      g = 0,
+      b = 0;
+    for (let v = Math.max(0, j - k); v <= Math.min(h - 1, j + k); v++)
+      for (let u = Math.max(0, i - k); u <= Math.min(w - 1, i + k); u++) {
+        const q = (v * w + u) * 4;
+        r += LIN[d[q]];
+        g += LIN[d[q + 1]];
+        b += LIN[d[q + 2]];
+      }
+    const l = Math.max(1e-4, 0.3 * r + 0.59 * g + 0.11 * b);
+    return (g - Math.max(r, b)) / l + 0.16 * (1 - stufe(0.03, 0.12, l / (2 * k + 1) ** 2)) < 0.02;
+  }
   const wort = (d, n) => new Uint32Array(d.buffer, d.byteOffset, n);
   function wende(d, w, h) {
     const aus = new Uint8Array(w * h * 4),
@@ -100,5 +168,5 @@ export const LUFTREIN = (() => {
       bach: kanten([...von('wasser'), ...(U.wasser || [])]),
     };
   }
-  return { kasten, umland, licht, dunst, wende, deckt, linien };
+  return { kasten, umland, licht, dunst, winter, sommer, stein, wende, deckt, linien };
 })();
