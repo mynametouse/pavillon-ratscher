@@ -46,9 +46,23 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'haus',
+          name: T('Dein Haus, wie es aussieht'),
+          satz: T('Wand, Dach, Fenster, Läden und Haustür in deinen Farben.'),
+          tu: T(
+            'Dein Haus ist ausgewählt. Rechts unter „So sieht es aus“ wählst du Stoff und Farbe, es ändert sich sofort.'
+          ),
+          finger: T(
+            'Dein Haus ist ausgewählt. Unten unter „So sieht es aus“ wählst du Stoff und Farbe, es ändert sich sofort.'
+          ),
+          weg: T('im Garten: Klick auf dein Haus'),
+          auf: ['tu', 'haus'],
+          braucht: 'platz',
+        },
+        {
           id: 'heute',
           name: T('Richtigstellen, was schon da ist'),
-          satz: T('Ein Baum fehlt oder das Haus ist gelb? Das änderst du mit zwei Klicks.'),
+          satz: T('Ein Baum fehlt oder steht am falschen Platz? Das änderst du mit zwei Klicks.'),
           tu: T('Klick im Garten auf ein Haus oder einen Baum von heute. Rechts änderst du, was nicht stimmt.'),
           finger: T(
             'Klapp die Bibliothek mit dem Pfeil oben zu und tipp auf ein Haus oder einen Baum von heute. Unten änderst du, was nicht stimmt.'
