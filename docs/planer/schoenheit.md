@@ -101,7 +101,7 @@ Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem
 
 ## Was im Plan steht
 
-Das Fenster „Plan & Listen“ nannte die Teile in der Reihenfolge, in der sie entstanden: Ein ganzer Garten begann mit sechsmal „Ebene Fläche mit …“, jeder zweite Name war abgeschnitten, und die Bäume fehlten. `GGTEILE.gruppen` (`gg/gg_teile.js`, rein) ordnet sie nach dem, was sie sind: Bauten, Sitzplätze und Spiel, Wege, Beete und Rasen, Bäume und Sträucher, Wasser, Zäune, Technik und zuletzt das geformte Gelände. In jeder Gruppe steht das Größte oben und Gleiches in einer Zeile („Weg ohne Stufen 4 ×“): Der erste Klick zeigt das erste, jeder weitere das nächste („2 von 4“).
+Das Fenster „Plan & Listen“ nannte die Teile in der Reihenfolge, in der sie entstanden: Ein ganzer Garten begann mit sechsmal „Ebene Fläche mit …“, jeder zweite Name war abgeschnitten, und die Bäume fehlten. `GGTEILE.gruppen` (`gg/gg_teile.js`, rein) ordnet sie nach dem, was sie sind: Bauten, Sitzplätze und Spiel, Wege, Beete und Rasen, Bäume und Sträucher, Wasser, Zäune, Licht und Kleines, was für Tiere da ist, Technik und zuletzt das geformte Gelände. In jeder Gruppe steht das Größte oben und Gleiches in einer Zeile („Weg ohne Stufen 4 ×“): Der erste Klick zeigt das erste, jeder weitere das nächste („2 von 4“). Neben jeder Gruppe und unter jedem Namen steht, was es kostet (dieselbe Rechnung wie die Summe oben, `GBLISTE.summe`), bei einem Baum, wie hoch er wird. Was keinen Preis hat, bekommt keinen.
 
 Die kleine Leiste an einem gewählten Ding (Drehen, Kopie, Löschen, Mehr) liegt nicht mehr auf den Karten der Schnellleiste und erscheint nicht, solange das Ding unter dem Bildrand liegt.
 
