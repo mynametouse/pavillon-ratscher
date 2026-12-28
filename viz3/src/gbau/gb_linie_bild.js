@@ -3,7 +3,7 @@
 // colour at every corner, soil and splash at the foot, moss on the north side: core/assets.js grime) and leaves (a picture of leaf tufts put
 // together from CC0 photos of single leaves, viz3/extra/natur-linien/QUELLE.md, with a colour at every corner). Nothing is loaded and nothing
 // compiled before the first line stands; then both programs are warmed up at once.
-//   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
+//   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_beton, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
 //                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter, ef ivy and ferns
 //   GBLINBILD.torblatt(d, holen)   a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
@@ -20,10 +20,10 @@ export const GBLINBILD = (() => {
     DA = new Set(), // the pictures that are loaded
     MOOS = { value: 0.75 };
   let warm = false;
-  const holzig = (tex, o) => {
+  const holzig = (tex, o, alt = [0.3, 0.38, 0.08, 0.1, MOOS]) => {
     const m = pbrMat(tex, Object.assign({ fallback: 0x5a544b, env: 0.75 }, o));
     m.vertexColors = true;
-    grime(m, 0.3, 0.38, 0.08, 0.1, MOOS);
+    grime(m, ...alt);
     return m;
   };
   function bild(name) {
@@ -81,6 +81,8 @@ export const GBLINBILD = (() => {
     ln_holz: () => holzig('deck', { nrm: 1, rough: 1.25 }),
     ln_rinde: () => holzig('bark', { nrm: 1.1, rough: 1.1 }),
     ln_stein: () => holzig('flagstone', { nrm: 1.1, rough: 1.3 }),
+    // smooth concrete: the fine plaster has its soft clouds and pores (the photo „concrete“ is an old floor); new, so no soil and no moss on it
+    ln_beton: () => holzig('plaster_ext', { nrm: 0.4 }, [0, 0.4, 0.03, 0.06, { value: 0 }]),
   };
   function mat(key) {
     if (M.has(key)) return M.get(key);

@@ -429,12 +429,12 @@ export const BAULINTEILE = (() => {
       }
     }
   }
-  const BETON = [1.55, 1.68, 1.85],
+  const BETON = [0.74, 0.81, 0.75], // (a factor on the fine plaster's picture)
     KAPPE = { stoff: 'linie-beton', farbe: BETON, h: 0.06, ueber: 0.035 };
   const ZIEGELTON = ['#ffffff', '#e8d6cc', '#ffe9dc', '#d9c4b8'].map(farbe),
     PUTZTON = ['#efe9dc', '#e6dcc4', '#dcd8d0', '#ead9bd', '#d9cfc0'].map(farbe);
   const ziegel = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-ziegel', farbe: () => ZIEGELTON[k % 4], kappe: KAPPE }); // prettier-ignore
-  const beton = (N, Z, P, H) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.94 + 0.08 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
+  const beton = (N, Z, P, H) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.97 + 0.05 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
   const putz = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-putz', farbe: () => PUTZTON[k % 5], kappe: { ...KAPPE, h: 0.11, sattel: true } }); // prettier-ignore
   function gabione(N, Z, P, H) {
     const o = { stoff: 'linie-schotter', farbe: i => mal([1, 0.97, 0.92], 0.92 + 0.14 * rnd(i, 5)), stufe: 1 };
@@ -909,7 +909,7 @@ export const BAULINTEILE = (() => {
       lagen: Array(8).fill(39),
       steine: () => [1, 1, 1, 1],
       versatz: r => (r & 1) / 8,
-      toene: ['#8c4a36', '#9a543d', '#7d4030', '#a3634a', '#87503f', '#6d3a2e'],
+      toene: ['#8b5444', '#96604c', '#80493b', '#9c6b57', '#885a4b', '#754739'],
       fuge: 3,
       fugenton: '#a39c90',
       korn: 26,
@@ -934,7 +934,7 @@ export const BAULINTEILE = (() => {
     'linie-rinde': { tex: 'bark', kachel: [1, 1], rau: 1.1, relief: 1.1, glanz: 0.75 },
     'linie-stein': { tex: 'flagstone', kachel: [1.5, 1.5], rau: 1.3, relief: 1.1, glanz: 0.75 },
     erde: BODENSTOFFE.erde,
-    'linie-beton': { tex: 'concrete', kachel: [2, 2], rau: 1.1, glanz: 0.8 },
+    'linie-beton': { tex: 'plaster_ext', kachel: [2, 2], relief: 0.5, glanz: 0.8 }, // (the photo „concrete“ is an old, blotched floor)
     'linie-putz': { tex: 'plaster_ext', kachel: [2, 2], glanz: 0.9 },
     'linie-schotter': { tex: 'gravel', kachel: [7.5, 7.5], relief: 1.8, glanz: 0.8 },
     'linie-stahl': { metall: 0.35, rau: 0.5 },

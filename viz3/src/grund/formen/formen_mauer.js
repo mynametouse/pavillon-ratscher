@@ -220,53 +220,54 @@ export const FORMENMAUER = (() => {
     }
   }
 
-  // ---------------- a box along the line: from s0 to s1, from z0 to z1, from the face d1 back to d0 ----------------
-  function kasten(N, M, B, s0, s1, z0, z1, d0, d1, c, fase = 0.008) {
+  // ---------------- concrete elements side by side ----------------
+  // a box along the line: from s0 to s1, from z0 to z1, from the face d1 back to d0. It touches its neighbours, its edges are broken by f: these are the joints one sees
+  // (an open gap of a few millimetres is finer than a pixel and falls apart into black dashes)
+  function kasten(N, M, B, s0, s1, z0, z1, d0, d1, c, f) {
     const ort = flaeche(M, B),
       re = nachRechts(M),
-      L = (s, z, d) => ort(s, z, d),
-      bl = (E, f = 1) =>
+      wende = L => (re ? L : [L[1], L[0], L[3], L[2]]),
+      // four corners [s, z, d]; the picture lies on them by two of these measures, in metres
+      bl = (E, [i, j], hell = 1) =>
         blatt(
           N,
-          re ? E : [E[1], E[0], E[3], E[2]],
-          c.map(v => v * f)
+          wende(E.map(q => ort(...q))),
+          c.map(v => v * hell),
+          wende(E.map(q => [q[i], q[j]]))
         ),
-      f = fase;
-    bl([L(s0 + f, z0, d1), L(s1 - f, z0, d1), L(s1 - f, z1 - f, d1), L(s0 + f, z1 - f, d1)]); // its face
-    bl([L(s0 + f, z1 - f, d1), L(s1 - f, z1 - f, d1), L(s1 - f, z1, d1 - f), L(s0 + f, z1, d1 - f)]); // … its broken edge
-    bl([L(s0 + f, z1, d1 - f), L(s1 - f, z1, d1 - f), L(s1 - f, z1, d0), L(s0 + f, z1, d0)], 0.97); // its top
-    bl([L(s0, z0, d1 - f), L(s0 + f, z0, d1), L(s0 + f, z1 - f, d1), L(s0, z1 - f, d1 - f)], 0.8);
-    bl([L(s1 - f, z0, d1), L(s1, z0, d1 - f), L(s1, z1 - f, d1 - f), L(s1 - f, z1 - f, d1)], 0.8);
-    bl([L(s1, z0, d1 - f), L(s1, z0, d0), L(s1, z1, d0), L(s1, z1, d1 - f)], 0.7); // its two ends
-    bl([L(s0, z0, d0), L(s0, z0, d1 - f), L(s0, z1, d1 - f), L(s0, z1, d0)], 0.7);
+      [l, r, o, v] = [s0 + f, s1 - f, z1 - f, d1 - f],
+      [VORN, OBEN, SEITE, FUGE] = [[0, 1], [0, 2], [2, 1], 0.8]; // prettier-ignore
+    bl([[l, z0, d1], [r, z0, d1], [r, o, d1], [l, o, d1]], VORN); // prettier-ignore
+    bl([[l, o, d1], [r, o, d1], [r, z1, v], [l, z1, v]], VORN); // prettier-ignore
+    bl([[l, z1, v], [r, z1, v], [r, z1, d0], [l, z1, d0]], OBEN); // prettier-ignore
+    bl([[s0, z0, v], [l, z0, d1], [l, o, d1], [s0, o, v]], VORN, FUGE); // prettier-ignore
+    bl([[r, z0, d1], [s1, z0, v], [s1, o, v], [r, o, d1]], VORN, FUGE); // prettier-ignore
+    bl([[s0, o, v], [l, z1, v], [l, z1, d0], [s0, o, d0]], OBEN, FUGE); // prettier-ignore
+    bl([[r, z1, v], [s1, o, v], [s1, o, d0], [r, z1, d0]], OBEN, FUGE); // prettier-ignore
+    bl([[s0, o, v], [l, o, d1], [l, z1, v], [l, z1, v]], VORN, FUGE); // prettier-ignore
+    bl([[r, o, d1], [s1, o, v], [r, z1, v], [r, z1, v]], VORN, FUGE); // prettier-ignore
+    // its two ends, seen where the next one is lower
+    bl([[s1, z0, v], [s1, z0, d0], [s1, o, d0], [s1, o, v]], SEITE, 0.8); // prettier-ignore
+    bl([[s0, z0, d0], [s0, z0, v], [s0, o, v], [s0, o, d0]], SEITE, 0.8); // prettier-ignore
   }
+  const BETON = [0.95, 1.04, 1.01]; // light grey, as a factor on the picture of ln_beton (its mean: 0.41, 0.37, 0.35)
   function beton(K, M, saat) {
     const N = GBLINIE.netz();
     bahn(M, M.seite === 'tal' ? D.beton : 0).forEach(B => {
       const n = max(1, round(B.G / 0.5)),
         l = B.G / n;
       for (let i = 0; i < n; i++) {
-        const [s0, s1] = [i * l + 0.003, (i + 1) * l - 0.003],
+        const [s0, s1] = [i * l, (i + 1) * l],
           h1 = maximal(B, s0, s1, 'kopf', max),
           // in the hill the elements step up with the ground, five centimetres at a time
           z1 = M.seite === 'tal' ? h1 + 0.02 : ceil(h1 / 0.05 - 1e-6) * 0.05,
-          z0 = maximal(B, s0, s1, 'fuss', min) - EIN;
+          z0 = maximal(B, s0, s1, 'fuss', min) - EIN,
+          hell = 0.98 + 0.04 * rnd(saat + i, 7);
         if (z1 - z0 < EIN + 0.05) continue;
-        kasten(
-          N,
-          M,
-          B,
-          s0,
-          s1,
-          z0,
-          z1,
-          -D.beton,
-          0,
-          [1, 1, 1].map(() => 0.94 + 0.1 * rnd(saat + i, 7))
-        );
+        kasten(N, M, B, s0, s1, z0, z1, -D.beton, 0, BETON.map(v => v * hell), 0.006); // prettier-ignore
       }
     });
-    GBLINIE.teil(K, 'vsw_mantel', N, { ph: 2, bt: 'Winkelstein' }); // (plain light grey)
+    GBLINIE.teil(K, 'ln_beton', N, { ph: 2, bt: 'Winkelstein' });
   }
 
   // ---------------- gabions ----------------
