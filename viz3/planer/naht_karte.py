@@ -58,7 +58,8 @@ TEXT = {
         ("'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist'", "'Die Grenze, wie du sie auf der Karte festgelegt hast'"),
         ('<label class="gg-luft-regler" title=', '<div class="gg-luft-was"', '${LUFTWELT.regler(U.mix)}` +\n      `'),
         ('      (LAGE.an\n        ? `', "      '</div>' +\n", '      LUFTWELT.quellzeile() +\n'),
-        ('    if (x - w / 2 < X0 ||', '    if (!LUFTWELT.url || x - w / 2 < X0 ||'),
+        # (one's own houses on the shelf „Heute“: on the photo, without one on the small drawn plan, with their real outline)
+        ('/svg>`;\n  }\n  // v27b (Falko', '/svg>`\n      .replace(/<polygon.*?\\/>/s, LUFTWELT.umriss(id) || (m => m));\n  }\n  // v27b (Falko'),
         # the whole border on the shelf's cards, of a long and narrow property, too
         ('      w0 = zaun ? 30 : Math.min(X1 - X0,', "      f = v => v.toFixed(2),\n      art = zaun", '''      breit = k => 1.25 * (Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k]))),
       w0 = zaun ? 30 : Math.max(breit(0), breit(1) / 0.62),
@@ -69,6 +70,10 @@ TEXT = {
 '''),
         ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/><polygon', '${LUFTWELT.grund()}<polygon'),
         ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>${L.map(', '${LUFTWELT.grund()}${L.map('),
+        # (light lines are for the photo; on the drawn plan they are dark)
+        ("stroke=\"${zaun ? '#fff' : '#ffe9a0'}\" stroke-width=\"2\"", "stroke=\"${!LUFTWELT.url ? (zaun ? '#8a5a2b' : '#23241f') : zaun ? '#fff' : '#ffe9a0'}\" stroke-width=\"${LUFTWELT.url ? 2 : 1.4}\""),
+        # (a house with something round it)
+        ('      w = Math.max(18, 2.5 * Math.max(r.hx, r.hy) + 7),', '      w = Math.max(22, 3.4 * Math.max(r.hx, r.hy) + 8),'),
     ],
     # (a property may be longer than the other garden)
     'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
@@ -92,7 +97,7 @@ TEXT = {
         ('        if (seen.has(b.key)) continue;\n', '        if (seen.has(b.key) || b.nachbar || window.HEUTE.has(b.key)) continue;\n'),
         ("gruppe: nb ? 'Nachbarn' : 'Kleines von heute',", "gruppe: nb ? 'Nachbarn' : d.art === 'haus' ? 'Gebäude' : 'Kleines von heute',"),
         # (small plans of this garden instead of the photo of the other one)
-        ('<img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async">', '''${window.GGLUFT.linienBild('grenze').replace('<svg ', '<svg style="display:block;width:100%;height:96px" ')}'''),
+        ('<img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async">', '''${window.GGLUFT.linienBild('grenze')}'''),
         ("          bild: BASE + 'luftbild/garten.jpg',\n          zeile: 'auf dem Luftbild',", "          bild: window.GGLUFT.linienBild('baum'),\n          zeile: 'auf dem Luftbild',"),
         ("window.GGLUFT.linienBild(was) || BASE + 'luftbild/garten.jpg'", "window.GGLUFT.linienBild(was) || window.GGLUFT.linienBild('grenze')"),
     ],

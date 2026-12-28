@@ -153,3 +153,10 @@ test('a plan out of a link from a stranger: what is no number, no known kind or 
   const viel = RISS.svg(geplant(Array.from({ length: 50000 }, (_, i) => ['beet', i % 40, 1, (i % 40) + 1, 1, i % 40, 2])), { b: 300, h: 200 });
   assert.ok(viel.length < 120000, String(viel.length));
 });
+
+test('a piece of the ground for the cards of the 3D garden: these metres and no others, without border and bar', () => {
+  const haus = { id: 'a', typ: 'haus', grundriss: viereck(4, 4, 8, 6), dach: 'flach', traufe: 3 },
+    s = RISS.svg(leer({ bestand: [haus] }), { b: 1000, h: 1000, stueck: [-10, 40, -20, 30] }); // 50 × 50 m, twenty a metre
+  assert.deepEqual(punkte(s, 'haus'), [[280, 520], [440, 520], [440, 400], [280, 400]]); // prettier-ignore
+  assert.ok(!/data-t="(grenze|punkt|massstab)"|<text/.test(s) && s.endsWith('</svg>'));
+});

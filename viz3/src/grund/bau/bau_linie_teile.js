@@ -495,9 +495,20 @@ export const BAULINTEILE = (() => {
         const a = k + i * 6 + j;
         t.idx.push(a, a + 1, a + 7, a, a + 7, a + 6);
       }
-    // (its two ends)
-    const e = k + (n - 1) * 6;
-    for (let j = 1; j < 5; j++) t.idx.push(k, k + j + 1, k + j, e, e + j, e + j + 1);
+    // its two ends, with corners of their own: there the picture of the leaves lies across the hedge (in the corners of the sides one column of it would be drawn out over the whole end)
+    for (const i of [0, n - 1]) {
+      const e = t.pos.length / 3,
+        q = W.at(S[i]),
+        r = i ? 1 : -1;
+      Q.forEach(([c, u, l], j) => {
+        const { p, n: m } = E[i * 6 + j];
+        t.pos.push(...p);
+        t.nor.push(...BAUNETZ.eins([m[0] * 0.5 + q.tx * r, m[1] * 0.5 + q.ty * r, m[2]]));
+        t.uv.push(S[i] + c * b, u * h);
+        t.col.push(...mal(f, l * 0.95));
+      });
+      for (let j = 1; j < 5; j++) t.idx.push(e, e + (i ? j : j + 1), e + (i ? j + 1 : j));
+    }
     if (!nah) return;
     const dv = Z.zelle ? -0.5 : 0,
       je = 9 + 5 * h; // sprays a metre

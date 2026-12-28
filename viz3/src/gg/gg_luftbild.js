@@ -838,7 +838,8 @@ export const GGLUFT = (() => {
   });
   // a building as it looks from above, for its card: the piece of the photo it stands in and its outline as the model has it – whether they fit shows at a
   // glance. In metres; '' outside the photo
-  function ausschnitt(r) {
+  // (id: which one of the things of today it is – the planner knows its real outline then)
+  function ausschnitt(r, id) {
     const [x, y] = r.c,
       w = Math.max(18, 2.5 * Math.max(r.hx, r.hy) + 7),
       h = w * 0.6;

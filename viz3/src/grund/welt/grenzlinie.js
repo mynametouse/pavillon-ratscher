@@ -17,6 +17,7 @@ export const GRENZLINIE = (() => {
     S = { aus: false, sicht: false, genuss: false, key: '' };
   let M = null,
     stoff = null;
+  const key = () => GBLAGE.grenzeKey + '|' + GBLAGE.garten.length;
   function material() {
     if (stoff) return stoff;
     stoff = new THREE.MeshBasicMaterial({ color: '#ffe9b8', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }); // prettier-ignore
@@ -53,6 +54,11 @@ export const GRENZLINIE = (() => {
       M.userData.noMerge = true;
       const m = N.mitte;
       M.onBeforeRender = (r, s, cam) => {
+        // (the border put right while one looks at it)
+        if (S.key !== key()) {
+          S.key = key();
+          setTimeout(neu);
+        }
         r.getCurrentViewport(v4);
         U.uBild.value.set(v4.z / 2, v4.w / 2, v4.w / Math.max(1, window.innerHeight));
         const p = cam.position,
@@ -67,13 +73,13 @@ export const GRENZLINIE = (() => {
       alt.removeFromParent();
       alt.geometry.dispose();
     }
-    S.key = GBLAGE.grenzeKey + '|' + GBLAGE.garten.length;
+    S.key = key();
     zeig();
   }
   function zeig() {
     if (!M) return;
     const an = S.sicht && !S.genuss && !S.aus;
-    if (an && S.key !== GBLAGE.grenzeKey + '|' + GBLAGE.garten.length) return void neu(); // the border was put right
+    if (an && S.key !== key()) return void neu(); // the border was put right
     if (M.visible === an && M.userData.da) return;
     M.visible = an;
     M.userData.da = true;

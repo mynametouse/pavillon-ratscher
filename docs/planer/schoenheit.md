@@ -16,6 +16,7 @@ Seit 28.12.2026. Eine Gestaltung für alle Seiten: Startseite („Meine Gärten�
 
 - Je Ansicht gibt es **einen** dunklen Knopf. Grün und Gelb sind keine Knopffarben.
 - Überschriften: Zen Kaku Gothic New, Text: IBM Plex Sans. Beide liegen in `viz3/planer/schrift/` (OFL, `LIZENZ.txt`), keine Seite fragt einen Schriftdienst. `head.html` des 3D-Gartens bekommt sie über `naht_schoenheit.py`.
+- Beschriftungen im 3D-Garten: `viz3/shell/css/ruhig.css` schreibt die kleinen Überschriften der Fenster so, wie man schreibt, in der Textschrift und mindestens 12 px groß, statt in Schreibmaschinen-Großbuchstaben mit 10,5 px. Es gilt nur, wo die Seite `<html data-look="ruhig">` sagt (`bauen3d.py`).
 - Handy: unter 700 px liegt die Karte oben, das Feld darunter. Im 3D-Garten stehen unter 620 px die Knöpfe unten in zwei Reihen (`schale/header.html`).
 
 ## Startseite
@@ -49,12 +50,19 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 `grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
 
+## Karten der eigenen Häuser im Regal „Heute“
+
+Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem Luftbild mit seinem Umriss, ohne Foto den Ausschnitt aus dem kleinen gezeichneten Plan (`LUFTWELT.umriss(id)`, `GGLUFT.ausschnitt(r, id)`). Vorher stand dort für jedes Haus dasselbe Strichzeichen.
+
 ## Was an gemeinsamen Modulen anders ist
 
 | Modul | Änderung | im anderen Garten |
 |---|---|---|
 | `gbau/gb_modus.js` | Dinge ohne eigene Planfarbe bekommen `#8fbf6a` (vorher `fill="undefined"`, also schwarz) | gleich, nur dieser Fehler ist weg; nichts einzuschalten |
 | `grund/tempo/fein.js`, `hoch.js` | ein Foto, das noch wartet, ist hell statt schwarz | läuft dort noch nicht |
+| `shell/css/ruhig.css` | ruhige Beschriftungen in den Fenstern des Gartenmodus, größere Namen in der Schnellleiste, „Stimmt hier alles?“ als Karte mit Bild links | nichts, bis `<html>` dort `data-look="ruhig"` bekommt |
+| `gg/gg_bibliothek.js`, `gg/gg_luftbild.js` | ein Ding von heute mit `art: 'haus'` bekommt den Ausschnitt auf seine Karte, wie bisher schon die Häuser der Nachbarn | gleich: dort gibt es im eigenen Garten kein solches Ding |
+| `grund/bau/bau_linie_teile.js` | die Stirnseiten einer Hecke von fern haben eigene Ecken, das Laub liegt dort quer statt in die Breite gezogen | läuft dort noch nicht |
 | `grund/bau/bau_boden.js`, `bau_boden_gitter.js` | `H.gitter`: worauf etwas liegt, kann ein fremdes Netz sein (`BAUGITTER.fremd`) | ohne den Wert wie bisher |
 | `grund/formen/formen_rein.js`, `grund/welt/gelaende.js` | geben zusätzlich `fein` und `raster` heraus | liest dort niemand |
 | `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |

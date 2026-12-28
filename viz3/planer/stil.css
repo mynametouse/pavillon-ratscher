@@ -27,7 +27,7 @@ button { cursor: pointer }
 .schritte button { display: flex; align-items: center; gap: 8px; height: 32px; border: 0; background: none; padding: 0 12px 0 7px; border-radius: 9px; color: var(--leise); font-size: 14px; white-space: nowrap }
 .schritte button:disabled { cursor: default }
 .schritte button:not(:disabled):not([aria-current]):hover { background: var(--platte); color: var(--tinte) }
-.schritte i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.3px solid currentColor; font: 600 11.5px/17.5px inherit; font-family: inherit; font-style: normal; text-align: center }
+.schritte i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.3px solid currentColor; font: 600 12px/17.5px inherit; font-family: inherit; font-style: normal; text-align: center }
 .schritte [aria-current] { background: var(--tinte); color: var(--grund); font-weight: 500 }
 .schritte .fertig button { color: var(--tinte) }
 .schritte .fertig i { background: var(--tinte); border-color: var(--tinte); color: var(--grund) }
