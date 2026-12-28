@@ -1,8 +1,9 @@
 // planer: how „Meine Gärten“ and its windows look (gaerten_fenster.js puts it into the page once). The colours are those of today's planner (shell/css/layout.css, gestalten.css) unless the page
 // around it says otherwise. Every garden is a sheet of a site plan with its name written below it, not a box with a picture in it.
 export const GAERTENSTIL = `
-.gp-gaerten{--p:var(--paper,#eceee8);--t:var(--ink,#23241f);--l:var(--muted,#5f635a);--r:var(--line,#c9cdc1);--f:var(--gg-feld,#f6f7f3);--a:var(--larch,#9b6a3a);
+.gp-gaerten{--p:var(--paper,#eceee8);--t:var(--ink,#23241f);--l:var(--muted,#5f635a);--r:var(--line,#c9cdc1);--f:var(--gg-feld,#f6f7f3);--a:var(--larch,#9b6a3a);--e:#fff;--et:#23241f;
  position:relative;box-sizing:border-box;max-width:1360px;margin:0 auto;padding:22px clamp(16px,3.6vw,48px) 18px;color:var(--t);font:400 14px/1.45 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gp-gaerten{--e:#2a2c27;--et:#e8e9e3}}
 .gp-ueber{display:contents}
 .gp-ueber .gp-meldung{z-index:2147483000;bottom:84px}
 .gp-gaerten *{box-sizing:border-box}
@@ -22,17 +23,17 @@ export const GAERTENSTIL = `
 .gp-bild img.gp-da{opacity:1}
 .gp-tafel{position:relative;width:min(392px,100%);padding:24px 24px 20px;border-radius:13px;background:var(--p);box-shadow:0 10px 34px rgb(20 26 14/.28)}
 .gp-tafel p{margin:9px 0 16px;font-size:15px;line-height:1.5}
-.gp-suche{display:flex;height:44px;border:1.5px solid var(--l);border-radius:10px;background:#fff;overflow:hidden}
-.gp-suche:focus-within{border-color:var(--t);box-shadow:0 0 0 3px rgb(35 36 31/.14)}
-.gp-suche input{flex:1;min-width:0;padding:0 12px;border:0;outline:0!important;background:none;color:#23241f;font:400 16px/1 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
-.gp-suche input::placeholder{color:#6f7369}
+.gp-suche{display:flex;height:44px;border:1.5px solid var(--l);border-radius:10px;background:var(--e);overflow:hidden}
+.gp-suche:focus-within{border-color:var(--t);box-shadow:0 0 0 3px color-mix(in srgb,var(--t) 14%,transparent)}
+.gp-suche input{flex:1;min-width:0;padding:0 12px;border:0;outline:0!important;background:none;color:var(--et);font:400 16px/1 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-suche input::placeholder{color:var(--l)}
 .gp-suche button{padding:0 18px;border:0;background:var(--t);color:var(--p);font-weight:500}
-.gp-suche button:hover{background:#3b3d35}
+.gp-suche button:hover{background:color-mix(in srgb,var(--t) 88%,var(--p))}
 .gp-tafel .gp-neu{margin-top:13px;color:var(--l);font-size:14px}
 .gp-tafel .gp-neu:hover{color:var(--t)}
 .gp-zeit{position:absolute;right:16px;bottom:16px;display:flex;gap:3px;padding:4px;border-radius:11px;background:var(--p);box-shadow:0 4px 16px rgb(20 26 14/.24)}
 .gp-zeit button{height:32px;padding:0 13px;border:0;border-radius:8px;background:none;font-weight:500}
-.gp-zeit button:hover{background:#dfe2d9}
+.gp-zeit button:hover{background:color-mix(in srgb,var(--t) 7%,var(--p))}
 .gp-zeit button[aria-pressed=true]{background:var(--t);color:var(--p)}
 @media (prefers-reduced-motion:no-preference){.gp-bild img{transition:opacity .7s}}
 @media (max-width:700px){
@@ -61,7 +62,7 @@ export const GAERTENSTIL = `
 .gp-mehr{grid-row:1/span 2;grid-column:2;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:9px;background:none}
 .gp-mehr:hover,.gp-mehr[aria-expanded=true]{border-color:var(--r);background:var(--f)}
 .gp-mehr svg{fill:currentColor}
-.gp-namefeld{grid-column:1/-1;width:100%;height:34px;padding:0 9px;border:1px solid var(--l);border-radius:8px;background:#fff;color:#23241f;font:600 14.5px/1 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-namefeld{grid-column:1/-1;width:100%;height:34px;padding:0 9px;border:1px solid var(--l);border-radius:8px;background:var(--e);color:var(--et);font:600 14.5px/1 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
 .gp-neu{display:block;align-self:start;width:100%;padding:0;border:0;background:none;text-align:left}
 .gp-neu .gp-plan{border-style:dashed}
 .gp-neu .gp-luft{stroke-dasharray:7 6}
@@ -103,8 +104,8 @@ export const GAERTENSTIL = `
 .gp-zeile{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--r)}
 .gp-zeile .gp-plan{border-radius:4px}
 
-.gp-meldung{position:fixed;z-index:20;left:50%;bottom:22px;display:flex;align-items:center;gap:16px;max-width:min(560px,calc(100vw - 32px));padding:11px 16px;transform:translateX(-50%);border-radius:11px;background:#23241f;color:#f1f2ec;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.gp-meldung{position:fixed;z-index:20;left:50%;bottom:22px;display:flex;align-items:center;gap:16px;max-width:min(560px,calc(100vw - 32px));padding:11px 16px;transform:translateX(-50%);border-radius:11px;background:#23241f;color:#f1f2ec;outline:1px solid rgb(241 242 236/.14);font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgb(0 0 0/.3)}
 .gp-meldung button{flex:none;padding:0;border:0;background:none;color:#f4c542;font-weight:600}
-.gp-gaerten.gp-zieht::after{content:attr(data-zieh);position:fixed;z-index:30;inset:14px;display:grid;place-items:center;border:2px dashed var(--a);border-radius:14px;background:rgb(236 238 232/.9);font:600 20px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-gaerten.gp-zieht::after{content:attr(data-zieh);position:fixed;z-index:30;inset:14px;display:grid;place-items:center;border:2px dashed var(--a);border-radius:14px;background:color-mix(in srgb,var(--p) 90%,transparent);font:600 20px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
 @media (prefers-reduced-motion:no-preference){.gp-meldung{animation:gp-hoch .18s ease-out}@keyframes gp-hoch{from{transform:translate(-50%,10px);opacity:0}}}
 `;

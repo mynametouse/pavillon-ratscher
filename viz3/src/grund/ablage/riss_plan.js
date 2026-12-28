@@ -43,7 +43,7 @@ export const RISSPLAN = (() => {
   function ding(it, bau) {
     const o = it.o || {};
     if (o.f) {
-      const art = FREI[String(it.typ).replace(/-frei$/, '')] || (it.typ === 'boden-eben' ? 'rasen' : it.typ === 'boden-mulde' ? 'huegel' : ''); // prettier-ignore
+      const art = FREI[String(it.typ).replace(/-frei$/, '')] || (it.typ === 'boden-eben' ? 'rasen' : it.typ === 'boden-mulde' ? 'huegel' : it.typ === 'boden-stufen' && !o.fuer ? 'weg' : ''); // prettier-ignore
       return art && [art, duenn(GBFORM.welt(it, GBFORM.umriss(o.f, { q: 0.5 })))];
     }
     const B = bau(it);

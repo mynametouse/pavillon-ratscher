@@ -719,6 +719,27 @@ test('steps that stand free reach down to the ground, seen from the side, too', 
       }
   }
 });
+test('what lies under steps that stand free is bought, too: stone, concrete, boards and gravel up to each of them', () => {
+  const eben2 = (id, P, h) => ({ id, typ: 'boden-eben', x: 0, y: 0, az: 90, o: { f: { p: P.map(q => [...q, 1]), zu: true }, rand: 'mauer', mauer: 'trocken', stufe: 'aus', h } }), // prettier-ignore
+    liste = art => {
+      const w = { id: 9, typ: 'boden-stufen', x: 0, y: 0, az: 90, o: { f: { p: [[-1.5, 0], [2.6, 0]], b: 1.2 }, art, rand: 'boeschung' } }, // prettier-ignore
+        G = bau({}, () => 0, [eben2(2, RE(-4, -2, 0, 2), 0.74), eben2(3, RE(0.15, -2, 5, 2), 0)], w),
+        // (between the ground and the underside of each step, as wide as it is)
+        unter = G.S.reduce((s, q) => s + (q.unten - Math.min(...G.S.map(p => p.unten))) * q.lang * 1.24, 0);
+      return { unter, m: was => G.X.L.filter(z => z[0].startsWith(was)).reduce((s, z) => s + z[1], 0), L: G.X.L };
+    };
+  const stein = liste('stein'), beton = liste('beton'), holz = liste('holz'); // prettier-ignore
+  assert.ok(stein.unter > 0.15, `${stein.unter} m³`);
+  // natural stone as in the dry walls: 2.4 t a cubic metre, a good quarter of it joints
+  nah(stein.m('Mauersteine Naturstein') / stein.unter, 1.73, 0.05, 'stone');
+  nah(beton.m('Beton '), beton.unter, 0.03, 'concrete');
+  nah(holz.m('Schotter 0/32 hinter'), holz.unter, 0.03, 'gravel');
+  // boards on both sides, 20 cm each
+  assert.ok(holz.m('Eichenbohlen 4 × 20 cm') > (2 * holz.unter) / 1.24 / 0.2, `${holz.m('Eichenbohlen 4 × 20 cm')} m`);
+  // in a slope the hill itself lies under them
+  const im = bau({ rand: 'boeschung' }).X.L;
+  assert.ok(!im.some(z => /^Mauersteine|^Beton /.test(z[0])));
+});
 test('nothing stands up over the treads: one would trip over it', () => {
   for (const art of ARTEN) {
     const { D, S } = bau({ art, rand: 'boeschung' });

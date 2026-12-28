@@ -429,12 +429,12 @@ export const BAULINTEILE = (() => {
       }
     }
   }
-  const BETON = [1.55, 1.68, 1.85],
+  const BETON = [0.74, 0.81, 0.75], // (a factor on the fine plaster's picture)
     KAPPE = { stoff: 'linie-beton', farbe: BETON, h: 0.06, ueber: 0.035 };
   const ZIEGELTON = ['#ffffff', '#e8d6cc', '#ffe9dc', '#d9c4b8'].map(farbe),
     PUTZTON = ['#efe9dc', '#e6dcc4', '#dcd8d0', '#ead9bd', '#d9cfc0'].map(farbe);
   const ziegel = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-ziegel', farbe: () => ZIEGELTON[k % 4], kappe: KAPPE }); // prettier-ignore
-  const beton = (N, Z, P, H) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.94 + 0.08 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
+  const beton = (N, Z, P, H) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.97 + 0.05 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
   const putz = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-putz', farbe: () => PUTZTON[k % 5], kappe: { ...KAPPE, h: 0.11, sattel: true } }); // prettier-ignore
   function gabione(N, Z, P, H) {
     const o = { stoff: 'linie-schotter', farbe: i => mal([1, 0.97, 0.92], 0.92 + 0.14 * rnd(i, 5)), stufe: 1 };
@@ -495,9 +495,20 @@ export const BAULINTEILE = (() => {
         const a = k + i * 6 + j;
         t.idx.push(a, a + 1, a + 7, a, a + 7, a + 6);
       }
-    // (its two ends)
-    const e = k + (n - 1) * 6;
-    for (let j = 1; j < 5; j++) t.idx.push(k, k + j + 1, k + j, e, e + j, e + j + 1);
+    // its two ends, with corners of their own: there the picture of the leaves lies across the hedge (in the corners of the sides one column of it would be drawn out over the whole end)
+    for (const i of [0, n - 1]) {
+      const e = t.pos.length / 3,
+        q = W.at(S[i]),
+        r = i ? 1 : -1;
+      Q.forEach(([c, u, l], j) => {
+        const { p, n: m } = E[i * 6 + j];
+        t.pos.push(...p);
+        t.nor.push(...BAUNETZ.eins([m[0] * 0.5 + q.tx * r, m[1] * 0.5 + q.ty * r, m[2]]));
+        t.uv.push(S[i] + c * b, u * h);
+        t.col.push(...mal(f, l * 0.95));
+      });
+      for (let j = 1; j < 5; j++) t.idx.push(e, e + (i ? j : j + 1), e + (i ? j + 1 : j));
+    }
     if (!nah) return;
     const dv = Z.zelle ? -0.5 : 0,
       je = 9 + 5 * h; // sprays a metre
@@ -898,7 +909,7 @@ export const BAULINTEILE = (() => {
       lagen: Array(8).fill(39),
       steine: () => [1, 1, 1, 1],
       versatz: r => (r & 1) / 8,
-      toene: ['#8c4a36', '#9a543d', '#7d4030', '#a3634a', '#87503f', '#6d3a2e'],
+      toene: ['#8b5444', '#96604c', '#80493b', '#9c6b57', '#885a4b', '#754739'],
       fuge: 3,
       fugenton: '#a39c90',
       korn: 26,
@@ -923,7 +934,7 @@ export const BAULINTEILE = (() => {
     'linie-rinde': { tex: 'bark', kachel: [1, 1], rau: 1.1, relief: 1.1, glanz: 0.75 },
     'linie-stein': { tex: 'flagstone', kachel: [1.5, 1.5], rau: 1.3, relief: 1.1, glanz: 0.75 },
     erde: BODENSTOFFE.erde,
-    'linie-beton': { tex: 'concrete', kachel: [2, 2], rau: 1.1, glanz: 0.8 },
+    'linie-beton': { tex: 'plaster_ext', kachel: [2, 2], relief: 0.5, glanz: 0.8 }, // (the photo „concrete“ is an old, blotched floor)
     'linie-putz': { tex: 'plaster_ext', kachel: [2, 2], glanz: 0.9 },
     'linie-schotter': { tex: 'gravel', kachel: [7.5, 7.5], relief: 1.8, glanz: 0.8 },
     'linie-stahl': { metall: 0.35, rau: 0.5 },

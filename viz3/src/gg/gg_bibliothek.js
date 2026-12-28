@@ -483,7 +483,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           name: d.name,
           ...(nb && { nb, such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
-            (nb && window.GGLUFT && window.GGLUFT.ausschnitt(d.r)) ||
+            ((nb || d.art === 'haus') && window.GGLUFT && window.GGLUFT.ausschnitt(d.r, id)) ||
             bild('heute', id) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${(nb && HEUTE_SVG.haus) || HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
           zeile: nb

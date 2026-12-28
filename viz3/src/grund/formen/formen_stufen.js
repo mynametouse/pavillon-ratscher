@@ -169,7 +169,7 @@ export const FORMENSTUFEN = (() => {
     if (e.mauer && e.mauer.length) {
       FORMENMAUER.baue(K, o, e.mauer, B);
       // (where the wall beside them is higher than a metre there is a railing, handrail or not; it stands on the wall, so the steps keep their width)
-      frei = FORMENGELAENDER.wand(K, { gel: o.gel === 'holz' ? 'holz' : 'stahl' }, e.mauer, FORMENMAUER.ARTEN[o.mauer]?.dick || FORMENMAUER.ARTEN.trocken.dick, B, -0.07); // prettier-ignore
+      frei = FORMENGELAENDER.wand(K, { gel: o.gel === 'holz' ? 'holz' : 'stahl', erd: e }, e.mauer, FORMENMAUER.ARTEN[o.mauer]?.dick || FORMENMAUER.ARTEN.trocken.dick, B, -0.07); // prettier-ignore
     }
     if (o.gel && o.gel !== 'aus') FORMENGELAENDER.hand(K, o, S, b, frei, B);
     return Object.assign(B, { stufen: { art, n: S.length, hoch: max(0, ...S.map(q => q.oben - q.unten)) } });
@@ -178,14 +178,22 @@ export const FORMENSTUFEN = (() => {
     const n = S.length,
       r = v => round(v * 100) / 100,
       tief = ceil((max(...S.map(q => q.tief)) + AUFLAGE) * 20 - 1e-6) * 5,
-      fl = (was, menge, e) => K.fl('Garten', was, menge, e);
+      fl = (was, menge, e) => K.fl('Garten', was, menge, e),
+      // what carries the steps that stand free, from the ground up to each of them: its side in m²
+      seite = S.filter(q => q.frei).reduce((s, q) => s + q.lang * S.reduce((h, p) => h + (p.lauf === q.lauf && p.s > q.s + 1e-6 ? p.oben - p.unten : 0), 0), 0); // prettier-ignore
     fl('Schotter 0/32 unter den Stufen (20 cm)', r(n * b * 0.4 * 0.2), 'm³');
-    if (art === 'stein') fl(`Blockstufen Naturstein, 40 cm lang, ${tief} cm tief`, n * max(1, round(b / 0.4)), 'Stück');
-    else if (art === 'beton') fl(`Blockstufen Beton, ${tief} cm tief`, r(n * (b - 2 * UEBER)), 'm');
-    else {
+    if (art === 'stein') {
+      fl(`Blockstufen Naturstein, 40 cm lang, ${tief} cm tief`, n * max(1, round(b / 0.4)), 'Stück');
+      if (seite)
+        fl('Mauersteine Naturstein, bruchrau, 10 bis 40 cm', r(seite * b * GBGEL.MASS.HOHL * GBGEL.MASS.DICHTE), 't');
+    } else if (art === 'beton') {
+      fl(`Blockstufen Beton, ${tief} cm tief`, r(n * (b - 2 * UEBER)), 'm');
+      if (seite) fl('Beton unter den Stufen', r(seite * b), 'm³');
+    } else {
       fl('Eichenbalken 16 × 20 cm für Stufen', r(n * b), 'm');
-      fl('Eichenbohlen 4 × 20 cm als Wangen', r(2 * S.reduce((s, q) => s + max(0, q.tief - BALKEN), 0)), 'm');
+      fl('Eichenbohlen 4 × 20 cm als Wangen', r(2 * S.reduce((s, q) => s + max(0, q.tief - BALKEN), 0) + (2 * seite) / 0.2), 'm'); // prettier-ignore
       fl('Wegekies für die Auftritte (6 cm)', r(S.reduce((s, q) => s + (q.tief - BALKEN) * b, 0) * 0.06), 'm³');
+      if (seite) fl('Schotter 0/32 hinter den Wangen', r(seite * b), 'm³');
     }
   }
   return { ARTEN, baue, stufen };

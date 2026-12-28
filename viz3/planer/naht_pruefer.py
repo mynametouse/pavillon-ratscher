@@ -168,13 +168,18 @@ SEITE = {
     # while the garden loads: its own plan (planer/laden.js), not the blurred beginning of a photo of the other garden that never gets sharp; the old bar („Modellansicht“,
     # „Phase 30 von 30“, „Losgehen“) does not flash up before the garden mode is there; the log of the start only offers itself when it takes long
     'header.html': [('#menu a.mresume { display: block;', """#ladebild { background: #e3e6d8; color: #23241f }
-#ladebild img { inset: 0 0 auto; height: auto }
+#ladebild img { inset: 0 0 auto; height: auto; -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent) }
 #ladebild::after { display: none }
 #ladebild .lb-satz { text-shadow: none }
 #ladebild .lb-satz span:not(.an) { transition: none }
 #ladebild .lb-satz span.erst { animation-duration: 1ms }
 #ladebild .lb-balken { background: rgba(35, 36, 31, .14); box-shadow: none }
 #ladebild .lb-balken i { background: #4d7340 }
+@media (prefers-color-scheme: dark) {
+#ladebild { background: #161714; color: #e8e9e3 }
+#ladebild .lb-balken { background: rgba(232, 233, 227, .18) }
+#ladebild .lb-balken i { background: #8fbf7c }
+}
 .gp-laedt :is(.where, #hudtr, #orbithud) { visibility: hidden }
 #lb-prot { visibility: hidden; animation: gp-spaet 0s 40s forwards }
 @keyframes gp-spaet { to { visibility: visible } }

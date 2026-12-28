@@ -58,6 +58,16 @@ test('free shapes: a bed as it was drawn, a path as wide as it is, in fewer poin
   );
 });
 
+test('steps of their own are a way on the small plan; in a way that is there it is drawn already', () => {
+  const f = { p: [[0, 0], [0, 6]], b: 1.2 }, // prettier-ignore
+    allein = ding('boden-stufen', { id: 2, o: { f } }),
+    imWeg = ding('boden-stufen', { id: 3, o: { f, fuer: { id: 4, typ: 'weg-frei' } } }),
+    F = RISSPLAN.formen({ items: [allein, ding('weg-frei', { id: 4, o: { f } }), imWeg] }, hilf);
+  assert.deepEqual(
+    F.map(q => q[0]),
+    ['weg', 'weg']
+  );
+});
 test('things stand where they stand and turned as they are: houses, open roofs, terraces, small things, hedges', () => {
   const f = (typ, az = 0) => RISSPLAN.formen({ items: [ding(typ, { az })] }, hilf)[0];
   assert.equal(f('laube')[0], 'haus');
