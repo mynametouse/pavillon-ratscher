@@ -1182,14 +1182,13 @@ import { GGFINGER } from './gg_finger.js';
       GG.neu();
     },
   });
-  // on a phone the library covers the garden: something is in the hand, so it makes room for the place it goes to; a whole garden has been laid, so one sees it
-  const raum = () => {
-    if (!B.trotz || !B.eng || !GGFINGER.an()) return;
+  // on a phone the library covers the garden: a whole one has been laid, so it makes room for the look at it
+  KERN.on('ggideen:gezeigt', () => {
+    if (!GGFINGER.an() || !schmal() || istZu()) return;
+    B.zuIn[welt()] = true;
     B.trotz = false;
     GG.neu();
-  };
-  KERN.on('gg:arm', d => d && d.art && raum());
-  KERN.on('ggideen:gezeigt', raum);
+  });
   // v26-menue: the keys in an open strip of variants – before what the arrow keys do to a chosen thing
   for (const [k, d] of [
     ['arrowleft', () => -1],
