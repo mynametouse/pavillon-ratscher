@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -114,7 +114,7 @@ Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundst�
 - **Nur ein Teil des Grundstücks:** Dann zeigen das Luftbild in Schritt 3 und der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
 - **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
 
-**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`); es lehnt Anfragen aus dem Container ab (403), eine Probe von zu Hause steht aus. Die Karte der BfG hat Überschwemmungsgebiete in allen Ländern außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete in allen außer BW (`BUNDWASSER.fehlt`). `paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, auch wenn ein Dienst gerade nicht geantwortet hat.
+**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`); es lehnt Anfragen aus dem Container ab (403), siehe [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Die Karte der BfG hat Überschwemmungsgebiete in allen Ländern außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete in allen außer BW (`BUNDWASSER.fehlt`). `paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, auch wenn ein Dienst gerade nicht geantwortet hat.
 
 **Die Karte des Wassers** (28.12.2026 nachgemessen):
 
@@ -213,6 +213,18 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 - **Esri World Imagery ist absichtlich nicht dabei:** Die [Kurzfassung der Bedingungen](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) verlangt Esri-Software oder ein Abo; eine Erlaubnis zum Abzeichnen eigener Grenzen fand sich nicht. Den vollen Vertrag hat niemand gelesen.
 - Lizenznamen in MV und TH (CC BY 4.0 oder dl-de/by-2-0) und HE nennen verschiedene Quellen verschieden. Vor einer Werbung für den Planer noch einmal bei den Ländern nachlesen.
 - Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde (kommt nichts an, ein zweiter Versuch), Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
+
+## Was nur von zu Hause antwortet
+
+Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. Im Browser des Nutzers sollten sie gehen. In welcher Form, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese.
+
+| Was | Dienst | Lizenz |
+|---|---|---|
+| Landschaftsschutzgebiete aller Länder (Stand 2024) | BfN: `geodienste.bfn.de/ogc/wms/schutzgebiet` (Ebene `Landschaftsschutzgebiete`), `…/ogc/wfs/schutzgebiet` (`bfn_sch_Schutzgebiet:Landschaftsschutzgebiete`, GML) | GeoNutzV, „Quelle: Bundesamt für Naturschutz (BfN) 2024“ |
+| Höhen NW, Laser, 1 m | `www.wcs.nrw.de/geobasis/wcs_nw_dom`, `…/wcs_nw_dgm` | dl-de/zero-2-0 |
+| Höhen ST, 1 m | `www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOM1_WCS_OpenData/guest`, `…_DGM1_…` | dl-de/by-2-0 |
+| Überschwemmungs- und Wasserschutzgebiete BW | LUBW: `rips-gdi.lubw.baden-wuerttemberg.de/arcgis/…/wms/UIS_0100000003900001`, `…/UIS_0100007500200036_AGGR` | [Nutzungsvereinbarung](https://www.lubw.baden-wuerttemberg.de/umweltinformationssystem/nutzungsvereinbarung): frei mit „Grundlage: Daten aus dem Umweltinformationssystem (UIS) der LUBW Landesanstalt für Umwelt Baden-Württemberg“ |
+| Überschwemmungsgebiete BY | LfU: `www.lfu.bayern.de/gdi/wms/wasser/ueberschwemmungsgebiete` | CC BY-SA 4.0 |
 
 ## Fallen
 
