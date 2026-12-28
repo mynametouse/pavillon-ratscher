@@ -147,6 +147,15 @@ test('the name of a variety stays, words with a stroke between them are single o
   assert.equal(u('20,0 m · Sonne/Halbschatten · essbar'), '20.0 m · sun/part shade · edible');
   assert.equal(u('und/oder sonst'), 'und/oder sonst');
 });
+test('a name in quotation marks behind words the table knows', () => {
+  const offen = new Set(),
+    u = mit({ 'Zum Teil {im}': 'Partly {im}', 'im Schutzgebiet': 'in the protected area', '„{name}“': '“{name}”', 'Zone {z}': 'zone {z}', Teich: 'pond' }, { offen }); // prettier-ignore
+  assert.equal(u('Zum Teil im Schutzgebiet „Musteraue“'), 'Partly in the protected area “Musteraue”');
+  assert.equal(u('Zum Teil im Schutzgebiet „Lange Aue“, Zone III A'), 'Partly in the protected area “Lange Aue”, zone III A'); // prettier-ignore
+  assert.equal(u('im Schutzgebiet „Teich“'), 'in the protected area “pond”');
+  assert.equal(offen.size, 0, [...offen].join());
+});
+
 test('months and what goes with them: early, mid-, late, from … to', () => {
   const u = mit({ 'Blüte: {0}.': 'Flowering: {0}.', 'blüht {0}': 'flowers {0}', Zaun: 'fence' });
   assert.equal(u('Blüte: März–Mai.'), 'Flowering: March–May.');
@@ -276,7 +285,7 @@ test('what is collected for translating: the plants’ sentences as the planner 
   assert.ok(L.length > 2000, String(L.length));
   assert.deepEqual(
     L.filter(t => STANDORT.WORTE.some(([a]) => t.includes(a.trim()))),
-    [],
+    []
   );
   assert.ok(L.some(t => t.includes('Wo es spät noch friert, erfriert')));
 });
@@ -284,7 +293,10 @@ test('what is collected for translating: the plants’ sentences as the planner 
 test('a sentence with gaps that begins with a small letter in the table and with a capital on the page', () => {
   const offen = new Set(), u = mit({ 'winterhart bis {hart}': 'hardy to {hart}', 'passt zu {was}': 'suits {was}', Lehmboden: 'Loam soil', 'Passt hierher': 'Suits this place' }, { offen }); // prettier-ignore
   assert.equal(u('Winterhart bis −20 °C'), 'Hardy to −20 °C');
-  assert.equal(u('Passt hierher: Winterhart bis −20 °C, passt zu Lehmboden.'), 'Suits this place: Hardy to −20 °C, suits loam soil.');
+  assert.equal(
+    u('Passt hierher: Winterhart bis −20 °C, passt zu Lehmboden.'),
+    'Suits this place: Hardy to −20 °C, suits loam soil.'
+  );
   assert.deepEqual([...offen], []);
 });
 
@@ -302,12 +314,16 @@ test('a list whose entries have commas and an „und“ of their own: the longes
     Iris: 'Iris', Blutweiderich: 'Purple loosestrife', Taglilien: 'Daylilies', Kröten: 'Toads',
   }, { offen }); // prettier-ignore
   assert.equal(
-    u('Ein Garten am Wasser: ein Teich, eine Bank, die übers Wasser schaut, eine Zinkwanne als kleiner Teich, Beete mit Iris, Blutweiderich und Taglilien und hohes Gras bis ans Ufer.'),
-    'A garden by the water: a pond, a bench that looks across the water, a zinc tub as a small pond, beds of irises, purple loosestrife and daylilies and long grass right up to the bank.',
+    u(
+      'Ein Garten am Wasser: ein Teich, eine Bank, die übers Wasser schaut, eine Zinkwanne als kleiner Teich, Beete mit Iris, Blutweiderich und Taglilien und hohes Gras bis ans Ufer.'
+    ),
+    'A garden by the water: a pond, a bench that looks across the water, a zinc tub as a small pond, beds of irises, purple loosestrife and daylilies and long grass right up to the bank.'
   );
   assert.equal(
-    u('Ein Garten, der vieles allein macht: Beete mit Stauden, die jedes Jahr von selbst wiederkommen und eine Ecke für Igel und Kröten.'),
-    'A garden that looks after itself: beds of perennials that come back by themselves every year and a corner for hedgehogs and toads.',
+    u(
+      'Ein Garten, der vieles allein macht: Beete mit Stauden, die jedes Jahr von selbst wiederkommen und eine Ecke für Igel und Kröten.'
+    ),
+    'A garden that looks after itself: beds of perennials that come back by themselves every year and a corner for hedgehogs and toads.'
   );
   assert.deepEqual([...offen], []);
 });

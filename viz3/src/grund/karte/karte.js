@@ -7,6 +7,7 @@
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
 //       ev = { typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'dblclick' | 'contextmenu' | 'wheel' | 'pointerleave', px: [x, y], e }. The layer hung in last gets the mouse
 //       first. Who uses up a pointerdown gets every pointermove up to the pointerup, and the map does not slide.
+//       Of a press that nobody used up and that did not drag the map, the layers get the pointerup, too; then it is a 'klick'.
 //   karte.hoer('bewegt' | 'ruht' | 'klick' | 'zeiger' | 'stoerung' | 'modus', fn) → weg()     klick: { lonlat, px, e }, a press without a drag that no layer used up
 //   karte.modus('luftbild' | 'karte')   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
 //   karte.welt([lon, lat]) → [0 … 1, 0 … 1]   .ausWelt([u, v]) → [px, py]     for layers with many points: the first once, the second every time
@@ -606,7 +607,7 @@ export const KARTE = (() => {
           if (Math.hypot(...v) > 0.15) schwung = v.map(c => clamp(c, -4, 4));
         }
         neu();
-      } else if (e.type === 'pointerup') sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
+      } else if (e.type === 'pointerup' && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
     };
     cv.addEventListener('pointerup', los);
     cv.addEventListener('pointercancel', los);
