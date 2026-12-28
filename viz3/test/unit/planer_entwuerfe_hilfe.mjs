@@ -30,7 +30,9 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
   { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
-export const DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
+// (as the files hold it: what the worker is sent)
+export const ROH = { pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') };
+export const DB = GPMODEL.index(ROH);
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
 export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({

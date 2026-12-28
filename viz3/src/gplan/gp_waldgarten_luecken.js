@@ -17,7 +17,10 @@ export const GPWALDLUECKEN = (() => {
   // ---------------- which plants suit this ground at all ----------------
   function taugt(p) {
     const b = p.boden || {},
-      f = p.funktionen || [];
+      f = p.funktionen || [],
+      ort = typeof window !== 'undefined' && window.STANDORT, // (what knows the ground and climate of this garden; without it the loam of the first one)
+      u = ort && ort.urteil(p);
+    if (u) return { ja: 1, knapp: 0.4, nein: 0 }[u.passt];
     if (!(b.art || []).some(k => /lehm/.test(k))) return 0;
     if (b.ph && (b.ph[0] > 6.6 || b.ph[1] < 5.5)) return 0;
     if (b.feuchte && b.feuchte.length === 1 && b.feuchte[0] === 'trocken') return 0;

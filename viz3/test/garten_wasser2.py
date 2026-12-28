@@ -154,7 +154,7 @@ with lib.browser() as b:
         fehlt = [w for w in tip if w[2] == 'bachlauf']
         ck('a brook without a spring stone: the tip of every piece says that one is missing – and that pump, hose and basin come with it',
            len(fehlt) == len(lauf) and all('ein Quellstein fehlt noch' in w[3] and 'kommen mit einem Quellstein in die Materialliste' in w[4] for w in fehlt), json.dumps([w[3][-60:] for w in fehlt], ensure_ascii=False))
-        txt0 = E("GBAU.listText()")
+        txt0 = E("GBAU.listText({ ohneSumme: true })")
         ck('… and the plan’s list has no pump yet', 'umpe' not in txt0 and 'Teichfolie' in txt0, txt0[:200])
         # ---- the spring stone at the first stake
         q = E(f"GBAU.add('quellstein', {P[0][0]} - 0.3, {P[0][1]} - 0.1, {{}})")
@@ -187,7 +187,7 @@ with lib.browser() as b:
         ck('the spring’s note sizes the pump for this brook: 0,5 m of water ask for 4800 to 7200 litres an hour – 6000 fits; hose and basin in numbers',
            len(qt) == 1 and qt[0][1] == 'gut' and qt[0][2] == 'quellstein' and 'passt – 6000 Liter in der Stunde, nötig sind 4800 bis 7200' in qt[0][3] and 'Schlauch: 32 mm' in qt[0][4] and 'das Becken fasst 240 Liter' in qt[0][4],
            json.dumps(qt, ensure_ascii=False)[:500])
-        txt = E("GBAU.listText()")
+        txt = E("GBAU.listText({ ohneSumme: true })")
         ck('the plan’s list: exactly one pump for the whole brook, with hose, basin and stone',
            txt.lower().count('pumpe') == 1 and 'Bachlaufpumpe 6000 l/h (65 W) – 1 Stück' in txt and 'Spiralschlauch 32 mm – 10,0 m' in txt and 'Wasserbecken 240 l mit Abdeckgitter' in txt and 'Quellstein 60 cm, gebohrt' in txt,
            txt[txt.find('Quellstein'):][:420])
@@ -206,7 +206,7 @@ with lib.browser() as b:
         raf()
         tip = berater()
         qt = [w for w in tip if w[0] == q and w[2] == 'quellstein']
-        txt2 = E("GBAU.listText()")
+        txt2 = E("GBAU.listText({ ohneSumme: true })")
         o = J(f"GBAU.built(GBAU.state.items.find(i => i.id === {q})).o")
         ck('the smallest size at the same brook: its small pump is in the list now, and the adviser says which size the brook needs',
            o['w'] == 1 and o['d'] == 1 and 'Quellsteinpumpe 600 l/h (8 W) – 1 Stück' in txt2 and txt2.lower().count('pumpe') == 1 and len(qt) == 1 and qt[0][1] == 'hint'
@@ -352,7 +352,7 @@ with lib.browser() as b:
            any(w[0] == st1[0] and 'Tragbalken 8/14 cm' in w[3] for w in tip) and any(w[0] == st2[0] and 'Handlauf in 90 cm Höhe' in w[3] for w in tip)
            and any(w[0] == tr[0] and 'sie führen durchs Wasser' in w[3] for w in tip) and not any(w[2] in ('steg-trocken', 'steg-kurz', 'grenze-aussen') for w in tip),
            json.dumps([[w[0], w[1], w[2]] for w in tip if w[1] != 'tipp'], ensure_ascii=False)[:400])
-        txt = E("GBAU.listText()")
+        txt = E("GBAU.listText({ ohneSumme: true })")
         ck('the list: the bridges’ timber by the piece, the steps’ stones, the stepping slabs – still one pump',
            'Steg: Tragbalken 8/14, 2,00 m' in txt and 'Steg: Handlauf' in txt and 'Feldsteine für die Staustufe' in txt and 'Trittplatten aus Naturstein, 40 bis 50 cm' in txt and txt.lower().count('pumpe') == 1,
            txt[txt.find('Holzsteg'):][:300])

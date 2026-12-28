@@ -47,7 +47,7 @@ Bei `az: 0` zeigt die eigene x-Achse nach Norden, `az: 90` liegt wie gezeichnet.
 - Geländer über 1 m: [Musterbauordnung § 38](https://bauministerkonferenz.de/Dokumente/42323530.pdf). Genehmigung für Mauer und Aufschüttung: `grund/klima/recht.js`, je Bundesland.
 - Starkregen: [Deutscher Wetterdienst](https://www.dwd.de/DE/service/lexikon/begriffe/S/Starkregen.html), Unwetterwarnung über 25 l/m² in einer Stunde. Gerechnet wird mit 30 l/m², alles vom Dach in die Mulde.
 - Preise geschätzt: Füllboden 18 €/m³ geliefert ([Meister-Job](https://meister-job.de/was-kosten-mutterboden-liefern/): ab 6 € plus 80 bis 116 € Anfahrt), Abfuhr 40 €/m³
-  ([Hausjournal](https://www.hausjournal.net/erdaushub-entsorgen-kosten): 15 bis 50 € mit dem Lkw, kleine Mengen im Container ab 58 €). Boden wird beim Lösen ein Viertel mehr (`LOCKER`).
+  ([Hausjournal](https://www.hausjournal.net/erdaushub-entsorgen-kosten): 15 bis 50 € mit dem Lkw, kleine Mengen im Container ab 58 €). Boden wird beim Lösen ein Viertel mehr (`LOCKER`). Beide Preise stehen seit 28.12.2026 im Programm selbst (`gb_liste.js`), nicht mehr in der Naht.
 
 ## Fallen
 

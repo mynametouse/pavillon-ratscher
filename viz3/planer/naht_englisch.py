@@ -19,6 +19,15 @@ TEXT = {
         ("""        for (const w of String(e.name).split(/[^A-Za-zÄÖÜäöüß0-9]+/))
 """, """        for (const w of String(window.SPRACHE && window.SPRACHE.an ? window.SPRACHE.leise(e.name) : e.name).split(/[^A-Za-zÄÖÜäöüß0-9]+/))
 """),
+        # (two tabs whose one word means something else elsewhere: „Platz“ is a patio on the shelf, „Aufbau“ how a house is built)
+        ("""      name: 'Platz',
+      satz: 'Zeigt für das gewählte Ding, wo es passt',
+""", """      name: 'Wo es passt',
+      satz: 'Zeigt für das gewählte Ding, wo es passt',
+"""),
+        ("""      name: 'Aufbau',
+      satz: 'Die Stockwerke""", """      name: 'Stockwerke',
+      satz: 'Die Stockwerke"""),
     ],
     # (one German word, two things: the German sentence is the key of its English one, so it says here which of the two it means – a bulb and a pear, a basket and the head of a sunflower)
     'gg/gg_familie.js': [(alt + ende, neu + ende) for alt, neu, ende in (
@@ -33,6 +42,17 @@ TEXT = {
         ('werkzeugkasten=Kasten|werkzeugkiste=Kiste|werkzeugwand=Wand|schraubenglaeser=Schrauben', 'werkzeugkasten=Werkzeugkasten|werkzeugkiste=Werkzeugkiste|werkzeugwand=Werkzeugwand|schraubenglaeser=Schraubengläser', "'"),
         ('vs-modul=Fest', 'vs-modul=Fest montiert', '|'),
     )],
+    # (a hollow in the ground and the tray of a barrow, a ditch and to dig one, steps in a slope and the stages of a filter)
+    'pflege/rob_werk.js': [("""        'Mulde',
+        'Mulde',
+""", """        'Karrenwanne',
+        'Karrenwanne',
+"""), ("teile: ['Mulde']", "teile: ['Karrenwanne']")],
+    'pflege/rob_karre.js': [("K.teil('Mulde');", "K.teil('Karrenwanne');")],
+    'gg/gg_mitbau.js': [("graben: 'Graben',", "graben: 'Ausheben',")],
+    'vs/vs_wasser.js': [("""              name: 'Stufen',
+""", """              name: 'Filterstufen',
+""")],
     'gg/gg_bibliothek.js': [
         ("""        art = GGORD.norm(f.name).startsWith(w) || !genannt,
 """, """        art = GGORD.norm(f.name).startsWith(w) || (window.SPRACHE && window.SPRACHE.an && GGORD.norm(window.SPRACHE.leise(f.name)).startsWith(w)) || !genannt,

@@ -9,6 +9,8 @@
 // Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { SAVE } from '../core/save.js';
+import { FORTSCHRITT } from '../core/haeppchen.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -36,7 +38,10 @@ export const ENTEIN = (() => {
     karten: new Map(), // id → card (grund/entwuerfe/entw_motor.js), with url: its plan as a picture
     vorab: null, // { site, key, ideen: [{ id, name }] the places on the shelf, url: the plot of today, the picture until the plan is there }
     reihe: null, // the ids of those that stay (the others have no room here, or are weak beside them); null: not all drawn yet
-    soll: null, // a click on one that is not drawn yet
+    soll: null, // a click on one that is not drawn yet …
+    weg: null, // … and how far it is (GGIDEEN.unterwegs)
+    F: null, // how far all of them are (core/haeppchen.js FORTSCHRITT) …
+    offen: 0, // … so many are not drawn yet; 0: the weaker ones are drawn again
     laeuft: false,
     nr: 0,
     ms: 0,
@@ -96,23 +101,46 @@ export const ENTEIN = (() => {
       key = JSON.stringify([w, ort]);
     if (S.site === site && S.key === key) return !S.laeuft;
     if (S.site !== site) leere();
-    Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '' });
+    if (S.F) S.F.ende(false);
+    const n = plaetze().ideen.length;
+    Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, () => {
+      const p = document.querySelector('.gg-entein[data-laeuft] .gg-fertig-hier');
+      if (p && p.textContent !== stand()) p.textContent = stand();
+    });
     zeichne(site, { ...w, ...ort }, ++S.nr);
     return false;
   }
+  // all of them once, one after the other; then the weaker ones again, and their cards change once more
+  function stand() {
+    const von = plaetze().ideen.length;
+    return S.offen
+      ? `Gärten für dein Grundstück entstehen gerade: ${von - S.offen} von ${von}, ${S.F.p.satz}.`
+      : 'Die Gärten für dein Grundstück sind da. Die schwächeren werden noch verbessert.';
+  }
   async function zeichne(site, q, nr) {
     const t = performance.now(),
-      fertig = () => Object.assign(S, { laeuft: false, ms: S.ms || Math.round(performance.now() - t) }),
-      da = z => {
+      fertig = () => {
+        Object.assign(S, { laeuft: false, ms: S.ms || Math.round(performance.now() - t) });
+        S.F.ende(false);
+      },
+      kommt = z => {
         if (nr !== S.nr) return;
         (z.karten || []).forEach(nimm);
+        if (z.karten) {
+          const L = plaetze().ideen,
+            n = L.length - (S.offen = z.rest);
+          S.F.ist('zeichnen', n / L.length);
+          if (!S.offen) S.F.ende(true);
+          if (S.soll) S.weg.ist('zeichnen', n / (1 + L.findIndex(q => q.id === S.soll)));
+        }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
           if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur;
         if (z.reihe) {
           S.reihe = z.reihe;
           fertig();
-          if (S.soll && !S.karten.has(S.soll)) ((S.soll = null), (S.fehler = 'Für diesen Garten ist hier kein Platz.'));
+          if (S.soll && !S.karten.has(S.soll)) (S.weg.ende(false), (S.soll = null), (S.fehler = 'Für diesen Garten ist hier kein Platz.')); // prettier-ignore
           raeume(nr);
         }
         neu();
@@ -120,9 +148,9 @@ export const ENTEIN = (() => {
       };
     S.ms = 0;
     try {
-      let r = await GBENTWURF.vorschlaege(site, q, da);
+      let r = await GBENTWURF.vorschlaege(site, q, kommt);
       if (r === null && nr === S.nr)
-        r = await ENTWMOTOR.lauf(site, { ...q, db: GPLAN.data.db }, da, async () => {
+        r = await ENTWMOTOR.lauf(site, { ...q, db: GPLAN.data.db }, kommt, async () => {
           await new Promise(f => setTimeout(f, 0));
           return nr === S.nr;
         });
@@ -154,20 +182,21 @@ export const ENTEIN = (() => {
     if (!bald) bald = setTimeout(() => vor() || S.laeuft || (bald = 0), 1500);
     const V = plaetze();
     return V.ideen.map(({ id, name }) => {
-      const k = S.karten.get(id);
+      const k = S.karten.get(id),
+        wird = S.wird === id || S.soll === id;
       return {
         id: 'entwurf-' + id,
         name: k ? k.name : name,
         bild: `<img class="gg-ideen-skizze" data-entein-b src="${(k || V).url}" alt="" decoding="async">`,
-        zeile:
-          S.wird === id || S.soll === id
-            ? 'wird angelegt …'
-            : !gilt(k)
-              ? S.reihe
-                ? 'hier ist kein Platz dafür'
-                : 'wird gezeichnet …'
-              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden < 10 ? k.stunden : Math.round(k.stunden))}\u00a0h Pflege je Woche`,
+        zeile: wird
+          ? GGIDEEN.weg.satz
+          : !gilt(k)
+            ? S.reihe
+              ? 'hier ist kein Platz dafür'
+              : 'wird gezeichnet …'
+            : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden < 10 ? k.stunden : Math.round(k.stunden))}\u00a0h Pflege je Woche`,
         text: k ? [k.wunsch, k.warum, k.satz].filter(Boolean).join(' ') : '',
+        wird: wird ? GGIDEEN.weg.anteil : undefined,
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
         an: () => !!k && liegt() === k,
@@ -177,7 +206,9 @@ export const ENTEIN = (() => {
   }
   // laid into a draft behind the picture of the garden there is, which dissolves when all of it stands (as gg/gg_fertig.js does)
   async function lege(k, D = null) {
-    if (S.wird) return { ok: false };
+    const weg = S.weg;
+    S.weg = null;
+    if (S.wird) return (weg && weg.ende(false), { ok: false });
     S.wird = k.id;
     S.fehler = '';
     const frei = () => S.wird === k.id && ((S.wird = null), neu()); // (also when „Rückgängig“ stops it)
@@ -189,6 +220,7 @@ export const ENTEIN = (() => {
         max: 2.6,
         fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
         halt: frei,
+        weg,
       });
       if (r && r.ok) {
         Object.assign(S, { gezeigt: k.id, D });
@@ -208,8 +240,12 @@ export const ENTEIN = (() => {
   async function zeige(id) {
     const k = S.karten.get(id);
     if (k && (gilt(k) || !S.laeuft)) return ((S.soll = null), lege(k));
-    if (S.reihe) return { ok: false };
+    if (S.reihe || S.soll === id) return { ok: false };
+    if (S.weg) S.weg.ende(false);
     S.soll = id;
+    // (they are drawn in the order of the shelf: so many are before it)
+    const L = plaetze().ideen;
+    S.weg = GGIDEEN.unterwegs(Math.max(1, 1 + L.findIndex(q => q.id === id) - (L.length - S.offen)));
     neu();
     return { ok: false, spaeter: true };
   }
@@ -227,11 +263,8 @@ export const ENTEIN = (() => {
         ? [esc(S.fehler), knopf('alle', alle)]
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
-          : [
-              S.laeuft ? 'Gärten für dein Grundstück entstehen gerade.' : 'Mit deinen Wünschen passt es noch besser.',
-              knopf('alle', alle, true),
-            ];
-    return `<div class="gg-fertig gg-entein"><p class="gg-fertig-hier" role="status">${satz}</p><div class="gg-row">${knoepfe}</div></div>`;
+          : [S.laeuft ? esc(stand()) : 'Mit deinen Wünschen passt es noch besser.', knopf('alle', alle, true)];
+    return `<div class="gg-fertig gg-entein"${S.laeuft && !k && !S.fehler ? ' data-laeuft' : ''}><p class="gg-fertig-hier" role="status">${satz}</p><div class="gg-row">${knoepfe}</div></div>`;
   }
   function klick(t) {
     const b = t.closest('[data-entein]');

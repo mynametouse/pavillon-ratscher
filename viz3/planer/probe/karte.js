@@ -88,7 +88,7 @@ async function frage(land) {
   if (A.kachel === 'FEHLT') {
     const W = [];
     if (await LUFTBILD.finde(land, { ort: { lat, lon }, sag: t => W.push(t) })) {
-      A.anders = Object.values(LUFTBILD.LAND[land].weg || { wie: 'beim zweiten Mal' }).join(' ');
+      A.anders = Object.values(LUFTBILD.weg(land) || { wie: 'beim zweiten Mal' }).join(' ');
       t0 = performance.now();
       A.kachel = (await bildLaden(kachel())) || 'FEHLT';
     }

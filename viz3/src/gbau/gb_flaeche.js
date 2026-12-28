@@ -348,7 +348,7 @@ export const GBFLAECHE = (() => {
         liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0.03 + hoch(p.d), h: p.h, k: p.k })),
       });
       if (gemuese) K.fl('Garten', 'Saatgut und Jungpflanzen', r1(A));
-      else K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', Q.pflanzen.length, 'Stück');
+      else K.fl('Garten', 'Stauden im 9-cm-Topf', Q.pflanzen.length, 'Stück');
       B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen), gerade };
     }
     B.drape = true;
@@ -731,7 +731,9 @@ export const GBFLAECHE = (() => {
         out.push([
           'tipp',
           'stauden',
-          `${B.facts.name} ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, zu dreien, fünfen und siebenen gesetzt.`,
+          Object.keys(I.arten).length === 1
+            ? `${B.facts.name} ${de(A)} m²: ${n} Pflanzen einer Art, zu dreien, fünfen und siebenen gesetzt.`
+            : `${B.facts.name} ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, zu dreien, fünfen und siebenen gesetzt.`,
           'Im Oktober oder April pflanzen. Die Töpfe erst auslegen und von allen Seiten ansehen: Hohes in die Mitte, Niedriges an den Rand, nie in Reihen. Im ersten Sommer gießen, danach kommt das Beet allein zurecht; 5 cm Mulch sparen Wasser und Jäten. Die trockenen Stängel über den Winter stehen lassen – darin schlafen Wildbienen, an den Samen picken die Finken – und erst Ende Februar schneiden.',
         ]);
       else

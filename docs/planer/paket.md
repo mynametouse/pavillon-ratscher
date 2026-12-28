@@ -27,7 +27,7 @@ Geordnet danach, wie viel es für Ratscher ausmacht. „Alle“ heißt: Davon ha
 
 | Was | Vorschlag | Ohne Angabe | Für | Baut |
 | --- | --- | --- | --- | --- |
-| **Türen** | `haus.tueren: [{ x, y, az, b, h, art: 'haustuer', 'terrasse', 'neben' oder 'tor' }]`; `az` = Blick beim Hinaustreten. Die Gartenentwürfe lesen `x, y, az` schon, das Haus in 3D noch nicht | Türen werden geschätzt | alle | Planer |
+| **Türen** (gebaut am 28.12.) | `haus.tueren: [{ x, y, b, h, art: 'haustuer', 'terrasse', 'neben' oder 'tor' }]`; x, y ein Punkt an der Hauswand, die Blickrichtung ergibt sich aus der Wand | `weg: true` an einem Eintrag: diese geschätzte Tür gibt es nicht. Eine Art, die in der Liste steht, wird nicht mehr geschätzt; jede andere schon: Haustür zur Straße, Terrassentür zum Garten, am Hang in dem Geschoss, das dort auf Gartenhöhe liegt | alle | Planer |
 | **Aussehen** | `haus.aussehen: { wand: { stoff, farbe }, sockel, dach: { stoff, farbe }, tuer, laeden, fenster: { b, h, bruestung, achse } }`, dieselben Namen wie in `BAULOOK.von` | wird passend zu Gegend und Nutzung erfunden und so gekennzeichnet | alle | Planer |
 | **Kleine Dinge von heute** (Tisch, Bank, Tank, Spielgerät, Trittsteine) | neue Art `{ typ: 'ding', was: Typ im Katalog, x, y, az, o: Maße }`; gebaut mit demselben Katalog wie Geplantes, verschieben und wegnehmen wie Gebäude | nichts | alle | Planer |
 | **Eigener Körper** eines von Hand gebauten Hauses | `haus.modell: 'bungalow'`. Das Paket sagt, wo und wie gedreht, ein Baustein im Programm sagt, wie es aussieht. Bei Nachbarn genauso | das Haus wird aus dem Umriss gebaut | Ratscher | beide, siehe 3. |

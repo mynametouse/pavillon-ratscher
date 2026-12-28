@@ -66,3 +66,40 @@ test('the service is silent, slow, or the garden lies abroad: the garden as it i
   const rom = { ...behalten, ort: { ...behalten.ort, lat: 41.9, lon: 12.49 } };
   assert.equal(await FRISCH.hole(rom, { ...netz, holen: () => assert.fail('asked') }), rom);
 });
+
+// ---------------- fetched ahead, in step 3 (planer/weiter.js) ----------------
+const zaehlt = netz => {
+  const L = [];
+  return { L, netz: { ...netz, holen: (u, o) => (L.push([String(u), o]), netz.holen(u, o)) } };
+};
+test('ahead of time the very same files are asked for as when the garden opens: so the browser has them then', async () => {
+  const { netz, behalten } = await lage(),
+    [vorher, spaeter] = [zaehlt(netz), zaehlt(netz)],
+    wie = JSON.stringify(behalten);
+  assert.equal(await FRISCH.voraus(behalten, vorher.netz), true);
+  await FRISCH.hole(behalten, spaeter.netz);
+  const U = Z => Z.L.map(([u]) => u).sort();
+  assert.ok(U(vorher).some(u => /b3dm$/.test(u)));
+  assert.deepEqual(U(vorher), U(spaeter));
+  // … behind everything else that is under way
+  assert.ok(vorher.L.every(([, o]) => o.priority === 'low'));
+  assert.ok(spaeter.L.every(([, o]) => o.priority === undefined));
+  assert.equal(JSON.stringify(behalten), wie);
+});
+
+test('… it says when they did not come, can be given up, and asks nobody where there is nothing to have', async () => {
+  const { netz, behalten } = await lage();
+  assert.equal(await FRISCH.voraus(behalten, { ...netz, holen: async () => { throw new TypeError('Failed to fetch'); } }), false); // prettier-ignore
+  // one tile of several is missing: that is not all of them
+  const ohne = u => (/b3dm$/.test(u) ? { ok: false, status: 503 } : null);
+  assert.equal(await FRISCH.voraus(behalten, { ...netz, holen: async (u, o) => ohne(String(u)) || netz.holen(u, o) }), false); // prettier-ignore
+  const stopp = new AbortController(),
+    G = [];
+  const laeuft = FRISCH.voraus(behalten, { ...netz, abbruch: stopp.signal, holen: (u, o) => (G.push(u), new Promise((ja, nein) => o.signal.addEventListener('abort', () => nein(new DOMException('x', 'AbortError'))))) }); // prettier-ignore
+  stopp.abort();
+  assert.equal(await laeuft, false);
+  assert.equal(G.length, 1);
+  const nie = { ...netz, holen: () => assert.fail('asked') };
+  assert.equal(await FRISCH.voraus({ ...behalten, ort: { ...behalten.ort, lat: 41.9, lon: 12.49 } }, nie), false);
+  assert.equal(await FRISCH.voraus({ ...behalten, bestand: [], umgebung: { radius: 120, haeuser: [] } }, nie), false);
+});

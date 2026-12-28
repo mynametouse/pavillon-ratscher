@@ -81,7 +81,8 @@ export const ENTWHANG = (() => {
       .map(it => {
         const L = F.welt(it, F.kurve(it.o.f.p, false, 0.25)),
           ort = FORMENWEG.ort(L);
-        return Array.from({ length: Math.floor(F.laenge(L) / 0.1) + 1 }, (_, i) => ({ ...ort(i * 0.1), r: it.o.f.b / 2 + 0.04 })); // prettier-ignore
+        // (ende: past this sample in that direction there is no way any more)
+        return Array.from({ length: Math.floor(F.laenge(L) / 0.1) + 1 }, (_, i, n = Math.floor(F.laenge(L) / 0.1)) => ({ ...ort(i * 0.1), r: it.o.f.b / 2 + 0.04, ende: i === n ? 1 : i ? 0 : -1 })); // prettier-ignore
       });
     // those of them that pass a place by (where one leads into it it lies on it): a level place does not reach under them, or the way would be half as wide, with a wall beside it
     const vorbei = P =>
@@ -109,7 +110,10 @@ export const ENTWHANG = (() => {
         const s = naechster(S, q);
         if (!s) return q;
         const v = (m[0] - s.x) * -s.u[1] + (m[1] - s.y) * s.u[0] < 0 ? -1 : 1,
-          n = [-s.u[1] * v, s.u[0] * v],
+          l = Math.hypot(q[0] - s.x, q[1] - s.y),
+          // round the end of a way it goes in a bow
+          rund = s.ende && l > 0.05 && ((q[0] - s.x) * s.u[0] + (q[1] - s.y) * s.u[1]) * s.ende > 0,
+          n = rund ? [(q[0] - s.x) / l, (q[1] - s.y) / l] : [-s.u[1] * v, s.u[0] * v],
           d = s.r - ((q[0] - s.x) * n[0] + (q[1] - s.y) * n[1]);
         if (d < 0.02) return q;
         // (as far as what stands there, and two fingers more: nothing may hang over)
@@ -170,9 +174,7 @@ export const ENTWHANG = (() => {
         }
         return P[i];
       });
-      // (where a way lies on it the place stays as it is)
-      const frei = neben.filter(s => !halt.some(H => F.abstand(H, s.x, s.y) > 0.09 - s.r)),
-        schmal = zurueck(Q, frei, m, halt);
+      const schmal = zurueck(Q, neben, m, halt);
       if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
       const H = Q.map(p => hoehe(p[0], p[1])),

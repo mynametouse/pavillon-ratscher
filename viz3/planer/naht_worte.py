@@ -33,8 +33,6 @@ satz('gplan/gplan.js',
      (' – ohne die Welt um Ratscher gibt es keine Baumschule zum Einkaufen.', '.'),
      ('-garten-ratscher.txt', '.txt'),
      ('<title>Garten Ratscher</title>', '<title>Pflanzliste</title>'))
-satz('gbau/gb_modus.js', ('<p>Garten bei Ratscher · ', f'<p>{IM(NAME)} · '))
-satz('gg/gg_gartenplan.js', ('<p>Garten bei Ratscher · ', f'<p>{IM(NAME)} · '))
 satz('gg/gg_tagebuch_heft.js', ('<div class="d">Garten bei Ratscher</div>', f'<div class="d">{IM(NAME)}</div>'))
 satz('gg/gg_heft.js', ("'Garten bei Ratscher'", NAME))
 satz('gg/gg_papier.js', ("'Garten bei Ratscher'", NAME))
@@ -115,8 +113,6 @@ satz('gplan/gplan_shop.js',
      ('Fahr zur Baumschule Kammbach nach Kloster Veßra (Menü → Hingehen → Kloster Veßra).', 'Fahr zur Baumschule.'))
 
 # ---------------- its office, its state's law: general, with a word that states and places differ (rules of the garden's own state: src/grund/klima) ----------------
-AMT = 'das Bauamt des Landkreises Hildburghausen'
-for d in ('gbau/gb_modus.js', 'gg/gg_rahmen.js', 'gg/gg_gartenplan.js'): satz(d, (AMT, 'dein Bauamt'))
 satz('gbau/gb_regeln.js',
      ('Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29', 'Wasserhaushaltsgesetz § 38; Wassergesetz deines Bundeslands'),
      ('Thüringer Feuerungsverordnung; ', 'Feuerungsverordnung deines Bundeslands; '),

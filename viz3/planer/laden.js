@@ -1,9 +1,10 @@
 // planer: before the program of the 3D garden starts (…/planer/garten.html): reads the packet of the property and puts it where the program finds it.
-//   ?beispiel=eben|hang|l-form   one of the invented ones (beispiele/)          ?g=<id>   a garden kept in this browser
+//   ?beispiel=eben|hang|l-form   one of the invented ones (beispiele/)          ?g=<id>   a garden kept in this browser          &zeig=<entry>   of „Was alles geht“ (alles.html)
 // Then window.GRUNDSTUECK = the packet, window.SITE = what the program calls the site, and the program (window.PLANER_PROGRAMM) follows.
 import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
 import { FRISCH } from '../src/grund/daten/frisch.js';
+import { DACHFARBE } from '../src/grund/welt/dachfarbe.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
@@ -74,8 +75,9 @@ async function vomRegal(id) {
     await RAUM.raeum(id);
     r = RAUM.vor(p);
   }
-  // (a garden somebody sent, opened for the first time: one sees it at once, no welcome stands before it – GGTEILEN.gast, src/grund/ersatz/gg/gg_teilen.js)
-  window.PLANER_GAST = r.neu && RISSPLAN.ausPlan(p.entwurf.lager).length > 0;
+  // (a garden somebody sent, opened for the first time: one sees it at once, no welcome stands before it – GGTEILEN.gast, src/grund/ersatz/gg/gg_teilen.js; who comes from
+  // „Was alles geht“ is shown one thing: src/grund/pruefer/alles_3d.js)
+  window.PLANER_GAST = Q.has('zeig') || (r.neu && RISSPLAN.ausPlan(p.entwurf.lager).length > 0);
   // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
   window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
   for (const a of document.querySelectorAll('[data-gp-teilen]')) {
@@ -142,7 +144,12 @@ const id = Q.get('g');
     einmalWillkommen();
     // the program is on its way while the true roofs are asked for (they may be shown but not kept: what is on the shelf stays as it is)
     document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: window.PLANER_PROGRAMM })); // prettier-ignore
-    return FRISCH.hole(r.paket);
+    // … and the photo of the land round it, once: the houses are built in the colours of its roofs, then it becomes the ground (welt/dachfarbe.js, welt/luftboden.js)
+    window.GP_UMLAND = DACHFARBE.hole(r.paket);
+    return Promise.all([
+      FRISCH.hole(r.paket),
+      Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
+    ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })
   .then(p => {
     window.GRUNDSTUECK = p;

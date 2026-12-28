@@ -369,7 +369,7 @@ test('small things of the garden: sizes, the list with a cost, the adviser', () 
   const txt = GBLISTE.text([{ B: H }, { B: Z }], { datum: '2.12.2026' });
   assert.ok(
     /Hochbeet: 2,0 × 1,0 m, Höhe 0,83 m/.test(txt) &&
-      /Garten: Lärchenbohlen 4 cm/.test(txt) &&
+      /^ {4}Lärchenbohlen 4 cm – /m.test(txt) &&
       /Badefass/.test(txt) &&
       !/Wandhöhe/.test(txt),
     txt

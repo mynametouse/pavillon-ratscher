@@ -127,7 +127,13 @@ export const BAUHAUS = (() => {
   function tueren(E, z0) {
     return E.O.filter(o => o.art in TUER)
       .sort((a, b) => TUER[a.art] - TUER[b.art] || (b.wand === E.haustuer) - (a.wand === E.haustuer) || a.z0 - b.z0)
-      .map(o => ({ ...stelle(E, o), z: z0 + o.z0, art: o.art }));
+      .map(o => {
+        // (where steps lead down: the place where one arrives counts, `weit` metres before the wall)
+        const F = o.fuss,
+          w = E.W[o.wand],
+          q = { ...stelle(E, o), z: z0 + o.z0, art: o.art };
+        return F ? { ...q, x: w.a[0] + w.d[0] * F.t, y: w.a[1] + w.d[1] * F.t, z: z0 + F.z, weit: F.weit } : q;
+      });
   }
   // where light falls out in the evening: the lit openings low enough to reach the ground, and the front doors, whose panes always shine. unten, oben: sill and lintel over the
   // ground there. lampe: the lamp beside the door – its place, and how far its light gets along the wall: [left, right, up], the canopy over it: [from, to, up], all seen from it;
@@ -238,7 +244,7 @@ export const BAUHAUS = (() => {
         const R = rein(l).reverse();
         if (R.length > 2) BAUWAND.baue(N, { ...wand, P: R, oben: i => D.kante(R[i], R[(i + 1) % R.length]), angebaut: [], hof: true }); // prettier-ignore
       }
-    const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an });
+    const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an, tueren: d.tueren });
     N.daten.tueren = tueren(W, z0);
     N.daten.lichter = lichter(W, z0);
     if (W.O.some(o => o.schaufenster)) N.daten.laden = true;

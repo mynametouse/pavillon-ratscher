@@ -60,7 +60,8 @@ with lib.browser() as b:
         steps(6)
         raf()
         st = J("({ on: !!(window.GG && GG.on), erstes: GG.regale[0] && GG.regale[0].id, wach: GGIDEEN.wach, karten: GGIDEEN.regal.karten })")
-        ck('the workplace is on; the shelf „Ideen“ comes first; nothing is read or made yet', st['on'] and st['erstes'] == 'ideen' and not st['wach'] and st['karten'] == 0, json.dumps(st))
+        # (the plot itself is read at once: every garden's place on the shelf shows it, empty, until its plan is drawn)
+        ck('the workplace is on; the shelf „Ideen“ comes first; no idea is made yet', st['on'] and st['erstes'] == 'ideen' and st['karten'] == 0, json.dumps(st))
 
         # ---- the shelf opens: the wish field, the themes, the amount, the button; the curated gardens are drawn one by one ----
         E("GG.bibliothek.zeige('ideen')")

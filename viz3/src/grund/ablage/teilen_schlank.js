@@ -139,6 +139,7 @@ export const SCHLANK = (() => {
       for (const k of ['krone', 'hoehe', 'breite', 'traufe', 'first', 'sicher']) if (k in o) o[k] = auf(o[k], k === 'sicher' || k === 'krone' ? 0.1 : 0.05); // prettier-ignore
       for (const k of ['grundriss', 'umriss', 'linie']) if (o[k]) o[k] = aufP(o[k], 0.01);
       if (o.flaechen) o.flaechen = o.flaechen.map(f => aufP(f, 0.05));
+      if (o.tueren) o.tueren = o.tueren.map(t => ({ ...t, x: auf(t.x, 0.01), y: auf(t.y, 0.01) }));
       return o;
     });
     if (U) {

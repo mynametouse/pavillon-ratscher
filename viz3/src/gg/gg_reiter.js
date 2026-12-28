@@ -9,6 +9,7 @@ import { stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGREITER = (() => {
   const { WERKZEUG, REITER } = GGORD,
     KEY = 'pav-gg-reiter-v1';
@@ -100,9 +101,14 @@ export const GGREITER = (() => {
   }
   // ---------------- the small panel at the top ----------------
   const TASTE = '<span class="gg-key">§</span>'; // (V, on foot H: GGANSICHT.heuteTaste)
+  const FINGER = GGFINGER.an(); // (no keys: the tabs above say it)
   const TAFEL = {
-    entwurf: `Der Garten, wie er geplant ist. ${TASTE} zeigt ihn, wie er heute ist.`,
-    vorher: `Der Garten, wie er heute ist. ${TASTE} zeigt wieder deinen Entwurf.`,
+    entwurf: FINGER
+      ? 'Der Garten, wie er geplant ist. „Heute“ zeigt ihn, wie er jetzt aussieht.'
+      : `Der Garten, wie er geplant ist. ${TASTE} zeigt ihn, wie er heute ist.`,
+    vorher: FINGER
+      ? 'Der Garten, wie er heute ist. „Entwurf“ zeigt wieder, was du planst.'
+      : `Der Garten, wie er heute ist. ${TASTE} zeigt wieder deinen Entwurf.`,
     // (what the colours mean says the legend, as soon as there are any)
     zonen: 'Wähle ein Ding im Garten oder nimm eines aus der Bibliothek. Der Boden zeigt, wo es passt.',
   };
