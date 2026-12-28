@@ -125,7 +125,7 @@ with lib.browser() as b:
         te = pg.evaluate(f"GBAU.add('boden-eben', -5, -14, {{ az: 90, o: {{ f: {RECHT(5, 4)}, rand: 'mauer', belag: 'platten' }} }})"); B = pg.evaluate(f"(() => {{ const L = GB3D.LIVE.get({te}); return [L.B.facts.name, L.tris, L.B.facts.terrasse, KERN.ground(-5, -14) - KERN.ground(-4, -13)]; }})()")
         ck('a terrace in the slope is one thing: paved, walled, level', B[0].startswith('Terrasse') and B[1] > 4000 and B[2] and B[3] == 0, j(B)); bild(pg, 'terrasse', -5, -14)
         # (28.12.2026: the plan looks through a camera – on the slope the outlines lay up to 65 cm beside the things, and the pointer took what lay beside it)
-        bk = pg.evaluate("(() => { const i = GBAU.add('bank', -14, -22, { az: 180, o: {} }); GBAU.select(null); Object.assign(GAME.P, { tx: -8, ty: -16, th: 26 }); return i; })()"); pg.wait_for_timeout(900)
+        bk = pg.evaluate("(() => { const i = GBAU.add('gartenbank', -14, -22, { az: 180, o: {} }); GBAU.select(null); Object.assign(GAME.P, { tx: -8, ty: -16, th: 26 }); return i; })()"); pg.wait_for_timeout(900)
         L = pg.evaluate("""([...N]) => { const r = document.querySelector('#stage canvas').getBoundingClientRect();
           return N.map(id => { const l = GB3D.LIVE.get(id), it = GBAU.state.items.find(q => q.id === id), v = l.group.getWorldPosition(new THREE.Vector3()), hoch = v.y, p = SITEPLAN.pr(it.x, it.y); v.project(GAME.cam);
             const g = SITEPLAN.ground({ clientX: r.left + p[0], clientY: r.top + p[1] });
