@@ -688,6 +688,8 @@
 "{name}: Der Abstand zur Grenze reicht ({wo} {m} m).": "{name}: the distance to the boundary is enough ({m} m {wo}).",
 "Neben Acker oder Weide ist es das Doppelte.": "Next to a field or a pasture it is twice as much.",
 "{name}: {d} m von der Grenze.": "{name}: {d} m from the boundary.",
+"{name}: {d} m vom Rand deines Gartens.": "{name}: {d} m from the edge of your garden.",
+"Wie viel Abstand nötig ist, steht in der Gartenordnung des Vereins.": "How much distance is needed is laid down in the association’s garden rules.",
 "Wie nah ein Bau an die Grenze darf, regelt das Recht vor Ort.": "How close to the boundary you may build is set by local law.",
 "Frag vorher beim Bauamt und am besten auch die Nachbarn.": "Ask the building authority first, and ideally your neighbours too.",
 "Mit Dach zählt auch ein offener Bau meist als Gebäude.": "With a roof, even an open structure usually counts as a building.",
