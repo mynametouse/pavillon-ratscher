@@ -20,7 +20,6 @@ import { applyCam, topAz, topBild, TOPMAX, topWelt } from '../game/camera.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBRAHMEN } from '../gbau/gb_rahmen.js';
-import { GGGRIFFREIN } from '../gg/gg_griff_rein.js';
 import { cv } from '../game/input.js';
 import { toast } from '../audio/audio.js';
 import { FACADE } from '../pavilion/facade.js';
@@ -348,7 +347,7 @@ export const SITEPLAN = (() => {
   function treffer(ray) {
     const { origin: o, direction: d } = ray;
     if (!GRUND) return ray.intersectPlane(_pl, _v) ? [_v.x, -_v.z] : null;
-    const p = GGGRIFFREIN.bodenpunkt([o.x, -o.z, o.y], [d.x, -d.z, d.y], GRUND, { max: 900, st: 1 });
+    const p = LATE.GGGRIFFREIN.bodenpunkt([o.x, -o.z, o.y], [d.x, -d.z, d.y], GRUND, { max: 900, st: 1 });
     return p && [p[0], p[1]];
   }
   function ground(e) {
