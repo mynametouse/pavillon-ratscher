@@ -120,8 +120,8 @@ export const ENTEIN = (() => {
   }
   function karten() {
     stil();
-    // (the shelf is open from the start: the garden first, then its plans)
-    if (!bald) bald = setTimeout(vor, 1500);
+    // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
+    if (!bald) bald = setTimeout(() => vor() || S.laeuft || (bald = 0), 1500);
     return (S.reihe || [...S.karten.keys()]).map(id => {
       const k = S.karten.get(id);
       return {

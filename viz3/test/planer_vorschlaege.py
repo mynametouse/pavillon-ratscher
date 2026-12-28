@@ -21,6 +21,8 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); E = pg.evaluate
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.route('**/planer/beispiele/eben.json', lambda r: r.fulfill(body=PAKET, content_type='application/json'))
+    # (a slow line: the plants come long after the page, and the gardens are drawn all the same)
+    pg.add_init_script("(() => { const f = window.fetch; window.fetch = (u, ...r) => /pflanzen\\.json/.test(String((u && u.url) || u)) ? new Promise(g => setTimeout(g, 5000)).then(() => f(u, ...r)) : f(u, ...r); })()")
     def warte(js, s=150):
         try: pg.wait_for_function(js, timeout=s * 1000, polling=300); return True
         except Exception: return False
@@ -29,7 +31,8 @@ with lib.browser() as b:
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ENTEIN", timeout=150000)
     def gezeichnet(): return warte("ENTEIN.stand.fertig && !ENTEIN.stand.laeuft && ENTEIN.stand.preise.every(p => p > 0)")
     def liegt(vor=''): return warte(f"!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt()) {vor}", 90)
-    def tippe(s): pg.locator(s).first.click(timeout=30000)
+    # (without a graphics card the first pictures after a reload take most of a minute, and a click waits for two of them)
+    def tippe(s): pg.locator(s).first.click(timeout=150000)
     auf(); da = gezeichnet(); pg.wait_for_timeout(500); K = E(KARTEN); st = E('ENTEIN.stand')
     ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("document.querySelector('.gg-card img[src^=\"blob:\"]') === document.querySelector('.gg-card img, .gg-card svg')"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
     ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h/Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
@@ -60,7 +63,7 @@ with lib.browser() as b:
         tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
         ck('the cards are drawn again with the wish', gezeichnet() and E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern', json.dumps(E('ENTEIN.stand'))[:200])
         lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300])
-        auf(); warte("document.querySelector('[data-entein=alle]')", 60)
+        auf(); warte("document.querySelector('[data-entein=alle]')", 60); gezeichnet()
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')
     ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0)
