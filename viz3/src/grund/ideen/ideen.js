@@ -620,6 +620,7 @@ export const IDEEN = (() => {
       },
       G = IDSICHT.gaerten(L, K.map(k => ({ id: k.id, worte: worte(k) }))).filter(g => g.wert >= 0.28).slice(0, 2); // prettier-ignore
     if (!G.length) return null;
+    folge(G.map(g => g.id));
     return el(
       'div',
       { class: 'gp-id-ganze' },
@@ -634,18 +635,21 @@ export const IDEEN = (() => {
       )
     );
   }
-  function lege(id) {
-    const k = window.ENTEIN.karten().find(q => q.id === id);
-    if (!k) return;
-    k.klick();
-    // (it is drawn for this plot and laid piece by piece: the card says how far it is)
-    const bis = performance.now() + 60000;
+  // (they are drawn for this plot beside the page, and laid piece by piece: the cards say how far that is)
+  function folge(ids) {
+    const lies = () => window.ENTEIN.karten().filter(k => ids.includes(k.id)).map(k => k.zeile + k.bild + !!(k.an && k.an())).join(), // prettier-ignore
+      alt = lies();
+    let n = 0;
     clearInterval(wartet);
     wartet = setInterval(() => {
-      const q = window.ENTEIN.karten().find(w => w.id === id);
-      male();
-      if (!U.an || !q || (q.an && q.an()) || performance.now() > bis) clearInterval(wartet);
+      if (!U.an || ++n > 180 || !U.el.querySelector('.gp-id-ganze')) clearInterval(wartet);
+      else if (lies() !== alt) male();
     }, 500);
+  }
+  function lege(id) {
+    const k = window.ENTEIN.karten().find(q => q.id === id);
+    if (k) k.klick();
+    male();
   }
   // the corner that is in the hand or stands: how large, what it costs, another place, another mixture (gg/gg_szenen.js answers the buttons data-sz)
   function platz(hand) {
