@@ -15,6 +15,8 @@ def programme(b):
     ck('no lamp is dimmed round the pavilion of the other garden', not [f for f in L if 'svLeakF' in f], str(sum('svLeakF' in f for f in L)))
     haupt = glsl.funktionen(boden[0])[0]['main'][0][1] if boden else ''
     ck('the grain of the land is reckoned once for a place', haupt.count('landKorn(') == 1 and 'landDetail(' not in haupt, str([haupt.count('landKorn('), haupt.count('landDetail(')]))
+    f = sorted(((n, w) for t in L if glsl.groesse(t) > 9000 for w, n in glsl.frueh(t).items() if n > 2 and w != 'textureCubeUV'), reverse=True)   # (three's own, called three times, holds)
+    ck('no large program calls a function that leaves early more than twice (on Windows the compiler runs out of its stack)', not f, str(f[:4]))
     ck('the largest program stays below 27000 characters', G[0][0] <= 27000, str([g for g, _ in G[:5]])); pg.context.close()
 
 with lib.browser() as b:
