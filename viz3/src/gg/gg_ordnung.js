@@ -481,13 +481,16 @@ export const GGORD = (() => {
     ['buchsbaum buchs', 'buchs wolkenhecke'],
     ['rhododendron azalee flieder forsythie zierstrauch', 'bluetenhecke'],
     [
-      'kletterpflanze rankpflanze ranke rankhilfe spalier',
+      'kletterpflanze rankpflanze ranke rankhilfe spalier fassadengruen fassadenbegruenung wandbegruenung',
       'rankgitter rosenbogen rankbogen kletterrosen weinrebe kiwibeere',
     ],
     ['hopfen blauregen glyzinie waldrebe', 'rankgitter rankbogen'],
     ['magnolie zierkirsche zierbaum bluetenbaum', 'felsenbirne kornelkirsche vogelkirsche'],
     ['bodendecker', 'funkie walderdbeere blumenrasen lungenkraut'],
     ['bienenkasten bienenkorb imker honig', 'bienenstock'],
+    ['zwinger hundezwinger', 'hundehuette maschendrahtzaun stabmattenzaun'],
+    ['auslauf freilauf freigehege', 'huehnerstall kaninchenstall maschendrahtzaun'],
+    ['buehne', 'holzdeck holzterrasse'],
     ['fledermaus fledermauskasten', 'nistkasten'],
     ['folientunnel tomatenhaus tomatendach', 'gewaechshaus fruehbeet tomaten'],
     ['anzucht aussaat saatgut', 'keimlinge fruehbeet saatgut pflanztisch'],
@@ -621,7 +624,9 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     return 9;
   };
   // what an everyday word means, and what only looks like it: „Porree“ is „Lauch“, no „Gartenschlauch“; a „Hütte“ a „Laube“, no „Laubhaufen“
-  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ };
+  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ },
+    // (and what only begins like the word that was typed)
+    FREMD = { leiter: /^leitung/ };
   function suche(W, L, werk, ganz_, wie) {
     const T = [],
       trifft_ = werk ? trifftWerk : trifft,
@@ -639,7 +644,8 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
       for (const [j, w] of W.entries()) {
         // („Klo“, „WC“: a short everyday word that stands on no card is met as a whole word only, not in „Klotz“)
         const ganz = w.length < 4 && (!!englisch(w) || (AUCH.has(w) && !AUCH.get(w).includes(w)));
-        let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
+        const fremd = wie && FREMD[wie[j]];
+        let b = ganz ? (I.w.includes(w) ? 1 : 9) : fremd && fremd.test(I.n) ? 9 : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of auch(w, wie && wie[j])) {
             const t = KEIN[z] && KEIN[z].test(I.n) ? 9 : trifft_(I, z);
@@ -655,9 +661,10 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
   // A word made of two that stands on no card: of a plant the first half says which one („Kirschbaum“, „Himbeerstrauch“), of everything else
   // the last what it is („Sonnenliege“, „Metallzaun“, „Hoftor“). w: as typed, without its stem taken → that half, or ''
   const NEBEN = /^(mit|aus|fur|im|in|am|an|um|unter|unterm|auf|uber|vol+|voller|zum|und|zwei|drei)$/;
+  const PFLANZE = /^(.{3,}?)(baume?|strauch(er)?|busche?|stocke?|staude|pflanze)[ns]?$/;
   function haelfte(w, L) {
     const gibt = q => suche([stamm(q)], L, false, '', [q]).length > 0,
-      p = /^(.{3,}?)(baume?|strauch(er)?|busche?|stocke?|staude|pflanze)[ns]?$/.exec(w);
+      p = PFLANZE.exec(w);
     if (p) return gibt(p[1]) ? p[1] : '';
     const K = new Set(
         L.flatMap(e =>
@@ -701,8 +708,11 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         T2 = rest.length ? suche(rest.map(stamm), L, o.werk, '', rest) : [];
       if (T2.length) T = T2;
     }
-    if (!T.length && !o.werk) {
-      const V = W.map((w, i) => (w.length < 6 || suche([w], L).length ? wie[i] : haelfte(wie[i], L) || wie[i]));
+    // („Apfelbaum“ stands on no apple, only in the sentence of the chives beneath it: the plant that is named counts, the sentence comes after it)
+    if (!o.werk && (!T.length || (wie.some(w => PFLANZE.test(w)) && !T.some(t => t.p < 5)))) {
+      const satz = T,
+        da = w => suche([w], L).some(t => t.p < 5 || !satz.length),
+        V = W.map((w, i) => (w.length < 6 || da(w) ? wie[i] : haelfte(wie[i], L) || wie[i]));
       // (none of them bears the word that was typed: they count like the everyday words, what is such a thing by its name before the rest)
       if (V.some((v, i) => v !== wie[i])) {
         const H = V.map(stamm),
@@ -710,6 +720,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         T = suche(H, L, false, '', V);
         if (T.some(t => t.p < 5)) T = T.filter(t => t.p < 5);
         T = T.map(t => ({ i: t.i, p: ist(kartei(L[t.i])) ? 4 : 5 }));
+        T.push(...satz.filter(t => !T.some(q => q.i === t.i)).map(t => ({ i: t.i, p: T.length ? 6 : t.p })));
       }
     }
     if (!T.length) {

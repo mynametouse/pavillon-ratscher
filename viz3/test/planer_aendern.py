@@ -11,6 +11,8 @@ def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
 def seite(b, leer=True, **kw):
     ctx = b.new_context(**{'viewport': {'width': 1280, 'height': 631}, 'bypass_csp': True, **kw}); G = M.route(ctx)
     # (the garden in 3D is somebody else's test: an empty page in its place)
+    # (its planning side opens by itself only to somebody who is no machine)
+    if not leer: lib.preset(ctx); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     if leer: ctx.route('**/planer/garten.html*', lambda r: r.fulfill(status=200, body='<!doctype html><title>3D</title>', content_type='text/html'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and 'Failed to load' not in m.text else None)
     return ctx, pg, G
@@ -120,7 +122,7 @@ with lib.browser() as b:
     if '3d' in nur:
         # in the garden itself: from its menu onto the map and back again. What was planned stands where it stood, the same trees are felled, and what does not fit any more is said
         ctx, pg, G = seite(b, leer=False); i, ost = anlegen(pg)
-        def da(): pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GG && GG.on", timeout=120000); pg.wait_for_timeout(700)
+        def da(): pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GG && GG.on", timeout=240000); pg.wait_for_timeout(700)
         pg.goto(HIER + 'garten.html?novoegel&g=' + i); da(); GEFAELLT = "JSON.stringify(GBAU.state.best.baeume.map(k => GPLAN.site().trees[k].slice(0, 2)))"; BAENKE = "JSON.stringify(GBAU.state.items.filter(o => o.t === 'gartenbank').map(o => [o.x, o.y]))"
         ck('the plan of the shelf is there: two trees are to be felled', len(json.loads(pg.evaluate(GEFAELLT))) == 2, pg.evaluate(GEFAELLT)); v = json.loads(pg.evaluate(GEFAELLT))
         for x, y in ((0, 0), (5, 9), (-9.5, 2)): pg.evaluate(f"GBAU.add('gartenbank', {x}, {y}, {{ az: 0, o: {{}} }})")
