@@ -2,7 +2,7 @@
 // Falko, 28.12.2026, 0:51: „Im Planer ist auch sinnvoll, wenn neben out of the box sofort Vorschlägen für ganze Gärten auch wieder fertige Ecken vorbereitet eingefügt werden können.“
 // The corners themselves are those of gbau/gb_szenen_daten.js (their things, lights, plants). Here stands what a corner wants of a place, and the search for it: in a finished design,
 // with the reason, and so that ways and planting close round it (ENTWURF.mitEcke draws the same garden again with the corner in it).
-//   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, braucht?,
+//   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, baum?: its crowns grow over its edge,
 //                             tor?: one walks through it, its own path runs from its front (y < 0) to its back }]
 //   ENTECKEN.passend(D, n)    the corners that fit this design best: [{ E, m: [u, v], ort: [x, y], g: 0 | 1, wert, satz }]
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
@@ -45,8 +45,8 @@ export const ENTECKEN = (() => {
     L0('werkbank', 'Werkbank im Freien', 'Hobelbank, Hackklotz und Späne', 'spiel', [2, 3], 'wand', 2),
     L0('insel-beeren', 'Beeren-Saum', 'Ein langes Beet voller Beeren, ein Weg hindurch', 'insel', [4.8, 6], 'sonne', 10, { insel: true }),
     L0('insel-sonne', 'Sonnenlichtung', 'Ein Beet wie ein Hufeisen, alles in Reichweite', 'insel', [3.7, 4.6], 'sonne', 7, { insel: true }),
-    L0('insel-apfel', 'Apfel-Insel', 'Zwei Apfelbäume, darunter Beeren und Kräuter', 'insel', [5.2, 6.3], 'sonne', 16, { insel: true }),
-    L0('insel-nuss', 'Nuss-Insel', 'Drei Haseln im Halbrund, eine Bank darin', 'insel', [4.5, 6.5], 'offen', 20, { insel: true }),
+    L0('insel-apfel', 'Apfel-Insel', 'Zwei Apfelbäume, darunter Beeren und Kräuter', 'insel', [5.2, 6.3], 'sonne', 16, { insel: true, baum: true }),
+    L0('insel-nuss', 'Nuss-Insel', 'Drei Haseln im Halbrund, eine Bank darin', 'insel', [4.5, 6.5], 'offen', 20, { insel: true, baum: true }),
     L0('insel-hummel', 'Hummel-Insel', 'Blüten von Februar bis Oktober, Totholz daneben', 'insel', [4.8, 5.5], 'morgen', 18, { insel: true }),
     L0('insel-schatten', 'Waldboden unter dem Baum', 'Bärlauch, Farn und Walderdbeeren um den Stamm', 'insel', [3.5, 4], 'baum', 14, { insel: true }),
     L0('insel-pilz', 'Pilz-Ecke', 'Beimpfte Stämme zwischen Farn und Laub', 'insel', [3.4, 4.1], 'schatten', 16, { insel: true }),

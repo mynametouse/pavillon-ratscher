@@ -625,7 +625,9 @@ export const ENTPLAN = (() => {
             const so = mittel(L.sonne, q),
               a = Math.max(q.w, q.d) / Math.min(q.w, q.d);
             if (so < 4.5 || a > 2.6) return 0;
-            return 0.4 * clamp((so - 4) / 7, 0, 1) - (L.nass ? 0.5 * mittel(L.nass, q) : 0) + 0.24 * Math.exp(-(L.kueche ? weit(L.kueche, q.m) : weg0(q)) / 16) + 0.2 * Math.min(1, q.m2 / m2) + 0.1 * (1 - achse(q)) + 0.06 * seite({ m: [-q.m[0], 0] }); // prettier-ignore
+            // (not beside a corner whose apple grows over its edge)
+            const apfel = eckenDa.some(f => f.baum && weit(f.m, q.m) - f.r - Math.max(q.w, q.d) / 2 < 1.4) ? 0.72 : 1;
+            return apfel * 0.4 * clamp((so - 4) / 7, 0, 1) - (L.nass ? 0.5 * mittel(L.nass, q) : 0) + 0.24 * Math.exp(-(L.kueche ? weit(L.kueche, q.m) : weg0(q)) / 16) + 0.2 * Math.min(1, q.m2 / m2) + 0.1 * (1 - achse(q)) + 0.06 * seite({ m: [-q.m[0], 0] }); // prettier-ignore
           },
           grund: (f, q) => T('Hier scheint im Mai rund {h} Stunden die Sonne, Gemüse braucht mindestens sechs.', { h: stunden(q) }) + ' ' + T('Bis zur Terrasse sind es {m} m.', { m: Math.round(weg0(q)) }), // prettier-ignore
         });
@@ -835,15 +837,17 @@ export const ENTPLAN = (() => {
       // (between it and a house there is room for a way – unless it is the wall it looks for)
       const E = maske(k => G[k] && L.frei[k] && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5)),
         d = R.weite(maske(k => !E[k])),
+        // (crowns that grow over its edge: not over the vegetables)
+        luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
         q = ENTFORM.kreis(L, d, {
           r: [e.r[0] * 0.74, e.r[e.g ?? 1]],
           wert: c =>
             // (two of them side by side are one crowd: each has its own part of the garden)
-            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
+            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
         });
       if (!q) return null;
       const g = q.r > e.r[1] * 0.9 && (e.m || feld(L.dG, q.m[0], q.m[1]) >= e.r[1] + 0.25) ? 1 : 0,
-        f = { id: 'ecke-' + e.id, ecke: e.id, art: e.insel ? 'beet' : 'platz', name: e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
+        f = { id: 'ecke-' + e.id, ecke: e.id, baum: e.baum, art: e.insel ? 'beet' : 'platz', name: e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
         P = inWelt(ENTFORM.rund(q.m, q.r, 14));
       nimm(f, R.maske(P), P);
       eckenDa.push(f);

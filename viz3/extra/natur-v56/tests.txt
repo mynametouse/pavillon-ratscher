@@ -1,6 +1,12 @@
-# natur-v56: ganze Gärten, für Falkos eigenes Grundstück gezeichnet (gg/gg_ort.js, grund/entwurf_ein.js, src/entwurf/); der Garten wird neu gelesen, wenn etwas berichtigt wurde;
-# elf Arten mehr zum Ernten, auch in der Küche (gplan/gp_gerichte.js, gp_teller_form.js); Karte in „Was ist neu?“
-# Neu: natur_entwurf. Dazu, was dieselben Teile benutzt: die Ideen und fertigen Gärten, Bestand, Regale, Menü, Ernte und Küche, die Naht des Planers
+# natur-v56: eine Vorlagenbibliothek (src/entwurf/entwurf_vorlagen.js, grund/entwurf_ein.js, gg/gg_ideen.js, gg/gg_fertig.js): fünfzehn ganze Gärten, für Falkos eigenes Grundstück gezeichnet
+# (gg/gg_ort.js, src/entwurf/), dieselben im allgemeinen Planer; der Garten wird neu gelesen, wenn etwas berichtigt wurde; elf Arten mehr zum Ernten, auch in der Küche
+# (gplan/gp_gerichte.js, gp_teller_form.js); Karte in „Was ist neu?“
+# Neu: natur_vorlagen (jede Vorlage gelegt, bei Tag und am Abend), natur_entwurf. Dazu, was dieselben Teile benutzt: Ideen, Stile, Bestand und Umbau, Regale, Menü, Ernte und Küche, die Naht des Planers
+natur_vorlagen:regal
+natur_vorlagen:waldgarten,haengematte,skandinavisch,naturgarten
+natur_vorlagen:familiengarten,wassergarten,landhaus,japanisch
+natur_vorlagen:abendgarten,tafelgarten,modern,mediterran
+natur_vorlagen:selbstversorger,rosengarten,bauerngarten
 natur_entwurf:regal
 natur_entwurf:richtig
 natur_entwurf:fenster
@@ -27,3 +33,10 @@ v27_arten
 v27_waldgarten
 v26_werkzeuge
 modus
+natur_ideen
+natur_erleben
+stil_umbau
+v25_stimmig:regal
+v27_insel
+planer_vorschlaege
+planer_worte
