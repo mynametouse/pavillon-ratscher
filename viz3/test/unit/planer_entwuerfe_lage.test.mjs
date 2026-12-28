@@ -145,6 +145,46 @@ test('… also in the garden one stands in: the shelf keeps the height of a leve
   for (const h of [0.97, 0.54, -0.33]) assert.equal(GBKAT.opts('boden-eben', { h, stufe: 'unten' }).h, h);
   assert.equal(GBKAT.opts('laube', { h: 2.43 }).h, 2.45);
 });
+test('a level place reaches under every corner of what stands on it, also where a way passes right beside it', () => {
+  const site = { ...ideenOrt(grundstueck('steil')), buildings: [], doors: [] },
+    K = GBFORM.kasten(site.boundary);
+  let m = [0, 0];
+  for (let x = K[0]; x < K[1]; x++)
+    for (let y = K[2]; y < K[3]; y++)
+      if (GBFORM.abstand(site.boundary, x, y) > GBFORM.abstand(site.boundary, ...m)) m = [x, y];
+  // a round place, a square one and one with a pointed corner; the ways pass them at every angle, a little on them, touching, a hand's breadth off, and one ends beside them
+  const FORM = {
+    rund: Array.from({ length: 60 }, (_, i) => [2 * Math.cos((i * Math.PI) / 30), 2 * Math.sin((i * Math.PI) / 30)]),
+    eckig: [[-1.6, -1.3, 1], [1.6, -1.3, 1], [1.6, 1.3, 1], [-1.6, 1.3, 1]], // prettier-ignore
+    spitz: [[-1.8, -1.2, 1], [2.2, -1.2, 1], [-0.6, 1.6, 1]], // prettier-ignore
+  };
+  let n = 0,
+    knapp = [Infinity, ''];
+  for (const [form, F0] of Object.entries(FORM)) {
+    const e = GBFORM.legen(F0.map(p => [m[0] + p[0], m[1] + p[1], p[2]]), { zu: true, az: 90 }), // prettier-ignore
+      platz = { typ: 'platz-frei', x: e.x, y: e.y, az: e.az, o: e.o, st: 'sitz' },
+      P = GBREGELN.grundriss(platz, GBIDEEN.bau(platz.typ, platz.o));
+    for (let w = 0; w < 360; w += 15)
+      for (const ab of [-0.15, 0, 0.12])
+        for (const bis of [6, 0.4]) {
+          const u = [Math.cos((w * Math.PI) / 180), Math.sin((w * Math.PI) / 180)],
+            weit = Math.max(...P.map(p => (p[0] - m[0]) * u[0] + (p[1] - m[1]) * u[1])) + 0.5 + ab,
+            L = [[-6, 0], [0, 0.01], [bis, 0]].map(([s, t]) => [m[0] + u[0] * (weit + t) - u[1] * s, m[1] + u[1] * (weit + t) + u[0] * s]), // prettier-ignore
+            g = GBFORM.legen(L, { az: 90 }),
+            weg = { typ: 'weg-frei', x: g.x, y: g.y, az: g.az, o: { ...g.o, f: { ...g.o.f, b: 1 } }, st: 'weg' };
+          for (const q of ENTWHANG.ebenen([platz, weg], site, GBIDEEN.bau)) {
+            const U = GBFORM.welt(q, GBFORM.umriss(q.o.f));
+            n++;
+            for (const p of P) {
+              const d = GBFORM.abstand(U, p[0], p[1]);
+              if (d < knapp[0]) knapp = [d, `${form}, a way at ${w}°, ${ab} m off, to ${bis}`];
+            }
+          }
+        }
+  }
+  assert.ok(n > 300, `${n} level places`);
+  assert.ok(knapp[0] > 0.004, `${knapp[1]}: ${(knapp[0] * 100).toFixed(1)} cm of level ground beside it`);
+});
 test('a level area beside the border ends before it, with room for its wall', () => {
   const site = ideenOrt(grundstueck('steil')),
     bd = site.boundary;
@@ -180,4 +220,13 @@ test('the check knows the whole of a way that turns a corner, and the old bench 
     ).fehler;
   assert.equal(F.filter(f => f.art === 'belag').length, 1, 'a bed along the outer edge of the bend');
   assert.ok(ENTWPRUEF.sitz({ typ: 'ding', o: { moebel: [{ d: 'sz-gartenbank' }] } }, GBIDEEN.dinge));
+});
+test('a way that ends at the foot of the steps before a door leads there', () => {
+  // (on a slope the door stands two metres up, and its steps run along the wall)
+  const site = { ...ideenOrt(grundstueck('reihe')), boundary: [[-20, -20], [20, -20], [20, 20], [-20, 20]], buildings: [], belag: [], wege: [], gate: [-19.5, 0] }, // prettier-ignore
+    g = GBFORM.legen([[-19.5, 0], [-6, 0.1], [0, 0]], { az: 90 }), // prettier-ignore
+    weg = { typ: 'weg-frei', x: g.x, y: g.y, az: g.az, o: { ...g.o, f: { ...g.o.f, b: 1.2 }, belag: 'kies' }, st: 'weg' },
+    ende = doors => ENTWPRUEF.pruefe({ items: [weg], pflanzen: [] }, { ...site, doors }, { bau: GBIDEEN.bau }).fehler.filter(f => f.art === 'ende').length; // prettier-ignore
+  assert.equal(ende([{ key: 'haus1', art: 'tuer', x: 3.4, y: 0.9, ax: 0.2, ay: 0.1 }]), 0);
+  assert.equal(ende([{ key: 'haus1', art: 'tuer', x: 3.4, y: 0.9, ax: 3.4, ay: -1.6 }]), 1);
 });

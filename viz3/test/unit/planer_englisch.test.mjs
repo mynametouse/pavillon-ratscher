@@ -1,8 +1,12 @@
 // src/grund/sprache/uebersetzer.js (pure): what the program says in German becomes English on its way to the screen, by a table German sentence → English sentence
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
 import { STANDORT } from '../../src/grund/klima/standort.js';
+import { BPLAN } from '../../src/grund/karte/bplan.js';
+import { BUNDNATUR } from '../../src/grund/karte/bundnatur.js';
+import { BUNDWASSER } from '../../src/grund/karte/bundwasser.js';
 import { saetzeAus } from '../../extra/planer-englisch/saetze.mjs';
 import { pflanzensaetze } from '../../extra/planer-englisch/sammeln.mjs';
 
@@ -357,4 +361,16 @@ test('garage and pergola are no names; one kind of apostrophe', () => {
   assert.equal(u('Garage'), 'Garage');
   assert.equal(u('Schäferwagen'), 'Shepherd’s hut');
   assert.equal(u('Bens Bank'), 'Ben’s bench, the boys’ hut');
+});
+test('whose data it is stands there in English, too, with every service that is asked about a plot', () => {
+  const T = JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/woerter.json', import.meta.url), 'utf8')),
+    offen = new Set(),
+    u = mit(T, { offen }),
+    Q = [BUNDNATUR.QUELLE, BPLAN.quelle('BE'), BPLAN.quelle('MV'), ...['usg', 'wsg', 'hqs'].flatMap(art => ['BW', 'BY', 'TH'].map(l => BUNDWASSER.quelle(art, l)))]; // prettier-ignore
+  for (const q of Q) {
+    const satz = `${q.von}, ${q.lizenz}`; // (as step 3 writes it: planer/weiter.js)
+    assert.notEqual(u(satz), satz, satz);
+    assert.match(u(satz), new RegExp(q.lizenz.split(' ')[0] === 'Nutzungsvereinbarung' ? 'terms of use' : q.lizenz));
+  }
+  assert.deepEqual([...offen], []);
 });
