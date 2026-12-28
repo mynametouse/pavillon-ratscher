@@ -305,9 +305,9 @@ export const GGZONEN = (() => {
     }
     const x1 = F.x0 + F.nx * F.st,
       y1 = F.y0 + F.ny * F.st,
-      a = pr(F.x0, y1, HOCH),
-      b = pr(x1, y1, HOCH),
-      d = pr(F.x0, F.y0, HOCH),
+      a = pr.ebene(F.x0, y1, HOCH),
+      b = pr.ebene(x1, y1, HOCH),
+      d = pr.ebene(F.x0, F.y0, HOCH),
       m = [
         (b[0] - a[0]) / c.width,
         (b[1] - a[1]) / c.width,

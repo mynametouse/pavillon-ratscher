@@ -56,24 +56,34 @@ export const FORMENPLAN = (() => {
   function linien() {
     if (LINIEN) return LINIEN;
     const weit = max(kasten[1] - kasten[0], kasten[3] - kasten[2]);
-    LINIEN = L.hoehenlinien((x, y) => FORMEN.hoehe(x, y) + H0, kasten, {
+    const Q = L.hoehenlinien((x, y) => FORMEN.hoehe(x, y) + H0, kasten, {
       schritt: max(0.5, weit / 220),
       stufe: L.stufe(max(0.4, relief())),
     });
-    return LINIEN;
+    return (LINIEN = L.ohneDach(
+      Q,
+      window.SITE.haeuser.map(h => h.foot)
+    ));
   }
   const kurz = v => (abs(v) < 0.005 ? '0' : String(round(v * 100) / 100).replace('.', ','));
   const weg = l => 'M' + l.P.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + (l.zu ? 'Z' : '');
   let WEG = null;
   function schicht(pr, W, H) {
     const Q = linien();
-    WEG = WEG || [false, true].map(h => Q.filter(l => l.haupt === h).map(weg).join('')); // prettier-ignore
-    // the plan looks straight down: one matrix lays the lines, drawn in metres, into the picture
-    const o = pr(0, 0, 0),
-      x = pr(1, 0, 0),
-      y = pr(0, 1, 0),
-      m = [x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]],
-      auf = p => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
+    if (!WEG) {
+      WEG = new Map();
+      for (const l of Q) WEG.set(l.z, (WEG.get(l.z) || '') + weg(l));
+    }
+    // the plan looks straight down: one matrix for every height lays its lines, drawn in metres, into the picture
+    const M = new Map();
+    for (const z of WEG.keys()) {
+      const o = pr.flach(0, 0, z - H0),
+        x = pr.flach(1, 0, z - H0),
+        y = pr.flach(0, 1, z - H0);
+      M.set(z, [x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]]);
+    }
+    const auf = (p, m) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]],
+      haupt = new Set(Q.filter(l => l.haupt).map(l => l.z));
     // a height for every thicker line, where it is nearest to the middle of the picture, and none on top of another
     const orte = [],
       viele = Q.filter(l => l.haupt).length < 4;
@@ -82,7 +92,7 @@ export const FORMENPLAN = (() => {
       let best = null,
         d = 1e9;
       for (const p of l.P) {
-        const q = auf(p),
+        const q = auf(p, M.get(l.z)),
           e = abs(q[0] - W / 2) + 0.35 * abs(q[1] - H / 2);
         if (e < d && q[0] > 20 && q[0] < W - 20 && q[1] > 70 && q[1] < H - 70) [best, d] = [q, e];
       }
@@ -90,7 +100,15 @@ export const FORMENPLAN = (() => {
         orte.push({ q: best, z: l.z });
     }
     return (
-      `<g class="gp-hoehen"><g transform="matrix(${m.map(v => v.toFixed(4)).join(' ')})"><path class="fein" d="${WEG[0]}"/><path class="haupt" d="${WEG[1]}"/></g>` +
+      '<g class="gp-hoehen">' +
+      [...WEG]
+        .map(
+          ([z, d]) =>
+            `<path class="${haupt.has(z) ? 'haupt' : 'fein'}" transform="matrix(${M.get(z)
+              .map(v => v.toFixed(4))
+              .join(' ')})" d="${d}"/>`
+        )
+        .join('') +
       orte.map(({ q, z }) => `<text x="${q[0].toFixed(1)}" y="${(q[1] + 3.5).toFixed(1)}">${kurz(z)}</text>`).join('') +
       '</g>'
     );

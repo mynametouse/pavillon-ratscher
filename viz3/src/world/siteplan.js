@@ -20,11 +20,13 @@ import { applyCam, topAz, topBild, TOPMAX, topWelt } from '../game/camera.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBRAHMEN } from '../gbau/gb_rahmen.js';
+import { GGGRIFFREIN } from '../gg/gg_griff_rein.js';
 import { cv } from '../game/input.js';
 import { toast } from '../audio/audio.js';
 import { FACADE } from '../pavilion/facade.js';
 import { STYLE } from '../pavilion/style.js';
 import { setVariant } from '../pavilion/variant.js';
+import { PLANGRUND } from './plan_grund.js';
 const BAUTEN = ['garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];
 export const SITEPLAN = (() => {
   // (lage: only the buildings of today – the pavilion and its slab may be blocks of core/geo.js too, they are nobody's to drag)
@@ -57,8 +59,23 @@ export const SITEPLAN = (() => {
     branch: 'gh-pages',
   };
   const ON_SITE = /github\.io$/i.test(location.hostname);
+  // (planer: a page asks for it with window.SITE.planAufGrund) What is drawn over the plan stands on the ground as it lies, and the pointer
+  // meets that ground – without it both are at the level of 0, where this garden was modelled (world/plan_grund.js says why)
+  const GRUND = window.SITE && window.SITE.planAufGrund ? (x, y) => KERN.ground(x, y) || 0 : null;
+  let ebene = null; // the plane nearest to the ground of the garden: (x, y) => z
+  const EBENE = (x, y) => {
+    if (!GRUND) return 0;
+    if (!ebene) {
+      const X = GARTEN.map(p => p[0]),
+        Y = GARTEN.map(p => p[1]);
+      ebene = PLANGRUND.ebene(GRUND, [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]);
+    }
+    return ebene(x, y);
+  };
+  if (GRUND) KERN.on('boden:geformt', () => (ebene = null));
   // plugins of the plan view (feat/gartenplaner, gplan/gplan.js): { draw(pr, W, H) → SVG text drawn over the boundary and under the
-  // outlines and labels; down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
+  // outlines and labels – pr(x, y, z above the ground there) → [px, py], pr.flach(x, y, z) the same for a height of its own (a contour line),
+  // pr.ebene(x, y, z) above the plane of the garden: three corners lay a picture over it; down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
   // pan but picks no building (it waits for a tap); tap(e, gp) → true when it used the tap }
   const HOOKS = [];
   const r2 = v => Math.round(v * 100) / 100,
@@ -318,6 +335,13 @@ export const SITEPLAN = (() => {
   let fragt = false,
     camK = '';
   const camKey = () => [P.mode, P.tx, P.ty, P.th, sz().w, SZ.h].join('|');
+  // where a ray from the eye of the plan (three.js: origin, direction) meets its ground: [x, y] or null
+  function treffer(ray) {
+    const { origin: o, direction: d } = ray;
+    if (!GRUND) return ray.intersectPlane(_pl, _v) ? [_v.x, -_v.z] : null;
+    const p = GGGRIFFREIN.bodenpunkt([o.x, -o.z, o.y], [d.x, -d.z, d.y], GRUND, { max: 900, st: 1 });
+    return p && [p[0], p[1]];
+  }
   function ground(e) {
     fragt = true;
     try {
@@ -327,7 +351,7 @@ export const SITEPLAN = (() => {
     }
     cam.updateMatrixWorld();
     _rc.setFromCamera(ndc(e), cam);
-    return _rc.ray.intersectPlane(_pl, _v) ? [_v.x, -_v.z] : null;
+    return treffer(_rc.ray);
   }
   function pickBld(e, gp) {
     _rc.setFromCamera(ndc(e), cam);
@@ -617,11 +641,14 @@ export const SITEPLAN = (() => {
   // ---------- overlay (SVG): labels, outlines, the fence being drawn ----------
   const svg = $('topsvg'),
     sc = $('topscale');
-  function pr(x, y, z = 0) {
+  function flach(x, y, z = 0) {
     _p.copy(V(x, y, z)).project(cam);
     const z0 = sz();
     return [((_p.x + 1) / 2) * z0.w, ((1 - _p.y) / 2) * z0.h];
   }
+  const pr = (x, y, z = 0) => flach(x, y, GRUND ? z + GRUND(x, y) : z);
+  pr.flach = flach;
+  pr.ebene = (x, y, z = 0) => flach(x, y, z + EBENE(x, y));
   const poly = (pts, cls) =>
     `<polygon class="${cls}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
   const pline = (pts, cls) =>
@@ -769,7 +796,7 @@ export const SITEPLAN = (() => {
     if (window.RATSCHER && LATE.RATSCHER.ready) LATE.RATSCHER.overlay(pr, put, W, H); // places, hills, roads and water of the real surroundings
     svg.innerHTML = h;
     if (sc) {
-      const m = wpp();
+      const m = wpp() * (1 - EBENE(P.tx, P.ty) / cam.position.y); // (on high land the eye is nearer to the ground)
       let L = 1;
       for (const c of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) {
         if (c / m >= 60) {
@@ -1362,6 +1389,8 @@ export const SITEPLAN = (() => {
     hooks: HOOKS,
     zaeune: () => FENCES.map(fenceSpec), // luftbild: the fences of today as the plan keeps them
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
+    treffer, // … under a ray one has already
+    pr, // … and back: a point of the garden on the stage, as the plugins get it
     wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
     heim, // lage: { dx, dy, da } a building's place of today against the one it was built at (0 – unless its module turned it)
     topAz, // lage: the heading that is up in the plan, a screen step on the ground and back (game/camera.js)

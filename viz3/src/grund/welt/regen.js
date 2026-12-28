@@ -91,9 +91,9 @@ export const REGENWELT = (() => {
       const { K } = d,
         x1 = K.x0 + K.b * K.m,
         y0 = K.y1 - K.h * K.m,
-        a = pr(K.x0, K.y1, HOCH),
-        b = pr(x1, K.y1, HOCH),
-        c = pr(K.x0, y0, HOCH),
+        a = pr.ebene(K.x0, K.y1, HOCH),
+        b = pr.ebene(x1, K.y1, HOCH),
+        c = pr.ebene(K.x0, y0, HOCH),
         m = [(b[0] - a[0]) / cv.width, (b[1] - a[1]) / cv.width, (c[0] - a[0]) / cv.height, (c[1] - a[1]) / cv.height, a[0], a[1]]; // prettier-ignore
       if (!m.every(Number.isFinite)) return '';
       cv.style.transform = `matrix(${m.map(v => v.toFixed(5)).join(',')})`;

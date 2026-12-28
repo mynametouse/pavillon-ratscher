@@ -93,6 +93,12 @@ Die Fotos der Länder entstehen oft im März bei tiefer Sonne: Häuser und kahle
 
 Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem Luftbild mit seinem Umriss, ohne Foto den Ausschnitt aus dem kleinen gezeichneten Plan (`LUFTWELT.umriss(id)`, `GGLUFT.ausschnitt(r, id)`). Vorher stand dort für jedes Haus dasselbe Strichzeichen.
 
+## Der Plan von oben
+
+- **Am Hang genau.** Der Plan schaut senkrecht hinunter, aber durch eine Kamera: Was einen Meter höher liegt, rückt im Bild ein Stück nach außen. Umrisse, Namen und Höhenlinien standen auf Höhe 0 und lagen am Hang bis zu 65 cm neben dem, was sie meinen, und ein Klick traf daneben. Mit `SITE.planAufGrund` steht jeder Punkt auf dem Boden, wie er dort ist, und der Zeiger trifft ihn (`world/siteplan.js`). Für alle, die in den Plan zeichnen: `pr(x, y, z)` zählt z ab dem Boden, `pr.flach` ab Höhe 0 (jede Höhenlinie hat ihre eigene), `pr.ebene` ab der Ebene des Gartens (`world/plan_grund.js`), damit ein Bild aus drei Ecken nicht schief hängt. Der Maßstab unten links rechnet die Höhe mit.
+- **Ruhige Linien.** Jedes Teil hatte einen gestrichelten Umriss, jeder Rand also zwei. Im ruhigen Plan (`data-look="ruhig"`) zeigt sich der Garten selbst: Umrisse sind fein und blass, geformtes Gelände hat keinen. Was unter dem Zeiger liegt, bekommt Umriss und Namen (`GBAU.ueber`), denn das nähme ein Klick. Gewähltes und Dinge mit Hinweis bleiben kräftig.
+- **Höhenlinien** enden einen halben Meter vor einem Haus und laufen dahinter weiter (`FORMENLINIEN.ohneDach`).
+
 ## Was im Plan steht
 
 Das Fenster „Plan & Listen“ nannte die Teile in der Reihenfolge, in der sie entstanden: Ein ganzer Garten begann mit sechsmal „Ebene Fläche mit …“, jeder zweite Name war abgeschnitten, und die Bäume fehlten. `GGTEILE.gruppen` (`gg/gg_teile.js`, rein) ordnet sie nach dem, was sie sind: Bauten, Sitzplätze und Spiel, Wege, Beete und Rasen, Bäume und Sträucher, Wasser, Zäune, Technik und zuletzt das geformte Gelände. In jeder Gruppe steht das Größte oben und Gleiches in einer Zeile („Weg ohne Stufen 4 ×“): Der erste Klick zeigt das erste, jeder weitere das nächste („2 von 4“).
@@ -139,6 +145,8 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `gbau/gb_3d.js`, `gb_form.js`, `gb_linie_mauer.js`, `gb_bau.js`, `gb_wiese_3d.js` | die Krone einer gezeichneten Mauer überbrückt Mulden (`krone`, `ruhig`, `foot.achse`) | wie bisher, bis `SITE.kroneRuhig` dort gesetzt ist |
 | `grund/bau/bau_schicht.js`, `bau_linie.js`, `bau_linie_teile.js`, `grund/welt/haeuser.js`, `grund/formen/formen_mit.js` | eine Mauer von heute behält ihre Krone, wenn davor abgegraben wird (`BAUFEST.baue({ vorher })`) | läuft dort noch nicht; ohne `vorher` wie bisher |
 | `gg/gg_teile.js`, `gg/gg_rahmen.js` | neu: „Im Plan“ nach Gruppen, Gleiches in einer Zeile | wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
+| `world/siteplan.js`, `world/plan_grund.js`, `gg/gg_masse.js`, `gg_sonne.js`, `gg_zonen.js`, `gg_luftbild.js` | der Plan am Hang: Umrisse auf dem Boden, Zeiger auf dem Boden; `SITEPLAN.pr`, `.treffer` | wie bisher auf Höhe 0, bis `SITE.planAufGrund` dort gesetzt ist |
+| `gbau/gb_modus.js`, `gg/gg_masse.js` | im Plan zeigt sich, was unter dem Zeiger liegt; blasse Umrisse (`ruhig.css`) | wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
 | `gg/gg_amding.js` | die Leiste am gewählten Ding bleibt über der Schnellleiste | auch dort; nichts einzuschalten |
 | `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
 | `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |

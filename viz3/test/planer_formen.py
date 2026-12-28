@@ -124,6 +124,16 @@ with lib.browser() as b:
         tz = pg.evaluate("(() => { const t = GBAU.add('teich-frei', -9, -17, { az: 180, o: {} }), p = FORMENPLAN.platz(t); if (!p) return null; FORMENPLAN.eben(t); const H = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => FORMEN.hoehe(-9 + a * 1.9, -17 + b * 1.6)); return [p.fall, Math.max(...H) - Math.min(...H)]; })()"); ck('a pond on the slope gets a level rim', tz and tz[0] > 0.3 and tz[1] < 0.005, j(tz)); bild(pg, 'teich', -9, -17)
         te = pg.evaluate(f"GBAU.add('boden-eben', -5, -14, {{ az: 90, o: {{ f: {RECHT(5, 4)}, rand: 'mauer', belag: 'platten' }} }})"); B = pg.evaluate(f"(() => {{ const L = GB3D.LIVE.get({te}); return [L.B.facts.name, L.tris, L.B.facts.terrasse, KERN.ground(-5, -14) - KERN.ground(-4, -13)]; }})()")
         ck('a terrace in the slope is one thing: paved, walled, level', B[0].startswith('Terrasse') and B[1] > 4000 and B[2] and B[3] == 0, j(B)); bild(pg, 'terrasse', -5, -14)
+        # (28.12.2026: the plan looks through a camera – on the slope the outlines lay up to 65 cm beside the things, and the pointer took what lay beside it)
+        bk = pg.evaluate("(() => { const i = GBAU.add('bank', -14, -22, { az: 180, o: {} }); GBAU.select(null); Object.assign(GAME.P, { tx: -8, ty: -16, th: 26 }); return i; })()"); pg.wait_for_timeout(900)
+        L = pg.evaluate("""([...N]) => { const r = document.querySelector('#stage canvas').getBoundingClientRect();
+          return N.map(id => { const l = GB3D.LIVE.get(id), it = GBAU.state.items.find(q => q.id === id), v = l.group.getWorldPosition(new THREE.Vector3()), hoch = v.y, p = SITEPLAN.pr(it.x, it.y); v.project(GAME.cam);
+            const g = SITEPLAN.ground({ clientX: r.left + p[0], clientY: r.top + p[1] });
+            return { hoch: +hoch.toFixed(2), bild: +Math.hypot(((v.x + 1) / 2) * r.width - p[0], ((1 - v.y) / 2) * r.height - p[1]).toFixed(2), zeiger: +Math.hypot(g[0] - it.x, g[1] - it.y).toFixed(3), ort: [r.left + p[0], r.top + p[1]] }; }); }""", [hu, bk])
+        ck('in the plan outline and pointer meet the thing, however high it stands', max(abs(l['hoch']) for l in L) > 0.5 and all(l['bild'] < 1.5 and l['zeiger'] < 0.03 for l in L), j(L))
+        pg.mouse.move(L[1]['ort'][0] - 3, L[1]['ort'][1]); pg.mouse.move(*L[1]['ort']); da(pg, "document.querySelector('#topsvg .gb-f.ueber')")
+        U = pg.evaluate("({ id: GBAU.ui.ueber, n: document.querySelectorAll('#topsvg .gb-f.ueber').length, namen: [...document.querySelectorAll('#topsvg .gb-lb')].map(t => t.textContent), blass: getComputedStyle(document.querySelector('#topsvg .gb-f.erde')).strokeOpacity })")
+        ck('what the pointer rests on shows its outline and its name, shaped ground stays quiet', U['id'] == bk and U['n'] == 1 and any('bank' in n.lower() for n in U['namen']) and float(U['blass']) == 0, j(U)); lib.page_shot(pg, OUT, 'plan-zeiger')
         pg.evaluate("GG.ansicht('vogel')"); da(pg, "!document.querySelector('.gp-hoehen path')"); ck('no lines from the bird\'s eye', pg.evaluate(PLAN)['linien'] == 0)
         karte = pg.evaluate("['boden-eben', 'boden-eben-mauer', 'boden-mulde-eben'].map(i => GBBILD.url('bau', i).slice(0, 18)).concat(GBBILD.url('bau', 'sauna'))")
         ck('the cards have their drawings, the others their pictures', all(k == 'data:image/svg+xml' for k in karte[:3]) and karte[3].endswith('bau-sauna.jpg'), j(karte))

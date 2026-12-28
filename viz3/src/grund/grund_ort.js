@@ -280,6 +280,7 @@ export function ortVon(p) {
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
     pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands

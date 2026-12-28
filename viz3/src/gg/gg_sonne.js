@@ -225,9 +225,9 @@ export const GGSONNE = (() => {
     }
     const x1 = K.x0 + K.nx * K.st,
       y1 = K.y0 + K.ny * K.st,
-      a = pr(K.x0, y1, HOCH),
-      b = pr(x1, y1, HOCH),
-      d = pr(K.x0, K.y0, HOCH),
+      a = pr.ebene(K.x0, y1, HOCH),
+      b = pr.ebene(x1, y1, HOCH),
+      d = pr.ebene(K.x0, K.y0, HOCH),
       m = [
         (b[0] - a[0]) / c.width,
         (b[1] - a[1]) / c.width,

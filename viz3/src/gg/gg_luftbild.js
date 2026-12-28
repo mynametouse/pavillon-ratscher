@@ -232,9 +232,9 @@ export const GGLUFT = (() => {
     if (U.da) {
       const w = el.naturalWidth || 1024,
         h = el.naturalHeight || 1024,
-        a = pr(X0, Y1, 0.05),
-        b = pr(X1, Y1, 0.05),
-        d = pr(X0, Y0, 0.05),
+        a = pr.ebene(X0, Y1, 0.05),
+        b = pr.ebene(X1, Y1, 0.05),
+        d = pr.ebene(X0, Y0, 0.05),
         m = [(b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]];
       // (on the flight into the plan the camera still looks at an angle: no picture until it looks straight down)
       const gu = Math.hypot(m[0], m[1]),
