@@ -178,6 +178,11 @@ test('which parcels belong to an address: those the land register names, as far 
   // one inside the other: the smaller one, whichever came first
   const gross = flur('park', -100, -100, 400, 400, { nutzung: 'Park;160000' }), klein = flur('haus', 200, 200, 20, 30, { nutzung: 'Wohnbaufläche;600' }); // prettier-ignore
   for (const L of [[gross, klein], [klein, gross]]) assert.deepEqual(wahl(L, { ...bei(210, 215), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['haus', 'punkt']); // prettier-ignore
+  // nobody knows what the ground is used for (Baden-Württemberg, Berlin): a guess that is as long and narrow as a road is none
+  const lang = flur('lang', 0, -8, 300, 6), schmal = flur('schmal', 0, 0, 5, 60); // prettier-ignore
+  assert.deepEqual(wahl([lang, schmal], { ...bei(100, -5), strasse: 'Dorfstraße', nr: '1' }), ['', '']);
+  assert.deepEqual(wahl([lang, schmal], { ...bei(2, 30), strasse: 'Dorfstraße', nr: '1' }), ['schmal', 'geraten']);
+  assert.deepEqual(wahl([lang, schmal], { ...bei(100, -5), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['', '']);
   // on a road, or beside everything: nothing is taken
   assert.deepEqual(wahl(F, { ...bei(10, -5), strasse: 'Dorfstraße', nr: '1' }), ['', '']);
   assert.deepEqual(wahl(F, { ...bei(0, 300), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['', '']);
@@ -248,7 +253,7 @@ test('what the panel says of a border: its kind, where the choice comes from, wh
     g = mehr => ({ S, zu: true, hand: false, kreuzt: false, flaeche: 815.8, adresse: null, ...mehr }),
     ganz = mehr => {
       const w = GRENZE.worte(g(mehr));
-      return w && [w.achtung ? '!' : '', w.titel, w.text].filter(Boolean).join(' ');
+      return w && [w.achtung ? '!' : '', w.titel, ...w.saetze].filter(Boolean).join(' ');
     };
   assert.equal(ganz(), 'Amtliche Grenze. Eingetragen sind 816 m².');
   assert.equal(ganz({ adresse: { name: 'Musterweg 7', wie: 'kataster', nummern: 1 } }), 'Amtliche Grenze. Laut Kataster ist das Musterweg 7. Eingetragen sind 816 m².'); // prettier-ignore

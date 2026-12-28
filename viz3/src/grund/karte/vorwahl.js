@@ -3,7 +3,7 @@
 // registered together – and only as far as it hangs together with the house. Neighbours without a number do NOT belong to it as a rule (98 of 100 did not, docs/planer/karte.md).
 //   VORWAHL.waehle(parcels of FLUR.lies, { lon, lat, strasse, nr, amtlich }) → { stuecke: [{ f, t } …], wie, nummern }        t: the piece of f; amtlich: the point is an official one
 //       wie: 'kataster' the land register names the address with it · 'gebucht' an official point, and several parcels are registered together · 'punkt' an official point lies on it ·
-//            'geraten' only the point of the map lies on it · '' nothing to take: beside all parcels, or on a road           nummern: how many numbers of the street lie on one of these parcels (0: not known)
+//            'geraten' only the point of the map lies on it · '' nothing to take: beside all parcels, on a road or on what looks like one           nummern: how many numbers of the street lie on one of these parcels (0: not known)
 //   VORWAHL.satz({ name: 'Musterweg 7', wie, nummern }, how many were taken) → one or two sentences for the person: where the choice comes from
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -13,7 +13,18 @@ import { UMRISS } from './umriss.js';
 export const VORWAHL = (() => {
   const NAH = 80, // metres from the point to a parcel the land register names the address with
     VIELE = 6, // more parcels than that in one entry of the register: a town with its squares and streets
-    VERKEHR = /verkehr|^weg\b|^platz|gew(ae|ä)sser|hafen/i; // nobody's garden
+    VERKEHR = /verkehr|^weg\b|^platz|gew(ae|ä)sser|hafen/i, // nobody's garden
+    LANG = 0.12; // … nor is what is as long and narrow as a road: 4πA/P² (a road in a town 0.08, a plot of 5 × 60 m 0.22, a terraced house 0.46)
+  const rund = R => {
+    let a = 0,
+      u = 0;
+    R.forEach(([x, y], i) => {
+      const [x2, y2] = R[(i + 1) % R.length];
+      a += (x * y2 - x2 * y) / 2;
+      u += Math.hypot(x2 - x, y2 - y);
+    });
+    return (4 * Math.PI * Math.abs(a)) / (u * u || 1);
+  };
   const abstand = (p, R) => {
     let d = Infinity;
     for (let i = 0, j = R.length - 1; i < R.length; j = i++) {
@@ -39,7 +50,7 @@ export const VORWAHL = (() => {
       hier = Q.filter(q => !q.d).reduce((a, q) => (a && (a.f.flaeche || 1e12) <= (q.f.flaeche || 1e12) ? a : q), null), // (one inside the other: the smaller one)
       genannt = Q.filter(q => ADRESSE.nennt(q.f.lage, strasse, nr)),
       erstes = genannt.reduce((a, q) => (q.d <= NAH && (!a || q.d < a.d) ? q : a), null);
-    if (!erstes && (!hier || VERKEHR.test(hier.f.nutzung || ''))) return nichts;
+    if (!erstes && (!hier || VERKEHR.test(hier.f.nutzung || '') || rund(hier.R) < LANG)) return nichts;
     const kern = erstes || hier,
       mit = erstes ? genannt : kern.f.buchung ? Q.filter(q => q.f.buchung === kern.f.buchung) : [],
       G = [kern, ...(erstes || mit.length < 60 ? mit.filter(q => q !== kern) : [])],

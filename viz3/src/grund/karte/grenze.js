@@ -8,7 +8,7 @@
 //   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer      G.holeUm(lon, lat) asks for the parcels there already
 //   GRENZE.herkunft(stand) → 'amtlich' as the land register has it · 'abgelesen' off the official picture · 'geaendert' official, then moved by hand · 'gezeichnet' by hand
 //   GRENZE.abweichung(stand) → by how many m² the area entered officially is larger than the one of the map, 0 when they agree or nobody knows
-//   GRENZE.worte(stand) → { art, titel, text, achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
+//   GRENZE.worte(stand) → { art, titel, saetze: [sentence …], achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
 //   G.an(true | false | 'zeigen')      'zeigen': the border alone, nothing can be moved
 //   G.sag = fn(text)      a short word for the person, when a click could not do what was meant
 //   G.paket({ id, name, bundesland, quellen }) → a packet of GRUND, its origin in the middle of the border
@@ -761,16 +761,14 @@ export const GRENZE = (() => {
     return {
       art,
       titel,
-      text: [
+      saetze: [
         VORWAHL.satz(g.adresse, g.S.length),
         geraten && (gelesen ? T('Die Grenze ist vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.') : T('Die Grenze selbst ist amtlich.')), // prettier-ignore
         d > 0 && T('Eingetragen sind {f} m², {d} m² mehr als auf der Karte.', w),
         d < 0 && T('Eingetragen sind {f} m², {d} m² weniger als auf der Karte.', w),
         d ? T('Sie ist hier ungenau, miss im Zweifel nach.') : soll && T('Eingetragen sind {f} m².', w),
         recht && T('Hier wird der Boden gerade neu geordnet (Umlegung oder Flurbereinigung). Die gültige Grenze kann eine andere sein.'), // prettier-ignore
-      ]
-        .filter(Boolean)
-        .join(' '),
+      ].filter(Boolean),
       achtung: !!d || recht || geraten,
     };
   }

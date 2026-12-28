@@ -296,7 +296,8 @@ function neuZwei() {
   zwei.herkunft.hidden = !h;
   if (h) {
     zwei.herkunft.dataset.art = h.achtung ? 'achtung' : h.art;
-    zwei.herkunft.replaceChildren(el('b', {}, h.titel), ' ' + h.text.replace(/(\d) m²/g, '$1\u00a0m²'));
+    // (each sentence by itself: the English page translates them one by one)
+    zwei.herkunft.replaceChildren(el('b', {}, h.titel), ...h.saetze.flatMap(t => [' ', el('span', {}, t.replace(/(\d) m²/g, '$1\u00a0m²'))])); // prettier-ignore
   }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
