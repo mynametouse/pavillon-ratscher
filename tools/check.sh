@@ -22,6 +22,8 @@ if [ "$n" = 0 ]; then echo "all modules formatted"
 elif [ "$FORMAT_STRICT" = 1 ]; then echo "FAIL $n modules not formatted – run: (cd viz3 && ../tools/check/node_modules/.bin/prettier --write 'src/**/*.js')"; FAIL=1
 else echo "$n modules not yet formatted (report only until the formatting commit)"; fi
 step deps;   node tools/check/deps.mjs || FAIL=1
+step basis;  node tools/check/basis.mjs || FAIL=1
+step naht;   python3 tools/check/naht.py || FAIL=1
 fi
 if [ "$UNIT" != 0 ]; then
 T1=$(date +%s)

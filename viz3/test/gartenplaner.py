@@ -109,8 +109,9 @@ with lib.browser() as b:
         # (Hubert's tractor arrives when it likes: what is new because of it is not the planner's)
         pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length") - E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft && !PA0.has(p.cacheKey) && /^Tractor/.test(p.name)).length"); G['pB'] = pB
         # (natur-ernte: the kitchen plants of the guild – chives, garlic, strawberries – are real plants now, in the one green the planned beds are drawn with)
-        gruen = E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey) && /gbgruen/.test(p.cacheKey)).length")
-        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA + min(1, gruen),
+        # (V54: … and one for their shadow, with the holes between the leaves; this test had not run since V26 and was red with V53 as well)
+        gruen, tief = J("[/gbgruen/, /^/].map((r, i) => (GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey) && r.test(p.cacheKey) && (!i || p.type === 'MeshDepthMaterial')).length)")
+        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA + (1 + min(1, tief) if gruen == 1 else 0),
            f'{pA} -> {pB} ' + E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 900)).join(' || ')"))
         W = J("GPLAN.warnings.map(w => [w.level, w.key, w.items, w.text])")
         print('warnings', json.dumps(W, ensure_ascii=False), flush=True)

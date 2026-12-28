@@ -236,6 +236,7 @@ with lib.browser() as b:
         return bis(f"!GGERNTEKUECHE.SP.L || GGERNTEKUECHE.SP.i > {i} || (GGERNTEKUECHE.SP.i === {i} && GGERNTEKUECHE.SP.t > {k} * GGERNTEKUECHE.SP.L[{i}].d)", n)
     def kuechen():
         weg = "GGKOCHEN.raeume(); for (const t of GGKORB.L.slice()) GGKORB.weg(t, true); 0"
+        E(weg); steps(2)  # (V54: „korb“ leaves its empty plate on the garden table)
         def koch(ort, name, L, bilder, vor=lambda: None):
             korb(L); vor(); k = E(f"GGKOCHEN.vor({json.dumps(ort)})"); ok = bis("GGKOCHEN.zustand().zeigt", 90); v = J("GGKOCHEN.zustand().vorschlaege"); lib.settle_light(pg); seite(name + '_angebot')
             ck(f'{name}: this kitchen offers something, too', bool(k) and ok and 1 <= len(v) <= 3, json.dumps([k, v], ensure_ascii=False))

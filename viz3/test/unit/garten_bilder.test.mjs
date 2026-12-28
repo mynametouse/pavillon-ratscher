@@ -15,13 +15,14 @@ import { GBINNEN } from '../../src/gbau/gb_innen.js';
 import { GBMEHR } from '../../src/gbau/gb_mehr.js';
 import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBBESTREIN } from '../../src/gbau/gb_bestand_rein.js';
+import { ARTENNEU } from '../../src/grund/klima/arten_neu.js'; // V54: the sixty found for the general planner, joined in gplan/gplan.js
 import '../../src/gg/gg_szenen_dinge.js'; // natur-szenen: its things stand on the same shelf
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');
 const PFL = path.join(HERE, '../../extra/pflanzen/dist/gartenplaner');
 const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const ARTEN = json(path.join(PFL, 'pflanzen.json')).arten;
+const ARTEN = [...json(path.join(PFL, 'pflanzen.json')).arten, ...ARTENNEU.arten];
 const GILDEN = json(path.join(PFL, 'gilden.json')).gilden;
 // the buildings of today as the library names them (keys of GPLAN.site().buildings, gplan/gplan.js – not loadable without a browser)
 const BESTAND = ['pavillon', 'garage', 'werkstatt', 'holzhaus', 'bungalow', 'greenhouse', 'washhouse', 'carport'];

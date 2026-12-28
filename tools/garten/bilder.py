@@ -54,6 +54,9 @@ BESTAND_BLICK = {}
 # plants of the bed atlas (gplan/gplan_3d.js KARTE) that are not themselves in June: the month their picture is drawn in (18.12.2026)
 MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 8, 'zucchini': 8, 'sonnenblume': 8, 'phlox': 8,
          'sonnenhut': 8, 'kuerbis': 9, 'gruenkohl': 9}
+# V54: what is bought for its flowers or its autumn stands so on its card, as the fruit trees do with their fruit (obst_karten.mjs)
+BLUETE = {'zierkirsche': 4, 'blutpflaume': 4, 'zierapfel': 5, 'tulpenmagnolie': 4, 'forsythie': 4, 'flieder': 5, 'rhododendron': 5, 'blauregen': 5, 'weigelie': 6, 'pfeifenstrauch': 6, 'kletterrose': 6,
+          'bauernhortensie': 7, 'clematis': 7, 'rispenhortensie': 8, 'sommerflieder': 8, 'garteneibisch': 8, 'faecherahorn': 10, 'amberbaum': 10, 'wilder-wein': 10}
 ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
@@ -95,9 +98,9 @@ def rezept(e):
         return dict(dreh=0, el=9 if e['h'] > 5 else 13, fov=30)      # v27-arten: as one sees a tree standing in a meadow
     if e['art'] == 'pflanze':
         if e['schicht'] in ('baum', 'kleinbaum'):
-            return dict(dreh=0, el=20, fov=30)
+            return dict(dreh=0, el=20, fov=30, monat=BLUETE.get(e['id'], 0))
         if e['schicht'] in ('strauch', 'kletter'):
-            return dict(dreh=0, el=18, fov=30)
+            return dict(dreh=0, el=18, fov=30, monat=BLUETE.get(e['id'], 0))
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
     if e.get('typ', e['id']) in ('zaun-frei', 'hecke-frei', 'mauer-frei'):
         # natur-linien: a swinging line seen more from the front; low ones from higher up, over the grass before them
