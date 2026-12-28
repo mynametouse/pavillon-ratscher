@@ -10,6 +10,9 @@ const karte = KARTE.baue(el, { ort: [11.03, 50.98], zoom: 18 }); // el braucht p
 karte.schicht({ male(ctx, karte, t) {}, maus({ typ, px, e }, karte) { return verbraucht; } }); // → { neu(), weg() }; die letzte Schicht bekommt die Maus zuerst
 await karte.bild({ ort, kasten: [w, s, o, n], mProPx: 0.2, infrarot: false }); // Luftbild als Pixel, Meter um ort, erste Zeile Nord; null: kein Infrarot dort
 const sammler = FLUR.sammler(), grenze = GRENZE.baue(karte, { sammler });
+const amt = await ADRESSE.finde({ lon, lat, strasse, nr }); // der amtliche Punkt dieser Hausnummer | null
+grenze.nimmAdresse({ ...(amt || { lon, lat }), strasse, nr, amtlich: !!amt }); // alle Flurstücke der Adresse in einem Schritt; danach grenze.stand().adresse
+GRENZE.worte(grenze.stand()); // { art, titel, saetze, achtung }: was die Seitentafel über die Grenze sagt
 grenze.paket({ id, name, bundesland, quellen }); // → { paket, fehler, hinweise }, Ursprung in der Mitte der Grenze
 await LUFTBILD.bild({ ort, kasten, mProPx }); // dasselbe ohne Karte, auch im 3D-Garten; LUFTBILD.quelle(land, ort) → Eintrag für paket.quellen, LUFTBILD.name(q) → „Luftbild Mai 2024 © …“
 await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grundstück: [r, g, b, 0 … 255 wie stark es dort zählt]
@@ -28,6 +31,8 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
+| `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
+| `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
 | `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
@@ -35,6 +40,31 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
 | `welt/luftbild_rein.js` | `LUFTREIN`: Dunst heraus (`dunst`), **Winterfotos werden Sommer** (`winter`, `sommer`): Berlin, Niedersachsen und andere fliegen im März, der Rasen ist dann Stroh, der Waldboden braun. Was wächst, wirft wenig Blau zurück, Stein so viel wie vom Rest (gemessen an neun Ländern): das eine wird grün, das andere bleibt. Eine trockene Wiese im Juni bleibt Stroh, nur eben grün genug, um als Wiese zu gelten. `stein` sagt `welt/wuchs.js`, wo keine Blumen stehen. Der Quellenvermerk nennt „Farben angepasst“ (verlangen CC BY und dl-de/by). „Vergleichen: Luftbild“ zeigt das Foto unverändert |
 | `welt/luftbild_rein.js` | `LUFTREIN`: rein; welches Stück, was darüber gezeichnet wird, wie hell das Foto sein soll, wo es zählt |
+
+## Vorauswahl: welche Flurstücke gehören zu einer Adresse?
+
+Der Reihe nach, das Sicherste zuerst (`VORWAHL.waehle`):
+
+1. **Kataster:** Das Flurstück nennt die Adresse selbst (`lagebeztxt`, höchstens 80 m vom Punkt). Nennen mehrere sie und hängen sie zusammen, werden alle gewählt.
+2. **Amtlicher Hauspunkt**, wo das Kataster keine Adressen nennt. In BW und HB kommen Flurstücke derselben Buchung dazu (höchstens sechs, sonst ist es eine Stadt mit ihren Plätzen).
+3. **Punkt aus OpenStreetMap:** nur eine Vermutung, und so steht es auch da (gelb).
+
+Straßen, Wege und Gewässer (`tntxt`) werden nie vorgewählt, auch nichts, was so lang und schmal ist wie eine Straße (4πA/P² unter 0,12; Fund des Nutzertests an der „Ackerwand“ in Weimar). Kennt OpenStreetMap nur die Straße, führt der amtliche Punkt zum Haus.
+
+**Gemessen** am 28.12.2026 in 27 Wohnvierteln (je 460 × 460 m, nur gezählt, nichts aufgehoben):
+
+- Bis dahin lag die Vorauswahl bei 1.600 von 1.722 Adressen richtig (93 %, sechs Länder); 59 trafen ein anderes Flurstück, 63 Hausnummern fehlten in OpenStreetMap (in SH und HB jede achte bis neunte).
+- Das Kataster nennt die Adresse in BB, MV, NI, RP, SL, SN, TH, nach dem Schema auch in HE, HH, NW, ST. Der amtliche Punkt liegt (gezählt ohne RP) bei 1.756 von 1.757 Adressen auf einem der genannten Flurstücke. BW, HB, BE, SH nennen keine Adressen, BY hat nur das Kartenbild.
+- Jede 15. Adresse hat mehrere Flurstücke (174 von 2.611), in MV jede fünfte; 160 davon hängen zusammen.
+- **Nachbarn ohne Hausnummer gehören fast nie dazu** (9 von 452, die beste Regel aus Form und Nutzung kommt auf 3 %). Darum wird nichts dazugeraten und nichts vorgeschlagen.
+
+**Stimmt die amtliche Karte?** Eingetragene Fläche gegen Fläche der Karte (5.600 Flurstücke): in der Mitte 0,1 % auseinander. Mehr als 2 % und 10 m² sind es bei 10 bis 12 % in TH, SL und SN, sonst bei 1 bis 3 %. Dort ist die Karte alt oder ungenau, und die Tafel sagt es (`GRENZE.abweichung`).
+
+**Fallen bei Adressen:** „79/81“ sind zwei Häuser, „12/1“ ist eines (BW). „Marktplatz (Stgt)“: Städte mit zwei gleichen Straßen schreiben den Bezirk dahinter. MV und NW kürzen „str.“. OpenStreetMap schreibt „79-81“, das Amt zwei Punkte. Umbenannte Plätze findet die Suche unter dem alten Namen und nennt den neuen.
+
+### Was nicht gespeichert wird
+
+Adresstext, Nutzung und Buchungskennzeichen der Flurstücke werden nur im Speicher der Seite verglichen. Sie kommen nicht in die gemerkte Grenze, nicht ins Paket, in keinen Link und kein Protokoll; gemerkt werden Nummer, Gemarkung und Fläche. Das Buchungskennzeichen nennt niemanden, es sagt nur „gleicher Eintrag“. Dienste mit Eigentümerdaten werden nie gefragt (SH und ST bieten welche an).
 
 ## Was die Dienste antworten
 
@@ -60,8 +90,7 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
 - **Esri World Imagery ist absichtlich nicht dabei:** Die [Kurzfassung der Bedingungen](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) verlangt Esri-Software oder ein Abo; eine Erlaubnis zum Abzeichnen eigener Grenzen fand sich nicht. Den vollen Vertrag hat niemand gelesen.
 - Lizenznamen in MV und TH (CC BY 4.0 oder dl-de/by-2-0) und HE nennen verschiedene Quellen verschieden. Vor einer Werbung für den Planer noch einmal bei den Ländern nachlesen.
-- Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde, Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
-- Datenschutz: Adressfelder (`lagebeztxt`) und Buchungsangaben der Flurstücke werden nie gelesen; in Schleswig-Holstein nie den Dienst mit Eigentümerdaten nehmen.
+- Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde (kommt nichts an, ein zweiter Versuch), Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
 
 ## Fallen
 

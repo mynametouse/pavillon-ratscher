@@ -7,6 +7,7 @@ import { GRUNDGEO } from '../src/grund/grund_geo.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { KARTE } from '../src/grund/karte/karte.js';
+import { ADRESSE } from '../src/grund/karte/adresse.js';
 import { LAND } from '../src/grund/karte/laender.js';
 import { LUFTBILD } from '../src/grund/karte/luftbild.js';
 import { SUCHE } from '../src/grund/karte/suche.js';
@@ -84,7 +85,8 @@ const sag = (wo, text, rot) => {
   wo.textContent = text || '';
   wo.classList.toggle('rot', !!rot);
 };
-let suchLauf = 0;
+let suchLauf = 0,
+  gefunden = []; // what the list shows
 async function suche() {
   const q = feld.value.trim(),
     lauf = ++suchLauf;
@@ -98,14 +100,16 @@ async function suche() {
     if (lauf !== suchLauf) return;
     if (!L.length) return sag(sucheSagt, T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
     if (L[0].art !== 'koordinaten') karte.quelle('suche', [SUCHE.QUELLE]);
+    gefunden = L;
     treffer.hidden = false;
     treffer.replaceChildren(
+      el('li', { class: 'oder' }, T('Oder war dieser Ort gemeint?')),
       ...L.map(
         t =>
-        el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
+        el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget, q) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
       )
     );
-    hin(L[0], treffer.querySelector('button'));
+    hin(L[0], treffer.querySelector('button'), q);
   } catch (e) {
     if (lauf === suchLauf) sag(sucheSagt, e.message);
   } finally {
@@ -115,41 +119,59 @@ async function suche() {
     }
   }
 }
-function hin(t, knopf) {
+let hinLauf = 0;
+async function hin(t, knopf, getippt = '') {
+  const lauf = ++hinLauf;
+  grenze.nimmAdresse(null); // (what the search before was still waiting for)
+  sag(sucheSagt, '');
   treffer.querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current'));
   if (knopf) knopf.setAttribute('aria-current', 'true');
+  // the others stay on offer while the choice is only the planner's (neuZwei); not the shop in the same house
+  const hier = q =>
+    Math.hypot(...GRUNDGEO.meter(t, q.lon, q.lat)) < (q.strasse === t.strasse && q.nr === t.nr ? 150 : 25);
+  if (knopf)
+    treffer.querySelectorAll('li:not(.oder)').forEach((li, i) => li.classList.toggle('hier', hier(gefunden[i])));
   S.ort = t.ort || '';
   S.bundesland = t.bundesland;
   if (!LAND.bei(t.lon, t.lat, 1).length) sag(sucheSagt, T('Dieser Ort liegt nicht in Deutschland. Luftbild und Grenzen gibt es hier noch nicht.')); // prettier-ignore
   if (karte.modus() === 'karte') karte.modus('luftbild');
-  karte.nadel(t.zoom >= NAH ? [t.lon, t.lat] : null); // (a village needs none)
-  karte.zeige(t.lon, t.lat, t.zoom).then(() => {
-    if (S.schritt > 2) return;
-    zeig(karte.ort().zoom >= NAH ? 2 : 1);
-    // an address with its house number lies on its parcel: that one is taken as a first guess, one click takes it away again
-    if (!t.haus || !FLUR.LAND[t.bundesland] || grenze.art() !== 'klick' || !unberuehrt()) return;
-    if (grenze.stand().P.length) grenze.leere();
-    geraten = [t.lon, t.lat];
-    ganz = true;
-    grenze.nimm(...geraten);
-  });
+  // a house number: the surveying office has a point of its own for it (adresse.js). Where OpenStreetMap knows only the street, that one leads to the house
+  const nr = FLUR.LAND[t.bundesland] ? ADRESSE.gemeint(t.nr, ADRESSE.getippt(getippt, t.strasse)) : '',
+    punkt = nr ? ADRESSE.finde({ lon: t.lon, lat: t.lat, strasse: t.strasse, nr, weit: t.haus ? 250 : 1200 }) : null,
+    bis = ms => Promise.race([punkt, new Promise(ok => setTimeout(ok, ms))]);
+  let amt = nr && !t.haus ? await bis(4000) : null;
+  if (lauf !== hinLauf) return;
+  const [ort, zoom] = amt ? [[amt.lon, amt.lat], 19] : [[t.lon, t.lat], t.zoom];
+  karte.nadel(zoom >= NAH ? ort : null); // (a village needs none)
+  if (nr && (amt || t.haus)) grenze.holeUm(...ort); // (on the way there already)
+  await karte.zeige(...ort, zoom);
+  if (lauf !== hinLauf || S.schritt > 2) return;
+  zeig(karte.ort().zoom >= NAH ? 2 : 1);
+  if (!nr) return;
+  if (t.haus) amt = await bis(4000);
+  if (lauf !== hinLauf || S.schritt !== 2 || grenze.art() !== 'klick' || !unberuehrt() || grenze.stand().wartet) return;
+  if (!amt && !t.haus) return sag(sucheSagt, T('Die Hausnummer {nr} finde ich nicht, nur die Straße. Such dein Haus auf dem Bild und klick es an.', { nr })); // prettier-ignore
+  // the parcels of the address are taken as a first guess, one click takes each away again
+  if (grenze.stand().P.length) grenze.leere();
+  geraten = amt ? [amt.lon, amt.lat] : ort;
+  karte.nadel(geraten);
+  grenze.nimmAdresse({ lon: geraten[0], lat: geraten[1], strasse: t.strasse, nr, amtlich: !!amt });
 }
 // no border yet, or only the one that was guessed from an address: the next address may guess anew
-let geraten = null,
-  ganz = false; // the guess is on its way: when it is there, all of it is shown
+let geraten = null; // the place of a guess that is on its way: when it is there, all of it is shown
 function unberuehrt() {
-  const { P, S: teile, hand } = grenze.stand();
-  if (!P.length) return true;
-  const b = geraten && sammler.bei(...geraten);
-  return !!b && !hand && teile.length === 1 && teile[0].id === b.f.id;
+  const g = grenze.stand();
+  return !g.P.length || !!g.adresse;
 }
 
-// a parcel larger than the picture (a castle's garden): step back until its whole border is seen, never nearer
-function ganzImBild() {
+// a parcel larger than the picture (a castle's garden): step back until its whole border is seen, never nearer; not when the person has moved on to another place
+function ganzImBild(ort) {
   const [w, s, o, n] = grenze.kasten(),
     [x0, y0] = karte.aufBild([w, n]),
     [x1, y1] = karte.aufBild([o, s]),
+    [x, y] = karte.aufBild(ort),
     r = karte.el.getBoundingClientRect();
+  if (x < 0 || y < 0 || x > r.width || y > r.height) return;
   if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20)
     karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
@@ -201,7 +223,7 @@ function schritt2() {
     meldung = el('p', { class: 'meldung', hidden: true, role: 'status' }),
     flaeche = el('dd', {}),
     umfang = el('dd', {}),
-    amtlich = el('p', { class: 'leise' }),
+    herkunft = el('p', { class: 'herkunft' }),
     masse = el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), flaeche), el('div', {}, el('dt', {}, T('Umfang')), umfang)), // prettier-ignore
     stuecke = el('ul', { class: 'stuecke' }),
     knopf = (text, tu) => el('button', { type: 'button', onclick: tu }, text),
@@ -220,7 +242,7 @@ function schritt2() {
     satz,
     meldung,
     masse,
-    amtlich,
+    herkunft,
     stuecke,
     el('div', { class: 'werkzeug' }, K.zurueck, K.vor, K.punkt, K.neu)
   );
@@ -231,7 +253,7 @@ function schritt2() {
     clearTimeout(weg);
     weg = setTimeout(() => sag(meldung, ''), 9000);
   };
-  zwei = { satz, meldung, flaeche, umfang, amtlich, masse, stuecke, K, weiter, vorS: null };
+  zwei = { satz, meldung, flaeche, umfang, herkunft, masse, stuecke, K, weiter, vorS: null };
   neuZwei();
 }
 function neuZwei() {
@@ -248,7 +270,7 @@ function neuZwei() {
   let s;
   if (g.kreuzt) s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
   else if (g.zu)
-    s = g.art === 'klick' ? T('Gehört noch ein Flurstück dazu? Klick es an. Ein zweiter Klick nimmt es wieder weg. Punkte und Seiten der Grenze lassen sich ziehen.') : T('Zieh Punkte oder Seiten, bis alles passt. Das Plus auf einer Seite setzt einen neuen Punkt, ein Rechtsklick löscht einen.'); // prettier-ignore
+    s = g.art === 'klick' ? T('Gehört noch etwas dazu? Klick es an, ein zweiter Klick nimmt es wieder weg. Punkte und Seiten kannst du ziehen.') : T('Zieh Punkte oder Seiten, bis alles passt. Das Plus auf einer Seite setzt einen neuen Punkt, ein Rechtsklick löscht einen.'); // prettier-ignore
   else if (g.wartet) s = bild ? T('Die Grenze wird abgelesen …') : T('Das Flurstück wird geholt …');
   else if (g.art === 'klick') {
     if (stumm)
@@ -263,13 +285,21 @@ function neuZwei() {
   else if (g.P.length < 3) s = T('Weiter mit der nächsten Ecke. Ab der dritten kannst du die Grenze schließen.');
   else s = T('Weiter bis zur letzten Ecke. Ein Klick auf den ersten Punkt schließt die Grenze, Enter auch.');
   if (zwei.satz.textContent !== s) zwei.satz.textContent = s;
-  treffer.hidden = g.P.length > 0; // (found: the room is needed for the numbers)
-  zwei.masse.hidden = zwei.amtlich.hidden = !g.P.length;
+  // (found: the room is needed for the numbers; only other places of that name stay, until the person has made this one theirs)
+  treffer.hidden = g.P.length > 0 && !(g.adresse && treffer.querySelector('li:not(.hier, .oder)'));
+  treffer.classList.toggle('knapp', g.P.length > 0);
+  zwei.masse.hidden = !g.P.length;
   zwei.masse.style.display = g.P.length ? '' : 'none';
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));
   zwei.umfang.replaceChildren(zahl(g.umfang), el('small', {}, ' m'));
-  const summe = g.S.length && g.S.every(q => q.flaeche) ? g.S.reduce((a, q) => a + q.flaeche, 0) : 0;
-  zwei.amtlich.textContent = g.hand ? '' : summe ? T('Amtlich eingetragen: {f} m²', { f: summe }) : g.S.some(q => q.gelesen) ? T('Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.') : ''; // prettier-ignore
+  // what kind of border it is, and how sure the choice
+  const h = GRENZE.worte(g);
+  zwei.herkunft.hidden = !h;
+  if (h) {
+    zwei.herkunft.dataset.art = h.achtung ? 'achtung' : h.art;
+    // (each sentence by itself: the English page translates them one by one)
+    zwei.herkunft.replaceChildren(el('b', {}, h.titel), ...h.saetze.flatMap(t => [' ', el('span', {}, t.replace(/(\d) m²/g, '$1\u00a0m²'))])); // prettier-ignore
+  }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
     const weg = T('Dieses Flurstück gehört nicht dazu');
@@ -363,9 +393,10 @@ function speichere() {
 // ---------------- everything together ----------------
 grenze.hoer(() => {
   neuZwei();
-  if (ganz && grenze.stand().P.length) {
-    ganz = false;
-    if (unberuehrt()) ganzImBild();
+  if (geraten && grenze.stand().P.length) {
+    const ort = geraten;
+    geraten = null;
+    if (unberuehrt()) ganzImBild(ort);
   }
   if (grenze.stand().P.length) karte.nadel(null);
   const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore

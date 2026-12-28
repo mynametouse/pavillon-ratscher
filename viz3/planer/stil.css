@@ -56,6 +56,14 @@ p { margin: 0 0 10px }
 .treffer [aria-current] { background: #dfe8d2 }
 .treffer b { display: block; font-weight: 600 }
 .treffer small { display: block; color: var(--leise); font-size: 13px; line-height: 1.35 }
+/* a border is there: the other places of that name, a line each */
+.treffer:not(.knapp) .oder { display: none }
+.treffer .oder { padding: 0 10px; color: var(--leise); font-size: 13px }
+.treffer.knapp { max-height: 84px; overflow: auto }
+.treffer.knapp .hier { display: none }
+.treffer.knapp button { padding: 4px 10px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.treffer.knapp :is(b, small) { display: inline }
+.treffer.knapp small::before { content: " · " }
 .meldung { margin: 10px 0 0; padding: 9px 12px; border-left: 4px solid #e2a21d; background: #fff4d6; border-radius: 6px; font-size: 14px }
 .meldung[hidden] { display: none }
 .meldung.rot { border-color: var(--rot); background: #fbe6e2 }
@@ -71,13 +79,17 @@ p { margin: 0 0 10px }
 .masse dt { color: var(--leise); font-size: 13px }
 .masse dd { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap }
 .masse dd small { font-size: 16px; font-weight: 500; letter-spacing: 0 }
-.masse + .leise { margin-top: -2px }
+.herkunft { margin: 0 0 8px; padding: 7px 12px; border-left: 4px solid #6f9a58; background: #eaf1df; border-radius: 6px; font-size: 13.5px; line-height: 1.4 }
+.herkunft[hidden] { display: none }
+.herkunft:is([data-art=geaendert], [data-art=gezeichnet]) { border-color: var(--rand); background: var(--grund) }
+.herkunft[data-art=achtung] { border-color: #e2a21d; background: #fff4d6 }
 .stuecke { list-style: none; margin: 0 0 10px; padding: 0 }
 .stuecke li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px }
 .stuecke span { flex: 1 }
 .stuecke button { border: 0; background: none; width: 28px; height: 28px; border-radius: 6px; font-size: 17px; line-height: 1; color: var(--leise) }
 .stuecke button:hover { background: var(--platte); color: var(--rot) }
-.werkzeug { display: flex; flex-wrap: wrap; gap: 6px }
+/* (one step back is always in sight: the list runs away below it) */
+.werkzeug { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; bottom: -16px; margin: 0 -20px -16px; padding: 8px 20px 16px; background: var(--papier) }
 .werkzeug button { border: 1px solid var(--linie); background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 13px }
 .werkzeug button:hover:not(:disabled) { border-color: var(--tinte) }
 .werkzeug button:disabled { opacity: .42; cursor: default }
