@@ -150,6 +150,8 @@ with lib.browser() as b:
         W = Z['kam'][k]; steps(3); E('GAME.shot()')
         if 'ecken' not in Z:
             L = J(f"TB.ecken({json.dumps(W)}, 4 / 3)"); print('corners', len(L), 'rays', J("GGTBBLICK.S.n"), flush=True)
+            # (only what all three photos show: they are taken from slightly other places, and one corner stood at the very edge of the first)
+            da = lambda K, e: (lambda q: 0.03 < q[0] < 0.97 and 0.03 < q[1] < 0.97)(J(f"GGTBKAM.bild({json.dumps(K)}, 4 / 3, {json.dumps(e['p'])})")); L = [e for e in L if all(da(K, e) for K in Z['kam'])]; print('in all three photos', len(L), flush=True)
             best = max(((a, c) for a in L for c in L), key=lambda z: math.hypot((z[0]['u'] - z[1]['u']) * 4 / 3, z[0]['v'] - z[1]['v']) - 0.01 * abs(z[0]['t'] - z[1]['t']))
             Z['ecken'] = [best[0]['p'], best[1]['p']]; Z['alleEcken'] = L; ck('corners of today’s things to hold on to', len(L) >= 4 and math.hypot((best[0]['u'] - best[1]['u']) * 4 / 3, best[0]['v'] - best[1]['v']) > 0.3, json.dumps(best)[:300])
         if stueck:

@@ -114,9 +114,11 @@ Das meiste steckt im gemeinsamen Programm. Diese Stellen sieht man auch unter de
 | Preise und Gewichte | fehlende ergänzt (Erden, Kiese, Stufen, Geländer, Stauden in Mauerfugen), „nur Arbeit“ statt „0 €“, „Preis je nach Hang“ bei Mauern |
 | Bautagebuch, Foto-Standpunkt | passen in Fenster unter 700 px Breite |
 | Nach dem Hinstellen | die Bibliothek ist nach kurzer Zeit wieder da, auch wenn sich die Maus weiter bewegt (`gg_nur.js`) |
-| Küche | Gerichte für die elf neuen Erntesorten |
+| Küche | „Guter-Heinrich-Salat“ statt „Guter Heinrichsalat“; die Gerichte für die neuen Erntesorten sind die aus V56 |
 
 Neu ist auch ein Zeichenprogramm: die Netze (Bild und durchsichtig ohne `alphaTest`). Es muss vor dem Livegang einmal durch die Windows-Prüfung (`grafik.md`).
+
+Drei ältere Prüfungen kannten den neuen Stand nicht und sind angepasst: `garten_ideen_regal` (das Regal zeigt den leeren Garten gleich), `gartenbau` (sieben statt sechs fertige Gruppen, mit dem Carport) und `natur_tagebuch` (eine der beiden Ecken lag knapp neben dem dritten Foto; das war auf dem Stand davor schon so).
 
 ## Gesehen, noch offen
 
