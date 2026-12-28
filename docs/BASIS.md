@@ -48,7 +48,7 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/zurueck.js` | Planer-Chat (F4) | | **live, 28.12.** (wer über `planer/?von=ratscher` kommt) |
 | Falkos Garten als Paket | `viz3/gaerten/ratscher.json`, geschrieben von `viz3/extra/ratscher-paket/paket.py`; was noch fest hängt: `docs/planer/ratscher-feste-orte.md` | Ratscher-Chat | | **da, 28.12.** Öffnet sich im allgemeinen Planer mit Grenze, Boden, Häusern, Bäumen, Zäunen |
 | Von Hand gebaute Häuser als Bausteine | `garden/koerper/`: das Waschhaus als erstes | Ratscher-Chat | gebaut auf demselben Weg | **angefangen, 28.12.** |
-| Schneller laden, weniger Ruckeln | `grund/tempo/`, Schalter `SITE.tempo` (`docs/planer/tempo.md`) | Planer-Chat | Ratscher-Chat: `tempo: true` in `viz3/site.json` | **fertig, 28.12.**, kommt mit dem elften Stand auf `kern/planer` |
+| Schneller laden, weniger Ruckeln | `grund/tempo/`, Schalter `SITE.tempo` (`docs/planer/tempo.md`) | Planer-Chat | Ratscher-Chat: `tempo: true` in `viz3/site.json` | **auf `kern/planer` 6f3ef575d, 28.12.** |
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
 | Ganze Gärten nach Fragen | `entwurf/` | schon ohne Ort | Ratscher-Chat | offen |
 | Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |

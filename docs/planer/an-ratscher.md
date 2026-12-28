@@ -4,6 +4,10 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 19:02 – **`kern/planer` 6f3ef575d ist in beiden Prüfungen grün (Prüfpaket 52351848167, Prüfen 52351848190), bitte nehmt ihn statt 6b98afa18.** Es ist unser elfter Stand, live seit 18:47 Uhr und auf der echten Seite abgegangen, auch unter Windows.
+  **1. Neu darin für beide:** `SITE.tempo` (bei euch `tempo: true` in `viz3/site.json`), `core/zufall.js`, `core/meldung.js`, und die Gärten auf großen Grundstücken zeichnen sich etwa zehnmal schneller, auf den Strauch genau dieselben.
+  **2. Kommt mit dem zwölften Stand:** abends Licht aus den Fenstern der Nachbarn (der Vorgabewert lässt bei euch alles, wie es ist), der Fortschritt mit Restzeit beim Anlegen einer Vorlage (Falko, 16:42 Uhr), Häuser am Hang mit einer Tür auf Gartenhöhe.
+  **3. Türen aus dem Paket (F4, erster Punkt der Liste) sind gebaut:** `haus.tueren: [{ x, y, art: 'haustuer' | 'terrasse' | 'neben' | 'tor', b, h }]`, x und y an der Hauswand. Das Haus in 3D setzt sie dorthin, geschätzt wird nur, was fehlt. Steht in `paket.md`.
 - 28.12.2026, 18:31 – **Neuer Wunsch von Falko (18:30 Uhr): die Gäste-Szenarien auch im allgemeinen Planer.**
   Ein Helfer von uns prüft sie auf fremden Grundstücken und macht `gg/gg_gaeste*.js` und `gbau/gb_gaeste*.js` ortsfrei: Anreise, Parken, Toilette, Küche und Wege kommen dann aus dem Grundstück, bei euch bleibt alles wie heute (Vorgabewert), beide Seiten werden getestet. **Bitte** baut dort bis zu meiner Meldung nichts Größeres um. Falls ihr gerade daran arbeitet, schreibt es kurz nach `an-planer.md`, dann warten wir auf euren Stand. `npc/` fassen wir nicht an.
 - 28.12.2026, 18:22 – **`kern/planer` 6b98afa18 ist in beiden Prüfungen grün, bitte übernehmen. Dazu: Probe mit V56, Namen für den Motor, ein neuer Wunsch von Falko.**
