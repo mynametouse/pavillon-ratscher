@@ -245,14 +245,26 @@ export const AENDERN = (() => {
   }
 
   // ---------------- to be kept ----------------
+  // Doors that are only guessed (karte/tueren.js: geschaetzt) are guessed anew each time the map looks at a house, by its rough roof. Where nobody has touched the doors of a house they
+  // stay as the garden knows them, or a terrace door somebody has laid a path to would jump to another wall
+  const gesetzt = d => (d.tueren || []).filter(t => !t.geschaetzt),
+    ohneGeratene = ({ tueren, ...d }) => (gesetzt({ tueren }).length ? { ...d, tueren: gesetzt({ tueren }) } : d),
+    text = L => JSON.stringify(L.map(ohneGeratene));
+  const tuerenWieVorher = (alt, L) =>
+    L.map(d => {
+      const a = d.tueren && alt.find(q => q.id === d.id);
+      if (!a || JSON.stringify([a.grundriss, gesetzt(a)]) !== JSON.stringify([d.grundriss, gesetzt(d)])) return d;
+      const { tueren, ...q } = d;
+      return a.tueren ? { ...q, tueren: a.tueren } : q;
+    });
   function fertig(alt, neu) {
-    const p = { ...neu, id: alt.id },
+    const p = { ...neu, id: alt.id, bestand: tuerenWieVorher(alt.bestand, neu.bestand) },
       e = umgeschrieben(alt, neu, alt.entwurf);
     if (e) p.entwurf = e;
     else delete p.entwurf;
     return p;
   }
-  const anders = (a, b) => !gleich(a.grenze, b.grenze) || JSON.stringify(a.bestand) !== JSON.stringify(b.bestand);
+  const anders = (a, b) => !gleich(a.grenze, b.grenze) || text(a.bestand) !== text(b.bestand);
   function bodenReicht({ grenze, gelaende: g }) {
     if (!g) return false;
     const [x0, x1, y0, y1] = kasten(grenze);

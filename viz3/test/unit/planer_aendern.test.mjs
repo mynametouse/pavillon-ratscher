@@ -167,3 +167,24 @@ test('does the measured ground reach? Is it another property altogether? Is ther
   assert.ok(!GRUND.erfunden(p));
   for (const b of ['eben', 'hang', 'l-form']) assert.ok(GRUND.erfunden(JSON.parse(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url)))), b); // prettier-ignore
 });
+
+test('doors: one somebody has set goes with its house; guessed ones stay as the garden knows them, though the map has guessed anew', () => {
+  const W = { x: 0, y: 4, art: 'terrasse' },
+    H = HAUS(-5, 4, 9, 8, { id: 'haus1', funktion: 'wohnhaus', quelle: 'basemap', sicher: 1 }),
+    mit = tueren => ({ ...garten(), bestand: [tueren ? { ...H, tueren } : H] }),
+    neu = [{ ...W, x: 3, geschaetzt: true }];
+  // an older garden knows no doors: the 3D house goes on guessing them as it did
+  const a = AENDERN.fertig(mit(), mit(neu));
+  assert.ok(!('tueren' in a.bestand[0]) && !AENDERN.anders(mit(), mit(neu)));
+  // the guess kept the first time stays, whatever the map guesses today
+  const alt = mit([{ ...W, geschaetzt: true }]);
+  assert.deepEqual(AENDERN.fertig(alt, mit(neu)).bestand[0].tueren, [{ ...W, geschaetzt: true }]);
+  assert.ok(!AENDERN.anders(alt, mit(neu)));
+  // somebody has pulled the door: that counts, and what was guessed besides it is the guess of today
+  const gezogen = mit([{ ...W, x: 2 }, { x: -5, y: 8, art: 'haustuer', geschaetzt: true }]);
+  assert.deepEqual(AENDERN.fertig(alt, gezogen).bestand[0].tueren, gezogen.bestand[0].tueren);
+  assert.ok(AENDERN.anders(alt, gezogen));
+  // the house stands elsewhere now: the guess goes by the new place
+  const fort = { ...mit(neu), bestand: [{ ...H, ...HAUS(-9, 4, 9, 8), tueren: neu }] };
+  assert.deepEqual(AENDERN.fertig(alt, fort).bestand[0].tueren, neu);
+});

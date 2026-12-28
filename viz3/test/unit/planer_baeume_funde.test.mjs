@@ -268,6 +268,35 @@ test('a house no map knows yet: its usual size, along the border however far tha
   assert.deepEqual(F.ARTEN.funktion.map(a => a[0]).sort(), Object.keys(F.BAU).sort());
 });
 
+test('the doors of a house drawn by hand: they stay on their walls when it gets other measures, is turned or pulled at a corner, and are guessed anew when it becomes a garage', () => {
+  const Z = F.neu(paket({ bestand: [] })),
+    id = Z.setze(F.gebaeude('wohnhaus', 0, 0, 10, 8, 30)),
+    // how far along which wall each door is
+    wo = d => d.tueren.map(t => {
+      const P = d.grundriss,
+        L = P.map((a, i) => {
+          const b = P[(i + 1) % 4],
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+            u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+            q = [t.x - a[0], t.y - a[1]];
+          return { i, k: (q[0] * u[0] + q[1] * u[1]) / l, ab: Math.abs(q[0] * u[1] - q[1] * u[0]) };
+        }).sort((x, y) => x.ab - y.ab);
+      return [t.art, L[0].i, Math.round(L[0].k * 20) / 20, L[0].ab < 0.03];
+    }); // prettier-ignore
+  const P = Z.ding(id).grundriss,
+    an = (i, k) => ({ x: P[i][0] + (P[(i + 1) % 4][0] - P[i][0]) * k, y: P[i][1] + (P[(i + 1) % 4][1] - P[i][1]) * k });
+  Z.tueren(id, [{ ...an(0, 0.3), art: 'terrasse' }, { ...an(2, 0.5), art: 'haustuer' }]);
+  const soll = [['terrasse', 0, 0.3, true], ['haustuer', 2, 0.5, true]], // prettier-ignore
+    d = Z.ding(id);
+  assert.deepEqual(wo(d), soll);
+  for (const [was, q] of Object.entries({ masse: F.mitMassen(d, 13, 7), gedreht: F.gedreht(d, 70), ecke: F.mitEcke(d, 2, [9, 9]), verschoben: F.verschoben(d, 3, -4) })) // prettier-ignore
+    assert.deepEqual(wo(q), soll, was);
+  Z.aendere(id, { dach: 'walm' });
+  assert.equal(Z.ding(id).tueren.length, 2);
+  Z.aendere(id, { funktion: 'garage' });
+  assert.ok(!('tueren' in Z.ding(id)));
+});
+
 test('what the photo shows where the new house stands is not there; it is again when the house moves on; a shed may stand below a crown', () => {
   const Z = F.neu(paket({ bestand: [] })),
     orte = (Y = Z) => von(Y, 'baum').map(d => [d.x, d.y].join()).sort(); // prettier-ignore

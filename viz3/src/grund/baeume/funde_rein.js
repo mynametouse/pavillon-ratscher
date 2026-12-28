@@ -586,6 +586,8 @@ export const FUNDEREIN = (() => {
       if (d.typ === 'haus') {
         // eaves and ridge stay in order; a roof somebody has corrected is no longer the measured one
         if (BAU[werte.funktion]) Object.assign(d, alsArt(werte.funktion, Math.min(...masse(d))));
+        // (a garage has other doors than the house it was a moment ago: they are guessed anew)
+        if (werte.funktion && werte.funktion !== a.funktion) delete d.tueren;
         if ('traufe' in werte && d.first < d.traufe) d.first = d.traufe;
         if ('first' in werte && d.traufe > d.first) d.traufe = d.first;
         if (d.dach === 'flach' && 'dach' in werte && d.traufe) d.first = d.traufe;
