@@ -50,6 +50,27 @@ test('closed with a tap: it is read, the next notice comes at once', () => {
   assert.equal(steht(), 'Kopiert');
 });
 
+test('what takes a while has a line of its own: a notice stands beside it and is not pushed away', () => {
+  leer();
+  const L = [],
+    d = globalThis.document,
+    setze = o => Object.assign(o, { setProperty: (k, v) => (o[k] = v), setAttribute: (k, v) => (o[k] = v) });
+  t.before = e => L.push(e);
+  globalThis.document = { ...d, createElement: () => Object.assign(setze({}), { style: setze({}) }) };
+  MELDUNG.fort(); // (nothing is under way: nothing to end)
+  assert.equal(L.length, 0);
+  MELDUNG.fort('Der Garten entsteht … noch etwa 5 Sekunden', 0.25);
+  MELDUNG.zeig('Nichts wird aufgehoben', 9000, true);
+  MELDUNG.fort('Der Garten entsteht … noch etwa 4 Sekunden', 0.4);
+  const f = L[0];
+  assert.deepEqual([L.length, f.hidden, f.textContent], [1, false, 'Der Garten entsteht … noch etwa 4 Sekunden']);
+  assert.deepEqual([f.style['--fort'], f['aria-valuenow']], [0.4, 40]);
+  MELDUNG.fort();
+  assert.equal(f.hidden, true);
+  assert.equal(steht(), 'Nichts wird aufgehoben');
+  globalThis.document = d;
+});
+
 test('a page without the notice’s place is no mistake', () => {
   const d = globalThis.document;
   globalThis.document = { getElementById: () => null };

@@ -48,22 +48,23 @@ export function ideenOrt(p, S = ortVon(p)) {
           .filter(w => w.umriss)
           .map(w => w.umriss),
       ],
-      t = Array.isArray(d.tueren) && d.tueren.length ? null : tuerVon(h.foot, bd, andere);
-    for (const q of d.tueren || [])
-      if (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.az)) {
-        const a = (q.az * Math.PI) / 180;
-        doors.push({
-          key: h.key,
-          name: h.name,
-          x: r2(q.x),
-          y: r2(q.y),
-          ax: r2(q.x + Math.sin(a) * 1.3),
-          ay: r2(q.y + Math.cos(a) * 1.3),
-          az: r2(q.az),
-          art: q.art || 'tuer',
-          ...(Number.isFinite(q.z) ? { z: r2(q.z) } : null),
-        });
-      }
+      // (as the house was built; one somebody has only set, or says is not there, knows no wall yet)
+      T = (d.tueren || []).filter(q => !q.weg && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.az)),
+      t = T.length || (d.tueren || []).some(q => q.weg && q.art === 'terrasse') ? null : tuerVon(h.foot, bd, andere); // prettier-ignore
+    for (const q of T) {
+      const a = (q.az * Math.PI) / 180;
+      doors.push({
+        key: h.key,
+        name: h.name,
+        x: r2(q.x),
+        y: r2(q.y),
+        ax: r2(q.x + Math.sin(a) * (q.weit || 1.3)),
+        ay: r2(q.y + Math.cos(a) * (q.weit || 1.3)),
+        az: r2(q.az),
+        art: q.art || 'tuer',
+        ...(Number.isFinite(q.z) ? { z: r2(q.z) } : null),
+      });
+    }
     if (t) {
       const az = r2(((Math.atan2(t.ax - t.x, t.ay - t.y) * 180) / Math.PI + 360) % 360);
       doors.push({ key: h.key, name: h.name, x: t.x, y: t.y, ax: t.ax, ay: t.ay, az, art: 'terrasse' });
@@ -140,6 +141,8 @@ export function ideenOrt(p, S = ortVon(p)) {
     // what the maps know, as the packet holds it (docs/planer/karte.md): where water stands after a cloudburst, and land under protection or that a river floods
     ...(((p.nass || {}).flaechen || []).length ? { nass: p.nass } : null),
     ...(((p.schutz || {}).gebiete || []).length ? { schutz: p.schutz } : null),
+    // … and whether it is a plot in a colony of allotments (gbau/gb_kleingarten.js)
+    ...(p.kleingarten ? { kleingarten: p.kleingarten } : null),
     // beside a field or a pasture some states ask for twice the distance
     ...(ORTSRECHT.feld(schritte([...bd, bd[0]], 3), p) ? { feld: true } : null),
   };

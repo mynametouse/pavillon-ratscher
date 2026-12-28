@@ -19,7 +19,7 @@ Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenz
 ## Aufbau
 
 - `viz3/src/grund/karte/kleingartenkarte.js` (`KLEINKARTE`): fragt basemap.de (Ebene `Siedlungsflaeche`, `klasse: 'Kleingarten'`), eine Kachel, 49 Stellen im Grundstück, die Hälfte muss in einer Anlage liegen. Namen gibt es bisher nur in Berlin. Die Antwort steht im Paket (`kleingarten: { name, stand, eigen }`), reist also in Dateien und Links mit; der 3D-Garten fragt nichts nach.
-- `viz3/src/gbau/gb_kleingarten.js` (`KLEINGARTEN`): die Regeln, rein. Falkos Garten hat kein Paket mit diesem Feld, dort sagt das Modul nichts.
+- `viz3/src/gbau/gb_kleingarten.js` (`KLEINGARTEN`): die Regeln, rein. Ob sie gelten, bekommt das Modul als Wert (`site.kleingarten`, `docs/BASIS.md` Regel 2): Der allgemeine Planer legt das Feld aus dem Paket in `SITE` (`grund_ort.js`) und in den Ort für die Entwürfe (`grund_ideen.js`). Falkos Garten hat es nicht, dort sagt das Modul nichts.
 - `viz3/src/grund/klima/ortsrecht.js`: in einer Anlage kennt es kein Bundesland; Genehmigung, Abstände und Hecken des Landes schweigen damit überall.
 - Prüfung: `viz3/test/unit/kleingarten.test.mjs` und in `planer_karte` (erfundene Kacheln, kein Netz).
 
@@ -32,4 +32,4 @@ Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenz
 ## Offen
 
 - Die Gartenordnungen selbst (Heckenhöhe, Baumarten, Pool, Abstände) sind je Verein und Land verschieden und nicht hinterlegt.
-- Der Entwurfs-Motor weiß es noch nicht: `GRUNDSTUECK.kleingarten` könnte ihm sagen, dass ein Drittel Beet sein soll und nur eine Laube bis 24 m² geht. Den Rat des Beraters kennt er als erlaubt (`GBIDEEN.ERLAUBT`), eine zu große Laube nimmt er heraus.
+- Der Entwurfs-Motor nutzt es noch nicht: `site.kleingarten` liegt schon in dem, was er bekommt, und könnte ihm sagen, dass ein Drittel Beet sein soll und nur eine Laube bis 24 m² geht. Den Rat des Beraters kennt er als erlaubt (`GBIDEEN.ERLAUBT`), eine zu große Laube nimmt er heraus.

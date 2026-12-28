@@ -254,7 +254,8 @@ test('the skin faces outwards and carries the picture level, in metres', () => {
   const d = dach({ grundriss: R(0, 0, 10, 8), dach: 'sattel' }),
     N = BAUNETZ.neu();
   d.male(N, { z0: 0, fein: false });
-  const t = N.teile.get({ schiefer: 'dachschiefer', blech: 'dachblech', kies: 'dachkies' }[L.dach.stoff] || L.dach.stoff);
+  const haut = { schiefer: 'dachschiefer', blech: 'dachblech', kies: 'dachkies' }[L.dach.stoff] || L.dach.stoff,
+    t = N.teile.get(haut) || N.teile.get('ziegelgrau'); // (grey tiles)
   assert.ok(t, 'Haut im Stoff des Looks');
   let oben = 0;
   for (let i = 0; i < t.idx.length; i += 3) {

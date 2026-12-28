@@ -1,7 +1,8 @@
 // ===================== bau3d: where a house has its windows and doors (WANDPLAN, pure) =====================
+// Doors that are known (tueren: [{ x, y, art: 'haustuer' | 'terrasse' | 'neben' | 'tor', b, h }], docs/planer/paket.md) stand where they are, everything else is a guess.
 // Invented, but as houses are: storeys from the height of the eaves, windows on one raster over all storeys, symmetrical on every wall, attic windows where the gable is wide
 // enough, the front door towards the street or the garden path, a French window to the terrace, a gate for a car, a cart or a lorry. Used by bau_wand.js.
-//   WANDPLAN.plan({ P, boden, z0, oben, traufe, look, paket, attika: how far the wall stands above a flat roof, hof: true round a courtyard }) → { W, O, haustuer: wall, garten: wall }
+//   WANDPLAN.plan({ P, boden, z0, oben, traufe, look, paket, attika: how far the wall stands above a flat roof, hof: true round a courtyard, tueren }) → { W, O, haustuer: wall, garten: wall, look }
 //     W: walls [{ i, a, b, l, d: along, n: outwards, oben(t, side), boden(t, d), gmin, hoch, spanne(z), L: its openings }]
 //     O: openings [{ wand, t0, t1, z0, z1, art: 'fenster' | 'keller' | 'tuer' | 'terrasse' | 'bretter' | 'tor' | 'luke', licht: lit in the evening, … }]
 //   WANDPLAN.absaetze({ kanten, flaechen, attika } (BAUDACH.neu), look, z0) → [W with windows, kante, unten]   the walls above a lower roof of the same house, where there is room for one
@@ -134,12 +135,74 @@ export const WANDPLAN = (() => {
     const s = n > 1 ? min((frei - b) / (n - 1), achse * 1.18) : 0;
     return Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * s);
   }
+  // A dwelling on a slope. Its ground floor lies clear of the ground on the upper side; where that falls by most of a storey along the house, nobody climbs out of the living room on
+  // a ladder: a storey lower there are rooms with a door into the garden (or to the street, if that runs below). No data says how high the floors of a house lie; this is how one
+  // builds there. → its look with eg (the ground floor), unten (the floors below it, the next one first) and a plinth that goes with them
+  const STOCK = [2.5, 2.9], // from floor to floor
+    TIEF = 1.9; // so far down steps lead from a door, not farther
+  function amHang(L, W, traufe) {
+    if (L.art !== 'wohnhaus') return L;
+    const G = W.filter(w => w.l > 2.4).map(w => max(w.boden(w.l / 2, 0), w.boden(w.l / 2, -0.6))),
+      hi = max(...G),
+      fall = hi - min(...G),
+      n = fall >= 1.6 ? max(1, floor((fall + 0.06) / STOCK[0])) : 0,
+      stock = n && max(STOCK[0], min(STOCK[1], (fall + 0.06) / n)),
+      eg = n ? max(hi + 0.12, hi - fall + 0.06 + stock * n) : max(L.eg, hi + 0.06),
+      sockel = h => ({ ...L.sockel, hoehe: h });
+    if (!(eg > L.eg) || traufe - eg < 2.2) return L; // (a bungalow has no room for two storeys)
+    if (!n) return { ...L, eg, sockel: sockel(eg) };
+    const unten = Array.from({ length: n }, (_, k) => eg - stock * (k + 1));
+    return { ...L, eg, unten, stock, sockel: sockel(L.sockel.stoff === 'stein' ? eg : unten[n - 1] + L.sockel.hoehe) };
+  }
+  // The steps from the ground up to a door: straight out of it, or – from a French window more than a few of them, they would lie across the terrace – along the wall, from a landing.
+  // → o.treppe { x0, x1 the landing along the wall, tief: how deep, seite: 1 | -1 along the wall, 0 straight out, n: steps, tritt, g: the ground where it ends }
+  //   o.fuss   { t: along the wall, weit: metres before it, z }   where one arrives
+  const HOCH = 0.18, // a step
+    TRITT = 0.29,
+    zahl = h => max(1, Math.ceil(h / HOCH - 0.05));
+  function treppe(w, o) {
+    const mitte = (o.t0 + o.t1) / 2,
+      h = o.z0 - w.boden(mitte, -0.8);
+    if (h < 0.07) return;
+    const haupt = o.art === 'tuer',
+      x0 = o.t0 - (haupt ? 0.25 : 0.1),
+      x1 = o.t1 + (haupt ? 0.45 : 0.1),
+      lang = haupt || h < 0.75 ? null : neben(w, o, x0, x1),
+      { seite, n, g } = lang || { seite: 0, n: zahl(h), g: o.z0 - h },
+      tief = seite ? 1.1 : haupt ? 1.05 : 0.45,
+      lauf = (n - 1) * TRITT;
+    o.treppe = { x0, x1, tief, seite, n, g, tritt: TRITT };
+    o.fuss = seite
+      ? { t: max(0.5, min(w.l - 0.5, (seite > 0 ? x1 : x0) + seite * (lauf + 0.5))), weit: 1.3, z: g }
+      : { t: mitte, weit: max(1.3, tief + lauf + 0.45), z: n > 1 ? g : o.z0 };
+  }
+  // The flight along the wall from a landing x0 – x1 before the door o: { seite: 1 | -1 along the wall, n: steps, g: the ground where it ends }. It goes to the side where it is
+  // shorter, ends before the corner of the house and passes the fewest windows; null: it has room on neither
+  function neben(w, o, x0, x1) {
+    let best = null;
+    for (const seite of [1, -1]) {
+      const an = seite > 0 ? x1 : x0;
+      for (let n = 2; n <= 16; n++) {
+        const lauf = (n - 1) * TRITT,
+          e = an + seite * lauf, // here the last step ends
+          platz = seite > 0 ? w.l - e : e;
+        if (platz < -0.3) break;
+        const g = w.boden(max(0.3, min(w.l - 0.3, e + seite * 0.4)), -0.7);
+        if (o.z0 - g > n * HOCH + 0.01) continue;
+        const wert = min(platz, 1.4) - 0.4 * n - 1.2 * w.L.filter(q => q !== o && q.t0 < max(an, e) && q.t1 > min(an, e) && q.z0 < o.z0 - 0.2).length; // prettier-ignore
+        if (!best || wert > best.wert) best = { wert, seite, n, g };
+        break;
+      }
+    }
+    return best;
+  }
   const WOHNEN = ['wohnhaus', 'mehrfamilienhaus', 'oeffentlich'],
     breite = sp => (sp ? sp[1] - sp[0] : 0);
 
   function plan(o) {
-    const { P, look: L, traufe = 3, paket } = o,
+    const { P, traufe = 3, paket } = o,
       W = waende(o),
+      L = amHang(o.look, W, traufe),
       A = lage(P, paket),
       z = BAULOOK.zufall(L.saat ^ 0x2545f491),
       R = Array.from({ length: 16 }, z),
@@ -175,15 +238,20 @@ export const WANDPLAN = (() => {
         (p[0] - w.a[0]) * w.n[0] + (p[1] - w.a[1]) * w.n[1],
       ];
     };
-    // the wall that suits best for something b wide and h high, whose floor lies at y
-    function waehle(b, h, y, wert) {
+    // what it costs to step out of a wall from the floor at y: into the ground, or down more than a few steps (into the garden rather than round the corner)
+    const schritt = (w, y, garten = false) => {
+      const g = w.boden(w.l / 2, -0.6) - y;
+      return g > 0.12 ? 4 + g * 3 : g >= -1.1 ? 0 : garten && g > -TIEF ? -0.5 - g : 2 - g;
+    };
+    // the floor from which one steps out of a wall best (on a slope there are several)
+    const stock = w => [L.eg, ...(L.unten || [])].reduce((a, y) => (schritt(w, y) < schritt(w, a) ? y : a));
+    // the wall that suits best for something b wide and h high, whose floor lies at y (null: at the one that fits this wall)
+    function waehle(b, h, y, wert, garten) {
       let best = null;
       for (const w of W) {
-        if (w.l < b + 0.5 || w.oben(w.l / 2) < y + h + 0.1) continue;
-        const g = w.boden(w.l / 2, -0.6) - y;
-        let s = wert(w);
-        if (g > 0.12) s -= 4 + g * 3;
-        if (g < -1.1) s -= 2 - g;
+        const f = y ?? stock(w);
+        if (w.l < b + 0.5 || w.oben(w.l / 2) < f + h + 0.1) continue;
+        const s = wert(w) - schritt(w, f, garten);
         if (!best || s > best[0]) best = [s, w];
       }
       return best && best[1];
@@ -192,14 +260,35 @@ export const WANDPLAN = (() => {
     let haustuer = null,
       garten = null;
 
-    // ---------------- doors and gates first (none into a courtyard) ----------------
+    // ---------------- doors somebody has set, each on the wall it is next to; what is guessed below fills in the kinds nobody named ----------------
+    const DA = new Set(),
+      breit = L.alter === 'neu' ? 1.75 : 1.35;
+    for (const q of o.hof ? [] : o.tueren || []) {
+      const art = { terrasse: 'terrasse', tor: 'tor', bretter: 'bretter' }[q.art] || 'tuer';
+      // (one that was guessed, and somebody says it is not there: none of its kind is guessed any more)
+      if (q.weg) {
+        DA.add(q.art === 'neben' ? 'neben' : art);
+        continue;
+      }
+      const b = q.b || { terrasse: breit, tor: 2.5, bretter: 0.84, tuer: 1.04 }[art],
+        w = W.filter(k => k.l >= b + 0.5).sort((p, k) => fuss(p, [q.x, q.y])[1] - fuss(k, [q.x, q.y])[1])[0];
+      if (!w || !Number.isFinite(q.x + q.y)) continue;
+      const m = max(b / 2 + 0.3, min(w.l - b / 2 - 0.3, fuss(w, [q.x, q.y])[0])),
+        y = stock(w),
+        h = min(q.h || 2.14, w.oben(m) - y - 0.12);
+      if (!setze(w, { art, t0: m - b / 2, t1: m + b / 2, z0: y, z1: y + h, ...(art === 'terrasse' ? { licht: true, sprossen: L.sprossen, fluegel: 2 } : art === 'tor' ? {} : { dach: q.art !== 'neben' && w.oben(m) > y + h + 0.75, seitenlicht: 0 }) })) continue; // prettier-ignore
+      DA.add(q.art === 'neben' ? 'neben' : art);
+      if (art === 'terrasse') garten = garten || w;
+      else if (q.art !== 'neben') haustuer = haustuer || w;
+    }
+    // ---------------- the other doors and gates (none into a courtyard) ----------------
     if (o.hof) {
       // (windows only)
     } else if (L.art === 'garage') {
       // (a row of garages has its gates on a long side, a single one at an end)
       const lang = max(...W.map(w => w.l)),
         reihe = lang > 9 && min(...W.filter(w => w.l > 2).map(w => w.l)) < 7.8,
-        w = waehle(2.3, 2.0, eg, w => (reihe ? 1.2 : 3) * dot(w.n, A.strasse || [0, 1]) + (reihe ? 6 * (w.l > lang * 0.7) : -w.l * 0.12)); // prettier-ignore
+        w = !DA.has('tor') && waehle(2.3, 2.0, eg, w => (reihe ? 1.2 : 3) * dot(w.n, A.strasse || [0, 1]) + (reihe ? 6 * (w.l > lang * 0.7) : -w.l * 0.12)); // prettier-ignore
       if (w) {
         const n = w.l > 8.6 ? floor((w.l - 0.4) / 2.85) : w.l > 5.5 ? 2 : 1,
           b = n > 1 ? 2.4 : min(2.5, w.l - 0.5),
@@ -268,31 +357,41 @@ export const WANDPLAN = (() => {
       };
       const b = L.art === 'wohnhaus' ? 1.04 : 1.5,
         h = min(2.14, traufe - eg - 0.12);
-      const w = waehle(b, 1.95, eg, w => {
-        const q = pfad(w);
-        return 1.6 * dot(w.n, A.strasse) - 1.1 * dot(w.n, A.garten) + 0.6 * q[0] + min(0.5, w.l * 0.04);
-      });
+      const w =
+        !DA.has('tuer') &&
+        waehle(b, 1.95, null, w => {
+          const q = pfad(w);
+          return 1.6 * dot(w.n, A.strasse) - 1.1 * dot(w.n, A.garten) + 0.6 * q[0] + min(0.5, w.l * 0.04);
+        });
       if (w) {
         const X = raster(w, FF.b, FF.achse, 0.75),
           q = pfad(w);
         let m = X.length ? X[floor(X.length / 2)] : w.l / 2;
         if (X.length > 2 && R[2] < 0.5) m = X[R[3] < 0.5 ? 1 : X.length - 2];
         if (q[0] > 1 && X.length) m = X.reduce((s, x) => (abs(x - q[1]) < abs(s - q[1]) ? x : s), X[0]);
-        const s = L.alter === 'neu' && L.art === 'wohnhaus' && R[4] < 0.5 && w.l > 5 ? 0.42 : 0;
-        const T = { art: 'tuer', t0: m - b / 2 - s / 2, t1: m + b / 2 + s / 2, z0: eg, z1: eg + h, seitenlicht: s, dach: w.oben(m) > eg + h + 0.75 && R[5] < 0.72 }; // prettier-ignore
+        const s = L.alter === 'neu' && L.art === 'wohnhaus' && R[4] < 0.5 && w.l > 5 ? 0.42 : 0,
+          y = stock(w);
+        const T = { art: 'tuer', t0: m - b / 2 - s / 2, t1: m + b / 2 + s / 2, z0: y, z1: y + h, seitenlicht: s, dach: w.oben(m) > y + h + 0.75 && R[5] < 0.72 }; // prettier-ignore
         if (setze(w, T)) haustuer = w;
         // a long house has more than one
         if (L.art === 'mehrfamilienhaus' && w.l > 24)
           for (let k = m + 13; k < w.l - 3; k += 13) setze(w, { ...T, t0: k - b / 2, t1: k + b / 2 });
       }
       // to the terrace or the garden
-      if (L.art === 'wohnhaus') {
-        const gw = waehle(1.7, 1.95, eg, w => {
-          let s = 1.5 * dot(w.n, A.garten) + 0.5 * w.n[1] * -1 + min(0.6, w.l * 0.05) - (w === haustuer ? 2.5 : 0);
-          for (const p of A.terrassen) s += max(0, 5 - fuss(w, p)[1]) * (fuss(w, p)[2] > 0 ? 1 : 0);
-          return s;
-        });
-        if (gw && gw.boden(gw.l / 2, -1) > eg - 1.3) {
+      if (L.art === 'wohnhaus' && !DA.has('terrasse')) {
+        const gw = waehle(
+          1.7,
+          1.95,
+          null,
+          w => {
+            let s = 1.5 * dot(w.n, A.garten) + 0.5 * w.n[1] * -1 + min(0.6, w.l * 0.05) - (w === haustuer ? 2.5 : 0);
+            for (const p of A.terrassen) s += max(0, 5 - fuss(w, p)[1]) * (fuss(w, p)[2] > 0 ? 1 : 0);
+            return s;
+          },
+          true
+        );
+        const y = gw && stock(gw);
+        if (gw && gw.boden(gw.l / 2, -1) > y - TIEF) {
           const X = raster(gw, FF.b, FF.achse, 0.75);
           let m = X.length ? X[floor((X.length - 1) / 2)] : gw.l / 2;
           for (const p of A.terrassen) if (fuss(gw, p)[1] < 5) m = fuss(gw, p)[0];
@@ -303,8 +402,8 @@ export const WANDPLAN = (() => {
               art: 'terrasse',
               t0: m - breit / 2,
               t1: m + breit / 2,
-              z0: eg,
-              z1: eg + h,
+              z0: y,
+              z1: y + h,
               licht: R[6] < 0.55,
               sprossen: L.sprossen,
               fluegel: breit > 2 ? 2 : 2,
@@ -394,8 +493,17 @@ export const WANDPLAN = (() => {
             setze(w, q);
           }
         }
+        // a storey lower on a slope: windows as everywhere where they stand clear of the ground, elsewhere such as a cellar has
+        for (const y of L.unten || [])
+          for (const m of X) {
+            const g = max(w.boden(m - b / 2), w.boden(m + b / 2)),
+              u = y + FF.bruestung,
+              o1 = y + L.stock - 0.36;
+            if (g < u - 0.25) setze(w, { art: 'fenster', t0: m - b / 2, t1: m + b / 2, z0: u, z1: min(o1, u + FF.h), licht: z() < 0.36, sprossen: L.sprossen, roll: 0 }); // prettier-ignore
+            else if (o1 - g > 0.6) setze(w, { art: 'keller', t0: m - 0.4, t1: m + 0.4, z0: max(g + 0.2, o1 - 0.45), z1: o1, licht: false }); // prettier-ignore
+          }
         // cellar windows where the slope lays the plinth bare
-        if (wohnen)
+        if (wohnen && !L.unten)
           for (const m of X) {
             const g = max(w.boden(m - 0.45), w.boden(m + 0.45)),
               v = eg - g;
@@ -420,7 +528,8 @@ export const WANDPLAN = (() => {
           q.laden = lb;
         }
     for (const w of W) w.L.sort((p, q) => p.t0 - q.t0 || p.z0 - q.z0);
-    return { W, O: ALLE, haustuer: haustuer ? haustuer.i : -1, garten: garten ? garten.i : -1 };
+    for (const q of ALLE) if (/^(tuer|terrasse|bretter)$/.test(q.art) && !q.balkon) treppe(W[q.wand], q);
+    return { W, O: ALLE, haustuer: haustuer ? haustuer.i : -1, garten: garten ? garten.i : -1, look: L };
   }
   // ---------------- the walls above a lower roof of the same house: over an extension, a dormer, a storey set back ----------------
   function absaetze(D, L, z0 = 0) {

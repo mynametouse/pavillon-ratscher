@@ -17,7 +17,8 @@ TEXT = {
       site = opt.site || q.site,
       db = opt.db || q.db || null;
     if (!opt.gestalt || opt.roh || !site || !site.belag) return yield* lauf1(opt);
-    return yield* ENTWWAHL.lauf({ ...opt, site, db: ENTWLAGE.recht(db, site.land) }, { lauf: lauf1, lies, bau, pruefe, summe, dinge: () => dinge, uhr: opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)) });
+    const folge = opt.folge && (L => opt.folge([...L, 'geprüft'])); // (each drawing is looked at once more)
+    return yield* ENTWWAHL.lauf({ ...opt, folge, site, db: ENTWLAGE.recht(db, site.land) }, { lauf: lauf1, lies, bau, pruefe, summe, dinge: () => dinge, uhr: opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)) });
   }
   function* lauf1(opt = {}) {
 """),
@@ -93,7 +94,7 @@ TEXT = {
         for (const g of LISTE) {
           if (frisch(g) || KLAPPT_NICHT.has(g.id)) continue;
           try {
-            if (!(await idee(g.id))) KLAPPT_NICHT.add(g.id);
+            if (!(await idee(g.id, { nebenbei: true }))) KLAPPT_NICHT.add(g.id);
           } catch (e) {
             console.warn('GGFERTIG: Vorschau', g.id, e);
             KLAPPT_NICHT.add(g.id);

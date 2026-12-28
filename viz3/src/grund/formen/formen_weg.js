@@ -27,6 +27,7 @@ export const FORMENWEG = (() => {
     KURZ: 0.55, // a shorter tread is all stone
     TEUER: 0.12, // … which takes twice as many stones: only where long treads would need high risers
     ENG: 0.25, // a tread shorter than this is hard to climb
+    GLEICH: 0.015, // so much two risers may differ where one stair goes on in the next
     BOGEN: 0.08, // so far the land may lie off the straight line of a flight
     LAUF: 1, // no shorter flight only because the land bends
     UNTER: 0.06, // so far the ground lies below the treads that are stone
@@ -144,7 +145,8 @@ export const FORMENWEG = (() => {
     }
     return T;
   }
-  // flights that follow upon each other: one that is too short for good steps takes from its neighbour what it needs, or all of it
+  // flights that follow upon each other: one that is too short for good steps takes from its neighbour what it needs, or all of it; and where stone follows upon stone their risers are
+  // of one height, or somebody stumbles over the first that is not
   function geteilt(T, W, ds) {
     const krumm = (a, b) => {
         let d = 0;
@@ -157,15 +159,19 @@ export const FORMENWEG = (() => {
         const H = abs(W[a] - W[b]),
           m = an(a, b);
         return krumm(a, b) > 1.5 * M.BOGEN ? 9 : H / ((b - a) * ds) < M.AB ? 0 : m && H >= M.KLEIN ? m.not : 1;
-      };
+      },
+      stein = (a, b) => (m => (m && m.l < M.KURZ && abs(W[a] - W[b]) / ((b - a) * ds) >= M.AB ? m.h : null))(b > a ? an(a, b) : null), // prettier-ignore
+      ungleich = (a, c, b) =>
+        ((p, q) => (p === null || q === null ? 0 : 5 * max(0, abs(p - q) - M.GLEICH)))(stein(a, c), stein(c, b));
     for (let i = 0, k = 0; i < T.length - 1 && k < 40; k++) {
       const [p, q] = [T[i], T[i + 1]],
-        kurz = [p, q].some(t => (m => !m || m.l < M.ENG + 0.03)(an(t.a, t.b)));
+        kurz = [p, q].some(t => (m => !m || m.l < M.ENG + 0.03)(an(t.a, t.b))),
+        zwei = c => not(p.a, c) + not(c, q.b) + ungleich(p.a, c, q.b);
       i++;
-      if (p.v !== q.v || p.b !== q.a || !kurz) continue;
-      let gut = { c: p.b, not: not(p.a, p.b) + not(q.a, q.b) - 0.01 };
+      if (p.v !== q.v || p.b !== q.a || !(kurz || ungleich(p.a, p.b, q.b))) continue;
+      let gut = { c: p.b, not: zwei(p.b) - 0.01 };
       for (let c = p.a; c <= q.b; c++) {
-        const n = not(p.a, c) + not(c, q.b);
+        const n = zwei(c);
         if (n < gut.not) gut = { c, not: n };
       }
       if (gut.c === p.b) continue;

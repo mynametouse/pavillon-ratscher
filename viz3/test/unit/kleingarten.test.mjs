@@ -9,6 +9,8 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { KLEINGARTEN } from '../../src/gbau/gb_kleingarten.js';
 import { MVT } from '../../src/grund/daten/mvt.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
+import { ideenOrt } from '../../src/grund/grund_ideen.js';
+import { ortVon } from '../../src/grund/grund_ort.js';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { KLEINKARTE } from '../../src/grund/karte/kleingartenkarte.js';
 import { ORTSRECHT } from '../../src/grund/klima/ortsrecht.js';
@@ -99,7 +101,7 @@ const setz = (id, typ, x, y, o = {}, az = 0) => {
     }
   },
   K = { name: 'KGA Am Bach II' },
-  rat = (L, plants = [], buildings = []) => mit(K, () => GBREGELN.check(L, { buildings }, { plants })),
+  rat = (L, plants = [], buildings = []) => mit(K, () => GBREGELN.check(L, { buildings, boundary: PARZELLE, kleingarten: K }, { plants })), // prettier-ignore
   wort = (R, k) => R.filter(w => w.k === 'kleingarten-' + k);
 
 test('one hut of 24 m², the roofed seat counts, glass houses are the club’s business', () => {
@@ -160,7 +162,16 @@ test('the state’s distances and permits are not said there, the club’s rules
   // a parcel of one's own in the colony, and any other garden: as ever
   for (const k of [{ ...K, eigen: true }, null]) {
     assert.equal(mit(k, () => ORTSRECHT.land()), 'TH');
-    assert.deepEqual(mit(k, () => KLEINGARTEN.rat([setz(1, 'laube', 0, 0)], null, [])), []);
+    assert.deepEqual(KLEINGARTEN.rat([setz(1, 'laube', 0, 0)], { buildings: [], boundary: PARZELLE, kleingarten: k }, []), []); // prettier-ignore
   }
-  assert.deepEqual(KLEINGARTEN.rat([setz(1, 'laube', 0, 0)], null, []), []); // (the garden without a packet)
+  assert.deepEqual(KLEINGARTEN.rat([setz(1, 'laube', 0, 0)], null, []), []); // (no garden at all)
+});
+
+test('the garden’s packet reaches the adviser and those who design', () => {
+  const p = { ...GRUND.leer({ id: 'a', name: 'A', ort: ORT, grenze: PARZELLE }), kleingarten: K };
+  assert.deepEqual(ortVon(p).kleingarten, K);
+  assert.deepEqual(ideenOrt(p).kleingarten, K);
+  const q = { ...p, kleingarten: undefined };
+  assert.equal(ortVon(q).kleingarten, null);
+  assert.ok(!('kleingarten' in ideenOrt(q)));
 });

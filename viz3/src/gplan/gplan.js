@@ -243,6 +243,7 @@ export const GPLAN = (() => {
     ].map(([i, j]) => [B.c[0] + U0[0] * B.w * i + N0[0] * B.l * j, B.c[1] + U0[1] * B.w * i + N0[1] * B.l * j]);
     return (siteC = {
       boundary: garten,
+      kleingarten: S0.kleingarten, // a plot in a colony of allotments: gbau/gb_kleingarten.js
       achse: GBLAGE.achse, // lage: the heading of the garden's own „up“ (gbau/gb_masse.js: steps of 15° run along it)
       buildings,
       paths: PATHS,

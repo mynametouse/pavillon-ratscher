@@ -38,6 +38,7 @@
 .gg-card{display:flex;flex-direction:column;min-width:0;padding:0;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--gg-feld);color:var(--ink);font:inherit;overflow:hidden;cursor:pointer}
 .gg-card:hover{border-color:var(--muted)}
 .gg-card .gg-bild{display:block;width:100%;aspect-ratio:300/180;background:var(--plate);color:var(--muted)}
+.gg-card.wird .gg-bild{position:relative}
 .gg-card .gg-bild img,.gg-card .gg-bild svg{display:block;width:100%;height:100%;object-fit:cover}
 .gg-card b{display:block;font:500 12px/1.25 var(--f-body);padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gg-card small{display:block;font-size:11px;line-height:1.3;color:var(--muted);padding:1px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

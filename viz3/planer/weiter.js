@@ -6,6 +6,7 @@
 //   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { DATEN } from '../src/grund/daten/daten.js';
+import { FRISCH } from '../src/grund/daten/frisch.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
@@ -24,6 +25,9 @@ async function hinein(paket) {
   location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
   return '';
 }
+
+// the place whose true roofs the browser has (dachformen, below)
+let dachort = '';
 
 function funde(el, karte, paket, o) {
   const stopp = new AbortController(),
@@ -219,6 +223,18 @@ function funde(el, karte, paket, o) {
     });
     el.querySelector('.gp-fu>header').after(amtlich);
     zeigeAmtliches();
+    Promise.all([foto.bild, foto.rot]).then(dachformen);
+  }
+  // The true roofs of the houses weigh some megabytes, may not be kept and are asked for anew whenever the garden opens (daten/frisch.js). Fetched here already, when map and photo stand
+  // and behind everything else, the browser has them by then. Once for a place; given up with this step; not for somebody who saves data
+  async function dachformen() {
+    const p = F.paket(),
+      k = [p.ort.lat, p.ort.lon].join();
+    if (navigator.connection && navigator.connection.saveData) return;
+    while (!karte.fertig() && !stopp.signal.aborted) await new Promise(ok => setTimeout(ok, 400));
+    if (stopp.signal.aborted || k === dachort) return;
+    dachort = k;
+    if (!(await FRISCH.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore
