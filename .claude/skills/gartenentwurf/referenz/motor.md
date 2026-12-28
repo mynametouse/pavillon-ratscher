@@ -7,12 +7,23 @@ Reine Rechnung: keine KI, kein Netz, kein DOM (außer im Fenster), nur `gbau/gb_
 ```js
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { ENTDINGE } from '../entwurf/entwurf_dinge.js';
-ENTFENSTER.oeffne({ site: ideenOrt(paket), legen: D => GGIDEEN.zeige(ENTDINGE.idee(D)) });
+ENTFENSTER.oeffne({ site: ideenOrt(paket), legen: D => GGIDEEN.zeige(ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN })) });
 ```
 
-Alles, was `oeffne` außer `site` nimmt, ist freiwillig: `T(satz, werte)` die Übersetzung, `abstand` und `darf` Recht und Klima (siehe unten), `antworten` und `info` von letztem Mal, `merke({ antworten, info })` zum Speichern, `legen(D)` der Knopf „In den Garten legen“, `zu()`.
+Fertig verdrahtet für den allgemeinen Planer, zum Kopieren: `viz3/extra/entwurf/planer/` (`naht_entwurf.py` nach `viz3/planer/`, `entwurf_ein.js` nach `viz3/src/grund/`). Damit öffnet `ENTEIN.oeffne()` das Fenster über dem 3D-Garten, mit Recht, Klima, Ecken und ebenen Flächen am Hang. Ausprobiert am 28.12.2026 auf seinen Beispielen `hang` (1.557 m²) und `l-form` (777 m²): alle Karten nach vier und nach zwei Sekunden.
 
-`ENTDINGE.idee(D, { kat, szene })` gibt `{ name, text, worte, items, pflanzen, eben, ecken }`. Mit `boden-eben` in `items` vor dem, was darauf steht, dafür `ENTWHANG.ebenen(idee.items, site, GBIDEEN.bau)` aus `grund/entwuerfe/`, sobald das Gelände fällt.
+Was `oeffne` außer `site` nimmt, ist freiwillig:
+
+| Feld | Wofür |
+|---|---|
+| `legen(D)` | der Knopf „In den Garten legen“ (ohne das Feld fehlt er); das Fenster schließt der Aufrufer mit `zu()` |
+| `offen(an)` | `true` beim Öffnen, `false` beim Schließen: Das Fenster deckt alles zu, ein 3D-Bild dahinter soll so lange ruhen. Das macht das Zeichnen fünf- bis zehnmal schneller |
+| `abstand`, `darf` | Recht und Klima, siehe unten |
+| `antworten`, `info`, `merke({ antworten, info })` | was jemand beim letzten Mal gesagt hat, und wohin es gespeichert wird |
+| `T(satz, werte)` | die Übersetzung, siehe „Sprache“ |
+| `zu()` | nach dem Schließen |
+
+`ENTDINGE.idee(D, { kat, szenen, nord })` gibt `{ name, text, worte, items, pflanzen, eben, ecken }`. Mit `szenen: GBSZENEN` stehen die fertigen Ecken als Dinge und Pflanzen darin, gedreht, wie jede es mag, und mit allem, was sie ausmacht; ohne das Feld sagt nur `ecken`, wohin sie gehören. Am Hang kommen die Ergebnisse von `ENTWHANG.ebenen(idee.items, site, GBIDEEN.bau)` (`grund/entwuerfe/`) vor die `items`.
 
 `site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `site0`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
 
@@ -27,11 +38,11 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 |---|---|
 | `antworten` | `{ wer: ['kinder'], wofuer: ['gemuese'], haus: 'sauna', pflege: 'wenig', schutz, bestand, schuppen }` |
 | `info` | was jemand im Plan gezeigt hat: `kueche eingang blick einblick nass laut frei`, je `[[x, y]]` |
-| `abstand(hoehe, art, id)` | Meter zur Grenze nach dem Recht des Landes: `RECHT.abstand(land, DB.byId.get(id).nachbarrecht, { hoehe }).m`. `id` fehlt bei Hecken und bei der ersten Suche, dann `ENTPFLANZ.abstandAllgemein(hoehe)` |
+| `abstand(hoehe, art, id, breit)` | Meter zur Grenze ab der Mitte der Pflanze, nach dem Recht des Landes: `RECHT.abstand(land, DB.byId.get(id).nachbarrecht, { hoehe }).m`, für `art === 'hecke'` `RECHT.hecke(land, hoehe)` (ohne `id`, dafür mit `breit`). `id` fehlt auch bei der ersten Suche, dann `ENTPFLANZ.abstandAllgemein(hoehe)` |
 | `darf(id)` | passt die Pflanze zu Klima und Boden? Was nicht passt, wird übergangen |
 | `versuche` | Zeichnungen je Idee (6), weniger ist schneller |
 
-**Zeit:** 0,1 bis 0,3 s für eine Zeichnung, 1 bis 3 s für alle sieben Ideen mit drei Zeichnungen, bei 3.000 m² rund 5 s. `ENTWURF.schritte(…)` hält nach jeder Zeichnung an, so bleibt die Seite wach. In einem Worker braucht es das nicht.
+**Zeit:** 0,1 bis 0,3 s für eine Zeichnung. Das Fenster zeichnet erst jede Idee einmal, dann die schwächeren noch sechsmal und behält die beste: 1 bis 5 s für alles. `ENTWURF.schritte(…)` hält nach jeder Zeichnung an, so bleibt die Seite wach. In einem Worker braucht es das nicht.
 
 ## Aufbau
 
@@ -71,6 +82,9 @@ Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die
 ## Was noch fehlt
 
 - Stufen, wo ein Weg auf eine höhere oder tiefere Ebene trifft, und die Lücke in der Mauer dazu. Das Ding `schwellenstufen` gibt es (0,16 m je Stufe, 2 bis 6 Stufen).
+- Geländer, wo eine Terrasse mehr als einen Meter über dem Boden davor liegt.
+- Sträucher von heute (`site.busch`): Hecken kennt der Motor über `things`, einzelne Sträucher noch nicht. Ein Beet darüber nimmt sie weg.
+- Pflanzen anderer Klimazonen: `BAEUME` und `STRAUCH` sind für Mitteleuropa. `darf` lässt weg, was nicht passt, bringt aber nichts Neues; dafür braucht es Listen je Zone aus der Pflanzendatenbank.
 - Ganze Flächen im Plan ziehen und danach alles darum herum neu schließen (`ENTPLAN` kann Räume schon mit festem Ort setzen, siehe `ecke`).
 - Zwei Entwürfe mischen: der Küchengarten aus dem einen, die Mitte aus dem anderen.
 - Pflanzplan mit Arten und Stückzahlen je Beet, Bauabschnitte mit Mengen und Kosten.

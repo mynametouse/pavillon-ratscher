@@ -19,7 +19,9 @@ import { ENTWORTE } from '../../src/entwurf/entwurf_worte.js';
 import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBSZDATEN } from '../../src/gbau/gb_szenen_daten.js';
+import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
 
@@ -195,11 +197,32 @@ test('ready-made corners: known, with reasons, in and out again, nothing else mo
   assert.deepEqual(E.raum.mitte.P, D.raum.mitte.P);
   const O = ENTWURF.ohneEcke(E, P[0].E.id);
   assert.equal(JSON.stringify(O.flaechen.map(f => f.P)), JSON.stringify(D.flaechen.map(f => f.P)));
-  // … as things of the 3D garden it brings its own along
-  const I = ENTDINGE.idee(E, {
-    szene: () => ({ items: [{ typ: 'hochbeet', x: 0, y: 0, az: 0, o: {} }], pflanzen: [] }),
-  });
-  assert.ok(I.ecken.length === 1 && I.items.some(i => i.st === 'ent-ecke-' + P[0].E.id));
+  assert.ok(ENTDINGE.idee(E).ecken.length === 1 && !ENTDINGE.idee(E).items.some(i => /^ent-ecke/.test(i.st)));
+  // … as things of the 3D garden: with the program's own corners, each with all that makes it one, inside the plot, on the place it was given
+  for (const o of ['siedlung', 'altbestand', 'hang'])
+    for (const G of [
+      zeichne(ENTMUSTER.ort(o), 'fluss', {}, { versuche: 1 }),
+      zeichne(ENTMUSTER.ort(o), 'klar', {}, { versuche: 1 }),
+    ])
+      for (const p of ENTWURF.ecken(G, 30)) {
+        const X = ENTWURF.mitEcke(G, p.E.id, p.ort);
+        if (!X) continue;
+        const I = ENTDINGE.idee(X, { kat: GBKAT.typ, szenen: GBSZENEN }),
+          c = I.ecken[0],
+          l = GBSZENEN.baue(c.id, { g: c.g, k: 0 }),
+          da = I.items.filter(i => i.st === 'ent-ecke-' + c.id),
+          wo = `${o}/${p.E.id}`;
+        for (const t of l.teile.filter(x => x.kern))
+          assert.ok(
+            da.some(i => i.typ === t.typ),
+            `${wo}: ohne ${t.name}`
+          );
+        assert.ok(
+          da.length >= l.teile.length * 0.7,
+          `${wo}: ${da.length} von ${l.teile.length} Teilen, es fehlt ${c.fehlt}`
+        );
+        for (const i of [...da, ...I.pflanzen.filter(q => q.st === 'ent-ecke-' + c.id)]) assert.ok(GBFORM.drin(G.L.site.boundary, i.x, i.y) && weit([i.x, i.y], c.x != null ? [c.x, c.y] : c.ort) < l.r + c.r, `${wo}: ${i.typ || i.id} liegt abseits`); // prettier-ignore
+      }
 });
 
 test('plants: known to the database, as big as there, apples and pears never alone', () => {
@@ -226,7 +249,12 @@ test('plants: known to the database, as big as there, apples and pears never alo
   // … and the law of a place is asked with height, kind and plant
   const gefragt = new Set();
   for (const o of ['altbestand', 'hang']) zeichne(ENTMUSTER.ort(o), 'wild', {}, { abstand: (h, art, id) => (gefragt.add(art + (id ? '!' : '')), h > 3 ? 2 : 0.5) }); // prettier-ignore
-  assert.ok(gefragt.has('baum!') && gefragt.has('strauch!'), [...gefragt].join(' '));
+  assert.ok(gefragt.has('baum!') && gefragt.has('strauch!') && gefragt.has('hecke'), [...gefragt].join(' '));
+  // a state that wants a hedge a metre and a half away gets it there
+  for (const o of ['altbestand', 'siedlung', 'dreieck']) {
+    const H = zeichne(ENTMUSTER.ort(o), 'klar', {}, { versuche: 1, abstand: (h, art) => (art === 'hecke' ? 1.5 : ENTPFLANZ.abstandAllgemein(h)) }); // prettier-ignore
+    for (const h of H.hecken.filter(x => x.art !== 'buchs')) for (const p of h.L) assert.ok(GBFORM.abstand(H.L.site.boundary, p[0], p[1]) > 1.4, `${o}: Hecke ${GBFORM.abstand(H.L.site.boundary, p[0], p[1]).toFixed(2)} m von der Grenze`); // prettier-ignore
+  }
 });
 
 test('south of the equator the noon sun stands in the north, and the greenhouse looks there', () => {
@@ -260,8 +288,8 @@ test('as things of the 3D garden: known types, no numbers missing, and the advis
   const typen = new Set(GBKAT.TYPEN.map(t => t.id)),
     // the law by the plant's own category, as a page should ask it
     recht = (h, art, id) => (id && DB.legal.get(DB.byId.get(id).nachbarrecht) ? DB.legal.get(DB.byId.get(id).nachbarrecht).abstand_m : ENTPFLANZ.abstandAllgemein(h)); // prettier-ignore
-  for (const o of ['siedlung', 'doppelhaus', 'schrebergarten', 'breit'])
-    for (const id of ['klar', 'fluss', 'ernte', 'diagonal']) {
+  for (const o of ['siedlung', 'doppelhaus', 'schrebergarten', 'breit', 'ecke'])
+    for (const id of ['klar', 'fluss', 'kreise', 'ernte', 'diagonal']) {
       const site = ENTMUSTER.ort(o),
         D = zeichne(site, id, {}, { versuche: 2, abstand: recht }),
         I = ENTDINGE.idee(D);
@@ -271,6 +299,12 @@ test('as things of the 3D garden: known types, no numbers missing, and the advis
         assert.ok(it.typ === 'ding' || typen.has(it.typ), `${o}/${id}: ${it.typ} kennt das Programm nicht`);
         if (it.typ === 'ding') assert.ok(it.o.moebel.every(m => GGDATEN.byId.has(m.d)), `${o}/${id}: ${JSON.stringify(it.o.moebel)}`); // prettier-ignore
         if (it.o.f) assert.ok(it.o.f.p.length <= 80, `${o}/${id}: ${it.typ} hat ${it.o.f.p.length} Punkte`);
+      }
+      // (a round line must not swing out over the border)
+      for (const it of I.items) {
+        const B = GBIDEEN.bau(it.typ, it.o),
+          P = !B ? [] : B.facts.flaeche || it.o.f ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]); // prettier-ignore
+        for (const p of P) assert.ok(GBFORM.abstand(site.boundary, p[0], p[1]) > -0.02, `${o}/${id}: ${it.typ} ${it.st} ragt über die Grenze`); // prettier-ignore
       }
       const W = GBIDEEN.pruefe(I, site, DB, {}).filter(m => m.lvl === 'warn' && !m.ok);
       assert.ok(W.length === 0, `${o}/${id}: ${W.map(w => w.text).join(' | ')}`);
