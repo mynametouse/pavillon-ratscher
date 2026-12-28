@@ -296,8 +296,9 @@ export const GPTELLER = (() => {
   ART.paprika = ['stange', { r: 0.0044, l: 0.042, c: '#bd2114', e: '#e8694a' }];
   ART.spinat = ['blatt', { l: 0.05, b: 0.03, c: '#2a5f26', d: '#44813a', rippe: '#9cc06c' }];
   ART.esskastanie = ['kugel', { r: 0.0115, c: '#e2c48c', d: '#c99e5e' }];
-  ART.feige = STEIN(0.0165, '#4c2740', '#c4566a', '#e2a884');
   ART.blutpflaume = STEIN(0.012, '#5a1226', '#b0303c', '#6a2a2a');
+  // V56: a fig in quarters, dark outside, red and full of seeds inside
+  ART.feige = ['spalte', { r: 0.021, w: 1.5, haut: '#4a2440', haut2: '#6d3a48', fleisch: '#e9cfae', innen: '#b8404a', hoch: 1.05 }]; // prettier-ignore
   ART['dicke-bohne'] = ['kugel', { r: 0.0075, c: '#8fb35c', d: '#b9d08a' }];
   ART.feuerbohne = ['kugel', { r: 0.007, c: '#7a2a4a', d: '#3a1428' }];
   ART['ewiger-kohl'] = ART.gruenkohl;
@@ -439,6 +440,8 @@ export const GPTELLER = (() => {
     kapuzinerkresse: '#e0701a',
     ringelblume: '#ea9216',
     lavendel: '#6a58a8',
+    basilikum: '#4a9a38', // V56
+    oregano: '#6a8748',
   };
   const gruen = s => GRUEN[s] || GRUEN[Object.keys(GRUEN).find(k => S[s] && S[s].ding === S[k].ding)] || '#3f7f2c';
   function streue(G, M, R, s, n, r, y) {
@@ -597,23 +600,18 @@ export const GPTELLER = (() => {
       () => hell(bu, 0.94)
     );
     const Y = 0.0132 + auf;
-    if (o.S && o.S.length) {
-      // four slices of a tomato or a cucumber, ten of a radish
-      const klein = o.S[0] === 'radieschen';
-      for (let i = 0; i < (klein ? 10 : 4); i++)
+    if (o.S && o.S.length)
+      for (let i = 0; i < 4; i++)
         schnitz(
           G,
           reihe(
             M,
-            klein
-              ? an(-0.034 + (i % 4) * 0.0215 + (i > 7 ? 0.0215 : 0), Y - 0.0005, -0.026 + (i >> 2) * 0.0205)
-              : an(-0.027 + (i % 2) * 0.05 + (i > 1 ? 0.006 : 0), Y - 0.0005, i > 1 ? 0.008 : -0.017),
+            an(-0.027 + (i % 2) * 0.05 + (i > 1 ? 0.006 : 0), Y - 0.0005, i > 1 ? 0.008 : -0.017),
             um.y(R() * 3)
           ),
           R,
           'flach:' + o.S[0]
         );
-    }
     for (const s of o.K || []) streue(G, M, R, s, round(26 / o.K.length), 0.036, Y + (o.S && o.S.length ? 0.004 : 0));
   }
   // slices of a tomato lying on bread
@@ -621,8 +619,7 @@ export const GPTELLER = (() => {
     'scheibe',
     { r: 0.0245, h: 0.0052, rand: '#bd2414', innen: '#de5334', mitte: '#efb48a', kern: ['#f0c06a', 10] },
   ];
-  ART['flach:gurke'] = ART.gurke;
-  ART['flach:radieschen'] = ['scheibe', { ...ART.radieschen[1], h: 0.0026 }];
+  ART['flach:radieschen'] = ['scheibe', { r: 0.0165, h: 0.0028, rand: '#cf2a3c', innen: '#f7eeee', mitte: '#fbf6f4' }]; // V56
   F.def('brotscheibe', [0.055, 0.02, 50], (G, M, R, o) => brot(G, M, R, o));
   const HOLZ = lin('#b98549'),
     HOLZ2 = lin('#94622f');

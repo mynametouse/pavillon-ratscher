@@ -3,6 +3,7 @@
 #website
 planer_karte
 planer_karte_hoehen
+planer_karte_bplan
 planer_karte_umgebung
 planer_karte_3d:foto
 planer_karte_3d:ohne

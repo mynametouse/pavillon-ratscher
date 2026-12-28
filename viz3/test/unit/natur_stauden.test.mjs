@@ -172,6 +172,25 @@ test('the card of the distance shows the plant: upright from its foot, cover, no
   assert.ok(deck > 64 * 64 * 0.08, 'seen from above too');
 });
 
+test('a stalk thinner than a pixel stays on the card when asked for: no flower floats over the bed', () => {
+  const M = SB.modell('chinaschilf', 1, { art: 'chinaschilf', tag: 260 }, 1),
+    [mx, my] = SB.ARTEN[SB.kennt('chinaschilf')].rahmen,
+    G = { w: 208, h: 208, mx, my };
+  for (const z of M.zellen) K.ATLAS.male(z);
+  // between the leaves and the panicles stand the culms alone: how many rows of the picture they cross without a gap
+  const reihen = b => {
+    let n = 0;
+    for (let y = 100; y < 140; y++) for (let x = 0, da = false; x < G.w && !da; x++) if (b.px[(y * G.w + x) * 4 + 3] > 127) (da = true), n++;
+    return n;
+  };
+  const ohne = SK.bild(M, G),
+    mit = SK.bild(M, { ...G, halm: 0.6 }),
+    voll = b => b.px.reduce((n, v, i) => n + (i % 4 === 3 && v > 127 && i / 4 / G.w > 100 && i / 4 / G.w < 140 ? 1 : 0), 0);
+  assert.equal(reihen(mit), 40);
+  assert.ok(voll(mit) > voll(ohne) * 1.5, voll(ohne) + ' → ' + voll(mit));
+  assert.deepEqual(SK.bild(M, { ...G, halm: 0 }).px, ohne.px, 'not asked for: as before');
+});
+
 test('an order of the worker: three variants in two finenesses, their cards, every picture once', () => {
   W.vergiss();
   const r = W.mach({ nr: 3, art: 'beetrose', tag: 180, w: 96, h: 96, ob: 48, bunt: true });

@@ -1,5 +1,5 @@
 /* natur-szenen (gg/gg_szenen.js): the ready-made corners – the panel over their cards, the two pictures of a card, the ring and the name while one is held */
-#ggbib .gg-kopf:has(.gg-sz-an){position:sticky;top:0;z-index:2}
+#ggbib .gg-kopf:has(.gg-sz-an){position:sticky;top:0;z-index:3} /* (above the heading of a group, which sticks there as well) */
 .gg-sz-kopf{display:flex;flex-direction:column;gap:7px;margin:0 0 4px}
 .gg-sz-an{padding:10px 11px 9px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 8px 20px -14px rgba(0,0,0,.6)}
 .gg-sz-an h4{margin:0;font:700 14.5px/1.2 var(--f-display);color:var(--ink)}

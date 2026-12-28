@@ -54,7 +54,7 @@ test('a handful is enough: chives, a few berries, three tomatoes, one apple', ()
     [{ gurke: 0.32 }, /Gurkensalat/],
     [{ radieschen: 0.13 }, /Radieschenbrot/],
     [{ 'rote-bete': 0.36 }, /Rote-Bete-Suppe/],
-    [{ esskastanie: 0.2 }, /Heiße Maronen/],
+    [{ esskastanie: 0.2 }, /Geröstete Esskastanien/],
     [{ blutpflaume: 0.4 }, /Blutpflaumenkuchen/],
     [{ basilikum: 0.025 }, /Kräuterbutter/],
   ]) {

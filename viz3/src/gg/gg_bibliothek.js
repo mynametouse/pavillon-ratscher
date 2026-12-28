@@ -270,6 +270,12 @@ import { GGFINGER } from './gg_finger.js';
     return `<svg viewBox="0 0 64 44" aria-hidden="true">${(SIL[p.schicht] || SIL.strauch)(col)}${dots}${top}<line x1="2" y1="39.6" x2="62" y2="39.6" stroke="#6f8f55" stroke-width="1.2"/></svg>`;
   }
   const LICHT = { sonne: 'Sonne', halbschatten: 'Halbschatten', schatten: 'Schatten' };
+  // (planer: <html data-look="ruhig"> – what it is and where it grows, a line each: on one card in five the end was cut off)
+  const RUHIG = document.documentElement.dataset.look === 'ruhig',
+    platz = p => {
+      const L = p.licht || [];
+      return RUHIG && L.length > 2 ? 'Sonne bis Schatten' : L.map(l => LICHT[l] || l).join('/');
+    };
   function pflanzen() {
     const db = GPLAN.data && GPLAN.data.db;
     if (!GPLAN.ready || !db) return [];
@@ -290,7 +296,9 @@ import { GGFINGER } from './gg_finger.js';
           name: M.fullName(p),
           gruppe: M.LAYER[layer],
           bild: bild('pflanze', p.id) || sil(p),
-          zeile: `${de(F.h)} m · ${(p.licht || []).map(l => LICHT[l] || l).join('/')}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
+          zeile: RUHIG
+            ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
+            : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
           such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer], GPGIFT.such(p)].join(' '),
         });
@@ -792,7 +800,8 @@ import { GGFINGER } from './gg_finger.js';
       for (const id of new Set(eine.karten.map(e => e.regal.id)))
         if (id !== F.regal && eine.karten.filter(e => e.regal.id === id).length * 2 > eine.karten.length)
           h += kopfVon(regal(id));
-    if (leer() && F.id !== 'heute' && (!kachel || eine))
+    // (the corners say so themselves: gg/gg_szenen.js kopf)
+    if (leer() && F.id !== 'heute' && F.id !== 'ecken' && (!kachel || eine))
       h += start(
         GGFINGER.an()
           ? F.id === 'gaerten'
@@ -1167,6 +1176,18 @@ import { GGFINGER } from './gg_finger.js';
       console.error('GG.bibliothek', er);
     }
     GG.neu();
+    if (RUHIG && fach().id === 'ecken') requestAnimationFrame(() => requestAnimationFrame(inSicht));
+  }
+  // (planer: „Fertige Ecken“ tell above their cards what one has chosen, and pushed the chosen card out of the picture: it stays in sight below)
+  function inSicht() {
+    const l = B.el && B.el.querySelector('.gg-liste'),
+      k = l && l.querySelector('.gg-card.on');
+    if (!k) return;
+    const [a, q] = [l, k].map(e => e.getBoundingClientRect()),
+      kopf = l.querySelector('.gg-kopf'),
+      oben = Math.max(a.top, kopf ? kopf.getBoundingClientRect().bottom : 0) + 8;
+    if (q.bottom > a.bottom - 8) l.scrollTop += Math.min(q.bottom - a.bottom + 8, q.top - oben);
+    else if (q.top < oben) l.scrollTop -= oben - q.top;
   }
   // the search emptied, the list at its top
   function leere() {

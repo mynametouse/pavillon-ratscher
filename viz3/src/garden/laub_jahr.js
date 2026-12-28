@@ -46,6 +46,7 @@ import { markDirty, whenLoaded } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { TREEG, TREES } from './trees.js';
+import { BAUMSPAET } from '../grund/tempo/baum_spaet.js';
 import { leafTextureLater } from '../eztree/textures.js'; // natur-baeume
 import { BAUMAPFEL } from './baum_apfel.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
@@ -261,9 +262,9 @@ export const LAUBJAHR = (() => {
   function sammle() {
     ART.clear();
     const nach = new Map();
-    for (const k of Object.keys(TREES)) {
+    const eine = k => {
       const K = TREES[k];
-      if (!K || !K.leaf || !LAUBREIN.ARTEN[k]) continue;
+      if (!K || K.spaeter || !K.leaf || !LAUBREIN.ARTEN[k]) return; // (spaeter: grown when the garden has one of it, then it comes here)
       const B = gelbesBild(K.leaf) ? bildMittel(K.leaf.map, K.leaf.color) : null,
         A = {
           art: k,
@@ -283,7 +284,9 @@ export const LAUBJAHR = (() => {
         };
       ART.set(k, A);
       nach.set(K.leaf, A);
-    }
+    };
+    for (const k of Object.keys(TREES)) eine(k);
+    BAUMSPAET.folge(k => (eine(k), setze()));
     // the garden's own trees and bushes (garden/trees.js): within 55 m in TREEG and its groups of the construction phases …
     // (natur-baeume: not those added in the garden mode, there from the last time – gbau/gb_bestand.js lets them follow, always in the same way)
     TREEG.traverse(o => {

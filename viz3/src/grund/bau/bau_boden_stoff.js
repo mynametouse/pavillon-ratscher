@@ -1,6 +1,7 @@
 // ===================== bau3d: what the ground is made of (BODENSTOFFE) =====================
 // The table of materials of bau_boden.js. Lawn, gravel, soil and water have programs of their own (made in the browser only); the rest are pictures of today's planner.
 import { LAUBREIN } from '../../garden/laub_jahr_rein.js';
+import { STRASSENHAUT } from './bau_strasse_glsl.js';
 export const BODENSTOFFE = (() => {
   const RAUSCH = `
 float boH( vec2 p ) { vec3 a = fract( vec3( p.xyx ) * 0.1031 ); a += dot( a, a.yzx + 33.33 ); return fract( ( a.x + a.y ) * a.z ); }
@@ -155,13 +156,14 @@ vec4 feStein( vec2 q ) { // x tone, y joint 0 … 1, zw the direction of the edg
   vec2 e = ( r.x < r.y ? vec2( sign( p.x - m.x ), 0.0 ) : vec2( 0.0, sign( p.y - m.y ) ) ) * ( 1.0 - smoothstep( ${z(V[2])}, ${z(V[2] * 3.2)}, rand ) ) * nah;
   feId = id; feNah = nah;
   return vec4( mix( 1.0, ${z(1 - (E.stein ?? 0.17))} + ${z(2 * (E.stein ?? 0.17))} * boH( id ), nah ), fuge, e ); }`
-          : '',
+          : E.kopf || '',
         map_fragment: `${V ? 'vec4 st = feStein( vMapUv * vec2( ' + E.kachel.map(z) + ' ) ); feR = st.zw + 0.05 * feNah * ( vec2( boH( feId + 3.7 ), boH( feId + 9.1 ) ) - 0.5 );\n  diffuseColor.rgb *= textureGrad( map, vMapUv + 0.37 * floor( 16.0 * vec2( boH( feId + 1.3 ), boH( feId + 5.9 ) ) ), dFdx( vMapUv ), dFdy( vMapUv ) ).rgb;' : '#include <map_fragment>'}
   { vec2 q = vMapUv * vec2( ${E.kachel[0].toFixed(3)}, ${E.kachel[1].toFixed(3)} ); float a = boN( q * 0.31 + 2.1 ), b = boN( boA * q * 1.7 ), c = boN( boB * q * 0.07 );
   ${E.mehr || ''}
   diffuseColor.rgb *= mix( vec3( ${(1 - (E.fleck ?? 0.16)).toFixed(3)} ), vec3( ${(1 + (E.fleck ?? 0.16)).toFixed(3)} ), 0.45 * a + 0.3 * b + 0.25 * c );
   ${V ? 'diffuseColor.rgb = mix( diffuseColor.rgb * st.x * mix( vec3( 1.0 ), vec3( 1.05, 1.0, 0.94 ), ( boH( feId + 7.7 ) - 0.3 ) * feNah ), vec3( 0.05, 0.047, 0.038 ), 0.86 * st.y );' : ''} }`,
       };
+      if (E.kopf) teile.color_fragment = '';
       if (V)
         teile.normal_fragment_maps = `{ vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; mapN.xy *= normalScale; mapN.xy += 0.55 * feR; normal = normalize( tbn * mapN ); }`; // prettier-ignore
       return umbau(m, 'bau-fest-' + name, {}, teile);
@@ -211,7 +213,8 @@ float waH( vec2 p ) { return boN( p * vec2( 1.1, 2.6 ) - vec2( uUhr * 0.35, 0.0 
   const STOFFE = {
     halm: { mach: halm, schatten: false },
     wiese: { mach: wiese },
-    asphalt: { mach: fest({ tex: 'asphalt', matt: true, rau: 0.93, relief: 0.6, kachel: [2.5, 2.5], farbe: '#ffffff', fleck: 0.22, mehr: 'diffuseColor.rgb = ( diffuseColor.rgb * 1.5 + 0.012 ) * vec3( 1.02, 1.0, 0.95 );' }) }, // prettier-ignore
+    // (the colours of a road say where on it one is, bau_boden.js fest)
+    asphalt: { mach: fest({ tex: 'asphalt', matt: true, rau: 0.93, relief: 0.6, kachel: [2.5, 2.5], farbe: '#ffffff', fleck: 0.22, kopf: STRASSENHAUT('bo'), mehr: 'diffuseColor.rgb = boStrasse( ( diffuseColor.rgb * 1.5 + 0.012 ) * vec3( 1.02, 1.0, 0.95 ), q, vColor, length( fwidth( q ) ) );' }) }, // prettier-ignore
     pflaster: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#ffffff', fleck: 0.14, relief: 0.8, stein: 0.2, verband: [0.2, 0.1, 0.0035], mehr: `diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.305, 0.27 ), 0.6 );` }) }, // prettier-ignore
     platten: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#e9e4da', fleck: 0.1, relief: 0.8, stein: 0.22, verband: [0.55, 0.4, 0.004], mehr: `diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.4, 0.36 ), 0.42 );` }) }, // prettier-ignore
     bord: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#ffffff', fleck: 0.12, mehr: 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5 ), 0.5 );' }) }, // prettier-ignore
