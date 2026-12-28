@@ -442,7 +442,7 @@ export const GGIDEEN = (() => {
   function umbauZeilen() {
     const U0 = R.umbau || (R.umbau = umbauLies());
     return (
-      '<div class="gg-ideen-umbau" role="group" aria-label="Was darf sich ändern?"><p class="gg-fein">Die Stil-Gärten wägen ab: versetzt, abgerissen oder angebaut wird nur, was den Garten deutlich besser macht. Gestrichen wird in der Farbe des Stils.</p>' +
+      '<div class="gg-ideen-umbau" role="group" aria-label="Was darf sich ändern?"><p class="gg-fein">Die Vorlagen wägen ab: versetzt, abgerissen oder angebaut wird nur, was den Garten deutlich besser macht. Gestrichen wird in ihrer Farbe.</p>' +
       Object.keys(UMBAU_DARF)
         .map(
           k =>
@@ -1173,7 +1173,8 @@ export const GGIDEEN = (() => {
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
       (window.ENTEIN && !R.bestand ? window.ENTEIN.kopf() : '') + // V56
       (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
-      `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
+      // (V56: one switch – what stands today stays, unless it is on)
+      `<div class="gg-row gg-ideen-bestand"><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="${R.bestand ? 0 : 1}" aria-pressed="${R.bestand}" title="${R.bestand ? 'Noch einmal klicken: Dann bleibt alles von heute, wo es ist.' : 'Jetzt bleibt alles von heute, wo es ist. Angeklickt dürfen Garage (ihr Fundament bleibt), Waschhaus und Gewächshaus weichen, und Tisch, Bänke, Tank und junge Bäume machen Platz. Holzhaus, Bungalow und Carport bleiben. Es gilt nur im Entwurf dieses Gartens, und was je Gebäude geht, stellst du darunter ein.'}">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
       (R.status ? `<p class="gg-note gg-ideen-status"><span>${esc(R.status)}</span></p>` : '') +
       (R.letzte || zeigtSich
@@ -1265,7 +1266,8 @@ export const GGIDEEN = (() => {
     };
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 1, kopf, klick, eintraege });
+    const wort = () => (window.ENTEIN && !R.bestand ? window.ENTEIN.wort() : ''); // V56
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 1, kopf, wort, klick, eintraege });
   });
   return {
     site0,

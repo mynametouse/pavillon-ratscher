@@ -35,7 +35,7 @@ nichts, wovor die Berater warnen; Wege als Netz vom Tor; derselbe Seed derselbe 
 
 ## Mit Umbau (V21u und V22b; Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“)
 
-Im Regal „Ideen“ steht über den Karten **Bestand bleibt / Bestand darf sich ändern**. Mit dem zweiten kommt je Gebäude von heute eine Zeile
+Im Regal „Gärten“ steht über den Karten der Schalter **Bestand darf sich ändern** (seit V56 ein Knopf: aus heißt, alles von heute bleibt). Ist er an, kommt je Gebäude von heute eine Zeile
 mit dem, was ein Stil-Garten dort tun darf (`UMBAU_DARF`, voreingestellt nach Falkos Worten `UMBAU_VOR` in `gg/gg_ideen.js`; gespeichert im
 Browser unter `pav-ideen-umbau`): Garage, Gewächshaus und Waschhaus versetzen oder abreißen, die Werkstatt ein Stück versetzen, an Holzhaus,
 Bungalow und Carport anbauen, die Häuser streichen und neu decken. Holzhaus, Bungalow und Carport werden nie versetzt oder abgerissen.

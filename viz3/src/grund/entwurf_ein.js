@@ -320,6 +320,9 @@ export const ENTEIN = (() => {
     const k = S.gezeigt && S.karten.get(S.gezeigt);
     return k && GGIDEEN.regal.gezeigt === k.name ? k : null;
   };
+  // what there is to say about the cards: the shelf's line right above them
+  const wort = () =>
+    S.fehler || liegt() ? '' : S.laeuft ? 'Die Vorlagen werden gerade für dein Grundstück gezeichnet.' : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.'; // prettier-ignore
   function kopf() {
     const k = liegt(),
       alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',
@@ -328,7 +331,7 @@ export const ENTEIN = (() => {
         ? [esc(S.fehler), knopf('alle', alle)]
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
-          : [S.laeuft ? 'Die Vorlagen werden gerade für dein Grundstück gezeichnet.' : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', knopf('alle', alle, true)]; // prettier-ignore
+          : ['', knopf('alle', alle, true)];
     return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}<div class="gg-row">${knoepfe}</div></div>`;
   }
   function klick(t) {
@@ -367,6 +370,7 @@ export const ENTEIN = (() => {
     oeffne,
     karten,
     kopf,
+    wort,
     klick,
     vor,
     zeige,

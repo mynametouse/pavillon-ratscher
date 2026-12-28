@@ -1,0 +1,9 @@
+# natur-v56c: der Kopf des Regals „Gärten“ ist kurz (gg/gg_bibliothek.js `wort`, gg/gg_ideen.js, grund/entwurf_ein.js, shell/css/gg_ordnung.css): was darauf schaut oder darin klickt.
+# Alles andere von V56 lief mit 7a086af06 (Lauf 52365012524), rot waren dort nur natur_ordnung und garten_klar, beide wegen dieses Kopfs
+natur_ordnung
+garten_klar
+natur_vorlagen:regal
+natur_entwurf:regal
+stil_umbau
+natur_menue
+v25_stimmig:regal
