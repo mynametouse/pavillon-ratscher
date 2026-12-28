@@ -15,6 +15,7 @@ export const ALLESSEITE = (() => {
       finden: '<circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/>',
       karten:
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
+      bplan: '<path d="M3 2.4h7l3 3v8.2H3zM10 2.4v3h3"/><path d="M5.3 8h5.4v3.2H5.3z" stroke-dasharray="1.5 1.1"/>',
       gemessen: '<path d="M8 13.8V8.6M4.9 8.9a2.9 2.9 0 0 1-.5-5 3.7 3.7 0 0 1 7.2 0 2.9 2.9 0 0 1-.5 5zM2 13.8h12M13.8 3v7.4M12.8 3h2M12.8 10.4h2"/>', // prettier-ignore
       ratscher: HAUS,
       haus: '<path d="M2 7.6 8 3l6 4.6M3.7 6.6v6.9h8.6V6.6"/><path d="M6 10.8h4M6 8.6h4"/>',
