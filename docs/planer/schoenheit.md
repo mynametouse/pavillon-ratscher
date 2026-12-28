@@ -70,6 +70,16 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 Auf der Stufe „schnell“ bestanden Stauden und Gräser nur aus drei Karten mit ihrem Bild. Einen Schritt davor war das ein Brei: Ähren standen wie Würste in der Luft, ihr Halm war dünner als ein Bildpunkt. Mit `<html data-stauden="nah">` bekommt auch „schnell“ bis 3 oder 4 Meter die echten Pflanzen (das grobe Modell, höchstens 30.000 Dreiecke statt 60.000; Netz und Programm sind ohnehin da). Auf den Karten ist ein Halm mindestens gut einen Bildpunkt breit (`halm` in `gb_staude_karte.js`), sonst schweben etwa beim Chinaschilf die Blüten. Nah und fern messen jetzt beide bis zum Fuß der Pflanze: vorher fiel eine hohe Ähre dicht vor den Augen durch beide hindurch, sobald das nahe Netz voll war.
 
+## Am Abend
+
+`grund/welt/abendlicht.js`, die Zahlen dazu in `abendlicht_rein.js`. Drei Dinge fielen auf, wenn man die Uhr auf 22 Uhr stellt oder „Lampenabend“ wählt:
+
+- **Das Licht der Fenster hörte an der Scheibe auf.** Jetzt fällt es auf Terrasse und Rasen, und die Lampe neben der Haustür beleuchtet Wand, Stufen und Weg; das Vordach wirft seinen Schatten. Das ist kein Licht für den Rechner: ein Bild, das mit dem Boden dahinter malgenommen wird, wie am Bungalow des anderen Gartens (`FENSTERLICHT`). Ein Netz je Haus, es geht beim Verschieben und Wegnehmen mit, dazu eines für alle Nachbarn bis 160 m. Woher das Licht kommt, sagt das Haus selbst (`daten.lichter` in `bau_haus.js`: welche Öffnung leuchtet, wie hoch, wo die Lampe hängt, wie weit Wand und Vordach reichen).
+- **Graues war königsblau.** Schieferdach, Pflaster und Straße nahmen das ganze Blau des Himmels, die Straße sah aus wie ein Bach. Ein Teil davon wird zurückgenommen (`farbe`), der Himmel selbst bleibt.
+- **Kronen leuchteten.** Im Laub wird das Licht der Sonne von Blatt zu Blatt weitergegeben (`BAUMLICHT`); ohne Sonne gibt es nichts weiterzugeben. Jetzt sind sie abends dunkler als der Rasen, wie in Wirklichkeit.
+
+Am Tag, bei Regen und bei tiefer Sonne ändert sich nichts. Gezeichnete Gärten haben noch keine eigenen Lampen: Das gehört in die gemeinsame Vorlagenliste (F5).
+
 ## Grenze im Vogelblick
 
 `grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
@@ -154,3 +164,6 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
 | `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |
 | `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |
+| `garden/baum_licht.js` | `BAUMLICHT.RUNDUM`: der Anteil des Lichts, den Blätter einander weitergeben | wie bisher: Der Wert ist 1, nur `abendlicht.js` senkt ihn |
+| `grund/bau/bau_haus.js`, `bau_wand.js`, `bau_schicht.js` | `daten.lichter`, `userData.lichter`: wo abends Licht aus einem Haus fällt | liest dort niemand; Netze und Türen sind gleich |
+| `grund/welt/abendlicht.js`, `abendlicht_rein.js` | neu, siehe „Am Abend“ | laden dort nicht. Sie kennen keinen Ort, brauchen aber Häuser aus einem Paket (`HAEUSER`) |

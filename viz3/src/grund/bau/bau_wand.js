@@ -4,6 +4,7 @@
 //     paket (may be missing): the property – its ways, terrace and border say where the front door and the garden side are
 //   BAUWAND.absaetze(N, roof (BAUDACH.neu), { look, z0, fein })   the walls above a lower roof of the same house that have room for windows; the roof leaves these to us (kante.fenster)
 //   BAUWAND.plan({ … the same }) → { W: walls, O: openings [{ wand, t0, t1, z0, z1, art, licht }] }   t along the wall from its first corner, z above the house's zero
+//                                         (built finely, a front door gets leuchte: [t, z] of the lamp beside it, schirm: [t, t, z] of the canopy over it, stufen: its steps)
 // Real openings, no pictures of windows: a wall is cut into strips at the sides of its openings, both sides of a cut have the same corners (no cracks); reveals, frames, sashes,
 // panes and a dark room behind them stand in the opening. fein: false: whole walls, the same openings as a frame with panes in front of them.
 // Seen from outside a wall runs from left to right (t), z is up, depth (d) goes into the house: d < 0 stands out.
@@ -396,6 +397,7 @@ export const BAUWAND = (() => {
       S.kasten('lack', m - 0.045, m + 0.045, y - 0.02, y + 0.17, -0.03, 0, f('#33363a'));
       S.kasten('glas', m - 0.05, m + 0.05, y, y + 0.14, -0.12, -0.03, [-1.6, -1.3, -0.85]);
       S.kasten('lack', m - 0.065, m + 0.065, y + 0.14, y + 0.17, -0.135, 0, f('#33363a'));
+      o.leuchte = [m, y + 0.07]; // (what it lights in the evening: grund/welt/abendlicht.js)
     }
     // canopy
     if (o.dach) {
@@ -404,6 +406,7 @@ export const BAUWAND = (() => {
         y = z1 + 0.2,
         vor = -0.95,
         dc = L.alter === 'alt' ? L.holz : f('#5d6266');
+      o.schirm = [x0, x1, y];
       if (L.alter === 'alt') {
         S.q('lack', [x0, y, vor], [x1, y, vor], [x1, y + 0.32, 0], [x0, y + 0.32, 0], mal(L.dach.farbe, 0.9));
         S.q('lack', [x0, y + 0.26, 0], [x1, y + 0.26, 0], [x1, y - 0.06, vor], [x0, y - 0.06, vor], dc);
@@ -439,9 +442,11 @@ export const BAUWAND = (() => {
       u = g - 0.5;
     let vor = -tief;
     S.kasten(st, x0, x1, u, o.z0 - 0.015, vor, 0, c, { ohne: 'u' });
+    o.stufen = [[x0, x1, 0, tief, o.z0 - 0.015]]; // [from, to along the wall, from, to before it, height]
     for (let i = 1; i < n; i++) {
       const y = o.z0 - 0.015 - i * s;
       S.kasten(st, x0, x1, u, y, vor - 0.29, vor, mal(c, 0.97), { ohne: 'u' });
+      o.stufen.push([x0, x1, -vor, 0.29 - vor, y]);
       vor -= 0.29;
     }
     if (n > 3 && haupt) {
