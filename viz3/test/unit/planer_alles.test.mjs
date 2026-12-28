@@ -75,7 +75,7 @@ test('all of it can be read in English', () => {
     offen = new Set();
   for (const f of fs.readdirSync(EN)) if (f !== 'ohne.json') Object.assign(T, JSON.parse(fs.readFileSync(path.join(EN, f), 'utf8'))); // prettier-ignore
   const u = UEBERSETZER.baue(T, { offen }),
-    S = [...ALLES.GRUPPEN.map(g => g.name), ...ALLES.L.flatMap(e => [e.name, e.satz, e.weg, e.tu, e.fehlt])].filter(Boolean); // prettier-ignore
+    S = [...ALLES.GRUPPEN.map(g => g.name), ...ALLES.L.flatMap(e => [e.name, e.satz, e.weg, e.tu, e.finger, e.fehlt])].filter(Boolean); // prettier-ignore
   assert.deepEqual(S.filter(s => u(s) === s), []); // prettier-ignore
   assert.deepEqual([...offen], []);
 });

@@ -76,7 +76,8 @@ export const GAERTENSTIL = `
 .gp-foto{border:0}
 .gp-foto img{object-fit:cover}
 .gp-auf:hover .gp-foto{box-shadow:0 0 0 2px var(--t)}
-.gp-schmal .gp-daten{white-space:normal}
+.gp-schmal :is(.gp-name,.gp-daten){white-space:normal}
+.gp-schmal .gp-neben{min-width:0}
 
 .gp-fuss{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px;color:var(--l);font-size:13px}
 .gp-hinweis{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:10px 14px;border-radius:9px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#6b360c)}

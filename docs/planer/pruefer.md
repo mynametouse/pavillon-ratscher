@@ -57,12 +57,33 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Mauern, Stufen und ebene Flächen kosteten auf der Karte „0 €/m²“ | der Preis kommt von einem ebenen Musterstück | „Preis je nach Hang“, „nur Erdarbeit“ oder „ab …“ (`zeile`, `ab` an der Karte in `formen_typen.js`) |
 | „Weide am Bach“ in Gärten ohne Bach | Name aus dem anderen Garten | nur, wo ein Bach läuft (`SITE.amBach`) |
 
+### Am Handy (28.12.2026)
+
+390 × 780, nur mit dem Finger, von der Startseite über Karte und Fundliste in den 3D-Garten, dort jedes Werkzeug. Tests: `planer_karte` und `planer_pruefer`, jeweils letzter Teil.
+
+| Was auffiel | Ursache | Jetzt |
+|---|---|---|
+| Neben den Knöpfen oben rechts nahm die Karte keinen Klick an, auch am Laptop | das unsichtbare Feld um die Knöpfe lag darüber, am Handy über einem Viertel der Karte | nur die Knöpfe selbst fangen den Klick |
+| Eine gesetzte Ecke sprang unter dem Finger weg | die Karte wird kleiner, wenn die Tafel darunter wächst, und hielt ihre Mitte fest | sie hält ihre Oberkante fest (`groesse` in `karte.js`) |
+| Neue Punkte in der Grenze gingen am Handy nicht | das Plus einer Seite kam nur unter der Maus | Finger sehen es an jeder langen Seite, dazu größere Ziele; liegen die Punkte eng, bleibt es bei der Maus, sonst verböge jedes Schieben die Grenze |
+| Das Bautagebuch ließ sich nicht schließen, eine Seite war 90 Bildpunkte breit | als Doppelseite für einen großen Bildschirm gebaut | Seiten untereinander, Kopf in drei Zeilen; Foto-Standpunkt und Vergleich mit dem Bild oben und der Tafel darunter (`gg_tagebuch.css`, ab 700 px abwärts) |
+| Aus „Genießen“ kam man nicht mehr heraus | „Zurück zum Planen“ blendete nach fünf Sekunden aus, zurück holte es die Maus oder Esc | mit dem Finger bleibt es stehen |
+| Der Garten begann in der alten Ansicht, 24 Werkzeugfenster ragten aus dem Bild | der Gartenmodus startete erst ab 1024 px | er startet von selbst (`GGFREIN.passt`), Fenster über die ganze Breite (`ruhig.css`) |
+| Überall „Klick“, „Maus“, „Strg+Z“ | die Texte sind für die Maus | `sprache/finger.js` `FINGERWORT` liest jeden Text der Seite für Finger, deutsch und englisch. Geht das nicht von selbst („Klick links auf …“, am Handy steht es unten), hat der Eintrag eigene Worte (`finger:` in `alles_liste.js`, `GGFINGER.an() ? … : …` in den Modulen) |
+
+**Etwas Neues mit Fenster?** `planer_pruefer` öffnet jedes Werkzeug am Handy und meldet, was hinausragt, was abgeschnitten ist, ob das × mit dem Finger geht und ob noch von der Maus die Rede ist.
+
+### Pflanzen nach dem Ort, nicht nach dem Lehm des ersten Gartens
+
+Der Blühkalender schlug überall Pflanzen „für deinen Lehmboden“ vor, der Waldgarten prüfte auf Lehm, der Winterschutz rechnete mit −15 °C. `gp_bluete.js`, `gp_waldgarten_luecken.js` und `gp_kalender.js` fragen jetzt `STANDORT` (`grund/klima/standort.js`); ohne ihn gilt der andere Garten wie bisher. Test: `unit/planer_vorschlaege_ort`.
+
 ## „Was alles geht“ (`alles.html`)
 
 Alles Fertige zum Ausprobieren, für Falko (F2) und für jeden, der fragt, was der Planer kann. Eine Kachel öffnet das Beispiel „Garten am Hang“ (immer dasselbe, aus dem Regal) gleich an der richtigen Stelle,
 unten steht in einer dunklen Leiste, was zu klicken ist, „Weiter“ führt durch alles, „Liste“ zurück. Der Browser merkt sich, was man gesehen hat (`gp-alles`).
 
-- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`.
+- Der Weg dorthin: die vierte Karte unter „Zum Ausprobieren“ auf der Startseite, und das Menü im 3D-Garten.
+- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht; `finger`: was am Handy zu tippen ist, wo links und rechts nicht stimmen), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`.
 - `alles_3d.js` öffnet im 3D-Garten Regal, Werkzeug oder Fenster (`garten.html?…&zeig=<id>`), räumt vorher auf und sorgt für das, was der Eintrag braucht: einen leeren Entwurf zum Hinstellen oder den fertigen Abendgarten zum Ansehen. Entwürfe, in denen schon etwas steht, bleiben unberührt.
 - Die Leiste hat einen eigenen Platz unter dem Bild, weil jede Ecke im Bild schon einem Fenster gehört.
 - Der Test geht mit der Maus alles durch und prüft auch, dass jedes Wort in „…“ wirklich auf dem Bildschirm steht.

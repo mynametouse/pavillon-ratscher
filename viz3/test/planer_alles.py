@@ -1,4 +1,4 @@
-# „Was alles geht“ (…/planer/alles.html, viz3/src/grund/pruefer/alles_*.js), walked with the mouse from the first tile to „Fertig“: the page lists everything, a click opens a garden to
+# „Was alles geht“ (…/planer/alles.html, viz3/src/grund/pruefer/alles_*.js), walked with the mouse from the first page to „Fertig“: the page lists everything, a click opens a garden to
 # try things in at the right place, „Weiter“ leads through all that opens there. At every stop the thing named is open and nothing else, the words in „…“ stand on the screen, „Weiter“ can
 # be clicked; afterwards the page knows what one has seen.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_alles
@@ -34,7 +34,7 @@ with lib.browser() as b:
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); E = pg.evaluate
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' and not re.search('ERR_FAILED|Content Security Policy', m.text) else None)
-    pg.goto(f'http://localhost:{port}/planer/alles.html', wait_until='load'); pg.wait_for_selector('.ga-gruppe a')
+    pg.goto(f'http://localhost:{port}/planer/', wait_until='load'); pg.get_by_role('link', name='Was alles geht').click(); pg.wait_for_url('**/planer/alles.html'); pg.wait_for_selector('.ga-gruppe a'); ck('one click from the first page leads here', True)
     Z = E("""() => ({ n: document.querySelectorAll('.ga-gruppe a').length, breit: document.documentElement.scrollWidth, haken: document.querySelectorAll('.ga-gruppe a [class*=da], .ga-gruppe a.da').length,
       leer: [...document.querySelectorAll('.ga-gruppe a')].filter(a => a.innerText.trim().split('\\n').length < 2 || !a.querySelector('svg')).length, neu: document.querySelector('.ga-gruppe a').getAttribute('href') })""")
     ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 27 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
