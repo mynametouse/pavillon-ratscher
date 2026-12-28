@@ -1,7 +1,7 @@
 // ===================== planer: the garden on paper – its drawings (GGPAPIERPLAN, pure) =====================
 // All in millimetres on the paper. B: { m: the scale 1:m, x0, y0, x1, y1: the ground on it in metres }
 //   GGPAPIERPLAN.farbe(D, Z, B, url)    the picture from above with what lies beyond the border paled, the border and the numbers of the kinds → svg
-//   GGPAPIERPLAN.werk(D, Z, B, o)       the drawing to build and plant by: surfaces, buildings, crowns as wide as they will be, contour lines, distances, grid → svg
+//   GGPAPIERPLAN.werk(D, Z, B, o)       (o.weiter { links, rechts, oben, unten }: the part that goes on there) the drawing to build and plant by: surfaces, buildings, crowns as wide as they will be, contour lines, distances, grid → svg
 //   GGPAPIERPLAN.teile(D, L, i)         where the sheets of a large garden lie, sheet i dark → svg
 //   GGPAPIERPLAN.balken(m)              the scale's bar and the arrow to the north → svg          .muster() the hatchings, once in the document
 //   GGPAPIERPLAN.jahr(z)                the months a plant blooms (and is harvested) in → svg     .jahrKopf() the letters above them
@@ -21,6 +21,8 @@ export const GGPAPIERPLAN = (() => {
   const kopf = (S, klasse, mehr = '') =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="${klasse}" viewBox="0 0 ${f(S.w)} ${f(S.h)}" style="width:${f(S.w)}mm;height:${f(S.h)}mm"${mehr}>`;
   // a number in a small disc
+  // … and, where it had to go beside its thing, the line to it
+  const zeiger = (n, S) => (n.zu ? `<path d="M${f(S.X(n.x))} ${f(S.Y(n.y))}L${f(S.X(n.zu[0]))} ${f(S.Y(n.zu[1]))}" stroke="${TINTE}" stroke-width=".2"/><circle cx="${f(S.X(n.zu[0]))}" cy="${f(S.Y(n.zu[1]))}" r=".42" fill="${TINTE}"/>` : ''); // prettier-ignore
   const knopf = (x, y, nr) =>
     `<circle cx="${f(x)}" cy="${f(y)}" r="2.15" fill="#fff" stroke="${TINTE}" stroke-width=".22"/><text x="${f(x)}" y="${f(y)}" dy=".355em" text-anchor="middle" font-size="${nr > 99 ? 2.1 : 2.65}" font-weight="600" fill="${TINTE}">${nr}</text>`; // prettier-ignore
   const sicht = (P, B) => {
@@ -31,14 +33,45 @@ export const GGPAPIERPLAN = (() => {
   // ---------------- the hatchings: what a surface is made of, light enough to write on ----------------
   const HOLZ = '#c9b48f';
   const MUSTER = {
-    wiese: ['#eef4e2', 5, 4.4, `<path d="M1 1.9l.35-.9M1.5 1.9v-1.1M2 1.9l-.35-.9M3.5 4l.35-.9M4 4v-1.1M4.5 4l-.35-.9" stroke="#a9bf84" stroke-width=".14" fill="none"/>`],
-    beet: ['#e4edd6', 3, 2.6, `<circle cx=".8" cy=".7" r=".42" fill="none" stroke="#8fa76a" stroke-width=".13"/><circle cx="2.3" cy="2" r=".42" fill="none" stroke="#8fa76a" stroke-width=".13"/>`],
-    splitt: ['#f1eee7', 2.4, 2.4, `<circle cx=".5" cy=".6" r=".13" fill="#a39b8b"/><circle cx="1.7" cy=".9" r=".1" fill="#a39b8b"/><circle cx="1" cy="1.9" r=".12" fill="#a39b8b"/><circle cx="2.2" cy="2.1" r=".1" fill="#a39b8b"/>`],
-    mulch: ['#efe3d5', 2.8, 2.2, `<path d="M.3.6l.8.3M1.7.4l.7-.2M1 1.6l.8.2M2.2 1.3l.4.6" stroke="#a9825b" stroke-width=".15" fill="none"/>`],
+    wiese: [
+      '#eef4e2',
+      5,
+      4.4,
+      `<path d="M1 1.9l.35-.9M1.5 1.9v-1.1M2 1.9l-.35-.9M3.5 4l.35-.9M4 4v-1.1M4.5 4l-.35-.9" stroke="#a9bf84" stroke-width=".14" fill="none"/>`,
+    ],
+    beet: [
+      '#e4edd6',
+      3,
+      2.6,
+      `<circle cx=".8" cy=".7" r=".42" fill="none" stroke="#8fa76a" stroke-width=".13"/><circle cx="2.3" cy="2" r=".42" fill="none" stroke="#8fa76a" stroke-width=".13"/>`,
+    ],
+    splitt: [
+      '#f1eee7',
+      2.4,
+      2.4,
+      `<circle cx=".5" cy=".6" r=".13" fill="#a39b8b"/><circle cx="1.7" cy=".9" r=".1" fill="#a39b8b"/><circle cx="1" cy="1.9" r=".12" fill="#a39b8b"/><circle cx="2.2" cy="2.1" r=".1" fill="#a39b8b"/>`,
+    ],
+    mulch: [
+      '#efe3d5',
+      2.8,
+      2.2,
+      `<path d="M.3.6l.8.3M1.7.4l.7-.2M1 1.6l.8.2M2.2 1.3l.4.6" stroke="#a9825b" stroke-width=".15" fill="none"/>`,
+    ],
     platten: ['#efece6', 4, 4, `<path d="M0 0h4M0 2h4M1 0v2M3 2v2" stroke="#b9b1a2" stroke-width=".12" fill="none"/>`],
     holz: ['#f3e9d8', 4, 1.1, `<path d="M0 0h4" stroke="${HOLZ}" stroke-width=".13"/>`],
-    wasser: ['#dbe8ee', 5, 2.4, `<path d="M0 1.2q1.25-.8 2.5 0t2.5 0" stroke="#8fb0c1" stroke-width=".14" fill="none"/>`],
+    wasser: [
+      '#dbe8ee',
+      5,
+      2.4,
+      `<path d="M0 1.2q1.25-.8 2.5 0t2.5 0" stroke="#8fb0c1" stroke-width=".14" fill="none"/>`,
+    ],
     hecke: ['#c9dbb4', 1.6, 1.6, `<circle cx=".8" cy=".8" r=".5" fill="none" stroke="#7d9959" stroke-width=".12"/>`],
+    alt: [
+      '#eceee8',
+      5,
+      5,
+      `<path d="M0 0h5M0 2.5h5M1.2 0v2.5M3.7 2.5v2.5" stroke="#d3d6cb" stroke-width=".12" fill="none"/>`,
+    ],
     haus: ['#d9dbd4', 1.5, 1.5, `<path d="M0 1.5L1.5 0" stroke="#a7aba0" stroke-width=".12"/>`],
   };
   const muster = () =>
@@ -61,7 +94,21 @@ export const GGPAPIERPLAN = (() => {
     if (art === 'klein') return ['#fff', TINTE, 0.3];
     return ['#fff', '#8a8e83', 0.16];
   }
-  const RANG = { boden: 0, rasen: 1, wiese: 2, wasser: 5, belag: 3, stufen: 4, beet: 4, hecke: 6, mauer: 7, zaun: 7, klein: 8, bau: 9, ding: 10 };
+  const RANG = {
+    boden: 0,
+    rasen: 1,
+    wiese: 2,
+    wasser: 5,
+    belag: 3,
+    stufen: 4,
+    beet: 4,
+    hecke: 6,
+    mauer: 7,
+    zaun: 7,
+    klein: 8,
+    bau: 9,
+    ding: 10,
+  };
   const umriss = (P, art, name, S) => {
     const [a, b, c, d] = stil(art, name);
     return `<path d="${pfad(P, S)}" fill="${a}" stroke="${b}" stroke-width="${c}"${d ? ` stroke-dasharray="${d}"` : ''} stroke-linejoin="round"/>`;
@@ -78,20 +125,50 @@ export const GGPAPIERPLAN = (() => {
       weit = (o.weit || 30) * mm,
       N = [],
       meide = (o.meide || []).slice(),
-      dinge = Z.dinge.filter(z => z.nr);
+      dinge = Z.dinge.filter(z => z.nr),
+      // the number of a yard does not stand on the greenhouse in it
+      drauf = [
+        ...(o.haus || []).map(h => ({ P: h.P })),
+        ...dinge.filter(z => z.art === 'bau' || z.art === 'klein').flatMap(z => z.L),
+      ];
     const setze = (z, d) => {
-      const p = R.punkt(d.P, meide, { r, schritt: max(0.12, min(1.2, mm * 1.6)), drin: (x, y) => x > B.x0 + r && x < B.x1 - r && y > B.y0 + r && y < B.y1 - r }); // prettier-ignore
+      const [bx0, bx1, by0, by1] = GBFORM.kasten(d.P),
+        H = drauf.filter(q => q !== d && q.P.some(p => p[0] > bx0 && p[0] < bx1 && p[1] > by0 && p[1] < by1)),
+        p = R.punkt(d.P, meide, { r, schritt: max(0.12, min(1.2, mm * 1.6)), drin: (x, y) => x > B.x0 + r && x < B.x1 - r && y > B.y0 + r && y < B.y1 - r && !H.some(q => GBFORM.drin(q.P, x, y)) }); // prettier-ignore
       if (p.w <= -9 && d.P.length < 3) return;
-      N.push({ x: p.x, y: p.y, nr: z.nr });
-      meide.push({ x: p.x, y: p.y, r });
+      const q = daneben(p) || p;
+      N.push({ x: q.x, y: q.y, nr: z.nr, ...(q === p ? null : { zu: [p.x, p.y] }) });
+      meide.push({ x: q.x, y: q.y, r, nr: true });
     };
+    // on a small thing between others there is no room: the number stands beside it then, at the end of a line
+    const voll = (x, y) => meide.reduce((s, q) => s + max(0, (q.nr ? 1.85 * r : (q.r || r) * 0.9 + r) - hypot(q.x - x, q.y - y)) * (q.k ?? 4), 0); // prettier-ignore
+    function daneben(p) {
+      if (!meide.some(q => q.nr && hypot(q.x - p.x, q.y - p.y) < 1.7 * r)) return null;
+      let best = null,
+        w = voll(p.x, p.y) - r * 0.8;
+      for (const t of [2.1, 2.8, 3.6, 4.6])
+        for (let i = 0; i < 16; i++) {
+          const x = p.x + Math.cos((i * PI) / 8) * t * r,
+            y = p.y + Math.sin((i * PI) / 8) * t * r;
+          if (x < B.x0 + r || x > B.x1 - r || y < B.y0 + r || y > B.y1 - r) continue;
+          const v = voll(x, y) + t * r * 0.12;
+          if (v < w) [best, w] = [{ x, y }, v];
+        }
+      return best;
+    }
     // the small ones first: they have only one place, a lawn has many
     for (const z of dinge.slice().sort((a, b) => a.m2 / a.n - b.m2 / b.n)) {
       const L = z.L.filter(d => sicht(d.P, B)).sort((a, b) => b.m2 - a.m2),
         da = [];
       for (const d of L) {
         const c = GBFORM.mitte(d.P);
-        if (da.length && (da.length >= (o.je || 3) || d.m2 < L[0].m2 * (o.ab ?? 0.25) || da.some(q => hypot(q[0] - c[0], q[1] - c[1]) < weit))) continue;
+        if (
+          da.length &&
+          (da.length >= (o.je || 3) ||
+            d.m2 < L[0].m2 * (o.ab ?? 0.25) ||
+            da.some(q => hypot(q[0] - c[0], q[1] - c[1]) < weit))
+        )
+          continue;
         setze(z, d);
         da.push(c);
       }
@@ -100,8 +177,11 @@ export const GGPAPIERPLAN = (() => {
   }
   function farbe(D, Z, B, url) {
     const S = lage(B),
-      kronen = [...D.gehoelze.map(g => ({ x: g.x, y: g.y, r: g.w * 0.42, k: 1.2 })), ...D.baeume.map(t => ({ x: t[0], y: t[1], r: t[2] * 0.85, k: 1.2 }))],
-      N = nummern(Z, B, { meide: kronen });
+      kronen = [
+        ...D.gehoelze.map(g => ({ x: g.x, y: g.y, r: g.w * 0.42, k: 1.2 })),
+        ...D.baeume.map(t => ({ x: t[0], y: t[1], r: t[2] * 0.85, k: 1.2 })),
+      ],
+      N = nummern(Z, B, { meide: kronen, haus: D.haus.filter(b => !b.weg) });
     let h = kopf(S, 'gp-plan');
     h += url ? `<image href="${url}" x="0" y="0" width="${f(S.w)}" height="${f(S.h)}" preserveAspectRatio="none"/>` : `<rect width="${f(S.w)}" height="${f(S.h)}" fill="#eceee8"/>`; // prettier-ignore
     if (D.grenze.length > 2) {
@@ -109,7 +189,7 @@ export const GGPAPIERPLAN = (() => {
       h += `<path d="M0 0H${f(S.w)}V${f(S.h)}H0Z${g}" fill="#fff" fill-opacity=".64" fill-rule="evenodd"/>`;
       h += `<path d="${g}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".9" stroke-linejoin="round"/><path d="${g}" fill="none" stroke="${TINTE}" stroke-width=".32" stroke-dasharray="4 .9 .5 .9" stroke-linejoin="round"/>`; // prettier-ignore
     }
-    h += N.map(n => knopf(S.X(n.x), S.Y(n.y), n.nr)).join('');
+    h += N.map(n => zeiger(n, S)).join('') + N.map(n => knopf(S.X(n.x), S.Y(n.y), n.nr)).join('');
     return h + '</svg>';
   }
   // ---------------- the drawing to build by ----------------
@@ -145,14 +225,30 @@ export const GGPAPIERPLAN = (() => {
       x2 = S.X(q.b[0]),
       y2 = S.Y(q.b[1]),
       l = hypot(x2 - x1, y2 - y1);
-    if (l < 1.2) return '';
+    if (l < 1.2) return null;
     const w = lesbar((atan2(y2 - y1, x2 - x1) * 180) / PI),
       nx = ((y2 - y1) / l) * 0.7,
       ny = (-(x2 - x1) / l) * 0.7,
       t = R.de(q.d, 1) + ' m',
       eng = l < 8,
+      x = (x1 + x2) / 2 + (eng ? nx * 2.6 : 0),
+      y = (y1 + y2) / 2 + (eng ? ny * 2.6 : 0),
+      q2 = abs(w) > 45 ? [1.1, 2.6] : [2.6, 1.1],
       s = `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}M${f(x1 - nx)} ${f(y1 - ny)}L${f(x1 + nx)} ${f(y1 + ny)}M${f(x2 - nx)} ${f(y2 - ny)}L${f(x2 + nx)} ${f(y2 + ny)}`;
-    return `<path d="${s}" fill="none" stroke="${TINTE}" stroke-width=".14"/>` + text((x1 + x2) / 2 + (eng ? nx * 2.6 : 0), (y1 + y2) / 2 + (eng ? ny * 2.6 : 0), t, { gr: 1.95, dreh: w, hof: 0.6 }); // prettier-ignore
+    return { svg: `<path d="${s}" fill="none" stroke="${TINTE}" stroke-width=".14"/>` + text(x, y, t, { gr: 1.95, dreh: w, hof: 0.6 }), k: [x - q2[0], y - q2[1], x + q2[0], y + q2[1]] }; // prettier-ignore
+  }
+  // what the garden takes away: its outline crossed out
+  const WEG = '#8c2f16';
+  const weg = (P, S) => {
+    const [x0, x1, y0, y1] = GBFORM.kasten(P.map(p => [S.X(p[0]), S.Y(p[1])]));
+    return `<path d="${pfad(P, S)}" fill="none" stroke="${WEG}" stroke-width=".28" stroke-dasharray="1.6 .8"/><path d="M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}M${f(x0)} ${f(y1)}L${f(x1)} ${f(y0)}" stroke="${WEG}" stroke-width=".16"/>`; // prettier-ignore
+  };
+  // a hedge, a wall or a fence of today
+  function linie(w, S, B) {
+    const b = (w.b * 1000) / B.m,
+      z = (c, b, mehr = '') => `<path d="${zug(w.L, S)}" fill="none" stroke="${c}" stroke-width="${f(max(0.14, b))}" stroke-linejoin="round"${mehr}/>`; // prettier-ignore
+    if (w.typ === 'zaun') return z('#8a8e83', 0.16) + z('#8a8e83', 0.9, ' stroke-dasharray=".14 1.86"');
+    return z(w.typ === 'hecke' ? '#9aa88a' : '#8a8e83', b) + z(w.typ === 'hecke' ? '#dfe5d5' : '#d9dbd4', b - 0.3);
   }
   // K: the box of the property (the grid is the same on all sheets), o: { raster }
   function werk(D, Z, B, o = {}) {
@@ -162,9 +258,10 @@ export const GGPAPIERPLAN = (() => {
       id = 'gp-b' + (o.id || 0);
     let h = kopf(S, 'gp-werk') + `<defs><clipPath id="${id}"><rect width="${f(S.w)}" height="${f(S.h)}"/></clipPath></defs><rect width="${f(S.w)}" height="${f(S.h)}" fill="#fff"/><g clip-path="url(#${id})">`; // prettier-ignore
     // what is there today
-    for (const w of D.wege) if (sicht(w, B)) h += `<path d="${zug(w, S)}" fill="none" stroke="#d3d6cd" stroke-width="${f((D.wegB * 1000) / B.m)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
     if (D.grenze.length > 2) h += `<path d="${pfad(D.grenze, S)}" fill="#fdfdfb"/>`;
-    for (const w of D.wege) if (sicht(w, B)) h += `<path d="${zug(w, S)}" fill="none" stroke="#e7e8e2" stroke-width="${f((D.wegB * 1000) / B.m)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
+    for (const w of D.alt.wege) if (sicht(w.L, B)) for (const [c, b] of [['#c3c7bb', (w.b * 1000) / B.m], ['url(#gp-alt)', (w.b * 1000) / B.m - 0.32]]) h += `<path d="${zug(w.L, S)}" fill="none" stroke="${c}" stroke-width="${f(max(0.2, b))}" stroke-linejoin="round"/>`; // prettier-ignore
+    for (const w of D.alt.linien || []) if (sicht(w.L, B)) h += linie(w, S, B); // prettier-ignore
+    for (const w of D.alt.flaechen) if (sicht(w.P, B)) h += `<path d="${pfad(w.P, S)}" fill="url(#gp-alt)" stroke="#c3c7bb" stroke-width=".16" stroke-linejoin="round"/>`; // prettier-ignore
     // what is planned, the ground first, what stands on it last
     const L = D.dinge.map(d => ({ d, art: R.art(d) })).filter(q => sicht(q.d.P, B));
     L.sort((a, b) => RANG[a.art] - RANG[b.art] || b.d.m2 - a.d.m2);
@@ -178,22 +275,35 @@ export const GGPAPIERPLAN = (() => {
       for (let j = 0; j <= G.zeilen; j++) d += `M0 ${f(S.Y(G.y1 - j * G.s))}H${f(S.w)}`;
       h += `<path d="${d}" stroke="${TINTE}" stroke-opacity=".28" stroke-width=".09" fill="none"/>`;
     }
-    for (const b of D.haus) if (sicht(b.P, B)) h += `<path d="${pfad(b.P, S)}" fill="${b.nachbar ? '#f0f1ec' : 'url(#gp-haus)'}" stroke="${b.nachbar ? '#bfc3b8' : TINTE}" stroke-width="${b.nachbar ? 0.16 : 0.4}"/>`; // prettier-ignore
+    for (const b of D.haus) if (sicht(b.P, B)) h += b.weg ? weg(b.P, S) : `<path d="${pfad(b.P, S)}" fill="${b.nachbar ? '#f0f1ec' : 'url(#gp-haus)'}" stroke="${b.nachbar ? '#bfc3b8' : TINTE}" stroke-width="${b.nachbar ? 0.16 : 0.4}"/>`; // prettier-ignore
     for (const q of hoch) h += umriss(q.d.P, q.art, q.d.name, S);
     if (D.grenze.length > 2) h += `<path d="${pfad(D.grenze, S)}" fill="none" stroke="${TINTE}" stroke-width=".42" stroke-dasharray="6 1.1 .6 1.1" stroke-linejoin="round"/>`; // prettier-ignore
     // crowns: today's dashed, the new ones as wide as they will be
     const drauf = [],
       krone = (x, y, r, neu, tief) => `<circle cx="${f(S.X(x))}" cy="${f(S.Y(y))}" r="${f((r * 1000) / B.m)}" fill="${neu ? '#6f9447' : '#8a8e83'}" fill-opacity="${neu ? (tief ? 0.2 : 0.14) : 0.07}" stroke="${neu ? '#4c6b2c' : '#8a8e83'}" stroke-width="${neu ? 0.2 : 0.16}"${neu ? '' : ' stroke-dasharray="1 .7"'}/>`; // prettier-ignore
-    for (const t of D.baeume) if (sicht([[t[0] - t[2], t[1] - t[2]], [t[0] + t[2], t[1] + t[2]]], B)) h += krone(t[0], t[1], t[2], false); // prettier-ignore
+    for (const t of D.baeume) {
+      if (!sicht([[t[0] - t[2], t[1] - t[2]], [t[0] + t[2], t[1] + t[2]]], B)) continue; // prettier-ignore
+      h += krone(t[0], t[1], t[2], false);
+      if (t[5])
+        h += `<path d="M${f(S.X(t[0]) - 1.6)} ${f(S.Y(t[1]) - 1.6)}l3.2 3.2m0 -3.2l-3.2 3.2" stroke="${WEG}" stroke-width=".4"/>`;
+    }
     const pfl = [];
     for (const z of Z.gehoelze) for (const g of z.L) if (g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1) pfl.push({ g, z }); // prettier-ignore
     pfl.sort((a, b) => b.g.w - a.g.w);
     for (const { g, z } of pfl) h += krone(g.x, g.y, g.w / 2, true, z.baum);
     // distances: buildings and trees to the border they are nearest to
     let masse = '';
+    const zettel = R.zettel(),
+      nimm = k => {
+        const q = k && mass(k, S);
+        if (!q) return;
+        masse += q.svg;
+        zettel.dazu(q.k);
+        drauf.push({ x: B.x0 + ((q.k[0] + q.k[2]) / 2) * mm, y: B.y1 - ((q.k[1] + q.k[3]) / 2) * mm, r: 1.6 * mm });
+      };
     if (D.grenze.length > 2) {
-      for (const q of L) if (q.art === 'bau' && q.d.m2 >= 2.5) ((k) => k && k.d < 12 && GBFORM.drin(D.grenze, k.a[0], k.a[1]) && (masse += mass(k, S)))(zurGrenze(q.d.P, D.grenze)); // prettier-ignore
-      if (pfl.filter(q => q.z.baum).length <= 24) for (const { g, z } of pfl) if (z.baum) ((k) => k && k.d < 8 && (masse += mass(k, S)))(zurGrenze([[g.x, g.y]], D.grenze)); // prettier-ignore
+      for (const q of L) if (q.art === 'bau' && q.d.m2 >= 2.5) ((k) => k && k.d < 12 && GBFORM.drin(D.grenze, k.a[0], k.a[1]) && nimm(k))(zurGrenze(q.d.P, D.grenze)); // prettier-ignore
+      if (pfl.filter(q => q.z.baum).length <= 24) for (const { g, z } of pfl) if (z.baum) ((k) => k && k.d < 8 && nimm(k))(zurGrenze([[g.x, g.y]], D.grenze)); // prettier-ignore
       // the sides of the property, written outside
       const G0 = D.grenze,
         links = G0.reduce((s, p, i) => ((q) => s + p[0] * q[1] - q[0] * p[1])(G0[(i + 1) % G0.length]), 0) > 0 ? 1 : -1; // prettier-ignore
@@ -209,26 +319,44 @@ export const GGPAPIERPLAN = (() => {
       });
     }
     h += masse;
-    // the plants' stems and numbers
+    // the plants' stems and numbers, at that side of the stem where nothing else is written
+    for (const { g } of pfl) ((x, y) => zettel.dazu([x - 0.5, y - 0.5, x + 0.5, y + 0.5]))(S.X(g.x), S.Y(g.y));
     for (const { g, z } of pfl) {
       const x = S.X(g.x),
         y = S.Y(g.y),
-        gr = (g.w * 1000) / B.m / 2 >= 2.6 ? 2.35 : 2;
-      h += `<circle cx="${f(x)}" cy="${f(y)}" r=".34" fill="#2f4a17"/>` + text(x + 0.75, y - 1.05, z.nr, { gr, farbe: '#2f4a17', fett: true, an: 'start', hof: 0.55 }); // prettier-ignore
-      drauf.push({ x: g.x + 0.9 * mm, y: g.y + 0.9 * mm, r: 1.7 * mm });
+        gr = (g.w * 1000) / B.m / 2 >= 2.6 ? 2.35 : 2,
+        b = String(z.nr).length * gr * 0.62,
+        q = zettel.beste([[1, -1], [-1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ i, y: y + j * 1.1, k: [i > 0 ? x + 0.6 : x - 0.6 - b, y + j * 1.1 - 0.9, i > 0 ? x + 0.6 + b : x - 0.6, y + j * 1.1 + 0.9] }))); // prettier-ignore
+      h += `<circle cx="${f(x)}" cy="${f(y)}" r=".34" fill="#2f4a17"/>` + text(x + q.i * 0.7, q.y, z.nr, { gr, farbe: '#2f4a17', fett: true, an: q.i > 0 ? 'start' : 'end', hof: 0.55 }); // prettier-ignore
+      drauf.push({ x: B.x0 + ((q.k[0] + q.k[2]) / 2) * mm, y: B.y1 - q.y * mm, r: 1.5 * mm });
     }
     // the numbers of the areas and buildings: every piece that is large enough to hold one
-    const N = nummern(Z, B, { meide: drauf, je: 60, ab: 0, weit: 9 });
-    h += N.map(n => knopf(S.X(n.x), S.Y(n.y), n.nr)).join('');
-    for (const b of D.haus) if (!b.nachbar && b.name && sicht(b.P, B)) ((c) => (h += text(S.X(c[0]), S.Y(c[1]), b.name, { gr: 2.5, farbe: LEISE })))(GBFORM.mitte(b.P)); // prettier-ignore
+    const N = nummern(Z, B, { meide: drauf, haus: D.haus.filter(b => !b.weg), je: 60, ab: 0, weit: 9 });
+    h += N.map(n => zeiger(n, S)).join('') + N.map(n => knopf(S.X(n.x), S.Y(n.y), n.nr)).join('');
+    for (const b of D.haus) if (!b.nachbar && b.name && sicht(b.P, B)) ((c) => (h += text(S.X(c[0]), S.Y(c[1]), b.weg ? b.name + ' kommt weg' : b.name, { gr: 2.5, farbe: b.weg ? WEG : LEISE })))(GBFORM.mitte(b.P)); // prettier-ignore
+    // the heights on the thicker lines, where nothing else is written
+    for (const n of N) ((x, y) => zettel.dazu([x - 2.3, y - 2.3, x + 2.3, y + 2.3]))(S.X(n.x), S.Y(n.y));
+    const viele = (D.hoehen || []).filter(q => q.haupt).length > 3;
     for (const q of D.hoehen || []) {
-      if (!q.haupt || q.P.length < 6) continue;
-      const i = round(q.P.length * 0.5),
-        a = q.P[i - 1],
-        b = q.P[i + 1] || q.P[i],
-        x = S.X(q.P[i][0]),
-        y = S.Y(q.P[i][1]);
-      if (x > 3 && x < S.w - 3 && y > 2 && y < S.h - 2) h += text(x, y, (q.z > 0.005 ? '+' : '') + R.de(q.z, 1).replace(/,0$/, ''), { gr: 1.9, farbe: '#80602f', dreh: lesbar((atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / PI) }); // prettier-ignore
+      if ((!q.haupt && viele) || q.P.length < 6) continue;
+      const Q = [];
+      for (let k = 1; k < 24; k++) {
+        const i = max(1, min(q.P.length - 2, round((q.P.length * k) / 24))),
+          x = S.X(q.P[i][0]),
+          y = S.Y(q.P[i][1]);
+        if (x > 5 && x < S.w - 5 && y > 4 && y < S.h - 4) Q.push({ x, y, i, k: [x - 2.6, y - 1.6, x + 2.6, y + 1.6] });
+      }
+      // (from the middle of the line outwards)
+      const b = zettel.beste(Q.sort((a, b) => abs(a.i - q.P.length / 2) - abs(b.i - q.P.length / 2)));
+      if (b) ((u, v) => (h += text(b.x, b.y, R.de(q.z, 2).replace(/,?0+$/, ''), { gr: 1.9, farbe: '#80602f', dreh: lesbar((atan2(-(v[1] - u[1]), v[0] - u[0]) * 180) / PI) })))(q.P[b.i - 1], q.P[b.i + 1]); // prettier-ignore
+    }
+    // where the next part begins
+    for (const [s, n] of Object.entries(o.weiter || {})) {
+      if (!n) continue;
+      const q = s === 'links' || s === 'rechts',
+        x = q ? (s === 'links' ? 2.4 : S.w - 2.4) : S.w / 2,
+        y = q ? S.h / 2 : s === 'oben' ? 2.4 : S.h - 2.4;
+      h += `<g transform="translate(${f(x)} ${f(y)})${q ? ' rotate(-90)' : ''}"><rect x="-10.5" y="-1.7" width="21" height="3.4" rx="1.7" fill="#fff" stroke="${LEISE}" stroke-width=".14"/>${text(0, 0, `weiter in Teil ${n}`, { gr: 2.1, farbe: LEISE })}</g>`; // prettier-ignore
     }
     h += `</g><rect x=".1" y=".1" width="${f(S.w - 0.2)}" height="${f(S.h - 0.2)}" fill="none" stroke="${TINTE}" stroke-width=".2"/>`;
     // the names of the fields, on the frame
@@ -250,13 +378,14 @@ export const GGPAPIERPLAN = (() => {
       x1 = max(...L.map(b => b.x1)),
       y0 = min(...L.map(b => b.y0)),
       y1 = max(...L.map(b => b.y1)),
-      B = { m: (max(x1 - x0, y1 - y0) / 26) * 1000, x0, x1, y0, y1 },
-      S = lage(B);
+      m = max((x1 - x0) / 17, (y1 - y0) / 14.5) * 1000,
+      r = (0.3 * m) / 1000,
+      S = lage({ m, x0: x0 - r, x1: x1 + r, y0: y0 - r, y1: y1 + r });
     return kopf(S, 'gp-teile') + `<path d="${pfad(D.grenze, S)}" fill="#e4edd6" stroke="${LEISE}" stroke-width=".2"/>` + L.map((b, k) => `<rect x="${f(S.X(b.x0) + 0.15)}" y="${f(S.Y(b.y1) + 0.15)}" width="${f(S.X(b.x1) - S.X(b.x0) - 0.3)}" height="${f(S.Y(b.y0) - S.Y(b.y1) - 0.3)}" fill="${k === i ? TINTE : 'none'}" fill-opacity=".16" stroke="${TINTE}" stroke-width="${k === i ? 0.4 : 0.12}"/>${text((S.X(b.x0) + S.X(b.x1)) / 2, (S.Y(b.y0) + S.Y(b.y1)) / 2, String(k + 1), { gr: 2.6, fett: k === i })}`).join('') + '</svg>'; // prettier-ignore
   }
   // ---------------- the scale's bar and the arrow to the north ----------------
   function balken(m) {
-    const L = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(q => (q * 1000) / m >= 24) || 1000,
+    const L = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(q => (q * 1000) / m >= 19) || 1000,
       l = (L * 1000) / m,
       n = [1, 10, 100].includes(L) ? 5 : [5, 50, 500].includes(L) ? 5 : 4;
     let h = `<svg xmlns="http://www.w3.org/2000/svg" class="gp-balken" viewBox="-2 0 ${f(l + 19)} 8" style="width:${f(l + 19)}mm;height:8mm">`;
@@ -293,6 +422,22 @@ export const GGPAPIERPLAN = (() => {
   const jahrKopf = () =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="gp-jahr" viewBox="0 0 ${JW} 4.4"><g font-size="2.6" fill="${LEISE}" text-anchor="middle">${['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].map((b, i) => `<text x="${f(((TAG[i] + TAG[i + 1]) / 730) * JW)}" y="3.3">${b}</text>`).join('')}</g></svg>`; // prettier-ignore
   const monate = m => [[TAG[m[0] - 1], TAG[m[1]]]];
-  return { farbe, werk, teile, balken, muster, jahr, jahrKopf, monate, zeichen, zurGrenze, nummern, lage, esc, abs, ceil };
+  return {
+    farbe,
+    werk,
+    teile,
+    balken,
+    muster,
+    jahr,
+    jahrKopf,
+    monate,
+    zeichen,
+    zurGrenze,
+    nummern,
+    lage,
+    esc,
+    abs,
+    ceil,
+  };
 })();
 window.GGPAPIERPLAN = GGPAPIERPLAN;

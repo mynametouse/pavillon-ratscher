@@ -98,7 +98,7 @@ with lib.browser() as b:
         for a in A:
             if E("GG.fenster !== 'listen'"): tu('lists', '#ggtop [data-gg=listen]', 40)
             tu('list ' + a, f'#ggpop [data-akt="{a}"]', 200); zu()
-        E("(d => { document.body.append(d); d.hidden = true; d.append(...new DOMParser().parseFromString(GGGARTENPLAN.html({}), 'text/html').body.childNodes); })(document.createElement('div'))"); pg.wait_for_timeout(300); merk('garden plan')
+        E("(d => { document.body.append(d); d.hidden = true; d.append(...new DOMParser().parseFromString(GGPAPIER.html(), 'text/html').body.childNodes); })(document.createElement('div'))"); pg.wait_for_timeout(300); merk('garden plan')
         for i, p in enumerate(fenster):
             if p.is_closed(): continue
             t = p.inner_text('body'); D = [z.strip()[:160] for z in t.split('\n') if DEUTSCH.search(ERLAUBT.sub('', z))]; p.screenshot(path=os.path.join(OUT, f'print-{i}.png')); print(f'    page to print „{p.title()}“: {len(t)} characters, {len(D)} lines look German', D[:3]); merk('print ' + p.title()); p.close()

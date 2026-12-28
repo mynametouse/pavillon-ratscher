@@ -276,6 +276,8 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
   // the button: a window first (the browser lets it open only on the click) with a word that the plan is coming, then – once that
   // window could show it – the pictures and the page
   function drucke() {
+    // (the quiet look has sheets of its own: gg/gg_papier.js)
+    if (document.documentElement.dataset.look === 'ruhig' && window.GGPAPIER) return window.GGPAPIER.drucke();
     const w = window.open('', '_blank');
     if (!w) {
       toast('Das Fenster wurde vom Browser blockiert.', 2600);

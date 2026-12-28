@@ -8,7 +8,9 @@
 //   GGPAPIER.blick(k, w, h)    a picture from k = { p: [x, y, z], b: [x, y, z] what it looks at, fov }
 //   GGPAPIER.bilder(D, E, sag) every picture of the document E (gg_papier_blatt.js entwurf), in the light of a summer day; the day there was comes back
 //   GGPAPIER.drucke()          a new window with all of it (the click opens it, then it fills)
-//   GGPAPIER.mit               what only the page around it knows: { hoehen() contour lines, quellen() where maps and pictures come from, amt: which office answers }
+//   GGPAPIER.html()            the document without pictures
+//   GGPAPIER.mit               what only the page around it knows: { heute() → { flaechen: [{ art, P }], wege: [{ L, b }], linien: [{ typ, L, b }] } paving, ways, hedges and fences of today, hoehen() → [{ z, haupt, zu, P }] contour lines,
+//                              hoehenWas: metres above what, quellen() → [lines] where maps and pictures come from, amt: which office answers }
 // Every picture is taken in one go and everything put back in the same task: neither the view nor anything that moves ever sees the borrowed camera. Larger than the
 // window it is made of tiles.
 import * as THREE from 'three';
@@ -32,6 +34,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGPROJEKTE } from './gg_projekte.js';
 import { GGINNEN } from './gg_innen.js';
@@ -45,6 +48,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
 import { GGGARTENPLAN } from './gg_gartenplan.js';
 export const GGPAPIER = (() => {
+  const M = { heute: null, hoehen: null, hoehenWas: '', quellen: null, amt: '' };
   const S = { n: 0, fertig: 0, ms: 0, bilder: 0 },
     safe = (f, d) => {
       try {
@@ -62,7 +66,12 @@ export const GGPAPIER = (() => {
     };
   // ---------------- what the garden is made of ----------------
   // the everyday name of a plant in a bed; what is added in brackets for the shelf goes
-  const OHNE = { lampenputzer: 'Lampenputzergras', federgras: 'Federgras', farn: 'Wurmfarn', t_tannenwedel: 'Tannenwedel' };
+  const OHNE = {
+    lampenputzer: 'Lampenputzergras',
+    federgras: 'Federgras',
+    farn: 'Wurmfarn',
+    t_tannenwedel: 'Tannenwedel',
+  };
   // … and the name a nursery sorts it under, where the lists of plants have none (or that of a cousin: salbei there is the one for the kitchen);
   // the genus alone where any of its garden kinds will do
   const LATEIN = {
@@ -71,8 +80,10 @@ export const GGPAPIER = (() => {
     oregano: 'Origanum vulgare', kamille: 'Matricaria chamomilla', wolfsmilch: 'Euphorbia', steinkraut: 'Aurinia saxatilis', salbei: 'Salvia nemorosa', kuechensalbei: 'Salvia officinalis',
     beinwell: 'Symphytum officinale', t_minze: 'Mentha aquatica', t_weiderich: 'Lythrum salicaria', t_iris: 'Iris pseudacorus', t_segge: 'Carex', t_sumpfdotter: 'Caltha palustris',
     t_vergiss: 'Myosotis scorpioides', t_kolben: 'Typha', t_schilf: 'Phragmites australis', t_hechtkraut: 'Pontederia cordata', t_tannenwedel: 'Hippuris vulgaris', t_pfennig: 'Lysimachia nummularia',
-    salomonssiegel: 'Polygonatum', klatschmohn: 'Papaver rhoeas', kornblume: 'Centaurea cyanus', krokus: 'Crocus', christrose: 'Helleborus niger', bergenie: 'Bergenia',
+    salomonssiegel: 'Polygonatum', klatschmohn: 'Papaver rhoeas', kornblume: 'Centaurea cyanus', krokus: 'Crocus', christrose: 'Helleborus niger', bergenie: 'Bergenia', dahlie: 'Dahlia', erdbeere: 'Fragaria × ananassa', walderdbeere: 'Fragaria vesca',
   }; // prettier-ignore
+  // (blossoms the lists have no colour for)
+  const BUNT = { dahlie: '#c8475c', erdbeere: '#f7f5ee' };
   const beet = k => (BWARTEN.beet || {})[k] || null,
     pflanze = k => safe(() => GPLAN.data.db.byId.get(k) || GPLAN.data.db.byId.get(k.replace(/_/g, '-')), null) || null;
   const artName = k => (OHNE[k] || (beet(k) && beet(k).name) || (GPBLDATEN.BEETE[k] || [])[0] || (pflanze(k) || {}).name || '').replace(/ \((an der Hauswand|Ziergras|Osterglocke|Porree)\)$/, ''); // prettier-ignore
@@ -90,8 +101,9 @@ export const GGPAPIER = (() => {
       arten = {},
       jahre = [];
     for (const F of GBPROJ.belegt(R)) {
-      for (const d of F.dinge) kosten.set(d.id, { eur: d.alles, eigen: d.eigen, std: d.std, jahr: d.jahr, stand: d.stand });
-      jahre.push({ jahr: F.jahr, titel: GBPROJ.fachName(R, F), umbau: F.dinge.filter(d => d.art === 'umbau').map(d => ({ name: d.name, eur: d.alles, std: d.std })) }); // prettier-ignore
+      for (const d of F.dinge)
+        kosten.set(d.id, { eur: d.alles, eigen: d.eigen, std: d.std, jahr: d.jahr, stand: d.stand });
+      jahre.push({ jahr: F.jahr, titel: GBPROJ.fachName(R, F), umbau: F.dinge.filter(d => d.art === 'umbau' && d.stand !== 'gebaut').map(d => ({ name: d.name, eur: d.alles, std: d.std })) }); // prettier-ignore
     }
     const dinge = [],
       holz = [],
@@ -102,12 +114,19 @@ export const GGPAPIER = (() => {
       const f = B.facts,
         ding = it.typ === 'ding' ? safe(() => GGDATEN.byId.get(it.o.moebel[0].d), null) : null,
         k = kosten.get(it.id) || {},
+        fertig = k.stand === 'gebaut',
         A = (B.extra && B.extra.arten) || (B.info && B.info.arten) || null,
         q = {
           id: it.id,
           typ: it.typ,
           name: f.name,
-          gruppe: GGTEILE.titel({ art: 'bau', typ: it.typ, name: f.name, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe }),
+          gruppe: GGTEILE.titel({
+            art: 'bau',
+            typ: it.typ,
+            name: f.name,
+            ding,
+            gruppe: (GBKAT.typ(it.typ) || {}).gruppe,
+          }),
           kind: f.kind,
           P: rund(GBREGELN.grundriss(it, B)),
           m2: r2(f.grund || B.o.w * B.o.d),
@@ -115,29 +134,41 @@ export const GGPAPIER = (() => {
           d: B.o.d,
           h: f.first || 0,
           jahr: k.jahr || R.heute,
-          stand: k.stand || 'geplant',
-          eur: k.eur || 0,
-          eigen: k.eigen ?? (k.eur || 0),
-          std: k.std || 0,
+          // (what is built already costs nothing any more, and nothing has to be bought for it)
+          fertig,
+          eur: fertig ? 0 : k.eur || 0,
+          eigen: fertig ? 0 : (k.eigen ?? (k.eur || 0)),
+          std: fertig ? 0 : k.std || 0,
         };
       if (f.flaeche) q.flaeche = true;
       if (f.linie) q.linie = true;
       if (f.lang) q.lang = r2(f.lang);
+      // (ground that is shaped: what is dug and filled, and the walls that hold it)
+      const e = it.o.erd;
+      if (e) q.erde = { ab: e.ab || 0, auf: e.auf || 0, hoch: Math.max(0, ...(e.mauer || []).map(m => m.hoch || 0)), lang: r2((e.mauer || []).reduce((s, m) => s + (m.lang || 0), 0)) }; // prettier-ignore
       if (f.breit) q.breit = r2(f.breit);
-      if (A && !Array.isArray(A)) {
+      if (A && !Array.isArray(A) && !fertig) {
         q.arten = { ...A };
         for (const a of Object.keys(A)) if (!arten[a]) arten[a] = art(a);
+        // (the strawberries under trees are those of the woods: the program draws both alike)
+        if (/waldboden/i.test(f.name) && A.erdbeere) {
+          q.arten.walderdbeere = A.erdbeere;
+          delete q.arten.erdbeere;
+          arten.walderdbeere = { ...arten.erdbeere, name: 'Walderdbeere', latein: LATEIN.walderdbeere };
+        }
       }
       dinge.push(q);
+      if (fertig) continue;
       const L = safe(() => GBLISTE.rows(B), { holz: [], fl: [] });
       for (const r of L.holz) holz.push({ von: q.id, kat: r.kat, bez: r.bez, q: r.q, len: r.len, n: r.n, eur: GBLISTE.preis(r, B.o)[0] }); // prettier-ignore
       for (const r of L.fl) stoff.push({ von: q.id, kat: r.kat, bez: r.bez, je: r.einheit, n: r.m2, eur: GBLISTE.preis(r, B.o)[0] }); // prettier-ignore
     }
     const pfl = new Map();
-    for (const F of GBPROJ.belegt(R)) for (const q of F.pflanzen) pfl.set(q.id, { eur: q.eur, jahr: q.jahr, fest: !!q.fest });
-    const gehoelze = (GPLAN.ready ? GPLAN.entries() : []).map((e, i) => {
+    for (const F of GBPROJ.belegt(R))
+      for (const q of F.pflanzen) pfl.set(q.i, { eur: q.fest ? 0 : q.eur, jahr: q.jahr, fest: !!q.fest });
+    const gehoelze = (GPLAN.ready ? GPLAN.entries() : []).map(e => {
       const g = GPLAN.M.sizeAt(e.p, 999, e.seed),
-        k = pfl.get(i) || {};
+        k = pfl.get(e.i) || {};
       return {
         key: e.p.id + (e.p.sorte ? ':' + e.p.sorte : ''),
         name: GPLAN.M.fullName(e.p),
@@ -156,27 +187,48 @@ export const GGPAPIER = (() => {
         fest: !!k.fest,
       };
     });
-    const s = R.gesamt;
+    const s = R.gesamt,
+      gruen = gehoelze.reduce((n, g) => n + g.eur, 0),
+      gefaellt = safe(() => (GBBEST.baeume || []).map(i => GBBEST.baum(i)).filter(Boolean), []);
     return {
       name,
       entwurf: k,
       titel: safe(() => GBAU.draftName(k), '') || '',
       tag: new Date().toISOString().slice(0, 10),
       grenze: rund(T.boundary || []),
-      haus: (T.buildings || []).map(b => ({ name: b.name || '', nachbar: !!b.nachbar, h: r2(b.h || 3), P: rund(b.foot) })),
-      wege: (T.paths || []).map(rund),
-      wegB: T.pathW || 0.6,
-      baeume: (T.trees || []).map(t => t.slice(0, 5)),
+      haus: (T.buildings || []).map(b => ({
+        name: b.name || '',
+        nachbar: !!b.nachbar,
+        // (the draft takes it away)
+        weg: !!safe(() => b.key && GBBEST.weg(b.key), false),
+        h: r2(b.h || 3),
+        P: rund(b.foot),
+      })),
+      alt: safe(() => (M.heute ? M.heute() : null), null) || {
+        flaechen: [],
+        wege: (T.paths || []).map(L => ({ L: rund(L), b: T.pathW || 0.6 })),
+      },
+      baeume: (T.trees || []).map(t => [
+        ...t.slice(0, 5),
+        gefaellt.some(q => Math.hypot(q.x - t[0], q.y - t[1]) < 0.3),
+      ]),
       dinge,
       gehoelze,
       arten,
       holz,
       stoff,
-      jahre,
+      jahre: jahre.map(F => ({ jahr: F.jahr, titel: F.titel })),
+      // what is changed on the buildings of today
+      umbau: jahre.flatMap(F => F.umbau.map(u => ({ ...u, jahr: F.jahr }))),
       heute: R.heute,
-      summe: { eur: s.summe.alles + s.pflanzEur, eigen: s.summe.eigen + s.pflanzEur, holz: s.summe.holzEur, m3: s.summe.m3, std: s.summe.std },
+      summe: {
+        eur: s.offen.alles + s.ideen.alles + gruen,
+        eigen: s.offen.eigen + s.ideen.eigen + gruen,
+        std: s.offen.std + s.ideen.std,
+      },
       hinweise: safe(() => GGGARTENPLAN.hinweise(), []).map(g => ({ lv: g.lv, kopf: g.kopf, grund: g.grund || '', wo: g.L.length > 1 ? g.L.map(q => q.kurz) : [] })), // prettier-ignore
-      hoehen: safe(() => (M.hoehen ? M.hoehen() : null), null),
+      hoehen: safe(() => (M.hoehen ? M.hoehen() : []), []),
+      hoehenWas: M.hoehenWas,
       quellen: safe(() => (M.quellen ? M.quellen() : []), []),
       amt: M.amt || '',
     };
@@ -184,8 +236,20 @@ export const GGPAPIER = (() => {
   function art(k) {
     const a = GBARTEN[k] || {},
       q = beet(k),
-      farbe = a.fb || (a.farben && a.farben[0]) || (GPBLDATEN.BEETE[k] || [])[6] || (q && (q.farbe_bluete || (q.gruppe !== 'gemuese' && q.farbe))) || '';
-    return { name: artName(k), latein: q && q.gruppe === 'gemuese' ? '' : artLatein(k), h: a.h || 0, bl: (a.zeit && a.zeit.bl) || [], farbe };
+      farbe =
+        BUNT[k] ||
+        a.fb ||
+        (a.farben && a.farben[0]) ||
+        (GPBLDATEN.BEETE[k] || [])[6] ||
+        (q && (q.farbe_bluete || (q.gruppe !== 'gemuese' && q.farbe))) ||
+        '';
+    return {
+      name: artName(k),
+      latein: q && q.gruppe === 'gemuese' && !LATEIN[k] ? '' : artLatein(k),
+      h: a.h || 0,
+      bl: (a.zeit && a.zeit.bl) || [],
+      farbe,
+    };
   }
   // ---------------- pictures ----------------
   const UEBER = 40;
@@ -234,6 +298,18 @@ export const GGPAPIER = (() => {
           GAME.shot();
           ctx.drawImage(cv, R, R, tw, th, x, y, tw, th);
         }
+      // (paper is darker than a screen, and shade on it a black patch: a little brighter, the darkest most)
+      for (const [wie, v] of [
+        ['color-dodge', o.hell ?? 0.06],
+        ['screen', (o.hell ?? 0.06) * 0.55],
+      ]) {
+        // prettier-ignore
+        ctx.globalCompositeOperation = wie;
+        ctx.fillStyle = `rgb(${Array(3)
+          .fill(Math.round(v * 255))
+          .join(',')})`;
+        ctx.fillRect(0, 0, W, H);
+      }
       const url = bild.toDataURL('image/jpeg', o.guete || 0.86);
       return url.length > 4000 ? url : '';
     } finally {
@@ -244,7 +320,8 @@ export const GGPAPIER = (() => {
       Object.assign(P, keep.P);
       c.up.fromArray(keep.up);
       Object.assign(c, { fov: keep.fov, near: keep.near, far: keep.far, aspect: keep.aspect });
-      if (keep.view && keep.view.enabled) c.setViewOffset(keep.view.fullWidth, keep.view.fullHeight, keep.view.offsetX, keep.view.offsetY, keep.view.width, keep.view.height); // prettier-ignore
+      if (keep.view && keep.view.enabled)
+        c.setViewOffset(keep.view.fullWidth, keep.view.fullHeight, keep.view.offsetX, keep.view.offsetY, keep.view.width, keep.view.height); // prettier-ignore
       else c.clearViewOffset();
       c.updateProjectionMatrix();
       if (DN.active) DN.update(true);
@@ -267,6 +344,7 @@ export const GGPAPIER = (() => {
       {
         art: 'top',
         flach: true,
+        hell: 0.09,
         vor() {
           Object.assign(P, { tx: cx, ty: cy, th: h });
           if (DN.active) DN.update(true);
@@ -281,7 +359,8 @@ export const GGPAPIER = (() => {
       art: k.art || 'orbit',
       ...o,
       vor() {
-        if (k.art !== 'walk') Object.assign(P, { tgt: k.b.slice(), r: Math.hypot(k.p[0] - k.b[0], k.p[1] - k.b[1], k.p[2] - k.b[2]) });
+        if (k.art !== 'walk')
+          Object.assign(P, { tgt: k.b.slice(), r: Math.hypot(k.p[0] - k.b[0], k.p[1] - k.b[1], k.p[2] - k.b[2]) });
         if (DN.active) DN.update(true);
         sunFollow(k.b[0], k.b[1], k.schatten || 30);
         markDirty(true);
@@ -297,6 +376,8 @@ export const GGPAPIER = (() => {
       c.port1.onmessage = () => r();
       c.port2.postMessage(0);
     });
+  const warte = ms => new Promise(r => setTimeout(r, ms)),
+    gruen = () => (window.GBSTAUDE ? GBSTAUDE.fertig().then(() => true) : Promise.resolve(true));
   const steht = () =>
     GBAU.state.items.every(it => {
       if (!GB3D.LIVE.get(it.id)) return false;
@@ -308,7 +389,8 @@ export const GGPAPIER = (() => {
     for (let n = 0; performance.now() - t0 < ms; n++) {
       GAME.step(0.05);
       await atem();
-      if (n >= 5 && steht()) return true;
+      // (the plants' pictures of that week of the year come from a worker: until they are there a raised bed is empty)
+      if (n >= 5 && steht() && (await Promise.race([gruen(), warte(60)]))) return true;
     }
     return false;
   }
@@ -368,23 +450,74 @@ export const GGPAPIER = (() => {
       weit = H ? Math.hypot(m[0] - H.c[0], m[1] - H.c[1]) : 0,
       az = o.az ?? (weit > 2 ? (Math.atan2(m[0] - H.c[0], m[1] - H.c[1]) * 180) / Math.PI + 14 : LAGE.az(205)),
       Q = G.map(p => [p[0], p[1], boden(p[0], p[1])]);
-    for (const h of D.haus) if (!h.nachbar && GBFORM.drin(G, ...GBFORM.mitte(h.P))) for (const p of h.P) Q.push([p[0], p[1], boden(p[0], p[1]) + h.h]);
+    for (const h of D.haus)
+      if (!h.nachbar && GBFORM.drin(G, ...GBFORM.mitte(h.P)))
+        for (const p of h.P) Q.push([p[0], p[1], boden(p[0], p[1]) + h.h]);
     const fov = o.fov || 28,
       k = REIN.flug(Q, { az, el: o.el || 42, fov, seite: o.seite || 1.25, rand: o.rand ?? 0.01 });
-    return { p: k.p, b: k.b, fov, near: Math.max(0.5, k.d * 0.1), az: (az + 360) % 360, schatten: Math.min(90, Math.max(20, k.d * 0.5)) };
+    return {
+      p: k.p,
+      b: k.b,
+      fov,
+      near: Math.max(0.5, k.d * 0.1),
+      az: (az + 360) % 360,
+      schatten: Math.min(90, Math.max(20, k.d * 0.5)),
+    };
   }
-  // where one stands to see it best: the places of the walk through the garden (gg/gg_rundgang_rein.js), each at its own hour
-  const WANN = { platz: 'mittags', blume: 'am Vormittag', tor: 'früh am Morgen', gold: 'am Abend', oben: 'am Nachmittag' };
-  function orte() {
-    const W = GGRUNDGANG.lies(),
-      rs = DN.riseSet(CLOCK.t, 'sun') || {};
-    W.sonne = GGRUNDGANG.sonnen(GGRUNDREIN.stunden(rs.up, rs.down));
-    const F = GGRUNDREIN.film(W, { auf: rs.up, unter: rs.down }),
-      L = Object.keys(WANN).map(a => F.find(q => q.art === a && q.kam)).filter(Boolean); // prettier-ignore
-    // (the flight only where there is little else to see: it is on the first sheet)
-    return (L.filter(q => q.art !== 'oben').length ? L.filter(q => q.art !== 'oben') : L).slice(0, 4).map(q => ({ titel: `${q.name || 'Im Garten'}, ${WANN[q.art]}`, min: q.min, k: q.kam(0.5), art: q.art })); // prettier-ignore
+  // where one stands to see it best: the finest place at noon, the finest bed in the morning, another place in the afternoon, one more in the low sun. The walk
+  // through the garden (gg/gg_rundgang_rein.js) says where; a view of a wall rather than of the garden, or of what is in a picture already, makes way for the next best
+  const WANN = { platz: 'mittags', blume: 'am Vormittag', ort: 'am Nachmittag', gold: 'am Abend', oben: 'am Nachmittag', tor: 'am Morgen' }; // prettier-ignore
+  // „Auf der Liege, mittags“; a name that is a time already, or there already, is left out: „Am Abend im Garten“
+  const titel = (name, art, L) => (/^(|Mittag|Feierabend|Die Lichter gehen an)$/.test(name || '') || L.some(q => q.name === name) ? WANN[art][0].toUpperCase() + WANN[art].slice(1) + ' im Garten' : `${name}, ${WANN[art]}`); // prettier-ignore
+  // the mist over the ground is gone when the sun stands seventeen degrees high (render/stimmung_rein.js): on paper it would be a grey veil
+  function ohneNebel(min) {
+    const n0 = Math.floor(CLOCK.t / 1440) * 1440;
+    for (let m = min; m < min + 150; m += 10) if (safe(() => DN.sky(DN.jdOf(n0 + m)).sunEl, 90) > 17) return m;
+    return min + 150;
   }
-  const M = { hoehen: null, quellen: null, amt: '' };
+  function orte(D) {
+    const GR = GGRUNDREIN,
+      W = GGRUNDGANG.lies(),
+      rs = DN.riseSet(CLOCK.t, 'sun') || {},
+      H = GR.stunden(rs.up, rs.down),
+      M = (W.sonne = GGRUNDGANG.sonnen(H)),
+      F = GR.film(W, { auf: rs.up, unter: rs.down }),
+      neu = W.dinge.filter(d => !d.heute),
+      G = GR.gruppen(neu.length ? neu : W.dinge, false, 8),
+      beete = neu.filter(d => d.art === 'beet' && d.r > 1.2).sort((a, b) => b.r - a.r).slice(0, 8), // prettier-ignore
+      film = art => F.filter(q => q.art === art && q.kam).map(q => ({ name: q.name, k: () => q.kam(0.5) })),
+      steh = (Z, o, b) => ((P) => P && GR.bogen(P, Z, W, b)(0.5))(GR.stand(Z, W, o)), // prettier-ignore
+      platz = (sonne, o, b) => G.map(g => ({ name: GR.ortName(g), k: () => steh(g, { sonne, ...o }, b) })),
+      beet = b => ({ name: 'Im Beet', k: () => ((r) => steh({ x: b.x, y: b.y, r: Math.min(1.4, b.r), h: 0.7, dinge: [b] }, { r: [r, r + 0.6, r + 1.2], z: 0.95, pad: 0.3, sonne: M.morgen }, { z: 0.92, z1: 1.02, blick: 0.35, lang: 1.7, nah: 0.97, pad: 0.3, fov: 44 }))(Math.min(3.4, b.r + 1.1)) }), // prettier-ignore
+      // the same corner once more, or the same way from two steps further on
+      weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+      wohin = k => Math.atan2(k.b[1] - k.p[1], k.b[0] - k.p[0]),
+      schon = (a, b) => weit(a.b, b.b) < 4 || (weit(a.p, b.p) < 6 && Math.cos(wohin(a) - wohin(b)) > 0.8),
+      L = [];
+    let rest = null;
+    for (const [art, min, K] of [
+      ['platz', H.platz, [...film('platz'), ...platz(M.mittag, {}, { lang: 2.8 })]],
+      ['blume', H.blume, [...film('blume'), ...beete.map(beet)]],
+      ['ort', H.oben, platz(M.nachmittag, {}, { lang: 2.8 })],
+      ['gold', H.gold, [...film('gold'), ...platz(M.abend, { tief: true }, { lang: 2, nah: 0.9, dreh: -1 })]],
+      ['tor', ohneNebel(H.tor), film('tor')],
+    ])
+      for (const c of L.length < 4 ? K : []) {
+        const k = safe(c.k, null);
+        if (!k) continue;
+        const e = REIN.eigen({ ...k, seite: 1.8 }, D, boden(k.b[0], k.b[1])),
+          q = { name: c.name, titel: titel(c.name, art, L), min, k, art, e };
+        if (e.wand > 0.4 || e.garten < 0.28 || L.some(q => schon(q.k, k))) {
+          if (!rest || e.garten - e.wand > rest.e.garten - rest.e.wand) rest = q;
+          continue;
+        }
+        L.push(q);
+        break;
+      }
+    // (a bare garden: over it, or whatever shows most of it)
+    if (!L.length) L.push(...film('oben').slice(0, 1).map(c => ({ name: '', titel: titel('', 'oben', L), min: H.oben, k: c.k(), art: 'oben' }))); // prettier-ignore
+    return L.length ? L : rest ? [rest] : [];
+  }
   // all pictures of a document, one a breath; sag(done, of): how far it is → { titel, plan, blicke }, null when it was given up
   async function bilder(D, E, sag = () => true) {
     const L = licht(),
@@ -392,8 +525,8 @@ export const GGPAPIER = (() => {
       B = {};
     try {
       if (!(window.GGJAHRE && window.GGJAHRE.an)) L.setze('mittag');
-      await ruhe();
-      const O = safe(orte, []),
+      await ruhe(12000);
+      const O = safe(() => orte(D), []),
         BL = E.blicke(O.length),
         n = E.bilder.length + BL.length;
       let i = 0;
@@ -412,7 +545,7 @@ export const GGPAPIER = (() => {
         if (sag(i++, n) === false) return null;
         const q = O[j];
         L.uhr(q.min);
-        await ruhe(1500);
+        await ruhe(3000);
         B.blicke.push({ titel: q.titel, breit: z.breit, url: safe(() => blick({ p: q.k.p, b: q.k.b, fov: q.k.fov * z.nah, near: 0.07, art: 'walk', schatten: 18 }, ...z.px), '') }); // prettier-ignore
       }
       sag(n, n);
@@ -431,7 +564,8 @@ export const GGPAPIER = (() => {
       return false;
     }
     S.n++;
-    const schrift = safe(() => [...document.styleSheets].map(s => s.href).find(h => /schrift\.css/.test(h || '')), '') || '';
+    const schrift =
+      safe(() => [...document.styleSheets].map(s => s.href).find(h => /schrift\.css/.test(h || '')), '') || '';
     const schreibe = h => {
       w.document.open();
       w.document.write(h);
@@ -440,7 +574,12 @@ export const GGPAPIER = (() => {
     safe(() => schreibe(BLATT.warten({ schrift })));
     fuelle(w, schreibe, schrift).catch(e => {
       console.warn('gg_papier', e);
-      if (!w.closed) safe(() => (w.document.querySelector('.gp-weit').textContent = 'Das hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal.'));
+      if (!w.closed)
+        safe(
+          () =>
+            (w.document.querySelector('.gp-weit').textContent =
+              'Das hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal.')
+        );
     });
     return true;
   }
@@ -451,7 +590,8 @@ export const GGPAPIER = (() => {
       B = await bilder(D, E, (i, n) => {
         if (w.closed) return false;
         safe(() => {
-          w.document.querySelector('.gp-weit').textContent = i < n ? `Bild ${i + 1} von ${n}` : 'Die Blätter werden gesetzt';
+          w.document.querySelector('.gp-weit').textContent =
+            i < n ? `Bild ${i + 1} von ${n}` : 'Die Blätter werden gesetzt';
           w.document.querySelector('.gp-balken i').style.width = Math.round((100 * i) / n) + '%';
         });
       });
@@ -463,6 +603,11 @@ export const GGPAPIER = (() => {
     w.document.querySelector('.gp-druck').addEventListener('click', () => w.print());
     S.fertig++;
   }
-  return { S, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, artName, mit: M };
+  // its words and drawings without a picture, at once (the tests read them)
+  function html() {
+    const D = lies();
+    return BLATT.heft(D, BLATT.entwurf(D), {}, {});
+  }
+  return { S, html, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, artName, mit: M };
 })();
 window.GGPAPIER = GGPAPIER;

@@ -1,0 +1,249 @@
+// the garden on paper (gg/gg_papier_rein.js, _plan.js, _blatt.js): scales, sheets, numbers, sums. The window itself: viz3/test/planer_papier.py
+import test from 'node:test';
+import assert from 'node:assert/strict';
+globalThis.window = globalThis;
+const { GGPAPIERREIN: R } = await import('../../src/gg/gg_papier_rein.js');
+const { GGPAPIERPLAN: P } = await import('../../src/gg/gg_papier_plan.js');
+const { GGPAPIERBLATT: B } = await import('../../src/gg/gg_papier_blatt.js');
+
+const kasten = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; // prettier-ignore
+let nr = 0;
+const ding = (typ, name, gruppe, x, y, w, d, o = {}) => ({ id: 'd' + ++nr, typ, name, gruppe, kind: 'klein', P: kasten(x, y, w, d), m2: w * d, w, d, h: 0.1, jahr: 2026, stand: 'geplant', eur: 100, eigen: 60, std: 5, ...o }); // prettier-ignore
+const strauch = (x, y, o = {}) => ({ key: 'aronia', name: 'Aronia', latein: 'Aronia melanocarpa', form: 'strauch', x, y, h: 2, w: 2, bl: { monate: [5, 5], farbe: '#ffffff' }, ernte: [8, 9], pflanz: [10, 3], eur: 20, jahr: 2026, ...o }); // prettier-ignore
+// a garden b × h metres, its house, two beds of one kind, a path, two raised beds, a table, some bushes and a tree
+function garten(b = 20, h = 40, o = {}) {
+  nr = 0;
+  const BEETE = 'Beete, Rasen und Wiesen',
+    dinge = [
+      ding('gewaechshaus', 'Gewächshaus', 'Bauten', 2, 2, 3.6, 2.6, { kind: 'haus', h: 2.4, eur: 4190 }),
+      ding('platz-frei', 'Splittplatz', 'Wege und Plätze', 1, 1, 6, 5, { flaeche: true }),
+      ding('weg-frei', 'Splittweg', 'Wege und Plätze', 8, 1, 1.2, 9, { flaeche: true, lang: 9, breit: 1.2 }),
+      ding('weg-frei', 'Splittweg', 'Wege und Plätze', 8, 11, 1.2, 4, { flaeche: true, lang: 4, breit: 1.2 }),
+      ding('stauden-frei', 'Blumenbeet', BEETE, 11, 1, 2, 4, { flaeche: true, arten: { lavendel: 12, aster: 20 } }),
+      ding('stauden-frei', 'Blumenbeet', BEETE, 11, 11, 2, 3, { flaeche: true, arten: { lavendel: 8, aster: 16, unbekannt: 5 } }), // prettier-ignore
+      ding('wiese-frei', 'Blumenwiese', BEETE, 11, 6, 6, 4, { flaeche: true, arten: { margerite: 900 } }),
+      ding('hochbeet', 'Hochbeet', BEETE, 14, 1, 1.2, 2.4, { h: 0.45 }),
+      ding('hochbeet', 'Hochbeet', BEETE, 16, 1, 1.2, 2.4, { h: 0.45 }),
+      ding('ding', 'Runder Tisch', 'Zum Sitzen, Kochen, Spielen', 4, 8, 0.8, 0.8),
+    ],
+    gehoelze = [strauch(1.5, 9), strauch(1.5, 12), strauch(b - 1.5, h - 2), { ...strauch(9, 18), key: 'apfel', name: 'Apfel', latein: 'Malus domestica', form: 'baum', h: 6, w: 6, eur: 60 }]; // prettier-ignore
+  return {
+    name: 'Mustergarten', entwurf: 'A', titel: 'Muster', tag: '2026-12-28', grenze: kasten(0, 0, b, h),
+    haus: [{ name: 'Haus', nachbar: false, h: 8, P: kasten(4, h - 12, 10, 8) }, { name: 'Nachbarhaus', nachbar: true, h: 8, P: kasten(b + 4, h - 12, 10, 8) }],
+    alt: { flaechen: [{ art: 'terrasse', P: kasten(5, h - 15, 6, 3) }], wege: [{ L: [[12, h - 12], [12, h]], b: 1 }] },
+    baeume: [[15, 20, 3, 8, null]], dinge, gehoelze,
+    arten: { lavendel: { name: 'Lavendel', latein: 'Lavandula angustifolia', h: 0.45, bl: [[170, 220, 1]], farbe: '#7a5bb0' }, aster: { name: 'Herbst-Aster', latein: '', h: 0.7, bl: [[240, 290, 1]], farbe: '#8a7bc0' }, margerite: { name: 'Margerite', latein: '', h: 0.6, bl: [[150, 190, 1]], farbe: '#ffffff' } },
+    holz: [{ von: 'd1', kat: 'holz', bez: 'Pfosten', q: [2.2, 14], len: 2.8, n: 3, eur: 24 }, { von: 'd8', kat: 'holz', bez: 'Pfosten', q: [2.2, 14], len: 1.2, n: 2, eur: 6 }],
+    stoff: [{ von: 'd5', bez: 'Stauden im 9-cm-Topf (6 bis 8 je m²)', je: 'Stück', n: 32, eur: 110 }, { von: 'd6', bez: 'Stauden im 9-cm-Topf (6 bis 8 je m²)', je: 'Stück', n: 24, eur: 84 }, { von: 'd2', bez: 'Schotter 0/32 als Tragschicht, 15 cm', je: 'm³', n: 4.52, eur: 230 }],
+    jahre: [{ jahr: 2026, titel: '2026' }], umbau: [], heute: 2026,
+    summe: { eur: 5210, eigen: 3000, holz: 30, m3: 0.03, std: 50 },
+    hinweise: [], hoehen: [], hoehenWas: '', quellen: [], amt: '', ...o,
+  }; // prettier-ignore
+}
+
+test('the scale is the largest that fits, and one can measure from it', () => {
+  assert.equal(R.massstab(10, 10, 186, 246), 100);
+  assert.equal(R.massstab(9, 12, 186, 246), 50);
+  assert.equal(R.massstab(30, 40, 186, 246), 200);
+  assert.equal(R.massstab(100, 80, 186, 246, R.BILD), 750);
+});
+
+test('a drawing is true to scale: a metre is as many millimetres as it says', () => {
+  const D = garten(),
+    E = B.entwurf(D),
+    L = E.werk.L[0],
+    h = P.werk(D, E.Z, L, { raster: E.werk.raster, id: 0 }),
+    [, w, q] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(h).map(Number);
+  assert.ok(Math.abs(w - ((L.x1 - L.x0) * 1000) / L.m) < 0.02 && Math.abs(q - ((L.y1 - L.y0) * 1000) / L.m) < 0.02);
+  assert.match(h, new RegExp(`style="width:${w}mm;height:${q}mm"`));
+  // the house, ten metres wide
+  const S = P.lage(L);
+  assert.ok(Math.abs(S.X(14) - S.X(4) - 10000 / L.m) < 1e-9);
+  // … and the bar under the title says the same
+  for (const m of [50, 100, 200, 500, 1000]) {
+    const b = P.balken(m),
+      l = +/<text x="([\d.]+)" y="3.7">(\d+) m/.exec(b)[1],
+      n = +/<text x="([\d.]+)" y="3.7">(\d+) m/.exec(b)[2];
+    assert.ok(Math.abs(l - (n * 1000) / m) < 0.02, `1:${m}`);
+  }
+});
+
+test('every size of garden gets sheets it fits on', () => {
+  for (const [b, h, soll] of [
+    [10, 17, 100],
+    [17, 10, 100],
+    [24, 40, 200],
+    [40, 60, 200],
+    [80, 100, 200],
+    [160, 50, 200],
+    [300, 260, 500],
+  ]) {
+    // prettier-ignore
+    const D = garten(b, h),
+      E = B.entwurf(D);
+    assert.ok(E.plan.w <= B.W + 0.01 && E.plan.h <= B.H + 0.01, `${b}×${h}: the plan ${E.plan.w}×${E.plan.h}`);
+    assert.ok(
+      (b * 1000) / E.plan.m <= E.plan.w && (h * 1000) / E.plan.m <= E.plan.h,
+      `${b}×${h}: all of it is in the plan`
+    );
+    assert.equal(E.werk.m, soll, `${b}×${h}: the drawing's scale`);
+    assert.ok(E.werk.L.length <= 12);
+    // no point of the property without a sheet
+    for (let i = 0; i <= 10; i++)
+      for (let j = 0; j <= 10; j++)
+        assert.ok(E.werk.L.some(q => (b * i) / 10 >= q.x0 - 1e-6 && (b * i) / 10 <= q.x1 + 1e-6 && (h * j) / 10 >= q.y0 - 1e-6 && (h * j) / 10 <= q.y1 + 1e-6)); // prettier-ignore
+    for (const q of E.werk.L) assert.ok(((q.x1 - q.x0) * 1000) / q.m <= B.W && ((q.y1 - q.y0) * 1000) / q.m <= B.H);
+  }
+});
+
+test('a narrow garden is drawn at 1:100 in two parts beside each other, a large one gets the whole sheet for its plan', () => {
+  const D = garten(6.2, 34, { baeume: [], gehoelze: [strauch(1.5, 9)] });
+  D.haus = [{ name: 'Haus', nachbar: false, h: 8, P: kasten(0, 19, 6.2, 9) }];
+  const E = B.entwurf(D),
+    [o, u] = E.werk.L;
+  assert.deepEqual([E.werk.m, E.werk.L.length, E.werk.je], [100, 2, 2]);
+  assert.ok(Math.abs(o.y0 - u.y1) < 1e-9);
+  // cut where there is nothing or through the house of today, not through the glasshouse and the tables
+  const an = R.naht(D);
+  assert.ok(an.y(o.y0) <= 0.1 + 1e-9 && an.y(3) > 1, `cut at ${o.y0}: ${an.y(o.y0)}`);
+  const h = B.heft(D, E, {}, {});
+  assert.equal(h.match(/>Bauen und pflanzen</g).length, 1);
+  assert.match(h, /<h3>Teil 1<\/h3>/);
+  assert.match(h, /weiter in Teil 2/);
+  assert.match(h, /weiter in Teil 1/);
+  assert.doesNotMatch(h, /Teil 1 von 2/);
+  // two parts too wide for one sheet have one each, and say which
+  const E2 = B.entwurf(garten(16, 34)),
+    h2 = B.heft(garten(16, 34), E2, {}, {});
+  assert.deepEqual([E2.werk.m, E2.werk.L.length, E2.werk.je], [100, 2, 1]);
+  assert.match(h2, /Teil 1 von 2/);
+  const G = B.entwurf(garten(85, 100));
+  assert.deepEqual([G.plan.wo, G.plan.m], ['knapp', 500]);
+});
+
+test('a length is cut into pieces that fit, where a cut costs least', () => {
+  assert.deepEqual(R.schnitte(0, 10, 1, 20), [0, 10]);
+  assert.deepEqual(R.schnitte(0, 10, 2, 6), [0, 5, 10]);
+  // a thing from 4 to 5.4
+  const L = R.schnitte(0, 10, 2, 6, v => (v > 4 && v < 5.4 ? 1 : 0));
+  assert.ok(L[1] >= 5.4 && L[1] <= 6, String(L));
+  const M = R.schnitte(-3, 87, 4, 24, v => Math.abs(Math.sin(v)));
+  assert.equal(M.length, 5);
+  for (let i = 1; i < 5; i++) assert.ok(M[i] > M[i - 1] && M[i] - M[i - 1] <= 24 + 1e-6);
+});
+
+test('what a view shows: the garden or a wall', () => {
+  const D = garten(20, 40),
+    // from the terrace down the garden, from the garden at the house's wall
+    a = R.eigen({ p: [8, 26, 1.6], b: [8, 10, 0.6], fov: 50 }, D),
+    b = R.eigen({ p: [9, 25, 1.6], b: [9, 30, 1.6], fov: 50 }, D),
+    c = R.eigen({ p: [10, -2, 1.6], b: [10, -20, 1], fov: 50 }, D);
+  assert.ok(a.garten > 0.45 && a.wand === 0, JSON.stringify(a));
+  assert.ok(b.wand > 0.6 && b.garten < 0.3, JSON.stringify(b));
+  assert.deepEqual(c, { garten: 0, wand: 0 });
+});
+
+test('one number for a kind, for things and plants alike; furniture has none', () => {
+  const Z = R.sorten(garten()),
+    N = [...Z.dinge.filter(z => z.nr), ...Z.gehoelze].map(z => z.nr);
+  assert.deepEqual(N, N.map((q, i) => i + 1)); // prettier-ignore
+  assert.equal(Z.dinge.filter(z => z.name === 'Blumenbeet').length, 1);
+  assert.equal(Z.dinge.find(z => z.name === 'Runder Tisch').nr, undefined);
+  assert.equal(Z.gehoelze[0].name, 'Apfel');
+  assert.equal(Z.gehoelze[1].n, 3);
+});
+
+test('measures as one needs them to build', () => {
+  const Z = R.sorten(garten()).dinge,
+    m = n => R.masse(Z.find(z => z.name === n));
+  assert.equal(m('Gewächshaus'), '3,6 × 2,6 m, 2,4 m hoch');
+  assert.equal(m('Splittweg'), '13 m lang in 2 Stücken, 1,2 m breit');
+  assert.equal(m('Hochbeet'), '2 Stück, je 1,2 × 2,4 m, 45 cm hoch');
+  assert.equal(m('Splittplatz'), '30 m²');
+});
+
+test('the fields of the grid read like a map', () => {
+  const G = R.raster([0, 0, 20, 40], 200);
+  assert.equal(G.s, 5);
+  assert.equal(G.feld(1, 39), 'A1');
+  assert.equal(G.feld(19, 1), 'D8');
+  assert.deepEqual(R.felder([[11, 39], [1, 39], [2, 38], [1, 1]], G), [{ feld: 'A1', n: 2 }, { feld: 'A8', n: 1 }, { feld: 'C1', n: 1 }]); // prettier-ignore
+});
+
+test('the plants to buy: field by field they add up to the recipe; what is sown is not counted', () => {
+  const D = garten(),
+    S = R.stauden(D, R.sorten(D)),
+    b = S.beete[0];
+  assert.equal(S.beete.length, 1);
+  assert.deepEqual(S.arten.map(a => [a.name, a.n]), [['Lavendel', 20], ['Herbst-Aster', 36]]); // prettier-ignore
+  assert.equal(b.pflanzen, 56);
+  assert.equal(b.L.reduce((s, q) => s + q.n, 0), 56); // prettier-ignore
+  // as many as the pots on the list of what to buy
+  assert.equal(R.material(D).orte.find(o => o.ort === 'Gärtnerei und Baumschule').zeilen[0].menge, '56 Stück');
+});
+
+test('material by where one buys it, timber by its cross-section', () => {
+  const M = R.material(garten());
+  assert.deepEqual(M.orte.map(o => o.ort), ['Gärtnerei und Baumschule', 'Baustoffhandel']); // prettier-ignore
+  assert.equal(M.orte[1].zeilen[0].menge, '4,6 m³');
+  assert.equal(M.holz[0].name, '2,2 × 14 cm');
+  assert.deepEqual(M.holz[0].L, [{ l: 2.8, n: 3 }, { l: 1.2, n: 2 }]); // prettier-ignore
+  assert.deepEqual(M.holz[0].fuer, ['Gewächshaus', 'Hochbeet']);
+  for (const [w, o] of [['Lärchenbohlen 4 cm', 'Holzhandel'], ['Gehwegplatten im Kiesbett', 'Baustoffhandel'], ['Regentonne 200 l', 'Baumarkt und Fachhandel'], ['Rasensaat (Gebrauchsrasen, 25 g je m²)', 'Gärtnerei und Baumschule']]) assert.equal(R.ort({ bez: w }), o, w); // prettier-ignore
+});
+
+test('the groups of the first sheet add up to the whole', () => {
+  const D = garten(20, 40, { umbau: [{ name: 'Haus neu streichen', eur: 900, std: 30, jahr: 2027 }] }),
+    G = R.gruppen(D, R.sorten(D));
+  assert.deepEqual(G.map(g => g.titel), ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete, Rasen und Wiesen', 'Bäume und Sträucher', 'Umbau']); // prettier-ignore
+  assert.equal(G.reduce((s, g) => s + g.eur, 0), 4190 + 9 * 100 + 120 + 900); // prettier-ignore
+});
+
+test('what goes is crossed out and no longer counted among what is there', () => {
+  const D = garten(20, 40, { baeume: [[15, 20, 3, 8, null, true], [4, 22, 2, 6, null, false], [25, 20, 3, 8, null, false]] }); // prettier-ignore
+  D.haus.push({ name: 'Schuppen', nachbar: false, weg: true, h: 2.5, P: kasten(15, 2, 3, 3) });
+  const h = B.heft(D, B.entwurf(D), {}, {});
+  assert.match(h, /Schon da<\/h3><p class="dazu">Haus, Terrasse, Weg und 1 Baum</);
+  assert.match(h, /Kommt weg<\/h3><p class="dazu">Schuppen und 1 Baum</);
+  assert.match(h, /Schuppen kommt weg/);
+});
+
+test('the picture from the air holds the whole garden', () => {
+  const Q = [[0, 0, 0], [20, 0, 1], [20, 40, 3], [0, 40, 2], [4, 30, 10], [14, 36, 10]]; // prettier-ignore
+  for (const az of [0, 77, 200, 311]) {
+    const k = R.flug(Q, { az, el: 42, fov: 28, seite: 1.22, rand: 0.01 }),
+      v = k.b.map((q, i) => (q - k.p[i]) / Math.hypot(...k.b.map((b, j) => b - k.p[j]))),
+      r = [v[1], -v[0], 0].map(q => q / Math.hypot(v[0], v[1])),
+      o = [r[1] * v[2] - r[2] * v[1], r[2] * v[0] - r[0] * v[2], r[0] * v[1] - r[1] * v[0]],
+      mal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+      ty = Math.tan((14 * Math.PI) / 180);
+    let weit = 0;
+    for (const q of Q) {
+      const w = q.map((c, i) => c - k.p[i]),
+        t = mal(w, v),
+        x = Math.abs(mal(w, r) / t / (ty * 1.22)),
+        y = Math.abs(mal(w, o) / t / ty);
+      weit = Math.max(weit, x, y);
+      assert.ok(x < 1 && y < 1, `az ${az}`);
+    }
+    assert.ok(weit > 0.9, 'and as near as that goes');
+  }
+});
+
+test('the document says everything once and nothing broken', () => {
+  for (const D of [
+    garten(),
+    garten(10, 17),
+    garten(80, 100),
+    garten(20, 40, { dinge: [], gehoelze: [], holz: [], stoff: [] }),
+    garten(20, 40, { grenze: [] }),
+  ]) {
+    // prettier-ignore
+    const E = B.entwurf(D),
+      h = B.heft(D, E, { titel: 'data:,', plan: 'data:,', blicke: [{ titel: 'Auf der Bank', url: 'data:,', breit: true }] }, {}); // prettier-ignore
+    assert.doesNotMatch(h, /undefined|NaN|Infinity|\[object/);
+    assert.ok(h.includes('Mustergarten'));
+    for (const m of new Set([E.plan.m, E.werk.m])) assert.ok(h.includes(`Maßstab 1:${m}`), `1:${m} is written on it`);
+    for (const z of [...E.Z.dinge.filter(q => q.nr), ...E.Z.gehoelze]) assert.ok(h.includes(`<i class="nr">${z.nr}</i>`), z.name); // prettier-ignore
+  }
+});

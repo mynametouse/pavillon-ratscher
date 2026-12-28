@@ -151,7 +151,7 @@ if 'seite' in teile:
         tu('Plan & Listen', '#ggtop [data-gg=listen]', 80); A = [a for a in E("[...document.querySelectorAll('#ggpop [data-akt]')].map(e => e.dataset.akt)") if a != 'zu']
         # (the garden plan without its pictures, they take their time)
         for a in A:
-            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGGARTENPLAN.html({}), 'text/html').documentElement))"); continue
+            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGPAPIER.html(), 'text/html').documentElement))"); continue
             if E("GG.fenster !== 'listen'"): tu('Plan & Listen', '#ggtop [data-gg=listen]', 40, muss=False)
             n = len(fenster); tu('Liste ' + a, f'#ggpop [data-akt="{a}"]', 60, muss=False)
             pg.keyboard.press('Escape')
