@@ -9,6 +9,8 @@ import { HAUSREIN } from '../../src/grund/welt/haus_rein.js';
 import { gaesteOrt } from '../../src/grund/welt/gaeste_rein.js';
 import { GBGAORT as ORT } from '../../src/gbau/gb_gaeste_ort.js';
 import { GBGAPLATZ as PL } from '../../src/gbau/gb_gaeste_platz.js';
+import { GBGAREGELN as RE } from '../../src/gbau/gb_gaeste_regeln.js';
+import { GBGAESTE as R } from '../../src/gbau/gb_gaeste_rein.js';
 export const BEISPIELE = ['eben', 'hang', 'l-form'];
 // name: one of the examples, one of ENTWMUSTER.ORTE, a seed, or a packet
 export function paket(name) {
@@ -82,3 +84,40 @@ export function welt(name, o = {}) {
   ORT.kommen(W, G);
   return { W, G, p, S, h };
 }
+// the host puts it all out, the party is laid on: { N, P0, F }
+export function lade(W, fest, n, o = {}) {
+  const { N, P0 } = PL.richte(W, fest, n, { klo: false }),
+    F = R.fest(N, { fest, n, k: 7, P0, dunkel: 21.6 * 60, hell: 4.7 * 60, ...o });
+  return { N, P0, F };
+}
+// … and watched to its end: what went wrong, in words – somebody who never came or never left, walked through what is closed, stood in another
+export function schau(L) {
+  const { N, F } = L,
+    max = ((F.D.bis - F.D.von) / R.TAKT) * 1.7,
+    ruht = q => ['setzt', 'auf', 'sitzt', 'schaukelt', 'liegt', 'legt'].includes(q.zust),
+    K = [];
+  let nah = 1e9,
+    zu = '';
+  while (!F.ende && F.s < max) {
+    F.takt(0.1);
+    if (Math.round(F.s * 10) % 3) continue;
+    const da = F.G.filter(a => !['draussen', 'weg', 'faehrt'].includes(a.zust) && !a.drin && !ruht(a));
+    da.forEach((a, i) => {
+      if (!Number.isFinite(a.x + a.y + a.az)) K.push(a.name + ' ist nirgends');
+      const c = N.zelle(a.x, a.y);
+      if (!zu && N.zu[c] && !(N.durch || []).some(d => R.zurLinie(d.L, a.x, a.y) < 1.2)) {
+        const P = N.W.zu.find(q => R.inP(q, a.x, a.y));
+        if (P) zu = `${a.name} geht durch ${P.art || 'etwas'} (${a.x.toFixed(1)}, ${a.y.toFixed(1)})`;
+      }
+      for (const b of da.slice(i + 1)) nah = Math.min(nah, Math.hypot(a.x - b.x, a.y - b.y));
+    });
+  }
+  if (!F.ende) K.push('kein Ende: ' + F.G.filter(a => a.zust !== 'weg').map(a => a.name + ' ' + a.zust));
+  if (F.mess.kommt !== F.n || F.mess.geht !== F.n) K.push(`${F.mess.kommt} kamen, ${F.mess.geht} gingen`);
+  if (zu) K.push(zu);
+  if (nah < 0.3) K.push(`zwei standen ineinander: ${nah.toFixed(2)} m`);
+  return K;
+}
+// what the party tells about the garden, as the window of the planner asks for it
+export const befunde = (L, o = {}) =>
+  RE.befunde(L.F, { sonne: () => true, nachbarn: L.N.W.nachbarn, lampen: [], klotyp: 'vs-toilette', alle: true, boden: true, ...o }); // prettier-ignore

@@ -32,6 +32,8 @@ const kreis = (x, y, r) =>
   Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
 const art = (P, was) => Object.assign(P, { art: was });
 export const linksverkehr = land => LINKS.has(String(land || '').toUpperCase());
+// does the wind mostly blow from the south-west there? Known for the lands north of the Alps; a garden without a place counts as one of them
+const westwind = o => !Number.isFinite(o.lat) || (o.lat > 46.5 && o.lat < 56 && o.lon > 2 && o.lon < 22);
 
 export function gaesteOrt(p, S, o = {}) {
   const P = S.garden,
@@ -256,6 +258,7 @@ export function gaesteOrt(p, S, o = {}) {
     nachbarn,
     gebiet: nah === 0 ? 'gruen' : hof || (nah < 6 && feld > 6000) ? 'dorf' : 'wohnen',
     sued: ((p.ort || {}).lat || 50) < 0,
+    westwind: westwind(p.ort || {}),
     land: String((p.ort || {}).land || 'DE').toUpperCase(),
     laube: !!wohnt && wohnt.rang > 0,
   };

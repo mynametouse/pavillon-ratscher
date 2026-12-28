@@ -1095,23 +1095,31 @@ export const GBGAPROG = (() => {
       name: 'Gute Nacht',
       dauer: 60,
       an(M, F, api) {
-        const L = F.G.filter(a => api.da(a) && !(a.tun && a.tun.art === 'gehen')).sort((a, b) => b.alter - a.alter);
         M.ort = null;
-        let bett = F.N.W.betten || 0,
-          sofa = F.N.W.wc ? 6 : 0; // (in a house one lives in a few more find a place on the floor of the living room)
-        const Z = F.zelte.map((z, i) => ({ i, z, frei: 2 })),
-          h = F.N.W.haus;
+        M.bett = F.N.W.betten || 0;
+        M.sofa = F.N.W.wc ? 6 : 0; // (in a house one lives in a few more find a place on the floor of the living room)
+        M.Z = F.zelte.map((z, i) => ({ i, z, frei: 2 }));
+        M.gut = new Set();
         for (const z of F.zelte) z.auf = z.auf || 1;
+        const L = this.betten(M, F, api);
+        if (!M.L.length) return 'Für niemanden ist ein Schlafplatz da.';
+        api.wort(L[0], 'nacht');
+      },
+      // who is there and has no place for the night yet gets one, the oldest first
+      betten(M, F, api) {
+        const L = F.G.filter(a => api.da(a) && !M.gut.has(a.i) && !(a.tun && a.tun.art === 'gehen')).sort((a, b) => b.alter - a.alter), // prettier-ignore
+          h = F.N.W.haus;
         for (const a of L) {
+          M.gut.add(a.i);
           const auf = F.D.auf + api.zuf(0, a.kind ? 20 : 55);
           a.dann = null;
-          if (bett > 0 && h) {
-            bett--;
+          if (M.bett > 0 && h) {
+            M.bett--;
             F.mess.bett.haus++;
             hol(M, api, a, h.zuP, { art: 'schlafen', tuer: 'haus', bis: auf, licht: true });
             continue;
           }
-          const q = Z.find(e => e.frei > 0);
+          const q = M.Z.find(e => e.frei > 0);
           if (q) {
             q.frei--;
             F.mess.bett.zelt++;
@@ -1120,8 +1128,8 @@ export const GBGAPROG = (() => {
             hol(M, api, a, p, { art: 'schlafen', tuer: 'zelt', zelt: q.i, bis: auf, blick: [q.z.x, q.z.y] });
             continue;
           }
-          if (sofa > 0 && h) {
-            sofa--;
+          if (M.sofa > 0 && h) {
+            M.sofa--;
             F.mess.bett.sofa++;
             hol(M, api, a, h.zuP, { art: 'schlafen', tuer: 'haus', bis: auf, licht: true });
             continue;
@@ -1136,11 +1144,13 @@ export const GBGAPROG = (() => {
             a.heim = F.min;
           }
         }
-        if (!M.L.length) return 'Für niemanden ist ein Schlafplatz da.';
-        api.wort(L[0], 'nacht');
+        return L;
       },
       takt(M, F, api, u) {
-        if (leute(M, F).every(a => a.zust === 'drin') || u > 50) M.fertig = true;
+        // (whoever was in the bathroom or in the kitchen just now goes to bed as soon as he is back)
+        this.betten(M, F, api);
+        const auf = F.G.some(a => !M.gut.has(a.i) && a.zust !== 'weg' && !(a.tun && a.tun.art === 'gehen'));
+        if ((!auf && leute(M, F).every(a => a.zust === 'drin')) || u > 50) M.fertig = true;
       },
       bleibt: true,
     },

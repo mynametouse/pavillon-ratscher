@@ -8,3 +8,14 @@ DAZU = {
 LAZY = ['autos', 'verkehr-bau']
 # … and what only those two are made of: not in the page's program, but there for them
 NEBEN = ['verkehr/vk_werk.js', 'verkehr/vk_bau.js', 'verkehr/vk_typen.js', 'grenzland/gl_karosse.js', 'grenzland/gl_typen.js']
+# what is grilled has another name in every region; on the other half of the globe winter is in July
+TEXT = {
+    'gbau/gb_gaeste_feste.js': [
+        ("kurz: 'Rostbratwurst, Wikingerschach, Lagerfeuer'", "kurz: 'Bratwurst, Wikingerschach, Lagerfeuer'"),
+        ("kurz: 'Dezember, ein Feuer, heiße Becher'", "kurz: 'Winter, ein Feuer, heiße Becher'"),
+        ("'Thüringer Rostbratwürste (je 120 g)'", "'Bratwürste (je 120 g)'"),
+        ("'Rostbrätel oder Steaks (je 200 g)'", "'Steaks (je 200 g)'"),
+    ],
+    'gbau/gb_gaeste_worte.js': [("'Wer will eine Rostbratwurst?'", "'Wer will eine Bratwurst?'")],
+    'gg/gg_gaeste_spiel.js': [("'Eine Rostbratwurst nehmen'", "'Eine Bratwurst nehmen'")],
+}

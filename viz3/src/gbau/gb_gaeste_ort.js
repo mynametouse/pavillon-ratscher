@@ -720,9 +720,9 @@ export const GBGAORT = (() => {
     for (const w of G.wegeHier) W.wege.push({ id: null, name: w.name, L: w.L, b: w.b, art: 'heute' });
     // (a yard, a place for the car: nobody expects people to sit there)
     for (const f of G.plaetze) W.plaetze.push({ id: null, name: f.name, P: f.P, hart: true, nutz: !/^(hof|parkplatz|stellplatz|weg)$/.test(f.art) }); // prettier-ignore
-    const { treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, land } = G;
+    const { treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, westwind, land } = G;
     // (stuehle: so many chairs the household has to put out where the garden has too few seats)
-    Object.assign(W, { verbinde: true, nurDrin: true, stuehle: 6, treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, land }); // prettier-ignore
+    Object.assign(W, { verbinde: true, nurDrin: true, stuehle: 6, treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, westwind, land }); // prettier-ignore
   }
   // … and how one comes to it, once it is known what stands there
   function kommen(W, G) {

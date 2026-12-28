@@ -226,7 +226,7 @@ export const GBGAREGELN = (() => {
           'schatten',
           'gut',
           'Schatten am Nachmittag',
-          `${inS.length ? gross(zahl(Sj.length - inS.length)) + ' von ' + zahl(Sj.length) : 'Alle'} Sitzplätze${inS.length ? 'n' : ''} liegen im ${W.sued ? 'Dezember' : 'Juni'} um 16 Uhr im Schatten.`,
+          `${!inS.length ? (Sj.length === 1 ? 'Der Sitzplatz liegt' : 'Alle Sitzplätze liegen') : Sj.length - inS.length === 1 ? `Einer von ${zahl(Sj.length)} Sitzplätzen liegt` : `${gross(zahl(Sj.length - inS.length))} von ${zahl(Sj.length)} Sitzplätzen liegen`} im ${W.sued ? 'Dezember' : 'Juni'} um 16 Uhr im Schatten.`,
           mittel(Sj.map(s => [s.x, s.y])),
           1.8
         );
@@ -298,7 +298,7 @@ export const GBGAREGELN = (() => {
           'licht',
           'hinweis',
           'Dunkler Heimweg',
-          `Um ${Math.floor(F.D.bis / 60)} Uhr gingen die letzten. Auf dem Weg zum Tor fehlt auf etwa ${Math.round((dunkel.length / w.length) * (W.heimLang || 0))} m das Licht.`,
+          `Um ${Math.floor(F.D.bis / 60)} Uhr gingen die Letzten. Auf dem Weg zum Tor fehlt auf etwa ${Math.round((dunkel.length / w.length) * (W.heimLang || 0))} m das Licht.`,
           dunkel[Math.floor(dunkel.length / 2)],
           1.6,
           { art: 'licht', name: 'Laternen an den Weg stellen', L: dunkel }
@@ -307,15 +307,22 @@ export const GBGAREGELN = (() => {
     // ---- eaten? ----
     if (F.tisch) {
       const s = F.G.filter(a => a.gegessen).length,
-        wenig = s < n * (F.D.einzeln ? 0.25 : 0.6); // (visitors of an open garden come to look, not to eat)
+        wenig = s < n * (F.D.einzeln ? 0.25 : 0.6), // (visitors of an open garden come to look, not to eat)
+        was = F.D.kessel ? 'Gulasch und Salat' : ESSEN[F.D.tisch] || F.D.tisch;
       zu(
         wenig ? 42 : 12,
         'essen',
         wenig ? 'hinweis' : 'gut',
-        wenig ? 'Nicht alle kamen ans Essen' : 'Alle sind satt geworden',
+        F.D.einzeln ? (wenig ? 'Kaum jemand nahm Kuchen' : 'Kuchen für zwischendurch') : wenig ? 'Nicht alle kamen ans Essen' : 'Alle sind satt geworden', // prettier-ignore
         wenig
-          ? `Nur ${zahl(s)} von ${zahl(n)} holten sich etwas. Der Tisch steht vielleicht zu weit weg oder zu eng.`
-          : `${s === n ? 'Alle ' + zahl(n) : gross(zahl(s)) + ' von ' + zahl(n)} holten sich ${F.D.kessel ? 'Gulasch und Salat' : ESSEN[F.D.tisch] || F.D.tisch}.`,
+          ? `${!s ? 'Niemand holte sich etwas.' : s === 1 ? `Nur einer von ${zahl(n)} holte sich etwas.` : `Nur ${zahl(s)} von ${zahl(n)} holten sich etwas.`} Der Tisch steht vielleicht zu weit weg oder zu eng.`
+          : s === 1
+            ? `Einer von ${zahl(n)} holte sich ${was}.`
+            : s < n
+              ? `${gross(zahl(s))} von ${zahl(n)} holten sich ${was}.`
+              : n === 2
+                ? `Beide holten sich ${was}.`
+                : `Alle ${zahl(n)} holten sich ${was}.`,
         tisch,
         1.6
       );
@@ -431,7 +438,7 @@ export const GBGAREGELN = (() => {
     if (K.ohne && !p)
       zu(50, 'parken', 'hinweis', 'Vor dem Tor kann niemand parken', `${St.grund === 'schmal' ? 'Die Straße ist dort zu schmal: Neben einem Auto müssen 3,05 m frei bleiben, sonst kommen Müllauto und Rettungswagen nicht durch.' : St.grund === 'steil' ? 'Der Straßenrand hängt dort zu schräg.' : 'Zwischen Einfahrten, Kreuzungen und dem, was am Rand steht, ist keine Lücke frei.'} ${K.ohne === 1 ? 'Ein Auto parkte' : gross(zahl(K.ohne)) + ' Autos parkten'} weiter weg.`, wo, 3); // prettier-ignore
     else if (K.ohne)
-      zu(46, 'parken', 'hinweis', K.ohne === 1 ? 'Ein Auto fand keinen Platz' : `${gross(zahl(K.ohne))} Autos fanden keinen Platz`, `Am Straßenrand vor dem Tor ist Platz für ${zahl(p)} ${p === 1 ? 'Auto' : 'Autos'}. Die Übrigen parkten weiter weg und kamen zu Fuß. Mit dem Rad oder zusammen in einem Auto geht es einfacher.`, wo, 3); // prettier-ignore
+      zu(46, 'parken', 'hinweis', K.ohne === 1 ? 'Ein Auto fand keinen Platz' : `${gross(zahl(K.ohne))} Autos fanden keinen Platz`, `${p === 1 ? 'Am Straßenrand vor dem Tor ist Platz für ein Auto.' : `Am Straßenrand vor dem Tor ist Platz für ${zahl(p)} Autos.`} Die Übrigen parkten weiter weg und kamen zu Fuß. Mit dem Rad oder zusammen in einem Auto geht es einfacher.`, wo, 3); // prettier-ignore
     else if (A.length)
       zu(13, 'parken', 'gut', 'Platz für alle Autos', `${A.length === 1 ? 'Ein Auto stand' : gross(zahl(A.length)) + ' Autos standen'} am Straßenrand, daneben blieben ${de(St.neben, 2)} m frei. Müllauto und Rettungswagen brauchen 3,05 m.`, wo, 3); // prettier-ignore
   }
@@ -481,7 +488,7 @@ export const GBGAREGELN = (() => {
   const EBEN = {
     tisch: ['Der Tisch steht auf Klötzen', 'einen Tisch', 90],
     grill: ['Der Grill steht auf Platten', 'einen Grill', 80],
-    kessel: ['Der Kessel hängt am Hang', 'den Kessel', 80],
+    kessel: ['Der Boden unterm Kessel ist schief', 'den Kessel', 80],
     stuehle: ['Die Stühle stehen schief', 'Stühle', 70],
     zelt: ['Die Zelte stehen am Hang', 'Zelte', 60],
     film: ['Die Leinwand steht am Hang', 'eine Leinwand', 55],
@@ -493,8 +500,10 @@ export const GBGAREGELN = (() => {
   const reihe = L => (L.length > 1 ? L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1] : L[0]);
   function neigung(F, zu, o) {
     const P0 = F.P0,
+      // (a dance floor is laid out for every party; it matters where they mean to dance)
+      gehoert = k => !['tanz', 'spiel', 'foto'].includes(k) || F.D.prog.some(p => p[1] === k),
       U = Object.keys(P0.uneben || {})
-        .filter(k => EBEN[k] && !(k === 'zelt' && P0.zelte.length))
+        .filter(k => EBEN[k] && gehoert(k) && !(k === 'zelt' && P0.zelte.length))
         .sort((a, b) => EBEN[b][2] - EBEN[a][2]),
       // (room for the round of chairs beside the table, a person more takes about two square metres)
       flaeche = bei => {
@@ -507,7 +516,7 @@ export const GBGAREGELN = (() => {
       return;
     }
     const q = (P0.schief || [])
-      .filter(e => EBEN[e.was] && EBEN[e.was][0])
+      .filter(e => EBEN[e.was] && EBEN[e.was][0] && gehoert(e.was))
       .sort((a, b) => EBEN[b.was][2] - EBEN[a.was][2])[0];
     if (q)
       zu(30 + EBEN[q.was][2] / 6 + Math.min(20, q.g * 75), 'eben', 'hinweis', EBEN[q.was][0], `Hier fällt der Boden auf einen Meter um ${Math.round(q.g * 100)} cm. ${U.length ? zuSteil : 'Eine ebenere Stelle gab es in der Nähe nicht.'}`, [q.x, q.y], 2.2, flaeche([q.x, q.y])); // prettier-ignore
@@ -534,8 +543,9 @@ export const GBGAREGELN = (() => {
         w = ((((Math.atan2(s.x - wo[0], s.y - wo[1]) * 180) / Math.PI - 60) % 360) + 540) % 360;
       return d > 0.5 && d < 9 && Math.abs(w - 180) < 32;
     });
-    if (S.length && in_.length > S.length * 0.4)
-      zu(41, 'rauch', 'hinweis', 'Der Rauch zieht zu den Gästen', `${F.N.W.verbinde ? 'In Mitteleuropa weht der Wind meist aus Südwesten.' : 'Meist weht der Wind aus Südwesten.'} ${in_.length === S.length ? 'Alle Sitzplätze liegen' : gross(zahl(in_.length)) + ' von ' + zahl(S.length) + ' Sitzplätzen liegen'} dann im Rauch ${F.D.kessel ? 'des Feuers' : 'des Grills'}. Besser auf die andere Seite der Runde damit.`, wo, 2); // prettier-ignore
+    // (north of the Alps the wind mostly blows from the south-west; about other places nothing is claimed)
+    if (S.length && in_.length > S.length * 0.4 && F.N.W.westwind !== false)
+      zu(41, 'rauch', 'hinweis', 'Der Rauch zieht zu den Gästen', `${F.N.W.verbinde ? 'In Mitteleuropa weht der Wind meist aus Südwesten.' : 'Meist weht der Wind aus Südwesten.'} ${in_.length === S.length ? (S.length === 1 ? 'Der Sitzplatz liegt' : 'Alle Sitzplätze liegen') : in_.length === 1 ? `Einer von ${zahl(S.length)} Sitzplätzen liegt` : `${gross(zahl(in_.length))} von ${zahl(S.length)} Sitzplätzen liegen`} dann im Rauch ${F.D.kessel ? 'des Feuers' : 'des Grills'}. Besser auf die andere Seite der Runde damit.`, wo, 2); // prettier-ignore
   }
   // ---- tents, beds ----
   function nacht(F, zu, m) {
@@ -544,15 +554,18 @@ export const GBGAREGELN = (() => {
       z = F.zelte[0],
       wo = z ? [z.x, z.y] : m,
       wer = [
-        B.zelt && `${zahl(B.zelt)} im Zelt`,
-        B.haus && `${zahl(B.haus)} im Bett`,
-        B.sofa && `${zahl(B.sofa)} auf Sofa und Matratzen im Haus`,
+        B.zelt && (B.zelt === 1 ? 'einer im Zelt' : `${zahl(B.zelt)} im Zelt`),
+        B.haus && (B.haus === 1 ? 'einer im Bett' : `${zahl(B.haus)} im Bett`),
+        B.sofa && (B.sofa === 1 ? 'einer auf dem Sofa im Haus' : `${zahl(B.sofa)} auf Sofa und Matratzen im Haus`),
       ]
         .filter(Boolean)
         .join(', ');
-    if (B.auto + B.ohne)
-      zu(57, 'schlafen', 'hinweis', 'Nicht für alle ein Schlafplatz', `${B.auto ? `${gross(zahl(B.auto))} ${B.auto === 1 ? 'schlief' : 'schliefen'} im Auto` : ''}${B.auto && B.ohne ? ', ' : ''}${B.ohne ? `${B.auto ? zahl(B.ohne) : gross(zahl(B.ohne))} ${B.ohne === 1 ? 'ging' : 'gingen'} noch in der Nacht nach Hause` : ''}. Für jedes weitere Zelt braucht es eine ebene freie Fläche von drei mal drei Metern.`, wo, 2.4); // prettier-ignore
-    else if (wer) zu(20, 'schlafen', 'gut', 'Alle haben gut geschlafen', `${gross(wer)}.${!B.zelt ? '' : (F.P0.schief || []).some(q => q.was === 'zelt') ? ' Die Zelte standen etwas schräg, aber weit genug vom Feuer.' : ' Die Zelte standen eben und weit genug vom Feuer.'}`, wo, 2.4); // prettier-ignore
+    if (B.auto + B.ohne) {
+      const T = [];
+      if (B.auto) T.push(B.auto === 1 ? 'Einer schlief im Auto.' : `${gross(zahl(B.auto))} schliefen im Auto.`);
+      if (B.ohne) T.push(B.ohne === 1 ? 'Einer ging noch in der Nacht nach Hause.' : `${gross(zahl(B.ohne))} gingen noch in der Nacht nach Hause.`); // prettier-ignore
+      zu(57, 'schlafen', 'hinweis', 'Nicht für alle ein Schlafplatz', `${T.join(' ')} Für jedes weitere Zelt braucht es eine ebene freie Fläche von drei mal drei Metern.`, wo, 2.4); // prettier-ignore
+    } else if (wer) zu(20, 'schlafen', 'gut', 'Alle haben gut geschlafen', `${gross(wer)}.${!B.zelt ? '' : (F.P0.schief || []).some(q => q.was === 'zelt') ? ' Die Zelte standen etwas schräg, aber weit genug vom Feuer.' : ' Die Zelte standen eben und weit genug vom Feuer.'}`, wo, 2.4); // prettier-ignore
   }
   // ---- a shower ----
   function wetter(F, zu, m) {
@@ -561,10 +574,10 @@ export const GBGAREGELN = (() => {
     if (Q) {
       const n = Q.trocken + Q.nass;
       if (Q.nass)
-        zu(60, 'regen', 'hinweis', 'Beim Schauer wurden sie nass', `${Q.trocken ? `${gross(zahl(Q.trocken))} von ${zahl(n)} fanden` : 'Niemand fand'} ein Dach. Ein offener Sitzpavillon oder ein Vordach am Haus rettet das nächste Fest.`, m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: Q.nass, bei: m }); // prettier-ignore
+        zu(60, 'regen', 'hinweis', 'Beim Schauer wurden sie nass', `${!Q.trocken ? 'Niemand fand' : Q.trocken === 1 ? `Einer von ${zahl(n)} fand` : `${gross(zahl(Q.trocken))} von ${zahl(n)} fanden`} ein Dach. Ein offener Sitzpavillon oder ein Vordach am Haus rettet das nächste Fest.`, m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: Q.nass, bei: m }); // prettier-ignore
       else if (Q.haus)
-        zu(33, 'regen', 'hinweis', 'Bei Regen ins Haus', `${Q.haus === n ? `Alle ${zahl(n)} liefen` : `${gross(zahl(Q.haus))} von ${zahl(n)} ${Q.haus === 1 ? 'lief' : 'liefen'}`} vor dem Schauer ins Haus. Unter einem offenen Sitzpavillon könnten sie draußen bleiben.`, m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: Q.haus, bei: m }); // prettier-ignore
-      else zu(21, 'regen', 'gut', 'Der Schauer stört nicht', `Alle ${zahl(n)} fanden ein Dach.`, D[0] || m, 2.2);
+        zu(33, 'regen', 'hinweis', 'Bei Regen ins Haus', `${Q.haus === n && n === 2 ? 'Beide liefen' : Q.haus === n && n > 2 ? `Alle ${zahl(n)} liefen` : Q.haus > 1 ? `${gross(zahl(Q.haus))} von ${zahl(n)} liefen` : n > 1 ? `Einer von ${zahl(n)} lief` : 'Einer lief'} vor dem Schauer ins Haus. Unter einem offenen Sitzpavillon könnten sie draußen bleiben.`, m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: Q.haus, bei: m }); // prettier-ignore
+      else zu(21, 'regen', 'gut', 'Der Schauer stört nicht', n === 1 ? 'Wer da war, fand ein Dach.' : n === 2 ? 'Beide fanden ein Dach.' : `Alle ${zahl(n)} fanden ein Dach.`, D[0] || m, 2.2);
     } else if (!D.length && (F.D.bett || F.D.bis) - F.D.von >= 240 && !F.D.winter)
       zu(F.N.W.rein ? 18 : 24, 'regen', 'hinweis', 'Kein Dach, falls es regnet', F.N.W.rein ? 'Fällt ein Schauer, müssen alle ins Haus. Im Garten gibt es keinen trockenen Platz.' : 'Im Garten gibt es keinen Platz, an dem alle einen Schauer abwarten können.', m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: F.n, bei: m }); // prettier-ignore
   }
