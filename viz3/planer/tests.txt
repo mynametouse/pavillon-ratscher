@@ -19,6 +19,7 @@ planer_weg:beispiel
 planer_karte_3d:anders,gross
 planer_teilen_3d
 planer_klima_pflanzen
+planer_jahrtag
 planer_technik
 planer_ideen:bild
 planer_ideen:huette
