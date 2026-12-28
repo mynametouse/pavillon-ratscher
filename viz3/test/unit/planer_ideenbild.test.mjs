@@ -112,6 +112,28 @@ test('a board: what most of its pictures have in common comes first', () => {
   assert.ok(Math.abs(V[0].teil - 1) < 1e-9);
 });
 
+test('from the pictures to a whole garden: the answers they give to its questions, and the ready-made one of the same spirit', () => {
+  const W = IDSICHT.wuensche([{ hochbeet: 0.9, sandkasten: 0.8, feuerstelle: 0.9, sauna: 0.7, laendlich: 0.8 }]);
+  assert.deepEqual(W.antworten, { wer: ['kinder'], wofuer: ['gemuese', 'feuer', 'spiel'], haus: 'sauna' });
+  assert.equal(W.stil, 'laendlich');
+  // (one pond on a board of ten asks for nothing yet, one in every second picture does)
+  const brett = n => Array.from({ length: 10 }, (_, i) => (i < n ? { teich: 0.9, lounge: 0.8 } : { lounge: 0.8 }));
+  assert.ok(!IDSICHT.wuensche(brett(1)).antworten.wofuer.includes('wasser'));
+  assert.ok(IDSICHT.wuensche(brett(5)).antworten.wofuer.includes('wasser'));
+  assert.deepEqual(IDSICHT.wuensche([null, {}]).antworten, { wer: [], wofuer: [] });
+  const K = Object.entries({
+      japan: 'Japanischer Garten mit Kies, Steinlaterne, Bambus und Fächerahorn',
+      rosen: 'Rosengarten mit Rosenbogen, Kletterrosen, Lavendel und Bank',
+      beete: 'Selbstversorger mit Hochbeeten, Gewächshaus, Beeren und Kräutern',
+    }).map(([id, s]) => ({ id, worte: IDTEXT.finde(s) })),
+    erste = b => (IDSICHT.gaerten([b], K)[0] || {}).id;
+  assert.equal(erste({ japanisch: 0.8, ahorn: 0.7, kies: 0.6 }), 'japan');
+  assert.equal(erste({ kletterrose: 0.9, lavendel: 0.5 }), 'rosen');
+  assert.equal(erste({ hochbeet: 0.8, kies: 0.6 }), 'beete');
+  assert.equal(erste({ trampolin: 0.9 }), undefined);
+  assert.ok(IDSICHT.gaerten([{ kletterrose: 0.9 }], K)[0].wegen.includes('kletterrose'));
+});
+
 // ---------------- the corner ----------------
 const IDEE = {
   lounge: { pergola: 0.9, lounge: 0.8, lichterkette: 0.7, holzdeck: 0.6, modern: 0.5, kuebel: 0.4 },

@@ -471,9 +471,17 @@ export const IDEEN = (() => {
           el(
             'ul',
             { class: 'gp-id-wege' },
-            weg('pin', 'Pinterest', T('Bild aus dem anderen Fenster herüberziehen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
-            weg('insta', 'Instagram', ...mitAusschnitt('{a} drücken, das Bild einrahmen,'), ' ', ...mitTaste('hier {t}. Auch für Gemerktes und Storys.')), // prettier-ignore
-            weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).'))
+            ...(finger()
+              ? [
+                  weg('pin', 'Pinterest', T('Bild speichern oder Bildschirmfoto machen, dann oben auswählen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
+                  weg('insta', 'Instagram', T('Bildschirmfoto machen und oben auswählen. Auch für Gemerktes und Storys.')),
+                  weg('bild', T('Alles andere'), T('Fotos und Dateien vom Gerät, auch fertige 3D-Modelle (GLB).')),
+                ]
+              : [
+                  weg('pin', 'Pinterest', T('Bild aus dem anderen Fenster herüberziehen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
+                  weg('insta', 'Instagram', ...mitAusschnitt('{a} drücken, das Bild einrahmen,'), ' ', ...mitTaste('hier {t}. Auch für Gemerktes und Storys.')), // prettier-ignore
+                  weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).')), // prettier-ignore
+                ])
           ),
         !leer &&
           el(
@@ -550,6 +558,7 @@ export const IDEEN = (() => {
             el('span', { class: 's' })
           ),
         (hand || steht) && platz(hand),
+        !hand && !U.warte && ganze([{ ...Object.fromEntries(M.filter(m => m.an).map(m => [m.id, Math.max(m.w, 0.5)])), ...(I.b.abend >= 0.5 ? { abend: I.b.abend } : {}), ...(stil ? { [stil]: Math.max(I.stil === stil ? 0.9 : 0, I.b[stil] || 0) } : {}) }]), // prettier-ignore
         M.length > 0 &&
           el(
             'div',
@@ -571,6 +580,7 @@ export const IDEEN = (() => {
         V.length > 0 &&
           el('div', { class: 'gp-id-marken' }, V.slice(0, 9).map(v => el('span', { class: 'gg-chip on' }, `${v.n} × ${T(v.name)}`))), // prettier-ignore
         !B.laeuft && el('div', { class: 'gp-id-tu' }, knopf('ausbrett', { class: 'gg-btn pri' }, T('Ecke daraus bauen'))),
+        !B.laeuft && ganze(B.pins.filter(p => !p.aus).map(p => p.b)),
         el(
           'ul',
           { class: 'gp-id-brett' },
@@ -583,12 +593,60 @@ export const IDEEN = (() => {
     ding: () => IDDING.feld({ el, knopf, platz }),
     insta() {
       return [
-        el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
+        finger()
+          ? el('p', {}, T('Nur noch zwei Griffe: Bildschirmfoto machen, dann hier auswählen.'))
+          : el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
+        finger() && knopf('waehle', { class: 'gg-btn pri' }, T('Bild auswählen')),
         el('div', { class: 'gp-id-tu' }, knopf('igauf', { class: 'gg-btn' }, T('Beitrag zeigen')), el('a', { class: 'gg-btn', href: U.insta, target: '_blank', rel: 'noopener noreferrer' }, T('Bei Instagram öffnen') + ' ↗')), // prettier-ignore
         el('p', { class: 'leise' }, T('Instagram gibt Bilder an andere Programme nicht heraus, deshalb der Bildausschnitt. Er bleibt in diesem Browser.')), // prettier-ignore
       ];
     },
   };
+  // whole gardens of the same spirit, out of the one library of templates (grund/entwurf_ein.js): what each is about, its own search words say. A click lays it as one on the shelf does
+  const WORTE = new Map();
+  let wartet = 0;
+  function ganze(L) {
+    const E = window.ENTEIN;
+    let K = [];
+    try {
+      K = (E && E.karten && E.karten()) || [];
+    } catch (er) {
+      return null;
+    }
+    const worte = k => {
+        const t = k.name + ' ' + (k.such || '');
+        if (!WORTE.has(t)) WORTE.set(t, IDTEXT.finde(t));
+        return WORTE.get(t);
+      },
+      G = IDSICHT.gaerten(L, K.map(k => ({ id: k.id, worte: worte(k) }))).filter(g => g.wert >= 0.28).slice(0, 2); // prettier-ignore
+    if (!G.length) return null;
+    return el(
+      'div',
+      { class: 'gp-id-ganze' },
+      el('h4', {}, T('Ganzer Garten dazu')),
+      el(
+        'div',
+        {},
+        G.map(g => {
+          const k = K.find(q => q.id === g.id);
+          return knopf('ganzer', { class: 'gg-card' + (k.an && k.an() ? ' on' : ''), 'data-w': k.id, title: k.text || k.name }, html(`<span class="gg-bild">${k.bild || ''}</span>`), el('b', {}, k.name), el('small', {}, k.zeile || '')); // prettier-ignore
+        })
+      )
+    );
+  }
+  function lege(id) {
+    const k = window.ENTEIN.karten().find(q => q.id === id);
+    if (!k) return;
+    k.klick();
+    // (it is drawn for this plot and laid piece by piece: the card says how far it is)
+    const bis = performance.now() + 60000;
+    clearInterval(wartet);
+    wartet = setInterval(() => {
+      const q = window.ENTEIN.karten().find(w => w.id === id);
+      male();
+      if (!U.an || !q || (q.an && q.an()) || performance.now() > bis) clearInterval(wartet);
+    }, 500);
+  }
   // the corner that is in the hand or stands: how large, what it costs, another place, another mixture (gg/gg_szenen.js answers the buttons data-sz)
   function platz(hand) {
     const G = GGSZENEN.S,
@@ -668,6 +726,7 @@ export const IDEEN = (() => {
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
+      U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
       U.el.replaceChildren(
         html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
         el('div', { class: 'gg-inhalt' }, ...SEITEN[U.seite]())
@@ -704,6 +763,7 @@ export const IDEEN = (() => {
     else if (w === 'dreh') GGSZENEN.drehe(1, 45);
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
+    else if (w === 'ganzer') lege(v);
     else if (w === 'igauf') IDDING.seite(U.insta + 'embed/', 'Instagram');
     else if (w === 'stueck') stueck(IDEIGEN.von(v));
     else if (w === 'stueckweg') loescheStueck(v);

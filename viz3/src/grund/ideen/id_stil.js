@@ -122,7 +122,7 @@ const TEXT = `
 .gp-id-form>span{flex:none;font-size:13px}
 #gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
 #gpideen .gp-id-mehr:hover,.gp-id-echter button:hover{color:var(--ink)}
-.gp-id-echter{padding:11px 13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);font-size:12.5px;line-height:1.5}
+.gp-id-echter{scroll-margin-bottom:78px;padding:11px 13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);font-size:12.5px;line-height:1.5}
 .gp-id-echter button{margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
 .gp-id-echter ol{margin:7px 0 0;padding-left:18px}
 .gp-id-echter li{margin-top:3px}
@@ -140,6 +140,8 @@ const TEXT = `
 @keyframes gp-id-licht{from{background-position:130% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#gpideengross,#gpideengross.sucht .f::after{animation:none}}
 /* a whole board */
+#gpideen .gp-id-ganze h4{margin:0 0 7px}
+.gp-id-ganze>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gp-id-brett{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
 .gp-id-brett button{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--plate);aspect-ratio:1;cursor:pointer}
 .gp-id-brett :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
@@ -155,7 +157,12 @@ const TEXT = `
 #gpideenziel div.auf{border-color:#ffb52e;background:rgba(24,22,17,.24)}
 #gpideenziel b{padding:12px 24px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:700 20px/1.2 var(--f-display)}
 #gpideenziel div.auf b{background:#ffb52e}
-@media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}#gpideengross{inset:0 0 46% 0}}
+@media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}#gpideengross{inset:0 0 52% 0}
+/* (no room beside each other: the picture above, what there is to choose below it) */
+#p-3d:has(>#gpideengross)>#gpideen{z-index:41;top:calc(48% + 8px)!important;bottom:8px!important;max-height:none!important}
+/* (what is in the hand is to be seen: only what one does with it, at the foot) */
+#p-3d>#gpideen[data-hand]{top:auto!important;bottom:140px!important;max-height:40%!important}
+#gpideen[data-hand] :is(.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.leise){display:none}}
 `;
 export const IDSTIL = document.createElement('style');
 IDSTIL.id = 'gp-id-stil';

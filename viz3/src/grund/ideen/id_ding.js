@@ -418,7 +418,15 @@ export const IDDING = (() => {
     if (w === 'dwahl') ((S.wahl = v), anders(), neu());
     else if (w === 'dart') ((S.art = v), anders(), neu());
     else if (w === 'dhin') hin();
-    else if (w === 'dechter') ((S.echter = true), neu());
+    else if (w === 'dechter') {
+      S.echter = true;
+      neu();
+      // (all of it to be seen, above the buttons that stay at the foot)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const e = document.querySelector('#gpideen .gp-id-echter');
+        if (e) e.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      })); // prettier-ignore
+    }
     else if (w === 'dbild') speichere();
     else if (w === 'ddazu') ((S.dazu = !S.dazu), auf(S.I), male(), neu());
     else if (w === 'dmehr') {

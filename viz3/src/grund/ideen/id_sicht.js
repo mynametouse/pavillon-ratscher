@@ -7,6 +7,8 @@
 //   IDSICHT.marken(b, wille) → what is offered to be clicked: [{ id, name, g, w, an }], the most telling first      wille: { concept: true | false } what somebody has said themselves
 //   IDSICHT.wahl(M, b) → { concept: how sure } of all that is on, the look and the material with it: what IDECKE.rezept and IDPFLANZEN.waehle take
 //   IDSICHT.viele([b, …]) → what the pictures of a board have in common: [{ id, name, g, n, teil }], the most frequent first
+//   IDSICHT.wuensche([b, …]) → what a whole garden would have to be for these pictures: { antworten: as entwurf/entwurf_fragen.js knows them, stil, teile: { concept: 0 … 1 } }
+//   IDSICHT.gaerten([b, …], [{ id, worte: Map concept → 0 … 1 }]) → which ready-made gardens are of the same spirit: [{ id, wert, wegen: [concept] }], the nearest first
 import { IDWORTE } from './id_worte.js';
 export const IDSICHT = (() => {
   // the particular one stands for the general: a climbing rose is a rose, but nobody wants both chips
@@ -141,5 +143,52 @@ export const IDSICHT = (() => {
       .map(([id, k]) => ({ id, name: IDWORTE.von(id).name, g: IDWORTE.von(id).g, n: k, teil: k / (n || 1) }))
       .sort((p, q) => q.n - p.n || IDWORTE.LISTE.indexOf(IDWORTE.von(p.id)) - IDWORTE.LISTE.indexOf(IDWORTE.von(q.id)));
   }
-  return { zusammen, marken, wahl, viele, STATT };
+  // how much of each concept there is in all of them together (a thing in every second picture of a board is there for certain)
+  function teile(L) {
+    const da = L.filter(Boolean),
+      Z = {};
+    for (const b of da) for (const [c, w] of Object.entries(b)) if (w >= 0.3) Z[c] = (Z[c] || 0) + w / da.length;
+    if (da.length > 3) for (const c in Z) Z[c] = Math.min(1, Z[c] * 2);
+    return Z;
+  }
+  const HAUS = { sauna: 'sauna', pavillon: 'pavillon', teehaus: 'pavillon', gewaechshaus: 'gewaechs', orangerie: 'gewaechs' };
+  function wuensche(L) {
+    const Z = teile(L),
+      da = Object.keys(Z).filter(c => Z[c] >= 0.45),
+      fuer = new Set(da.map(c => IDWORTE.von(c) && IDWORTE.von(c).fuer).filter(Boolean)),
+      beste = L => L.sort((p, q) => Z[q] - Z[p])[0],
+      haus = HAUS[beste(da.filter(c => HAUS[c]))],
+      stil = beste(Object.keys(Z).filter(c => IDWORTE.von(c) && IDWORTE.von(c).g === 'stil' && c !== 'klein' && Z[c] >= 0.35)) || ''; // prettier-ignore
+    return {
+      antworten: {
+        wer: ['kinder', 'gaeste'].filter(w => fuer.has(w)),
+        wofuer: [...['gemuese', 'obst', 'wasser', 'feuer', 'natur'].filter(w => fuer.has(w)), ...(fuer.has('kinder') ? ['spiel'] : [])], // prettier-ignore
+        ...(haus ? { haus } : {}),
+      },
+      stil,
+      teile: Z,
+    };
+  }
+  const WIEGT = { stil: 1.8, zeit: 0.9, bau: 1, wasser: 1, kind: 1, beet: 0.8, sitzen: 0.7, licht: 0.7, pflanze: 0.6, deko: 0.5, boden: 0.35, grenze: 0.35 }; // prettier-ignore
+  function gaerten(L, karten) {
+    const Z = teile(L);
+    return karten
+      .map(k => {
+        let s = 0,
+          alle = 0;
+        const W = [];
+        for (const [c, w] of k.worte) {
+          const g = (WIEGT[(IDWORTE.von(c) || {}).g] || 0) * w;
+          alle += g;
+          if (!(Z[c] > 0) || !g) continue;
+          s += g * Z[c];
+          W.push([c, g * Z[c]]);
+        }
+        // (one that is about many things finds something in every picture: that counts less)
+        return { id: k.id, wert: alle ? s / Math.sqrt(1 + alle) : 0, wegen: W.sort((p, q) => q[1] - p[1]).map(q => q[0]) };
+      })
+      .filter(k => k.wert > 0)
+      .sort((p, q) => q.wert - p.wert);
+  }
+  return { zusammen, marken, wahl, viele, wuensche, gaerten, STATT };
 })();
