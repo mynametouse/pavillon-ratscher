@@ -7,5 +7,4 @@ garten_anbau
 natur_haus1
 natur_drinnen
 garten_bestand
-walk
 v16d
