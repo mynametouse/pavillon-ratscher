@@ -155,6 +155,7 @@ export const ENTVORLAGEN = (() => {
       alt: { fertig: 'tafelgarten' },
       formen: [['klar', 1], ['diagonal', 1], ['kreise', 0.95]], // prettier-ignore
       grund: 'saum',
+      blick: ['ent-ecke-grillabend', 'ent-ecke-kaffeetafel'],
       ecken: [['kaffeetafel', 210], ['grillabend', 420], ['musikecke', 800]], // prettier-ignore
       pflanz: { sonne: ['bauern', 'stauden'], hecke: 'schnitt', haus: ['kugeltrompetenbaum', 'felsenbirne'], strauch: ['flieder', 'rispenhortensie', 'forsythie', 'hundsrose'] }, // prettier-ignore
       programm: { personen: 8, spiel: false, wasser: false },
