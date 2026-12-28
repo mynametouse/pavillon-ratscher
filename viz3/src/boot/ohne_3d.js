@@ -13,7 +13,7 @@
 // Runs before all others, imports only what imports nothing.
 import { EINFACH } from './einfach.js';
 export const OHNE3D = (() => {
-  const S = { an: false, grund: '', timer: 0, neu: 0, sturz: false, weg: 0, fertig: 0 };
+  const S = { an: false, grund: '', timer: 0, neu: 0, sturz: false, weg: 0, fertig: 0, maler: null, alt: null };
   const EKEY = String(window.PAV_RAUM || 'pav').split('-')[0] + '-einfach-v1',
     FRAGE = /[?&]einfach(?=[&=]|$)/;
   const merk = e => {
@@ -69,9 +69,25 @@ export const OHNE3D = (() => {
     window.PAV_OHNE3D = true; // (the line of viz3/build.py that names an error leaves this message alone)
     el.hidden = false;
     el.innerHTML = html;
+    el.firstChild.addEventListener('click', e => {
+      const b = e.target.closest('[data-o3="kopie"]');
+      if (b) kopiere(b);
+    });
     document.body.classList.add('lade-meldung', 'ohne-3d');
     return el;
   }
+  // a browser gives a lost picture back by itself. After a crash nothing is drawn on it any more: the loading would make the very programs again that have just brought the graphics down
+  const STILL = { render() {}, compile: () => new Set() };
+  function still(an) {
+    const r = S.maler;
+    if (!r) return;
+    S.alt ||= { render: r.render, compile: r.compile };
+    Object.assign(r, an ? STILL : S.alt);
+  }
+  const zurueck = () => {
+    const Z = window.PAV_ZURUECK;
+    return Z ? `<p class="o3-weg"><a href="${esc(Z.href)}">${esc(Z.text)}</a></p>` : '';
+  };
   // the graphics gave up. → true: this visit is over – the page loads anew as the simple view, or, when that is what gave up, the message stands there
   function verloren() {
     const t = performance.now(),
@@ -80,13 +96,31 @@ export const OHNE3D = (() => {
     S.weg = t;
     if (S.sturz || !(laedt || wieder) || !document.getElementById('loading')) return S.sturz;
     S.sturz = true;
+    still(true);
     if (einfach) return (zeige(), true);
     merk({ at: Date.now() });
-    platz(
-      '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Die Grafik ist abgestürzt</h2>' +
-        '<p><b>Dein Garten ist gespeichert.</b> Er lädt gleich von selbst neu, diesmal in der einfachen Ansicht.</p></div>'
-    );
-    const los = () => (geht() ? location.reload() : performance.now() - t > 20000 ? zeige() : setTimeout(los, 2500));
+    const el = platz(
+        '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Die Grafik ist abgestürzt</h2>' +
+          '<div data-o3-w><p><b>Dein Garten ist gespeichert.</b> Er lädt gleich von selbst neu, diesmal in der einfachen Ansicht.</p></div></div>'
+      ),
+      neu = browser().neu;
+    // (Chrome and Edge keep 3D back from the whole address for about two minutes after a crash; a new start of the browser ends that at once)
+    let lang = false;
+    const los = () => {
+      const s = performance.now() - t;
+      if (geht()) return location.reload();
+      if (s > 150000) return ((S.sturz = false), still(false), zeige());
+      if (s > 8000 && !lang) {
+        lang = true;
+        el.querySelector('[data-o3-w]').innerHTML =
+          '<p><b>Dein Garten ist gespeichert.</b> Nach einem Absturz sperrt der Browser 3D für etwa zwei Minuten. Danach lädt der Garten von selbst, in der einfachen Ansicht.</p>' +
+          (neu
+            ? `<p>Schneller geht es mit einem Neustart des Browsers: diese Adresse in die Adresszeile einfügen, dann Enter. Deine Tabs kommen zurück.${adresse(neu)}</p>`
+            : '') +
+          zurueck();
+      }
+      setTimeout(los, 2500);
+    };
     setTimeout(los, 4000); // (long enough to be read)
     return true;
   }
@@ -125,7 +159,6 @@ export const OHNE3D = (() => {
     if (!document.getElementById('loading') || S.an) return;
     S.an = true;
     const B = browser(),
-      Z = window.PAV_ZURUECK,
       aus = S.sturz && einfach; // (the simple view gave up as well: nothing loads by itself any more)
     const el = platz(
       `<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">${aus ? 'Die Grafik ist wieder abgestürzt' : 'Gerade kommt kein 3D-Bild'}</h2>` +
@@ -140,13 +173,11 @@ export const OHNE3D = (() => {
         (aus
           ? ''
           : '<small>Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, sobald es wieder geht.</small>') +
-        (Z ? `<p class="o3-weg"><a href="${esc(Z.href)}">${esc(Z.text)}</a></p>` : '') +
+        zurueck() +
         '</div>'
     );
     el.firstChild.addEventListener('click', e => {
-      const b = e.target.closest('[data-o3]');
-      if (!b) return;
-      if (b.dataset.o3 === 'kopie') return void kopiere(b);
+      if (!e.target.closest('[data-o3="nochmal"]')) return;
       const s = el.querySelector('[data-o3-s]');
       if (geht()) {
         s.textContent = 'Es geht wieder, die Seite lädt neu …';
@@ -198,6 +229,7 @@ export const OHNE3D = (() => {
     const gl = r.getContext(),
       quelle = gl.shaderSource;
     if (einfach) gl.shaderSource = (s, t) => quelle.call(gl, s, EINFACH.text(t));
+    S.maler = r;
     r.domElement.addEventListener('webglcontextlost', verloren);
     return r;
   }

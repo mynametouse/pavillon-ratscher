@@ -110,6 +110,8 @@
 "Auf der Gartenseite Walderdbeere",
 "Für die Südseite des Pavillons, den wärmsten",
 "Für eine Südwand, den wärmsten",
+"PhysicalMaterial material",
+"Einfache Ansicht (nach einem Absturz der Grafik oder von Hand)",
 "if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight )",
 "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight )",
 "A texel holds two heights of // 16 bit – below the first nothing of the sun is seen, above the first plus the second all of it; read at the four cells around the // point and weighted (the heights, not a comparison: the edge runs straight through the cells).",
@@ -166,6 +168,7 @@
 "Foot",
 "gplan: Blüten",
 "gplan: Blüten nah",
+"Plan: {0}, {1} {2}",
 "zaun-frei",
 "torw",
 "torart",
@@ -282,8 +285,5 @@
 "Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.",
 "eigene Seite",
 "Tree",
-"{0} Euer Garten hier bleibt gespeichert.",
-"PhysicalMaterial material",
-"Einfache Ansicht (nach einem Absturz der Grafik oder von Hand)",
-"Plan: {0}, {1} {2}"
+"{0} Euer Garten hier bleibt gespeichert."
 ]
