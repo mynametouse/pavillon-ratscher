@@ -23,6 +23,7 @@ export const GPBLNAH = (() => {
     Q = new THREE.Quaternion(),
     O = new THREE.Vector3(),
     G3 = new THREE.Vector3(),
+    R3 = new THREE.Vector3(),
     AUF = new THREE.Vector3(0, 1, 0),
     F = new THREE.Color(),
     FERTIG = new Map(); // key → mesh, while the plan stays as it is
@@ -66,10 +67,18 @@ export const GPBLNAH = (() => {
     for (let i = 0; i < p.L.length; i++) {
       const [x, y, z, s] = p.L[i],
         q = da ? s : 0;
-      fern.setMatrixAt(
-        p.i0 + i,
-        M.compose(O.set(x, y, z), Q.setFromAxisAngle(AUF, ((p.i0 + i) * 2.4) % 6.283), G3.set(q, q * p.f, q))
-      );
+      O.set(x, y, z);
+      if (p.rispe) {
+        // (V55: a panicle grows from its shoot, out of the crown, as its near one does)
+        const a = x - p.c[0],
+          b = (y - p.c[1]) * 0.8,
+          c = z - p.c[2],
+          l = Math.hypot(a, b, c) || 1,
+          r = GPBLFORM.achse(p.rispe, [a / l, b / l + 0.45, c / l]);
+        Q.setFromUnitVectors(AUF, R3.set(...r));
+        O.addScaledVector(R3, s * p.f * 0.8);
+      } else Q.setFromAxisAngle(AUF, ((p.i0 + i) * 2.4) % 6.283);
+      fern.setMatrixAt(p.i0 + i, M.compose(O, Q, G3.set(q, q * p.f, q)));
     }
     if (!voll) a.addUpdateRange(p.i0 * 16, p.L.length * 16);
     a.needsUpdate = true;
@@ -101,6 +110,7 @@ export const GPBLNAH = (() => {
       n += p.L.length;
       const Q0 = GPBLFORM.rezept(p.id);
       p.nah = Q0 && Q0.fern ? Math.min(AN, Math.max(2.5, Q0.d * 160)) : AN;
+      p.rispe = Q0 && Q0.fern && Q0.art === 'traube' ? Q0 : null;
       p.an = false;
       const a = p.L[0];
       p.key = [

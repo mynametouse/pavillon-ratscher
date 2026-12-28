@@ -149,28 +149,6 @@ export const GP3D = (() => {
     if (!t) return M.isTree(p) ? 'tree' : p.schicht === 'strauch' ? 'bush' : 'herb';
     return 'herb';
   };
-  // centres of (up to n) leaf cards of a leaf geometry, in its own space – where blossom and fruit sit
-  function cards(geo, n = 360) {
-    if (geo.userData.gpCards) return geo.userData.gpCards;
-    const idx = geo.index ? geo.index.array : null,
-      P = geo.attributes.position,
-      quads = Math.floor((idx ? idx.length : P.count * 1.5) / 6),
-      step = Math.max(1, Math.floor(quads / n)),
-      out = [];
-    for (let k = 0; k < quads; k += step) {
-      const i0 = idx ? idx[k * 6] : k * 4;
-      let x = 0,
-        y = 0,
-        z = 0;
-      for (let j = 0; j < 4 && i0 + j < P.count; j++) {
-        x += P.getX(i0 + j);
-        y += P.getY(i0 + j);
-        z += P.getZ(i0 + j);
-      }
-      out.push(x / 4, y / 4, z / 4);
-    }
-    return (geo.userData.gpCards = new Float32Array(out));
-  }
   function im(geo, mat, cap, colour, depth) {
     const m = new THREE.InstancedMesh(geo, mat, cap);
     m.count = 0;
@@ -372,9 +350,10 @@ export const GP3D = (() => {
       ]);
     }
   }
-  // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
+  // fruit: n dots on the leaf cards of the crown (deterministic), in world space through the plant's matrix (V55: where one sees them, like the blossom – on any
+  // card, as before, nine of ten hung inside a leafy bush: a currant in July bore nothing)
   function dotsOn(out, geo, mat, n, size, hex, seed) {
-    const C = cards(geo),
+    const C = spitzen(geo),
       nc = C.length / 3;
     if (!nc) return;
     // natur-jahre: which cards, how large – drawn by lot once per plant (the time-lapse asks every frame)
@@ -490,7 +469,8 @@ export const GP3D = (() => {
       const small = sh === 'herb',
         voll = !small && vollBluete(e.p, se),
         EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
-      if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
+      // (V55: where one sees it – among all the cards of a dense crown most of it hung inside)
+      if (EG) EG.sitze(e, spitzen(K.gpLeaf), m4);
       if (se.bloom && C.bloom) {
         const F = GPBLFORM.wie(e.p.id, small),
           L = [];

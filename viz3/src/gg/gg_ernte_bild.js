@@ -3,7 +3,7 @@
 // page has already (core/assets.js plain with vertex colours: the program of the garden's stones and small animals – none of its own), so a basket full of
 // fruit, all the ripe fruit near the walker, a rack of jars are one draw call each. Every thing is built once per variant and kept.
 //   GGERNTEBILD.geo(teile)        [{ ding, o, M }] → BufferGeometry (M: a placing of GPEFORM, three's frame)      .mesh(teile, name)
-//   GGERNTEBILD.fern(name, reif)  the same thing as twenty triangles in its mean colour, for far off
+//   GGERNTEBILD.fern(name, reif)  the same thing as twenty triangles in its colours, for far off
 //   GGERNTEBILD.setze(mesh, teile)  gives a mesh a new net, the old one is freed
 //   GGERNTEBILD.bildchen(name, o) a small picture (data URL) painted from the model itself – for the lists
 import * as THREE from 'three';
@@ -46,7 +46,7 @@ export const GGERNTEBILD = (() => {
     }
     return q;
   }
-  // a ball of twenty triangles as large as the thing and in its mean colour
+  // a ball of twenty triangles as large as the thing and in its colours
   const FERN = new Map();
   let IKO = null;
   function fern(name, o = {}) {
@@ -55,14 +55,42 @@ export const GGERNTEBILD = (() => {
     if (q) return q;
     const g = proto(name, o),
       a = [9, 9, 9],
-      b = [-9, -9, -9],
-      c = [0, 0, 0],
-      n = g.pos.length / 3;
+      b = [-9, -9, -9];
     for (let i = 0; i < g.pos.length; i++) {
       a[i % 3] = Math.min(a[i % 3], g.pos[i]);
       b[i % 3] = Math.max(b[i % 3], g.pos[i]);
-      c[i % 3] += g.col[i] / n;
     }
+    // V55: the colour of its skin on this side, every triangle by its size – by all its corners an apple was as brown as its stalk, which has many small ones
+    const F3 = [];
+    for (let i = 0; i < g.idx.length; i += 3) {
+      const [p, q, r] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3],
+        u = [0, 1, 2].map(k => g.pos[q + k] - g.pos[p + k]),
+        v = [0, 1, 2].map(k => g.pos[r + k] - g.pos[p + k]),
+        m = [0, 1, 2].map(k => (g.pos[p + k] + g.pos[q + k] + g.pos[r + k]) / 3 - (a[k] + b[k]) / 2),
+        l = Math.hypot(...m) || 1;
+      F3.push([
+        Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]),
+        ...m.map(x => x / l),
+        ...[0, 1, 2].map(k => (g.col[p + k] + g.col[q + k] + g.col[r + k]) / 3),
+      ]);
+    }
+    const SEITE = new Map(), // (twelve corners, sixty times)
+      haut = (x, y, z) => {
+        const k = [x, y, z].map(t => t.toFixed(2)).join();
+        let c = SEITE.get(k);
+        if (!c) {
+          c = [0, 0, 0];
+          let ganz = 0;
+          for (const t of F3) {
+            const w = t[0] * (0.02 + Math.max(0, t[1] * x + t[2] * y + t[3] * z) ** 3);
+            ganz += w;
+            for (let q = 0; q < 3; q++) c[q] += w * t[4 + q];
+          }
+          for (let q = 0; q < 3; q++) c[q] /= ganz || 1;
+          SEITE.set(k, c);
+        }
+        return c;
+      };
     if (!IKO) IKO = new THREE.IcosahedronGeometry(1, 0).attributes.position.array;
     const m = IKO.length / 3,
       pos = new Float32Array(m * 3),
@@ -70,6 +98,7 @@ export const GGERNTEBILD = (() => {
       col = new Float32Array(m * 3),
       idx = new Uint16Array(m);
     for (let i = 0; i < m; i++) {
+      const c = haut(IKO[i * 3], IKO[i * 3 + 1], IKO[i * 3 + 2]);
       for (let k = 0; k < 3; k++) {
         pos[i * 3 + k] = (a[k] + b[k]) / 2 + (IKO[i * 3 + k] * (b[k] - a[k])) / 2;
         nor[i * 3 + k] = IKO[i * 3 + k];

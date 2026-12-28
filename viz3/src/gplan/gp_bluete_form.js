@@ -465,15 +465,70 @@ export const GPBLFORM = (() => {
     let q = (abs(k | 0) % 2147483646) + 1;
     return () => (q = (q * 16807) % 2147483647) / 2147483647;
   };
+  // V55: a lilac's panicle, a hydrangea's ball is so full of flowers that nothing is seen through it: within it stands a body in its own shade
+  const voll = Q => !!Q.fern && (Q.art === 'traube' || (Q.art === 'dolde' && !!Q.rund));
+  function kern(Q, farbe, mitte) {
+    const S = stueck(),
+      m = 6,
+      // along the axis, half as wide, how light
+      E = Q.rund
+        ? [
+            [-0.86, 0.5, 0.42],
+            [-0.32, 0.94, 0.56],
+            [0.32, 0.94, 0.68],
+            [0.86, 0.5, 0.74],
+          ]
+        : [
+            [0.05, 0.66, 0.4],
+            [0.3, 0.56, 0.52],
+            [0.68, 0.33, 0.64],
+          ],
+      R0 = E.map(([h, r, k], j) =>
+        Array.from({ length: m }, (_, i) => {
+          const a = ((i + (j % 2) / 2) / m) * 2 * PI;
+          return punkt(
+            S,
+            [cos(a) * r, h, sin(a) * r],
+            [cos(a), Q.rund ? h : 0.25, sin(a)],
+            mix(farbe, mitte, 0.25).map(v => v * k)
+          );
+        })
+      ),
+      o = punkt(
+        S,
+        [0, 1, 0],
+        [0, 1, 0],
+        farbe.map(v => v * 0.76)
+      );
+    for (let j = 0; j + 1 < R0.length; j++)
+      for (let i = 0; i < m; i++) {
+        const a = R0[j][i],
+          b = R0[j][(i + 1) % m],
+          c = R0[j + 1][j % 2 ? (i + 1) % m : i],
+          d = R0[j + 1][j % 2 ? (i + 2) % m : (i + 1) % m];
+        S.i.push(a, c, b, b, c, d);
+      }
+    const L = R0[R0.length - 1];
+    for (let i = 0; i < m; i++) S.i.push(L[i], o, L[(i + 1) % m]);
+    return S;
+  }
+  const KERNE = Q => (voll(Q) ? (Q.rund ? 42 : 30) : 0);
   // how many triangles a bunch has at most (for the count beforehand)
   const jeStrauss = Q => {
     const N = Q.n[1],
       m = Q.blatt;
-    if (Q.art === 'dolde') return N * m + (Q.kranz ? Q.kranz[0] * 10 : 0) + 10;
-    if (Q.art === 'traube') return N * m + 2;
+    if (Q.art === 'dolde') return N * m + (Q.kranz ? Q.kranz[0] * 10 : 0) + 10 + KERNE(Q);
+    if (Q.art === 'traube') return N * m + 2 + KERNE(Q);
     if (Q.art === 'katze') return ((Q.n[0] + N) / 2) * 50;
     if (Q.art === 'glocke') return ((Q.n[0] + N) / 2) * 22;
     return ((Q.n[0] + N) / 2) * (Q.klein ? 14 : Q.blatt * 6 + (Q.staub > 0.25 ? 10 : 6) + 2) + 2 * 8;
+  };
+  // the way a panicle grows whose shoot looks along d
+  const achse = (Q, d) => {
+    const h = Q.haengt,
+      r = [d[0] * (1 - 0.8 * h), h ? -h + 0.2 * d[1] : 0.6 + d[1], d[2] * (1 - 0.8 * h)],
+      l = hypot(...r) || 1;
+    return [r[0] / l, r[1] / l, r[2] / l];
   };
   function* bauen(id, hex, L, k = 1, { max: grenze = 26000, je = 24 } = {}) {
     const Q = rezept(id),
@@ -489,7 +544,8 @@ export const GPBLFORM = (() => {
     else if (Q.art === 'katze') for (let j = 0; j < 3; j++) B.push(katze(Q, farbe, mitte, z));
     else if (Q.art === 'glocke') B.push(glocke(Q, farbe, mitte));
     else for (let j = 0; j < 3; j++) B.push(stern(Q.blatt, farbe, mitte, z));
-    const KN = knospe(kf),
+    const KE = voll(Q) ? kern(Q, farbe, mitte) : null,
+      KN = knospe(kf),
       KRANZ = Q.kranz ? bluete({ ...Q, klein: 1, blatt: 5, b: 0.5, hohl: 0.1, staub: 0 }, farbe, mitte, 0.95, z) : null;
     // sets a piece down: o where, d the way it looks (y of its frame), g how large, w how far turned, h how light
     const setz = (S, o, d, g, w, h = 1, flach = 1) => {
@@ -552,10 +608,12 @@ export const GPBLFORM = (() => {
     };
     // (too many for the graphics card: first an umbel or a panicle has fewer and larger florets – V55: a lilac in full bloom had two dozen panicles left –, then
     // every second or third bunch is left out, evenly)
-    const zuviel = (L.length * jeStrauss(Q)) / grenze,
-      spar = Q.art === 'dolde' || Q.art === 'traube' ? min(3, max(1, zuviel)) : 1,
+    const fest = KERNE(Q),
+      je1 = jeStrauss(Q) - fest,
+      zuviel = (L.length * je1) / max(1, grenze - L.length * fest),
+      spar = Q.art === 'dolde' || Q.art === 'traube' ? min(fest ? 4 : 3, max(1, zuviel)) : 1,
       dick = sqrt(spar),
-      schritt = max(1, zuviel / spar);
+      schritt = max(1, (L.length * (je1 / spar + fest)) / grenze);
     let getan = 0;
     for (let e = 0; e < L.length; e += schritt) {
       const [x, y, t, nx, ny, nz] = L[floor(e)];
@@ -617,6 +675,7 @@ export const GPBLFORM = (() => {
             ];
           },
           stand = W * 0.55;
+        if (KE) setz(KE, platz(0, 0, stand), h, W * 0.74, w0);
         for (let j = 0; j < n; j++) {
           let a, r, hoch;
           if (Q.rund) {
@@ -663,13 +722,10 @@ export const GPBLFORM = (() => {
         if (W > 0.03) for (let j = 0; j < 5; j++) stiel(o, platz(w0 + j * 1.2566, W * 0.62, stand + W * 0.12), 0.0014);
         else stiel(o, platz(0, 0, stand), 0.0008);
       } else if (Q.art === 'traube') {
-        const r = einheit([
-            d[0] * (1 - 0.8 * haengt),
-            haengt ? -haengt + 0.2 * d[1] : 0.6 + d[1],
-            d[2] * (1 - 0.8 * haengt),
-          ]),
+        const r = achse(Q, d),
           l = Q.r * g0,
           w0 = z() * 6.28;
+        if (KE) setz(KE, o, r, Q.kegel, w0, 1, (l * 0.95) / Q.kegel);
         for (let j = 0; j < n; j++) {
           const f = (j + 0.6) / n,
             a = w0 + j * 2.4,
@@ -780,12 +836,16 @@ export const GPBLFORM = (() => {
     const Q = rezept(id),
       form = (GPBLDATEN.ART[id] || [])[0],
       n = Q.dicht || 1; // V54
-    if (Q.fern) return { s: Q.fern, f: 1, n, decke: Q.decke || 0, kahl: !!Q.kahl };
+    if (Q.fern) {
+      // (V55: a panicle is taller than it is wide from afar, too – a lilac wore balls)
+      const s = Q.art === 'traube' ? Q.fern * 0.78 : Q.fern;
+      return { s, f: Q.art === 'traube' ? min(2.4, (Q.r * 0.575) / s) : 1, n, decke: Q.decke || 0, kahl: !!Q.kahl };
+    }
     if (form === 'dolde') return { s: min(0.085, max(0.022, Q.r)), f: 0.45, n: 0.6 };
     if (Q.art === 'dolde' || Q.art === 'glocke') return { s: 0.02, f: 1, n };
     if (Q.art === 'traube' || Q.art === 'katze') return { s: min(0.034, max(0.014, Q.r * 0.5)), f: 1, n };
     return { s: min(0.05, max(0.026, Q.r + Q.d * 0.2)), f: 1, n };
   };
-  return { strauss, wie, rezept, bauen, lin, REZEPT, jeStrauss };
+  return { strauss, wie, rezept, bauen, lin, REZEPT, jeStrauss, achse };
 })();
 window.GPBLFORM = GPBLFORM;
