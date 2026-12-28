@@ -15,6 +15,7 @@ import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGFREIN as F } from './gg_fenster_rein.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGNUR = (() => {
   let GG = null;
   const KEY = 'pav-gg-nur-v1',
@@ -129,14 +130,15 @@ export const GGNUR = (() => {
   const Z = { ab: null, letzt: null, weg: '', t: 0 };
   function weg(w) {
     clearTimeout(Z.t);
+    Z.t = 0;
     if (Z.weg === w) return;
     Z.weg = w;
     body.dataset.ggweg = w;
   }
-  // (back a moment after the hand has let go: a second pull right after the first does not make the windows flicker)
+  // (back a moment after the hand has let go: a second pull right after the first does not make the windows flicker. The moment is counted once: who goes
+  // on to the library sees it on the way there, not only when the pointer rests – and a slow machine, which asks at every picture, comes to an end)
   function wieder(ms = 160) {
-    clearTimeout(Z.t);
-    if (Z.weg) Z.t = setTimeout(() => weg(''), ms);
+    if (Z.weg && !Z.t) Z.t = setTimeout(() => weg(''), ms);
   }
   const kam = () => [P.az, P.el, P.r, P.tgt[0], P.tgt[1], P.tx, P.ty, P.th, P.yaw, P.pitch].map(v => +v || 0);
   // over the garden itself (the picture, the handles in it) – not over a window or the quick bar
@@ -204,8 +206,9 @@ export const GGNUR = (() => {
     }
   }, 'gg/gg_nur');
   // the first walk in the planner: what the hands need, in the line of the hints, for a moment, once
-  const WORT =
-    'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
+  const WORT = GGFINGER.an()
+    ? 'Der Kreis unten links geht · Wischen schaut sich um'
+    : 'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
   function ersteSchritte() {
     if (!SAVE.once('pav-gg-fuss-v1')) return;
     let n = 0;
@@ -216,7 +219,7 @@ export const GGNUR = (() => {
       GG.hinweis(WORT);
       setTimeout(() => {
         const h = GG.el.hin && GG.el.hin.textContent;
-        if (h && h.includes('die Maus schaut')) GG.hinweis(null);
+        if (h && /die Maus schaut|schaut sich um/.test(h)) GG.hinweis(null);
       }, 11000);
     }, 300);
   }

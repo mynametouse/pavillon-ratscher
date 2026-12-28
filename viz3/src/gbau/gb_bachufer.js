@@ -3,6 +3,7 @@
 // What the types of gb_mehr_bach.js are made of. A thing at the bank lies in its own frame as every planned thing: x along the brook (upstream), y
 // towards the water (its front), z up; the brook's middle runs along x at y = o.d / 2 + vorn.
 //   GBUFER.ort(T, o, x, y)      where a thing of this type takes its place at the brook: { x, y, az, t, a } or null (too far, no brook)
+//   GBUFER.da()                 is there a brook with a bank at all? Without one nothing springs anywhere: a thing stands where it is put
 //   GBUFER.prof(a)              the bank's height at the distance a from the brook's middle (0: the meadow)
 //   GBUFER.netz(p)              the triangles of a part with p.u (made here): { pos, nor, uv, col, fuss, n } in three's frame (x, up, −y);
 //                               fuss: per point the place whose ground it stands on (a stone stays a stone on the slope), NaN: its own place
@@ -27,6 +28,8 @@ export const GBUFER = (() => {
   const NORM = { WT: 2.6, WB: 0.28, D: 0.8, WZ: -0.65, WW: 0.52 };
   const bach = () => (typeof window !== 'undefined' && window.STREAM) || null;
   const mass = () => bach() || NORM;
+  // (the planner's gardens say „far away, no ditch“: grund/ersatz/garden/stream_geo.js. Asked for its place there a bench stood a hundred kilometres off)
+  const da = () => !bach() || bach().D > 0;
   function prof(a) {
     const S = mass(),
       q = Math.abs(a);
@@ -91,7 +94,7 @@ export const GBUFER = (() => {
   }
   function ort(T, o, x, y) {
     const S = bach();
-    if (!S || !T || !T.ufer) return null;
+    if (!S || !da() || !T || !T.ufer) return null;
     const A = abschnitt(),
       a0 = mitteVon(T, o),
       a = S.across(x, y),
@@ -2106,6 +2109,7 @@ export const GBUFER = (() => {
     aus,
     abschnitt,
     lauf,
+    da,
     ort,
     mitteVon,
     WASSER,

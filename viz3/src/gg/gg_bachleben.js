@@ -136,7 +136,8 @@ export const GGBACHLEBEN = (() => {
     for (const L of GB3D.LIVE.values()) {
       if (!ufer(L)) continue;
       D.push(L);
-      s += L.group.id + ':' + L.it.x + ',' + L.it.y + ',' + L.it.az + (L.group.visible ? '+' : '-') + ';';
+      // (its height, too: when the ground under it is shaped, the axle of the wheel goes along)
+      s += L.group.id + ':' + L.it.x + ',' + L.it.y + ',' + L.it.az + ',' + L.gz + (L.group.visible ? '+' : '-') + ';';
     }
     if (s !== sig) {
       sig = s;

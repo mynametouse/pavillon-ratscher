@@ -659,7 +659,7 @@ export const GGEINR = (() => {
         return;
       }
       if (v !== 'vogel' || P.mode !== 'orbit' || !canvasOf(e)) return;
-      ST.down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      ST.down = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       // pressing on the chosen thing: drag it (the camera does not turn)
       const m = selM();
       if (m && !armM()) {
@@ -729,7 +729,7 @@ export const GGEINR = (() => {
         return;
       }
       if (!dn || sicht() !== 'vogel' || P.mode !== 'orbit') return;
-      if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 5 || performance.now() - dn.t > 600) return;
+      if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 5 || e.timeStamp - dn.t > 600) return;
       const rc = strahl(e),
         d = armM();
       if (d) {

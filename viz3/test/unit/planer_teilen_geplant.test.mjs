@@ -96,3 +96,73 @@ test('a garden full of things stays small in the store: the big ones first', () 
   assert.ok(L.some(q => q[0] === 'haus'));
   assert.deepEqual(JSON.parse(t), { v: 1, L });
 });
+
+// ---------------- a garden that came in a link: nobody has opened it in 3D here, the drawing comes from the plan itself ----------------
+const lager = (items, pflanzen = []) => ({
+  'gbau-v1': JSON.stringify({ v: 1, items }),
+  'gplan-v1': JSON.stringify({ v: 1, items: pflanzen }),
+});
+
+test('straight from the plan: the same shapes as the 3D garden leaves for what was drawn or has a size', () => {
+  const bett = { zu: true, p: [[-2, -1], [2, -1], [2, 1], [-2, 1]] }, // prettier-ignore
+    items = [
+      ding('beet-frei', { o: { f: bett } }),
+      ding('weg-frei', { o: { f: { p: [[0, 0], [0, 10]], b: 1.2 } } }), // prettier-ignore
+      ding('laube', { o: { w: 3, d: 2 }, az: 30 }),
+      ding('holzdeck', { o: { w: 4, d: 3 } }),
+      ding('hecke', { o: { w: 6, d: 0.8 }, az: 90 }),
+    ],
+    wie = it => (it.typ === 'laube' ? { ...hilf.bau(it), foot: { hx: 1.5, hy: 1, ver: 0 } } : hilf.bau(it));
+  assert.deepEqual(RISSPLAN.ausPlan(lager(items)), RISSPLAN.formen({ items }, { ...hilf, bau: wie }));
+});
+
+test('straight from the plan: what a thing is, by its name', () => {
+  const art = (typ, o) => (RISSPLAN.ausPlan(lager([ding(typ, { o })]))[0] || [])[0];
+  for (const [typ, was] of [
+    ['gartenhaus', 'haus'],
+    ['sauna', 'haus'],
+    ['pergola', 'laube'],
+    ['holzdeck', 'terrasse'],
+    ['staketenzaun', 'zaun'],
+    ['gartenbank', 'ding'],
+    ['feuerschale', 'ding'],
+    ['teich', 'wasser'],
+    ['hochbeet', 'beet'],
+    ['leitung', undefined], // (lies in the ground)
+  ])
+    assert.equal(art(typ), was, typ);
+  const L = RISSPLAN.ausPlan(lager([], [{ id: 'apfel', x: 1, y: 2 }, { id: 'salbei', x: 3, y: 4 }])); // prettier-ignore
+  assert.deepEqual(L, [['baum', 1, 2, 5], ['staude', 3, 4, 1]]); // prettier-ignore
+});
+
+test('straight from the plan: a link may come from anybody – only plain numbers of a sensible size get through', () => {
+  assert.deepEqual(RISSPLAN.ausPlan({}), []);
+  for (const t of ['', 'null', '7', '[]', '{"items":5}', '{"items":[null,1,"x",[]]}', '{"items":{"length":3}}', '{'])
+    assert.deepEqual(RISSPLAN.ausPlan({ 'gbau-v1': t, 'gplan-v1': t }), [], t);
+  const quer = [
+    { typ: 'laube' },
+    { typ: 'laube', x: '1', y: {} },
+    { typ: 'laube', x: 1e9, y: 0 },
+    { typ: { toString: 'x' }, x: 1, y: 1 },
+    { x: 1, y: 1 },
+    ding('__proto__', { o: { f: { p: 'x' } } }),
+    ding('beet-frei', { o: { f: { zu: true, p: Array(1e5).fill([0, 0]) } } }),
+    ding('laube', { o: { w: 1e9, d: -4 }, az: 'schief' }),
+    ding('<img onerror=1>', { o: { w: '3', d: null } }),
+  ];
+  const L = RISSPLAN.ausPlan(
+    lager(quer, [
+      { id: 3, x: 1, y: 1 },
+      { id: 'apfel', x: null, y: 1 },
+    ])
+  );
+  for (const q of L) {
+    assert.match(q[0], /^[a-z]+$/);
+    assert.ok(
+      q.slice(1).every(v => Number.isFinite(v) && Math.abs(v) < 100),
+      JSON.stringify(q)
+    );
+  }
+  const viel = RISSPLAN.ausPlan(lager(Array(1e5).fill(ding('laube')), Array(1e5).fill({ id: 'salbei', x: 1, y: 1 })));
+  assert.ok(viel.length <= 4000, String(viel.length));
+});

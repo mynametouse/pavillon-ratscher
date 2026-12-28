@@ -67,6 +67,20 @@ Die Fotos der Länder entstehen oft im März bei tiefer Sonne: Häuser und kahle
 
 Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem Luftbild mit seinem Umriss, ohne Foto den Ausschnitt aus dem kleinen gezeichneten Plan (`LUFTWELT.umriss(id)`, `GGLUFT.ausschnitt(r, id)`). Vorher stand dort für jedes Haus dasselbe Strichzeichen.
 
+## Handy
+
+Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählte ein Tipp im Vogelblick und zu Fuß nichts, und die Hinweise sprachen von „Klick“, „R“ und „Esc“. Zwei Dinge schalten um: das Wort `data-finger="an"` an `<html>` (nur der Planer hat es) und ein Gerät, das nur Finger kennt (`(hover: none) and (pointer: coarse)`). Dann ist `GGFINGER.an()` wahr (`gg/gg_finger.js`).
+
+- **Hinweise.** Die Module schreiben weiter für die Maus. `GGFINGER.lies(text)` macht daraus Worte für Finger und Knöpfe, die die Taste drücken („Gartenlaube · Tippen setzt [Drehen] [×]“). In „So geht es“ hat eine Zeile neben `wie` ein `finger`; was nur Tasten können, fällt weg. Wer einen neuen Hinweis schreibt: Teile mit „ · “ trennen, eine Taste je Teil. `planer_finger.test.mjs` findet Hinweise, in denen ein Wort für die Maus stehen bleibt.
+- **Antippen** ist der Klick: setzen, wählen, daneben tippen hebt die Auswahl auf. Gezogen wird nur, was schon gewählt ist (oder eben gesetzt wurde), sonst verschöbe jeder Blick etwas. Zu Fuß steht die Vorschau dort, wo man hinschaut, und ein Tipp irgendwo setzt sie. Der Ring zum Drehen ist mindestens 56 Bildpunkte weit, damit sein Knopf nicht auf dem Ding liegt.
+- **Blick.** Ein Finger dreht, zwei schieben, zoomen und drehen: Der Boden unter beiden bleibt unter ihnen (`gg_ansicht.js`). Kommt der zweite Finger, endet das Ziehen des ersten, und sein Loslassen ist kein Tipp (`GGFINGER.mehr`, `beiZwei`).
+- **Fenster.** Bibliothek über die ganze Breite, sie klappt zu, sobald etwas in der Hand ist. Eigenschaften als Blatt unten; was gewählt ist und darunter läge, gleitet ins Freie (`freiMachen`). Werkzeuge in einer Spalte, Schnellleiste nur Bilder. Die Leiste oben lässt nacheinander weg, was sonst abgeschnitten wäre (Stufen `e11` bis `e13`).
+- **Prüfen.** `new_context(viewport 390 × 780, is_mobile, has_touch)`, ein Finger mit `page.touchscreen.tap`, Ziehen und zwei Finger mit `Input.dispatchTouchEvent` über CDP.
+
+## Fenster „Vorschläge für dein Grundstück“
+
+`entwurf/entwurf_fenster.js` hat eigene feste Farben und die Schrift des Systems. Im Planer gelten Schrift und Farbnamen der übrigen Fenster (`ruhig.css`, `.entw`), hell und dunkel. Am Handy stehen die Wünsche zuerst, dann die Gärten, dann was das Grundstück sagt; ein geöffneter Garten beginnt oben, „Alle Vorschläge“ führt an die alte Stelle zurück.
+
 ## Was an gemeinsamen Modulen anders ist
 
 | Modul | Änderung | im anderen Garten |
@@ -83,3 +97,7 @@ Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem
 | `grund/welt/luftbild_rein.js`, `luftboden.js` | `LUFTREIN.mittel` und `schatten`: der Schatten im Luftbild wird heller | läuft dort noch nicht |
 | `grund/ablage/ablage_riss.js`, `gaerten_stil.js`, `grund/karte/karte.js` | der Plan läuft am Rand des bekannten Landes aus; Farben aus den Namen der Seite statt fester Werte, darum hell und dunkel | läuft dort noch nicht |
 | `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |
+| `gg/gg_finger.js` | neu, siehe „Handy“ | aus, bis `<html>` dort `data-finger="an"` bekommt; dazu `data-look="ruhig"` für die Fenster |
+| `gg/gg_griff.js`, `gg_szenen.js`, `gg_ansicht.js`, `gg_bestand.js`, `gg_rahmen.js`, `gg_bibliothek.js`, `gg_nur.js`, `gg_geniessen.js`, `gg_zeichnen.js` | fragen `GGFINGER`; `ring(…, min)` in `gg_griff_rein.js` | gleich, solange `GGFINGER.an()` falsch ist |
+| `gbau/gb_modus.js` | „3.700 € gekauft“ mit Tausenderpunkt wie auf den Karten | auch dort; nichts einzuschalten |
+| `entwurf/entwurf_fenster.js`, `entwurf_guete.js` | ein geöffneter Garten beginnt auch am Handy oben; „Ohne Weg“ nennt jeden Ort einmal | auch dort; nichts einzuschalten |

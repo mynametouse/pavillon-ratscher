@@ -29,6 +29,30 @@ Ohne Hänger, 20 bis 35 Sekunden: Goethes Gartenhaus in Weimar, Schloss Glienick
 Kartenbild gelesen, 4 s), Schloss Favorite in Ludwigsburg, Schloss Marienburg, Schloss Ludwigslust, Schlossgarten Saarbrücken.
 Von diesem Rechner aus nicht zu erreichen und darum nicht geprüft: Sachsen-Anhalt, Schleswig-Holstein, Nordrhein-Westfalen, Rheinland-Pfalz (Flurstücke und Luftbild).
 
+## Zweite Runde, 28.12.2026: aus der Sicht verschiedener Menschen
+
+Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer` (24 Prüfungen), `unit/planer_blick`, `unit/planer_pruefer`.
+
+| Was auffiel | Ursache | Jetzt |
+|---|---|---|
+| Von oben war ein breiter Garten angeschnitten, ein Haus stand oft vor dem Garten, am Hang sah man gegen die Böschung | Ausschnitt und Richtung waren für den einen Garten geschätzt | `gg/gg_im_bild.js` rechnet Entfernung und Mitte genau, `grund/pruefer/blick_von_oben.js` sucht die beste von acht Seiten (freie Fläche vor den Häusern, Hang zugewandt, Sonne im Rücken) |
+| „Abend am Bach“ stellte seine Bank 100 km weit weg | Ein Garten ohne Bach bekam das ferne Ersatzwasser als Ufer | `GBUFER.da()`: ohne Bachbett kein Angebot „Am Bach“; `SITE.amBach` (Bach, Graben oder Fluss bis 8 m an der Grenze) entscheidet über die Bilder „Am Bach“ |
+| Überall zwei gleiche Preise, „gekauft“ und „mit eigenem Holz“ | der andere Garten hat eigenen Wald | der zweite Preis steht nur, wo er niedriger ist und der Garten eigenes Holz hat (`SITE.eigenHolz`, hier `false`) |
+| Auf langsamen Rechnern ging ein kurzer Klick manchmal verloren | gemessen wurde, wann das Programm dran war, nicht wann gedrückt wurde | die Zeit kommt vom Ereignis selbst (`e.timeStamp`), in allen acht Werkzeugen |
+| Das Fenster „Entwurf A“ blieb über dem Garten stehen, während man weiterbaute | nur das eigene Kreuz schloss es | ein Druck auf Garten, Regal oder Eigenschaften schließt es, ein halb getippter Name bleibt |
+| Den Boden konnte man nur einmal prüfen | nach den drei Fragen fehlte der Weg zurück | „Noch einmal prüfen“ |
+| „Garten teilen“ war im 3D-Garten kaum zu finden | nur hinter dem Plus neben „Entwurf A“ | steht auch im Menü |
+| Ein Bild lang ein Zeichenfehler im Plan (`NaN`) | Marke der Himmelsrichtung vor der ersten Kamera | gezeichnet, sobald die Kamera steht |
+| Wer einen geteilten Link öffnete, sah im Fenster nur Haus und Bäume, nicht was geplant ist | die Zeichnung des Geplanten hinterlässt erst der 3D-Garten, der Link hat dafür keinen Platz | `RISSPLAN.ausPlan` zeichnet direkt aus dem Plan; am Link ändert sich nichts, alte Links zeigen es auch |
+| Vor einem geschickten Garten stand „Willkommen im Garten“ | für den Planer war das ein erster Besuch wie jeder andere | beim ersten Öffnen steht man sofort im Garten (`PLANER_GAST`), der Willkommen kommt beim nächsten Mal |
+| Wer die Adresse aus der Browserzeile statt des Links bekam, sah für immer den Ladebalken; ebenso ohne WebGL oder ohne Netz | die Meldung lag hinter dem Ladebild, und was sie nach vorn holt, gehört zum Programm, das nicht kam | ein Fenster sagt, was los ist und wie es weitergeht (`laden.js` `halte`), und geht von selbst, falls der Garten doch noch kommt |
+| Nach dem Hinstellen blieb die Bibliothek blass, bis die Maus ruhte | jede Bewegung stellte die Uhr zurück, die sie zurückholt | die Uhr läuft einmal (`gg_nur.js`) |
+
+**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`. Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
+**Idee für später:** `SITE.bach` (Achse, Breite, Tiefe, wie `BAUBETT` sie kennt), damit Bank, Steg und Wasserstelle am eigenen Bach des Pakets ihr Ufer finden.
+
 ## Gesehen, noch offen
 
-Nichts. Behoben seit der ersten Runde: die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).
+- **Regal „Gärten“:** Die Karten wechseln in den ersten Sekunden ihre Reihenfolge, sobald die gerechneten Gärten da sind. Wer gleich klickt, trifft den falschen. Gehört zum Bau der ganzen Gärten (Hauptchat).
+
+Behoben seit der ersten Runde: die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

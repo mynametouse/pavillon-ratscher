@@ -59,7 +59,7 @@ cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
   } catch (err) {}
   pts.set(e.pointerId, [e.clientX, e.clientY]);
-  downAt = [e.clientX, e.clientY, performance.now()];
+  downAt = [e.clientX, e.clientY, e.timeStamp]; // (when the button went down – a slow machine comes to it later)
   if (pts.size === 2) {
     const [a, b] = [...pts.values()];
     pinch0 = [Math.hypot(a[0] - b[0], a[1] - b[1]), P.r, CAM3.d];
@@ -137,7 +137,7 @@ window.zoom3 = zoom3;
 const up = e => {
   pts.delete(e.pointerId);
   if (pts.size < 2) pinch0 = null;
-  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6 && performance.now() - downAt[2] < 400)
+  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6 && e.timeStamp - downAt[2] < 400)
     clickPick(e);
   downAt = null;
 };
