@@ -216,7 +216,7 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 ## Was nur von zu Hause antwortet
 
-Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. Im Browser des Nutzers sollten sie gehen. In welcher Form, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese.
+Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. Im Browser des Nutzers sollten sie gehen. In welcher Form, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese, `?nur=plan` nur die Bebauungspläne.
 
 | Was | Dienst | Lizenz |
 |---|---|---|
@@ -225,6 +225,14 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 | Höhen ST, 1 m | `www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOM1_WCS_OpenData/guest`, `…_DGM1_…` | dl-de/by-2-0 |
 | Überschwemmungs- und Wasserschutzgebiete BW | LUBW: `rips-gdi.lubw.baden-wuerttemberg.de/arcgis/…/wms/UIS_0100000003900001`, `…/UIS_0100007500200036_AGGR` | [Nutzungsvereinbarung](https://www.lubw.baden-wuerttemberg.de/umweltinformationssystem/nutzungsvereinbarung): frei mit „Grundlage: Daten aus dem Umweltinformationssystem (UIS) der LUBW Landesanstalt für Umwelt Baden-Württemberg“ |
 | Überschwemmungsgebiete BY | LfU: `www.lfu.bayern.de/gdi/wms/wasser/ueberschwemmungsgebiete` | CC BY-SA 4.0 |
+| Bebauungspläne BW | `www.geoportal-raumordnung-bw.de/ows/services/org.1.e1abbdc5-f886-406b-b3f7-64fe9152d024_wfs` (XPlanung), `…org.1.89ce64b3-5e63-440c-ae65-cbbe2f7a08c0_wfs` (AROK) | dl-de/by-2-0, „© Daten aus dem Geoportal Raumordnung Baden-Württemberg, Stand …“ |
+| Bebauungspläne RP | `www.geoportal.rlp.de/spatial-objects/557/collections/gdi-rp:bplan_polygon` (JSON-Seiten); lückenhaft | dl-de/by-2-0 |
+| Bebauungspläne NW | `ogc-api.nrw.de/inspire-lu-bplan/v1` (JSON-Seiten); freiwillig, lückenhaft | steht in der Antwort |
+| Bebauungspläne BB | `plis-bb.de/plisproject/inspire/index.php/geoserver/bebauungsplaene_rechtswirksam_wfs/wfs` | dl-de/by-2-0, „GL Berlin-Brandenburg“ |
+| Bebauungspläne SH | `service.gdi-sh.de/WFS_SH_PLANUNG` (XPlanung) | dl-de/by-2-0, „© GDI-SH“ |
+| Bebauungspläne HH, HB, ST | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `api.hamburg.de/datasets/v1/bebauungsplaene`; `geodienste.bremen.de/wms_bebauungsplaene_hb` (und wohl `wfs_…`); `geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU` | HH dl-de/by-2-0, HB CC BY 4.0, ST steht in der Antwort |
+
+SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. BE und MV antworten überall, sie sind im Planer (Abschnitt „Bebauungsplan“).
 
 ## Fallen
 

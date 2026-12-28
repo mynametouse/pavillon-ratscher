@@ -44,7 +44,7 @@ export const BAUSTOFF = (() => {
   };
   const datei = (n, i) => `tex/${n}_${['col', 'nrm', 'orm'][i]}.${(EXT[n] || 'jjj')[i] === 'w' ? 'webp' : 'jpg'}`;
 
-  function neu({ THREE, basis = '../', nachher, feinheit = 4 }, TAFELN = []) {
+  function neu({ THREE, basis = '../', nachher, feinheit = 4, aussen }, TAFELN = []) {
     const TAFEL = Object.assign({}, ...TAFELN),
       stoffe = new Map(),
       bilder = new Map(),
@@ -78,6 +78,11 @@ export const BAUSTOFF = (() => {
     }
     // the same picture laid out in metres (a texture of its own that shares the image)
     function gelegt(file, o, kachel, dreh) {
+      if (aussen && kachel) {
+        const k = `${file}|${kachel}|${dreh || 0}`;
+        if (!bilder.has(k)) bilder.set(k, aussen(file, o, kachel, dreh || 0));
+        return bilder.get(k);
+      }
       const t = bild(file, o);
       if (!kachel) return t;
       const k = `${file}|${kachel}|${dreh || 0}`;

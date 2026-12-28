@@ -96,7 +96,7 @@ export function ideenOrt(p, S = ortVon(p)) {
     v: 1,
     phase: 0,
     nord: 0,
-    ort: { lat: p.ort.lat, lon: p.ort.lon },
+    ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },
     boundary: bd,
     buildings: eigen.map(h => ({ key: h.key, name: h.name, g: h.g, h: h.h, foot: h.foot.map(paar) })),
     reserve: teiche.map((w, i) => ({
