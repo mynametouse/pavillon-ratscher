@@ -68,6 +68,10 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 `grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
 
+## Mauern aus Beton
+
+`ln_beton` (`gbau/gb_linie_bild.js`) ist das Foto des Außenputzes in Betongrau, fast ohne Relief und ohne Verschmutzung. Das Foto `concrete` ist ein alter fleckiger Boden, und `grime` zieht auf Wänden entlang einer Achse schräge Schlieren: beides zusammen sah aus wie Marmor. Die Winkelsteine der Stützmauer stoßen aneinander; ihre um 6 mm gebrochenen Kanten sind etwas dunkler und geben die Fuge. Echte Lücken von 3 mm zerfielen aus der Ferne in schwarze Striche.
+
 ## Schatten im Luftbild
 
 Die Fotos der Länder entstehen oft im März bei tiefer Sonne: Häuser und kahle Bäume werfen darauf lange, fast schwarze Schatten, und die Sonne im Garten wirft dazu ihre eigenen. `LUFTREIN.schatten` hellt darum auf, was dunkler ist als die Mitte des Bildes, als letzter Schritt nach `dunst`, `winter` und `sommer`: je dunkler, desto mehr, höchstens vierfach, nie über die Mitte hinaus. Schatten ist auf Fotos blau; was wächst, wird dabei grün, Stein und Dächer bleiben grau. Rund 50 ms für 1.600 × 1.600 Bildpunkte, in denselben Häppchen wie `sommer`. Von nah rechnet zusätzlich `nahfoto_glsl.js`.
@@ -98,7 +102,9 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `grund/tempo/fein.js`, `hoch.js` | ein Foto, das noch wartet, ist hell statt schwarz | läuft dort noch nicht |
 | `shell/css/ruhig.css` | ruhige Beschriftungen in den Fenstern des Gartenmodus, größere Namen in der Schnellleiste, breiteres Regal mit ganzen Sätzen, „Stimmt hier alles?“ als Karte mit Bild links | nichts, bis `<html>` dort `data-look="ruhig"` bekommt |
 | `gg/gg_bibliothek.js`, `gg/gg_luftbild.js` | ein Ding von heute mit `art: 'haus'` bekommt den Ausschnitt auf seine Karte, wie bisher schon die Häuser der Nachbarn | gleich: dort gibt es im eigenen Garten kein solches Ding |
-| `grund/bau/bau_linie_teile.js` | die Stirnseiten einer Hecke von fern haben eigene Ecken, das Laub liegt dort quer statt in die Breite gezogen | läuft dort noch nicht |
+| `grund/bau/bau_linie_teile.js` | die Stirnseiten einer Hecke von fern haben eigene Ecken, das Laub liegt dort quer statt in die Breite gezogen; Beton aus dem Putzfoto, ruhigere Ziegel | läuft dort noch nicht |
+| `gbau/gb_linie_bild.js` | neuer Stoff `ln_beton`; `holzig` nimmt als dritten Wert die Verschmutzung | gleich: ohne den Wert wie bisher, `ln_beton` holt dort niemand |
+| `grund/formen/formen_mauer.js` | Stützmauer aus Beton: Winkelsteine ohne Lücke, die gebrochene Kante ist die Fuge | läuft dort noch nicht |
 | `grund/bau/bau_boden.js`, `bau_boden_gitter.js` | `H.gitter`: worauf etwas liegt, kann ein fremdes Netz sein (`BAUGITTER.fremd`) | ohne den Wert wie bisher |
 | `grund/formen/formen_rein.js`, `grund/welt/gelaende.js` | geben zusätzlich `fein` und `raster` heraus | liest dort niemand |
 | `grund/welt/luftbild_rein.js`, `luftboden.js` | `LUFTREIN.mittel` und `schatten`: der Schatten im Luftbild wird heller | läuft dort noch nicht |

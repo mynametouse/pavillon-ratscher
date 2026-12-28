@@ -906,8 +906,43 @@ import { GGFINGER } from './gg_finger.js';
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }
+  // The list is said anew with every change, but its cards are only exchanged where they are others: the one somebody points at or is pressing stays the one it is while its
+  // neighbours get a picture or a price (before, a press that fell into such a moment was lost). Compared is what a card was made of, not what has become of it since.
+  const AUS = new WeakMap(); // element → the text it was made of
+  function merkAus(n) {
+    AUS.set(n, n.outerHTML);
+    if (n.matches('.gg-grid')) [...n.children].forEach(merkAus);
+  }
+  function tausche(el, html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    lege(el, t.content);
+  }
+  function lege(alt, neu) {
+    const A = [...alt.children],
+      N = [...neu.children];
+    N.forEach((n, i) => {
+      const a = A[i];
+      if (a && AUS.get(a) === n.outerHTML) return;
+      if (a && a.matches('.gg-grid') && n.matches('.gg-grid') && AUS.has(a)) {
+        a.hidden = n.hidden;
+        AUS.set(a, n.outerHTML);
+        return lege(a, n);
+      }
+      merkAus(n);
+      if (a) a.replaceWith(n);
+      else alt.append(n);
+    });
+    for (const a of A.slice(N.length)) a.remove();
+  }
+  let druck = 0;
   function render(el, fill) {
     if (!B.el) return;
+    // (a card is not taken away while it is being pressed – a press takes a tenth of a second)
+    const jetzt = performance.now();
+    if (el.querySelector('.gg-liste .gg-card:active') && jetzt - (druck = druck || jetzt) < 600)
+      return void setTimeout(GG.neu, 120);
+    druck = 0;
     el.classList.toggle('zu', istZu());
     const F = fach(),
       q = B.q.trim();
@@ -929,7 +964,7 @@ import { GGFINGER } from './gg_finger.js';
     // the tiles fill the shelf without scrolling: two beside each other as long as they stay large enough, else three
     const sp = K.n > 8 ? 3 : 2;
     l.style.setProperty('--sp', sp);
-    fill(l, 'bib-l', K.html);
+    fill(l, 'bib-l', K.html, tausche);
     // (the rows above the tiles as high as they are, the tiles share what is left: none has to be scrolled to)
     const oben = K.art === 'kacheln' ? [...l.children].filter(c => c.tagName !== 'H5' && !c.hidden).length : 0;
     l.style.gridTemplateRows =

@@ -83,7 +83,9 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
         zeilen.append(bytes(z))
     return png(b, h, zeilen)
 
-# the vector tiles of basemap.de with two of their layers: a house number on every parcel, the names of the streets between the blocks. Mapbox vector tile 2.1, written by hand
+# the vector tiles of basemap.de with three of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
+# runs down the middle of the property picked in planer_karte.py, two parcels one behind the other). Mapbox vector tile 2.1, written by hand
+AUE = (11.0276, 50.9836)
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -102,6 +104,7 @@ def ebene(name, dinge):
         for i, (a, c) in enumerate(P):
             if i < 2: G += varint((1 if i == 0 else 2) | (1 if i == 0 else len(P) - 1) << 3)
             G += b''.join(varint(d << 1 if d >= 0 else -d * 2 - 1) for d in (a - x, c - y)); x, y = a, c
+        if art == 3: G += b'\x0f'
         F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
     return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
 def vektorkachel(z, x, y, zone=32):
@@ -114,7 +117,8 @@ def vektorkachel(z, x, y, zone=32):
     A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': nummer(nr)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1) if nummer(nr)]
     S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
     S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S)
+    ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
+    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, L, {'klasse': 'Landschaftsschutzgebiet', 'name': 'LSG Musteraue'})] if L else [])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
@@ -136,13 +140,28 @@ class Gefragt(list):
             try: r.abort()
             except Exception: pass
         self.offen = []
+# the federal map of heavy rain, in its own colours: a pool of 16 m on the property (2 m east of the middle of the box), deeper in its middle, a ditch 38 m west of it; more of it in the extreme rain
+def regen(w, s, o, n, b, h, extrem):
+    k = 1.5893; mx, my = (w + o) / 2, (s + n) / 2; d = bytearray(b * h * 4); r1, r2 = (12, 7) if extrem else (8, 4); tief = b'\x6e\x99\xff\xff' if extrem else b'\x99\xcc\xff\xff'
+    for j in range(h):
+        y = (n - (n - s) * (j + 0.5) / h - my) / k
+        for i in range(b):
+            x = (w + (o - w) * (i + 0.5) / b - mx) / k; r = math.hypot(x - 2, y)
+            if r < r1 or -40 < x < -36: d[(j * b + i) * 4:(j * b + i) * 4 + 4] = tief if r < r2 else b'\xcc\xec\xff\xff'
+    return pnga(b, h, d)
+
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
         u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
         if p.hostname in ('localhost', '127.0.0.1'): return r.continue_()
+        if 'wms_starkregen' in u:
+            gefragt.append(('regen', u))
+            if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)
+            if u not in fotos: fotos[u] = regen(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'extrem' in q['LAYERS'])
+            return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))
             if 'karte' in aus: return r.fulfill(status=503, body='')

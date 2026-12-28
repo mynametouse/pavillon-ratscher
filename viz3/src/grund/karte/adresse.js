@@ -5,11 +5,10 @@
 //   ADRESSE.nennt(text, strasse, nr) → does this location text of the land register name the address?      ADRESSE.nummern(text, strasse) → how many numbers of that street it names
 //   ADRESSE.getippt(text, strasse) → the house number typed behind the street, '' without one             ADRESSE.gemeint(of the house found, typed) → which of the two is meant
 // Nothing of it is kept: the texts are read, compared and forgotten with the page (docs/planer/karte.md, „Was nicht gespeichert wird“).
-import { MVT } from '../daten/mvt.js';
 import { GRUNDGEO } from '../grund_geo.js';
+import { BUNDKACHEL } from './bundkachel.js';
 export const ADRESSE = (() => {
-  const KACHEL = 'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/tiles/v2/bm_web_de_3857/15/',
-    LAUT = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
+  const LAUT = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
   // lower case without accents, „Straße“, „Str.“ and „Sankt“ short, no brackets („Marktplatz (Stgt)“: a town with two of them names the district)
   const glatt = s => String(s ?? '').replace(/\([^)]*\)/g, ' ').normalize('NFC').toLowerCase().replace(/[äöüß]/g, c => LAUT[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/str(asse|\.)?(?![a-z])/g, 'str').replace(/\bsankt\b/g, 'st'); // prettier-ignore
   const kurz = s => glatt(s).replace(/[^a-z0-9]/g, ''),
@@ -60,16 +59,13 @@ export const ADRESSE = (() => {
   // ---------------- the official points ----------------
   const kacheln = new Map(); // 'x/y' → Promise of its points, null when it did not come
   async function lade(k, holen) {
-    const r = await holen(KACHEL + k + '.pbf', { signal: AbortSignal.timeout(10000) });
-    if (r.status === 404 || r.status === 204) return [];
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const E = MVT.lies(await MVT.auf(new Uint8Array(await r.arrayBuffer())), n => n === 'Adresse').Adresse,
-      [x, y] = k.split('/').map(Number),
+    const [x, y] = k.split('/').map(Number),
+      { umfang, dinge } = await BUNDKACHEL.lies(x, y, 'Adresse', holen),
       A = [];
-    for (const { geo, werte: w } of E ? E.dinge : [])
+    for (const { geo, werte: w } of dinge)
       for (const [px, py] of geo) {
-        if (px < 0 || py < 0 || px >= E.umfang || py >= E.umfang) continue; // (its neighbour has that one)
-        const [lon, lat] = GRUNDGEO.kachelGrad(15, x + px / E.umfang, y + py / E.umfang);
+        if (px < 0 || py < 0 || px >= umfang || py >= umfang) continue; // (its neighbour has that one)
+        const [lon, lat] = GRUNDGEO.kachelGrad(15, x + px / umfang, y + py / umfang);
         A.push({
           lon,
           lat,

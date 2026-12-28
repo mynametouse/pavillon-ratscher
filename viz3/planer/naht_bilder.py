@@ -14,7 +14,7 @@ TEXT = {
         ("const DIR = BASE + 'gaerten/';", f"const DIR = '{DIR}';"),
         ('src="${DIR}${esc(g.id)}-${z}.jpg"', 'src="${DIR}${esc(g.id)}-${z}.webp"'),
     ],
-    'gg/gg_ideen.js': [('src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg"', f'src="{DIR}stil-${{esc(c.G.id)}}.webp"')],
+    'gg/gg_ideen.js': [('src="${BASE}gaerten/stil-${esc(G.id)}.jpg"', f'src="{DIR}stil-${{esc(G.id)}}.webp"')],
     'gg/gg_szenen_bild.js': [
         ("((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg`", f'`{DIR}ecke-${{id}}-${{wann}}.webp`'),
         ("'insel-apfel insel-nuss", "'insel-bach insel-apfel insel-nuss"),

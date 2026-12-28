@@ -507,6 +507,11 @@ export const INSREIN = (() => {
     kartoffel: [0.15, 0, 0.1],
     kapuzinerkresse: [0.6, 0.1, 0.2],
     dill: [0.3, 0, 1],
+    // V54 (gbau/gb_staude_g.js): what flowers when hardly anything else does is worth a long way to the first bees
+    krokus: [0.95, 0.15, 0.4],
+    christrose: [0.6, 0.05, 0.3],
+    bergenie: [0.75, 0.25, 0.3],
+    paprika: [0.25, 0, 0.3],
     // the kinds of the beds that have a model of their own (gbau/gb_staude_bau.js), as far as they are not above
     rose: [0.2, 0.02, 0.3],
     rittersporn: [0.6, 0.15, 0.1],

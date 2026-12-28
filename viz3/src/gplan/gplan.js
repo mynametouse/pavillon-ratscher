@@ -11,6 +11,7 @@
 // gplan/gplan_game.js (GPGAME). Planted plants (st 'gepflanzt', planting day pd of the garden calendar) always stand in the garden; „im
 // Garten“ shows or hides the planned ones. The garden calendar is the game's (DN.e0, CLOCK.t) plus the time-lapse offset off (years).
 import { SAVE } from '../core/save.js';
+import { ARTENNEU } from '../grund/klima/arten_neu.js'; // sixty plants more, found for the general planner: one library for both (docs/BASIS.md)
 import { $, BASE, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { LOADLOG, markDirty, whenLoaded } from '../core/assets.js';
@@ -120,6 +121,13 @@ export const GPLAN = (() => {
         D.errors = ['keine Pflanzendaten gefunden (gartenplaner/pflanzen.json, testdaten.json)'];
         report(D.errors, 'Fehler');
         return D;
+      }
+      if (Array.isArray(pflanzen.arten) && !D.test) {
+        const da = new Set(pflanzen.arten.map(a => a.id));
+        pflanzen = Object.assign({}, pflanzen, {
+          arten: [...pflanzen.arten, ...ARTENNEU.arten.filter(a => !da.has(a.id))],
+          quellen: Object.assign({}, ARTENNEU.quellen, pflanzen.quellen),
+        });
       }
       const r = GPSCHEMA.validateAll({ pflanzen, regeln, gilden });
       D.errors = r.errors;

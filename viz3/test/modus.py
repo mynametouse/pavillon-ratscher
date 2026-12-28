@@ -57,10 +57,13 @@ with lib.browser() as b:
         pg.wait_for_function("!!document.querySelector('#modus .md-tile')", timeout=120000)
         time.sleep(1.0)
         st = J("""({ open: !document.getElementById('modus').hidden, tiles: document.querySelectorAll('#modus .md-tile').length, big: document.querySelectorAll('#modus .md-tile.big').length,
-          cont: !!document.querySelector('#modus .md-cont'), load: !document.querySelector('#modus .md-load').hidden, loaded: !!window.PAV_LOADED })""")
+          cont: !!document.querySelector('#modus .md-cont'), load: !document.querySelector('#modus .md-load').hidden, loaded: !!window.PAV_LOADED,
+          planer: (a => a && [a.getAttribute('href'), a.closest('.md-tile').previousElementSibling.dataset.m, a.target])(document.querySelector('#modus .md-tile[data-m=planer] a.md-go')),
+          reihe: new Set([...document.querySelectorAll('#modus .md-tile.big')].map(t => Math.round(t.getBoundingClientRect().top))).size })""")
         bild(os.path.join(OUT, 'a_laden.png'))
-        ck('at the start, while the model loads: the screen of seven tiles (three large), no „Weiter“ on a first visit, the loading under them',
-           st['open'] and st['tiles'] == 7 and st['big'] == 3 and not st['cont'] and (st['load'] or st['loaded']), json.dumps(st))
+        ck('at the start, while the model loads: the screen of eight tiles (four large, in one row), no „Weiter“ on a first visit, the loading under them',
+           st['open'] and st['tiles'] == 8 and st['big'] == 4 and st['reihe'] == 1 and not st['cont'] and (st['load'] or st['loaded']), json.dumps(st))
+        ck('V54: beside „Garten planen“ a real link to the general planner, in the same tab', st['planer'] == ['/planer/?von=ratscher', 'garten', ''], json.dumps(st['planer']))
         early = not st['loaded']
         pg.click('#modus .md-tile[data-m=garten] .md-go', no_wait_after=True)
         time.sleep(0.4)
@@ -85,7 +88,8 @@ with lib.browser() as b:
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         pics = E("Promise.all(MODUS.MODES.map(m => fetch('modus/' + m.id + '.jpg').then(r => r.ok && (r.headers.get('content-type') || '').startsWith('image')).catch(() => false)))")
-        ck('every tile has its picture (modus/<id>.jpg)', isinstance(pics, list) and len(pics) == 7 and all(pics), json.dumps(pics))
+        ck('every tile has its picture (modus/<id>.jpg)', isinstance(pics, list) and len(pics) == 7 and all(pics)
+           and E("fetch('modus/planer.jpg').then(r => r.ok)") is True, json.dumps(pics))
 
         # ---- the tab „Pavillon“: phase, variant, façade ----
         # the panel's buttons by a DOM click (the mouse is tried on the start screen and in the menu)
@@ -120,7 +124,9 @@ with lib.browser() as b:
         page_shot('c_menu_garten')
         ck('the menu of the garden mode: on top „Garten planen“; Gestalten and the places in the garden, no tasks, no neighbours; its start page fits',
            m['open'] and m['passt'] and m['mode'] == 'Garten planen' and m['gestalten'] and m['orte'] and not m['aufgaben'] and not m['nachbarn'], json.dumps(m))
-        pg.click('#mmodus .mm-b')
+        ck('… and the way to another garden beside „Modus wechseln“', J("[...document.querySelectorAll('#mmodus .mm-b')].map(b => [b.tagName, b.textContent, b.getAttribute('href')])")
+           == [['A', 'Anderen Garten planen', '/planer/?von=ratscher'], ['BUTTON', 'Modus wechseln', None]], '')
+        pg.click('#mmodus button.mm-b')
         time.sleep(0.5)
         st = J("({ open: !document.getElementById('modus').hidden, x: !!document.querySelector('#modus .md-x'), back: (document.querySelector('#modus .md-cont b') || {}).textContent, menu: HUD.open, now: !!document.querySelector('#modus .md-tile[data-m=garten] .md-q') })")
         page_shot('d_wechseln')

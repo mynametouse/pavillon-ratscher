@@ -8,6 +8,7 @@ import { GPMODEL as M } from '../../src/gplan/gplan_model.js';
 import { GPRULES } from '../../src/gplan/gplan_rules.js';
 import { GBARTEN } from '../../src/gbau/gb_gruen_arten.js';
 import { BWARTEN } from '../../src/bewuchs/bw_arten.js';
+import { ARTENNEU } from '../../src/grund/klima/arten_neu.js'; // V54: gplan/gplan.js joins them
 const J = n => JSON.parse(readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/' + n, import.meta.url)));
 const db = M.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
 const tag = d => {
@@ -23,9 +24,11 @@ const HEUTE = [
 const planze = id => ({ p: db.byId.get(id), x: 0, y: 0 });
 
 test('every plant of the planner has its blossom, every line of the table a plant', () => {
-  const ids = new Set(db.list.map(p => p.id));
+  const alle = [...db.list, ...ARTENNEU.arten],
+    ids = new Set(alle.map(p => p.id));
+  assert.equal(ids.size, alle.length);
   assert.deepEqual(
-    db.list.filter(p => !B.DATEN.ART[p.id]).map(p => p.id),
+    alle.filter(p => !B.DATEN.ART[p.id]).map(p => p.id),
     []
   );
   assert.deepEqual(

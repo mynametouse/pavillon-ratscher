@@ -390,6 +390,7 @@ export const FORMENREIN = (() => {
         ruhig([...absaetze(E.L, E.b / 2 + LUFT), ...zweige(E, alle)]).map(([a, b]) => [a + vorn, b + vorn])
       ),
       hb = E.b / 2 + LUFT,
+      unterm = E.b / 2 + 0.01, // so far from its middle the ground lies hidden under the stones (formen_stufen.js UEBER: they are 2 cm wider than the way)
       P = links(
         schlank(
           GBFORM.band(
@@ -485,15 +486,14 @@ export const FORMENREIN = (() => {
       if (fern > hb + NEBEN || still(e)) return p;
       if (wege.some(W => W.durch(x, y))) return p;
       const d = R.an(x, y);
-      if (d >= 0) return streift(x, y, e) ? p : G.boden(e);
+      if (d >= 0) return streift(x, y, e) ? p : fern > unterm ? G.hang(e) : G.boden(e);
       const a = -d,
         wand = wandBei(),
         w = entlang(R.x, R.y);
       // (what has to stand level stays so: a bank ends where a place begins, but for the stair that is cut into it)
       if (still(w) || (orte.some(W => W.R.an(x, y) >= 0) && !schnitt.some(([a, b]) => w > a - 0.3 && w < b + 0.3)))
         return p;
-      const z =
-        wand || a < SCHULTER ? G.boden(w) + (wand ? 0 : ((G.linie(w) - G.boden(w)) * a) / SCHULTER) : G.linie(w);
+      const z = wand || a < SCHULTER ? G.hang(w) + (wand ? 0 : ((G.linie(w) - G.hang(w)) * a) / SCHULTER) : G.linie(w);
       if (wand) return a < s ? z : p;
       if (a >= NEBEN) return p;
       const g = (sqrt(a * a + KANTE * KANTE) - KANTE) / BANK,
@@ -508,6 +508,14 @@ export const FORMENREIN = (() => {
       let d = 1e9;
       for (const c of L) if (abs(s - c) < abs(d)) d = s - c;
       return d;
+    };
+    // the sides of its stones: metres outside of them, along the whole flight and a metre beyond (where the line ends no jump is near)
+    const flanke = (x, y) => {
+      if (x < W.kasten[0] || x > W.kasten[1] || y < W.kasten[2] || y > W.kasten[3]) return 1e9;
+      const s = entlang(x, y);
+      return fern < hb + 0.6 && G.laeufe.some(l => s > min(l.a, l.b) - 1 && s < max(l.a, l.b) + 1)
+        ? fern - unterm
+        : 1e9;
     };
     // the walls beside its steps, as mauern() gives them
     function wangen(drin) {
@@ -572,11 +580,16 @@ export const FORMENREIN = (() => {
       },
       wand: U.some(q => q.wand),
       stand: (x, y) => G.linie(entlang(x, y)),
-      // where the ground jumps under its stones: metres along the way to the nearest such place – every second one by itself, so no triangle meets two of them
-      kanten: [0, 1]
-        .map(k => G.spruenge.filter((_, i) => i % 2 === k))
-        .filter(L => L.length)
-        .map(L => ({ R: { an: sprung(L) }, s: 0, wand: true, leiste: 1 })),
+      // where the ground jumps under its stones: first the sides of the stones, for under them it lies lower than beside them; then metres along the way to the nearest
+      // jump – every second one by itself, so no triangle meets two of them
+      kanten: (G.spruenge.length ? [flanke] : [])
+        .concat(
+          [0, 1]
+            .map(k => G.spruenge.filter((_, i) => i % 2 === k))
+            .filter(L => L.length)
+            .map(sprung)
+        ) // prettier-ignore
+        .map(an => ({ R: { an }, s: 0, wand: true, leiste: 1 })),
       nach,
       wangen,
     });
@@ -1037,9 +1050,11 @@ export const FORMENREIN = (() => {
       if (l < 1e-6) return;
       let u = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
       if (u[0] * (a[0] - p[0]) + u[1] * (a[1] - p[1]) < 0) u = [-u[0], -u[1]];
-      const h = (P, w) => K.hoehe(P[0] + u[0] * w, P[1] + u[1] * w, SAUM),
-        A = [h(p, 0.002), h(q, 0.002)],
-        B = [h(p, -0.002), h(q, -0.002)],
+      // (each end asks a hair inside of its own piece: beside a stone the ground jumps on one side of that end only)
+      const e = min(0.003, l / 3) / l,
+        h = (P, Q, w) => K.hoehe(P[0] + (Q[0] - P[0]) * e + u[0] * w, P[1] + (Q[1] - P[1]) * e + u[1] * w, SAUM),
+        A = [h(p, q, 0.002), h(q, p, 0.002)],
+        B = [h(p, q, -0.002), h(q, p, -0.002)],
         d = max(abs(A[0] - B[0]), abs(A[1] - B[1]));
       if (d < 0.002 || d > leiste) return;
       const w = A[0] + A[1] < B[0] + B[1] ? 1 : -1, // to where it looks
@@ -1259,7 +1274,9 @@ export const FORMENREIN = (() => {
   function folge(dinge) {
     let neu = false;
     const linie = q => JSON.stringify((GBFORM.ok(q.o && q.o.f, 'linie') || {}).p),
-      breit = q => (q.o && q.o.f && +q.o.f.b) || 0;
+      breit = q => (q.o && q.o.f && +q.o.f.b) || 0,
+      // how high its cover lies over the ground (gbau/gb_weg.js BELAG); the steps in it reach up to that
+      decke = q => (q.typ === 'weg-frei' && { kies: 0.036, splitt: 0.034, mulch: 0.045, platten: 0.05, bohlen: 0.115 }[(q.o && q.o.belag) || 'kies']) || 0; // prettier-ignore
     for (const it of dinge) {
       let F = ist(it) && it.o && it.o.fuer;
       if (!F) continue;
@@ -1274,6 +1291,12 @@ export const FORMENREIN = (() => {
       }
       if (!P) continue;
       const b = stufen ? breit(P) - (F.b ?? breit(P)) : 0;
+      // (another cover on the way moves nothing)
+      const d = stufen ? decke(P) : 0;
+      if (stufen && d !== (F.d || 0)) {
+        const { d: _, ...fuer } = F;
+        it.o = { ...it.o, fuer: (F = d ? { ...fuer, d } : fuer) };
+      }
       if (P.x === F.x && P.y === F.y && P.az === F.az && !b && !(stufen && linie(P) !== linie(it))) continue;
       const r = v => Math.round(v * 1e4) / 1e4 || 0,
         [q] = GBFORM.welt(P, GBFORM.eigen(F, [[it.x, it.y]]));
@@ -1281,11 +1304,12 @@ export const FORMENREIN = (() => {
       it.o = { ...it.o, fuer: { id: P.id, typ: P.typ, x: P.x, y: P.y, az: P.az } };
       if (stufen) {
         it.o.fuer.b = breit(P);
+        if (d) it.o.fuer.d = d;
         it.o.f = { p: P.o.f.p.map(q => [...q]), b: Math.round((breit(it) + b) * 100) / 100 };
       }
       neu = true;
     }
     return neu;
   }
-  return { aus, kette, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK };
+  return { aus, kette, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK, LUFT };
 })();

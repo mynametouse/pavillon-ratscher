@@ -116,3 +116,13 @@ test('… and says it in one line', () => {
   assert.equal(M.satz({ dinge: 0, pflanzen: 1 }, T(2026, 10, 3, 8), jetzt), 'eine Pflanze geplant, zuletzt am 3. November');
   assert.equal(M.satz({ dinge: 2, pflanzen: 0 }, 0, jetzt), '2 Dinge geplant');
 });
+
+test('V54: the general planner lies beside the garden, from a preview too, on a test server and in a saved page', () => {
+  const an = u => M.planer(new URL(u)),
+    web = 'https://mynametouse.github.io/pavillon-ratscher/planer/?von=ratscher';
+  for (const u of ['', 'index.html?modus=garten#x', 'vorschau/V54/', 'vorschau/V54/index.html'])
+    assert.equal(new URL(an('https://mynametouse.github.io/pavillon-ratscher/' + u), 'https://mynametouse.github.io/').href, web, u);
+  assert.equal(an('http://localhost:8965/index.html?modus=garten'), '/planer/?von=ratscher');
+  assert.equal(an('file:///home/x/index.html'), web);
+  assert.equal(an('https://example.org/copy/'), web);
+});

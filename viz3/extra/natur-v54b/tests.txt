@@ -1,0 +1,2 @@
+# natur-v54b: nur der eine Test, der in natur-v54 rot war – seine Erwartung war seit V26 überholt (die Küchenpflanzen werfen Schatten mit eigenem Programm), am Planer hat sich nichts geändert
+gartenplaner

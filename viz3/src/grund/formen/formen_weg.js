@@ -5,7 +5,7 @@
 //   FORMENWEG.lege(H, fest, ds)   H: the ground every ds metres along the line, fest[j]: there the ground is level already and stays so
 //     → { laeufe: [{ a, b, n, z, u, f }], stufen, treppen: [[s0, s1] …], boden(s), spruenge: [s …], linie(s), lang, eng, steil }
 //       laeufe: the flights: from a (its upper end, metres along the way, height z) to b (its lower end, height u) n steps, the treads falling f a metre
-//       treppen: where every tread is all stone; boden(s): the ground under way and stones, spruenge: where it jumps, always under a stone; linie(s): the line through the feet of all risers; eng: too steep somewhere for an easy stair; steil: the steepest metre of the land
+//       treppen: where every tread is all stone; boden(s): the ground under way and stones, spruenge: where it jumps, always under a stone; hang(s): the ground beside the stones, without a jump; linie(s): the line through the feet of all risers; eng: too steep somewhere for an easy stair; steil: the steepest metre of the land
 //   FORMENWEG.stufen(flight) → [{ s, dir, oben, unten, tief, lang }]   its steps, downwards
 //       s: where its riser is, dir: 1 when the way falls onwards; oben: its top, unten: the ground before it, tief: how deep the stone is, lang: the tread that ends at it
 //   FORMENWEG.davor(H, platz, wand) → { n, h, l } | null   a stair that stands free on the lower of two places, H below the other, in so much room: n stones, each h high and l deep.
@@ -290,6 +290,23 @@ export const FORMENWEG = (() => {
       }
       return an(s);
     };
+    // … and beside the stones, where one sees it: no jump, it runs up along the side of each of them
+    const hang = s => {
+      for (const l of laeufe) {
+        const p = l.b > l.a ? s - l.a : l.a - s,
+          L = abs(l.b - l.a),
+          t = L / l.n,
+          h = (l.z - l.u) / l.n;
+        if (p < 0 || p > L) continue;
+        const i = min(l.n - 1, floor(p / t)),
+          g = p - i * t - (t - M.TIEF);
+        if (t < M.KURZ || g <= 0) break;
+        const oben = l.z - i * h - l.f * (t - M.TIEF);
+        return oben + ((l.z - (i + 1) * h - oben) * g) / M.TIEF;
+      }
+      return treppe(s) ? an(s) : boden(s);
+    };
+    const treppe = s => laeufe.some(l => abs(l.b - l.a) / l.n < M.KURZ && s >= min(l.a, l.b) && s <= max(l.a, l.b));
     // where it jumps: at both ends of a stair, behind the stone of every long tread
     const spruenge = laeufe
       .flatMap(l => {
@@ -306,6 +323,7 @@ export const FORMENWEG = (() => {
       lang,
       linie: an,
       boden,
+      hang,
       spruenge,
     };
   }

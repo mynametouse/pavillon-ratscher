@@ -521,7 +521,7 @@ export function bldSet(key, dx, dy, da) {
   const th = (da * Math.PI) / 180,
     X = bldXf(px, py, dx, dy, da);
   B.tf = X.f;
-  B.root.position.copy(V(px + dx, py + dy, 0));
+  B.root.position.copy(V(px + dx, py + dy, B.z || 0)); // (z: a building block on other ground, garden/koerper/bau.js)
   B.root.rotation.y = th;
   B.root.updateMatrixWorld(true);
   for (const r of B.rots) {

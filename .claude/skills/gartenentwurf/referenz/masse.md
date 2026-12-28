@@ -15,6 +15,9 @@
 | Stufenmaß | zweimal Höhe plus Auftritt = 59 bis 65 cm, draußen flach: 14 bis 16 cm hoch | [Q6], E |
 | lange Auftritte, solange der Hang unter rund 28 Prozent fällt | ein Schritt mehr auf dem Auftritt: zweimal Höhe plus Auftritt rund 127 cm; der Auftritt fällt höchstens 12 Prozent | E |
 | in einem Lauf | jede Stufe gleich hoch und gleich tief; wo der Hang sich ändert, beginnt ein neuer Lauf | [Q6], E |
+| zwei Stufenkanten | nie näher als 25 cm | E |
+| Geländer | ab 1 m Absturz, in Bayern ab 0,5 m; 90 cm hoch, höchstens 12 cm zwischen den Stäben. Steht eine Hecke, ein Zaun oder eine Mauer davor, braucht es keins | [Q15], [Q16], E |
+| Handlauf an Stufen | 85 bis 90 cm über den Vorderkanten; für alte Menschen immer, am besten auf beiden Seiten | [Q17], E |
 | neben Stufen | liegt der Boden mehr als 35 cm höher oder tiefer: eine niedrige Mauer, sonst eine Böschung 1 : 1,5 | E |
 | quer zum Hang | der Weg liegt eben, talseits aufgeschüttet, bergseits abgetragen, nie schräg | E |
 
@@ -26,7 +29,7 @@
 | 6 | 3 × 4,5 m, mit Grill rund 25 m² | [Q7], [Q8] |
 | 12 | 3 × 7,75 m | [Q7] |
 
-Unter 2,90 m Tiefe kommt niemand hinter einem Stuhl vorbei (E). Eine flachere Terrasse von heute bekommt einen Streifen dazu.
+Der Tisch richtet sich nach der Fläche, die wirklich frei ist: Stühle für sechs erst ab rund 17 m² (E). Unter 2,90 m Tiefe kommt niemand hinter einem Stuhl vorbei (E). Eine flachere Terrasse von heute bekommt einen Streifen dazu.
 
 ## Gemüse
 
@@ -70,3 +73,6 @@ Häuser, in denen man sitzt oder heizt, halten 3 m. Fließendes Wasser hat einen
 [Q12]: https://www.verband-wohneigentum.de/sg-rheinfelden/downloadmime/213160/1.01+Gartengestaltung-1.pdf
 [Q13]: https://lwg.bayern.de/mam/cms06/landespflege/dateien/mischpflanzen_bf.pdf
 [Q14]: https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schattenmischungen.pdf
+[Q15]: https://bauministerkonferenz.de/Dokumente/42323530.pdf
+[Q16]: https://gesetze.legal/bayern/baybo/36
+[Q17]: https://www.baunetzwissen.de/treppen/fachwissen/treppenelemente/handlauf-167534

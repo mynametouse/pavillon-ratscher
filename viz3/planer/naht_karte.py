@@ -1,7 +1,8 @@
 """The places of package A (karte) in the seam (how it works: naht.py, bauen3d.py): the aerial photo of the property under the plan, its houses as things of today."""
 # „Vergleichen: Luftbild“ stays, with the photo of this property from its state's service, once it is asked for (grund/welt/luftbild.js)
 BLEIBT = [r'gg/gg_luftbild\.js']
-DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js', 'grund/welt/luftboden.js': 'grund/welt/luftbild.js', 'grund/welt/nahfoto_glsl.js': 'core/detail.js'}
+DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js', 'grund/welt/luftboden.js': 'grund/welt/luftbild.js', 'grund/welt/nahfoto_glsl.js': 'core/detail.js',
+    'grund/welt/regen.js': 'grund/formen/formen_plan.js', 'grund/welt/schutz.js': 'grund/welt/regen.js'}  # (after the ground, the adviser and the frame's list of tools)
 TEXT = {
     # the real land round the property: where the photo counts says its fourth channel (grund/welt/luftboden.js), not the zone and the track of the other garden
     'garden/env.js': [('          float gKeep = max( 1.0 - smoothstep( 0.0, 18.0, gdz )', '          if ( uGeoMap > 0.5 ) gKeep = gMsk.g;', '''          vec2 gou = vec2( uGeoAB.x * gW.x - uGeoAB.y * gW.y + uGeoBox.x, uGeoAB.y * gW.x + uGeoAB.x * gW.y + uGeoBox.y ) * uGeoBox.z;

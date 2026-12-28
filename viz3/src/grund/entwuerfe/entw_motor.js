@@ -4,12 +4,14 @@
 //   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
 //   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
 //   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, wunsch (what was asked for: there or no room), m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
+//   ENTWMOTOR.vorab(site, { antworten, info })     before anything is drawn → { ideen: [{ id, name }] the gardens that will come, what suits the plot best first, bild: the plot of today }
 //   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
-//     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids, the best first }), then zeig({ preise: { id: € } }) one by one
+//     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids of those that stay, in the order of vorab() }), then zeig({ preise: { id: € } }) one by one
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
 import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
 import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
+import { ENTWORTE } from '../../entwurf/entwurf_worte.js';
 import { ENTWURF } from '../../entwurf/entwurf.js';
 import { GBBAU } from '../../gbau/gb_bau.js';
 import { GBIDEEN } from '../../gbau/gb_ideen.js';
@@ -111,8 +113,17 @@ export const ENTWMOTOR = (() => {
       wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),
       stunden: z.stundenWoche,
       punkte: D.guete.punkte,
-      bild: ENTBILD.plan(D, { b: 300, namen: false, umfeld: 1.2, fragment: 'r-' + D.K.id }),
+      bild: ENTBILD.plan(D, { ...KARTE, fragment: 'r-' + D.K.id }),
       idee: I,
+    };
+  }
+  // the picture on a card
+  const KARTE = { b: 300, namen: false, umfeld: 1.2, form: 4 / 3 };
+  function vorab(site, { antworten, info } = {}) {
+    const L = ENTWURF.lies(site, info || {});
+    return {
+      ideen: ENTWURF.liste(L, antworten || {}).map(a => ({ id: a.K.id, name: ENTWORTE.T(a.K.name) })),
+      bild: ENTBILD.heute(L, { ...KARTE, fragment: 'r-heute' }),
     };
   }
   async function lauf(site, { antworten, info, db } = {}, zeig, atem = async () => true) {
@@ -143,5 +154,5 @@ export const ENTWMOTOR = (() => {
     }
     return true;
   }
-  return { haken, idee, karte, lauf };
+  return { haken, idee, karte, vorab, lauf };
 })();

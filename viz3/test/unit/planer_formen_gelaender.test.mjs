@@ -139,6 +139,18 @@ test('steps between high walls get the railing of a drop, and no second rail bes
   assert.ok(X.L.some(z => /^Geländer/.test(z[0])) || X.L.some(z => /^Handlauf/.test(z[0])));
   assert.ok(!E.some(e => Math.abs(e[0]) < 0.6 && e[1] < 0), 'the way stays free');
 });
+test('… and steps cut deep into the land none where a hedge runs along the cut', () => {
+  // the way climbs out of an area dug 1.8 m into level land: whoever walks up there could fall onto the steps
+  const unten = platz({ f: RE(-4, -5, 4, 0), stufe: 'oben', h: -1.8, gel: 'aus' }),
+    w = treppe({ rand: 'mauer' }, [[0, -1], [0, 7]]), // prettier-ignore
+    hecke = x => ({ id: 7, typ: 'hecke-frei', x: 0, y: 0, az: 90, o: { h: 1.5, f: { p: [[x, -0.5], [x, 7]] } } }), // prettier-ignore
+    seite = (B, s) => B.E.filter(e => e[0] * s > 0.6).length,
+    ohne = bau([w, unten], () => 0),
+    mit = bau([w, unten, hecke(1.3)], () => 0);
+  assert.ok(seite(ohne, 1) && seite(ohne, -1), 'on both sides without one');
+  assert.equal(seite(mit, 1), 0, 'the hedge guards the cut');
+  assert.equal(seite(mit, -1), seite(ohne, -1), 'the other side as before');
+});
 test('everything it needs has a price', () => {
   const naht = readFileSync(new URL('../../planer/naht_formen.py', import.meta.url), 'utf8'),
     liste = readFileSync(new URL('../../src/gbau/gb_liste.js', import.meta.url), 'utf8'),

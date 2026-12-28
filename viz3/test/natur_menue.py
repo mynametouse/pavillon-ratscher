@@ -130,7 +130,7 @@ with lib.browser() as b:
         try: pg.screenshot(path=os.path.join(OUT, '00_start.png'), timeout=40000)
         except Exception as ex: print('note no picture 00_start', repr(ex)[:80])
         ck('the start page: „Garten planen“ is the first tile, and the garden one has begun stands at the top with its name and what is in it',
-           s['erste'] == 'garten' and s['alle'] == 7 and s['karte'] == ['Weitermachen', 'Abendplatz', '3 Dinge und 2 Pflanzen geplant', 'B'] and s['box'] < s['h'], json.dumps(s, ensure_ascii=False))
+           s['erste'] == 'garten' and s['alle'] == 8 and s['karte'] == ['Weitermachen', 'Abendplatz', '3 Dinge und 2 Pflanzen geplant', 'B'] and s['box'] < s['h'], json.dumps(s, ensure_ascii=False))
         pg.click('#modus .md-garten', no_wait_after=True)
         pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1500000, polling=2000)
         time.sleep(3); E("window.FREEZE = true")

@@ -1,7 +1,8 @@
 # whole gardens drawn for the plot (src/entwurf/, src/grund/entwurf_ein.js) in the 3D garden, on the invented property with a pond (src/grund/entwuerfe/entw_muster.js):
-#   regal    they are the first cards of the shelf, each with its plan, its price and its hours; a click lays one, no adviser warns, the card says what the draft costs
+#   regal    they are the first cards of the shelf, each with its plan, its price and its hours, and in its place from the first moment; a click lays one, no adviser warns, the card says
+#            what the draft costs
 #   fenster  „Warum so?“ opens the garden that lies there; a ready-made corner goes in, and the garden with it comes back into the 3D garden
-#   wunsch   an answer changes the cards, lies with the garden and is there again after a reload
+#   wunsch   an answer changes the cards, lies with the garden and is there again after a reload; a click on a garden that is not drawn yet is kept until it is
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_vorschlaege[:regal|fenster|wunsch]
 import sys, os, json, subprocess
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -34,10 +35,16 @@ with lib.browser() as b:
     def liegt(vor=''): return warte(f"!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt()) {vor}", 90)
     # (without a graphics card the first pictures after a reload take most of a minute, and a click waits for two of them)
     def tippe(s): pg.locator(s).first.click(timeout=150000)
+    # (where the cards stand in the list, noted from the first time the shelf has some)
+    pg.add_init_script("""(() => { const O = (window.ORTE = []); let alt = '';
+      setInterval(() => { const l = document.querySelector('#ggbib .gg-liste'); if (!l || !window.ENTEIN || !l.querySelector('.gg-card')) return;
+        const o = l.getBoundingClientRect().top - l.scrollTop, s = [...l.querySelectorAll('.gg-card')].filter(k => k.offsetParent).map(k => { const r = k.getBoundingClientRect(); return k.querySelector('b').textContent + ' ' + Math.round(r.left) + '/' + Math.round(r.top - o); }).join(' | ');
+        if (s !== alt) O.push((alt = s)); }, 100); })()""")
     auf(); da = gezeichnet(); K = E(KARTEN); st = E('ENTEIN.stand')
     ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("document.querySelector('.gg-card img[src^=\"blob:\"]') === document.querySelector('.gg-card img, .gg-card svg')"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
-    ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h/Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
+    ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
     ck('… and that line is not cut off', E("[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^=\"blob:\"]')).every(k => { const s = k.querySelector('small'); return s && s.scrollWidth <= s.clientWidth + 1; })"))
+    if 'regal' in ARG: O = E('ORTE'); ck('no card has moved since the shelf was first there', len(O) == 1, f'{len(O)} states: ' + ' → '.join(o[:160] for o in O[:4]))
     def lege(js, name):
         E(js); ok = liegt(); pg.wait_for_timeout(2500); w = E(WARNT); st = E('ENTEIN.stand')
         ck(name, ok and not w, f"{st['gezeigt']}: {E('GBAU.state.items.length')} things, {E('GPLAN.state.items.length')} plants; " + ' | '.join(w)[:400]); return st
@@ -69,7 +76,8 @@ with lib.browser() as b:
         tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
         ck('the cards are drawn again with the wish', gezeichnet() and E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern', json.dumps(E('ENTEIN.stand'))[:200])
         lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300])
-        auf(); warte("document.querySelector('[data-entein=alle]')", 60); gezeichnet()
+        auf(); warte("document.querySelectorAll('.gg-card img[data-entein-b]').length > 3", 60); frueh = E("[ENTEIN.stand.karten.length, ENTEIN.stand.plaetze[2]]"); pg.locator('.gg-card').nth(2).click(timeout=150000)
+        ck('a click on a garden that is not drawn yet: it is laid as soon as it is', frueh[0] == 0 and warte("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird") and E('ENTEIN.stand.gezeigt') == frueh[1], f"{frueh}, {E('ENTEIN.stand.gezeigt')}"); gezeichnet()
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')
     ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0)
