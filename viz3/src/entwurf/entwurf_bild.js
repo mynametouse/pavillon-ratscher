@@ -81,10 +81,16 @@ export const ENTBILD = (() => {
     s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;
     // the ground, what lies lowest first
     const rang = { beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
-      F = [...(D.beete || []), ...D.flaechen].sort((a, c) => (rang[a.art] ?? 2) - (rang[c.art] ?? 2));
+      // (an island lies in its gravel, the round of a tree in the paving)
+      hoch = q => (q.insel || q.klein ? 7 : (rang[q.art] ?? 2)),
+      F = [...(D.beete || []).filter(q => !q.flaeche || q.flaeche === 'parterre'), ...D.flaechen].sort((a, c) => hoch(a) - hoch(c)); // prettier-ignore
     for (const f of F) {
       const bel = f.belag && BELAG[f.belag],
         farbe = bel || (f.art === 'beet' && f.schatten ? FARBE.schatten : FARBE[f.art] || '#ccc');
+      if (f.art === 'rinne') {
+        s += `<polyline points="${pt(f.dicht)}" fill="none" stroke="#8f897d" stroke-width="${r2(f.b + 0.2)}" stroke-dasharray=".34 .1"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#d9cfb9" stroke-width="${r2(f.b - 0.08)}"/>`; // prettier-ignore
+        continue;
+      }
       if (f.art === 'weg' || (f.art === 'bestand' && f.linie)) {
         const P = f.dicht || f.linie;
         if (f.belag === 'tritt') {
@@ -187,7 +193,7 @@ export const ENTBILD = (() => {
       for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort(
         (a, c) => (c.w ? 1 : 0) - (a.w ? 1 : 0)
       )) {
-        if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre') continue;
+        if (/^(weg|bestand|rinne)$/.test(f.art) || f.id === 'parterre' || f.insel) continue;
         const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
         seen.push({ m, name: f.name });

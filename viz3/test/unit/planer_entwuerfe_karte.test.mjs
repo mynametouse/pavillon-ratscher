@@ -41,7 +41,8 @@ test('no card speaks against its own garden', () => {
     const g = grundstueck(p);
     globalThis.GRUNDSTUECK = g;
     const V = ENTVORLAGEN.fuer(ENTWURF.lies(ideenOrt(g), {}), {});
-    assert.equal(V.length, ENTVORLAGEN.LISTE.length);
+    // (V57: a court, a narrow garden, a gravel garden are offered only where the plot is one for them)
+    assert.ok(V.length >= ENTVORLAGEN.LISTE.filter(v => !v.passt).length && V.length >= 15, `${p}: ${V.length}`);
     for (const { K, warum } of V) assert.doesNotMatch(warum, /^(Dafür ist|Für große Kreise fehlt|Eine Lichtung braucht|Schwünge brauchen|Eine Achse braucht|Am Hang bricht|Zu viel Schatten|Für Ernte im Großen ist)/, `${p}/${K.id}`); // prettier-ignore
   }
 });

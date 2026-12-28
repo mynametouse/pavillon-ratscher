@@ -9,6 +9,7 @@ natur_vorlagen:naturgarten,familiengarten,wassergarten
 natur_vorlagen:landhaus,japanisch,abendgarten
 natur_vorlagen:tafelgarten,modern,mediterran
 natur_vorlagen:selbstversorger,rosengarten,bauerngarten
+natur_vorlagen:kiesgarten
 natur_entwurf:regal
 natur_entwurf:richtig
 natur_entwurf:fenster

@@ -356,6 +356,8 @@ test('every sentence is whole, goes through one translator with its numbers apar
   for (const e of ENTECKEN.LISTE) [e.name, e.kurz].forEach(x => S.add(x));
   for (const v of ENTVORLAGEN.LISTE) [v.name, v.amBach, v.idee, v.mitte && v.mitte.name].forEach(x => x && S.add(x));
   const ordner = new URL('../../src/entwurf/', import.meta.url);
+  // (why a template suits a plot better or worse than its lines alone: [1.12, 'sentence'])
+  for (const m of fs.readFileSync(new URL('entwurf_vorlagen.js', ordner), 'utf8').matchAll(/\[\d(?:\.\d+)?, '([^']+[.!])'\]/g)) S.add(m[1]); // prettier-ignore
   for (const f of fs.readdirSync(ordner))
     for (const m of fs.readFileSync(new URL(f, ordner), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/\bT\(\s*'([^'\\]+)'/g)) S.add(m[1]); // prettier-ignore
   const EN = JSON.parse(fs.readFileSync(new URL('../../extra/entwurf/englisch.json', import.meta.url), 'utf8')),

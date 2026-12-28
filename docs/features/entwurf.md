@@ -33,6 +33,23 @@ Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene
 | Mediterran | Stil Mediterran | Kies, Lavendel, warme Mauer, Boule |
 | Japanisch | Stil Japanisch | Wasser, Kies, Ahorn, Stille |
 | Skandinavisch | Stil Skandinavisch | Holzdeck, Sauna, Birken, Feuer |
+| Kiesgarten (V57) | | Kies statt Rasen, Inseln aus Gräsern und Blüten, kaum gießen; nicht am Hang |
+| Regengarten (V57) | | Mulde für das Dachwasser, Kiesbett vom Fallrohr dorthin; nur wo die Seite Boden formt (`site.formen`) |
+| Gartenzimmer (V57) | | halbe Hecken quer, Raum hinter Raum; nur unter 9,5 m Breite |
+| Kleiner Hof (V57) | | Pflaster, ein Baum mit Rundbank, grüne Hauswand; nur bis rund 170 m² |
+
+**Vorlagen für besondere Grundstücke (V57):** `passt(L)` sagt, ob es sie hier überhaupt gibt, `mal(L)` hebt oder senkt ihren Rang mit einem Satz dazu. Was eine solche Vorlage ausmacht, muss da sein, sonst gibt es keinen Entwurf (`entwurf.js`, `entwurf_plan.js`): der Baum im Hof, die Hecken quer, die Mulde.
+
+| Feld | Was es tut | Wo |
+|---|---|---|
+| `mitte.art: 'platz'` | gepflasterte oder gekieste Mitte statt Rasen; Pflaster stößt an die Terrasse, Kies liegt, wie das Land liegt (`entw_hang.js`) | `entwurf_plan.js` |
+| `inseln` | Beete im Kies, je ein Meter Weg ringsum; der Kies wird dafür nicht ausgeschnitten, sonst sieht man die Naht (`gb_weg3d.js` lässt die Pflanzen eines Beets stehen, das ganz in einem Platz liegt) | `entwurf_plan.js` `inseln()` |
+| `hofbaum` | Baum im Pflaster: Kreis aus Splitt für den Regen, Rundbank, so weit vom Nachbarn, wie das Land verlangt | `entwurf_pflanzung.js` |
+| `kulissen` | Hecken quer durch den Garten, 60 % der Breite, 1,60 m hoch; kein Heckenring außen herum | `entwurf_plan.js` `quer()` |
+| `mulde` | 12 % der Dachfläche bei Sand, 17 % bei Lehm, 20 % bei Ton, 25 cm tief, 3 m von Haus und Nachbar (2 m, wenn es eng ist); `rinne()` legt das Kiesbett vom Fallrohr, unter Belag ein Rohr | `entwurf_plan.js` |
+| `ranken` | Kletterpflanzen an den Hauswänden, nach Sonne und Nachbarrecht | `entwurf_pflanzung.js` |
+
+Zwei Grundstücke zum Ausprobieren: `ENTWMUSTER.KLEIN` (`innenhof`, `handtuch`), auch für die Fotos (`tools/planer/bilder.py`). Tests: `natur_vorlagen_klein.test.mjs`. Der alte Generator („Bestand darf sich ändern“) kennt diese vier nicht, sie haben kein `alt`.
 
 **Eine Vorlage dazu:** ein Eintrag in `LISTE` (`formen`, `ecken`, `mitte`, `belag`, `pflanz`, `programm`, `licht`), ihre Texte in `englisch.json`, dann `natur_vorlagen:<id>` laufen lassen und ihre Fotos machen (unten). Kein Thema zweimal; was fast gleich wäre, wird ein Wort in `such`.
 

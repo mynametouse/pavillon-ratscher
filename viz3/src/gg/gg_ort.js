@@ -25,6 +25,7 @@ export const GGORT = (() => {
     selbstversorger: [28500, 5],
     rosengarten: [17900, 2.5],
     bauerngarten: [19400, 3.5],
+    kiesgarten: [20800, 2],
   };
   const RATSCHER = { land: 'TH', lat: 50.4705, lon: 10.7797 }, // (as time/daynight.js)
     r2 = v => Math.round(v * 100) / 100 || 0,

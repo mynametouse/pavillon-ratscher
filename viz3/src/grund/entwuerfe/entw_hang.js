@@ -205,7 +205,8 @@ export const ENTWHANG = (() => {
       hoch.push(mit(out, hoehe).z.pop());
     };
     const U = items.map(it => {
-      if (WEICH.test(it.typ)) return null;
+      // (a middle of gravel lies on the land as a lawn does: its template is only for plots where that goes)
+      if (WEICH.test(it.typ) || (it.st === 'ent-mitte' && it.o.belag === 'kies')) return null;
       const B = bau(it.typ, it.o);
       if (!B) return null;
       const f = B.foot,

@@ -858,6 +858,7 @@ export const GBREGELN = (() => {
       const tooClose = [];
       for (const p of x.plants || []) {
         if (typeOf(it) === 'pf-netz' && p.tree) continue; // v25-roboter: it belongs under a tree
+        if (p.tree && o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank') continue; // V57: a bench round a trunk, also round one that is yet to be planted
         if (inP([p.x, p.y], foot))
           add(
             it.id,

@@ -232,7 +232,7 @@ export const ENTWPRUEF = (() => {
     }
     // … none that ends in the grass
     U.forEach((u, i) => {
-      if (!u || u.it.typ !== 'weg-frei' || u.it.o.belag === 'gras') return; // (a mown path may lead into the meadow)
+      if (!u || u.it.typ !== 'weg-frei' || u.it.o.belag === 'gras' || u.it.st === 'ent-rinne') return; // (a mown path may lead into the meadow, the bed of the rain into its hollow) // prettier-ignore
       const L = GBFORM.welt(u.it, u.it.o.f.p),
         b = u.it.o.f.b || 1;
       for (const [z, w] of [
@@ -307,7 +307,8 @@ export const ENTWPRUEF = (() => {
           !u ||
           BODEN.has(u.it.typ) ||
           WEG.has(u.it.typ) ||
-          (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese')
+          (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese') ||
+          (u.it.st === 'ent-mitte' && u.it.o.belag === 'kies') // (a middle of gravel lies as a lawn does: entw_hang.js)
         )
           return;
         // (lines follow the ground, an arch has four posts, a string of lights one at each end, and a lantern is too small to stand askew)

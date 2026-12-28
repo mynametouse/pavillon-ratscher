@@ -28,6 +28,7 @@ export const ENTPLAN = (() => {
       // the garden: before the door, and beside the house where there is room for more than a passage
       garten = g => g === 1 || (g > 2 && g !== L.vorn && t.seiten[g - 3] >= 5.5) || (g === 2 && g !== L.vorn && L.m2[2] > 40), // prettier-ignore
       G = L.gebiet.map(g => (g && garten(g) ? 1 : 0)),
+      frei = L.frei.slice(), // (a hedge across the garden takes some of it: quer)
       m2G = zaehl(G) * R.q * R.q,
       // how deep the planting along the border is: the garden's frame
       rand = clamp((t.breite < 7 ? 0.9 : t.breite < 10 ? 1.3 : t.breite < 16 ? 1.9 : t.breite < 26 ? 2.6 : 3.4) * (o.rand || 1), 0.7, 5), // prettier-ignore
@@ -139,7 +140,7 @@ export const ENTPLAN = (() => {
     }
     // no house: the main place lies where sun and calm are best, a good third into the plot
     function hauptplatz() {
-      const E = maske(k => G[k] && L.frei[k] && !L.hart[k] && L.dG[k] >= Math.min(2.2, t.breite * 0.2)),
+      const E = maske(k => G[k] && frei[k] && !L.hart[k] && L.dG[k] >= Math.min(2.2, t.breite * 0.2)),
         g = ENTFORM.kacheln(L, E, 0, 0.5),
         gr = t.garten < 200 ? 3.4 : 4.4,
         q = ENTFORM.rechteck(g, {
@@ -242,6 +243,54 @@ export const ENTPLAN = (() => {
       }
     }
 
+    // ---- a narrow garden in rooms one behind the other: hedges reach across, from one side and then from the other, a little more than half the width. So one never sees to its end,
+    // and the way goes round them. K.kulissen: at most so many
+    const kulissen = [],
+      riegel = new Uint8Array(R.n); // where they stand: nothing goes through
+    function quer() {
+      const lang = t.laenge - tb.v1,
+        n = Math.min(K.kulissen || 0, lang > 12.5 ? 2 : lang > 7.5 ? 1 : 0),
+        TIEF = 1.5; // the strip of a hedge, with what grows at its foot
+      for (let i = 0; i < n; i++) {
+        const v = tb.v1 + lang * (n > 1 ? [0.4, 0.73][i] : 0.52) * (o.rand ? 0.94 + 0.06 * o.rand : 1);
+        // the garden's width there
+        let a = null,
+          b = null;
+        for (let u = -t.breite; u <= t.breite; u += R.q / 2) {
+          const k = R.zelle(u, v);
+          if (k < 0 || !G[k] || L.bau[k]) continue;
+          if (a === null) a = u;
+          b = u;
+        }
+        if (a === null || b - a < 4) continue;
+        const breit = b - a + R.q,
+          // (what stays open: a way, and planting on both sides of it)
+          l = Math.min(breit * 0.6, breit - 2.1),
+          seite = (i % 2 ? -1 : 1) * spiegel,
+          [von, bis] = seite > 0 ? [a - R.q / 2, a - R.q / 2 + l] : [b + R.q / 2 - l, b + R.q / 2],
+          S = maske(k => {
+            const [x, y] = R.ort(k);
+            return L.innen[k] && x >= von && x <= bis && Math.abs(y - v) <= TIEF / 2;
+          });
+        // (not where a tree, a way or a wall of today is)
+        let im = 0,
+          z = 0;
+        for (let k = 0; k < R.n; k++)
+          if (S[k]) {
+            z++;
+            if (!L.frei[k] || art[k] || L.stamm[k]) im++;
+          }
+        if (!z || im / z > 0.12) continue;
+        for (let k = 0; k < R.n; k++) {
+          if (!S[k]) continue;
+          frei[k] = 0;
+          if (Math.abs(R.ort(k)[1] - v) <= 0.35) riegel[k] = 1;
+        }
+        kulissen.push({ v, von, bis, seite });
+      }
+    }
+    if (K.kulissen) quer();
+
     // what somebody wants to keep free (a drain, a cable, room for a tent): low grass, and nothing comes near
     (L.frei0 || []).forEach((m, i) => {
       const P = inWelt(ENTFORM.rund(m, 2.2, 14)),
@@ -256,7 +305,7 @@ export const ENTPLAN = (() => {
       erlaubt = (r, abst, dh = 1, nass = 0.7) => {
         const zu = besetzt(abst);
         return maske(
-          k => G[k] && L.frei[k] && !zu[k] && !vorTuer[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass
+          k => G[k] && frei[k] && !zu[k] && !vorTuer[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass
         );
       };
     const achse = q => clamp(1 - Math.abs(q.m[0] - 0) / Math.max(4, t.breite * 0.5), 0, 1),
@@ -272,7 +321,7 @@ export const ENTPLAN = (() => {
           K.mitte.max || 280
         ),
         ohneT = besetzt(0.05),
-        E = maske(k => G[k] && L.frei[k] && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
+        E = maske(k => G[k] && frei[k] && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
         // (where the garden is long, something has to lie behind it: a room one walks to)
         hinten = q =>
           t.tief || t.schmal ? clamp((t.laenge - (q.m[1] + q.d / 2)) / Math.min(5, t.laenge * 0.33), 0.35, 1) : 1,
@@ -281,9 +330,9 @@ export const ENTPLAN = (() => {
           const gap = Math.max(0, Math.max(tb.v1 - (q.m[1] + q.d / 2), q.m[1] - q.d / 2 - tb.v1), Math.max(tb.u0 - (q.m[0] + q.w / 2), q.m[0] - q.w / 2 - tb.u1)); // prettier-ignore
           return Math.exp(-gap / 2);
         };
-      const f = { id: 'mitte', art: K.mitte.art || 'rasen', name: K.mitte.name || 'Rasen' };
+      const f = { id: 'mitte', art: K.mitte.art || 'rasen', name: K.mitte.name || 'Rasen', ...(K.mitte.belag ? { belag: K.mitte.belag } : null) }; // prettier-ignore
       // (the reasons that name square metres are spoken at the end: a way or a bed may still take some of them)
-      const warum = f => T('Die offene Mitte, {m2} m² in einer klaren Form.', { m2: Math.round(f.m2) }) + ' ' + T('Sie schließt an die Terrasse an, das Krumme am Rand nimmt die Bepflanzung auf.'); // prettier-ignore
+      const warum = f => f.art === 'platz' ? T('Die offene Mitte ohne Rasen, {m2} m²: Hier wird nichts gemäht, und Stühle stehen überall gerade.', { m2: Math.round(f.m2) }) : T('Die offene Mitte, {m2} m² in einer klaren Form.', { m2: Math.round(f.m2) }) + ' ' + T('Sie schließt an die Terrasse an, das Krumme am Rand nimmt die Bepflanzung auf.'); // prettier-ignore
       if (form === 'diagonal' && t.breite < 9.5) {
         const lage = k => {
             const [u, v] = R.ort(k);
@@ -316,6 +365,29 @@ export const ENTPLAN = (() => {
             wert,
           });
         if (!q) return null;
+        // (paving meets paving: no strip of soil between the terrace and the court)
+        const v0 = q.m[1] - q.d / 2,
+          luecke = v0 - tb.v1;
+        if (K.mitte.art === 'platz' && !w && luecke > 0.01 && luecke < 1.1) {
+          const [a, b] = [Math.max(q.m[0] - q.w / 2, tb.u0), Math.min(q.m[0] + q.w / 2, tb.u1)];
+          if (
+            b - a > 1 &&
+            alleFrei(
+              maske(k => G[k] && frei[k] && !art[k]),
+              [
+                [a, tb.v1 + 0.02],
+                [b, tb.v1 + 0.02],
+                [b, v0],
+                [a, v0],
+              ]
+            )
+          ) {
+            // prettier-ignore
+            q.P = q.P.map(p => (Math.abs(p[1] - v0) < 0.02 ? [p[0], tb.v1, ...p.slice(2)] : p));
+            q.d += luecke;
+            q.m = [q.m[0], q.m[1] - luecke / 2];
+          }
+        }
         // a second one, set off against the first: the lawn gets a corner to go round
         let P = q.P;
         const Z = R.maske(inWelt(q.P)),
@@ -434,7 +506,7 @@ export const ENTPLAN = (() => {
 
     // the axis: a straight way from the door to an end one looks at, everything mirrored on it
     function achsenGarten() {
-      const E = maske(k => G[k] && L.frei[k] && !art[k] && L.dG[k] >= Math.min(rand, 1.6)),
+      const E = maske(k => G[k] && frei[k] && !art[k] && L.dG[k] >= Math.min(rand, 1.6)),
         g = ENTFORM.kacheln(L, E, 0, mod / 2),
         u = L.terrasse || L.haus ? clamp(Math.round(tm[0] / (mod / 2)) * (mod / 2), -3, 3) : 0;
       // how wide and how long the mirrored part can be: the biggest box of free ground with the axis in its middle
@@ -473,7 +545,7 @@ export const ENTPLAN = (() => {
         if (!raum.mitte && v0 === a) raum.mitte = f;
       }
       // the end of the axis: the seat one sees from the door
-      const E2 = maske(k => G[k] && L.frei[k] && (!art[k] || flaechen[art[k] - 1].art === 'weg') && L.dG[k] >= 0.9 && L.dH[k] > 1),
+      const E2 = maske(k => G[k] && frei[k] && (!art[k] || flaechen[art[k] - 1].art === 'weg') && L.dG[k] >= 0.9 && L.dH[k] > 1),
         dd = [3.6, 3, 2.4, 2].find(d => alleFrei(E2, [[m - d / 2, e], [m + d / 2, e], [m + d / 2, e + d], [m - d / 2, e + d]])); // prettier-ignore
       if (dd) {
         const P = [[m - dd / 2, e], [m + dd / 2, e], [m + dd / 2, e + dd], [m - dd / 2, e + dd]]; // prettier-ignore
@@ -505,7 +577,7 @@ export const ENTPLAN = (() => {
       if (bachL && /^(hof|kueche|spiel|feuer|haeuschen)$/.test(id)) spec = { ...spec, mal: trocken };
       const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
       // (where water stands at times nobody wants to sit, to store or to dig; the pond may lie there, and what is left over is planted)
-      if (L.steht && id !== 'wasser') for (let k = 0; k < R.n; k++) if (L.steht[k]) E[k] = 0;
+      if (L.steht && !/^(wasser|mulde)$/.test(id)) for (let k = 0; k < R.n; k++) if (L.steht[k]) E[k] = 0;
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
       const rundes = spec.rund && (form === 'kreis' || form === 'fluss');
       let q, Z, P;
@@ -709,6 +781,38 @@ export const ENTPLAN = (() => {
           });
         }
       },
+      // a hollow for the rain of the roof: a tenth to a fifth of the roof's area, more on heavy ground, where everybody sees it – three metres from the walls, and from the neighbour, too,
+      // where there is room for that (docs/features/entwurf.md, sources in .claude/skills/gartenentwurf/referenz/quellen.md)
+      mulde() {
+        if (!K.mulde || !L.site.formen) return null;
+        const art = ((L.site.ort || {}).boden || {}).art,
+          dach = L.haus ? GBFORM.inhalt(L.haus.foot) : 30,
+          soll = clamp(dach * (art === 'sand' ? 0.12 : art === 'ton' ? 0.2 : 0.17), 5, Math.max(6, t.garten * 0.1)),
+          r = Math.sqrt(soll / Math.PI),
+          legen = rand =>
+            setze('mulde', {
+              art: 'beet',
+              name: 'Regenmulde',
+              rund: true,
+              niere: true,
+              weich: true,
+              fein: true,
+              r: [Math.max(1.05, r * 0.68), r * 1.06],
+              w: [1.8, r * 2.6],
+              d: [1.8, r * 2.6],
+              m2: [Math.max(3.6, soll * 0.5), soll * 1.15],
+              rand,
+              abst: 0.6,
+              haus: 3,
+              wert: q => {
+                if (q.m[1] < tb.v1 * 0.5 || Math.max(q.w, q.d) / Math.min(q.w, q.d) > 2.4) return 0;
+                return 0.46 * glocke(weg0(q), 6, 4) + 0.2 * feld(sicht, q.m[0], q.m[1]) + 0.2 * Math.min(1, q.m2 / soll) + 0.14 * clamp(feld(L.dH, q.m[0], q.m[1]) / 6, 0, 1) + 0.1 * (1 - achse(q)) + 0.06 * seite(q) + (tieferPunkt ? 0.3 * tieferPunkt(q.m) : 0) + (L.nass ? 1.2 * mittel(L.nass, q) : 0) - 0.5 * mittel(L.krone, q); // prettier-ignore
+              },
+              grund: () => f => T('{m2} m² groß und {cm} cm tief: So viel braucht der Regen von rund {dach} m² Dach. Nach ein, zwei Tagen ist er versickert.', { m2: Math.round(f.m2), cm: 25, dach: Math.round(f.m2 / (soll / dach) / 5) * 5 }) + ' ' + (f.rinne ? T('Vom Fallrohr fließt er durch ein schmales Kiesbett hierher.') : T('Vom Fallrohr führt ihn ein Rohr hierher.')), // prettier-ignore
+            }),
+          f = legen(3) || legen(2);
+        return f && Object.assign(f, { mulde: 0.25, pflanzung: 'feucht' });
+      },
       hof() {
         // shed, compost, wood: together, out of the way, where nothing else would like to be
         const da = (L.site.buildings || []).filter(b => /schuppen|garten|garage|carport|stall|scheune/i.test(b.name || '') || (b !== L.haus && GBFORM.inhalt(b.foot) < 40)), // prettier-ignore
@@ -843,7 +947,7 @@ export const ENTPLAN = (() => {
     const eckenDa = [];
     function ecke(e) {
       // (between it and a house there is room for a way – unless it is the wall it looks for)
-      const E = maske(k => G[k] && L.frei[k] && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5)),
+      const E = maske(k => G[k] && frei[k] && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5)),
         d = R.weite(maske(k => !E[k])),
         // (crowns that grow over its edge: not over the vegetables)
         luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
@@ -862,8 +966,37 @@ export const ENTPLAN = (() => {
       return (raum[f.id] = f);
     }
 
+    // ---- a middle of gravel is a garden and no yard: islands of plants lie in it, a good metre of gravel all round each, and before the terrace it stays open. One goes round them, and
+    // never sees the whole of it at once. K.inseln: what grows in them, one after the other
+    function inseln() {
+      const f = raum.mitte;
+      if (!K.inseln || !f || f.art !== 'platz') return;
+      const n = clamp(Math.round(f.m2 / 26), 1, 4),
+        ganz = f.m2;
+      f.loecher = [];
+      for (let i = 0, zus = 0; i < n && zus < ganz * 0.36; i++) {
+        const d = R.weite(maske(k => art[k] !== f.nr)),
+          c = ENTFORM.kreis(L, d, {
+            r: [1.65, 2.75], // (its own radius and the way round it)
+            wert: q => (feld(dT, q.m[0], q.m[1]) < q.r + 0.9 ? 0 : (q.r / 2.75) * (0.55 + 0.45 * seite({ m: [(i % 2 ? -1 : 1) * q.m[0], 0] })) * (0.7 + 0.3 * (1 - achse(q)))), // prettier-ignore
+          });
+        if (!c) break;
+        const r = c.r - 1,
+          P = inWelt(
+            form === 'diagonal' || form === 'gerade'
+              ? ENTFORM.rund(c.m, r, 12)
+              : ENTFORM.rund(c.m, r, 11).map((p, j) => [c.m[0] + (p[0] - c.m[0]) * (1 + 0.2 * Math.sin(j * 1.9 + i)), c.m[1] + (p[1] - c.m[1]) * (1 + 0.16 * Math.cos(j * 1.4 + 2 * i))]) // prettier-ignore
+          ),
+          g = nimm({ id: 'insel' + i, art: 'beet', name: 'Pflanzinsel', insel: true, pflanzung: K.inseln[i % K.inseln.length], m: c.m, r, drueber: true, grund: T('Inseln im Kies: Man geht um sie herum und sieht nie alles auf einmal. Auch zwischen den Pflanzen liegt Kies, er hält das Unkraut klein.') }, R.maske(P), P); // prettier-ignore
+        f.loecher.push(P);
+        zus += g.m2;
+      }
+      f.m2 = r2(zaehl(maske(k => art[k] === f.nr)) * R.q * R.q);
+    }
+
     // ---- what is still wide open: meadow, orchard, grove – the wilder the farther from the house. Whole pieces with calm edges, never patches: what is too small stays planting
     function fuelle() {
+      if (K.fuell && !K.fuell.length) return; // (no meadow: what is left is planted)
       const klein = Math.max(11, m2G * 0.016),
         E = erlaubt(clamp(rand * 0.55, 0.9, 1.7), 0.95, 1.1),
         w = form === 'diagonal' ? 45 : 0;
@@ -982,7 +1115,7 @@ export const ENTPLAN = (() => {
       // (a way lies on lawn, meadow and planting, never on a terrace, in a bed of vegetables or in water)
       for (let k = 0; k < R.n; k++) {
         const g = art[k] && flaechen[art[k] - 1];
-        if (Z[k] && g && !['rasen', 'wiese', 'obst', 'hain', 'beet', 'vorgarten'].includes(g.art)) Z[k] = 0;
+        if (Z[k] && g && (umgeht(g) || !['rasen', 'wiese', 'obst', 'hain', 'beet', 'vorgarten'].includes(g.art))) Z[k] = 0; // prettier-ignore
         if (Z[k] && (zu(k) || L.wasser[k])) Z[k] = 0;
       }
       nimm(f, Z);
@@ -1078,7 +1211,7 @@ export const ENTPLAN = (() => {
     // same opening (DURCH: worth so many metres of way for each metre of its thickness)
     const DURCH = 30,
       tor = new Uint8Array(R.n),
-      zu = k => L.stamm[k] && !tor[k];
+      zu = k => riegel[k] || (L.stamm[k] && !tor[k]);
     function oeffne(P, b) {
       const Q = P.filter(p => {
         const k = R.zelle(p[0], p[1]);
@@ -1090,7 +1223,9 @@ export const ENTPLAN = (() => {
     // rooms with things in them: a way that leads somewhere else passes beside them, with its whole width
     const VOLL = ['kueche', 'hof', 'spiel', 'platz', 'stell', 'wasser'];
     const fremd = (k, ...eigen) =>
-      art[k] && !eigen.includes(art[k]) && VOLL.includes(flaechen[art[k] - 1].art) ? 1 : 0;
+      art[k] && !eigen.includes(art[k]) && (VOLL.includes(flaechen[art[k] - 1].art) || umgeht(flaechen[art[k] - 1])) ? 1 : 0, // prettier-ignore
+      // (nobody walks through a hollow full of iris, or over an island in the gravel)
+      umgeht = f => !!f.mulde || !!f.insel;
     // b: how wide the way becomes, nr: the room it leads to
     function kosten(b = 1.2, nr = 0) {
       const Kf = new Float32Array(R.n).fill(1e9),
@@ -1119,7 +1254,7 @@ export const ENTPLAN = (() => {
         const f = art[k] ? flaechen[art[k] - 1] : null;
         let c = 1.05;
         if (f)
-          c = { terrasse: 0.05, bestand: 0.3, weg: 0.25, rasen: 1.35, wiese: 1.2, obst: 1.2, hain: 1.2, platz: f.ecke ? (f.nr === nr ? 1.2 : 7) : f.m2 < 6 ? 5 : 1.6, beet: 3, kueche: 9, wasser: 1e9, spiel: 6, hof: f.voll && f.voll(R.ort(k)) ? 40 : 4 }[f.art] ?? 1.2; // prettier-ignore
+          c = { terrasse: 0.05, bestand: 0.3, weg: 0.25, rasen: 1.35, wiese: 1.2, obst: 1.2, hain: 1.2, platz: f.ecke ? (f.nr === nr ? 1.2 : 7) : f.m2 < 6 ? 5 : 1.6, beet: umgeht(f) ? 14 : 3, kueche: 9, wasser: 1e9, spiel: 6, hof: f.voll && f.voll(R.ort(k)) ? 40 : 4 }[f.art] ?? 1.2; // prettier-ignore
         else {
           c += L.dG[k] < 0.7 ? 2.2 : L.dG[k] < 1.2 ? 0.6 : 0;
           c += dS[k] < halb + 0.2 ? 5 : 0;
@@ -1405,6 +1540,87 @@ export const ENTPLAN = (() => {
       return aus;
     }
 
+    // the way of the rain: from the corner of the house where the downpipe is, in a shallow bed of gravel between field stones, to the hollow. It gives way to everything; under paving and
+    // under a way it runs through a pipe. No corner from which it finds a short way: a pipe all along
+    function rinne(ziel) {
+      const b = 0.55,
+        Kf = new Float32Array(R.n).fill(1e9),
+        // (in the open it lies on grass and planting; what it may pass beneath costs more)
+        OFFEN = ['rasen', 'wiese', 'obst', 'hain'],
+        UNTER = { weg: 2.6, terrasse: 3, platz: 3, stell: 3, bestand: 3 };
+      for (let k = 0; k < R.n; k++) {
+        if (!L.innen[k] || L.bau[k] || L.wasser[k] || L.stamm[k] || L.dG[k] < 0.8) continue;
+        const f = art[k] && flaechen[art[k] - 1];
+        if (f && f !== ziel && ((!OFFEN.includes(f.art) && !UNTER[f.art]) || umgeht(f))) continue;
+        // (never between the terrace and the garden)
+        const [u, v] = R.ort(k);
+        if (u > tb.u0 - 0.4 && u < tb.u1 + 0.4 && v > tb.v0 && v < tb.v1 + 3.2) continue;
+        Kf[k] = !f || f === ziel ? 1 : f.ecke ? 6 : UNTER[f.art] || (f.art === 'rasen' ? 1.7 : 1.2);
+      }
+      let best = null;
+      const F = L.haus.foot,
+        sinn = Math.sign(F.reduce((s, a, i) => s + a[0] * F[(i + 1) % F.length][1] - F[(i + 1) % F.length][0] * a[1], 0)) || 1; // prettier-ignore
+      F.forEach((c, i) => {
+        // (half a metre out of the corner, away from both of its walls)
+        const [a, z] = [F[(i + F.length - 1) % F.length], F[(i + 1) % F.length]],
+          n = [a, z].map((p, j) => {
+            const l = (weit(p, c) || 1) * (j ? 1 : -1) * sinn;
+            return [(p[1] - c[1]) / l, -(p[0] - c[0]) / l];
+          }),
+          s = R.lok(c[0] + (n[0][0] + n[1][0]) * 0.42, c[1] + (n[0][1] + n[1][1]) * 0.42),
+          k = R.zelle(s[0], s[1]);
+        if (k < 0 || Kf[k] > 1e8) return;
+        const w = ENTFORM.weg(L, Kf, s, ziel.m, { knick: 0.5, hoehe: hoehenfeld() });
+        if (!w || w.length < 2) return;
+        const l = GBFORM.laenge(w);
+        if (l < 15 && (!best || l < best.l)) best = { w: [s, ...w.slice(1)], l };
+      });
+      if (!best) return null;
+      // (a hand's breadth into the hollow, and in pieces where a way lies across)
+      const D = [];
+      for (let i = 1; i < best.w.length; i++) {
+        const [p, q] = [best.w[i - 1], best.w[i]],
+          l = weit(p, q);
+        for (let s = 0; s < l; s += 0.15) D.push([p[0] + ((q[0] - p[0]) * s) / l, p[1] + ((q[1] - p[1]) * s) / l]);
+      }
+      const ende = D.findIndex(p => GBFORM.abstand(ziel.P, ...R.welt(p[0], p[1])) > 0.3),
+        S = ende < 0 ? D : D.slice(0, ende + 1),
+        St = [[]];
+      for (const p of S) {
+        const k = R.zelle(p[0], p[1]);
+        if (k >= 0 && art[k] && UNTER[flaechen[art[k] - 1].art]) St.push([]);
+        else St[St.length - 1].push(p);
+      }
+      const da = St.filter(T => T.length > 6);
+      // (more of it under the paving than in the open: then it is a pipe)
+      if (da.reduce((n, T) => n + T.length, 0) < 0.55 * S.length) return null;
+      const teile = da.flatMap(T => {
+        let LW, dicht;
+        // (a curve through few points may swing out: then more points)
+        for (const tol of [0.22, 0.1, 0.04]) {
+          LW = inWelt(ENTFORM_ecken(T, tol));
+          dicht = GBFORM.kurve(LW, false, 0.25);
+          if (dicht.every(p => zumRand(p) > b / 2 + 0.06 && L.site.buildings.every(h => GBFORM.abstand(h.foot, p[0], p[1]) < -b / 2 - 0.04))) break; // prettier-ignore
+          LW = null;
+        }
+        if (!LW) return [];
+        const f = {
+          id: 'rinne',
+          art: 'rinne',
+          name: 'Kiesbett für den Regen',
+          linie: LW,
+          dicht,
+          b,
+          drueber: true,
+          grund: '',
+        };
+        const Z = R.linie(dicht, b);
+        for (let k = 0; k < R.n; k++) if (Z[k] && art[k] && !OFFEN.includes(flaechen[art[k] - 1].art)) Z[k] = 0;
+        return [nimm(f, Z)];
+      });
+      return teile.length ? teile : null;
+    }
+
     // ---------------- 4 the side to the street ----------------
     function vorgarten() {
       const g = L.gate ? R.lok(...L.gate) : null,
@@ -1431,7 +1647,7 @@ export const ENTPLAN = (() => {
       // bins and bicycles by the way in, not under a window
       // (the raster is coarse: half a cell more than the way is wide, so that nothing of it lies in the place)
       const wegeZ = flaechen.filter(f => f.art === 'weg').map(f => R.linie(f.dicht, f.b + R.q)),
-        E = maske(k => L.gebiet[k] === L.vorn && L.frei[k] && !art[k] && !wegeZ.some(Z => Z[k]) && L.dG[k] >= (L.m2[L.vorn] > 40 ? 1.35 : 0.4) && L.dH[k] >= 0.5), // prettier-ignore
+        E = maske(k => L.gebiet[k] === L.vorn && frei[k] && !art[k] && !wegeZ.some(Z => Z[k]) && L.dG[k] >= (L.m2[L.vorn] > 40 ? 1.35 : 0.4) && L.dH[k] >= 0.5), // prettier-ignore
         g2 = ENTFORM.kacheln(L, E, 0, L.modul / 2),
         tor = g || [0, 0],
         q = ENTFORM.rechteck(g2, { w: [1.8, 3], d: [0.9, 2], m2: [1.8, 4.5], wert: p => 0.6 * Math.exp(-weit(p.m, tor) / 5) + 0.4 * (p.m2 / 4.5) }) || ENTFORM.rechteck(g2, { w: [0.9, 2], d: [1.8, 3], m2: [1.8, 4.5], wert: p => 0.6 * Math.exp(-weit(p.m, tor) / 5) + 0.4 * (p.m2 / 4.5) }); // prettier-ignore
@@ -1442,7 +1658,7 @@ export const ENTPLAN = (() => {
       // a deep front garden gets an open middle of its own
       if (L.m2[L.vorn] > 60) {
         const b0 = besetzt(0.9),
-          E2 = maske(k => L.gebiet[k] === L.vorn && L.frei[k] && !b0[k] && L.dG[k] >= 1.3 && L.dH[k] >= 1.3),
+          E2 = maske(k => L.gebiet[k] === L.vorn && frei[k] && !b0[k] && L.dG[k] >= 1.3 && L.dH[k] >= 1.3),
           Z = groesstes(ENTFORM.weich(L, E2, 1.2));
         if (zaehl(Z) * R.q * R.q > 14) {
           raum.vornMitte = nimm({ id: 'vornMitte', art: 'wiese', name: 'Blumenrasen', grund: T('Vor dem Haus offen und freundlich, mit wenig Arbeit.') }, Z); // prettier-ignore
@@ -1505,6 +1721,8 @@ export const ENTPLAN = (() => {
     // (an axis that has no room on this plot is no idea for it)
     // (water follows the ground: where somebody says it stands, the pond comes before the lawn)
     if (W.wasser && L.nass) SETZE.wasser();
+    // (what the garden is about is seen from the terrace: the hollow chooses its place, the lawn lies round it)
+    if (K.mulde && !SETZE.mulde()) return null;
     // (W.fest: what somebody asked for; W.muss: what the template cannot do without)
     const F = { ...W.muss, ...W.fest };
     if (form === 'achse') {
@@ -1573,6 +1791,7 @@ export const ENTPLAN = (() => {
       raum.ziel.feuerschale = true;
       raum.ziel.grund += ' ' + T('Für einen eigenen Feuerplatz ist es zu eng, eine Feuerschale steht hier.');
     }
+    inseln();
     fuelle();
     // ways: first the one people walk every day, then the others; they branch off what is there
     const klein = t.garten < 160;
@@ -1594,6 +1813,7 @@ export const ENTPLAN = (() => {
       fuehre(f, 'neben', 0.9, `Weg: ${f.name}`);
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
     for (const f of flaechen) if (f.art === 'weg' && f.linie) for (const hinten of [false, true]) einmuenden(f, hinten);
+    if (raum.mulde && L.haus) raum.mulde.rinne = rinne(raum.mulde);
     // on a slope a stair that finds no room between two places stands on the lower one, before the wall of the upper (grund/formen/formen_rein.js davor):
     // so many metres the way then goes on into that room, at its beginning and at its end
     const hoch3 = hoehenfeld();
@@ -1685,7 +1905,7 @@ export const ENTPLAN = (() => {
     }
     // the rest is planted
     const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k]);
-    return { K, L, W, o, art, flaechen, wege, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, terrasse: ter, umriss, inWelt, eckig, form, mod }; // prettier-ignore
+    return { K, L, W, o, art, flaechen, wege, kulissen, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, terrasse: ter, umriss, inWelt, eckig, form, mod }; // prettier-ignore
   }
   return { entwirf };
 })();

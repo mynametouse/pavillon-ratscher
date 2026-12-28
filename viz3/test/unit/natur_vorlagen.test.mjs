@@ -29,14 +29,17 @@ const J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
     hoehe: () => 0,
     ...GGORT.RATSCHER,
   }),
-  V = ENTVORLAGEN.LISTE;
+  V = ENTVORLAGEN.LISTE,
+  // (V57: a court, a narrow garden, a hollow for the rain are offered where the plot is one for them: this garden is none)
+  HIER = V.filter(v => !v.passt || v.passt(ENTWURF.lies(site, {})));
 GBIDEEN.dinge = GGDATEN;
 STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: 'TH' } });
 
 test('every card has its two photos, its price and its hours before anything is drawn', () => {
   assert.equal(GGORT.FOTOS, true);
-  assert.deepEqual(Object.keys(GGORT.ETWA).sort(), V.map(v => v.id).sort());
-  for (const v of V) {
+  assert.deepEqual(Object.keys(GGORT.ETWA).sort(), HIER.map(v => v.id).sort());
+  assert.ok(HIER.length >= 16, HIER.length + ' for this garden');
+  for (const v of HIER) {
     const [preis, stunden] = GGORT.ETWA[v.id];
     assert.ok(preis > 5000 && preis < 60000 && stunden >= 1 && stunden <= 8, v.id);
     for (const z of ['tag', 'abend']) {
@@ -54,7 +57,7 @@ test('one library: every theme once, whole, made of what the program knows', () 
   assert.equal(new Set(V.map(v => v.id)).size, V.length);
   assert.equal(new Set(V.map(v => v.name.toLowerCase())).size, V.length);
   // (two templates about the same thing are one: the first corner and the lines are not the same twice)
-  const kern = V.map(v => v.ecken[0][0] + '|' + v.formen[0][0] + '|' + (v.pflanz.sonne || [])[0]);
+  const kern = V.map(v => (v.ecken || [['']])[0][0] + '|' + v.formen[0][0] + '|' + (v.pflanz.sonne || [])[0]);
   assert.equal(new Set(kern).size, V.length, kern.join(' '));
   const formen = new Set(ENTKONZEPT.KONZEPTE.map(k => k.id)),
     kennt = id => DB.byId.has(id) && ENTPFLANZ.GEHOELZ.has(id);
@@ -62,14 +65,15 @@ test('one library: every theme once, whole, made of what the program knows', () 
     assert.ok(v.kurz && v.idee && /[.!]$/.test(v.idee) && v.such, v.id + ' says what it is about');
     assert.ok(v.formen.length && v.formen.every(([f, w]) => formen.has(f) && w > 0.5 && w <= 1), v.id);
     assert.ok(
-      v.ecken.every(([e, m2]) => ENTECKEN.finde(e) && GBSZENEN.LISTE.some(z => z.id === e) && m2 > 0),
+      (v.ecken || []).every(([e, m2]) => ENTECKEN.finde(e) && GBSZENEN.LISTE.some(z => z.id === e) && m2 > 0),
       v.id
     );
     for (const w of ['haus', 'rand', 'hain', 'strauch'])
       for (const id of v.pflanz[w] || []) assert.ok(kennt(id), `${v.id}: ${id}`);
     assert.ok(v.licht && v.licht.abstand > 4 && v.licht.max >= 4, v.id + ' has its lights');
+    // (those of V57 came after the old collections: the generator there knows no garden like them)
     assert.ok(
-      GBIDEEN.D.gestalt(v.alt.fertig || v.alt.stil),
+      /^(kiesgarten|regengarten|gartenzimmer|hof)$/.test(v.id) !== !!GBIDEEN.D.gestalt((v.alt || {}).fertig || (v.alt || {}).stil), // prettier-ignore
       v.id + ' is drawn by the old generator, too, where a building may give way'
     );
   }
@@ -95,7 +99,7 @@ test('all of them fit this garden: each with what it is about, and no adviser ha
     dabei = new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'strauch-heute', 'boden', 'schutz']),
     hinweise = [];
   const W = ENTWURF.liste(L, {});
-  assert.deepEqual(W.map(a => a.K.id).sort(), V.map(v => v.id).sort());
+  assert.deepEqual(W.map(a => a.K.id).sort(), HIER.map(v => v.id).sort());
   for (const { K } of W) {
     const D = ENTWURF.zeichne(L, K, {}, { ...haken, streng: true, versuche: 1 });
     assert.ok(D, K.id + ' has room here');

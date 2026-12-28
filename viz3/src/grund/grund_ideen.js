@@ -97,6 +97,7 @@ export function ideenOrt(p, S = ortVon(p)) {
     v: 1,
     phase: 0,
     nord: 0,
+    formen: true, // (the ground can be shaped here: grund/formen/ – then the engine offers a garden with a hollow for the rain)
     ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },
     boundary: bd,
     buildings: eigen.map(h => ({ key: h.key, name: h.name, g: h.g, h: h.h, foot: h.foot.map(paar) })),
