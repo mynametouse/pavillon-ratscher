@@ -44,6 +44,7 @@ export const GGGAESTE = (() => {
     fest: 'kaffee',
     n: 4,
     k: 1,
+    immer: 0, // 0: another afternoon every time; a number: always this one (the tests)
     nachbarn: false,
     schauer: false,
     mietklo: false, // a hired toilet stands there at the next party
@@ -126,7 +127,7 @@ export const GGGAESTE = (() => {
     weg(true);
     S.fest = R.FESTE[fest] ? fest : 'kaffee';
     S.n = R.ZAHLEN.includes(n) ? n : Math.max(1, Math.min(12, n | 0));
-    S.k = o.k || 1 + Math.floor(Math.random() * 1e6);
+    S.k = o.k || S.immer || 1 + Math.floor(Math.random() * 1e6);
     const D = R.FESTE[S.fest],
       { W, N, P0 } = richte(S.fest, S.n + (S.nachbarn ? 2 : 0));
     S.welt = W;
@@ -162,12 +163,11 @@ export const GGGAESTE = (() => {
     // nothing chosen: no measures and no place finder over the party
     const G = rahmen();
     if (G) safe(() => (G.arm(null), G.waehle(null)));
-    // a look at the place, not from the plan's far height – unless one stands in the garden
-    if (G && P.mode !== 'walk' && !o.still)
-      safe(() => G.ansicht('vogel', { x: P0.mi[0], y: P0.mi[1], r: 17, fokus: null }));
     TON.stimmen(S.F.G.some(a => a.kind));
     KERN.emit('gaeste:kommen', { fest: S.fest, n: S.n });
     zeichne();
+    // a look at the place, not from the plan's far height – unless one stands in the garden
+    if (P.mode !== 'walk' && !o.still) safe(() => blickAuf('vogel', P0.mi[0], P0.mi[1], 17));
     markDirty(true);
     return true;
   }
@@ -717,6 +717,15 @@ export const GGGAESTE = (() => {
   }
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   let el = null;
+  // on a phone it makes room for what it speaks of (gg_gaeste.css): a sheet at the bottom while they are seen from above and while a finding is looked at, a few lines at the top on foot
+  const lage = zuFuss =>
+    S.stand === 'laeuft' ? (zuFuss ? 'fuss' : 'blatt') : S.stand === 'fertig' && (S.L[S.wahl] || {}).ort ? 'blatt' : '';
+  // … and what it speaks of is seen beside it (gg_ansicht.js daneben), not behind a house or a crown
+  function blickAuf(v, x, y, r) {
+    const G = rahmen();
+    if (el) el.dataset.lage = lage(false);
+    if (G) G.ansicht(v, { x, y, r, fokus: null, neben: el, frei: true });
+  }
   const blick = () => ({ zuFuss: P.mode === 'walk', radio: GGMUSIK.an, TASTEN: SPIEL.TASTEN });
   const html = () => FEN.html(S, blick());
   function kopf() {
@@ -739,6 +748,7 @@ export const GGGAESTE = (() => {
     if (S.offen) {
       const y = el.scrollTop;
       el.innerHTML = html();
+      el.dataset.lage = lage(P.mode === 'walk');
       el.scrollTop = y;
       kopf();
     }
@@ -806,7 +816,7 @@ export const GGGAESTE = (() => {
     const G = rahmen(),
       m = S.P0 && S.P0.mi;
     if (!G || !m) return;
-    if (P.mode === 'walk') return void G.ansicht('vogel', { x: m[0], y: m[1], r: 17, fokus: null });
+    if (P.mode === 'walk') return void blickAuf('vogel', m[0], m[1], 17);
     const N = S.F.N;
     let q = null;
     for (const r of [6, 5, 4, 7.5]) {
@@ -818,10 +828,15 @@ export const GGGAESTE = (() => {
   }
   function zeig(i) {
     const q = S.L[i],
-      G = rahmen();
-    S.wahl = S.wahl === i ? -1 : i;
+      an = S.wahl !== i,
+      von = el && el.offsetHeight;
+    S.wahl = an && q ? i : -1;
     zeichne();
-    if (G && q && q.ort && S.wahl === i) G.ansicht('plan', { x: q.ort[0], y: q.ort[1], fokus: null });
+    if (!an || !q || !q.ort) return;
+    // (in the smaller window the chosen one stays in sight)
+    const li = el && el.offsetHeight < von && el.querySelector('.an');
+    if (li) el.scrollTop += li.getBoundingClientRect().top - el.getBoundingClientRect().top - 58;
+    blickAuf('plan', q.ort[0], q.ort[1]);
   }
   function schalte(v = !S.offen) {
     if (v) make();

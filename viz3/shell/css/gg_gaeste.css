@@ -76,3 +76,16 @@ body[data-gggaeste] #ggwerk{display:none}
 #gggaeste .gg-gaeste-kurz{margin:8px 0 0;font-size:12.5px;line-height:1.38}
 #gggaeste .gg-akt.fest{margin-top:4px;padding-top:12px}
 }
+/* a finger has no keys 1 to 6 */
+@media (hover:none) and (pointer:coarse){#gggaeste kbd,#gggaeste h5 span{display:none}}
+/* a phone held upright: the window makes room for the party. From above, and while a finding is looked at, it is a sheet over the lever of the views; on foot a few lines at the top */
+@media (max-width:619px){
+body[data-gg="1"] #p-3d#p-3d #gggaeste[data-lage="blatt"]{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);max-height:min(42%,350px)}
+body[data-gg="1"]:has(#gggaeste[data-lage="blatt"]:not([hidden])) :is(#stage .gg-griff-schnell,#gghin){visibility:hidden}
+body[data-gg="1"] #p-3d#p-3d #gggaeste[data-lage="fuss"]{left:12px;right:12px;width:auto}
+#gggaeste[data-lage="fuss"] :is(h5,[data-ga-prog]){display:none}
+#gggaeste[data-lage="fuss"] .gg-gaeste-lauf b{font-size:20px}
+#gggaeste:is([data-lage="fuss"],[data-lage="blatt"]) .gg-gaeste-r{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none}
+#gggaeste:is([data-lage="fuss"],[data-lage="blatt"]) .gg-gaeste-r>*{flex:none}
+#gggaeste[data-lage="blatt"] .gg-akt{position:sticky;bottom:-14px;margin:4px -14px -14px;padding:14px;background:linear-gradient(transparent,var(--paper) 14px)}
+}

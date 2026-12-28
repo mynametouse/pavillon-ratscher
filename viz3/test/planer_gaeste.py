@@ -51,18 +51,21 @@ with lib.browser() as b:
         # the party worked out up to a minute, without watching
         def vor(minute): E(f"(() => {{ const F = GGGAESTE.S.F; F.wirt = null; GBGAESTE.durch(F, {minute}); F.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; }})(); 0"); steps(3)
         def fenster(): return E("(e => e && !e.hidden && e.getClientRects().length ? e.innerText : '')(document.getElementById('gggaeste'))")
-        # as a visitor opens it, chooses and invites
+        # … looked at every half second of it: how many of the guests have been where the condition holds until then (a: a guest out of doors, F: the party)
+        def wer(minute, wo): return E(f"(() => {{ const F = GGGAESTE.S.F, D = new Set(); F.wirt = null; for (let m = F.min; m < {minute} && !F.ende; m += 0.4) {{ GBGAESTE.durch(F, m); for (const a of F.G) if (!a.drin && !['draussen', 'weg', 'faehrt'].includes(a.zust) && ({wo})) D.add(a.i); }} F.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; return D.size; }})()")
+        # as a visitor opens it, chooses and invites – always the same afternoon
         def lade(fest, n, knopf='Werkzeuge'):
+            E('GGGAESTE.S.immer = 7; 0')
             if not fenster(): pg.get_by_role('button', name=knopf).first.click(); pg.click('#ggpop [data-knopf=gaeste]')
             pg.click(f'#gggaeste [data-ga=fest][data-k={fest}]'); pg.click(f'#gggaeste [data-ga=n][data-n="{n}"]'); vorher = fenster(); E('window.FREEZE = true; 0'); pg.click('#gggaeste [data-ga=los]')
             return vorher, warte('GGGAFIG.S.da >= GGGAESTE.S.F.G.length', 120, 0.0001)
         def bild(name, x, y, d, z, yaw):
             E(f"(() => {{ window.CAM3 && (CAM3.want = false); const r = {yaw} * Math.PI / 180, g = KERN.ground({x}, {y}) || 0; GAME.view({x} + Math.sin(r) * {d}, {y} + Math.cos(r) * {d}, g + {z}, {yaw} + 180, -Math.atan2({z} - 0.9, {d}) * 57.3, 52); }})(); 0")
             steps(4, 0.03); lib.shot(pg, OUT, name)
-        return E, J, steps, warte, vor, fenster, lade, bild
+        return E, J, steps, warte, vor, fenster, wer, lade, bild
 
     if 'hang' in nur:
-        ctx, pg = auf('hang'); E, J, steps, warte, vor, fenster, lade, bild = seite(pg)
+        ctx, pg = auf('hang'); E, J, steps, warte, vor, fenster, wer, lade, bild = seite(pg)
         stand = "({ meshes: " + MESH + ", t: CLOCK.t, tag: DN.e0, wetter: WETTER.state().preset, da: GGGAFIG.S.da, autos: !!window.VKMOD, dinge: GBAU.state.items.length })"
         E('window.FREEZE = true; 0'); steps(3); erst = J(stand); progs = lib.progs_liste(pg); E('window.FREEZE = false; 0')
         ck('before the button nothing of it is there: no guest, no car', erst['meshes'] == 0 and erst['da'] == 0 and not erst['autos'], j(erst))
@@ -98,29 +101,29 @@ with lib.browser() as b:
         pg.click('#gggaeste [data-ga=nochmal]'); warte('GGGAFIG.S.da >= GGGAESTE.S.F.G.length', 120, 0.0001); vor(19 * 60); P1 = J('GGGAESTE.S.P0')
         eben = E("(t => { const N = [[0.9, 0.4], [-0.9, 0.4], [0.9, -0.4], [-0.9, -0.4]].map(d => KERN.ground(t.x + d[0], t.y + d[1])); return Math.max(...N) - Math.min(...N); })(GGGAESTE.S.P0.tisch)")
         ck('„Noch einmal“: the table stands on the new level ground', eben < 0.1 and not any(e['was'] == 'tisch' for e in P1['schief']), f'{eben:.3f} {j(P1["schief"])[:200]}'); bild('hang-eben', P1['tisch']['x'], P1['tisch']['y'], 7, 2.6, 150)
-        # gone
-        pg.click('#gggaeste [data-ga=zu]'); warte('GGGAFIG.S.da === 0', 20); steps(4); nach = J(stand); anders = {k: [erst[k], nach[k]] for k in ('meshes', 't', 'tag', 'wetter', 'da') if (abs(erst[k] - nach[k]) > 1 if k == 't' else erst[k] != nach[k])}
+        # gone, and seen from above again as in the beginning (on foot a light breeze goes, gg/gg_tageslicht.js: the pictures above were taken there)
+        pg.click('#gggaeste [data-ga=zu]'); warte('GGGAFIG.S.da === 0', 20); E("GG.ansicht('vogel', { ganz: true, sofort: true }); 0"); steps(8, 0.1); nach = J(stand); anders = {k: [erst[k], nach[k]] for k in ('meshes', 't', 'tag', 'wetter', 'da') if (abs(erst[k] - nach[k]) > 1 if k == 't' else erst[k] != nach[k])}
         ck('closed: garden, hour, date and weather as before', not anders and not fenster(), j(anders)); ck.errors(errs); ctx.close()
 
     if 'stufen' in nur:
-        ctx, pg = auf('two levels', zwei_ebenen()); E, J, steps, warte, vor, fenster, lade, bild = seite(pg)
+        ctx, pg = auf('two levels', zwei_ebenen()); E, J, steps, warte, vor, fenster, wer, lade, bild = seite(pg)
         # what they want is down there: a seat and a fire
         E("GBAU.add('sitzplatz', 0, -13, { az: 0, o: {} }); GBAU.add('feuerstelle', 5, -14, { az: 0, o: {} }); GG.waehle(null); 0"); _, da = lade('kaffee', 4); N = J("(GGGAESTE.S.F.N.durch || []).map(d => ({ art: d.art, x: d.x, y: d.y }))")
-        ck('the lower part can be reached only down the bank', da and any(d['art'] == 'hang' for d in N), j(N)); vor(16 * 60 + 40); ck('they go down there all the same', E('GGGAESTE.S.F.mess.kommt') == 4 and E("GGGAESTE.S.F.G.some(a => a.y < -9)"), J('GGGAESTE.S.F.G.map(a => Math.round(a.y))'))
+        H = next((d for d in N if d['art'] == 'hang'), None); ck('the lower part can be reached only down the bank', da and bool(H), j(N))
+        n = wer(16 * 60 + 40, f"Math.hypot(a.x - {H['x']}, a.y - {H['y']}) < 1.2"); ck('they go down there all the same, all four over the same place', E('GGGAESTE.S.F.mess.kommt') == 4 and n == 4, n)
         pg.click('#gggaeste [data-ga=gleich]'); t = fenster(); ck('„Hier fehlen Stufen“, with a button', 'Hier fehlen Stufen' in t and 'Stufen anlegen' in t, t[:300].replace('\n', ' '))
         pg.locator('#gggaeste [data-ga=hilf]', has_text='Stufen anlegen').first.click(); steps(6); S = J("GBAU.state.items.filter(i => i.typ === 'boden-stufen').map(i => [i.x, i.y])"); ck('one click lays them into the bank', len(S) == 1 and -11 < S[0][1] < -4, j(S))
-        pg.click('#gggaeste [data-ga=nochmal]'); warte('GGGAFIG.S.da >= GGGAESTE.S.F.G.length', 120, 0.0001); N2 = J("(GGGAESTE.S.F.N.durch || []).map(d => d.art)"); auf_ = 0
-        for m in range(15 * 60 + 4, 17 * 60, 6): vor(m); auf_ += E(f"GGGAESTE.S.F.G.filter(a => a.zust === 'geht' && Math.hypot(a.x - {S[0][0]}, a.y - {S[0][1]}) < 2.2).length")
-        ck('… and the next guests walk on them, nothing is missing there any more', 'hang' not in N2 and auf_ >= 1, j([N2, auf_])); bild('stufen', S[0][0], S[0][1], 6, 2.2, 200)
+        pg.click('#gggaeste [data-ga=nochmal]'); warte('GGGAFIG.S.da >= GGGAESTE.S.F.G.length', 120, 0.0001); N2 = J("(GGGAESTE.S.F.N.durch || []).map(d => d.art)"); auf_ = wer(17 * 60, f"Math.hypot(a.x - {S[0][0]}, a.y - {S[0][1]}) < 1")
+        ck('… and the next guests walk on them, all four, nothing is missing there any more', 'hang' not in N2 and auf_ == 4, j([N2, auf_])); bild('stufen', S[0][0], S[0][1], 6, 2.2, 200)
         pg.click('#gggaeste [data-ga=gleich]'); ck('the finding is gone', 'Hier fehlen Stufen' not in fenster(), ' | '.join(q['titel'] for q in J('GGGAESTE.S.L'))); ck.errors(errs); ctx.close()
 
     if 'reihe' in nur:
-        ctx, pg = auf('house in a row', muster('reihe')); E, J, steps, warte, vor, fenster, lade, bild = seite(pg)
+        ctx, pg = auf('house in a row', muster('reihe')); E, J, steps, warte, vor, fenster, wer, lade, bild = seite(pg)
         # the garden is being looked at in the snow
         schnee = lambda: J('[WETTER.state().preset, +WETTER.state().snowCover.toFixed(2)]'); E("WETTER.preset('schnee'); WETTER.snap(); 0"); vorher = schnee(); _, da = lade('kinder', 8); steps(1, 0.03)
         ck('a party in June: the snow is gone at once', vorher[1] > 0.5 and schnee() == ['heiter', 0], j([vorher, schnee()]))
         # (while they arrive, looked at twice in a second of the picture: who is on the way from the front door to the garden door)
-        drin = J("(() => { const F = GGGAESTE.S.F, d = F.N.durch.find(d => d.art === 'flur'), D = new Set(); F.wirt = null; for (let m = F.min; d && m < 15 * 60 + 40; m += 0.4) { GBGAESTE.durch(F, m); for (const a of F.G) if (!a.drin && GBGAESTE.zurLinie(d.L, a.x, a.y) < 0.5) D.add(a.i); } F.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; return D.size; })()"); zu = falsch = 0
+        drin = wer(15 * 60 + 40, "F.N.durch.some(d => d.art === 'flur' && GBGAESTE.zurLinie(d.L, a.x, a.y) < 0.5)"); zu = falsch = 0
         for m in range(15 * 60 + 41, 16 * 60 + 40, 3):
             vor(m); zu += E(ZU); falsch += E("GGGAESTE.S.F.G.filter((a, i) => a.drin && GGGAESTE.S.figs[i] && GGGAESTE.S.figs[i].g.visible).length")
         ck('a house in a row: all eight are there, through the house, not through a wall; whoever is in the house is not to be seen', da and E('GGGAESTE.S.F.mess.kommt') == 8 and drin == 8 and zu == 0 and falsch == 0, f"{E('GGGAESTE.S.F.mess.kommt')} {drin} {zu} {falsch}"); P0 = J('GGGAESTE.S.P0'); bild('reihe', P0['mi'][0], P0['mi'][1], 5, 2.2, 160)
@@ -128,7 +131,7 @@ with lib.browser() as b:
         pg.click('#gggaeste [data-ga=zu]'); steps(1, 0.03); ck('… and it lies again when the window is closed', schnee() == vorher, j(schnee())); ck.errors(errs); ctx.close()
 
     if 'englisch' in nur:
-        ctx, pg = auf('l-form', mehr='&sprache=en'); E, J, steps, warte, vor, fenster, lade, bild = seite(pg); pg.wait_for_function("window.SPRACHE && document.documentElement.lang === 'en'"); T = []
+        ctx, pg = auf('l-form', mehr='&sprache=en'); E, J, steps, warte, vor, fenster, wer, lade, bild = seite(pg); pg.wait_for_function("window.SPRACHE && document.documentElement.lang === 'en'"); T = []
         def merke(): warte('true', 1); pg.wait_for_timeout(400); T.append(fenster())
         vorher, da = lade('grill', 4, 'Tools'); T.append(vorher); merke(); vor(19 * 60 + 10); steps(4); merke(); pg.click('#gggaeste [data-ga=gleich]'); pg.evaluate("document.querySelector('#gggaeste details').open = true"); merke(); pg.click('#gggaeste [data-ga=zettel]'); merke()
         deutsch = sorted({z.strip() for t in T for z in t.replace('TA Lärm', '').split('\n') if re.search(r'[äöüßÄÖÜ]|\b(der|die|das|und|ist|sind|Gäste|von|mit|Uhr|Platz|noch|ein|eine)\b', z)}); print('ENGLISH', ' / '.join(' '.join(t.split()) for t in T)[:1500])
