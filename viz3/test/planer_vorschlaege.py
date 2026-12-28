@@ -33,6 +33,7 @@ with lib.browser() as b:
     auf(); da = gezeichnet(); pg.wait_for_timeout(500); K = E(KARTEN); st = E('ENTEIN.stand')
     ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("document.querySelector('.gg-card img[src^=\"blob:\"]') === document.querySelector('.gg-card img, .gg-card svg')"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
     ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h/Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
+    ck('… and that line is not cut off', E("[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^=\"blob:\"]')).every(k => { const s = k.querySelector('small'); return s && s.scrollWidth <= s.clientWidth + 1; })"))
     def lege(js, name):
         E(js); ok = liegt(); pg.wait_for_timeout(2500); w = E(WARNT); st = E('ENTEIN.stand')
         ck(name, ok and not w, f"{st['gezeigt']}: {E('GBAU.state.items.length')} things, {E('GPLAN.state.items.length')} plants; " + ' | '.join(w)[:400]); return st
@@ -55,9 +56,10 @@ with lib.browser() as b:
         def frage():
             tippe('[data-entein=alle]'); pg.wait_for_selector('[data-e=frage][data-id=haus]', timeout=60000); tippe('[data-e=frage][data-id=haus]'); pg.wait_for_selector('[data-e=antwort][data-id=sauna]')
         ck('nobody has said anything yet', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche angeben')
-        frage(); tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
+        frage(); ck('nothing is asked that this page cannot do yet', E("document.querySelectorAll('[data-e=frage]').length > 4 && !document.querySelector('[data-e=frage][data-id=bestand]')"))
+        tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
         ck('the cards are drawn again with the wish', gezeichnet() and E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern', json.dumps(E('ENTEIN.stand'))[:200])
-        lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.type))"), E("[...new Set(GBAU.state.items.map(it => it.type))].join(' ')")[:300])
+        lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300])
         auf(); warte("document.querySelector('[data-entein=alle]')", 60)
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')

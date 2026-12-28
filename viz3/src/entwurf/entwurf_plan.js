@@ -758,7 +758,8 @@ export const ENTPLAN = (() => {
         // three metres from its stones to the border, so that the smoke stays here; in a small garden a little less
         return platz(3.3) || platz(2.4) || (W.fest && W.fest.feuer ? platz(2.4, [1.4, 1.7], [2.8, 3.4]) : null);
       },
-      haeuschen() {
+      // nur: with this distance to the border and no other
+      haeuschen(nur) {
         const w = W.haus;
         // (asked for by name it comes smaller rather than not at all; only a workshop, where nobody sits or heats, may at last move nearer to the border)
         const will = W.fest && W.fest.haus;
@@ -768,8 +769,15 @@ export const ENTPLAN = (() => {
           quer = nachSued % 2,
           [name, ...M] = { pavillon: ['Gartenlaube', [3.4, 3.4], [3, 3], [2.6, 2.4]], sauna: ['Sauna', [3.4, 3], [2.6, 2.4]], gewaechs: ['Gewächshaus', [3.6, 2.6], [2.6, 2]], werkstatt: ['Werkstatt', [5, 4], [4, 3], [3, 2.4]] }[w] || ['Gartenlaube', [3.4, 3.4]], // prettier-ignore
           // three metres to the border is what the building law of most states asks of a house one sits in (from its wall: the place round it is wider, and the hut finds its spot on it)
-          rand = w === 'gewaechs' ? 1 : 2.1;
-        for (const r of will && w === 'werkstatt' ? [rand, 1] : [rand])
+          rand = w === 'gewaechs' ? 1 : 2.25;
+        const dKrone = R.weite(L.krone);
+        for (const r of nur
+          ? [nur]
+          : !will || w === 'gewaechs'
+            ? [rand]
+            : w === 'werkstatt'
+              ? [rand, 2.1, 1]
+              : [rand, 2.1])
           for (const [b, tief0] of will ? M : M.slice(0, 1)) {
             const f = stelle(w === 'gewaechs' && quer ? [tief0, b] : [b, tief0], r);
             if (f) {
@@ -790,11 +798,19 @@ export const ENTPLAN = (() => {
             wert: q => {
               const so = mittel(L.sonne, q);
               if (raum.feuer && weit(raum.feuer.m, q.m) - Math.hypot(q.w, q.d) / 2 < 6.4) return 0;
+              // (the trees of today: no glass in their shade, no flue under their branches, and any other hut rather beside them)
+              const kr = mittel(L.krone, q);
+              if (w === 'gewaechs' && (kr > 0.03 || so < 5)) return 0;
+              if (w === 'sauna' && L.site.trees.length && feld(dKrone, q.m[0], q.m[1]) < 2.6) return 0;
               // (sparks: a stove keeps five metres to every other house, where the plot has them)
               const f5 = w === 'sauna' ? (feld(L.dH, q.m[0], q.m[1]) - D[0] / 2) / 5.7 : 1,
                 funken = f5 >= 1 ? 1 : 0.85 * clamp(f5, 0.3, 1);
               const lage = w === 'gewaechs' ? 0.4 * clamp(so / 11, 0, 1) + 0.45 * (raum.kueche ? Math.exp(-weit(raum.kueche.m, q.m) / 9) : 0.4) : 0.3 * (mittel(L.abend, q) / 3.2) + 0.25 * (1 - mittel(L.schau, q)) + 0.25 * glocke(weg0(q) / tief, 0.85, 0.35); // prettier-ignore
-              return funken * (lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2));
+              return (
+                (1 - 0.6 * kr) *
+                funken *
+                (lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2))
+              );
             },
             grund: (g, q) => w === 'gewaechs' ? T('Rund {h} Stunden Sonne, die lange Seite schaut nach {himmel}.', { h: stunden(q), himmel: T(L.lat < 0 ? 'Norden' : 'Süden') }) + (raum.kueche && weit(raum.kueche.m, q.m) < 9 ? ' ' + T('Das Gemüse ist gleich daneben.') : '') : T('Am Rand mit dem Rücken zur Grenze, die offene Seite zum Garten. So steht es im Blick, aber nicht im Weg.'), // prettier-ignore
           });
@@ -1227,8 +1243,13 @@ export const ENTPLAN = (() => {
             for (const k of Object.keys(raum)) delete raum[k];
             Object.assign(raum, r);
           };
-        stand(vorher.art, flaechen.slice(0, vorher.n), vorher.raum);
-        if (!SETZE.haeuschen() || !mitte()) stand(nachher.art, nachher.F, nachher.raum);
+        const davor = flaechen.slice(0, vorher.n);
+        let da = false;
+        for (const nur of [0, 2.1]) {
+          stand(vorher.art, davor, vorher.raum);
+          if ((da = SETZE.haeuschen(nur) && mitte())) break;
+        }
+        if (!da) stand(nachher.art, nachher.F, nachher.raum);
       }
     }
     // what somebody asked for chooses its place first, the big things before the small ones; an arbour is a seat already, and takes the place of one

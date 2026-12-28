@@ -110,7 +110,16 @@ export const ENTEIN = (() => {
     neu();
   }
   let bald = 0;
+  // (what a garden costs and asks for: two lines where one is too short)
+  function stil() {
+    if (document.getElementById('entein-stil')) return;
+    const s = document.createElement('style');
+    s.id = 'entein-stil';
+    s.textContent = '.gg-card .gg-bild:has(>img[src^="blob:"])~small{white-space:normal}';
+    document.head.append(s);
+  }
   function karten() {
+    stil();
     // (the shelf is open from the start: the garden first, then its plans)
     if (!bald) bald = setTimeout(vor, 1500);
     return (S.reihe || [...S.karten.keys()]).map(id => {

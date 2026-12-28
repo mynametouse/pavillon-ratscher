@@ -217,7 +217,7 @@ export const ENTPFLANZ = (() => {
       feuer = raum.feuer ? raum.feuer.m : raum.ziel && raum.ziel.feuerschale ? raum.ziel.m : null;
     // no branch within two and a half metres of a flue (half a metre more: the hut has yet to find its spot on its place)
     const ofen = raum.haeuschen && raum.haeuschen.haus.was === 'sauna' ? raum.haeuschen.m : null,
-      amOfen = (m, r) => !!ofen && weit(m, ofen) < r + 3.05;
+      amOfen = (m, r) => !!ofen && weit(m, ofen) < r * 1.1 + 3.2;
     const passt = (m, r, h, q = {}) => {
       const k = R.zelle(m[0], m[1]);
       if (amOfen(m, r)) return false;
@@ -730,18 +730,31 @@ export const ENTPFLANZ = (() => {
       },
       welt = m => R.welt(m[0], m[1]).map(r2),
       // moved away from the border until every corner of it lies so many metres inside (what smells stands a metre from the neighbour)
+      // (how near a rectangle comes to the border, and which way leads away from there: one of its corners is nearest, or a corner of the border that points inwards)
+      zurGrenze = E => {
+        const bd = L.site.boundary,
+          T = E.map(p => GBFORM.abstand(bd, p[0], p[1])),
+          i = T.indexOf(Math.min(...T)),
+          steil = f => {
+            const n = [f(0.05, 0) - f(0, 0), f(0, 0.05) - f(0, 0)],
+              l = Math.hypot(...n) || 1;
+            return n.map(v => v / l);
+          };
+        let r = { d: T[i], an: () => steil((a, b) => GBFORM.abstand(bd, E[i][0] + a, E[i][1] + b)) };
+        for (const v of bd) {
+          const d = -GBFORM.abstand(E, v[0], v[1]);
+          if (d < r.d) r = { d, an: () => steil((a, b) => GBFORM.abstand(E, v[0] + a, v[1] + b)) };
+        }
+        return r;
+      },
       abGrenze = (m, w, d, g, soll) => {
         let q = m;
-        for (let r = 0; r < 6; r++) {
-          const E = eck(q, w, d, g),
-            T = E.map(p => GBFORM.abstand(L.site.boundary, p[0], p[1])),
-            i = T.indexOf(Math.min(...T));
-          if (T[i] >= soll) return q;
-          // (downhill of the distance: a little step along both axes says where the border is)
-          const n = [0, 1].map(a => GBFORM.abstand(L.site.boundary, E[i][0] + (a ? 0 : 0.05), E[i][1] + (a ? 0.05 : 0)) - T[i]), // prettier-ignore
-            l = Math.hypot(...n) || 1,
+        for (let r = 0; r < 8; r++) {
+          const z = zurGrenze(eck(q, w, d, g));
+          if (z.d >= soll) return q;
+          const n = z.an(),
             p = R.welt(q[0], q[1]);
-          q = R.lok(p[0] + (n[0] / l) * (soll - T[i] + 0.01), p[1] + (n[1] / l) * (soll - T[i] + 0.01));
+          q = R.lok(p[0] + n[0] * (soll - z.d + 0.01), p[1] + n[1] * (soll - z.d + 0.01));
         }
         return q;
       };
@@ -1020,7 +1033,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         soll = h.was === 'gewaechs' ? 1 : 3.02,
         frei = [(f.w - bx) / 2 - 0.05, (f.d - by) / 2 - 0.05].map(v => Math.max(0, v)),
         m = abGrenze(f.m, h.w, h.d, dreh, soll).map((v, a) => clamp(v, f.m[a] - frei[a], f.m[a] + frei[a])),
-        nah = Math.min(...eck(m, h.w, h.d, dreh).map(p => GBFORM.abstand(L.site.boundary, p[0], p[1]))) < soll - 0.02;
+        nah = zurGrenze(eck(m, h.w, h.d, dreh)).d < soll - 0.02;
       // (a workshop nearer than that is a shed with a bench in it: a room to stay in has to keep the distance)
       bau({ pavillon: 'gartenlaube', sauna: 'saunahaus', gewaechs: 'gewaechshaus', werkstatt: nah ? 'geraeteschuppen' : 'gartenhaus-pult' }[h.was] || 'gartenlaube', f.name, m, h.w, h.d, dreh, { farbe: h.was === 'gewaechs' ? '#cfe6ea' : '#a8825a' }); // prettier-ignore
     }
