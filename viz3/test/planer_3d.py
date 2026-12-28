@@ -35,8 +35,14 @@ with lib.browser() as b:
         ck(f'{name}: nothing is missing', not fehlt, json.dumps(fehlt[:6]))
         ck(f'{name}: the border of the packet is the border of the garden', pg.evaluate('JSON.stringify(SITE.garden)') == json.dumps(paket['grenze'], separators=(',', ':')) or pg.evaluate('JSON.stringify(SITE.garden)') == pg.evaluate('g => JSON.stringify(g)', paket['grenze']))
         foto(pg, OUT, name + '-plan')
-        pg.evaluate("GBAU.view('3d')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-3d')
-        pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-fuss')
+        # today's ways, yards and terraces lie on the ground as what they are (grund/welt/belag.js), and from above the border is a line on it – not on foot, not in a picture one takes
+        pg.wait_for_function("window.GRENZLINIE && GRENZLINIE.netz", timeout=20000); linie = [pg.evaluate("GRENZLINIE.netz.visible")]
+        pg.evaluate("GBAU.view('3d')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-3d'); linie.append(pg.evaluate("GRENZLINIE.netz.visible"))
+        linie.append(pg.evaluate("(() => { let da = false; const M = GRENZLINIE.netz, f = M.onBeforeRender; M.onBeforeRender = (...a) => { da = true; f(...a); }; GAME.shot(); M.onBeforeRender = f; return da; })()"))
+        pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-fuss'); linie.append(pg.evaluate("GRENZLINIE.netz.visible"))
+        ck(f'{name}: the border is a line on the ground in the bird\'s-eye view only', linie == [False, True, False, False], str(linie))
+        liegt = pg.evaluate("(() => { const p = BELAG.netz.geometry.attributes.position, L = []; for (let i = 0; i < p.count; i += 97) L.push(p.getY(i) - KERN.terrain(p.getX(i), -p.getZ(i))); return [BELAG.zahl.dinge, Math.min(...L), Math.max(...L)]; })()")
+        ck(f'{name}: ways, yards and terraces lie on the ground', liegt[0] > 0 and liegt[1] > -0.02 and liegt[2] < 0.12, str(liegt))
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
         # what is written on the plan: this garden's own houses, nobody's name from elsewhere

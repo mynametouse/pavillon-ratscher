@@ -1,8 +1,8 @@
 // ===================== planer: the border of the property as a fine line on the land, seen from above (GRENZLINIE) =====================
 // The plan draws the border dashed; in the bird's-eye view nothing told where one's own land ends but a lawn a shade lighter, unless a fence stands there. Now the plan's dashes lie on
 // the ground there: as wide on the screen from everywhere (their length steps with the distance, so they never run together), hidden by what stands before them. On foot, while one
-// enjoys the garden and without the garden mode there is no line. One mesh, a few hundred triangles, made after the first picture; nothing here knows a place (GBLAGE.garten, KERN.terrain).
-//   GRENZLINIE.aus = true     no line (pictures)        .netz   the mesh or null       .neu()   lays it again
+// enjoys the garden, in pictures one takes (GAME.shot) and without the garden mode there is no line. One mesh, a few hundred triangles, made after the first picture; nothing here knows a place (GBLAGE.garten, KERN.terrain).
+//   GRENZLINIE.aus = true     no line at all        .netz   the mesh or null       .neu()   lays it again
 import * as THREE from 'three';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
@@ -91,12 +91,30 @@ export const GRENZLINIE = (() => {
     S.genuss = !!an;
     zeig();
   });
+  // a picture somebody takes or prints (GAME.shot) shows the garden, not the marks on it
+  function ohneImBild() {
+    const G = window.GAME,
+      shot = G && G.shot;
+    if (!shot) return;
+    G.shot = function (...a) {
+      const L = M && M.visible ? M : null;
+      if (!L) return shot.apply(this, a);
+      L.visible = false;
+      try {
+        return shot.apply(this, a);
+      } finally {
+        L.visible = true;
+        markDirty();
+      }
+    };
+  }
   // after the first picture, its program made beside the page before the line is seen (57 programs may hold up the first one: test planer_tempo)
   const dann = () => {
     if (!window.PAV_LOADED) return void setTimeout(dann, 400);
     S.sicht = document.body.dataset.gbview === '3d';
     neu();
     KERN.on('boden:geformt', neu);
+    ohneImBild();
   };
   NACHHER.dann(dann);
   return {
