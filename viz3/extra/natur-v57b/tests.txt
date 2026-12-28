@@ -1,5 +1,5 @@
 # natur-v57b: vier Vorlagen mehr in der einen Bibliothek (src/entwurf/, natur_vorlagen_klein.test.mjs), dazu die Karte in „Was ist neu?“ (gg/gg_neu.js), Inseln im Kies (gbau/gb_weg3d.js)
-# und die Rundbank um einen geplanten Baum (gbau/gb_regeln.js). SITE.tempo hat der volle Lauf auf feat/natur-v57 geprüft.
+# und die Rundbank um einen geplanten Baum (gbau/gb_regeln.js). Gespeicherte Gärten bleiben stehen, wie sie stehen (v25_haerte).
 natur_vorlagen:regal
 natur_vorlagen:kiesgarten
 natur_vorlagen:waldgarten,haengematte,skandinavisch
@@ -26,3 +26,4 @@ natur_szenen
 natur_ideen
 v27_insel
 gartenbau
+v25_haerte:nachbau=schutz

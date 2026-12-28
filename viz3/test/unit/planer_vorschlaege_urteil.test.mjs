@@ -72,7 +72,8 @@ test('what is new ends at the walls, the paving and the ways of today, whatever 
       let auf = 0;
       for (let x = B[0]; x < B[1]; x += 0.25)
         for (let y = B[2]; y < B[3]; y += 0.25)
-          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.drin(P, x, y))) auf += 1 / 16;
+          // (deeper in it than two centimetres: a point of this raster may lie on the common edge itself)
+          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.drin(P, x, y) && GBFORM.abstand(P, x, y) > 0.02)) auf += 1 / 16; // prettier-ignore
       assert.ok(auf < 0.35, `${k.id}: ${it.typ} ${it.st} ${auf.toFixed(1)} m² auf dem, was da ist`);
       n++;
     }
