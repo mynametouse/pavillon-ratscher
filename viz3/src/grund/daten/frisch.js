@@ -1,0 +1,89 @@
+// ===================== planer: the true roofs, fetched each time a garden is opened (FRISCH, pure) =====================
+// The official 3D houses (haeuser.js) may be shown, but not kept: their licence („basemap.de 3D-Beta“, 2.3) wants the data used with the service only. So a kept garden has
+// the outlines of the open map with a usual roof (daten.js), and while the program of the 3D garden loads, the houses are asked for anew and laid over them, in memory only:
+// planer/laden.js shows what comes back here and keeps, saves and shares what it was given.
+//   await FRISCH.hole(packet, { zeit = 6000 (ms), and what NETZ.mach takes }) → the packet to show, a new one; the very same if nothing came. Never throws
+//   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house
+// A house somebody corrected (geaendert) or drew stays as it is; one that was taken away does not come back.
+import { GRUND } from '../grund_schema.js';
+import { LAND } from '../karte/laender.js';
+import { HAEUSER } from './haeuser.js';
+import { MISCH } from './misch.js';
+import { NETZ } from './netz.js';
+import { PASSEND } from './passend.js';
+export const FRISCH = (() => {
+  const FORM = ['grundriss', 'loecher', 'traufe', 'first', 'dach', 'az', 'flaechen', 'quelle', 'sicher'],
+    flach = h => ({ umriss: h.grundriss, loecher: h.loecher }),
+    // a house of the open map as it came
+    offen = h => h.quelle === 'basemap' && !h.geaendert,
+    alle = p => [...p.bestand.filter(d => d.typ === 'haus'), ...((p.umgebung && p.umgebung.haeuser) || [])];
+
+  function lege(paket, H, quelle) {
+    const boden = paket.gelaende ? GRUND.hoehe(paket) : () => 0,
+      da = alle(paket).map(h => ({ h, F: flach(h), m: MISCH.groesse(flach(h)), neu: [], bedeckt: 0 }));
+    // each official house belongs to the one it has most in common with
+    for (const o of H) {
+      const F = flach(o),
+        m = MISCH.groesse(F);
+      let best = null,
+        meist = 0;
+      for (const d of da) {
+        const g = MISCH.gemeinsam(F, d.F);
+        d.bedeckt += g;
+        if (g > meist) [best, meist] = [d, g];
+      }
+      if (best && meist > 0.5 * Math.min(m, best.m)) best.neu.push([meist, o]);
+    }
+    let ersetzt = 0;
+    const form = (h, o, id) => {
+        const q = { ...h, ...(id ? { id } : {}) };
+        for (const k of FORM) {
+          if (o[k] === undefined) delete q[k];
+          else q[k] = o[k];
+        }
+        if (o.funktion && !o.funktionGeschaetzt) q.funktion = o.funktion;
+        for (const k of ['hoeheGeschaetzt', 'dachGeschaetzt', 'geschosse']) delete q[k];
+        return PASSEND.aufBoden(q, boden);
+      },
+      nach = new Map(
+        da.map(({ h, m, neu, bedeckt }) => {
+          if (!offen(h)) return [h, [h]];
+          // (a part of a house that the official one has in one piece with its neighbour)
+          if (!neu.length) return [h, bedeckt > 0.7 * m ? [] : [h]];
+          ersetzt++;
+          return [
+            h,
+            neu.sort((a, b) => b[0] - a[0]).map(([, o], i) => form(h, o, i && h.id ? `${h.id}-${i + 1}` : h.id)),
+          ];
+        })
+      ),
+      einfach = h => {
+        if (h.quelle !== 'lod2' || !h.flaechen || !HAEUSER.einfach(h)) return h;
+        const { flaechen, ...q } = h; // eslint-disable-line no-unused-vars
+        return q;
+      };
+    if (!ersetzt) return paket;
+    return {
+      ...paket,
+      bestand: paket.bestand.flatMap(d => nach.get(d) || [d]),
+      umgebung: { ...paket.umgebung, haeuser: ((paket.umgebung && paket.umgebung.haeuser) || []).flatMap(d => nach.get(d)).map(einfach) }, // prettier-ignore
+      quellen: [...(paket.quellen || []), ...(quelle ? [quelle] : [])],
+    };
+  }
+
+  async function hole(paket, { zeit = 6000, ...netz } = {}) {
+    const { ort, grenze } = paket;
+    if (!ort || !LAND.bei(ort.lon, ort.lat, 2).length || !alle(paket).some(offen)) return paket;
+    const stopp = new AbortController(),
+      uhr = setTimeout(() => stopp.abort(), zeit);
+    try {
+      const r = await HAEUSER.hole({ ort, grenze }, { netz: NETZ.mach({ ...netz, abbruch: stopp.signal }), radius: (paket.umgebung && paket.umgebung.radius) || 120 }); // prettier-ignore
+      return r.haeuser.length ? lege(paket, PASSEND.huetten(r.haeuser), r.quelle) : paket;
+    } catch (e) {
+      return paket;
+    } finally {
+      clearTimeout(uhr);
+    }
+  }
+  return { hole, lege };
+})();

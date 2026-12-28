@@ -64,6 +64,11 @@ function pruefe(D, wo) {
   for (const b of D.bauten) for (const p of b.P) assert.ok(GBFORM.abstand(bd, p[0], p[1]) > 0.2 && !site.buildings.some(q => GBFORM.drin(q.foot, p[0], p[1])), `${wo}: ${b.name}`); // prettier-ignore
   // the big rooms have a way
   assert.ok(!D.guete.maengel.some(m => /führt kein Weg/.test(m)), `${wo}: ${D.guete.maengel.join(' ')}`);
+  // a reason names the same square metres as the line above it
+  for (const w of D.text.warum) {
+    const m = w.m2 && /(\d+) m²/.exec(w.satz);
+    if (m) assert.equal(+m[1], w.m2, `${wo}: ${w.was}: ${w.satz}`);
+  }
   // the picture has no holes in its numbers
   const svg = ENTBILD.plan(D, { b: 400 });
   assert.ok(/^<svg/.test(svg) && !/NaN|undefined|Infinity/.test(svg), `${wo}: im Plan steht keine Zahl`);
@@ -189,7 +194,8 @@ test('ready-made corners: known, with reasons, in and out again, nothing else mo
   for (const e of ENTECKEN.LISTE) assert.ok(da.has(e.id), `Ecke ${e.id} gibt es nicht`);
   const D = zeichne(ENTMUSTER.ort('siedlung'), 'fluss', {}, { versuche: 2 }),
     P = ENTWURF.ecken(D, 12);
-  assert.ok(P.length >= 6 && P.every(p => p.satz.endsWith('.') && p.wert > 0.4), P.map(p => p.E.id).join(' '));
+  // (the quietest spot of this plot is the fire's by now: what looks for calm and evening sun finds no second one as good)
+  assert.ok(P.length >= 4 && P.every(p => p.satz.endsWith('.') && p.wert > 0.4), P.map(p => p.E.id).join(' '));
   const E = ENTWURF.mitEcke(D, P[0].E.id, P[0].ort),
     e = E.raum['ecke-' + P[0].E.id];
   assert.ok(e && weit(e.ort, P[0].ort) < 2.5);

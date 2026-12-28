@@ -1,0 +1,700 @@
+// ===================== planer: shaping the ground of a property (FORMENREIN, pure) =====================
+// Site metres (x east, y north), heights in metres. An earthwork takes the ground as it is and gives another one; several work one after another, each on what the
+// earlier ones left. Between the edge of a level area and the land round it lies a bank 1 : n, or a retaining wall; how much earth that moves is counted from the same heights.
+//   FORMENREIN.aus(things, ground, o)     the earthworks among the planned things of a draft { id, typ, x, y, az, o } → like kette()
+//   FORMENREIN.kette(works, ground, o)    { hoehe(x, y, s), nach(i) → heights after the first i works, werke, bilanz(i), mauern(i) }       ground: (x, y) → z
+//     o.bleibt: outlines under which nothing changes (the houses)
+//     a work: { art: 'eben', P outline, z | stufe 'aus' | 'oben' | 'unten' and dz, n bank 1 : n, tal, berg: 'mauer' | 'boeschung', gef: [dz/dx, dz/dy], dick: the wall's thickness }
+//             { art: 'mulde', P, tief, n, sohle: 'eben' | 'weich' }     { art: 'huegel', kasten, auf(x, y) }
+//     bilanz(i) { ab, auf (m³ taken away, put on), tief, hoch (m), flaeche (m²), wasser (m³ a hollow holds) } of work i, without i of all together
+//     mauern(i) [{ seite: 'tal' | 'berg', p: [[x, y, foot, top] …] along the outline, zu, hoch, lang }]
+//   FORMENREIN.flicken(net, chain, o)  what is drawn instead of the net's cells that change: { pos, nrm, uv, ix, zellen, rest (the net's other triangles), hoehe(x, y) }
+import { GBFORM } from '../../gbau/gb_form.js';
+import { GBHUEGEL } from '../../gbau/gb_huegel.js';
+export const FORMENREIN = (() => {
+  const { min, max, abs, floor, ceil, hypot, sqrt } = Math,
+    klemm = (v, a, b) => max(a, min(b, v)),
+    glatt = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const WEIT = 12, // no bank runs on further than this
+    AUS = 3, // … on its last metres it fades into the land
+    KANTE = 0.05, // the upper edge of a bank is rounded, so is its foot
+    FUSS = 0.1,
+    SAUM = 0.03, // the drawn step of a wall lies this far outside the outline: under the wall
+    SPUR = 0.06, // a step lower than this needs no wall
+    LEISTE = 0.25; // … and up to this one the ground closes it itself, there the wall may have run out
+
+  // ---------------- outlines ----------------
+  // without the points that lie on a straight line between their neighbours: a rectangle has four sides again
+  function schlank(P) {
+    const Q = [];
+    const n = P.length;
+    for (let i = 0; i < n; i++) {
+      const a = Q.length ? Q[Q.length - 1] : P[(i + n - 1) % n],
+        b = P[i],
+        c = P[(i + 1) % n],
+        l = hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      if (abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / l > 5e-4) Q.push([b[0], b[1]]);
+    }
+    return Q.length >= 3 ? Q : P.map(q => [q[0], q[1]]);
+  }
+  const flaeche = P =>
+    P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2;
+  const links = P => (flaeche(P) < 0 ? P.slice().reverse() : P);
+  // its nearest point: an(x, y) → metres from the edge (inside positive), the point itself in R.x, R.y until the next question
+  function rand(P) {
+    const n = P.length,
+      A = new Float64Array(n * 5);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = P[i],
+        [u, v] = P[(i + 1) % n];
+      A.set([x, y, u - x, v - y, 1 / ((u - x) * (u - x) + (v - y) * (v - y) || 1e-12)], i * 5);
+    }
+    const R = { x: 0, y: 0, an };
+    function an(x, y) {
+      let g = 1e18,
+        c = false;
+      for (let i = 0; i < n * 5; i += 5) {
+        const ax = A[i],
+          ay = A[i + 1],
+          dx = A[i + 2],
+          dy = A[i + 3],
+          t = ((x - ax) * dx + (y - ay) * dy) * A[i + 4],
+          u = t < 0 ? 0 : t > 1 ? 1 : t,
+          ex = ax + dx * u,
+          ey = ay + dy * u,
+          q = (ex - x) * (ex - x) + (ey - y) * (ey - y);
+        if (q < g) {
+          g = q;
+          R.x = ex;
+          R.y = ey;
+        }
+        if (ay > y !== ay + dy > y && x < (dx * (y - ay)) / dy + ax) c = !c;
+      }
+      return c ? sqrt(g) : -sqrt(g);
+    }
+    return R;
+  }
+  const weiter = (K, r) => [K[0] - r, K[1] + r, K[2] - r, K[3] + r];
+  // the points of a grid over a box, each the middle of its cell
+  function raster(K, q, f) {
+    const nx = max(1, ceil((K[1] - K[0]) / q)),
+      ny = max(1, ceil((K[3] - K[2]) / q)),
+      dx = (K[1] - K[0]) / nx,
+      dy = (K[3] - K[2]) / ny;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) f(K[0] + (i + 0.5) * dx, K[2] + (j + 0.5) * dy);
+    return dx * dy;
+  }
+  // the plane that lies best in the ground under an outline: its fall
+  function trend(P, R, vor) {
+    const M = GBFORM.mitte(P),
+      K = GBFORM.kasten(P);
+    let xx = 0,
+      xy = 0,
+      yy = 0,
+      xz = 0,
+      yz = 0,
+      z = 0,
+      sx = 0,
+      sy = 0,
+      n = 0;
+    raster(K, max(0.2, sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 900)), (x, y) => {
+      if (R.an(x, y) < 0) return;
+      const u = x - M[0],
+        v = y - M[1],
+        h = vor(x, y);
+      ((xx += u * u), (xy += u * v), (yy += v * v), (xz += u * h), (yz += v * h));
+      ((z += h), (sx += u), (sy += v), n++);
+    });
+    if (n < 3) return [0, 0];
+    ((xx -= (sx * sx) / n), (xy -= (sx * sy) / n), (yy -= (sy * sy) / n), (xz -= (sx * z) / n), (yz -= (sy * z) / n));
+    const d = xx * yy - xy * xy;
+    return abs(d) < 1e-9 ? [0, 0] : [(xz * yy - yz * xy) / d, (yz * xx - xz * xy) / d];
+  }
+
+  // ---------------- one work ----------------
+  // each gives { kasten: outside of it nothing changes, nach(x, y, p, s): the height where it was p; s: how far beyond the outline a wall's step is taken }
+  const weichMax = (a, b, k) => {
+      const h = max(k - abs(a - b), 0);
+      return max(a, b) + (k > 0 ? (h * h) / (4 * k) : 0);
+    },
+    weichMin = (a, b, k) => -weichMax(-a, -b, k);
+  function eben(E, vor) {
+    const P = links(schlank(E.P)),
+      R = rand(P),
+      M = GBFORM.mitte(P),
+      K = GBFORM.kasten(P),
+      n = E.n || 2,
+      tal = E.tal === 'mauer',
+      berg = E.berg === 'mauer';
+    let [gx, gy] = E.gef || [0, 0];
+    if (E.fall) {
+      const [a, b] = trend(P, R, vor),
+        l = hypot(a, b);
+      // so many in a hundred down the hill (on level ground: to the front of the thing), or as the land falls
+      if (E.fall === 'hang') [gx, gy] = [a, b];
+      else if (l > 0.004) [gx, gy] = [(a / l) * E.fall, (b / l) * E.fall];
+      else if (E.vorn) [gx, gy] = [-E.vorn[0] * E.fall, -E.vorn[1] * E.fall];
+    }
+    const an = (x, y) => gx * (x - M[0]) + gy * (y - M[1]),
+      // the height at a place d metres from the outline, whose nearest point lies e above the level's middle
+      hoehe = (z, d, p, s) => {
+        if (d >= 0) return z;
+        const a = -d;
+        if (p < z ? tal : berg) return a < s ? z : p;
+        if (a >= WEIT) return p;
+        const g = (sqrt(a * a + KANTE * KANTE) - KANTE) / n,
+          k = min(FUSS, g),
+          h = p < z ? weichMax(p, z - g, k) : weichMin(p, z + g, k);
+        return a > WEIT - AUS ? p + ((h - p) * (WEIT - a)) / AUS : h;
+      };
+    const W = Object.assign({}, E, {
+      P,
+      n,
+      tal: tal ? 'mauer' : 'boeschung',
+      berg: berg ? 'mauer' : 'boeschung',
+      gef: [gx, gy],
+      R,
+    });
+    const reicht = z => {
+      let r = 0.75;
+      for (; r < WEIT; r = min(WEIT, r * 1.4))
+        if (
+          !amRand(
+            weiter(K, r),
+            (x, y) => abs(hoehe(z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 1e-4
+          )
+        )
+          break;
+      return r;
+    };
+    W.z = Number.isFinite(E.z) ? E.z : stufe() + (E.dz || 0);
+    const r = reicht(W.z);
+    W.kasten = weiter(K, r + 0.1);
+    W.endlos =
+      r >= WEIT - AUS &&
+      amRand(
+        weiter(K, WEIT - AUS),
+        (x, y) => abs(hoehe(W.z + (R.an(x, y), an(R.x, R.y)), R.an(x, y), vor(x, y), 0) - vor(x, y)) > 0.02
+      );
+    W.stand = (x, y) => W.z + an(x, y);
+    W.nach = (x, y, p, s = 0) => {
+      const d = R.an(x, y);
+      return hoehe(W.z + (d >= 0 ? an(x, y) : an(R.x, R.y)), d, p, s);
+    };
+    return W;
+    function stufe() {
+      let lo = 1e9,
+        hi = -1e9;
+      const probe = (x, y) => {
+        const h = vor(x, y) - an(x, y);
+        lo = min(lo, h);
+        hi = max(hi, h);
+      };
+      for (const q of dicht(P, 0.5)) probe(q[0], q[1]);
+      raster(K, max(0.3, sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 600)), (x, y) => R.an(x, y) >= 0 && probe(x, y));
+      if (E.stufe === 'oben') return hi;
+      if (E.stufe === 'unten') return lo;
+      // balanced: the sum of all changes is none; it grows with the height, so halving finds it. The banks' reach follows from the height itself
+      let z = (lo + hi) / 2;
+      for (let mal = 0, r0 = 0; mal < 4; mal++) {
+        const r = reicht(z);
+        if (r <= r0) break;
+        r0 = r;
+        const D = [],
+          Z = [],
+          V = [],
+          B = weiter(K, r);
+        raster(B, max(0.08, sqrt(((B[1] - B[0]) * (B[3] - B[2])) / 9000)), (x, y) => {
+          const d = R.an(x, y);
+          D.push(d);
+          Z.push(d >= 0 ? an(x, y) : an(R.x, R.y));
+          V.push(vor(x, y));
+        });
+        let a = lo - 0.01,
+          b = hi + 0.01;
+        for (let i = 0; i < 22; i++) {
+          z = (a + b) / 2;
+          let s = 0;
+          for (let j = 0; j < D.length; j++) s += hoehe(z + Z[j], D[j], V[j], 0) - V[j];
+          if (s > 0) b = z;
+          else a = z;
+        }
+      }
+      return z;
+    }
+  }
+  function amRand(K, f) {
+    const nx = ceil((K[1] - K[0]) / 0.4),
+      ny = ceil((K[3] - K[2]) / 0.4);
+    for (let i = 0; i <= nx; i++) for (const y of [K[2], K[3]]) if (f(K[0] + ((K[1] - K[0]) * i) / nx, y)) return true;
+    for (let i = 0; i <= ny; i++) for (const x of [K[0], K[1]]) if (f(x, K[2] + ((K[3] - K[2]) * i) / ny)) return true;
+    return false;
+  }
+  // a hollow. For the rain (sohle 'eben') it has a level rim, dug into the hill on one side, a dam on the other, so that it holds its water on any slope; a soft one follows the land
+  function mulde(E, vor) {
+    const n = E.n || 3,
+      tief = E.tief || 0.3,
+      // the smooth step is steepest in its middle, one and a half times its mean
+      senke = d => tief * glatt(d / (1.5 * n * tief));
+    if (E.sohle === 'eben') {
+      const W = eben({ P: E.P, n: min(2, n) }, vor);
+      return Object.assign({}, E, {
+        P: W.P,
+        n,
+        R: W.R,
+        saum: W.z,
+        endlos: W.endlos,
+        kasten: W.kasten,
+        nach(x, y, p, s = 0) {
+          const d = W.R.an(x, y);
+          return d <= 0 ? W.nach(x, y, p, s) : W.z - senke(d);
+        },
+      });
+    }
+    const P = links(schlank(E.P)),
+      R = rand(P);
+    return Object.assign({}, E, {
+      P,
+      n,
+      R,
+      saum: min(...dicht(P, 0.3).map(q => vor(q[0], q[1]))), // where the water would run over
+      kasten: weiter(GBFORM.kasten(P), 0.05),
+      nach(x, y, p) {
+        const d = R.an(x, y);
+        return d <= 0 ? p : p - senke(d);
+      },
+    });
+  }
+  // the points of an outline no further apart than q, its corners among them
+  function dicht(P, q) {
+    const Q = [];
+    P.forEach((a, i) => {
+      const b = P[(i + 1) % P.length],
+        n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / q - 1e-9));
+      for (let j = 0; j < n; j++) Q.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]);
+    });
+    return Q;
+  }
+
+  // ---------------- one after another ----------------
+  function kette(L, grund, o = {}) {
+    const werke = [],
+      fest = (o.bleibt || []).filter(P => P && P.length > 2).map(P => ({ R: rand(schlank(P)), K: GBFORM.kasten(P) })),
+      // s: the drawn step at a house lies that far inside its wall
+      imHaus = (x, y, s) => fest.some(({ R, K }) => x > K[0] && x < K[1] && y > K[2] && y < K[3] && R.an(x, y) > s);
+    // the heights after the first i works. Mounds that run into one another are one land, the higher one shows
+    const nach =
+      i =>
+      (x, y, s = 0) => {
+        let h = grund(x, y),
+          b = h;
+        for (let j = 0; j < i; j++) {
+          const W = werke[j],
+            K = W.kasten;
+          if (x < K[0] || x > K[1] || y < K[2] || y > K[3]) continue;
+          if (W.art === 'huegel') h = max(h, b + max(0, W.auf(x, y)));
+          else b = h = W.nach(x, y, h, s);
+        }
+        return i && fest.length && imHaus(x, y, s) ? grund(x, y) : h;
+      };
+    for (const E of L)
+      werke.push(
+        E.art === 'eben'
+          ? eben(E, nach(werke.length))
+          : E.art === 'mulde'
+            ? mulde(E, nach(werke.length))
+            : Object.assign({}, E)
+      );
+    const hoehe = nach(werke.length),
+      mauer = W => W.art === 'eben' && (W.tal === 'mauer' || W.berg === 'mauer');
+    function bilanz(i) {
+      const alle = i === undefined,
+        N = alle ? werke : [werke[i]],
+        vor = alle ? grund : nach(i),
+        dann = alle ? hoehe : nach(i + 1),
+        B = { ab: 0, auf: 0, tief: 0, hoch: 0, flaeche: 0, wasser: 0 };
+      if (!N.length) return B;
+      const K = N.reduce(
+          (k, W) => [min(k[0], W.kasten[0]), max(k[1], W.kasten[1]), min(k[2], W.kasten[2]), max(k[3], W.kasten[3])],
+          [1e9, -1e9, 1e9, -1e9]
+        ),
+        q = klemm(sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 12000), 0.04, 0.5),
+        M = N.filter(mauer),
+        saum = alle || N[0].art !== 'mulde' ? null : N[0].saum;
+      const punkt = (x, y, a) => {
+        const h = dann(x, y),
+          d = h - vor(x, y);
+        if (d > 0) B.auf += d * a;
+        else B.ab -= d * a;
+        if (abs(d) > 0.005) B.flaeche += a;
+        B.tief = max(B.tief, -d);
+        B.hoch = max(B.hoch, d);
+        if (saum !== null && N[0].R.an(x, y) > 0) B.wasser += max(0, saum - h) * a;
+      };
+      // … along a wall, where the height jumps, finer
+      raster(K, q, (x, y) => {
+        if (!M.some(W => abs(W.R.an(x, y)) < q) && !fest.some(({ R }) => abs(R.an(x, y)) < q)) return punkt(x, y, 1);
+        for (let a = 0; a < 4; a++)
+          for (let b = 0; b < 4; b++) punkt(x + ((a + 0.5) / 4 - 0.5) * q, y + ((b + 0.5) / 4 - 0.5) * q, 1 / 16);
+      });
+      const A = ((K[1] - K[0]) / max(1, ceil((K[1] - K[0]) / q))) * ((K[3] - K[2]) / max(1, ceil((K[3] - K[2]) / q)));
+      for (const k of ['ab', 'auf', 'flaeche', 'wasser']) B[k] *= A;
+      return B;
+    }
+    // the walls of a level area: where the land outside stands lower or higher than its edge
+    function mauern(i) {
+      const W = werke[i];
+      if (!mauer(W)) return [];
+      const vor = nach(i),
+        dick = W.dick || 0.4,
+        n = W.P.length,
+        Q = [];
+      W.P.forEach((b, k) => {
+        const a = W.P[(k + n - 1) % n],
+          c = W.P[(k + 1) % n],
+          l = hypot(c[0] - b[0], c[1] - b[1]) || 1,
+          m = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          // outwards: to the right of the way round; at a corner so far that both faces meet
+          u = [(c[1] - b[1]) / l, -(c[0] - b[0]) / l],
+          v = [(b[1] - a[1]) / m, -(b[0] - a[0]) / m],
+          e = max(0.35, 1 + u[0] * v[0] + u[1] * v[1]),
+          z = max(1, ceil(l / 0.3 - 1e-9));
+        Q.push([b[0], b[1], (u[0] + v[0]) / e, (u[1] + v[1]) / e]);
+        for (let j = 1; j < z; j++)
+          Q.push([b[0] + ((c[0] - b[0]) * j) / z, b[1] + ((c[1] - b[1]) * j) / z, u[0], u[1]]);
+      });
+      const S = Q.map(([x, y, u, v]) => {
+        const z = W.stand(x, y),
+          p = vor(x + u * dick, y + v * dick);
+        if (fest.length && imHaus(x + (u * dick) / 2, y + (v * dick) / 2, 0)) return null;
+        if (W.tal === 'mauer' && p < z - SPUR) return { seite: 'tal', p: [x, y, p, z] };
+        if (W.berg === 'mauer' && p > z + SPUR) return { seite: 'berg', p: [x, y, z, p + 0.05] };
+        return null;
+      });
+      const N = S.length,
+        gleich = (a, b) => (a && a.seite) === (b && b.seite),
+        von = S.findIndex((s, j) => !gleich(s, S[(j + N - 1) % N])),
+        aus = [];
+      if (von < 0)
+        return S[0]
+          ? [
+              lauf(
+                S[0].seite,
+                S.map(s => s.p),
+                true
+              ),
+            ]
+          : [];
+      for (let j = 0; j < N;) {
+        const s = S[(von + j) % N],
+          p = [];
+        while (j < N && gleich(S[(von + j) % N], s)) {
+          if (s) p.push(S[(von + j) % N].p);
+          j++;
+        }
+        if (s && p.length > 1) aus.push(lauf(s.seite, p, false));
+      }
+      return aus;
+    }
+    function lauf(seite, p, zu) {
+      let lang = 0;
+      for (let j = zu ? 0 : 1; j < p.length; j++)
+        lang += hypot(p[j][0] - p[(j + p.length - 1) % p.length][0], p[j][1] - p[(j + p.length - 1) % p.length][1]);
+      return { seite, p, zu, lang, hoch: max(...p.map(q => q[3] - q[2])) };
+    }
+    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies, wand: a wall stands there where the step is high enough }]
+    const kanten = [
+      ...werke.filter(mauer).map(W => ({ R: W.R, s: SAUM, wand: true })),
+      ...fest.map(({ R }) => ({ R, s: -SAUM })),
+    ];
+    return { hoehe, nach, werke, bilanz, mauern, grund, kanten };
+  }
+
+  // ---------------- what is drawn ----------------
+  // The cells of the net that change are drawn anew, o.fein times finer, with the very heights of the net at their edge: no gap, no line. Along a wall the triangles are cut,
+  // level on this side, untouched on that one. o.neigung(x, y): the slope [dz/dx, dz/dy] the net is shaded with, beside the work the patch takes the same
+  function flicken(N, K, o = {}) {
+    const { n, schritt: s, weite } = N,
+      halb = weite / 2,
+      F = o.fein || 6,
+      q = s / F,
+      neigung = o.neigung || (() => [0, 0]),
+      zelle = v => klemm(floor((v + halb) / s), 0, n - 1),
+      an = new Uint8Array(n * n),
+      zellen = [];
+    let k0 = n,
+      k1 = -1,
+      j0 = n,
+      j1 = -1;
+    for (const { kasten: B } of K.werke) {
+      if (B[0] > halb || B[1] < -halb || B[2] > halb || B[3] < -halb) continue;
+      k0 = min(k0, zelle(B[0]));
+      k1 = max(k1, zelle(B[1]));
+      j0 = min(j0, zelle(B[2]));
+      j1 = max(j1, zelle(B[3]));
+    }
+    // the fine grid over all of it; NaN: nobody asked yet
+    const nx = max(0, (k1 - k0 + 1) * F + 1),
+      ny = max(0, (j1 - j0 + 1) * F + 1),
+      x0 = -halb + k0 * s,
+      y0 = -halb + j0 * s,
+      H = new Float32Array(nx * ny).fill(NaN),
+      G = new Float32Array(nx * ny),
+      X = i => x0 + i * q,
+      Y = j => y0 + j * q,
+      wert = (i, j) => {
+        const e = j * nx + i;
+        if (Number.isNaN(H[e])) {
+          G[e] = N.hoehe(X(i), Y(j));
+          H[e] = K.hoehe(X(i), Y(j), SAUM);
+        }
+        return H[e];
+      };
+    for (const { kasten: B } of K.werke) {
+      if (B[0] > halb || B[1] < -halb || B[2] > halb || B[3] < -halb) continue;
+      for (let j = zelle(B[2]); j <= zelle(B[3]); j++)
+        for (let k = zelle(B[0]); k <= zelle(B[1]); k++) {
+          if (an[j * n + k]) continue;
+          let neu = false;
+          for (let b = 0; b <= F && !neu; b++)
+            for (let a = 0; a <= F && !neu; a++) {
+              const i = (k - k0) * F + a,
+                l = (j - j0) * F + b;
+              neu = abs(wert(i, l) - G[l * nx + i]) > 4e-4;
+            }
+          if (neu) ((an[j * n + k] = 1), zellen.push(j * n + k));
+        }
+    }
+    // what stays of the net: its triangles in all other cells (where a brook has its bed a cell has more than two, bau/bau_bett.js)
+    let rest = N.ix;
+    if (zellen.length) {
+      rest = new Uint32Array(N.ix.length);
+      let i = 0;
+      for (let t = 0; t < N.ix.length; t += 3) {
+        const [a, b, c] = [N.ix[t] * 3, N.ix[t + 1] * 3, N.ix[t + 2] * 3];
+        if (
+          an[zelle((N.pos[a + 1] + N.pos[b + 1] + N.pos[c + 1]) / 3) * n + zelle((N.pos[a] + N.pos[b] + N.pos[c]) / 3)]
+        )
+          continue;
+        for (let k = 0; k < 3; k++) rest[i++] = N.ix[t + k];
+      }
+      rest = rest.slice(0, i);
+    }
+
+    const pos = [],
+      nrm = [],
+      ix = [],
+      I = new Int32Array(nx * ny).fill(-1),
+      schnitt = new Uint8Array(nx * ny),
+      M = K.kanten,
+      innen = (x, y) => K.werke.some(W => W.R && W.R.an(x, y) > -SAUM);
+    // the slope at a place: that of the shaped ground where it was shaped, that of the net beside it. Across a wall the smaller of the two sides counts
+    const diff = (l, m, r, h) => {
+      const a = (m - l) / h,
+        b = (r - m) / h;
+      return abs(a - b) > 0.9 ? (abs(a) < abs(b) ? a : b) : (a + b) / 2;
+    };
+    function normale(x, y, gx, gy, w) {
+      const [a, b] = w < 1 ? neigung(x, y) : [0, 0],
+        u = a * (1 - w) + gx * w,
+        v = b * (1 - w) + gy * w,
+        l = hypot(u, v, 1);
+      nrm.push(-u / l, -v / l, 1 / l);
+    }
+    function ecke(i, j) {
+      const e = j * nx + i;
+      if (I[e] >= 0) return I[e];
+      const x = X(i),
+        y = Y(j),
+        h = wert(i, j),
+        z = (a, b) => (a < 0 || b < 0 || a >= nx || b >= ny ? K.hoehe(x0 + a * q, y0 + b * q, SAUM) : wert(a, b)),
+        d = (a, b) => (a < 0 || b < 0 || a >= nx || b >= ny ? 0 : abs(z(a, b) - G[b * nx + a])),
+        w = innen(x, y) ? 1 : klemm(max(d(i, j), d(i - 1, j), d(i + 1, j), d(i, j - 1), d(i, j + 1)) / 0.04, 0, 1);
+      pos.push(x, y, h);
+      normale(x, y, w ? diff(z(i - 1, j), h, z(i + 1, j), q) : 0, w ? diff(z(i, j - 1), h, z(i, j + 1), q) : 0, w);
+      return (I[e] = pos.length / 3 - 1);
+    }
+    // a triangle cut along a wall: each piece takes the heights of its own side, so its corners belong to it alone
+    function stueck(T) {
+      const cx = (T[0][0] + T[1][0] + T[2][0]) / 3,
+        cy = (T[0][1] + T[1][1] + T[2][1]) / 3,
+        Z = T.map(([x, y]) => K.hoehe(x + (cx - x) * 0.002, y + (cy - y) * 0.002, SAUM)),
+        d = (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[1][1] - T[0][1]) * (T[2][0] - T[0][0]);
+      if (d < 1e-10) return;
+      const gx = ((Z[1] - Z[0]) * (T[2][1] - T[0][1]) - (Z[2] - Z[0]) * (T[1][1] - T[0][1])) / d,
+        gy = ((Z[2] - Z[0]) * (T[1][0] - T[0][0]) - (Z[1] - Z[0]) * (T[2][0] - T[0][0])) / d,
+        w = innen(cx, cy) ? 1 : klemm(abs(Z[0] - N.hoehe(T[0][0], T[0][1])) / 0.04, 0, 1);
+      T.forEach(([x, y], i) => {
+        ix.push(pos.length / 3);
+        pos.push(x, y, Z[i]);
+        normale(x, y, gx, gy, w);
+      });
+    }
+    // where the wall has run out (or none is needed) the low step has a side of its own, turned to the lower ground
+    function kante(p, q, a, b) {
+      const l = hypot(q[0] - p[0], q[1] - p[1]);
+      if (l < 1e-6) return;
+      let u = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+      if (u[0] * (a[0] - p[0]) + u[1] * (a[1] - p[1]) < 0) u = [-u[0], -u[1]];
+      const h = (P, w) => K.hoehe(P[0] + u[0] * w, P[1] + u[1] * w, SAUM),
+        A = [h(p, 0.002), h(q, 0.002)],
+        B = [h(p, -0.002), h(q, -0.002)],
+        d = max(abs(A[0] - B[0]), abs(A[1] - B[1]));
+      if (d < 0.002 || d > LEISTE) return;
+      const w = A[0] + A[1] < B[0] + B[1] ? 1 : -1, // to where it looks
+        g = (q[1] - p[1]) * u[0] * w - (q[0] - p[0]) * u[1] * w > 0,
+        [r, s, i, j] = g ? [p, q, 0, 1] : [q, p, 1, 0],
+        E = [[...r, min(A[i], B[i])], [...s, min(A[j], B[j])], [...s, max(A[j], B[j])], [...r, max(A[i], B[i])]]; // prettier-ignore
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        ix.push(pos.length / 3);
+        pos.push(...E[k]);
+        normale(E[k][0], E[k][1], -0.6 * w * u[0], -0.6 * w * u[1], 1);
+      }
+    }
+    function teile(T, w) {
+      if (w === M.length) return stueck(T);
+      const f = T.map(p => M[w].R.an(p[0], p[1]) + M[w].s),
+        i = [0, 1, 2].find(a => f[a] > 0 !== f[(a + 1) % 3] > 0 && f[a] > 0 !== f[(a + 2) % 3] > 0);
+      if (i === undefined) return teile(T, w + 1);
+      const [a, b, c] = [T[i], T[(i + 1) % 3], T[(i + 2) % 3]],
+        [u, v, x] = [f[i], f[(i + 1) % 3], f[(i + 2) % 3]],
+        auf = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t],
+        ab = auf(a, b, u / (u - v)),
+        ac = auf(a, c, u / (u - x));
+      if (M[w].wand) kante(ab, ac, a, b);
+      teile([a, ab, ac], w + 1);
+      teile([ab, b, c], w + 1);
+      teile([ab, c, ac], w + 1);
+    }
+    for (const z of zellen) {
+      const j = (floor(z / n) - j0) * F,
+        k = ((z % n) - k0) * F;
+      for (let b = j; b < j + F; b++)
+        for (let a = k; a < k + F; a++) {
+          const mx = X(a + 0.5),
+            my = Y(b + 0.5);
+          if (M.some(W => abs(W.R.an(mx, my) + W.s) < q * 0.75)) {
+            schnitt[b * nx + a] = 1;
+            const [c, d, e, g] = [[X(a), Y(b)], [X(a + 1), Y(b)], [X(a), Y(b + 1)], [X(a + 1), Y(b + 1)]]; // prettier-ignore
+            teile([c, d, g], 0);
+            teile([c, g, e], 0);
+          } else {
+            const c = ecke(a, b),
+              d = ecke(a + 1, b),
+              e = ecke(a, b + 1),
+              g = ecke(a + 1, b + 1);
+            ix.push(c, d, g, c, g, e);
+          }
+        }
+    }
+    const uv = new Float32Array((pos.length / 3) * 2);
+    for (let i = 0; i < uv.length / 2; i++) uv.set([pos[i * 3] / weite + 0.5, pos[i * 3 + 1] / weite + 0.5], i * 2);
+    // the height one stands on: that of the triangle drawn there
+    function hoehe(x, y) {
+      if (!zellen.length || !(x >= -halb && x <= halb && y >= -halb && y <= halb) || !an[zelle(y) * n + zelle(x)])
+        return N.hoehe(x, y);
+      const u = (x - x0) / q,
+        v = (y - y0) / q,
+        i = klemm(floor(u), 0, nx - 2),
+        j = klemm(floor(v), 0, ny - 2),
+        e = j * nx + i,
+        a = u - i,
+        b = v - j;
+      if (schnitt[e]) return K.hoehe(x, y, SAUM);
+      const c = H[e],
+        g = H[e + nx + 1];
+      return a >= b ? c + (H[e + 1] - c) * (a - b) + (g - c) * b : c + (H[e + nx] - c) * (b - a) + (g - c) * a;
+    }
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv, ix: new Uint32Array(ix), zellen, rest, hoehe };
+  }
+
+  // ---------------- the planned things that are earthworks ----------------
+  const NEIG = { steil: 1.5, mittel: 2, flach: 3 },
+    DICK = { trocken: 0.4, beton: 0.14, gabionen: 0.5, palisaden: 0.14 }; // how thick a wall is (formen_mauer.js)
+  function werk(it) {
+    const o = (it && it.o) || {},
+      f = GBFORM.ok(o.f, 'flaeche'),
+      zahl = (v, a, b, sonst) => (Number.isFinite(v) ? klemm(v, a, b) : sonst);
+    if (!f || ![it.x, it.y, it.az].every(Number.isFinite)) return null;
+    const L = { x: it.x, y: it.y, az: it.az },
+      n = NEIG[o.boesch] || (it.typ === 'boden-mulde' ? 3 : 2);
+    if (it.typ === 'huegel-frei') {
+      const Q = GBHUEGEL.feld(f, zahl(o.h, 0.1, 3, 0.4)),
+        a = (it.az * Math.PI) / 180,
+        c = Math.sin(a),
+        s = Math.cos(a);
+      return {
+        id: it.id,
+        art: 'huegel',
+        kasten: weiter(GBFORM.kasten(GBFORM.welt(L, Q.P)), 0.3),
+        auf: (x, y) => Q.hoehe((x - it.x) * c + (y - it.y) * s, -(x - it.x) * s + (y - it.y) * c),
+      };
+    }
+    const P = GBFORM.welt(L, GBFORM.umriss(f, { q: 0.25 })).map(q => [q[0], q[1]]);
+    if (it.typ === 'boden-mulde')
+      return {
+        id: it.id,
+        art: 'mulde',
+        P,
+        n,
+        tief: zahl(o.h, 0.05, 3, 0.3),
+        sohle: o.sohle === 'weich' ? 'weich' : 'eben',
+      };
+    const m = o.rand === 'mauer';
+    return {
+      id: it.id,
+      art: 'eben',
+      P,
+      n,
+      stufe: ['oben', 'unten'].includes(o.stufe) ? o.stufe : 'aus',
+      dz: zahl(o.h, -5, 5, 0),
+      tal: m || o.rand === 'mauer-unten' ? 'mauer' : 'boeschung',
+      berg: m || o.rand === 'mauer-oben' ? 'mauer' : 'boeschung',
+      dick: DICK[o.mauer] || DICK.trocken,
+      // (a paved place lies level: its slabs are one body)
+      fall: o.belag && o.belag !== 'gras' ? 0 : o.fall === 'zwei' ? 0.02 : o.fall === 'hang' ? 'hang' : 0,
+      vorn: GBFORM.welt({ x: 0, y: 0, az: it.az }, [[0, 1]])[0],
+    };
+  }
+  const TYPEN = new Set(['boden-eben', 'boden-mulde', 'huegel-frei']),
+    ist = it => !!it && TYPEN.has(it.typ),
+    aus = (dinge, grund, o) => kette(dinge.filter(ist).map(werk).filter(Boolean), grund, o);
+
+  // ---------------- a level place for a thing that stands on a slope ----------------
+  // half a metre wider than its foot { hx, hy }, as high as the ground there is on the average; null where the ground falls by less than a hand's breadth
+  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6 } = {}) {
+    const [a, b] = [hx + saum, hy + saum].map(v => Math.round(v * 100) / 100),
+      f = { p: [[-a, -b, 1], [a, -b, 1], [a, b, 1], [-a, b, 1]], zu: true }, // prettier-ignore
+      Z = GBFORM.welt(it, dicht([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]], 0.4)).map(q => grund(q[0], q[1])), // prettier-ignore
+      fall = max(...Z) - min(...Z);
+    if (!(fall >= ab)) return null;
+    const { x, y, az = 0 } = it;
+    return {
+      fall,
+      ding: {
+        typ: 'boden-eben',
+        x,
+        y,
+        az,
+        o: { f, rand: fall > steil ? 'mauer' : 'boeschung', fuer: { id: it.id, typ: it.typ, x, y, az } },
+      },
+    };
+  }
+  // such a place goes along when its thing is moved or turned: how the two stand to each other is kept, where the thing stood is written down (o.fuer) →
+  // true when one moved. The same again changes nothing, so a step back needs nothing of its own
+  function folge(dinge) {
+    let neu = false;
+    for (const it of dinge) {
+      const F = ist(it) && it.o && it.o.fuer,
+        P = F && dinge.find(q => q.id === F.id && q.typ === F.typ);
+      if (!P || (P.x === F.x && P.y === F.y && P.az === F.az)) continue;
+      const r = v => Math.round(v * 1e4) / 1e4 || 0,
+        [q] = GBFORM.welt(P, GBFORM.eigen(F, [[it.x, it.y]]));
+      Object.assign(it, { x: r(q[0]), y: r(q[1]), az: (((it.az + P.az - F.az) % 360) + 360) % 360 });
+      it.o = { ...it.o, fuer: { id: P.id, typ: P.typ, x: P.x, y: P.y, az: P.az } };
+      neu = true;
+    }
+    return neu;
+  }
+  return { aus, kette, flicken, werk, ist, rand, dicht, platz, folge, SAUM, WEIT, DICK };
+})();

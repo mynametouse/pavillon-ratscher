@@ -1,0 +1,153 @@
+// planer: the steps after the border. start.js calls them with the panel, the map and the packet.
+//   funde(el, karte, paket, { hinein(paket) → a sentence | '', fertig(paket), zurueck(), zeichnet() }) → { weg() }        step 3, „Das habe ich gefunden“
+//       asks the services (src/grund/daten/) for houses, ground, ways and trees, with a bar and a way to stop; what the official ones know is shown at once, OpenStreetMap comes
+//       later by itself. On the photo (src/grund/baeume/) all of it can be put right. „Passt so, in 3D öffnen“ works at any moment, with what is there by then (hinein); fertig:
+//       the name and the file first. zeichnet: from now on the step draws the border itself. A packet that has been here before is not asked for again.
+//   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
+import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { DATEN } from '../src/grund/daten/daten.js';
+import { GRUND } from '../src/grund/grund_schema.js';
+import { T } from '../src/grund/grund_text.js';
+import { FUNDE } from '../src/grund/baeume/funde.js';
+import { KLIMA } from '../src/grund/klima/klima.js';
+
+async function hinein(paket) {
+  const r = await ABLAGE.schreib(paket);
+  if (!r.ok) return r.text;
+  location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
+  return '';
+}
+
+function funde(el, karte, paket, o) {
+  const stopp = new AbortController(),
+    foto = FUNDE.foto(karte, paket), // (on its way while the services are asked)
+    knopf = (klasse, text, fn) => {
+      const b = document.createElement('button');
+      Object.assign(b, { type: 'button', className: klasse, textContent: text, onclick: fn });
+      return b;
+    },
+    PASST = T('Passt so, in 3D öffnen');
+  let F = null, // the step itself, as soon as there is something to show
+    stand = paket,
+    geht = false,
+    aus = false,
+    rest = null, // the slowest service, while the step is shown already: a promise that never fails
+    wartet = false;
+
+  // two lists of sources, each source once
+  const samt = (A, B) => [...(A || []), ...(B || [])].filter((q, i, Q) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i); // prettier-ignore
+  // what the services said, in the packet of the border: its own sources stay
+  function mit(r) {
+    const p = DATEN.paket({ id: paket.id, name: paket.name, ort: paket.ort, grenze: paket.grenze }, r);
+    p.quellen = samt(paket.quellen, p.quellen);
+    const l = GRUND.lies(p);
+    if (!l.paket) console.warn('planer: packet of the services:', l.fehler);
+    return l.paket || paket;
+  }
+  // the climate of the place comes beside the houses (Open-Meteo); without it the built-in map speaks (KLIMA.schaetze)
+  let klima = null;
+  KLIMA.hole(paket.ort, { abbruch: stopp.signal })
+    .then(k => (klima = k))
+    .catch(() => {});
+  const benannt = p => ({ ...(klima ? KLIMA.trageEin(p, klima) : p), name: paket.name });
+  async function los(p) {
+    if (geht) return;
+    // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)
+    if (rest && !wartet) {
+      wartet = true;
+      F.notiz(T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.'), true);
+      await Promise.race([rest, new Promise(ok => setTimeout(ok, 10000))]);
+      if (aus || geht) return;
+      const q = F.paket();
+      p = { ...q, quellen: samt(q.quellen, p.quellen) };
+    }
+    geht = true;
+    stopp.abort();
+    const satz = await o.hinein(benannt(p));
+    geht = false;
+    if (satz) F ? F.notiz(satz) : (zeile.textContent = satz);
+  }
+
+  // ---------------- while the services are asked ----------------
+  FUNDE.stil();
+  const tafel = document.createElement('div'),
+    zeile = document.createElement('p'),
+    balken = document.createElement('i');
+  tafel.className = 'gp-fu';
+  tafel.innerHTML = '<header><h2></h2></header><section class="gp-fu-karte"><div class="gp-fu-such" role="status"><i></i></div><div class="gp-fu-balken"></div></section><footer class="gp-fu-unten"><div class="gp-fu-schritt"></div></footer>'; // prettier-ignore
+  tafel.querySelector('h2').textContent = T('Ich sehe mich um');
+  zeile.textContent = T('Häuser, Gelände und Bäume werden geholt …');
+  tafel.querySelector('.gp-fu-such').append(zeile);
+  tafel.querySelector('.gp-fu-balken').append(balken);
+  tafel
+    .querySelector('.gp-fu-karte')
+    .append(knopf('gp-fu-link', T('Abbrechen und selbst setzen'), () => stopp.abort()));
+  tafel.querySelector('.gp-fu-schritt').append(knopf('gp-fu-k voll gp-fu-weiter', PASST, () => los(stand)));
+  el.replaceChildren(tafel);
+
+  // ---------------- what was found, on the photo ----------------
+  function zeige(p) {
+    stand = p;
+    if (F) return F.dazu(p);
+    if (o.zeichnet) o.zeichnet();
+    F = FUNDE.baue(el, karte, p, {
+      foto,
+      weiter: PASST,
+      fertig: los,
+      fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
+    });
+  }
+  // what is missing, in one sentence: the service's own, or of several only what they would have brought
+  const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore
+  function fehlt(r) {
+    const H = r.hinweise || [],
+      W = BRINGT.filter(([m]) => H.some(s => m.test(s))).map(q => T(q[1]));
+    return W.length < 2 ? H[0] || '' : T('Gerade nicht vollständig zu bekommen: {was}. Du kannst trotzdem weitermachen.', { was: W.join(', ') }); // prettier-ignore
+  }
+  if ((paket.bestand || []).length || (paket.umgebung && (paket.umgebung.haeuser || []).length)) zeige(paket);
+  else {
+    const alles = DATEN.hole(
+      { ort: paket.ort, grenze: paket.grenze },
+      {
+        radius: 120,
+        abbruch: stopp.signal,
+        meldung(text, anteil) {
+          if (F || aus) return;
+          balken.style.width = Math.round(anteil * 100) + '%';
+          if (text) zeile.textContent = text;
+        },
+        zwischen(r) {
+          if (aus) return;
+          zeige(mit(r));
+          rest = alles;
+          F.notiz([fehlt(r), T('Bäume, Hecken und Zäune aus OpenStreetMap kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
+        },
+      }
+    )
+      .then(r => {
+        if (aus || geht) return;
+        zeige(mit(r));
+        F.notiz(fehlt(r));
+      })
+      .catch(e => {
+        if (aus || geht) return;
+        if (!F) zeige(paket);
+        F.notiz(e && e.art === 'abbruch' ? '' : T('Häuser und Gelände ließen sich nicht holen. Du kannst trotzdem weitermachen.')); // prettier-ignore
+      })
+      .finally(() => (rest = null));
+  }
+
+  return {
+    paket: () => (F ? F.paket() : stand),
+    get funde() {
+      return F;
+    },
+    weg() {
+      aus = true;
+      stopp.abort();
+      if (F) F.weg();
+      else el.replaceChildren();
+    },
+  };
+}
+export const WEITER = { funde, hinein };

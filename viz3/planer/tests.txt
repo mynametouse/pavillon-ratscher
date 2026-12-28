@@ -1,4 +1,38 @@
 # Browser-Tests des allgemeinen Gartenplaners: ein Name je Zeile (viz3/test/<name>.py, Teile nach einem Doppelpunkt), sie laufen bei jedem Push auf planer/haupt.
 # Auf planer/<thema> läuft stattdessen viz3/extra/planer-<thema>/tests.txt, wenn es die Datei gibt. Eine Zeile „#website“ holt vorher Bilder und Modelle der Website (langsamer).
-planer_start
+# Auf GitHub teilen sich sechs Rechner die Liste reihum (Zeile 1, 7, 13 … der erste): Langes gleichmäßig verteilen.
+#website
+planer_3d:eben
+planer_ferne:beispiel
+planer_fotos
+planer_pruefer
+planer_klima_3d
+planer_bau3d
+planer_3d:l-form
+planer_tempo
+planer_weg:spaet
+planer_klima_pflanzen
+planer_weg:beispiel
 planer_paket
+planer_klima
+planer_weg:eigen
+planer_start
+planer_ferne:ohne
+planer_3d:hang
+planer_formen
+planer_englisch_3d:weg
+planer_worte
+planer_karte_3d:anders,gross
+planer_teilen_3d
+planer_karte_3d:foto
+planer_entwuerfe
+planer_karte
+planer_karte_3d:ohne,haus
+planer_ferne:echt
+planer_teilen
+planer_englisch
+planer_baeume
+planer_daten
+planer_vorschlaege:regal,fenster
+planer_vorschlaege:wunsch
+entwurf_fenster

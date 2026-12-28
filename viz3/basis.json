@@ -1,0 +1,29 @@
+{
+  "wozu": "docs/BASIS.md, Regel 5: Was unter viz3/src/grund/ liegt, hängt an einem Ort oder gehört zur Basis, die beide Seiten benutzen. Geprüft von tools/check/basis.mjs. beide: true, sobald auch Falkos Seite es lädt.",
+  "ort": {
+    "ablage/": "die Gärten dieses Browsers, teilen als Datei oder Link",
+    "baeume/": "Bäume und Hecken im Luftbild finden",
+    "daten/": "amtliche Karten, Häuser und Höhen holen",
+    "entwuerfe/": "die fertigen Gärten auf einem Paket",
+    "entwurf_ein.js": "der Entwurfs-Motor (viz3/src/entwurf/) auf einem Paket",
+    "ersatz/": "steht für das ein, was nur Ratscher hat",
+    "ferne/": "das Land bis zum Horizont aus offenen Karten",
+    "grund_geo.js": "Grad und Meter",
+    "grund_ideen.js": "das Paket, wie der Generator ein Grundstück liest",
+    "grund_ort.js": "das Paket, wie das 3D-Programm ein Grundstück liest",
+    "grund_schema.js": "das Paket",
+    "grund_text.js": "die Sätze des Planers",
+    "karte/": "Ort suchen, Grenze ziehen",
+    "lazy/": "die Ferne neben der Seite",
+    "pruefer/": "der erste Blick auf einen neuen Garten",
+    "welt/": "das Paket im 3D-Garten"
+  },
+  "basis": {
+    "bau/": { "was": "Häuser mit Fenstern, Dächern und Gauben, Hecken, Zäune, Mauern, Böden", "beide": false },
+    "formen/": { "was": "Boden formen, Stützmauern, Stufen", "beide": false },
+    "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
+    "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
+    "sprache/": { "was": "die zweite Sprache", "beide": false },
+    "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": false }
+  }
+}

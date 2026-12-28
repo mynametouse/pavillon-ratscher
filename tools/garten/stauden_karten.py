@@ -22,7 +22,11 @@ TAG = {'narzisse': 98, 'baerlauch': 126, 'schnittlauch': 156, 'walderdbeere': 16
        # v27-arten: the forest garden's plants
        'giersch': 184, 'kuemmel': 148, 'suessdolde': 146, 'maedesuess': 196, 'guter-heinrich': 160, 'sauerampfer': 156, 'pastinake': 210, 'pimpinelle': 162, 'knoblauchsrauke': 130, 'taubnessel': 140,
        'brennnessel': 196, 'gundermann': 122, 'lungenkraut': 102, 'schluesselblume': 108, 'etagenzwiebel': 200, 'winterheckenzwiebel': 172, 'topinambur': 258, 'meerrettich': 180, 'dicke-bohne': 152,
-       'zaunwicke': 176, 'feuerbohne': 214, 'taglilie': 196, 'fetthenne': 250, 'funkie': 206, 'rotklee': 180, 'straussenfarn': 180, 'suesslupine': 170, 'ewiger-kohl': 200}
+       'zaunwicke': 176, 'feuerbohne': 214, 'taglilie': 196, 'fetthenne': 250, 'funkie': 206, 'rotklee': 180, 'straussenfarn': 180, 'suesslupine': 170, 'ewiger-kohl': 200,
+       # V54: the plants found for the general planner (grund/klima/arten_neu.js)
+       'beetrose': 178, 'rittersporn': 176, 'storchschnabel': 200, 'frauenmantel': 176, 'katzenminze': 166, 'steppensalbei': 164, 'herbstaster': 258, 'astilbe': 198, 'pfingstrose': 156,
+       'bergenie': 116, 'herbstanemone': 222, 'margerite': 172, 'sonnenhut-gelb': 238, 'christrose': 40, 'chinaschilf': 262, 'lampenputzergras': 246, 'tulpe': 122, 'krokus': 80,
+       'gurke': 216, 'paprika': 240, 'radieschen': 180, 'kohlrabi': 200, 'rote-bete': 200, 'spinat': 160, 'basilikum': 214, 'oregano': 214, 'fargesia': 190}
 EL, FOV = 27.0, 30.0
 
 
@@ -31,8 +35,10 @@ def modelle():
     s = open(os.path.join(ROOT, 'viz3/src/gplan/gplan_3d.js'), encoding='utf8').read()
     t = s[s.index('const KARTE = {'):]
     paare = re.findall(r"^\s*'?([a-z0-9-]+)'?: '([a-z_]+)',", t[:t.index('};')], re.M)
-    js = ("const { GBSTAUDEBAU: S } = await import('%s/viz3/src/gbau/gb_staude_bau.js'); const P = %s, O = {}; for (const [i, a] of P) { const k = S.kennt(a); if (k) O[i] = [k, ...S.ARTEN[k].rahmen]; } "
-          "console.log(JSON.stringify(O));") % (ROOT, json.dumps(paare))
+    # (V54: … and those of grund/klima/arten_neu.js, which name their model themselves – as gplan_3d.js takes them)
+    js = ("const { GBSTAUDEBAU: S } = await import('%s/viz3/src/gbau/gb_staude_bau.js'), { ARTENNEU: N } = await import('%s/viz3/src/grund/klima/arten_neu.js'); const P = %s, O = {}; "
+          "for (const a of N.arten) if (/^(staude|gras|zwiebel)$/.test(a.darstellung.typ) && !P.some(q => q[0] === a.id)) P.push([a.id, N.mehr[a.id].modell]); for (const [i, a] of P) { const k = S.kennt(a); if (k) O[i] = [k, ...S.ARTEN[k].rahmen]; } "
+          "console.log(JSON.stringify(O));") % (ROOT, ROOT, json.dumps(paare))
     r = subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', js], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 

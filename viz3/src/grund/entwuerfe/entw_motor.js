@@ -1,0 +1,141 @@
+// ===================== planer: the design engine on a real property (ENTWMOTOR, pure) =====================
+// Between the engine (viz3/src/entwurf/, docs/features/entwurf.md) and the program, the same on the page (grund/entwurf_ein.js) and in the worker beside it (lazy/entwurf.js, by
+// planer/naht_entwurf.py): the law of the state, the climate and the soil of the place go in, a garden the program can lay comes out.
+//   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
+//   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
+//   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
+//   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
+//     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids, the best first }), then zeig({ preise: { id: € } }) one by one
+//     atem(): a pause after each step; false: stop
+import { ENTBILD } from '../../entwurf/entwurf_bild.js';
+import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
+import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
+import { ENTWURF } from '../../entwurf/entwurf.js';
+import { GBBAU } from '../../gbau/gb_bau.js';
+import { GBIDEEN } from '../../gbau/gb_ideen.js';
+import { GBKAT } from '../../gbau/gb_katalog.js';
+import { GBLASTHILF } from '../../gbau/gb_last_hilf.js';
+import { GBLISTE } from '../../gbau/gb_liste.js';
+import { GBSZENEN } from '../../gbau/gb_szenen.js';
+import { FORMENREIN } from '../formen/formen_rein.js';
+import { ERDE } from '../formen/formen_typen.js';
+import { RECHT } from '../klima/recht.js';
+import { STANDORT } from '../klima/standort.js';
+import { ENTWHANG } from './entw_hang.js';
+import { ENTWLAGE } from './entw_lage.js';
+export const ENTWMOTOR = (() => {
+  function haken(site, db) {
+    const art = id => (db && db.byId.get(id)) || null,
+      // (the plant adviser of the garden counts with one distance for each kind, however high it is drawn)
+      recht = db && ENTWLAGE.recht(db, site.land),
+      berater = (recht && recht.legal) || new Map();
+    return {
+      // how far from the border: the state's law for the plant's own kind (a hedge: from its side, where the law measures there), a careful rule where it says nothing
+      abstand(hoehe, was, id, breit) {
+        const p = art(id),
+          q =
+            was === 'hecke'
+              ? RECHT.hecke(site.land, hoehe)
+              : p
+                ? RECHT.abstand(site.land, p.nachbarrecht, { hoehe })
+                : null,
+          g = p && berater.get(p.nachbarrecht);
+        return q
+          ? Math.max(q.m + (q.seite ? (breit || 0) / 2 : 0), (g && g.abstand_m) || 0)
+          : ENTPFLANZ.abstandAllgemein(hoehe);
+      },
+      // hours of sun it asks for, as the engine counts them (some fourteen in May): the plant adviser wants half the day for what needs full sun, a fifth for all that bears no deep shade
+      licht(id) {
+        const l = (art(id) || {}).licht || [];
+        return !l.length || l.includes('schatten') ? 0 : l.length === 1 && l[0] === 'sonne' ? 8 : 3.5;
+      },
+      // the plant adviser itself looks at a planting
+      nachsehen: P =>
+        recht
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, {}).filter(w => !w.ok && w.art === 'pflanze' && w.k !== 'befruchter').map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          : [],
+      // does it suit climate and soil?
+      darf(id) {
+        const p = art(id),
+          u = p && STANDORT.urteil(p);
+        return !u || u.passt !== 'nein';
+      },
+    };
+  }
+  // level ground knows what it moves and which walls it needs: measured as in the draft (grund/formen/formen_boden.js), so its price is the right one from the start
+  function erde(E, site) {
+    if (!E.length) return E;
+    const K = FORMENREIN.aus(
+      E.map((it, i) => ({ ...it, id: i + 1, o: GBKAT.opts(it.typ, it.o) || it.o })),
+      ENTWLAGE.hoehe(site),
+      { bleibt: site.buildings.map(b => b.foot) }
+    );
+    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it)));
+    return E;
+  }
+  // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
+  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/,
+    FEST = new Map(); // kind and measures → what it lacks as it is
+  function fest(it) {
+    if (!HUETTE.test(it.typ)) return it;
+    const o = GBKAT.opts(it.typ, it.o) || it.o,
+      k = JSON.stringify([it.typ, it.o]);
+    if (!FEST.has(k)) {
+      const P = GBLASTHILF.plan(it.typ, o);
+      FEST.set(k, (P && P.patch && P.patch.stark) || null);
+    }
+    const stark = FEST.get(k);
+    return stark ? { ...it, o: { ...it.o, stark: { ...(it.o.stark || {}), ...stark } } } : it;
+  }
+  // the ready-made corners with all that belongs to them; level ground where the plot falls (it comes before what stands on it)
+  function idee(D, site) {
+    const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
+      eben = erde(ENTWHANG.ebenen(I.items, site, GBIDEEN.bau), site);
+    return { ...I, eben, items: [...eben, ...I.items.map(fest)] };
+  }
+  function karte(D, site) {
+    const I = idee(D, site),
+      z = D.guete.zahlen;
+    return {
+      id: D.K.id,
+      name: I.name,
+      satz: D.text.idee,
+      warum: D.eignungSatz,
+      m2: Math.round(z.offen),
+      wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),
+      stunden: z.stundenWoche,
+      punkte: D.guete.punkte,
+      bild: ENTBILD.plan(D, { b: 300, namen: false, umfeld: 1.2, fragment: 'r-' + D.K.id }),
+      idee: I,
+    };
+  }
+  async function lauf(site, { antworten, info, db } = {}, zeig, atem = async () => true) {
+    const g = ENTWURF.alle(ENTWURF.lies(site, info || {}), antworten || {}, haken(site, db)),
+      DA = new Map(), // design → its card is out
+      KARTEN = new Map();
+    let reihe = null;
+    while (!reihe) {
+      if ((await atem()) === false) return false;
+      const s = g.next(),
+        L = s.done ? s.value : s.value.D;
+      if (!L) continue;
+      const neu = L.filter(D => DA.get(D.K.id) !== D);
+      for (const D of neu) DA.set(D.K.id, D);
+      const karten = neu.map(D => karte(D, site));
+      for (const k of karten) KARTEN.set(k.id, k);
+      if (s.done) zeig({ karten, rest: 0, reihe: (reihe = L.map(D => D.K.id)) });
+      else if (karten.length) zeig({ karten, rest: s.value.rest });
+    }
+    // what they cost: each thing has to be built for that (a second or two for a garden), so it comes when all plans are there
+    for (const id of reihe) {
+      let eur = 0;
+      for (const it of KARTEN.get(id).idee.items) {
+        if ((await atem()) === false) return false;
+        eur += GBLISTE.summe(GBBAU.build(it.typ, it.o)).alles;
+      }
+      zeig({ preise: { [id]: Math.round(eur) } });
+    }
+    return true;
+  }
+  return { haken, idee, karte, lauf };
+})();

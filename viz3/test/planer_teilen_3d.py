@@ -1,0 +1,35 @@
+# the general garden planner: a garden planned in 3D, sent as a link, opened by a friend in another browser – the whole way (src/grund/ablage/teilen_fenster.js, planer/laden.js).
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_teilen_3d          (needs the website's pictures and models: tests.txt, #website)
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+from planer_bild import bild as foto
+port = sys.argv[1]
+OUT = lib.out('planer_teilen_3d'); ck = lib.Checks('planer_teilen_3d'); errs = []
+def bild(pg, name): foto(pg, OUT, name)
+def seite(b, **kw):
+    pg = b.new_context(viewport={'width': 1280, 'height': 631}, **kw).new_page()
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); return pg
+def drin(pg):
+    pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.wait_for_function('window.PAV_LOADED', timeout=60000)
+    pg.goto(pg.url + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=60000); pg.wait_for_timeout(1200)
+
+with lib.browser() as b:
+    pg = seite(b, permissions=['clipboard-read', 'clipboard-write']); pg.goto(f'http://localhost:{port}/planer/'); pg.click('.gp-beispiel[data-b=hang] .gp-auf', timeout=20000); drin(pg)
+    pg.evaluate("(() => { const [x, y] = SITE.start.pos; GBAU.add('gartenbank', x, y, 0); })()"); pg.wait_for_timeout(700)
+    pg.click('[data-entw=A]'); pg.click('[data-akt=teilen]'); pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])'); pg.wait_for_timeout(300); bild(pg, '1-teilen')
+    ck('„Garten teilen“ opens the window with link and file over the garden', 'Garten am Hang' in pg.inner_text('dialog[open]') and pg.locator('dialog[open] .gp-knopf').count() == 2, pg.inner_text('dialog[open]'))
+    pg.click('dialog[open] [data-tu=link]'); pg.wait_for_selector('.gp-meldung'); bild(pg, '2-kopiert'); link = pg.evaluate('navigator.clipboard.readText()')
+    ck('the link leads to the first page of the planner', link.startswith(f'http://localhost:{port}/planer/#garten=1.') and len(link) < 2500, f'{len(link)} {link[:70]}')
+    ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0"), pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-'))"))
+    pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); ck('who opens his own link has this garden already', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')); pg.context.close()
+
+    pg = seite(b); pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); pg.keyboard.press('Enter'); drin(pg); bild(pg, '3-beim-freund')
+    ck('the friend stands in the same garden, the bench is there', pg.evaluate("GRUNDSTUECK.name") == 'Garten am Hang' and pg.evaluate("GBAU.state.items.map(i => i.typ).join()") == 'gartenbank', pg.evaluate('JSON.stringify(GBAU.state.items)')[:300])
+    pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-blatt', timeout=20000); ck('… and it lies among his gardens', pg.locator('.gp-blatt').count() == 1)
+    KARTE = "(() => { const i = document.querySelector('.gp-blatt .gp-plan img'); return i ? decodeURIComponent(i.src) : ''; })()"
+    try: pg.wait_for_function(KARTE + ".includes('neu-ding')", timeout=10000)
+    except Exception: pass
+    bild(pg, '4-seine-gaerten'); ck('… its card shows what is planned: the bench', 'neu-ding' in pg.evaluate(KARTE), pg.evaluate(KARTE)[:200])
+    ck('nothing of the other garden in his store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0")); pg.context.close()
+    ck.errors(errs); ck.done()

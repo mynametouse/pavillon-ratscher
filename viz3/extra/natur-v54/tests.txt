@@ -1,0 +1,17 @@
+# natur-v54: der allgemeine Gartenplaner startet aus dem Hauptmenü (Kachel, Menü ☰, „Was ist neu?“); sechzig Pflanzen mehr in der Bibliothek, acht davon mit einem neuen Modell.
+# Neu: natur_v54. Dazu, was dieselben Teile benutzt: Startseite und Menü, die Stauden nah und fern, Bibliothek, Jahre, Ernte, die geplanten Pflanzen, „Abend“ in der Werkstatt
+natur_v54
+modus
+natur_menue
+v27_menue
+natur_stauden:beet,alt,jahr
+natur_stauden:arten
+natur_jahre
+natur_ernte
+garten_rahmen
+garten_bilder
+garten_bestand
+gartenbau
+gartenplaner
+natur_ordnung
+natur_werklicht

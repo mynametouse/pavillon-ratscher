@@ -1,0 +1,16 @@
+/* the general planner: what of the menu belongs to the other garden, its village and its vehicles stays out of sight (viz3/planer/naht.py, SEITE) */
+.top .tabs, #mmodus, #tutbtn, #tutbtn2, #reportbtn, #kibtn, #mirbtn, #navmapbtn, #schbtn, #questbtn, #invbtn { display: none !important }
+#menu [data-go="orte"], #menu [data-go="erleben"], #menu [data-go="gestalten"], #menu .mrow:has(#figseg), #fignote, #menu .mchips:has([data-vreset]) { display: none !important }
+#menu a.mresume { display: block; margin-top: 8px; text-align: center; text-decoration: none; background: none; color: inherit; border: 1px solid currentColor }
+</style>
+
+<header class="top">
+  <div><h1>Gartenplaner</h1><div class="sub" id="gp-name"></div></div>
+  <nav class="tabs" role="tablist" aria-label="Ansichten">
+    <button role="tab" id="tab-3d" aria-selected="true" aria-controls="p-3d">3D-Modell</button>
+    <button role="tab" id="tab-pano" aria-selected="false" aria-controls="p-pano">360°</button>
+    <button role="tab" id="tab-bilder" aria-selected="false" aria-controls="p-bilder">Bilder</button>
+    <button role="tab" id="tab-film" aria-selected="false" aria-controls="p-film">Raumführung</button>
+  </nav>
+</header>
+<main>

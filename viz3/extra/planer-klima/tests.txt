@@ -1,0 +1,5 @@
+# Browser-Tests von Paket D (klima): laufen bei jedem Push auf planer/klima
+#website
+planer_klima
+planer_klima_3d
+planer_klima_pflanzen

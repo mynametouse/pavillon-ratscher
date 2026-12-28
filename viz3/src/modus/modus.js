@@ -24,6 +24,7 @@ import { go } from '../game/player.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
 import { MODGARTEN } from './modus_garten.js';
+import { MODGREIN } from './modus_garten_rein.js';
 import { GGEINFILM } from '../gg/gg_einf_film.js'; // natur-einfuehrung
 
 export const MODUS = (() => {
@@ -127,6 +128,18 @@ export const MODUS = (() => {
     },
   ];
   const BY = Object.fromEntries(MODES.map(m => [m.id, m]));
+  // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte, also vom Hauptmenü starten können möchte“): a page of its own
+  // beside this one, so a link and no mode. The general planner is built from this program too (it sets PAV_RAUM): there is no link to itself in it.
+  const PLANER = W.PAV_RAUM
+    ? null
+    : {
+        id: 'planer',
+        name: 'Anderen Garten planen',
+        text: 'Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.',
+        note: 'eigene Seite',
+        big: true,
+        href: MODGREIN.planer(location),
+      };
   // the modes are chosen here, no longer among the scenes of „Erleben“
   const SCEN_OUT = [
     'grenzland',
@@ -261,7 +274,11 @@ export const MODUS = (() => {
       bar.id = 'mmodus';
       bar.className = 'mmodus';
       bar.innerHTML =
-        '<span class="mm-l">Modus</span><b></b><button type="button" class="mm-b" title="Zur Auswahl der Modi – der jetzige wird beendet, sobald du einen anderen wählst">Modus wechseln</button>';
+        '<span class="mm-l">Modus</span><b></b>' +
+        (PLANER
+          ? `<a class="mm-b" href="${esc(PLANER.href)}" title="${esc(PLANER.text)} Euer Garten hier bleibt gespeichert.">${esc(PLANER.name)}</a>`
+          : '') +
+        '<button type="button" class="mm-b" title="Zur Auswahl der Modi – der jetzige wird beendet, sobald du einen anderen wählst">Modus wechseln</button>';
       pg.insertBefore(bar, pg.firstChild);
       bar.querySelector('button').addEventListener('click', () => {
         HUD.setMenu(false);
@@ -283,10 +300,12 @@ export const MODUS = (() => {
       now = U.ingame && U.cur === m.id;
     return (
       `<div class="md-tile${m.big ? ' big' : ''}${q ? ' wait' : ''}" data-m="${m.id}">` +
-      `<button type="button" class="md-go" data-go="${m.id}" aria-describedby="md-t-${m.id}">` +
+      (m.href
+        ? `<a class="md-go" href="${esc(m.href)}" aria-describedby="md-t-${m.id}">`
+        : `<button type="button" class="md-go" data-go="${m.id}" aria-describedby="md-t-${m.id}">`) +
       `<span class="md-pic" style="--pic:url('modus/${m.id}.jpg')"></span>` +
       `<span class="md-txt"><b>${esc(m.name)}</b>${m.sub ? `<i>${esc(m.sub)}</i>` : ''}<small id="md-t-${m.id}">${esc(m.text)}</small>` +
-      `${m.note ? `<em>${esc(m.note)}</em>` : ''}${q ? '<em class="md-q">startet, sobald geladen</em>' : now ? '<em class="md-q">läuft gerade</em>' : ''}</span></button>` +
+      `${m.note ? `<em>${esc(m.note)}</em>` : ''}${q ? '<em class="md-q">startet, sobald geladen</em>' : now ? '<em class="md-q">läuft gerade</em>' : ''}</span></${m.href ? 'a' : 'button'}>` +
       (m.alt ? `<button type="button" class="md-alt" data-go="${m.id}" data-how="alt">${esc(m.alt[1])}</button>` : '') +
       '</div>'
     );
@@ -317,8 +336,9 @@ export const MODUS = (() => {
       h += `<div class="md-neuzeile">${kino}<p class="md-new">Neu hier? Sieh dir erst den Film an, dann <b>Garten planen</b>: Der Garten von heute steht schon da, du stellst dazu, was dir gefällt. Nur umsehen: <b>Offene Welt</b>.</p></div>`;
     else h += kino;
     h +=
-      '<div class="md-grid">' +
+      `<div class="md-grid${PLANER ? ' vier' : ''}">` +
       MODES.filter(m => m.big)
+        .flatMap(m => (m.id === 'garten' && PLANER ? [m, PLANER] : [m]))
         .map(tile)
         .join('') +
       '</div>';
@@ -453,6 +473,7 @@ export const MODUS = (() => {
 
   return {
     MODES,
+    PLANER,
     start,
     open: () => openPicker(true),
     close,

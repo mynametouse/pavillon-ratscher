@@ -3,11 +3,12 @@
 // shares out the whole plot, so everything here works on cells: every cell belongs to something in the end, whatever outline the plot has.
 //   ENTRASTER.baue(P, O, V, q)   P the border, O the origin (the garden door), V the unit vector out of the house into the garden, q the width of a cell in metres
 //     → R { q, nu, nv, n, U, V, lok(x, y) → [u, v], welt(u, v) → [x, y], ort(k) → [u, v] of a cell's middle, zelle(u, v) → k | −1 }      u to the right, v away from the house
-//     R.maske(P)        the cells whose middle lies in the outline P          R.linie(L, b)   the cells within b / 2 of the line L
+//     R.maske(P)        the cells whose middle lies in the outline P          R.linie(L, b)   the cells within b / 2 of the line L (…, true): its ends are blunt, as those of a way are
 //     R.weite(m)        metres from every cell to the nearest cell of m       R.teile(m)      { nr, m2 } the connected pieces of m
 //     R.summe(m)        (i0, i1, j0, j1) → how many cells of m lie in that box (a table, so it costs nothing)
 //     R.umriss(m, o)    the outlines of m: [{ P: [[x, y, 1?] …], loecher }], corners straight, edges pulled onto o.kanten [[a, b] …] and o.kreise [[x, y, r] …]
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTRASTER = (() => {
   const { drin } = GBFORM,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -72,7 +73,7 @@ export const ENTRASTER = (() => {
         for (let i = i0; i <= i1; i++) if (drin(A, u0 + (i + 0.5) * q, v0 + (j + 0.5) * q)) m[j * nu + i] = 1;
       return m;
     }
-    function linie(L, b) {
+    function linie(L, b, stumpf) {
       const A = L.map(p => lok(p[0], p[1])),
         m = new Uint8Array(n),
         r = b / 2;
@@ -84,7 +85,16 @@ export const ENTRASTER = (() => {
           j0 = Math.max(0, Math.floor((Math.min(a[1], c[1]) - r - v0) / q)),
           j1 = Math.min(nv - 1, Math.ceil((Math.max(a[1], c[1]) + r - v0) / q));
         for (let j = j0; j <= j1; j++)
-          for (let i = i0; i <= i1; i++) if (segD(u0 + (i + 0.5) * q, v0 + (j + 0.5) * q, a, c) <= r) m[j * nu + i] = 1;
+          for (let i = i0; i <= i1; i++) {
+            const x = u0 + (i + 0.5) * q,
+              y = v0 + (j + 0.5) * q;
+            if (segD(x, y, a, c) > r) continue;
+            if (stumpf) {
+              const t = (x - a[0]) * (c[0] - a[0]) + (y - a[1]) * (c[1] - a[1]);
+              if ((s === 1 && t < 0) || (s === A.length - 1 && t > (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2)) continue;
+            }
+            m[j * nu + i] = 1;
+          }
       }
       return m;
     }
@@ -199,7 +209,7 @@ export const ENTRASTER = (() => {
         S = schleifen(m)
           .map(L => L.map(p => [u0 + p[0] * q, v0 + p[1] * q]))
           .map(L => ({ L, a: gerichtet(L) }));
-      const fein = L => ecken(ziehen(vereinfache(L, tol), K, C, o.fang ?? 1.5 * q), C, o.ecke ?? 27);
+      const fein = L => ENTSCHNITT.einfach(ecken(ziehen(vereinfache(L, tol), K, C, o.fang ?? 1.5 * q), C, o.ecke ?? 27)); // prettier-ignore
       const aussen = S.filter(s => s.a > 0).map(s => ({ P: fein(s.L), roh: s.L, loecher: [] }));
       for (const s of S.filter(t => t.a < 0)) {
         const h = aussen.find(t => drin(t.roh, s.L[0][0] + 1e-3, s.L[0][1] + 1e-3));

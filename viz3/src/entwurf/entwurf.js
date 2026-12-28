@@ -5,6 +5,9 @@
 //   ENTWURF.liste(L, antworten)                    the ideas for this plot, the best first: [{ K, wert, warum }]
 //   ENTWURF.zeichne(L, K, antworten, o)            D, the finished design of one idea        o: { versuche: how many drawings to choose from (6), abstand, saat }
 //   ENTWURF.schritte(L, K, antworten, o)           the same as a generator with a pause after every drawing; its return value is D        o.saat: 0, 1, 2 … another version
+//   ENTWURF.alle(L, antworten, o)                  all the gardens as a generator: every idea drawn once, then the weaker ones better; yields { sagt: [sentence, values], D?, rest? } after
+//                                                  every drawing (D: those that are there by now, when one was added or bettered); its return value is the choice, the best first
+//                                                  o.nur: the id of an idea, only this one, drawn as it is among all of them
 //   ENTWURF.vorschlaege(site, { antworten, info, anzahl, abstand })   the designs, the best first (calculates some seconds: in a worker, or with schrittweise)
 //   ENTWURF.schrittweise(site, o)                  the same as a generator: yields every design as soon as it is there
 //   ENTWURF.mitEcke(D, id, ort)                    the same garden with a ready-made corner in it (ort [x, y], or where it fits best), or null; D.ecke says where it is
@@ -96,6 +99,41 @@ export const ENTWURF = (() => {
     best.wunsch = { antworten, o };
     return best;
   }
+  function* alle(L, antworten = {}, o = {}) {
+    const A = liste(L, antworten).filter(a => !o.nur || a.K.id === o.nur),
+      S = [];
+    let rest = A.length;
+    function* male(a, versuche, sagt) {
+      const g = schritte(L, a.K, antworten, { ...o, versuche });
+      for (;;) {
+        yield { sagt };
+        const s = g.next();
+        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum });
+      }
+    }
+    // first every idea once: all of them are there in a moment …
+    for (const [i, a] of A.entries()) {
+      const sagt = ['Zeichne Entwurf {i} von {n} …', { i: i + 1, n: A.length }],
+        D = yield* male(a, 1, sagt);
+      rest--;
+      if (D) S.push(D);
+      yield { sagt, D: S.slice(), rest };
+    }
+    // … then the weaker ones get more drawings to choose from
+    for (const [i, alt] of S.entries()) {
+      if (alt.guete.punkte > 92) continue;
+      const sagt = ['Suche eine bessere Fassung von „{name}“ …', { name: ENTWORTE.T(alt.K.name) }],
+        D = yield* male(
+          A.find(a => a.K === alt.K),
+          6,
+          sagt
+        );
+      if (!D || D.guete.punkte < alt.guete.punkte + 2) continue;
+      S[i] = D;
+      yield { sagt, D: S.slice(), rest };
+    }
+    return auswahl(S);
+  }
   function zeichne(L, K, antworten, o) {
     const g = schritte(L, K, antworten, o);
     for (;;) {
@@ -123,7 +161,7 @@ export const ENTWURF = (() => {
     for (const f of D.flaechen) {
       if (!f.grund || f.m2 < 1.5 || seen.has(f.name)) continue;
       seen.add(f.name);
-      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: f.grund });
+      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
     }
     const B = D.baeume || [];
     for (const b of B)
@@ -133,6 +171,8 @@ export const ENTWURF = (() => {
           namen = [...new Set(n.map(x => T(x.name)))].join(', ');
         warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
       }
+    if (D.abendbank)
+      warum.push({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }); // prettier-ignore
     const weg = D.L.rueckbau;
     if (weg) {
       const n = weg.wege,
@@ -166,5 +206,5 @@ export const ENTWURF = (() => {
     return gut.length > 3 ? gut : S;
   }
   const vorschlaege = (site, o = {}) => auswahl([...schrittweise(site, o)]);
-  return { lies: ENTLAGE.lies, liste, schritte, zeichne, schrittweise, vorschlaege, auswahl, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
+  return { lies: ENTLAGE.lies, liste, schritte, alle, zeichne, schrittweise, vorschlaege, auswahl, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
 })();

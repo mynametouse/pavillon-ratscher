@@ -9,12 +9,20 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 | Zweiter Sitzplatz | 2,8 bis 3,8 im Quadrat, klein 2,4 bis 3 | drei Viertel der Strecke bis zum Ende, Abendsonne, Bepflanzung im Rücken | gleich neben der Terrasse, im Blick der Nachbarn, an der Straße |
 | Küchengarten | 4,5 Prozent des Gartens, auf Wunsch 7; eng: Hochbeete ab 3 m² | mindestens sechs Stunden Sonne, nah an der Küche | unter Kronen, an nassen Stellen |
 | Arbeitshof (Schuppen, Kompost, Holz) | 3,6 × 2,8 bis 6 × 3,8 | Ecke mit der wenigsten Sonne, beim Gemüse, außerhalb des Blicks von der Terrasse | in der Hauptblickrichtung |
-| Spielplatz | 9 bis 21 m², eng ab 3,6 | von der Terrasse zu sehen, 5 bis 12 m entfernt, mittags nicht in der prallen Sonne | hinter dem Haus |
-| Teich | Durchmesser 3 bis 6,8, eng ab 2,4 | tiefste Stelle, frei von Kronen, von der Terrasse zu sehen, sechs bis neun Stunden Sonne | über dem Haus, im Laub, näher als 10 m an einem Bach, wo kleine Kinder spielen |
-| Feuerplatz | Durchmesser 3,4 bis 4,6 | mehr als 6 m vom Haus, 3 m von der Grenze, frei von Kronen | unter Bäumen |
+| Spielplatz | mit Schaukel 13 bis 22 m² und 4,5 m lang, sonst 9 bis 21, eng ab 3,6 nur der Sandkasten | von der Terrasse zu sehen, 5 bis 12 m entfernt, mittags nicht in der prallen Sonne | hinter dem Haus, näher als 5 m an offenem Wasser |
+| Teich | Durchmesser 3 bis 6,8, eng ab 2,4, gewünscht notfalls ein Miniteich ab 1,2 | tiefste Stelle, frei von Kronen, von der Terrasse zu sehen, sechs bis neun Stunden Sonne | über dem Haus, im Laub, näher als 10 m an einem Bach, wo kleine Kinder spielen |
+| Feuerplatz | Durchmesser 3,4 bis 4,6, gewünscht notfalls 2,8 | mehr als 6 m vom Haus, 3 m von der Grenze, frei von Kronen | unter Bäumen |
 | Häuschen | Laube 3,4 × 3,4, Sauna 3,4 × 3, Gewächshaus 3,6 × 2,6, Werkstatt 5 × 4 | → `bauten.md` | – |
 | Vorgarten | – | Weg zur Haustür, Räder und Tonnen am Tor, der Rest eine zusammenhängende Pflanzung oder Blumenrasen | – |
 | Seitenstreifen | ab 1 m | fester Durchgang, Holz, Regentonne, Schattenpflanzen; ab 5,5 m Breite ein Teil des Gartens | – |
+
+**Die Abendsonne gehört zu jedem Garten.** Hat weder die Terrasse noch der zweite Sitzplatz am Abend Sonne, kommt eine Bank dorthin, wo es am längsten hell ist: an den Rand von Rasen oder Wiese, die Bepflanzung im Rücken, nah an einem Weg.
+
+**Eine Terrasse kann kleiner sein, als sie gezeichnet ist:** Grenze, ein zweites Haus oder ein Weg von heute schneiden etwas ab. Möbel stehen nur auf dem, was übrig ist. Reicht es nicht für einen Tisch mit Stühlen ringsum, kommt ein kleiner für zwei an die Wand.
+
+**Sand und Schaukel** teilen sich einen Platz: der Sand an einem Ende, die Schaukel am anderen, ihr Balken in Längsrichtung. So schwingt niemand in den Sand. Vor und hinter der Schaukel bleiben zwei Meter frei von Weg, Pflaster, Wasser, Wand und Zaun. Fehlt dieser Platz, bleibt nur der Sand.
+
+**Ein Wunsch kommt lieber kleiner als gar nicht.** Geht es auch klein nicht, sagt der Entwurf, warum, und was stattdessen geht: „Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen.“ Ein Wunsch verschwindet nie ohne ein Wort, auch nicht der Teich bei kleinen Kindern.
 
 ## Wie viele Räume
 
