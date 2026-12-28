@@ -1,0 +1,53 @@
+# Eine Basis für beide Planer
+
+Gilt für beide Konten seit dem 28.12.2026. Falko, 9:18 Uhr:
+
+> „Grundsätzlich möchte ich auch Verbesserungen, die der allgemeine Gartenplaner entwickelt, zum Beispiel indem er, und das ist jetzt wirklich nur ein Beispiel, neue Baumsorten, neue Gebäudevarianten erstellt, vielleicht höherwertige Grafiken, neue menschliche Modelle, neue ästhetische Verbesserungen und so weiter. Die sollen auch im Privatgartenprojekt zur Verfügung stehen. Letztendlich sollen beide auf die gleiche Basis zugreifen, nur dass eben der allgemeine Gartenplaner noch mehr erweiterte Funktionen hat zur Nutzung des Gartenplaners außerhalb von Ratscha. Also wie gesagt, wenn die Bibliothek erweitert wird zum Beispiel, soll die allen zur Verfügung stehen. Oder auch Dinge, die jetzt im Ratscha-Garten geplant wurden und zwar noch nicht im allgemeinen Gartenplaner gebraucht werden, aber vielleicht in Zukunft gebraucht werden, zum Beispiel Werkstattplanung und ähnliches, dann soll das auch für den allgemeinen Gartenplaner später einfach zur Verfügung stehen.“
+
+## Die eine Frage
+
+**Hängt es an einem Ort?** Nein → es gehört in die Basis und steht auf beiden Seiten zur Verfügung. Ja → es bleibt bei der Seite, der der Ort gehört.
+
+| | Was | Wo | Wer ändert |
+|---|---|---|---|
+| **Basis** | Bibliothek (Dinge, Bauten, Pflanzen, Ecken, ganze Gärten), Boden formen, Berater, Recht, Klima, Kosten, Werkstatt und Räume planen, Stoffe, Licht, Gras und Bäume, Menschen, Tiere, Klänge, Werkzeuge, Tempo | `viz3/src` | beide |
+| **Ratscher** | Falkos Grundstück von heute, Dorf und Suhl, die Spiele, die Filme | `garden/`, `gbau/gb_bestand.js`, `world/`, `welt/` … | Ratscher-Chat |
+| **Jedes Grundstück** | Ort suchen, Grenze, Daten der Ämter, das Paket, das Land bis zum Horizont, Ablage und Teilen | `grund/karte`, `grund/daten`, `grund/welt`, `grund/ferne`, `grund/ablage` | Planer-Chat |
+
+## Regeln
+
+1. **Neues gleich in die Basis bauen.** Eine neue Baumsorte, eine Hüttenform, ein schönerer Stoff oder eine Figur kommt in den Katalog und die Module, die beide Seiten laden, nie nur in `grund/` und nie nur in den Bau einer Seite.
+2. **Ein Modul der Basis kennt keinen Ort.** Es liest weder `GRUNDSTUECK` noch Zahlen aus Ratscher. Grenze, Höhen, Bestand, Klima und Boden bekommt es als Werte übergeben, wie `gbau/gb_ideen.js` sein `site`.
+3. **Die Naht ist nur für Ortsfragen da.** Was `viz3/planer/naht*.py` am Programm schneller, schöner oder richtiger macht, wird eine echte Änderung in `viz3/src`. Wo sich dadurch für Ratscher etwas ändern würde, entscheidet ein Vorgabewert.
+4. **Takt.** Wer live war, bringt genau diesen geprüften Stand am selben Tag nach `src`. Der andere holt ihn vor seinem nächsten Livegang. So tut es Ratscher seit V52; für den Planer gilt es ab jetzt auch, mit `live-planer`.
+5. **Der Wächter.** `viz3/basis.json` sagt für jeden Ordner unter `viz3/src/grund/`, ob er am Ort hängt oder zur Basis gehört, und auf welcher Seite er schon läuft. `tools/check/basis.mjs` hält die Schnellprüfung an, wenn ein neuer Ordner dort fehlt.
+6. **Zuletzt sagt es dem anderen.** Eine Zeile in der Tabelle unten und eine in der Nachrichtendatei. Der andere baut es ein und trägt ein, seit wann.
+
+## Vom allgemeinen Planer in Falkos Garten
+
+In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bringen“ heißt: ohne Paket lauffähig, Nahtstellen als echte Änderung, geprüft auf `kern/planer`, dann `src`.
+
+| Was | Wo heute | In die Basis bringen | In Falkos Garten einhängen | Stand |
+|---|---|---|---|---|
+| 60 Pflanzen mehr | `grund/klima/arten_neu.js` | schon ohne Ort | Ratscher-Chat | V54, heute |
+| Schneller laden, weniger Ruckeln | `grund/tempo/`, `naht_tempo.py` | Planer-Chat | Ratscher-Chat | offen |
+| Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
+| Ganze Gärten nach Fragen | `entwurf/` | schon ohne Ort | Ratscher-Chat | offen |
+| Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |
+| Häuser mit echten Fenstern, Dächern und Gauben | `grund/bau/` | Planer-Chat | Ratscher-Chat | offen |
+| Klima, Boden und Recht jedes Landes | `grund/klima/` | Planer-Chat | später, Thüringen steckt schon drin | später |
+| Englisch, Garten als Link teilen | `grund/sprache/`, `grund/ablage/teilen*.js` | wenn Falko es braucht | | später |
+
+## Von Falkos Garten in den allgemeinen Planer
+
+Alles, was in `viz3/src` liegt, kommt beim nächsten Einmischen von selbst mit: Bibliothek, Berater, Pflege, Wetter, Genießen. Weggelassen (`RAUS` in `naht.py`) ist heute, was an Ratscher hängt, aber eines Tages gebraucht wird:
+
+| Was | Wo | Was dafür fehlt | Stand |
+|---|---|---|---|
+| Werkstatt planen, Fertigung, Filme von Arbeitsschritten | `werk/`, `fert/`, `gg/gg_werk*`, `gg/gg_fertigung*`, `gg/gg_fs_*` | der Platz der Werkstatt als Wert statt als Zahl von Ratscher | wenn der Planer sie braucht; der Ratscher-Chat macht sie dann ortsfrei |
+| Räume einrichten | `drinnen/`, `gg/gg_einrichten.js` | Grundriss als Wert | wie oben |
+| Menschen | `npc/` | im Planer steht dafür ein Ersatz | wie oben |
+| Einführung, Tutorial, Filme | `gg/gg_einf*` | Texte und Wege ohne Ratscher | wie oben |
+| Zusammen spielen | `netz/` | ein Raum je Garten | wie oben |
+
+Neues in diesen Ordnern baut der Ratscher-Chat ab jetzt so, dass der Ort ein Wert ist.

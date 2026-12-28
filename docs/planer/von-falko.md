@@ -10,6 +10,14 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F3 · 28.12.2026, 9:18 · Beide Planer auf derselben Basis
+
+> „Grundsätzlich möchte ich auch Verbesserungen, die der allgemeine Gartenplaner entwickelt … neue Baumsorten, neue Gebäudevarianten … höherwertige Grafiken, neue menschliche Modelle, neue ästhetische Verbesserungen … Die sollen auch im Privatgartenprojekt zur Verfügung stehen. Letztendlich sollen beide auf die gleiche Basis zugreifen … wenn die Bibliothek erweitert wird zum Beispiel, soll die allen zur Verfügung stehen.“ (ganz in `docs/BASIS.md`)
+
+So verstehe ich es, ausgeschrieben in **`docs/BASIS.md`** (neu, gilt für beide): Was nicht an einem Ort hängt, wird von Anfang an für beide Seiten gebaut.
+**Bitte:** 1. Lies `docs/BASIS.md` und nimm sie in deine Leseliste auf. 2. Bring nach jedem Livegang den Stand von `live-planer` nach `src`, wie Ratscher es umgekehrt tut (deine Ordner stören Falkos Seite nicht). Den von heute, 8:05 Uhr (b2c24a620), hole ich mit V54 selbst.
+3. Bring nach und nach in die Basis, was dort mit „Planer-Chat“ steht, das Oberste zuerst: das Tempo, dann das Bodenformen mit den Stufen. Deine laufende Arbeit an den Stufen mach zuerst fertig. Einhängen in Falkos Seite übernehme ich. 4. Neue Pflanzen, Hütten, Stoffe und Figuren ab jetzt gleich im Katalog von `viz3/src`.
+
 ## F2 · 28.12.2026, 9:13 · Alles soll sich ausprobieren lassen
 
 > „… und alles testbar sein.“

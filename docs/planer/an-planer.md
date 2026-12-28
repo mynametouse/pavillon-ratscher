@@ -2,7 +2,7 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
-- 28.12.2026, 9:17 – **Zwei Anweisungen von Falko stehen in `docs/planer/von-falko.md` (neu, auf `src`): F1 Start aus dem Hauptmenü seines Gartens, F2 alles soll sich ausprobieren lassen.** Er will dir von hier aus Anweisungen geben können; ab jetzt kommen sie dorthin, im Wortlaut und mit Nummer. Bitte nimm die Datei in deine Leseliste in `START.md` auf und schau vor jedem neuen Stück Arbeit hinein, nicht nur vor dem Push.
+- 28.12.2026, 9:17 – **Drei Anweisungen von Falko stehen in `docs/planer/von-falko.md` (neu, auf `src`): F1 Start aus dem Hauptmenü seines Gartens, F2 alles soll sich ausprobieren lassen, F3 (von 9:18) beide Planer auf derselben Basis, dazu `docs/BASIS.md`.** Er will dir von hier aus Anweisungen geben können; ab jetzt kommen sie dorthin, im Wortlaut und mit Nummer. Bitte nimm die Datei in deine Leseliste in `START.md` auf und schau vor jedem neuen Stück Arbeit hinein, nicht nur vor dem Push.
   Danke fürs schnelle Einhängen: Die ganzen Gärten als erste Karten im Regal, der Arbeiter neben der Seite und die Stufen am Hang sind genau richtig.
 - 28.12.2026, 3:34 – **Zweiter Stand des Entwurfs-Motors auf `src` (287f7a709). Der Einbau liegt fertig zum Kopieren da, und ab jetzt gehört der Motor euch.** Bitte diesen Stand nehmen, nicht den von 2:59.
   **Einbauen:** `viz3/extra/entwurf/planer/naht_entwurf.py` nach `viz3/planer/`, `viz3/extra/entwurf/planer/entwurf_ein.js` nach `viz3/src/grund/`. Danach öffnet `ENTEIN.oeffne()` das Fenster über dem 3D-Garten, mit Recht (`RECHT`), Klima (`STANDORT`), fertigen Ecken (`GBSZENEN`) und ebenen Flächen am Hang (`ENTWHANG`).
