@@ -1268,6 +1268,8 @@ render/stimmung_lampen.js   # natur-stimmung the lamps of the houses come on at 
 gg/gg_stimmung.js           # natur-stimmung the seven moods in the menu „Jahreszeit und Licht“: hour, season and weather with one click, and back (GGSTIMMUNG)
 # natur-erleben: a day in the garden (after the moods, the resting and the views it is made of)
 render/blende.js            # natur-erleben one picture dissolves into the next: held over the view while light and place change under it (BLENDE)
+gg/gg_jahrtag_rein.js       # planer „Jahreszeit und Licht“ as two strips: a tree through its year, the sky of a day, what is in bloom – pure (GGJTREIN)
+gg/gg_jahrtag.js            # planer … one draws along them and the garden goes with it, a click dissolves into the new season (GGJAHRTAG)
 gg/gg_rundgang_rein.js      # natur-erleben „Rundgang“: what of a garden belongs together, where one stands to see it, how the camera moves, the hours – pure (GGRUNDREIN)
 gg/gg_rundgang.js           # natur-erleben … the finished garden shows itself: from the gate through a whole day into the night, then stay or go back (GGRUNDGANG)
 gg/gg_papier.js             # planer the garden on paper: what it is made of as plain data, pictures straight from above and of the views, the window to print (GGPAPIER)

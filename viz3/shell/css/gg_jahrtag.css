@@ -1,0 +1,37 @@
+/* planer/schoenheit 8 (gg/gg_jahrtag.js): „Jahreszeit und Licht“ as two strips to draw along – a tree through its year, the sky from midnight to midnight */
+.gg-jt-t{display:flex;flex-direction:column;gap:7px;margin:0}
+.gg-jt-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gg-jt-kopf b{flex:none;font:700 17px/1.15 var(--f-display);font-variant-numeric:tabular-nums}
+.gg-jt-kopf span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1.3 var(--f-body);font-variant-numeric:tabular-nums;color:var(--muted)}
+.gg-jt-band{position:relative;height:42px}
+.gg-jt-band .gg-jt-bild{position:absolute;inset:0;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.gg-jt-bild svg{display:block;width:100%;height:100%}
+/* the strip is the browser's own slider without its groove: arrow keys, a click anywhere, a finger, all of that is there already */
+.gg-jt-band input{appearance:none;-webkit-appearance:none;position:absolute;inset:-4px 0;width:100%;height:calc(100% + 8px);margin:0;background:none;cursor:ew-resize;touch-action:none}
+.gg-jt-band input:focus{outline:none}
+.gg-jt-band input:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:12px}
+.gg-jt-band input::-webkit-slider-runnable-track{height:100%;background:none}
+.gg-jt-band input::-moz-range-track{height:100%;background:none}
+/* the day: a fine line through the picture. The hour: the sun on its way, at night the moon. (Both handles are 7 px wide, so that a day lies where its picture is: the sun is
+   drawn round hers.) */
+.gg-jt-jahr::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:50px;border:1.5px solid #23241f;border-radius:4px;background:#fff}
+.gg-jt-jahr::-moz-range-thumb{box-sizing:border-box;width:7px;height:50px;border:1.5px solid #23241f;border-radius:4px;background:#fff}
+.gg-jt-tag::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:7px;border:0;border-radius:50%;background:var(--sonne,#ffd94f);box-shadow:0 0 0 4.5px var(--sonne,#ffd94f),0 0 0 6.5px #fff,0 0 0 7.8px #23241f;transform:translateY(calc(var(--hoch,20px) + .5px))}
+.gg-jt-tag::-moz-range-thumb{width:7px;height:7px;border:0;border-radius:50%;background:var(--sonne,#ffd94f);box-shadow:0 0 0 4.5px var(--sonne,#ffd94f),0 0 0 6.5px #fff,0 0 0 7.8px #23241f;transform:translateY(calc(var(--hoch,20px) - 21px))}
+/* what a piece of the strip is called; a click goes to its best day or hour */
+.gg-jt-skala{display:grid;gap:3px}
+.gg-jt-skala>*{min-width:0;border-top:2px solid var(--line)}
+.gg-jt-skala button{appearance:none;border:0;border-top:2px solid var(--line);background:none;margin:0;padding:4px 0 3px;color:var(--muted);font:500 12.5px/1.2 var(--f-body);text-align:center;white-space:nowrap;cursor:pointer}
+.gg-jt-skala button:hover{color:var(--ink);border-color:var(--muted)}
+.gg-jt-skala button[aria-pressed="true"]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.gg-jt-skala button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:4px}
+.gg-jt .gg-stim-b i{height:34px}
+.gg-jt-fuss{display:flex;align-items:center;gap:7px}
+.gg-jt-fuss>span{flex:1}
+/* (Chrome and Safari set a handle to the top of its groove, Firefox to the middle) */
+/* while a hand is on a strip the window steps back: what one wants to see is the garden behind it */
+.gg-jt,.gg-jt>*{transition:opacity .14s,background-color .14s,box-shadow .14s}
+.gg-jt.zieht{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.gg-jt.zieht>:not(.hand){opacity:0}
+.gg-jt.zieht>.hand{background:var(--paper);border-radius:14px;box-shadow:0 0 0 10px var(--paper),0 6px 26px 8px rgba(0,0,0,.28)}
+@media (prefers-reduced-motion:reduce){.gg-jt,.gg-jt>*{transition:none}}

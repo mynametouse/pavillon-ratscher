@@ -1166,6 +1166,10 @@ export const GB3D = (() => {
   // areas lie on the ground: every vertex takes the ground's height at its own place, its height above the ground stays. Their
   // geometry is their own (not shared between two lawns) and is laid anew wherever they are put.
   function drape(L, eben) {
+    for (const _ of legt(L, eben));
+  }
+  // (planer/schoenheit 8: … with a pause to be had after every piece: saison())
+  function* legt(L, eben) {
     const t0 = performance.now(),
       r = L.r;
     // water lies level: on the highest ground under it (the lower bank would be built up – a dam of earth below hides the step)
@@ -1190,13 +1194,16 @@ export const GB3D = (() => {
     for (const e of L.own) {
       if (e.m.startsWith('teich_')) {
         GBTEICH3D.lege(L, e, toSite); // natur-flaechen: at its rim on the lawn, further in level
+        yield;
         continue;
       }
       if (
         /^(gruen|wiese|pflanze)$/.test(e.m) &&
         GBWIESE3D.lege(L, e, (x, y, z) => ground(...toSite(r, x, y)) - L.gz + (auf ? auf(x, y, z) : 0))
-      )
+      ) {
+        yield;
         continue; // natur-flaechen, natur-stauden: plant by plant
+      }
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');
@@ -1215,6 +1222,7 @@ export const GB3D = (() => {
       if (e.m === 'hg_haut') GBHUEGEL3D.lege(L, e, toSite); // natur-flaechen
       if (e.m.startsWith('weg_')) GBWEG3D.lege(L, e, toSite); // natur-wege: grain and tone belong to the place, not to the thing
       e.g.computeBoundingSphere();
+      yield;
     }
     S.drape = +(performance.now() - t0).toFixed(1);
   }
@@ -1372,7 +1380,7 @@ export const GB3D = (() => {
         any = true;
         break;
       }
-    if (!any) return;
+    if (!any || SAISON) return; // (saison() is at it)
     if (!GBKARTEN.bereit) GBKARTEN.lade();
     const w = GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-');
     if (w !== pflWas) GBKARTEN.jahreszeit(GBKARTEN.doy());
@@ -1383,6 +1391,81 @@ export const GB3D = (() => {
     const G = window.GBAU;
     if (G && G.state && Array.isArray(G.state.items)) sync(G.state.items);
   }, 'gbau/gb_3d:pflanzen');
+  // planer/schoenheit 8: another season without a stop. All beds of a garden built anew in one go hold the page up for a second; here those of the new week are made
+  // ready between the pictures, while the old ones stand, and then take their place. Who draws through the year (gg/gg_jahrtag.js) asks again and again: the beds follow
+  // as fast as they are made, the last wish counts. → a promise: true when they show the day of the clock, false when there was nothing to do (a week is a week: no other
+  // pictures) or when it is the way above that does it – the pictures are not loaded yet, or somebody holds the plants' day (gg/gg_jahre.js)
+  let SAISON = null;
+  const wochenstand = () => GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-');
+  function saison() {
+    const G = window.GBAU;
+    if (SAISON) return SAISON;
+    if (!pflWas || !GBKARTEN.bereit || GBKARTEN.gehalten !== null || wochenstand() === pflWas)
+      return Promise.resolve(false);
+    if (!G || !G.state || !Array.isArray(G.state.items) || NACH || hidden) return Promise.resolve(false);
+    let tag = null;
+    const bild = () =>
+      new Promise(r => {
+        requestAnimationFrame(() => r());
+        setTimeout(r, 80);
+      });
+    const lauf = async () => {
+      while (wochenstand() !== pflWas) {
+        // (from here on the plants' day is this one, however far the strip is drawn meanwhile)
+        GBKARTEN.halte((tag = GBKARTEN.doy()));
+        const neu = () => G.state.items.filter(it => LIVE.has(it.id) && keyOf(it) !== LIVE.get(it.id).key);
+        await vorbau(neu(), bild, false);
+        if (GBKARTEN.gehalten !== tag) return false;
+        let t0 = performance.now();
+        const luft = async () => {
+          if (performance.now() - t0 < HAEPPCHEN.ms(12)) return;
+          await bild();
+          t0 = performance.now();
+        };
+        // each is laid on the ground beside the one that stands, then the two change places
+        for (const it of NACH || hidden ? [] : neu()) {
+          const L = macht(it);
+          if (!L) continue;
+          pose(L, true);
+          if (L.own) for (const _ of legt(L)) await luft();
+          // (gone meanwhile, or another one: sync() below puts that right)
+          const da = LIVE.get(it.id);
+          if (!da || NACH || hidden || da.it.x !== it.x || da.it.y !== it.y || da.it.az !== it.az) {
+            weg(L);
+            continue;
+          }
+          const tausch = () => {
+            drop(it.id);
+            scene.add(L.group);
+            makeDoors(L);
+            bare(L, true);
+            LIVE.set(it.id, L);
+          };
+          if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(tausch);
+          else tausch();
+          if (window.GBBUENDEL) window.GBBUENDEL.steht(it.id);
+          markDirty();
+          await luft();
+        }
+        if (GBKARTEN.gehalten !== tag) return false;
+        pflWas = wochenstand();
+        GBKARTEN.jahreszeit(tag);
+        gestiegen = true;
+        window.GB3D.sync(G.state.items); // (through the wrappers: gb_oeffnung.js sets the doors)
+        vorbauWeg();
+        GBKARTEN.halte((tag = null));
+        await bild();
+      }
+      return true;
+    };
+    SAISON = lauf()
+      .catch(e => (console.warn('saison', e), false))
+      .finally(() => {
+        if (tag !== null && GBKARTEN.gehalten === tag) GBKARTEN.halte(null);
+        SAISON = null;
+      });
+    return SAISON;
+  }
   // ---------------- the buildings standing ----------------
   const LIVE = new Map(); // id → { it, key, B, group, doors: [keys], r }
   // garten-pflanzen: a thing with plants carries the week of the year (their pictures change with it) and whether the pictures are there
@@ -1693,8 +1776,8 @@ export const GB3D = (() => {
   // held the page up for two seconds. add() takes from here what fits to the letter (same type, same options); what is left over is given back.
   const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
     VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
-  // (pause(0 … 1): how far it is)
-  async function vorbau(items, pause) {
+  // (pause(0 … 1): how far it is; plan false: only what stands in the garden)
+  async function vorbau(items, pause, plan = true) {
     let t0 = performance.now(),
       t1 = t0,
       n = 0;
@@ -1744,7 +1827,8 @@ export const GB3D = (() => {
         VOR.set(key, reihe);
         await luft();
         const k = it.typ + '|' + JSON.stringify(it.o);
-        VORB.set(k, (VORB.get(k) || []).concat((hole && (await vom(hole(i, 1)))) || GBBAU.build(it.typ, it.o)));
+        if (plan)
+          VORB.set(k, (VORB.get(k) || []).concat((hole && (await vom(hole(i, 1)))) || GBBAU.build(it.typ, it.o)));
         await luft();
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
         if (v.G && v.G.list.some(e => HSTOFF.bunt(e.m))) await HBUNT.vorab(luft); // v26-fluss
@@ -1781,6 +1865,17 @@ export const GB3D = (() => {
     return v;
   }
   function add(it) {
+    const L = macht(it);
+    if (!L) return null;
+    scene.add(L.group);
+    pose(L);
+    makeDoors(L);
+    bare(L, true);
+    LIVE.set(it.id, L);
+    return L;
+  }
+  // … made, but not standing yet
+  function macht(it) {
     const vor = ausVor(it),
       B = vor ? vor.B : GBBAU.build(it.typ, it.o);
     if (!B) return null;
@@ -1821,15 +1916,10 @@ export const GB3D = (() => {
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
     if (B.licht && window.HSCHEIN) window.HSCHEIN.an(group, B, it.id, G.list); // natur-haeuser: its lamps light its rooms in the evening
-    scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
     if (own) L.doy = GBKARTEN.doy(); // natur-wege: the day its plants were built for (gb_weg3d.js finds them again)
     if (own) L.own.forEach((e, i) => (e.fuss = G.list[i].fuss || null)); // natur-bach
-    pose(L);
-    makeDoors(L);
-    bare(L, true);
-    LIVE.set(it.id, L);
     return L;
   }
   function drop(id) {
@@ -1838,11 +1928,14 @@ export const GB3D = (() => {
     dropDoors(L);
     bare(L, false);
     scene.remove(L.group);
+    weg(L);
+    LIVE.delete(id);
+  }
+  function weg(L) {
     if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
     if (window.HSCHEIN) window.HSCHEIN.weg(L.group); // natur-haeuser
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
-    LIVE.delete(id);
   }
   // echt-bauen baukasten: the frame of something turned by q.w degrees about the point (q.x, q.y) of a thing's own frame
   function gedreht(r, q) {
@@ -2141,6 +2234,11 @@ export const GB3D = (() => {
     steige,
     steigt,
     stufe: STUFE, // v26-fluss
+    // planer/schoenheit 8
+    saison,
+    get saisonLaeuft() {
+      return !!SAISON;
+    },
   };
 })();
 window.GB3D = GB3D;
