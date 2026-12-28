@@ -21,7 +21,6 @@
 "Farbe #rrggbb erwartet": "Colour #rrggbb expected",
 "Datum JJJJ-MM-TT erwartet": "Date YYYY-MM-DD expected",
 "Objekt erwartet": "Object expected",
-"quellen": "sources",
 "Objekt { Schlüssel: Quelle } erwartet": "Object { key: source } expected",
 "Link http(s)://… erwartet": "Link http(s)://… expected",
 "Liste von Quellen-Schlüsseln erwartet": "List of source keys expected",
