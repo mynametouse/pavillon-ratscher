@@ -34,6 +34,8 @@ with lib.browser() as b:
         except Exception as e: auf = False; errs.append(str(e)[:200])
         ck('a full store: the garden opens all the same', auf, pg.evaluate("document.body.innerText")[:300])
         if auf: ck('… one can plan in it, and it says that nothing is kept here', pflanz(pg) == 1 and sagt(pg, 'hebt den Plan gerade nicht auf'), pg.evaluate("JSON.stringify(SAVE.problems.slice(-2))"))
+        # (the hint that comes by itself 2.5 s after the start used to take its place at once, core/meldung.js)
+        if auf: pg.wait_for_timeout(3000); ck('… and no hint pushes that away', sagt(pg, 'hebt den Plan gerade nicht auf', 1), pg.evaluate("document.getElementById('toast').innerText"))
         ctx.close()
         ctx, pg = seite(b, ZU); pg.goto(U); pg.wait_for_selector('.gp-beispiel .gp-auf', timeout=20000)
         ck('a closed store: the first page stands and says that nothing is kept', sagt(pg, 'hebt hier nichts auf'), pg.evaluate("document.body.innerText")[:300])
