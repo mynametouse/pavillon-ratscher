@@ -8,7 +8,8 @@
 //   LUFTBILD.bild({ ort, kasten: [w, s, o, n] metres around ort, mProPx, infrarot }, { holen }) → { data: ImageData, x0, y0, mProPx, land, quelle } | null (no infrared there)
 //       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
 //   LUFTBILD.reihum({ ort, kasten, mProPx }, wie, tu) → what tu(piece) made of the first photo that came, or null        (each state in turn, see there)
-//   LUFTBILD.finde('ST', { ort: { lat, lon }, holen, sag }) → true when another way of asking brings a picture there: every address is that way from then on. Once a visit.
+//   LUFTBILD.finde('ST', { ort: { lat, lon }, holen, sag }) → true when another way of asking brings a picture there: every address is that way from then on, on this page and the next.
+//       Once a page
 // Where the addresses are from and what was tested: docs/planer/karte.md
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -47,10 +48,28 @@ export const LUFTBILD = (() => {
   };
   const AB = 14.6; // from this zoom on the photos are shown; further out the map leads the way
 
-  function adresse(land, kasten, [b, h], { png = false, infrarot = false, weg } = {}) {
+  // Where a service wants to be asked another way (finde, below): the map, the loader of the 3D garden and its program each have a copy of this module and share what one of them found
+  const WEGE = 'gp-luftwege',
+    gefunden = {};
+  function wege() {
+    try {
+      return JSON.parse(sessionStorage.getItem(WEGE)) || {};
+    } catch (e) {
+      return {}; // (no such store, or nothing of ours in it)
+    }
+  }
+  const weg = land => (land in gefunden ? gefunden : wege())[land] || null;
+  function merke(land, W) {
+    gefunden[land] = W;
+    try {
+      sessionStorage.setItem(WEGE, JSON.stringify({ ...wege(), [land]: W }));
+    } catch (e) {} // (then this copy alone knows it)
+  }
+
+  function adresse(land, kasten, [b, h], { png = false, infrarot = false, weg: W } = {}) {
     const q = L[land],
       I = infrarot && q.infrarot,
-      { url = q.url, ebene = q.ebene, crs = 'EPSG:3857', format = 'image/jpeg' } = weg || q.weg || {},
+      { url = q.url, ebene = q.ebene, crs = 'EPSG:3857', format = 'image/jpeg' } = W || weg(land) || {},
       grad = /4326|84$/.test(crs) && [GRUNDGEO.mercGrad(kasten[0], kasten[1]), GRUNDGEO.mercGrad(kasten[2], kasten[3])],
       B = !grad ? kasten : grad.flatMap(([lon, lat]) => (crs === 'CRS:84' ? [lon, lat] : [lat, lon])),
       p = {
@@ -106,7 +125,7 @@ export const LUFTBILD = (() => {
       for (const versuch of [probiere(A), probiere({ ...A, format: 'image/png' }), laut(A)]) {
         const W = await versuch;
         if (!W) continue;
-        if (Object.keys(W).length) q.weg = W;
+        merke(land, Object.keys(W).length ? W : null);
         return true;
       }
     return false;
@@ -169,7 +188,7 @@ export const LUFTBILD = (() => {
   const quelle = (land, ort) =>
     L[land] && {
       was: 'Luftbild',
-      von: (L[land].weg && L[land].weg.von) || L[land].von,
+      von: (weg(land) || {}).von || L[land].von,
       lizenz: L[land].lizenz,
       stand: AUFNAHME.kennt(land, ort) || L[land].stand || '',
       link: L[land].lizenzLink,

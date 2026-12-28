@@ -146,6 +146,33 @@ test('it was only tired: asked again as before. Nothing helps: as before, too, a
   assert.ok(!LUFTBILD.LAND.SH.weg && !LUFTBILD.LAND.NW.weg);
 });
 
+test('what one of them found the others know, on this page and the next: the map, the loader of the garden, its program', async () => {
+  const lager = new Map(),
+    neu = p => p.REQUEST === 'GetCapabilities' ? SATZ(text(ebene('dop20_neu', 'DOP20'), { crs: ['EPSG:4326'], formate: ['image/png'] })) : p.LAYERS === 'dop20_neu' ? BILD('image/png') : SATZ('<ServiceException/>'), // prettier-ignore
+    wie = q => q.adresse('ST', K, [512, 512]);
+  globalThis.sessionStorage = { getItem: k => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, String(v)) };
+  try {
+    const [karte, programm] = [await frisch(), await frisch()],
+      vorher = wie(programm);
+    assert.equal(await karte.finde('ST', { holen: dienst(neu).holen, ...ORT }), true);
+    assert.notEqual(wie(karte), vorher);
+    assert.equal(wie(programm), wie(karte));
+    assert.equal(wie(await frisch()), wie(karte));
+    assert.deepEqual([...lager.keys()], ['gp-luftwege']);
+    // the service is asked the old way again one day, and it says so: then that holds
+    const spaeter = await frisch();
+    assert.equal(await spaeter.finde('ST', { holen: dienst(p => (p.LAYERS === 'dop20_neu' ? SATZ('<ServiceException/>') : BILD('image/jpeg'))).holen, ...ORT }), true); // prettier-ignore
+    assert.deepEqual([wie(spaeter), wie(await frisch())], [vorher, vorher]);
+    // whatever else stands there, the photo is asked for as it always was
+    for (const quatsch of ['', '[7', 'null', '7', '{"ST":7}', '{"ST":null}']) {
+      lager.set('gp-luftwege', quatsch);
+      assert.equal(wie(await frisch()), vorher, quatsch);
+    }
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});
+
 test('a picture that is white all over is no photo: rather the map', async () => {
   const LUFTBILD = await frisch(),
     { holen } = dienst((p, url) => /INSPIRE/.test(url) && p.REQUEST === 'GetMap' ? BILD(p.FORMAT, 1) : SATZ('')); // prettier-ignore
