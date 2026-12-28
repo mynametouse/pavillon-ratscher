@@ -5,14 +5,16 @@
 //       … or { fehlt: 'BY' | 'BW' | 'ausland' }: no such map there. Throws an Error with a German sentence when it does not come.        .stufen(ort) → the rains it knows there
 //   classes: 0 under 10 cm · 1 to 30 · 2 to 50 · 3 to 1 m · 4 to 2 m · 5 to 4 m · 6 deeper        STARKREGEN.spanne(class) → '10 bis 30 cm'        .FARBEN[class]
 //   STARKREGEN.tiefe(K, x, y) → class        .unter(K, ring) → the class that a good part of a thing's outline stands in
-//   STARKREGEN.bilanz(K, ring, [houses]) → { m2, nass, anteil, tief }        .satz(bilanz)        .meter(K) → Float32Array: how deep in metres, smooth from class to class
+//   STARKREGEN.bilanz(K, ring, [houses]) → { m2, nass, anteil, tief }        .satz(bilanz)   .rat(bilanz)        .malen(K, fine) → { data: RGBA, w, h }: the picture for the plan, its edges rounded
+//   STARKREGEN.regen(stufe, ort) → how hard it rains        .ohne('BY') → { satz, rat, wort, link }: no such map there, and what there is instead        .quelle()
 // Its limits (docs/planer/karte.md): reckoned without drains and without anything seeping away, for the ground of today; a hint, no promise.
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { LAND } from './laender.js';
 import { LUFTBILD } from './luftbild.js';
 export const STARKREGEN = (() => {
-  const URL_ = 'https://sgx.geodatenzentrum.de/wms_starkregen',
+  const { min, max, floor } = Math,
+    URL_ = 'https://sgx.geodatenzentrum.de/wms_starkregen',
     DOKU = 'https://sgx.geodatenzentrum.de/web_public/gdz/',
     EBENE = { selten: 'tiefe_agw', extrem: 'tiefe_extrem' },
     // the legend of the service, the same in every state (GetLegendGraphic, 28 December 2026)
@@ -20,7 +22,8 @@ export const STARKREGEN = (() => {
     RGB = FARBEN.map(f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16))),
     MITTE = [0, 0.2, 0.4, 0.75, 1.5, 3, 4.5], // metres: the middle of each class
     OHNE = new Set(['BW', 'BY']), // planned for the end of 2027: asked by the name their layer will have, so that it is there the day it comes
-    FLECK = 2; // m²: less is noise at a wall or a kerb
+    FLECK = 2, // m²: less is noise at a wall or a kerb
+    RUND = 0.42; // … and an area drawn with rounded corners ends here: a ditch a metre wide stays
   const landVon = ort => ort.bundesland || LAND.bei(ort.lon, ort.lat, 0.05)[0] || '';
   const stufen = ort => (landVon(ort) === 'SL' ? ['selten'] : ['selten', 'extrem']);
   const spanne = k => ['', '10 bis 30 cm', '30 bis 50 cm', '50 cm bis 1 m', '1 bis 2 m', '2 bis 4 m', 'über 4 m'].map(t => t && T(t))[k] || ''; // prettier-ignore
@@ -73,13 +76,13 @@ export const STARKREGEN = (() => {
   async function hole({ ort, kasten, mProPx = 0.5, stufe = 'selten' }, { pixel = LUFTBILD.pixel, ...wie } = {}) {
     const land = landVon(ort);
     if (!land) return { fehlt: 'ausland' };
-    const ohne = OHNE.has(land),
-      { url, b, h } = adresse({ ort, kasten, mProPx }, (ohne ? land.toLowerCase() + '_' : '') + EBENE[stufe]);
+    const spaeter = OHNE.has(land),
+      { url, b, h } = adresse({ ort, kasten, mProPx }, (spaeter ? land.toLowerCase() + '_' : '') + EBENE[stufe]);
     let bild;
     try {
       bild = await pixel(url, b, h, wie);
     } catch (e) {
-      if (ohne) return { fehlt: land };
+      if (spaeter) return { fehlt: land };
       throw Object.assign(new Error(T('Die amtliche Starkregenkarte antwortet gerade nicht.')), { grund: String((e && e.message) || e) }); // prettier-ignore
     }
     const K = lies(bild.data, b * h);
@@ -157,7 +160,7 @@ export const STARKREGEN = (() => {
   }
   function satz({ nass, anteil, tief }) {
     if (!tief) return T('Auf deinem Grundstück steht nirgends mehr als 10 cm Wasser.');
-    const f = Math.round(nass).toLocaleString('de-DE'),
+    const f = Math.round(nass),
       t = spanne(tief),
       p = Math.round(anteil * 100);
     if (anteil > 0.97)
@@ -172,6 +175,11 @@ export const STARKREGEN = (() => {
       ? T('Auf {f} m² deines Grundstücks ({p} %) steht Wasser, {t} hoch.', { f, p, t })
       : T('Auf {f} m² deines Grundstücks ({p} %) steht Wasser, an der tiefsten Stelle {t}.', { f, p, t });
   }
+  // what a garden makes of it
+  const rat = ({ tief, anteil }) =>
+    tief && anteil < 0.7
+      ? `${T('Dorthin passt ein Teich oder eine Mulde.')} ${T('Hütte, Strom und Kompost stehen daneben besser.')}`
+      : '';
   function unter(K, ring) {
     const [x0, x1, y0, y1] = rahmen(ring),
       N = new Array(7).fill(0),
@@ -183,13 +191,10 @@ export const STARKREGEN = (() => {
     return 0;
   }
 
-  // ---------------- the water as a surface ----------------
-  // the middle of its class at every pixel, softened over a metre and a half: what is narrower than a metre goes, the line between dry and wet stays at 10 cm
-  function meter(K) {
-    const { b, h } = K,
-      r = Math.max(1, Math.round(0.75 / K.m - 0.5));
-    let D = Float32Array.from(K.K, k => MITTE[k]);
-    const weich = (A, n, m, sx, sy) => {
+  // ---------------- the picture for the plan ----------------
+  // one box blur over both directions, r pixels to each side
+  function weich(A, b, h, r) {
+    const zug = (A, n, m, sx, sy) => {
       const B = new Float32Array(b * h);
       for (let j = 0; j < m; j++) {
         let s = 0;
@@ -201,10 +206,53 @@ export const STARKREGEN = (() => {
       }
       return B;
     };
-    for (let k = 0; k < 2; k++) D = weich(weich(D, b, h, 1, b), h, b, b, 1);
-    for (let i = 0; i < D.length; i++) if (D[i] < 0.02) D[i] = 0;
-    return D;
+    return zug(zug(A, b, h, 1, b), h, b, b, 1);
   }
+  // each class with all that is deeper as one area, its corners rounded and its edge where it was: at a wall the deep blue ends as sharply as the water does
+  function malen(K, fein = 2) {
+    const { K: C, b, h } = K,
+      G = pfuetzen(K),
+      w = b * fein,
+      data = new Uint8ClampedArray(w * h * fein * 4),
+      tief = C.reduce((s, k) => max(s, k), 0);
+    for (let k = 1; k <= tief; k++) {
+      const A = weich(weich(Float32Array.from(C, (c, i) => (G[i] && c >= k ? 1 : 0)), b, h, 1), b, h, 1); // prettier-ignore
+      for (let j = 0; j < h * fein; j++) {
+        const v = min(h - 1.001, max(0, (j + 0.5) / fein - 0.5)),
+          j0 = floor(v),
+          fy = v - j0;
+        for (let i = 0; i < w; i++) {
+          const u = min(b - 1.001, max(0, (i + 0.5) / fein - 0.5)),
+            i0 = floor(u),
+            q = j0 * b + i0,
+            o = A[q] + (A[q + 1] - A[q]) * (u - i0),
+            n = A[q + b] + (A[q + b + 1] - A[q + b]) * (u - i0),
+            a = min(1, max(0, (o + (n - o) * fy - RUND) * 3 * fein + 0.5));
+          if (!a) continue;
+          const p = (j * w + i) * 4,
+            da = data[p + 3] ? 1 - a : 0;
+          for (let c = 0; c < 3; c++) data[p + c] = da * data[p + c] + (1 - da) * RGB[k][c];
+          data[p + 3] = max(data[p + 3], 255 * a);
+        }
+      }
+    }
+    return { data, w, h: h * fein };
+  }
+
+  // ---------------- its words ----------------
+  function ohne(land) {
+    if (!LAND.NAME[land]) return { satz: T('Diese Karte gibt es nur für Deutschland.'), rat: '', link: '' };
+    return {
+      satz: T('Für {land} gibt es diese Karte noch nicht, sie ist bis Ende 2027 geplant.', { land: LAND.NAME[land] }),
+      ...(land === 'BY'
+        ? { rat: T('Bayern hat eine eigene zum Ansehen:'), wort: T('Oberflächenabfluss und Sturzflut'), link: 'https://www.lfu.bayern.de/wasser/starkregen_und_sturzfluten/hinweiskarte/index.htm' } // prettier-ignore
+        : { rat: T('Manche Gemeinden haben eine eigene, frag bei deiner nach:'), wort: T('Hochwasserportal'), link: 'https://www.hochwasser.baden-wuerttemberg.de/' }), // prettier-ignore
+    };
+  }
+  const regen = (stufe, ort) =>
+    stufe === 'selten'
+      ? T('So hoch steht das Wasser bei einem Regen, wie er einmal in 100 Jahren vorkommt.')
+      : T('So hoch steht das Wasser, wenn in einer Stunde {n} Liter auf jeden Quadratmeter fallen.', { n: landVon(ort) === 'NW' ? 90 : 100 }); // prettier-ignore
   const quelle = () => ({
     was: T('Hinweiskarte Starkregengefahren'),
     von: `© BKG (${new Date().getFullYear()})`,
@@ -213,5 +261,5 @@ export const STARKREGEN = (() => {
     daten: DOKU + 'datenquellen/datenquellen_hwk_srg.pdf',
     mehr: DOKU + 'dokumentation/deu/hwk_srg_faq.pdf',
   });
-  return { FARBEN, MITTE, adresse, hole, stufen, spanne, tiefe, bilanz, satz, unter, meter, quelle };
+  return { FARBEN, MITTE, adresse, hole, stufen, spanne, tiefe, bilanz, satz, rat, unter, malen, ohne, regen, quelle };
 })();

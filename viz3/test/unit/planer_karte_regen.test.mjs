@@ -100,6 +100,12 @@ test('what it says of the property', async () => {
   assert.equal(await satz([[-20, -20, 20, 20, 1]]), 'Dein ganzes Grundstück steht unter Wasser, 10 bis 30 cm hoch.');
 });
 
+test('… and what to do with it: only where there is water, and dry ground beside it', () => {
+  assert.equal(R.rat({ tief: 0, anteil: 0 }), '');
+  assert.equal(R.rat({ tief: 1, anteil: 0.9 }), '');
+  assert.equal(R.rat({ tief: 1, anteil: 0.2 }), 'Dorthin passt ein Teich oder eine Mulde. Hütte, Strom und Kompost stehen daneben besser.'); // prettier-ignore
+});
+
 test('the water under a thing: what covers a good part of it, not what touches its edge', async () => {
   const K = await karte([[0, 0, 10, 10, 1], [0, 0, 3, 3, 2]]); // prettier-ignore
   assert.equal(R.unter(K, RECHTECK(5, 5, 8, 8)), 1);
@@ -126,6 +132,29 @@ test('two states have no such map yet, abroad nobody is asked, the Saarland know
   assert.deepEqual([R.stufen(WEIMAR), R.stufen(SAAR)], [['selten', 'extrem'], ['selten']]);
 });
 
+test('… and says so, with the way to what these states have instead', () => {
+  const by = R.ohne('BY'),
+    bw = R.ohne('BW');
+  assert.equal(by.satz, 'Für Bayern gibt es diese Karte noch nicht, sie ist bis Ende 2027 geplant.');
+  assert.match(by.link, /^https:\/\/www\.lfu\.bayern\.de\//);
+  assert.equal(bw.satz, 'Für Baden-Württemberg gibt es diese Karte noch nicht, sie ist bis Ende 2027 geplant.');
+  assert.match(bw.link, /^https:\/\/www\.hochwasser\.baden-wuerttemberg\.de\//);
+  assert.deepEqual(R.ohne('ausland'), { satz: 'Diese Karte gibt es nur für Deutschland.', rat: '', link: '' });
+});
+
+test('how hard it rains', () => {
+  assert.equal(
+    R.regen('selten', WEIMAR),
+    'So hoch steht das Wasser bei einem Regen, wie er einmal in 100 Jahren vorkommt.'
+  );
+  assert.equal(
+    R.regen('extrem', WEIMAR),
+    'So hoch steht das Wasser, wenn in einer Stunde 100 Liter auf jeden Quadratmeter fallen.'
+  );
+  // (its federal state reckoned with a little less)
+  assert.match(R.regen('extrem', { lat: 51.2277, lon: 6.7735 }), / 90 Liter /);
+});
+
 test('no answer: a sentence for people', async () => {
   const tot = { pixel: async () => { throw new Error('HTTP 502'); } }; // prettier-ignore
   await assert.rejects(
@@ -134,13 +163,24 @@ test('no answer: a sentence for people', async () => {
   );
 });
 
-test('the water as a surface: as deep in the middle as the map says, 10 cm at its edge, nothing on dry land', async () => {
-  const K = await karte([[-10, -10, 10, 10, 2]]),
-    D = R.meter(K),
-    bei = (x, y) => D[Math.floor((30 - y) / 0.5) * K.b + Math.floor((x + 40) / 0.5)];
-  assert.ok(Math.abs(bei(0, 0) - 0.4) < 0.02, String(bei(0, 0)));
-  assert.ok(bei(9.3, 0) > 0.1 && bei(11.2, 0) < 0.1, `${bei(9.3, 0)} ${bei(11.2, 0)}`);
-  assert.equal(bei(20, 20), 0);
+test('the picture for the plan: the colours of the map with rounded edges, no bands of other colours at a wall, no specks', async () => {
+  const K = await karte([[-20, -10, 0, 10, 1], [-20, -10, -10, 10, 3], [20, 20, 21, 21, 4]]), // prettier-ignore
+    B = R.malen(K, 2),
+    bei = (x, y) => [...B.data.slice((Math.floor((30 - y) * 4) * B.w + Math.floor((x + 40) * 4)) * 4).slice(0, 4)];
+  assert.deepEqual([B.w, B.h], [320, 240]);
+  assert.deepEqual(bei(-5, 0), [204, 236, 255, 255]);
+  assert.deepEqual(bei(-15, 0), [110, 153, 255, 255]);
+  assert.equal(bei(10, 0)[3], 0);
+  // (a square metre alone is no water)
+  assert.equal(bei(20.5, 20.5)[3], 0);
+  // the edges stay where they are …
+  assert.equal(bei(-0.4, 0)[3], 255);
+  assert.equal(bei(0.4, 0)[3], 0);
+  // … at the deep side, where a wall stands, as well: nothing of the lighter colours before it
+  assert.deepEqual(bei(-19.6, 0), [110, 153, 255, 255]);
+  assert.equal(bei(-20.4, 0)[3], 0);
+  // … and the corners are round
+  assert.ok(bei(-0.1, 9.9)[3] < 255);
 });
 
 test('the source says whose map it is, as its licence wants it', () => {
