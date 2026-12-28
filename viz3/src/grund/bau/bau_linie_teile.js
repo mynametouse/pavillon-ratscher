@@ -60,17 +60,23 @@ export const BAULINTEILE = (() => {
       return quer(q[0], q[1], q[2], q[3]);
     };
   }
-  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends; downwards it stands back behind the leaves
+  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends; downwards it stands back behind the leaves.
+  // Its ends are as round as those of the leaves (gbau/gb_linie.js koerper): the square foot of a hedge three metres wide stood out beside them, black
   function fuss(N, stoff, P, b, hoehe, { uv, farbe: f }) {
     const W = weg(P),
-      n = max(1, ceil(W.G / 0.45)),
+      rund = min(b * 0.46, W.G / 2.2),
+      n = max(1, ceil((W.G - 2 * rund) / 0.45)),
+      A = [0, 0.05, 0.16, 0.34, 0.62].map(t => t * rund),
+      S = [...A, ...Array.from({ length: n + 1 }, (_, i) => rund + ((W.G - 2 * rund) * i) / n), ...A.map(s => W.G - s).reverse()], // prettier-ignore
+      m = S.length - 1,
       ring = (r, e, k) => {
         const R = [];
         for (const s of [-1, 1])
-          for (let j = 0; j <= n; j++) {
-            const i = s < 0 ? j : n - j,
-              q = W.at(e + ((W.G - 2 * e) * i) / n),
-              v = s * (r - k * rnd(i, s));
+          for (let j = 0; j <= m; j++) {
+            const i = s < 0 ? j : m - j,
+              q = W.at(e + ((W.G - 2 * e) * S[i]) / W.G),
+              t = min(1, min(S[i], W.G - S[i]) / rund),
+              v = s * (r - k * rnd(i, s)) * sqrt(max(0.004, 1 - (1 - t) ** 2));
             R.push([q.x + q.nx * v, q.y + q.ny * v]);
           }
         return R;

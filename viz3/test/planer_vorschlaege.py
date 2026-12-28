@@ -49,6 +49,11 @@ with lib.browser() as b:
         foto(pg, OUT, f'{ORT}-regal'); S = E(SUMME); P = st['preise'][st['karten'].index(st['gezeigt'])]
         ck('the card says what the draft costs', abs(S - P) < 1, f'{P:.0f} € / {S:.0f} €')
         ck('nothing of another garden on the cards', not any(x in json.dumps(K, ensure_ascii=False) for x in ('Bach', 'undefined', 'NaN')))
+        # (planer, 28.12.2026: where there had been lawn stood a shrub, and one began in the middle of it)
+        E("GGANSICHT.geh('fuss', { sofort: true })"); pg.wait_for_timeout(900); z = E("""(() => { const p = GAME.P; return { x: p.x, y: p.y, mode: p.mode, w: GGFIGUR.S.w,
+          laub: GPLAN.entries().filter(e => { const k = GPLAN.M.crown(e.p, GPLAN.M.sizeAt(e.p, e.age, e.seed)); return e.vis && e.age !== null && k.zb < 1.5 && k.h > 0.5 && Math.hypot(e.x - p.x, e.y - p.y) < k.r; }).map(e => e.p.id) }; })()""")
+        ck('on foot one stands beside the new shrubs, not in one', z['mode'] == 'walk' and not z['laub'], json.dumps(z)); foto(pg, OUT, f'{ORT}-fuss')
+        ck('… and no leaves hide the figure', z['w'] > 1); E("GGANSICHT.geh('vogel', { sofort: true })"); pg.wait_for_timeout(300); ck('from above every leaf is there', E('GGFIGUR.S.w') == 0)
     if 'fenster' in ARG:
         tippe('[data-entein=eins]'); pg.wait_for_selector('.entw-plan svg', timeout=60000); pg.wait_for_timeout(300); name = E("document.querySelector('.entw-seite h2').textContent")
         ck('„Warum so?“ shows the garden that lies there and gives reasons', E("document.querySelectorAll('.entw-w li').length") >= 6 and name == E('GGIDEEN.regal.gezeigt'), name)

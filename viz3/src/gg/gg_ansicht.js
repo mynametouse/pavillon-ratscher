@@ -210,7 +210,8 @@ export const GGANSICHT = (() => {
     return null;
   }
   // the trees of today, the buildings and what else is planned as simple shapes: what may stand between the camera and a thing
-  function hindernisse(ohne) {
+  // (genau: a free form by its outline, not by the rectangle round it)
+  function hindernisse(ohne, genau) {
     const H = { kronen: [], koerper: [] };
     try {
       const site = GPLAN.site();
@@ -235,7 +236,7 @@ export const GGANSICHT = (() => {
           if (!B || B.facts.flaeche || !(B.facts.first > 1.3)) continue;
           const g = boden(it.x, it.y);
           H.koerper.push({
-            poly: GBREGELN.corners(it, GBREGELN.wallRect(B)),
+            poly: genau ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, GBREGELN.wallRect(B)),
             z0: g - 1,
             z1: g + B.facts.first,
             haus: /^(haus|offen)$/.test(B.facts.kind) && it.typ !== 'baumhaus', // V48 (gg/gg_kronen.js)
@@ -251,9 +252,37 @@ export const GGANSICHT = (() => {
     } catch (e) {}
     return H;
   }
-  // where one may stand: not in a building of today or a planned one, not in the brook or a pond, not in what stops the walker
+  // planer: on foot one never starts in leaves or right before a hedge – on pages that say <html data-figur="frei"> (gg/gg_figur.js: nor is the figure hidden)
+  const FREI = document.documentElement.dataset.figur === 'frei';
+  // the leaves planned, as wide and high as they are this year: { x, y, z: the middle, rh, rv }
+  function laub() {
+    if (!FREI || S.vor || !GPLAN.ready) return [];
+    const L = [];
+    for (const e of GPLAN.entries()) {
+      if (!e.vis || e.age === null) continue;
+      const k = GPLAN.M.crown(e.p, GPLAN.M.sizeAt(e.p, e.age, e.seed));
+      L.push({ x: e.x, y: e.y, z: boden(e.x, e.y) + k.zc, rh: k.r, rv: k.a });
+    }
+    return L;
+  }
+  // the planned ground by what one does on it: { weg: paths and paving, beet: beds, hedges, water – the outlines }
+  const WEGE = /^(weg-frei|platz-frei|kies|platten|holzsteg|trittsteine|mulchweg|hirnplatz)$/,
+    BEETE =
+      /beet|^(wiese|huegel|teich|hecke|zaun|mauer)-frei$|^(gemuese|stauden|wildhecke|teich|wasserlauf|quellstein|staustufe|ufer-)/;
+  function flaechen() {
+    const F = { weg: [], beet: [] };
+    if (S.vor) return F;
+    for (const it of GBAU.state.items) {
+      const B = GBAU.built(it);
+      if (!B) continue;
+      const wo = WEGE.test(it.typ) ? F.weg : BEETE.test(it.typ) ? F.beet : null;
+      if (wo) wo.push(GBREGELN.grundriss(it, B));
+    }
+    return F;
+  }
+  // where one may stand: not in a building of today or a planned one, not in the brook or a pond, not in what stops the walker, not in leaves
   function stehLage() {
-    const L = { haeuser: [], rand: 0.45 };
+    const L = { haeuser: [], rand: 0.45, laub: laub() };
     try {
       for (const b of GPLAN.site().buildings) L.haeuser.push(b.foot);
       if (!S.vor)
@@ -267,6 +296,7 @@ export const GGANSICHT = (() => {
     L.fest = (x, y) => {
       const g = boden(x, y),
         pad = 0.38;
+      for (const K of L.laub) if (GGAR.imLaub(x, y, g, K)) return true;
       for (const [ox, oy] of [
         [0, 0],
         [pad, 0],
@@ -439,6 +469,24 @@ export const GGANSICHT = (() => {
       c,
       wahl: (D, r) => GGAR.besteRichtung(D, r, hindernisse(sel)),
       platz: (x, y, zu) => GGAR.freierPlatz(x, y, frei, { zu }),
+      // (selbst: he walked there himself – only out of the leaves)
+      gut: (x, y, yaw, selbst) => {
+        if (selbst && frei(x, y)) return { x, y, yaw, neu: false };
+        const H = hindernisse(null, true),
+          B = flaechen(),
+          in_ = Us => (a, b) => Us.some(U => GGAR.inPoly(a, b, U)),
+          beet = in_(B.beet);
+        for (const k of L.laub) if (k.z + k.rv > boden(k.x, k.y) + 1.2) H.kronen.push(k);
+        // (only what stands near enough to be seen from there)
+        H.kronen = H.kronen.filter(k => Math.hypot(k.x - x, k.y - y) < 26 + k.rh);
+        return GGAR.guterPlatz(x, y, yaw, {
+          frei: (a, b) => !beet(a, b) && frei(a, b),
+          boden,
+          H,
+          weg: in_(B.weg),
+          hinter: CAM3.want ? CAM3.d : 0,
+        });
+      },
     };
   }
   // the view becomes what Z says – through the game's own way into each view (go), so everything that hangs on it follows
@@ -491,7 +539,12 @@ export const GGANSICHT = (() => {
     const von = P.mode;
     if (von === 'top' && mode !== 'top') S.planAlt = { tx: P.tx, ty: P.ty, th: P.th };
     const K = kontext(o),
-      Z = v === 'plan' ? GGAR.zielPlan(K.c) : v === 'vogel' ? GGAR.zielVogel(K.c, K.wahl) : GGAR.zielFuss(K.c, K.platz);
+      Z =
+        v === 'plan'
+          ? GGAR.zielPlan(K.c)
+          : v === 'vogel'
+            ? GGAR.zielVogel(K.c, K.wahl)
+            : GGAR.zielFuss(K.c, K.platz, FREI && K.gut);
     // v25-erleben: the plan's noon light and the light of the hour dissolve into each other (gg/gg_hinein.js)
     if (S.on && !o.sofort && window.GGHINEIN) window.GGHINEIN.vor(von, mode);
     setze(Z);

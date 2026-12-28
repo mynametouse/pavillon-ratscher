@@ -40,7 +40,7 @@ Ladebild: `RISS.svg` zeichnet den Plan. Bekannt ist nur das Quadrat, nach dem di
 ## Beispielgärten
 
 `tools/planer/beispiele.mjs` baut sie. `nachbar()` gibt jedem Nachbarhaus Einfahrt, Weg, Terrasse, Beete, Schuppen und Hecke oder Zaun, `gehwege()` den Gehweg. Alles davon steht in `umgebung`; Grenze und Bestand der Beispiele sind unverändert.
-Ein Beispiel als Link ist dadurch rund 1.300 bis 1.900 Zeichen lang (vorher 700 bis 1.600).
+Ein Beispiel als Link ist dadurch rund 1.600 bis 2.900 Zeichen lang (vorher 700 bis 1.600).
 
 ## Wege, Höfe und Terrassen von heute
 
@@ -50,6 +50,19 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 - Umrisse, Bordsteine und Ränder macht `grund/bau/` (`BAUBODEN.netz` mit `gitter: BAUGITTER.fremd(…)`), genau auf den Dreiecken des Bodens, 2 bis 7 cm darüber. Wo der Boden geformt wird (`boden:geformt`), wird neu gelegt.
 - `grund/welt/belag_stoff.js` ist ein Material mit einem Programm für alle zehn Arten. Steine und Fugen sind gerechnet, das Korn kommt aus den Fotos, die der Boden ohnehin trägt: kein Bild mehr auf der Karte, ein Zeichenaufruf, 10.000 bis 40.000 Dreiecke. **Achtung:** Die Fotos des Bodens kommen erst nach dem ersten Bild. Ein Shader muss darum das Objekt `DETAIL.U` nehmen, nicht `{ value: DETAIL.tex }`, sonst bleibt alles grau.
 - Darunter malt `boden_bild.js` 14 cm schmaler und in der Farbe des Belags, damit kein heller Rand hervorschaut.
+
+- **Straße.** `grund/bau/bau_strasse_glsl.js` (`STRASSENHAUT`) rechnet auf dem Asphalt einer Straße (ab 3 m Breite) Körnung, helle Fahrspuren, die Naht der zwei Bahnen, geflickte Stellen mit Teerfuge, vergossene Risse, Schmutz in der Rinne, ab und zu einen Kanaldeckel und einen Gully. Dafür sagt `BAUBODEN` in der Farbe jeder Ecke, wo auf der Straße sie liegt: Meter längs, Meter quer, halbe Breite. Kein Bild, kein neues Programm; `belag_stoff.js` und `bau_boden_stoff.js` nehmen denselben Text.
+
+## Das Land ringsum
+
+- **Rasen der Nachbarn.** `grund/welt/boden_bild.js` malt in das Bild des Bodens: Jede Fläche `rasen`, `wiese`, `weide` der Umgebung bekommt einen eigenen Ton, gemähter Rasen dazu Mähbahnen längs der längsten Seite, mal deutlich, mal kaum. Unter Bäumen, an Hauswänden und Hecken liegt ein dunkler Saum, zu jeder Stunde. Mit `GEOGU.uGemalt = 1` gilt das auch dicht vor den Füßen (vorher verschwand Gemaltes beim Näherkommen).
+- **Beispielgärten.** `tools/planer/beispiele.mjs` gibt jedem Nachbarn Rasen, einen oder zwei Obstbäume und ein paar Sträucher; das Haus im Süden des L-förmigen Gartens steht an einem Feldweg statt mitten in der Wiese.
+- **Bilder zum Beurteilen immer mit `&kaskade=an`.** Ohne Grafikkarte lässt die Seite die fernen Schatten weg, und alles hinter 16 m sieht flacher aus als am echten Laptop.
+
+## Zu Fuß in einem fertig gelegten Garten
+
+- **Wo man steht.** „Zu Fuß“ führte an den Platz, an dem vor dem Legen Rasen war: oft mitten in einen neuen Strauch. Jetzt fragt `gg/gg_ansicht.js` `GGAR.guterPlatz`: nie in Laub, Beet, Hecke oder Wasser, lieber auf Weg oder Platz, mit Sicht nach vorn und Raum für die Kamera hinter der Figur, so nah wie möglich am alten Platz und mit ähnlicher Blickrichtung. Wer selbst irgendwohin gegangen ist, bleibt genau dort; „Hier stehen“ rückt nur aus dem Laub heraus.
+- **Die Figur ist nie verdeckt.** Drei Schritte hinter der Figur stand die Kamera im dichten Garten oft im Strauch. `gg/gg_figur.js` lässt Laub und Äste zwischen Kamera und Figur zur Seite treten (`BAUMLICHT.BLICK`, `AST`), an den Rändern rahmen sie weiter das Bild. Beides ist an mit `<html data-figur="frei">`.
 
 ## Grenze im Vogelblick
 
@@ -91,7 +104,11 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `grund/welt/luftbild_rein.js`, `luftboden.js` | `LUFTREIN.mittel` und `schatten`: der Schatten im Luftbild wird heller | läuft dort noch nicht |
 | `grund/ablage/ablage_riss.js`, `gaerten_stil.js`, `grund/karte/karte.js` | der Plan läuft am Rand des bekannten Landes aus; Farben aus den Namen der Seite statt fester Werte, darum hell und dunkel | läuft dort noch nicht |
 | `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |
+| `garden/env.js` | `GEOGU.uGemalt`: Wie weit das gemalte Bild des Bodens auch von nah auf dem Gras liegt | 0, also wie bisher; zum Einschalten 1 setzen (hier `luftboden.js`) |
+| `grund/bau/bau_strasse_glsl.js`, `bau_boden.js`, `bau_boden_stoff.js` | die Haut der Straße; die Farbe einer Ecke auf der Straße heißt dort Ort statt Ton | läuft dort noch nicht |
 | `gg/gg_finger.js` | neu, siehe „Handy“ | aus, bis `<html>` dort `data-finger="an"` bekommt; dazu `data-look="ruhig"` für die Fenster |
 | `gg/gg_griff.js`, `gg_szenen.js`, `gg_ansicht.js`, `gg_bestand.js`, `gg_rahmen.js`, `gg_bibliothek.js`, `gg_nur.js`, `gg_geniessen.js`, `gg_zeichnen.js` | fragen `GGFINGER`; `ring(…, min)` in `gg_griff_rein.js` | gleich, solange `GGFINGER.an()` falsch ist |
 | `gbau/gb_modus.js` | „3.700 € gekauft“ mit Tausenderpunkt wie auf den Karten | auch dort; nichts einzuschalten |
 | `entwurf/entwurf_fenster.js`, `entwurf_guete.js` | ein geöffneter Garten beginnt auch am Handy oben; „Ohne Weg“ nennt jeden Ort einmal | auch dort; nichts einzuschalten |
+| `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`) | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt |
+| `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |

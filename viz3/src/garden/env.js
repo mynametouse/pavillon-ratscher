@@ -40,6 +40,7 @@ export const GEOGU = {
   uGeoFlat: { value: 0 },
   uGeoFlatK: { value: 1 },
   uGeoCurve: { value: 0 },
+  uGemalt: { value: 0 }, // 1: what is painted round the garden (tones of a lawn, a dark foot under a tree) also shows close by, over the lawn's own colour
 };
 export function dirFromAz(az, el) {
   const a = (az * Math.PI) / 180,
@@ -615,7 +616,7 @@ export function mkGroundMat(cut) {
       RD +
       '\n' +
       decl +
-      'uniform sampler2D uMask, uGravN, uGeoTex; uniform float uGK, uHasL, uCut, uL2K, uHasL2, uNoPath, uGeoOn, uGeoGain, uGeoMap, uGeoFlat, uGeoFlatK, uGeoCurve; vec3 gGeoEm = vec3( 0.0 ); float gBoH = 0.0;\nvec3 geoAlbN( vec3 c, float g ) { if ( uGeoMap > 0.5 ) return c * g; c = mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGeoCurve ); return uGeoFlat > 0.5 ? c : c * mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( c.g - c.r ) * 16.0 + 0.1, 0.0, 1.0 ) ); } uniform vec2 uGeoAB; uniform vec3 uGeoBox; uniform vec4 uGeoZone, uGeoPath;\nfloat lnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat lnNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(lnHash(i), lnHash(i + vec2(1.0, 0.0)), u.x), mix(lnHash(i + vec2(0.0, 1.0)), lnHash(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
+      'uniform sampler2D uMask, uGravN, uGeoTex; uniform float uGK, uHasL, uCut, uL2K, uHasL2, uNoPath, uGeoOn, uGeoGain, uGeoMap, uGeoFlat, uGeoFlatK, uGeoCurve, uGemalt; vec3 gGeoEm = vec3( 0.0 ); float gBoH = 0.0;\nvec3 geoAlbN( vec3 c, float g ) { if ( uGeoMap > 0.5 ) return c * g; c = mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGeoCurve ); return uGeoFlat > 0.5 ? c : c * mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( c.g - c.r ) * 16.0 + 0.1, 0.0, 1.0 ) ); } uniform vec2 uGeoAB; uniform vec3 uGeoBox; uniform vec4 uGeoZone, uGeoPath;\nfloat lnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat lnNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(lnHash(i), lnHash(i + vec2(1.0, 0.0)), u.x), mix(lnHash(i + vec2(0.0, 1.0)), lnHash(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
       BODENGLSL.TEXT +
       `#define boFoto( u ) texture( tDet, vec3( u, ${LY('lawn')} ) ).rgb\n` + // v25-blick: the lawn's photo, for boKorn
       BODENGLSL.LAUB +
@@ -647,6 +648,7 @@ export function mkGroundMat(cut) {
           dt = mix( vec3( dl ), dt, 0.55 );
           float fw = length( fwidth( gW ) );
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
+          if ( uGemalt > 0.0 ) bC *= mix( vec3( 1.0 ), clamp( gPaint.rgb / vec3( 0.165, 0.227, 0.074 ), 0.4, 1.6 ), uGemalt * ( 1.0 - bIn ) );   // (over the sheet's plain green, #71834d)
           // v25-blick: under the turf at one's feet (bewuchs/bw_halm.js) the ground lies in the shade of its leaves; further off the picture is the lawn
           float bT = uBoR.z * ( 1.0 - smoothstep( uBoR.x, uBoR.y, bD ) ) * ( 1.0 - bZ.y );
           bC *= 1.0 - 0.15 * bT;
