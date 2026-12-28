@@ -24,7 +24,8 @@ export const ENTDINGE = (() => {
         items.push(it);
         return it;
       },
-      stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o, st }),
+      // (the wood of everything built is of one kind, so that the garden looks like one)
+      stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o: typ === 'feuerstelle' || typ === 'gewaechshaus' ? o : { farbe: D.K.holz || 'natur', ...o }, st }), // prettier-ignore
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
     // nothing lies on the border itself: a point nearer than d moves in (at the gate a way may begin where it begins)
     const bd = D.L.site.boundary,

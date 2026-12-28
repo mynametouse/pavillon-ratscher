@@ -66,7 +66,7 @@ export const ENTBILD = (() => {
     // perennials and shrubs as clumps in the colours of their planting
     for (const q of D.tuffs || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(q[2])}" fill="${q[3]}"${q[4] ? ` fill-opacity="${q[4]}"` : ''}/>`; // prettier-ignore
     for (const q of D.beetreihen || []) s += `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".75"/>`; // prettier-ignore
-    for (const q of D.hecken || []) s += `<polyline points="${pt(q.dicht || q.L)}" fill="none" stroke="${q.farbe || '#4f7a45'}" stroke-width="${r2(q.b)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
+    for (const q of D.hecken || []) if (q.art !== 'beeren') s += `<polyline points="${pt(q.dicht || q.L)}" fill="none" stroke="${q.farbe || '#4f7a45'}" stroke-width="${r2(q.b)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
     // hedges, shrubs and walls of today
     for (const q of L.site.busch || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(Math.max(0.35, q[2]))}" fill="#8a9d7c"/>`; // prettier-ignore
     for (const q of L.site.things || []) if (q[4] === 'mauer') s += `<rect x="${r2(q[0])}" y="${r2(q[2])}" width="${r2(q[1] - q[0])}" height="${r2(q[3] - q[2])}" fill="#a9a398"/>`; // prettier-ignore

@@ -25,6 +25,7 @@ export const ENTKONZEPT = (() => {
       raeume: ['ziel', 'hof', 'kueche', 'spiel', 'wasser', 'feuer', 'haeuschen'],
       fuell: ['wiese', 'obst'],
       belag: { terrasse: 'platten', weg: 'platten', platz: 'platten', neben: 'splitt' },
+      holz: 'grau',
       pflanz: { sonne: ['graeser', 'praerie', 'stauden'], schatten: 'schatten', hecke: 'schnitt' },
       programm: { spiel: true },
       eignung: L => (L.typ.schmal ? e(0.74, 'Quer liegende Räume brechen die Länge.') : e(0.84, 'Passt zu fast jedem Grundstück, weil das Raster vom Haus kommt.')), // prettier-ignore

@@ -648,10 +648,10 @@ export const ENTPLAN = (() => {
           fein: true,
           wert: q => {
             const so = mittel(L.sonne, q);
-            const lage = w === 'gewaechs' ? 0.5 * clamp(so / 11, 0, 1) + 0.3 * (raum.kueche ? Math.exp(-weit(raum.kueche.m, q.m) / 6) : 0.4) : 0.3 * (mittel(L.abend, q) / 3.2) + 0.25 * (1 - mittel(L.schau, q)) + 0.25 * glocke(weg0(q) / tief, 0.85, 0.35); // prettier-ignore
+            const lage = w === 'gewaechs' ? 0.4 * clamp(so / 11, 0, 1) + 0.45 * (raum.kueche ? Math.exp(-weit(raum.kueche.m, q.m) / 9) : 0.4) : 0.3 * (mittel(L.abend, q) / 3.2) + 0.25 * (1 - mittel(L.schau, q)) + 0.25 * glocke(weg0(q) / tief, 0.85, 0.35); // prettier-ignore
             return lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2);
           },
-          grund: (g, q) => w === 'gewaechs' ? `Volle Sonne, rund ${stunden(q)} Stunden, gleich beim Gemüse.` : 'Am Rand mit dem Rücken zur Grenze, die offene Seite zum Garten. So steht es im Blick, aber nicht im Weg.', // prettier-ignore
+          grund: (g, q) => w === 'gewaechs' ? `Rund ${stunden(q)} Stunden Sonne, die lange Seite schaut nach ${L.lat < 0 ? 'Norden' : 'Süden'}${raum.kueche && weit(raum.kueche.m, q.m) < 9 ? ', gleich beim Gemüse' : ''}.` : 'Am Rand mit dem Rücken zur Grenze, die offene Seite zum Garten. So steht es im Blick, aber nicht im Weg.', // prettier-ignore
         });
         if (f) f.haus = w === 'gewaechs' ? { was: w, w: 3.6, d: 2.6, g: nachSued * 90 } : { was: w, w: D[1], d: D[2] };
         return f;

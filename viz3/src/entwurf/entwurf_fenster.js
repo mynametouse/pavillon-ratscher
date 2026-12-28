@@ -26,16 +26,18 @@ export const ENTFENSTER = (() => {
 .entw-chip:hover{background:#e2e6d8!important}.entw-chip[aria-pressed=true]{background:#20291b!important;color:#fff!important}
 .entw-chip.zeig[aria-pressed=true]{background:#c4562f!important}
 .entw-rechts{overflow:auto;padding:16px;position:relative}
-.entw-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(278px,1fr));gap:14px}
+.entw-orts{margin:0 0 14px;color:#3e4837;font-size:14.5px;max-width:86ch}
+.entw-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--kb,278px),1fr));gap:14px}
 .entw-k{background:#fff!important;border:1px solid #dfe2d6!important;border-radius:14px;text-align:left;padding:0!important;overflow:hidden;display:flex;flex-direction:column}
 .entw-k:hover,.entw-k:focus-visible{border-color:#7a9a5c!important;box-shadow:0 6px 22px #2d3b2022}
-.entw-k .bild{height:232px;background:#eef0e8;display:grid;place-items:center;overflow:hidden}.entw-k svg{width:100%;height:232px}
+.entw-k .bild{height:var(--kh,232px);background:#eef0e8;display:grid;place-items:center;overflow:hidden}.entw-k svg{width:100%;height:var(--kh,232px)}
 .entw-k .t{padding:11px 13px 13px}.entw-k b{font-size:15px;font-weight:650;display:block}.entw-k p{margin:3px 0 8px;color:#4c5644;font-size:13px}
 .entw-z{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#66705c}
-.entw-leer{height:330px;border:1px dashed #cbd0bf;border-radius:14px;display:grid;place-items:center;color:#8b9480;font-size:13px}
+.entw-leer{height:calc(var(--kh,232px) + 98px);border:1px dashed #cbd0bf;border-radius:14px;display:grid;place-items:center;color:#8b9480;font-size:13px}
 .entw-gr{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;height:100%}
 .entw-plan{background:#eef0e8;border-radius:14px;border:1px solid #dfe2d6;min-height:0;position:relative;overflow:hidden}.entw-plan svg{position:absolute;inset:0;width:100%;height:100%}
 .entw-plan.zeigt{cursor:crosshair;outline:3px solid #c4562f}.entw-seite{overflow:auto;min-height:0;padding-right:4px}
+.entw-zur{color:#5d6754!important;padding:0 0 8px!important;font-size:13px!important}.entw-zur:hover{color:#1e251b!important;text-decoration:underline}
 .entw-seite h2{margin:0 0 4px;font-size:20px;font-weight:650}.entw-seite>p{margin:0 0 10px;color:#3e4837}
 .entw-tat{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.entw-gross{background:#20291b!important;color:#fff!important;border-radius:10px;padding:9px 15px!important;font-weight:600!important}
 .entw-gross:hover{background:#3a4a30!important}.entw-neb{border-radius:10px;padding:9px 13px!important;background:#e6e9dd!important}.entw-neb:hover{background:#d9deca!important}
@@ -121,7 +123,14 @@ export const ENTFENSTER = (() => {
       const D = D0();
       if (!D) {
         const n = ENTWURF.liste(S.L, S.antworten).length;
-        rechts.innerHTML = `<div class="entw-gitter">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.5, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.eignungSatz))}</p><span class="entw-z"><span>${Math.round(q.guete.zahlen.offen)} m² ${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? 'Wiese' : 'Rasen')}</span><span>${zahl(q.guete.zahlen.stundenWoche)} ${T('Std. Arbeit je Woche')}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
+        // tall plots get narrow, high pictures, wide ones broad and low ones: the garden fills its card
+        const X = o.site.boundary.map(p => p[0]),
+          Y = o.site.boundary.map(p => p[1]),
+          v = (Math.max(...Y) - Math.min(...Y) + 3) / (Math.max(...X) - Math.min(...X) + 3),
+          kb = v > 1.35 ? 208 : v > 0.9 ? 250 : 300,
+          kh = Math.round(Math.min(330, Math.max(180, kb * 1.06 * v)));
+        const orts = S.L.befund.slice(0, 3).map(b => T(b.satz)).join(' ');
+        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.eignungSatz))}</p><span class="entw-z"><span>${Math.round(q.guete.zahlen.offen)} m² ${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? 'Wiese' : 'Rasen')}</span><span>${zahl(q.guete.zahlen.stundenWoche)} ${T('Std. Arbeit je Woche')}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
         return;
       }
       const b = D.guete,
@@ -133,7 +142,7 @@ export const ENTFENSTER = (() => {
           : S.reiter === 'ecken'
             ? `<p>${T('Fertig eingerichtete Ecken, die in diesen Garten passen. Wege und Pflanzen schließen sich darum.')}</p>${drin.map(e => `<div class="entw-e"><b>${esc(T(e.name))}</b><span>${T('ist drin')}</span><button class="entw-neb" data-e="eckeweg" data-id="${e.id}">${T('Heraus')}</button></div>`).join('')}${E.map(e => `<div class="entw-e"><b>${esc(T(e.E.name))}</b><span>${esc(T(e.E.kurz))}. ${esc(T(e.satz))}</span><button class="entw-neb" data-e="ecke" data-id="${e.E.id}" data-x="${e.ort[0]}" data-y="${e.ort[1]}">${T('Dazu')}</button></div>`).join('') || (drin.length ? '' : `<p>${T('Hier ist kein Platz mehr für eine Ecke.')}</p>`)}`
             : `<ul class="entw-w">${b.teile.map(t => `<li><b>${esc(T(t.name))}</b><br><small>${esc(T(t.satz))}</small><div class="entw-m"><i style="width:${Math.round(t.wert * 100)}%"></i></div></li>`).join('')}</ul>`; // prettier-ignore
-      rechts.innerHTML = `<div class="entw-gr"><div class="entw-plan${S.zeigt ? ' zeigt' : ''}">${S.zeigt ? `<span class="entw-hin">${esc(T((ENTFRAGEN.ZEIGEN.find(z => z.id === S.zeigt) || {}).name))}: ${T('Klick in den Plan.')}</span>` : ''}${ENTBILD.plan(D, { b: 700, umfeld: 3, fragment: 'g' + S.lauf, zeichen: S.info })}</div><div class="entw-seite"><h2>${esc(T(D.K.name))}</h2><p>${esc(T(D.K.idee))}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button><button class="entw-neb" data-e="alle">${T('Alle Vorschläge')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div>${inhalt}</div></div>`; // prettier-ignore
+      rechts.innerHTML = `<div class="entw-gr"><div class="entw-plan${S.zeigt ? ' zeigt' : ''}">${S.zeigt ? `<span class="entw-hin">${esc(T((ENTFRAGEN.ZEIGEN.find(z => z.id === S.zeigt) || {}).name))}: ${T('Klick in den Plan.')}</span>` : ''}${ENTBILD.plan(D, { b: 700, umfeld: 3, fragment: 'g' + S.lauf, zeichen: S.info })}</div><div class="entw-seite"><button class="entw-zur" data-e="alle">‹ ${T('Alle Vorschläge')}</button><h2>${esc(T(D.K.name))}</h2><p>${esc(T(D.K.idee))}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div>${inhalt}</div></div>`; // prettier-ignore
     }
     // one garden again with what has changed, so it stays the garden one is looking at
     function eins(D, q) {
