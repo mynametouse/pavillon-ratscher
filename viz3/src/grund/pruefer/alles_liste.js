@@ -38,11 +38,19 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'bplan',
+          name: T('Gilt ein Bebauungsplan?'),
+          satz: T('Schritt 3 nennt ihn mit Jahr und Link, im Garten siehst du seine Grenze.'),
+          weg: T('Startseite, „Neuer Garten“, dritter Schritt'),
+          fehlt: T('Bisher in Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern und Nordrhein-Westfalen.'),
+          seite: 'neu.html',
+        },
+        {
           id: 'gemessen',
           name: T('Gemessene Höhen und Bodenart'),
           satz: T('Wie hoch Bäume und Hecken sind und ob dein Boden Sand, Lehm oder Ton ist.'),
           weg: T('Startseite, „Neuer Garten“, dritter Schritt'),
-          fehlt: T('Höhen bisher nur in Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen, sonst geschätzt.'),
+          fehlt: T('Höhen bisher in Berlin, Brandenburg, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen, sonst geschätzt.'), // prettier-ignore
           seite: 'neu.html',
         },
         {
@@ -87,7 +95,7 @@ export const ALLES = (() => {
         {
           id: 'gaerten',
           name: T('Ganze Gärten'),
-          satz: T('Für genau dieses Grundstück gezeichnet, mit Preis und Begründung.'),
+          satz: T('Vom Abendgarten bis zum Waldgarten, mit Fotos und für genau dieses Grundstück gezeichnet.'),
           tu: T('Klick links auf eine Karte: Der Garten steht nach ein paar Sekunden da. „Warum so?“ erklärt ihn.'),
           finger: T('Tipp auf eine Karte: Der Garten steht nach ein paar Sekunden da. „Warum so?“ erklärt ihn.'),
           weg: T('links „Gärten“'),

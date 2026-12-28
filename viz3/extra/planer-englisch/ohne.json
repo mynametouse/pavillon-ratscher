@@ -224,7 +224,6 @@
 "Du übersetzt den Wunsch eines Gartenbesitzers in Einstellungen für einen Gartenplan-Generator.",
 "Antworte nur mit dem JSON nach dem Schema. themen: Gewicht 0 bis 1 je Thema (mindestens eines über 0,5). muss und ohne: nur Typ-Kennungen aus der Liste. dichte: 0 (wenig Arbeit, viel Platz) bis 1 (üppig). name: ein kurzer deutscher Name für den Garten (höchstens 5 Wörter). satz: ein deutscher Satz, was der Garten bietet (höchstens 25 Wörter).",
 "Themen: {0}. Typen: {1}. Wunsch: {2}",
-"{0} {1} Lichter",
 "Backspace",
 "Delete",
 "Key{0}",
@@ -252,8 +251,6 @@
 "Eigene Krone, Blüte und Herbstfarbe, im Winter kahle Zweige",
 "Anderen Garten planen",
 "Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen",
-"Sechzig Pflanzen mehr",
-"Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter",
 "frei:{0}:{1}:{2}",
 "Lo",
 "werk neben",
@@ -375,7 +372,10 @@
 "Streifenwagen",
 "Milchsammelwagen",
 "Holztransporter",
+"Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter",
 "Gärten für dein Grundstück",
 "Sechs Entwürfe um deine Häuser, Bäume und Wege herum",
-"{0} Euer Garten hier bleibt gespeichert."
+"Sechzig Pflanzen mehr",
+"{0} Euer Garten hier bleibt gespeichert.",
+"{0} {1} Lichter"
 ]

@@ -18,7 +18,6 @@ planer_technik
 planer_karte
 planer_gaeste:hang
 planer_klima_pflanzen
-planer_entwuerfe
 planer_3d:hang
 planer_karte_3d:anders,gross
 planer_karte_3d:foto
