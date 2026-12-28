@@ -1,5 +1,4 @@
-// ===================== planer: the packet of a property as the site the 3D program knows (ortVon, pure) =====================
-// The program (garden/, gplan/, gbau/ …) was written for one garden and reads it from window.SITE. planer/laden.js puts ortVon(packet) there before the program starts:
+// ===================== planer: the packet of a property as the site the 3D program knows (ortVon, pure) ==============// The program (garden/, gplan/, gbau/ …) was written for one garden and reads it from window.SITE. planer/laden.js puts ortVon(packet) there before the program starts:
 //   garden   the border                 trees   [x, y, RADIUS of the crown, height, kind] – those of the property first, then those around it (garden/trees.js)
 //   neigh, bld, garage                  none: buildings come from the packet (grund/welt)           path   the track of the other garden, out of sight
 //   zaeune   the fences of today: { id, kind: 'mesh' | 'wood', pts, gate } (garden/fences.js; gate: metres along the line to the middle of its gate)
@@ -301,6 +300,8 @@ export function ortVon(p) {
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
     bauamt: 'dein Bauamt',
     heute: heuteVon(p),
+    lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
+    pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands
     neigh: [],
     garage: null,
     path: [

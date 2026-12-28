@@ -37,4 +37,8 @@ planer_vorschlaege:regal,fenster
 planer_vorschlaege:wunsch
 entwurf_fenster
 planer_zurueck
+<<<<<<< HEAD
 planer_alles
+=======
+planer_grafik
+>>>>>>> origin/planer/naechster

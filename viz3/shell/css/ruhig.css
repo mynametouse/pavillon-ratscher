@@ -2,6 +2,8 @@
    smaller than 12 px in the windows one plans in. Only where the page asks for it: <html data-look="ruhig">. Stands last: it says once what the files of the windows say each for itself. */
 :root[data-look="ruhig"]{--f-mono:var(--f-body)}
 :root[data-look="ruhig"] body *{text-transform:none!important;letter-spacing:normal!important}
+/* (where a scrollbar takes room, on Windows, its track is no white stripe in a pale window) */
+:root[data-look="ruhig"]{scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
 :root[data-look="ruhig"] body :is(.gg-mono,h5.gg-mono,#ggeig .gg-eh small,#ggeig h4,#ggeig .gb-row>label,#ggpop .gg-name,#ggassi h5.gg-mono,.gg-aufbau-kosten dt,#ggein .ge-n,#gggaeste h5,.gle-karte header small,.gle-abz small,#ggproj h5,.gg-sonne-kopf .gg-mono,.gg-tb-werte dt,.gg-tb-zeile label,.gg-vs-heute label,#ggvor h5.gg-mono,.gg-zonen-was,.msec h3){font-size:12px;font-weight:600}
 :root[data-look="ruhig"] body :is(.gg-card b){font-size:12.5px}
 :root[data-look="ruhig"] body :is(.gg-card small,.gg-fein,#ggarbeiten li small,.mhead small){font-size:12px}
