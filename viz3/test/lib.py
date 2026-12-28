@@ -19,11 +19,23 @@ def parts(known):
     if wrong := [a for a in asked if a not in known]: sys.exit(f'FAIL no such part: {", ".join(wrong)} – there are {", ".join(known)}')
     return asked or known
 
+def _brems(b, rate):
+    """LANGSAM=4 python3 viz3/test/run.py … slows the processor of every page down that many times. What a test leaves to chance (a fixed wait, a click on
+    something that is only being drawn) then fails here and not half an hour later on GitHub's machines."""
+    def mit(neu):
+        def f(*a, **kw):
+            pg = neu(*a, **kw); pg.context.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': rate}); return pg
+        return f
+    def kontext(*a, **kw):
+        c = raum(*a, **kw); c.new_page = mit(c.new_page); return c
+    raum, b.new_page = b.new_context, mit(b.new_page); b.new_context = kontext
+
 @contextlib.contextmanager
 def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(args=ARGS)
+        if os.environ.get('LANGSAM'): _brems(b, float(os.environ['LANGSAM']))
         try: yield b
         finally: b.close()
 

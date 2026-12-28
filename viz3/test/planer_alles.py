@@ -48,7 +48,8 @@ with lib.browser() as b:
         pg.wait_for_function(f"window.ALLES3D && ALLES3D.stand.id === '{id}' && ALLES3D.stand.offen", timeout=180000)
         # (from here on nothing is drawn any more: this is about what opens, and a machine without a graphics card spends a second on every picture)
         if i == 0: lib.page_shot(pg, OUT, 'garten'); E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
-        try: pg.wait_for_function(DA[id], timeout=8000); da = True
+        # (the contour lines, say, fly to the view from above first: on a slow machine that takes its time)
+        try: pg.wait_for_function(DA[id], timeout=60000); da = True
         except Exception: da = False
         S = E(STAND); viel = [w for w in S['fehlt'] if w not in SPAETER.get(id, [])]
         ck(f'{id}: open, alone, said in words that stand on the screen', da and len(S['offen']) <= 1 and not viel and S['unten'] == 0 and S['wo'] == id, json.dumps({k: S[k] for k in ('offen', 'fehlt', 'satz', 'unten', 'wo', 'dinge')}, ensure_ascii=False))
