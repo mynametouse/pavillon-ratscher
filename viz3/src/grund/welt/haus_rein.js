@@ -14,7 +14,18 @@ export const HAUSREIN = (() => {
     return [-l / 2 - ENDE, l / 2 + ENDE, -halb, halb, z0, z1, was, null, null, dreh];
   }
   const waende = (F, z0, z1) => F.map((a, i) => kasten(a, F[(i + 1) % F.length], DICK, z0, z1, 'haus'));
-  const mauer = (L, breite, boden, hoehe, was = 'mauer') =>
+  const kurz = L =>
+    L.flatMap((b, i) => {
+      const a = L[i - 1] || b,
+        n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3 - 1e-9));
+      return i
+        ? Array.from({ length: n }, (_, k) => [
+            a[0] + ((b[0] - a[0]) * (k + 1)) / n,
+            a[1] + ((b[1] - a[1]) * (k + 1)) / n,
+          ])
+        : [b];
+    });
+  const mauer = (L0, breite, boden, hoehe, was = 'mauer', L = kurz(L0)) =>
     L.slice(1).map((b, i) => {
       const z = [boden(L[i]), boden(b)];
       return kasten(L[i], b, breite / 2, Math.min(...z) - 0.3, Math.max(...z) + hoehe, was);

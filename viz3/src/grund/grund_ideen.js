@@ -5,6 +5,7 @@
 import { GBFORM } from '../gbau/gb_form.js';
 import { drehsinn, naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
 import { ENTWLAGE } from './entwuerfe/entw_lage.js';
+import { ORTSRECHT } from './klima/ortsrecht.js';
 const r2 = v => Math.round(v * 100) / 100;
 // ---------------- the doors: where the packet knows them, else in the middle of the wall with the most garden before it ----------------
 function tuerVon(foot, grenze, hindernis) {
@@ -96,7 +97,7 @@ export function ideenOrt(p, S = ortVon(p)) {
     v: 1,
     phase: 0,
     nord: 0,
-    ort: { lat: p.ort.lat, lon: p.ort.lon },
+    ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },
     boundary: bd,
     buildings: eigen.map(h => ({ key: h.key, name: h.name, g: h.g, h: h.h, foot: h.foot.map(paar) })),
     reserve: teiche.map((w, i) => ({
@@ -136,5 +137,10 @@ export function ideenOrt(p, S = ortVon(p)) {
     linien: ENTWLAGE.linien(p),
     boden: ENTWLAGE.boden(p),
     land: (p.ort || {}).bundesland || '',
+    // what the maps know, as the packet holds it (docs/planer/karte.md): where water stands after a cloudburst, and land under protection or that a river floods
+    ...(((p.nass || {}).flaechen || []).length ? { nass: p.nass } : null),
+    ...(((p.schutz || {}).gebiete || []).length ? { schutz: p.schutz } : null),
+    // beside a field or a pasture some states ask for twice the distance
+    ...(ORTSRECHT.feld(schritte([...bd, bd[0]], 3), p) ? { feld: true } : null),
   };
 }

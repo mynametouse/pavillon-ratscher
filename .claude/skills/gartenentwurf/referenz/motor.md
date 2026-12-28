@@ -26,6 +26,14 @@ Was `oeffne` außer `site` nimmt, ist freiwillig:
 `ENTDINGE.idee(D, { kat, szenen, nord })` gibt `{ name, text, worte, items, pflanzen, eben, ecken }`. Mit `szenen: GBSZENEN` stehen die fertigen Ecken als Dinge und Pflanzen darin, gedreht, wie jede es mag, und mit allem, was sie ausmacht; ohne das Feld sagt nur `ecken`, wohin sie gehören. Am Hang kommen die Ergebnisse von `ENTWHANG.ebenen(idee.items, site, GBIDEEN.bau)` (`grund/entwuerfe/`) vor die `items`.
 
 `site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `ort`, für Falkos Garten über `gg/gg_ort.js`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
+Was die Karten vom Grundstück wissen, steht daneben, wenn es bekannt ist (`docs/planer/karte.md`):
+
+| Feld | Was der Motor daraus macht |
+|---|---|
+| `nass { flaechen: [{ ab, umriss, loecher }] }` | wo bei Starkregen Wasser steht, `ab` Meter hoch. Ab 0,3 m kommt kein Raum dorthin (`L.steht`), nur der Teich; Gehölze vertragen dort nasse Füße. Flacher zählt es nur als schlechterer Platz. Steht der halbe Garten im Wasser, weicht nichts mehr aus, der Befund sagt es. Was jemand im Plan zeigt (`info.nass`), zählt dazu |
+| `schutz { gebiete: [{ art, name, anteil }] }` | `usg` (Überschwemmungsgebiet) steht als Satz in den Befunden; die übrigen kennt der Berater |
+| `feld: true` | nebenan liegt Acker, Wiese oder Weide: Hecken halten in manchen Ländern den doppelten Abstand |
+| `ort.boden` | Bodenart, für die Pflanzenwahl |
 
 Ohne Fenster:
 

@@ -20,7 +20,7 @@ with lib.browser() as b:
     pg.click('[data-entw=A]'); pg.click('[data-akt=teilen]'); pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])'); pg.wait_for_timeout(300); bild(pg, '1-teilen')
     ck('„Garten teilen“ opens the window with link and file over the garden', 'Garten am Hang' in pg.inner_text('dialog[open]') and pg.locator('dialog[open] .gp-knopf').count() == 2, pg.inner_text('dialog[open]'))
     pg.click('dialog[open] [data-tu=link]'); pg.wait_for_selector('.gp-meldung'); bild(pg, '2-kopiert'); link = pg.evaluate('navigator.clipboard.readText()')
-    ck('the link leads to the first page of the planner', link.startswith(f'http://localhost:{port}/planer/#garten=1.') and len(link) < 2500, f'{len(link)} {link[:70]}')
+    ck('the link leads to the first page of the planner', link.startswith(f'http://localhost:{port}/planer/#garten=1.') and len(link) < 3200, f'{len(link)} {link[:70]}') # (2 900 letters since the neighbours have trees, 28.12.2026)
     ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0"), pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-'))"))
     pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); ck('who opens his own link has this garden already', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')); pg.context.close()
 
@@ -44,6 +44,6 @@ with lib.browser() as b:
     pg.keyboard.press('Enter'); pg.wait_for_selector('.gp-beispiel', timeout=20000); ck('… one key and he is at his gardens', pg.url.endswith('/planer/'), pg.url); pg.context.close()
     pg = b.new_context(viewport={'width': 1280, 'height': 631}).new_page()
     pg.add_init_script("{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; }")
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang'); pg.wait_for_selector(FENSTER, timeout=40000)
-    ck('a browser that draws no 3D says so, and what helps', 'Hardwarebeschleunigung' in pg.inner_text(FENSTER) and pg.locator(FENSTER + ' [data-tu=neu]').count() == 1, pg.inner_text(FENSTER)); pg.context.close()
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang'); pg.wait_for_selector('.o3 h2', timeout=40000); t = pg.inner_text('.o3')
+    ck('a browser that draws no 3D says so, and what helps', all(w in t for w in ('kein 3D-Bild', 'Grafikbeschleunigung', 'Meine Gärten')) and pg.locator('.o3 [data-o3=nochmal]').count() == 1 and pg.locator(FENSTER).count() == 0, t); pg.context.close()
     ck.errors(errs); ck.done()

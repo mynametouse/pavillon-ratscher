@@ -5,8 +5,17 @@
 //   NAHFOTO(layer, tile) → GLSL   layer, tile: asphalt in core/detail.js. Needs tDet, uGeoTex, uGeoBox, uGeoGain, geoAlbN (garden/env.js), boN (garden/boden_glsl.js)
 //     nahFoto(place, place in the photo, photo's colour there, how much the photo counts there, the lawn's colour, the noises of boTon, 1 on a way of the packet,
 //             from there to the eye (vViewPosition)) → colour. In the garden itself, and far off, it costs nothing: only reads with a level of their own stand in its branch
+//     The simple view (boot/ohne_3d.js: a graphics that gave up) does without: the photo as it is, the grain is one everywhere
 //     gNah     how much of it is near ground     gNahK  … and how much of that is bare (for the relief, garden/env.js)     gNahGras, gNahKies  the grain of lawn and gravel over its own mean
-export const NAHFOTO = (layer, tile) => `
+import { OHNE3D } from '../../boot/ohne_3d.js';
+const KURZ = `
+float gNah = 0.0, gNahK = 0.0; vec3 gNahGras = vec3( 1.0 ), gNahKies = vec3( 1.0 );
+vec3 nahFoto( vec2 p, vec2 u, vec3 c, float gilt, vec3 rasen, vec3 n, float weg, vec3 auge ) { return c; }
+`;
+export const NAHFOTO = (layer, tile) =>
+  OHNE3D.einfach
+    ? KURZ
+    : `
 float gNah = 0.0, gNahK = 0.0; vec3 gNahGras = vec3( 1.0 ), gNahKies = vec3( 1.0 );
 vec3 nahFoto( vec2 p, vec2 u, vec3 c, float gilt, vec3 rasen, vec3 n, float weg, vec3 auge ) {
   vec2 fuss = vec2( length( dFdx( p ) ), length( dFdy( p ) ) );   // a pixel of the page on the ground, metres

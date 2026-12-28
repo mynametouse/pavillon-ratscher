@@ -2,7 +2,7 @@
 // BAUSCHICHT.neu({ haus, linie, boden, baum }) → a builder with these makers (bau.js: all of them, bau_fest.js: houses and lines):
 //   const S = BAU.stoffe({ THREE, basis: '../', nachher(material, name) })      the materials (bau_stoff.js); S.zeit({ tag, nacht }): season and evening
 //   const B = BAU.baue(paket, { THREE, S, hoehe, fein, teil, nur, bett, oeffnungen })
-//     hoehe(x, y)   height of the ground (m above the origin); without: GRUND.hoehe(paket)
+//     hoehe(x, y)   height of the ground (m above the origin); without: GRUND.hoehe(paket)        vorher(x, y)   … before anybody dug: a wall keeps its crown
 //     fein          true: what stands on the property in full, the surroundings simply; false: everything simply
 //     teil          'bestand' | 'umgebung': only this half      nur: ['haus', 'mauer', …]: only these kinds
 //     bett          false: somebody else draws the ground, without a bed for the brook – the water lies on top
@@ -81,6 +81,7 @@ export const BAUSCHICHT = (() => {
         dinge = new Map(),
         H = {
           hoehe,
+          vorher: o.vorher,
           land: BAULOOK.land(paket.ort),
           paket,
           fein,

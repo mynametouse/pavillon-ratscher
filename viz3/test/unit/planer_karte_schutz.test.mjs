@@ -9,9 +9,9 @@ import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { MVT } from '../../src/grund/daten/mvt.js';
+import { RECHTECK, bfg } from './planer_karte_bfg.mjs';
 
 const PARK = { lat: 50.973, lon: 11.3345, bundesland: 'BB' },
-  RECHTECK = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
   GARTEN = RECHTECK(-20, -20, 20, 20),
   nah = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} is not ${b} ± ${tol}`);
 // the service, made up: areas { klasse, name, zone?, ring, loecher? } in metres round a place; every tile shows its part and a strip of its neighbours
@@ -125,7 +125,7 @@ test('nothing there is an answer, no answer is none, and abroad nobody is asked'
 test('into the packet, once, with its source; it passes the check of the garden file', async () => {
   const s = await frage([{ ...LSG, ring: RECHTECK(-300, 5, 300, 300) }]),
     p = {
-      format: 'grund-1',
+      v: 1,
       id: 'g1',
       name: 'Park',
       ort: PARK,
@@ -136,8 +136,78 @@ test('into the packet, once, with its source; it passes the check of the garden 
   assert.deepEqual(q.quellen.map(k => k.was), ['Grenze', 'Schutzgebiete']); // prettier-ignore
   assert.match(JSON.stringify(q.quellen[1]), /GeoBasis-DE.*BKG.*CC BY 4\.0/);
   assert.equal(SCHUTZ.trageEin(p, null), p);
-  const r = GRUND.lies(q);
-  if (r.paket) assert.deepEqual(r.paket.schutz, s);
+  assert.deepEqual(GRUND.lies(q).paket.schutz, s);
+});
+
+// ---------------- the waters: a second map, of the whole country ----------------
+const FLUT = { schicht: 15, Name: 'Null', thematicIdentifier: 'x', specialisedZoneType: 'establishedFloodplain' },
+  WSG = { schicht: 1, Name: 'WSG Mühltal', thematicIdentifier: 'x' },
+  WEIT = RECHTECK(-300, -300, 300, 300),
+  // both services: the tiles with the areas of nature, the BfG with those of water
+  beide = (natur, wasser, { land = 'TH', ...o } = {}) => {
+    const ort = { ...PARK, bundesland: land },
+      A = dienst(natur, { ort }),
+      B = bfg(wasser, { ort, ...o });
+    return [{ ort, grenze: o.grenze || GARTEN }, { holen: (url, x) => (/bafg/.test(url) ? B : A).holen(url, x), pixel: B.pixel, zuerst: o.zuerst }]; // prettier-ignore
+  };
+
+test('flood plains and water protection areas come along, each once and with where it lies', async () => {
+  const s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [{ ...FLUT, ring: RECHTECK(-300, -300, 300, -10) }, { ...WSG, ring: WEIT }])); // prettier-ignore
+  assert.deepEqual(s.gebiete.map(g => [g.art, g.name]), [['lsg', 'Ilmaue'], ['usg', ''], ['wsg', 'Mühltal']]); // prettier-ignore
+  const [, flut, wasser] = s.gebiete;
+  nah(flut.anteil, 0.25, 0.02);
+  assert.ok(SCHUTZ.drin(flut, 0, -15) && !SCHUTZ.drin(flut, 0, 0));
+  assert.deepEqual([wasser.anteil, wasser.flaechen], [1, undefined]);
+});
+
+test('Berlin and Hamburg name the zones of their water protection areas in the first map: the second is left aside', async () => {
+  const natur = [{ klasse: 'Wasserschutzgebiet', name: 'Wuhlheide', zone: 'Zone II', ring: WEIT }],
+    s = await SCHUTZ.fuer(
+      ...beide(
+        natur,
+        [
+          { ...WSG, ring: WEIT },
+          { ...FLUT, ring: WEIT },
+        ],
+        { land: 'BE' }
+      )
+    );
+  assert.deepEqual(s.gebiete.map(g => [g.art, g.name, g.zone]), [['usg', '', undefined], ['wsg', 'Wuhlheide', 'II']]); // prettier-ignore
+});
+
+test('it says what it could not know there', async () => {
+  const fehlt = async (land, o) => (await SCHUTZ.fuer(...beide([], [], { land, ...o }))).fehlt;
+  assert.deepEqual(await fehlt('BE'), []);
+  assert.deepEqual(await fehlt('TH'), ['lsg']);
+  assert.deepEqual(await fehlt('BY'), ['lsg', 'usg']);
+  assert.deepEqual(await fehlt('BW'), ['lsg', 'usg', 'wsg', 'hqs']);
+  // the map of waters gives no answer: the areas of nature count all the same
+  assert.deepEqual(await fehlt('SN', { aus: 'identify' }), ['usg', 'wsg', 'hqs']);
+  assert.deepEqual(await fehlt('BE', { aus: 'identify' }), ['usg', 'hqs']);
+  // whoever reads the packet later gets that, and for one from before what was known then
+  assert.deepEqual(SCHUTZ.fehlt('BY', { gebiete: [], fehlt: ['lsg', 'usg', '<b>', 7] }), ['lsg', 'usg']);
+  assert.deepEqual(SCHUTZ.fehlt('SN', { gebiete: [] }), ['usg', 'wsg', 'hqs']);
+  assert.deepEqual(SCHUTZ.fehlt(''), []);
+});
+
+test('the areas of nature are told at once, the waters as soon as they are there', async () => {
+  const zuerst = [],
+    s = await SCHUTZ.fuer(...beide([{ ...LSG, ring: WEIT }], [{ ...FLUT, ring: WEIT }], { zuerst: q => zuerst.push(q) })); // prettier-ignore
+  assert.deepEqual(zuerst.map(q => q.gebiete.map(g => g.art).join()), ['lsg']); // prettier-ignore
+  assert.deepEqual(zuerst[0].fehlt, ['lsg', 'usg', 'wsg', 'hqs']);
+  assert.deepEqual(s.gebiete.map(g => g.art), ['lsg', 'usg']); // prettier-ignore
+});
+
+test('into the packet: the source of the waters only where they were asked with success', async () => {
+  const p = { ort: PARK, grenze: GARTEN, quellen: [] },
+    was = async o => SCHUTZ.trageEin(p, await SCHUTZ.fuer(...beide([], [{ ...FLUT, ring: WEIT }], o))).quellen.map(q => q.was); // prettier-ignore
+  assert.deepEqual(await was(), ['Schutzgebiete', 'Überschwemmungs- und Wasserschutzgebiete']);
+  assert.deepEqual(await was({ aus: 'export' }), ['Schutzgebiete']);
+  // asked once more: no source twice
+  const s = await SCHUTZ.fuer(...beide([], [{ ...FLUT, ring: WEIT }])),
+    q = SCHUTZ.trageEin(SCHUTZ.trageEin(p, s), s);
+  assert.equal(q.quellen.length, 2);
+  assert.match(JSON.stringify(q.quellen[1]), /WasserBLIcK\/BfG.*CC BY 4\.0.*\d{4}-\d\d-\d\d/);
 });
 
 // ---------------- what is said ----------------
@@ -149,7 +219,7 @@ test('beside the map: where the property lies, what that means, and the law to r
   assert.equal(z.satz, 'Liegt im Landschaftsschutzgebiet „Ilmaue“');
   assert.match(z.rat, /^Für Bauten, Zäune und Erdarbeiten.*Naturschutzbehörde/);
   assert.deepEqual([z.wort, z.link], ['§ 26 BNatSchG', 'https://www.gesetze-im-internet.de/bnatschg_2009/__26.html']);
-  assert.match(worte(im('lsg', 'Ilmaue', { anteil: 0.42 })), /^Zum Teil im Landschaftsschutzgebiet „Ilmaue“ Etwa 42 % deines Grundstücks gehören dazu\. Für Bauten/); // prettier-ignore
+  assert.match(worte(im('lsg', 'Ilmaue', { anteil: 0.42 })), /^Zum Teil im Landschaftsschutzgebiet „Ilmaue“ Etwa 42 % deines Grundstücks gehören dazu, auf dem Bild schraffiert\. Für Bauten/); // prettier-ignore
   assert.match(worte(im('nsg')), /im Naturschutzgebiet „Ilmaue“.*verboten/);
   assert.match(worte(im('lsg', '')), /^Liegt im Landschaftsschutzgebiet Für /);
   assert.match(worte(im('wsg', 'Kladow', { zone: 'III a' })), /im Wasserschutzgebiet „Kladow“, Zone III a .*Brunnen.*Wasserbehörde/); // prettier-ignore
@@ -166,6 +236,35 @@ test('several areas of nature: the strictest speaks, the others are named; water
   s.gebiete[1].anteil = 0.06;
   assert.match(SCHUTZ.saetze(s)[0].rat, /Zum Teil auch im FFH-Gebiet „Grunewald“\./);
   assert.match(Z[1].satz, /Wasserschutzgebiet/);
+});
+
+test('… and whose map says so: the waters come from the federal one, two city states name theirs themselves', () => {
+  const s = { stand: 'x', gebiete: [['lsg', 'Grunewald'], ['usg', ''], ['wsg', 'Beelitzhof']].map(([art, name]) => ({ art, name, anteil: 1 })) }, // prettier-ignore
+    von = land => SCHUTZ.saetze(s, land).map(z => z.quellen.map(q => `${q.von.slice(0, 12)} ${q.lizenz}`));
+  assert.deepEqual(von('SN'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0']]);
+  assert.deepEqual(von('BE'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0', '© GeoBasis-D CC BY 4.0']]);
+  assert.ok(SCHUTZ.saetze(s, 'BE').every(z => z.quellen.every(q => /^https:/.test(q.link))));
+});
+
+test('in a flood plain: what the water may do there, and what is forbidden without leave', () => {
+  const [z] = SCHUTZ.saetze(im('usg', ''));
+  assert.equal(z.satz, 'Liegt im Überschwemmungsgebiet');
+  assert.match(z.rat, /Hochwasser.*Mauern.*Hecken.*Wasserbehörde/);
+  assert.deepEqual([z.wort, z.link], ['§ 78a WHG', 'https://www.gesetze-im-internet.de/whg_2009/__78a.html']);
+  assert.deepEqual([z.offen, z.wasser, SCHUTZ.saetze(im('lsg'))[0].wasser], [false, true, false]); // (its name says enough; the side has little room)
+  assert.equal(SCHUTZ.saetze(im('nsg'))[0].offen, true);
+  // the waters speak with one voice, the flood first
+  const s = { stand: 'x', gebiete: [['wsg', 'Mühltal'], ['usg', ''], ['hqs', 'Bad Berka']].map(([art, name]) => ({ art, name, anteil: 1 })) }, // prettier-ignore
+    Z = SCHUTZ.saetze(s);
+  assert.equal(Z.length, 1);
+  assert.match(Z[0].satz, /Überschwemmungsgebiet/);
+  assert.match(Z[0].rat, /Auch im Wasserschutzgebiet „Mühltal“\. Auch im Heilquellenschutzgebiet „Bad Berka“\./);
+});
+
+test('a water protection area whose zone the map does not know: it says so', () => {
+  assert.match(worte(im('wsg', 'Mühltal')), /Zone.*weiß die Karte nicht.*Brunnen.*Wasserbehörde/);
+  assert.doesNotMatch(worte(im('wsg', 'Mühltal', { zone: 'III' })), /weiß die Karte nicht/);
+  assert.match(worte(im('hqs', 'Bad Berka')), /Heilquellenschutzgebiet „Bad Berka“.*Brunnen/);
 });
 
 const ding = (id, typ, x = 0, y = 0) => ({ id, typ, x, y, az: 0, B: GBBAU.build(typ, {}) }),
@@ -214,6 +313,40 @@ test('a water protection area: wells, toilets and huts ask the water board, near
   assert.deepEqual(rat([ding(1, 'zaun'), ding(2, 'gartenbank')], weit), []);
   assert.equal(rat([ding(1, 'laube')], eng)[0].lvl, 'warn');
   assert.match(rat([ding(1, 'laube')], weit)[0].grund, /§ 52 Wasserhaushaltsgesetz/);
+});
+
+test('in a flood plain: huts, walls, fences, hedges and earthworks are warned of, beds and trees are not', () => {
+  const s = im('usg', '');
+  for (const typ of [
+    'laube',
+    'werkschuppen',
+    'trockenmauer',
+    'mauer-frei',
+    'zaun',
+    'sichtschutz',
+    'hecke',
+    'huegel-frei',
+    'teich',
+    'holzlager',
+  ]) {
+    // prettier-ignore
+    const L = rat([ding(1, typ)], s);
+    assert.deepEqual(L.map(w => [w.id, w.lvl, w.k]), [[null, 'warn', 'hochwasser']], typ); // prettier-ignore
+    assert.match(L[0].text, /Überschwemmungsgebiet/);
+    assert.match(L[0].grund, /§§ 78 und 78a Wasserhaushaltsgesetz.*Wasserbehörde/);
+  }
+  assert.deepEqual(rat([ding(1, 'gemuese'), ding(2, 'gartenbank'), ding(3, 'stauden'), ding(4, 'platten')], s), []);
+  // only a part of the property: what stands in it
+  const teil = im('usg', '', { anteil: 0.4, flaechen: [{ umriss: RECHTECK(-25, 5, 25, 25) }] }),
+    [w, ...mehr] = rat([ding(1, 'laube', 0, -10), ding(2, 'laube', 0, 12)], teil);
+  assert.deepEqual([w.id, w.kurz, mehr.length], [2, 'im Überschwemmungsgebiet', 0]);
+});
+
+test('flood and water protection are two matters; round a healing spring only wells ask', () => {
+  const s = { stand: 'x', gebiete: [...im('usg', '').gebiete, ...im('wsg', 'Mühltal').gebiete] };
+  assert.deepEqual(rat([ding(1, 'laube')], s).map(w => w.k), ['hochwasser', 'wasserschutz']); // prettier-ignore
+  assert.deepEqual(rat([ding(1, 'laube')], im('hqs', 'Bad Berka')), []);
+  assert.deepEqual(rat([ding(1, 'vs-brunnen')], im('hqs', 'Bad Berka')).map(w => w.k), ['wasserschutz']); // prettier-ignore
 });
 
 test('nature and water at once are two matters', () => {

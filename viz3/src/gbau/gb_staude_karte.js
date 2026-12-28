@@ -2,15 +2,16 @@
 // Far away a plant is two crossed cards and one lying; what stands on them is the near model itself, seen from the side, from its other side and from
 // above: near and far show the same plant. A small renderer on the processor (parallel light rays, four samples a pixel, the pictures of ATLAS): no
 // shader program, no reading back from the graphics chip, runs in the worker (lazy/stauden.js) and in the unit tests alike.
-//   GBSTAUDEKARTE.bild(M, { w, h, mx, my, oben, az })   → { px, nx }: colour (unlit) + cover, w × h; nx, half the size: normal.xy in the card's frame, light
+//   GBSTAUDEKARTE.bild(M, { w, h, mx, my, oben, az, halm })   → { px, nx }: colour (unlit) + cover, w × h; nx, half the size: normal.xy in the card's frame, light
 //                                              coming through, the shade of the place. mx half the width shown (m), my the height shown (m; lying: mx)
+//                                              halm: a stalk is at least that many pixels wide to each side (0: as thin as it is)
 //   GBSTAUDEKARTE.MASS(A)                      the frame of a kind's cards { mx, my } (m, at its full size): the same all year
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 export const GBSTAUDEKARTE = (() => {
   const { floor, ceil, min, max, abs, sqrt, hypot, log2, cos, sin, sign, round } = Math,
     { ATLAS } = K;
   const MASS = A => ({ mx: A.rahmen ? A.rahmen[0] : A.breit * 0.68, my: A.rahmen ? A.rahmen[1] : A.hoch * 1.16 });
-  function bild(M, { w, h, mx, my, oben = false, az = 0 }) {
+  function bild(M, { w, h, mx, my, oben = false, az = 0, halm = 0 }) {
     const SS = 2,
       W = w * SS,
       H = h * SS,
@@ -45,8 +46,10 @@ export const GBSTAUDEKARTE = (() => {
         nX = ar,
         nY = oben ? -dr : b,
         nZ = oben ? b : dr;
-      const br = M.zus[i * 4 + 1];
+      let br = M.zus[i * 4 + 1];
       if (br) {
+        // (planer: a stalk thinner than a pixel is lost, and its flower floats over the bed)
+        if (halm && abs(br) * sx < halm * SS) br = (sign(br) * halm * SS) / sx;
         // a band turns its broad side to the eye (0, 0, 1)
         const l = hypot(nX, nY) || 1e-6,
           ex = nY / l,

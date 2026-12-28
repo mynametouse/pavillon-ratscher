@@ -1169,6 +1169,8 @@ export const LINIENMAUER = W => {
       });
     // ---- what stops the walker, its shade on the ground, where the lawn goes ----
     const SCH = [];
+    B.achse = { s: 0.25, h: o.h, P: [] }; // (planer: its line, every 25 cm – gb_3d.js krone)
+    for (let s = 0; s < Wg.G; s += 0.25) B.achse.P.push([Wg.at(s).x, Wg.at(s).y]);
     B.bareForm = [];
     for (const [a, e] of ST) {
       for (const q of stuecke(Wg, a, e, 0.9))

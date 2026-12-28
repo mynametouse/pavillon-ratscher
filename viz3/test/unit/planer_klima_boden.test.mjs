@@ -52,8 +52,9 @@ test('the suggestion: soil and pH of the upper 30 cm, marked as rough', async ()
   assert.match(b.quelle, /SoilGrids/);
   assert.match(b.hinweis, /grob|ungefähr/);
   assert.ok(b.quellen[0].was === 'Boden' && b.quellen[0].lizenz === 'CC BY 4.0');
-  assert.equal(urls.length, 1);
-  const u = new URL(urls[0]);
+  const isric = urls.filter(u => /isric/.test(u)); // (the federal map comes first: planer_karte_bodenkarte.test.mjs)
+  assert.equal(isric.length, 1);
+  const u = new URL(isric[0]);
   assert.equal(u.searchParams.get('lat'), '50.98', 'only the neighbourhood is told, not the property');
   assert.equal(u.searchParams.get('lon'), '11.33');
 });
