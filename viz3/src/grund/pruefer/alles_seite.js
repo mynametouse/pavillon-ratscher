@@ -33,6 +33,8 @@ export const ALLESSEITE = (() => {
       suchen: '<rect x="1.8" y="4.4" width="12.4" height="7.2" rx="1.7"/><path d="M4.6 6.6v2.8M6.9 8h4.5"/>',
       abend: '<path d="M13.2 9.7A5.5 5.5 0 1 1 6.3 2.8a4.4 4.4 0 0 0 6.9 6.9z"/>',
       geniessen: '<path d="M2 4v9M14 4v9M2 6c2 5 10 5 12 0"/>',
+      gaeste:
+        '<circle cx="5.7" cy="5" r="2.1"/><path d="M1.9 13.3c0-2.7 1.5-4.3 3.8-4.3s3.8 1.6 3.8 4.3M9.8 3.2a2 2 0 1 1 .5 3.8M11.2 9.2c1.8.3 2.9 1.8 2.9 4.1"/>',
       zeitraffer:
         '<path d="M8 14V6.4M8 9.4C5.4 9.4 4 8 4 5.4c2.6 0 4 1.4 4 4zM8 7.6c2.2 0 3.6-1.2 3.6-3.6C9.2 4 8 5.4 8 7.6zM3 14h10"/>',
       vergleichen:

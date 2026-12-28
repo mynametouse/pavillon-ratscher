@@ -24,6 +24,19 @@ test('up to a gentle slope chairs, from thirteen per cent on blankets, everybody
   const alt = L.F.G.filter(a => a.alter > 60).map(a => a.i);
   assert.ok(!L.F.mess.sitz.wer || alt.every(i => !D.some(s => s.wer === i)));
 });
+test('in the snow nobody sits on a blanket: they stand round the fire, and the findings say so', () => {
+  for (const g of [0.15, 0.25]) {
+    const L = lade(hang(g), 'gluehwein', 8);
+    assert.equal(L.N.sitze.filter(s => s.decke).length, 0, `${g}`);
+    assert.deepEqual(schau(L), []);
+    assert.equal(L.F.mess.kommt, 8);
+    const T = befunde(L),
+      s = T.find(q => q.k === 'sitze');
+    assert.equal(s.titel, 'Nirgends zum Hinsetzen');
+    assert.match(s.text, /Im Winter steht man gern am Feuer/);
+    assert.ok(!T.some(q => /Gras|Decke/.test(q.titel + q.text)), T.map(q => q.text).join(' | '));
+  }
+});
 test('table, grill and fire stand on slopes up to thirty per cent, with something under their feet; beyond that the garden needs a level area', () => {
   for (const g of [0.08, 0.15, 0.25, 0.29]) {
     const L = lade(hang(g), 'grill', 8);

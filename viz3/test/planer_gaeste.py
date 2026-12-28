@@ -2,7 +2,7 @@
 # to the findings, then a remedy and the same party once more. The rules themselves: test/unit/planer_gaeste*.test.mjs, the feature as a whole: test/natur_gaeste.py.
 #   hang      a slope of 15 per cent: the window, cars at the kerb, nobody in a wall, what stands on blocks, chairs or blankets, what a frame costs, a level area, everything gone afterwards
 #   stufen    a garden on two levels: „Hier fehlen Stufen“, steps by one click, next time they walk down them
-#   reihe     a house in a row: everybody goes through it into the garden
+#   reihe     a house in a row, snow lying: everybody goes through the house into a garden in June, afterwards the snow lies there again
 #   englisch  the three faces of the window in English, without a German word in them
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_gaeste        one plot only: planer_gaeste:hang
 import sys, os, re, json, time, subprocess
@@ -115,11 +115,17 @@ with lib.browser() as b:
         pg.click('#gggaeste [data-ga=gleich]'); ck('the finding is gone', 'Hier fehlen Stufen' not in fenster(), ' | '.join(q['titel'] for q in J('GGGAESTE.S.L'))); ck.errors(errs); ctx.close()
 
     if 'reihe' in nur:
-        ctx, pg = auf('house in a row', muster('reihe')); E, J, steps, warte, vor, fenster, lade, bild = seite(pg); _, da = lade('kinder', 8); drin = zu = 0
-        for m in range(15 * 60 + 2, 16 * 60 + 40, 3):
-            vor(m); zu += E(ZU); drin += E("GGGAESTE.S.F.G.filter((a, i) => a.drin && a.drin !== 'auto' && GGGAESTE.S.figs[i] && !GGGAESTE.S.figs[i].g.visible).length")
-        ck('a house in a row: all eight are there, through the house, not through a wall', da and E('GGGAESTE.S.F.mess.kommt') == 8 and drin >= 3 and zu == 0, f"{E('GGGAESTE.S.F.mess.kommt')} {drin} {zu}"); P0 = J('GGGAESTE.S.P0'); bild('reihe', P0['mi'][0], P0['mi'][1], 5, 2.2, 160)
-        pg.click('#gggaeste [data-ga=gleich]'); t = [q['titel'] for q in J('GGGAESTE.S.L')]; ck('the findings say so; the bathroom of the house is enough or not, but there is one', 'Nur durchs Haus in den Garten' in t and 'Keine Toilette' not in t, ' | '.join(t)); ck.errors(errs); ctx.close()
+        ctx, pg = auf('house in a row', muster('reihe')); E, J, steps, warte, vor, fenster, lade, bild = seite(pg)
+        # the garden is being looked at in the snow
+        schnee = lambda: J('[WETTER.state().preset, +WETTER.state().snowCover.toFixed(2)]'); E("WETTER.preset('schnee'); WETTER.snap(); 0"); vorher = schnee(); _, da = lade('kinder', 8); steps(1, 0.03)
+        ck('a party in June: the snow is gone at once', vorher[1] > 0.5 and schnee() == ['heiter', 0], j([vorher, schnee()]))
+        # (while they arrive, looked at twice in a second of the picture: who is on the way from the front door to the garden door)
+        drin = J("(() => { const F = GGGAESTE.S.F, d = F.N.durch.find(d => d.art === 'flur'), D = new Set(); F.wirt = null; for (let m = F.min; d && m < 15 * 60 + 40; m += 0.4) { GBGAESTE.durch(F, m); for (const a of F.G) if (!a.drin && GBGAESTE.zurLinie(d.L, a.x, a.y) < 0.5) D.add(a.i); } F.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; return D.size; })()"); zu = falsch = 0
+        for m in range(15 * 60 + 41, 16 * 60 + 40, 3):
+            vor(m); zu += E(ZU); falsch += E("GGGAESTE.S.F.G.filter((a, i) => a.drin && GGGAESTE.S.figs[i] && GGGAESTE.S.figs[i].g.visible).length")
+        ck('a house in a row: all eight are there, through the house, not through a wall; whoever is in the house is not to be seen', da and E('GGGAESTE.S.F.mess.kommt') == 8 and drin == 8 and zu == 0 and falsch == 0, f"{E('GGGAESTE.S.F.mess.kommt')} {drin} {zu} {falsch}"); P0 = J('GGGAESTE.S.P0'); bild('reihe', P0['mi'][0], P0['mi'][1], 5, 2.2, 160)
+        pg.click('#gggaeste [data-ga=gleich]'); t = [q['titel'] for q in J('GGGAESTE.S.L')]; ck('the findings say so; the bathroom of the house is enough or not, but there is one', 'Nur durchs Haus in den Garten' in t and 'Keine Toilette' not in t, ' | '.join(t))
+        pg.click('#gggaeste [data-ga=zu]'); steps(1, 0.03); ck('… and it lies again when the window is closed', schnee() == vorher, j(schnee())); ck.errors(errs); ctx.close()
 
     if 'englisch' in nur:
         ctx, pg = auf('l-form', mehr='&sprache=en'); E, J, steps, warte, vor, fenster, lade, bild = seite(pg); pg.wait_for_function("window.SPRACHE && document.documentElement.lang === 'en'"); T = []

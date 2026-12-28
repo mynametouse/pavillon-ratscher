@@ -222,6 +222,17 @@ export const ALLES = (() => {
           braucht: 'garten',
         },
         {
+          id: 'gaeste',
+          name: T('Gäste einladen'),
+          satz: T('Vom Grillabend bis zum Kindergeburtstag. Danach weißt du, was dem Garten noch fehlt.'),
+          tu: T(
+            'Wähl ein Fest und wie viele kommen, dann „Einladen“. „Gleich auswerten“ zeigt sofort, was der Garten braucht.'
+          ),
+          weg: T('oben „Werkzeuge“, „Gäste“'),
+          auf: ['werk', 'gaeste'],
+          braucht: 'garten',
+        },
+        {
           id: 'zeitraffer',
           name: T('In zehn Jahren'),
           satz: T('Zusehen, wie Bäume und Hecken wachsen, mit wenig oder viel Pflege.'),

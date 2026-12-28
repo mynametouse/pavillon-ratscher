@@ -75,6 +75,7 @@ export const GGGAESTE = (() => {
   let V0 = null, // what was before: clock, date, light, weather
     HOLE = 0;
   const wetter = () => safe(() => window.WETTER.state().preset, null);
+  const schnee = () => !!safe(() => window.WETTER.state().snowCover > 0.02, false); // (it lies on the ground)
   const sued = () => !!(S.welt && S.welt.sued); // (there summer is in December)
   function tagFuer(D) {
     const e = DN.e0 + Math.floor(V0.t / 1440),
@@ -83,14 +84,13 @@ export const GGGAESTE = (() => {
     return !!D.winter === sued() ? GPSONNE.naechster(e, 6, 21) : GPSONNE.naechster(e, 12, D.winter ? 18 : 21);
   }
   function setzeTag(D) {
-    if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter() };
-    const schnee = D.winter || wetter() === 'schnee';
+    if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter(), schnee: schnee() };
     if (!DN.active && window.GAME && GAME.setMode) safe(() => GAME.setMode('auto'));
     const e = tagFuer(D);
     HOLE = Math.floor(V0.t / 1440) * 1440;
     DN.e0 = e - Math.floor(V0.t / 1440);
     safe(() => window.WETTER.preset(D.winter ? 'schnee' : 'heiter'));
-    if (schnee) safe(() => window.WETTER.snap()); // (the snow lies there already – or is gone, at a summer party of a garden looked at in the snow)
+    if (D.winter || schnee()) safe(() => window.WETTER.snap()); // (the snow lies there already – or is gone, at a summer party in a garden that lay in the snow)
     return new Date(e * 864e5);
   }
   function tagZurueck() {
@@ -98,6 +98,7 @@ export const GGGAESTE = (() => {
     DN.e0 = V0.e0;
     CLOCK.t = V0.t;
     safe(() => window.WETTER.preset(V0.wx));
+    if (V0.schnee !== schnee()) safe(() => window.WETTER.snap()); // (as it lay before, without twenty seconds of melting)
     V0 = null;
     safe(() => CLOCK.ui());
     safe(() => DN.update(true));
