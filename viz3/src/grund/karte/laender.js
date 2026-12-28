@@ -98,6 +98,7 @@ export const LAND = (() => {
   }
   const zone = code => (['BB', 'BE', 'MV', 'SN'].includes(code) ? 33 : 32);
   const vonName = n => Object.keys(NAME).find(k => NAME[k] === n) || null;
-  const QUELLE = { text: `Landesgrenzen © BKG ${new Date().getFullYear()}, dl-de/by-2-0`, link: 'https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf' }; // prettier-ignore
+  // (the licence wants the year the data were fetched in: the one of the last run of extra/planer-karte/laender.mjs)
+  const QUELLE = { text: 'Landesgrenzen © BKG 2026, dl-de/by-2-0', link: 'https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf' }; // prettier-ignore
   return { NAME, IN, bei, zone, vonName, alle, QUELLE };
 })();
