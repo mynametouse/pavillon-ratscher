@@ -205,6 +205,20 @@ def wasser(art, q):
 # the federal soil map (grund/karte/bodenkarte.js): the unit there, in its own code. Loam of a flood plain with lime in it, the ground water near
 BODEN = '12 GGn, GG-AB: fo-el/ff-s; ABn: fo-u'
 
+BERLIN = {'place_id': 3, 'osm_type': 'node', 'lat': '52.48', 'lon': '13.32', 'category': 'place', 'type': 'suburb', 'place_rank': 19, 'addresstype': 'suburb', 'name': 'Musterhain', 'display_name': 'Musterhain, Berlin, Deutschland',
+    'address': {'suburb': 'Musterhain', 'city': 'Berlin', 'ISO3166-2-lvl4': 'DE-BE', 'country_code': 'de'}, 'boundingbox': ['52.4', '52.6', '13.2', '13.5']}
+# development plans (grund/karte/bplan.js) the way Berlin hands them out: one in force covers what lies 5 m and more north of the property's middle, one in the making all of it. In the
+# east of the town a second one in force lies south of that line, which leans
+BLATT = 'https://www.berlin.de/ba-musterhain/bebauungsplaene/'
+def bplaene(q):
+    w, s, o, n = map(float, q['BBOX'].split(',')[:4]); x, y = (w + o) / 2, (s + n) / 2
+    def plan(nr, ab, bis=300, schief=0, **p):
+        R = [[x - 300, y + ab - schief], [x + 300, y + ab + schief], [x + 300, y + bis], [x - 300, y + bis]]
+        return {'type': 'Feature', 'geometry': {'type': 'MultiPolygon', 'coordinates': [[R + R[:1]]]}, 'properties': {'planname': nr, 'planartname': 'Qualifizierter B-Plan', 'url_www': None, **p}}
+    L = [plan('IX-7', 5, festsg_am='1968-01-19', scan_www=BLATT + 'IX-7.pdf', grund_www=BLATT + 'IX-7-grund.pdf')] if 'b_bp_fs' in q['TYPENAMES'] else [plan('4-61', -300, afs_beschl='2024-05-16')]
+    if x > 390000 and 'b_bp_fs' in q['TYPENAMES']: L = [plan('V-1', 0, schief=90, festsg_am='1993-02-01', scan_www=BLATT + 'V-1.pdf'), plan('V-2', 0, -300, 90, festsg_am='1994-02-01', scan_www=BLATT + 'V-2.pdf')]
+    return json.dumps({'type': 'FeatureCollection', 'features': L})
+
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -225,6 +239,10 @@ def route(ctx, aus=()):
             gefragt.append(('boden', u))
             if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
+        if p.path.endswith('/wfs/bplan'):
+            gefragt.append(('bplan', u))
+            if 'bplan' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=bplaene(q), content_type='application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
@@ -243,7 +261,7 @@ def route(ctx, aus=()):
         if 'nominatim' in p.hostname:
             gefragt.append(('suche', u))
             if 'suche' in aus: return r.fulfill(status=503, body='', headers=CORS)
-            if p.path == '/reverse': return r.fulfill(status=200, body=json.dumps(ORTE[1]), content_type='application/json', headers=CORS)
+            if p.path == '/reverse': return r.fulfill(status=200, body=json.dumps(BERLIN if abs(float(q['LAT']) - 52.5) < .15 and abs(float(q['LON']) - 13.4) < .3 else ORTE[1]), content_type='application/json', headers=CORS)
             for k, L in HAEUSER.items():
                 if k in q.get('Q', '').lower(): return r.fulfill(status=200, body=json.dumps(L), content_type='application/json', headers=CORS)
             return r.fulfill(status=200, body=json.dumps(ORTE if 'muster' in q.get('Q', '').lower() else []), content_type='application/json', headers=CORS)

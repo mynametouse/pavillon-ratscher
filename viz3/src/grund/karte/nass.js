@@ -6,6 +6,7 @@
 //       umriss: counter-clockwise, not closed, up to RAND metres beyond the border; loecher: what stays dry inside it. An empty list: nothing gets wetter than 10 cm. No field: not known
 //   await NASS.fuer({ ort, grenze }, { pixel }) → such a field | null (no map there, or no answer)        NASS.trageEin(paket, nass) → the packet with it and its source
 //   pure:  NASS.flaechen(K, ring) → the outlines of a map K = STARKREGEN.hole(…)        NASS.raster(flaechen) → a map again: STARKREGEN.tiefe, .unter, .bilanz read it
+//          NASS.flaechen(K, ring, { gerade: true }): of something with straight edges (ANTEIL.wo), a slanting one becomes a line and no stair
 import { GBFORM } from '../../gbau/gb_form.js';
 import { ABTAST } from './abtasten.js';
 import { STARKREGEN } from './starkregen.js';
@@ -18,7 +19,7 @@ export const NASS = (() => {
     WEIT = 1000; // no property reaches further from its middle
   const r1 = v => round(v * 10) / 10 || 0;
 
-  function flaechen(K, ring) {
+  function flaechen(K, ring, { gerade = false } = {}) {
     const { b, h, m, x0, y1 } = K,
       tief = K.K.reduce((s, k) => max(s, k), 0),
       raus = [],
@@ -32,8 +33,10 @@ export const NASS = (() => {
           if (GBFORM.abstand(ring, x0 + (i + 0.5) * m, y1 - (j + 0.5) * m) > -RAND) wo[(j + 1) * B + i + 1] = 1;
     // the outline of an area of pixels, in metres
     const rund = F => {
-      const R = ABTAST.umrunde(F, B, H),
-        P = ABTAST.ecken(R, GLATT / m).map(i => [r1(x0 + (R[i][0] - 1) * m), r1(y1 - (R[i][1] - 1) * m)]);
+      let R = ABTAST.umrunde(F, B, H);
+      // (half way between the corners of the pixels a slanting edge is straight to half a pixel)
+      if (gerade) R = R.map((p, i) => [0, 1].map(k => (p[k] + R[(i + 1) % R.length][k]) / 2));
+      const P = ABTAST.ecken(R, GLATT / m).map(i => [r1(x0 + (R[i][0] - 1) * m), r1(y1 - (R[i][1] - 1) * m)]);
       return GBFORM.inhalt(P) < 0 ? P.reverse() : P;
     };
     for (let k = 1; k <= tief; k++) {

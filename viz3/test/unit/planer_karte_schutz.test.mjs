@@ -125,7 +125,7 @@ test('nothing there is an answer, no answer is none, and abroad nobody is asked'
 test('into the packet, once, with its source; it passes the check of the garden file', async () => {
   const s = await frage([{ ...LSG, ring: RECHTECK(-300, 5, 300, 300) }]),
     p = {
-      format: 'grund-1',
+      v: 1,
       id: 'g1',
       name: 'Park',
       ort: PARK,
@@ -136,8 +136,7 @@ test('into the packet, once, with its source; it passes the check of the garden 
   assert.deepEqual(q.quellen.map(k => k.was), ['Grenze', 'Schutzgebiete']); // prettier-ignore
   assert.match(JSON.stringify(q.quellen[1]), /GeoBasis-DE.*BKG.*CC BY 4\.0/);
   assert.equal(SCHUTZ.trageEin(p, null), p);
-  const r = GRUND.lies(q);
-  if (r.paket) assert.deepEqual(r.paket.schutz, s);
+  assert.deepEqual(GRUND.lies(q).paket.schutz, s);
 });
 
 // ---------------- the waters: a second map, of the whole country ----------------
@@ -237,6 +236,14 @@ test('several areas of nature: the strictest speaks, the others are named; water
   s.gebiete[1].anteil = 0.06;
   assert.match(SCHUTZ.saetze(s)[0].rat, /Zum Teil auch im FFH-Gebiet „Grunewald“\./);
   assert.match(Z[1].satz, /Wasserschutzgebiet/);
+});
+
+test('… and whose map says so: the waters come from the federal one, two city states name theirs themselves', () => {
+  const s = { stand: 'x', gebiete: [['lsg', 'Grunewald'], ['usg', ''], ['wsg', 'Beelitzhof']].map(([art, name]) => ({ art, name, anteil: 1 })) }, // prettier-ignore
+    von = land => SCHUTZ.saetze(s, land).map(z => z.quellen.map(q => `${q.von.slice(0, 12)} ${q.lizenz}`));
+  assert.deepEqual(von('SN'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0']]);
+  assert.deepEqual(von('BE'), [['© GeoBasis-D CC BY 4.0'], ['WasserBLIcK/ CC BY 4.0', '© GeoBasis-D CC BY 4.0']]);
+  assert.ok(SCHUTZ.saetze(s, 'BE').every(z => z.quellen.every(q => /^https:/.test(q.link))));
 });
 
 test('in a flood plain: what the water may do there, and what is forbidden without leave', () => {
