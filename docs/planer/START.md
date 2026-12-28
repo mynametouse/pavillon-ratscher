@@ -13,7 +13,9 @@ Falkos Wortlaut: `docs/plans/auftraege/planer-welt.md`. Weg, Datenquellen, Etapp
 ## Was du zuerst liest
 
 1. diese Seite und `docs/planer/KONZEPT.md`
-2. `docs/planer/an-planer.md`: was der Ratscher-Chat dir mitteilt
+2. auf dem Zweig `src`: `docs/planer/an-planer.md` (was der Ratscher-Chat dir mitteilt) und `docs/planer/von-falko.md` (Anweisungen von Falko aus dem ersten Konto, mit Nummer).
+   Beide auch vor jedem neuen Stück Arbeit: `git fetch -q origin && git show origin/src:docs/planer/von-falko.md`
+   Dazu `docs/BASIS.md`: Was an keinem Ort hängt, wird für beide Planer gebaut
 3. `docs/UEBERGABE.md`, Abschnitt „Was Falko will“ (gilt auch für dich), und `CLAUDE.md`
 4. `docs/WORKFLOW.md`, Teile 1 bis 3 (einrichten, bauen, testen). `docs/ARCHITECTURE.md` (75 kB) nur zum Nachschlagen
 
