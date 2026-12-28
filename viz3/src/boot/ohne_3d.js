@@ -8,7 +8,8 @@
 // Imports nothing: it runs before all others.
 export const OHNE3D = (() => {
   const S = { an: false, grund: '', timer: 0, neu: 0 };
-  const KEY = 'pav-ohne3d'; // (sessionStorage: how often this tab has loaded anew by itself)
+  // (sessionStorage: how often this tab has loaded anew by itself; the name as core/save.js makes it, which is not there yet)
+  const KEY = (window.PAV_RAUM || 'pav') + '-ohne3d';
   function geht() {
     try {
       const c = document.createElement('canvas');
