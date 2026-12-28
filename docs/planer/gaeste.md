@@ -80,6 +80,7 @@ Verglichen sind 45 Feste, alle Anlässe mit 2, 4, 8 und 12 Gästen: 44 laufen do
 
 ## Noch offen
 
+- **Feste in den Gartenvorlagen (28.12.2026, 24:00, noch nicht untersucht):** In sechs Vorlagen auf dem Beispiel „L-Form“ kommen alle acht Gäste an und wieder heim, niemand steckt fest. In fünf davon (Familien-, Abend-, Rosen-, Tafelgarten, Landhaus) meldet die Auswertung aber „Hier fehlt ein Durchgang“, weil eine Hecke zwischen Tor und Sitzplatz liegt, und in allen sechs „Weg zu schmal für zwei“. Zu klären: Legt die Vorlage die Hecke wirklich ohne Lücke, oder liest das Fest sie falsch (`hecke-frei`, `wildhecke` in `gg_gaeste_welt.js`)? Danach die übrigen neun Vorlagen und das Beispiel am Hang.
 - Gäste parken nur an der Straße, nicht in der eigenen Einfahrt oder auf dem eigenen Hof.
 - Im allgemeinen Planer kommen keine bestimmten Nachbarn dazu; in Falkos Garten sind es Hubert und Ronald.
 - Zwölf Gäste sind die größte Runde. Für sehr große Gärten wäre eine Hochzeit oder ein Hoffest mit 30 bis 60 Leuten der nächste Schritt; dafür müssten ferne Gäste einfacher gezeichnet werden.
