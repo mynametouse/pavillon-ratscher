@@ -1,7 +1,9 @@
 // ===================== planer: the small plan of a garden for its card (RISS, pure) =====================
 // A site plan as the land registry draws it: north up, true to scale, small circles at the corners of the border, a bar of metres. It is text (SVG) made of numbers only –
 // no word of the packet gets into it, so a garden from a stranger can be shown like one's own. A page shows it as a picture: RISS.bild(svg) → address for <img src>.
-//   RISS.svg(paket, { b = 320, h = 214 }) → '<svg …>'      every part is one path with data-t: haus, baum, hecke …, nachbar (surroundings), grenze, massstab
+//   RISS.svg(paket, { b = 320, h = 214 }) → '<svg …>'      every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
+//                                                          (surroundings), grenze, massstab
+//   RISS.ARTEN                            the kinds of planned shapes (riss_plan.js), in the order in which they lie on top of each other
 import { GBFORM } from '../../gbau/gb_form.js';
 export const RISS = (() => {
   const F = {
@@ -30,6 +32,48 @@ export const RISS = (() => {
     parkplatz: '#d4d1ca',
     sand: '#eadfba',
   };
+  // what is planned: ground, then what stands on it, then crowns
+  const NEU = {
+      huegel: '#c3d596',
+      wiese: '#dadf9f',
+      rasen: '#b5d68c',
+      beet: '#a3b56f',
+      wasser: '#7fb7d6',
+      terrasse: '#d9bf94',
+      weg: '#f3ead6',
+      ding: '#a5865f',
+      mauer: '#8f8b82',
+      zaun: '#8d7a5e',
+      hecke: '#4c8143',
+      laube: '#c39a68',
+      haus: '#b9664b',
+      staude: '#8fbf62',
+      strauch: '#69a153',
+      baum: '#5b9148',
+    },
+    BLUETEN = ['#cc6d86', '#f3d873', '#8f7fc6'],
+    KRONE = ['staude', 'strauch', 'baum'],
+    HOCH = { laube: 2.6, haus: 3.2, hecke: 1.6 };
+  // (it may come out of a link from a stranger: only known kinds and sensible numbers get through)
+  function geplant(p) {
+    const t = ((p.entwurf || {}).lager || {})['riss-v1'],
+      Q = {};
+    if (typeof t !== 'string' || t.length > 40000) return Q;
+    let L = [];
+    try {
+      const o = JSON.parse(t);
+      if (o && o.v === 1 && Array.isArray(o.L)) L = o.L;
+    } catch (e) {}
+    for (const q of L) {
+      if (!Array.isArray(q) || !Object.hasOwn(NEU, String(q[0]))) continue;
+      const Z = q.slice(1),
+        krone = KRONE.includes(q[0]);
+      if (!Z.every(v => Number.isFinite(v) && Math.abs(v) < 5000)) continue;
+      if (krone ? Z.length !== 3 || Z[2] <= 0 || Z[2] > 60 : Z.length < 6 || Z.length % 2) continue;
+      (Q[q[0]] ||= []).push(krone ? Z : Array.from({ length: Z.length / 2 }, (_, i) => [Z[2 * i], Z[2 * i + 1]]));
+    }
+    return Q;
+  }
   const DACH = ['#c9785a', '#a9583f', '#b9664b']; // towards the light, away from it, flat
   const r1 = v => String(Math.round(v * 10) / 10);
   // the part of an outline left of the line through c in direction u
@@ -119,6 +163,17 @@ export const RISS = (() => {
     bunt('flaeche', von('flaeche'));
     band('weg', von('weg'), F.weg, 1.2);
     band('wasser', von('wasser'), F.wasser, 1.5);
+    const N = geplant(p),
+      neu = (...L) => L.forEach(t => N[t] && flaeche('neu-' + t, N[t], NEU[t]));
+    neu('huegel', 'wiese', 'rasen', 'beet');
+    // (flowers in the beds, where they are large enough to be seen)
+    if (N.beet && s > 2.5) {
+      const J = BLUETEN.map(() => '');
+      for (const P of N.beet)
+        for (const [i, q] of GBFORM.streu(P, 0.85, P.length, 0.25).slice(0, 60).entries()) J[i % 3] += kreis(q[0], q[1], 0.42); // prettier-ignore
+      J.forEach((d, i) => pfad('neu-blueten', d, `fill="${BLUETEN[i]}"`));
+    }
+    neu('wasser', 'terrasse', 'weg', 'ding');
     linien('mauer', von('mauer'), F.mauer, 0.3);
     linien('zaun', von('zaun'), F.zaun, 0.1);
     // (a shadow each, towards the south east, as long as the thing is high)
@@ -132,9 +187,22 @@ export const RISS = (() => {
           d.grundriss.map(q => [q[0] + fall(d), q[1] - fall(d)]),
           true
         )
-      ).join('') + R.map(d => kreis(d.x + fall(d), d.y - fall(d), d.krone)).join(''),
+      ).join('') +
+        R.map(d => kreis(d.x + fall(d), d.y - fall(d), d.krone)).join('') +
+        Object.entries(HOCH)
+          .flatMap(([t, z]) =>
+            (N[t] || []).map(P =>
+              zug(
+                P.map(q => [q[0] + 0.28 * z, q[1] - 0.28 * z]),
+                true
+              )
+            )
+          )
+          .join('') +
+        ['strauch', 'baum'].flatMap(t => (N[t] || []).map(([x, y, d]) => kreis(x + 0.2 * d, y - 0.2 * d, d))).join(''),
       `fill="${F.schatten}" opacity=".16"`
     );
+    neu('mauer', 'zaun', 'hecke');
     linien('hecke', von('hecke'), F.hecke, 1);
     flaeche('haus', H.map(d => d.grundriss), DACH[2]); // prettier-ignore
     const hell = [],
@@ -153,6 +221,9 @@ export const RISS = (() => {
     }
     flaeche('dachhell', hell, DACH[0]);
     flaeche('dachdunkel', dunkel, DACH[1]);
+    neu('laube', 'haus');
+    for (const t of KRONE)
+      pfad('neu-' + t, (N[t] || []).map(q => kreis(...q)).join(''), `fill="${NEU[t]}" fill-opacity=".82"${t === 'staude' ? '' : ' stroke="#3f6a35" stroke-width=".7"'}`); // prettier-ignore
     for (const [t, L] of [['strauch', von('strauch')], ['baum', von('baum')]]) // prettier-ignore
       pfad(t, L.map(d => kreis(d.x, d.y, d.krone)).join(''), `fill="${F[t]}" fill-opacity=".86" stroke="#4d7340" stroke-width=".8"`); // prettier-ignore
     // ---------------- the border and its corners, the bar ----------------
@@ -176,5 +247,5 @@ export const RISS = (() => {
     );
   }
   const bild = s => 'data:image/svg+xml,' + encodeURIComponent(s);
-  return { svg, bild };
+  return { svg, bild, ARTEN: Object.keys(NEU) };
 })();

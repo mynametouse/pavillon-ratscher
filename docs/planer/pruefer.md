@@ -31,6 +31,4 @@ Von diesem Rechner aus nicht zu erreichen und darum nicht geprüft: Sachsen-Anha
 
 ## Gesehen, noch offen
 
-- karte: Nach dem Treffer ist das Flurstück gewählt, aber oft größer als das Bild (Weimar, Glienicke): einmal so weit heraus, dass die ganze Grenze zu sehen ist.
-- karte: Antwortet der Dienst nicht, steht nach einem Klick zusätzlich „Hier gibt es kein Flurstück.“ da. Das stimmt dann nicht.
-- teilen: Die Karte eines Gartens zeigt das Grundstück, aber nichts vom Geplanten.
+Nichts. Behoben seit der ersten Runde: die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

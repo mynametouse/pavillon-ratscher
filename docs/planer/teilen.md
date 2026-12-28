@@ -58,6 +58,7 @@ await ABLAGE.schreib({ ...p, entwurf: RAUM.nach(id) });
 |---|---|
 | `ablage.js` | `ABLAGE`: Datenbank `gp-gaerten` (`karten` für die Liste, `pakete`, `staende`), Papierkorb für 30 Tage, Ersatz im Arbeitsspeicher |
 | `ablage_riss.js` | `RISS.svg(paket)`: kleiner Lageplan als SVG-Text, maßstäblich, nur Zahlen; `RISS.bild(svg)` für `<img src>` |
+| `riss_plan.js`, `riss_merken.js` | Das Geplante für die Karte: Der 3D-Garten legt Umrisse und Kronen als Zahlen in seinen Raum (`riss-v1`), `RISS.svg` zeichnet sie |
 | `raum.js` | `RAUM`: was das Programm je Garten aufhebt, ins Paket und zurück |
 | `teilen.js` | `TEILEN`: Datei und Link hin und zurück, Reinigung von allem, was von Fremden kommt |
 | `teilen_schlank.js`, `teilen_packen.js`, `teilen_vorrat.js` | `SCHLANK`, `PACKEN`, `VORRAT`: der Garten im Link, siehe oben |
@@ -65,6 +66,8 @@ await ABLAGE.schreib({ ...p, entwurf: RAUM.nach(id) });
 | `gaerten.js`, `gaerten_stil.js` | `GAERTEN`: die Startseite, auch der empfangene Garten |
 | `ablage_muster.js` | `MUSTER`: erfundene Gärten jeder Größe für Tests |
 
+- **Was geplant ist, steht auf der Karte:** Die kleine Seite kennt die Bibliothek des Programms nicht. Darum schreibt der 3D-Garten 2,5 s nach jeder Änderung `{"v":1,"L":[["beet",x,y,…],["baum",x,y,d]]}` (`naht_teilen.py`; Arten: `RISS.ARTEN`, höchstens
+  14 000 Zeichen). Es zählt nicht als Änderung am Garten und reist nicht im Link mit; beim Freund entsteht es beim ersten Öffnen neu. Eine neue Art von Fläche oder Ding kommt in die Tabellen oben in `riss_plan.js`, sonst ist sie ein braunes Rechteck.
 - **Frühere Stände:** höchstens fünf je Garten. Einer entsteht, wenn seit dem letzten zehn Minuten geplant wurde oder ein anderes Fenster dazwischen geschrieben hat. Beim Ausdünnen bleiben die, die für ihr Alter am weitesten auseinanderliegen: So reichen fünf
   von eben bis vor einigen Tagen.
 - **Voll:** erst geht der Papierkorb, dann alle Stände bis auf den jüngsten je Garten, dann kommt die Meldung. Was der Browser nicht nimmt, bleibt für diesen Besuch da und wird beim nächsten Schreiben nachgeholt (`ABLAGE.nachholen()`).

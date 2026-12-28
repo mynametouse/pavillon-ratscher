@@ -1,0 +1,98 @@
+// planer: what the 3D garden leaves for its card on the shelf (src/grund/ablage/riss_plan.js): the plan as flat outlines and crowns
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GBFORM } from '../../src/gbau/gb_form.js';
+import { RISSPLAN } from '../../src/grund/ablage/riss_plan.js';
+
+// the library of things and plants as the program answers (GBAU.built, GPMODEL): only what is asked here
+const BAUTEN = {
+    laube: { foot: { hx: 1.5, hy: 1, ver: 0.5 }, facts: { geschlossen: true } },
+    pergola: { foot: { hx: 2, hy: 1.5, ver: 0 }, facts: {} },
+    gartenbank: { foot: { hx: 0.8, hy: 0.3, ver: 0 }, facts: { klein: true } },
+    holzdeck: { foot: { hx: 2, hy: 1.5, ver: 0 }, facts: { klein: true, terrasse: true } },
+    wiese: { foot: { hx: 3, hy: 2, ver: 0 }, facts: { flaeche: true } },
+    teich: { foot: { hx: 3, hy: 2, ver: 0 }, facts: { flaeche: true } },
+    hecke: { foot: { hx: 3, hy: 0.4, ver: 0 }, facts: { flaeche: true, linie: true } },
+  },
+  hilf = {
+    bau: it => BAUTEN[it.typ] || null,
+    pflanze: q =>
+      ({
+        apfel: { art: 'baum', d: 5.04 },
+        johannisbeere: { art: 'strauch', d: 1.5 },
+        salbei: { art: 'staude', d: 0.6 },
+      })[q.id] || null,
+  },
+  ding = (typ, o = {}) => ({ id: 1, typ, x: 10, y: 5, az: 0, o: {}, ...o }),
+  flaeche = ([, ...Z]) => {
+    let a = 0;
+    for (let i = 0; i < Z.length; i += 2) {
+      const j = (i + 2) % Z.length;
+      a += Z[i] * Z[j + 1] - Z[j] * Z[i + 1];
+    }
+    return Math.abs(a / 2);
+  };
+
+test('free shapes: a bed as it was drawn, a path as wide as it is, in fewer points', () => {
+  const bed = { zu: true, p: [[-2, -1], [2, -1], [2, 1], [-2, 1]] }, // prettier-ignore
+    weg = { p: [[0, 0], [0, 10]], b: 1.2 }, // prettier-ignore
+    [b, w] = RISSPLAN.formen(
+      { items: [ding('beet-frei', { o: { f: bed } }), ding('weg-frei', { o: { f: weg } })] },
+      hilf
+    );
+  assert.equal(b[0], 'beet');
+  assert.equal(w[0], 'weg');
+  for (const [q, f] of [
+    [b, bed],
+    [w, weg],
+  ]) {
+    // prettier-ignore
+    const P = GBFORM.umriss(f, { q: 0.25 }),
+      a = GBFORM.inhalt(P);
+    assert.ok(Math.abs(flaeche(q) - a) < 0.06 * a, `${q[0]}: ${flaeche(q)} of ${a} m²`);
+    assert.ok(q.length / 2 < P.length, 'fewer points');
+  }
+  assert.ok(
+    [...b, ...w].every(v => typeof v === 'string' || Math.round(v * 10) / 10 === v),
+    'to ten centimetres'
+  );
+});
+
+test('things stand where they stand and turned as they are: houses, open roofs, terraces, small things, hedges', () => {
+  const f = (typ, az = 0) => RISSPLAN.formen({ items: [ding(typ, { az })] }, hilf)[0];
+  assert.equal(f('laube')[0], 'haus');
+  assert.equal(f('pergola')[0], 'laube');
+  assert.equal(f('holzdeck')[0], 'terrasse');
+  assert.equal(f('gartenbank')[0], 'ding');
+  assert.equal(f('wiese')[0], 'wiese');
+  assert.equal(f('teich')[0], 'wasser');
+  assert.equal(f('hecke')[0], 'hecke');
+  const kasten = ([, ...Z]) =>
+    [0, 1].map(k => Z.filter((_, i) => i % 2 === k)).map(L => [Math.min(...L), Math.max(...L)]);
+  // (its length runs along az, gb_form.js: 0 to the north, 90 to the east)
+  assert.deepEqual(kasten(f('hecke', 0)).map(([a, b]) => +(b - a).toFixed(1)), [0.8, 6]); // prettier-ignore
+  assert.deepEqual(kasten(f('hecke', 90)).map(([a, b]) => +(b - a).toFixed(1)), [6, 0.8]); // prettier-ignore
+});
+
+test('plants: trees, shrubs and flowers with their crowns; what nobody knows stays out', () => {
+  assert.deepEqual(
+    RISSPLAN.formen({ pflanzen: [{ id: 'apfel', x: 3.14, y: -2 }, { id: 'johannisbeere', x: 1, y: 1 }, { id: 'salbei', x: 0, y: 0 }, { id: 'nichts', x: 0, y: 0 }] }, hilf), // prettier-ignore
+    [
+      ['baum', 3.1, -2, 5],
+      ['strauch', 1, 1, 1.5],
+      ['staude', 0, 0, 0.6],
+    ]
+  );
+  assert.deepEqual(RISSPLAN.formen({}, hilf), []);
+  assert.deepEqual(RISSPLAN.formen({ items: [ding('gibtsnicht')] }, hilf), []);
+});
+
+test('a garden full of things stays small in the store: the big ones first', () => {
+  const pflanzen = Array.from({ length: 3000 }, (_, i) => ({ id: i % 50 ? 'salbei' : 'apfel', x: i % 40, y: i / 100 })),
+    L = RISSPLAN.formen({ pflanzen, items: [ding('laube')] }, hilf),
+    t = RISSPLAN.text(L);
+  assert.ok(t.length < 16000, String(t.length));
+  assert.equal(L.filter(q => q[0] === 'baum').length, 60);
+  assert.ok(L.some(q => q[0] === 'haus'));
+  assert.deepEqual(JSON.parse(t), { v: 1, L });
+});

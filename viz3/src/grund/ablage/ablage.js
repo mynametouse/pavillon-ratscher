@@ -214,8 +214,8 @@ export const ABLAGE = (() => {
         alles = ganz(p);
       if (alt && !alt.weg && alt.zeichen === zeichen) {
         if (alt.alles === alles) return alt;
-        // (only what does not make the garden: kept without a word)
-        t.setz('karten', { ...alt, alles });
+        // (only what does not make the garden: kept without a word; what is planned may come into the picture a little after the plan, riss_merken.js)
+        t.setz('karten', { ...alt, alles, bild: RISS.svg(p) });
         t.setz('pakete', { id: p.id, paket: p });
         return alt;
       }

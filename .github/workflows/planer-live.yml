@@ -20,7 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # (once GitHub's own machine hung here for a quarter of an hour, 28 December: three minutes, then a second try)
+      - id: holen
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        continue-on-error: true
+      - if: steps.holen.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
       - uses: actions/setup-node@v4
         with:
           node-version: 22

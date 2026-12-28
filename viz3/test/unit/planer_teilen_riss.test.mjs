@@ -104,3 +104,52 @@ test('a whole neighbourhood stays small enough to be kept with every garden', ()
   const s = RISS.svg(leer({ umgebung: { radius: 120, haeuser } }));
   assert.ok(s.length < 12000, s.length + ' letters');
 });
+
+// what the 3D garden leaves for the card (riss_plan.js): flat outlines and crowns, numbers only
+const geplant = L => leer({ entwurf: { v: 1, stand: 1, lager: { 'riss-v1': typeof L === 'string' ? L : JSON.stringify({ v: 1, L }) } } });
+
+test('what is planned is in the drawing too: beds, paths, water, houses, crowns, each where it was put', () => {
+  const s = RISS.svg(
+      geplant([
+        ['beet', 2, 2, 8, 2, 8, 6, 2, 6],
+        ['weg', 10, 0, 12, 0, 12, 20, 10, 20],
+        ['wasser', 20, 5, 26, 5, 26, 9],
+        ['haus', 30, 12, 34, 12, 34, 16, 30, 16],
+        ['baum', 36, 5, 4],
+      ]),
+      { b: 300, h: 200 }
+    ),
+    G = punkte(s, 'grenze'),
+    m = (G[1][0] - G[0][0]) / 40; // pixels per metre
+  for (const t of ['beet', 'weg', 'wasser', 'haus', 'baum']) assert.ok(punkte(s, 'neu-' + t), t);
+  const w = punkte(s, 'neu-weg');
+  assert.ok(Math.abs(w[0][0] - (G[0][0] + 10 * m)) < 0.11 && Math.abs(w[0][1] - G[0][1]) < 0.11, 'ten metres from the western border');
+  assert.ok(!/NaN|undefined|Infinity/.test(s));
+  assert.ok(s.indexOf('neu-beet') > s.indexOf('data-t="garten"') && s.indexOf('neu-baum') > s.indexOf('neu-haus'), 'crowns over roofs over beds');
+  assert.equal(RISS.svg(geplant([]), { b: 300, h: 200 }), RISS.svg(leer(), { b: 300, h: 200 }), 'nothing planned: as before');
+});
+
+test('a plan out of a link from a stranger: what is no number, no known kind or far too much stays out', () => {
+  const ohne = RISS.svg(leer(), { b: 300, h: 200 });
+  for (const t of ['', 'x', '{}', '[1]', 'null', '{"v":1,"L":7}', '{"v":2,"L":[["beet",1,1,2,1,2,2]]}'])
+    assert.equal(RISS.svg(geplant(t), { b: 300, h: 200 }), ohne, t);
+  const s = RISS.svg(
+    geplant([
+      ['beet', '<script>', 1, 2, 3, 4, 5],
+      ['"><script>', 1, 1, 2, 1, 2, 2],
+      ['constructor', 1, 1, 2, 1, 2, 2],
+      ['baum', 1, 2, '3'],
+      ['baum', 1, 2],
+      ['beet', 1, 1, 2, 1],
+      ['beet', 1, 1, 2, 1, null, 2],
+      ['beet', 1, 1, 2e9, 1, 2, 2],
+      'beet',
+      null,
+      { 0: 'beet' },
+    ]),
+    { b: 300, h: 200 }
+  );
+  assert.equal(s, ohne);
+  const viel = RISS.svg(geplant(Array.from({ length: 50000 }, (_, i) => ['beet', i % 40, 1, (i % 40) + 1, 1, i % 40, 2])), { b: 300, h: 200 });
+  assert.ok(viel.length < 120000, String(viel.length));
+});

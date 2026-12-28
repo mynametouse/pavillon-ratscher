@@ -334,6 +334,20 @@ test('gardens kept by the first version of the shelf stay what they are', async 
   assert.equal(await A.habe(garten({ name: 'Einfacher' })), 'g-eins');
 });
 
+test('what is planned comes onto the card even when it arrives later than the plan; the garden is no other one because of it', async () => {
+  const { A, U } = regal(),
+    p = garten(),
+    mit = riss => ({ ...p, entwurf: { v: 1, stand: U.t, lager: { 'gbau-v1': '{"v":1,"items":[]}', ...(riss ? { 'riss-v1': riss } : {}) } } }); // prettier-ignore
+  await A.schreib(mit(''));
+  const vorher = (await A.liste())[0];
+  assert.ok(!vorher.bild.includes('neu-beet'));
+  U.t += 60000;
+  await A.schreib(mit('{"v":1,"L":[["beet",0,0,6,0,6,4,0,4]]}'));
+  const nachher = (await A.liste())[0];
+  assert.match(nachher.bild, /data-t="neu-beet"/);
+  assert.deepEqual([nachher.geaendert, nachher.staende], [vorher.geaendert, vorher.staende]);
+});
+
 test('sound, windows and hints are kept, but the garden is no other one because of them', async () => {
   const { A, U } = regal(),
     e = lager => ({ v: 1, stand: U.t, lager }),

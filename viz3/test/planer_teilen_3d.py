@@ -11,7 +11,7 @@ def seite(b, **kw):
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); return pg
 def drin(pg):
     pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.wait_for_function('window.PAV_LOADED', timeout=60000)
-    pg.goto(pg.url + '&gg'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=60000); pg.wait_for_timeout(1200)
+    pg.goto(pg.url + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=60000); pg.wait_for_timeout(1200)
 
 with lib.browser() as b:
     pg = seite(b, permissions=['clipboard-read', 'clipboard-write']); pg.goto(f'http://localhost:{port}/planer/'); pg.click('.gp-beispiel[data-b=hang] .gp-auf', timeout=20000); drin(pg)
@@ -26,5 +26,9 @@ with lib.browser() as b:
     pg = seite(b); pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); pg.keyboard.press('Enter'); drin(pg); bild(pg, '3-beim-freund')
     ck('the friend stands in the same garden, the bench is there', pg.evaluate("GRUNDSTUECK.name") == 'Garten am Hang' and pg.evaluate("GBAU.state.items.map(i => i.typ).join()") == 'gartenbank', pg.evaluate('JSON.stringify(GBAU.state.items)')[:300])
     pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-blatt', timeout=20000); ck('… and it lies among his gardens', pg.locator('.gp-blatt').count() == 1)
+    KARTE = "(() => { const i = document.querySelector('.gp-blatt .gp-plan img'); return i ? decodeURIComponent(i.src) : ''; })()"
+    try: pg.wait_for_function(KARTE + ".includes('neu-ding')", timeout=10000)
+    except Exception: pass
+    bild(pg, '4-seine-gaerten'); ck('… its card shows what is planned: the bench', 'neu-ding' in pg.evaluate(KARTE), pg.evaluate(KARTE)[:200])
     ck('nothing of the other garden in his store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0")); pg.context.close()
     ck.errors(errs); ck.done()
