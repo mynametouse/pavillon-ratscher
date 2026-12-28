@@ -24,7 +24,9 @@ import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
 export const ENTWMOTOR = (() => {
   function haken(site, db) {
-    const art = id => (db && db.byId.get(id)) || null;
+    const art = id => (db && db.byId.get(id)) || null,
+      // (the plant adviser of the garden counts with one distance for each kind, however high it is drawn)
+      berater = (db && ENTWLAGE.recht(db, site.land).legal) || new Map();
     return {
       // how far from the border: the state's law for the plant's own kind (a hedge: from its side, where the law measures there), a careful rule where it says nothing
       abstand(hoehe, was, id, breit) {
@@ -34,8 +36,11 @@ export const ENTWMOTOR = (() => {
               ? RECHT.hecke(site.land, hoehe)
               : p
                 ? RECHT.abstand(site.land, p.nachbarrecht, { hoehe })
-                : null;
-        return q ? q.m + (q.seite ? (breit || 0) / 2 : 0) : ENTPFLANZ.abstandAllgemein(hoehe);
+                : null,
+          g = p && berater.get(p.nachbarrecht);
+        return q
+          ? Math.max(q.m + (q.seite ? (breit || 0) / 2 : 0), (g && g.abstand_m) || 0)
+          : ENTPFLANZ.abstandAllgemein(hoehe);
       },
       // does it suit climate and soil?
       darf(id) {
