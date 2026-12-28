@@ -408,6 +408,8 @@ export const GGGASTIM = (() => {
     G = new THREE.Group();
     G.name = 'gartenfest';
     scene.add(G);
+    // the chairs of the house, where the garden has too few seats
+    for (const q of P.stuehle || []) ding('gartenstuhl', q.x, q.y, boden(q.x, q.y), q.az, o => DING.legt(o, z, 0.3));
     if (P.tisch) {
       const zt = boden(P.tisch.x, P.tisch.y),
         fuss = V(P.tisch.x, P.tisch.y, zt), // (on a slope it leans, with everything on it)

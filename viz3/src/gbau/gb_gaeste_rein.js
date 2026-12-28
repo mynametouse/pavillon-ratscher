@@ -117,7 +117,7 @@ export const GBGAESTE = (() => {
       grill: { erste: 0, letzte: 0, portionen: 0, gewartet: 0, wer: new Set() },
       kueche: { mal: 0, weit: 0 },
       parken: { autos: 0, ohne: 0 },
-      bett: { zelt: 0, haus: 0, auto: 0, ohne: 0 },
+      bett: { zelt: 0, haus: 0, sofa: 0, auto: 0, ohne: 0 },
       moment: {}, // id → { name, ging, grund }
       regen: null,
     };
@@ -531,12 +531,18 @@ export const GBGAESTE = (() => {
         const K = mess.klo;
         if (F.klos.length) {
           const S = F.klos.filter(q => q.L.length < q.platz.length).sort((p, q) => p.L.length * 6 + Math.hypot(p.x - a.x, p.y - a.y) - q.L.length * 6 - Math.hypot(q.x - a.x, q.y - a.y))[0]; // prettier-ignore
-          return S ? { art: 'klo', S, ziel: S.platz[S.L.length], wichtig: true, dauer: 0 } : null;
+          if (S || !W.wc) return S ? { art: 'klo', S, ziel: S.platz[S.L.length], wichtig: true, dauer: 0 } : null;
         }
         const zurueck = b => {
           b.blase = F.min + zuf(60, 100);
           return null;
         };
+        // (a house one lives in has its own. Two wait in the hall, whoever comes then looks in again later – in the morning after a night in the tents nobody does)
+        if (W.wc && haus) {
+          const vor = F.G.filter(b => b.tun && b.tun.wc).length;
+          if (vor > 2 && F.min < 1440) return null;
+          return { art: 'klo', wc: true, ziel: haus.zuP, tuer: 'haus', dauer: zuf(3, 5.5) + vor * 3.2, wichtig: true, danach: zurueck }; // prettier-ignore
+        }
         const B = (P0.busch || []).filter(q => !F.G.some(b => b.tun && b.tun.busch === q));
         if (!a.kind && B.length) {
           const q = B[Math.floor(R() * Math.min(2, B.length))];
@@ -1449,6 +1455,7 @@ export const GBGAESTE = (() => {
       mess.sitz.max = Math.max(mess.sitz.max, S);
       if (F.tisch) mess.schlange.max = Math.max(mess.schlange.max, F.tisch.L.filter(i => F.G[i].zust === 'wartet').length); // prettier-ignore
       for (const K of F.klos) mess.klo.max = Math.max(mess.klo.max, K.L.length);
+      if (W.wc) mess.klo.max = Math.max(mess.klo.max, F.G.filter(a => a.drin && a.tun && a.tun.wc).length - 1);
       for (const a of F.G) {
         if (!da(a)) continue;
         if (a.kind && a.rennt) mess.toben += dt;

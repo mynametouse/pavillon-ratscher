@@ -7,13 +7,14 @@
 //          the width decides –, weit: how far from [0, 0] the map knows ways (m), links: one drives on the left, frei: [[x, y, r] …] kept free of cars (garages), hoehe(x, y): m }
 //     zu: [polygon …] what stands there (W.zu)
 //     strasse: as in gb_gaeste_anreise.js; further naechste: true (whoever comes first takes the place farthest along), neben: metres left beside a parked car, b, name, art,
-//          grund: null | 'schmal' | 'voll' why nobody parks there, rueck: metres along L from where it is driven backwards (a dead end without room to turn), kehre: how long the loop at its end is
+//          grund: null | 'schmal' | 'voll' | 'steil' why nobody parks there, rueck: metres along L from where it is driven backwards (a dead end without room to turn), kehre: how long the loop at its end is
 //     No street a car gets to: strasse is null, they come through the gate on foot.
 //   GBGAORT.hier(W, G)  .kommen(W, G)   both into W (gb_gaeste_netz.js): first today's ways, places, waters, then, with everything in W.zu that stands there, how one comes to it
 //     G: what the map knows (grund/welt/gaeste_rein.js): O as above, further flure, treff, haus, klo, wegeHier, plaetze, zu, teuer, orte
 //   GBGAORT.verbinde(N)            opens the parts of the garden one cannot get to (N of gb_gaeste_netz.js, before seats are looked for) → N.durch: [{ art, x, y, L }]
 //     art, of what one had to go through: 'flur' (in at the front door, out at the garden door) | 'haus' | 'zaun' | 'hecke' | 'mauer' | 'beet' | 'hang' | 'wasser' | 'ding'
-// Sources: 3.05 m must stay free beside a parked car, none stands 5 m before or behind a crossing of two streets nor before a gate or a garage (§ 12 StVO, gesetze-im-internet.de/stvo_2013).
+// Sources: 3.05 m must stay free beside a parked car (ADAC, adac.de/verkehr/recht/verkehrsvorschriften-deutschland/parken), none stands 5 m before or behind a crossing of two streets nor
+// before a drive or, on a narrow street, opposite to it (§ 12 (3) StVO, gesetze-im-internet.de/stvo_2013/__12.html).
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
 import { GBGAANREISE as AN } from './gb_gaeste_anreise.js';
 export const GBGAORT = (() => {
@@ -378,19 +379,21 @@ export const GBGAORT = (() => {
       if (ueber > 1.95 || aufDemGehweg) return { L: [], grund: 'schmal' };
       const Z = sperr(li, o0),
         K = [];
+      let schraeg = 0;
       for (let s = Math.max(16, sT - 46, s0 + 16); s < Math.min(li.lang - 9, sT + 46, s1 - 3); s += 0.5) {
         if (Z.some(q => s + 2.35 > q[0] && s - 2.35 < q[1])) continue;
         const q = AN.auf(li, s, o0 * z),
           // (straight enough there for a car to stand at the edge)
           k = Math.abs(dreh(AN.auf(li, s - 2.2).az, AN.auf(li, s + 2.2).az)),
           B = ecken(q.x, q.y, q.az, AN.LANG + 0.8, AN.BREIT + 0.16);
-        if (k > 24 || eigen(B) || belegt(B) || steil(B)) continue;
-        K.push(s);
+        if (k > 24 || eigen(B) || belegt(B)) continue;
+        if (steil(B)) schraeg++;
+        else K.push(s);
       }
       K.sort((x, y) => Math.abs(x - sT) - Math.abs(y - sT));
       const L = [];
       for (const s of K) if (L.length < 5 && L.every(q => Math.abs(q - s) >= RAUM)) L.push(s);
-      return { L, grund: L.length ? null : 'voll' };
+      return { L, grund: L.length ? null : schraeg ? 'steil' : 'voll' };
     }
     const seiteVon = Q => (seite(Q) === z ? z : -z); // z: the garden lies on the side one parks at
 
@@ -712,14 +715,18 @@ export const GBGAORT = (() => {
     W.zu.push(...G.zu);
     W.teuer.push(...G.teuer);
     for (const w of G.wegeHier) W.wege.push({ id: null, name: w.name, L: w.L, b: w.b, art: 'heute' });
-    for (const f of G.plaetze) W.plaetze.push({ id: null, name: f.name, P: f.P, hart: true });
-    Object.assign(W, { verbinde: true, nurDrin: true, treff: G.treff, flure: G.flure, hoehe: G.hoehe, laube: G.laube, gebiet: G.gebiet, nachbarn: G.nachbarn, links: G.links }); // prettier-ignore
+    // (a yard, a place for the car: nobody expects people to sit there)
+    for (const f of G.plaetze) W.plaetze.push({ id: null, name: f.name, P: f.P, hart: true, nutz: !/^(hof|parkplatz|stellplatz|weg)$/.test(f.art) }); // prettier-ignore
+    const { treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, land } = G;
+    // (stuehle: so many chairs the household has to put out where the garden has too few seats)
+    Object.assign(W, { verbinde: true, nurDrin: true, stuehle: 6, treff, flure, hoehe, laube, gebiet, nachbarn, links, sued, land }); // prettier-ignore
   }
   // … and how one comes to it, once it is known what stands there
   function kommen(W, G) {
     W.orte.push(...G.orte);
     if (G.haus) W.haus = { x: G.haus.x, y: G.haus.y, az: G.haus.az, name: G.haus.name, im: G.haus.im };
     W.wc = !!G.klo; // a house one lives in: its toilet is one's own
+    W.rein = !!G.haus; // … and any house is a roof when it rains
     const A = ankunft(G, W.zu);
     W.zugang = A.zugang;
     W.offen = A.offen;
@@ -756,6 +763,7 @@ export const GBGAORT = (() => {
       W.offen = [];
       W.strasse = null;
       W.fuss = null;
+      W.vonWeit = l;
     }
     W.fenster = F;
   }

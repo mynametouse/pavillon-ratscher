@@ -7,12 +7,13 @@
 //          flure: [{ L }], treff: [x, y] | null               for GBGAORT.verbinde: through the house, where one meets
 //          haus: { x, y, az, name, im } | null                the kitchen: the door into the garden      klo: the same door, in a house one lives in
 //          wegeHier: [{ L, b, name }], plaetze: [{ id, name, P }], zu: [polygon, .art …], teuer: [polygon …], orte: [{ id, name, x, y, steh?, art, r }], daecher: [[x, y] …]
-//          achse: how the house lies (compass degrees), nachbarn: [{ name, P }], gebiet: 'wohnen' | 'dorf' | 'gruen', sued: south of the equator, laube: an arbour is all there is }
+//          achse: how the house lies (compass degrees), nachbarn: [{ name, P }], gebiet: 'wohnen' | 'dorf' | 'gruen', sued: south of the equator, land: its country (ISO 3166),
+//          laube: an arbour is all there is }
 import { ENTWLAGE } from '../entwuerfe/entw_lage.js';
 import { drehsinn, naechste } from '../grund_ort.js';
 const RAD = Math.PI / 180;
-// where one drives on the left (ISO 3166; en.wikipedia.org/wiki/Left-_and_right-hand_traffic)
-const LINKS = new Set('AG AI AU BB BD BM BN BS BT BW CY DM FJ FK GB GD GG GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS MO MS MT MU MV MW MY MZ NA NP NR NU NZ PG PK PN SB SC SG SH SR SZ TC TH TL TO TT TV TZ UG VC VG VI WS ZA ZM ZW'.split(' ')); // prettier-ignore
+// where one drives on the left (ISO 3166; worldstandards.eu/cars/list-of-left-driving-countries)
+const LINKS = new Set('AG AI AU BB BD BM BN BS BT BW CC CK CX CY DM FJ FK GB GD GG GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS MO MS MT MU MV MW MY MZ NA NF NP NR NU NZ PG PK PN SB SC SG SH SR SZ TC TH TK TL TO TT TV TZ UG VC VG VI WS ZA ZM ZW'.split(' ')); // prettier-ignore
 const BAUM = {
   apfel: 'Apfelbaum', birne: 'Birnbaum', kirsche: 'Kirschbaum', pflaume: 'Pflaumenbaum', zwetschge: 'Zwetschgenbaum', quitte: 'Quittenbaum', walnuss: 'Walnussbaum', linde: 'Linde', eiche: 'Eiche',
   buche: 'Buche', birke: 'Birke', kiefer: 'Kiefer', weide: 'Weide', ahorn: 'Ahorn', kastanie: 'Kastanie', esche: 'Esche', fichte: 'Fichte',
@@ -255,6 +256,7 @@ export function gaesteOrt(p, S, o = {}) {
     nachbarn,
     gebiet: nah === 0 ? 'gruen' : hof || (nah < 6 && feld > 6000) ? 'dorf' : 'wohnen',
     sued: ((p.ort || {}).lat || 50) < 0,
+    land: String((p.ort || {}).land || 'DE').toUpperCase(),
     laube: !!wohnt && wohnt.rang > 0,
   };
 }

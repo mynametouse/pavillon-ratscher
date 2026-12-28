@@ -6,6 +6,7 @@
 //     o: { klo: true } a hired toilet stands there for the party
 //     W as for GBGANETZ.netz, further: achse (heading of the garden's own „up“), grill, feuer, kino: what the plan has already; klos: [{ name, x, y, yaw }]; betten: beds there are;
 //       treff: [x, y] where one meets as long as there are no seats (the terrace); verbinde: true → parts of the garden no way leads to are opened (gb_gaeste_ort.js)
+//       stuehle: so many chairs the household has to put out where seats are missing → P0.stuehle: [{ x, y, az }]
 //     P0.schief: [{ was, x, y, g }] what stands where the ground falls more than it should, P0.uneben: { was: [x, y] } what found room, but no ground level enough at all
 import { GBGAFESTE } from './gb_gaeste_feste.js';
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
@@ -17,7 +18,7 @@ export const GBGAPLATZ = (() => {
     Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
   // the middle of the seats that lie together (what is planned counts more), else the first place on the way that is wide enough
   // so much the ground may fall under what stands on it (m per m): a glass stays on a table to five per cent, one sleeps badly on more than eight
-  const EBEN = { tisch: 0.05, grill: 0.06, feuer: 0.08, tanz: 0.05, spiel: 0.07, foto: 0.16, zelt: 0.08, film: 0.12, klo: 0.05 }; // prettier-ignore
+  const EBEN = { stuehle: 0.07, tisch: 0.05, grill: 0.06, feuer: 0.08, tanz: 0.05, spiel: 0.07, foto: 0.16, zelt: 0.08, film: 0.12, klo: 0.05 }; // prettier-ignore
   // no seat, no terrace: the open, level place not far from the gate
   function wiese(N) {
     const e = N.W.zugang[N.W.zugang.length - 1];
@@ -113,9 +114,9 @@ export const GBGAPLATZ = (() => {
       if (!St.fuss) W.strasse = null;
     }
     if (W.fuss) W.fuss = nahe(N, W.fuss[0], W.fuss[1], 7);
-    const m0 = mitte(N),
-      m = nahe(N, m0[0], m0[1], 4) ? m0 : (N.sitze[0] || { zuP: W.zugang[W.zugang.length - 1] }).zuP;
-    const P0 = { fest, n, m, tisch: null, grill: null, pfosten: [], feuer: null, tanz: null, spiel: null, foto: null, zelte: [], leinwand: null, busch: [], laternen: [], ballons: [], dazu: [], schief: [], uneben: {} }; // prettier-ignore
+    const m0 = mitte(N);
+    let m = nahe(N, m0[0], m0[1], 4) ? m0 : (N.sitze[0] || { zuP: W.zugang[W.zugang.length - 1] }).zuP;
+    const P0 = { fest, n, m, tisch: null, grill: null, pfosten: [], feuer: null, tanz: null, spiel: null, foto: null, zelte: [], leinwand: null, busch: [], laternen: [], ballons: [], dazu: [], stuehle: [], schief: [], uneben: {} }; // prettier-ignore
     // free ground, level enough for what goes there; where there is none, a little less level, farther off – and it is said
     // (L: what would do, the best first: [near what, w, d, further as for platz()]; nr: which of them it became)
     let nr = 0;
@@ -138,9 +139,37 @@ export const GBGAPLATZ = (() => {
       return { x: e.x, y: e.y, az: e.az };
     };
     const weg = []; // [x, y, r] kept clear for something already placed
+    // ---- the chairs of the house, where the garden has fewer seats than guests: in a round that is open to the door, near the seats there are
+    const eigene = N.sitze.filter(s => s.art === 'sitzen' && !s.innen).length,
+      fehlen = W.stuehle ? Math.min(W.stuehle, n - eigene) : 0;
+    for (const k of fehlen > 0 ? [...new Set([fehlen, Math.min(fehlen, 4), Math.min(fehlen, 2)])] : []) {
+      const r = k > 4 ? 1.4 : k > 2 ? 1.1 : 0.95,
+        q = sucht('stuehle', [m, 2 * r + 0.8, 2 * r + 0.8, { az: AZ.slice(0, 2), min: eigene ? r + 1.2 : 0, max: 12 }]);
+      if (!q) continue;
+      const e = W.haus || { x: W.zugang[W.zugang.length - 1][0], y: W.zugang[W.zugang.length - 1][1] },
+        auf = azVon(e.x - q.x, e.y - q.y),
+        w = k > 3 ? 360 / (k + 0.8) : 85;
+      for (let i = 0; i < k; i++) {
+        const a = auf + 180 + (i - (k - 1) / 2) * w,
+          x = q.x + Math.sin(a * RAD) * r,
+          y = q.y + Math.cos(a * RAD) * r,
+          yaw = (((a + 180) % 360) + 360) % 360;
+        P0.stuehle.push({ x, y, az: (yaw + 90) % 360 });
+        N.sitze.push({ id: 'stuhl:' + i, gr: 'stuehle', name: 'Stapelstuhl', x, y, yaw, h: 0.42, art: 'sitzen', gast: true, stuhl: true, wer: null, mal: 0, zuP: [x, y] }); // prettier-ignore
+      }
+      schliesse(N, P0.stuehle.map(p => ecken(p.x, p.y, p.az, 0.5, 0.5))); // prettier-ignore
+      for (const s of N.sitze)
+        if (s.stuhl)
+          s.zuP = nahe(N, s.x + Math.sin(s.yaw * RAD) * 0.6, s.y + Math.cos(s.yaw * RAD) * 0.6, 0.45) || nahe(N, s.x, s.y, 1.6); // prettier-ignore
+      N.sitze = N.sitze.filter(s => s.zuP);
+      if (!eigene) P0.m = m = [q.x, q.y];
+      delete P0.uneben.stuehle;
+      weg.push([q.x, q.y, r + 0.5]);
+      break;
+    }
     // ---- the table: a few steps from the seats, room to walk round it
-    const t =
-      sucht('tisch', [m, 2.7, 2.5, { az: AZ, min: 1.7, max: 14 }], [m, 1.8, 1.7, { az: AZ, min: 1.2, max: 16 }]); // prettier-ignore
+    const beim = P0.stuehle.length && !eigene ? weg[0][2] + 0.5 : 0, // (outside the round of chairs)
+      t = sucht('tisch', [m, 2.7, 2.5, { az: AZ, min: Math.max(1.7, beim), max: 14, meide: weg.slice() }], [m, 1.8, 1.7, { az: AZ, min: Math.max(1.2, beim), max: 16, meide: weg.slice() }]); // prettier-ignore
     W.tisch = null;
     if (t) {
       const yaw = azVon(t.x - m[0], t.y - m[1]); // one comes from the seats

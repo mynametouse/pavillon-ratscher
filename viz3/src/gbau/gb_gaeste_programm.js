@@ -1097,7 +1097,8 @@ export const GBGAPROG = (() => {
       an(M, F, api) {
         const L = F.G.filter(a => api.da(a) && !(a.tun && a.tun.art === 'gehen')).sort((a, b) => b.alter - a.alter);
         M.ort = null;
-        let bett = F.N.W.betten || 0;
+        let bett = F.N.W.betten || 0,
+          sofa = F.N.W.wc ? 6 : 0; // (in a house one lives in a few more find a place on the floor of the living room)
         const Z = F.zelte.map((z, i) => ({ i, z, frei: 2 })),
           h = F.N.W.haus;
         for (const z of F.zelte) z.auf = z.auf || 1;
@@ -1117,6 +1118,12 @@ export const GBGAPROG = (() => {
             const f = (q.z.az - 90) * RAD,
               p = nahe(api.N, q.z.x + Math.sin(f) * 1.55 + (q.frei ? 0.45 : -0.45) * Math.sin(q.z.az * RAD), q.z.y + Math.cos(f) * 1.55 + (q.frei ? 0.45 : -0.45) * Math.cos(q.z.az * RAD), 1.2); // prettier-ignore
             hol(M, api, a, p, { art: 'schlafen', tuer: 'zelt', zelt: q.i, bis: auf, blick: [q.z.x, q.z.y] });
+            continue;
+          }
+          if (sofa > 0 && h) {
+            sofa--;
+            F.mess.bett.sofa++;
+            hol(M, api, a, h.zuP, { art: 'schlafen', tuer: 'haus', bis: auf, licht: true });
             continue;
           }
           // no bed, no tent: in the car, or home
@@ -1254,10 +1261,16 @@ export const GBGAPROG = (() => {
         M.ort = null;
         M.dach = D.length;
         F.regen = true;
-        const nass = verteile(M, api, L, D, () => ({ rennt: true }));
-        F.mess.regen = { dach: D.length, trocken: M.L.length, nass: nass.length };
-        const h = F.N.W.haus;
+        const nass = verteile(M, api, L, D, () => ({ rennt: true })),
+          h = F.N.W.haus,
+          rein = F.N.W.rein && h && h.zuP ? nass.length : 0;
+        F.mess.regen = { dach: D.length, trocken: M.L.length + rein, nass: nass.length - rein, haus: rein };
         for (const a of nass) {
+          if (rein) {
+            // the house stands open: they run in, and come out one after the other when it is over
+            a.dann = { art: 'unterstand', ziel: h.zuP, tuer: 'haus', bis: F.min + 19 + api.zuf(0, 4), rennt: true, wichtig: true, dauer: 0 }; // prettier-ignore
+            continue;
+          }
           // under the next tree or in front of the house, holding something over the head
           const p = nahe(api.N, a.x, a.y, 7, (x, y) => (F.N.W.baeume || []).some(b => Math.hypot(b[0] - x, b[1] - y) < 1.6) && api.platzFrei(x, y, a, 0.6)) || (h && nahe(api.N, h.zuP[0], h.zuP[1], 3, (x, y) => api.platzFrei(x, y, a, 0.6))); // prettier-ignore
           if (p) hol(M, api, a, p, { rennt: true, nass: true });
