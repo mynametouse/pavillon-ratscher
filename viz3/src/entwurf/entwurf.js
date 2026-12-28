@@ -6,6 +6,8 @@
 //   ENTWURF.zeichne(L, K, antworten, o)            D, the finished design of one idea        o: { versuche: how many drawings to choose from (6), abstand, saat }
 //   ENTWURF.vorschlaege(site, { antworten, info, anzahl, abstand })   the designs, the best first (calculates some seconds: in a worker, or with schrittweise)
 //   ENTWURF.schrittweise(site, o)                  the same as a generator: yields every design as soon as it is there
+//   ENTWURF.mitEcke(D, id, ort)                    the same garden with a ready-made corner in it (ort [x, y], or where it fits best), or null; D.ecke says where it is
+//   ENTWURF.ohneEcke(D, id)                        … and without it
 //   D: { K, L, W, guete, flaechen, beete, wege, bauten, baeume, straeucher, hecken, moebel, text: { idee, warum: [..] } }
 import { ENTLAGE } from './entwurf_lage.js';
 import { ENTPLAN } from './entwurf_plan.js';
@@ -13,6 +15,7 @@ import { ENTKONZEPT } from './entwurf_konzept.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
+import { ENTECKEN } from './entwurf_ecken.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
@@ -34,12 +37,17 @@ export const ENTWURF = (() => {
   }
   function zeichne(L, K, antworten = {}, o = {}) {
     const W = ENTFRAGEN.programm(L, K, antworten),
-      n = Math.max(1, Math.min(VARIANTEN.length, o.versuche || 6));
+      V = o.variante ? [o.variante] : VARIANTEN,
+      n = Math.max(1, Math.min(V.length, o.versuche || 6));
+    W.ecken = (o.ecken || [])
+      .map(e => ENTECKEN.fuer(e.id, e.m, e.g))
+      .filter(Boolean)
+      .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
     let best = null;
     for (let i = 0; i < n; i++) {
       let D;
       try {
-        D = ENTPLAN.entwirf(L, K, W, VARIANTEN[i]);
+        D = ENTPLAN.entwirf(L, K, W, V[i]);
       } catch (e) {
         if (o.streng) throw e;
         continue;
@@ -52,8 +60,17 @@ export const ENTWURF = (() => {
     ENTPFLANZ.richte(best);
     best.guete = ENTGUETE.miss(best);
     best.text = text(best);
+    best.wunsch = { antworten, o };
     return best;
   }
+  // the same drawing again with other corners: nothing else moves, ways and planting close round them
+  const neu = (D, ecken) => zeichne(D.L, D.K, D.wunsch.antworten, { ...D.wunsch.o, variante: D.o, ecken });
+  function mitEcke(D, id, ort) {
+    const alt = D.wunsch.o.ecken || [],
+      E = neu(D, [...alt.filter(e => e.id !== id), { id, m: ort ? D.L.R.lok(ort[0], ort[1]) : null }]);
+    return E && E.raum['ecke-' + id] ? E : null;
+  }
+  const ohneEcke = (D, id) => neu(D, (D.wunsch.o.ecken || []).filter(e => e.id !== id));
   // a design in words: the idea, then why everything lies where it lies
   function text(D) {
     const seen = new Set(),
@@ -82,5 +99,5 @@ export const ENTWURF = (() => {
   }
   const vorschlaege = (site, o = {}) =>
     [...schrittweise(site, o)].sort((a, b) => b.guete.punkte * (0.6 + 0.4 * b.eignung) - a.guete.punkte * (0.6 + 0.4 * a.eignung)); // prettier-ignore
-  return { lies: ENTLAGE.lies, liste, zeichne, schrittweise, vorschlaege, text, VARIANTEN };
+  return { lies: ENTLAGE.lies, liste, zeichne, schrittweise, vorschlaege, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
 })();

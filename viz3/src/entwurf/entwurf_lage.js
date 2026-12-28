@@ -239,6 +239,17 @@ export const ENTLAGE = (() => {
       dH = R.weite(bau),
       S = sonnenfeld(site, R, innen, lat),
       schau = einblick(site, R, innen, info);
+    // what somebody pointed at: 1 at the place itself, fading out
+    const punkte = (P, r) => {
+      if (!P || !P.length) return null;
+      const F2 = new Float32Array(R.n),
+        A = P.map(p => R.lok(p[0], p[1]));
+      for (let k = 0; k < R.n; k++) {
+        const o = R.ort(k);
+        for (const a of A) F2[k] = Math.max(F2[k], Math.exp(-(((o[0] - a[0]) ** 2 + (o[1] - a[1]) ** 2) / (r * r))));
+      }
+      return F2;
+    };
     const krone = leer();
     for (const t of site.trees || []) {
       const m = R.linie([[t[0], t[1]], [t[0] + 0.01, t[1]]], 2 * (t[2] || 2)); // prettier-ignore
@@ -305,7 +316,7 @@ export const ENTLAGE = (() => {
     const modul = haus && hausbreite > 2 ? hausbreite / Math.max(2, Math.round(hausbreite)) : 1,
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
-    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V }; // prettier-ignore
+    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3) }; // prettier-ignore
     L.befund = befund(L);
     return L;
   }
@@ -341,7 +352,10 @@ export const ENTLAGE = (() => {
     return best ? best.p.map(v => Math.round(v * 100) / 100) : null;
   }
   function eingangTuer(T, tuer, gate, haus, info) {
-    if (info && info.eingang) return { x: info.eingang[0], y: info.eingang[1] };
+    if (info && info.eingang) {
+      const p = Array.isArray(info.eingang[0]) ? info.eingang[0] : info.eingang;
+      return { x: p[0], y: p[1] };
+    }
     const E = T.filter(d => weit([d.x, d.y], [tuer.x, tuer.y]) > 1.5 && d.key === tuer.key && d.art !== 'tor');
     if (gate && E.length) {
       const e = E.sort((a, b) => weit([a.x, a.y], gate) - weit([b.x, b.y], gate))[0];

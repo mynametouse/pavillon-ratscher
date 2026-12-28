@@ -1,0 +1,110 @@
+// ===================== entwurf 10: ready-made corners, where a design has the best place for them (ENTECKEN, pure) =====================
+// Falko, 28.12.2026, 0:51: „Im Planer ist auch sinnvoll, wenn neben out of the box sofort Vorschlägen für ganze Gärten auch wieder fertige Ecken vorbereitet eingefügt werden können.“
+// The corners themselves are those of gbau/gb_szenen_daten.js (their things, lights, plants). Here stands what a corner wants of a place, and the search for it: in a finished design,
+// with the reason, and so that ways and planting close round it (ENTWURF.mitEcke draws the same garden again with the corner in it).
+//   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, braucht? }]
+//   ENTECKEN.passend(D, n)    the corners that fit this design best: [{ E, m: [u, v], ort: [x, y], g: 0 | 1, wert, satz }]
+//   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
+export const ENTECKEN = (() => {
+  const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({ id, name, kurz, gruppe, r, sucht, nah, ...q });
+  const LISTE = [
+    L0('fruehstueck', 'Frühstücksplatz', 'Runder Tisch in der Morgensonne, frische Kräuter', 'tisch', [2.4, 3.1], 'morgen', 5),
+    L0('kaffeetafel', 'Lange Tafel', 'Weißes Tuch, Kuchen, Sträuße, Platz für alle', 'tisch', [4.1, 5], 'halb', 9),
+    L0('grillabend', 'Grillabend', 'Großer Tisch, Grill, Lichter darüber', 'tisch', [3.9, 4.6], 'abend', 9, { feuer: true }),
+    L0('sueden', 'Südliche Ecke', 'Olive, Zitrone, Kies und eine warme Wand', 'tisch', [2.4, 2.7], 'wand', 2),
+    L0('picknick', 'Picknickwiese', 'Karierte Decke, Korb, Margeriten ringsum', 'tisch', [4.5, 5.6], 'offen', 16),
+    L0('abendbank', 'Abendbank', 'Eine Bank, Salbeiduft und der Westen', 'ruhe', [3.5, 4.2], 'abend', 14),
+    L0('leseecke', 'Leseecke', 'Ein Sessel, ein Buch, Halbschatten', 'ruhe', [4.8, 5.5], 'baum', 14),
+    L0('haengematte', 'Hängematten-Hain', 'Eine Hängematte zwischen jungen Bäumen', 'ruhe', [4.7, 5.6], 'ruhig', 16),
+    L0('regenplatz', 'Regenplatz', 'Trocken sitzen und dem Regen zuhören', 'ruhe', [2.9, 3.3], 'wand', 1.5),
+    L0('feuerplatz', 'Feuerplatz', 'Stämme, Decken und ein Feuer in der Mitte', 'feuer', [3.5, 4.3], 'ruhig', 14, { feuer: true }),
+    L0('kerzentisch', 'Kerzentisch für zwei', 'Kleiner Tisch, viele Kerzen, eine Lichterkette', 'feuer', [2.6, 2.8], 'abend', 11),
+    L0('sterne', 'Sternguckerplatz', 'Zwei Liegen und ein Fernrohr in der hohen Wiese', 'feuer', [5.3, 5.8], 'offen', 20),
+    L0('kino', 'Kinoabend', 'Leinwand, Strohballen, Decken und Lichter', 'feuer', [5, 6.2], 'ruhig', 14),
+    L0('kraeuterspirale', 'Kräuterspirale', 'Steine, Kräuter, ein Platz zum Riechen', 'garten', [4.2, 5], 'sonne', 7),
+    L0('trockenmauer', 'Sitznische in der Trockenmauer', 'Warme Steine im Halbrund', 'garten', [4, 4.8], 'sonne', 12),
+    L0('teich', 'Teich mit Steg', 'Ein kleiner Teich, ein Holzdeck am Wasser', 'garten', [4.3, 5.5], 'sonne', 12, { wasser: true }),
+    L0('rosenbogen', 'Rosenbogen', 'Ein Tor aus Rosen, dahinter der Garten', 'garten', [3.8, 5], 'sonne', 9),
+    L0('bienenplatz', 'Bienenplatz', 'Zwei Beuten, eine Tränke, viel Blüte', 'garten', [4.3, 5.4], 'morgen', 22, { weg: true }),
+    L0('kompostecke', 'Schöne Kompostecke', 'Flechtzaun, Sonnenblumen, Kürbis', 'garten', [2.4, 2.6], 'schatten', 18),
+    L0('kinderecke', 'Kinderecke', 'Sand, ein Zelt und Steine zum Hüpfen', 'spiel', [4.5, 5.1], 'halb', 8),
+    L0('musikecke', 'Musikecke', 'Strohsofa, Gitarre, Teppich im Gras', 'spiel', [4.1, 5], 'abend', 12),
+    L0('boule', 'Boule unter Lichtern', 'Splittbahn, Bank, Wein und Salbeiduft', 'spiel', [4.8, 6.2], 'halb', 14),
+    L0('werkbank', 'Werkbank im Freien', 'Hobelbank, Hackklotz und Späne', 'spiel', [2, 3], 'wand', 2),
+    L0('insel-beeren', 'Beeren-Saum', 'Ein langes Beet voller Beeren, ein Weg hindurch', 'insel', [4.8, 6], 'sonne', 10, { insel: true }),
+    L0('insel-sonne', 'Sonnenlichtung', 'Ein Beet wie ein Hufeisen, alles in Reichweite', 'insel', [3.7, 4.6], 'sonne', 7, { insel: true }),
+    L0('insel-apfel', 'Apfel-Insel', 'Zwei Apfelbäume, darunter Beeren und Kräuter', 'insel', [5.2, 6.3], 'sonne', 16, { insel: true }),
+    L0('insel-nuss', 'Nuss-Insel', 'Drei Haseln im Halbrund, eine Bank darin', 'insel', [4.5, 6.5], 'offen', 20, { insel: true }),
+    L0('insel-hummel', 'Hummel-Insel', 'Blüten von Februar bis Oktober, Totholz daneben', 'insel', [4.8, 5.5], 'morgen', 18, { insel: true }),
+    L0('insel-schatten', 'Waldboden unter dem Baum', 'Bärlauch, Farn und Walderdbeeren um den Stamm', 'insel', [3.5, 4], 'baum', 14, { insel: true }),
+    L0('insel-pilz', 'Pilz-Ecke', 'Beimpfte Stämme zwischen Farn und Laub', 'insel', [3.4, 4.1], 'schatten', 16, { insel: true }),
+  ]; // prettier-ignore
+  const BY = new Map(LISTE.map(e => [e.id, e])),
+    clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+    glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
+    weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const WORT = {
+    morgen: 'Hier scheint morgens die Sonne',
+    abend: 'Hier bleibt die Sonne am längsten',
+    sonne: 'Hier ist es am sonnigsten',
+    halb: 'Mal Sonne, mal Schatten',
+    schatten: 'Hier ist es schattig und kühl',
+    baum: 'Unter dem Baum',
+    wand: 'An der warmen Hauswand',
+    ruhig: 'Weit genug vom Haus und kaum einzusehen',
+    offen: 'Freier Himmel, viel Platz',
+  };
+  // how much a place (k: its cell, m: its middle) is what a corner looks for: 0 … 1
+  function wert(E, L, k, m, dT) {
+    const so = L.sonne[k],
+      d = dT ? dT[k] : L.dH[k];
+    const s = {
+      morgen: () => clamp(L.morgen[k] / 3.5, 0, 1),
+      abend: () => clamp(L.abend[k] / 3, 0, 1),
+      sonne: () => clamp((so - 3) / 9, 0, 1),
+      halb: () => glocke(so, 7, 3.5),
+      schatten: () => clamp(1 - so / 9, 0, 1),
+      baum: () => (L.site.trees || []).reduce((b, t) => Math.max(b, glocke(weit(L.R.lok(t[0], t[1]), m), 1.8, 1.6) * clamp(t[2] / 2.4, 0.3, 1)), 0), // prettier-ignore
+      wand: () => glocke(L.dH[k], E.r[0] * 0.6, 1.6),
+      ruhig: () => 0.6 * (1 - L.schau[k]) + 0.4 * clamp(L.dG[k] / 6, 0, 1),
+      offen: () => clamp(L.dG[k] / 8, 0, 1) * (L.krone[k] ? 0.4 : 1),
+    }[E.sucht]();
+    if ((E.sucht === 'baum' && s < 0.35) || (E.sucht === 'wand' && s < 0.3)) return 0;
+    if (E.feuer && (L.dH[k] < 5 || L.krone[k])) return 0;
+    if (E.wasser && L.krone[k]) return 0;
+    return 0.62 * s + 0.38 * glocke(d, E.nah, Math.max(4, E.nah * 0.7)) - 0.25 * (L.laut ? L.laut[k] : 0) - (E.insel || E.wasser ? 0 : 0.3 * (L.nass ? L.nass[k] : 0)); // prettier-ignore
+  }
+  function passend(D, n = 8) {
+    const { L, art, flaechen } = D,
+      R = L.R,
+      m = new Uint8Array(R.n),
+      da = new Set((D.W.ecken || []).map(e => e.id)),
+      aus = [];
+    // room is where planting, meadow or orchard lies; of the lawn only what a big one can spare
+    for (let k = 0; k < R.n; k++) {
+      const a = art[k] ? flaechen[art[k] - 1].art : D.rest[k] ? 'rest' : '';
+      m[k] = ['rest', 'wiese', 'obst', 'hain', 'beet'].includes(a) && D.garten[k] && !L.stamm[k] ? 0 : 1;
+    }
+    const frei = R.weite(m);
+    for (const E of LISTE) {
+      if (da.has(E.id)) continue;
+      let best = null;
+      for (let j = 1; j < R.nv; j += 2)
+        for (let i = 1; i < R.nu; i += 2) {
+          const k = j * R.nu + i;
+          if (frei[k] < E.r[0] * 0.72 || L.dG[k] < E.r[0] * 0.6) continue;
+          const p = R.ort(k),
+            g = frei[k] > E.r[1] * 0.95 ? 1 : 0,
+            w = wert(E, L, k, p, D.dT) * (0.8 + 0.2 * clamp(frei[k] / E.r[g], 0, 1));
+          if (w > 0.42 && (!best || w > best.wert)) best = { E, m: p, g, wert: w, k };
+        }
+      if (best) aus.push({ ...best, ort: R.welt(...best.m).map(v => Math.round(v * 10) / 10), satz: `${WORT[E.sucht]}, ${Math.round(D.dT[best.k])} m von der Terrasse.` }); // prettier-ignore
+    }
+    return aus.sort((a, b) => b.wert - a.wert).slice(0, n);
+  }
+  const fuer = (id, m, g) => {
+    const E = BY.get(id);
+    return E ? { ...E, m: m || null, g } : null;
+  };
+  return { LISTE, finde: id => BY.get(id) || null, passend, fuer, wert, WORT };
+})();
