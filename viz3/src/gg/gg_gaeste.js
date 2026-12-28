@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { $, cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { warmUp } from '../render/render.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
@@ -25,6 +26,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBGAESTE as R } from '../gbau/gb_gaeste_rein.js';
 import { GBGANETZ as NZ } from '../gbau/gb_gaeste_netz.js';
+import { GBGAORT as ORT } from '../gbau/gb_gaeste_ort.js';
 import { GBGAPLATZ as PL } from '../gbau/gb_gaeste_platz.js';
 import { GBGAREGELN as B } from '../gbau/gb_gaeste_regeln.js';
 import { GGGAWELT as WELT } from './gg_gaeste_welt.js';
@@ -73,20 +75,22 @@ export const GGGAESTE = (() => {
   let V0 = null, // what was before: clock, date, light, weather
     HOLE = 0;
   const wetter = () => safe(() => window.WETTER.state().preset, null);
+  const schnee = () => !!safe(() => window.WETTER.state().snowCover > 0.02, false); // (it lies on the ground)
+  const sued = () => !!(S.welt && S.welt.sued); // (there summer is in December)
   function tagFuer(D) {
     const e = DN.e0 + Math.floor(V0.t / 1440),
-      m = new Date(e * 864e5).getUTCMonth() + 1;
+      m = ((new Date(e * 864e5).getUTCMonth() + (sued() ? 6 : 0)) % 12) + 1;
     if (D.winter ? m === 12 || m === 1 : m >= 5 && m <= 9) return e;
-    return D.winter ? GPSONNE.naechster(e, 12, 18) : GPSONNE.naechster(e, 6, 21);
+    return !!D.winter === sued() ? GPSONNE.naechster(e, 6, 21) : GPSONNE.naechster(e, 12, D.winter ? 18 : 21);
   }
   function setzeTag(D) {
-    if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter() };
+    if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter(), schnee: schnee() };
     if (!DN.active && window.GAME && GAME.setMode) safe(() => GAME.setMode('auto'));
     const e = tagFuer(D);
     HOLE = Math.floor(V0.t / 1440) * 1440;
     DN.e0 = e - Math.floor(V0.t / 1440);
     safe(() => window.WETTER.preset(D.winter ? 'schnee' : 'heiter'));
-    if (D.winter) safe(() => window.WETTER.snap()); // (the snow lies there already)
+    if (D.winter || schnee()) safe(() => window.WETTER.snap()); // (the snow lies there already – or is gone, at a summer party in a garden that lay in the snow)
     return new Date(e * 864e5);
   }
   function tagZurueck() {
@@ -94,6 +98,7 @@ export const GGGAESTE = (() => {
     DN.e0 = V0.e0;
     CLOCK.t = V0.t;
     safe(() => window.WETTER.preset(V0.wx));
+    if (V0.schnee !== schnee()) safe(() => window.WETTER.snap()); // (as it lay before, without twenty seconds of melting)
     V0 = null;
     safe(() => CLOCK.ui());
     safe(() => DN.update(true));
@@ -123,11 +128,11 @@ export const GGGAESTE = (() => {
     S.n = R.ZAHLEN.includes(n) ? n : Math.max(1, Math.min(12, n | 0));
     S.k = o.k || 1 + Math.floor(Math.random() * 1e6);
     const D = R.FESTE[S.fest],
-      { W, N, P0 } = richte(S.fest, S.n + (S.nachbarn ? 2 : 0)),
-      tag = setzeTag(D),
-      L = licht(tag);
+      { W, N, P0 } = richte(S.fest, S.n + (S.nachbarn ? 2 : 0));
     S.welt = W;
     S.P0 = P0;
+    const tag = setzeTag(D),
+      L = licht(tag);
     S.tag = tag;
     ANF = {
       N,
@@ -151,6 +156,7 @@ export const GGGAESTE = (() => {
     neuesF();
     FIG.lade(S.F.G, (i, f) => {
       S.figs[i] = f;
+      warmUp(f.g, true); // (made while he is still on his way)
     });
     hook(true);
     // nothing chosen: no measures and no place finder over the party
@@ -184,16 +190,19 @@ export const GGGAESTE = (() => {
     if (!F) return;
     const T = GPLAN.site(),
       y = S.tag.getUTCFullYear();
-    const H = safe(() => GPSONNE.hindernisse({ site: T, phase: window.PHASE | 0, items: GBAU.state.items, bau: it => GBAU.built(it), pflanzen: [], monat: 6 }), []); // prettier-ignore
+    const H = safe(() => GPSONNE.hindernisse({ site: T, phase: window.PHASE | 0, items: GBAU.state.items, bau: it => GBAU.built(it), pflanzen: [], monat: sued() ? 12 : 6 }), []); // prettier-ignore
     const sonne = (x, yy) => {
-      const p = safe(() => GPSONNE.punkt(x, yy, { y, m: 6, d: 21 }, H, { z0: 0.8 }), null);
+      const p = safe(() => GPSONNE.punkt(x, yy, { y, m: sued() ? 12 : 6, d: 21 }, H, { z0: 0.8 }), null);
       return !!p && p.zeiten.some(z => z[0] <= 16 && z[1] >= 16);
     };
-    const nachbarn = ((window.SITE || {}).neigh || []).map((P1, i) => ({
-      name: 'Nachbarhaus ' + (i + 1),
-      x: P1.reduce((s, p) => s + p[0], 0) / P1.length,
-      y: P1.reduce((s, p) => s + p[1], 0) / P1.length,
-    }));
+    // (a garden from a map knows the walls of the houses round about, the other one their middles)
+    const nachbarn =
+      S.welt.nachbarn ||
+      ((window.SITE || {}).neigh || []).map((P1, i) => ({
+        name: 'Nachbarhaus ' + (i + 1),
+        x: P1.reduce((s, p) => s + p[0], 0) / P1.length,
+        y: P1.reduce((s, p) => s + p[1], 0) / P1.length,
+      }));
     const lampen = GBAU.state.items
       .filter(
         it =>
@@ -207,6 +216,7 @@ export const GGGAESTE = (() => {
       nachbarn,
       lampen,
       klotyp: kat && kat.typ('vs-toilette') ? 'vs-toilette' : null,
+      boden: !!window.FORMENPLAN, // the planner can shape the ground (grund/formen/)
       alle: true,
     });
     S.stand = 'fertig';
@@ -482,6 +492,7 @@ export const GGGAESTE = (() => {
     feuer(F.feuerAn || (spaet && !F.D.feuer && F.eile === 1));
     STIM.takt(dt);
     SZENE.takt(dt, spaet);
+    DING.sieh();
     // what there is to hear, to see, to read
     for (const e of F.E.splice(0)) {
       const f = e.wer !== undefined && S.figs[e.wer]; // (his face goes with what one hears)
@@ -590,9 +601,22 @@ export const GGGAESTE = (() => {
     const q = S.L[i],
       A = q && q.abhilfe;
     if (!A || q.erledigt) return false;
-    const N = S.F.N,
-      G = rahmen();
+    // (a garden from a map: as it is now, with what the last click has put there and without the things of the party)
+    const W = S.welt.verbinde ? WELT.lies() : S.welt,
+      N = W.verbinde ? NZ.netz(W, ORT.verbinde) : S.F.N,
+      G = rahmen(),
+      rich = k => (W.verbinde ? (((W.achse + k) % 360) + 360) % 360 : LAGE.az(k));
     let ids = [];
+    // what stands on a slope gets its level place along with it (grund/formen/formen_plan.js)
+    const ebne = () => {
+      const FP = window.FORMENPLAN;
+      if (!FP) return;
+      for (const id of ids.slice()) {
+        const e = safe(() => (FP.platz(id) ? FP.eben(id) : 0), 0);
+        if (e) ids.push(e);
+      }
+      GBAU.select(null);
+    };
     const setze = () => {
       if (A.art === 'bank') {
         // three and more: a table with benches; else a garden bench, looking to where the others are
@@ -601,7 +625,7 @@ export const GGGAESTE = (() => {
           const gross = n > 2,
             p = B.platzFuer(N, A.bei, gross ? 3 : 1.8, gross ? 2.6 : 1.1, gross ? 2.4 : 1.6);
           if (!p) break;
-          const az = gross ? LAGE.az(90) : blickAz((R.azVon(A.bei[0] - p[0], A.bei[1] - p[1]) + 180) % 360),
+          const az = gross ? rich(90) : blickAz((R.azVon(A.bei[0] - p[0], A.bei[1] - p[1]) + 180) % 360),
             id = GBAU.add(gross ? 'sitzplatz' : 'gartenbank', p[0], p[1], { az });
           if (!id) break;
           ids.push(id);
@@ -646,15 +670,33 @@ export const GGGAESTE = (() => {
           L = p ? [p] : [];
         }
         for (const p of L) {
-          const id = GBAU.add('ding', p[0], p[1], { az: LAGE.az(90), o });
+          const id = GBAU.add('ding', p[0], p[1], { az: rich(90), o });
           if (id) ids.push(id);
         }
       } else if (A.art === 'klo' || A.art === 'grill' || A.art === 'dach') {
         const [typ, w, d, min] = { klo: [A.typ, 2, 2.4, 0], grill: ['grill', 2.6, 2.4, 1.5], dach: ['sitzpavillon', 4.4, 4.4, 2.5] }[A.art]; // prettier-ignore
-        const q = NZ.platz(N, A.bei, w, d, { min, max: 24, az: [LAGE.az(90), LAGE.az(0), LAGE.az(270), LAGE.az(180)] }),
+        const q = NZ.platz(N, A.bei, w, d, {
+            min,
+            max: 24,
+            az: [90, 0, 270, 180].map(rich),
+            ...(N.hoch && { eben: [0.05, 0.1, 0.2] }),
+          }),
           id = q && GBAU.add(typ, q.x, q.y, { az: q.az });
         if (id) ids.push(id);
+      } else if (A.art === 'eben') {
+        // in a steep place its edge is a wall, else a bank of grass
+        const q = B.ebene(N, A.bei, A.w, A.d),
+          [a, b] = q ? [q.w / 2, q.d / 2] : [0, 0],
+          id = q && GBAU.add('boden-eben', q.x, q.y, { az: q.az, o: { f: { p: [[-a, -b, 1], [a, -b, 1], [a, b, 1], [-a, b, 1]], zu: true }, rand: q.fall > 0.6 ? 'mauer' : 'boeschung' }, genau: true }); // prettier-ignore
+        if (id) ids.push(id);
+      } else if (A.art === 'stufen') {
+        const [a, b] = A.L,
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          u = [((b[0] - a[0]) / l) * (l / 2 + 0.4), ((b[1] - a[1]) / l) * (l / 2 + 0.4)],
+          id = GBAU.add('boden-stufen', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { az: 90, o: { f: { p: [[-u[0], -u[1]], u], b: 1.2 }, art: 'stein', rand: 'boeschung' }, genau: true }); // prettier-ignore
+        if (id) ids.push(id);
       }
+      if (!['eben', 'stufen', 'breiter'].includes(A.art)) ebne();
     };
     if (A.art === 'mietklo') {
       S.mietklo = q.erledigt = true;

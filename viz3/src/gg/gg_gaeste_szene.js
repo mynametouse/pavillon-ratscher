@@ -11,7 +11,7 @@ import { GGGASTIM as STIM } from './gg_gaeste_stimmung.js';
 export const GGGASZENE = (() => {
   const S = { autos: 0, raeder: 0, zelte: 0, teile: 0, film: false };
   const RAD = Math.PI / 180;
-  const VK = () => window.VKMOD; // (the traffic's cars, loaded after this)
+  const VK = () => window.VKMOD || null; // the traffic's cars, loaded after this – where there is no traffic: fetched for the party (window.SITE.autos, grund/welt/autos.js)
   let G = null,
     P = null,
     F = null,
@@ -31,10 +31,12 @@ export const GGGASZENE = (() => {
   // ---------------------------------------------------------------- cars, bicycles ----------------------------------------------------------------
   function wagen(dt, dunkel) {
     S.autos = S.raeder = 0;
+    const K = VK();
     for (const A of F.autos) {
+      if (!A.rad && !K) continue; // (not there yet: it appears where it is by then)
       let w = WA.get(A.nr);
       if (A.zust === 'fern') {
-        if (!w && !A.rad && F.min > A.ab - 40) VK().need(A.typ, 1);
+        if (!w && !A.rad && F.min > A.ab - 40) K.need(A.typ, 1);
         continue;
       }
       if (A.zust === 'weg') {
@@ -52,7 +54,7 @@ export const GGGASZENE = (() => {
           w.o.rotation.order = 'YXZ';
           scene.add(w.o);
         } else {
-          w.m = VK().make(A.typ, VK().farbe(A.typ, A.rnd));
+          w.m = K.make(A.typ, K.farbe(A.typ, A.rnd));
           if (!w.m) continue;
           w.m.g.rotation.order = 'YXZ';
         }
@@ -65,7 +67,7 @@ export const GGGASZENE = (() => {
       if (steht && w.ruht && w.az === A.az) {
         // (it stands: only its level of detail and its lamps still change)
         if (w.m) {
-          VK().place(w.m, Math.hypot(A.x - cam.position.x, A.y + cam.position.z));
+          K.place(w.m, Math.hypot(A.x - cam.position.x, A.y + cam.position.z));
           lampen(w, A, dunkel, 0);
         }
         if (A.rad) S.raeder++;
@@ -82,12 +84,12 @@ export const GGGASZENE = (() => {
       g.position.copy(V(A.x - sx * cy, A.y - sy * cy, (zv + zh) / 2));
       g.rotation.y = -a;
       g.rotation.x = Math.atan2(zv - zh, 2 * l);
-      // (a bicycle leans on its stand)
-      g.rotation.z = A.rad && steht ? -0.09 : A.rad ? -A.lenk * 0.006 : 0;
+      // (a bicycle leans on its stand, a car as the street does)
+      g.rotation.z = A.rad ? (steht ? -0.09 : -A.lenk * 0.006) : Math.atan2(boden(A.x + sy * 0.75, A.y - sx * 0.75) - boden(A.x - sy * 0.75, A.y + sx * 0.75), 1.5); // prettier-ignore
       if (w.m) {
         w.spin += A.v * dt;
-        VK().place(w.m, Math.hypot(A.x - cam.position.x, A.y + cam.position.z));
-        VK().wheels(
+        K.place(w.m, Math.hypot(A.x - cam.position.x, A.y + cam.position.z));
+        K.wheels(
           w.m,
           w.m.ax.map(q => w.spin / q.r),
           -A.lenk * RAD * 0.8
@@ -98,6 +100,8 @@ export const GGGASZENE = (() => {
       } else S.raeder++;
       markDirty();
     }
+    // (their soft shadows and the light of their lamps on the street: the traffic sees to it where there is any)
+    if (K && !window.VERKEHR) K.tick(dunkel);
   }
   function lampen(w, A, dunkel, bremst) {
     const faehrt = A.zust !== 'steht' || A.t < 1.6 || A.drin.length === A.leute.length;
@@ -125,6 +129,8 @@ export const GGGASZENE = (() => {
       }
       if (!e) {
         e = ZE[i] = { o: da('zeltauf', z.x, z.y, z.az, i), auf: -1, h: -1 };
+        DING.legt(e.o, boden, 1);
+        e.schief = e.o.rotation.z;
         e.stoff = e.o.children.filter(m => /^stoff/.test(m.userData.teil)).map(m => m.material);
         e.stoff.forEach((m, k) =>
           m.emissive.setHex([[0x8fa050, 0xffb45a, 0x7fa4d6][i % 3], 0xffd9a0][k === 3 ? 1 : 0])
@@ -140,7 +146,7 @@ export const GGGASZENE = (() => {
         // (first the cloth lies flat on the grass)
         const hoch = Math.max(0, (u - 0.38) / 0.62);
         e.o.scale.set(0.82 + 0.18 * Math.min(1, u * 1.4), 0.035 + 0.965 * hoch * hoch * (3 - 2 * hoch) + w * hoch, 0.86 + 0.14 * Math.min(1, u * 1.4)); // prettier-ignore
-        e.o.rotation.z = w * 1.5 * hoch;
+        e.o.rotation.z = e.schief + w * 1.5 * hoch;
         markDirty(true);
       }
       // a lamp inside, until they sleep
@@ -257,7 +263,7 @@ export const GGGASZENE = (() => {
     // a board for each of them on the edge of the table
     schnippeln(M, Q) {
       if (Q.B || M.phase !== 'los' || !P.tisch) return;
-      const z = boden(P.tisch.x, P.tisch.y) + 0.748;
+      const z = STIM.tischZ() + 0.748;
       Q.B = M.bretter.map((p, i) => {
         const o = neu(Q, da('brett', p[0], p[1], P.tisch.az, i));
         o.position.y = z;
@@ -415,13 +421,16 @@ export const GGGASZENE = (() => {
     scene.add(G);
     // blankets round the fire and in front of the sheet
     let i = 0;
-    for (const s of F.N.sitze) if (s.gast && s.art === 'boden') da('lager', s.x, s.y, s.yaw + 90, i++);
+    for (const s of F.N.sitze)
+      if (s.gast && s.art === 'boden') DING.legt(da('lager', s.x, s.y, s.yaw + 90, i++), z, 0.6);
     BL = (P.ballons || []).map(([x, y], k) => {
       const o = da('ballons', x, y, 0, k);
       o.userData.w = k * 1.7;
       return o;
     });
     if (P.klo) da('haeuschen', P.klo.x, P.klo.y, P.klo.az, 0);
+    DING.sacht(G);
+    if (!VK() && F.autos.some(A => !A.rad) && window.SITE.autos) window.SITE.autos().then(() => markDirty(true));
     markDirty(true);
   }
   function los(e) {
@@ -441,6 +450,7 @@ export const GGGASZENE = (() => {
   }
   function weg() {
     for (const w of WA.values()) fort(w);
+    if (WA.size && VK() && !window.VERKEHR) VK().tick(false);
     WA.clear();
     momentWeg();
     for (const e of ZE) if (e) for (const m of e.stoff) m.dispose();

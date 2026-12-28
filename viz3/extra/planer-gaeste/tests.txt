@@ -1,0 +1,4 @@
+# guests and a garden party on any property (docs/planer/gaeste.md): the pictures, figures and cars of the website are needed
+#website
+planer_gaeste
+planer_alles

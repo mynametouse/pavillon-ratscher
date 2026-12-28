@@ -17,14 +17,14 @@ DA = {
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
     'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
     'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
-    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
+    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
     'messen': AN % 'messen', 'hoehenlinien': AN % 'hoehenlinien', 'sonne': AN % 'sonne', 'hinweise': "GG.fenster === 'hinweise'",
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',
 }
 ALLE = len(DA) + 3 # (three begin on the map, in a garden of one’s own)
 # words of buttons that come only after the click the sentence asks for
-SPAETER = {'gaerten': ['Warum so?'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig']} # (these two stand in the field itself)
+SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig']} # (these two stand in the field itself)
 STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = b.getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), t = document.querySelector('#gpalles p').innerText;
   const sicht = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const text = [...document.querySelectorAll('body *')].filter(e => !e.closest('#gpalles,script,style') && sicht(e) && !e.children.length).map(e => e.textContent).join('\\n') + [...document.querySelectorAll('button,a,summary,h4')].filter(e => !e.closest('#gpalles') && sicht(e)).map(e => e.innerText).join('\\n');
