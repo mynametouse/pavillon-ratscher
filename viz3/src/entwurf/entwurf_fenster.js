@@ -3,7 +3,8 @@
 // One window for all three: on the left what the plot says and what one can tell it, on the right the gardens, each drawn on the plot's own measures; one click opens a garden,
 // says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
 //   ENTFENSTER.oeffne({ site, el, T, abstand, darf, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
-//     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
+//     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     offen(an): true as it opens, false as it closes – it covers everything, so whoever draws a 3D picture behind it can rest that
+//     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
 import { ENTWURF } from './entwurf.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
@@ -88,24 +89,45 @@ export const ENTFENSTER = (() => {
       zeigLinks();
       const A = ENTWURF.liste(S.L, S.antworten);
       S.D = [];
+      S.rest = A.length;
       zeigRechts();
+      // one idea, a drawing at a time; null: something new was asked meanwhile, false: the idea has no room here
+      async function male(a, versuche) {
+        const g = ENTWURF.schritte(S.L, a.K, S.antworten, { abstand: o.abstand, darf: o.darf, saat: S.saat, versuche });
+        for (;;) {
+          await new Promise(r => setTimeout(r, 0));
+          if (nr !== S.lauf || !el.isConnected) return null;
+          const s = g.next();
+          if (s.done) return s.value ? Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum }) : false;
+        }
+      }
+      const zeig = () => S.wahl === null && zeigRechts();
+      // first every idea once: all the cards are there in a moment …
       for (let i = 0; i < A.length; i++) {
         lauf.textContent = T('Zeichne Entwurf {i} von {n} …', { i: i + 1, n: A.length });
-        const g = ENTWURF.schritte(S.L, A[i].K, S.antworten, { abstand: o.abstand, darf: o.darf, saat: S.saat });
-        let s;
-        do {
-          await new Promise(r => setTimeout(r, 0));
-          if (nr !== S.lauf || !el.isConnected) return;
-          s = g.next();
-        } while (!s.done);
-        if (!s.value) continue;
-        S.D.push(Object.assign(s.value, { eignung: A[i].wert, eignungSatz: A[i].warum }));
-        if (S.wahl === null) zeigRechts();
+        const D = await male(A[i], 1);
+        if (D === null) return;
+        S.rest--;
+        if (D) S.D.push(D);
+        zeig();
+      }
+      // … then the weaker ones get more drawings to choose from
+      for (const [i, alt] of S.D.entries()) {
+        if (alt.guete.punkte > 92) continue;
+        lauf.textContent = T('Suche eine bessere Fassung von „{name}“ …', { name: T(alt.K.name) });
+        const D = await male(
+          A.find(a => a.K === alt.K),
+          6
+        );
+        if (D === null) return;
+        if (!D || D.guete.punkte < alt.guete.punkte + 2) continue;
+        S.D[i] = D;
+        zeig();
       }
       S.D = ENTWURF.auswahl(S.D);
       S.fertig = true;
       lauf.textContent = T('{n} Gärten für {m2} m²', { n: S.D.length, m2: S.L.typ.m2 });
-      if (S.wahl === null) zeigRechts();
+      zeig();
     }
     // ---- the left side ----
     function zeigLinks() {
@@ -139,7 +161,6 @@ export const ENTFENSTER = (() => {
     function zeigRechts() {
       const D = D0();
       if (!D) {
-        const n = ENTWURF.liste(S.L, S.antworten).length;
         // tall plots get narrow, high pictures, wide ones broad and low ones: the garden fills its card
         const X = o.site.boundary.map(p => p[0]),
           Y = o.site.boundary.map(p => p[1]),
@@ -150,7 +171,7 @@ export const ENTFENSTER = (() => {
           .slice(0, 3)
           .map(b => b.satz)
           .join(' ');
-        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(q.eignungSatz)}</p><span class="entw-z"><span>${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? '{m2} m² Wiese' : '{m2} m² Rasen', { m2: Math.round(q.guete.zahlen.offen) })}</span><span>${T('{h} Std. Arbeit je Woche', { h: q.guete.zahlen.stundenWoche })}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
+        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(q.eignungSatz)}</p><span class="entw-z"><span>${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? '{m2} m² Wiese' : '{m2} m² Rasen', { m2: Math.round(q.guete.zahlen.offen) })}</span><span>${T('{h} Std. Arbeit je Woche', { h: q.guete.zahlen.stundenWoche })}</span></span></span></button>`).join('')}${Array.from({ length: Math.min(3, S.rest) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
         return;
       }
       const b = D.guete,
@@ -166,7 +187,13 @@ export const ENTFENSTER = (() => {
     }
     // one garden again with what has changed, so it stays the garden one is looking at
     function eins(D, q) {
-      const g = ENTWURF.schritte(S.L, D.K, S.antworten, { ...D.wunsch.o, abstand: o.abstand, darf: o.darf, ...q });
+      const g = ENTWURF.schritte(S.L, D.K, S.antworten, {
+        ...D.wunsch.o,
+        versuche: 4,
+        abstand: o.abstand,
+        darf: o.darf,
+        ...q,
+      });
       for (;;) {
         const s = g.next();
         if (s.done) return s.value && Object.assign(s.value, { eignung: D.eignung, eignungSatz: D.eignungSatz });
@@ -278,8 +305,10 @@ export const ENTFENSTER = (() => {
       S.lauf++;
       doc.removeEventListener('keydown', taste, true);
       el.remove();
+      if (o.offen) o.offen(false);
       if (o.zu) o.zu();
     }
+    if (o.offen) o.offen(true);
     rechne();
     return { zu, S, el, waehle };
   }

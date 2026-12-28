@@ -2,7 +2,7 @@
 // Order again: hedges and trees give the garden its walls and its roof, shrubs fill the depth along the border, perennials lie along everything one walks or sits by.
 //   ENTPFLANZ.pflanze(D, o)    adds to a design (ENTPLAN.entwirf): D.hecken, D.beete (the planted rest, shared out), D.straeucher, D.baeume, D.tuffs (for the drawing), D.beetreihen
 //   ENTPFLANZ.richte(D)        adds D.bauten (sheds, huts, compost …) and D.moebel, each on the area it belongs to
-//     o.abstand(hoehe, art) → metres to the border a plant has to keep (the law of the state; a careful general rule without it)
+//     o.abstand(hoehe, art, id, breit) → metres to the border the middle of a plant has to keep (the law of the state; a careful general rule without it); art: 'baum', 'strauch', 'hecke' (that one has no id, but a width)
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
@@ -88,7 +88,9 @@ export const ENTPFLANZ = (() => {
       dHart = R.weite(L.hart),
       steht = R.weite(maske(k => L.stamm[k] && !L.krone[k])); // walls and hedges of today
     if (!schmal && o.hecken !== false) {
-      const m = 0.5 + breit / 2,
+      // (half a metre behind the hedge to cut it, or as much as the law asks for its height)
+      const hoch = artH === 'beeren' ? 1.5 : Math.min(1.8, W.hecke || 1.6),
+        m = Math.max(0.5 + breit / 2, abstand(hoch, 'hecke', undefined, breit)),
         P0 = einzug(bd, m),
         ring = P0
           ? { P: P0 }
@@ -122,7 +124,7 @@ export const ENTPFLANZ = (() => {
                 return k >= 0 && L.gebiet[k] === L.vorn;
               }).length > S.length / 2, // prettier-ignore
               P = glatt(S, 0.18);
-            D.hecken.push({ art: vorn && artS !== 'beeren' ? 'schnitt' : artS, L: P, dicht: S, b: vorn ? Math.min(breit, 0.8) : breit, h: vorn ? 0.9 : artS === 'beeren' ? 1.5 : Math.min(1.8, W.hecke || 1.6), vorn, farbe: artS === 'wild' ? '#5c8a4c' : artS === 'beeren' ? '#8fb070' : '#4f7a45' }); // prettier-ignore
+            D.hecken.push({ art: vorn && artS !== 'beeren' ? 'schnitt' : artS, L: P, dicht: S, b: vorn ? Math.min(breit, 0.8) : breit, h: vorn ? 0.9 : artS === 'beeren' ? 1.5 : hoch, vorn, farbe: artS === 'wild' ? '#5c8a4c' : artS === 'beeren' ? '#8fb070' : '#4f7a45' }); // prettier-ignore
             const Z = R.linie(S, (vorn ? Math.min(breit, 0.8) : breit) + 0.1);
             for (let k = 0; k < R.n; k++) if (Z[k] && !art[k]) heck[k] = 1;
           }
