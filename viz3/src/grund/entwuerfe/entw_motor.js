@@ -3,7 +3,7 @@
 // planer/naht_entwurf.py): the law of the state, the climate and the soil of the place go in, a garden the program can lay comes out.
 //   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
 //   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
-//   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
+//   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, wunsch (what was asked for: there or no room), m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
 //   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
 //     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids, the best first }), then zeig({ preise: { id: € } }) one by one
 //     atem(): a pause after each step; false: stop
@@ -103,6 +103,7 @@ export const ENTWMOTOR = (() => {
       name: I.name,
       satz: D.text.idee,
       warum: D.eignungSatz,
+      wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),
       wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),
       stunden: z.stundenWoche,

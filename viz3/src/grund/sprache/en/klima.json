@@ -692,8 +692,6 @@
 "{name}, {h} m hoch: an der engsten Stelle {d} m von der Grenze – {wo} sind es mindestens {m} m.": "{name}, {h} m high: {d} m from the boundary at the narrowest point – {wo} it has to be at least {m} m.",
 "{name}, {h} m hoch: ihre Seite steht {d} m von der Grenze – {wo} sind es mindestens {m} m.": "{name}, {h} m high: its side is {d} m from the boundary – {wo} it has to be at least {m} m.",
 "{name}, {h} m hoch: ihre Mitte steht {d} m von der Grenze – {wo} sind es mindestens {m} m.": "{name}, {h} m high: its middle is {d} m from the boundary – {wo} it has to be at least {m} m.",
-"{name}: an der engsten Stelle {d} m von der Grenze – das reicht ({wo} {m} m), neben Acker oder Weide aber das Doppelte.": "{name}: {d} m from the boundary at the narrowest point – that's enough ({wo} {m} m), but next to a field or pasture it's twice as much.",
-"{name}: {d} m von der Grenze – das reicht ({wo} {m} m), neben Acker oder Weide aber das Doppelte.": "{name}: {d} m from the boundary – that's enough ({wo} {m} m), but next to a field or pasture it's twice as much.",
 "{name}: {d} m von der Grenze.": "{name}: {d} m from the boundary.",
 "Wie nah ein Bau an die Grenze darf, regelt das Recht vor Ort.": "How close to the boundary you may build is set by local law.",
 "Frag vorher beim Bauamt und am besten auch die Nachbarn.": "Ask the building authority first, and ideally your neighbours too.",

@@ -128,7 +128,9 @@ export const ENTPLAN = (() => {
           name: 'Terrasse',
           w: best.w,
           d: best.d,
-          grund: [T('Direkt an der Tür nach {himmel}, {b} × {t} m.', { himmel: T(L.himmel(az)), b: k1(best.w), t: k1(best.d) }), best.w * best.d > 22 ? T('Platz für einen Tisch mit sechs Stühlen und zum Vorbeigehen.') : T('Platz für einen Tisch mit vier Stühlen und zum Vorbeigehen.'), T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h: Math.round(so) })].join(' '), // prettier-ignore
+          // (the second sentence is written when the table stands: entwurf_pflanzung.js)
+          saetze: [T('Direkt an der Tür nach {himmel}, {b} × {t} m.', { himmel: T(L.himmel(az)), b: k1(best.w), t: k1(best.d) }), '', T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h: Math.round(so) })], // prettier-ignore
+          grund: '',
         },
         R.maske(inWelt(Q)),
         inWelt(Q)
@@ -1180,9 +1182,12 @@ export const ENTPLAN = (() => {
             if (!s) break;
           }
           // (a strip of a room it only passes: the piece of way beside it moves over)
-          const weg2 = s && abruecken(e, breit, eigen, !i0 && !!q.vor),
-            s2 = weg2 ? schaden(weg2, breit, eigen) : s;
-          if (s2 < s) e = weg2;
+          // (with room for the wall between them, where there is any)
+          for (const luft of s ? [MAUER, 0] : []) {
+            const h = abruecken(e, breit + 2 * luft, eigen, !i0 && !!q.vor),
+              x = h ? schaden(h, breit, eigen) : s;
+            if (x < s) [e, s] = [h, x];
+          }
           f = legWeg(artW, e, breit, name, { ...q, eigen, roh: !i && q.vor ? [q.vor, ...S] : S });
         }
         i = j;
@@ -1207,7 +1212,9 @@ export const ENTPLAN = (() => {
     }
     // the same line with every straight piece moved sideways that takes a strip of a room beside it; anfang: its first point stays (the gate)
     function abruecken(e, b, eigen, anfang) {
-      const G = flaechen.filter(g => g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr)).map(g => g.P);
+      const G = flaechen
+        .filter(g => g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr))
+        .map(g => g.P);
       let da = false;
       const S = e.slice(1).map((c, i) => {
         const a = e[i],
@@ -1221,7 +1228,7 @@ export const ENTPLAN = (() => {
         for (let s = 0; s <= l; s += 0.15)
           for (const P of G) {
             const d = tief(P, s) + b / 2 - 0.02;
-            if (d > Math.abs(m) + 0.02 && d < 0.5) m = tief(P, s, 0.05) > tief(P, s, -0.05) ? -d : d;
+            if (d > Math.abs(m) + 0.02 && d < 0.8) m = tief(P, s, 0.05) > tief(P, s, -0.05) ? -d : d;
           }
         if (m) da = true;
         return { a: [a[0] + n[0] * m, a[1] + n[1] * m], c: [c[0] + n[0] * m, c[1] + n[1] * m] };
@@ -1234,7 +1241,8 @@ export const ENTPLAN = (() => {
         const [A, B] = [S[i - 1], S[i]],
           [ux, uy, vx, vy] = [A.c[0] - A.a[0], A.c[1] - A.a[1], B.c[0] - B.a[0], B.c[1] - B.a[1]],
           x = ux * vy - uy * vx;
-        if (Math.abs(x) < 0.2 * Math.hypot(ux, uy) * Math.hypot(vx, vy)) return [(A.c[0] + B.a[0]) / 2, (A.c[1] + B.a[1]) / 2];
+        if (Math.abs(x) < 0.2 * Math.hypot(ux, uy) * Math.hypot(vx, vy))
+          return [(A.c[0] + B.a[0]) / 2, (A.c[1] + B.a[1]) / 2];
         const t = ((B.a[0] - A.a[0]) * vy - (B.a[1] - A.a[1]) * vx) / x;
         return [A.a[0] + ux * t, A.a[1] + uy * t];
       });

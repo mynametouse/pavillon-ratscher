@@ -11,6 +11,12 @@ import { ENTRASTER } from './entwurf_raster.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTPFLANZ = (() => {
   const RAD = Math.PI / 180,
+    // how many find a seat at the table
+    SITZE = {
+      6: 'Platz für einen Tisch mit sechs Stühlen und zum Vorbeigehen.',
+      4: 'Platz für einen Tisch mit vier Stühlen und zum Vorbeigehen.',
+      2: 'Platz für einen kleinen Tisch mit zwei Stühlen.',
+    },
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     r2 = v => Math.round(v * 100) / 100,
@@ -205,9 +211,9 @@ export const ENTPFLANZ = (() => {
     // a view stays open from the terrace outwards, and what is to stay free stays free
     const tm0 = [(D.tb.u0 + D.tb.u1) / 2, D.tb.v1 - 0.5],
       offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
-    // no trunk within reach of a way, no leaves over the pond
+    // no trunk within reach of a way or of what stands in a yard, no leaves over the pond
     const zumWeg = R.weite(
-        maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz'].includes(flaechen[art[k] - 1].art))
+        maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
       ),
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
       zumTeich = R.weite(maske(k => L.wasser[k] || (raum.wasser && art[k] === raum.wasser.nr))),
@@ -847,15 +853,25 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         return p;
       };
     if (td > 1.9) {
-      // (a small one for two where the way takes the middle, and none where it takes all)
-      const T = platzFuer(tisch, gross ? 2 : 1.5, 2),
-        S = !T && platzFuer(tisch, 1.9, 0.9);
-      if (T) {
-        ding('tisch', T, gross ? 2 : 1.4, 0.9, 0, '#a97c50');
-        for (const s of gross ? [-0.62, 0, 0.62] : [-0.38, 0.38]) for (const b of [-1, 1]) ding('stuhl', [T[0] + s, T[1] + b * 0.78], 0.45, 0.45, b > 0 ? 180 : 0, '#7d5c3c'); // prettier-ignore
+      // (a long table for six, one for four, a small one for two where the way takes the middle, and none where it takes all: the garden gets the same, entwurf_dinge.js)
+      const lang = gross && platzFuer(tisch, 2.4, 1.75),
+        T = !lang && platzFuer(tisch, 1.15, 1.85),
+        S = !lang && !T && platzFuer(tisch, 1.75, 0.8);
+      if (lang) {
+        ding('tisch', lang, 2.2, 0.85, 0, '#a97c50', { fuer: 6 });
+        for (const s of [-0.73, 0, 0.73]) for (const b of [-1, 1]) ding('stuhl', [lang[0] + s, lang[1] + b * 0.72], 0.45, 0.45, b > 0 ? 180 : 0, '#7d5c3c'); // prettier-ignore
+      } else if (T) {
+        ding('tisch', T, 1.05, 0.66, 0, '#a97c50', { fuer: 4 });
+        for (const s of [-0.27, 0.27]) for (const b of [-1, 1]) ding('stuhl', [T[0] + s, T[1] + b * 0.63], 0.45, 0.5, b > 0 ? 180 : 0, '#7d5c3c'); // prettier-ignore
       } else if (S) {
-        ding('tisch', S, 0.7, 0.7, 0, '#a97c50');
+        ding('tisch', S, 0.7, 0.7, 0, '#a97c50', { fuer: 2 });
         for (const b of [-1, 1]) ding('stuhl', [S[0] + b * 0.7, S[1]], 0.45, 0.45, b > 0 ? 270 : 90, '#7d5c3c');
+      }
+      // … and the words say what stands there
+      const wieviel = lang ? 6 : T ? 4 : S ? 2 : 0;
+      if (D.terrasse && D.terrasse.saetze) {
+        D.terrasse.saetze[1] = wieviel ? ENTWORTE.T(SITZE[wieviel]) : '';
+        D.terrasse.grund = D.terrasse.saetze.filter(Boolean).join(' ');
       }
       if (tw > 5.8 && td > 2.6) {
         const m = platzFuer([t.u1 - 1.575, t.v0 + td * 0.52], 1.7, 1.85);
@@ -1010,7 +1026,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
               for (let t = 0.05; t < 9; t += 0.05) {
                 const Q = K.map((v, i) => (i === s ? v + (s % 2 ? -t : t) : v)),
                   [w, d] = [Q[1] - Q[0], Q[3] - Q[2]];
-                if (Math.min(w, d) < 0.8 || Math.max(w, d) < 1.2) break;
+                if (Math.min(w, d) < 0.8 || Math.max(w, d) < 1) break;
                 if (eng(Q) >= 0.02) continue;
                 if (!best || w * d > best.m2) best = { m2: w * d, Q };
                 break;

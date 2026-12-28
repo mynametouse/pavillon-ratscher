@@ -342,6 +342,7 @@
 "{0} östlich von „{1}“": "{0} east of “{1}”",
 "{0}: {1} im Jahr, {2} für {3} Tage zu zweit.": "{0}: {1} a year, {2} for {3} days for two people.",
 "{grund} gilt {wo} der volle Abstand": "{grund}, the full distance applies {wo}",
+"{name}: Der Abstand zur Grenze reicht ({wo} {m} m). Neben Acker oder Weide ist es das Doppelte.": "{name}: the distance from the boundary is enough ({wo} {m} m). Next to a field or pasture it is twice as much.",
 "{n} h/Woche": "{n} h/week",
 "Überschneiden sich": "Overlapping",
 "Überschneidet sich mit Garage": "Overlaps with the garage",
