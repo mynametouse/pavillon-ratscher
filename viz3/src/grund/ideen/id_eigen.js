@@ -52,25 +52,52 @@ export const IDEIGEN = (() => {
     return d;
   }
   // ---------------- its body ----------------
-  async function baue(q) {
-    const t = performance.now(),
-      R = (await IDLAGER.form(q.nr).catch(() => null)) || null;
-    if (!R) return schlicht(q);
-    S.gebaut++;
-    if (q.art === 'modell') return (R.glb && S.modell && (await S.modell(R, q))) || schlicht(q);
-    const M = { b: R.b, h: R.h, a: R.a },
-      drin = IDFORM.fuellt(R.was),
-      N = IDFORM.netz(M, q.art, q.mass[1], drin),
-      F = IDFORM.bild(M, await pixel(R), q.art),
+  // (read once and kept for the last few things: another height, a copy of it is there at once and shares the pictures)
+  const STOFFE = new Map();
+  function stoffe(nr) {
+    if (!STOFFE.has(nr)) {
+      if (STOFFE.size > 7) STOFFE.delete(STOFFE.keys().next().value);
+      const P = IDLAGER.form(nr)
+        .catch(() => null)
+        .then(R => (R ? { R, farbe: {}, modell: null } : (STOFFE.delete(nr), null)));
+      STOFFE.set(nr, P);
+    }
+    return STOFFE.get(nr);
+  }
+  async function lack(E, art) {
+    const F = IDFORM.bild({ b: E.R.b, h: E.R.h, a: E.R.a }, await pixel(E.R), art),
       f = IDBILD.flaeche(F.b, F.h);
     f.getContext('2d').putImageData(new ImageData(F.px, F.b, F.h), 0, 0);
     const tex = new THREE.CanvasTexture(f);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = ANISO;
-    const m = plain({ map: tex, roughness: 0.88, ...(q.art === 'flach' ? { alphaTest: 0.5 } : {}) });
+    const m = plain({ map: tex, roughness: 0.88, ...(art === 'flach' ? { alphaTest: 0.5 } : {}) });
     m.color.setScalar(LICHT);
     m.name = 'eigen';
-    const g = new THREE.BufferGeometry();
+    return m;
+  }
+  async function baue(q) {
+    const t = performance.now(),
+      E = await stoffe(q.nr);
+    if (!E) return schlicht(q);
+    const R = E.R;
+    S.gebaut++;
+    if (q.art === 'modell') {
+      if (!E.modell && R.glb && S.modell) E.modell = S.modell(R);
+      const G0 = await E.modell;
+      if (!G0) return schlicht(q);
+      const A = new THREE.Group(),
+        G = G0.clone();
+      G.scale.setScalar(q.mass[1] / R.mass[1]);
+      A.add(G);
+      S.ms = Math.round(performance.now() - t);
+      return A;
+    }
+    const M = { b: R.b, h: R.h, a: R.a },
+      drin = IDFORM.fuellt(R.was),
+      N = IDFORM.netz(M, q.art, q.mass[1], drin),
+      m = await (E.farbe[q.art] = E.farbe[q.art] || lack(E, q.art)),
+      g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N.pos), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(N.uv), 2));
     g.setIndex(N.idx);
@@ -185,6 +212,7 @@ export const IDEIGEN = (() => {
   const steht = nr => GBAU.state.items.some(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + nr))); // prettier-ignore
   async function weg(nr) {
     S.L = S.L.filter(e => e.nr !== nr);
+    STOFFE.delete(nr);
     await IDLAGER.form(nr, null);
   }
   // the front of it, cut out

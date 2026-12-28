@@ -2,7 +2,7 @@
 // GLB is what makers of furniture, museums and every service that turns a picture into a model hand out. Dropped into the planner such a file stands in the garden like any other
 // thing. It stays in this browser (id_lager.js 'formen'), like the pictures; a shared garden shows a plain body of its size and colour in its place (id_eigen.js).
 //   IDMODELL.kennt(file)          is it one                        await IDMODELL.neu(file) → its record, kept; throws { grund: 'gross' | 'kaputt' | 'leer' }
-//   IDMODELL.baue(R, q)           its body for id_eigen.js, q.mass[1] metres tall
+//   await IDMODELL.baue(R)        its body for id_eigen.js, as tall as R.mass says
 // Files are made for a screen of their own, a garden holds many things: what has more than DREIECKE triangles is thinned out beside the page (grund/lazy/ideen.js op 'duenn', the
 // simplifier of meshoptimizer, MIT), its pictures come down to 1024 pixels, parts of one plain colour become one.
 import * as THREE from 'three';
@@ -164,7 +164,7 @@ export const IDMODELL = (() => {
     t.needsUpdate = true;
     return t;
   }
-  async function baue(R, q) {
+  async function baue(R) {
     const G = new THREE.Group(),
       schon = new Map(),
       einmal = (blob, farbig, fest) => {
@@ -197,11 +197,7 @@ export const IDMODELL = (() => {
       m.name = 'eigen';
       G.add(new THREE.Mesh(g, m));
     }
-    const f = q.mass[1] / R.mass[1],
-      A = new THREE.Group();
-    G.scale.setScalar(f);
-    A.add(G);
-    return A;
+    return G;
   }
   IDEIGEN.S.modell = baue;
   return { kennt, neu, baue, teile, DREIECKE };
