@@ -2,7 +2,7 @@
 """Do the shader programs survive Direct3D? (docs/planer/grafik.md)   python windows.py <programs.json.gz> …      on Windows, in Chrome, without a graphics card (WARP)
 A browser on Windows hands every program to Microsoft's compiler (d3dcompiler_47.dll) and what comes out to the driver. The machines that check this repository run Linux: there the
 compiler does not exist. This script makes every program of a list once, one after the other, draws a point with it and says which one took the graphics process down.
-    list: [[label, vertex text, fragment text], …]"""
+    list: [[label, vertex text, fragment text], …], as viz3/test/planer_programme.py collects it. TEIL=1/2: every second one. The first error ends nothing: all are tried."""
 import gzip, json, os, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
@@ -39,4 +39,7 @@ if __name__ == '__main__':
             R[w] = r; print(f"{i + 1:3d}  {r[0]:28s} {' + '.join(str(x) for x in r[1:3]):>14s} ms  {len(f):7d} {r[3] if len(r) > 3 else '':>7}  {w}", flush=True)
         b.close()
     print(sum(r[0] == 'ok' for r in R.values()), 'ok,', sum(r[0].startswith('CRASH') for r in R.values()), 'crashes of', len(R))
+    for w, r in R.items():
+        if r[0] != 'ok': print(f'::error title=Windows::{w}: {r[0]}')
     if os.path.exists(log): print(*[z.strip()[:260] for z in open(log, errors='replace') if 'GPU process' in z or 'exit_code' in z][:12], sep='\n')
+    sys.exit(any(r[0] != 'ok' for r in R.values()))

@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        liste: [haupt, garten]
+        liste: [haupt]
         angle: [d3d11-warp]
         teil: [1/3, 2/3, 3/3]
     steps:
@@ -55,3 +55,5 @@ jobs:
           python-version: '3.12'
       - run: pip install -q playwright==1.63.0
       - run: python tools/planer/grafikpruefung/live.py "https://mynametouse.github.io/pavillon-ratscher/planer/garten.html?${{ matrix.garten }}&novoegel"
+        env:
+          PROGRAMM: garten-1a28fbdf.js
