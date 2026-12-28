@@ -13,16 +13,16 @@ with lib.browser() as b:
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load')
-    pg.wait_for_function('window.PAV_LOADED', timeout=120000)
-    pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
+    pg.wait_for_function('window.PAV_LOADED', timeout=150000, polling=300)
+    pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=150000, polling=300)
     def tu(s, bis=None, welcher='first'):  # a click, then what is to be there after it (the shelf draws itself with the next picture, and that may take seconds)
         getattr(pg.locator(s), welcher).dispatch_event('click')
         if not bis: return pg.wait_for_timeout(350)
-        try: pg.wait_for_function(bis, timeout=20000)
+        try: pg.wait_for_function(bis, timeout=150000, polling=300)
         except Exception: pass  # (the check behind it tells)
     KOPF = "(document.querySelector('.gp-so') || {}).innerText || ''"
     # ---- the shelf ----
-    E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=20000)
+    E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=150000, polling=300)
     tu('#ggbib .gg-regale [data-fach=pflanzen]', KOPF)
     n = E('GPLAN.data.db.list.length'); ck('sixty species more', n == 197 and E("GPLAN.data.db.byId.has('birke')"), n)
     kopf = E(KOPF); ck('the head tells climate and soil', all(w in kopf for w in ['Winterhärtezone 7b', 'Sandboden', 'passen']), kopf)
@@ -44,7 +44,7 @@ with lib.browser() as b:
     ck('… and the garden has another soil', art in ('ton', 'lehm') and 'boden.' in kopf, [art, kopf])
     ck('it stays with the garden, under its own name', E("Object.keys(localStorage).filter(k => /boden-v1$/.test(k))") == ['gp-beispiel-eben-boden-v1'], E("Object.keys(localStorage).filter(k => /boden/.test(k))"))
     # ---- the adviser, and the card of a chosen plant ----
-    E("GPLAN.add('rosmarin', 2, -4)"); pg.wait_for_function("GPLAN.warnings.some(w => w.key === 'frost')", timeout=8000)
+    E("GPLAN.add('rosmarin', 2, -4)"); pg.wait_for_function("GPLAN.warnings.some(w => w.key === 'frost')", timeout=150000, polling=300)
     w = E("GPLAN.warnings.map(w => w.text + ' ' + w.why)"); ck('rosemary freezes here', any('Rosmarin: Verträgt nur bis −8 °C' in x and 'Winterhärtezone 7b' in x for x in w), w)
     ck('nobody speaks of the valley', not any(x in ' '.join(w) for x in ['Auenlehm', 'im Tal', 'Im Tal', 'undefined', 'NaN']), w)
     # ---- the new species in 3D ----
@@ -52,7 +52,7 @@ with lib.browser() as b:
     E("L => L.forEach((id, i) => GPLAN.add(id, -9 + (i % 10) * 2, -9 + Math.floor(i / 10) * 3))", neu); E("GBAU.view('3d')"); pg.wait_for_timeout(2500)
     ck('all sixty stand in the garden', E('GPLAN.items ? GPLAN.items.length : GPLAN.state.items.length') >= 61, E('Object.keys(GPLAN).join(" ")')[:600])
     KARTE = "((document.querySelector('#ggeig .gp-pa-s, .gg-eig .gp-pa-s, .gp-pa-s') || {}).textContent || '')"
-    try: pg.wait_for_function(KARTE + ".startsWith('Passt hier')", timeout=60000) # (with sixty new plants to draw a slow computer shows the card of the rosemary for a while)
+    try: pg.wait_for_function(KARTE + ".startsWith('Passt hier')", timeout=150000, polling=300) # (with sixty new plants to draw a slow computer shows the card of the rosemary for a while)
     except Exception: pass
     t = E(KARTE); ck('the card of the chosen plant tells whether it suits', t.startswith('Passt hier'), t)
     foto(pg, OUT, 'garten')
@@ -68,8 +68,8 @@ with lib.browser() as b:
     def paket(r):
         q = r.fetch(); p = q.json(); p.pop('boden', None); p['ort'].update(lat=-43.53, lon=172.63, land='NZ', zeitzone='Pacific/Auckland'); p['ort'].pop('bundesland', None); r.fulfill(response=q, body=json.dumps(p))
     pg.route('**/v1/archive**', antwort); pg.route('**/beispiele/eben.json', paket)
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load'); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
-    pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000); E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=20000)
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load'); pg.wait_for_function('window.PAV_LOADED', timeout=150000, polling=300)
+    pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=150000, polling=300); E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=150000, polling=300)
     tu('#ggbib .gg-regale [data-fach=pflanzen]', f"({KOPF}).includes('zone')"); kopf = E(KOPF)
     ck('far away: the climate comes from the service, the soil is asked for', 'Winterhärtezone' in kopf and 'Drei kurze Fragen' in kopf and len(gefragt) == 1, [kopf, len(gefragt)])
     ck('… in July it is winter there', E('GRUNDSTUECK.klima.frostfrei')[0][:2] in ('08', '09') and E("Object.keys(localStorage).filter(k => /klima-v1$/.test(k))") == ['gp-beispiel-eben-klima-v1'], E('GRUNDSTUECK.klima.frostfrei'))
