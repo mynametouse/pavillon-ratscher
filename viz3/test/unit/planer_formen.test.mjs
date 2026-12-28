@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flaeche, gezeichnet } from './planer_formen_netz.mjs';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
 import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
@@ -586,6 +587,21 @@ test('a hut on a slope is offered a level place, half a metre larger than it; on
   assert.equal(F.platz(hut, { hx: 1.5, hy: 1.2 }, K.hoehe), null, 'done once is enough');
   // where it is steep, walls: a bank would eat the garden
   assert.equal(F.platz(hut, { hx: 1.5, hy: 1.2 }, (x, y) => 0.4 * y).ding.o.rand, 'mauer');
+});
+test('what has an outline of its own is judged by it, and not by the ground under the house it touches', () => {
+  // a round pond on a level disk cut into a slope: the corners of the box round it lie on the slope, the pond does not
+  const rund = Array.from({ length: 16 }, (_, i) => [2 * Math.cos((i * Math.PI) / 8), 2 * Math.sin((i * Math.PI) / 8)]),
+    teich = { id: 3, typ: 'teich-frei', x: 5, y: 5, az: 90, o: { f: { p: rund, zu: true } } },
+    fuss = { hx: 2, hy: 2 };
+  assert.equal(F.platz(teich, fuss, (x, y) => (Math.hypot(x - 5, y - 5) < 2.1 ? 1 : 0.4 * y)), null); // prettier-ignore
+  assert.ok(F.platz(teich, fuss, (x, y) => 0.4 * y).fall > 1.4, 'on the slope itself it is still offered one');
+  // a terrace against the wall: the land under the house rises on as it always did
+  const eckig = [[-3, -2, 1], [3, -2, 1], [3, 2, 1], [-3, 2, 1]], // prettier-ignore
+    terrasse = { id: 4, typ: 'platz-frei', x: 0, y: 0, az: 0, o: { f: { p: eckig, zu: true } } },
+    H = GBFORM.welt(terrasse, [[-5, 2], [5, 2], [5, 9], [-5, 9]]), // prettier-ignore
+    drin = (x, y) => GBFORM.drin(H, x, y) || Math.abs(GBFORM.abstand(H, x, y)) < 0.02;
+  assert.ok(F.platz(terrasse, { hx: 3, hy: 2 }, (x, y) => (drin(x, y) ? 3 : 1)));
+  assert.equal(F.platz(terrasse, { hx: 3, hy: 2 }, (x, y) => (drin(x, y) ? 3 : 1), { haeuser: [H] }), null); // prettier-ignore
 });
 test('the place goes along when its thing is moved or turned, and comes back with a step back', () => {
   const hut = { id: 7, typ: 'laube', x: 2, y: 3, az: 0, o: {} },

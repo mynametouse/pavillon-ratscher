@@ -114,21 +114,48 @@ export const BAUHAUS = (() => {
   }
   // where one goes in and out: the middle of each door on the wall, at the height of its sill, and the way it looks (0 north, 90 east) – the front door first
   const TUER = { tuer: 0, terrasse: 1, bretter: 2, tor: 3 };
+  function stelle(E, o) {
+    const w = E.W[o.wand],
+      t = (o.t0 + o.t1) / 2;
+    return {
+      x: w.a[0] + w.d[0] * t,
+      y: w.a[1] + w.d[1] * t,
+      az: ((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI + 360) % 360,
+      breite: o.t1 - o.t0,
+    };
+  }
   function tueren(E, z0) {
     return E.O.filter(o => o.art in TUER)
       .sort((a, b) => TUER[a.art] - TUER[b.art] || (b.wand === E.haustuer) - (a.wand === E.haustuer) || a.z0 - b.z0)
       .map(o => {
-        const w = E.W[o.wand],
-          t = (o.t0 + o.t1) / 2;
-        return {
-          x: w.a[0] + w.d[0] * t,
-          y: w.a[1] + w.d[1] * t,
-          z: z0 + o.z0,
-          az: ((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI + 360) % 360,
-          breite: o.t1 - o.t0,
-          art: o.art,
-        };
+        // (where steps lead down: the place where one arrives counts, `weit` metres before the wall)
+        const F = o.fuss,
+          w = E.W[o.wand],
+          q = { ...stelle(E, o), z: z0 + o.z0, art: o.art };
+        return F ? { ...q, x: w.a[0] + w.d[0] * F.t, y: w.a[1] + w.d[1] * F.t, z: z0 + F.z, weit: F.weit } : q;
       });
+  }
+  // where light falls out in the evening: the lit openings low enough to reach the ground, and the front doors, whose panes always shine. unten, oben: sill and lintel over the
+  // ground there. lampe: the lamp beside the door – its place, and how far its light gets along the wall: [left, right, up], the canopy over it: [from, to, up], all seen from it;
+  // stufen: the steps before the door, [from, to along the wall, from, to before it, height], from the middle of the door
+  function lichter(E, z0) {
+    return E.O.filter(o => o.licht || o.art === 'tuer').flatMap(o => {
+      const w = E.W[o.wand],
+        mitte = (o.t0 + o.t1) / 2,
+        g = w.boden(mitte, -0.8),
+        q = { ...stelle(E, o), unten: o.z0 - g, oben: o.z1 - g, tuer: o.art === 'tuer' };
+      if (q.unten > 3.2 || q.oben < 0.6) return [];
+      if (o.leuchte) {
+        const [t, z] = o.leuchte;
+        q.lampe = {
+          ort: [w.a[0] + w.d[0] * t, w.a[1] + w.d[1] * t, z0 + z],
+          wand: [-t, w.l - t, Math.min(...[-1, 0, 1].map(s => w.oben(Math.max(0, Math.min(w.l, t + s))))) - z],
+          schirm: o.schirm ? [o.schirm[0] - t, o.schirm[1] - t, o.schirm[2] - z] : null,
+        };
+      }
+      if (q.tuer && o.stufen) q.stufen = o.stufen.map(([a, b, l0, l1, z]) => [a - mitte, b - mitte, l0, l1, z0 + z]);
+      return [q];
+    });
   }
   // a roof on posts (a carport, a shelter, the canopy of a petrol station): one at each corner and every few metres between them, a beam on top; none along a house it leans on
   function stuetzen(N, { P, D, z0, boden, look, fein, an }) {
@@ -195,7 +222,7 @@ export const BAUHAUS = (() => {
       D = BAUDACH.neu({ ...d, grundriss: P, angebaut: an }, L);
     if (D.echt) BAUWAND.absaetze(N, D, { look: L, z0, fein: H.fein });
     D.male(N, { z0, fein: H.fein, boden: H.hoehe });
-    N.daten = { fuss: z0, tueren: [], geschaetzt: BAULOOK.HINWEIS };
+    N.daten = { fuss: z0, tueren: [], lichter: [], geschaetzt: BAULOOK.HINWEIS };
     if (L.art === 'dach') {
       stuetzen(N, { P, D, z0, boden: H.hoehe, look: L, fein: H.fein, an });
       N.daten.offen = true;
@@ -217,8 +244,9 @@ export const BAUHAUS = (() => {
         const R = rein(l).reverse();
         if (R.length > 2) BAUWAND.baue(N, { ...wand, P: R, oben: i => D.kante(R[i], R[(i + 1) % R.length]), angebaut: [], hof: true }); // prettier-ignore
       }
-    const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an });
+    const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an, tueren: d.tueren });
     N.daten.tueren = tueren(W, z0);
+    N.daten.lichter = lichter(W, z0);
     if (W.O.some(o => o.schaufenster)) N.daten.laden = true;
     return N;
   }
