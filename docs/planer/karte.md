@@ -33,6 +33,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
 | `tueren.js`, `tueren_rein.js` | Türen des eigenen Hauses in Schritt 3, siehe unten |
+| `steckbrief.js` | `STECKBRIEF`: rein; alles Bekannte über das Grundstück als Zeilen für den gedruckten Plan, siehe unten |
 | `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand. `liste(quellen)`: alle Quellen eines Gartens, je Geber eine Zeile |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
@@ -296,6 +297,35 @@ Prüfungen: `planer_karte_dachfarbe` (Einheiten, gemalte Fotos), `planer_karte_3
 Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und kommen bei jedem Öffnen neu (`daten/frisch.js`). Der Dienst erlaubt dem Browser aber, die Dateien einen Tag zu behalten. Darum holt Schritt 3 sie schon vorab, genau dieselben Adressen (`FRISCH.voraus`, gerufen aus `planer/weiter.js`): erst wenn Karte und Luftbild stehen, mit niedrigem Vorrang, einmal je Ort, und nicht mehr, sobald jemand den Schritt verlässt oder Daten sparen will. Gelesen und behalten wird davon nichts.
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
+
+## Steckbrief: alles Bekannte auf einem Blatt
+
+Was Ämter, Karten und Gesetze über das Grundstück sagen, steht im Planer an vielen Stellen. `karte/steckbrief.js` `STECKBRIEF` sammelt es zu Zeilen, ohne Seite und ohne eigene Anfragen; der gedruckte Gartenplan setzt sie (`welt/papier_ort.js`, Blatt „Das Grundstück“).
+
+```js
+STECKBRIEF.blatt(paket, { klima: STANDORT.klima(), boden: STANDORT.boden() })
+// → [{ id, titel, zeilen: [{ was, text, art, quelle?, links?: [{ wort, link, wo }] }] }]
+STECKBRIEF.ART[art]   // „amtlich“, „gemessen“, „berechnet“, „geschätzt“, „Gesetz“, „nachfragen“
+```
+
+| Teil (`STECKBRIEF.TEILE`) | Woraus |
+|---|---|
+| `grund` Lage und Größe | Grenze, Herkunft der Grenze, Gelände (Ebene, die am besten passt), Häuser, Terrassentür |
+| `bestand` Was heute da ist | Bäume, Sträucher, Hecken, Zäune; „gemessen“ nur, wenn alle aus den Höhen der Länder sind |
+| `wetter` Klima | `KLIMA.saetze`; Sonnenstand am Mittag aus der Breite |
+| `boden` Boden und Wasser | Bodenart, Nässe, Starkregen, Überschwemmungsgebiet, Gewässer bis 50 m |
+| `gilt` Was hier gilt | Bebauungspläne, Schutzgebiete, was ohne Genehmigung geht (`RECHT.frei`), Hecken schneiden, Gewässerrand |
+| `abstand` Abstand zur Grenze | `RECHT`: Pflanzen, Garage und Gartenhaus, andere Gebäude |
+| `offen` Was keine Karte weiß | alles ohne Antwort, mit dem Amt, bei dem man fragt |
+
+- **Eine Zeile:** `was` höchstens 24 Zeichen, ohne Doppelpunkt. `text` in ganzen Sätzen, das Ergebnis zuerst. Fehlt etwas im Paket, fehlt die Zeile; ohne Antwort steht sie nur unter `offen`. Im Ausland fällt weg, was nur für Deutschland gilt.
+- **Grenzabstände** kommen aus den Stufen der Gesetzestabelle (`klima/recht_pflanzen.js`), nicht aus deren Sätzen: „Bis 2 m Höhe: 0,5 m. Darüber: 2 m.“ Sagt ein Land für mehrere Pflanzen dasselbe, steht es einmal da. In Brandenburg zählt die übliche Wuchshöhe, nicht die heutige. Der Test nennt die Sätze aller 13 Länder mit einem solchen Gesetz im Wortlaut.
+- **Neue Karte oder neues Gesetz?** Dann hier eine Zeile dazu und den Fall ohne Antwort unter `offen`.
+- **Englisch** entsteht beim Anzeigen, Satz für Satz. Darum hat jede Zahl ihren eigenen kurzen Satz, und nach einem Namen in Anführungszeichen steht ein Doppelpunkt: Hinter „Ilmaue“ und einem Punkt erkennt die Übersetzung das Ende des Satzes nicht.
+
+Woher die festen Sätze kommen (gelesen am 28.12.2026): Hecken schneiden [§ 39 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__39.html) (Bäume in Hausgärten sind ausgenommen), Gewässerrand [§ 38 WHG](https://www.gesetze-im-internet.de/whg_2009/__38.html) (außerorts 5 m, die Länder dürfen abweichen), Baumschutz [§ 29 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__29.html) und die Gemeinden ([Beispiel Bayern](https://www.bayernportal.de/dokumente/leistung/18108301606)), Denkmäler [auch in der Umgebung](https://service.berlin.de/dienstleistung/329247/), Altlasten [Bodenschutzbehörde](https://www.umweltbundesamt.de/service/uba-fragen/wo-finde-ich-informationen-ob-ein-grundstueck), Baulasten [überall außer in Bayern](https://www.haufe.de/id/beitrag/baulast-21-landesbauordnungen-HI15741949.html), Leitungen [Merkblatt der Telekom](https://trassenauskunftkabel.telekom.de/tak/downloads/cable_protection), alte Vermessungen [Hinweise des bayerischen Amts](https://www.nabburg.bayernlab.bayern.de/mam/ldbv/dateien/eigentumsgrenzen_im_liegenschaftskataster_hinweise_f%C3%BCr_grundst%C3%BCckseigent%C3%BCmer.pdf).
+
+Prüfung: `planer_karte_steckbrief` (Einheiten: jede Zeile in allen 16 Ländern, die Beispielgärten, Ausland, leere Pakete).
 
 ## Was die Dienste antworten
 
