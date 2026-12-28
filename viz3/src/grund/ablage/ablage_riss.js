@@ -5,6 +5,7 @@
 //                                                          (surroundings), grenze, massstab
 //   RISS.ARTEN                            the kinds of planned shapes (riss_plan.js), in the order in which they lie on top of each other
 import { GBFORM } from '../../gbau/gb_form.js';
+import { RISSPLAN } from './riss_plan.js';
 export const RISS = (() => {
   const F = {
     land: '#e3e6d8',
@@ -56,14 +57,18 @@ export const RISS = (() => {
     HOCH = { laube: 2.6, haus: 3.2, hecke: 1.6 };
   // (it may come out of a link from a stranger: only known kinds and sensible numbers get through)
   function geplant(p) {
-    const t = ((p.entwurf || {}).lager || {})['riss-v1'],
+    const lager = (p.entwurf || {}).lager || {},
+      t = lager['riss-v1'],
       Q = {};
-    if (typeof t !== 'string' || t.length > 40000) return Q;
     let L = [];
-    try {
-      const o = JSON.parse(t);
-      if (o && o.v === 1 && Array.isArray(o.L)) L = o.L;
-    } catch (e) {}
+    // (no 3D garden has drawn it yet: it came in a link)
+    if (typeof t !== 'string') L = RISSPLAN.ausPlan(lager);
+    else if (t.length > 40000) return Q;
+    else
+      try {
+        const o = JSON.parse(t);
+        if (o && o.v === 1 && Array.isArray(o.L)) L = o.L;
+      } catch (e) {}
     for (const q of L) {
       if (!Array.isArray(q) || !Object.hasOwn(NEU, String(q[0]))) continue;
       const Z = q.slice(1),
