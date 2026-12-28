@@ -210,7 +210,7 @@ export const BAUHAUT = (() => {
     }
     // ---------------- walls between two roofs of different height ----------------
     for (const k of D.kanten) {
-      if (k.art !== 'stufe') continue;
+      if (k.art !== 'stufe' || k.fenster) continue; // (with windows: BAUWAND.absaetze)
       const f = D.flaechen[k.f],
         oben = f.m < 0.06 && D.attika ? D.attika : -dick * 0.5,
         a = k.a,

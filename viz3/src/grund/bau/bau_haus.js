@@ -179,6 +179,7 @@ export const BAUHAUS = (() => {
       z0 = fuss(d, H),
       an = angebaut(d, H, P),
       D = BAUDACH.neu({ ...d, grundriss: P, angebaut: an }, L);
+    if (D.echt) BAUWAND.absaetze(N, D, { look: L, z0, fein: H.fein });
     D.male(N, { z0, fein: H.fein, boden: H.hoehe });
     N.daten = { fuss: z0, tueren: [], geschaetzt: BAULOOK.HINWEIS };
     if (L.art === 'dach') {

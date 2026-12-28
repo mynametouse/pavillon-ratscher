@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { BAUNETZ } from '../../src/grund/bau/bau_netz.js';
 import { BAULOOK } from '../../src/grund/bau/bau_look.js';
 import { BAUWAND } from '../../src/grund/bau/bau_wand.js';
+import { BAUHAUS } from '../../src/grund/bau/bau_haus.js';
 import { GRUND } from '../../src/grund/grund_schema.js';
 
 const rechteck = (b, t, x = 0, y = 0) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]]; // prettier-ignore
@@ -67,6 +68,81 @@ test('a dwelling has one front door, more windows than doors, and the same raste
       eg = w.L.filter(q => q.z0 < 2.5).map(mitten),
       og = w.L.filter(q => q.art === 'fenster' && q.z0 > 3 && q.z1 < 5.9).map(mitten);
     for (const m of og) if (eg.length === og.length) assert.ok(eg.some(e => Math.abs(e - m) < 0.75), 'over a window or door below'); // prettier-ignore
+  }
+});
+
+test('a museum, a school, a parish hall: storeys as high as the wall divides, windows on each of them, tall ones in a hall', () => {
+  for (const [traufe, n, hoch] of [
+    [3.2, 1, 1.3],
+    [4.6, 1, 2],
+    [5.58, 2, 1.25],
+    [7.4, 2, 1.6],
+    [9, 3, 1.5],
+    [12.6, 4, 1.6],
+  ]) {
+    // prettier-ignore
+    const { E } = haus({ typ: 'haus', grundriss: rechteck(16, 11), traufe, first: traufe + 3.4, dach: 'sattel', az: 90, funktion: 'oeffentlich' }), // prettier-ignore
+      lang = E.W.filter(w => w.l > 12).flatMap(w => w.L.filter(q => q.art === 'fenster' && q.t1 - q.t0 > 1)),
+      reihen = [...new Set(lang.map(q => q.z0.toFixed(2)))];
+    assert.equal(reihen.length, n, `eaves at ${traufe} m: rows at ${reihen}`);
+    for (const q of lang)
+      assert.ok(q.z1 - q.z0 >= hoch, `eaves at ${traufe} m: a window ${(q.z1 - q.z0).toFixed(2)} m high`);
+  }
+});
+
+test('a gable with room for it has a window right up in the attic, a lower one or a small one where it gets narrow', () => {
+  for (const [b, t, traufe, first, funktion] of [
+    [9.1, 8.6, 7.24, 10.44, 'oeffentlich'],
+    [11, 9, 4.4, 8.6, 'Wohnhaus'],
+    [10, 9, 5.9, 9.6, 'Wohnhaus'],
+    [10, 9, 3.4, 7.3, 'Wohnhaus'],
+    [18, 12, 8.9, 13.4, 'Mehrfamilienhaus'],
+  ]) {
+    // prettier-ignore
+    // (the wall ends under the roof, a hand's breadth below the heights of the data)
+    const P = rechteck(b, t),
+      { E } = haus({ typ: 'haus', grundriss: P, traufe, first, dach: 'sattel', az: 90, funktion }, { oben: sattel(P, traufe - 0.15, first - 0.15) }), // prettier-ignore
+      giebel = E.W.filter(w => w.hoch > traufe + 1);
+    assert.equal(giebel.length, 2);
+    for (const w of giebel) {
+      const oben = [...w.L].sort((p, q) => q.z1 - p.z1)[0];
+      // (the last bare metres under the ridge are no more than a storey)
+      assert.ok(
+        first - oben.z1 < 2.4,
+        `${funktion} ${traufe}/${first}: the highest window ends at ${oben.z1.toFixed(2)} m`
+      );
+      const sp = w.spanne(oben.z1 + 0.25);
+      assert.ok(sp && sp[0] < oben.t0 && sp[1] > oben.t1, 'with wall round it');
+    }
+  }
+});
+
+test('a wall above a lower roof has windows too: over the lower part, under the upper edge; a garage has none', () => {
+  const P = rechteck(16, 8),
+    teil = (x0, x1, z) => [[x0, 0, z], [x1, 0, z], [x1, 8, z], [x0, 8, z]], // prettier-ignore
+    glas = (d, fein) => {
+      const N = BAUHAUS.netz(d, { hoehe: () => 0, land: 'TH', fein, fern: !fein }),
+        t = N.teile.get(fein ? 'scheibe' : 'glas') || { pos: [] },
+        Z = [];
+      // (the wall between the two roofs stands at x = 10 and looks east)
+      for (let i = 0; i < t.pos.length; i += 3) if (Math.abs(t.pos[i] - 10) < 0.3 && t.pos[i + 1] > 0.3 && t.pos[i + 1] < 7.7) Z.push(t.pos[i + 2]); // prettier-ignore
+      return Z;
+    },
+    d = (funktion, oben, unten) => ({ typ: 'haus', grundriss: P, traufe: unten, first: oben, funktion, flaechen: [teil(0, 10, oben), teil(10, 16, unten)] }); // prettier-ignore
+  for (const fein of [true, false]) {
+    for (const [oben, unten] of [
+      [6.2, 3],
+      [8.9, 3],
+      [5, 3.1],
+    ]) {
+      // prettier-ignore
+      const Z = glas(d('Wohnhaus', oben, unten), fein);
+      assert.ok(Z.length > 0, `${fein ? 'near' : 'far'}: windows between ${unten} and ${oben} m`);
+      assert.ok(Math.min(...Z) > unten + 0.15 && Math.max(...Z) < oben - 0.1, `${fein ? 'near' : 'far'}: ${Math.min(...Z)} … ${Math.max(...Z)} between ${unten} and ${oben}`); // prettier-ignore
+    }
+    assert.ok(Math.max(...glas(d('Wohnhaus', 8.9, 3), fein)) - Math.min(...glas(d('Wohnhaus', 8.9, 3), fein)) > 3, 'two storeys above the roof: two rows'); // prettier-ignore
+    assert.equal(glas(d('Wohnhaus', 3.9, 3), fein).length, 0, 'too low for a window');
+    assert.equal(glas(d('Garage', 6.2, 3), fein).length, 0, 'none in a garage');
   }
 });
 

@@ -2,6 +2,7 @@
 //   BAUWAND.baue(N, { P: outline (counter-clockwise), boden(x, y): the ground (absolute), z0: the house's zero (absolute), oben(i): upper edge of wall i above z0 (bau_dach.js),
 //     traufe, first (above z0), look (bau_look.js), fein, paket })   puts the walls of a house into the bag N, from under the ground up to the roof
 //     paket (may be missing): the property – its ways, terrace and border say where the front door and the garden side are
+//   BAUWAND.absaetze(N, roof (BAUDACH.neu), { look, z0, fein })   the walls above a lower roof of the same house that have room for windows; the roof leaves these to us (kante.fenster)
 //   BAUWAND.plan({ … the same }) → { W: walls, O: openings [{ wand, t0, t1, z0, z1, art, licht }] }   t along the wall from its first corner, z above the house's zero
 // Real openings, no pictures of windows: a wall is cut into strips at the sides of its openings, both sides of a cut have the same corners (no cracks); reveals, frames, sashes,
 // panes and a dark room behind them stand in the opening. fein: false: whole walls, the same openings as a frame with panes in front of them.
@@ -795,5 +796,23 @@ export const BAUWAND = (() => {
     }
     return E;
   }
-  return { baue, plan: WANDPLAN.plan, band, laibung, flaeche, STOFFE };
+  function absaetze(N, D, { look: L, z0, fein }) {
+    const z = BAULOOK.zufall(L.saat ^ 0x2c1b3c6d),
+      { stoff, farbe } = L.wand,
+      latten = ['holz', 'blech', 'schiefer'].includes(stoff);
+    for (const w of WANDPLAN.absaetze(D, L, z0)) {
+      w.kante.fenster = true;
+      const S = flaeche(N, w, z0),
+        R = band(N, w, z0, { stoff, za: w.unten - 0.25, zb: 1e5, ton: () => farbe, L: fein ? w.L : [] });
+      for (const r of R) laibung(N, S, latten ? 'lack' : stoff, r, 0, TIEFE, latten ? L.eck || L.rahmen : stoff === 'klinker' ? farbe : mal(farbe, 0.97)); // prettier-ignore
+      for (const q of w.L) {
+        if (!fein) einfach(S, L, q, 0);
+        else {
+          fensterFein(N, S, w, L, null, q, z, 0);
+          if (L.faschen && stoff === 'putz') fasche(S, w, q, L.faschen);
+        }
+      }
+    }
+  }
+  return { baue, absaetze, plan: WANDPLAN.plan, band, laibung, flaeche, STOFFE };
 })();

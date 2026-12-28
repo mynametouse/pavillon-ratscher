@@ -313,9 +313,12 @@ export const BAULOOK = (() => {
       L.dach = d.dach === 'flach' || !steil ? { stoff: 'bitumen', farbe: f('#66645f') } : { stoff: 'blech', farbe: eins(BLECH, r[5]) }; // prettier-ignore
       L.ueberstand = [0.15, 0.1];
     } else if (a === 'oeffentlich') {
-      L.fenster = { b: 1.5, h: 1.7, bruestung: 0.85, achse: 2.9 };
-      L.geschoss = 3.4;
       L.eg = L.sockel.hoehe = 0.45;
+      // storeys as high as the wall divides: a villa turned museum has two low ones where a school has high ones; one storey under high eaves is a hall with tall windows
+      const n = Math.max(1, Math.round((t - L.eg) / 3.4)),
+        hoch = Math.max(2.55, Math.min(3.9, (t - L.eg) / n));
+      L.geschoss = hoch;
+      L.fenster = { b: 1.5, h: n > 1 ? Math.min(1.7, hoch - 1.2) : Math.max(1.3, Math.min(2.4, hoch - 1.4)), bruestung: 0.85, achse: 2.9 }; // prettier-ignore
       if (r[11] < G.klinker) L.wand = { stoff: 'klinker', farbe: eins(KLINKER, r[12]) };
       if (/burg|turm/i.test(d.funktion || '')) L.wand = { stoff: 'stein', farbe: f('#a3957c') };
       L.laeden = null;

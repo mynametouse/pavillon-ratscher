@@ -4,6 +4,7 @@
 //   WANDPLAN.plan({ P, boden, z0, oben, traufe, look, paket, attika: how far the wall stands above a flat roof, hof: true round a courtyard }) → { W, O, haustuer: wall, garten: wall }
 //     W: walls [{ i, a, b, l, d: along, n: outwards, oben(t, side), boden(t, d), gmin, hoch, spanne(z), L: its openings }]
 //     O: openings [{ wand, t0, t1, z0, z1, art: 'fenster' | 'keller' | 'tuer' | 'terrasse' | 'bretter' | 'tor' | 'luke', licht: lit in the evening, … }]
+//   WANDPLAN.absaetze({ kanten, flaechen, attika } (BAUDACH.neu), look, z0) → [W with windows, kante, unten]   the walls above a lower roof of the same house, where there is room for one
 import { BAULOOK } from './bau_look.js';
 export const WANDPLAN = (() => {
   const { hypot, min, max, round, floor, abs } = Math,
@@ -124,6 +125,18 @@ export const WANDPLAN = (() => {
     return i;
   }
 
+  // the middles of windows b wide on a wall, about achse apart
+  function raster(w, b, achse, rand) {
+    const frei = w.l - 2 * rand;
+    if (frei < b) return w.l > b + 0.55 ? [w.l / 2] : [];
+    let n = round((frei - b) / achse) + 1;
+    while (n > 1 && (frei - b) / (n - 1) < b + 0.62) n--;
+    const s = n > 1 ? min((frei - b) / (n - 1), achse * 1.18) : 0;
+    return Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * s);
+  }
+  const WOHNEN = ['wohnhaus', 'mehrfamilienhaus', 'oeffentlich'],
+    breite = sp => (sp ? sp[1] - sp[0] : 0);
+
   function plan(o) {
     const { P, look: L, traufe = 3, paket } = o,
       W = waende(o),
@@ -175,16 +188,7 @@ export const WANDPLAN = (() => {
       }
       return best && best[1];
     }
-    const raster = (w, b, achse, rand) => {
-      const frei = w.l - 2 * rand;
-      if (frei < b) return w.l > b + 0.55 ? [w.l / 2] : [];
-      let n = round((frei - b) / achse) + 1;
-      while (n > 1 && (frei - b) / (n - 1) < b + 0.62) n--;
-      const s = n > 1 ? min((frei - b) / (n - 1), achse * 1.18) : 0;
-      return Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * s);
-    };
-
-    const wohnen = ['wohnhaus', 'mehrfamilienhaus', 'oeffentlich'].includes(L.art);
+    const wohnen = WOHNEN.includes(L.art);
     let haustuer = null,
       garten = null;
 
@@ -357,6 +361,8 @@ export const WANDPLAN = (() => {
             hw = tiefst - 0.2 - u;
           }
           if (hw < (klein || !wohnen ? 0.42 : 0.8)) continue; // (no letter boxes under the eaves)
+          // (the gable gets narrower: a lower window where the usual one has no room)
+          if (k2) hw = [hw, 1.1, 0.9].find(h => h <= hw && breite(w.spanne(u + h + 0.34)) > min(b, 0.95) + 0.12) || hw;
           const oben = u + hw,
             sp = k2 ? w.spanne(oben + 0.34) : [0, w.l];
           if (!sp) {
@@ -367,7 +373,10 @@ export const WANDPLAN = (() => {
             continue;
           }
           let Y = X.filter(m => m - b / 2 > sp[0] && m + b / 2 < sp[1]);
-          if (k2 && !Y.length) Y = sp[1] - sp[0] > b + 0.1 ? [(sp[0] + sp[1]) / 2] : [];
+          if (k2 && !Y.length && breite(sp) > min(b, 0.95) + 0.1) {
+            Y = [(sp[0] + sp[1]) / 2];
+            if (breite(sp) <= b + 0.1) b = min(b, 0.95);
+          }
           if (k2 && !Y.length && sp[1] - sp[0] > 0.6) {
             const m = (sp[0] + sp[1]) / 2;
             setze(w, { art: 'fenster', t0: m - 0.29, t1: m + 0.29, z0: u + 0.2, z1: u + 0.9, licht: false });
@@ -413,5 +422,53 @@ export const WANDPLAN = (() => {
     for (const w of W) w.L.sort((p, q) => p.t0 - q.t0 || p.z0 - q.z0);
     return { W, O: ALLE, haustuer: haustuer ? haustuer.i : -1, garten: garten ? garten.i : -1 };
   }
-  return { plan, waende, lage };
+  // ---------------- the walls above a lower roof of the same house: over an extension, a dormer, a storey set back ----------------
+  function absaetze(D, L, z0 = 0) {
+    if (!WOHNEN.includes(L.art)) return [];
+    const FF = L.fenster,
+      z = BAULOOK.zufall(L.saat ^ 0x1b873593),
+      aus = [];
+    for (const k of D.kanten) {
+      if (k.art !== 'stufe' || k.l < 1.15) continue;
+      const f = D.flaechen[k.f],
+        auf = f.m < 0.06 && D.attika ? D.attika : -0.5 * D.dicke,
+        neigt = abs(k.unten[1] - k.unten[0]) / k.l;
+      // (the cheek of a dormer; the head of a lift shaft on a block of flats)
+      if (neigt > 0.3 && k.l < 4) continue;
+      if (f.m < 0.06 && L.art !== 'wohnhaus' && inhalt(f.P) < 20) continue;
+      const w = waende({
+          P: [k.a, k.b],
+          z0,
+          boden: (x, y) => {
+            const t = ((x - k.a[0]) * (k.b[0] - k.a[0]) + (y - k.a[1]) * (k.b[1] - k.a[1])) / k.l ** 2;
+            return z0 + k.unten[0] + (k.unten[1] - k.unten[0]) * t;
+          },
+          oben: i => (i ? [k.b, k.a] : [k.a, k.b]).map((p, j) => [j * k.l, p[2] + auf]),
+        })[0],
+        b = w.l < 3 ? min(FF.b, max(0.7, w.l - 0.7)) : FF.b,
+        X = raster(w, b, FF.achse, w.l < 3 ? 0.3 : 0.6),
+        // the room between the lower roof and the edge above
+        raum = m => [max(w.boden(m - b / 2), w.boden(m + b / 2)) + 0.3, min(w.oben(m - b / 2), w.oben(m + b / 2)) - auf - 0.26], // prettier-ignore
+        setze = (m, u, o) => w.L.push({ art: 'fenster', t0: m - b / 2, t1: m + b / 2, z0: u, z1: o, licht: z() < 0.36, sprossen: L.sprossen, roll: 0 }); // prettier-ignore
+      // storey over storey, as on the other walls
+      for (let y = L.eg; y < w.hoch; y += L.geschoss)
+        for (const m of X) {
+          const [u, o] = raum(m),
+            unten = max(u, y + FF.bruestung),
+            oben = min(o, y + FF.bruestung + FF.h);
+          if (unten < y + FF.bruestung + 0.3 && oben - unten >= 0.8) setze(m, unten, oben);
+        }
+      // no storey fits: one row in what there is
+      if (!w.L.length && X.length) {
+        const R = X.map(raum),
+          u = max(...R.map(q => q[0])),
+          o = min(u + FF.h, ...R.map(q => q[1]));
+        if (o - u >= 0.62) X.forEach(m => setze(m, u, o));
+      }
+      if (w.L.length) aus.push(Object.assign(w, { kante: k, unten: min(...k.unten) }));
+    }
+    return aus;
+  }
+  const inhalt = P => abs(P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0)) / 2; // prettier-ignore
+  return { plan, absaetze, waende, lage };
 })();
