@@ -659,6 +659,21 @@ export const ENTPFLANZ = (() => {
           if (n) klasse[k] = n;
         }
       }
+    // (what is left over a foot wide between a way and a place is no bed: there the grass goes up to the edge)
+    {
+      const lauf = (a, d, n) => {
+          for (let i = 0; i < n;) {
+            let j = i;
+            while (j < n && klasse[a + j * d]) j++;
+            for (let x = i; x < j; x++) breit[a + x * d] = Math.min(breit[a + x * d], (j - i) * R.q);
+            i = j + 1;
+          }
+        },
+        breit = new Float32Array(R.n).fill(1e9);
+      for (let j = 0; j < R.nv; j++) lauf(j * R.nu, 1, R.nu);
+      for (let i = 0; i < R.nu; i++) lauf(i, R.nu, R.nv);
+      for (let k = 0; k < R.n; k++) if (klasse[k] && breit[k] < 0.5) klasse[k] = 0;
+    }
     // how much of it becomes beds: as much as there is time for, and a big garden has hardly more than a small one – some fifty euros a square metre, ten minutes a year. Those one
     // walks past and sits beside come first. What is left lies as tall grass with flowers in front of the shrubs (where lines are straight, the shrubs come up to the lawn)
     const g0 = D.gartenM2,
@@ -714,7 +729,7 @@ export const ENTPFLANZ = (() => {
         const X = maske(k => zu[k] === i),
           m2 = X.reduce((a, b) => a + b, 0) * R.q * R.q;
         if (m2 < 0.7) continue;
-        for (const U of R.umriss(X, { tol: 1.05 * R.q, kanten, kreise, ecke: 32 })) {
+        for (const U of umrisse(X, m2)) {
           const inh = GBFORM.inhalt(U.P);
           if (inh < 0.7 || U.P.length < 3) continue;
           let u = 0,
@@ -744,6 +759,15 @@ export const ENTPFLANZ = (() => {
         const m2 = GBFORM.inhalt(U.P) - (U.loecher || []).reduce((a, Q) => a + GBFORM.inhalt(Q), 0);
         if (m2 > 0.7 && U.P.length > 2) D.grund.push({ art: grund, P: U.P, loecher: U.loecher, m2: r2(m2), nr: 400 + D.grund.length, name: grund === 'saum' ? 'Hohes Gras' : 'Rindenmulch' }); // prettier-ignore
       }
+    }
+    // the outline of a bed lies on the straight edges beside it. (A narrow one between two of them may be drawn to the wrong one and shrink to a thread: then it reaches less far for them)
+    function umrisse(X, m2) {
+      const inhalt = U => U.reduce((a, u) => a + GBFORM.inhalt(u.P) - (u.loecher || []).reduce((b, Q) => b + GBFORM.inhalt(Q), 0), 0); // prettier-ignore
+      for (const fang of [1.5, 1, 0.7]) {
+        const U = R.umriss(X, { tol: (fang < 1.5 ? 0.8 : 1.05) * R.q, kanten, kreise, ecke: 32, fang: fang * R.q });
+        if (Math.abs(inhalt(U) - m2) < 0.35 * m2 + 0.4) return U;
+      }
+      return R.umriss(X, { tol: 0.8 * R.q, ecke: 32 });
     }
     // farthest points first, then every cell to the nearest: pieces of a size one can plant on a Saturday, cut straight across
     function seeds(M, T, abst) {

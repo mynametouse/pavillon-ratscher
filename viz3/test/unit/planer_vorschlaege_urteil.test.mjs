@@ -74,9 +74,10 @@ test('what is new ends at the walls, the paving and the ways of today, whatever 
         U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
         B = GBFORM.kasten(U);
       let auf = 0;
+      // (outlines are drawn in whole centimetres: what lies less than two of them on another one only touches it)
       for (let x = B[0]; x < B[1]; x += 0.25)
         for (let y = B[2]; y < B[3]; y += 0.25)
-          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.drin(P, x, y))) auf += 1 / 16;
+          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.abstand(P, x, y) > 0.02)) auf += 1 / 16; // prettier-ignore
       assert.ok(auf < 0.35, `${k.id}: ${it.typ} ${it.st} ${auf.toFixed(1)} m² auf dem, was da ist`);
       n++;
     }

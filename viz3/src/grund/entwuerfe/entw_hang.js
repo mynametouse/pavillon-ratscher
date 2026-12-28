@@ -183,7 +183,7 @@ export const ENTWHANG = (() => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
         // (… nor a wall as high as a man on the other side of it)
-        gleich = z => Math.abs(z - eigen) < 0.9 && P.every(p => Math.abs(hoehe(p[0], p[1]) - z) < 1.2),
+        gleich = z => Math.abs(z - eigen) < 0.9 && P.every(p => Math.abs(hoehe(p[0], p[1]) - z) < 1.3),
         nachbar = tuer === undefined ? flaechen.findIndex((A, i) => gleich(hoch[i]) && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
       if (nachbar >= 0) {
         // (that height is written down for both, so that they meet to the centimetre)

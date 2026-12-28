@@ -530,7 +530,8 @@ export const ENTPLAN = (() => {
     function hangRasen(E, soll) {
       const eckigF = form !== 'kreis' && form !== 'fluss',
         halt = ENTHANG.halt(L, E, dT, soll),
-        S = ENTHANG.stufen(L, E, { soll, m: tm, dT, eckig: eckigF, mod, n: m2G > 900 ? 3 : 2, luft: halt.luft }),
+        // (one has to get past between it and the house, and where the way runs nothing is dug away)
+        S = ENTHANG.stufen(L, maske(k => E[k] && L.dH[k] >= 1.9), { soll, m: tm, dT, eckig: eckigF, mod, n: m2G > 900 ? 3 : 2, luft: halt.luft }), // prettier-ignore
         prozent = Math.round(100 * ENTHANG.fall(L, E, dT, soll));
       S.forEach((q, i) => {
         const f = { id: i ? 'stufe' + (i + 1) : 'mitte', art: 'rasen', name: i ? (q.z > S[0].z ? 'Obere Rasenterrasse' : 'Untere Rasenterrasse') : 'Rasenterrasse', m: q.m, eben: halt.art, hub: q.hub, hoehe: q.z }; // prettier-ignore
@@ -694,12 +695,15 @@ export const ENTPLAN = (() => {
         const d = zumBach(q.m) - Math.hypot(q.w, q.d) / 2;
         return d >= 10 ? 1 : d >= 5 ? 0.3 : 0.08;
       };
+    // (on a slope: is there room for the steps from the terrace down or up to it?)
+    const zTer = L.relief ? L.relief.z[Math.max(0, R.zelle((tb.u0 + tb.u1) / 2, tb.v0))] : 0,
+      stiege = q => ENTHANG.treppe(L, q, dT, zTer);
     function setze(id, spec) {
       if (bachL && /^(hof|kueche|spiel|feuer|haeuschen)$/.test(id)) spec = { ...spec, mal: trocken };
       // (on a slope: where it is flattest, and nothing round larger than a low wall can hold; still water lies level or not at all)
       if (L.relief) {
         const mal = spec.mal || (() => 1);
-        spec = { ...spec, mal: q => (id === 'wasser' && ENTHANG.hub(L, q) > 0.9 ? 0 : ENTHANG.mag(L, q)) * mal(q) };
+        spec = { ...spec, mal: q => (id === 'wasser' && ENTHANG.hub(L, q) > 0.9 ? 0 : ENTHANG.mag(L, q) * stiege(q)) * mal(q) }; // prettier-ignore
       }
       const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
       // (where water stands at times nobody wants to sit, to store or to dig; the pond may lie there, and what is left over is planted)
@@ -1052,7 +1056,7 @@ export const ENTPLAN = (() => {
           r: [e.r[0] * (dE ? 0.96 : 0.74), e.r[e.g ?? 1]],
           wert: c =>
             // (two of them side by side are one crowd: each has its own part of the garden)
-            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
+            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : stiege(c) * luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
         });
       if (!q) return null;
       const g = q.r > e.r[1] * 0.9 && (e.m || feld(L.dG, q.m[0], q.m[1]) >= e.r[1] + 0.25) ? 1 : 0,
@@ -1334,10 +1338,10 @@ export const ENTPLAN = (() => {
       if (Q.length)
         for (let k = 0; k < R.n; k++) if (L.linie[k] && Q.some(q => weit(q, R.ort(k)) < b / 2 + 0.45)) tor[k] = 1;
     }
-    // rooms with things in them: a way that leads somewhere else passes beside them, with its whole width
+    // rooms with things in them: a way that leads somewhere else passes beside them, with its whole width (and beside a lawn on a step of the slope: it would climb onto it and down again)
     const VOLL = ['kueche', 'hof', 'spiel', 'platz', 'stell', 'wasser'];
     const fremd = (k, ...eigen) =>
-      art[k] && !eigen.includes(art[k]) && VOLL.includes(flaechen[art[k] - 1].art) ? 1 : 0;
+      art[k] && !eigen.includes(art[k]) && (flaechen[art[k] - 1].eben || VOLL.includes(flaechen[art[k] - 1].art)) ? 1 : 0; // prettier-ignore
     // b: how wide the way becomes, nr: the room it leads to
     function kosten(b = 1.2, nr = 0) {
       const Kf = new Float32Array(R.n).fill(1e9),
@@ -1374,8 +1378,8 @@ export const ENTPLAN = (() => {
         }
         // along the edge of the lawn it runs best: one line for two things
         // (but not squeezed in between the lawn and a wall)
-        if (dM && dM[k] > 0 && dM[k] < 0.95 && !f && L.dH[k] >= 0.7) c = 0.62;
-        if (dMi && f === raum.mitte && dMi[k] < 0.95) c = 0.85;
+        if (dM && !raum.mitte.eben && dM[k] > 0 && dM[k] < 0.95 && !f && L.dH[k] >= 0.7) c = 0.62;
+        if (dMi && !raum.mitte.eben && f === raum.mitte && dMi[k] < 0.95) c = 0.85;
         // (through an opening with its whole width)
         if (tor[k] && dS[k] < b / 2) c += 8;
         // never two ways side by side: whoever is that near goes over

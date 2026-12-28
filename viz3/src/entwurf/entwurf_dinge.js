@@ -48,8 +48,9 @@ export const ENTDINGE = (() => {
       // (the wood of everything built is of one kind, so that the garden looks like one)
       stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o: typ === 'feuerstelle' || typ === 'gewaechshaus' ? o : { farbe: D.K.holz || 'natur', ...o }, st }), // prettier-ignore
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
-    // a round line may swing out over the border between two of its points: there it runs straight, and at worst a way gets a little narrower
+    // a round line may swing out over the border, or into a wall, between two of its points: there it runs straight, and at worst a way gets a little narrower
     function drinnen(P, zu, b, weg) {
+      const haeuser = zu ? (D.L.site.buildings || []).map(h => h.foot) : [];
       let t = null;
       for (let n = 0; n < 8; n++) {
         t = GBFORM.legen(P, { zu, b, az: 90 });
@@ -57,7 +58,7 @@ export const ENTDINGE = (() => {
         let raus = null;
         for (const p of GBFORM.umriss(t.o.f)) {
           const q = [p[0] + t.x, p[1] + t.y],
-            d = GBFORM.abstand(bd, q[0], q[1]);
+            d = haeuser.reduce((a, h) => Math.min(a, 0.015 - GBFORM.abstand(h, q[0], q[1])), GBFORM.abstand(bd, q[0], q[1])); // prettier-ignore
           if (d < -0.005 && (!raus || d < raus.d)) raus = { d, q };
         }
         if (!raus) return t;

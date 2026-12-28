@@ -618,7 +618,16 @@ export const ENTAUSBAU = (() => {
       }
       z.wasser.grund = T('Das Wasser liegt im tieferen, freien Teil des Gartens und ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }); // prettier-ignore
       // the deck: at the water where the evening sun is, one looks over the length of the pond
-      const dW = R.weite(maske(k => art[k] === z.wasser.nr));
+      const Wm = maske(k => art[k] === z.wasser.nr),
+        dW = R.weite(Wm),
+        // (on a slope it lies beside the water, not above or below it: both are on one level)
+        hW = H
+          ? Wm.reduce((v, x, k) => v + (x ? H.z[k] : 0), 0) /
+            Math.max(
+              1,
+              Wm.reduce((v, x) => v + x, 0)
+            )
+          : 0;
       let best = null;
       for (let k = 0; k < R.n; k++) {
         if (!z.in(k) || art[k] || dW[k] < 0.6 || dW[k] > 1.4 || z.tief[k] < 0.4) continue;
@@ -627,7 +636,11 @@ export const ENTAUSBAU = (() => {
           F = rahmen(m, g);
         // (behind it one has to get past)
         if (feld(nr, ...F(0, -2.6)) !== z.nr || feld(L.dG, ...F(0, -2.2)) < 1.4) continue;
-        const x = 0.4 * abend(m) + 0.3 * ruhig(m) + 0.3 * glocke(weit(m, z.wasser.m) / Math.sqrt(z.wasser.m2), 0.75, 0.3) + (gerade ? 0.2 * glocke(Math.abs(((winkel(m, z.wasser.m) - g + 540) % 360) - 180), 0, 14) : 0); // prettier-ignore
+        const fall = H
+          ? Math.max(...[F(-2.2, -2.1), F(2.2, -2.1), F(0, -0.6)].map(p => Math.abs(feld(H.z, ...p) - hW)))
+          : 0;
+        if (fall > 0.8) continue;
+        const x = 0.4 * abend(m) + 0.3 * ruhig(m) + 0.3 * glocke(weit(m, z.wasser.m) / Math.sqrt(z.wasser.m2), 0.75, 0.3) + (gerade ? 0.2 * glocke(Math.abs(((winkel(m, z.wasser.m) - g + 540) % 360) - 180), 0, 14) : 0) - 0.9 * fall; // prettier-ignore
         if (!best || x > best.x) best = { x, m, g };
       }
       if (!best) return;
@@ -781,6 +794,8 @@ export const ENTAUSBAU = (() => {
         const f = art[k] ? flaechen[art[k] - 1] : null;
         if (f && !['weg', 'bestand', 'terrasse'].includes(f.art)) Kf[k] = 9;
         else if (!f) Kf[k] = (rand[k] < 1.1 ? 0.62 : von[nr[k] - 1]) * (L.dG[k] < 2.4 ? 3 : L.dG[k] < 4 ? 1.5 : 1);
+        // (not right along the wall of a house or a hall: there it has no room to bend, and nothing grows)
+        if (!f && L.dH[k] < 1.6) Kf[k] *= L.dH[k] < 1 ? 6 : 1.7;
         // (a way along a steep slope has to be cut into it)
         if (H && !f && H.steil[k] > 0.15) Kf[k] *= 1 + Math.min(1, 2.4 * (H.steil[k] - 0.15));
       }
@@ -814,7 +829,8 @@ export const ENTAUSBAU = (() => {
               return k < 0 ? 0 : art[k];
             },
             raum = w.ring ? null : z.raeume.find(f => f.m && weit(f.m, ziele[w.ziel]) < 0.1 && f.P);
-          let P = w.P;
+          let P = w.P,
+            schritt = false;
           const soll = w.ring ? null : ziele[w.ziel],
             // (a garden with an edge of its own is entered at its gate)
             tor = z.ein && soll && weit(rahmen(z.ein.m, z.ein.g)(0, 0.8), soll) < 0.1 ? z.ein.m : null;
@@ -826,12 +842,13 @@ export const ENTAUSBAU = (() => {
             const d = weit(R.ort(k), soll);
             if (!best || d < best.d) best = { d, m: R.ort(k) };
           } // prettier-ignore
-            if (!best || best.d > 6 || (best.d < 0.5 && !tor)) continue;
+            if (!best || best.d > 6 + ((raum && raum.r) || 0) || (best.d < 0.5 && !tor)) continue;
             P = [best.m, soll];
+            schritt = true;
           }
           const ende = tor || P[P.length - 1];
           if (gerade) P = strecken(einrasten(P, S, Kf), Kf, raum);
-          else P = glaetten(P, 0.9);
+          else P = glatt(P);
           if (raum) P = kappen(P, raum);
           // (laid exactly on the edge of a part it may end beside its gate: then a last corner leads there)
           else if (!w.ring && weit(P[P.length - 1], ende) > 0.3) P.push(ende);
@@ -841,7 +858,7 @@ export const ENTAUSBAU = (() => {
             A.anschliessen(P, an(P[0]), gerade);
             P.reverse();
           }
-          for (const t of viel ? [{ P, belag: 'kies' }] : belaege(P, z)) {
+          for (const t of viel ? [{ P, belag: 'kies' }] : belaege(P, z, schritt ? 0.4 : 1.2)) {
             // (narrower than 1.8 m grass gets a trodden strip, and from afar that looks like a broken line)
             const b = t.belag === 'gras' ? 1.8 : z.art === 'werk' && GBFORM.laenge(t.P) < 14 ? 2.2 : 1.3,
             f = A.legWeg(t.belag === 'gras' ? 'tritt' : 'neben', gerade ? t.P : vorbei(t.P, STAMM, b), b, w.ring ? 'Rundweg' : `Weg: ${z.name}`, { land: true }); // prettier-ignore
@@ -896,7 +913,7 @@ export const ENTAUSBAU = (() => {
       return aus;
     }
     // What one walks on changes with the land: bark between the trees, a mown path through high grass – and none at all where there is lawn anyway
-    function belaege(P0, z) {
+    function belaege(P0, z, kurz = 1.2) {
       const Q = gerade ? feiner(P0) : GBFORM.kurve(P0, false, 0.4),
         was = Q.map(p => {
           const k = R.zelle(p[0], p[1]);
@@ -928,7 +945,7 @@ export const ENTAUSBAU = (() => {
           }
       }
       const aus = T0.filter(t => t.x).map(t => ({ belag: t.x, P: A.ecken(Q.slice(Math.max(0, t.a - 1), t.b + 1), gerade ? 0.02 : 0.12) })); // prettier-ignore
-      return aus.filter(t => t.P.length > 1 && GBFORM.laenge(t.P) > 1.2);
+      return aus.filter(t => t.P.length > 1 && GBFORM.laenge(t.P) > kurz);
     }
     function feiner(P) {
       const aus = [P[0].slice()];
@@ -954,6 +971,15 @@ export const ENTAUSBAU = (() => {
           }
           return true;
         };
+      // is there a way, the terrace or what one walks on today, close enough to begin at?
+      const beginnt = p => {
+        for (let u = -0.6; u < 0.61; u += 0.3)
+          for (let v = -0.6; v < 0.61; v += 0.3) {
+            const k = R.zelle(p[0] + u, p[1] + v);
+            if (k >= 0 && art[k] && ['weg', 'terrasse', 'bestand'].includes(flaechen[art[k] - 1].art)) return true;
+          }
+        return false;
+      };
       let Q = P.map(her);
       for (let r = 0; r < 8; r++) {
         let neu = null;
@@ -967,6 +993,8 @@ export const ENTAUSBAU = (() => {
           for (const v of i + 2 === Q.length - 1 ? [Q[i + 1][x]] : [Q[i + 1][x], Q[i][x]]) {
             const [p, q] = [a.slice(), d.slice()];
             p[x] = q[x] = v;
+            // (… but not beyond the end of that one)
+            if (i === 1 && v !== Q[i][x] && beginnt(hin(a)) && !beginnt(hin(p))) continue;
             if (!frei(p, q)) continue;
             neu = [...Q.slice(0, i - 1), p, q, ...Q.slice(i + 3)];
             break;
@@ -1012,8 +1040,15 @@ export const ENTAUSBAU = (() => {
       });
       return aus.map(hin);
     }
-    function glaetten(P, tol) {
-      return A.ecken(P, tol);
+    // (as smooth as it can be: a bend that is cut off must not lead through a corner of a house)
+    function glatt(P) {
+      const eng = Q => GBFORM.kurve(Q, false, 0.4).reduce((n, p) => n + (feld(L.dH, ...p) < 0.9 ? 1 : 0), 0),
+        soll = eng(P);
+      for (const tol of [0.9, 0.45, 0.2]) {
+        const Q = A.ecken(P, tol);
+        if (eng(Q) <= soll) return Q;
+      }
+      return P;
     }
 
     // ---------------- 3 what fills each part ----------------
@@ -1080,9 +1115,9 @@ export const ENTAUSBAU = (() => {
       return aus;
     }
     // a line along the edge of a part, so deep inside, in pieces: where wo(cell, point) wants it
-    // (a coarse raster steps along an oblique border: so far inside it at least, in metres)
+    // (a coarse raster steps along an oblique border, and along an oblique wall: so far from both at least, in metres)
     function herein(p, d) {
-      const ab = (x, y) => GBFORM.abstand(L.site.boundary, x, y);
+      const ab = (x, y) => Math.min(GBFORM.abstand(L.site.boundary, x, y), ...(L.site.buildings || []).map(b => -GBFORM.abstand(b.foot, x, y))); // prettier-ignore
       let [x, y] = p;
       for (let i = 0; i < 4 && ab(x, y) < d; i++) {
         const [gx, gy] = [ab(x + 0.05, y) - ab(x - 0.05, y), ab(x, y + 0.05) - ab(x, y - 0.05)],

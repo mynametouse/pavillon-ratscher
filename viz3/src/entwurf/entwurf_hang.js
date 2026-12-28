@@ -4,6 +4,7 @@
 // the slope is not too steep a planted bank does what a wall does, and costs nothing.
 //   ENTHANG.hub(L, q)              metres between the highest and the lowest ground of a place { m: [u, v], r } or { m, w, d } or { P: [[u, v] …] }; 0 on level ground
 //   ENTHANG.mag(L, q)              1 where a place lies as good as level … 0 where it would need walls as high as a man
+//   ENTHANG.treppe(L, q, weite, z) 1 where there is room for the steps between the terrace (z: its height, weite: metres to it from every cell) and a place … 0 where they would be a ladder
 //   ENTHANG.engt(L, weite, h)      metres of room round every cell, not more than a round place may have that is to fall no more than h metres
 //   ENTHANG.steil(L, E, dT, m2)    how steep the ground is that a lawn of m2 square metres takes near the terrace: the share of it steeper than RASEN; .fall(…): metres per metre on average
 //   ENTHANG.halt(L, E, dT, m2)     { art: 'boeschung' | 'mauer', luft: metres a step needs beside it for that }
@@ -38,6 +39,20 @@ export const ENTHANG = (() => {
   function mag(L, q) {
     const h = hub(L, q);
     return h < 0.5 ? 1 : h < 1.5 ? 1 - 0.45 * (h - 0.5) : h < 2.2 ? 0.55 - 0.7 * (h - 1.5) : 0.03;
+  }
+  // (a step rises 17 cm over 33: a place two metres below the terrace and two metres off would need a ladder)
+  function treppe(L, q, weite, z0) {
+    const H = L.relief;
+    if (!H) return 1;
+    const R = L.R;
+    let [z, n, d] = [0, 0, 1e9];
+    for (const [a, b] of [[0, 0], ...(q.r ? KREIS : KASTEN)]) {
+      const k = R.zelle(q.m[0] + a * (q.r || q.w / 2), q.m[1] + b * (q.r || q.d / 2));
+      if (k < 0) continue;
+      [z, n, d] = [z + H.z[k], n + 1, Math.min(d, weite[k])];
+    }
+    const h = n ? Math.abs(z / n - z0) : 0;
+    return h < 0.34 ? 1 : clamp(d / (h / 0.5 + 0.4), 0.05, 1) ** 1.5;
   }
   const engt = (L, weite, h) => (L.relief ? weite.map((w, k) => Math.min(w, (0.5 * h) / (L.relief.steil[k] + 1e-6))) : weite); // prettier-ignore
   // the free ground nearest to the terrace, so much of it: how steep each cell is
@@ -229,5 +244,5 @@ export const ENTHANG = (() => {
     }
     return { mauer: mauer.filter(q => q.length > 1), strich };
   }
-  return { hub, mag, engt, kanten, steil, fall, halt, stufen, RASEN, WAND };
+  return { hub, mag, treppe, engt, kanten, steil, fall, halt, stufen, RASEN, WAND };
 })();
