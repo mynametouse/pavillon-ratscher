@@ -10,6 +10,9 @@ export const GAERTENSTIL = `
 .gp-gaerten p{font-family:inherit;line-height:inherit}
 .gp-gaerten button{font:inherit;color:inherit;cursor:pointer}
 .gp-gaerten :is(button,input,a):focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.gp-zurueck{display:inline-block;margin:-6px 0 10px;padding:4px 0;color:var(--l);font-weight:500;text-decoration:none}
+.gp-zurueck::before{content:"‹\\a0"}
+.gp-zurueck:hover{color:var(--t);text-decoration:underline;text-underline-offset:3px}
 .gp-kopf{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 .gp-kopf h2{flex:1;font:700 25px/1.15 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em}
 @media (max-width:560px){.gp-kopf{flex-wrap:wrap}.gp-kopf h2{flex-basis:100%}}
