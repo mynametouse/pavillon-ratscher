@@ -1142,9 +1142,10 @@ export const GGIDEEN = (() => {
     gruppe: 'Vorlagen, mit Umbau',
     such: 'vorlage stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
   });
+  const lichterWort = (e, n) => (n === 1 ? `${e} · 1 Licht` : `${e} · ${n} Lichter`); // (v26-stimmig: as the ten gardens say it)
   const stilKarte = (c, i) => ({
     ...stilRahmen(c.G, i, c.svg),
-    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
+    zeile: lichterWort(eur(c.idee.kosten.alles), GBIDBLICK.lichter(c.idee)),
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     an: () => R.gezeigt === c.idee,
     klick: immer =>
