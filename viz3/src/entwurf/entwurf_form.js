@@ -118,13 +118,18 @@ export const ENTFORM = (() => {
     return aus;
   }
   // ---- the way ----
+  // o.hoehe: how high every cell of the raster lies (metres; a level place all at one height)
+  const STEIGT = 4, // a metre up or down is worth so many metres of way round
+    STUFE = 1, // … and that there is a step at all
+    SANFT = 0.12; // where it climbs no more than this a way needs none
   function weg(L, kosten, von, nach, o = {}) {
     const R = L.R,
       s = Math.max(1, Math.round(0.4 / R.q)),
       M = Math.floor(R.nu / s),
       N = Math.floor(R.nv / s),
       g = s * R.q,
-      feld = (i, j) => kosten[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))],
+      zelle = (i, j) => Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1)),
+      feld = (i, j) => kosten[zelle(i, j)],
       zu = p => [clamp(Math.floor((p[0] - R.u0) / g), 0, M - 1), clamp(Math.floor((p[1] - R.v0) / g), 0, N - 1)],
       A = zu(von),
       B = zu(nach),
@@ -164,7 +169,12 @@ export const ENTFORM = (() => {
       }
       return a;
     };
-    const frei = (i, j) => o.frei[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))];
+    const frei = (i, j) => o.frei[zelle(i, j)],
+      // what it costs to climb: nothing where a way needs no steps, and for a step by itself, on which one stumbles, something of its own
+      steigt = (i, j, x, y, l) => {
+        const h = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]) - SANFT * l;
+        return h > 0 ? STEIGT * h + (h > 0.08 ? STUFE : 0) : 0;
+      };
     const rest = (i, j) => 0.3 * g * Math.hypot(i - B[0], j - B[1]);
     for (let r = 0; r < nS; r++) {
       const k = (A[1] * M + A[0]) * nS + r;
@@ -192,7 +202,8 @@ export const ENTFORM = (() => {
         const f = feld(x, y);
         if (!(f < 1e6)) continue;
         // (on ground that lies there already nobody counts the bends)
-        const v = w + f * g * (S[t][0] && S[t][1] ? 1.414 : 1) + dr * (o.frei && frei(i, j) ? 0.04 : knick),
+        const d = g * (S[t][0] && S[t][1] ? 1.414 : 1),
+          v = w + f * d + dr * (o.frei && frei(i, j) ? 0.04 : knick) + (o.hoehe ? steigt(i, j, x, y, d) : 0),
           l = (y * M + x) * nS + t;
         if (v < best[l] - 1e-4) {
           best[l] = v;

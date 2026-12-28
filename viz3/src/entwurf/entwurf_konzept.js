@@ -42,7 +42,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'platten', weg: 'splitt', platz: 'platten', neben: 'splitt' },
       pflanz: { sonne: ['stauden', 'falter', 'graeser'], schatten: 'schatten', hecke: 'schnitt' },
       programm: { spiel: true },
-      eignung: L => (L.typ.breite < 5.4 ? e(0.3, 'Dafür ist es zu schmal.') : L.typ.schmal || L.typ.klein ? e(0.92, 'Die Diagonale ist die längste Linie, das hilft kleinen und schmalen Gärten am meisten.') : e(0.66, 'Bringt Bewegung in ein ruhiges Rechteck.')), // prettier-ignore
+      eignung: L => (L.typ.breite < 5.4 ? e(0.3, 'Hier nur im Kleinen: Für die lange Diagonale ist es sehr schmal.') : L.typ.schmal || L.typ.klein ? e(0.92, 'Die Diagonale ist die längste Linie, das hilft kleinen und schmalen Gärten am meisten.') : e(0.66, 'Bringt Bewegung in ein ruhiges Rechteck.')), // prettier-ignore
     },
     {
       id: 'kreise',
@@ -55,7 +55,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'platten', weg: 'kies', platz: 'kies', neben: 'kies' },
       pflanz: { sonne: ['stauden', 'rosen', 'falter'], schatten: 'schatten', hecke: 'wolke' },
       programm: { wasser: true },
-      eignung: L => (L.typ.breite < 7.5 || L.typ.garten < 100 ? e(0.35, 'Für große Kreise fehlt die Breite.') : L.typ.winkel ? e(0.9, 'Kreise machen aus einer schwierigen Form eine ruhige: Die schrägen Ecken verschwinden in den Beeten.') : e(0.76, 'Nimmt einem Rechteck die Strenge.')), // prettier-ignore
+      eignung: L => (L.typ.breite < 7.5 || L.typ.garten < 100 ? e(0.35, 'Hier nur im Kleinen: kleine Kreise statt großer, dafür viel Grün dazwischen.') : L.typ.winkel ? e(0.9, 'Kreise machen aus einer schwierigen Form eine ruhige: Die schrägen Ecken verschwinden in den Beeten.') : e(0.76, 'Nimmt einem Rechteck die Strenge.')), // prettier-ignore
     },
     {
       id: 'fluss',
@@ -68,7 +68,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'platten', weg: 'kies', platz: 'kies', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'praerie', 'stauden'], schatten: 'schatten', hecke: 'wild' },
       programm: { wasser: true, feuer: true },
-      eignung: L => (L.typ.garten < 140 ? e(0.4, 'Schwünge brauchen Platz.') : L.typ.gross || L.typ.hang > 0.08 ? e(0.92, L.typ.hang > 0.08 ? 'Weiche Linien laufen mit den Höhen, das spart Mauern.' : 'Auf viel Fläche spart Wiese die meiste Arbeit.') : e(0.82, 'Für Vögel, Igel und Schmetterlinge der beste.')), // prettier-ignore
+      eignung: L => (L.typ.garten < 140 ? e(0.4, 'Hier nur im Kleinen: sanfte Bögen, für große Schwünge ist es zu eng.') : L.typ.gross || L.typ.hang > 0.08 ? e(0.92, L.typ.hang > 0.08 ? 'Weiche Linien laufen mit den Höhen, das spart Mauern.' : 'Auf viel Fläche spart Wiese die meiste Arbeit.') : e(0.82, 'Für Vögel, Igel und Schmetterlinge der beste.')), // prettier-ignore
     },
     {
       id: 'achse',
@@ -81,7 +81,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'platten', weg: 'kies', platz: 'kies', neben: 'kies' },
       pflanz: { sonne: ['rosen', 'lavendel', 'bauern'], schatten: 'schatten', hecke: 'schnitt' },
       programm: {},
-      eignung: L => (L.typ.breite < 7 || L.typ.laenge < 9 ? e(0.3, 'Eine Achse braucht Länge und auf beiden Seiten Platz.') : L.typ.hang > 0.08 ? e(0.3, 'Am Hang bricht die gerade Linie.') : L.typ.winkel ? e(0.5, 'Nur der Teil am Haus kann gespiegelt werden.') : e(0.78, 'Der Blick aus der Tür bekommt ein Ziel.')), // prettier-ignore
+      eignung: L => (L.typ.breite < 7 || L.typ.laenge < 9 ? e(0.3, 'Hier nur im Kleinen: eine kurze Achse, denn an den Seiten fehlt der Platz.') : L.typ.hang > 0.08 ? e(0.3, 'Mit Stufen: Am Hang geht die gerade Linie bergauf und bergab.') : L.typ.winkel ? e(0.5, 'Nur der Teil am Haus kann gespiegelt werden.') : e(0.78, 'Der Blick aus der Tür bekommt ein Ziel.')), // prettier-ignore
     },
     {
       id: 'ernte',
@@ -96,7 +96,7 @@ export const ENTKONZEPT = (() => {
       programm: { gemueseMal: 2.4, haus: 'gewaechs', obst: true },
       eignung: L => {
         const s = sonnig(L);
-        return L.typ.garten < 90 ? e(0.35, 'Für Ernte im Großen ist es zu klein, Hochbeete gehen immer.') : s < 0.35 ? e(0.35, 'Zu viel Schatten für Gemüse.') : e(0.62 + 0.25 * s, 'Auf {p} Prozent des Gartens scheint lange genug die Sonne.', { p: Math.round(s * 100) }); // prettier-ignore
+        return L.typ.garten < 90 ? e(0.35, 'Hier nur im Kleinen: ein paar Beete, die reichen für Salat, Kräuter und Tomaten.') : s < 0.35 ? e(0.35, 'Viel Schatten: Die Beete liegen dort, wo die Sonne am längsten hinkommt.') : e(0.62 + 0.25 * s, 'Auf {p} Prozent des Gartens scheint lange genug die Sonne.', { p: Math.round(s * 100) }); // prettier-ignore
       },
     },
     {
@@ -110,7 +110,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'holz', weg: 'gras', platz: 'splitt', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'praerie'], schatten: 'schatten', hecke: 'wild' },
       programm: { feuer: true, wasser: true, obst: true, pflege: 1 },
-      eignung: L => (L.typ.garten < 280 ? e(0.38, 'Eine Lichtung braucht mehr Platz.') : L.typ.gross ? e(0.95, 'So viel Fläche pflegt sich als Wiese und Waldrand fast von selbst.') : e(0.72, 'Wenig Arbeit, viel Leben.')), // prettier-ignore
+      eignung: L => (L.typ.garten < 280 ? e(0.38, 'Hier nur im Kleinen: eine kleine Lichtung, ringsum dicht bepflanzt.') : L.typ.gross ? e(0.95, 'So viel Fläche pflegt sich als Wiese und Waldrand fast von selbst.') : e(0.72, 'Wenig Arbeit, viel Leben.')), // prettier-ignore
     },
   ];
   const fuer = L =>

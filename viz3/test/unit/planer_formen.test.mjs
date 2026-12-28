@@ -1,6 +1,7 @@
 // earthworks: what a level area, its banks, a hollow, a mound and a retaining wall make of the ground, and how much earth that is (src/grund/formen/formen_rein.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { flaeche, gezeichnet } from './planer_formen_netz.mjs';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
 import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
@@ -174,32 +175,6 @@ test('banks only: no wall', () => assert.deepEqual(F.kette([eben()], hang).mauer
 
 // ---------------- what is drawn ----------------
 const NETZ = GELAENDEREIN.netz((x, y) => 0.1 * x + 0.2 * Math.sin(y / 3), 60, 1.5);
-// the height of a triangle of a net under a point, the highest where several lie there
-function gezeichnet({ pos, ix }, x, y) {
-  let z = NaN;
-  for (let t = 0; t < ix.length; t += 3) {
-    const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]),
-      d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]),
-      u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d,
-      v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
-    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6)
-      z = Number.isNaN(z)
-        ? u * a[2] + v * b[2] + (1 - u - v) * c[2]
-        : Math.max(z, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
-  }
-  return z;
-}
-const flaeche = ({ pos, ix }) => {
-  let A = 0;
-  for (let t = 0; t < ix.length; t += 3) {
-    const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3],
-      q = ((pos[b] - pos[a]) * (pos[c + 1] - pos[a + 1]) - (pos[b + 1] - pos[a + 1]) * (pos[c] - pos[a])) / 2;
-    if (Math.abs(q) < 1e-7) continue; // a ledge, upright
-    assert.ok(q > 0, 'every triangle looks up');
-    A += q;
-  }
-  return A;
-};
 for (const [was, o] of [
   ['banks', {}],
   ['walls', { tal: 'mauer', berg: 'mauer' }],
@@ -229,6 +204,40 @@ test('at a wall the drawn ground is level right up to it and untouched right beh
     nah(gezeichnet(B, -2.99, y), 0.1, 1e-4);
     nah(gezeichnet(B, -3.06, y), NETZ.hoehe(-3.06, y), 0.002);
   }
+});
+// (a thin wall of concrete is 14 cm thick: earth that reached further out stood in front of it as a green tooth)
+test('no earth stands in front of a thin wall, not at its corners either', () => {
+  let was = [0, ''];
+  for (let i = 0; i < 24; i++) {
+    const w = i * 0.37,
+      [c, s] = [Math.cos(w), Math.sin(w)],
+      mx = i * 0.31 - 3,
+      my = 2 - i * 0.23,
+      P = RE(-2.5, -3, 2.5, 3).map(([x, y]) => [mx + x * c - y * s, my + x * s + y * c]),
+      K = F.kette([eben({ P, z: 1.6, tal: 'mauer', dick: 0.14 })], NETZ.hoehe),
+      B = F.flicken(NETZ, K);
+    P.forEach((p, k) => {
+      const a = P[(k + 3) % 4],
+        b = P[(k + 1) % 4],
+        weg = q => (l => [(p[0] - q[0]) / l, (p[1] - q[1]) / l])(Math.hypot(p[0] - q[0], p[1] - q[1])),
+        [u, v] = [weg(a), weg(b)]; // out along both sides
+      for (const [e, f] of [
+        [0.09, -0.02],
+        [0.09, -0.1],
+        [0.09, -0.25],
+        [-0.02, 0.09],
+        [-0.1, 0.09],
+        [-0.25, 0.09],
+        [0.09, 0.09],
+      ]) {
+        const x = p[0] + u[0] * e + v[0] * f,
+          y = p[1] + u[1] * e + v[1] * f,
+          zuviel = gezeichnet(B, x, y) - NETZ.hoehe(x, y);
+        if (zuviel > was[0]) was = [zuviel, `${i}/${k} ${e} ${f}`];
+      }
+    });
+  }
+  assert.ok(was[0] < 0.03, `${was[0].toFixed(2)} m of earth in front of the wall (${was[1]})`);
 });
 test('where a wall has run out the last low step is closed too: nobody looks through the ground', () => {
   const K = F.kette([eben({ z: 0.1, tal: 'mauer', berg: 'mauer' })], NETZ.hoehe),
@@ -441,10 +450,10 @@ const H = d => Object.assign({ dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur',
 test('every kind stands in the garden with one click: an outline, choices with a default, cards that choose something', () => {
   assert.deepEqual(
     TYPEN.map(t => t.id),
-    ['boden-eben', 'boden-mulde']
+    ['boden-eben', 'boden-mulde', 'boden-stufen']
   );
   for (const T of TYPEN) {
-    assert.equal(T.frei, 'flaeche');
+    assert.equal(T.frei, T.id === 'boden-stufen' ? 'linie' : 'flaeche');
     assert.ok(F.ist({ typ: T.id }), T.id);
     for (const e of T.wahl)
       assert.ok(
@@ -459,7 +468,7 @@ test('every kind stands in the garden with one click: an outline, choices with a
             `${k.id} ${a}`
           );
     const w = F.werk({ id: 1, typ: T.id, x: 0, y: 0, az: 90, o: Object.assign({}, T.def, { f: T.form(T.def) }) });
-    assert.ok(w && w.P.length >= 4);
+    assert.ok(w && (T.frei === 'linie' ? w.L.length >= 2 && w.b >= T.breit[0] : w.P.length >= 4));
   }
 });
 const GERADE = { ab: 5, auf: 5, tief: 0.5, hoch: 0.5, m2: 24, z: 0, mauer: [] };

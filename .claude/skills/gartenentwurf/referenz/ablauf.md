@@ -11,7 +11,7 @@ In Büros heißen die Stufen Bestandsaufnahme, Vorentwurf, Entwurf und Ausführu
 | Größe des eigentlichen Gartens | Fläche vor dieser Seite, Breite und Tiefe getrennt | bestimmt, wie viele Räume hineinpassen (→ `raeume.md`) |
 | Sonne | Stunden an einem Tag im Mai, dazu getrennt Morgen und Abend; Häuser und Kronen werfen Schatten | Gemüse, Terrasse, Sitzplatz, Schattenbeete |
 | Einblick | Fenster der Nachbarn im Umkreis von etwa 30 m, sofern das eigene Haus nicht davor steht | Sitzplätze wegrücken, ein Baum genau dazwischen |
-| Gefälle | Höhe an vielen Punkten, Richtung und Zentimeter je Meter | ab 6 cm je Meter spürbar, ab 14 cm braucht es Stufen und Mauern (Erfahrungswert) |
+| Gefälle | Höhe an vielen Punkten, Richtung und Zentimeter je Meter | ab 6 cm je Meter spürbar, ab 12 cm braucht es Stufen und Mauern (Erfahrungswert) |
 | Wasser | wohin es läuft, wo es steht, Bach am Rand | Teich nach unten, Gemüse und Terrasse nach oben, zehn Meter Abstand zum Bach |
 | Bestand | Bäume mit Krone, Wege, Beläge, Schuppen, Hecken | bleibt; unter Kronen wird nicht gegraben |
 | Zugang | Tor, Haustür, Wege von heute | Weg zur Haustür, Weg ums Haus für die Schubkarre. Eine Haustür wird nur vermutet, wenn niemand eine Tür des Hauses kennt |
@@ -35,6 +35,8 @@ Eine Formensprache aus `formen.md`, dann die offenen Figuren im Raster. Mehrere 
 ## 5 Wege, Höhen, Bauten, Pflanzen
 
 In dieser Reihenfolge. Ein Wunsch, der keinen Platz findet, verkleinert die offene Mitte, bis er passt. Er wird nie in eine Restfläche gequetscht.
+
+Am Hang wird jeder Weg nach der Höhe gelegt: Er zweigt dort ab, wo der andere Weg so hoch liegt wie der Platz, zu dem er führt. Dann geht es ebenerdig hinein, ohne eine einzige Stufe. Ein Meter Höhe wiegt so viel wie vier Meter Umweg (Erfahrungswert): Eine Treppe mit sechs Stufen kostet mehr als vier Meter Weg, und mit der Schubkarre kommt niemand hinunter.
 
 ## 6 Prüfen und zeigen
 

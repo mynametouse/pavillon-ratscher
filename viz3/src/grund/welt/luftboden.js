@@ -1,13 +1,15 @@
 // ===================== planer: the real land round the property – the aerial photo as its ground (LUFTBODEN) =====================
 // Beyond the border the ground shows the photo of the state (grund/karte/luftbild.js), laid over the relief: the street, the roofs and gardens next door. The property itself stays as it is
 // modelled. The program can do that already (garden/env.js GEOGU, made for the other garden's orthophoto): here the picture's fourth channel says where the photo counts – not on the property,
-// not at the edge of the picture (planer/naht_karte.py). It comes by itself once the garden stands; a line at the lower edge of the page names the source and puts it away (kept: gp-umland).
+// not at the edge of the picture (planer/naht_karte.py). It comes by itself once the garden stands; a line at the lower edge of the page names the source and puts it away (kept: gp-umland);
+// it also says what the border rests on (karte/herkunft.js), with or without a photo.
 //   LUFTBODEN.hole() → Promise true | false        .an(true | false)        .farbe(x, y) → [r, g, b, how much it counts 0 … 255] | null beyond the picture        .zustand()
 import * as THREE from 'three';
 import { markDirty } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
 import { GEOGU } from '../../garden/env.js';
 import { T } from '../grund_text.js';
+import { HERKUNFT } from '../karte/herkunft.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
@@ -124,13 +126,20 @@ export const LUFTBODEN = (() => {
   function zeile() {
     const e = document.getElementById('geoattr');
     if (!e) return;
-    const q = Z.da && Z.an && LUFTBILD.quelle(Z.land, P.ort);
-    e.hidden = !q && Z.an;
+    const q = Z.da && Z.an && LUFTBILD.quelle(Z.land, P.ort),
+      B = window.GBLAGE && window.GBLAGE.grenzen,
+      grenze = erfunden ? '' : HERKUNFT.zeile(P.quellen, { hand: !!(B && B()) }); // (put right in the 3D garden)
+    e.hidden = !q && Z.an && !grenze;
     if (e.hidden) return;
     stil('umland', STIL);
-    e.innerHTML = q
-      ? `${esc(T('Umgebung: {quelle}, Farben angepasst', { quelle: LUFTBILD.name(q) }))} · <a href="${esc(q.link)}" target="_blank" rel="noopener">${T('Lizenz')}</a> · <button type="button" data-umland="0">${T('ausblenden')}</button>` // prettier-ignore
-      : `<button type="button" data-umland="1">${T('Luftbild der Umgebung zeigen')}</button>`;
+    e.innerHTML = [
+      esc(grenze),
+      q &&
+        `${esc(T('Umgebung: {quelle}, Farben angepasst', { quelle: LUFTBILD.name(q) }))} · <a href="${esc(q.link)}" target="_blank" rel="noopener">${T('Lizenz')}</a> · <button type="button" data-umland="0">${T('ausblenden')}</button>`, // prettier-ignore
+      !q && !Z.an && `<button type="button" data-umland="1">${T('Luftbild der Umgebung zeigen')}</button>`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
   const STIL = `body[data-gg="1"] #p-3d>#geoattr:not([hidden]){display:block;left:0;right:auto;bottom:0;width:auto;max-width:100%;padding:0 8px;border-radius:0 6px 0 0;font-size:10.5px;line-height:13px;white-space:nowrap;opacity:1;pointer-events:auto}
 #geoattr :is(a,button){all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -146,7 +155,11 @@ export const LUFTBODEN = (() => {
     acc = 0;
     if (!Z.fertig && Z.an) hole();
     else if (!Z.fertig) zeige(Object.assign(Z, { fertig: true })); // (put away on an earlier visit: only the way back is shown)
-    if (tex && window.GBLAGE && window.GBLAGE.grenzeKey !== Z.key) decke();
+    if (window.GBLAGE && window.GBLAGE.grenzeKey !== Z.key) {
+      Z.key = window.GBLAGE.grenzeKey;
+      if (tex) decke();
+      if (!erfunden) zeile();
+    }
   }, 'grund/luftboden');
   function farbe(x, y) {
     if (!tex) return null;

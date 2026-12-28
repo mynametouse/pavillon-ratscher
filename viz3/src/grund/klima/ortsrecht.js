@@ -4,12 +4,13 @@
 // where it is not known, no hedge and no tree is judged, and a building near the boundary only gets the hint to ask. The numbers: recht.js
 // Advice is [level, key, text, why] as in gb_regeln.js; the keys stay the other garden's, gb_zonen.js and gb_ideen.js know them.
 //   ORTSRECHT.land() → 'HE' | ''      ORTSRECHT.wo() → 'in Hessen' | ''
-//   hedges      heckenrat({ name, h, mitte, tiefe, eng }) → advice | null      mitte: its middle line to the boundary (m), tiefe: how deep it is, eng: along a curve
+//   hedges      heckenrat({ name, h, mitte, tiefe, eng, P }) → advice | null   mitte: its middle line to the boundary (m), tiefe: how deep it is, eng: along a curve, P: points of it
 //               heckenstufe(h, mitte, tiefe) → 'warn' | 'hint' | 'ok'          heckenplatz(h, tiefe) → how far off its middle has to stand so that nothing is said
 //   buildings   bauabstand() → m      baurat({ name, d, f: facts, lang, dach }) → { rat: advice, anGrenze: m of building at the boundary } | null      baustufe(d, f)
 //               grenzsumme(all of them, the longest) → advice | null      genehmigung([{ typ, name, f }]) → advice      pergola() → advice
 //   plants      daten({ pflanzen, regeln, gilden }) → the same with the state's distances. Where the law goes by the height, a plant's category gets its distance behind it:
 //               'baum-stark-cm833'
+import { GBFORM } from '../../gbau/gb_form.js';
 import { RECHT } from './recht.js';
 import { T } from '../grund_text.js';
 export const ORTSRECHT = (() => {
@@ -24,19 +25,30 @@ export const ORTSRECHT = (() => {
   const wo = () => RECHT.wo(land());
 
   // ---------------- hedges ----------------
-  function hecke(h, mitte, tiefe) {
+  // is there a field beside these places (without them: anywhere beside the plot)? null: nobody knows what lies next door
+  const NEBEN = 4; // (a path may run between)
+  function feld(P) {
+    const G = globalThis.GRUNDSTUECK || {},
+      F = G.umgebung && G.umgebung.flaechen;
+    if (!Array.isArray(F)) return null;
+    const Q = P && P.length ? P : G.grenze || [];
+    return F.some(
+      f => /^(acker|wiese|weide)$/.test(f.art) && Q.some(q => GBFORM.abstand(f.umriss, q[0], q[1]) > -NEBEN)
+    );
+  }
+  function hecke(h, mitte, tiefe, P) {
     const r = RECHT.hecke(land(), h);
     if (!r || !r.m) return null;
     const d = Math.max(0, r2(r.seite ? mitte - tiefe / 2 : mitte));
-    return { ...r, d, stufe: d < r.m - 1e-6 ? 'warn' : r.doppelt && d < 2 * r.m ? 'hint' : 'ok' };
+    return { ...r, d, stufe: d < r.m - 1e-6 ? 'warn' : r.doppelt && d < 2 * r.m && feld(P) !== false ? 'hint' : 'ok' }; // prettier-ignore
   }
   const heckenstufe = (h, mitte, tiefe) => (hecke(h, mitte, tiefe) || { stufe: 'ok' }).stufe;
   function heckenplatz(h, tiefe) {
     const r = RECHT.hecke(land(), h) || { m: 0 };
-    return Math.max(tiefe / 2, r.m * (r.doppelt ? 2 : 1) + (r.seite ? tiefe / 2 : 0)) + 0.05;
+    return Math.max(tiefe / 2, r.m * (r.doppelt && feld() !== false ? 2 : 1) + (r.seite ? tiefe / 2 : 0)) + 0.05;
   }
-  function heckenrat({ name, h, mitte, tiefe, eng }) {
-    const r = hecke(h, mitte, tiefe);
+  function heckenrat({ name, h, mitte, tiefe, eng, P }) {
+    const r = hecke(h, mitte, tiefe, P);
     if (!r || r.stufe === 'ok') return null;
     const w = { name, h: r2(h), d: r.d, m: r.m, wo: wo() },
       acker = r.doppelt && RECHT.fakten(land()).find(f => f.id === 'landwirtschaft'),
@@ -45,9 +57,8 @@ export const ORTSRECHT = (() => {
         : r.seite
           ? '{name}, {h} m hoch: ihre Seite steht {d} m von der Grenze – {wo} sind es mindestens {m} m.'
           : '{name}, {h} m hoch: ihre Mitte steht {d} m von der Grenze – {wo} sind es mindestens {m} m.',
-      hint = eng
-        ? '{name}: an der engsten Stelle {d} m von der Grenze – das reicht ({wo} {m} m), neben Acker oder Weide aber das Doppelte.'
-        : '{name}: {d} m von der Grenze – das reicht ({wo} {m} m), neben Acker oder Weide aber das Doppelte.';
+      // (without its own distance: the same sentence for every piece of a hedge, so it is said once)
+      hint = '{name}: Der Abstand zur Grenze reicht ({wo} {m} m). Neben Acker oder Weide ist es das Doppelte.';
     return [
       r.stufe,
       'hecke-grenze',

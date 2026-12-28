@@ -130,7 +130,7 @@ export const ENTEIN = (() => {
         bild: `<img class="gg-ideen-skizze" src="${k.url}" alt="" decoding="async">`,
         zeile:
           S.wird === id ? 'wird angelegt …' : (k.preis ? eur(k.preis) + ' · ' : '') + zahl(k.stunden) + '\u00a0h/Woche',
-        text: `${k.warum} ${k.satz}`,
+        text: [k.wunsch, k.warum, k.satz].filter(Boolean).join(' '),
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
         an: () => liegt() === k,
