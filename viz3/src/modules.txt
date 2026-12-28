@@ -5,6 +5,7 @@
 
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
 boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
+boot/ohne_3d.js             # V55 the browser gives no 3D picture: what has happened and what helps, instead of an empty page – imports nothing (OHNE3D)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
@@ -252,6 +253,9 @@ gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month 
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
 gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)
 gplan/gp_bluete_nah.js      # v26-blick the blossoms of the planned trees and shrubs: simple bunches far away, each plant's own flowers near by (GPBLNAH)
+gbau/gb_baumform.js         # the shapes of trees and shrubs, grown once for the standing ones and those of a plan, and what they wear: leaves, bark (GBBAUMFORM)
+gplan/gp_gehoelz_rein.js    # V55 which shape, leaves and bark each planned tree or shrub has – pure (GPGEHOELZ)
+gplan/gp_gehoelz.js         # V55 the planned trees and shrubs, drawn: one set a kind, near, middle, far, bare twigs in winter (GPHOLZ)
 gplan/gplan_3d.js           # feat/gartenplaner the planned plants in the 3D garden: ez-tree kinds (garden trees, fruit tree, bushes, clumps), instanced, made on first use (GP3D)
 gplan/gplan.js              # feat/gartenplaner the planner: data on demand, panel, plan view hooks, on site, the saved plan pav-gplan-v1 (GPLAN)
 gplan/gplan_game.js         # feat/gartenplaner planting step by step, watering, pruning, harvest in the game – KERN.act, events gplan:* (GPGAME)

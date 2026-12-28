@@ -14,39 +14,29 @@
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { markDirty, patchSV, VEG } from '../core/assets.js';
-import { blattStoff, buildTreeKind, TREEG, treeLeafLevels, TREES } from '../garden/trees.js';
-import { BAUMARTEN } from '../garden/baum_arten.js';
+import { markDirty, VEG } from '../core/assets.js';
+import { blattStoff, TREEG, TREES } from '../garden/trees.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { LAUBJAHR } from '../garden/laub_jahr.js';
-import { getBarkTexture, getLeafTexture, leafTextureLater } from '../eztree/textures.js';
+import { leafTextureLater } from '../eztree/textures.js';
 import { GPBLFORM } from '../gplan/gp_bluete_form.js';
 import { GP3D } from '../gplan/gplan_3d.js';
 import { GBBAUMREIN } from './gb_baumart_rein.js';
+import { GBBAUMFORM } from './gb_baumform.js';
 import { GBBESTREIN } from './gb_bestand_rein.js';
 import { GBSCHMUCK } from './gb_baumschmuck_rein.js';
 export const GBBAUMART = (() => {
-  const { LOOK, BAU, stofffarbe } = GBBAUMREIN,
-    HILF = { karten: BAUMARTEN.karten, wuchs: BAUMARTEN.wuchs, borke: BAUMARTEN.borke, kraft: BAUMARTEN.kraft },
+  const { LOOK } = GBBAUMREIN,
+    { form } = GBBAUMFORM,
     G = new Map(), // kind → its set
     WO = new Map(), // idx → [set, i]
-    FORM = new Map(), // shape → the kit's kind, or null when it cannot be built
     NETZE = new THREE.Group(),
     LEER = new THREE.BufferGeometry(),
     STUMM = new THREE.MeshBasicMaterial(),
-    S = { ms: 0, gebaut: 0 },
+    S = GBBAUMFORM.S,
     NAH = 30,
     FERN = 110, // (garden/trees.js STUFEN, garden/baum_licht.js)
-    // whose shadow has the outline of which picture
-    TIEFE = {
-      laub_eiche: 'oakA',
-      laub_rund: 'kirsche',
-      laub_esche: 'ash',
-      laub_weide: 'weide',
-      laub_birke: 'birke',
-      pine: 'pine',
-    },
     P = new THREE.Vector3(1e9, 0, 0);
   LEER.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   LEER.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
@@ -60,85 +50,6 @@ export const GBBAUMART = (() => {
     const v = Math.sin((id + 1) * 12.9898 + k * 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  // ---------------- the shapes ----------------
-  // (the trunk is the first branch of every bark net, ring by ring: garden/trees.js barkLOD)
-  const NACH = {
-    // a pollard's head: the trunk swells at the top and is closed above
-    kopf(K) {
-      for (const [g, kSec, kSeg] of [
-        [K.bg, 1, 1],
-        [K.bgMid, 0.5, 0.5],
-        [K.bgFar, 0.34, 0.4],
-      ]) {
-        const ns = kSec === 1 ? 9 : Math.max(1, Math.round(9 * kSec)),
-          ng = kSeg === 1 ? 12 : Math.max(3, Math.round(12 * kSeg)),
-          A = g.attributes.position;
-        for (let m = 0; m <= ns; m++) {
-          const u = m / ns,
-            f = u > 0.97 ? 0.3 : u > 0.6 ? 1 + 0.55 * Math.sin(((u - 0.6) / 0.37) * Math.PI * 0.62) : 1;
-          let x = 0,
-            y = 0,
-            z = 0;
-          for (let k = 0; k < ng; k++) {
-            const v = m * (ng + 1) + k;
-            x += A.getX(v) / ng;
-            y += A.getY(v) / ng;
-            z += A.getZ(v) / ng;
-          }
-          for (let k = 0; k <= ng; k++) {
-            const v = m * (ng + 1) + k,
-              // (years of cutting: no two knobs alike)
-              q = u > 0.6 && u < 0.97 ? f * (1 + 0.16 * Math.sin(((k % ng) / ng) * 18.85 + m)) : f;
-            A.setXYZ(v, x + (A.getX(v) - x) * q, u > 0.97 ? y + 0.25 : A.getY(v), z + (A.getZ(v) - z) * q);
-          }
-        }
-        A.needsUpdate = true;
-        g.computeVertexNormals();
-      }
-    },
-    // the upper stem and the boughs of a Scots pine are fox-red
-    kiefer(K) {
-      for (const g of [K.bg, K.bgMid, K.bgFar]) {
-        const C = g.attributes.color,
-          A = g.attributes.position;
-        if (!C) continue;
-        for (let i = 0; i < C.count; i++) {
-          const t = THREE.MathUtils.smoothstep(A.getY(i) / K.H, 0.3, 0.58);
-          C.setXYZ(i, C.getX(i) * (1 + 0.75 * t), C.getY(i) * (1 + 0.02 * t), C.getZ(i) * (1 - 0.38 * t));
-        }
-        C.needsUpdate = true;
-      }
-    },
-  };
-  function form(name) {
-    if (FORM.has(name)) return FORM.get(name);
-    const t0 = performance.now(),
-      B = BAU[name];
-    let K = null;
-    try {
-      K = B
-        ? buildTreeKind({
-            key: 'gb-' + name,
-            preset: B.preset,
-            seed: B.seed,
-            tint: 0xffffff,
-            hoch: B.hoch,
-            look: B.look,
-            viertel: B.viertel, // (undefined: the whole picture)
-            mod: o => B.mod(o, HILF),
-          })
-        : TREES[name] || null;
-      if (K && B && B.nach) NACH[B.nach](K);
-      if (K) K.gbStufen = treeLeafLevels(K);
-    } catch (e) {
-      console.warn('Bestand: Baumform', name, e);
-      K = null;
-    }
-    FORM.set(name, K);
-    S.gebaut++;
-    S.ms = Math.max(S.ms, Math.round(performance.now() - t0));
-    return K;
-  }
   // ---------------- a kind's set ----------------
   function satz(art) {
     let g = G.get(art);
@@ -210,42 +121,8 @@ export const GBBAUMART = (() => {
   // its materials and leaf cards, once its shape is there
   function kleide(g) {
     const L = g.L,
-      K = g.K,
-      bild = L.bild || null,
-      eigen = BAU[L.form] ? null : bild; // (a shape grown here has its picture already)
-    g.stoff = K.eigen();
-    if (bild && !(BAU[L.form] && bild === 'pine')) g.stoff.map = getLeafTexture(bild);
-    g.grund = g.stoff.map;
-    const nenn =
-      bild ||
-      {
-        oakA: 'laub_eiche',
-        oakB: 'laub_eiche',
-        ash: 'laub_esche',
-        birke: 'laub_birke',
-        weide: 'laub_weide',
-        pine: 'pine',
-      }[L.form] ||
-      (K.strauch ? 'laub_hecke' : 'laub_rund');
-    g.farbe = stofffarbe(nenn, L.laub);
-    g.stoff.color.setRGB(...g.farbe);
-    g.tiefe = (eigen && TREES[TIEFE[eigen]] && TREES[TIEFE[eigen]].depth) || K.depth;
-    if (L.rinde) {
-      const [typ, ton, x, y] = L.rinde,
-        T = n => getBarkTexture(typ, n, { x, y });
-      g.rinde = patchSV(
-        new THREE.MeshStandardMaterial({
-          color: ton,
-          map: T('color'),
-          normalMap: T('normal'),
-          roughnessMap: T('roughness'),
-          aoMap: T('ao'),
-          roughness: 1,
-          envMapIntensity: 1.1,
-          vertexColors: true,
-        })
-      );
-    } else g.rinde = K.bark;
+      K = g.K;
+    Object.assign(g, GBBAUMFORM.kleid(L)); // (the leaves' material, the bark, the shadow of its leaves)
     // (evergreens draw all their cards all year: no order of their own needed)
     g.geos = K.gbStufen.map(q => (L.jahr.immer ? q : LAUBJAHR.zwillingNeu(q) || q));
     netze(g);
@@ -481,7 +358,7 @@ export const GBBAUMART = (() => {
           offen = true;
           continue;
         }
-        if (!FORM.has(g.L.form)) bau++;
+        if (!GBBAUMFORM.da(g.L.form)) bau++;
         g.K = form(g.L.form);
         if (g.K) kleide(g);
       }

@@ -25,6 +25,7 @@ import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { LADETAKT } from './laden_takt.js'; // v25-fluss
+import { OHNE3D } from './ohne_3d.js'; // V55
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
 import { frame, gangart, physics } from '../game/game.js';
@@ -346,9 +347,7 @@ R.domElement.addEventListener(
     }
     setTimeout(() => {
       const l2 = $('loading');
-      if (glLost && R.getContext().isContextLost() && l2 && !l2.hidden)
-        l2.textContent =
-          'Die Grafik des Browsers ist abgestürzt (vermutlich zu wenig Grafikspeicher). Bitte die Seite neu laden – der nächste Versuch lädt sparsamer.';
+      if (glLost && R.getContext().isContextLost() && l2 && !l2.hidden) OHNE3D.zeige(); // V55
     }, 15000);
   },
   false
@@ -357,6 +356,7 @@ R.domElement.addEventListener(
   'webglcontextrestored',
   () => {
     glLost = 0;
+    OHNE3D.weg(); // V55
     LOADLOG.note('Grafik wiederhergestellt', true);
     const ld = $('loading');
     if (ld && LOAD.ready) ld.hidden = true;
