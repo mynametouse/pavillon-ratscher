@@ -201,7 +201,7 @@ export const STECKBRIEF = (() => {
         ], sicher(baeume), { quelle: n && quelle }) // prettier-ignore
       );
     }
-    if (straeucher.length) L.push(zeile(T('Sträucher'), viele(straeucher, hoch(straeucher)), sicher(straeucher)));
+    if (straeucher.length) L.push(zeile(T('Sträucher'), viele(straeucher, hoch(straeucher)), sicher(straeucher), { quelle: straeucher.some(d => d.gemessen) && quelle })); // prettier-ignore
     if (hecken.length) {
       const h = hoch(hecken),
         m = lang(hecken);
@@ -222,7 +222,8 @@ export const STECKBRIEF = (() => {
         regen = S.pop(),
         [zone, ...frost] = S,
         art = k.geschaetzt ? 'geschaetzt' : 'gemessen',
-        wie = { quelle: k.quelle ? rein(k.quelle) : von(quellen(paket, /^Klima$/)) };
+        [q] = quellen(paket, /^Klima$/), // (the second is about the hours of sunshine)
+        wie = { quelle: k.quelle ? rein(k.quelle) : q && rein(q.von).split(', ')[0] };
       L.push(zeile(T('Winter'), zone, art, wie), zeile(T('Frost'), frost, art, wie), zeile(T('Regen'), regen, art, wie)); // prettier-ignore
       if (heiss) L.push(zeile(T('Hitze'), heiss, art, wie));
     }
@@ -271,7 +272,7 @@ export const STECKBRIEF = (() => {
         art = karte ? 'amtlich' : !b.quelle || b.quelle === 'SoilGrids' ? 'geschaetzt' : 'gemessen',
         wie = { quelle: von(quellen(paket, /^Boden$/)) },
         { text, tun } = BODEN.ART[b.art];
-      L.push(zeile(T('Bodenart'), [STANDORT.bodenart(b) + '.', text, tun, karte && T('Die Karte kennt nur die Gegend, nicht dein Beet.')], art, wie)); // prettier-ignore
+      L.push(zeile(T('Bodenart'), [STANDORT.bodenart(b) + ':', text, tun, karte && T('Die Karte kennt nur die Gegend, nicht dein Beet.')], art, wie)); // prettier-ignore
       const nass = STANDORT.bodennass(b);
       if (nass) L.push(zeile(T('Nässe'), nass, art, wie));
     }
@@ -305,7 +306,8 @@ export const STECKBRIEF = (() => {
       [z] = SCHUTZ.saetze({ ...s, gebiete: da }, land, { teil: (p, g) => anteil(p, seite(G, P, (x, y) => SCHUTZ.drin(g, x, y))) }); // prettier-ignore
     if (z) return [zeile(was, [z.satz + ':', z.rat], 'amtlich', { quelle: von(z.quellen), links: [weiter(z.wort, z.link)] })]; // prettier-ignore
     if (SCHUTZ.fehlt(land, s).some(a => arten[0] === a)) return [];
-    return [zeile(was, nein, 'amtlich', { quelle: von(quellen(paket, /[Ss]chutzgebiete/)) })];
+    const Q = quellen(paket, { usg: /Überschwemmung/, wsg: /Wasserschutz/ }[arten[0]] || /^(Landschaftss|S)chutzgebiete$/); // prettier-ignore
+    return [zeile(was, nein, 'amtlich', { quelle: von(Q.length ? Q : quellen(paket, /^Schutzgebiete$/)) })];
   }
   const NATUR = ['nsg', 'np', 'br', 'nd', 'glb', 'lsg', 'ffh', 'spa'];
   function plaene({ paket, land, G, P }) {

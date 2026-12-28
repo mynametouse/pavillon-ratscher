@@ -174,7 +174,7 @@ test('climate: the sentences of the planner, one matter to a line, and the heigh
 // ---------------- soil and water ----------------
 test('the soil, whose word it is, and what it wants', () => {
   const s = b => zeile(blatt({}, { boden: b }), 'boden', 'Bodenart');
-  assert.match(s(LEHM).text, /^Lehmboden, kalkhaltig, pH 6,5\. Hält Wasser und Nährstoffe gut\./);
+  assert.match(s(LEHM).text, /^Lehmboden, kalkhaltig, pH 6,5: Hält Wasser und Nährstoffe gut\./);
   assert.match(s(LEHM).text, /Die Karte kennt nur die Gegend/);
   assert.deepEqual([s(LEHM).art, s({ art: 'sand', quelle: 'Fingerprobe' }).art, s({ art: 'ton', quelle: 'SoilGrids' }).art, s({ art: 'ton' }).art], ['amtlich', 'gemessen', 'geschaetzt', 'geschaetzt']); // prettier-ignore
   assert.doesNotMatch(s({ art: 'sand', quelle: 'Fingerprobe' }).text, /Die Karte/);
@@ -372,6 +372,31 @@ test('what a file brings along is no text of ours: no markup, no foreign links',
   });
   pruefe(B, 'foreign');
   assert.equal(zeile(B, 'gilt', 'Bebauungsplan').links, undefined);
+});
+
+// (the sources as a real packet names them, 28 December 2026, a public park)
+test('who says so: only those who said that, and no longer than a line', () => {
+  const Q = (was, von) => ({ was, von, lizenz: '', stand: '2026-12-28', link: '' }),
+    B = STECKBRIEF.blatt(
+      garten({
+        bestand: [{ typ: 'strauch', x: 1, y: 1, krone: 2, hoehe: 3, gemessen: 2023 }],
+        schutz: { stand: '2026-12-28', fehlt: [], gebiete: [] },
+        quellen: [
+          ALKIS,
+          Q('Höhe von Bäumen (aus Luftbildern berechnet)', '© GeoBasis-DE/LGB, © Geoportal Berlin'),
+          Q('Klima', 'Deutscher Wetterdienst und Nachbarn, Tageswerte der Wetterstationen (über NOAA GHCN-Daily), eigene Auswertung'), // prettier-ignore
+          Q('Klima', 'Deutscher Wetterdienst, vieljährige Mittelwerte der Sonnenscheindauer'),
+          Q('Schutzgebiete', '© GeoBasis-DE / BKG'),
+          Q('Überschwemmungs- und Wasserschutzgebiete', 'WasserBLIcK/BfG und zuständige Behörden der Länder'),
+        ],
+      }),
+      { klima: { ...KARTE, quelle: undefined } }
+    );
+  assert.equal(zeile(B, 'wetter', 'Winter').quelle, 'Deutscher Wetterdienst und Nachbarn');
+  assert.equal(zeile(B, 'bestand', 'Sträucher').quelle, '© GeoBasis-DE/LGB, © Geoportal Berlin');
+  assert.equal(zeile(B, 'gilt', 'Naturschutz').quelle, '© GeoBasis-DE / BKG');
+  const bfg = 'WasserBLIcK/BfG und zuständige Behörden der Länder';
+  assert.deepEqual([zeile(B, 'gilt', 'Wasserschutz').quelle, zeile(B, 'boden', 'Hochwasser').quelle], [bfg, bfg]);
 });
 
 test('a large estate takes no time', () => {
