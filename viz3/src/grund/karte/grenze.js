@@ -17,6 +17,7 @@ import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FLUR } from './flurstuecke.js';
+import { HERKUNFT } from './herkunft.js';
 import { LAND } from './laender.js';
 import { UMRISS } from './umriss.js';
 import { VORWAHL } from './vorwahl.js';
@@ -660,8 +661,7 @@ export const GRENZE = (() => {
         ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
-      p.quellen = [...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean).concat(quellen);
-      if (!p.quellen.length) p.quellen.push({ was: 'Grenze', von: T('von Hand gezeichnet'), lizenz: '', stand: new Date().toISOString().slice(0, 10), link: '' }); // prettier-ignore
+      p.quellen = HERKUNFT.eintraege([...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean), s.hand).concat(quellen); // prettier-ignore
       return GRUND.lies(p);
     }
 

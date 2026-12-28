@@ -100,7 +100,7 @@ with lib.browser() as b:
     inhalt = sum(g[i][0] * g[(i + 1) % len(g)][1] - g[(i + 1) % len(g)][0] * g[i][1] for i in range(len(g))) / 2
     ck('the packet: counter-clockwise, its origin in the middle, true to size', nah(inhalt, 1632, 1.5) and abs(sum(q[0] for q in g)) < 0.1 and abs(sum(q[1] for q in g)) < 0.1, json.dumps([inhalt, g]))
     ck('… with the day of the photo', [q['stand'] for q in p['quellen'] if q['was'] == 'Luftbild'] == ['2024-05-02'], json.dumps(p['quellen'], ensure_ascii=False))
-    ck('… with state, sources and licences', p['ort']['bundesland'] == 'TH' and {'Flurstücke (ALKIS)', 'Luftbild'} <= {q['was'] for q in p['quellen']} and all(q['lizenz'] and q['link'] for q in p['quellen']), json.dumps(p['quellen'], ensure_ascii=False))
+    ck('… with state, sources and licences', p['ort']['bundesland'] == 'TH' and {'Grenze, amtliche Flurstücke (ALKIS)', 'Luftbild'} <= {q['was'] for q in p['quellen']} and all(q['lizenz'] and q['link'] for q in p['quellen']), json.dumps(p['quellen'], ensure_ascii=False))
     ck('it has a name', p['name'] == 'Garten in Musterdorf', p['name'])
     # (step 3 is docs/planer/baeume.md; behind it the name and the file)
     pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000)

@@ -303,7 +303,7 @@ export const FLUR = (() => {
     };
   }
   // (for the packet: the licences want it said that the data was worked on – turned into metres, joined, dragged)
-  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
+  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Grenze, amtliche Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
   // the picture of the lines, over the photo; white with a dark edge, as the parcels of the other states are drawn
   function lage() {
     const HALB = Math.PI * 6378137;

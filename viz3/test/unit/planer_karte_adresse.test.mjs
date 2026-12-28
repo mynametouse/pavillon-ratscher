@@ -5,6 +5,7 @@ import { ADRESSE } from '../../src/grund/karte/adresse.js';
 import { VORWAHL } from '../../src/grund/karte/vorwahl.js';
 import { FLUR } from '../../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../../src/grund/karte/grenze.js';
+import { HERKUNFT } from '../../src/grund/karte/herkunft.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { MVT } from '../../src/grund/daten/mvt.js';
 
@@ -226,4 +227,41 @@ test('what the panel says of a border: its kind, where the choice comes from, wh
   // no border yet, or one that crosses itself
   assert.equal(ganz({ zu: false }), null);
   assert.equal(ganz({ kreuzt: true }), null);
+});
+
+test('the packet remembers what the border rests on, and the garden in 3D says it in one line', () => {
+  const q = (land, S, hand) => HERKUNFT.eintraege(S ? [FLUR.quelle(land)] : [], hand),
+    photo = { was: 'Luftbild', von: '© GDI-Th', lizenz: 'CC BY 4.0', stand: '2024-05-02', link: 'https://example.org' },
+    zeile = (Q, mehr) => HERKUNFT.zeile([...Q, photo], mehr);
+  const von = FLUR.LAND.TH.von + ', ' + FLUR.LAND.TH.lizenz;
+  assert.equal(zeile(q('TH', true, false)), `Grenze: amtlich, ${von}`);
+  assert.equal(zeile(q('TH', true, true)), `Grenze: amtlich, von Hand geändert, ${von}`);
+  assert.match(
+    zeile(q('BY', true, false)),
+    /^Grenze: vom amtlichen Kartenbild abgelesen, .*Bayerische Vermessungsverwaltung/
+  );
+  assert.match(
+    zeile(q('BY', true, true)),
+    /^Grenze: vom amtlichen Kartenbild abgelesen, von Hand geändert, .*Bayerische/
+  );
+  assert.equal(zeile(q('TH', false, true)), 'Grenze: von Hand gezeichnet');
+  // put right in the 3D garden later on
+  assert.equal(zeile(q('TH', true, false), { hand: true }), `Grenze: amtlich, von Hand geändert, ${von}`);
+  assert.equal(zeile(q('TH', false, true), { hand: true }), 'Grenze: von Hand gezeichnet');
+  // a garden of the first days: it does not tell whether somebody has moved the border since
+  assert.equal(
+    zeile([{ ...FLUR.quelle('TH'), was: 'Flurstücke (ALKIS)' }]),
+    `Grenze: nach amtlichen Flurstücken, ${von}`
+  );
+  // two states
+  assert.match(zeile([FLUR.quelle('TH'), FLUR.quelle('SN')]), /GDI-Th.*Sachsen|GDI-Th.*GeoSN/);
+  // nothing known: nothing said
+  assert.equal(HERKUNFT.zeile([photo]), '');
+  assert.equal(HERKUNFT.zeile(undefined), '');
+  // the licences want source, licence and link, and that the data was worked on
+  const [e] = q('TH', true, true);
+  assert.ok(
+    /^Grenze/.test(e.was) && /bearbeitet/.test(e.von) && e.lizenz && e.link && /^\d{4}-\d\d-\d\d$/.test(e.stand),
+    JSON.stringify(e)
+  );
 });
