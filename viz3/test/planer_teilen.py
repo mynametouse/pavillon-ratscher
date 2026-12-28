@@ -107,7 +107,7 @@ with lib.browser() as b:
     ck('an example opened twice, unchanged: still one garden', pg.locator('.gp-blatt').count() == 1)
     menue(pg, 'Garten am Hang', 'teile'); pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, '5-teilen.png'))
     pg.click('dialog[open] [data-tu=link]'); sagt(pg, 'kopiert'); link = pg.evaluate('navigator.clipboard.readText()')
-    ck('one click, and the link is copied', link.startswith(URL + '#garten=1.') and len(link) < 3000 and 'kopiert' in pg.inner_text('.gp-meldung') and pg.locator('dialog[open]').count() == 0, f'{len(link)} {link[:80]}')
+    ck('one click, and the link is copied', link.startswith(URL + '#garten=1.') and len(link) < 3200 and 'kopiert' in pg.inner_text('.gp-meldung') and pg.locator('dialog[open]').count() == 0, f'{len(link)} {link[:80]}') # (2 900 letters since the neighbours of the examples have trees, 28.12.2026)
     hash_auf = lambda l: (pg.evaluate("h => { location.hash = h; }", l[l.index('#'):]), pg.wait_for_selector('dialog.gp-gast[open]'))
     hash_auf(link); ck('one’s own link, opened to see what it does: one has this garden', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]'))
     pg.click('dialog[open] [data-tu=nimm]'); pg.wait_for_timeout(200); ck('… and gets it', pg.locator('.gp-blatt').count() == 1 and pg.evaluate("PROBE.offen.name") == 'Garten am Hang')

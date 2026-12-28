@@ -14,6 +14,7 @@
 | Hof | Scheune, Stall, große befestigte Fläche | der Hof trennt Haus und Garten | der Hof bleibt Arbeitsfläche, der Garten beginnt an seiner Kante | Waldrand, Naturnah |
 | Alte Bäume | mehrere Kronen über 7 m | Rasen, der nicht wächst | Waldboden statt Rasen, die Lichtung zur offenen Mitte machen | Waldrand, Kreise |
 | Am Bach | Wasserlauf am Rand | Teich und Obst im nassen Streifen | Abstand halten, dort nur Pflanzen, die nasse Füße vertragen | Naturnah |
+| Mit nasser Senke | die Starkregenkarte zeigt 30 cm Wasser und mehr | Sitzplatz, Hütte oder Gemüse in der Senke | Teich, Mulde oder Regengarten genau dort, alles andere daneben | Naturnah |
 
 [Q1]: https://www.gartenjournal.net/gartenplaner/vorlagen/handtuchgarten
 [Q2]: https://www.selbst.de/gartenideen
