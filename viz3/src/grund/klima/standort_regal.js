@@ -88,7 +88,7 @@ export const STANDORTREGAL = (() => {
     if (gruppe) return zeile; // (a group is open: its cards need the room)
     let h = `<p><b>${T('Was wächst hier?')}</b>${klima ? ' ' + esc(klima) : ''}</p>`;
     h += fund
-      ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)}</p>`
+      ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)} ${knopf('boden', T('Noch einmal prüfen'))}</p>`
       : `<p>${boden ? esc(boden) : T('Drei kurze Fragen, dann weiß ich, was auf deinem Boden wächst.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
     return `<div class="gp-so">${h}${zeile}</div>`;
   }

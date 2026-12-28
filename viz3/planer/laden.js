@@ -8,6 +8,7 @@ import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
 import { ersterBlick } from '../src/grund/pruefer/erster_blick.js';
+import { punkteVon, seiteVonOben } from '../src/grund/pruefer/blick_von_oben.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
@@ -47,6 +48,10 @@ async function vomRegal(id) {
   }
   // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
   window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
+  for (const a of document.querySelectorAll('[data-gp-teilen]')) {
+    a.hidden = false; // (the line of the menu: naht_pruefer.py)
+    a.addEventListener('click', e => (e.preventDefault(), window.PLANER_TEILEN()));
+  }
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;
@@ -103,6 +108,9 @@ const id = Q.get('g');
     window.GRUNDSTUECK = p;
     window.SITE = ortVon(p);
     window.SITE.start = ersterBlick(p, window.SITE);
+    // … and who looks from above: from the side that shows the most of the garden, all of it in the picture (naht_pruefer.py: gg_ansicht_rein.js, on a phone gb_modus.js)
+    window.SITE.punkte = punkteVon(p);
+    window.SITE.seite = seiteVonOben(p, innerWidth < 720 ? { W: innerWidth, H: innerHeight, rand: { t: 112, b: 76 }, el: 50, gross: 0.6 } : undefined); // prettier-ignore
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;

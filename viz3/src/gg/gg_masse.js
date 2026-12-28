@@ -1080,7 +1080,7 @@ export const GGMASSE = (() => {
   function zeigerUnten(e) {
     unten =
       S.mess && P.mode !== 'top' && e.button === 0 && aufBild(e)
-        ? { x: e.clientX, y: e.clientY, t: performance.now() }
+        ? { x: e.clientX, y: e.clientY, t: e.timeStamp }
         : null;
   }
   // a click (not a drag) in the bird's view, or on foot with a free mouse: a point of the tape there
@@ -1100,7 +1100,7 @@ export const GGMASSE = (() => {
     const u = unten;
     unten = null;
     if (!u || !S.mess || P.mode === 'top' || document.pointerLockElement) return;
-    if (Math.hypot(e.clientX - u.x, e.clientY - u.y) > 6 || performance.now() - u.t > 500) return;
+    if (Math.hypot(e.clientX - u.x, e.clientY - u.y) > 6 || e.timeStamp - u.t > 500) return;
     // on foot (a free mouse, a finger): where one looks; in the bird's view: under the pointer
     const s = amSchirm(e);
     messKlick(P.mode === 'walk' ? blick() : blick(s[0], s[1]), e.altKey);

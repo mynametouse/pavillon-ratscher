@@ -749,7 +749,7 @@ table.s{width:auto;min-width:420px;margin-bottom:6px}.r{text-align:right;white-s
 button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
 </style><svg width="0" height="0" style="position:absolute"><defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="1.2"/></pattern></defs></svg>
 <button onclick="print()">Drucken / als PDF sichern</button>
-<h1>Aufbau und Zuschnitt – ${esc(kopf(B))}</h1><p>${o.datum ? esc(o.datum) + ' · ' : ''}${S.m3 >= 0.005 ? 'Schnittholz ' + de(S.m3, 2) + ' m³ (rund ' + de(S.rund) + ' Festmeter Rundholz) · ' : ''}etwa ${S.alles} € gekauft, ${S.eigen} € mit eigenem Holz</p>
+<h1>Aufbau und Zuschnitt – ${esc(kopf(B))}</h1><p>${o.datum ? esc(o.datum) + ' · ' : ''}${S.m3 >= 0.005 ? 'Schnittholz ' + de(S.m3, 2) + (GBLISTE.eigenes(S) ? ' m³ (rund ' + de(S.rund) + ' Festmeter Rundholz) · ' : ' m³ · ') : ''}etwa ${S.alles} €${GBLISTE.eigenes(S) ? ` gekauft, ${S.eigen} € mit eigenem Holz` : ''}</p>
 ${h}
 <p style="margin-top:12px">${esc(ZUGABE)} Preise: grobe Richtwerte 2026 für Material ohne Arbeit. Querschnitte für leichte Gartenbauten – bei Schnee- und Windlast im Zweifel einen Zimmerer fragen.</p></html>`;
   }
@@ -757,6 +757,7 @@ ${h}
   // ---------------------------------------------------------------- showing a phase in 3D: done by gg/gg_aufbau.js ----------------------------------------------------------------
   let BUEHNE = null;
   return {
+    eigenes: GBLISTE.eigenes,
     phasen,
     phasenVon,
     zuschnitt,

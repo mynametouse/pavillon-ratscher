@@ -17,6 +17,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GGAR } from './gg_ansicht_rein.js';
 import { GGPROJEKTE } from './gg_projekte.js';
 import { GGTBKAM } from './gg_tagebuch_kamera.js';
@@ -126,7 +127,7 @@ export const GGTAGEBUCH = (() => {
           entw: r.art === 'umbau' ? '' : GBAU.state.entw.cur,
           std: r.std,
           alles: r.alles,
-          eigen: r.eigen,
+          eigen: GBPROJ.eigenes(r) ? r.eigen : r.alles,
           jahr: r.jahr,
         });
       }
@@ -1232,8 +1233,9 @@ export const GGTAGEBUCH = (() => {
     r += monatsbild(R.monate(A));
     if (offen.length)
       r += `<h3>Im Plan, noch nicht angefangen</h3><ul class="gg-tb-offen">${offen.map(q => `<li><span>${esc(q.name)}</span><small>etwa ${R.de(q.std)} Std. · ${R.eur(q.eigen)}${q.alles > q.eigen ? ' bis ' + R.eur(q.alles) : ''}</small></li>`).join('')}</ul>`;
-    r +=
-      '<p class="gg-tb-fein">Die Schätzung kommt aus dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Arbeitsstunden als Faustwert für den Selbstbau.</p>';
+    r += p.some(q => q.alles > q.eigen)
+      ? '<p class="gg-tb-fein">Die Schätzung kommt aus dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Arbeitsstunden als Faustwert für den Selbstbau.</p>'
+      : '<p class="gg-tb-fein">Die Schätzung kommt aus dem Plan: Material gekauft, Arbeitsstunden als Faustwert für den Selbstbau.</p>';
     fuell('rechts', r);
   }
 
