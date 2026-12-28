@@ -121,6 +121,8 @@ def ebene(name, dinge):
         if art == 3: G += b'\x0f'
         F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
     return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
+# houses of the open map, when a test wants some: (lat, lon, ring in metres round it)
+HAUS = []
 def vektorkachel(z, x, y, zone=32):
     if z < 14: return b''
     grad = lambda u, v: (u / 2 ** z * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / 2 ** z)))))
@@ -134,7 +136,8 @@ def vektorkachel(z, x, y, zone=32):
     ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
     # (a second one, with a long name, lies round the property in Dresden)
     de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
+    haus = [(3, [tk(u + a, v + c) for a, c in ring], {'klasse': 'Wohngebäude'}) for lat, lon, ring in HAUS for u, v in [utm(lon, lat, zone)] if e0 < u < e1 and n0 < v < n1]
+    return (ebene('Gebaeudeflaeche', haus) if haus else b'') + ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
@@ -234,7 +237,7 @@ def bplaene(q):
     return json.dumps({'type': 'FeatureCollection', 'features': L})
 
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen', 'haeuser' (the ones with roofs; 'haeuser-haengt': their tile never comes); 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
@@ -268,6 +271,13 @@ def route(ctx, aus=()):
             if 'karte' in aus: return r.fulfill(status=503, body='')
             if 'k' not in fotos: fotos['k'] = png(256, 256, [bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for j in range(256) for i in [0]] and [b''.join(bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for i in range(256)) for j in range(256)])
             return r.fulfill(status=200, body=fotos['k'], content_type='image/png', headers=CORS)
+        if 'gdz_basemapde_3d_gebaeude' in u:
+            # the official houses with their roofs: the list of blocks, one block, its one tile (nobody reads it: what comes is no tile)
+            gefragt.append(('haeuser', u)); lat, lon, _ = (HAUS or [(51, 11, 0)])[0]; mx, my = R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+            if 'haeuser' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if 'haeuser-haengt' in aus and u.endswith('.b3dm'): gefragt.offen.append(r); return
+            j = {'box': [mx, my, 0, 0, 0], 'children': [{'box': [mx, my, 9000, 9000, 0, 'block/1.json']}]} if u.endswith('null.json') else {'children': [{'b': [0, 0, '7']}]}
+            return r.fulfill(status=200, body=b'no tile at all' if u.endswith('.b3dm') else json.dumps({'root': j}), content_type='application/octet-stream' if u.endswith('.b3dm') else 'application/json', headers=CORS)
         if p.path.endswith('.pbf'):
             gefragt.append(('namen', u))
             if 'namen' in aus: return r.fulfill(status=503, body='', headers=CORS)
