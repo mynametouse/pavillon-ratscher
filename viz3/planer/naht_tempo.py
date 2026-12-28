@@ -38,7 +38,7 @@ TEXT = {
         ("export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\n", "import { FEIN } from '../grund/tempo/fein.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\nexport const VORRAT = new Set(); // photos that wait: { tex, hol(manager), fein: relief or shine }\n"),
         ("    rec.tex = new THREE.Texture();\n    VORRAT.add(rec);\n    rec.hol = (manager = LM) => {", '  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', """    const art = FEIN.art(file);
     rec.fein = !!art;
-    rec.tex = art ? FEIN.leer(art) : new THREE.Texture();
+    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture());
     VORRAT.add(rec);
     rec.hol = (manager = LM) => {
       rec.hol = null;

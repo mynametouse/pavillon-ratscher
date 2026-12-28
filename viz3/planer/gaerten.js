@@ -6,7 +6,8 @@ import { RAUM } from '../src/grund/ablage/raum.js';
 import { T } from '../src/grund/grund_text.js';
 document.title = T('Gartenplaner für dein Grundstück');
 const g = GAERTEN.baue(document.body, {
-  neu: () => (location.href = 'neu.html'),
+  // (what was typed goes along behind the #: it stays in the browser)
+  neu: ort => (location.href = 'neu.html' + (ort ? '#suche=' + encodeURIComponent(ort) : '')),
   async oeffne(paket) {
     const r = await ABLAGE.schreib(paket);
     if (!r.ok) return g.melde(r.text);

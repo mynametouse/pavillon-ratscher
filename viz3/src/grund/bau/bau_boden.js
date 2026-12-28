@@ -1,7 +1,7 @@
 // ===================== bau3d: ways, water, areas and the ground itself (BAUBODEN, pure) =====================
 //   BAUBODEN.gelaende(paket, { hoehe, bett })   bag of the land: fine on the property, ever wider triangles to the horizon; the beds of brooks and ponds are cut out of it
 //   BAUBODEN.netz(thing, H)   bag of a weg { linie | umriss, breite, belag }, wasser { linie | umriss, breite, art } or flaeche { umriss, art }
-//     H = { hoehe(x, y), paket, fein, fern, bett: false – somebody else draws the ground, without beds: water lies on it; 'fremd' – … with the beds of bau_bett.js: the water in
+//     H = { hoehe(x, y), paket, fein, fern, gitter: the triangles it lies on (BAUGITTER.fremd; none: those of gelaende()), bett: false – somebody else draws the ground, without beds: water lies on it; 'fremd' – … with the beds of bau_bett.js: the water in
 //     them, its stones and sedge }
 //   BAUBODEN.hoehe(paket, hoehe) → (x, y) → height with the beds
 // Everything lies on the triangles of the land (bau_boden_gitter.js), a few centimetres above, in an order of its own (LAGE). Loose things (gravel, soil, forest floor) carry in their
@@ -664,7 +664,7 @@ export const BAUBODEN = (() => {
   const FLAECHE = { beet: ['erde', 0.12], acker: ['acker', 0.5], wald: ['wald', 0.9], sand: ['sand', 0.25] };
   function netz(d, H) {
     const N = BAUNETZ.neu(),
-      G = BAUGITTER.neu(H.paket || {}, H.hoehe);
+      G = H.gitter || BAUGITTER.neu(H.paket || {}, H.hoehe);
     if (d.typ === 'wasser') wasser(N, G, d, H);
     else if (d.typ === 'weg') {
       const belag = belagVon(d),

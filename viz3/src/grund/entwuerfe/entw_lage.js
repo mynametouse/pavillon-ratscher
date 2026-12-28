@@ -2,6 +2,7 @@
 // grund_ideen.js makes the generator's plot of a packet. What the generator never had to ask – its plot was always the same one – is said here, and goes with the plot:
 //   ENTWLAGE.belag(p)   what has a hard surface today: [{ id, art: 'terrasse' | 'hof' | 'parkplatz' | 'weg', P }]
 //   ENTWLAGE.wege(p)    the ways of today with their width: [{ id, L, b, belag }]
+//   ENTWLAGE.linien(p)  its walls, hedges and fences: [{ id, typ, L, b: how thick, tor?: metres along the line to the middle of its gate }]
 //   ENTWLAGE.boden(p)   the heights round the property where it is not level, else null: { x0, y0, schritt, nx, ny, z: [cm …] }
 //   ENTWLAGE.rang(d)    which house is the house: 0 one lives in, 1 an arbour, 2 a garden house, 3 what else stands there
 //   ENTWLAGE.sortiert(doors, p)   the doors in the order a garden asks for them: first the one through which one steps out into the garden
@@ -20,6 +21,10 @@ export const ENTWLAGE = (() => {
       .map(d => ({ id: d.id, art: d.art, P: d.umriss.map(paar) })),
     ...p.bestand.filter(d => d.typ === 'weg' && d.umriss).map(d => ({ id: d.id, art: 'weg', P: d.umriss.map(paar) })),
   ];
+  const linien = p =>
+    p.bestand
+      .filter(d => /^(mauer|hecke|zaun)$/.test(d.typ) && d.linie)
+      .map(d => ({ id: d.id, typ: d.typ, L: d.linie.map(paar), b: d.breite || { mauer: 0.3, hecke: 0.8, zaun: 0.1 }[d.typ], ...(Number.isFinite(d.tor) ? { tor: d.tor } : null) })); // prettier-ignore
   const wege = p =>
     p.bestand
       .filter(d => d.typ === 'weg' && d.linie)
@@ -175,5 +180,5 @@ export const ENTWLAGE = (() => {
       return d;
     };
   }
-  return { belag, wege, boden, hoehe, hang, rang, sortiert, recht, bach };
+  return { belag, wege, linien, boden, hoehe, hang, rang, sortiert, recht, bach };
 })();

@@ -102,3 +102,12 @@ test('nothing stands in the wrong shop', () => {
   assert.ok(!in_('bau', /kies|erde\b|pflanze/i), gruppe(E, 'bau').zeilen.filter(z => /kies|erde\b|pflanze/i.test(z.was)).map(z => z.was).join()); // prettier-ignore
   assert.ok(!gruppe(E, 'erd') || gruppe(E, 'erd').zeilen.every(z => /oden/.test(z.was)));
 });
+
+test('what a quarry or a gravel works brings has a weight, whatever thing of the catalogue it is for', () => {
+  const L = [];
+  for (const t of GBKAT.TYPEN) {
+    const g = gruppe(GBEINKAUF.zusammen([bau(t.id)]), 'lose');
+    for (const z of g ? g.zeilen : []) if (!(z.kg > 0)) L.push(`${t.id}: ${z.was} (${z.einheit})`);
+  }
+  assert.deepEqual(L, []);
+});

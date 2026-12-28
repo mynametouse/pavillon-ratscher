@@ -19,5 +19,12 @@ test('nothing else opens the way: another word, a longer one, one inside another
 });
 test('without a page there is no way back, and asking does no harm', () => {
   assert.equal(ZURUECK.gemerkt(), false);
-  assert.equal(ZURUECK.weg(), null);
+  assert.equal(ZURUECK.garten(), null);
+});
+test('this browser remembers it; the card leads to the main address and takes its picture from there', () => {
+  const L = new Map([['gp-von', 'ratscher']]);
+  globalThis.localStorage = { getItem: k => L.get(k) ?? null, setItem: (k, v) => L.set(k, v) };
+  const q = ZURUECK.garten();
+  delete globalThis.localStorage;
+  assert.deepEqual([q.name, q.ziel, q.bild], ['Ratscher', '../?modus=garten', '../modus/garten.jpg']);
 });

@@ -91,10 +91,10 @@ with lib.browser() as b:
         bild(pg, 'schicht'); ctx.close()
     if 'schalter' in nur:
         ctx, pg = seite(b); pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-beispiel', timeout=20000); pg.wait_for_timeout(300); bild(pg, 'schalter-de')
-        ck('German is the first language, whatever the browser speaks', pg.evaluate('document.documentElement.lang') == 'de' and 'Neuer Garten' in pg.inner_text('body'))
+        ck('German is the first language, whatever the browser speaks', pg.evaluate('document.documentElement.lang') == 'de' and 'Plane deinen Garten in 3D' in pg.inner_text('body'))
         k = pg.locator('.gp-sprache'); ck('the switch is there, once, and says „English“', k.count() == 1 and k.inner_text().strip() == 'English', k.count() and k.inner_text())
         k.click(); pg.wait_for_function("document.documentElement.lang === 'en'", timeout=10000); pg.wait_for_timeout(200); bild(pg, 'schalter-en')
-        ck('English without loading the page anew', 'New garden' in pg.inner_text('body') and 'Garten' not in pg.inner_text('body'), pg.inner_text('body')[:300])
+        ck('English without loading the page anew', 'Plan your garden in 3D' in pg.inner_text('body') and 'Garten' not in pg.inner_text('body'), pg.inner_text('body')[:300])
         pg.goto(f'http://localhost:{port}/planer/neu.html'); pg.wait_for_function('window.PLANER', timeout=20000); pg.wait_for_timeout(300)
         ck('the next page is English from the start', pg.evaluate('document.documentElement.lang') == 'en' and pg.locator('.gp-sprache').inner_text().strip() == 'Deutsch'); bild(pg, 'neu-en')
         pg.locator('.gp-sprache').click(); pg.wait_for_function("document.documentElement.lang === 'de'", timeout=5000); ck('and back', 'Grundstück' in pg.inner_text('body'))

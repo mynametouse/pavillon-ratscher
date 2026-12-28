@@ -67,17 +67,21 @@ test('what stands behind a house cannot be seen, what stands before it can', () 
   assert.equal(zu(hinten[0], hinten[1], 0), false, 'its far corner');
 });
 test('what a tree hides is not offered while something else can be seen', () => {
-  // the line of sight to a place comes this near to a trunk, or goes through a crown
-  const verdeckt = (g, k, p) =>
-    g.paket.bestand.some(b => {
-      if (b.typ !== 'baum') return false;
+  // (a neighbour's tree hides as well as one's own)
+  const baeume = g => [
+    ...g.paket.bestand.filter(b => b.typ === 'baum'),
+    ...g.paket.umgebung.baeume.map(([x, y, krone, hoehe]) => ({ x, y, krone, hoehe })),
+  ];
+  // the line of sight to a place comes near to a trunk, or goes through a crown. In doubt is what only brushes the crown: neither open nor hidden
+  const verdeckt = (g, k, p, [breit, tief] = [0.42, 0.35]) =>
+    baeume(g).some(b => {
       const d = [p[0] - k.x, p[1] - k.y],
         l = Math.hypot(...d),
         t = ((b.x - k.x) * d[0] + (b.y - k.y) * d[1]) / l ** 2,
         weg = Math.hypot(k.x + d[0] * t - b.x, k.y + d[1] * t - b.y),
         z = k.z + (p[2] - k.z) * t - g.hoehe(b.x, b.y);
       if (t * l < 0.5 || t * l > l - 0.6 || z > b.hoehe) return false;
-      return weg < 0.2 || (weg < b.krone * 0.42 && z > b.hoehe * 0.35);
+      return weg < 0.2 || (weg < b.krone * breit && z > b.hoehe * tief);
     });
   let n = 0;
   const zu = [];
@@ -90,7 +94,7 @@ test('what a tree hides is not offered while something else can be seen', () => 
             W = g.S.waehle(k, A),
             offen = g.S.stellen.filter(q => {
               const b = K.bild(k, A, q.p);
-              return b[2] > 1.5 && b[2] < 60 && b[0] > 0.06 && b[0] < 0.94 && b[1] > 0.06 && b[1] < 0.94 && g.S.frei(k, q.p) && !verdeckt(g, k, q.p); // prettier-ignore
+              return b[2] > 1.5 && b[2] < 60 && b[0] > 0.06 && b[0] < 0.94 && b[1] > 0.06 && b[1] < 0.94 && g.S.frei(k, q.p) && !verdeckt(g, k, q.p, [0.47, 0.28]); // prettier-ignore
             });
           if (offen.length < 8) continue; // (enough to choose from)
           n++;
