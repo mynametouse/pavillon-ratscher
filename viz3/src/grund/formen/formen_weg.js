@@ -8,6 +8,8 @@
 //       treppen: where every tread is all stone; boden(s): the ground under way and stones, spruenge: where it jumps, always under a stone; linie(s): the line through the feet of all risers; eng: too steep somewhere for an easy stair; steil: the steepest metre of the land
 //   FORMENWEG.stufen(flight) → [{ s, dir, oben, unten, tief, lang }]   its steps, downwards
 //       s: where its riser is, dir: 1 when the way falls onwards; oben: its top, unten: the ground before it, tief: how deep the stone is, lang: the tread that ends at it
+//   FORMENWEG.davor(H, platz, wand) → { n, h, l } | null   a stair that stands free on the lower of two places, H below the other, in so much room: n stones, each h high and l deep.
+//       wand: the wall of the upper place is its topmost step, so the first stone lies a step below it; otherwise it lies flush with the place
 //   FORMENWEG.ort(L) → s → { x, y, u }   the place on a line [[x, y] …] after s metres, and which way it runs there
 export const FORMENWEG = (() => {
   const { min, max, abs, round, ceil, floor, sign } = Math,
@@ -28,6 +30,7 @@ export const FORMENWEG = (() => {
     BOGEN: 0.08, // so far the land may lie off the straight line of a flight
     LAUF: 1, // no shorter flight only because the land bends
     UNTER: 0.06, // so far the ground lies below the treads that are stone
+    WEIT: 0.12, // a metre more of dug or filled ground counts as much as one stride lost by that
   };
   // the land without its bumps, but untouched where it is level already and at both ends of the way
   function glatt(H, fest, ds) {
@@ -51,6 +54,21 @@ export const FORMENWEG = (() => {
     }
     return W;
   }
+  // how steeply a way leaves a level place z high until it meets the land (an(j) high after j steps, n of them): so that its steps are good to walk. A stair of the usual measure
+  // where the land lies much lower or higher; for a small difference a little further, with one or two steps as high as all others → { k: so steep, j: until here }
+  function neige(an, z, n, ds) {
+    let gut = null;
+    for (let k = M.STEIL; k >= M.AB; k *= 0.93) {
+      let j = 1;
+      while (j <= n && abs(an(j) - z) > k * j * ds) j++;
+      if (j > n) continue;
+      const H = abs(an(j) - z),
+        m = H / (j * ds) >= M.AB && H >= M.KLEIN ? masse(j * ds, H) : null,
+        not = (m ? m.not : 2 * max(0, H / (j * ds) - M.AB)) + M.WEIT * j * ds;
+      if (!gut || not < gut.not - 1e-9) gut = { k, j, not };
+    }
+    return gut || { k: M.STEIL, j: n };
+  }
   // from every level place no steeper than a stair; between two that lie too near each other straight from one to the other → the line, and where it left the land
   function linie(H, fest, ds) {
     const n = H.length,
@@ -73,25 +91,28 @@ export const FORMENWEG = (() => {
           art[j] = 1;
         }
         eng = eng || abs(vor - nach) > 0.62 * l;
-      } else
+      } else {
+        const v = vor === null ? null : neige(j => W[a + j - 1], vor, b - a + 1, ds),
+          w = nach === null ? null : neige(j => W[b + 1 - j], nach, b - a + 1, ds);
         for (let j = a; j <= b; j++) {
           let lo = -1e9,
             hi = 1e9;
-          for (const [z, d] of [
-            [vor, j - a + 1],
-            [nach, b - j + 1],
+          for (const [z, d, q] of [
+            [vor, j - a + 1, v],
+            [nach, b - j + 1, w],
           ])
-            // prettier-ignore
-            if (z !== null) {
-              lo = max(lo, z - M.STEIL * d * ds);
-              hi = min(hi, z + M.STEIL * d * ds);
+            if (q) {
+              const weit = q.k * min(d, q.j) * ds + M.STEIL * max(0, d - q.j) * ds;
+              lo = max(lo, z - weit);
+              hi = min(hi, z + weit);
             }
-          const w = klemm(W[j], lo, hi);
-          if (abs(w - W[j]) > 1e-6) {
-            W[j] = w;
+          const h = klemm(W[j], lo, hi);
+          if (abs(h - W[j]) > 1e-6) {
+            W[j] = h;
             art[j] = 1;
           }
         }
+      }
       a = b + 1;
     }
     return { W, art, eng };
@@ -123,7 +144,7 @@ export const FORMENWEG = (() => {
     }
     return T;
   }
-  // L metres of way that fall H: so many steps, and how much a tread falls. Each as a stride asks for, no riser too high or too low; null where it is none
+  // L metres of way that fall H: so many steps, and how much a tread falls. Each as a stride asks for, no riser too high or too low; null where no step is high enough
   function masse(L, H) {
     let gut = null;
     for (let n = max(1, floor(L / 1.3)); n <= ceil(L / 0.2); n++) {
@@ -138,9 +159,20 @@ export const FORMENWEG = (() => {
           20 * max(0, h - 0.19) +
           4 * max(0, 0.12 - h) +
           2 * max(0, M.ENG - l);
-      if (!gut || not < gut.not) gut = { n, f, h, l, not };
+      if (h >= M.KLEIN && (!gut || not < gut.not)) gut = { n, f, h, l, not };
     }
-    return gut && gut.h >= M.KLEIN ? gut : null;
+    return gut;
+  }
+  function davor(H, platz, wand) {
+    let gut = null;
+    for (let m = max(1, ceil(H / 0.19 - 1e-9)); m <= max(1, floor(H / 0.09)); m++) {
+      const h = H / m,
+        n = wand ? m - 1 : m,
+        l = min(klemm(M.SCHRITT - 2 * h, 0.29, 0.42), n ? platz / n : 1),
+        not = abs(h - M.GUT) + 2 * max(0, h - M.HOCH) + abs(2 * h + l - M.SCHRITT) / 2;
+      if (l >= 0.28 && (!gut || not < gut.not)) gut = { n, h, l, not };
+    }
+    return gut;
   }
   // a line [[x, y] …] by its length: s → { x, y, u: the way it runs there }
   function ort(L) {
@@ -226,5 +258,5 @@ export const FORMENWEG = (() => {
       spruenge,
     };
   }
-  return { lege, stufen, ort, MASS: M };
+  return { lege, stufen, davor, ort, MASS: M };
 })();

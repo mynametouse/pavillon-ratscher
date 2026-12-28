@@ -2,14 +2,16 @@
 // Where a way climbs too steeply to be walked (formen_weg.js), a block of natural stone or concrete lies at every riser, or a beam of oak with gravel behind it. Treads that are
 // longer than one stride are the way itself; there only their front edge is stone. Low walls beside the steps are those of formen_mauer.js.
 //   FORMENSTUFEN.ARTEN              kind → { name, text }
-//   FORMENSTUFEN.baue(K, o, B)      o: { f, art, mauer, erd: { laeufe: [[a, b, n, z, u, f] …], mauer } } in the thing's own frame, heights from its own level (formen_typen.js miss)
+//   FORMENSTUFEN.baue(K, o, B)      o: { f, art, mauer, erd: { laeufe: [[a, b, n, z, u, f] …], frei: [[x, y, w, n, l, z, u] …], mauer } } in the thing's own frame, heights from its
+//                                   own level (formen_typen.js miss)
+//   FORMENSTUFEN.stufen(erd, ort)   its steps: those along the way, then those that stand free before a wall. Each with ort, the line it lies on, and lauf, its flight
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBGEL } from '../../gbau/gb_gelaende.js';
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { FORMENMAUER } from './formen_mauer.js';
 import { FORMENWEG } from './formen_weg.js';
 export const FORMENSTUFEN = (() => {
-  const { min, max, abs, ceil, round, atan2, PI } = Math,
+  const { min, max, abs, ceil, round, atan2, cos, sin, PI } = Math,
     rnd = GBGEL.rnd,
     UEBER = 0.02, // so much wider than the way on each side
     AUFLAGE = 0.05, // so far a block lies under the next one
@@ -21,8 +23,17 @@ export const FORMENSTUFEN = (() => {
     holz: { name: 'Holz und Kies', text: 'Eichenbalken, dahinter Kies: natürlich, am günstigsten' },
   };
   // the steps of the flights as they are kept in the thing
-  const stufen = e =>
-    (e.laeufe || []).flatMap(([a, b, n, z, u, f]) => FORMENWEG.stufen({ a, b, n, z, u, f })).sort((p, q) => p.s - q.s);
+  const stufen = (e, ort) => [
+    ...(e.laeufe || [])
+      .flatMap(([a, b, n, z, u, f], i) => FORMENWEG.stufen({ a, b, n, z, u, f }).map(q => ({ ...q, ort, lauf: i })))
+      .sort((p, q) => p.s - q.s),
+    ...(e.frei || []).flatMap(([x, y, w, n, l, z, u], i) => {
+      const [c, s] = [cos((w * PI) / 180), sin((w * PI) / 180)];
+      return FORMENWEG.stufen({ a: 0, b: n * l, n, z, u, f: 0 }).map(q =>
+        Object.assign(q, { ort: t => ({ x: x + c * t, y: y + s * t, u: [c, s] }), lauf: 'f' + i, frei: true })
+      );
+    }),
+  ];
   // the four corners of a piece of the way from s0 to s1, v0 to v1 across it, counter-clockwise from above
   const ecken = (quer, s0, s1, v0, v1) => {
     const P = [quer(s0, v0), quer(s1, v0), quer(s1, v1), quer(s0, v1)];
@@ -77,7 +88,7 @@ export const FORMENSTUFEN = (() => {
     });
   }
   // ---------------- a beam of oak, a plank on either side, gravel between them ----------------
-  function holz(NH, NK, quer, q, s1, unten, B, k) {
+  function holz(NH, NK, quer, q, s1, unten, B, k, drunter) {
     const mitte = q.s - q.dir * (BALKEN / 2),
       h = q.oben - unten,
       ton = GBLINIE.ton(k, 'grau'),
@@ -85,8 +96,18 @@ export const FORMENSTUFEN = (() => {
       hinten = q.s - q.dir * BALKEN;
     GBLINIE.riegel(NH, p(mitte, -B / 2, q.oben - h / 2), p(mitte, B / 2, q.oben - h / 2), k, { b: BALKEN, h, ton });
     if (abs(s1 - hinten) < 0.03) return;
-    for (const v of [-B / 2 + 0.02, B / 2 - 0.02])
+    for (const v of [-B / 2 + 0.02, B / 2 - 0.02]) {
       GBLINIE.riegel(NH, p(hinten, v, q.oben - 0.11), p(s1, v, q.oben - 0.11), k + 3 + v, { b: 0.04, h: 0.2, ton });
+      // (where it stands free: planks down to the ground)
+      drunter.forEach((c, i) => {
+        const [o, t] = [min(c.oben, q.oben - 0.215), c.unten - (i === drunter.length - 1 ? FUSS : 0)];
+        GBLINIE.riegel(NH, p(q.s, v, (o + t) / 2), p(s1, v, (o + t) / 2), k + 5 + i + v, {
+          b: 0.04,
+          h: o - t - 0.004,
+          ton,
+        });
+      });
+    }
     const E = ecken(quer, hinten, s1, -B / 2 + 0.04, B / 2 - 0.04).map(e => [...e, q.oben - 0.012]);
     FORMENMAUER.blatt(
       NK,
@@ -102,31 +123,34 @@ export const FORMENSTUFEN = (() => {
       f = GBFORM.ok(o.f, 'linie');
     if (!e || !f) return B;
     const art = ARTEN[o.art] ? o.art : 'stein',
-      S = stufen(e),
-      ort = FORMENWEG.ort(GBFORM.kurve(f.p, false, 0.25)),
+      S = stufen(e, FORMENWEG.ort(GBFORM.kurve(f.p, false, 0.25))),
       b = f.b + 2 * UEBER,
-      quer = (s, v) => {
-        const q = ort(s);
-        return [q.x - q.u[1] * v, q.y + q.u[0] * v];
-      },
       [N, NK] = [GBLINIE.netz(), GBLINIE.netz()],
       neben = art === 'holz' ? 1 : max(1, ceil(b / 1.3 - 1e-6)); // blocks beside each other
     S.forEach((q, i) => {
-      const kurz = q.lang - q.tief < 1e-6, // the whole tread is stone
-        drueber = S.find(p => p !== q && p.dir === q.dir && abs(p.s - (q.s - q.dir * q.lang)) < 0.02),
-        s1 = q.s - q.dir * (q.tief + (kurz && drueber ? AUFLAGE : 0)),
-        unten = q.unten - FUSS,
+      const quer = (s, v) => {
+          const { x, y, u } = q.ort(s);
+          return [x - u[1] * v, y + u[0] * v];
+        },
+        kurz = q.lang - q.tief < 1e-6, // the whole tread is stone
+        drueber = S.some(p => p !== q && p.lauf === q.lauf && abs(p.s - (q.s - q.dir * q.lang)) < 0.02),
+        // where it stands free: the courses it lies on, each one the next step of its flight carried on to the wall
+        drunter = q.frei ? S.filter(p => p.lauf === q.lauf && p.s > q.s + 1e-6) : [],
+        s1 = q.s - q.dir * (q.tief + (kurz && drueber && !q.frei ? AUFLAGE : 0)),
+        unten = q.unten - (drunter.length ? 0 : FUSS),
         k = 11 + i * 7.3;
-      if (art === 'holz') holz(N, NK, quer, q, s1, unten, b, k);
+      if (art === 'holz') holz(N, NK, quer, q, s1, unten - (drunter.length ? FUSS : 0), b, k, drunter);
       else
-        for (let j = 0; j < neben; j++) {
-          // (their joints lie beside those of the step below)
-          const teil = t => -b / 2 + b * max(0, min(1, (t + (t && t < neben ? (i % 2 ? 0.16 : -0.16) : 0)) / neben)),
-            fuge = neben > 1 ? 0.004 : 0,
-            P = ecken(quer, s1, q.s, teil(j) + (j ? fuge : 0), teil(j + 1) - (j < neben - 1 ? fuge : 0));
-          (art === 'beton' ? beton : stein)(N, P, q.oben, unten, k + j * 2.9);
-        }
-      const m = ort(q.s - (q.dir * q.tief) / 2);
+        for (const [c, p] of [q, ...drunter].entries())
+          for (let j = 0; j < neben; j++) {
+            // (their joints lie beside those of the course below)
+            const teil = t =>
+                -b / 2 + b * max(0, min(1, (t + (t && t < neben ? ((i + c) % 2 ? 0.16 : -0.16) : 0)) / neben)),
+              fuge = neben > 1 ? 0.004 : 0,
+              P = ecken(quer, s1, q.s, teil(j) + (j ? fuge : 0), teil(j + 1) - (j < neben - 1 ? fuge : 0));
+            (art === 'beton' ? beton : stein)(N, P, p.oben, c ? p.unten - (c === drunter.length ? FUSS : 0) : unten, k + j * 2.9 + c * 1.7); // prettier-ignore
+          }
+      const m = q.ort(q.s - (q.dir * q.tief) / 2);
       K.W.push([
         -q.tief / 2,
         q.tief / 2,

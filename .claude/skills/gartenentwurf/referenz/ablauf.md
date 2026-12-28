@@ -36,6 +36,8 @@ Eine Formensprache aus `formen.md`, dann die offenen Figuren im Raster. Mehrere 
 
 In dieser Reihenfolge. Ein Wunsch, der keinen Platz findet, verkleinert die offene Mitte, bis er passt. Er wird nie in eine Restfläche gequetscht.
 
+Am Hang wird jeder Weg nach der Höhe gelegt: Er zweigt dort ab, wo der andere Weg so hoch liegt wie der Platz, zu dem er führt. Dann geht es ebenerdig hinein, ohne eine einzige Stufe. Ein Meter Höhe wiegt so viel wie vier Meter Umweg (Erfahrungswert): Eine Treppe mit sechs Stufen kostet mehr als vier Meter Weg, und mit der Schubkarre kommt niemand hinunter.
+
 ## 6 Prüfen und zeigen
 
 `pruefung.md`. Gezeigt werden mehrere Ideen nebeneinander, die passendste zuerst, jede mit einem Satz, warum sie zu diesem Grundstück passt.

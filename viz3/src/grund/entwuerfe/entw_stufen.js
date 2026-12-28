@@ -54,7 +54,7 @@ export const ENTWSTUFEN = (() => {
       { K, nr } = kette(S);
     S = S.filter((_, i) => {
       const w = K.werke[nr(i)];
-      return w && (w.laeufe.length > 0 || schief(W[i]) > TEIL);
+      return w && (w.stufen.length > 0 || schief(W[i]) > TEIL);
     });
     // (without the ways that need none the others may begin a little otherwise)
     ({ K, nr } = kette(S));

@@ -201,11 +201,11 @@ export const ENTPLAN = (() => {
         }
       return m;
     })();
+    // how high the land lies (cm), null where nothing is known or it is as good as level
+    const hoch = (B => (!B || !B.z || t.hang < 0.02 ? null : p => B.z[clamp(Math.round((p[1] - B.y0) / B.schritt), 0, B.ny - 1) * B.nx + clamp(Math.round((p[0] - B.x0) / B.schritt), 0, B.nx - 1)]))(L.site.boden); // prettier-ignore
     // 0 the highest place of the garden … 1 the lowest
     const tieferPunkt = (() => {
-      const B = L.site.boden;
-      if (!B || !B.z || t.hang < 0.02) return null;
-      const hoch = p => B.z[clamp(Math.round((p[1] - B.y0) / B.schritt), 0, B.ny - 1) * B.nx + clamp(Math.round((p[0] - B.x0) / B.schritt), 0, B.nx - 1)]; // prettier-ignore
+      if (!hoch) return null;
       let a = 1e9,
         b = -1e9;
       for (let k = 0; k < R.n; k += 5)
@@ -997,6 +997,22 @@ export const ENTPLAN = (() => {
       }
       return Kf;
     }
+    // every cell of the raster in metres, as the ground will be: what has to stand level lies as high as the land in its middle, the terrace as high as at the house (grund/entwuerfe/
+    // entw_hang.js digs it so). Asked for when the rooms are there, for the ways between them
+    let hoehen = null;
+    function hoehenfeld() {
+      if (!hoch || hoehen) return hoehen;
+      hoehen = new Float32Array(R.n);
+      for (let k = 0; k < R.n; k++) hoehen[k] = hoch(R.welt(...R.ort(k))) / 100;
+      flaechen.forEach((f, i) => {
+        if (!['terrasse', 'platz', 'hof', 'spiel', 'kueche'].includes(f.art)) return;
+        let [z, n] = [0, 0];
+        if (f === ter && L.haus) [z, n] = [hoch(R.welt((tb.u0 + tb.u1) / 2, tb.v0)) / 100, 1];
+        else for (let k = 0; k < R.n; k++) if (art[k] === i + 1) [z, n] = [z + hoehen[k], n + 1];
+        if (n) for (let k = 0; k < R.n; k++) if (art[k] === i + 1) hoehen[k] = z / n;
+      });
+      return hoehen;
+    }
     // q: { von: where it begins, vor: a point before that (the gate), grund }
     function fuehre(ziel, artW, b, name, q = {}) {
       const soll = breiter(b, artW);
@@ -1008,6 +1024,7 @@ export const ENTPLAN = (() => {
         gerade: form === 'gerade' || form === 'achse',
         knick: form === 'gerade' || form === 'achse' ? 2.2 : 1,
         frei: maske(k => art[k] && ['bestand', 'terrasse'].includes(flaechen[art[k] - 1].art)),
+        hoehe: hoehenfeld(),
       });
       if (!w) return null;
       // cut off what lies on the terrace, on a way that is there, or in the room it leads to
@@ -1283,6 +1300,58 @@ export const ENTPLAN = (() => {
     for (const d of L.tueren) fuehre({ m: d.m }, d.haupt ? 'haupt' : 'neben', d.b || 1, `Weg: ${d.name}`, d.haupt ? { grund: T('Von der Terrassentür um die Ecke zum großen Platz.') } : {}); // prettier-ignore
     for (const f of flaechen.filter(x => x.ecke && x.art === 'platz')) fuehre(f, 'neben', 0.9, `Weg: ${f.name}`);
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
+    for (const f of flaechen) if (f.art === 'weg' && f.linie) for (const hinten of [false, true]) einmuenden(f, hinten);
+    // a way ends at the edge of the room it leads to, not somewhere among the beds and chairs in it; a soft one swings in square to that edge, so that no wedge stays open beside it
+    function einmuenden(f, hinten) {
+      const vorher = f.linie.slice(),
+        S = hinten ? vorher.slice().reverse() : vorher,
+        Q = GBFORM.kurve(S, false, 0.1),
+        umriss = g => (g.ring ||= GBFORM.kurve(g.P, true, 0.25)),
+        raum = flaechen.find(g => g.P && ['terrasse', 'kueche', 'hof', 'spiel', 'platz'].includes(g.art) && GBFORM.abstand(umriss(g), Q[0][0], Q[0][1]) > 0.05); // prettier-ignore
+      if (!raum) return;
+      const U = umriss(raum),
+        tief = Q.map(p => GBFORM.abstand(U, p[0], p[1])),
+        j = tief.findIndex(v => v <= 0);
+      if (j < 1 || j > Q.length - 3) return;
+      const t = tief[j - 1] / (tief[j - 1] - tief[j] || 1),
+        c = [0, 1].map(i => Q[j - 1][i] + (Q[j][i] - Q[j - 1][i]) * t),
+        // the edge it comes to, and the way straight in
+        k = U.reduce((b, p, i) => {
+          const d = ENTFORM.segD(c[0], c[1], p, U[(i + 1) % U.length]);
+          return d < b.d ? { d, i } : b;
+        }, { d: 1e9, i: 0 }).i, // prettier-ignore
+        [a, b] = [U[k], U[(k + 1) % U.length]],
+        l = weit(a, b) || 1,
+        n0 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
+        vz = GBFORM.drin(U, c[0] + n0[0] * 0.05, c[1] + n0[1] * 0.05) ? 1 : -1,
+        n = [n0[0] * vz, n0[1] * vz],
+        m = Math.min(Q.length - 1, j + 3),
+        w = weit(Q[m], c) || 1,
+        schief = 1 - ((c[0] - Q[m][0]) * n[0] + (c[1] - Q[m][1]) * n[1]) / w,
+        // the points that make the line, those behind the edge
+        von = S.findIndex(p => {
+          let [i, d] = [0, 1e9];
+          Q.forEach((q, e) => {
+            const g = weit(q, p);
+            if (g < d) [i, d] = [e, g];
+          });
+          return i > j + 3;
+        }),
+        R0 = von < 0 ? [S[S.length - 1]] : S.slice(von),
+        eck = S[0][2] ? [1] : [],
+        punkt = d => [r2(c[0] + n[0] * d), r2(c[1] + n[1] * d), ...eck];
+      for (const L of [
+        ...(schief > 0.03 && weit(R0[0], c) > 0.9 ? [[punkt(0.03), punkt(-0.45), ...R0]] : []),
+        [punkt(0.03), ...R0],
+      ]) {
+        const dicht = GBFORM.kurve(L, false, 0.3);
+        if (GBFORM.laenge(L) < 0.4 || !passtHin(dicht.slice(1), f.b)) continue;
+        f.linie.splice(0, f.linie.length, ...(hinten ? L.slice().reverse() : L));
+        f.lu = f.linie.map(p => R.lok(p[0], p[1]));
+        f.dicht = f.dicht === vorher ? f.linie : GBFORM.kurve(f.linie, false, 0.3);
+        return;
+      }
+    }
     // the rest is planted
     const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k]);
     return { K, L, W, o, art, flaechen, wege, bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, terrasse: ter, umriss, inWelt, eckig, form, mod }; // prettier-ignore

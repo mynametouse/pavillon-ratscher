@@ -31,6 +31,19 @@ function garten(n, id) {
   return DA.get(k);
 }
 const HANG = [['steil', 'fluss'], ['steil', 'klar'], ['hof', 'kreise'], ['teich', 'wild'], [3, 'ernte'], [5, 'achse']]; // prettier-ignore
+// as high as one stands: on the ground, on a step, on the wall a stair stands before (that one is its topmost step)
+const stand = (K, x, y) => {
+  let h = K.hoehe(x, y);
+  for (const W of K.werke)
+    for (const q of W.frei || []) {
+      const [dx, dy] = [x - q.x, y - q.y],
+        s = dx * q.u[0] + dy * q.u[1],
+        stufe = (q.z - q.fuss) / q.n;
+      if (Math.abs(dy * q.u[0] - dx * q.u[1]) > q.b / 2 + 0.05 || s < -0.5 || s > q.n * q.l) continue;
+      h = Math.max(h, s < 0 ? q.z : q.z - Math.floor(s / q.l) * stufe);
+    }
+  return h;
+};
 // a way by its length: [{ s, x, y, h }] every five centimetres
 const gang = ({ K }, w) => {
   const L = GBFORM.welt(w, GBFORM.kurve(w.o.f.p, false, 0.25)),
@@ -38,7 +51,7 @@ const gang = ({ K }, w) => {
     n = Math.floor(GBFORM.laenge(L) / 0.05);
   return Array.from({ length: n + 1 }, (_, i) => ({ s: i * 0.05, ...ort(i * 0.05) })).map(q => ({
     ...q,
-    h: K.hoehe(q.x, q.y),
+    h: stand(K, q.x, q.y),
   }));
 };
 test('on a slope one can walk every way: nowhere a wall to climb, nowhere so steep that one slides', () => {
@@ -53,6 +66,53 @@ test('on a slope one can walk every way: nowhere a wall to climb, nowhere so ste
       for (let i = 20; i < Q.length; i++)
         if (!naht.slice(i - 20, i + 1).some(Boolean))
           assert.ok(Math.abs(Q[i].h - Q[i - 20].h) < 0.2, `${n}/${id}: ${Math.round((Q[i].h - Q[i - 20].h) * 100)} % at ${Q[i].x.toFixed(1)} ${Q[i].y.toFixed(1)}`); // prettier-ignore
+    }
+  }
+});
+const ENG = [...HANG, [1, 'diagonal'], [1, 'klar'], [8, 'diagonal'], [8, 'achse']]; // prettier-ignore
+test('no step is too high or too short for a foot, and every way ends on the ground', () => {
+  for (const [n, id] of ENG)
+    for (const w of garten(n, id).K.werke.filter(q => q.art === 'stufen')) {
+      const wo = `${n}/${id} at ${w.L[0].map(v => v.toFixed(1))}`;
+      for (const q of w.stufen) {
+        const h = q.oben - q.unten;
+        assert.ok(h < 0.195 && h > 0.09, `${wo}: ${h.toFixed(3)} high`);
+        assert.ok(q.lang > 0.245, `${wo}: ${q.lang.toFixed(2)} deep`);
+      }
+      assert.ok(!w.eng, `${wo}: too steep`);
+      for (const d of w.haengt) assert.ok(Math.abs(d) < 0.08, `${wo}: ends ${d.toFixed(2)} off the ground`);
+    }
+});
+test('what has to stand level stays level: no way beside it lies on it, no bank runs over it', () => {
+  for (const [n, id] of ENG) {
+    const { K, site } = garten(n, id),
+      wege = K.werke.filter(q => q.art === 'stufen');
+    for (const w of K.werke.filter(q => q.art === 'eben')) {
+      const [x0, x1, y0, y1] = GBFORM.kasten(w.P);
+      for (let x = x0; x < x1; x += 0.25)
+        for (let y = y0; y < y1; y += 0.25) {
+          if (w.R.an(x, y) < 0.05 || site.buildings.some(b => GBFORM.abstand(b.foot, x, y) > -0.1)) continue;
+          // (but where a stair is cut into it)
+          if (wege.some(v => v.R.an(x, y) > -0.3 && v.stufen.some(t => !t.frei && Math.hypot(t.x - x, t.y - y) < 1.6))) continue; // prettier-ignore
+          assert.ok(Math.abs(K.hoehe(x, y) - w.stand(x, y)) < 0.03, `${n}/${id} at ${x.toFixed(1)} ${y.toFixed(1)}: ${(K.hoehe(x, y) - w.stand(x, y)).toFixed(2)}`); // prettier-ignore
+        }
+      // a way that only passes by does not lie on it
+      for (const v of wege) {
+        const ort = FORMENWEG.ort(v.L),
+          lang = GBFORM.laenge(v.L),
+          drauf = s => {
+            const { x, y } = ort(s);
+            return w.R.an(x, y) > -1e-3;
+          };
+        for (let s = 0; s < lang; s += 0.25) {
+          if ([-1, -0.5, 0, 0.5, 1].some(d => drauf(Math.max(0, Math.min(lang, s + d))))) continue;
+          const { x, y, u } = ort(s);
+          for (const q of [-1, 1]) {
+            const t = (q * v.b) / 2;
+            assert.ok(w.R.an(x - u[1] * t, y + u[0] * t) < 0.08, `${n}/${id}: a way over the edge of a place at ${x.toFixed(1)} ${y.toFixed(1)}`); // prettier-ignore
+          }
+        }
+      }
     }
   }
 });

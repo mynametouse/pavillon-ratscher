@@ -14,7 +14,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GBHUEGEL } from '../../gbau/gb_huegel.js';
 import { FORMENWEG } from './formen_weg.js';
 export const FORMENREIN = (() => {
-  const { min, max, abs, floor, ceil, hypot, sqrt } = Math,
+  const { min, max, abs, floor, ceil, round, hypot, sqrt } = Math,
     klemm = (v, a, b) => max(a, min(b, v)),
     glatt = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const WEIT = 12, // no bank runs on further than this
@@ -287,15 +287,52 @@ export const FORMENREIN = (() => {
         Q.push([a[0] + ((b[0] - a[0]) * rest) / l, a[1] + ((b[1] - a[1]) * rest) / l]);
       rest -= l;
     }
-    if (Q.length < 3) return Object.assign({}, E, { P: [], laeufe: [], stufen: [], kasten: [0, 0, 0, 0], nach: (x, y, p) => p, stand: vor, wangen: () => [] }); // prettier-ignore
+    if (Q.length < 3) return Object.assign({}, E, { P: [], laeufe: [], stufen: [], frei: [], haengt: [0, 0], kasten: [0, 0, 0, 0], nach: (x, y, p) => p, stand: vor, wangen: () => [] }); // prettier-ignore
     const orte = vorige.filter(W => W.art === 'eben'),
       // (a way it branches off from keeps its ground and its steps: this one begins at its edge)
       wege = vorige.filter(W => W.art === 'stufen' && W.R),
       // (on the very edge of an area it is the area's height that counts)
-      auf = Q.map(q => orte.findLast(W => W.R.an(q[0], q[1]) > -1e-3) || wege.findLast(W => W.R.an(q[0], q[1]) > 0)),
+      bei = q => orte.findLast(W => W.R.an(q[0], q[1]) > -1e-3) || wege.findLast(W => W.durch(q[0], q[1])),
+      auf = Q.map(bei),
+      // (a stair may have to be cut deeper into a place than the way is drawn: its line runs on there, at both ends)
+      laenger = (a, b, W) => {
+        const l = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          aus = [];
+        for (let s = DS; W && W.art === 'eben' && s < 4; s += DS) {
+          const q = [b[0] + ((b[0] - a[0]) * s) / l, b[1] + ((b[1] - a[1]) * s) / l];
+          if (W.R.an(q[0], q[1]) < 0.3 || bei(q) !== W) break;
+          aus.push(q);
+        }
+        return aus;
+      },
+      anfang = laenger(E.L[1], E.L[0], auf[0]).reverse(),
+      ende = laenger(E.L[E.L.length - 2], E.L[E.L.length - 1], auf[Q.length - 1]);
+    Q.unshift(...anfang);
+    auf.unshift(...anfang.map(() => auf[0]));
+    Q.push(...ende);
+    auf.push(...ende.map(() => auf[auf.length - 1]));
+    const { frei, zu, schnitt, eng } = davor(Q, auf, E.b, DS, vor),
+      // so much earlier than drawn it begins now
+      vorn = anfang.length * DS,
+      still = s => zu.some(([a, b]) => s > a && s < b),
+      // a place it only grazes keeps its ground there, and its wall: so far along the way it is not on that place, nor near to it
+      kaesten = orte.map(W => ({ W, K: GBFORM.kasten(W.P) })),
+      streift = (x, y, s) => {
+        const o = kaesten.findLast(({ W, K }) => x >= K[0] && x <= K[1] && y >= K[2] && y <= K[3] && W.R.an(x, y) > -1e-3); // prettier-ignore
+        if (!o || schnitt.some(([a, b]) => s > a - 0.3 && s < b + 0.3)) return false;
+        const k = ceil((E.b / 2 + 0.3) / DS),
+          i = round(s / DS);
+        for (let j = max(0, i - k); j <= min(auf.length - 1, i + k); j++) if (auf[j] === o.W) return false;
+        return true;
+      },
       G = FORMENWEG.lege(
-        Q.map((q, i) => (auf[i] ? auf[i].stand(q[0], q[1]) : vor(q[0], q[1]))),
-        auf.map(Boolean),
+        Q.map((q, i) => {
+          if (auf[i]) return auf[i].stand(q[0], q[1]);
+          // (where it is cut into a place that place is gone: it goes down at once)
+          const e = schnitt.find(([a, b]) => i * DS >= a && i * DS <= b);
+          return e ? e[2] : vor(q[0], q[1]);
+        }),
+        auf.map((W, i) => !!W || still(i * DS)),
         DS
       ),
       hb = E.b / 2 + LUFT,
@@ -359,7 +396,7 @@ export const FORMENREIN = (() => {
           });
         U.push({
           x, y, nx, ny, s, d,
-          kap: s < 0.02 || s > G.lang - 0.02,
+          kap: s < 0.02 || s > G.lang - 0.02 || still(s),
           da: A ? -A.R.an(x, y) - (A.dick || 0.4) + 0.05 : 1, // from here on (> 0) it has to be a wall of its own
           wand: '', bau: false, treppe,
         }); // prettier-ignore
@@ -387,15 +424,20 @@ export const FORMENREIN = (() => {
       return U[v.j + min(v.z - 1, floor(t * v.z))].wand;
     };
     function nach(x, y, p, s = 0) {
+      for (const q of frei) p = q.grund(x, y, p);
       const e = entlang(x, y);
-      if (fern > hb + NEBEN) return p;
-      if (wege.some(W => W.R.an(x, y) >= 0)) return p;
+      if (fern > hb + NEBEN || still(e)) return p;
+      if (wege.some(W => W.durch(x, y))) return p;
       const d = R.an(x, y);
-      if (d >= 0) return G.boden(e);
+      if (d >= 0) return streift(x, y, e) ? p : G.boden(e);
       const a = -d,
         wand = wandBei(),
-        w = entlang(R.x, R.y),
-        z = wand || a < SCHULTER ? G.boden(w) + (wand ? 0 : ((G.linie(w) - G.boden(w)) * a) / SCHULTER) : G.linie(w);
+        w = entlang(R.x, R.y);
+      // (what has to stand level stays so: a bank ends where a place begins, but for the stair that is cut into it)
+      if (still(w) || (orte.some(W => W.R.an(x, y) >= 0) && !schnitt.some(([a, b]) => w > a - 0.3 && w < b + 0.3)))
+        return p;
+      const z =
+        wand || a < SCHULTER ? G.boden(w) + (wand ? 0 : ((G.linie(w) - G.boden(w)) * a) / SCHULTER) : G.linie(w);
       if (wand) return a < s ? z : p;
       if (a >= NEBEN) return p;
       const g = (sqrt(a * a + KANTE * KANTE) - KANTE) / BANK,
@@ -447,12 +489,30 @@ export const FORMENREIN = (() => {
       P,
       R,
       G,
-      eng: G.eng,
-      laeufe: G.laeufe,
-      stufen: G.stufen.map(q => {
-        const { x, y, u } = ort(q.s);
-        return Object.assign({ x, y, u: [u[0] * q.dir, u[1] * q.dir] }, q);
-      }),
+      eng: G.eng || eng,
+      vorn,
+      laeufe: G.laeufe.map(l => ({ ...l, a: l.a - vorn, b: l.b - vorn })),
+      frei,
+      stufen: [
+        ...G.stufen.map(q => {
+          const { x, y, u } = ort(q.s - vorn);
+          return Object.assign({ x, y, u: [u[0] * q.dir, u[1] * q.dir] }, q, { s: q.s - vorn });
+        }),
+        ...frei.flatMap(q =>
+          FORMENWEG.stufen({ a: 0, b: q.n * q.l, n: q.n, z: q.z, u: q.fuss, f: 0 }).map(t =>
+            Object.assign({ x: q.x + q.u[0] * t.s, y: q.y + q.u[1] * t.s, u: q.u, frei: true }, t)
+          )
+        ),
+      ],
+      // does it go through here (a wall opens) – not where its steps stand before that wall
+      tritt: (x, y) => frei.some(q => q.tritt(x, y)),
+      // so far it lies off the land at both ends, where it ends on open land
+      haengt: [0, Q.length - 1].map(i => (auf[i] || still(i * DS) ? 0 : G.linie(i * DS) - vor(...Q[i]))),
+      durch: (x, y) => {
+        if (R.an(x, y) <= 0) return frei.some(q => q.durch(x, y));
+        const s = entlang(x, y);
+        return (!still(s) && !streift(x, y, s)) || frei.some(q => q.durch(x, y));
+      },
       wand: U.some(q => q.wand),
       stand: (x, y) => G.linie(entlang(x, y)),
       // where the ground jumps under its stones: metres along the way to the nearest such place – every second one by itself, so no triangle meets two of them
@@ -465,11 +525,163 @@ export const FORMENREIN = (() => {
     });
     // outside of this box nothing changes
     let r = 0.5;
-    const B = GBFORM.kasten(P);
+    const B = GBFORM.kasten([...P, ...frei.flatMap(q => q.ecken)]);
     for (; r < NEBEN; r = min(NEBEN, r * 1.4))
       if (!amRand(weiter(B, r), (x, y) => abs(nach(x, y, vor(x, y)) - vor(x, y)) > 1e-4)) break;
     W.kasten = weiter(B, r + 0.05);
     return W;
+  }
+  // two level places so near each other that no stair finds room between them: it stands on the lower one, straight before the wall of the upper, which is its topmost step. Where the
+  // lower one is too small the stair is cut into the upper: that one then counts as land as far as the stair needs it (auf changes). The same before the wall that holds the land
+  // above a place dug into the slope, when the way comes down over that land from near by → { frei, zu: [[s0, s1] …] here the way itself does nothing to the ground, schnitt: here it is cut into a place, eng }
+  const LANDUNG = 0.6; // so much of the lower place stays free before the last step
+  function davor(Q, auf, b, DS, vor) {
+    const frei = [],
+      zu = [],
+      schnitt = [],
+      n = Q.length,
+      L = []; // the way by what it lies on: [{ W, a, b }], W null: open land
+    let eng = false;
+    for (let i = 0; i < n; i++) {
+      const W = auf[i] || null;
+      if (L.length && L[L.length - 1].W === W) L[L.length - 1].b = i;
+      else L.push({ W, a: i, b: i });
+    }
+    const mitte = q => (q.a ? (q.b < n - 1 ? ((q.a + q.b) / 2) * DS : 1e9) : -1),
+      eben = q => !!q.W && q.W.art === 'eben';
+    for (let i = 0; i < L.length; i++) {
+      // A and what the way comes to next; between them open land, or nothing
+      const A = L[i],
+        B = !A.W || (L[i + 1] && !L[i + 1].W && L[i + 2]) ? L[i + (A.W ? 2 : 1)] : L[i + 1];
+      if (!B || (!A.W && i) || (!eben(A) && !eben(B))) continue;
+      const land = [A, B].find(q => !q.W), // the way begins or ends on open land
+        [ja, jb] = [A.W ? A.b : A.a, B.W ? B.a : B.b],
+        z = (q, j) => (q.W ? q.W.stand(...Q[j]) : vor(...Q[j])),
+        [zA, zB] = [z(A, ja), z(B, jb)],
+        H = abs(zA - zB),
+        l = (jb - ja) * DS;
+      if (H < 0.08 || H <= FORMENWEG.MASS.STEIL * l) continue;
+      const [O, T, jo, jt] = zA > zB ? [A, B, ja, jb] : [B, A, jb, ja],
+        r = [Q[jt][0] - Q[jo][0], Q[jt][1] - Q[jo][1]];
+      if (eben(T) && T.W.berg === 'mauer' && !(eben(O) && O.W.tal === 'mauer')) {
+        const q = treppe(T.W, T.W, Q[jt], r, b, 0, 0, vor);
+        if (q) {
+          const dick = (T.W.dick || 0.4) + 0.06,
+            dir = jo > jt ? 1 : -1;
+          let j = jt;
+          while (j !== jo && T.W.R.an(...Q[j + dir]) > -dick) j += dir;
+          frei.push(q);
+          zu.push(dir > 0 ? [mitte(T), (j + 0.5) * DS] : [(j - 0.5) * DS, mitte(T)]);
+          continue;
+        }
+      }
+      if (eben(T)) {
+        if (land) continue;
+        const q = treppe(O.W, T.W, Q[jo], r, b, H, l);
+        if (q) {
+          if (q.n) frei.push(q);
+          zu.push([mitte(A), mitte(B)]);
+          continue;
+        }
+      }
+      // … into the upper one, as long as something of it is left. The same where the way ends on open land before a stair from the place has come down to it
+      // (from place to place a hair steeper than linie() lets a way run down to the land: so it leads straight from one to the other)
+      const { STEIL } = FORMENWEG.MASS,
+        k = land ? ceil((H / STEIL - l) / DS) + 1 : floor((H / (1.01 * STEIL) - l) / DS),
+        da = O.b - O.a,
+        weit = min(k, da - 1),
+        dir = jo > jt ? 1 : -1;
+      if (!land && (!eben(O) || k * DS + 0.8 > da * DS)) eng = true;
+      if (!eben(O) || (land && k * DS + 0.8 > da * DS)) continue;
+      for (let m = 0; m < weit; m++) auf[jo + dir * m] = null;
+      schnitt.push([min(jo, jo + dir * (weit - 1)) * DS - 1e-6, max(jo, jo + dir * (weit - 1)) * DS + 1e-6, min(zA, zB)]); // prettier-ignore
+    }
+    return { frei, zu, schnitt, eng };
+  }
+  // the stair itself: straight before the edge of O where the way leaves it at p for T, as wide as the way. O === T: before the wall that holds the land (vor) above T
+  function treppe(O, T, p, r, b, H, l, vor) {
+    const innen = O === T,
+      wand = innen || O.tal === 'mauer',
+      dick = wand && !innen ? (O.dick || 0.4) + SAUM : 0,
+      hin = innen ? -1 : 1,
+      n = O.P.length,
+      S = [0];
+    for (let i = 0; i < n; i++) S.push(S[i] + hypot(O.P[(i + 1) % n][0] - O.P[i][0], O.P[(i + 1) % n][1] - O.P[i][1]));
+    const rund = S[n],
+      bei = s => {
+        const v = ((s % rund) + rund) % rund;
+        let i = 0;
+        while (i < n - 1 && S[i + 1] <= v) i++;
+        const [a, c] = [O.P[i], O.P[(i + 1) % n]],
+          t = (v - S[i]) / (S[i + 1] - S[i] || 1);
+        return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+      };
+    O.R.an(p[0], p[1]);
+    const s0 = S[O.R.i] + hypot(O.R.x - O.P[O.R.i][0], O.R.y - O.P[O.R.i][1]);
+    let gut = null;
+    // the piece of its edge nearest to the way that is straight enough and looks towards the lower place
+    for (let m = 0; m <= 10 && !gut; m++)
+      for (const v of m ? [m * 0.1, -m * 0.1] : [0]) {
+        const [a, c] = [bei(s0 + v - b / 2), bei(s0 + v + b / 2)],
+          w = hypot(c[0] - a[0], c[1] - a[1]),
+          u = [(hin * (c[1] - a[1])) / (w || 1), (-hin * (c[0] - a[0])) / (w || 1)];
+        if (w < 0.94 * b || u[0] * r[0] + u[1] * r[1] < 0) continue;
+        let [tief, weit] = [0, 0];
+        for (let e = -5; e <= 5; e++) {
+          const g = bei(s0 + v + (e * b) / 10),
+            d = (g[0] - a[0]) * u[0] + (g[1] - a[1]) * u[1];
+          tief = min(tief, d);
+          weit = max(weit, d);
+        }
+        if (weit - tief > 0.15) continue;
+        const x = (a[0] + c[0]) / 2 + u[0] * (dick + tief),
+          y = (a[1] + c[1]) / 2 + u[1] * (dick + tief),
+          im = s =>
+            [-0.45, 0, 0.45].every(e => T.R.an(x + u[0] * s - u[1] * e * b, y + u[1] * s + u[0] * e * b) > -0.02);
+        let an = 0;
+        while (an < l + 0.6 && !im(an)) an += 0.05;
+        if (!im(an)) continue;
+        let platz = an;
+        while (platz < 8 && im(platz + 0.05)) platz += 0.05;
+        const oben = innen ? vor(x - u[0] * (O.dick || 0.4), y - u[1] * (O.dick || 0.4)) - T.stand(x, y) : H,
+          e = oben > 0.08 ? FORMENWEG.davor(oben, platz - LANDUNG, wand) : null;
+        if (e && !gut) gut = { x, y, u, an, wand, e };
+      }
+    if (!gut) return null;
+    const { x, y, u, an, e } = gut,
+      fuss = T.stand(x + u[0] * (an + 0.02), y + u[1] * (an + 0.02)),
+      hb = b / 2 + LUFT,
+      lang = e.n * e.l,
+      quer = (px, py) => [(px - x) * u[0] + (py - y) * u[1], -(px - x) * u[1] + (py - y) * u[0]];
+    return {
+      x,
+      y,
+      u,
+      b,
+      n: e.n,
+      l: e.l,
+      z: fuss + e.n * e.h,
+      fuss,
+      ecken: [[-0.1, -hb], [lang, -hb], [lang, hb], [-0.1, hb]].map(([s, v]) => [x + u[0] * s - u[1] * v, y + u[1] * s + u[0] * v]), // prettier-ignore
+      durch(px, py) {
+        const [s, v] = quer(px, py);
+        return !innen && s > 0 && s < max(an + 0.1, lang) && abs(v) < hb;
+      },
+      // here one steps over the wall that holds the land: it ends flush with it
+      tritt(px, py) {
+        const [s, v] = quer(px, py);
+        return innen && abs(s) < 0.15 && abs(v) < b / 2 + 0.02;
+      },
+      // between the wall and the lower place the ground is that of the lower place, beside it a bank
+      grund(px, py, h) {
+        if (an < 0.03) return h;
+        const [s, v] = quer(px, py),
+          a = abs(v) - hb;
+        if (s < -0.02 || s > an + 0.02 || a > NEBEN) return h;
+        const d = max(0, a) / BANK;
+        return h > fuss ? min(h, fuss + d) : max(h, fuss - d);
+      },
+    };
   }
   function lauf(seite, p, zu) {
     let lang = 0;
@@ -561,9 +773,8 @@ export const FORMENREIN = (() => {
       const W = werke[i];
       if (!mauer(W)) return [];
       if (W.art === 'stufen')
-        return W.wangen((x, y) => (fest.length && imHaus(x, y, 0)) || wege.some(w => w !== W && w.R.an(x, y) > 0));
-      const vor = nach(i),
-        dick = W.dick || 0.4,
+        return W.wangen((x, y) => (fest.length && imHaus(x, y, 0)) || wege.some(w => w !== W && w.durch(x, y)));
+      const dick = W.dick || 0.4,
         n = W.P.length,
         Q = [];
       W.P.forEach((b, k) => {
@@ -581,7 +792,7 @@ export const FORMENREIN = (() => {
           Q.push([b[0] + ((c[0] - b[0]) * j) / z, b[1] + ((c[1] - b[1]) * j) / z, u[0], u[1]]);
       });
       // where a way with steps goes through the wall opens, to the centimetre
-      const auf = (x, y) => wege.some(w => w.R.an(x, y) > 0);
+      const auf = (x, y) => wege.some(w => w.durch(x, y));
       for (let k = Q.length - 1; wege.length && k >= 0; k--) {
         const [a, b] = [Q[k], Q[(k + 1) % Q.length]],
           innen = auf(a[0], a[1]);
@@ -597,11 +808,13 @@ export const FORMENREIN = (() => {
       }
       const S = Q.map(([x, y, u, v]) => {
         if (wege.length && auf(x, y)) return null;
+        // (what lies against it in the end: a place or the bank of a way that came later, too)
         const z = W.stand(x, y),
-          p = vor(x + u * dick, y + v * dick);
+          p = hoehe(x + u * dick, y + v * dick);
         if (fest.length && imHaus(x + (u * dick) / 2, y + (v * dick) / 2, 0)) return null;
         if (W.tal === 'mauer' && p < z - SPUR) return { seite: 'tal', p: [x, y, p, z] };
-        if (W.berg === 'mauer' && p > z + SPUR) return { seite: 'berg', p: [x, y, z, p + 0.05] };
+        if (W.berg === 'mauer' && p > z + SPUR)
+          return { seite: 'berg', p: [x, y, z, p + (wege.some(w => w.tritt(x, y)) ? 0 : 0.05)] };
         return null;
       });
       const N = S.length,

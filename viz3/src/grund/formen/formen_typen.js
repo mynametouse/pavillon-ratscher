@@ -5,14 +5,15 @@
 //   ERDE.typen, .klein               for gb_mehr.js
 //   ERDE.miss(chain, i, thing)       what work i of a chain (formen_rein.js) comes to: { ab, auf (m³), tief, hoch (m), m2, z (m over the land in the middle), wasser (m³), endlos,
 //                                    mauer: [{ seite, zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's own frame, heights from its own level;
-//                                    of steps in a way: laeufe: [[a, b, n, z, u, f] …] its flights (formen_weg.js), eng: too steep somewhere for an easy stair }
+//                                    of steps in a way: laeufe: [[a, b, n, z, u, f] …] its flights (formen_weg.js), frei: [[x, y, w, n, l, z, u] …] those before a wall: where they
+//                                    begin, the way they look (degrees), n steps l deep from the height z down to u, eng: too steep somewhere for an easy stair }
 //   ERDE.rein(erd)                   the same read from a plan: numbers only, or undefined
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBFLPLATZ } from '../../gbau/gb_flaeche_platz.js';
 import { FORMENMAUER } from './formen_mauer.js';
 import { FORMENSTUFEN } from './formen_stufen.js';
 export const ERDE = (() => {
-  const { max, round, abs } = Math,
+  const { max, round, abs, atan2, PI } = Math,
     r2 = v => round(v * 100) / 100 || 0,
     // small amounts to ten litres, large ones to a hundred
     rm = v => (abs(v) < 3 ? r2(v) : round(v * 10) / 10),
@@ -54,6 +55,12 @@ export const ERDE = (() => {
       e.z = r2(z - K.grund(it.x, it.y));
       if (W.art === 'stufen') {
         e.laeufe = W.laeufe.map(l => [r2(l.a), r2(l.b), l.n, r2(l.z - z), r2(l.u - z), round(l.f * 1000) / 1000]);
+        // (a stair that stands free before a wall: where it begins, which way it looks, in the thing's own frame)
+        if (W.frei.length)
+          e.frei = W.frei.map(q => {
+            const [a, b] = GBFORM.eigen(it, [[q.x, q.y], [q.x + q.u[0], q.y + q.u[1]]]); // prettier-ignore
+            return [r2(a[0]), r2(a[1]), rm((atan2(b[1] - a[1], b[0] - a[0]) * 180) / PI), q.n, round(q.l * 1000) / 1000, r2(q.z - z), r2(q.fuss - z)]; // prettier-ignore
+          });
         if (W.eng) e.eng = true;
       }
       e.mauer = K.mauern(i).map(M => ({
@@ -78,6 +85,10 @@ export const ERDE = (() => {
       r.laeufe = e.laeufe
         .filter(l => Array.isArray(l) && l.length === 6 && l.every(v => zahl(v, 400)) && l[2] >= 1 && l[2] % 1 === 0)
         .slice(0, 60);
+    if (Array.isArray(e.frei))
+      r.frei = e.frei
+        .filter(l => Array.isArray(l) && l.length === 7 && l.every(v => zahl(v, 400)) && l[3] >= 1 && l[3] % 1 === 0 && l[4] > 0)
+        .slice(0, 20); // prettier-ignore
     for (const M of Array.isArray(e.mauer) ? e.mauer.slice(0, 40) : []) {
       if (!M || (M.seite !== 'tal' && M.seite !== 'berg') || !Array.isArray(M.p)) continue;
       const p = M.p.filter(q => Array.isArray(q) && q.length === 4 && q.every(v => zahl(v, 200))).slice(0, 600);
