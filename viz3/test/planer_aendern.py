@@ -1,10 +1,10 @@
 # „Grundstück ändern“ (docs/planer/aendern.md): a garden that is planned in already goes onto the map once more. Its border, what stands there: put right; what was planned stays, and the plan
 # follows the trees. Every service is made up (planer_karte_muster.py: an invented village in Thuringia), nothing is asked on the net.
-#   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_aendern[:karte,neu,3d]       (3d needs the website's files in viz3/dist)
+#   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_aendern[:karte,neu,zweiter,3d]       (3d needs the website's files in viz3/dist)
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = lib.parts(['karte', 'neu', '3d'])
+port = sys.argv[1]; nur = lib.parts(['karte', 'neu', 'zweiter', '3d'])
 OUT = lib.out('planer_aendern'); ck = lib.Checks('planer_aendern'); errs = []
 HIER = f'http://localhost:{port}/planer/'
 def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
@@ -119,6 +119,31 @@ with lib.browser() as b:
         q = [q['was'] for q in p1['quellen'] if q['was'].startswith(('Grenze', 'Flurst'))]; ck('the border is named once among the sources', len(q) == 1, str(q))
         pg.click('#schritte button >> nth=1'); ruhe(pg); pg.click('.werkzeug button >> text=Neu anfangen'); pg.evaluate("PLANER.karte.zeige(11.0276, 50.9824, 18.8, { sofort: true })"); ruhe(pg); mitte(pg); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000)
         pg.get_by_role('button', name='Das ist mein Grundstück').click(); gesucht(pg); p2 = paket(pg); ck('another property: everything anew', p2['ort']['lat'] != p1['ort']['lat'] and not [d for d in p2['bestand'] if d.get('quelle') == 'hand'], str(p2['ort'])); ctx.close()
+
+    if 'zweiter' in nur:
+        # a second garden in the same browser: neither the name nor the border nor the town of the first one hangs on it. Berlin is 230 km from the village
+        ctx, pg, G = seite(b); name = lambda: pg.evaluate('PLANER.S.name'); BERLIN = '52,4752 13,4023'; dort = 'Math.abs(PLANER.karte.ort().lon - 13.4023) < .002'
+        # (the finds are not waited for: the name is there as soon as the third step is)
+        def weiter(): pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000)
+        heisst = lambda: pg.evaluate('PLANER.S.paket.name')
+        zu_sehen = lambda: pg.evaluate("(() => { const k = PLANER.grenze.kasten(), r = PLANER.karte.el.getBoundingClientRect(); if (!k) return null; const [x, y] = PLANER.karte.aufBild([(k[0] + k[2]) / 2, (k[1] + k[3]) / 2]); return x > 0 && y > 0 && x < r.width && y < r.height; })()")
+        neuer(pg); ck('nobody searched: the garden is called after the town it lies in', name() == 'Garten in Musterdorf', name())
+        pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.fill('.namen input', 'Omas Garten'); pg.click('#schritte button >> nth=1'); ruhe(pg); m = seitenpunkt(stand(pg)['P'], -1); zieh(pg, m, (m[0] - 2, m[1])); weiter(); ck('its border put right: the name somebody gave it stays', heisst() == name() == 'Omas Garten', f"{heisst()} / {name()}")
+        # not finished yet; another day another address is typed on the first page
+        pg.click('#schritte button >> nth=1'); pg.wait_for_timeout(700); pg.goto('about:blank'); pg.goto(HIER + 'neu.html#suche=' + BERLIN.replace(' ', '%20')); pg.wait_for_function('window.PLANER && ' + dort, timeout=20000); ruhe(pg); bild(pg, '10-woanders')
+        ck('an address far away: the old border is not in its way, and it is said', not stand(pg)['P'] and 'Neu angefangen, weil die alte Grenze weit weg liegt.' in sagt(pg), sagt(pg)[:300])
+        pg.click('.werkzeug button >> text=Rückgängig'); pg.wait_for_timeout(1500); ruhe(pg); ck('taken back, it is there again, and to be seen', len(stand(pg)['P']) > 3 and zu_sehen() is True, str(zu_sehen()))
+        pg.fill('input[name=q]', BERLIN); pg.keyboard.press('Enter'); pg.wait_for_function(dort, timeout=20000); ruhe(pg); mitte(pg); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); weiter(); ck('the new garden is not „Omas Garten“', name() == heisst() == 'Garten in Berlin', name())
+        # the map moved by hand, and a border drawn there
+        pg.click('#schritte button >> nth=1'); pg.evaluate("PLANER.karte.zeige(11.0276, 50.9836, 18.8, { sofort: true })"); ruhe(pg); pg.click('.wahl button >> text=Selbst zeichnen'); r = pg.evaluate('(() => { const r = PLANER.karte.el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()')
+        for dx, dy in ((-90, -80), (90, -80), (90, 80), (-90, 80), (-90, -80)): pg.mouse.click(r[0] + dx, r[1] + dy); pg.wait_for_timeout(420)
+        s = stand(pg); ck('drawn by hand far from the old border: begun anew', s['zu'] and len(s['P']) == 4 and zu_sehen() is True, json.dumps([s['zu'], len(s['P']), zu_sehen()])); weiter(); ck('… and called after its own town', name() == 'Garten in Musterdorf', name())
+        # into the garden; the browser's „Back“ leads to the same garden, to put something right; „Neuer Garten“ begins with nothing
+        pg.get_by_role('button', name='Passt so, in 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*'); i = pg.evaluate("new URLSearchParams(location.search).get('g')"); pg.go_back(); pg.wait_for_timeout(1500)
+        ck('„Back“ from the garden: what stands there can be put right', pg.url.endswith('neu.html?g=' + i) and 'Was hier steht' in sagt(pg), pg.url)
+        pg.goto(HIER); pg.goto(HIER + 'neu.html'); ruhe(pg); bild(pg, '11-neuer-garten'); ck('a new garden begins with the first question: no border, no name', pg.evaluate('PLANER.S.schritt') == 1 and not stand(pg)['P'] and not name(), json.dumps([pg.evaluate('PLANER.S.schritt'), len(stand(pg)['P']), name()]))
+        pg.fill('input[name=q]', BERLIN); pg.keyboard.press('Enter'); pg.wait_for_function(dort, timeout=20000); ruhe(pg); mitte(pg); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); weiter(); pg.get_by_role('button', name='Passt so, in 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*')
+        regal(pg); L = pg.evaluate('(async () => (await PROBE.ABLAGE.liste()).map(k => k.name).sort())()'); ck('two gardens, each with its own name', L == ['Garten in Berlin', 'Garten in Musterdorf'], json.dumps(L, ensure_ascii=False)); ctx.close()
 
     if '3d' in nur:
         # in the garden itself: from its menu onto the map and back again. What was planned stands where it stood, the same trees are felled, and what does not fit any more is said

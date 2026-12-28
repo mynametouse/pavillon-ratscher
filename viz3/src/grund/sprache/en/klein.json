@@ -1608,6 +1608,8 @@
 "Drei Punkte braucht die Grenze mindestens.": "The boundary needs at least three points.",
 "kante": "edge",
 "Klick schließt die Grenze": "Click to close the boundary",
+"Neu angefangen, weil die alte Grenze weit weg liegt.": "Started again because the old boundary is a long way off.",
+"Mit „Rückgängig“ kommt sie zurück.": "“Undo” brings it back.",
 "Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.": "Read off the official map image, to within about 20 cm.",
 "Nur eine Vermutung.": "Only a guess.",
 "Amtliche Grenze.": "Official boundary.",

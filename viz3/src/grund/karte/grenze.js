@@ -6,6 +6,7 @@
 //   G.hoer(fn) → weg()    the state changed    G.zurueck() .vor() .leere() .loesche() (the chosen point) .schliesse()    G.setze(stand)    G.kasten() → [w, s, o, n] | null
 //   G.nimm(lon, lat) as if clicked there    G.nimmWeg(i) parcel i of S goes
 //   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer      G.holeUm(lon, lat) asks for the parcels there already
+//   G.abstand([lon, lat]) → metres from the border to a place, 0: in it, or there is none yet    G.woanders() begins anew because the person has gone on to another place, and says so
 //   GRENZE.herkunft(stand) → 'amtlich' as the land register has it · 'abgelesen' off the official picture · 'geaendert' official, then moved by hand · 'gezeichnet' by hand
 //   GRENZE.abweichung(stand) → by how many m² the area entered officially is larger than the one of the map, 0 when they agree or nobody knows
 //   GRENZE.worte(stand) → { art, titel, saetze: [sentence …], achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
@@ -177,16 +178,19 @@ export const GRENZE = (() => {
       if (!v || v.teile.some(Boolean)) return G.sag(T('Ohne dieses Flurstück hängt der Rest nicht mehr zusammen.'));
       setz({ o: s.o, P: v.ring, zu: true, S: rest, hand: false, loecher: v.loecher.length });
     }
-    // more than 300 m between the border and this ring?
-    function weitWeg(ring) {
-      const a = kastenGrad(),
-        x = ring.map(p => p[0]),
+    // more than 300 m between the border and this ring? Then it is another property
+    const weitWeg = ring => abstand(ring) > 300;
+    // how many metres there are between the border and what lies elsewhere; none yet: 0
+    function abstand(ring) {
+      const a = kastenGrad();
+      if (!a) return 0;
+      const x = ring.map(p => p[0]),
         y = ring.map(p => p[1]),
         fy = 111200,
         fx = fy * Math.cos((a[1] * Math.PI) / 180),
         dx = Math.max(Math.min(...x) - a[2], a[0] - Math.max(...x), 0) * fx,
         dy = Math.max(Math.min(...y) - a[3], a[1] - Math.max(...y), 0) * fy;
-      return Math.hypot(dx, dy) > 300;
+      return Math.hypot(dx, dy);
     }
     let wartetAuf = null; // { da: () → it has come and is taken, nichts: () → what to say when nothing comes, bis }
     const pruefe = () => {
@@ -694,7 +698,9 @@ export const GRENZE = (() => {
         if (an !== true) return;
         const s = S();
         if (art === 'zeichnen') {
-          if (!s.zu) setzPunkt(p, e);
+          // (drawn somewhere else: the border that lies far away is in nobody's way)
+          if (s.zu && weitWeg([lonlat])) G.woanders();
+          if (!S().zu) setzPunkt(p, e);
         } else if (!was(p)) klickFlur(lonlat, karte.ort().zoom);
       }),
       karte.hoer('ruht', flurZeigen),
@@ -728,6 +734,13 @@ export const GRENZE = (() => {
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);
+      },
+      // [lon, lat] → metres from the border, 0: in it, or there is none yet
+      abstand: ll => abstand([ll]),
+      // the person has gone on to another place: begin anew, „undo“ brings the old border back
+      woanders() {
+        G.leere();
+        G.sag(T('Neu angefangen, weil die alte Grenze weit weg liegt. Mit „Rückgängig“ kommt sie zurück.'));
       },
       setze({ o, P, zu = true, S: teile = [], hand = true, art: a }) {
         if (a) art = a;

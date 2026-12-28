@@ -65,6 +65,14 @@ Straßen, Wege und Gewässer (`tntxt`) werden nie vorgewählt, auch nichts, was 
 
 **Fallen bei Adressen:** „79/81“ sind zwei Häuser, „12/1“ ist eines (BW). „Marktplatz (Stgt)“: Städte mit zwei gleichen Straßen schreiben den Bezirk dahinter. MV und NW kürzen „str.“. OpenStreetMap schreibt „79-81“, das Amt zwei Punkte. Umbenannte Plätze findet die Suche unter dem alten Namen und nennt den neuen.
 
+### Was zwischen zwei Besuchen bleibt, und wie ein Garten heißt
+
+Ein angefangener Garten wartet im Browser (`pav-karte-v1`: Grenze, Name, Ort, Kartenausschnitt). Liegt er im Regal, bleibt davon nur sein Name dort (`fertig`): Der nächste neue Garten beginnt leer, und „Zurück“ im Browser führt aus dem 3D-Garten zu „Grundstück ändern“ desselben Gartens.
+
+- **Der Name gehört zur Grenze** (`S.bei`, ihre Mitte), nicht zum Browser. Liegt die neue Grenze weder darin noch daneben, gibt es einen neuen Vorschlag.
+- **Der Ort im Namen** kommt aus der Suche, solange die Grenze keine 400 m vom gefundenen Haus liegt (`S.ortBei`). Sonst, auch wenn nur ein Dorf gesucht oder die Karte von Hand verschoben wurde, wird Nominatim nach dem Ort gefragt, auf 100 m gerundet und höchstens 1,5 s lang. Ohne Antwort heißt er „Mein Garten“.
+- **Eine alte Grenze liegt nicht im Weg:** Führt die Suche mehr als 300 m weit weg (bei einem Dorf oder einer Stadt mehr als 5 km), beginnt eine neue, ebenso beim Klick auf ein fernes Flurstück und beim Zeichnen woanders. Die Tafel sagt es, „Rückgängig“ holt die alte zurück und zeigt sie.
+
 ### Was nicht gespeichert wird
 
 Adresstext, Nutzung und Buchungskennzeichen der Flurstücke werden nur im Speicher der Seite verglichen. Sie kommen nicht in die gemerkte Grenze, nicht ins Paket, in keinen Link und kein Protokoll; gemerkt werden Nummer, Gemarkung und Fläche. Das Buchungskennzeichen nennt niemanden, es sagt nur „gleicher Eintrag“. Dienste mit Eigentümerdaten werden nie gefragt (SH und ST bieten welche an).
