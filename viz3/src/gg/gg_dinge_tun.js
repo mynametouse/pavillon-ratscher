@@ -110,6 +110,11 @@ export const GGTUN = (() => {
           if (Math.random() < 0.45) ton([e[12], -e[14]], Math.floor(Math.random() * 6), 0.4);
         }
         was = true;
+      } else if (q.teil === 'wiegt') {
+        // a bench that hangs from its frame: the wind rocks it a little
+        if (d > 12) continue;
+        m.rotation.x = (0.006 + 0.03 * w) * Math.sin(uhr * 2.3 + q.s) * (0.65 + 0.35 * Math.sin(uhr * 0.29 + q.s));
+        was = true;
       } else if (q.teil === 'schwengel') {
         const z = P > 0 ? Math.sin((3.4 - P) * 5.6) : 0,
           soll = P > 0 ? -0.36 + 0.36 * z : 0;

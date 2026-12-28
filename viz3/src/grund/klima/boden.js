@@ -41,7 +41,7 @@ export const BODEN = (() => {
   };
   // the main groups of the German soil survey (KA5), a little simplified
   function ausKorn({ sand, schluff, ton }) {
-    if (ton >= 35) return { art: 'ton', fein: ton >= 45 ? T('Ton') : T('lehmiger Ton') };
+    if (ton >= 35) return { art: 'ton', fein: ton >= 45 ? T('schwerer Ton') : T('lehmiger Ton') };
     if (schluff >= 62 && ton < 28) return { art: 'schluff', fein: ton >= 12 ? T('lehmiger Schluff') : sand >= 20 ? T('sandiger Schluff') : T('Schluff') }; // prettier-ignore
     if (sand >= 62 && ton < 17) return { art: 'sand', fein: sand >= 82 ? T('Sand') : T('lehmiger Sand') };
     return { art: 'lehm', fein: ton >= 28 ? T('toniger Lehm') : sand >= 42 ? T('sandiger Lehm') : schluff >= 55 ? T('schluffiger Lehm') : T('Lehm') }; // prettier-ignore

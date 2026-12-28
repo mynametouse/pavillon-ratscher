@@ -181,3 +181,11 @@ test('a link made by somebody who means harm: only words, no keys, no other gard
     assert.ok(r.fehler.length > 0);
   }
 });
+
+test('doors somebody has set go along in the link', () => {
+  const p = bsp('hang'),
+    h = p.bestand.find(d => d.typ === 'haus');
+  h.tueren = [{ x: 1.2, y: -3.5, art: 'terrasse' }, { x: 4, y: 2, art: 'haustuer' }]; // prettier-ignore
+  const q = hin(p).paket;
+  assert.deepEqual(q.bestand.find(d => d.typ === 'haus').tueren.map(t => [t.x, t.y, t.art]), h.tueren.map(t => [t.x, t.y, t.art])); // prettier-ignore
+});

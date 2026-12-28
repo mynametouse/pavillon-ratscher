@@ -462,6 +462,9 @@ vs/vs_strom_jetzt.js         # natur-strom what flows at this moment: volts and 
 vs/vs_waerme_ort.js          # natur-waerme a stove takes the floor's and the roof's height, the chimney's mouth from the building it stands in – pure (VSWORT)
 gbau/gb_kauf.js             # v25-praxis what the steps of a building ask for beside the list: prices, weights, what one has, trips with the trailer – pure, imports nothing (GBKAUF)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
+gbau/gb_einkauf.js          # planer-pruefer the same list as one orders it: every stuff once, by the shop that has it, perennials by kind – pure (GBEINKAUF)
+gbau/gb_blatt.js            # planer-pruefer a page to print: A4, heading, tables, the button – pure, imports nothing (GBBLATT)
+gbau/gb_massblatt.js        # planer-pruefer the plan with measures on one sheet, to a scale; one number for what is alike – pure, imports nothing (GBMASS)
 vs/vs_stufen.js              # natur-versorgung the ladder of steps, what stands, what a step brings, its price – pure (VSSTUFEN)
 gbau/gb_trupp.js            # natur-trupp how many build: what goes on at the same time, tricks for one alone, hours and days – pure (GBTRUPP)
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
@@ -629,6 +632,9 @@ gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where 
 gg/gg_dinge_innen_bild.js   # natur-innen their painted cloths and pictures, dyed twins of the photo materials (INNENBILD, INNENMAT)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
 gg/gg_szenen_dinge.js       # natur-szenen the things the corners need that nobody else has: tent, beehives, herb spiral, telescope, guitar, garden bench … – pure (GGSZDINGE)
+gg/gg_alltag_spiel.js       # everyday things, the models one plays on: trampoline, slide, tower, playhouse, pools, goal, table tennis … – pure
+gg/gg_alltag_haus.js        # everyday things, the models about a house: beach chair, garden swing, lounge, shade sail, gas grill, dryer, bins, bicycles … – pure
+gg/gg_alltag_dinge.js       # everyday things (GGALDINGE): their names, sizes, prices, words – they join GGDATEN and with it the shelf of both gardens – pure
 gbau/gb_szenen_daten.js     # natur-szenen the recipes of the ready-made corners: fire place, reading corner, lantern path … – pure, imports nothing (GBSZDATEN)
 gbau/gb_szenen.js           # natur-szenen … laid out, nothing in anything, fitted into the garden, turned to view, sun or brook, the best places, price and work – pure (GBSZENEN)
 gbau/gb_vor_daten.js        # v43-vor Claude's proposals for garden and workshop as recipes: the garage at the workshop, its slab, the meadow, seats, light, colours – pure (GBVORDAT)

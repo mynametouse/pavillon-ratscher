@@ -32,6 +32,8 @@ export const GGWOCHE = (() => {
       def: null,
       check: v => v === null || (!!v && typeof v === 'object' && v.v === 1),
     });
+  // is there timber from one's own saw at all? (SITE.eigenHolz === false: a garden without – every beam stands on the shopping list then)
+  const SAEGE = !(window.SITE && window.SITE.eigenHolz === false);
   const U = {
     auf: false,
     el: null,
@@ -40,7 +42,7 @@ export const GGWOCHE = (() => {
     was: [], // the keys of what is built, the most important first
     ab: {}, // key → { i (index of the step), rest, vorab, bereit }
     bis: 0, // the last day that stands in the diary (days since 1970): what comes begins after it
-    eigen: true, // timber from one's own saw
+    eigen: SAEGE, // timber from one's own saw
     falt: { klaeren: true, kaufen: false },
     H: null, // the hours of the forecast
     wx: '', // '' | 'laedt' | 'da' | 'aus' | 'fern'
@@ -138,7 +140,7 @@ export const GGWOCHE = (() => {
     const v = SAVE.get(KEY);
     if (!v) return;
     U.was = Array.isArray(v.was) ? v.was.filter(k => typeof k === 'string').slice(0, 5) : [];
-    U.eigen = v.eigen !== false;
+    U.eigen = SAEGE && v.eigen !== false;
     U.bis = Number.isInteger(v.bis) ? v.bis : 0;
     for (const [k, a] of Object.entries(v.ab || {})) if (a && Number.isInteger(a.i) && a.i >= 0) U.ab[k] = a;
   }
@@ -275,7 +277,7 @@ export const GGWOCHE = (() => {
         BL.kaesten(D).map(falt).join('') +
         `<p class="gg-fein">${esc(wxText(D))}</p>`
       );
-    h += `<div class="gg-wo-wer">${GGSCHUI.koepfe(D.n, GGSCHREIN.trupp(6, 0))}<button type="button" class="gg-chip sm" data-wo="eigen" aria-pressed="${U.eigen}" title="Balken und Bretter kommen von der eigenen Säge und stehen nicht auf der Einkaufsliste">Eigenes Holz</button></div>`;
+    h += `<div class="gg-wo-wer">${GGSCHUI.koepfe(D.n, GGSCHREIN.trupp(6, 0))}${SAEGE ? `<button type="button" class="gg-chip sm" data-wo="eigen" aria-pressed="${U.eigen}" title="Balken und Bretter kommen von der eigenen Säge und stehen nicht auf der Einkaufsliste">Eigenes Holz</button>` : ''}</div>`;
     h += wasHtml(D);
     if (D.fertigSchon)
       h += `<p class="gg-wo-ziel">Alles fertig.<small>Bis zu diesem Wochenende ist getan, was ausgewählt ist.</small></p>`;

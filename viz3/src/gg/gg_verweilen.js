@@ -39,6 +39,7 @@ import { GGVREIN } from './gg_verweilen_rein.js';
 import { GGVTASTEN } from './gg_verweilen_tasten.js';
 import { GGVTON } from './gg_verweilen_ton.js';
 import { GGMATTE } from './gg_verweilen_matte.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGVERWEILEN = (() => {
   const VR = GGVREIN,
     FOV = 70,
@@ -471,7 +472,8 @@ export const GGVERWEILEN = (() => {
       requestAnimationFrame(() => el.bar.classList.add('da'));
       wach();
       // what no button says – once a visit
-      if (R.n.ruhe === 1) sage('Maus ziehen: umsehen. Mausrad: näher heran.', 4600);
+      if (R.n.ruhe === 1)
+        sage(GGFINGER.an() ? 'Wischen: umsehen.' : 'Maus ziehen: umsehen. Mausrad: näher heran.', 4600);
     } else el.bar.classList.remove('da');
   }
   function ende() {

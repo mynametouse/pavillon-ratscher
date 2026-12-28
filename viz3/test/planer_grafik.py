@@ -3,7 +3,7 @@
 import sys, os
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HIER, os.path.join(HIER, '..', '..', 'tools', 'planer')]
 import lib, glsl
-port = int(sys.argv[1]); TEILE = sys.argv[2:] or ['programme', 'notfall', 'sperre']; ck = lib.Checks('planer_grafik'); errs = []
+port = int(sys.argv[1]); TEILE = [t for a in sys.argv[2:] for t in a.split(',')] or ['programme', 'notfall', 'sperre']; ck = lib.Checks('planer_grafik'); errs = []
 ORT = f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel'
 
 def programme(b):

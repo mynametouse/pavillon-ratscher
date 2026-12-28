@@ -10,6 +10,7 @@
 //     wege          [{ linie, breite, weiter }]: ways of the draft, which open the lines of the property as well (grund/welt/durchgang.js); neu(id, thing) asks again
 //   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, stuecke(line thing) → [line …], weg() }
 //   userData of a thing: { id, typ, … }; of a house also { fuss: the height its own heights count from, tueren: [{ x, y, z, az: heading outwards, breite, art }], geschaetzt }
+//   … and lichter: where light falls out in the evening (bau_haus.js); the surroundings have the lichter of all their houses
 // The property stands in three's axes as everywhere in the planner: x east, y up, z south – a point (x, y, z) of the packet is (x, z, −y).
 import { GRUND } from '../grund_schema.js';
 import { BAULOOK } from './bau_look.js';
@@ -113,6 +114,7 @@ export const BAUSCHICHT = (() => {
       if (o.teil !== 'bestand' && paket.umgebung) {
         const U = paket.umgebung,
           N = BAUNETZ.neu(),
+          lichter = [],
           h = { ...H, fein: false, fern: true };
         for (const [k, typ] of [
           ['flaechen', 'flaeche'],
@@ -126,8 +128,10 @@ export const BAUSCHICHT = (() => {
           const d = typ ? { ...d0, typ } : d0,
             M = will(d.typ) ? netz(d, h) : null;
           if (M) N.dazu(M);
+          if (M && M.daten && M.daten.lichter) lichter.push(...M.daten.lichter);
         }
         umgebung = gruppeAus(THREE, S, N, 'umgebung');
+        umgebung.userData.lichter = lichter;
         const B = baeume && will('baum') && baeume.viele(U.baeume || []);
         if (B) umgebung.add(B);
         gruppe.add(umgebung);

@@ -240,7 +240,7 @@ export const GGD_LICHT = {
       passt: [L, G, U, D],
       daemmer: true,
       nutzen: [{ art: 'licht', at: [0, 0, 0], farbe: ARBEIT, weite: 6, staerke: 2.6 }],
-      such: 'Werkstatt Röhre Neonröhre Arbeitslicht Halle Garage Deckenleuchte Feuchtraumleuchte',
+      such: 'Werkstatt Röhre Neonröhre Arbeitslicht Halle Deckenleuchte Feuchtraumleuchte',
       preis: 25,
     },
     {

@@ -168,12 +168,14 @@ export const GGTBBLICK = (() => {
 
   // ---------------- the stage: where the photo lies ----------------
   const RAND = { finden: { l: 316, t: 58, b: 74 }, vergleich: { l: 0, t: 58, b: 144 } };
+  // (a phone: the panel lies beneath the picture, as tall as shell/css/gg_tagebuch.css makes it there)
+  const eng = H => (S.art === 'finden' ? { l: 0, t: 54, b: Math.round(H * 0.46) + 44 } : { l: 0, t: 124, b: 158 });
   function lege() {
     if (!S.an) return;
     const W = Math.max(320, stage.clientWidth),
       H = Math.max(240, stage.clientHeight),
-      R = RAND[S.art] || RAND.vergleich,
-      pad = 16,
+      R = (S.schmal = W < 700) ? eng(H) : RAND[S.art] || RAND.vergleich,
+      pad = S.schmal ? 8 : 16,
       fw = W - R.l - 2 * pad,
       fh = H - R.t - R.b - pad,
       h = Math.max(80, Math.min(fh, fw / S.a)),
@@ -989,7 +991,12 @@ export const GGTBBLICK = (() => {
       wort(
         `<b>Dieselbe Stelle ${S.vorlage ? 'im früheren Foto' : 'im Modell'}</b> anklicken <span class="gg-key">Esc</span>`
       );
-    else if (!n && !S.platz) wort('Zuerst links im Plan: <b>Wo hast du gestanden?</b>');
+    else if (!n && !S.platz)
+      wort(
+        S.schmal
+          ? 'Zuerst unten im Plan: <b>Wo hast du gestanden?</b>'
+          : 'Zuerst links im Plan: <b>Wo hast du gestanden?</b>'
+      );
     else if (!n)
       wort(`Eine feste Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b> anklicken, zum Beispiel eine Hausecke`);
     else if (n === 1)

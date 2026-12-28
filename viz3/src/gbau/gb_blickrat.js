@@ -7,6 +7,8 @@
 //   GBBLICKRAT.wohin(ziel)    „auf den Teich“ …        .wer(ziel)  „der Teich“ …
 //   W: { neigh: [outline], bauten: [{ key, foot }], baeume: [{ x, y, r, art }], ziele: [{ art, P } | { art, x, y, r }], hecken: [outline], bach: [[x, y] …] }
 // Used by gg/gg_blick.js in the properties of a bench or a lounger; computed for the one that is chosen, never for all.
+// (planer-pruefer: what stands „am Bach“ in the words only where a brook runs – SITE.amBach, grund/grund_ort.js; a garden that does not say has one)
+const BACH = typeof window === 'undefined' || !window.SITE || window.SITE.amBach !== false;
 export const GBBLICKRAT = (() => {
   const RAD = Math.PI / 180,
     STRAHL = [
@@ -29,7 +31,7 @@ export const GBBLICKRAT = (() => {
       apple: [2.8, 'auf den alten Apfelbaum', 'der alte Apfelbaum'],
       cherry: [2.8, 'auf den alten Kirschbaum', 'der alte Kirschbaum'],
       alder: [2.4, 'auf die große Erle', 'die große Erle'],
-      willow: [2.6, 'auf die Weide am Bach', 'die Weide am Bach'],
+      willow: BACH ? [2.6, 'auf die Weide am Bach', 'die Weide am Bach'] : [2.6, 'auf die Weide', 'die Weide'],
       gehoelz: [2.2, 'in Büsche und Bäume', 'Büsche und Bäume'],
       wiese: [2, 'in die Wiese', 'die Wiese'],
       weite: [1.6, 'in die Weite', 'der weite Blick'],

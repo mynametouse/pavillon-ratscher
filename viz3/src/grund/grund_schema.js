@@ -38,6 +38,8 @@ export const GRUND = (() => {
         dach: d => DACH.includes(d),
         az: mass(0, 360),
         flaechen: F => Array.isArray(F) && F.every(f => linie(3)(f) && f.every(p => zahl(p[2]))),
+        // (doors somebody has set: { x, y, art: 'haustuer' | 'terrasse' | 'neben' | 'tor', b, h }, on the wall next to them)
+        tueren: T => Array.isArray(T) && T.length <= 20 && T.every(t => t && zahl(t.x) && zahl(t.y)),
       },
     },
     baum: { muss: { x: zahl, y: zahl, krone: mass(0.2, 45) }, darf: { hoehe: mass(0.3, 70) } },
