@@ -49,7 +49,9 @@ export const ALLES = (() => {
           id: 'aendern',
           name: T('Grundstück später ändern'),
           satz: T('Grenze falsch, Baum gefällt, Haus fertig? Auf der Karte berichtigen. Dein Entwurf bleibt.'),
-          weg: T('Startseite, die drei Punkte auf deinem Garten, „Grundstück ändern“, oder im Garten das Menü oben links'),
+          weg: T(
+            'Startseite, die drei Punkte auf deinem Garten, „Grundstück ändern“, oder im Garten das Menü oben links'
+          ),
           fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
           seite: './',
         },

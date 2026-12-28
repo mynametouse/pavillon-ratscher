@@ -574,12 +574,14 @@ karte.hoer('klick', ({ lonlat }) => zwei && (zwei.wo = lonlat));
 karte.hoer('ruht', w => {
   umrisse();
   // near enough to see a single property: the second question. Far away again without a border: back to the first
-  if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
+  if (AENDERE) neuZwei();
+  else if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
   else if (S.schritt === 2 && w.zoom < 13 && !grenze.stand().P.length) zeig(1);
   else neuZwei();
   merke();
 });
 addEventListener('hashchange', () => {
+  if (AENDERE) return;
   vonVorn();
   const h = ausHash();
   if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));

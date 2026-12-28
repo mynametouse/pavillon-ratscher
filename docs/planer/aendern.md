@@ -2,7 +2,7 @@
 
 Wer schon geplant hat und merkt, dass die Grenze nicht stimmt, ein Baum fehlt oder das neue Haus jetzt steht, öffnet die Karte noch einmal. Alles Geplante bleibt an seinem Platz (28.12.2026).
 
-**Wo:** „Meine Gärten“, die drei Punkte einer Karte, „Grundstück ändern“, oder im 3D-Garten das Menü. Beides führt nach `neu.html?g=<id>`. Erfundene Grundstücke (die Beispiele) liegen auf keiner Karte, dort fehlt der Eintrag (`GRUND.erfunden`).
+**Wo:** „Meine Gärten“, die drei Punkte einer Karte, „Grundstück ändern“; im 3D-Garten das Menü oder links das Regal „Bestand“ (`SITE.aendern`). Alles führt nach `neu.html?g=<id>`. Erfundene Grundstücke (die Beispiele) liegen auf keiner Karte, dort fehlt der Eintrag (`GRUND.erfunden`).
 
 ## Ablauf (`viz3/planer/start.js`, `S.alt`)
 

@@ -102,7 +102,7 @@ Voller Speicher, gesperrter Speicher, derselbe Garten in zwei Fenstern, neu gela
 
 **Drucken im Maßstab, Falle:** Ist irgendetwas breiter als das Blatt, verkleinert Chrome das ganze Dokument, und aus 1 : 400 wird still 1 : 440. `planer_pruefer` misst nach.
 
-**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`, `titel`, `bauamt`, `heute` (was außer Häusern und Bäumen schon da ist). Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
+**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`, `titel`, `bauamt`, `heute` (was außer Häusern und Bäumen schon da ist), `aendern` (die Adresse der Karte, auf der Grenze und Haus zu berichtigen sind, aus `laden.js`). Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
 **Idee für später:** `SITE.bach` (Achse, Breite, Tiefe, wie `BAUBETT` sie kennt), damit Bank, Steg und Wasserstelle am eigenen Bach des Pakets ihr Ufer finden.
 
 ## Was sich dadurch in Falkos Garten ändert (F3, F4)
