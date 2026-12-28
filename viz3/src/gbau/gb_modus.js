@@ -1888,7 +1888,7 @@ export const GBAU = (() => {
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
-    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details></li>`; // (echt-bauen: gb_platz.js)
+    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details>${GBREGELN.mehr(w)}</li>`; // (echt-bauen: gb_platz.js)
   function render(keepInput) {
     if (!U.el) return;
     const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');

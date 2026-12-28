@@ -155,7 +155,7 @@ paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', an
 
 ## Bebauungsplan: gilt einer, und wo steht er?
 
-Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird. In Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern und Nordrhein-Westfalen.
+Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird, mit Link zum Plan (`link` am Hinweis, `GBREGELN.mehr`). In Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern und Nordrhein-Westfalen.
 
 | Datei | Was |
 |---|---|
