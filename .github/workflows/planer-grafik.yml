@@ -56,4 +56,4 @@ jobs:
       - run: pip install -q playwright==1.63.0
       - run: python tools/planer/grafikpruefung/live.py "https://mynametouse.github.io/pavillon-ratscher/planer/garten.html?${{ matrix.garten }}&novoegel"
         env:
-          PROGRAMM: garten-1a28fbdf.js
+          PROGRAMM: garten-f018f86f.js
