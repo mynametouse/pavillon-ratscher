@@ -1,0 +1,147 @@
+// ===================== planer: from what somebody brings to a corner in their garden (IDWERK) =====================
+// The steps between the window (ideen.js) and the pure parts: a picture is fetched, looked at, its words read → an idea; what of it is on becomes a recipe the ready-made corners
+// understand (id_ecke.js → gbau/gb_szenen.js) → it lies in the hand, is set, is set anew when somebody changes their mind.
+//   IDWERK.neu(art, { url, adr, titel … })     an idea with nothing in it yet      IDWERK.lauf(I): what is known of it only while the page is open { bild, blick, P, Z, … }
+//   await IDWERK.lade(I, blob?)                its picture: a file, or its address      → true / false
+//   await IDWERK.schau(I, { text, brett })     looks at it; I.b, I.farben, I.stil are filled
+//   IDWERK.marken(I)  IDWERK.name(I)           the chips, what it is called
+//   IDWERK.ecke(I)                             → the recipe, handed to GBSZENEN             IDWERK.hin(I): in the hand, at its best place       IDWERK.neuGelegt(I): after a change
+import { GPLAN } from '../../gplan/gplan.js';
+import { GBSZENEN } from '../../gbau/gb_szenen.js';
+import { GGSZENEN } from '../../gg/gg_szenen.js';
+import { STANDORT } from '../klima/standort.js';
+import { T } from '../grund_text.js';
+import { IDWORTE } from './id_worte.js';
+import { IDTEXT } from './id_text.js';
+import { IDFARBE } from './id_farbe.js';
+import { IDPFLANZEN } from './id_pflanzen.js';
+import { IDECKE } from './id_ecke.js';
+import { IDSICHT } from './id_sicht.js';
+import { IDBILD } from './id_bild.js';
+import { IDAUGE } from './id_auge.js';
+import { IDLAGER } from './id_lager.js';
+export const IDWERK = (() => {
+  const LAUF = new Map();
+  const lauf = I => LAUF.get(I.id) || LAUF.set(I.id, { v: 0 }).get(I.id);
+  const neu = (art, q = {}) => ({
+    id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    art, // 'eigen' (a file, a screenshot) | 'netz' (the address of a picture) | 'worte' (described) | 'brett' (what a whole board has in common)
+    url: '', // the page it comes from
+    adr: '', // where its picture lies
+    titel: '',
+    b: {},
+    farben: [],
+    stil: '',
+    wille: {},
+    ton: true, // wood and cloth in the colours of the picture
+    zeit: Date.now(),
+    ...q,
+  });
+  async function lade(I, datei) {
+    const R = lauf(I);
+    if (R.bild && !datei) return true;
+    if (datei) R.bild = await IDBILD.datei(datei);
+    if (!R.bild && I.adr) R.bild = await IDBILD.netz(I.adr);
+    if (!R.bild && I.art === 'eigen') R.bild = await IDBILD.datei(await IDLAGER.bild(I.id));
+    return !!R.bild;
+  }
+  const rund = v => Math.round(v * 100) / 100;
+  async function schau(I, { text = '', brett = '', eng = false } = {}) {
+    const R = lauf(I),
+      les = R.bild && R.bild.lesbar;
+    if (les) {
+      const k = IDBILD.klein(R.bild.c, 224);
+      R.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 8 });
+      I.farben = R.P.map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
+      R.blick = await IDAUGE.schau(R.bild.c, { eng });
+    }
+    const s = IDSICHT.zusammen({
+      worte: IDTEXT.finde(text),
+      brett: brett ? IDTEXT.finde(brett) : null,
+      blick: R.blick ? R.blick.w : null,
+    });
+    // (a colour somebody names counts where the picture could not be read)
+    if (!les) I.farben = IDTEXT.farben(text).map(n => ({ hex: IDFARBE.hex(IDFARBE.BLUETEN[n] || [0.8, 0, 0]), teil: 0.1, art: n === 'weiss' ? 'weiss' : 'bunt', name: n })); // prettier-ignore
+    I.b = Object.fromEntries(
+      Object.entries(s.b)
+        .filter(([, v]) => v >= 0.1)
+        .map(([k, v]) => [k, rund(v)])
+    );
+    I.stil = s.stil;
+    R.kein = s.garten < 0.5 ? s.statt : '';
+    return I;
+  }
+  const marken = I => IDSICHT.marken(I.b, I.wille);
+  const wahl = I => IDSICHT.wahl(marken(I), I.b, I.stil);
+  const name = I => I.name || IDECKE.name(wahl(I));
+  function ecke(I) {
+    const R = lauf(I),
+      W = wahl(I),
+      P = I.farben.map(f => ({ ...f, lab: IDFARBE.vonHex(f.hex) })),
+      db = GPLAN.data && GPLAN.data.db,
+      pflanzen = db
+        ? IDPFLANZEN.waehle({
+            b: W,
+            bunt: P.filter(f => f.art === 'bunt' || (f.art === 'weiss' && f.teil < 0.3)),
+            stil: I.stil,
+            arten: db.list,
+            urteil: p => STANDORT.urteil(p),
+            n: 6,
+          })
+        : [],
+      holz = I.ton ? IDFARBE.holz(P) : null,
+      stoff = I.ton ? IDFARBE.stoff(P) : null;
+    const s = JSON.stringify([W, I.stil, I.ton, I.eigen, pflanzen.map(p => p.id)]);
+    if (R.Z && R.s === s) return R.Z;
+    R.s = s;
+    R.pflanzen = pflanzen;
+    R.Z = IDECKE.rezept({
+      id: `idee-${I.id}-${++R.v}`,
+      name: I.name || '',
+      b: W,
+      farbe: (holz && holz.farbe) || '',
+      ts: stoff ? stoff.hex.slice(1) : '',
+      th: holz ? holz.hex.slice(1) : '',
+      pflanzen,
+      eigen: I.eigen || [],
+    });
+    return GBSZENEN.dazu(R.Z);
+  }
+  // the idea whose corner is in the hand or was set last, unchanged since
+  const vonEcke = id => (/^idee-(i[a-z0-9]+)-\d+$/.exec(id || '') || [])[1] || '';
+  const inHand = () => (GGSZENEN.faengt() ? vonEcke(GGSZENEN.S.id) : ''),
+    steht = () => (!GGSZENEN.faengt() && GGSZENEN.frisch() ? vonEcke(GGSZENEN.S.letzte.id) : '');
+  function hin(I) {
+    const Z = ecke(I);
+    if (inHand() !== I.id) GGSZENEN.waehle(Z.id);
+    GGSZENEN.dorthin();
+    return GGSZENEN.S.ziel;
+  }
+  // what was in the hand or stands since a moment ago follows what somebody switches on or off
+  function neuGelegt(I) {
+    if (inHand() !== I.id && steht() !== I.id) return false;
+    const war = lauf(I).Z,
+      Z = ecke(I);
+    if (war !== Z) GGSZENEN.anders(Z.id);
+    return true;
+  }
+  // ---- a single thing of it: what stands for this concept, as the library would hand it out ----
+  function einzeln(id) {
+    const w = (IDWORTE.von(id) || {}).was || {},
+      db = GPLAN.data && GPLAN.data.db,
+      da = (w.ding || []).find(d => window.GBINNEN && window.GBINNEN.ding(d));
+    if (da) return ['ding', da];
+    if (w.pflanze && db) {
+      const p = w.pflanze.find(q => db.byId.get(q));
+      if (p) return ['pflanze', p];
+    }
+    if (w.bau) return ['bau', w.bau];
+    if (w.grenze) return ['bau', w.grenze];
+    if (w.belag) return ['bau', 'platz-frei:' + w.belag];
+    if (w.beet) return ['bau', 'beet-frei:' + w.beet];
+    if (w.wiese) return ['bau', 'wiese-frei:' + w.wiese];
+    if (w.weg) return ['bau', 'weg-frei:' + w.weg];
+    return null;
+  }
+  return { neu, lauf, lade, schau, marken, wahl, name, ecke, hin, neuGelegt, inHand, steht, einzeln, T };
+})();

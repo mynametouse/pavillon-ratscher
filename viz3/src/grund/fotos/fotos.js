@@ -163,10 +163,12 @@ export const FOTOS = (() => {
   };
 
   // ---------------- dropped on the garden: before the book takes it (its listener asks defaultPrevented) ----------------
+  // (grund/ideen/ideen.js asks at every drag whether it is an idea out of another page or a photo of one's own garden: then it is that window's, which hands the photo over here)
   const kommt = e =>
     !TB.an &&
     !GGTBBLICK.an &&
     !!window.PAV_LOADED &&
+    !(window.IDEEN && window.IDEEN.nimmt(e)) &&
     [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
   let ziel = null;
   const zeigeZiel = v => {
@@ -324,6 +326,10 @@ export const FOTOS = (() => {
     loesche,
     zeige,
     alle,
+    // the diary or its stage is open: a picture let fall now is theirs
+    get belegt() {
+      return !!TB.an || !!GGTBBLICK.an;
+    },
     get an() {
       return U.an;
     },

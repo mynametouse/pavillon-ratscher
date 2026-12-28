@@ -1,0 +1,715 @@
+// ===================== planer: „Ideen“ – from Pinterest, Instagram or a photo into the garden (IDEEN) =====================
+// The person, 28.12.2026: „ideen und inspirationen möglichst einfach oder direkt aus pinterrest sowie instagram in den gartneplaner“, and as real 3D things. One movement: a picture is
+// dragged over from the other window, or copied and put in with Ctrl + V (a link, a screenshot, a file, or a few words do as well) → this window says what is in it, each find a chip and a
+// point in the picture → „In meinen Garten“: a corner of real things and plants that looks like it lies at its best place, as large as fits, and follows every chip one switches.
+// A public board of Pinterest brings all its pictures at once and says what they have in common.
+//   the steps in between: id_werk.js        what a drag or the clipboard holds: id_quelle.js        boards: id_pinterest.js        kept: id_lager.js
+//   IDEEN.nimm({ dateien, html, uri, text })   takes whatever was brought          IDEEN.zeige(on)          IDEEN.nimmt(e): a drag that is this window's (grund/fotos/fotos.js asks)
+// Which ways the two services allow, and which not: docs/planer/ideen.md.
+import { $, stage } from '../../core/head.js';
+import { KERN } from '../../core/kern.js';
+import { toast } from '../../audio/audio.js';
+import { GGORD } from '../../gg/gg_ordnung.js';
+import { GGSZENEN } from '../../gg/gg_szenen.js';
+import { FOTOS } from '../fotos/fotos.js';
+import { T } from '../grund_text.js';
+import { IDWORTE } from './id_worte.js';
+import { IDQUELLE } from './id_quelle.js';
+import { IDBILD } from './id_bild.js';
+import { IDAUGE } from './id_auge.js';
+import { IDPIN } from './id_pinterest.js';
+import { IDSICHT } from './id_sicht.js';
+import { IDFARBE } from './id_farbe.js';
+import { IDTEXT } from './id_text.js';
+import { IDLAGER } from './id_lager.js';
+import { IDWERK } from './id_werk.js';
+import { IDSTIL } from './id_stil.js';
+export const IDEEN = (() => {
+  const U = {
+    an: false,
+    el: null,
+    seite: 'liste', // 'liste' | 'idee' | 'brett' | 'insta'
+    I: null, // the idea that is open
+    L: [], // all of them, the newest first
+    brett: null, // the board that is open: { name, url, pins: [{ …, b, P, bild }], n: how many were looked at }
+    insta: '', // the post the next picture comes from
+    mehr: false, // all chips
+    weg: '', // asked for twice
+    warte: '', // what is being done to the open idea
+    teil: 0,
+    zeigt: '', // the find the pointer is on
+    wort: '',
+    bilder: new Map(),
+  };
+  const garten = () => document.body.dataset.gg === '1' && !!window.PAV_LOADED;
+  const el = (art, attr = {}, ...kinder) => {
+    const e = document.createElement(art);
+    for (const [k, v] of Object.entries(attr)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+    e.append(...kinder.flat().filter(k => k || k === 0));
+    return e;
+  };
+  const knopf = (was, attr, ...k) => el('button', { type: 'button', 'data-id': was, ...attr }, ...k);
+  const html = s => {
+    const h = document.createElement('template');
+    h.innerHTML = s;
+    return h.content;
+  };
+  const zeichen = (p, n = 18) =>
+    html(`<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`); // prettier-ignore
+  const Z = {
+    idee: '<rect x="1.8" y="3" width="9.4" height="10" rx="1.6"/><path d="m2.2 11 2.6-2.8 2 1.9 1.5-1.4 2.6 2.6M13.4 2.4v4M11.4 4.4h4"/>',
+    pin: '<path d="M8.3 5.6 6.4 14.2M7.2 10.7c.4.5 1 .8 1.7.8 2 0 3.7-1.9 3.7-4.6A4.6 4.6 0 0 0 8 2.2a4.7 4.7 0 0 0-4.7 4.6c0 1.2.4 2.2 1.1 2.9"/>',
+    insta: '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="3.2"/><circle cx="8" cy="8" r="2.7"/><path d="M11.3 4.7h.01"/>',
+    bild: '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.5" cy="6.2" r="1.1"/><path d="m2.2 11.8 3.4-3 2.4 2 2.2-2 3.6 3"/>',
+  };
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''),
+    finger = () => document.body.dataset.finger === '1' || matchMedia('(pointer:coarse)').matches;
+  const taste = () => (mac ? ['⌘', 'V'] : [T('Strg'), 'V']);
+  const mitTaste = s => {
+    // „… {t} …“: the keys drawn as keys
+    const [a, b = ''] = T(s).split('{t}'),
+      [x, y] = taste();
+    return [a, el('kbd', {}, x), ' + ', el('kbd', {}, y), b];
+  };
+  const mitAusschnitt = s => {
+    const [a, b = ''] = T(s).split('{a}');
+    const K = mac ? ['⌘', 'Ctrl', '⇧', '4'] : ['Win', T('Umschalt'), 'S'];
+    return [a, ...K.flatMap((k, i) => (i ? [' + ', el('kbd', {}, k)] : [el('kbd', {}, k)])), b];
+  };
+
+  // ---------------- something comes in ----------------
+  async function nimm(d) {
+    const q = IDQUELLE.bringt(d);
+    zeige(true);
+    if (!q) {
+      const w = (d.text || '').trim();
+      if (w && w.length < 400 && IDTEXT.finde(w).size) return worte(w);
+      toast(T('Darin steckt kein Bild und kein Link.'), 3200);
+      return null;
+    }
+    const L = q.link;
+    if (!q.dateien.length && !q.bild) {
+      if (L.art === 'brett') return brett(L);
+      if (L.art === 'pin') return einPin(L);
+      if (L.art === 'insta') return insta(L);
+      if (L.art === 'kurz') return kurz(L);
+      if (L.art === 'profil') toast(T('Das ist ein Profil. Öffne darin eine Pinnwand und nimm deren Link.'), 5200, true);
+      else toast(T('Von dieser Seite kommt das Bild nicht von selbst. Zieh das Bild selbst hierher, oder kopiere es.'), 5200, true); // prettier-ignore
+      return null;
+    }
+    // where a picture of an Instagram post was asked for a moment ago, this is it
+    const von = L && L.art !== 'bild' ? L.url : U.insta;
+    U.insta = '';
+    let I = null;
+    const F = q.dateien.slice(0, 12);
+    if (F.length > 1) {
+      for (const f of F) I = await eine(IDWERK.neu('eigen', { url: von }), f, '');
+      if (F.length > 1) oeffne(null);
+      return I;
+    }
+    // (a file that came along with an address is that picture: it is looked at, only the address is kept)
+    I = q.bild ? IDWERK.neu('netz', { url: von || '', adr: q.bild }) : IDWERK.neu('eigen', { url: von || '' });
+    return eine(I, F[0], q.alt);
+  }
+  async function eine(I, datei, text, brettName = '') {
+    U.L.unshift(I);
+    U.I = I;
+    U.seite = 'idee';
+    U.mehr = false;
+    U.warte = T('Das Bild kommt …');
+    male();
+    const ok = await IDWERK.lade(I, datei);
+    const R = IDWERK.lauf(I);
+    if (!ok && !text) {
+      U.L = U.L.filter(e => e !== I);
+      if (U.I === I) oeffne(null);
+      toast(T('Das Bild ließ sich nicht öffnen. Kopiere es und füge es hier ein.'), 5200, true);
+      return null;
+    }
+    R.text = text;
+    if (U.I === I) U.warte = ok && R.bild.lesbar ? T('Schaut sich das Bild an …') : '';
+    male();
+    await IDWERK.schau(I, { text, brett: brettName });
+    if (U.I === I) U.warte = '';
+    await merke(I);
+    male();
+    return I;
+  }
+  async function merke(I) {
+    const R = IDWERK.lauf(I),
+      blob = I.art === 'eigen' && R.bild && !R.fest ? await IDBILD.blob(R.bild.c) : null;
+    if (blob) R.fest = true;
+    I.titel = IDWERK.name(I);
+    return IDLAGER.merke(I, blob);
+  }
+  async function worte(w) {
+    const I = IDWERK.neu('worte', { wort: w });
+    U.L.unshift(I);
+    U.I = I;
+    U.seite = 'idee';
+    await IDWERK.schau(I, { text: w });
+    await merke(I);
+    male();
+    return I;
+  }
+  async function einPin(L) {
+    U.seite = 'liste';
+    U.warte = T('Fragt Pinterest …');
+    male();
+    const r = await IDPIN.pins([L.pin]);
+    U.warte = '';
+    if (r.grund) return void (male(), keiner(r.grund));
+    const p = r.pins[0];
+    return eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text);
+  }
+  const keiner = g =>
+    toast(
+      g === 'geheim' || g === 'leer'
+        ? T('Pinterest zeigt das niemandem ohne Konto. Zieh das Bild selbst hierher, das geht immer.')
+        : T('Pinterest antwortet gerade nicht. Zieh das Bild selbst hierher, das geht immer.'),
+      6000,
+      true
+    );
+  function kurz(L) {
+    U.L = U.L.slice();
+    U.kurz = L.url;
+    U.seite = 'liste';
+    male();
+    return null;
+  }
+  function insta(L) {
+    U.insta = L.url;
+    U.seite = 'insta';
+    male();
+    return null;
+  }
+
+  // ---------------- a whole board ----------------
+  async function brett(L) {
+    U.seite = 'liste';
+    U.warte = T('Fragt Pinterest …');
+    male();
+    const r = await IDPIN.brett(L);
+    U.warte = '';
+    if (r.grund) return void (male(), keiner(r.grund));
+    const B = (U.brett = { ...r, name: r.name || L.brett.replace(/-/g, ' '), n: 0, laeuft: true });
+    U.seite = 'brett';
+    male();
+    // one after the other, the pictures one sees first
+    for (const p of B.pins) {
+      if (U.brett !== B) return null;
+      const bild = await IDBILD.netz(p.adr, { eng: true });
+      p.bild = bild;
+      let blick = null;
+      if (bild && bild.lesbar) {
+        const k = IDBILD.klein(bild.c, 96);
+        p.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 6 });
+        blick = await IDAUGE.schau(bild.c, { eng: true });
+      }
+      p.b = IDSICHT.zusammen({ worte: IDTEXT.finde(p.text), brett: IDTEXT.finde(B.name), blick: blick && blick.w }).b;
+      B.n++;
+      if (U.seite === 'brett') male();
+    }
+    B.laeuft = false;
+    male();
+    return B;
+  }
+  // what the pictures of a board have in common, as an idea of its own: its picture is the one that shows most of it
+  async function ausBrett(B) {
+    const V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
+      b = {},
+      je = {};
+    for (const v of V) {
+      je[v.g] = (je[v.g] || 0) + 1;
+      if (v.n > 1 || B.pins.length < 4) b[v.id] = Math.min(1, (je[v.g] < 3 ? 0.55 : 0.3) + v.teil);
+    }
+    const bestes = B.pins
+      .filter(p => p.b && !p.aus)
+      .map(p => [Object.entries(p.b).reduce((s, [k, w]) => s + (b[k] || 0) * w, 0), p])
+      .sort((x, y) => y[0] - x[0])[0];
+    if (!bestes || !Object.keys(b).length) return void toast(T('Auf diesen Bildern ist nichts, was im Garten stehen könnte.'), 4200); // prettier-ignore
+    const p = bestes[1],
+      I = IDWERK.neu('netz', { url: B.url, adr: p.adr, brett: B.name }),
+      st = V.find(v => v.g === 'stil');
+    I.b = b;
+    I.stil = st && st.id !== 'klein' ? st.id : '';
+    I.farben = (p.P || []).map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
+    IDWERK.lauf(I).bild = p.bild;
+    U.L.unshift(I);
+    await merke(I);
+    oeffne(I);
+    return I;
+  }
+
+  // ---------------- into the garden ----------------
+  function inDenGarten() {
+    const I = U.I;
+    if (!I) return;
+    if (IDWERK.inHand() === I.id) return void GGSZENEN.setze();
+    if (!IDSICHT.marken(I.b, I.wille).some(m => m.an)) return void toast(T('Tippe an, was in den Garten soll.'), 3200);
+    if (!IDWERK.hin(I)) toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
+    male();
+  }
+  function schalte(id) {
+    const I = U.I,
+      m = IDWERK.marken(I).find(q => q.id === id);
+    if (IDWORTE.von(id).g === 'stil') I.stil = I.stil === id ? '' : id;
+    else I.wille = { ...I.wille, [id]: !(m && m.an) };
+    aendere(I);
+  }
+  function aendere(I) {
+    if (Object.keys(IDWERK.wahl(I)).length) IDWERK.neuGelegt(I);
+    merke(I);
+    male();
+  }
+  function einzeln(id) {
+    const G = window.GG,
+      c = IDWORTE.von(id);
+    if (G && G.bibliothek && G.bibliothek.suche) G.bibliothek.suche(c.suche ? T(c.suche) : T(c.name));
+  }
+  async function loesche(id) {
+    if (U.weg !== id) {
+      U.weg = id;
+      return male();
+    }
+    U.weg = '';
+    U.L = U.L.filter(e => e.id !== id);
+    male();
+    await IDLAGER.weg(id);
+  }
+  function oeffne(I) {
+    U.I = I;
+    U.seite = I ? 'idee' : 'liste';
+    U.mehr = false;
+    U.weg = '';
+    U.zeigt = '';
+    male();
+    if (I && !IDWERK.lauf(I).bild) IDWERK.lade(I).then(ok => ok && U.I === I && male());
+  }
+  function waehle() {
+    const i = el('input', { type: 'file', accept: 'image/*', multiple: true });
+    i.onchange = () => i.files.length && nimm({ dateien: [...i.files] });
+    i.click();
+  }
+
+  // ---------------- the window ----------------
+  function mache() {
+    const e = el('section', { id: 'gpideen', class: 'gg-fenster', 'data-platz': 'rechts', hidden: '', 'aria-label': T('Ideen') }); // prettier-ignore
+    (($('npcpanel') && $('npcpanel').parentNode) || stage).append(e);
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    e.addEventListener('click', klick);
+    e.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const w = U.wort.trim();
+      U.wort = '';
+      if (w) nimm({ text: w });
+    });
+    e.addEventListener('input', ev => ev.target.matches('[data-wort]') && (U.wort = ev.target.value));
+    // the pointer on a find: the picture shows where it is
+    const ueber = ev => zeigeFund((ev.target.closest && ev.target.closest('[data-fund]')) || null);
+    e.addEventListener('pointerover', ueber);
+    e.addEventListener('focusin', ueber);
+    e.addEventListener('pointerleave', () => zeigeFund(null));
+    return (U.el = e);
+  }
+  function zeigeFund(b) {
+    const id = b ? b.dataset.fund : '';
+    if (U.zeigt === id || !U.I) return;
+    U.zeigt = id;
+    const f = U.el.querySelector('.gp-id-bild'),
+      k = f && f.querySelector('canvas.k');
+    if (!k) return;
+    const R = IDWERK.lauf(U.I),
+      K = id && R.blick && R.blick.karten && R.blick.karten[id];
+    f.classList.toggle('zeigt', !!K);
+    for (const p of f.querySelectorAll('.gp-id-punkt')) p.classList.toggle('zeigt', p.dataset.fund === id);
+    if (K) karte(k, K);
+  }
+  // everything but the find steps back
+  function karte(c, K) {
+    const n = Math.round(Math.sqrt(K.length)),
+      a = IDBILD.flaeche(n, n),
+      g = a.getContext('2d'),
+      d = g.createImageData(n, n);
+    for (let i = 0; i < K.length; i++) d.data.set([20, 18, 14, 190 - K[i] * 0.745], i * 4);
+    g.putImageData(d, 0, 0);
+    const r = c.getBoundingClientRect(),
+      b = IDWERK.lauf(U.I).bild,
+      // (as object-fit: cover shows the picture)
+      f = Math.max(r.width / b.b, r.height / b.h);
+    c.width = r.width;
+    c.height = r.height;
+    const q = c.getContext('2d');
+    q.imageSmoothingQuality = 'high';
+    q.drawImage(a, (r.width - b.b * f) / 2, (r.height - b.h * f) / 2, b.b * f, b.h * f);
+  }
+  const bildVon = (I, n) => {
+    // (a small picture of an idea of an earlier visit is fetched when its tile is drawn)
+    const R = IDWERK.lauf(I);
+    if (R.bild) {
+      const c = IDBILD.klein(R.bild.c, n);
+      return c;
+    }
+    if (I.art === 'worte') return el('span', { class: 'leer' }, '„' + (I.wort || '') + '“');
+    const platz = el('span', { class: 'leer' }, '…');
+    if (!R.holt)
+      R.holt = IDWERK.lade(I).then(ok => {
+        if (ok) {
+          if (platz.isConnected) platz.replaceWith(IDBILD.klein(R.bild.c, n));
+        } else platz.textContent = T('Bild nicht mehr da');
+        R.holt = null;
+      });
+    return platz;
+  };
+
+  const SEITEN = {
+    liste() {
+      const leer = !U.L.length,
+        weg = (z, name, ...k) => el('li', {}, zeichen(Z[z]), el('span', {}, el('b', {}, name), ' ', ...k));
+      return [
+        knopf(
+          'waehle',
+          { class: 'gp-id-ein' + (leer ? ' gross' : '') },
+          el('b', {}, U.warte || (finger() ? T('Bild auswählen') : T('Bild hierher ziehen'))),
+          el('span', {}, ...(finger() ? [T('ein Bildschirmfoto oder ein gespeichertes Bild')] : mitTaste('oder mit {t} einfügen, oder anklicken'))) // prettier-ignore
+        ),
+        U.kurz &&
+          el(
+            'p',
+            { class: 'leise' },
+            T('Dieser kurze Link verrät noch nichts.') + ' ',
+            el('a', { href: U.kurz, target: '_blank', rel: 'noopener noreferrer' }, T('Öffne ihn')),
+            ' ' + T('und zieh das Bild hierher.')
+          ),
+        el(
+          'form',
+          { class: 'gp-id-wort' },
+          el('input', { type: 'text', 'data-wort': '', value: U.wort, placeholder: T('Link, oder: Rosenbogen mit Bank'), 'aria-label': T('Link oder ein paar Worte'), autocomplete: 'off', spellcheck: 'false' }), // prettier-ignore
+          el('button', { type: 'submit', class: 'gg-btn' }, T('Los'))
+        ),
+        leer &&
+          el(
+            'ul',
+            { class: 'gp-id-wege' },
+            weg('pin', 'Pinterest', T('Bild aus dem anderen Fenster herüberziehen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
+            weg('insta', 'Instagram', ...mitAusschnitt('{a} drücken, das Bild einrahmen,'), ' ', ...mitTaste('hier {t}. Auch für Gemerktes und Storys.')), // prettier-ignore
+            weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen.'))
+          ),
+        !leer &&
+          el(
+            'ul',
+            { class: 'gp-id-l' },
+            U.L.map(I =>
+              el(
+                'li',
+                {},
+                knopf('auf', { 'data-w': I.id, title: I.titel || IDWERK.name(I) }, bildVon(I, 240)),
+                el('b', {}, I.titel || IDWERK.name(I)),
+                el('small', {}, I.brett ? T('Pinnwand „{n}“', { n: I.brett }) : quelle(I)),
+                knopf('weg', { class: 'gp-id-weg' + (U.weg === I.id ? ' ja' : ''), 'data-w': I.id, title: T('Idee löschen'), 'aria-label': T('Idee löschen') }, U.weg === I.id ? T('Löschen?') : '×') // prettier-ignore
+              )
+            )
+          ),
+        el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit.')), // prettier-ignore
+      ];
+    },
+    idee() {
+      const I = U.I,
+        R = IDWERK.lauf(I),
+        M = IDWERK.marken(I),
+        an = M.filter(m => m.an),
+        // what is on, and a few that might be in it
+        zeig = U.mehr ? M : [...an, ...M.filter(m => !m.an).slice(0, Math.max(2, 7 - an.length))],
+        hand = IDWERK.inHand() === I.id,
+        steht = IDWERK.steht() === I.id,
+        stil = I.stil || Object.keys(I.b).filter(c => IDWORTE.von(c).g === 'stil' && c !== 'klein').sort((p, q) => I.b[q] - I.b[p]).find(c => I.b[c] >= 0.3); // prettier-ignore
+      const chip = (id, name, da) =>
+        knopf('marke', { class: 'gg-chip' + (da ? ' on' : ''), 'data-fund': id, 'aria-pressed': String(!!da) }, name);
+      return [
+        R.bild && bildfeld(I, R, M),
+        !R.bild && I.art === 'worte' && el('p', { class: 'leise' }, '„' + I.wort + '“'),
+        el(
+          'div',
+          { class: 'gp-id-name' },
+          el('h3', {}, Object.keys(I.b).length ? IDWERK.name(I) : U.warte ? '…' : T('Hier erkenne ich nichts für den Garten')), // prettier-ignore
+          I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? T('Pinnwand „{n}“', { n: I.brett }) : quelle(I)) + ' ↗')) // prettier-ignore
+        ),
+        R.bild && !R.bild.lesbar && !U.warte &&
+          el('p', { class: 'leise' }, ...(M.length ? [T('Erkannt nur aus dem Text dazu.') + ' '] : []), ...mitTaste('Kopiere das Bild (Rechtsklick, „Bild kopieren“) und füge es mit {t} ein, dann wird es genauer.')), // prettier-ignore
+        R.kein && el('p', { class: 'leise' }, T('Das sieht nicht nach einem Garten aus. Tippe an, was du trotzdem haben möchtest.')), // prettier-ignore
+        (M.length || stil) &&
+          el(
+            'div',
+            { class: 'gp-id-marken', role: 'group', 'aria-label': T('Was davon in den Garten soll') },
+            zeig.map(m => chip(m.id, T(m.name), m.an)),
+            stil && chip(stil, T('Stil: {s}', { s: T(IDWORTE.von(stil).name) }), I.stil === stil),
+            !U.mehr && M.length > zeig.length && knopf('mehr', { class: 'gg-chip mehr' }, T('{n} mehr', { n: M.length - zeig.length })) // prettier-ignore
+          ),
+        I.farben.length > 1 &&
+          knopf(
+            'ton',
+            { class: 'gp-id-farben', 'aria-pressed': String(!!I.ton) },
+            el('span', { class: 'f' }, I.farben.slice(0, 5).map(f => el('i', { style: `background:${f.hex}`, title: T(f.name) }))), // prettier-ignore
+            T('Farben aus dem Bild'),
+            el('span', { class: 's' })
+          ),
+        (hand || steht) && html(GGSZENEN.kopf()),
+        M.length > 0 &&
+          el(
+            'div',
+            { class: 'gp-id-tu' },
+            steht
+              ? knopf('fertig', { class: 'gg-btn' }, T('Weitere Idee'))
+              : knopf('garten', { class: 'gg-btn pri', disabled: !an.length && !stil }, hand ? T('Hier hinstellen') : T('In meinen Garten')), // prettier-ignore
+            hand && knopf('leg', { class: 'gg-btn' }, T('Weglegen'))
+          ),
+      ];
+    },
+    brett() {
+      const B = U.brett,
+        V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
+        n = B.pins.length;
+      return [
+        el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, T('{n} Bilder von Pinterest', { n }) + ' ↗'))), // prettier-ignore
+        B.laeuft && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
+        V.length > 0 &&
+          el('div', { class: 'gp-id-marken' }, V.slice(0, 9).map(v => el('span', { class: 'gg-chip on' }, `${v.n} × ${T(v.name)}`))), // prettier-ignore
+        !B.laeuft && el('div', { class: 'gp-id-tu' }, knopf('ausbrett', { class: 'gg-btn pri' }, T('Ecke daraus bauen'))),
+        el(
+          'ul',
+          { class: 'gp-id-brett' },
+          B.pins.map((p, i) =>
+            el('li', {}, knopf('pin', { 'data-w': String(i), title: p.text.slice(0, 90) || T('Diese Idee ansehen') }, p.bild ? IDBILD.klein(p.bild.c, 160) : el('img', { src: p.klein, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }))) // prettier-ignore
+          )
+        ),
+      ];
+    },
+    insta() {
+      return [
+        el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
+        el('iframe', { class: 'gp-id-ig', src: U.insta + 'embed/', title: 'Instagram', loading: 'lazy', sandbox: 'allow-scripts allow-same-origin allow-popups', referrerpolicy: 'no-referrer' }), // prettier-ignore
+        el('p', { class: 'leise' }, T('Instagram gibt Bilder an andere Programme nicht heraus, deshalb der Bildausschnitt. Er bleibt in diesem Browser.')), // prettier-ignore
+      ];
+    },
+  };
+  const quelle = I => (I.art === 'worte' ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
+  function bildfeld(I, R, M) {
+    const c = IDBILD.klein(R.bild.c, 720);
+    c.className = 'b';
+    const O = (R.blick && R.blick.orte) || {},
+      hoch = Math.min(262, (340 * R.bild.h) / R.bild.b),
+      f = Math.max(340 / R.bild.b, hoch / R.bild.h),
+      // (as object-fit: cover crops it)
+      an = ([x, y]) => [(x * R.bild.b * f - (R.bild.b * f - 340) / 2) / 340, (y * R.bild.h * f - (R.bild.h * f - hoch) / 2) / hoch]; // prettier-ignore
+    const P = M.filter(m => O[m.id] && (m.an || m.w >= 0.45))
+      .slice(0, 8)
+      .map(m => [m, an(O[m.id])])
+      .filter(([, [x, y]]) => x > 0.03 && x < 0.97 && y > 0.05 && y < 0.95);
+    return el(
+      'div',
+      { class: 'gp-id-bild' },
+      c,
+      el('canvas', { class: 'k' }),
+      P.map(([m, [x, y]]) =>
+        knopf(
+          'einzeln',
+          { class: 'gp-id-punkt' + (m.an ? '' : ' aus') + (y < 0.22 ? ' unten' : '') + (x < 0.25 ? ' links' : x > 0.75 ? ' rechts' : ''), 'data-fund': m.id, style: `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%`, 'aria-label': T('{n}: passende Dinge zeigen', { n: T(m.name) }) }, // prettier-ignore
+          el('i'),
+          el('span', {}, T(m.name))
+        )
+      ),
+      U.warte && el('div', { class: 'gp-id-warte', role: 'status' }, U.teil > 0 && U.teil < 1 ? T('Lernt einmal sehen … {p} %', { p: Math.round(U.teil * 100) }) : U.warte) // prettier-ignore
+    );
+  }
+  let bild = 0;
+  function male() {
+    if (!U.an || !U.el || bild) return;
+    bild = requestAnimationFrame(() => {
+      bild = 0;
+      if (!U.an) return;
+      const alt = U.el.querySelector('.gg-inhalt'),
+        oben = alt && U.el.dataset.seite === U.seite ? alt.scrollTop : 0,
+        // (whoever is writing goes on writing)
+        schreibt = document.activeElement && document.activeElement.matches && document.activeElement.matches('#gpideen [data-wort]'); // prettier-ignore
+      const zur = U.seite === 'liste' ? '' : '<button type="button" class="gg-btn sm" data-id="liste">' + T('Alle Ideen') + '</button>'; // prettier-ignore
+      U.el.dataset.seite = U.seite;
+      U.el.replaceChildren(
+        html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
+        el('div', { class: 'gg-inhalt' }, ...SEITEN[U.seite]())
+      );
+      U.zeigt = '';
+      U.el.querySelector('.gg-inhalt').scrollTop = oben;
+      if (schreibt) {
+        const i = U.el.querySelector('[data-wort]');
+        if (i) i.focus();
+      }
+    });
+  }
+  function klick(ev) {
+    if (GGSZENEN.klick(ev.target)) return void setTimeout(male, 30);
+    const b = ev.target.closest('[data-id]');
+    if (!b) return;
+    const w = b.dataset.id,
+      v = b.dataset.w;
+    if (w !== 'weg') U.weg = '';
+    if (w === 'zu') zeige(false);
+    else if (w === 'liste') U.brett && U.seite === 'idee' && U.I && U.I.brett ? ((U.seite = 'brett'), male()) : oeffne(null); // prettier-ignore
+    else if (w === 'waehle') waehle();
+    else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
+    else if (w === 'weg') loesche(v);
+    else if (w === 'marke') schalte(b.dataset.fund);
+    else if (w === 'mehr') ((U.mehr = true), male());
+    else if (w === 'ton') ((U.I.ton = !U.I.ton), aendere(U.I));
+    else if (w === 'einzeln') einzeln(b.dataset.fund);
+    else if (w === 'garten') inDenGarten();
+    else if (w === 'leg') (GGSZENEN.ende(), male());
+    else if (w === 'fertig') oeffne(null);
+    else if (w === 'ausbrett') ausBrett(U.brett);
+    else if (w === 'pin') {
+      const p = U.brett.pins[+v];
+      eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text, U.brett.name);
+    }
+  }
+  function zeige(v) {
+    v = !!v;
+    if (v === U.an) return U.an;
+    U.an = v;
+    if (!U.el) mache();
+    U.el.hidden = !v;
+    U.weg = '';
+    if (v) {
+      male();
+      IDLAGER.alle().then(L => {
+        const da = new Set(U.L.map(e => e.id));
+        U.L = [...U.L, ...L.filter(e => !da.has(e.id))].sort((p, q) => q.zeit - p.zeit);
+        male();
+      });
+    }
+    const G = window.GG;
+    if (G && G.neu) G.neu();
+    return U.an;
+  }
+  IDAUGE.hoer(t => {
+    U.teil = t;
+    male();
+  });
+  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && U.seite === 'idee' && male());
+
+  // ---------------- dragged over from another window, put in from the clipboard ----------------
+  // (a drag that began in this page – a card of the library – is none of ours)
+  let innen = false;
+  addEventListener('dragstart', () => (innen = true), true);
+  addEventListener('dragend', () => (innen = false), true);
+  const arten = e => [...((e.dataTransfer && e.dataTransfer.types) || [])],
+    // out of a page comes an idea; a bare file may be a photo of one's own garden as well (grund/fotos)
+    ausSeite = e => arten(e).some(t => t === 'text/uri-list' || t === 'text/html'),
+    nurDatei = e => arten(e).includes('Files') && !ausSeite(e),
+    nimmt = e => garten() && !innen && !FOTOS.belegt && (ausSeite(e) || nurDatei(e));
+  let ziel = null;
+  function zeigeZiel(e) {
+    if (!ziel) {
+      if (!e) return;
+      ziel = el('div', { id: 'gpideenziel' });
+      ($('p-3d') || stage).append(ziel);
+    }
+    ziel.hidden = !e;
+    if (!e) return;
+    const zwei = nurDatei(e) && !U.an;
+    if (ziel.dataset.zwei !== String(zwei)) {
+      ziel.dataset.zwei = zwei;
+      ziel.classList.toggle('zwei', zwei);
+      ziel.replaceChildren(
+        ...(zwei ? [el('div', {}, el('b', {}, T('Foto von deinem Garten')))] : []),
+        el('div', {}, el('b', {}, T('Als Idee übernehmen')))
+      );
+    }
+    const i = zwei && links(e) ? 0 : ziel.children.length - 1;
+    [...ziel.children].forEach((k, j) => k.classList.toggle('auf', j === i));
+  }
+  const links = e => {
+    const r = ($('p-3d') || stage).getBoundingClientRect();
+    return e.clientX < r.left + r.width / 2;
+  };
+  addEventListener('dragover', e => {
+    if (!nimmt(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    zeigeZiel(e);
+  });
+  addEventListener('dragleave', e => !e.relatedTarget && zeigeZiel(null));
+  addEventListener(
+    'drop',
+    e => {
+      zeigeZiel(null);
+      if (!nimmt(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const d = e.dataTransfer,
+        dateien = [...d.files];
+      if (nurDatei(e) && !U.an && links(e)) return void FOTOS.nimm(dateien);
+      nimm({ dateien, html: d.getData('text/html'), uri: d.getData('text/uri-list'), text: d.getData('text/plain') });
+    },
+    true
+  );
+  addEventListener(
+    'paste',
+    e => {
+      const d = e.clipboardData;
+      if (!garten() || !d) return;
+      const t = e.target,
+        feld = t && t.closest && t.closest('input,textarea,[contenteditable]'),
+        dateien = [...d.files].filter(f => /^image\//.test(f.type)),
+        text = d.getData('text/plain'),
+        q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
+      // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
+      if (!q || (feld && !dateien.length && !t.matches('[data-wort]'))) return;
+      if (!dateien.length && !q.bild && q.link && q.link.art === 'seite' && !U.an) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      nimm({ dateien, html: d.getData('text/html'), text });
+    },
+    true
+  );
+
+  // ---------------- where one finds it: a line under the library's search, the window „Werkzeuge“ ----------------
+  GGORD.WERKZEUG.ideen = {
+    s: 'machen',
+    r: 5,
+    name: T('Ideen'),
+    satz: T('Aus Pinterest, Instagram oder einem Foto'),
+    such: 'pinterest instagram insta pin pinnwand bild foto inspiration idee ideen moodboard link screenshot vorbild nachbauen',
+    bild: Z.idee,
+  };
+  function tuer() {
+    const bib = $('ggbib'),
+      kopf = bib && bib.querySelector('.gg-bh');
+    if (!kopf || bib.querySelector('.gp-id-tuer')) return;
+    const b = el('button', { type: 'button', class: 'gp-id-tuer', title: T('Bild herüberziehen oder mit Strg + V einfügen') }, zeichen(Z.idee, 20), el('span', {}, T('Idee aus Pinterest, Instagram, Foto'))); // prettier-ignore
+    b.addEventListener('click', () => zeige(!U.an));
+    kopf.after(b);
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (!GG) return;
+    if (GG.werkzeug) GG.werkzeug({ id: 'ideen', name: T('Ideen'), order: 35, an: () => U.an, schalte: v => zeige(v) });
+    if (GG.melde) GG.melde({ id: 'gpideen', name: T('Ideen'), platz: 'rechts', el: () => U.el, offen: () => U.an, zu: () => zeige(false) }); // prettier-ignore
+    KERN.on('gg:modus', d => d && d.on && tuer());
+    if (GG.on) tuer();
+  });
+  return {
+    U,
+    nimm,
+    nimmt,
+    zeige,
+    oeffne,
+    brett,
+    ausBrett,
+    inDenGarten,
+    schalte,
+    STIL: IDSTIL,
+    get an() {
+      return U.an;
+    },
+  };
+})();
+window.IDEEN = IDEEN;

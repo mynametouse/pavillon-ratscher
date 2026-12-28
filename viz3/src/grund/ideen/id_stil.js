@@ -1,0 +1,110 @@
+// planer: how the window „Ideen“ looks; in the page as soon as this module is. The window itself and its buttons are those of all windows (shell/css/gg_menue.css, gestalten.css),
+// colours only by their names, so light and dark come by themselves.
+const TEXT = `
+#p-3d>#gpideen{width:372px}
+#gpideen p{margin:0}
+#gpideen .gg-inhalt{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#gpideen .gg-inhalt>*{flex:none}
+#gpideen .leise{color:var(--muted);font-size:12.5px;line-height:1.45}
+#gpideen a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#gpideen a:hover{text-decoration-color:currentColor}
+#gpideen button:focus-visible,#gpideen a:focus-visible,#gpideen input:focus-visible,#ggbib .gp-id-tuer:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+/* the line under the library's search */
+#ggbib .gp-id-tuer{order:0;display:flex;align-items:center;gap:9px;flex:none;width:100%;height:36px;margin:0;padding:0 11px 0 9px;border:1px solid var(--line);border-radius:11px;background:var(--gg-feld);color:var(--ink);font:500 13px/1.2 var(--f-body);text-align:left;cursor:pointer}
+#ggbib .gp-id-tuer:hover{border-color:var(--muted);background:var(--paper)}
+#ggbib .gp-id-tuer svg{flex:none;color:var(--larch)}
+#ggbib .gp-id-tuer span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ggbib.zu .gp-id-tuer{display:none}
+/* where something is let fall, put in or written */
+.gp-id-ein{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;min-height:78px;padding:14px 16px;border:1.5px dashed color-mix(in srgb,var(--muted) 70%,transparent);border-radius:14px;background:var(--gg-feld);color:var(--ink);text-align:center;cursor:pointer}
+.gp-id-ein.gross{min-height:138px}
+.gp-id-ein:hover,.gp-id-ein.auf{border-color:var(--larch);background:var(--paper)}
+.gp-id-ein b{font:600 15.5px/1.3 var(--f-body)}
+.gp-id-ein span{color:var(--muted);font:400 13px/1.4 var(--f-body)}
+.gp-id-ein kbd,.gp-id-wege kbd{padding:1px 6px 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--paper);font:500 12px/1.3 var(--f-body);white-space:nowrap}
+.gp-id-wort{display:flex;gap:6px}
+.gp-id-wort input{flex:1;min-width:0;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--ink);font:400 13.5px/1 var(--f-body)}
+.gp-id-wort input::placeholder{color:var(--muted)}
+.gp-id-wort .gg-btn{height:36px}
+.gp-id-wege{display:flex;flex-direction:column;gap:11px;margin:2px 0 0;padding:0;list-style:none}
+.gp-id-wege li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;font-size:13px;line-height:1.5}
+.gp-id-wege li>svg{margin-top:1px;color:var(--larch)}
+.gp-id-wege b{font-weight:600}
+/* one idea: its picture with the points in it */
+.gp-id-bild{position:relative;overflow:hidden;border-radius:12px;background:var(--plate);line-height:0}
+.gp-id-bild>:is(canvas.b,img){display:block;width:100%;height:auto;max-height:262px;object-fit:cover}
+.gp-id-bild>canvas.k{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .18s;pointer-events:none}
+.gp-id-bild.zeigt>canvas.k{opacity:1}
+.gp-id-punkt{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;cursor:pointer;line-height:1}
+.gp-id-punkt i{position:absolute;inset:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.34),0 1px 7px rgba(0,0,0,.5);transition:transform .14s}
+.gp-id-punkt.aus i{background:rgba(255,255,255,.55);box-shadow:0 1px 5px rgba(0,0,0,.45);transform:scale(.72)}
+.gp-id-punkt:is(:hover,:focus-visible,.zeigt) i{transform:scale(1.18)}
+.gp-id-punkt span{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);padding:5px 10px 6px;border-radius:999px;background:rgba(27,25,21,.92);color:#fff;font:500 12.5px/1.15 var(--f-body);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.gp-id-punkt.unten span{bottom:auto;top:28px}
+.gp-id-punkt.links span{left:8px;transform:none}
+.gp-id-punkt.rechts span{left:auto;right:8px;transform:none}
+.gp-id-punkt:is(:hover,:focus-visible,.zeigt) span{opacity:1}
+.gp-id-warte{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:6px 12px 7px;border-radius:999px;background:rgba(27,25,21,.86);color:#fff;font:500 12.5px/1.2 var(--f-body)}
+.gp-id-warte::before{content:"";width:9px;height:9px;border-radius:50%;background:#ffd28a;animation:gp-id-puls 1.1s ease-in-out infinite alternate}
+@keyframes gp-id-puls{from{opacity:.25;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.gp-id-warte::before{animation:none}.gp-id-bild>canvas.k,.gp-id-punkt :is(i,span){transition:none}}
+.gp-id-name{display:flex;flex-direction:column;gap:3px}
+.gp-id-name h3{margin:0;font:700 17px/1.25 var(--f-display);text-wrap:balance}
+.gp-id-marken{display:flex;flex-wrap:wrap;gap:6px}
+.gp-id-marken .gg-chip{height:29px}
+.gp-id-marken .gg-chip:not(.on){color:var(--muted)}
+.gp-id-marken .gg-chip:not(.on)::before{content:"+";margin-right:-1px;font-size:14px;line-height:1}
+.gp-id-marken .mehr{border-style:dashed}
+.gp-id-marken .mehr::before{content:none!important}
+.gp-id-farben{display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:var(--ink);font:400 13px/1.3 var(--f-body);text-align:left;cursor:pointer}
+.gp-id-farben span.f{display:flex;flex:none}
+.gp-id-farben span.f i{width:24px;height:24px;margin-left:-7px;border:2px solid var(--paper);border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.gp-id-farben span.f i:first-child{margin-left:0}
+.gp-id-farben .s{flex:none;position:relative;width:34px;height:20px;margin-left:auto;border-radius:999px;background:var(--line);transition:background .15s}
+.gp-id-farben .s::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.gp-id-farben[aria-pressed="true"] .s{background:var(--larch)}
+.gp-id-farben[aria-pressed="true"] .s::after{transform:translateX(14px)}
+.gp-id-farben[aria-pressed="false"] span.f{opacity:.4}
+.gp-id-tu{display:flex;gap:8px}
+.gp-id-tu .gg-btn{height:42px;border-radius:11px;font-size:14px}
+.gp-id-tu .pri{flex:1;font-weight:600}
+#gpideen .gg-sz-kopf{margin:0}
+#gpideen .gg-sz-an h4,#gpideen .gg-sz-an [data-sz="weg"],#gpideen .gg-sz-an .gg-sz-licht{display:none}
+#gpideen .gg-sz-an .gg-row{display:flex;flex-wrap:wrap;gap:6px}
+#gpideen .gg-sz-an p{font:400 12.5px/1.45 var(--f-body)}
+/* what one has gathered */
+.gp-id-l{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;padding:0;list-style:none}
+.gp-id-l li{position:relative;min-width:0}
+.gp-id-l li>button:first-child{display:block;width:100%;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--plate);cursor:pointer}
+.gp-id-l li>button:first-child:hover{box-shadow:0 0 0 2px var(--larch)}
+.gp-id-l :is(img,canvas,.leer){display:block;width:100%;height:104px;object-fit:cover}
+.gp-id-l .leer{display:grid;place-content:center;padding:0 12px;box-sizing:border-box;color:var(--muted);font:500 13px/1.35 var(--f-body)}
+.gp-id-l b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px;font:600 12.5px/1.3 var(--f-body)}
+.gp-id-l small{display:block;overflow:hidden;color:var(--muted);font:400 12px/1.35 var(--f-body);text-overflow:ellipsis;white-space:nowrap}
+.gp-id-weg{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 7px;border:0;border-radius:999px;background:rgba(24,22,17,.62);color:#fff;font:500 15px/1 var(--f-body);cursor:pointer;opacity:0}
+.gp-id-l li:hover .gp-id-weg,.gp-id-weg:is(:focus-visible,.ja){opacity:1}
+.gp-id-weg.ja{background:#9c3a2a;font-size:12.5px}
+:root[data-finger="an"] body[data-finger="1"] .gp-id-weg{opacity:1}
+/* a whole board */
+.gp-id-brett{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.gp-id-brett button{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--plate);aspect-ratio:1;cursor:pointer}
+.gp-id-brett :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
+.gp-id-brett button:hover{box-shadow:0 0 0 2px var(--larch)}
+.gp-id-brett button.aus :is(img,canvas){opacity:.28}
+.gp-id-balken{height:4px;border-radius:9px;background:var(--line);overflow:hidden}
+.gp-id-balken i{display:block;height:100%;background:var(--larch);transition:width .25s}
+.gp-id-ig{display:block;width:100%;height:330px;border:1px solid var(--line);border-radius:12px;background:#fff}
+/* the garden while something is held over it: the idea, or a photo of one's own garden */
+#gpideenziel{position:absolute;z-index:41;inset:14px;display:grid;grid-template-columns:1fr;gap:12px;pointer-events:none}
+#gpideenziel[hidden]{display:none}
+#gpideenziel.zwei{grid-template-columns:1fr 1fr}
+#gpideenziel div{display:grid;place-content:center;justify-items:center;gap:10px;border:3px dashed rgba(255,255,255,.75);border-radius:18px;background:rgba(24,22,17,.42)}
+#gpideenziel div.auf{border-color:#ffb52e;background:rgba(24,22,17,.24)}
+#gpideenziel b{padding:12px 24px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:700 20px/1.2 var(--f-display)}
+#gpideenziel div.auf b{background:#ffb52e}
+@media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}}
+`;
+export const IDSTIL = document.createElement('style');
+IDSTIL.id = 'gp-id-stil';
+IDSTIL.textContent = TEXT;
+document.head.append(IDSTIL);

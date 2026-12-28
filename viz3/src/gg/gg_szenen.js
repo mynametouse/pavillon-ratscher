@@ -748,6 +748,25 @@ export const GGSZENEN = (() => {
     const g = rahmen();
     if (g) g.neu();
   }
+  // planer-ideen (grund/ideen): another recipe in the same place – what somebody left out of their idea, or put back. In the hand it changes there; one that stands is set anew, still one step
+  function anders(id) {
+    if (!armiert() && frisch()) {
+      S.letzte.id = id;
+      return void neuGesetzt(S.letzte.g, S.letzte.k);
+    }
+    const z = S.ziel || S.fest,
+      g = rahmen();
+    if (!g || !armiert()) return;
+    S.id = id;
+    S.erg = null;
+    g.arm('szene', id);
+    if (z) {
+      S.fest = S.fest || { x: z.x, y: z.y, mx: S.maus.x, my: S.maus.y };
+      lege(z.x, z.y);
+    }
+    markDirty(true);
+    g.neu();
+  }
   function drehe(n, st = 15) {
     if (!S.ziel) return false;
     S.dreh = (((Math.round((S.ziel.az + n * st) / 5) * 5) % 360) + 360) % 360;
@@ -1257,6 +1276,7 @@ export const GGSZENEN = (() => {
     lege,
     groesse,
     mische,
+    anders,
     drehe,
     ende,
     orte,
