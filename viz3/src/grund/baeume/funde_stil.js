@@ -40,7 +40,7 @@ export const FUNDESTIL = `
 .gp-fu-zeile>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .gp-fu-zeile select{grid-column:2/4;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p)}
 .gp-fu-zeile input{width:100%;min-width:0;margin:0;accent-color:var(--i)}
-.gp-fu-zwei{grid-template-columns:48px 1fr 92px}
+.gp-fu-zwei{grid-template-columns:48px 1fr 1fr}
 .gp-fu-zeile.gp-fu-zwei select{grid-column:auto;padding:0 6px}
 .gp-fu-masse>span:last-child{grid-column:2/4;display:flex;align-items:center;gap:7px}
 .gp-fu-masse input{flex:1;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p);text-align:right}
@@ -70,6 +70,12 @@ export const FUNDESTIL = `
 .gp-fu-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
 .gp-fu-rund svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:none) and (pointer:coarse){.gp-fu-k kbd{display:none}}
+/* a low laptop window: a house with all it can be told, the tools and the way on, without a bar to scroll */
+@media (min-width:701px) and (max-height:700px){
+.gp-fu{gap:9px;padding-top:13px}
+.gp-fu-karte{gap:8px;padding:10px 12px}
+.gp-fu-wz button{min-height:46px;padding:4px 4px 3px}
+}
 /* a phone: the seven tools one row, and the way on stays in sight while the rest slides beneath it */
 @media (max-width:700px){
 .gp-fu{padding-bottom:10px}
