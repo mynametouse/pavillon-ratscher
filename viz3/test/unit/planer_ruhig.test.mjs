@@ -18,6 +18,6 @@ test('every rule holds only where the page asks for it', () => {
 test('it stands after all the files it speaks of, and only the planner has the word', () => {
   const T = lies('shell/parts.txt').split('\n').filter(z => /^css\//.test(z)); // prettier-ignore
   assert.equal(T.at(-1), 'css/ruhig.css');
-  assert.match(lies('planer/bauen3d.py'), /<html lang="de" data-look="ruhig">/);
-  assert.doesNotMatch(lies('shell/head.html') + lies('build.py'), /data-look/);
+  assert.match(lies('planer/bauen3d.py'), /<html lang="de" data-look="ruhig" data-finger="an">/);
+  assert.doesNotMatch(lies('shell/head.html') + lies('build.py'), /data-look|data-finger/);
 });

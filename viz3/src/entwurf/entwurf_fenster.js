@@ -225,6 +225,7 @@ export const ENTFENSTER = (() => {
         S.zeigt = null;
         zeigLinks();
         zeigRechts();
+        el.scrollTop = S.oben || 0;
       },
       reiter(b) {
         S.reiter = b.dataset.id;
@@ -255,11 +256,13 @@ export const ENTFENSTER = (() => {
       legen: () => o.legen(S.eins),
     };
     function zeigEins(D) {
+      // (a narrow page scrolls as a whole: the garden is seen from its top, all the others again where one was)
+      if (S.wahl === null) S.oben = el.scrollTop;
       S.wahl = D.K.id;
       S.eins = D;
       zeigLinks();
       zeigRechts();
-      rechts.scrollTop = 0;
+      rechts.scrollTop = el.scrollTop = 0;
     }
     const waehle = i => void (S.D[i] && zeigEins(S.D[i]));
     // an answer or a sign: the garden one looks at first, then all the others again

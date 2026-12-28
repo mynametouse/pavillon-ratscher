@@ -28,6 +28,7 @@ import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
 import { GGFREIN } from './gg_fenster_rein.js';
+import { GGFINGER } from './gg_finger.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -172,7 +173,8 @@ export const GG = (() => {
   const hilfeZeilen = v => {
     // (natur-menue: what the hands do first, the lines of the tools after it, whatever order they gave themselves)
     const wz = z => (GGORD.WERKZEUG[z.id] || GGORD.REITER[z.id] ? 1 : 0),
-      L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b));
+      da = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b)),
+      L = GGFINGER.an() ? GGFINGER.zeilen(da) : da;
     for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (wz(L[i])) L.splice(i, 1);
     return L;
   };
@@ -183,6 +185,7 @@ export const GG = (() => {
       ansicht: ['plan'],
       was: 'Setzen',
       wie: 'Karte links anklicken, dann in den Plan klicken. „6 Arten“ zeigt andere Ausführungen.', // v26-menue
+      finger: 'Karte antippen, dann in den Plan tippen. „6 Arten“ zeigt andere Ausführungen.',
     },
     {
       id: 'setzen-vogel',
@@ -190,6 +193,7 @@ export const GG = (() => {
       ansicht: ['vogel'],
       was: 'Setzen',
       wie: `Karte links anklicken, dann in den Garten. ${T('R')} dreht vorher. „6 Arten“: andere Ausführungen.`, // v26-menue: one line
+      finger: 'Karte antippen, dann in den Garten tippen. „Drehen“ unten dreht vorher.',
     },
     {
       id: 'setzen-fuss',
@@ -197,6 +201,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Setzen',
       wie: `Eine Karte links oder ${T('1')}–${T('8')} wählen: es steht, wohin du schaust. Mausrad dreht, Klick oder ${T('E')} setzt, ${T('Q')} lässt los.`,
+      finger: 'Unten etwas wählen: Es steht, wohin du schaust. Tippen setzt es.',
     },
     {
       id: 'abstecken',
@@ -204,6 +209,7 @@ export const GG = (() => {
       ansicht: ['vogel', 'fuss'],
       was: 'Abstecken',
       wie: 'Flächen, Hecken, Zäune und Wege: ein Klick für den Anfang, einer für das Ende.',
+      finger: 'Flächen, Hecken, Zäune und Wege: Punkt für Punkt tippen, dann „Fertig“ unten.',
     },
     {
       id: 'verschieben',
@@ -211,6 +217,7 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Verschieben',
       wie: `Anklicken wählt, Ziehen verschiebt. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
+      finger: 'Antippen wählt, Ziehen verschiebt.',
     },
     {
       id: 'verschieben-fuss',
@@ -218,6 +225,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Verschieben',
       wie: `${T('E')} nimmt in die Hand, worauf du schaust; ein Klick setzt es ab.`,
+      finger: '',
     },
     {
       id: 'drehen',
@@ -225,6 +233,7 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Drehen',
       wie: `${T('R')} dreht das Gewählte um 15°, ${T('Umschalt')} + ${T('R')} zurück.`,
+      finger: 'Das Gewählte am Ring drehen.',
     },
     {
       id: 'kopie',
@@ -232,12 +241,14 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Kopie, Löschen',
       wie: `${T('Strg')} + ${T('D')} · ${T('Entf')}`,
+      finger: '',
     },
     {
       id: 'zurueck',
       order: 50,
       was: 'Rückgängig',
       wie: `${T('Strg')} + ${T('Z')}, wiederholen ${T('Strg')} + ${T('Y')} – oder die Pfeile oben.`,
+      finger: 'Der Pfeil oben nimmt den letzten Schritt zurück.',
     },
     {
       id: 'ausschnitt',
@@ -245,6 +256,7 @@ export const GG = (() => {
       ansicht: ['plan'],
       was: 'Ausschnitt',
       wie: 'Auf freier Fläche ziehen verschiebt den Plan, das Mausrad zoomt.',
+      finger: 'Auf freier Fläche ziehen verschiebt den Plan, zwei Finger zoomen.',
     },
     {
       id: 'blick',
@@ -252,6 +264,7 @@ export const GG = (() => {
       ansicht: ['vogel'],
       was: 'Blick',
       wie: 'Auf freier Fläche ziehen dreht den Blick, das Mausrad zoomt.',
+      finger: 'Ein Finger dreht den Blick, zwei Finger schieben ihn und zoomen.',
     },
     {
       id: 'gehen',
@@ -259,6 +272,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Gehen',
       wie: `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut. ${T('Alt')} oder ${T('Esc')} gibt die Maus frei.`,
+      finger: 'Der Kreis unten links geht, Wischen schaut sich um.',
     },
     {
       id: 'augen',
@@ -266,12 +280,14 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Eigene Augen',
       wie: `${T('V')} wechselt zwischen eigenen Augen und Figur, das Mausrad auch. ${T('H')} vergleicht mit heute.`,
+      finger: '',
     },
     {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
       wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
+      finger: 'Unten: Plan, Vogelblick, zu Fuß. Das Auge zeigt nur den Garten.',
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
@@ -279,6 +295,7 @@ export const GG = (() => {
       order: 88,
       was: 'Werkzeuge',
       wie: 'Oben: messen, Sonne, Projekte, Gäste … – oder den Namen links in die Suche tippen.',
+      finger: 'Oben: messen, Sonne, Projekte, Gäste … – oder den Namen in die Suche tippen.',
     },
     {
       id: 'kosten',
@@ -291,6 +308,7 @@ export const GG = (() => {
       order: 95,
       was: 'Speichern',
       wie: 'Alles bleibt von selbst erhalten. Als Datei: oben das Plus neben den Entwürfen.',
+      finger: 'Alles bleibt von selbst erhalten. Als Datei: oben der runde Knopf mit dem Buchstaben.',
     },
   ])
     hilfeZeile(z);
@@ -676,6 +694,7 @@ export const GG = (() => {
     G.el.hin.addEventListener('click', e => {
       if (e.target.closest('[data-hier]')) hierSetzen();
       else if (e.target.closest('[data-armx]')) arm(null);
+      else if (e.target.closest('[data-taste]')) GGFINGER.druecke(e.target.closest('[data-taste]').dataset.taste);
     });
     G.el.pop.addEventListener('click', onPop);
     G.el.pop.addEventListener('change', e => {
@@ -769,7 +788,8 @@ export const GG = (() => {
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10'];
+  // (e11 … e13 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, shell/css/ruhig.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13'];
   let engH = null,
     engW = -1;
   function engen() {
@@ -980,14 +1000,22 @@ export const GG = (() => {
     let h = '';
     const a = G.armiert,
       v = ansichtNow();
-    if (G.hin) h = `<span class="gg-hin-t" title="${esc(G.hin)}">${esc(G.hin)}</span>`;
+    if (G.hin && GGFINGER.an()) {
+      const F = GGFINGER.lies(G.hin);
+      if (F.text) h = `<span class="gg-hin-t">${esc(F.text)}</span>`;
+      for (const [n, k] of F.knoepfe)
+        h +=
+          k === 'Escape'
+            ? `<button type="button" class="gg-sq sm" data-taste="${k}" aria-label="${esc(n)}">${ic('x', 13)}</button>`
+            : `<button type="button" class="gg-btn sm" data-taste="${k}">${esc(n)}</button>`;
+    } else if (G.hin) h = `<span class="gg-hin-t" title="${esc(G.hin)}">${esc(G.hin)}</span>`;
     else if (a && (a.art === 'bau' || a.art === 'pflanze' || a.art === 'gilde')) {
       h =
         `<b>${esc(armName())}</b>` +
         (v === 'plan'
-          ? '<span>in den Plan klicken setzt es</span>'
+          ? `<span>${GGFINGER.an() ? 'in den Plan tippen setzt es' : 'in den Plan klicken setzt es'}</span>`
           : v === 'fuss'
-            ? '<button type="button" class="gg-btn acc" data-hier>Hier setzen</button><span><span class="gg-key">E</span> oder Klick ins Bild – ein paar Schritte vor dir</span>'
+            ? `<button type="button" class="gg-btn acc" data-hier>Hier setzen</button>${GGFINGER.an() ? '' : '<span><span class="gg-key">E</span> oder Klick ins Bild – ein paar Schritte vor dir</span>'}`
             : '<span>zum Setzen in den Plan oder zu Fuß <span class="gg-key">Tab</span></span>') +
         `<button type="button" class="gg-sq sm" data-armx title="Abbrechen (Esc)" aria-label="Abbrechen">${ic('x', 13)}</button>`;
     }

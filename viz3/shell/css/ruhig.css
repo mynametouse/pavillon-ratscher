@@ -28,3 +28,98 @@
 :root[data-look="ruhig"] body .gg-sonne-zeit{width:328px}
 :root[data-look="ruhig"] body .gg-stim-b{font-size:11.5px}
 :root[data-look="ruhig"] body #ggpop:not([data-k="hilfe"]){max-height:calc(100% - 82px)}
+/* „Vorschläge für dein Grundstück“ (entwurf/entwurf_fenster.js) in the letters and colours of the other windows, light and dark */
+:root[data-look="ruhig"] body .entw{background:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
+:root[data-look="ruhig"] body .entw .entw-kopf{background:var(--paper);border-color:var(--line)}
+:root[data-look="ruhig"] body .entw :is(.entw-kopf h2,.entw-seite h2){font:600 18px/1.2 var(--f-display)}
+:root[data-look="ruhig"] body .entw .entw-k b{font:600 15px/1.25 var(--f-display)}
+:root[data-look="ruhig"] body .entw h3{font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+:root[data-look="ruhig"] body .entw :is(.entw-lauf,.entw-bef span,.entw-fr>button i,.entw-opt p,.entw-z,.entw-w small,.entw-e span){color:var(--muted)}
+:root[data-look="ruhig"] body .entw :is(.entw-orts,.entw-k p,.entw-seite>p){color:var(--ink)}
+:root[data-look="ruhig"] body .entw .entw-x{width:32px;height:32px;border:1px solid var(--line);line-height:1}
+:root[data-look="ruhig"] body .entw .entw-links{background:var(--paper);border-color:var(--line)}
+:root[data-look="ruhig"] body .entw :is(.entw-bef li,.entw-w li,.entw-e,.entw-reiter){border-color:var(--line)}
+:root[data-look="ruhig"] body .entw .entw-fr{background:var(--gg-feld);border-color:var(--line)}
+:root[data-look="ruhig"] body .entw .entw-chip{background:var(--paper)!important;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-look="ruhig"] body .entw .entw-chip:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+:root[data-look="ruhig"] body .entw .entw-chip[aria-pressed=true]{background:var(--ink)!important;color:var(--paper)!important;box-shadow:none}
+:root[data-look="ruhig"] body .entw .entw-chip.zeig[aria-pressed=true]{background:var(--larch)!important}
+:root[data-look="ruhig"] body .entw .entw-k{background:var(--paper)!important;border-color:var(--line)!important}
+:root[data-look="ruhig"] body .entw .entw-k:is(:hover,:focus-visible){border-color:var(--muted)!important}
+:root[data-look="ruhig"] body .entw .entw-plan{border-color:var(--line)}
+:root[data-look="ruhig"] body .entw .entw-k svg{width:auto;max-width:100%}
+:root[data-look="ruhig"] body .entw .entw-leer{border-color:var(--line);color:var(--muted)}
+:root[data-look="ruhig"] body .entw .entw-plan.zeigt{outline-color:var(--larch)}
+:root[data-look="ruhig"] body .entw .entw-hin{background:var(--larch);color:var(--paper)}
+:root[data-look="ruhig"] body .entw .entw-zur{color:var(--muted)!important}
+:root[data-look="ruhig"] body .entw .entw-zur:hover{color:var(--ink)!important}
+:root[data-look="ruhig"] body .entw .entw-gross{background:var(--ink)!important;color:var(--paper)!important}
+:root[data-look="ruhig"] body .entw .entw-gross:hover{opacity:.86}
+:root[data-look="ruhig"] body .entw .entw-neb{background:none!important;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-look="ruhig"] body .entw .entw-neb:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+:root[data-look="ruhig"] body .entw .entw-reiter button{color:var(--muted)}
+:root[data-look="ruhig"] body .entw .entw-reiter button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+:root[data-look="ruhig"] body .entw .entw-m{background:var(--line)}
+:root[data-look="ruhig"] body .entw .entw-m i{background:var(--gg-ok)}
+@media (max-width:820px){
+/* on a phone the wishes come first (one opened the window for them), then the gardens, then what the plot says; a garden one looks at stands above everything */
+:root[data-look="ruhig"] body .entw .entw-kopf{flex:none;flex-wrap:wrap;gap:0 12px;padding:9px 12px;order:-1}
+:root[data-look="ruhig"] body .entw .entw-kopf h2{flex:1;font-size:17px}
+:root[data-look="ruhig"] body .entw .entw-kopf .sp{display:none}
+:root[data-look="ruhig"] body .entw .entw-lauf{order:3;width:100%;text-align:left}
+:root[data-look="ruhig"] body .entw .entw-links{display:contents}
+:root[data-look="ruhig"] body .entw .entw-links>*{margin-left:12px;margin-right:12px}
+:root[data-look="ruhig"] body .entw .entw-links>:is(h3,.entw-fr){order:1}
+:root[data-look="ruhig"] body .entw .entw-links>h3:first-child{margin-top:14px}
+:root[data-look="ruhig"] body .entw .entw-rechts{order:2;padding:14px 12px}
+:root[data-look="ruhig"] body .entw .entw-links>:is(h3~h3,div:not(.entw-fr),.entw-neb){order:3}
+:root[data-look="ruhig"] body .entw .entw-links>:is(h3~h3~h3,.entw-bef){order:4}
+:root[data-look="ruhig"] body .entw .entw-links>.entw-bef{margin-bottom:24px}
+:root[data-look="ruhig"] body .entw:has(.entw-gr) .entw-rechts{order:0}
+}
+/* a phone held upright (docs/planer/schoenheit.md, „Handy“). The bar: what the menu says as well goes first („Meine Gärten“), with the tick that nothing is wrong, then the sum, which stands in „Plan & Listen“ */
+:root[data-look="ruhig"] body #ggtop.e11 :is([data-gg="ende"],.gg-nur[data-gg="hinweise"]){display:none}
+:root[data-look="ruhig"] body #ggtop.e12 [data-gg="kosten"]{display:none}
+:root[data-look="ruhig"] body #ggtop.e13{gap:3px;padding-left:7px;padding-right:7px}
+:root[data-look="ruhig"] body #ggtop.e13 :is([data-gg="hinweise"],[data-gg="listen"]){padding-left:8px;padding-right:8px}
+@media (max-width:619px){
+/* the windows under the bar over the whole width, one column of tools and of things; the quick bar is its pictures (the name stands in the hint as soon as one is chosen) */
+:root[data-look="ruhig"] body #ggpop{width:auto!important;max-width:none;left:12px!important;right:12px!important}
+:root[data-look="ruhig"] body #ggpop .gg-imp{grid-template-columns:minmax(0,1fr)}
+:root[data-look="ruhig"] body #ggpop[data-k="werkzeuge"] .gg-wz{grid-template-columns:minmax(0,1fr)}
+:root[data-look="ruhig"] body #ggpop[data-k="werkzeuge"] .gg-wzt{flex-wrap:wrap}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-schnell{gap:5px;padding:5px;max-width:calc(100% - 24px)}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-sl{flex:0 1 44px;width:44px;height:44px;padding:0;justify-content:center;overflow:hidden}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen :is(.gg-griff-nm,.gg-griff-nr){display:none}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild{width:100%;height:100%;max-width:none;margin:0;border-radius:8px}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild :is(img,svg){width:100%;height:100%}
+/* where it fits: one line beside the folded library */
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d>.gg-zonen-leg{left:auto;right:12px;top:72px;bottom:auto;flex-direction:row;flex-wrap:wrap;gap:3px 10px;width:auto;max-width:calc(100% - 142px);padding:7px 11px}
+:root[data-look="ruhig"] body .gg-zonen-was{display:none}
+/* the library over the whole width, down to the lever of the views (it folds as soon as something is in the hand) */
+:root[data-look="ruhig"] body #ggbib:not(.zu){left:12px;right:12px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);z-index:8}
+:root[data-look="ruhig"] body[data-gg="1"]:has(#ggbib:not([hidden]):not(.zu)) #stage .gg-griff-schnell{visibility:hidden}
+/* on foot: the circle one walks with stands over the quick bar, what is said at the top */
+:root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #joy{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 126px)}
+:root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #moves{display:none}
+:root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #p-3d>#gghin{top:124px;bottom:auto}
+/* what is chosen: a sheet over the lever, so that the garden with the thing in it stays in sight; the quick bar and the hint wait meanwhile */
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d>#ggeig{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);max-height:min(42%,360px);z-index:7}
+:root[data-look="ruhig"] body[data-gg="1"]:has(#ggeig:not([hidden]):not([data-away])) :is(#stage .gg-griff-schnell,#gghin,#joy){visibility:hidden}
+/* „Genießen“: what is said stands clear of the way back */
+:root[data-look="ruhig"] body #gggzeile{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px);font-size:17px}
+/* the hint with its buttons */
+:root[data-look="ruhig"] body #gghin{flex-wrap:wrap;gap:7px;padding:9px 11px;border-radius:14px;line-height:1.35}
+:root[data-look="ruhig"] body #gghin .gg-hin-t{flex:0 1 auto;display:block;white-space:normal}
+}
+/* fingers only: no names of keys on things one taps; „Genießen“ keeps the circle one walks with. On the panels two fingers do not enlarge the page (one of them often lands
+   there while the other moves the garden, and quick taps on „Drehen“ would do it too); what one taps in the properties is a little higher, the ring's knob bigger */
+@media (hover:none) and (pointer:coarse){
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d{touch-action:pan-x pan-y}
+:root[data-look="ruhig"] body #ggeig .gb-chips button{min-height:32px;padding:6px 12px}
+:root[data-look="ruhig"] body #ggeig .gb-chips button.sw{width:32px;height:32px;min-height:32px;padding:0}
+:root[data-look="ruhig"] body #gggriff .gg-griff-k{r:12px}
+:root[data-look="ruhig"] body :is(#ggtop,#ggbib,#gggzurueck) :is(.gg-key,kbd){display:none}
+:root[data-look="ruhig"] body #menu[data-page="start"] #m-sub{display:none}
+:root[data-look="ruhig"] body[data-gggenuss="1"][data-mode="walk"] #p-3d>#joy{display:block!important}
+}

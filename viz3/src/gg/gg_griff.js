@@ -39,6 +39,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGGRIFF = (() => {
   RN.achse = GBLAGE.achse; // lage: steps of degrees run along the garden
   const S = {
@@ -734,7 +735,7 @@ export const GGGRIFF = (() => {
     if (!pf || pf.art !== 'linie' || wann() - pf.t > 450) return false;
     return HUD.LOCK.on
       ? !S.ziel || !S.punkt || Math.hypot(S.punkt[0] - pf.a[0], S.punkt[1] - pf.a[1]) < 0.3
-      : Math.hypot(S.maus.x - pf.m[0], S.maus.y - pf.m[1]) < 8;
+      : Math.hypot(S.maus.x - pf.m[0], S.maus.y - pf.m[1]) < (GGFINGER.an() ? 24 : 8);
   }
   function setze() {
     const a = armiert();
@@ -1191,19 +1192,21 @@ export const GGGRIFF = (() => {
   // ---------------- Vogelblick: choosing, dragging, the ring ----------------
   // nur: only this thing is taken (the one set last, while its type is still armed – garten-griff3)
   function zugAb(e, nur) {
-    const st = strahl(false),
+    const fin = finger(e),
+      st = strahl(false),
       sel = nur ? null : gewaehlt(),
       L = sel && sel.art === 'bau' ? lage(sel) : null;
     // the ring's knob of what is chosen: turning
-    if (L && S.knopf && Math.hypot(e.clientX - S.knopf[0], e.clientY - S.knopf[1]) < 16) {
+    if (L && S.knopf && Math.hypot(e.clientX - S.knopf[0], e.clientY - S.knopf[1]) < (fin ? 26 : 16)) {
       S.zug = { wie: 'dreh', ding: sel, x: L.x, y: L.y, az: L.az, az0: L.az, z: boden(L.x, L.y), bewegt: false };
       return true;
     }
     const G = greife(st);
     if (!G.cands.length) return false;
-    const c = G.cands[0],
-      l = lage(c);
-    if (!l || (nur && !RN.gleich(c, nur))) return false;
+    // a finger drags what is chosen, nothing else: it would shove things about whenever one only wants to look round
+    const c = fin && !nur ? G.cands.find(q => RN.gleich(q, sel)) : G.cands[0],
+      l = c && lage(c);
+    if (!l || (nur && !RN.gleich(c, nur)) || (fin && l.fest)) return false;
     S.zug = {
       wie: 'zieh',
       ding: c,
@@ -1437,7 +1440,8 @@ export const GGGRIFF = (() => {
           .join('');
       if (l && l.B && !neu && !ganz && !(g && g.arm)) {
         // the ring that turns it and its knob before the front
-        const R = RN.ring(l, l.B.foot),
+        // (for a finger at least so wide that the knob does not lie on the thing itself, however far away one is)
+        const R = RN.ring(l, l.B.foot, GGFINGER.an() ? Math.max(1, 56 * meterJePixel([l.x, l.y])) : 1),
           zz = l.B.facts.flaeche ? null : boden(l.x, l.y);
         ru = GGGEIST.spur(RN.kreis(R.x, R.y, R.r, 56), Bd, zz);
         kn = RN.punkt(RN.szene(R.knopf[0], R.knopf[1], boden(R.knopf[0], R.knopf[1]) + 0.05), Bd.V, Bd.P, Bd.W, Bd.H);
@@ -1563,8 +1567,11 @@ export const GGGRIFF = (() => {
     );
   // (natur-geniessen: while one enjoys the garden nothing is taken up, outlined or set)
   const zuFuss = () => P.mode === 'walk' && !PLAN.on && !PLAY.seated() && !(window.GGGENUSS && window.GGGENUSS.an);
+  // (a finger: gg/gg_finger.js. One finger turns the view, two move it; a tap is the click. It rests nowhere, so there is no preview under it and nothing it is over;
+  // on foot the preview stands where one looks, and a tap anywhere sets it there)
+  const finger = e => !!e.pointerType && e.pointerType !== 'mouse';
   function onMove(e) {
-    S.maus.auf = e.target === cv;
+    S.maus.auf = e.target === cv && (!finger(e) || !!S.zug);
     if ((S.maus.auf || S.zug) && !HUD.LOCK.on) {
       // garten-tempo (V20u): a new frame only where the picture changes with the pointer – a preview following it, a thing dragged.
       // (The pointer wandering over the Vogelblick asked for a full frame with every move; its marks are drawn over the picture.)
@@ -1631,7 +1638,8 @@ export const GGGRIFF = (() => {
     else weg();
   }
   function onDown(e) {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const fin = finger(e);
+    if (fin && !GGFINGER.tippt(e)) return;
     S.ab = null;
     if (misst() || fliegt()) return;
     // V20q: while a building is furnished, its things and its floor are furnishing's (gg/gg_einrichten.js)
@@ -1656,7 +1664,7 @@ export const GGGRIFF = (() => {
         try {
           cv.setPointerCapture(e.pointerId);
         } catch (er) {}
-      } else S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: 0, leer: true };
+      } else S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: 0, leer: true, tipp: fin };
       return;
     }
     if (zuFuss()) {
@@ -1693,18 +1701,33 @@ export const GGGRIFF = (() => {
     }
   }
   function onUp(e) {
+    const fin = finger(e);
     if (S.zug) {
       e.stopPropagation();
-      return void zugEnde(e, false);
+      zugEnde(e, false);
+      if (fin) S.maus.auf = false;
+      return;
     }
     const d = S.ab;
     S.ab = null;
-    if (!d || misst()) return;
+    if (!d || misst() || (fin && GGFINGER.mehr)) return;
     // a click, not a drag (dragging turns the view). How long: by the events' own time – while a slow machine draws, both wait for their turn, and measured at
     // their turn a short click was a long one and did nothing
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700) return;
     // a click on free ground in the Vogelblick lets go of what was chosen
-    if (d.leer) return void (P.mode === 'orbit' && gewaehlt() && waehle(null));
+    if (d.leer && !d.tipp) return void (P.mode === 'orbit' && gewaehlt() && waehle(null));
+    // a finger's tap chooses what lies under it
+    if (d.tipp) {
+      if (P.mode !== 'orbit') return;
+      S.maus.x = e.clientX;
+      S.maus.y = e.clientY;
+      S.maus.auf = S.maus.je = true;
+      applyCam();
+      const c = greife(strahl(false)).cands[0] || null;
+      S.maus.auf = false;
+      if (c || gewaehlt()) waehle(c);
+      return;
+    }
     if (!armiert()) return;
     const walk = zuFuss();
     if (!walk && P.mode !== 'orbit') return;
@@ -1726,8 +1749,18 @@ export const GGGRIFF = (() => {
     S.maus.x = e.clientX;
     S.maus.y = e.clientY;
     S.maus.auf = S.maus.je = true;
+    if (fin && walk) S.maus.auf = false;
     jetzt();
     klick(e);
+    if (fin) S.maus.auf = false;
+  }
+  // a second finger came down: the drag of the first ends where it began, its tap is none
+  function zuZweit() {
+    S.ab = null;
+    if (S.zug) zugEnde(null, true);
+  }
+  function onCancel(e) {
+    if (finger(e) && e.isPrimary) zuZweit();
   }
   function klick(e) {
     S.klick = e.timeStamp;
@@ -2031,6 +2064,7 @@ export const GGGRIFF = (() => {
     ['mouseout', onOut, true],
     ['pointerdown', onDown, true],
     ['pointerup', onUp, true],
+    ['pointercancel', onCancel, true],
     ['wheel', onWheel, { capture: true, passive: false }],
     ['contextmenu', onContext, true],
     ['keydown', onKey, true],
@@ -2048,7 +2082,7 @@ export const GGGRIFF = (() => {
     // garten-griff3: changes of the plan counted – Rücktaste takes a line's last corner back through „Rückgängig“ only while that
     // corner is still the last change
     const zaehle = () => S.schritte++;
-    offs = [KERN.on('gbau:schritt', zaehle), KERN.on('gplan:schritt', zaehle)];
+    offs = [KERN.on('gbau:schritt', zaehle), KERN.on('gplan:schritt', zaehle), GGFINGER.beiZwei(zuZweit)];
   }
   function aus() {
     if (!S.an) return;
@@ -2145,6 +2179,7 @@ export const GGGRIFF = (() => {
           ansicht: ['plan', 'vogel'],
           was: 'Abstecken',
           wie: 'Klick je Ecke · Doppelklick: fertig · Rücktaste: Ecke zurück · Tor reiht sich ein',
+          finger: 'Ecke für Ecke tippen, dann „Fertig“ unten. Ein Tor reiht sich in den Zaun ein.',
         });
         GG.hilfe.zeile({
           id: 'abstecken-fuss',
@@ -2152,6 +2187,7 @@ export const GGGRIFF = (() => {
           ansicht: ['fuss'],
           was: 'Abstecken',
           wie: 'Klick je Ecke · Doppelklick: fertig · Rücktaste: Ecke zurück · Q: Schluss',
+          finger: 'Ecke für Ecke tippen, dann „Fertig“ unten.',
         });
       }
     } catch (e) {}
