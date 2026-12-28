@@ -14,7 +14,14 @@ boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by th
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
+core/zufall.js              # planer the page's random numbers: one sequence, the same at every start; whoever takes fewer than before says so – imports nothing
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
+# planer/tempo: with SITE.tempo the first picture waits only for what it shows (docs/planer/tempo.md); a garden without it starts as before. Before core/assets.js, which asks them
+grund/tempo/an.js           # planer the switch (TEMPO), and what comes when the network is free (NACHHER) – imports nothing
+grund/tempo/fein.js         # planer relief and shine of a photo: one neutral pixel until they come (FEIN)
+grund/tempo/hoch.js         # planer a late photo is unpacked beside the page and goes up to the card one a picture (HOCH)
+grund/tempo/boden_malen.js  # planer the ground's sheets: the grain as a tile, a blur only round the garden (BODENMALEN)
+grund/tempo/baum_spaet.js   # planer a kind of tree is grown when the garden has one of it (BAUMSPAET)
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads
 foto/schatten_glsl.js       # feat/fotorealismus sunShadow() in three's shadow chunks, sunLand() for the hills' shadows, the shared uniforms csmM/csmN/csmP/csmQ/csmL/csmH, three's own shadow pass (CSMU)
 core/kern.js                # KERN: ground, terrain, road surface, collision, place names – services the world modules provide
@@ -1248,5 +1255,6 @@ game/tutorial.js            # the introduction for beginners: a card leads step 
 game/game.js                # the frame loop: frame, physics of walking, place label, frame-rate safety net – loads last, it calls everything
 boot/haenger.js             # HAENGER: what was going on when the page stood still, a visit that ended in the middle, two tabs at once – for the report
 boot/report.js              # REPORT: error report by click – device, graphics, load log, errors to copy or as a GitHub issue
+grund/tempo/bilder.js       # planer the photos that wait: those of what is seen first, then the others one after another (BILDER)
 world/bewegung_rein.js    # e5-6 bewegungsstufe processor time per frame → stage → how far small things are seen – pure (BEWREIN)
 boot/boot.js                # start: light mode, variant, first view, loading screen, GAME api

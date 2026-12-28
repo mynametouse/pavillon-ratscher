@@ -60,7 +60,7 @@ export const ROADS = (() => {
   {
     const tl = (k, d) => (window.TEXMAN && TEXMAN[k] && TEXMAN[k].tile[0]) || d;
     Object.assign(U, {
-      tDet: { value: DETAIL.tex },
+      tDet: DETAIL.U,
       uDTile: {
         value: new THREE.Vector4(tl('lawn', 1.4), tl('forestfloor', 3), tl('asphalt', 2.5), tl('gravel', 1.6)),
       },

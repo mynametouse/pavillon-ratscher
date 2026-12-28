@@ -82,7 +82,7 @@ vec3 beKorn( vec2 u, float s, vec2 dx, vec2 dy ) { return textureGrad( tDet, vec
     M.polygonOffsetFactor = -1.5;
     M.polygonOffsetUnits = -3;
     M.onBeforeCompile = sh => {
-      sh.uniforms.tDet = DETAIL.U || { value: DETAIL.tex }; // (U: the photos come after the first picture, grund/tempo)
+      sh.uniforms.tDet = DETAIL.U; // (U: the photos come after the first picture, grund/tempo)
       sh.vertexShader = 'attribute vec4 aBe; attribute vec3 aBeT; varying vec4 vBe; varying vec3 vBeT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBe = aBe; vBeT = aBeT;'); // prettier-ignore
       sh.fragmentShader = KOPF + sh.fragmentShader.replace('#include <map_fragment>', FARBE).replace('#include <normal_fragment_maps>', LAGE); // prettier-ignore
     };
