@@ -312,7 +312,7 @@ export const ALLES = (() => {
         {
           id: 'drucken',
           name: T('Plan zum Drucken'),
-          satz: T('Ein Blatt im Maßstab für den Gärtner, dazu Listen und Bilder.'),
+          satz: T('Der ganze Garten auf Papier: Pläne im Maßstab, Bilder, Pflanzlisten und was zu kaufen ist.'),
           tu: T(
             'Klick rechts auf „Gartenplan drucken“. Er geht in einem eigenen Fenster auf, dort siehst du ihn vor dem Drucken.'
           ),

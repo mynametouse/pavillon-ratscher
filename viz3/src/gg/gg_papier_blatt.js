@@ -5,6 +5,7 @@
 //   GGPAPIERBLATT.heft(D, E, bilder, o)   the document; bilder: { id: address }; o: { schrift: address of the style sheet with the typefaces, tag: the date as text }
 //   GGPAPIERBLATT.warten(o)          the page that stands there until the pictures are taken
 //   GGPAPIERBLATT.umbruch(doc)       cuts the strips into sheets and numbers them all → how many there are
+import { GBEINKAUF } from '../gbau/gb_einkauf.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
@@ -102,6 +103,14 @@ export const GGPAPIERBLATT = (() => {
         if (L.length <= 12) break;
       }
     const mW = L[0].m;
+    // of a large garden the whole on one sheet, and larger only the parts where things lie close together: meadow, hedges and trees are plain enough from far
+    const alle = L;
+    let ueber = null;
+    if (L.length > 4) {
+      const q = R.massstab(b, h, wW - 7, wH - 7),
+        M = L.filter(B => R.dicht(D, B) >= 1);
+      if (M.length && M.length < L.length - 1) [L, ueber] = [M, um(q, wW, min(wH, (h * 1000) / q + 18))];
+    }
     const px = (w, h) => [round(w * PX), round(h * PX)],
       bilder = o.ohne ? [] : [{ id: 'titel', art: 'vogel', px: px(210, 172) }, { id: 'plan', art: 'oben', kasten: [plan.B.x0, plan.B.y0, plan.B.x1, plan.B.y1], px: px(plan.w, plan.h) }]; // prettier-ignore
     // the views on foot: a wide one, two beside each other, a wide one – as many as there are
@@ -112,7 +121,7 @@ export const GGPAPIERBLATT = (() => {
       Z,
       K,
       plan,
-      werk: { m: mW, L, je, raster: R.raster(K, mW), liste: L.length > 1 ? '' : sitz.wo },
+      werk: { m: mW, L, alle, ueber, je, raster: R.raster(K, mW), liste: L.length > 1 ? '' : sitz.wo },
       bilder,
       blicke,
     };
@@ -203,7 +212,7 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
   // what the numbers mean, in columns
   const namen = Z => ((L) => (L.length ? `<div class="gp-namen">${L.map(z => `<p>${nr(z.nr)}<span>${esc(z.name)}</span></p>`).join('')}</div>` : ''))(Z.filter(z => z.nr)); // prettier-ignore
   function werkblaetter(D, E, o) {
-    const { L, je, m, raster } = E.werk,
+    const { L, alle, ueber, je, m, raster } = E.werk,
       zeichen = [
         ['<path d="M.4 1.8H8.6" stroke="#23241f" stroke-width=".42" stroke-dasharray="3 .8 .6 .8"/>', 'Grenze'],
         [
@@ -222,16 +231,14 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
           d.P ? d.P.some(p => auf(p, B)) || GBFORM.drin(d.P, (B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2) : auf([d.x, d.y], B)
         ),
       dabei = T => {
-        const Q = [...E.Z.dinge.filter(z => z.nr), ...E.Z.gehoelze].filter(
-            z => L.length < 2 || T.some(B => darauf(z, B))
-          ),
+        const Q = [...E.Z.dinge.filter(z => z.nr), ...E.Z.gehoelze].filter(z => alle.length < 2 || T.some(B => darauf(z, B))), // prettier-ignore
           frei = H - 13 - max(...T.map(B => ((B.y1 - B.y0) * 1000) / B.m)) - (je > 1 ? 5 : 0);
-        return E.werk.liste || (L.length > 1 && ceil(Q.length / 4) * 4.5 + 3 < frei) ? namen(Q) : '';
+        return E.werk.liste || (alle.length > 1 && ceil(Q.length / 4) * 4.5 + 3 < frei) ? namen(Q) : '';
       },
       // where the drawing goes on beyond this part's edge
-      weiter = B => Object.fromEntries([['links', -1, 0], ['rechts', 1, 0], ['oben', 0, -1], ['unten', 0, 1]].map(([s, i, j]) => [s, L.findIndex(q => q.i === B.i + i && q.j === B.j + j) + 1])), // prettier-ignore
-      zeichnung = B => P.werk(D, E.Z, B, { raster, id: L.indexOf(B), weiter: L.length > 1 ? weiter(B) : null });
-    let h = '';
+      weiter = B => Object.fromEntries([['links', -1, 0], ['rechts', 1, 0], ['oben', 0, -1], ['unten', 0, 1]].map(([s, i, j]) => ((da) => [s, L.some(da) ? `weiter in Teil ${L.findIndex(da) + 1}` : alle.some(da) ? 'siehe Übersicht' : ''])(q => q.i === B.i + i && q.j === B.j + j))), // prettier-ignore
+      zeichnung = B => P.werk(D, E.Z, B, { raster, id: L.indexOf(B), weiter: alle.length > 1 ? weiter(B) : null });
+    let h = ueber ? blatt(D, o, 'Bauen und pflanzen', `<div class="gp-zeichnung">${P.werk(D, E.Z, ueber, { raster, id: 'u', teile: L })}</div>${fuss + dabei([ueber])}`, 'werk ', massstabKopf(ueber.m), `Übersicht, dazu ${L.length} ${L.length > 1 ? 'Teile' : 'Teil'} im Maßstab 1:${m}`) : ''; // prettier-ignore
     for (let i = 0; i < L.length; i += je) {
       const T = L.slice(i, i + je),
         bild =
@@ -300,21 +307,20 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
     return b.L.length < 2 ? '' : `<small>${F.map(f => `${f.feld}:\u00a0${n.get(f.feld)}\u00a0Stück auf\u00a0${R.knapp(f.n)}\u00a0m²`).join(', ')}</small>`; // prettier-ignore
   }
   // ---------------- material ----------------
-  const wofuer = L => esc(L.length > 4 ? L.slice(0, 3).join(', ') + ` und ${L.length - 3} weitere` : liste(L));
   function material(D) {
-    const M = R.material(D);
-    if (!M.orte.length && !M.holz.length) return '';
-    let h = `<h2>Material zum Bestellen</h2><p>Für den ganzen Garten zusammengezählt und danach geordnet, wo man es kauft. Preise sind grobe Richtwerte, Mengen auf volle Einheiten gerundet; etwa ein Zehntel mehr nehmen.</p>`;
-    const holz = M.holz.length
-      ? `<table class="mat kant">${spalten(52, 0, 26, 20)}<thead><tr><th>Kantholz und Bretter</th><th>Längen</th><th class="z">zusammen</th><th class="z">etwa</th></tr></thead><tbody>${M.holz.map(z => `<tr><td><b>${esc(z.name)}</b><br><span class="leise">${wofuer(z.fuer)}</span></td><td>${z.L.slice(0, 7).map(q => `${q.n}\u00a0×\u00a0${R.de(q.l, 2)}\u00a0m`).join(', ')}${z.L.length > 7 ? ` und ${z.L.length - 7} weitere Längen` : ''}</td><td class="z">${R.knapp(z.lfm)} m</td><td class="z">${R.grob(z.eur)}</td></tr>`).join('')}<tr class="summe"><td>${R.de(M.m3, 1)} m³ Holz</td><td></td><td></td><td class="z">${R.grob(M.eur)}</td></tr></tbody></table>` // prettier-ignore
-      : '';
-    let da = false;
-    for (const o of M.orte) {
-      const nurHolz = o.ort === 'Holzhandel';
-      h += `<h3>${esc(o.ort)}</h3>${nurHolz ? holz : ''}<ul class="kauf">${o.zeilen.map(z => `<li><span><b>${esc(z.name)}</b><small>${wofuer(z.fuer)}</small></span><em>${esc(z.menge)}</em><em>${z.eur >= 0.5 ? R.grob(z.eur) : ''}</em></li>`).join('')}</ul>`; // prettier-ignore
-      if (nurHolz) da = true;
+    const M = R.bestellung(D);
+    if (!M.gruppen.length) return '';
+    const viel = z => (z.n ? GBEINKAUF.viel({ menge: z.n, einheit: z.einheit }).replace(/^\d{4,}/, n => R.de(+n, 0)) : ''), // prettier-ignore
+      preis = z => (z.eur >= 0.5 ? R.grob(z.eur) : ''),
+      unter = z => [z.liste ? `${z.arten} ${z.arten > 1 ? 'Arten' : 'Art'}, die Liste steht unter „${z.liste}“` : GBEINKAUF.wofuer(z.fuer), z.dazu, GBEINKAUF.schwer(z.kg || 0)].filter(Boolean).map(esc).join('; '), // prettier-ignore
+      kant = L => `<table class="mat kant">${spalten(56, 0, 22, 20)}<thead><tr><th>Kantholz und Bretter</th><th>Stück und Länge</th><th class="z">zusammen</th><th class="z">etwa</th></tr></thead><tbody>${L.map(z => `<tr><td><b>${esc(z.name)}</b><br><span class="leise">${unter(z)}</span></td><td>${z.laengen.slice(0, 7).map(([l, n]) => `${n}\u00a0×\u00a0${R.de(l, 2)}\u00a0m`).join(', ')}${z.laengen.length > 7 ? ` und ${z.laengen.length - 7} weitere Längen` : ''}</td><td class="z">${viel(z)}</td><td class="z">${preis(z)}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
+    let h = `<h2 class="ort"><span>Material zum Bestellen</span><em>etwa ${R.grob(M.eur)}</em></h2><p>Für den ganzen Garten zusammengezählt und nach Händlern geordnet. Preise sind grobe Richtwerte 2026 ohne Arbeit; etwa ein Zehntel mehr nehmen.${M.fracht ? ' ' + esc(M.fracht) : ''}</p>`;
+    for (const g of M.gruppen) {
+      const H = g.zeilen.filter(z => z.laengen && z.laengen.length),
+        L = g.zeilen.filter(z => !H.includes(z));
+      h += `<h3 class="ort${g.zeilen.length ? '' : ' leer'}"><span>${esc(g.name)}<small>${esc(g.wo)}</small></span><em>${preis(g)}</em></h3>${H.length ? kant(H) : ''}`; // prettier-ignore
+      if (L.length) h += `<ul class="kauf">${L.map(z => `<li><span><b>${esc(z.name)}</b><small>${unter(z)}</small></span><em>${esc(viel(z))}</em><em>${preis(z)}</em></li>`).join('')}</ul>`; // prettier-ignore
     }
-    if (holz && !da) h += `<h3>Holzhandel</h3>${holz}`;
     return h;
   }
   // ---------------- years, hints, what has to be said ----------------
@@ -366,7 +372,7 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
 .werk.neben .inhalt{flex-wrap:wrap;gap:0 5mm;align-content:flex-start}.werk.neben .gp-namen{flex:1;columns:1;margin:1mm 0 0}.werk.neben .gp-zl{flex-basis:100%}.gp-zeichnung svg{overflow:visible}.gp-zl{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin:2.4mm 0 0 4mm;font-size:7.8pt;color:#5f635a}.gp-zl span{display:flex;align-items:center;gap:1.4mm}.gp-zl svg{width:9mm;height:3.6mm}
 .gp-jahr{width:54mm;height:4.4mm}.pfl td{vertical-align:middle;padding-top:.65mm;padding-bottom:.65mm}.pfl th{padding-bottom:.4mm}.lat{color:#5f635a}.nrs{white-space:nowrap;overflow:hidden}.nrs .nr{margin-right:.8mm}
 .fluss h2,.folge h2{margin:0 0 2mm}.fluss p,.folge .inhalt>p{max-width:150mm;margin-bottom:3mm;color:#3c3e37}.fluss table,.folge table{margin-bottom:9mm}.fluss h3,.folge h3{margin:0 0 1.2mm}.beete small{display:block;margin-top:.8mm;font-size:8pt;color:#5f635a}.fluss table.kant,.folge table.kant{margin-bottom:0}
-.mat td.z{padding-left:3mm}.kauf{list-style:none;margin:0 0 7mm;padding:0;columns:2;column-gap:8mm}.kauf li{display:flex;gap:2mm;padding:1mm 0;border-bottom:.18mm solid #dcdfd5;break-inside:avoid}.kauf span{flex:1;min-width:0}.kauf small{display:block;font-size:8pt;color:#5f635a}.kauf em{font-style:normal;text-align:right;white-space:nowrap;min-width:15mm}.hin{list-style:none;margin:0 0 5mm;padding:0;columns:2;column-gap:8mm}.hin li{break-inside:avoid;padding:1.8mm 0;border-bottom:.18mm solid #dcdfd5}.hin small{display:block;font-size:8.2pt;color:#5f635a;max-width:160mm}.hin .warn b{color:#8c2f16}
+.fluss h3.ort,.folge h3.ort{display:flex;align-items:baseline;gap:4mm;margin-bottom:0;padding-bottom:.9mm;border-bottom:.25mm solid #23241f}.ort span{flex:1}.ort small{margin-left:2.5mm;font:400 8pt/1.2 'IBM Plex Sans',system-ui,sans-serif;color:#5f635a}.ort em{font-style:normal}h2.ort{display:flex;justify-content:space-between;align-items:baseline}.fluss h3.leer,.folge h3.leer{margin-bottom:9mm}.mat td.z{padding-left:3mm}.kauf{list-style:none;margin:0 0 7mm;padding:0;columns:2;column-gap:8mm}.kauf li{display:flex;gap:2mm;padding:1mm 0;border-bottom:.18mm solid #dcdfd5;break-inside:avoid}.kauf span{flex:1;min-width:0}.kauf small{display:block;font-size:8pt;color:#5f635a}.kauf em{font-style:normal;text-align:right;white-space:nowrap;min-width:15mm}.hin{list-style:none;margin:0 0 5mm;padding:0;columns:2;column-gap:8mm}.hin li{break-inside:avoid;padding:1.8mm 0;border-bottom:.18mm solid #dcdfd5}.hin small{display:block;font-size:8.2pt;color:#5f635a;max-width:160mm}.hin .warn b{color:#8c2f16}
 .recht{font-size:8pt;color:#5f635a!important}
 .blicke .inhalt{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.blicke figure{margin:0}.blicke figure.breit{grid-column:1/-1}.blicke img{display:block;width:100%;height:auto}figcaption{margin-top:1.4mm;font-size:8.4pt;color:#5f635a}
 .gp-leiste{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:48px;padding:0 20px;background:#fff;border-bottom:1px solid #cfd3c8;font:400 14px/1.3 'IBM Plex Sans',system-ui,sans-serif}

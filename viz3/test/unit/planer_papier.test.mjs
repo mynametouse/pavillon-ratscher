@@ -9,7 +9,7 @@ const { GGPAPIERBLATT: B } = await import('../../src/gg/gg_papier_blatt.js');
 const kasten = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; // prettier-ignore
 let nr = 0;
 const ding = (typ, name, gruppe, x, y, w, d, o = {}) => ({ id: 'd' + ++nr, typ, name, gruppe, kind: 'klein', P: kasten(x, y, w, d), m2: w * d, w, d, h: 0.1, jahr: 2026, stand: 'geplant', eur: 100, eigen: 60, std: 5, ...o }); // prettier-ignore
-const strauch = (x, y, o = {}) => ({ key: 'aronia', name: 'Aronia', latein: 'Aronia melanocarpa', form: 'strauch', x, y, h: 2, w: 2, bl: { monate: [5, 5], farbe: '#ffffff' }, ernte: [8, 9], pflanz: [10, 3], eur: 20, jahr: 2026, ...o }); // prettier-ignore
+const strauch = (x, y, o = {}) => ({ key: 'aronia', name: 'Aronia', latein: 'Aronia melanocarpa', x, y, h: 2, w: 2, bl: { monate: [5, 5], farbe: '#ffffff' }, ernte: [8, 9], pflanz: [10, 3], eur: 20, jahr: 2026, ...o }); // prettier-ignore
 // a garden b × h metres, its house, two beds of one kind, a path, two raised beds, a table, some bushes and a tree
 function garten(b = 20, h = 40, o = {}) {
   nr = 0;
@@ -26,15 +26,18 @@ function garten(b = 20, h = 40, o = {}) {
       ding('hochbeet', 'Hochbeet', BEETE, 16, 1, 1.2, 2.4, { h: 0.45 }),
       ding('ding', 'Runder Tisch', 'Zum Sitzen, Kochen, Spielen', 4, 8, 0.8, 0.8),
     ],
-    gehoelze = [strauch(1.5, 9), strauch(1.5, 12), strauch(b - 1.5, h - 2), { ...strauch(9, 18), key: 'apfel', name: 'Apfel', latein: 'Malus domestica', form: 'baum', h: 6, w: 6, eur: 60 }]; // prettier-ignore
+    gehoelze = [strauch(1.5, 9), strauch(1.5, 12), strauch(b - 1.5, h - 2), { ...strauch(9, 18), key: 'apfel', name: 'Apfel', latein: 'Malus domestica', baum: true, h: 6, w: 6, eur: 60 }]; // prettier-ignore
   return {
     name: 'Mustergarten', entwurf: 'A', titel: 'Muster', tag: '2026-12-28', grenze: kasten(0, 0, b, h),
     haus: [{ name: 'Haus', nachbar: false, h: 8, P: kasten(4, h - 12, 10, 8) }, { name: 'Nachbarhaus', nachbar: true, h: 8, P: kasten(b + 4, h - 12, 10, 8) }],
     alt: { flaechen: [{ art: 'terrasse', P: kasten(5, h - 15, 6, 3) }], wege: [{ L: [[12, h - 12], [12, h]], b: 1 }] },
     baeume: [[15, 20, 3, 8, null]], dinge, gehoelze,
     arten: { lavendel: { name: 'Lavendel', latein: 'Lavandula angustifolia', h: 0.45, bl: [[170, 220, 1]], farbe: '#7a5bb0' }, aster: { name: 'Herbst-Aster', latein: '', h: 0.7, bl: [[240, 290, 1]], farbe: '#8a7bc0' }, margerite: { name: 'Margerite', latein: '', h: 0.6, bl: [[150, 190, 1]], farbe: '#ffffff' } },
-    holz: [{ von: 'd1', kat: 'holz', bez: 'Pfosten', q: [2.2, 14], len: 2.8, n: 3, eur: 24 }, { von: 'd8', kat: 'holz', bez: 'Pfosten', q: [2.2, 14], len: 1.2, n: 2, eur: 6 }],
-    stoff: [{ von: 'd5', bez: 'Stauden im 9-cm-Topf (6 bis 8 je m²)', je: 'Stück', n: 32, eur: 110 }, { von: 'd6', bez: 'Stauden im 9-cm-Topf (6 bis 8 je m²)', je: 'Stück', n: 24, eur: 84 }, { von: 'd2', bez: 'Schotter 0/32 als Tragschicht, 15 cm', je: 'm³', n: 4.52, eur: 230 }],
+    einkauf: { eur: 454, fracht: '', gruppen: [
+      { id: 'lose', name: 'Erde, Kies und Steine', wo: 'Kieswerk', eur: 230, kg: 8100, zeilen: [{ was: 'Schotter 0/32', menge: 4.52, einheit: 'm³', dazu: '', kg: 8100, eur: 230, fuer: [['Splittplatz', 1]], laengen: [] }] },
+      { id: 'holz', name: 'Holz', wo: 'Holzhandel', eur: 30, kg: 0, zeilen: [{ was: 'Brett 2,2 × 14 cm, Lärche', menge: 10.8, einheit: 'm', dazu: '5 Stück, bis 2,80 m', kg: 0, eur: 30, fuer: [['Gewächshaus', 1], ['Hochbeet', 2]], laengen: [[2.8, 3], [1.2, 2]] }] },
+      { id: 'pflanzen', name: 'Pflanzen und Saatgut', wo: 'Gärtnerei', eur: 194, kg: 0, zeilen: [{ was: 'Lavendel', topf: true, menge: 20, einheit: 'Stück', dazu: '9-cm-Topf', kg: 0, eur: 70, fuer: [['Blumenbeet', 2]], laengen: [] }, { was: 'Herbst-Aster', topf: true, menge: 36, einheit: 'Stück', dazu: '9-cm-Topf', kg: 0, eur: 124, fuer: [['Blumenbeet', 2]], laengen: [] }] },
+    ] },
     jahre: [{ jahr: 2026, titel: '2026' }], umbau: [], heute: 2026,
     summe: { eur: 5210, eigen: 3000, holz: 30, m3: 0.03, std: 50 },
     hinweise: [], hoehen: [], hoehenWas: '', quellen: [], amt: '', ...o,
@@ -88,12 +91,30 @@ test('every size of garden gets sheets it fits on', () => {
     );
     assert.equal(E.werk.m, soll, `${b}×${h}: the drawing's scale`);
     assert.ok(E.werk.L.length <= 12);
-    // no point of the property without a sheet
+    // no point of the property without a sheet: of a large garden there is one over the whole, and larger the parts with something to build
+    const L = [...E.werk.L, ...(E.werk.ueber ? [E.werk.ueber] : [])];
+    assert.equal(!!E.werk.ueber, b * h >= 8000, `${b}×${h}: a sheet over the whole`);
     for (let i = 0; i <= 10; i++)
       for (let j = 0; j <= 10; j++)
-        assert.ok(E.werk.L.some(q => (b * i) / 10 >= q.x0 - 1e-6 && (b * i) / 10 <= q.x1 + 1e-6 && (h * j) / 10 >= q.y0 - 1e-6 && (h * j) / 10 <= q.y1 + 1e-6)); // prettier-ignore
-    for (const q of E.werk.L) assert.ok(((q.x1 - q.x0) * 1000) / q.m <= B.W && ((q.y1 - q.y0) * 1000) / q.m <= B.H);
+        assert.ok(L.some(q => (b * i) / 10 >= q.x0 - 1e-6 && (b * i) / 10 <= q.x1 + 1e-6 && (h * j) / 10 >= q.y0 - 1e-6 && (h * j) / 10 <= q.y1 + 1e-6)); // prettier-ignore
+    for (const q of L) assert.ok(((q.x1 - q.x0) * 1000) / q.m <= B.W && ((q.y1 - q.y0) * 1000) / q.m <= B.H);
   }
+});
+
+test('a large garden: the whole on one sheet, larger only where things lie close together, and nothing without its number', () => {
+  const D = garten(120, 100),
+    E = B.entwurf(D),
+    h = B.heft(D, E, {}, {}),
+    U = h.split('<section class="blatt').find(s => /Übersicht, dazu/.test(s));
+  assert.ok(E.werk.L.length < E.werk.alle.length - 1, `${E.werk.L.length} of ${E.werk.alle.length} parts`);
+  for (const q of E.werk.alle) assert.equal(E.werk.L.includes(q), R.dicht(D, q) >= 1);
+  assert.equal(E.werk.ueber.m, 1000);
+  assert.match(U, /Maßstab 1:1\.000/);
+  assert.match(U, />Teil 1</);
+  // a shrub far away has its number on the sheet over the whole, one on a part has it there
+  const weit = E.Z.gehoelze.flatMap(z => z.L.map(g => ({ z, g }))).filter(({ g }) => !E.werk.L.some(q => g.x > q.x0 && g.x < q.x1 && g.y > q.y0 && g.y < q.y1)); // prettier-ignore
+  assert.ok(weit.length, 'one shrub is far away');
+  for (const { z } of weit) assert.match(U, new RegExp(`font-weight="600"[^>]*>${z.nr}</text>`));
 });
 
 test('a narrow garden is drawn at 1:100 in two parts beside each other, a large one gets the whole sheet for its plan', () => {
@@ -179,17 +200,26 @@ test('the plants to buy: field by field they add up to the recipe; what is sown 
   assert.equal(b.pflanzen, 56);
   assert.equal(b.L.reduce((s, q) => s + q.n, 0), 56); // prettier-ignore
   // as many as the pots on the list of what to buy
-  assert.equal(R.material(D).orte.find(o => o.ort === 'Gärtnerei und Baumschule').zeilen[0].menge, '56 Stück');
 });
 
-test('material by where one buys it, timber by its cross-section', () => {
-  const M = R.material(garten());
-  assert.deepEqual(M.orte.map(o => o.ort), ['Gärtnerei und Baumschule', 'Baustoffhandel']); // prettier-ignore
-  assert.equal(M.orte[1].zeilen[0].menge, '4,6 m³');
-  assert.equal(M.holz[0].name, '2,2 × 14 cm');
-  assert.deepEqual(M.holz[0].L, [{ l: 2.8, n: 3 }, { l: 1.2, n: 2 }]); // prettier-ignore
-  assert.deepEqual(M.holz[0].fuer, ['Gewächshaus', 'Hochbeet']);
-  for (const [w, o] of [['Lärchenbohlen 4 cm', 'Holzhandel'], ['Gehwegplatten im Kiesbett', 'Baustoffhandel'], ['Regentonne 200 l', 'Baumarkt und Fachhandel'], ['Rasensaat (Gebrauchsrasen, 25 g je m²)', 'Gärtnerei und Baumschule']]) assert.equal(R.ort({ bez: w }), o, w); // prettier-ignore
+test('what to buy: the perennials in one line, trees in another, timber with its lengths; its sum is that of the list and the trees', () => {
+  const D = garten(),
+    M = R.bestellung(D),
+    P = M.gruppen.find(g => g.id === 'pflanzen'),
+    H = M.gruppen.find(g => g.id === 'holz').zeilen[0];
+  assert.deepEqual(P.zeilen.map(z => [z.n, z.arten, z.liste]), [[4, 2, 'Bäume und Sträucher'], [56, 2, 'Stauden, Gräser und Kräuter']]); // prettier-ignore
+  assert.equal(M.eur, 454 + 120);
+  assert.deepEqual(H.laengen, [[2.8, 3], [1.2, 2]]); // prettier-ignore
+  const h = B.heft(D, B.entwurf(D), {}, {});
+  assert.match(h, /3\u00a0×\u00a02,80\u00a0m, 2\u00a0×\u00a01,20\u00a0m/);
+  assert.match(h, /Schotter 0\/32<\/b><small>Splittplatz; 8,1\u00a0t</);
+  assert.match(h, /2 Arten, die Liste steht unter „Stauden, Gräser und Kräuter“/);
+  // … and without any perennials the trees have their place all the same; one that grows there already is not bought
+  D.einkauf.gruppen.pop();
+  D.gehoelze[0].fest = true;
+  const Q = R.bestellung(D).gruppen;
+  assert.deepEqual(Q.map(g => g.id), ['lose', 'holz', 'pflanzen']); // prettier-ignore
+  assert.equal(Q[2].zeilen[0].n, 3);
 });
 
 test('the groups of the first sheet add up to the whole', () => {
@@ -235,7 +265,7 @@ test('the document says everything once and nothing broken', () => {
     garten(),
     garten(10, 17),
     garten(80, 100),
-    garten(20, 40, { dinge: [], gehoelze: [], holz: [], stoff: [] }),
+    garten(20, 40, { dinge: [], gehoelze: [], einkauf: { eur: 0, fracht: '', gruppen: [] } }),
     garten(20, 40, { grenze: [] }),
   ]) {
     // prettier-ignore

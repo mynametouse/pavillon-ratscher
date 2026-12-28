@@ -15,7 +15,7 @@
 //   GGPAPIERREIN.stauden(D, sorten)          { arten: what blooms in the beds: [{ key, name, n, h, bl, farbe, in: [numbers of the beds] }], beete: the recipe of each kind of bed, L: its beds one by one }
 //   GGPAPIERREIN.masse(z)                    the measures of a kind as one needs them who builds it: „19 m lang in 5 Stücken, 1 m breit“, „2 Stück, je 3,7 × 1,3 m, 45 cm hoch“
 //   GGPAPIERREIN.felder(L, raster)           the fields of the grid the points L [x, y, how many] lie in: [{ feld, n }], as one reads them
-//   GGPAPIERREIN.material(D)                 [{ ort, zeilen: [{ name, menge, eur, fuer }], eur }] by where one buys it; the timber by its cross-section
+//   GGPAPIERREIN.bestellung(D)               what to buy, by the shop that has it: { gruppen: [{ id, name, wo, eur, zeilen: [{ name, n, einheit, eur, fuer, laengen, … }] }], fracht, eur }
 //   GGPAPIERREIN.gruppen(D, sorten)          what comes into being, group by group, for the first sheet
 //   GGPAPIERREIN.flug(Q, o)                  a camera in the air that has all points Q [x, y, z] in its picture, as near as that goes: { p, b }   o: { az, el, fov, seite: width / height, rand }
 import { GBFORM } from '../gbau/gb_form.js';
@@ -109,6 +109,20 @@ export const GGPAPIERREIN = (() => {
       Q = [...L, ...B, ...H],
       an = (i, v) => Q.reduce((s, q) => s + (q.k[i] + 0.1 < v && v < q.k[i + 1] - 0.1 ? q.w : 0), 0);
     return { x: v => an(0, v), y: v => an(2, v) };
+  }
+  // how much there is to build and to lay out on a part of the garden: lawn, meadow, hedges and lone trees do not count, a path or a small bed around a tree counts little
+  const LEICHT = { boden: 0, rasen: 0, wiese: 0, hecke: 0, zaun: 0 };
+  function dicht(D, B) {
+    return summe(D.dinge, d => {
+      const a = art(d),
+        [x, y] = GBFORM.mitte(d.P);
+      if (x < B.x0 || x >= B.x1 || y < B.y0 || y >= B.y1) return 0;
+      return LEICHT[a] !== undefined
+        ? LEICHT[a]
+        : d.flaeche && (d.linie || /weg|pfad/i.test(d.name) || d.m2 < 4)
+          ? 0.2
+          : 1;
+    });
   }
   // rays through the picture: each ends at the first wall it meets or on the ground (a plane at the height z)
   function eigen(k, D, z = 0) {
@@ -256,7 +270,7 @@ export const GGPAPIERREIN = (() => {
     let nr = 0;
     for (const z of dinge) if (z.art !== 'ding') z.nr = ++nr;
     // trees first, then by their size
-    const baum = z => /baum|stamm/.test(z.form || '') || z.h >= 7,
+    const baum = z => !!z.L[0].baum || z.h >= 7,
       gehoelze = [...G.values()].sort((a, b) => baum(b) - baum(a) || b.h - a.h || a.name.localeCompare(b.name, 'de'));
     for (const z of gehoelze) ((z.nr = ++nr), (z.baum = baum(z)));
     return { dinge, gehoelze };
@@ -321,75 +335,24 @@ export const GGPAPIERREIN = (() => {
     return { beete, arten: [...A.values()].sort((a, b) => von(a) - von(b) || a.name.localeCompare(b.name, 'de')) };
   }
   // ---------------- what has to be bought ----------------
-  // where one buys it, by the words of the list (gbau/gb_liste.js and its neighbours); the first that fits
-  const ORT = [
-    ['', /^(mähen|pflege|gießen)/i],
-    ['Aus dem eigenen Garten', /eigenen garten|selbst gemacht|vom acker/i],
-    ['Fachbetrieb', /elektriker|durch den/i],
-    ['Gärtnerei und Baumschule', /stauden|heckenpflanze|wasserpflanze|schilfpflanze|jungpflanze|^pflanze |^sandthymian|^fetthenne|saatgut|rasensaat|rollrasen|rosen im|wildsträucher|kräuter und|^kräutererde|^pflanzerde|bepflanzt|tontöpfe/i],
-    ['Baumarkt und Fachhandel', /fenster|tür|verglasung|rinne|fallrohr|tonne|ofen|schraube|pfostenträger|pfostenschuhe|hülse|stahlrohr|stabmatte|maschendraht|leim|scherengitter|klapptisch|herdplatte|reifen|eimer/i],
-    ['Holzhandel', /^holz(?!herd|verg)|lärche|robinie|\beiche|\besche|\bkastanie|^hasel|^weide|zeder|\bespe|rundholz|bohle|brett|(^|[^p])latte|diele|schalung|pflöcke|pfosten(?!schuh)|balken|staket|stammholz|brennholz|jägerzaun/i],
-    ['Baustoffhandel', /kies|splitt|sand|schotter|erde|kompost|mulch|häcksel|vlies|platte|pflaster|stein|findling|beton|fundament|mörtel|zement|folie|ziegel|klinker|einfassung aus|randband|stahlband|dränrohr|blähton|noppenbahn|wühlmaus|lehm|kalk|dämmung|dachpappe|blech|schindel|dachbahn|gründach/i],
-  ]; // prettier-ignore
-  const ort = r => {
-    const q = ORT.find(o => o[1].test(r.bez));
-    return q ? q[0] : 'Baumarkt und Fachhandel';
-  };
-  const EINHEIT = { Stück: 'Stück', 'm²': 'm²', 'm³': 'm³', m: 'm' };
-  function material(D) {
-    const name = new Map(D.dinge.map(d => [d.id, d.name])),
-      O = new Map(),
-      dazu = (o, k, z) => {
-        const g = O.get(o) || O.set(o, new Map()).get(o),
-          a = g.get(k);
-        if (a) {
-          a.n += z.n;
-          a.eur += z.eur;
-          z.fuer.forEach(f => a.fuer.add(f));
-        } else g.set(k, { ...z, fuer: new Set(z.fuer) });
-      };
-    for (const r of D.stoff) {
-      const o = ort(r);
-      if (o) dazu(o, r.bez + '|' + r.je, { name: r.bez, je: r.je, n: r.n, eur: r.eur, fuer: [name.get(r.von)] });
+  // the list of the garden as one orders it (gbau/gb_einkauf.js: D.einkauf), for a document that has every plant in a table of its own: the perennials are one line here, trees and shrubs
+  // another; the timber has its lengths
+  function bestellung(D) {
+    const G = D.gehoelze.filter(g => !g.fest),
+      baum = G.length ? [{ name: 'Bäume und Sträucher', n: G.length, einheit: 'Stück', arten: new Set(G.map(g => g.key)).size, eur: summe(G, g => g.eur), fuer: [], liste: 'Bäume und Sträucher' }] : [], // prettier-ignore
+      L = D.einkauf.gruppen.map(g => {
+        const T = g.zeilen.filter(z => z.topf),
+          rest = g.zeilen.filter(z => !z.topf).map(z => ({ name: z.was, n: z.menge, einheit: z.einheit, dazu: z.laengen && z.laengen.length ? '' : z.dazu, kg: z.kg, eur: z.eur, fuer: z.fuer, laengen: z.laengen || [] })), // prettier-ignore
+          topf = T.length ? [{ name: 'Stauden, Gräser und Kräuter im 9-cm-Topf', n: summe(T, z => ceil(z.menge - 1e-6)), einheit: 'Stück', arten: T.length, eur: summe(T, z => z.eur), fuer: [], liste: 'Stauden, Gräser und Kräuter' }] : []; // prettier-ignore
+        return { id: g.id, name: g.name, wo: g.wo, eur: g.eur, zeilen: [...(g.id === 'pflanzen' ? baum : []), ...topf, ...rest] }; // prettier-ignore
+      });
+    if (baum.length && !L.some(g => g.id === 'pflanzen')) {
+      const [id, name, wo] = ['pflanzen', 'Pflanzen und Saatgut', 'Baumschule, Gärtnerei'],
+        i = L.findIndex(g => !['erd', 'lose', 'holz'].includes(g.id));
+      L.splice(i < 0 ? L.length : i, 0, { id, name, wo, eur: 0, zeilen: baum });
     }
-    // timber by its cross-section: so it is ordered; the lengths behind it
-    const H = new Map();
-    for (const r of D.holz) {
-      const k = r.q.map(v => de(v, 2).replace(/,?0+$/, '')).join(' × '),
-        z =
-          H.get(k) ||
-          H.set(k, { name: k + ' cm', q: r.q, L: new Map(), lfm: 0, m3: 0, eur: 0, fuer: new Set() }).get(k);
-      z.L.set(r.len, (z.L.get(r.len) || 0) + r.n);
-      z.lfm += r.len * r.n;
-      z.m3 += (r.q[0] / 100) * (r.q[1] / 100) * r.len * r.n;
-      z.eur += r.eur;
-      z.fuer.add(name.get(r.von));
-    }
-    const rang = [
-        'Gärtnerei und Baumschule',
-        'Baustoffhandel',
-        'Holzhandel',
-        'Baumarkt und Fachhandel',
-        'Fachbetrieb',
-        'Aus dem eigenen Garten',
-      ],
-      menge = z => (z.je === 'Stück' ? de(ceil(z.n - 1e-6), 0) : knapp(z.je === 'm³' ? ceil(z.n * 10 - 1e-6) / 10 : z.n >= 5 ? ceil(z.n - 1e-6) : z.n)) + ' ' + (EINHEIT[z.je] || z.je), // prettier-ignore
-      L = [...O].map(([o, g]) => {
-        const Z = [...g.values()].sort((a, b) => b.eur - a.eur || a.name.localeCompare(b.name, 'de'));
-        return {
-          ort: o,
-          eur: Z.reduce((s, z) => s + z.eur, 0),
-          zeilen: Z.map(z => ({ name: z.name, menge: menge(z), eur: z.eur, fuer: [...z.fuer] })),
-        };
-      }),
-      kant = [...H.values()].sort((a, b) => b.q[0] * b.q[1] - a.q[0] * a.q[1]);
-    L.sort((a, b) => rang.indexOf(a.ort) - rang.indexOf(b.ort));
-    return {
-      orte: L,
-      holz: kant.map(z => ({ name: z.name, lfm: z.lfm, m3: z.m3, eur: z.eur, fuer: [...z.fuer], L: [...z.L].sort((a, b) => b[0] - a[0]).map(([l, n]) => ({ l, n })) })), // prettier-ignore
-      m3: kant.reduce((s, z) => s + z.m3, 0),
-      eur: kant.reduce((s, z) => s + z.eur, 0),
-    };
+    for (const g of L) if (g.id === 'pflanzen') g.eur += summe(baum, z => z.eur);
+    return { gruppen: L, fracht: D.einkauf.fracht || '', eur: summe(L, g => g.eur) };
   }
   // ---------------- what comes into being ----------------
   function gruppen(D, sort) {
@@ -455,6 +418,7 @@ export const GGPAPIERREIN = (() => {
     blaetter,
     schnitte,
     naht,
+    dicht,
     eigen,
     punkt,
     zettel,
@@ -465,8 +429,7 @@ export const GGPAPIERREIN = (() => {
     hoch,
     felder,
     stauden,
-    material,
-    ort,
+    bestellung,
     gruppen,
     flug,
     de,

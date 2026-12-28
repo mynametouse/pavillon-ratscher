@@ -13,7 +13,9 @@ export const GGPAPIERPLAN = (() => {
     TINTE = '#23241f',
     LEISE = '#5f635a',
     f = v => +v.toFixed(2),
-    esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    // (a number stays with its unit, 10 × 3 cm on one line)
+    fest = t => t.replace(/(\d) (?=(?:×|[ckm]?m[²³]?|k?g|[tlh]|€|%|°|Stück|Std\.)(?![\wäöüß]))/g, '$1\u00a0').replace(/× (?=\d)/g, '×\u00a0'), // prettier-ignore
+    esc = t => fest(String(t)).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // metres → millimetres on the sheet B
   const lage = B => ({ X: x => ((x - B.x0) * 1000) / B.m, Y: y => ((B.y1 - y) * 1000) / B.m, w: ((B.x1 - B.x0) * 1000) / B.m, h: ((B.y1 - B.y0) * 1000) / B.m }); // prettier-ignore
   const pfad = (P, S) => 'M' + P.map(p => f(S.X(p[0])) + ' ' + f(S.Y(p[1]))).join('L') + 'Z',
@@ -255,7 +257,9 @@ export const GGPAPIERPLAN = (() => {
     const S = lage(B),
       G = o.raster,
       mm = B.m / 1000,
-      id = 'gp-b' + (o.id || 0);
+      id = 'gp-b' + (o.id || 0),
+      // (on a sheet over the whole: what lies on a part that is drawn larger has its number and its distances there)
+      gross = (x, y) => (o.teile || []).some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1);
     let h = kopf(S, 'gp-werk') + `<defs><clipPath id="${id}"><rect width="${f(S.w)}" height="${f(S.h)}"/></clipPath></defs><rect width="${f(S.w)}" height="${f(S.h)}" fill="#fff"/><g clip-path="url(#${id})">`; // prettier-ignore
     // what is there today
     if (D.grenze.length > 2) h += `<path d="${pfad(D.grenze, S)}" fill="#fdfdfb"/>`;
@@ -302,8 +306,8 @@ export const GGPAPIERPLAN = (() => {
         drauf.push({ x: B.x0 + ((q.k[0] + q.k[2]) / 2) * mm, y: B.y1 - ((q.k[1] + q.k[3]) / 2) * mm, r: 1.6 * mm });
       };
     if (D.grenze.length > 2) {
-      for (const q of L) if (q.art === 'bau' && q.d.m2 >= 2.5) ((k) => k && k.d < 12 && GBFORM.drin(D.grenze, k.a[0], k.a[1]) && nimm(k))(zurGrenze(q.d.P, D.grenze)); // prettier-ignore
-      if (pfl.filter(q => q.z.baum).length <= 24) for (const { g, z } of pfl) if (z.baum) ((k) => k && k.d < 8 && nimm(k))(zurGrenze([[g.x, g.y]], D.grenze)); // prettier-ignore
+      for (const q of L) if (q.art === 'bau' && q.d.m2 >= 2.5 && !gross(...GBFORM.mitte(q.d.P))) ((k) => k && k.d < 12 && GBFORM.drin(D.grenze, k.a[0], k.a[1]) && nimm(k))(zurGrenze(q.d.P, D.grenze)); // prettier-ignore
+      if (pfl.filter(q => q.z.baum).length <= 24) for (const { g, z } of pfl) if (z.baum && !gross(g.x, g.y)) ((k) => k && k.d < 8 && nimm(k))(zurGrenze([[g.x, g.y]], D.grenze)); // prettier-ignore
       // the sides of the property, written outside
       const G0 = D.grenze,
         links = G0.reduce((s, p, i) => ((q) => s + p[0] * q[1] - q[0] * p[1])(G0[(i + 1) % G0.length]), 0) > 0 ? 1 : -1; // prettier-ignore
@@ -322,6 +326,10 @@ export const GGPAPIERPLAN = (() => {
     // the plants' stems and numbers, at that side of the stem where nothing else is written
     for (const { g } of pfl) ((x, y) => zettel.dazu([x - 0.5, y - 0.5, x + 0.5, y + 0.5]))(S.X(g.x), S.Y(g.y));
     for (const { g, z } of pfl) {
+      if (gross(g.x, g.y)) {
+        h += `<circle cx="${f(S.X(g.x))}" cy="${f(S.Y(g.y))}" r=".34" fill="#2f4a17"/>`;
+        continue;
+      }
       const x = S.X(g.x),
         y = S.Y(g.y),
         gr = (g.w * 1000) / B.m / 2 >= 2.6 ? 2.35 : 2,
@@ -331,7 +339,7 @@ export const GGPAPIERPLAN = (() => {
       drauf.push({ x: B.x0 + ((q.k[0] + q.k[2]) / 2) * mm, y: B.y1 - q.y * mm, r: 1.5 * mm });
     }
     // the numbers of the areas and buildings: every piece that is large enough to hold one
-    const N = nummern(Z, B, { meide: drauf, haus: D.haus.filter(b => !b.weg), je: 60, ab: 0, weit: 9 });
+    const N = nummern(Z, B, { meide: drauf, haus: D.haus.filter(b => !b.weg), je: 60, ab: 0, weit: 9 }).filter(n => !gross(n.x, n.y)); // prettier-ignore
     h += N.map(n => zeiger(n, S)).join('') + N.map(n => knopf(S.X(n.x), S.Y(n.y), n.nr)).join('');
     for (const b of D.haus) if (!b.nachbar && b.name && sicht(b.P, B)) ((c) => (h += text(S.X(c[0]), S.Y(c[1]), b.weg ? b.name + ' kommt weg' : b.name, { gr: 2.5, farbe: b.weg ? WEG : LEISE })))(GBFORM.mitte(b.P)); // prettier-ignore
     // the heights on the thicker lines, where nothing else is written
@@ -350,13 +358,18 @@ export const GGPAPIERPLAN = (() => {
       const b = zettel.beste(Q.sort((a, b) => abs(a.i - q.P.length / 2) - abs(b.i - q.P.length / 2)));
       if (b) ((u, v) => (h += text(b.x, b.y, R.de(q.z, 2).replace(/,?0+$/, ''), { gr: 1.9, farbe: '#80602f', dreh: lesbar((atan2(-(v[1] - u[1]), v[0] - u[0]) * 180) / PI) })))(q.P[b.i - 1], q.P[b.i + 1]); // prettier-ignore
     }
-    // where the next part begins
+    // where the parts lie that are drawn larger, and where the next one begins
+    (o.teile || []).forEach((q, i) => {
+      const x = S.X(q.x0),
+        y = S.Y(q.y1);
+      h += `<rect x="${f(x)}" y="${f(y)}" width="${f(S.X(q.x1) - x)}" height="${f(S.Y(q.y0) - y)}" fill="none" stroke="${TINTE}" stroke-width=".3"/><rect x="${f(x + 0.9)}" y="${f(y + 0.9)}" width="10.4" height="4" fill="#fff"/>${text(x + 6.1, y + 2.9, `Teil ${i + 1}`, { gr: 2.7, fett: true })}`; // prettier-ignore
+    });
     for (const [s, n] of Object.entries(o.weiter || {})) {
       if (!n) continue;
       const q = s === 'links' || s === 'rechts',
         x = q ? (s === 'links' ? 2.4 : S.w - 2.4) : S.w / 2,
         y = q ? S.h / 2 : s === 'oben' ? 2.4 : S.h - 2.4;
-      h += `<g transform="translate(${f(x)} ${f(y)})${q ? ' rotate(-90)' : ''}"><rect x="-10.5" y="-1.7" width="21" height="3.4" rx="1.7" fill="#fff" stroke="${LEISE}" stroke-width=".14"/>${text(0, 0, `weiter in Teil ${n}`, { gr: 2.1, farbe: LEISE })}</g>`; // prettier-ignore
+      h += `<g transform="translate(${f(x)} ${f(y)})${q ? ' rotate(-90)' : ''}"><rect x="-10.5" y="-1.7" width="21" height="3.4" rx="1.7" fill="#fff" stroke="${LEISE}" stroke-width=".14"/>${text(0, 0, n, { gr: 2.1, farbe: LEISE })}</g>`; // prettier-ignore
     }
     h += `</g><rect x=".1" y=".1" width="${f(S.w - 0.2)}" height="${f(S.h - 0.2)}" fill="none" stroke="${TINTE}" stroke-width=".2"/>`;
     // the names of the fields, on the frame

@@ -1,5 +1,5 @@
 // ===================== planer: what the garden on paper learns from the property itself =====================
-// gg/gg_papier.js is for every garden and knows no place. What is paved today, the contour lines of the ground as it is shaped, whose maps and pictures it rests on and which office answers
+// gg/gg_papier.js is for every garden and knows no place. What is paved today, the contour lines of the ground as it is shaped, whose maps and pictures it rests on
 // come from here.
 import { GGPAPIER } from '../../gg/gg_papier.js';
 import { ENTWLAGE } from '../entwuerfe/entw_lage.js';
@@ -19,5 +19,4 @@ if (G)
       (FORMENPLAN.an ? FORMENPLAN.linien() : []).map(l => ({ z: l.z, haupt: !!l.haupt, zu: !!l.zu, P: l.P })),
     hoehenWas: G.ort && +G.ort.hoehe ? 'Meter über dem Meer' : 'in Metern',
     quellen: () => QUELLENTAFEL.liste().map(q => [q.was.join(', '), [q.von, q.lizenz, q.stand].filter(Boolean).join(', ')].filter(Boolean).join(': ')), // prettier-ignore
-    amt: 'dein Bauamt',
   });
