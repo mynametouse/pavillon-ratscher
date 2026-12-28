@@ -536,17 +536,18 @@ export const ENTPLAN = (() => {
         p[2] || !L.altKanten.some(k => ENTFORM.segD(p[0], p[1], k[0], k[1]) < 0.05) ? p : [p[0], p[1], 1]
       );
     }
-    // … with what lies in the middle of it, and along the border exactly as the border runs
+    // … with what lies in the middle of it, and along the border and the walls exactly as those run
     function umrisse(Z, q = {}) {
       const bd = L.site.boundary,
-        kant = kantenVon(bd),
+        haeuser = (L.site.buildings || []).map(b => b.foot),
+        kant = [bd, ...haeuser].flatMap(kantenVon),
         U = R.umriss(Z, { fang: 1.7 * R.q, ...q, kanten: [...(q.kanten || []), ...L.altKanten, ...kant] }).sort((a, b) => GBFORM.inhalt(b.P) - GBFORM.inhalt(a.P))[0]; // prettier-ignore
       if (!U) return null;
       if (q.alleEcken) return { P: U.P.map(p => [p[0], p[1], 1]), loecher: U.loecher };
       let P = U.P.map(p => (p[2] || kant.some(k => ENTFORM.segD(p[0], p[1], k[0], k[1]) < 0.06) ? [p[0], p[1], 1] : p));
-      // (a soft line that swings over the border between two points runs straight there)
+      // (a soft line that swings over the border or into a wall between two points runs straight there)
       const G0 = GBFORM.randVon(bd),
-        weitRaus = (x, y) => !G0.drin(x, y) && G0.nah(x, y, 99) > 0.2;
+        weitRaus = (x, y) => (!G0.drin(x, y) && G0.nah(x, y, 99) > 0.2) || haeuser.some(h => GBFORM.abstand(h, x, y) > 0.2);
       for (let r = 0; r < 4; r++) {
         const n = P.length,
           raus = new Set();

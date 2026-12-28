@@ -314,10 +314,10 @@ export const ENTPFLANZ = (() => {
       }
       return true;
     };
-    const setzeB = (m, w, wozu, grund) => {
+    const setzeB = (m, w, wozu, grund, zone) => {
       const p = R.welt(...m);
       baeume.push({ m, r: w[2] / 2 });
-      D.baeume.push({ m, x: r2(p[0]), y: r2(p[1]), r: w[2] / 2, h: w[3], id: w[0], name: w[1], wozu, grund: ENTWORTE.T(grund), farbe: wozu === 'obst' ? '#7ba64f' : wozu === 'haus' ? '#5f9a4e' : '#4f8a48' }); // prettier-ignore
+      D.baeume.push({ m, x: r2(p[0]), y: r2(p[1]), r: w[2] / 2, h: w[3], id: w[0], name: w[1], wozu, grund: ENTWORTE.T(grund), farbe: wozu === 'obst' ? '#7ba64f' : wozu === 'haus' ? '#5f9a4e' : '#4f8a48', ...(zone && { zone }) }); // prettier-ignore
     };
     const suche = (w, wert, q) => {
       let best = null;
@@ -457,12 +457,12 @@ export const ENTPFLANZ = (() => {
         for (let j = 0; j < liste.length; j++) {
           const b = liste[(i0 + j) % liste.length];
           if (!passt(w.m, b[2] / 2, b[3], { dicht: w.dicht || 0.88, id: b[0] })) continue;
-          setzeB(w.m, b, w.wozu, GRUND[w.wozu] || GRUND.rand);
+          setzeB(w.m, b, w.wozu, GRUND[w.wozu] || GRUND.rand, w.zone);
           break;
         }
       }
       for (let i = baeume.length - 1; i >= 0; i--) if (baeume[i].platz) baeume.splice(i, 1);
-      for (const [z, S] of obst) sorten(S.length, saat + z, erlaubt).forEach((w, i) => setzeB(S[i], w, 'obst', GRUND.obst));
+      for (const [z, S] of obst) sorten(S.length, saat + z, erlaubt).forEach((w, i) => setzeB(S[i], w, 'obst', GRUND.obst, z));
     }
     // somebody who knows plants looks at them: what stands too dark becomes a kind that bears it, of two crowns that grow into each other the smaller one gives way, all else goes
     function nachsehen() {

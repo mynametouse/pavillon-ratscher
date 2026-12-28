@@ -20,13 +20,14 @@ export const ENTBEREICH = (() => {
   // m2: what it needs at least, what does it good, and where more of it would only be more work; dehnt: how much of what is left over it takes
   // lage(f): how well a place suits it (f: the place in numbers, see felder()), about 0 … 1;   mag: which others it likes beside it, which not
   // hang: [up to so steep it is no trouble, from so steep on it does not go] (metres of fall per metre); what else the lie of the land means for it, each 0 … 1, less than 0 it shuns:
-  // steil: steep ground nobody can use otherwise, sonn: a slope towards the sun, senke: a hollow, where water and cold air gather, hoch: high up, with a view (water after a cloudburst is f.nass)
+  // steil: steep ground nobody can use otherwise, sonn: a slope towards the sun, senke: a hollow, where water and cold air gather, grund: the lowest ground of all, hoch: high up, with a view
+  // (water after a cloudburst is f.nass)
   const ARTEN = [
     {
       id: 'nutz', name: 'Küchengarten', kurz: 'Gemüse, Kräuter und Beeren in Beeten, mit Gewächshaus', farbe: '#c9b08a', m2: [130, 260, 640], dehnt: 0,
       lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.5 * glocke(f.dT, 15, 22) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum,
       hang: [0.05, 0.16], sonn: 0.25, senke: -0.2,
-      mag: { werk: 0.8, obst: 0.7, feld: 0.8, tiere: 0.4, stauden: 0.2 },
+      mag: { werk: 0.35, obst: 0.6, feld: 0.7, tiere: 0.4, stauden: 0.2 },
     },
     {
       id: 'obst', name: 'Obstwiese', kurz: 'Hochstämme im Gras: Äpfel, Birnen, Kirschen, Zwetschen', farbe: '#bcd58a', m2: [260, 800, 3200], dehnt: 1,
@@ -43,7 +44,7 @@ export const ENTBEREICH = (() => {
     {
       id: 'teich', name: 'Teichgarten', kurz: 'Ein Naturteich mit Steg, Schilf und einem Platz am Ufer', farbe: '#9cc9dd', m2: [170, 460, 1500], dehnt: 0.25,
       lage: f => 0.5 * f.tief + 0.7 * f.nass + 0.25 * glocke(f.so, 8, 4) + 0.25 * f.sicht - 0.7 * f.baum - 0.8 * f.bach,
-      hang: [0.025, 0.09], senke: 0.5,
+      hang: [0.025, 0.09], senke: 0.3, grund: 1.1,
       mag: { ruhe: 0.9, wiese: 0.4, wald: 0.2, spiel: -1, werk: -0.8, tiere: -0.3 },
     },
     {
@@ -98,7 +99,7 @@ export const ENTBEREICH = (() => {
       id: 'werk', name: 'Werkhof', kurz: 'Schuppen, Holz, Kompost und Platz zum Arbeiten, nah am Tor', farbe: '#cfc6b4', m2: [90, 160, 360], dehnt: 0,
       lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.25 * f.torweit - 0.45 * f.baum - 0.5 * f.nass,
       hang: [0.035, 0.12],
-      mag: { nutz: 0.8, tiere: 0.4, feld: 0.4, ruhe: -1, stauden: -0.7, fest: -0.6 },
+      mag: { nutz: 0.35, tiere: 0.4, feld: 0.4, ruhe: -1, stauden: -0.7, fest: -0.6 },
     },
     {
       id: 'feld', name: 'Acker und Schnittblumen', kurz: 'Kartoffeln, Kürbisse, Mais und Sträuße in langen Reihen', farbe: '#d5bd83', m2: [160, 420, 1600], dehnt: 0.3,
@@ -122,22 +123,22 @@ export const ENTBEREICH = (() => {
 
   // what the themes of the library (entwurf_vorlagen.js) make of a large plot: how much each likes a part, over what its rooms and its planting say anyway
   const THEMA = {
-    waldgarten: { obst: 0.95, wald: 0.85, wild: 0.6, wiese: 0.6, nutz: 0.5, stauden: 0.2, fest: 0.3, teich: 0.3 },
-    naturgarten: { teich: 0.95, wiese: 1, wild: 0.85, obst: 0.6, wald: 0.6, stauden: 0.35, fest: 0.35, werk: 0.25 },
-    familiengarten: { spiel: 1, fest: 0.85, obst: 0.65, wiese: 0.6, nutz: 0.55, tiere: 0.45, wald: 0.5, teich: 0.05 },
-    abendgarten: { fest: 1, stauden: 0.8, wiese: 0.7, teich: 0.55, ruhe: 0.55, wald: 0.5, nutz: 0.3 },
-    selbstversorger: { nutz: 1, obst: 0.95, feld: 0.9, tiere: 0.75, werk: 0.75, wiese: 0.5, weide: 0.35, fest: 0.3, stauden: 0.2 },
-    bauerngarten: { nutz: 0.95, obst: 0.9, tiere: 0.7, stauden: 0.6, wiese: 0.6, werk: 0.55, weide: 0.5, feld: 0.5, fest: 0.4 },
-    rosengarten: { stauden: 1, wiese: 0.65, obst: 0.55, wald: 0.5, fest: 0.45, teich: 0.45, nutz: 0.35 },
-    wassergarten: { teich: 1, wiese: 0.8, wald: 0.6, stauden: 0.5, wild: 0.5, ruhe: 0.45, fest: 0.4, nutz: 0.3 },
-    tafelgarten: { fest: 1, nutz: 0.7, obst: 0.65, stauden: 0.6, wiese: 0.6, feld: 0.35, wald: 0.4 },
-    haengematte: { wald: 1, wiese: 0.95, wild: 0.7, obst: 0.6, teich: 0.35, fest: 0.2, nutz: 0.2, stauden: 0.15 },
-    modern: { wiese: 0.85, stauden: 0.7, wald: 0.65, teich: 0.6, fest: 0.5, ruhe: 0.5, nutz: 0.35 },
-    landhaus: { stauden: 1, wiese: 0.7, obst: 0.7, teich: 0.6, wald: 0.6, nutz: 0.55, fest: 0.45 },
-    mediterran: { stauden: 0.9, obst: 0.8, fest: 0.75, wiese: 0.7, nutz: 0.5, wald: 0.4, ruhe: 0.3, teich: 0.2 },
-    japanisch: { teich: 1, wald: 0.85, stauden: 0.55, wiese: 0.5, ruhe: 0.45, wild: 0.3, nutz: 0.2, fest: 0.15 },
-    skandinavisch: { ruhe: 1, wald: 0.95, wiese: 0.75, fest: 0.7, teich: 0.6, wild: 0.5, gast: 0.45, nutz: 0.3 },
-  };
+    waldgarten: { obst: 0.95, wald: 0.85, wild: 0.6, wiese: 0.6, nutz: 0.5, stauden: 0.15, fest: 0.3, teich: 0.3, feld: 0, tiere: 0.25, weide: 0.1, ruhe: 0.1, gast: 0.25 },
+    naturgarten: { teich: 0.95, wiese: 1, wild: 0.85, obst: 0.6, wald: 0.6, stauden: 0.35, fest: 0.35, werk: 0.25, feld: 0, tiere: 0.1, weide: 0.15, ruhe: 0.1, gast: 0.2 },
+    familiengarten: { spiel: 1, fest: 0.85, obst: 0.65, wiese: 0.6, nutz: 0.55, tiere: 0.45, wald: 0.5, teich: 0.05, stauden: 0.35, feld: 0.1, weide: 0.1, ruhe: 0.1, gast: 0.25 },
+    abendgarten: { fest: 1, stauden: 0.8, wiese: 0.7, teich: 0.55, ruhe: 0.55, wald: 0.5, nutz: 0.3, feld: 0, tiere: 0, weide: 0, gast: 0.3 },
+    selbstversorger: { nutz: 1, obst: 0.95, feld: 0.9, tiere: 0.75, werk: 0.75, wiese: 0.5, weide: 0.35, fest: 0.3, stauden: 0.2, wald: 0.3, teich: 0.15, ruhe: 0.1, gast: 0.1 },
+    bauerngarten: { nutz: 0.95, obst: 0.9, tiere: 0.7, stauden: 0.6, wiese: 0.6, werk: 0.55, weide: 0.5, feld: 0.5, fest: 0.4, wald: 0.3, teich: 0.3, wild: 0.25, ruhe: 0.05, gast: 0.15 },
+    rosengarten: { stauden: 1, wiese: 0.65, obst: 0.55, wald: 0.5, fest: 0.45, teich: 0.45, nutz: 0.35, feld: 0, tiere: 0, weide: 0.1, ruhe: 0.2, gast: 0.15 },
+    wassergarten: { teich: 1, wiese: 0.8, wald: 0.6, stauden: 0.5, wild: 0.5, ruhe: 0.45, fest: 0.4, nutz: 0.3, feld: 0, tiere: 0, weide: 0.1, gast: 0.3 },
+    tafelgarten: { fest: 1, nutz: 0.7, obst: 0.65, stauden: 0.6, wiese: 0.6, feld: 0.35, wald: 0.4, tiere: 0.1, weide: 0.1, teich: 0.3, ruhe: 0.15 },
+    haengematte: { wald: 1, wiese: 0.95, wild: 0.7, obst: 0.6, teich: 0.35, fest: 0.25, nutz: 0.2, stauden: 0.15, feld: 0, tiere: 0, weide: 0.2, ruhe: 0.3, gast: 0.3 },
+    modern: { wiese: 0.85, stauden: 0.7, wald: 0.65, teich: 0.6, fest: 0.5, ruhe: 0.5, nutz: 0.35, feld: 0, tiere: 0, weide: 0.05, obst: 0.5, gast: 0.1 },
+    landhaus: { stauden: 1, wiese: 0.7, obst: 0.7, teich: 0.6, wald: 0.6, nutz: 0.55, fest: 0.45, feld: 0.1, tiere: 0.2, weide: 0.35, ruhe: 0.15, gast: 0.2 },
+    mediterran: { stauden: 0.9, obst: 0.85, fest: 0.75, wiese: 0.7, nutz: 0.5, wald: 0.4, ruhe: 0.3, teich: 0.2, feld: 0, tiere: 0.1, weide: 0.1, gast: 0.2 },
+    japanisch: { teich: 1, wald: 0.9, stauden: 0.55, wiese: 0.5, obst: 0.4, ruhe: 0.45, wild: 0.3, nutz: 0.2, fest: 0.15, feld: 0, tiere: 0, weide: 0, gast: 0.2, werk: 0.25 },
+    skandinavisch: { ruhe: 1, wald: 0.95, wiese: 0.75, fest: 0.7, teich: 0.6, wild: 0.5, obst: 0.45, gast: 0.45, nutz: 0.3, feld: 0, tiere: 0.05, weide: 0.1 },
+  }; // prettier-ignore
   // which parts a ready-made corner (entwurf_ecken.js) belongs into, the best first; one that is not here, or one that wants to be near the door, stays in the house garden
   const ECKEN = {
     feuerplatz: ['fest'], grillabend: ['fest'], kaffeetafel: ['fest'], musikecke: ['fest'], kino: ['fest'], boule: ['fest', 'wiese'], kerzentisch: ['stauden', 'fest'], sueden: ['stauden', 'fest'],
@@ -320,6 +321,9 @@ export const ENTBEREICH = (() => {
       dRand = L.dG,
       dBaum = R.weite(Uint8Array.from(L.krone, k => (k ? 1 : 0))), // metres to the nearest crown that stands there already
       hoeher = Math.max(12, Math.sqrt(Q.m2) * 0.7),
+      // (the lowest ground, not a dip of a single cell, and not the last metres before the border)
+      unten = H ? Array.from(H.z).filter((z, k) => Q.land[k] && L.dG[k] > 4).sort((a, b) => a - b) : [], // prettier-ignore
+      [z0, z1] = [unten[(unten.length * 0.01) | 0] || 0, unten[unten.length - 1] || 0],
       bach = L.site.bach && L.site.bach.line && L.site.bach.line.length > 1 ? L.site.bach.line.map(p => R.lok(p[0], p[1])) : null; // prettier-ignore
     for (let j = 0; j < N; j++)
       for (let i = 0; i < M; i++) {
@@ -349,7 +353,7 @@ export const ENTBEREICH = (() => {
           tief: Q.tief ? Q.tief(m) : 0.4, nass: L.nass ? L.nass[k] : 0, laut: L.laut ? L.laut[k] : 0,
           tor: tor ? Math.exp(-weit(m, tor) / 26) : 0.3, torweit: tor ? clamp(1 - weit(m, tor) / 100, 0, 1) - 1 : 0,
           nord: clamp(0.5 + (0.5 * (m[0] * nord[0] + m[1] * nord[1] - Q.tm[0] * nord[0] - Q.tm[1] * nord[1])) / hoeher, 0, 1), // prettier-ignore
-          st: H ? H.steil[k] : 0, sonn: H ? H.sonn[k] : 0, senke: H ? H.senke[k] : 0, hoch: H ? H.hoch[k] : 0.5, // prettier-ignore
+          st: H ? H.steil[k] : 0, sonn: H ? H.sonn[k] : 0, senke: H ? H.senke[k] : 0, hoch: H ? H.hoch[k] : 0.5, grund: H ? Math.exp(-Math.max(0, H.z[k] - z0) / Math.max(0.5, 0.09 * (z1 - z0))) : 0, // prettier-ignore
           bach: bach ? clamp(1 - (Math.min(...bach.slice(1).map((c, i) => ENTFORM.segD(m[0], m[1], bach[i], c))) - 8) / 6, 0, 1) : 0, // prettier-ignore
         }); // prettier-ignore
       }
@@ -362,6 +366,7 @@ export const ENTBEREICH = (() => {
     (a.steil || 0) * clamp((f.st - 0.08) / 0.22, 0, 1) +
     (a.sonn || 0) * f.sonn +
     (a.senke || 0) * f.senke +
+    (a.grund || 0) * f.grund +
     (a.hoch || 0) * (f.hoch - 0.5);
 
   // ---------------- sharing out ----------------

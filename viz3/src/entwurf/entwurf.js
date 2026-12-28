@@ -192,7 +192,7 @@ export const ENTWURF = (() => {
         feld: () => (h > 6 ? T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : ''),
         obst: () => T('Jeder Baum hat rundum Platz und Licht.'),
         wiese: () => T('Zweimal im Jahr gemäht, nur der Weg hindurch bleibt kurz.'),
-        teich: () => (z.wasser ? T('{m2} m² Wasser mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }) : ''),
+        teich: () => (z.wasser ? T('Das Wasser ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }) : ''),
         wald: () => (z.nord ? T('Im Norden wirft es keinen Schatten auf die Beete.') : T('Es schließt den Garten ab und ist im Sommer der kühlste Platz.')), // prettier-ignore
         spiel: () => (bei(D.sicht, ort) ? T('Von der Terrasse aus ist alles zu sehen.') : ''),
         fest: () => (abend > 1 ? T('Abends scheint hier noch rund {h} Stunden die Sonne.', { h: abend }) : ''),
