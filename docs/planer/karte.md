@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -97,30 +97,96 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 
 ## Schutzgebiete: wo man vor dem Bauen fragen muss
 
-Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0).
+Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete der Natur stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0), die des Wassers in der [Karte der Bundesanstalt für Gewässerkunde](https://geoportal.bafg.de) (BfG, CC BY 4.0, „WasserBLIcK/BfG und zuständige Behörden der Länder“).
 
 | Datei | Was |
 |---|---|
 | `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
-| `karte/schutz.js` `SCHUTZ` | holt die Gebiete, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/bundwasser.js` `BUNDWASSER` | Überschwemmungs-, Wasserschutz- und Heilquellenschutzgebiete von der BfG, als Raster über dem Grundstück |
+| `karte/schutz.js` `SCHUTZ` | holt die Gebiete aus beiden Karten, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/schutz_bild.js` `SCHUTZBILD` | Schicht auf der Karte in Schritt 3: die Linie, und schraffiert, was dazugehört, solange der Text dazu offen ist |
 | `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
 | `welt/schutz.js` `SCHUTZWELT` | hängt beides in den 3D-Garten |
 
-- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III `hint`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
-- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten).
+- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III und unbekannt `hint`), Heilquellenschutzgebiet (`hint`), Überschwemmungsgebiet (`warn`, eigener Hinweis `hochwasser`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
+- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten). Im Überschwemmungsgebiet Bauten, Mauern, Zäune, Hecken, Teiche und Erdarbeiten: verboten, die Wasserbehörde kann es erlauben (§ 78 Abs. 4 und 5, [§ 78a](https://www.gesetze-im-internet.de/whg_2009/__78a.html) Abs. 1 und 2 WHG). Vorläufig gesicherte Gebiete gelten wie festgesetzte (§ 78 Abs. 8, § 78a Abs. 6).
 - **Nur ein Rahmen:** Die Gesetze (§§ 23 bis 33 BNatSchG, § 52 WHG) überlassen das Genaue der Verordnung jedes Gebiets. Darum heißt es „oft eine Erlaubnis“ und „frag“, nie „erlaubt“.
-- **Nur ein Teil des Grundstücks:** Dann zeigt der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
+- **Nur ein Teil des Grundstücks:** Dann zeigen das Luftbild in Schritt 3 und der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
 - **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
 
-**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`), Überschwemmungsgebiete die Bundesanstalt für Gewässerkunde (`geoportal.bafg.de`); beide sind hier noch nicht freigegeben, also ungeprüft und nicht eingebaut.
+**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`); es lehnt Anfragen aus dem Container ab (403), siehe [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Die Karte der BfG hat Überschwemmungsgebiete in allen Ländern außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete in allen außer BW (`BUNDWASSER.fehlt`). `paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, auch wenn ein Dienst gerade nicht geantwortet hat.
+
+**Die Karte des Wassers** (28.12.2026 nachgemessen):
+
+- **Fragen:** erst `identify` (Ebenen 1 Wasserschutz, 2 Heilquellen, 15 Überschwemmung; Namen und Nummern, unter 1 kB), dann nur für gefundene Gebiete je ein kleines Bild in der Größe des Rasters (`export` mit `dynamicLayers`). `query` ist abgeschaltet, die Umrisse selbst wären bis zu 8 MB groß (Elbe).
+- **Dauer:** meist 0,3 bis 1,6 s, einmal 34 s. Darum zeigt Schritt 3 die Gebiete der Natur sofort und wartet auf das Wasser höchstens 12 s.
+- **Genau:** Die Linien folgen der Höhenlinie des Geländes in der Hälfte der Fälle auf 1 bis 2 m. 80 % liegen innerhalb von 1,0 m (Köln), 1,4 (Dessau), 2,2 (Kassel), 3,0 (Jena), 5,0 (Weimar), 6,4 (Dresden), 13,4 m (Dömitz, hinter Deichen).
+- **Zonen:** Die Karte nennt keine. In SN und MV stehen sie in der Nummer des Gebiets (`…_II-01`, `…_3b`), sonst sagt Schritt 3, dass die Karte die Zone nicht weiß. In BE und HH gelten die Gebiete der Vektorkarte, die ihre Zone kennen.
+- **Namen** kommen, wie die Länder sie liefern: doppelt kodierte Umlaute, nur Großbuchstaben, „WSG“ davor, Abkürzungen. `BUNDWASSER` macht sie lesbar. Aufgehobene, abgelaufene und erst geplante Gebiete (steht im Namen) bleiben weg.
+- Starkregen und Überschwemmungsgebiet sind zweierlei: Das eine ist Regen, der nicht abfließt (`nass`), das andere der Fluss.
 
 ### Im Paket: `schutz`
 
 ```js
-paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }] };
+paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }], fehlt: ['lsg'] };
 ```
 
-`art`: `nsg np br nd glb lsg ffh spa wsg`, das Strengste zuerst. `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
+`art`: `nsg np br nd glb lsg ffh spa usg wsg hqs`, das Strengste zuerst; `SCHUTZ.WASSER` sind die drei letzten, die gehören der Wasserbehörde. `fehlt`: Arten, von denen hier niemand etwas wusste (fehlt das Feld selbst, gilt `SCHUTZ.fehlt(land)`). `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
+
+## Bäume, Hecken und Schuppen: amtliche Höhen
+
+Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
+
+| Datei | Was |
+|---|---|
+| `karte/oberflaeche.js` `OBERFLAECHE` | ein Eintrag je Land; holt ein Stück als Raster `R`, dazu wahre Höhen einzelner Punkte und den Tag des Fluges |
+| `karte/wipfel.js` `WIPFEL` | Bäume und Schuppen darin (rein) |
+| `karte/streifen.js` `STREIFEN` | Hecken als Linien (rein) |
+| `karte/hochfund.js` `HOCHFUND` | legt diese Funde mit denen des Fotos zusammen; hängt über `planer/weiter.js` in `baeume/funde.js` |
+
+| Land | Woher | Zelle | Lizenz |
+|---|---|---|---|
+| SN | Laser, `wms_geosn_hoehe`, nur als Farbbild von −1,5 bis 15 m; was höher ist, wird an einzelnen Punkten gefragt | 25 cm | dl-de/by-2-0 |
+| BB, BE | aus Luftbildern berechnet, `bdom_wcs` minus `dgm_wcs` | 1 m | dl-de/by-2-0 |
+| MV | aus Luftbildern berechnet, `ndom_wcs` | 1 m | CC BY 4.0 |
+
+Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als Nächstes. ST ebenso, trennt von hier aber jede Verbindung. HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
+
+- **Was zählt mehr?** Laser: Sein Baum ersetzt den des Fotos, und wo er nichts über 30 cm sieht, fällt der Fund des Fotos weg (es war ein Schatten oder dunkler Rasen). Aus Luftbildern berechnet: Kahle Bäume fehlen dort meist, darum macht ein Hügel einen Fund nur sicherer, und von gemessener und geschätzter Höhe gilt die größere.
+- **Im Paket:** `quelle: 'hoehen'`, `gemessen: 2024` (Laser, Jahr), `true` (Laser, Jahr unbekannt) oder `'bild'` (berechnet); `geschaetzt: true` heißt nicht gemessen. Auch ein Fund des Fotos kann eine gemessene Höhe tragen. Der Dienst steht mit Lizenz und Flugtag in `quellen`.
+- **Alles bleibt ein Vorschlag:** Unter `sicher` 0,5 steht ein Fragezeichen daran, ein Klick bestätigt oder entfernt.
+
+**Wie gut** (17 öffentliche Parks, Gärten und Friedhöfe in Sachsen):
+
+- Die Suche im Foto allein kannte 9 von 270 Bäumen, die der Laser zeigt.
+- Erfundene Bäume: Kronen von 2,4 bis 16 m auf 10 cm genau, Höhe auf 10 cm; Nadelbäume 40 cm zu schmal, 50 cm zu niedrig.
+- Bäume über 15 m enden im Farbbild alle auf derselben Ebene. Das amtliche Schattenbild (`relief_dom`) sagt, wo eine Krone aufhört. Geprüft mit künstlich auf 7 und 10 m gekappten Höhen: 88 % der Bäume gefunden (ohne 78 %), 89 % der Funde richtig (ohne 86 %).
+- Höhe über 15 m: fünf Fragen je Baum, nahe am Gipfel und nur, wo auch die Nachbarzellen hoch sind. Im Schnitt 1 m zu niedrig, schlimmstens 5 m (der höchste Zweig wird verfehlt). Beim Nachbarn zwei Fragen, bei mehr als sechs hohen Bäumen drei oder vier.
+- Aus Luftbildern berechnet, gegen das Baumkataster von Berlin: 6 bis 37 % der Bäume, Höhe im Mittel 3,5 m daneben.
+
+**Dauer:** Schritt 3 braucht damit 2,3 bis 4,2 s (ohne 2,2 s), 60 bis 150 kB und 0,1 bis 0,6 s Rechnen, einmal je Garten. Antwortet der Dienst nicht, geht es nach 8 s ohne ihn weiter.
+
+**Was fehlt oder täuscht:** Kronen unter etwa 1,6 m; Zäune, Mauern und niedrige Hecken unter 60 cm (ein halber Meter breit sehen sie gleich aus, darum absichtlich weggelassen); Autos, Holzstapel und Gartenmöbel können wie eine kurze Hecke oder ein Schuppen aussehen; was seit dem Flug gepflanzt oder gefällt wurde.
+
+**Fallen**
+
+- **Sachsen nur in EPSG:25833 fragen.** In Web-Mercator verschiebt der Dienst sein Bild um bis zu drei Zellen, dazu bleiben Randzellen schwarz. Bild und Punktantwort passten dann nicht zusammen, und Höhen fielen in kahlen Kronen im Schnitt 6 m zu niedrig aus.
+- Eine Punktfrage gehört in die **Mitte der Zelle** des Dienstes. Einen Zentimeter neben der Kante antwortet die Nachbarzelle, und in einer kahlen Krone liegt dort oft eine Lücke.
+- BB, BE und MV haben diesen Versatz nicht (nachgemessen: 0,00 m Unterschied).
+- Die Pixel am Ende einer Rasterzeile sind keine Nachbarn der nächsten.
+- Die Probeseite `probe/baeume.html` hat eine einfachere Karte als die echte Seite. Dass sich in Schritt 3 nichts anklicken ließ, fiel dort nicht auf; `planer_karte` prüft es jetzt auf der echten Karte.
+
+Prüfungen: `planer_karte_oberflaeche`, `planer_karte_wipfel`, `planer_karte_hochfund` (Einheiten; `planer_karte_boden.mjs` baut erfundenes Gelände, wie der Laser es sieht) und `planer_karte_hoehen` im Browser.
+
+## Boden: die Bodenkarte des Bundes
+
+Welcher Boden es ist, sagt die [Bodenübersichtskarte 1 : 200 000](https://services.bgr.de/arcgis/rest/services/boden/buek200/MapServer) der BGR (GeoNutzV, „BÜK200, © BGR, Hannover, 2018“). Sie ersetzt den Vorschlag von SoilGrids, dessen Dienst Pause macht; `BODEN.vorschlag` (`klima/boden.js`) fragt der Reihe nach: Bodenkarte, dann SoilGrids. Schritt 3 legt die Antwort ins Paket. Ein Garten von früher ohne Boden fragt, sobald sein Pflanzenregal aufgeht; das bleibt nur im Speicher. Die drei Fragen (Fingerprobe) gehen immer vor.
+
+- **`karte/bodenkarte.js` `BODENKARTE`** liest den Code der Legende, das Häufigste steht vorn: `05A ABn, GG-AB: fo-eu,et//ff-eks` heißt Vega, darin kalkhaltiger Schluff oder Ton (`fo-` vom Fluss abgelagert), tief darunter Kies. Buchstaben: `s` Sand, `l` Lehm, `u` Schluff, `t` Ton, `ö` Löss, `H` Torf, `e` kalkhaltig, `n z k w v x` Steine; in Klammern nur ein wenig davon. Bei zwei Buchstaben steht das Hauptwort hinten (`sl` sandiger Lehm).
+- **Paket:** `boden: { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph: null, quelle: 'Bodenkarte', kalk?, stein?, nass?: 'grund' | 'stau' }`. `grund`: Gley, Marsch, Moor (Grundwasser hoch), `stau`: Pseudogley. Eine Spur davon („Gley-Braunerde“) zählt nicht. Die Karte nennt keinen pH-Wert, also steht dort keiner.
+- **Pflanzen** (`klima/passt.js`): Auf nassem Boden warnt das Urteil nur bei denen, die es trocken wollen (Lavendel, Thymian, 28 von 197), Sumpfpflanzen passen dort ohne Weiteres, alle übrigen bekommen den Satz mit der Senke. Kalk zählt bei Arten, die höchstens pH 6,5 vertragen (Heidelbeere, Himbeere).
+- **Genau:** Sie gilt für die Gegend. An 24 Parks nannte sie bei 21 einen Boden, nur mitten in Kiel, Trier und Würzburg nicht (aufgefüllt). An 77 zufälligen Stellen im Land verglichen mit der Karte der gemessenen Oberböden (1 : 1 000 000, dieselbe Behörde): Sand gegen Lehm oder Schluff gegen Ton stimmt in 4 von 5 Fällen überein; Lehm und Schluff verwechseln sie öfter, für die Pflanzen ist das fast dasselbe.
+- Gefragt wird mit drei Nachkommastellen (etwa 100 m), 1 kB, 0,5 bis 1,2 s.
 
 ## Was die Dienste antworten
 
@@ -136,17 +202,29 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 | HB | ja | – | – | ja | Foto oft nicht |
 | HH, NW, SH | ja | – | – | ja | keine Antwort |
 | HE | ja | ja | – | ja | nicht gefragt |
-| ST | **kein Bild** | – | – | ja | keine Antwort |
+| ST | ja (seit 28.12.) | – | – | ja | keine Antwort |
 
 - „Keine Antwort“: 25 s ohne Reaktion. Diese Dienste sperren offenbar Rechenzentren; zu Hause antworten sie.
-- Sachsen-Anhalt antwortet auch zu Hause mit 200, aber ohne Bild und ohne lesbaren Text (27.12.2026, 23:06 Uhr UTC). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
-- Darum probiert `LUFTBILD.finde` bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
+- Sachsen-Anhalt antwortete am 27.12.2026 auch zu Hause ohne Bild und ohne lesbaren Text. Seit der Planer weitere Wege probiert, kommt es (von zu Hause bestätigt am 28.12.2026, Wörlitz). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
+- `LUFTBILD.finde` probiert bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
 - Hessen: `robots.txt` schließt automatische Abrufe aus, deshalb fragt kein Test dort. Im Browser des Nutzers wird der Dienst ganz normal benutzt.
 - Flächen aus den Diensten weichen im Mittel 0,1 bis 0,3 % von der amtlichen ab (einzelne Orte bis 3 %).
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
 - **Esri World Imagery ist absichtlich nicht dabei:** Die [Kurzfassung der Bedingungen](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) verlangt Esri-Software oder ein Abo; eine Erlaubnis zum Abzeichnen eigener Grenzen fand sich nicht. Den vollen Vertrag hat niemand gelesen.
 - Lizenznamen in MV und TH (CC BY 4.0 oder dl-de/by-2-0) und HE nennen verschiedene Quellen verschieden. Vor einer Werbung für den Planer noch einmal bei den Ländern nachlesen.
 - Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde (kommt nichts an, ein zweiter Versuch), Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
+
+## Was nur von zu Hause antwortet
+
+Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. Im Browser des Nutzers sollten sie gehen. In welcher Form, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese.
+
+| Was | Dienst | Lizenz |
+|---|---|---|
+| Landschaftsschutzgebiete aller Länder (Stand 2024) | BfN: `geodienste.bfn.de/ogc/wms/schutzgebiet` (Ebene `Landschaftsschutzgebiete`), `…/ogc/wfs/schutzgebiet` (`bfn_sch_Schutzgebiet:Landschaftsschutzgebiete`, GML) | GeoNutzV, „Quelle: Bundesamt für Naturschutz (BfN) 2024“ |
+| Höhen NW, Laser, 1 m | `www.wcs.nrw.de/geobasis/wcs_nw_dom`, `…/wcs_nw_dgm` | dl-de/zero-2-0 |
+| Höhen ST, 1 m | `www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOM1_WCS_OpenData/guest`, `…_DGM1_…` | dl-de/by-2-0 |
+| Überschwemmungs- und Wasserschutzgebiete BW | LUBW: `rips-gdi.lubw.baden-wuerttemberg.de/arcgis/…/wms/UIS_0100000003900001`, `…/UIS_0100007500200036_AGGR` | [Nutzungsvereinbarung](https://www.lubw.baden-wuerttemberg.de/umweltinformationssystem/nutzungsvereinbarung): frei mit „Grundlage: Daten aus dem Umweltinformationssystem (UIS) der LUBW Landesanstalt für Umwelt Baden-Württemberg“ |
+| Überschwemmungsgebiete BY | LfU: `www.lfu.bayern.de/gdi/wms/wasser/ueberschwemmungsgebiete` | CC BY-SA 4.0 |
 
 ## Fallen
 
@@ -181,4 +259,4 @@ Im 3D-Garten kam jeder Ort an, ohne Programmfehler. Overpass (OpenStreetMap) war
 
 ## Offen
 
-Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.
+Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.

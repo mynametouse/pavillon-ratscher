@@ -1,0 +1,12 @@
+[
+"BÜK200, © BGR, Hannover, 2018",
+"Bodenkarte",
+"WasserBLIcK/BfG und zuständige Behörden der Länder",
+"© GeoBasis-DE/LGB, © Geoportal Berlin",
+"Wasserwerk",
+"Tiefbrunnen",
+"OBJECTID IN ({0})",
+"SUBSET=x({0},{1})",
+"SUBSET=y({0},{1})",
+"SCALESIZE=x({0}),y({1})"
+]
