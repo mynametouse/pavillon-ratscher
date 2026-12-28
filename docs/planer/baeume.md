@@ -103,7 +103,8 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 
 ## Was im Paket landet
 
-- Sicheres in `bestand`, Unentschiedenes in `offen`, Entferntes in `entfernt: [{ typ, x, y }]`, Bäume der Nachbarn ab `sicher` 0,5 in `umgebung.baeume`.
+- Die ganze Liste in `bestand`, auch das Unsichere (28.12.2026): Es behält sein `sicher` und ist beim nächsten Mal in Schritt 3 wieder offen. Vorher blieb es still weg, nach Augenmaß stimmen aber zwei von drei. Wer es nicht will: „Alle weg“. Ältere Pakete haben es noch in `offen`.
+- Entferntes in `entfernt: [{ typ, x, y }]`, Bäume der Nachbarn ab `sicher` 0,25 in `umgebung.baeume` (sie kann niemand bestätigen).
 - Ein Stamm bis 1 m außerhalb der Grenze zählt als eigener.
 - Von den unsicheren Funden bleiben die wahrscheinlichsten und größten: 8 bis 20, einer je 100 m².
 - Beim zweiten Durchgang wird Unbestätigtes aus dem Luftbild ersetzt; Bestätigtes und Entferntes bleibt. Ein Baum aus Karte und Foto wird einer, mit der Krone des Fotos.

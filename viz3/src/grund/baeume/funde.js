@@ -642,7 +642,7 @@ export const FUNDE = (() => {
       tipp.classList.toggle('leise', !!w);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;
-      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere bleibt weg.') : T('Die {n} Unsicheren bleiben weg.', { n: n.offen }); // prettier-ignore
+      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
       bleibt.hidden = sucht || !n.offen;
       ebene.neu();
     }

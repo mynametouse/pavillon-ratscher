@@ -12,7 +12,8 @@
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y) → degrees: along the nearest wall or side
-//     Z.paket() → the packet with all of it: sure things in bestand, open ones in offen, what was taken away in entfernt, the neighbours' trees in umgebung
+//     Z.paket() → the packet with all of it: the list in bestand, the uncertain ones with their sicher (so they are open again the next time), what was taken away in entfernt,
+//                  the neighbours' trees in umgebung. Most of the uncertain ones are right: left out, they were missing without a word. An older packet has them apart, in offen
 //   One thing → another one:  .verschoben(d, dx, dy) .mitKrone(d, k) .mitPunkt(d, i, p) .punktDazu(d, k, p) .punktWeg(d, i) .mitEcke(d, i, p) .gedreht(d, degrees)
 //   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .quer(d) .kasten(d) .drehGriff(d, m)
 //   .streifen(line, width) → the outline of a hedge or way with square corners (GBFORM.band is made for soft curves)
@@ -24,6 +25,7 @@ import { GGECKEN } from '../../gg/gg_ecken.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
 export const FUNDEREIN = (() => {
   const SICHER = 0.5, // from here on a thing counts as found
+    WOHL = 0.25, // a neighbour's tree that is at least that likely goes along: nobody is asked about it
     RAND = 1, // m: a trunk that far beyond the border still counts as the property's (the photo is not that exact)
     NAHE = 45, // m: neighbours farther away are not drawn
     zahl = Number.isFinite,
@@ -621,19 +623,17 @@ export const FUNDEREIN = (() => {
     const vergeben = f => stand.dinge.some(d => pflanze(d) && gleicherBaum(d, f)),
       draussen = () => aussen.filter(f => !pflanze(f) || !vergeben(f));
     function alsPaket() {
-      const P = { ...paket, bestand: stand.dinge.filter(d => !unsicher(d)) },
-        O = offen();
-      if (O.length) P.offen = O;
-      else delete P.offen;
+      const P = { ...paket, bestand: stand.dinge };
+      delete P.offen;
       if (stand.entfernt.length) P.entfernt = stand.entfernt;
       else delete P.entfernt;
-      // the neighbours' trees cast their shadows, too: those that are sure go along unasked
+      // the neighbours' trees cast their shadows, too: those that are likely go along unasked
       // (one that stands on the list, right on the border or set by hand, is not a neighbour's as well)
       const vorher = (paket.umgebung && paket.umgebung.baeume) || [],
         da = vorher.filter(b => !vergeben({ x: b[0], y: b[1], krone: b[2] })),
         n0 = da.length;
       for (const f of draussen()) {
-        if (!pflanze(f) || unsicher(f)) continue;
+        if (!pflanze(f) || (f.sicher ?? 1) < WOHL) continue;
         if (da.some(b => gleicherBaum({ x: b[0], y: b[1], krone: b[2] }, f))) continue;
         const z = [r2(f.x), r2(f.y), r1(f.krone), r1(f.hoehe ?? hoehe(f.typ, f.krone, f.art))];
         if (f.art || f.typ === 'strauch') z.push(f.art || 'strauch');

@@ -147,20 +147,36 @@ test('a second search: what was confirmed, changed or taken away stays so', () =
   assert.equal(heil(Y.paket()).umgebung.baeume.length, 1, 'the neighbour’s tree only once');
 });
 
-test('the packet: sure things in bestand, open ones apart, neighbours’ trees in umgebung', () => {
+test('the packet: what was drawn on the photo stands in the garden, the uncertain too; taken up again it is as open as before', () => {
   const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[40, 0, 5, 7]], haeuser: [] } }));
   Z.finde(funde());
   const P = Z.paket(),
     r = heil(P);
-  assert.deepEqual(r.bestand.map(d => d.typ).sort(), ['baum', 'haus', 'hecke']);
-  assert.equal(P.offen.length, 2);
-  assert.deepEqual(r.umgebung.baeume, [
-    [40, 0, 5, 7],
-    [22, 0, 7, 9],
-  ]);
+  assert.deepEqual(r.bestand.map(d => d.typ).sort(), ['baum', 'baum', 'haus', 'hecke', 'strauch']);
+  assert.equal(P.offen, undefined);
   assert.equal(P.entfernt, undefined);
-  // … once taken up again they are open as before
   assert.equal(F.neu(r).offen().length, 2);
+});
+
+test('an older packet kept the uncertain things apart: they are open again, and come along from now on', () => {
+  const nah = (x, sicher) => ({ typ: 'baum', x, y: 0, krone: 4, hoehe: 6, sicher, quelle: 'luftbild' }),
+    Z = F.neu(heil({ ...paket(), offen: [nah(3, 0.3), nah(-5, 0.4)] })),
+    vorher = paket().bestand.length;
+  assert.equal(Z.offen().length, 2);
+  const P = Z.paket();
+  assert.equal(P.offen, undefined);
+  assert.equal(P.bestand.length, vorher + 2);
+  assert.deepEqual(P.bestand.slice(-2).map(d => d.sicher), [0.3, 0.4]); // prettier-ignore
+});
+
+test('the neighbours’ trees go along unasked, also those that are only likely: nobody can confirm them', () => {
+  const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[40, 0, 5, 7]], haeuser: [] } })),
+    nah = (x, sicher) => ({ typ: 'baum', x, y: 0, krone: 5, hoehe: 7, sicher, quelle: 'luftbild' });
+  Z.finde([nah(22, 0.8), nah(-24, 0.32), nah(-31, 0.12)]);
+  assert.deepEqual(
+    heil(Z.paket()).umgebung.baeume.map(b => b[0]),
+    [40, 22, -24]
+  );
 });
 
 test('a neighbour’s tree set by hand is there once: on the list, not in umgebung, too', () => {

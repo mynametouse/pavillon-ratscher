@@ -117,15 +117,15 @@ with lib.browser() as b:
     pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); ruhe(); ck('Esc puts the tool away, then the choice', Z()['werkzeug'] is None and Z()['wahl'] is None)
 
     # ---- on ----
-    offen = len(unsicher()); ck('the page says what becomes of the open ones', (('bleiben weg' in pg.inner_text('.gp-fu-unten')) or ('bleibt weg' in pg.inner_text('.gp-fu-unten'))) == (offen > 0), pg.inner_text('.gp-fu-unten'))
+    offen = len(unsicher()); ck('the page says what becomes of the open ones', (('kommen mit' in pg.inner_text('.gp-fu-unten')) or ('kommt mit' in pg.inner_text('.gp-fu-unten'))) == (offen > 0), pg.inner_text('.gp-fu-unten'))
     pg.click('[data-tu=weiter]'); ruhe(); bild('7_fertig')
     r = pg.evaluate("(() => { const p = PROBE.fertig, r = PROBE.lies(p); return { fehler: r.fehler, hinweise: r.hinweise, p }; })()"); P = r['p']
     ck('„Weiter“ hands over a packet that is in order', not r['fehler'] and not r['hinweise'], json.dumps([r['fehler'], r['hinweise']], ensure_ascii=False))
-    ck('in it: sure things only; the open ones and what was taken away beside it; the neighbours’ trees', all(d.get('sicher', 1) >= .5 for d in P['bestand']) and len(P.get('offen', [])) == offen and len(P['entfernt']) >= 2 and len(P.get('umgebung', {}).get('baeume', [])) > 0, f"{len(P['bestand'])} things, {len(P.get('offen', []))} open, {len(P['entfernt'])} away, {len(P['umgebung']['baeume'])} outside")
+    ck('in it: everything on the list, the uncertain still marked; what was taken away beside it; the neighbours’ trees', sum(d.get('sicher', 1) < .5 for d in P['bestand']) == offen > 0 and 'offen' not in P and len(P['entfernt']) >= 2 and len(P.get('umgebung', {}).get('baeume', [])) > 0, f"{len(P['bestand'])} things, {len(P.get('offen', []))} open, {len(P['entfernt'])} away, {len(P['umgebung']['baeume'])} outside")
     # … and taken up again, with the finder looking once more: nothing twice, nothing back
     pg.evaluate("PROBE.noch(PROBE.fertig)"); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe(); s = Z()
     sig = lambda D: sorted((d['typ'], d['id']) for d in D if d.get('sicher', 1) == 1)
-    ck('taken up again: what was confirmed is there once, what was taken away stays away', len(s['dinge']) == len(P['bestand']) + offen and sig(s['dinge']) == sig(P['bestand']), f"{len(s['dinge'])} statt {len(P['bestand']) + offen}")
+    ck('taken up again: what was confirmed is there once, what was taken away stays away', len(s['dinge']) == len(P['bestand']) and sig(s['dinge']) == sig(P['bestand']), f"{len(s['dinge'])} statt {len(P['bestand'])}"); ck('… and what was uncertain is open again', len(unsicher()) == offen, f'{len(unsicher())} statt {offen}')
 
     # ---- without a photo everything can still be set by hand ----
     oeffne('?unterlage=0'); s = Z(); ck('no photo: a sentence says so', bool(s['ausfall']) and s['ausfall'] in pg.inner_text('.gp-fu-karte'), s['ausfall'])
