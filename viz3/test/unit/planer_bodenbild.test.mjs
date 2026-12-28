@@ -7,11 +7,15 @@ const LOG = [];
 const blatt = name => {
   const c = { name, width: 3072, height: 3072 };
   const g = { canvas: c, filter: 'none', fillStyle: '', strokeStyle: '', lineWidth: 1 };
-  for (const n of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'save', 'restore']) g[n] = () => {};
+  const alt = [];
+  for (const n of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'scale']) g[n] = () => {};
+  g.save = () => alt.push(g.filter);
+  g.restore = () => (g.filter = alt.pop());
   g.fill = () => LOG.push({ was: 'fill', farbe: g.fillStyle, filter: g.filter, blatt: c.name });
   g.stroke = () =>
     LOG.push({ was: 'stroke', farbe: g.strokeStyle, filter: g.filter, breite: g.lineWidth, blatt: c.name });
-  g.drawImage = q => LOG.push({ was: 'bild', von: q.name, filter: g.filter, blatt: c.name });
+  g.drawImage = (q, x, y, b, h) =>
+    LOG.push({ was: 'bild', von: q.name, filter: g.filter, blatt: c.name, breit: [q.width, b], hoch: [q.height, h] });
   c.getContext = () => g;
   return c;
 };
@@ -30,14 +34,16 @@ window.GRUNDSTUECK = {
 const { BODENBILD } = await import('../../src/grund/welt/boden_bild.js');
 const px = (x, y) => [x * 12, y * 12];
 
-test('the soft edge is worked out once, however many ways a village has', () => {
+test('the soft edge costs no blur over the sheet: painted at half the size and laid over once, however many ways a village has', () => {
   LOG.length = 0;
   const g = blatt('maske').getContext('2d');
   g.filter = 'blur(2px)';
   BODENBILD.maske(g, px, 12);
-  const weich = LOG.filter(l => l.filter !== 'none');
-  assert.equal(weich.length, 1, 'draws through the filter: ' + weich.length);
-  assert.equal(weich[0].blatt, 'maske');
+  assert.equal(LOG.filter(l => l.filter !== 'none').length, 0, 'nothing is drawn through the filter');
+  const auf = LOG.filter(l => l.blatt === 'maske');
+  assert.deepEqual(auf, [
+    { was: 'bild', von: 'hilfe', filter: 'none', blatt: 'maske', breit: [1536, 3072], hoch: [1536, 3072] },
+  ]);
   assert.equal(g.filter, 'blur(2px)', 'the caller’s filter stays');
 });
 test('ways, yards and water are bare in the mask; a field, a wood and a meadow are not', () => {

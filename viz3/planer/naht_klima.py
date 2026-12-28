@@ -77,8 +77,6 @@ TEXT = {
         ('{ innen: 1.1, welle: 0.45,', '{ innen: Math.max(1.1, ORTSRECHT.heckenplatz(1.5, 0.7) + 0.1), welle: 0.45,'),
         ('recht: 1.02 }', 'recht: ORTSRECHT.heckenplatz(1.5, 0.7) }'),
     ],
-    # (the program beside the page knows the garden's place and soil from here)
-    'grund/grund_ideen.js': [('ort: { lat: p.ort.lat, lon: p.ort.lon },', 'ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },')],
     # the plants: their distances are the state's
     'gplan/gplan.js': [
         dazu("import { SAVE } from '../core/save.js';\n", RECHT + ORT + REGAL),
