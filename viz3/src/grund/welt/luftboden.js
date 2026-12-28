@@ -53,7 +53,10 @@ export const LUFTBODEN = (() => {
     markDirty();
   }
   async function lege() {
-    const b = await LUFTBILD.bild({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx }).catch(() => null);
+    // (it is on its way since the page began: planer/laden.js has the colours of the roofs from it, dachfarbe.js. If it did not come, it is asked for once more)
+    const schon = await window.GP_UMLAND;
+    window.GP_UMLAND = null;
+    const b = schon || (await LUFTBILD.bild({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx }).catch(() => null)); // prettier-ignore
     if (!b) return false;
     const { width: w, height: h, data } = b.data;
     LUFTREIN.dunst(data);
@@ -159,7 +162,10 @@ export const LUFTBODEN = (() => {
     if (!window.PAV_LOADED || erfunden || (acc += dt) < 0.5) return;
     acc = 0;
     if (!Z.fertig && Z.an) hole();
-    else if (!Z.fertig) zeige(Object.assign(Z, { fertig: true })); // (put away on an earlier visit: only the way back is shown)
+    else if (!Z.fertig) {
+      window.GP_UMLAND = null;
+      zeige(Object.assign(Z, { fertig: true })); // (put away on an earlier visit: only the way back is shown)
+    }
     if (window.GBLAGE && window.GBLAGE.grenzeKey !== Z.key) {
       Z.key = window.GBLAGE.grenzeKey;
       if (tex) decke();
