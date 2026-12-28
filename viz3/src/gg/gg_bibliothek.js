@@ -269,6 +269,12 @@ import { GGFINGER } from './gg_finger.js';
     return `<svg viewBox="0 0 64 44" aria-hidden="true">${(SIL[p.schicht] || SIL.strauch)(col)}${dots}${top}<line x1="2" y1="39.6" x2="62" y2="39.6" stroke="#6f8f55" stroke-width="1.2"/></svg>`;
   }
   const LICHT = { sonne: 'Sonne', halbschatten: 'Halbschatten', schatten: 'Schatten' };
+  // (planer: <html data-look="ruhig"> – what it is and where it grows, a line each: on one card in five the end was cut off)
+  const RUHIG = document.documentElement.dataset.look === 'ruhig',
+    platz = p => {
+      const L = p.licht || [];
+      return RUHIG && L.length > 2 ? 'Sonne bis Schatten' : L.map(l => LICHT[l] || l).join('/');
+    };
   function pflanzen() {
     const db = GPLAN.data && GPLAN.data.db;
     if (!GPLAN.ready || !db) return [];
@@ -288,7 +294,9 @@ import { GGFINGER } from './gg_finger.js';
           name: M.fullName(p),
           gruppe: M.LAYER[layer],
           bild: bild('pflanze', p.id) || sil(p),
-          zeile: `${de(F.h)} m · ${(p.licht || []).map(l => LICHT[l] || l).join('/')}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
+          zeile: RUHIG
+            ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
+            : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
           such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
         });

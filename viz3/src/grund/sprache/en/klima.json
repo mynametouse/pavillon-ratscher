@@ -717,6 +717,7 @@
 "Sonne": "Sun",
 "Halbschatten": "Part shade",
 "Schatten": "Shade",
+"Sonne bis Schatten": "Sun to shade",
 "winterhart bis {hart}": "hardy to {hart}",
 "knapp": "tight",
 "Verträgt nur bis {hart}, hier werden es im Winter {hier}: geschützter Platz und Winterschutz.": "Only hardy to {hart}, and it gets down to {hier} here in winter: a sheltered spot and winter protection.",

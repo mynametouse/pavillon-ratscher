@@ -71,16 +71,17 @@ export const SITEPLAN = (() => {
     if (z === undefined) HOEHEN.set(k, (z = GRUND(x, y)));
     return z;
   };
-  // the plane nearest to the ground of a box [x0, y0, x1, y1]: (x, y) => z
-  const EBENEN = new Map(),
-    ebene = K => {
-      if (!GRUND) return () => 0;
-      const k = K.join();
-      if (!EBENEN.has(k) && EBENEN.size > 9) EBENEN.clear();
-      return EBENEN.get(k) || EBENEN.set(k, PLANGRUND.ebene(GRUND, K)).get(k);
-    },
-    KASTEN = [Math.min, Math.max].flatMap(f => [0, 1].map(i => f(...GARTEN.map(p => p[i]))));
-  if (GRUND) for (const e of ['boden:geformt', 'gbau:geaendert']) KERN.on(e, () => (EBENEN.clear(), HOEHEN.clear()));
+  // the plane nearest to the ground of the garden, (x, y) => z: a picture that reaches far beyond the border fits where one plans
+  let EBENE = null;
+  const KASTEN = [Math.min, Math.max].flatMap(f => [0, 1].map(i => f(...GARTEN.map(p => p[i])))),
+    ebene = (x, y) => (EBENE || (EBENE = GRUND ? PLANGRUND.ebene(GRUND, KASTEN) : () => 0))(x, y);
+  // … what the camera keeps its distance from: that plane, and beyond the border the land goes on from there
+  function unten(x, y) {
+    const a = THREE.MathUtils.clamp(x, KASTEN[0], KASTEN[2]),
+      b = THREE.MathUtils.clamp(y, KASTEN[1], KASTEN[3]);
+    return ebene(a, b) + (a === x && b === y ? 0 : GRUND(x, y) - GRUND(a, b));
+  }
+  if (GRUND) for (const e of ['boden:geformt', 'gbau:geaendert']) KERN.on(e, () => ((EBENE = null), HOEHEN.clear()));
   // plugins of the plan view (feat/gartenplaner, gplan/gplan.js): { draw(pr, W, H) → SVG text drawn over the boundary and under the
   // outlines and labels – pr(x, y, z above the ground there) → [px, py], pr.flach(x, y, z) the same for a height of its own (a contour line),
   // pr.auflage([x0, y0, x1, y1], w, h, z) → the CSS transform that lays a picture of w × h pixels over this box ('' without a place); down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
@@ -342,7 +343,7 @@ export const SITEPLAN = (() => {
   // times per pointer move of a drag. Unless the camera has moved since the overlay was drawn, a question draws nothing.
   let fragt = false,
     camK = '';
-  const camKey = () => [P.mode, P.tx, P.ty, P.th, sz().w, SZ.h].join('|');
+  const camKey = () => [P.mode, P.tx, P.ty, P.th, sz().w, SZ.h, GRUND ? cam.position.y : 0].join('|');
   // where a ray from the eye of the plan (three.js: origin, direction) meets its ground: [x, y] or null
   function treffer(ray) {
     const { origin: o, direction: d } = ray;
@@ -656,11 +657,18 @@ export const SITEPLAN = (() => {
   }
   const pr = (x, y, z = 0) => flach(x, y, GRUND ? z + hoehe(x, y) : z);
   pr.flach = flach;
-  pr.auflage = (K, w, h, z = 0) => {
-    const E = ebene(K),
-      [x0, y0, x1, y1] = K,
-      ecke = (x, y) => flach(x, y, z + E(x, y));
-    return PLANGRUND.auflage([ecke(x0, y1), ecke(x1, y1), ecke(x1, y0), ecke(x0, y0)], w, h);
+  // … a point before it is divided by its depth: [x · t, y · t, t]
+  const _q = new THREE.Vector4();
+  function tief(x, y, z) {
+    const z0 = sz();
+    _q.set(...V(x, y, z).toArray(), 1)
+      .applyMatrix4(cam.matrixWorldInverse)
+      .applyMatrix4(cam.projectionMatrix);
+    return [((_q.w + _q.x) / 2) * z0.w, ((_q.w - _q.y) / 2) * z0.h, _q.w];
+  }
+  pr.auflage = ([x0, y0, x1, y1], w, h, z = 0) => {
+    const ecke = (x, y) => tief(x, y, z + ebene(x, y));
+    return PLANGRUND.auflage(ecke(x0, y1), ecke(x1, y1), ecke(x0, y0), w, h);
   };
   const poly = (pts, cls) =>
     `<polygon class="${cls}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
@@ -812,7 +820,7 @@ export const SITEPLAN = (() => {
     if (window.RATSCHER && LATE.RATSCHER.ready) LATE.RATSCHER.overlay(pr, put, W, H); // places, hills, roads and water of the real surroundings
     svg.innerHTML = h;
     if (sc) {
-      const m = wpp() * (1 - ebene(KASTEN)(P.tx, P.ty) / cam.position.y); // (on high land the eye is nearer to the ground)
+      const m = wpp();
       let L = 1;
       for (const c of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) {
         if (c / m >= 60) {
@@ -1407,6 +1415,7 @@ export const SITEPLAN = (() => {
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
     treffer, // … under a ray one has already
     pr, // … and back: a point of the garden on the stage, as the plugins get it
+    unten: GRUND ? unten : null, // … and the height the camera counts its own from (game/camera.js)
     wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
     heim, // lage: { dx, dy, da } a building's place of today against the one it was built at (0 – unless its module turned it)
     topAz, // lage: the heading that is up in the plan, a screen step on the ground and back (game/camera.js)

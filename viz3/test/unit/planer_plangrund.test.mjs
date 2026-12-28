@@ -46,43 +46,67 @@ test('the plane of a slope is the slope, of a hollow its mean height', () => {
   assert.ok(Math.abs(mulde(0, 0) + (Math.PI * 25) / 400) < 0.01);
 });
 
-// a CSS transform applied to the point (x, y) of the picture
+// a CSS transform applied to the point (x, y) of the picture: [x, y] on the page, null behind the eye
 const wende = (t, x, y) => {
-  const m = t.match(/[-\d.]+(?=[,)])/g).map(Number);
+  const m = t
+    .slice(t.indexOf('(') + 1, -1)
+    .split(',')
+    .map(Number);
   if (t.startsWith('matrix(')) return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  assert.deepEqual([m[2], m[6], ...m.slice(8, 12), m[14]], [0, 0, 0, 0, 1, 0, 0], 'it stays in the page');
   const n = m[3] * x + m[7] * y + m[15];
-  return [(m[0] * x + m[4] * y + m[12]) / n, (m[1] * x + m[5] * y + m[13]) / n];
+  return n > 0 ? [(m[0] * x + m[4] * y + m[12]) / n, (m[1] * x + m[5] * y + m[13]) / n] : null;
 };
-// the plan's picture: 16 pixels per metre at the level of 0
-const pr = (x, y, z) => [
-  640 + ((x - AUGE[0]) * 16 * AUGE[2]) / (AUGE[2] - z),
-  315 - ((y - AUGE[1]) * 16 * AUGE[2]) / (AUGE[2] - z),
-];
+// the plan's picture: 16 pixels per metre at the level of 0; before the division by the depth …
+const tief = (x, y, z) => {
+    const t = AUGE[2] - z;
+    return [640 * t + (x - AUGE[0]) * 16 * AUGE[2], 315 * t - (y - AUGE[1]) * 16 * AUGE[2], t];
+  },
+  pr = (x, y, z) => {
+    const [a, b, t] = tief(x, y, z);
+    return [a / t, b / t];
+  };
+// a picture of w × h pixels over the box, on the plane E
+const legt = (E, [x0, y0, x1, y1], w, h) => {
+  const ecke = (x, y) => tief(x, y, E(x, y)),
+    t = PLANGRUND.auflage(ecke(x0, y1), ecke(x1, y1), ecke(x0, y0), w, h);
+  return { t, wo: (x, y) => wende(t, ((x - x0) / (x1 - x0)) * w, ((y1 - y) / (y1 - y0)) * h) };
+};
 
 test('a picture lies on a slope as the slope is seen, in the middle and at all four corners', () => {
   const hang = (x, y) => 0.12 * x - 0.08 * y + 1,
-    [x0, y0, x1, y1] = [-20, -18, 24, 16],
-    [w, h] = [880, 680],
-    E = PLANGRUND.ebene(hang, [x0, y0, x1, y1]),
-    ecke = (x, y) => pr(x, y, E(x, y)),
-    t = PLANGRUND.auflage([ecke(x0, y1), ecke(x1, y1), ecke(x1, y0), ecke(x0, y0)], w, h);
+    K = [-20, -18, 24, 16],
+    { t, wo } = legt(PLANGRUND.ebene(hang, K), K, 880, 680);
   assert.match(t, /^matrix3d\(/);
   for (const [x, y] of [
-    [x0, y1],
-    [x1, y1],
-    [x1, y0],
-    [x0, y0],
+    [-20, 16],
+    [24, 16],
+    [24, -18],
+    [-20, -18],
     [2, -1],
     [-13, 9],
     [21, -4],
   ])
-    nah(wende(t, ((x - x0) / (x1 - x0)) * w, ((y1 - y) / (y1 - y0)) * h), pr(x, y, hang(x, y)), 0.05);
+    nah(wo(x, y), pr(x, y, hang(x, y)), 0.001);
+});
+
+test('a large picture on a steep slope reaches behind the eye and still lies right where one looks', () => {
+  const steil = (x, y) => 0.5 * x + 0.1 * y,
+    K = [-200, -200, 200, 200], // (75 m uphill stands the eye: from about 150 m on the slope is higher)
+    { wo } = legt(steil, K, 1000, 1000);
+  assert.equal(wo(190, 0), null);
+  for (const [x, y] of [
+    [0, 0],
+    [30, -22],
+    [-40, 35],
+  ])
+    nah(wo(x, y), pr(x, y, steil(x, y)), 0.001);
 });
 
 test('on level ground it is the plain matrix it always was, and without a place there is none', () => {
-  const ecke = (x, y) => pr(x, y, 0.05),
-    [a, b, c, d] = [ecke(-20, 16), ecke(24, 16), ecke(24, -18), ecke(-20, -18)],
+  const K = [-20, -18, 24, 16],
+    [a, b, d] = [pr(-20, 16, 0.05), pr(24, 16, 0.05), pr(-20, -18, 0.05)],
     alt = [(b[0] - a[0]) / 880, (b[1] - a[1]) / 880, (d[0] - a[0]) / 680, (d[1] - a[1]) / 680, a[0], a[1]];
-  assert.equal(PLANGRUND.auflage([a, b, c, d], 880, 680), `matrix(${alt.map(v => v.toFixed(5)).join(',')})`);
-  assert.equal(PLANGRUND.auflage([a, b, [NaN, 1], d], 880, 680), '');
+  assert.equal(legt(() => 0.05, K, 880, 680).t, `matrix(${alt.map(v => v.toFixed(5)).join(',')})`);
+  assert.equal(PLANGRUND.auflage([NaN, 1, 1], [2, 1, 1], [1, 2, 1], 880, 680), '');
 });
