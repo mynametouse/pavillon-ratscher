@@ -58,6 +58,7 @@ export const GGSZENEN = (() => {
     maus: { x: 0, y: 0, auf: false, je: false },
     ab: null,
     fest: null, // a place taken with „Dort ansehen“: the preview waits there until the pointer moves on the ground
+    platz: null, // where dorthin showed it last (zurueck)
     letzte: null, // the corner set last: { id, g, k, x, y, az, ids, pfl, stand }
     nacht: null, // the clock before „Am Abend ansehen“
     gesetzt: 0,
@@ -701,8 +702,10 @@ export const GGSZENEN = (() => {
     if (g) g.arm(null);
     KERN.emit('gg:gesetzt', { art: 'szene', id: Z.id, x: z.x, y: z.y, az: z.az });
     toast(
-      `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. Strg+Z nimmt die ganze Ecke zurück.` +
-        (Z.winter && !istWinter() ? ' Im Winter am schönsten.' : ''),
+      Z.allein
+        ? `${Z.name} steht. Anklicken zum Verschieben, Strg+Z nimmt es zurück.`
+        : `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. Strg+Z nimmt die ganze Ecke zurück.` +
+            (Z.winter && !istWinter() ? ' Im Winter am schönsten.' : ''),
       4600
     );
     if (g) g.neu();
@@ -788,7 +791,7 @@ export const GGSZENEN = (() => {
     if (S.nacht && S.nacht.art === 'winter' && !GBSZENEN.finde(id).winter) anblick('');
     S.id = id;
     S.k = 0;
-    S.dreh = S.ziel = S.erg = S.fest = null;
+    S.dreh = S.ziel = S.erg = S.fest = S.platz = null;
     S.letzte = null;
     g.arm('szene', id);
   }
@@ -838,6 +841,7 @@ export const GGSZENEN = (() => {
     const o = O[ortNr++ % O.length];
     S.dreh = null;
     if (!armiert()) g.arm('szene', S.id);
+    S.platz = { x: o.x, y: o.y };
     S.fest = { x: o.x, y: o.y, mx: S.maus.x, my: S.maus.y };
     lege(o.x, o.y);
     const Q = L();
@@ -858,6 +862,14 @@ export const GGSZENEN = (() => {
       dahin();
       setTimeout(dahin, 40);
     }
+    markDirty(true);
+  }
+
+  // the pointer has gone from the garden to a button beside it: back to the place dorthin showed, not left lying where the pointer crossed the edge (planer-ideen)
+  function zurueck() {
+    if (!armiert() || S.fest || !S.platz) return;
+    S.fest = { x: S.platz.x, y: S.platz.y, mx: S.maus.x, my: S.maus.y };
+    lege(S.fest.x, S.fest.y);
     markDirty(true);
   }
 
@@ -1212,10 +1224,13 @@ export const GGSZENEN = (() => {
         off = KERN.tick(takt, 'gg/gg_szenen');
         KERN.act(AKT);
       }
-      if (g)
+      if (g) {
+        const Z = GBSZENEN.finde(d.id),
+          walk = P.mode === 'walk';
         g.hinweis(
-          `${GBSZENEN.finde(d.id).name} · Klick setzt die ganze Ecke · ${P.mode === 'walk' ? 'Mausrad' : 'R'} dreht · X mischt neu · ${P.mode === 'walk' ? 'Q' : 'Esc'} legt weg`
+          `${Z.name} · ${Z.allein ? 'Klick stellt es hin' : 'Klick setzt die ganze Ecke'} · ${walk ? 'Mausrad' : 'R'} dreht${Z.allein ? '' : ' · X mischt neu'} · ${walk ? 'Q' : 'Esc'} legt weg`
         );
+      }
       // (a plant's data come on demand)
       if (!GPLAN.ready)
         Promise.resolve(GPLAN.loadData && GPLAN.loadData()).then(
@@ -1302,6 +1317,7 @@ export const GGSZENEN = (() => {
     ende,
     orte,
     dorthin,
+    zurueck,
     abend,
     anblick,
     istWinter,

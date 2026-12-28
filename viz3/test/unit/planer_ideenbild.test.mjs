@@ -10,6 +10,7 @@ import { IDSICHT } from '../../src/grund/ideen/id_sicht.js';
 import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
 import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
+import { IDTEILE } from '../../src/grund/ideen/id_teile.js';
 import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
 
@@ -222,4 +223,53 @@ test('the name of such a thing says enough for a plain stand-in elsewhere, and n
     q.mass.forEach((v, i) => assert.ok(Math.abs(v - N.mass[i]) < 0.011, `${art} ${q.mass} ${N.mass}`));
   }
   for (const s of ['', 'eigen-', 'bank', 'eigen-x99', 'eigen-r1', 'eigen-r0a0b0c12345-x']) assert.doesNotThrow(() => IDFORM.lies(s), s);
+});
+
+// ---------------- a 3D model out of a file ----------------
+// a box from a to b, every side with corners of its own
+function kiste([x0, y0, z0], [x1, y1, z1], stoff) {
+  const pos = [],
+    nor = [],
+    idx = [];
+  for (const [a, s] of [[0, -1], [0, 1], [1, -1], [1, 1], [2, -1], [2, 1]]) { // prettier-ignore
+    const o = pos.length / 3,
+      [u, v] = [(a + 1) % 3, (a + 2) % 3],
+      A = [x0, y0, z0],
+      B = [x1, y1, z1];
+    for (const [p, q] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { // prettier-ignore
+      const e = [0, 0, 0],
+        n = [0, 0, 0];
+      e[a] = s > 0 ? B[a] : A[a];
+      e[u] = p ? B[u] : A[u];
+      e[v] = q ? B[v] : A[v];
+      n[a] = s;
+      pos.push(...e);
+      nor.push(...n);
+    }
+    idx.push(...(s > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2]));
+  }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: null, idx: new Uint32Array(idx), far: null, stoff: { r: 0.8, m: 0, ...stoff } }; // prettier-ignore
+}
+test('a model out of a file stands on the ground, as tall as one says, with its front where ours is', () => {
+  // (something red sticks out at the front, +z in a file)
+  const L = [kiste([4, 2, -1], [6, 4, 1], { farbe: [0.2, 0.2, 0.2] }), kiste([4.8, 2.8, 1], [5.2, 3.2, 1.6], { farbe: [0.8, 0, 0] })],
+    mass = IDTEILE.stelle(L, 1);
+  mass.forEach((v, i) => assert.ok(Math.abs(v - [1, 1, 1.3][i]) < 1e-5, String(mass)));
+  const [a, b] = IDTEILE.kasten(L);
+  assert.ok(Math.abs(a[1]) < 1e-6 && Math.abs(b[1] - 1) < 1e-5);
+  assert.ok(Math.abs(a[0] + b[0]) < 1e-5 && Math.abs(a[2] + b[2]) < 1e-5, 'in der Mitte');
+  assert.ok(Math.abs(IDTEILE.kasten([L[1]])[0][2] - a[2]) < 1e-5, 'das Vordere zeigt nach −z');
+  assert.ok(inhalt(L[0]) > 0, 'außen bleibt außen');
+  // plain parts become one, with their colours at the points
+  const F = IDTEILE.fasse(L);
+  assert.equal(F.length, 1);
+  assert.equal(IDTEILE.dreiecke(F), 24);
+  assert.deepEqual([...F[0].far.slice(-3)].map(v => Math.round(v * 10)), [8, 0, 0]);
+  // its picture: from the front, the red one is in sight, clear around it
+  const B = IDTEILE.skizze(F, 120),
+    rot = Array.from({ length: B.b * B.h }, (_, i) => B.px.slice(i * 4, i * 4 + 4)).filter(p => p[3] > 200 && p[0] > 90 && p[1] < 30).length;
+  assert.ok(Math.max(B.b, B.h) <= 122 && Math.max(B.b, B.h) > 100, `${B.b} × ${B.h}`);
+  assert.ok(rot > 60, rot + ' rote Punkte');
+  assert.equal(B.px[3], 0);
+  assert.match(B.farbe, /^[0-9a-f]{6}$/);
 });

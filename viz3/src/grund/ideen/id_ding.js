@@ -3,8 +3,9 @@
 // this very thing as a body (id_form.js, id_eigen.js), or what the library has of its kind, in the colours of the picture. One button, and it is in the hand.
 //   IDDING.auf(I)                         the picture large                IDDING.zu(): away with it
 //   await IDDING.tippe(I, x, y, was)      the thing at this point (0 … 1); was: the concept, when a find was clicked
+//   IDDING.zeig(R)                        one that was made before, or came as a file (id_modell.js): no picture behind it, everything else the same
 //   IDDING.feld({ el, knopf, platz })     the window's part about it       IDDING.klick(what, button) → true when the click was one of its own
-//   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten … }              IDDING.hoer(fn): something changed
+//   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten, fertig … }      IDDING.hoer(fn): something changed
 // What a body from one picture cannot be is said, not hidden: a chair with legs one looks through is better taken from the library, and it is offered first.
 import { $, stage } from '../../core/head.js';
 import { GPLAN } from '../../gplan/gplan.js';
@@ -20,7 +21,7 @@ import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDWERK } from './id_werk.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', dazu: false, R: null, Z: null }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', dazu: false, fertig: false, echter: false, R: null, Z: null }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -116,6 +117,12 @@ export const IDDING = (() => {
       leer: S.was === 'mensch' ? 'mensch' : '',
     });
     male();
+    neu();
+  }
+
+  function zeig(R) {
+    zu();
+    setze({ ...LEER, v: S.v + 1, R, fertig: true, was: R.was || '', name: R.name || '', art: R.art, hoehe: R.hoehe });
     neu();
   }
 
@@ -241,7 +248,7 @@ export const IDDING = (() => {
   const hand = () => (S.Z && GGSZENEN.faengt() && GGSZENEN.S.id === S.Z.id ? 'hand' : S.Z && !GGSZENEN.faengt() && GGSZENEN.frisch() && GGSZENEN.S.letzte.id === S.Z.id ? 'steht' : ''); // prettier-ignore
   let nr = 0;
   async function rezept() {
-    const q = { id: `idee-ding-${S.I.id}-${++nr}`, name: S.name || T('Ding aus einem Bild') };
+    const q = { id: `idee-ding-${S.I ? S.I.id : S.R.nr}-${++nr}`, name: S.name || T('Ding aus einem Bild') };
     if (S.wahl === 'form') {
       const R = (S.R = S.R || (await IDEIGEN.neu({ c: IDWERK.lauf(S.I).bild.c, M: S.M, was: S.was, name: S.name, url: S.I.url || S.I.adr || '' }))); // prettier-ignore
       [R.art, R.hoehe] = [S.art, S.hoehe];
@@ -294,7 +301,28 @@ export const IDDING = (() => {
     nichts: 'Hier lässt sich nichts ausschneiden. Tippe mitten auf das Ding.',
     mensch: 'Das ist jemand. Menschen kommen nicht als Ding in den Garten, tippe etwas anderes an.',
   };
+  // the ones made before: their picture, kept as long as the page is open
+  const VOR = new WeakMap();
+  function vorschau(R) {
+    if (!VOR.has(R)) {
+      VOR.set(R, null);
+      IDEIGEN.bild(R, 420).then(c => c && (VOR.set(R, c), neu()));
+    }
+    return VOR.get(R);
+  }
+  // what this device cannot do: its other sides as they really are. A service can, and what it hands out is taken from there as a file
+  const DIENST = 'https://huggingface.co/spaces/microsoft/TRELLIS.2';
+  function echter({ el, knopf }) {
+    if (!S.echter) return knopf('dechter', { class: 'gp-id-mehr' }, T('Noch echter, mit allen Seiten?'));
+    return el(
+      'div',
+      { class: 'gp-id-echter' },
+      el('p', {}, T('Ein KI-Dienst macht aus dem Ausschnitt ein ganzes 3D-Modell. Das Bild geht an ihn, wenn du es dort hochlädst.')), // prettier-ignore
+      el('ol', {}, el('li', {}, knopf('dbild', {}, T('Ausschnitt speichern'))), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
+    );
+  }
   function feld({ el, knopf, platz }) {
+    if (S.fertig) return fertiges({ el, knopf, platz });
     if (!S.I) return [];
     const leer = S.leer && el('p', { class: 'leise' }, T(SAGT[S.leer]));
     if (S.laeuft || S.leer || !S.M)
@@ -324,6 +352,7 @@ export const IDDING = (() => {
       form
         ? el('p', { class: 'leise' }, T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.'))
         : el('p', { class: 'leise' }, T('Aus der Bibliothek, gleich in den Farben vom Bild.')),
+      form && !wo && echter({ el, knopf }),
       wo && platz(wo === 'hand'),
       el(
         'div',
@@ -336,11 +365,61 @@ export const IDDING = (() => {
       ),
     ];
   }
+  function fertiges({ el, knopf, platz }) {
+    const R = S.R,
+      wo = hand(),
+      datei = R.art === 'modell',
+      regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
+    return [
+      el('div', { class: 'gp-id-stueck' }, vorschau(R) || el('span', { class: 'leer' }, '…')),
+      el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })), // prettier-ignore
+      el(
+        'div',
+        { class: 'gp-id-form' },
+        !datei && el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, FORMEN.map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
+        datei && el('span', {}, T('Höhe')),
+        el('label', {}, regler, el('output', {}, mass(S.hoehe)))
+      ),
+      el('p', { class: 'leise' }, datei ? T('Aus deiner Datei. Sie bleibt in diesem Browser, in geteilten Gärten steht an ihrer Stelle eine schlichte Form.') : T('Aus einem Bild gemacht. Es bleibt in diesem Browser.')), // prettier-ignore
+      wo && platz(wo === 'hand'),
+      el(
+        'div',
+        { class: 'gp-id-tu' },
+        wo === 'steht' ? knopf('fertig', { class: 'gg-btn' }, T('Weitere Idee')) : knopf('dhin', { class: 'gg-btn pri' }, wo ? T('Hier hinstellen') : T('In meinen Garten')), // prettier-ignore
+        wo === 'hand' && knopf('leg', { class: 'gg-btn' }, T('Weglegen'))
+      ),
+    ];
+  }
+  // the piece as a file of its own: large, square, clear around it – what such services like best
+  function speichere() {
+    const c = IDWERK.lauf(S.I).bild.c,
+      M = S.M,
+      b = (M.x1 - M.x0) * c.width,
+      h = (M.y1 - M.y0) * c.height,
+      n = 1024,
+      f = (n * 0.84) / Math.max(b, h),
+      k = IDBILD.flaeche(n, n),
+      g = k.getContext('2d'),
+      ort = [(n - b * f) / 2, (n - h * f) / 2, b * f, h * f];
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(maskenbild(M), ...ort);
+    g.globalCompositeOperation = 'source-in';
+    g.drawImage(c, M.x0 * c.width, M.y0 * c.height, b, h, ...ort);
+    IDBILD.blob(k, 'image/png').then(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (S.name || T('Ding aus einem Bild')).replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/ +/g, '-') + '.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
+  }
   function klick(w, b) {
     const v = b.dataset.w;
     if (w === 'dwahl') ((S.wahl = v), anders(), neu());
     else if (w === 'dart') ((S.art = v), anders(), neu());
     else if (w === 'dhin') hin();
+    else if (w === 'dechter') ((S.echter = true), neu());
+    else if (w === 'dbild') speichere();
     else if (w === 'ddazu') ((S.dazu = !S.dazu), auf(S.I), male(), neu());
     else if (w === 'dmehr') {
       const e = IDWORTE.von(S.was),
@@ -366,5 +445,5 @@ export const IDDING = (() => {
     setze({ ...LEER, v: S.v + 1 });
     neu();
   }
-  return { S, auf, seite, zu, tippe, feld, klick, regle, nenne, weg, hand, hin, hoer: fn => void (neu = fn), offen: () => !!G };
+  return { S, auf, seite, zu, tippe, zeig, feld, klick, regle, nenne, weg, hand, hin, hoer: fn => void (neu = fn), offen: () => !!G };
 })();

@@ -7,7 +7,9 @@
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
 // Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
+//           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
 import * as ort from 'onnxruntime-web/wasm';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 let O = null, // the addresses
   LISTE = null;
 const NETZ = new Map();
@@ -178,12 +180,18 @@ async function blick({ px, b, h, eng }) {
     K = await worte(),
     Zz = await sieh(new Uint8ClampedArray(px), b, h, eng ? TEILE.slice(0, 1) : TEILE),
     w = {},
-    // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture.
-    // A part of the picture has to be surer than the whole
-    zs = K.id.map((_, c) => Math.max(Zz[0][c], ...Zz.slice(1).map(z => z[c] - K.teil)) + K.mehr[c]),
-    grenze = Math.min(K.hi, Math.max(K.lo, Math.max(...zs) - K.unter));
-  zs.forEach((z, c) => {
-    const s = 1 / (1 + Math.exp(-K.a * (z - grenze)));
+    // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture; the whole
+    // picture, the best and the second best of its parts each have their say. The weights are fitted to what the large model says of 1,500 photos neither had learned from
+    // (viz3/extra/planer-ideen/eichen.py): 0.5 means „as often there as not“. One look alone has weights of its own
+    Q = eng ? K.eng : K,
+    T = K.id.map((_, c) => {
+      const q = Zz.slice(1).map(z => z[c]).sort((p, r) => r - p); // prettier-ignore
+      return eng ? [Zz[0][c]] : [Zz[0][c], q[0], q[1]];
+    }),
+    grenze = Math.min(K.hi, Math.max(K.lo, Math.max(...T.map(t => (eng ? t[0] : Math.max(t[0], t[1] - K.teil)))) - K.unter));
+  T.forEach((t, c) => {
+    const x = t.reduce((v, z, i) => v + Q.a[i] * (z - grenze), Q.a[t.length] * grenze + Q.grund + Q.mehr[c]),
+      s = 1 / (1 + Math.exp(-x));
     if (s >= 0.06) w[K.id[c]] = Math.round(s * 1000) / 1000;
   });
   return { w, ms: Math.round(performance.now() - t0) };
@@ -264,6 +272,32 @@ async function tipp({ px, b, h, x, y }) {
   return { b: N, h: N, m: aus };
 }
 
+// ---------------- a 3D model with fewer triangles ----------------
+async function duenn({ pos, nor, uv, far, idx, ziel }) {
+  await MeshoptSimplifier.ready;
+  const n = pos.length / 3,
+    k = uv ? 5 : 3,
+    A = new Float32Array(n * k);
+  for (let i = 0; i < n; i++) {
+    A.set([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]], i * k);
+    if (uv) A.set([uv[i * 2], uv[i * 2 + 1]], i * k + 3);
+  }
+  // (as little as it takes: first what nobody sees, then a little more)
+  let I = idx;
+  for (const f of [0.01, 0.03, 0.1]) {
+    I = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, A, k, uv ? [0.4, 0.4, 0.4, 1, 1] : [0.4, 0.4, 0.4], null, ziel * 3, f, f > 0.02 ? ['Prune', 'Permissive'] : ['Prune'])[0]; // prettier-ignore
+    if (I.length <= ziel * 3.6) break;
+  }
+  const [R, m] = MeshoptSimplifier.compactMesh(I),
+    nimm = (Q, j) => {
+      if (!Q) return null;
+      const aus = new Float32Array(m * j);
+      for (let i = 0; i < n; i++) if (R[i] < m) for (let e = 0; e < j; e++) aus[R[i] * j + e] = Q[i * j + e];
+      return aus;
+    };
+  return { pos: nimm(pos, 3), nor: nimm(nor, 3), uv: nimm(uv, 2), far: nimm(far, 3), idx: I };
+}
+
 // one after the other
 let reihe = Promise.resolve();
 function dran(fn) {
@@ -279,7 +313,8 @@ self.onmessage = async ({ data }) => {
   }
   const { nr, op } = data;
   try {
-    postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => (op === 'tipp' ? tipp(data) : blick(data))))) });
+    const tut = { tipp, blick, duenn }[op];
+    postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => tut(data)))) });
   } catch (e) {
     postMessage({ nr, fehler: String((e && e.message) || e) });
   }

@@ -4,6 +4,7 @@
 // The garden itself keeps nothing but the thing's name, and that name says its form, its size, its outline and one colour. The picture stays in this browser (id_lager.js, 'formen'):
 // a garden that is shared shows in its place a plain body of the same outline and colour – nobody else's photograph ever travels in a link or a file.
 //   await IDEIGEN.neu({ c, M, was, name, url })    a piece cut out of a picture (canvas) → its record, kept      IDEIGEN.id(R, art, hoehe) → 'eigen-…', a thing's id like any other
+//   await IDEIGEN.dazu({ art: 'modell', glb … })   a model out of a file (id_modell.js)
 //   await IDEIGEN.lade() → the records, the newest first       IDEIGEN.L the same, as far as they are read       IDEIGEN.von(nr)
 //   IDEIGEN.merke(R): written down again (another name, form, height)      await IDEIGEN.weg(nr)      await IDEIGEN.bild(R, n) → a small canvas of it      IDEIGEN.steht(nr)
 import * as THREE from 'three';
@@ -149,6 +150,13 @@ export const IDEIGEN = (() => {
     await merke(R);
     return R;
   }
+  // a model out of a file (id_modell.js): { art: 'modell', glb: parts, mass, hoehe, farbe, name, bild }
+  async function dazu(q) {
+    const R = { nr: neueNr(), url: '', zeit: Date.now(), ...q };
+    S.L = [R, ...S.L];
+    await merke(R);
+    return R;
+  }
   const merke = R => IDLAGER.form(R.nr, R);
   // twelve steps of the outline: a turned body's own radii, else half the width of each row
   const VERH = new Map();
@@ -182,6 +190,14 @@ export const IDEIGEN = (() => {
   // the front of it, cut out
   async function bild(R, n = 160) {
     if (!R.bild) return null;
+    if (R.glb) {
+      const b = await createImageBitmap(R.bild),
+        f = Math.min(1, n / Math.max(b.width, b.height)),
+        c = IDBILD.flaeche(b.width * f, b.height * f);
+      c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+      b.close();
+      return c;
+    }
     const p = await pixel(R),
       k = IDBILD.flaeche(R.b, R.h),
       f = Math.min(1, n / Math.max(R.b, R.h)),
@@ -202,6 +218,7 @@ export const IDEIGEN = (() => {
     von,
     ding,
     neu,
+    dazu,
     neueNr,
     id,
     merke,

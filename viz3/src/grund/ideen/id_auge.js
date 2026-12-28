@@ -4,6 +4,7 @@
 //   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 } } or null: no eyes in this browser       eng: one look instead of six – the many pictures of a board
 //   await IDAUGE.wo(canvas, [concepts])   → { orte: { concept: [x, y] (0 … 1) }, karten: { concept: 28 × 28 bytes } }: where they are; takes a few seconds more, done beside the rest
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out            IDAUGE.hoer(fn): fn(0 … 1) while the file comes
+//   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
 import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
@@ -36,7 +37,7 @@ export const IDAUGE = (() => {
       if (!S.offen.size) uhr = setTimeout(fort, RUHE);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    S.w.postMessage({ op: 'start', ort: u('piper/'), blick: new URL('blick/', document.baseURI).href, lager: SAVE.name('pav-blick') }); // prettier-ignore
+    S.w.postMessage({ op: 'start', ort: u('piper/'), blick: new URL('blick/', document.baseURI).href, lager: SAVE.raum ? 'gp-blick' : 'pav-blick' }); // prettier-ignore
     return S.w;
   }
   function aus(e) {
@@ -70,6 +71,9 @@ export const IDAUGE = (() => {
     const px = IDBILD.px(c);
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
   }
+  function duenn({ pos, nor, uv, far, idx }, ziel) {
+    return frage({ op: 'duenn', pos, nor, uv, far, idx, ziel });
+  }
   function fort() {
     if (S.offen.size || !S.w) return;
     S.w.terminate();
@@ -80,6 +84,7 @@ export const IDAUGE = (() => {
     schau,
     wo,
     tipp,
+    duenn,
     fort,
     hoer: fn => void (S.hoerer = fn),
     get da() {

@@ -2,7 +2,8 @@
 // The person, 28.12.2026: „ideen und inspirationen möglichst einfach oder direkt aus pinterrest sowie instagram in den gartneplaner“, and as real 3D things. One movement: a picture is
 // dragged over from the other window, or copied and put in with Ctrl + V (a link, a screenshot, a file, or a few words do as well) → this window says what is in it, each find a chip and a
 // point in the picture → „In meinen Garten“: a corner of real things and plants that looks like it lies at its best place, as large as fits, and follows every chip one switches.
-// A public board of Pinterest brings all its pictures at once and says what they have in common.
+// A public board of Pinterest brings all its pictures at once and says what they have in common. A single thing tapped in the picture comes as a body of its own (id_ding.js), and a
+// 3D model somebody has as a file (GLB) by the same door (id_modell.js).
 //   the steps in between: id_werk.js        what a drag or the clipboard holds: id_quelle.js        boards: id_pinterest.js        kept: id_lager.js
 //   IDEEN.nimm({ dateien, html, uri, text })   takes whatever was brought          IDEEN.zeige(on)          IDEEN.nimmt(e): a drag that is this window's (grund/fotos/fotos.js asks)
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
@@ -27,11 +28,12 @@ import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDMODELL } from './id_modell.js';
 export const IDEEN = (() => {
   const U = {
     an: false,
     el: null,
-    seite: 'liste', // 'liste' | 'idee' | 'brett' | 'insta'
+    seite: 'liste', // 'liste' | 'idee' | 'brett' | 'insta' | 'ding' (one that was made before, or came as a file)
     I: null, // the idea that is open
     L: [], // all of them, the newest first
     brett: null, // the board that is open: { name, url, pins: [{ …, b, P, bild }], n: how many were looked at }
@@ -82,9 +84,11 @@ export const IDEEN = (() => {
 
   // ---------------- something comes in ----------------
   async function nimm(d) {
-    const q = IDQUELLE.bringt(d);
+    const q = IDQUELLE.bringt(d),
+      modelle = [...(d.dateien || [])].filter(IDMODELL.kennt);
     U.kurz = '';
     zeige(true);
+    if (modelle.length) return modell(modelle[0]);
     if (!q) {
       const w = (d.text || '').trim();
       if (w && w.length < 400 && IDTEXT.finde(w).size) return worte(w);
@@ -141,6 +145,28 @@ export const IDEEN = (() => {
     // (where everything is comes a little later: the points, the colours of each thing)
     if (R.wo) R.wo.then(da => da && (merke(I), U.I === I && male()));
     return I;
+  }
+  async function modell(datei) {
+    oeffne(null);
+    U.warte = T('Das Modell kommt …');
+    male();
+    const R = await IDMODELL.neu(datei).catch(e => {
+      const g = e.grund;
+      toast(g === 'gross' ? T('Die Datei ist zu groß. Bis 150 MB geht es.') : g === 'leer' ? T('In der Datei ist kein 3D-Modell.') : T('Die Datei ließ sich nicht lesen. Am besten geht GLB.'), 5200, true); // prettier-ignore
+      if (!g) console.warn('ideen/modell', e);
+      return null;
+    });
+    U.warte = '';
+    male();
+    if (R) stueck(R);
+    return R;
+  }
+  // one of one's own things: its size, its name, into the garden
+  function stueck(R) {
+    if (!R) return;
+    U.I = null;
+    U.seite = 'ding';
+    IDDING.zeig(R);
   }
   async function merke(I) {
     const R = IDWERK.lauf(I),
@@ -322,10 +348,6 @@ export const IDEEN = (() => {
     IDEIGEN.bild(R, 200).then(c => c && p.replaceWith(c));
     return p;
   };
-  function einStueck(nr) {
-    const R = IDEIGEN.von(nr);
-    if (R && window.GG) window.GG.arm('moebel', IDEIGEN.id(R));
-  }
   async function loescheStueck(nr) {
     if (U.weg !== nr) {
       U.weg = nr;
@@ -337,7 +359,7 @@ export const IDEEN = (() => {
     male();
   }
   function waehle() {
-    const i = el('input', { type: 'file', accept: 'image/*', multiple: true });
+    const i = el('input', { type: 'file', accept: 'image/*,.glb,.gltf', multiple: true });
     i.onchange = () => i.files.length && nimm({ dateien: [...i.files] });
     i.click();
   }
@@ -366,6 +388,8 @@ export const IDEEN = (() => {
     e.addEventListener('pointerover', ueber);
     e.addEventListener('focusin', ueber);
     e.addEventListener('pointerleave', () => zeigeFund(null));
+    // (on the way to „Hier hinstellen“ the corner must not stay where the pointer left the garden)
+    e.addEventListener('pointerenter', () => GGSZENEN.zurueck());
     return (U.el = e);
   }
   function zeigeFund(b) {
@@ -449,7 +473,7 @@ export const IDEEN = (() => {
             { class: 'gp-id-wege' },
             weg('pin', 'Pinterest', T('Bild aus dem anderen Fenster herüberziehen. Der Link einer öffentlichen Pinnwand bringt alle Bilder auf einmal.')), // prettier-ignore
             weg('insta', 'Instagram', ...mitAusschnitt('{a} drücken, das Bild einrahmen,'), ' ', ...mitTaste('hier {t}. Auch für Gemerktes und Storys.')), // prettier-ignore
-            weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen.'))
+            weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).'))
           ),
         !leer &&
           el(
@@ -475,7 +499,7 @@ export const IDEEN = (() => {
               el(
                 'li',
                 {},
-                knopf('stueck', { 'data-w': R.nr, title: T('In den Garten stellen') }, stueckbild(R)),
+                knopf('stueck', { 'data-w': R.nr, title: T('Ansehen und in den Garten stellen') }, stueckbild(R)),
                 el('b', {}, R.name || T('Ding aus einem Bild')),
                 knopf('stueckweg', { class: 'gp-id-weg' + (U.weg === R.nr ? ' ja' : ''), 'data-w': R.nr, title: T('Ding löschen'), 'aria-label': T('Ding löschen') }, U.weg === R.nr ? T('Löschen?') : '×') // prettier-ignore
               )
@@ -556,6 +580,7 @@ export const IDEEN = (() => {
         ),
       ];
     },
+    ding: () => IDDING.feld({ el, knopf, platz }),
     insta() {
       return [
         el('p', {}, ...mitAusschnitt('Nur noch zwei Griffe: {a} und das Bild einrahmen,'), ' ', ...mitTaste('dann hier {t}.')), // prettier-ignore
@@ -680,7 +705,7 @@ export const IDEEN = (() => {
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
     else if (w === 'igauf') IDDING.seite(U.insta + 'embed/', 'Instagram');
-    else if (w === 'stueck') einStueck(v);
+    else if (w === 'stueck') stueck(IDEIGEN.von(v));
     else if (w === 'stueckweg') loescheStueck(v);
     else if (w === 'pin') {
       const p = U.brett.pins[+v];
@@ -713,7 +738,7 @@ export const IDEEN = (() => {
     U.teil = t;
     male();
   });
-  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && U.seite === 'idee' && male());
+  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && (U.seite === 'idee' || U.seite === 'ding') && male()); // prettier-ignore
 
   // ---------------- dragged over from another window, put in from the clipboard ----------------
   // (a drag that began in this page – a card of the library – is none of ours)

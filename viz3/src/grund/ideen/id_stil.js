@@ -116,6 +116,16 @@ const TEXT = `
 .gp-id-form output{flex:none;min-width:46px;font:500 13px/1 var(--f-body);text-align:right;font-variant-numeric:tabular-nums}
 .gp-id-tu .on{border-color:var(--larch);background:color-mix(in srgb,var(--larch) 17%,var(--paper))}
 .gp-id-bild>canvas.b{cursor:crosshair}
+.gp-id-stueck{display:grid;place-content:center;height:200px;border-radius:12px;background:var(--plate)}
+.gp-id-stueck canvas{max-width:300px;max-height:180px}
+.gp-id-stueck .leer{color:var(--muted)}
+.gp-id-form>span{flex:none;font-size:13px}
+#gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
+#gpideen .gp-id-mehr:hover,.gp-id-echter button:hover{color:var(--ink)}
+.gp-id-echter{padding:11px 13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);font-size:12.5px;line-height:1.5}
+.gp-id-echter button{margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
+.gp-id-echter ol{margin:7px 0 0;padding-left:18px}
+.gp-id-echter li{margin-top:3px}
 /* the picture large over the garden */
 #gpideengross{position:absolute;z-index:40;inset:0 392px 0 0;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(20,18,14,.55);line-height:0;animation:gp-id-auf .16s ease-out}
 #gpideengross .f{position:relative;width:var(--b);height:var(--h);border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45);cursor:crosshair}
