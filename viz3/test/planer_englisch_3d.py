@@ -11,7 +11,7 @@ OUT = lib.out('planer_englisch_3d'); ck = lib.Checks('planer_englisch_3d'); errs
 STRENG = os.environ.get('GITHUB_REF_NAME', 'planer/englisch') == 'planer/englisch'; GRENZE = 0 if STRENG else 40
 # words nobody writes in English, for a second look that does not ask the translator itself
 DEUTSCH = re.compile(r'(?<![\w‘’\'-])(?:und|der|das|nicht|für|ist|sind|wird|auf|eine[nmrs]?|oder|keine?|zum|zur|noch|nur|wie|über|nach|bei|aus|vom|beim|heute|hier|wenn|dein[es]?|Garten|Haus|Baum)(?![\w‘’\'-])')
-ERLAUBT = re.compile(r'Garten\+Landschaft|Mein schöner Garten|bei der|‘[^’]*’')
+ERLAUBT = re.compile(r'Garten\+Landschaft|Mein schöner Garten|Das Sichere Haus|bei der|‘[^’]*’')
 def bild(pg, name): lib.page_shot(pg, OUT, name)
 
 with lib.browser() as b:
