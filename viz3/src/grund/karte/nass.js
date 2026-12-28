@@ -102,5 +102,5 @@ export const NASS = (() => {
       ],
     };
   }
-  return { RAND, flaechen, raster, fuer, trageEin };
+  return { RAND, ring, flaechen, raster, fuer, trageEin };
 })();

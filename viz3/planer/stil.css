@@ -108,6 +108,18 @@ p { margin: 0 0 10px }
   .schritte button span { display: none }
   .schritte [aria-current] span { display: inline }
 }
+/* step 3: the protected areas the property lies in, beneath „Das habe ich gefunden“ (weiter.js) */
+.gp-schutz { display: grid; gap: 5px }
+.gp-schutz:empty { display: none }
+.gp-schutz details { border: 1px solid #bccab3; border-radius: 10px; background: #e6eddf; font-size: 13px; line-height: 1.4 }
+.gp-schutz summary { display: grid; grid-template-columns: 16px 1fr 12px; gap: 8px; align-items: start; padding: 7px 10px; font-weight: 600; cursor: pointer; list-style: none }
+.gp-schutz summary::-webkit-details-marker { display: none }
+.gp-schutz summary::before { content: ''; height: 16px; margin-top: 1px; background: #3f6b3a; mask: var(--blatt) center / contain no-repeat; --blatt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .8 14 3v4.600c0 3.600-2.500 6.300-6 7.600-3.500-1.300-6-4-6-7.600V3z' fill='none' stroke='%23000' stroke-width='1.500'/%3E%3Cpath d='M8 12V6.500M8 8.800C6 8.800 5 7.700 5 5.800 7 5.800 8 6.900 8 8.800zm0-1C8 6 9 5 11 5c0 1.900-1 2.800-3 2.800z' fill='%23000' stroke='%23000' stroke-width='.6'/%3E%3C/svg%3E") }
+.gp-schutz summary::after { content: ''; width: 7px; height: 7px; margin: 4px 2px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6 }
+.gp-schutz [open] summary::after { margin-top: 8px; transform: rotate(-135deg) }
+.gp-schutz summary:focus-visible { outline: 2px solid #2f6fb3; outline-offset: 2px; border-radius: 10px }
+.gp-schutz p { padding: 0 10px 9px 34px; color: #474b41 }
+.gp-schutz a { color: inherit; white-space: nowrap }
 /* a phone: the picture above, the panel with the field to type in below it, within reach of the thumb */
 @media (max-width: 700px) {
   body { height: 100dvh }

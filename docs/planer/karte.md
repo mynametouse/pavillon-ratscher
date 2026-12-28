@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -94,6 +94,33 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 - Leere Liste: gefragt, nirgends mehr als 10 cm. Kein Feld: nicht bekannt (Bayern, Baden-Württemberg, Ausland, Dienst aus, älterer Garten). Beides ist nicht dasselbe.
 - Für Entwürfe: Teich, Mulde, Sumpfbeet gern in `ab: 0.1` und tiefer; Terrasse nicht in `ab: 0.3`, Hütte, Strom und Kompost nicht in `ab: 0.1`. So denkt auch der Berater. Wer viele Orte prüft, nimmt `NASS.raster(paket.nass.flaechen)` und `STARKREGEN.tiefe(K, x, y)` → 0 … 6.
 - An vier Parks gemessen: 98,6 bis 99,9 % der Stellen behalten ihre Tiefe, 0,1 bis 0,9 kB gepackt im Link, 10 bis 40 ms.
+
+## Schutzgebiete: wo man vor dem Bauen fragen muss
+
+Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0).
+
+| Datei | Was |
+|---|---|
+| `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
+| `karte/schutz.js` `SCHUTZ` | holt die Gebiete, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
+| `welt/schutz.js` `SCHUTZWELT` | hängt beides in den 3D-Garten |
+
+- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III `hint`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
+- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten).
+- **Nur ein Rahmen:** Die Gesetze (§§ 23 bis 33 BNatSchG, § 52 WHG) überlassen das Genaue der Verordnung jedes Gebiets. Darum heißt es „oft eine Erlaubnis“ und „frag“, nie „erlaubt“.
+- **Nur ein Teil des Grundstücks:** Dann zeigt der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
+- **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
+
+**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`), Überschwemmungsgebiete die Bundesanstalt für Gewässerkunde (`geoportal.bafg.de`); beide sind hier noch nicht freigegeben, also ungeprüft und nicht eingebaut.
+
+### Im Paket: `schutz`
+
+```js
+paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }] };
+```
+
+`art`: `nsg np br nd glb lsg ffh spa wsg`, das Strengste zuerst. `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
 
 ## Was die Dienste antworten
 

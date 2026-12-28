@@ -5,7 +5,7 @@ import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -169,7 +169,7 @@ with lib.browser() as b:
         K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
         x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])
         ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
-    if 'regen' in nur or 'regen-ohne' in nur:
+    if {'regen', 'regen-ohne', 'schutz'} & set(nur):
         # where the water stands in a heavy rain (grund/welt/regen.js): the example on a slope, as if it stood in Weimar's park. A made-up federal map: a pool of 16 m on the property, a ditch west of it
         # (the page draws only once it is told to: it loads in a third of the time, and what these windows say needs no picture)
         def echt(pg, dazu=None, **ort):
@@ -224,4 +224,17 @@ with lib.browser() as b:
         ctx, pg, G = seite(b, aus=('regen',)); echt(pg, bundesland='BY', lat=48.15, lon=11.59); garten(pg, HANG); werkzeug(pg); da(pg, 'Für Bayern gibt es diese Karte noch nicht'); ck('where there is no such map it says so and shows the way to the one there is', pg.locator('#ggregen a[href*="lfu.bayern.de"]').count() == 1 and pg.locator('#ggregen [data-regen=nochmal]').count() == 0, satz(pg)); bild(pg, '11-regen-bayern'); G.los(); ctx.close()
         # an invented garden
         ctx, pg, G = seite(b); pg.add_init_script('window.FREEZE = true'); garten(pg, HANG); werkzeug(pg); da(pg, 'gibt es nicht wirklich'); ck('an invented garden: it says why there is no map, and asks nobody', not regen(G), satz(pg)); G.los(); ctx.close()
+    if 'schutz' in nur:
+        # protected areas (grund/welt/schutz.js): the upper half of the example on a slope lies in one, all of it in a water protection area. The packet says so, nobody is asked
+        S = {'stand': '2026-12-28', 'gebiete': [{'art': 'lsg', 'name': 'Musteraue', 'anteil': .45, 'flaechen': [{'umriss': [[-22, 2], [-10, 5], [10, 1], [24, 4], [24, 32], [-22, 32]]}]}, {'art': 'wsg', 'name': 'Musterquelle', 'zone': 'III a', 'anteil': 1}]}
+        ctx, pg, G = seite(b); echt(pg, {'schutz': S}, bundesland='SN'); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GG.ansicht('plan', { ganz: true })"); im_plan(pg); pg.wait_for_selector('.gp-schutz-linie text', state='attached', timeout=30000)
+        w = pg.evaluate("(() => { const g = document.querySelectorAll('.gp-schutz-linie g'), p = document.querySelector('.gp-schutz-linie path:not(.u)').getBoundingClientRect(), t = document.querySelector('.gp-schutz-linie text').getBoundingClientRect(); return { n: g.length, wort: g[0].textContent, breit: p.width, ueber: p.top + p.height / 2 - (t.top + t.height / 2) }; })()")
+        ck('the plan shows where the protected part begins, its name on that side', w['n'] == 1 and w['wort'] == 'Landschaftsschutzgebiet' and w['breit'] > 150 and w['ueber'] > 3, w)
+        ck('nothing is said as long as nothing is planned', not pg.evaluate("GBAU.warnings.length"))
+        pg.evaluate("window.__a = GBAU.add('pergola', -4, 11, { az: 180, genau: true }); window.__b = GBAU.add('pergola', 8, -10, { az: 180, genau: true }); 0"); pg.wait_for_function("GBAU.warnings.some(w => w.k === 'wasserschutz')", timeout=30000)
+        w = pg.evaluate("GBAU.warnings.filter(w => /schutz/.test(w.k)).map(w => [w.id === window.__a ? 'a' : w.id === window.__b ? 'b' : w.id, w.lvl, w.k, w.text])"); t = ' '.join(q[3] for q in w)
+        ck('the adviser: a hint for what stands in the protected part, one for the whole plan about the water', [q[:3] for q in w] == [['a', 'hint', 'schutzgebiet'], [None, 'hint', 'wasserschutz']] and 'Steht im Landschaftsschutzgebiet „Musteraue“' in t and 'im Wasserschutzgebiet „Musterquelle“, Zone III a' in t, w); bild(pg, '12-schutz-plan')
+        w = pg.evaluate("(() => { const F = GBZONEN.feld({ typ: 'pergola' }, [], GPLAN.site(), { plants: [] }), n = {}; F.lv.forEach((l, i) => { const k = l > 1 ? F.gruende[F.grund[i]] : l ? 'passt' : ''; n[k] = (n[k] || 0) + 1; }); return n; })()")
+        ck('the place finder: yellow in the protected part, green outside of it', w.get('im Landschaftsschutzgebiet', 0) > 100 and w.get('passt', 0) > 500, w)
+        ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()
