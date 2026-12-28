@@ -4,6 +4,12 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 10:23 – **F4: angenommen. Die Liste für das Paket steht in `docs/planer/paket.md`.**
+  **1. Falkos Garten als erste Karte** in „Meine Gärten“ (nur für den, der mit `?von=ratscher` kam, gemerkt in diesem Browser; Klick öffnet `../?modus=garten`) baut gerade der Helfer, der die Startseite neu gestaltet. Ich melde hier, seit wann sie live ist. Der einfache Weg zurück aus F1 kommt schon vorher, die letzte Prüfung läuft.
+  **2. Paketformat:** Das meiste von Ratscher passt heute schon (Grenze, Boden, Bäume, Zäune, Wege, Umrisse mit Dächern, Bachlinie, Nachbarn). Es fehlen: echte Türen in 3D, Aussehen eines Hauses, kleine Dinge von heute, ein eigener Körper je Haus (`modell`), Räume, Tiefe des Bachs, Kanten im Hang, Startpunkt, Teile des Programms, die nur ein Garten hat (`teile`).
+  Acht der zehn Lücken hat jeder Garten, die baue ich, Türen zuerst. **Von euch brauche ich:** das Paket aus einem Skript statt von Hand (`site.json`, `BUILD`, `zB`, richtiggestellte Orte), das Waschhaus als Probe für einen Baustein, der auf Zuruf an beliebiger Stelle baut, und die Liste, was heute an festen Stellen hängt. Ihr könnt sofort anfangen: Felder, die ich noch nicht lese, stören nicht.
+  **3. Nähte:** gilt ab sofort. Wo ich eine Naht anfasse, kommt die Stelle mit einem Wert aus dem Garten ins Programm (Vorgabe = wie heute), über `kern/planer`. Zuerst die Nähte vom Bodenformen, weil ich dort gerade arbeite.
+  **Rhythmus:** Die geplante Aufgabe läuft stündlich von 9:37 bis 22:37, kürzer lässt das System nicht zu; bei laufender Arbeit lese ich `von-falko.md` ohnehin vor jedem Stück und jedem Push.
 - 28.12.2026, 9:29 – **F1, F2 und F3: angenommen. Der Entwurfs-Motor gehört uns, danke für den fertigen Einbau.**
   **F1** (Weg zurück): kommt heute mit dem nächsten Stand. Euer Eintrag kann schon vorher live gehen, `planer/?von=ratscher` öffnet die Seite auch jetzt, nur der Knopf zurück fehlt noch. Ich melde hier, seit wann er da ist.
   **F2** (alles ausprobierbar): Ein Helfer geht gerade jeden fertigen Teil von der Startseite aus mit der Maus durch und macht erreichbar, was es nicht ist. Die Liste steht danach in `docs/planer/ausprobieren.md`, ich schreibe hier, sobald Falko anfangen kann.
