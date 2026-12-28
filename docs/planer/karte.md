@@ -232,6 +232,7 @@ Wie ein Haus aussieht, wird ausgelost, so wie es im Land üblich ist (`bau/bau_l
 | `planer/laden.js` | fragt nach dem Foto, sobald das Paket da ist, und wartet höchstens 5 s darauf (die echten Dachformen dürfen 6 s brauchen) |
 | `welt/luftboden.js` | nimmt dasselbe Foto als Boden (`window.GP_UMLAND`): eine Anfrage für beides |
 | `bau/bau_look.js` | `haus.dachfarbe` geht vor dem Los, bei Ziegel und Schiefer. Pappe, Blech, Glas und Flachdächer bleiben |
+| `bau/bau_dach_haut.js` `ziegelgrau` | graue Ziegel: das Foto der roten ohne dessen Rosa und Blau. Im Mittel ist der Ton derselbe, an der Grenze springt also nichts um |
 
 - **Ein Dach** ist der Mittelwert (Median) der helleren Hälfte seiner sonnigsten Seite, 60 cm vom Rand weg, ohne Laub. Eine Seite, die zu mehr als der Hälfte unter einem Baum liegt, zählt nicht. Bläuliches Dunkel sind Solarplatten: Dann sagt die andere Seite, welche Ziegel es sind.
 - **Gemessen am Grau des Ortes:** den Straßen in der Sonne, ohne Ränder und Laub. So zählen weder Kamera noch Licht. Ohne Straße nimmt es, was sonst grau ist.

@@ -2,6 +2,9 @@
 //   node --test viz3/test/unit/planer_karte_dachfarbe.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { BAUDACH } from '../../src/grund/bau/bau_dach.js';
+import { BAUHAUS } from '../../src/grund/bau/bau_haus.js';
 import { BAULOOK } from '../../src/grund/bau/bau_look.js';
 import { BAUNETZ } from '../../src/grund/bau/bau_netz.js';
 import { DACHFARBE } from '../../src/grund/welt/dachfarbe.js';
@@ -197,6 +200,26 @@ test('… and leaves felt, sheet metal and glass what they are', () => {
   const garage = haus(0, 0, { funktion: 'garage', dach: 'flach', first: 2.6, traufe: 2.6 }),
     haus2 = haus(0, 0, { funktion: 'gewaechshaus' });
   for (const d of [garage, haus2]) assert.deepEqual(BAULOOK.von({ ...d, dachfarbe: '#934d37' }, { land: 'TH' }), BAULOOK.von(d, { land: 'TH' })); // prettier-ignore
+});
+
+test('grey tiles wear the picture of the red ones without its reds and blues', () => {
+  const haut = (farbe, fein = true) =>
+      ['ziegel', 'ziegelgrau'].filter(s => BAUHAUS.netz(haus(0, 0, { funktion: 'wohnhaus', dachfarbe: farbe }), { hoehe: () => 0, land: 'NI', paket: paket([]), fein }).teile.has(s)), // prettier-ignore
+    wie = (soll, L) => L.forEach(f => assert.deepEqual([haut(f), haut(f, false)], [[soll], [soll]], f));
+  // … from nearly black to light, near by and far off, one house one skin; those drawn by lot as well
+  wie('ziegelgrau', ['#3b3d41', '#4e5054', '#707276', '#4c4d50', '#57585a', '#434549', '#3e3b3a']);
+  wie('ziegel', ['#4b3831', '#65463a', '#80604f', '#6b473a', '#5e4238', '#743a2b', '#8f4a34', '#a35f43']);
+  // the same picture in the same program: only how much of its hues comes through is another number
+  const S = { datei: (n, i) => `${n} ${i}`, gelegt: (...a) => JSON.stringify(a) },
+    [rot, grau] = ['ziegel', 'ziegelgrau'].map(s => {
+      const m = BAUDACH.STOFFE[s].mach(S, THREE),
+        sh = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>' };
+      m.onBeforeCompile(sh);
+      const { uFotoB, ...rest } = sh.uniforms;
+      return [uFotoB.value, [rest, sh.fragmentShader, m.map, m.normalMap, m.roughnessMap, m.normalScale, m.customProgramCacheKey()]]; // prettier-ignore
+    });
+  assert.deepEqual(rot[1], grau[1]);
+  assert.ok(rot[0] > 0.5 && grau[0] < 0.3, `${rot[0]} ${grau[0]}`);
 });
 
 test('the photo is asked for once, the piece that lies on the ground of the 3D garden; trouble is no trouble', async () => {
