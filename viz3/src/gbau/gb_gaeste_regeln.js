@@ -98,11 +98,11 @@ export const GBGAREGELN = (() => {
       zu(n > aus || De.length ? 88 : 62, 'sitze', n > aus || De.length ? 'fehlt' : 'hinweis', 'Kein fester Platz zum Sitzen', `Im Garten steht noch kein Sitzplatz. ${T.join(' ')}`, m, 2.4, { art: 'bank', name: 'Sitzplatz dazustellen', n, bei: m }); // prettier-ignore
     } else if (!S.length)
       zu(
-        100,
+        F.D.winter ? 72 : 100,
         'sitze',
         'fehlt',
         'Nirgends zum Hinsetzen',
-        `${gross(zahl(n))} Gäste, aber kein einziger Sitzplatz im Freien. Sie standen oder saßen im Gras.`,
+        `${gross(zahl(n))} Gäste, aber kein einziger Sitzplatz im Freien. ${F.D.winter ? 'Im Winter steht man gern am Feuer, aber nicht jeder bis zum Schluss.' : 'Sie standen oder saßen im Gras.'}`,
         m,
         2.4,
         { art: 'bank', name: 'Sitzplatz dazustellen', n, bei: m }

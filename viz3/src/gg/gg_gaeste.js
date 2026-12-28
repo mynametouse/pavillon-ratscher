@@ -84,12 +84,13 @@ export const GGGAESTE = (() => {
   }
   function setzeTag(D) {
     if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter() };
+    const schnee = D.winter || wetter() === 'schnee';
     if (!DN.active && window.GAME && GAME.setMode) safe(() => GAME.setMode('auto'));
     const e = tagFuer(D);
     HOLE = Math.floor(V0.t / 1440) * 1440;
     DN.e0 = e - Math.floor(V0.t / 1440);
     safe(() => window.WETTER.preset(D.winter ? 'schnee' : 'heiter'));
-    if (D.winter) safe(() => window.WETTER.snap()); // (the snow lies there already)
+    if (schnee) safe(() => window.WETTER.snap()); // (the snow lies there already – or is gone, at a summer party of a garden looked at in the snow)
     return new Date(e * 864e5);
   }
   function tagZurueck() {

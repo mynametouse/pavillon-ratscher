@@ -167,8 +167,8 @@ export const GBGAPLATZ = (() => {
       weg.push([q.x, q.y, r + 0.5]);
       break;
     }
-    // … and where it is too steep for (more of) them, blankets side by side on the grass: one looks down the slope
-    if (N.hoch && P0.uneben.stuehle && P0.stuehle.length < fehlen) {
+    // … and where it is too steep for (more of) them, blankets side by side on the grass: one looks down the slope (nobody sits on one in the snow, there they stand round the fire)
+    if (N.hoch && P0.uneben.stuehle && P0.stuehle.length < fehlen && !D.winter) {
       const k = fehlen - P0.stuehle.length,
         b = Math.min(3, k),
         q = sucht('decken', [m, b * 0.95 + 0.5, Math.ceil(k / b) * 1.05 + 0.6, { az: AZ, min: weg.length || eigene ? 2.6 : 0, max: 14, meide: weg.slice() }]); // prettier-ignore
@@ -190,7 +190,7 @@ export const GBGAPLATZ = (() => {
         weg.push([q.x, q.y, 2]);
       }
     }
-    if (P0.stuehle.length || N.sitze.some(s => s.decke)) delete P0.uneben.stuehle;
+    if (P0.stuehle.length || D.winter || N.sitze.some(s => s.decke)) delete P0.uneben.stuehle;
     // ---- the table: a few steps from the seats, room to walk round it
     const beim = weg.length && !eigene ? weg[0][2] + 0.5 : 0, // (outside the round of chairs)
       t = sucht('tisch', [m, 2.7, 2.5, { az: AZ, min: Math.max(1.7, beim), max: 14, meide: weg.slice() }], [m, 1.8, 1.7, { az: AZ, min: Math.max(1.2, beim), max: 16, meide: weg.slice() }]); // prettier-ignore
