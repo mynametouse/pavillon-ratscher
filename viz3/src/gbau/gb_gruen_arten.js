@@ -86,6 +86,15 @@ export const GBARTEN = {
   lauch: { h: 0.55, b: 0.5, bau: 'eigen', zeit: { auf: [150, 248], bl: [], ab: [400, 401], wi: 'gruen' } },
   kartoffel: { h: 0.55, b: 0.65, bau: 'eigen', zeit: { auf: [122, 170], bl: [[174, 202]], ab: [206, 244], wi: 'weg' } },
   bohne: { h: 2.1, b: 0.45, bau: 'eigen', zeit: { auf: [134, 196], bl: [[184, 244, 0.8]], sa: [198, 290], ab: [276, 300], wi: 'weg' } },
+  // V54: eight kinds of the list found for the general planner (grund/klima/arten_neu.js) that had stood there as another plant (gb_staude_g.js)
+  krokus: { h: 0.12, b: 0.12, bau: 'eigen', zeit: { auf: [40, 66], bl: [[62, 98]], ab: [128, 150], wi: 'weg' } },
+  christrose: { h: 0.28, b: 0.42, bau: 'eigen', zeit: { auf: [88, 122], bl: [[1, 84], [348, 366]], ab: [400, 401], wi: 'gruen' } },
+  bergenie: { h: 0.4, b: 0.5, bau: 'eigen', zeit: { auf: [88, 128], bl: [[98, 136]], ab: [400, 401], wi: 'gruen' } },
+  radieschen: { h: 0.16, b: 0.2, bau: 'eigen', zeit: { auf: [104, 132], bl: [], ab: [290, 304], wi: 'weg' } },
+  kohlrabi: { h: 0.32, b: 0.4, bau: 'eigen', zeit: { auf: [118, 170], bl: [], ab: [300, 316], wi: 'weg' } },
+  rote_bete: { h: 0.36, b: 0.36, bau: 'eigen', zeit: { auf: [118, 178], bl: [], ab: [300, 316], wi: 'weg' } },
+  spinat: { h: 0.16, b: 0.24, bau: 'eigen', zeit: { auf: [92, 124], bl: [], ab: [306, 320], wi: 'weg' } },
+  paprika: { h: 0.55, b: 0.42, bau: 'eigen', zeit: { auf: [140, 205], bl: [[176, 226]], sa: [214, 290], ab: [280, 292], wi: 'weg' } },
   tomate: { h: 1.5, b: 0.6, bau: 'eigen', zeit: { auf: [134, 206], bl: [[172, 210]], sa: [200, 296], ab: [284, 298], wi: 'weg' } },
   // (kinds of the garden planner – natur-stauden, 23.12.2026: they stood there as another plant)
   erbse: { h: 1.25, b: 0.35, bau: 'eigen', zeit: { auf: [96, 148], bl: [[140, 176, 0.8]], sa: [160, 206], ab: [198, 222], wi: 'weg' } },

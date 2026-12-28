@@ -61,13 +61,26 @@ export const GGNEU = (() => {
   // the table on which one leads the routers by hand has its own page in the area „Werkstatt“ since V52
   const FILME = [
     { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
-    { name: 'Film: Die Werkstatt', satz: 'Jeder Handgriff von heute, und wie es schneller geht', ...lang('werkstatt') },
     { name: 'Film: Genießen', satz: 'Ernten, kochen, ausruhen und ein Abend am Feuer', ...lang('geniessen') },
   ];
   // V52 (Falko, 27.12.2026, 11:00: „… ich möchte die Werkstatt von oben sehen, und zwar mit offenem Dach … mit Häkchen bestimmen, welche Maschinen aktiviert sind … ähnlich wie jetzt bei GTA 2 oder
   // bei den Sims, zuschauen zu können“)
   // V53 (Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt“)
+  // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte“; 9:18: „wenn die Bibliothek erweitert wird zum Beispiel, soll die
+  // allen zur Verfügung stehen“)
   const NEUES = [
+    {
+      name: 'Anderen Garten planen',
+      satz: 'Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen',
+      bild: () => BASE + 'modus/planer.jpg',
+      hin: () => location.assign(window.MODUS.PLANER.href),
+    },
+    {
+      name: 'Sechzig Pflanzen mehr',
+      satz: 'Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter',
+      bild: () => karte('pflanze', 'faecherahorn'),
+      hin: regal('pflanzen'),
+    },
     {
       name: 'Abends in der Werkstatt',
       satz: 'Leuchten über jedem Platz, Strahler auf der Baustelle',
@@ -83,18 +96,12 @@ export const GGNEU = (() => {
       bild: idee('oben'),
       hin: () => window.GGWB.oeffne('einrichten'),
     },
-    {
-      name: 'Fräsplatz von Hand',
-      satz: 'Klemmen, Aufbau, eure Fräsen: mit Zeichnung, Plan und Links',
-      bild: idee('platz'),
-      hin: () => window.GGWB.oeffne('einrichten', 'fraesplatz'),
-    },
     ...FILME,
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V53',
+  const VERSION = 'V54',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

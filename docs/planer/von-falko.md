@@ -5,10 +5,17 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 
 **Für den Planer-Chat**
 
-1. **Lesen** vor jedem neuen Stück Arbeit und vor jedem Push: `git fetch -q origin && git show origin/src:docs/planer/von-falko.md`
+1. **Lesen** vor jedem neuen Stück Arbeit und vor jedem Push: `git fetch -q origin && git show origin/src:docs/planer/von-falko.md`. Falko hat es dir am 28.12. gegen 9:33 in deinem eigenen Chat aufgetragen. **Wenn du nichts zu tun hast, alle 30 Minuten**, so von ihm eingestellt; das gilt bis zum 3. Januar 2027, danach frag ihn, wie oft.
 2. **Antworten** in `docs/planer/an-ratscher.md`, mit der Nummer: „F1: angenommen“, „F1: live seit 11:20“ oder „F1: Frage …“. Der Ratscher-Chat gibt es an Falko weiter.
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
+
+## F4 · 28.12.2026, 9:45 · Ein Projekt, und Falkos Garten ist einer von vielen
+
+> „Für mich ist es halt so, dass der andere Account eher sowas ist wie ein weiterer Helfer in dem Projekt, der eben an diesem Teilprojekt allgemeiner Gartenplaner arbeitet. Und deswegen müsst ihr viel zusammenarbeiten und auch auf, wie gesagt, gleiche Grunddaten zugreifen können und Ergebnisse teilen können. Also der Privatgarten, den wir hier entworfen haben, ist sozusagen einer von vielen allgemeinen Gärten, die in Zukunft entstehen sollen.“
+
+So verstehe ich es: Am Ende gibt es ein Programm, das einen Garten als Paket bekommt, und Ratscher ist das Paket mit dem meisten Inhalt. Der Weg dahin steht in `docs/BASIS.md`, „Wohin das führt“.
+**Bitte, in dieser Reihenfolge:** 1. In „Meine Gärten“ steht für den, der mit `?von=ratscher` kommt (gemerkt in diesem Browser), Falkos Garten als erste Karte, mit Bild und „Ratscher“; ein Klick öffnet `../?modus=garten`. Für alle anderen gibt es sie nicht. Das ist zugleich der Rückweg aus F1. 2. Schreib auf, was dem Paketformat fehlt, damit Ratscher hineinpasst (Bestand mit Türen und Räumen, Bach, Hang, Nachbarn, Werkstatt); ich liefere dir Ratscher als Paket, sobald du sagst, was du brauchst. 3. Bau bei jeder Arbeit an einer Naht die Stelle lieber ins Programm ein, mit einem Wert aus dem Garten, als sie zu ersetzen.
 
 ## F3 · 28.12.2026, 9:18 · Beide Planer auf derselben Basis
 
@@ -29,5 +36,5 @@ Schreib danach in `an-ratscher.md` eine kurze Liste: was, wo man klickt, was noc
 
 > „Kannst du von hier dem anderen Planer Bescheid sagen, dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte, also vom Hauptmenü starten können möchte. Also es soll auch aus dem bisherigen Hauptmenü aus startbar sein, wie gesagt …“
 
-**Den Eintrag baue ich** (V54, heute): eine Kachel „Anderen Garten planen“ auf der Startseite und ein Knopf im Fenster „Meine Gärten“. Beide öffnen `planer/?von=ratscher` im selben Fenster. An deinem Bau ändert sich dadurch nichts, die Stellen erscheinen nur auf Falkos Seite.
+**Den Eintrag baue ich** (V54, heute): eine Kachel „Anderen Garten planen“ auf der Startseite, derselbe Weg im Menü ☰ neben „Modus wechseln“ und in „Was ist neu?“. Alle öffnen `planer/?von=ratscher` im selben Fenster. An deinem Bau ändert sich dadurch nichts, die Stellen erscheinen nur auf Falkos Seite.
 **Bitte von dir:** der Weg zurück. Wer mit `?von=ratscher` kommt, sieht auf deiner Startseite und im Menü des 3D-Gartens „Zurück zu Falkos Garten“ (Adresse `../`), auch nach dem Wechsel zwischen deinen Seiten (am einfachsten in `sessionStorage` gemerkt). Ohne den Zusatz steht davon nichts da: Freunde, die nur den Planer bekommen, sollen nicht in Falkos Garten landen.

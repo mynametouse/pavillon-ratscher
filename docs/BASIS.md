@@ -1,8 +1,21 @@
 # Eine Basis für beide Planer
 
-Gilt für beide Konten seit dem 28.12.2026. Falko, 9:18 Uhr:
+**Leitsatz: Es ist ein Projekt mit zwei Arbeitsplätzen, und Falkos Garten ist einer von vielen Gärten.** Gilt für beide Konten seit dem 28.12.2026. Falko, 9:45 Uhr:
+
+> „Für mich ist es halt so, dass der andere Account eher sowas ist wie ein weiterer Helfer in dem Projekt, der eben an diesem Teilprojekt allgemeiner Gartenplaner arbeitet. Und deswegen müsst ihr viel zusammenarbeiten und auch auf, wie gesagt, gleiche Grunddaten zugreifen können und Ergebnisse teilen können. Also der Privatgarten, den wir hier entworfen haben, ist sozusagen einer von vielen allgemeinen Gärten, die in Zukunft entstehen sollen.“
+
+Und um 9:18 Uhr:
 
 > „Grundsätzlich möchte ich auch Verbesserungen, die der allgemeine Gartenplaner entwickelt, zum Beispiel indem er, und das ist jetzt wirklich nur ein Beispiel, neue Baumsorten, neue Gebäudevarianten erstellt, vielleicht höherwertige Grafiken, neue menschliche Modelle, neue ästhetische Verbesserungen und so weiter. Die sollen auch im Privatgartenprojekt zur Verfügung stehen. Letztendlich sollen beide auf die gleiche Basis zugreifen, nur dass eben der allgemeine Gartenplaner noch mehr erweiterte Funktionen hat zur Nutzung des Gartenplaners außerhalb von Ratscha. Also wie gesagt, wenn die Bibliothek erweitert wird zum Beispiel, soll die allen zur Verfügung stehen. Oder auch Dinge, die jetzt im Ratscha-Garten geplant wurden und zwar noch nicht im allgemeinen Gartenplaner gebraucht werden, aber vielleicht in Zukunft gebraucht werden, zum Beispiel Werkstattplanung und ähnliches, dann soll das auch für den allgemeinen Gartenplaner später einfach zur Verfügung stehen.“
+
+## Wohin das führt
+
+Heute gibt es ein Programm und eine Kopie davon mit rund 450 geänderten Stellen (`viz3/planer/naht*.py`). Das Ziel ist **ein Programm, das einen Garten als Paket bekommt**. Ratscher ist dann das Paket, das am meisten dabei hat: Bestand, Dorf, Werkstatt, Spiele, Filme.
+
+1. **Dieselben Grunddaten.** Pflanzen, Dinge, Bauten, Ecken, Preise, Recht und Klima stehen einmal in `viz3/src` und `viz3/extra`, beide lesen sie. Keine zweite Liste.
+2. **Dasselbe Paketformat.** Was ein Garten braucht (Grenze, Höhen, Bestand, Bäume, Häuser), beschreibt `grund/grund_schema.js`. Ratscher lässt sich als Paket ausgeben und in den allgemeinen Planer legen; so sieht man, was dem Format noch fehlt.
+3. **Weniger Nähte mit jeder Version.** Eine Stelle verschwindet aus `naht*.py`, wenn das Programm den Wert aus dem Garten nimmt statt aus einer Zahl von Ratscher. `python3 tools/check/naht.py` sagt, wie viele es noch sind: **447 Stellen und 235 Wörter am 28.12.2026.** Neue nur, wenn es nicht anders geht.
+4. **Ergebnisse teilen.** Was einer herausfindet (Maße, Quellen, Fehler, Messungen), steht am selben Tag in `docs/`, nicht nur in seinem Chat.
 
 ## Die eine Frage
 
@@ -20,7 +33,7 @@ Gilt für beide Konten seit dem 28.12.2026. Falko, 9:18 Uhr:
 2. **Ein Modul der Basis kennt keinen Ort.** Es liest weder `GRUNDSTUECK` noch Zahlen aus Ratscher. Grenze, Höhen, Bestand, Klima und Boden bekommt es als Werte übergeben, wie `gbau/gb_ideen.js` sein `site`.
 3. **Die Naht ist nur für Ortsfragen da.** Was `viz3/planer/naht*.py` am Programm schneller, schöner oder richtiger macht, wird eine echte Änderung in `viz3/src`. Wo sich dadurch für Ratscher etwas ändern würde, entscheidet ein Vorgabewert.
 4. **Takt.** Wer live war, bringt genau diesen geprüften Stand am selben Tag nach `src`. Der andere holt ihn vor seinem nächsten Livegang. So tut es Ratscher seit V52; für den Planer gilt es ab jetzt auch, mit `live-planer`.
-5. **Der Wächter.** `viz3/basis.json` sagt für jeden Ordner unter `viz3/src/grund/`, ob er am Ort hängt oder zur Basis gehört, und auf welcher Seite er schon läuft. `tools/check/basis.mjs` hält die Schnellprüfung an, wenn ein neuer Ordner dort fehlt.
+5. **Der Wächter.** `viz3/basis.json` sagt für jeden Ordner unter `viz3/src/grund/`, ob er am Ort hängt oder zur Basis gehört, und auf welcher Seite er schon läuft. `tools/check/basis.mjs` hält die Schnellprüfung an, wenn ein neuer Ordner dort fehlt oder die Basis nach einem Ort greift. `tools/check/naht.py` prüft in einer Sekunde, ob der Bau des allgemeinen Planers jede seiner Stellen noch findet. **Wer eine solche Stelle ändert, zieht die Naht in derselben Änderung nach**, auch wenn sie im Ordner des anderen liegt, und schreibt es ihm.
 6. **Zuletzt sagt es dem anderen.** Eine Zeile in der Tabelle unten und eine in der Nachrichtendatei. Der andere baut es ein und trägt ein, seit wann.
 
 ## Vom allgemeinen Planer in Falkos Garten
@@ -29,7 +42,10 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 
 | Was | Wo heute | In die Basis bringen | In Falkos Garten einhängen | Stand |
 |---|---|---|---|---|
-| 60 Pflanzen mehr | `grund/klima/arten_neu.js` | schon ohne Ort | Ratscher-Chat | V54, heute |
+| 60 Pflanzen mehr | `grund/klima/arten_neu.js` | schon ohne Ort | Ratscher-Chat | **V54, 28.12.** Mit Bild, eigenen Blüten und Blühkalender auf beiden Seiten; acht hatten ein geliehenes Modell und haben jetzt ein eigenes (`gbau/gb_staude_g.js`) |
+| Geplante Bäume und Sträucher stehen als ihre Art | `gplan/gplan_3d.js` `kindOf`: heute sieben Formen für alle; die 46 Arten von `gbau/gb_baumart.js` gibt es schon für den Bestand | Ratscher-Chat | gilt dann für beide | offen, als Nächstes |
+| Die neuen essbaren Arten ernten | `gplan/gp_ernte_daten.js` (`WIE`, `VON`): Gurke, Paprika, Radieschen, Kohlrabi, Rote Bete, Spinat, Basilikum, Oregano, Feige, Esskastanie | Planer-Chat | gilt dann für beide | offen |
+| Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/gaerten.js` | Planer-Chat (F4) | | offen |
 | Schneller laden, weniger Ruckeln | `grund/tempo/`, `naht_tempo.py` | Planer-Chat | Ratscher-Chat | offen |
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
 | Ganze Gärten nach Fragen | `entwurf/` | schon ohne Ort | Ratscher-Chat | offen |

@@ -18,7 +18,7 @@ const anteil = s => min(1, s.bl + s.kn + s.vb + s.sa),
 
 // ------------------------------------------------ pictures ------------------------------------------------
 // a broad leaf with a strong pale rib and side ribs, its rim waved (o.welle) or curled (o.kraus)
-const breit = (name, w, h, o) =>
+export const breit = (name, w, h, o) =>
   ATLAS.melde(name, w, h, (Z, R) => {
     if (o.stiel)
       Z.strich(
@@ -793,7 +793,7 @@ ATLAS.melde('sto_bluete', 176, 176, (Z, R) => {
 
 // ------------------------------------------------ the plants ------------------------------------------------
 // a ball of a fruit at c hanging from its stalk (n: where its top looks)
-const kugel = (B, c, n, r, zelle, f, o = {}) => {
+export const kugel = (B, c, n, r, zelle, f, o = {}) => {
   const N = norm(n);
   B.kuppel({
     c: add3(c, N, -r * 0.1),

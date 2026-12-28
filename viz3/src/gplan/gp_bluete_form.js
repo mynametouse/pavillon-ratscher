@@ -124,6 +124,117 @@ export const GPBLFORM = (() => {
     eibe: KATZE(0.005, 0.005, [3, 6], { haengt: 0 }),
     waldkiefer: KATZE(0.006, 0.009, [6, 10], { haengt: 0 }),
     laerche: KATZE(0.009, 0.01, [1, 3], { haengt: 0 }),
+    // V54: the ornamental trees and shrubs of grund/klima/arten_neu.js – one buys them for their flowers, and they are covered
+    // with them: dicht so many times the usual number of bunches · fern a bunch's radius from afar, where they flow together · decke what flowers on bare wood: that share of the crown's own
+    // colour is the blossom's then (gplan_3d.js) · kahl large flowers before the first leaf
+    zierkirsche: R(0.046, [4, 7], 0.06, {
+      blatt: 10,
+      b: 0.42,
+      hohl: 0.45,
+      auf: 0.62,
+      rand: [1, 0.86, 0.93],
+      staub: 0.06,
+      haengt: 0.6,
+      kf: '#d0567e',
+      dicht: 4,
+      fern: 0.05,
+      decke: 0.82,
+    }),
+    blutpflaume: R(0.024, [2, 4], 0.03, {
+      rand: ROSA,
+      staub: 0.26,
+      kf: '#d8849c',
+      dicht: 4,
+      fern: 0.035,
+      decke: 0.55,
+    }),
+    zierapfel: R(0.038, [4, 7], 0.045, { rand: ROSA, staub: 0.2, kf: '#d84a6c', dicht: 5, fern: 0.04 }),
+    tulpenmagnolie: R(0.13, [1, 1], 0.01, {
+      blatt: 9,
+      b: 0.4,
+      hohl: 0.55,
+      auf: 0.34,
+      rand: [1.06, 1.04, 1.04],
+      staub: 0.1,
+      knospe: [0, 1],
+      kf: '#a8577f',
+      dicht: 4.5,
+      fern: 0.055,
+      kahl: 1,
+    }),
+    rhododendron: R(0.056, [9, 14], 0.062, {
+      b: 0.5,
+      hohl: 0.36,
+      auf: 0.66,
+      staub: 0.14,
+      kf: '#8a4f98',
+      dicht: 3.4,
+      fern: 0.085,
+    }),
+    bauernhortensie: DOLDE(0.023, 0.07, 64, { blatt: 4, rund: 1, dicht: 1.6, fern: 0.08 }),
+    rispenhortensie: TRAUBE(0.019, 0.17, 84, { haengt: 0, kegel: 0.062, blatt: 4, dicht: 1.8, fern: 0.08 }),
+    flieder: TRAUBE(0.0125, 0.16, 105, { haengt: 0, kegel: 0.042, blatt: 4, dicht: 5, fern: 0.066 }),
+    forsythie: R(0.032, [2, 4], 0.024, {
+      blatt: 4,
+      b: 0.2,
+      hohl: 0.12,
+      auf: 0.74,
+      staub: 0.06,
+      haengt: 0.35,
+      kf: '#e8c020',
+      dicht: 4.5,
+      fern: 0.04,
+      decke: 0.85,
+    }),
+    sommerflieder: TRAUBE(0.011, 0.23, 120, { haengt: 0.15, kegel: 0.026, blatt: 4, dicht: 4, fern: 0.056 }),
+    weigelie: R(0.03, [3, 6], 0.036, {
+      b: 0.42,
+      hohl: 0.5,
+      auf: 0.42,
+      staub: 0.1,
+      haengt: 0.3,
+      kf: '#b03a68',
+      dicht: 5,
+      fern: 0.038,
+    }),
+    pfeifenstrauch: R(0.036, [4, 7], 0.044, { blatt: 4, b: 0.5, staub: 0.28, kf: '#efeedd', dicht: 6.5, fern: 0.036 }),
+    garteneibisch: R(0.085, [1, 2], 0.03, { b: 0.54, auf: 0.7, staub: 0.16, kf: '#7f6ab4', dicht: 3.6, fern: 0.045 }),
+    kletterrose: R(0.062, [3, 6], 0.07, {
+      blatt: 12,
+      b: 0.5,
+      hohl: 0.5,
+      auf: 0.6,
+      rand: [1, 0.92, 0.95],
+      staub: 0.14,
+      haengt: 0.3,
+      kf: '#c8566e',
+      dicht: 5,
+      fern: 0.05,
+    }),
+    clematis: R(0.105, [1, 2], 0.03, {
+      blatt: 6,
+      b: 0.34,
+      hohl: 0.1,
+      auf: 0.94,
+      staub: 0.2,
+      kf: '#4a3a80',
+      dicht: 4,
+      fern: 0.055,
+    }),
+    blauregen: TRAUBE(0.018, 0.24, 62, { kegel: 0.03, dicht: 7, fern: 0.075 }),
+    kirschlorbeer: TRAUBE(0.0085, 0.1, 44, { haengt: 0, kegel: 0.015 }),
+    glanzmispel: DOLDE(0.009, 0.045, 48),
+    'roter-hartriegel': DOLDE(0.009, 0.028, 34, { blatt: 4 }),
+    berberitze: TRAUBE(0.0085, 0.028, 9, { kegel: 0.01 }),
+    stechpalme: DOLDE(0.007, 0.011, 8, { blatt: 4 }),
+    efeu: DOLDE(0.006, 0.014, 18, { rund: 1 }),
+    'wilder-wein': DOLDE(0.005, 0.03, 20),
+    kugelahorn: DOLDE(0.009, 0.028, 16, { haengt: 0.3 }),
+    faecherahorn: DOLDE(0.007, 0.018, 8, { haengt: 0.8 }),
+    birke: KATZE(0.008, 0.06, [2, 3]),
+    amberbaum: KATZE(0.01, 0.03, [1, 2]),
+    esskastanie: KATZE(0.009, 0.14, [4, 7], { haengt: 0.2 }),
+    buchsbaum: KATZE(0.005, 0.006, [3, 6], { haengt: 0 }),
   };
   // (a sort is built as its kind: 'birne-williams' → 'birne')
   const rezept = id => {
@@ -662,11 +773,13 @@ export const GPBLFORM = (() => {
   const wie = (id, klein) => {
     if (klein) return { s: 0.026, f: 1, n: 1 };
     const Q = rezept(id),
-      dolde = (GPBLDATEN.ART[id] || [])[0] === 'dolde';
-    if (dolde) return { s: min(0.085, max(0.022, Q.r)), f: 0.45, n: 0.6 };
-    if (Q.art === 'dolde' || Q.art === 'glocke') return { s: 0.02, f: 1, n: 1 };
-    if (Q.art === 'traube' || Q.art === 'katze') return { s: min(0.034, max(0.014, Q.r * 0.5)), f: 1, n: 1 };
-    return { s: min(0.05, max(0.026, Q.r + Q.d * 0.2)), f: 1, n: 1 };
+      form = (GPBLDATEN.ART[id] || [])[0],
+      n = Q.dicht || 1; // V54
+    if (Q.fern) return { s: Q.fern, f: 1, n, decke: Q.decke || 0, kahl: !!Q.kahl };
+    if (form === 'dolde') return { s: min(0.085, max(0.022, Q.r)), f: 0.45, n: 0.6 };
+    if (Q.art === 'dolde' || Q.art === 'glocke') return { s: 0.02, f: 1, n };
+    if (Q.art === 'traube' || Q.art === 'katze') return { s: min(0.034, max(0.014, Q.r * 0.5)), f: 1, n };
+    return { s: min(0.05, max(0.026, Q.r + Q.d * 0.2)), f: 1, n };
   };
   return { strauss, wie, rezept, bauen, lin, REZEPT, jeStrauss };
 })();
