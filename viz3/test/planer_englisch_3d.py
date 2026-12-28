@@ -12,7 +12,7 @@ STRENG = os.environ.get('GITHUB_REF_NAME', 'planer/englisch') == 'planer/englisc
 # words nobody writes in English, for a second look that does not ask the translator itself
 DEUTSCH = re.compile(r'(?<![\w‘’\'-])(?:und|der|das|nicht|für|ist|sind|wird|auf|eine[nmrs]?|oder|keine?|zum|zur|noch|nur|wie|über|nach|bei|aus|vom|beim|heute|hier|wenn|dein[es]?|Garten|Haus|Baum)(?![\w‘’\'-])')
 ERLAUBT = re.compile(r'Garten\+Landschaft|Mein schöner Garten|bei der|‘[^’]*’')
-def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def bild(pg, name): lib.page_shot(pg, OUT, name)
 
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631})
@@ -33,7 +33,7 @@ with lib.browser() as b:
     def zu():
         pg.keyboard.press('Escape'); pg.wait_for_timeout(30)
 
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&sprache=en', wait_until='load')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&sprache=en&novoegel', wait_until='load')  # (without the birds: they have every single picture drawn anew, and without a graphics card everything else waits for that)
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_selector('[data-neu=x]', timeout=30000); pg.wait_for_timeout(500)
     print(f'loaded in {time.time() - t0:.0f} s', flush=True); bild(pg, '1-welcome'); merk('welcome'); sicht = [('welcome', pg.inner_text('body'))]
     ck('the page is English', E("document.documentElement.lang") == 'en' and E('SPRACHE.an'))
@@ -42,14 +42,17 @@ with lib.browser() as b:
     if 'weg' in nur:
         tu('on foot', '[data-v=fuss]', 600); bild(pg, '3-on-foot'); sicht.append(('on foot', pg.inner_text('body')))
         tu('enjoy', '[data-bereich=geniessen]', 1500); bild(pg, '4-enjoy'); sicht.append(('enjoy', pg.inner_text('body'))); tu('garden', '[data-bereich=garten]', 300)
-        E("GBAU.view('plan')"); pg.wait_for_timeout(400); merk('plan'); bild(pg, '5-plan')
+        E("GBAU.view('plan')"); pg.wait_for_timeout(400); merk('plan'); bild(pg, '5-plan'); E('window.FREEZE = true')  # (from here on it is about words: the picture stands still)
         for f in E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"):
             tu('shelf ' + f, f'#ggbib .gg-regale [data-fach={f}]'); bild(pg, 'shelf-' + f); sicht.append(('shelf ' + f, pg.inner_text('#ggbib')))
             for g in E("[...document.querySelectorAll('#ggbib .gg-liste [data-gruppe]')].map(e => e.dataset.gruppe)"): tu(f'shelf {f}, {g}', f'#ggbib .gg-liste [data-gruppe="{g}"]', 40); sicht.append((f'shelf {f}, {g}', pg.inner_text('#ggbib')))
         # the search: things, plants and tools are found by their English names, the German ones still count
         for q, soll in (('bench', 'bench'), ('apple tree', 'apple'), ('Greenhouse', 'greenhouse'), ('hedgehog', 'hedgehog'), ('measure', 'measure'), ('Bank', 'bench')):
-            E('q => GG.bibliothek.suche(q)', q); pg.wait_for_timeout(250); L = E("[...document.querySelectorAll('#ggbib .gg-liste .gg-card, #ggbib .gg-liste .gg-fk')].slice(0, 6).map(e => e.innerText.toLowerCase())")
-            ck(f'the search finds “{q}”', any(soll in z for z in L), str(L)[:200])
+            LISTE = "[...document.querySelectorAll('#ggbib .gg-liste .gg-card, #ggbib .gg-liste .gg-fk')].slice(0, 6).map(e => e.innerText.toLowerCase())"
+            E('q => GG.bibliothek.suche(q)', q)
+            try: pg.wait_for_function(f'soll => {LISTE}.some(z => z.includes(soll))', arg=soll, timeout=30000)
+            except Exception: pass
+            ck(f'the search finds “{q}”', any(soll in z for z in E(LISTE)), str(E(LISTE))[:200])
         merk('search'); bild(pg, 'search'); E("GG.bibliothek.suche('')"); pg.wait_for_timeout(200)
         # a few things and plants, chosen: the window with facts, choices, hints
         for typ in ('gartenbank', 'laube', 'pergola', 'hochbeet', 'weg-frei', 'teich-frei', 'zaun-frei', 'feuerstelle', 'wassertank', 'saunahaus'):

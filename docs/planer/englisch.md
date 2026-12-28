@@ -8,7 +8,7 @@ Niemand muss dafür etwas an seinen Dateien ändern. Der deutsche Satz ist der S
 
 | Datei | Aufgabe |
 |---|---|
-| `sprache/uebersetzer.js` UEBERSETZER | rein: Text → Englisch. Ganzer Satz, Satz mit Lücken, sonst zerlegt (Sätze, Punkte, Kommas, „und“, Artikel); Zahlen, Datum, Uhrzeit, Euro englisch |
+| `sprache/uebersetzer.js` UEBERSETZER | rein: Text → Englisch. Ganzer Satz, Satz mit Lücken, sonst zerlegt (Sätze, Punkte, Kommas, „und“, Artikel); Zahlen, Datum, Uhrzeit, Euro englisch. Lange Texte liest `reihe()` als Kette der längsten Stücke, die die Tabelle wörtlich kennt: ein Pflanzentext in 0,2 statt 8 ms, und Aufzählungen, deren Glieder selbst Kommas und ein „und“ haben, gehen auf |
 | `sprache/sprache.js` SPRACHE | die Schicht: Texte, `title`, `placeholder` …, Auswahllisten, Schrift in Bildern (canvas), Rückfragen, Druckfenster, Textdateien, Zwischenablage; der Knopf |
 | `sprache/masse.js` MASSE | rein: Maße und Währung nach dem Land des Grundstücks (`GRUNDSTUECK.ort.land`), nur auf Englisch: USA in Fuß, Zoll, Gallonen, Pfund, °F und Dollar; Pfund, Franken, Kronen … nur der Preis. Eingabefelder bleiben in Metern und Euro |
 | `sprache/en/*.json` | die Tabellen, ein Satz je Zeile, in der Reihenfolge des Programms (`klein`: die kleinen Seiten, `klima`: Boden, Wetter, Baurecht; `woerter`: von Hand, was das Programm aus Stücken zusammensetzt) |
@@ -32,7 +32,8 @@ Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`; 
 - Nicht übersetzen (Namen, die jemand gewählt hat): `translate="no"` am Element. Straßennamen auf der Karte bleiben von selbst.
 - Text, der in ein Eingabefeld geschrieben wird: `window.SPRACHE ? SPRACHE.u(text) : text`. Felder fasst die Schicht nicht an.
 - Nach dem Umschalten kommt am Fenster das Ereignis `sprache` (für Bilder mit Schrift, die neu gemalt werden müssen).
-- Zwei Wörter, ein Schlüssel: „Schwalbenschwanz“ ist Falter und Holzverbindung. Dann im deutschen Satz genauer werden.
+- Zwei Wörter, ein Schlüssel: „Schwalbenschwanz“ ist Falter und Holzverbindung, „Birnen“ sind Obst und Leuchtmittel. Dann im deutschen Satz genauer werden; für die Beschriftungen aus `gg/gg_familie.js` macht das `naht_englisch.py` (aus „Birnen“ wird dort „Glühbirnen“).
+- Pflanzentexte sammelt `sammeln.mjs` so, wie der Planer sie zeigt: nach `naht_worte.py` und nach `STANDORT.WORTE` (`klima/standort.js`).
 
 ## Testen
 
@@ -41,7 +42,7 @@ node --no-warnings --test viz3/test/unit/planer_englisch.test.mjs
 bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_englisch planer_englisch_3d:weg
 ```
 
-`planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40. Auf GitHub läuft auf `planer/englisch` nur die Schicht selbst (`viz3/extra/planer-englisch/tests.txt`), die ganzen Seiten stehen in `viz3/planer/tests.txt`.
+`planer_englisch_3d` läuft ohne Vögel und nach den ersten Bildern mit stehendem Bild (`FREEZE`): sonst wartet auf Rechnern ohne Grafikkarte jede Abfrage auf das nächste Bild. `planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40. Auf GitHub läuft auf `planer/englisch` nur die Schicht selbst (`viz3/extra/planer-englisch/tests.txt`), die ganzen Seiten stehen in `viz3/planer/tests.txt`.
 
 ## Fehlt
 

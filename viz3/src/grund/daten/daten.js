@@ -88,7 +88,7 @@ export const DATEN = (() => {
       const { bestand, umgebung } = MISCH.zusammen(
         { grenze, radius: R },
         {
-          haeuser: [...(H.haeuser || []), ...(K.umrisse || []).map(ausUmriss), ...(O.haeuser || []).map(PASSEND.haus)],
+          haeuser: [H.haeuser || [], (K.umrisse || []).map(ausUmriss), (O.haeuser || []).map(PASSEND.haus)].flatMap(PASSEND.huetten), // prettier-ignore
           listen: [K.dinge || [], O.dinge || []],
         }
       );

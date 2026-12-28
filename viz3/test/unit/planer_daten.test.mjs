@@ -320,3 +320,30 @@ test('north is up and east is right on either half of the earth', async () => {
     });
   }
 });
+
+// The roofs were measured from the air: above a hut under a tree that is the tree
+test('a hut under a tree is no tower, a tower beside its house stays one', () => {
+  const kasten = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
+    haus = (x, y, b, t, mehr) => ({ typ: 'haus', grundriss: kasten(x, y, b, t), dach: 'sattel', az: 0, traufe: 15.4, first: 17.1, funktion: 'wohnhaus', quelle: 'lod2', sicher: 0.95, ...mehr }), // prettier-ignore
+    villa = haus(0, 0, 14, 12, { traufe: 9, first: 14 }),
+    L = [
+      villa,
+      haus(14.1, 3, 4, 4.5, { id: 'treppenturm' }),
+      haus(40, 0, 4, 4.5, { id: 'laube', flaechen: [[[40, 0, 15], [44, 0, 15], [44, 4, 17]]] }), // prettier-ignore
+      haus(60, 0, 4, 4.5, { funktion: 'kirche' }),
+      haus(80, 0, 5, 6, { traufe: 2.4, first: 3.6 }),
+      haus(100, 0, 8, 8, { traufe: 12, first: 12 }),
+      haus(120, 0, 3, 3, { traufe: 8, first: 8.95, quelle: 'basemap', dach: 'unbekannt' }),
+    ],
+    A = PASSEND.huetten(L);
+  assert.equal(A.length, L.length);
+  for (const i of [0, 1, 3, 4, 5]) assert.equal(A[i], L[i], 'untouched: ' + i);
+  for (const i of [2, 6]) {
+    const h = A[i];
+    assert.ok(h.traufe > 1.9 && h.traufe < 2.7 && h.first > h.traufe && h.first < 4, `a hut: ${h.traufe} ${h.first}`);
+    assert.ok(
+      h.hoeheGeschaetzt && h.dachGeschaetzt && h.funktionGeschaetzt && !h.flaechen && h.funktion === 'schuppen'
+    );
+    assert.deepEqual([h.grundriss, h.quelle, h.id], [L[i].grundriss, L[i].quelle, L[i].id]);
+  }
+});

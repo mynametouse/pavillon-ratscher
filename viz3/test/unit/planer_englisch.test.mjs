@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
+import { STANDORT } from '../../src/grund/klima/standort.js';
+import { saetzeAus } from '../../extra/planer-englisch/saetze.mjs';
+import { pflanzensaetze } from '../../extra/planer-englisch/sammeln.mjs';
 
 const mit = (tabelle, o) => UEBERSETZER.baue(tabelle, o);
 
@@ -261,4 +264,50 @@ test('a month with its year, whatever stands around it', () => {
 });
 test('no space in front of the per cent sign, wherever the sentence comes from', () => {
   assert.equal(mit({ 'Verlust {0} % im Jahr': 'Loss {0} % a year' })('Verlust 2,4 % im Jahr'), 'Loss 2.4% a year');
+});
+
+test('what is collected for translating: the labels of a packed list, also with a family in front of the kind', () => {
+  const L = saetzeAus("x('boden-eben:boeschung=Mit Böschung|boden-eben:mauer=Mauer rundum');", 'x.js').map(q => q.de);
+  assert.deepEqual(L, ['Mit Böschung', 'Mauer rundum']);
+});
+
+test('what is collected for translating: the plants’ sentences as the planner shows them (STANDORT.WORTE makes them general)', () => {
+  const L = pflanzensaetze().map(q => q.de);
+  assert.ok(L.length > 2000, String(L.length));
+  assert.deepEqual(
+    L.filter(t => STANDORT.WORTE.some(([a]) => t.includes(a.trim()))),
+    [],
+  );
+  assert.ok(L.some(t => t.includes('Wo es spät noch friert, erfriert')));
+});
+
+test('a sentence with gaps that begins with a small letter in the table and with a capital on the page', () => {
+  const offen = new Set(), u = mit({ 'winterhart bis {hart}': 'hardy to {hart}', 'passt zu {was}': 'suits {was}', Lehmboden: 'Loam soil', 'Passt hierher': 'Suits this place' }, { offen }); // prettier-ignore
+  assert.equal(u('Winterhart bis −20 °C'), 'Hardy to −20 °C');
+  assert.equal(u('Passt hierher: Winterhart bis −20 °C, passt zu Lehmboden.'), 'Suits this place: Hardy to −20 °C, suits loam soil.');
+  assert.deepEqual([...offen], []);
+});
+
+test('a list whose entries have commas and an „und“ of their own: the longest pieces the table knows', () => {
+  const offen = new Set(), u = mit({
+    'Ein Garten am Wasser': 'A garden by the water',
+    'Ein Garten, der vieles allein macht': 'A garden that looks after itself',
+    'ein Teich': 'a pond',
+    'eine Bank, die übers Wasser schaut': 'a bench that looks across the water',
+    'eine Zinkwanne als kleiner Teich': 'a zinc tub as a small pond',
+    'Beete mit Iris, Blutweiderich und Taglilien': 'beds of irises, purple loosestrife and daylilies',
+    'hohes Gras bis ans Ufer': 'long grass right up to the bank',
+    'Beete mit Stauden, die jedes Jahr von selbst wiederkommen': 'beds of perennials that come back by themselves every year',
+    'eine Ecke für Igel und Kröten': 'a corner for hedgehogs and toads',
+    Iris: 'Iris', Blutweiderich: 'Purple loosestrife', Taglilien: 'Daylilies', Kröten: 'Toads',
+  }, { offen }); // prettier-ignore
+  assert.equal(
+    u('Ein Garten am Wasser: ein Teich, eine Bank, die übers Wasser schaut, eine Zinkwanne als kleiner Teich, Beete mit Iris, Blutweiderich und Taglilien und hohes Gras bis ans Ufer.'),
+    'A garden by the water: a pond, a bench that looks across the water, a zinc tub as a small pond, beds of irises, purple loosestrife and daylilies and long grass right up to the bank.',
+  );
+  assert.equal(
+    u('Ein Garten, der vieles allein macht: Beete mit Stauden, die jedes Jahr von selbst wiederkommen und eine Ecke für Igel und Kröten.'),
+    'A garden that looks after itself: beds of perennials that come back by themselves every year and a corner for hedgehogs and toads.',
+  );
+  assert.deepEqual([...offen], []);
 });

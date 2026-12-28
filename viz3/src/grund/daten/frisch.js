@@ -36,7 +36,7 @@ export const FRISCH = (() => {
     }
     let ersetzt = 0;
     const form = (h, o, id) => {
-        const q = { ...h, id };
+        const q = { ...h, ...(id ? { id } : {}) };
         for (const k of FORM) {
           if (o[k] === undefined) delete q[k];
           else q[k] = o[k];
@@ -51,7 +51,10 @@ export const FRISCH = (() => {
           // (a part of a house that the official one has in one piece with its neighbour)
           if (!neu.length) return [h, bedeckt > 0.7 * m ? [] : [h]];
           ersetzt++;
-          return [h, neu.sort((a, b) => b[0] - a[0]).map(([, o], i) => form(h, o, i ? `${h.id}-${i + 1}` : h.id))];
+          return [
+            h,
+            neu.sort((a, b) => b[0] - a[0]).map(([, o], i) => form(h, o, i && h.id ? `${h.id}-${i + 1}` : h.id)),
+          ];
         })
       ),
       einfach = h => {
@@ -75,7 +78,7 @@ export const FRISCH = (() => {
       uhr = setTimeout(() => stopp.abort(), zeit);
     try {
       const r = await HAEUSER.hole({ ort, grenze }, { netz: NETZ.mach({ ...netz, abbruch: stopp.signal }), radius: (paket.umgebung && paket.umgebung.radius) || 120 }); // prettier-ignore
-      return r.haeuser.length ? lege(paket, r.haeuser, r.quelle) : paket;
+      return r.haeuser.length ? lege(paket, PASSEND.huetten(r.haeuser), r.quelle) : paket;
     } catch (e) {
       return paket;
     } finally {
