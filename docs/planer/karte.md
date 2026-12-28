@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_hoehen.py` (gemessene Bäume), `planer_karte_bplan.py` (Bebauungspläne), `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_hoehen.py` (gemessene Bäume), `planer_karte_bplan.py` (Bebauungspläne), `planer_karte_tueren.py` (Türen), `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -32,6 +32,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
+| `tueren.js`, `tueren_rein.js` | Türen des eigenen Hauses in Schritt 3, siehe unten |
 | `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand. `liste(quellen)`: alle Quellen eines Gartens, je Geber eine Zeile |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
@@ -227,6 +228,26 @@ Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als 
 - Die Probeseite `probe/baeume.html` hat eine einfachere Karte als die echte Seite. Dass sich in Schritt 3 nichts anklicken ließ, fiel dort nicht auf; `planer_karte` prüft es jetzt auf der echten Karte.
 
 Prüfungen: `planer_karte_oberflaeche`, `planer_karte_wipfel`, `planer_karte_hochfund` (Einheiten; `planer_karte_boden.mjs` baut erfundenes Gelände, wie der Laser es sieht) und `planer_karte_hoehen` im Browser.
+
+## Türen: wo es ins Haus und in den Garten geht
+
+Von oben sieht niemand, wo die Terrassentür ist, und mit ihr beginnt jeder Garten. Das 3D-Haus schätzt sie (`bau/bau_wand_plan.js`). In Schritt 3 stehen die Türen des eigenen Hauses als Zeichen auf dem Foto: weiß gestrichelt mit „?“ ist geschätzt, gelb hat jemand gesetzt.
+
+- **Ziehen** geht an den Wänden entlang, auch um die Ecke. Eine Wand, an der ein Nachbarhaus steht, nimmt keine Tür. **Ein Klick auf eine Wand** fragt, welche Tür dort ist, **ein Klick auf ein Zeichen** bietet „Stimmt“, eine andere Art und „Entfernen“. Enter, Entf und Esc gelten für die offene Auswahl. Rückgängig nimmt jede dieser Änderungen zurück.
+- **Das 3D-Haus hat das letzte Wort.** Jede Stelle wird dort erst probiert (`TUERENREIN.versuch`, das grobe Haus, etwa 1 ms). Ist unter der Traufe kein Platz oder ginge dabei eine andere Tür verloren, bleibt das Zeichen am letzten guten Ort. Es steht also immer genau da, wo der Garten die Tür hat.
+- **Im Paket** steht nur, was jemand gesagt hat: `bestand[haus].tueren = [{ x, y, art }]`, x, y an der Wand. Eine Art, die dort steht, schätzt 3D nicht mehr, jede andere schon. `{ …, weg: true }`: Diese Tür gibt es nicht. „Stimmt“ ändert am Haus nichts (Einheitentest an 120 erfundenen Häusern jeder Art, eben und am Hang).
+- Ein Wohnhaus hat eine Haustür, eine neue ersetzt die alte. Garagen und Scheunen haben Tore. Die Tür eines Schuppens zeigt sich, wenn er ausgewählt ist, und wandert mit ihm.
+- „Wo geht ihr in den Garten?“ steht in der Tafel, bis jemand geantwortet hat. Wer nichts sagt, bekommt wie bisher die geschätzte Tür.
+
+| Datei | Was |
+|---|---|
+| `karte/tueren_rein.js` `TUERENREIN` | rein: Wände, Platz an der Wand, Zeichen aus den Türen des 3D-Hauses, Liste nach Ziehen, Setzen, Entfernen |
+| `karte/tueren.js` `TUEREN` | Zeichen, Ziehen, die kleine Auswahl, die Frage in der Tafel |
+| `baeume/funde.js`, `funde_rein.js` | geben Maus, Finger und Tasten weiter; `Z.tueren` schreibt ins Paket, Türen wandern mit ihrem Haus |
+
+**Fallen:** Führt am Hang eine Treppe an der Wand entlang, nennt `daten.tueren` in x, y ihren Fuß, bis zu 4 m neben der Tür. Die Tür selbst steht in `an`. Eine Nebentür am Haus wird gebaut wie die Haustür (`tuer`): Welche es ist, weiß nur das Paket.
+
+Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `probe/karte_tueren.html`), `planer_karte_tueren.test.mjs`.
 
 ## Boden: die Bodenkarte des Bundes
 

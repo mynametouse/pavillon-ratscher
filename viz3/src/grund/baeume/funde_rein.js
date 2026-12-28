@@ -9,6 +9,7 @@
 //     Z.ding(id) .offen() .naechstes([x, y]) → id of the nearest uncertain one | null     .zaehle() → { haus, baum …, offen }
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
+//     Z.tueren(id, [{ x, y, art }])   the doors of a house that were set by hand: all of them
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y) → degrees: along the nearest wall or side
@@ -205,6 +206,7 @@ export const FUNDEREIN = (() => {
     const k = d.linie ? 'linie' : d.grundriss ? 'grundriss' : 'umriss',
       o = { ...d, [k]: d[k].map(p => [r2(p[0] + dx), r2(p[1] + dy), ...p.slice(2)]) };
     if (d.flaechen) o.flaechen = d.flaechen.map(f => f.map(p => [r2(p[0] + dx), r2(p[1] + dy), p[2]]));
+    if (d.tueren) o.tueren = d.tueren.map(t => ({ ...t, x: r2(t.x + dx), y: r2(t.y + dy) }));
     return o;
   };
   // (geschaetzt: nobody has measured or set the height – it goes along with the crown)
@@ -241,8 +243,21 @@ export const FUNDEREIN = (() => {
   const mitGrundriss = (d, P) => {
     const o = { ...d, grundriss: P, az: firstRichtung(P) };
     delete o.flaechen;
+    if (d.tueren) o.tueren = d.tueren.map(t => ({ ...t, ...mitgenommen(d.grundriss, P, t) }));
     return o;
   };
+  // a place on a wall, the wall gone elsewhere: as far along it as before
+  function mitgenommen(A, B, { x, y }) {
+    let m = 1e9,
+      o = { x, y };
+    A.forEach((a, i) => {
+      const j = (i + 1) % A.length,
+        f = GGECKEN.fuss([x, y], a, A[j]),
+        k = abst(a, f.p) / (abst(a, A[j]) || 1);
+      if (f.d < m) ((m = f.d), (o = { x: r2(B[i][0] + (B[j][0] - B[i][0]) * k), y: r2(B[i][1] + (B[j][1] - B[i][1]) * k) })); // prettier-ignore
+    });
+    return o;
+  }
   const schuppen = (x, y, w = 3, d = 2.5, winkel = 0) =>
     mitGrundriss({ typ: 'haus', funktion: 'schuppen', dach: 'pult', traufe: 2.1, first: 2.6 }, rechteck(x, y, w, d, winkel)); // prettier-ignore
   const istRechteck = d => d.grundriss && d.grundriss.length === 4;
@@ -527,6 +542,11 @@ export const FUNDEREIN = (() => {
       }
       tu(mitDing(id, { ...d, sicher: 1 }));
     }
+    // the doors somebody has put where they are; none: the 3D house guesses them (karte/tueren.js)
+    function tueren(id, L) {
+      const { tueren: _, ...d } = ding(id) || {};
+      if (d.typ === 'haus') tu(mitDing(id, L.length ? { ...d, tueren: L.map(t => ({ ...t, x: r2(t.x), y: r2(t.y) })) } : d)); // prettier-ignore
+    }
     // a tree that is a shrub, a shrub that is a tree
     function andersrum(id) {
       const a = ding(id);
@@ -667,6 +687,7 @@ export const FUNDEREIN = (() => {
       setze,
       ersetze,
       aendere,
+      tueren,
       andersrum,
       hier,
       treffer,
