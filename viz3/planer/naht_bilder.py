@@ -1,5 +1,5 @@
 """The pictures on the cards: taken in the planner's own invented gardens (tools/planer/bilder.py → viz3/planer/beispiele/bilder/), so that nobody sees the houses of the other
-garden – on the corners, the strings of lights and in the welcome; a template of a whole garden shows its plan on one's own plot. viz3/test/planer_worte.py looks for what is left, viz3/test/unit/planer_bilder.test.mjs
+garden – on the templates, the corners, the strings of lights and in the welcome; a template has its plan on one's own plot in the corner of the photo. viz3/test/planer_worte.py looks for what is left, viz3/test/unit/planer_bilder.test.mjs
 whether every card has its own.
 
 The pictures of single things on open grass (gbau/bilder/ of the website) stay: 720 of them show nothing but the thing. FREMD are the others: what stands in that garden today, and its
@@ -19,8 +19,9 @@ TEXT = {
         ("((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg`", f'`{DIR}ecke-${{id}}-${{wann}}.webp`'),
         ("'insel-apfel insel-nuss", "'insel-bach insel-apfel insel-nuss"),
     ],
+    'grund/entwurf_ein.js': [('src="${BASE}gaerten/v-${id}-${z}.jpg"', f'src="{DIR}v-${{id}}-${{z}}.webp"')],
     # (the tile stands for all of them: the one with the fire and the light in the window)
-    'gg/gg_neu.js': [("BASE + 'gaerten/v-abendgarten-abend.jpg'", f"'{DIR}abendgarten-abend.webp'")],
+    'gg/gg_neu.js': [("BASE + 'gaerten/v-abendgarten-abend.jpg'", f"'{DIR}v-abendgarten-abend.webp'")],
     'gbau/gb_bilder.js': [
         ('  const S = { st:', f"  const EIGEN = new Set({['bau-' + k for k in EIGEN]}),\n    NEU = new Set({NEU}),\n    FREMD = /{FREMD}/;\n  const S = {{ st:"),
         ('if (KEY_RE.test(k) &&', 'if (KEY_RE.test(k) && !FREMD.test(k) &&'),

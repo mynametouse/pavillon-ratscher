@@ -9,10 +9,12 @@
 //   · Gewässerrandstreifen: § 38 WHG, § 29 (1) ThürWG – 10 m in the Außenbereich, 5 m inside built-up areas; no fertiliser or pesticides
 //     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
-//   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
+//   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ id, x, y, r, tree, name }] }
+// Whoever adds hints of his own may say where more stands: link: { wort: 'Plan ansehen', url, wo?: 'whose page.de' }      mehr(hint) → the html for it, '' without one
 import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
+import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer: poisonous plants where children play
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
 import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
@@ -23,6 +25,7 @@ import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as
 import { GBLINIE } from './gb_linie.js'; // natur-linien
 import { GBLAST } from './gb_last.js'; // natur-last
 import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
+import { KLEINGARTEN } from './gb_kleingarten.js'; // planer-pruefer: a plot in a colony of allotments
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -67,6 +70,11 @@ export const GBREGELN = (() => {
     bach: 'Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29',
     feuer: 'Thüringer Feuerungsverordnung; Schornsteinfeger-Handwerksgesetz',
   };
+  function mehr({ link: l }) {
+    if (!l || !/^https?:\/\//.test(l.url)) return '';
+    const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    return `<a class="gb-mehr" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.wort)}</a>${l.wo ? `<span class="gb-mehr" translate="no"> (${esc(l.wo)})</span>` : ''}`;
+  }
   // corners of a local rectangle [x0, x1, y0, y1] of a building in site coordinates
   function corners(it, rect) {
     const a = (it.az * Math.PI) / 180,
@@ -382,6 +390,32 @@ export const GBREGELN = (() => {
   // v44-werk: a stove, a shelf, a broom that stand wholly inside a workshop or a cleared garage are its furniture
   const imRaum = (it, F, R) =>
     typeOf(it) === 'ding' && F.every(p => inP(p, R) || Math.min(...R.map((q, i) => segDist(p, q, R[(i + 1) % R.length]))) < 0.15); // prettier-ignore
+  // what of the things themselves is a poisonous or a prickly plant: a low hedge of box, ivy up a wall or a fence, roses along it
+  const GRUEN = it => {
+    const o = it.B.o || {};
+    if (o.hecke === 'buchs' || o.hecke === 'wolke') return { id: 'buchsbaum', name: 'Buchs' };
+    if (o.wuchs === 'efeu' || o.ranke === 'efeu') return { id: 'efeu', name: 'Efeu' };
+    return o.ranke === 'rosen' ? { id: 'kletterrose', name: 'Kletterrosen' } : null;
+  };
+  // where children play and animals live: { kinder: is there a thing for them, gift, dornen: Map(thing → what of it grows near it) }
+  function kinderNah(items, plants) {
+    const was = it => (typeOf(it) === 'ding' ? ((it.B.innen && it.B.innen.liste[0]) || {}).d : typeOf(it)),
+      D = items.map(it => ({ it, wer: GPGIFT.fuer(was(it)) })).filter(q => q.wer),
+      leer = new Map();
+    if (!D.length) return { kinder: false, gift: leer, dornen: leer };
+    for (const q of D) {
+      q.foot = grundriss(q.it, q.it.B);
+      q.von = (px, py) => (inP([px, py], q.foot) ? 0 : polyDist(q.foot, [[px, py]]));
+    }
+    const P = [...(plants || [])];
+    for (const it of items) {
+      const g = GRUEN(it),
+        F = g && grundriss(it, it.B);
+      if (g) P.push({ ...g, von: q => (overlap(q.foot, F) ? 0 : polyDist(q.foot, F)) });
+    }
+    const zu = M => new Map([...M].map(([q, L]) => [q.it, L]));
+    return { kinder: D.some(q => q.wer === 'kinder'), gift: zu(GPGIFT.gift(D, P)), dornen: zu(GPGIFT.dornen(D, P)), wer: new Map(D.map(q => [q.it, q.wer])) }; // prettier-ignore
+  }
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
@@ -398,10 +432,26 @@ export const GBREGELN = (() => {
     };
     items = items.filter(it => !drinnen(it));
     const out = [],
-      add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
+      add = (id, lvl, k, text, grund, mit) => out.push({ id, lvl, k, text, grund: grund || '', ...(mit && { mit }) }); // (mit: where the plants stand it speaks of)
     const closed = items.filter(it => it.B.facts.geschlossen),
       lose = []; // natur-szenen: [id, metres to the brook] of the loose things there
     let atBoundary = 0;
+    const SPIEL = kinderNah(items, x.plants);
+    // open water in a plan with things for small children: said once, at the first of it
+    const becken = it => typeOf(it) === 'ding' && !!it.B.innen && it.B.innen.liste.some(q => q.d === 'al-pool'),
+      wasser = SPIEL.kinder && items.find(it => becken(it) || /^teich/.test(typeOf(it)));
+    if (wasser)
+      add(
+        wasser.id,
+        'hint',
+        'wasser-kinder',
+        `${wasser.B.facts.name}: Kleine Kinder können schon in wenigen Zentimetern Wasser ertrinken, und im Plan stehen Dinge zum Spielen.`,
+        'Sicher ist ein Zaun rundherum, mindestens 1 m hoch, mit engen Latten und einem Tor, das ein kleines Kind nicht aufbekommt. ' +
+          (becken(wasser)
+            ? 'Nach dem Baden abdecken und die Leiter wegnehmen. '
+            : 'Oder ein festes Gitter knapp unter der Oberfläche; unter drei Jahren können sich Kinder darauf aber nicht hochstützen. Ein Quellstein plätschert auch, ganz ohne offenes Wasser. ') +
+          'Aufsicht braucht es immer (Aktion Das Sichere Haus).'
+      );
     // garten-wasser2: brooks as chains with their spring stones – worked out once per check, when a water asks
     let WP = null;
     const wplan = () => WP || (WP = GBBAU.wasserplan(items));
@@ -1241,6 +1291,32 @@ export const GBREGELN = (() => {
             'So steht es in den Aufbauanleitungen: Abstand zu Zaun, Haus, Ästen, Wäscheleinen und Stromleitungen, damit niemand dagegen springt oder fällt. Am besten steht es eben und weich, auf Rasen oder Rindenmulch.'
           );
       }
+      // what children put into their mouths, what a rabbit nibbles at, what one falls into: each plant is named once, at the thing it stands next to
+      const reihe = L => L.slice(0, 3).map(e => `${e.name} (${e.d < 0.05 ? 'direkt daneben' : de(e.d) + ' m'})`).join(', ') + (L.length > 3 ? ' …' : '.'), // prettier-ignore
+        mit = L => L.flatMap(e => e.wo),
+        gift = SPIEL.gift.get(it),
+        dornen = SPIEL.dornen.get(it);
+      if (gift)
+        add(
+          it.id,
+          'hint',
+          'gift',
+          `${nm}: In der Nähe wächst Giftiges: ${reihe(gift)}`,
+          (GPGIFT.von(gift[0].id) ? `${gift[0].name}: ${GPGIFT.von(gift[0].id).text} ` : '') +
+            (SPIEL.wer.get(it) === 'kinder'
+              ? 'Kleine Kinder stecken in den Mund, was sie finden. Unbedenklich sind zum Beispiel Haselnuss, Felsenbirne, Kornelkirsche und Roter Hartriegel. Hat ein Kind etwas Giftiges gegessen: Giftnotruf anrufen, bei Beschwerden die 112.'
+              : 'Tiere knabbern an, was sie erreichen. Hier besser etwas anderes pflanzen oder den Platz einzäunen.'),
+          mit(gift)
+        );
+      if (dornen)
+        add(
+          it.id,
+          'hint',
+          'dornen',
+          `${nm}: Daneben wächst, was sticht: ${reihe(dornen)}`,
+          'Wer hier stolpert oder daneben springt, fällt hinein. Dornen und Stacheln gehören nicht an Spielgeräte und nicht dorthin, wo die Kleinsten spielen. So hält es auch die Unfallversicherung für Kitas (DGUV Information 202-023).',
+          mit(dornen)
+        );
       if (typeOf(it) === 'sandkasten')
         add(
           it.id,
@@ -1389,6 +1465,8 @@ export const GBREGELN = (() => {
         `${lose.length === 1 ? 'Ein loses Ding steht' : lose.length + ' lose Dinge stehen'} nah am Bach (${de(Math.min(...lose.map(q => q[1])))} m) – vor Hochwasser wegräumen.`,
         `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf nichts auf Dauer liegen, was Hochwasser forttragen kann. Bank, Laterne und Kissen für die Zeit, in der man dort sitzt, sind kein Bauwerk (${QUELLE.bach}).`
       );
+    // ---- the whole plan: in a colony of allotments (the garden's packet says so) one hut, and a third for fruit and vegetables ----
+    for (const r of KLEINGARTEN.rat(items, site, x.plants)) add(null, ...r);
     // ---- the whole plan: building law in the Außenbereich ----
     if (closed.length) {
       const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);
@@ -1422,5 +1500,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn }; // natur-wege: grundriss
+  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn, mehr }; // natur-wege: grundriss
 })();

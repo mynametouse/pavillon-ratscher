@@ -10,21 +10,21 @@ export const GGORT = (() => {
   // what the templates of the library come to on this plot as it is today: [€, hours of care a week] – the cards say it before anything is drawn (grund/entwurf_ein.js;
   // measured in the page by test/natur_vorlagen.py, which also takes the photos)
   const ETWA = {
-    waldgarten: [16200, 3],
-    haengematte: [8800, 1.5],
-    skandinavisch: [21000, 1.5],
-    naturgarten: [13900, 2],
-    familiengarten: [13700, 3],
-    wassergarten: [14000, 2.5],
-    landhaus: [13800, 2.5], // prettier-ignore
-    japanisch: [15100, 2],
-    abendgarten: [14100, 2.5],
-    tafelgarten: [18700, 3.5],
-    modern: [19200, 3],
-    mediterran: [18500, 2.5],
-    selbstversorger: [26900, 5],
-    rosengarten: [15900, 2.5],
-    bauerngarten: [18600, 3.5], // prettier-ignore
+    waldgarten: [16100, 3],
+    haengematte: [10300, 1.5],
+    skandinavisch: [22800, 2],
+    naturgarten: [16800, 2],
+    familiengarten: [13500, 2.5],
+    wassergarten: [14200, 2.5],
+    landhaus: [15900, 2.5],
+    japanisch: [15700, 1.5],
+    abendgarten: [17200, 2.5],
+    tafelgarten: [22800, 3.5],
+    modern: [20400, 3],
+    mediterran: [21100, 2.5],
+    selbstversorger: [28500, 5],
+    rosengarten: [17900, 2.5],
+    bauerngarten: [19400, 3.5],
   };
   const RATSCHER = { land: 'TH', lat: 50.4705, lon: 10.7797 }, // (as time/daynight.js)
     r2 = v => Math.round(v * 100) / 100 || 0,
@@ -135,5 +135,5 @@ export const GGORT = (() => {
     };
     return { ...idee, items: (idee.items || []).map(dreh), pflanzen: (idee.pflanzen || []).map(dreh), eben: undefined };
   }
-  return { ort, heim, RATSCHER, ETWA, FOTOS: false };
+  return { ort, heim, RATSCHER, ETWA, FOTOS: true };
 })();

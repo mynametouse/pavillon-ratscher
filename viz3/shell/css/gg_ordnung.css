@@ -205,9 +205,10 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 @media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}#ggneu header{flex-wrap:wrap;gap:4px 12px}#ggneu header .gg-leise{flex:1 0 100%}}
 
 /* ---- „Gärten“: one library (V56). Its head is short, the pictures are what one comes for: the wishes and the light side by side, what may change of today below them */
-#ggbib .gg-ideen-kopf{display:flex;flex-wrap:wrap;gap:6px}
+#ggbib .gg-ideen-kopf{display:flex;flex-flow:row wrap;gap:6px;margin-bottom:0}
 #ggbib .gg-ideen-kopf>*{flex:1 1 100%;margin:0}
 #ggbib .gg-ideen-kopf>.gg-entein:not(:has(p)),#ggbib .gg-ideen-kopf>.gg-fertig:not(.gg-entein):not(:has(p,.gg-row+.gg-row)){flex:0 1 auto}
+#ggbib .gg-liste .gg-wort{margin-bottom:-5px;font:400 12px/1.4 var(--f-body)}
 
 /* ---- seen in the test pictures (auge, 23.12.2026): long words of the place finder's legend ran out of it, a word of the game stood under an open window,
    and on foot „Hinlegen · E“ lay under the tools and the legend on the quick bar ---- */

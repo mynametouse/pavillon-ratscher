@@ -220,7 +220,8 @@ test('the search: everyday words, plurals, umlauts typed without, a slip of the 
     f = q => GGORD.finde(q, L).treffer.map(i => L[i].name);
   assert.equal(f('laube')[0], 'Laube mit Veranda');
   assert.ok(f('laube').includes('Gartenlaube'));
-  assert.ok(f('Hütte').includes('Gartenlaube') && f('huette').includes('Gartenlaube'));
+  // (among the first: a group shows no more than its first few cards)
+  for (const w of ['Hütte', 'huette']) assert.ok(f(w).slice(0, 4).includes('Gartenlaube') && !f(w).includes('Laubhaufen'), f(w).slice(0, 6).join()); // prettier-ignore
   assert.ok(f('Stühle').includes('Holzstuhl') && f('stuehle').includes('Holzstuhl'));
   assert.ok(f('Zäune').includes('Lattenzaun'));
   assert.ok(f('weg').includes('Kiesweg') && f('Wege').includes('Kiesweg'));

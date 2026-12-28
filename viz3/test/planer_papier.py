@@ -1,0 +1,99 @@
+# „Gartenplan drucken“ (viz3/src/gg/gg_papier.js and its three pure neighbours): from the button to the sheets. A window opens on the click and says how far it is; then there are
+# sheets of A4: nothing is cut off, every picture is there, the drawings are as large on the paper as their scale says, the same number means the same thing everywhere, and
+# afterwards the garden's day, hour and camera are what they were. On a slope: contour lines with their heights.
+# A narrow garden of 168 m² is drawn at 1:100, in two parts beside each other.
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_papier        one part only: planer_papier:eben   planer_papier:hang   planer_papier:reihe
+import sys, os, json, time, re, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+nur = lib.parts(['eben', 'hang', 'reihe'])
+OUT = lib.out('planer_papier'); ck = lib.Checks('planer_papier'); errs = []
+j = lambda v: json.dumps(v, ensure_ascii=False)
+sys.excepthook = lambda art, e, tb: (print('FAIL stopped:', ' '.join(str(e).split())[:200] or art.__name__, flush=True), sys.__excepthook__(art, e, tb))
+RECHT = lambda b, t: f"{{ p: [[{-b / 2}, {-t / 2}, 1], [{b / 2}, {-t / 2}, 1], [{b / 2}, {t / 2}, 1], [{-b / 2}, {t / 2}, 1]], zu: true }}"
+# a few things of each sort: a building, a yard, two beds of one kind, raised beds, furniture, a tree and bushes
+DINGE = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 0, o }});
+  a('gewaechshaus', 2, -17); a('platz-frei', 2, -12, {{ f: {RECHT(5, 3)} }}); a('beet-frei', -5, -12, {{ f: {RECHT(4, 1.6)} }}); a('beet-frei', -5, -16, {{ f: {RECHT(3, 1.6)} }});
+  a('hochbeet', 7, -10); a('hochbeet', 7, -13); a('gartenbank', 2, -9);
+  const L = GPLAN.data.db.list, B = L.find(p => p.schicht === 'baum').id, S = L.find(p => p.schicht === 'strauch').id;
+  GPLAN.add(B, -4, -6); GPLAN.add(S, 8, -16); GPLAN.add(S, 8, -18); GPLAN.add(S, -8, -9); GBAU.select(null); return GBAU.state.items.length; }})()"""
+# … and in a garden six metres wide, behind its terrace
+SCHMAL = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 0, o }}), P = GRUNDSTUECK.grenze, X = P.map(p => p[0]), x = (Math.min(...X) + Math.max(...X)) / 2, y = Math.min(...P.map(p => p[1]));
+  a('hochbeet', x - 1.6, y + 3); a('hochbeet', x + 1.2, y + 3); a('beet-frei', x, y + 6, {{ f: {RECHT(4, 1.6)} }}); a('beet-frei', x, y + 9, {{ f: {RECHT(3, 1.2)} }}); a('platz-frei', x, y + 1, {{ f: {RECHT(4, 1.4)} }}); a('gartenbank', x, y + 11);
+  const L = GPLAN.data.db.list; GPLAN.add(L.find(p => p.schicht === 'baum').id, x - 1, y + 8); GPLAN.add(L.find(p => p.schicht === 'strauch').id, x + 2, y + 7); GBAU.select(null); return GBAU.state.items.length; }})()"""
+STAND = "({ tag: GGSONNE.zeit().datum, t: Math.round(CLOCK.t), licht: GGSTIMMUNG.cur, wetter: WETTER.S.preset, sicht: [GAME.P.mode, GAME.P.r, GAME.P.az, GAME.P.el, ...GAME.P.tgt].map(v => typeof v === 'number' ? +v.toFixed(3) : v), fov: +GAME.cam.fov.toFixed(3), ab: GAME.cam.view && GAME.cam.view.enabled ? 1 : 0 })"
+
+with lib.browser() as b:
+    for name in nur:
+        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); errs.clear(); pg.set_default_timeout(120000); E = pg.evaluate
+        pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' or 'gg_papier' in m.text else None)
+        # (the narrow one is an invented property of the acceptance: tools/planer/abnahme_orte.mjs)
+        if name == 'reihe':
+            paket = subprocess.run(['node', '--no-warnings', os.path.join(lib.ROOT, 'tools/planer/abnahme_orte.mjs'), 'reihe'], capture_output=True, text=True, check=True).stdout
+            pg.route('**/planer/beispiele/eben.json', lambda r: r.fulfill(body=paket, content_type='application/json'))
+        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={"eben" if name == "reihe" else name}&gg&novoegel', wait_until='load')
+        pg.wait_for_function('window.PAV_LOADED', timeout=120000)
+        pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
+        # nothing planned yet: three sheets, the last one to draw into
+        if name == 'eben':
+            pg.click('#ggtop [data-gg=listen]'); pg.wait_for_selector('[data-akt=gartenplan]:not([disabled])')
+            with pg.expect_popup(timeout=60000) as pi:
+                pg.click('[data-akt=gartenplan]', no_wait_after=True)
+            w = pi.value; t0 = time.time()
+            while time.time() - t0 < 120 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
+            L = w.evaluate("[document.querySelectorAll('.blatt').length, [...document.querySelectorAll('h2')].map(e => e.textContent), document.body.innerText.includes('noch nichts geplant')]")
+            ck('an empty garden: three sheets, the last one to draw into', L == [3, ['Der Plan', 'Zum Einzeichnen'], True], j(L)); w.close()
+            pg.click('#ggtop [data-gg=listen]')
+        E('GPLAN.loadData().then(() => 0)'); n = E(SCHMAL if name == 'reihe' else DINGE); E('(() => { for (let i = 0; i < 12; i++) GAME.step(0.05); })()'); pg.wait_for_timeout(600)
+        ck(name + ': there is something to print', n >= 6, str(n))
+        vor = E(STAND); t0 = time.time(); f0 = E('GGPAPIER.S.fertig')
+        # the way a visitor goes: „Plan & Listen“, „Gartenplan drucken“
+        pg.click('#ggtop [data-gg=listen]')
+        pg.wait_for_selector('[data-akt=gartenplan]:not([disabled])')
+        with pg.expect_popup(timeout=60000) as pi:
+            pg.click('[data-akt=gartenplan]', no_wait_after=True)
+        w = pi.value; gesagt = set()
+        ck(name + ': a second click while it works brings no second window', E('[GGPAPIER.S.n, GGPAPIER.drucke(), GGPAPIER.S.n]') == [f0 + 1, True, f0 + 1], str(E('GGPAPIER.S.n')))
+        while time.time() - t0 < 170 and E('GGPAPIER.S.fertig') == f0:
+            try: gesagt.add(w.evaluate("(document.querySelector('.gp-weit') || {}).textContent || ''"))
+            except Exception: pass  # (the page in it is being changed)
+            pg.wait_for_timeout(250)
+        print(name, 'done in', round(time.time() - t0, 1), 's', E('GGPAPIER.S'), flush=True)
+        ck(name + ': the sheets are there', E('GGPAPIER.S.fertig') == f0 + 1, j(E('GGPAPIER.S')))
+        ck(name + ': while it works it says how far it is', any(re.match(r'Bild \d+ von \d+', s) for s in gesagt), j(sorted(gesagt)))
+        ck(name + ': day, hour, light, weather and view are what they were', E(STAND) == vor, j([vor, E(STAND)]))
+        B = w.evaluate("""() => { const mm = v => v * 25.4 / 96, L = [...document.querySelectorAll('.blatt')], bild = [...document.querySelectorAll('.blatt img, .blatt image')];
+          return { n: L.length, gross: L.filter(e => Math.abs(mm(e.offsetWidth) - 210) > 0.5 || Math.abs(mm(e.offsetHeight) - 297) > 0.5).length,
+            ab: L.map((e, i) => [i + 1, e.querySelector('.inhalt')]).filter(([i, e]) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(q => q[0]),
+            fuss: L.map(e => e.querySelector('footer .z').textContent), streifen: document.querySelectorAll('.fluss').length, titel: [...document.querySelectorAll('h2')].map(e => e.textContent),
+            bilder: bild.map(e => (e.src || e.getAttribute('href') || '').length), breit: [...document.querySelectorAll('.blatt img')].filter(e => !e.naturalWidth).length,
+            massstab: [...document.querySelectorAll('.gp-ms b')].map(e => e.textContent),
+            balken: [...document.querySelectorAll('.gp-balken')].map(e => { const r = e.querySelectorAll('rect'), t = e.querySelectorAll('text')[1].textContent; return [mm(r[r.length - 1].getBoundingClientRect().right - r[0].getBoundingClientRect().left), parseFloat(t)]; }),
+            linien: document.querySelectorAll('.gp-werk path[stroke="#a9845a"]').length, hoehen: [...document.querySelectorAll('.gp-werk text[fill="#80602f"]')].map(e => e.textContent),
+            summen: [document.querySelector('.was .summe .z'), document.querySelector('h2.ort em')].map(e => e ? e.textContent : ''), teile: [...document.querySelectorAll('.paar h3')].map(e => e.textContent), werk: document.querySelectorAll('.gp-werk').length,
+            text: document.body.innerText }; }""")
+        ck(name + ': sheets of A4, each numbered', B['n'] >= 6 and B['gross'] == 0 and B['fuss'] == [f'{i + 1} von {B["n"]}' for i in range(B['n'])] and B['streifen'] == 0, j([B['n'], B['gross'], B['fuss'][:3], B['streifen']]))
+        ck(name + ': nothing is cut off at the end of a sheet', not B['ab'], j(B['ab']))
+        ck(name + ': every picture is there', len(B['bilder']) >= 3 and min(B['bilder']) > 8000 and B['breit'] == 0, j([B['bilder'], B['breit']]))
+        for want in ('Der Plan', 'Bauen und pflanzen', 'Bauten, Wege und Flächen', 'Bäume und Sträucher', 'Stauden, Gräser und Kräuter', 'So wird jedes Beet bepflanzt', 'Material zum Bestellen', 'Gut zu wissen'):
+            ck(f'{name}: „{want}“', any(want in t for t in B['titel']), j(B['titel']))
+        # the bar on the paper, with a ruler: metres × 1000 / scale
+        M = [int(re.sub(r'\D', '', t.split(':')[1])) for t in B['massstab']]
+        ck(name + ': the scale stands on it, and a ruler finds it true', len(M) == len(B['balken']) >= 2 and all(abs(q[0] - q[1] * 1000 / m) < 0.4 for q, m in zip(B['balken'], M)), j([M, B['balken']]))
+        ck(name + ': nobody else’s garden is named', not re.search(r'Ratscher|Hildburghausen|undefined|NaN', B['text']), (re.findall(r'.{0,40}(?:Ratscher|Hildburghausen|undefined|NaN).{0,40}', B['text']) or [''])[0])
+        # what the first sheet says it costs is what the list adds up to
+        S = [int(re.sub(r'\D', '', t)) for t in B['summen']]
+        ck(name + ': the first sheet and the shopping list come to the same sum', len(S) == 2 and S[0] > 100 and S[0] == S[1], j(B['summen']))
+        if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on', M[1:] == [100] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
+        if name == 'hang': ck('hang: contour lines, with their heights', B['linien'] > 3 and len(B['hoehen']) > 1 and all(re.fullmatch(r'\d+(,\d+)?', h) for h in B['hoehen']), j([B['linien'], B['hoehen'][:8]]))
+        else: ck(name + ': no contour lines on level ground', B['linien'] == 0, str(B['linien']))
+        try:
+            pfad = os.path.join(OUT, name + '.pdf'); w.pdf(path=pfad, prefer_css_page_size=True, print_background=True); d = open(pfad, 'rb').read()
+            n = max([int(q) for q in re.findall(rb'/Count (\d+)', d)] or [0])
+            ck(name + ': printed there are as many pages as sheets', n == B['n'], j([n, B['n']]))
+        except Exception as ex:
+            print('note no pdf', repr(ex)[:160], flush=True)  # (a browser with a window cannot print into a file)
+        w.close()
+        ck(name + ': no word of its own trouble', not any('gg_papier' in e for e in errs), j([e for e in errs if 'gg_papier' in e][:2])); ck.errors(errs, ['404']); ctx.close()
+ck.done()

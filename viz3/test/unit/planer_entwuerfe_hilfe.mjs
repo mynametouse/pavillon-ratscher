@@ -79,3 +79,18 @@ export function urteil(idee, site) {
     berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
 }
+// a whole garden of the engine (src/entwurf/) with the lines somebody asks for: a template that suits them, drawn as the shelf draws it
+export const VORLAGE = { klar: 'modern', ernte: 'selbstversorger', wild: 'waldgarten', fluss: 'naturgarten', achse: 'bauerngarten', kreise: 'abendgarten', diagonal: 'tafelgarten' }; // prettier-ignore
+export async function motor() {
+  const { ENTWURF } = await hol('entwurf/entwurf.js'),
+    { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
+    { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+    vorlage = form => ENTVORLAGEN.mitForm(ENTVORLAGEN.finde(VORLAGE[form]), form);
+  return {
+    ENTWURF,
+    ENTVORLAGEN,
+    ENTWMOTOR,
+    vorlage,
+    entwurf: (site, form, antworten = {}, o = {}) => ENTWURF.zeichne(ENTWURF.lies(site, {}), vorlage(form), antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 2, ...o }), // prettier-ignore
+  };
+}

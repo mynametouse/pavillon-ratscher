@@ -114,6 +114,8 @@ export const GBIDBLICK = (() => {
       // (V56: a hedge as high as the eye closes the picture like a wall)
       if (it.typ === 'hecke-frei' && (it.o.h || 0) > 1.2)
         wand.push({ P: F.welt(it, F.umriss(it.o.f, { q: 0.5 })), it });
+      // (V56: a drawn string of lights hangs between posts)
+      if (it.typ === 'lichterkette-frei') for (const p of F.welt(it, it.o.f.p)) stab.push([p[0], p[1], 0.06]);
       if (it.o && it.o.f) continue;
       const a = it.az * RAD,
         ort = (x, y) => [it.x + x * Math.sin(a) - y * Math.cos(a), it.y + x * Math.cos(a) + y * Math.sin(a)],
@@ -274,7 +276,8 @@ export const GBIDBLICK = (() => {
           if (!/lichterkette/.test(was(it))) return [[it.x, it.y]];
           const a = it.az * RAD;
           return [2.1, -2.1].map(t => [it.x + Math.sin(a) * t, it.y + Math.cos(a) * t]);
-        });
+        })
+        .concat(...g.items.filter(it => it.typ === 'lichterkette-frei').map(it => F.welt(it, it.o.f.p).map(p => [p[0], p[1]]))); // prettier-ignore
     const A = aufrecht(g, site, db),
       B = laub(g, site, db),
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)

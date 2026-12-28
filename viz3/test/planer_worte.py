@@ -78,6 +78,8 @@ if 'seite' in teile:
         ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })"); ctx.add_init_script(SEHER)
         # (GitHub's browser gives a page without a graphics card hardly a frame, and the shelves are drawn with one: by the clock here)
         ctx.add_init_script("window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
+        # (a headless browser floods a locked pointer with events, a hundred megabytes a second: „Genießen“ gets none)
+        ctx.add_init_script("Element.prototype.requestPointerLock = function () {}")
         ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         pg = ctx.new_page(); ctx.on('page', lambda p: fenster.append(p))
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
@@ -154,7 +156,7 @@ if 'seite' in teile:
         tu('Plan & Listen', '#ggtop [data-gg=listen]', 80); A = [a for a in E("[...document.querySelectorAll('#ggpop [data-akt]')].map(e => e.dataset.akt)") if a != 'zu']
         # (the garden plan without its pictures, they take their time)
         for a in A:
-            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGGARTENPLAN.html({}), 'text/html').documentElement))"); continue
+            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGPAPIER.html(), 'text/html').documentElement))"); continue
             if E("GG.fenster !== 'listen'"): tu('Plan & Listen', '#ggtop [data-gg=listen]', 40, muss=False)
             n = len(fenster); tu('Liste ' + a, f'#ggpop [data-akt="{a}"]', 60, muss=False)
             pg.keyboard.press('Escape')

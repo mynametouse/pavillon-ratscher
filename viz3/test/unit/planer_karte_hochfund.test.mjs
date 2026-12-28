@@ -79,6 +79,22 @@ test('on something tall that is no crown a sure find of the photo stays as sure 
   assert.deepEqual([...(await finde(P(0.4), H()))], []);
 });
 
+test('in cells of a metre small crowns are missed: what the photo sees on something tall stays, an unsure find too, and bare trees are still worth a look', async () => {
+  const A = boden(60, 50, 1).laub(-8, 6, 4, 11).laub(8.5, -6.5, 0.6, 5, 0).laub(8, 7, 0.9, 1, 0),
+    P = [foto('baum', 8.4, -6.6, 2.5, 4, 0.4), foto('strauch', 8, 7, 2, 2, 0.4), foto('baum', -8, -8, 5, 7, 0.8)],
+    L = await finde(P, hoch(A));
+  assert.equal(L.length, 2, liste(L));
+  assert.equal(bei(L, -8, 6).quelle, 'hoehen');
+  const d = bei(L, 8.4, -6.6);
+  assert.deepEqual([d.typ, d.quelle, d.gemessen], ['baum', 'luftbild', 2024]);
+  assert.ok(d.sicher >= 0.5 && Math.abs(d.hoehe - 5) < 0.6, liste(d));
+  assert.equal(L.kahl, true);
+  // (a car is no tree there either, and hedges are left to the photo, with the height that was measured)
+  const h = { typ: 'hecke', linie: [[-10, 0], [10, 0]], breite: 1, hoehe: 1.5, sicher: 0.6, quelle: 'luftbild' }, // prettier-ignore
+    M = await finde([h, foto('baum', 0, 9, 4, 6, 0.4)], hoch(boden(60, 50, 1).hecke([-10, 0], [10, 0], 1.6, 2.1).dach(0, 9, 4, 1.8, 1.4, 1.4))); // prettier-ignore
+  assert.deepEqual(M.map(d => [d.typ, d.gemessen, Math.round(d.hoehe)]), [['hecke', 2024, 2]], liste(M)); // prettier-ignore
+});
+
 test('hedges: the measured one stands for the photo’s, a dark strip goes however sure the photo is, one the laser does not take for a hedge gets its height', async () => {
   const p = (a, b, sicher) => ({ typ: 'hecke', linie: [a, b], breite: 1, hoehe: 1.5, sicher, quelle: 'luftbild' }),
     // (the third is so short that nobody would call it a hedge by its heights alone)

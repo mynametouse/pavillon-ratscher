@@ -141,6 +141,20 @@ test('two places that meet on a slope lie on one height', () => {
   assert.ok(Math.abs(hoehe(m[0], m[1] + 1.7) - hoehe(m[0], m[1] - 1.2)) > 0.3, 'the ground falls between them');
   assert.ok(Math.abs(a - b) < 0.05, `${a.toFixed(2)} and ${b.toFixed(2)}`);
 });
+test('what stands on one foot needs no ground of its own: a lantern on its hook is pushed into the slope as it is, a bench gets its level place', () => {
+  const site = { ...ideenOrt(grundstueck('steil')), buildings: [], doors: [] },
+    K = GBFORM.kasten(site.boundary),
+    m = [(K[0] + K[1]) / 2, (K[2] + K[3]) / 2],
+    lampe = { typ: 'ding', x: m[0], y: m[1], az: 0, o: { w: 0.4, d: 0.3, h: 1.4, moebel: [{ d: 'laterne-haken', x: 0, y: 0, az: 90 }] }, st: 'ent-licht' }, // prettier-ignore
+    bank = { typ: 'gartenbank', x: m[0] + 4, y: m[1], az: 0, o: {}, st: 'sitz' };
+  assert.deepEqual(ENTWHANG.ebenen([lampe], site, GBIDEEN.bau), []);
+  assert.equal(ENTWHANG.ebenen([lampe, bank], site, GBIDEEN.bau).length, 1);
+  // beside the bench, in the same corner, it stands on the bench's place
+  const daneben = { ...lampe, x: bank.x + 1.1, st: 'sitz' },
+    [E, ...mehr] = ENTWHANG.ebenen([bank, daneben], site, GBIDEEN.bau);
+  assert.equal(mehr.length, 0);
+  assert.ok(GBFORM.abstand(GBFORM.welt(E, GBFORM.umriss(E.o.f)), daneben.x, daneben.y) > 0, 'the lantern on it, too');
+});
 test('… also in the garden one stands in: the shelf keeps the height of a level place to the centimetre, that of a hut to five', () => {
   for (const h of [0.97, 0.54, -0.33]) assert.equal(GBKAT.opts('boden-eben', { h, stufe: 'unten' }).h, h);
   assert.equal(GBKAT.opts('laube', { h: 2.43 }).h, 2.45);

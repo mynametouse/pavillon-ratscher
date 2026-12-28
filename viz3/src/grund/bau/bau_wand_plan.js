@@ -262,24 +262,50 @@ export const WANDPLAN = (() => {
 
     // ---------------- doors somebody has set, each on the wall it is next to; what is guessed below fills in the kinds nobody named ----------------
     const DA = new Set(),
-      breit = L.alter === 'neu' ? 1.75 : 1.35;
+      holz = ['garage', 'schuppen', 'technik', 'scheune'].includes(L.art), // (a side door there is one of boards)
+      // a pane beside the front door, and how wide a French window is
+      scheibe = w => (L.alter === 'neu' && L.art === 'wohnhaus' && R[4] < 0.5 && w.l > 5 ? 0.42 : 0),
+      fenstertuer = w => (L.alter !== 'neu' ? 1.35 : w.l > 6.5 ? 2.3 : 1.75);
+    // [wide, high] of one nobody has measured: as large as the guessed one, so that saying yes to a guess changes nothing about the house
+    const mass = (art, w, neben) => {
+      if (art === 'terrasse') return [fenstertuer(w), 2.14];
+      if (art === 'bretter') return L.art === 'scheune' ? [1, 2] : [0.84, L.art === 'garage' ? 1.98 : 1.92];
+      if (art === 'tor' && L.art === 'scheune') return [min(3.6, max(2.6, w.l * 0.3)), 3.5];
+      if (art === 'tor') return L.art === 'gewerbe' ? [min(3.4, w.l * 0.4), 3.6] : [min(2.5, w.l - 0.5), 2.12];
+      const gross = { kirche: [1.9, 2.8], mehrfamilienhaus: [1.5, 2.14], oeffentlich: [1.5, 2.14], gewerbe: [1, 2.1] };
+      return (!neben && gross[L.art]) || [1.04 + (neben ? 0 : scheibe(w)), 2.14];
+    };
     for (const q of o.hof ? [] : o.tueren || []) {
-      const art = { terrasse: 'terrasse', tor: 'tor', bretter: 'bretter' }[q.art] || 'tuer';
+      const art = { terrasse: 'terrasse', tor: 'tor', bretter: 'bretter', neben: holz ? 'bretter' : 'tuer' }[q.art] || 'tuer', // prettier-ignore
+        sorte = q.art === 'neben' && !holz ? 'neben' : art;
       // (one that was guessed, and somebody says it is not there: none of its kind is guessed any more)
       if (q.weg) {
-        DA.add(q.art === 'neben' ? 'neben' : art);
+        DA.add(sorte);
         continue;
       }
-      const b = q.b || { terrasse: breit, tor: 2.5, bretter: 0.84, tuer: 1.04 }[art],
-        w = W.filter(k => k.l >= b + 0.5).sort((p, k) => fuss(p, [q.x, q.y])[1] - fuss(k, [q.x, q.y])[1])[0];
+      const neben = q.art === 'neben',
+        rand = art === 'tor' ? 0.12 : 0.22, // (a garage is hardly wider than its gate)
+        geht = k => (q.b || art !== 'tor' || k.l > 2.6) && k.l > (q.b || mass(art, k, neben)[0]) + 2 * rand - EPS,
+        w = W.filter(geht).sort((p, k) => fuss(p, [q.x, q.y])[1] - fuss(k, [q.x, q.y])[1])[0];
       if (!w || !Number.isFinite(q.x + q.y)) continue;
-      const m = max(b / 2 + 0.3, min(w.l - b / 2 - 0.3, fuss(w, [q.x, q.y])[0])),
+      const [b0, h0] = mass(art, w, neben),
+        b = q.b || b0,
+        m = max(b / 2 + rand, min(w.l - b / 2 - rand, fuss(w, [q.x, q.y])[0])),
+        [t0, t1] = [m - b / 2, m + b / 2],
         y = stock(w),
-        h = min(q.h || 2.14, w.oben(m) - y - 0.12);
-      if (!setze(w, { art, t0: m - b / 2, t1: m + b / 2, z0: y, z1: y + h, ...(art === 'terrasse' ? { licht: true, sprossen: L.sprossen, fluegel: 2 } : art === 'tor' ? {} : { dach: q.art !== 'neben' && w.oben(m) > y + h + 0.75, seitenlicht: 0 }) })) continue; // prettier-ignore
-      DA.add(q.art === 'neben' ? 'neben' : art);
+        // (up to the lowest edge above it: the side wall of a lean-to slopes)
+        frei = min(w.oben(t0), w.oben(m), w.oben(t1), ...w.O.filter(k => k[0] > t0 && k[0] < t1).map(k => k[1])) - ab - y, // prettier-ignore
+        h = min(q.h || h0, frei - 0.12, q.h || !wohnen ? Infinity : traufe - eg - 0.12);
+      if (h < min(1.5, q.h || 1.5)) continue; // (nobody could walk through)
+      const mehr = {
+        terrasse: { licht: true, sprossen: L.sprossen, fluegel: 2 },
+        tuer: { dach: !neben && (L.art === 'gewerbe' || (R[5] < 0.72 && w.oben(m) > y + h + 0.75)), seitenlicht: neben ? 0 : scheibe(w) }, // prettier-ignore
+        bretter: L.art === 'garage' ? { farbe: L.tor } : {},
+      }[art];
+      if (!setze(w, { art, t0, t1, z0: y, z1: y + h, ...mehr }, rand - 0.01)) continue;
+      DA.add(sorte);
       if (art === 'terrasse') garten = garten || w;
-      else if (q.art !== 'neben') haustuer = haustuer || w;
+      else if (sorte !== 'neben') haustuer = haustuer || w;
     }
     // ---------------- the other doors and gates (none into a courtyard) ----------------
     if (o.hof) {
@@ -288,19 +314,21 @@ export const WANDPLAN = (() => {
       // (a row of garages has its gates on a long side, a single one at an end)
       const lang = max(...W.map(w => w.l)),
         reihe = lang > 9 && min(...W.filter(w => w.l > 2).map(w => w.l)) < 7.8,
-        w = !DA.has('tor') && waehle(2.3, 2.0, eg, w => (reihe ? 1.2 : 3) * dot(w.n, A.strasse || [0, 1]) + (reihe ? 6 * (w.l > lang * 0.7) : -w.l * 0.12)); // prettier-ignore
+        da = W.find(w => w.L.some(q => q.art === 'tor')),
+        w = da || waehle(2.3, 2.0, eg, w => (reihe ? 1.2 : 3) * dot(w.n, A.strasse || [0, 1]) + (reihe ? 6 * (w.l > lang * 0.7) : -w.l * 0.12)); // prettier-ignore
       if (w) {
-        const n = w.l > 8.6 ? floor((w.l - 0.4) / 2.85) : w.l > 5.5 ? 2 : 1,
+        const n = da ? w.L.length : w.l > 8.6 ? floor((w.l - 0.4) / 2.85) : w.l > 5.5 ? 2 : 1,
           b = n > 1 ? 2.4 : min(2.5, w.l - 0.5),
           h = min(2.12, w.oben(w.l / 2) - eg - 0.12);
-        for (const m of Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * 2.84))
-          setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + h }, 0.12);
-        haustuer = w;
+        if (!DA.has('tor'))
+          for (const m of Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * 2.84))
+            setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + h }, 0.12);
+        haustuer = haustuer || w;
         const s = W.filter(q => q !== w && q.l > 1.6).sort((p, q) => abs(dot(p.n, w.n)) - abs(dot(q.n, w.n)) || q.l - p.l)[R[1] < 0.5 ? 0 : 1]; // prettier-ignore
-        if (s && s.l > 3 && n < 3) setze(s, { art: 'bretter', t0: s.l * 0.72 - 0.42, t1: s.l * 0.72 + 0.42, z0: eg, z1: eg + min(1.98, s.tiefst - eg - 0.12), farbe: L.tor }); // prettier-ignore
+        if (s && s.l > 3 && n < 3 && !DA.has('bretter')) setze(s, { art: 'bretter', t0: s.l * 0.72 - 0.42, t1: s.l * 0.72 + 0.42, z0: eg, z1: eg + min(1.98, s.tiefst - eg - 0.12), farbe: L.tor }); // prettier-ignore
       }
     } else if (L.art === 'schuppen' || L.art === 'technik') {
-      const w = waehle(0.85, 1.7, eg, w => 2 * dot(w.n, A.garten) + 0.3 * w.l + (w.tiefst > eg + 1.9 ? 0.4 : 0));
+      const w = !DA.has('bretter') && waehle(0.85, 1.7, eg, w => 2 * dot(w.n, A.garten) + 0.3 * w.l + (w.tiefst > eg + 1.9 ? 0.4 : 0)); // prettier-ignore
       if (w) {
         const m = w.l > 2.5 ? w.l * 0.32 : w.l / 2,
           h = min(1.92, w.oben(m) - eg - 0.14);
@@ -312,9 +340,9 @@ export const WANDPLAN = (() => {
       if (w) {
         const b = min(3.6, max(2.6, w.l * 0.3)),
           m = w.l * (w.l > 9 ? 0.4 : 0.5);
-        setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + min(3.5, w.oben(m) - eg - 0.35) });
-        setze(w, { art: 'bretter', t0: w.l * 0.78 - 0.5, t1: w.l * 0.78 + 0.5, z0: eg, z1: eg + 2.0 });
-        haustuer = w;
+        if (!DA.has('tor')) setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + min(3.5, w.oben(m) - eg - 0.35) }); // prettier-ignore
+        if (!DA.has('bretter')) setze(w, { art: 'bretter', t0: w.l * 0.78 - 0.5, t1: w.l * 0.78 + 0.5, z0: eg, z1: eg + 2.0 }); // prettier-ignore
+        haustuer = haustuer || w;
       }
       for (const w of W)
         if (w.hoch > traufe + 2.4) setze(w, { art: 'luke', t0: w.l / 2 - 0.55, t1: w.l / 2 + 0.55, z0: traufe + 0.45, z1: traufe + 1.75 }); // prettier-ignore
@@ -324,15 +352,15 @@ export const WANDPLAN = (() => {
         const n = max(1, min(4, floor(w.l / 7.5))),
           h = min(3.6, w.tiefst - eg - 0.5),
           b = min(3.4, w.l * 0.4);
-        for (let k = 0; k < n; k++) {
+        for (let k = 0; k < n && !DA.has('tor'); k++) {
           const m = (w.l * (k + 0.62)) / (n + 0.25);
           setze(w, { art: 'tor', t0: m - b / 2, t1: m + b / 2, z0: eg, z1: eg + h });
         }
-        setze(w, { art: 'tuer', t0: 0.7, t1: 1.7, z0: eg, z1: eg + 2.1, dach: true });
-        haustuer = w;
+        if (!DA.has('tuer')) setze(w, { art: 'tuer', t0: 0.7, t1: 1.7, z0: eg, z1: eg + 2.1, dach: true });
+        haustuer = haustuer || w;
       }
     } else if (L.art === 'kirche') {
-      const w = waehle(1.8, 2.6, eg, w => 2 * (w.hoch - w.tiefst > 1.5) - dot(w.n, [1, 0]) - 0.03 * w.l);
+      const w = !DA.has('tuer') && waehle(1.8, 2.6, eg, w => 2 * (w.hoch - w.tiefst > 1.5) - dot(w.n, [1, 0]) - 0.03 * w.l); // prettier-ignore
       if (w) haustuer = setze(w, { art: 'tuer', t0: w.l / 2 - 0.95, t1: w.l / 2 + 0.95, z0: eg, z1: eg + 2.8 }) && w;
     } else if (wohnen) {
       // how a garden path meets a wall: metres it runs in front of it, and where; an end near the wall counts like three metres
@@ -369,7 +397,7 @@ export const WANDPLAN = (() => {
         let m = X.length ? X[floor(X.length / 2)] : w.l / 2;
         if (X.length > 2 && R[2] < 0.5) m = X[R[3] < 0.5 ? 1 : X.length - 2];
         if (q[0] > 1 && X.length) m = X.reduce((s, x) => (abs(x - q[1]) < abs(s - q[1]) ? x : s), X[0]);
-        const s = L.alter === 'neu' && L.art === 'wohnhaus' && R[4] < 0.5 && w.l > 5 ? 0.42 : 0,
+        const s = scheibe(w),
           y = stock(w);
         const T = { art: 'tuer', t0: m - b / 2 - s / 2, t1: m + b / 2 + s / 2, z0: y, z1: y + h, seitenlicht: s, dach: w.oben(m) > y + h + 0.75 && R[5] < 0.72 }; // prettier-ignore
         if (setze(w, T)) haustuer = w;
@@ -396,7 +424,7 @@ export const WANDPLAN = (() => {
           let m = X.length ? X[floor((X.length - 1) / 2)] : gw.l / 2;
           for (const p of A.terrassen) if (fuss(gw, p)[1] < 5) m = fuss(gw, p)[0];
           m = X.reduce((s, x) => (abs(x - m) < abs(s - m) ? x : s), X.length ? X[0] : m);
-          const breit = L.alter === 'neu' ? (gw.l > 6.5 ? 2.3 : 1.75) : 1.35;
+          const breit = fenstertuer(gw);
           if (
             setze(gw, {
               art: 'terrasse',

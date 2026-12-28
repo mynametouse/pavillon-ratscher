@@ -12,7 +12,7 @@ port = sys.argv[1]
 NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
 OUT = lib.out('natur_ideen')
 ck = lib.Checks('natur_ideen')
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'dachlawine', 'strauch-heute'}
 PFL_MIT = {'frost', 'boden', 'schutz'}
 T0 = time.time()
 HELP = r"""window.NI = {

@@ -409,7 +409,15 @@ export const GBAU = (() => {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
           const g = GPMODEL.sizeAt(e.p, 999, e.seed);
-          plants.push({ x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
+          plants.push({
+            id: e.p.id,
+            x: e.x,
+            y: e.y,
+            r: g.w / 2,
+            tree: GPMODEL.isTree(e.p),
+            name: e.p.name,
+            ertrag: (e.p.funktionen || []).includes('ertrag'),
+          });
         }
     } catch (e) {}
     return plants;
@@ -545,6 +553,16 @@ export const GBAU = (() => {
         });
     }
   }
+  // planer-pruefer: and when a plant was set, moved or taken away (a yew beside the sandpit, a tree beside a footing); together with the change of a building it is one look
+  KERN.on('gplan:geaendert', () => {
+    if (!ST.items.length) return;
+    clearTimeout(checkT);
+    checkT = setTimeout(() => {
+      recheck();
+      if (U.on) render();
+      redraw();
+    }, 120);
+  });
   // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
   KERN.on('phase', () => {
     if (!ST.items.length) return;
@@ -1888,7 +1906,7 @@ export const GBAU = (() => {
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
-    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details></li>`; // (echt-bauen: gb_platz.js)
+    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details>${GBREGELN.mehr(w)}</li>`; // (echt-bauen: gb_platz.js)
   function render(keepInput) {
     if (!U.el) return;
     const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');

@@ -14,7 +14,8 @@ export const ENTWHANG = (() => {
   const F = GBFORM,
     r2 = v => Math.round(v * 100) / 100,
     MERK = 0.1, // a difference one does not see
-    RAND = 0.3; // between a level area and the border
+    RAND = 0.3, // between a level area and the border
+    EINFUSS = 0.25; // half as wide as what stands on one foot
   // soft things lie on the ground as it is, lines follow it, a string of lights hangs between its posts
   const WEICH =
     /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette)/;
@@ -342,7 +343,8 @@ export const ENTWHANG = (() => {
         for (const v of einzeln)
           if (!G.includes(v) && !fertig.has(v) && v.it.st === u.it.st && GBNATUR.nahe(v.P, G[i].P, 0.9)) G.push(v);
       G.forEach(v => fertig.add(v));
-      if (flaechen.some(Q => innen(u.P, Q))) continue;
+      // (a lantern on its hook, a post: it is pushed into the slope as it is)
+      if (G.every(v => v.gross <= EINFUSS) || flaechen.some(Q => innen(u.P, Q))) continue;
       const drauf = G.map(v => v.P);
       dazu(G.length > 1 ? huelle(drauf.flat()) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25, undefined, drauf); // prettier-ignore
     }

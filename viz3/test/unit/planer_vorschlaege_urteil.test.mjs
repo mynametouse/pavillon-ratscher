@@ -11,25 +11,22 @@ import {
   grundstueck,
   hol,
   ideenOrt,
+  motor,
   urteil,
 } from './planer_entwuerfe_hilfe.mjs';
-const { ENTWURF } = await hol('entwurf/entwurf.js'),
-  { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
+// (the lines of a garden → the template of the library that is known by them)
+const { ENTWURF, ENTVORLAGEN, ENTWMOTOR, entwurf, vorlage } = await motor(),
   { ENTDINGE } = await hol('entwurf/entwurf_dinge.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
   { GBLAST } = await hol('gbau/gb_last.js'),
   { GBLASTHILF } = await hol('gbau/gb_last_hilf.js');
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p));
-// the lines of a garden → the template of the library that is known by them (entwurf/entwurf_vorlagen.js)
-const VORLAGE = { klar: 'modern', ernte: 'selbstversorger', wild: 'waldgarten', fluss: 'naturgarten', achse: 'bauerngarten', kreise: 'abendgarten', diagonal: 'tafelgarten' }, // prettier-ignore
-  vorlage = form => ENTVORLAGEN.mitForm(ENTVORLAGEN.finde(VORLAGE[form]), form),
-  entwurf = (site, form, antworten = {}, o = {}) => ENTWURF.zeichne(ENTWURF.lies(site, {}), vorlage(form), antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 2, ...o }); // prettier-ignore
 function garten(site, form) {
   const D = entwurf(site, form);
   return D && ENTWMOTOR.idee(D, site);
 }
-// (what the law allows is no objection, even when the adviser says so; beds as low as these get sun on both sides whichever way they lie, and a narrow strip leaves no choice)
-const ERLAUBT = new Set(['hecke-grenze', 'grenze-ok', 'beet-sonne']),
+// (what the law allows is no objection, even when the adviser says so; beds as low as these get sun on both sides whichever way they lie, and a narrow strip leaves no choice;
+// who wishes for water and for something to play with gets both, and is told what makes a pond safe)
+const ERLAUBT = new Set(['hecke-grenze', 'grenze-ok', 'beet-sonne', 'wasser-kinder']),
   einwaende = (I, site) => [
     ...GBIDEEN.pruefe(I, site, ENTWLAGE.recht(DB, site.land), {}).filter(w => !w.ok && !ERLAUBT.has(w.k)).map(w => w.text), // prettier-ignore
     ...urteil(I, site).fehler.filter(q => q.art !== 'berater').map(q => q.text), // prettier-ignore

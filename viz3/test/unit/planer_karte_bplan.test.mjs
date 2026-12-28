@@ -1,5 +1,5 @@
 // Which development plans hold for a property (viz3/src/grund/karte/bplan.js), and what the adviser says to that (grund/welt/schutz_rein.js). No network: made-up answers in the form of
-// the two services (Berlin, Mecklenburg-Western Pomerania), looked at on 28 December 2026.
+// the two services that answer everywhere (Berlin, Mecklenburg-Western Pomerania), and of the three that answer only at somebody's home (what they sent there on 28 December 2026).
 //   node --test viz3/test/unit/planer_karte_bplan.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -145,11 +145,130 @@ test('the packet carries them with their source, a second answer replaces the fi
   assert.equal(BPLAN.trageEin(P, { ...b, plaene: [] }).quellen.length, 2);
 });
 
-test('what a file or a link brings is looked at first: no markup, no address but the offices’', () => {
-  const boes = [null, 7, { art: '<b>', nr: '<img src=x>4', name: 'a'.repeat(300), jahr: '1e9', anteil: 'x', plan: 'https://example.org/plan.pdf', seite: 'javascript:alert(1)' }, { nr: '4', plan: 'https://www.berlin.de.example.org/x', gruende: 'http://www.berlin.de/x', seite: LINK }]; // prettier-ignore
+// ---------------- the three that answer only at home ----------------
+const FLORA = { lat: 50.9595, lon: 6.971, bundesland: 'NW' }, // (a public garden in Cologne)
+  WALL = { lat: 53.5607, lon: 9.9826, bundesland: 'HH' }, // (Planten un Blomen)
+  LUST = { lat: 52.4009, lon: 13.0591, bundesland: 'BB' }, // (Lustgarten Potsdam)
+  STADT = 'https://geoweb1.stadt-muster.de/bplan/DE_05913000_Ap_103.html',
+  AP103 = { 'levelOfSpatialPlan.code': 'local', officialTitle: 'Ap 103', 'planTypeName.code': 1000, 'planTypeName.title': 'Bebauungsplan', 'processStepGeneral.code': 4000, 'processStepGeneral.title': 'rechtsverbindlich oder in Kraft (In Kraft getreten)', validFrom: '1965-10-29', officialDocument: STADT, texturl: STADT, legendeurl: STADT, sonsturl: STADT, kommune: 'Musterstadt', gkz: '05913000', nr: 'Ap_103', 'planart.code': '10001', 'planart.title': 'Qualifizierter Bebauungsplan' }; // prettier-ignore
+async function nw(L, o = {}) {
+  const gefragt = [],
+    holen = async url => {
+      gefragt.push(url);
+      return new Response(JSON.stringify({ type: 'FeatureCollection', numberMatched: L.length, features: L.map(({ ring = WEIT, ...properties }) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[...ring, ring[0]].map(p => GRUNDGEO.grad(FLORA, ...p))]] }, properties })) })); // prettier-ignore
+    },
+    b = await BPLAN.fuer({ ort: FLORA, grenze: GARTEN }, { holen, ...o });
+  return Object.assign(b.plaene, { gefragt });
+}
+
+test('North Rhine-Westphalia: pages of GeoJSON in degrees, the plan lies with the town', async () => {
+  const L = await nw([AP103]);
+  assert.deepEqual([...L], [{ art: 'voll', nr: 'Ap 103', jahr: 1965, anteil: 1, plan: STADT }]);
+  assert.equal(L.gefragt.length, 1);
+  const u = new URL(L.gefragt[0]),
+    K = u.searchParams.get('bbox').split(',').map(Number),
+    [w, s] = GRUNDGEO.grad(FLORA, -20, -20),
+    [o, n] = GRUNDGEO.grad(FLORA, 20, 20);
+  assert.equal(u.origin + u.pathname, 'https://ogc-api.nrw.de/inspire-lu-bplan/v1/collections/spatialplan/items');
+  assert.equal(u.searchParams.get('f'), 'json');
+  K.forEach((v, i) => nah(v, [w, s, o, n][i], 3e-6));
+  // where it covers but a part, that part stands at its place
+  const [p] = await nw([{ ...AP103, ring: RECHTECK(-300, 5, 300, 300) }]);
+  nah(p.anteil, 0.375, 0.02);
+  nah(Math.min(...p.flaechen[0].umriss.map(q => q[1])), 5, 0.3);
+  assert.equal(new Set(p.flaechen[0].umriss.map(String)).size, p.flaechen[0].umriss.length);
+  // (its text on a page of its own: said, too)
+  const text = STADT.replace('.html', '_Text.pdf');
+  assert.equal((await nw([{ ...AP103, texturl: text }]))[0].text, text);
+});
+
+test('… its number and its name, as the towns write them', async () => {
+  const eins = async (nr, officialTitle) => {
+    const [p] = await nw([{ ...AP103, nr, officialTitle }]);
+    return [p.nr, p.name];
+  };
+  assert.deepEqual(await eins('67450/02', 'Bebauungsplan Nr. 67450/02 - Musterstraße in Altstadt/Süd'), ['67450/02', 'Musterstraße in Altstadt/Süd']); // prettier-ignore
+  assert.deepEqual(await eins('67450/02', 'Musterstraße'), ['67450/02', 'Musterstraße']);
+  assert.deepEqual(await eins('12', 'B-Plan 12'), ['12', undefined]);
+  assert.deepEqual(await eins('12', 'Vorhabenbezogener Bebauungsplan Nr. 12 „Am Wald“'), ['12', 'Am Wald']);
+  assert.deepEqual(await eins('1', '12 Am Wald'), ['1', '12 Am Wald']);
+  assert.deepEqual(await eins('0', 'Am Wald'), ['', 'Am Wald']);
+  assert.deepEqual(await eins(null, null), ['', undefined]);
+});
+
+test('… its kind and how far it is, as numbers', async () => {
+  const L = [['10000', 'einfach'], ['3000', 'vorhaben'], ['40001', 'innen'], ['5000', 'aussen'], ['7000', 'vorschrift'], ['1000', ''], ['9999', '']]; // prettier-ignore
+  for (const [code, art] of L) assert.equal((await nw([{ ...AP103, 'planart.code': code }]))[0].art, art, code);
+  const M = [['1', 4000], ['2', 2000], ['3', 5000], ['4', 50000], ['5', 4500]].map(([nr, code]) => ({ ...AP103, nr, officialTitle: nr, 'processStepGeneral.code': code })); // prettier-ignore
+  assert.deepEqual(
+    (await nw(M)).map(p => p.nr + (p.neu ? ' neu' : '')),
+    ['1', '5', '2 neu']
+  );
+});
+
+test('Brandenburg: the day the German way round, number and name in one field, no link', async () => {
+  const eins = async o => (await BPLAN.fuer({ ort: LUST, grenze: GARTEN }, dienst(LUST, { bp_rechtswirksam_flaechen: [{ bp_bez: 'Nr. 1 "Neuer Markt/Plantage"', gemname: 'Musterstadt', otname: 'Musterdorf', bp_dat_bek: '30.12.2021', bp_t_part: 'Bebauungsplan', bp_t_ent_g: 'Rechtswirksam', ...o }] }))).plaene[0]; // prettier-ignore
+  assert.deepEqual(await eins({}), { art: '', nr: '1', name: 'Neuer Markt/Plantage', jahr: 2021, anteil: 1 });
+  const name = async bp_bez => {
+    const p = await eins({ bp_bez });
+    return [p.nr, p.name];
+  };
+  assert.deepEqual(await name('Nr. 12 "Am Wald", 1. Änderung'), ['12', 'Am Wald, 1. Änderung']);
+  assert.deepEqual(await name('Bebauungsplan Nr. 5'), ['5', undefined]);
+  assert.deepEqual(await name('05/98 Wohngebiet Muster'), ['05/98', 'Wohngebiet Muster']);
+  assert.deepEqual(await name('W 12 "Siedlung"'), ['W 12', 'Siedlung']);
+  assert.deepEqual(await name('"Wohnpark Süd"'), ['', 'Wohnpark Süd']);
+  assert.deepEqual(await name('Am Wald'), ['', 'Am Wald']);
+  assert.deepEqual(await name('1. Änderung Am Wald'), ['', '1. Änderung Am Wald']);
+  assert.equal((await eins({ bp_t_part: 'Vorhabenbezogener Bebauungsplan' })).art, 'vorhaben');
+  assert.equal(await eins({ bp_t_ent_g: 'Außer Kraft' }), undefined);
+});
+
+test('Hamburg: nothing but GML, old plans under their own name', async () => {
+  const utm = R => [...R, R[0]].map(p => GRUNDGEO.utm(...GRUNDGEO.grad(WALL, ...p), 32).map(v => v.toFixed(3)).join(' ')).join(' '), // prettier-ignore
+    ding = ({ ring = WEIT, loch, ...f }) => `<wfs:member><app:hh_hh_festgestellt xmlns:app="http://www.deegree.org/app" gml:id="X_1">${Object.entries(f).map(([k, v]) => `<app:${k}>${v}</app:${k}>`).join('')}<app:geom><!--Inlined geometry 'X_1_APP_GEOM'--><gml:MultiSurface gml:id="G" srsName="urn:ogc:def:crs:EPSG::25832"><gml:surfaceMember><gml:Polygon gml:id="P"><gml:exterior><gml:LinearRing><gml:posList>${utm(ring)}</gml:posList></gml:LinearRing></gml:exterior>${loch ? `<gml:interior><gml:LinearRing><gml:posList>${utm(loch)}</gml:posList></gml:LinearRing></gml:interior>` : ''}</gml:Polygon></gml:surfaceMember></gml:MultiSurface></app:geom></app:hh_hh_festgestellt></wfs:member>`, // prettier-ignore
+    PDF = 'https://www.daten-hamburg.de/infrastruktur_bauen_wohnen/bebauungsplaene/pdfs/bplan/Muster20.pdf',
+    M20 = { geltendes_planrecht: 'Muster20', planrecht: PDF, begruendung: PDF.replace('bplan/', 'bplan_begr/'), feststellungsdatum: '2024-10-15' }, // prettier-ignore
+    gefragt = [],
+    hh = async (L, antwort) => BPLAN.fuer({ ort: WALL, grenze: GARTEN }, { holen: async url => (gefragt.push(url), new Response(antwort || `<?xml version='1.0' encoding='UTF-8'?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" numberMatched="unknown" numberReturned="0">${L.map(ding).join('')}</wfs:FeatureCollection>`)) }); // prettier-ignore
+  assert.deepEqual((await hh([M20])).plaene, [{ art: '', nr: 'Muster20', jahr: 2024, anteil: 1, plan: PDF, gruende: M20.begruendung }]); // prettier-ignore
+  const p = new URL(gefragt[0]).searchParams;
+  assert.deepEqual([p.get('TYPENAMES'), p.get('OUTPUTFORMAT')], ['app:hh_hh_festgestellt', null]);
+  assert.match(p.get('BBOX'), /^\d+,\d+,\d+,\d+,urn:ogc:def:crs:EPSG::25832$/);
+  assert.deepEqual((await hh([{ ...M20, loch: RECHTECK(-60, -60, 60, 60) }])).plaene, []);
+  // plans from before 1960 hold on as development plans; most of them order only a part
+  const alt = (await hh([{ ...M20, geltendes_planrecht: 'Baustufenplan Muster &amp; Dorf', feststellungsdatum: '1955-01-14' }])).plaene[0]; // prettier-ignore
+  assert.deepEqual([alt.art, alt.nr], ['einfach', 'Baustufenplan Muster & Dorf']);
+  assert.equal(BPLAN.zeile({ plaene: [alt] }).plaene[0].wort, 'Baustufenplan Muster & Dorf, gilt seit 1955');
+  assert.equal(await hh([], '<ows:ExceptionReport><ows:Exception/></ows:ExceptionReport>'), null);
+});
+
+test('a link that leads to no office we know says where it leads: a town keeps its plans where it likes', () => {
+  const links = o => BPLAN.zeile({ plaene: [{ art: 'voll', nr: '1', anteil: 1, ...o }] }).plaene[0].links;
+  assert.deepEqual(links({ plan: STADT }), [{ wort: 'Plan ansehen', link: STADT, wo: 'stadt-muster.de' }]);
+  // (once for two that lead to the same)
+  assert.deepEqual(links({ plan: STADT, text: STADT + '?t' }).map(l => [l.wort, l.wo]), [['Plan ansehen', 'stadt-muster.de'], ['Text zum Plan', undefined]]); // prettier-ignore
+  assert.deepEqual(links({ plan: BLATT }), [{ wort: 'Plan ansehen', link: BLATT }]);
+  // (what only looks like an office is named by what it is; many a small town has no certificate)
+  assert.equal(links({ plan: 'https://www.berlin.de.example.org/x' })[0].wo, 'example.org');
+  assert.equal(links({ plan: 'http://www.muster-am-see.de/x.pdf' })[0].wo, 'muster-am-see.de');
+  for (const s of ['javascript:alert(1)', 'data:text/html,x', 'https://a:b@stadt-muster.de/', 'https://192.168.1.1/x', 'https://localhost/x', 'ftp://stadt-muster.de/x', 'https://stadt-muster.de/' + 'x'.repeat(500)]) assert.deepEqual(links({ plan: s }), [], s); // prettier-ignore
+});
+
+test('whose list it is stands there as they want it', () => {
+  assert.deepEqual(['NW', 'HH', 'BB'].map(l => [BPLAN.quelle(l).von, BPLAN.quelle(l).lizenz]), [['Land NRW', 'dl-de/by-2-0'], ['Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen', 'dl-de/by-2-0'], ['GL Berlin-Brandenburg', 'dl-de/by-2-0']]); // prettier-ignore
+  for (const l of ['NW', 'HH', 'BB']) assert.match(BPLAN.quelle(l).link, /^https:\/\//);
+  // (North Rhine-Westphalia wants the day beside its name; in the packet it has a field of its own)
+  assert.deepEqual([BPLAN.quelle('NW', '2026-12-08').von, BPLAN.quelle('HH', '2026-12-08').von.slice(-6)], ['Land NRW, 8.12.2026', 'Wohnen']); // prettier-ignore
+  const [q] = BPLAN.trageEin({ ort: FLORA }, { stand: '2026-12-08', plaene: [] }).quellen;
+  assert.deepEqual([q.von, q.stand, Object.keys(q).length], ['Land NRW', '2026-12-08', 5]);
+});
+
+test('what a file or a link brings is looked at first: no markup, no address but one that is named', () => {
+  const boes = [null, 7, { art: '<b>', nr: '<img src=x>4', name: 'a'.repeat(300), jahr: '1e9', anteil: 'x', plan: 'https://example.org/plan.pdf', seite: 'javascript:alert(1)' }, { nr: '4', plan: 'https://x@www.berlin.de/x', gruende: '//www.berlin.de/x', seite: LINK }]; // prettier-ignore
   const L = BPLAN.lies({ plaene: boes });
   assert.equal(L.length, 2);
-  assert.deepEqual([L[0].art, L[0].nr, L[0].jahr, L[0].anteil, L[0].plan, L[0].seite], ['', 'img src=x4', 0, 1, '', '']); // prettier-ignore
+  assert.deepEqual([L[0].art, L[0].nr, L[0].jahr, L[0].anteil, L[0].plan, L[0].seite], ['', 'img src=x4', 0, 1, 'https://example.org/plan.pdf', '']); // prettier-ignore
   assert.ok(L[0].name.length <= 91);
   assert.deepEqual([L[1].plan, L[1].gruende, L[1].seite], ['', '', LINK]);
   assert.equal(L[1].flaechen, null);
@@ -227,6 +346,10 @@ test('the adviser says it once, as soon as something is planned that such a plan
   assert.deepEqual([L[0].id, L[0].lvl, L[0].k], [null, 'hint', 'bplan']);
   assert.match(L[0].text, /gilt: Bebauungsplan IX-45\. Sieh/);
   assert.match(L[0].grund, /§ 9 Baugesetzbuch/);
+  // … and leads there, if the state knows where it lies
+  assert.deepEqual(L[0].link, { wort: 'Plan ansehen', url: BLATT });
+  assert.deepEqual(rat([steht('laube')], { plaene: [{ ...b.plaene[0], plan: STADT }] })[0].link, { wort: 'Plan ansehen', url: STADT, wo: 'stadt-muster.de' }); // prettier-ignore
+  assert.ok(!('link' in rat([steht('laube')], { plaene: [{ ...b.plaene[0], plan: '' }] })[0]));
   // where it covers but a part: only for what stands in it
   const halb = { plaene: [{ ...b.plaene[0], anteil: 0.5, flaechen: [{ umriss: RECHTECK(-20, 5, 20, 20) }] }] };
   assert.deepEqual(rat([steht('laube', 0, -9), steht('hochbeet', 0, 9)], halb), []);

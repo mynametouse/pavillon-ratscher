@@ -22,6 +22,7 @@ import { GGFAM } from './gg_familie.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js'; // v27-menue
@@ -287,6 +288,7 @@ import { GGFINGER } from './gg_finger.js';
           ex = [];
         if ((p.funktionen || []).includes('ertrag')) ex.push('essbar');
         if ((p.funktionen || []).includes('stickstoff')) ex.push('Stickstoff');
+        if (GPGIFT.wort(p)) ex.push(GPGIFT.wort(p)); // planer-pruefer
         out.push({
           id: p.id,
           art: 'pflanze',
@@ -298,7 +300,7 @@ import { GGFINGER } from './gg_finger.js';
             ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
             : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
-          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
+          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer], GPGIFT.such(p)].join(' '),
         });
       }
     // (v27-insel: the plant islands among the corners are what the guilds were, with beds, a way and a seat – one card per kind of thing)
@@ -783,6 +785,8 @@ import { GGFINGER } from './gg_finger.js';
   };
   const leer = () => !GBAU.state.items.length && !(GPLAN.state.items || []).length && !GG.armiert;
   const start = t => `<p class="gg-note gg-start"><span>${t}</span></p>`;
+  // V56: a shelf that has something to say about its cards (wort) says it right above them, in one quiet line without a box: its pictures begin high up
+  const leise = w => (w.length ? `<p class="gg-leise gg-wort" role="status">${w.map(t => `<span>${t}</span>`).join(' ')}</p>` : ''); // prettier-ignore
   // → { html, art: 'kacheln' (all groups as tiles) | 'eine' (one group open) | '' (one under the other), n: groups }
   function body(F) {
     const G = gruppen(F),
@@ -799,15 +803,12 @@ import { GGFINGER } from './gg_finger.js';
         if (id !== F.regal && eine.karten.filter(e => e.regal.id === id).length * 2 > eine.karten.length)
           h += kopfVon(regal(id));
     // (the corners say so themselves: gg/gg_szenen.js kopf)
-    if (leer() && F.id !== 'heute' && F.id !== 'ecken' && (!kachel || eine))
+    const Rg = regal(F.regal);
+    if (Rg && Rg.wort)
+      h += leise([leer() ? (GGFINGER.an() ? 'Karte antippen – schon steht der Garten.' : 'Karte anklicken – schon steht der Garten.') : '', Rg.wort()].filter(Boolean)); // prettier-ignore
+    else if (leer() && F.id !== 'heute' && F.id !== 'ecken' && (!kachel || eine))
       h += start(
-        GGFINGER.an()
-          ? F.id === 'gaerten'
-            ? 'Karte antippen – schon steht der Garten.'
-            : 'Karte antippen, dann in den Garten tippen.'
-          : F.id === 'gaerten'
-            ? 'Karte anklicken – schon steht der Garten.'
-            : 'Karte anklicken, dann in den Garten setzen.'
+        GGFINGER.an() ? 'Karte antippen, dann in den Garten tippen.' : 'Karte anklicken, dann in den Garten setzen.'
       );
     if (!G.length && !h) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
     let nr = 0;

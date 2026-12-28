@@ -15,6 +15,7 @@ export const ALLESSEITE = (() => {
       finden: '<circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/>',
       karten:
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
+      bplan: '<path d="M3 2.4h7l3 3v8.2H3zM10 2.4v3h3"/><path d="M5.3 8h5.4v3.2H5.3z" stroke-dasharray="1.5 1.1"/>',
       gemessen: '<path d="M8 13.8V8.6M4.9 8.9a2.9 2.9 0 0 1-.5-5 3.7 3.7 0 0 1 7.2 0 2.9 2.9 0 0 1-.5 5zM2 13.8h12M13.8 3v7.4M12.8 3h2M12.8 10.4h2"/>', // prettier-ignore
       ratscher: HAUS,
       haus: '<path d="M2 7.6 8 3l6 4.6M3.7 6.6v6.9h8.6V6.6"/><path d="M6 10.8h4M6 8.6h4"/>',
@@ -31,9 +32,13 @@ export const ALLESSEITE = (() => {
         '<path d="M8 14V7.6M8 8.6C4.6 8.6 3 6.6 3 3.4c3.3 0 5 1.9 5 5.2zM8 10.6c2.9 0 4.6-1.5 4.8-4.4-3-.1-4.8 1.4-4.8 4.4z"/>',
       moebel: '<path d="M4 2.6v11M4 8.4h7.6v5.2M4 5.4h1.2M11.8 2.4v1.4M9.7 4.8h4.2l-.8 1.9h-2.6z"/>',
       familie: '<path d="M2.4 13.6 4.6 3h6.8l2.2 10.6M6.2 3v6.8M9.8 3v6.8M5.5 9.8h5"/>',
+      kindersicher:
+        '<path d="M8 2.2 13 4v4.1c0 3-2.1 4.9-5 5.8-2.9-.9-5-2.8-5-5.8V4z"/><path d="M5.7 8.1 7.4 9.8l3-3.3"/>',
       suchen: '<rect x="1.8" y="4.4" width="12.4" height="7.2" rx="1.7"/><path d="M4.6 6.6v2.8M6.9 8h4.5"/>',
       abend: '<path d="M13.2 9.7A5.5 5.5 0 1 1 6.3 2.8a4.4 4.4 0 0 0 6.9 6.9z"/>',
       geniessen: '<path d="M2 4v9M14 4v9M2 6c2 5 10 5 12 0"/>',
+      gaeste:
+        '<circle cx="5.7" cy="5" r="2.1"/><path d="M1.9 13.3c0-2.7 1.5-4.3 3.8-4.3s3.8 1.6 3.8 4.3M9.8 3.2a2 2 0 1 1 .5 3.8M11.2 9.2c1.8.3 2.9 1.8 2.9 4.1"/>',
       zeitraffer:
         '<path d="M8 14V6.4M8 9.4C5.4 9.4 4 8 4 5.4c2.6 0 4 1.4 4 4zM8 7.6c2.2 0 3.6-1.2 3.6-3.6C9.2 4 8 5.4 8 7.6zM3 14h10"/>',
       vergleichen:

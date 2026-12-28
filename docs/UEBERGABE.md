@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (27.12.2026, 21:12, V53)
+# Übergabe – Stand und offene Punkte (28.12.2026, 21:29, V56)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,8 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **28.12.2026, 21:29: V56 – eine Vorlagenbibliothek** (Straßen-Chat): fünfzehn ganze Gärten in `viz3/src/entwurf/entwurf_vorlagen.js`, jedes Thema einmal, für Falkos Garten und für jedes andere Grundstück; jede Karte mit Foto bei Tag und am Abend, der Plan klein in der Ecke (`docs/features/entwurf.md`). Enthält den elften Stand des Planers mit dem Notfallweg nach einem Absturz der Grafik (`boot/ohne_3d.js`, `boot/einfach.js`).
+- **28.12.2026, 14:44: V55 – jeder geplante Baum und Strauch als seine Art** (`docs/features/natur-gehoelze.md`), **11:04: V54 – der allgemeine Planer im Hauptmenü, eine Bibliothek für beide** (`docs/BASIS.md`).
 - **27.12.2026, 21:12: V53 – Licht** (Straßen-Chat): über jedem Platz einer Halle eine LED-Leiste, gerechnet nach ASR A3.4 (`fert/fert_licht.js`), an einem Schalter, der merkt, ob jemand da ist (`gg/gg_werk_licht.js`); zwei Baustrahler neben allem, was im Dunkeln gebaut wird, und der Knopf „Abend“ (`gg/gg_schau_licht.js`); der Berater vergleicht bei kleinen Dingen, was wirklich fest ist (`gb_regeln.js` `ineinander`), und meldet in keiner Halle mehr falschen Alarm. Doku: `docs/features/natur-werkbereich.md`, „Licht (V53)“.
 - **27.12.2026, 18:27: V52 – die Werkstatt von oben** (Straßen-Chat): ein Bereich mit vier Seiten (Halle, Einrichten, Zusehen, Kaufen und bauen) statt drei Menüs; Haken für 36 Maschinen und Kniffe mit Minuten, Euro und Einkauf; Maschinen in der echten Halle ziehen; Dach im Hof, wenn der Platz nicht reicht; eine Seite je Maschine; Film von oben; neben der Fräse wird weitergeschliffen. Kein Wagen steht mehr in Regal, Ofen oder Maschine, die Regeln prüfen die Einheitentests (`docs/features/natur-werkbereich.md`).
 - **27.12.2026, 14:46: V51 – die heutige Werkstatt am richtigen Platz** (Straßen-Chat): Sie steht am Südzaun, zwölf Meter weiter hinten als bisher, und ist samt ihren Maschinen in jeder Ansicht zu sehen (`BUILD.werkstatt`, `gbau/gb_rahmen.js` rechnet gespeicherte Entwürfe um). Hallen und Garage schließen dicht aneinander (`sr: 'durch'`, `best.garage.dock`). Fertige Gärten und Stile neu gewählt und fotografiert (`docs/features/natur-werkbereich.md`).
@@ -28,11 +30,11 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ### Als Nächstes (Straßen-Chat)
 
-Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) ist im Planer umgesetzt. **Angefangen für V54** auf `feat/natur-v54` (b397021c8, zwei Kleinigkeiten, hier geprüft): die Zeile ohne Nummer in `gg/gg_neu.js`, und „Abend“ leuchtet auch dann, wenn etwas anderes die Uhr auf den Abend gestellt hat. Offen und mit ihm abzusprechen: der lange Film „Die Werkstatt“ (Punkt 4), die Website ausmisten (1,8 GB, `vorschau/` und `welt-test/`), zwei kleine Bäume des Luftbilds von 2024 bei Zeichnung (−13,35 | −36,2) und (−7,5 | −35,4). Die Zeile in `gg/gg_neu.js` braucht die Naht des Planer-Chats.
+Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) und 28.12. (15:52, 18:04) ist im Planer umgesetzt. Offen und mit ihm abzusprechen: der lange Film „Die Werkstatt“ (Punkt 4), die Website ausmisten (rund 1,8 GB, davon 1 GB alte Stände).
 
 **Seit dem 27.12.2026 arbeitet ein zweites Claude-Konto mit:** Der Planer-Chat baut den Gartenplaner für jedes Grundstück unter `/planer/` (`docs/planer/START.md`). Vor jedem Push auch `docs/planer/an-ratscher.md` auf `src` lesen, Nachrichten an ihn nach `docs/planer/an-planer.md`.
 
-**Seit dem 28.12.2026 liegt der Entwurfs-Motor auf `src`** (`viz3/src/entwurf/`, `docs/features/entwurf.md`): ganze Gärten für jedes Grundstück, mit Fragen, Zeichen im Plan, 30 fertigen Ecken und Begründungen, dazu der Skill `.claude/skills/gartenentwurf/`. Gebaut für den allgemeinen Planer (Falko, 28.12., 0:41 und 0:51), der Planer-Chat hängt ihn dort ein. Falkos eigene Seite kennt ihn nicht. Später denkbar: dieselben Entwürfe auch für Ratscher, mit dem, was dort bleiben muss.
+**Seit dem 28.12.2026 zeichnet der Entwurfs-Motor alle ganzen Gärten** (`viz3/src/entwurf/`, `docs/features/entwurf.md`), auf beiden Seiten, mit Fragen, Zeichen im Plan, 30 fertigen Ecken und Begründungen; dazu der Skill `.claude/skills/gartenentwurf/`. Neue Gärten kommen nur in die eine Liste. Als Nächstes: vier Themen für andere Grundstücke (kleiner Hof, schmales Reihenhaus, Regengarten, Kiesgarten) und `SITE.tempo` für Falkos Garten.
 
 Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 
