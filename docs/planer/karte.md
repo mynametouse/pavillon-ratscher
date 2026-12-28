@@ -377,6 +377,50 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 
 SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. Im Planer sind BE, BB, HH, MV und NW: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
 
+## Andere Länder (in Arbeit, Pause seit dem 29.12.2026)
+
+Ziel (Etappe 5): Ein Garten lässt sich überall planen. Wo es weder Luftbild noch Flurstücke gibt, zeichnet man die Grenze auf einer Karte mit Häusern und Straßen. Deutsches Baurecht, Ämter und Schutzgebiete stehen nur in Deutschland da.
+
+**Fertig**
+- `suche.js`: `SUCHE.finde(text, { nahe, sprache })` findet Orte überall, die in der Nähe des Bildes zuerst (ohne `nahe` die in Deutschland). Treffer und `SUCHE.wo` tragen `land` (`'DE'`, `'ZA'` …), `bundesland` nur in Deutschland.
+- `LAND.deckt([w, s, o, n])` → `'ganz' | 'teils' | null`: Liegt ein Kasten ganz in Deutschland? Zwischen den Umrissen zweier Länder klaffen Spalte bis 300 m, die zählen nicht als Ausland.
+- `weltkarte.js` (`WELTKARTE`): zeichnet die Karte außerhalb Deutschlands selbst, aus den Vektorkacheln von OpenFreeMap, in den Farben von basemap.de. Dazu `namen()` (Orte in der Sprache der Seite, Straßen, Hausnummern) und `lage` für `karte.js`. In Deutschland wird nichts gefragt. **Noch nirgends eingehängt und noch nicht im Browser angesehen**, nur gerechnet geprüft (`planer_karte_welt.test.mjs`).
+
+**Als Nächstes, in dieser Reihenfolge**
+1. `karte.js`: `LUFTBILD.lagen()` um `WELTKARTE.lage` ergänzen (unterste Lage). Einträge von `adressen` dürfen statt `url` ein `mal: () => Promise<Leinwand>` haben; `VON` von 5,4 auf 2; längere Schritte im Maßstab; `hoechstens` je Lage (eigene Bilder wiegen 1 MB). `deckend()` muss wissen, dass eine Kachel am Rand Deutschlands nur teils gefüllt ist (die Grundkarte ist jenseits der Grenze durchsichtig), sonst verschwindet die Weltkarte darunter.
+2. `namen.js`: außerhalb Deutschlands `WELTKARTE.namen`, dunkel auf der Karte, weiß auf einem Foto.
+3. `welt.js` (neu): Dienste je Land als eine Tabelle wie `LUFTBILD.LAND`/`FLUR.LAND`, Kürzel klein (`at`, `ch`, `nl`, `fr`, `be-vlg`), damit sie nie mit den Bundesländern verwechselt werden; grobe Umrisse aus Natural Earth (gemeinfrei, npm `world-atlas`), Ländernamen über `Intl.DisplayNames`, Zeitzone je Land aus `zone.tab` (224 von 247 Ländern haben nur eine; sonst die nächste Ankerstadt).
+4. `grenze.js`: `land: 'DE'` und `zeitzone: 'Europe/Berlin'` in `paket()` durch das echte Land ersetzen; `start.js`: Sätze für Orte ohne Luftbild oder Flurstücke, `ADRESSE` und die deutschen Dienste nur in Deutschland, „vor Ort erfragen“ statt deutscher Zahlen.
+5. Luftbild und Flurstücke für AT, CH, NL, FR, dann die übrigen der Tabelle. Vor jedem Einbau die Lizenz an der Quelle lesen und verlinken.
+6. Südhalbkugel, mit dem Haupt-Thread so abgesprochen (28.12., 22:59 UTC): Innen bleibt der nordische Kalender. Umgerechnet werden nur Sonnenstand (`GPSUN.jdOf`, `DN.jdOf`: echtes Datum = inneres + 183 Tage), Zeitzone (`ort.zeitzone`) und die Schicht mit den Monatsnamen. Gespeicherte und eingetippte Daten bleiben echt (Tagebuch, Fotos, Bauplan). Vorgabewert null, Falkos Garten ändert sich nicht. Wörter mit „Süden“ stehen in `gbau/gb_regeln.js`.
+7. Prüfen: je ein Garten am Mittelmeer und in Übersee, von der Suche bis in 3D.
+
+### Dienste, vom Chat-Rechner einmal gefragt (28.12.2026, 23:56 Uhr)
+
+Der Besitzer hat die Adressen am 28.12. freigegeben. „CORS“: Ein Browser darf die Antwort lesen.
+
+| Land | Luftbild | Flurstücke | Lizenz |
+|---|---|---|---|
+| AT | `mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | `kataster.bev.gv.at/tiles/kataster/{z}/{x}/{y}.pbf` (z16, Ebene `gst`: `gnr`, `kg`) | CC BY 4.0, gelesen |
+| CH | `wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg` | Linien `ch.kantone.cadastralwebmap-farbe` als Bild; Fläche je Klick über `api3.geo.admin.ch/rest/services/ech/MapServer/identify` | gelesen; **eine Frage je Klick**, wer Kästen abgrast, wird gesperrt |
+| NL | `service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg` | `api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1/collections/perceel/items?f=json&bbox=` | noch lesen |
+| FR | `data.geopf.fr/tms/1.0.0/ORTHOIMAGERY.ORTHOPHOTOS/{z}/{x}/{y}.jpeg` | WFS `data.geopf.fr/wfs/ows`, `CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle` | Licence Ouverte 2.0, gelesen |
+| BE | Flandern WMTS `omwrgbmrvl`; Wallonie `IMAGERIE/ORTHO_LAST` | Flandern WFS `geo.api.vlaanderen.be/Adpf/wfs` `Adpf:Adpf` (0,5 s; `GRB:ADP` 22 s); Wallonie `PLAN_REGLEMENT/CADMAP_20xx_PARCELLES` | noch lesen |
+| CZ | `ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}` | `ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer/5/query` | noch lesen |
+| SI | WMS `ipi.eprostor.gov.si/wms-si-gurs-dts/wms` `SI.GURS.ZPDZ:DOF025` | WFS `…/wfs-si-gurs-kn/wfs` `SI.GURS.KN:PARCELE` | noch lesen |
+| ES | `tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg` | INSPIRE (GML) `ovc.catastro.meh.es/INSPIRE/wfsCP.aspx` | noch lesen |
+| PT | WMS `cartografia.dgterritorio.gov.pt/wms/ortos2025` `Ortos2025-RGB` | – | noch lesen |
+| GB | – | `www.planning.data.gov.uk/entity.geojson?dataset=title-boundary` | noch lesen |
+| EE | – | WFS `gsavalik.envir.ee/geoserver/kataster/ows` `kataster:ky_kehtiv` | noch lesen |
+| AU | Queensland (exportImage, 6 s), Neusüdwales (Kacheln) | Queensland `LandParcelPropertyFramework/MapServer/4`; Neusüdwales im Hyde Park leer | noch lesen |
+| US, JP, UY | `basemap.nationalmap.gov` bis z16; `cyberjapandata.gsi.go.jp/xyz/seamlessphoto`; Uruguay WMS (18 s) | – | noch lesen |
+
+Nicht zu gebrauchen: HR (Foto) und IT (Flurstücke) ohne CORS, NO verlangt Registernummern; LU, PL, SK und LV brachen die Verbindung ab (nur ein Browser zu Hause wüsste es). Ein Luftbild der ganzen Welt gibt es ohne Konto nicht (Esri verlangt eines).
+
+- **OpenFreeMap:** erst `https://tiles.openfreemap.org/planet` lesen, dort steht die Adresse der Kacheln von heute (bis z14). Frei ohne Schlüssel, aber nichts automatisch einsammeln: Tests antworten mit erfundenen Kacheln (`MVT.schreib`).
+- **Was nie gespeichert wird**, gilt auch hier: Österreichs Einlagezahl (`ez`, `kgez`) darf nur im Speicher verglichen werden (welche Grundstücke gehören zusammen).
+- Overpass, Mapterhorn (Gelände) und Open-Meteo (Klima) antworten schon heute weltweit.
+
 ## Fallen
 
 - **Jede Lage hat ihre eigenen Plätze in der Warteschlange.** Mit gemeinsamen Plätzen blockiert ein Luftbilddienst, der nie antwortet, auch die Grundkarte.

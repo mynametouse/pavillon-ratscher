@@ -2,6 +2,7 @@
 // The states keep the aerial photos, the parcels and the building law, each its own. Their outlines here are coarse (about 150 metres, VG250 of the BKG), so near a
 // border more than one state comes into question: who asks a service there tries them in this order.
 //   LAND.bei(lon, lat, km = 1.5) → ['TH', 'BY']   the state the place lies in first, then those whose border is nearer than km; [] abroad
+//   LAND.deckt([west, south, east, north]) → 'ganz' | 'teils' | null      does the box lie in Germany wholly, partly, not at all?
 //   LAND.NAME['TH'] → 'Thüringen'     LAND.IN['TH'] → 'in Thüringen'     LAND.zone('SN') → 33 (UTM zone of its services)     LAND.vonName('Hessen') → 'HE'     LAND.QUELLE: whose outlines
 import { LAENDER_FORM, LAENDER_EINHEIT } from './laender_form.js';
 export const LAND = (() => {
@@ -96,9 +97,42 @@ export const LAND = (() => {
     const stadt = q => (q[0] === 'BE' || q[0] === 'HB' ? 0 : 1);
     return [...drin.sort((a, b) => stadt(a) - stadt(b)), ...nah.sort((a, b) => a[1] - b[1])].map(q => q[0]);
   }
+  // the corners only one state has: those of the outer border, and the few of two neighbours that are not written alike. Which it is tells a look around it, made only where somebody asks
+  let ecken = null;
+  const SPALT = 0.2; // km: two neighbours' outlines leave slivers between them
+  function aussen([w, s, o, n]) {
+    if (!ecken) {
+      const M = new Map();
+      for (const { code, ringe } of alle())
+        for (const { P } of ringe)
+          for (const p of P) {
+            const k = p[0].toFixed(4) + ',' + p[1].toFixed(4),
+              q = M.get(k);
+            if (!q) M.set(k, { p, code, ist: null });
+            else if (q.code !== code) q.ist = false;
+          }
+      ecken = [...M.values()].filter(q => q.ist !== false);
+    }
+    for (const q of ecken) {
+      const [x, y] = q.p;
+      if (q.ist === false || x < w || x > o || y < s || y > n) continue;
+      if (q.ist === null) {
+        q.ist = false;
+        for (let a = 0; a < 8 && !q.ist; a++) q.ist = !bei(x + 0.006 * Math.sin((a * Math.PI) / 4), y + 0.004 * Math.cos((a * Math.PI) / 4), SPALT).length; // prettier-ignore
+      }
+      if (q.ist) return true;
+    }
+    return false;
+  }
+  function deckt(kasten) {
+    const [w, s, o, n] = kasten,
+      drin = [[w, s], [o, s], [o, n], [w, n], [(w + o) / 2, (s + n) / 2]].filter(p => bei(p[0], p[1], SPALT).length).length; // prettier-ignore
+    if (drin && drin < 5) return 'teils';
+    return aussen(kasten) ? 'teils' : drin ? 'ganz' : null;
+  }
   const zone = code => (['BB', 'BE', 'MV', 'SN'].includes(code) ? 33 : 32);
   const vonName = n => Object.keys(NAME).find(k => NAME[k] === n) || null;
   // (the licence wants the year the data were fetched in: the one of the last run of extra/planer-karte/laender.mjs)
   const QUELLE = { text: 'Landesgrenzen © BKG 2026, dl-de/by-2-0', link: 'https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf' }; // prettier-ignore
-  return { NAME, IN, bei, zone, vonName, alle, QUELLE };
+  return { NAME, IN, bei, deckt, zone, vonName, alle, QUELLE };
 })();
