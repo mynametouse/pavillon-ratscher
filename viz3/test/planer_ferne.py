@@ -46,6 +46,9 @@ def seite(b, tot=False, halt=None, see=False):
     # (the test server's strict policy would hold for the worker as well; the published page has none)
     ctx.route('**/planer/lazy/ferne-*.js', lambda r: r.fulfill(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../dist/planer/lazy', r.request.url.split('/')[-1]), content_type='text/javascript'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); return ctx, pg, G
+# the first picture of the far land has to wait a sixth of a second at the graphics, as it does where the picture before is still being drawn
+BREMSE = """{ const a = WebGL2RenderingContext.prototype.texSubImage2D; let n = 0; WebGL2RenderingContext.prototype.texSubImage2D = function (...q) { const t = performance.now(), d = q[q.length - 1], r = a.apply(this, q);
+  if (d instanceof Uint8Array && d.length >= 1e6 && d.length === q[4] * q[5] * 4 && !n++) while (performance.now() - t < 160); return r; }; }"""
 def garten(pg, name):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')
@@ -63,10 +66,11 @@ def kante(pg):
     d.sort(); return d[len(d) // 2], d[len(d) * 3 // 4]
 with lib.browser() as b:
     if 'echt' in nur:
-        ctx, pg, G = seite(b); s = garten(pg, 'fern'); n = len(G); bild(pg, 'echt', [0, 0, 40, 270, -8])
+        ctx, pg, G = seite(b); pg.add_init_script(BREMSE); s = garten(pg, 'fern'); n = len(G); bild(pg, 'echt', [0, 0, 40, 270, -8])
         ck('the land of a real place stands, out of both services', s['f']['art'] == 'echt' and not s['f']['err'] and not s['k']['err'] and s['q'] == 2, json.dumps(s))
         ck('a wood of trees, a village of houses', s['k']['baeume'] > 1500 and 90 <= s['k']['haeuser'] <= 108, s['k'])
         m = s['f']['ms']; ck('a worker makes it, in few seconds; the page works on it a few milliseconds at a time', s['f']['wo'] == 'arbeiter' and m['bild'] + m['baeume'] + m['netz'] + m['farben'] < 9000 and s['f']['stueck'] < 60, s['f'])
+        ck('… and waiting for the graphics is not the page’s work', s['f']['hoch'] >= 150, s['f'])
         ck('no more than 30 draw calls for all of it', 0 < s['f']['aufrufe'] + s['k']['aufrufe'] <= 30, s)
         ck('fewer than 32 tiles', 8 < n < 32, n); h = pg.evaluate('[-3000, 0, 3000].map(x => FERNE.hoehe(x, 0))'); ck('the ridge stands where it is, as high as it is', abs(h[0] - h[1] - 120) < 4 and abs(h[2] - h[1]) < 3, h)
         e = pg.evaluate("Math.max(...Array.from({ length: 200 }, (_, i) => { const t = -119 + 238 * i / 199; return Math.max(...[[t, 120], [t, -120], [120, t], [-120, t]].map(([x, y]) => Math.abs(FERNE.hoehe(x, y) - KERN.terrain(x, y)))); }))"); ck('no step at the edge of the near ground', e < 0.02, e)
