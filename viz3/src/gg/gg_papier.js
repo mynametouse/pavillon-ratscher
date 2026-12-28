@@ -268,6 +268,17 @@ export const GGPAPIER = (() => {
     c.setViewOffset(k.W, k.H, k.x, k.y, k.w, k.h);
     return true;
   }
+  // how bright a picture is on the whole, 0 … 1
+  function hell(bild) {
+    const c = document.createElement('canvas'),
+      x = c.getContext('2d');
+    c.width = c.height = 24;
+    x.drawImage(bild, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data;
+    let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return s / (576 * 255);
+  }
   // k: the camera; W × H: the picture in pixels, made of tiles as large as the window's own picture → JPEG address, '' when nothing came
   function nimm(k, W, H, o = {}) {
     const c = GAME.cam,
@@ -295,15 +306,15 @@ export const GGPAPIER = (() => {
           GAME.shot();
           ctx.drawImage(cv, R, R, tw, th, x, y, tw, th);
         }
-      // (paper is darker than a screen, and shade on it a black patch: a little brighter, the darkest most)
-      for (const [wie, v] of [
-        ['color-dodge', o.hell ?? 0.06],
-        ['screen', (o.hell ?? 0.06) * 0.55],
+      // (paper is darker than a screen, and shade on it a black patch: a little brighter, the darkest most; a view out of the shade or in the evening some more)
+      const v = (o.hell ?? 0.06) + Math.min(0.12, Math.max(0, 0.44 - hell(bild)) * 0.8);
+      for (const [wie, q] of [
+        ['color-dodge', v],
+        ['screen', v * 0.55],
       ]) {
-        // prettier-ignore
         ctx.globalCompositeOperation = wie;
         ctx.fillStyle = `rgb(${Array(3)
-          .fill(Math.round(v * 255))
+          .fill(Math.round(q * 255))
           .join(',')})`;
         ctx.fillRect(0, 0, W, H);
       }
