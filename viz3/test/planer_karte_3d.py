@@ -133,7 +133,7 @@ with lib.browser() as b:
         # the shelf „Heute“ names each building once
         pg.evaluate("GG.ansicht('vogel')"); pg.evaluate("GG.bibliothek.zeige('bestand', 'Gebäude')"); pg.wait_for_timeout(1500); bild(pg, '7-regal-haeuser')
         t = [x.strip() for x in pg.locator('#ggbib .gg-card b').all_inner_texts()]; ck('the shelf „Heute“ has each building once, none of the neighbours', t.count('Haus') == 1 and t.count('Garage') == 1 and not any('Nachbarhaus' in x for x in t), t)
-        r = pg.evaluate("[...document.querySelectorAll('#ggbib svg')].filter(s => s.querySelector('polygon[stroke=\\'#ffe9a0\\']')).map(s => { const a = s.getBoundingClientRect(), b = s.querySelector('polygon').getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")
+        r = pg.evaluate("[...document.querySelectorAll('#ggbib svg polygon[stroke-dasharray]')].map(q => { const a = q.closest('svg').getBoundingClientRect(), b = q.getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")  # (light on the photo, dark on the drawn plan, in dashes on both)
         ck('the small plans of the shelf show the whole border', len(r) >= 2 and all(min(q) > 0 for q in r), r); G.los(); ctx.close()
     if 'gross' in nur:
         # a property as large as a park: the whole of it is seen in the plan and from above, and one can step back until the streets round it are seen
