@@ -14,7 +14,7 @@ TEXT = {
         ('          dt = mix( vec3( dl ), dt, 0.55 );\n', '''          dt = mix( vec3( dl ), dt, 0.55 );
           gNahGras = dt; gNahKies = grav / max( textureLod( tDet, vec3( 0.5, 0.5, ${LY('gravel')} ), 12.0 ).rgb, vec3( 0.015 ) );
 '''),
-        # (28.12.2026: nahFoto itself is not called for now – with it, or with the far seam of naht_ferne.py, a new Intel driver breaks down over the ground and the browser gives no 3D any more)
+        ('if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = landDetail( gW, gO, length( vViewPosition ) );', 'if ( uGeoFlat < 0.5 && uGeoMap < 0.5 ) gO = nahFoto( gW, gou, gO * lK, 1.0 - gKeep, bTon, bN, gMsk.r, vViewPosition );'),
         ('mix( nL, nG, gMsk.r ), gMsk.g )', 'mix( nL, nG, max( gMsk.r, gNahK * gNah ) ), max( gMsk.g, gNah ) )'),
     ],
     # the blades follow the photo wherever it counts (its fourth channel), not only beyond the box of the finer map: none on grey and brown ground, as in the ground under them
