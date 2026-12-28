@@ -938,14 +938,15 @@ export const GBAU = (() => {
         zeigt = it.id === U.ueber,
         // garten-griff3: the other pieces of a line taken as a whole are drawn as chosen
         ganz = !on && !!(window.GGGRIFF && GGGRIFF.inLinie && GGGRIFF.inLinie(it.id)),
-        r = GB3D.rotOf(it),
+        erde = !!(GBKAT.typ(it.typ) || {}).erde;
+      if (RUHIG && erde && !on && !ganz && !zeigt && !flag.get(it.id)) continue;
+      const r = GB3D.rotOf(it),
         f = B.foot,
         cls =
           'gb-f' +
           (B.facts.geschlossen ? '' : ' open') +
           (B.facts.klein ? ' klein' : '') +
           (B.facts.flaeche ? ' fl' : '') +
-          ((GBKAT.typ(it.typ) || {}).erde ? ' erde' : '') +
           (on || ganz ? ' on' : zeigt ? ' ueber' : '') +
           (flag.get(it.id) ? ' lv-' + flag.get(it.id) : '');
       if (!B.facts.klein)
@@ -989,7 +990,9 @@ export const GBAU = (() => {
         }
       const c = pr(it.x, it.y, 0.06);
       // a small thing: its name only where it fits (zoomed in); chosen, its name stands in the panel
-      const fp = C(it, B).map(q => pr(q[0], q[1], 0.06)),
+      const fp = C(it, B)
+          .slice(0, 3)
+          .map(q => pr(q[0], q[1], 0.06)),
         span = Math.max(
           Math.hypot(fp[1][0] - fp[0][0], fp[1][1] - fp[0][1]),
           Math.hypot(fp[2][0] - fp[1][0], fp[2][1] - fp[1][1])

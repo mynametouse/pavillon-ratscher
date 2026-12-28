@@ -62,6 +62,15 @@ export const SITEPLAN = (() => {
   // (planer: a page asks for it with window.SITE.planAufGrund) What is drawn over the plan stands on the ground as it lies, and the pointer
   // meets that ground – without it both are at the level of 0, where this garden was modelled (world/plan_grund.js says why)
   const GRUND = window.SITE && window.SITE.planAufGrund ? (x, y) => KERN.ground(x, y) || 0 : null;
+  // … to the centimetre and kept as long as the plan is moved: with every picture it asks for the same thousands of points
+  const HOEHEN = new Map();
+  let zuletzt = 0;
+  const hoehe = (x, y) => {
+    const k = Math.round(x * 100) * 1e6 + Math.round(y * 100);
+    let z = HOEHEN.get(k);
+    if (z === undefined) HOEHEN.set(k, (z = GRUND(x, y)));
+    return z;
+  };
   // the plane nearest to the ground of a box [x0, y0, x1, y1]: (x, y) => z
   const EBENEN = new Map(),
     ebene = K => {
@@ -71,7 +80,7 @@ export const SITEPLAN = (() => {
       return EBENEN.get(k) || EBENEN.set(k, PLANGRUND.ebene(GRUND, K)).get(k);
     },
     KASTEN = [Math.min, Math.max].flatMap(f => [0, 1].map(i => f(...GARTEN.map(p => p[i]))));
-  if (GRUND) KERN.on('boden:geformt', () => EBENEN.clear());
+  if (GRUND) for (const e of ['boden:geformt', 'gbau:geaendert']) KERN.on(e, () => (EBENEN.clear(), HOEHEN.clear()));
   // plugins of the plan view (feat/gartenplaner, gplan/gplan.js): { draw(pr, W, H) → SVG text drawn over the boundary and under the
   // outlines and labels – pr(x, y, z above the ground there) → [px, py], pr.flach(x, y, z) the same for a height of its own (a contour line),
   // pr.auflage([x0, y0, x1, y1], w, h, z) → the CSS transform that lays a picture of w × h pixels over this box ('' without a place); down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
@@ -645,7 +654,7 @@ export const SITEPLAN = (() => {
     const z0 = sz();
     return [((_p.x + 1) / 2) * z0.w, ((1 - _p.y) / 2) * z0.h];
   }
-  const pr = (x, y, z = 0) => flach(x, y, GRUND ? z + GRUND(x, y) : z);
+  const pr = (x, y, z = 0) => flach(x, y, GRUND ? z + hoehe(x, y) : z);
   pr.flach = flach;
   pr.auflage = (K, w, h, z = 0) => {
     const E = ebene(K),
@@ -693,7 +702,10 @@ export const SITEPLAN = (() => {
       return;
     }
     const W = sz().w,
-      H = SZ.h;
+      H = SZ.h,
+      jetzt = performance.now();
+    if (jetzt - zuletzt > 400 || HOEHEN.size > 3e4) HOEHEN.clear();
+    zuletzt = jetzt;
     camK = camKey();
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     cam.updateMatrixWorld();

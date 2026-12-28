@@ -34,10 +34,9 @@
 :root[data-look="ruhig"] body #ggpop .gg-teile h5{margin:12px 0 5px;font:600 12.5px/1.25 var(--f-body);color:var(--muted)}
 :root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp button{align-items:baseline;min-height:30px;font-size:12.5px;line-height:1.3}
 :root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp b{white-space:normal;overflow-wrap:anywhere}
-/* the plan: the garden itself is seen there, so an outline only says what belongs together, fine and pale, and shaped ground has none; what the pointer rests on, what is chosen and what has a hint stands out (gbau/gb_modus.js draw) */
+/* the plan: the garden itself is seen there, so an outline only says what belongs together, fine and pale (shaped ground has none); what the pointer rests on, what is chosen and what has a hint stands out (gbau/gb_modus.js draw) */
 :root[data-look="ruhig"] body #topsvg .gb-f:not(.on,.ueber,.ghost,.lv-hint,.lv-warn){fill-opacity:0;stroke:#fff;stroke-opacity:.34;stroke-width:1;stroke-dasharray:none}
 :root[data-look="ruhig"] body #topsvg .gb-f.fl:not(.on,.ueber,.ghost,.lv-hint,.lv-warn){stroke-opacity:.2}
-:root[data-look="ruhig"] body #topsvg .gb-f.erde:not(.on,.ueber,.ghost,.lv-hint,.lv-warn){stroke-opacity:0}
 :root[data-look="ruhig"] body #topsvg .gb-f.ueber{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-width:2;stroke-dasharray:none}
 :root[data-look="ruhig"] body #topsvg .gb-roof:not(.on){stroke-opacity:0}
 /* „Vorschläge für dein Grundstück“ (entwurf/entwurf_fenster.js) in the letters and colours of the other windows, light and dark */
