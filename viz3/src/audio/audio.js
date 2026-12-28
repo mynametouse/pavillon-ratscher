@@ -8,10 +8,13 @@ import { DOOR, G, ORT, P } from '../game/walkable.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { opt } from '../game/player.js';
 let toastT = null;
-export function toast(msg, ms = 3600) {
+// (anteil 0 … 1: something that takes a while is under way – a line along its lower edge says how far it is, core/haeppchen.js FORTSCHRITT)
+export function toast(msg, ms = 3600, anteil = -1) {
   const t = $('toast');
   if (!t) return;
-  t.textContent = msg;
+  if (t.textContent !== msg) t.textContent = msg;
+  t.classList.toggle('fort', anteil >= 0);
+  if (anteil >= 0) t.style.setProperty('--fort', anteil);
   t.hidden = false;
   clearTimeout(toastT);
   toastT = setTimeout(() => {

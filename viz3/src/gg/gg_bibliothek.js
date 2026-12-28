@@ -639,7 +639,7 @@ import { GGFINGER } from './gg_finger.js';
       // which one it holds now, then size and price as on every card
       unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(kurz(e.gewaehlt))}</i>` : '') + esc(e.zeile || '');
     return (
-      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}${e.nb ? ' nb' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
+      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}${e.nb ? ' nb' : ''}${e.wird >= 0 ? ' wird' : ''}"${e.wird >= 0 ? ` style="--fort:${e.wird}"` : ''} data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
       `<span class="gg-bild">${bildchen(e.bild || '')}${e.steht ? '<i class="gg-da">steht schon da</i>' : ''}</span>` +
       `<b>${esc(name)}</b><small>${breit(e) ? esc(f.satz) : unten}</small>` +
       (f

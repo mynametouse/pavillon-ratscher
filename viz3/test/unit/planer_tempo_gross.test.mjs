@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DB, GBFORM, GBIDEEN, grundstueck, hol, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
-const { ENTFORM } = await hol('entwurf/entwurf_form.js');
+import { DB, GBFORM, GBIDEEN, ROH, grundstueck, hol, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
+const { ENTFORM } = await hol('entwurf/entwurf_form.js'),
+  { mach } = await hol('lazy/entwurf.js');
 
 // the big invented property the measuring tools use: 7900 m², long and narrow, a river beside it (tools/planer/tempo_dorf.py)
 const gross = JSON.parse(
@@ -112,8 +113,68 @@ test('a garden on 7900 m² takes no more than a few times as long as one on 900 
     for (const gestalt of ['bienenwiese', 'rosenbogen']) GBIDEEN.erzeuge({ site, db: DB, gestalt, seed: 5, zeit: 1e9 });
     return Math.round(process.cpuUsage(t).user / 1000);
   };
-  zeit(grundstueck('teich')); // (the first run is the engine's warm-up)
-  const klein = zeit(grundstueck('teich')),
-    ganz = zeit(grundstueck(gross));
+  // (the first run is the engine's warm-up)
+  const klein = Math.min(...[0, 1, 2].map(() => zeit(grundstueck('teich')))),
+    ganz = Math.min(...[0, 1].map(() => zeit(grundstueck(gross))));
   assert.ok(ganz < 9 * klein, `${ganz} ms, the small one ${klein} ms`);
+});
+
+// the worker that draws beside the page (lazy/entwurf.js), as gbau/gb_entwurf.js asks it
+const drueben = (() => {
+    let da = null;
+    return () =>
+      (da ||= (async () => {
+        const p = grundstueck('teich');
+        globalThis.GRUNDSTUECK = p;
+        await mach({ nr: 1, daten: ROH });
+        await mach({ nr: 2, site: ideenOrt(p) });
+        return p;
+      })());
+  })(),
+  garten = (gestalt, q = {}) => ({ opt: { gestalt, seed: 5 }, zeig: [], ...q });
+
+test('a click goes before the pictures of the shelf, however long its garden takes', async () => {
+  await drueben();
+  const fertig = [],
+    a = mach({ nr: 3, ...garten('abendgarten', { nebenbei: true }) }).then(r => fertig.push(r.idee.gestalt)),
+    b = mach({ nr: 4, ...garten('waldgarten') }).then(r => fertig.push(r.idee.gestalt));
+  await Promise.all([a, b]);
+  assert.deepEqual(fertig, ['waldgarten', 'abendgarten']);
+});
+
+test('a garden that is being drawn for its picture goes first as soon as somebody clicks on it', async () => {
+  await drueben();
+  const fertig = [],
+    a = mach({ nr: 5, ...garten('abendgarten', { nebenbei: true }) }).then(r => fertig.push(r.idee.gestalt)),
+    b = mach({ nr: 6, ...garten('waldgarten', { nebenbei: true }) }).then(r => fertig.push(r.idee.gestalt));
+  assert.deepEqual(await mach({ nr: 7, eilig: 6 }), { nr: 7, ende: true });
+  await Promise.all([a, b]);
+  assert.deepEqual(fertig, ['waldgarten', 'abendgarten']);
+});
+
+test('while a garden is drawn it says how far it is, and only who asks is told', async () => {
+  await drueben();
+  const A = [],
+    da = m => A.push(m);
+  await mach({ nr: 8, ...garten('waldgarten') }, da);
+  assert.equal(A.length, 0);
+  const r = await mach({ nr: 9, ...garten('waldgarten'), sagt: true }, da);
+  assert.ok(r.idee && A.length > 12, A.length + ' times');
+  assert.ok(A.every((m, i) => m.nr === 9 && m.mehr && m.anteil > (i ? A[i - 1].anteil : 0) && m.anteil < 1));
+  assert.ok(A[0].anteil < 0.3 && A.at(-1).anteil > 0.7, [A[0].anteil, A.at(-1).anteil].join(' … '));
+});
+
+test('the plan for the card comes along: the page need not build all things of a garden to draw it', async () => {
+  const site = ideenOrt(await drueben()),
+    wie = { b: 300, quer: true },
+    r = await mach({ nr: 10, ...garten('bienenwiese'), karte: wie });
+  assert.match(r.karte, /^<svg /);
+  // (with its plants: without the plant data they would be left out)
+  assert.equal(r.karte, GBIDEEN.skizze(r.idee, site, { ...wie, db: DB }));
+  const n = r.idee.pflanzen.length;
+  assert.ok(
+    n > 3 && r.karte.length > GBIDEEN.skizze({ ...r.idee, pflanzen: [] }, site, { ...wie, db: DB }).length,
+    n + ' plants'
+  );
+  assert.ok(!(await mach({ nr: 11, ...garten('bienenwiese') })).karte);
 });

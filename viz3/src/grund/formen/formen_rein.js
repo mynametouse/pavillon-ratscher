@@ -46,35 +46,56 @@ export const FORMENREIN = (() => {
     P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2;
   const links = P => (flaeche(P) < 0 ? P.slice().reverse() : P);
   // its nearest point: an(x, y) → metres from the edge (inside positive), the point itself in R.x, R.y until the next question
+  //   nah(x, y, q)   is the edge nearer than q? (K: the outline's box – the houses of a village are far from nearly every place)
+  const BUND = 8; // so many sides have a box together: those farther off than the side that was nearest last time are not asked
   function rand(P) {
     const n = P.length,
-      A = new Float64Array(n * 5);
+      A = new Float64Array(n * 5),
+      K = GBFORM.kasten(P),
+      B = new Float64Array(ceil(n / BUND) * 4).map((_, i) => (i % 2 ? -1e18 : 1e18));
     for (let i = 0; i < n; i++) {
       const [x, y] = P[i],
-        [u, v] = P[(i + 1) % n];
+        [u, v] = P[(i + 1) % n],
+        b = floor(i / BUND) * 4;
       A.set([x, y, u - x, v - y, 1 / ((u - x) * (u - x) + (v - y) * (v - y) || 1e-12)], i * 5);
+      for (const q of [x, x + (u - x)]) ((B[b] = min(B[b], q)), (B[b + 1] = max(B[b + 1], q)));
+      for (const q of [y, y + (v - y)]) ((B[b + 2] = min(B[b + 2], q)), (B[b + 3] = max(B[b + 3], q)));
     }
-    const R = { x: 0, y: 0, i: 0, an }; // (i: the side it lies on)
+    const nah = (x, y, q) => x > K[0] - q && x < K[1] + q && y > K[2] - q && y < K[3] + q && abs(an(x, y)) < q,
+      haar = q => q * (1 + 1e-9) + 1e-12; // (two ways of rounding must not hide a side)
+    const R = { x: 0, y: 0, i: 0, an, nah, K }; // (i: the side it lies on)
     function an(x, y) {
       let g = 1e18,
-        c = false;
-      for (let i = 0; i < n * 5; i += 5) {
-        const ax = A[i],
-          ay = A[i + 1],
-          dx = A[i + 2],
-          dy = A[i + 3],
-          t = ((x - ax) * dx + (y - ay) * dy) * A[i + 4],
-          u = t < 0 ? 0 : t > 1 ? 1 : t,
-          ex = ax + dx * u,
-          ey = ay + dy * u,
-          q = (ex - x) * (ex - x) + (ey - y) * (ey - y);
-        if (q < g) {
-          g = q;
-          R.x = ex;
-          R.y = ey;
-          R.i = i / 5;
+        c = false,
+        weit = haar((A[R.i * 5] - x) ** 2 + (A[R.i * 5 + 1] - y) ** 2);
+      for (let b = 0, i = 0; b < B.length; b += 4) {
+        const ende = min(n * 5, i + BUND * 5),
+          u = x < B[b] ? B[b] - x : x > B[b + 1] ? x - B[b + 1] : 0,
+          v = y < B[b + 2] ? B[b + 2] - y : y > B[b + 3] ? y - B[b + 3] : 0;
+        // (nor does a line from the place to the east cross them)
+        if (u * u + v * v > weit && (y < B[b + 2] || y >= B[b + 3] || x > B[b + 1] + 1e-6)) {
+          i = ende;
+          continue;
         }
-        if (ay > y !== ay + dy > y && x < (dx * (y - ay)) / dy + ax) c = !c;
+        for (; i < ende; i += 5) {
+          const ax = A[i],
+            ay = A[i + 1],
+            dx = A[i + 2],
+            dy = A[i + 3],
+            t = ((x - ax) * dx + (y - ay) * dy) * A[i + 4],
+            w = t < 0 ? 0 : t > 1 ? 1 : t,
+            ex = ax + dx * w,
+            ey = ay + dy * w,
+            q = (ex - x) * (ex - x) + (ey - y) * (ey - y);
+          if (q < g) {
+            g = q;
+            weit = min(weit, haar(q));
+            R.x = ex;
+            R.y = ey;
+            R.i = i / 5;
+          }
+          if (ay > y !== ay + dy > y && x < (dx * (y - ay)) / dy + ax) c = !c;
+        }
       }
       return c ? sqrt(g) : -sqrt(g);
     }
@@ -778,11 +799,14 @@ export const FORMENREIN = (() => {
       wege0 = o.wege || L.filter(E => E.art === 'stufen'),
       fest = (o.bleibt || []).filter(P => P && P.length > 2).map(P => ({ R: rand(schlank(P)), K: GBFORM.kasten(P) })),
       // s: the drawn step at a house lies that far inside its wall
-      imHaus = (x, y, s) => fest.some(({ R, K }) => x > K[0] && x < K[1] && y > K[2] && y < K[3] && R.an(x, y) > s);
+      imHaus = (x, y, s, F = fest) =>
+        F.some(({ R, K }) => x > K[0] && x < K[1] && y > K[2] && y < K[3] && R.an(x, y) > s),
+      // (of all houses of a village those a box touches)
+      nahe = (B, q = 0) => fest.filter(({ K }) => K[0] < B[1] + q && K[1] > B[0] - q && K[2] < B[3] + q && K[3] > B[2] - q); // prettier-ignore
     // the heights after the first i works. Mounds that run into one another are one land, the higher one shows
-    const nach =
-      i =>
-      (x, y, s = 0) => {
+    const nach = i => {
+      const F = [...new Set(werke.slice(0, i).flatMap(W => nahe(W.kasten)))];
+      return (x, y, s = 0) => {
         let h = grund(x, y),
           b = h;
         for (let j = 0; j < i; j++) {
@@ -792,8 +816,9 @@ export const FORMENREIN = (() => {
           if (W.art === 'huegel') h = max(h, b + max(0, W.auf(x, y)));
           else b = h = W.nach(x, y, h, s);
         }
-        return i && fest.length && imHaus(x, y, s) ? grund(x, y) : h;
+        return F.length && imHaus(x, y, s, F) ? grund(x, y) : h;
       };
+    };
     for (const E of L)
       werke.push(
         E.art === 'eben'
@@ -820,6 +845,7 @@ export const FORMENREIN = (() => {
         ),
         q = klemm(sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 12000), 0.04, 0.5),
         M = N.filter(mauer),
+        H = nahe(K, q),
         saum = alle || N[0].art !== 'mulde' ? null : N[0].saum;
       const punkt = (x, y, a) => {
         const h = dann(x, y),
@@ -833,7 +859,7 @@ export const FORMENREIN = (() => {
       };
       // … along a wall, where the height jumps, finer
       raster(K, q, (x, y) => {
-        if (!M.some(W => abs(W.R.an(x, y)) < q) && !fest.some(({ R }) => abs(R.an(x, y)) < q)) return punkt(x, y, 1);
+        if (!M.some(W => W.R.nah(x, y, q)) && !H.some(({ R }) => R.nah(x, y, q))) return punkt(x, y, 1);
         for (let a = 0; a < 4; a++)
           for (let b = 0; b < 4; b++) punkt(x + ((a + 0.5) / 4 - 0.5) * q, y + ((b + 0.5) / 4 - 0.5) * q, 1 / 16);
       });
@@ -1001,7 +1027,9 @@ export const FORMENREIN = (() => {
       I = new Int32Array(nx * ny).fill(-1),
       schnitt = new Uint8Array(nx * ny),
       M = K.kanten,
-      innen = (x, y) => K.werke.some(W => W.R && W.R.an(x, y) > -SAUM);
+      // (an outline farther away than d metres, by its box: a village has a hundred houses)
+      fern = ({ K: k }, x, y, d) => !!k && (x < k[0] - d || x > k[1] + d || y < k[2] - d || y > k[3] + d),
+      innen = (x, y) => K.werke.some(W => W.R && !fern(W.R, x, y, SAUM) && W.R.an(x, y) > -SAUM);
     // the slope at a place: that of the shaped ground where it was shaped, that of the net beside it. Across a wall the smaller of the two sides counts
     const diff = (l, m, r, h) => {
       const a = (m - l) / h,
@@ -1099,19 +1127,20 @@ export const FORMENREIN = (() => {
         [0.5, 0.5, (a + b + c + d) / 4],
       ].some(([x, y, z]) => abs(f(x, y) - z) > KNICK);
     }
-    function teile(T, w) {
+    // (M: the outlines that may run through its cell)
+    function teile(T, w, M) {
       if (w === M.length) return stueck(T);
       const f = T.map(([x, y, u = x, v = y]) => M[w].R.an(u, v) + M[w].s),
         i = [0, 1, 2].find(a => f[a] > 0 !== f[(a + 1) % 3] > 0 && f[a] > 0 !== f[(a + 2) % 3] > 0);
-      if (i === undefined) return teile(T, w + 1);
+      if (i === undefined) return teile(T, w + 1, M);
       const [a, b, c] = [T[i], T[(i + 1) % 3], T[(i + 2) % 3]],
         [u, v, x] = [f[i], f[(i + 1) % 3], f[(i + 2) % 3]],
         [ab, ba] = kreuzt(M[w], a, b, u, v),
         [ac, ca] = kreuzt(M[w], a, c, u, x);
       if (M[w].wand) kante(ab.slice(0, 2), ac.slice(0, 2), a, b, M[w].leiste);
-      teile([a, ab, ac], w + 1);
-      teile([ba, b, c], w + 1);
-      teile([ba, c, ca], w + 1);
+      teile([a, ab, ac], w + 1, M);
+      teile([ba, b, c], w + 1, M);
+      teile([ba, c, ca], w + 1, M);
     }
     for (const z of zellen) {
       const j = (floor(z / n) - j0) * F,
@@ -1120,15 +1149,16 @@ export const FORMENREIN = (() => {
         for (let a = k; a < k + F; a++) {
           const mx = X(a + 0.5),
             my = Y(b + 0.5);
-          const nah = M.filter(W => abs(W.R.an(mx, my) + W.s) < q * 0.75);
+          const nah = M.filter(W => !fern(W.R, mx, my, q * 0.75 + abs(W.s)) && abs(W.R.an(mx, my) + W.s) < q * 0.75);
           if (nah.length) {
+            const hier = M.filter(W => !W.R.K || nah.includes(W));
             schnitt[b * nx + a] = 1;
             const f = nah.some(W => knickt(W, a, b)) ? 1 / TEILE : 1;
             for (let v = b; v < b + 1 - 1e-6; v += f)
               for (let u = a; u < a + 1 - 1e-6; u += f) {
                 const [c, d, e, g] = [[X(u), Y(v)], [X(u + f), Y(v)], [X(u), Y(v + f)], [X(u + f), Y(v + f)]]; // prettier-ignore
-                teile([c, d, g], 0);
-                teile([c, g, e], 0);
+                teile([c, d, g], 0, hier);
+                teile([c, g, e], 0, hier);
               }
           } else {
             const c = ecke(a, b),
