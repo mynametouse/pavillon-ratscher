@@ -159,6 +159,8 @@ test('what one of them found the others know, on this page and the next: the map
     assert.equal(wie(programm), wie(karte));
     assert.equal(wie(await frisch()), wie(karte));
     assert.deepEqual([...lager.keys()], ['gp-luftwege']);
+    // (the page that asks every state says which way it was)
+    assert.deepEqual([programm.weg('ST').ebene, programm.weg('ST').crs, programm.weg('TH')], ['dop20_neu', 'EPSG:4326', null]); // prettier-ignore
     // the service is asked the old way again one day, and it says so: then that holds
     const spaeter = await frisch();
     assert.equal(await spaeter.finde('ST', { holen: dienst(p => (p.LAYERS === 'dop20_neu' ? SATZ('<ServiceException/>') : BILD('image/jpeg'))).holen, ...ORT }), true); // prettier-ignore

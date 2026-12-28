@@ -168,20 +168,20 @@ with lib.browser() as b:
     pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); ruhe(pg); q = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket.quellen)'))
     ck('the packet says so, too', any('abgelesen' in a['was'] and 'Bayerische Vermessungsverwaltung' in a['von'] for a in q), json.dumps(q, ensure_ascii=False))
     # (of its flood plains the state shows a hatched picture, the other areas of water lie on the federal map)
-    def liegt(pg, fehlt):
-        pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_function('f => { const s = PLANER.teil.paket().schutz; return s && s.fehlt.join() === f; }', arg=fehlt, timeout=20000)
-        return pg.locator('.gp-schutz summary').all_inner_texts(), json.loads(pg.evaluate('JSON.stringify(PLANER.teil.paket())'))
-    t, p = liegt(pg, ''); bild(pg, '9e-bayern-hochwasser'); S = p['schutz']; w = sorted(urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser')
-    ck('Bavaria: the hatched flood plain is read off its picture, half of the property lies in it', t == ['Zum Teil im Überschwemmungsgebiet'] and [g['art'] for g in S['gebiete']] == ['usg'] and .3 < S['gebiete'][0]['anteil'] < .7, [t, S])
+    def liegt(pg, name):
+        pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); a = pg.locator('.gp-schutz details'); a.first.wait_for(timeout=20000); pg.wait_for_timeout(800); t = a.locator('summary').all_inner_texts(); a.first.locator('summary').click(); mehr = a.first.locator('p').first.inner_text(); bild(pg, name)
+        pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); return t, mehr, json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)'))
+    t, mehr, p = liegt(pg, '9e-bayern-hochwasser'); S = p['schutz']; w = sorted(urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser')
+    ck('Bavaria: the hatched flood plain is read off its picture, half of the property lies in it', t == ['Zum Teil im Überschwemmungsgebiet'] and [g['art'] for g in S['gebiete']] == ['usg'] and .3 < S['gebiete'][0]['anteil'] < .7 and S['fehlt'] == [], [t, S])
     ck('… one question to each of the two maps, both are named', w == ['geoportal.bafg.de', 'www.lfu.bayern.de'] and {'Überschwemmungsgebiete': 'CC BY-SA 4.0', 'Wasserschutzgebiete': 'CC BY 4.0'}.items() <= {a['was']: a['lizenz'] for a in p['quellen']}.items(), [w, p['quellen']])
     ctx.close()
 
     # ---------------- Baden-Württemberg: two maps of its own for the water; and the federal agency does not answer ----------------
     ctx, pg, G = seite(b, aus=('natur',)); pg.goto(URL + '#ort=48.80450,9.20750,18.8', wait_until='load'); ruhe(pg); klick(pg, (470, 330)); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000)
-    pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); t, p = liegt(pg, 'lsg'); bild(pg, '9f-baden-wuerttemberg'); S = p['schutz']; w = {urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser'}
-    ck('Baden-Württemberg: flood plain and water protection area from its own maps, the zone read out of its words', p['ort']['bundesland'] == 'BW' and t == ['Zum Teil im Überschwemmungsgebiet'] and [[g['art'], g['name'], g.get('zone')] for g in S['gebiete']] == [['usg', '', None], ['wsg', 'Musterquellen', 'III a']] and .3 < S['gebiete'][0]['anteil'] < .7 and w == {'rips-gdi.lubw.baden-wuerttemberg.de'}, [t, S, sorted(w)])
-    pg.locator('.gp-schutz summary').click(); t = pg.locator('.gp-schutz details p').first.inner_text(); ck('… with a click the second one, too', 'Auch im Wasserschutzgebiet „Musterquellen“, Zone III a.' in t, t)
-    ck('no word from the federal agency: that stays unknown, and it is not named as a source', len([1 for a, u in G if a == 'natur']) == 2 and not any('BfN' in a['von'] for a in p['quellen']) and any('LUBW' in a['von'] for a in p['quellen']), p['quellen'])
+    pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); t, mehr, p = liegt(pg, '9f-baden-wuerttemberg'); S = p['schutz']; w = {urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser'}
+    ck('Baden-Württemberg: flood plain and water protection area from its own maps, the zone read out of its words', p['ort']['bundesland'] == 'BW' and t == ['Zum Teil im Überschwemmungsgebiet'] and [[g['art'], g['name'], g.get('zone')] for g in S['gebiete']] == [['usg', '', None], ['wsg', 'Musterquellen', 'III']] and .3 < S['gebiete'][0]['anteil'] < .7 and w == {'rips-gdi.lubw.baden-wuerttemberg.de'}, [t, S, sorted(w)])
+    ck('… with a click the second one, too', 'Auch im Wasserschutzgebiet „Musterquellen“, Zone III.' in mehr, mehr)
+    ck('no word from the federal agency: that stays unknown (and the healing springs, of which there is no map), and it is not named as a source', S['fehlt'] == ['lsg', 'hqs'] and len([1 for a, u in G if a == 'natur']) == 2 and not any('BfN' in a['von'] for a in p['quellen']) and any('LUBW' in a['von'] for a in p['quellen']), p['quellen'])
     ctx.close()
 
     # ---------------- an address with its house number: what the land register says of it ----------------

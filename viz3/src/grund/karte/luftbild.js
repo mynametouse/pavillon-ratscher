@@ -9,7 +9,7 @@
 //       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
 //   LUFTBILD.reihum({ ort, kasten, mProPx }, wie, tu) → what tu(piece) made of the first photo that came, or null        (each state in turn, see there)
 //   LUFTBILD.finde('ST', { ort: { lat, lon }, holen, sag }) → true when another way of asking brings a picture there: every address is that way from then on, on this page and the next.
-//       Once a page
+//       Once a page      LUFTBILD.weg('ST') → that way, { ebene, crs, format, url?, von? } | null: as usual
 // Where the addresses are from and what was tested: docs/planer/karte.md
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -284,6 +284,7 @@ export const LUFTBILD = (() => {
     ausfall,
     langsam,
     finde,
+    weg,
     tag,
     name,
     bild,
