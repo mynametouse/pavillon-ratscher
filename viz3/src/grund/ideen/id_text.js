@@ -26,6 +26,11 @@ export const IDTEXT = (() => {
       if (/[^a-z0-9]/.test(g)) MEHR.push([b.id, g.replace(/[^a-z0-9]+/g, ' ')]);
       else EIN.push([b.id, g]);
     }
+  // words that only say what a place is for: they count where nothing more particular of that kind is named
+  const UNGEFAEHR = [
+    [/\b(sitz(platz|plaetze|gelegenheit(en)?|bereich|ecke)|seating)\b/, 'lounge', ['sitzen']],
+    [/\b(ueberdacht\w*|\w*ueberdachung|covered (patio|porch|deck|terrace))\b/, 'pergola', ['bau']],
+  ];
   function finde(text, stark = 1) {
     const s = glatt(text).replace(/[^a-z0-9]+/g, ' ').trim(), // prettier-ignore
       W = s.split(' ').filter(Boolean),
@@ -47,6 +52,8 @@ export const IDTEXT = (() => {
         else if (q.length <= 4 && q.length > 2 && w.endsWith(q) && VORSILBEN.test(w.slice(0, -q.length))) setz(id, 0.8);
       }
     }
+    for (const [r, id, G] of UNGEFAEHR)
+      if (r.test(s) && ![...aus.keys()].some(k => G.includes(IDWORTE.von(k).g))) setz(id, 0.6);
     return aus;
   }
   const FARBE = {

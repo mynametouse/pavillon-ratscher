@@ -34,6 +34,10 @@ test('a link says what it is, in a sentence, from any country, with whatever han
   for (const [s, soll] of Object.entries(FAELLE)) assert.deepEqual(kurz(IDQUELLE.link(s)), soll, s);
   assert.equal(IDQUELLE.link('https://www.pinterest.com/lena/garten/pergola/').teil, 'pergola');
   for (const s of ['', 'nur ein Satz', 'javascript:alert(1)', 'ftp://pinterest.de/a/b']) assert.equal(IDQUELLE.link(s), null, s);
+  // a page about something, a search: no picture comes from there, but its address says what it is about
+  const thema = IDQUELLE.link('https://de.pinterest.com/ideas/feuerstelle-garten-pergola/957548106631/');
+  assert.deepEqual([thema.art, IDQUELLE.worte(thema.url), IDQUELLE.name(thema)], ['seite', 'ideas feuerstelle garten pergola', 'Pinterest']);
+  assert.equal(IDQUELLE.worte('https://www.pinterest.de/search/pins/?q=rosenbogen%20mit%20bank&rs=typed'), 'rosenbogen mit bank');
 });
 test('a picture dragged over from Pinterest: its largest size, the pin it belongs to, what the page says about it', () => {
   const q = IDQUELLE.bringt({
@@ -85,6 +89,10 @@ test('the words under a picture, German and English, and no word inside another 
   hat('Cozy backyard fire pit with string lights and adirondack chairs', 'feuerstelle', 'lichterkette', 'holzsessel');
   hat('Gartenbank unter der Kletterrose', 'bank', 'kletterrose');
   assert.deepEqual(da('Datenbank Prosecco Autobahn'), []);
+  // words that only say what a place is for count where nothing more particular is named
+  const alles = s => [...IDTEXT.finde(s).keys()].sort();
+  assert.deepEqual(alles('Sitzplatz im Garten überdacht'), ['lounge', 'pergola']);
+  assert.deepEqual(alles('Sitzplatz mit Hängematte unter dem Pavillon'), ['haengematte', 'pavillon']);
   assert.ok(!da('modern fire pit').includes('teich'));
   assert.deepEqual(IDTEXT.farben('weiße Hortensien, Lavendel in Violett'), ['weiss', 'violett']);
 });
