@@ -14,25 +14,26 @@ WAND = """() => { const g = HAEUSER.dinge.get('haus1'), m = g.children.find(q =>
 CHIP = "([t, v]) => { const b = [...document.querySelectorAll(`#ggeig [data-hw=\"${t}\"]`)].find(e => e.dataset.v === JSON.stringify(v)); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 700}); lib.preset(ctx)
-    ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); E = pg.evaluate
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' and not re.search('ERR_FAILED|Content Security Policy', m.text) else None)
     def lade():
-        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&novoegel', wait_until='commit')
+        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='commit')
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.HAUSWAHL && window.GGNEU", timeout=240000)
-        # (the plan one looks at while it loads goes away a moment after the garden stands)
-        pg.wait_for_function("document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.45)?.tagName === 'CANVAS'", timeout=60000); E("GGNEU.offen && document.querySelector('[data-neu=x]')?.click()"); pg.wait_for_timeout(300)
+        # (the plan one looks at while it loads goes away a moment after the garden stands; the welcome does not come to a test)
+        pg.wait_for_function("document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.45)?.tagName === 'CANVAS'", timeout=60000); pg.wait_for_timeout(300)
     def waehle(teil, wert):
         x, y = E(CHIP, [teil, wert]); pg.mouse.click(x, y); pg.wait_for_timeout(250)
     lade(); vor = E(HAUS); ck('the house stands there as guessed', vor['drin'] and vor['gruppen'] == 1 and len(vor['stoffe']) > 3, json.dumps(vor))
 
     # --- a click on the house in the picture opens its properties
-    p = E("""() => { const d = GRUNDSTUECK.bestand.find(q => q.id === 'haus1'), P = d.grundriss, m = [P.reduce((s, q) => s + q[0], 0) / P.length, P.reduce((s, q) => s + q[1], 0) / P.length], v = new THREE.Vector3(m[0], KERN.ground(...m) + (d.first || 5) * 0.8, -m[1]).project(GAME.cam);
-      return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }""")
-    pg.mouse.click(*p)
-    try: pg.wait_for_function("document.querySelector('#ggeig .gp-hw')", timeout=20000) # (its panel is drawn with the next picture)
-    except Exception: pass
+    PUNKT = """() => { const d = GRUNDSTUECK.bestand.find(q => q.id === 'haus1'), P = d.grundriss, m = [P.reduce((s, q) => s + q[0], 0) / P.length, P.reduce((s, q) => s + q[1], 0) / P.length], v = new THREE.Vector3(m[0], KERN.ground(...m) + (d.first || 5) * 0.8, -m[1]).project(GAME.cam);
+      return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }"""
+    # (the view flies to its place first; a notice that lies over the house goes away with the first click, as it does for a person)
+    for _ in range(4):
+        pg.wait_for_function('!GGANSICHT.fliegt', timeout=60000); pg.mouse.click(*E(PUNKT))
+        try: pg.wait_for_function("document.querySelector('#ggeig .gp-hw')", timeout=8000); break
+        except Exception: pass
     Z = E("({ sel: GG.sel && [GG.sel.art, GG.sel.id], reihen: [...document.querySelectorAll('#ggeig .gp-hw > label:first-child')].map(e => e.textContent), text: document.querySelector('#ggeig').innerText })")
     ck('a click on the house opens „So sieht es aus“ with wall, roof, windows, shutters and door', Z['sel'] == ['heute', 'haus1'] and {'Wand', 'Dach', 'Fensterrahmen', 'Fensterläden', 'Haustür'} <= set(Z['reihen']), json.dumps(Z, ensure_ascii=False)[:600])
     lib.page_shot(pg, OUT, 'feld')
