@@ -41,7 +41,7 @@ def lage(pg):
         u, v = (mx + x / k) / 1.59 / 16, (my + y / k) / 1.59 / 16 # (over so few metres Web Mercator is the metre, stretched; the earth's flattening makes up 30 cm here)
         if min(u % 1, 1 - u % 1, v % 1, 1 - v % 1) < .12: continue
         n += 1; f = pg.evaluate('([x, y]) => LUFTBODEN.farbe(x, y)', [x, y]); hell = (math.floor(u) & 1) ^ (math.floor(v) & 1)
-        if abs(f[1] - (138 if hell else 124)) > 4: falsch.append([x, y, f])
+        if abs(f[1] - (138 if hell else 131)) > 3: falsch.append([x, y, f]) # (124 in the photo: what is darker than its middle comes up to it, LUFTREIN.schatten)
     return n > 60 and not falsch, [n, falsch[:6]]
 # round every corner of the border, metre by metre: how many places lie more than 0.9 m from it, and those of them where the photo counts on the property or does not count beyond it
 DECKT = """(() => { const g = GBLAGE.garten, falsch = []; let n = 0; for (const c of g) for (let a = -4; a <= 4; a += .5) for (let b = -4; b <= 4; b += .5) { const x = c[0] + a, y = c[1] + b; let drin = false, weit = 9;
