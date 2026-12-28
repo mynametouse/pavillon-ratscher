@@ -22,8 +22,9 @@ DA = {
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',
 }
+ALLE = len(DA) + 3 # (three begin on the map, in a garden of one’s own)
 # words of buttons that come only after the click the sentence asks for
-SPAETER = {'gaerten': ['Warum so?'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren']}
+SPAETER = {'gaerten': ['Warum so?'], 'wuensche': ['In den Garten legen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig']} # (these two stand in the field itself)
 STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = b.getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), t = document.querySelector('#gpalles p').innerText;
   const sicht = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const text = [...document.querySelectorAll('body *')].filter(e => !e.closest('#gpalles,script,style') && sicht(e) && !e.children.length).map(e => e.textContent).join('\\n') + [...document.querySelectorAll('button,a,summary,h4')].filter(e => !e.closest('#gpalles') && sicht(e)).map(e => e.innerText).join('\\n');
@@ -39,10 +40,10 @@ with lib.browser() as b:
     pg.goto(f'http://localhost:{port}/planer/', wait_until='load'); pg.get_by_role('link', name='Was alles geht').click(); pg.wait_for_url('**/planer/alles.html'); pg.wait_for_selector('.ga-gruppe a'); ck('one click from the first page leads here', True)
     Z = E("""() => ({ n: document.querySelectorAll('.ga-gruppe a').length, breit: document.documentElement.scrollWidth, haken: document.querySelectorAll('.ga-gruppe a [class*=da], .ga-gruppe a.da').length,
       leer: [...document.querySelectorAll('.ga-gruppe a')].filter(a => a.innerText.trim().split('\\n').length < 2 || !a.querySelector('.ga-bild svg *')).length, neu: document.querySelector('.ga-gruppe a').getAttribute('href') })""")
-    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 33 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
+    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == ALLE and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
     fremd = E("/Ratscher|Falko/.test(document.body.innerText)"); p2 = ctx.new_page(); p2.goto(f'http://localhost:{port}/planer/alles.html', wait_until='load'); p2.evaluate("localStorage.setItem('gp-von', 'ratscher')"); p2.reload(wait_until='load')  # (grund/ablage/zurueck.js)
     p2.wait_for_selector('.ga-gruppe a'); R = p2.evaluate("(() => { const a = document.querySelector('.ga-gruppe a[data-id=ratscher]'); localStorage.removeItem('gp-von'); return [document.querySelectorAll('.ga-gruppe a').length, a && a.getAttribute('href')]; })()"); p2.close()
-    ck('the garden at the main address is named only to whoever came from there', not fremd and R == [34, './'], json.dumps([fremd, R]))
+    ck('the garden at the main address is named only to whoever came from there', not fremd and R == [ALLE + 1, './'], json.dumps([fremd, R]))
     pg.screenshot(path=os.path.join(OUT, 'seite.png'), full_page=True)
     IDS = list(DA); pg.click(f'[data-id={IDS[0]}]'); pg.wait_for_url('**/garten.html*', timeout=60000)
     for i, id in enumerate(IDS):
@@ -59,7 +60,7 @@ with lib.browser() as b:
         if id == IDS[-1]: ck('the last one says so', S['wort'] == 'Fertig', S['wort'])
         pg.mouse.click(S['x'], S['y'])
     ck('one empty draft to set things in and one planned garden were enough', S['entwuerfe'] <= 2 and S['dinge'] >= 15, json.dumps([S['entwuerfe'], S['dinge']]))
-    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von 33 angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
-    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == ['30 von 33 angesehen', 30], json.dumps(Z))
+    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von \\d+ angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
+    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == [f'{len(IDS)} von {ALLE} angesehen', len(IDS)], json.dumps(Z))
 ck.errors(errs)
 ck.done()
