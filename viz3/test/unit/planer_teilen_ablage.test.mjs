@@ -146,6 +146,21 @@ test('states: one before each stretch of planning, five at most, and they reach 
   assert.equal((await A.liste())[0].staende, 5);
 });
 
+test('before a change of the property itself the state of before is kept, however young it is; not when nothing changed', async () => {
+  const { A, U } = regal();
+  await A.schreib(garten({ name: 'eins' }));
+  U.t += 5e3;
+  await A.schreib(garten({ name: 'zwei' }), true);
+  assert.deepEqual(
+    (await A.staende('g-eins')).map(s => s.name),
+    ['eins']
+  );
+  U.t += 5e3;
+  await A.schreib(garten({ name: 'zwei' }), true);
+  assert.equal((await A.staende('g-eins')).length, 1);
+  assert.equal((await A.liste())[0].erfunden, true, 'one of the examples: the card knows it');
+});
+
 test('an earlier state comes back, and what was there is kept instead of it', async () => {
   const { A, U } = regal();
   await A.schreib(garten({ name: 'gestern' }));

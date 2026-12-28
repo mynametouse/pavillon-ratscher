@@ -61,6 +61,7 @@ export const FUNDESTIL = `
 .gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}
 .gp-fu-unten .gp-fu-link{align-self:center;color:var(--m);font-size:12.5px}
 .gp-fu-unten .gp-fu-notiz{text-align:left;line-height:1.35}
+.gp-fu-paar{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
 .gp-fu-notiz.laeuft::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid var(--l);border-top-color:var(--i);border-radius:50%;vertical-align:-1px;animation:gp-fu-dreh .9s linear infinite}
 /* while the services are asked */
 .gp-fu-balken{height:6px;border-radius:3px;background:var(--l);overflow:hidden}

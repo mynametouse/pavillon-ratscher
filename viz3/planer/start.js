@@ -1,8 +1,15 @@
 // planer: a new property (…/planer/neu.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
 // The map and everything on it: src/grund/karte/ (docs/planer/karte.md). What comes after the border: weiter.js.
 //   …/planer/neu.html#ort=52.4042,13.0385,18   opens there          #suche=<place or address>   looks for it (typed on the first page)
+//   …/planer/neu.html?g=<id>   „Grundstück ändern“: a garden of the shelf on the map once more, its border and what stands there; what is planned in it stays (docs/planer/aendern.md)
 import './stil.css';
 import { SAVE } from '../src/core/save.js';
+import { GBFORM } from '../src/gbau/gb_form.js';
+import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { AENDERN } from '../src/grund/ablage/aendern_rein.js';
+import { RAUM } from '../src/grund/ablage/raum.js';
+import { GELAENDE } from '../src/grund/daten/gelaende.js';
+import { NETZ } from '../src/grund/daten/netz.js';
 import { GRUNDGEO } from '../src/grund/grund_geo.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
@@ -13,6 +20,7 @@ import { LUFTBILD } from '../src/grund/karte/luftbild.js';
 import { SUCHE } from '../src/grund/karte/suche.js';
 import { FLUR } from '../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../src/grund/karte/grenze.js';
+import { HERKUNFT } from '../src/grund/karte/herkunft.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { WEITER } from './weiter.js';
@@ -32,8 +40,10 @@ function el(name, eig = {}, ...kinder) {
 }
 
 // ---------------- what is kept between two visits: where the person was and the border as far as it is ----------------
+// (a garden that is changed has nothing to do with it: the new one somebody was busy with waits as it is)
+const AENDERE = new URLSearchParams(location.search).get('g') || '';
 const MERK = SAVE.key('pav-karte-v1', { owner: 'planer', kind: 'json', def: null, check: s => !!s && s.v === 1 });
-const alt = SAVE.get(MERK) || {};
+const alt = (!AENDERE && SAVE.get(MERK)) || {};
 const S = {
   schritt: 1,
   ort: '',
@@ -44,25 +54,48 @@ const S = {
 };
 S.ort = alt.ortName || '';
 
+// ---------------- „Grundstück ändern“: a garden that is planned in already ----------------
+// S.alt: the garden as it was kept (AENDERN.auf), S.gefunden: the same with what was put right on this visit so far
+async function vomRegal() {
+  await RAUM.heim().catch(() => {}); // (left in a hurry, the 3D garden has not brought its last changes onto the shelf yet)
+  const p = GRUND.lies((await ABLAGE.lies(AENDERE).catch(() => null)) || {}).paket;
+  if (!p) return T('Dieser Garten liegt nicht in diesem Browser. Ein Garten bleibt in dem Browser, in dem er geplant wurde.'); // prettier-ignore
+  if (GRUND.erfunden(p)) return T('Dieses Grundstück ist erfunden. Es liegt auf keiner Karte, darum lässt es sich hier nicht ändern.'); // prettier-ignore
+  S.alt = S.gefunden = AENDERN.auf(p);
+  S.id = p.id;
+  S.name = p.name;
+  document.title = T('Grundstück ändern') + ' · ' + p.name;
+  return '';
+}
+const nichts = AENDERE ? await vomRegal() : ''; // why there is nothing to change
+const zurueckIn3D = () => location.assign('garten.html?g=' + encodeURIComponent(AENDERE));
+
 const ausHash = () => {
   const m = location.hash.match(/ort=(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/);
   return m && { ort: [+m[2], +m[1]], zoom: +(m[3] || 18) };
 };
-const hash = ausHash();
+const hash = AENDERE ? null : ausHash();
 const anfang = hash
   ? hash
-  : alt.karte
-    ? { ort: [alt.karte.lon, alt.karte.lat], zoom: alt.karte.zoom }
-    : { ort: [10.35, 51.1], zoom: 5.9 };
+  : S.alt
+    ? { ort: [S.alt.ort.lon, S.alt.ort.lat], zoom: 19 }
+    : alt.karte
+      ? { ort: [alt.karte.lon, alt.karte.lat], zoom: alt.karte.zoom }
+      : { ort: [10.35, 51.1], zoom: 5.9 };
 const linien = FLUR.lage(), // (only Bavaria has them as a picture)
   karte = KARTE.baue($('bild'), { ...anfang, lagen: [linien] }),
   namen = NAMEN.baue(karte, { an: alt.namen !== false }), // (before the border: that lies on top)
   sammler = FLUR.sammler(),
   grenze = GRENZE.baue(karte, { sammler, start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null });
+if (S.alt) {
+  grenze.bisher(S.alt.ort, S.alt.grenze, S.alt.ort.bundesland);
+  if (HERKUNFT.gezeichnet(S.alt.quellen)) grenze.art('zeichnen');
+}
 const NAH = GRENZE.AB_FLUR; // from here on a single property can be seen
 let sichern = 0,
   eigene = false; // has there been a border on this visit? (a link to a place must not wipe out the one kept from last time)
 function merke() {
+  if (AENDERE) return;
   clearTimeout(sichern);
   sichern = setTimeout(() => {
     const g = grenze.stand();
@@ -178,22 +211,26 @@ function ganzImBild(ort) {
 }
 
 // ---------------- the four steps ----------------
-const SCHRITTE = [T('Wo?'), T('Welches Grundstück?'), T('Das habe ich gefunden'), T('Hineingehen')];
+const SCHRITTE = AENDERE
+  ? [[2, T('Grenze')], [3, T('Haus, Bäume, Wege')]] // prettier-ignore
+  : [T('Wo?'), T('Welches Grundstück?'), T('Das habe ich gefunden'), T('Hineingehen')].map((t, i) => [i + 1, t]);
 let teil = null; // the step of somebody else that is showing
 function zeig(n) {
+  if (teil && teil.alles) S.gefunden = teil.paket(); // (what was set and put right there is still there when somebody has looked at the border once more)
   if (teil && teil.weg) teil.weg();
   teil = null;
   rolle.classList.remove('voll');
   S.schritt = n;
   tafel.dataset.schritt = n;
-  kasten.hidden = n > 2;
+  kasten.hidden = n > 2 || !!AENDERE;
   grenze.an(n === 2 || (n > 2 && 'zeigen'));
   linien.an = n < 3;
   $('schritte').replaceChildren(
-    ...SCHRITTE.map((t, i) => {
-      const da = i + 1 === n,
-        offen = i + 1 < n || (i === 1 && n === 1);
-      return el('li', { class: i + 1 < n ? 'fertig' : null }, el('button', { type: 'button', 'aria-current': da ? 'step' : null, disabled: !offen && !da, onclick: () => i + 1 !== S.schritt && zeig(i + 1) }, el('i', {}, String(i + 1)), el('span', {}, t))); // prettier-ignore
+    ...SCHRITTE.map(([nr, t], i) => {
+      const da = nr === n,
+        offen = nr < n || (nr === 2 && n === 1) || !!S.alt,
+        geh = () => (S.alt && S.schritt === 2 ? fertig() : zeig(nr)); // (a border that was changed is taken along)
+      return el('li', { class: nr < n ? 'fertig' : null }, el('button', { type: 'button', 'aria-current': da ? 'step' : null, disabled: !offen && !da, onclick: () => nr !== S.schritt && geh() }, el('i', {}, String(i + 1)), el('span', {}, t))); // prettier-ignore
     })
   );
   rolle.scrollTop = 0;
@@ -237,9 +274,10 @@ function schritt2() {
       punkt: knopf(T('Punkt löschen'), () => grenze.loesche()),
       neu: knopf(T('Neu anfangen'), () => grenze.leere()),
     },
-    weiter = el('button', { type: 'button', class: 'haupt', onclick: fertig }, T('Das ist mein Grundstück'));
+    weiter = el('button', { type: 'button', class: 'haupt', onclick: fertig }, S.alt ? T('Weiter') : T('Das ist mein Grundstück')); // prettier-ignore
   rolle.replaceChildren(
-    el('h1', {}, T('Welches Grundstück ist es?')),
+    el('h1', {}, S.alt ? T('Stimmt die Grenze noch?') : T('Welches Grundstück ist es?')),
+    S.alt && bleibt() ? el('p', {}, bleibt()) : '',
     el('div', { class: 'wahl', role: 'group', 'aria-label': T('Wie willst du die Grenze festlegen?') }, K.klick, K.zeichnen), // prettier-ignore
     satz,
     meldung,
@@ -249,7 +287,7 @@ function schritt2() {
     stuecke,
     el('div', { class: 'werkzeug' }, K.zurueck, K.vor, K.punkt, K.neu)
   );
-  unten.replaceChildren(weiter);
+  unten.replaceChildren(weiter, ...(S.alt ? [ohneAenderung()] : []));
   let weg = 0;
   grenze.sag = text => {
     sag(meldung, text);
@@ -320,7 +358,7 @@ function neuZwei() {
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));
   zwei.umfang.replaceChildren(zahl(g.umfang), el('small', {}, ' m'));
   // what kind of border it is, and how sure the choice
-  const h = GRENZE.worte(g);
+  const h = S.alt ? g.zu && !g.kreuzt && { art: 'amtlich', titel: HERKUNFT.zeile(grenzquellen(g)), saetze: [] } : GRENZE.worte(g); // prettier-ignore
   zwei.herkunft.hidden = !h;
   if (h) {
     zwei.herkunft.dataset.art = h.achtung ? 'achtung' : h.art;
@@ -344,7 +382,7 @@ function neuZwei() {
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
     const weg = T('Dieses Flurstück gehört nicht dazu');
-    zwei.stuecke.replaceChildren(...g.S.map((q, i) => el('li', {}, el('span', {}, (q.gelesen ? T('Fläche {n}', { n: i + 1 }) : T('Flurstück {n}', { n: q.nummer || '?' })) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
+    zwei.stuecke.replaceChildren(...g.S.map((q, i) => !q.bisher && el('li', {}, el('span', {}, (q.gelesen ? T('Fläche {n}', { n: i + 1 }) : T('Flurstück {n}', { n: q.nummer || '?' })) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×'))).filter(Boolean)); // prettier-ignore
   }
   K.zurueck.disabled = !g.kannZurueck;
   K.vor.disabled = !g.kannVor;
@@ -355,12 +393,18 @@ function neuZwei() {
 // a name somebody may change later goes into a field: in the language of the page (docs/planer/englisch.md)
 const hier = t => (window.SPRACHE ? window.SPRACHE.u(t) : t);
 async function fertig() {
-  const k = grenze.kasten();
+  const k = grenze.kasten(),
+    g = grenze.stand();
+  if (S.alt && (!g.zu || g.kreuzt)) return g.kreuzt || grenze.sag(T('Die Grenze ist noch nicht geschlossen.'));
   if (!k) return;
+  const p = nochEinmal(g);
+  if (p) return ((S.paket = S.gefunden = p), zeig(3));
+  if (S.alt)
+    return grenze.sag(T('Das ist ein anderes Grundstück. Leg dafür bei „Meine Gärten“ einen neuen Garten an.'));
+  S.gefunden = null;
   const lon = (k[0] + k[2]) / 2,
     lat = (k[1] + k[3]) / 2,
-    nah = LAND.bei(lon, lat, 1.5),
-    g = grenze.stand();
+    nah = LAND.bei(lon, lat, 1.5);
   // near a border of two states the coarse outlines do not know for sure: the parcel does, else OpenStreetMap is asked
   let land = (g.S[0] && g.S[0].land) || (nah.length === 1 && nah[0]) || null;
   if (!land && nah.length) {
@@ -377,17 +421,101 @@ async function fertig() {
   zeig(3);
 }
 
+// the border once more after the finds, or a garden that is planned in already: what was found, set and put right stays, sorted anew into the property and around it.
+// null: there is nothing of the kind yet, or this is another property altogether
+const WEIT = 60; // m: so far away from where the first border had its middle what was fetched around it (120 m) still does
+function nochEinmal(g) {
+  const p0 = S.gefunden,
+    P = p0 && grenze.um(p0.ort);
+  if (!P || !AENDERN.traf(p0.grenze, P) || (!S.alt && Math.hypot(...GBFORM.mitte(P)) > WEIT)) return null;
+  const p = AENDERN.umgrenzt(p0, P, dingnamen());
+  if (p === p0) return p;
+  p.quellen = HERKUNFT.statt(p.quellen, grenzquellen(g));
+  // (whether the new piece is wet, protected or in another plan is asked anew, weiter.js; what was known before holds until then, sichere)
+  if (AENDERN.flaeche(p0.grenze, P) > 5) for (const k of AMTLICH) delete p[k];
+  return p;
+}
+// where the border is from, as it is now
+function grenzquellen(g) {
+  const Q = [...new Set(g.S.filter(q => !q.bisher).map(q => q.land))].map(FLUR.quelle).filter(Boolean);
+  return g.S.some(q => q.bisher) ? HERKUNFT.nachher(S.alt.quellen, Q, g.hand) : HERKUNFT.eintraege(Q, g.hand);
+}
+const AMTLICH = ['nass', 'schutz', 'bplan'],
+  dingnamen = () => (S.alt ? S.alt.bestand.map(d => d.id) : []); // (the plan means what stands there by these)
+
 function schritt3() {
   karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
   unten.replaceChildren();
   rolle.classList.add('voll');
   teil = WEITER.funde(rolle, karte, S.paket, {
     zeichnet: () => grenze.an(false), // (that step shows the border itself)
-    hinein: p => ((S.paket = p), WEITER.hinein(p)),
+    hinein: p => ((S.paket = p), S.alt ? sichere(p) : WEITER.hinein(p)),
     fertig: p => ((S.paket = p), zeig(4)),
     zurueck: () => zeig(2),
+    ...(S.alt && {
+      titel: T('Was hier steht'),
+      namen: dingnamen(),
+      weiter: T('Speichern und in 3D öffnen'),
+      fuss: [el('div', { class: 'gp-fu-paar' }, knopf('gp-fu-link', T('Grenze ändern'), () => zeig(2)), ohneAenderung('gp-fu-link'))], // prettier-ignore
+      // (somebody lives with what stands there: the photo is searched for trees only where the property has grown)
+      nur: (x, y) => !GBFORM.drin(S.alt.grenze, x, y),
+    }),
   });
+  // (said until somebody begins)
+  if (S.alt && S.paket === S.alt && bleibt() && teil.funde) {
+    const dies = teil;
+    dies.funde.notiz(bleibt());
+    $('bild').parentElement.addEventListener('pointerdown', () => dies === teil && dies.funde.notiz(''), {
+      once: true,
+    });
+  }
 }
+// ---------------- „Grundstück ändern“: kept under the same name, what was planned stays, the state before is among „Frühere Stände“ ----------------
+const knopf = (klasse, text, tu) => el('button', { type: 'button', class: klasse, onclick: tu }, text),
+  ohneAenderung = (klasse = 'neben') => knopf(klasse, T('Zurück, ohne zu ändern'), () => ((gesichert = true), zurueckIn3D())), // prettier-ignore
+  grenzeAnders = () => !!S.alt && !AENDERN.gleich(S.alt.grenze, grenze.um(S.alt.ort));
+const bleibt = () => S.alt.entwurf && T('Was du in „{name}“ geplant hast, bleibt an seinem Platz.', { name: S.name });
+let gesichert = false; // (or given up on purpose: nobody needs to be asked)
+async function sichere(roh) {
+  // (what a service did not say this time is still true)
+  const p = {
+      ...Object.fromEntries(Object.entries(S.alt).filter(([k]) => !['entfernt', 'offen'].includes(k))),
+      ...roh,
+    },
+    neu = AENDERN.fertig(S.alt, p);
+  if (AENDERN.anders(S.alt, neu)) {
+    if (neu.gelaende && !AENDERN.bodenReicht(neu)) await neuerBoden(neu);
+    const r = await ABLAGE.schreib(neu, true);
+    if (!r.ok) return r.text;
+  }
+  gesichert = true;
+  zurueckIn3D();
+  return '';
+}
+// the property has grown beyond the ground that was fetched for it. No answer within a few seconds: beyond its rim the old one goes on level
+async function neuerBoden(p) {
+  const stopp = new AbortController(),
+    uhr = setTimeout(() => stopp.abort(), 12000);
+  teil.funde.notiz(T('Einen Augenblick, das Gelände bis zur neuen Grenze wird geholt.'), true);
+  try {
+    const g = await GELAENDE.hole({ ort: p.ort, grenze: p.grenze }, { netz: NETZ.mach({ abbruch: stopp.signal }) });
+    if (g.gelaende) Object.assign(p, { gelaende: g.gelaende, ort: { ...p.ort, hoehe: g.hoehe } });
+  } catch (e) {
+    console.info('planer: no new ground:', String((e && e.message) || e));
+  }
+  clearTimeout(uhr);
+}
+// the address names a garden that is not here, or one that is on no map
+function gibtEsNicht() {
+  $('schritte').replaceChildren();
+  kasten.hidden = true;
+  rolle.replaceChildren(el('h1', {}, T('Grundstück ändern')), el('p', { role: 'alert' }, nichts));
+  unten.replaceChildren(knopf('haupt', T('Zu „Meine Gärten“'), () => location.assign('./')));
+}
+addEventListener('beforeunload', e => {
+  if (S.alt && !gesichert && (grenzeAnders() || AENDERN.anders(S.alt, teil ? teil.paket() : S.gefunden)))
+    e.preventDefault();
+});
 function schritt4() {
   karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
   uebersicht(T('Dein Garten'), T('Gib ihm einen Namen. Dann geht es hinein: du kannst hindurchgehen, planen und fertige Gärten darauf legen.')); // prettier-ignore
@@ -456,8 +584,10 @@ addEventListener('hashchange', () => {
   const h = ausHash();
   if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
 });
-zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
-if (!('ontouchstart' in window)) feld.focus();
+if (S.alt) ((S.paket = S.alt), zeig(3));
+else if (AENDERE) gibtEsNicht();
+else zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
+if (!AENDERE && !('ontouchstart' in window)) feld.focus();
 // what was typed on the first page (gaerten.js): looked for at once; the address forgets it, so that loading the page anew does not search again
 function vonVorn() {
   const m = location.hash.match(/^#suche=(.+)$/);

@@ -12,6 +12,9 @@
 //   G.an(true | false | 'zeigen')      'zeigen': the border alone, nothing can be moved
 //   G.sag = fn(text)      a short word for the person, when a click could not do what was meant
 //   G.paket({ id, name, bundesland, quellen }) → a packet of GRUND, its origin in the middle of the border
+//   G.um({ lat, lon }) → the border in metres around that place (a garden planned in already keeps its origin)
+//   G.bisher(ort, P, land) begins with a border that is there already, nothing before it to go back to. It lies in S like a parcel (bisher: true), so that others can be clicked to it
+//                          and away again
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
@@ -150,6 +153,8 @@ export const GRENZE = (() => {
       const v = vereinige(s.hand ? [s.P, ring] : [...s.S.map(q => q.ring), ring], [...s.S, neu]);
       if (!v) return G.sag(T('Dieses Flurstück lässt sich nicht anfügen. Zieh die Punkte der Grenze dorthin, wo sie hinsollen.')); // prettier-ignore
       if (v.teile.some(Boolean)) return G.sag(T('Dieses Flurstück grenzt nicht an deines. Nimm zuerst das dazwischen dazu.')); // prettier-ignore
+      if (s.S.some(q => q.bisher) && Math.abs(GRUND.inhalt(v.ring)) - Math.abs(GRUND.inhalt(s.P)) < 1)
+        return G.sag(T('Das gehört schon dazu.'));
       setz({ o, P: v.ring, zu: true, S: [...s.S, neu], hand: s.hand, loecher: v.loecher.length });
     }
     // the parcels of an address, all in one step
@@ -678,6 +683,11 @@ export const GRENZE = (() => {
       return GRUND.lies(p);
     }
 
+    function um(ort) {
+      const { o, P } = S();
+      return P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
+    }
+
     const schicht = karte.schicht({ male, maus });
     const weg = [
       karte.hoer('klick', ({ lonlat, px: p, e }) => {
@@ -726,6 +736,11 @@ export const GRENZE = (() => {
         V.neu({ o, P, zu, S: teile, hand });
         sagAllen();
       },
+      bisher(o, P, land) {
+        wahl = -1;
+        V = UMRISS.verlauf({ o, P, zu: true, hand: false, S: [{ k: 'bisher', id: 'bisher', bisher: true, nummer: '', gemarkung: '', flaeche: null, land, ring: P }] }); // prettier-ignore
+        sagAllen();
+      },
       an(ja) {
         if (ja !== undefined && ja !== an) {
           an = ja;
@@ -738,6 +753,7 @@ export const GRENZE = (() => {
       kasten: kastenGrad,
       flurZeigen,
       paket,
+      um,
       weg() {
         weg.forEach(f => f());
         schicht.weg();

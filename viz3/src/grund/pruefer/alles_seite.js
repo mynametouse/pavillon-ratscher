@@ -16,6 +16,7 @@ export const ALLESSEITE = (() => {
       neubau: '<path stroke-dasharray="2 1.5" d="M2.4 7.5 8 3.1l5.6 4.4v6.1H2.4z"/><path d="M8 7.6v4M6 9.6h4"/>',
       kleingarten:
         '<path d="M1.5 8.1 4.9 5.2l3.4 2.9v5.4H1.5zM4 13.5V10.9h1.8v2.6"/><path d="M12 13.5V8.6M12 10.9c-1.6 0-2.4-.9-2.4-2.5 1.6 0 2.4.9 2.4 2.5zM12 9.4c0-1.6.9-2.5 2.5-2.5 0 1.6-.9 2.5-2.5 2.5z"/>',
+      aendern: '<path stroke-dasharray="2 1.5" d="M8.8 3.2H2.6v10.2h10.2V8"/><path d="M6.4 9.6l.5-2.3 5.2-5.2 1.8 1.8-5.2 5.2z"/>', // prettier-ignore
       karten:
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
       gemessen: '<path d="M8 13.8V8.6M4.9 8.9a2.9 2.9 0 0 1-.5-5 3.7 3.7 0 0 1 7.2 0 2.9 2.9 0 0 1-.5 5zM2 13.8h12M13.8 3v7.4M12.8 3h2M12.8 10.4h2"/>', // prettier-ignore

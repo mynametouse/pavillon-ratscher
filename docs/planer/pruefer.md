@@ -59,6 +59,8 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Wer den Sandkasten neben Kirschlorbeer, Eibe oder Goldregen stellte, erfuhr nichts davon; auch ein Teich neben der Rutsche blieb ohne Wort | Was giftig ist, sticht oder ertrinken lässt, stand in keiner Liste | `gplan/gp_gift.js`: „giftig“ auf der Karte, ein Satz im Fenster der Pflanze, „ungiftig“ und „kindersicher“ in der Suche, Hinweise des Beraters an Spielgeräten und Ställen ([giftpflanzen.md](../features/giftpflanzen.md)) |
 | Wer seinen Kleingarten anklickte, bekam die ganze Anlage als „Garten“, und der Berater sprach von Baugenehmigung und Grenzabstand des Landes | Das Kataster kennt keine Parzellen, und dass dort eine Anlage liegt, wusste niemand | Schritt 2 sagt es und bietet das Zeichnen an, Schritt 3 nennt die Anlage, der Berater rechnet mit 24 m² Laube und einem Drittel Obst und Gemüse ([kleingarten.md](../features/kleingarten.md)) |
 | Wer neu baut, stand in Schritt 3 vor einem leeren Grundstück: Das Haus fehlt ein bis zwei Jahre lang in Luftbild und Karten, und ohne Haus kennt kein Entwurf Terrasse und Weg zur Tür | Einzeichnen ließ sich nur ein Schuppen | Werkzeug „Haus“ mit Länge, Tiefe, Etagen, Dach und Abstand zur Grenze; ohne Haus fragt Schritt 3 danach. Bäume auf dem Bauplatz verschwinden mit dem Haus und kommen wieder, wenn es weiterrückt ([baeume.md](baeume.md)) |
+| Wer schon geplant hatte und dann sah, dass die Grenze falsch ist, ein Baum fehlt oder das Haus inzwischen steht, musste von vorn anfangen | die Karte kannte nur neue Gärten | „Grundstück ändern“ am Garten und im Menü des 3D-Gartens: Grenze, Haus, Bäume und Wege berichtigen, der Entwurf bleibt (`aendern.md`) |
+| Wer im dritten Schritt Haus und Bäume gesetzt hatte und noch einmal zur Grenze zurückging, fand danach nichts mehr davon | die Grenze begann jedes Mal einen neuen Garten | Alles Gesetzte bleibt und wird nach der neuen Grenze sortiert (`AENDERN.umgrenzt`) |
 
 ### Am Handy (28.12.2026)
 
@@ -128,7 +130,6 @@ Drei ältere Prüfungen kannten den neuen Stand nicht und sind angepasst: `garte
 ## Gesehen, noch offen
 
 - „1 Lichter“ in den Texten von `gg_ideen.js` und `gg_fertig.js` (gesperrt bis V56, F5).
-- Der Berater sagt denselben Satz über Hecken für jede Hecke einzeln.
 - „Naturnah“ am Hang: Die Trockenmauer von heute läuft durch neue Beete. In einem kleinen Garten steht der Sandkasten des Entwurfs weit weg vom Haus (Entwurfs-Motor).
 
 Behoben seit der ersten Runde: die Karten im Regal „Gärten“ behalten ihren Platz, wenn die gerechneten Gärten dazukommen (Hauptchat), die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

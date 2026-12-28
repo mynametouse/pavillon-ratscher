@@ -2,7 +2,7 @@
 // The step „Das habe ich gefunden“ (docs/planer/baeume.md): the photo (baeume_finde.js) and the services (grund/daten) suggest what stands there, the person says yes or no or
 // sets it by hand. Here is the list behind the page, without page and map; funde.js shows it. A thing is one of grund_schema.js; it is never changed in place – every
 // step makes new ones, so that undoing is only putting the old list back. sicher < 0.5: „nicht sicher“; confirmed or touched by hand: sicher 1.
-//   FUNDEREIN.neu(paket) → Z
+//   FUNDEREIN.neu(paket, names) → Z        names: what is new gets none of these (a plan still means things by them that were taken away: ablage/aendern_rein.js)
 //     Z.dinge                    what stands on the property      .aussen   what the photo shows and the maps know beyond the border (to look at only)     .entfernt [{ typ, x, y }]
 //     Z.finde(list)              the finder's things put in: nothing twice, nothing that was taken away, what is confirmed stays as it is
 //     Z.dazu(paket2)             what a slow service brings later: new things only, nothing twice, nothing that was taken away; undoing does not take it out again
@@ -348,7 +348,7 @@ export const FUNDEREIN = (() => {
   }
 
   // ---------------- the list ----------------
-  function neu(paket0) {
+  function neu(paket0, namen = []) {
     let paket = paket0;
     const G = paket.grenze,
       ids = new Set();
@@ -371,6 +371,7 @@ export const FUNDEREIN = (() => {
       return typeof q === 'string' ? null : q;
     };
     for (const d of paket.bestand || []) if (d && typeof d.id === 'string') ids.add(d.id);
+    for (const id of namen) ids.add(id);
     let schon = new Set();
     const alt = (paket.bestand || []).map(d => {
       if (d.id && !schon.has(d.id)) return (schon.add(d.id), d);

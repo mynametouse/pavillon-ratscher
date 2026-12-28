@@ -1,13 +1,14 @@
 // ===================== planer: „Das habe ich gefunden“ – the page's third step (FUNDE) =====================
 // Everything found on the property lies on the aerial photo; the person says what is right, puts right what is not and sets what is missing (docs/planer/baeume.md).
-//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, weiter?, fuss?, hausfrage? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), neu(), weg() }
+//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, titel?, weiter?, fuss?, hausfrage?, namen? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), neu(), weg() }
 //     el      the place of the panel (some 320 px wide, as high as the window); everything else is drawn on the map
 //     karte   grund/karte (or musterkarte.js): .schicht, .aufBild, .vomBild, .zeige, .bild, .el
 //     paket   grund_schema.js: ort, grenze, what the services found in bestand and umgebung
 //     bild    the photo as pixels, when it is there already; else karte.bild is asked for the border and 15 m around it (foto: FUNDE.foto(karte, paket), asked for earlier)
 //     finde   what looks at the photo instead of BAEUME.finde (same call; karte/hochfund.js: with the heights measured from the air). It is also asked when there is no photo (null) and may
 //             throw then; its list can carry .quelle (for paket.quellen), .satz (a line of the panel) and .krone(x, y, typ, crown of the photo) → the crown under a click
-//     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
+//     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it      titel: the heading
+//     namen   what is new gets none of these names (FUNDEREIN.neu)
 //     hausfrage  () → false: a plot without a house is none that lacks one (an allotment); neu: the panel once more, when that has changed
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
 // What the list does: funde_rein.js (pure). How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
@@ -106,7 +107,7 @@ export const FUNDE = (() => {
     stil();
     const ort = paket.ort,
       G = paket.grenze,
-      Z = F.neu(paket);
+      Z = F.neu(paket, o.namen);
     let wahl = null, // id of the thing chosen
       werkzeug = null, // the tool in the hand
       strich = null, // a line being drawn: its points so far
@@ -490,7 +491,7 @@ export const FUNDE = (() => {
     }
 
     // ---------------- the panel ----------------
-    const kopf = h('header', {}, h('h2', {}, T('Das habe ich gefunden')), h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' })), // prettier-ignore
+    const kopf = h('header', {}, h('h2', {}, o.titel || T('Das habe ich gefunden')), h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' })), // prettier-ignore
       karteEl = h('section', { class: 'gp-fu-karte' }),
       tipp = h('p', { class: 'gp-fu-tipp' }),
       wz = h('div', { class: 'gp-fu-wz', role: 'group', 'aria-label': T('Dazusetzen') },

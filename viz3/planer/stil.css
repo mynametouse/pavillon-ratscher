@@ -218,6 +218,7 @@ p { margin: 0 0 10px }
   .tafel[data-schritt="2"] .masse > div { display: flex; align-items: baseline; gap: 7px }
   .tafel[data-schritt="2"] .masse dd { font-size: 18px }
   .tafel[data-schritt="2"] .masse dd small { font-size: 14px }
+  .werkzeug { margin: 0 -16px -12px; padding: 8px 16px 12px; bottom: -12px }
   /* (its buttons stay one row: „Punkt löschen“ comes where „Wiederholen“ has nothing to do) */
   .werkzeug:has(button:nth-child(3):not([hidden])) button:nth-child(2):disabled { display: none }
 }

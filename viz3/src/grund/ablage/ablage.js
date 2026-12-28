@@ -3,8 +3,9 @@
 // five states to go back to, a bin for thirty days. What can go wrong is said in German, and nothing is lost: what the browser would not take stays for this visit and is
 // written with the next chance. No window needed: runs in node with a store in memory (ABLAGE.mach({ lager, jetzt })).
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
+//   await ABLAGE.schreib(paket, true) … and what lies there now is kept among the states to go back to, however short a time ago it was written
 //   await ABLAGE.lies(id)             → paket | null (a copy)
-//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
+//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier?, erfunden? }]   the newest first
 //   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
 //   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
@@ -232,6 +233,7 @@ export const ABLAGE = (() => {
         alles,
         von: alt ? alt.von || {} : { [zeichen]: zeichen }, // signs by which it is known again → its own at that time
         bild: RISS.svg(p),
+        ...(GRUND.erfunden(p) && { erfunden: true }),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
         const vorher = await t.lies('pakete', p.id),
@@ -312,12 +314,12 @@ export const ABLAGE = (() => {
       if (!zugeteilt.has(wo)) zugeteilt.set(wo, neueId());
       return zugeteilt.get(wo);
     }
-    function schreib(paket) {
+    function schreib(paket, merken = false) {
       const { paket: p, fehler } = GRUND.lies(paket);
       if (!p) return Promise.resolve({ ok: false, id: '', grund: 'paket', text: fehler.join(' ') });
       p.id = eigen(p);
       if (paket && typeof paket === 'object') paket.id = p.id;
-      return einreihen(p);
+      return einreihen(p, merken === true);
     }
     async function nachholen() {
       let r = { ok: true, id: '', grund: '', text: '' };

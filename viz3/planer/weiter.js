@@ -1,8 +1,10 @@
 // planer: the steps after the border. start.js calls them with the panel, the map and the packet.
-//   funde(el, karte, paket, { hinein(paket) → a sentence | '', fertig(paket), zurueck(), zeichnet() }) → { weg() }        step 3, „Das habe ich gefunden“
+//   funde(el, karte, paket, { hinein(paket) → a sentence | '', fertig(paket), zurueck(), zeichnet() }) → { weg(), paket(), funde, alles }        step 3, „Das habe ich gefunden“
 //       asks the services (src/grund/daten/) for houses, ground, ways and trees, with a bar and a way to stop; what the official ones know is shown at once, OpenStreetMap comes
 //       later by itself. On the photo (src/grund/baeume/) all of it can be put right. „Passt so, in 3D öffnen“ works at any moment, with what is there by then (hinein); fertig:
 //       the name and the file first. zeichnet: from now on the step draws the border itself. A packet that has been here before is not asked for again.
+//       alles: every service has said what it knows. titel, weiter (the main button), fuss (what lies below it), nur (x, y) → is the photo to be searched there,
+//       namen (that nothing new may get): „Grundstück ändern“
 //   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { DATEN } from '../src/grund/daten/daten.js';
@@ -10,6 +12,7 @@ import { FRISCH } from '../src/grund/daten/frisch.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { FUNDEREIN } from '../src/grund/baeume/funde_rein.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
@@ -37,7 +40,7 @@ function funde(el, karte, paket, o) {
       Object.assign(b, { type: 'button', className: klasse, textContent: text, onclick: fn });
       return b;
     },
-    PASST = T('Passt so, in 3D öffnen');
+    PASST = o.weiter || T('Passt so, in 3D öffnen');
   let F = null, // the step itself, as soon as there is something to show
     stand = paket,
     geht = false,
@@ -51,7 +54,9 @@ function funde(el, karte, paket, o) {
   async function finde(bild, f) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
-    return HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+    const L = await HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+    if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
+    return L;
   }
 
   // two lists of sources, each source once
@@ -218,9 +223,11 @@ function funde(el, karte, paket, o) {
       foto,
       finde,
       weiter: PASST,
+      titel: o.titel,
+      namen: o.namen,
       fertig: los,
       hausfrage: () => !klein,
-      fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
+      fuss: o.fuss || [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
     el.querySelector('.gp-fu>header').after(amtlich);
     zeigeAmtliches();
@@ -281,6 +288,9 @@ function funde(el, karte, paket, o) {
     paket: () => (F ? F.paket() : stand),
     get funde() {
       return F;
+    },
+    get alles() {
+      return !!F && !rest;
     },
     weg() {
       aus = true;

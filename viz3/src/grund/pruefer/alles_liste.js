@@ -46,6 +46,14 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'aendern',
+          name: T('Grundstück später ändern'),
+          satz: T('Grenze falsch, Baum gefällt, Haus fertig? Auf der Karte berichtigen. Dein Entwurf bleibt.'),
+          weg: T('Startseite, die drei Punkte auf deinem Garten, „Grundstück ändern“, oder im Garten das Menü oben links'),
+          fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
+          seite: './',
+        },
+        {
           id: 'karten',
           name: T('Starkregen und Schutzgebiete'),
           satz: T('Amtliche Karten für dein Grundstück: wo Wasser steht, was geschützt ist.'),

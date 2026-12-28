@@ -409,7 +409,8 @@ import { GGFINGER } from './gg_finger.js';
     name: 'Bestand',
     order: 90,
     // garten-klar: two lines instead of six (what each thing can do stands in its properties). v27-menue (Falko, 23.12.2026: „um erstmal den heutigen Stand
-    // hinzubekommen“): above all groups the way to the photo, where one sees what does not stand right; what is on it already has no need of the way
+    // hinzubekommen“): above all groups the way to the photo, where one sees what does not stand right; what is on it already has no need of the way.
+    // SITE.aendern: the address where the border, the house and the ways of this garden can be put right (the general planner's map)
     kopf: () => {
       const g = GG.bibliothek.gruppe,
         an = !!(window.GGLUFT && window.GGLUFT.an);
@@ -418,7 +419,10 @@ import { GGFINGER } from './gg_finger.js';
         (an || !window.GGLUFT
           ? ''
           : `<button type="button" class="gg-heute-luft" data-heute="luft"><img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async"><span><b>Stimmt hier alles?</b><small>Luftbild auflegen, Bäume und Häuser an ihren Platz ziehen</small></span></button>`) +
-        '<p class="gg-leise">Ziehen gilt bei Bäumen und Nachbarn überall, bei allem anderen nur im Entwurf.</p>'
+        '<p class="gg-leise">Ziehen gilt bei Bäumen und Nachbarn überall, bei allem anderen nur im Entwurf.</p>' +
+        (window.SITE.aendern
+          ? `<p class="gg-leise"><a href="${esc(window.SITE.aendern)}">Grenze, Haus oder Wege auf der Karte ändern</a></p>`
+          : '')
       );
     },
     klick: t => {

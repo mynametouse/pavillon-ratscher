@@ -3,9 +3,10 @@
 // What is kept and how: ablage.js. Every word that may come from somebody else goes in as text, never as HTML.
 // A garden somebody sent as a link (…#garten=1.…: teilen.js) is shown first, when the page is built and when such a link is opened in the page that is already there.
 // Who has no garden yet sees one: a picture of the planner's own, by day and in the evening, with the field for one's address on it, and the examples below.
-//   const g = GAERTEN.baue(el, { oeffne(paket), neu(ort), beispiele: 'beispiele/' })
+//   const g = GAERTEN.baue(el, { oeffne(paket), neu(ort), aendere(id), beispiele: 'beispiele/' })
 //     oeffne   gets a checked packet with a name of its own on the shelf; whoever plans in it calls ABLAGE.schreib(paket) after every change (an example is kept from then on)
 //     neu      „Neuer Garten“: the way to a new property begins (ort: what was typed into the field, or nothing)
+//     aendere  „Grundstück ändern“ of a garden (its name on the shelf): its border and what stands there, on the map; without it the menu has no such line
 //   g.zeichne() shows what is there now (it also follows the shelf by itself)       g.melde(text, knopf?, fn?) a line at the bottom       g.weg()
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
@@ -36,7 +37,7 @@ export const GAERTEN = (() => {
   const foto = (src, o = {}) => E('img', { src, alt: '', draggable: 'false', decoding: 'async', ...o });
   const plan = svg => E('span', { class: 'gp-plan' }, E('img', { src: RISS.bild(svg), alt: '', draggable: 'false' }));
 
-  function baue(el, { oeffne, neu, beispiele = 'beispiele/' } = {}) {
+  function baue(el, { oeffne, neu, aendere, beispiele = 'beispiele/' } = {}) {
     const wurzel = E('section', { class: 'gp-gaerten', 'data-zieh': T('Garten-Datei hier loslassen') }),
       ab = new AbortController(),
       Z = { nenne: '', bsp: [], lauf: 0, gast: 0 },
@@ -177,6 +178,8 @@ export const GAERTEN = (() => {
       if (menueZu) return menueZu();
       const tun = {
         nenne: [T('Umbenennen'), () => benenne(k)],
+        // (an invented property is on no map)
+        ...(aendere && !k.erfunden ? { aendere: [T('Grundstück ändern'), () => aendere(k.id)] } : {}),
         kopiere: [T('Kopieren'), () => ABLAGE.kopiere(k.id)],
         teile: [T('Teilen'), () => teile(k)],
         ...(k.staende ? { staende: [T('Frühere Stände'), () => fruehere(k)] } : {}),
