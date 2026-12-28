@@ -113,6 +113,10 @@ test('… and if there is none near it, it stays as it was: the look is chosen a
   // (beyond the photo)
   const Q = paket([haus(300, 0)]);
   assert.equal(DACHFARBE.lege(Q, bild([])), Q);
+  // the end of the street is not the neighbour
+  const W = [haus(-34, 0), haus(20, 0), haus(34, 0)],
+    L = farbig(W, bild([...seiten(W[0], SONNE.ziegel), ...W.slice(1).flatMap(h => seiten(h, SCHATTEN, SCHATTEN))]));
+  assert.deepEqual(L.map(h => !!h.dachfarbe), [true, true, false]); // prettier-ignore
 });
 
 test('a tree that hangs over half a roof does not make it green', () => {
@@ -127,6 +131,18 @@ test('solar panels on the sunny side: the tiles are what the other side shows', 
   const h = haus(0, 0),
     [[P, c], nord] = seiten(h, SONNE.ziegel);
   assert.ok(roete(farbig([h], bild([[P, c], nord, [RECHTECK(-4.6, -3.7, 4.6, -0.3), SOLAR]]))[0]) > 4);
+  // (also where they gleam: brighter than the tiles on the other side, which lie in the shade)
+  const matt = seiten(h, [96, 118, 150], SONNE.ziegel.map(v => v * 0.6)); // prettier-ignore
+  const L = farbig([h], bild(matt))[0];
+  assert.ok(roete(L) > 3, L.dachfarbe);
+});
+
+test('map and photo are half a metre apart: a small roof does not take the colour of the bright yard beside it', () => {
+  const huette = { ...haus(0, 0), grundriss: RECHTECK(-2, -2, 2, 2) },
+    gross = haus(25, 0),
+    daneben = { grundriss: RECHTECK(-1.5, -2.5, 2.5, 1.5) },
+    [a, b] = farbig([huette, gross], bild([[RECHTECK(-8, -8, 8, 8), [214, 212, 206]], ...seiten(daneben, SONNE.ziegel, SONNE.ziegel), ...seiten(gross, SONNE.ziegel)])); // prettier-ignore
+  assert.ok(roete(a) > 4 && Math.abs(hell(a) - hell(b)) < 12, `${a.dachfarbe} beside ${b.dachfarbe}`);
 });
 
 test('flat roofs keep the colour they have today', () => {
@@ -161,6 +177,32 @@ test('a photo full of meadow: it finds its grey all the same', () => {
   const H = [haus(-20, 0), haus(20, 0)],
     [a, b] = farbig(H, bild([[RECHTECK(-40, -40, 40, 40), WIESE], ...seiten(H[0], SONNE.ziegel), ...seiten(H[1], SONNE.grau)])); // prettier-ignore
   assert.ok(roete(a) > 3 && roete(b) < 1.4, `${a.dachfarbe} ${b.dachfarbe}`);
+});
+
+test('the grey of the place is its street in the sun, not the pale yards around it nor the brown field', () => {
+  const H = [haus(-20, 0), haus(20, 0)],
+    dunkel = [118, 118, 122],
+    P = { ...paket(H), umgebung: { radius: 120, haeuser: H, wege: [{ art: 'strasse', linie: [[-40, -25], [40, -25]], breite: 7 }] } }, // prettier-ignore
+    F = [[RECHTECK(-40, -28.5, 40, -21.5), dunkel], ...seiten(H[0], SONNE.ziegel), ...seiten(H[1], SONNE.grau)],
+    farben = grund => DACHFARBE.lege(P, bild([[RECHTECK(-40, -40, 40, 40), grund], ...F])).umgebung.haeuser,
+    wie = farben(dunkel);
+  for (const grund of [[212, 210, 204], [152, 112, 82]]) // prettier-ignore
+    farben(grund).forEach((h, i) => assert.ok(Math.abs(hell(h) - hell(wie[i])) < 6, `${wie[i].dachfarbe} → ${h.dachfarbe}`)); // prettier-ignore
+  // … and where no street is known, neither a field nor the shade of a wood is the grey of the place
+  const ohne = farbig(H, bild(F.slice(1)));
+  for (const grund of [[152, 112, 82], SCHATTEN]) // prettier-ignore
+    farbig(H, bild([[RECHTECK(-40, -40, 40, 40), grund], [RECHTECK(-40, 25, 0, 40), STRASSE], ...F.slice(1)])).forEach((h, i) =>
+      assert.ok(Math.abs(hell(h) - hell(ohne[i])) < 12 && Math.abs(Math.log(roete(h) / roete(ohne[i]))) < 0.4, `${ohne[i].dachfarbe} → ${h.dachfarbe}`)
+    ); // prettier-ignore
+});
+
+test('a state with paler photos, a village with darker roofs: half of it is put down to the place, half believed', () => {
+  const H = [-25, 0, 25].flatMap(x => [haus(x, 20), haus(x, -20)]),
+    alle = f => farbig(H, bild(H.flatMap(h => seiten(h, f))))[0],
+    blass = alle([168, 150, 140]),
+    finster = alle([97, 97, 99]);
+  assert.ok(roete(blass) > 4.7 && roete(blass) < 6.8, `${blass.dachfarbe} ${roete(blass)}`);
+  assert.ok(hell(finster) > 64 && hell(finster) < 75, `${finster.dachfarbe} ${hell(finster)}`);
 });
 
 test('the packet that was given stays as it is; the new one names the photo as a source once', () => {
