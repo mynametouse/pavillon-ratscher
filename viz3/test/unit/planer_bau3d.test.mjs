@@ -179,6 +179,14 @@ test('a row of garages has a gate for each', () => {
   assert.equal(T.filter(t => t.art === 'tor').length, 6);
   assert.equal(new Set(T.filter(t => t.art === 'tor').map(t => Math.round(t.az))).size, 1);
 });
+test('a garage dug into the slope: the ground behind it does not come through its flat roof', () => {
+  const hoehe = (x, y) => y * 0.45,
+    d = { typ: 'haus', grundriss: [[0, 0], [6.5, 0], [6.5, 6.2], [0, 6.2]], traufe: 1.26, first: 1.26, dach: 'flach', funktion: 'garage' }, // prettier-ignore
+    ueber = q => BAUHAUS.fuss(q, { hoehe }) + q.traufe - hoehe(0, 6.2);
+  assert.ok(ueber(d) >= 0.1 && ueber(d) <= 0.3, 'the roof lies ' + ueber(d).toFixed(2) + ' m above the ground behind it');
+  // one that stands clear of the slope stays where it was measured, and so does a pitched roof
+  for (const q of [{ ...d, traufe: 3, first: 3 }, { ...d, dach: 'sattel', first: 4 }]) assert.ok(Math.abs(BAUHAUS.fuss(q, { hoehe }) - hoehe(0, 3.1)) < 1e-9); // prettier-ignore
+});
 test('under a flat roof the windows end below its skin, not up in the parapet; a hut of the power works has a door and no window', () => {
   const haus = (funktion, a, b, traufe) => ({ typ: 'haus', grundriss: [[0, 0], [a, 0], [a, b], [0, b]], traufe, first: traufe, dach: 'flach', funktion }), // prettier-ignore
     offen = d => {

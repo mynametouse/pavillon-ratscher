@@ -4,7 +4,7 @@
 //   BAUHAUS.angebaut(haus, H) → the sides of its outline that touch another house at least as high as its eaves: no overhang, no gutter, no window there
 //   BAUHAUS.offen(haus) → true for a roof on posts: one walks through
 //   BAUHAUS.stadt(packet) → true where the houses stand as close as in an old town
-//   BAUHAUS.fuss(haus, H) → the height all heights of the house count from (traufe, first, flaechen): the ground in the middle of its outline
+//   BAUHAUS.fuss(haus, H) → the height all heights of the house count from (traufe, first, flaechen): the ground in the middle of its outline, or as much more as keeps a flat roof clear of the slope
 import { BAUNETZ } from './bau_netz.js';
 import { BAUDACH } from './bau_dach.js';
 import { BAULOOK } from './bau_look.js';
@@ -48,7 +48,21 @@ export const BAUHAUS = (() => {
     }
     return f ? [x / (3 * f), y / (3 * f)] : P[0];
   }
-  const fuss = (d, H) => H.hoehe(...mitte(rein(d.grundriss)));
+  // A garage dug into the slope: what the ground does where it stands is only guessed from around it and may lie above its flat roof. There the house goes up until the roof is free
+  const FREI = 0.15;
+  function fuss(d, H) {
+    const P = rein(d.grundriss),
+      z = H.hoehe(...mitte(P));
+    if ((d.dach !== 'flach' && d.dach !== 'unbekannt') || !(d.traufe > 0)) return z;
+    let hoch = z;
+    P.forEach((a, i) => {
+      const b = P[(i + 1) % P.length],
+        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2) || 1;
+      for (let k = 0; k < n; k++)
+        hoch = Math.max(hoch, H.hoehe(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
+    });
+    return Math.max(z, hoch + FREI - d.traufe);
+  }
   // every house of the packet with the box around it, reckoned once
   const alle = new WeakMap();
   function haeuser(p) {

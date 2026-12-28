@@ -59,6 +59,7 @@ Alle drei Beispiele unter 150 Zeichenaufrufen und 400 000 Dreiecken; ein Haus de
 - **Pultdach:** Die hohe Seite liegt links von `az`. `traufe` ist die Höhe, in der die Dachhaut die Wand schneidet.
 - **Echte Dachflächen**, die weniger als 55 % des Umrisses decken, zählen nicht; dann gilt die Dachform.
 - **Innenhof** nur mit echten Dachflächen: Ein erfundenes Dach deckt ihn zu.
+- **Garage im Hang:** Das Gelände unter einem Haus ist aus der Umgebung geraten und liegt am Hang manchmal über dem flachen Dach. `BAUHAUS.fuss` hebt das Haus dann so weit, dass das Dach 15 cm frei liegt.
 - **Flachdach mit Attika:** Fenster enden unter ihr, sonst schauen sie über das Dach.
 - **Öffentliche Häuser** (Museum, Schule …): Geschosse teilen die Traufhöhe, sonst fehlt oben eine Reihe Fenster. Auch über einem niedrigeren Dachteil desselben Hauses (`BAUWAND.absaetze`) und im Giebel stehen Fenster.
 - **Bilder mit Durchsicht** brauchen `premultiplyAlpha = true`, sonst haben Blätter helle Ränder.
