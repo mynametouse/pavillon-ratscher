@@ -1,38 +1,5 @@
 """planer/tempo: places of the program changed for speed (docs/planer/tempo.md); how such a list is read: naht.py."""
 TEXT = {
-    # one shader program for all walls and roofs with a photo: their numbers are uniforms (grund/tempo/foto.js)
-    'grund/bau/bau_wand_stoff.js': [
-        ('export const WANDSTOFF = (() => {\n', "import { FOTO } from '../tempo/foto.js';\nexport const WANDSTOFF = (() => {\n"),
-        ('      const q = o.grau\n', '      return m;\n', '      FOTO.kleide(m, { mittel: o.grau ? M.map(() => (M[0] + M[1] + M[2]) / 3) : M, kraft: +k, bunt: o.grau ? 0 : 1 });\n'),
-        ('    M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);\n    return M;\n', '    M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);\n    return FOTO.auch(FOTO.weiss(THREE, M));\n'),
-        # panes, the rooms behind them and the glass of a roof: one program as well
-        ('    m.onBeforeCompile = sh => {\n      sh.uniforms.uAbend = u;\n', '    m.userData.abend = u;\n', "    FOTO.abend(m, u, farbe ? 'zimmer' : 'scheibe');\n"),
-    ],
-    'grund/bau/bau_dach_haut.js': [
-        ("import { BAUNETZ } from './bau_netz.js';\n", "import { BAUNETZ } from './bau_netz.js';\nimport { FOTO } from '../tempo/foto.js';\n"),
-        ('    m.onBeforeCompile = sh => {\n      sh.fragmentShader = sh.fragmentShader.replace(\n        \'#include <map_fragment>\',\n', "    return m;\n  }\n  const bild = ", '    FOTO.kleide(m, { bunt: o.bunt ?? 0.5 });\n'),
-        ("      m.defines = { USE_UV: '' };\n      m.onBeforeCompile = sh => {\n        sh.uniforms.uAbend = u;\n", "      S.beiZeit(z => (u.value = z.nacht || 0));\n", "      FOTO.abend(m, u, 'dach');\n"),
-    ],
-    'grund/welt/haeuser.js': [
-        ("import { BAUFEST } from '../bau/bau_fest.js';\n", "import { BAUFEST } from '../bau/bau_fest.js';\nimport { FOTO } from '../tempo/foto.js';\n"),
-        # … and their photos are those of the other materials: one file, one place on the card, and they wait like them
-        ("import { markDirty, patchSV } from '../../core/assets.js';\n", "import { markDirty, patchSV, texUse } from '../../core/assets.js';\n"),
-        ('nachher: m => patchSV(m)', """nachher: m => patchSV(FOTO.auch(m)), aussen: (file, o, k, dreh) => {
-      const { t } = texUse(file, !!o.farbe, [1 / k[0], 1 / k[1]], dreh, true);
-      t.anisotropy = 4;
-      return t;
-    }"""),
-    ],
-    'grund/bau/bau_stoff.js': [
-        ("function neu({ THREE, basis = '../', nachher, feinheit = 4 }, TAFELN = []) {", "function neu({ THREE, basis = '../', nachher, feinheit = 4, aussen }, TAFELN = []) {"),
-        ('    function gelegt(file, o, kachel, dreh) {\n', """    function gelegt(file, o, kachel, dreh) {
-      if (aussen && kachel) {
-        const k = `${file}|${kachel}|${dreh || 0}`;
-        if (!bilder.has(k)) bilder.set(k, aussen(file, o, kachel, dreh || 0));
-        return bilder.get(k);
-      }
-"""),
-    ],
     # relief and shine of a photo come after the first picture (grund/tempo/fein.js), and what comes late goes up to the card one a frame (grund/tempo/hoch.js)
     'core/assets.js': [
         ("export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\n", "import { FEIN } from '../grund/tempo/fein.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\nexport const VORRAT = new Set(); // photos that wait: { tex, hol(manager), fein: relief or shine }\n"),
@@ -103,11 +70,6 @@ TEXT = {
         ('  if (MODELS.grass2)\n', '  if (MODELS.grass2 && tufts.length)\n'),
         ("  if (MODELS.fern) instanceVariants(", "  if (MODELS.fern && ferns.length) instanceVariants("),
         ('  if (MODELS.dandelion)\n', '  if (MODELS.dandelion && dand.length)\n'),
-    ],
-    # the ways' soft edge: painted at half the size and laid over the sheet twice as large, instead of a blur over nine million pixels
-    'grund/welt/boden_bild.js': [
-        ('    c.width = g.canvas.width;\n    c.height = g.canvas.height;\n', '    c.width = g.canvas.width / 2;\n    c.height = g.canvas.height / 2;\n'),
-        ("    alle(c.getContext('2d', { willReadFrequently: true }), toPx, mass, kahl, 0.4);\n    g.drawImage(c, 0, 0);\n", "    const k = c.getContext('2d', { willReadFrequently: true });\n    k.scale(0.5, 0.5);\n    alle(k, toPx, mass, kahl, 0.4);\n    g.save();\n    g.filter = 'none';\n    g.drawImage(c, 0, 0, g.canvas.width, g.canvas.height);\n    g.restore();\n"),
     ],
     # a kind of tree is grown when the garden has one of it (grund/tempo/baum_spaet.js); one grown later takes the day's leaves then
     'garden/trees.js': [
