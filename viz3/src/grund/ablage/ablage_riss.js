@@ -157,6 +157,17 @@ export const RISS = (() => {
     band('nachbarwasser', U.wasser || [], F.wasser, 2, ' opacity=".75"');
     flaeche('nachbar', (U.haeuser || []).filter(d => da(d.grundriss)).map(d => d.grundriss), F.nachbar); // prettier-ignore
     pfad('nachbarbaum', (U.baeume || []).filter(q => da([q], q[2])).map(q => kreis(q[0], q[1], q[2])).join(''), `fill="${F.nachbarbaum}" opacity=".7"`); // prettier-ignore
+    // (nothing is known beyond the square the services were asked for, grund/daten/: there the picture fades out, no lake ends in a straight line)
+    const Q = (U.radius || 1e6) + 10,
+      q0 = Q - Math.min(30, Q * 0.2),
+      saum = (nr, [x1, y1], [x2, y2], [x, y, w, hh]) =>
+        S.push(
+          `<linearGradient id="s${nr}" gradientUnits="userSpaceOnUse" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"><stop stop-color="${F.land}" stop-opacity="0"/><stop offset="1" stop-color="${F.land}"/></linearGradient><rect data-t="saum" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(hh)}" fill="url(#s${nr})"/>`
+        );
+    if (W[0] < -Q) saum(1, [X(-q0), 0], [X(-Q), 0], [0, 0, X(-q0), h]);
+    if (W[1] > Q) saum(2, [X(q0), 0], [X(Q), 0], [X(q0), 0, b - X(q0), h]);
+    if (W[3] > Q) saum(3, [0, Y(q0)], [0, Y(Q)], [0, 0, b, Y(q0)]);
+    if (W[2] < -Q) saum(4, [0, Y(-q0)], [0, Y(-Q)], [0, Y(-q0), b, h - Y(-q0)]);
     // ---------------- the garden ----------------
     flaeche('garten', [p.grenze], F.garten);
     const B = p.bestand || [],

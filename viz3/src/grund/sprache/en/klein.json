@@ -495,6 +495,8 @@
 "Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.": "The broadleaved trees are bare on the aerial photo, so look closely.",
 "Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.": "Aerial photo from {wann}: broadleaved trees are bare in it, look closely.",
 "Luftbild vom {wann}. Was danach kam, fehlt darauf.": "Aerial photo from {wann}. Anything added later isn’t on it.",
+"Luftbild von {jahr}: Laubbäume sind da kahl, schau genau hin.": "Aerial photo from {jahr}: broadleaved trees are bare in it, look closely.",
+"Luftbild von {jahr}. Was danach kam, fehlt darauf.": "Aerial photo from {jahr}. Anything added later isn’t on it.",
 "Fehlt etwas?": "Is something missing?",
 "Setz es dazu.": "Add it.",
 "Das eine Unsichere kommt mit.": "The one uncertain item comes along.",
@@ -1404,7 +1406,6 @@
 "gebuesch": "thicket",
 "verkehrsgruen": "roadside greenery",
 "sportrasen": "sports turf",
-"Zurück zu Falkos Garten": "Back to Falko’s garden",
 "Dein Grundstück": "Your plot",
 "Die amtliche Karte ist gerade nicht erreichbar. {0}": "The official map can’t be reached just now. {0}",
 "Dieses hier ist grob": "This one here is rough",
@@ -1416,6 +1417,7 @@
 "Grenze noch einmal ändern": "Change the boundary again",
 "Haus, Bäume und Gelände findet der Planer bald von selbst, daran wird gerade gebaut.": "The planner will soon find the house, trees and terrain by itself, we’re working on that now.",
 "Wege und Straßen": "Paths and roads",
+"Zurück zu Falkos Garten": "Back to Falko’s garden",
 "kein Bild: {0}": "no image: {0}",
 "{0} (etwa alle {1} m ein Punkt), kleine Hänge und Stufen fehlen.": "{0} (a point roughly every {1} m), small slopes and steps are missing."
 }

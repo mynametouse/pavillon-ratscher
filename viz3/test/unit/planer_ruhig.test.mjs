@@ -6,7 +6,7 @@ const lies = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'
   css = lies('shell/css/ruhig.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('every rule holds only where the page asks for it', () => {
-  const R = css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean); // prettier-ignore
+  const R = css.replace(/@media[^{]*\{/g, '').split('}').map(r => r.split('{')[0].trim()).filter(Boolean); // prettier-ignore
   assert.ok(R.length > 3);
   for (const r of R) {
     assert.ok(r.startsWith(':root[data-look="ruhig"]'), r);
