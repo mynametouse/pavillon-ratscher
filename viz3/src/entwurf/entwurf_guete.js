@@ -13,6 +13,7 @@ export const ENTGUETE = (() => {
   const STUNDEN = { rasen: 0.28, wiese: 0.06, obst: 0.12, hain: 0.05, beet: 0.3, gehoelz: 0.08, kueche: 1.1, wasser: 0.25, weg: 0.04, terrasse: 0.05, platz: 0.05, spiel: 0.08, hof: 0.03, hecke: 0.12 }; // prettier-ignore
   // what to say when a wish finds no place
   const FEHLT = {
+    obst: 'Obst braucht Sonne: Für einen Baum oder Beeren ist hier kein Platz, der genug davon hat.',
     gemuese: 'Für ein Gemüsebeet fehlt hier ein Platz mit genug Sonne.',
     spiel: 'Für einen Spielplatz in Sichtweite der Terrasse ist es hier zu eng.',
     wasser: 'Für einen Teich fehlt hier ein sonniger Platz mit Abstand zu Haus und Bäumen.',
