@@ -45,5 +45,11 @@
   "Daten verändert": "data changed",
   "Bodenart": "Soil type",
   "Dachfarben": "Roof colours",
-  "{was}, gilt seit {jahr}": "{was}, in force since {jahr}"
+  "{was}, gilt seit {jahr}": "{was}, in force since {jahr}",
+  "Landschaftsschutzgebiete": "Landscape conservation areas",
+  "Überschwemmungsgebiete": "Flood plains",
+  "Wasserschutzgebiete": "Water protection areas",
+  "Die Grenze kann einige Meter anders liegen, diese Karte ist nicht so genau.": "The boundary may be a few metres off: this map is not that exact.",
+  "Bundesamt für Naturschutz (BfN)": "Federal Agency for Nature Conservation (BfN)",
+  "Nutzungsvereinbarung der LUBW": "LUBW terms of use"
 }

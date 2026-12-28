@@ -115,8 +115,8 @@ with lib.browser() as b:
         ck('its houses, those next door, its ways and its brook are drawn over the plan', all(pg.locator('#topsvg .gg-luft-' + k).count() for k in ('haus', 'nb', 'weg', 'bach', 'baum'))); G.los(); ctx.close()
     if 'anders' in nur:
         # the service wants to be asked another way and says so (grund/karte/auskunft.js): the photo comes, where it belongs
-        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = [q for q in fotos(G)[n:] if 'WIDTH=64&' not in q]; n = len(fotos(G))   # (64 px: only tried whether that way brings a picture)
-        ck('a service that wants to be asked another way: the land round the property comes all the same, where it belongs', u['da'] and len(F) == 2 and 'CRS=EPSG:4326' in F[1] and lage(pg)[0], [u, F, lage(pg)])
+        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = fotos(G)[n:]; n = len(fotos(G))   # (the map found the way, this page knows it from there)
+        ck('a service that wants to be asked another way: the land round the property comes all the same, asked once, where it belongs', u['da'] and len(F) == 1 and 'CRS=EPSG:4326' in F[0] and lage(pg)[0], [u, F, lage(pg)])
         pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_function('GGLUFT.zustand().zeigt', timeout=30000); pg.wait_for_timeout(600); F = fotos(G)[n:]; e = pg.evaluate(ECKEN); bild(pg, '8-anders')
         ck('… and the photo under the plan, asked the right way at once', len(F) == 1 and 'CRS=EPSG:4326' in F[0] and max(e) < 0.6, [F, e]); G.los(); ctx.close()
     if 'haus' in nur:

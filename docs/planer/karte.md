@@ -100,13 +100,14 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 
 ## Schutzgebiete: wo man vor dem Bauen fragen muss
 
-Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete der Natur stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0), die des Wassers in der [Karte der Bundesanstalt für Gewässerkunde](https://geoportal.bafg.de) (BfG, CC BY 4.0, „WasserBLIcK/BfG und zuständige Behörden der Länder“).
+Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete der Natur stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0), die des Wassers in der [Karte der Bundesanstalt für Gewässerkunde](https://geoportal.bafg.de) (BfG, CC BY 4.0, „WasserBLIcK/BfG und zuständige Behörden der Länder“). Was dort fehlt, kommt aus drei weiteren Diensten, siehe [Fünf Karten](#fünf-karten-und-wer-was-kennt).
 
 | Datei | Was |
 |---|---|
 | `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
-| `karte/bundwasser.js` `BUNDWASSER` | Überschwemmungs-, Wasserschutz- und Heilquellenschutzgebiete von der BfG, als Raster über dem Grundstück |
-| `karte/schutz.js` `SCHUTZ` | holt die Gebiete aus beiden Karten, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/bundwasser.js` `BUNDWASSER` | Überschwemmungs-, Wasserschutz- und Heilquellenschutzgebiete von der BfG, in BW von der LUBW, in BY zum Teil vom LfU, als Raster über dem Grundstück |
+| `karte/bundnatur.js` `BUNDNATUR` | Landschaftsschutzgebiete vom Bundesamt für Naturschutz (BfN), für die elf Länder, die sie nicht in die Vektorkarte geben |
+| `karte/schutz.js` `SCHUTZ` | holt die Gebiete aus allen Karten, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
 | `karte/anteil.js` `ANTEIL` | welcher Teil des Grundstücks in einer Fläche liegt: Raster und Anteil; `stueck` schneidet einen genau bekannten Umriss zu, `wo` macht aus dem Raster Flächen mit geraden Kanten |
 | `karte/schutz_bild.js` `SCHUTZBILD` | Schicht auf der Karte in Schritt 3: die Linie, und schraffiert, was dazugehört, solange der Text dazu offen ist |
 | `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
@@ -118,14 +119,28 @@ Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundst�
 - **Nur ein Teil des Grundstücks:** Dann zeigen das Luftbild in Schritt 3 und der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
 - **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
 
-**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`); es lehnt Anfragen aus dem Container ab (403), siehe [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Die Karte der BfG hat Überschwemmungsgebiete in allen Ländern außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete in allen außer BW (`BUNDWASSER.fehlt`). `paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, auch wenn ein Dienst gerade nicht geantwortet hat.
+### Fünf Karten, und wer was kennt
+
+| Karte | Kennt | Fragen |
+|---|---|---|
+| Vektorkarte des BKG | Naturschutzgebiete, Nationalparks, FFH und Vogelschutz überall; Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST; Wasserschutzgebiete mit Zone nur in BE und HH (nachgesehen in allen Ländern, 28.12.2026) | eine Kachel |
+| BfN | Landschaftsschutzgebiete aller Länder; gefragt nur in den elf anderen | `BUNDNATUR` |
+| BfG | Überschwemmungsgebiete außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete außer BW | `BUNDWASSER` |
+| LUBW (nur BW) | Überschwemmungsgebiete, auch was ein Hochwasser alle hundert Jahre erreicht: Das gilt dort ohne eigene Verordnung als festgesetzt ([§ 65 Wassergesetz](https://www.hochwasser.baden-wuerttemberg.de/documents/20122/39136/Bauen-in-Ueberschwemmungs-und-Risikogebieten.pdf)). Wasserschutzgebiete mit Zone, nur festgesetzte und vorläufig angeordnete | wie BfG, zwei Karten |
+| LfU (nur BY) | festgesetzte und vorläufig gesicherte Überschwemmungsgebiete, nur als Bild | ein Bild |
+
+`paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, weil es keine Karte hat (Heilquellen in BW) oder ein Dienst gerade nicht geantwortet hat. Fehlen die Landschaftsschutzgebiete, steht im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. BfN, LUBW und LfU antworten nur einem Browser zu Hause, nicht dem Container und nicht GitHub ([Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet)): Die Tests bauen ihre Antworten nach, in der Form, die die Probeseite am 28.12.2026 mitgebracht hat (`planer_karte_bfn.mjs`, `planer_karte_bfg.mjs`).
+
+**Landschaftsschutzgebiete vom BfN:** Zwei Fragen zugleich. Der WFS gibt die Umrisse, die das Grundstück berühren (GeoJSON in EPSG:25832, meist einige Dutzend kB, die größten ein bis zwei MB), der WMS sagt in 0,2 s, was in der Mitte des Grundstücks liegt. Kommen die Umrisse nicht rechtzeitig, gilt das für das ganze Grundstück. Laut Dienst „nicht für Planungszwecke geeignet“: Liegt nur ein Teil darin, sagt Schritt 3, dass die Grenze einige Meter anders liegen kann.
+
+**Überschwemmungsgebiete vom LfU:** Der Dienst schraffiert sie (`festsetzung` gekreuzt, `sicherung` einfach, [eine Farbe](https://umweltatlas.bayern.de/arcgis/rest/services/wasser/naturgefahren_ftz/MapServer/layers)), nur jedes fünfte Pixel ist bemalt. `BUNDWASSER` holt das Bild doppelt so fein wie das Raster und schließt Lücken bis 16 Pixel, das sind 4 m.
 
 **Die Karte des Wassers** (28.12.2026 nachgemessen):
 
 - **Fragen:** erst `identify` (Ebenen 1 Wasserschutz, 2 Heilquellen, 15 Überschwemmung; Namen und Nummern, unter 1 kB), dann nur für gefundene Gebiete je ein kleines Bild in der Größe des Rasters (`export` mit `dynamicLayers`). `query` ist abgeschaltet, die Umrisse selbst wären bis zu 8 MB groß (Elbe).
 - **Dauer:** meist 0,3 bis 1,6 s, einmal 34 s. Darum zeigt Schritt 3 die Gebiete der Natur sofort und wartet auf das Wasser höchstens 12 s.
 - **Genau:** Die Linien folgen der Höhenlinie des Geländes in der Hälfte der Fälle auf 1 bis 2 m. 80 % liegen innerhalb von 1,0 m (Köln), 1,4 (Dessau), 2,2 (Kassel), 3,0 (Jena), 5,0 (Weimar), 6,4 (Dresden), 13,4 m (Dömitz, hinter Deichen).
-- **Zonen:** Die Karte nennt keine. In SN und MV stehen sie in der Nummer des Gebiets (`…_II-01`, `…_3b`), sonst sagt Schritt 3, dass die Karte die Zone nicht weiß. In BE und HH gelten die Gebiete der Vektorkarte, die ihre Zone kennen.
+- **Zonen:** Die Karte der BfG nennt keine. In SN und MV stehen sie in der Nummer des Gebiets (`…_II-01`, `…_3b`), sonst sagt Schritt 3, dass die Karte die Zone nicht weiß. In BE und HH gelten die Gebiete der Vektorkarte, die ihre Zone kennen, in BW nennt die LUBW sie („Zone I und II bzw. IIA“ → II, „Zone IIIB“ → III b).
 - **Namen** kommen, wie die Länder sie liefern: doppelt kodierte Umlaute, nur Großbuchstaben, „WSG“ davor, Abkürzungen. `BUNDWASSER` macht sie lesbar. Aufgehobene, abgelaufene und erst geplante Gebiete (steht im Namen) bleiben weg.
 - Starkregen und Überschwemmungsgebiet sind zweierlei: Das eine ist Regen, der nicht abfließt (`nass`), das andere der Fluss.
 
@@ -244,6 +259,12 @@ Wie ein Haus aussieht, wird ausgelost, so wie es im Land üblich ist (`bau/bau_l
 
 Prüfungen: `planer_karte_dachfarbe` (Einheiten, gemalte Fotos), `planer_karte_3d:dach` im Browser.
 
+### Die Dachformen sind schon da, wenn der Garten aufgeht
+
+Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und kommen bei jedem Öffnen neu (`daten/frisch.js`). Der Dienst erlaubt dem Browser aber, die Dateien einen Tag zu behalten. Darum holt Schritt 3 sie schon vorab, genau dieselben Adressen (`FRISCH.voraus`, gerufen aus `planer/weiter.js`): erst wenn Karte und Luftbild stehen, mit niedrigem Vorrang, einmal je Ort, und nicht mehr, sobald jemand den Schritt verlässt oder Daten sparen will. Gelesen und behalten wird davon nichts.
+
+Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
+
 ## Was die Dienste antworten
 
 Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).
@@ -262,7 +283,7 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 - „Keine Antwort“: 25 s ohne Reaktion. Diese Dienste sperren offenbar Rechenzentren; zu Hause antworten sie.
 - Sachsen-Anhalt antwortete am 27.12.2026 auch zu Hause ohne Bild und ohne lesbaren Text. Seit der Planer weitere Wege probiert, kommt es (von zu Hause bestätigt am 28.12.2026, Wörlitz). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
-- `LUFTBILD.finde` probiert bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
+- `LUFTBILD.finde` probiert bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. Was geholfen hat, gilt für den ganzen Besuch (`sessionStorage`, `gp-luftwege`): Der 3D-Garten fragt dann gleich richtig. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
 - Hessen: `robots.txt` schließt automatische Abrufe aus, deshalb fragt kein Test dort. Im Browser des Nutzers wird der Dienst ganz normal benutzt.
 - Flächen aus den Diensten weichen im Mittel 0,1 bis 0,3 % von der amtlichen ab (einzelne Orte bis 3 %).
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
@@ -272,7 +293,11 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 ## Was nur von zu Hause antwortet
 
-Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. Im Browser des Nutzers sollten sie gehen. In welcher Form, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese, `?nur=plan` nur die Bebauungspläne.
+Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. In welcher Form sie dem Browser des Nutzers antworten, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese, `?nur=plan` nur die Bebauungspläne. **Das Ergebnis ist da (28.12.2026, 17:45 Uhr):**
+
+- **Geht, eingebaut:** Landschaftsschutzgebiete (BfN), Überschwemmungs- und Wasserschutzgebiete BW (LUBW), Überschwemmungsgebiete BY (LfU).
+- **Geht:** Höhen NW; Bebauungspläne NW (JSON), BB (JSON), HH (nur GML), SH (nur GML, Typ `xplan:BP_Plan`), BW (GML; JSON braucht 3 s), HB (nur Auskunft als Text).
+- **Geht nicht:** Höhen ST (keine Antwort, 403), Bebauungspläne RP und ST (antworten nicht für fremde Seiten).
 
 | Was | Dienst | Lizenz |
 |---|---|---|
