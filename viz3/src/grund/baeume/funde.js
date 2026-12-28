@@ -58,7 +58,8 @@ export const FUNDE = (() => {
       ['hecke', 'Hecke', '<path d="M2 19h20M3 19V9c0-1.500.8-2 2-2h14c1.200 0 2 .5 2 2v10M8 11v1M12 14v1M16 11v1M7 15.500v.5M17 15v1"/>', 'Klick für Klick, Doppelklick beendet. Doppelklick auf eine Seite der Grenze: die ganze Seite.'], // prettier-ignore
       ['zaun', 'Zaun', '<path d="M4 20V8l2-2.500L8 8v12M16 20V8l2-2.500L20 8v12M10 20V8l2-2.500L14 8v12M2 11h20M2 16h20"/>', 'Klick für Klick, Doppelklick beendet. Doppelklick auf eine Seite der Grenze: die ganze Seite.'], // prettier-ignore
       ['weg', 'Weg', '<path d="M7 21c0-6 8-6 7-11-.5-3-3-3-3-7M14 21c0-4 7-7 6-12-.5-3-3-3-3-6"/>', 'Klick für Klick den Weg entlang, Doppelklick beendet. Esc: fertig.'], // prettier-ignore
-      ['schuppen', 'Schuppen', '<path d="M3 20V10l9-5 9 5v10zM10 20v-6h4v6"/>', 'Ein Klick setzt 3 × 2,5 m. Oder zieh die Größe selbst auf. Esc: fertig.'], // prettier-ignore
+      ['haus', 'Haus', '<path d="M2.5 11.5L12 4l9.5 7.5M5 9.500V20h14V9.500M10 20v-6h4v6M17 7.500V4"/>', 'Neubau oder nicht auf der Karte? Zieh es in seiner Größe auf, ein Klick setzt 11 × 9 m. Esc: fertig.'], // prettier-ignore
+      ['schuppen', 'Schuppen', '<path d="M4 20V9.500L20 5v15zM9 20v-7h6v7"/>', 'Ein Klick setzt 3 × 2,5 m. Oder zieh die Größe selbst auf. Esc: fertig.'], // prettier-ignore
     ];
   const linig = w => w === 'hecke' || w === 'zaun' || w === 'weg';
 
@@ -453,6 +454,7 @@ export const FUNDE = (() => {
         const P = d.grundriss,
           s = i => Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) * 10) / 10;
         t = T('{a} × {b} m', { a: s(0), b: s(1) });
+        if (d.typ === 'haus') t += ', ' + zurGrenze(d);
       }
       schild(g, ...ueberDing(L, d, 18), t, true);
     }
@@ -575,6 +577,56 @@ export const FUNDE = (() => {
       else sag(d[k]);
       return h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), e, wert);
     }
+    // a building drawn by hand: what it is, its two sides to the decimetre, how many floors, how far from the border. A new house is in no official map, its plan is at hand
+    const ETAGEN = [
+      [2.8, '1'],
+      [4.2, '1½'],
+      [5.8, '2'],
+      [8.6, '3'],
+    ]; // eaves of so many floors (½: rooms under the roof)
+    function zurGrenze(d) {
+      const n = Math.round(Z.rand(d) * 10) / 10;
+      return n < 0 ? T('{n} m über der Grenze', { n: -n }) : T('{n} m zur Grenze', { n });
+    }
+    function gebaut(d) {
+      const M = F.masse(d),
+        feld = (i, name) =>
+          h('input', {
+            type: 'number',
+            min: 0.8,
+            max: 60,
+            step: 0.1,
+            value: M[i],
+            'data-feld': 'mass' + i,
+            'aria-label': T(name),
+            onchange(e) {
+              const v = Math.min(60, +e.target.value);
+              if (v >= 0.8) Z.ersetze(d.id, F.mitMassen(Z.ding(d.id), i ? M[0] : v, i ? v : M[1]));
+              neu();
+            },
+          }),
+        hoch = d.first - d.traufe,
+        jetzt = ETAGEN.reduce((a, b) => (Math.abs(b[0] - d.traufe) < Math.abs(a[0] - d.traufe) ? b : a));
+      const Z1 = [
+        h('p', { class: 'gp-fu-herkunft' }, T('{n} m²', { n: Math.round(M[0] * M[1]) }) + ', ' + zurGrenze(d)),
+        auswahl('funktion', 'Was', F.ARTEN.funktion, ''),
+        h('label', { class: 'gp-fu-zeile gp-fu-masse' }, h('span', {}, T('Größe')), h('span', {}, feld(0, 'Länge in Metern'), ' × ', feld(1, 'Tiefe in Metern')), h('span', {}, 'm')), // prettier-ignore
+      ];
+      if (d.funktion === 'wohnhaus')
+        Z1.push(
+          h(
+            'label',
+            { class: 'gp-fu-zeile' },
+            h('span', {}, T('Etagen')),
+            h(
+              'select',
+              { 'data-feld': 'etagen', onchange: e => (Z.aendere(d.id, { traufe: +e.target.value, first: +e.target.value + hoch }), neu()) }, // prettier-ignore
+              ETAGEN.map(([v, n]) => h('option', { value: v, selected: v === jetzt[0] }, n))
+            )
+          )
+        );
+      return Z1;
+    }
     let schiebt = false;
     // a measure that follows another one (the estimated height the crown)
     function mitziehen(auser) {
@@ -592,7 +644,7 @@ export const FUNDE = (() => {
       if (d.typ === 'baum' || d.typ === 'strauch' || d.typ === 'hecke') Z1.push(auswahl('art', 'Art', F.ARTEN[d.typ], 'weiß ich nicht')); // prettier-ignore
       else if (d.typ === 'zaun') Z1.push(auswahl('art', 'Art', F.ARTEN.zaun, 'weiß ich nicht'));
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
-      else if (d.typ === 'haus') Z1.push(auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
+      else if (d.typ === 'haus') Z1.push(...(F.formbar(d) ? gebaut(d) : []), auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
       const M = { krone: d.typ === 'baum' ? 'Krone' : 'Breite', hoehe: 'Höhe', breite: 'Breite', traufe: 'Wand', first: 'First' }; // prettier-ignore
       for (const k in F.REGLER[d.typ]) if (k !== 'breite' || d.linie) Z1.push(regler(k, M[k])); // (a yard-like way is an outline: it has no one width)
       const unsicher = F.unsicher(d);
@@ -744,15 +796,17 @@ export const FUNDE = (() => {
       return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}), ...(k.gemessen ? { gemessen: k.gemessen } : {}) }; // prettier-ignore
     }
     const fangen = (p, L) => Z.fang(p, 10 / L.mass) || { p, art: '' };
-    const neuerSchuppen = (p, q) => {
-      const w = Z.winkel(p[0], p[1]);
-      if (!q) return F.schuppen(p[0], p[1], 3, 2.5, w);
+    const BAUT = { haus: 'wohnhaus', schuppen: 'schuppen' }; // tool → kind of building
+    const neuerBau = (p, q) => {
+      const was = BAUT[werkzeug],
+        w = Z.winkel(p[0], p[1], was === 'wohnhaus');
+      if (!q) return F.gebaeude(was, p[0], p[1], undefined, undefined, w);
       const a = (w * Math.PI) / 180,
         dx = q[0] - p[0],
         dy = q[1] - p[1],
         l = Math.max(0.8, Math.abs(dx * Math.cos(a) + dy * Math.sin(a))),
         t = Math.max(0.8, Math.abs(dy * Math.cos(a) - dx * Math.sin(a)));
-      return F.schuppen((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, l, t, w);
+      return F.gebaeude(was, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, l, t, w);
     };
     function beende() {
       const L = strich;
@@ -762,7 +816,7 @@ export const FUNDE = (() => {
     }
     function geistBei(p, L) {
       if (linig(werkzeug)) return fangen(p, L);
-      if (werkzeug === 'schuppen') return { d: neuerSchuppen(p) };
+      if (BAUT[werkzeug]) return { d: neuerBau(p) };
       return { d: kroneBei(p, werkzeug) };
     }
 
@@ -817,7 +871,7 @@ export const FUNDE = (() => {
           w = q => Math.atan2(q[1] - m[1], q[0] - m[0]);
         Z.ersetze(d.id, F.gedreht(d, ((w(p) - w(z.p)) * 180) / Math.PI));
       } else if (z.teil === 'setzen') {
-        geist = werkzeug === 'schuppen' ? { d: neuerSchuppen(z.p, p) } : { d: { typ: werkzeug, x: z.p[0], y: z.p[1], krone: Math.max(0.5, Math.round(20 * Math.hypot(dx, dy)) / 10) } }; // prettier-ignore
+        geist = BAUT[werkzeug] ? { d: neuerBau(z.p, p) } : { d: { typ: werkzeug, x: z.p[0], y: z.p[1], krone: Math.max(0.5, Math.round(20 * Math.hypot(dx, dy)) / 10) } }; // prettier-ignore
       } else if (z.teil === 'strich' && !strich) {
         const a = fangen(z.p, L);
         strich = [a.p];
@@ -851,6 +905,7 @@ export const FUNDE = (() => {
           else Z.ja(da);
           wahl = da;
         } else if (d) wahl = Z.setze(d);
+        if (werkzeug === 'haus') werkzeug = null; // (one builds one, and then moves it into place)
         return neu();
       }
       if (z.teil === 'strich') {

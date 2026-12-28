@@ -40,6 +40,8 @@ export const FUNDESTIL = `
 .gp-fu-zeile>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .gp-fu-zeile select{grid-column:2/4;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p)}
 .gp-fu-zeile input{width:100%;min-width:0;margin:0;accent-color:var(--i)}
+.gp-fu-masse>span:nth-child(2){display:flex;align-items:center;gap:6px}
+.gp-fu-masse input{height:32px;padding:0 6px;border:1px solid var(--l);border-radius:8px;background:var(--p);text-align:right}
 .gp-fu-such{display:flex;align-items:center;gap:10px}
 .gp-fu-such i{flex:none;width:16px;height:16px;border:2px solid var(--l);border-top-color:var(--i);border-radius:50%;animation:gp-fu-dreh .9s linear infinite}
 @keyframes gp-fu-dreh{to{transform:rotate(1turn)}}
@@ -47,7 +49,7 @@ export const FUNDESTIL = `
 /* what one can set */
 .gp-fu-tipp{min-height:19px;margin-bottom:8px!important;font-weight:600}
 .gp-fu-tipp.leise{color:var(--m);font-weight:400;font-size:12.5px;line-height:1.4}
-.gp-fu-wz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gp-fu-wz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .gp-fu-wz button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:5px 4px 4px;border:1px solid var(--l);border-radius:10px;background:var(--p);font-size:12.5px}
 .gp-fu-wz button:hover{border-color:var(--m)}
 .gp-fu-wz button[aria-pressed="true"]{border-color:var(--i);background:var(--i);color:var(--p)}
@@ -66,11 +68,11 @@ export const FUNDESTIL = `
 .gp-fu-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
 .gp-fu-rund svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:none) and (pointer:coarse){.gp-fu-k kbd{display:none}}
-/* a phone: the six tools one row, and the way on stays in sight while the rest slides beneath it */
+/* a phone: the seven tools one row, and the way on stays in sight while the rest slides beneath it */
 @media (max-width:700px){
 .gp-fu{padding-bottom:10px}
-.gp-fu-wz{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.gp-fu-wz button{padding:5px 0 4px;font-size:11px}
+.gp-fu-wz{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.gp-fu-wz button{padding:5px 0 4px;font-size:10.5px;letter-spacing:-.01em}
 .gp-fu-unten{display:contents}
 .gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}
 .gp-fu-schritt{position:sticky;bottom:-10px;z-index:2;margin:auto -16px 0;padding:9px 16px 10px;border-top:1px solid var(--l);background:var(--p)}

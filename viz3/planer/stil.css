@@ -193,7 +193,7 @@ p { margin: 0 0 10px }
   .tafel .gp-fu { gap: 9px; padding-top: 13px }
   .tafel .gp-fu-karte { gap: 8px; padding: 10px 12px }
   .tafel .gp-fu-tipp { margin-bottom: 6px !important }
-  .tafel .gp-fu-wz button { flex-direction: row; gap: 5px; min-height: 33px; padding: 3px 4px }
+  .tafel .gp-fu-wz button { gap: 1px; min-height: 40px; padding: 3px 2px; font-size: 12px }
   .tafel .gp-fu-wz svg { width: 20px; height: 18px }
 }
 
