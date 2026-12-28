@@ -282,5 +282,8 @@
 "Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.",
 "eigene Seite",
 "Tree",
-"{0} Euer Garten hier bleibt gespeichert."
+"{0} Euer Garten hier bleibt gespeichert.",
+"PhysicalMaterial material",
+"Einfache Ansicht (nach einem Absturz der Grafik oder von Hand)",
+"Plan: {0}, {1} {2}"
 ]

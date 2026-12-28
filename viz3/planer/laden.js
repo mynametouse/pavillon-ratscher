@@ -55,15 +55,11 @@ const vorhang = setInterval(() => {
   clearInterval(vorhang);
 }, 200);
 window.addEventListener('error', e => {
-  if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
-  const m = String(e.message || '').replace(/^Uncaught\s*/, '');
-  halte(/webgl/i.test(m) ? KEIN_3D : { message: m });
+  // (no 3D picture, or it was lost while loading: boot/ohne_3d.js says so in the page, with this way back)
+  if (window.PAV_LOADED || window.PAV_OHNE3D || /ResizeObserver|^Script error/i.test(e.message || '')) return;
+  halte({ message: String(e.message || '').replace(/^Uncaught\s*/, '') });
 });
-const KEIN_3D = {
-  titel: T('Hier fehlt die 3D-Grafik'),
-  satz: T('Dein Browser zeichnet gerade kein 3D (WebGL). Oft reicht es, ihn ganz zu schließen und neu zu öffnen. Sonst schalte in seinen Einstellungen die Hardwarebeschleunigung ein.'), // prettier-ignore
-  nochmal: true,
-};
+window.PAV_ZURUECK = { href: './', text: T('Meine Gärten') };
 // a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
 async function vomRegal(id) {
   const p = await ABLAGE.lies(id);

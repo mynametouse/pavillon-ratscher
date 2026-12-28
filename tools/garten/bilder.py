@@ -72,7 +72,9 @@ def gemalt():
     """The plants whose card tools/garten/obst_karten.mjs draws (the lines of its SORTEN)."""
     t = open(os.path.join(ROOT, 'tools', 'garten', 'obst_karten.mjs'), encoding='utf-8').read()
     t = t[t.index('const SORTEN = {'):]
-    return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M))
+    u = open(os.path.join(ROOT, 'tools', 'garten', 'gehoelz_karten.py'), encoding='utf-8').read()      # V55: … and the ornamental trees and shrubs, seen from the ground before the sky
+    u = u[u.index('KARTEN = {'):]
+    return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M)) | set(re.findall(r"'([a-z0-9-]+)': \d", u[:u.index('}')]))
 
 
 def rezept(e):
