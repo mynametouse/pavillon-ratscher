@@ -1,6 +1,7 @@
 // ===================== entwurf 9: the plan as a drawing (ENTBILD, pure) =====================
 //   ENTBILD.plan(D, o)   → SVG text of a design (ENTWURF.zeichne): areas with their textures, plants as crowns with shade, furniture, names, scale, north
-//     o: { b: width in px, namen: true | false, umfeld: metres round the plot, zeichen: what somebody pointed at, fragment: prefix of ids }
+//     o: { b: width in px, namen: true | false, umfeld: metres round the plot, zeichen: what somebody pointed at, fragment: prefix of ids,
+//       form: width / height the picture has to have (a card): filled with what lies round the plot, and turned – north on the left – where the plot is larger that way }
 //   ENTBILD.heute(L, o)  → the same for the plot as it is today
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTWORTE } from './entwurf_worte.js';
@@ -16,6 +17,17 @@ export const ENTBILD = (() => {
     beet: '#8fb070', gehoelz: '#6f9a5c', schatten: '#7ea57a', vorgarten: '#9dbb7c', stell: '#cbc4b8', weg: '#dfd3bc', bestand: '#cfcac0', haus: '#b9b4ad', bau: '#b98a5c',
   }; // prettier-ignore
   const BELAG = { platten: '#d9d2c6', kies: '#e4d9c0', splitt: '#dad3c4', mulch: '#b48f68', holz: '#cda477', gras: '#b9d587', tritt: '#d9d2c6' }; // prettier-ignore
+  // the box of a plot with u metres round it, widened to a shape (width / height)
+  function rahmen(X, Y, u, form) {
+    const K = [Math.min(...X) - u, Math.max(...X) + u, Math.min(...Y) - u, Math.max(...Y) + u];
+    if (!form) return K;
+    const [w, h] = [K[1] - K[0], K[3] - K[2]],
+      dx = Math.max(0, h * form - w) / 2,
+      dy = Math.max(0, w / form - h) / 2;
+    return [K[0] - dx, K[1] + dx, K[2] - dy, K[3] + dy];
+  }
+  // how wide the picture gets that way, in metres: the fewer, the larger is the plot in it
+  const kleiner = (X, Y, u, form) => (K => K[1] - K[0])(rahmen(X, Y, u, form));
   function plan(D, o = {}) {
     const L = D.L,
       bd = L.site.boundary,
@@ -24,18 +36,16 @@ export const ENTBILD = (() => {
       umfeld = o.umfeld ?? 4,
       X = bd.map(p => p[0]),
       Y = bd.map(p => p[1]),
-      x0 = Math.min(...X) - umfeld,
-      x1 = Math.max(...X) + umfeld,
-      y0 = Math.min(...Y) - umfeld,
-      y1 = Math.max(...Y) + umfeld,
+      quer = !!o.form && kleiner(Y, X, umfeld, o.form) < 0.95 * kleiner(X, Y, umfeld, o.form),
+      [x0, x1, y0, y1] = rahmen(X, Y, umfeld, o.form && (quer ? 1 / o.form : o.form)),
       w = x1 - x0,
       h = y1 - y0,
       b = o.b || 640,
       pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
       rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P);
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x0)} ${r2(-y1)} ${r2(w)} ${r2(h)}" width="${b}" height="${Math.round((b * h) / w)}" role="img" aria-label="${esc(ENTWORTE.T(o.titel || (D.K ? D.K.name : 'Garten')))}">`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(quer ? [-y1, -x1, h, w] : [x0, -y1, w, h]).map(r2).join(' ')}" width="${b}" height="${Math.round(quer ? (b * w) / h : (b * h) / w)}" role="img" aria-label="${esc(ENTWORTE.T(o.titel || (D.K ? D.K.name : 'Garten')))}">`;
     s += `<defs><clipPath id="${id}g"><polygon points="${pt(bd)}"/></clipPath><pattern id="${id}p" width="1.2" height="0.8" patternUnits="userSpaceOnUse"><rect width="1.2" height="0.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".045"/></pattern><pattern id="${id}h" width="0.3" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#8a5f35" stroke-opacity=".45" stroke-width=".05"/></pattern></defs>`; // prettier-ignore
-    s += `<g transform="scale(1,-1)"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
+    s += `<g transform="${quer ? 'matrix(0 -1 -1 0 0 0)' : 'scale(1,-1)'}"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
     for (const P of L.site.neigh || []) s += `<polygon points="${pt(P)}" fill="#dcdad4" stroke="#c2bfb7" stroke-width=".12"/>`; // prettier-ignore
     if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
     s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;

@@ -621,9 +621,18 @@ export const FUNDE = (() => {
     const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
     function stand() {
       const [, jahr, mon] = /^(\d{4})(?:-(\d\d))?/.exec(String((bild && bild.stand) || '')) || [],
-        wann = mon ? `${T(MONATE[mon - 1])}\u00a0${jahr}` : jahr;
+        wann = mon && `${T(MONATE[mon - 1])}\u00a0${jahr}`;
       if (!jahr && !kahl) return null;
-      return h('p', { class: 'gp-fu-herkunft' }, !jahr ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.') : kahl ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann }) : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })); // prettier-ignore
+      const satz = !jahr
+        ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.')
+        : mon
+          ? kahl
+            ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann })
+            : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })
+          : kahl
+            ? T('Luftbild von {jahr}: Laubbäume sind da kahl, schau genau hin.', { jahr })
+            : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
+      return h('p', { class: 'gp-fu-herkunft' }, satz);
     }
     function neu() {
       if (aus) return;

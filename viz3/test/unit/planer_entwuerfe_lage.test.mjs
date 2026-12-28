@@ -12,8 +12,10 @@ import {
   GBREGELN,
   GRUND,
   grundstueck,
+  hol,
   ideenOrt,
 } from './planer_entwuerfe_hilfe.mjs';
+const { GBKAT } = await hol('gbau/gb_katalog.js');
 const NAMEN = Object.keys(ENTWMUSTER.ORTE);
 
 test('five properties: row of houses, slope, farmyard, L with a pond, allotment', () => {
@@ -138,6 +140,10 @@ test('two places that meet on a slope lie on one height', () => {
     b = h(m[0], m[1] - 1.2);
   assert.ok(Math.abs(hoehe(m[0], m[1] + 1.7) - hoehe(m[0], m[1] - 1.2)) > 0.3, 'the ground falls between them');
   assert.ok(Math.abs(a - b) < 0.05, `${a.toFixed(2)} and ${b.toFixed(2)}`);
+});
+test('… also in the garden one stands in: the shelf keeps the height of a level place to the centimetre, that of a hut to five', () => {
+  for (const h of [0.97, 0.54, -0.33]) assert.equal(GBKAT.opts('boden-eben', { h, stufe: 'unten' }).h, h);
+  assert.equal(GBKAT.opts('laube', { h: 2.43 }).h, 2.45);
 });
 test('a level area beside the border ends before it, with room for its wall', () => {
   const site = ideenOrt(grundstueck('steil')),

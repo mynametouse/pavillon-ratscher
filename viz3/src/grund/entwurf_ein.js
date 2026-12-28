@@ -4,8 +4,9 @@
 // garden is to be, takes signs on the plan, says why everything lies where it lies; what was said there lies with the garden and goes into the cards.
 //   ENTEIN.oeffne(zeig)     the window over the 3D garden; zeig: with this garden open (the id of its idea, or its design) → { zu(), S }
 //   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js, by planer/naht_entwurf.py)       ENTEIN.vor()  true: all cards are drawn; else that begins
-//   ENTEIN.zeige(id)        its garden is laid, as a click on the card does → promise
-//   ENTEIN.stand            { karten: the ids, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
+//   ENTEIN.zeige(id)        its garden is laid, as a click on the card does (one that is not drawn yet: as soon as it is) → promise
+//   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
+// Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { SAVE } from '../core/save.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
@@ -33,7 +34,9 @@ export const ENTEIN = (() => {
     site: null, // the plot the cards are drawn for …
     key: '', // … with these wishes, this climate and this soil
     karten: new Map(), // id → card (grund/entwuerfe/entw_motor.js), with url: its plan as a picture
-    reihe: null, // the ids, the best first; null: not all there yet
+    vorab: null, // { site, key, ideen: [{ id, name }] the places on the shelf, url: the plot of today, the picture until the plan is there }
+    reihe: null, // the ids of those that stay (the others have no room here, or are weak beside them); null: not all drawn yet
+    soll: null, // a click on one that is not drawn yet
     laeuft: false,
     nr: 0,
     ms: 0,
@@ -56,7 +59,26 @@ export const ENTEIN = (() => {
   function nimm(k) {
     const alt = S.karten.get(k.id);
     if (alt) URL.revokeObjectURL(alt.url);
-    S.karten.set(k.id, { ...k, url: URL.createObjectURL(new Blob([k.bild], { type: 'image/svg+xml' })) });
+    S.karten.set(k.id, { ...k, nr: S.nr, url: adresse(k.bild) });
+  }
+  const adresse = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  function plaetze() {
+    const site = GGIDEEN.site0(),
+      w = wunsch(),
+      key = JSON.stringify(w);
+    if (S.vorab && S.vorab.site === site && S.vorab.key === key) return S.vorab;
+    if (S.vorab) URL.revokeObjectURL(S.vorab.url);
+    const { ideen, bild } = ENTWMOTOR.vorab(site, w);
+    return (S.vorab = { site, key, ideen, url: adresse(bild) });
+  }
+  // those that do not stay leave the shelf when nobody points at it
+  function raeume(nr) {
+    if (nr !== S.nr || !S.reihe) return;
+    if (document.querySelector('#ggbib .gg-liste:hover')) return void setTimeout(raeume, 500, nr);
+    const bleibt = [...S.reihe, S.gezeigt, S.wird];
+    leere(bleibt);
+    S.vorab.ideen = S.vorab.ideen.filter(q => bleibt.includes(q.id));
+    neu();
   }
   function leere(bleibt = []) {
     for (const [id, k] of [...S.karten])
@@ -88,10 +110,13 @@ export const ENTEIN = (() => {
         for (const [id, eur] of Object.entries(z.preise || {}))
           if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur;
         if (z.reihe) {
-          leere((S.reihe = z.reihe));
+          S.reihe = z.reihe;
           fertig();
+          if (S.soll && !S.karten.has(S.soll)) ((S.soll = null), (S.fehler = 'Für diesen Garten ist hier kein Platz.'));
+          raeume(nr);
         }
         neu();
+        if (S.soll && gilt(S.karten.get(S.soll))) zeige(S.soll);
       };
     S.ms = 0;
     try {
@@ -110,30 +135,41 @@ export const ENTEIN = (() => {
     neu();
   }
   let bald = 0;
-  // (what a garden costs and asks for: two lines where one is too short)
+  // (what a garden costs and what it asks for: a line each. The plan is all there is to see of it, so it is larger than the pictures beside it)
   function stil() {
     if (document.getElementById('entein-stil')) return;
     const s = document.createElement('style');
     s.id = 'entein-stil';
-    s.textContent = '.gg-card .gg-bild:has(>img[src^="blob:"])~small{white-space:normal}';
+    s.textContent =
+      '.gg-card .gg-bild:has(>img.gg-ideen-skizze[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
+      '.gg-card .gg-bild:has(>[data-entein-b])~small{white-space:pre-line;min-height:calc(2lh + 8px)}';
     document.head.append(s);
   }
+  // (drawn for the wishes of now)
+  const gilt = k => !!k && k.nr === S.nr;
   function karten() {
     stil();
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
     if (!bald) bald = setTimeout(() => vor() || S.laeuft || (bald = 0), 1500);
-    return (S.reihe || [...S.karten.keys()]).map(id => {
+    const V = plaetze();
+    return V.ideen.map(({ id, name }) => {
       const k = S.karten.get(id);
       return {
         id: 'entwurf-' + id,
-        name: k.name,
-        bild: `<img class="gg-ideen-skizze" src="${k.url}" alt="" decoding="async">`,
+        name: k ? k.name : name,
+        bild: `<img class="gg-ideen-skizze" data-entein-b src="${(k || V).url}" alt="" decoding="async">`,
         zeile:
-          S.wird === id ? 'wird angelegt …' : (k.preis ? eur(k.preis) + ' · ' : '') + zahl(k.stunden) + '\u00a0h/Woche',
-        text: `${k.warum} ${k.satz}`,
+          S.wird === id || S.soll === id
+            ? 'wird angelegt …'
+            : !gilt(k)
+              ? S.reihe
+                ? 'hier ist kein Platz dafür'
+                : 'wird gezeichnet …'
+              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden)}\u00a0h Pflege je Woche`,
+        text: k ? [k.wunsch, k.warum, k.satz].filter(Boolean).join(' ') : '',
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
-        an: () => liegt() === k,
+        an: () => !!k && liegt() === k,
         klick: () => zeige(id),
       };
     });
@@ -168,7 +204,14 @@ export const ENTEIN = (() => {
       frei();
     }
   }
-  const zeige = async id => (S.karten.has(id) ? lege(S.karten.get(id)) : { ok: false });
+  async function zeige(id) {
+    const k = S.karten.get(id);
+    if (k && (gilt(k) || !S.laeuft)) return ((S.soll = null), lege(k));
+    if (S.reihe) return { ok: false };
+    S.soll = id;
+    neu();
+    return { ok: false, spaeter: true };
+  }
 
   // ---------------- the head of the shelf ----------------
   const liegt = () => {
@@ -216,7 +259,8 @@ export const ENTEIN = (() => {
           const k = ENTWMOTOR.karte(D, site);
           F.zu();
           nimm(k);
-          if (S.reihe && !S.reihe.includes(k.id)) S.reihe = [k.id, ...S.reihe];
+          if (S.reihe && !S.reihe.includes(k.id)) S.reihe.push(k.id);
+          if (!plaetze().ideen.some(q => q.id === k.id)) S.vorab.ideen.push({ id: k.id, name: k.name });
           lege(k, D);
         },
       });
@@ -231,8 +275,10 @@ export const ENTEIN = (() => {
     zeige,
     get stand() {
       const { laeuft, wird, gezeigt, ms, fehler } = S,
-        karten = S.reihe || [...S.karten.keys()];
+        plaetze = S.vorab ? S.vorab.ideen.map(q => q.id) : [],
+        karten = plaetze.filter(id => S.karten.has(id));
       return {
+        plaetze,
         karten,
         preise: karten.map(id => S.karten.get(id).preis || 0),
         fertig: !!S.reihe,

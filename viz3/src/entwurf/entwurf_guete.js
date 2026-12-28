@@ -13,13 +13,14 @@ export const ENTGUETE = (() => {
   const STUNDEN = { rasen: 0.28, wiese: 0.06, obst: 0.12, hain: 0.05, beet: 0.3, gehoelz: 0.08, kueche: 1.1, wasser: 0.25, weg: 0.04, terrasse: 0.05, platz: 0.05, spiel: 0.08, hof: 0.03, hecke: 0.12 }; // prettier-ignore
   // what to say when a wish finds no place
   const FEHLT = {
+    obst: 'Obst braucht Sonne: Für einen Baum oder Beeren ist hier kein Platz, der genug davon hat.',
     gemuese: 'Für ein Gemüsebeet fehlt hier ein Platz mit genug Sonne.',
     spiel: 'Für einen Spielplatz in Sichtweite der Terrasse ist es hier zu eng.',
     wasser: 'Für einen Teich fehlt hier ein sonniger Platz mit Abstand zu Haus und Bäumen.',
     haus: 'Für ein Gartenhaus mit Abstand zur Grenze ist es hier zu eng.',
     feuer: 'Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.',
   };
-  const WUNSCH = { gemuese: 'Gemüse', spiel: 'Spielplatz', wasser: 'Teich', haus: 'Gartenhaus', feuer: 'Feuerplatz' };
+  const WUNSCH = { gemuese: 'Gemüse', obst: 'Obst', spiel: 'Spielplatz', wasser: 'Wasser', haus: 'Gartenhaus', feuer: 'Feuerplatz' }; // prettier-ignore
   function miss(D) {
     const { L, art, flaechen, raum, W } = D,
       R = L.R,
@@ -107,7 +108,7 @@ export const ENTGUETE = (() => {
       ),
       zu = orte.filter(f => bei(f.m) !== von),
       wegM2 = m2.weg || 0;
-    teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? 'Ohne Weg: {namen}.' : 'Alles ist trockenen Fußes zu erreichen.', { namen: zu.map(f => T(f.name)).join(', ') }); // prettier-ignore
+    teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? 'Ohne Weg: {namen}.' : 'Alles ist trockenen Fußes zu erreichen.', { namen: [...new Set(zu.map(f => T(f.name)))].join(', ') }); // prettier-ignore
     for (const f of zu)
       if (f.m2 > 8 && !/^fuell/.test(f.id)) M.push(T('Zum Platz „{name}“ führt kein Weg.', { name: T(f.name) }));
     // 7 sun where sun is needed
@@ -147,6 +148,17 @@ export const ENTGUETE = (() => {
     // 11 the wish list
     const will = [['gemuese', 'kueche'], ['spiel', 'spiel'], ['wasser', 'wasser'], ['haus', 'haeuschen'], ['feuer', 'feuer']].filter(([w]) => W.fest && W.fest[w]), // prettier-ignore
       fehlt = will.filter(([w, r]) => !raum[r] && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
+    // (fruit has no room of its own: it stands where a tree or a berry hedge does)
+    if (W.fest && W.fest.obst) {
+      will.push(['obst']);
+      if (!raum.obst && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
+    }
+    const namen = L0 => {
+        const N = L0.map(([w]) => T(WUNSCH[w]));
+        return N.length > 1 ? T('{a} und {b}', { a: N.slice(0, -1).join(', '), b: N[N.length - 1] }) : N[0] || '';
+      },
+      da = will.filter(w => !fehlt.includes(w)),
+      wuensche = [da.length && T('Mit {namen}, wie gewünscht.', { namen: namen(da) }), fehlt.length && T('Kein Platz für: {namen}.', { namen: namen(fehlt) })].filter(Boolean).join(' '); // prettier-ignore
     if (will.length) {
       teil('wunsch', 'Deine Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? 'Nicht untergebracht: {namen}.' : 'Alles dabei, was du dir gewünscht hast.', { namen: fehlt.map(([w]) => T(WUNSCH[w])).join(', ') }); // prettier-ignore
       // (why it is missing, and what goes instead: a bowl may stand on the lawn for an evening where a fixed place is too much)
@@ -172,6 +184,7 @@ export const ENTGUETE = (() => {
     return {
       punkte: clamp(punkte, 0, 100),
       teile: S0,
+      wuensche, // what somebody asked for: what of it is there, what found no room
       maengel: M,
       zahlen: { garten: Math.round(garten), offen: Math.round(offen), gruen: Math.round(gruen * garten), befestigt: Math.round(hart * innen), stundenJahr: Math.round(h / 5) * 5, stundenWoche: Math.max(0.5, Math.round((h / 30) * 2) / 2), m2 }, // prettier-ignore
     };

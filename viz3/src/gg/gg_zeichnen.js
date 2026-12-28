@@ -691,7 +691,7 @@ export const GGZEICHNEN = (() => {
       if (e.button !== 0) return;
       if (fuss && !fest) {
         // on foot with the mouse free: dragging looks around as ever, a click sets a point (unless this very click catches the mouse)
-        S.druck = faengtMaus() ? null : { x: e.clientX, y: e.clientY, t: performance.now(), geher: true };
+        S.druck = faengtMaus() ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp, geher: true };
         return;
       }
       halt(e);
@@ -704,7 +704,7 @@ export const GGZEICHNEN = (() => {
         klick(e, gp);
         return void male(true);
       }
-      S.druck = { x: e.clientX, y: e.clientY, t: performance.now(), gp };
+      S.druck = { x: e.clientX, y: e.clientY, t: e.timeStamp, gp };
       try {
         cv.setPointerCapture(e.pointerId);
       } catch (er) {}
@@ -787,7 +787,7 @@ export const GGZEICHNEN = (() => {
     if (!d) return;
     if (d.geher) {
       S.druck = null;
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700 || !S.typ) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700 || !S.typ) return;
       // (the game's own click would act on a door here: it is told that the pointer is up)
       halt(e);
       try {
@@ -1475,6 +1475,7 @@ export const GGZEICHNEN = (() => {
         // (one short word: the longest of them sets the width of its column, and the window must not scroll)
         was: 'Zeichnen',
         wie: 'Wege und Beete: Maus gedrückt halten und ziehen, sie werden von selbst rund.',
+        finger: 'Wege und Beete: mit dem Finger ziehen, sie werden von selbst rund.',
       });
   });
   return {

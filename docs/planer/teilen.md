@@ -92,8 +92,8 @@ Fertige Gärten, Stile, Ecken, Lichterketten und das Willkommen zeigten Fotos au
 
 ## Der Weg zurück in den anderen Garten (`ZURUECK`)
 
-Falko startet den Planer auch aus dem Menü seines Gartens: `…/planer/?von=ratscher` (`docs/planer/von-falko.md` auf `src`, F1). Dann stehen über „Meine Gärten“ und im Menü (☰) des 3D-Gartens „Zurück zu Falkos Garten“ (`../`, im selben Fenster), auch nach dem Wechsel zwischen den Seiten.
-`ablage/zurueck.js` merkt es sich je Fenster (`sessionStorage`, `gp-von`) und nimmt den Zusatz gleich aus der Adresse, damit kein kopierter Link und kein Lesezeichen ihn weitergibt: Freunde lesen davon nirgends etwas. Test: `planer_zurueck`.
+Falko startet den Planer auch aus dem Menü seines Gartens: `…/planer/?von=ratscher` (`docs/planer/von-falko.md` auf `src`, F1 und F4). Ab dann ist sein Garten die erste Karte in „Meine Gärten“ (Bild `../modus/garten.jpg` von der Hauptadresse, keine Kopie; ein Klick öffnet `../?modus=garten`), und im Menü (☰) des 3D-Gartens steht „Zurück zu Falkos Garten“.
+`ablage/zurueck.js` merkt es sich in diesem Browser (`localStorage`, `gp-von`) und nimmt den Zusatz gleich aus der Adresse, damit kein kopierter Link und kein Lesezeichen ihn weitergibt: Freunde lesen davon nirgends etwas. Test: `planer_zurueck`.
 
 ## Fallen
 

@@ -201,8 +201,8 @@ with lib.browser() as b:
     pg.context.close()
     # ---------------- on a phone: that is where a link arrives ----------------
     pg = seite(b, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True); auf(pg)
-    ck('on a phone: nothing to roll sideways, the heading has a line of its own', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.gp-kopf h2').getBoundingClientRect().width > 300"),
-       pg.evaluate("[document.documentElement.scrollWidth, document.querySelector('.gp-kopf h2').getBoundingClientRect().width]"))
+    ck('on a phone: nothing to roll sideways, the heading has a line of its own', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.gp-gaerten h2').getBoundingClientRect().width > 280"),
+       pg.evaluate("[document.documentElement.scrollWidth, document.querySelector('.gp-gaerten h2').getBoundingClientRect().width]"))
     link = pg.evaluate("async () => PROBE.TEILEN.alsLink(PROBE.TEILEN.pruefe(await (await fetch('../beispiele/hang.json')).json()).paket).link")
     auf(pg, link); pg.wait_for_selector('dialog.gp-gast[open]')
     ck('a garden received is there at one glance, plan, words and both buttons', pg.evaluate('''() => { const d = document.querySelector('dialog.gp-gast'), k = [...d.querySelectorAll('.gp-knopf')].map(e => e.getBoundingClientRect());

@@ -353,7 +353,7 @@ vec4 wgFund( vec2 q, float fw ) {
     S.lege++;
   }
   // ---------------- where ways meet ----------------
-  // what carries the walker lies at the ground's height at its own place
+  // what carries the walker lies at the ground's height at its own place (steps and the tops of walls have their own height: B.info.eigenhoch)
   function hebe(L, toSite) {
     if (!L.hubWeg) L.hubWeg = L.B.walks.map(w => w[4]);
     L.B.walks.forEach((w, i) => {
@@ -417,7 +417,8 @@ vec4 wgFund( vec2 q, float fw ) {
     const D = [],
       t0 = ms ? performance.now() : 0;
     let tat = false;
-    for (const L of LIVE.values()) if (L.B.foot.form && L.B.walks.length) hebe(L, toSite);
+    for (const L of LIVE.values())
+      if (L.B.foot.form && L.B.walks.length && !(L.B.extra && L.B.extra.eigenhoch)) hebe(L, toSite);
     for (const L of LIVE.values())
       if (L.own && L.B.foot.form && L.B.facts.flaeche) {
         const site = Q => Q.map(q => toSite(L.r, q[0], q[1])),

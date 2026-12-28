@@ -2,6 +2,7 @@
 // The heights of the packet (window.GRUNDSTUECK.gelaende) as the ground of the 3D program: garden/env.js takes the two nets instead of its flat square, everything that
 // stands, walks or is planned asks KERN.ground / KERN.terrain (core/kern.js) and gets the height of the very triangle drawn there. Loads before garden/env.js.
 //   GELAENDE.hoehe(x, y)    metres above the packet's origin        GELAENDE.flach   there is no slope worth a net        GELAENDE.roh(x, y)   … without the beds of its waters
+//   GELAENDE.raster         { weite, schritt, n }: the cells of the square net, each cut from its lower left to its upper right corner
 //   GELAENDE.netz()  GELAENDE.ring()   the geometries, x east, y north, z up (garden/env.js lays them down)
 import * as THREE from 'three';
 import { KERN } from '../../core/kern.js';
@@ -28,5 +29,12 @@ export const GELAENDE = (() => {
   };
   KERN.provide('ground', (x, y) => N.hoehe(x, y), 5);
   KERN.provide('terrain', (x, y) => N.hoehe(x, y), 5);
-  return { hoehe: N.hoehe, roh: R.hoehe, flach, netz: () => geo(N), ring: () => geo(GELAENDEREIN.ring(N, 4200)) };
+  return {
+    hoehe: N.hoehe,
+    roh: R.hoehe,
+    flach,
+    raster: { weite: WEITE, schritt: R.schritt, n: R.n },
+    netz: () => geo(N),
+    ring: () => geo(GELAENDEREIN.ring(N, 4200)),
+  };
 })();

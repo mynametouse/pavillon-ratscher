@@ -4,10 +4,12 @@ import re, json, math, zlib, struct, urllib.parse
 R = 6378137.0
 HALB = math.pi * R
 
-# two houses for the search, each on a parcel of the village
+# houses for the search, on parcels of the village (nummer() below). 95 stands on the road in OpenStreetMap, 2 and 8 are missing there: only their street is found, some way off
 def haus(nr, lat, lon): return {'place_id': 10 + nr, 'osm_type': 'node', 'lat': str(lat), 'lon': str(lon), 'category': 'place', 'type': 'house', 'place_rank': 30, 'addresstype': 'place', 'name': '', 'display_name': f'{nr}, Musterweg, Musterdorf, Thüringen, Deutschland',
     'address': {'house_number': str(nr), 'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': [str(lat - 1e-4), str(lat + 1e-4), str(lon - 1e-4), str(lon + 1e-4)]}
-HAEUSER = {'musterweg 7': [haus(7, 50.98365, 11.0277)], 'musterweg 9': [haus(9, 50.98365, 11.0285)]}
+WEG = {'place_id': 9, 'osm_type': 'way', 'lat': '50.98190', 'lon': '11.02770', 'category': 'highway', 'type': 'residential', 'place_rank': 26, 'addresstype': 'road', 'name': 'Musterweg', 'display_name': 'Musterweg, Musterdorf, Thüringen, Deutschland',
+    'address': {'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': ['50.9818', '50.9845', '11.0265', '11.0300']}
+HAEUSER = {'musterweg 96': [haus(96, 50.98365, 11.0277)], 'musterweg 3': [haus(3, 50.98365, 11.0285)], 'musterweg 97': [haus(97, 50.98335, 11.0281)], 'musterweg 95': [haus(95, 50.98335, 11.027534)], 'musterweg 2': [WEG], 'musterweg 8': [WEG], 'zweimal 96': [haus(96, 50.98365, 11.0277), haus(3, 50.98365, 11.0285)]}
 
 def png(w, h, zeilen):
     def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
@@ -40,9 +42,15 @@ def parzellen(e0, n0, e1, n1):
                     if x < e1 and x + B > e0 and y < n1 and y + H > n0: L.append((i % 90 * 10 + a * 2 + b + 1, j % 90 + 1, x, y))
     return L
 
-def gml(land, zone, box, viele):
+# the house number of a parcel; '' is the garden behind number 97, which the land register names with it
+def nummer(z): return '' if z % 10 == 4 and z % 97 == 0 else str(z % 97 + 1)
+def lage(z): return 'Musterweg ' + (nummer(z) or '97')
+SCHIEF = 201 # the land register has entered 40 m² more for this one than its map shows
+
+def gml(land, zone, box, viele, stumm=False):
+    """stumm: a state that says nothing about where a parcel lies and what it is used for"""
     P = parzellen(*box)[:viele]
-    m = ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H}</flaeche></Flurstueck></wfs:member>''' for z, j, x, y in P)
+    m = ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H + (40 if z == SCHIEF else 0)}</flaeche>{'' if stumm else f'<lagebeztxt>{lage(z)}</lagebeztxt><tntxt>Wohnbaufläche;{B * H}</tntxt>'}</Flurstueck></wfs:member>''' for z, j, x, y in P)
     return f'<?xml version="1.0" encoding="utf-8"?><wfs:FeatureCollection numberMatched="unknown" numberReturned="{len(P)}" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0">{m}</wfs:FeatureCollection>'
 
 # Bavaria's way: only a picture of the parcels, black lines of one pixel on pink, or on nothing (box in EPSG:3857)
@@ -75,7 +83,9 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
         zeilen.append(bytes(z))
     return png(b, h, zeilen)
 
-# the vector tiles of basemap.de with two of their layers: a house number on every parcel, the names of the streets between the blocks. Mapbox vector tile 2.1, written by hand
+# the vector tiles of basemap.de with three of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
+# runs down the middle of the property picked in planer_karte.py, two parcels one behind the other). Mapbox vector tile 2.1, written by hand
+AUE = (11.0276, 50.9836)
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -94,6 +104,7 @@ def ebene(name, dinge):
         for i, (a, c) in enumerate(P):
             if i < 2: G += varint((1 if i == 0 else 2) | (1 if i == 0 else len(P) - 1) << 3)
             G += b''.join(varint(d << 1 if d >= 0 else -d * 2 - 1) for d in (a - x, c - y)); x, y = a, c
+        if art == 3: G += b'\x0f'
         F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
     return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
 def vektorkachel(z, x, y, zone=32):
@@ -103,10 +114,11 @@ def vektorkachel(z, x, y, zone=32):
     a, b, c, d = p[0] - o[0], q[0] - o[0], p[1] - o[1], q[1] - o[1]; det = a * d - b * c
     def tk(e, n): e, n = e - o[0], n - o[1]; return round((d * e - b * n) / det * 4096), round((a * n - c * e) / det * 4096)
     e0, e1, n0, n1 = o[0] - 40, p[0] + 40, q[1] - 40, o[1] + 40
-    A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': str(nr % 97 + 1)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1)]
+    A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': nummer(nr)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1) if nummer(nr)]
     S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
     S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S)
+    ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
+    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, L, {'klasse': 'Landschaftsschutzgebiet', 'name': 'LSG Musteraue'})] if L else [])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
@@ -128,13 +140,28 @@ class Gefragt(list):
             try: r.abort()
             except Exception: pass
         self.offen = []
+# the federal map of heavy rain, in its own colours: a pool of 16 m on the property (2 m east of the middle of the box), deeper in its middle, a ditch 38 m west of it; more of it in the extreme rain
+def regen(w, s, o, n, b, h, extrem):
+    k = 1.5893; mx, my = (w + o) / 2, (s + n) / 2; d = bytearray(b * h * 4); r1, r2 = (12, 7) if extrem else (8, 4); tief = b'\x6e\x99\xff\xff' if extrem else b'\x99\xcc\xff\xff'
+    for j in range(h):
+        y = (n - (n - s) * (j + 0.5) / h - my) / k
+        for i in range(b):
+            x = (w + (o - w) * (i + 0.5) / b - mx) / k; r = math.hypot(x - 2, y)
+            if r < r1 or -40 < x < -36: d[(j * b + i) * 4:(j * b + i) * 4 + 4] = tief if r < r2 else b'\xcc\xec\xff\xff'
+    return pnga(b, h, d)
+
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
         u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
         if p.hostname in ('localhost', '127.0.0.1'): return r.continue_()
+        if 'wms_starkregen' in u:
+            gefragt.append(('regen', u))
+            if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)
+            if u not in fotos: fotos[u] = regen(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'extrem' in q['LAYERS'])
+            return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))
             if 'karte' in aus: return r.fulfill(status=503, body='')
@@ -175,7 +202,7 @@ def route(ctx, aus=()):
             if 'flur' in aus: return r.fulfill(status=200, body='<?xml version="1.0"?><ows:ExceptionReport><ows:Exception><ows:ExceptionText>Dienst in Wartung</ows:ExceptionText></ows:Exception></ows:ExceptionReport>', content_type='text/xml', headers=CORS)
             b = [float(v) for v in q['BBOX'].split(',')[:4]]; m = re.search(r'258(\d\d)', q['BBOX']); zone = int(m.group(1)) if m else 33
             if not m: b = [*utm(b[0], b[1], zone), *utm(b[2], b[3], zone)]
-            return r.fulfill(status=200, body=gml('16', zone, b, int(q['COUNT'])), content_type='text/xml', headers=CORS)
+            return r.fulfill(status=200, body=gml('16', zone, b, int(q['COUNT']), 'lage' in aus), content_type='text/xml', headers=CORS)
         gefragt.append(('fremd', u)); return r.abort()
     ctx.route('**/*', antwort)
     return gefragt

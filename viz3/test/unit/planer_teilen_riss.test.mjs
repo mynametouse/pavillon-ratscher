@@ -106,7 +106,8 @@ test('a whole neighbourhood stays small enough to be kept with every garden', ()
 });
 
 // what the 3D garden leaves for the card (riss_plan.js): flat outlines and crowns, numbers only
-const geplant = L => leer({ entwurf: { v: 1, stand: 1, lager: { 'riss-v1': typeof L === 'string' ? L : JSON.stringify({ v: 1, L }) } } });
+const geplant = L =>
+  leer({ entwurf: { v: 1, stand: 1, lager: { 'riss-v1': typeof L === 'string' ? L : JSON.stringify({ v: 1, L }) } } });
 
 test('what is planned is in the drawing too: beds, paths, water, houses, crowns, each where it was put', () => {
   const s = RISS.svg(
@@ -123,10 +124,30 @@ test('what is planned is in the drawing too: beds, paths, water, houses, crowns,
     m = (G[1][0] - G[0][0]) / 40; // pixels per metre
   for (const t of ['beet', 'weg', 'wasser', 'haus', 'baum']) assert.ok(punkte(s, 'neu-' + t), t);
   const w = punkte(s, 'neu-weg');
-  assert.ok(Math.abs(w[0][0] - (G[0][0] + 10 * m)) < 0.11 && Math.abs(w[0][1] - G[0][1]) < 0.11, 'ten metres from the western border');
+  assert.ok(
+    Math.abs(w[0][0] - (G[0][0] + 10 * m)) < 0.11 && Math.abs(w[0][1] - G[0][1]) < 0.11,
+    'ten metres from the western border'
+  );
   assert.ok(!/NaN|undefined|Infinity/.test(s));
-  assert.ok(s.indexOf('neu-beet') > s.indexOf('data-t="garten"') && s.indexOf('neu-baum') > s.indexOf('neu-haus'), 'crowns over roofs over beds');
-  assert.equal(RISS.svg(geplant([]), { b: 300, h: 200 }), RISS.svg(leer(), { b: 300, h: 200 }), 'nothing planned: as before');
+  assert.ok(
+    s.indexOf('neu-beet') > s.indexOf('data-t="garten"') && s.indexOf('neu-baum') > s.indexOf('neu-haus'),
+    'crowns over roofs over beds'
+  );
+  assert.equal(
+    RISS.svg(geplant([]), { b: 300, h: 200 }),
+    RISS.svg(leer(), { b: 300, h: 200 }),
+    'nothing planned: as before'
+  );
+});
+
+test('a garden out of a link has no drawing of its plan yet: it is drawn from the plan itself, until the 3D garden has left one', () => {
+  const lager = {
+      'gbau-v1': JSON.stringify({ v: 1, items: [{ id: 1, typ: 'gartenbank', x: 5, y: 5, az: 0, o: {} }] }),
+    },
+    mit = l => RISS.svg(leer({ entwurf: { v: 1, stand: 1, lager: l } }), { b: 300, h: 200 });
+  assert.ok(punkte(mit(lager), 'neu-ding'), 'the bench');
+  const danach = mit({ ...lager, 'riss-v1': '{"v":1,"L":[["baum",9,9,4]]}' });
+  assert.ok(!/neu-ding/.test(danach) && punkte(danach, 'neu-baum'), 'what the 3D garden has drawn counts');
 });
 
 test('a plan out of a link from a stranger: what is no number, no known kind or far too much stays out', () => {
@@ -150,6 +171,27 @@ test('a plan out of a link from a stranger: what is no number, no known kind or 
     { b: 300, h: 200 }
   );
   assert.equal(s, ohne);
-  const viel = RISS.svg(geplant(Array.from({ length: 50000 }, (_, i) => ['beet', i % 40, 1, (i % 40) + 1, 1, i % 40, 2])), { b: 300, h: 200 });
+  const viel = RISS.svg(
+    geplant(Array.from({ length: 50000 }, (_, i) => ['beet', i % 40, 1, (i % 40) + 1, 1, i % 40, 2])),
+    { b: 300, h: 200 }
+  );
   assert.ok(viel.length < 120000, String(viel.length));
+});
+
+test('a piece of the ground for the cards of the 3D garden: these metres and no others, without border and bar', () => {
+  const haus = { id: 'a', typ: 'haus', grundriss: viereck(4, 4, 8, 6), dach: 'flach', traufe: 3 },
+    s = RISS.svg(leer({ bestand: [haus] }), { b: 1000, h: 1000, stueck: [-10, 40, -20, 30] }); // 50 × 50 m, twenty a metre
+  assert.deepEqual(punkte(s, 'haus'), [[280, 520], [440, 520], [440, 400], [280, 400]]); // prettier-ignore
+  assert.ok(!/data-t="(grenze|punkt|massstab)"|<text/.test(s) && s.endsWith('</svg>'));
+});
+
+test('beyond what is known round the garden the picture fades out, and only there', () => {
+  const p = leer({ umgebung: { radius: 36, wasser: [{ typ: 'wasser', umriss: viereck(20, -46, 26, 92) }] } }),
+    zahl = o => (RISS.svg(p, o).match(/data-t="saum"/g) || []).length,
+    s = RISS.svg(p, { b: 2400, h: 480 });
+  assert.equal(zahl({ b: 300, h: 200 }), 0);
+  assert.equal(zahl({ b: 1280, h: 480 }), 1, 'to the right');
+  assert.equal(zahl({ b: 2400, h: 480 }), 2, '… and to the left');
+  assert.ok(s.lastIndexOf('data-t="saum"') < s.indexOf('data-t="garten"'), 'under the garden');
+  assert.ok(!/NaN|undefined|Infinity/.test(s));
 });

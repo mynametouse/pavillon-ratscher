@@ -1045,7 +1045,8 @@ export const GGIDEEN = (() => {
           ys = its.map(i => i.y).sort((a, b) => a - b),
           m = v => v[Math.floor(v.length / 2)];
         const [x, y] = LAGE.nach(m(xs), m(ys));
-        requestAnimationFrame(() => GG.ansicht('vogel', { x, y, r: 46 }));
+        // (a garden that is framed as a whole stays whole: from 46 m a row house's was a strip, and of a hectare one saw a corner)
+        requestAnimationFrame(() => GG.ansicht('vogel', window.SITE.punkte ? { ganz: true } : { x, y, r: 46 }));
       }
     } catch (e) {}
   };
@@ -1182,6 +1183,11 @@ export const GGIDEEN = (() => {
         if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) });
         R.stile = L.slice();
         neuZeichnen();
+        // (its card was clicked before it was there)
+        if (R.stilSoll === G.id) {
+          R.stilSoll = '';
+          if (idee) stilKarte(L[L.length - 1], 0).klick();
+        }
       }
       R.stile = L;
     } finally {
@@ -1198,19 +1204,44 @@ export const GGIDEEN = (() => {
     R.stile = null;
     R.stileLaeuft = false;
   }
-  const stilKarte = (c, i) => ({
-    id: 'stil' + i + '-' + c.G.id,
-    name: c.G.name,
+  // Its card has its place before it is drawn – nothing moves under the hand that points at one –, with the plot as it is; a click then waits for it
+  const leer = () =>
+    R.leer && R.leer.site === site0()
+      ? R.leer.svg
+      : (R.leer = { site: site0(), svg: GBIDEEN.skizze({ items: [], pflanzen: [] }, site0(), { b: 300, quer: true }) }).svg; // prettier-ignore
+  const stilPlatz = (G, i) => ({
+    ...stilRahmen(G, i, leer()),
+    zeile: R.stilSoll === G.id ? 'wird angelegt …' : 'wird gezeichnet …',
+    text: `${G.idee || G.kurz + '.'} ${G.text}`,
+    an: () => false,
+    klick: () => {
+      R.stilSoll = G.id;
+      neuZeichnen();
+    },
+  });
+  function stilKarten() {
+    const da = new Map((R.stile || []).map(c => [c.G.id, c])),
+      fertig = R.stile && !R.stileLaeuft;
+    return (D.GESTALT || []).flatMap((G, i) =>
+      da.has(G.id) ? stilKarte(da.get(G.id), i) : fertig ? [] : stilPlatz(G, i)
+    );
+  }
+  const stilRahmen = (G, i, svg) => ({
+    id: 'stil' + i + '-' + G.id,
+    name: G.name,
     // (v25-stimmig: a photo as the ten gardens have one, the plan under it – shown while one points at the card; with „Bestand darf sich ändern“ the garden is
     // another one: only its plan)
     bild:
-      c.G.bild && !R.bestand
-        ? `<span class="gg-fertig-bild gg-stil-bild">${c.svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
-        : c.svg,
+      G.bild && !R.bestand
+        ? `<span class="gg-fertig-bild gg-stil-bild">${svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
+        : svg,
+    gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
+    such: 'stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
+  });
+  const stilKarte = (c, i) => ({
+    ...stilRahmen(c.G, i, c.svg),
     zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
-    gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
-    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz + ' ' + (c.G.such || ''),
     an: () => R.gezeigt === c.idee,
     klick: immer =>
       karteKommt(
@@ -1339,7 +1370,7 @@ export const GGIDEEN = (() => {
     } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
     const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
-    out.push(...(R.stile || []).map((c, i) => stilKarte(c, i)));
+    out.push(...stilKarten());
     out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
       out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));

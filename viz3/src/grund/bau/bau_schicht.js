@@ -7,6 +7,7 @@
 //     teil          'bestand' | 'umgebung': only this half      nur: ['haus', 'mauer', …]: only these kinds
 //     bett          false: somebody else draws the ground, without a bed for the brook – the water lies on top
 //     oeffnungen    [[x, y, width] …]: places a fence, a hedge, a wall leaves open besides those where a way crosses it (the gate the visitor comes in by)
+//     wege          [{ linie, breite, weiter }]: ways of the draft, which open the lines of the property as well (grund/welt/durchgang.js); neu(id, thing) asks again
 //   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, stuecke(line thing) → [line …], weg() }
 //   userData of a thing: { id, typ, … }; of a house also { fuss: the height its own heights count from, tueren: [{ x, y, z, az: heading outwards, breite, art }], geschaetzt }
 // The property stands in three's axes as everywhere in the planner: x east, y up, z south – a point (x, y, z) of the packet is (x, z, −y).
@@ -85,6 +86,7 @@ export const BAUSCHICHT = (() => {
           fein,
           bett: o.bett,
           oeffnungen: o.oeffnungen,
+          wege: o.wege,
         },
         baeume = MACHER.baum && (will('baum') || will('strauch')) ? MACHER.baum.neu({ THREE, S, hoehe, paket }) : null;
       let umgebung = null;

@@ -4,6 +4,7 @@
 //   LUFTREIN.licht(pixels) → how much brighter or darker the photo is to be        .wende(pixels, w, h) → the picture with its first row in the south
 //   LUFTREIN.dunst(pixels) → 0 … 1, how much haze was taken out of them (in place): most photos have blue shadows, as if water lay there
 //   LUFTREIN.winter(pixels) → 0 … 1, how much of a winter photo it is        .sommer(pixels, that, from, to)   what grows is made green (in place), stone and roofs stay
+//   LUFTREIN.schatten(pixels, LUFTREIN.mittel(pixels), from, to)   its shade made lighter (in place): the garden throws its own
 //   LUFTREIN.stein(pixels, w, h, i, j) → is that place bare stone
 //   LUFTREIN.deckt(picture of wende, mask, w, h)   the mask's red (rows from the north) as the picture's fourth channel, nothing where the photo has no picture
 //   LUFTREIN.linien(paket, kasten) → { haus: [{ id, foot }], nb: [outline … next door], weg: [line …], bach: [line …] }   ways and water by both their edges
@@ -119,6 +120,32 @@ export const LUFTREIN = (() => {
       d[i + 2] = AUS[(Math.sqrt(b + (BG * y - b) * k) * 1024) | 0];
     }
   }
+  // The shade in the photo is that of its own sun. The garden has a sun too: where its shade fell on the photo's, the ground was black. What is darker than the middle of the picture comes up
+  // to it, the more the darker it is, and loses the blue of the sky that alone lights a shade: stone turns grey, what grows green. (in place, the pixels from von up to bis; mitte: mittel(d))
+  const mittel = d => {
+    const n = d.length / 4,
+      s = Math.max(1, Math.floor(n / 20000)),
+      L = [];
+    for (let k = 0; k < n; k += s) L.push(0.3 * LIN[d[k * 4]] + 0.59 * LIN[d[k * 4 + 1]] + 0.11 * LIN[d[k * 4 + 2]]);
+    return L.sort((a, b) => a - b)[L.length >> 1];
+  };
+  const waechst = (r, g, b, l) => (g - Math.max(r, b)) / l + 0.16 * (1 - stufe(0.03, 0.12, l)) >= 0.02,
+    HOCH = Float32Array.from({ length: 1025 }, (_, v) => Math.min(4, (Math.max(v, 1) / 1024) ** -0.5));
+  function schatten(d, mitte, von = 0, bis = d.length / 4) {
+    for (let i = von * 4; i < bis * 4; i += 4) {
+      const r = LIN[d[i]],
+        g = LIN[d[i + 1]],
+        b = LIN[d[i + 2]],
+        l = 0.3 * r + 0.59 * g + 0.11 * b;
+      if (l >= mitte || !(d[i] + d[i + 1] + d[i + 2])) continue;
+      const f = HOCH[((l / mitte) * 1024) | 0],
+        t = Math.min(1, f - 1),
+        gruen = waechst(r, g, b, Math.max(1e-4, l));
+      d[i] = AUS[(Math.sqrt(f * (r + Math.max(0, (gruen ? 0.7 : 0.94) * g - r) * t)) * 1024) | 0];
+      d[i + 1] = AUS[(Math.sqrt(f * g) * 1024) | 0];
+      d[i + 2] = AUS[(Math.sqrt(f * (b - Math.max(0, b - (gruen ? 0.8 : 1.15) * g) * t)) * 1024) | 0];
+    }
+  }
   // stone there, or something growing: the same question as in the shader (welt/nahfoto_glsl.js), for a square of the picture 2 × k + 1 pixels wide. What is dark counts as growing
   function stein(d, w, h, i, j, k = 1) {
     let r = 0,
@@ -168,5 +195,5 @@ export const LUFTREIN = (() => {
       bach: kanten([...von('wasser'), ...(U.wasser || [])]),
     };
   }
-  return { kasten, umland, licht, dunst, winter, sommer, stein, wende, deckt, linien };
+  return { kasten, umland, licht, dunst, winter, sommer, mittel, schatten, stein, wende, deckt, linien };
 })();

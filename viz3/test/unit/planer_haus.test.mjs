@@ -38,3 +38,21 @@ test('a wall along a line is as thick as it is wide and has an end', () => {
   assert.ok(Math.abs(W[0][5] - (0.5 + 0.9)) < 1e-9, 'its top lies the height above the higher end');
   assert.ok(W[0][4] <= 0, 'its foot below the lower end');
 });
+test('built again, a line gives its places in the list back: nothing invisible stays, and the list does not grow while a way is dragged about', () => {
+  const COL = [[0, 1, 0, 1, 0, 1, 'haus']],
+    wand = (...L) => L.flatMap(P => HAUSREIN.mauer(P, 0.4, () => 0, 1)),
+    an = c => c[5] > c[4];
+  const eins = HAUSREIN.tausche(COL, null, wand([[0, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.filter(an).length, 2);
+  const zwei = HAUSREIN.tausche(COL, eins, wand([[0, 0], [4, 0]], [[6, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.filter(an).length, 3);
+  // the opening is free: no piece holds its middle
+  assert.ok(!COL.filter(c => c[9] && an(c)).some(c => Math.abs(c[9].cx - 5) < (c[1] - c[0]) / 2));
+  const n = COL.length;
+  let da = zwei;
+  for (let i = 0; i < 20; i++) da = HAUSREIN.tausche(COL, da, i % 2 ? wand([[0, 0], [10, 0]]) : wand([[0, 0], [3, 0]], [[5, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.length, n);
+  assert.equal(COL.filter(an).length, 2);
+  HAUSREIN.tausche(COL, da, []);
+  assert.equal(COL.filter(an).length, 1);
+});

@@ -24,7 +24,10 @@ with lib.browser() as b:
     ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0"), pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-'))"))
     pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); ck('who opens his own link has this garden already', 'Du hast ihn schon' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')); pg.context.close()
 
-    pg = seite(b); pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); pg.keyboard.press('Enter'); drin(pg); bild(pg, '3-beim-freund')
+    pg = seite(b); pg.goto(link); pg.wait_for_selector('dialog.gp-gast[open]', timeout=20000); bild(pg, '3-der-link-beim-freund')
+    ck('the friend sees what is planned before he opens it: the bench in the drawing', 'neu-ding' in pg.evaluate("decodeURIComponent(document.querySelector('dialog.gp-gast .gp-plan img').src)"))
+    pg.keyboard.press('Enter'); pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.wait_for_function('window.PAV_LOADED', timeout=60000)
+    erst = pg.evaluate('GGTEILEN.gast'); drin(pg); bild(pg, '3-beim-freund'); ck('… he has come to look: no welcome stands before it the first time', erst is True and pg.evaluate('GGTEILEN.gast') is False, erst)
     ck('the friend stands in the same garden, the bench is there', pg.evaluate("GRUNDSTUECK.name") == 'Garten am Hang' and pg.evaluate("GBAU.state.items.map(i => i.typ).join()") == 'gartenbank', pg.evaluate('JSON.stringify(GBAU.state.items)')[:300])
     pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-blatt', timeout=20000); ck('… and it lies among his gardens', pg.locator('.gp-blatt').count() == 1)
     KARTE = "(() => { const i = document.querySelector('.gp-blatt .gp-plan img'); return i ? decodeURIComponent(i.src) : ''; })()"
@@ -32,4 +35,15 @@ with lib.browser() as b:
     except Exception: pass
     bild(pg, '4-seine-gaerten'); ck('… its card shows what is planned: the bench', 'neu-ding' in pg.evaluate(KARTE), pg.evaluate(KARTE)[:200])
     ck('nothing of the other garden in his store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && GP_WACHE.verstoesse.length === 0")); pg.context.close()
+
+    # what one reads where there is no garden to show (planer/laden.js halte): never the bar of the loading page for ever
+    FENSTER = '.gp-ueber dialog[open]'
+    pg = seite(b); pg.goto(f'http://localhost:{port}/planer/garten.html?g=g-woanders'); pg.wait_for_selector(FENSTER, timeout=20000); bild(pg, '5-nur-die-adresse')
+    ck('who got the address of a garden instead of its link reads what to do', 'Garten teilen' in pg.inner_text(FENSTER) and not pg.is_visible('#lb-bar'), pg.inner_text(FENSTER))
+    ck('… and can read it: dark on light', pg.evaluate("getComputedStyle(document.querySelector('.gp-ueber dialog[open] p')).color.match(/\\d+/g).every(v => +v < 120)"))
+    pg.keyboard.press('Enter'); pg.wait_for_selector('.gp-beispiel', timeout=20000); ck('… one key and he is at his gardens', pg.url.endswith('/planer/'), pg.url); pg.context.close()
+    pg = b.new_context(viewport={'width': 1280, 'height': 631}).new_page()
+    pg.add_init_script("{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; }")
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang'); pg.wait_for_selector(FENSTER, timeout=40000)
+    ck('a browser that draws no 3D says so, and what helps', 'Hardwarebeschleunigung' in pg.inner_text(FENSTER) and pg.locator(FENSTER + ' [data-tu=neu]').count() == 1, pg.inner_text(FENSTER)); pg.context.close()
     ck.errors(errs); ck.done()

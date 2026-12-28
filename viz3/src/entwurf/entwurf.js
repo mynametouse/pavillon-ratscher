@@ -132,7 +132,9 @@ export const ENTWURF = (() => {
       S[i] = D;
       yield { sagt, D: S.slice(), rest };
     }
-    return auswahl(S);
+    // (what stays keeps its place – what suits the plot best came first, and somebody may be pointing at one already)
+    const gut = auswahl(S);
+    return S.filter(D => gut.includes(D));
   }
   function zeichne(L, K, antworten, o) {
     const g = schritte(L, K, antworten, o);
@@ -153,6 +155,12 @@ export const ENTWURF = (() => {
       D,
       (D.wunsch.o.ecken || []).filter(e => e.id !== id)
     );
+  // what of today a new way goes through, in whole sentences
+  const DURCH = {
+    mauer: 'Ein neuer Weg geht durch die Mauer von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
+    hecke: 'Ein neuer Weg geht durch die Hecke von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
+    zaun: 'Ein neuer Weg geht durch den Zaun von heute. Dort bekommt er eine Öffnung, {n} m breit.',
+  };
   // a design in words: the idea, then why everything lies where it lies
   function text(D) {
     const T = ENTWORTE.T,
@@ -186,6 +194,10 @@ export const ENTWURF = (() => {
             ? '{n} Wege von heute kommen weg.'
             : 'Der Weg von heute kommt weg.';
       warum.push({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') });
+    }
+    for (const typ of Object.keys(DURCH)) {
+      const Q = D.durch.filter(q => q.typ === typ);
+      if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
     }
     if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
     return { name: T(D.K.name), idee: T(D.K.idee), warum };

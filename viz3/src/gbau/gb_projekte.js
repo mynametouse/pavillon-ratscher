@@ -413,7 +413,7 @@ export const GBPROJ = (() => {
   // one line of sums: „1.230 € gekauft · 640 € mit eigenem Holz · 0,8 m³ Holz · etwa 40 Std.“
   const summeText = S =>
     S.n
-      ? `${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz · ${de(S.m3, 2)} m³ Holz · etwa ${Math.round(S.std)} Std.`
+      ? `${GBLISTE.eigenes(S) ? `${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : eur(S.alles)} · ${de(S.m3, 2)} m³ Holz · etwa ${Math.round(S.std)} Std.`
       : 'nichts';
   const fachName = (R, F) =>
     F === R.frueher
@@ -428,7 +428,7 @@ export const GBPROJ = (() => {
       L.push(fachName(R, F));
       for (const r of gleiche(F.dinge))
         L.push(
-          `  ${NAME[r.stand].padEnd(8)} ${malName(r)} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
+          `  ${NAME[r.stand].padEnd(8)} ${malName(r)} – ${GBLISTE.eigenes(r) ? `${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz` : eur(r.alles)}, etwa ${r.std} Std.`
         );
       for (const r of gleiche(F.pflanzen))
         L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${malName(r)} – etwa ${eur(r.eur)}`);
@@ -455,6 +455,7 @@ export const GBPROJ = (() => {
   }
   return {
     EXT, // v25-praxis
+    eigenes: GBLISTE.eigenes, // is „mit eigenem Holz“ worth a word?
     VON,
     BIS,
     STAND,

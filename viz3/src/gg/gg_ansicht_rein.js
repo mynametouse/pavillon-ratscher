@@ -7,6 +7,7 @@
 // Site coordinates: metres, x east, y north, z up. Angles in degrees; headings as on a compass (0 north, 90 east). A camera pose is
 //   { p: [x, y, z], h: heading, n: pitch (−90 straight down – the top of the picture then points along h), fov, nah: near plane,
 //     d: how far it looks (the plan: down to the ground, the Vogelblick: to its target; on foot there is none – null) }
+import { GGIMBILD } from './gg_im_bild.js';
 export const GGAR = (() => {
   const RAD = Math.PI / 180;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -139,9 +140,14 @@ export const GGAR = (() => {
   // ---------------- where each view goes ----------------
   // the garden's frame from its boundary (lage: L – core/gartenrahmen.js LAGE – measures it along the garden's own axes: x0 … y1, w, h are
   // the drawing's then, cx, cy the middle where it lies; hin(x, y): a point given → in the frame's axes; vek(r, u): a way right, up → ground)
-  function rahmen(grenze, L) {
+  // site: a garden may say itself what has to be in the picture (site.punkte [[x, y, z] …]) and from where one looks at it (site.seite, a heading)
+  function rahmen(grenze, L, site) {
     if (L && L.an) {
-      const g = rahmen(grenze.map(p => L.zurueck(p[0], p[1]))),
+      const g = rahmen(
+          grenze.map(p => L.zurueck(p[0], p[1])),
+          null,
+          site
+        ),
         c = L.nach(g.cx, g.cy),
         o = L.nach(0, 0);
       return Object.assign(g, {
@@ -162,7 +168,8 @@ export const GGAR = (() => {
       x1 = Math.max(...xs),
       y0 = Math.min(...ys),
       y1 = Math.max(...ys);
-    return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+    const g = { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+    return site && site.punkte ? Object.assign(g, { punkte: site.punkte, seite: site.seite }) : g;
   }
   // the plan with the whole garden in a picture of W × H px, of which rand px at each side { l, r, t, b } are covered by panels:
   // its centre and the height of the picture in metres (P.tx, P.ty, P.th)
@@ -170,7 +177,7 @@ export const GGAR = (() => {
     const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, rand || {}),
       mpp = Math.min(
         Math.max((g.h + 4) / Math.max(160, H - R.t - R.b), (g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,
-        168 / Math.max(1, H)
+        (g.punkte ? 900 : 168) / Math.max(1, H)
       );
     const s = [((R.r - R.l) / 2) * mpp, ((R.t - R.b) / 2) * mpp],
       v = g.vek ? g.vek(s[0], s[1]) : s; // lage
@@ -180,6 +187,22 @@ export const GGAR = (() => {
   const R_GANZ = 68,
     EL_GANZ = 38,
     AZ_GANZ = 250;
+  // where it stands for that: { r, x, y } – the usual distance over the garden's middle, or as the garden asks for it (g.punkte)
+  function vogelGanz(c, az, el) {
+    const g = c.garten,
+      rmax = Math.max(8, c.orbmax || 70);
+    if (!g.punkte) return { r: Math.min(rmax, R_GANZ), x: g.cx, y: g.cy };
+    const z = c.boden ? c.boden(g.cx, g.cy) : 0;
+    return GGIMBILD.rahme(g.punkte, {
+      az,
+      el,
+      W: c.W,
+      H: c.H,
+      rand: c.rand,
+      z: (Number.isFinite(z) ? z : 0) + 1,
+      rmax,
+    });
+  }
   // What a view is asked to show (c):
   //   von     the view of now: 'top' | 'orbit' | 'walk'
   //   P       { x, y, feet, yaw, pitch, tx, ty, th, tgt: [x, y, z], r, az, el } – the walker, the plan, the Vogelblick as they are
@@ -206,8 +229,8 @@ export const GGAR = (() => {
     if (c.von === 'orbit' && c.planZurueck && alt && !c.fokus)
       return { mode: 'top', tx: c.planAlt.tx, ty: c.planAlt.ty, th: alt, zurueck: true };
     if (c.von === 'orbit') {
-      const far = P.r >= 0.85 * Math.min(c.orbmax, R_GANZ),
-        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < 14;
+      const far = P.r >= 0.85 * vogelGanz(c, P.az, P.el).r,
+        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < (c.garten.punkte ? 0.4 * P.r : 14);
       if (!(far && mid)) return { mode: 'top', tx: P.tgt[0], ty: P.tgt[1], th: lim(P.r / 0.6) };
     }
     return { mode: 'top', tx: G.tx, ty: G.ty, th: G.th, ganz: true };
@@ -223,16 +246,14 @@ export const GGAR = (() => {
         return Number.isFinite(v) ? v : 0;
       },
       eig = c.eigen || {},
-      azG = AZ_GANZ + (g.achse || 0), // lage: the usual side turns with the garden
+      azG = g.seite ?? AZ_GANZ + (g.achse || 0), // lage: the usual side turns with the garden
       rmax = Math.max(8, c.orbmax || 70);
-    const ganz = () => ({
-      mode: 'orbit',
-      tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
-      r: Math.min(rmax, R_GANZ),
-      az: norm(eig.az ?? azG),
-      el: eig.el ?? EL_GANZ,
-      ganz: true,
-    });
+    const ganz = () => {
+      const az = norm(eig.az ?? azG),
+        el = eig.el ?? EL_GANZ,
+        V = vogelGanz(c, az, el);
+      return { mode: 'orbit', tgt: [V.x, V.y, z(g.cx, g.cy) + 1], r: V.r, az, el, ganz: true };
+    };
     if (c.ganz) return ganz();
     if (F && F.fest) return Object.assign({ mode: 'orbit' }, F.fest, { tgt: F.fest.tgt.slice() });
     if (F) {
