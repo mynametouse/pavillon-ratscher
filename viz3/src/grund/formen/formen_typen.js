@@ -10,6 +10,7 @@
 //   ERDE.rein(erd)                   the same read from a plan: numbers only, or undefined
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBFLPLATZ } from '../../gbau/gb_flaeche_platz.js';
+import { FORMENGELAENDER } from './formen_gelaender.js';
 import { FORMENMAUER } from './formen_mauer.js';
 import { FORMENSTUFEN } from './formen_stufen.js';
 export const ERDE = (() => {
@@ -119,6 +120,17 @@ export const ERDE = (() => {
       opt('unten', 'Wie unten', 'so tief wie der tiefste Boden darunter, nur abtragen'),
     ],
     MAUER = Object.entries(FORMENMAUER.ARTEN).map(([id, { name, text }]) => opt(id, name, text)),
+    GEL = Object.entries(FORMENGELAENDER.ARTEN).map(([id, { name, text }]) => opt(id, name, text)),
+    HAND = [
+      opt('aus', 'Keiner', 'für wenige Stufen'),
+      opt('stahl', 'Stahl', 'runder Handlauf auf schlanken Pfosten'),
+      opt('holz', 'Holz', 'Handlauf und Pfosten aus Lärche, warm in der Hand'),
+    ],
+    SEITE = [
+      opt('rechts', 'rechts', 'rechts, wenn man hinuntergeht'),
+      opt('links', 'links', 'links, wenn man hinuntergeht'),
+      opt('beide', 'beide', 'auf beiden Seiten, am sichersten'),
+    ],
     BOESCH = [
       opt('steil', '1 : 1,5', 'steil, nur bepflanzt'),
       opt('mittel', '1 : 2', 'hält mit Gras, Mähen ist mühsam'),
@@ -154,6 +166,7 @@ export const ERDE = (() => {
           wahl('belag', 'Belag', 'gras', BELAG),
           wahl('stufe', 'Höhe', 'aus', STUFE),
           wahl('mauer', 'Mauer', 'trocken', MAUER, { wenn: o => o.rand !== 'boeschung' }),
+          wahl('gel', 'Geländer', 'stahl', GEL, { wenn: o => o.rand !== 'boeschung' }), // (it stands only where the drop asks for one)
           wahl('boesch', 'Böschung', 'mittel', BOESCH, { wenn: o => o.rand !== 'mauer' }),
           wahl('fall', 'Fläche', 'null', FALL, { wenn: o => o.belag === 'gras' }), // paving lies level
         ],
@@ -208,6 +221,8 @@ export const ERDE = (() => {
             opt('mauer', 'Mauern', 'niedrige Mauern halten den Boden, wo er abfällt'),
           ]),
           wahl('mauer', 'Mauer', 'trocken', MAUER, { wenn: o => o.rand === 'mauer' }),
+          wahl('gel', 'Handlauf', 'aus', HAND),
+          wahl('seite', 'Seite', 'rechts', SEITE, { wenn: o => o.gel !== 'aus' }),
         ],
         karten: [
           { id: 'stein', name: 'Stufen aus Naturstein', text: 'Blockstufen im Hang', o: { art: 'stein', rand: 'boeschung' } }, // prettier-ignore
@@ -278,7 +293,10 @@ export const ERDE = (() => {
     const e = o.erd,
       gras = !KANTE[o.belag];
     if (e) erdliste(K, e);
-    if (e) FORMENMAUER.baue(K, o, e.mauer, B);
+    if (e) {
+      FORMENMAUER.baue(K, o, e.mauer, B);
+      FORMENGELAENDER.wand(K, o, e.mauer, (FORMENMAUER.ARTEN[o.mauer] || FORMENMAUER.ARTEN.trocken).dick, B);
+    }
     B.name = {
       boeschung: 'Ebene Fläche',
       'mauer-unten': 'Ebene Fläche mit Mauer',
@@ -288,7 +306,7 @@ export const ERDE = (() => {
     if (gras) B.bare = false;
     else belegt(K, o, B);
     B.top = 0.3;
-    B.info = { erd: e || null, mauer: B.mauer || null };
+    B.info = { erd: e || null, mauer: B.mauer || null, gelaender: B.gelaender || null };
     return B;
   }
   function mulde(K, T0, o, B) {
@@ -307,7 +325,7 @@ export const ERDE = (() => {
     const n = B.stufen ? B.stufen.n : 0;
     B.name = n ? `${n} ${n === 1 ? 'Stufe' : 'Stufen'} aus ${{ stein: 'Naturstein', beton: 'Beton', holz: 'Holz und Kies' }[o.art]}` : e ? 'Weg ohne Stufen' : 'Stufen'; // prettier-ignore
     B.top = 0.3;
-    B.info = { erd: e || null, mauer: B.mauer || null, stufen: B.stufen || null };
+    B.info = { erd: e || null, mauer: B.mauer || null, stufen: B.stufen || null, gelaender: B.gelaender || null, handlauf: B.handlauf || null }; // prettier-ignore
     return B;
   }
   return {

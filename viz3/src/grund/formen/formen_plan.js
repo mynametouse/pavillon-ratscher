@@ -4,6 +4,7 @@
 // The reckoning: formen_linien.js. The little drawings on the cards of the library: formen_bild.js
 //   FORMENPLAN.zeige(on), .an      .linien() → [{ z, haupt, P }]      .teil(id) → html of the section | ''
 //   FORMENPLAN.platz(id) → { fall (m), ding } | null: the level place a thing on a slope is offered      .eben(id): sets it → its id
+//   FORMENPLAN.steil(id) → { n, ding } | null: the steps a way on a slope is offered (n 0: it only hangs askew and is laid level across)      .stufen(id): sets them → their id
 import { P as SPIEL } from '../../game/walkable.js';
 import { KERN } from '../../core/kern.js';
 import { GBAU } from '../../gbau/gb_modus.js';
@@ -11,6 +12,7 @@ import { GBBILD } from '../../gbau/gb_bilder.js';
 import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GPLAN } from '../../gplan/gplan.js';
 import { SITEPLAN } from '../../world/siteplan.js';
+import { ENTWSTUFEN } from '../entwuerfe/entw_stufen.js';
 import { T } from '../grund_text.js';
 import { FORMEN } from './formen_boden.js';
 import { FORMENBILD } from './formen_bild.js';
@@ -106,12 +108,12 @@ export const FORMENPLAN = (() => {
   function schnittlinie(pr) {
     const w = gewaehlt();
     if (!w) return '';
-    const [a, b] = [pr(...w.schnitt.a, 0), pr(...w.schnitt.b, 0)],
-      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-      u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
-      ende = (p, k, t) =>
+    // (of a way: along it, bend by bend)
+    const Q = (w.schnitt.linie || [w.schnitt.a, w.schnitt.b]).map(p => pr(...p, 0)),
+      zug = (p, q, l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1) => [(q[0] - p[0]) / l, (q[1] - p[1]) / l],
+      ende = (p, u, k, t) =>
         `<g transform="translate(${(p[0] + u[0] * k).toFixed(1)} ${(p[1] + u[1] * k).toFixed(1)})"><circle r="8"/><text y="3.5">${t}</text></g>`;
-    return `<g class="gp-schnittlinie"><path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>${ende(a, -10, 'A')}${ende(b, 10, 'B')}</g>`;
+    return `<g class="gp-schnittlinie"><path d="M${Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}"/>${ende(Q[0], zug(Q[0], Q[1]), -10, 'A')}${ende(Q[Q.length - 1], zug(Q[Q.length - 2], Q[Q.length - 1]), 10, 'B')}</g>`;
   }
   SITEPLAN.hooks.unshift({
     draw(pr, W, H) {
@@ -143,11 +145,13 @@ export const FORMENPLAN = (() => {
     if (w.mass) return w.mass;
     const it = GBAU.state.items.find(q => q.id === w.id),
       e = (it && it.o.erd) || w.K.bilanz(w.i),
-      M = (it && it.typ === 'boden-eben' && w.K.mauern(w.i)) || [];
+      stufen = !!it && it.typ === 'boden-stufen',
+      M = (it && (stufen || it.typ === 'boden-eben') && w.K.mauern(w.i)) || [];
     return (w.mass = {
       ab: e.ab || 0,
       auf: e.auf || 0,
       wasser: (it && it.typ === 'boden-mulde' && e.wasser) || 0,
+      stufen: stufen ? L.stufenmass(w.K, w.i) : null,
       lang: M.reduce((s, m) => s + m.lang, 0),
       hoch: max(0, ...M.map(m => m.hoch)),
     });
@@ -170,7 +174,14 @@ export const FORMENPLAN = (() => {
     const m = mass(w),
       rest = m.ab - m.auf,
       zeile = (k, t) => `<li${k ? ` class="${k}"` : ''}>${t}</li>`,
+      // from … to, in whole centimetres
+      cm = ([a, b], [x, y] = [round(a * 100), round(b * 100)]) =>
+        y - x < 1 ? String(y) : T('{a} bis {b}', { a: x, b: y }),
       Z = [];
+    if (m.stufen && m.stufen.n) {
+      Z.push(zeile('stark', m.stufen.n === 1 ? T('1 Stufe, {h} cm hoch, {t} cm tief', { h: cm(m.stufen.hoch), t: cm(m.stufen.tief) }) : T('{n} Stufen, {h} cm hoch, {t} cm tief', { n: m.stufen.n, h: cm(m.stufen.hoch), t: cm(m.stufen.tief) }))); // prettier-ignore
+      Z.push(zeile('', T('Höhenunterschied {h} m', { h: kurz(round(m.stufen.steigt * 10) / 10) })));
+    } else if (m.stufen) Z.push(zeile('', T('Nirgends steil genug für Stufen')));
     if (m.ab > 0.02) Z.push(zeile('ab', T('{n} m³ abgraben', { n: menge(m.ab) })));
     if (m.auf > 0.02) Z.push(zeile('auf', T('{n} m³ auffüllen', { n: menge(m.auf) })));
     if (abs(rest) > max(0.1, 0.1 * max(m.ab, m.auf)))
@@ -212,6 +223,37 @@ export const FORMENPLAN = (() => {
     if (!p) return '';
     return `<div class="gp-erd gp-platz"><p>${T('Der Boden fällt hier um {n} cm.', { n: round(p.fall * 100) })}</p><button type="button" class="gg-btn sm" data-platz="eben">${T('Platz eben machen')}</button></div>`;
   }
+  // ---------------- a way that climbs: one click gives it its steps, as many as this slope asks for ----------------
+  let W = null; // { key, r }: asked with every look at its properties, reckoned once
+  function steil(id) {
+    const it = GBAU.state.items.find(q => q.id === id);
+    if (!it || it.typ !== 'weg-frei' || GBAU.state.items.some(q => q.typ === 'boden-stufen' && q.o.fuer && q.o.fuer.id === id)) return null; // prettier-ignore
+    const key = JSON.stringify([it.x, it.y, it.az, it.o.f, FORMEN.nr]);
+    if (W && W.key === key) return W.r;
+    const erde = GBAU.state.items.filter(FORMENREIN.ist),
+      F = FORMEN.haeuser(),
+      [ding] = ENTWSTUFEN.lege([it], erde, { boden: true, buildings: F.map(foot => ({ foot })) }, FORMEN.grund);
+    if (ding) ding.o.fuer.id = id;
+    const K = ding && FORMENREIN.aus([...erde, { ...ding, id: 'neu' }], FORMEN.grund, { bleibt: F });
+    W = { key, r: K ? { n: K.werke.find(w => w.id === 'neu').stufen.length, ding } : null };
+    return W.r;
+  }
+  function steilTeil(id) {
+    const s = steil(id);
+    if (!s) return '';
+    const [satz, knopf] = s.n
+      ? [T('Stellenweise zu steil zum Gehen.'), s.n === 1 ? T('1 Stufe anlegen') : T('{n} Stufen anlegen', { n: s.n })]
+      : [T('Der Weg hängt zur Seite.'), T('Waagerecht legen')];
+    return `<div class="gp-erd gp-platz"><p>${satz}</p><button type="button" class="gg-btn sm" data-platz="stufen">${knopf}</button></div>`;
+  }
+  function stufen(id) {
+    const s = steil(id);
+    if (!s) return 0;
+    const { typ, x, y, az, o } = s.ding,
+      neu = GBAU.add(typ, x, y, { az, o, genau: true });
+    if (neu) GBAU.select(neu);
+    return neu;
+  }
   function eben(id) {
     const p = platz(id);
     if (!p) return 0;
@@ -230,6 +272,14 @@ export const FORMENPLAN = (() => {
         fuer: s => s.art === 'bau' && !!platz(s.id),
         html: s => platzTeil(s.id),
         klick: (t, s) => t.closest('[data-platz]') && eben(s.id),
+      });
+    if (GG.eigenschaften && GG.eigenschaften.teil)
+      GG.eigenschaften.teil({
+        id: 'steil',
+        order: 10.26,
+        fuer: s => s.art === 'bau' && !!steil(s.id),
+        html: s => steilTeil(s.id),
+        klick: (t, s) => t.closest('[data-platz]') && stufen(s.id),
       });
     if (GG.eigenschaften && GG.eigenschaften.teil)
       GG.eigenschaften.teil({
@@ -266,10 +316,10 @@ export const FORMENPLAN = (() => {
 .gp-platz{grid-template-columns:1fr auto;align-items:center}.gp-erd p{margin:0;font-size:12px;line-height:1.35;color:#57564f}.gp-erd .gp-rat{padding-left:9px;border-left:2px solid #c98a2e}.gp-erd a{color:inherit;white-space:nowrap}
 .gp-schnitt .erde{fill:#b99a74}.gp-schnitt .ab{fill:#d98b55}.gp-schnitt .auf{fill:#8fb65f}
 .gp-schnitt .vor{fill:none;stroke:#5b4733;stroke-width:1.2;stroke-dasharray:4 3}.gp-schnitt .nach{fill:none;stroke:#3f6b2a;stroke-width:2;stroke-linejoin:round}
-.gp-schnitt .wand{fill:none;stroke:#7d766b;stroke-width:5}.gp-schnitt text{font:600 10.5px/1 var(--f-body);fill:#33322d;text-anchor:middle}.gp-schnitt .ende{fill:#fff;font-weight:700}`;
+.gp-schnitt .wand{fill:none;stroke:#7d766b;stroke-width:5}.gp-schnitt .stufe{fill:#d9cdb2;stroke:#6f675b;stroke-width:.8}.gp-erd li.stark{font-weight:600;flex-basis:100%}.gp-schnitt text{font:600 10.5px/1 var(--f-body);fill:#33322d;text-anchor:middle}.gp-schnitt .ende{fill:#fff;font-weight:700}`;
   document.head.append(css);
 
-  const api = { zeige, linien, teil, platz, eben };
+  const api = { zeige, linien, teil, platz, eben, steil, stufen };
   Object.defineProperty(api, 'an', { get: soll });
   return api;
 })();

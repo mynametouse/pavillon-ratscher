@@ -2,7 +2,8 @@
 // The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
 // where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
 //   ENTWSTUFEN.boden(eben, site)            → (x, y) → the ground as it will be, with all level places and steps; .treppe(x, y): a stair is cut in here      eben: idee.eben
-//   ENTWSTUFEN.lege(items, eben, site)      → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js)
+//   ENTWSTUFEN.lege(items, eben, site, land?)  → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js),
+//        land: the ground without them, where somebody knows it better than the site (grund/formen/formen_plan.js: one way of a garden that stands there)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
 import { FORMENWEG } from '../formen/formen_weg.js';
@@ -27,11 +28,10 @@ export const ENTWSTUFEN = (() => {
     },
     st: 'boden',
   });
-  function lege(items, eben, site) {
+  function lege(items, eben, site, land = ENTWLAGE.hoehe(site)) {
     const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
     if (!W.length) return [];
-    const land = ENTWLAGE.hoehe(site),
-      bleibt = site.buildings.map(b => b.foot),
+    const bleibt = site.buildings.map(b => b.foot),
       // the chain of all works, and the number of each step thing in it
       kette = S => {
         const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt }); // prettier-ignore

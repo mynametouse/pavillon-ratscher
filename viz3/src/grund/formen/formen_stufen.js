@@ -1,6 +1,7 @@
 // ===================== planer: the steps in a way as bodies (FORMENSTUFEN, pure) =====================
 // Where a way climbs too steeply to be walked (formen_weg.js), a block of natural stone or concrete lies at every riser, or a beam of oak with gravel behind it. Treads that are
-// longer than one stride are the way itself; there only their front edge is stone. Low walls beside the steps are those of formen_mauer.js.
+// longer than one stride are the way itself; there only their front edge is stone. Low walls beside the steps are those of formen_mauer.js, the handrail and what keeps one from
+// falling off a high wall that of formen_gelaender.js.
 //   FORMENSTUFEN.ARTEN              kind → { name, text }
 //   FORMENSTUFEN.baue(K, o, B)      o: { f, art, mauer, erd: { laeufe: [[a, b, n, z, u, f] …], frei: [[x, y, w, n, l, z, u] …], mauer } } in the thing's own frame, heights from its
 //                                   own level (formen_typen.js miss)
@@ -8,6 +9,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBGEL } from '../../gbau/gb_gelaende.js';
 import { GBLINIE } from '../../gbau/gb_linie.js';
+import { FORMENGELAENDER } from './formen_gelaender.js';
 import { FORMENMAUER } from './formen_mauer.js';
 import { FORMENWEG } from './formen_weg.js';
 export const FORMENSTUFEN = (() => {
@@ -163,7 +165,13 @@ export const FORMENSTUFEN = (() => {
     GBLINIE.teil(K, { stein: 'ln_stein', beton: 'vsw_mantel', holz: 'ln_holz' }[art], N, { ph: 2, bt: 'Stufe' });
     GBLINIE.teil(K, 'gel_kies', NK, { ph: 2, bt: 'Auftritt' });
     if (S.length) einkauf(K, art, S, b);
-    if (e.mauer && e.mauer.length) FORMENMAUER.baue(K, o, e.mauer, B);
+    let frei = [];
+    if (e.mauer && e.mauer.length) {
+      FORMENMAUER.baue(K, o, e.mauer, B);
+      // (where the wall beside them is higher than a metre there is a railing, handrail or not; it stands on the wall, so the steps keep their width)
+      frei = FORMENGELAENDER.wand(K, { gel: o.gel === 'holz' ? 'holz' : 'stahl' }, e.mauer, FORMENMAUER.ARTEN[o.mauer]?.dick || FORMENMAUER.ARTEN.trocken.dick, B, -0.07); // prettier-ignore
+    }
+    if (o.gel && o.gel !== 'aus') FORMENGELAENDER.hand(K, o, S, b, frei, B);
     return Object.assign(B, { stufen: { art, n: S.length, hoch: max(0, ...S.map(q => q.oben - q.unten)) } });
   }
   function einkauf(K, art, S, b) {
