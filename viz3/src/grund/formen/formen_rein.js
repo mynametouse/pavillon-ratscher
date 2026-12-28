@@ -1250,11 +1250,29 @@ export const FORMENREIN = (() => {
 
   // ---------------- a level place for a thing that stands on a slope ----------------
   // half a metre wider than its foot { hx, hy }, as high as the ground there is on the average; null where the ground falls by less than a hand's breadth
-  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6 } = {}) {
+  // (what was drawn with an outline of its own, a pond, a terrace, is judged by that: the corners of the box round it are none of its business, and neither is
+  // the ground under the house it touches, haeuser)
+  function platz(it, { hx, hy }, grund, { saum = 0.5, ab = 0.12, steil = 0.6, haeuser = [] } = {}) {
     const [a, b] = [hx + saum, hy + saum].map(v => Math.round(v * 100) / 100),
       f = { p: [[-a, -b, 1], [a, -b, 1], [a, b, 1], [-a, b, 1]], zu: true }, // prettier-ignore
-      Z = GBFORM.welt(it, dicht([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]], 0.4)).map(q => grund(q[0], q[1])), // prettier-ignore
-      fall = max(...Z) - min(...Z);
+      eigen = it.o && it.o.f && it.o.f.zu && GBFORM.ok(it.o.f, 'flaeche'),
+      Z = GBFORM.welt(
+        it,
+        dicht(
+          eigen
+            ? GBFORM.kurve(eigen.p, true, 0.4)
+            : [
+                [-hx, -hy],
+                [hx, -hy],
+                [hx, hy],
+                [-hx, hy],
+              ],
+          0.4
+        )
+      ) // prettier-ignore
+        .filter(q => !haeuser.some(H => GBFORM.drin(H, q[0], q[1]) || Math.abs(GBFORM.abstand(H, q[0], q[1])) < 0.15))
+        .map(q => grund(q[0], q[1])),
+      fall = Z.length ? max(...Z) - min(...Z) : 0;
     if (!(fall >= ab)) return null;
     const { x, y, az = 0 } = it;
     return {

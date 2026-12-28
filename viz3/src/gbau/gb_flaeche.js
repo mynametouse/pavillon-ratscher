@@ -731,7 +731,9 @@ export const GBFLAECHE = (() => {
         out.push([
           'tipp',
           'stauden',
-          `${B.facts.name} ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, zu dreien, fünfen und siebenen gesetzt.`,
+          Object.keys(I.arten).length === 1
+            ? `${B.facts.name} ${de(A)} m²: ${n} Pflanzen einer Art, zu dreien, fünfen und siebenen gesetzt.`
+            : `${B.facts.name} ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, zu dreien, fünfen und siebenen gesetzt.`,
           'Im Oktober oder April pflanzen. Die Töpfe erst auslegen und von allen Seiten ansehen: Hohes in die Mitte, Niedriges an den Rand, nie in Reihen. Im ersten Sommer gießen, danach kommt das Beet allein zurecht; 5 cm Mulch sparen Wasser und Jäten. Die trockenen Stängel über den Winter stehen lassen – darin schlafen Wildbienen, an den Samen picken die Finken – und erst Ende Februar schneiden.',
         ]);
       else
