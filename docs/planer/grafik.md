@@ -7,7 +7,7 @@ Unsere Prüfungen laufen auf Linux. Dort gibt es diesen Übersetzer nicht, dort 
 
 - **Gesehen:** In Chrome und Edge brach der Grafikteil mit `STATUS_STACK_OVERFLOW` ab, seit morgens das Luftbild vor den Füßen dazugekommen war. Danach blieb auch Falkos Garten unter der Hauptadresse leer, obwohl alle seine Programme laufen.
 - **Gefunden** mit einer Testseite, die alle 189 Programme beider Seiten einzeln übersetzen ließ (Falko hat sie zweimal laufen lassen): Genau eines stürzte ab, der Boden des Planers. Dann nachgestellt auf einem Windows-Rechner von GitHub, ohne Grafikkarte: dieselben Fassungen stürzen dort ab. Es lag also weder an seinem Laptop noch am Treiber von Intel.
-- **Ursache:** `geoAlbN` (die Farben des Luftbilds) stieg vorzeitig aus (`if ( … ) return …;`). Der Übersetzer setzt jede Funktion an jeder Stelle ein, an der sie gerufen wird. Beim dritten Aufruf hielt das Programm, beim vierten lief ihm der Stapel über. Ohne das vorzeitige `return` hält derselbe Boden noch, wenn man zehn Bildabfragen und hundert Rechenschritte dazugibt. Größe war nicht der Grund: Ein größeres Programm lief, ein kleineres stürzte ab.
+- **Ursache:** `geoAlbN` (die Farben des Luftbilds) stieg vorzeitig aus (`if ( … ) return …;`). Der Übersetzer setzt jede Funktion an jeder Stelle ein, an der sie gerufen wird. Zwei Aufrufe hielt das Programm aus, beim dritten, der in einer Verzweigung steht, lief ihm der Stapel über. Ohne das vorzeitige `return` hält derselbe Boden noch, wenn man zehn Bildabfragen und hundert Rechenschritte dazugibt. Größe war nicht der Grund: Ein größeres Programm lief, ein kleineres stürzte ab.
 
 ## Regeln
 
