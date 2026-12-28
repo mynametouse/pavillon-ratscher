@@ -40,8 +40,10 @@ export const FUNDESTIL = `
 .gp-fu-zeile>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .gp-fu-zeile select{grid-column:2/4;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p)}
 .gp-fu-zeile input{width:100%;min-width:0;margin:0;accent-color:var(--i)}
-.gp-fu-masse>span:nth-child(2){display:flex;align-items:center;gap:6px}
-.gp-fu-masse input{height:32px;padding:0 6px;border:1px solid var(--l);border-radius:8px;background:var(--p);text-align:right}
+.gp-fu-zwei{grid-template-columns:48px 1fr 92px}
+.gp-fu-zeile.gp-fu-zwei select{grid-column:auto;padding:0 6px}
+.gp-fu-masse>span:last-child{grid-column:2/4;display:flex;align-items:center;gap:7px}
+.gp-fu-masse input{flex:1;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p);text-align:right}
 .gp-fu-such{display:flex;align-items:center;gap:10px}
 .gp-fu-such i{flex:none;width:16px;height:16px;border:2px solid var(--l);border-top-color:var(--i);border-radius:50%;animation:gp-fu-dreh .9s linear infinite}
 @keyframes gp-fu-dreh{to{transform:rotate(1turn)}}

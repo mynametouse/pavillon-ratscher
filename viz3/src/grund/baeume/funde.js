@@ -608,25 +608,15 @@ export const FUNDE = (() => {
           }),
         hoch = d.first - d.traufe,
         jetzt = ETAGEN.reduce((a, b) => (Math.abs(b[0] - d.traufe) < Math.abs(a[0] - d.traufe) ? b : a));
-      const Z1 = [
-        h('p', { class: 'gp-fu-herkunft' }, T('{n} m²', { n: Math.round(M[0] * M[1]) }) + ', ' + zurGrenze(d)),
-        auswahl('funktion', 'Was', F.ARTEN.funktion, ''),
-        h('label', { class: 'gp-fu-zeile gp-fu-masse' }, h('span', {}, T('Größe')), h('span', {}, feld(0, 'Länge in Metern'), ' × ', feld(1, 'Tiefe in Metern')), h('span', {}, 'm')), // prettier-ignore
+      const [was, wahlfeld] = auswahl('funktion', 'Was', F.ARTEN.funktion, '').children;
+      wahlfeld.setAttribute('aria-label', T('Was'));
+      return [
+        h('div', { class: 'gp-fu-zeile' + (d.funktion === 'wohnhaus' ? ' gp-fu-zwei' : '') }, was, wahlfeld,
+          d.funktion === 'wohnhaus' &&
+            h('select', { 'data-feld': 'etagen', 'aria-label': T('Etagen'), onchange: e => (Z.aendere(d.id, { traufe: +e.target.value, first: +e.target.value + hoch }), neu()) },
+              ETAGEN.map(([v, n]) => h('option', { value: v, selected: v === jetzt[0] }, n === '1' ? T('1 Etage') : T('{n} Etagen', { n }))))), // prettier-ignore
+        h('div', { class: 'gp-fu-zeile gp-fu-masse' }, h('span', {}, T('Größe')), h('span', {}, feld(0, 'Länge in Metern'), '×', feld(1, 'Tiefe in Metern'), 'm')), // prettier-ignore
       ];
-      if (d.funktion === 'wohnhaus')
-        Z1.push(
-          h(
-            'label',
-            { class: 'gp-fu-zeile' },
-            h('span', {}, T('Etagen')),
-            h(
-              'select',
-              { 'data-feld': 'etagen', onchange: e => (Z.aendere(d.id, { traufe: +e.target.value, first: +e.target.value + hoch }), neu()) }, // prettier-ignore
-              ETAGEN.map(([v, n]) => h('option', { value: v, selected: v === jetzt[0] }, n))
-            )
-          )
-        );
-      return Z1;
     }
     let schiebt = false;
     // a measure that follows another one (the estimated height the crown)
@@ -652,7 +642,7 @@ export const FUNDE = (() => {
       return [
         h('div', { class: 'gp-fu-titel' }, h('b', {}, unsicher ? T('{was}?', { was: titel(d) }) : titel(d)),
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
-        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
+        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), F.formbar(d) && ' ' + T('{n} m²', { n: Math.round(F.masse(d)[0] * F.masse(d)[1]) }) + ', ' + zurGrenze(d) + '.', d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
