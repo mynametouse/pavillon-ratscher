@@ -3,12 +3,13 @@
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
+from planer_bild import bild as foto
 port = sys.argv[1]; nur = sys.argv[2:] or ['beispiel', 'eigen', 'spaet']
 OUT = lib.out('planer_weg'); ck = lib.Checks('planer_weg'); errs = []
-def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def bild(pg, name): foto(pg, OUT, name)
 def drin(pg):
     pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
-def rahmen(pg): pg.goto(pg.url + '&gg'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000); pg.wait_for_timeout(1200)
+def rahmen(pg): pg.goto(pg.url + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000); pg.wait_for_timeout(1200)
 def seite(b, aus=()):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); M.route(ctx, aus); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); return ctx, pg

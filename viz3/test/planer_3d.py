@@ -4,6 +4,7 @@
 import sys, os, json, re, time, gzip
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_bild import bild as foto
 port = sys.argv[1]
 nur = sys.argv[2:] or ['eben', 'hang', 'l-form']
 DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -33,9 +34,9 @@ with lib.browser() as b:
         ck(f'{name}: at most 25 MB until one stands in the garden', mb <= 25, f'{mb:.1f} MB: ' + ', '.join(f"{u.split('/', 3)[-1][:40]} {n / 1e6:.1f}" for u, n in sorted(last.items(), key=lambda q: -q[1])[:12]))
         ck(f'{name}: nothing is missing', not fehlt, json.dumps(fehlt[:6]))
         ck(f'{name}: the border of the packet is the border of the garden', pg.evaluate('JSON.stringify(SITE.garden)') == json.dumps(paket['grenze'], separators=(',', ':')) or pg.evaluate('JSON.stringify(SITE.garden)') == pg.evaluate('g => JSON.stringify(g)', paket['grenze']))
-        pg.screenshot(path=os.path.join(OUT, name + '-plan.png'))
-        pg.evaluate("GBAU.view('3d')"); pg.wait_for_timeout(1200); pg.screenshot(path=os.path.join(OUT, name + '-3d.png'))
-        pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); pg.screenshot(path=os.path.join(OUT, name + '-fuss.png'))
+        foto(pg, OUT, name + '-plan')
+        pg.evaluate("GBAU.view('3d')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-3d')
+        pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-fuss')
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
         # what is written on the plan: this garden's own houses, nobody's name from elsewhere
@@ -73,7 +74,7 @@ with lib.browser() as b:
         wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']")
         drin = pg.evaluate("([x, y]) => GBLAGE.garten.reduce((d, p, i, g) => { const q = g[(i + 1) % g.length]; return p[1] > y !== q[1] > y && x < p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) ? !d : d; }, false)", wo[:2])
         ck(f'{name}: „Genießen“ begins in the garden', drin and wo[2], json.dumps(wo))
-        pg.screenshot(path=os.path.join(OUT, name + '-genuss.png'))
+        foto(pg, OUT, name + '-genuss')
         if name == 'hang':
             m = pg.evaluate('perfTest()'); print(m); ck('the performance test measures this garden: its views, how long and how much was loaded', all(w in m for w in ('Vogelblick', 'Zu Fuß', 'Plan ', 'Geladen in', 'MB')) and 'Ratscher' not in m, m[:300])
         ck(f'{name}: the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0, pg.evaluate('JSON.stringify(GP_WACHE.verstoesse)')[:300])

@@ -5,6 +5,7 @@ import sys, os, json, time, subprocess
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 import lib
+from planer_bild import bild as foto
 port = sys.argv[1]
 ORT = os.environ.get('ENTW_ORT', 'teich')
 OUT = lib.out('planer_entwuerfe'); ck = lib.Checks('planer_entwuerfe'); errs = []
@@ -16,7 +17,7 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.route('**/planer/beispiele/eben.json', lambda r: r.fulfill(body=PAKET, content_type='application/json'))
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg', wait_until='load')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load')
     pg.wait_for_function('window.PAV_LOADED', timeout=120000)
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
     def warte(js, s=150):
@@ -30,14 +31,14 @@ with lib.browser() as b:
     K = pg.evaluate(KARTEN)
     ck('every garden is drawn on this plot, beside the page', t is not None and all(k['n'] > 30 for k in K), f'{len(K)} cards after {t} s: ' + ' | '.join(k['t'] for k in K)[:300])
     ck('nothing on the cards belongs to another garden', not any(w in json.dumps(K, ensure_ascii=False) for w in ('Bach', 'undefined', 'NaN')), '')
-    pg.screenshot(path=os.path.join(OUT, f'{ORT}-regal.png'))
+    foto(pg, OUT, f'{ORT}-regal')
     def lege(name):
         pg.evaluate("n => { const k = [...document.querySelectorAll('.gg-card')].find(k => k.innerText.trim().startsWith(n)); const b = k.querySelector('button') || k; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); }", name)
         t = warte("!GGIDEEN.laeuft && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 60)
         pg.wait_for_timeout(2500)
         w = pg.evaluate(WARNT)
         ck(f'{name}: lies there, no adviser warns', t is not None and not w, f"{pg.evaluate('GBAU.state.items.length')} things after {t} s; " + ' | '.join(w)[:500])
-        pg.screenshot(path=os.path.join(OUT, f'{ORT}-{name.lower()}.png'))
+        foto(pg, OUT, f'{ORT}-{name.lower()}')
     lege('Rosengarten')
     # the library is awake since the click: now the eight styles
     t = warte("GGIDEEN.regal.stileFertig")

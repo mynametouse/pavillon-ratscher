@@ -4,6 +4,7 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_bild import bild as aufnahme
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__))
 OUT = lib.out('planer_fotos'); ck = lib.Checks('planer_fotos'); errs = []
 NOTIZEN = open(os.path.join(HIER, '..', 'planer', 'probe', 'fotos_notizen.js'), encoding='utf8').read().replace('export function', 'function')
@@ -19,10 +20,10 @@ WURF = "async L => {" + NOTIZEN + """
 with lib.browser() as b:
     pg = b.new_context(viewport={'width': 1280, 'height': 631}, accept_downloads=True).new_page(); pg.set_default_timeout(90000)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel')
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on"); pg.wait_for_timeout(800)
     E = lambda s, *a: pg.evaluate(s, *a)
-    bild = lambda n: pg.screenshot(path=os.path.join(OUT, n + '.png'))
+    bild = lambda n: aufnahme(pg, OUT, n)
     ruhig = lambda: pg.wait_for_function("FOTOBUEHNE.B.an && !FOTOBUEHNE.B.alt && !GGTBBLICK.S.flug && !!FOTOBUEHNE.B.sig")
     kamera = lambda: E("(({ x, y, yaw, pitch }) => ({ x, y, yaw, pitch }))(GGTBBLICK.S.k)")
     def daneben(k): return ((k['x'] - W['x']) ** 2 + (k['y'] - W['y']) ** 2) ** .5, abs((k['yaw'] - W['yaw'] + 180) % 360 - 180)

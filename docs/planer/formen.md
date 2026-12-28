@@ -44,5 +44,5 @@ Bei `az: 0` zeigt die eigene x-Achse nach Norden, `az: 90` liegt wie gezeichnet.
 
 `node --test viz3/test/unit/planer_formen*.test.mjs` und `planer_formen.py` (`hang` 2 Minuten, `plan` 1 Minute, `l-form` und `regal` je 45 Sekunden).
 
-Auf GitHub läuft ein neuerer Chrome (161) ohne Grafikkarte. Die Vögel lassen jedes Einzelbild neu zeichnen, dort staut sich das: Seitenbild, Neuladen und jede Abfrage warten bis zu einer Minute. Darum hier: Adresse mit `&novoegel`, Bilder nur über `lib.page_shot` (bricht nie ab), warten auf das, was erscheinen soll (`da`), und Zeiten in der Seite selbst messen (`performance.now()`).
+Auf GitHub läuft ein neuerer Chrome (161) ohne Grafikkarte. Die Vögel lassen jedes Einzelbild neu zeichnen, dort staut sich das: Seitenbild, Neuladen und jede Abfrage warten bis zu einer Minute. Darum hier: Adresse mit `&novoegel`, Bilder nur über `lib.page_shot` (bricht nie ab; `viz3/test/planer_bild.py` wählt für alle Tests des Planers das Richtige), warten auf das, was erscheinen soll (`da`), und Zeiten in der Seite selbst messen (`performance.now()`).
 Nachstellen: `https://storage.googleapis.com/chrome-for-testing-public/161.0.8219.4/linux64/chrome-headless-shell-linux64.zip` in einen eigenen Ordner laden und `BrowserType.launch` für den einen Lauf `executable_path` mitgeben. Der eingebaute Chrome zeigt den Stau nicht.

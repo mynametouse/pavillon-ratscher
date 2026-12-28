@@ -4,9 +4,10 @@
 import sys, os, json, math, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
+from planer_bild import bild as foto
 port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
-def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); G = M.route(ctx, aus); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('request', lambda r: '/luftbild/' in r.url and 'localhost' in r.url and fremd.append(r.url)); return ctx, pg, G
@@ -48,7 +49,7 @@ ECKEN = """(() => { const K = LUFTWELT.kasten, i = document.querySelector('.gg-l
 with lib.browser() as b:
     if 'foto' in nur:
         ctx, pg, G = seite(b); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G))
-        garten(pg, pg.url + '&gg'); u = umland(pg); F = fotos(G)[n:]; q = urllib.parse.parse_qs(urllib.parse.urlparse((F or ['?'])[0]).query)
+        garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = fotos(G)[n:]; q = urllib.parse.parse_qs(urllib.parse.urlparse((F or ['?'])[0]).query)
         ck('the land round the property comes by itself, once the garden stands: one photo, of the state it lies in', u['da'] and u['an'] and len(F) == 1 and 'geoportal-th' in F[0] and q['WIDTH'] == q['HEIGHT'] == ['1600'], [u, F])
         g = pg.evaluate("GBLAGE.garten.map(p => p.slice(0, 2))"); m = [sum(p[i] for p in g) / len(g) for i in (0, 1)]; ck('on the property the ground stays the garden\'s, beyond the border the photo counts, and not at the edge of the picture', pg.evaluate("([m, g]) => [LUFTBODEN.farbe(...m)[3], Math.min(...g.map(p => { const d = Math.hypot(p[0] - m[0], p[1] - m[1]), k = (d + 4) / d; return LUFTBODEN.farbe(m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k)[3]; })), LUFTBODEN.farbe(m[0] - 119, m[1])[3] < 8]", [m, g]) == [0, 255, True], [m, g])
         ck('it lies where it belongs, north is north', *lage(pg))
@@ -90,25 +91,25 @@ with lib.browser() as b:
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
     if 'ohne' in nur:
         # no photo comes: a sentence, a second try, and the plan can be worked on
-        ctx, pg, G = seite(b, aus=('luftbild',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg'); u = umland(pg); n = len(fotos(G))
+        ctx, pg, G = seite(b, aus=('luftbild',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); n = len(fotos(G))
         ck('no photo of the land round it: the garden stands as before, without a word', not u['da'] and not pg.locator('#geoattr').is_visible(), u)
         pg.evaluate("GGLUFT.oeffne('grenze')"); im_plan(pg); pg.wait_for_function("(document.querySelector('.gg-luft-satz') || {}).textContent?.includes('antwortet')", timeout=30000); t = pg.locator('#ggluft').inner_text(); bild(pg, '4-kein-foto')
         ck('the service is down: it says so and offers another try', 'Das Luftbild in Thüringen antwortet gerade nicht.' in t and 'Noch einmal' in t and not pg.evaluate('GGLUFT.zustand().zeigt'), t)
         ck('the border can be put right all the same', pg.locator('#topsvg .gg-luft-e').count() >= 4)
         a = len(fotos(G)); pg.locator('[data-luft=nochmal]').click(); pg.wait_for_timeout(900); ck('… and the other try asks again', len(fotos(G)) > a > n, [n, a, len(fotos(G))])
         # an invented garden has none
-        a = len(fotos(G)); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); ck('… nor does an invented garden ask for one', not umland(pg)['da'] and len(fotos(G)) == a, fotos(G)[a:]); pg.evaluate("GGLUFT.oeffne('baum')"); im_plan(pg); pg.wait_for_selector('.gg-luft-satz', timeout=15000); pg.wait_for_timeout(500); bild(pg, '5-erfunden')
+        a = len(fotos(G)); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'); ck('… nor does an invented garden ask for one', not umland(pg)['da'] and len(fotos(G)) == a, fotos(G)[a:]); pg.evaluate("GGLUFT.oeffne('baum')"); im_plan(pg); pg.wait_for_selector('.gg-luft-satz', timeout=15000); pg.wait_for_timeout(500); bild(pg, '5-erfunden')
         ck('an invented garden has no photo and says so', 'erfunden' in pg.locator('.gg-luft-satz').inner_text() and len(fotos(G)) == a and pg.locator('[data-luft=nochmal]').count() == 0, pg.locator('#ggluft').inner_text())
         ck('its houses, those next door, its ways and its brook are drawn over the plan', all(pg.locator('#topsvg .gg-luft-' + k).count() for k in ('haus', 'nb', 'weg', 'bach', 'baum'))); G.los(); ctx.close()
     if 'anders' in nur:
         # the service wants to be asked another way and says so (grund/karte/auskunft.js): the photo comes, where it belongs
-        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg'); u = umland(pg); F = [q for q in fotos(G)[n:] if 'WIDTH=64&' not in q]; n = len(fotos(G))   # (64 px: only tried whether that way brings a picture)
+        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = [q for q in fotos(G)[n:] if 'WIDTH=64&' not in q]; n = len(fotos(G))   # (64 px: only tried whether that way brings a picture)
         ck('a service that wants to be asked another way: the land round the property comes all the same, where it belongs', u['da'] and len(F) == 2 and 'CRS=EPSG:4326' in F[1] and lage(pg)[0], [u, F, lage(pg)])
         pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_function('GGLUFT.zustand().zeigt', timeout=30000); pg.wait_for_timeout(600); F = fotos(G)[n:]; e = pg.evaluate(ECKEN); bild(pg, '8-anders')
         ck('… and the photo under the plan, asked the right way at once', len(F) == 1 and 'CRS=EPSG:4326' in F[0] and max(e) < 0.6, [F, e]); G.los(); ctx.close()
     if 'haus' in nur:
         # the houses of the packet are things of today: put right on the photo's plan, moved, turned and taken away in a draft
-        ctx, pg, G = seite(b); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg)
+        ctx, pg, G = seite(b); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'); pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg)
         D = pg.evaluate("GBBEST.dinge().map(d => [d.key, d.name, d.art])"); ck('both houses of the garden are things of today', len(D) == 2 and all(a == 'haus' for _, _, a in D), D)
         FUSS = "k => GPLAN.site().buildings.find(b => b.key === k)?.foot.map(p => p.map(v => +v.toFixed(2)))"
         ORT = "k => { const r = GBBEST.ding('h:' + k).r.c, S = document.querySelector('#stage canvas').getBoundingClientRect(); SITEPLAN.ground({ clientX: 9, clientY: 9 }); const p = new THREE.Vector3(r[0], KERN.ground(r[0], r[1]) || 0, -r[1]).project(GAME.cam); return [S.left + (p.x + 1) / 2 * S.width, S.top + (1 - p.y) / 2 * S.height]; }"
@@ -135,7 +136,7 @@ with lib.browser() as b:
         # a property as large as a park: the whole of it is seen in the plan and from above, and one can step back until the streets round it are seen
         ctx, pg, G = seite(b); pg.goto(f'http://localhost:{port}/planer/neu.html#ort=50.9836,11.0276,18.8'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=20000)
         pg.evaluate("PLANER.grenze.setze({ P: [[-90, -50], [80, -60], [95, 45], [-85, 60]], zu: true, S: [], hand: true, o: { lat: 50.9836, lon: 11.0276 } })"); pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3')
-        pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg'); u = umland(pg)
+        pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg)
         ECKE = """(() => { SITEPLAN.ground({ clientX: 9, clientY: 9 }); GAME.cam.updateMatrixWorld(); return GBLAGE.garten.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]) || 0, -q[1]).project(GAME.cam); return [+v.x.toFixed(2), +v.y.toFixed(2)]; }); })()"""
         drin = lambda E: all(abs(x) < 1 and abs(y) < 1 for x, y in E)
         pg.evaluate("GG.ansicht('vogel', { ganz: true })"); pg.wait_for_function("GAME.P.mode === 'orbit' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_timeout(900); E = pg.evaluate(ECKE); bild(pg, '9-gross-oben'); ck('the whole of a large property is seen from above', drin(E), E)

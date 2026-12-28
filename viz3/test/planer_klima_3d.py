@@ -3,13 +3,14 @@
 import sys, os, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_bild import bild as foto
 port = sys.argv[1]
 OUT = lib.out('planer_klima_3d'); ck = lib.Checks('planer_klima_3d'); errs = []
 SAG = "() => GBAU.warnings.map(w => [w.lvl, w.k, w.text + ' ' + w.grund])"
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=l-form&gg', wait_until='load')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=l-form&gg&novoegel', wait_until='load')
     pg.wait_for_function('window.PAV_LOADED', timeout=120000)
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
     # Bavaria (the example's own state): a high hedge one metre from the western border, a sauna two and a half
@@ -24,7 +25,7 @@ with lib.browser() as b:
     s = sagt('grenze-3m', 'Bayern'); ck('Bavaria: a sauna has a stove, so three metres', s[0] == 'warn' and '3 m Abstand' in s[2] and 'BayBO' in s[2], s[2])
     g = sagt('aussenbereich', 'Bayern'); ck('Bavaria: this sauna needs no permit in the village', g[0] == 'gut' and '75 m³' in g[2] and 'Bauamt' in g[2], g[2])
     alles = json.dumps(pg.evaluate(SAG), ensure_ascii=False); ck('nobody speaks of Thuringia', not re.search('Thüring|Hildburghausen|undefined|NaN', alles), alles[:400])
-    pg.locator('[data-gg=hinweise]').first.dispatch_event('click'); pg.wait_for_timeout(500); pg.screenshot(path=os.path.join(OUT, 'bayern.png'))
+    pg.locator('[data-gg=hinweise]').first.dispatch_event('click'); pg.wait_for_timeout(500); foto(pg, OUT, 'bayern')
     # the same things in another state: the packet says where
     pg.evaluate("GRUNDSTUECK.ort.bundesland = 'BW'; GBAU.add('hecke', 0, -8, { az: 0, o: { w: 2, h: 1 } })")
     h = sagt('hecke-grenze', 'in Baden'); ck('Baden-Württemberg: its own number for the same hedge', h[0] == 'warn' and '1,1 m' in h[2] and 'NRG' in h[2], h[2])

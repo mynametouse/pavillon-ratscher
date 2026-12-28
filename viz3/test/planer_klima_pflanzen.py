@@ -4,6 +4,7 @@
 import sys, os, json, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_bild import bild as foto
 port = sys.argv[1]
 OUT = lib.out('planer_klima_pflanzen'); ck = lib.Checks('planer_klima_pflanzen'); errs = []
 KARTEN = "[...document.querySelectorAll('#ggbib .gg-card')]"
@@ -11,7 +12,7 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); E = pg.evaluate
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg', wait_until='load')
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load')
     pg.wait_for_function('window.PAV_LOADED', timeout=120000)
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
     def tu(s, bis=None, welcher='first'):  # a click, then what is to be there after it (the shelf draws itself with the next picture, and that may take seconds)
@@ -28,7 +29,7 @@ with lib.browser() as b:
     s = E(KARTEN + ".map(k => (k.querySelector('.gp-pa') || {}).className || '')"); ck('every card has its sign', len(s) > 8 and sum(1 for x in s if x) >= len(s) - 1, s[:12])
     tu('#ggbib .gg-liste [data-gruppe=Blumen]', '!document.querySelector(".gp-so") && !!document.querySelector(".gp-so-z")'); s = E("[...document.querySelectorAll('#ggbib .gg-card .gp-pa')].filter(k => k.offsetParent).map(k => k.textContent)"); r = ['passt', 'knapp', 'passt nicht']
     ck('what suits comes first', len(s) > 8 and s == sorted(s, key=r.index), s)
-    pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(OUT, 'regal.png'))
+    pg.wait_for_timeout(700); foto(pg, OUT, 'regal')
     E("document.querySelector('#ggbib .gg-liste .gg-card').scrollIntoView({ block: 'end' })"); neu = E("GPLAN.data.db.list.slice(-60).map(p => p.name)")
     bilder = E("[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.offsetParent).map(k => [k.querySelector('b').textContent, !!k.querySelector('.gg-bild svg, .gg-bild img')])"); ck('a new species has a picture, too', any(x[0] in neu for x in bilder) and all(x[1] for x in bilder), [x for x in bilder if not x[1]][:6])
     tu('[data-so=ja]', 'document.querySelector("[data-so=ja]").getAttribute("aria-pressed") === "true"'); s = E("[...document.querySelectorAll('#ggbib .gg-card .gp-pa')].map(k => k.textContent)"); ck('only what suits', len(s) > 8 and set(s) == {'passt'}, sorted(set(s)))
@@ -36,7 +37,7 @@ with lib.browser() as b:
     # ---- the soil: three questions ----
     tu('#ggbib .gg-liste [data-gruppe=Blumen]', KOPF)  # (back to the groups: there is the head again)
     tu('[data-so=boden]', f"({KOPF}).includes('Frage 1 von 3')"); ck('the first question', 'Frage 1 von 3' in E(KOPF))
-    pg.wait_for_timeout(200); pg.screenshot(path=os.path.join(OUT, 'frage.png'))
+    pg.wait_for_timeout(200); foto(pg, OUT, 'frage')
     for i, a in enumerate(['haelt', 'immer']): tu(f'[data-so="a:{a}"]', f"({KOPF}).includes('Frage {i + 2} von 3')")
     tu('.gp-so-a [data-so]', f"!/Frage \\d/.test({KOPF})", 'last')
     kopf = E(KOPF); art = E('GRUNDSTUECK.boden.art')
@@ -54,7 +55,7 @@ with lib.browser() as b:
     try: pg.wait_for_function(KARTE + ".startsWith('Passt hier')", timeout=60000) # (with sixty new plants to draw a slow computer shows the card of the rosemary for a while)
     except Exception: pass
     t = E(KARTE); ck('the card of the chosen plant tells whether it suits', t.startswith('Passt hier'), t)
-    pg.screenshot(path=os.path.join(OUT, 'garten.png'))
+    foto(pg, OUT, 'garten')
     ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0)
     ctx.close()
     # ---- a garden far away, its soil unknown: the built-in map knows nothing there, so the service is asked, once (here a made-up answer; bypass_csp: the test server allows no foreign address) ----
@@ -67,7 +68,7 @@ with lib.browser() as b:
     def paket(r):
         q = r.fetch(); p = q.json(); p.pop('boden', None); p['ort'].update(lat=-43.53, lon=172.63, land='NZ', zeitzone='Pacific/Auckland'); p['ort'].pop('bundesland', None); r.fulfill(response=q, body=json.dumps(p))
     pg.route('**/v1/archive**', antwort); pg.route('**/beispiele/eben.json', paket)
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg', wait_until='load'); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load'); pg.wait_for_function('window.PAV_LOADED', timeout=120000)
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000); E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=20000)
     tu('#ggbib .gg-regale [data-fach=pflanzen]', f"({KOPF}).includes('zone')"); kopf = E(KOPF)
     ck('far away: the climate comes from the service, the soil is asked for', 'Winterhärtezone' in kopf and 'Drei kurze Fragen' in kopf and len(gefragt) == 1, [kopf, len(gefragt)])

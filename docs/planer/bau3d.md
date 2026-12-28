@@ -60,6 +60,7 @@ Alle drei Beispiele unter 150 Zeichenaufrufen und 400 000 Dreiecken; ein Haus de
 - **Echte Dachflächen**, die weniger als 55 % des Umrisses decken, zählen nicht; dann gilt die Dachform.
 - **Innenhof** nur mit echten Dachflächen: Ein erfundenes Dach deckt ihn zu.
 - **Flachdach mit Attika:** Fenster enden unter ihr, sonst schauen sie über das Dach.
+- **Öffentliche Häuser** (Museum, Schule …): Geschosse teilen die Traufhöhe, sonst fehlt oben eine Reihe Fenster. Auch über einem niedrigeren Dachteil desselben Hauses (`BAUWAND.absaetze`) und im Giebel stehen Fenster.
 - **Bilder mit Durchsicht** brauchen `premultiplyAlpha = true`, sonst haben Blätter helle Ränder.
 - **`garden/trees.js`** lässt sich nicht einbinden (es pflanzt den anderen Garten); `eztree/textures.js` liest seinen Pfad nur einmal.
 - **Bäume** sind `InstancedMesh`, auch ein einzelner; geteilte Formen tragen `userData.geteilt` und werden von `weg()` nicht gelöscht.

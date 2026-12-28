@@ -3,9 +3,10 @@
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_bild import bild as foto
 port = sys.argv[1]
 OUT = lib.out('planer_teilen_3d'); ck = lib.Checks('planer_teilen_3d'); errs = []
-def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def bild(pg, name): foto(pg, OUT, name)
 def seite(b, **kw):
     pg = b.new_context(viewport={'width': 1280, 'height': 631}, **kw).new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); return pg
