@@ -99,12 +99,11 @@ export const ENTFENSTER = (() => {
         S.D.push(Object.assign(s.value, { eignung: A[i].wert, eignungSatz: A[i].warum }));
         if (S.wahl === null) zeigRechts();
       }
-      S.D.sort((a, b) => rang(b) - rang(a));
+      S.D = ENTWURF.auswahl(S.D);
       S.fertig = true;
       lauf.textContent = `${S.D.length} ${T('Gärten für')} ${S.L.typ.m2} m²`;
       if (S.wahl === null) zeigRechts();
     }
-    const rang = D => D.guete.punkte * (0.6 + 0.4 * D.eignung);
     // ---- the left side ----
     function zeigLinks() {
       const oben = links.scrollTop,

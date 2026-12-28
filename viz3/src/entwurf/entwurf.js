@@ -138,7 +138,13 @@ export const ENTWURF = (() => {
       if (D) yield Object.assign(D, { eignung: a.wert, eignungSatz: a.warum });
     }
   }
-  const vorschlaege = (site, o = {}) =>
-    [...schrittweise(site, o)].sort((a, b) => b.guete.punkte * (0.6 + 0.4 * b.eignung) - a.guete.punkte * (0.6 + 0.4 * a.eignung)); // prettier-ignore
-  return { lies: ENTLAGE.lies, liste, schritte, zeichne, schrittweise, vorschlaege, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
+  // the best first; a weak one is left out where there are enough good ones to choose from
+  function auswahl(A) {
+    const rang = D => D.guete.punkte * (0.6 + 0.4 * (D.eignung ?? 1)),
+      S = A.slice().sort((a, b) => rang(b) - rang(a)),
+      gut = S.filter(D => D.guete.punkte >= 75);
+    return gut.length > 3 ? gut : S;
+  }
+  const vorschlaege = (site, o = {}) => auswahl([...schrittweise(site, o)]);
+  return { lies: ENTLAGE.lies, liste, schritte, zeichne, schrittweise, vorschlaege, auswahl, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
 })();
