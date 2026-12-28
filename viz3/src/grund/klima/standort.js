@@ -13,6 +13,9 @@ import { KLIMA } from './klima.js';
 import { PASST } from './passt.js';
 import { T } from '../grund_text.js';
 export const STANDORT = (() => {
+  // of the plants from the first garden only what their table does not say (trocken, hitze as in arten_neu.js): an ostrich fern „prefers constant moisture“,
+  // plants.ces.ncsu.edu/plants/onoclea-struthiopteris, read 2026-12-28
+  const ALTE = { straussenfarn: { trocken: 0 } };
   const RANG = { ja: 0, knapp: 1, nein: 2 },
     paket = () => globalThis.GRUNDSTUECK || null;
   let karte = [], // [place, what the map says of it]
@@ -42,7 +45,8 @@ export const STANDORT = (() => {
     if (!k && !b) return null;
     if (stand[0] !== k || stand[1] !== b) ((stand = [k, b]), urteile.clear());
     let u = urteile.get(p.id);
-    if (!u) urteile.set(p.id, (u = PASST.pflanze({ ...p, ...(ARTENNEU.mehr[p.id] || {}) }, { klima: k, boden: b })));
+    if (!u)
+      urteile.set(p.id, (u = PASST.pflanze({ ...p, ...(ARTENNEU.mehr[p.id] || ALTE[p.id]) }, { klima: k, boden: b })));
     return u;
   }
   const grund = (p, was) => ((urteil(p) || {}).gruende || []).find(g => g.was === was);

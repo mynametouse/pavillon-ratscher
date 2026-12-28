@@ -52,6 +52,7 @@ test('the woodland garden asks the ground of the place, not that of another gard
   assert.deepEqual([ohne.bergahorn, sand.bergahorn, kalk.bergahorn], [1, 0.4, 1]);
   assert.ok(ohne.rhododendron > 0);
   assert.equal(kalk.rhododendron, 0);
+  assert.equal(sand.straussenfarn, 0.4); // (it wants constant moisture: the table of the first garden does not say so, standort.js ALTE)
   in_(SAND, () => db.list.forEach(p => assert.equal(sand[p.id], { ja: 1, knapp: 0.4, nein: 0 }[STANDORT.urteil(p).passt], p.id))); // prettier-ignore
 });
 test('fleece before the winter is for plants that this winter is too cold for', () => {

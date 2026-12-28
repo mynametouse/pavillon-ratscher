@@ -33,7 +33,7 @@ test('grains make a soil', () => {
     [25, 50, 25, 'lehm', 'Lehm'],
     [15, 55, 30, 'lehm', 'toniger Lehm'],
     [8, 75, 17, 'schluff', 'lehmiger Schluff'],
-    [15, 35, 50, 'ton', 'Ton'],
+    [15, 35, 50, 'ton', 'schwerer Ton'],
   ]) {
     const b = BODEN.ausKorn({ sand, schluff, ton });
     assert.equal(b.art, art, `${sand}/${schluff}/${ton}`);

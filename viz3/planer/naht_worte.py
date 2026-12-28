@@ -112,8 +112,6 @@ satz('gplan/gplan_shop.js',
      ('Fahr zur Baumschule Kammbach nach Kloster Veßra (Menü → Hingehen → Kloster Veßra).', 'Fahr zur Baumschule.'))
 
 # ---------------- its office, its state's law: general, with a word that states and places differ (rules of the garden's own state: src/grund/klima) ----------------
-AMT = 'das Bauamt des Landkreises Hildburghausen'
-satz('gg/gg_rahmen.js', (AMT, 'dein Bauamt'))
 satz('gbau/gb_regeln.js',
      ('Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29', 'Wasserhaushaltsgesetz § 38; Wassergesetz deines Bundeslands'),
      ('Thüringer Feuerungsverordnung; ', 'Feuerungsverordnung deines Bundeslands; '),

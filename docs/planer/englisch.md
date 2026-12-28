@@ -33,7 +33,8 @@ Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`; 
 - Nicht übersetzen (Namen, die jemand gewählt hat): `translate="no"` am Element. Straßennamen auf der Karte bleiben von selbst.
 - Text, der in ein Eingabefeld geschrieben wird: `window.SPRACHE ? SPRACHE.u(text) : text`. Felder fasst die Schicht nicht an.
 - Nach dem Umschalten kommt am Fenster das Ereignis `sprache` (für Bilder mit Schrift, die neu gemalt werden müssen).
-- Zwei Wörter, ein Schlüssel: „Schwalbenschwanz“ ist Falter und Holzverbindung, „Birnen“ sind Obst und Leuchtmittel. Dann im deutschen Satz genauer werden; für die Beschriftungen aus `gg/gg_familie.js` macht das `naht_englisch.py` (aus „Birnen“ wird dort „Glühbirnen“).
+- Zwei Wörter, ein Schlüssel: „Schwalbenschwanz“ ist Falter und Holzverbindung, „Birnen“ sind Obst und Leuchtmittel. Dann im deutschen Satz genauer werden; für die Beschriftungen des 3D-Gartens macht das `naht_englisch.py` (aus „Birnen“ wird dort „Glühbirnen“, aus dem Reiter „Platz“ „Wo es passt“, aus „Stufen“ am Filter „Filterstufen“).
+  Wer ein einzelnes Hauptwort neu auf den Schirm bringt, schaut nach, was es auf Englisch schon heißt (`grep '^"Mulde"' viz3/src/grund/sprache/en/*.json`): Die Bodenmulde hieß einen Tag lang „Barrow tray“, der Tonboden „Sound“.
 - Pflanzentexte sammelt `sammeln.mjs` so, wie der Planer sie zeigt: nach `naht_worte.py` und nach `STANDORT.WORTE` (`klima/standort.js`).
 
 ## Testen
@@ -43,7 +44,7 @@ node --no-warnings --test viz3/test/unit/planer_englisch.test.mjs
 bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_englisch planer_englisch_3d:weg
 ```
 
-`planer_englisch_3d` läuft ohne Vögel und nach den ersten Bildern mit stehendem Bild (`FREEZE`): sonst wartet auf Rechnern ohne Grafikkarte jede Abfrage auf das nächste Bild. `planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40. Auf GitHub läuft auf `planer/englisch` nur die Schicht selbst (`viz3/extra/planer-englisch/tests.txt`), die ganzen Seiten stehen in `viz3/planer/tests.txt`.
+`planer_englisch_3d` läuft ohne Vögel und nach den ersten Bildern mit stehendem Bild (`FREEZE`): sonst wartet auf Rechnern ohne Grafikkarte jede Abfrage auf das nächste Bild. `planer_englisch_3d:alles` öffnet jedes Ding, jede Pflanze, jede Liste und schreibt nach `out/planer_englisch_3d/offen.json`, was noch deutsch ist. `:weg` schreibt jede Zeile, die ein Besucher sieht, einmal nach `out/planer_englisch_3d/gesehen.txt`: Das liest sich in zehn Minuten durch, und falsche Bedeutungen fallen nur so auf. Fehlende Sätze sind nur auf dem Zweig `planer/englisch` ein Fehler, anderswo erst ab 40. Auf GitHub läuft auf `planer/englisch` nur die Schicht selbst (`viz3/extra/planer-englisch/tests.txt`), die ganzen Seiten stehen in `viz3/planer/tests.txt`.
 
 ## Fehlt
 

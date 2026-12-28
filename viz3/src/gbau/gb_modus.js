@@ -1963,8 +1963,7 @@ export const GBAU = (() => {
             .map(w => warnLi(w).replace('<li ', `<li data-pick="${w.id || 0}" `))
             .join('') +
           '</ul>';
-        h +=
-          '<p class="gb-hint">Hinweise mit Quelle, Stand 2.12.2026 – unverbindlich, keine Rechtsberatung. Verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
+        h += `<p class="gb-hint">Hinweise mit Quelle, Stand 2.12.2026 – unverbindlich, keine Rechtsberatung. Verbindlich antwortet ${GBBLATT.amt()}.</p>`;
       }
     } else {
       // the drafts side by side, as soon as two of them hold something

@@ -30,6 +30,8 @@ export const GPGERICHTE = (() => {
       'etagenzwiebel',
       'minze',
       'gundermann',
+      'basilikum',
+      'oregano',
     ],
     AUFSBROT = [
       'schnittlauch',
@@ -48,6 +50,8 @@ export const GPGERICHTE = (() => {
       'knoblauch',
       'rosmarin',
       'salbei',
+      'basilikum',
+      'oregano',
     ],
     BEEREN = [
       'erdbeere',
@@ -69,9 +73,31 @@ export const GPGERICHTE = (() => {
       'aronia',
     ],
     KERN = ['apfel', 'birne', 'quitte'],
-    STEIN = ['zwetsche', 'kirsche', 'sauerkirsche', 'aprikose', 'pfirsich', 'nektarine', 'mirabelle', 'reneklode'],
-    KNACKIG = ['tomate', 'moehre', 'zwiebel', 'zucchini', 'erbse', 'kohl', 'apfel'],
-    BLATT = ['salat', 'mangold', 'sauerampfer', 'guter-heinrich'],
+    STEIN = [
+      'zwetsche',
+      'kirsche',
+      'sauerkirsche',
+      'aprikose',
+      'pfirsich',
+      'nektarine',
+      'mirabelle',
+      'reneklode',
+      'blutpflaume',
+    ],
+    KNACKIG = [
+      'tomate',
+      'moehre',
+      'zwiebel',
+      'zucchini',
+      'erbse',
+      'kohl',
+      'apfel',
+      'gurke',
+      'paprika',
+      'radieschen',
+      'kohlrabi',
+    ],
+    BLATT = ['salat', 'mangold', 'sauerampfer', 'guter-heinrich', 'spinat'],
     TOPF = [
       'kuerbis',
       'tomate',
@@ -95,6 +121,10 @@ export const GPGERICHTE = (() => {
       'sauerampfer',
       'baerlauch',
       'knoblauch',
+      'spinat',
+      'kohlrabi',
+      'rote-bete',
+      'paprika',
     ],
     PFANNE = [
       'zucchini',
@@ -112,6 +142,10 @@ export const GPGERICHTE = (() => {
       'knoblauch',
       'guter-heinrich',
       'topinambur',
+      'paprika',
+      'spinat',
+      'kohlrabi',
+      'gurke',
     ],
     BLECH = [
       'kuerbis',
@@ -124,6 +158,8 @@ export const GPGERICHTE = (() => {
       'topinambur',
       'lauch',
       'knoblauch',
+      'paprika',
+      'rote-bete',
     ],
     KUCHEN = [
       'apfel',
@@ -144,6 +180,8 @@ export const GPGERICHTE = (() => {
       'nektarine',
       'quitte',
       'erdbeere',
+      'blutpflaume',
+      'feige',
     ],
     NASCHEN = [
       'walnuss',
@@ -166,6 +204,12 @@ export const GPGERICHTE = (() => {
       'kiwibeere',
       'heidelbeere',
       'brombeere',
+      'feige',
+      'blutpflaume',
+      'radieschen',
+      'gurke',
+      'paprika',
+      'kohlrabi',
     ];
   // soups by what is most in them: colour, darker, the pieces that show, its name (none: „…suppe“ of the kind)
   const SUPPE = {
@@ -191,6 +235,10 @@ export const GPGERICHTE = (() => {
     sauerampfer: ['#8fa84a', '#66802c', 'Sauerampfersuppe'],
     brennnessel: ['#5c8a34', '#3c6620', 'Brennnesselsuppe'],
     baerlauch: ['#86ad4c', '#5c8630', 'Bärlauchsuppe'],
+    spinat: ['#5f8a3a', '#3f6424', 'Spinatsuppe'],
+    kohlrabi: ['#d3dcae', '#a6b67c', 'Kohlrabisuppe'],
+    'rote-bete': ['#8e1a3c', '#5e0f26', 'Rote-Bete-Suppe'],
+    paprika: ['#c8401e', '#9a2a12', 'Paprikasuppe'],
   };
   const STUECK = {
     kuerbis: '#e89a30',
@@ -209,6 +257,10 @@ export const GPGERICHTE = (() => {
     'dicke-bohne': '#8fb35c',
     feuerbohne: '#7a2a4a',
     topinambur: '#efe6cc',
+    spinat: '#2f5f28',
+    kohlrabi: '#e6ebc6',
+    'rote-bete': '#7a1632',
+    paprika: '#c22a18',
   };
   const kurz = s => (D.MUS[s] ? D.MUS[s][2] : S[s].n);
   // „Erdbeerquark“, „Zwetschenkuchen“; two words where the fruit has no short form
@@ -221,7 +273,9 @@ export const GPGERICHTE = (() => {
   };
   // „mit Äpfeln“, „mit Kirschen“
   const dativ = s =>
-    S[s].bund || /[nsd]$/.test(S[s].n) || ['kohl', 'mangold', 'salat', 'lauch', 'gruenkohl'].includes(s)
+    S[s].bund ||
+    /[nsd]$/.test(S[s].n) ||
+    ['kohl', 'mangold', 'salat', 'lauch', 'gruenkohl', 'spinat', 'paprika', 'kohlrabi'].includes(s)
       ? S[s].n
       : S[s].n + 'n';
   const reihe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
@@ -341,6 +395,9 @@ export const GPGERICHTE = (() => {
                   lauch: 'Gebratener Lauch',
                   kuerbis: 'Gebratener Kürbis',
                   gruenkohl: 'Grünkohl aus der Pfanne',
+                  paprika: 'Gebratene Paprika',
+                  kohlrabi: 'Kohlrabi in Butter',
+                  gurke: 'Schmorgurken',
                 }[T[0]] || S[T[0]].n + ' aus der Pfanne';
         dazu(2.3 + mittag, 'pfanne', name, {
           S: T,
@@ -381,6 +438,21 @@ export const GPGERICHTE = (() => {
         });
       }
     }
+    // ---- chestnuts: scored, roasted and peeled, never raw ----
+    if ((K.get('esskastanie') || 0) >= 0.03)
+      dazu(2.3 + mittag * 0.4 + kaffee, ofen ? 'ofen' : 'pfanne', 'Heiße Maronen', {
+        S: ['esskastanie'],
+        warm: true,
+        min: 25,
+        nimmt: [nimm('esskastanie', 0.4)],
+        schritte: [
+          'Esskastanien abspülen.',
+          'Kreuzweise einschneiden, sonst platzen sie.',
+          ofen ? 'Für 20 Minuten in den Ofen, 200 Grad.' : 'In der Pfanne rösten und immer wieder rütteln.',
+          'Noch heiß aus der Schale pellen.',
+        ],
+        wort: 'Riecht nach Weihnachtsmarkt.',
+      });
     // ---- cake: from the oven, or as a pancake where there is none ----
     {
       const L = da(KUCHEN, 0.1),
@@ -447,7 +519,7 @@ export const GPGERICHTE = (() => {
           wort: 'Kühl und süß.',
         });
       }
-      const st = da([...STEIN, 'apfel', 'birne'], 0.05)[0];
+      const st = da([...STEIN, 'apfel', 'birne', 'feige'], 0.05)[0];
       if (st && !L.length)
         dazu(1.75 + frueh, 'quark', mit(st, 'quark'), {
           S: [st],
@@ -489,19 +561,35 @@ export const GPGERICHTE = (() => {
           }
         );
       } else if (to >= 0.25) {
-        const T = ['tomate', ...A.filter(s => s === 'zwiebel')];
-        dazu(2.3 + mittag * 0.7, 'salat', 'Tomatensalat', {
+        const T = ['tomate', ...A.filter(s => ['zwiebel', 'gurke', 'paprika'].includes(s))],
+          bunt = T.includes('gurke') || T.includes('paprika');
+        dazu(2.3 + mittag * 0.7, 'salat', bunt ? 'Bauernsalat' : 'Tomatensalat', {
           S: T,
           K: k.length ? k : kr.slice(0, 1),
           min: 8,
-          nimmt: [nimm('tomate', 0.4), ...T.slice(1).map(s => nimm(s, 0.08)), ...k.map(bund)],
+          nimmt: [nimm('tomate', 0.4), ...T.slice(1).map(s => nimm(s, s === 'zwiebel' ? 0.08 : 0.2)), ...k.map(bund)],
           schritte: [
-            'Tomaten waschen.',
-            'In Spalten schneiden, den Strunk weg.',
+            bunt ? `${namen(T.slice(0, 3))} waschen.` : 'Tomaten waschen.',
+            bunt ? 'In grobe Stücke schneiden.' : 'In Spalten schneiden, den Strunk weg.',
             'Öl, Essig, Salz und eine Prise Zucker.',
             'Kurz ziehen lassen, dann wenden.',
           ],
           wort: 'Noch warm von der Sonne.',
+        });
+      } else if ((K.get('gurke') || 0) >= 0.2) {
+        const T = ['gurke', ...A.filter(s => ['radieschen', 'zwiebel'].includes(s))];
+        dazu(2.5 + mittag * 0.7, 'salat', 'Gurkensalat', {
+          S: T,
+          K: k,
+          min: 8,
+          nimmt: [nimm('gurke', 0.5), ...T.slice(1).map(s => nimm(s, 0.08)), ...k.map(bund)],
+          schritte: [
+            'Gurken waschen.',
+            'In dünne Scheiben schneiden.',
+            'Saure Sahne, Essig, Salz und eine Prise Zucker.',
+            'Kurz ziehen lassen, dann wenden.',
+          ],
+          wort: 'Kühl, wenn es draußen heiß ist.',
         });
       } else if ((K.get('moehre') || 0) >= 0.15) {
         const T = ['moehre', ...(K.has('apfel') ? ['apfel'] : [])];
@@ -540,8 +628,8 @@ export const GPGERICHTE = (() => {
     }
     {
       const k = da(AUFSBROT, 0.008).slice(0, 2),
-        to = (K.get('tomate') || 0) >= 0.06;
-      if (to)
+        auf = da(['tomate', 'radieschen', 'gurke'], 0.06)[0];
+      if (auf === 'tomate')
         dazu(1.75 + frueh, 'brot', 'Tomatenbrot', {
           S: ['tomate'],
           K: k,
@@ -554,6 +642,20 @@ export const GPGERICHTE = (() => {
             'Salz, und fertig.',
           ],
           wort: 'Das beste Brot im Sommer.',
+        });
+      else if (auf)
+        dazu(1.75 + frueh, 'brot', auf === 'gurke' ? 'Gurkenbrot' : 'Radieschenbrot', {
+          S: [auf],
+          K: k,
+          min: 4,
+          nimmt: [nimm(auf, 0.12), ...k.slice(0, 1).map(bund)],
+          schritte: [
+            `${S[auf].n} waschen.`,
+            'In dünne Scheiben schneiden.',
+            'Butter aufs Brot, die Scheiben darauf.',
+            'Salz, und fertig.',
+          ],
+          wort: 'Kühl und knackig.',
         });
       if (k.length)
         dazu(
@@ -592,6 +694,8 @@ export const GPGERICHTE = (() => {
           'guter-heinrich',
           'dill',
           'brennnessel',
+          'spinat',
+          'paprika',
         ],
         0.012
       );
@@ -628,6 +732,7 @@ export const GPGERICHTE = (() => {
           'aronia',
           'kornelkirsche',
           'sanddorn',
+          'feige',
         ],
         0.15
       )[0];

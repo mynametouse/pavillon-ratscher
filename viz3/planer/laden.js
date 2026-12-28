@@ -95,7 +95,9 @@ async function vomRegal(id) {
     if (!e || e.stand === stand) return;
     const alt = stand;
     stand = e.stand;
-    if ((await ABLAGE.schreib({ ...p, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened)
+    const p1 = (await ABLAGE.lies(id).catch(() => null)) || p;
+    if ((await ABLAGE.schreib({ ...p1, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
@@ -114,9 +116,15 @@ async function beispiel(b) {
 // the welcome of the first garden is enough: the others do not greet again (gg/gg_neu.js keeps that per garden, this name for all of them)
 function einmalWillkommen() {
   const alle = 'gp-willkommen',
-    k = window.PAV_RAUM + '-gg-neu-v1';
-  if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
-  addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
+    k = window.PAV_RAUM + '-gg-neu-v1',
+    trag = (von, nach, neu) => {
+      try {
+        const w = localStorage.getItem(von);
+        if (w && (neu || !localStorage.getItem(nach))) localStorage.setItem(nach, w);
+      } catch (e) {} // (a store that is full or closed: the garden opens all the same and greets once more)
+    };
+  trag(alle, k);
+  addEventListener('pagehide', () => trag(k, alle, true));
 }
 // what one looks at until the garden stands there: its plan (the sentence and the bar lie below it)
 function riss(p) {

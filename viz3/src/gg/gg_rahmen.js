@@ -1149,8 +1149,7 @@ export const GG = (() => {
           }).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
-      h +=
-        '<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
+      h += `<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet ${GBBLATT.amt()}.</p>`;
     } else if (G.pop === 'listen') {
       const S = summe(),
         its = GBAU.state.items,

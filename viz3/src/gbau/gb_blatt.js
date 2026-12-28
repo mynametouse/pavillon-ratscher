@@ -4,7 +4,7 @@
 //   GBBLATT.seite({ titel, kopf, unter, rechts, inhalt, css, quer })   → the whole page as HTML     (kopf: its heading, else titel; unter: the line below; quer: A4 lying)
 //   GBBLATT.zeilen(text, cls)                                          the lines of a list as HTML, indented as its blanks say; what does not fit hangs below its beginning
 //   GBBLATT.CSS                                                         the styles, class names gp-… and gb-…
-//   GBBLATT.garten() · GBBLATT.recht(…)                                whose garden it is, who decides about building there: values of the garden (window.SITE.titel, .bauamt; without: the first garden's)
+//   GBBLATT.garten() · GBBLATT.amt() · GBBLATT.recht(…)                whose garden it is, who decides about building there: values of the garden (window.SITE.titel, .bauamt; without: the first garden's)
 export const GBBLATT = (() => {
   const CSS = `@page{size:A4;margin:13mm 12mm 14mm}
 *{box-sizing:border-box}body{margin:0 auto;max-width:186mm;padding:10mm 0;font:10.5pt/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2420;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -27,8 +27,9 @@ td.z,th.z{text-align:right;white-space:nowrap}td.n{white-space:nowrap}.gb-tab{fo
   const ort = () => (typeof window !== 'undefined' && window.SITE) || {},
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const garten = () => esc(ort().titel || 'Garten bei Ratscher'),
+    amt = () => esc(ort().bauamt || 'das Bauamt des Landkreises Hildburghausen'),
     recht = () =>
-      `<p class="gp-recht"><b>Unverbindlich, keine Rechtsberatung.</b> Eine Planungsskizze aus dem Modell, kein Lageplan eines Vermessers; die Hinweise zum Baurecht sind mit Quelle geprüft, verbindlich antwortet ${esc(ort().bauamt || 'das Bauamt des Landkreises Hildburghausen')}.</p>`;
+      `<p class="gp-recht"><b>Unverbindlich, keine Rechtsberatung.</b> Eine Planungsskizze aus dem Modell, kein Lageplan eines Vermessers; die Hinweise zum Baurecht sind mit Quelle geprüft, verbindlich antwortet ${amt()}.</p>`;
   // (a line is a heading when others hang below it)
   const zeilen = (t, cls = '') =>
     `<div class="gb-zl${cls ? ' ' + cls : ''}">${String(t)
@@ -42,5 +43,5 @@ td.z,th.z{text-align:right;white-space:nowrap}td.n{white-space:nowrap}.gb-tab{fo
   function seite({ titel, kopf = titel, unter = '', rechts = '', inhalt = '', css = '', quer = false }) {
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${titel}</title><style>${CSS}\n${css}${quer ? '\n' + QUER : ''}</style></head><body><button type="button" class="gp-druck" onclick="print()">Drucken / als PDF sichern</button><header class="gp-kopf"><div><h1>${kopf}</h1>${unter ? `<p>${unter}</p>` : ''}</div>${rechts ? `<div class="gp-mono">${rechts}</div>` : ''}</header>${inhalt}</body></html>`;
   }
-  return { seite, zeilen, garten, recht, CSS };
+  return { seite, zeilen, garten, amt, recht, CSS };
 })();
