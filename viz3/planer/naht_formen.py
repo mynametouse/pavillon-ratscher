@@ -24,6 +24,15 @@ TEXT = {
     'gbau/gb_huegel_3d.js': [
         ("    if (L.it.typ !== 'huegel-frei') return false;", "    if (window.FORMEN || L.it.typ !== 'huegel-frei') return false; // (the mounds of the planner: grund/formen)"),
     ],
+    # pebbles, twigs and clover near the eye are worked out once for each square metre: on ground of another shape again
+    'render/nah.js': [
+        ("'|' + (E ? E.jetzt().n : 0);\n    if (BODEN && BODEN.sig === sig)", "'|' + (E ? E.jetzt().n : 0) + '|' + (window.FORMEN ? window.FORMEN.nr : 0);\n    if (BODEN && BODEN.sig === sig)"),
+    ],
+    # the shade at the foot of houses, trees and planned trees lies on the ground: on ground of another shape it is laid again
+    'gbau/gb_echt.js': [
+        ('        t = tag();\n      if (HEUTE.mesh && site === HEUTE.site', '        t = tag();\n      if (HEUTE.nr !== window.FORMEN.nr) HEUTE.site = null;\n      HEUTE.nr = window.FORMEN.nr;\n      if (HEUTE.mesh && site === HEUTE.site'),
+        ('      const key = JSON.stringify(L.map(q => [q.x, q.y, +q.r', '      const key = window.FORMEN.nr + JSON.stringify(L.map(q => [q.x, q.y, +q.r'),
+    ],
     'gbau/gb_modus.js': [
         ('<label>Höhe</label><span><input type="number" data-num="h"', '<label>${T.hWort || \'Höhe\'}</label><span><input type="number" data-num="h"'),
     ],
