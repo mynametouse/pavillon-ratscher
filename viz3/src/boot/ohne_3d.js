@@ -5,9 +5,28 @@
 //   OHNE3D.maler(fn)   → fn() (a renderer); when it throws the message stands there and the error goes on
 //   OHNE3D.zeige()     the message (boot/boot.js: when the picture was lost while the garden stood there and has not come back)      .weg()   it has come back
 //   OHNE3D.geht()      is there a 3D picture for this page right now?          OHNE3D.grund   the browser's own words for why not
-// Imports nothing: it runs before all others.
+// Planner, 28.12.2026 (docs/planer/grafik.md): a graphics that gives up while the garden is loading gives up again over the same programs, and after the third time a browser switches 3D
+// off until it is started anew. So the first time is remembered – one name for all gardens of this address –, and the page loads by itself as the simple view (boot/einfach.js). That
+// holds for thirty days, or until somebody asks for the full one: the note at the first sight of the garden, and Menü → Einstellungen → Grafik.
+//   OHNE3D.einfach     is this visit the simple view? (?einfach: for this visit alone)          .stell(an)   the simple view or the full one, from now on (loads anew)
+//   OHNE3D.fertig()    the garden stands there (boot/boot.js): from here on a lost picture is what it was before, unless it is lost again and again
+// Runs before all others, imports only what imports nothing.
+import { EINFACH } from './einfach.js';
 export const OHNE3D = (() => {
-  const S = { an: false, grund: '', timer: 0, neu: 0 };
+  const S = { an: false, grund: '', timer: 0, neu: 0, sturz: false, weg: 0, fertig: 0 };
+  const EKEY = String(window.PAV_RAUM || 'pav').split('-')[0] + '-einfach-v1',
+    FRAGE = /[?&]einfach(?=[&=]|$)/;
+  const merk = e => {
+    try {
+      if (e) localStorage.setItem(EKEY, JSON.stringify(e));
+      else if (e === null) localStorage.removeItem(EKEY);
+      const g = JSON.parse(localStorage.getItem(EKEY) || 'null');
+      return g && Date.now() - g.at < 30 * 86400e3 ? g : null;
+    } catch (x) {
+      return null;
+    }
+  };
+  const einfach = FRAGE.test(location.search) || !!merk();
   // (sessionStorage: how often this tab has loaded anew by itself; the name as core/save.js makes it, which is not there yet)
   const KEY = (window.PAV_RAUM || 'pav') + '-ohne3d';
   function geht() {
@@ -44,23 +63,86 @@ export const OHNE3D = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const adresse = a =>
     `<span class="o3-adr"><code>${esc(a)}</code><button type="button" data-o3="kopie" data-a="${esc(a)}">Kopieren</button></span>`;
-  function zeige() {
+  // (the program of the page may name a way back: window.PAV_ZURUECK = { href, text })
+  function platz(html) {
     const el = document.getElementById('loading');
-    if (!el || S.an) return;
-    S.an = true;
     window.PAV_OHNE3D = true; // (the line of viz3/build.py that names an error leaves this message alone)
-    const B = browser();
     el.hidden = false;
-    el.innerHTML =
-      '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Gerade kommt kein 3D-Bild</h2>' +
-      '<p>Dein Browser gibt dieser Seite im Moment keine 3D-Grafik. Meist ist die Grafik kurz abgestürzt, zum Beispiel weil mehrere 3D-Seiten offen waren. <b>Deine Gärten sind gespeichert.</b></p>' +
-      '<ol><li>Schließ andere Tabs mit 3D und versuch es noch einmal.<span class="o3-z"><button type="button" class="o3-haupt" data-o3="nochmal">Nochmal versuchen</button><span role="status" data-o3-s></span></span></li>' +
-      (B.neu
-        ? `<li>Sonst starte den Browser neu: diese Adresse in die Adresszeile einfügen, dann Enter. Deine Tabs kommen zurück.${adresse(B.neu)}</li>`
-        : '<li>Sonst schließ den Browser ganz und öffne ihn wieder.</li>') +
-      `<li>Kommt auch danach kein Bild: „${B.wort} verwenden“ einschalten und den Rechner neu starten. Die Einstellung steht ${B.ein ? 'hier:' + adresse(B.ein) : `unter ${B.wo}.`}</li></ol>` +
-      '<small>Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, sobald es wieder geht.</small></div>';
+    el.innerHTML = html;
     document.body.classList.add('lade-meldung', 'ohne-3d');
+    return el;
+  }
+  // the graphics gave up. → true: this visit is over – the page loads anew as the simple view, or, when that is what gave up, the message stands there
+  function verloren() {
+    const t = performance.now(),
+      laedt = !S.fertig || t - S.fertig < 60000,
+      wieder = S.weg && t - S.weg < 600000;
+    S.weg = t;
+    if (S.sturz || !(laedt || wieder) || !document.getElementById('loading')) return S.sturz;
+    S.sturz = true;
+    if (einfach) return (zeige(), true);
+    merk({ at: Date.now() });
+    platz(
+      '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Die Grafik ist abgestürzt</h2>' +
+        '<p><b>Dein Garten ist gespeichert.</b> Er lädt gleich von selbst neu, diesmal in der einfachen Ansicht.</p></div>'
+    );
+    const los = () => (geht() ? location.reload() : performance.now() - t > 20000 ? zeige() : setTimeout(los, 2500));
+    setTimeout(los, 4000); // (long enough to be read)
+    return true;
+  }
+  function stell(an) {
+    merk(an ? { at: Date.now(), hand: 1 } : null);
+    if (FRAGE.test(location.search))
+      location.replace(location.href.replace(/([?&])einfach(=[^&#]*)?(&|(?=#|$))/, '$1'));
+    else location.reload();
+  }
+  function fertig() {
+    S.fertig = performance.now();
+    const e = einfach && merk(),
+      b = document.getElementById('einfachbtn');
+    if (b) {
+      b.setAttribute('aria-pressed', String(einfach));
+      b.querySelector('span').textContent = einfach ? 'an' : 'aus';
+      b.addEventListener('click', () => stell(!einfach));
+    }
+    if (!e || e.hand || e.ok) return;
+    const d = document.createElement('div');
+    d.className = 'o3-hin';
+    d.setAttribute('role', 'status');
+    d.innerHTML =
+      '<p><b>Einfache Ansicht.</b> Beim Laden war die Grafik deines Browsers abgestürzt. Deshalb zeichnet der Garten jetzt ohne Glanz und mit weniger Feinheiten. Planen kannst du wie immer.</p>' +
+      '<div><button type="button" class="o3-haupt" data-o3="ok">In Ordnung</button><button type="button" data-o3="voll">Volle Ansicht versuchen</button></div>';
+    d.addEventListener('click', x => {
+      const w = x.target.closest('[data-o3]');
+      if (!w) return;
+      if (w.dataset.o3 === 'voll') return void stell(false);
+      merk({ ...e, ok: 1 });
+      d.remove();
+    });
+    document.body.append(d);
+  }
+  function zeige() {
+    if (!document.getElementById('loading') || S.an) return;
+    S.an = true;
+    const B = browser(),
+      Z = window.PAV_ZURUECK,
+      aus = S.sturz && einfach; // (the simple view gave up as well: nothing loads by itself any more)
+    const el = platz(
+      `<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">${aus ? 'Die Grafik ist wieder abgestürzt' : 'Gerade kommt kein 3D-Bild'}</h2>` +
+        (aus
+          ? '<p>Auch die einfache Ansicht läuft hier gerade nicht. <b>Deine Gärten sind gespeichert.</b></p>'
+          : '<p>Dein Browser gibt dieser Seite im Moment keine 3D-Grafik. Meist ist die Grafik kurz abgestürzt, zum Beispiel weil mehrere 3D-Seiten offen waren. <b>Deine Gärten sind gespeichert.</b></p>') +
+        '<ol><li>Schließ andere Tabs mit 3D und versuch es noch einmal.<span class="o3-z"><button type="button" class="o3-haupt" data-o3="nochmal">Nochmal versuchen</button><span role="status" data-o3-s></span></span></li>' +
+        (B.neu
+          ? `<li>Sonst starte den Browser neu: diese Adresse in die Adresszeile einfügen, dann Enter. Deine Tabs kommen zurück.${adresse(B.neu)}</li>`
+          : '<li>Sonst schließ den Browser ganz und öffne ihn wieder.</li>') +
+        `<li>Kommt auch danach kein Bild: „${B.wort} verwenden“ einschalten und den Rechner neu starten. Die Einstellung steht ${B.ein ? 'hier:' + adresse(B.ein) : `unter ${B.wo}.`}</li></ol>` +
+        (aus
+          ? ''
+          : '<small>Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, sobald es wieder geht.</small>') +
+        (Z ? `<p class="o3-weg"><a href="${esc(Z.href)}">${esc(Z.text)}</a></p>` : '') +
+        '</div>'
+    );
     el.firstChild.addEventListener('click', e => {
       const b = e.target.closest('[data-o3]');
       if (!b) return;
@@ -72,6 +154,7 @@ export const OHNE3D = (() => {
         location.reload();
       } else s.textContent = 'Noch nicht. Der nächste Punkt hilft fast immer.';
     });
+    if (aus) return;
     S.timer = setInterval(() => {
       if (document.hidden || zahl() >= 2 || !geht()) return;
       clearInterval(S.timer);
@@ -104,16 +187,25 @@ export const OHNE3D = (() => {
     b.textContent = ok ? 'Kopiert' : 'Markiert: Strg+C';
   }
   function maler(fn) {
+    let r;
     try {
-      return fn();
+      r = fn();
     } catch (e) {
       geht();
       zeige();
       throw e;
     }
+    const gl = r.getContext(),
+      quelle = gl.shaderSource;
+    if (einfach) gl.shaderSource = (s, t) => quelle.call(gl, s, EINFACH.text(t));
+    r.domElement.addEventListener('webglcontextlost', verloren);
+    return r;
   }
   return {
     maler,
+    einfach,
+    stell,
+    fertig,
     geht,
     zeige,
     weg,

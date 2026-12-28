@@ -9,7 +9,7 @@ THREE.Cache.enabled = true;
 export const OFFLINE = !!window.OFFLINE;
 export const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 // content density is fixed at load (phones and tablets get fewer grass clumps and a smaller shadow map); the render tier (resolution, AO) is chosen by a short GPU test, see 09_render
-export let QUALITY = window.QUALITY || (COARSE ? 'low' : 'high');
+export let QUALITY = window.QUALITY || (COARSE || OHNE3D.einfach ? 'low' : 'high');
 export const HQ0 = QUALITY === 'high';
 export const DPR = window.devicePixelRatio || 1;
 // design variant: 'B' = no tower, ladder stairs through a trapdoor and a roof hatch, OG cantilevered on all four sides (default);
@@ -129,6 +129,8 @@ R.shadowMap.enabled = true;
 R.shadowMap.type = HQ0 || OFFLINE ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 R.shadowMap.autoUpdate = false;
 export const QS = new URLSearchParams(location.search);
+// the simple view (boot/ohne_3d.js): one shadow map, no layer of small things at one's feet, no kept picture
+if (OHNE3D.einfach) for (const k of ['nokaskade', 'nonah', 'nostandbild']) QS.set(k, '');
 R.toneMapping =
   { agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping }[
     QS.get('tm') || window.TONEMAP || 'agx'

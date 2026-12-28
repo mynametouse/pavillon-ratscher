@@ -39,6 +39,15 @@ body.ohne-3d #p-3d>.ov{display:none}
 .o3 button.o3-haupt{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .o3 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .o3 small{color:var(--muted);font-size:13px}
+.o3-weg{margin:14px 0 0}
+.o3-weg a{color:var(--ink);text-underline-offset:3px}
+/* the garden stands there as the simple view, for the first time after a crash */
+.o3-hin{position:fixed;z-index:58;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));box-sizing:border-box;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 12px 34px rgba(20,24,16,.22);font:400 14px/1.5 var(--f-body)}
+.o3-hin p{margin:0 0 12px}
+.o3-hin div{display:flex;flex-wrap:wrap;gap:8px}
+.o3-hin button{border:1px solid var(--line);background:var(--plate);color:var(--ink);border-radius:999px;font:500 14px/1 var(--f-body);padding:10px 15px;cursor:pointer}
+.o3-hin button.o3-haupt{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.o3-hin button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #loadinfo{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - 24px));max-height:min(420px,72%);overflow:auto;background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:12px 14px;font:400 12.5px/1.5 var(--f-body);text-align:left}
 #loadinfo.zu{visibility:hidden;pointer-events:none}
 #loadinfo .z{display:flex;gap:10px}#loadinfo .z b{flex:0 0 58px;text-align:right;font:500 12px/1.55 var(--f-mono);color:var(--ink)}
