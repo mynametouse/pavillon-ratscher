@@ -43,7 +43,7 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Was | Wo heute | In die Basis bringen | In Falkos Garten einhängen | Stand |
 |---|---|---|---|---|
 | 60 Pflanzen mehr | `grund/klima/arten_neu.js` | schon ohne Ort | Ratscher-Chat | **V54, 28.12.** Mit Bild, eigenen Blüten und Blühkalender auf beiden Seiten; acht hatten ein geliehenes Modell und haben jetzt ein eigenes (`gbau/gb_staude_g.js`) |
-| Geplante Bäume und Sträucher stehen als ihre Art | `gplan/gplan_3d.js` `kindOf`: heute sieben Formen für alle; die 46 Arten von `gbau/gb_baumart.js` gibt es schon für den Bestand | Ratscher-Chat | gilt dann für beide | offen, als Nächstes |
+| Geplante Bäume und Sträucher stehen als ihre Art | `gplan/gp_gehoelz_rein.js` (Tabelle `WIE`), `gplan/gp_gehoelz.js`, `gbau/gb_baumform.js` | Ratscher-Chat | gilt für beide | **V55, 28.12.** Neue Pflanzen brauchen nichts weiter: `docs/features/natur-gehoelze.md` |
 | Die neuen essbaren Arten ernten | `gplan/gp_ernte_daten.js` (`WIE`, `VON`): Gurke, Paprika, Radieschen, Kohlrabi, Rote Bete, Spinat, Basilikum, Oregano, Feige, Esskastanie | Planer-Chat | gilt dann für beide | offen |
 | Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/gaerten.js` | Planer-Chat (F4) | | offen |
 | Falkos Garten als Paket | `viz3/gaerten/ratscher.json`, geschrieben von `viz3/extra/ratscher-paket/paket.py`; was noch fest hängt: `docs/planer/ratscher-feste-orte.md` | Ratscher-Chat | | **da, 28.12.** Öffnet sich im allgemeinen Planer mit Grenze, Boden, Häusern, Bäumen, Zäunen |

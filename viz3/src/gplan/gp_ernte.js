@@ -243,10 +243,15 @@ export const GPERNTE = (() => {
   // o: { s, x, y, z (the foot), h (height m), w (breadth m), n (pieces), seed, reif 0 … 1, zeige (most to be drawn), blatt: Float32Array of places in the very
   // crown – its leaves, three's frame, world – for trees and shrubs } → pieces [{ s, ding, o (for GPEFORM.ding), n (how many it stands for), x, y, z (site), M }]
   const { um, an, reihe, gross, stell } = GPEFORM;
+  const HOCH = 2.6; // V55: metres above the foot – nobody comes near what hangs higher: it is drawn simply (gg/gg_ernte.js)
   function fruechte(o) {
     const q = S[o.s];
     if (!q || !q.sitz) return [];
-    const [art, a, b, r, most] = q.sitz,
+    const [art, a, b, r, most0] = q.sitz,
+      // V55: a grown tree shows as much as it has room for, not what a young one shows
+      most = !o.blatt
+        ? most0
+        : round(most0 * (art === 'krone' ? clamp((o.w * o.h) / 12, 1, 3.5) : clamp(sqrt(o.w * o.h) / 1.3, 1, 1.6))),
       n = min(o.n, o.zeige === undefined ? most : min(most, o.zeige)),
       out = [],
       m = GPEFORM.MASS[q.ding] || { h: 0.05, r: 0.03 },
@@ -255,7 +260,7 @@ export const GPERNTE = (() => {
       reif = o.reif === undefined ? 1 : o.reif;
     let i = 0,
       rest = n;
-    while (rest > 0 && i < 90) {
+    while (rest > 0 && i < max(90, 2 * most)) {
       const k = o.seed + ':' + i,
         u1 = h01(k + 'a'),
         u2 = h01(k + 'b'),
@@ -309,6 +314,10 @@ export const GPERNTE = (() => {
         }
         x = B[best * 3] - o.x;
         y = -B[best * 3 + 2] - o.y;
+        // (V55: a little before its leaf, not behind it)
+        const vor = min(0.035, m.h * 0.5) / (Math.hypot(x, y) || 1);
+        x += x * vor;
+        y += y * vor;
         z = max(0.06, B[best * 3 + 1] - o.z - m.h * gr * 0.85);
         M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(u3 * 6.28), um.x((u2 - 0.5) * 0.3), gross(gr));
       } else {
@@ -338,7 +347,9 @@ export const GPERNTE = (() => {
         };
         M = reihe(stell(e), gross(gr * (art === 'kopf' ? o.wuchs || 1 : 1)));
       }
-      out.push({ s: o.s, ding, o: O, n: nn, x: o.x + x, y: o.y + y, z: o.z + z, M });
+      const f = { s: o.s, ding, o: O, n: nn, x: o.x + x, y: o.y + y, z: o.z + z, M };
+      if (z > HOCH) f.hoch = true;
+      out.push(f);
       rest -= nn;
     }
     return out;

@@ -1,5 +1,29 @@
-# natur-v55: Falkos Garten als Paket (viz3/gaerten/ratscher.json), das Waschhaus als Baustein (garden/koerper/).
-# Neu: koerper. Dazu, was am Waschhaus hängt: Hüllen und Umbau, Einrichtung, Räume, Lampen, versetzen und wegnehmen, zu Fuß durch alle Häuser
+# natur-v55: jeder geplante Baum und Strauch in der Gestalt seiner Art (gplan/gp_gehoelz*.js, gbau/gb_baumform.js), Rispen mit Körper, Obst wo man es sieht;
+# dazu Falkos Garten als Paket (viz3/gaerten/ratscher.json) und das Waschhaus als Baustein (garden/koerper/).
+# Neu: natur_v55, koerper. Dazu, was dieselben Teile benutzt: Pflanzen setzen, Blüten, Jahre, Ernte, Bestand, Insekten, ganze Gärten, Bilder, „Was ist neu?“
+natur_v55
+natur_v54
+v27_arten
+gartenplaner
+gartenbau
+natur_sinn
+natur_jahre
+natur_ernte:bluete,ernte
+natur_ernte:vorrat,feuer
+natur_ernte:korb
+natur_ernte:kuechen
+natur_insekten
+natur_baeume
+natur_last
+natur_ordnung
+v27_menue
+v27_waldgarten
+garten_bilder
+garten_rahmen
+garten_kalender
+garten_heute
+garten_stile
+# … und was am Waschhaus hängt
 koerper
 garten_huelle
 garten_umbau
