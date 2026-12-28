@@ -78,47 +78,6 @@ TEXT = {
     'gbau/gb_ideen_natur3.js': [
         ("    satz(W, 5, `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n", "    satz(W, 5, W.L.site.belag ? (out.length > 1 ? `Am Abend zeigen ${de(out.length, 0)} Lichter den Weg.` : 'Am Abend zeigt ein Licht den Weg.') : `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n"),
     ],
-    # the shelf „Ideen“: every garden as a plan on one's own plot, drawn one after the other once the shelf is open
-    'gg/gg_fertig.js': [
-        ("        : `<img class=\"gg-ideen-skizze\" src=\"${DIR}${esc(g.id)}.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\">`;\n",
-         "        : (LEER = LEER && LEER.site === GGIDEEN.site0() ? LEER : { site: GGIDEEN.site0(), svg: GBIDEEN.skizze({ items: [], pflanzen: [] }, GGIDEEN.site0(), { b: 300, quer: true }) }).svg;\n"),
-        ("  const bild = g => {\n", """  let LEER = null, // the plot without a garden: until its plan is drawn
-    vorne = false;
-  const frisch = g => (DA.get(g.id) || {}).site === GGIDEEN.site0();
-  // are all gardens drawn for the plot of now? if not they are drawn, one after the other in the worker, each card as soon as its plan is there
-  function vor() {
-    if (LISTE.every(g => frisch(g) || KLAPPT_NICHT.has(g.id))) return true;
-    if (!vorne) {
-      vorne = true;
-      (async () => {
-        for (const g of LISTE) {
-          if (frisch(g) || KLAPPT_NICHT.has(g.id)) continue;
-          try {
-            if (!(await idee(g.id, { nebenbei: true }))) KLAPPT_NICHT.add(g.id);
-          } catch (e) {
-            console.warn('GGFERTIG: Vorschau', g.id, e);
-            KLAPPT_NICHT.add(g.id);
-          }
-          neu();
-        }
-      })().finally(() => {
-        vorne = false;
-        neu();
-      });
-    }
-    return false;
-  }
-  const KLAPPT_NICHT = new Set();
-  const bild = g => {
-"""),
-        # (the shelf is the first thing one sees: its plans come a few seconds after the garden, beside the page)
-        ("  const karten = () =>\n    LISTE.map(g => ({\n", "  let bald = 0;\n  const karten = () =>\n    (bald || (bald = setTimeout(vor, 4000))) &&\n    LISTE.map(g => ({\n"),
-        ("    kopf,\n    klick,\n    get stand() {\n", "    kopf,\n    klick,\n    vor,\n    get stand() {\n"),
-    ],
-    'gg/gg_ideen.js': [
-        ("    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();\n    else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();\n",
-         "    } else if (window.GGFERTIG && !window.GGFERTIG.vor()) {\n    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();\n"),
-    ],
     # the page's adviser: a pond is no brook
     'gplan/gplan.js': [
         ("      brook: S0.wasser,\n", "      brook: ENTWLAGE.bach(window.GRUNDSTUECK),\n"),

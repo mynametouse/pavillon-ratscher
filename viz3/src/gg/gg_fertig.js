@@ -4,6 +4,7 @@
 // is today – the generator draws it anew each time (always the same one, about a second), so it fits wherever the buildings stand – and puts it into a free
 // draft. They stand first on the shelf „Ideen“ (gg/gg_ideen.js asks for karten(), kopf(), klick()).
 //   GGFERTIG.liste           the gardens                    GGFERTIG.idee(id)   → the garden drawn for the plot of now (a promise)
+//   GGFERTIG.gast(g, i)      a garden of the library (ENTEIN) was laid: what follows works for it as for one of these
 //   GGFERTIG.zeige(id)       draws it, lays it into a draft and shows it → { ok, … } (a promise)
 //   GGFERTIG.abend(v)        evening (half an hour after sunset, the lights on) or back to the clock as it was
 //   GGFERTIG.hin(n)          to the most beautiful place, on foot, looking at it     n: 0 the garden's own, 1 the second one
@@ -14,7 +15,6 @@
 // Nothing runs before the shelf is opened; nothing per frame.
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
-import { BASE } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
@@ -24,7 +24,6 @@ import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
-import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-fluss
 import { GGIDEEN } from './gg_ideen.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { BUILD } from '../core/geo.js'; // v25-stimmig: one coat for the houses of today
@@ -41,15 +40,13 @@ export const GGFERTIG = (() => {
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
-  const DIR = BASE + 'gaerten/'; // (beside the page, for the artifact on the website)
   const neu = () => {
     if (window.GG && window.GG.neu) window.GG.neu();
   };
-  const finde = id => LISTE.find(g => g.id === id) || null,
-    pause = () => new Promise(r => setTimeout(r, 0)),
-    // (nobody waits: where the page draws it itself, only while nothing else is to do)
-    leerlauf = () =>
-      new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 500 }) : setTimeout(r, 40)));
+  // V56: … and a garden of the one library that lies there (grund/entwurf_ein.js): walking in, resting and one colour for the houses are here for it, too
+  const GAST = new Map();
+  const finde = id => GAST.get(id) || LISTE.find(g => g.id === id) || null,
+    pause = () => new Promise(r => setTimeout(r, 0));
   const auftrag = g => ({
     gestalt: g.id,
     seed: g.beste[0],
@@ -58,30 +55,8 @@ export const GGFERTIG = (() => {
       { zeig: g.zeig[1], sicht: '' },
     ],
   });
-  // v26-fluss: the pointer rests on a card for a moment: the worker gets ready and draws this garden ahead – the click finds it done, or half done
-  let ueber = '',
-    gleich = 0;
-  if (typeof document !== 'undefined')
-    document.addEventListener(
-      'pointerover',
-      e => {
-        const k = e.target && e.target.closest && e.target.closest('.gg-card, .gg-art'),
-          b = k && k.querySelector('[data-garten]'),
-          id = b ? b.dataset.garten : '';
-        if (id === ueber) return;
-        ueber = id;
-        clearTimeout(gleich);
-        const g = finde(id);
-        if (!g || DA.has(id)) return;
-        gleich = setTimeout(() => GBENTWURF.ahne(auftrag(g)), 120);
-      },
-      { passive: true }
-    );
-  // the garden on the plot as it is now: drawn in slices, kept until the plot changes
-  // nebenbei: only for the picture on its card; sagt(0 … 1): how far it is. Asked for twice – its card is being drawn already, and somebody clicks on it – it is drawn once, and
-  // the click makes it go first
-  const KOMMT = new Map(); // id → { site, hoert: [sagt …], p: the garden to come }
-  async function idee(id, { nebenbei = false, sagt } = {}) {
+  // the garden on the plot as it is now: drawn in slices, kept until the plot changes; sagt(0 … 1): how far it is
+  async function idee(id, { sagt } = {}) {
     const g = finde(id);
     if (!g) return null;
     try {
@@ -90,26 +65,14 @@ export const GGFERTIG = (() => {
     const site = GGIDEEN.site0(),
       da = DA.get(id);
     if (da && da.site === site) return da.idee;
-    let k = KOMMT.get(id);
-    if (!k || k.site !== site) {
-      k = { site, hoert: [] };
-      const weg = () => KOMMT.get(id) === k && KOMMT.delete(id);
-      k.p = zeichne(g, site, nebenbei, p => k.hoert.forEach(f => f(p))).finally(weg);
-      KOMMT.set(id, k);
-    } else if (!nebenbei) GBENTWURF.eilig(auftrag(g));
-    if (sagt) k.hoert.push(sagt);
-    return k.p;
-  }
-  async function zeichne(g, site, nebenbei, sagt) {
-    // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
-    const i = await GBIDEEN.erzeugeLangsam({ ...auftrag(g), nebenbei, sagt }, nebenbei ? leerlauf : pause);
+    const i = await GBIDEEN.erzeugeLangsam({ ...auftrag(g), sagt }, pause); // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
     if (!i) return null;
-    i.fertig = g.id;
+    i.fertig = id;
     i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
     // (v25-stimmig: the two places to stand – one picture by day and in the evening; what lies about in them gives way, gg/gg_ideen.js)
     if (!i.blicke)
       i.blicke = auftrag(g).zeig.map(z => GBIDBLICK.platz(i, Object.assign({ site, db: GPLAN.data.db }, z)));
-    DA.set(g.id, { site, idee: i });
+    DA.set(id, { site, idee: i });
     return i;
   }
 
@@ -223,11 +186,22 @@ export const GGFERTIG = (() => {
       frei();
     }
   }
+  // g: { id, name, idee, hier, haus, zeig: [st, st], sicht?: { st: 'vorn' | 'hinten' } }, i: the garden in the drawing's coordinates, as it was laid
+  function gast(g, i) {
+    GAST.clear();
+    GAST.set(g.id, g);
+    DA.set(g.id, { site: GGIDEEN.site0(), idee: i });
+    R.gezeigt = g.id;
+    if (R.abend) feuerBald();
+    neu();
+  }
   // the place to stand, in the garden as it lies: n 0 before the piece that carries it, 1 before the second one
   function platz(n = 0) {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
+    if (!da.idee.blicke)
+      da.idee.blicke = g.zeig.map(zeig => GBIDBLICK.platz(da.idee, { site: da.site, db: GPLAN.data.db, zeig, sicht: (g.sicht && g.sicht[zeig]) || '' })); // prettier-ignore
     const [a, b] = da.idee.blicke,
       p = n ? b : a || b;
     if (!p) return null;
@@ -339,46 +313,7 @@ export const GGFERTIG = (() => {
   }
 
   // ---------------- on the shelf „Ideen“ ----------------
-  const bild = g => {
-    // (no photos yet: the plan – as drawn on the plot of now, before that the one of tools/garten/gaerten_karten.mjs)
-    if (!g.bild) {
-      const da = DA.get(g.id);
-      return da
-        ? da.karte || (da.karte = da.idee.karte || GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true }))
-        : `<img class="gg-ideen-skizze" src="${DIR}${esc(g.id)}.svg" alt="" loading="lazy" decoding="async">`;
-    }
-    const b = (z, k) =>
-      `<img class="gg-fertig-${k}" src="${DIR}${esc(g.id)}-${z}.jpg" alt="" loading="lazy" decoding="async">`;
-    return `<span class="gg-fertig-bild${R.abend ? ' abend' : ''}" data-garten="${esc(g.id)}">${b('tag', 't')}${b('abend', 'a')}</span>`;
-  };
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
-  // what it costs and how many lights: as drawn, before that as on the plot of today (g.etwa)
-  const zahlen = g => {
-    const da = DA.get(g.id),
-      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;
-    return `${eur(preis)} · ${licht} Lichter`;
-  };
-  const karten = () =>
-    LISTE.map(g => ({
-      id: 'fertig-' + g.id,
-      name: g.name,
-      bild: bild(g),
-      zeile: R.laeuft === g.id ? GGIDEEN.weg.satz : zahlen(g),
-      wird: R.laeuft === g.id ? GGIDEEN.weg.anteil : undefined,
-      text: `${g.idee || g.kurz + '.'} ${g.hier} ${g.text}`,
-      gruppe: 'Zum Wohlfühlen',
-      such:
-        'garten fertig gemütlich abend nacht licht beleuchtung laterne kerze lichterkette lagerfeuer ruhe ' +
-        g.name +
-        ' ' +
-        g.kurz +
-        ' ' +
-        g.charakter +
-        ' ' +
-        (g.such || ''),
-      an: () => R.gezeigt === g.id && GGIDEEN.regal.gezeigt === g.name,
-      klick: () => zeige(g.id),
-    }));
   function kopf() {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
@@ -395,7 +330,9 @@ export const GGFERTIG = (() => {
         ? `<p class="gg-fertig-hier" role="status">${wird ? `„${esc(wird.name)}“ wird angelegt …` : esc(R.fehler)}</p>`
         : da
           ? // (v25-stimmig: its idea in one sentence; why it suits this plot says the card's own text)
-            `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>` +
+            (GAST.has(g.id)
+              ? ''
+              : `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>`) +
             // v25-erleben: the garden shows itself; then one's own way into it (v26-stimmig: the walk leads to its second place too – one button less)
             '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
             '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
@@ -427,6 +364,7 @@ export const GGFERTIG = (() => {
     liste: LISTE,
     idee,
     zeige,
+    gast,
     abend,
     feuerAn,
     hin,
@@ -435,9 +373,13 @@ export const GGFERTIG = (() => {
     ruhe,
     ton,
     streiche,
-    karten,
     kopf,
     klick,
+    // the garden that lies there and has its row of buttons here: its name
+    get da() {
+      const g = finde(R.gezeigt);
+      return g && GGIDEEN.regal.gezeigt === g.name ? g.name : '';
+    },
     get stand() {
       return { abend: R.abend, gezeigt: R.gezeigt, laeuft: R.laeuft, fehler: R.fehler, n: LISTE.length };
     },

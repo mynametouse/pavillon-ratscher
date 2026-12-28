@@ -24,7 +24,7 @@ ohne Logos, Unfallfolgen harmlos, Dichte wie echt gezählt. 13:03: „Ja, bitte 
   50–250 ms – im Worker, nie im Bild. Erst die fernen Stufen aller Typen (2,5 s für alle, das Hauptprogramm blieb im Test unter 17 ms je
   Schritt), die nahe Stufe erst, wenn ein Fahrzeug des Typs näher kommt (im Test 0,9 s). Startet erst mit dem ersten Bild des Spiels (nichts
   während des Ladens). Ohne Worker baut das Hauptprogramm, ein Typ je Leerlauf.
-- **Ein Shader für alle Fahrzeuge** (`verkehr/vk_modelle.js`, `VKMOD`): MeshPhysicalMaterial mit Klarlack wie das eigene Auto; jede Ecke
+- **Ein Shader für alle Fahrzeuge** (`verkehr/vk_werk.js` `vkWerk`, auf dieser Seite `verkehr/vk_modelle.js` `VKMOD`; der allgemeine Planer holt dasselbe Werk erst zum ersten Fest): MeshPhysicalMaterial mit Klarlack wie das eigene Auto; jede Ecke
   sagt, was sie ist (Lack, Kunststoff, Chrom, Glas, Scheinwerfer, Rücklicht, Blinker, Felge, Reifen); jedes Fahrzeug eine Kopie mit
   seinem Lack, seinen Lampen (Abblendlicht, Rücklicht, Bremslicht, Blinker, Rückfahrlicht, Tagfahrlicht) und seinen Rädern – **die Räder
   dreht und lenkt der Shader**, sie gehören zum einen Netz: **ein Zeichenaufruf je Fahrzeug**, nah zwei (die Scheiben durchsichtig, der

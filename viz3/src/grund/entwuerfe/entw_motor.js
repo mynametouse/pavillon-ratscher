@@ -1,11 +1,11 @@
 // ===================== planer: the design engine on a real property (ENTWMOTOR, pure) =====================
 // Between the engine (viz3/src/entwurf/, docs/features/entwurf.md) and the program, the same on the page (grund/entwurf_ein.js) and in the worker beside it (lazy/entwurf.js, by
 // planer/naht_entwurf.py): the law of the state, the climate and the soil of the place go in, a garden the program can lay comes out.
-//   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
+//   ENTWMOTOR.haken(site, db)      { art, abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
 //   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
 //   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, wunsch (what was asked for: there or no room), m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
 //   ENTWMOTOR.vorab(site, { antworten, info })     before anything is drawn → { ideen: [{ id, name }] the gardens that will come, what suits the plot best first, bild: the plot of today }
-//   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
+//   ENTWMOTOR.lauf(site, { antworten, info, db, nur }, zeig, atem)     all of them (nur: the id of one, only that), then what they cost → true, or false when given up
 //     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids of those that stay, in the order of vorab() }), then zeig({ preise: { id: € } }) one by one
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
@@ -34,6 +34,7 @@ export const ENTWMOTOR = (() => {
       recht = db && ENTWLAGE.recht(db, site.land),
       berater = (recht && recht.legal) || new Map();
     return {
+      art,
       // how far from the border: the state's law for the plant's own kind (a hedge: from its side, where the law measures there), a careful rule where it says nothing
       abstand(hoehe, was, id, breit) {
         const p = art(id),
@@ -45,7 +46,10 @@ export const ENTWMOTOR = (() => {
                 : null,
           g = p && berater.get(p.nachbarrecht);
         return q
-          ? Math.max(q.m + (q.seite ? (breit || 0) / 2 : 0), (g && g.abstand_m) || 0)
+          ? Math.max(
+              q.m * (was === 'hecke' && q.doppelt && site.feld ? 2 : 1) + (q.seite ? (breit || 0) / 2 : 0),
+              (g && g.abstand_m) || 0
+            )
           : ENTPFLANZ.abstandAllgemein(hoehe);
       },
       // hours of sun it asks for, as the engine counts them (some fourteen in May): the plant adviser wants half the day for what needs full sun, a fifth for all that bears no deep shade
@@ -54,9 +58,10 @@ export const ENTWMOTOR = (() => {
         return !l.length || l.includes('schatten') ? 0 : l.length === 1 && l[0] === 'sonne' ? 8 : 3.5;
       },
       // the plant adviser itself looks at a planting
-      nachsehen: P =>
+      // (alles: also that a fruit tree finds nobody to pollinate it – the engine's own orchard sees to that itself)
+      nachsehen: (P, alles) =>
         recht
-          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, {}).filter(w => !w.ok && w.art === 'pflanze' && w.k !== 'befruchter').map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, {}).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
           : [],
       // does it suit climate and soil?
       darf(id) {
@@ -92,11 +97,35 @@ export const ENTWMOTOR = (() => {
     const stark = FEST.get(k);
     return stark ? { ...it, o: { ...it.o, stark: { ...(it.o.stark || {}), ...stark } } } : it;
   }
+  // the plants of a ready-made corner meet those of the garden here for the first time: what would stand in their shade or grow into them stays away, and an apple that is left without
+  // a second one becomes a tree that needs none. A fruit tree of the garden that has lost its sun to a corner becomes one that bears with less
+  function vertraegt(P, sieh, art) {
+    for (let r = 0; sieh && r < 3; r++) {
+      const weg = new Set(),
+        statt = new Map();
+      for (const w of sieh(P, true)) {
+        if (w.k === 'weg') continue;
+        const I = (w.i || []).filter(i => P[i]),
+          E = I.filter(i => /^ent-ecke/.test(P[i].st));
+        // (… wherever it stands: its partner may have been the one that gave way)
+        if (w.k === 'befruchter') for (const i of E.length ? E : I.filter(i => /baum/.test((art(P[i].id) || {}).schicht || ''))) statt.set(i, 'quitte'); // prettier-ignore
+        else if (E.length) for (const i of E) weg.add(i);
+        else if (w.k === 'licht') for (const i of I) /baum/.test((art(P[i].id) || {}).schicht || '') ? statt.set(i, 'kornelkirsche') : weg.add(i); // prettier-ignore
+      }
+      if (!weg.size && !statt.size) break;
+      P = P.flatMap((p, i) => (weg.has(i) ? [] : [statt.has(i) ? { ...p, id: statt.get(i) } : p]));
+    }
+    return P;
+  }
   // the ready-made corners with all that belongs to them; level ground where the plot falls, steps in its ways (they come before what stands on them)
   function idee(D, site) {
-    const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
-      eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
-      gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.id) ? 'holz' : 'stahl',
+    const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN });
+    const o = (D.wunsch && D.wunsch.o) || {};
+    I.pflanzen = vertraegt(I.pflanzen, o.nachsehen, o.art || (() => null));
+    // (a page that cannot shape its ground yet – Falko's own garden – gets the garden as the land lies)
+    if (!GBKAT.typ('boden-eben')) return { ...I, eben: [], items: I.items.map(fest) };
+    const eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+      gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.form || D.K.id) ? 'holz' : 'stahl',
       boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
@@ -126,8 +155,8 @@ export const ENTWMOTOR = (() => {
       bild: ENTBILD.heute(L, { ...KARTE, fragment: 'r-heute' }),
     };
   }
-  async function lauf(site, { antworten, info, db } = {}, zeig, atem = async () => true) {
-    const g = ENTWURF.alle(ENTWURF.lies(site, info || {}), antworten || {}, haken(site, db)),
+  async function lauf(site, { antworten, info, db, nur } = {}, zeig, atem = async () => true) {
+    const g = ENTWURF.alle(ENTWURF.lies(site, info || {}), antworten || {}, { ...haken(site, db), nur }),
       DA = new Map(), // design → its card is out
       KARTEN = new Map();
     let reihe = null;

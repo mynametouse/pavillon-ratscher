@@ -3,14 +3,23 @@
 //   ENTGUETE.miss(D)   → { punkte 0 … 100, teile: [{ id, name, wert 0 … 1, gewicht, satz }], maengel: [satz], zahlen: { … } }
 //     D: a design, planted or not (ENTPLAN.entwirf, ENTPFLANZ.pflanze)
 import { GBFORM } from '../gbau/gb_form.js';
+import { GPJDAT } from '../gplan/gp_jahre_daten.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTGUETE = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     pz = v => Math.round(v * 100),
     glocke = (x, a, b, w) => (x < a ? Math.exp(-(((a - x) / w) ** 2)) : x > b ? Math.exp(-(((x - b) / w) ** 2)) : 1);
-  // hours of work a square metre (a hedge: a metre) asks for in a year – estimated, for comparing designs, not for planning a Saturday
-  const STUNDEN = { rasen: 0.28, wiese: 0.06, obst: 0.12, hain: 0.05, beet: 0.3, gehoelz: 0.08, kueche: 1.1, wasser: 0.25, weg: 0.04, terrasse: 0.05, platz: 0.05, spiel: 0.08, hof: 0.03, hecke: 0.12 }; // prettier-ignore
+  // hours of work a square metre asks for in a year: the rates of „Jahre“ and „Pflege“ (gplan/gp_jahre_daten.js, with their sources), so that a card and the care window tell one story
+  const FL = GPJDAT.FLAECHEN,
+    GR = GPJDAT.GROSS,
+    je = id => (FL[id].min[0] + FL[id].min[1]) / 120,
+    // (lawns and meadows: beyond the first few square metres the mower is out anyway)
+    maehen = (id, m2) => Math.min(m2, GR.m2) * je(id) + Math.max(0, m2 - GR.m2) * (GR[id] / 60) || 0,
+    // (vegetables are watered twice a week from May to September, half a minute a square metre)
+    STUNDEN = { beet: je('stauden'), gehoelz: je('wildhecke') * 0.6, kueche: je('gemuese') + 0.35, wasser: je('teich'), weg: je('kies'), terrasse: je('kies'), platz: je('kies'), spiel: je('kies'), hof: je('kies'), stell: je('kies') }, // prettier-ignore
+    // what closes the ground weeds itself half
+    DICHT = /^(graeser|praerie|schatten)$/;
   // what to say when a wish finds no place
   const FEHLT = {
     obst: 'Obst braucht Sonne: Für einen Baum oder Beeren ist hier kein Platz, der genug davon hat.',
@@ -168,16 +177,19 @@ export const ENTGUETE = (() => {
     // (small children and open water do not go together: said, not silently left out)
     if (W.ohneWasser) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
     // the hours of a year
-    let h = 0;
-    for (const [a, v] of Object.entries(m2)) if (a !== 'rest' && a !== 'bestand') h += v * (STUNDEN[a] || 0);
+    let h = maehen('rasen', m2.rasen || 0) + maehen('wiese', (m2.wiese || 0) + (m2.obst || 0) + (m2.hain || 0));
+    for (const [a, v] of Object.entries(m2))
+      if (!/^(rest|bestand|rasen|wiese|obst|hain|beet)$/.test(a)) h += v * (STUNDEN[a] || 0);
+    h += (m2.beet || 0) * STUNDEN.beet;
     if (D.beete && D.beete.length) {
-      for (const b of D.beete) h += b.m2 * STUNDEN[b.art];
-      for (const c of D.hecken || [])
-        h += laenge(c.dicht || c.L) * STUNDEN.hecke * (c.art === 'schnitt' || c.art === 'buchs' ? 1.4 : 0.5);
-    } else h += (m2.rest || 0) * 0.2;
-    // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks)
+      for (const b of D.beete) h += b.m2 * STUNDEN[b.art] * (DICHT.test(b.pflanzung) && b.art === 'beet' ? 0.55 : 1);
+      for (const c of D.hecken || []) h += laenge(c.dicht || c.L) * (c.b || 0.8) * je(c.art === 'schnitt' || c.art === 'buchs' ? 'hecke' : 'wildhecke'); // prettier-ignore
+      // (a fruit tree: pruned once a year)
+      h += (D.baeume || []).filter(b => b.wozu === 'obst').length * 0.7;
+    } else h += (m2.rest || 0) * 0.1;
+    // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks), as he said it – a large garden does not make more time
     const woche = h / 30,
-      zeit = [1.6, 3.4, 8][clamp(W.pflege || 2, 1, 3) - 1] * clamp(garten / 450, 0.7, 2.6);
+      zeit = [1.2, 3.2, 9][clamp(W.pflege || 2, 1, 3) - 1];
     teil('arbeit', 'Arbeit', 8, glocke(woche, 0, zeit, zeit * 0.6), woche < 1.75 ? 'Geschätzt eine Stunde in der Woche von April bis Oktober.' : 'Geschätzt {h} Stunden in der Woche von April bis Oktober.', { h: Math.round(woche) }); // prettier-ignore
     const G = S0.reduce((s, t) => s + t.gewicht, 0),
       punkte = Math.round((100 * S0.reduce((s, t) => s + t.gewicht * t.wert, 0)) / G) - Math.min(12, M.length * 3);

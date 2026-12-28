@@ -1,22 +1,16 @@
 // what is said about a garden drawn for the plot is true, and the same everywhere: the words on the card, the plan and the garden one walks through (src/entwurf, src/grund/entwuerfe/entw_motor.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hol, DB, GBIDEEN, ENTWLAGE, GBFORM, grundstueck, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
-const { ENTWURF } = await hol('entwurf/entwurf.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
-  { ENTKONZEPT } = await hol('entwurf/entwurf_konzept.js');
-const IDEEN = ENTKONZEPT.KONZEPTE.map(k => k.id),
+import { hol, DB, GBIDEEN, ENTWLAGE, GBFORM, grundstueck, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
+const { ENTWURF, ENTVORLAGEN, ENTWMOTOR, entwurf } = await motor(),
   DA = new Map();
 function garten(n, id, antworten = {}) {
   const k = JSON.stringify([n, id, antworten]);
   if (!DA.has(k)) {
     const p = grundstueck(n);
     globalThis.GRUNDSTUECK = p;
-    const site = ideenOrt(p),
-      g = ENTWURF.alle(ENTWURF.lies(site, {}), antworten, { ...ENTWMOTOR.haken(site, DB), nur: id });
-    let s;
-    while (!(s = g.next()).done);
-    DA.set(k, { site, D: s.value[0] });
+    const site = ideenOrt(p);
+    DA.set(k, { site, D: entwurf(site, id, antworten) });
   }
   return DA.get(k);
 }
@@ -43,12 +37,13 @@ test('as many chairs in the words as in the plan and round the table one sits at
 });
 
 test('no card speaks against its own garden', () => {
-  for (const p of ['reihe', 'klein', 'steil', 'teich'])
-    for (const id of IDEEN) {
-      const { D } = garten(p, id);
-      if (!D) continue;
-      assert.doesNotMatch(D.eignungSatz, /^(Dafür ist|Für große Kreise fehlt|Eine Lichtung braucht|Schwünge brauchen|Eine Achse braucht|Am Hang bricht|Zu viel Schatten|Für Ernte im Großen ist)/, `${p}/${id}`); // prettier-ignore
-    }
+  for (const p of ['reihe', 'klein', 'steil', 'teich', 'hof', 1, 5]) {
+    const g = grundstueck(p);
+    globalThis.GRUNDSTUECK = g;
+    const V = ENTVORLAGEN.fuer(ENTWURF.lies(ideenOrt(g), {}), {});
+    assert.equal(V.length, ENTVORLAGEN.LISTE.length);
+    for (const { K, warum } of V) assert.doesNotMatch(warum, /^(Dafür ist|Für große Kreise fehlt|Eine Lichtung braucht|Schwünge brauchen|Eine Achse braucht|Am Hang bricht|Zu viel Schatten|Für Ernte im Großen ist)/, `${p}/${K.id}`); // prettier-ignore
+  }
 });
 
 test('a card tells which wishes its garden meets, and which it has no room for', () => {

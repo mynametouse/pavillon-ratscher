@@ -25,6 +25,7 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Gemessene Höhen und Bodenart** | „Neuer Garten“, dritter Schritt: Bäume und Hecken mit gemessener Höhe, dazu Sand, Lehm oder Ton | Höhen nur in Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen, sonst geschätzt |
 | **Abend und Jahreszeit** | oben auf die Uhr („Mo 1.6. · 17:10“) | |
 | **Herumgehen** | oben „Genießen“, oder unten „Zu Fuß“ | |
+| **Gäste einladen** | oben „Werkzeuge“ → „Gäste“ → Anlass und Zahl wählen → „Einladen“. Zusehen, oder „Gleich auswerten“: Dann steht da, was dem Garten fehlt, oft mit einem Knopf („Ebene Fläche anlegen“, „Stufen anlegen“, „Sitzplatz dazustellen“). „Noch einmal“ zeigt, ob es hilft | Autos parken nur an der Straße, nicht in der eigenen Einfahrt |
 | **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
 | **Plan, Einkauf, Kosten** | oben „Plan & Listen“ | Preise sind Richtwerte |
 | **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |

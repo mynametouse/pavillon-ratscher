@@ -229,9 +229,10 @@ with lib.browser() as b:
                top['sw'] <= top['cw'] + 1 and top['ende'] and sorted(top['was']) == sorted(SOLL_TOP) and not any(c in top['kl'].split() for c in ('e4', 'e5')), json.dumps(top))
             n0 = bedien(A)
             # (V43 and V44: the proposals and the three areas; the button „Garten genießen“ at the lever is gone)
-            ck('at start no more than 40 controls in the frame\'s own panels (bar, library, tools, lever; 44 before)',
-               n0 <= 40, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
+            # (V56: a shorter head shows two cards more, and pictures are what one comes for: the cards in sight are counted for themselves – it was 40 with six of them)
             nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
+            ck('at start no more than 34 controls beside the cards in the frame\'s own panels (bar, library, tools, lever)',
+               n0 - nk <= 34, f"{n0} with {nk} cards {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
             kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
                kopf <= 245 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
@@ -239,7 +240,7 @@ with lib.browser() as b:
             # middle of the picture, is gone beside it; both count)
             sb = J("(e => e && !e.hidden && e.getClientRects().length ? e.offsetWidth * e.offsetHeight : 0)(document.querySelector('#gggriff .gg-griff-schnell'))")
             ck('the panels cover no more of the picture than before (empty workplace, the quick bar counted)', flaeche(A) + sb <= VOR['leer_flaeche'] + 518 * 70 and sb == 0, f"{flaeche(A)} + {sb} px² (before {VOR['leer_flaeche']} + {518 * 70}) {json.dumps({k: v['flaeche'] for k, v in eigen(A).items()})}")
-            note = J("(e => e ? [e.textContent, Math.round(e.getBoundingClientRect().height)] : null)(document.querySelector('#ggbib .gg-note'))")
+            note = J("(e => e ? [e.textContent, Math.round(e.getBoundingClientRect().height)] : null)(document.querySelector('#ggbib :is(.gg-note,.gg-wort)'))")
             ck('an empty plan: one short line says how to begin', note and 'Karte' in note[0] and note[1] <= 50, json.dumps(note, ensure_ascii=False))
             bild('k01_leer')
 

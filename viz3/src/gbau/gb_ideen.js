@@ -5140,6 +5140,7 @@ export const GBIDEEN = (() => {
       rahmen = typeof f === 'function' ? f : null;
     },
     bau,
+    summe, // (what a thing costs)
     zufall,
     STUECK,
     ERLAUBT,

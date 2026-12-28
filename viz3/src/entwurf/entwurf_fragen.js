@@ -62,6 +62,18 @@ export const ENTFRAGEN = (() => {
       vorschlag: () => 'mittel',
     },
     {
+      id: 'form',
+      frage: 'Welche Linien magst du?',
+      warum: 'Ohne Antwort nimmt jeder Garten die Form, die zu deinem Grundstück passt.',
+      opt: [
+        { id: 'weich', name: 'Geschwungen', wirkt: () => {} }, // (entwurf_vorlagen.js LINIEN) // prettier-ignore
+        { id: 'rund', name: 'Runde Räume', wirkt: () => {} }, // prettier-ignore
+        { id: 'gerade', name: 'Gerade', wirkt: () => {} }, // prettier-ignore
+        { id: 'schraeg', name: 'Über Eck', wirkt: () => {} }, // prettier-ignore
+      ],
+      vorschlag: () => null,
+    },
+    {
       id: 'schutz',
       frage: 'Wie offen darf er sein?',
       warum: 'Entscheidet über Hecken und darüber, wo die Sitzplätze liegen.',
@@ -130,6 +142,8 @@ export const ENTFRAGEN = (() => {
         fest: {},
         ...((K && K.programm) || {}),
       };
+    // (its own copy: an answer writes into it)
+    W.fest = { ...W.fest };
     if (W.gemueseMal) W.gemuese = clamp(W.gemuese * W.gemueseMal, 12, 110);
     if (g < 170) W.wasser = W.wasser && g > 120;
     for (const f of FRAGEN) {
@@ -139,6 +153,8 @@ export const ENTFRAGEN = (() => {
         if (o) o.wirkt(W, L);
       }
     }
+    // (vegetables ask for more time than all the rest: as many as somebody has the hours for, unless he has asked for them)
+    if (!W.fest.gemuese && W.gemuese) W.gemuese *= [0.45, 1, 1.35][clamp(W.pflege || 2, 1, 3) - 1];
     return W;
   }
   const naechste = (L, antworten = {}) => FRAGEN.find(f => antworten[f.id] === undefined) || null;

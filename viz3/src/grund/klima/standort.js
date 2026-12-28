@@ -1,6 +1,7 @@
 // ===================== planer: the plants of the 3D garden, seen from where it lies (STANDORT, pure) =====================
 // Reads the packet (globalThis.GRUNDSTUECK) at every call. Its climate, or the built-in map's; its soil, or nothing: what nobody knows is not spoken of.
 // Put into gplan/ and gg/ by planer/naht_klima.py; the shelf's head and the three questions about the soil: standort_regal.js. docs/planer/klima.md
+//   STANDORT.hier({ ort })                 for a page without a packet (V56: Falko's own garden)
 //   STANDORT.klima()  .boden()             as KLIMA and BODEN give them, or null        .setze({ klima, boden })  what was found out later goes into the packet
 //   STANDORT.urteil(p)                     → PASST.pflanze of this place, or null       .kopf() → [the climate, the soil], a line each
 //   STANDORT.reihe(list, nurJa)            → the plants, what suits first               .zahlen(list) → { ja, knapp, nein }
@@ -17,8 +18,9 @@ export const STANDORT = (() => {
   // plants.ces.ncsu.edu/plants/onoclea-struthiopteris, read 2026-12-28
   const ALTE = { straussenfarn: { trocken: 0 } };
   const RANG = { ja: 0, knapp: 1, nein: 2 },
-    paket = () => globalThis.GRUNDSTUECK || null;
-  let karte = [], // [place, what the map says of it]
+    paket = () => globalThis.GRUNDSTUECK || OHNE;
+  let OHNE = null, // { ort } a page without a packet says where its garden lies (hier)
+    karte = [], // [place, what the map says of it]
     stand = [], // [climate, soil] the verdicts below are for
     urteile = new Map();
 
@@ -176,5 +178,24 @@ export const STANDORT = (() => {
     }
     return { pflanzen: P, regeln, gilden: allgemein(gilden) };
   }
-  return { klima, boden, setze, urteil, reihe, zahlen, kopf, rat, frostblueht, frostsatz, bodenwort, daten, WORTE };
+  const hier = o => {
+    OHNE = o;
+    karte = [];
+  };
+  return {
+    hier,
+    klima,
+    boden,
+    setze,
+    urteil,
+    reihe,
+    zahlen,
+    kopf,
+    rat,
+    frostblueht,
+    frostsatz,
+    bodenwort,
+    daten,
+    WORTE,
+  };
 })();

@@ -14,7 +14,7 @@ Heute gibt es ein Programm und eine Kopie davon mit rund 450 geänderten Stellen
 
 1. **Dieselben Grunddaten.** Pflanzen, Dinge, Bauten, Ecken, Preise, Recht und Klima stehen einmal in `viz3/src` und `viz3/extra`, beide lesen sie. Keine zweite Liste.
 2. **Dasselbe Paketformat.** Was ein Garten braucht (Grenze, Höhen, Bestand, Bäume, Häuser), beschreibt `grund/grund_schema.js`. Ratscher lässt sich als Paket ausgeben und in den allgemeinen Planer legen; so sieht man, was dem Format noch fehlt.
-3. **Weniger Nähte mit jeder Version.** Eine Stelle verschwindet aus `naht*.py`, wenn das Programm den Wert aus dem Garten nimmt statt aus einer Zahl von Ratscher. `python3 tools/check/naht.py` sagt, wie viele es noch sind: **448 Stellen und 235 Wörter am 28.12.2026.** Neue nur, wenn es nicht anders geht.
+3. **Weniger Nähte mit jeder Version.** Eine Stelle verschwindet aus `naht*.py`, wenn das Programm den Wert aus dem Garten nimmt statt aus einer Zahl von Ratscher. `python3 tools/check/naht.py` sagt, wie viele es noch sind: **438 Stellen und 236 Wörter am 28.12.2026 (V56).** Neue nur, wenn es nicht anders geht.
 4. **Ergebnisse teilen.** Was einer herausfindet (Maße, Quellen, Fehler, Messungen), steht am selben Tag in `docs/`, nicht nur in seinem Chat.
 
 ## Die eine Frage
@@ -44,13 +44,13 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 |---|---|---|---|---|
 | 60 Pflanzen mehr | `grund/klima/arten_neu.js` | schon ohne Ort | Ratscher-Chat | **V54, 28.12.** Mit Bild, eigenen Blüten und Blühkalender auf beiden Seiten; acht hatten ein geliehenes Modell und haben jetzt ein eigenes (`gbau/gb_staude_g.js`) |
 | Geplante Bäume und Sträucher stehen als ihre Art | `gplan/gp_gehoelz_rein.js` (Tabelle `WIE`), `gplan/gp_gehoelz.js`, `gbau/gb_baumform.js` | Ratscher-Chat | gilt für beide | **V55, 28.12.** Neue Pflanzen brauchen nichts weiter: `docs/features/natur-gehoelze.md` |
-| Die neuen essbaren Arten ernten | `gplan/gp_ernte_daten.js` (`WIE`, `VON`): Gurke, Paprika, Radieschen, Kohlrabi, Rote Bete, Spinat, Basilikum, Oregano, Feige, Esskastanie | Planer-Chat | gilt dann für beide | offen |
-| Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/gaerten.js` | Planer-Chat (F4) | | offen |
+| Die neuen essbaren Arten ernten | `gplan/gp_ernte_daten.js` (`WIE`, `VON`): Gurke, Paprika, Radieschen, Kohlrabi, Rote Bete, Spinat, Basilikum, Oregano, Feige, Esskastanie, Blutpflaume | Planer-Chat | gilt für beide | **V56, 28.12.** Auch in der Küche (`gplan/gp_gerichte.js`): Gurkensalat, Rote-Bete-Suppe, Blattspinat, Radieschenbrot, geröstete Esskastanien |
+| Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/zurueck.js` | Planer-Chat (F4) | | **live, 28.12.** (wer über `planer/?von=ratscher` kommt) |
 | Falkos Garten als Paket | `viz3/gaerten/ratscher.json`, geschrieben von `viz3/extra/ratscher-paket/paket.py`; was noch fest hängt: `docs/planer/ratscher-feste-orte.md` | Ratscher-Chat | | **da, 28.12.** Öffnet sich im allgemeinen Planer mit Grenze, Boden, Häusern, Bäumen, Zäunen |
 | Von Hand gebaute Häuser als Bausteine | `garden/koerper/`: das Waschhaus als erstes | Ratscher-Chat | gebaut auf demselben Weg | **angefangen, 28.12.** |
-| Schneller laden, weniger Ruckeln | `grund/tempo/`, `naht_tempo.py` | Planer-Chat | Ratscher-Chat | offen |
+| Schneller laden, weniger Ruckeln | `grund/tempo/`, Schalter `SITE.tempo` (`docs/planer/tempo.md`) | Planer-Chat | Ratscher-Chat: `tempo: true` in `viz3/site.json` | **auf `kern/planer` 6f3ef575d, 28.12.** |
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
-| Ganze Gärten nach Fragen | `entwurf/` | schon ohne Ort | Ratscher-Chat | offen |
+| Ganze Gärten nach Fragen | `entwurf/`, `grund/entwurf_ein.js`, `grund/entwuerfe/` | schon ohne Ort | Ratscher-Chat | **V56, 28.12.** Eine Vorlagenbibliothek für beide Seiten: fünfzehn Gärten in `entwurf/entwurf_vorlagen.js`, jedes Thema einmal (Falko, 28.12. 15:52). Neue Themen kommen nur dorthin, keine eigene Liste daneben. Dazu das Fenster mit den Wünschen; `gg/gg_ort.js` liest seinen Garten so, wie der Motor ihn braucht. Ohne Boden formen, bis das hängt |
 | Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |
 | Häuser mit echten Fenstern, Dächern und Gauben | `grund/bau/` | Planer-Chat | Ratscher-Chat | offen |
 | Klima, Boden und Recht jedes Landes | `grund/klima/` | Planer-Chat | später, Thüringen steckt schon drin | später |
@@ -62,6 +62,7 @@ Alles, was in `viz3/src` liegt, kommt beim nächsten Einmischen von selbst mit: 
 
 | Was | Wo | Was dafür fehlt | Stand |
 |---|---|---|---|
+| Gäste und Gartenfest | `gbau/gb_gaeste_*.js`, `gg/gg_gaeste*.js` | nichts mehr: Straße, Tor, Häuser, Nachbarn und Hang kommen als Werte (`SITE.gaeste()`), Vorgabe ist Ratscher | **fertig, 28.12.**, `docs/planer/gaeste.md` |
 | Werkstatt planen, Fertigung, Filme von Arbeitsschritten | `werk/`, `fert/`, `gg/gg_werk*`, `gg/gg_fertigung*`, `gg/gg_fs_*` | der Platz der Werkstatt als Wert statt als Zahl von Ratscher | wenn der Planer sie braucht; der Ratscher-Chat macht sie dann ortsfrei |
 | Räume einrichten | `drinnen/`, `gg/gg_einrichten.js` | Grundriss als Wert | wie oben |
 | Menschen | `npc/` | im Planer steht dafür ein Ersatz | wie oben |
