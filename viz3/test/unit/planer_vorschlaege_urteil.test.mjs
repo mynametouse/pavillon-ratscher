@@ -11,19 +11,15 @@ import {
   grundstueck,
   hol,
   ideenOrt,
+  motor,
   urteil,
 } from './planer_entwuerfe_hilfe.mjs';
-const { ENTWURF } = await hol('entwurf/entwurf.js'),
-  { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
+// (the lines of a garden → the template of the library that is known by them)
+const { ENTWURF, ENTVORLAGEN, ENTWMOTOR, entwurf, vorlage } = await motor(),
   { ENTDINGE } = await hol('entwurf/entwurf_dinge.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
   { GBLAST } = await hol('gbau/gb_last.js'),
   { GBLASTHILF } = await hol('gbau/gb_last_hilf.js');
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p));
-// the lines of a garden → the template of the library that is known by them (entwurf/entwurf_vorlagen.js)
-const VORLAGE = { klar: 'modern', ernte: 'selbstversorger', wild: 'waldgarten', fluss: 'naturgarten', achse: 'bauerngarten', kreise: 'abendgarten', diagonal: 'tafelgarten' }, // prettier-ignore
-  vorlage = form => ENTVORLAGEN.mitForm(ENTVORLAGEN.finde(VORLAGE[form]), form),
-  entwurf = (site, form, antworten = {}, o = {}) => ENTWURF.zeichne(ENTWURF.lies(site, {}), vorlage(form), antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 2, ...o }); // prettier-ignore
 function garten(site, form) {
   const D = entwurf(site, form);
   return D && ENTWMOTOR.idee(D, site);

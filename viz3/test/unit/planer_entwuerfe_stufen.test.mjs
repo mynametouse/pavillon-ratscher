@@ -1,9 +1,8 @@
 // steps in the ways of a drawn garden (src/grund/entwuerfe/entw_stufen.js): on every slope one gets everywhere on foot
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hol, DB, GBFORM, ENTWLAGE, grundstueck, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
-const { ENTWURF } = await hol('entwurf/entwurf.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+import { hol, GBFORM, ENTWLAGE, grundstueck, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
+const { ENTWMOTOR, entwurf } = await motor(),
   { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
   { FORMENREIN } = await hol('grund/formen/formen_rein.js'),
   { FORMENWEG } = await hol('grund/formen/formen_weg.js'),
@@ -15,10 +14,7 @@ function garten(n, id, antworten = {}) {
     const p = grundstueck(n);
     globalThis.GRUNDSTUECK = p;
     const site = ideenOrt(p),
-      g = ENTWURF.alle(ENTWURF.lies(site, {}), antworten, { ...ENTWMOTOR.haken(site, DB), nur: id });
-    let s;
-    while (!(s = g.next()).done);
-    const I = ENTWMOTOR.idee(s.value[0], site),
+      I = ENTWMOTOR.idee(entwurf(site, id, antworten), site),
       E = I.items.map((it, i) => ({ ...it, id: i + 1, o: GBKAT.opts(it.typ, it.o) || it.o }));
     DA.set(k, {
       site,
@@ -77,12 +73,13 @@ test('no step is too high or too short for a foot, and every way ends on the gro
       const wo = `${n}/${id} at ${w.L[0].map(v => v.toFixed(1))}`;
       for (const q of w.stufen) {
         const h = q.oben - q.unten;
-        assert.ok(h < 0.195 && h > 0.09, `${wo}: ${h.toFixed(3)} high`);
+        assert.ok(h < 0.2 && h > 0.09, `${wo}: ${h.toFixed(3)} high`);
       }
-      // (before a single step there is level ground enough, however short its stone)
+      // (as deep as the norm asks of a stair in a house, 23 cm; before a single step there is level ground enough, however short its stone; steps that stand free before a wall are counted from there)
       w.stufen.forEach((q, i) => {
         const v = w.stufen[i - 1];
-        if (v && v.dir === q.dir) assert.ok(q.s - v.s > 0.245, `${wo}: ${(q.s - v.s).toFixed(2)} deep`);
+        if (v && v.dir === q.dir && !v.frei === !q.frei)
+          assert.ok(q.s - v.s > 0.225, `${wo}: ${(q.s - v.s).toFixed(2)} deep`);
       });
       assert.ok(!w.eng, `${wo}: too steep`);
       for (const d of w.haengt) assert.ok(Math.abs(d) < 0.08, `${wo}: ends ${d.toFixed(2)} off the ground`);

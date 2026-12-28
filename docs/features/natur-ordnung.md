@@ -58,7 +58,7 @@ Falko, 17:33: „bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch au
 
 | Fach (Kachel) | darin die Gruppen (seit V26) | kommt aus |
 |---|---|---|
-| **Gärten** | Zum Wohlfühlen · Acht Stile · Deine Ideen · Ausgesucht · Zur Inspiration | Ideen |
+| **Gärten** | Vorlagen (eine Liste, seit V56) · Zur Inspiration | `entwurf/entwurf_vorlagen.js`; mit „Bestand darf sich ändern“ dieselben über den alten Generator |
 | **Ecken** | Feuer und Abend, Lesen, Kinder … (Gruppen von `szenen`) · Am Bach · Größere Anlagen | Ecken, Bach |
 | **Bauten** | Häuser · Anbauten · Sauna und Baden · Offene Bauten · Selbst bauen | Bauten, Baukasten, aus Ausstattung: Badezuber, Dusche |
 | **Wege** (Wege, Beete, Zäune) | Wege und Plätze · Beete und Wiesen · Teich und Bach · Zaun, Hecke, Mauer | Flächen, Zäune, Gelände, Bach, aus Ausstattung: Hochbeet, Frühbeet, Kompost |
@@ -128,8 +128,7 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 ## Noch offen
 
-- Die Fotos der zehn fertigen Gärten stammen aus Lauf 51239308933 (`natur_gaerten`, je `<id>_2_tag.jpg` und `<id>_3_abend.jpg`, auf 600 × 360 gebracht). Ändern sich Gärten oder Pflanzen sichtbar, neu
-  machen: `node tools/garten/gaerten_karten.mjs --fotos <Ordner mit <id>-tag.jpg und <id>-abend.jpg>` (auf GitHub fehlt Pillow, der Ordner `karten` entsteht dort nicht).
+- Die Fotos der Vorlagen macht seit V56 der Test `natur_vorlagen` (`docs/features/entwurf.md`, „Neue Fotos“).
 
 ## Für den Lead
 

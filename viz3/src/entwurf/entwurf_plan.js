@@ -965,6 +965,8 @@ export const ENTPLAN = (() => {
           s = eng(g);
         }
       }
+      g = bisKante(g, q.eigen, weichW);
+      if (!g) return { fertig: true };
       const { LW, dicht } = g;
       Lu = g.P;
       const Z = R.linie(dicht, b),
@@ -980,6 +982,45 @@ export const ENTPLAN = (() => {
       for (let k = 0; k < R.n; k++) if (tor[k] && !(art[k] && flaechen[art[k] - 1].art === 'weg')) tor[k] = 0;
       wege.push({ art: artW, L: LW, b, name, nr: f.nr });
       return f;
+    }
+    // a way begins and ends at the edge of its rooms, however coarse the raster is there → null: they touch, there is nothing between them to walk on
+    function bisKante(g, eigen, weichW) {
+      let { P, LW } = g,
+        neu = false;
+      for (const [nr, hinten] of [
+        [(eigen || [])[1], true],
+        [(eigen || [])[0], false],
+      ]) {
+        const f = nr && flaechen[nr - 1];
+        if (!f || !f.P || !['kueche', 'hof', 'spiel', 'platz'].includes(f.art)) continue;
+        const G = GBFORM.kurve(f.P, true, 0.3),
+          A = hinten ? LW.map((p, i) => [p, P[i]]).reverse() : LW.map((p, i) => [p, P[i]]),
+          rein = p => GBFORM.abstand(G, p[0], p[1]);
+        if (rein(A[0][0]) < 0.06) continue;
+        const i = A.findIndex(a => rein(a[0]) <= 0);
+        if (i < 0) return null;
+        const [innen, aussen] = [A[i - 1][0], A[i][0]];
+        let [a, b] = [0, 1];
+        for (let n = 0; n < 9; n++) {
+          const t = (a + b) / 2;
+          if (rein([innen[0] + (aussen[0] - innen[0]) * t, innen[1] + (aussen[1] - innen[1]) * t]) > 0) a = t;
+          else b = t;
+        }
+        const k = [innen[0] + (aussen[0] - innen[0]) * b, innen[1] + (aussen[1] - innen[1]) * b],
+          B = [
+            [
+              [...k, ...innen.slice(2)],
+              [...R.lok(k[0], k[1]), ...A[i - 1][1].slice(2)],
+            ],
+            ...A.slice(i),
+          ];
+        if (B.length < 3 && weit(k, B[B.length - 1][0]) < 0.25) return null;
+        if (hinten) B.reverse();
+        LW = B.map(q => q[0]);
+        P = B.map(q => q[1]);
+        neu = true;
+      }
+      return neu ? { P, LW, dicht: weichW ? GBFORM.kurve(LW, false, 0.3) : LW } : g;
     }
     // does a way of this width lie on the plot, beside the houses and past the trunks?
     function passtHin(dicht, b) {
@@ -1202,10 +1243,12 @@ export const ENTPLAN = (() => {
           }
           // (a strip of a room it only passes: the piece of way beside it moves over)
           // (with room for the wall between them, where there is any)
-          for (const luft of s ? [MAUER, 0] : []) {
+          let g = schaden(e, breit, eigen, true);
+          for (const luft of g ? [MAUER, 0] : []) {
             const h = abruecken(e, breit + 2 * luft, eigen, !i0 && !!q.vor),
-              x = h ? schaden(h, breit, eigen) : s;
-            if (x < s) [e, s] = [h, x];
+              x = h ? schaden(h, breit, eigen) : s,
+              y = h ? schaden(h, breit, eigen, true) : g;
+            if (x < s || (x === s && y < g)) [e, s, g] = [h, x, y];
           }
           f = legWeg(artW, e, breit, name, { ...q, eigen, roh: !i && q.vor ? [q.vor, ...S] : S });
         }
@@ -1235,23 +1278,26 @@ export const ENTPLAN = (() => {
         .filter(g => g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr))
         .map(g => g.P);
       let da = false;
-      const S = e.slice(1).map((c, i) => {
-        const a = e[i],
-          l = weit(a, c) || 1e-9,
-          n = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l],
-          tief = (P, s, v = 0) => {
-            const p = R.welt(a[0] + ((c[0] - a[0]) * s) / l + n[0] * v, a[1] + ((c[1] - a[1]) * s) / l + n[1] * v);
-            return GBFORM.abstand(P, p[0], p[1]);
-          };
-        let m = 0;
-        for (let s = 0; s <= l; s += 0.15)
-          for (const P of G) {
-            const d = tief(P, s) + b / 2 - 0.02;
-            if (d > Math.abs(m) + 0.02 && d < 0.8) m = tief(P, s, 0.05) > tief(P, s, -0.05) ? -d : d;
-          }
-        if (m) da = true;
-        return { a: [a[0] + n[0] * m, a[1] + n[1] * m], c: [c[0] + n[0] * m, c[1] + n[1] * m] };
-      });
+      const Z = kantig(eigen[1]),
+        S = e.slice(1).map((c, i) => {
+          const a = e[i],
+            // (beside the room it leads to, too, until it turns in)
+            H = Z && i < e.length - 2 ? [...G, Z] : G,
+            l = weit(a, c) || 1e-9,
+            n = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l],
+            tief = (P, s, v = 0) => {
+              const p = R.welt(a[0] + ((c[0] - a[0]) * s) / l + n[0] * v, a[1] + ((c[1] - a[1]) * s) / l + n[1] * v);
+              return GBFORM.abstand(P, p[0], p[1]);
+            };
+          let m = 0;
+          for (let s = 0; s <= l; s += 0.15)
+            for (const P of H) {
+              const d = tief(P, s) + b / 2 - 0.02;
+              if (d > Math.abs(m) + 0.02 && d < 0.8) m = tief(P, s, 0.05) > tief(P, s, -0.05) ? -d : d;
+            }
+          if (m) da = true;
+          return { a: [a[0] + n[0] * m, a[1] + n[1] * m], c: [c[0] + n[0] * m, c[1] + n[1] * m] };
+        });
       if (!da) return null;
       return e.map((p, i) => {
         if (!i) return anfang ? p : S[0].a;
@@ -1266,11 +1312,17 @@ export const ENTPLAN = (() => {
         return [A.a[0] + ux * t, A.a[1] + uy * t];
       });
     }
+    // the outline of a room with straight edges one does not walk over
+    function kantig(nr) {
+      const f = nr && flaechen[nr - 1];
+      return f && f.P && f.P.length < 9 && VOLL.includes(f.art) ? f.P : null;
+    }
     // how many hand's breadths of a line run through something (its ends may touch a door, a gate, a wall)
     // eigen: the rooms it comes from and goes to; beside all others it keeps its width
-    function schaden(e, b, eigen = []) {
+    function schaden(e, b, eigen = [], streng = false) {
       let n = 0;
       const lang = GBFORM.laenge(e),
+        ziel = streng && kantig(eigen[1]),
         haus = L.site.buildings.map(q => q.foot);
       for (let i = 1, s0 = 0; i < e.length; i++) {
         const l = weit(e[i - 1], e[i]);
@@ -1286,6 +1338,8 @@ export const ENTPLAN = (() => {
           // (to the centimetre, where a room with straight edges lies beside it)
           const nah = Math.max(-9, ...flaechen.map(g => (g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr) ? GBFORM.abstand(g.P, p[0], p[1]) : -9))) + b / 2; // prettier-ignore
           n += nah > 0.04 ? 1 : nah > 0.04 - MAUER ? 0.2 : 0;
+          // (streng: it comes straight into the room it leads to, not along its edge)
+          if (ziel && lang - s0 - s > 1 && GBFORM.abstand(ziel, p[0], p[1]) + b / 2 > 0.1 - MAUER / 2) n += 0.5;
           if (s0 + s < 0.9 || lang - s0 - s < 0.9) continue;
           const k = R.zelle(m[0], m[1]);
           if (k < 0 || !L.innen[k] || L.wasser[k] || (zu(k) && !L.hart[k]) || haus.some(P => GBFORM.abstand(P, p[0], p[1]) > 0.02 - b / 2)) n++; // prettier-ignore

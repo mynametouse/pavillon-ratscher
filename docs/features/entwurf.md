@@ -1,6 +1,6 @@
 # Ganze Gärten für jedes Grundstück (`viz3/src/entwurf/`)
 
-Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 28.12.2026, 0:41 und 0:51 Uhr). Seit V56 läuft der Motor auch in Falkos eigenem Garten: Beide Seiten laden dieselben Module (`viz3/src/modules.txt`: `gg/gg_ort.js`, `grund/entwurf_ein.js`), es gibt keine Naht mehr dafür.
+Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 28.12.2026, 0:41 und 0:51 Uhr). Seit V56 läuft der Motor auch in Falkos eigenem Garten: Beide Seiten laden dieselben Module (`viz3/src/modules.txt`: `gg/gg_ort.js`, `grund/entwurf_ein.js`) und dieselbe Liste von Vorlagen, es gibt keine Naht mehr dafür.
 
 - **Wie man entwirft:** der Skill `.claude/skills/gartenentwurf/SKILL.md`. Claude Code lädt ihn in diesem Repo von selbst.
 - **Aufruf, Optionen, Aufbau, was fehlt:** `.claude/skills/gartenentwurf/referenz/motor.md`.
@@ -10,22 +10,54 @@ Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 
 
 Warum neu und nicht am alten Generator (`gbau/gb_ideen.js`) weiter: Der setzt einzelne Dinge an gute Stellen und teilt das Grundstück nie auf. Gemessen am 28.12.2026 an sechs Beispiel-Grundstücken des Planers waren 38 bis 63 Prozent der freien Fläche gestaltet. Der neue teilt immer alles auf. Die Ecken (`gb_szenen*.js`), Beläge, Hecken, Beete und Hütten des Programms bleiben die alten.
 
-## In Falkos eigenem Garten (V56)
+## Eine Vorlagenbibliothek für alle (V56)
 
-Im Regal „Gärten“ steht zuerst die Gruppe „Für dein Grundstück gezeichnet“: sechs Gärten um das herum, was dort steht. Bungalow, Gewächshaus, Waschhaus, Holzhaus, Garage und Werkstatt bleiben, ebenso jeder Baum, die Hecke, der Bach und die Wege von heute. „Wünsche angeben“ öffnet das Fenster des Planers mit seinen Fragen, dem Plan zum Anklicken und den Ecken.
+Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene Arten von Vorlagen gibt … Ich hätte gerne eine Vorlagenbibliothek … und es sollten keine doppelt erstellt werden.“
+
+`viz3/src/entwurf/entwurf_vorlagen.js` (ENTVORLAGEN) ist **die** Liste der ganzen Gärten, für Falkos Garten und für jedes andere Grundstück. Vorher gab es drei: elf „Zum Wohlfühlen“ (`gbau/gb_ideen_gaerten.js`), acht Stile (`gbau/gb_ideen_daten.js` GESTALT) und die Ideen des Motors. Jetzt steht jedes Thema genau einmal da. Die sieben Ideen in `entwurf_konzept.js` sind keine Auswahl mehr, sie sagen nur noch, wie die Linien laufen; eine Vorlage nennt die Linien, die ihr stehen, und das Grundstück entscheidet.
+
+| Vorlage | Darin aufgegangen | Worum es geht |
+|---|---|---|
+| Waldgarten | Waldrandgarten, „Waldrand und Wiese“ | Lichtung, Inseln mit Äpfeln, Beeren, Nüssen und Pilzen |
+| Naturgarten | Bienenwiese, Stil Naturgarten, „Naturnah“ | Teich, Blumenwiese, Bienenplatz, Wildhecke |
+| Familiengarten | | Spielwiese, Schaukel, Feuer, Naschbeeren |
+| Abendgarten | Sternengarten | Laternen, Feuer, weiße Blüten, Liegen unter den Sternen |
+| Selbstversorger | Stil Selbstversorger, „Ernte zuerst“ | Gemüse, Obst, Gewächshaus, Kompost |
+| Bauerngarten | Stil Bauerngarten, „Achse und Rahmen“ | gerader Weg, Gemüse, Stauden, Obstbäume |
+| Rosengarten | Duftgarten | Tor aus Rosen, Lavendel, Kräuterspirale |
+| Wassergarten (mit Bach am Grundstück: Bachgarten) | Bachgarten | Teich mit Steg, Plätze am Wasser |
+| Tafelgarten | | lange Tafel, Grill, Lichter, Schnittblumen |
+| Hängemattengarten | | Hängematte zwischen Bäumen, hohes Gras, wenig Arbeit |
+| Modern | Stil Modern, „Klare Linien“, „Über Eck“ | Rasen, Gräser, gerade Kanten |
+| Landhausgarten | Stil Landhaus, „Runde Räume“ | großer Rasen, Staudenbeete, Rosenbogen |
+| Mediterran | Stil Mediterran | Kies, Lavendel, warme Mauer, Boule |
+| Japanisch | Stil Japanisch | Wasser, Kies, Ahorn, Stille |
+| Skandinavisch | Stil Skandinavisch | Holzdeck, Sauna, Birken, Feuer |
+
+**Eine Vorlage dazu:** ein Eintrag in `LISTE` (`formen`, `ecken`, `mitte`, `belag`, `pflanz`, `programm`, `licht`), ihre Texte in `englisch.json`, dann `natur_vorlagen:<id>` laufen lassen: Das Bild wird ihr Foto. Kein Thema zweimal; was fast gleich wäre, wird ein Wort in `such`.
+
+**So kommt eine Vorlage auf ein Grundstück:** `ENTVORLAGEN.fuer(L, antworten)` sortiert die Liste für diesen Ort. `ENTWURF.zeichne` sucht zuerst der wichtigsten Ecke ihren Platz, teilt dann das ganze Grundstück auf, pflanzt, und sieht mit den Beratern der Seite nach (`ENTWMOTOR.haken`). Ist der Garten für die wichtigste Ecke zu klein, kommt das, was sie gebracht hätte, in klein.
+
+### In Falkos eigenem Garten
+
+Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garage und Werkstatt bleiben, ebenso jeder Baum, die Hecke, der Bach, die Wege, der Tisch, das kleine Gewächshaus und der Feuerplatz von heute.
 
 | Datei | Aufgabe |
 |---|---|
-| `gg/gg_ort.js` GGORT | rein: `GGIDEEN.site0()` (Falkos Zeichnung) → das Grundstück, wie der Motor es liest (Norden oben, Belag und Wege von heute, Höhen, Türen der Reihe nach), und eine Idee wieder zurück in die Zeichnung |
+| `gg/gg_ort.js` GGORT | rein: `GGIDEEN.site0()` (Falkos Zeichnung) → das Grundstück, wie der Motor es liest (Norden oben, Belag und Wege von heute, Höhen, Türen der Reihe nach), und eine Idee wieder zurück in die Zeichnung. `feld: true`: Nachbarn sind Weide und Acker, dort gilt der doppelte Abstand. `ETWA`: Preis und Stunden jeder Vorlage, wie der Browser-Test sie gemessen hat |
 | `gg/gg_ideen.js` `ort()`, `heim()` | der Weg hin und her; auf der Seite des Planers ist beides nichts, dort ist das Grundstück schon so gebaut |
 | `gg/gg_ideen.js` `site0()` | wird neu gelesen, sobald etwas von heute von Hand berichtigt wurde: Häuser, Grenze, Zäune, Bäume, Sträucher, kleine Dinge. Ein Baum, der „fehlt“, ist keiner mehr |
+| `gg/gg_ideen.js` „Bestand darf sich ändern“ | dieselben Vorlagen mit dem alten Generator, der Häuser versetzen, anbauen und streichen kann (`alt` in der Liste); „Noch eine Fassung“ zeichnet eine andere |
 | `grund/entwurf_ein.js` ENTEIN | Regal und Fenster, für beide Seiten |
+| `gg/gg_fertig.js` GGFERTIG | der Garten, der liegt: zwei Plätze zum Hinschauen, Abendlicht, „Ausruhen“ |
+| `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`), nichts von heute davor |
 | `grund/klima/standort.js` `hier()` | Klima und Boden für eine Seite ohne Paket |
 
-- **Zeit:** rund sieben Sekunden für alle sechs, neben der Seite gerechnet (`dist/lazy/entwurf.js`); Falko kann solange weitermachen.
-- **Preise:** 31.400 bis 41.100 €, aus derselben Einkaufsliste wie alles andere (Stand 28.12.2026, Richtwerte).
+- **Karten:** Foto bei Tag und am Abend (`viz3/extra/natur-v56/dist/gaerten/v-<id>-tag.jpg`, `-abend.jpg`), Preis, Stunden je Woche. Gezeichnet wird erst, wenn die Maus auf einer Karte ruht oder klickt (rund 3 s). Mit Wünschen und auf anderen Grundstücken steht statt des Fotos der gezeichnete Plan.
+- **Neue Fotos,** wenn sich Pflanzen, Häuser oder der Motor sichtbar ändern: `natur_vorlagen:alle` (hier 28 Minuten, auf GitHub in vier Teilen), Bilder aus `out/natur_vorlagen/karten/`, Zahlen aus `etwa.json` in `GGORT.ETWA`.
 - **Noch nicht:** Boden formen und Stufen. Kennt der Katalog der Seite `boden-eben` nicht, zeichnet der Motor keine ebenen Plätze und keine Treppen; sobald `grund/formen/` in der Basis hängt, kommt es von selbst.
-- **Tests:** `viz3/test/unit/natur_entwurf.test.mjs` (Falkos Grundstück als Datei: `fixtures/garten_site0_echt.json`), `viz3/test/natur_entwurf.py` (`regal`, `richtig`, `fenster`).
+- **Der Preis** auf der Karte und in der Leiste zählt Dinge und Beete, nicht die einzelnen Bäume und Sträucher (rund 5 % mehr).
+- **Tests:** `viz3/test/unit/natur_vorlagen.test.mjs`, `natur_entwurf.test.mjs` (Falkos Grundstück als Datei: `fixtures/garten_site0_echt.json`), `planer_vorschlaege_urteil.test.mjs` (dieselben Vorlagen auf den Beispiel-Grundstücken), im Browser `natur_vorlagen`, `natur_entwurf`.
 
 ## Geprüft am 28.12.2026
 

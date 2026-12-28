@@ -12,7 +12,9 @@ const LINIE = ['mauer', 'hecke', 'zaun'],
   mit = (p, f) => ({ ...p, bestand: p.bestand.map(d => f(d)).filter(Boolean) }),
   // … and once from border to border, without the way of today that leads past it
   zu = art =>
-    mit(steil, d =>
+    mit(
+      steil,
+      d =>
       d.id === 'weg1' ? null : d.id === 'mauer1' ? { ...d, typ: art, breite: 0.4, linie: [[-20, 2.2], [0, 1.6], [20, 2]] } : d // prettier-ignore
     ),
   gaerten = p => {
@@ -85,7 +87,10 @@ test('where one stands from border to border, the ways go straight through at on
         );
       }
       assert.ok(D.durch.length < 3, `${wo}: ${D.durch.length} openings`);
-      assert.ok(D.text.warum.some(w => w.was === 'Durchgang'), `${wo}: does not say it`);
+      assert.ok(
+        D.text.warum.some(w => w.was === 'Durchgang'),
+        `${wo}: does not say it`
+      );
     }
   }
 });

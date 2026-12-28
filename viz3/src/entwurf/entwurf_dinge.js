@@ -219,7 +219,8 @@ export const ENTDINGE = (() => {
   function lichter(D, items, moebel) {
     const K = D.K.licht;
     if (!K) return;
-    const art = K.art || 'laterne-haken',
+    // (a row of lights stands on level ground, beside a way that climbs one lantern after the other)
+    const art = (D.L.typ.hang < 0.05 && K.art) || 'laterne-haken',
       [w, d, h] = LICHT[art],
       site = D.L.site,
       weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
@@ -541,9 +542,15 @@ export const ENTDINGE = (() => {
         return [e.x + r * Math.sin(g), e.y + r * Math.cos(g)];
       }),
       W = [q.p, ...bogen.reverse(), ...aussen.slice(n ? 1 : 0)],
-      // (on a slope every place has its own height: a way along the edge of another one would cut steps into it)
-      stufen = D.L.typ.hang > 0.05 ? D.flaechen.filter(f => /^(platz|terrasse|hof|kueche|spiel|stell)$/.test(f.art) && f.P && f.id !== 'ecke-' + e.id) : [], // prettier-ignore
-      sauber = !n || !stufen.some(f => GBFORM.kurve(W, false, 0.25).some(p => GBFORM.abstand(f.P, p[0], p[1]) > -breit / 2 - 0.35)); // prettier-ignore
+      // (on a slope every place has its own height: a way along the edge of another one would cut steps into it, and one round its own would climb up and down again)
+      steil = D.L.typ.hang > 0.05,
+      stufen = steil ? D.flaechen.filter(f => /^(platz|terrasse|hof|kueche|spiel|stell)$/.test(f.art) && f.P && f.id !== 'ecke-' + e.id) : [], // prettier-ignore
+      hoch = W.map(p => p[0] * Math.sin((D.L.typ.bergab * Math.PI) / 180) + p[1] * Math.cos((D.L.typ.bergab * Math.PI) / 180)), // prettier-ignore
+      sauber =
+        !n ||
+        !steil ||
+        ((Math.max(...hoch) - Math.min(...hoch)) * D.L.typ.hang < 0.4 &&
+          !stufen.some(f => GBFORM.kurve(W, false, 0.25).some(p => GBFORM.abstand(f.P, p[0], p[1]) > -breit / 2 - 0.35))); // prettier-ignore
     return sauber && W.slice(1).every((p, i) => i >= n || frei(W[i], p)) ? [...ohne, neuerWeg(fest ? stein : L[w], W, breit)] : ohne; // prettier-ignore
   }
   // where a way of the garden meets the round place of a corner → { p: at the way's edge, az: heading from there to its middle }

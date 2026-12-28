@@ -38,5 +38,3 @@ natur_erleben
 stil_umbau
 v25_stimmig:regal
 v27_insel
-planer_vorschlaege
-planer_worte

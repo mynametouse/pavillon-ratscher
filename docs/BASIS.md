@@ -50,7 +50,7 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Von Hand gebaute Häuser als Bausteine | `garden/koerper/`: das Waschhaus als erstes | Ratscher-Chat | gebaut auf demselben Weg | **angefangen, 28.12.** |
 | Schneller laden, weniger Ruckeln | `grund/tempo/`, `naht_tempo.py` | Planer-Chat | Ratscher-Chat | offen |
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
-| Ganze Gärten nach Fragen | `entwurf/`, `grund/entwurf_ein.js`, `grund/entwuerfe/` | schon ohne Ort | Ratscher-Chat | **V56, 28.12.** Sechs Gärten für sein Grundstück im Regal „Gärten“, dazu das Fenster mit den Wünschen; `gg/gg_ort.js` liest seinen Garten so, wie der Motor ihn braucht. Ohne Boden formen, bis das hängt |
+| Ganze Gärten nach Fragen | `entwurf/`, `grund/entwurf_ein.js`, `grund/entwuerfe/` | schon ohne Ort | Ratscher-Chat | **V56, 28.12.** Eine Vorlagenbibliothek für beide Seiten: fünfzehn Gärten in `entwurf/entwurf_vorlagen.js`, jedes Thema einmal (Falko, 28.12. 15:52). Neue Themen kommen nur dorthin, keine eigene Liste daneben. Dazu das Fenster mit den Wünschen; `gg/gg_ort.js` liest seinen Garten so, wie der Motor ihn braucht. Ohne Boden formen, bis das hängt |
 | Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |
 | Häuser mit echten Fenstern, Dächern und Gauben | `grund/bau/` | Planer-Chat | Ratscher-Chat | offen |
 | Klima, Boden und Recht jedes Landes | `grund/klima/` | Planer-Chat | später, Thüringen steckt schon drin | später |
