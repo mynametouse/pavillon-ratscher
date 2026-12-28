@@ -1,10 +1,11 @@
 // ===================== entwurf 8: what one asks before drawing (ENTFRAGEN, pure) =====================
 // Falko, 28.12.2026, 0:51: „Außerdem sollte es die Möglichkeit haben, Fragen zu beantworten und Zusatzinfos zu geben, die dem Planer helfen, auf Bedarfe und Anforderungen und Gegebenheiten noch besser
 // einzugehen.“ Nothing has to be answered: every question has an answer the plot itself suggests. Each answer changes the programme, and one sees at once what it does.
-//   ENTFRAGEN.FRAGEN              [{ id, frage, warum, viele, opt: [{ id, name, wirkt(W, L) }], vorschlag(L) → id | [ids] }]
+//   ENTFRAGEN.FRAGEN              [{ id, frage, warum, viele, alt, opt: [{ id, name, wirkt(W, L) }], vorschlag(L) → id | [ids] }]     alt: no longer asked, but what was answered still holds
 //   ENTFRAGEN.ZEIGEN              what one can point at on the plan: [{ id, name, satz }] → info of ENTLAGE.lies { kueche, eingang, blick, einblick, laut, nass, frei }
 //   ENTFRAGEN.programm(L, K, antworten)   → W, the programme a design is drawn with; W.fest: what somebody asked for himself
 //   ENTFRAGEN.naechste(L, antworten)      the question that changes most now, or null
+import { ENTWUNSCH } from './entwurf_wuensche.js';
 export const ENTFRAGEN = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const FRAGEN = [
@@ -23,7 +24,16 @@ export const ENTFRAGEN = (() => {
       vorschlag: () => [],
     },
     {
+      id: 'wuensche',
+      frage: 'Was möchtest du hier machen?',
+      warum: 'Was du anklickst, bekommt den besten Platz. Der Plan daneben wächst mit.',
+      viele: true,
+      opt: ENTWUNSCH.LISTE.map(w => ({ id: w.id, name: w.name, wirkt: (W, L) => ENTWUNSCH.wirkt(w.id, W, L) })), // (entwurf_wuensche.js)
+      vorschlag: () => [],
+    },
+    {
       id: 'wofuer',
+      alt: true,
       frage: 'Was soll er können?',
       warum: 'Was angekreuzt ist, bekommt den besten Platz. Alles andere kommt nur, wenn es passt.',
       viele: true,
@@ -39,6 +49,7 @@ export const ENTFRAGEN = (() => {
     },
     {
       id: 'haus',
+      alt: true,
       frage: 'Soll ein Häuschen dazu?',
       warum: 'Es bekommt einen Platz am Rand, mit dem Rücken zur Grenze und dem Blick in den Garten.',
       opt: [
@@ -157,6 +168,6 @@ export const ENTFRAGEN = (() => {
     if (!W.fest.gemuese && W.gemuese) W.gemuese *= [0.45, 1, 1.35][clamp(W.pflege || 2, 1, 3) - 1];
     return W;
   }
-  const naechste = (L, antworten = {}) => FRAGEN.find(f => antworten[f.id] === undefined) || null;
+  const naechste = (L, antworten = {}) => FRAGEN.find(f => !f.alt && antworten[f.id] === undefined) || null;
   return { FRAGEN, ZEIGEN, programm, naechste };
 })();

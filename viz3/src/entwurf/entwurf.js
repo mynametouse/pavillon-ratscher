@@ -21,6 +21,7 @@ import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTHALT } from './entwurf_halt.js';
+import { ENTWUNSCH } from './entwurf_wuensche.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
@@ -38,6 +39,7 @@ export const ENTWURF = (() => {
       let p = 0;
       for (const [f, N] of Object.entries(NEIGUNG))
         for (const id of [].concat(antworten[f] || [])) p += (N[id] && N[id][a.K.id]) || 0;
+      p += ENTWUNSCH.neigung(antworten.wuensche, a.K.id);
       if ([].concat(antworten.wer || []).includes('kinder') && a.K.form === 'achse') p -= 0.15;
       a.wert = Math.max(0, Math.min(1, a.wert + p));
     }
@@ -68,20 +70,39 @@ export const ENTWURF = (() => {
     // (a garden somebody has changed: entwurf_halt.js)
     const plan = o.variante && o.variante.plan;
     if (plan) ENTHALT.programm(W, plan);
-    if (plan && plan.mitteArt) K = { ...K, mitte: { max: 280, anteil: 0.3, ...K.mitte, art: plan.mitteArt, name: { rasen: 'Rasen', wiese: 'Blumenwiese' }[plan.mitteArt] } }; // prettier-ignore
-    // the corners the template brings, as many as the garden has room for – or those somebody has chosen
-    const eigen = plan ? ENTHALT.ecken(plan) : o.ecken || ENTECKEN.vonVorlage(K, L, W);
+    // (what lies open in the middle: as somebody wants it, else as the idea has it)
+    const offenArt = (plan && plan.mitteArt) || (!plan && K.mitte && W.mitteArt !== K.mitte.art && W.mitteArt);
+    if (offenArt) K = { ...K, mitte: { max: 280, anteil: 0.3, ...K.mitte, art: offenArt, name: { rasen: 'Rasen', wiese: 'Blumenwiese' }[offenArt] } }; // prettier-ignore
+    // the corners somebody has wished for, then those the template brings, as many as the garden has room for – or those somebody has chosen
+    const gewollt = (W.eckenWunsch || []).filter((e, i, S) => ENTECKEN.finde(e.id) && S.findIndex(q => q.id === e.id) === i && !(ENTECKEN.finde(e.id).wasser && W.kinder)), // prettier-ignore
+      vorlage = ENTECKEN.vonVorlage(K, L, W),
+      eigen = plan
+        ? ENTHALT.ecken(plan)
+        : o.ecken ||
+          (!gewollt.length
+            ? vorlage
+            : [
+                ...gewollt.map(e => ({ id: e.id, will: true, haupt: vorlage.some(v => v.haupt && v.id === e.id) })),
+                ...vorlage.filter((v, i) => (!i || i + gewollt.length < 1 + L.typ.garten / 220) && !gewollt.some(e => e.id === v.id)), // prettier-ignore
+              ]);
     W.ecken = eigen
       .map(e => {
         const E = ENTECKEN.fuer(e.id, e.m, e.g);
-        return E && { ...E, haupt: !!e.haupt };
+        return E && { ...E, haupt: !!e.haupt, will: !!e.will };
       })
       .filter(Boolean)
-      .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
+      .map(e => {
+        // (whoever has wished for a place under a tree or at a wall gets it without one, too: a tree is planted beside it, entwurf_pflanzung.js)
+        const E = ENTECKEN.finde(e.id),
+          ohne = e.will && /^(baum|wand)$/.test(E.sucht) ? { ...E, sucht: 'halb' } : null;
+        return { ...e, wert: (k, m) => ENTECKEN.wert(E, L, k, m) || (ohne ? 0.7 * ENTECKEN.wert(ohne, L, k, m) : 0) };
+      });
     // (a garden too small for the corner the template is about has what that would bring, as small as it goes)
     const kern = !o.ecken && !plan && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
     if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
+    // (a drawing where a wished corner stands whole is a little better than one that has only what it is about)
+    const gut = D => D.guete.punkte - 2 * D.flaechen.filter(f => f.ecke && f.g < 0).length;
     const probiere = function* (v, i) {
       let D;
       try {
@@ -92,7 +113,7 @@ export const ENTWURF = (() => {
         if (o.streng) throw e;
         return;
       }
-      if (!best || D.guete.punkte > best.guete.punkte) best = D;
+      if (!best || gut(D) > gut(best)) best = D;
     };
     for (let i = 0; i < n; i++) {
       // („another version“: the same idea, beginning with another drawing)

@@ -469,6 +469,17 @@ export const ENTPFLANZ = (() => {
         }, { auf: ['rest', 'wiese', 'beet', 'obst', 'hain', 'rasen'] }); // prettier-ignore
       if (m) setzeB(m, w, 'schutz', 'Steht genau zwischen der Terrasse und dem Fenster, aus dem jemand hereinsieht.');
     }
+    // a place to read under a tree, and none stands there yet: one on its afternoon side
+    for (const f of flaechen.filter(
+      q => q.ecke === 'leseecke' && !q.zone && !baeume.some(b => b.r > 1.2 && weit(b.m, q.m) < q.r + b.r)
+    )) {
+      const w = baum(B0.haus, saat + 3),
+        m = suche(w, p => {
+          const d = weit(p, f.m);
+          return d > f.r + 3 ? 0 : glocke(d, f.r + 0.6, 1.1) * (0.6 + (0.4 * ((p[0] - f.m[0]) * su[0] + (p[1] - f.m[1]) * su[1])) / (d || 1)); // prettier-ignore
+        }, { auf: ['rest', 'wiese', 'beet', 'obst', 'hain', 'rasen'] }); // prettier-ignore
+      if (m) setzeB(m, w, 'lese', 'Nachmittags liegt die Leseecke in seinem Schatten.');
+    }
     // the orchard in rows, the grove without
     for (const f of flaechen.filter(q => !q.zone && (q.art === 'obst' || q.art === 'hain'))) {
       const X = maske(k => art[k] === f.nr),

@@ -20,7 +20,7 @@ export const ENTHALT = (() => {
   const r2 = v => Math.round(v * 100) / 100,
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     HAUS = 255,
-    WUNSCH = ['gemuese', 'spiel', 'wasser', 'feuer', 'haus', 'schuppen', 'fest', 'muss'],
+    WUNSCH = ['gemuese', 'spiel', 'wasser', 'feuer', 'haus', 'schuppen', 'fest', 'muss', 'bereiche', 'eckenWunsch', 'zuViel'],
     // the rooms of the house garden that have a place of their own; all else (ways, beds, front garden) follows from them
     RAUM = /^(mitte|stufe\d|ziel|kueche|hof|spiel|wasser|feuer|haeuschen|ecke-.+)$/,
     MIT = ['ecke', 'baum', 'sucht', 'g', 'quer', 'bank', 'feuerschale', 'schuppen', 'haus', 'eben', 'hub', 'hoehe', 'kreise', 'klein']; // prettier-ignore

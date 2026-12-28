@@ -437,7 +437,7 @@ export const ENTPLAN = (() => {
           bleibt && bleibt.m2
             ? clamp(bleibt.m2 * (bleibt.mal || 1), 9, 0.75 * m2G)
             : clamp(
-                m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1) * (W.pflege < 2 && K.mitte.art !== 'wiese' ? 0.62 : 1) * (teilung ? 1.25 : 1), // prettier-ignore
+                m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1) * (W.mitteMal || 1) * (W.pflege < 2 && K.mitte.art !== 'wiese' ? 0.62 : 1) * (teilung ? 1.25 : 1), // prettier-ignore
                 12,
                 (K.mitte.max || 280) * (teilung ? 1.4 : 1)
               ),
@@ -1256,7 +1256,8 @@ export const ENTPLAN = (() => {
       const halt = HALT && HALT.da('ecke-' + e.id),
         alt = halt && halt.P && wieder('ecke-' + e.id);
       if (halt && halt.P && !alt) return null;
-      if (alt) return eckeNimm(e, { m: alt.q.m, r: alt.q.r }, alt.klein < 0.95 ? 0 : (halt.g ?? 1));
+      if (alt)
+        return eckeNimm(e, { m: alt.q.m, r: alt.q.r }, alt.klein < 0.95 ? Math.min(0, halt.g ?? 0) : (halt.g ?? 1));
       // (between it and a house there is room for a way – unless it is the wall it looks for)
       // (on a slope each place lies on a step of its own: between two of them there is room for the wall, and for what stands at the edge)
       const dE = L.relief && R.weite(maske(k => art[k] && ['terrasse', 'kueche', 'hof', 'spiel', 'platz', 'rasen'].includes(flaechen[art[k] - 1].art))), // prettier-ignore
@@ -1264,17 +1265,24 @@ export const ENTPLAN = (() => {
         d = ENTHANG.engt(L, R.weite(maske(k => !E[k])), 1.9),
         // (crowns that grow over its edge: not over the vegetables)
         luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
-        q = ENTFORM.kreis(L, d, {
-          // (as small as this what stands at its rim reaches over it, and on a slope the next place lies a step higher there)
-          r: [e.r[0] * (dE ? 0.96 : 0.74), e.r[e.g ?? 1]],
-          wert: c =>
+        suche = (von, bis, rand) =>
+          ENTFORM.kreis(L, d, {
+            r: [von, bis],
+            wert: c =>
             // (two of them side by side are one crowd: each has its own part of the garden)
-            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : stiege(c) * luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
-        });
+            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < rand + 0.25 ? 0 : stiege(c) * luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
+          }),
+        // (as small as this what stands at its rim reaches over it, and on a slope the next place lies a step higher there)
+        least = e.r[0] * (dE ? 0.96 : 0.74),
+        q = e.g < 0 ? null : suche(least, e.r[e.g ?? 1], e.r[0]),
+        // (somebody has asked for it, and there is no room for all of it: what it is about)
+        k =
+          !q && e.kern && (e.will || HALT) && suche(e.kern[2] + 0.1, Math.min(e.kern[2] + 0.4, least), e.kern[2] + 0.4);
+      if (k) return eckeNimm(e, k, -1);
       return q && eckeNimm(e, q, q.r > e.r[1] * 0.9 && (e.m || feld(L.dG, q.m[0], q.m[1]) >= e.r[1] + 0.25) ? 1 : 0);
     }
     function eckeNimm(e, q, g) {
-      const f = { id: 'ecke-' + e.id, ecke: e.id, baum: e.baum, sucht: e.sucht, art: e.insel ? 'beet' : 'platz', name: e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
+      const f = { id: 'ecke-' + e.id, ecke: e.id, baum: e.baum, sucht: e.sucht, art: e.insel ? 'beet' : 'platz', name: (g < 0 && e.kern[3]) || e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
         P = inWelt(ENTFORM.rund(q.m, q.r, 14));
       nimm(f, R.maske(P), P);
       eckenDa.push(f);
@@ -2064,6 +2072,16 @@ export const ENTPLAN = (() => {
         haupt = ecken.find(e => e.haupt);
       // (where somebody has put a corner it stands, and all else goes round it)
       for (const e of ecken) if (e.m && !e.haupt) eckeDazu(e);
+      // … and one somebody has wished for comes right after the rooms he has asked for; in a small garden it is the second place, not a third one
+      const will = ecken.filter(e => e.will && !e.m && !e.haupt);
+      if (will.length) {
+        yield* setzeRaeume(zuerst.filter(id => id !== 'ziel' && !will.some(e => BRINGT[e.id] === id)));
+        for (const e of will) {
+          const f = eckeDazu(e);
+          if (f && e.sitz && !raum.ziel && t.garten < 700) raum.ziel = f;
+          yield;
+        }
+      }
       // what the template is about comes right after what somebody asked for; where one sits there, it is the second place of the garden
       if (haupt) {
         yield* setzeRaeume(zuerst.length > 1 ? zuerst.filter(id => id !== 'ziel' && id !== BRINGT[haupt.id]) : []);

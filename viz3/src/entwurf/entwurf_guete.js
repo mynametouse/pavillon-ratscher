@@ -4,6 +4,7 @@
 //     D: a design, planted or not (ENTPLAN.entwirf, ENTPFLANZ.pflanze)
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTBEREICH } from './entwurf_bereiche.js';
+import { ENTECKEN } from './entwurf_ecken.js';
 import { GPJDAT } from '../gplan/gp_jahre_daten.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTGUETE = (() => {
@@ -33,6 +34,12 @@ export const ENTGUETE = (() => {
     feuer: 'Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.',
   };
   const WUNSCH = { gemuese: 'Gemüse', obst: 'Obst', spiel: 'Spielplatz', wasser: 'Wasser', haus: 'Gartenhaus', feuer: 'Feuerplatz' }; // prettier-ignore
+  // the mean of a field over a mask
+  const mittlere = (F, m) => {
+    let [s, n] = [0, 0];
+    for (let k = 0; k < m.length; k++) if (m[k]) (n++, (s += F[k]));
+    return n ? s / n : 0;
+  };
   function miss(D) {
     const { L, art, flaechen, raum, W } = D,
       R = L.R,
@@ -176,13 +183,21 @@ export const ENTGUETE = (() => {
       will.push(['b-' + id]);
       if (!A || !A.zonen.some(z => z.art === id)) fehlt.push(will[will.length - 1]);
     }
+    // (a ready-made corner somebody has wished for, and a second hut where there is room for one)
+    for (const e of W.eckenWunsch || []) {
+      if (e.statt || will.some(q => q[0] === 'e-' + e.id)) continue;
+      will.push(['e-' + e.id]);
+      if (!flaechen.some(f => f.ecke === e.id)) fehlt.push(will[will.length - 1]);
+    }
+    for (const id of W.zuViel || []) (will.push(['h-' + id]), fehlt.push(will[will.length - 1]));
     // (fruit has no room of its own: it stands where a tree or a berry hedge does)
     if (W.fest && W.fest.obst) {
       will.push(['obst']);
       if (!raum.obst && !(A && A.zonen.some(z => z.art === 'obst')) && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
     }
-    const wort = w => WUNSCH[w] || (ENTBEREICH.finde(w.slice(2)) || {}).name || w,
-      satz = w => FEHLT[w] || 'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.';
+    const steil = L.relief && mittlere(L.relief.steil, D.garten) > 0.2,
+      wort = w => WUNSCH[w] || (/^e-/.test(w) ? ENTECKEN.finde(w.slice(2)) || {} : /^h-/.test(w) ? { name: { sauna: 'Sauna', gewaechs: 'Gewächshaus', laube: 'Laube' }[w.slice(2)] } : ENTBEREICH.finde(w.slice(2)) || {}).name || w, // prettier-ignore
+      satz = w => FEHLT[w] || (/^e-/.test(w) ? (steil ? 'Für „{name}“ ist es hier zu steil: Ein Platz dieser Größe bräuchte hohe Mauern.' : '„{name}“ findet hier keinen Platz mehr. Nimm dafür einen anderen Wunsch heraus.') : /^h-/.test(w) ? 'Zwei Häuschen sind für diesen Garten zu viel: „{name}“ fehlt.' : 'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.'); // prettier-ignore
     const namen = L0 => {
         const N = L0.map(([w]) => T(wort(w)));
         return N.length > 1 ? T('{a} und {b}', { a: N.slice(0, -1).join(', '), b: N[N.length - 1] }) : N[0] || '';

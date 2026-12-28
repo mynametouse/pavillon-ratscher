@@ -1,13 +1,18 @@
 // ===================== entwurf 20: the names in a plan (ENTNAMEN, pure) =====================
 // A name stands where its area is widest, never on another name, never across the edge of the picture and not on the house. What finds no room goes without: a plan full of words says nothing.
-//   ENTNAMEN.setze(D, { gr: height of the letters in metres, rahmen: [x0, x1, y0, y1], zeichen, beetnamen })  → [{ x, y, t, k, was }]   k: size (1 = gr), was: the area it belongs to
+//   ENTNAMEN.setze(D, { gr: height of the letters in metres, rahmen: [x0, x1, y0, y1], zeichen, beetnamen, quer: the plan lies on its side (entwurf_bild.js form) – then all measures are those of the picture })  → [{ x, y, t, k, was }]   k: size (1 = gr), was: the id of the place it belongs to
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTNAMEN = (() => {
   const T = ENTWORTE.T,
     KURZ = { stell: 'Fahrräder' };
-  // for every area the place farthest from its edge: one look at the whole raster for all of them
+  // for every area the place farthest from its edge: one look at the whole raster for all of them (once for each design)
+  const MERK = new WeakMap();
   function mitten(D) {
+    if (!MERK.has(D)) MERK.set(D, suche(D));
+    return MERK.get(D);
+  }
+  function suche(D) {
     const { L, art } = D,
       R = L.R,
       M = new Map();
@@ -34,7 +39,8 @@ export const ENTNAMEN = (() => {
       [x0, x1, y0, y1] = o.rahmen,
       aus = [],
       kasten = [],
-      haeuser = (L.site.buildings || []).map(b => GBFORM.kasten(b.foot)),
+      s = o.quer ? p => [-p[1], p[0]] : p => p,
+      haeuser = (L.site.buildings || []).map(b => GBFORM.kasten(b.foot.map(s))),
       breit = (t, k) => t.length * gr * 0.285 * k + 0.1 * gr,
       frei = (x, y, hb, hh, haus) =>
         x - hb > x0 && x + hb < x1 && y + hh < y1 && y - hh > y0 &&
@@ -62,27 +68,30 @@ export const ENTNAMEN = (() => {
     // what somebody pointed at comes first, the names of the areas go round it
     const ZEICHEN = { kueche: 'Küche', eingang: 'Haustür', blick: 'schöner Blick', einblick: 'Einblick', laut: 'Lärm', nass: 'nass', frei: 'bleibt frei' }; // prettier-ignore
     for (const [k, P] of Object.entries(o.zeichen || {}))
-      for (const p of P || []) {
+      for (const q of P || []) {
+        const p = s(q);
         kasten.push([p[0], p[1], gr * 0.6, gr * 0.6]);
         lege([p[0], p[1] + gr * 1.15], T(ZEICHEN[k] || k), { muss: true, haus: true });
       }
-    for (const b of L.site.buildings || []) lege(GBFORM.mitte(b.foot), T(b.name || 'Haus'), { haus: true, muss: true });
+    for (const b of L.site.buildings || [])
+      lege(s(GBFORM.mitte(b.foot)), T(b.name || 'Haus'), { haus: true, muss: true });
     const M = mitten(D),
       ort = f => (f.m && f.m.length > 1 && (f.ecke || f.eben) ? L.R.welt(...f.m) : (M.get(f.nr) || {}).p || (f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P))); // prettier-ignore
     // the parts of a large plot by their names, what stands in them a little smaller
-    for (const z of (D.ausbau && D.ausbau.zonen) || []) lege(L.R.welt(...z.wort), T(z.name), { weit: 9, was: z.nr });
+    for (const z of (D.ausbau && D.ausbau.zonen) || [])
+      lege(s(L.R.welt(...z.wort)), T(z.name), { weit: 9, was: 'z' + z.nr });
     const seen = [],
       fern = Math.max(14, (x1 - x0) * 0.34),
       wert = f => (f.id === 'terrasse' ? 9 : f.w ? 5 : f.id === 'mitte' ? 4 : 0) + Math.min(3, (f.m2 || 0) / 100) + (f.zone ? -2 : 0); // prettier-ignore
     for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].slice().sort((a, b) => wert(b) - wert(a))) {
       if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre' || f.basis || f.still || f.klein) continue;
       // (the same name twice only far apart, and what is left over between other things needs none)
-      const m = ort(f),
+      const m = ort(f) && s(ort(f)),
         rest = /^fuell/.test(f.id || ''),
         t = T(f.id === 'ziel' ? (f.bank ? 'Bank' : f.ecke ? f.name : 'Sitzplatz') : f.id === 'hof' ? (f.schuppen ? 'Schuppen' : 'Kompost') : KURZ[f.id] || f.name); // prettier-ignore
       if (!m || (rest && f.m2 < 0.03 * (D.gartenM2 || 0))) continue;
       if (seen.some(q => q.t === t && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < fern)) continue;
-      if (lege(m, t, { k: f.zone ? 0.76 : 1, was: f.nr })) seen.push({ m, t });
+      if (lege(m, t, { k: f.zone ? 0.76 : 1, was: f.id })) seen.push({ m, t });
     }
     return aus;
   }

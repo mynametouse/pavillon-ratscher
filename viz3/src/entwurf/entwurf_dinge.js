@@ -492,7 +492,8 @@ export const ENTDINGE = (() => {
   // a ready-made corner on the place the design keeps for it: turned as it likes to look, at its tree or wall, and out of the way of all that stands round it
   function ecke(D, e, q, items, pflanzen) {
     const SZ = q.szenen,
-      l = SZ.baue(e.id, { g: e.g, k: 0 });
+      voll = SZ.baue(e.id, { g: Math.max(0, e.g), k: 0 }),
+      l = voll && e.g < 0 ? ENTECKEN.kern(voll) : voll;
     if (!l) return;
     const L = D.L,
       welt = P => P.map(p => [p[0], p[1]]),

@@ -6,6 +6,7 @@
 //                             tor?: one walks through it, its own path runs from its front (y < 0) to its back }]
 //   ENTECKEN.passend(D, n)    the corners that fit this design best: [{ E, m: [u, v], ort: [x, y], g: 0 | 1, wert, satz }]
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
+//   ENTECKEN.KERN, .kern(l)   what is left of a corner somebody has wished for where there is no room for all of it (g: -1)
 //   ENTECKEN.vonVorlage(K, L, W)   the corners a template brings to this plot: [{ id, haupt }]
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTECKEN = (() => {
@@ -51,6 +52,42 @@ export const ENTECKEN = (() => {
     L0('insel-schatten', 'Waldboden unter dem Baum', 'Bärlauch, Farn und Walderdbeeren um den Stamm', 'insel', [3.5, 4], 'baum', 14, { insel: true }),
     L0('insel-pilz', 'Pilz-Ecke', 'Beimpfte Stämme zwischen Farn und Laub', 'insel', [3.4, 4.1], 'schatten', 16, { insel: true }),
   ]; // prettier-ignore
+  // What a corner is about, without what grows round it: [x, y, radius] in its own frame. Somebody has wished for it, the garden has no room for all of it: then this stands there
+  // (g: -1), and the planting of the garden closes round it. A hammock needs four metres, not nine.
+  const KERN = {
+    fruehstueck: [0, -0.45, 1.35],
+    kaffeetafel: [0, 0, 2.4],
+    grillabend: [0.4, 0, 2.6],
+    abendbank: [0.05, 0.3, 1.5],
+    leseecke: [0.1, 1.4, 1.7],
+    haengematte: [0, 0.4, 2.2, 'Hängematte'],
+    feuerplatz: [0, -0.3, 2.2],
+    kerzentisch: [0, -0.3, 1.35],
+    sterne: [0.2, 0.1, 2.2],
+    picknick: [0, 0, 1.9],
+    kraeuterspirale: [0, 0.18, 2.1],
+    musikecke: [-0.3, -0.4, 2.5],
+  };
+  for (const e of LISTE) if (KERN[e.id]) e.kern = KERN[e.id];
+  // … and the layout of gbau/gb_szenen.js cut down to it: things and plants that stand in that circle, no meadow round it, no stepping stones to its former edge
+  function kern(l) {
+    const K = KERN[l.id];
+    if (!K) return l;
+    const da = t => Math.hypot(t.x - K[0], t.y - K[1]),
+      fort = t => ({ ...t, x: t.x - K[0], y: t.y - K[1] }),
+      weg = t =>
+        /^(wiese|beet|lichterkette)-frei$/.test(t.typ) ||
+        (t.typ === 'weg-frei' && (t.o.belag === 'tritt' || !(t.o.f.b > 1.8)));
+    return {
+      ...l,
+      r: K[2],
+      teile: l.teile
+        .filter(t => (t.frei ? !weg(t) && da(t) < 1.2 : da(t) + (t.kern ? 0 : Math.min(t.hx, t.hy)) < K[2] + 0.1))
+        .map(fort),
+      pflanzen: l.pflanzen.filter(p => da(p) < K[2] + 0.15).map(fort),
+      wand: [],
+    };
+  }
   const BY = new Map(LISTE.map(e => [e.id, e])),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
@@ -133,5 +170,5 @@ export const ENTECKEN = (() => {
   };
   // what a corner brings along needs no room of its own beside it
   const BRINGT = { feuerplatz: 'feuer', grillabend: 'feuer', teich: 'wasser', kinderecke: 'spiel' };
-  return { LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
+  return { LISTE, KERN, kern, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
 })();

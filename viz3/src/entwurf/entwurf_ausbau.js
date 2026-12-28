@@ -253,13 +253,16 @@ export const ENTAUSBAU = (() => {
       if (z) (z.thema ||= []).push(id);
     }
     // what stands in a part, the theme's own first: so many of them, none twice in the garden
-    const schon = new Set([...flaechen.filter(f => f.ecke).map(f => f.ecke), ...B.flatMap(z => [...(z.hat || []), ...(z.dazu || [])])]), // prettier-ignore
+    const will = new Set((W.ecken || []).filter(e => e.will).map(e => e.id)),
+      schon = new Set([...flaechen.filter(f => f.ecke).map(f => f.ecke), ...B.flatMap(z => [...(z.hat || []), ...(z.dazu || [])])]), // prettier-ignore
       wahl = (z, n, ...standard) => {
         // (what it had it has again)
         if (z.hat) return z.hat.slice();
         const M = z.neu ? Object.keys(ENTBEREICH.ECKEN).filter(id => ENTBEREICH.ECKEN[id].includes(z.art)) : [],
           dreh = M.map((_, i) => M[(i + z.neu) % M.length]),
-          A0 = [...(z.thema || []), ...dreh, ...standard].filter((id, i, L0) => id && !schon.has(id) && L0.indexOf(id) === i).slice(0, n); // prettier-ignore
+          // (what somebody has wished for comes, too, where the part has room for more than its number)
+          mehr = Math.min((z.thema || []).filter(id => will.has(id)).length, Math.floor(z.m2 / 130)),
+          A0 = [...(z.thema || []), ...dreh, ...standard].filter((id, i, L0) => id && !schon.has(id) && L0.indexOf(id) === i).slice(0, Math.max(n, mehr)); // prettier-ignore
         for (const id of A0) schon.add(id);
         z.hat = A0;
         return A0.slice();

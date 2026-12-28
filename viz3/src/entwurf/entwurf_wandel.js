@@ -30,6 +30,8 @@ export const ENTWANDEL = (() => {
 
   // ---------------- what there is ----------------
   // one wish, one entry; setzt: what stands for it in the garden, the one with more in it first (which of them has room is the engine's business)     teil: the part of a large plot that is there for it
+  // the sizes a ready-made corner has, the largest first: middle, small, only what it is about (entwurf_ecken.js KERN)
+  const masse = E => [...(E.r[1] - E.r[0] > 0.15 ? [1] : []), 0, ...(E.kern ? [-1] : [])];
   const RAEUME = {
     ziel: { name: 'Sitzplatz', kurz: 'Tisch und Stühle, wo abends die Sonne steht' },
     kueche: { name: 'Küchengarten', kurz: 'Gemüse und Kräuter in Beeten', teil: 'nutz' },
@@ -118,7 +120,7 @@ export const ENTWANDEL = (() => {
           kann = { schieben: false, groesser: false, kleiner: false, weg: false, statt: false, anders: false };
         if (art === 'ecke') {
           const E = ENTECKEN.finde(ecke) || { r: [0, 0] }; // (the caravan of the guests is none of the list)
-          Object.assign(kann, { schieben: true, weg: true, statt: true, groesser: !f.g && E.r[1] - E.r[0] > 0.15, kleiner: !!f.g && E.r[1] - E.r[0] > 0.15 }); // prettier-ignore
+          Object.assign(kann, { schieben: true, weg: true, statt: true, groesser: masse(E).some(g => g > f.g), kleiner: masse(E).some(g => g < f.g) }); // prettier-ignore
         } else if (art === 'raum' && !fest) {
           Object.assign(kann, { schieben: true, weg: true, statt: true });
           if (f.haus) {
@@ -508,6 +510,18 @@ export const ENTWANDEL = (() => {
     W[k] = !X ? { gemuese: 0, haus: null }[k] ?? false : k === 'gemuese' ? Math.max(W.gemuese || 0, clamp(D.L.typ.garten * 0.06, 7, 50)) : k === 'haus' ? X.haus : true; // prettier-ignore
     if (X) W.fest[k] = true;
     else for (const Q of [W.fest, W.muss]) delete Q[k];
+    if (k === 'haus') W.zuViel = null;
+  }
+  // … and for a corner or a part that goes: what was wished for with it is no longer missing
+  function vergiss(D, plan, { ecke, teil }) {
+    const W = (plan.wunsch ||= {}),
+      raum = ecke ? ENTECKEN.BRINGT[ecke] : { nutz: 'kueche', spiel: 'spiel', teich: 'wasser', fest: 'feuer' }[teil];
+    if (ecke) W.eckenWunsch = (W.eckenWunsch || []).filter(e => e.id !== ecke);
+    if (teil) W.bereiche = { ...(W.bereiche || {}), [teil]: false };
+    // (the wish for a fire is another one than the wish for this place at the fire: it goes, too, unless there is one left)
+    const f = raum && D.raum[raum];
+    if (raum && (!f || f.ecke === ecke)) wunsch(D, plan, raum, null);
+    if (teil === 'obst') W.fest = { ...(W.fest || {}), obst: false };
   }
   // takes a ready-made corner out, wherever it stands → { g }
   function loese(plan, ecke) {
@@ -592,12 +606,14 @@ export const ENTWANDEL = (() => {
         const o = loese(plan, e);
         stelleEcke(D, plan, finde('ecke-' + e), nach, o ? o.g : 1);
         // (as large as it was, or in its small size, rather than somewhere else)
-        const klein = kopie(plan);
-        if (o && o.g) {
-          loese(klein, e);
-          stelleEcke(D, klein, finde('ecke-' + e), nach, 0);
-        }
-        return { plaene: o && o.g ? [plan, klein] : [plan], wo: nach, id };
+        const X = finde('ecke-' + e),
+          kleiner = masse(X.E).filter(g => g < (o ? o.g : 1)).map(g => {
+            const p = kopie(plan);
+            loese(p, e);
+            stelleEcke(D, p, X, nach, g);
+            return p;
+          }); // prettier-ignore
+        return { plaene: [plan, ...kleiner], wo: nach, id };
       }
       if (!plan.raeume[id]) return null;
       plan.raeume[id].nach = nach.map(r2);
@@ -620,8 +636,10 @@ export const ENTWANDEL = (() => {
         return { plaene: [plan], id, pruefe: E => (Math.abs(E.terrasse.m2 - D.terrasse.m2) < 0.4 ? T('Größer geht es hier nicht.') : '') }; // prettier-ignore
       }
       if (e) {
-        const g = mal > 1 ? 1 : 0,
+        const M = masse(ENTECKEN.finde(e) || { r: [0, 0] }),
+          g = mal > 1 ? M.filter(x => x > f.g).pop() : M.find(x => x < f.g),
           m = mitteVon(D, f);
+        if (g === undefined) return { satz: mal > 1 ? T('Größer geht es hier nicht.') : T('Kleiner geht es nicht.') };
         loese(plan, e);
         stelleEcke(D, plan, finde('ecke-' + e), m, g);
         return { plaene: [plan], id, wo: m, pruefe: E => ((flaeche(E, id) || {}).g === g ? '' : T('Größer geht es hier nicht: Ringsum fehlt der Platz.')) }; // prettier-ignore
@@ -651,11 +669,12 @@ export const ENTWANDEL = (() => {
           N = [...nachbarn(R, X, nr)].filter(([b]) => b !== HAUS),
           an = N.find(([b]) => ruhig(K.get(b))) || (N[0] && N[0][1] > 0 ? N[0] : null);
         if (Z.length < 2 || !an) return { satz: T('Der letzte Bereich bleibt. Nimm lieber etwas anderes an seine Stelle.') }; // prettier-ignore
+        vergiss(D, plan, { teil: Z.find(z => z.nr === nr).art });
         for (let k = 0; k < R.n; k++) if (X[k] === nr) X[k] = an[0];
         plan.teile = ENTHALT.teile(D.L, X, Z.filter(z => z.nr !== nr)); // prettier-ignore
         return { plaene: [plan], id };
       }
-      if (e) return loese(plan, e) && { plaene: [plan], id };
+      if (e) return (vergiss(D, plan, { ecke: e }), loese(plan, e) && { plaene: [plan], id });
       const f = /^fuell(\d+)$/.exec(id);
       if (f) {
         plan.fuell[f[1]].art = 'beet';
@@ -676,6 +695,8 @@ export const ENTWANDEL = (() => {
           p = passt(D, X.teil, da.Z, da.m2);
         if (p.satz) return { satz: p.satz };
         const eigen = z.dazu || [];
+        vergiss(D, plan, { teil: z.art });
+        plan.wunsch.bereiche[X.teil] = true;
         Object.assign(z, { art: X.teil, saat: 0, orte: Object.fromEntries(Object.entries(z.orte || {}).filter(([k]) => eigen.includes(k))) }); // prettier-ignore
         delete z.hat;
         return { plaene: [plan], id, pruefe: E => fehlt(E, nr) };
@@ -747,7 +768,7 @@ export const ENTWANDEL = (() => {
             stelleEcke(D, p, X, o.ort, o.g);
             plaene.push([p, ids]);
           }
-        for (const g of X.ecke && X.E.r[1] - X.E.r[0] > 0.15 ? [1, 0] : [1]) {
+        for (const g of X.ecke ? masse(X.E) : [1]) {
           const p = kopie(plan);
           // (there is one of each: whoever asks for it once more wants it somewhere else)
           if (X.ecke) loese(p, X.ecke);

@@ -44,7 +44,7 @@ export const ENTBILD = (() => {
   }
   // a ready-made corner whose front is known, as it looks from above: its things stand where they will stand in the garden (entwurf_eckbild.js)
   function eckeGenau(f) {
-    const E = ENTECKBILD[f.ecke] && ENTECKBILD[f.ecke][f.g || 0];
+    const E = ENTECKBILD[f.ecke] && ENTECKBILD[f.ecke][f.g < 0 ? 2 : f.g || 0];
     if (!E) return '';
     const a = ((f.az ?? 90) * Math.PI) / 180,
       [c, s] = [Math.sin(a), Math.cos(a)],
