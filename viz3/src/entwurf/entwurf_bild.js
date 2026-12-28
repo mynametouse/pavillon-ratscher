@@ -17,6 +17,36 @@ export const ENTBILD = (() => {
     beet: '#8fb070', gehoelz: '#6f9a5c', schatten: '#7ea57a', vorgarten: '#9dbb7c', stell: '#cbc4b8', weg: '#dfd3bc', bestand: '#cfcac0', haus: '#b9b4ad', bau: '#b98a5c',
   }; // prettier-ignore
   const BELAG = { platten: '#d9d2c6', kies: '#e4d9c0', splitt: '#dad3c4', mulch: '#b48f68', holz: '#cda477', gras: '#b9d587', tritt: '#d9d2c6' }; // prettier-ignore
+  // a ready-made corner from above, in a few strokes: grass, in it what it is about (the 3D garden has all of its things, gbau/gb_szenen_daten.js)
+  function ecke(f) {
+    const [x, y] = f.ort,
+      r = f.r,
+      kreis = (a, b, q, farbe, mehr = '') => `<circle cx="${r2(x + a * r)}" cy="${r2(y + b * r)}" r="${r2(q * r)}" fill="${farbe}"${mehr}/>`, // prettier-ignore
+      kasten = (a, b, w, d, g, farbe) => `<rect x="${r2(-w / 2)}" y="${r2(-d / 2)}" width="${w}" height="${d}" rx=".08" fill="${farbe}" stroke="#5d4a36" stroke-width=".05" transform="translate(${r2(x + a * r)} ${r2(y + b * r)}) rotate(${g})"/>`, // prettier-ignore
+      ring = (n, q, k, farbe, a0 = 0) => Array.from({ length: n }, (_, i) => kreis(q * Math.cos(a0 + (i / n) * 6.283), q * Math.sin(a0 + (i / n) * 6.283), k, farbe)).join(''), // prettier-ignore
+      platz = (q = 0.62, farbe = '#dccfb4') => kreis(0, 0, q, farbe, ' stroke="#b9a985" stroke-width=".1"'),
+      gras = kreis(0, 0, 1, /^insel|haengematte|sterne|picknick/.test(f.ecke) ? FARBE.wiese : '#b5d488'),
+      blumen = (n, a0 = 0) => ring(n, 0.8, 0.13, '#c98fb8', a0) + ring(n, 0.84, 0.1, '#8f78b8', a0 + 0.3),
+      krone = (a, b, q) => kreis(a, b, q, '#5f9a4e', ' fill-opacity=".75" stroke="#3f6b35" stroke-width=".07"'),
+      was = {
+        teich: () => kreis(0.05, 0.05, 0.66, '#7db7d8', ' stroke="#4f8fb5" stroke-width=".12"') + ring(9, 0.74, 0.1, '#6f9a5c') + kasten(-0.5, -0.35, 2.4, 1.6, 35, '#cda477'), // prettier-ignore
+        feuerplatz: () => platz() + kreis(0, 0, 0.13, '#d9662f') + [20, 110, 200, 290].map(g => kasten(0.42 * Math.cos((g * Math.PI) / 180), 0.42 * Math.sin((g * Math.PI) / 180), 0.35, 1.5, g, '#8a6240')).join(''), // prettier-ignore
+        sterne: () => kasten(-0.12, 0, 0.7, 1.9, 0, '#cda477') + kasten(0.14, 0, 0.7, 1.9, 0, '#cda477'),
+        haengematte: () => krone(-0.55, 0.1, 0.36) + krone(0.55, -0.1, 0.36) + kasten(0, 0, 3, 0.8, -8, '#e9dcc0'),
+        kraeuterspirale: () => kreis(0, 0.05, 0.42, '#a9a398') + ring(8, 0.3, 0.09, '#6f9a5c') + ring(4, 0.12, 0.08, '#a893cc') + kasten(0.62, -0.35, 1.4, 0.5, 60, '#8a6240'), // prettier-ignore
+        trockenmauer: () => platz(0.5) + ring(11, 0.62, 0.11, '#a9a398', 0.4) + ring(8, 0.78, 0.1, '#a893cc', 0.2) + kasten(0, -0.3, 1.5, 0.5, 0, '#8a6240'), // prettier-ignore
+        rosenbogen: () => kasten(0, 0, 1.6, 0.5, 0, '#f2ede0') + ring(6, 0.34, 0.12, '#d9788f') + blumen(8),
+        bienenplatz: () => blumen(12) + kasten(-0.18, 0.1, 0.6, 0.6, 0, '#e9b44c') + kasten(0.18, 0.1, 0.6, 0.6, 0, '#c98f3a'), // prettier-ignore
+        boule: () => kasten(0, 0, 2.6, r2(1.5 * r), 90, '#dad3c4') + krone(0.6, 0.6, 0.2),
+        kinderecke: () => kasten(-0.3, 0, 1.8, 1.8, 10, '#ecd9a4') + kreis(0.4, 0.2, 0.22, '#d98a3d'),
+        'insel-apfel': () => krone(-0.36, 0.22, 0.46) + krone(0.42, -0.26, 0.44) + ring(9, 0.8, 0.12, '#7fae5c'),
+        'insel-nuss': () => krone(-0.5, 0.3, 0.32) + krone(0.02, 0.6, 0.32) + krone(0.52, 0.28, 0.32) + kasten(0, -0.1, 1.5, 0.5, 0, '#8a6240'), // prettier-ignore
+        'insel-beeren': () => [-0.6, -0.2, 0.2, 0.6].map(a => kreis(a, 0.25, 0.17, '#6f9a5c') + kreis(a, -0.25, 0.17, '#7fae5c')).join('') + ring(7, 0.8, 0.07, '#c0392b'), // prettier-ignore
+      },
+      sitz = { tisch: () => platz(0.55) + kasten(0, 0, r > 3.4 ? 2.6 : 1.1, r > 3.4 ? 0.9 : 1.1, 20, '#a97c50') + ring(r > 3.4 ? 8 : 4, 0.36, 0.07, '#8a6240', 0.5) + blumen(7), insel: () => ring(9, 0.62, 0.17, '#5f8f4f') + ring(6, 0.3, 0.16, '#7fae5c') }; // prettier-ignore
+    const g = /^insel/.test(f.ecke) ? 'insel' : /^(fruehstueck|kaffeetafel|grillabend|kerzentisch|sueden|musikecke|kino)$/.test(f.ecke) ? 'tisch' : ''; // prettier-ignore
+    return gras + (was[f.ecke] ? was[f.ecke]() : g ? sitz[g]() : platz(0.36) + kasten(0, 0, 1.5, 0.55, 15, '#8a6240') + blumen(7)); // prettier-ignore
+  }
   // the box of a plot with u metres round it, widened to a shape (width / height)
   function rahmen(X, Y, u, form) {
     const K = [Math.min(...X) - u, Math.max(...X) + u, Math.min(...Y) - u, Math.max(...Y) + u];
@@ -65,6 +95,10 @@ export const ENTBILD = (() => {
         continue;
       }
       if (!f.P) continue;
+      if (f.ecke) {
+        s += ecke(f);
+        continue;
+      }
       const P = pt(rundweg(f.P)),
         rand = { rasen: '#8fb863', wasser: '#4f8fb5', terrasse: '#a89c8a', platz: '#b9a985', kueche: '#8f7550', hof: '#a99f8c', spiel: '#c9b278', stell: '#a39c8f', wiese: '#a9c26c', obst: '#a3bd70', hain: '#86a96f' }[f.art]; // prettier-ignore
       s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;

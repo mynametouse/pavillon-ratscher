@@ -3,9 +3,29 @@
 // the ground, the ways and the hard places of today are said, the first door leads into the garden. Falko's garden is read by gg/gg_ideen.js site0(), in the coordinates of his drawing.
 // Here is the way from the one to the other and back; the general planner's plot needs none of it.
 //   GGORT.ort(s0, o)    site0() → the plot for the engine.  o: { nach(x, y), achse: heading of the drawing's „up“, hoehe(x, y) → m, land, lat, lon }
+//   GGORT.ETWA, FOTOS   what the library's cards say and show of this plot
 //   GGORT.heim(idee, o) an idea of the engine → the same in the drawing's coordinates.  o: { zurueck(x, y), achse }
 import { GBFORM } from '../gbau/gb_form.js';
 export const GGORT = (() => {
+  // what the templates of the library come to on this plot as it is today: [€, hours of care a week] – the cards say it before anything is drawn (grund/entwurf_ein.js;
+  // measured in the page by test/natur_vorlagen.py, which also takes the photos)
+  const ETWA = {
+    waldgarten: [16200, 3],
+    haengematte: [8800, 1.5],
+    skandinavisch: [21000, 1.5],
+    naturgarten: [13900, 2],
+    familiengarten: [13700, 3],
+    wassergarten: [14000, 2.5],
+    landhaus: [13800, 2.5], // prettier-ignore
+    japanisch: [15100, 2],
+    abendgarten: [14100, 2.5],
+    tafelgarten: [18700, 3.5],
+    modern: [19200, 3],
+    mediterran: [18500, 2.5],
+    selbstversorger: [26900, 5],
+    rosengarten: [15900, 2.5],
+    bauerngarten: [18600, 3.5], // prettier-ignore
+  };
   const RATSCHER = { land: 'TH', lat: 50.4705, lon: 10.7797 }, // (as time/daynight.js)
     r2 = v => Math.round(v * 100) / 100 || 0,
     r4 = v => Math.round(v * 1e4) / 1e4 || 0,
@@ -67,12 +87,15 @@ export const GGORT = (() => {
     const gruen = (s.busch || [])
       .map(q => [...p(q), q[2] * 0.7])
       .filter(q => GBFORM.drin(boundary, q[0], q[1]))
-      .map(([x, y, r]) => [r2(x - r), r2(x + r), r2(y - r), r2(y + r), GBFORM.abstand(boundary, x, y) < 3 ? 'hecke' : 'strauch']); // prettier-ignore
+      .map(([x, y, r]) => [r2(x - r), r2(x + r), r2(y - r), r2(y + r), GBFORM.abstand(boundary, x, y) < 3 ? 'hecke' : 'strauch']) // prettier-ignore
+      // … and so do the young trees
+      .concat((s.young || []).map(q => p(q)).map(([x, y]) => [r2(x - 0.55), r2(x + 0.55), r2(y - 0.55), r2(y + 0.55), 'strauch'])); // prettier-ignore
     return {
       ...s,
       nord: 0,
       ort: { lat, lon },
       land,
+      feld: true, // (meadows and a farm all round: the law of the state asks twice the distance of a hedge there)
       boundary,
       buildings: s.buildings.map(b => ({ ...b, foot: L(b.foot) })),
       reserve: [], // (the pavilion is an idea, not a plan: Falko, 23.12.2026)
@@ -112,5 +135,5 @@ export const GGORT = (() => {
     };
     return { ...idee, items: (idee.items || []).map(dreh), pflanzen: (idee.pflanzen || []).map(dreh), eben: undefined };
   }
-  return { ort, heim, RATSCHER };
+  return { ort, heim, RATSCHER, ETWA, FOTOS: false };
 })();

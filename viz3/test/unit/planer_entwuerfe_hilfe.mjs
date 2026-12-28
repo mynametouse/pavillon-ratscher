@@ -28,9 +28,16 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js'),
   { ENTWHANG } = await hol('grund/entwuerfe/entw_hang.js'),
   { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
-  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
+  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js'),
+  { ARTENNEU } = await hol('grund/klima/arten_neu.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
-export const DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
+// (the plants as the page has them: with the sixty of grund/klima/arten_neu.js, gplan/gplan.js)
+const PFL = J('pflanzen.json');
+export const DB = GPMODEL.index({
+  pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten.filter(a => !PFL.arten.some(b => b.id === a.id))] },
+  regeln: J('regeln.json'),
+  gilden: J('gilden.json'),
+});
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
 export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({

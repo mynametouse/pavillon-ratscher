@@ -1,8 +1,8 @@
 # V56 (Falko, 28.12.2026, 0:41: „… anstatt ein Gesamtkonzept zu entwickeln und daraufhin diverse Gartendesigns zu entwerfen, die zum individuellen Grundstück passen“; 9:18: „… die sollen auch im
 # Privatgartenprojekt zur Verfügung stehen“): the engine that draws whole gardens (src/entwurf/, grund/entwurf_ein.js) works on Falko's own plot, through gg/gg_ort.js
 #   (always)  the first card of „Was ist neu?“ leads there
-#   regal    six gardens drawn for this plot are the first cards of the shelf, each with its plan, price and hours; a click lays one into a draft: inside the border, clear of the houses, no
-#            adviser warns, the hedge that is there stays; one step of „Rückgängig“ takes it back; it is there again after a reload
+#   regal    a click on a template of the library (all of them: natur_vorlagen.py) draws it and lays it into a draft: inside the border, clear of the houses, no adviser warns, the hedge that is
+#            there stays; one step of „Rückgängig“ takes it back; it is there again after a reload; with a wish all of them are drawn anew, each with its plan
 #   richtig  a tree of today put right, one that does not stand there, a shrub taken away: the plot is read anew, and the shelf draws anew for it
 #   fenster  the window of wishes: an answer, a sign on the plan, „Warum so?“, a ready-made corner; the garden goes back into the 3D garden; what was said is there again after a reload
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9356 --serve natur_entwurf[:regal|richtig|fenster]
@@ -31,13 +31,14 @@ with lib.browser() as b:
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-    ck('its picture stands first among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelector('#ggneu .gg-neu-e'))") == ['Gärten für dein Grundstück', True]); lib.page_shot(pg, OUT, 'neu')
+    ck('its picture stands first among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelector('#ggneu .gg-neu-e'))") == ['Eine Vorlagenbibliothek', True]); lib.page_shot(pg, OUT, 'neu')
     pg.click('#ggneu .gg-neu-e >> nth=0'); steps(4); ck('and leads to the shelf', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'gaerten'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:
-        p0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); regal(); da = fertig(); pg.wait_for_timeout(300); steps(3); K = J(KARTEN); st = J('ENTEIN.stand')
-        ck('gardens drawn for this very plot come first on the shelf', da and len(K) >= 5 and E("document.querySelector('#ggbib .gg-card img') === document.querySelector('#ggbib .gg-card img[data-entein-b]')"), json.dumps([len(K), st['ms'], st['fehler']]))
-        ck('each with its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:500]); lib.page_shot(pg, OUT, 'regal')
+        p0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); regal(); fertig(False); pg.wait_for_timeout(300); steps(3); st = J('ENTEIN.stand')
+        ck('the library is there, and nothing has been drawn yet', len(st['plaetze']) >= 14 and not st['karten'] and not st['laeuft'], json.dumps(st)[:300])
+        # (the pointer on a card: its garden is drawn ahead, the click finds it)
+        pg.locator('#ggbib .gg-card').nth(1).hover(timeout=120000); ck('the pointer rests on a card: its garden is drawn ahead', bis("ENTEIN.stand.karten.length === 1 && ENTEIN.stand.karten[0] === ENTEIN.stand.plaetze[1]", 90), json.dumps(J('ENTEIN.stand.karten')))
         n0 = J("[GBAU.state.items.length, GPLAN.state.items.length]"); pg.locator('#ggbib .gg-card').first.click(timeout=120000)
         ok = bis("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GGIDEEN.laeuft && GBAU.state.items.length > 40", 200); steps(20); w = J(WARNT)
         ck('a click lays the garden, no adviser warns', ok and not w, json.dumps([J('ENTEIN.stand.gezeigt'), J('GBAU.state.items.length'), J('GPLAN.state.items.length'), w], ensure_ascii=False)[:700])
@@ -78,6 +79,8 @@ with lib.browser() as b:
         pg.click('[data-e=legen]'); pg.wait_for_selector('.entw-plan', state='detached', timeout=60000); ok = bis("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GGIDEEN.laeuft && GBAU.state.items.length > 40", 200); steps(16); w = J(WARNT)
         ck(f'with a corner more ({ecke}) it lies in the 3D garden, no adviser warns', ok and not w, json.dumps([J('ENTEIN.stand.gezeigt'), J('GBAU.state.items.length'), w], ensure_ascii=False)[:600])
         ck('… the sauna somebody asked for is there', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300]); lib.shot(pg, OUT, 'mit_sauna')
-        auf(); regal(); ck('after a reload the wish is still there', bis("(document.querySelector('[data-entein=alle]') || {}).textContent === 'Wünsche ändern'", 60)); pg.wait_for_timeout(300)
+        auf(); regal(); ck('after a reload the wish is still there', bis("(document.querySelector('[data-entein=alle]') || {}).textContent === 'Wünsche ändern'", 60))
+        da = bis("ENTEIN.stand.nr > 0 && !ENTEIN.stand.laeuft && ENTEIN.stand.karten.length > 4 && ENTEIN.stand.preise.every(p => p > 0)", 400); steps(3); K = J(KARTEN)
+        ck('with it the cards are drawn anew, each with its plan, its price and its hours', da and len(K) >= 5 and all(k['b'] > 0 and '€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:500]); lib.page_shot(pg, OUT, 'regal_wunsch')
     ck.errors(errs)
 ck.done()

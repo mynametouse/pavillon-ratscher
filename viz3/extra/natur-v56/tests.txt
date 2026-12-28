@@ -6,7 +6,6 @@ natur_entwurf:richtig
 natur_entwurf:fenster
 entwurf_fenster
 garten_ideen
-garten_ideen_regal
 garten_stile
 natur_gaerten
 garten_rahmen

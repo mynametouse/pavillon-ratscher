@@ -14,12 +14,9 @@ export const GGNEU = (() => {
   // name, one sentence, a picture that is there anyway (of a card or a corner), where a click leads
   const KANN = [
     {
-      name: 'Fertige Gärten',
+      name: 'Vorlagen',
       satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
-      bild: () => {
-        const g = window.GGFERTIG && window.GGFERTIG.liste.find(q => q.bild);
-        return g ? `${BASE}gaerten/${g.id}-abend.jpg` : GGSZBILD.url('abendbank', 'abend');
-      },
+      bild: () => BASE + 'gaerten/v-abendgarten-abend.jpg',
       hin: regal('gaerten'),
     },
     {
@@ -70,9 +67,9 @@ export const GGNEU = (() => {
   // V56 (Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …“; 9:45: „der Privatgarten … ist sozusagen einer von vielen allgemeinen Gärten“)
   const NEUES = [
     {
-      name: 'Gärten für dein Grundstück',
-      satz: 'Sechs Entwürfe um deine Häuser, Bäume und Wege herum',
-      bild: idee('entwurf'),
+      name: 'Eine Vorlagenbibliothek',
+      satz: 'Fünfzehn ganze Gärten, jeder um die Häuser und Bäume von heute herum',
+      bild: idee('vorlagen'),
       hin: regal('gaerten'),
     },
     {

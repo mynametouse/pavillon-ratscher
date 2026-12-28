@@ -10,6 +10,7 @@ import { ENTWURF } from '../../src/entwurf/entwurf.js';
 import { ENTMUSTER } from '../../src/entwurf/entwurf_muster.js';
 import { ENTLAGE } from '../../src/entwurf/entwurf_lage.js';
 import { ENTKONZEPT } from '../../src/entwurf/entwurf_konzept.js';
+import { ENTVORLAGEN } from '../../src/entwurf/entwurf_vorlagen.js';
 import { ENTFRAGEN } from '../../src/entwurf/entwurf_fragen.js';
 import { ENTECKEN } from '../../src/entwurf/entwurf_ecken.js';
 import { ENTPFLANZ } from '../../src/entwurf/entwurf_pflanzung.js';
@@ -348,6 +349,7 @@ test('every sentence is whole, goes through one translator with its numbers apar
   for (const f of ENTFRAGEN.FRAGEN) [f.frage, f.warum, ...f.opt.map(q => q.name)].forEach(x => S.add(x));
   for (const z of ENTFRAGEN.ZEIGEN) [z.name, z.satz].forEach(x => S.add(x));
   for (const e of ENTECKEN.LISTE) [e.name, e.kurz].forEach(x => S.add(x));
+  for (const v of ENTVORLAGEN.LISTE) [v.name, v.amBach, v.idee, v.mitte && v.mitte.name].forEach(x => x && S.add(x));
   const ordner = new URL('../../src/entwurf/', import.meta.url);
   for (const f of fs.readdirSync(ordner))
     for (const m of fs.readFileSync(new URL(f, ordner), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/\bT\(\s*'([^'\\]+)'/g)) S.add(m[1]); // prettier-ignore

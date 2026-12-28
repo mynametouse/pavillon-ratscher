@@ -2,9 +2,11 @@
 // Falko, 28.12.2026, 0:51: „Im Planer ist auch sinnvoll, wenn neben out of the box sofort Vorschlägen für ganze Gärten auch wieder fertige Ecken vorbereitet eingefügt werden können.“
 // The corners themselves are those of gbau/gb_szenen_daten.js (their things, lights, plants). Here stands what a corner wants of a place, and the search for it: in a finished design,
 // with the reason, and so that ways and planting close round it (ENTWURF.mitEcke draws the same garden again with the corner in it).
-//   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, braucht? }]
+//   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, braucht?,
+//                             tor?: one walks through it, its own path runs from its front (y < 0) to its back }]
 //   ENTECKEN.passend(D, n)    the corners that fit this design best: [{ E, m: [u, v], ort: [x, y], g: 0 | 1, wert, satz }]
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
+//   ENTECKEN.vonVorlage(K, L, W)   the corners a template brings to this plot: [{ id, haupt }]
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTECKEN = (() => {
   const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({
@@ -34,7 +36,7 @@ export const ENTECKEN = (() => {
     L0('kraeuterspirale', 'Kräuterspirale', 'Steine, Kräuter, ein Platz zum Riechen', 'garten', [4.2, 5], 'sonne', 7),
     L0('trockenmauer', 'Sitznische in der Trockenmauer', 'Warme Steine im Halbrund', 'garten', [4, 4.8], 'sonne', 12),
     L0('teich', 'Teich mit Steg', 'Ein kleiner Teich, ein Holzdeck am Wasser', 'garten', [4.3, 5.5], 'sonne', 12, { wasser: true }),
-    L0('rosenbogen', 'Rosenbogen', 'Ein Tor aus Rosen, dahinter der Garten', 'garten', [3.8, 5], 'sonne', 9),
+    L0('rosenbogen', 'Rosenbogen', 'Ein Tor aus Rosen, dahinter der Garten', 'garten', [3.8, 5], 'sonne', 9, { tor: true }),
     L0('bienenplatz', 'Bienenplatz', 'Zwei Beuten, eine Tränke, viel Blüte', 'garten', [4.3, 5.4], 'morgen', 22, { weg: true }),
     L0('kompostecke', 'Schöne Kompostecke', 'Flechtzaun, Sonnenblumen, Kürbis', 'garten', [2.4, 2.6], 'schatten', 18),
     L0('kinderecke', 'Kinderecke', 'Sand, ein Zelt und Steine zum Hüpfen', 'spiel', [4.5, 5.1], 'halb', 8),
@@ -112,9 +114,21 @@ export const ENTECKEN = (() => {
     }
     return aus.sort((a, b) => b.wert - a.wert).slice(0, n);
   }
+  // which of them a template brings (K.ecken: [[id, from how many square metres of garden]]), the first is what the garden is about
+  const vonVorlage = (K, L, W) =>
+    (K.ecken || [])
+      .filter(([id, ab], i) => {
+        const E = BY.get(id);
+        return E && L.typ.garten >= ab && !(E.wasser && W.kinder) && i < 1 + L.typ.garten / 220;
+      })
+      .map(([id], i) => ({ id, haupt: !i }));
+  // … and on which one sits: then it is the second place of the garden
+  const sitzt = E => /^(tisch|ruhe|feuer)$/.test(E.gruppe) || /^(kraeuterspirale|trockenmauer|teich)$/.test(E.id);
   const fuer = (id, m, g) => {
     const E = BY.get(id);
-    return E ? { ...E, m: m || null, g } : null;
+    return E ? { ...E, m: m || null, g, sitz: sitzt(E) } : null;
   };
-  return { LISTE, finde: id => BY.get(id) || null, passend, fuer, wert, WORT };
+  // what a corner brings along needs no room of its own beside it
+  const BRINGT = { feuerplatz: 'feuer', grillabend: 'feuer', teich: 'wasser', kinderecke: 'spiel' };
+  return { LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
 })();

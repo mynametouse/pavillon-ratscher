@@ -20,6 +20,7 @@ import { GB3D } from '../gbau/gb_3d.js'; // v25-fluss
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js'; // v25-stimmig
+import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js'; // V56
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBFERN } from '../gbau/gb_fernbaum.js'; // V56
 import { GBUMBAU } from '../gbau/gb_umbau.js';
@@ -818,58 +819,16 @@ export const GGIDEEN = (() => {
     );
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
   const R = {
-    wunsch: '',
-    themen: new Set(),
-    dichte: 50,
     status: '',
-    karten: [],
-    kur: null,
-    kurLaeuft: false,
-    // feat/garten-gestalt: the eight design styles, one whole garden each (drawn when the shelf is first opened)
+    // the templates with a building that moves or goes, one garden each (drawn when that is asked for)
     stile: null,
     stileLaeuft: false,
     gezeigt: null,
     letzte: null,
     platz: null,
-    spaeter: false,
     zeichnet: false,
     bestand: false, // garten-bestand: „Bestand darf weichen“
   };
-  // the AI with the key the user stored in this browser (npc/ki.js) – only when it offers a plain question (KI.frage)
-  const kiDa = () => !!(window.KI && typeof window.KI.frage === 'function' && window.KI.ready);
-  // the wish understood: with AI when there is a key, else (and whenever the AI fails) by the key words
-  async function verstehe(text) {
-    const w = GBIDEEN.wunsch(text);
-    if (!text.trim()) return Object.assign(w, { zeile: '' });
-    const genannt = () =>
-      [
-        ...Object.keys(w.themen).map(k => (D.THEMEN.find(t => t.id === k) || {}).name),
-        ...w.erkannt.filter(e => e.startsWith('ohne ')),
-        w.dichte != null ? (w.dichte < 0.5 ? 'wenig Arbeit' : 'viel') : '',
-      ].filter(Boolean);
-    let grund = '';
-    if (kiDa()) {
-      try {
-        const r = await window.KI.frage(GBIDEEN.kiFrage(text));
-        const a = r && r.ok ? GBIDEEN.pruefeAntwort(r.text) : null;
-        if (a)
-          return Object.assign(a, {
-            quelle: 'ki',
-            zeile: 'Die KI hat den Wunsch gelesen' + (a.satz ? ': ' + a.satz : '.'),
-          });
-        grund = (r && r.why) || 'die Antwort passte nicht';
-      } catch (e) {
-        grund = 'kein Kontakt';
-      }
-    }
-    const n = genannt();
-    return Object.assign(w, {
-      quelle: 'worte',
-      zeile:
-        (grund ? `Die KI hat nicht geantwortet (${grund}) – ich habe die Stichwörter genommen. ` : '') +
-        (n.length ? 'Verstanden: ' + n.join(', ') + '.' : 'Kein Stichwort erkannt – ein Garten nach den Themen oben.'),
-    });
-  }
   // the fingerprint of a draft's things: has the user changed the idea since it was laid into it?
   const spur = items => items.map(it => [it.typ, it.x, it.y, it.az, JSON.stringify(it.o || {})].join(',')).join(';');
   const inhalt = k => {
@@ -1044,15 +1003,7 @@ export const GGIDEEN = (() => {
   }
   const neuZeichnen = () => {
     const GG = window.GG;
-    if (!GG || !GG.neu) return;
-    // a text field keeps its focus only while the shelf stays as it is: redraw when the user has left it
-    const a = document.activeElement;
-    if (a && a.classList && a.classList.contains('gg-ideen-wunsch')) {
-      R.spaeter = true;
-      return;
-    }
-    R.spaeter = false;
-    GG.neu();
+    if (GG && GG.neu) GG.neu();
   };
   // feat/garten-gestalt: a style's garden is shown grown (the planner's age switch: plants at ten years; „heute“ turns it back)
   const gewachsen = idee => {
@@ -1084,9 +1035,10 @@ export const GGIDEEN = (() => {
     return n;
   }
   async function stilNoch() {
-    const G = D.GESTALT.find(g => g.id === R.letzte.gestalt),
-      nm = G ? G.name : 'Stil';
-    R.status = `Ich zeichne den nächsten Vorschlag im Stil „${nm}“ …`;
+    if (U.laeuft || R.zeichnet || !R.letzte) return;
+    const G = VORLAGEN.find(g => g.id === R.letzte.gestalt),
+      nm = G ? G.name : 'Vorlage';
+    R.status = `Ich zeichne „${nm}“ noch einmal anders …`;
     R.zeichnet = true;
     neuZeichnen();
     try {
@@ -1096,10 +1048,6 @@ export const GGIDEEN = (() => {
         return;
       }
       R.letzte = { gestalt: R.letzte.gestalt, seed: idee.seed };
-      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(
-        0,
-        6
-      );
       R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       await weich(idee, () => gewachsen(idee)); // v25-fluss, v25-erleben
     } catch (e) {
@@ -1107,73 +1055,6 @@ export const GGIDEEN = (() => {
       R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
     } finally {
       R.zeichnet = false;
-      neuZeichnen();
-    }
-  }
-  async function start(noch) {
-    if (U.laeuft || R.zeichnet) return;
-    if (noch && R.letzte && R.letzte.gestalt) return stilNoch();
-    const inp = document.querySelector('.gg-ideen-wunsch'),
-      rng = document.querySelector('.gg-ideen-dichte input');
-    if (inp) R.wunsch = inp.value.trim().slice(0, 300);
-    if (rng) R.dichte = +rng.value;
-    if (inp) inp.blur();
-    R.status = R.wunsch ? 'Ich lese den Wunsch und zeichne …' : 'Ich zeichne …';
-    R.zeichnet = true;
-    neuZeichnen();
-    try {
-      const w = noch && R.letzte ? R.letzte.w : await verstehe(R.wunsch),
-        themen = {};
-      for (const id of R.themen) themen[id] = 1;
-      for (const [k, v] of Object.entries(w.themen || {})) themen[k] = Math.max(themen[k] || 0, v);
-      if (w.dichte != null && !noch) R.dichte = Math.round(w.dichte * 20) * 5;
-      const seed = noch && R.letzte ? R.letzte.seed + 1 : undefined;
-      if (!Object.keys(themen).length) themen[D.THEMEN[Math.floor(Math.random() * D.THEMEN.length)].id] = 1;
-      const idee = await neu({
-        themen,
-        dichte: R.dichte / 100,
-        muss: w.muss,
-        ohne: w.ohne,
-        stuecke: w.stuecke,
-        seed,
-        bestand: R.bestand,
-      });
-      if (!idee) {
-        R.status = 'Es ist gerade schon eine Idee in Arbeit.';
-        return;
-      }
-      if (w.name) idee.name = w.name;
-      R.letzte = { w, seed: idee.seed };
-      R.karten = [{ idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) }, ...R.karten].slice(
-        0,
-        6
-      );
-      R.status = w.zeile || '';
-      await weich(idee); // v25-fluss, v25-erleben
-    } catch (e) {
-      console.error('GGIDEEN', e);
-      R.status = 'Die Idee ist nicht gelungen – noch einmal versuchen.';
-    } finally {
-      R.zeichnet = false;
-      neuZeichnen();
-    }
-  }
-  // the curated gardens are drawn when the shelf is first opened, one after the other
-  async function kuratiere() {
-    if (R.kur || R.kurLaeuft) return;
-    R.kurLaeuft = true;
-    try {
-      try {
-        await GPLAN.loadData();
-      } catch (e) {}
-      const L = [];
-      for (const k of GBIDEEN.kuratiert) {
-        const idee = await GBIDEEN.erzeugeLangsam(Object.assign({}, k), pause);
-        if (idee) L.push({ idee, svg: GBIDEEN.skizze(idee, null, { b: 300, quer: true }) });
-      }
-      R.kur = L;
-    } finally {
-      R.kurLaeuft = false;
       neuZeichnen();
     }
   }
@@ -1188,7 +1069,7 @@ export const GGIDEEN = (() => {
       } catch (e) {}
       const L = [],
         umbau = R.bestand;
-      for (const G of D.GESTALT || []) {
+      for (const G of VORLAGEN) {
         // (garten-gestalt3) the style's best garden first – its curated seeds (D.GESTALT[].beste)
         const seed = (G.beste && G.beste[0]) || 1;
         let idee = null;
@@ -1226,6 +1107,13 @@ export const GGIDEEN = (() => {
     R.stile = null;
     R.stileLaeuft = false;
   }
+  // V56: one library of templates (Falko, 28.12.2026, 15:52: „Ich hätte gerne eine Vorlagenbibliothek … und es sollten keine doppelt erstellt werden“). The design engine draws them
+  // (grund/entwurf_ein.js) round everything that stands. With „Bestand darf sich ändern“ the generator of the old collections still does it, it weighs which building moves or goes:
+  // the same templates under the same names, each from its garden there (entwurf/entwurf_vorlagen.js alt)
+  const VORLAGEN = ENTVORLAGEN.LISTE.flatMap(V => {
+    const G = D.gestalt(V.alt.fertig || V.alt.stil);
+    return G ? [{ ...G, name: V.name, kurz: V.kurz, idee: V.idee, such: V.such }] : [];
+  });
   // Its card has its place before it is drawn – nothing moves under the hand that points at one –, with the plot as it is; a click then waits for it
   const leer = () =>
     R.leer && R.leer.site === site0()
@@ -1244,21 +1132,14 @@ export const GGIDEEN = (() => {
   function stilKarten() {
     const da = new Map((R.stile || []).map(c => [c.G.id, c])),
       fertig = R.stile && !R.stileLaeuft;
-    return (D.GESTALT || []).flatMap((G, i) =>
-      da.has(G.id) ? stilKarte(da.get(G.id), i) : fertig ? [] : stilPlatz(G, i)
-    );
+    return VORLAGEN.flatMap((G, i) => (da.has(G.id) ? stilKarte(da.get(G.id), i) : fertig ? [] : stilPlatz(G, i)));
   }
   const stilRahmen = (G, i, svg) => ({
     id: 'stil' + i + '-' + G.id,
     name: G.name,
-    // (v25-stimmig: a photo as the ten gardens have one, the plan under it – shown while one points at the card; with „Bestand darf sich ändern“ the garden is
-    // another one: only its plan)
-    bild:
-      G.bild && !R.bestand
-        ? `<span class="gg-fertig-bild gg-stil-bild">${svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
-        : svg,
-    gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
-    such: 'stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
+    bild: svg,
+    gruppe: 'Vorlagen, mit Umbau',
+    such: 'vorlage stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
   });
   const stilKarte = (c, i) => ({
     ...stilRahmen(c.G, i, c.svg),
@@ -1276,55 +1157,23 @@ export const GGIDEEN = (() => {
         immer === true
       ),
   });
-  const zeile = i =>
-    `${eur(i.kosten.alles)} · ${i.items.length} Teile${i.pflanzen.length ? ' · ' + i.pflanzen.length + ' Pflanzen' : ''}`;
-  const karte = (c, gruppe, n) => ({
-    id: gruppe.slice(0, 3) + n + '-' + c.idee.seed,
-    name: c.idee.name,
-    bild: c.svg,
-    zeile: zeile(c.idee),
-    text: c.idee.text,
-    gruppe,
-    such:
-      'idee ganzer garten ' +
-      Object.keys(c.idee.themen || {})
-        .map(k => (D.THEMEN.find(t => t.id === k) || {}).name || k)
-        .join(' '),
-    an: () => R.gezeigt === c.idee,
-    klick: () => karteKommt(c.idee),
-  });
   // (22.12.2026, Falko, 20.12.: „Wo finde ich im Menü die vorgefertigten Gärten?“ – the wish, the themes and the rows of settings had
   // pushed the cards out of sight: now the switch comes first, the settings and an idea of one's own are folded away – GG.falt keeps what
   // is open –, and the finished gardens stand right below)
   function kopf() {
-    const ki = kiDa(),
-      lauf = R.zeichnet,
+    const lauf = R.zeichnet,
       // v25-erleben: the garden that lies there shows itself – one in a style or after a wish too (the finished ones have a row of their own: gg/gg_fertig.js)
-      zeigtSich =
-        R.gezeigt &&
-        !lauf &&
-        window.GGRUNDGANG &&
-        !(window.GGFERTIG && window.GGFERTIG.liste.some(g => g.name === R.gezeigt.name)),
+      zeigtSich = R.gezeigt && !lauf && window.GGRUNDGANG && !(window.GGFERTIG && window.GGFERTIG.da),
       offen = id => !!(window.GG && GG.falt && GG.falt.offen(id)),
       falt = (id, name, wert, inhalt) =>
         `<details class="gg-mehr gg-falt" data-falt="${id}"${offen(id) ? ' open' : ''}><summary><span class="gg-falt-n">${name}</span><span class="gg-falt-w">${wert}</span></summary><div class="gg-ideen-falt">${inhalt}</div></details>`;
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
-      (window.ENTEIN ? window.ENTEIN.kopf() : '') + // V56
+      (window.ENTEIN && !R.bestand ? window.ENTEIN.kopf() : '') + // V56
       (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
       `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
-      falt(
-        'ideen:eigen',
-        'Eigene Idee zeichnen',
-        'nach Wunsch und Thema',
-        `<label class="gg-ideen-feld"><span>Was wünschst du dir?</span><input class="gg-ideen-wunsch" type="text" maxlength="300" placeholder="z. B. Platz für Feste mit Sauna, wenig Arbeit" value="${esc(R.wunsch)}" autocomplete="off" spellcheck="true" enterkeyhint="go"></label>` +
-          `<p class="gg-fein gg-ideen-privat">${ki ? 'Mit deinem KI-Schlüssel – nur der Wunsch und die Namen aus dem Katalog verlassen den Browser.' : 'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'}</p>` +
-          `<div class="gg-row gg-ideen-themen" role="group" aria-label="Themen">${D.THEMEN.map(t => `<button type="button" class="gg-chip sm${R.themen.has(t.id) ? ' on' : ''}" data-thema="${t.id}" aria-pressed="${R.themen.has(t.id)}" title="${esc(t.kurz)}">${esc(t.name)}</button>`).join('')}</div>` +
-          `<label class="gg-ideen-dichte"><span>wenig</span><input type="range" min="0" max="100" step="5" value="${R.dichte}" aria-label="Wie viel in den Garten kommt"><span>viel</span></label>` +
-          `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button></div>`
-      ) +
       (R.status ? `<p class="gg-note gg-ideen-status"><span>${esc(R.status)}</span></p>` : '') +
       (R.letzte || zeigtSich
         ? '<div class="gg-row gg-ideen-knoepfe">' +
@@ -1332,7 +1181,7 @@ export const GGIDEEN = (() => {
             ? '<button type="button" class="gg-btn pri sm" data-ideen-rundgang title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>'
             : '') +
           (R.letzte
-            ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>${R.letzte.gestalt ? 'Noch eine in diesem Stil' : 'Noch eine'}</button>`
+            ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>Noch eine Fassung</button>`
             : '') +
           '</div>'
         : '') +
@@ -1343,23 +1192,11 @@ export const GGIDEEN = (() => {
     if (window.GGNATUR && window.GGNATUR.klick(t)) return; // natur-ideen
     if (window.ENTEIN && window.ENTEIN.klick(t)) return;
     if (window.GGFERTIG && window.GGFERTIG.klick(t)) return;
-    if (t.closest('.gg-ideen-wunsch')) return;
     // a fold opened or closed: remembered at once (the browser moves it after this handler, a shelf drawn anew in between keeps it)
     const su = t.closest('summary'),
       fd = su && su.parentElement;
     if (fd && fd.dataset && fd.dataset.falt) {
       if (window.GG && GG.falt) GG.falt.setze(fd.dataset.falt, !fd.open);
-      return;
-    }
-    const th = t.closest('[data-thema]');
-    if (th) {
-      const id = th.dataset.thema;
-      if (R.themen.has(id)) R.themen.delete(id);
-      else R.themen.add(id);
-      return;
-    }
-    if (t.closest('.gg-ideen-dichte input')) {
-      R.dichte = +t.value;
       return;
     }
     const bs = t.closest('[data-ideen-bestand]');
@@ -1385,24 +1222,14 @@ export const GGIDEEN = (() => {
       return;
     }
     if (t.closest('[data-ideen-rundgang]')) window.GGRUNDGANG.start();
-    else if (t.closest('.gg-ideen-neu')) start(false);
-    else if (t.closest('.gg-ideen-noch')) start(true);
+    else if (t.closest('.gg-ideen-noch')) stilNoch();
   }
   function eintraege() {
-    // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
-    if (window.GG && GG.bibliothek.still) {
-    } else if (window.ENTEIN && !window.ENTEIN.vor()) {
-    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
-    else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
-    // V56: first the gardens drawn for this very plot (grund/entwurf_ein.js), then the ready-made ones (natur-ideen)
-    const out = [
-      ...(window.ENTEIN ? window.ENTEIN.karten() : []),
-      ...(window.GGFERTIG ? window.GGFERTIG.karten() : []),
-    ];
-    out.push(...stilKarten());
-    out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
-    for (const [i, c] of (R.kur || []).entries())
-      out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
+    // V56: one library. Its templates are drawn round what stands there (ENTEIN), or – „Bestand darf sich ändern“ – with a building that moves or goes
+    const still = window.GG && GG.bibliothek.still; // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
+    if (!still && R.bestand && !R.stile && !R.stileLaeuft) stileZeichnen();
+    else if (!still && !R.bestand && window.ENTEIN) window.ENTEIN.vor();
+    const out = R.bestand ? stilKarten() : window.ENTEIN ? window.ENTEIN.karten() : [];
     out.push(pavillon());
     return out;
   }
@@ -1437,27 +1264,7 @@ export const GGIDEEN = (() => {
     };
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 2, kopf, klick, eintraege });
-    // Enter in the wish field starts an idea; leaving the field lets a waiting redraw happen
-    document.addEventListener(
-      'keydown',
-      e => {
-        const t = e.target;
-        if (e.key !== 'Enter' || !t || !t.classList || !t.classList.contains('gg-ideen-wunsch')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        start(false);
-      },
-      true
-    );
-    document.addEventListener(
-      'focusout',
-      e => {
-        const t = e.target;
-        if (R.spaeter && t && t.classList && t.classList.contains('gg-ideen-wunsch')) setTimeout(neuZeichnen, 0);
-      },
-      true
-    );
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 1, kopf, klick, eintraege });
   });
   return {
     site0,
@@ -1480,9 +1287,7 @@ export const GGIDEEN = (() => {
       }
       return r;
     },
-    // the shelf: the wish understood (tests), a new idea as the button makes it, its state
-    verstehe,
-    start,
+    noch: stilNoch,
     // garten-umbau (V21u): a style garden with exactly these buildings pulled down or moved (tests) → the idea or null
     probe: (o, seed, { weg = [], versetzen = [] } = {}) =>
       mitUmbau(o, seed, [{ weg, versetzen: versetzen.map(k => versatz(k, site0())), anbau: [], straf: 0 }]),
@@ -1495,13 +1300,9 @@ export const GGIDEEN = (() => {
     },
     get regal() {
       return {
-        wunsch: R.wunsch,
-        themen: [...R.themen],
-        dichte: R.dichte,
         status: R.status,
-        karten: R.karten.length,
-        kur: R.kur ? R.kur.length : 0,
         stile: R.stile ? R.stile.length : 0,
+        stilNamen: (R.stile || []).map(c => c.G.id),
         // garten-umbau (V21u): the drawing of the style cards is done; what each card's garden changes; the settings
         stileFertig: !!R.stile && !R.stileLaeuft,
         stilUmbau: (R.stile || []).map(c => c.idee.umbau || []),

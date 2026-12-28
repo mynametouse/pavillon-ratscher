@@ -6,6 +6,7 @@
 //   ENTLAGE.lies(site, info)   → L   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
 //     L.R the grid, masks L.innen .bau .hart .wasser .stamm (trunks, walls, hedges, fences) .linie (of these all but the trunks) .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
 //     L.gebiet 1 before the garden door, 2 behind the house, 3 left, 4 right of it     L.vorn the one with the gate (0: the gate lies in the garden itself)
+//     L.klein the small things of today: [{ name, P, G (in the grid), K its box there, tisch }]
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
@@ -356,6 +357,13 @@ export const ENTLAGE = (() => {
     // … and the garden door of the house itself, where it is on another side than the garden
     const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
+    // the small things of today – a table, a fire pit, a bench (site.klein: [{ key, name, P }]): lawn and paving may lie under one, nothing is put on it
+    L.klein = (site.klein || [])
+      .filter(q => q.P && q.P.length > 2)
+      .map(q => {
+        const G = q.P.map(p => R.lok(p[0], p[1]));
+        return { ...q, G, K: GBFORM.kasten(G), tisch: /^(Tisch|Gartentisch)\b/.test(q.name || '') };
+      });
     L.befund = befund(L);
     return L;
   }

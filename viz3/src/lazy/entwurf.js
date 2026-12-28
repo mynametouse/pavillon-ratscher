@@ -106,11 +106,13 @@ async function preise(o, sende) {
   }
   return { nr: o.nr, ende: true };
 }
-let gefragt = 0; // (a newer question ends the one before)
+let gefragt = 0, // (a newer question ends the one before)
+  einzeln = 0; // … and so with one garden alone (nur): somebody has clicked it, it goes before all the others and does not end them
 async function vorschlaege(o, sende) {
   const { klima, boden, ...q } = o.vorschlaege,
-    rang = 1.5;
-  gefragt = o.nr;
+    rang = q.nur ? 3 : 1.5;
+  if (q.nur) einzeln = o.nr;
+  else gefragt = o.nr;
   globalThis.GRUNDSTUECK = { ort: site.ort, klima, boden };
   LAUF.set(o.nr, rang);
   try {
@@ -121,7 +123,7 @@ async function vorschlaege(o, sende) {
       async () => {
         await schau();
         while (Math.max(...LAUF.values()) > rang) await luft(15);
-        return gefragt === o.nr;
+        return (q.nur ? einzeln : gefragt) === o.nr;
       }
     );
     return alle ? { nr: o.nr, ende: true } : { nr: o.nr, weg: true };

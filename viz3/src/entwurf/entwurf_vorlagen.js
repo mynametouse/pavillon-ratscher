@@ -1,0 +1,310 @@
+// ===================== entwurf 12: the library of gardens – one for everybody (ENTVORLAGEN, pure) =====================
+// Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene Arten von Vorlagen gibt … Ich hätte gerne eine Vorlagenbibliothek … und es sollten keine doppelt erstellt werden.“
+// Before there were three collections: eleven gardens to feel at home in (gbau/gb_ideen_gaerten.js), eight styles (gb_ideen_daten.js GESTALT) and the seven ideas of the engine (ENTKONZEPT).
+// Now every theme is here once, for every plot. What the seven ideas know is how the lines of a garden run; a template says what it is about and which lines suit it, and the plot chooses.
+//   ENTVORLAGEN.LISTE          [{ id, name, kurz, idee, such, alt, formen, ecken, … }]
+//        such     words the search finds it by, the names of the merged ones among them
+//        alt      { fertig | stil: id } the garden of the old collections with this name (its voice in the tour, its paint and roofs: gg/gg_ideen.js)
+//        formen   [[id of a concept, how well it suits the theme 0 … 1]]   the plot decides among them; antworten.form: somebody has said which lines he likes
+//        ecken    [[id of a ready-made corner (entwurf_ecken.js), from how many square metres of garden]]   the first is what the garden is about, it chooses its place early
+//        licht    { art: 'laterne-haken' | 'wegleuchten', abstand: metres between two lights along the ways, max }
+//        beete    how much more or less of it is planted than usual (1)
+//        grund    what lies under the shrubs: 'saum' high grass, 'mulch' bark (without it: grass with round lines, bark with straight ones)
+//        blick    the pieces one is led to and shown (their st, entwurf_dinge.js), when it is not the first corner
+//        mitte, raeume, fuell, belag, holz, pflanz, programm: as in ENTKONZEPT, over what the concept says
+//   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
+//   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum }]   K: a concept with the theme in it, always the same object for the same two
+import { ENTKONZEPT } from './entwurf_konzept.js';
+export const ENTVORLAGEN = (() => {
+  const LISTE = [
+    {
+      id: 'waldgarten',
+      name: 'Waldgarten',
+      kurz: 'Lichtung, essbare Inseln, Beeren, Nüsse',
+      idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',
+      such: 'Waldrandgarten Waldrand und Wiese Wildgarten Permakultur essbar ernähren Nüsse Pilze Obst Beeren Mischkultur wenig Arbeit',
+      alt: { fertig: 'waldgarten' },
+      formen: [['wild', 1], ['fluss', 0.92]], // prettier-ignore
+      ecken: [['insel-apfel', 260], ['insel-beeren', 200], ['insel-schatten', 420], ['insel-nuss', 600], ['insel-pilz', 900]], // prettier-ignore
+      strauchig: true,
+      mitte: { art: 'wiese', anteil: 0.3, max: 360, name: 'Lichtung' },
+      belag: { terrasse: 'holz', weg: 'mulch', platz: 'splitt', neben: 'mulch' },
+      pflanz: { sonne: ['essbar', 'falter'], hecke: 'wild', haus: ['quitte', 'mispel'], rand: ['kornelkirsche', 'wildapfel', 'felsenbirne'], strauch: ['aronia', 'hasel', 'holunder', 'johannisbeere-gold', 'hundsrose', 'jostabeere'] }, // prettier-ignore
+      programm: { feuer: false, wasser: false, obst: true },
+      licht: { abstand: 10, max: 6 },
+    },
+    {
+      id: 'naturgarten',
+      name: 'Naturgarten',
+      kurz: 'Teich, Blumenwiese, Bienen, Wildhecke',
+      idee: 'Ein Teich, eine Wiese voller Blumen, und ringsum darf wachsen, was hier zu Hause ist.',
+      such: 'Naturnah Bienenwiese Bienen Insekten Schmetterlinge Igel Vögel heimisch wild Blumenwiese',
+      alt: { stil: 'naturgarten' },
+      formen: [['fluss', 1], ['wild', 0.95], ['kreise', 0.8]], // prettier-ignore
+      ecken: [['bienenplatz', 260], ['insel-hummel', 380], ['trockenmauer', 700]], // prettier-ignore
+      mitte: { art: 'wiese', anteil: 0.34, max: 420, name: 'Blumenwiese' },
+      belag: { terrasse: 'holz', weg: 'kies', platz: 'kies', neben: 'mulch' },
+      pflanz: { sonne: ['falter', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'kornelkirsche'], strauch: ['holunder', 'hundsrose', 'gemeiner-schneeball', 'weissdorn', 'pfaffenhuetchen'] }, // prettier-ignore
+      programm: { wasser: true, teich: 1.4, feuer: false, natur: true },
+      licht: { abstand: 11, max: 4 },
+    },
+    {
+      id: 'familiengarten',
+      name: 'Familiengarten',
+      kurz: 'Spielwiese, Schaukel, Naschbeeren, Feuer',
+      idee: 'Feuer, Tisch und Schaukel schauen auf die Wiese: So sieht man von jedem Platz, was gespielt wird.',
+      such: 'Kinder Enkel spielen Schaukel Sandkasten Toben Stockbrot',
+      alt: { fertig: 'familiengarten' },
+      formen: [['fluss', 1], ['kreise', 1], ['klar', 0.92], ['diagonal', 0.92]], // prettier-ignore
+      grund: 'saum',
+      blick: ['ent-ecke-picknick', 'ent-ecke-feuerplatz'],
+      ecken: [['feuerplatz', 300], ['picknick', 520], ['insel-beeren', 380]], // prettier-ignore
+      mitte: { art: 'rasen', anteil: 0.38, max: 340, name: 'Spielwiese' },
+      belag: { weg: 'kies', platz: 'splitt', neben: 'kies' },
+      pflanz: { sonne: ['bauern', 'falter'], hecke: 'schnitt', haus: ['felsenbirne', 'mispel'], strauch: ['johannisbeere-rot', 'himbeere-sommer', 'aronia', 'forsythie', 'jostabeere'] }, // prettier-ignore
+      programm: { personen: 5, spiel: true, wasser: false, feuer: false, obst: true },
+      licht: { abstand: 9, max: 6 },
+    },
+    {
+      id: 'abendgarten',
+      name: 'Abendgarten',
+      kurz: 'Laternen, Feuer, weiße Blüten, Sterne',
+      idee: 'Laternen führen zum Feuer, und was blüht, blüht weiß: So bleibt der Garten hell, wenn die Sonne weg ist.',
+      such: 'Sternengarten Sterne Nacht Licht Laternen Lichterkette Kerzen romantisch Feierabend',
+      alt: { fertig: 'abendgarten' },
+      formen: [['kreise', 1], ['fluss', 0.95], ['diagonal', 0.92]], // prettier-ignore
+      grund: 'saum',
+      ecken: [['feuerplatz', 170], ['kerzentisch', 260], ['sterne', 560], ['abendbank', 420]], // prettier-ignore
+      belag: { weg: 'splitt', platz: 'splitt', neben: 'splitt' },
+      pflanz: { sonne: ['weiss', 'graeser'], hecke: 'wolke', haus: ['zierapfel', 'felsenbirne'], strauch: ['pfeifenstrauch', 'rispenhortensie', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      programm: { feuer: false, wasser: false },
+      licht: { abstand: 6.2, max: 14 },
+    },
+    {
+      id: 'selbstversorger',
+      name: 'Selbstversorger',
+      kurz: 'Gemüse, Obst, Gewächshaus, Kompost',
+      idee: 'Kurze Wege von der Ernte in die Küche: Gemüse in der Sonne, Obst daneben, der Kompost in Reichweite.',
+      such: 'Ernte zuerst Nutzgarten Küchengarten Gemüse Hochbeet Tomaten Obst Beeren Vorrat essbar',
+      alt: { stil: 'selbstversorger' },
+      formen: [['ernte', 1]],
+      grund: 'saum',
+      blick: ['ent-kueche', 'ent-ecke-insel-beeren'],
+      ecken: [['insel-beeren', 420], ['kraeuterspirale', 520], ['insel-apfel', 900]], // prettier-ignore
+      pflanz: { sonne: ['bauern', 'essbar', 'falter'], hecke: 'beeren', haus: ['quitte', 'mispel'] },
+      licht: { abstand: 11, max: 5 },
+    },
+    {
+      id: 'bauerngarten',
+      name: 'Bauerngarten',
+      kurz: 'Gerader Weg, Gemüse, Stauden, Obst',
+      idee: 'Ein gerader Weg, links und rechts Beete, darin Gemüse, Kräuter und Blumen durcheinander, dahinter die Obstwiese.',
+      such: 'Achse und Rahmen Wegekreuz Buchs Kloster ländlich Dahlien Stockrosen',
+      alt: { stil: 'bauerngarten' },
+      formen: [['achse', 1], ['klar', 0.9], ['kreise', 0.75]], // prettier-ignore
+      grund: 'saum',
+      blick: ['ent-kueche', 'ent-ecke-kraeuterspirale'],
+      ecken: [['kraeuterspirale', 320], ['bienenplatz', 700]], // prettier-ignore
+      fuell: ['obst', 'wiese'],
+      belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
+      holz: 'gruen',
+      pflanz: { sonne: ['bauern', 'rosen', 'kraeuter'], hecke: 'schnitt', haus: ['quitte', 'zierapfel'], strauch: ['flieder', 'pfeifenstrauch', 'johannisbeere-rot', 'hundsrose'] }, // prettier-ignore
+      programm: { gemueseMal: 1.5, obst: true, spiel: false, wasser: false },
+      licht: { abstand: 9, max: 7 },
+    },
+    {
+      id: 'rosengarten',
+      name: 'Rosengarten',
+      kurz: 'Rosenbogen, Lavendel, Kräuter, Duft',
+      idee: 'Unter einem Rosenbogen hindurch zu einer Bank mitten im Duft: Rosen, Lavendel und Salbei in Griffweite.',
+      such: 'Duftgarten Duft Kräuter Lavendel Rosenbogen romantisch',
+      alt: { fertig: 'rosenbogen' },
+      formen: [['achse', 1], ['kreise', 1], ['fluss', 0.88]], // prettier-ignore
+      grund: 'saum',
+      ecken: [['rosenbogen', 150], ['kraeuterspirale', 300], ['abendbank', 520]], // prettier-ignore
+      belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
+      holz: 'weiss',
+      beete: 1.25,
+      pflanz: { sonne: ['rosen', 'lavendel', 'stauden'], hecke: 'schnitt', haus: ['zierapfel', 'quitte'], strauch: ['flieder', 'pfeifenstrauch', 'hundsrose', 'weigelie'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false },
+      licht: { abstand: 9, max: 6 },
+    },
+    {
+      id: 'wassergarten',
+      name: 'Wassergarten',
+      amBach: 'Bachgarten',
+      kurz: 'Teich, Steg, Plätze am Wasser',
+      idee: 'Alles führt ans Wasser: ein Steg, eine Bank, und am Ufer wächst, was nasse Füße mag.',
+      such: 'Bachgarten Bach Teich Steg Libellen Schilf Seerosen',
+      alt: { fertig: 'bachgarten' },
+      formen: [['fluss', 1], ['kreise', 0.95], ['diagonal', 0.85]], // prettier-ignore
+      ecken: [['teich', 210], ['leseecke', 480], ['abendbank', 650]], // prettier-ignore
+      belag: { terrasse: 'holz', weg: 'kies', platz: 'kies', neben: 'mulch' },
+      pflanz: { sonne: ['falter', 'graeser'], hecke: 'wild', haus: ['felsenbirne', 'salweide'], strauch: ['roter-hartriegel', 'holunder', 'gemeiner-schneeball', 'faulbaum'] }, // prettier-ignore
+      programm: { wasser: true, spiel: false, feuer: false },
+      licht: { abstand: 9, max: 6 },
+    },
+    {
+      id: 'tafelgarten',
+      name: 'Tafelgarten',
+      kurz: 'Lange Tafel, Grill, Lichter, Schnittblumen',
+      idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Grill daneben, die Blumen für die Vase am Rand.',
+      such: 'Gäste Feste Feiern Grillen Essen Freunde Lichterkette',
+      alt: { fertig: 'tafelgarten' },
+      formen: [['klar', 1], ['diagonal', 1], ['kreise', 0.95]], // prettier-ignore
+      grund: 'saum',
+      ecken: [['kaffeetafel', 210], ['grillabend', 420], ['musikecke', 800]], // prettier-ignore
+      pflanz: { sonne: ['bauern', 'stauden'], hecke: 'schnitt', haus: ['kugeltrompetenbaum', 'felsenbirne'], strauch: ['flieder', 'rispenhortensie', 'forsythie', 'hundsrose'] }, // prettier-ignore
+      programm: { personen: 8, spiel: false, wasser: false },
+      licht: { abstand: 7.5, max: 9 },
+    },
+    {
+      id: 'haengematte',
+      name: 'Hängemattengarten',
+      kurz: 'Hängematte, Lesesessel, hohes Gras',
+      idee: 'Hohes Gras, ein paar Bäume, eine Hängematte. Mehr braucht es nicht.',
+      such: 'Ruhe Entspannen Nichtstun lesen faul wenig Arbeit pflegeleicht',
+      alt: { fertig: 'haengematte' },
+      formen: [['wild', 1], ['fluss', 0.95]], // prettier-ignore
+      ecken: [['haengematte', 200], ['leseecke', 380], ['abendbank', 600]], // prettier-ignore
+      beete: 0.5,
+      pflanz: { sonne: ['graeser', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'kornelkirsche'], strauch: ['hasel', 'hundsrose', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      programm: { feuer: false, wasser: false, gemueseMal: 0.5 },
+      licht: { abstand: 10, max: 5 },
+    },
+    {
+      id: 'modern',
+      name: 'Modern',
+      kurz: 'Rasen, Gräser, klare Kanten',
+      idee: 'Ein ruhiges Stück Rasen, breite Bänder aus Gräsern, eine geschnittene Hecke. Wenig, aber genau.',
+      such: 'Klare Linien Über Eck weich und modern Architektur minimalistisch Stahl Gräser',
+      alt: { stil: 'modern' },
+      formen: [['klar', 1], ['diagonal', 1]], // prettier-ignore
+      ecken: [['kerzentisch', 380], ['abendbank', 600]], // prettier-ignore
+      holz: 'grau',
+      pflanz: { sonne: ['graeser', 'praerie'], hecke: 'schnitt', haus: ['kugelahorn', 'felsenbirne'], rand: ['felsenbirne', 'zierkirsche', 'feldahorn'], strauch: ['rispenhortensie', 'berberitze', 'eibe'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false },
+      licht: { art: 'wegleuchten', abstand: 7, max: 6 },
+    },
+    {
+      id: 'landhaus',
+      name: 'Landhausgarten',
+      kurz: 'Großer Rasen, Staudenbeete, Rosenbogen',
+      idee: 'Ein Rasen wie ein See, und an beiden Ufern Staudenbeete, die mit jedem Monat ihre Farbe wechseln.',
+      such: 'Runde Räume englisch England Cottage Rabatte Border Stauden',
+      alt: { stil: 'landhaus' },
+      formen: [['fluss', 1], ['kreise', 1]], // prettier-ignore
+      ecken: [['rosenbogen', 260], ['fruehstueck', 380], ['leseecke', 700]], // prettier-ignore
+      beete: 1.5,
+      mitte: { art: 'rasen', anteil: 0.4, max: 420, name: 'Rasen' },
+      belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
+      holz: 'weiss',
+      pflanz: { sonne: ['stauden', 'rosen'], hecke: 'schnitt', haus: ['tulpenmagnolie', 'zierkirsche'], strauch: ['flieder', 'weigelie', 'rispenhortensie', 'pfeifenstrauch'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false, feuer: false },
+      licht: { abstand: 9, max: 7 },
+    },
+    {
+      id: 'mediterran',
+      name: 'Mediterran',
+      kurz: 'Kies, Lavendel, warme Mauer, Boule',
+      idee: 'Warmer Kies, graues Laub und eine Mauer, die am Abend noch Wärme abgibt: ein Stück Süden, das den Winter übersteht.',
+      such: 'Süden Italien Toskana Provence Olive Oliven winterhart trocken Urlaub',
+      alt: { stil: 'mediterran' },
+      formen: [['klar', 1], ['diagonal', 1], ['fluss', 0.88]], // prettier-ignore
+      blick: ['ent-ecke-sueden', 'ent-ecke-trockenmauer'],
+      ecken: [['trockenmauer', 260], ['sueden', 120], ['boule', 480]], // prettier-ignore
+      mitte: { art: 'wiese', anteil: 0.24, max: 260, name: 'Trockene Wiese' },
+      belag: { terrasse: 'kies', weg: 'splitt', platz: 'kies', neben: 'splitt' },
+      holz: 'ocker',
+      pflanz: { sonne: ['lavendel', 'steingarten', 'graeser'], hecke: 'schnitt', haus: ['feige', 'quitte', 'mispel'], strauch: ['sommerflieder', 'garteneibisch', 'berberitze'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false, gemueseMal: 0.6 },
+      licht: { abstand: 8.5, max: 7 },
+    },
+    {
+      id: 'japanisch',
+      name: 'Japanisch',
+      kurz: 'Wasser, Kies, Ahorn, Stille',
+      idee: 'Wenig, und das mit Bedacht: Wasser, Kies, Steine, ein Ahorn.',
+      such: 'Japan Zen asiatisch Bambus Kirschblüte Moos Meditation',
+      alt: { stil: 'japanisch' },
+      formen: [['diagonal', 1], ['fluss', 1], ['kreise', 0.9]], // prettier-ignore
+      blick: ['ent-wasser', 'ent-ecke-trockenmauer'],
+      ecken: [['leseecke', 360], ['trockenmauer', 620]], // prettier-ignore
+      belag: { terrasse: 'holz', weg: 'kies', platz: 'kies', neben: 'kies' },
+      holz: 'schwarz',
+      beete: 0.8,
+      pflanz: { sonne: ['graeser', 'schatten'], hecke: 'wolke', haus: ['faecherahorn', 'felsenbirne'], rand: ['faecherahorn', 'zierkirsche', 'felsenbirne'], hain: ['zierkirsche', 'feldahorn'], strauch: ['fargesia', 'rhododendron', 'eibe', 'berberitze'] }, // prettier-ignore
+      programm: { wasser: true, teich: 1.2, spiel: false, feuer: false, gemueseMal: 0.5 },
+      licht: { abstand: 8.5, max: 6 },
+    },
+    {
+      id: 'skandinavisch',
+      name: 'Skandinavisch',
+      kurz: 'Holzdeck, Sauna, Birken, Feuer',
+      idee: 'Eine Lichtung zwischen Birken, ein Deck in der Abendsonne, eine Sauna am Rand.',
+      such: 'Skandinavien nordisch Schweden Norwegen Finnland Sauna Wellness Birke Kiefer',
+      alt: { stil: 'wald' },
+      formen: [['wild', 1], ['fluss', 0.92], ['diagonal', 0.9], ['klar', 0.85]], // prettier-ignore
+      blick: ['ent-bau', 'ent-ecke-feuerplatz'],
+      ecken: [['feuerplatz', 340], ['abendbank', 700]], // prettier-ignore
+      belag: { terrasse: 'holz', weg: 'splitt', platz: 'holz', neben: 'splitt' },
+      holz: 'rot',
+      pflanz: { sonne: ['graeser', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'eberesche'], rand: ['eberesche', 'birke', 'feldahorn'], hain: ['birke', 'eberesche'], strauch: ['hasel', 'aronia', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      programm: { haus: 'sauna', muss: { haus: true }, wasser: false, feuer: false, spiel: false, gemueseMal: 0.6 },
+      licht: { abstand: 9, max: 6 },
+    },
+  ];
+  const FORM = new Map(ENTKONZEPT.KONZEPTE.map(k => [k.id, k])),
+    // what somebody calls the lines he likes (entwurf_fragen.js 'form') → the concepts that draw them
+    LINIEN = { weich: ['fluss', 'wild'], rund: ['kreise'], gerade: ['klar', 'ernte', 'achse'], schraeg: ['diagonal'] },
+    FERTIG = new Map();
+  // the theme over the concept: always the same object for the same two
+  function vorlage(V, form, bach) {
+    const k = V.id + '|' + form + (bach && V.amBach ? '|bach' : '');
+    if (!FERTIG.has(k)) {
+      const F = FORM.get(form),
+        ueber = q => ({ ...F[q], ...V[q] });
+      FERTIG.set(k, {
+        ...F,
+        ...V,
+        ...(bach && V.amBach ? { name: V.amBach } : {}),
+        form,
+        // (the other lines that suit the theme: where these find no room, a long axis on a short plot, say)
+        anders: V.formen.map(q => q[0]).filter(q => q !== form),
+        sprache: F.sprache,
+        mitte: ueber('mitte'),
+        belag: ueber('belag'),
+        pflanz: ueber('pflanz'),
+        programm: ueber('programm'),
+      });
+    }
+    return FERTIG.get(k);
+  }
+  function fuer(L, antworten = {}) {
+    const B = (L.site.bach && L.site.bach.line) || [],
+      bd = L.site.boundary || [],
+      // (a brook along the garden or through it)
+      bach = B.some(p => bd.some((a, i) => {
+        const b = bd[(i + 1) % bd.length],
+          l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1,
+          t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l2));
+        return Math.hypot(a[0] + t * (b[0] - a[0]) - p[0], a[1] + t * (b[1] - a[1]) - p[1]) < 4;
+      })), // prettier-ignore
+      mag = [].concat(antworten.form || []).flatMap(q => LINIEN[q] || []),
+      eignung = new Map([...FORM].map(([id, F]) => [id, F.eignung(L)]));
+    return LISTE.map(V => {
+      const passt = V.formen.filter(([id]) => mag.includes(id)),
+        // (the lines somebody likes, even where the theme would have chosen others: a little less well then)
+        wahl = passt.length || !mag.length ? (passt.length ? passt : V.formen) : mag.slice(0, 2).map(id => [id, 0.85]);
+      let best = null;
+      for (const [id, w] of wahl) {
+        const e = eignung.get(id);
+        if (!best || e.wert * w > best.wert) best = { id, wert: e.wert * w, warum: e.warum };
+      }
+      return { K: vorlage(V, best.id, bach), wert: best.wert, warum: best.warum };
+    }).sort((a, b) => b.wert - a.wert || LISTE.findIndex(V => V.id === a.K.id) - LISTE.findIndex(V => V.id === b.K.id)); // prettier-ignore
+  }
+  const finde = id => LISTE.find(V => V.id === id) || null,
+    mitForm = (K, form) => vorlage(finde(K.id), form, !!K.amBach && K.name === K.amBach);
+  return { LISTE, LINIEN, fuer, finde, mitForm };
+})();
