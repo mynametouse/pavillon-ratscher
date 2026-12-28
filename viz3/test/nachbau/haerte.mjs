@@ -9,6 +9,7 @@
 //   node viz3/test/nachbau/haerte.mjs schutz V23b,V24         … and every thing of it touched, exchanged, taken back, saved, loaded again (V21q … V25b);
 //                                                             V25b:1/3 – every kind of thing once, the first of three slices; V21q:nur – compared only
 //                                                             SCHREIB=1: writes down how this version shows it (schutz_v25b.json)
+//                                                             (six add-ons of the row stand free since V51: today's workshop, whose wall they leaned on, went to its real place)
 //   node viz3/test/nachbau/haerte.mjs gross                   one change in a plan of 403 things builds what has changed, not everything
 //   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
 //   node viz3/test/nachbau/haerte.mjs zwei                    two windows of the page at once
