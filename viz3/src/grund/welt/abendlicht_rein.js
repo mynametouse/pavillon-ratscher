@@ -2,8 +2,9 @@
 //   farbe({ tief, blau, nacht })   the light of the sky at a low sun, in the blue hour, at night (0 … 1 each, render/stimmung_rein.js lage)
 //                                  → { bild: factors of the image light, schatten: the tint of the dark tones, k: how far towards it,
 //                                      laub: how much of the light around is thrown on from leaf to leaf (garden/baum_licht.js RUNDUM) }
-//   flecken(q)                     what falls out of an opening onto the ground: q = { x, y, az, breite, unten, oben, licht, tuer, lampe } (grund/bau/bau_haus.js lichter)
+//   flecken(q, fern)               what falls out of an opening onto the ground: q = { x, y, az, breite, unten, oben, licht, tuer, lampe } (grund/bau/bau_haus.js lichter)
 //                                  → [{ stark: 0 … 1, feld, N: rows of [x, y, u, v] away from the wall }]      feld: the picture (garden/details_haus1_licht.js hell)
+//                                  (fern: in few pieces, for a neighbour's – a town has six hundred lit windows within sight)
 //                                  on the steps before a door the rows have a height as well: [x, y, u, v, z]; elsewhere they lie on the ground
 //   schimmer(q)                    the wall round the lamp beside a door → { stark, feld, F: [[x, y, z, u, v] …] }: a fan, its middle first, round it against the clock as seen from
 //                                  outside: as far as the wall goes, and dark above the canopy
@@ -22,15 +23,14 @@ export const ABENDLICHTREIN = (() => {
       );
     return { bild, schatten, k, laub: 1 - min(0.6, 0.5 * blau + 0.55 * nacht) };
   }
-  const NU = 6,
-    NV = 8;
   const achsen = az => {
     const n = [sin((az * PI) / 180), cos((az * PI) / 180)];
     return { n, t: [-n[1], n[0]] };
   };
   // the lamp of a room hangs about 2.2 m over its floor: over a high sill its light comes down some way off, and less of it
-  function flecken(q) {
-    const { n, t } = achsen(q.az),
+  function flecken(q, fern) {
+    const [NU, NV] = fern ? [2, 3] : [6, 8],
+      { n, t } = achsen(q.az),
       R = [],
       b = q.breite / 2;
     if (!q.tuer) {

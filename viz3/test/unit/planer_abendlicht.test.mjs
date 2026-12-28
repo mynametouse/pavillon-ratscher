@@ -40,6 +40,10 @@ test('the light of a window lies before its wall, wider and further off the bigg
   );
   const b = r => Math.hypot(r[0][0] - r.at(-1)[0], r[0][1] - r.at(-1)[1]);
   assert.ok(b(F[0].N.at(-1)) > b(F[0].N[0]), 'it opens');
+  const fern = A.flecken(q, true)[0].N,
+    ecken = N => [N[0][0], N[0].at(-1), N.at(-1)[0], N.at(-1).at(-1)];
+  assert.deepEqual(ecken(fern), ecken(F[0].N), "a neighbour's: the same outline");
+  assert.ok((fern.length - 1) * (fern[0].length - 1) * 2 <= 12, 'in few triangles');
   const hoch = A.flecken({ ...q, unten: 2.6, oben: 3.9 })[0];
   assert.ok(
     vor(q, hoch.N[0][0]) > vor(q, F[0].N[0][0]) + 1 && hoch.stark < 0.5 * F[0].stark,

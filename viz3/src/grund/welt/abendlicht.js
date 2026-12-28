@@ -43,7 +43,7 @@ export const ABENDLICHT = (() => {
   };
   // ---------------- the light that falls out ----------------
   const uv = (f, u, v) => [(f * 64 + 0.8 + u * 62.4) / 192, (0.8 + v * 62.4) / 64];
-  function netz(Q, hoehe, wohin) {
+  function netz(Q, hoehe, wohin, fern) {
     const p = [],
       t = [],
       c = [],
@@ -55,7 +55,7 @@ export const ABENDLICHT = (() => {
         return p.length / 3 - 1;
       };
     for (const q of Q) {
-      for (const { stark, feld, N } of REIN.flecken(q)) {
+      for (const { stark, feld, N } of REIN.flecken(q, fern)) {
         const I = N.map(r => r.map(([x, y, u, v, z = hoehe(x, y) + HOCH]) => punkt(x, y, z, feld, u, v, stark)));
         for (let j = 0; j + 1 < I.length; j++)
           for (let i = 0; i + 1 < I[j].length; i++) {
@@ -96,7 +96,7 @@ export const ABENDLICHT = (() => {
     weg();
     for (const G of HAEUSER.dinge.values()) netz(G.userData.lichter || [], KERN.ground, G);
     const U = HAEUSER.umgebung;
-    if (U) netz((U.userData.lichter || []).filter(q => Math.hypot(q.x, q.y) < WEIT), GELAENDE.hoehe, scene); // prettier-ignore
+    if (U) netz((U.userData.lichter || []).filter(q => Math.hypot(q.x, q.y) < WEIT), GELAENDE.hoehe, scene, true); // prettier-ignore
     zeig();
   }
   const farbe = () => M && M.color.setRGB(6.4 * k, 4.3 * k, 2.0 * k);
