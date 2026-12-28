@@ -125,6 +125,8 @@ const TEXT = `
 .gp-id-echter{scroll-margin-bottom:78px;padding:11px 13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);font-size:12.5px;line-height:1.5}
 .gp-id-echter button{margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
 .gp-id-echter ol{margin:7px 0 0;padding-left:18px}
+.gp-id-echter p{margin:0}
+.gp-id-echter p+p{margin-top:6px}
 .gp-id-echter li{margin-top:3px}
 /* the picture large over the garden */
 #gpideengross{position:absolute;z-index:40;inset:0 392px 0 0;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(20,18,14,.55);line-height:0;animation:gp-id-auf .16s ease-out}

@@ -288,7 +288,7 @@ export const IDDING = (() => {
   }
 
   // ---------------- its part of the window ----------------
-  const FORMEN = [['rund', 'Rund', 'Ein Topf, eine Laterne, eine Kugel: rundum gleich'], ['figur', 'Figur', 'Gewölbt, mit glatter Rückseite'], ['flach', 'Flach', 'Ein Tor, ein Gitter, ein Schild: was offen ist, bleibt offen']], // prettier-ignore
+  const FORMEN = [['rund', 'Rund', 'Ein Topf, eine Laterne, eine Kugel: rundum gleich'], ['figur', 'Gewölbt', 'Eine Figur, ein Tier, ein Stein: vorn gewölbt, hinten glatt'], ['flach', 'Flach', 'Ein Tor, ein Gitter, ein Schild: was offen ist, bleibt offen']], // prettier-ignore
     mass = h => (h < 1 ? Math.round(h * 100) + ' cm' : (Math.round(h * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m'),
     // the slider runs evenly from 10 cm to 5 m in steps that feel alike
     zuS = h => Math.round((1000 * Math.log(h / 0.1)) / Math.log(50)),
@@ -310,15 +310,18 @@ export const IDDING = (() => {
     }
     return VOR.get(R);
   }
-  // what this device cannot do: its other sides as they really are. A service can, and what it hands out is taken from there as a file
-  const DIENST = 'https://huggingface.co/spaces/microsoft/TRELLIS.2';
+  // what this device cannot do: its other sides as they really are. A finished model has them, and it is taken from any file. Whether a service that makes one out of a picture is named
+  // here is for the owner of the planner to say, because the picture goes to others there (docs/planer/ideen.md): '' = none, or 'https://huggingface.co/spaces/microsoft/TRELLIS.2'
+  const DIENST = '';
   function echter({ el, knopf }) {
     if (!S.echter) return knopf('dechter', { class: 'gp-id-mehr' }, T('Noch echter, mit allen Seiten?'));
+    const sichern = knopf('dbild', {}, T('Ausschnitt speichern'));
+    if (!DIENST) return el('div', { class: 'gp-id-echter' }, el('p', {}, T('Dafür braucht es ein fertiges 3D-Modell. Hast du eine GLB-Datei davon, zieh sie hier herein.')), el('p', {}, sichern)); // prettier-ignore
     return el(
       'div',
       { class: 'gp-id-echter' },
       el('p', {}, T('Ein KI-Dienst macht aus dem Ausschnitt ein ganzes 3D-Modell. Das Bild geht an ihn, wenn du es dort hochlädst.')), // prettier-ignore
-      el('ol', {}, el('li', {}, knopf('dbild', {}, T('Ausschnitt speichern'))), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
+      el('ol', {}, el('li', {}, sichern), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
     );
   }
   function feld({ el, knopf, platz }) {

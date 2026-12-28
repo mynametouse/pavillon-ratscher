@@ -114,6 +114,19 @@ export const ALLES = (() => {
           auf: ['tu', 'wuensche'],
         },
         {
+          id: 'ideen',
+          name: T('Ideen aus Pinterest & Instagram'),
+          satz: T('Bild, Link oder ganze Pinnwand: Das Passende entsteht in 3D für deinen Garten.'),
+          tu: T(
+            'Kopier ein Bild oder einen Link und drück Strg+V, oder zieh ein Foto in den Garten. Klick im Bild auf ein Ding, dann „In meinen Garten“.'
+          ),
+          finger: T('Füg einen Link ein oder wähl ein Foto. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'),
+          weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
+          fehlt: T('Instagram gibt Bilder nicht heraus, dort geht es mit einem Bildschirmfoto.'),
+          auf: ['tu', 'ideen'],
+          braucht: 'platz',
+        },
+        {
           id: 'ecken',
           name: T('Fertige Ecken'),
           satz: T('Feuerplatz, Leseecke, Küche im Freien: eine Karte wählen und hinstellen.'),

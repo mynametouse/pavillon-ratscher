@@ -40,6 +40,7 @@ export const ALLES3D = (() => {
   const TU = {
     nichts() {}, // (the ring round the button says it)
     wuensche: () => (S.fenster = ENTEIN.oeffne()),
+    ideen: () => IDEEN.zeige(true),
     // the largest building of the property, seen from its front door
     haus() {
       const gross = d => Math.abs(GRUND.inhalt(d.grundriss)),
