@@ -3,7 +3,7 @@
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_tueren[:hand|finger|garten]       (garten needs the website's files)
 import sys, os, json, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lib
+import lib, planer_karte_muster as M
 port = sys.argv[1]; nur = lib.parts(['hand', 'finger', 'garten'])
 OUT = lib.out('planer_karte_tueren'); ck = lib.Checks('planer_karte_tueren'); errs = []; fehlt = []
 RUHE = "new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))))"
@@ -99,6 +99,23 @@ with lib.browser() as b:
         for i in range(1, 9): c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': punkt([p[k] + (z[k] - p[k]) * i / 8 for k in (0, 1)])})
         s.ruhe(); s.bild('9_finger'); c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); s.ruhe(); T = s.tueren(); ck('pulled with the finger, round the corner; the map stays where it is', len(T) == 1 and nah(T[0]['x'], 2) and nah(T[0]['y'], 4, .15) and nah(s.auf(2.6, 4)[0], z[0], 1), json.dumps(T))
         tipp(s.auf(-6.5, 2)); F = s.frage(); ck('a tap on a wall asks which door is there', F and F[0] == 'Welche Tür ist hier?', json.dumps(F, ensure_ascii=False)); s.pg.locator('[data-tuer=neben]').tap(); s.ruhe(); ck('… and sets it', [t['art'] for t in s.tueren()] == ['terrasse', 'neben'], json.dumps(s.tueren())); s.ctx.close()
+
+    if 'garten' in nur:
+        # the real page: a property of the made-up village, a house with a corner on it, the door pulled to another wall, and on into 3D
+        M.HAUS[:] = [(50.9836, 11.0276, [(6, 5), (17, 5), (17, 10), (13, 10), (13, 15), (6, 15)])]; ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True, color_scheme='dark'); M.route(ctx); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300]))
+        pg.goto(f'http://localhost:{port}/planer/neu.html#ort=50.9836,11.0276,18.8'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=20000); pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000)
+        pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function("PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht && PLANER.teil.funde.zustand().tueren.zeichen.some(q => q.art === 'terrasse')", timeout=30000); pg.wait_for_timeout(600)
+        LIES = """(() => { const z = PLANER.teil.funde.zustand(), r = PLANER.karte.el.getBoundingClientRect(), t = z.tueren.zeichen.find(q => q.art === 'terrasse'), d = z.dinge.find(d => d.id === t.id), P = d.grundriss, seite = p => [p[0] + r.left, p[1] + r.top];
+          const W = P.map((a, i) => { const b = P[(i + 1) % P.length], u = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...u); return { m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l, ab: Math.abs((t.x - a[0]) * u[1] - (t.y - a[1]) * u[0]) / l }; }).filter(w => w.l > 4 && w.ab > 1);
+          return { id: t.id, tuer: z.tueren.zeichen.find(q => q.art === 'haustuer'), nr: t.nr, x: t.x, y: t.y, px: seite(t.px), tueren: d.tueren || null, ziel: W.map(w => ({ ...w, px: seite(z.auf(...w.m)) })) }; })()"""
+        t = pg.evaluate(LIES); ck('on the real map the house has its doors, too, and the panel asks', t['nr'] == -1 and pg.locator('.gp-tuer').is_visible() and len(t['ziel']) >= 1, json.dumps(t)); pg.screenshot(path=os.path.join(OUT, '10_echt_dunkel.png'))
+        k = pg.evaluate("(() => { const e = document.querySelector('.gp-tuer'), l = c => { const m = c.match(/[\\d.]+/g).map(Number); return (m[0] * 3 + m[1] * 6 + m[2]) / 10; }, s = getComputedStyle(e); return [l(s.color), l(s.backgroundColor)]; })()"); ck('in the dark its words are light on dark', k[0] - k[1] > 100, k)
+        z = t['ziel'][0]; p, q = t['px'], z['px']; pg.mouse.move(*p); pg.mouse.down(); [pg.mouse.move(p[0] + (q[0] - p[0]) * i / 10, p[1] + (q[1] - p[1]) * i / 10) for i in range(1, 11)]; pg.mouse.up(); pg.wait_for_timeout(300)
+        n = pg.evaluate(LIES); T = n['tueren']; ck('pulled to another wall of the house', n['nr'] == 0 and T and len(T) == 1 and math.hypot(T[0]['x'] - z['m'][0], T[0]['y'] - z['m'][1]) < 1.2, json.dumps([T, z])); pg.mouse.click(*n['px']); pg.wait_for_timeout(200); ck('the choice stands on the map', pg.locator('.gp-tw').is_visible()); pg.screenshot(path=os.path.join(OUT, '11_echt_auswahl.png')); pg.keyboard.press('Escape')
+        pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.goto(pg.url + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.HAEUSER && window.GG && GG.on", timeout=60000); pg.wait_for_timeout(900)
+        # the front door nobody has touched: it goes along as a guess, so that it stands where the photo had it, whatever roof the house gets
+        r = pg.evaluate("i => ({ p: GRUNDSTUECK.bestand.find(d => d.id === i).tueren, d: HAEUSER.dinge.get(i).userData.tueren.map(t => [t.art, ...(t.an || [t.x, t.y])]), erste: HAEUSER.mitTueren().bestand.find(d => d.id === i).tueren[0].art })", t['id'])
+        ck('in the 3D garden the French window is in that wall, and gardens are planned from it', [t for t in r['p'] if not t.get('geschaetzt')] == T and any(a == 'terrasse' and nah(x, T[0]['x']) and nah(y, T[0]['y']) for a, x, y in r['d']) and sum(a == 'terrasse' for a, *_ in r['d']) == 1 and r['erste'] == 'terrasse', json.dumps(r)); ck('… and the front door where the photo showed it, still as a guess', [t['art'] for t in r['p'] if t.get('geschaetzt')] == ['haustuer'] and [d for d in r['d'] if d[0] == 'tuer' and nah(d[1], n['tuer']['x']) and nah(d[2], n['tuer']['y'])], json.dumps([r, n['tuer']])); pg.screenshot(path=os.path.join(OUT, '12_garten.png')); ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ctx.close()
 
     ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
     ck.errors(errs); ck.done()

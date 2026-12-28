@@ -352,9 +352,16 @@ export const FUNDEREIN = (() => {
       const q = GRUND.ding(d);
       return typeof q === 'string' ? null : q;
     };
+    // (a door that was only guessed, karte/tueren.js: it is guessed anew, and asked for again)
+    const ohneGeschaetzte = d => {
+      if (!d || !Array.isArray(d.tueren) || !d.tueren.some(t => t.geschaetzt)) return d;
+      const { tueren, ...q } = d,
+        L = tueren.filter(t => !t.geschaetzt);
+      return L.length ? { ...q, tueren: L } : q;
+    };
     for (const d of paket.bestand || []) if (d && typeof d.id === 'string') ids.add(d.id);
     let schon = new Set();
-    const alt = (paket.bestand || []).map(d => {
+    const alt = (paket.bestand || []).map(ohneGeschaetzte).map(d => {
       if (d.id && !schon.has(d.id)) return (schon.add(d.id), d);
       return { ...d, id: name(d.typ) };
     });

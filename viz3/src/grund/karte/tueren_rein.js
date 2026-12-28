@@ -8,6 +8,8 @@
 //   TUERENREIN.dort(house, signs, i, { x, y, art }) → the list with sign i there (what is not given stays as it is; i −1: a door more)      .ohne(house, signs, i) → … with sign i gone
 //   TUERENREIN.versuch(house, walls, signs, i, { x, y, art }, build, height) → { tueren: that list, s: the sign, just where the 3D house puts it } | null: it has no room there, or
 //                       another door would have none any more                 build(house) → BAUHAUS.netz(…).daten.tueren
+//   TUERENREIN.gemerkt(house, signs) → the list with the guesses besides, { …, geschaetzt: true }: the doors as the photo shows them. Whoever comes back to step 3 finds them guessed
+//                       anew (baeume/funde_rein.js)
 //   TUERENREIN.arten(house) → the kinds of doors such a building has
 import { BAUHAUS } from '../bau/bau_haus.js';
 import { BAULOOK } from '../bau/bau_look.js';
@@ -82,6 +84,7 @@ export const TUERENREIN = (() => {
       Q = [...rest(d, L, i), ...andere(L, i)];
     return Q.some(q => sorte(q) === s.art) ? Q : [...Q, { ...als(s), weg: true }];
   }
+  const gemerkt = (d, L) => [...(d.tueren || []), ...L.filter(s => s.nr < 0).map(s => ({ ...als(s), geschaetzt: true }))].slice(0, 20); // prettier-ignore
   function versuch(d, W, L, i, neu, baue, hoehe) {
     const tueren = dort(d, L, i, neu),
       q = { ...d, tueren },
@@ -95,5 +98,5 @@ export const TUERENREIN = (() => {
     tueren[tueren.length - 1] = als({ ...s, art: tueren[tueren.length - 1].art });
     return { tueren, s };
   }
-  return { arten, waende, stelle, zeichen, dort, ohne, versuch };
+  return { arten, waende, stelle, zeichen, dort, ohne, gemerkt, versuch };
 })();

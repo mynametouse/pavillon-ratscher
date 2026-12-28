@@ -308,7 +308,7 @@ export const FUNDE = (() => {
       }
     }
     // the handle that turns a shed keeps clear of the sign of its door, and its stalk runs behind it
-    const drehAb = (d, L) => (TUER.bei(L.auf(...F.drehGriff(d, 24 / L.mass)), 6) ? 56 : 24) / L.mass;
+    const drehAb = (d, L) => (F.formbar(d) && TUER.bei(L.auf(...F.drehGriff(d, 24 / L.mass)), 6) ? 56 : 24) / L.mass;
     function stiel(g, L, d) {
       if (!F.formbar(d)) return;
       const [, , a, b] = d.grundriss;
@@ -1089,6 +1089,7 @@ export const FUNDE = (() => {
     const gesucht = suche();
     return {
       paket: alsPaket,
+      gemerkt: TUER.gemerkt,
       gesucht,
       suche,
       dazu(spaeter) {

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { FUNDEREIN as F } from '../../src/grund/baeume/funde_rein.js';
 import { TUERENREIN as T } from '../../src/grund/karte/tueren_rein.js';
 import { BAUHAUS } from '../../src/grund/bau/bau_haus.js';
+import { FRISCH } from '../../src/grund/daten/frisch.js';
 import { RECHTECK } from './planer_karte_bfg.mjs';
 // 10 × 8 m, and one like an L with a bay of 1.2 m at its south side
 const HAUS = { typ: 'haus', id: 'h1', grundriss: RECHTECK(-5, -4, 5, 4), dach: 'sattel', traufe: 4, first: 8 },
@@ -281,4 +282,69 @@ test('a door taken away is gone: a guess does not come back, and none is guessed
   assert.deepEqual(T.ohne(z, zeichen(z, gebaut(['terrasse', 3, -4, 180], ['terrasse', -3, -4, 180])), 0), [z.tueren[1]]); // prettier-ignore
   const Z = zeichen(HAUS, gebaut(['tuer', -3, 4, 0], ['tuer', 3, 4, 0]));
   assert.deepEqual(T.ohne(HAUS, Z, 0), [{ x: 3, y: 4, art: 'haustuer' }]);
+});
+
+test('the true roof laid over the house when the garden opens leaves its doors; where it comes in two parts, each belongs to the one it is at', () => {
+  const tueren = [{ x: 6, y: -4, art: 'terrasse' }, { x: -3, y: 4, art: 'haustuer', weg: true }], // prettier-ignore
+    h = { ...HAUS, grundriss: RECHTECK(-10, -4, 10, 4), quelle: 'basemap', tueren },
+    p = { v: 1, id: 'p', name: 'P', grenze: RECHTECK(-20, -20, 20, 20), bestand: [h], umgebung: { radius: 120, haeuser: [] } }, // prettier-ignore
+    amt = (x0, x1) => ({ ...HAUS, id: undefined, grundriss: RECHTECK(x0, -4.2, x1, 4.2), quelle: 'lod2' }),
+    lege = (...H) => FRISCH.lege(p, H).bestand;
+  const [ganz, ...mehr] = lege(amt(-10.2, 10.2));
+  assert.equal(mehr.length, 0);
+  assert.equal(ganz.quelle, 'lod2');
+  assert.deepEqual(ganz.tueren, tueren);
+  const L = lege(amt(-10, 1), amt(1, 10));
+  assert.deepEqual(L.map(d => [d.id, d.tueren.map(t => [t.art, !!t.weg])]), [['h1', [['terrasse', true], ['haustuer', true]]], ['h1-2', [['terrasse', false], ['haustuer', true]]]]); // prettier-ignore
+  const gebaut = L.map(d => BAUHAUS.netz(d, { hoehe: () => 0, paket: { ...p, bestand: L }, fein: false }).daten.tueren);
+  assert.deepEqual(gebaut.map(T => T.map(t => t.art)), [[], ['terrasse']]); // prettier-ignore
+  // (nobody has said anything about its doors: each part has its own, as ever)
+  const { tueren: _, ...ohne } = h;
+  assert.ok(FRISCH.lege({ ...p, bestand: [ohne] }, [amt(-10, 1), amt(1, 10)]).bestand.every(d => !('tueren' in d)));
+});
+
+test('what the photo showed is what the garden has: the guesses go along as such, and are guessed anew when somebody comes back', () => {
+  const L = zeichen(HAUS, gebaut(['tuer', 5, 1, 90], ['terrasse', 0, -4, 180]));
+  assert.deepEqual(T.gemerkt(HAUS, L), [{ x: 5, y: 1, art: 'haustuer', geschaetzt: true }, { x: 0, y: -4, art: 'terrasse', geschaetzt: true }]); // prettier-ignore
+  // what was set or taken away stays as it is
+  const d = { ...HAUS, tueren: [{ x: 3, y: -4, art: 'terrasse' }, { x: 1, y: 4, art: 'neben', weg: true }] }, // prettier-ignore
+    M = zeichen(d, gebaut(['tuer', 5, 1, 90], ['terrasse', 3, -4, 180])),
+    alle = T.gemerkt(d, M);
+  assert.deepEqual(alle, [...d.tueren, { x: 5, y: 1, art: 'haustuer', geschaetzt: true }]);
+  assert.deepEqual(T.gemerkt(HAUS, []), []);
+  // (a packet holds no more than twenty: grund_schema.js)
+  const viele = zeichen(HAUS, gebaut(...Array.from({ length: 30 }, (_, i) => ['terrasse', -4.4 + i * 0.3, -4, 180])));
+  assert.equal(T.gemerkt(HAUS, viele).length, 20);
+  // back in step 3
+  const p = q => ({ v: 1, id: 'p', name: 'P', grenze: RECHTECK(-20, -20, 20, 20), bestand: [q] });
+  assert.deepEqual(F.neu(p({ ...d, tueren: alle })).ding('h1').tueren, d.tueren);
+  const nur = F.neu(p({ ...HAUS, tueren: T.gemerkt(HAUS, L) }));
+  assert.ok(!('tueren' in nur.ding('h1')) && !('tueren' in nur.paket().bestand[0]));
+});
+
+test('a guess that goes along stands where it stood, whatever roof the house gets in the garden', () => {
+  const p = { v: 1, id: 'p', name: 'P', grenze: RECHTECK(-20, -20, 20, 20), umgebung: { radius: 120, haeuser: [] } },
+    baue = d => BAUHAUS.netz(d, { hoehe: () => 0, paket: { ...p, bestand: [d] }, fein: false }).daten.tueren,
+    wo = (L, art) => L.filter(t => t.art === art).map(t => t.an || [t.x, t.y]);
+  let gesprungen = 0;
+  for (let i = 0; i < 40; i++) {
+    const b = 7 + (i % 7),
+      k = -b / 2 + b * (0.3 + (i % 5) / 12),
+      h = { ...HAUS, grundriss: RECHTECK(-b / 2, -4, b / 2, 4), traufe: 3.1, first: 7, quelle: 'basemap' },
+      // the official one is higher, and its wall towards the garden steps back somewhere
+      amt = { ...h, id: undefined, grundriss: [[-b / 2, -4], [k, -4], [k, -3.6], [b / 2, -3.6], [b / 2, 4], [-b / 2, 4]], traufe: 5.6 + (i % 4), first: 9 + (i % 4), quelle: 'lod2' }, // prettier-ignore
+      L = T.zeichen(h, T.waende(h), baue(h)),
+      im = q => baue(FRISCH.lege({ ...p, bestand: [q] }, [amt]).bestand[0]),
+      da = im({ ...h, tueren: T.gemerkt(h, L) });
+    for (const art of ['tuer', 'terrasse']) {
+      const [a] = wo(baue(h), art),
+        [n, ...mehr] = wo(da, art),
+        [z] = wo(im(h), art);
+      assert.ok(a && n && !mehr.length, `${i} ${art}`);
+      // (a door does not stand across the step: it makes way)
+      assert.ok(Math.hypot(n[0] - a[0], n[1] - a[1]) < 1.5, `${i} ${art} ${a} ${n}`);
+      if (!z || Math.hypot(z[0] - a[0], z[1] - a[1]) > 1.5) gesprungen++;
+    }
+  }
+  assert.ok(gesprungen > 3, `only ${gesprungen} would have moved: this test shows nothing`);
 });

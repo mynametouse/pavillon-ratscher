@@ -10,10 +10,12 @@
 //     .fasse(sign) .zieh([x, y], L) .los(vergiss)         a drag; vergiss: as it was before
 //     .frage(sign | place)  .offen  .zu()  .taste(event) → true: used up         the small choice
 //     .tafel() → an element for the panel while nobody has said where one goes into the garden, else null          .hat(id) → does this house have doors?
+//     .gemerkt(packet) → the packet with the guessed doors, too, for houses that will have their true roof in the garden: by that one the guess would often fall on another wall
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { BAUHAUS } from '../bau/bau_haus.js';
 import { BAULOOK } from '../bau/bau_look.js';
+import { FRISCH } from '../daten/frisch.js';
 import { TUERENREIN as R } from './tueren_rein.js';
 export const TUEREN = (() => {
   const GELB = '#ffd24a',
@@ -92,7 +94,7 @@ export const TUEREN = (() => {
       if (aus || (neu.length === wie.length && neu.every((d, i) => d === wie[i]))) return;
       wie = neu;
       clearTimeout(uhr);
-      umfeld = { hoehe: GRUND.hoehe(p), land: BAULOOK.land(p.ort), paket: p, fein: false };
+      umfeld = umfeldVon(p);
       const A = S,
         anders = L.filter(d => (A.get(d.id) || {}).d !== d);
       // the house in the hand at once, so that its doors go along with it; the others one after the other, a castle takes a while
@@ -112,7 +114,16 @@ export const TUEREN = (() => {
       };
       if (rest.length) uhr = setTimeout(weiter, 0);
     }
-    const baut = d => BAUHAUS.netz(d, umfeld).daten.tueren,
+    function gemerkt(p) {
+      umfeld = umfeldVon(p);
+      const bestand = p.bestand.map(d => {
+        const L = d.typ === 'haus' && FRISCH.offen(d) ? R.gemerkt(d, haus(d).L) : [];
+        return L.length ? { ...d, tueren: L } : d;
+      });
+      return { ...p, bestand };
+    }
+    const umfeldVon = p => ({ hoehe: GRUND.hoehe(p), land: BAULOOK.land(p.ort), paket: p, fein: false }),
+      baut = d => BAUHAUS.netz(d, umfeld).daten.tueren,
       versuch = (h, i, neu) => R.versuch(h.d, h.W, h.L, i, neu, baut, umfeld.hoehe);
     function haus(d) {
       try {
@@ -401,6 +412,7 @@ export const TUEREN = (() => {
       taste,
       tafel,
       hat: id => !!(S.get(id) || { L: [] }).L.length,
+      gemerkt,
       get offen() {
         return !!wahl;
       },
