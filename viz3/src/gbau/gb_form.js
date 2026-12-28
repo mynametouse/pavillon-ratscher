@@ -639,11 +639,17 @@ export const GBFORM = (() => {
   };
   function legen(L, o = {}) {
     const az = o.az ?? 90,
-      roh = eigen({ x: 0, y: 0, az }, L),
-      f0 = ok({ p: roh, b: o.b, zu: o.zu }, o.zu ? 'flaeche' : 'linie');
+      an = { x: 0, y: 0, az };
+    let roh = eigen(an, L);
+    if (roh.some(q => Math.abs(q[0]) > 80 || Math.abs(q[1]) > 80)) {
+      const K = kasten(L);
+      Object.assign(an, { x: (K[0] + K[1]) / 2, y: (K[2] + K[3]) / 2 });
+      roh = eigen(an, L);
+    }
+    const f0 = ok({ p: roh, b: o.b, zu: o.zu }, o.zu ? 'flaeche' : 'linie');
     if (!f0) return null;
     const K0 = kasten(umriss(f0)),
-      m = welt({ x: 0, y: 0, az }, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],
+      m = welt(an, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],
       x = Math.round(m[0] * 10) / 10,
       y = Math.round(m[1] * 10) / 10,
       f = ok({ ...f0, p: eigen({ x, y, az }, L) }, o.zu ? 'flaeche' : 'linie');

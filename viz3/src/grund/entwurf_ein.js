@@ -1,9 +1,10 @@
-// ===================== planer: whole gardens for this plot, on the shelf „Gärten“ and in a window of their own (ENTEIN) =====================
+// ===================== whole gardens for this plot, on the shelf „Gärten“ and in a window of their own (ENTEIN) =====================
+// Made for the general planner; since V56 (28.12.2026) in Falko's own garden as well: GGIDEEN.ort() is the plot as the engine reads it, GGIDEEN.heim() brings a garden of it home.
 // The design engine (viz3/src/entwurf/) draws them beside the page, in the worker that draws the ready-made ones (gbau/gb_entwurf.js; without one: here, in pieces). They are the
 // first cards of the shelf, each with its plan as the picture; a click lays one into a draft as any other card does. The window „Vorschläge für dein Grundstück“ asks what the
 // garden is to be, takes signs on the plan, says why everything lies where it lies; what was said there lies with the garden and goes into the cards.
 //   ENTEIN.oeffne(zeig)     the window over the 3D garden; zeig: with this garden open (the id of its idea, or its design) → { zu(), S }
-//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js, by planer/naht_entwurf.py)       ENTEIN.vor()  true: all cards are drawn; else that begins
+//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins
 //   ENTEIN.zeige(id)        its garden is laid, as a click on the card does (one that is not drawn yet: as soon as it is) → promise
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
 // Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
@@ -13,10 +14,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGIDEEN } from '../gg/gg_ideen.js';
+import { GGORT } from '../gg/gg_ort.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { ENTWMOTOR } from './entwuerfe/entw_motor.js';
 import { STANDORT } from './klima/standort.js';
 export const ENTEIN = (() => {
+  // (V56: Falko's own garden has the engine on its shelf, too; it comes without a packet and says where it lies)
+  if (!window.GRUNDSTUECK) STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: GGORT.RATSCHER.land } });
   // what was answered and shown on the plan: lies with the garden (grund/ablage/raum.js)
   const WUNSCH = SAVE.key('pav-entwurf-wunsch-v1', {
       owner: 'planer',
@@ -63,7 +67,7 @@ export const ENTEIN = (() => {
   }
   const adresse = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   function plaetze() {
-    const site = GGIDEEN.site0(),
+    const site = GGIDEEN.ort(),
       w = wunsch(),
       key = JSON.stringify(w);
     if (S.vorab && S.vorab.site === site && S.vorab.key === key) return S.vorab;
@@ -90,7 +94,7 @@ export const ENTEIN = (() => {
   // are they drawn for the plot and the wishes of now? if not it begins
   function vor() {
     if (!GPLAN.ready || (window.PHASE | 0) > 0) return false;
-    const site = GGIDEEN.site0(),
+    const site = GGIDEEN.ort(),
       w = wunsch(),
       ort = { klima: STANDORT.klima(), boden: STANDORT.boden() },
       key = JSON.stringify([w, ort]);
@@ -182,7 +186,7 @@ export const ENTEIN = (() => {
     const frei = () => S.wird === k.id && ((S.wird = null), neu()); // (also when „Rückgängig“ stops it)
     neu();
     try {
-      const r = await GGIDEEN.zeigeLangsam(k.idee, GGIDEEN.zeigeKarte, {
+      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee), GGIDEEN.zeigeKarte, {
         ms: 1400,
         min: 0.7,
         max: 2.6,
@@ -243,7 +247,7 @@ export const ENTEIN = (() => {
 
   // ---------------- the window ----------------
   function oeffne(zeig) {
-    const site = GGIDEEN.site0(),
+    const site = GGIDEEN.ort(),
       bild = document.getElementById('p-3d'),
       F = ENTFENSTER.oeffne({
         site,

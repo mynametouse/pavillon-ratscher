@@ -23,6 +23,7 @@ import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GGORT } from './gg_ort.js'; // V56
 import { SAVE } from '../core/save.js';
 import { inRect, rectCorners } from '../core/geo.js';
 export const GGIDEEN = (() => {
@@ -93,6 +94,19 @@ export const GGIDEEN = (() => {
       GBBEST.setze(gb);
     }
   }
+  // V56: the plot for the engine that draws whole gardens (viz3/src/entwurf/): the general planner's is one already, this garden is brought there and what comes out back (gg/gg_ort.js)
+  let ORT = null,
+    ORT0 = null;
+  function ort() {
+    const s = site0();
+    if (window.GRUNDSTUECK) return s;
+    if (ORT0 !== s) {
+      ORT0 = s;
+      ORT = GGORT.ort(s, { nach: LAGE.nach, achse: GBLAGE.achse, hoehe: KERN.ground, ...GGORT.RATSCHER });
+    }
+    return ORT;
+  }
+  const heim = idee => (window.GRUNDSTUECK ? idee : GGORT.heim(idee, { zurueck: LAGE.zurueck, achse: GBLAGE.achse }));
   // lage: the ideas are drawn in the coordinates of Falko's drawing – the garden upright, its facts above as they are written there –, whatever
   // way the garden lies: everything read from the world is brought there (Z), and what an idea sets is handed out turned (zeige)
   const Z = p => LAGE.zurueck(p[0], p[1]);
@@ -1289,6 +1303,7 @@ export const GGIDEEN = (() => {
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
+      (window.ENTEIN ? window.ENTEIN.kopf() : '') + // V56
       (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
       `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
@@ -1318,6 +1333,7 @@ export const GGIDEEN = (() => {
   }
   function klick(t) {
     if (window.GGNATUR && window.GGNATUR.klick(t)) return; // natur-ideen
+    if (window.ENTEIN && window.ENTEIN.klick(t)) return;
     if (window.GGFERTIG && window.GGFERTIG.klick(t)) return;
     if (t.closest('.gg-ideen-wunsch')) return;
     // a fold opened or closed: remembered at once (the browser moves it after this handler, a shelf drawn anew in between keeps it)
@@ -1367,9 +1383,14 @@ export const GGIDEEN = (() => {
   function eintraege() {
     // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
     if (window.GG && GG.bibliothek.still) {
+    } else if (window.ENTEIN && !window.ENTEIN.vor()) {
     } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
-    const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
+    // V56: first the gardens drawn for this very plot (grund/entwurf_ein.js), then the ready-made ones (natur-ideen)
+    const out = [
+      ...(window.ENTEIN ? window.ENTEIN.karten() : []),
+      ...(window.GGFERTIG ? window.GGFERTIG.karten() : []),
+    ];
     out.push(...stilKarten());
     out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
@@ -1432,6 +1453,8 @@ export const GGIDEEN = (() => {
   });
   return {
     site0,
+    ort, // V56
+    heim,
     wellen: WELLEN, // v26-fluss
     umfeld, // natur-ideen
     neu,

@@ -94,8 +94,10 @@ export const ENTWMOTOR = (() => {
   }
   // the ready-made corners with all that belongs to them; level ground where the plot falls, steps in its ways (they come before what stands on them)
   function idee(D, site) {
-    const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
-      eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+    const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN });
+    // (a page that cannot shape its ground yet – Falko's own garden – gets the garden as the land lies)
+    if (!GBKAT.typ('boden-eben')) return { ...I, eben: [], items: I.items.map(fest) };
+    const eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.id) ? 'holz' : 'stahl',
       boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
