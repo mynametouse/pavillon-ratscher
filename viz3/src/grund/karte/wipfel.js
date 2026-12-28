@@ -24,6 +24,7 @@ export const WIPFEL = (() => {
     LICHT = 6, // … and so many metres it is summed up along the light
     REST = 1.5, // m: half as wide is what leans on a taller tree, at least
     FRAGEN = 5, // places to ask at how tall a tree is
+    LOECHER = 0.06, // cells of a metre hold the highest hit, or just some hit: then so many of a crown's lie far below those around them, at least
     r1 = v => round(v * 10) / 10,
     r2 = v => round(v * 100) / 100;
   const anteil = (A, t) => A[min(A.length - 1, floor(A.length * t))];
@@ -306,6 +307,7 @@ export const WIPFEL = (() => {
   function kronen(R, Z, zu) {
     const { b, h, n, m, O, U, E, G, decke } = Z,
       fein = Z.f > 1,
+      laser = R.art === 'laser', // (out of photos: a smooth skin over everything)
       H = new Float32Array(n);
     for (let i = 0; i < n; i++) H[i] = zu[i] ? 0 : O[i];
     // the gaps between two hits closed (each cell as high as the lowest of the highest around), then smooth
@@ -320,14 +322,26 @@ export const WIPFEL = (() => {
           }
         return o;
       },
-      C = fein ? um(um(H, max), min) : H,
+      um8 = [-b - 1, -b, -b + 1, -1, 1, b - 1, b, b + 1],
+      loechrig = () => {
+        let l = 0,
+          z = 0;
+        for (let i = b; i < n - b; i++) {
+          if (i % b === 0 || i % b === b - 1) continue;
+          const v = um8.map(k => H[i + k]).sort((p, q) => p - q)[2];
+          if (v < 2) continue;
+          z++;
+          if (H[i] < v / 2) l++;
+        }
+        return l > LOECHER * z;
+      },
+      C = fein || (laser && loechrig()) ? um(um(H, max), min) : H,
       // a tall crown is wide and lumpy, a bush is neither: the taller, the smoother
       S = RASTER.weich(C, b, h, fein ? 0.55 / m : 0.5),
       S2 = RASTER.weich(C, b, h, 1.1 / m),
       drin = new Uint8Array(n).fill(1),
       WEM = new Int32Array(n).fill(-1), // whose crown a cell is
       K = [],
-      um8 = [-b - 1, -b, -b + 1, -1, 1, b - 1, b, b + 1],
       // (the first cell of a row is no neighbour of the last one)
       neben = (i, k) => abs((k % b) - (i % b)) < 3,
       breit = k => 2 * sqrt((k.A.length * m * m) / PI),
@@ -449,7 +463,7 @@ export const WIPFEL = (() => {
         lang = sqrt((t + d) / max(1e-6, t - d));
       rauh.sort((p, q) => p - q);
       // plane, or a strip that is left of a roof's rim
-      const lebt = fein ? loch > 0.2 * innen || anteil(rauh, 0.25) > RAUH : anteil(rauh, 0.25) > 2 * RAUH;
+      const lebt = fein ? loch > 0.2 * innen || anteil(rauh, 0.25) > RAUH : anteil(rauh, 0.25) > (laser ? 1 : 2) * RAUH;
       if (innen && glatt > GLATTES * innen * Z.f * Z.f) return { bau: A };
       if (innen && !lebt && !(rauh.offen && !rauh.length)) return null;
       if (rand > 0.3 * A.length && (dm < 3 || lang > 2.5)) return null;

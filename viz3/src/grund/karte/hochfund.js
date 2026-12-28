@@ -101,6 +101,8 @@ export const HOCHFUND = (() => {
   }
 
   // ---------------- both lists become one ----------------
+  // in cells of a metre a third of the crowns are missed, the small ones first (wipfel.js, measured)
+  const genauGenug = R => R.m <= 0.5;
   const pflanze = d => d.typ !== 'hecke' && d.krone > 0,
     weg = (a, b) => hypot(a.x - b.x, a.y - b.y),
     // the same tree: near as in funde_rein.js, or the photo's middle lies well within the measured crown
@@ -112,6 +114,7 @@ export const HOCHFUND = (() => {
     surer = (d, s) => ({ ...d, sicher: r2(min(0.95, s)) });
   function zusammen(P, W, { R, gemessen }) {
     const laser = R.art === 'laser',
+      genau = genauGenug(R),
       G = W.baeume.map(k => ({ ...k })),
       HE = W.hecken.map(h => ({ typ: 'hecke', ...h, quelle: 'hoehen', gemessen })),
       raus = [],
@@ -124,9 +127,10 @@ export const HOCHFUND = (() => {
           const k = K.sort((a, b) => weg(a, p) - weg(b, p))[0];
           k.sicher = min(0.95, max(k.sicher, p.sicher) + 0.08);
         } else if (laser && z !== null) {
-          // something that is no crown: something low, a roof, a car
-          if (p.sicher >= 0.5 && z > NICHTS && !W.haeuser.some(h => GBFORM.abstand(h.grundriss, p.x, p.y) > -0.5))
-            raus.push({ ...surer(p, z < 1 ? 0.4 : p.sicher), ...hoehe(z), typ: z < TIEF ? 'strauch' : z > HOCH ? 'baum' : p.typ }); // prettier-ignore
+          // something that is no crown: something low, a roof, a car – or, in coarse cells, a crown they have missed
+          const klein = !genau && z > 1.5;
+          if ((klein || p.sicher >= 0.5) && z > NICHTS && !W.haeuser.some(h => GBFORM.abstand(h.grundriss, p.x, p.y) > -0.5))
+            raus.push({ ...surer(p, z < 1 ? 0.4 : klein ? max(0.5, p.sicher) : p.sicher), ...hoehe(z), typ: z < TIEF ? 'strauch' : z > HOCH ? 'baum' : p.typ }); // prettier-ignore
         } else if (!laser && (K.length || z > 1.5)) {
           const hoch = max(z || 0, ...K.map(k => k.hoehe));
           raus.push({ ...surer(p, max(0.5, p.sicher) + 0.15), ...(hoch > p.hoehe && { ...hoehe(hoch), typ: hoch > HOCH ? 'baum' : p.typ }) }); // prettier-ignore
@@ -213,7 +217,7 @@ export const HOCHFUND = (() => {
       SPITZE
     );
     const L = nachbarn(zusammen(P || [], W, { R: H.R, gemessen }), o.grenze);
-    L.kahl = !laser && !!(P && P.kahl);
+    L.kahl = !(laser && genauGenug(H.R)) && !!(P && P.kahl);
     L.krone = (x, y, typ, k) => kroneBei(H.R, W.baeume, gemessen, x, y, typ, k);
     L.quelle = OBERFLAECHE.quelle(H.land, H.tag);
     if (L.some(d => d.quelle === 'hoehen' || d.gemessen))

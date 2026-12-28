@@ -186,7 +186,7 @@ paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2
 
 ## Bäume, Hecken und Schuppen: amtliche Höhen
 
-Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
+Fünf Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
 
 | Datei | Was |
 |---|---|
@@ -200,12 +200,14 @@ Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest 
 | SN | Laser, `wms_geosn_hoehe`, nur als Farbbild von −1,5 bis 15 m; was höher ist, wird an einzelnen Punkten gefragt | 25 cm | dl-de/by-2-0 |
 | BB, BE | aus Luftbildern berechnet, `bdom_wcs` minus `dgm_wcs` | 1 m | dl-de/by-2-0 |
 | MV | aus Luftbildern berechnet, `ndom_wcs` | 1 m | CC BY 4.0 |
+| NW | Laser, `wcs_nw_dom` minus `wcs_nw_dgm` (32-Bit-Zahlen, das Gelände LZW-gepackt); nur Bäume | 1 m | dl-de/zero-2-0 |
 
-Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als Nächstes. ST ebenso, trennt von hier aber jede Verbindung. HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
+Andere Länder (28.12.2026): ST hat einen Laser-Dienst (WCS, 1 m), er antwortet fremden Seiten aber nicht (403). HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
 
 - **Was zählt mehr?** Laser: Sein Baum ersetzt den des Fotos, und wo er nichts über 30 cm sieht, fällt der Fund des Fotos weg (es war ein Schatten oder dunkler Rasen). Aus Luftbildern berechnet: Kahle Bäume fehlen dort meist, darum macht ein Hügel einen Fund nur sicherer, und von gemessener und geschätzter Höhe gilt die größere.
 - **Im Paket:** `quelle: 'hoehen'`, `gemessen: 2024` (Laser, Jahr), `true` (Laser, Jahr unbekannt) oder `'bild'` (berechnet); `geschaetzt: true` heißt nicht gemessen. Auch ein Fund des Fotos kann eine gemessene Höhe tragen. Der Dienst steht mit Lizenz und Flugtag in `quellen`.
 - **Alles bleibt ein Vorschlag:** Unter `sicher` 0,5 steht ein Fragezeichen daran, ein Klick bestätigt oder entfernt.
+- **Laser in Metern (NW):** Kleine Kronen fehlen, darum bleibt hier auch ein unsicherer Fund des Fotos stehen, wenn dort etwas über 1,5 m hoch ist. Zeigen mehr als 6 % der Zellen in Kronen den Boden, schließt `wipfel.js` diese Lücken zuerst.
 
 **Wie gut** (17 öffentliche Parks, Gärten und Friedhöfe in Sachsen):
 
@@ -213,6 +215,7 @@ Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als 
 - Erfundene Bäume: Kronen von 2,4 bis 16 m auf 10 cm genau, Höhe auf 10 cm; Nadelbäume 40 cm zu schmal, 50 cm zu niedrig.
 - Bäume über 15 m enden im Farbbild alle auf derselben Ebene. Das amtliche Schattenbild (`relief_dom`) sagt, wo eine Krone aufhört. Geprüft mit künstlich auf 7 und 10 m gekappten Höhen: 88 % der Bäume gefunden (ohne 78 %), 89 % der Funde richtig (ohne 86 %).
 - Höhe über 15 m: fünf Fragen je Baum, nahe am Gipfel und nur, wo auch die Nachbarzellen hoch sind. Im Schnitt 1 m zu niedrig, schlimmstens 5 m (der höchste Zweig wird verfehlt). Beim Nachbarn zwei Fragen, bei mehr als sechs hohen Bäumen drei oder vier.
+- Laser in Metern (Sachsens Daten vergröbert, 178 Bäume): 65 % gefunden, 72 % der Funde richtig, Kronen im Schnitt 70 bis 80 cm zu breit; Hecken und Schuppen gar nicht. Zeigt eine Zelle nicht den höchsten, sondern irgendeinen Treffer: 60 und 56 %. Die Seite kann NW nur zu Hause fragen; hier beantworten erfundene Dateien in genau der Form des Dienstes die Prüfung.
 - Aus Luftbildern berechnet, gegen das Baumkataster von Berlin: 6 bis 37 % der Bäume, Höhe im Mittel 3,5 m daneben.
 
 **Dauer:** Schritt 3 braucht damit 2,3 bis 4,2 s (ohne 2,2 s), 60 bis 150 kB und 0,1 bis 0,6 s Rechnen, einmal je Garten. Antwortet der Dienst nicht, geht es nach 8 s ohne ihn weiter.

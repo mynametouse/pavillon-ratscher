@@ -5,7 +5,7 @@ import sys, os, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'fehlt', 'ohne-foto', 'woanders']
+port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'fehlt', 'ohne-foto', 'woanders', 'meter']
 OUT = lib.out('planer_karte_hoehen'); ck = lib.Checks('planer_karte_hoehen'); errs = []
 def bild(pg, name): foto(pg, OUT, name)
 def schritt3(b, aus=(), lat=51.0375, lon=13.7628):
@@ -65,4 +65,11 @@ with lib.browser() as b:
         ck('no photo comes: what the heights know is there all the same', bei(L, -6, 8).get('quelle') == 'hoehen' and 'ließ sich nicht lesen' not in text, [text, L]); G.los(); ctx.close()
     if 'woanders' in nur:
         ctx, pg, G = schritt3(b, lat=50.9836, lon=11.0276); ck('a state that gives no such heights is not asked', not any(a.startswith('hoehe') for a, _ in G) and pg.evaluate(DINGE) is not None, [a for a, _ in G]); G.los(); ctx.close()
+    if 'meter' in nur:
+        # North Rhine-Westphalia: numbers in cells of a metre, the surface and the ground, one file each. The trees are in them, a hedge and a shed are too small
+        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); L = pg.evaluate(DINGE); text = pg.inner_text('#tafel'); bild(pg, '5-meter'); w = [u for a, u in G if a == 'hoehen']
+        ck('cells of a metre: the surface and the ground are asked for, once each', len(w) == 2 and sum('nw_dom' in u for u in w) == sum('nw_dgm' in u for u in w) == 1, w)
+        a, t = bei(L, -6, 8), bei(L, 8, 11); ck('… a bare tree stands there, as wide and tall as measured, a very tall one, too', a.get('quelle') == t.get('quelle') == 'hoehen' and a['gemessen'] is t['gemessen'] is True and abs(a['hoehe'] - 11) < .6 and abs(a['krone'] - 8) < 1 and 20 < t['hoehe'] < 22 and 'geschaetzt' not in a, [a, t])
+        ck('… what a cell of a metre cannot show is not made up', not any(d.get('quelle') == 'hoehen' and d['typ'] != 'baum' for d in L), L)
+        q = [q for q in pg.evaluate('PLANER.teil.funde.paket().quellen') if 'Laser' in q['was']]; ck('… and the panel and the packet say where it is from', 'Höhen vom Flugzeug aus gemessen.' in text and len(q) == 1 and q[0]['von'] == 'Geobasis NRW' and 'zero' in q[0]['lizenz'] and q[0]['link'].startswith('https://'), [text, q]); G.los(); ctx.close()
 ck.errors(errs); ck.done()
