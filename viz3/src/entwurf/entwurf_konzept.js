@@ -46,7 +46,7 @@ export const ENTKONZEPT = (() => {
     },
     {
       id: 'kreise',
-      name: 'Kreise',
+      name: 'Runde Räume',
       sprache: 'kreis',
       idee: 'Runde Räume, die ineinander greifen: Rasen, Sitzplatz und Wasser als Kreise, dazwischen dichte Pflanzen.',
       mitte: { art: 'rasen', anteil: 0.34, max: 260 },

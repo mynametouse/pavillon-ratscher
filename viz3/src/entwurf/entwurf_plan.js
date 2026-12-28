@@ -273,7 +273,8 @@ export const ENTPLAN = (() => {
           return Math.exp(-gap / 2);
         };
       const f = { id: 'mitte', art: K.mitte.art || 'rasen', name: K.mitte.name || 'Rasen' };
-      const warum = m2 => T('Die offene Mitte, {m2} m² in einer klaren Form.', { m2: Math.round(m2) }) + ' ' + T('Sie schließt an die Terrasse an, das Krumme am Rand nimmt die Bepflanzung auf.'); // prettier-ignore
+      // (the reasons that name square metres are spoken at the end: a way or a bed may still take some of them)
+      const warum = f => T('Die offene Mitte, {m2} m² in einer klaren Form.', { m2: Math.round(f.m2) }) + ' ' + T('Sie schließt an die Terrasse an, das Krumme am Rand nimmt die Bepflanzung auf.'); // prettier-ignore
       if (form === 'diagonal' && t.breite < 9.5) {
         const lage = k => {
             const [u, v] = R.ort(k);
@@ -286,7 +287,7 @@ export const ENTPLAN = (() => {
         if (S.length * R.q * R.q < 8) return null;
         const e = Math.min(S[Math.min(S.length - 1, Math.round(soll / (R.q * R.q)))], t.laenge - 3.6),
           Z = groesstes(maske(k => E[k] && R.ort(k)[1] > tb.v1 + 0.2 && lage(k) > a && lage(k) <= e));
-        f.grund = T('Schräge Linien von Seite zu Seite: {m2} m², die breiter wirken, als sie sind.', { m2: Math.round(zaehl(Z) * R.q * R.q) }); // prettier-ignore
+        f.grund = f => T('Schräge Linien von Seite zu Seite: {m2} m², die breiter wirken, als sie sind.', { m2: Math.round(f.m2) }); // prettier-ignore
         nimm(f, Z);
         f.P = umriss(Z, { alleEcken: true, tol: 1.5 * R.q });
       } else if (form === 'gerade' || form === 'diagonal') {
@@ -326,7 +327,7 @@ export const ENTPLAN = (() => {
           for (let k = 0; k < R.n; k++) if (Z2[k]) Z[k] = 1;
           P = null;
         }
-        f.grund = warum(q.m2);
+        f.grund = warum;
         nimm(f, Z, P && eckig(P));
         if (!P) f.P = umriss(Z, { kanten: [...kantenVon(eckig(q.P)), ...kantenVon(eckig(q2.P))], alleEcken: true });
       } else if (form === 'kreis') {
@@ -348,7 +349,7 @@ export const ENTPLAN = (() => {
           });
         f.kreise = C;
         const zwei = c2 && zweiKreise(c, c2);
-        f.grund = c2 ? T('Zwei Kreise, die ineinander greifen, zusammen {m2} m².', { m2: Math.round(zaehl(Z) * R.q * R.q) }) + ' ' + T('Sie lenken den Blick von der Grenze ab.') : warum(Math.PI * c.r * c.r); // prettier-ignore
+        f.grund = c2 ? f => T('Zwei Kreise, die ineinander greifen, zusammen {m2} m².', { m2: Math.round(f.m2) }) + ' ' + T('Sie lenken den Blick von der Grenze ab.') : warum; // prettier-ignore
         nimm(f, Z);
         f.P = inWelt(zwei || ENTFORM.rund(c.m, c.r, 20));
       } else {
@@ -372,7 +373,7 @@ export const ENTPLAN = (() => {
           if (zaehl(Z) * R.q * R.q <= soll * 1.1) break;
         }
         if (!Z || zaehl(Z) * R.q * R.q < 9) return null;
-        f.grund = T('Eine Fläche ohne Ecken, {m2} m².', { m2: Math.round(zaehl(Z) * R.q * R.q) }) + ' ' + T('Buchten mit hohen Pflanzen schieben sich von den Seiten hinein, darum sieht man nie alles auf einmal.'); // prettier-ignore
+        f.grund = f => T('Eine Fläche ohne Ecken, {m2} m².', { m2: Math.round(f.m2) }) + ' ' + T('Buchten mit hohen Pflanzen schieben sich von den Seiten hinein, darum sieht man nie alles auf einmal.'); // prettier-ignore
         nimm(f, Z);
         f.P = umriss(Z, { tol: 1.6 * R.q, ecke: 400 });
       }

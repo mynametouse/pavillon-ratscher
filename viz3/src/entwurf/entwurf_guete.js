@@ -121,7 +121,7 @@ export const ENTGUETE = (() => {
         k = R.zelle(p[0], p[1]);
       return k < 0 ? 0 : k;
     }
-    teil('ruhe', 'Ruhe', 9, glocke(stuecke.length, 0, soll + 1, 2.5) - 0.12 * kleine, !stuecke.length ? 'Keine offene Fläche.' : stuecke.length === 1 ? 'Eine offene Fläche, nicht zerstückelt.' : kleine ? '{n} offene Flächen, davon {k} kleine.' : '{n} offene Flächen, keine davon klein.', { n: stuecke.length, k: kleine }); // prettier-ignore
+    teil('ruhe', 'Ruhiges Bild', 9, glocke(stuecke.length, 0, soll + 1, 2.5) - 0.12 * kleine, !stuecke.length ? 'Keine offene Fläche.' : stuecke.length === 1 ? 'Eine offene Fläche, nicht zerstückelt.' : kleine ? '{n} offene Flächen, davon {k} kleine.' : '{n} offene Flächen, keine davon klein.', { n: stuecke.length, k: kleine }); // prettier-ignore
     // 9 the frame: planting or hedge along the border of the garden
     let rand = 0,
       randG = 0;

@@ -64,6 +64,11 @@ function pruefe(D, wo) {
   for (const b of D.bauten) for (const p of b.P) assert.ok(GBFORM.abstand(bd, p[0], p[1]) > 0.2 && !site.buildings.some(q => GBFORM.drin(q.foot, p[0], p[1])), `${wo}: ${b.name}`); // prettier-ignore
   // the big rooms have a way
   assert.ok(!D.guete.maengel.some(m => /führt kein Weg/.test(m)), `${wo}: ${D.guete.maengel.join(' ')}`);
+  // a reason names the same square metres as the line above it
+  for (const w of D.text.warum) {
+    const m = w.m2 && /(\d+) m²/.exec(w.satz);
+    if (m) assert.equal(+m[1], w.m2, `${wo}: ${w.was}: ${w.satz}`);
+  }
   // the picture has no holes in its numbers
   const svg = ENTBILD.plan(D, { b: 400 });
   assert.ok(/^<svg/.test(svg) && !/NaN|undefined|Infinity/.test(svg), `${wo}: im Plan steht keine Zahl`);

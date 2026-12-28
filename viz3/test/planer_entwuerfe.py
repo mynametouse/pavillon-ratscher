@@ -11,7 +11,7 @@ ORT = os.environ.get('ENTW_ORT', 'teich')
 OUT = lib.out('planer_entwuerfe'); ck = lib.Checks('planer_entwuerfe'); errs = []
 PAKET = subprocess.run(['node', '--input-type=module', '-e', "import { ENTWMUSTER } from './src/grund/entwuerfe/entw_muster.js'; console.log(JSON.stringify(ENTWMUSTER.ORTE[process.argv[1]].paket()))", ORT],
                        cwd=os.path.join(HIER, '..'), capture_output=True, text=True, check=True).stdout
-KARTEN = "[...document.querySelectorAll('.gg-card')].map(k => ({ t: k.innerText.replace(/\\s+/g, ' ').trim(), n: k.querySelectorAll('svg *').length }))"
+KARTEN = "[...document.querySelectorAll('.gg-card')].map(k => ({ t: k.innerText.replace(/\\s+/g, ' ').trim(), n: k.querySelectorAll('svg *').length || (k.querySelector('img') || {}).naturalWidth || 0 }))"  # (n: the leaves of its plan; the gardens of planer_vorschlaege.py bring it as a picture)
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page()
@@ -33,8 +33,9 @@ with lib.browser() as b:
     ck('nothing on the cards belongs to another garden', not any(w in json.dumps(K, ensure_ascii=False) for w in ('Bach', 'undefined', 'NaN')), '')
     foto(pg, OUT, f'{ORT}-regal')
     def lege(name):
+        pg.evaluate('window.VOR = JSON.stringify(GBAU.state.items)')
         pg.evaluate("n => { const k = [...document.querySelectorAll('.gg-card')].find(k => k.innerText.trim().startsWith(n)); const b = k.querySelector('button') || k; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); }", name)
-        t = warte("!GGIDEEN.laeuft && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 60)
+        t = warte("!GGIDEEN.laeuft && GBAU.state.items.length > 8 && JSON.stringify(GBAU.state.items) !== window.VOR && !(window.GB3D && GB3D.steigt())", 60)
         pg.wait_for_timeout(2500)
         w = pg.evaluate(WARNT)
         ck(f'{name}: lies there, no adviser warns', t is not None and not w, f"{pg.evaluate('GBAU.state.items.length')} things after {t} s; " + ' | '.join(w)[:500])

@@ -161,7 +161,7 @@ export const ENTWURF = (() => {
     for (const f of D.flaechen) {
       if (!f.grund || f.m2 < 1.5 || seen.has(f.name)) continue;
       seen.add(f.name);
-      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: f.grund });
+      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
     }
     const B = D.baeume || [];
     for (const b of B)

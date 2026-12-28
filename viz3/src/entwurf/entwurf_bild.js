@@ -123,11 +123,11 @@ export const ENTBILD = (() => {
       const ZEICHEN = {
         kueche: 'Küche',
         eingang: 'Haustür',
-        blick: 'Blick',
+        blick: 'schöner Blick',
         einblick: 'Einblick',
-        laut: 'laut',
+        laut: 'Lärm',
         nass: 'nass',
-        frei: 'frei',
+        frei: 'bleibt frei',
       };
       let zeichen = '';
       for (const [k, P] of Object.entries(o.zeichen || {}))
@@ -148,7 +148,7 @@ export const ENTBILD = (() => {
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
         seen.push({ m, name: f.name });
         const kurz =
-          { ziel: f.bank ? 'Bank' : 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] ||
+          { ziel: f.bank ? 'Bank' : 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Fahrräder' }[f.id] ||
           f.name;
         s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(kurz));
       }
