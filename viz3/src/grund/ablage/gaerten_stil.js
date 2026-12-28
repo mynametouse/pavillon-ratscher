@@ -53,7 +53,7 @@ export const GAERTENSTIL = `
 .gp-reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:18px 20px}
 .gp-blatt,.gp-beispiel{position:relative;min-width:0}
 .gp-auf{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
-.gp-plan{display:block;width:100%;aspect-ratio:320/214;border:1px solid var(--r);border-radius:5px;overflow:hidden;background:#e3e6d8}
+.gp-plan{display:block;width:100%;aspect-ratio:320/214;border:1px solid var(--r);border-radius:8px;overflow:hidden;background:#e3e6d8}
 .gp-plan img,.gp-plan svg{display:block;width:100%;height:100%}
 .gp-auf:hover .gp-plan,.gp-neu:hover .gp-plan{border-color:var(--t)}
 .gp-unter{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center;padding:7px 0 0 1px}
@@ -68,6 +68,7 @@ export const GAERTENSTIL = `
 .gp-neu .gp-plan{border-style:dashed}
 .gp-neu .gp-luft{stroke-dasharray:7 6}
 .gp-neu:hover .gp-luft{stroke-dasharray:none}
+@media (max-width:560px){.gp-reihe>.gp-neu{display:flex;align-items:center;gap:13px}.gp-reihe>.gp-neu .gp-plan{flex:none;width:112px;aspect-ratio:16/10}.gp-reihe>.gp-neu .gp-unter{padding:0}}
 
 .gp-zwischen{margin:22px 0 10px!important;font:600 15px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
 .gp-schmal{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 20px}
