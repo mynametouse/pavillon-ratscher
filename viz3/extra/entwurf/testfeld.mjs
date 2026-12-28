@@ -153,9 +153,21 @@ async function arbeiter() {
       const recht = ENTWLAGE.recht(DB, site.land),
         berater = GBIDEEN.pruefe(I, site, recht, {}),
         hoehe = ENTWSTUFEN.boden(I.eben || [], site, I.items),
-        F = ENTWPRUEF.pruefe(I, site, { bau: GBIDEEN.bau, db: recht, dinge: GGDATEN, L: GBIDEEN.lies(site), hoehe, berater }).fehler; // prettier-ignore
+        // (a yard without a gate of its own is entered through the house)
+        F = ENTWPRUEF.pruefe(I, site.gate ? site : { ...site, gate: site.doors[0] ? [site.doors[0].ax, site.doors[0].ay] : site.boundary[0] }, { bau: GBIDEEN.bau, db: recht, dinge: GGDATEN, L: GBIDEEN.lies(site), hoehe, berater }).fehler; // prettier-ignore
       return [
-        ...berater.filter(w => !w.ok && !ERLAUBT.has(w.k)).map(w => ({ k: '3D ' + w.k, schwer: false, text: w.text })),
+        // (the adviser takes a sample for every free form: how high this very hill gets is measured on itself)
+        ...berater
+          .filter(
+            w =>
+              !w.ok &&
+              !ERLAUBT.has(w.k) &&
+              !(
+                w.k === 'huegel-schmal' &&
+                GBBAU.build(I.items[w.i].typ, I.items[w.i].o).extra.hoch > I.items[w.i].o.h - 0.07
+              )
+          )
+          .map(w => ({ k: '3D ' + w.k, schwer: false, text: w.text })),
         ...F.filter(q => q.art !== 'berater').map(q => ({ k: '3D ' + q.art, schwer: false, text: q.text })),
       ];
     };
@@ -167,6 +179,8 @@ async function arbeiter() {
         let site = FELD[ort]();
         site = { ...site, land: 'BY', ort: { ...site.ort, bundesland: 'BY', boden: BODEN[boden] } };
         if (BODEN[boden].nass) site = nass(site);
+        // (the law is asked for the state of the packet, as in the planner)
+        globalThis.GRUNDSTUECK = { id: 'pruef-feld', ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
         const L = ENTWURF.lies(site, {}),
           haken = ENTWMOTOR.haken(site, DB),
           passt = new Map(),
@@ -213,7 +227,10 @@ async function arbeiter() {
         z.msPruefer = Math.round(performance.now() - t3);
       }
       const M = messe(D, site, { I, arten, passt: PASST });
-      Object.assign(z, M, { eurM2: z.eur ? Math.round(z.eur / M.m2) : undefined, einwand: [...urteile(M, D, site), ...(z.pruefer || [])] });
+      Object.assign(z, M, {
+        eurM2: z.eur ? Math.round(z.eur / M.m2) : undefined,
+        einwand: [...urteile(M, D, site), ...(z.pruefer || [])],
+      });
       delete z.pruefer;
     } catch (e) {
       z.fehler = String(e.stack || e).split('\n').slice(0, 4).join(' | '); // prettier-ignore

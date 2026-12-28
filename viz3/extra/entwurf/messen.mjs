@@ -143,8 +143,24 @@ export function messe(D, site, { I, arten, passt } = {}) {
       if (s > 0.13) steilM += 0.5;
     }
   }
+  // … and can one walk them: the highest riser and the shortest tread of all flights (long treads fall a little themselves, the rest of the climb is the riser)
+  const laeufe = stufen
+      .flatMap(i => {
+        const e = i.o.erd || {};
+        return [
+          ...(e.laeufe || []).map(([a, b, n, z, u, f]) => ({
+            n,
+            hoch: (z - u - Math.abs(f || 0) * Math.abs(b - a)) / n,
+            tief: Math.abs(b - a) / n,
+          })),
+          ...(e.frei || []).map(q => ({ n: q[3], hoch: (q[5] - q[6]) / q[3], tief: q[4] })),
+        ].map(l => ({ ...l, wo: [r1(i.x), r1(i.y)] }));
+      })
+      .filter(l => l.n > 0 && l.hoch > 0.05),
+    hohe = laeufe.reduce((g, l) => (!g || l.hoch > g.hoch ? l : g), null),
+    kurze = laeufe.filter(l => l.n > 1).reduce((g, l) => (!g || l.tief < g.tief ? l : g), null);
   // ---- earth and walls
-  const E = eben.map(i => i.o.erd).filter(Boolean),
+  const E = [...eben, ...stufen].map(i => i.o.erd).filter(Boolean),
     mauern = E.flatMap(e => e.mauer || []),
     wasser = D.flaechen.filter(f => f.art === 'wasser' && f.P && !f.bestand),
     hub = P => {
@@ -175,6 +191,7 @@ export function messe(D, site, { I, arten, passt } = {}) {
     allein: allein.map(f => f.name), ortlos: r1((100 * ortlos) / m2), weiteste: r1(weiteste), vorDerTuer: r1(vorDerTuer), schwelle: r1(schwelle), beginnt, ueber: r1(Math.max(0, ueber.m)), ueberWer: ueber.wer,
     ziele: ziele.length, dichte: r1((1000 * ziele.length) / m2), teile: D.bereiche ? D.bereiche.zonen.length : 0, rasen: r1((100 * teil('rasen')) / m2),
     wegM: Math.round(wegM), steil: Math.round(100 * steil), steilM: Math.round(steilM), stufen: stufen.reduce((s, i) => s + ((i.o.erd && i.o.erd.laeufe) || []).reduce((a, l) => a + l[2], 0), 0),
+    stiege: hohe && { hoch: Math.round(100 * hohe.hoch), wo: hohe.wo, tief: kurze ? Math.round(100 * kurze.tief) : 99, wo2: kurze && kurze.wo },
     mauer: r1(Math.max(0, ...mauern.map(m => m.hoch))), mauerM: Math.round(mauern.reduce((s, m) => s + m.lang, 0)), erde: Math.round(E.reduce((s, e) => s + (e.ab || 0) + (e.auf || 0), 0)),
     wasser: Math.round(wasser.reduce((s, f) => s + (f.m2 || 0), 0)), wasserHub: r1(Math.max(0, ...wasser.map(f => hub(f.P)))), rasenSteil: Math.round(rasenSteil),
     pflanzen, falsch, knapp, schlecht: [...schlecht].map(([id, w]) => `${id}: ${w}`),
@@ -226,6 +243,9 @@ export function urteile(M, D, site) {
   if (M.m2 > 700 && M.rasen > 45) sag('rasen', false, `${M.rasen} % Rasen`);
   // earth
   if (M.steilM > 4) sag('wegsteil', M.steilM > 25, `${M.steilM} m Weg steiler als 13 % ohne Stufen, bis ${M.steil} %`);
+  if (M.stiege && M.stiege.hoch > 19)
+    sag('stiege', M.stiege.hoch > 21, `eine Stufe ist ${M.stiege.hoch} cm hoch bei ${M.stiege.wo}`);
+  if (M.stiege && M.stiege.tief < 25) sag('stiege', M.stiege.tief < 21, `eine Treppe hat Stufen von nur ${M.stiege.tief} cm Tiefe bei ${M.stiege.wo2}`); // prettier-ignore
   if (M.mauer > 1.5) sag('mauer', M.mauer > 2.2, `eine Mauer ist ${f1(M.mauer)} m hoch`);
   if (M.erde > 0.09 * M.m2 + 30) sag('erde', false, `${M.erde} m³ Erde bewegt`);
   if (M.wasserHub > 1.3) sag('wasser', M.wasserHub > 1.9, `unter dem Teich fällt das Land um ${f1(M.wasserHub)} m`);

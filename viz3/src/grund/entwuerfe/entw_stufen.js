@@ -100,7 +100,8 @@ export const ENTWSTUFEN = (() => {
             if (!p) return;
             const [dx, dy] = [q[0] - p[0], q[1] - p[1]],
               l = Math.hypot(dx, dy) || 1e-9,
-              u = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / l / l)),
+              // (it may be cut in farther than the way was drawn: at both ends the line runs on)
+              u = Math.max(i > 1 ? 0 : -9, Math.min(i < w.L.length - 1 ? 1 : 9, ((x - p[0]) * dx + (y - p[1]) * dy) / l / l)), // prettier-ignore
               d = Math.hypot(x - p[0] - u * dx, y - p[1] - u * dy);
             if (d < e) [s, e] = [n + u * l, d];
             n += l;

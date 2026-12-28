@@ -481,7 +481,9 @@ export const FORMENREIN = (() => {
       return U[v.j + min(v.z - 1, floor(t * v.z))].wand;
     };
     function nach(x, y, p, s = 0) {
-      for (const q of frei) p = q.grund(x, y, p);
+      // (what has to stand level stays so here, too: the bank beside a free stair ends where a third place begins)
+      const dort = frei.length ? orte.findLast(W => W.R.an(x, y) >= 0) : null;
+      for (const q of frei) if (!dort || q.zwischen.includes(dort)) p = q.grund(x, y, p);
       const e = entlang(x, y);
       if (fern > hb + NEBEN || still(e)) return p;
       if (wege.some(W => W.durch(x, y))) return p;
@@ -636,6 +638,7 @@ export const FORMENREIN = (() => {
       if (eben(T) && T.W.berg === 'mauer' && !(eben(O) && O.W.tal === 'mauer')) {
         const q = treppe(T.W, T.W, Q[jt], r, b, 0, 0, vor);
         if (q) {
+          q.zwischen = [T.W];
           const dick = (T.W.dick || 0.4) + 0.06,
             dir = jo > jt ? 1 : -1;
           let j = jt;
@@ -649,6 +652,7 @@ export const FORMENREIN = (() => {
         if (land) continue;
         const q = treppe(O.W, T.W, Q[jo], r, b, H, l);
         if (q) {
+          q.zwischen = [O.W, T.W];
           if (q.n) frei.push(q);
           zu.push([mitte(A), mitte(B)]);
           continue;

@@ -375,7 +375,7 @@ export const ENTPFLANZ = (() => {
     // (a shrub stands on the ground of a part, never in a bed or on a place)
     const art_zu = k => art[k] && !flaechen[art[k] - 1].basis;
     // the things and the beds of the parts of a large plot are there first: no trunk in a heap of stones, no crown over a glass roof, over vegetables or over flowers that need the sun
-    const DINGE = ((D.ausbau || {}).sachen || []).filter(q => q.P).map(q => ({ P: q.P, m: q.m, r: Math.hypot(q.w, q.d) / 2, frei: !!q.bau || q.typ === 'hochbeet' })), // prettier-ignore
+    const DINGE = ((D.ausbau || {}).sachen || []).filter(q => q.P).map(q => ({ P: q.P, m: q.m, r: Math.hypot(q.w, q.d) / 2, frei: !!q.bau || /^(hochbeet|huegel-frei)$/.test(q.typ) })), // prettier-ignore
       SONNIG = ((D.ausbau || {}).beete || []).filter(b => /^(stauden|praerie|gemuese)$/.test(b.pflanzung)).map(b => ({ P: b.P, K: GBFORM.kasten(b.P) })), // prettier-ignore
       imDing = (m, r, luft) => {
         const p = R.welt(m[0], m[1]);
@@ -404,6 +404,9 @@ export const ENTPFLANZ = (() => {
       if (k >= 0 && L.feucht && L.feucht[k] && !NASS.has(q.id)) return false;
       if (k < 0 || !L.innen[k] || L.bau[k] || L.wasser[k] || L.dG[k] < Math.max(abstand(h, 'baum', q.id) + 0.1, q.rand || 0) || L.dH[k] < Math.max(2, r * 1.08 + 0.3)) return false; // prettier-ignore
       if (baeume.some(b => weit(b.m, m) < (b.r + r) * (q.dicht || 0.88)) || imDing(m, r, 0.9)) return false;
+      // (a ready-made corner that lives in the sun keeps it: no crown over its beds)
+      if (flaechen.some(f => f.ecke && /^(morgen|abend|sonne|offen)$/.test(f.sucht) && weit(f.m, m) < r + f.r * 0.6))
+        return false;
       const f = art[k] ? flaechen[art[k] - 1].art : 'rest';
       if (!(q.auf || ['rest', 'wiese', 'obst', 'hain', 'beet']).includes(f) && !(k >= 0 && art[k] && flaechen[art[k] - 1].basis)) return false; // prettier-ignore
       // not so that the vegetables stand in its shade at noon
@@ -552,9 +555,11 @@ export const ENTPFLANZ = (() => {
         obst = new Map();
       for (const w of D.ausbau.baeume) {
         if (w.liste === 'obst') {
-          if (feld(L.dG, w.m) < 2.4 || !passt(w.m, 3.2, 6, { dicht: 0.88, ...jedes })) continue;
-          baeume.push({ m: w.m, r: 2.8, platz: true });
-          obst.set(w.zone, [...(obst.get(w.zone) || []), w.m]);
+          // (a step to one side, where its own place misses the law or a crown by a hand's breadth)
+          const m = [w.m, ...[0.4, 0.8, 1.3].flatMap(d => ENTFORM.rund(w.m, d, 8))].find(p => feld(L.dG, p) >= 2.4 && passt(p, 3.2, 6, { dicht: 0.88, ...jedes })); // prettier-ignore
+          if (!m) continue;
+          baeume.push({ m, r: 2.8, platz: true });
+          obst.set(w.zone, [...(obst.get(w.zone) || []), m]);
           continue;
         }
         // (where a great one has no room a small one stands)
@@ -589,7 +594,7 @@ export const ENTPFLANZ = (() => {
             if (N.length > 1) weg.add(N.sort((a, b) => a.r - b.r)[0]);
           } else
             for (const p of N) {
-              const n = w.k === 'licht' && !r && p.wozu === undefined && von(STRAUCH.schatten).find(x => !braucht(x[0]) && x[2] / 2 <= p.r + 0.2 && vomRand([p.x, p.y]) >= abstand(x[3], 'strauch', x[0]) + 0.03); // prettier-ignore
+              const n = w.k === 'licht' && !r && p.wozu === undefined && von(STRAUCH.schatten).find(x => !braucht(x[0]) && x[2] / 2 <= p.r + 0.2 && !D.straeucher.some(t => t !== p && weit([t.x, t.y], [p.x, p.y]) < (t.r + x[2] / 2) * 0.86) && vomRand([p.x, p.y]) >= abstand(x[3], 'strauch', x[0]) + 0.03); // prettier-ignore
               if (n) Object.assign(p, { id: n[0], name: n[1], r: n[2] / 2, h: n[3] });
               else weg.add(p);
             }
@@ -776,6 +781,11 @@ export const ENTPFLANZ = (() => {
       return zu;
     }
     // shrubs with room for each, the big ones to the back
+    // (a yew grows into a tree: it stands where its crown darkens neither vegetables nor flowers that need the sun)
+    const dunkelt = (x, p, k) =>
+      x[3] > 5 &&
+      (zumGemuese[k] < x[2] / 2 + 0.6 ||
+        D.beete.some(b => b.P && /^(stauden|praerie|gemuese)$/.test(b.pflanzung) && GBFORM.abstand(b.P, p[0], p[1]) > -x[2] / 2 - 0.3)); // prettier-ignore
     const S0 = ausVorlage('strauch', K.pflanz.hecke === 'beeren' ? STRAUCH.beeren : K.pflanz.hecke === 'wild' ? STRAUCH.wild : STRAUCH.sonne); // prettier-ignore
     let i = 0;
     const G2 = D.beete.filter(q => q.art === 'gehoelz'),
@@ -787,7 +797,7 @@ export const ENTPFLANZ = (() => {
         const w = baum(liste, i * 5 + (i >> 2)),
           m = R.lok(q[0], q[1]),
           k = R.zelle(m[0], m[1]),
-          s = [w, ...liste, ...(L.feucht && L.feucht[k] ? [...STRAUCH.wild, ...STRAUCH.schatten] : [])].find(x => k >= 0 && !amOfen(m, x[2] / 2) && (!L.feucht || !L.feucht[k] || NASS.has(x[0])) && L.sonne[k] >= braucht(x[0]) && vomRand(q) >= abstand(x[3], 'strauch', x[0]) + 0.03 && zumTeich[k] > x[2] * 0.6 + 0.3 && !D.straeucher.some(t => weit([t.x, t.y], q) < (t.r + x[2] / 2) * 0.86) && vomHaus(q) > x[2] * 0.6 + 0.1 && offen[k] > x[2] * 0.34 && (x[3] < 1.4 || offenerBlick(m, x[2] / 2)) && erlaubt(x) && !baeume.some(t => weit(t.m, m) < (t.alt ? 1.4 : Math.max(1.4, (t.r + x[2] / 2) * 0.55)))); // prettier-ignore
+          s = [w, ...liste, ...(L.feucht && L.feucht[k] ? [...STRAUCH.wild, ...STRAUCH.schatten] : [])].find(x => k >= 0 && !amOfen(m, x[2] / 2) && !dunkelt(x, q, k) && (!L.feucht || !L.feucht[k] || NASS.has(x[0])) && L.sonne[k] >= braucht(x[0]) && vomRand(q) >= abstand(x[3], 'strauch', x[0]) + 0.03 && zumTeich[k] > x[2] * 0.6 + 0.3 && !D.straeucher.some(t => weit([t.x, t.y], q) < (t.r + x[2] / 2) * 0.86) && vomHaus(q) > x[2] * 0.6 + 0.1 && offen[k] > x[2] * 0.34 && (x[3] < 1.4 || offenerBlick(m, x[2] / 2)) && erlaubt(x) && !baeume.some(t => weit(t.m, m) < (t.alt ? 1.4 : Math.max(1.4, (t.r + x[2] / 2) * 0.55)))); // prettier-ignore
         i++;
         if (s) D.straeucher.push({ x: r2(q[0]), y: r2(q[1]), r: s[2] / 2, h: s[3], id: s[0], name: s[1] });
       }
@@ -798,7 +808,7 @@ export const ENTPFLANZ = (() => {
         const q = R.welt(w.m[0], w.m[1]),
           k = R.zelle(w.m[0], w.m[1]),
           liste = von(STRAUCH[w.was] || STRAUCH.wild),
-          s = [liste[(n * 5 + (n >> 2)) % liste.length], ...liste].find(x => k >= 0 && !art_zu(k) && !amOfen(w.m, x[2] / 2) && !imDing(w.m, 0, 0.4) && (!L.feucht || !L.feucht[k] || NASS.has(x[0])) && L.sonne[k] >= braucht(x[0]) && vomRand(q) >= abstand(x[3], 'strauch', x[0]) + 0.03 && zumTeich[k] > x[2] * 0.6 + 0.3 && zumWeg[k] > x[2] * 0.42 && !D.straeucher.some(t => weit([t.x, t.y], q) < (t.r + x[2] / 2) * 0.86) && vomHaus(q) > x[2] * 0.6 + 0.1); // prettier-ignore
+          s = [liste[(n * 5 + (n >> 2)) % liste.length], ...liste].find(x => k >= 0 && !art_zu(k) && !amOfen(w.m, x[2] / 2) && !imDing(w.m, 0, 0.4) && !dunkelt(x, q, k) && (!L.feucht || !L.feucht[k] || NASS.has(x[0])) && L.sonne[k] >= braucht(x[0]) && vomRand(q) >= abstand(x[3], 'strauch', x[0]) + 0.03 && zumTeich[k] > x[2] * 0.6 + 0.3 && zumWeg[k] > x[2] * 0.42 && !D.straeucher.some(t => weit([t.x, t.y], q) < (t.r + x[2] / 2) * 0.86) && vomHaus(q) > x[2] * 0.6 + 0.1); // prettier-ignore
         if (s)
           D.straeucher.push({ x: r2(q[0]), y: r2(q[1]), r: s[2] / 2, h: s[3], id: s[0], name: s[1], zone: w.zone });
       });
@@ -1353,7 +1363,14 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
             return { m, c, n, schlecht: Math.max(0, imWeg(m, sw, sd, hinten.g) - 0.03, c && !wegfrei(c) ? imWeg(c, 1, n - 0.05, hinten.g) : 0) + (c ? 0 : 0.3) + (n > 1 ? 0 : 0.1) }; // prettier-ignore
           },
           wahl = [[1, 2], [-1, 2], [1, 1], [-1, 1]].filter(q => tief > 2.4 || q[1] < 2).map(q => lage(...q)).reduce((a, b) => (b.schlecht < a.schlecht - 1e-6 ? b : a)); // prettier-ignore
-        bau('geraeteschuppen', 'Schuppen', wahl.m, sw, sd, hinten.g, { farbe: '#a8825a', first: null });
+        // a metre to the wall of the house, or nobody gets between the two to paint them: it gives way by a few hand's breadths and gets so much smaller
+        const haeuser = (L.site.buildings || []).map(b => b.foot),
+          luft = E => Math.min(...haeuser.flatMap(H => [...E.map(p => -GBFORM.abstand(H, p[0], p[1])), ...H.map(p => -GBFORM.abstand(E, p[0], p[1]))]), 99), // prettier-ignore
+          V = [{ m: wahl.m, w: sw, d: sd }];
+        for (let e = 0.1; e < 0.75; e += 0.1)
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) V.push({ m: [wahl.m[0] + ((x[0] * a + v[0] * b) * e) / 2, wahl.m[1] + ((x[1] * a + v[1] * b) * e) / 2], w: sw - (a ? e : 0), d: sd - (b ? e : 0) }); // prettier-ignore
+        const h = V.find(q => q.w > 1.5 && q.d > 1.3 && luft(eck(q.m, q.w, q.d, hinten.g)) >= 1.02) || V[0];
+        bau('geraeteschuppen', 'Schuppen', h.m, h.w, h.d, hinten.g, { farbe: '#a8825a', first: null });
         if (wahl.c) kompost(wahl.c, wahl.n);
       } else {
         const vor = tief / 2 - 0.6 - clamp(0.9 - hinten.d, 0, Math.max(0, tief - 1.1)),

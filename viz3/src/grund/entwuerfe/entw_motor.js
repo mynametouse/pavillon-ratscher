@@ -113,7 +113,9 @@ export const ENTWMOTOR = (() => {
         if (w.k === 'weg') continue;
         const I = (w.i || []).filter(i => P[i]),
           E = I.filter(i => /^ent-ecke/.test(P[i].st));
-        if (E.length) for (const i of E) w.k === 'befruchter' ? statt.set(i, 'quitte') : weg.add(i);
+        // (… wherever it stands: its partner may have been the one that gave way)
+        if (w.k === 'befruchter') for (const i of E.length ? E : I.filter(i => /baum/.test((art(P[i].id) || {}).schicht || ''))) statt.set(i, 'quitte'); // prettier-ignore
+        else if (E.length) for (const i of E) weg.add(i);
         else if (w.k === 'licht') for (const i of I) /baum/.test((art(P[i].id) || {}).schicht || '') ? statt.set(i, 'kornelkirsche') : weg.add(i); // prettier-ignore
       }
       if (!weg.size && !statt.size) break;

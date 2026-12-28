@@ -63,7 +63,8 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
-| `entwurf_konzept.js` | ENTKONZEPT | die sieben Ideen und wie gut jede passt |
+| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** fünfzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
+| `entwurf_konzept.js` | ENTKONZEPT | die sieben Arten, wie die Linien eines Gartens laufen, und wie gut jede zum Grundstück passt |
 | `entwurf_pflanzung.js` | ENTPFLANZ | Hecken, Bäume, Sträucher, Beete, Möbel, Bauten |
 | `entwurf_guete.js` | ENTGUETE | zwölf Punkte, Mängel, Pflegestunden |
 | `entwurf_fragen.js` | ENTFRAGEN | Fragen, Zeichen im Plan, daraus das Programm `W` |
@@ -91,7 +92,8 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 
 ## Etwas ergänzen
 
-- **Eine Idee:** Eintrag in `ENTKONZEPT.KONZEPTE`. Sprache, offene Mitte, Reihenfolge der Räume, Belag, Pflanzung, `eignung(L)` mit einem Satz, der vom Grundstück handelt.
+- **Eine Vorlage** (ein Thema): Eintrag in `ENTVORLAGEN.LISTE`, und nur dort: Falko will eine einzige Liste ohne Doppeltes. Worum es geht, welche Linien ihr stehen, ihre Ecken (die erste bekommt den besten Platz), Mitte, Belag, Pflanzung, Programm, Licht. Texte in `viz3/extra/entwurf/englisch.json`. Danach `hinweise` null und ein Foto (`docs/features/entwurf.md`).
+- **Eine Art, Linien zu führen:** Eintrag in `ENTKONZEPT.KONZEPTE`. Sprache, offene Mitte, Reihenfolge der Räume, Belag, Pflanzung, `eignung(L)` mit einem Satz, der vom Grundstück handelt.
 - **Einen Raum:** Funktion in `SETZE` (`entwurf_plan.js`) mit Größe, Verboten und `wert(q)`: Was macht einen Platz dafür gut? Dazu `grund`. Dann in `raeume` der Ideen, in `ENTPFLANZ.richte` einrichten, in `ENTDINGE` übersetzen, in `ENTGUETE` prüfen.
 - **Einen Satz:** ganz und mit `T(...)`, Zahlen als Stellen.
 - **Eine Frage:** Eintrag in `ENTFRAGEN.FRAGEN`, `wirkt(W, L)` ändert das Programm. Test: Der Plan sieht danach anders aus.

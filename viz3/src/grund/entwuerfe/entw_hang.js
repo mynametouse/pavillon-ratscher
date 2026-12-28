@@ -135,7 +135,9 @@ export const ENTWHANG = (() => {
     const dazu = (P, d, tuer, halt, weich) => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
-        nachbar = tuer === undefined ? flaechen.findIndex((A, i) => Math.abs(hoch[i] - eigen) < 0.9 && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
+        // (… nor a wall as high as a man on the other side of it)
+        gleich = z => Math.abs(z - eigen) < 0.9 && P.every(p => Math.abs(hoehe(p[0], p[1]) - z) < 1.2),
+        nachbar = tuer === undefined ? flaechen.findIndex((A, i) => gleich(hoch[i]) && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
       if (nachbar >= 0) {
         // (that height is written down for both, so that they meet to the centimetre)
         const o = out[nachbar].o;
@@ -201,14 +203,16 @@ export const ENTWHANG = (() => {
         tuer === undefined ? { h: 0, stufe: 'aus' } : { h: r2(tuer - tiefster(Q, mit(out, hoehe))), stufe: 'unten' };
       // a lawn was given room for its banks: on each side of it, uphill and downhill, a bank where it meets the ground before it meets anything else (on a slope it runs the farther the
       // steeper that is), or else a wall
-      const seite = berg => {
-          const s = f / Math.max(2, breite(Q));
-          return Q.some((p, i) => {
-            const d = (H[i] - z) * (berg ? 1 : -1),
+      // (asked every half metre along its edge: its corners alone may all lie free. And where a place beside it was cut into the slope the bank would run on into that)
+      const RL = weich ? rundum(Q, 0.5) : [],
+        HL = RL.map(p => hoehe(p[0], p[1])),
+        s = f / Math.max(2, breite(Q)),
+        seite = berg =>
+          RL.some((p, i) => {
+            const d = (HL[i] - z) * (berg ? 1 : -1),
               r = d / Math.max(0.12, 1 / 1.5 - s) + 0.1;
-            return d > 0.12 && (d > 1.1 || F.abstand(site.boundary, p[0], p[1]) < r || site.buildings.some(b => F.abstand(b.foot, p[0], p[1]) > -r) || flaechen.some(A => A !== Q && F.abstand(A, p[0], p[1]) > -r)); // prettier-ignore
-          });
-        },
+            return d > 0.12 && (d > 1.1 || F.abstand(site.boundary, p[0], p[1]) < r || site.buildings.some(b => F.abstand(b.foot, p[0], p[1]) > -r) || flaechen.some((A, j) => A !== Q && F.abstand(A, p[0], p[1]) > -Math.max(r, 1.5 * (hoch[j] - z) * (berg ? 1 : -1) + 0.1))); // prettier-ignore
+          }),
         rand = weich ? (seite(true) ? (seite(false) ? 'mauer' : 'mauer-oben') : seite(false) ? 'mauer-unten' : 'boeschung') : eng ? 'mauer' : 'boeschung'; // prettier-ignore
       // a small step is a bank of grass, a high one or one without room a dry wall
       out.push({
@@ -221,6 +225,14 @@ export const ENTWHANG = (() => {
       });
       hoch.push(mit(out, hoehe).z.pop());
     };
+    // an outline with a point at least every q metres
+    function rundum(P, q) {
+      return P.flatMap((p, i) => {
+        const e = P[(i + 1) % P.length],
+          n = Math.max(1, Math.ceil(Math.hypot(e[0] - p[0], e[1] - p[1]) / q));
+        return Array.from({ length: n }, (_, k) => [p[0] + ((e[0] - p[0]) * k) / n, p[1] + ((e[1] - p[1]) * k) / n]);
+      });
+    }
     const U = items.map(it => {
       if (WEICH.test(it.typ)) return null;
       const B = bau(it.typ, it.o);
