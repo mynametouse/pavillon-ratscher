@@ -11,7 +11,8 @@
 //     namen   what is new gets none of these names (FUNDEREIN.neu)
 //     hausfrage  () → false: a plot without a house is none that lacks one (an allotment); neu: the panel once more, when that has changed
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
-// What the list does: funde_rein.js (pure). How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
+// What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here.
+// How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
 // a tool stays in the hand until Esc. Enter: right, on to the next uncertain one; Entf: away, on to the next; Strg+Z, Strg+Y; arrows push by 10 cm (Umschalt: 1 m).
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -19,6 +20,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { FUNDEREIN as F } from './funde_rein.js';
 import { FUNDESTIL } from './funde_stil.js';
 import { BAEUME } from './baeume_finde.js';
+import { TUEREN } from '../karte/tueren.js';
 export const FUNDE = (() => {
   const UM = 15, // m around the border that are looked at, too
     WARTE = 25, // s: a photo that is not there by then does not come any more (the infrared one, which is only a help: ROT)
@@ -304,22 +306,25 @@ export const FUNDE = (() => {
         }
         for (const q of d.linie) punkt(L.auf(...q));
       } else if (F.formbar(d)) {
-        const P = d.grundriss,
-          a = L.auf((P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2),
-          b = L.auf(...F.drehGriff(d, 24 / L.mass));
-        g.beginPath();
-        g.moveTo(...a);
-        g.lineTo(...b);
-        linie(g, '#fff', 1.4);
-        punkt(b, 6, GELB);
-        for (const q of P) punkt(L.auf(...q));
+        punkt(L.auf(...F.drehGriff(d, drehAb(d, L))), 6, GELB);
+        for (const q of d.grundriss) punkt(L.auf(...q));
       }
+    }
+    // the handle that turns a shed keeps clear of the sign of its door, and its stalk runs behind it
+    const drehAb = (d, L) => (F.formbar(d) && TUER.bei(L.auf(...F.drehGriff(d, 24 / L.mass)), 6) ? 56 : 24) / L.mass;
+    function stiel(g, L, d) {
+      if (!F.formbar(d)) return;
+      const [, , a, b] = d.grundriss;
+      g.beginPath();
+      g.moveTo(...L.auf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+      g.lineTo(...L.auf(...F.drehGriff(d, drehAb(d, L))));
+      linie(g, '#fff', 1.4);
     }
     // ✓ and ✕ beside the chosen thing: above it if there is room, those of a line beside its middle
     // (none with a tool in the hand: the next thing may have to go right there)
     function rundknoepfe(g, L, d) {
       knoepfe = [];
-      if (werkzeug || (zieh && zieh.bewegt)) return;
+      if (werkzeug || (zieh && zieh.bewegt) || TUER.offen) return;
       const K = F.kasten(d),
         a = L.auf(K[0], K[3]),
         b = L.auf(K[1], K[2]),
@@ -336,8 +341,10 @@ export const FUNDE = (() => {
         m = p[0] + u[0] * weit;
         y = p[1] + u[1] * weit;
       } else {
-        const dreh = F.formbar(d) ? L.auf(...F.drehGriff(d, 24 / L.mass))[1] : 1e9;
-        y = Math.min(a[1], b[1]) - (dreh < Math.min(a[1], b[1]) ? 58 : 27);
+        const dreh = F.formbar(d) ? L.auf(...F.drehGriff(d, drehAb(d, L)))[1] : 1e9,
+          oben = Math.min(a[1], b[1]);
+        y = dreh < oben ? dreh - 34 : oben - 27;
+        if (TUER.bei([m, y], 16)) y -= 36;
         if (y < 20) y = Math.max(a[1], b[1]) + 27;
       }
       m = Math.max(38, Math.min(breit() - 38, m));
@@ -400,11 +407,13 @@ export const FUNDE = (() => {
         .sort((a, b) => REIHE.indexOf(a.typ) - REIHE.indexOf(b.typ) || (b.krone || 0) - (a.krone || 0));
       for (const d of D) male1(g, L, d, d.id === ueber && !werkzeug ? 'ueber' : '');
       for (const d of D) if (F.unsicher(d)) frage(g, L, d);
+      const d = wahl && Z.ding(wahl);
+      // (the doors lie on the chosen house, too, but beneath its handles)
+      if (d) (male1(g, L, d, 'wahl'), stiel(g, L, d));
+      if (!sucht) TUER.male(g, L);
       if (strich) maleStrich(g, L);
       else if (geist && werkzeug) maleGeist(g, L);
-      const d = wahl && Z.ding(wahl);
       if (d) {
-        male1(g, L, d, 'wahl');
         griffe(g, L, d);
         if (zieh && zieh.bewegt) massSchild(g, L, d);
         rundknoepfe(g, L, d);
@@ -503,6 +512,7 @@ export const FUNDE = (() => {
         })
       ), // prettier-ignore
       dazu = h('section', { class: 'gp-fu-dazu' }, tipp, wz),
+      tuerEl = h('div', { hidden: true }),
       bZur = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'zurueck', 'aria-label': T('Rückgängig'), title: T('Rückgängig (Strg+Z)'), onclick: () => schritt(-1) }), // prettier-ignore
       bVor = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'vor', 'aria-label': T('Wiederholen'), title: T('Wiederholen (Strg+Y)'), onclick: () => schritt(1) }), // prettier-ignore
       bWeiter = h('button', { type: 'button', class: 'gp-fu-k voll gp-fu-weiter', 'data-tu': 'weiter', onclick: weiter }, o.weiter || T('Weiter')), // prettier-ignore
@@ -516,7 +526,7 @@ export const FUNDE = (() => {
         bleibt,
         ...(o.fuss || [])
       ),
-      leiste = h('div', { class: 'gp-fu' }, kopf, karteEl, dazu, unten);
+      leiste = h('div', { class: 'gp-fu' }, kopf, karteEl, tuerEl, dazu, unten);
     bZur.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></svg>';
     bVor.innerHTML =
@@ -645,6 +655,7 @@ export const FUNDE = (() => {
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
         h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), F.formbar(d) && ' ' + T('{n} m²', { n: Math.round(F.masse(d)[0] * F.masse(d)[1]) }) + ', ' + zurGrenze(d) + '.', d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
+        ...(TUER.hat(d.id) ? [h('p', { class: 'gp-fu-herkunft' }, T('Türen ziehst du im Bild an ihre Stelle.'), fragbar(d) && ' ' + T('Ein Klick auf eine Wand setzt eine dazu.'))] : []), // prettier-ignore
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
           d.sicher === 1 && offen > 0 && knopf('weiter1', T('Nächstes'), '', () => weiterZu()),
@@ -703,6 +714,7 @@ export const FUNDE = (() => {
     function neu() {
       if (aus) return;
       if (wahl && !Z.ding(wahl)) wahl = null;
+      TUER.plane();
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
       kopf.lastChild.textContent = sucht ? '' : zaehlsatz(n);
@@ -712,6 +724,10 @@ export const FUNDE = (() => {
         karteEl.replaceChildren(...mitteKarte(n));
         if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
       }
+      // where one goes into the garden: asked as long as nobody has said so, and not while something else is chosen
+      const t = !sucht && !wahl && TUER.tafel();
+      tuerEl.replaceChildren(...(t ? [t] : []));
+      tuerEl.hidden = !t;
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);
@@ -726,6 +742,7 @@ export const FUNDE = (() => {
     const waehle = id => {
       wahl = id;
       ueber = null;
+      TUER.zu();
       neu();
     };
     function weiterZu(anfang) {
@@ -765,6 +782,7 @@ export const FUNDE = (() => {
       werkzeug = w;
       strich = geist = null;
       if (w) wahl = null;
+      TUER.zu();
       zeigerForm();
       neu();
     }
@@ -823,6 +841,29 @@ export const FUNDE = (() => {
       return { d: kroneBei(p, werkzeug) };
     }
 
+    // ---------------- the doors (karte/tueren.js) ----------------
+    // those of the houses are always to be seen, that of a shed when it is chosen
+    const fragbar = d => d.typ === 'haus' && !F.klein(d),
+      TUER = TUEREN.baue(karte, {
+        paket: () => Z.paket(),
+        haeuser() {
+          const H = Z.dinge.filter(fragbar).sort((a, b) => GBFORM.inhalt(b.grundriss) - GBFORM.inhalt(a.grundriss)),
+            d = wahl && Z.ding(wahl);
+          return [...H.slice(0, 5), ...(d && d.typ === 'haus' && !fragbar(d) ? [d] : [])];
+        },
+        fragbar,
+        setze: (id, L) => (Z.tueren(id, L), neu()),
+        neu,
+        schild,
+      });
+    // the sign under the pointer (a finger needs more room), or a place on a wall: a plant or a fence in front of it is meant first
+    const tuerBei = ev => (werkzeug || strich ? null : TUER.bei(ev.px, ev.e && ev.e.pointerType === 'touch' ? 9 : 3));
+    function wandBei(p, L) {
+      if (werkzeug || strich) return null;
+      const d = Z.ding(Z.treffer(p[0], p[1], 6 / L.mass)[0]);
+      return d && /baum|strauch|hecke|zaun|mauer/.test(d.typ) ? null : TUER.wand(p, 8 / L.mass);
+    }
+
     // ---------------- the pointer ----------------
     const zeigerForm = f => (karte.el.style.cursor = f || (werkzeug ? 'crosshair' : ''));
     const FORM = { krone: 'ew-resize', mitte: 'move', punkt: 'grab', neu: 'copy', ecke: 'nwse-resize', dreh: 'grab' };
@@ -831,7 +872,7 @@ export const FUNDE = (() => {
     function griffBei(p, L) {
       const d = wahl && Z.ding(wahl);
       if (!d) return null;
-      const g = F.griff(d, p[0], p[1], 9 / L.mass, 24 / L.mass);
+      const g = F.griff(d, p[0], p[1], 9 / L.mass, drehAb(d, L));
       if (!g || (g.teil === 'mitte' && (werkzeug || (d.typ === 'haus' && !F.formbar(d))))) return null;
       return g;
     }
@@ -839,6 +880,13 @@ export const FUNDE = (() => {
       if (ev.e && ev.e.button) return false;
       const k = knopfBei(ev.px);
       if (k) return ((zieh = { teil: 'knopf', was: k.was, px: ev.px }), true);
+      const t = tuerBei(ev);
+      if (t) {
+        zieh = { teil: 'tuer', t, war: TUER.offen, px: ev.px };
+        TUER.fasse(t);
+        ebene.neu();
+        return true;
+      }
       const g = !strich && griffBei(p, L);
       if (g) {
         zieh = { ...g, d: Z.ding(wahl), p, px: ev.px };
@@ -859,6 +907,7 @@ export const FUNDE = (() => {
         d = z.d;
       if (!z.bewegt && Math.hypot(ev.px[0] - z.px[0], ev.px[1] - z.px[1]) < 4) return;
       z.bewegt = true;
+      if (z.teil === 'tuer') return (TUER.zieh(p), ebene.neu());
       const dx = p[0] - z.p[0],
         dy = p[1] - z.p[1];
       if (z.teil === 'krone') {
@@ -882,6 +931,7 @@ export const FUNDE = (() => {
         waehle(null);
       }
       if (d) mitziehen();
+      if (d && d.typ === 'haus') TUER.plane();
       ebene.neu();
     }
     function hochUnd(ev, p, L) {
@@ -892,6 +942,12 @@ export const FUNDE = (() => {
         Z.lasse(true);
         z = { teil: linig(werkzeug) ? 'strich' : 'setzen' };
         if (z.teil === 'setzen') geist = geistBei(p, L);
+      }
+      if (z.teil === 'tuer') {
+        TUER.los();
+        if (z.bewegt) return neu();
+        if (wahl && wahl !== z.t.id) waehle(null);
+        return z.war ? neu() : TUER.frage(z.t); // (a second click on it closes the choice)
       }
       if (z.teil === 'knopf') {
         const k = knopfBei(ev.px);
@@ -956,10 +1012,14 @@ export const FUNDE = (() => {
         ebene.neu();
         return;
       }
-      const g = griffBei(p, L),
-        id = Z.treffer(p[0], p[1], 6 / L.mass)[0] || null;
-      zeigerForm(knopfBei(ev.px) ? 'pointer' : g ? FORM[g.teil] : id ? 'pointer' : '');
-      if (id !== ueber) {
+      const k = knopfBei(ev.px),
+        t = !k && tuerBei(ev),
+        g = !t && griffBei(p, L),
+        w = !k && !t && !g && !TUER.offen && wandBei(p, L),
+        id = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null;
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g ? FORM[g.teil] : w || id ? 'pointer' : '');
+      const anders = TUER.schwebe(t || w || null);
+      if (id !== ueber || anders) {
         ueber = id;
         ebene.neu();
       }
@@ -981,11 +1041,15 @@ export const FUNDE = (() => {
         if (zieh) return (hochUnd(ev, p, L), true);
         const d = druck;
         druck = null;
-        if (d && Math.hypot(ev.px[0] - d.px[0], ev.px[1] - d.px[1]) < 5)
-          waehle(Z.treffer(p[0], p[1], 6 / L.mass)[0] || null);
+        if (d && Math.hypot(ev.px[0] - d.px[0], ev.px[1] - d.px[1]) < 5) {
+          const w = !TUER.offen && wandBei(p, L);
+          waehle(w ? null : Z.treffer(p[0], p[1], 6 / L.mass)[0] || null);
+          if (w) TUER.frage(w);
+        }
         return false;
       }
       if (ev.typ === 'dblclick') {
+        if (tuerBei(ev) || TUER.offen) return true;
         if (werkzeug && linig(werkzeug) && strich && strich.length === 1 && werkzeug !== 'weg') {
           const s = Z.seite(p, 14 / L.mass);
           if (s) ((strich = s), beende());
@@ -1010,6 +1074,7 @@ export const FUNDE = (() => {
       if (strg && e.key.toLowerCase() === 'z') return (fertig(), schritt(e.shiftKey ? 1 : -1));
       if (strg && e.key.toLowerCase() === 'y') return (fertig(), schritt(1));
       if (strg || e.altKey) return;
+      if (!(t && t.closest && t.closest('button, a')) && TUER.taste(e)) return fertig();
       if (e.key === 'Enter') {
         // (a button reached with the keyboard does its own work)
         if (t && t.closest && t.closest('button, a')) return;
@@ -1022,6 +1087,7 @@ export const FUNDE = (() => {
         if (zieh) {
           // … in the middle of a drag: as it was before it
           if (zieh.d) Z.lasse(true);
+          if (zieh.teil === 'tuer') TUER.los(true);
           zieh = strich = geist = null;
           neu();
         } else if (strich) ((strich = null), neu());
@@ -1081,6 +1147,7 @@ export const FUNDE = (() => {
     const gesucht = suche();
     return {
       paket: alsPaket,
+      gemerkt: TUER.gemerkt,
       gesucht,
       suche,
       dazu(spaeter) {
@@ -1095,11 +1162,12 @@ export const FUNDE = (() => {
       },
       neu,
       waehle, // (for tests, and for whoever wants to point at something)
-      zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
+      zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {
         aus = true;
         clearTimeout(warteGeist);
         document.removeEventListener('keydown', tasten);
+        TUER.weg();
         ebene.weg();
         karte.el.style.cursor = '';
         el.replaceChildren();

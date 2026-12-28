@@ -17,8 +17,9 @@ S.fertig().then(() => markDirty(true));                     // Bilder da: einmal
 - `nur: ['haus', 'mauer']` baut nur diese Arten, `teil: 'bestand' | 'umgebung'` nur diese Hälfte.
 - `oeffnungen: [[x, y, breite] …]`: Stellen, die Zaun, Hecke und Mauer offen lassen (das Tor des Besuchers). Wo ein Weg kreuzt, sind sie von selbst offen.
 - `B.stuecke(d)`: die Linien, die von einem Zaun, einer Hecke, einer Mauer übrig sind (für die Kollision beim Gehen).
-- `userData` eines Dings: `{ id, typ }`, beim Haus dazu `{ fuss, tueren: [{ x, y, z, az, breite, art, weit }], geschaetzt, offen }`. `offen`: Dach auf Pfosten, man geht darunter durch.
-- `tueren` nennt die Stelle, an der man im Garten ankommt: x, y an der Wand, `weit` Meter davor (wo Stufen enden), z die Höhe dort. Daraus macht `grund_ideen.js` die Türen des Entwurfs.
+- `userData` eines Dings: `{ id, typ }`, beim Haus dazu `{ fuss, tueren: [{ x, y, z, az, breite, art, weit, an, balkon }], geschaetzt, offen }`. `offen`: Dach auf Pfosten, man geht darunter durch.
+- `tueren` nennt die Stelle, an der man im Garten ankommt: x, y an der Wand, `weit` Meter davor (wo Stufen enden), z die Höhe dort. Daraus macht `grund_ideen.js` die Türen des Entwurfs. Wo Stufen hinabführen, steht die Tür selbst in `an: [x, y]` (eine Treppe an der Wand entlang endet bis zu 4 m daneben). `balkon: true`: Dort geht niemand in den Garten.
+- Türen, die jemand gesetzt hat (`haus.tueren`, `docs/planer/paket.md`), sind so groß wie die geschätzten ihrer Art: Wer eine Schätzung bestätigt, ändert am Haus nichts. Das gilt für jede Art von Gebäude.
 
 ## Häuser am Hang
 

@@ -93,6 +93,7 @@ function funde(el, karte, paket, o) {
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
+    if (F) p = F.gemerkt(p);
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
     return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore

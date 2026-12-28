@@ -124,7 +124,7 @@ with lib.browser() as b:
         # in the garden itself: from its menu onto the map and back again. What was planned stands where it stood, the same trees are felled, and what does not fit any more is said
         ctx, pg, G = seite(b, leer=False); i, ost = anlegen(pg)
         def da(): pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GG && GG.on", timeout=240000); pg.wait_for_timeout(700)
-        pg.goto(HIER + 'garten.html?novoegel&g=' + i); da(); GEFAELLT = "JSON.stringify(GBAU.state.best.baeume.map(k => { const b = GBBEST.baum(k); return [b.x, b.y, b.weg]; }))"; BAENKE = "JSON.stringify(GBAU.state.items.filter(o => o.t === 'gartenbank').map(o => [o.x, o.y]))"
+        pg.goto(HIER + 'garten.html?novoegel&g=' + i); da(); GEFAELLT = "JSON.stringify(GBAU.state.best.baeume.map(k => { const b = GBBEST.baum(k); return [b.x, b.y, b.weg]; }))"; BAENKE = "JSON.stringify(GBAU.state.items.filter(o => o.typ === 'gartenbank').map(o => [o.x, o.y]))"
         ck('the plan of the shelf is there: two trees are to be felled', len(json.loads(pg.evaluate(GEFAELLT))) == 2, pg.evaluate(GEFAELLT)); v = json.loads(pg.evaluate(GEFAELLT))
         for x, y in ((0, 0), (5, 9), (-9.5, 2)): pg.evaluate(f"GBAU.add('gartenbank', {x}, {y}, {{ az: 0, o: {{}} }})")
         pg.wait_for_timeout(300); b0 = json.loads(pg.evaluate(BAENKE)); h0 = pg.evaluate("GG.hinweise().map(h => h.text)")
@@ -133,7 +133,8 @@ with lib.browser() as b:
         pg.wait_for_url('**/neu.html?g=' + i); gesucht(pg); klick(pg, -8, -12); pg.keyboard.press('Delete'); pg.click('[data-wz=haus]'); zieh(pg, (1, 5), (9, 13)); pg.keyboard.press('Escape'); H = [d for d in paket(pg)['bestand'] if d['typ'] == 'haus']; ck('a house drawn where a bench is planned', len(H) == 1, str(len(H)))
         pg.get_by_role('button', name='Grenze ändern').click(); ruhe(pg); m = seitenpunkt(stand(pg)['P'], -1); zieh(pg, m, (m[0] + 4, m[1])); pg.get_by_role('button', name='Weiter', exact=True).click(); gesucht(pg); bild(pg, '8-haus-und-grenze')
         pg.get_by_role('button', name='Speichern und in 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); da(); bild(pg, '9-3d'); n = json.loads(pg.evaluate(GEFAELLT)); b1 = json.loads(pg.evaluate(BAENKE))
-        ck('the same two trees are felled', n == v, f'{v} → {n}'); ck('the three benches stand where they stood, though nobody waited for the shelf', b1 == b0 and len(b1) == 3, f'{b0} → {b1}')
+        # (the packet keeps the neighbours' trees to 10 cm)
+        ck('the same two trees are felled', len(n) == len(v) == 2 and all(math.dist(p[:2], q[:2]) < .1 and p[2] and q[2] for p, q in zip(v, n)), f'{v} → {n}'); ck('the three benches stand where they stood, though nobody waited for the shelf', b1 == b0 and len(b1) == 3, f'{b0} → {b1}')
         h1 = [h for h in pg.evaluate("GG.hinweise().map(h => h.text)") if h not in h0]; ck('what does not fit any more is said: the bench beyond the border, the bench in the house', any('Grundstück' in h or 'Grenze' in h for h in h1) and any('Haus' in h for h in h1), json.dumps(h1, ensure_ascii=False)[:600]); ctx.close()
 
     ck('no error on any page', not errs, ' | '.join(errs[:6]))

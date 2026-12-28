@@ -137,17 +137,19 @@ export const BPLAN = (() => {
   }
 
   // ---------------- in words ----------------
+  // (its number stands in the same sentence: the English page knows a word with a gap, not every plan of a town)
+  const PLAN = nr => (nr ? T('Bebauungsplan {nr}', { nr }) : T('Bebauungsplan'));
   const IST = {
-    '': () => T('Bebauungsplan'),
-    voll: () => T('Bebauungsplan'),
-    einfach: () => T('Bebauungsplan'),
-    vorhaben: () => T('Vorhabenbezogener Bebauungsplan'),
-    innen: () => T('Innenbereichssatzung'),
-    aussen: () => T('Außenbereichssatzung'),
-    vorschrift: () => T('Örtliche Bauvorschrift'),
+    '': PLAN,
+    voll: PLAN,
+    einfach: PLAN,
+    vorhaben: nr => (nr ? T('Vorhabenbezogener Bebauungsplan {nr}', { nr }) : T('Vorhabenbezogener Bebauungsplan')),
+    innen: nr => (nr ? T('Innenbereichssatzung {nr}', { nr }) : T('Innenbereichssatzung')),
+    aussen: nr => (nr ? T('Außenbereichssatzung {nr}', { nr }) : T('Außenbereichssatzung')),
+    vorschrift: nr => (nr ? T('Örtliche Bauvorschrift {nr}', { nr }) : T('Örtliche Bauvorschrift')),
   };
   const istPlan = p => !/^(innen|aussen|vorschrift)$/.test(p.art);
-  const kurz = p => [IST[p.art](), p.nr].filter(Boolean).join(' '),
+  const kurz = p => IST[p.art](p.nr),
     titel = p => [kurz(p), p.name && T('„{name}“', { name: p.name })].filter(Boolean).join(' ');
   function wort(p) {
     const w = { was: titel(p), jahr: String(p.jahr) };
