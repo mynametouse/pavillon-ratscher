@@ -1,0 +1,468 @@
+// ===================== planer: the garden on paper – what it is made of, and its pictures (GGPAPIER) =====================
+// „Gartenplan drucken“ gave 21 pages for a garden of a thousand square metres: a first one with four numbers, a drawing cut in two by the edge of the page, sixty-nine
+// lines „Schattenbeet 1,3 × 4,5 m“, ten pages of material, thing by thing. Here the garden goes on paper the way an office for gardens hands it over: a title with
+// the garden as it will look, the plan in colour and true to scale with a number on every kind of thing, a drawing to build and plant by, the plants with the months
+// they bloom in, the material of the whole garden added up by where one buys it, views, and what has to be known.
+//   GGPAPIER.lies()            the garden as plain data (what the pure parts need: gg_papier_rein.js the sums, gg_papier_plan.js the drawings, gg_papier_blatt.js the sheets)
+//   GGPAPIER.oben(kasten, px)  a picture straight from above of the ground [x0, y0, x1, y1] in metres, px wide – so far away that nothing leans outwards → JPEG address
+//   GGPAPIER.blick(k, w, h)    a picture from k = { p: [x, y, z], b: [x, y, z] what it looks at, fov }
+//   GGPAPIER.bilder(D, E, sag) every picture of the document E (gg_papier_blatt.js entwurf), in the light of a summer day; the day there was comes back
+//   GGPAPIER.drucke()          a new window with all of it (the click opens it, then it fills)
+//   GGPAPIER.mit               what only the page around it knows: { hoehen() contour lines, quellen() where maps and pictures come from, amt: which office answers }
+// Every picture is taken in one go and everything put back in the same task: neither the view nor anything that moves ever sees the borrowed camera. Larger than the
+// window it is made of tiles.
+import * as THREE from 'three';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { sunDir, sunFollow } from '../garden/env.js';
+import { GRADE } from '../render/render.js';
+import { P } from '../game/walkable.js';
+import { CAMSET, GGCAM } from '../game/camera.js';
+import { DN } from '../time/daynight.js';
+import { CLOCK } from '../time/clock.js';
+import { toast } from '../audio/audio.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GPBLDATEN } from '../gplan/gp_bluete_daten.js';
+import { BWARTEN } from '../bewuchs/bw_arten.js';
+import { GBARTEN } from '../gbau/gb_gruen_arten.js';
+import { GBFORM } from '../gbau/gb_form.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GBPROJ } from '../gbau/gb_projekte.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GGPROJEKTE } from './gg_projekte.js';
+import { GGINNEN } from './gg_innen.js';
+import { GGSONNE } from './gg_sonne.js';
+import { GGSTIMMUNG } from './gg_stimmung.js';
+import { GGRUNDREIN } from './gg_rundgang_rein.js';
+import { GGRUNDGANG } from './gg_rundgang.js';
+import { GGPAPIERREIN as REIN } from './gg_papier_rein.js';
+import { GGPAPIERBLATT as BLATT } from './gg_papier_blatt.js';
+import { GGDATEN } from './gg_dinge_daten.js';
+import { GGTEILE } from './gg_teile.js';
+import { GGGARTENPLAN } from './gg_gartenplan.js';
+export const GGPAPIER = (() => {
+  const S = { n: 0, fertig: 0, ms: 0, bilder: 0 },
+    safe = (f, d) => {
+      try {
+        return f();
+      } catch (e) {
+        console.warn('gg_papier', e);
+        return d;
+      }
+    },
+    r2 = v => Math.round(v * 100) / 100,
+    rund = Q => Q.map(p => [r2(p[0]), r2(p[1])]),
+    boden = (x, y) => {
+      const z = KERN.ground ? KERN.ground(x, y) : 0;
+      return Number.isFinite(z) ? z : 0;
+    };
+  // ---------------- what the garden is made of ----------------
+  // the everyday name of a plant in a bed; what is added in brackets for the shelf goes
+  const OHNE = { lampenputzer: 'Lampenputzergras', federgras: 'Federgras', farn: 'Wurmfarn', t_tannenwedel: 'Tannenwedel' };
+  // … and the name a nursery sorts it under, where the lists of plants have none (or that of a cousin: salbei there is the one for the kitchen);
+  // the genus alone where any of its garden kinds will do
+  const LATEIN = {
+    rittersporn: 'Delphinium elatum', rose: 'Rosa', margerite: 'Leucanthemum × superbum', tuerkenmohn: 'Papaver orientale', storchschnabel: 'Geranium', lampenputzer: 'Pennisetum alopecuroides',
+    purpurgloeckchen: 'Heuchera', zierlauch: 'Allium', eisenkraut: 'Verbena bonariensis', federgras: 'Stipa tenuissima', farn: 'Dryopteris filix-mas', astilbe: 'Astilbe', elfenblume: 'Epimedium',
+    oregano: 'Origanum vulgare', kamille: 'Matricaria chamomilla', wolfsmilch: 'Euphorbia', steinkraut: 'Aurinia saxatilis', salbei: 'Salvia nemorosa', kuechensalbei: 'Salvia officinalis',
+    beinwell: 'Symphytum officinale', t_minze: 'Mentha aquatica', t_weiderich: 'Lythrum salicaria', t_iris: 'Iris pseudacorus', t_segge: 'Carex', t_sumpfdotter: 'Caltha palustris',
+    t_vergiss: 'Myosotis scorpioides', t_kolben: 'Typha', t_schilf: 'Phragmites australis', t_hechtkraut: 'Pontederia cordata', t_tannenwedel: 'Hippuris vulgaris', t_pfennig: 'Lysimachia nummularia',
+    salomonssiegel: 'Polygonatum', klatschmohn: 'Papaver rhoeas', kornblume: 'Centaurea cyanus', krokus: 'Crocus', christrose: 'Helleborus niger', bergenie: 'Bergenia',
+  }; // prettier-ignore
+  const beet = k => (BWARTEN.beet || {})[k] || null,
+    pflanze = k => safe(() => GPLAN.data.db.byId.get(k) || GPLAN.data.db.byId.get(k.replace(/_/g, '-')), null) || null;
+  const artName = k => (OHNE[k] || (beet(k) && beet(k).name) || (GPBLDATEN.BEETE[k] || [])[0] || (pflanze(k) || {}).name || '').replace(/ \((an der Hauswand|Ziergras|Osterglocke|Porree)\)$/, ''); // prettier-ignore
+  function artLatein(k) {
+    const w = k.replace(/_weiss$/, ''),
+      l = LATEIN[w] || (beet(w) && beet(w).latein) || (pflanze(w) || {}).art || '';
+    return l.replace(/ \(.*\)$/, '');
+  }
+  function lies() {
+    const T = GPLAN.site(),
+      R = GGPROJEKTE.daten(),
+      name = 'Garten bei Ratscher',
+      k = GBAU.state.entw.cur,
+      kosten = new Map(),
+      arten = {},
+      jahre = [];
+    for (const F of GBPROJ.belegt(R)) {
+      for (const d of F.dinge) kosten.set(d.id, { eur: d.alles, eigen: d.eigen, std: d.std, jahr: d.jahr, stand: d.stand });
+      jahre.push({ jahr: F.jahr, titel: GBPROJ.fachName(R, F), umbau: F.dinge.filter(d => d.art === 'umbau').map(d => ({ name: d.name, eur: d.alles, std: d.std })) }); // prettier-ignore
+    }
+    const dinge = [],
+      holz = [],
+      stoff = [];
+    for (const it of GBAU.state.items) {
+      const B = safe(() => GBAU.built(it), null);
+      if (!B) continue;
+      const f = B.facts,
+        ding = it.typ === 'ding' ? safe(() => GGDATEN.byId.get(it.o.moebel[0].d), null) : null,
+        k = kosten.get(it.id) || {},
+        A = (B.extra && B.extra.arten) || (B.info && B.info.arten) || null,
+        q = {
+          id: it.id,
+          typ: it.typ,
+          name: f.name,
+          gruppe: GGTEILE.titel({ art: 'bau', typ: it.typ, name: f.name, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe }),
+          kind: f.kind,
+          P: rund(GBREGELN.grundriss(it, B)),
+          m2: r2(f.grund || B.o.w * B.o.d),
+          w: B.o.w,
+          d: B.o.d,
+          h: f.first || 0,
+          jahr: k.jahr || R.heute,
+          stand: k.stand || 'geplant',
+          eur: k.eur || 0,
+          eigen: k.eigen ?? (k.eur || 0),
+          std: k.std || 0,
+        };
+      if (f.flaeche) q.flaeche = true;
+      if (f.linie) q.linie = true;
+      if (f.lang) q.lang = r2(f.lang);
+      if (f.breit) q.breit = r2(f.breit);
+      if (A && !Array.isArray(A)) {
+        q.arten = { ...A };
+        for (const a of Object.keys(A)) if (!arten[a]) arten[a] = art(a);
+      }
+      dinge.push(q);
+      const L = safe(() => GBLISTE.rows(B), { holz: [], fl: [] });
+      for (const r of L.holz) holz.push({ von: q.id, kat: r.kat, bez: r.bez, q: r.q, len: r.len, n: r.n, eur: GBLISTE.preis(r, B.o)[0] }); // prettier-ignore
+      for (const r of L.fl) stoff.push({ von: q.id, kat: r.kat, bez: r.bez, je: r.einheit, n: r.m2, eur: GBLISTE.preis(r, B.o)[0] }); // prettier-ignore
+    }
+    const pfl = new Map();
+    for (const F of GBPROJ.belegt(R)) for (const q of F.pflanzen) pfl.set(q.id, { eur: q.eur, jahr: q.jahr, fest: !!q.fest });
+    const gehoelze = (GPLAN.ready ? GPLAN.entries() : []).map((e, i) => {
+      const g = GPLAN.M.sizeAt(e.p, 999, e.seed),
+        k = pfl.get(i) || {};
+      return {
+        key: e.p.id + (e.p.sorte ? ':' + e.p.sorte : ''),
+        name: GPLAN.M.fullName(e.p),
+        latein: e.p.art || '',
+        form: e.p.form,
+        x: r2(e.x),
+        y: r2(e.y),
+        h: r2(g.H),
+        w: r2(g.W),
+        bl: e.p.bluete || null,
+        ernte: (e.p.ernte && e.p.ernte.monate) || null,
+        pflanz: e.p.pflanzzeit || null,
+        immer: e.p.laub === 'immergruen',
+        eur: k.eur || 0,
+        jahr: k.jahr || R.heute,
+        fest: !!k.fest,
+      };
+    });
+    const s = R.gesamt;
+    return {
+      name,
+      entwurf: k,
+      titel: safe(() => GBAU.draftName(k), '') || '',
+      tag: new Date().toISOString().slice(0, 10),
+      grenze: rund(T.boundary || []),
+      haus: (T.buildings || []).map(b => ({ name: b.name || '', nachbar: !!b.nachbar, h: r2(b.h || 3), P: rund(b.foot) })),
+      wege: (T.paths || []).map(rund),
+      wegB: T.pathW || 0.6,
+      baeume: (T.trees || []).map(t => t.slice(0, 5)),
+      dinge,
+      gehoelze,
+      arten,
+      holz,
+      stoff,
+      jahre,
+      heute: R.heute,
+      summe: { eur: s.summe.alles + s.pflanzEur, eigen: s.summe.eigen + s.pflanzEur, holz: s.summe.holzEur, m3: s.summe.m3, std: s.summe.std },
+      hinweise: safe(() => GGGARTENPLAN.hinweise(), []).map(g => ({ lv: g.lv, kopf: g.kopf, grund: g.grund || '', wo: g.L.length > 1 ? g.L.map(q => q.kurz) : [] })), // prettier-ignore
+      hoehen: safe(() => (M.hoehen ? M.hoehen() : null), null),
+      quellen: safe(() => (M.quellen ? M.quellen() : []), []),
+      amt: M.amt || '',
+    };
+  }
+  function art(k) {
+    const a = GBARTEN[k] || {},
+      q = beet(k),
+      farbe = a.fb || (a.farben && a.farben[0]) || (GPBLDATEN.BEETE[k] || [])[6] || (q && (q.farbe_bluete || (q.gruppe !== 'gemuese' && q.farbe))) || '';
+    return { name: artName(k), latein: q && q.gruppe === 'gemuese' ? '' : artLatein(k), h: a.h || 0, bl: (a.zeit && a.zeit.bl) || [], farbe };
+  }
+  // ---------------- pictures ----------------
+  const UEBER = 40;
+  // the camera of the picture being taken, null: the program's own
+  let KAM = null;
+  const _v = new THREE.Vector3();
+  function kamera() {
+    if (!KAM) return false;
+    const c = GAME.cam,
+      k = KAM;
+    c.up.set(...(k.oben || [0, 1, 0]));
+    c.position.set(k.p[0], k.p[2], -k.p[1]);
+    c.lookAt(_v.set(k.b[0], k.b[2], -k.b[1]));
+    c.fov = k.fov;
+    c.near = k.near;
+    c.far = k.far;
+    c.aspect = k.W / k.H;
+    // (updates the projection too)
+    c.setViewOffset(k.W, k.H, k.x, k.y, k.w, k.h);
+    return true;
+  }
+  // k: the camera; W × H: the picture in pixels, made of tiles as large as the window's own picture → JPEG address, '' when nothing came
+  function nimm(k, W, H, o = {}) {
+    const c = GAME.cam,
+      cv = GAME.R.domElement,
+      keep = { P: { ...P, tgt: P.tgt ? P.tgt.slice() : null }, up: c.up.toArray(), fov: c.fov, near: c.near, far: c.far, aspect: c.aspect, view: c.view ? { ...c.view } : null, fn: CAMSET.fn, gg: GGCAM.fn, vig: GRADE.vig.value }, // prettier-ignore
+      bild = document.createElement('canvas'),
+      ctx = bild.getContext('2d');
+    bild.width = W;
+    bild.height = H;
+    try {
+      GGCAM.fn = null;
+      CAMSET.fn = kamera;
+      if (o.art) P.mode = o.art;
+      if (o.flach) GRADE.vig.value = 0;
+      if (o.vor) o.vor();
+      if (window.GGZONEN) window.GGZONEN.zeige(null); // (not with the place finder's red and yellow on the ground)
+      // (each tile reaches over its neighbours: what is worked out from the picture itself – the shade in corners, smooth edges – needs what is around it)
+      const eins = W <= cv.width && H <= cv.height,
+        R = eins ? 0 : UEBER,
+        tw = cv.width - 2 * R,
+        th = cv.height - 2 * R;
+      for (let y = 0; y < H; y += th)
+        for (let x = 0; x < W; x += tw) {
+          KAM = Object.assign({}, k, { W, H, x: x - R, y: y - R, w: cv.width, h: cv.height });
+          GAME.shot();
+          ctx.drawImage(cv, R, R, tw, th, x, y, tw, th);
+        }
+      const url = bild.toDataURL('image/jpeg', o.guete || 0.86);
+      return url.length > 4000 ? url : '';
+    } finally {
+      KAM = null;
+      CAMSET.fn = keep.fn;
+      GGCAM.fn = keep.gg;
+      GRADE.vig.value = keep.vig;
+      Object.assign(P, keep.P);
+      c.up.fromArray(keep.up);
+      Object.assign(c, { fov: keep.fov, near: keep.near, far: keep.far, aspect: keep.aspect });
+      if (keep.view && keep.view.enabled) c.setViewOffset(keep.view.fullWidth, keep.view.fullHeight, keep.view.offsetX, keep.view.offsetY, keep.view.width, keep.view.height); // prettier-ignore
+      else c.clearViewOffset();
+      c.updateProjectionMatrix();
+      if (DN.active) DN.update(true);
+      markDirty(true);
+    }
+  }
+  function oben([x0, y0, x1, y1], px, o = {}) {
+    const cx = (x0 + x1) / 2,
+      cy = (y0 + y1) / 2,
+      w = x1 - x0,
+      h = y1 - y0,
+      z = boden(cx, cy),
+      // (two degrees: from more than a kilometre up nothing leans outwards, a roof lies on its walls)
+      fov = o.fov || 2,
+      weit = h / 2 / Math.tan((fov * Math.PI) / 360);
+    return nimm(
+      { p: [cx, cy, z + weit], b: [cx, cy, z], oben: [0, 0, -1], fov, near: Math.max(0.5, weit - 60), far: weit + 60 },
+      Math.round(px),
+      Math.round((px * h) / w),
+      {
+        art: 'top',
+        flach: true,
+        vor() {
+          Object.assign(P, { tx: cx, ty: cy, th: h });
+          if (DN.active) DN.update(true);
+          sunFollow(cx, cy, Math.min(90, Math.max(16, Math.max(w, h) * 0.6)));
+          markDirty(true);
+        },
+      }
+    );
+  }
+  function blick(k, w, h, o = {}) {
+    return nimm({ near: 0.1, far: GAME.cam.far, fov: 45, ...k }, Math.round(w), Math.round(h), {
+      art: k.art || 'orbit',
+      ...o,
+      vor() {
+        if (k.art !== 'walk') Object.assign(P, { tgt: k.b.slice(), r: Math.hypot(k.p[0] - k.b[0], k.p[1] - k.b[1], k.p[2] - k.b[2]) });
+        if (DN.active) DN.update(true);
+        sunFollow(k.b[0], k.b[1], k.schatten || 30);
+        markDirty(true);
+      },
+    });
+  }
+  // ---------------- the light of the pictures ----------------
+  // a breath: everything that follows the day or stands there a moment later gets its frames. (The window with the plan lies before this one: no animation frames
+  // here then, and timers once a second – messages still come at once)
+  const atem = () =>
+    new Promise(r => {
+      const c = new MessageChannel();
+      c.port1.onmessage = () => r();
+      c.port2.postMessage(0);
+    });
+  const steht = () =>
+    GBAU.state.items.every(it => {
+      if (!GB3D.LIVE.get(it.id)) return false;
+      const I = it.typ === 'ding' ? safe(() => GGINNEN.info(it.id), null) : null;
+      return !I || !I.wait;
+    });
+  async function ruhe(ms = 6000) {
+    const t0 = performance.now();
+    for (let n = 0; performance.now() - t0 < ms; n++) {
+      GAME.step(0.05);
+      await atem();
+      if (n >= 5 && steht()) return true;
+    }
+    return false;
+  }
+  // the light set by hand stays as it is; the day, the hour and the weather there were come back with zurueck()
+  function licht() {
+    const v = { mood: GGSTIMMUNG.cur, zeit: GGSONNE.zeit(), e0: DN.e0, t: CLOCK.t },
+      ohneWort = f => {
+        // (in the plan a mood says that one does not see it there)
+        const m = P.mode;
+        P.mode = 'orbit';
+        try {
+          f();
+        } finally {
+          P.mode = m;
+        }
+      };
+    return {
+      setze: k => GGSTIMMUNG.cur !== k && ohneWort(() => GGSTIMMUNG.waehle(k)),
+      uhr(m) {
+        CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + m;
+        DN.update(true);
+      },
+      zurueck: () =>
+        ohneWort(() => {
+          if (v.mood) GGSTIMMUNG.cur !== v.mood && GGSTIMMUNG.waehle(v.mood);
+          else {
+            GGSTIMMUNG.zurueck();
+            const h = v.zeit.heute;
+            if (h && v.zeit.zeit) GGSONNE.jahreszeit(v.zeit.zeit);
+            if (h && v.zeit.stunde) GGSONNE.tageszeit(v.zeit.stunde);
+            if (h && !v.zeit.zeit && !v.zeit.stunde) GGSONNE.stelle(v.e0 + Math.floor(v.t / 1440), (v.t % 1440) / 60);
+          }
+          DN.e0 = v.e0;
+          CLOCK.t = v.t;
+          CLOCK.ui();
+          if (DN.active) DN.update(true);
+          markDirty(true);
+        }),
+    };
+  }
+  // the minute of the shown day at which the sun stands best for someone who looks from the compass direction az
+  function stunde(az, von = 8, bis = 19) {
+    const n0 = Math.floor(CLOCK.t / 1440) * 1440,
+      nord = safe(() => (Math.atan2(sunDir.x, -sunDir.z) * 180) / Math.PI - DN.state.sunAz, 0) || 0,
+      L = [];
+    for (let m = von * 60; m <= bis * 60; m += 20) {
+      const q = safe(() => DN.sky(DN.jdOf(n0 + m)), null);
+      if (q && q.sunEl > 4) L.push({ m, el: q.sunEl, az: (q.sunAz + nord + 720) % 360 });
+    }
+    return GGRUNDREIN.schoenste(L, az) ?? 13 * 60;
+  }
+  // the whole garden from the air: from its far end towards the house, so that the house stands behind the garden and not before it
+  function flug(D, o = {}) {
+    const G = D.grenze.length > 2 ? D.grenze : [[-10, -10], [10, -10], [10, 10], [-10, 10]], // prettier-ignore
+      m = GBFORM.mitte(G),
+      H = D.haus.filter(h => !h.nachbar).map(h => ({ c: GBFORM.mitte(h.P), a: REIN.flaeche(h.P) })).sort((a, b) => b.a - a.a)[0], // prettier-ignore
+      weit = H ? Math.hypot(m[0] - H.c[0], m[1] - H.c[1]) : 0,
+      az = o.az ?? (weit > 2 ? (Math.atan2(m[0] - H.c[0], m[1] - H.c[1]) * 180) / Math.PI + 14 : LAGE.az(205)),
+      Q = G.map(p => [p[0], p[1], boden(p[0], p[1])]);
+    for (const h of D.haus) if (!h.nachbar && GBFORM.drin(G, ...GBFORM.mitte(h.P))) for (const p of h.P) Q.push([p[0], p[1], boden(p[0], p[1]) + h.h]);
+    const fov = o.fov || 28,
+      k = REIN.flug(Q, { az, el: o.el || 42, fov, seite: o.seite || 1.25, rand: o.rand ?? 0.01 });
+    return { p: k.p, b: k.b, fov, near: Math.max(0.5, k.d * 0.1), az: (az + 360) % 360, schatten: Math.min(90, Math.max(20, k.d * 0.5)) };
+  }
+  // where one stands to see it best: the places of the walk through the garden (gg/gg_rundgang_rein.js), each at its own hour
+  const WANN = { platz: 'mittags', blume: 'am Vormittag', tor: 'früh am Morgen', gold: 'am Abend', oben: 'am Nachmittag' };
+  function orte() {
+    const W = GGRUNDGANG.lies(),
+      rs = DN.riseSet(CLOCK.t, 'sun') || {};
+    W.sonne = GGRUNDGANG.sonnen(GGRUNDREIN.stunden(rs.up, rs.down));
+    const F = GGRUNDREIN.film(W, { auf: rs.up, unter: rs.down }),
+      L = Object.keys(WANN).map(a => F.find(q => q.art === a && q.kam)).filter(Boolean); // prettier-ignore
+    // (the flight only where there is little else to see: it is on the first sheet)
+    return (L.filter(q => q.art !== 'oben').length ? L.filter(q => q.art !== 'oben') : L).slice(0, 4).map(q => ({ titel: `${q.name || 'Im Garten'}, ${WANN[q.art]}`, min: q.min, k: q.kam(0.5), art: q.art })); // prettier-ignore
+  }
+  const M = { hoehen: null, quellen: null, amt: '' };
+  // all pictures of a document, one a breath; sag(done, of): how far it is → { titel, plan, blicke }, null when it was given up
+  async function bilder(D, E, sag = () => true) {
+    const L = licht(),
+      t0 = performance.now(),
+      B = {};
+    try {
+      if (!(window.GGJAHRE && window.GGJAHRE.an)) L.setze('mittag');
+      await ruhe();
+      const O = safe(orte, []),
+        BL = E.blicke(O.length),
+        n = E.bilder.length + BL.length;
+      let i = 0;
+      for (const z of E.bilder) {
+        if (sag(i++, n) === false) return null;
+        await atem();
+        B[z.id] = safe(() => {
+          if (z.art === 'oben') return oben(z.kasten, z.px[0]);
+          const k = flug(D, { seite: z.px[0] / z.px[1] });
+          L.uhr(stunde(k.az));
+          return blick(k, ...z.px);
+        }, '');
+      }
+      B.blicke = [];
+      for (const [j, z] of BL.entries()) {
+        if (sag(i++, n) === false) return null;
+        const q = O[j];
+        L.uhr(q.min);
+        await ruhe(1500);
+        B.blicke.push({ titel: q.titel, breit: z.breit, url: safe(() => blick({ p: q.k.p, b: q.k.b, fov: q.k.fov * z.nah, near: 0.07, art: 'walk', schatten: 18 }, ...z.px), '') }); // prettier-ignore
+      }
+      sag(n, n);
+      S.bilder = n;
+      return B;
+    } finally {
+      L.zurueck();
+      S.ms = Math.round(performance.now() - t0);
+    }
+  }
+  // the button: the window first (a browser opens one only on the click), with a word on how far it is, then the document in it
+  function drucke() {
+    const w = window.open('', '_blank');
+    if (!w) {
+      toast('Das Fenster wurde vom Browser blockiert.', 2600);
+      return false;
+    }
+    S.n++;
+    const schrift = safe(() => [...document.styleSheets].map(s => s.href).find(h => /schrift\.css/.test(h || '')), '') || '';
+    const schreibe = h => {
+      w.document.open();
+      w.document.write(h);
+      w.document.close();
+    };
+    safe(() => schreibe(BLATT.warten({ schrift })));
+    fuelle(w, schreibe, schrift).catch(e => {
+      console.warn('gg_papier', e);
+      if (!w.closed) safe(() => (w.document.querySelector('.gp-weit').textContent = 'Das hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal.'));
+    });
+    return true;
+  }
+  async function fuelle(w, schreibe, schrift) {
+    await atem();
+    const D = lies(),
+      E = BLATT.entwurf(D),
+      B = await bilder(D, E, (i, n) => {
+        if (w.closed) return false;
+        safe(() => {
+          w.document.querySelector('.gp-weit').textContent = i < n ? `Bild ${i + 1} von ${n}` : 'Die Blätter werden gesetzt';
+          w.document.querySelector('.gp-balken i').style.width = Math.round((100 * i) / n) + '%';
+        });
+      });
+    if (!B || w.closed) return;
+    schreibe(BLATT.heft(D, E, B, { schrift }));
+    // (the height of a line is only right once its typeface is there)
+    await Promise.race([safe(() => w.document.fonts.ready, null), new Promise(r => setTimeout(r, 4000))]);
+    BLATT.umbruch(w.document);
+    w.document.querySelector('.gp-druck').addEventListener('click', () => w.print());
+    S.fertig++;
+  }
+  return { S, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, artName, mit: M };
+})();
+window.GGPAPIER = GGPAPIER;
