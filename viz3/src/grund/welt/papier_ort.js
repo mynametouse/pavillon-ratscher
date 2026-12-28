@@ -18,5 +18,5 @@ if (G)
     hoehen: () =>
       (FORMENPLAN.an ? FORMENPLAN.linien() : []).map(l => ({ z: l.z, haupt: !!l.haupt, zu: !!l.zu, P: l.P })),
     hoehenWas: G.ort && +G.ort.hoehe ? 'Meter über dem Meer' : 'in Metern',
-    quellen: () => QUELLENTAFEL.liste().map(q => [q.was.join(', '), [q.von, q.lizenz, q.stand].filter(Boolean).join(', ')].filter(Boolean).join(': ')), // prettier-ignore
+    quellen: () => QUELLENTAFEL.liste(),
   });

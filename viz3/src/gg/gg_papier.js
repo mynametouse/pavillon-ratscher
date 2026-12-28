@@ -10,7 +10,7 @@
 //   GGPAPIER.drucke()          a new window with all of it (the click opens it, then it fills)
 //   GGPAPIER.html()            the document without pictures
 //   GGPAPIER.mit               what only the page around it knows: { heute() → { flaechen: [{ art, P }], wege: [{ L, b }], linien: [{ typ, L, b }] } paving, ways, hedges and fences of today, hoehen() → [{ z, haupt, zu, P }] contour lines,
-//                              hoehenWas: metres above what, quellen() → [lines] where maps and pictures come from }
+//                              hoehenWas: metres above what, quellen() → [{ was: [], von, lizenz, stand, link }] where maps and pictures come from }
 // Every picture is taken in one go and everything put back in the same task: neither the view nor anything that moves ever sees the borrowed camera. Larger than the
 // window it is made of tiles.
 import * as THREE from 'three';
@@ -226,7 +226,7 @@ export const GGPAPIER = (() => {
       hinweise: safe(() => GGGARTENPLAN.hinweise(), []).map(g => ({ lv: g.lv, kopf: g.kopf, grund: g.grund || '', wo: g.L.length > 1 ? g.L.map(q => q.kurz) : [] })), // prettier-ignore
       hoehen: safe(() => (M.hoehen ? M.hoehen() : []), []),
       hoehenWas: M.hoehenWas,
-      quellen: safe(() => (M.quellen ? M.quellen() : []), []),
+      quellen: safe(() => (M.quellen ? M.quellen().map(REIN.quelle) : []), []),
       amt: ort.bauamt || 'das Bauamt des Landkreises Hildburghausen',
     };
   }

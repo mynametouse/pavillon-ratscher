@@ -314,3 +314,10 @@ test('the document says everything once and nothing broken', () => {
     for (const z of [...E.Z.dinge.filter(q => q.nr), ...E.Z.gehoelze]) assert.ok(h.includes(`<i class="nr">${z.nr}</i>`), z.name); // prettier-ignore
   }
 });
+
+test('whose data it is, on one line: on paper „siehe Link“ becomes the address', () => {
+  const q = { was: ['Gelände'], von: '© Mapterhorn', lizenz: 'offene Daten, je Land (siehe Link)', stand: '', link: 'https://www.mapterhorn.com/attribution/' }; // prettier-ignore
+  assert.equal(R.quelle(q), 'Gelände: © Mapterhorn, offene Daten, je Land (mapterhorn.com/attribution)');
+  assert.equal(R.quelle({ ...q, lizenz: 'open data (see link)', link: '' }), 'Gelände: © Mapterhorn, open data');
+  assert.equal(R.quelle({ was: ['Luftbild', 'Flurstücke'], von: '© Amt', lizenz: 'CC BY 4.0', stand: '7.4.2024' }), 'Luftbild, Flurstücke: © Amt, CC BY 4.0, 7.4.2024'); // prettier-ignore
+});

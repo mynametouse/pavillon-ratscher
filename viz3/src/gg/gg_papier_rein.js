@@ -17,6 +17,7 @@
 //   GGPAPIERREIN.felder(L, raster)           the fields of the grid the points L [x, y, how many] lie in: [{ feld, n }], as one reads them
 //   GGPAPIERREIN.bestellung(D)               what to buy, by the shop that has it: { gruppen: [{ id, name, wo, eur, zeilen: [{ name, n, einheit, eur, fuer, laengen, … }] }], fracht, eur }
 //   GGPAPIERREIN.gruppen(D, sorten)          what comes into being, group by group, for the first sheet
+//   GGPAPIERREIN.quelle({ was, von, lizenz, stand, link }) → one line: whose data it is, the address written out where the licence only says „siehe Link“
 //   GGPAPIERREIN.flug(Q, o)                  a camera in the air that has all points Q [x, y, z] in its picture, as near as that goes: { p, b }   o: { az, el, fov, seite: width / height, rand }
 import { GBFORM } from '../gbau/gb_form.js';
 export const GGPAPIERREIN = (() => {
@@ -355,6 +356,14 @@ export const GGPAPIERREIN = (() => {
     for (const g of L) if (g.id === 'pflanzen') g.eur += summe(baum, z => z.eur);
     return { gruppen: L, fracht: D.einkauf.fracht || '', eur: summe(L, g => g.eur) };
   }
+  // ---------------- whose data it is ----------------
+  // (on paper nobody can click: where a licence says „siehe Link“ stands the address itself)
+  function quelle(q) {
+    const wo = String(q.link || '').replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, ''), // prettier-ignore
+      frei = String(q.lizenz || '').replace(/ ?\((siehe Link|see link)\)/, wo ? ` (${wo})` : ''),
+      von = [q.von, frei, q.stand].filter(Boolean).join(', ');
+    return [[].concat(q.was || []).join(', '), von].filter(Boolean).join(': ');
+  }
   // ---------------- what comes into being ----------------
   function gruppen(D, sort) {
     const G = new Map();
@@ -433,6 +442,7 @@ export const GGPAPIERREIN = (() => {
     EINZELN,
     bestellung,
     gruppen,
+    quelle,
     flug,
     de,
     knapp,
