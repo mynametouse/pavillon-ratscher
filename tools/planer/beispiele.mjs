@@ -2,6 +2,7 @@
 // coordinates lie in public parks, so that sun and climate fit.   node tools/planer/beispiele.mjs
 import fs from "node:fs";
 import { GRUND } from "../../viz3/src/grund/grund_schema.js";
+import { BAULOOK } from "../../viz3/src/grund/bau/bau_look.js";
 const ZIEL = new URL("../../viz3/planer/beispiele/", import.meta.url);
 const gitter = (x0, y0, schritt, nx, ny, h) => {
   const z = [];
@@ -510,7 +511,8 @@ const strasseBei = (U, x) => {
     [a, b] = [L[i - 1], L[i]];
   return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
 };
-function nachbar(U, o) {
+function nachbar(paket, o) {
+  const U = paket.umgebung;
   const { haus: [hx, hy, w, d], lot: [x0, x1, hinten], vorn = 1, dreh = 0, seite = 1, art = 0, offen = "", gehweg = 1.4 } = o; // prettier-ignore
   const a = (-dreh * Math.PI) / 180,
     c = Math.cos(a),
@@ -543,10 +545,18 @@ function nachbar(U, o) {
       y = (i) => hinten + vorn * (2.6 + i * 2.2);
     for (let i = 0; i < 2 + (art % 2); i++) {
       U.flaechen.push({ art: "beet", umriss: kiste(bx, y(i) - 0.7, bx + seite * 6.4, y(i) + 0.7) }); // prettier-ignore
-      U.linien.push({ typ: "hecke", linie: [P(bx + seite * 0.5, y(i)), P(bx + seite * 5.9, y(i))], breite: 0.5, hoehe: 0.4, art: "buchs" }); // prettier-ignore
+      U.linien.push({ typ: "hecke", linie: [P(bx + seite * 0.5, y(i)), P(bx + seite * 5.9, y(i))], breite: 0.5, hoehe: 0.4, art: "hainbuche" }); // prettier-ignore
     }
     U.wege.push({ linie: [P(hx, gart - vorn * 3.3), P(hx - seite * 1.2, (gart + hinten) / 2), P(bx + seite * 7.6, y(0.5))], breite: 0.9, belag: "platten" }); // prettier-ignore
-    U.haeuser.push({ grundriss: kiste(fahrt - 1.9, hinten + vorn * 1.8, fahrt + 1.7, hinten + vorn * 4.8), traufe: 2.1, first: 2.9, dach: "pult", funktion: "schuppen" }); // prettier-ignore
+    // (roofed like the houses around: felt or fibre cement would be pictures of their own, for sheds next door. What a shed wears hangs on its place, bau_look.js)
+    const dach = (h) => BAULOOK.von(h, { land: BAULOOK.land(paket.ort), fern: true }).dach.stoff,
+      da = new Set(U.haeuser.filter((h) => h.funktion !== "schuppen").map(dach));
+    for (let q = 0; ; q += 0.1) {
+      const s = { grundriss: kiste(fahrt - 1.9, hinten + vorn * (1.8 + q), fahrt + 1.7, hinten + vorn * (4.8 + q)), traufe: 2.1, first: 3.3, dach: "sattel", funktion: "schuppen" }; // prettier-ignore
+      if (q < 6 && !da.has(dach(s))) continue;
+      U.haeuser.push(s);
+      break;
+    }
   }
   const rand = (typ, L) => U.linien.push({ typ, linie: L, breite: typ === "hecke" ? 0.8 : 0.08, hoehe: typ === "hecke" ? 1.5 : 1.1, art: typ === "hecke" ? "hainbuche" : "latten" }), // prettier-ignore
     [sw, so] = [P(x0, hinten), P(x1, hinten)],
@@ -572,20 +582,20 @@ function gehwege(U) {
 }
 {
   const U = eben.umgebung;
-  nachbar(U, { haus: [-31, 13.4, 10, 9], lot: [-43.8, -13.4, -21], seite: -1, offen: "o" }); // prettier-ignore
-  nachbar(U, { haus: [28, 12.4, 10, 9], lot: [13.8, 41, -21], seite: 1, offen: "w", art: 1 }); // prettier-ignore
-  nachbar(U, { haus: [-58, 12.4, 10, 9], lot: [-72, -44.6, -19], seite: 1, offen: "o", art: 1 }); // prettier-ignore
-  nachbar(U, { haus: [55, 13.4, 10, 9], lot: [41.8, 70, -19], seite: -1, offen: "w" });
+  nachbar(eben, { haus: [-31, 13.4, 10, 9], lot: [-43.8, -13.4, -21], seite: -1, offen: "o" }); // prettier-ignore
+  nachbar(eben, { haus: [28, 12.4, 10, 9], lot: [13.8, 41, -21], seite: 1, offen: "w", art: 1 }); // prettier-ignore
+  nachbar(eben, { haus: [-58, 12.4, 10, 9], lot: [-72, -44.6, -19], seite: 1, offen: "o", art: 1 }); // prettier-ignore
+  nachbar(eben, { haus: [55, 13.4, 10, 9], lot: [41.8, 70, -19], seite: -1, offen: "w" });
   for (const [i, x] of [-44, -14, 18, 49].entries())
-    nachbar(U, { haus: [x, 47, 11, 9], lot: [i ? x - 15.5 : x - 17, x + 14.3, 74], vorn: -1, seite: i % 2 ? 1 : -1, art: i, offen: i < 3 ? "o" : "" }); // prettier-ignore
+    nachbar(eben, { haus: [x, 47, 11, 9], lot: [i ? x - 15.5 : x - 17, x + 14.3, 74], vorn: -1, seite: i % 2 ? 1 : -1, art: i, offen: i < 3 ? "o" : "" }); // prettier-ignore
   gehwege(U);
 }
 {
   const U = hang.umgebung;
-  nachbar(U, { haus: [-34, 18, 9, 11], lot: [-47, -20.5, -13], dreh: 4, seite: -1, offen: "o", gehweg: 0 }); // prettier-ignore
-  nachbar(U, { haus: [38, 15, 10, 8], lot: [22, 52, -12], dreh: 4, seite: 1, offen: "w", art: 1, gehweg: 0 }); // prettier-ignore
+  nachbar(hang, { haus: [-34, 18, 9, 11], lot: [-47, -20.5, -13], dreh: 4, seite: -1, offen: "o", gehweg: 0 }); // prettier-ignore
+  nachbar(hang, { haus: [38, 15, 10, 8], lot: [22, 52, -12], dreh: 4, seite: 1, offen: "w", art: 1, gehweg: 0 }); // prettier-ignore
   for (const [i, [x, y, w, d]] of [[-22, 52, 12, 9], [14, 55, 9, 8], [52, 49, 11, 9]].entries()) // prettier-ignore
-    nachbar(U, { haus: [x, y, w, d], lot: [x - 16, x + 15, 78], vorn: -1, dreh: 4, seite: i % 2 ? 1 : -1, art: i, gehweg: 0 }); // prettier-ignore
+    nachbar(hang, { haus: [x, y, w, d], lot: [x - 16, x + 15, 78], vorn: -1, dreh: 4, seite: i % 2 ? 1 : -1, art: i, gehweg: 0 }); // prettier-ignore
 }
 {
   const U = lform.umgebung;
@@ -593,10 +603,10 @@ function gehwege(U) {
     { grundriss: kasten(-24, 44, 11, 9, 2), traufe: 4.2, first: 8.4, dach: "sattel", az: 92, funktion: "wohnhaus" }, // prettier-ignore
     { grundriss: kasten(12, 43, 10, 9, 0), traufe: 4.6, first: 8.6, dach: "walm", az: 90, funktion: "wohnhaus" }, // prettier-ignore
   );
-  nachbar(U, { haus: [-32, 10, 10, 13], lot: [-45, -19.5, -18], dreh: 3, seite: -1, offen: "o" }); // prettier-ignore
-  nachbar(U, { haus: [30, 8, 12, 9], lot: [16.6, 44, -18], dreh: -4, seite: 1, offen: "w", art: 1 }); // prettier-ignore
-  nachbar(U, { haus: [-24, 44, 11, 9], lot: [-40, -7, 70], vorn: -1, dreh: 2, seite: 1 });
-  nachbar(U, { haus: [12, 43, 10, 9], lot: [-6, 28, 70], vorn: -1, seite: 1, art: 1, offen: "w" }); // prettier-ignore
+  nachbar(lform, { haus: [-32, 10, 10, 13], lot: [-45, -19.5, -18], dreh: 3, seite: -1, offen: "o" }); // prettier-ignore
+  nachbar(lform, { haus: [30, 8, 12, 9], lot: [16.6, 44, -18], dreh: -4, seite: 1, offen: "w", art: 1 }); // prettier-ignore
+  nachbar(lform, { haus: [-24, 44, 11, 9], lot: [-40, -7, 70], vorn: -1, dreh: 2, seite: 1 });
+  nachbar(lform, { haus: [12, 43, 10, 9], lot: [-6, 28, 70], vorn: -1, seite: 1, art: 1, offen: "w" }); // prettier-ignore
   U.baeume.push([-34, 60, 7, 8, "apfel"], [20, 60, 6, 7, "kirsche"]);
   gehwege(U);
 }
