@@ -736,7 +736,7 @@ export const GGPFLEGE = (() => {
             !busch(c, q) && !H.kronen.some(k => R.durchKrone(c, q, k)) && !H.koerper.some(b => R.durchKoerper(c, q, b))
         ).length;
         // (all else being equal from the side one always looks from: there the sun is behind one)
-        const quer = Math.abs(((az - R.AZ_GANZ + 540) % 360) - 180) / 180,
+        const quer = Math.abs(((az - (window.SITE.seite ?? R.AZ_GANZ) + 540) % 360) - 180) / 180,
           wert = frei / Q.length + (R.inPoly(c[0], c[1], S.boundary) ? 0.45 : 0) - (el - 24) * 0.008 - quer * 0.12;
         if (!best || wert > best.wert + 1e-9) best = { az, el, wert, frei: frei / Q.length };
       }

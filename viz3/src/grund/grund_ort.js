@@ -266,6 +266,7 @@ export function ortVon(p) {
       112,
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
+    nurGarten: true, // no game around it: gg/gg_tageslicht.js
     neigh: [],
     garage: null,
     path: [

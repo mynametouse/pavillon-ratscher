@@ -12,6 +12,7 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
+import { GGIMBILD } from '../gg/gg_im_bild.js';
 import { go, besuchEnde } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
@@ -1271,6 +1272,15 @@ export const GBAU = (() => {
     renderBar();
   }
   // ---------------- views ----------------
+  // a garden that says what has to be in the picture is seen whole, from its own side (this plain mode is the phone's; the workplace frames it itself: gg/gg_ansicht_rein.js)
+  function ganz() {
+    const { punkte, seite, mitte } = window.SITE || {};
+    if (!punkte) return;
+    const z = KERN.ground(mitte[0], mitte[1]) + 1,
+      el = 50,
+      V = GGIMBILD.rahme(punkte, { az: seite, el, W: stage.clientWidth, H: stage.clientHeight, rand: { t: 112, b: 76 }, z }); // prettier-ignore
+    Object.assign(P, { tgt: [V.x, V.y, z], r: V.r, az: seite, el });
+  }
   function view(v) {
     const s = sel(),
       B = s && built(s);
@@ -1299,6 +1309,7 @@ export const GBAU = (() => {
       if (s) P.az = GBREGELN.frontDeg(s) + 28;
       else if (pav) P.az = LAGE.az(225);
       else if (fo) P.az = fo.az - 90 + 28;
+      else ganz();
     } else {
       go('garten');
       if (s) {

@@ -385,7 +385,7 @@ export const GGANSICHT = (() => {
     return !!g && g.mode === z.mode && Math.hypot(g.x - z.x, g.y - z.y) < 1.5 && Math.abs(Math.log(z.k / g.k)) < 0.14;
   }
   function kontext(o) {
-    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE),
+    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE, window.SITE),
       ich = LAGE.zurueck(P.x, P.y), // (lage: the garden's frame is measured along its own axes)
       sel = 'fokus' in o ? o.fokus : auswahl() || gruppe(),
       sp = KERN.spots().garten,

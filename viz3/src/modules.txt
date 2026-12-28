@@ -516,6 +516,7 @@ gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a
 gbau/gb_linie_stoss.js     # natur-linien where hedges, fences and walls meet each other or a building: one post, no gap – pure (GBSTOSS)
 gbau/gb_budget_solide.js    # natur-budget … the buildings of the catalogue in the level „Solide“, as the library sets them (written by tools/garten/solide.mjs) – pure, imports nothing (GBBSOLIDE)
 gbau/gb_budget.js           # natur-budget a sum of money becomes the best building it can pay for: the ladder, the four levels, what one gets, the whole garden – pure (GBBUDGET)
+gg/gg_im_bild.js            # planer: how far away the camera stands so that the whole garden is in the picture – pure (GGIMBILD)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 werk/platz.js               # v25-werkstatt the layout of the workshop: what stands where, free floor, changes in one step, the building (WPLATZ)
 gbau/gb_platz.js            # echt-bauen clears the small things of today out of a planned building's place, one undo step (GBPLATZ)
