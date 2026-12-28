@@ -14,8 +14,6 @@ import { LUFTBILD } from '../karte/luftbild.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
 import { WUCHSWELT } from './wuchs.js';
-// what boden_bild.js paints round the property is meant for the eye close by as well
-GEOGU.uGemalt.value = 1;
 export const LUFTBODEN = (() => {
   const P = window.GRUNDSTUECK,
     K = LUFTREIN.umland(P.grenze),
