@@ -68,6 +68,13 @@ export const ENTBILD = (() => {
     }
     return boden.join('') + dinge.join('');
   }
+  // … by itself, for a card without a photo
+  function eckbild(id) {
+    const E = ENTECKBILD[id];
+    if (!E) return '';
+    const r = E[0].r;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-r} ${r2(-r * 0.67)} ${2 * r} ${r2(r * 1.34)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" fill="#b7d68c"/><g transform="scale(1,-1)">${eckeGenau({ ecke: id, g: 0, az: 90, ort: [0, 0] })}</g></svg>`;
+  }
   // a ready-made corner from above, in a few strokes: grass, in it what it is about (the 3D garden has all of its things, gbau/gb_szenen_daten.js)
   function ecke(f) {
     const [x, y] = f.ort,
@@ -117,8 +124,10 @@ export const ENTBILD = (() => {
       umfeld = o.umfeld ?? 4,
       X = bd.map(p => p[0]),
       Y = bd.map(p => p[1]),
-      quer = !!o.form && kleiner(Y, X, umfeld, o.form) < 0.95 * kleiner(X, Y, umfeld, o.form),
-      [x0, x1, y0, y1] = rahmen(X, Y, umfeld, o.form && (quer ? 1 / o.form : o.form)),
+      quer = o.quer ?? (!!o.form && kleiner(Y, X, umfeld, o.form) < 0.95 * kleiner(X, Y, umfeld, o.form)),
+      // (um: { m, r, form }: only what lies round this point, for the picture of a single place)
+      [hx, hy] = o.um ? [o.um.r * (quer ? 1 : o.um.form || 1), o.um.r * (quer ? o.um.form || 1 : 1)] : [0, 0],
+      [x0, x1, y0, y1] = o.um ? [o.um.m[0] - hx, o.um.m[0] + hx, o.um.m[1] - hy, o.um.m[1] + hy] : rahmen(X, Y, umfeld, o.form && (quer ? 1 / o.form : o.form)), // prettier-ignore
       w = x1 - x0,
       h = y1 - y0,
       b = o.b || 640,
@@ -253,5 +262,5 @@ export const ENTBILD = (() => {
     ];
     return plan({ K: null, L, flaechen: F }, { titel: 'Das Grundstück heute', grund: '#bfd198', ...o });
   }
-  return { plan, heute, FARBE, BELAG };
+  return { plan, heute, eckbild, FARBE, BELAG };
 })();

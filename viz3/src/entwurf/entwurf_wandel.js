@@ -998,7 +998,7 @@ export const ENTWANDEL = (() => {
       for (const i0 of ids) {
         const W = [].concat(i0).map(finde);
         if (W.some(X => hat(D, X.id)) || W.some(X => X.id === p.was)) continue;
-        const X = W.find(x => (x.ecke ? x.E.r[0] : gestalt(D, x).w / 2) < luft + 0.9);
+        const X = W.find(x => (x.ecke ? (x.E.kern || [0, 0, x.E.r[0]])[2] : gestalt(D, x).w / 2) < luft + 0.9);
         if (!X || darf(D, X.id, p.m)) continue;
         const e = W.find(x => x.ecke);
         aus.push({ id: i0, X: W[0], x: e ? ENTECKEN.wert(e.E, D.L, k, m, D.dT) : 0.42 });

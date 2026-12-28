@@ -3,7 +3,7 @@
 // The plan lies on a table: one points at a place and it says its name, takes it and puts it somewhere else, pulls the side of a part, makes it larger or smaller, looks closer with the wheel.
 // It knows nothing of drawing gardens: what somebody wants is handed on as a sentence of entwurf_wandel.js, the new garden comes back and grows into the picture.
 //   ENTTISCH.neu(el, { T, tu(was), waehle(id | null), punkt([x, y]), hinaus(satz) }) → {
-//     zeige(D, { neu, form, umfeld, sofort })   another garden, or the same one changed     neu: the ids that light up once     form: breadth to height of the table it is meant for
+//     zeige(D, { neu, form, sofort })   another garden, or the same one changed     neu: the ids that light up once     form: [breadth, height] of the table it is meant for (a long plot is turned)
 //     waehle(id)   .hebe(id)   what is chosen, what is pointed at (also from the list beside the plan)      .ordne()   the table has another size
 //     lege(x) / .leg()   something new hangs on the pointer (an id of the offer), or no more      .zeiger(name | '')   the next click shows a place (punkt)      .zeichen   { kueche: [[x, y]] … }
 //     warte(an)   the garden is being drawn again: what was moved stays as a shadow        .ende() }
@@ -31,8 +31,7 @@ export const ENTTISCH = (() => {
       ganz: 1, // k when all of it is seen
       R: [0, 0, 1, 1], // the picture's own frame
       quer: false,
-      form: 0,
-      umfeld: 4,
+      form: null, // breadth and height of the table the plan is meant for
       wahl: null,
       ueber: null,
       neu: [],
@@ -109,9 +108,14 @@ export const ENTTISCH = (() => {
     };
     async function bild(D, sofort) {
       const [w, h] = groesse(),
-        svg = ENTBILD.plan(D, { b: Math.round(Math.max(w, 700)), namen: false, umfeld: S.umfeld, form: S.form || w / h, fragment: 'et' + (bild.nr = (bild.nr || 0) + 1), hoehen: true }), // prettier-ignore
+        B = D.L.site.boundary,
+        [bx, by] = [0, 1].map(i => Math.max(...B.map(p => p[i])) - Math.min(...B.map(p => p[i]))),
+        [fw, fh] = S.form || [w, h],
+        // (a long plot lies on its side where that shows it larger)
+        quer = Math.min(fw / by, fh / bx) > 1.12 * Math.min(fw / bx, fh / by),
+        umfeld = clamp(0.5 * Math.max(bx, by), 8, 70),
+        svg = ENTBILD.plan(D, { b: 900, namen: false, umfeld, quer, fragment: 'et' + (bild.nr = (bild.nr || 0) + 1), hoehen: true }), // prettier-ignore
         R = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number),
-        quer = / transform="matrix\(0 -1 -1 0 0 0\)"/.test(svg.slice(0, 6000)),
         b = doc.createElement('img'),
         url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
       b.alt = '';
@@ -422,7 +426,6 @@ export const ENTTISCH = (() => {
       async zeige(D, q = {}) {
         const alt = S.D;
         if (q.form) S.form = q.form;
-        if (q.umfeld !== undefined) S.umfeld = q.umfeld;
         const quer = S.quer;
         await bild(D, q.sofort);
         if (!el.isConnected) return;

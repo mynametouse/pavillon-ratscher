@@ -8,6 +8,8 @@
 //   ENTWUNSCH.da(D, id)            where it is in a finished garden: the area (or { id: 'z3' } for a part), true where it has no single place, null where it found no room
 //   ENTWUNSCH.neigung(ids, idee)   how much better an idea suits these wishes (0 … 0.3)
 //   ENTWUNSCH.ausAlt(antworten)    the answers of before 28.12.2026 (wofuer, haus) as wishes
+//   ENTWUNSCH.start(L)             somewhere to begin: [{ id, name, w: [ids] }], as many wishes as the plot has room for
+//   ENTWUNSCH.dazu(D, id), .weg(D, id)   what brings a wish into a garden somebody has already changed, or takes it out (for ENTWANDEL); null: only a new drawing does
 import { ENTBEREICH } from './entwurf_bereiche.js';
 export const ENTWUNSCH = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -107,11 +109,44 @@ export const ENTWUNSCH = (() => {
     // (somebody who wishes for everything is not at home in every idea)
     return clamp(S.reduce((a, b) => a + b, 0) / Math.sqrt(Math.max(1, S.length / 2)), 0, 0.3);
   };
+  // a few wishes that go together, for whoever does not know yet where to begin
+  const START = [
+    ['familie', 'Familie', ['spiel', 'ball', 'grill', 'obst', 'matte']],
+    ['feierabend', 'Feierabend', ['abend', 'feuer', 'kraeuter', 'matte', 'kerzen']],
+    ['natur', 'Natur', ['tiere', 'wasser', 'wiese', 'obst', 'lesen']],
+    ['ernte', 'Ernte', ['gemuese', 'obst', 'kraeuter', 'gewaechs', 'morgen']],
+    ['gaeste', 'Gäste', ['tafel', 'grill', 'musik', 'feuer', 'boule']],
+    ['ruhe', 'Ruhe', ['lesen', 'matte', 'sauna', 'wasser', 'morgen']],
+  ];
+  function start(L) {
+    const da = new Set(fuer(L).map(w => w.id)),
+      n = L.typ.garten < 110 ? 2 : L.typ.garten < 260 ? 3 : L.typ.garten < 700 ? 4 : 5;
+    return START.map(([id, name, w]) => ({ id, name, w: w.filter(i => da.has(i)).slice(0, n) })).filter(
+      s => s.w.length > 1
+    );
+  }
+  const HAUS = { pavillon: 'laube', sauna: 'sauna', gewaechs: 'gewaechs' };
+  function dazu(D, id) {
+    const w = finde(id);
+    if (!w) return null;
+    if (id === 'wiese' || id === 'ball') return D.raum.mitte ? { tu: 'statt', id: 'mitte', neu: id === 'ball' ? 'rasen' : 'wiese' } : null; // prettier-ignore
+    if (w.nur) return { tu: 'dazu', neu: 'teil-' + w.teil };
+    if (id === 'wasser') return { tu: 'dazu', neu: ['ecke-teich', 'wasser'] };
+    if (id === 'obst') return { tu: 'dazu', neu: 'ecke-insel-apfel' };
+    if (id === 'tiere') return D.L.typ.garten > 260 ? { tu: 'dazu', neu: 'ecke-bienenplatz' } : null;
+    const neu = [w.ecke && 'ecke-' + w.ecke, w.raum, w.haus && HAUS[w.haus]].filter(Boolean);
+    return neu.length ? { tu: 'dazu', neu: neu.length > 1 ? neu : neu[0] } : null;
+  }
+  function weg(D, id) {
+    const p = da(D, id);
+    if (!p || p === true || /^(wiese|ball)$/.test(id)) return null;
+    return { tu: 'weg', id: p.ecke && p.zone ? `z${p.zone}-ecke-${p.ecke}` : p.id };
+  }
   const ALT = { wofuer: { gemuese: 'gemuese', obst: 'obst', spiel: 'spiel', wasser: 'wasser', feuer: 'feuer', natur: 'tiere' }, haus: { pavillon: 'laube', sauna: 'sauna', gewaechs: 'gewaechs', werkstatt: 'werken' } }; // prettier-ignore
   function ausAlt(antworten = {}) {
     const { wofuer, haus, ...A } = antworten,
       neu = [...(A.wuensche || []), ...[].concat(wofuer || []).map(i => ALT.wofuer[i]), haus && ALT.haus[haus]].filter((id, i, S) => id && S.indexOf(id) === i); // prettier-ignore
     return neu.length ? { ...A, wuensche: neu } : A;
   }
-  return { LISTE, finde, fuer, wirkt, da, neigung, ausAlt };
+  return { LISTE, finde, fuer, wirkt, da, neigung, ausAlt, start, dazu, weg };
 })();
