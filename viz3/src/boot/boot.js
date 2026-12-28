@@ -120,6 +120,7 @@ function startPhase() {
   }
 }
 const hideLoading = () => {
+  if (OHNE3D.S.sturz) return; // (the graphics gave up meanwhile: what stands there now says so, and the page loads anew)
   startPhase();
   const ld = $('loading');
   if (ld) ld.hidden = true;
@@ -128,6 +129,7 @@ const hideLoading = () => {
   if (li) li.remove();
   LOAD.ready = true;
   window.PAV_LOADED = true;
+  OHNE3D.fertig();
   LADETAKT.ende(); // v25-fluss
   LOADLOG.end();
   markDirty(true);
@@ -152,6 +154,7 @@ const hideLoading = () => {
   });
 }
 const sayLoading = t => {
+  if (OHNE3D.S.sturz) return;
   LOAD.alive = performance.now();
   LOADLOG.note(t);
   const ld = $('loading');
@@ -338,6 +341,7 @@ let glLost = 0;
 R.domElement.addEventListener(
   'webglcontextlost',
   () => {
+    if (OHNE3D.S.sturz) return; // (lost while loading: the page comes back as the simple view)
     glLost = performance.now();
     LOADLOG.err('WebGL-Kontext verloren' + (LOAD.ready ? '' : ' beim Laden'));
     const ld = $('loading');
@@ -347,7 +351,7 @@ R.domElement.addEventListener(
     }
     setTimeout(() => {
       const l2 = $('loading');
-      if (glLost && R.getContext().isContextLost() && l2 && !l2.hidden) OHNE3D.zeige(); // V55
+      if (glLost && !OHNE3D.S.sturz && R.getContext().isContextLost() && l2 && !l2.hidden) OHNE3D.zeige(); // V55
     }, 15000);
   },
   false
@@ -355,6 +359,7 @@ R.domElement.addEventListener(
 R.domElement.addEventListener(
   'webglcontextrestored',
   () => {
+    if (OHNE3D.S.sturz) return;
     glLost = 0;
     OHNE3D.weg(); // V55
     LOADLOG.note('Grafik wiederhergestellt', true);

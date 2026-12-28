@@ -1,5 +1,7 @@
 # Ideen und Stil-Gärten, die von selbst schwingen – und „Natürlicher machen“ (`feat/natur-ideen`)
 
+> **Seit V56 (28.12.2026)** stehen alle ganzen Gärten in einer Liste, `viz3/src/entwurf/entwurf_vorlagen.js`, jedes Thema einmal: `docs/features/entwurf.md`. Die acht Stile hier sind darin aufgegangen; dieser Generator zeichnet sie noch, wenn „Bestand darf sich ändern“ gewählt ist. „Natürlicher machen“ gilt unverändert.
+
 Falko, 22.12.2026, 22:54: „… dass jetzt alles sehr … typisch planerisch aussieht. Kieswege zum Beispiel, aber auch sonstige Wege, Zäune, Häuser,
 letztendlich alles ist sehr gerade, eckig, kantig, rechtwinklig. … oder sich eben so auch in den Vorschlägen ansonsten organisch vorbereitet sein. Das
 ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Ablauf der Nacht vom 23.12.: V23a.

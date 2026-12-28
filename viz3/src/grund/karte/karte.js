@@ -7,6 +7,7 @@
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
 //       ev = { typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'dblclick' | 'contextmenu' | 'wheel' | 'pointerleave', px: [x, y], e }. The layer hung in last gets the mouse
 //       first. Who uses up a pointerdown gets every pointermove up to the pointerup, and the map does not slide.
+//       Of a press that nobody used up and that did not drag the map, the layers get the pointerup, too; then it is a 'klick'.
 //   karte.hoer('bewegt' | 'ruht' | 'klick' | 'zeiger' | 'stoerung' | 'modus', fn) → weg()     klick: { lonlat, px, e }, a press without a drag that no layer used up
 //   karte.modus('luftbild' | 'karte')   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
 //   karte.welt([lon, lat]) → [0 … 1, 0 … 1]   .ausWelt([u, v]) → [px, py]     for layers with many points: the first once, the second every time
@@ -21,30 +22,31 @@ import { LUFTBILD } from './luftbild.js';
 import { stil } from './stil.js';
 export const KARTE = (() => {
   const CSS = `
-.gk{position:absolute;inset:0;overflow:hidden;background:#dfe3d6;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;font:400 13px/1.4 var(--gk-schrift,"IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif);color:#23301f}
+.gk{--gkp:var(--papier,#f6f7f3);--gkt:var(--tinte,#23241f);--gkl:var(--linie,#cfd3c8);position:absolute;inset:0;overflow:hidden;background:#dfe3d6;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;font:400 13px/1.4 var(--gk-schrift,"IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif);color:var(--gkt)}
 .gk>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gk:focus,.gk:focus-visible{outline:none}
 .gk:focus-visible:not(.maus)::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f4c542;pointer-events:none}
 .gk-knoepfe{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .gk-reihe{display:flex;gap:10px}
-.gk-seg{display:flex;border-radius:9px;overflow:hidden;background:#fbf8f0;box-shadow:0 1px 5px #0005}
+.gk-seg{display:flex;border-radius:9px;overflow:hidden;background:var(--gkp);box-shadow:0 1px 5px #0005}
 .gk-seg.auf{flex-direction:column}
 .gk-seg[hidden]{display:none}
-.gk-seg button{border:0;background:transparent;color:#23301f;font:500 13px/1 inherit;font-family:inherit;min-height:34px;padding:0 13px;cursor:pointer}
+.gk-seg button{border:0;background:transparent;color:var(--gkt);font:500 13px/1 inherit;font-family:inherit;min-height:34px;padding:0 13px;cursor:pointer}
 .gk-seg.auf button{width:36px;height:36px;padding:0;font-size:20px;line-height:1}
-.gk-seg button+button{border-left:1px solid #d9d3c3}
-.gk-seg.auf button+button{border-left:0;border-top:1px solid #d9d3c3}
-.gk-seg button:hover{background:#efe9da}
-.gk-seg button[aria-pressed=true]{background:#2f4a2b;color:#fff}
+.gk-seg button+button{border-left:1px solid var(--gkl)}
+.gk-seg.auf button+button{border-left:0;border-top:1px solid var(--gkl)}
+.gk-seg button:hover{background:var(--platte,#e2e5dd)}
+.gk-seg button[aria-pressed=true]{background:var(--gkt);color:var(--auf,#fff)}
 .gk-seg button:focus-visible{outline:3px solid #f4c542;outline-offset:-3px}
 .gk-fuss{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
 .gk-mass{margin:0 0 9px 12px;font-weight:500;font-size:12px;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap}
 .gk-mass i{display:block;height:5px;margin-top:2px;border:2px solid #fff;border-top:0;filter:drop-shadow(0 0 1.5px #000)}
-.gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:#fbf8f0e6;border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
-.gk-quellen a{color:#2f4a2b}
-.gk-hinweis{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(460px,60%);background:#fffaf0;border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
+.gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:color-mix(in srgb,var(--gkp) 90%,transparent);border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
+.gk-quellen a{color:inherit}
+.gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
-.gk-hinweis button{border:1px solid #b9b29c;background:#fff;border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
+@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}}
+.gk-hinweis button{border:1px solid var(--gkl);background:var(--feld,#fff);border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
 `;
   const VON = 5.4,
     BIS = 21.6,
@@ -375,7 +377,7 @@ export const KARTE = (() => {
       g.bezierCurveTo(x - 3, y - 9, x - 11, y - 13, x - 11, y - 22);
       g.arc(x, y - 22, 11, Math.PI, 0);
       g.bezierCurveTo(x + 11, y - 13, x + 3, y - 9, x, y);
-      g.fillStyle = '#2f4a2b';
+      g.fillStyle = '#23241f';
       g.fill();
       g.lineWidth = 2;
       g.strokeStyle = '#fff';
@@ -605,7 +607,7 @@ export const KARTE = (() => {
           if (Math.hypot(...v) > 0.15) schwung = v.map(c => clamp(c, -4, 4));
         }
         neu();
-      } else if (e.type === 'pointerup') sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
+      } else if (e.type === 'pointerup' && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
     };
     cv.addEventListener('pointerup', los);
     cv.addEventListener('pointercancel', los);

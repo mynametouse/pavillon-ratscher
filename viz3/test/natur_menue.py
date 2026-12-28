@@ -434,7 +434,7 @@ with lib.browser() as b:
             pg.click('#ggneu [data-neu="0"]'); klicks += 1; settle(4)
             g0 = J("[GG.bibliothek.fachId, document.querySelectorAll('#ggbib .gg-card').length]")
             pg.click('#ggbib .gg-card >> nth=0'); klicks += 1
-            lib.until(pg, "GGFERTIG.stand.gezeigt && !GGFERTIG.stand.laeuft", 120); settle(8); lande(); bild('91_garten')
+            lib.until(pg, "ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GB3D.steigt()", 200); settle(8); lande(); bild('91_garten')
             n1 = E("GBAU.state.items.length")
             ck('two clicks to a finished garden', n1 > 25, json.dumps([g0, n1]))
             # a draft of one's own for the house and the bench

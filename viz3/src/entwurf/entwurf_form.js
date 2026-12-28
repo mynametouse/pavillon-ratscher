@@ -58,19 +58,36 @@ export const ENTFORM = (() => {
     };
     return { M, N, mod, winkel, frei, summe, ecken, mitte, her, hin, fach };
   }
+  // On a big plot millions of places are weighed, so what cannot be the best is not looked at closely. All three may be left out, the answer is the same:
+  //   o.mal(q)          what takes away from a place, 0 … 1, and is dear to ask: only where it would be the best so far
+  //   o.hoch(w, d, m2)  the most a rectangle of this size can be worth …
+  //   o.lage(m)         … and what only its middle adds to that, reckoned once for every middle
+  const gilt = (o, q, best) => {
+    const s = o.wert(q);
+    return o.mal && s > 0 && (!best || s > best.s) ? s * o.mal(q) : s;
+  };
   function rechteck(G, o) {
     const { M, N, mod, summe } = G,
       W = [Math.max(1, Math.ceil(o.w[0] / mod - 0.25)), Math.max(1, Math.floor(o.w[1] / mod + 0.25))],
       D = [Math.max(1, Math.ceil(o.d[0] / mod - 0.25)), Math.max(1, Math.floor(o.d[1] / mod + 0.25))],
       m2 = o.m2 || [0, 1e9];
+    const A = o.lage && new Float64Array((2 * M + 1) * (2 * N + 1)).fill(NaN),
+      lage = (a, b) => {
+        const k = b * (2 * M + 1) + a;
+        return A[k] === A[k] ? A[k] : (A[k] = o.lage(G.mitte(a / 2, a / 2, b / 2, b / 2)));
+      };
     let best = null;
     for (let w = W[0]; w <= Math.min(M, W[1]); w++)
       for (let d = D[0]; d <= Math.min(N, D[1]); d++) {
         const f = w * d * mod * mod;
         if (f < m2[0] || f > m2[1]) continue;
+        // (a hair more: sums are rounded in another order)
+        const hoch = o.hoch ? o.hoch(w * mod, d * mod, f) + 1e-9 : Infinity;
+        if (!A && best && hoch <= best.s) continue;
         for (let j = 0; j + d <= N; j++)
           for (let i = 0; i + w <= M; i++) {
             if (!G.frei[j * M + i] || summe(i, i + w, j, j + d) < w * d) continue;
+            if (A && best && hoch + lage(2 * i + w, 2 * j + d) <= best.s) continue;
             const q = {
                 i0: i,
                 i1: i + w,
@@ -81,7 +98,7 @@ export const ENTFORM = (() => {
                 m2: f,
                 m: G.mitte(i, i + w, j, j + d),
               },
-              s = o.wert(q);
+              s = gilt(o, q, best);
             if (s > 0 && (!best || s > best.s)) best = { ...q, s };
           }
       }
@@ -96,7 +113,7 @@ export const ENTFORM = (() => {
         const k = j * R.nu + i;
         if (weite[k] < o.r[0]) continue;
         const q = { r: Math.min(o.r[1], weite[k]), m: R.ort(k), k },
-          s = o.wert(q);
+          s = gilt(o, q, best);
         if (s > 0 && (!best || s > best.s)) best = { ...q, s };
       }
     if (best) best.r = Math.floor(best.r * 10) / 10;
@@ -118,13 +135,18 @@ export const ENTFORM = (() => {
     return aus;
   }
   // ---- the way ----
+  // o.hoehe: how high every cell of the raster lies (metres; a level place all at one height)
+  const STEIGT = 4, // a metre up or down is worth so many metres of way round
+    STUFE = 1, // … and that there is a step at all
+    SANFT = 0.12; // where it climbs no more than this a way needs none
   function weg(L, kosten, von, nach, o = {}) {
     const R = L.R,
       s = Math.max(1, Math.round(0.4 / R.q)),
       M = Math.floor(R.nu / s),
       N = Math.floor(R.nv / s),
       g = s * R.q,
-      feld = (i, j) => kosten[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))],
+      zelle = (i, j) => Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1)),
+      feld = (i, j) => kosten[zelle(i, j)],
       zu = p => [clamp(Math.floor((p[0] - R.u0) / g), 0, M - 1), clamp(Math.floor((p[1] - R.v0) / g), 0, N - 1)],
       A = zu(von),
       B = zu(nach),
@@ -164,7 +186,12 @@ export const ENTFORM = (() => {
       }
       return a;
     };
-    const frei = (i, j) => o.frei[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))];
+    const frei = (i, j) => o.frei[zelle(i, j)],
+      // what it costs to climb: nothing where a way needs no steps, and for a step by itself, on which one stumbles, something of its own
+      steigt = (i, j, x, y, l) => {
+        const h = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]) - SANFT * l;
+        return h > 0 ? STEIGT * h + (h > 0.08 ? STUFE : 0) : 0;
+      };
     const rest = (i, j) => 0.3 * g * Math.hypot(i - B[0], j - B[1]);
     for (let r = 0; r < nS; r++) {
       const k = (A[1] * M + A[0]) * nS + r;
@@ -192,7 +219,8 @@ export const ENTFORM = (() => {
         const f = feld(x, y);
         if (!(f < 1e6)) continue;
         // (on ground that lies there already nobody counts the bends)
-        const v = w + f * g * (S[t][0] && S[t][1] ? 1.414 : 1) + dr * (o.frei && frei(i, j) ? 0.04 : knick),
+        const d = g * (S[t][0] && S[t][1] ? 1.414 : 1),
+          v = w + f * d + dr * (o.frei && frei(i, j) ? 0.04 : knick) + (o.hoehe ? steigt(i, j, x, y, d) : 0),
           l = (y * M + x) * nS + t;
         if (v < best[l] - 1e-4) {
           best[l] = v;

@@ -243,3 +243,25 @@ test('stone is told from what grows, shade counts as growing', () => {
   LUFTREIN.sommer(d, w);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(j => LUFTREIN.stein(d, N, 7, 50, j, 0)), [false, false, false, true, true, true, false]); // prettier-ignore
 });
+test('the shade in the photo comes up to the light, stone in it turns grey and what grows green, the sun and what has no picture stay', () => {
+  // meadow and road in the sun, meadow and road in the shade (the sky's blue on them), a deep shade, no picture
+  const N = 400,
+    d = foto(mitJedem([[0.08, 0.15, 0.05], [0.2, 0.19, 0.18], [0.012, 0.024, 0.014], [0.02, 0.025, 0.034], [0.002, 0.003, 0.004]], N)), // prettier-ignore
+    leer = new Uint8ClampedArray([0, 0, 0, 255]),
+    vorher = d.slice(),
+    m = 0.1,
+    hell = q => 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2],
+    steht = k => LUFTREIN.stein(d.subarray(k * N * 4), 20, 20, 9, 9);
+  for (let i = 0; i < d.length / 4; i += 170) LUFTREIN.schatten(d, m, i, Math.min(d.length / 4, i + 170));
+  LUFTREIN.schatten(leer, m);
+  assert.deepEqual([...leer], [0, 0, 0, 255]);
+  const lin = q => q.map(v => (v / 255) ** 2.2),
+    [wiese, strasse, gras, stein, tief] = [0, 1, 2, 3, 4].map(k => lin(mittel(d, k * N, N))),
+    [, , grasV, steinV, tiefV] = [0, 1, 2, 3, 4].map(k => lin(mittel(vorher, k * N, N)));
+  assert.deepEqual(d.subarray(0, 2 * N * 4), vorher.subarray(0, 2 * N * 4), 'what the sun shines on stays');
+  for (const [name, q, v] of [['grass', gras, grasV], ['stone', stein, steinV], ['deep', tief, tiefV]]) assert.ok(hell(q) > 1.6 * hell(v) && hell(q) < 0.9 * m && hell(q) < 4.6 * hell(v), name + ' ' + hell(v) + ' → ' + hell(q)); // prettier-ignore
+  assert.ok(hell(tief) < hell(gras) && hell(gras) < hell(wiese) && hell(stein) < hell(strasse), 'darker stays darker');
+  assert.ok(gras[1] > 1.15 * gras[2] && gras[1] > 1.15 * gras[0], 'grass is green ' + gras);
+  assert.ok(Math.max(...stein) < 1.3 * Math.min(...stein), 'stone is grey ' + stein);
+  assert.deepEqual([steht(2), steht(3)], [false, true]);
+});

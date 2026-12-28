@@ -22,6 +22,10 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 
 **Sand und Schaukel** teilen sich einen Platz: der Sand an einem Ende, die Schaukel am anderen, ihr Balken in Längsrichtung. So schwingt niemand in den Sand. Vor und hinter der Schaukel bleiben zwei Meter frei von Weg, Pflaster, Wasser, Wand und Zaun. Fehlt dieser Platz, bleibt nur der Sand.
 
+**Eine fertige Ecke darf sich drehen.** Passt ein Sitzplatz, ein Beet oder ein Spielplatz so nicht, wird er erst gedreht, dann gespiegelt, dann kleiner, und erst danach weggelassen.
+
+**Stämme bleiben frei.** Arbeitshof, Spielplatz und Tonnen halten 70 cm Abstand von jedem Stamm (E).
+
 **Ein Wunsch kommt lieber kleiner als gar nicht.** Geht es auch klein nicht, sagt der Entwurf, warum, und was stattdessen geht: „Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen.“ Ein Wunsch verschwindet nie ohne ein Wort, auch nicht der Teich bei kleinen Kindern.
 
 ## Wie viele Räume

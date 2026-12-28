@@ -28,9 +28,9 @@ test('a link carries everything behind the #, in letters every program leaves al
 
 test('short: the examples in a message, a garden with ninety houses around it and a big plan under 8 000 letters', () => {
   for (const [n, p, most] of [
-    ['eben', bsp('eben'), 900],
-    ['hang', bsp('hang'), 2300],
-    ['l-form', bsp('l-form'), 1000],
+    ['eben', bsp('eben'), 1750], // (with the gardens of eight neighbours around it, their lawns, fruit trees and shrubs)
+    ['hang', bsp('hang'), 3000],
+    ['l-form', bsp('l-form'), 1850],
     ['voll', GROSS, 7500],
     ['voll, am Berg', MUSTER.garten({ saat: 4, huegel: 3 }), 8000],
   ]) {
@@ -93,7 +93,7 @@ test('the plan comes back word for word, without what does not belong to the gar
   // worn paths are drawn by walking and may be many
   const p = { ...bsp('eben'), entwurf: { v: 1, stand: 5, lager: { 'pfade-v1': JSON.stringify({ v: 1, d: Array.from({ length: 9000 }, (_, i) => 'abcdefgh'[(i * i * 7 + (i >> 3)) % 8]).join('') }), 'gg-geld-v1': '{"v":1,"e":900}' } } }; // prettier-ignore
   const r = TEILEN.alsLink(p, { basis: BASIS });
-  assert.ok(r.passt && r.laenge < 1500, r.laenge);
+  assert.ok(r.passt && r.laenge < 1800, r.laenge);
   assert.deepEqual(r.weggelassen, ['Trampelpfade fehlen im Link.']);
   assert.deepEqual(TEILEN.ausLink(r.link).paket.entwurf.lager, { 'gg-geld-v1': '{"v":1,"e":900}' });
 });

@@ -1,6 +1,7 @@
 // ===================== planer: what the plants' shelf says about the place (STANDORTREGAL) =====================
 // The words and buttons for STANDORT: a head over the shelf (climate, soil, only what suits), the three questions about the soil, a sign on every card, a line on the card of a
 // chosen plant. Hung into gg/gg_bibliothek.js and gplan/gplan.js by planer/naht_klima.py. What was answered stays with the garden (SAVE, pav-boden-v1 → gp-<id>-boden-v1).
+// A garden in Germany whose soil nobody knows yet: the soil map is asked, once each time it is open (BODEN.vorschlag). Its word is no answer: it is not kept, one's own goes before it.
 //   STANDORTREGAL.kopf(neu, group) → HTML      neu(): draws the shelf again, when an answer of the net came late; a group is open: one line      .klick(button)
 //   STANDORTREGAL.liste(plants) → those to show, what suits first      .zeichen(p) → HTML      .satz(p) → text      .karte(p, warnings) → HTML
 import { BODEN } from './boden.js';
@@ -28,7 +29,8 @@ export const STANDORTREGAL = (() => {
   let nurJa = false,
     antworten = null, // the questions are open: { kneten: 'haelt', … }
     fund = null, // the soil they led to
-    gefragt = false;
+    gefragt = false,
+    karteGefragt = false;
 
   // ---------------- signs and lines ----------------
   const WORT = { ja: T('passt'), knapp: T('knapp'), nein: T('passt nicht') };
@@ -78,6 +80,19 @@ export const STANDORTREGAL = (() => {
         })
         .catch(() => {});
     }
+    if (!STANDORT.boden() && !karteGefragt && (P.ort.land || 'DE') === 'DE') {
+      karteGefragt = true;
+      BODEN.vorschlag(P.ort)
+        .then(b => {
+          if (!b || STANDORT.boden()) return;
+          const { boden, quellen } = BODEN.trageEin(P, b);
+          STANDORT.setze({ boden });
+          P.quellen = quellen;
+          neu && neu();
+          if (window.GPLAN && window.GPLAN.recheck) window.GPLAN.recheck();
+        })
+        .catch(() => {});
+    }
     if (antworten) return `<div class="gp-so">${frage()}</div>`;
     const [klima, boden] = STANDORT.kopf(),
       Z = STANDORT.zahlen(window.GPLAN && window.GPLAN.data && window.GPLAN.data.db ? window.GPLAN.data.db.list : []);
@@ -88,7 +103,7 @@ export const STANDORTREGAL = (() => {
     if (gruppe) return zeile; // (a group is open: its cards need the room)
     let h = `<p><b>${T('Was wächst hier?')}</b>${klima ? ' ' + esc(klima) : ''}</p>`;
     h += fund
-      ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)}</p>`
+      ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)} ${knopf('boden', T('Noch einmal prüfen'))}</p>`
       : `<p>${boden ? esc(boden) : T('Drei kurze Fragen, dann weiß ich, was auf deinem Boden wächst.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
     return `<div class="gp-so">${h}${zeile}</div>`;
   }
@@ -121,7 +136,7 @@ export const STANDORTREGAL = (() => {
 .gp-so-z{display:flex;align-items:center;gap:9px}
 .gp-so-z small{color:var(--muted)}
 .gg-bild{position:relative}
-.gp-pa{position:absolute;left:5px;bottom:5px;padding:1px 7px;border-radius:99px;font:600 10.5px/1.5 var(--f-body);background:#2f6b3a;color:#fff}
+.gp-pa{position:absolute;left:5px;bottom:5px;padding:1px 7px;border-radius:99px;font:600 11.5px/1.5 var(--f-body);background:#2f6b3a;color:#fff}
 .gp-pa.knapp{background:#80560a}
 .gp-pa.nein{background:#8c2f2a}
 .gp-pa-s{margin:8px 0;padding:2px 0 2px 9px;font-size:12.5px;line-height:1.4;border-left:3px solid #4d9a5a}

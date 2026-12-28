@@ -2478,7 +2478,7 @@ export const GBIDEEN = (() => {
   STUECK.bienen = W => {
     if (W.ohne.has('insektenhotel')) return false;
     const L = W.L,
-      bluete = W.flaechen.filter(a => a.typ === 'wiese' || a.typ === 'stauden'),
+      bluete = W.flaechen.filter(a => a.typ === 'wiese' || a.typ === 'stauden').map(a => GBFORM.randVon(a.poly)),
       e = setz(
         W,
         'insektenhotel',
@@ -2489,10 +2489,10 @@ export const GBIDEEN = (() => {
           gangHalten: true,
           schritt: 0.5,
           nimm: 2,
-          wo: (x, y, k) => !W.bel || !W.bel[k] || bluete.some(a => inP([x, y], a.poly)),
+          wo: (x, y, k) => !W.bel || !W.bel[k] || bluete.some(r => r.drin(x, y)),
           wert: (x, y) => {
             let d = 30;
-            for (const a of bluete) d = Math.min(d, inP([x, y], a.poly) ? 0 : edgeDist(x, y, a.poly));
+            for (const r of bluete) d = Math.min(d, r.drin(x, y) ? 0 : r.nah(x, y, d));
             // the wall of the hotel stands where nobody walks into its flight path: south of it stays open
             const vorn = L.at(L.krD, x, y - 2);
             return 0.3 * feld(W, 's6', x, y) - 0.3 * d + (vorn < 0 ? -1 : 0) + 0.2 * feld(W, 'ruhe', x, y);
@@ -3229,10 +3229,12 @@ export const GBIDEEN = (() => {
       j0 = Math.floor((Math.min(...ys) - pad - L.y0) / ST),
       j1 = Math.floor((Math.max(...ys) + pad - L.y0) / ST);
     if (i0 < 0 || j0 < 0 || i1 >= L.nx || j1 >= L.ny) return false;
+    const R = GBFORM.randVon(P);
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
-        const q = [L.x0 + (i + 0.5) * ST, L.y0 + (j + 0.5) * ST];
-        if (!inP(q, P) && (pad <= 0 || edgeDist(q[0], q[1], P) > pad)) continue;
+        const x = L.x0 + (i + 0.5) * ST,
+          y = L.y0 + (j + 0.5) * ST;
+        if (!R.drin(x, y) && (pad <= 0 || R.nah(x, y, pad) > pad)) continue;
         if (fn(j * L.nx + i) === false) return false;
       }
     return true;
@@ -5104,6 +5106,7 @@ export const GBIDEEN = (() => {
       rahmen = typeof f === 'function' ? f : null;
     },
     bau,
+    summe, // (what a thing costs)
     zufall,
     STUECK,
     ERLAUBT,

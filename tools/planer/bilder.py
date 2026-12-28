@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""The pictures on the cards of the general garden planner – ready gardens, styles, corners, the welcome –, taken from the planner itself in its three
+"""The pictures on the cards of the general garden planner – templates, corners, the welcome –, taken from the planner itself in its three
 invented gardens (viz3/planer/beispiele/), so that nobody sees the houses of the garden the program was first made for.
 
     bash viz3/planer/bauen.sh viz3/dist/planer                          # first: the page as it is now, beside the website's textures (tools/bootstrap.sh)
     bash tools/browser_lock.sh python3 tools/planer/bilder.py           # all of them, one garden after the other (about a quarter of an hour without a graphics card)
-    bash tools/browser_lock.sh python3 tools/planer/bilder.py --nur ecke-teich,abendgarten,stil-wald
-    … --nur stil-wald,stil-modern --in hang                             # to compare: taken in that garden, into out/planer-bilder/hang/
+    bash tools/browser_lock.sh python3 tools/planer/bilder.py --nur ecke-teich,v-abendgarten
+    … --nur ecke-teich --in hang                                        # to compare: taken in that garden, into out/planer-bilder/hang/
     python3 tools/planer/bilder.py --blatt                              # no browser: one sheet of all of them, out/planer-bilder/blatt.jpg – look at it before they go in
 
 They go to viz3/planer/beispiele/bilder/ (the build copies them to …/planer/beispiele/bilder/; which card shows which: viz3/planer/naht_bilder.py), WebP, at most 40 kB each:
-    <garden>-tag, <garden>-abend        GBIDEEN.D.GAERTEN, from the place one is led to (GGFERTIG.platz)                                        480 × 288
-    stil-<style>                        GBIDEEN.D.GESTALT, from the best place before the piece that carries it (its foto)
+    v-<template>-tag, -abend            ENTVORLAGEN.LISTE (src/entwurf/entwurf_vorlagen.js), from the place one is led to (GGFERTIG.platz), in the evening from the second one where that
+                                        has the fire (ABEND2); the tile „Vorlagen“ of the welcome is v-abendgarten-abend                       480 × 288
     ecke-<corner>-tag, -abend           GBSZENEN.LISTE, at its best place on the plot; how each is looked at comes from viz3/test/natur_szenen.py
     ding-<type>                         the few single things whose picture on the website shows more than the thing (naht_bilder.py EIGEN)
 Checked by viz3/test/unit/planer_bilder.test.mjs (complete, small, none left over) and viz3/test/planer_worte.py (none of the other garden's is asked for).
@@ -24,11 +24,13 @@ OUT = os.path.join(ROOT, 'out', 'planer-bilder')
 sys.path[:0] = [TEST, os.path.join(ROOT, 'viz3', 'planer')]
 import naht_bilder
 B, H = 480, 288
-# where each one shows best what it is (all others: on flat land); looked at on 27.12.2026
+# where each one shows best what it is (all others: on flat land); looked at on 27. and 28.12.2026
 WO = {
-    'l-form': 'bachgarten familiengarten haengematte sternengarten tafelgarten ecke-insel-pilz ecke-insel-schatten stil-japanisch stil-landhaus stil-mediterran stil-modern stil-wald',
-    'hang': 'bienenwiese waldgarten waldrandgarten ecke-insel-bach ecke-bachbank ecke-bachspiel',
+    'l-form': 'ecke-insel-pilz ecke-insel-schatten v-wassergarten v-modern v-familiengarten v-rosengarten v-landhaus',
+    'hang': 'ecke-insel-bach ecke-bachbank ecke-bachspiel v-abendgarten v-haengematte v-japanisch v-naturgarten v-tafelgarten v-waldgarten v-skandinavisch',
 }
+# (in the evening they are looked at where the fire burns or the candles stand)
+ABEND2 = ['familiengarten']
 wo = lambda n: next((g for g, L in WO.items() if n in L.split()), 'eben')
 
 
@@ -50,8 +52,9 @@ def schlicht(b):
 NAH, SICHT, HELP = aus('natur_szenen.py', 'NAH', 'SICHT', 'HELP')
 HELP2 = r"""window.PBILD = {
   // the picture as it stands, small: WebP, as good as it gets below 36 kB; and how much it shows (a plain or black one: nothing)
-  foto(b, h) { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round((W * h) / b); k.width = b; k.height = h;
-    const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, b, h);
+  // (nah: so much of it stays – on a card as wide as a thumb a whole garden is mostly sky)
+  foto(b, h, nah = 1) { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = Math.round(c.width * nah), H = Math.round((W * h) / b); k.width = b; k.height = h;
+    const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, (c.height - H) * (nah < 1 ? 0.72 : 0.5), W, H, 0, 0, b, h);
     let u, q = 0.86; do { u = k.toDataURL('image/webp', q); q -= 0.05; } while ((u.length - 23) * 0.75 > 36000 && q > 0.4); return JSON.stringify([u, NSZ.streu(k)]); },
   // everything that was set stands there with its own shape
   fertig: () => NSZ.fertig(GBAU.state.items.map(i => i.id)),
@@ -60,10 +63,6 @@ HELP2 = r"""window.PBILD = {
   leer() { for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); if (GPLAN.plannedClear) GPLAN.plannedClear(); GG.waehle(null); GG.arm(null); },
   fuss(p) { GGANSICHT.geh('fuss', { sofort: true, x: p.x, y: p.y, yaw: p.yaw }); },
   blick(p) { GAME.view(p.x, p.y, KERN.ground(p.x, p.y) + 1.62, p.yaw, -7, 58); },
-  // a style as a click on its card lays it, and the best place before the piece that carries it (gbau/gb_ideen_daten.js foto)
-  async stil(id) { const G = GBIDEEN.D.GESTALT.find(g => g.id === id), I = await GBIDEEN.erzeugeLangsam({ gestalt: id, seed: (G.beste && G.beste[0]) || 1 }, () => new Promise(r => setTimeout(r, 0)));
-    if (!I) return null; GGIDEEN.zeigeKarte(I); const [zeig, sicht = ''] = G.foto, p = GBIDBLICK.platz(I, { site: GGIDEEN.site0(), db: GPLAN.data.db, zeig, sicht });
-    if (!p) return null; const q = window.LAGE ? LAGE.nach(p.x, p.y) : [p.x, p.y]; return { x: q[0], y: q[1], yaw: window.LAGE ? LAGE.az(p.yaw) : p.yaw }; },
   // things whose old picture showed more than the thing, in the flat garden: strings of lights at dusk before the house, through the apple tree's crown; others on the lawn
   ding(n) { const k = n.replace('lichterkette-frei-', ''); if (k === n) { GBAU.add(n, -1, -7, {}); return; }
     GGZEICHNEN.neu('lichterkette-frei', k === 'baum' ? [[-9.2, -9.6], [-5.9, -8.6]] : [[-3.4, 2.6], [1.4, 2.6]], { kette: k }, { b: 0.2 }); },
@@ -112,7 +111,7 @@ def garten(b, port, name, L, ordner):
         E('window.DN && DN.active && DN.update(true)'); schritte(2)
 
     def foto(datei):
-        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H})')); d = schlicht(base64.b64decode(u.split(',')[1]))
+        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H}, {0.8 if datei.startswith("v-") else 1})')); d = schlicht(base64.b64decode(u.split(',')[1]))
         if streu < 9: fehler.append(f'{datei}: shows nothing ({streu:.0f})'); return
         with open(os.path.join(ordner, datei + '.webp'), 'wb') as f: f.write(d)
         print(f'  {time.time() - t0:5.0f} s  {datei}  {len(d) // 1024} kB', flush=True)
@@ -126,11 +125,7 @@ def garten(b, port, name, L, ordner):
     print(f'{name}: {time.time() - t0:.0f} s until it stands there, level {E("GAME.RENDER.tier")}', flush=True)
     for n in L:
         try:
-            if n.startswith('stil-'):
-                p = json.loads(E(f"PBILD.stil('{n[5:]}').then(p => JSON.stringify(p))"))
-                if not p or not warte(): fehler.append(f'{n}: {"not all of it came" if p else "no place to look from"}'); continue
-                dort(p); foto(n)
-            elif n.startswith('ding-'):
+            if n.startswith('ding-'):
                 abend = 'kette' in n
                 if abend: E('NSZ.uhr(21.9); 0'); licht()
                 E(f"PBILD.ding('{n[5:]}'); 0")
@@ -138,11 +133,15 @@ def garten(b, port, name, L, ordner):
                 if abend: E('window.GGABEND && GGABEND.alle(true); 0'); schritte(20)
                 E(f"PBILD.dingBlick('{n[5:]}'); 0"); schritte(6); E(f"PBILD.dingBlick('{n[5:]}'); 0"); foto(n)
                 if abend: E('window.GGABEND && GGABEND.alle(null); NSZ.uhr(17); 0'); licht()
-            elif not n.startswith('ecke-'):
-                r = json.loads(E(f"GGFERTIG.zeige('{n}').then(r => JSON.stringify(r))")); p = J('GGFERTIG.platz(0)')
-                if not r.get('ok') or not p or not warte(): fehler.append(f'{n}: {r}, {p}'); continue
-                dort(p); foto(n + '-tag'); E('GGFERTIG.abend(true); 0'); licht(); schritte(8); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); schritte(16)
-                E(f'PBILD.blick({json.dumps(p)})'); foto(n + '-abend'); E('GGFERTIG.abend(false); NSZ.uhr(17); 0'); licht()
+            elif n.startswith('v-'):
+                z = n[2:]; E(f"ENTEIN.zeige('{z}'); 0"); t = time.time()
+                while time.time() - t < 180 and not E(f"ENTEIN.stand.gezeigt === '{z}' && !ENTEIN.stand.wird && !GGIDEEN.laeuft"): schritte(2); pg.wait_for_timeout(200)
+                p, p2 = J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')
+                if not p or not warte(60): fehler.append(f'{n}: {json.dumps(J("ENTEIN.stand"))[:200]}, {p}'); continue
+                # (what its house is painted like belongs to the plot, not to the template)
+                E('NSZ.uhr(16.2); 0'); licht(); dort(p); foto(n + '-tag'); q = p2 if z in ABEND2 and p2 else p
+                E('GGFERTIG.abend(true); NSZ.uhr(21.75); 0'); licht(); dort(q); schritte(8); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); schritte(16)
+                E(f'PBILD.blick({json.dumps(q)})'); foto(n + '-abend'); E('GGFERTIG.abend(false); NSZ.uhr(17); 0'); licht()
             else:
                 z = n[5:]; kalt = z in WINTER; alt = z.startswith('insel-')
                 if kalt: E("GGSZENEN.anblick('winter'); 0")
@@ -171,8 +170,8 @@ def main():
     nur = [n for n in a.nur.split(',') if n]; ordner = os.path.join(OUT, a.nur_in) if a.nur_in else ZIEL; os.makedirs(ordner, exist_ok=True); server = None; fehler = []
     # what there is, asked of the program's own lists
     alle = json.loads(subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', """
-        const { GBIDEEN } = await import('./viz3/src/gbau/gb_ideen.js'), { GBSZENEN } = await import('./viz3/src/gbau/gb_szenen.js');
-        console.log(JSON.stringify([...GBIDEEN.D.GAERTEN.map(g => g.id), ...GBIDEEN.D.GESTALT.map(g => 'stil-' + g.id), ...GBSZENEN.LISTE.map(z => 'ecke-' + z.id)]));"""],
+        const { GBSZENEN } = await import('./viz3/src/gbau/gb_szenen.js'), { ENTVORLAGEN } = await import('./viz3/src/entwurf/entwurf_vorlagen.js');
+        console.log(JSON.stringify([...ENTVORLAGEN.LISTE.map(v => 'v-' + v.id), ...GBSZENEN.LISTE.map(z => 'ecke-' + z.id)]));"""],
         cwd=ROOT, check=True, capture_output=True, text=True).stdout) + ['ding-' + k for k in naht_bilder.EIGEN]
     fremd = [n for n in nur if n not in alle]
     if fremd: sys.exit('there is no ' + ', '.join(fremd))

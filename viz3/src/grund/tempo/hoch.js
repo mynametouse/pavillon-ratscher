@@ -1,26 +1,41 @@
-// ===================== tempo: what comes after the first picture, and how it goes up to the graphics card (NACHHER, HOCH) =====================
-//   NACHHER.dann(f)      f runs when no file is waited for any more (from then on the network is free: the page makes its shader programs)
+// ===================== tempo: how a picture that comes after the first one goes up to the graphics card (HOCH) =====================
 //   HOCH.nimm(texture, image, dann)      a photo is there. Before the first picture a colour is simply put in; later – and relief and shine always – it waits its turn: if
 //        something in sight wears it, it is unpacked beside the page and goes up by itself, one a frame, so nobody notices; if not, it goes up when it is first drawn
 //   HOCH.getragen() → Set(textures)      worn by what the scene shows; IMMER: those only a shader knows (a uniform), seen all the time
+//   (a colour that is still on its way is no black hole: one light dot of its own stands on the card in its place, FEIN.farbe)
 //   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame
 import * as THREE from 'three';
 import { R, scene } from '../../core/head.js';
 import { LADEBILDER } from '../../boot/laden_bilder.js';
 import { LADETAKT } from '../../boot/laden_takt.js';
 import { FEIN } from './fein.js';
-export const NACHHER = { los: false, L: [] };
-NACHHER.dann = f => (NACHHER.los ? f() : NACHHER.L.push(f));
-NACHHER.jetzt = () => {
-  NACHHER.los = true;
-  for (const f of NACHHER.L.splice(0)) f();
-};
 export const HOCH = (() => {
   const S = { n: 0, wartet: 0 },
     W = [],
     IMMER = new Set(),
     KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'];
   let laeuft = false;
+  // three binds nothing where a picture is missing, and nothing is black: cushions and logs lay there like coal until their photo had come. The dot is a warm light grey (its
+  // alpha 0, as nothing has it, too: leaves cut out of a picture stay unseen until then); as soon as the photo goes up, three puts its own in this place
+  let punkt = null;
+  FEIN.tupfer = t => {
+    const q = R.properties.get(t);
+    if (q.__webglInit) return;
+    if (!punkt) {
+      const gl = R.getContext();
+      punkt = gl.createTexture();
+      R.state.activeTexture(gl.TEXTURE0);
+      R.state.bindTexture(gl.TEXTURE_2D, punkt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([78, 70, 58, 0]));
+      R.state.unbindTexture();
+    }
+    q.__webglTexture = punkt;
+  };
   function getragen() {
     const L = new Set(IMMER);
     scene.traverseVisible(o => {

@@ -43,7 +43,7 @@ await ABLAGE.schreib({ ...p, entwurf: RAUM.nach(id) });
 1. **Einfacher sagen** (`teilen_schlank.js`): sieben Stufen von fein bis grob. Auf dem Grundstück bleibt alles auf den Zentimeter; Nachbarn auf 10 bis 20 cm, das Gelände auf 1 bis 12 cm. Die ersten drei Stufen sieht niemand. Erst wenn auch die dritte über 8 000 Zeichen hat, fällt
    weg, was weiter als 90, 60, 30 m entfernt ist, zuletzt die Nachbarschaft; `weggelassen` sagt es. Vom Entwurf gehen nur die Namen aus `ABLAGE.WICHTIG` mit. Zweimal geteilt gibt denselben Link.
 2. **Packen** (`teilen_packen.js`): jede Ja-Nein-Frage wird aus sechs Blickwinkeln geraten, geschrieben wird nur die Überraschung. Anfangs kennt das Verfahren einen Mustergarten (`teilen_vorrat.js`). Rund 2,3-mal kleiner als mit dem Packer des Browsers.
-3. Größen: die Beispiele 700 bis 1 600 Zeichen, erfundene Gärten mit 90 Häusern und großem Plan rund 6 200. Gewählt wird die feinste Stufe unter 1 900 Zeichen (passt fast überall), sonst unter 4 000, sonst unter 8 000.
+3. Größen: die Beispiele 1 700 bis 2 900 Zeichen (seit 28.12.2026 stehen bei ihren Nachbarn 40 bis 70 Bäume, das macht rund 300 aus), erfundene Gärten mit 90 Häusern und großem Plan rund 6 200. Gewählt wird die feinste Stufe unter 1 900 Zeichen (passt fast überall), sonst unter 4 000, sonst unter 8 000.
 4. Gemessen am 27.12.2026 mit echten Daten an acht öffentlichen Orten, noch ohne Entwurf (Pakete von 99 bis 280 kB): 5 700 bis 7 700 Zeichen, bei sechs Orten fehlt nichts Sichtbares. Nur in dichten Altstädten fällt etwas weg: in Weimar (224 Häuser) alles jenseits von 90 m, in Rothenburg (309 Häuser) alles
    jenseits von 60 m. Am meisten kosten Häuser (ein Viertel), Wege, Flächen und das Gelände.
    Neu messen: `node viz3/extra/planer-teilen/messen.mjs garten.json … [--link]` (eine Zeile je Paket, Zeichen je Stufe und je Teil), oder `planer_teilen_netz` für einen Push in `viz3/extra/planer-teilen/tests.txt` eintragen: Der Test fragt die echten Dienste, die Zahlen stehen als Hinweise „Links …“ am Lauf.
@@ -92,8 +92,8 @@ Fertige Gärten, Stile, Ecken, Lichterketten und das Willkommen zeigten Fotos au
 
 ## Der Weg zurück in den anderen Garten (`ZURUECK`)
 
-Falko startet den Planer auch aus dem Menü seines Gartens: `…/planer/?von=ratscher` (`docs/planer/von-falko.md` auf `src`, F1). Dann stehen über „Meine Gärten“ und im Menü (☰) des 3D-Gartens „Zurück zu Falkos Garten“ (`../`, im selben Fenster), auch nach dem Wechsel zwischen den Seiten.
-`ablage/zurueck.js` merkt es sich je Fenster (`sessionStorage`, `gp-von`) und nimmt den Zusatz gleich aus der Adresse, damit kein kopierter Link und kein Lesezeichen ihn weitergibt: Freunde lesen davon nirgends etwas. Test: `planer_zurueck`.
+Falko startet den Planer auch aus dem Menü seines Gartens: `…/planer/?von=ratscher` (`docs/planer/von-falko.md` auf `src`, F1 und F4). Ab dann ist sein Garten die erste Karte in „Meine Gärten“ (Bild `../modus/garten.jpg` von der Hauptadresse, keine Kopie; ein Klick öffnet `../?modus=garten`), und im Menü (☰) des 3D-Gartens steht „Zurück zu Falkos Garten“.
+`ablage/zurueck.js` merkt es sich in diesem Browser (`localStorage`, `gp-von`) und nimmt den Zusatz gleich aus der Adresse, damit kein kopierter Link und kein Lesezeichen ihn weitergibt: Freunde lesen davon nirgends etwas. Test: `planer_zurueck`.
 
 ## Fallen
 

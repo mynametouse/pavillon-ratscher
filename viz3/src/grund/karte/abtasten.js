@@ -5,6 +5,7 @@
 //   ABTAST.parzelle(rgba, b, h, [x, y]) → { ring: [[x, y] …] in pixels, corners of pixels are whole numbers } | { grund: 'rand' | 'linie' }
 //       'rand': it runs out of the picture (ask for a larger one)      'linie': nothing but line there
 //   ABTAST.nurLinien(rgba, b, h)      the version with lines alone, without its writing (the data itself is changed)
+//   ABTAST.fuelle(b, h, [pixel …], free(pixel)) → 1 for every pixel that hangs together with these    .umrunde(area, b, h) → the corners along its edge    .ecken(line, tol) → the places in it that stay
 import { GBFORM } from '../../gbau/gb_form.js';
 export const ABTAST = (() => {
   const LINIE = 1,
@@ -350,5 +351,5 @@ export const ABTAST = (() => {
     }
     for (let k = 0; k < n; k++) d[k * 4 + 3] = da[k] ? 255 : 0;
   }
-  return { parzelle, nurLinien };
+  return { parzelle, nurLinien, fuelle, umrunde, ecken };
 })();

@@ -32,7 +32,7 @@ Mit dem fertigen Plan vor Augen fragen:
 
 ## Zweiter Richter
 
-`GBIDEEN.pruefe(idee, site, DB, {})` legt den fertigen Garten den Beratern des Programms vor (Grenzabstände, Kronen, Schatten, Befruchter, Funkenflug, Wege). Keine Warnung ist Pflicht, Hinweise werden gelesen. Im Planer kommt `ENTWPRUEF` dazu (Türen, Wege, die im Gras enden, schiefe Plätze am Hang).
+`GBIDEEN.pruefe(idee, site, DB, {})` legt den fertigen Garten den Beratern des Programms vor (Grenzabstände, Kronen, Schatten, Befruchter, Funkenflug, Wege). Keine Warnung ist Pflicht, Hinweise werden gelesen. Geprüft wird jeder Garten zweimal: ohne Antworten und mit vielen Wünschen, denn erst dann wird es eng. Im Planer kommt `ENTWPRUEF` dazu (Türen, Wege, die im Gras enden, schiefe Plätze am Hang).
 
 ## Häufige Fehler und ihre Ursache
 

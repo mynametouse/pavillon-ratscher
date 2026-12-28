@@ -1,10 +1,12 @@
 // ===================== planer: the small plan of a garden for its card (RISS, pure) =====================
 // A site plan as the land registry draws it: north up, true to scale, small circles at the corners of the border, a bar of metres. It is text (SVG) made of numbers only –
 // no word of the packet gets into it, so a garden from a stranger can be shown like one's own. A page shows it as a picture: RISS.bild(svg) → address for <img src>.
-//   RISS.svg(paket, { b = 320, h = 214 }) → '<svg …>'      every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
-//                                                          (surroundings), grenze, massstab
+//   RISS.svg(paket, { b = 320, h = 214, stueck }) → '<svg …>'      every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
+//                                                          (surroundings), grenze, massstab; stueck: [x0, x1, y0, y1] this piece of the ground instead of the whole
+//                                                          garden with its frame, without border and bar
 //   RISS.ARTEN                            the kinds of planned shapes (riss_plan.js), in the order in which they lie on top of each other
 import { GBFORM } from '../../gbau/gb_form.js';
+import { RISSPLAN } from './riss_plan.js';
 export const RISS = (() => {
   const F = {
     land: '#e3e6d8',
@@ -56,14 +58,18 @@ export const RISS = (() => {
     HOCH = { laube: 2.6, haus: 3.2, hecke: 1.6 };
   // (it may come out of a link from a stranger: only known kinds and sensible numbers get through)
   function geplant(p) {
-    const t = ((p.entwurf || {}).lager || {})['riss-v1'],
+    const lager = (p.entwurf || {}).lager || {},
+      t = lager['riss-v1'],
       Q = {};
-    if (typeof t !== 'string' || t.length > 40000) return Q;
     let L = [];
-    try {
-      const o = JSON.parse(t);
-      if (o && o.v === 1 && Array.isArray(o.L)) L = o.L;
-    } catch (e) {}
+    // (no 3D garden has drawn it yet: it came in a link)
+    if (typeof t !== 'string') L = RISSPLAN.ausPlan(lager);
+    else if (t.length > 40000) return Q;
+    else
+      try {
+        const o = JSON.parse(t);
+        if (o && o.v === 1 && Array.isArray(o.L)) L = o.L;
+      } catch (e) {}
     for (const q of L) {
       if (!Array.isArray(q) || !Object.hasOwn(NEU, String(q[0]))) continue;
       const Z = q.slice(1),
@@ -105,9 +111,9 @@ export const RISS = (() => {
     const n = Math.hypot(nx, ny, nz) || 1;
     return 0.5 + (0.7 * (ny - nx)) / n;
   }
-  function svg(p, { b = 320, h = 214 } = {}) {
-    const K = GBFORM.kasten(p.grenze),
-      rand = Math.min(b, h) * 0.13,
+  function svg(p, { b = 320, h = 214, stueck } = {}) {
+    const K = stueck || GBFORM.kasten(p.grenze),
+      rand = stueck ? 0 : Math.min(b, h) * 0.13,
       s = Math.min((b - 2 * rand) / Math.max(1, K[1] - K[0]), (h - 2 * rand) / Math.max(1, K[3] - K[2])),
       mx = (K[0] + K[1]) / 2,
       my = (K[2] + K[3]) / 2,
@@ -156,6 +162,17 @@ export const RISS = (() => {
     band('nachbarwasser', U.wasser || [], F.wasser, 2, ' opacity=".75"');
     flaeche('nachbar', (U.haeuser || []).filter(d => da(d.grundriss)).map(d => d.grundriss), F.nachbar); // prettier-ignore
     pfad('nachbarbaum', (U.baeume || []).filter(q => da([q], q[2])).map(q => kreis(q[0], q[1], q[2])).join(''), `fill="${F.nachbarbaum}" opacity=".7"`); // prettier-ignore
+    // (nothing is known beyond the square the services were asked for, grund/daten/: there the picture fades out, no lake ends in a straight line)
+    const Q = (U.radius || 1e6) + 10,
+      q0 = Q - Math.min(30, Q * 0.2),
+      saum = (nr, [x1, y1], [x2, y2], [x, y, w, hh]) =>
+        S.push(
+          `<linearGradient id="s${nr}" gradientUnits="userSpaceOnUse" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"><stop stop-color="${F.land}" stop-opacity="0"/><stop offset="1" stop-color="${F.land}"/></linearGradient><rect data-t="saum" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(hh)}" fill="url(#s${nr})"/>`
+        );
+    if (W[0] < -Q) saum(1, [X(-q0), 0], [X(-Q), 0], [0, 0, X(-q0), h]);
+    if (W[1] > Q) saum(2, [X(q0), 0], [X(Q), 0], [X(q0), 0, b - X(q0), h]);
+    if (W[3] > Q) saum(3, [0, Y(q0)], [0, Y(Q)], [0, 0, b, Y(q0)]);
+    if (W[2] < -Q) saum(4, [0, Y(-q0)], [0, Y(-Q)], [0, Y(-q0), b, h - Y(-q0)]);
     // ---------------- the garden ----------------
     flaeche('garten', [p.grenze], F.garten);
     const B = p.bestand || [],
@@ -226,6 +243,8 @@ export const RISS = (() => {
       pfad('neu-' + t, (N[t] || []).map(q => kreis(...q)).join(''), `fill="${NEU[t]}" fill-opacity=".82"${t === 'staude' ? '' : ' stroke="#3f6a35" stroke-width=".7"'}`); // prettier-ignore
     for (const [t, L] of [['strauch', von('strauch')], ['baum', von('baum')]]) // prettier-ignore
       pfad(t, L.map(d => kreis(d.x, d.y, d.krone)).join(''), `fill="${F[t]}" fill-opacity=".86" stroke="#4d7340" stroke-width=".8"`); // prettier-ignore
+    const blatt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b} ${h}" width="${b}" height="${h}"><rect width="${b}" height="${h}" fill="${F.land}"/>`;
+    if (stueck) return blatt + S.join('') + '</svg>';
     // ---------------- the border and its corners, the bar ----------------
     pfad('grenze', zug(p.grenze, true), `fill="none" stroke="${F.tinte}" stroke-width="1.3" stroke-linejoin="round"`);
     if (p.grenze.length <= 40)
@@ -241,7 +260,7 @@ export const RISS = (() => {
       `fill="none" stroke="${F.tinte}" stroke-width="1.2"`
     );
     return (
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b} ${h}" width="${b}" height="${h}"><rect width="${b}" height="${h}" fill="${F.land}"/>` +
+      blatt +
       S.join('') +
       `<text x="${r1((x0 + x1) / 2)}" y="${y - 6}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="${F.tinte}">${m} m</text></svg>`
     );

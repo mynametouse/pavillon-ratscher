@@ -370,6 +370,11 @@ test('a department store in an old town is no factory hall: no painted sheet met
     assert.notEqual(L.dach.stoff, 'blech');
     assert.ok(L.fenster.h > 1.2, 'windows of a house, no strip under the roof');
     assert.equal(BAULOOK.von(d).art, 'gewerbe', 'at the edge of the town it is a hall');
+    assert.equal(
+      BAULOOK.von({ ...d, traufe: 16, first: 21 }).art,
+      'oeffentlich',
+      '… with five storeys an office house'
+    );
     assert.equal(BAULOOK.art({ ...d, funktion: 'lagerhalle' }, true), 'gewerbe', 'and so is what calls itself one');
   }
 });

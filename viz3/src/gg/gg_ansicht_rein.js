@@ -7,6 +7,7 @@
 // Site coordinates: metres, x east, y north, z up. Angles in degrees; headings as on a compass (0 north, 90 east). A camera pose is
 //   { p: [x, y, z], h: heading, n: pitch (−90 straight down – the top of the picture then points along h), fov, nah: near plane,
 //     d: how far it looks (the plan: down to the ground, the Vogelblick: to its target; on foot there is none – null) }
+import { GGIMBILD } from './gg_im_bild.js';
 export const GGAR = (() => {
   const RAD = Math.PI / 180;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -139,9 +140,14 @@ export const GGAR = (() => {
   // ---------------- where each view goes ----------------
   // the garden's frame from its boundary (lage: L – core/gartenrahmen.js LAGE – measures it along the garden's own axes: x0 … y1, w, h are
   // the drawing's then, cx, cy the middle where it lies; hin(x, y): a point given → in the frame's axes; vek(r, u): a way right, up → ground)
-  function rahmen(grenze, L) {
+  // site: a garden may say itself what has to be in the picture (site.punkte [[x, y, z] …]) and from where one looks at it (site.seite, a heading)
+  function rahmen(grenze, L, site) {
     if (L && L.an) {
-      const g = rahmen(grenze.map(p => L.zurueck(p[0], p[1]))),
+      const g = rahmen(
+          grenze.map(p => L.zurueck(p[0], p[1])),
+          null,
+          site
+        ),
         c = L.nach(g.cx, g.cy),
         o = L.nach(0, 0);
       return Object.assign(g, {
@@ -162,7 +168,8 @@ export const GGAR = (() => {
       x1 = Math.max(...xs),
       y0 = Math.min(...ys),
       y1 = Math.max(...ys);
-    return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+    const g = { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+    return site && site.punkte ? Object.assign(g, { punkte: site.punkte, seite: site.seite }) : g;
   }
   // the plan with the whole garden in a picture of W × H px, of which rand px at each side { l, r, t, b } are covered by panels:
   // its centre and the height of the picture in metres (P.tx, P.ty, P.th)
@@ -170,7 +177,7 @@ export const GGAR = (() => {
     const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, rand || {}),
       mpp = Math.min(
         Math.max((g.h + 4) / Math.max(160, H - R.t - R.b), (g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,
-        168 / Math.max(1, H)
+        (g.punkte ? 900 : 168) / Math.max(1, H)
       );
     const s = [((R.r - R.l) / 2) * mpp, ((R.t - R.b) / 2) * mpp],
       v = g.vek ? g.vek(s[0], s[1]) : s; // lage
@@ -180,6 +187,22 @@ export const GGAR = (() => {
   const R_GANZ = 68,
     EL_GANZ = 38,
     AZ_GANZ = 250;
+  // where it stands for that: { r, x, y } – the usual distance over the garden's middle, or as the garden asks for it (g.punkte)
+  function vogelGanz(c, az, el) {
+    const g = c.garten,
+      rmax = Math.max(8, c.orbmax || 70);
+    if (!g.punkte) return { r: Math.min(rmax, R_GANZ), x: g.cx, y: g.cy };
+    const z = c.boden ? c.boden(g.cx, g.cy) : 0;
+    return GGIMBILD.rahme(g.punkte, {
+      az,
+      el,
+      W: c.W,
+      H: c.H,
+      rand: c.rand,
+      z: (Number.isFinite(z) ? z : 0) + 1,
+      rmax,
+    });
+  }
   // What a view is asked to show (c):
   //   von     the view of now: 'top' | 'orbit' | 'walk'
   //   P       { x, y, feet, yaw, pitch, tx, ty, th, tgt: [x, y, z], r, az, el } – the walker, the plan, the Vogelblick as they are
@@ -206,15 +229,15 @@ export const GGAR = (() => {
     if (c.von === 'orbit' && c.planZurueck && alt && !c.fokus)
       return { mode: 'top', tx: c.planAlt.tx, ty: c.planAlt.ty, th: alt, zurueck: true };
     if (c.von === 'orbit') {
-      const far = P.r >= 0.85 * Math.min(c.orbmax, R_GANZ),
-        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < 14;
+      const far = P.r >= 0.85 * vogelGanz(c, P.az, P.el).r,
+        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < (c.garten.punkte ? 0.4 * P.r : 14);
       if (!(far && mid)) return { mode: 'top', tx: P.tgt[0], ty: P.tgt[1], th: lim(P.r / 0.6) };
     }
     return { mode: 'top', tx: G.tx, ty: G.ty, th: G.th, ganz: true };
   }
   // the Vogelblick: a chosen thing from the side with the freest view (wahl(ding, r) → { az, el }), from the walk over the walker and
   // looking the walker's way, from the plan around its centre; at first and from a plan of the whole garden: the whole garden
-  function zielVogel(c, wahl) {
+  function zielVogel(c, wahl, seite) {
     const P = c.P,
       g = c.garten,
       F = c.fokus,
@@ -223,16 +246,14 @@ export const GGAR = (() => {
         return Number.isFinite(v) ? v : 0;
       },
       eig = c.eigen || {},
-      azG = AZ_GANZ + (g.achse || 0), // lage: the usual side turns with the garden
+      azG = g.seite ?? AZ_GANZ + (g.achse || 0), // lage: the usual side turns with the garden
       rmax = Math.max(8, c.orbmax || 70);
-    const ganz = () => ({
-      mode: 'orbit',
-      tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
-      r: Math.min(rmax, R_GANZ),
-      az: norm(eig.az ?? azG),
-      el: eig.el ?? EL_GANZ,
-      ganz: true,
-    });
+    const ganz = () => {
+      const az = norm(eig.az ?? azG),
+        el = eig.el ?? EL_GANZ,
+        V = vogelGanz(c, az, el);
+      return { mode: 'orbit', tgt: [V.x, V.y, z(g.cx, g.cy) + 1], r: V.r, az, el, ganz: true };
+    };
     if (c.ganz) return ganz();
     if (F && F.fest) return Object.assign({ mode: 'orbit' }, F.fest, { tgt: F.fest.tgt.slice() });
     if (F) {
@@ -258,24 +279,28 @@ export const GGAR = (() => {
         az: norm(eig.az ?? azG),
         el: eig.el ?? 26,
       };
-    if (c.von === 'walk') return { mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 };
+    // (planer, seite: where a house or a crown stands in the way, from another side – freieSeite)
+    const frei = Z => (seite ? Object.assign(Z, seite(Z)) : Z);
+    if (c.von === 'walk')
+      return frei({ mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 });
     if (c.von === 'top' && P.th < 0.8 * planGanz(g, c.W, c.H, c.rand).th)
-      return {
+      return frei({
         mode: 'orbit',
         tgt: [P.tx, P.ty, z(P.tx, P.ty) + 1],
         r: clamp(P.th * 0.6, 8, Math.min(rmax, 70)),
         az: norm(eig.az ?? azG),
         el: eig.el ?? 32,
-      };
+      });
     return ganz();
   }
   // On foot: at an explicit place („hier stehen“) looking the way the camera looked; before the door of a chosen building; six to
   // nine metres before another thing, looking at it; where the walker stood when the view was not moved; else before what the view
   // shows now, on the camera's side. platz(x, y, zu) → { x, y } the nearest free spot (towards zu when the spot itself is taken).
-  function zielFuss(c, platz) {
+  function zielFuss(c, platz, gut) {
     const P = c.P,
       F = c.fokus,
       frei = platz || ((x, y) => ({ x, y })),
+      schau = gut || ((x, y, yaw) => ({ x, y, yaw, neu: false })),
       vor = (X, Y, gr, hh, a) => {
         const dist = clamp(4.5 + gr * 0.75, 6, 9),
           sx = Math.sin(a * RAD),
@@ -329,13 +354,22 @@ export const GGAR = (() => {
       return vor(F.x, F.y, F.gr, F.h, a);
     }
     if (c.von === 'walk') return { mode: 'walk', x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, bleibt: true };
+    // (planer) … as long as there is room for him and something to see (guterPlatz)
     if (c.unberuehrt) {
+      // (where he walked himself he may look at a wall: only out of the leaves)
+      const s = c.daheim ? P : c.start,
+        selbst = c.daheim && !(c.start && Math.hypot(P.x - c.start.x, P.y - c.start.y) < 0.5),
+        q = s && schau(s.x, s.y, s.yaw, selbst);
+      if (q && q.neu) return { mode: 'walk', x: q.x, y: q.y, yaw: q.yaw, pitch: -3 };
       if (c.daheim) return { mode: 'walk', x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, bleibt: true };
       if (c.start) return Object.assign({ mode: 'walk' }, c.start);
     }
-    return c.von === 'top'
-      ? vor(P.tx, P.ty, P.th * 0.14, 3, 180 + (c.garten.achse || 0))
-      : vor(P.tgt[0], P.tgt[1], P.r * 0.3, 3, P.az);
+    const Z =
+        c.von === 'top'
+          ? vor(P.tx, P.ty, P.th * 0.14, 3, 180 + (c.garten.achse || 0))
+          : vor(P.tgt[0], P.tgt[1], P.r * 0.3, 3, P.az),
+      q = schau(Z.x, Z.y, Z.yaw);
+    return q.neu ? { mode: 'walk', x: q.x, y: q.y, yaw: q.yaw, pitch: -3 } : Z;
   }
 
   // ---------------- the side with the freest view ----------------
@@ -433,6 +467,36 @@ export const GGAR = (() => {
     });
     return { az: best.e.az, el: best.e.el, frei: best.e.frei, liste };
   }
+  // (planer, 28.12.2026) The Vogelblick Z { tgt: [x, y, z], r, az, el } of a place, from where one sees that place: whoever had walked beside the neighbour's
+  // house saw its roof and nothing else. Counted are the lines to the ground round the middle that pass no crown and no house of H (as above). The side asked for
+  // stays when two thirds of them are free; else the best of the sides beside it, each also from higher up (a courtyard). → { az, el }
+  function freieSeite(Z, H, o = {}) {
+    const [x, y, z] = Z.tgt,
+      k = o.kreis ?? clamp(Z.r * 0.3, 3, 9),
+      pts = [[x, y, z]];
+    for (let i = 0; i < 8; i++)
+      pts.push([x + Math.sin((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), y + Math.cos((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), z - 0.8]); // prettier-ignore
+    const frei = (az, el) => {
+      const c = [
+        x + Math.sin(az * RAD) * Math.cos(el * RAD) * Z.r,
+        y + Math.cos(az * RAD) * Math.cos(el * RAD) * Z.r,
+        z + Math.sin(el * RAD) * Z.r,
+      ];
+      let n = 0;
+      for (const p of pts)
+        if (!H.koerper.some(b => durchKoerper(c, p, b)) && !H.kronen.some(q => durchKrone(c, p, q))) n++;
+      return n / pts.length;
+    };
+    if (frei(Z.az, Z.el) >= (o.genug ?? 0.66)) return { az: Z.az, el: Z.el };
+    let best = null;
+    for (const el of [Z.el, Z.el + 9, Z.el + 20, Z.el + 34])
+      for (const d of [0, 25, -25, 50, -50, 75, -75, 105, -105, 140, -140, 180]) {
+        // (a quarter turn is worth two of the nine lines, twenty degrees higher one)
+        const wert = frei(Z.az + d, el) - Math.abs(d) / 400 - (el - Z.el) / 180;
+        if (!best || wert > best.wert + 1e-9) best = { az: norm(Z.az + d), el, wert };
+      }
+    return { az: best.az, el: best.el };
+  }
 
   // ---------------- the standing spot ----------------
   // The nearest spot to (x, y) where frei(x, y) holds: itself, else on rings around it (every 0.4 m up to o.weit), on each ring first
@@ -474,6 +538,84 @@ export const GGAR = (() => {
     const m = L.rand ?? 0.45;
     for (const poly of L.haeuser || []) if (inPoly(x, y, poly) || polyAbstand(x, y, poly) < m) return false;
     return !(L.fest && L.fest(x, y));
+  }
+
+  // ---------------- a good place to stand ----------------
+  // (planer, 28.12.2026) Whoever goes on foot after a whole garden was laid down stood where there had been lawn: inside a new shrub, nothing but leaves before
+  // his eyes. So nobody stands in leaves, and the first look goes to where there is something to see.
+  // stands one in the leaves of K { x, y, z: its middle, rh, rv } at (x, y), the ground there at g? From the knee to over the head, an arm's length away from
+  // them; what is lower is stepped over, not into
+  function imLaub(x, y, g, K) {
+    const d = Math.hypot(x - K.x, y - K.y);
+    if (d > K.rh + 0.35 || K.z + K.rv < g + 0.05) return false;
+    if (K.z + K.rv < g + 0.5) return d < K.rh + 0.05;
+    const q = 1 - ((clamp(K.z, g + 0.4, g + 1.9) - K.z) / K.rv) ** 2;
+    return q > 0 && d < K.rh * Math.sqrt(q) + 0.35;
+  }
+  // how far one sees from the eye o = [x, y, z], level, along the heading a: up to the first crown or house of H (as in besteRichtung), at most weit metres
+  function sicht(o, a, H, weit = 12) {
+    const sx = Math.sin(a * RAD),
+      sy = Math.cos(a * RAD);
+    let t = weit;
+    for (const K of H.kronen) {
+      const dx = K.x - o[0],
+        dy = K.y - o[1],
+        r2 = K.rh * K.rh * (1 - ((o[2] - K.z) / K.rv) ** 2),
+        l = dx * sx + dy * sy,
+        d2 = dx * dx + dy * dy;
+      if (!(r2 > 0)) continue;
+      if (d2 < r2) return 0;
+      if (l > 0 && d2 - l * l < r2) t = Math.min(t, l - Math.sqrt(r2 - d2 + l * l));
+    }
+    for (const B of H.koerper) {
+      if (o[2] < B.z0 || o[2] > B.z1) continue;
+      for (let i = 0; i < B.poly.length; i++) {
+        const p = B.poly[i],
+          q = B.poly[(i + 1) % B.poly.length],
+          ex = q[0] - p[0],
+          ey = q[1] - p[1],
+          n = sx * ey - sy * ex;
+        if (Math.abs(n) < 1e-9) continue;
+        const s = ((p[0] - o[0]) * ey - (p[1] - o[1]) * ex) / n,
+          v = ((p[0] - o[0]) * sy - (p[1] - o[1]) * sx) / n;
+        if (s > 0 && v >= 0 && v <= 1) t = Math.min(t, s);
+      }
+    }
+    return t;
+  }
+  // the place next to (x, y) from which one sees something, looking about where yaw points: { x, y, yaw, neu: not the one asked for }.
+  // o: { frei(x, y), boden(x, y), H, weg(x, y): a path, which is a little better than the lawn, hinter: metres the camera follows behind the figure (0: one's
+  //      own eyes), weit: how far away at most (9 m), genug: a view this long is good enough (4.5 m) }
+  function guterPlatz(x, y, yaw, o) {
+    const hinter = o.hinter || 0,
+      // the mean of what one sees in a picture 75° wide. What stands between the camera and the figure leaves nothing to see there
+      bild = (px, py, a) => {
+        // (a hand below the eyes: a hedge that just reaches them hides the figure)
+        const auge = [px - Math.sin(a * RAD) * hinter, py - Math.cos(a * RAD) * hinter, o.boden(px, py) + 1.4];
+        let s = 0;
+        for (let k = -5; k <= 5; k++) s += Math.max(0, sicht(auge, a + k * 7.5, o.H, 12 + hinter) - hinter);
+        return s / 11;
+      };
+    if (o.frei(x, y) && bild(x, y, yaw) >= (o.genug ?? 4.5)) return { x, y, yaw, neu: false };
+    let best = null;
+    for (let r = 0; r <= (o.weit ?? 9) + 1e-9; r += 0.9) {
+      const n = r ? Math.max(8, Math.ceil(r * 3.5)) : 1;
+      for (let i = 0; i < n; i++) {
+        const w = (i * 2 * Math.PI) / n,
+          px = x + Math.sin(w) * r,
+          py = y + Math.cos(w) * r;
+        if (!o.frei(px, py)) continue;
+        // a step to the side costs a little, a quarter turn two metres of view
+        const hier = (o.weg && o.weg(px, py) ? 1 : 0) - r * 0.35;
+        for (let d = -180; d < 180; d += 15) {
+          const wert = hier - Math.abs(d) / 45;
+          if (best && wert + 12 <= best.wert) continue;
+          const g = wert + bild(px, py, yaw + d);
+          if (!best || g > best.wert) best = { x: px, y: py, yaw: norm(yaw + d), wert: g };
+        }
+      }
+    }
+    return best ? { x: best.x, y: best.y, yaw: best.yaw, neu: true } : { x, y, yaw, neu: false };
   }
 
   // ---------------- the ground under a ray ----------------
@@ -588,9 +730,13 @@ export const GGAR = (() => {
     durchKrone,
     durchKoerper,
     besteRichtung,
+    freieSeite,
     freierPlatz,
     polyAbstand,
     stehFrei,
+    imLaub,
+    sicht,
+    guterPlatz,
     strahlBoden,
     zoomZu,
     miniMass,

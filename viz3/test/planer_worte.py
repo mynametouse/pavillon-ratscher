@@ -25,6 +25,7 @@ ERLAUBT = [
     (r'atelier:\{name:"Atelier"|^\s*Atelier\s*$', 'a way to furnish a room: with an easel'),
     (r'Bekommt ihr Futter', 'the cat'),
     (r'Zurück zu Falkos Garten', 'the way back for whoever came out of that garden (von-falko.md F1); that nobody else sees it: planer_zurueck'),
+    (r'name:"Ratscher",text:\w+\("Falkos Garten"\),bild:', 'its card in „Meine Gärten“ for whoever came from there (F4); that nobody else sees it: planer_zurueck'),
     (r'Spielfigur \(m Falko, f Sarah, c Christoph\)', 'the note to a key in the store, in the program of the start page, which shows it nowhere'),
 ]
 # what the website has of the other garden: its ready gardens and corners, its films, its photo from above, its rooms, its houses and its brook
@@ -74,6 +75,8 @@ if 'seite' in teile:
         ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })"); ctx.add_init_script(SEHER)
         # (GitHub's browser gives a page without a graphics card hardly a frame, and the shelves are drawn with one: by the clock here)
         ctx.add_init_script("window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
+        # (a headless browser floods a locked pointer with events, a hundred megabytes a second: „Genießen“ gets none)
+        ctx.add_init_script("Element.prototype.requestPointerLock = function () {}")
         ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         pg = ctx.new_page(); ctx.on('page', lambda p: fenster.append(p))
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
@@ -106,11 +109,11 @@ if 'seite' in teile:
         faecher = E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"); gruppen = 0
         for f in faecher:
             tu('Regal ' + f, f'#ggbib .gg-regale [data-fach={f}]', 60)
-            if f == 'gaerten':  # (the styles are drawn one after the other)
-                for _ in range(30):
-                    if E('!!(window.GGIDEEN && GGIDEEN.regal.stileFertig)'): break
+            if f == 'gaerten':  # (the templates are drawn one after the other)
+                for _ in range(240):
+                    if E('!!(window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft)'): break
                     pg.wait_for_timeout(1000)
-                else: ck('the styles are drawn', False, E('JSON.stringify([document.body.dataset.ggv, GG.bibliothek.fachId, GG.bibliothek.regalId, GG.bibliothek.offen, GGIDEEN.regal, document.querySelectorAll("#ggbib .gg-liste .gg-card").length])')[:280])
+                else: ck('the templates are drawn', False, E('JSON.stringify([document.body.dataset.ggv, GG.bibliothek.fachId, GG.bibliothek.regalId, GG.bibliothek.offen, window.ENTEIN && ENTEIN.stand, document.querySelectorAll("#ggbib .gg-liste .gg-card").length])')[:280])
             for g in E("[...document.querySelectorAll('#ggbib .gg-liste [data-gruppe]')].map(e => e.dataset.gruppe)"):
                 gruppen += 1; tu(f'Regal {f}, {g}', f'#ggbib .gg-liste [data-gruppe="{g}"]', 30, muss=False)
                 E("document.querySelectorAll('#ggbib .gg-liste [data-arten]').forEach((e, i) => i < 3 && e.click())")

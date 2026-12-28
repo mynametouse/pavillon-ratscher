@@ -11,6 +11,9 @@ import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
 import { vergroebert } from './grob.js'; // altlasten
 import { $, BASE, COARSE, R, rnd, scene, V } from './head.js';
+import { TEMPO } from '../grund/tempo/an.js'; // planer
+import { FEIN } from '../grund/tempo/fein.js';
+import { HOCH } from '../grund/tempo/hoch.js';
 export const LM = new THREE.LoadingManager();
 export const LOAD = { done: 0, total: 0, finished: false, cbs: [] };
 // V16b4: load log – every step of loading with its time, written to localStorage while the page loads ('pav-loadlog'). If the browser kills the
@@ -687,10 +690,16 @@ TEX2.files = () =>
     w: (r.tex.image && r.tex.image.width) || 0,
     mb: r.tex.isCompressedTexture ? r.tex.mipmaps.reduce((s, m) => s + m.data.byteLength, 0) / 1e6 : 0,
   }));
+// planer: photos that wait until something made of them is seen (SITE.tempo; grund/tempo/bilder.js fetches them): { tex, hol(manager), fein: relief or shine }
+export const VORRAT = new Set();
 // img: always the image (pixels on the CPU – the ground's detail array draws them into a canvas)
-export function texFile(file, srgb, img) {
+// spaeter: this photo may wait, if the garden lets photos wait; whoever asks without it gets it at once
+export function texFile(file, srgb, img, spaeter) {
   const key = file + (srgb ? '|s' : '|l') + (img ? '|i' : '');
-  if (texCache[key]) return texCache[key];
+  if (texCache[key]) {
+    if (!spaeter && texCache[key].hol) texCache[key].hol();
+    return texCache[key];
+  }
   const rec = { tex: null, ok: null, fails: [], clones: [] };
   const done = () => {
       rec.ok = true;
@@ -727,6 +736,23 @@ export function texFile(file, srgb, img) {
         );
       }
     );
+  } else if (spaeter && TEMPO.an) {
+    const art = FEIN.art(file);
+    rec.fein = !!art;
+    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture());
+    VORRAT.add(rec);
+    rec.hol = (manager = LM) => {
+      rec.hol = null;
+      VORRAT.delete(rec);
+      return new Promise(fertig =>
+        new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
+          BASE + file,
+          im => HOCH.nimm(rec.tex, im, () => (done(), fertig())),
+          undefined,
+          () => (fail(), fertig())
+        )
+      );
+    };
   } else rec.tex = TXL.load(BASE + file, done, undefined, fail);
   rec.tex.wrapS = rec.tex.wrapT = THREE.RepeatWrapping;
   rec.tex.anisotropy = ANISO;
@@ -734,8 +760,8 @@ export function texFile(file, srgb, img) {
   texCache[key] = rec;
   return rec;
 }
-export function texUse(file, srgb, rep, rot = 0) {
-  const rec = texFile(file, srgb);
+export function texUse(file, srgb, rep, rot = 0, spaeter = false) {
+  const rec = texFile(file, srgb, false, spaeter);
   const t = rec.tex.clone();
   t.repeat.set(rep[0], rep[1]);
   t.rotation = rot;
@@ -829,6 +855,7 @@ const LFB_FIG = (() => {
 // glowed at night as if the walls were glass); the spill through windows and doors stays as a faint glow
 const LFB_P = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
 const LFB_LEAK = (() => {
+  if (window.SITE && window.SITE.pavillon === false) return null; // (planer: a garden without the pavilion dims no lamp at its place)
   const s = LFB_FIG || THREE.ShaderChunk.lights_fragment_begin;
   // (every place: the lamps stand there twice, once as three writes them out and once as a loop – core/head.js)
   return s.includes(LFB_P) ? s.split(LFB_P).join(LFB_P + '\n\t\tdirectLight.color *= svLeakF();') : null;
@@ -865,6 +892,9 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
                ns = max( 0.0, ns * 0.82 + 0.18 );
              #endif
                irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
+// planer (28.12.2026): a garden without baked light (SVMAN, GIMAN) and without the light of rooms (drinnen/raumlicht.js) says SITE.lichtraum === false. Then no surface
+// carries the lines for them, nor their three volumes: a third less for every program to translate, and three places for pictures free in each
+const LICHTRAUM = !(window.SITE && window.SITE.lichtraum === false);
 // v25-drinnen: in a room (RAUMU) the light of the open sky gives way to the room's own; what shines mirrors as much of the sky as comes from there
 // raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
 const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
@@ -970,8 +1000,10 @@ export function patchSV(m) {
       );
     const G = m.userData.grime;
     sh.fragmentShader =
-      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
-      RAUM_KOPF + // v25-drinnen
+      (LICHTRAUM
+        ? 'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
+          RAUM_KOPF // v25-drinnen
+        : 'uniform vec3 uSvDim; varying vec3 vSVW;\n') +
       NAHL_U + // natur-aussen
       (LGS || '') +
       (G ? 'uniform vec4 uGrime;\n' + GRIME_GLSL : '') +
@@ -995,7 +1027,9 @@ export function patchSV(m) {
         : sh.fragmentShader
       ).replace(
         '#include <lights_fragment_maps>',
-        `#include <lights_fragment_maps>
+        '#include <lights_fragment_maps>' +
+          (LICHTRAUM
+            ? `
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
        if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
@@ -1010,7 +1044,9 @@ export function patchSV(m) {
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
-         } }${RAUM_GLSL}` +
+         } }${RAUM_GLSL}`
+            : `
+       const float rlH = 0.0;`) +
           `
        { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); float K = mix( uSvDim.x, 1.0, rlH ), D = uSvDim.y * ( 1.0 - rlH );   // indoors: weaker sky light with less colour (dimIndoor) – not in a room that has its own (rlH)
          irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
@@ -1036,7 +1072,7 @@ export function patchSV(m) {
     '|sv' +
     (m.userData.grime ? '|g' : '') + // (v25-fluss: its numbers are uniforms)
     (m.svMoos ? '|gm' : '') +
-    (m.userData.leak ? '|lk' : '');
+    (m.userData.leak && LFB_LEAK ? '|lk' : '');
   return m;
 }
 // natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs
@@ -1184,9 +1220,9 @@ export function pbrMat(name, o = {}) {
     return patchSV(m);
   }
   const ex = tm.ext || {},
-    c = texUse(`tex/${name}_col.${ex.col || 'jpg'}`, true, rep, rot),
-    n = texUse(`tex/${name}_nrm.${ex.nrm || 'jpg'}`, false, rep, rot),
-    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot);
+    c = texUse(`tex/${name}_col.${ex.col || 'jpg'}`, true, rep, rot, true),
+    n = texUse(`tex/${name}_nrm.${ex.nrm || 'jpg'}`, false, rep, rot, true),
+    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot, true);
   m.map = c.t;
   m.normalMap = n.t;
   const ns = o.nrm ?? 1;

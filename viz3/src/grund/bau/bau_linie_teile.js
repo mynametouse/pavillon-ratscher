@@ -60,17 +60,23 @@ export const BAULINTEILE = (() => {
       return quer(q[0], q[1], q[2], q[3]);
     };
   }
-  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends; downwards it stands back behind the leaves
+  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends; downwards it stands back behind the leaves.
+  // Its ends are as round as those of the leaves (gbau/gb_linie.js koerper): the square foot of a hedge three metres wide stood out beside them, black
   function fuss(N, stoff, P, b, hoehe, { uv, farbe: f }) {
     const W = weg(P),
-      n = max(1, ceil(W.G / 0.45)),
+      rund = min(b * 0.46, W.G / 2.2),
+      n = max(1, ceil((W.G - 2 * rund) / 0.45)),
+      A = [0, 0.05, 0.16, 0.34, 0.62].map(t => t * rund),
+      S = [...A, ...Array.from({ length: n + 1 }, (_, i) => rund + ((W.G - 2 * rund) * i) / n), ...A.map(s => W.G - s).reverse()], // prettier-ignore
+      m = S.length - 1,
       ring = (r, e, k) => {
         const R = [];
         for (const s of [-1, 1])
-          for (let j = 0; j <= n; j++) {
-            const i = s < 0 ? j : n - j,
-              q = W.at(e + ((W.G - 2 * e) * i) / n),
-              v = s * (r - k * rnd(i, s));
+          for (let j = 0; j <= m; j++) {
+            const i = s < 0 ? j : m - j,
+              q = W.at(e + ((W.G - 2 * e) * S[i]) / W.G),
+              t = min(1, min(S[i], W.G - S[i]) / rund),
+              v = s * (r - k * rnd(i, s)) * sqrt(max(0.004, 1 - (1 - t) ** 2));
             R.push([q.x + q.nx * v, q.y + q.ny * v]);
           }
         return R;
@@ -332,9 +338,11 @@ export const BAULINTEILE = (() => {
   }
   // a wall h high and 2 · halb thick along P: on level or nearly level ground its top follows it, on a slope it goes in level steps (o.stufe: how long).
   // o: { stoff, farbe(s) → colour, uvk (how large the picture is laid), kappe: { stoff, farbe, h, ueber, sattel } }
-  function mauerkoerper(N, P, hoehe, h, halb, o) {
+  // vorher: the ground it was built on. Where somebody has dug before it since, its top stays where it was and it reaches down to the ground of now
+  function mauerkoerper(N, P, { hoehe, vorher }, h, halb, o) {
     const W = weg(P),
       z = mauergrund(P, halb * 2, hoehe),
+      z0 = vorher ? mauergrund(P, halb * 2, vorher) : z,
       grund = s => {
         const q = W.at(s);
         return z(q.x, q.y);
@@ -343,13 +351,14 @@ export const BAULINTEILE = (() => {
       neig = max(0.001, ...schnitte(W, 3).map((s, i, L) => (i ? abs(grund(s) - grund(L[i - 1])) / (s - L[i - 1] || 1) : 0))), // prettier-ignore
       S = schnitte(W, max(0.7, min(o.stufe || 2.4, 0.24 / neig))),
       G = S.map(grund),
-      steil = S.slice(1).some((s, i) => abs(G[i + 1] - G[i]) / (s - S[i]) > 0.045) && !o.folgt,
+      GK = S.map((s, i) => max(G[i], z0(W.at(s).x, W.at(s).y))),
+      steil = S.slice(1).some((s, i) => abs(GK[i + 1] - GK[i]) / (s - S[i]) > 0.045) && !o.folgt,
       R = rand(W, halb),
       kh = o.kappe ? o.kappe.h : 0,
       n = S.length - 1;
     // the top of each stretch at its two ends
     const T = [];
-    for (let i = 0; i < n; i++) T.push(steil ? [max(G[i], G[i + 1]) + h - kh, max(G[i], G[i + 1]) + h - kh] : [G[i] + h - kh, G[i + 1] + h - kh]); // prettier-ignore
+    for (let i = 0; i < n; i++) T.push(steil ? [max(GK[i], GK[i + 1]) + h - kh, max(GK[i], GK[i + 1]) + h - kh] : [GK[i] + h - kh, GK[i + 1] + h - kh]); // prettier-ignore
     const uv = (s, v) => [s * (o.uvk || 1), v * (o.uvk || 1)],
       hell = (f, v) => mal(f, v);
     for (let i = 0; i < n; i++) {
@@ -429,17 +438,17 @@ export const BAULINTEILE = (() => {
       }
     }
   }
-  const BETON = [1.55, 1.68, 1.85],
+  const BETON = [0.74, 0.81, 0.75], // (a factor on the fine plaster's picture)
     KAPPE = { stoff: 'linie-beton', farbe: BETON, h: 0.06, ueber: 0.035 };
   const ZIEGELTON = ['#ffffff', '#e8d6cc', '#ffe9dc', '#d9c4b8'].map(farbe),
     PUTZTON = ['#efe9dc', '#e6dcc4', '#dcd8d0', '#ead9bd', '#d9cfc0'].map(farbe);
-  const ziegel = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-ziegel', farbe: () => ZIEGELTON[k % 4], kappe: KAPPE }); // prettier-ignore
-  const beton = (N, Z, P, H) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.94 + 0.08 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
-  const putz = (N, Z, P, H, k) => mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-putz', farbe: () => PUTZTON[k % 5], kappe: { ...KAPPE, h: 0.11, sattel: true } }); // prettier-ignore
+  const ziegel = (N, Z, P, H, k) => mauerkoerper(N, P, H, Z.hoehe, Z.breite / 2, { stoff: 'linie-ziegel', farbe: () => ZIEGELTON[k % 4], kappe: KAPPE }); // prettier-ignore
+  const beton = (N, Z, P, H) => mauerkoerper(N, P, H, Z.hoehe, Z.breite / 2, { stoff: 'linie-beton', farbe: i => mal(BETON, 0.97 + 0.05 * rnd(i, 3)), stufe: 2.5 }); // prettier-ignore
+  const putz = (N, Z, P, H, k) => mauerkoerper(N, P, H, Z.hoehe, Z.breite / 2, { stoff: 'linie-putz', farbe: () => PUTZTON[k % 5], kappe: { ...KAPPE, h: 0.11, sattel: true } }); // prettier-ignore
   function gabione(N, Z, P, H) {
     const o = { stoff: 'linie-schotter', farbe: i => mal([1, 0.97, 0.92], 0.92 + 0.14 * rnd(i, 5)), stufe: 1 };
-    mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, o);
-    if (H.fein) mauerkoerper(N, P, H.hoehe, Z.hoehe + 0.006, Z.breite / 2 + 0.006, { ...o, stoff: 'linie-korb', farbe: () => [1, 1, 1] }); // prettier-ignore
+    mauerkoerper(N, P, H, Z.hoehe, Z.breite / 2, o);
+    if (H.fein) mauerkoerper(N, P, H, Z.hoehe + 0.006, Z.breite / 2 + 0.006, { ...o, stoff: 'linie-korb', farbe: () => [1, 1, 1] }); // prettier-ignore
   }
 
   // ---------------------------------------------------------------- seen from far ----------------------------------------------------------------
@@ -495,9 +504,20 @@ export const BAULINTEILE = (() => {
         const a = k + i * 6 + j;
         t.idx.push(a, a + 1, a + 7, a, a + 7, a + 6);
       }
-    // (its two ends)
-    const e = k + (n - 1) * 6;
-    for (let j = 1; j < 5; j++) t.idx.push(k, k + j + 1, k + j, e, e + j, e + j + 1);
+    // its two ends, with corners of their own: there the picture of the leaves lies across the hedge (in the corners of the sides one column of it would be drawn out over the whole end)
+    for (const i of [0, n - 1]) {
+      const e = t.pos.length / 3,
+        q = W.at(S[i]),
+        r = i ? 1 : -1;
+      Q.forEach(([c, u, l], j) => {
+        const { p, n: m } = E[i * 6 + j];
+        t.pos.push(...p);
+        t.nor.push(...BAUNETZ.eins([m[0] * 0.5 + q.tx * r, m[1] * 0.5 + q.ty * r, m[2]]));
+        t.uv.push(S[i] + c * b, u * h);
+        t.col.push(...mal(f, l * 0.95));
+      });
+      for (let j = 1; j < 5; j++) t.idx.push(e, e + (i ? j : j + 1), e + (i ? j + 1 : j));
+    }
     if (!nah) return;
     const dv = Z.zelle ? -0.5 : 0,
       je = 9 + 5 * h; // sprays a metre
@@ -580,7 +600,7 @@ export const BAULINTEILE = (() => {
   function schlicht(N, typ, Z, P, H, k = 3) {
     if (typ === 'hecke') return heckenkoerper(N, Z, P, H);
     if (typ === 'mauer') {
-      if (Z.form) return mauerkoerper(N, P, H.hoehe, Z.hoehe, Z.breite / 2, { stoff: 'linie-bruch', farbe: i => mal([1.15, 1.13, 1.1], 0.9 + 0.2 * rnd(i, 1)), stufe: 3, folgt: true }); // prettier-ignore
+      if (Z.form) return mauerkoerper(N, P, H, Z.hoehe, Z.breite / 2, { stoff: 'linie-bruch', farbe: i => mal([1.15, 1.13, 1.1], 0.9 + 0.2 * rnd(i, 1)), stufe: 3, folgt: true }); // prettier-ignore
       return { ziegel, beton, putz, gabione }[Z.teil](N, Z, P, { ...H, fein: false }, k);
     }
     const draht = Z.form === 'maschendraht' || Z.teil === 'matte' || Z.teil === 'weide',
@@ -898,7 +918,7 @@ export const BAULINTEILE = (() => {
       lagen: Array(8).fill(39),
       steine: () => [1, 1, 1, 1],
       versatz: r => (r & 1) / 8,
-      toene: ['#8c4a36', '#9a543d', '#7d4030', '#a3634a', '#87503f', '#6d3a2e'],
+      toene: ['#8b5444', '#96604c', '#80493b', '#9c6b57', '#885a4b', '#754739'],
       fuge: 3,
       fugenton: '#a39c90',
       korn: 26,
@@ -923,7 +943,7 @@ export const BAULINTEILE = (() => {
     'linie-rinde': { tex: 'bark', kachel: [1, 1], rau: 1.1, relief: 1.1, glanz: 0.75 },
     'linie-stein': { tex: 'flagstone', kachel: [1.5, 1.5], rau: 1.3, relief: 1.1, glanz: 0.75 },
     erde: BODENSTOFFE.erde,
-    'linie-beton': { tex: 'concrete', kachel: [2, 2], rau: 1.1, glanz: 0.8 },
+    'linie-beton': { tex: 'plaster_ext', kachel: [2, 2], relief: 0.5, glanz: 0.8 }, // (the photo „concrete“ is an old, blotched floor)
     'linie-putz': { tex: 'plaster_ext', kachel: [2, 2], glanz: 0.9 },
     'linie-schotter': { tex: 'gravel', kachel: [7.5, 7.5], relief: 1.8, glanz: 0.8 },
     'linie-stahl': { metall: 0.35, rau: 0.5 },

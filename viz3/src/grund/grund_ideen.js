@@ -5,6 +5,7 @@
 import { GBFORM } from '../gbau/gb_form.js';
 import { drehsinn, naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
 import { ENTWLAGE } from './entwuerfe/entw_lage.js';
+import { ORTSRECHT } from './klima/ortsrecht.js';
 const r2 = v => Math.round(v * 100) / 100;
 // ---------------- the doors: where the packet knows them, else in the middle of the wall with the most garden before it ----------------
 function tuerVon(foot, grenze, hindernis) {
@@ -75,16 +76,28 @@ export function ideenOrt(p, S = ortVon(p)) {
     bach = baeche[0];
   // walls and hedges: what stands in the garden, in pieces of a metre; where they run along the border the distances to it do
   const things = [];
-  for (const d of [...dinge('mauer'), ...dinge('hecke')]) {
-    const b = Math.max(0.3, (d.breite || (d.typ === 'hecke' ? 0.8 : 0.3)) / 2 + 0.1);
-    for (const q of schritte(d.linie, 0.8))
-      if (GBFORM.drin(bd, ...q)) things.push([r2(q[0] - b), r2(q[0] + b), r2(q[1] - b), r2(q[1] + b), d.typ]);
+  // (a fence only where it runs through the garden; its gate and the gaps between the pieces of a thin wall matter: ways would lead through there)
+  for (const d of ENTWLAGE.linien(p)) {
+    const b = Math.max(0.3, d.b / 2 + 0.1),
+      s = Math.min(0.8, 1.4 * b);
+    let weit = 0;
+    for (let i = 1; i < d.L.length; i++) {
+      const T = [d.L[i - 1], d.L[i]],
+        l = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]),
+        S = schritte(T, s);
+      S.forEach((q, k) => {
+        if (d.tor !== undefined && Math.abs(weit + (l * (k + 0.5)) / S.length - d.tor) < 0.5 + b) return;
+        if (d.typ === 'zaun' ? GBFORM.abstand(bd, ...q) > 0.8 : GBFORM.drin(bd, ...q))
+          things.push([r2(q[0] - b), r2(q[0] + b), r2(q[1] - b), r2(q[1] + b), d.typ]);
+      });
+      weit += l;
+    }
   }
   return {
     v: 1,
     phase: 0,
     nord: 0,
-    ort: { lat: p.ort.lat, lon: p.ort.lon },
+    ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },
     boundary: bd,
     buildings: eigen.map(h => ({ key: h.key, name: h.name, g: h.g, h: h.h, foot: h.foot.map(paar) })),
     reserve: teiche.map((w, i) => ({
@@ -121,7 +134,13 @@ export function ideenOrt(p, S = ortVon(p)) {
     orte: [],
     belag: ENTWLAGE.belag(p),
     wege: ENTWLAGE.wege(p),
+    linien: ENTWLAGE.linien(p),
     boden: ENTWLAGE.boden(p),
     land: (p.ort || {}).bundesland || '',
+    // what the maps know, as the packet holds it (docs/planer/karte.md): where water stands after a cloudburst, and land under protection or that a river floods
+    ...(((p.nass || {}).flaechen || []).length ? { nass: p.nass } : null),
+    ...(((p.schutz || {}).gebiete || []).length ? { schutz: p.schutz } : null),
+    // beside a field or a pasture some states ask for twice the distance
+    ...(ORTSRECHT.feld(schritte([...bd, bd[0]], 3), p) ? { feld: true } : null),
   };
 }

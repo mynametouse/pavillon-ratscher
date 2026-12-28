@@ -27,15 +27,32 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWMUSTER } = await hol('grund/entwuerfe/entw_muster.js'),
   { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js'),
   { ENTWHANG } = await hol('grund/entwuerfe/entw_hang.js'),
-  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
+  { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
+  { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js'),
+  { ARTENNEU } = await hol('grund/klima/arten_neu.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
-export const DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
+// (the plants as the page has them: with the sixty of grund/klima/arten_neu.js, gplan/gplan.js)
+const PFL = J('pflanzen.json');
+export const DB = GPMODEL.index({
+  pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten.filter(a => !PFL.arten.some(b => b.id === a.id))] },
+  regeln: J('regeln.json'),
+  gilden: J('gilden.json'),
+});
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
-export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({ id: g.id, name: g.name, seed: (g.beste || [1])[0] }));
-// a property as the page has it: checked, its houses with the doors they get in 3D (grund/welt/haeuser.js mitTueren)
+export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({
+  id: g.id,
+  name: g.name,
+  seed: (g.beste || [1])[0],
+}));
+// a property as the page has it: checked, its houses with the doors they get in 3D (grund/welt/haeuser.js mitTueren); name: one of ENTWMUSTER, a seed, or a packet
 export function grundstueck(name) {
-  const o = typeof name === 'number' ? ENTWMUSTER.zufall(name) : ENTWMUSTER.ORTE[name].paket(),
+  const o =
+      typeof name === 'object'
+        ? name
+        : typeof name === 'number'
+          ? ENTWMUSTER.zufall(name)
+          : ENTWMUSTER.ORTE[name].paket(),
     l = GRUND.lies(o);
   if (!l.paket) throw new Error(name + ': ' + l.fehler.join(' '));
   const p = l.paket,
@@ -57,7 +74,22 @@ export function urteil(idee, site) {
     db,
     dinge: GGDATEN,
     L: GBIDEEN.lies(site),
-    hoehe: ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)),
+    hoehe: ENTWSTUFEN.boden(idee.eben || [], site, idee.items),
     berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
+}
+// a whole garden of the engine (src/entwurf/) with the lines somebody asks for: a template that suits them, drawn as the shelf draws it
+export const VORLAGE = { klar: 'modern', ernte: 'selbstversorger', wild: 'waldgarten', fluss: 'naturgarten', achse: 'bauerngarten', kreise: 'abendgarten', diagonal: 'tafelgarten' }; // prettier-ignore
+export async function motor() {
+  const { ENTWURF } = await hol('entwurf/entwurf.js'),
+    { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
+    { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+    vorlage = form => ENTVORLAGEN.mitForm(ENTVORLAGEN.finde(VORLAGE[form]), form);
+  return {
+    ENTWURF,
+    ENTVORLAGEN,
+    ENTWMOTOR,
+    vorlage,
+    entwurf: (site, form, antworten = {}, o = {}) => ENTWURF.zeichne(ENTWURF.lies(site, {}), vorlage(form), antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 2, ...o }), // prettier-ignore
+  };
 }

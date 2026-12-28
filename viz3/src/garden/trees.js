@@ -21,6 +21,7 @@ import { STREAM } from './stream_geo.js';
 import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { BAUMSPAET } from '../grund/tempo/baum_spaet.js';
 import { BAUMARTEN } from './baum_arten.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
 import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
@@ -710,7 +711,7 @@ function buildTrees() {
   const t0 = performance.now();
   for (const k of TREE_KINDS) {
     try {
-      TREES[k.key] = buildTreeKind(k);
+      TREES[k.key] = BAUMSPAET.huelle(k, buildTreeKind);
     } catch (e) {
       console.warn('tree', k.key, e);
     }

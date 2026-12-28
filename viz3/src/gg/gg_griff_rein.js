@@ -4,6 +4,7 @@
 // adviser says about one candidate at one place, staking out lines and areas, what a ray picks, the quick bar's list, and how shapes on
 // the ground are drawn into the picture. Site coordinates: metres, x east, y north, z up; az = compass direction of a thing's local x
 // axis, its front looks to az − 90° (gbau/gb_regeln.js frontDeg). The scene's axes (three): X = x, Y = z, Z = −y.
+import { LATE } from '../core/late.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 export const GGGRIFFREIN = (() => {
   const rad = d => (d * Math.PI) / 180;
@@ -474,8 +475,8 @@ export const GGGRIFFREIN = (() => {
     return i < 0 ? cands[0] : cands[(i + 1) % cands.length];
   }
   // the ring that turns a thing: round its own middle (the pivot), beyond its farthest corner; the knob sits before the front
-  function ring(it, f) {
-    const r = Math.max(1, Math.hypot(f.hx, f.hy + (f.ver || 0)) + 0.45),
+  function ring(it, f, min = 1) {
+    const r = Math.max(min, Math.hypot(f.hx, f.hy + (f.ver || 0)) + 0.45),
       a = rad(it.az - 90);
     return { x: it.x, y: it.y, r, knopf: [it.x + Math.sin(a) * r, it.y + Math.cos(a) * r] };
   }
@@ -609,3 +610,4 @@ export const GGGRIFFREIN = (() => {
     pfad,
   };
 })();
+LATE.GGGRIFFREIN = GGGRIFFREIN; // the pointer in the plan of a slope (world/siteplan.js)

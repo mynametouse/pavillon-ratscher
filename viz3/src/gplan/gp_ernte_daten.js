@@ -108,6 +108,18 @@ export const GPEDAT = {
     taglilie: ['kapuzinerkresse', { n: 'Taglilien', e: 'Handvoll Blüten', g: 30, alle: 4, reif: 'heute aufgegangen', tipp: 'Den Stempel herauszupfen, dann füllen oder in den Salat.' }],
     funkie: ['kapuzinerkresse', { n: 'Funkienblüten', e: 'Handvoll Blüten', g: 20, alle: 5, reif: 'heute aufgegangen', tipp: 'Kurz in der Pfanne braten oder einlegen wie Kapern.' }],
     farnspitzen: ['schnittlauch', { n: 'Farnspitzen', e: 'Handvoll', g: 50, alle: 400, reif: 'noch eingerollt wie eine Schnecke', tipp: 'Fünfzehn Minuten in viel Wasser kochen und das Wasser weggießen. Roh sind sie giftig.' }],
+    // the plants of the general planner (grund/klima/arten_neu.js); a fruit the plant's own model already shows (gbau/gb_staude_g.js) needs no place: sitz null
+    gurke: ['zucchini', { n: 'Gurken', e: 'Gurke', ding: 'gurke', g: 320, alle: 4, reif: 'fest und rundum grün', tipp: 'Alle paar Tage pflücken: Hängt eine alte, gelbe daran, kommen keine neuen nach.' }],
+    paprika: ['tomate', { n: 'Paprika', e: 'Schote', ding: 'paprika', zweig: null, g: 170, tat: 'schneiden', alle: 10, sitz: null, gruen: 0, reif: 'rundum rot und fest', tipp: 'Grün schmeckt sie auch, rot ist sie süßer.' }],
+    radieschen: ['zwiebel', { n: 'Radieschen', e: 'Bund', ding: 'radieschen', g: 130, sitz: null, reif: 'die rote Knolle schaut aus der Erde', tipp: 'Nicht zu lange warten, sonst werden sie pelzig. Alle zwei Wochen nachsäen.' }],
+    kohlrabi: ['kohl', { n: 'Kohlrabi', e: 'Knolle', ding: 'kohlrabi', g: 320, sitz: null, reif: 'so groß wie ein Tennisball', tipp: 'Jung ernten, große werden holzig. Die kleinen Blätter kann man mitkochen.' }],
+    'rote-bete': ['zwiebel', { n: 'Rote Bete', e: 'Knolle', ding: 'rote-bete', g: 180, sitz: null, reif: 'faustgroß', tipp: 'Das Laub abdrehen, nicht schneiden, sonst blutet sie beim Kochen aus.' }],
+    spinat: ['mangold', { n: 'Spinat', ding: 'spinat', g: 120, alle: 14, reif: 'die Blätter sind fingerlang', tipp: 'Vor der Blüte schneiden, danach wird er bitter.' }],
+    basilikum: ['minze', { n: 'Basilikum', ding: 'bund-basilikum', g: 25, alle: 14, reif: 'die Triebe tragen sechs Blätter', tipp: 'Ganze Spitzen über einem Blattpaar schneiden, dann verzweigt es sich.' }],
+    oregano: ['thymian', { n: 'Oregano', ding: 'bund-oregano', g: 25, reif: 'kurz vor der Blüte', tipp: 'Getrocknet schmeckt er kräftiger als frisch.' }],
+    feige: ['pfirsich', { n: 'Feigen', e: 'Feige', ding: 'feige', g: 45, alle: 4, sitz: ['strauch', 0.35, 0.9, 0.42, 14], reif: 'weich, der Hals knickt nach unten', tipp: 'Sie reift nicht nach. Der Milchsaft reizt die Haut, also Handschuhe anziehen.' }],
+    esskastanie: ['haselnuss', { n: 'Esskastanien', e: 'Handvoll', ding: 'kastanie', g: 40, alle: 4, reif: 'die stachelige Hülle ist aufgeplatzt', tipp: 'Täglich aufsammeln. Vor dem Rösten kreuzweise einschneiden, sonst platzen sie.' }],
+    blutpflaume: ['mirabelle', { n: 'Blutpflaumen', e: 'Blutpflaume', ding: 'blutpflaume', g: 12, tat: 'pfluecken', sitz: ['krone', 0.2, 0.85, 0.95, 24], reif: 'dunkelrot und weich', tipp: 'Gut für Gelee. Die Kerne nicht mitkochen, sie sind giftig.' }],
   },
   // the planner's plants → their kind of harvest (an id that begins like the key; the longest key wins)
   VON: {
@@ -124,6 +136,7 @@ export const GPEDAT = {
     topinambur: 'topinambur', meerrettich: 'meerrettich', pastinake: 'pastinake', 'dicke-bohne': 'dicke-bohne', feuerbohne: 'feuerbohne', 'ewiger-kohl': 'ewiger-kohl', 'guter-heinrich': 'guter-heinrich', sauerampfer: 'sauerampfer', winterheckenzwiebel: 'winterheckenzwiebel',
     etagenzwiebel: 'etagenzwiebel', suessdolde: 'suessdolde', knoblauchsrauke: 'knoblauchsrauke', brennnessel: 'brennnessel', giersch: 'giersch', pimpinelle: 'pimpinelle', kuemmel: 'kuemmel', maedesuess: 'maedesuess', gundermann: 'gundermann',
     taubnessel: 'taubnessel', taglilie: 'taglilie', funkie: 'funkie', straussenfarn: 'farnspitzen',
+    gurke: 'gurke', paprika: 'paprika', radieschen: 'radieschen', kohlrabi: 'kohlrabi', 'rote-bete': 'rote-bete', spinat: 'spinat', basilikum: 'basilikum', oregano: 'oregano', feige: 'feige', esskastanie: 'esskastanie', blutpflaume: 'blutpflaume',
   },
   // harvests the plant data do not know: chives and woodruff are only listed as companions there
   ZUSATZ: { schnittlauch: { monate: [4, 10], text: 'Halme laufend' }, waldmeister: { monate: [4, 5], text: 'kurz vor der Blüte' } },
@@ -132,11 +145,11 @@ export const GPEDAT = {
   KOHL: { id: 'kohl', name: 'Weißkohl', form: 'einjaehrig', schicht: 'kraut', hoehe_m: [0.3, 0.4], breite_m: [0.5, 0.7], ernte: { monate: [8, 11], kg_jahr: [1.2, 1.6], text: 'Köpfe ab August, Lagerkohl im Oktober' } },
   // ---------------- drying: days in an airy shade until it rustles ----------------
   TROCKNEN: {
-    thymian: 9, salbei: 12, rosmarin: 14, minze: 8, lavendel: 14, liebstoeckel: 8, petersilie: 7, dill: 7, ringelblume: 12, baerlauch: 6, schnittlauch: 6, waldmeister: 5, kapuzinerkresse: 7,
+    thymian: 9, salbei: 12, rosmarin: 14, minze: 8, lavendel: 14, liebstoeckel: 8, petersilie: 7, dill: 7, ringelblume: 12, baerlauch: 6, schnittlauch: 6, waldmeister: 5, kapuzinerkresse: 7, basilikum: 7, oregano: 9,
     ring: 8,
   },
   // not worth drying: said when it is hung up all the same
-  LIEBER_FRISCH: ['petersilie', 'schnittlauch', 'dill', 'baerlauch', 'kapuzinerkresse'],
+  LIEBER_FRISCH: ['petersilie', 'schnittlauch', 'dill', 'baerlauch', 'kapuzinerkresse', 'basilikum'],
   // teas: which dried or fresh herb, colour in the cup, minutes, water
   TEE: {
     minze: { name: 'Pfefferminztee', c: '#b59a35', min: 8, wort: 'Zudecken, sonst verfliegt das Beste.' },
@@ -151,11 +164,11 @@ export const GPEDAT = {
   // braucht: { kind: kg (bunches for herbs) }, wahl: one of these besides, min: minutes over the fire (the game shows each as a second and a half),
   // schritte: what one does; art: topf | pfanne | glut | stock | glas (goes into jars); teller: how it comes to the table
   REZEPTE: [
-    { id: 'eintopf', name: 'Gemüseeintopf', art: 'topf', min: 30, braucht: { kartoffel: 0.3, moehre: 0.15 }, wahl: { n: 1, aus: ['bohne', 'lauch', 'zwiebel', 'kohl', 'mangold', 'gruenkohl', 'zucchini', 'erbse', 'liebstoeckel'] }, c: '#b58a45', d: '#8d6a30', stuecke: ['#e0a53a', '#d9731e', '#6f9a3c', '#d9cf9a'],
+    { id: 'eintopf', name: 'Gemüseeintopf', art: 'topf', min: 30, braucht: { kartoffel: 0.3, moehre: 0.15 }, wahl: { n: 1, aus: ['bohne', 'lauch', 'zwiebel', 'kohl', 'mangold', 'gruenkohl', 'zucchini', 'erbse', 'liebstoeckel', 'kohlrabi', 'spinat', 'paprika'] }, c: '#b58a45', d: '#8d6a30', stuecke: ['#e0a53a', '#d9731e', '#6f9a3c', '#d9cf9a'],
       schritte: ['Kartoffeln und Möhren in Würfel schneiden.', 'Zwiebel oder Lauch in etwas Öl anschwitzen.', 'Wasser dazu, 25 Minuten leise köcheln.'], wort: 'Zum Schluss salzen – und einen Zweig Liebstöckel hinein.', fuer: 3 },
-    { id: 'tomatensuppe', name: 'Tomatensuppe', art: 'topf', min: 25, braucht: { tomate: 0.6 }, wahl: { n: 0, aus: ['zwiebel', 'knoblauch', 'thymian', 'rosmarin', 'moehre'] }, c: '#c23a1c', d: '#9a2412', stuecke: ['#d8502a', '#e0a53a'],
+    { id: 'tomatensuppe', name: 'Tomatensuppe', art: 'topf', min: 25, braucht: { tomate: 0.6 }, wahl: { n: 0, aus: ['zwiebel', 'knoblauch', 'thymian', 'rosmarin', 'moehre', 'basilikum'] }, c: '#c23a1c', d: '#9a2412', stuecke: ['#d8502a', '#e0a53a'],
       schritte: ['Tomaten vierteln.', 'Im eigenen Saft 20 Minuten kochen.', 'Mit dem Löffel zerdrücken.'], wort: 'Eine Prise Zucker nimmt die Säure.', fuer: 2 },
-    { id: 'pfanne', name: 'Gemüsepfanne', art: 'pfanne', min: 14, braucht: { zucchini: 0.25 }, wahl: { n: 1, aus: ['tomate', 'zwiebel', 'bohne', 'moehre', 'knoblauch', 'rosmarin', 'thymian'] }, inhalt: [['#a8b85a', 14, 0.021], ['#c23a1c', 7, 0.016], ['#e6d3a0', 8, 0.012]],
+    { id: 'pfanne', name: 'Gemüsepfanne', art: 'pfanne', min: 14, braucht: { zucchini: 0.25 }, wahl: { n: 1, aus: ['tomate', 'zwiebel', 'bohne', 'moehre', 'knoblauch', 'rosmarin', 'thymian', 'paprika', 'spinat', 'oregano'] }, inhalt: [['#a8b85a', 14, 0.021], ['#c23a1c', 7, 0.016], ['#e6d3a0', 8, 0.012]],
       schritte: ['Zucchini in Scheiben schneiden.', 'Öl heiß werden lassen, bis es sich bewegt.', 'Unter Wenden braun braten, erst am Ende salzen.'], wort: 'Nicht zu voll machen, sonst kocht es, statt zu braten.', fuer: 2 },
     { id: 'bratkartoffeln', name: 'Bratkartoffeln', art: 'pfanne', min: 20, braucht: { kartoffel: 0.5 }, wahl: { n: 0, aus: ['zwiebel', 'rosmarin', 'thymian', 'schnittlauch', 'petersilie'] }, inhalt: [['#e2bd62', 20, 0.02], ['#d9c08c', 7, 0.011]],
       schritte: ['Kartoffeln in dünne Scheiben schneiden.', 'In heißem Fett nebeneinander legen.', 'Liegen lassen, bis die Unterseite braun ist – dann erst wenden.'], wort: 'Rosmarin erst in den letzten fünf Minuten, sonst wird er bitter.', fuer: 2 },
@@ -166,9 +179,9 @@ export const GPEDAT = {
     { id: 'kompott', name: 'Kompott', art: 'topf', min: 10, braucht: {}, eins: { kg: 0.4, aus: ['rhabarber', 'zwetsche', 'mirabelle', 'apfel', 'birne', 'reneklode', 'kirsche', 'quitte'] }, c: '#b8604a', d: '#8d3a30', stuecke: ['#d98a5a', '#c25a4a'],
       schritte: ['Obst in Stücke schneiden.', 'Mit wenig Wasser und zwei Löffeln Zucker aufkochen.', 'Zehn Minuten ziehen lassen.'], wort: 'Warm mit einem Löffel Sahne.', fuer: 3 },
     // into jars
-    { id: 'sosse', name: 'Tomatensoße', art: 'glas', min: 45, braucht: { tomate: 1 }, wahl: { n: 0, aus: ['zwiebel', 'knoblauch', 'thymian', 'rosmarin', 'liebstoeckel'] }, c: '#b8301c', d: '#8c1f14', stuecke: ['#cf4a26'], glas: 2, stoff: null, deckel: '#c9a24a',
+    { id: 'sosse', name: 'Tomatensoße', art: 'glas', min: 45, braucht: { tomate: 1 }, wahl: { n: 0, aus: ['zwiebel', 'knoblauch', 'thymian', 'rosmarin', 'liebstoeckel', 'basilikum', 'oregano'] }, c: '#b8301c', d: '#8c1f14', stuecke: ['#cf4a26'], glas: 2, stoff: null, deckel: '#c9a24a',
       schritte: ['Tomaten grob schneiden, 45 Minuten einkochen lassen.', 'Gläser und Deckel mit kochendem Wasser ausspülen.', 'Kochend heiß bis zum Rand füllen, sofort zuschrauben.'], wort: 'Zieht es den Deckel beim Abkühlen nach innen, ist das Glas dicht.', fuer: 0 },
-    { id: 'marmelade', name: 'Marmelade', art: 'glas', min: 12, braucht: {}, eins: { kg: 1, aus: ['erdbeere', 'himbeere', 'brombeere', 'johannisbeere', 'johannisbeere-schwarz', 'stachelbeere', 'heidelbeere', 'aronia', 'kirsche', 'sauerkirsche', 'zwetsche', 'mirabelle', 'reneklode', 'aprikose', 'pfirsich', 'rhabarber', 'quitte', 'holunder', 'kornelkirsche', 'goumi', 'hagebutte', 'trauben', 'maibeere', 'schlehe', 'vogelbeere', 'sanddorn', 'felsenbirne', 'maulbeere', 'nektarine', 'jostabeere', 'goldjohannisbeere', 'walderdbeere', 'weissdorn'] }, glas: 4, stoff: '#b03a30',
+    { id: 'marmelade', name: 'Marmelade', art: 'glas', min: 12, braucht: {}, eins: { kg: 1, aus: ['erdbeere', 'himbeere', 'brombeere', 'johannisbeere', 'johannisbeere-schwarz', 'stachelbeere', 'heidelbeere', 'aronia', 'kirsche', 'sauerkirsche', 'zwetsche', 'mirabelle', 'reneklode', 'aprikose', 'pfirsich', 'rhabarber', 'quitte', 'holunder', 'kornelkirsche', 'goumi', 'hagebutte', 'trauben', 'maibeere', 'schlehe', 'vogelbeere', 'sanddorn', 'felsenbirne', 'maulbeere', 'nektarine', 'jostabeere', 'goldjohannisbeere', 'walderdbeere', 'weissdorn', 'feige', 'blutpflaume'] }, glas: 4, stoff: '#b03a30',
       schritte: ['Ein Kilo Obst mit 500 g Gelierzucker mischen.', 'Aufkochen und vier Minuten sprudeln lassen.', 'Ein Tropfen auf dem kalten Teller muss fest werden, dann heiß in die Gläser.'], wort: 'Randvoll füllen und gleich zudrehen – dann schimmelt nichts.', fuer: 0 },
     { id: 'apfelmus', name: 'Apfelmus', art: 'glas', min: 20, braucht: { apfel: 1.5 }, c: '#d3a94a', d: '#b88a35', glas: 3, stoff: '#4f7f4a',
       schritte: ['Äpfel vierteln und entkernen.', 'Mit etwas Wasser 15 Minuten weich kochen.', 'Stampfen und kochend heiß einfüllen.'], wort: 'Eine Zimtstange mitkochen, vor dem Abfüllen herausnehmen.', fuer: 0 },
@@ -182,6 +195,7 @@ export const GPEDAT = {
     mirabelle: ['#d99c26', '#b3761a', 'Mirabellen'], reneklode: ['#a9a03c', '#7f7a2a', 'Renekloden'], aprikose: ['#d9822a', '#b55f18', 'Aprikosen'], pfirsich: ['#d98a45', '#b5622c', 'Pfirsich'], rhabarber: ['#c0605a', '#96423e', 'Rhabarber'], quitte: ['#c9702e', '#a04f1c', 'Quitten'],
     holunder: ['#2c0e26', '#1a0716', 'Holunder'], kornelkirsche: ['#96161c', '#650d12', 'Kornelkirsch'], goumi: ['#b5321f', '#842012', 'Goumi'], hagebutte: ['#b5401c', '#852a10', 'Hagebutten'], trauben: ['#4a1f42', '#2f122a', 'Trauben'], maibeere: ['#3a1838', '#240e24', 'Maibeer'], schlehe: ['#4a1a3a', '#2e0e24', 'Schlehen'], vogelbeere: ['#b8421c', '#8a2c10', 'Vogelbeer'], sanddorn: ['#d9761a', '#b25a10', 'Sanddorn'],
     felsenbirne: ['#4a1630', '#2e0c1e', 'Felsenbirnen'], maulbeere: ['#3a1230', '#240a1e', 'Maulbeer'], nektarine: ['#d9803a', '#b55c24', 'Nektarinen'], jostabeere: ['#38102c', '#22081a', 'Jostabeer'], goldjohannisbeere: ['#4a1a30', '#2e0e1e', 'Goldjohannisbeer'],
+    feige: ['#6d3038', '#47202a', 'Feigen'], blutpflaume: ['#8a1a2c', '#5e101c', 'Blutpflaumen'],
     walderdbeere: ['#b3231f', '#7f1414', 'Walderdbeer'], weissdorn: ['#a83a1c', '#7a2610', 'Weißdorn'],
   },
   // people one can tell it to: minutes a game second stands for while something cooks

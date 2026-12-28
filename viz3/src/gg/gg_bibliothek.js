@@ -29,6 +29,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
+import { GGFINGER } from './gg_finger.js';
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -268,6 +269,12 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     return `<svg viewBox="0 0 64 44" aria-hidden="true">${(SIL[p.schicht] || SIL.strauch)(col)}${dots}${top}<line x1="2" y1="39.6" x2="62" y2="39.6" stroke="#6f8f55" stroke-width="1.2"/></svg>`;
   }
   const LICHT = { sonne: 'Sonne', halbschatten: 'Halbschatten', schatten: 'Schatten' };
+  // (planer: <html data-look="ruhig"> – what it is and where it grows, a line each: on one card in five the end was cut off)
+  const RUHIG = document.documentElement.dataset.look === 'ruhig',
+    platz = p => {
+      const L = p.licht || [];
+      return RUHIG && L.length > 2 ? 'Sonne bis Schatten' : L.map(l => LICHT[l] || l).join('/');
+    };
   function pflanzen() {
     const db = GPLAN.data && GPLAN.data.db;
     if (!GPLAN.ready || !db) return [];
@@ -287,7 +294,9 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           name: M.fullName(p),
           gruppe: M.LAYER[layer],
           bild: bild('pflanze', p.id) || sil(p),
-          zeile: `${de(F.h)} m · ${(p.licht || []).map(l => LICHT[l] || l).join('/')}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
+          zeile: RUHIG
+            ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
+            : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
           such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
         });
@@ -483,7 +492,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           name: d.name,
           ...(nb && { nb, such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
-            (nb && window.GGLUFT && window.GGLUFT.ausschnitt(d.r)) ||
+            ((nb || d.art === 'haus') && window.GGLUFT && window.GGLUFT.ausschnitt(d.r, id)) ||
             bild('heute', id) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${(nb && HEUTE_SVG.haus) || HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
           zeile: nb
@@ -772,6 +781,8 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
   };
   const leer = () => !GBAU.state.items.length && !(GPLAN.state.items || []).length && !GG.armiert;
   const start = t => `<p class="gg-note gg-start"><span>${t}</span></p>`;
+  // V56: a shelf that has something to say about its cards (wort) says it right above them, in one quiet line without a box: its pictures begin high up
+  const leise = w => (w.length ? `<p class="gg-leise gg-wort" role="status">${w.map(t => `<span>${t}</span>`).join(' ')}</p>` : ''); // prettier-ignore
   // → { html, art: 'kacheln' (all groups as tiles) | 'eine' (one group open) | '' (one under the other), n: groups }
   function body(F) {
     const G = gruppen(F),
@@ -787,9 +798,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       for (const id of new Set(eine.karten.map(e => e.regal.id)))
         if (id !== F.regal && eine.karten.filter(e => e.regal.id === id).length * 2 > eine.karten.length)
           h += kopfVon(regal(id));
-    if (leer() && F.id !== 'heute' && (!kachel || eine))
+    // (the corners say so themselves: gg/gg_szenen.js kopf)
+    const Rg = regal(F.regal);
+    if (Rg && Rg.wort)
+      h += leise([leer() ? (GGFINGER.an() ? 'Karte antippen – schon steht der Garten.' : 'Karte anklicken – schon steht der Garten.') : '', Rg.wort()].filter(Boolean)); // prettier-ignore
+    else if (leer() && F.id !== 'heute' && F.id !== 'ecken' && (!kachel || eine))
       h += start(
-        F.id === 'gaerten' ? 'Karte anklicken – schon steht der Garten.' : 'Karte anklicken, dann in den Garten setzen.'
+        GGFINGER.an() ? 'Karte antippen, dann in den Garten tippen.' : 'Karte anklicken, dann in den Garten setzen.'
       );
     if (!G.length && !h) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
     let nr = 0;
@@ -899,8 +914,43 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }
+  // The list is said anew with every change, but its cards are only exchanged where they are others: the one somebody points at or is pressing stays the one it is while its
+  // neighbours get a picture or a price (before, a press that fell into such a moment was lost). Compared is what a card was made of, not what has become of it since.
+  const AUS = new WeakMap(); // element → the text it was made of
+  function merkAus(n) {
+    AUS.set(n, n.outerHTML);
+    if (n.matches('.gg-grid')) [...n.children].forEach(merkAus);
+  }
+  function tausche(el, html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    lege(el, t.content);
+  }
+  function lege(alt, neu) {
+    const A = [...alt.children],
+      N = [...neu.children];
+    N.forEach((n, i) => {
+      const a = A[i];
+      if (a && AUS.get(a) === n.outerHTML) return;
+      if (a && a.matches('.gg-grid') && n.matches('.gg-grid') && AUS.has(a)) {
+        a.hidden = n.hidden;
+        AUS.set(a, n.outerHTML);
+        return lege(a, n);
+      }
+      merkAus(n);
+      if (a) a.replaceWith(n);
+      else alt.append(n);
+    });
+    for (const a of A.slice(N.length)) a.remove();
+  }
+  let druck = 0;
   function render(el, fill) {
     if (!B.el) return;
+    // (a card is not taken away while it is being pressed – a press takes a tenth of a second)
+    const jetzt = performance.now();
+    if (el.querySelector('.gg-liste .gg-card:active') && jetzt - (druck = druck || jetzt) < 600)
+      return void setTimeout(GG.neu, 120);
+    druck = 0;
     el.classList.toggle('zu', istZu());
     const F = fach(),
       q = B.q.trim();
@@ -922,7 +972,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     // the tiles fill the shelf without scrolling: two beside each other as long as they stay large enough, else three
     const sp = K.n > 8 ? 3 : 2;
     l.style.setProperty('--sp', sp);
-    fill(l, 'bib-l', K.html);
+    fill(l, 'bib-l', K.html, tausche);
     // (the rows above the tiles as high as they are, the tiles share what is left: none has to be scrolled to)
     const oben = K.art === 'kacheln' ? [...l.children].filter(c => c.tagName !== 'H5' && !c.hidden).length : 0;
     l.style.gridTemplateRows =
@@ -1120,6 +1170,18 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       console.error('GG.bibliothek', er);
     }
     GG.neu();
+    if (RUHIG && fach().id === 'ecken') requestAnimationFrame(() => requestAnimationFrame(inSicht));
+  }
+  // (planer: „Fertige Ecken“ tell above their cards what one has chosen, and pushed the chosen card out of the picture: it stays in sight below)
+  function inSicht() {
+    const l = B.el && B.el.querySelector('.gg-liste'),
+      k = l && l.querySelector('.gg-card.on');
+    if (!k) return;
+    const [a, q] = [l, k].map(e => e.getBoundingClientRect()),
+      kopf = l.querySelector('.gg-kopf'),
+      oben = Math.max(a.top, kopf ? kopf.getBoundingClientRect().bottom : 0) + 8;
+    if (q.bottom > a.bottom - 8) l.scrollTop += Math.min(q.bottom - a.bottom + 8, q.top - oben);
+    else if (q.top < oben) l.scrollTop -= oben - q.top;
   }
   // the search emptied, the list at its top
   function leere() {
@@ -1174,6 +1236,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       B.trotz = false;
       GG.neu();
     },
+  });
+  // on a phone the library covers the garden: a whole one has been laid, so it makes room for the look at it
+  KERN.on('ggideen:gezeigt', () => {
+    if (!GGFINGER.an() || !schmal() || istZu()) return;
+    B.zuIn[welt()] = true;
+    B.trotz = false;
+    GG.neu();
   });
   // v26-menue: the keys in an open strip of variants – before what the arrow keys do to a chosen thing
   for (const [k, d] of [

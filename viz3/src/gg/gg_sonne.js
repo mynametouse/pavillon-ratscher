@@ -214,8 +214,8 @@ export const GGSONNE = (() => {
     if (SITEPLAN.drawOverlay && plan) safe(() => SITEPLAN.drawOverlay());
     markDirty();
   }
-  // the plan's overlay calls its hooks at every redraw with the projection (site point → stage pixels): the top view looks straight
-  // down, so three corners of the picture give its place, size and turn; the place clicked is a ring with its hours
+  // the plan's overlay calls its hooks at every redraw with the projection (site point → stage pixels): it says where the picture lies;
+  // the place clicked is a ring with its hours
   function draw(pr) {
     const K = U.K,
       c = U.cv;
@@ -223,23 +223,11 @@ export const GGSONNE = (() => {
       if (c) c.style.display = 'none';
       return '';
     }
-    const x1 = K.x0 + K.nx * K.st,
-      y1 = K.y0 + K.ny * K.st,
-      a = pr(K.x0, y1, HOCH),
-      b = pr(x1, y1, HOCH),
-      d = pr(K.x0, K.y0, HOCH),
-      m = [
-        (b[0] - a[0]) / c.width,
-        (b[1] - a[1]) / c.width,
-        (d[0] - a[0]) / c.height,
-        (d[1] - a[1]) / c.height,
-        a[0],
-        a[1],
-      ];
-    if (!m.every(Number.isFinite)) return '';
+    const t = pr.auflage([K.x0, K.y0, K.x0 + K.nx * K.st, K.y0 + K.ny * K.st], c.width, c.height, HOCH);
+    if (!t) return '';
     U.pr = pr;
     c.style.display = 'block';
-    c.style.transform = 'matrix(' + m.map(v => v.toFixed(4)).join(',') + ')';
+    c.style.transform = t;
     const p = U.pkt;
     if (!p) return '';
     const q = pr(p.x, p.y, HOCH);
@@ -383,7 +371,7 @@ export const GGSONNE = (() => {
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())
-      h += chip('monat', k, k === m, MON[k - 1], k === g ? 'der Monat im Spiel' : '21. ' + MON[k - 1]);
+      h += chip('monat', k, k === m, MON[k - 1], k === g ? 'der Monat auf der Uhr' : '21. ' + MON[k - 1]);
     h += '</div><div class="gg-sonne-reihe" role="group" aria-label="Jahre">';
     for (const j of JAHRE)
       h += chip(

@@ -385,6 +385,10 @@ export const GBLISTE = (() => {
       holzEur: eur(holzEur),
     };
   }
+  // „…, 640 € mit eigenem Holz“ is said where that is less, and where there is timber of one's own at all: SITE.eigenHolz === false is a garden without (every
+  // garden of the planner, grund/grund_ort.js) – there the list is what one buys. S: summe(), a draft's or a year's sums
+  const eigenes = S =>
+    S.eigen < S.alles && !(typeof window !== 'undefined' && window.SITE && window.SITE.eigenHolz === false);
   // the text of the timber and material list of all buildings (copy, download, print)
   function text(items, o = {}) {
     const L = ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''];
@@ -422,12 +426,14 @@ export const GBLISTE = (() => {
       L.push(
         `  Holz gesamt: ${de(S.kant, 2)} m³ Kantholz + ${de(S.bretter, 2)} m³ Bretter = ${de(S.m3, 2)} m³ Schnittholz`
       );
-      L.push(
-        `  Aus eigenem Holz: rund ${de(S.rund)} Festmeter Rundholz (Faustwert: 55 % Ausbeute an der Blockbandsäge)`
-      );
-      L.push(
-        `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (${f.klein ? 'Zubehör, Schrauben' : 'Dach, Glas, Türen, Fundament, Schrauben'})`
-      );
+      if (eigenes(S)) {
+        L.push(
+          `  Aus eigenem Holz: rund ${de(S.rund)} Festmeter Rundholz (Faustwert: 55 % Ausbeute an der Blockbandsäge)`
+        );
+        L.push(
+          `  Kosten grob: alles gekauft etwa ${S.alles} €; mit eigenem Holz etwa ${S.eigen} € (${f.klein ? 'Zubehör, Schrauben' : 'Dach, Glas, Türen, Fundament, Schrauben'})`
+        );
+      } else L.push(`  Kosten grob: etwa ${S.alles} €`);
       L.push('');
       tot.m3 += S.m3;
       tot.rund += S.rund;
@@ -436,7 +442,9 @@ export const GBLISTE = (() => {
     }
     if (items.length > 1) {
       L.push(
-        `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz (rund ${de(tot.rund)} Festmeter Rundholz); etwa ${tot.alles} € gekauft, etwa ${tot.eigen} € mit eigenem Holz.`
+        eigenes(tot)
+          ? `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz (rund ${de(tot.rund)} Festmeter Rundholz); etwa ${tot.alles} € gekauft, etwa ${tot.eigen} € mit eigenem Holz.`
+          : `Zusammen: ${de(tot.m3, 2)} m³ Schnittholz, etwa ${tot.alles} €.`
       );
       L.push('');
     }
@@ -445,5 +453,5 @@ export const GBLISTE = (() => {
     );
     return L.join('\n');
   }
-  return { rows, summe, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
+  return { rows, summe, eigenes, text, PREIS, de, preis }; // echt-bauen heft: preis – the booklet's shopping list names the price of every row
 })();

@@ -5,6 +5,10 @@
 //   G.art('klick' | 'zeichnen')    G.stand() → { P: [[x, y] …] metres around o, zu, S: [parcel …], hand, o: { lat, lon } | null, flaeche, umfang, kreuzt, wahl }
 //   G.hoer(fn) → weg()    the state changed    G.zurueck() .vor() .leere() .loesche() (the chosen point) .schliesse()    G.setze(stand)    G.kasten() → [w, s, o, n] | null
 //   G.nimm(lon, lat) as if clicked there    G.nimmWeg(i) parcel i of S goes
+//   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer      G.holeUm(lon, lat) asks for the parcels there already
+//   GRENZE.herkunft(stand) → 'amtlich' as the land register has it · 'abgelesen' off the official picture · 'geaendert' official, then moved by hand · 'gezeichnet' by hand
+//   GRENZE.abweichung(stand) → by how many m² the area entered officially is larger than the one of the map, 0 when they agree or nobody knows
+//   GRENZE.worte(stand) → { art, titel, saetze: [sentence …], achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
 //   G.an(true | false | 'zeigen')      'zeigen': the border alone, nothing can be moved
 //   G.sag = fn(text)      a short word for the person, when a click could not do what was meant
 //   G.paket({ id, name, bundesland, quellen }) → a packet of GRUND, its origin in the middle of the border
@@ -13,8 +17,10 @@ import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FLUR } from './flurstuecke.js';
+import { HERKUNFT } from './herkunft.js';
 import { LAND } from './laender.js';
 import { UMRISS } from './umriss.js';
+import { VORWAHL } from './vorwahl.js';
 export const GRENZE = (() => {
   const GELB = '#ffd24a',
     DUNKEL = '#1f2a1b',
@@ -122,6 +128,9 @@ export const GRENZE = (() => {
       if (w.zoom < AB_FLUR) return;
       sammler.zeige(karte.kasten(), LAND.bei(w.lon, w.lat, 0.8).slice(0, 2));
     }
+    // a piece of a parcel as the state keeps it: its number and its place, nothing about people or houses
+    const marke = (f, t) => f.id + '#' + f.teile.indexOf(t),
+      eintrag = (f, t, ring) => ({ k: marke(f, t), id: f.id, nummer: f.nummer, gemarkung: f.gemarkung, flaeche: f.teile.length > 1 || t.innen.length ? null : f.flaeche, land: f.land, ring, ...(f.gelesen ? { gelesen: true } : {}), ...(f.recht ? { recht: true } : {}) }); // prettier-ignore
     function nimm(b) {
       let s = S();
       const { f, t } = b;
@@ -131,15 +140,22 @@ export const GRENZE = (() => {
       }
       const o = s.o || ursprung(t.aussen[0]),
         ring = t.aussen.map(p => inMeter(p, o)),
-        k = f.id + '#' + f.teile.indexOf(t),
-        da = s.S.findIndex(q => q.k === k);
+        da = s.S.findIndex(q => q.k === marke(f, t));
       if (da >= 0) return nimmWeg(da); // (clicked again)
-      const neu = { k, id: f.id, nummer: f.nummer, gemarkung: f.gemarkung, flaeche: f.teile.length > 1 ? null : f.flaeche, land: f.land, ring, ...(f.gelesen ? { gelesen: true } : {}) }; // prettier-ignore
+      const neu = eintrag(f, t, ring);
       if (!s.P.length || !s.zu) return setz({ o, P: UMRISS.glatt(ring), zu: true, S: [neu], hand: false });
       const v = vereinige(s.hand ? [s.P, ring] : [...s.S.map(q => q.ring), ring], [...s.S, neu]);
       if (!v) return G.sag(T('Dieses Flurstück lässt sich nicht anfügen. Zieh die Punkte der Grenze dorthin, wo sie hinsollen.')); // prettier-ignore
       if (v.teile.some(Boolean)) return G.sag(T('Dieses Flurstück grenzt nicht an deines. Nimm zuerst das dazwischen dazu.')); // prettier-ignore
       setz({ o, P: v.ring, zu: true, S: [...s.S, neu], hand: s.hand, loecher: v.loecher.length });
+    }
+    // the parcels of an address, all in one step
+    function nimmAlle({ stuecke, wie, nummern }, { strasse, nr }) {
+      const o = ursprung(stuecke[0].t.aussen[0]),
+        L = stuecke.map(({ f, t }) => eintrag(f, t, t.aussen.map(p => inMeter(p, o)))), // prettier-ignore
+        v = L.length > 1 && vereinige(L.map(q => q.ring), L), // prettier-ignore
+        adresse = { name: strasse ? `${strasse} ${nr}` : T('Hausnummer {nr}', { nr }), wie, nummern };
+      setz({ o, P: v ? v.ring : UMRISS.glatt(L[0].ring), zu: true, S: L, hand: false, loecher: v ? v.loecher.length : 0, adresse }); // prettier-ignore
     }
     // (what was read off a picture fits together less exactly)
     const vereinige = (ringe, teile) => UMRISS.vereinige(ringe, Math.max(...teile.map(q => FLUR.toleranz(q.land))));
@@ -164,7 +180,20 @@ export const GRENZE = (() => {
         dy = Math.max(Math.min(...y) - a[3], a[1] - Math.max(...y), 0) * fy;
       return Math.hypot(dx, dy) > 300;
     }
-    let wartetAuf = null;
+    let wartetAuf = null; // { da: () → it has come and is taken, nichts: () → what to say when nothing comes, bis }
+    const pruefe = () => {
+      const w = wartetAuf;
+      if (!w || w.da()) return;
+      if (sammler.laedt() && Date.now() < w.bis) return;
+      wartetAuf = null;
+      w.nichts();
+    };
+    const ausfall = laender => {
+      const l = laender.find(q => (sammler.stand(q) || {}).schlecht); // (the service is out: that says nothing about parcels)
+      if (l) G.sag(T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] })); // prettier-ignore
+      return !!l;
+    };
+    const nurBild = laender => !!(FLUR.LAND[laender[0]] || {}).bild;
     function klickFlur(ll, zoom) {
       const b = sammler && sammler.bei(ll[0], ll[1]);
       wartetAuf = null;
@@ -172,35 +201,52 @@ export const GRENZE = (() => {
       if (!sammler) return;
       const laender = LAND.bei(ll[0], ll[1], 0.8).slice(0, 2);
       if (!laender.length) return G.sag(T('Flurstücke gibt es hier nur für Deutschland. Zeichne die Grenze selbst.'));
-      const nichts = () => {
-        const l = laender.find(q => (sammler.stand(q) || {}).schlecht); // (the service is out: that says nothing about parcels)
-        if (l) return G.sag(T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] })); // prettier-ignore
-        G.sag((FLUR.LAND[laender[0]] || {}).bild ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
+      const da = () => {
+        const b = sammler.bei(...ll);
+        if (b) nimm(b, (wartetAuf = null));
+        return !!b;
       };
+      const nichts = () => ausfall(laender) || G.sag(nurBild(laender) ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
       // not there yet: ask for it, and take it as soon as it comes
-      wartetAuf = { ll, nichts, bis: Date.now() + 25000 };
+      wartetAuf = { da, nichts, bis: Date.now() + 25000 };
       sammler.hole(ll, laender);
-      if (!sammler.laedt()) {
-        wartetAuf = null;
-        nichts();
-      } else if (zoom < AB_FLUR) sagAllen();
+      if (!sammler.laedt()) pruefe();
+      else if (zoom < AB_FLUR) sagAllen();
     }
-    const abFlur = sammler
-      ? sammler.hoer(() => {
-          if (wartetAuf) {
-            const b = sammler.bei(...wartetAuf.ll);
-            if (b) {
-              wartetAuf = null;
-              nimm(b);
-            } else if (!sammler.laedt() || Date.now() > wartetAuf.bis) {
-              const { nichts } = wartetAuf;
-              wartetAuf = null;
-              nichts();
-            }
-          }
-          sagAllen();
-        })
-      : () => {};
+    // the parcels 100 m around a place, wherever the map is on its way to
+    function holeUm(lon, lat, laender = LAND.bei(lon, lat, 0.8).slice(0, 2)) {
+      if (!sammler || !laender.length) return;
+      const r = 100 / 111200,
+        q = r / Math.cos((lat * Math.PI) / 180);
+      if (laender.some(l => (FLUR.LAND[l] || {}).bild)) sammler.hole([lon, lat], laender);
+      sammler.zeige([lon - q, lat - r, lon + q, lat + r], laender);
+    }
+    function nimmAdresse(a) {
+      wartetAuf = null;
+      if (!a) return;
+      const ll = [a.lon, a.lat],
+        laender = LAND.bei(...ll, 0.8).slice(0, 2),
+        vorher = S();
+      if (!sammler || !laender.length) return;
+      let geduld = 0;
+      const da = () => {
+        if (S() !== vorher || art !== 'klick') return !(wartetAuf = null); // (the person has begun by now)
+        const W = VORWAHL.waehle(sammler.flaechen.values(), a);
+        if (!W.stuecke.length) return false;
+        // (its other parcels may still be on their way: a moment for them)
+        geduld = geduld || Date.now() + 4000;
+        if (sammler.laedt() && Date.now() < geduld) return !!setTimeout(pruefe, 4100);
+        wartetAuf = null;
+        nimmAlle(W, a);
+        return true;
+      };
+      const nichts = () => ausfall(laender) || G.sag(nurBild(laender) ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Zu dieser Adresse finde ich kein Flurstück. Klick auf dein Grundstück.')); // prettier-ignore
+      wartetAuf = { da, nichts, bis: Date.now() + 25000 };
+      holeUm(...ll, laender);
+      if (sammler.laedt()) sagAllen();
+      else pruefe();
+    }
+    const abFlur = sammler ? sammler.hoer(() => (pruefe(), sagAllen())) : () => {};
 
     // ---------------- drawing: points ----------------
     function setzPunkt(p, e) {
@@ -590,6 +636,7 @@ export const GRENZE = (() => {
       const s = S();
       return {
         ...s,
+        adresse: (!s.hand && s.adresse) || null, // (changed by hand: the address no longer stands for it)
         art,
         wahl,
         flaeche: s.zu ? GBFORM.inhalt(s.P) : 0,
@@ -618,8 +665,7 @@ export const GRENZE = (() => {
         ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
-      p.quellen = [...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean).concat(quellen);
-      if (!p.quellen.length) p.quellen.push({ was: 'Grenze', von: T('von Hand gezeichnet'), lizenz: '', stand: new Date().toISOString().slice(0, 10), link: '' }); // prettier-ignore
+      p.quellen = HERKUNFT.eintraege([...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean), s.hand).concat(quellen); // prettier-ignore
       return GRUND.lies(p);
     }
 
@@ -658,6 +704,8 @@ export const GRENZE = (() => {
       loesche,
       nimmWeg,
       nimm: (lon, lat) => klickFlur([lon, lat], karte.ort().zoom),
+      nimmAdresse,
+      holeUm: (lon, lat) => holeUm(lon, lat),
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);
@@ -691,5 +739,38 @@ export const GRENZE = (() => {
     flurZeigen();
     return G;
   }
-  return { baue, AB_FLUR };
+  const herkunft = ({ S, hand }) => (!S.length ? 'gezeichnet' : hand ? 'geaendert' : S.some(q => q.gelesen) ? 'abgelesen' : 'amtlich'); // prettier-ignore
+  function abweichung({ S, zu, hand, flaeche, loecher }) {
+    if (!S.length || !zu || hand || loecher || !S.every(q => q.flaeche)) return 0;
+    const d = S.reduce((a, q) => a + q.flaeche, 0) - flaeche;
+    return Math.abs(d) > Math.max(10, flaeche * 0.02) ? Math.round(d) : 0;
+  }
+  function worte(g) {
+    if (!g.zu || g.kreuzt) return null;
+    const art = herkunft(g),
+      gelesen = g.S.some(q => q.gelesen),
+      geraten = !!g.adresse && g.adresse.wie === 'geraten',
+      abgelesen = T('Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.'),
+      titel = geraten
+        ? T('Nur eine Vermutung.')
+        : { amtlich: T('Amtliche Grenze.'), geaendert: gelesen ? T('Vom amtlichen Kartenbild abgelesen und von dir geändert.') : T('Amtliche Grenze, von dir geändert.'), abgelesen, gezeichnet: T('Von dir gezeichnet.') }[art], // prettier-ignore
+      d = abweichung(g),
+      recht = g.S.some(q => q.recht),
+      soll = !g.hand && !geraten && g.S.length && g.S.every(q => q.flaeche),
+      w = { f: g.S.reduce((a, q) => a + q.flaeche, 0), d: Math.abs(d) };
+    return {
+      art,
+      titel,
+      saetze: [
+        VORWAHL.satz(g.adresse, g.S.length),
+        geraten && (gelesen ? T('Die Grenze ist vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.') : T('Die Grenze selbst ist amtlich.')), // prettier-ignore
+        d > 0 && T('Eingetragen sind {f} m², {d} m² mehr als auf der Karte.', w),
+        d < 0 && T('Eingetragen sind {f} m², {d} m² weniger als auf der Karte.', w),
+        d ? T('Sie ist hier ungenau, miss im Zweifel nach.') : soll && T('Eingetragen sind {f} m².', w),
+        recht && T('Hier wird der Boden gerade neu geordnet (Umlegung oder Flurbereinigung). Die gültige Grenze kann eine andere sein.'), // prettier-ignore
+      ].filter(Boolean),
+      achtung: !!d || recht || geraten,
+    };
+  }
+  return { baue, herkunft, abweichung, worte, AB_FLUR };
 })();

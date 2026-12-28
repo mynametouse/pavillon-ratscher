@@ -25,7 +25,15 @@ Was `oeffne` außer `site` nimmt, ist freiwillig:
 
 `ENTDINGE.idee(D, { kat, szenen, nord })` gibt `{ name, text, worte, items, pflanzen, eben, ecken }`. Mit `szenen: GBSZENEN` stehen die fertigen Ecken als Dinge und Pflanzen darin, gedreht, wie jede es mag, und mit allem, was sie ausmacht; ohne das Feld sagt nur `ecken`, wohin sie gehören. Am Hang kommen die Ergebnisse von `ENTWHANG.ebenen(idee.items, site, GBIDEEN.bau)` (`grund/entwuerfe/`) vor die `items`.
 
-`site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `site0`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
+`site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `ort`, für Falkos Garten über `gg/gg_ort.js`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
+Was die Karten vom Grundstück wissen, steht daneben, wenn es bekannt ist (`docs/planer/karte.md`):
+
+| Feld | Was der Motor daraus macht |
+|---|---|
+| `nass { flaechen: [{ ab, umriss, loecher }] }` | wo bei Starkregen Wasser steht, `ab` Meter hoch. Ab 0,3 m kommt kein Raum dorthin (`L.steht`), nur der Teich; Gehölze vertragen dort nasse Füße. Flacher zählt es nur als schlechterer Platz. Steht der halbe Garten im Wasser, weicht nichts mehr aus, der Befund sagt es. Was jemand im Plan zeigt (`info.nass`), zählt dazu |
+| `schutz { gebiete: [{ art, name, anteil }] }` | `usg` (Überschwemmungsgebiet) steht als Satz in den Befunden; die übrigen kennt der Berater |
+| `feld: true` | nebenan liegt Acker, Wiese oder Weide: Hecken halten in manchen Ländern den doppelten Abstand |
+| `ort.boden` | Bodenart, für die Pflanzenwahl |
 
 Ohne Fenster:
 
@@ -55,7 +63,8 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
-| `entwurf_konzept.js` | ENTKONZEPT | die sieben Ideen und wie gut jede passt |
+| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** fünfzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
+| `entwurf_konzept.js` | ENTKONZEPT | die sieben Arten, wie die Linien eines Gartens laufen, und wie gut jede zum Grundstück passt |
 | `entwurf_pflanzung.js` | ENTPFLANZ | Hecken, Bäume, Sträucher, Beete, Möbel, Bauten |
 | `entwurf_guete.js` | ENTGUETE | zwölf Punkte, Mängel, Pflegestunden |
 | `entwurf_fragen.js` | ENTFRAGEN | Fragen, Zeichen im Plan, daraus das Programm `W` |
@@ -83,7 +92,8 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 
 ## Etwas ergänzen
 
-- **Eine Idee:** Eintrag in `ENTKONZEPT.KONZEPTE`. Sprache, offene Mitte, Reihenfolge der Räume, Belag, Pflanzung, `eignung(L)` mit einem Satz, der vom Grundstück handelt.
+- **Eine Vorlage** (ein Thema): Eintrag in `ENTVORLAGEN.LISTE`, und nur dort: Falko will eine einzige Liste ohne Doppeltes. Worum es geht, welche Linien ihr stehen, ihre Ecken (die erste bekommt den besten Platz), Mitte, Belag, Pflanzung, Programm, Licht. Texte in `viz3/extra/entwurf/englisch.json`. Danach `hinweise` null und ein Foto (`docs/features/entwurf.md`).
+- **Eine Art, Linien zu führen:** Eintrag in `ENTKONZEPT.KONZEPTE`. Sprache, offene Mitte, Reihenfolge der Räume, Belag, Pflanzung, `eignung(L)` mit einem Satz, der vom Grundstück handelt.
 - **Einen Raum:** Funktion in `SETZE` (`entwurf_plan.js`) mit Größe, Verboten und `wert(q)`: Was macht einen Platz dafür gut? Dazu `grund`. Dann in `raeume` der Ideen, in `ENTPFLANZ.richte` einrichten, in `ENTDINGE` übersetzen, in `ENTGUETE` prüfen.
 - **Einen Satz:** ganz und mit `T(...)`, Zahlen als Stellen.
 - **Eine Frage:** Eintrag in `ENTFRAGEN.FRAGEN`, `wirkt(W, L)` ändert das Programm. Test: Der Plan sieht danach anders aus.
@@ -92,7 +102,6 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 
 ## Was noch fehlt
 
-- Stufen, wo ein Weg auf eine höhere oder tiefere Ebene trifft, und die Lücke in der Mauer dazu. Das Ding `schwellenstufen` gibt es (0,16 m je Stufe, 2 bis 6 Stufen).
 - Geländer, wo eine Terrasse mehr als einen Meter über dem Boden davor liegt.
 - Sträucher von heute (`site.busch`): Hecken kennt der Motor über `things`, einzelne Sträucher noch nicht. Ein Beet darüber nimmt sie weg.
 - Pflanzen anderer Klimazonen: `BAEUME` und `STRAUCH` sind für Mitteleuropa. `darf` lässt weg, was nicht passt, bringt aber nichts Neues; dafür braucht es Listen je Zone aus der Pflanzendatenbank.

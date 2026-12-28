@@ -4,6 +4,8 @@
 //   const G = BAUGITTER.neu(paket, hoehe)      one per function hoehe, kept
 //     G.X, G.Y (the lines), G.Z[j * nx + i], G.ac(i, j): the cell is cut from its lower left to its upper right corner
 //     G.hoch(x, y): height of the triangles there     G.normale(x, y): smooth normal     G.auf(Q, f): f(polygon, z(x, y)) for every triangle the convex outline Q touches
+//   BAUGITTER.fremd({ weite, schritt, n, hoehe }, teile) → G: a square net somebody else draws (grund/welt/gelaende_rein.js: every cell cut from its lower left to its upper right
+//     corner), for BAUBODEN.netz(d, { gitter: G }). teile(i, j): into how many parts a cell is cut there, each way (1; more where the ground was shaped)
 //   BAUGITTER.schnitt(P, f): the part of a convex outline where f(p) ≥ 0 (f linear)     .ohne(P, Q): a convex outline without another one → convex outlines
 export const BAUGITTER = (() => {
   const GENAU = 0.025, // no further than this may the triangles lie beside the measured ground (m) …
@@ -202,6 +204,66 @@ export const BAUGITTER = (() => {
     return G;
   }
 
+  function fremd({ weite, schritt: s, n, hoehe }, teile = () => 1) {
+    const o = -weite / 2,
+      feld = v => max(0, min(n - 1, Math.floor((v - o) / s)));
+    // the plane over one half (0 the lower, 1 the upper one) of the square of the side q whose lower left corner is x0, y0
+    const ebene = (x0, y0, q, halb) => {
+      const a = hoehe(x0, y0),
+        c = hoehe(x0 + q, y0 + q),
+        e = halb ? hoehe(x0, y0 + q) : hoehe(x0 + q, y0),
+        px = (halb ? c - e : e - a) / q,
+        py = (halb ? e - a : c - e) / q;
+      return (x, y) => a + (x - x0) * px + (y - y0) * py;
+    };
+    return {
+      schritt: s,
+      hoch: hoehe,
+      normale(x, y) {
+        const e = 0.4 * s,
+          a = (hoehe(x - e, y) - hoehe(x + e, y)) / (2 * e),
+          b = (hoehe(x, y - e) - hoehe(x, y + e)) / (2 * e),
+          l = hypot(a, b, 1);
+        return [a / l, b / l, 1 / l];
+      },
+      auf(Q, f) {
+        // the part of an outline in a box of cells of the side q from x0, y0 on: column by column, square by square, half by half
+        const fuell = (P, x0, y0, q, i0, i1, j0, j1, was) => {
+          for (let i = i0; i <= i1; i++) {
+            const S = schnitt(
+              schnitt(P, p => p[0] - x0 - i * q),
+              p => x0 + (i + 1) * q - p[0]
+            );
+            if (S.length < 3) continue;
+            for (let j = j0; j <= j1; j++) {
+              const C = schnitt(
+                schnitt(S, p => p[1] - y0 - j * q),
+                p => y0 + (j + 1) * q - p[1]
+              );
+              if (C.length > 2 && flaeche(C) > 1e-6) was(C, i, j);
+            }
+          }
+        };
+        const X = Q.map(p => p[0]),
+          Y = Q.map(p => p[1]);
+        fuell(Q, o, o, s, feld(min(...X)), feld(max(...X)), feld(min(...Y)), feld(max(...Y)), (C, i, j) => {
+          const k = teile(i, j),
+            q = s / k,
+            x0 = o + i * s,
+            y0 = o + j * s;
+          fuell(C, x0, y0, q, 0, k - 1, 0, k - 1, (D, u, v) => {
+            const a = x0 + u * q,
+              b = y0 + v * q;
+            for (const halb of [0, 1]) {
+              const E = schnitt(D, p => (halb ? -1 : 1) * (p[0] - a - (p[1] - b)));
+              if (E.length > 2 && flaeche(E) > 1e-6) f(E, ebene(a, b, q, halb), i, j);
+            }
+          });
+        });
+      },
+    };
+  }
+
   const flaeche = P => {
     let s = 0;
     for (let i = 0; i < P.length; i++) {
@@ -244,5 +306,5 @@ export const BAUGITTER = (() => {
     // nothing of Q in it: the piece as it was
     return rest.length > 2 && flaeche(rest) > 1e-7 ? R : [P];
   }
-  return { neu, schnitt, ohne, flaeche, linien };
+  return { neu, fremd, schnitt, ohne, flaeche, linien };
 })();

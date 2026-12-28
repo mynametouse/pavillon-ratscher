@@ -224,8 +224,8 @@ function haeuserVon(p) {
       .filter(h => nah(h.foot)),
   ];
 }
-function wasserVon(p) {
-  const W = [...p.bestand.filter(d => d.typ === 'wasser'), ...((p.umgebung && p.umgebung.wasser) || [])];
+const wasser = p => [...p.bestand.filter(d => d.typ === 'wasser'), ...((p.umgebung && p.umgebung.wasser) || [])];
+function wasserVon(p, W = wasser(p)) {
   return (x, y) =>
     W.reduce(
       (m, d) =>
@@ -239,6 +239,16 @@ function wasserVon(p) {
         ),
       WEIT
     );
+}
+// does a brook, a ditch or a river run through the garden or along it? (a pond or a pool is none)
+function amBach(p) {
+  const d = wasserVon(p, wasser(p).filter(w => w.linie || /^(bach|graben|fluss|kanal)$/.test(w.art || ''))); // prettier-ignore
+  return p.grenze.some((a, i) => {
+    const b = p.grenze[(i + 1) % p.grenze.length],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+    for (let k = 0; k < n; k++) if (d(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n) < 8) return true;
+    return false;
+  });
 }
 export function ortVon(p) {
   const trees = [],
@@ -260,12 +270,21 @@ export function ortVon(p) {
     haeuser: haeuserVon(p),
     wege: p.bestand.filter(d => d.typ === 'weg' && d.linie).map(d => d.linie.map(q => [q[0], q[1]])),
     wasser: wasserVon(p),
+    amBach: amBach(p), // what belongs to a brook is only offered where one runs: gg/gg_szenen.js
     start: startVon(p),
     mitte,
     umkreis: Math.min(
       112,
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
+    nurGarten: true, // no game around it: gg/gg_tageslicht.js
+    kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
+    bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
+    eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
+    tempo: true, // the first picture waits only for what it shows (grund/tempo/an.js)
+    lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
+    pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands
     neigh: [],
     garage: null,
     path: [

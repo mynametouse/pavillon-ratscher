@@ -22,7 +22,8 @@ export const FORMENMIT = (() => {
       for (const [x, y] of L) k = [Math.min(k[0], x), Math.max(k[1], x), Math.min(k[2], y), Math.max(k[3], y)];
       return K.some(b => k[0] < b[1] + NAH && k[1] > b[0] - NAH && k[2] < b[3] + NAH && k[3] > b[2] - NAH);
     };
-  // what stops a walker along a line: each piece reaches from the lower of its two ends to its height over the higher one (grund/welt/haus_rein.js mauer)
+  // what stops a walker along a line: each piece reaches from the lower of its two ends to its height over the higher one (grund/welt/haus_rein.js mauer);
+  // where somebody digs before a wall its crown stays where it was (grund/bau/bau_linie.js mauer)
   function halt(K, vor) {
     for (const c of COL) {
       const d = c[9];
@@ -30,9 +31,11 @@ export const FORMENMIT = (() => {
       const E = [c[0], c[1]].map(u => [d.cx + d.c * u, d.cy + d.s * u]);
       if (!E.some(q => drin(K, q[0], q[1]))) continue;
       const z0 = E.map(q => vor(q[0], q[1])),
-        z1 = E.map(q => FORMEN.hoehe(q[0], q[1]));
+        z1 = E.map(q => FORMEN.hoehe(q[0], q[1])),
+        g = E.map(q => (c[6] === 'mauer' ? FORMEN.grund(q[0], q[1]) : -1e9)),
+        oben = Z => Math.max(...Z.map((z, i) => Math.max(z, g[i])));
       c[4] += Math.min(...z1) - Math.min(...z0);
-      c[5] += Math.max(...z1) - Math.max(...z0);
+      c[5] += oben(z1) - oben(z0);
     }
   }
   // the plinth of a house where the ground beside it lies lower than the land it was built on

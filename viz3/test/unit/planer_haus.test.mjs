@@ -31,10 +31,35 @@ test('a wall reaches from the ground to its height and says what it is', () => {
   const [c] = HAUSREIN.waende(L, 1.2, 4.6);
   assert.deepEqual([c[4], c[5], c[6], c[7], c[8]], [1.2, 4.6, 'haus', null, null]);
 });
-test('a wall along a line is as thick as it is wide and has an end', () => {
+test('a wall along a line is as thick as it is wide, has an end and comes in pieces of at most three metres, so that it follows a slope', () => {
   const W = HAUSREIN.mauer([[0, 0], [5, 0], [5, 5]], 0.5, q => q[0] * 0.1, 0.9); // prettier-ignore
-  assert.equal(W.length, 2);
+  assert.equal(W.length, 4);
   assert.ok(drin(W[0], 2, 0.24) && !drin(W[0], 2, 0.3) && !drin(W[0], -0.4, 0));
-  assert.ok(Math.abs(W[0][5] - (0.5 + 0.9)) < 1e-9, 'its top lies the height above the higher end');
+  for (const x of [0, 2.4, 2.6, 5])
+    assert.ok(
+      W.some(c => drin(c, x, 0)),
+      'no gap at ' + x
+    );
+  assert.ok(Math.abs(W[0][5] - (0.25 + 0.9)) < 1e-9, 'its top lies the height above the higher end of the piece');
+  assert.ok(Math.abs(W[1][5] - (0.5 + 0.9)) < 1e-9, 'and the next piece stands higher');
   assert.ok(W[0][4] <= 0, 'its foot below the lower end');
+  assert.equal(HAUSREIN.mauer([[0, 0], [3, 0]], 0.5, () => 0, 1).length, 1); // prettier-ignore
+});
+test('built again, a line gives its places in the list back: nothing invisible stays, and the list does not grow while a way is dragged about', () => {
+  const COL = [[0, 1, 0, 1, 0, 1, 'haus']],
+    wand = (...L) => L.flatMap(P => HAUSREIN.mauer(P, 0.4, () => 0, 1)),
+    an = c => c[5] > c[4];
+  const eins = HAUSREIN.tausche(COL, null, wand([[0, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.filter(an).length, 1 + 4);
+  const zwei = HAUSREIN.tausche(COL, eins, wand([[0, 0], [4, 0]], [[6, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.filter(an).length, 1 + 2 + 2);
+  // the opening is free: no piece holds its middle
+  assert.ok(!COL.filter(c => c[9] && an(c)).some(c => Math.abs(c[9].cx - 5) < (c[1] - c[0]) / 2));
+  const n = COL.length;
+  let da = zwei;
+  for (let i = 0; i < 20; i++) da = HAUSREIN.tausche(COL, da, i % 2 ? wand([[0, 0], [10, 0]]) : wand([[0, 0], [3, 0]], [[5, 0], [10, 0]])); // prettier-ignore
+  assert.equal(COL.length, n);
+  assert.equal(COL.filter(an).length, 1 + 4);
+  HAUSREIN.tausche(COL, da, []);
+  assert.equal(COL.filter(an).length, 1);
 });

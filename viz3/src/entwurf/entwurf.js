@@ -2,7 +2,7 @@
 // Falko, 28.12.2026, 0:51: „… etwas allgemein Brauchbares, so dass der allgemeine Gartenplaner für alle möglichen Grundstücke individuelle Vorschläge fürs gesamte Grundstück liefern kann“.
 // Everything here is calculated, no AI and no network: read the plot → take a leading thought → share out the whole plot → plant and furnish → judge → keep the best of several drawings.
 //   ENTWURF.lies(site, info)                       L, what is there (ENTLAGE)
-//   ENTWURF.liste(L, antworten)                    the ideas for this plot, the best first: [{ K, wert, warum }]
+//   ENTWURF.liste(L, antworten)                    the templates for this plot (ENTVORLAGEN), the best first: [{ K, wert, warum }]
 //   ENTWURF.zeichne(L, K, antworten, o)            D, the finished design of one idea        o: { versuche: how many drawings to choose from (6), abstand, saat }
 //   ENTWURF.schritte(L, K, antworten, o)           the same as a generator with a pause after every drawing; its return value is D        o.saat: 0, 1, 2 … another version
 //   ENTWURF.alle(L, antworten, o)                  all the gardens as a generator: every idea drawn once, then the weaker ones better; yields { sagt: [sentence, values], D?, rest? } after
@@ -15,7 +15,7 @@
 //   D: { K, L, W, guete, flaechen, beete, wege, bauten, baeume, straeucher, hecken, moebel, text: { idee, warum: [..] } }
 import { ENTLAGE } from './entwurf_lage.js';
 import { ENTPLAN } from './entwurf_plan.js';
-import { ENTKONZEPT } from './entwurf_konzept.js';
+import { ENTVORLAGEN } from './entwurf_vorlagen.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
@@ -24,32 +24,43 @@ import { ENTWORTE } from './entwurf_worte.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
+  // what somebody wishes for moves a template up or down, but never makes a bad one good
+  const NEIGUNG = {
+    wer: { kinder: { familiengarten: 0.2 }, gaeste: { tafelgarten: 0.16, abendgarten: 0.05 }, zwei: { haengematte: 0.06, rosengarten: 0.06, abendgarten: 0.06 }, alt: { rosengarten: 0.05 } }, // prettier-ignore
+    wofuer: { gemuese: { selbstversorger: 0.18, bauerngarten: 0.1, waldgarten: 0.05 }, obst: { waldgarten: 0.12, selbstversorger: 0.1, bauerngarten: 0.05 }, spiel: { familiengarten: 0.18 }, wasser: { wassergarten: 0.18, naturgarten: 0.1, japanisch: 0.06 }, feuer: { abendgarten: 0.16, familiengarten: 0.08, skandinavisch: 0.08 }, natur: { naturgarten: 0.18, waldgarten: 0.1, wassergarten: 0.05 } }, // prettier-ignore
+    haus: { sauna: { skandinavisch: 0.18 }, gewaechs: { selbstversorger: 0.12 }, pavillon: { tafelgarten: 0.06, landhaus: 0.06 } }, // prettier-ignore
+    pflege: { wenig: { haengematte: 0.12, naturgarten: 0.08, waldgarten: 0.08, modern: 0.05, selbstversorger: -0.14, bauerngarten: -0.12, landhaus: -0.12, rosengarten: -0.08 }, viel: { landhaus: 0.08, bauerngarten: 0.08, selbstversorger: 0.06, rosengarten: 0.06 } }, // prettier-ignore
+  };
   function liste(L, antworten = {}) {
-    const A = ENTKONZEPT.fuer(L),
-      w = antworten.wofuer || [],
-      wer = antworten.wer || [];
-    // what somebody wishes for moves an idea up or down, but never makes a bad one good
+    const A = ENTVORLAGEN.fuer(L, antworten);
     for (const a of A) {
       let p = 0;
-      if (w.includes('gemuese') && a.K.id === 'ernte') p += 0.14;
-      if (w.includes('natur') && (a.K.id === 'fluss' || a.K.id === 'wild')) p += 0.12;
-      if (wer.includes('kinder') && a.K.id === 'achse') p -= 0.15;
-      if (antworten.pflege === 'wenig' && a.K.id === 'wild') p += 0.1;
-      if (antworten.pflege === 'wenig' && (a.K.id === 'achse' || a.K.id === 'ernte')) p -= 0.14;
+      for (const [f, N] of Object.entries(NEIGUNG))
+        for (const id of [].concat(antworten[f] || [])) p += (N[id] && N[id][a.K.id]) || 0;
+      if ([].concat(antworten.wer || []).includes('kinder') && a.K.form === 'achse') p -= 0.15;
       a.wert = Math.max(0, Math.min(1, a.wert + p));
     }
     return A.sort((a, b) => b.wert - a.wert);
   }
   // one idea drawn: a generator that stops after every drawing, so that a page can breathe in between; the last thing it says (return) is the design
   function* schritte(L, K, antworten = {}, o = {}) {
+    const L0 = L;
     const W = ENTFRAGEN.programm(L, K, antworten),
       V = o.variante ? [o.variante] : VARIANTEN,
       n = Math.max(1, Math.min(V.length, o.versuche || 6));
     if (W.neu) L = ENTLAGE.ohneWege(L);
-    W.ecken = (o.ecken || [])
-      .map(e => ENTECKEN.fuer(e.id, e.m, e.g))
+    // the corners the template brings, as many as the garden has room for – or those somebody has chosen
+    const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
+    W.ecken = eigen
+      .map(e => {
+        const E = ENTECKEN.fuer(e.id, e.m, e.g);
+        return E && { ...E, haupt: !!e.haupt };
+      })
       .filter(Boolean)
       .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
+    // (a garden too small for the corner the template is about has what that would bring, as small as it goes)
+    const kern = !o.ecken && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
+    if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
     const probiere = v => {
       let D;
@@ -91,12 +102,21 @@ export const ENTWURF = (() => {
         probiere(v);
         yield n;
       }
-    if (!best) return null;
+    if (!best) {
+      // (these lines have no room here: the others that suit the theme)
+      if (!o.variante && !o.festeForm)
+        for (const form of K.anders || []) {
+          const D = yield* schritte(L0, ENTVORLAGEN.mitForm(K, form), antworten, { ...o, festeForm: true });
+          if (D) return D;
+        }
+      return null;
+    }
     ENTPFLANZ.pflanze(best, o);
     ENTPFLANZ.richte(best);
     best.guete = ENTGUETE.miss(best);
     best.text = text(best);
-    best.wunsch = { antworten, o };
+    // (what found no room is no part of it: the window shows the corners that are there)
+    best.wunsch = { antworten, o: { ...o, ecken: eigen.filter(e => best.raum['ecke-' + e.id]) } };
     return best;
   }
   function* alle(L, antworten = {}, o = {}) {
@@ -124,7 +144,7 @@ export const ENTWURF = (() => {
       if (alt.guete.punkte > 92) continue;
       const sagt = ['Suche eine bessere Fassung von „{name}“ …', { name: ENTWORTE.T(alt.K.name) }],
         D = yield* male(
-          A.find(a => a.K === alt.K),
+          A.find(a => a.K.id === alt.K.id),
           6,
           sagt
         );
@@ -132,7 +152,9 @@ export const ENTWURF = (() => {
       S[i] = D;
       yield { sagt, D: S.slice(), rest };
     }
-    return auswahl(S);
+    // (what stays keeps its place – what suits the plot best came first, and somebody may be pointing at one already)
+    const gut = auswahl(S);
+    return S.filter(D => gut.includes(D));
   }
   function zeichne(L, K, antworten, o) {
     const g = schritte(L, K, antworten, o);
@@ -153,6 +175,12 @@ export const ENTWURF = (() => {
       D,
       (D.wunsch.o.ecken || []).filter(e => e.id !== id)
     );
+  // what of today a new way goes through, in whole sentences
+  const DURCH = {
+    mauer: 'Ein neuer Weg geht durch die Mauer von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
+    hecke: 'Ein neuer Weg geht durch die Hecke von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
+    zaun: 'Ein neuer Weg geht durch den Zaun von heute. Dort bekommt er eine Öffnung, {n} m breit.',
+  };
   // a design in words: the idea, then why everything lies where it lies
   function text(D) {
     const T = ENTWORTE.T,
@@ -186,6 +214,10 @@ export const ENTWURF = (() => {
             ? '{n} Wege von heute kommen weg.'
             : 'Der Weg von heute kommt weg.';
       warum.push({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') });
+    }
+    for (const typ of Object.keys(DURCH)) {
+      const Q = D.durch.filter(q => q.typ === typ);
+      if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
     }
     if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
     return { name: T(D.K.name), idee: T(D.K.idee), warum };

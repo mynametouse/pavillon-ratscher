@@ -213,12 +213,21 @@ export const GBENTWURF = (() => {
     bald();
     return true;
   }
+  // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come → true: all of them, false: a newer question came,
+  // null: no worker, the page draws them itself
+  async function vorschlaege(q, was, je) {
+    if (!bereit(q)) return null;
+    const m = await new Promise(r => frag({ vorschlaege: was }, m => (m.mehr ? je(m) : r(m))));
+    bald();
+    return m.fehler ? null : !m.weg;
+  }
   GBIDEEN.neben = zeichne;
   return {
     warm,
     ahne,
     bauten,
     preise,
+    vorschlaege,
     get stand() {
       return Object.assign({ faden: !!W, offen: OFFEN.size }, S);
     },

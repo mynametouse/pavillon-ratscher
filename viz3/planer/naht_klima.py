@@ -32,7 +32,7 @@ TEXT = {
       }
 """),
         ('          // the neighbour law measures from the middle of the plants (§ 47); the distance grows with the height (§ 45)\n', "          if (ty === 'hecke')\n            add(", """          const mitte = site && site.boundary ? polyDist(corners(it, [-o.w / 2, o.w / 2, -0.01, 0.01]), site.boundary) : 99,
-            r = ORTSRECHT.heckenrat({ name: nm, h: o.h, mitte, tiefe: o.d });
+            r = ORTSRECHT.heckenrat({ name: nm, h: o.h, mitte, tiefe: o.d, P: foot });
           if (r) add(it.id, ...r);
 """),
         ('      const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);\n', '    if (\n      items.some(\n        it => it.B.facts.terrasse', """      add(null, ...ORTSRECHT.genehmigung(closed.map(it => ({ typ: typeOf(it), name: it.B.facts.name, f: it.B.facts }))));
@@ -45,7 +45,7 @@ TEXT = {
         dazu("import { GBFORM } from './gb_form.js';\n"),
         ('      const need = heckenAbstand(o.h),\n        dm = X.dist', '      const t = HTIPP[o.hecke];\n', """      const mitte = X.dist ? X.dist(GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L)) : 99,
         name = (HECKEN[o.hecke] || HECKEN.schnitt).name,
-        r = ORTSRECHT.heckenrat({ name, h: o.h, mitte, tiefe: o.f.b, eng: true });
+        r = ORTSRECHT.heckenrat({ name, h: o.h, mitte, tiefe: o.f.b, eng: true, P: GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L) });
       if (r) out.push(r);
 """),
     ],
@@ -77,8 +77,6 @@ TEXT = {
         ('{ innen: 1.1, welle: 0.45,', '{ innen: Math.max(1.1, ORTSRECHT.heckenplatz(1.5, 0.7) + 0.1), welle: 0.45,'),
         ('recht: 1.02 }', 'recht: ORTSRECHT.heckenplatz(1.5, 0.7) }'),
     ],
-    # (the program beside the page knows the garden's place and soil from here)
-    'grund/grund_ideen.js': [('ort: { lat: p.ort.lat, lon: p.ort.lon },', 'ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },')],
     # the plants: their distances are the state's
     'gplan/gplan.js': [
         dazu("import { SAVE } from '../core/save.js';\n", RECHT + ORT + REGAL),

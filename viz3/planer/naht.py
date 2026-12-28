@@ -31,7 +31,7 @@ RAUS = [
     r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
 BLEIBT = [
-    r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/siteplan\.js',
+    r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/(siteplan|plan_grund)\.js',
     r'garden/details_haus1(_dinge|_stoff|_innen|_licht)?\.js',
 ]
 DAZU = {
@@ -40,42 +40,13 @@ DAZU = {
     'grund/welt/wuchs.js': 'grund/welt/boden_bild.js',
     'grund/welt/haeuser.js': 'time/abend.js',
     'grund/welt/linien.js': 'grund/welt/haeuser.js',
-    'grund/welt/bilder.js': 'boot/report.js',
 }
 TEXT = {
     # a frame of its own between the drawing and the garden is a matter of the other garden: here world = garden (metres east and north of the packet's place)
     'core/gartenrahmen.js': [("an = wahl ? wahl === 'echt' : normal;", 'an = false;')],
-    # the photos of a material wait until something made of it is seen (grund/welt/bilder.js); what is drawn into canvases and what shaders take by themselves comes at once
     'core/assets.js': [
         # the pictures as they are on the published page, on a test server too: the compressed ones are more than twice as heavy on the way (?tex2=1 to compare)
         (r"  S.dflt = TEX2_LIVE || /\/vorschau\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);", '  S.dflt = TEX2_LIVE;'),
-        ('export function texFile(file, srgb, img) {\n', 'export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\nexport function texFile(file, srgb, img, spaeter) {\n'),
-        ('  if (texCache[key]) return texCache[key];\n', '  if (texCache[key]) {\n    if (!spaeter && texCache[key].hol) texCache[key].hol();\n    return texCache[key];\n  }\n'),
-        ('  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', '''  } else if (spaeter) {
-    rec.tex = new THREE.Texture();
-    VORRAT.add(rec);
-    rec.hol = (manager = LM) => {
-      rec.hol = null;
-      VORRAT.delete(rec);
-      return new Promise(fertig =>
-        new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
-          BASE + file,
-          im => {
-            rec.tex.image = im;
-            rec.tex.needsUpdate = true;
-            done();
-            fertig();
-          },
-          undefined,
-          () => (fail(), fertig())
-        )
-      );
-    };
-  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);
-'''),
-        ('export function texUse(file, srgb, rep, rot = 0) {\n  const rec = texFile(file, srgb);\n', 'export function texUse(file, srgb, rep, rot = 0, spaeter = false) {\n  const rec = texFile(file, srgb, false, spaeter);\n'),
-        ("true, rep, rot),\n    n = texUse(", "true, rep, rot, true),\n    n = texUse("),
-        ("|| 'jpg'}`, false, rep, rot),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot);", "|| 'jpg'}`, false, rep, rot, true),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot, true);"),
     ],
     # the fences of today are those of the packet
     'garden/fences.js': [
@@ -251,7 +222,7 @@ for (const [k, v] of Object.entries({
     'time/clock.js': [('const S = { t: 7 * 60 + 30, rate:', 'const S = { t: 15 * 60 + 10, rate:')],
     'time/daynight.js': [
         ('  const LAT = 50.4705,\n    LON = 10.7801,', '  const LAT = window.GRUNDSTUECK.ort.lat,\n    LON = window.GRUNDSTUECK.ort.lon,'),
-        # the sky of the next hours is fetched ahead, but not before the garden stands there (grund/welt/bilder.js asks for it then)
+        # the sky of the next hours is fetched ahead, but not before the garden stands there (grund/tempo/bilder.js asks for it then)
         ('    if (nx) skyLoad(nx);', '    if (nx && window.PAV_LOADED) skyLoad(nx);'),
         ('    if (nx) envLoad(nx);', '    if (nx && window.PAV_LOADED) envLoad(nx);'),
         ('      tb = b ? skyLoad(b) : null;', '      tb = b && (window.PAV_LOADED || L.kTex > 0.5) ? skyLoad(b) : null;'),
@@ -311,12 +282,8 @@ for (const [k, v] of Object.entries({
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
         ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
         # which of the other garden's buildings may give way, and its pavilion
-        ('      `<div class="gg-row gg-ideen-bestand"', '      falt(\n        \'ideen:eigen\',', ''),
+        ('      `<div class="gg-row gg-ideen-bestand"', '      (R.status ? `<p class="gg-note gg-ideen-status">', ''),
         ('    out.push(pavillon());\n', ''),
-    ],
-    'gg/gg_fertig.js': [
-        # (what a garden costs is said once it has been drawn for this plot)
-        ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),

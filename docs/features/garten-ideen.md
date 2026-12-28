@@ -1,5 +1,7 @@
 # Ganze Gärten als Ideen (Branch `feat/garten-ideen`)
 
+> **Seit V56 (28.12.2026)** stehen alle ganzen Gärten in einer Liste, `viz3/src/entwurf/entwurf_vorlagen.js`, jedes Thema einmal: `docs/features/entwurf.md`. Das Wunschfeld, die Themen-Chips, die ausgesuchten Karten und der Test `garten_ideen_regal` sind damit weg. Der Generator hier (`gbau/gb_ideen*.js`) zeichnet weiter, wenn „Bestand darf sich ändern“ gewählt ist, und die Berater prüfen damit jede Vorlage.
+
 Falko, 3.12.2026: „gerne auch weitere Inspirationen mit Gesamtgarten-Eindrücken, bitte auch eine Funktion einbauen, die neue Inspirationen
 generiert, bis auf die Bauten, die bereits fest sind in der Ausgangslage, die erstmal so bleiben.“ Angeklickt: **nach Regeln plus Wunsch
 in Worten (KI)**; es bleibt **nur der Bestand von heute** stehen (die alte Blechgarage steht auf der Platte, der Pavillon nicht).

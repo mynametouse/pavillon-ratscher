@@ -3,6 +3,7 @@
 //   BAUHAUT.male(N, D, haus, look, { z0, fein, boden(x, y) })
 // What nobody measured (chimney, roof windows, where the downpipes run) follows from look.saat and is always the same for the same house.
 import { BAUNETZ } from './bau_netz.js';
+import { FOTO } from '../tempo/foto.js';
 export const BAUHAUT = (() => {
   const { abs, min, max, hypot, sin, cos, floor, ceil, round, exp, PI } = Math,
     { plus, minus, mal, punkt, kreuz, eins, normale, farbe } = BAUNETZ;
@@ -22,14 +23,7 @@ export const BAUHAUT = (() => {
     m.normalScale.set(o.relief ?? 1, o.relief ?? 1);
     m.roughnessMap = m.aoMap = S.gelegt(S.datei(o.tex, 2), {}, o.kachel, o.dreh);
     m.aoMapIntensity = o.ao ?? 0.8;
-    m.onBeforeCompile = sh => {
-      sh.fragmentShader = sh.fragmentShader.replace(
-        '#include <map_fragment>',
-        `{ vec3 bt = texture2D( map, vMapUv ).rgb / max( textureLod( map, vec2( 0.5 ), 12.0 ).rgb, vec3( 0.02 ) );
-          diffuseColor.rgb *= mix( vec3( dot( bt, vec3( 0.3333 ) ) ), bt, ${(o.bunt ?? 0.5).toFixed(2)} ); }`
-      );
-    };
-    m.customProgramCacheKey = () => 'bau-satt' + (o.bunt ?? 0.5);
+    FOTO.kleide(m, { bunt: o.bunt ?? 0.5 });
     return m;
   }
   const bild = o => ({ mach: (S, THREE) => satt(S, THREE, o) });
@@ -60,17 +54,7 @@ export const BAUHAUT = (() => {
           vertexColors: true,
         }),
         u = { value: 0 };
-      m.defines = { USE_UV: '' };
-      m.onBeforeCompile = sh => {
-        sh.uniforms.uAbend = u;
-        sh.fragmentShader =
-          'uniform float uAbend;\n' +
-          sh.fragmentShader.replace(
-            '#include <emissivemap_fragment>',
-            'if ( vUv.x > 500.0 ) totalEmissiveRadiance += uAbend * vec3( 1.0, 0.56, 0.24 ) * ( 0.8 + 0.5 * vUv.y );'
-          );
-      };
-      m.customProgramCacheKey = () => 'bau-dachglas';
+      FOTO.abend(m, u, 'dach');
       S.beiZeit(z => (u.value = z.nacht || 0));
       return m;
     },

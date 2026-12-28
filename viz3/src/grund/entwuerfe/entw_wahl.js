@@ -3,9 +3,9 @@
 // thing at its end was taken out, a bench in the way. So every garden is looked at (entw_pruef.js), small flaws are put right, and if something is left the next seed is asked.
 //   yield* ENTWWAHL.lauf(opt, X)      in place of the generator's own run; X: { lauf(opt) → generator, lies, bau, pruefe, summe, dinge(), uhr() }
 //   same seed, same garden: the seeds asked follow from the first one
-import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
 import { ENTWPRUEF } from './entw_pruef.js';
+import { ENTWSTUFEN } from './entw_stufen.js';
 export const ENTWWAHL = (() => {
   const SCHWER = {
       haus: 20,
@@ -22,7 +22,9 @@ export const ENTWWAHL = (() => {
       ende: 2,
     },
     MAL = 4, // drawings at most
-    ZEIT = 6000; // ms after which no new one is begun
+    ZEIT = 6000, // ms after which no new one is begun
+    // a plot so big that the garden covers less than a quarter of it: the other seeds have the same pieces, none of them fills it
+    WEIT = 0.24;
   const last = u => u.fehler.reduce((s, f) => s + (SCHWER[f.art] || 5), 0);
   function urteil(idee, site, db, X) {
     return ENTWPRUEF.pruefe(idee, site, {
@@ -30,7 +32,7 @@ export const ENTWWAHL = (() => {
       db,
       dinge: X.dinge(),
       L: X.lies(site),
-      hoehe: site.boden ? ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)) : null,
+      hoehe: site.boden ? ENTWSTUFEN.boden(idee.eben || [], site, idee.items) : null,
       berater: X.pruefe(idee, site, db, {}),
     });
   }
@@ -89,7 +91,7 @@ export const ENTWWAHL = (() => {
       yield 'geprüft';
       const w = last(u);
       if (!best || w < best.w) best = { i, w, u, n };
-      if (!w) break;
+      if (!w || (u.werte.anteil < WEIT && u.fehler.every(f => f.art === 'leer'))) break;
     }
     if (!best) return null;
     best.i.seed = seed;

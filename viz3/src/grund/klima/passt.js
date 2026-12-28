@@ -2,7 +2,7 @@
 // Compares what a plant needs (an entry of the plant data: gplan_schema.js, frosthaerte_c, licht, boden { art, ph, feuchte }, bluete { monate, spaetfrost }) with what the
 // place gives, reason by reason, and says so in German. Rules and where they come from: docs/planer/klima.md
 //   PASST.pflanze(art, { klima, boden, licht }) → { passt: 'ja' | 'knapp' | 'nein', warum, gruende: [{ was, passt, text }] }
-//       art: the plant's entry, or its id once PASST.dazu knew it     klima: KLIMA (klima.js)     boden: { art, ph, quelle }     licht: 'sonne' | 'halbschatten' | 'schatten' or hours of sun a day
+//       art: the plant's entry, or its id once PASST.dazu knew it     klima: KLIMA (klima.js)     boden: { art, ph, quelle, kalk, nass }     licht: 'sonne' | 'halbschatten' | 'schatten' or hours of sun a day
 //       what is missing is left out: without a climate nothing is said about frost.   was: frost, sommer, bluete, licht, boden, ph, wasser, hitze
 //   PASST.liste(arten, { klima, boden, licht }, { nur }) → [{ id, name, art, passt, warum, gruende, pflanze }], what suits first      nur: 'ja' | 'knapp' (and better)
 //   PASST.licht(hours) → 'sonne' …      PASST.dazu(arten, mehr)  remember these entries; mehr: { id: { trocken, hitze, giftig … } } goes into them
@@ -100,6 +100,9 @@ export const PASST = (() => {
     if (!Array.isArray(will)) return null;
     const [von, bis] = will,
       w = { von: komma(von), bis: komma(bis), hier: komma(b.ph) };
+    // (lime keeps a soil at pH 7 and above; how much of it there is the soil map does not say)
+    if (!zahl(b.ph) && b.kalk && bis <= 6.5)
+      return { passt: 'knapp', text: bis <= 5.5 ? T('Braucht sauren Boden (pH {von} bis {bis}), hier ist er kalkhaltig: nur im Moorbeet oder Kübel.', w) : T('Mag es saurer (pH {von} bis {bis}), hier ist der Boden kalkhaltig: keinen Kalk geben, mit Laubkompost mulchen.', w) }; // prettier-ignore
     if (!zahl(b.ph))
       return bis <= 5.5 ? { passt: 'knapp', text: T('Braucht sauren Boden (pH {von} bis {bis}): Moorbeet oder Kübel mit Rhododendronerde.', w) } : null; // prettier-ignore
     const sauer = b.ph > bis,
@@ -122,7 +125,15 @@ export const PASST = (() => {
   }
   function wasser(p, k, b) {
     const will = ((p.boden && p.boden.feuchte) || []).map(f => NASS[f]).filter(zahl);
-    if (!will.length || !k.regen) return null;
+    if (!will.length) return null;
+    // the ground itself is wet, says the soil map: whoever likes it so is at home there, whoever wants it dry stands higher
+    if (b && b.nass) {
+      const nein = p.boden.staunaesse === 'nein';
+      if (nein && will.includes(0) && Math.max(...will) < 2)
+        return { passt: 'knapp', text: T('Verträgt keine Nässe: ins Hochbeet oder auf einen Hügel setzen.') };
+      return { passt: 'ja', senke: nein };
+    }
+    if (!k.regen) return null;
     const hier = feucht(k, b),
       zu = Math.min(...will) - hier;
     if (zu >= 2 || (p.trocken === 0 && hier === 0))
@@ -168,7 +179,8 @@ export const PASST = (() => {
         s[0].toUpperCase() +
         s.slice(1) +
         '.' +
-        (G.wasser && G.wasser.durst ? ' ' + T('In trockenen Sommern gießen.') : '');
+        (G.wasser && G.wasser.durst ? ' ' + T('In trockenen Sommern gießen.') : '') +
+        (G.wasser && G.wasser.senke ? ' ' + T('Nicht in eine Senke setzen, in der Wasser steht.') : '');
     } else
       warum = alle
         .filter(([, g]) => g.passt === passt)

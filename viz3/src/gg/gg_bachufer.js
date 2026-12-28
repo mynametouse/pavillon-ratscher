@@ -5,6 +5,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBMEHR } from '../gbau/gb_mehr.js';
+import { GBUFER } from '../gbau/gb_bachufer.js';
 export const GGBACH = (() => {
   const de = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '');
   const PREIS = new Map();
@@ -23,7 +24,9 @@ export const GGBACH = (() => {
     const b = window.GBBILD && window.GBBILD.url ? window.GBBILD.url('bau', T.id) : '';
     return b || GBAU.pic(T);
   };
-  const typen = () => GBKAT.TYPEN.filter(T => T.ufer);
+  // (without a bank there is nothing to spring to: grund/ersatz/garden/stream_geo.js)
+  const typen = () => (GBUFER.da() ? GBKAT.TYPEN.filter(T => T.ufer) : []),
+    gruppen = () => (GBUFER.da() ? GBMEHR.gruppen.filter(V => V.ufer) : []);
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.bibliothek.regal({
       id: 'bach',
@@ -32,18 +35,16 @@ export const GGBACH = (() => {
       art: 'bau',
       eintraege: () => [
         // whole corners first: several things side by side with one click
-        ...GBMEHR.gruppen
-          .filter(V => V.ufer)
-          .map(V => ({
-            id: 'v:' + V.id,
-            art: 'bau',
-            name: V.name,
-            gruppe: 'Fertige Ecken am Bach',
-            bild: (window.GBBILD && window.GBBILD.url && window.GBBILD.url('vorlage', V.id)) || GBAU.picVor(V),
-            zeile: `${V.items.length} Teile · ${V.items.reduce((s, q) => s + preis(q[0], q[4]), 0)} €`,
-            text: V.text,
-            such: 'bach ufer wasser ecke ' + V.id,
-          })),
+        ...gruppen().map(V => ({
+          id: 'v:' + V.id,
+          art: 'bau',
+          name: V.name,
+          gruppe: 'Fertige Ecken am Bach',
+          bild: (window.GBBILD && window.GBBILD.url && window.GBBILD.url('vorlage', V.id)) || GBAU.picVor(V),
+          zeile: `${V.items.length} Teile · ${V.items.reduce((s, q) => s + preis(q[0], q[4]), 0)} €`,
+          text: V.text,
+          such: 'bach ufer wasser ecke ' + V.id,
+        })),
         ...typen().map(T => ({
           id: T.id,
           art: 'bau',
@@ -57,6 +58,6 @@ export const GGBACH = (() => {
       ],
     });
   });
-  return { typen, gruppen: () => GBMEHR.gruppen.filter(V => V.ufer) };
+  return { typen, gruppen };
 })();
 window.GGBACH = GGBACH;

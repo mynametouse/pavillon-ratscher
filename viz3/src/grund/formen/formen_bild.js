@@ -85,6 +85,34 @@ export const FORMENBILD = (() => {
           : gestrichelt([[34, y - 2.3], [126, y + 2.3]])) // prettier-ignore
     );
   }
+  // steps up the slope: blocks of stone or concrete, or beams with gravel behind; with walls the ground beside them stands higher
+  function stufen(art, wand) {
+    const n = 6,
+      [x0, x1] = [36, 124],
+      l = (x1 - x0) / n,
+      z = i => hang(x0) - (i * (hang(x0) - hang(x1))) / n,
+      F = { stein: ['#d8c39c', '#a48c63'], beton: ['#d5d5d0', '#97978f'], holz: ['#b9814c', '#7a5230'] }[art];
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const [x, y, h] = [x0 + i * l, z(i + 1), z(i) - z(i + 1)];
+      s +=
+        art === 'holz'
+          ? `<rect x="${r(x + 4)}" y="${r(y + 1)}" width="${r(l - 3)}" height="${r(h + 3)}" fill="#e3d8b8"/><rect x="${r(x)}" y="${r(y)}" width="5" height="${r(h + 4)}" rx=".8" fill="${F[0]}" stroke="${F[1]}" stroke-width=".8"/>`
+          : `<rect x="${r(x)}" y="${r(y)}" width="${r(l + 2)}" height="${r(h + 4)}" rx="${art === 'stein' ? 1.4 : 0.4}" fill="${F[0]}" stroke="${F[1]}" stroke-width=".9"/>`;
+    }
+    const L = [[0, hang(0)], [x0, hang(x0)], [x1, hang(x1)], [W, hang(W)]], // prettier-ignore
+      ueber = L.slice(1, 3).map(([x, y]) => [x, y - 13]);
+    return rahmen(
+      (wand
+        ? `<path d="M${linie([L[1], ...ueber, L[2]])}Z" fill="#c9bfae" stroke="#8d8478" stroke-width="1"/><path d="M${linie(ueber.map(([x, y]) => [x, y + 5]))}" stroke="#8d8478" stroke-width=".8"/>`
+        : '') +
+        baum(149, hang(149), 0.85) +
+        boden(L, '#a98259') +
+        gras(L.slice(0, 2)) +
+        gras(L.slice(2)) +
+        s
+    );
+  }
   const BILDER = {
     'boden-eben': () => eben(false, false),
     'boden-eben-boeschung': () => eben(false, false),
@@ -97,6 +125,11 @@ export const FORMENBILD = (() => {
     'boden-mulde': () => mulde(true),
     'boden-mulde-eben': () => mulde(true),
     'boden-mulde-weich': () => mulde(false),
+    'boden-stufen': () => stufen('stein'),
+    'boden-stufen-stein': () => stufen('stein'),
+    'boden-stufen-beton': () => stufen('beton'),
+    'boden-stufen-holz': () => stufen('holz'),
+    'boden-stufen-mauer': () => stufen('stein', true),
   };
   const da = {};
   const svg = id => (Object.hasOwn(BILDER, id) ? (da[id] = da[id] || BILDER[id]()) : '');

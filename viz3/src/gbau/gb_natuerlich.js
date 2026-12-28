@@ -75,6 +75,20 @@ export const GBNATUR = (() => {
     }
     return drin ? -Math.sqrt(d) : Math.sqrt(d);
   }
+  // … for many places of one outline: the same number; what lies farther outside than `bis` is only „more than bis“
+  function aussenVon(P) {
+    const R = F.randVon(P);
+    return (x, y, bis = 1e6) =>
+      R.drin(x, y, true)
+        ? -Math.sqrt(R.quadrat(x, y))
+        : bis <= 0
+          ? 1e6
+          : Math.sqrt(R.quadrat(x, y, bis * bis * 1.0001 + 1e-6));
+  }
+  function randVon(P, offen) {
+    const R = F.randVon(P, offen);
+    return (x, y, bis = 1e6) => (bis <= 0 ? 1e6 : Math.sqrt(R.quadrat(x, y, bis * bis * 1.0001 + 1e-6)));
+  }
   // do two outlines come nearer than `luft` to each other (or lie in one another)?
   function nahe(A, B, luft) {
     const K = F.kasten(A),
@@ -134,12 +148,13 @@ export const GBNATUR = (() => {
       i1 = Math.min(G.nx - 1, Math.ceil((K[1] + WEITE - G.x0) / Q)),
       j0 = Math.max(0, Math.floor((K[2] - WEITE - G.y0) / Q)),
       j1 = Math.min(G.ny - 1, Math.ceil((K[3] + WEITE - G.y0) / Q));
+    const fern = rund ? (x, y) => Math.hypot(x - t.x, y - t.y) - t.r : aussenVon(t);
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const x = G.x0 + i * Q,
           y = G.y0 + j * Q,
           k = j * G.nx + i,
-          e = rund ? Math.hypot(x - t.x, y - t.y) - t.r : aussen(t, x, y);
+          e = fern(x, y, d[k]);
         if (e < d[k]) d[k] = e;
       }
   }
@@ -172,16 +187,20 @@ export const GBNATUR = (() => {
           : line && line.length > 1
             ? (x, y) => randD(line, x, y, true)
             : () => 99,
-      P = (site.paths || []).map(p => p.pts || p).filter(L => Array.isArray(L) && L.length > 1);
+      P = (site.paths || [])
+        .map(p => p.pts || p)
+        .filter(L => Array.isArray(L) && L.length > 1)
+        .map(L => randVon(L, true)),
+      rand = aussenVon(bd);
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const x = x0 + i * QF,
           y = y0 + j * QF,
           k = j * nx + i;
-        g[k] = -aussen(bd, x, y);
+        g[k] = -rand(x, y);
         if (g[k] < -1.5) continue;
         w[k] = bach(x, y);
-        for (const L of P) pfad[k] = Math.min(pfad[k], randD(L, x, y, true));
+        for (const d of P) pfad[k] = Math.min(pfad[k], d(x, y, pfad[k]));
       }
     f = { x0, y0, nx, ny, q: QF, g, w, pfad, bach, paths: site.paths, K };
     FLUR.set(bd, f);
@@ -244,6 +263,9 @@ export const GBNATUR = (() => {
         b = Math.abs(j);
       if ((a || b) && !(a === 2 && b !== 1) && !(b === 2 && a !== 1)) NACHBAR.push([i, j, Math.hypot(i, j)]);
     }
+  const NI = Int32Array.from(NACHBAR, q => q[0]),
+    NJ = Int32Array.from(NACHBAR, q => q[1]),
+    NL = Float64Array.from(NACHBAR, q => q[2]);
   function suche(E, von, nach, o = {}) {
     const S = 0.5,
       G = E.G,
@@ -273,33 +295,51 @@ export const GBNATUR = (() => {
         return (kost[k] = w);
       },
       dist = new Float64Array(n).fill(1e12),
-      vor = new Int32Array(n).fill(-1),
-      heap = [];
-    const kl = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-    const push = e => {
-      let c = heap.push(e) - 1;
+      vor = new Int32Array(n).fill(-1);
+    // the places still to look at, the nearest on top (of two equally near the one with the smaller number): how far and where, in two flat arrays
+    let H = new Float64Array(1024),
+      C = new Int32Array(1024),
+      hn = 0;
+    const push = (d, k) => {
+      if (hn === H.length) {
+        const h = new Float64Array(2 * hn),
+          c = new Int32Array(2 * hn);
+        h.set(H);
+        c.set(C);
+        H = h;
+        C = c;
+      }
+      let c = hn++;
       while (c > 0) {
         const p = (c - 1) >> 1;
-        if (!kl(heap[c], heap[p])) break;
-        [heap[p], heap[c]] = [heap[c], heap[p]];
+        if (!(d < H[p] || (d === H[p] && k < C[p]))) break;
+        H[c] = H[p];
+        C[c] = C[p];
         c = p;
       }
+      H[c] = d;
+      C[c] = k;
     };
     const pop = () => {
-      const t = heap[0],
-        l = heap.pop();
-      if (heap.length) {
-        heap[0] = l;
-        for (let c = 0; ;) {
-          let m = c;
-          if (2 * c + 1 < heap.length && kl(heap[2 * c + 1], heap[m])) m = 2 * c + 1;
-          if (2 * c + 2 < heap.length && kl(heap[2 * c + 2], heap[m])) m = 2 * c + 2;
-          if (m === c) break;
-          [heap[m], heap[c]] = [heap[c], heap[m]];
-          c = m;
+      const d = H[--hn],
+        k = C[hn];
+      for (let c = 0; ;) {
+        let m = 2 * c + 1;
+        if (m >= hn) {
+          H[c] = d;
+          C[c] = k;
+          return;
         }
+        if (m + 1 < hn && (H[m + 1] < H[m] || (H[m + 1] === H[m] && C[m + 1] < C[m]))) m++;
+        if (d < H[m] || (d === H[m] && k <= C[m])) {
+          H[c] = d;
+          C[c] = k;
+          return;
+        }
+        H[c] = H[m];
+        C[c] = C[m];
+        c = m;
       }
-      return t;
     };
     // the goals: every cell a point or a line of `von` lies in; from a place in a tight corner the way starts at the nearest free ground
     const ziel = new Map();
@@ -310,6 +350,8 @@ export const GBNATUR = (() => {
         if (!ziel.has(k)) ziel.set(k, p);
       }
     }
+    const da = new Uint8Array(n); // … as a mark: every step asks for it
+    for (const k of ziel.keys()) da[k] = 1;
     let start = zelle(nach);
     if (preis(start) > 1e5) {
       let best = null;
@@ -325,36 +367,42 @@ export const GBNATUR = (() => {
       start = best.k;
     }
     dist[start] = 0;
-    push([0, start]);
+    push(0, start);
     let ende = -1;
-    while (heap.length) {
-      const [d0, k] = pop();
+    // (half way over a wide step it is free too: the same places come up four times)
+    const eng = Math.min(need, 0.32) - 0.05,
+      mx = 2 * nx + 1,
+      MITTE = new Uint8Array(mx * (2 * ny + 1)), // 1 free, 2 not
+      frei = (i, j) => {
+        const k = j * mx + i;
+        return (MITTE[k] ||= E.klar(G.x0 + (i / 2) * S, G.y0 + (j / 2) * S) < eng ? 2 : 1) === 1;
+      };
+    while (hn) {
+      const d0 = H[0],
+        k = C[0];
+      pop();
       if (d0 > dist[k] + 1e-9) continue;
-      if (ziel.has(k)) {
+      if (da[k]) {
         ende = k;
         break;
       }
       const i = k % nx,
         j = Math.floor(k / nx),
         p0 = preis(k);
-      for (const [di, dj, l] of NACHBAR) {
-        const i2 = i + di,
-          j2 = j + dj;
+      for (let q = 0; q < NI.length; q++) {
+        const i2 = i + NI[q],
+          j2 = j + NJ[q],
+          l = NL[q];
         if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= ny) continue;
         const k2 = j2 * nx + i2,
-          p2 = ziel.has(k2) ? Math.min(2, preis(k2)) : preis(k2);
+          p1 = kost[k2] >= 0 ? kost[k2] : preis(k2),
+          p2 = da[k2] ? Math.min(2, p1) : p1;
         if (p2 > 1e5) continue;
-        // half way over it is free too
-        if (l > 1.5) {
-          const [xa, ya] = ort(k),
-            [xb, yb] = ort(k2);
-          if (E.klar((xa + xb) / 2, (ya + yb) / 2) < Math.min(need, 0.32) - 0.05) continue;
-        }
         const c = d0 + (l * S * (Math.min(p0, 9) + p2)) / 2;
-        if (c < dist[k2] - 1e-9) {
+        if (c < dist[k2] - 1e-9 && (l <= 1.5 || frei(i + i2 + 1, j + j2 + 1))) {
           dist[k2] = c;
           vor[k2] = k;
-          push([c, k2]);
+          push(c, k2);
         }
       }
     }
@@ -1793,6 +1841,8 @@ export const GBNATUR = (() => {
     schwinge,
     randD,
     aussen,
+    randVon,
+    aussenVon,
     nahe,
     weit,
     kompass,

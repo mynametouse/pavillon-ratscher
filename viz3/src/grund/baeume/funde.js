@@ -5,6 +5,8 @@
 //     karte   grund/karte (or musterkarte.js): .schicht, .aufBild, .vomBild, .zeige, .bild, .el
 //     paket   grund_schema.js: ort, grenze, what the services found in bestand and umgebung
 //     bild    the photo as pixels, when it is there already; else karte.bild is asked for the border and 15 m around it (foto: FUNDE.foto(karte, paket), asked for earlier)
+//     finde   what looks at the photo instead of BAEUME.finde (same call; karte/hochfund.js: with the heights measured from the air). It is also asked when there is no photo (null) and may
+//             throw then; its list can carry .quelle (for paket.quellen), .satz (a line of the panel) and .krone(x, y, typ, crown of the photo) → the crown under a click
 //     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
 // What the list does: funde_rein.js (pure). How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
@@ -38,11 +40,18 @@ export const FUNDE = (() => {
     },
     HER = {
       luftbild: 'Im Luftbild gefunden.',
+      hoehen: 'In den amtlichen Höhendaten gefunden.',
       lod2: 'Aus den amtlichen Gebäudedaten. Im Luftbild wirkt ein Dach oft etwas verschoben.',
       osm: 'Aus OpenStreetMap.',
       basemap: 'Aus der amtlichen Karte (basemap.de).',
       hand: 'Von dir gesetzt.',
     },
+    gemessen = g =>
+      g === 'bild'
+        ? T('Höhe aus amtlichen Luftbildern berechnet.')
+        : g === true
+          ? T('Höhe vom Flugzeug aus gemessen.')
+          : T('Höhe {jahr} vom Flugzeug aus gemessen.', { jahr: String(g) }),
     WERKZEUG = [
       ['baum', 'Baum', '<path d="M12 21v-7M12 16l3-2.5"/><circle cx="12" cy="8.5" r="6.5"/>', 'Klick in die Krone: Die Größe lese ich aus dem Bild. Oder zieh sie selbst auf. Esc: fertig.'], // prettier-ignore
       ['strauch', 'Strauch', '<path d="M3 19h18M5 19c-3-3-1-7 2-7 0-4 4-6 6-3 3-2 6 0 5 3 4 0 4 5 2 7"/>', 'Klick auf den Strauch, oder zieh ihn in seiner Größe auf. Esc: fertig.'], // prettier-ignore
@@ -106,6 +115,7 @@ export const FUNDE = (() => {
       geist = null, // what a click of the tool would set
       bild = o.bild || null,
       quelle = null,
+      messung = null, // the finder's list, where there are measured heights: its .quelle, .satz and .krone
       sucht = true,
       erste = true, // no search has begun yet
       ausfall = '',
@@ -589,7 +599,7 @@ export const FUNDE = (() => {
       return [
         h('div', { class: 'gp-fu-titel' }, h('b', {}, unsicher ? T('{was}?', { was: titel(d) }) : titel(d)),
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
-        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
+        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
@@ -621,9 +631,19 @@ export const FUNDE = (() => {
     const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
     function stand() {
       const [, jahr, mon] = /^(\d{4})(?:-(\d\d))?/.exec(String((bild && bild.stand) || '')) || [],
-        wann = mon ? `${T(MONATE[mon - 1])}\u00a0${jahr}` : jahr;
-      if (!jahr && !kahl) return null;
-      return h('p', { class: 'gp-fu-herkunft' }, !jahr ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.') : kahl ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann }) : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })); // prettier-ignore
+        wann = mon && `${T(MONATE[mon - 1])}\u00a0${jahr}`;
+      const auch = messung && messung.satz ? ' ' + messung.satz : '';
+      if (!jahr && !kahl) return auch ? h('p', { class: 'gp-fu-herkunft' }, auch.trim()) : null;
+      const satz = !jahr
+        ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.')
+        : mon
+          ? kahl
+            ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann })
+            : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })
+          : kahl
+            ? T('Luftbild von {jahr}: Laubbäume sind da kahl, schau genau hin.', { jahr })
+            : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
+      return h('p', { class: 'gp-fu-herkunft' }, satz + auch);
     }
     function neu() {
       if (aus) return;
@@ -693,10 +713,17 @@ export const FUNDE = (() => {
       zeigerForm();
       neu();
     }
+    // the packet, with the photo and the heights among its sources
+    function alsPaket() {
+      const P = Z.paket();
+      for (const n of [quelle, messung && messung.quelle])
+        if (n && !(P.quellen || []).some(q => q.was === n.was && q.von === n.von))
+          P.quellen = [...(P.quellen || []), n];
+      return P;
+    }
     function weiter() {
       if (strich) beende();
-      const P = Z.paket();
-      if (quelle && !(P.quellen || []).some(q => q.was === quelle.was && q.von === quelle.von)) P.quellen = [...(P.quellen || []), quelle]; // prettier-ignore
+      const P = alsPaket();
       if (o.fertig) o.fertig(P);
       return P;
     }
@@ -707,13 +734,14 @@ export const FUNDE = (() => {
       let k = null;
       try {
         k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ }) : null;
+        if (messung && messung.krone) k = messung.krone(p[0], p[1], typ, k);
       } catch {
         k = null;
       }
       const usual = F.groesse(typ).k;
       if (!k || !(k.krone > 0)) return { typ, x: p[0], y: p[1], krone: usual };
       if (typ === 'strauch' && k.krone > 4) return { typ, x: p[0], y: p[1], krone: usual };
-      return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}) };
+      return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}), ...(k.gemessen ? { gemessen: k.gemessen } : {}) }; // prettier-ignore
     }
     const fangen = (p, L) => Z.fang(p, 10 / L.mass) || { p, art: '' };
     const neuerSchuppen = (p, q) => {
@@ -968,16 +996,17 @@ export const FUNDE = (() => {
       const F0 = o.bild ? { bild: o.bild } : foto || fotografiere(karte, paket);
       try {
         bild = await hoechstens(Promise.resolve(F0.bild), WARTE);
-        if (!bild) throw new Error('no picture');
-        const cir = bild.infrarot || (F0.rot && ((await hoechstens(F0.rot, ROT)) || {}).data);
+        if (!bild && !o.finde) throw new Error('no picture');
+        const cir = !bild ? null : bild.infrarot || (F0.rot && ((await hoechstens(F0.rot, ROT)) || {}).data);
         await atem();
         if (aus) return;
         const haeuser = [...Z.dinge, ...((paket.umgebung && paket.umgebung.haeuser) || [])].filter(d => d.grundriss),
-          D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild.stand), grenze: G, haeuser }); // prettier-ignore
+          D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild && bild.stand), grenze: G, haeuser }); // prettier-ignore
         if (aus) return;
         Z.finde(D);
         kahl = !!(D && D.kahl);
-        const q = bild.quelle;
+        messung = D && D.quelle ? D : null;
+        const q = bild && bild.quelle;
         if (q)
           quelle = typeof q === 'object' ? { ...q, was: q.was || 'Luftbild' } : { was: 'Luftbild', von: String(q) };
       } catch (e) {
@@ -993,7 +1022,7 @@ export const FUNDE = (() => {
     alles();
     const gesucht = suche();
     return {
-      paket: () => Z.paket(),
+      paket: alsPaket,
       gesucht,
       suche,
       dazu(spaeter) {

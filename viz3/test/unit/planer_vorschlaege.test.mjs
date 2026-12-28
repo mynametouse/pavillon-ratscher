@@ -11,13 +11,14 @@ const { ENTWURF } = await hol('entwurf/entwurf.js'),
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p)),
   reihe = site => ort(site);
 
-test('all gardens: every idea once at first, then better drawings of the weaker ones, at last the best first', () => {
+test('all gardens: every idea once at first, then better drawings of the weaker ones, each in its place from the first moment', () => {
   const site = reihe(grundstueck('reihe')),
     L = ENTWURF.lies(site, {}),
     n = ENTWURF.liste(L, {}).length,
     g = ENTWURF.alle(L, {}, {});
   let s,
     erste = 0,
+    ordnung = null,
     letzte = null;
   const punkte = new Map();
   while (!(s = g.next()).done) {
@@ -25,6 +26,7 @@ test('all gardens: every idea once at first, then better drawings of the weaker 
     assert.ok(v.sagt && typeof v.sagt[0] === 'string', 'what is being done');
     if (!v.D) continue;
     if (v.rest > 0 || !erste) erste = v.D.length;
+    if (!v.rest && !ordnung) ordnung = v.D.map(D => D.K.id);
     for (const D of v.D) {
       assert.ok(D.guete.punkte >= (punkte.get(D.K.id) || 0), D.K.id + ' never gets worse');
       punkte.set(D.K.id, D.guete.punkte);
@@ -34,8 +36,73 @@ test('all gardens: every idea once at first, then better drawings of the weaker 
   assert.ok(erste >= 4 && erste <= n, `${erste} of ${n} ideas have room here`);
   assert.equal(letzte.rest, 0);
   assert.ok(s.value.length >= 3);
-  const rang = D => D.guete.punkte * (0.6 + 0.4 * D.eignung);
-  for (let i = 1; i < s.value.length; i++) assert.ok(rang(s.value[i - 1]) >= rang(s.value[i]));
+  // what suits the plot best comes first, and nothing changes its place any more: somebody may be pointing at it already
+  const ids = s.value.map(D => D.K.id);
+  assert.deepEqual(
+    ordnung,
+    ENTWURF.liste(L, {})
+      .map(a => a.K.id)
+      .filter(id => ordnung.includes(id))
+  );
+  assert.deepEqual(
+    ids,
+    ordnung.filter(id => ids.includes(id))
+  );
+});
+
+test('the shelf knows from the first moment which gardens will come, and keeps a place for each', async () => {
+  const site = reihe(grundstueck('klein')),
+    { ideen: I, bild } = ENTWMOTOR.vorab(site, {}),
+    da = [];
+  let fertig = null;
+  await ENTWMOTOR.lauf(site, { db: DB }, z => {
+    for (const k of z.karten || []) if (!da.some(q => q.id === k.id)) da.push(k);
+    if (z.reihe) fertig = z.reihe;
+  });
+  assert.ok(I.length >= 5 && I.every(q => q.id && q.name));
+  assert.deepEqual(
+    da.map(k => [k.id, k.name]),
+    I.filter(q => da.some(k => k.id === q.id)).map(q => [q.id, q.name])
+  );
+  assert.deepEqual(
+    fertig,
+    I.map(q => q.id).filter(id => fertig.includes(id))
+  );
+  // a wish moves them before anything is drawn
+  const ernte = I.findIndex(q => q.id === 'ernte'),
+    W = ENTWMOTOR.vorab(site, { antworten: { wofuer: ['gemuese'] } }).ideen;
+  assert.ok(W.findIndex(q => q.id === 'ernte') <= ernte);
+  // until its plan is there a card shows the plot as it is today, in the very same frame
+  const rahmen = s => s.match(/viewBox="([^"]+)"/)[1];
+  assert.ok(
+    da.every(k => rahmen(k.bild) === rahmen(bild)),
+    rahmen(bild)
+  );
+});
+
+test('the plan on a card fills it: a deep narrow plot lies across, north on the left', () => {
+  const quer = p => {
+    const site = reihe(p),
+      X = site.boundary.map(q => q[0]),
+      Y = site.boundary.map(q => q[1]),
+      [b, h] = [Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)],
+      s = ENTWMOTOR.vorab(site, {}).bild,
+      [x, y, w, z] = s
+        .match(/viewBox="([^"]+)"/)[1]
+        .split(' ')
+        .map(Number),
+      gedreht = s.includes('matrix(0 -1 -1 0 0 0)');
+    assert.ok(Math.abs(w / z - 4 / 3) < 0.01, `${w} : ${z}`);
+    // one of its two measures reaches from edge to edge, and the whole plot is in the picture
+    const [p0, p1] = gedreht ? [h, b] : [b, h];
+    assert.ok(Math.max(p0 / w, p1 / z) > 0.8, `${p0} of ${w} m, ${p1} of ${z} m`);
+    for (const q of site.boundary) {
+      const [u, v] = gedreht ? [-q[1], -q[0]] : [q[0], -q[1]];
+      assert.ok(u > x && u < x + w && v > y && v < y + z);
+    }
+    return gedreht === h > b;
+  };
+  assert.ok(quer(grundstueck('reihe')) && quer(grundstueck('klein')) && quer(grundstueck('hof')));
 });
 
 for (const n of ['klein', 'steil'])
