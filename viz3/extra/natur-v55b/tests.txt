@@ -1,0 +1,7 @@
+# natur-v55b: gibt der Browser kein 3D-Bild, sagt die Seite, was los ist und was hilft (boot/ohne_3d.js; Falko, 28.12. 14:00).
+# Dazu die drei Prüfungen, die im ersten Lauf an sich selbst hingen (alte Karten in „Was ist neu?“, zwei Bilder, die kommen und gehen)
+ohne_3d
+natur_laden
+garten_stile
+v27_menue
+natur_v54
