@@ -20,7 +20,12 @@
 :root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild{max-width:64px}
 /* the shelf a little wider, its eight names readable; the second line of a card is a sentence and stands there whole (the kind of a family stays one line) */
 :root[data-look="ruhig"] body #ggbib .gg-regale .gg-fach{font-size:11px}
-:root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:pre-line}
+:root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:pre-line;padding-bottom:0;margin-bottom:7px}
+/* (the room below is a margin: in a padding the line after the last one looked out, cut in half; the narrower shelf of a tablet takes a third line) */
+:root[data-look="ruhig"] body .gg-card:not(.breit) .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild) ~ small{min-height:2lh}
+@media (max-width:1099px){
+:root[data-look="ruhig"] body .gg-card:not(.breit) small{-webkit-line-clamp:3}
+}
 :root[data-look="ruhig"] body .gg-card small i{white-space:nowrap}
 @media (min-width:1100px){
 :root[data-look="ruhig"] body #ggbib:not(.zu){width:320px}

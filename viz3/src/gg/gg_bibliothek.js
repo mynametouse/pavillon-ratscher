@@ -625,7 +625,8 @@ import { GGFINGER } from './gg_finger.js';
         ? !!(GG.sel && GG.sel.art === e.sel[0] && GG.sel.id === e.sel[1])
         : !!(GG.armiert && GG.armiert.art === e.art && GG.armiert.id === e.id);
   const bildchen = b =>
-    b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
+    // (without a connection the card stays plain instead of showing the browser's torn picture)
+    b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''; // prettier-ignore
   // what makes a variant different from the others, in a word or two
   const kurz = a => GGFAM.kurz(GGFAM.key(a), a.name, a.kurz || (a.pflanze && a.pflanze.sorte));
   // a card; the one of a family has its name, the variant it holds under it, and how many there are (a click on that opens them)
