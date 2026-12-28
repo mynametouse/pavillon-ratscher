@@ -4,6 +4,7 @@
 // A plain object: it goes to the worker as it is (gbau/gb_entwurf.js).
 import { GBFORM } from '../gbau/gb_form.js';
 import { naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
+import { ENTWLAGE } from './entwuerfe/entw_lage.js';
 const r2 = v => Math.round(v * 100) / 100;
 // ---------------- the doors: where the packet knows them, else in the middle of the wall with the most garden before it ----------------
 function tuerVon(foot, grenze, hindernis) {
@@ -57,13 +58,16 @@ export function ideenOrt(p, S = ortVon(p)) {
           y: r2(q.y),
           ax: r2(q.x + Math.sin(a) * 1.3),
           ay: r2(q.y + Math.cos(a) * 1.3),
+          az: r2(q.az),
+          art: q.art || 'tuer',
+          ...(Number.isFinite(q.z) ? { z: r2(q.z) } : null),
         });
       }
-    if (t) doors.push({ key: h.key, name: h.name, x: t.x, y: t.y, ax: t.ax, ay: t.ay });
+    if (t) {
+      const az = r2(((Math.atan2(t.ax - t.x, t.ay - t.y) * 180) / Math.PI + 360) % 360);
+      doors.push({ key: h.key, name: h.name, x: t.x, y: t.y, ax: t.ax, ay: t.ay, az, art: 'terrasse' });
+    }
   }
-  // the house first: gardens are planned from its door
-  const rang = k => (/haus/i.test((S.haeuser.find(h => h.key === k) || {}).name || '') ? 0 : 1);
-  doors.sort((a, b) => rang(a.key) - rang(b.key));
   // water: brooks as lines, ponds as places kept free
   const wasser = [...dinge('wasser'), ...(U.wasser || [])],
     baeche = wasser.filter(w => w.linie && w.linie.some(q => nah(q, 25))),
@@ -108,11 +112,16 @@ export function ideenOrt(p, S = ortVon(p)) {
     young: [],
     klein: [],
     things,
-    doors,
+    // the house first, and of its doors the one into the garden: gardens are planned from there
+    doors: ENTWLAGE.sortiert(doors, p),
     gate,
     lane,
     neigh: S.haeuser.filter(h => h.nachbar).map(h => h.foot.map(paar)),
     fences: S.zaeune.map(z => z.pts.map(paar)),
     orte: [],
+    belag: ENTWLAGE.belag(p),
+    wege: ENTWLAGE.wege(p),
+    boden: ENTWLAGE.boden(p),
+    land: (p.ort || {}).bundesland || '',
   };
 }

@@ -173,10 +173,10 @@ if 'seite' in teile:
         L = E('SEHER.alles()')
         for w, s in L: print('   ', w, '…', s)
         ck('in all of this: no word of the other garden, nobody called „ihr“', not L, f'{len(L)}: {L[0][0]} … {L[0][1][:120]}' if L else ''); ck('everything that was clicked opened', not leer, json.dumps(leer, ensure_ascii=False)[:400])
-        # the pictures by their names in the page, loaded or not
+        # the pictures by their names in the page, loaded or not (the cards of the ready-made gardens show plans of this property, no photos)
         bilder = [u.split('?')[0].split('/', 3)[-1] for u in E('SEHER.bilder()')]; fremd = sorted(b for b in bilder if re.search(BILDER, b)); eigen = [b for b in bilder if b.startswith('planer/beispiele/bilder/')]
         weg = [b for b in bilder if not os.path.exists(os.path.join(PLANER, '..', b))]
-        ck('no picture of the other garden, the planner’s own instead', not fremd and len(eigen) >= 100, json.dumps([len(bilder), len(eigen), len(fremd), fremd[:12]])); ck('no picture is missing', not weg, json.dumps(weg[:8]))
+        ck('no picture of the other garden, the planner’s own instead', not fremd and len(eigen) >= 60, json.dumps([len(bilder), len(eigen), len(fremd), fremd[:12]])); ck('no picture is missing', not weg, json.dumps(weg[:8]))
         ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0, E('JSON.stringify(GP_WACHE.verstoesse)')[:300]); ck.errors(errs)
         print('took', round(time.time() - t0), 's'); ctx.close()
 ck.done()

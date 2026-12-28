@@ -2,6 +2,7 @@
 // A state gives its photo layer a new name, or its service knows no Web Mercator or no JPEG: then it answers, but not with a picture. Its own description (GetCapabilities) says what it has.
 //   AUSKUNFT.lies(text) → { formate: ['image/jpeg' …] of its pictures, ebenen: [{ name, titel, crs: ['EPSG:3857' …] }] }
 //   AUSKUNFT.weg({ ebene }, auskunft) → { ebene, crs, format } the way to ask it, or null when it has no photo or nothing speaks against the way it was asked
+//   AUSKUNFT.worte(text) → what an answer says that is no picture, in 160 characters
 export const AUSKUNFT = (() => {
   // the coordinate systems a tile of the map can be drawn from as it is (degrees, too: over a few kilometres they are Web Mercator, only stretched)
   const CRS = ['EPSG:3857', 'EPSG:900913', 'EPSG:102100', 'EPSG:4326', 'CRS:84'],
@@ -49,5 +50,7 @@ export const AUSKUNFT = (() => {
       W = { ebene: da ? ebene : gut.name, crs, format };
     return crs && format && !(da && crs === CRS[0] && format === FORMAT[0]) ? W : null;
   }
-  return { lies, weg };
+  // (the words of an XML answer often stand in CDATA; without any words the answer as it is)
+  const worte = t => t.replace(/<!\[CDATA\[|\]\]>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || t.trim().slice(0, 160) || 'nichts'; // prettier-ignore
+  return { lies, weg, worte };
 })();

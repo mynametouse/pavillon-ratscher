@@ -97,6 +97,7 @@ def ebene(name, dinge):
         F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
     return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
 def vektorkachel(z, x, y, zone=32):
+    if z < 14: return b''
     grad = lambda u, v: (u / 2 ** z * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / 2 ** z)))))
     o, p, q = (utm(*grad(x + a, y + b), zone) for a, b in ((0, 0), (1, 0), (0, 1)))
     a, b, c, d = p[0] - o[0], q[0] - o[0], p[1] - o[1], q[1] - o[1]; det = a * d - b * c

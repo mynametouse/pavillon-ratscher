@@ -50,7 +50,7 @@ with lib.browser() as b:
         jetzt = pg.evaluate("({ z: [PF.z(5, -10.5), PF.z(5, -7.3), PF.z(5, -13.7), PF.z(5, 0)], baum: PF.baum(1), netz: PF.netz(), haus: PF.z(2, 14) })")
         ck('the slope is level now, 12 × 7 m of it', max(jetzt['z'][:3]) - min(jetzt['z'][:3]) < 0.01 and max(vor['z'][:3]) - min(vor['z'][:3]) > 0.8, j([vor['z'], jetzt['z']]))
         ck('beside it nothing changed', jetzt['z'][3] == vor['z'][3] and jetzt['haus'] == vor['haus'])
-        ck('the drawn ground has a finer piece in its place', len(vor['netz']) == 2 and len(jetzt['netz']) == 3 and jetzt['netz'][0][2] < vor['netz'][0][2], j([vor['netz'], jetzt['netz']]))
+        ck('the drawn ground has a finer piece in its place', len(vor['netz']) >= 1 and len(jetzt['netz']) == len(vor['netz']) + 1 and jetzt['netz'][-1][0] == 'gelaende-form' and jetzt['netz'][0][2] < vor['netz'][0][2], j([vor['netz'], jetzt['netz']]))
         ck('it is there at once', ms < 1200, f'{ms} ms')
         hub = pg.evaluate('PF.hub(7.5, -13)'); d = [round(jetzt['baum'][i] - vor['baum'][i], 3) for i in range(4)]
         ck('the tree on it went along, and what one bumps into', hub > 0.1 and d[:2] == [0, 0] and abs(d[2] - hub) < 0.01 and abs(d[3] - hub) < 0.01, j([hub, d]))
@@ -63,7 +63,7 @@ with lib.browser() as b:
         ck('one walks up the bank onto it', fuss[0] > -15 and abs(fuss[1] - fuss[2]) < 0.05 and abs(fuss[1] - jetzt['z'][0]) < 0.05, j(fuss)); pg.evaluate("GBAU.view('3d')")
         # „Vorher“ and back
         pg.evaluate("GB3D.sichtbar(false)"); v = pg.evaluate("[PF.hub(5, -13.7), PF.baum(1)[2], PF.netz().filter(q => q[1]).length]"); pg.evaluate("GB3D.sichtbar(true)")
-        ck('„Vorher“ shows the land as it is', v == [0, vor['baum'][2], 2] and pg.evaluate('PF.hub(5, -13.7)') > 0.1, j(v))
+        ck('„Vorher“ shows the land as it is', v == [0, vor['baum'][2], len(vor['netz'])] and pg.evaluate('PF.hub(5, -13.7)') > 0.1, j(v))
         # a step back and forth
         pg.evaluate('GBAU.undo()'); z = pg.evaluate("[PF.hub(5, -13.7), PF.baum(1)[2]]"); bz = pg.evaluate(f'[PF.ding({bank}), PF.z(5, -13)]')
         ck('a step back: the slope, the tree and the bench as they were', z == [0, vor['baum'][2]] and bz == b0, j([z, bz]))
@@ -114,6 +114,8 @@ with lib.browser() as b:
         # a hut on the slope: one click makes its place level, it goes along with the hut and back
         hu = pg.evaluate("GBAU.add('laube', 7, -15, { az: 180, o: {} })"); pg.evaluate(f'GBAU.select({hu})'); da(pg, "document.querySelector('#ggeig [data-platz]')")
         ST = f"(() => {{ const p = GBAU.state.items.find(q => q.typ === 'boden-eben'), h = GBAU.state.items.find(q => q.id === {hu}), F = GB3D.LIVE.get({hu}).B.foot; return {{ knopf: document.querySelector('#ggeig [data-platz]') ? document.querySelector('#ggeig .gp-platz').innerText : '', platz: p ? [p.x, p.y, p.az] : null, fall: +(KERN.ground(h.x + 1, h.y + 1) - KERN.ground(h.x - 1, h.y - 1)).toFixed(3), steht: +(GB3D.LIVE.get({hu}).group.position.y - KERN.ground(h.x, h.y)).toFixed(3), sel: GBAU.ui.sel }}; }})()"
+        try: pg.wait_for_function("document.querySelector('#ggeig [data-platz]')", timeout=30000) # (a slow computer is still drawing the hut)
+        except Exception: pass
         s0 = pg.evaluate(ST); ck('a hut on a slope says how much the ground falls there', re.search(r'fällt hier um \d+ cm', s0['knopf']) and s0['platz'] is None and abs(s0['fall']) > 0.12, j(s0))
         pg.dispatch_event('#ggeig [data-platz]', 'click'); da(pg, "!document.querySelector('#ggeig [data-platz]')"); s1 = pg.evaluate(ST)
         ck('one click: its place is level, it stands on it and stays chosen', s1['fall'] == 0 and s1['platz'] == [7, -15, 180] and abs(s1['steht']) < 0.01 and s1['sel'] == hu and s1['knopf'] == '', j(s1))

@@ -22,8 +22,12 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 | `arten_mehr.js` `ARTENMEHR` | nur Standortwerte für Arten, die der 3D-Garten zeichnen kann, `pflanzen.json` aber nicht kennt (17 von 58) |
 | `recht.js` `RECHT` | Grenzabstände und Genehmigung je Land; Daten in `recht_pflanzen.js`, `recht_bauten.js`. Zahlen zum Rechnen: `hecke(land, h)`, `grenzbau(land)`, `nichtAnGrenze(…)`, `frei(land, ding, {…})` |
 | `ortsrecht.js` `ORTSRECHT` | was der Berater im 3D-Garten sagt: liest `GRUNDSTUECK.ort.bundesland` bei jedem Aufruf (Hecke, Bau an der Grenze, Genehmigung, Pflanzdaten des Landes); im Ausland kein deutsches Recht |
+| `standort.js` `STANDORT` | die Pflanzen des 3D-Gartens von seinem Platz aus: Urteil je Art, Reihenfolge, Hinweise des Beraters zu Frost und Boden, die 60 neuen Arten in den Daten, allgemeine Worte (`WORTE`) |
+| `standort_regal.js` `STANDORTREGAL` | Kopf des Pflanzenregals (Klima, Boden, „Nur was passt“, die drei Fragen), das Zeichen auf jeder Karte, die Zeile bei der gewählten Pflanze |
 
-`arten_neu.js` und `recht_*.js` sind groß (100, 70, 44 kB; gepackt 26, 13, 10): erst laden, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
+`arten_neu.js` und `recht_*.js` sind groß (100, 70, 44 kB; gepackt 26, 13, 10). Der 3D-Garten braucht sie alle; eine andere Seite lädt sie erst, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
+
+**Im 3D-Garten** (`naht_klima.py`): Klima aus `paket.klima`, sonst aus der eingebauten Karte; im Ausland fragt das Regal Open-Meteo einmal und merkt sich die Antwort (`gp-<id>-klima-v1`). Boden aus `paket.boden` oder aus den drei Fragen (`gp-<id>-boden-v1`, bleibt beim Garten und in seiner Datei; in den Link kommt es erst, wenn `boden-v1` in `ABLAGE.WICHTIG` steht). Was niemand weiß, wird nicht beurteilt. Das Licht gehört zur Stelle, nicht zum Garten: darüber spricht nur der Berater, wenn die Pflanze steht.
 
 ## Wie genau ist das?
 
@@ -57,6 +61,8 @@ Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer A
 
 - Der Ort geht nur auf zwei Nachkommastellen (etwa 1 km) an die Dienste. `hoehe: 0` heißt „unbekannt“: Dann nimmt der Dienst seine eigene Höhe.
 - **SoilGrids macht Pause:** Laut [ISRIC](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) ist die REST-Schnittstelle abgeschaltet, ohne Termin. `BODEN.vorschlag` gibt dann `null`; die drei Fragen gehen immer. Städte sind dort weiße Flecken, deshalb fragt es bis zu zweimal daneben.
+- **Südlich des Äquators** rechnet `klima.js` mit einem um ein halbes Jahr gedrehten Kalender. Heraus kommen echte Daten: `frostfrei` geht dann über Neujahr (`['10-05', '04-28']`). Die Monate der Pflanzendaten meinen den Norden, darum vergleicht man sie mit `KLIMA.nord(klima)`; Tage ohne Frost gibt `KLIMA.frei(klima)`. Die Pflanzzeiten in den Texten der Arten sind noch die von hier.
+- `WORTE` in `standort.js` ersetzt Sätze aus `pflanzen.json` und `gilden.json` wortgenau. Ändert der andere Garten einen davon, wird `planer_klima_standort.test.mjs` rot.
 - Open-Meteo antwortet bei zu vielen Anfragen je Minute mit 429; `NETZ` wartet und versucht es einmal neu, danach kommt die Karte (`geschaetzt: true`, `hinweis`).
 - **Im 3D-Garten** hängt das Recht an der Naht `viz3/planer/naht_klima.py`: Sie ersetzt die Thüringer Sätze in `gbau/gb_regeln.js`, `gb_linie.js`, `gb_masse.js`, `gb_zonen.js`, `gb_assistent.js`, `gb_ideen*.js`, `gplan/gplan.js`, `gplan_rules.js` und gibt dem Helfer der Ideen (`grund/grund_ideen.js`) das Bundesland mit.
 - Wo ein Land den Abstand nach der Höhe staffelt, bekommt die Pflanze in den Daten eine eigene Kategorie wie `baum-stark-cm833` (nur Kleinbuchstaben, Ziffern, Striche: sonst lehnt `gplan_schema.js` die Daten ab).
@@ -66,4 +72,5 @@ Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer A
 ```bash
 node --no-warnings --test viz3/test/unit/planer_klima*.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_klima planer_klima_3d  # die Probeseite; der Berater im 3D-Garten in Bayern
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_klima_pflanzen  # Regal, Bodenfragen, die 60 neuen Arten in 3D
 ```

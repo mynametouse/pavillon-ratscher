@@ -68,10 +68,11 @@ with lib.browser() as b:
           return { id: d.id, tief: +((P.x - m[0]) * n[0] + (P.y - m[1]) * n[1]).toFixed(2) };
         })""")
         ck(f'{name}: nobody walks through a wall', all(q['tief'] < 0 for q in durch), json.dumps(durch))
-        # „Genießen“: in at the gate, into this garden, with the sound on
+        # „Genießen“: into this garden (where exactly: planer_pruefer), with the sound on
         pg.locator('[data-bereich=geniessen]').first.dispatch_event('click'); pg.wait_for_timeout(2500)
-        wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']"); A = pg.evaluate('SITE.ankunft && SITE.ankunft.tor') or [1e6, 1e6]
-        ck(f'{name}: „Genießen“ begins behind the gate', ((wo[0] - A[0]) ** 2 + (wo[1] - A[1]) ** 2) ** 0.5 < 14, json.dumps([wo, A]))
+        wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']")
+        drin = pg.evaluate("([x, y]) => GBLAGE.garten.reduce((d, p, i, g) => { const q = g[(i + 1) % g.length]; return p[1] > y !== q[1] > y && x < p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) ? !d : d; }, false)", wo[:2])
+        ck(f'{name}: „Genießen“ begins in the garden', drin and wo[2], json.dumps(wo))
         pg.screenshot(path=os.path.join(OUT, name + '-genuss.png'))
         if name == 'hang':
             m = pg.evaluate('perfTest()'); print(m); ck('the performance test measures this garden: its views, how long and how much was loaded', all(w in m for w in ('Vogelblick', 'Zu Fuß', 'Plan ', 'Geladen in', 'MB')) and 'Ratscher' not in m, m[:300])

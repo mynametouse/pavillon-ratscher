@@ -172,9 +172,13 @@ export const GRENZE = (() => {
       if (!sammler) return;
       const laender = LAND.bei(ll[0], ll[1], 0.8).slice(0, 2);
       if (!laender.length) return G.sag(T('Flurstücke gibt es hier nur für Deutschland. Zeichne die Grenze selbst.'));
-      const nichts = () => G.sag((FLUR.LAND[laender[0]] || {}).bild ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
+      const nichts = () => {
+        const l = laender.find(q => (sammler.stand(q) || {}).schlecht); // (the service is out: that says nothing about parcels)
+        if (l) return G.sag(T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] })); // prettier-ignore
+        G.sag((FLUR.LAND[laender[0]] || {}).bild ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
+      };
       // not there yet: ask for it, and take it as soon as it comes
-      wartetAuf = { ll, laender, nichts, bis: Date.now() + 25000 };
+      wartetAuf = { ll, nichts, bis: Date.now() + 25000 };
       sammler.hole(ll, laender);
       if (!sammler.laedt()) {
         wartetAuf = null;
@@ -189,12 +193,9 @@ export const GRENZE = (() => {
               wartetAuf = null;
               nimm(b);
             } else if (!sammler.laedt() || Date.now() > wartetAuf.bis) {
-              const l = wartetAuf.laender.find(q => (sammler.stand(q) || {}).schlecht),
-                { nichts } = wartetAuf;
+              const { nichts } = wartetAuf;
               wartetAuf = null;
-              if (l)
-                G.sag(T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] })); // prettier-ignore
-              else nichts();
+              nichts();
             }
           }
           sagAllen();

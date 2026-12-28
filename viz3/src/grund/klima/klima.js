@@ -8,6 +8,7 @@
 //       null: no network and no station near.   Throws only when given up (error.art === 'abbruch').
 //   KLIMA.schaetze({ lat, lon, hoehe })  the map alone, at once; null abroad        KLIMA.auswerten(answer of the service, ort)
 //   KLIMA.zone(tmin) → '7b'   .grad('7b') → [-15, -12.2]   .tag('04-28') → 118   .datum(118) → '04-28'   .wort('04-28') → '28. April'   .monat(4) → 'April'
+//   KLIMA.sued(klima)  south of the equator?     .nord(klima) → the same with its winter in January, for months of the plant data     .frei(klima) → days without frost
 //   KLIMA.saetze(klima) → [what it means, German]      KLIMA.trageEin(paket, klima) → a packet with the climate and its sources
 import { NETZ } from '../daten/netz.js';
 import { T } from '../grund_text.js';
@@ -32,6 +33,22 @@ export const KLIMA = (() => {
     return `${String(m + 1).padStart(2, '0')}-${String(t - AB[m]).padStart(2, '0')}`;
   }
   const wort = s => T('{tag}. {monat}', { tag: +s.slice(3, 5), monat: monat(+s.slice(0, 2)) });
+
+  // South of the equator the year is reckoned with its winter around New Year, as here, and its dates are turned by half a year at the end. The last frost then comes after the
+  // first one in the calendar, and that is how one sees where a climate belongs.
+  const halb = m => ((m + 5) % 12) + 1,
+    drehe = s => datum(tag(String(halb(+s.slice(0, 2))).padStart(2, '0') + s.slice(2))),
+    sued = k => !!k.frostfrei && tag(k.frostfrei[0]) > tag(k.frostfrei[1]),
+    nord = k =>
+      sued(k)
+        ? {
+            ...k,
+            frostfrei: k.frostfrei.map(drehe),
+            ...(k.spaet ? { spaet: drehe(k.spaet) } : {}),
+            regen: [...k.regen.slice(6), ...k.regen.slice(0, 6)],
+          }
+        : k,
+    frei = k => (tag(k.frostfrei[1]) - tag(k.frostfrei[0]) + 365) % 365;
 
   // ---------------- hardiness zones: ten degrees Fahrenheit each, from −60 °F on, in halves ----------------
   function zone(tmin) {
@@ -142,7 +159,7 @@ export const KLIMA = (() => {
   // Two metres above the ground the service's nights are too mild: 1 °C there is frost at the station (54 stations, docs/planer/klima.md). So a „frost“ is a night
   // below 1.5 °C in spring, below 2 °C in autumn and for the late ones
   const GRENZE = { lf: 1.5, lf90: 2, ff: 2 };
-  function lesen(j) {
+  function lesen(j, unten) {
     const d = j && j.daily,
       t = d && d.time,
       n = d && d.temperature_2m_min,
@@ -159,8 +176,9 @@ export const KLIMA = (() => {
     let heiss = 0,
       fehlt = 0;
     for (let i = 0; i < t.length; i++) {
-      const y = +t[i].slice(0, 4),
-        m = +t[i].slice(5, 7),
+      const echt = +t[i].slice(5, 7),
+        m = unten ? halb(echt) : echt,
+        y = +t[i].slice(0, 4) + (unten && echt > 6 ? 1 : 0),
         k = tagVon(m, +t[i].slice(8, 10)),
         v = n[i];
       if (!zahl(v)) {
@@ -175,13 +193,15 @@ export const KLIMA = (() => {
       for (const g of ['lf', 'lf90']) if (k <= 196 && v < GRENZE[g]) J[g] = k;
       if (k > 196 && v < GRENZE.ff && J.ff === 365) J.ff = k;
       if (x[i] >= 30) heiss++;
-      regen[m - 1] += p[i] || 0;
-      tage[m - 1]++;
-      if (s && zahl(s[i])) licht[m - 1] += s[i] / 3600;
+      regen[echt - 1] += p[i] || 0;
+      tage[echt - 1]++;
+      if (s && zahl(s[i])) licht[echt - 1] += s[i] / 3600;
     }
     // the first and the last winter are only halves
     const W = Object.keys(winter).map(Number).sort((a, b) => a - b).slice(1, -1).map(w => winter[w]), // prettier-ignore
-      J = Object.values(jahr);
+      // (turned, the first and the last year are halves, too)
+      J = unten ? Object.values(jahr).slice(1, -1) : Object.values(jahr),
+      jahre = Object.keys(jahr).length - (unten ? 1 : 0);
     if (fehlt > t.length / 20 || W.length < 15 || tage.some(z => !z)) return null;
     return {
       tmin: mittel(W),
@@ -189,28 +209,30 @@ export const KLIMA = (() => {
       lf: mittel(J.map(o => o.lf)),
       lf90: quantil(J.map(o => o.lf90), 0.9), // prettier-ignore
       ff: mittel(J.map(o => o.ff)),
-      heiss: heiss / J.length,
-      regen: regen.map(r => r / J.length / 1.064), // it counts 6 % too much
-      sonne: licht.map((l, m) => r1((l / tage[m]) * K.sonneOM[m])),
+      heiss: heiss / jahre,
+      regen: regen.map(r => r / jahre / 1.064), // it counts 6 % too much
+      sonne: licht.map((l, m) => r1((l / tage[m]) * K.sonneOM[unten ? halb(m + 1) - 1 : m])),
     };
   }
   function auswerten(j, ort) {
-    const d = lesen(j);
+    const unten = ort.lat < 0,
+      d = lesen(j, unten);
     if (!d) return null;
     const m = karte(zahl(ort.hoehe) && ort.hoehe !== 0 ? ort : { ...ort, hoehe: j.elevation });
     // abroad: only what the service is off on the average
-    if (!m) return fertig({ ...d, tmin: d.tmin - 1.1, kalt: d.kalt - 1.1, heiss: d.heiss > 0.5 ? d.heiss + 4.7 : d.heiss }, { geschaetzt: false, hinweis: '', quelle: 'Open-Meteo', quellen: [DIENST] }); // prettier-ignore
+    const dreh = k => (unten ? { ...k, frostfrei: k.frostfrei.map(drehe), spaet: drehe(k.spaet) } : k);
+    if (!m) return dreh(fertig({ ...d, tmin: d.tmin - 1.1, kalt: d.kalt - 1.1, heiss: d.heiss > 0.5 ? d.heiss + 4.7 : d.heiss }, { geschaetzt: false, hinweis: '', quelle: 'Open-Meteo', quellen: [DIENST] })); // prettier-ignore
     // in Germany: the lines through the 54 stations, then half and half with the map
-    const halb = (a, b) => (a + b) / 2;
+    const mitte = (a, b) => (a + b) / 2;
     return fertig(
       {
-        tmin: halb(0.661 * d.tmin - 5.09, m.tmin),
+        tmin: mitte(0.661 * d.tmin - 5.09, m.tmin),
         kalt: m.kalt,
-        lf: halb(0.781 * d.lf + 24.8, m.lf),
-        lf90: halb(0.712 * d.lf90 + 36.1, m.lf90),
-        ff: halb(0.632 * d.ff + 111.2, m.ff),
-        heiss: halb(1.836 * d.heiss + 1.54, m.heiss),
-        regen: d.regen.map((r, i) => halb(r, m.regen[i])),
+        lf: mitte(0.781 * d.lf + 24.8, m.lf),
+        lf90: mitte(0.712 * d.lf90 + 36.1, m.lf90),
+        ff: mitte(0.632 * d.ff + 111.2, m.ff),
+        heiss: mitte(1.836 * d.heiss + 1.54, m.heiss),
+        regen: d.regen.map((r, i) => mitte(r, m.regen[i])),
         sonne: m.sonne,
       },
       { geschaetzt: false, hinweis: '', quelle: T('Open-Meteo und Wetterstationen des Deutschen Wetterdienstes'), quellen: [DIENST, STATIONEN, SONNE] } // prettier-ignore
@@ -228,13 +250,16 @@ export const KLIMA = (() => {
 
   // ---------------- in words ----------------
   const minus = v => String(Math.round(v)).replace('-', '−');
+  const NIE = 350; // days without frost, on the average: whoever has more need not know the date
   function saetze(k) {
     const jahr = k.regen.reduce((a, b) => a + b, 0),
       S = [
         T('Winterhärtezone {zone}: In der kältesten Nacht des Winters sind es hier im Mittel {grad} °C.', { zone: k.zone, grad: minus(k.tmin) }), // prettier-ignore
-        T('Der letzte Frost kommt meist um den {a}, der erste um den {b}.', { a: wort(k.frostfrei[0]), b: wort(k.frostfrei[1]) }), // prettier-ignore
+        frei(k) >= NIE
+          ? T('Hier friert es fast nie.')
+          : T('Der letzte Frost kommt meist um den {a}, der erste um den {b}.', { a: wort(k.frostfrei[0]), b: wort(k.frostfrei[1]) }), // prettier-ignore
       ];
-    if (k.spaet) S.push(T('Nach dem {tag} friert es nur noch in einem von zehn Jahren: Dann darf Empfindliches hinaus.', { tag: wort(k.spaet) })); // prettier-ignore
+    if (k.spaet && frei(k) < NIE) S.push(T('Nach dem {tag} friert es nur noch in einem von zehn Jahren: Dann darf Empfindliches hinaus.', { tag: wort(k.spaet) })); // prettier-ignore
     S.push(
       jahr < 620
         ? T('Es regnet wenig: {mm} mm im Jahr.', { mm: Math.round(jahr) })
@@ -249,5 +274,22 @@ export const KLIMA = (() => {
     const { quelle, quellen, hinweis, ...klima } = k;
     return { ...paket, klima, quellen: [...(paket.quellen || []).filter(q => q.was !== 'Klima'), ...quellen.map(q => ({ ...q }))] }; // prettier-ignore
   }
-  return { hole, schaetze, auswerten, adresse, zone, grad, tag, datum, wort, monat, saetze, trageEin };
+  return {
+    hole,
+    schaetze,
+    auswerten,
+    adresse,
+    zone,
+    grad,
+    tag,
+    datum,
+    wort,
+    monat,
+    sued,
+    nord,
+    frei,
+    NIE,
+    saetze,
+    trageEin,
+  };
 })();
