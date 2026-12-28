@@ -74,7 +74,9 @@ garden/holzhaus.js          #
 garden/greenhouse.js        # 
 garden/bungalow_dach.js     # natur-innen the bungalow's roof from inside: open up to the ridge, rafters, ties, gables (BDACH)
 garden/bungalow.js          # 
-garden/washhouse.js         # 
+garden/koerper/bau.js       # buildings made by hand as blocks: built where they are asked for (KOERPER)
+garden/koerper/waschhaus.js # … the washhouse
+garden/washhouse.js         # … at its place in this garden
 # feat/garten: new garden modules below this line (before render/zmerge.js, so their static meshes get merged)
 garden/garten_in.js         # feat/garten: the garden buildings to use – lamps with one shared light, sofa, bed, small jobs (GARTEN)
 garden/stil.js              # feat/einrichtung: interior styles of the garden buildings – houses, style layers, accents, panel „Einrichtung“ (STIL)
