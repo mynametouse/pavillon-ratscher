@@ -135,8 +135,9 @@ export const ENTEIN = (() => {
     const n = plaetze().ideen.length;
     Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
     S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, () => {
-      const p = document.querySelector('.gg-entein[data-laeuft] .gg-fertig-hier');
-      if (p && p.textContent !== stand()) p.textContent = stand();
+      const w = S.laeuft && wort(),
+        p = w && document.querySelector('#ggbib .gg-wort span:last-child');
+      if (p && p.textContent !== w) p.textContent = w;
     });
     zeichne(site, S.frage, ++S.nr);
     return false;
@@ -364,6 +365,9 @@ export const ENTEIN = (() => {
     const k = S.gezeigt && S.karten.get(S.gezeigt);
     return k && GGIDEEN.regal.gezeigt === k.name ? k : null;
   };
+  // what there is to say about the cards: the shelf's line right above them
+  const wort = () =>
+    S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.'; // prettier-ignore
   function kopf() {
     const k = liegt(),
       alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',
@@ -372,8 +376,8 @@ export const ENTEIN = (() => {
         ? [esc(S.fehler), knopf('alle', alle)]
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
-          : [S.laeuft ? esc(stand()) : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', knopf('alle', alle, true)]; // prettier-ignore
-    return `<div class="gg-fertig gg-entein"${S.laeuft && !k && !S.fehler ? ' data-laeuft' : ''}>${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}<div class="gg-row">${knoepfe}</div></div>`;
+          : ['', knopf('alle', alle, true)];
+    return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}<div class="gg-row">${knoepfe}</div></div>`;
   }
   function klick(t) {
     const b = t.closest('[data-entein]');
@@ -411,6 +415,7 @@ export const ENTEIN = (() => {
     oeffne,
     karten,
     kopf,
+    wort,
     klick,
     vor,
     zeige,
