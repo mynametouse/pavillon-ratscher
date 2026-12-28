@@ -24,6 +24,10 @@
 /* (the room below is a margin: in a padding the line after the last one looked out, cut in half) */
 :root[data-look="ruhig"] body .gg-card:not(.breit) b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;hyphens:auto;overflow-wrap:anywhere}
 :root[data-look="ruhig"] body .gg-card small i{white-space:nowrap}
+/* „Fertige Ecken“: what is said about the chosen one leaves room for the cards below it – its sizes and „Andere Mischung“ in one row; by day or in the evening is a question for the cards, asked when none is chosen */
+:root[data-look="ruhig"] body .gg-sz-an .gg-sz-licht{display:none}
+:root[data-look="ruhig"] body .gg-sz-an .gg-row{flex-wrap:nowrap}
+:root[data-look="ruhig"] body .gg-sz-an .gg-row>*{flex:none;padding:0 8px}
 @media (min-width:1100px){
 :root[data-look="ruhig"] body #ggbib:not(.zu){width:320px}
 :root[data-look="ruhig"] body[data-ggeig="links"] #p-3d>#ggeig{left:344px}

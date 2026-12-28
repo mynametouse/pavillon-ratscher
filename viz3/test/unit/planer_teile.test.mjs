@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 const { GGTEILE: T } = await import('../../src/gg/gg_teile.js');
 const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
+const { GGDATEN } = await import('../../src/gg/gg_dinge_daten.js');
 const bau = (id, typ, name, w, d, eur) => ({
   art: 'bau',
   id,
@@ -87,6 +88,17 @@ test('every type of the catalogue has its place, none stands among the seats by 
     stammlampe: 'Licht und Kleines',
   }))
     assert.equal(wo[id], titel, id);
+  // a loose thing by what it is, not by its type, which is the same for all of them
+  for (const [id, titel] of Object.entries({
+    sonnenliege: 'Zum Sitzen, Kochen, Spielen',
+    tafel: 'Zum Sitzen, Kochen, Spielen',
+    laterne: 'Licht und Kleines',
+  }))
+    assert.equal(
+      T.titel({ art: 'bau', typ: 'ding', gruppe: 'Dinge im Garten', ding: GGDATEN.byId.get(id) }),
+      titel,
+      id
+    );
   for (const id of Object.keys(wo).filter(i => /-frei$/.test(i)))
     assert.notEqual(wo[id], 'Zum Sitzen, Kochen, Spielen', id);
 });

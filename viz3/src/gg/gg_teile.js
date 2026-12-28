@@ -1,8 +1,8 @@
 // ===================== planer: what is in the plan, as one would tell it – pure (GGTEILE) =====================
 // The window „Plan & Listen“ named the parts in the order in which they were laid down: a whole garden began with six „Ebene Fläche mit …“, every second name cut
 // off, and its trees were not there at all. Here everything stands under what it is, equal things in one row, and the shaped ground, which one does not come for, last.
-//   GGTEILE.gruppen([{ art: 'bau' | 'pflanze', id, typ, name, mass, gross, eur }]) → [{ titel, n, eur, zeilen: [{ name, art, ids, mass, eur }] }]
-//     gross: how large (m²), for the order; mass: as it is written beside a thing that is there once; eur: what it costs, 0 where nobody knows
+//   GGTEILE.gruppen([{ art: 'bau' | 'pflanze', id, typ, ding?, name, mass, gross, eur }]) → [{ titel, n, eur, zeilen: [{ name, art, ids, mass, eur }] }]
+//     ding: { id, kat } of gg/gg_dinge_daten.js, where the type only says that it is a thing; gross: how large (m²), for the order; mass: as it is written beside a thing that is there once; eur: what it costs, 0 where nobody knows
 import { GGORD } from './gg_ordnung.js';
 export const GGTEILE = (() => {
   // by the type's name where the catalogue's groups are too coarse („Flächen“), else by the shelf it stands on
@@ -19,7 +19,7 @@ export const GGTEILE = (() => {
     if (/rasen/i.test(e.name) && /^platz-/.test(e.typ)) return 'Beete, Rasen und Wiesen'; // (a lawn is drawn as a paved place is)
     const w = WORT.find(q => q[0].test(e.typ));
     if (w) return w[1];
-    const p = GGORD.platz({ regal: 'ausstattung', id: e.typ, art: 'bau', typ: { gruppe: e.gruppe } });
+    const p = GGORD.platz(e.ding ? { regal: 'einrichtung', id: e.ding.id, art: 'bau', ding: e.ding } : { regal: 'ausstattung', id: e.typ, art: 'bau', typ: { gruppe: e.gruppe } }); // prettier-ignore
     if (p.fach === 'bauten') return 'Bauten';
     if (p.fach === 'technik') return 'Technik';
     if (p.fach === 'wege') return /^Beete/.test(p.gruppe) ? 'Beete, Rasen und Wiesen' : p.gruppe;

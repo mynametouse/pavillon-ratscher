@@ -27,6 +27,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGFINGER } from './gg_finger.js';
@@ -1098,9 +1099,10 @@ export const GG = (() => {
   function teileListe(its, S) {
     const L = [];
     for (const it of its) {
-      const B = safe(() => GBAU.built(it), null);
+      const B = safe(() => GBAU.built(it), null),
+        ding = it.typ === 'ding' ? safe(() => GGDATEN.byId.get(it.o.moebel[0].d), null) : null;
       if (B)
-        L.push({ art: 'bau', id: it.id, typ: it.typ, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0 }); // prettier-ignore
+        L.push({ art: 'bau', id: it.id, typ: it.typ, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0 }); // prettier-ignore
     }
     ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
       const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
