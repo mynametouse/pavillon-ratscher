@@ -847,7 +847,7 @@ export const ENTPLAN = (() => {
         });
       if (!q) return null;
       const g = q.r > e.r[1] * 0.9 && (e.m || feld(L.dG, q.m[0], q.m[1]) >= e.r[1] + 0.25) ? 1 : 0,
-        f = { id: 'ecke-' + e.id, ecke: e.id, baum: e.baum, art: e.insel ? 'beet' : 'platz', name: e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
+        f = { id: 'ecke-' + e.id, ecke: e.id, baum: e.baum, sucht: e.sucht, art: e.insel ? 'beet' : 'platz', name: e.name, m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, g, ort: R.welt(...q.m).map(r2), grund: T(e.kurz) }, // prettier-ignore
         P = inWelt(ENTFORM.rund(q.m, q.r, 14));
       nimm(f, R.maske(P), P);
       eckenDa.push(f);
@@ -1540,6 +1540,8 @@ export const ENTPLAN = (() => {
         for (const id of L0) if (!raum[id] && SETZE[id] && !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)) SETZE[id](); // prettier-ignore
       },
       haupt = (W.ecken || []).find(e => e.haupt);
+    // (where somebody has put a corner it stands, and all else goes round it)
+    for (const e of W.ecken || []) if (e.m && !e.haupt) eckeDazu(e);
     // what the template is about comes right after what somebody asked for; where one sits there, it is the second place of the garden
     if (haupt) {
       setzeRaeume(zuerst.length > 1 ? zuerst.filter(id => id !== 'ziel' && id !== BRINGT[haupt.id]) : []);

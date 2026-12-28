@@ -184,7 +184,7 @@ export const GGFERTIG = (() => {
       frei();
     }
   }
-  // g: { id, name, idee, hier, haus, zeig: [st, st] }, i: the garden in the drawing's coordinates, as it was laid
+  // g: { id, name, idee, hier, haus, zeig: [st, st], sicht?: { st: 'vorn' | 'hinten' } }, i: the garden in the drawing's coordinates, as it was laid
   function gast(g, i) {
     GAST.clear();
     GAST.set(g.id, g);
@@ -199,7 +199,7 @@ export const GGFERTIG = (() => {
       da = g && DA.get(g.id);
     if (!da) return null;
     if (!da.idee.blicke)
-      da.idee.blicke = g.zeig.map(zeig => GBIDBLICK.platz(da.idee, { site: da.site, db: GPLAN.data.db, zeig, sicht: '' })); // prettier-ignore
+      da.idee.blicke = g.zeig.map(zeig => GBIDBLICK.platz(da.idee, { site: da.site, db: GPLAN.data.db, zeig, sicht: (g.sicht && g.sicht[zeig]) || '' })); // prettier-ignore
     const [a, b] = da.idee.blicke,
       p = n ? b : a || b;
     if (!p) return null;

@@ -97,14 +97,17 @@ export const ENTECKEN = (() => {
       const a = art[k] ? flaechen[art[k] - 1].art : D.rest[k] ? 'rest' : '';
       m[k] = ['rest', 'wiese', 'obst', 'hain', 'beet'].includes(a) && D.garten[k] && !L.stamm[k] ? 0 : 1;
     }
-    const frei = R.weite(m);
+    // (between a corner and a house there is room for a way, unless it is the wall it looks for: entwurf_plan.js ecke)
+    const wand = R.weite(m),
+      rand = R.weite(m.map((v, k) => (v || L.dH[k] < 1.5 ? 1 : 0)));
     for (const E of LISTE) {
       if (da.has(E.id)) continue;
+      const frei = E.sucht === 'wand' ? wand : rand;
       let best = null;
       for (let j = 1; j < R.nv; j += 2)
         for (let i = 1; i < R.nu; i += 2) {
           const k = j * R.nu + i;
-          if (frei[k] < E.r[0] * 0.72 || L.dG[k] < E.r[0] * 0.6) continue;
+          if (frei[k] < E.r[0] * 0.8 || L.dG[k] < E.r[0] * 0.7) continue;
           const p = R.ort(k),
             g = frei[k] > E.r[1] * 0.95 ? 1 : 0,
             w = wert(E, L, k, p, D.dT) * (0.8 + 0.2 * clamp(frei[k] / E.r[g], 0, 1));

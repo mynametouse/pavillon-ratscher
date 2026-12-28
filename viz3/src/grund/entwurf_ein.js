@@ -293,7 +293,7 @@ export const ENTEIN = (() => {
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
       da = st => I.items.some(it => it.st === st),
       zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
-    window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]] }, I); // prettier-ignore
+    window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], sicht: T.sicht }, I); // prettier-ignore
   }
   async function zeige(id) {
     if (S.wird) return { ok: false };

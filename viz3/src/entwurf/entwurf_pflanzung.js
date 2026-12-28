@@ -285,6 +285,9 @@ export const ENTPFLANZ = (() => {
       if (k >= 0 && L.feucht && L.feucht[k] && !NASS.has(q.id)) return false;
       if (k < 0 || !L.innen[k] || L.bau[k] || L.wasser[k] || L.dG[k] < Math.max(abstand(h, 'baum', q.id) + 0.1, q.rand || 0) || L.dH[k] < Math.max(2, r * 1.08 + 0.3)) return false; // prettier-ignore
       if (baeume.some(b => weit(b.m, m) < (b.r + r) * (q.dicht || 0.88))) return false;
+      // (a ready-made corner that lives in the sun keeps it: no crown over its beds)
+      if (flaechen.some(f => f.ecke && /^(morgen|abend|sonne|offen)$/.test(f.sucht) && weit(f.m, m) < r + f.r * 0.6))
+        return false;
       const f = art[k] ? flaechen[art[k] - 1].art : 'rest';
       if (!(q.auf || ['rest', 'wiese', 'obst', 'hain', 'beet']).includes(f)) return false;
       // not so that the vegetables stand in its shade at noon
@@ -429,7 +432,7 @@ export const ENTPFLANZ = (() => {
             if (N.length > 1) weg.add(N.sort((a, b) => a.r - b.r)[0]);
           } else
             for (const p of N) {
-              const n = w.k === 'licht' && !r && p.wozu === undefined && von(STRAUCH.schatten).find(x => !braucht(x[0]) && x[2] / 2 <= p.r + 0.2 && vomRand([p.x, p.y]) >= abstand(x[3], 'strauch', x[0]) + 0.03); // prettier-ignore
+              const n = w.k === 'licht' && !r && p.wozu === undefined && von(STRAUCH.schatten).find(x => !braucht(x[0]) && x[2] / 2 <= p.r + 0.2 && !D.straeucher.some(t => t !== p && weit([t.x, t.y], [p.x, p.y]) < (t.r + x[2] / 2) * 0.86) && vomRand([p.x, p.y]) >= abstand(x[3], 'strauch', x[0]) + 0.03); // prettier-ignore
               if (n) Object.assign(p, { id: n[0], name: n[1], r: n[2] / 2, h: n[3] });
               else weg.add(p);
             }

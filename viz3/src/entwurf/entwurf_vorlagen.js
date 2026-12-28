@@ -11,6 +11,7 @@
 //        beete    how much more or less of it is planted than usual (1)
 //        grund    what lies under the shrubs: 'saum' high grass, 'mulch' bark (without it: grass with round lines, bark with straight ones)
 //        blick    the pieces one is led to and shown (their st, entwurf_dinge.js), when it is not the first corner
+//        sicht    { st: 'vorn' }: such a piece is looked at from where its seat looks to – over the pond, say (gbau/gb_ideen_blick.js)
 //        mitte, raeume, fuell, belag, holz, pflanz, programm: as in ENTKONZEPT, over what the concept says
 //   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
 //   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum }]   K: a concept with the theme in it, always the same object for the same two
@@ -138,6 +139,7 @@ export const ENTVORLAGEN = (() => {
       such: 'Bachgarten Bach Teich Steg Libellen Schilf Seerosen',
       alt: { fertig: 'bachgarten' },
       formen: [['fluss', 1], ['kreise', 0.95], ['diagonal', 0.85]], // prettier-ignore
+      sicht: { 'ent-ecke-teich': 'vorn' },
       ecken: [['teich', 210], ['leseecke', 480], ['abendbank', 650]], // prettier-ignore
       belag: { terrasse: 'holz', weg: 'kies', platz: 'kies', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'graeser'], hecke: 'wild', haus: ['felsenbirne', 'salweide'], strauch: ['roter-hartriegel', 'holunder', 'gemeiner-schneeball', 'faulbaum'] }, // prettier-ignore
@@ -194,6 +196,7 @@ export const ENTVORLAGEN = (() => {
       such: 'Runde Räume englisch England Cottage Rabatte Border Stauden',
       alt: { stil: 'landhaus' },
       formen: [['fluss', 1], ['kreise', 1]], // prettier-ignore
+      blick: ['ent-ecke-fruehstueck', 'ent-ecke-rosenbogen'],
       ecken: [['rosenbogen', 260], ['fruehstueck', 380], ['leseecke', 700]], // prettier-ignore
       beete: 1.5,
       mitte: { art: 'rasen', anteil: 0.4, max: 420, name: 'Rasen' },

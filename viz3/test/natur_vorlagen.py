@@ -10,7 +10,7 @@ port = sys.argv[1]
 NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
 OUT = lib.out('natur_vorlagen'); KARTEN = os.path.join(OUT, 'karten'); os.makedirs(KARTEN, exist_ok=True)
 ck = lib.Checks('natur_vorlagen')
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall', 'strauch-heute'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
+MIT_DEM_DING = {'dachlawine', 'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall', 'strauch-heute'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
 PFL_MIT = {'frost', 'boden', 'schutz'}
 T0 = time.time()
 HELP = r"""window.NV = {
@@ -86,11 +86,13 @@ with lib.browser() as b:
             E("GGFERTIG.abend(true); 0"); steps(10); raf(2); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(20)
             a = J("({ an: window.GGABEND ? GGABEND.an : null, lampen: window.GGABEND ? GGABEND.S.lampen : -1, sonne: NV.sonne(), brennt: window.GGFEUER ? [...GGFEUER.Q.values()].filter(q => q.brennt).length : -1 })")
             ck(f'{vid}: in the evening the sun is down and the lamps are on', a['sonne'] < -1 and (a['an'] is None or (a['an'] and a['lampen'] >= 4)), json.dumps(a))
+            # (the photos are taken a little earlier, the sun just gone and the lamps lit: there is still colour in everything)
+            E('NV.uhr(21.75); 0'); steps(6)
             if p:
                 v = zu_fuss(p); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(8); bild(vid + '_3_abend', v, 'v-' + vid + '-abend'); c = J('NV.zaehle()')
                 print('     cost in the evening', vid, json.dumps(c), 'more calls', c['calls'] - leer['calls'], flush=True)
             p2 = J('GGFERTIG.platz(1)')
-            if p2 and p2 != p: v = zu_fuss(p2); E('window.GGABEND && GGABEND.sofort(); 0'); steps(8); bild(vid + '_4_zweiter_platz', v)
+            if p2 and p2 != p: v = zu_fuss(p2); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(8); bild(vid + '_4_zweiter_platz', v, 'v-' + vid + '-abend2')
             sz = J('GGFERTIG.sitz()')
             if sz:
                 E("window.__ruhe = null; GGFERTIG.ruhe().then(r => { window.__ruhe = r; }); 0"); warte('window.__ruhe !== null', 60); steps(20)

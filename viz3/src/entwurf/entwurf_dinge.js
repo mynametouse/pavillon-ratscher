@@ -253,14 +253,15 @@ export const ENTDINGE = (() => {
         ![...(D.baeume || []), ...(site.trees || []).map(t => ({ x: t[0], y: t[1] }))].some(
           t => weit([t.x, t.y], p) < 0.7
         ) && // prettier-ignore
-        !(D.straeucher || []).some(t => weit([t.x, t.y], p) < t.r * 0.75) &&
+        !(D.straeucher || []).some(t => weit([t.x, t.y], p) < t.r * 0.6) &&
         !(site.things || []).some(
           t => p[0] > t[0] - 0.1 && p[0] < t[1] + 0.1 && p[1] > t[2] - 0.1 && p[1] < t[3] + 0.1
         ) &&
         !D.L.klein.some(q => GBFORM.abstand(q.P, p[0], p[1]) > -0.4) &&
         !steht.some(q => weit(q.p, p) < q.r + 0.3);
     for (const q of wege
-      .filter(x => x.art !== 'tritt' && !/Arbeitshof|Küchengarten/.test(x.name))
+      // (to compost and vegetables one goes by day – unless that way leads through the whole garden)
+      .filter(x => x.art !== 'tritt' && (GBFORM.laenge(x.L) > 12 || !/Arbeitshof|Küchengarten/.test(x.name)))
       .sort((a, b) => (b.art === 'haupt') - (a.art === 'haupt'))) {
       // prettier-ignore
       const lang = GBFORM.laenge(q.L),
@@ -283,6 +284,13 @@ export const ENTDINGE = (() => {
           [0, -seite],
           [-0.9, seite],
           [1.7, -seite],
+          [1.7, seite],
+          [-0.9, -seite],
+          [0.9, -seite],
+          [2.6, seite],
+          [2.6, -seite],
+          [-1.7, seite],
+          [-1.7, -seite],
         ]) {
           // prettier-ignore
           const m = bei(Math.max(0.4, Math.min(lang - 0.4, s + ds))),
