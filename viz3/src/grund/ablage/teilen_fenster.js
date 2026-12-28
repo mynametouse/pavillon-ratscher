@@ -11,10 +11,13 @@ export const TEILFENSTER = (() => {
   let eigen = null;
   function zeig(p, W = (eigen = eigen || GPFENSTER.auf())) {
     const sag = E('p', {}, T('Der ganze Garten steckt im Link, nichts wird hochgeladen.')),
-      kopiere = knopf(T('Link kopieren'), { tu: 'link', pri: true, disabled: true }),
+      // (a phone hands the link straight to the messages: the sheet of the system)
+      handy = !!navigator.share && matchMedia('(hover: none) and (pointer: coarse)').matches,
+      schick = handy && knopf(T('Verschicken …'), { tu: 'schick', pri: true, disabled: true }),
+      kopiere = knopf(T('Link kopieren'), { tu: 'link', pri: !handy, disabled: true }),
       d = W.fenster(
         T('„{name}“ teilen', { name: p.name }),
-        E('div', { class: 'gp-weg' }, E('b', {}, T('Als Link')), sag, kopiere),
+        E('div', { class: 'gp-weg' }, E('b', {}, T('Als Link')), sag, ...(handy ? [schick] : []), kopiere),
         E(
           'div',
           { class: 'gp-weg' },
@@ -59,6 +62,7 @@ export const TEILFENSTER = (() => {
       }
       if (!q) {
         sag.textContent = r && !r.passt ? T('Dieser Garten ist zu groß für einen Link. Schick ihn als Datei.') : T('Dieser Garten ließ sich nicht in einen Link packen. Schick ihn als Datei.'); // prettier-ignore
+        if (handy) schick.remove();
         return kopiere.remove();
       }
       // (whoever opens his own link to see what it does has this garden already)
@@ -68,6 +72,14 @@ export const TEILFENSTER = (() => {
       if (dazu.length) sag.append(' ' + dazu.join(' '));
       kopiere.disabled = false;
       kopiere.addEventListener('click', () => kopier(r.link));
+      if (!handy) return;
+      schick.disabled = false;
+      schick.addEventListener('click', () =>
+        navigator.share({ title: p.name, url: r.link }).then(
+          () => d.close(),
+          e => e.name === 'AbortError' || kopier(r.link)
+        )
+      );
     }, 60);
     return d;
   }

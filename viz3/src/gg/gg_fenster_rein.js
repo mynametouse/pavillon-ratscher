@@ -3,8 +3,12 @@
 // What is decided here without a page: which window Esc closes, who gives way to whom, whether the library has to fold, on which side the properties
 // stand, whether a pointer that is down moves a thing or turns the view. gg/gg_fenster.js and gg/gg_nur.js measure and act. Boxes are [left, top, right, bottom].
 export const GGFREIN = (() => {
-  // Does the workplace fit into this window? Phones keep the old windows (large fingers, little height); with a mouse or a trackpad a narrow window will do.
-  const passt = (breite, hoehe, maus) => (breite >= 900 && hoehe >= 500) || (!!maus && breite >= 640 && hoehe >= 460);
+  // Does the workplace fit into this window? With a mouse or a trackpad a narrow window will do, and so will a phone where the workplace speaks to fingers
+  // (finger: GGFINGER.an()); every other phone keeps the old windows (large fingers, little height).
+  const passt = (breite, hoehe, maus, finger) =>
+    (breite >= 900 && hoehe >= 500) ||
+    (!!maus && breite >= 640 && hoehe >= 460) ||
+    (!!finger && breite >= 320 && hoehe >= 320);
   // where a window stands: one window at each of these places; 'menue' is a list that drops from the bar, 'ganz' has the screen for itself
   const PLATZ = ['links', 'rechts', 'unten', 'oben', 'menue', 'ganz'];
   // the ids of what is open, the one opened last at the end (alt: the order so far, offen: what is open now)

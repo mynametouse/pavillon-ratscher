@@ -330,6 +330,62 @@ test('a way that only grazes a level place takes nothing of it, and the wall of 
   const S = F.kette([platz, weg([[-3, 3.4], [1, -0.6]], { b: 1.2 })], () => 0.4); // prettier-ignore
   assert.ok(!S.mauern(0).flatMap(m => m.p).some(p => Math.abs(p[0]) < 0.01 && Math.abs(p[1] - 0.4) < 0.75), 'open'); // prettier-ignore
 });
+test('a way that comes in askew is as high as the place from where its first side touches it: no ridge in it, no wall', () => {
+  for (const [L, b] of [
+    [
+      [
+        [-2.6, 7],
+        [0.6, -2],
+      ],
+      1.2,
+    ],
+    [
+      [
+        [0.6, 2],
+        [-2.2, -7],
+      ],
+      1.2,
+    ],
+    [
+      [
+        [-3, 6],
+        [-0.2, 1],
+        [1.5, -1],
+      ],
+      0.9,
+    ],
+    [
+      [
+        [-3, 3.4],
+        [1, -0.6],
+      ],
+      1.4,
+    ],
+  ]) {
+    const K = F.kette([eben({ P: RE(0, -4, 5, 4), z: 0 }), weg(L, { b })], (x, y) => 0.2 * y + 0.1),
+      W = K.werke[1],
+      ort = G.ort(W.L),
+      lang = GBFORM.laenge(W.L),
+      wo = JSON.stringify(L);
+    assert.ok(!W.eng, wo);
+    for (const q of W.stufen) assert.ok(q.oben - q.unten < 0.19, `${wo}: ${q.oben - q.unten} high`);
+    for (let s = 0.013; s <= lang; s += 0.1) {
+      const { x, y, u } = ort(s),
+        h = [-0.47, -0.2, 0, 0.2, 0.47].map(v => K.hoehe(x - u[1] * v * b, y + u[0] * v * b));
+      if (W.L.length > 2 && Math.hypot(x - W.L[1][0], y - W.L[1][1]) < b) continue; // (round a corner a step lies like a fan)
+      assert.ok(Math.max(...h) - Math.min(...h) < 0.02, `${wo} at ${s.toFixed(1)}: ${h.map(v => v.toFixed(2))}`);
+    }
+    for (const m of K.mauern(0))
+      for (const [x, y] of m.p) {
+        const d = Math.min(
+          ...Array.from({ length: Math.floor(lang / 0.05) }, (_, i) => ort(i * 0.05)).map(q =>
+            Math.hypot(q.x - x, q.y - y)
+          )
+        );
+        assert.ok(d > b / 2 - 0.12, `${wo}: the wall of the place ${d.toFixed(2)} beside the middle of the way`);
+      }
+  }
+});
 test('a short way from a high place to a path that is there: the stair is cut into the place, so that it ends on the path', () => {
   const K = F.kette([eben({ P: RE(0, -2, 5, 2), z: 0.8 }), weg([[1.5, 0], [-0.7, 0]])], () => 0), // prettier-ignore
     W = K.werke[1];
@@ -428,6 +484,77 @@ test('flights that follow upon each other share the way between them so that all
     // the land is still followed
     for (let i = 0; i < n; i++)
       assert.ok(Math.abs(W.linie(i * 0.05) - an(i)) < 0.16, `${W.linie(i * 0.05)} for ${an(i)} at ${i}`);
+  }
+});
+test('a stair has one height of step from end to end: no last one that is higher than those before it', () => {
+  // three ways of real gardens, every 5 cm: [sample, height] …, level up to a and from b on (once they had 13, 13, 13 and 20 cm, 19 and 13, 15 and 17)
+  for (const [K, a, b] of [
+    [
+      [
+        [0, 0],
+        [26, 0],
+        [33, 0.164],
+        [42, 0.302],
+        [76, 0.754],
+        [80, 0.837],
+        [85, 0.981],
+        [92, 1.198],
+        [93, 1.213],
+        [133, 1.213],
+      ],
+      26,
+      93,
+    ],
+    [
+      [
+        [0, 0.163],
+        [38, 0.163],
+        [39, 0.317],
+        [43, 0.434],
+        [49, 0.546],
+        [103, 1.213],
+        [137, 1.27],
+        [179, 1.775],
+      ],
+      38,
+      180,
+    ],
+    [
+      [
+        [0, 0.594],
+        [11, 0.594],
+        [12, 0.605],
+        [17, 0.715],
+        [20, 0.756],
+        [26, 0.797],
+        [27, 0.914],
+        [83, 0.914],
+      ],
+      10,
+      27,
+    ],
+  ]) {
+    const n = K[K.length - 1][0] + 1,
+      an = i =>
+        ((k, [p, h] = K[k - 1], [q, z] = K[k]) => h + ((z - h) * (i - p)) / (q - p))(
+          Math.max(
+            1,
+            K.findIndex(q => q[0] >= i)
+          )
+        ),
+      W = G.lege(
+        Float64Array.from({ length: n }, (_, i) => an(i)),
+        Array.from({ length: n }, (_, i) => i <= a || i >= b),
+        0.05
+      ),
+      h = q => q.oben - q.unten;
+    assert.equal(W.eng, false, JSON.stringify(W.laeufe));
+    assert.ok(W.stufen.length > 1, JSON.stringify(W.laeufe));
+    W.stufen.forEach((q, i) => {
+      const v = W.stufen[i - 1];
+      if (v && Math.max(q.lang, v.lang) < G.MASS.KURZ) nah(h(q), h(v), 0.016, W.stufen.map(r => h(r).toFixed(3)).join(' ')); // prettier-ignore
+    });
+    for (let i = 0; i < n; i++) nah(W.linie(i * 0.05), an(i), 0.16, `the land at ${i}`);
   }
 });
 test('a way that branches off leaves the ground of the other one as it is and joins it without a jump', () => {

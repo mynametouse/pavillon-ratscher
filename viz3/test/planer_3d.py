@@ -76,6 +76,11 @@ with lib.browser() as b:
           return { id: d.id, tief: +((P.x - m[0]) * n[0] + (P.y - m[1]) * n[1]).toFixed(2) };
         })""")
         ck(f'{name}: nobody walks through a wall', all(q['tief'] < 0 for q in durch), json.dumps(durch))
+        # the evening (grund/welt/abendlicht.js): light falls out of the lit windows and lies round the lamp at the front door, on nets that belong to their house; by day there is none
+        licht = lambda h, soll: (pg.evaluate(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; DN.update(true); 0"), pg.wait_for_function(f'ABENDLICHT.k {soll}', timeout=40000), pg.evaluate(
+            "(() => { const N = ABENDLICHT.netze, H = [...HAEUSER.dinge.values()]; return [N.filter(m => m.visible).length, N.some(m => H.includes(m.parent)), N.some(m => !H.includes(m.parent))]; })()"))[2]
+        licht_t = [licht(13, '=== 0')[0], licht(23.5, '> 0.5'), licht(13, '=== 0')[0]]
+        ck(f'{name}: at night light falls out of its house and out of the neighbours\', by day none', licht_t[0] == licht_t[2] == 0 and licht_t[1][0] > 1 and licht_t[1][1:] == [True, True], str(licht_t))
         # „Genießen“: into this garden (where exactly: planer_pruefer), with the sound on
         pg.locator('[data-bereich=geniessen]').first.dispatch_event('click'); pg.wait_for_timeout(2500)
         wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']")

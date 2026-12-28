@@ -1,7 +1,12 @@
 """Package M (pruefer): what somebody new stumbles over in the 3D garden. The same names as in naht.py (TEXT, SEITE, WORTE …), added after them; how it works stands there.
 What was found, where, and who takes it: docs/planer/pruefer.md."""
 
-DAZU = {'grund/ablage/zurueck.js': 'boot/report.js'}
+DAZU = {
+    'grund/ablage/zurueck.js': 'boot/report.js',
+    # „Was alles geht“ (alles.html): the strip that says what to click in the garden
+    'grund/pruefer/alles_liste.js': 'boot/report.js',
+    'grund/pruefer/alles_3d.js': 'boot/report.js',
+}
 TEXT = {
     # „Auf eine Hauswand klicken“: a lamp, a flower box, a wreath found no wall of the property's own houses, and none further away than 26 m – the picture from above stands further off
     'gg/gg_dinge_wand.js': [
@@ -140,10 +145,10 @@ SEITE = {
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
         # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>'),
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
-            <div class="mhelp"><dl>
+            <div class="mhelp"><dl data-ptr="fine">
               <dt>Umschauen</dt><dd>Unten: „Plan“ von oben, „Vogelblick“ schräg, „Zu Fuß“ mittendrin. Hinter dem „?“ stehen die Tasten dazu.</dd>
               <dt>Schnell anfangen</dt><dd>Links bei „Gärten“ und „Ecken“: eine Karte anklicken, und alles steht. Gefällt es dir nicht, nimmt <kbd>Strg</kbd> <kbd>Z</kbd> es zurück.</dd>
               <dt>Selbst setzen</dt><dd>Links aussuchen, dann in den Garten klicken. Ziehen verschiebt, <kbd>R</kbd> dreht, <kbd>Entf</kbd> löscht.</dd>
@@ -152,6 +157,15 @@ SEITE = {
               <dt>Abend und Winter</dt><dd>Oben auf Tag und Uhrzeit klicken.</dd>
               <dt>Vergleichen</dt><dd>Das Plus neben den Entwürfen legt einen zweiten an. So probierst du etwas aus und verlierst nichts.</dd>
               <dt>Drucken</dt><dd>„Plan &amp; Listen“: der Plan mit Maßen, Material, Pflanzen und Einkauf.</dd>
+            </dl>
+            <dl data-ptr="coarse">
+              <dt>Umschauen</dt><dd>Unten drei Zeichen: Plan von oben, Vogelblick, zu Fuß. Ein Finger dreht den Blick, zwei schieben ihn und zoomen.</dd>
+              <dt>Schnell anfangen</dt><dd>In der Bibliothek bei „Gärten“ oder „Ecken“ eine Karte antippen, und alles steht. Gefällt es dir nicht, nimmt der Pfeil oben es zurück.</dd>
+              <dt>Selbst setzen</dt><dd>Eine Karte antippen, dann in den Garten tippen. Was steht, wählst du mit einem Fingertipp: Ziehen verschiebt, der Ring dreht.</dd>
+              <dt>Zeichnen</dt><dd>Wege, Beete, Hecken und Zäune mit dem Finger ziehen, oder Punkt für Punkt tippen und am Ende auf „Fertig“.</dd>
+              <dt>Prüfen</dt><dd>Das Dreieck oben öffnet, was der Berater sagt, die Liste daneben, was alles kostet.</dd>
+              <dt>Abend und Winter</dt><dd>Oben auf die Sonne tippen.</dd>
+              <dt>Vergleichen</dt><dd>Der runde Knopf mit dem Buchstaben legt einen zweiten Entwurf an. So probierst du etwas aus und verlierst nichts.</dd>
             </dl></div></section>
           <section class="msec" aria-label="Gut zu wissen"><h3>Gut zu wissen</h3>
             <div class="mhelp"><dl>

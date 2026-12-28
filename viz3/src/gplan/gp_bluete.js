@@ -4,7 +4,8 @@
 //   GPBLUETE.zeilen({ pflanzen, beete, baeume, db })   the rows: one per kind, earliest first – pflanzen: GPLAN.entries(), beete: [{ name, art, tage, farben, n }]
 //                                                 from planned beds, baeume: the trees of today [{ art, x, y }]
 //   GPBLUETE.monate(zeilen)                       twelve months: { m, arten, bienen, duft, stand: 'voll' | 'wenig' | 'luecke' | 'ruhe', farben }
-//   GPBLUETE.vorschlaege(db, zeilen, m, n)        n plants that bloom in month m and suit this garden: [{ p, text, monate, auch }]
+//   GPBLUETE.vorschlaege(db, zeilen, m, n, urteil?)   n plants that bloom in month m and suit this garden: [{ p, text, monate, auch }]; urteil(p): what knows its ground and
+//                                                 climate (planner: STANDORT.urteil)
 //   GPBLUETE.tag(zeilen, m)                       the day of the month (day of the year) on which most of it is in bloom
 //   GPBLUETE.platz(p, S, o)                       a good place for one: { x, y, punkte, grund } – sun, soil, border, ways, neighbours
 //   GPBLUETE.band(z, W, H) · .bluete(form, farbe, mitte)   the stripe with its blossoms and the drawn blossom (SVG)
@@ -267,7 +268,13 @@ export const GPBLUETE = (() => {
   }
   // ---------------- what fills a gap ----------------
   // how well a plant suits this ground and climate: null – not here; else points and what to mind
-  function passt(p) {
+  function passt(p, urteil) {
+    const u = urteil && urteil(p);
+    if (u)
+      return u.passt === 'nein'
+        ? null
+        : { s: u.passt === 'ja' ? 2 : -0.5, acht: ((u.gruende || []).find(g => g.passt === 'knapp') || {}).text || '' };
+    // (nobody says: the loam and the winters of the first garden)
     const b = p.boden || {},
       art = b.art || [],
       nass = b.feuchte || [],
@@ -288,7 +295,7 @@ export const GPBLUETE = (() => {
     return { s, acht };
   }
   const GROSS = new Set(['baum-stark', 'baum-sehr-stark']);
-  function vorschlaege(db, Z, m, n = 3) {
+  function vorschlaege(db, Z, m, n = 3, urteil = null) {
     const schon = new Set(Z.map(z => z.id)),
       namen = new Set(Z.map(z => z.name.split(' ‚')[0])),
       Mo = monate(Z),
@@ -299,7 +306,7 @@ export const GPBLUETE = (() => {
       const t = tageAus(p.bluete.monate),
         im = Array.from({ length: 12 }, (_, i) => tageImMonat(t, i + 1));
       if (im[m - 1] < 12) continue;
-      const pa = passt(p);
+      const pa = passt(p, urteil);
       if (!pa) continue;
       // a forest tree for one month of blossom is no answer in a garden
       if (GROSS.has(p.nachbarrecht)) continue;

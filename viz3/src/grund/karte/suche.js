@@ -92,7 +92,8 @@ export const SUCHE = (() => {
         clearTimeout(uhr);
       }
     }
-    const f = new Error(T('Die Ortssuche antwortet gerade nicht. Versuch es gleich noch einmal, oder gib Koordinaten ein.')); // prettier-ignore
+    const ohne = typeof navigator !== 'undefined' && navigator.onLine === false, // (the browser itself knows that there is no connection)
+      f = new Error(ohne ? T('Gerade besteht keine Verbindung ins Internet. Die Suche und das Luftbild brauchen sie.') : T('Die Ortssuche antwortet gerade nicht. Versuch es gleich noch einmal, oder gib Koordinaten ein.')); // prettier-ignore
     f.grund = grund;
     throw f;
   }

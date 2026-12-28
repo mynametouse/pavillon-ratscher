@@ -38,6 +38,7 @@
 .gg-card{display:flex;flex-direction:column;min-width:0;padding:0;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--gg-feld);color:var(--ink);font:inherit;overflow:hidden;cursor:pointer}
 .gg-card:hover{border-color:var(--muted)}
 .gg-card .gg-bild{display:block;width:100%;aspect-ratio:300/180;background:var(--plate);color:var(--muted)}
+.gg-card.wird .gg-bild{position:relative}
 .gg-card .gg-bild img,.gg-card .gg-bild svg{display:block;width:100%;height:100%;object-fit:cover}
 .gg-card b{display:block;font:500 12px/1.25 var(--f-body);padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gg-card small{display:block;font-size:11px;line-height:1.3;color:var(--muted);padding:1px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -211,17 +212,21 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 #ggpop h4:first-of-type{margin-top:0;padding-right:30px}
 #ggpop p{margin:4px 0}
 #ggpop ul{list-style:none;margin:6px 0;padding:0}
-#ggpop .gg-popx{position:absolute;top:10px;right:10px}
+/* planer-pruefer: the head with its × stays while a long list runs under it (what sticks is measured from inside the padding, hence -14px) */
+#ggpop .gg-popx{position:sticky;z-index:3;float:right;top:-4px;margin:-4px -4px -22px 8px}
+#ggpop .gg-popx+h4{position:sticky;z-index:2;top:-14px;margin:-14px -14px 0;padding:14px 44px 6px 14px;background:var(--paper)}
 #ggpop .gg-hl button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #ggpop .gg-hl summary{margin-top:3px;font-size:11.5px;opacity:.85;cursor:pointer}
 #ggpop .gg-hl .gg-hc{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px}
 #ggpop .gg-hl .gg-hc button{width:auto;padding:3px 8px;border:1px solid currentColor;border-radius:7px;font-size:12px;opacity:.88}
 #ggpop .gg-hl .gg-hc button:hover{opacity:1;background:rgba(255,255,255,.4)}
-#ggpop .gg-imp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#ggpop .gg-imp button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12px/1.2 var(--f-body);text-align:left;cursor:pointer}
+#ggpop .gg-imp{display:grid;gap:3px}
+#ggpop .gg-imp button{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+#ggpop .gg-imp button:hover{border-color:var(--muted)}
 #ggpop .gg-imp button.on{outline:2px solid var(--larch);outline-offset:-1px}
-#ggpop .gg-imp b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ggpop .gg-imp span{flex:none;color:var(--muted)}
+#ggpop .gg-imp b{min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ggpop .gg-imp small{flex:none;font-size:11.5px;color:var(--muted)}
+#ggpop .gg-imp span{flex:none;margin-left:auto;font-variant-numeric:tabular-nums}
 /* v25-haerte: earlier states of the drafts (gg/gg_staende.js) */
 #ggpop .gg-staende{margin:10px 0;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #ggpop .gg-staende>summary{display:flex;align-items:center;gap:8px;min-height:24px;font:700 14px/1.2 var(--f-display);cursor:pointer;list-style:none;border-radius:6px}

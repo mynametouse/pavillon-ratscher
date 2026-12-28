@@ -17,6 +17,7 @@ import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBBESTREIN } from '../../src/gbau/gb_bestand_rein.js';
 import { ARTENNEU } from '../../src/grund/klima/arten_neu.js'; // V54: the sixty found for the general planner, joined in gplan/gplan.js
 import '../../src/gg/gg_szenen_dinge.js'; // natur-szenen: its things stand on the same shelf
+import '../../src/gg/gg_alltag_dinge.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');

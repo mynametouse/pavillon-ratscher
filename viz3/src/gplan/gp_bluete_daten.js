@@ -4,6 +4,8 @@
 // oak and beech, currants, vines) – it does not count when the calendar looks for gaps. scent 2: one smells it in passing. bees 2: much nectar or pollen.
 // ERST: kitchen plants picked before they flower (or in their second year only) – no blossom in the calendar, only their harvest.
 // BEETE: the kinds of the planner's own beds and meadows (gbau/gb_gruen_arten.js, bewuchs/bw_arten.js beet) by their name in the garden.
+// (planer-pruefer: what stands „am Bach“ in the words only where a brook runs – SITE.amBach, grund/grund_ort.js; a garden that does not say has one)
+const BACH = typeof window === 'undefined' || !window.SITE || window.SITE.amBach !== false;
 /* prettier-ignore */
 export const GPBLDATEN = {
   ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch', 'pastinake', 'radieschen', 'kohlrabi', 'rote-bete', 'spinat'], // (pastinake: v27-wissen)
@@ -66,8 +68,8 @@ export const GPBLDATEN = {
   HEUTE: {
     apple: { name: 'Apfelbaum', farbe: '#f7e1e6', tage: [[119, 137]], m: ['schale', '#e6c65a', 2, 1, 2], ernte: [252, 285], frucht: '#c8463a' },
     cherry: { name: 'Kirschbaum', farbe: '#fbf8f4', tage: [[109, 127]], m: ['schale', '#e0c86a', 2, 1, 2], ernte: [182, 206], frucht: '#6a1020' },
-    willow: { name: 'Weide am Bach', farbe: '#dccb52', tage: [[78, 105]], m: ['katze', '#e6cf4a', 2, 1, 2] },
-    alder: { name: 'Erle am Bach', farbe: '#8a5a4a', tage: [[62, 88]], m: ['kaetzchen', '#7a4a3a', 0, 0, 1] },
+    willow: { name: BACH ? 'Weide am Bach' : 'Weide', farbe: '#dccb52', tage: [[78, 105]], m: ['katze', '#e6cf4a', 2, 1, 2] },
+    alder: { name: BACH ? 'Erle am Bach' : 'Erle', farbe: '#8a5a4a', tage: [[62, 88]], m: ['kaetzchen', '#7a4a3a', 0, 0, 1] },
     // v27-arten: what else may stand there already (gbau/gb_bestand_rein.js ARTEN; the days are those of gbau/gb_baumart_rein.js LOOK)
     birne: { name: 'Birnbaum', farbe: '#fbf9f2', tage: [[112, 126]], m: ['schale', '#8c3a4c', 2, 0, 1], ernte: [246, 282], frucht: '#b3a546' },
     pflaume: { name: 'Pflaumenbaum', farbe: '#f8f7f0', tage: [[108, 122]], m: ['schale', '#dcb84e', 2, 1, 2], ernte: [232, 266], frucht: '#3b2d58' },

@@ -285,6 +285,16 @@ export const GBKAUF = (() => {
   }
   // ---------------------------------------------------------------- weights of the list's own rows ----------------------------------------------------------------
   const KG = [
+    // stones: what the row says itself, else by their usual size (steps of 40 cm, a hand's breadth and a half high; a boulder of half a metre)
+    [/etwa \d+ kg\)/, q => +/etwa (\d+) kg/.exec(q.was)[1]],
+    [/^blockstufen beton/i, { m: 125 }],
+    [/^blockstufen/i, { Stück: 65, m: 150 }],
+    [/^(findlinge|sitzstein|vogeltränke)/i, { t: 1000, Stück: 90 }],
+    [/^uferstein/i, { t: 1000 }],
+    [/^trittstein/i, { Stück: 40 }],
+    [/^kabelsand/i, { m: 85 }], // (a trench a foot wide, sand below and above the cable)
+    [/^lehm mit stroh/i, { 'm²': 380 }],
+    [/^blähton/i, { 'm²': 90, 'm³': 350 }],
     [/^punktfundamente mit/i, 3], // (the shoe; its concrete stands in the steps as cement and gravel)
     [/^punktfundamente (30|\(schraub)|^fundament aus/i, 0], // (all of it stands in the steps)
     [/^punktfundamente/i, 35],
@@ -298,17 +308,15 @@ export const GBKAUF = (() => {
     [/^natursteinplatten|^plattenbelag|naturstein\)/i, 90],
     [/glas|scheibe/i, 12],
     [/stegplatte/i, 2.7],
-    [/^erde|pflanzerde|^kompost/i, 1100],
-    [/^kies|wegekies|splitt|schotter|fugensand|\bsand\b/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/^erde\b|(hügel|kräuter|pflanz)erde|^kompost\b/i, 1100],
+    [/^(kies|wegekies|dränagekies)|splitt|schotter|^(fugen|spiel|filter)?sand\b/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/^füllboden anliefern|^boden abfahren/i, { 'm³': 1500 }], // (measured loose; what is dug in the own garden stays there)
     [/mulch|häcksel/i, { 'm³': 450, 'm²': 25 }], // (damp, as it comes)
     [/^feldsteine/i, 25],
     [/^trittplatten/i, 30],
     [/^stammholz/i, { 'm³': 750 }],
     [/^klinker/i, 3.4],
-    [
-      /^(mauersteine|hintermauerung|gabionensteine|decksteine|blockstufen|findlinge|lesesteine)/i,
-      { t: 1000, 'm³': 1700, m: 60 },
-    ],
+    [/^(mauersteine|hintermauerung|gabionensteine|decksteine|lesesteine)/i, { t: 1000, 'm³': 1700, m: 60 }],
     [/^holz-saunaofen/i, 95],
     [/^doppeltür/i, 50],
     [/^(brettertür|tür)/i, 28],
@@ -316,7 +324,7 @@ export const GBKAUF = (() => {
   ];
   function gewicht(q) {
     // slabs by their size, 4 to 5 cm thick
-    const m = q.einheit !== 'm²' && /^(?:gehwegplatte|betonplatten? \d).*?(\d+) × (\d+)/i.exec(q.was);
+    const m = q.einheit !== 'm²' && /^(?:gehwegplatten?|betonplatten? (?=\d)).*?(\d+) × (\d+)/i.exec(q.was);
     if (m) return ((m[1] * m[2]) / 1e4) * 105 * (q.menge || 0);
     const e = KG.find(p => p[0].test(q.was)),
       g = e && wert(e[1], q);

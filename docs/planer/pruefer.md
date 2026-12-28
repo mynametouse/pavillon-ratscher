@@ -31,7 +31,7 @@ Von diesem Rechner aus nicht zu erreichen und darum nicht geprüft: Sachsen-Anha
 
 ## Zweite Runde, 28.12.2026: aus der Sicht verschiedener Menschen
 
-Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer` (24 Prüfungen), `unit/planer_blick`, `unit/planer_pruefer`.
+Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer`, `planer_alles`, `unit/planer_alles`, `unit/planer_blick`, `unit/planer_pruefer`, `unit/planer_einkauf`, `unit/planer_massblatt`.
 
 | Was auffiel | Ursache | Jetzt |
 |---|---|---|
@@ -47,12 +47,83 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Vor einem geschickten Garten stand „Willkommen im Garten“ | für den Planer war das ein erster Besuch wie jeder andere | beim ersten Öffnen steht man sofort im Garten (`PLANER_GAST`), der Willkommen kommt beim nächsten Mal |
 | Wer die Adresse aus der Browserzeile statt des Links bekam, sah für immer den Ladebalken; ebenso ohne WebGL oder ohne Netz | die Meldung lag hinter dem Ladebild, und was sie nach vorn holt, gehört zum Programm, das nicht kam | ein Fenster sagt, was los ist und wie es weitergeht (`laden.js` `halte`), und geht von selbst, falls der Garten doch noch kommt |
 | Nach dem Hinstellen blieb die Bibliothek blass, bis die Maus ruhte | jede Bewegung stellte die Uhr zurück, die sie zurückholt | die Uhr läuft einmal (`gg_nur.js`) |
+| Der gedruckte Plan eines ganzen Gartens war über zwei Seiten zerschnitten, hundert rote Zahlen lagen aufeinander, alles Geplante war gleich grün | die Zeichnung war für ein Dutzend Dinge gemacht | `gbau/gb_massblatt.js`: ein Blatt im größten üblichen Maßstab, der passt (1 : 50 bis 1 : 5000, mit dem Lineal zu messen), Flächen in ihrer Farbe, eine Nummer für alles Gleiche, Bäume mit Buchstaben, Weg, Hecke, Mauer, Bach von heute in Grau, der Eingang |
+| Nirgends stand, was man insgesamt bestellt | die Liste ging Ding für Ding | `gbau/gb_einkauf.js`: alles einmal, nach Händler, Kies in m³ und Tonnen, Holz nach Querschnitt mit Metern und Längen, Stauden nach Art. Die Summe ist die der Liste |
+| Gartenplan 26 Seiten, Materialliste 15 | jedes der 21 gleichen Beete stand einzeln da, Pflanzen dreimal | 10 und 4 Seiten: Gleiches steht zusammen unter der Nummer des Plans, liegt alles in einem Jahr, entfällt die Liste nach Jahren |
+| Hügelerde, Kräutererde und Dränagekies wogen nichts, ein Komposteimer eine Tonne; die Stauden in Mauerfugen und gelieferter Füllboden kosteten nichts | Zeilen ohne passenden Preis oder mit dem falschen Gewicht | `gb_liste.js`, `gb_kauf.js`; eine Prüfung geht alle Dinge des Katalogs durch |
+| Es gab keinen Ort, der sagt, was alles geht und wie man es ausprobiert (F2) | nur diese Dokumente | `alles.html`, siehe unten |
+| „Im Plan“ in „Plan & Listen“ war rechts abgeschnitten und nannte 60 einzelne Zeilen ohne Preis; beim Blättern verschwand das × | zwei Spalten mit Maßen | Gleiches in einer Zeile, das Teuerste zuerst, mit Preis, ein Klick zeigt das nächste davon (`imPlan` in `gg_rahmen.js`); der Kopf des Fensters bleibt stehen |
+| Wer keine eigene Säge hat, dem fehlte auf dem Einkaufszettel fürs Wochenende das Holz | „Eigenes Holz“ war voreingestellt | der Knopf steht nur, wo es eigenes Holz gibt (`SITE.eigenHolz`), sonst wird jeder Balken eingekauft; ebenso im Bauheft und bei den Preisen der Vorlagen |
+| Mauern, Stufen und ebene Flächen kosteten auf der Karte „0 €/m²“ | der Preis kommt von einem ebenen Musterstück | „Preis je nach Hang“, „nur Erdarbeit“ oder „ab …“ (`zeile`, `ab` an der Karte in `formen_typen.js`) |
+| „Weide am Bach“ in Gärten ohne Bach | Name aus dem anderen Garten | nur, wo ein Bach läuft (`SITE.amBach`) |
 
-**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`. Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
+### Am Handy (28.12.2026)
+
+390 × 780, nur mit dem Finger, von der Startseite über Karte und Fundliste in den 3D-Garten, dort jedes Werkzeug. Tests: `planer_karte` und `planer_pruefer`, jeweils letzter Teil.
+
+| Was auffiel | Ursache | Jetzt |
+|---|---|---|
+| Neben den Knöpfen oben rechts nahm die Karte keinen Klick an, auch am Laptop | das unsichtbare Feld um die Knöpfe lag darüber, am Handy über einem Viertel der Karte | nur die Knöpfe selbst fangen den Klick |
+| Eine gesetzte Ecke sprang unter dem Finger weg | die Karte wird kleiner, wenn die Tafel darunter wächst, und hielt ihre Mitte fest | sie hält ihre Oberkante fest (`groesse` in `karte.js`) |
+| Neue Punkte in der Grenze gingen am Handy nicht | das Plus einer Seite kam nur unter der Maus | Finger sehen es an jeder langen Seite, dazu größere Ziele; liegen die Punkte eng, bleibt es bei der Maus, sonst verböge jedes Schieben die Grenze |
+| Das Bautagebuch ließ sich nicht schließen, eine Seite war 90 Bildpunkte breit | als Doppelseite für einen großen Bildschirm gebaut | Seiten untereinander, Kopf in drei Zeilen; Foto-Standpunkt und Vergleich mit dem Bild oben und der Tafel darunter (`gg_tagebuch.css`, ab 700 px abwärts) |
+| Aus „Genießen“ kam man nicht mehr heraus | „Zurück zum Planen“ blendete nach fünf Sekunden aus, zurück holte es die Maus oder Esc | mit dem Finger bleibt es stehen |
+| Der Garten begann in der alten Ansicht, 24 Werkzeugfenster ragten aus dem Bild | der Gartenmodus startete erst ab 1024 px | er startet von selbst (`GGFREIN.passt`), Fenster über die ganze Breite (`ruhig.css`) |
+| Überall „Klick“, „Maus“, „Strg+Z“ | die Texte sind für die Maus | `sprache/finger.js` `FINGERWORT` liest jeden Text der Seite für Finger, deutsch und englisch. Geht das nicht von selbst („Klick links auf …“, am Handy steht es unten), hat der Eintrag eigene Worte (`finger:` in `alles_liste.js`, `GGFINGER.an() ? … : …` in den Modulen) |
+
+**Etwas Neues mit Fenster?** `planer_pruefer` öffnet jedes Werkzeug am Handy und meldet, was hinausragt, was abgeschnitten ist, ob das × mit dem Finger geht und ob noch von der Maus die Rede ist.
+
+### Pflanzen nach dem Ort, nicht nach dem Lehm des ersten Gartens
+
+Der Blühkalender schlug überall Pflanzen „für deinen Lehmboden“ vor, der Waldgarten prüfte auf Lehm, der Winterschutz rechnete mit −15 °C. `gp_bluete.js`, `gp_waldgarten_luecken.js` und `gp_kalender.js` fragen jetzt `STANDORT` (`grund/klima/standort.js`); ohne ihn gilt der andere Garten wie bisher. Test: `unit/planer_vorschlaege_ort`.
+
+## „Was alles geht“ (`alles.html`)
+
+Alles Fertige zum Ausprobieren, für Falko (F2) und für jeden, der fragt, was der Planer kann. Eine Kachel öffnet das Beispiel „Garten am Hang“ (immer dasselbe, aus dem Regal) gleich an der richtigen Stelle,
+unten steht in einer dunklen Leiste, was zu klicken ist, „Weiter“ führt durch alles, „Liste“ zurück. Der Browser merkt sich, was man gesehen hat (`gp-alles`).
+
+- Der Weg dorthin: die vierte Karte unter „Zum Ausprobieren“ auf der Startseite, und das Menü im 3D-Garten.
+- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht; `finger`: was am Handy zu tippen ist, wo links und rechts nicht stimmen), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`. `nur: () => …` zeigt einen Eintrag nur dem, für den er gilt (die Karte „Ratscher“: `ZURUECK.gemerkt`).
+- `alles_3d.js` öffnet im 3D-Garten Regal, Werkzeug oder Fenster (`garten.html?…&zeig=<id>`), räumt vorher auf und sorgt für das, was der Eintrag braucht: einen leeren Entwurf zum Hinstellen oder den fertigen Abendgarten zum Ansehen. Entwürfe, in denen schon etwas steht, bleiben unberührt.
+- Die Leiste hat einen eigenen Platz unter dem Bild, weil jede Ecke im Bild schon einem Fenster gehört.
+- Der Test geht mit der Maus alles durch und prüft auch, dass jedes Wort in „…“ wirklich auf dem Bildschirm steht.
+
+## Wenn Browser oder Netz nicht mitspielen (`planer_technik`)
+
+Voller Speicher, gesperrter Speicher, derselbe Garten in zwei Fenstern, neu geladen im Augenblick nach einer Änderung, „Zurück“ im Browser, kein Netz: Der Garten geht jedes Mal auf, man kann planen, und wo nichts aufgehoben wird, sagt die Seite es.
+
+- **Voller Speicher** ist im Test ein `localStorage`, das bis auf 64 Zeichen gefüllt ist, **gesperrter** eines, dessen Zugriff wirft (so ist es in Rahmen fremder Seiten und bei „Alle Cookies blockieren“). Jeder Zugriff auf `localStorage` oder `indexedDB` steht deshalb in `try`, auch der bloße Name.
+- **Zwei Fenster:** Vor dem Speichern liest der 3D-Garten Name und Grenze neu ein. Wer sie im anderen Fenster geändert hat, behält sie.
+
+**Drucken im Maßstab, Falle:** Ist irgendetwas breiter als das Blatt, verkleinert Chrome das ganze Dokument, und aus 1 : 400 wird still 1 : 440. `planer_pruefer` misst nach.
+
+**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`, `titel`, `bauamt`, `heute` (was außer Häusern und Bäumen schon da ist). Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
 **Idee für später:** `SITE.bach` (Achse, Breite, Tiefe, wie `BAUBETT` sie kennt), damit Bank, Steg und Wasserstelle am eigenen Bach des Pakets ihr Ufer finden.
+
+## Was sich dadurch in Falkos Garten ändert (F3, F4)
+
+Das meiste steckt im gemeinsamen Programm. Diese Stellen sieht man auch unter der Hauptadresse, sobald der Stand auf `src` ist. Gespeichertes bleibt, wie es ist; die elf fertigen Gärten sehen vorher und nachher gleich aus (verglichen).
+
+| Wo | Was man sieht |
+|---|---|
+| Regal „Dinge“ und „Ecken“ | 30 neue Dinge und ein Carport mit Kartenbildern (`alltag.md`), die Gruppe „Regale und Werkzeug“ heißt „Haus und Werkzeug“, die Schubkarre steht bei den Gartenwerkzeugen, „Decke“ heißt „Wolldecke“ |
+| Suche in der Bibliothek | Alltagswörter und zusammengesetzte Wörter finden etwas, ein Treffer springt zu seiner Gruppe, ohne Treffer kommt ein Rat |
+| Berater | Hinweis, wenn um ein Spielgerät die 2 m Platz fehlen (`freiraum`), nur für Dinge mit `platz` |
+| Zu Fuß | Wer zu weit weg klickt, liest „Das ist zu weit weg …“ statt eines falschen Hinweises |
+| „Plan & Listen“ | Maßplan auf einem Blatt im Maßstab, mit dem Bach; Einkaufsliste nach Händlern; Gartenplan mit 10 statt 26 Seiten; „Im Plan“ mit Preisen; der Kopf mit dem × bleibt stehen (`gb_massblatt.js`, `gb_einkauf.js`, `gb_blatt.js`) |
+| Preise und Gewichte | fehlende ergänzt (Erden, Kiese, Stufen, Geländer, Stauden in Mauerfugen), „nur Arbeit“ statt „0 €“, „Preis je nach Hang“ bei Mauern |
+| Bautagebuch, Foto-Standpunkt | passen in Fenster unter 700 px Breite |
+| Nach dem Hinstellen | die Bibliothek ist nach kurzer Zeit wieder da, auch wenn sich die Maus weiter bewegt (`gg_nur.js`) |
+| Küche | „Guter-Heinrich-Salat“ statt „Guter Heinrichsalat“; die Gerichte für die neuen Erntesorten sind die aus V56 |
+
+Neu ist auch ein Zeichenprogramm: die Netze (Bild und durchsichtig ohne `alphaTest`). Es muss vor dem Livegang einmal durch die Windows-Prüfung (`grafik.md`).
+
+Drei ältere Prüfungen kannten den neuen Stand nicht und sind angepasst: `garten_ideen_regal` (das Regal zeigt den leeren Garten gleich), `gartenbau` (sieben statt sechs fertige Gruppen, mit dem Carport) und `natur_tagebuch` (eine der beiden Ecken lag knapp neben dem dritten Foto; das war auf dem Stand davor schon so).
 
 ## Gesehen, noch offen
 
-Nichts.
+- „1 Lichter“ in den Texten von `gg_ideen.js` und `gg_fertig.js` (gesperrt bis V56, F5).
+- Der Berater sagt denselben Satz über Hecken für jede Hecke einzeln.
+- „Naturnah“ am Hang: Die Trockenmauer von heute läuft durch neue Beete. In einem kleinen Garten steht der Sandkasten des Entwurfs weit weg vom Haus (Entwurfs-Motor).
 
 Behoben seit der ersten Runde: die Karten im Regal „Gärten“ behalten ihren Platz, wenn die gerechneten Gärten dazukommen (Hauptchat), die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

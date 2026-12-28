@@ -83,6 +83,10 @@ test('the workplace opens in a laptop window pulled narrow (712 × 1182), on a p
   assert.equal(F.passt(768, 1024, false), false, 'a tablet held upright, as before');
   assert.equal(F.passt(1024, 768, false), true, 'a tablet lying on its side, as before');
   assert.equal(F.passt(600, 900, true), false);
+  // where the workplace speaks to fingers (the planner), a phone has it too
+  assert.equal(F.passt(390, 780, false, true), true, 'a phone, the workplace for fingers');
+  assert.equal(F.passt(780, 360, false, true), true, 'the same lying on its side');
+  assert.equal(F.passt(568, 230, false, true), false, 'a small phone on its side, with the bars of the browser');
 });
 
 test('the start page finds the garden one has begun: the draft shown last, else the fullest of the others', () => {

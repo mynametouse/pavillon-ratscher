@@ -33,12 +33,18 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 ## Große Grundstücke (Gärten zeichnen)
 
-Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests in `planer_tempo_gross.test.mjs`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).
+Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_gross` (Browser und Modul), `planer_tempo_seite`, `planer_fortschritt`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).
 
 - **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 30 Mal so schnell. Nie `edgeDist` oder `aussen` in einer Schleife über den ganzen Garten.
 - **Beste Stelle suchen** (`ENTFORM.rechteck`, `kreis`): erst das Billige, dann das Teure. `mal(q)` (nimmt etwas weg, 0 … 1), `hoch(w, d, m2)` (mehr kann diese Größe nicht wert sein), `lage(m)` (hängt nur an der Mitte). In `entwurf_pflanzung.js` `suche`: `wert` vor `passt`.
 - **Kein zweiter Versuch, wo er nichts ändert** (`entw_wahl.js` `WEIT`): Bedeckt ein Garten weniger als ein Viertel des Grundstücks, füllt ihn auch ein anderer Wurf nicht.
 - **Vergleichen:** Nach jedem Umbau müssen dieselben Gärten herauskommen, bis zum letzten Strauch.
+- **Wer rechnet:** immer der Helfer neben der Seite (`gbau/gb_entwurf.js` → `lazy/entwurf.js`). Bis 28.12.2026 wurde er zehn Sekunden nach einem Klick für immer abgeschaltet, dann rechnete die Seite selbst: 150 Sekunden auf 7900 m², Stocker bis 3,4 Sekunden. Jetzt gilt jede Nachricht als Lebenszeichen. Nur wer zehn Sekunden schweigt, wird ersetzt, und erst nach dreien rechnet die Seite. Ab 8000 m² wächst diese Geduld mit der Fläche (eine Minute auf 50.000 m²), weil dort jeder einzelne Rechenschritt länger dauert. Ohne Grafikkarte (`GLINFO.soft`) bleibt die alte Regel, dort nimmt das Zeichnen der Bilder dem Helfer alles weg.
+- **Wer zuerst drankommt** (`LAUF` in `lazy/entwurf.js`): 3 ein Klick wartet · 2 vorausgezeichnet (der Zeiger ruht auf der Karte) · 1,5 Vorschläge und Vorlagen · 1,2 Pläne der fertigen Gärten (`nebenbei` mit `zeig`) · 1,1 was die Vorschläge kosten · 1 Stile (`nebenbei`). Wer etwas nur für eine Karte braucht, sagt `nebenbei: true`; klickt jemand darauf, hebt `GBENTWURF.eilig(opt)` es hoch.
+- **Was dauert, sagt wie lange:** `FORTSCHRITT.neu(name, { teil: sekunden }, zeige)` (`core/haeppchen.js`) lernt aus den fertigen Teilen, wie schnell dieser Rechner ist. `F.ist(teil, 0 … 1)`, `F.ende(gut)`, `p.satz` („noch etwa 8 Sekunden“), `p.anteil`. Für einen Garten: `GGIDEEN.unterwegs(n)` zeigt es in einer eigenen Zeile mit Balken (`MELDUNG.fort`, verdrängt keinen Hinweis) und auf jeder Karte mit der Klasse `wird`. Der Helfer meldet seinen Stand über `opt.sagt(0 … 1)`.
+- **Vorausgebaut heißt: genauso, wie es im Entwurf liegt** (`GB3D.vorbau`, gesucht über Typ und Angaben). Ändert der Entwurf danach noch eine Angabe, baut die Seite alles ein zweites Mal, am Stück. So war es bei Hecken, die aneinanderstoßen (`GBSTOSS`): Das kommt jetzt vorher. `planer_tempo_gross` zählt, was nicht wiedergefunden wird.
+- **Wie viel ein Garten enthalten darf** (gezählt auf 7900 m², Vogelblick, ein bewegtes Bild): leer 0,67 Mio Dreiecke und 63 Aufrufe, „Waldgarten“ einmal 1,4 und 162, viermal 3,6 und 180, achtmal 6,7 und 204; am Boden bis zum 1,6-Fachen. Je Stück: Pflanze aus dem Pflanzplan 1100, Beet 2000, Möbel 3000, Weg 500 je Meter, Hecke 2900 je Meter (Stücke bis etwa 10 m, dann gedeckelt), Hügel 40000, Wiese 50000 bis 60000 je Fläche, egal wie groß. Vorschlag für einen Büro-Laptop, geschätzt: höchstens 2 Mio über dem leeren Grundstück.
+- **Offen:** Eine Blumenwiese bekommt höchstens 2100 Pflanzen (`ALLE` in `gb_pflanzung.js`), voll dicht ist sie bis etwa 75 m². Auf 1700 m² steht gut eine Blume je m².
 
 ## Fallen
 
