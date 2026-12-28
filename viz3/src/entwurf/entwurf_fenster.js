@@ -12,10 +12,10 @@ import { ENTBILD } from './entwurf_bild.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTFENSTER = (() => {
   const CSS = `
-.entw{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:304px 1fr;grid-template-rows:56px 1fr;background:#f3f4ee;color:#1e251b;font:14px/1.42 system-ui,"Segoe UI",sans-serif}
+.entw{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:304px 1fr;grid-template-rows:56px 1fr;background:#f3f4ee;color:#1e251b;font:14px/1.42 var(--f-body,system-ui,"Segoe UI",sans-serif)}
 .entw *{box-sizing:border-box}.entw button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .entw-kopf{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid #dfe2d6}
-.entw-kopf h2{font-size:17px;margin:0;font-weight:650}.entw-kopf .sp{flex:1}.entw-lauf{color:#66705c;font-size:13px;min-width:190px;text-align:right}
+.entw-kopf h2{font-family:var(--f-display,inherit);font-size:18px;margin:0;font-weight:650}.entw-kopf .sp{flex:1}.entw-lauf{color:#66705c;font-size:13px;min-width:190px;text-align:right}
 .entw-x{width:34px;height:34px;border-radius:9px;font-size:20px!important}.entw-x:hover{background:#eef0e8}
 .entw-links{overflow:auto;padding:14px 14px 24px;border-right:1px solid #dfe2d6;background:#fafbf7}
 .entw h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#66705c;margin:16px 0 8px;font-weight:650}.entw h3:first-child{margin-top:0}

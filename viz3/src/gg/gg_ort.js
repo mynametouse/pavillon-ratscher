@@ -63,6 +63,11 @@ export const GGORT = (() => {
       belag.push({ id: 'bachplatz', art: 'terrasse', P: Array.from({ length: 12 }, (_, i) => [r2(c[0] + r * Math.cos((i * Math.PI) / 6)), r2(c[1] + r * Math.sin((i * Math.PI) / 6))]) }); // prettier-ignore
     }
     if (s.bridge && s.bridge.length > 2) belag.push({ id: 'bruecke', art: 'weg', P: L(s.bridge) });
+    // the hedge and the shrubs that stand there stay: nothing is planted into them, no way leads through one
+    const gruen = (s.busch || [])
+      .map(q => [...p(q), q[2] * 0.7])
+      .filter(q => GBFORM.drin(boundary, q[0], q[1]))
+      .map(([x, y, r]) => [r2(x - r), r2(x + r), r2(y - r), r2(y + r), GBFORM.abstand(boundary, x, y) < 3 ? 'hecke' : 'strauch']); // prettier-ignore
     return {
       ...s,
       nord: 0,
@@ -78,7 +83,7 @@ export const GGORT = (() => {
       busch: (s.busch || []).map(t => mit(t, 2)),
       young: (s.young || []).map(t => mit(t, 2)),
       klein: (s.klein || []).map(k => ({ ...k, P: L(k.P) })),
-      things: (s.things || []).flatMap(kasten),
+      things: [...(s.things || []).flatMap(kasten), ...gruen],
       doors: s.doors
         .map(d => {
           const [x, y] = p([d.x, d.y]),

@@ -321,7 +321,8 @@ export const ENTDINGE = (() => {
         bauten: [...(L.site.buildings || []).map(b => ({ key: b.key, name: b.name || 'Haus', h: b.h || 6, P: b.foot })), ...(D.bauten || []).filter(b => b.P).map(b => ({ key: b.typ, name: b.typ, h: 2.6, P: welt(b.P) }))], // prettier-ignore
         baeume: [...(L.site.trees || []).map(t => ({ x: t[0], y: t[1], r: 0.25, R: t[2], h: t[3] || t[2] * 2.4 })), ...(D.baeume || []).map(t => ({ x: t.x, y: t.y, r: 0.15, R: t.r, h: t.h || 5 }))], // prettier-ignore
         straeucher: (D.straeucher || []).map(t => ({ x: t.x, y: t.y, r: t.r, h: t.h || 2 })),
-        wege: (D.wege || []).filter(w => w.linie && w.linie.length > 1).map(w => welt(w.linie)),
+        // (those of the design and those of today: no herb of the corner is planted into one)
+        wege: [...(D.wege || []), ...(L.site.wege || [])].filter(w => w.L && w.L.length > 1).map(w => welt(w.L)),
         geplant: [
           ...D.flaechen.filter(f => f.P && f.ecke !== e.id && /^(terrasse|platz|kueche|hof|spiel|wasser|stell)$/.test(f.art)).map(f => ({ name: f.name, P: welt(f.P) })), // prettier-ignore
           ...(D.hecken || []).flatMap(h => gerade(h.L, h.b)),
