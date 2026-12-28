@@ -38,3 +38,4 @@ planer_vorschlaege:wunsch
 entwurf_fenster
 planer_zurueck
 planer_grafik
+planer_technik
