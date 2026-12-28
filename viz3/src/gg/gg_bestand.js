@@ -372,7 +372,7 @@ export const GGBEST = (() => {
   // stands – straight into the garden of today; what the draft changed of it stays on top. Pushes that follow at once are one step.
   const foto = () => !!(window.GGLUFT && window.GGLUFT.richtig);
   const FOTO_SATZ =
-    'Verschieben und Drehen sagt jetzt, wie es wirklich steht. Das gilt überall: in jedem Entwurf und im Spiel.';
+    'Verschieben und Drehen sagt jetzt, wie es wirklich steht. Das gilt überall: in jedem Entwurf und beim Herumgehen.';
   let letzterG = null;
   function richtigOrt(k, c, c0) {
     const d = { dx: c.dx - c0.dx, dy: c.dy - c0.dy, da: c.da - c0.da };
@@ -1171,7 +1171,7 @@ export const GGBEST = (() => {
     let h = '';
     if (!GBBEST.fest(k)) {
       if (c && (c.dx || c.dy || c.da || c.o))
-        h += `<p class="gg-fein">Steht ${istDing(k) ? 'es' : 'das Gebäude'} in echt schon so? <button type="button" class="gg-btn sm" data-gbest="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
+        h += `<p class="gg-fein">Steht ${istDing(k) ? 'es' : 'das Gebäude'} in echt schon so? <button type="button" class="gg-btn sm" data-gbest="heute" title="Gilt dann überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
       if (richtig)
         h += `<p class="gg-fein">Richtiggestellt: ${[platz && de(Math.hypot(g.dx, g.dy)) + ' m', g.da && de(Math.abs(g.da), 0) + '° gedreht', b.o && 'andere Größe'].filter(Boolean).join(', ')} gegenüber dem Grundstand. <button type="button" class="gg-btn sm" data-gbest="grund0" title="An den Platz, den das Modell von sich aus hat">Zurück zum Grundstand</button></p>`;
     }
@@ -1180,7 +1180,7 @@ export const GGBEST = (() => {
     return h ? '<h4>Richtigstellen</h4>' + h : '';
   }
   const fehltFrage = wort =>
-    `<p class="gg-fein">Gibt es ${wort} in echt gar nicht (mehr)? <button type="button" class="gg-btn sm" data-gbest="fehlt" title="Nimmt es aus dem Garten von heute – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Rückgängig holt es zurück">Steht nicht (mehr)</button></p>`;
+    `<p class="gg-fein">Gibt es ${wort} in echt gar nicht (mehr)? <button type="button" class="gg-btn sm" data-gbest="fehlt" title="Nimmt es aus dem Garten von heute – in jedem Entwurf, bei „Vergleichen: Heute“ und beim Herumgehen. Rückgängig holt es zurück">Steht nicht (mehr)</button></p>`;
   function klick(t, s) {
     aktion(s && s.id, t);
   }
@@ -1198,7 +1198,7 @@ export const GGBEST = (() => {
         uebernehme(k) &&
         toast(
           GBBEST.name(k) +
-            ': als Heute übernommen – gilt jetzt in jedem Entwurf und im Spiel. Für andere Geräte: Menü → Teilen.',
+            ': als Heute übernommen – gilt jetzt in jedem Entwurf und beim Herumgehen. Für andere Geräte: Menü → Teilen.',
           4200
         )
       );
@@ -1209,7 +1209,7 @@ export const GGBEST = (() => {
         stehtNicht(k, true) &&
         toast(
           GBBEST.name(k) +
-            ' steht nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf und im Spiel. „Steht doch“ oder Rückgängig holt es zurück.',
+            ' steht nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf und beim Herumgehen. „Steht doch“ oder Rückgängig holt es zurück.',
           4600
         )
       );
@@ -1312,7 +1312,7 @@ export const GGBEST = (() => {
               : GBBEST.fest(k)
                 ? ''
                 : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
-      }${anders} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
+      }${anders} Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
     if (!b.weg && !GBBEST.fest(k))
       h += fuss
         ? kn(
@@ -1374,7 +1374,7 @@ export const GGBEST = (() => {
       gleich = JSON.stringify([ph.baum || [], ph.ding || {}]) === JSON.stringify([hier.baum || [], hier.ding || {}]);
     return (
       `<header class="gg-eh"><div><b>${esc(GBBEST.name(k))}</b><small>steht nicht (mehr)</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
-      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${strauch ? 'Diesen Strauch' : istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Gespeichert auf diesem Gerät.</span></p>` +
+      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${strauch ? 'Diesen Strauch' : istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vergleichen: Heute“ und beim Herumgehen. Gespeichert auf diesem Gerät.</span></p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn sm" data-gbest="doch" title="Steht wieder im Garten von heute – überall">${ic('undo', 14)}Steht doch</button></div>` +
       (gleich
         ? ''
@@ -1438,7 +1438,7 @@ export const GGBEST = (() => {
         anders
           ? `Richtiggestellt: ${[weit && de(weit) + ' m verschoben', b.da && de(Math.abs(b.da), 0) + '° gedreht'].filter(Boolean).join(', ')}.`
           : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
-      } Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">` +
+      } Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">` +
       kn(
         'data-gbest="zieh"',
         'zoom',

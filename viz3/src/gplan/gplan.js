@@ -993,8 +993,8 @@ export const GPLAN = (() => {
     const H = M.harvestLines(ST.ernte, D.db);
     return (
       `<p class="gp-gy">Gartenjahr <b>${year()}</b> · ${esc(M.dayDe(gd))}${esc(off)}</p>` +
-      '<div class="gp-row"><button type="button" data-gp="ff1" title="Die Pflanzen ein Jahr älter – die Uhr des Spiels bleibt">+1 Jahr</button>' +
-      '<button type="button" data-gp="ff5" title="Die Pflanzen fünf Jahre älter – die Uhr des Spiels bleibt">+5 Jahre</button></div>' +
+      '<div class="gp-row"><button type="button" data-gp="ff1" title="Die Pflanzen ein Jahr älter – die Uhr bleibt">+1 Jahr</button>' +
+      '<button type="button" data-gp="ff5" title="Die Pflanzen fünf Jahre älter – die Uhr bleibt">+5 Jahre</button></div>' +
       `<h4>Gepflanzt (${P1.length})</h4>` +
       (P1.length
         ? '<ul class="gp-list gp-glist">' + P1.map(row).join('') + '</ul>'
