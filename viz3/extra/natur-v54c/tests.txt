@@ -1,0 +1,8 @@
+# natur-v54c: die beiden Tests, die in natur-v54 rot waren, in ihren Teilen wie immer: in einem Zug gelaufen, lag ein Teller vom Teil davor auf dem Tisch, und es war noch Nacht. Am Planer hat sich nichts geändert
+natur_werklicht:halle
+natur_werklicht:bau
+natur_werklicht:fuss
+natur_ernte:bluete,ernte
+natur_ernte:vorrat,feuer
+natur_ernte:korb
+natur_ernte:kuechen

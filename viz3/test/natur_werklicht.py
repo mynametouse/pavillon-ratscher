@@ -71,6 +71,8 @@ with lib.browser() as b:
 
     if 'bau' in ARG:
         # ---- the hall is built in the evening ----
+        # (V54: „fuss“ leaves the night behind – run in one go this part began in the dark)
+        E("GGSLICHT.abend(false); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 11 * 60; DN.update(true); ABEND.sofort(); 0"); steps(6)
         E("GGWB.oeffne(); 0"); steps(3); zeig('giebel', 'heute'); klick('#ggwb [data-wbk="kaufen"]')
         if not J("!!document.querySelector('#ggwb [data-wbs]')"): klick('#ggwb [data-wbf="bauen"]')
         klick('#ggwb [data-wbs="4"]'); bis("!GGWB.S.baut && GGWB.S.etappe === 4"); klick('#ggwb [data-wba="baufilm"]'); bis("!!(GGSCHAU.an && GGSCHAU.B)", 90); warte(0.3, 6)
