@@ -27,6 +27,7 @@ import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
+import { GBDA } from '../gbau/gb_vorhanden.js'; // planer-pruefer
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GGORD } from './gg_ordnung.js';
@@ -89,7 +90,7 @@ export const GGPROJEKTE = (() => {
       E.forEach((L, i) => {
         for (const id of L) {
           const it = item(id);
-          if (it && GBPROJ.standOf(it) !== 'gebaut') it.o.jahr = H + i;
+          if (it && !GBPROJ.fertig(it)) it.o.jahr = H + i;
         }
       })
     );
@@ -102,7 +103,7 @@ export const GGPROJEKTE = (() => {
   }
   // (worth offering while a whole garden stands in one single year)
   const einJahr = () => {
-    const L = GBAU.state.items.filter(it => GBPROJ.standOf(it) !== 'gebaut');
+    const L = GBAU.state.items.filter(it => !GBPROJ.fertig(it));
     return L.length >= 8 && new Set(L.map(it => GBPROJ.jahrOf(it, heute()))).size === 1;
   };
   // garten-umbau2: year or state of one job of the rebuilding (was: 'farbe' | 'dach') – one step of „Rückgängig“ through GBAU
@@ -129,7 +130,9 @@ export const GGPROJEKTE = (() => {
       const j = Math.max(VON, Math.min(BIS, Math.round(w.jahr)));
       if (j !== GBPROJ.jahrOf(it, heute())) ok = GBAU.setOpt(id, 'jahr', j) || ok;
     }
-    if (w.stand !== undefined && STAND.includes(w.stand) && w.stand !== GBPROJ.standOf(it))
+    if (w.stand === GBDA.STAND)
+      ok = GBAU.stehtDa(id, true) || ok; // planer-pruefer
+    else if (w.stand !== undefined && STAND.includes(w.stand) && w.stand !== GBPROJ.standOf(it))
       ok = GBAU.setOpt(id, 'stand', w.stand) || ok;
     neu();
     return ok;
@@ -381,16 +384,19 @@ export const GGPROJEKTE = (() => {
     const it = item(id);
     if (!it) return '';
     const j = GBPROJ.jahrOf(it, heute()),
-      s = GBPROJ.standOf(it);
+      s = GBPROJ.standOf(it),
+      da = s === GBDA.STAND; // planer-pruefer: it was there before anybody planned – no year
     // (menues-schlank, 22.12.2026: one line – „2026 · geplant“ – until it is clicked, like „Stil“ and „Einrichtung“)
     const auf = !!(window.GG && GG.falt && GG.falt.offen('eig:projekt')),
       // natur-tagebuch: what was noted of it stands with it – one tile less, a house fits the window without scrolling (natur-ordnung)
       buch = window.GGTAGEBUCH && window.GG && window.GG.on ? window.GGTAGEBUCH.teil.html({ art: 'bau', id }) : '';
     return (
-      `<details class="gg-falt" data-falt="eig:projekt"${auf ? ' open' : ''}><summary><span class="gg-falt-n">${buch ? 'Wann · Tagebuch' : 'Wann'}</span><span class="gg-falt-w">${j} · ${esc(NAME[s])}</span></summary>` +
+      `<details class="gg-falt" data-falt="eig:projekt"${auf ? ' open' : ''}><summary><span class="gg-falt-n">${buch ? 'Wann · Tagebuch' : 'Wann'}</span><span class="gg-falt-w">${da ? '' : j + ' · '}${esc(NAME[s])}</span></summary>` +
       `<div class="gg-projekte-teil" data-id="${id}">` +
-      `<div class="gb-row"><label>Jahr</label><div class="gb-chips"><button type="button" data-proj="j-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><span class="gb-az"><b>${j}</b></span><button type="button" data-proj="j+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></div></div>` +
-      `<div class="gb-row"><label>Stand</label><div class="gb-chips">${STAND.map(q => `<button type="button" data-proj="s" data-stand="${q}" aria-pressed="${q === s}">${NAME[q]}</button>`).join('')}</div></div>${buch}</div></details>`
+      (da
+        ? ''
+        : `<div class="gb-row"><label>Jahr</label><div class="gb-chips"><button type="button" data-proj="j-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><span class="gb-az"><b>${j}</b></span><button type="button" data-proj="j+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></div></div>`) + // prettier-ignore
+      `<div class="gb-row"><label>Stand</label><div class="gb-chips">${[...STAND, ...(GBDA.kann(it.typ) ? [GBDA.STAND] : [])].map(q => `<button type="button" data-proj="s" data-stand="${q}" aria-pressed="${q === s}">${NAME[q]}</button>`).join('')}</div></div>${buch}</div></details>`
     );
   }
   function teilKlick(t, id) {

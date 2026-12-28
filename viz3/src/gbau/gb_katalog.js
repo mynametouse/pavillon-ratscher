@@ -1561,6 +1561,11 @@ export const GBKAT = (() => {
     // garten-listen: the year and the state of a planned thing (gbau/gb_projekte.js) pass through
     if (Number.isInteger(o.jahr) && o.jahr >= 2000 && o.jahr <= 2100) r.jahr = o.jahr;
     if (o.stand === 'idee' || o.stand === 'geplant' || o.stand === 'gebaut') r.stand = o.stand;
+    // planer-pruefer: „Steht schon da“ (gbau/gb_vorhanden.js) – it was there before anybody planned: no year
+    if (o.stand === 'da') {
+      r.stand = o.stand;
+      delete r.jahr;
+    }
     for (const k of ['farbe', 'deck', 'wand', 'fund', 'tuer', 'fenster'])
       if (!fest.has(k) && OK[k].has(o[k])) r[k] = o[k];
     if (T.kind === 'haus' || T.id === 'sitzpavillon' || T.dachwahl) {

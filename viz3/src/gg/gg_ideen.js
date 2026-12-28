@@ -32,6 +32,7 @@ import { GBFERN } from '../gbau/gb_fernbaum.js'; // V56
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
+import { GBDA } from '../gbau/gb_vorhanden.js'; // planer-pruefer
 import { GGORT } from './gg_ort.js'; // V56
 import { SAVE } from '../core/save.js';
 import { inRect, rectCorners } from '../core/geo.js';
@@ -87,8 +88,10 @@ export const GGIDEEN = (() => {
   // garten-bestand: always the garden of today – a draft's changes to its buildings (gbau/gb_bestand.js) are taken back while it is read
   // V56: read anew when something of today was put right by hand – the houses, the border, the fences, a tree or a shrub, one of the small things –, or a garden would be
   // drawn round a tree that is gone, and through the one that stands there
+  // planer-pruefer: … and with what somebody has set down as standing there already (gbau/gb_vorhanden.js)
   function site0() {
-    const ende = P => (P ? P.length + ':' + P[0] + ':' + P[P.length - 1] : ''),
+    const da = GBAU.vorhanden(),
+      ende = P => (P ? P.length + ':' + P[0] + ':' + P[P.length - 1] : ''),
       key = [
         ...Object.keys(BUILD).map(k => {
           const b = GBBEST.basis(k);
@@ -98,11 +101,12 @@ export const GGIDEEN = (() => {
         ...FENCES.map(f => ende(f.pts)),
         JSON.stringify(GBBEST.grundState()),
         JSON.stringify(GBBEST.grundDingState()),
+        GBDA.wort(da),
       ].join('|');
     if (S0 && key === S0K) return S0;
     const gb = GBBEST.zurueck();
     try {
-      return lies0(key);
+      return (S0 = GBDA.ort(lies0(key), da, { bau: it => GBIDEEN.bau(it.typ, it.o), hin: (x, y) => Z([x, y]) }));
     } finally {
       GBBEST.setze(gb);
     }
@@ -762,7 +766,12 @@ export const GGIDEEN = (() => {
     let entwurf = null;
     const GG = window.GG;
     if (GG && GG.entwurf && GG.entwurf.neu) {
-      entwurf = GG.entwurf.neu(idee.name, { items, pflanzen, best: idee.best || {} });
+      // (planer-pruefer: with what stands there already; a drawn garden has its own lawn, and some of them take the terrace and the ways of today away)
+      entwurf = GG.entwurf.neu(
+        idee.name,
+        { items, pflanzen, best: idee.best || {} },
+        { wiese: false, ohne: idee.weicht }
+      );
       if (!entwurf) return { ok: false, warum: 'Alle acht Entwürfe sind belegt – erst einen leeren.' };
     } else {
       // without the frame (the mode as it was, tests): a free one of the drafts A, B, C

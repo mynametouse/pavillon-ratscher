@@ -6,6 +6,7 @@
 // undo, the drafts and the saved plan pav-gbau-v1): o.jahr – an integer year, missing: the current year; o.stand – 'idee' | 'geplant' |
 // 'gebaut', missing: 'geplant'. Plants have their planting year already (gplan: it.jahr) and are in the ground or planned.
 //   GBPROJ.jahrOf(it, heute), standOf(it), weiter(stand)   year, state, the state after a click (Idee → geplant → gebaut → Idee)
+//     planer-pruefer: 'da' is no step of these – it stood there before anybody planned (gb_vorhanden.js): no year, no cost, no work
 //   GBPROJ.arbeit(B)                                        hours of work for one thing – an estimate, rules of thumb in STD below
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
@@ -21,14 +22,18 @@ import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBFORM } from './gb_form.js'; // v25-stimmig
+import { GBDA } from './gb_vorhanden.js'; // planer-pruefer
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
   const STAND = ['idee', 'geplant', 'gebaut'];
-  const NAME = { idee: 'Idee', geplant: 'geplant', gebaut: 'gebaut' };
+  const NAME = { idee: 'Idee', geplant: 'geplant', gebaut: 'gebaut', [GBDA.STAND]: 'steht schon' };
   const okJahr = v => Number.isInteger(v) && v >= 2000 && v <= 2100;
-  const jahrOf = (it, heute) => (it && it.o && okJahr(it.o.jahr) ? it.o.jahr : heute);
-  const standOf = it => (it && it.o && STAND.includes(it.o.stand) ? it.o.stand : 'geplant');
+  // (what stood there before anybody planned has seen a few years)
+  const jahrOf = (it, heute) => (GBDA.da(it) ? heute - 5 : it && it.o && okJahr(it.o.jahr) ? it.o.jahr : heute);
+  const standOf = it => (GBDA.da(it) || (it && it.o && STAND.includes(it.o.stand)) ? it.o.stand : 'geplant');
+  // is there nothing left to buy and to build for it?
+  const fertig = it => GBDA.steht(it);
   const weiter = s => STAND[(STAND.indexOf(STAND.includes(s) ? s : 'geplant') + 1) % 3];
   const de = GBLISTE.de;
   // ---------------- work: hours (person-hours) to build it oneself – an estimate ----------------
@@ -137,7 +142,7 @@ export const GBPROJ = (() => {
   const PLANSTD = new Map(),
     EXT = { std: null }; // std(B): the hours of its work plan – handed in by gbau/gb_werk.js
   function arbeit(B) {
-    if (!B || !B.facts) return 0;
+    if (!B || !B.facts || GBDA.da(B)) return 0;
     const f = B.facts,
       o = B.o,
       typ = B.typ;
@@ -206,7 +211,7 @@ export const GBPROJ = (() => {
   const ZUERST = /^(hecke|wildhecke|teich|huegel|mauer|trockenmauer|hangterrasse|wasserlauf|staustufe|quellstein)/,
     ZULETZT = /^(beet|stauden|wiese|rasen|gemuese|rosenbogen|insektenhotel|ding$)/;
   function etappen(items, id = 0) {
-    const L = items.filter(e => e && e.it && e.B),
+    const L = items.filter(e => e && e.it && e.B && !GBDA.da(e.it)),
       um = e => GBFORM.welt(e.it, e.B.foot.form),
       platz = L.filter(e => /^platz/.test(e.it.typ) && e.B.foot && e.B.foot.form).map(e => ({ e, U: um(e), auf: [] })),
       wo = new Map(platz.map(p => [p.e.it.id, p]));
@@ -268,6 +273,7 @@ export const GBPROJ = (() => {
   //     jahre: [{ jahr, dinge: [row], pflanzen: [plant row], summe, offen, ideen, gebaut, pflanzEur, pflanzN }] for every year von … bis,
   //     frueher, spaeter: the same for things before von and after bis (null when there are none),
   //     gesamt: { summe, offen, ideen, gebaut, pflanzEur, pflanzN },
+  //     da: [row] what stands there already (planer-pruefer: in no year and no sum),
   //     ansteht: [row | plant row] – what this year asks for: things of this year or overdue ones not yet built, plants of this year or
   //              overdue ones not yet in the ground }
   //   row: { art: 'bau', id, typ, name, jahr, stand, alles, eigen, holzEur, m3, std }   (alles, eigen, holzEur, m3: GBLISTE.summe)
@@ -291,7 +297,7 @@ export const GBPROJ = (() => {
     });
     const J = [];
     for (let y = von; y <= bis; y++) J.push(neu(y));
-    const R = { heute, von, bis, jahre: J, frueher: null, spaeter: null, gesamt: neu(0), ansteht: [] };
+    const R = { heute, von, bis, jahre: J, frueher: null, spaeter: null, gesamt: neu(0), da: [], ansteht: [] };
     const fach = y =>
       y < von
         ? R.frueher || (R.frueher = neu(von - 1))
@@ -316,8 +322,12 @@ export const GBPROJ = (() => {
           holzEur: S.holzEur,
           m3: S.m3,
           std: arbeit(B),
-        },
-        F = fach(jahr),
+        };
+      if (stand === GBDA.STAND) {
+        R.da.push(row);
+        continue;
+      }
+      const F = fach(jahr),
         teil = stand === 'idee' ? 'ideen' : stand === 'gebaut' ? 'gebaut' : 'offen';
       F.dinge.push(row);
       for (const T of [F, R.gesamt]) {
@@ -442,6 +452,7 @@ export const GBPROJ = (() => {
       if (F.pflanzN) L.push(`  Pflanzen: ${F.pflanzN}, etwa ${eur(F.pflanzEur)}`);
       L.push('');
     }
+    if (R.da.length) L.push('Steht schon: ' + gleiche(R.da).map(malName).join(', '), '');
     const G = R.gesamt;
     L.push(
       'Zusammen: ' +
@@ -465,6 +476,7 @@ export const GBPROJ = (() => {
     SCHUTZ,
     okJahr,
     jahrOf,
+    fertig,
     standOf,
     weiter,
     arbeit,

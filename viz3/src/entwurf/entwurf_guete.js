@@ -169,7 +169,7 @@ export const ENTGUETE = (() => {
     teil('regen', 'Regen kann versickern', 4, glocke(hart, 0, 0.27, 0.1), '{p} Prozent sind befestigt.', { p: pz(hart) }); // prettier-ignore
     // 11 the wish list
     const will = [['gemuese', 'kueche'], ['spiel', 'spiel'], ['wasser', 'wasser'], ['haus', 'haeuschen'], ['feuer', 'feuer']].filter(([w]) => W.fest && W.fest[w]), // prettier-ignore
-      fehlt = will.filter(([w, r]) => !raum[r] && !(D.statt && D.statt[r]) && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
+      fehlt = will.filter(([w, r]) => !raum[r] && !(D.statt && D.statt[r]) && !L.hat.has(r) && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
     // (the parts somebody asked for: there with what they are there for, or not)
     for (const [id, w] of Object.entries(W.bereiche || {})) {
       if (!w || (W.fest && W.fest[{ nutz: 'gemuese', obst: 'obst', spiel: 'spiel', teich: 'wasser', fest: 'feuer' }[id]])) continue; // prettier-ignore
@@ -182,7 +182,9 @@ export const ENTGUETE = (() => {
       if (!raum.obst && !(A && A.zonen.some(z => z.art === 'obst')) && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
     }
     const wort = w => WUNSCH[w] || (ENTBEREICH.finde(w.slice(2)) || {}).name || w,
-      satz = w => FEHLT[w] || 'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.';
+      satz = w =>
+        FEHLT[w] ||
+        'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.';
     const namen = L0 => {
         const N = L0.map(([w]) => T(wort(w)));
         return N.length > 1 ? T('{a} und {b}', { a: N.slice(0, -1).join(', '), b: N[N.length - 1] }) : N[0] || '';
@@ -219,7 +221,8 @@ export const ENTGUETE = (() => {
     if (A) {
       const Z = A.zonen,
         n = Z.filter(z => z.raeume.length).length,
-        m = Math.round(flaechen.filter(f => f.art === 'weg' && f.zone).reduce((s, f) => s + laenge(f.linie), 0) / 5) * 5;
+        m =
+          Math.round(flaechen.filter(f => f.art === 'weg' && f.zone).reduce((s, f) => s + laenge(f.linie), 0) / 5) * 5;
       teil('bereiche', 'Das weite Land', 14, 0.75 * (n / (Z.length || 1)) + 0.25 * (flaechen.some(f => f.ring) ? 1 : 0.4), '{n} Bereiche, jeder mit einem Ziel, dazwischen {m} m Wege.', { n: Z.length, m }); // prettier-ignore
     }
     // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks), as he said it – a large garden does not make more time

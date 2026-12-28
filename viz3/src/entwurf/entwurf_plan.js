@@ -239,6 +239,9 @@ export const ENTPLAN = (() => {
     for (const b of [...(L.site.belag || []).filter(b => b !== L.terrasse).map(b => ({ P: b.P, art: b.art })), ...(L.site.wege || []).map(w => ({ L: w.L, b: w.b, art: 'weg' }))]) // prettier-ignore
       nimm({ id: 'bestand', art: 'bestand', was: b.art, name: b.art === 'parkplatz' ? 'Stellplatz' : b.art === 'hof' ? 'Hof' : 'Weg von heute', bestand: true, ...(b.L ? { linie: b.L, b: b.b || 1.2 } : null) }, b.P ? R.maske(b.P) : R.linie(b.L, b.b || 1.2, true), b.P && b.P.map(p => [p[0], p[1], 1])); // prettier-ignore
 
+    // beds of today keep their place
+    for (const b of L.beete) nimm({ id: 'heute', art: 'heute', name: b.name, bestand: true }, R.maske(b.P), b.P.map(p => [p[0], p[1], 1])); // prettier-ignore
+
     // a terrace of today nobody can walk round a table on gets a strip more
     const zuTief = tb.v1 - tb.v0;
     if (L.haus && L.terrasse && zuTief < 2.9 && tb.u1 - tb.u0 > 2.4) {
@@ -711,6 +714,7 @@ export const ENTPLAN = (() => {
       const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
       // (where water stands at times nobody wants to sit, to store or to dig; the pond may lie there, and what is left over is planted)
       if (L.steht && id !== 'wasser') for (let k = 0; k < R.n; k++) if (L.steht[k]) E[k] = 0;
+      if (L.dinge) for (let k = 0; k < R.n; k++) if (L.dinge[k]) E[k] = 0;
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
       const rundes = spec.rund && (form === 'kreis' || form === 'fluss');
       let q, Z, P;
@@ -1050,7 +1054,7 @@ export const ENTPLAN = (() => {
       // (between it and a house there is room for a way – unless it is the wall it looks for)
       // (on a slope each place lies on a step of its own: between two of them there is room for the wall, and for what stands at the edge)
       const dE = L.relief && R.weite(maske(k => art[k] && ['terrasse', 'kueche', 'hof', 'spiel', 'platz', 'rasen'].includes(flaechen[art[k] - 1].art))), // prettier-ignore
-        E = maske(k => G[k] && L.frei[k] && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5) && !(dE && dE[k] < clamp(9 * (L.relief.steil[k] - 0.06), 0, 1))), // prettier-ignore
+        E = maske(k => G[k] && L.frei[k] && !art[k] && !(L.dinge && L.dinge[k]) && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5) && !(dE && dE[k] < clamp(9 * (L.relief.steil[k] - 0.06), 0, 1))), // prettier-ignore
         d = ENTHANG.engt(L, R.weite(maske(k => !E[k])), 1.9),
         // (crowns that grow over its edge: not over the vegetables)
         luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
@@ -1356,6 +1360,7 @@ export const ENTPLAN = (() => {
         dW = R.weite(maske(k => art[k] && ['weg', 'bestand'].includes(flaechen[art[k] - 1].art))),
         dS = R.weite(maske(zu)),
         dF = R.weite(maske(k => fremd(k, nr))),
+        dD = L.dinge && R.weite(L.dinge),
         // (a way does not pass where a swing goes to and fro: it comes to the end of the place, not to its long side)
         sp = raum.spiel && !raum.spiel.r && Math.max(raum.spiel.w, raum.spiel.d) >= 4.5 ? raum.spiel : null,
         spa = sp && (((sp.w >= sp.d ? 90 : 0) - (sp.quer ? 45 : 0)) * Math.PI) / 180,
@@ -1392,6 +1397,8 @@ export const ENTPLAN = (() => {
         if (dF[k] > 0 && !(f && ['bestand', 'terrasse'].includes(f.art)))
           c += (dF[k] < b / 2 ? 4 : 0) + 6 * Math.max(0, b / 2 + 0.3 + MAUER - dF[k]);
         if (sp && f !== sp && !(f && ['weg', 'bestand', 'terrasse'].includes(f.art)) && schwung(k)) c += 3;
+        // (round a thing that stands there already)
+        if (dD && dD[k] < b / 2 + 0.2) c += dD[k] > 0 ? 6 : 30;
         Kf[k] = (f && ['weg', 'bestand', 'terrasse'].includes(f.art) ? c : c * eng) + (quer ? DURCH : 0);
       }
       return Kf;
@@ -1810,6 +1817,8 @@ export const ENTPLAN = (() => {
     // (what has a part of its own on a large plot needs no room at the house)
     const teil = new Set(teilung ? teilung.zonen.map(z => z.art) : []),
       schonDa = id => (({ kueche: 'nutz', hof: 'werk', spiel: 'spiel', wasser: 'teich', feuer: 'fest' })[id] || (id === 'haeuschen' && ({ sauna: 'ruhe', gewaechs: 'nutz', werkstatt: 'werk' })[W.haus])); // prettier-ignore
+    // (a garden with a sandpit, vegetables or a fire place of today needs no second one, unless somebody asks for it)
+    const hat = id => L.hat.has(id) && !F[id === 'kueche' ? 'gemuese' : id];
     // what somebody asked for chooses its place first, the big things before the small ones; an arbour is a seat already, and takes the place of one
     const zuerst = [F.haus && 'haeuschen', F.haus && W.haus === 'pavillon' ? null : 'ziel', F.gemuese && 'kueche', F.wasser && 'wasser', F.spiel && 'spiel', F.feuer && 'feuer'].filter(Boolean), // prettier-ignore
       folge = [
@@ -1838,6 +1847,7 @@ export const ENTPLAN = (() => {
             !raum[id] &&
             SETZE[id] &&
             !teil.has(schonDa(id)) &&
+            !hat(id) &&
             !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)
           ) {
             // prettier-ignore
@@ -1857,7 +1867,7 @@ export const ENTPLAN = (() => {
       if (f && haupt.sitz && !raum.ziel && (t.garten < 700 || haupt.nah >= 7)) raum.ziel = f;
     }
     yield* setzeRaeume(folge.filter(id => !ecken.some(e => BRINGT[e.id] === id && !raum[id] && e !== haupt)));
-    for (const e of ecken) if (!raum['ecke-' + e.id]) eckeDazu(e);
+    for (const e of ecken) if (!raum['ecke-' + e.id] && (e.haupt || !hat(BRINGT[e.id]))) eckeDazu(e);
     yield* setzeRaeume(folge);
     // (the house garden of a large plot has room for two small places more: coffee in the morning sun, herbs near the kitchen)
     if (teilung)
@@ -2012,6 +2022,14 @@ export const ENTPLAN = (() => {
         f = { teich: z.wasser, nutz: z.garten, werk: z.garten, ruhe: z.garten }[z.art] || (z.art === 'fest' ? z.raeume.find(q => q.ecke === 'feuerplatz') : z.raeume[0]); // prettier-ignore
       if (r && f && !raum[r] && !(r === 'haeuschen' && W.haus !== 'sauna')) statt[r] = f;
       if (f && !raum.haeuschen && ((W.haus === 'gewaechs' && z.art === 'nutz') || (W.haus === 'werkstatt' && z.art === 'werk'))) statt.haeuschen = f; // prettier-ignore
+    }
+    // (nobody plants into a sandpit, and one has to get to it: the grass of today stays round what stands there already)
+    if (L.dinge) {
+      const d = R.weite(L.dinge);
+      nimm(
+        { id: 'umher', art: 'heute', name: '', still: true, bestand: true },
+        maske(k => d[k] < 0.5 && !L.wasser[k])
+      );
     }
     // the rest is planted
     const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k] && !(teilung && teilung.land[k]));

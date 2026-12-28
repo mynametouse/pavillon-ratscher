@@ -21,6 +21,7 @@ import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTWORTE } from './entwurf_worte.js';
+import { GBDA } from '../gbau/gb_vorhanden.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
@@ -258,6 +259,8 @@ export const ENTWURF = (() => {
     const T = ENTWORTE.T,
       seen = new Set(),
       warum = [];
+    // (what stands there already: gbau/gb_vorhanden.js)
+    if ((D.L.site.da || []).length) warum.push({ was: T('Steht schon da'), satz: T('Bleibt, wie es ist: {namen}. Der Entwurf ist darum herum gezeichnet.', { namen: GBDA.namen(D.L.site.da.map(q => q.name), T) }) }); // prettier-ignore
     // (on a large plot first its parts, as one meets them from the terrace on)
     if (D.ausbau) for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) warum.push(teilText(D, z));
     for (const f of D.flaechen) {

@@ -46,6 +46,7 @@ import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
+import { GBDA } from './gb_vorhanden.js'; // planer-pruefer
 import { GBLADE } from './gb_lade_rein.js'; // garten-laden: what the saved plan keeps when it is read back
 export const GBAU = (() => {
   const KS = SAVE.key('pav-gbau-v1', {
@@ -825,11 +826,28 @@ export const GBAU = (() => {
     changed();
     return true;
   }
-  // everything planned away in one step
+  // planer-pruefer: „Steht schon da“ at a thing, or not any more – one step of „Rückgängig“
+  function stehtDa(id, an) {
+    const it = item(id);
+    if (!it || GBDA.da(it) === !!an) return false;
+    setOpt(id, 'stand', an ? GBDA.STAND : undefined);
+    toast(an ? 'Steht schon da: kostet nichts mehr und kommt in jeden neuen Entwurf mit.' : 'Zählt wieder zu dem, was noch zu kaufen ist.', 3600); // prettier-ignore
+    return true;
+  }
+  // planer-pruefer: what stands there already (gb_vorhanden.js) – of the draft shown, or of the first one that knows any
+  function vorhanden() {
+    for (const k of [ST.entw.cur, ...ALLE]) {
+      const L = ((k === ST.entw.cur ? ST : ST.entw.rest[k] || {}).items || []).filter(GBDA.steht);
+      if (L.length) return L;
+    }
+    return [];
+  }
+  // everything planned away in one step – what stands there already stays; once there is nothing else, that goes, too
   function clear() {
     if (!ST.items.length && !bestN(ST.best) && !ST.fremd) return false;
+    const bleibt = ST.items.filter(GBDA.steht);
     snap();
-    ST.items = [];
+    ST.items = bleibt.length < ST.items.length || bestN(ST.best) ? bleibt : [];
     ST.best = {};
     ST.fremd = null;
     U.sel = 0;
@@ -1893,8 +1911,13 @@ export const GBAU = (() => {
     if (!fest.has('regen') || !fest.has('innen'))
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
-    const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
+    const S = GBLISTE.summe(B),
+      da = GBDA.da(B);
+    // planer-pruefer: most people have a garden before they plan one – one click, and the thing is no purchase any more
+    if (da) h += '<p class="gb-cost"><span>Dafür ist </span>nichts mehr zu kaufen</p>';
+    else
+      h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
+    if (GBDA.kann(it.typ)) h += `<div class="gb-row gb-da"><div class="gb-chips"><button type="button" data-gb="da" aria-pressed="${da}" title="${da ? 'Doch etwas Neues: Dann zählt es wieder zu den Kosten' : 'Das gibt es in deinem Garten schon: kostet nichts mehr und kommt in jeden neuen Entwurf mit'}">Steht schon da</button></div></div>`; // prettier-ignore
     cut('kosten');
     // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
     const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
@@ -2052,69 +2075,73 @@ export const GBAU = (() => {
         }
       })(),
       umK = new Set(umL.map(e => e.key)),
-      dinge = ST.items.map((it, i) => {
-        const B = built(it),
-          f = B.foot,
-          F = B.facts,
-          r = GB3D.rotOf(it),
-          foot = C(it, B),
-          S = GBLISTE.summe(B),
-          n0 = Z([0, 0]),
-          richt = (x, y) => {
-            const q = Z([x, y]);
-            return [q[0] - n0[0], q[1] - n0[1]];
-          },
-          aus = (lx, ly) => {
-            const a = GB3D.toSite(r, 0, 0),
-              b = GB3D.toSite(r, lx, ly);
-            return richt(b[0] - a[0], b[1] - a[1]);
+      dinge = ST.items
+        .filter(it => !GBDA.da(it))
+        .map((it, i) => {
+          const B = built(it),
+            f = B.foot,
+            F = B.facts,
+            r = GB3D.rotOf(it),
+            foot = C(it, B),
+            S = GBLISTE.summe(B),
+            n0 = Z([0, 0]),
+            richt = (x, y) => {
+              const q = Z([x, y]);
+              return [q[0] - n0[0], q[1] - n0[1]];
+            },
+            aus = (lx, ly) => {
+              const a = GB3D.toSite(r, 0, 0),
+                b = GB3D.toSite(r, lx, ly);
+              return richt(b[0] - a[0], b[1] - a[1]);
+            };
+          // the nearest point of the boundary: a dimension line from the footprint
+          let best = null;
+          for (const p of foot)
+            for (let k = 0; k < bd.length; k++) {
+              const a = bd[k],
+                b = bd[(k + 1) % bd.length],
+                ux = b[0] - a[0],
+                uy = b[1] - a[1],
+                t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
+                q = [a[0] + ux * t, a[1] + uy * t],
+                d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+              if (!best || d < best.d) best = { d, p, q };
+            }
+          // the door and the other openings: doors a thick line, windows a thin dashed one – black and white apart
+          const oe = f.door ? [{ tuer: true, p: [f.door[0], f.hy + 0.02], q: [f.door[1], f.hy + 0.02] }] : [];
+          for (const e of (oeff(it) || []).slice(1))
+            oe.push({ tuer: !!GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer', p: e.p, q: e.q });
+          const kabel = it.typ === 'leitung';
+          return {
+            id: it.id,
+            n: i + 1,
+            name: F.name,
+            art: GBMASS.art(it.typ, B.o, F),
+            foot: foot.map(Z),
+            roof: F.klein ? null : GBREGELN.corners(it, f.roof).map(Z),
+            haus: !F.klein,
+            flaeche: !!F.flaeche,
+            linie: !!F.linie || kabel,
+            frei: !!f.form || kabel,
+            grund: F.grund || 0,
+            lang: F.lang || 0,
+            umfang: F.umfang || 0,
+            hoch: F.flaeche && !F.linie ? 0 : F.first || 0,
+            masse: f.form && F.flaeche ? (F.lang ? `${de(F.lang)} m lang, ${de(F.breit)} m breit` : '') : `${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m`, // prettier-ignore
+            seiten: [
+              { m: Z(GB3D.toSite(r, 0, -f.hy)), n: aus(0, -1), t: de(B.o.w) + ' m' },
+              { m: Z(GB3D.toSite(r, -f.hx, f.ver / 2)), n: aus(-1, 0), t: de(B.o.d + f.ver) + ' m' },
+            ],
+            rand: best && { d: best.d, p: Z(best.p), q: Z(best.q) },
+            oeff: oe.map(e => ({ tuer: e.tuer, p: Z(GB3D.toSite(r, e.p[0], e.p[1])), q: Z(GB3D.toSite(r, e.q[0], e.q[1])) })), // prettier-ignore
+            front: F.klein
+              ? ''
+              : (F.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it)),
+            m3: S.m3,
+            alles: S.alles,
+            eigen: S.eigen,
           };
-        // the nearest point of the boundary: a dimension line from the footprint
-        let best = null;
-        for (const p of foot)
-          for (let k = 0; k < bd.length; k++) {
-            const a = bd[k],
-              b = bd[(k + 1) % bd.length],
-              ux = b[0] - a[0],
-              uy = b[1] - a[1],
-              t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
-              q = [a[0] + ux * t, a[1] + uy * t],
-              d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-            if (!best || d < best.d) best = { d, p, q };
-          }
-        // the door and the other openings: doors a thick line, windows a thin dashed one – black and white apart
-        const oe = f.door ? [{ tuer: true, p: [f.door[0], f.hy + 0.02], q: [f.door[1], f.hy + 0.02] }] : [];
-        for (const e of (oeff(it) || []).slice(1))
-          oe.push({ tuer: !!GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer', p: e.p, q: e.q });
-        const kabel = it.typ === 'leitung';
-        return {
-          id: it.id,
-          n: i + 1,
-          name: F.name,
-          art: GBMASS.art(it.typ, B.o, F),
-          foot: foot.map(Z),
-          roof: F.klein ? null : GBREGELN.corners(it, f.roof).map(Z),
-          haus: !F.klein,
-          flaeche: !!F.flaeche,
-          linie: !!F.linie || kabel,
-          frei: !!f.form || kabel,
-          grund: F.grund || 0,
-          lang: F.lang || 0,
-          umfang: F.umfang || 0,
-          hoch: F.flaeche && !F.linie ? 0 : F.first || 0,
-          masse: f.form && F.flaeche ? (F.lang ? `${de(F.lang)} m lang, ${de(F.breit)} m breit` : '') : `${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m`, // prettier-ignore
-          seiten: [
-            { m: Z(GB3D.toSite(r, 0, -f.hy)), n: aus(0, -1), t: de(B.o.w) + ' m' },
-            { m: Z(GB3D.toSite(r, -f.hx, f.ver / 2)), n: aus(-1, 0), t: de(B.o.d + f.ver) + ' m' },
-          ],
-          rand: best && { d: best.d, p: Z(best.p), q: Z(best.q) },
-          oeff: oe.map(e => ({ tuer: e.tuer, p: Z(GB3D.toSite(r, e.p[0], e.p[1])), q: Z(GB3D.toSite(r, e.q[0], e.q[1])) })), // prettier-ignore
-          front: F.klein ? '' : (F.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it)),
-          m3: S.m3,
-          alles: S.alles,
-          eigen: S.eigen,
-        };
-      });
+        });
     // what else is there today, and where one comes in: values of the garden (grund/grund_ort.js); without them the brook of the first garden
     const ort = window.SITE || {},
       bach = () => {
@@ -2123,7 +2150,13 @@ export const GBAU = (() => {
           t = i => a + ((b - a) * i) / n;
         return [{ art: 'wasser', name: 'Bach', linie: Array.from({ length: n + 1 }, (_, i) => STREAM.wpt(t(i), STREAM.cOff(t(i)))), breite: 2 * STREAM.WW }]; // prettier-ignore
       },
-      heute = (ort.heute || (STREAM.WW ? bach() : []))
+      // (planer-pruefer: with what somebody has set down as standing there already)
+      da = ST.items.filter(GBDA.da).map(it => ({ art: GBDA.gattung(it.typ, built(it).facts), name: built(it).facts.name, umriss: C(it, built(it)) })), // prettier-ignore
+      BLATT = { weg: 'weg', platz: 'platten', beet: 'gruen', wiese: 'gruen', wasser: 'wasser', hecke: 'hecke', mauer: 'mauer', zaun: 'zaun' }, // prettier-ignore
+      heute = [
+        ...(ort.heute || (STREAM.WW ? bach() : [])),
+        ...da.filter(e => BLATT[e.art]).map(e => ({ ...e, art: BLATT[e.art] })),
+      ]
         .filter(e => !e.r)
         .map(e => ({
           art: e.art,
@@ -2143,7 +2176,7 @@ export const GBAU = (() => {
       umL,
       S: {
         grenze: bd.map(Z),
-        haeuser: (site.buildings || []).map(b => ({ name: b.name, foot: b.foot.map(Z), um: umK.has(b.key) })),
+        haeuser: [...(site.buildings || []).map(b => ({ name: b.name, foot: b.foot.map(Z), um: umK.has(b.key) })), ...da.filter(e => e.art === 'haus' || e.art === 'ding').map(e => ({ name: e.name, foot: e.umriss.map(Z) }))], // prettier-ignore
         baeume: [...(site.trees || []), ...(ort.heute || []).filter(e => e.r)].map(t => (t.r ? [...Z([t.x, t.y]), t.r] : [...Z(t), t[2]])), // prettier-ignore
         heute,
         tor: ort.ankunft && ort.ankunft.tor && ort.ankunft.vor ? { p: Z(ort.ankunft.tor), q: Z(ort.ankunft.vor) } : null, // prettier-ignore
@@ -2312,6 +2345,7 @@ export const GBAU = (() => {
       else setOpt(it.id, 'innen', built(it).o.innen === 'leer' ? GBKAT.typ(it.typ).def.innen : 'leer');
     } else if (d.gb === 'del' && it) remove(it.id);
     else if (d.gb === 'dup' && it) duplicate(it.id);
+    else if (d.gb === 'da' && it) stehtDa(it.id, !GBDA.da(it));
     else if (d.gb === 'raeumen' && it) {
       const R = window.GBPLATZ && window.GBPLATZ.raeumen(it.id); // echt-bauen
       toast(R ? R.text : 'Hier steht nichts mehr im Weg.', 3600);
@@ -2577,6 +2611,8 @@ export const GBAU = (() => {
     warnLi: w => warnLi(w),
     draftSum,
     draftNew,
+    vorhanden, // planer-pruefer
+    stehtDa,
     probe, // v43-vor
     draftName,
     draftUsed,

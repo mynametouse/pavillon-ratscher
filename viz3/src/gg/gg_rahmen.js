@@ -28,6 +28,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBEINKAUF } from '../gbau/gb_einkauf.js'; // planer-pruefer
 import { GBBLATT } from '../gbau/gb_blatt.js'; // planer-pruefer
 import { GBPROJ } from '../gbau/gb_projekte.js'; // planer-pruefer
+import { GBDA } from '../gbau/gb_vorhanden.js'; // planer-pruefer
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
@@ -592,8 +593,10 @@ export const GG = (() => {
     syncSel();
     return ok;
   }
-  function entwurfNeu(name, d) {
+  // da: with what stands there already (planer-pruefer, gbau/gb_vorhanden.js mit: its options). An empty draft and a garden that is drawn get it; a copy, a file, a link bring their own
+  function entwurfNeu(name, d, da) {
     const prev = GBAU.state.entw.cur;
+    if (da) d = { ...d, items: GBDA.mit((d || {}).items, GBAU.vorhanden(), da) };
     G.busy = true;
     const k = safe(() => GBAU.draftNew(name, d || {}), null);
     G.busy = false;
@@ -609,9 +612,10 @@ export const GG = (() => {
   }
   // ---------------- sums of the whole plan ----------------
   function summe() {
-    const R = { alles: 0, eigen: 0, m3: 0, n: 0, je: new Map() }; // (je: thing → what it costs, for imPlan)
+    const R = { alles: 0, eigen: 0, m3: 0, n: 0, da: 0, je: new Map() }; // (je: thing → what it costs, for imPlan; da: so many stand there already)
     for (const it of GBAU.state.items)
       safe(() => {
+        if (GBDA.da(it)) return void R.da++;
         const S = GBLISTE.summe(GBAU.built(it));
         R.alles += S.alles;
         R.eigen += S.eigen;
@@ -658,7 +662,10 @@ export const GG = (() => {
       .map(r => {
         const mehr = r.mehr.length > 1,
           an = G.sel && G.sel.art === 'bau' && r.mehr.some(q => q.id === G.sel.id),
-          wort = [mehr ? '' : r.mass, r.stand === 'gebaut' ? 'steht schon' : r.stand === 'idee' ? 'Idee' : '']
+          wort = [
+            mehr ? '' : r.mass,
+            r.stand === 'gebaut' || r.stand === GBDA.STAND ? 'steht schon' : r.stand === 'idee' ? 'Idee' : '',
+          ]
             .filter(Boolean)
             .join(' · ');
         return `<li><button type="button" data-zeig="bau:${r.mehr.map(q => q.id).join(',')}"${an ? ' class="on"' : ''} title="${mehr ? 'Eins nach dem anderen zeigen' : 'Zeigen'}"><b>${esc(GBPROJ.malName(r))}</b>${wort ? `<small>${wort}</small>` : ''}<span>${GBPROJ.eur(r.eur)}</span></button></li>`;
@@ -1137,7 +1144,7 @@ export const GG = (() => {
       const B = safe(() => GBAU.built(it), null),
         ding = it.typ === 'ding' ? safe(() => GGDATEN.byId.get(it.o.moebel[0].d), null) : null;
       if (B)
-        L.push({ art: 'bau', id: it.id, typ: it.typ, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0 }); // prettier-ignore
+        L.push({ art: 'bau', id: it.id, typ: it.typ, ding, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0, da: GBDA.da(it) }); // prettier-ignore
     }
     ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
       const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
@@ -1307,11 +1314,7 @@ export const GG = (() => {
     );
   // what the nursery has beside trees and shrubs: the perennials of the beds by kind, hedges, seed
   const stauden = () =>
-    safe(
-      () =>
-        GBEINKAUF.pflanzen(GBAU.state.items.filter(it => GBPROJ.standOf(it) !== 'gebaut').map(it => GBAU.built(it))),
-      ''
-    );
+    safe(() => GBEINKAUF.pflanzen(GBAU.state.items.filter(it => !GBPROJ.fertig(it)).map(it => GBAU.built(it))), '');
   // choose a thing of the plan and bring it into view
   function zeig(art, id) {
     waehle(art, id);
@@ -1370,7 +1373,7 @@ export const GG = (() => {
     else if (a === 'kauf')
       textFenster('Einkaufsliste', [GPLAN.state.items.length ? GPLAN.listText('shop') : '', stauden()].filter(Boolean).join('\n\n')); // prettier-ignore
     else if (a === 'entwleer') {
-      if (entwurfNeu('', {})) toast('Entwurf ' + GBAU.state.entw.cur + ' – noch leer.', 2200);
+      if (entwurfNeu('', {}, {})) toast(GBAU.state.items.length ? `Entwurf ${GBAU.state.entw.cur}: nur, was schon da steht.` : 'Entwurf ' + GBAU.state.entw.cur + ' – noch leer.', 2200); // prettier-ignore
     } else if (a === 'entwkopie') {
       const von = GBAU.state.entw.cur,
         k = entwurfNeu(GBAU.draftName(von), {
@@ -1390,7 +1393,7 @@ export const GG = (() => {
           if (GPLAN.plannedClear) GPLAN.plannedClear();
         })
       )
-        toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
+        toast(GBAU.state.items.length ? 'Entwurf geleert, was schon da steht, ist geblieben. Strg+Z holt alles zurück.' : 'Entwurf geleert – Strg+Z holt alles zurück.', 3200); // prettier-ignore
       syncSel();
     } else if (a === 'teilen')
       safe(() => window.GGTEILEN.klick(b)); // v25-praxis

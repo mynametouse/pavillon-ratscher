@@ -13,6 +13,7 @@ import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBSPASS } from './gb_spass.js'; // natur-spass
 import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
 import { GBKAUF } from './gb_kauf.js'; // v25-praxis
+import { GBDA } from './gb_vorhanden.js'; // planer-pruefer
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -352,8 +353,10 @@ export const GBLISTE = (() => {
     }
     return [0, false];
   }
-  // sums of one building
+  // sums of one building (planer-pruefer: what stands there already costs nothing any more, gbau/gb_vorhanden.js)
+  const NICHTS = { m3: 0, kant: 0, bretter: 0, rund: 0, alles: 0, eigen: 0, holzEur: 0 };
   function summe(B) {
+    if (GBDA.da(B)) return { ...NICHTS };
     const R = rows(B);
     let m3 = 0,
       holzEur = 0,
@@ -457,8 +460,9 @@ export const GBLISTE = (() => {
   }
   // the text of the timber and material list of all buildings (copy, download, print)
   // items: [{ B, nr }]   nr: its number in the plan (gbau/gb_massblatt.js; many beds of one kind have one: they are one entry then)   o: { datum, zusammen, bett, nummern: name the numbers }
-  function text(items, o = {}) {
-    const L = o.ohneKopf ? [] : ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''],
+  function text(alle, o = {}) {
+    const items = alle.filter(e => !GBDA.da(e.B)),
+      L = o.ohneKopf ? [] : ['Holz- und Materialliste – Garten & Bau, ' + (o.datum || ''), ''],
       tot = { m3: 0, rund: 0, alles: 0, eigen: 0 },
       G = new Map(),
       // planer-pruefer: four raised beds alike are one entry with „4 ×“ before it
@@ -498,6 +502,7 @@ export const GBLISTE = (() => {
       );
       L.push('');
     }
+    if (items.length < alle.length) L.push('Steht schon da, dafür ist nichts zu kaufen: ' + GBDA.namen(alle.filter(e => GBDA.da(e.B)).map(e => e.B.facts.name)) + '.', ''); // prettier-ignore
     L.push(
       'Preise: grobe Richtwerte 2026 für Material ohne Arbeit – vor dem Kauf Angebote einholen. Statik und Querschnitte für leichte Gartenbauten; bei Schnee- und Windlast im Zweifel einen Zimmerer fragen.'
     );

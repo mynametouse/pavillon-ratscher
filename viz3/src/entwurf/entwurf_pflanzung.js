@@ -359,9 +359,10 @@ export const ENTPFLANZ = (() => {
       offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
     // no trunk within reach of a way or of what stands in a yard, no leaves over the pond
     const zumWeg = R.weite(
-        maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
+        maske(k => art[k] && ['weg', 'bestand', 'heute', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
       ),
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
+      zumDing = L.dinge && R.weite(L.dinge), // (nor over a trampoline)
       zumTeich = R.weite(maske(k => L.wasser[k] || (art[k] && flaechen[art[k] - 1].art === 'wasser'))),
       zumGemuese = R.weite(
         maske(k => art[k] && (flaechen[art[k] - 1].art === 'kueche' || flaechen[art[k] - 1].id === 'haeuschen'))
@@ -390,6 +391,7 @@ export const ENTPFLANZ = (() => {
       if (
         k >= 0 &&
         (zumWeg[k] < 0.7 ||
+          (zumDing && zumDing[k] < 1.8) ||
           zumAlten[k] < r * 1.1 ||
           zumTeich[k] < r + 0.6 ||
           zumGemuese[k] < r + 0.3 ||

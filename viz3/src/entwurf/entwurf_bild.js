@@ -18,7 +18,7 @@ export const ENTBILD = (() => {
     };
   const FARBE = {
     grund: '#dfe8cf', terrasse: '#d8cdbd', rasen: '#a9cf7c', platz: '#dccfb4', kueche: '#c9b08a', spiel: '#ecd9a4', hof: '#cfc6b4', wasser: '#7db7d8', wiese: '#c5d98a', obst: '#bcd58a', hain: '#9dbf86',
-    beet: '#8fb070', gehoelz: '#6f9a5c', schatten: '#7ea57a', vorgarten: '#9dbb7c', stell: '#cbc4b8', weg: '#dfd3bc', bestand: '#cfcac0', haus: '#b9b4ad', bau: '#b98a5c',
+    beet: '#8fb070', gehoelz: '#6f9a5c', schatten: '#7ea57a', vorgarten: '#9dbb7c', stell: '#cbc4b8', weg: '#dfd3bc', bestand: '#cfcac0', heute: '#a9b58c', haus: '#b9b4ad', bau: '#b98a5c',
   }; // prettier-ignore
   // the ground of a part, a little different for each, so that one sees at a glance where one ends
   const BODEN = { wiese: '#c9da8c', obst: '#bdd58b', wald: '#98b97f', teich: '#c3d493', wild: '#aabf84', weide: '#c0d58c', spiel: '#b2d583', fest: '#afd37f', stauden: '#b4d68a', tiere: '#c0d28f', nutz: '#b8d38a', werk: '#b6cf8b', ruhe: '#aed080', gast: '#bfd58e', feld: '#c6d08d' }; // prettier-ignore
@@ -131,9 +131,15 @@ export const ENTBILD = (() => {
     if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
     s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;
     // the ground, what lies lowest first
-    const rang = { beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
-      F = [...(D.beete || []), ...D.flaechen].sort((a, c) => (rang[a.art] ?? 2) - (rang[c.art] ?? 2));
+    // (what stands there already, site.da of gbau/gb_vorhanden.js, has the grass of today round it where no lawn and no paving reaches)
+    const DA = (L.site.da || []).filter(q => q.P && /^(beet|ding)$/.test(q.art)),
+      rang = { beet: 0, gehoelz: 0, vorgarten: 0, umher: 0.5, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
+      F = [...(D.beete || []), ...DA.filter(q => q.art === 'ding').map(q => ({ art: 'umher', P: q.P })), ...D.flaechen].sort((a, c) => (rang[a.art] ?? 2) - (rang[c.art] ?? 2)); // prettier-ignore
     for (const f of F) {
+      if (f.art === 'umher') {
+        s += `<polygon points="${pt(f.P)}" fill="${FARBE.rasen}" stroke="${FARBE.rasen}" stroke-width="1" stroke-linejoin="round"/>`; // prettier-ignore
+        continue;
+      }
       const bel = f.belag && BELAG[f.belag],
         farbe = bel || (f.art === 'beet' && f.schatten ? FARBE.schatten : FARBE[f.art] || '#ccc');
       if (f.art === 'weg' || (f.art === 'bestand' && f.linie)) {
@@ -193,6 +199,7 @@ export const ENTBILD = (() => {
     // hedges, shrubs and walls of today
     for (const q of L.site.busch || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(Math.max(0.35, q[2]))}" fill="#8a9d7c"/>`; // prettier-ignore
     for (const q of L.site.things || []) if (q[4] === 'mauer') s += `<rect x="${r2(q[0])}" y="${r2(q[2])}" width="${r2(q[1] - q[0])}" height="${r2(q[3] - q[2])}" fill="#a9a398"/>`; // prettier-ignore
+    for (const q of DA) s += q.art === 'beet' ? `<polygon points="${pt(q.P)}" fill="${FARBE.heute}" stroke="#6d7f62" stroke-width=".1" stroke-dasharray=".35 .2"/>` : `<polygon points="${pt(q.P)}" fill="${FARBE.haus}" stroke="#6f6a63" stroke-width=".09"/>`; // prettier-ignore
     // what is built, with its shade to the north-east
     const schatten = P =>
       `<polygon points="${pt(P.map(p => [p[0] + 0.55, p[1] + 0.45]))}" fill="#20301a" fill-opacity=".22"/>`;

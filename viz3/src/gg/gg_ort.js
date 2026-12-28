@@ -98,7 +98,8 @@ export const GGORT = (() => {
       feld: true, // (meadows and a farm all round: the law of the state asks twice the distance of a hedge there)
       boundary,
       buildings: s.buildings.map(b => ({ ...b, foot: L(b.foot) })),
-      reserve: [], // (the pavilion is an idea, not a plan: Falko, 23.12.2026)
+      // (the pavilion is an idea, not a plan: Falko, 23.12.2026 – what somebody says stands there already does: gbau/gb_vorhanden.js)
+      reserve: (s.reserve || []).filter(r => /^da:/.test(r.key)).map(r => ({ ...r, foot: L(r.foot) })),
       paths: s.paths.map(L),
       bridge: null,
       bach: { ...s.bach, line: L(s.bach.line) },
@@ -120,9 +121,10 @@ export const GGORT = (() => {
       neigh: s.neigh.map(L),
       fences: s.fences.map(L),
       orte: (s.orte || []).map(o => ({ ...o, x: p([o.x, o.y])[0], y: p([o.x, o.y])[1] })),
-      belag,
-      wege: s.paths.map((w, i) => ({ id: 'weg' + (i + 1), L: L(w), b: s.pathW || 0.6, belag: 'erde' })),
-      linien: s.fences.map((f, i) => ({ id: 'zaun' + (i + 1), typ: 'zaun', L: L(f), b: 0.05 })),
+      belag: [...belag, ...(s.belag || []).map(b => ({ ...b, P: L(b.P) }))],
+      wege: [...s.paths.map((w, i) => ({ id: 'weg' + (i + 1), L: L(w), b: s.pathW || 0.6, belag: 'erde' })), ...(s.wege || []).map(w => ({ ...w, L: L(w.L) }))], // prettier-ignore
+      linien: [...s.fences.map((f, i) => ({ id: 'zaun' + (i + 1), typ: 'zaun', L: L(f), b: 0.05 })), ...(s.linien || []).map(z => ({ ...z, L: L(z.L) }))], // prettier-ignore
+      da: (s.da || []).map(q => ({ ...q, P: L(q.P) })),
       boden: boden(boundary, hoehe),
       achse,
     };

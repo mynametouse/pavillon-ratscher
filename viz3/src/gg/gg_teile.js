@@ -1,8 +1,9 @@
 // ===================== planer: what is in the plan, as one would tell it – pure (GGTEILE) =====================
 // The window „Plan & Listen“ named the parts in the order in which they were laid down: a whole garden began with six „Ebene Fläche mit …“, every second name cut
 // off, and its trees were not there at all. Here everything stands under what it is, equal things in one row, and the shaped ground, which one does not come for, last.
-//   GGTEILE.gruppen([{ art: 'bau' | 'pflanze', id, typ, ding?, name, mass, gross, eur }]) → [{ titel, n, eur, zeilen: [{ name, art, ids, mass, eur }] }]
-//     ding: { id, kat } of gg/gg_dinge_daten.js, where the type only says that it is a thing; gross: how large (m²), for the order; mass: as it is written beside a thing that is there once; eur: what it costs, 0 where nobody knows
+//   GGTEILE.gruppen([{ art: 'bau' | 'pflanze', id, typ, ding?, name, mass, gross, eur, da }]) → [{ titel, n, eur, zeilen: [{ name, art, ids, mass, eur }] }]
+//     ding: { id, kat } of gg/gg_dinge_daten.js, where the type only says that it is a thing; gross: how large (m²), for the order; mass: as it is written beside a thing that is there once; eur: what it costs, 0 where nobody knows;
+//     da: it stands there already – those come last, for themselves
 import { GGORD } from './gg_ordnung.js';
 export const GGTEILE = (() => {
   // by the type's name where the catalogue's groups are too coarse („Flächen“), else by the shelf it stands on
@@ -13,8 +14,10 @@ export const GGTEILE = (() => {
     [/^(teich|bach|ufer-)|^(wasserlauf|quellstein|staustufe|holzsteg)$/, 'Teich und Bach'],
     [/^(hecke|zaun|mauer)-|^wildhecke$/, 'Zaun, Hecke, Mauer'],
   ];
+  const DA = 'Steht schon da';
   const FOLGE = ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete, Rasen und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Licht und Kleines', 'Für Tiere', 'Technik', 'Gelände und Stufen']; // prettier-ignore
   function titel(e) {
+    if (e.da) return DA; // planer-pruefer: gbau/gb_vorhanden.js
     if (e.art === 'pflanze') return 'Bäume und Sträucher';
     if (/rasen/i.test(e.name) && /^platz-/.test(e.typ)) return 'Beete, Rasen und Wiesen'; // (a lawn is drawn as a paved place is)
     const w = WORT.find(q => q[0].test(e.typ));
@@ -37,7 +40,7 @@ export const GGTEILE = (() => {
       else
         g.set(k, { name: e.name, art: e.art, ids: [e.id], mass: e.mass || '', gross: e.gross || 0, eur: e.eur || 0 });
     }
-    const rang = t => (FOLGE.includes(t) ? FOLGE.indexOf(t) : FOLGE.length - 1.5);
+    const rang = t => (t === DA ? 99 : FOLGE.includes(t) ? FOLGE.indexOf(t) : FOLGE.length - 1.5);
     return [...G]
       .sort((a, b) => rang(a[0]) - rang(b[0]))
       .map(([t, g]) => {

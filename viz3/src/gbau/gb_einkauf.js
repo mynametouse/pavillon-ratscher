@@ -11,6 +11,7 @@ import { GPBLDATEN } from '../gplan/gp_bluete_daten.js';
 import { GBBDAT } from './gb_budget_daten.js';
 import { GBKAUF } from './gb_kauf.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBDA } from './gb_vorhanden.js';
 export const GBEINKAUF = (() => {
   const GRUPPEN = [
     ['erd', 'Erdarbeiten', 'im eigenen Garten, mit Spaten oder Bagger'],
@@ -162,7 +163,7 @@ export const GBEINKAUF = (() => {
       M.set(k, z);
     };
     for (const B of L) {
-      if (!B || !B.list) continue;
+      if (!B || !B.list || GBDA.da(B)) continue; // (what stands there already is not bought)
       const R = GBLISTE.rows(B),
         n = B.facts.name;
       alles += GBLISTE.summe(B).alles;

@@ -128,6 +128,8 @@ export const ENTWMOTOR = (() => {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN });
     const o = (D.wunsch && D.wunsch.o) || {};
     I.pflanzen = vertraegt(I.pflanzen, o.nachsehen, o.art || (() => null));
+    // (which of the things that stand there already it takes away: gbau/gb_vorhanden.js mit)
+    if (D.L.rueckbau && D.L.rueckbau.da.length) I.weicht = D.L.rueckbau.da;
     // (a page that cannot shape its ground yet – Falko's own garden – gets the garden as the land lies)
     if (!GBKAT.typ('boden-eben')) return { ...I, eben: [], items: I.items.map(fest) };
     const eben = ENTWHANG.ebenen(

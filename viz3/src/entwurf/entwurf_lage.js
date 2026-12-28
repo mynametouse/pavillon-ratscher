@@ -425,6 +425,13 @@ export const ENTLAGE = (() => {
         const G = q.P.map(p => R.lok(p[0], p[1]));
         return { ...q, G, K: GBFORM.kasten(G), tisch: /^(Tisch|Gartentisch)\b/.test(q.name || '') };
       });
+    // what else stands there already and stays (site.da, gbau/gb_vorhanden.js): beds, which nobody lays anything over, and things one goes round – grass may lie under a trampoline
+    const steh = (site.da || []).filter(q => q.P && q.P.length > 2),
+      dinge = steh.filter(q => q.art === 'ding');
+    L.beete = steh.filter(q => q.art === 'beet');
+    L.dinge = dinge.length ? mische(...dinge.map(q => R.maske(q.P)), ...dinge.map(q => (m => R.linie([m, [m[0] + 0.01, m[1]]], 0.7))(GBFORM.mitte(q.P)))) : null; // prettier-ignore
+    const da = a => steh.filter(q => q.wozu === a).reduce((s, q) => s + GBFORM.inhalt(q.P), 0);
+    L.hat = new Set([['spiel', 0], ['feuer', 0], ['kueche', 3]].filter(([a, m]) => da(a) > m).map(q => q[0])); // prettier-ignore
     L.befund = befund(L);
     return L;
   }
@@ -621,8 +628,11 @@ export const ENTLAGE = (() => {
     if (L.ohneWege) return L.ohneWege;
     const B = L.site.belag || [];
     if (!L.terrasse && !(L.site.wege || []).length) return (L.ohneWege = L);
-    const N = lies({ ...L.site, belag: B.filter(b => b.art !== 'terrasse'), wege: [] }, L.info);
-    N.rueckbau = { terrasse: B.filter(b => b.art === 'terrasse').length, wege: (L.site.wege || []).length };
+    const geht = q => q.art === 'terrasse' || q.art === 'weg',
+      S = { ...L.site, belag: B.filter(b => b.art !== 'terrasse'), wege: [] };
+    if (S.da) S.da = S.da.filter(q => !geht(q));
+    const N = lies(S, L.info);
+    N.rueckbau = { terrasse: B.filter(b => b.art === 'terrasse').length, wege: (L.site.wege || []).length, da: (L.site.da || []).filter(geht).map(q => q.key) }; // prettier-ignore
     N.ohneWege = N;
     return (L.ohneWege = N);
   }
