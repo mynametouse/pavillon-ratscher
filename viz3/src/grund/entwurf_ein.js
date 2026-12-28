@@ -70,12 +70,13 @@ export const ENTEIN = (() => {
   // Falko's own garden without a wish: what the cards say is known (null: it is drawn first)
   const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) ? null : GGORT.ETWA),
     // The photo of a template: in his garden it shows that garden (taken by test/natur_vorlagen.py), on any other plot an invented one (tools/planer/bilder.py; naht_bilder.py says where they
-    // are). plan: what is drawn for this very plot and these wishes – it lies small in the corner of the photo, and over all of it while the pointer rests on the card
-    foto = (id, plan) => {
+    // are). plan: what is drawn for this very plot and these wishes (an address, or the drawing itself) – it lies small in the corner of the photo, and over all of it while the pointer
+    // rests on the card. fremd: a card the generator of the old collections draws (gg/gg_ideen.js)
+    foto = (id, plan, fremd) => {
       if (!GGORT.ETWA[id] || !GGORT.FOTOS) return '';
       const b = (z, k) => `<img class="gg-fertig-${k}" src="${BASE}gaerten/v-${id}-${z}.jpg" alt="" loading="lazy" decoding="async">`, // prettier-ignore
         abend = window.GGFERTIG && window.GGFERTIG.stand.abend;
-      return `<span class="gg-fertig-bild${abend ? ' abend' : ''}" data-vorlage="${id}">${b('tag', 't')}${b('abend', 'a')}${plan ? `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">` : ''}</span>`; // prettier-ignore
+      return `<span class="gg-fertig-bild${abend ? ' abend' : ''}"${fremd ? '' : ` data-vorlage="${id}"`}>${b('tag', 't')}${b('abend', 'a')}${!plan ? '' : plan[0] === '<' ? `<span class="entein-plan">${plan}</span>` : `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">`}</span>`; // prettier-ignore
     };
 
   // ---------------- the cards ----------------
@@ -219,8 +220,9 @@ export const ENTEIN = (() => {
     s.textContent =
       '.gg-card .gg-bild:has(>img.gg-ideen-skizze[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
       '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{min-height:calc(1lh + 8px)}' +
-      '.gg-card .gg-fertig-bild img.entein-plan{inset:auto 5px 5px auto;width:46%;height:auto;aspect-ratio:4/3;object-fit:cover;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 5px #0006;background:#eeefe7;transition:width .25s,right .25s,bottom .25s,border-width .25s,border-radius .25s}' +
+      '.gg-card .gg-fertig-bild .entein-plan{position:absolute;inset:auto 4px 4px auto;overflow:hidden;width:35%;height:auto;aspect-ratio:4/3;object-fit:cover;border:1.5px solid #fff;border-radius:5px;box-shadow:0 1px 4px #0006;background:#eeefe7;transition:width .25s,right .25s,bottom .25s,border-width .25s,border-radius .25s}' +
       '.gg-card:hover .entein-plan,.gg-card:focus-visible .entein-plan{width:100%!important;right:0!important;bottom:0!important;border-width:0!important;border-radius:0!important}' +
+      '.entein-plan>svg{display:block;width:100%;height:100%}' +
       '@media (prefers-reduced-motion:reduce){.gg-card .entein-plan{transition:none!important}}';
     document.head.append(s);
   }
@@ -241,7 +243,7 @@ export const ENTEIN = (() => {
         id: 'vorlage-' + id,
         name: k ? k.name : name,
         bild:
-          foto(id, E ? '' : (k || V).url) ||
+          foto(id, E || !k ? '' : k.url) ||
           `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k || V).url}" alt="" decoding="async">`,
         zeile:
           S.wird === id || S.soll === id
@@ -368,6 +370,7 @@ export const ENTEIN = (() => {
     klick,
     vor,
     zeige,
+    foto,
     karte: id => S.karten.get(id) || null, // (tests)
     get stand() {
       const { nr, laeuft, wird, gezeigt, ms, fehler } = S,

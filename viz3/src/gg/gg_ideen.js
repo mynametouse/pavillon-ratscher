@@ -1112,7 +1112,7 @@ export const GGIDEEN = (() => {
   // the same templates under the same names, each from its garden there (entwurf/entwurf_vorlagen.js alt)
   const VORLAGEN = ENTVORLAGEN.LISTE.flatMap(V => {
     const G = D.gestalt(V.alt.fertig || V.alt.stil);
-    return G ? [{ ...G, name: V.name, kurz: V.kurz, idee: V.idee, such: V.such }] : [];
+    return G ? [{ ...G, vid: V.id, name: V.name, kurz: V.kurz, idee: V.idee, such: V.such }] : [];
   });
   // Its card has its place before it is drawn – nothing moves under the hand that points at one –, with the plot as it is; a click then waits for it
   const leer = () =>
@@ -1137,7 +1137,8 @@ export const GGIDEEN = (() => {
   const stilRahmen = (G, i, svg) => ({
     id: 'stil' + i + '-' + G.id,
     name: G.name,
-    bild: svg,
+    // (the photo of the template, what is drawn with the changed houses small in its corner)
+    bild: (window.ENTEIN && window.ENTEIN.foto(G.vid, svg, true)) || svg,
     gruppe: 'Vorlagen, mit Umbau',
     such: 'vorlage stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
   });

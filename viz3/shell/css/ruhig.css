@@ -23,8 +23,8 @@
 :root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-line;padding-bottom:0;margin-bottom:7px}
 /* (the room below is a margin: in a padding the line after the last one looked out, cut in half) */
 :root[data-look="ruhig"] body .gg-card:not(.breit) b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;hyphens:auto;overflow-wrap:anywhere}
-/* (a garden's card says a few words until its price is known, and two short lines from then on: it has the height of two and of the padding above them from the start, or the cards below would move) */
-:root[data-look="ruhig"] body .gg-card:not(.breit) .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild) ~ small{-webkit-line-clamp:2;min-height:calc(2lh + 1px)}
+/* (a garden's card says a few words until its price is known, then price and hours: one line, there from the start, or the cards below would move) */
+:root[data-look="ruhig"] body .gg-card:not(.breit) .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild) ~ small{-webkit-line-clamp:1;min-height:calc(1lh + 1px);letter-spacing:-.01em}
 :root[data-look="ruhig"] body .gg-card small i{white-space:nowrap}
 /* „Fertige Ecken“: what is said about the chosen one leaves room for the cards below it – its sizes and „Andere Mischung“ in one row; by day or in the evening is a question for the cards, asked when none is chosen */
 :root[data-look="ruhig"] body .gg-sz-an .gg-sz-licht{display:none}

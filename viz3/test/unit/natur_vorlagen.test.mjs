@@ -33,6 +33,22 @@ const J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
 GBIDEEN.dinge = GGDATEN;
 STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: 'TH' } });
 
+test('every card has its two photos, its price and its hours before anything is drawn', () => {
+  assert.equal(GGORT.FOTOS, true);
+  assert.deepEqual(Object.keys(GGORT.ETWA).sort(), V.map(v => v.id).sort());
+  for (const v of V) {
+    const [preis, stunden] = GGORT.ETWA[v.id];
+    assert.ok(preis > 5000 && preis < 60000 && stunden >= 1 && stunden <= 8, v.id);
+    for (const z of ['tag', 'abend']) {
+      const b = fs.readFileSync(new URL(`../../extra/natur-v56/dist/gaerten/v-${v.id}-${z}.jpg`, import.meta.url));
+      assert.ok(
+        b.readUInt16BE(0) === 0xffd8 && b.length > 15000 && b.length < 110000,
+        `${v.id} ${z}: ${b.length} bytes`
+      );
+    }
+  }
+});
+
 test('one library: every theme once, whole, made of what the program knows', () => {
   assert.ok(V.length >= 14 && V.length <= 22, `${V.length} templates`);
   assert.equal(new Set(V.map(v => v.id)).size, V.length);

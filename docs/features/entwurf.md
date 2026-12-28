@@ -34,7 +34,7 @@ Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene
 | Japanisch | Stil Japanisch | Wasser, Kies, Ahorn, Stille |
 | Skandinavisch | Stil Skandinavisch | Holzdeck, Sauna, Birken, Feuer |
 
-**Eine Vorlage dazu:** ein Eintrag in `LISTE` (`formen`, `ecken`, `mitte`, `belag`, `pflanz`, `programm`, `licht`), ihre Texte in `englisch.json`, dann `natur_vorlagen:<id>` laufen lassen: Das Bild wird ihr Foto. Kein Thema zweimal; was fast gleich wäre, wird ein Wort in `such`.
+**Eine Vorlage dazu:** ein Eintrag in `LISTE` (`formen`, `ecken`, `mitte`, `belag`, `pflanz`, `programm`, `licht`), ihre Texte in `englisch.json`, dann `natur_vorlagen:<id>` laufen lassen und ihre Fotos machen (unten). Kein Thema zweimal; was fast gleich wäre, wird ein Wort in `such`.
 
 **So kommt eine Vorlage auf ein Grundstück:** `ENTVORLAGEN.fuer(L, antworten)` sortiert die Liste für diesen Ort. `ENTWURF.zeichne` sucht zuerst der wichtigsten Ecke ihren Platz, teilt dann das ganze Grundstück auf, pflanzt, und sieht mit den Beratern der Seite nach (`ENTWMOTOR.haken`). Ist der Garten für die wichtigste Ecke zu klein, kommt das, was sie gebracht hätte, in klein.
 
@@ -53,8 +53,8 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 | `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`), nichts von heute davor |
 | `grund/klima/standort.js` `hier()` | Klima und Boden für eine Seite ohne Paket |
 
-- **Karten:** Foto bei Tag und am Abend (`viz3/extra/natur-v56/dist/gaerten/v-<id>-tag.jpg`, `-abend.jpg`), Preis, Stunden je Woche. Gezeichnet wird erst, wenn die Maus auf einer Karte ruht oder klickt (rund 3 s). Mit Wünschen und auf anderen Grundstücken steht statt des Fotos der gezeichnete Plan.
-- **Neue Fotos,** wenn sich Pflanzen, Häuser oder der Motor sichtbar ändern: `natur_vorlagen:alle` (hier 28 Minuten, auf GitHub in vier Teilen), Bilder aus `out/natur_vorlagen/karten/`, Zahlen aus `etwa.json` in `GGORT.ETWA`.
+- **Karten:** Foto bei Tag und am Abend (`viz3/extra/natur-v56/dist/gaerten/v-<id>-tag.jpg`, `-abend.jpg`), Preis, Stunden Pflege je Woche (Falko, 28.12. 18:04: „die Kacheln … sollten schon schöne Bilder auch haben, anstatt diese 2D-Zeichnungen“). Gezeichnet wird erst, wenn die Maus auf einer Karte ruht oder klickt (rund 3 s). Mit Wünschen, mit Umbau und auf anderen Grundstücken liegt der gezeichnete Plan klein in der Ecke des Fotos und groß darüber, solange die Maus auf der Karte ruht.
+- **Neue Fotos,** wenn sich Pflanzen, Häuser oder der Motor sichtbar ändern: `natur_vorlagen:alle` (hier eine halbe Stunde, auf GitHub in fünf Teilen), dann `python3 tools/garten/vorlagen_fotos.py <Ordner …> --blatt`; es nennt auch die Zahlen für `GGORT.ETWA`. Die Fotos des allgemeinen Planers macht `tools/planer/bilder.py --nur v-<id>` auf seinen Beispiel-Grundstücken.
 - **Noch nicht:** Boden formen und Stufen. Kennt der Katalog der Seite `boden-eben` nicht, zeichnet der Motor keine ebenen Plätze und keine Treppen; sobald `grund/formen/` in der Basis hängt, kommt es von selbst.
 - **Der Preis** auf der Karte und in der Leiste zählt Dinge und Beete, nicht die einzelnen Bäume und Sträucher (rund 5 % mehr).
 - **Tests:** `viz3/test/unit/natur_vorlagen.test.mjs`, `natur_entwurf.test.mjs` (Falkos Grundstück als Datei: `fixtures/garten_site0_echt.json`), `planer_vorschlaege_urteil.test.mjs` (dieselben Vorlagen auf den Beispiel-Grundstücken), im Browser `natur_vorlagen`, `natur_entwurf`.

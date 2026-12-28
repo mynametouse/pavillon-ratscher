@@ -15,7 +15,7 @@ ORT = os.environ.get('ENTW_ORT', 'teich')
 OUT = lib.out('planer_vorschlaege'); ck = lib.Checks('planer_vorschlaege'); errs = []
 PAKET = subprocess.run(['node', '--input-type=module', '-e', "import { ENTWMUSTER } from './src/grund/entwuerfe/entw_muster.js'; console.log(JSON.stringify(ENTWMUSTER.ORTE[process.argv[1]].paket()))", ORT],
                        cwd=os.path.join(HIER, '..'), capture_output=True, text=True, check=True).stdout
-KARTEN = """[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^="blob:"]')).map(k => ({ t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img').naturalWidth }))"""
+KARTEN = """[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^="blob:"]')).map(k => ({ t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img[src^="blob:"]').naturalWidth }))"""
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
 SUMME = "GBAU.state.items.reduce((s, it) => s + GBLISTE.summe(GBAU.built(it)).alles, 0)"
 with lib.browser() as b:
@@ -41,7 +41,7 @@ with lib.browser() as b:
         const o = l.getBoundingClientRect().top - l.scrollTop, s = [...l.querySelectorAll('.gg-card')].filter(k => k.offsetParent).map(k => { const r = k.getBoundingClientRect(); return k.querySelector('b').textContent + ' ' + Math.round(r.left) + '/' + Math.round(r.top - o); }).join(' | ');
         if (s !== alt) O.push((alt = s)); }, 100); })()""")
     auf(); da = gezeichnet(); K = E(KARTEN); st = E('ENTEIN.stand')
-    ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("document.querySelector('.gg-card img[src^=\"blob:\"]') === document.querySelector('.gg-card img, .gg-card svg')"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
+    ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("!!document.querySelector('.gg-card').querySelector('img[src^=\"blob:\"]') && [...document.querySelectorAll('.gg-card .gg-fertig-bild')].length >= 15"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
     ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h Pflege' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
     ck('… and that line is not cut off', E("[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^=\"blob:\"]')).every(k => { const s = k.querySelector('small'); return s && s.scrollWidth <= s.clientWidth + 1; })"))
     if 'regal' in ARG: O = E('ORTE'); ck('no card has moved since the shelf was first there', len(O) == 1, f'{len(O)} states: ' + ' → '.join(o[:160] for o in O[:4]))
@@ -76,7 +76,7 @@ with lib.browser() as b:
         tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
         ck('the cards are drawn again with the wish', gezeichnet() and E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern', json.dumps(E('ENTEIN.stand'))[:200])
         lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300])
-        auf(); warte("document.querySelectorAll('.gg-card img[data-entein-b]').length > 3", 60); frueh = E("[ENTEIN.stand.karten.length, ENTEIN.stand.plaetze[2]]"); pg.locator('.gg-card').nth(2).click(timeout=150000)
+        auf(); warte("document.querySelectorAll('.gg-card [data-vorlage]').length > 3", 60); frueh = E("[ENTEIN.stand.karten.length, ENTEIN.stand.plaetze[2]]"); pg.locator('.gg-card').nth(2).click(timeout=150000)
         ck('a click on a garden that is not drawn yet: it is laid as soon as it is', frueh[0] == 0 and warte("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird") and E('ENTEIN.stand.gezeigt') == frueh[1], f"{frueh}, {E('ENTEIN.stand.gezeigt')}"); gezeichnet()
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')

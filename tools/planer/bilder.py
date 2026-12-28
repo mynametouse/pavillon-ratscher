@@ -24,10 +24,10 @@ OUT = os.path.join(ROOT, 'out', 'planer-bilder')
 sys.path[:0] = [TEST, os.path.join(ROOT, 'viz3', 'planer')]
 import naht_bilder
 B, H = 480, 288
-# where each one shows best what it is (all others: on flat land); looked at on 27.12.2026
+# where each one shows best what it is (all others: on flat land); looked at on 27. and 28.12.2026
 WO = {
-    'l-form': 'ecke-insel-pilz ecke-insel-schatten',
-    'hang': 'ecke-insel-bach ecke-bachbank ecke-bachspiel',
+    'l-form': 'ecke-insel-pilz ecke-insel-schatten v-wassergarten v-modern v-familiengarten v-rosengarten v-landhaus',
+    'hang': 'ecke-insel-bach ecke-bachbank ecke-bachspiel v-abendgarten v-haengematte v-japanisch v-naturgarten v-tafelgarten v-waldgarten v-skandinavisch',
 }
 # (in the evening they are looked at where the fire burns or the candles stand)
 ABEND2 = ['familiengarten']
@@ -52,8 +52,9 @@ def schlicht(b):
 NAH, SICHT, HELP = aus('natur_szenen.py', 'NAH', 'SICHT', 'HELP')
 HELP2 = r"""window.PBILD = {
   // the picture as it stands, small: WebP, as good as it gets below 36 kB; and how much it shows (a plain or black one: nothing)
-  foto(b, h) { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round((W * h) / b); k.width = b; k.height = h;
-    const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, b, h);
+  // (nah: so much of it stays – on a card as wide as a thumb a whole garden is mostly sky)
+  foto(b, h, nah = 1) { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = Math.round(c.width * nah), H = Math.round((W * h) / b); k.width = b; k.height = h;
+    const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, (c.height - H) * (nah < 1 ? 0.72 : 0.5), W, H, 0, 0, b, h);
     let u, q = 0.86; do { u = k.toDataURL('image/webp', q); q -= 0.05; } while ((u.length - 23) * 0.75 > 36000 && q > 0.4); return JSON.stringify([u, NSZ.streu(k)]); },
   // everything that was set stands there with its own shape
   fertig: () => NSZ.fertig(GBAU.state.items.map(i => i.id)),
@@ -110,7 +111,7 @@ def garten(b, port, name, L, ordner):
         E('window.DN && DN.active && DN.update(true)'); schritte(2)
 
     def foto(datei):
-        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H})')); d = schlicht(base64.b64decode(u.split(',')[1]))
+        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H}, {0.8 if datei.startswith("v-") else 1})')); d = schlicht(base64.b64decode(u.split(',')[1]))
         if streu < 9: fehler.append(f'{datei}: shows nothing ({streu:.0f})'); return
         with open(os.path.join(ordner, datei + '.webp'), 'wb') as f: f.write(d)
         print(f'  {time.time() - t0:5.0f} s  {datei}  {len(d) // 1024} kB', flush=True)

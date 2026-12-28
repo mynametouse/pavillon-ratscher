@@ -2,6 +2,7 @@
 # (gg/gg_ort.js, src/entwurf/), dieselben im allgemeinen Planer; der Garten wird neu gelesen, wenn etwas berichtigt wurde; elf Arten mehr zum Ernten, auch in der Küche
 # (gplan/gp_gerichte.js, gp_teller_form.js); Karte in „Was ist neu?“
 # Neu: natur_vorlagen (jede Vorlage gelegt, bei Tag und am Abend), natur_entwurf. Dazu, was dieselben Teile benutzt: Ideen, Stile, Bestand und Umbau, Regale, Menü, Ernte und Küche, die Naht des Planers
+# (die letzten zwölf: was mit dem elften Stand des Planers aus kern/planer dazukam, Plan von oben, Griffe, Karten, Notfallweg)
 natur_vorlagen:regal
 natur_vorlagen:waldgarten,haengematte,skandinavisch
 natur_vorlagen:naturgarten,familiengarten,wassergarten
@@ -39,3 +40,15 @@ natur_erleben
 stil_umbau
 v25_stimmig:regal
 v27_insel
+garten_ansicht
+garten_ansicht_gg
+garten_luftbild
+garten_zonen_gg
+garten_masse
+garten_zaeune
+garten_griff
+garten_klar
+garten_innen_ein
+garten_listen_plan
+ohne_3d
+natur_aussen:kette

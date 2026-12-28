@@ -27,7 +27,7 @@ with lib.browser() as b:
         E("document.querySelector('#ggneu:not([hidden])') && GGNEU.zu(); 0"); return ok
     fertig = lambda preise=True: bis("ENTEIN.stand.fertig" + (" && ENTEIN.stand.preise.every(p => p > 0)" if preise else ''), 240)
     def regal(): E("GG.bibliothek.zeige('ideen'); 0"); steps(4)
-    KARTEN = """[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('img[data-entein-b]')).map(k => ({ name: k.querySelector('b').textContent, t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img').naturalWidth }))"""
+    KARTEN = """[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('img[data-entein-b]')).map(k => ({ name: k.querySelector('b').textContent, t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img[data-entein-b]').naturalWidth }))"""
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
