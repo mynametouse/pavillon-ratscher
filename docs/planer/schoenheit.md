@@ -36,9 +36,25 @@ Neu aufnehmen, wenn Häuser, Pflanzen, Licht oder Beispiele deutlich anders auss
 `tools/planer/beispiele.mjs` baut sie. `nachbar()` gibt jedem Nachbarhaus Einfahrt, Weg, Terrasse, Beete, Schuppen und Hecke oder Zaun, `gehwege()` den Gehweg. Alles davon steht in `umgebung`; Grenze und Bestand der Beispiele sind unverändert.
 Ein Beispiel als Link ist dadurch rund 1.300 bis 1.900 Zeichen lang (vorher 700 bis 1.600).
 
+## Wege, Höfe und Terrassen von heute
+
+Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bildpunkte je Meter, von der Terrassentür aus war eine Terrasse damit ein cremefarbener Fleck. Seit 28.12.2026 liegt darauf, was es ist:
+
+- `grund/welt/belag_rein.js` wählt aus: auf dem eigenen Grundstück alles, was das Paket an Wegen und Flächen kennt; ringsum (bis 75 m) nur in erfundenen Gärten, denn auf echtem Land liegt dort das Luftbild. Wiese und Rasen zeichnet weiter der Boden.
+- Umrisse, Bordsteine und Ränder macht `grund/bau/` (`BAUBODEN.netz` mit `gitter: BAUGITTER.fremd(…)`), genau auf den Dreiecken des Bodens, 2 bis 7 cm darüber. Wo der Boden geformt wird (`boden:geformt`), wird neu gelegt.
+- `grund/welt/belag_stoff.js` ist ein Material mit einem Programm für alle zehn Arten. Steine und Fugen sind gerechnet, das Korn kommt aus den Fotos, die der Boden ohnehin trägt: kein Bild mehr auf der Karte, ein Zeichenaufruf, 10.000 bis 40.000 Dreiecke. **Achtung:** Die Fotos des Bodens kommen erst nach dem ersten Bild. Ein Shader muss darum das Objekt `DETAIL.U` nehmen, nicht `{ value: DETAIL.tex }`, sonst bleibt alles grau.
+- Darunter malt `boden_bild.js` 14 cm schmaler und in der Farbe des Belags, damit kein heller Rand hervorschaut.
+
+## Grenze im Vogelblick
+
+`grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
+
 ## Was an gemeinsamen Modulen anders ist
 
 | Modul | Änderung | im anderen Garten |
 |---|---|---|
 | `gbau/gb_modus.js` | Dinge ohne eigene Planfarbe bekommen `#8fbf6a` (vorher `fill="undefined"`, also schwarz) | gleich, nur dieser Fehler ist weg; nichts einzuschalten |
 | `grund/tempo/fein.js`, `hoch.js` | ein Foto, das noch wartet, ist hell statt schwarz | läuft dort noch nicht |
+| `grund/bau/bau_boden.js`, `bau_boden_gitter.js` | `H.gitter`: worauf etwas liegt, kann ein fremdes Netz sein (`BAUGITTER.fremd`) | ohne den Wert wie bisher |
+| `grund/formen/formen_rein.js`, `grund/welt/gelaende.js` | geben zusätzlich `fein` und `raster` heraus | liest dort niemand |
+| `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |

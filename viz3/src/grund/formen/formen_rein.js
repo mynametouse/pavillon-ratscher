@@ -9,7 +9,7 @@
 //             { art: 'stufen', L: a way's line, b: its width, rand: 'mauer' | 'boeschung' }: level across, with steps where it climbs (formen_weg.js), after all others
 //     bilanz(i) { ab, auf (m³ taken away, put on), tief, hoch (m), flaeche (m²), wasser (m³ a hollow holds) } of work i, without i of all together
 //     mauern(i) [{ seite: 'tal' | 'berg', p: [[x, y, foot, top] …] along the outline, zu, hoch, lang }]
-//   FORMENREIN.flicken(net, chain, o)  what is drawn instead of the net's cells that change: { pos, nrm, uv, ix, zellen, rest (the net's other triangles), hoehe(x, y) }
+//   FORMENREIN.flicken(net, chain, o)  what is drawn instead of the net's cells that change: { pos, nrm, uv, ix, zellen, fein, rest (the net's other triangles), hoehe(x, y) }
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBHUEGEL } from '../../gbau/gb_huegel.js';
 import { FORMENWEG } from './formen_weg.js';
@@ -1139,7 +1139,16 @@ export const FORMENREIN = (() => {
         g = H[e + nx + 1];
       return a >= b ? c + (H[e + 1] - c) * (a - b) + (g - c) * b : c + (H[e + nx] - c) * (b - a) + (g - c) * a;
     }
-    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv, ix: new Uint32Array(ix), zellen, rest, hoehe };
+    return {
+      pos: new Float32Array(pos),
+      nrm: new Float32Array(nrm),
+      uv,
+      ix: new Uint32Array(ix),
+      zellen,
+      fein: F,
+      rest,
+      hoehe,
+    };
   }
 
   // ---------------- the planned things that are earthworks ----------------

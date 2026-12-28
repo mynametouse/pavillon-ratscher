@@ -62,8 +62,13 @@ export const WUCHS = (() => {
       A = new Uint8Array(k.w * k.h).fill(code('oeffentlich'));
     const lege = (d, c, breite) =>
         d.umriss ? fuelle(A, k, d.umriss, c) : d.linie && strich(A, k, d.linie, d.breite || breite, c),
-      flaeche = d => lege(d, GRUEN[d.art] || 0),
-      weg = d => d.belag !== 'gras' && lege(d, 0, 1.2),
+      // what is bare keeps a third of a cell free round it: a cell is half a metre, and no thistle grows in the middle of a slab
+      kahl = (d, breite) => {
+        if (d.umriss) (lege(d, 0), strich(A, k, [...d.umriss, d.umriss[0]], 0.7 * k.res, 0));
+        else if (d.linie) strich(A, k, d.linie, (d.breite || breite) + 0.7 * k.res, 0);
+      },
+      flaeche = d => (GRUEN[d.art] ? lege(d, GRUEN[d.art]) : kahl(d)),
+      weg = d => d.belag !== 'gras' && kahl(d, 1.2),
       wasser = d => lege(d, 0, 1);
     for (const d of U.flaechen || []) flaeche(d);
     fuelle(A, k, P.grenze, GRUEN.rasen);
