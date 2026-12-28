@@ -1,23 +1,16 @@
 // ===================== planer: flood plains and water protection areas of the whole country (BUNDWASSER) =====================
-// The states hand them to the Federal Institute of Hydrology (BfG), which serves all of them as one map. It is asked which areas touch a piece of land (their names, under 1 kB) and, only
-// where there are any, for one small picture of each: the outlines themselves would be megabytes, those along the Elbe are eight. docs/planer/karte.md, „Schutzgebiete“
-//   await BUNDWASSER.fuer(ort, K, { holen, pixel, geduld }) → [{ art: 'usg' | 'wsg' | 'hqs', name, zone, K: Uint8Array } …] | null: no answer
+// Most states hand them to the Federal Institute of Hydrology (BfG), which serves all of them as one map. It is asked which areas touch a piece of land (their names, under 1 kB) and, only
+// where there are any, for one small picture of each: the outlines themselves would be megabytes, those along the Elbe are eight. Baden-Württemberg has two maps of the same kind of its own,
+// Bavaria hands on all but its flood plains, and of those it only shows a picture. docs/planer/karte.md, „Schutzgebiete“
+//   await BUNDWASSER.fuer(ort, K, { holen, pixel, geduld }) → { gebiete: [{ art: 'usg' | 'wsg' | 'hqs', name, zone, K: Uint8Array } …], fehlt: ['hqs'] the kinds nobody could tell }
 //       K: { b, h, m, x0, y1 }, a grid in the garden's metres. usg: flood plain, wsg: water protection area, hqs: the same round a healing spring
-//   BUNDWASSER.fehlt('BY') → ['usg'] the kinds that this state does not hand on          BUNDWASSER.QUELLE for paket.quellen
+//   BUNDWASSER.quelle('usg', 'BY') → whose map that is, for paket.quellen
 import { GRUNDGEO } from '../grund_geo.js';
 import { LUFTBILD } from './luftbild.js';
 export const BUNDWASSER = (() => {
-  const DIENST = 'https://geoportal.bafg.de/arcgis1/rest/services/INSPIRE/AM/MapServer/',
-    SCHICHT = { 1: 'wsg', 2: 'hqs', 15: 'usg' },
+  const ARTEN = ['usg', 'wsg', 'hqs'],
     GEDULD = 12000, // ms: mostly it answers in half a second, now and then it takes half a minute
-    HOECHSTENS = 8, // areas: more never meet on one property
-    OHNE = { usg: ['BW', 'BY'], wsg: ['BW'], hqs: ['BW'] }, // (looked up on the map of the whole country, 28 December 2026)
-    QUELLE = {
-      was: 'Überschwemmungs- und Wasserschutzgebiete',
-      von: 'WasserBLIcK/BfG und zuständige Behörden der Länder',
-      lizenz: 'CC BY 4.0',
-      link: 'https://geoportal.bafg.de',
-    };
+    HOECHSTENS = 8; // areas: more never meet on one property
 
   // ---------------- what it calls them ----------------
   const CP1252 = new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 32 }, (_, i) => 128 + i))].map((c, i) => [c, 128 + i])); // prettier-ignore
@@ -47,20 +40,74 @@ export const BUNDWASSER = (() => {
       [, z, teil] = sn || mv || [];
     return z ? [mv ? 'I'.repeat(z) : z, teil && teil.toLowerCase()].filter(Boolean).join(' ') : '';
   }
+  // Baden-Württemberg in words, two kinds in one where the rules are the same: „Zone I und II bzw. IIA“ → II, „Zone IIIB“ → III b
+  function zoneBW(s) {
+    const L = [...String(s ?? '').matchAll(/\b(I{1,3})([AB])?\b/g)],
+      [, z, teil] = L.at(-1) || [];
+    return z ? [z, L.length < 2 && teil && teil.toLowerCase()].filter(Boolean).join(' ') : '';
+  }
 
-  // ---------------- the two questions ----------------
+  // ---------------- who serves what ----------------
+  // lies: what one of its areas is called, null: it is not in force (no longer, or not yet)
+  const BFG = {
+      url: 'https://geoportal.bafg.de/arcgis1/rest/services/INSPIRE/AM/MapServer/',
+      schicht: { 1: 'wsg', 2: 'hqs', 15: 'usg' },
+      kennt: ARTEN,
+      lies: (a, art) => /abgelaufen|aufgehoben|im Entwurf/i.test(a.Name) ? null : { name: name(a.Name), zone: art === 'wsg' ? zone(a.thematicIdentifier) : '' }, // prettier-ignore
+    },
+    UIS = nr => `https://rips-gdi.lubw.baden-wuerttemberg.de/arcgis/rest/services/wms/${nr}/MapServer/`,
+    KARTEN = {
+      BW: [
+        // (what the flood of a hundred years reaches is a flood plain there without any ordinance: § 65 of its water law)
+        { url: UIS('UIS_0100000003900001'), schicht: { 0: 'usg', 1: 'usg' }, kennt: ['usg'], lies: () => ({ name: '', zone: '' }) }, // prettier-ignore
+        {
+          url: UIS('UIS_0100007500200036_AGGR'),
+          schicht: { 0: 'wsg' },
+          kennt: ['wsg'],
+          lies: a => /verfahren|abgegrenzt|aufgehoben/i.test(a.STATUS) ? null : { name: name(String(a.WSG ?? '').replace(/^WSG-(\d+-)+/, '')), zone: zoneBW(a.ZONE) }, // prettier-ignore
+        },
+      ],
+      BY: [
+        { ...BFG, kennt: ['wsg', 'hqs'] },
+        { url: 'https://www.lfu.bayern.de/gdi/wms/wasser/ueberschwemmungsgebiete?', bild: 'festsetzung,sicherung', kennt: ['usg'] }, // prettier-ignore
+      ],
+    },
+    karten = land => KARTEN[land] || [BFG];
+  const QUELLE = {
+      was: 'Überschwemmungs- und Wasserschutzgebiete',
+      von: 'WasserBLIcK/BfG und zuständige Behörden der Länder',
+      lizenz: 'CC BY 4.0',
+      link: 'https://geoportal.bafg.de',
+    },
+    LUBW = {
+      was: QUELLE.was,
+      von: 'Grundlage: Daten aus dem Umweltinformationssystem (UIS) der LUBW Landesanstalt für Umwelt Baden-Württemberg',
+      lizenz: 'Nutzungsvereinbarung der LUBW',
+      link: 'https://www.lubw.baden-wuerttemberg.de/umweltinformationssystem/nutzungsvereinbarung',
+    },
+    LFU = {
+      was: 'Überschwemmungsgebiete',
+      von: 'Bayerisches Landesamt für Umwelt, www.lfu.bayern.de (Daten bearbeitet)',
+      lizenz: 'CC BY-SA 4.0',
+      link: 'https://www.lfu.bayern.de/wasser/hw_ue_gebiete/index.htm',
+    },
+    REST = { ...QUELLE, was: 'Wasserschutzgebiete' },
+    QUELLEN = { BW: { usg: LUBW, wsg: LUBW }, BY: { usg: LFU, wsg: REST, hqs: REST } },
+    quelle = (art, land) => (QUELLEN[land] || {})[art] || QUELLE;
+
+  // ---------------- a map of ArcGIS: which areas, then a picture of each ----------------
   // both maps have north at the top, so a cell of the grid is a pixel of the picture
   function feld(ort, { b, h, m, x0, y1 }) {
     const [w, n] = GRUNDGEO.merc(...GRUNDGEO.grad(ort, x0, y1)),
       [o, s] = GRUNDGEO.merc(...GRUNDGEO.grad(ort, x0 + b * m, y1 - h * m));
     return [w, s, o, n].map(v => v.toFixed(2)).join();
   }
-  const frage = (art, p) => DIENST + art + '?' + new URLSearchParams(p);
-  const welche = kasten =>
-    frage('identify', { geometry: kasten, geometryType: 'esriGeometryEnvelope', sr: 3857, layers: 'all:' + Object.keys(SCHICHT), tolerance: 0, mapExtent: kasten, imageDisplay: '100,100,96', returnGeometry: false, f: 'json' }); // prettier-ignore
+  const frage = (url, art, p) => url + art + '?' + new URLSearchParams(p),
+    welche = ({ url, schicht }, kasten) =>
+      frage(url, 'identify', { geometry: kasten, geometryType: 'esriGeometryEnvelope', sr: 3857, layers: 'all:' + Object.keys(schicht), tolerance: 0, mapExtent: kasten, imageDisplay: '100,100,96', returnGeometry: false, f: 'json' }); // prettier-ignore
   const FARBE = { renderer: { type: 'simple', symbol: { type: 'esriSFS', style: 'esriSFSSolid', color: [255, 0, 0, 255], outline: { type: 'esriSLS', style: 'esriSLSNull', color: [0, 0, 0, 0], width: 0 } } } }; // prettier-ignore
-  const bild = (kasten, { b, h }, id, nr) =>
-    frage('export', {
+  const bild = ({ url }, kasten, { b, h }, stuecke) =>
+    frage(url, 'export', {
       bbox: kasten,
       bboxSR: 3857,
       imageSR: 3857,
@@ -68,33 +115,76 @@ export const BUNDWASSER = (() => {
       dpi: 96,
       format: 'png32',
       transparent: true,
-      dynamicLayers: JSON.stringify([{ id, source: { type: 'mapLayer', mapLayerId: id }, definitionExpression: `OBJECTID IN (${nr})`, drawingInfo: FARBE }]), // prettier-ignore
+      dynamicLayers: JSON.stringify([...stuecke].map(([id, nr]) => ({ id, source: { type: 'mapLayer', mapLayerId: id }, definitionExpression: `OBJECTID IN (${nr})`, drawingInfo: FARBE }))), // prettier-ignore
       f: 'image',
     });
+  const bemalt = ({ data }) => Uint8Array.from({ length: data.length / 4 }, (_, i) => +(data[i * 4 + 3] > 127));
+  async function gefragt(karte, kasten, K, { holen, pixel, geduld }) {
+    const r = await holen(welche(karte, kasten), { signal: AbortSignal.timeout(geduld) }),
+      M = new Map(); // its pieces belong together: one name, one zone
+    for (const { layerId: id, attributes: a } of (await r.json()).results) {
+      const nr = +a.OBJECTID,
+        art = Object.hasOwn(karte.schicht, id) && karte.schicht[id],
+        wie = art && Number.isInteger(nr) && karte.lies(a, art);
+      if (!wie) continue;
+      const k = [art, wie.name, wie.zone].join('|');
+      if (!M.has(k)) M.set(k, { art, ...wie, stuecke: new Map() });
+      const S = M.get(k).stuecke;
+      S.set(id, [...(S.get(id) || []), nr]);
+    }
+    return Promise.all(
+      [...M.values()].slice(0, HOECHSTENS).map(async ({ stuecke, ...g }) => ({ ...g, K: bemalt(await pixel(bild(karte, kasten, K, stuecke), K.b, K.h, { holen, geduld })) })) // prettier-ignore
+    );
+  }
+
+  // ---------------- a map that only shows them ----------------
+  // Bavaria hatches its flood plains, a line every eight pixels or so, whatever the scale. Asked for twice as fine as the grid, the gaps are two metres wide: what is painted grows by
+  // LUECKE on every side and shrinks back by as much, that closes them and leaves the edge where it was
+  const FEIN = 2,
+    LUECKE = 8; // pixels
+  function schliesse(F, b, h) {
+    for (const soll of [1, 0])
+      for (const [linien, n, quer, laengs] of [
+        [h, b, b, 1],
+        [b, h, 1, b],
+      ]) {
+        const Z = new Uint8Array(n);
+        for (let l = 0; l < linien; l++) {
+          for (let i = 0; i < n; i++) Z[i] = F[l * quer + i * laengs];
+          for (const [von, schritt] of [
+            [0, 1],
+            [n - 1, -1],
+          ])
+            for (let k = 0, i = von, weit = LUECKE + 1; k < n; k++, i += schritt) {
+              weit = Z[i] === soll ? 0 : weit + 1;
+              if (weit <= LUECKE) F[l * quer + i * laengs] = soll;
+            }
+        }
+      }
+    return F;
+  }
+  async function gesehen({ url, bild: ebenen, kennt }, kasten, K, { holen, pixel, geduld }) {
+    const b = K.b * FEIN,
+      h = K.h * FEIN,
+      p = { SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: ebenen, STYLES: '', CRS: 'EPSG:3857', BBOX: kasten, WIDTH: b, HEIGHT: h, FORMAT: 'image/png', TRANSPARENT: 'TRUE' }, // prettier-ignore
+      F = schliesse(bemalt(await pixel(url + new URLSearchParams(p), b, h, { holen, geduld })), b, h),
+      Z = Uint8Array.from({ length: K.b * K.h }, (_, q) => F[((q / K.b) | 0) * FEIN * b + (q % K.b) * FEIN]);
+    return Z.includes(1) ? [{ art: kennt[0], name: '', zone: '', K: Z }] : [];
+  }
 
   async function fuer(ort, K, { holen = (...a) => fetch(...a), pixel = LUFTBILD.pixel, geduld = GEDULD } = {}) {
-    try {
-      const kasten = feld(ort, K),
-        r = await holen(welche(kasten), { signal: AbortSignal.timeout(geduld) }),
-        M = new Map(); // its pieces belong together: one name, one zone
-      for (const { layerId: id, attributes: a } of (await r.json()).results) {
-        const nr = +a.OBJECTID;
-        if (!Object.hasOwn(SCHICHT, id) || !Number.isInteger(nr)) continue;
-        if (/abgelaufen|aufgehoben|im Entwurf/i.test(a.Name)) continue; // (an ordinance that has run out, or is none yet)
-        const g = { art: SCHICHT[id], name: name(a.Name), zone: id === 1 ? zone(a.thematicIdentifier) : '' },
-          k = Object.values(g).join('|');
-        if (!M.has(k)) M.set(k, { ...g, id, nr: [] });
-        M.get(k).nr.push(nr);
-      }
-      return await Promise.all(
-        [...M.values()].slice(0, HOECHSTENS).map(async ({ id, nr, ...g }) => {
-          const { data } = await pixel(bild(kasten, K, id, nr), K.b, K.h, { holen, geduld });
-          return { ...g, K: Uint8Array.from({ length: K.b * K.h }, (_, i) => +(data[i * 4 + 3] > 127)) };
-        })
-      );
-    } catch {
-      return null; // (half an answer would be a wrong one)
-    }
+    const da = new Set(),
+      A = karten(ort.bundesland).map(async karte => {
+        try {
+          const G = await (karte.bild ? gesehen : gefragt)(karte, feld(ort, K), K, { holen, pixel, geduld });
+          for (const a of karte.kennt) da.add(a);
+          return G;
+        } catch {
+          return []; // (half an answer would be a wrong one)
+        }
+      }),
+      gebiete = (await Promise.all(A)).flat();
+    return { gebiete, fehlt: ARTEN.filter(a => !da.has(a)) };
   }
-  return { fuer, fehlt: land => Object.keys(OHNE).filter(a => OHNE[a].includes(land)), QUELLE };
+  return { fuer, quelle };
 })();

@@ -3,6 +3,8 @@
 // the outlines of the open map with a usual roof (daten.js), and while the program of the 3D garden loads, the houses are asked for anew and laid over them, in memory only:
 // planer/laden.js shows what comes back here and keeps, saves and shares what it was given.
 //   await FRISCH.hole(packet, { zeit = 6000 (ms), and what NETZ.mach takes }) → the packet to show, a new one; the very same if nothing came. Never throws
+//   await FRISCH.voraus(packet, { abbruch, and what NETZ.mach takes }) → true: the very same files have been fetched, behind everything else under way, and read by nobody. The
+//       service lets the browser keep them for a day, so they are there when the garden opens (they weigh 2 to 5 MB; planer/weiter.js, step 3). Never throws
 //   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house
 // A house somebody corrected (geaendert) or drew stays as it is; one that was taken away does not come back.
 import { GRUND } from '../grund_schema.js';
@@ -71,13 +73,37 @@ export const FRISCH = (() => {
     };
   }
 
+  const noetig = p => !!p.ort && LAND.bei(p.ort.lon, p.ort.lat, 2).length > 0 && alle(p).some(offen),
+    frage = ({ ort, grenze, umgebung }, netz) => HAEUSER.hole({ ort, grenze }, { netz, radius: (umgebung && umgebung.radius) || 120 }); // prettier-ignore
+
+  async function voraus(paket, { holen = (u, o) => fetch(u, o), ...netz } = {}) {
+    if (!noetig(paket)) return false;
+    const N = NETZ.mach({ ...netz, holen: (u, o) => holen(u, { ...o, priority: 'low' }) });
+    let da = 0,
+      weg = 0;
+    // (a tile that came is handed on as an empty one: reading it would take the page's time)
+    const hole = (u, art, o) =>
+      N.hole(u, art, o).then(
+        b => (art === 'bytes' ? (da++, null) : b),
+        e => {
+          weg++;
+          throw e;
+        }
+      );
+    try {
+      await frage(paket, { ...N, hole });
+    } catch (e) {
+      return false;
+    }
+    return da > 0 && !weg;
+  }
+
   async function hole(paket, { zeit = 6000, ...netz } = {}) {
-    const { ort, grenze } = paket;
-    if (!ort || !LAND.bei(ort.lon, ort.lat, 2).length || !alle(paket).some(offen)) return paket;
+    if (!noetig(paket)) return paket;
     const stopp = new AbortController(),
       uhr = setTimeout(() => stopp.abort(), zeit);
     try {
-      const r = await HAEUSER.hole({ ort, grenze }, { netz: NETZ.mach({ ...netz, abbruch: stopp.signal }), radius: (paket.umgebung && paket.umgebung.radius) || 120 }); // prettier-ignore
+      const r = await frage(paket, NETZ.mach({ ...netz, abbruch: stopp.signal }));
       return r.haeuser.length ? lege(paket, PASSEND.huetten(r.haeuser), r.quelle) : paket;
     } catch (e) {
       return paket;
@@ -85,5 +111,5 @@ export const FRISCH = (() => {
       clearTimeout(uhr);
     }
   }
-  return { hole, lege };
+  return { hole, voraus, lege };
 })();
