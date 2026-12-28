@@ -10,6 +10,7 @@
 //     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ id, x, y, r, tree, name }] }
+// Whoever adds hints of his own may say where more stands: link: { wort: 'Plan ansehen', url, wo?: 'whose page.de' }      mehr(hint) → the html for it, '' without one
 import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
@@ -69,6 +70,11 @@ export const GBREGELN = (() => {
     bach: 'Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29',
     feuer: 'Thüringer Feuerungsverordnung; Schornsteinfeger-Handwerksgesetz',
   };
+  function mehr({ link: l }) {
+    if (!l || !/^https?:\/\//.test(l.url)) return '';
+    const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    return `<a class="gb-mehr" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.wort)}</a>${l.wo ? `<span class="gb-mehr" translate="no"> (${esc(l.wo)})</span>` : ''}`;
+  }
   // corners of a local rectangle [x0, x1, y0, y1] of a building in site coordinates
   function corners(it, rect) {
     const a = (it.az * Math.PI) / 180,
@@ -1494,5 +1500,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn }; // natur-wege: grundriss
+  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn, mehr }; // natur-wege: grundriss
 })();

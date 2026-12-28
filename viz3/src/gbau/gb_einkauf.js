@@ -2,8 +2,9 @@
 // gbau/gb_liste.js goes thing by thing, as one builds. Who orders wants it the other way round: the gravel of forty beds and paths is one lorry, eighty perennials are twelve of these and
 // nine of those. The sum is the list's own (GBLISTE.summe): what stands only in the steps of the building plans (screws, fittings, underlay, paint: GBKAUF.anteil) is the last group.
 //   GBEINKAUF.zusammen(L, o)   L: [built things]   o: { pflanzen: [{ name, n, eur }]  trees and shrubs of the plan,   mehr: [{ name, eur }]  work on what stands today }
-//        → { eur, kg, fracht: 'Zusammen etwa 62 t. …', gruppen: [{ id, name, wo, eur, kg, zeilen: [{ was, menge, einheit, dazu, kg, eur, fuer: [[name, how many]] }] }] }
+//        → { eur, kg, fracht: 'Zusammen etwa 62 t. …', gruppen: [{ id, name, wo, eur, kg, zeilen: [{ was, menge, einheit, dazu, kg, eur, fuer: [[name, how many]], laengen: [[m, how many]] of timber }] }] }
 //   GBEINKAUF.stauden(L)       → [{ name, n }]   the perennials of all beds, kind by kind         GBEINKAUF.bett(L)  those of one bed (or several) as a line, '' when it does not know them
+//   GBEINKAUF.viel(z) · .schwer(kg) · .wofuer(fuer)   an amount („5,3 m³“), a weight ('' below 50 kg) and what a row is for, as one writes them
 //   GBEINKAUF.text(E)          lines to copy         GBEINKAUF.tabelle(E)  the same as a table to print (class gb-ek)
 //   GBEINKAUF.pflanzen(L)      lines for the nursery: perennials, hedges, seed of beds, lawns and walls ('' without any)
 import { GPBLDATEN } from '../gplan/gp_bluete_daten.js';
@@ -150,10 +151,11 @@ export const GBEINKAUF = (() => {
     let alles = 0;
     const dazu = (q, wofuer, B) => {
       const k = [q.g, q.basis || q.was, q.einheit, q.topf ? 1 : 0].join('|'),
-        z = M.get(k) || { g: q.g, basis: q.basis || q.was, voll: new Set(), menge: 0, einheit: q.einheit, eur: 0, kg: 0, stueck: 0, lang: 0, gramm: 0, lose: q.lose, topf: q.topf, fuer: new Map() }; // prettier-ignore
+        z = M.get(k) || { g: q.g, basis: q.basis || q.was, voll: new Set(), menge: 0, einheit: q.einheit, eur: 0, kg: 0, stueck: 0, lang: 0, gramm: 0, lose: q.lose, topf: q.topf, fuer: new Map(), laengen: new Map() }; // prettier-ignore
       z.voll.add(q.was);
       for (const f of ['menge', 'eur', 'kg', 'stueck', 'gramm']) z[f] += q[f] || 0;
       z.lang = Math.max(z.lang, q.lang || 0);
+      if (q.stueck) z.laengen.set(q.lang, (z.laengen.get(q.lang) || 0) + q.stueck);
       // (a raised bed takes the same board twice: one bed)
       if (wofuer && z.zuletzt !== B) z.fuer.set(wofuer, (z.fuer.get(wofuer) || 0) + 1);
       z.zuletzt = B;
@@ -190,6 +192,7 @@ export const GBEINKAUF = (() => {
         eur: Math.round(z.eur),
         lose: z.lose,
         fuer: [...z.fuer].sort((a, b) => b[1] - a[1]),
+        laengen: [...z.laengen].sort((a, b) => b[0] - a[0]),
       })),
       gruppen = GRUPPEN.map(([id, nm, wo]) => {
         const Z = zeilen.filter(z => z.g === id).sort((a, b) => b.eur - a.eur || a.was.localeCompare(b.was, 'de'));
@@ -256,5 +259,5 @@ export const GBEINKAUF = (() => {
     if (R.length) Z.push(...(T.length ? [''] : []), 'Hecken, Saat und was sonst zu pflanzen ist', ...R.map(z => `- ${viel(z)}${z.dazu ? ` (${z.dazu})` : ''} ${z.was}`)); // prettier-ignore
     return Z.join('\n');
   }
-  return { zusammen, stauden, bett, text, tabelle, pflanzen, euro, GRUPPEN };
+  return { zusammen, stauden, bett, text, tabelle, pflanzen, euro, viel, schwer, wofuer, GRUPPEN };
 })();

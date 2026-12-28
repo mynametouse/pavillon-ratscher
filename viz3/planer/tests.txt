@@ -51,3 +51,5 @@ planer_daten
 planer_englisch
 planer_klima
 planer_paket
+planer_papier:eben
+planer_papier:hang,reihe

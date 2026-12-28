@@ -196,6 +196,28 @@ def hoehen(w, s, o, n, b, h):
     d = bytearray(leiter(0) * (b * h))
     for i, z in H.items(): d[i * 4:i * 4 + 4] = leiter(z)
     return pnga(b, h, d)
+NRW = (6.971, 50.9595) # a public garden in Cologne: the middle of the property there
+def tiff(b, h, Z, gepackt):
+    """one band of 32 bit floats in strips of 34 rows, packed (LZW: every byte as itself, a new table before it has grown) or not, as North Rhine-Westphalia's service sends them"""
+    def lzw(B):
+        C = [c for k in range(0, len(B), 250) for c in (256, *B[k:k + 250])] + [257]; n = 0; l = 9 * len(C)
+        for c in C: n = n << 9 | c
+        return (n << -l % 8).to_bytes((l + 7) // 8, 'big')
+    S = [struct.pack('<%df' % len(q), *q) for q in (Z[k:k + 34 * b] for k in range(0, b * h, 34 * b))]; S = [lzw(s) for s in S] if gepackt else S; k = len(S); o = 8 + 2 + 10 * 12 + 4; wo = o + 8 * k
+    F = [(256, 4, 1, b), (257, 4, 1, h), (258, 3, 1, 32), (259, 3, 1, 5 if gepackt else 1), (262, 3, 1, 1), (273, 4, k, o), (277, 3, 1, 1), (278, 4, 1, 34), (279, 4, k, o + 4 * k), (339, 3, 1, 3)]
+    if k == 1: F = [(t, a, z, wo if t == 273 else len(S[0]) if t == 279 else w) for t, a, z, w in F]
+    return struct.pack('<2sHIH', b'II', 42, 8, len(F)) + b''.join(struct.pack('<HHII', *f) for f in F) + bytes(4) + struct.pack('<%dI' % k, *(wo + sum(map(len, S[:i])) for i in range(k))) + struct.pack('<%dI' % k, *map(len, S)) + b''.join(S)
+def deckung(u):
+    """the same things there: a surface and the ground beneath it, a metre a cell, the highest hit in each"""
+    q = {a: (float(v), float(w)) for a, v, w in re.findall(r'SUBSET=([xy])\(([-\d.]+),([-\d.]+)\)', urllib.parse.unquote(u))}; b, h = map(int, re.search(r'SCALESIZE=x\((\d+)\),y\((\d+)\)', urllib.parse.unquote(u)).groups())
+    f = math.radians(NRW[1]); k = math.cos(f); mx, my = R * math.radians(NRW[0]), R * math.log(math.tan(math.pi / 4 + f / 2)); boden = 'nw_dgm' in u; Z = []
+    for j in range(h):
+        for i in range(b):
+            x, y = (q['x'][0] + (q['x'][1] - q['x'][0]) * (i + .5) / b - mx) * k, (q['y'][1] - (q['y'][1] - q['y'][0]) * (j + .5) / h - my) * k; z = 0
+            for art, a, c, u_, v, hoch in () if boden else STEHT:
+                if abs(x - a) < u_ and abs(y - c) < v if v else math.hypot(x - a, y - c) < u_: z = max(z, hoch - .1 if v else hoch * (.5 + .5 * math.sqrt(1 - ((x - a) ** 2 + (y - c) ** 2) / u_ / u_)) - .06 * hoch * zlib.crc32(b'%d %d' % (i, j)) / 2 ** 32)
+            Z.append(48 + .03 * y + z)
+    return tiff(b, h, Z, boden)
 def relief(w, s, o, n, b, h):
     """the same as a shaded relief, light from the north west: grey 143 is level, bright rises to the south east"""
     m, ort, _ = gitter(w, s, o, n, b); d = bytearray(b'\x8f\x8f\x8f\xff' * (b * h))
@@ -254,6 +276,12 @@ def bplaene(q):
     if x > 390000 and 'b_bp_fs' in q['TYPENAMES']: L = [plan('V-1', 0, schief=90, festsg_am='1993-02-01', scan_www=BLATT + 'V-1.pdf'), plan('V-2', 0, -300, 90, festsg_am='1994-02-01', scan_www=BLATT + 'V-2.pdf')]
     return json.dumps({'type': 'FeatureCollection', 'features': L})
 
+STADT = 'https://geo.stadt-muster.de/bplan/67'
+def nrwplaene(q):
+    """the same list as North Rhine-Westphalia hands it out: a page of GeoJSON in degrees, the plans on the machines of the towns"""
+    w, s, o, n = map(float, q['BBOX'].split(',')); y = s + (n - s) * .625; R = [[w - .01, y], [o + .01, y], [o + .01, n + .01], [w - .01, n + .01]]
+    return json.dumps({'type': 'FeatureCollection', 'numberMatched': 1, 'features': [{'type': 'Feature', 'geometry': {'type': 'MultiPolygon', 'coordinates': [[R + R[:1]]]}, 'properties': {'officialTitle': 'Bebauungsplan Nr. 67 - Musterstraße', 'planTypeName.code': 1000, 'planTypeName.title': 'Bebauungsplan', 'processStepGeneral.code': 4000, 'validFrom': '1965-10-29', 'officialDocument': STADT + '.pdf', 'texturl': STADT + '_Text.pdf', 'kommune': 'Musterstadt', 'nr': '67', 'planart.code': '10001'}}]})
+
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen', 'haeuser' (the ones with roofs; 'haeuser-haengt': their tile never comes); 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen', 'wasser', 'natur', 'boden', 'bplan': the maps of heavy rain, waters, landscape protection, soil, development plans. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -282,16 +310,21 @@ def route(ctx, aus=()):
             gefragt.append(('boden', u))
             if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
-        if p.path.endswith('/wfs/bplan'):
+        if p.path.endswith('/wfs/bplan') or p.hostname == 'ogc-api.nrw.de':
             gefragt.append(('bplan', u))
             if 'bplan' in aus: return r.fulfill(status=503, body='', headers=CORS)
-            return r.fulfill(status=200, body=bplaene(q), content_type='application/json', headers=CORS)
+            return r.fulfill(status=200, body=nrwplaene(q) if 'nrw' in p.hostname else bplaene(q), content_type='application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
             if punkt: return r.fulfill(status=200, body='<Felder><Feld><Name>Datum</Name><Wert>27.11. - 28.12.2024</Wert></Feld><Feld><Name>Raster.DifferenzM</Name><Wert>21,37</Wert></Feld></Felder>', content_type='text/xml', headers=CORS)
             if u not in fotos: fotos[u] = (relief if schatten else hoehen)(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']))
             return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
+        if p.hostname == 'www.wcs.nrw.de':
+            gefragt.append(('hoehen', u))
+            if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if u not in fotos: fotos[u] = deckung(u)
+            return r.fulfill(status=200, body=fotos[u], content_type='image/tiff', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))
             if 'karte' in aus: return r.fulfill(status=503, body='')

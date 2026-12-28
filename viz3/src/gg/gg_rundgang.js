@@ -904,6 +904,8 @@ export const GGRUNDGANG = (() => {
     weiter,
     pause,
     lies,
+    // where the sun stands at the hours of the film (gg/gg_papier.js takes its pictures from it)
+    sonnen,
     kamera,
     // gg/gg_film.js
     filmen,

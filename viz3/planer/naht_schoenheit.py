@@ -8,6 +8,8 @@ DAZU = {
     # what falls out of the windows of today's houses in the evening, and a calmer light of dusk
     'grund/welt/abendlicht_rein.js': 'render/stimmung.js',
     'grund/welt/abendlicht.js': 'grund/welt/abendlicht_rein.js',
+    # the garden on paper: what is paved today, contour lines, whose maps it rests on
+    'grund/welt/papier_ort.js': 'gg/gg_papier.js',
 }
 TEXT = {
     # the tile of the group „Am Bach“: a corner of its own as it was photographed in the invented garden (the drawing of the first card says little)

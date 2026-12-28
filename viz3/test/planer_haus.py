@@ -11,6 +11,7 @@ HAUS = """() => { const g = HAEUSER.dinge.get('haus1'), r = HEUTE.get('haus1').r
   return { stoffe: g.children.filter(m => m.name.startsWith('haus1/')).map(m => m.name.slice(6)).sort(), drin: g.parent === r, gruppen: r.children.length, netze: n, tueren: (g.userData.tueren || []).map(t => t.art).join(),
     licht: g.children.filter(m => m.name === 'abendlicht').length, da: +r.quaternion.y.toFixed(3) }; }"""
 WAND = """() => { const g = HAEUSER.dinge.get('haus1'), m = g.children.find(q => q.name === 'haus1/' + (window.STOFF || 'putz')), c = m.geometry.attributes.color, n = Math.min(400, c.count); let s = [0, 0, 0]; for (let i = 0; i < n; i++) { s[0] += c.getX(i); s[1] += c.getY(i); s[2] += c.getZ(i); } return s.map(v => +(v / n).toFixed(3)); }"""
+DA = "([t, v]) => [...document.querySelectorAll(`#ggeig [data-hw=\"${t}\"]`)].find(e => e.dataset.v === JSON.stringify(v))"
 CHIP = "([t, v]) => { const b = [...document.querySelectorAll(`#ggeig [data-hw=\"${t}\"]`)].find(e => e.dataset.v === JSON.stringify(v)); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 700}); lib.preset(ctx)
@@ -22,8 +23,9 @@ with lib.browser() as b:
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.HAUSWAHL && window.GGNEU", timeout=240000)
         # (the plan one looks at while it loads goes away a moment after the garden stands; the welcome does not come to a test)
         pg.wait_for_function("document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.45)?.tagName === 'CANVAS'", timeout=60000); pg.wait_for_timeout(300)
+    # (the panel is drawn anew a frame after each choice, on a slow computer a good while later: the button has to be there first, and to be marked afterwards)
     def waehle(teil, wert):
-        x, y = E(CHIP, [teil, wert]); pg.mouse.click(x, y); pg.wait_for_timeout(250)
+        pg.wait_for_function(DA, arg=[teil, wert], timeout=30000); x, y = E(CHIP, [teil, wert]); pg.mouse.click(x, y); pg.wait_for_function(DA + "?.getAttribute('aria-pressed') === 'true'", arg=[teil, wert], timeout=30000)
     lade(); vor = E(HAUS); ck('the house stands there as guessed', vor['drin'] and vor['gruppen'] == 1 and len(vor['stoffe']) > 3, json.dumps(vor))
 
     # --- a click on the house in the picture opens its properties
@@ -55,12 +57,13 @@ with lib.browser() as b:
     # --- a house turned in the draft stays turned in another colour; in the evening the light falls from its windows, once
     E("GGBEST.drehe('h:haus1', 15)"); da = E(HAUS)['da']
     E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 23.5 * 60; DN.update(true); 0"); pg.wait_for_function('ABENDLICHT.k > 0.5', timeout=60000); a = E(HAUS)
-    waehle('wand', 'holz'); pg.wait_for_timeout(500); Z = E(HAUS)
+    waehle('wand', 'holz'); pg.wait_for_function("HAEUSER.dinge.get('haus1').children.some(m => m.name === 'abendlicht')", timeout=30000); Z = E(HAUS)
     ck('boards on a house that was turned, in the evening: it stays as the draft has it, its light with it', 'holz' in Z['stoffe'] and abs(da) > 0.05 and Z['da'] == da and Z['gruppen'] == 1 and a['licht'] == Z['licht'] == 1, json.dumps([a, Z]))
 
     # --- loaded again
     lade(); Z = E(HAUS); ck('loaded again the house is of boards', 'holz' in Z['stoffe'] and Z['tueren'] == vor['tueren'], json.dumps(Z))
-    E("GG.waehle('heute', 'haus1')"); pg.wait_for_timeout(400); E("document.querySelector('#ggeig [data-hw-alt]').click()"); pg.wait_for_timeout(300); Z = E(HAUS)
+    E("GG.waehle('heute', 'haus1')"); pg.wait_for_function("document.querySelector('#ggeig [data-hw-alt]')", timeout=30000)
+    E("document.querySelector('#ggeig [data-hw-alt]').click()"); pg.wait_for_function("!document.querySelector('#ggeig [data-hw-alt]') && document.querySelector('#ggeig .gp-hw')", timeout=30000); Z = E(HAUS)
     ck('„Alles wie geschätzt“ takes it back', Z['stoffe'] == vor['stoffe'], json.dumps(Z))
 ck.errors(errs)
 ck.done()
