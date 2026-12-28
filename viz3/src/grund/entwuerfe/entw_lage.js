@@ -84,13 +84,35 @@ export const ENTWLAGE = (() => {
     }
     return H;
   }
-  const RANG = { wohnhaus: 0, haus: 0, laube: 1, gartenhaus: 2 },
-    rang = d => RANG[String(d.funktion || 'haus').toLowerCase()] ?? 3;
+  // (a museum, an inn or a school is the house of its plot as well as a home is; sheds, barns and halls never are)
+  const RANG = { laube: 1, huette: 1, gartenhaus: 2 },
+    NEBEN = /^(garage|carport|parkhaus|ueberdachung|schuppen|scheune|stall|halle|sporthalle|tribuene|gewaechshaus|technik|silo|schornstein|tankstelle|werkstatt)$/, // prettier-ignore
+    rang = d => {
+      const f = String(d.funktion || 'haus').toLowerCase();
+      return RANG[f] ?? (NEBEN.test(f) ? 3 : 0);
+    };
   // how a door leads into the garden: a terrace before it says so, then a glass door, then a door with much garden before it; a garage's gate last
   function sortiert(doors, p) {
     const T = belag(p).filter(b => b.art === 'terrasse'),
       von = new Map(p.bestand.map(d => [d.id, d])),
-      gross = d => Math.abs(GBFORM.inhalt(d.grundriss)),
+      // (of a house on the border only what stands on this side counts)
+      gross = d => {
+        const P = d.grundriss,
+          k = GBFORM.kasten(P);
+        let n = 0,
+          drin = 0;
+        for (let i = 0.5; i < 12; i++)
+          for (let j = 0.5; j < 12; j++) {
+            const q = [k[0] + ((k[1] - k[0]) * i) / 12, k[2] + ((k[3] - k[2]) * j) / 12];
+            if (!GBFORM.drin(P, ...q)) continue;
+            n++;
+            if (GBFORM.drin(p.grenze, ...q)) drin++;
+          }
+        return Math.abs(GBFORM.inhalt(P)) * (n ? drin / n : 0);
+      },
+      GROSS = new Map(p.bestand.filter(d => d.typ === 'haus').map(d => [d.id, gross(d)])),
+      // the biggest of each rank: another one has to be about as big, or have the better door, to be the house
+      groesstes = r => Math.max(1, ...p.bestand.filter(d => d.typ === 'haus' && rang(d) === r).map(d => GROSS.get(d.id))), // prettier-ignore
       W = p.bestand.filter(d => d.typ === 'haus').map(d => d.grundriss);
     const weit = d => {
       const u = [(d.ax - d.x) / 1.3, (d.ay - d.y) / 1.3];
@@ -106,7 +128,7 @@ export const ENTWLAGE = (() => {
         t = Math.min(99, ...T.map(b => (GBFORM.drin(b.P, d.ax, d.ay) ? 0 : -GBFORM.abstand(b.P, d.ax, d.ay))));
       return (
         1000 * (h ? rang(h) : 9) -
-        (h ? Math.min(9, gross(h) / 40) : 0) * 20 +
+        (h ? 600 * Math.min(1, GROSS.get(h.id) / groesstes(rang(h))) : 0) +
         (d.art === 'tor' ? 500 : d.art === 'bretter' ? 60 : 0) -
         (t < 1.5 ? 200 : 0) -
         (d.art === 'terrasse' ? 100 : 0) -

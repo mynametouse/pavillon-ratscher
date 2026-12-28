@@ -228,10 +228,11 @@ export const ENTPLAN = (() => {
     });
 
     // ---------------- 2 the rooms ----------------
-    const erlaubt = (r, abst, dh = 1) => {
-      const zu = besetzt(abst);
-      return maske(k => G[k] && L.frei[k] && !zu[k] && L.dG[k] >= r && L.dH[k] >= dh);
-    };
+    const dNass = R.weite(L.wasser),
+      erlaubt = (r, abst, dh = 1, nass = 0.7) => {
+        const zu = besetzt(abst);
+        return maske(k => G[k] && L.frei[k] && !zu[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass);
+      };
     const achse = q => clamp(1 - Math.abs(q.m[0] - 0) / Math.max(4, t.breite * 0.5), 0, 1),
       seite = q => clamp(0.5 + (spiegel * q.m[0]) / Math.max(6, t.breite), 0, 1); // which side it leans to in this variation
     const raum = {};
@@ -463,8 +464,20 @@ export const ENTPLAN = (() => {
       return z > 0 && f / z > 0.97;
     }
     // ---- a room of a size, where its own needs are met best
+    // (along running water a strip of five to ten metres belongs to the water: what stands fixed, smells or holds small children goes elsewhere where there is an elsewhere)
+    const bachL =
+        L.site.bach && L.site.bach.line && L.site.bach.line.length > 1 ? L.site.bach.line.map(p => R.lok(p[0], p[1])) : null, // prettier-ignore
+      zumBach = m => (bachL ? Math.min(...bachL.slice(1).map((c, i) => ENTFORM.segD(m[0], m[1], bachL[i], c))) - (L.site.bach.w || 1) / 2 : 99), // prettier-ignore
+      trocken = q => {
+        const d = zumBach(q.m) - Math.hypot(q.w, q.d) / 2;
+        return d >= 10 ? 1 : d >= 5 ? 0.3 : 0.08;
+      };
     function setze(id, spec) {
-      const E = erlaubt(spec.rand ?? 1.2, spec.abst ?? 0.9, spec.haus ?? 1.2);
+      if (/^(hof|kueche|spiel|feuer|haeuschen)$/.test(id)) {
+        const wert = spec.wert;
+        spec = { ...spec, wert: q => wert(q) * trocken(q) };
+      }
+      const E = erlaubt(spec.rand ?? 1.2, spec.abst ?? 0.9, spec.haus ?? 1.2, spec.nass);
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
       const rundes = spec.rund && (form === 'kreis' || form === 'fluss');
       let q, Z, P;
@@ -606,6 +619,8 @@ export const ENTPLAN = (() => {
           abst: t.garten < 190 ? 0.45 : 0.8,
           wert: q => {
             const d = weg0(q);
+            // (and not where a small child is at the water in a few steps)
+            if (feld(dNass, q.m[0], q.m[1]) - Math.max(q.w, q.d) / 2 < 5) return 0;
             return d > 22 || !feld(sicht, q.m[0], q.m[1]) ? 0 : 0.42 * glocke(d, 7, 7) + 0.2 * glocke(mittel(L.sonne, q), 6, 4) + 0.2 * clamp(1 - Math.abs(q.m[0] - tm[0]) / 16, 0, 1) + 0.1 * (q.m2 / 22) + (Math.max(q.w, q.d) >= 4.5 ? 0.1 : 0) + 0.08 * seite(q); // prettier-ignore
           },
           grund: (f, q) => T('{m} m von der Terrasse und von dort zu sehen.', { m: Math.round(weg0(q)) }) + ' ' + (Math.max(q.w, q.d) >= 4.4 ? T('Sand und Schaukel liegen auf weichem Boden, mittags nicht in der prallen Sonne.') : T('Der Sandkasten liegt auf weichem Boden, mittags nicht in der prallen Sonne.')), // prettier-ignore
@@ -614,12 +629,7 @@ export const ENTPLAN = (() => {
       wasser() {
         if (!W.wasser || (L.site.reserve || []).length) return null;
         const gr = t.garten < 200 ? [1.2, 1.6] : [1.5, t.garten > 800 ? 3.4 : 2.4],
-          dB = R.weite(maske(k => L.krone[k])),
-          bl =
-            L.site.bach && L.site.bach.line && L.site.bach.line.length > 1
-              ? L.site.bach.line.map(p => R.lok(p[0], p[1]))
-              : null,
-          dBach = bl && (k => Math.min(...bl.slice(1).map((c, i) => ENTFORM.segD(...R.ort(k), bl[i], c))));
+          dB = R.weite(maske(k => L.krone[k]));
         return setze('wasser', {
           art: 'wasser',
           name: 'Teich',
@@ -630,9 +640,9 @@ export const ENTPLAN = (() => {
           w: [2 * gr[0], 2 * gr[1] * 1.3],
           d: [2 * gr[0], 2 * gr[1] * 1.3],
           rand: 1.8,
-          abst: 0.8,
+          abst: 1.1,
           // (running water has a strip of its own: up to ten metres in the water laws of the states)
-          wo: k => (dB[k] > 0.5 || !L.site.trees.length) && (!dBach || dBach(k) > 10),
+          wo: k => (dB[k] > 0.5 || !L.site.trees.length) && (!bachL || zumBach(R.ort(k)) > 10),
           wert: q => {
             const so = mittel(L.sonne, q);
             // (never beside or above the house: water belongs where it may run over)
@@ -654,6 +664,7 @@ export const ENTPLAN = (() => {
             ecke = q.eckig,
             kDa = da.length ? Math.min(...da.map(b => Math.min(...b.foot.map(p => weit(R.lok(p[0], p[1]), q.m))))) : 0,
             kueche = raum.kueche ? weit(raum.kueche.m, q.m) : 10;
+          if (mitHaus && raum.feuer && weit(raum.feuer.m, q.m) - Math.hypot(q.w, q.d) / 2 < 6.4) return 0;
           return 0.28 * (1 - clamp(so / 12, 0, 1)) + 0.26 * hinter(q) + 0.18 * ecke + 0.12 * Math.exp(-kueche / 12) + (da.length ? 0.2 * Math.exp(-kDa / 5) : 0.06 * Math.exp(-weg0(q) / 20)); // prettier-ignore
         };
         const rechts = (W2, D2) => ({
@@ -664,7 +675,9 @@ export const ENTPLAN = (() => {
           rand: t.breite < 7.5 || t.garten < 190 ? 0.6 : 1.45,
           abst: 0.7,
           fein: true,
-          haus: 0.8,
+          // (the shed stands at the very edge of its yard: a metre to walls and water, to get round it with a brush)
+          haus: mitHaus ? 1.15 : 0.8,
+          nass: 1.15,
           wert: q => {
             // near two borders is a corner
             const a = Math.min(feld(L.dG, q.m[0] - q.w / 2, q.m[1]), feld(L.dG, q.m[0] + q.w / 2, q.m[1])),
@@ -680,24 +693,30 @@ export const ENTPLAN = (() => {
       },
       feuer() {
         if (!W.feuer || t.garten < 180) return null;
-        return setze('feuer', {
-          art: 'platz',
-          name: 'Feuerplatz',
-          rund: true,
-          quer: true,
-          fein: true,
-          r: [1.7, 2.3],
-          w: [3.4, 4.4],
-          d: [3.4, 4.4],
-          rand: 2.8,
-          abst: 0.9,
-          haus: 6,
-          wert: q => {
-            const kr = mittel(L.krone, q);
-            return kr > 0.3 ? 0 : 0.4 * glocke(weg0(q) / tief, 0.6, 0.3) + 0.3 * (1 - mittel(L.schau, q)) + 0.3 * clamp(feld(L.dG, q.m[0], q.m[1]) / 6, 0, 1); // prettier-ignore
-          },
-          grund: () => T('Mit Abstand zu Haus, Kronen und Nachbarn, damit Funken und Rauch niemanden stören.'),
-        });
+        // (the shed is of wood, too: five metres from the fire to its nearest corner)
+        const huetten = [raum.hof && raum.hof.schuppen && raum.hof, raum.haeuschen].filter(Boolean),
+          ausWeit = q => huetten.every(h => weit(h.m, q.m) - Math.hypot(h.w, h.d) / 2 > 6.4);
+        const platz = rand =>
+          setze('feuer', {
+            art: 'platz',
+            name: 'Feuerplatz',
+            rund: true,
+            quer: true,
+            fein: true,
+            r: [1.7, 2.3],
+            w: [3.4, 4.4],
+            d: [3.4, 4.4],
+            rand,
+            abst: 0.9,
+            haus: 6,
+            wert: q => {
+              const kr = mittel(L.krone, q);
+              return kr > 0.3 || !ausWeit(q) ? 0 : 0.4 * glocke(weg0(q) / tief, 0.6, 0.3) + 0.3 * (1 - mittel(L.schau, q)) + 0.3 * clamp(feld(L.dG, q.m[0], q.m[1]) / 6, 0, 1); // prettier-ignore
+            },
+            grund: () => T('Mit Abstand zu Haus, Kronen und Nachbarn, damit Funken und Rauch niemanden stören.'),
+          });
+        // three metres from its stones to the border, so that the smoke stays here; in a small garden a little less
+        return platz(3.3) || platz(2.4);
       },
       haeuschen() {
         const w = W.haus;
@@ -717,6 +736,7 @@ export const ENTPLAN = (() => {
           fein: true,
           wert: q => {
             const so = mittel(L.sonne, q);
+            if (raum.feuer && weit(raum.feuer.m, q.m) - Math.hypot(q.w, q.d) / 2 < 6.4) return 0;
             const lage = w === 'gewaechs' ? 0.4 * clamp(so / 11, 0, 1) + 0.45 * (raum.kueche ? Math.exp(-weit(raum.kueche.m, q.m) / 9) : 0.4) : 0.3 * (mittel(L.abend, q) / 3.2) + 0.25 * (1 - mittel(L.schau, q)) + 0.25 * glocke(weg0(q) / tief, 0.85, 0.35); // prettier-ignore
             return lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2);
           },
@@ -881,7 +901,8 @@ export const ENTPLAN = (() => {
           c += L.dH[k] < 0.45 ? 9 : L.dH[k] < 0.62 ? 3 : L.dH[k] < 0.9 ? 0.5 : 0;
         }
         // along the edge of the lawn it runs best: one line for two things
-        if (dM && dM[k] > 0 && dM[k] < 0.95 && !f) c = 0.62;
+        // (but not squeezed in between the lawn and a wall)
+        if (dM && dM[k] > 0 && dM[k] < 0.95 && !f && L.dH[k] >= 0.7) c = 0.62;
         if (dMi && f === raum.mitte && dMi[k] < 0.95) c = 0.85;
         // never two ways side by side: whoever is that near goes over
         if (dW[k] > 0 && dW[k] < 1.5 && (!f || f.art === 'rasen' || f.art === 'wiese')) c += 1.6;
@@ -935,13 +956,37 @@ export const ENTPLAN = (() => {
         // (the last hand's breadth to where one wants to go is laid, too)
         if (!auf[i] && ((j - i) * 0.15 >= 0.35 || j === auf.length)) {
           const S = dicht.slice(Math.max(0, i - (j - i < 4 ? 4 : 2)), Math.min(dicht.length, j + (j - i < 4 ? 4 : 2))),
-            e = ENTFORM_ecken(S, form === 'gerade' || form === 'achse' ? 0.05 : 0.32);
-          anschliessen(e, i > 0 ? da(dicht[i - 1]) : 0);
-          if (!i && q.vor) e.unshift(q.vor);
-          if (j < auf.length) {
-            e.reverse();
-            anschliessen(e, da(dicht[j]));
-            e.reverse();
+            i0 = i,
+            // few corners, joined to what the piece comes from and goes to
+            fassung = (tol, schieben) => {
+              const e = ENTFORM_ecken(S, tol);
+              anschliessen(e, i0 > 0 ? da(dicht[i0 - 1]) : 0, schieben);
+              if (!i0 && q.vor) e.unshift(q.vor);
+              if (j < auf.length) {
+                e.reverse();
+                anschliessen(e, da(dicht[j]), schieben);
+                e.reverse();
+              }
+              return e;
+            },
+            t0 = form === 'gerade' || form === 'achse' ? 0.05 : 0.32;
+          // (where that would lead through the corner of a wall, a trunk or water, it keeps closer to the line that was found)
+          let e = null,
+            s = 1e9;
+          for (const [tol, schieben] of [
+            [t0, true],
+            [t0, false],
+            [0.12, false],
+            [0.04, false],
+          ]) {
+            // prettier-ignore
+            const c = fassung(tol, schieben),
+              x = schaden(c, b);
+            if (x < s) {
+              e = c;
+              s = x;
+            }
+            if (!s) break;
           }
           f = legWeg(artW, e, b, name, { ...q, roh: !i && q.vor ? [q.vor, ...S] : S });
         }
@@ -949,7 +994,25 @@ export const ENTPLAN = (() => {
       }
       return f || { fertig: true };
     }
-    function anschliessen(e, a) {
+    // how many hand's breadths of a line run through something (its ends may touch a door, a gate, a wall)
+    function schaden(e, b) {
+      let n = 0;
+      const lang = GBFORM.laenge(e),
+        haus = L.site.buildings.map(q => q.foot);
+      for (let i = 1, s0 = 0; i < e.length; i++) {
+        const l = weit(e[i - 1], e[i]);
+        for (let s = 0.08; s < l; s += 0.15) {
+          if (s0 + s < 0.9 || lang - s0 - s < 0.9) continue;
+          const m = [e[i - 1][0] + ((e[i][0] - e[i - 1][0]) * s) / l, e[i - 1][1] + ((e[i][1] - e[i - 1][1]) * s) / l], // prettier-ignore
+            k = R.zelle(m[0], m[1]),
+            p = R.welt(m[0], m[1]);
+          if (k < 0 || !L.innen[k] || L.wasser[k] || (L.stamm[k] && !L.hart[k]) || haus.some(P => GBFORM.abstand(P, p[0], p[1]) > 0.06 - b / 2)) n++; // prettier-ignore
+        }
+        s0 += l;
+      }
+      return n;
+    }
+    function anschliessen(e, a, schieben = true) {
       const f = a && flaechen[a - 1],
         M = f && (f.lu || (f.linie && f.linie.map(p => R.lok(p[0], p[1]))));
       if (!M || e.length < 2) return;
@@ -967,7 +1030,7 @@ export const ENTPLAN = (() => {
       const v = [e[1][0] - e[0][0], e[1][1] - e[0][1]],
         l = Math.hypot(...v) || 1,
         gleich = Math.abs((v[0] * best.u[0] + v[1] * best.u[1]) / l) > 0.97;
-      if (gleich && e.length > 2) {
+      if (gleich && schieben && e.length > 2) {
         // it runs on in the same direction: on the same line then
         const n = [-best.u[1], best.u[0]],
           h = (e[0][0] - best.z[0]) * n[0] + (e[0][1] - best.z[1]) * n[1];

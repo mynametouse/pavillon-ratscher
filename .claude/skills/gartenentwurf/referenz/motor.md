@@ -40,6 +40,8 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `info` | was jemand im Plan gezeigt hat: `kueche eingang blick einblick nass laut frei`, je `[[x, y]]` |
 | `abstand(hoehe, art, id, breit)` | Meter zur Grenze ab der Mitte der Pflanze, nach dem Recht des Landes: `RECHT.abstand(land, DB.byId.get(id).nachbarrecht, { hoehe }).m`, für `art === 'hecke'` `RECHT.hecke(land, hoehe)` (ohne `id`, dafür mit `breit`). `id` fehlt auch bei der ersten Suche, dann `ENTPFLANZ.abstandAllgemein(hoehe)` |
 | `darf(id)` | passt die Pflanze zu Klima und Boden? Was nicht passt, wird übergangen |
+| `licht(id)` | Stunden Sonne, die sie braucht, im Maß von `L.sonne` (rund 14 im Mai): 8 für volle Sonne, 3,5 für Halbschatten, 0 für Schatten |
+| `nachsehen([{ id, x, y }])` | was der Pflanzen-Berater daran auszusetzen hat: `[{ k: 'licht' oder 'krone' oder …, i: [Nummern] }]`. Zu dunkle Sträucher werden Faulbaum, von zwei Kronen ineinander weicht die kleinere, der Rest geht |
 | `versuche` | Zeichnungen je Idee (6), weniger ist schneller |
 
 **Zeit:** 0,1 bis 0,3 s für eine Zeichnung. Das Fenster zeichnet erst jede Idee einmal, dann die schwächeren noch sechsmal und behält die beste: 1 bis 5 s für alles. `ENTWURF.schritte(…)` hält nach jeder Zeichnung an, so bleibt die Seite wach. In einem Worker braucht es das nicht.
@@ -49,6 +51,7 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | Datei | Name | Aufgabe |
 |---|---|---|
 | `entwurf_raster.js` | ENTRASTER | Raster in der Richtung des Hauses, Masken, Abstände, saubere Umrisse |
+| `entwurf_schnitt.js` | ENTSCHNITT | Umrisse voneinander abziehen, damit Neues genau an der Kante von heute endet |
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
@@ -69,6 +72,14 @@ Ein Entwurf `D` hat: `flaechen [{ id, art, name, P, m2, grund }]`, `beete`, `weg
 ## Sprache
 
 Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die Sonne.', { h: 9 })`: der deutsche Satz ist der Schlüssel, Zahlen stehen als Stellen darin. `ENTWORTE.sprache(T)` setzt den Übersetzer der Seite ein (`grund/grund_text.js`), am besten bevor gezeichnet wird, denn ein Entwurf trägt seine Sätze schon bei sich. Namen von Flächen, Ideen, Fragen und Antworten bleiben im Entwurf deutsch, übersetzt werden sie dort, wo sie stehen. Nie einen Satz aus Stücken zusammensetzen: lieber zwei ganze Sätze zur Wahl. Die Übersetzung steht in `viz3/extra/entwurf/englisch.json`; ein neuer Satz braucht dort seine Zeile, sonst ist der Test „every sentence is whole“ rot.
+
+## Genau statt ungefähr
+
+Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand oder ein Weg von heute verlangt, wird danach an der Linie selbst gemessen:
+
+- Hecken, Bäume und Sträucher: `GBFORM.abstand` zur Grenze und zum Haus (`vomRand`, `vomHaus` in `entwurf_pflanzung.js`).
+- Rasen, Wiese, Beete und Plätze: `passend` in `entwurf_dinge.js` schneidet Häuser, Belag und Wege von heute heraus und lässt nichts über die Grenze. Ein Ding hat höchstens 80 Punkte, mehr wird vereinfacht oder geteilt.
+- Wege: `schaden` in `entwurf_plan.js` zählt, wo eine Linie durch Wand, Wasser oder Stamm liefe. Dann bleibt sie näher am gefundenen Verlauf.
 
 ## Etwas ergänzen
 

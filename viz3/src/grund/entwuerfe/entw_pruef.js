@@ -209,19 +209,23 @@ export const ENTWPRUEF = (() => {
       vonTor = flut(G, frei, nah(frei, site.gate, 1.2)),
       netz = flut(G, fest, nah(fest, site.gate, 1.3)),
       T = site.doors.map(d => ({ d, da: nah(vonTor, [d.ax, d.ay], 0.8).length > 0 }));
-    const gartentuer = T[0];
+    // (a garage or a shed alone has no garden door, and no terrace belongs there)
+    const gartentuer = T[0] && /^(terrasse|tuer)$/.test(T[0].d.art || 'tuer') ? T[0] : null;
     // (a house from border to border: what lies behind it is reached through it, from the garden door on)
     const hinten =
         gartentuer && !gartentuer.da ? flut(G, fest, nah(fest, [gartentuer.d.ax, gartentuer.d.ay], 1)) : null,
       frei2 = hinten ? flut(G, frei, nah(frei, [gartentuer.d.ax, gartentuer.d.ay], 0.8)) : null;
     let offen = 0;
-    for (const { d, da } of T) {
-      if (d.art === 'tor') continue;
+    const an = ({ d, da }) => {
       const m = [d.x + (d.ax - d.x) * 0.5, d.y + (d.ay - d.y) * 0.5];
-      if (
-        da ? nah(netz, m, 0.9).length : !hinten || !nah(frei2, [d.ax, d.ay], 0.8).length || nah(hinten, m, 0.9).length
-      )
-        continue;
+      return da ? nah(netz, m, 0.9).length : !hinten || !nah(frei2, [d.ax, d.ay], 0.8).length || nah(hinten, m, 0.9).length; // prettier-ignore
+    };
+    for (const t of T) {
+      const { d, da } = t;
+      if (d.art === 'tor') continue;
+      // (a door on the border itself opens onto the street; at another house on the plot one door is enough)
+      if (!inP([d.ax, d.ay], site.boundary) || rand(d.ax, d.ay, site.boundary) < 0.5) continue;
+      if (an(t) || (d.key !== T[0].d.key && T.some(q => q.d.key === d.key && an(q)))) continue;
       offen++;
       sag('weg', `kein Weg vom ${da ? 'Tor' : 'Haus'} zur Tür ${d.key}${d.art ? ' (' + d.art + ')' : ''}`);
     }
@@ -269,10 +273,11 @@ export const ENTWPRUEF = (() => {
       let t = flut(G, hof, nah(hof, m, 0.5));
       terrasse = t.reduce((s, v) => s + v, 0) * Q * Q;
       if (terrasse < 3.6) {
-        // no room before the door: then at another wall of its house, one step on a way from the door
+        // no room before the door, or no garden: then at another wall of its house, a few steps on a way from the door
         const b = site.buildings.find(q => rand(d.x, d.y, q.foot) < 0.5 || inP([d.x, d.y], q.foot));
         for (const u of U)
-          if (u && u.it.st === 'terrasse' && HART.has(u.it.typ) && b && u.P.some(p => rand(p[0], p[1], b.foot) < 0.3)) {
+          // (a way of today may run along the wall between the two)
+          if (u && u.it.st === 'terrasse' && HART.has(u.it.typ) && b && u.P.some(p => rand(p[0], p[1], b.foot) < 3.2)) {
             t = new Uint8Array(G.n);
             G.male(u.P, 0, k => (t[k] = 1));
             terrasse = t.reduce((s, v) => s + v, 0) * Q * Q;

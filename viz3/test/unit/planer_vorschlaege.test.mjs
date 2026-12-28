@@ -87,54 +87,6 @@ for (const n of ['klein', 'steil'])
     }
   });
 
-test('what is new ends at the walls, the paving and the ways of today, whatever shape they have', async () => {
-  // a park with a ring of ways and a round place in the middle of its lawns
-  const p = grundstueck('hof'),
-    K = GBFORM.kasten(p.grenze),
-    M = GBFORM.mitte(p.grenze),
-    r = Math.min(K[1] - K[0], K[3] - K[2]) * 0.22,
-    ring = Array.from({ length: 25 }, (_, i) => [
-      M[0] + Math.cos((i * Math.PI) / 12) * r,
-      M[1] + Math.sin((i * Math.PI) / 12) * r,
-    ]),
-    rund = Array.from({ length: 16 }, (_, i) => [
-      M[0] + Math.cos((i * Math.PI) / 8) * 3,
-      M[1] + Math.sin((i * Math.PI) / 8) * 3,
-    ]);
-  const q = {
-      ...p,
-      bestand: [
-        ...p.bestand,
-        { id: 'ring', typ: 'weg', linie: ring, breite: 1.8, belag: 'kies' },
-        { id: 'rund', typ: 'flaeche', art: 'hof', umriss: rund },
-      ],
-    },
-    site = reihe(q);
-  assert.ok(site.wege.length > 1 && site.belag.length > 1, 'they are read');
-  const hart = [
-      ...site.belag.map(b => b.P),
-      ...site.wege.map(w => GBFORM.band(GBFORM.kurve(w.L.map(a => [a[0], a[1], 1]), false, 0.3), w.b).P), // prettier-ignore
-    ],
-    haus = site.buildings.map(b => b.foot);
-  const da = new Map();
-  let n = 0;
-  await ENTWMOTOR.lauf(site, { db: DB }, z => (z.karten || []).forEach(k => da.set(k.id, k)));
-  for (const k of da.values())
-    for (const it of k.idee.items) {
-      if (!it.o.f || !it.o.f.zu) continue;
-      const weich = /^(rasen|wiese|beet|teich)-frei$/.test(it.typ),
-        U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
-        B = GBFORM.kasten(U);
-      let auf = 0;
-      for (let x = B[0]; x < B[1]; x += 0.25)
-        for (let y = B[2]; y < B[3]; y += 0.25)
-          if (GBFORM.drin(U, x, y) && [...haus, ...(weich ? hart : [])].some(P => GBFORM.drin(P, x, y))) auf += 1 / 16;
-      assert.ok(auf < 0.35, `${k.id}: ${it.typ} ${it.st} ${auf.toFixed(1)} m² auf dem, was da ist`);
-      n++;
-    }
-  assert.ok(n > 10, `${n} areas`);
-});
-
 test('given up at once when something else is asked for', async () => {
   let n = 0;
   assert.equal(
@@ -155,7 +107,8 @@ test('the law of the state and the climate of the place are asked', () => {
     H = ENTWMOTOR.haken({ ...site, land: 'BY' }, DB);
   // Bavaria: everything over two metres stands two metres from the border, all else half a metre
   assert.equal(H.abstand(3, 'baum', 'felsenbirne'), 2);
-  assert.equal(H.abstand(1.8, 'strauch', 'felsenbirne'), 0.5);
+  // … and so does a plant that is still small and will grow over them
+  assert.equal(H.abstand(1.8, 'strauch', 'felsenbirne'), 2);
   assert.ok(H.abstand(1.8, 'hecke', undefined, 0.8) >= 0.5, 'a hedge from its side');
   assert.ok(H.abstand(3, 'baum', 'gibt-es-nicht') > 0, 'a kind nobody knows: the careful rule');
   globalThis.GRUNDSTUECK = { ...p, klima: { zone: 6, kaelte: -22 } };

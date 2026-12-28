@@ -2,6 +2,7 @@
 // A design is drawn on cells of up to half a metre. Where it meets what is there – the paving, the ways, the walls of today, whatever shape they have – its areas end at exactly that edge.
 //   ENTSCHNITT.ohne(A, B)       → what is left of the outline A outside B: [[[x, y] …] …], counter-clockwise. Something in the middle of A: the outline runs round it, open by a hand's breadth
 //   ENTSCHNITT.ohneAlle(A, L)   … outside all outlines of L
+//   ENTSCHNITT.innen(A, B)      … inside B
 // The way of Weiler and Atherton. Two edges that lie on each other (they do so all the time here) are what such a method trips over: B is moved by a millimetre, each corner another way,
 // and what that leaves over is swept up.
 import { GBFORM } from '../gbau/gb_form.js';
@@ -9,7 +10,7 @@ export const ENTSCHNITT = (() => {
   const { max, min, sin, hypot } = Math,
     MM = 1.1e-3,
     REST = 0.02, // m²: a splinter
-    SPALT = 0.02;
+    SPALT = 0.01;
   const flaeche = P =>
       P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2,
     links = P => (flaeche(P) < 0 ? P.slice().reverse() : P),
@@ -115,6 +116,16 @@ export const ENTSCHNITT = (() => {
     }
     return aus;
   }
+  // (what lies outside B has its inside on the other hand)
+  function innen(A0, B0) {
+    const A = links(A0),
+      B = ruettle(links(B0)),
+      drin = p => GBFORM.drin(B, ...p);
+    if (A.every(drin) && !B.some(p => GBFORM.drin(A, ...p))) return [A];
+    const T = schneide(A, B.slice().reverse(), 1e9);
+    // (no edge crosses another: all of it lies in B, or B in it, or they are strangers)
+    return T.length === 1 && T[0] === A ? (GBFORM.drin(A, ...B[0]) ? [B] : []) : T;
+  }
   const ohneAlle = (A, L) => L.reduce((T, B) => T.flatMap(P => ohne(P, B)), [links(A)]);
-  return { ohne, ohneAlle };
+  return { ohne, ohneAlle, innen };
 })();

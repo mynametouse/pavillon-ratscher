@@ -71,3 +71,25 @@ test('any outlines: what is left is what the cells say', () => {
     assert.ok(falsch * 0.01 < 0.35 + soll * 0.01 * 0.02, `Fall ${n}: ${falsch} von ${soll} Zellen falsch`);
   }
 });
+
+test('inside another outline: what is in and what is out are the whole', () => {
+  nah(m2(ENTSCHNITT.innen(A, box(8, 6, 12, 12))), 4, 0.05, 'corner');
+  assert.deepEqual(ENTSCHNITT.innen(A, box(20, 0, 30, 3)), [], 'nothing of it');
+  const ganz = ENTSCHNITT.innen(A, box(-1, -1, 11, 9));
+  assert.equal(ganz.length, 1);
+  nah(m2(ganz), 80, 0.001, 'all of it, as it is');
+  nah(m2(ENTSCHNITT.innen(A, box(4, 3, 6, 5))), 4, 0.05, 'the other one lies in it');
+  let z = 11;
+  const r = () => (z = (z * 16807) % 2147483647) / 2147483647,
+    stern = (x, y, a, n) =>
+      Array.from({ length: n }, (_, i) => {
+        const w = (i / n) * 2 * Math.PI,
+          l = a * (0.45 + 0.55 * r());
+        return [x + Math.cos(w) * l, y + Math.sin(w) * l];
+      });
+  for (let n = 0; n < 200; n++) {
+    const P = stern(0, 0, 6, 5 + (n % 9)),
+      B = stern(r() * 6 - 3, r() * 6 - 3, 2 + r() * 5, 4 + (n % 7));
+    nah(m2(ENTSCHNITT.innen(P, B)) + m2(ENTSCHNITT.ohne(P, B)), GBFORM.inhalt(P), 0.3, `Fall ${n}:`);
+  }
+});

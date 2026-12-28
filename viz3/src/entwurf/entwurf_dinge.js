@@ -3,7 +3,10 @@
 //   ENTDINGE.idee(D, q)   → { name, text, items: [{ typ, x, y, az, o, st }], pflanzen: [{ id, x, y, st }], eben: [{ P }], ecken: [{ id, x, y, az, g }] }, as gbau/gb_ideen.js makes an idea
 //     q: { kat(typ) → the catalogue's entry or null, so that nothing is set that the page does not know;  szenen: GBSZENEN (gbau/gb_szenen.js), then the ready-made corners are laid
 //          out as things and plants, too (without it only `ecken` says where they belong);  nord: heading of true north in the drawing }
+// What is there today stays as it is: lawn, meadow and beds end exactly at the walls, the paving and the ways, whatever shape those have; nothing lies outside the border.
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTRASTER } from './entwurf_raster.js';
+import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTDINGE = (() => {
   const r2 = v => Math.round(v * 100) / 100,
     PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden' }, // prettier-ignore
@@ -13,10 +16,12 @@ export const ENTDINGE = (() => {
       pflanzen = [],
       eben = [],
       ecken = [],
+      loecher = new Map(), // thing → the outlines of what lies in the middle of it
       da = t => !q.kat || !!q.kat(t),
       eckig = D.form === 'gerade' || D.form === 'achse' || D.form === 'diagonal',
       lege = (typ, P, o, st, zu = true, b) => {
         if (!P || P.length < (zu ? 3 : 2) || !da(typ)) return null;
+        if (zu) P = wenig(P, 0.06);
         // (counter-clockwise, all of them: some readers of an outline ask which side is out)
         if (zu && P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) < 0) P = P.slice().reverse(); // prettier-ignore
         const t = drinnen(P.map(p => hinein(p, zu ? (p[2] ? 0.1 : 0.2) : typ === 'weg-frei' ? b / 2 + 0.08 : 0)), zu, b, typ === 'weg-frei'); // prettier-ignore
@@ -62,30 +67,31 @@ export const ENTDINGE = (() => {
       return t;
     }
     // nothing lies on the border itself: a point nearer than d moves in (at the gate a way begins a hand's breadth inside, so that no corner of it lies in the street)
-    const bd = D.L.site.boundary,
-      s0 =
-        Math.sign(
-          bd.reduce((s, a, i) => s + a[0] * bd[(i + 1) % bd.length][1] - bd[(i + 1) % bd.length][0] * a[1], 0)
-        ) || 1;
+    const bd = D.L.site.boundary;
     function hinein(p, d) {
       if (!d) return p;
       if (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7) d = 0.16;
       let q = p;
-      for (let r = 0; r < 3; r++) {
+      for (let r = 0; r < 4; r++) {
         let b = null;
         bd.forEach((a, i) => {
           const c = bd[(i + 1) % bd.length],
             l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1,
-            t = Math.max(0, Math.min(l, ((q[0] - a[0]) * (c[0] - a[0]) + (q[1] - a[1]) * (c[1] - a[1])) / l)),
-            n = [(-(c[1] - a[1]) / l) * s0, ((c[0] - a[0]) / l) * s0],
-            v = [q[0] - a[0] - ((c[0] - a[0]) / l) * t, q[1] - a[1] - ((c[1] - a[1]) / l) * t],
-            e = Math.hypot(...v),
-            innen = v[0] * n[0] + v[1] * n[1];
-          if (!b || e < b.e - 1e-6) b = { e, innen, n };
+            u = [(c[0] - a[0]) / l, (c[1] - a[1]) / l],
+            t = Math.max(0, Math.min(l, (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1])),
+            f = [a[0] + u[0] * t, a[1] + u[1] * t],
+            e = Math.hypot(q[0] - f[0], q[1] - f[1]);
+          if (!b || e < b.e - 1e-6) b = { e, f, u };
         });
-        const w = b.innen >= 0 ? b.e : -b.e;
-        if (w >= d - 1e-3) break;
-        q = [q[0] + b.n[0] * (d - w), q[1] + b.n[1] * (d - w)];
+        // (past a corner that points inwards the way out is straight away from the corner, not square to one of its sides)
+        const drin = GBFORM.drin(bd, q[0], q[1]) ? 1 : -1;
+        if (drin * b.e >= d - 1e-3) break;
+        let v = [((q[0] - b.f[0]) / b.e) * drin, ((q[1] - b.f[1]) / b.e) * drin];
+        if (b.e < 1e-4) {
+          v = [-b.u[1], b.u[0]];
+          if (!GBFORM.drin(bd, b.f[0] + v[0] * 0.02, b.f[1] + v[1] * 0.02)) v = [-v[0], -v[1]];
+        }
+        q = [b.f[0] + v[0] * d, b.f[1] + v[1] * d];
       }
       return [r2(q[0]), r2(q[1]), ...(p[2] ? [1] : [])];
     }
@@ -116,7 +122,10 @@ export const ENTDINGE = (() => {
       else if (f.art === 'beet') lege('beet-frei', f.P, { pflanzung: 'rosen', rand: 'weich' }, st);
     }
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
-    for (const b of D.beete || []) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, b.art === 'gehoelz' ? 'ent-gehoelz' : 'ent-beet'); // prettier-ignore
+    for (const b of D.beete || []) {
+      const it = lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, b.art === 'gehoelz' ? 'ent-gehoelz' : 'ent-beet'); // prettier-ignore
+      if (it && b.loecher && b.loecher.length) loecher.set(it, b.loecher);
+    }
     // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
     for (const r of D.beetreihen || []) {
       const m = GBFORM.mitte(r.P);
@@ -164,7 +173,50 @@ export const ENTDINGE = (() => {
     if (schaukel) stelle('schaukel', schaukel.x, schaukel.y, schaukel.az, { w: 2.4, d: 1.8 }, 'ent-spiel');
     if (q.szenen) for (const e of ecken) ecke(D, e, q, items, pflanzen);
     const t = D.text || {};
-    return { name: t.name || D.K.name, text: t.idee || D.K.idee, worte: (t.warum || []).map(w => w.satz), items, pflanzen, eben, ecken }; // prettier-ignore
+    return { name: t.name || D.K.name, text: t.idee || D.K.idee, worte: (t.warum || []).map(w => w.satz), items: passend(items, D.L.site, loecher, hinein), pflanzen, eben, ecken }; // prettier-ignore
+  }
+  // a thing of the garden has eighty points at most: a bigger outline keeps those that count (…, tol: how far it may move for that), or becomes two
+  const PUNKTE = 78;
+  function wenig(P, tol, bis = 1e9) {
+    let Q = P;
+    for (; Q.length > PUNKTE && tol <= bis; tol *= 1.4) Q = ENTRASTER.vereinfache(P, tol);
+    return Q;
+  }
+  function geteilt(P) {
+    const Q = wenig(P.length > 8 ? ENTRASTER.vereinfache(P, 0.03) : P, 0.05, 0.16);
+    if (Q.length <= PUNKTE) return [Q];
+    const K = GBFORM.kasten(P),
+      quer = K[1] - K[0] > K[3] - K[2],
+      m = quer ? (K[0] + K[1]) / 2 : (K[2] + K[3]) / 2,
+      H = (quer ? [[K[0] - 9, K[2] - 9], [m, K[2] - 9], [m, K[3] + 9], [K[0] - 9, K[3] + 9]] : [[K[0] - 9, K[2] - 9], [K[1] + 9, K[2] - 9], [K[1] + 9, m], [K[0] - 9, m]]); // prettier-ignore
+    return [...ENTSCHNITT.innen(P, H), ...ENTSCHNITT.ohne(P, H)].flatMap(T => (T.length < P.length ? geteilt(T) : [wenig(T, 0.16)])); // prettier-ignore
+  }
+  // the design is drawn on cells of up to half a metre: here its areas get the edge that is there. One that a way of today runs through becomes two
+  function passend(items, site, loecher, hinein) {
+    const haus = (site.buildings || []).map(b => b.foot),
+      heute = [
+        ...(site.belag || []).map(b => b.P),
+        ...(site.wege || []).filter(w => w.L.length > 1).map(w => GBFORM.band(GBFORM.kurve(w.L.map(p => [p[0], p[1], 1]), false, 0.3), w.b || 1.2).P), // prettier-ignore
+      ],
+      m2 = L => L.reduce((s, P) => s + GBFORM.inhalt(P), 0);
+    return items.flatMap(it => {
+      const weich = /^(rasen|wiese|beet)-frei$/.test(it.typ);
+      if (!(weich || it.typ === 'platz-frei') || !it.o.f || !it.o.f.zu) return [it];
+      const U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
+        A = ENTSCHNITT.innen(U, site.boundary).flatMap(P => ENTSCHNITT.ohneAlle(P, haus)),
+        T = weich ? A.flatMap(P => ENTSCHNITT.ohneAlle(P, [...heute, ...(loecher.get(it) || [])])) : A;
+      // (over the border and into a wall: not at all. A hand's breadth on a way of today: then the round line is worth more)
+      if (GBFORM.inhalt(U) - m2(A) < 0.02 && m2(A) - m2(T) < 0.1) return [it];
+      return T.filter(P => GBFORM.inhalt(P) > 0.6).flatMap(P => {
+        const L = geteilt(P);
+        return L.flatMap(Q => {
+          // (not on the border itself, a finger's breadth inside)
+          const t = GBFORM.legen(Q.map(p => hinein([p[0], p[1], 1], 0.03)), { zu: true, az: 90 }); // prettier-ignore
+          // (between two halves of a lawn runs no edging)
+          return t ? [{ ...it, x: t.x, y: t.y, az: t.az, o: { ...it.o, ...(L.length > 1 && it.o.rand ? { rand: 'weich' } : {}), ...t.o } }] : []; // prettier-ignore
+        });
+      });
+    });
   }
   // a hedge as straight pieces (whoever asks whether two things touch, asks about shapes without a hollow)
   function stuecke(L, b) {

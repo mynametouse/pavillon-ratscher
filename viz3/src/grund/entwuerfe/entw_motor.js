@@ -1,7 +1,7 @@
 // ===================== planer: the design engine on a real property (ENTWMOTOR, pure) =====================
 // Between the engine (viz3/src/entwurf/, docs/features/entwurf.md) and the program, the same on the page (grund/entwurf_ein.js) and in the worker beside it (lazy/entwurf.js, by
 // planer/naht_entwurf.py): the law of the state, the climate and the soil of the place go in, a garden the program can lay comes out.
-//   ENTWMOTOR.haken(site, db)      { abstand, darf } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
+//   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
 //   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
 //   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
 //   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
@@ -26,7 +26,8 @@ export const ENTWMOTOR = (() => {
   function haken(site, db) {
     const art = id => (db && db.byId.get(id)) || null,
       // (the plant adviser of the garden counts with one distance for each kind, however high it is drawn)
-      berater = (db && ENTWLAGE.recht(db, site.land).legal) || new Map();
+      recht = db && ENTWLAGE.recht(db, site.land),
+      berater = (recht && recht.legal) || new Map();
     return {
       // how far from the border: the state's law for the plant's own kind (a hedge: from its side, where the law measures there), a careful rule where it says nothing
       abstand(hoehe, was, id, breit) {
@@ -42,6 +43,16 @@ export const ENTWMOTOR = (() => {
           ? Math.max(q.m + (q.seite ? (breit || 0) / 2 : 0), (g && g.abstand_m) || 0)
           : ENTPFLANZ.abstandAllgemein(hoehe);
       },
+      // hours of sun it asks for, as the engine counts them (some fourteen in May): the plant adviser wants half the day for what needs full sun, a fifth for all that bears no deep shade
+      licht(id) {
+        const l = (art(id) || {}).licht || [];
+        return !l.length || l.includes('schatten') ? 0 : l.length === 1 && l[0] === 'sonne' ? 8 : 3.5;
+      },
+      // the plant adviser itself looks at a planting
+      nachsehen: P =>
+        recht
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, {}).filter(w => !w.ok && w.art === 'pflanze' && w.k !== 'befruchter').map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          : [],
       // does it suit climate and soil?
       darf(id) {
         const p = art(id),

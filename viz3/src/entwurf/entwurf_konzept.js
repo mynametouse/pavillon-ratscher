@@ -59,7 +59,7 @@ export const ENTKONZEPT = (() => {
     },
     {
       id: 'fluss',
-      name: 'Naturnah im Schwung',
+      name: 'Naturnah',
       sprache: 'fluss',
       idee: 'Weiche Buchten, Wiese statt Rasen am Rand, ein Teich: Der Garten sieht aus, als wäre er so gewachsen.',
       mitte: { art: 'rasen', anteil: 0.3, max: 240, name: 'Kräuterrasen' },
