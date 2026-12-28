@@ -36,3 +36,22 @@ jobs:
         env:
           ANGLE: ${{ matrix.angle }}
           TEIL: ${{ matrix.teil }}
+
+  # the page as it is published, opened in Chrome on Windows
+  live:
+    name: Live
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        garten: ['beispiel=eben', 'beispiel=hang']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright==1.63.0
+      - run: python tools/planer/grafikpruefung/live.py "https://mynametouse.github.io/pavillon-ratscher/planer/garten.html?${{ matrix.garten }}&novoegel"
