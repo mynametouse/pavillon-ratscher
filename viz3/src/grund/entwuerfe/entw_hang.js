@@ -15,9 +15,9 @@ export const ENTWHANG = (() => {
     r2 = v => Math.round(v * 100) / 100,
     MERK = 0.1, // a difference one does not see
     RAND = 0.3; // between a level area and the border
-  // soft things lie on the ground as it is, lines follow it
+  // soft things lie on the ground as it is, lines follow it, a string of lights hangs between its posts
   const WEICH =
-    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen)/;
+    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette)/;
   // an outline d metres larger all round
   function weiter(P, d) {
     const vz = drehsinn(P),

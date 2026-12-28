@@ -1,6 +1,6 @@
 # Ganze Gärten für jedes Grundstück (`viz3/src/entwurf/`)
 
-Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 28.12.2026, 0:41 und 0:51 Uhr). Die Module liegen auf `src`, stehen aber **nicht** in `viz3/src/modules.txt`: Falkos eigene Seite kennt sie nicht. Der Planer nimmt sie über `viz3/planer/naht.py` (`DAZU`) in seinen Bau.
+Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 28.12.2026, 0:41 und 0:51 Uhr). Seit V56 läuft der Motor auch in Falkos eigenem Garten: Beide Seiten laden dieselben Module (`viz3/src/modules.txt`: `gg/gg_ort.js`, `grund/entwurf_ein.js`), es gibt keine Naht mehr dafür.
 
 - **Wie man entwirft:** der Skill `.claude/skills/gartenentwurf/SKILL.md`. Claude Code lädt ihn in diesem Repo von selbst.
 - **Aufruf, Optionen, Aufbau, was fehlt:** `.claude/skills/gartenentwurf/referenz/motor.md`.
@@ -9,6 +9,23 @@ Gebaut am 28.12.2026 im Straßen-Chat für den allgemeinen Gartenplaner (Falko, 
 - **Englisch:** jeder Satz geht ganz durch `ENTWORTE.T`, die Übersetzung aller gut 400 Texte liegt in `viz3/extra/entwurf/englisch.json` („Deutsch“: „English“, zum Einpflegen in die Tabellen des Planers). Der Test verlangt sie für jeden neuen Satz.
 
 Warum neu und nicht am alten Generator (`gbau/gb_ideen.js`) weiter: Der setzt einzelne Dinge an gute Stellen und teilt das Grundstück nie auf. Gemessen am 28.12.2026 an sechs Beispiel-Grundstücken des Planers waren 38 bis 63 Prozent der freien Fläche gestaltet. Der neue teilt immer alles auf. Die Ecken (`gb_szenen*.js`), Beläge, Hecken, Beete und Hütten des Programms bleiben die alten.
+
+## In Falkos eigenem Garten (V56)
+
+Im Regal „Gärten“ steht zuerst die Gruppe „Für dein Grundstück gezeichnet“: sechs Gärten um das herum, was dort steht. Bungalow, Gewächshaus, Waschhaus, Holzhaus, Garage und Werkstatt bleiben, ebenso jeder Baum, die Hecke, der Bach und die Wege von heute. „Wünsche angeben“ öffnet das Fenster des Planers mit seinen Fragen, dem Plan zum Anklicken und den Ecken.
+
+| Datei | Aufgabe |
+|---|---|
+| `gg/gg_ort.js` GGORT | rein: `GGIDEEN.site0()` (Falkos Zeichnung) → das Grundstück, wie der Motor es liest (Norden oben, Belag und Wege von heute, Höhen, Türen der Reihe nach), und eine Idee wieder zurück in die Zeichnung |
+| `gg/gg_ideen.js` `ort()`, `heim()` | der Weg hin und her; auf der Seite des Planers ist beides nichts, dort ist das Grundstück schon so gebaut |
+| `gg/gg_ideen.js` `site0()` | wird neu gelesen, sobald etwas von heute von Hand berichtigt wurde: Häuser, Grenze, Zäune, Bäume, Sträucher, kleine Dinge. Ein Baum, der „fehlt“, ist keiner mehr |
+| `grund/entwurf_ein.js` ENTEIN | Regal und Fenster, für beide Seiten |
+| `grund/klima/standort.js` `hier()` | Klima und Boden für eine Seite ohne Paket |
+
+- **Zeit:** rund sieben Sekunden für alle sechs, neben der Seite gerechnet (`dist/lazy/entwurf.js`); Falko kann solange weitermachen.
+- **Preise:** 31.400 bis 41.100 €, aus derselben Einkaufsliste wie alles andere (Stand 28.12.2026, Richtwerte).
+- **Noch nicht:** Boden formen und Stufen. Kennt der Katalog der Seite `boden-eben` nicht, zeichnet der Motor keine ebenen Plätze und keine Treppen; sobald `grund/formen/` in der Basis hängt, kommt es von selbst.
+- **Tests:** `viz3/test/unit/natur_entwurf.test.mjs` (Falkos Grundstück als Datei: `fixtures/garten_site0_echt.json`), `viz3/test/natur_entwurf.py` (`regal`, `richtig`, `fenster`).
 
 ## Geprüft am 28.12.2026
 

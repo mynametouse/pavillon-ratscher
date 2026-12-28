@@ -25,7 +25,6 @@ planer_worte
 planer_karte_3d:anders,gross
 planer_teilen_3d
 planer_karte_3d:foto
-planer_entwuerfe
 planer_karte
 planer_karte_3d:ohne,haus
 planer_ferne:echt

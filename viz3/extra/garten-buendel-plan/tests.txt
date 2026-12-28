@@ -13,4 +13,3 @@ garten_umbau
 garten_oeffnung
 garten_wasser2
 garten_innen_ein
-garten_ideen_regal

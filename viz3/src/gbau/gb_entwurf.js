@@ -253,6 +253,26 @@ export const GBENTWURF = (() => {
     bald();
     return true;
   }
+  // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come, je({ schritt }) after each step where one is asked for alone
+  // → true: all of them, false: a newer question came, null: no worker, the page draws them itself. (One that was replaced meanwhile: the new one is asked for all of it again)
+  async function vorschlaege(q, was, je) {
+    while (bereit(q)) {
+      // (one alone: somebody waits for it, until its best drawing is there)
+      const w = W,
+        da = was.nur ? wartet() : () => {},
+        m = await new Promise(r =>
+          frag({ vorschlaege: was }, m => {
+            if (!m.mehr || m.reihe) da();
+            if (m.mehr) je(m);
+            else r(m);
+          })
+        );
+      bald();
+      if (!m.fehler) return !m.weg;
+      if (W === w) break; // (a mistake in the drawing itself)
+    }
+    return null;
+  }
   GBIDEEN.neben = zeichne;
   return {
     warm,
@@ -260,6 +280,7 @@ export const GBENTWURF = (() => {
     eilig,
     bauten,
     preise,
+    vorschlaege,
     get stand() {
       return Object.assign({ faden: !!W, offen: OFFEN.size }, S);
     },

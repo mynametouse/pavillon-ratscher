@@ -1,5 +1,5 @@
 """The pictures on the cards: taken in the planner's own invented gardens (tools/planer/bilder.py → viz3/planer/beispiele/bilder/), so that nobody sees the houses of the other
-garden – on the ready gardens, the styles, the corners, the strings of lights and in the welcome. viz3/test/planer_worte.py looks for what is left, viz3/test/unit/planer_bilder.test.mjs
+garden – on the corners, the strings of lights and in the welcome; a template of a whole garden shows its plan on one's own plot. viz3/test/planer_worte.py looks for what is left, viz3/test/unit/planer_bilder.test.mjs
 whether every card has its own.
 
 The pictures of single things on open grass (gbau/bilder/ of the website) stay: 720 of them show nothing but the thing. FREMD are the others: what stands in that garden today, and its
@@ -10,17 +10,12 @@ EIGEN = ['lichterkette-frei-' + k for k in ('birnen', 'punkte', 'lampions', 'lat
 FREMD = r'^(bestand-|heute-(?!jung-|pflanzloecher$)|bau-ufer-|vorlage-bach-)'
 
 TEXT = {
-    'gg/gg_fertig.js': [
-        ("const DIR = BASE + 'gaerten/';", f"const DIR = '{DIR}';"),
-        ('src="${DIR}${esc(g.id)}-${z}.jpg"', 'src="${DIR}${esc(g.id)}-${z}.webp"'),
-    ],
-    'gg/gg_ideen.js': [('src="${BASE}gaerten/stil-${esc(G.id)}.jpg"', f'src="{DIR}stil-${{esc(G.id)}}.webp"')],
     'gg/gg_szenen_bild.js': [
         ("((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg`", f'`{DIR}ecke-${{id}}-${{wann}}.webp`'),
         ("'insel-apfel insel-nuss", "'insel-bach insel-apfel insel-nuss"),
     ],
     # (the tile stands for all of them: the one with the fire and the light in the window)
-    'gg/gg_neu.js': [('`${BASE}gaerten/${g.id}-abend.jpg`', f"'{DIR}abendgarten-abend.webp'")],
+    'gg/gg_neu.js': [("BASE + 'gaerten/v-abendgarten-abend.jpg'", f"'{DIR}abendgarten-abend.webp'")],
     'gbau/gb_bilder.js': [
         ('  const S = { st:', f"  const EIGEN = new Set({['bau-' + k for k in EIGEN]}),\n    FREMD = /{FREMD}/;\n  const S = {{ st:"),
         ('if (KEY_RE.test(k) &&', 'if (KEY_RE.test(k) && !FREMD.test(k) &&'),

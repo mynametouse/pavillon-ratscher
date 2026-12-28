@@ -23,6 +23,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js';
 import { GBWIESENBILD } from '../gbau/gb_wiesenbild.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 import '../gbau/gb_innen.js';
+import { ENTWMOTOR } from '../grund/entwuerfe/entw_motor.js';
 GBIDEEN.dinge = GGDATEN;
 Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways, as gbau/gb_weg3d.js enters them on the page
 let db = null,
@@ -107,12 +108,45 @@ async function preise(o, sende) {
   }
   return { nr: o.nr, ende: true };
 }
+let gefragt = 0, // (a newer question ends the one before)
+  einzeln = 0; // … and so with one garden alone (nur): somebody has clicked it, it goes before all the others and does not end them
+async function vorschlaege(o, sende) {
+  const { klima, boden, ...q } = o.vorschlaege,
+    // (somebody waits for the one alone: it says after every step that it goes on. What they cost comes after everything else that is drawn or built)
+    allein = !!q.nur;
+  let rang = allein ? 3 : 1.5,
+    schritt = 0;
+  if (allein) einzeln = o.nr;
+  else gefragt = o.nr;
+  globalThis.GRUNDSTUECK = { ort: site.ort, klima, boden };
+  LAUF.set(o.nr, rang);
+  try {
+    const alle = await ENTWMOTOR.lauf(
+      site,
+      { ...q, db },
+      z => {
+        if (z.reihe) LAUF.set(o.nr, (rang = allein ? 1.4 : 1.1));
+        sende({ nr: o.nr, mehr: true, ...z });
+      },
+      async () => {
+        if (rang === 3) sende({ nr: o.nr, mehr: true, schritt: ++schritt });
+        await schau();
+        while (Math.max(...LAUF.values()) > rang) await luft(15);
+        return (allein ? einzeln : gefragt) === o.nr;
+      }
+    );
+    return alle ? { nr: o.nr, ende: true } : { nr: o.nr, weg: true };
+  } finally {
+    LAUF.delete(o.nr);
+  }
+}
 export async function mach(o, sende) {
   const t = performance.now();
   if (o.halt) return (LAUF.delete(o.halt), { nr: o.nr, ende: true });
   if (o.eilig) return (LAUF.has(o.eilig) && LAUF.set(o.eilig, 3), { nr: o.nr, ende: true });
   if (o.bauten) return bauten(o, sende);
   if (o.preise) return preise(o, sende);
+  if (o.vorschlaege) return vorschlaege(o, sende);
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
   if (o.daten) db = GPMODEL.index(o.daten);
   if (o.site) site = o.site;

@@ -1,6 +1,6 @@
 # natur-ideen: the ready-made gardens to feel at home in (Falko, 23.12.2026: „noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht“), at the
-# garden's real place (?gg&lage=echt&modus=garten): the cards on the shelf „Ideen“, a click with the real mouse, every garden by day and in the evening – the
-# advisers content, the lamps on, the fire burning; the photos for the cards.
+# garden's real place (?gg&lage=echt&modus=garten): every garden by day and in the evening – the advisers content, the lamps on, the fire burning.
+# Since V56 no card shows them (one library: natur_vorlagen.py); the films walk through them, and where a building of today may give way they are drawn as before.
 # Pictures: out/natur_gaerten/ (…/karten/<id>-tag.jpg, <id>-abend.jpg: copy them to viz3/extra/natur-ideen/dist/gaerten/ – they are the photos of the cards;
 # `bild: true` in gbau/gb_ideen_gaerten.js says that a garden has its two)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9204 --serve natur_gaerten            all      natur_gaerten:abendgarten,duftgarten   these
@@ -99,18 +99,7 @@ with lib.browser() as b:
         E("GG.bibliothek.zeige('ideen')"); raf(3)
         warte('GPLAN.ready', 90); raf(3)
         lage()
-        n = E('GGFERTIG.stand.n')
-        K = E("document.querySelectorAll('#ggbib .gg-card[data-e]').length")
-        ck('the shelf „Ideen“ begins with the ready-made gardens, by day or in the evening', n >= 8 and K >= n and E("document.querySelectorAll('#ggbib [data-fertig]').length") >= 2, f'{n} gardens, {K} cards, {J("GGFERTIG.stand")}')
-        ck('nothing is drawn before one is chosen', not J('GGFERTIG.stand')['gezeigt'] and not J('GGFERTIG.stand')['laeuft'])
-        lib.page_shot(pg, OUT, '0_regal')
         ids = J('GGFERTIG.liste.map(g => g.id)')
-        # the first one with the real mouse
-        erst = E("document.querySelector('#ggbib .gg-card[data-e] b').textContent")
-        pg.click('#ggbib .gg-card[data-e]')
-        dt = warte("GGFERTIG.stand.gezeigt && !GGFERTIG.stand.laeuft", 120); steps(10); raf(3)
-        ck('a click on the first card draws it on the plot of today and lays it into a draft', J('GGFERTIG.stand')['gezeigt'] == ids[0] and E('GBAU.state.items.length') > 20, f'{erst} after {dt} s')
-        lib.page_shot(pg, OUT, '0_regal_gezeigt')
         for gid in [i for i in ids if not NUR or i in NUR]:
             n0 = len(errs)
             E("GGFERTIG.abend(false); NG.uhr(17.6); 0"); steps(4)
