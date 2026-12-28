@@ -33,21 +33,32 @@ export const FERNE = (() => {
       haeuser: null, // Promise: { netze, zahl } | null
       zahl: null,
       stueck: 0, // ms: the longest piece of work on the page
+      hoch: 0, // ms: the longest wait for the graphics, while a picture went up
       hoehe: GELAENDE.hoehe,
     };
 
   // ---------- work in short pieces ----------
   const ruhe = () => new Promise(r => setTimeout(r));
-  // await t(): goes on at once, or after the next picture when it has worked for 5 ms
+  // await t(): goes on at once, or after the next picture when it has worked for 5 ms      t.hoch(f): f sends something to the graphics, where it may have to wait until
+  // the picture being drawn is done. That is no work of the page and is counted by itself (where no graphics card draws, a third of a second and more)
   function takt(ms = 5) {
-    let t = performance.now();
-    return async () => {
+    let t = performance.now(),
+      hoch = 0;
+    const halt = async () => {
       const d = performance.now() - t;
       if (d < ms) return;
-      S.stueck = Math.max(S.stueck, d);
+      S.stueck = Math.max(S.stueck, d - hoch);
+      S.hoch = Math.max(S.hoch, hoch);
       await ruhe();
       t = performance.now();
+      hoch = 0;
     };
+    halt.hoch = f => {
+      const a = performance.now();
+      f();
+      hoch += performance.now() - a;
+    };
+    return halt;
   }
   // (only where there is no worker: a third of the time, however long the pictures take meanwhile)
   async function nach(gen) {
@@ -165,7 +176,7 @@ export const FERNE = (() => {
       q.generateMipmaps = true;
       q.anisotropy = ANISO;
       q.needsUpdate = true;
-      R.initTexture(q);
+      t.hoch(() => R.initTexture(q));
       T.push(q);
       await t();
     }
@@ -298,6 +309,7 @@ export const FERNE = (() => {
       ms: S.ms,
       tag: S.tag,
       stueck: Math.round(S.stueck * 10) / 10,
+      hoch: Math.round(S.hoch),
       geladen: S.zahl && { ...S.zahl },
     }),
     S,
