@@ -73,6 +73,8 @@ def oeffne(b, port, name, errs, leer=True, tier='mittel', frage='&gg', dpr=1.5, 
     pg.add_init_script(f"window.TEMPO_OPT = {json.dumps({'leer': leer} if leer else {'leer': False, 'karte': None, 'programmMs': 0})};" + vor + f"""
       try {{ localStorage.setItem('{raum}-tier', '{tier}'); localStorage.setItem('gp-willkommen', '1'); }} catch (e) {{}}""")
     pg.add_init_script(lies(os.path.join(HIER, 'tempo_zaehler.js')))
+    # (how many shader programs there are is read by the page itself in the moment its first picture is done: asked from outside a slow computer has gone on to what comes after it)
+    pg.add_init_script("{ let da; Object.defineProperty(window, 'PAV_LOADED', { configurable: true, get: () => da, set(v) { if (v && !da) window.TEMPO_ERSTES = GAME.R.info.programs.length; da = v; } }); }")
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' else None)
     if name not in BEISPIELE:
         t = paket(name, port); ctx.route(f'**/beispiele/{name}.json', lambda r: r.fulfill(body=t, content_type='application/json'))
@@ -94,7 +96,7 @@ def start(pg, netz, dist, port):
     pg.wait_for_function('window.PAV_LOADED', timeout=300000, polling=50); bis = [u for u in netz if f':{port}/' in u]
     s = {'sek': round(pg.evaluate('performance.now()') / 1000, 1)}
     s['arbeit'] = pg.evaluate("Math.round(LADEZEIT.S.lang.reduce((q, l) => q + l[1], 0))")
-    s['programme'] = pg.evaluate('GAME.R.info.programs.length'); s['karte'] = pg.evaluate('TEMPO.speicher()'); s['striche'], s['weich'] = pg.evaluate('[TEMPO.striche, Math.round(TEMPO.weich)]')
+    s['programme'] = pg.evaluate('window.TEMPO_ERSTES ?? GAME.R.info.programs.length'); s['karte'] = pg.evaluate('TEMPO.speicher()'); s['striche'], s['weich'] = pg.evaluate('[TEMPO.striche, Math.round(TEMPO.weich)]')
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=60000)
     w = pg.evaluate('LADEZEIT.werte(900)')
     W = {u: wiegt(dist, u, port) for u in bis}; A = collections.defaultdict(lambda: [0, 0])

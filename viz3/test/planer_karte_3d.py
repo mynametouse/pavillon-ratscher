@@ -1,7 +1,7 @@
 # the aerial photo in the 3D garden of any property („Vergleichen: Luftbild“, gg/gg_luftbild.js through planer/naht_karte.py, src/grund/welt/luftbild.js): a property of one's own from the made-up map,
 # opened in 3D. The photo is asked for when it is wanted and not before; it lies where it belongs, its source beside it; the border is put right against it and stays so; no photo: a sentence.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_3d       (needs the website's files in viz3/dist)
-import sys, os, json, math, base64, urllib.parse
+import sys, os, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
@@ -28,6 +28,11 @@ def rand(pg):
     p = pg.evaluate("""(() => { const g = GBLAGE.garten, x = Math.min(...g.map(p => p[0])) - 10, y = g.reduce((a, p) => a + p[1], 0) / g.length, S = document.querySelector('#stage canvas').getBoundingClientRect(); SITEPLAN.ground({ clientX: 9, clientY: 9 });
       const v = new THREE.Vector3(x, KERN.ground(x, y) || 0, -y).project(GAME.cam); return [S.left + (v.x + 1) / 2 * S.width, S.top + (1 - v.y) / 2 * S.height]; })()""")
     return pg.evaluate(FARBE, base64.b64encode(pg.screenshot(clip={'x': p[0] - 10, 'y': p[1] - 10, 'width': 20, 'height': 20})).decode())
+# the colour there once it differs from a as much as wie(d) says – a slow computer draws the plan anew after a while
+def warte(pg, a, wie, zeit=90):
+    ende = time.time() + zeit; c = None
+    while c is None or (not wie(max(abs(x - y) for x, y in zip(a, c))) and time.time() < ende): pg.wait_for_timeout(500); c = rand(pg)
+    return c
 # the made-up photo has squares of 16 m (planer_karte_muster.foto), the lighter ones where the numbers of column and row are not both even or both odd: every place that is not near an edge of one shows its own
 def lage(pg):
     o = pg.evaluate('GRUNDSTUECK.ort'); k = math.cos(math.radians(o['lat'])); falsch, n = [], 0
@@ -55,11 +60,8 @@ with lib.browser() as b:
         ck('it lies where it belongs, north is north', *lage(pg))
         t = pg.locator('#geoattr'); ck('its source stands at the edge of the page', t.is_visible() and 'Umgebung: Luftbild Mai 2024 © GDI-Th, CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text()); bild(pg, '0-umland')
         r = pg.evaluate("(() => { const a = document.querySelector('#geoattr').getBoundingClientRect(); return ['#ggbib', '#ggtop', '#ggeig', '#gghebel'].filter(s => { const e = document.querySelector(s), b = e && e.getBoundingClientRect(); return b && b.width && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }); })()"); ck('… and covers nothing', r == [], r)
-        pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); pg.wait_for_timeout(700); c = rand(pg); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'GDI-Th' not in t.inner_text(), [a, c, t.inner_text()])
-        t.locator('button').click(); c = None
-        for _ in range(16): # (a slow computer draws the plan anew after a while)
-            pg.wait_for_timeout(500); c = rand(pg)
-            if max(abs(x - y) for x, y in zip(a, c)) < 3: break
+        pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); c = warte(pg, a, lambda d: d > 8); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'GDI-Th' not in t.inner_text(), [a, c, t.inner_text()])
+        t.locator('button').click(); c = warte(pg, a, lambda d: d < 3)
         ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
         pg.evaluate("GG.ansicht('vogel')"); pg.wait_for_timeout(1200); n = len(fotos(G)); pg.evaluate("GG.bibliothek.zeige('bestand')"); pg.wait_for_selector('[data-heute=luft]', timeout=15000); pg.wait_for_timeout(600); bild(pg, '1-regal')
         ck('the sharper photo of the plan is not asked for before it is wanted', len(fotos(G)) == n, fotos(G)[n:])

@@ -90,6 +90,11 @@ Fertige Gärten, Stile, Ecken, Lichterketten und das Willkommen zeigten Fotos au
 - Bilder einzelner Dinge kommen weiter von der Website, sie zeigen nur das Ding auf Gras. Die Dinge am Bach und „Bestand“ haben dort Falkos Bach und Häuser im Bild: Ihre Karten zeigen im Planer die Zeichnung (`FREMD`).
 - Geprüft wird mit `viz3/test/unit/planer_bilder.test.mjs` (jede Karte hat ihr Bild, keines ist übrig, klein genug) und `planer_worte` (kein Bild des anderen Gartens steht irgendwo in der Seite).
 
+## Der Weg zurück in den anderen Garten (`ZURUECK`)
+
+Falko startet den Planer auch aus dem Menü seines Gartens: `…/planer/?von=ratscher` (`docs/planer/von-falko.md` auf `src`, F1). Dann stehen über „Meine Gärten“ und im Menü (☰) des 3D-Gartens „Zurück zu Falkos Garten“ (`../`, im selben Fenster), auch nach dem Wechsel zwischen den Seiten.
+`ablage/zurueck.js` merkt es sich je Fenster (`sessionStorage`, `gp-von`) und nimmt den Zusatz gleich aus der Adresse, damit kein kopierter Link und kein Lesezeichen ihn weitergibt: Freunde lesen davon nirgends etwas. Test: `planer_zurueck`.
+
 ## Fallen
 
 - Ein privates Fenster lässt sich nicht sicher erkennen: In Chrome und Safari geht die Datenbank dort, sie ist nur nach dem Schließen weg. Gemeldet wird nur, wenn der Browser das Speichern verweigert.
