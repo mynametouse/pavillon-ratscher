@@ -139,7 +139,7 @@ export const ENTDINGE = (() => {
       if (f.ecke) {
         // (the drawing of a large plot says which way its corners look; in high grass each lies on a mown round)
         ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r, fest: !!f.zone });
-        if (f.zone && WIESE[D.ausbau.zonen[f.zone - 1].art]) lege('rasen-frei', kreis(f.ort, f.r + 0.35), { gras: 'kurz', rand: 'weich' }, 'ent-land'); // prettier-ignore
+        if (f.zone && WIESE[D.ausbau.nach[f.zone].art]) lege('rasen-frei', kreis(f.ort, f.r + 0.35), { gras: 'kurz', rand: 'weich' }, 'ent-land'); // prettier-ignore
         continue;
       }
       // (a field: grass between its rows)
@@ -248,7 +248,7 @@ export const ENTDINGE = (() => {
   const kreis = (m, r, n = 14) => Array.from({ length: n }, (_, i) => [r2(m[0] + r * Math.cos((i / n) * 2 * Math.PI)), r2(m[1] + r * Math.sin((i / n) * 2 * Math.PI))]); // prettier-ignore
   // the ground of a part of a large plot: what kind it is, and what is cut out of it – its beds, the ways through it, the rounds of its corners
   function grund(D) {
-    const zart = f => D.ausbau.zonen[f.zone - 1].art,
+    const zart = f => D.ausbau.nach[f.zone].art,
       B = (D.beete || []).filter(b => b.zone),
       W = D.flaechen.filter(f => f.art === 'weg' && f.linie && f.linie.length > 1).map(f => ({ K: GBFORM.kasten(f.linie), P: GBFORM.band(GBFORM.kurve(f.linie, false, 0.3), f.b || 1.4).P })), // prettier-ignore
       E = D.flaechen.filter(f => f.ecke && f.zone);

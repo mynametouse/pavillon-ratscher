@@ -104,8 +104,12 @@ export const ENTAUSBAU = (() => {
         ziele: [],
         name: a.name,
         saat: saat + id * 31 + (z.saat || 0) * 101,
+        // (somebody wants to see it laid out another way: then other good places and other corners have their turn)
+        neu: z.saat || 0,
       };
     });
+    // (by their numbers: where somebody has taken a part away one is missing)
+    const nach = B.reduce((V, z) => ((V[z.nr] = z), V), []);
     // the hedge round the plot needs its strip, but not everywhere: towards open land, water and trees the wide garden stays open (entwurf_pflanzung.js asks D.offenerRand)
     const saumB = A.saum || 1.4;
     for (const z of B) {
@@ -171,8 +175,9 @@ export const ENTAUSBAU = (() => {
         return g;
       },
       // the best round place: r [smallest, largest], rand: metres of green round it
+      laune = (z, m) => (z.neu ? 0.45 + 0.55 * zufall(Math.floor(m[0] / 7) + 13 * Math.floor(m[1] / 7), z.saat) : 1),
       rund = (z, r, wert, rand = 1.6, amBach) => {
-        const q = ENTFORM.kreis(L, z.tief, { r: [r[0] + rand, r[1] + rand], wert: c => amUfer(c, c.r - rand, amBach) * wert({ m: c.m, k: c.k, r: c.r - rand, w: 2 * (c.r - rand), d: 2 * (c.r - rand) }), ...(H && { mal: c => eben(hubR(c.m, c.r - rand)) }) }); // prettier-ignore
+        const q = ENTFORM.kreis(L, z.tief, { r: [r[0] + rand, r[1] + rand], wert: c => laune(z, c.m) * amUfer(c, c.r - rand, amBach) * wert({ m: c.m, k: c.k, r: c.r - rand, w: 2 * (c.r - rand), d: 2 * (c.r - rand) }), ...(H && { mal: c => eben(hubR(c.m, c.r - rand)) }) }); // prettier-ignore
         if (!q) return null;
         q.r = Math.floor((q.r - rand) * 10) / 10;
         return q;
@@ -183,7 +188,7 @@ export const ENTAUSBAU = (() => {
         const E = maske(k => z.tief[k] >= rand && !(dB && dB[k] < UFER) && L.dG[k] >= (spec.grenze || 1.2) && !(spec.hell && L.krone[k])),
           g = ENTFORM.kacheln(L, E, gw, spec.mod || 1),
           ecken = q => (P => [...P, ...P.map((p, i) => [(p[0] + P[(i + 1) % 4][0]) / 2, (p[1] + P[(i + 1) % 4][1]) / 2])])(g.ecken(q.i0, q.i1, q.j0, q.j1)); // prettier-ignore
-        const q = ENTFORM.rechteck(g, H && !spec.schraeg ? { ...spec, mal: c => eben(hub(ecken(c))) } : spec);
+        const q = ENTFORM.rechteck(g, (H && !spec.schraeg) || z.neu ? { ...spec, mal: c => laune(z, c.m) * (H && !spec.schraeg ? eben(hub(ecken(c))) : 1) } : spec); // prettier-ignore
         if (q) q.hub = H ? hub(ecken(q)) : 0;
         return q && !spec.schraeg && q.hub > STEIL ? null : q;
       },
@@ -202,15 +207,16 @@ export const ENTAUSBAU = (() => {
         const E = ENTECKEN.finde(id),
           M = E ? E.r : q.r;
         if (!M) return null;
-        const c = rund(
-          z,
-          [M[0] * 0.98, M[1]],
-          q.wert || (p => 0.5 + 0.2 * (p.r / M[1])),
-          q.rand ?? 1.5,
-          /^bach/.test(id)
-        );
+        // (somebody changes this garden: it stands where it stood, or as near as it can to where he has put it)
+        const o = z.orte && z.orte[id],
+          k0 = o ? R.zelle(...o.m) : -1,
+          c = !o
+            ? rund(z, [M[0] * 0.98, M[1]], q.wert || (p => 0.5 + 0.2 * (p.r / M[1])), q.rand ?? 1.5, /^bach/.test(id))
+            : k0 >= 0 && z.tief[k0] >= o.r - 0.15
+              ? { m: o.m, k: k0, r: o.r }
+              : rund(z, [M[0] * 0.98, Math.max(o.r, M[0])], p => Math.exp(-weit(p.m, o.m) / 2), 0.4, true);
         if (!c) return null;
-        const g = c.r > M[1] * 0.97 && (!H || hubR(c.m, M[1]) < 0.8) ? 1 : 0,
+        const g = o ? (c.r > M[1] * 0.97 ? 1 : 0) : c.r > M[1] * 0.97 && (!H || hubR(c.m, M[1]) < 0.8) ? 1 : 0,
           r = g ? M[1] : M[0];
         if (H && hubR(c.m, r) > STEIL) return null;
         const f = nimmIn(z, { id: `${z.id}-ecke-${id}`, ecke: id, art: E && E.insel ? 'beet' : 'platz', name: (E && E.name) || q.name, m: c.m, r, w: 2 * r, d: 2 * r, g, ort: R.welt(...c.m).map(r2), grund: E ? T(E.kurz) : '' }, R.maske(inWelt(ENTFORM.rund(c.m, r))), inWelt(ENTFORM.rund(c.m, r, 16))); // prettier-ignore
@@ -239,7 +245,7 @@ export const ENTAUSBAU = (() => {
       };
 
     // the corners of the theme (A.thema, their ids): each goes into the first part it belongs to that has none of them yet, or into the largest of those
-    for (const id of A.thema || []) {
+    for (const id of B.some(z => z.hat) ? [] : A.thema || []) {
       const Z = (ENTBEREICH.ECKEN[id] || []).flatMap(a => B.filter(z => z.art === a)),
         r = ENTECKEN.finde(id).r[0],
         gross = Z.filter(z => z.m2 > 90 + 1.4 * (2 * r + 3) ** 2),
@@ -247,11 +253,16 @@ export const ENTAUSBAU = (() => {
       if (z) (z.thema ||= []).push(id);
     }
     // what stands in a part, the theme's own first: so many of them, none twice in the garden
-    const schon = new Set(flaechen.filter(f => f.ecke).map(f => f.ecke)),
+    const schon = new Set([...flaechen.filter(f => f.ecke).map(f => f.ecke), ...B.flatMap(z => [...(z.hat || []), ...(z.dazu || [])])]), // prettier-ignore
       wahl = (z, n, ...standard) => {
-        const A0 = [...(z.thema || []), ...standard].filter((id, i, L0) => id && !schon.has(id) && L0.indexOf(id) === i).slice(0, n); // prettier-ignore
+        // (what it had it has again)
+        if (z.hat) return z.hat.slice();
+        const M = z.neu ? Object.keys(ENTBEREICH.ECKEN).filter(id => ENTBEREICH.ECKEN[id].includes(z.art)) : [],
+          dreh = M.map((_, i) => M[(i + z.neu) % M.length]),
+          A0 = [...(z.thema || []), ...dreh, ...standard].filter((id, i, L0) => id && !schon.has(id) && L0.indexOf(id) === i).slice(0, n); // prettier-ignore
         for (const id of A0) schon.add(id);
-        return A0;
+        z.hat = A0;
+        return A0.slice();
       };
 
     // so many places in a part: one for every so many square metres (nobody walks through a meadow for the meadow alone), and each as far from the others as the part allows
@@ -740,9 +751,22 @@ export const ENTAUSBAU = (() => {
     function z0frei(k) {
       return L.frei[k] && !L.krone[k] && L.dG[k] > 3 && L.dH[k] > 6;
     }
+    // (a place of the house garden that somebody has carried out here: a way leads to it, too)
+    for (const f of flaechen) {
+      const z = !f.zone && f.P && f.m && B.find(b => b.nr === nr[Math.max(0, R.zelle(f.m[0], f.m[1]))]);
+      if (z && Object.values(raum).includes(f)) z.ziele.push(f.m);
+    }
     for (const z of B) {
       yield;
+      // (what somebody has put somewhere comes first, and what was there gives way; what he has only asked for looks for a place among the rest)
+      for (const id of (z.dazu || []).filter(i => z.orte && z.orte[i])) dazu(z, id);
       (VOR[z.art] || (() => {}))(z);
+      for (const id of (z.dazu || []).filter(i => !z.raeume.some(f => f.ecke === i))) dazu(z, id);
+      function dazu(z, id) {
+        const f = ecke(z, id, { rand: 1.2, wert: p => auseinander(z, p.m, 20) });
+        if (f) z.ziele.push(f.m);
+        else A.aenderung.push({ id: `${z.id}-ecke-${id}`, name: ENTECKEN.finde(id).name, weit: null, klein: 0, grund: T('In diesem Bereich ist kein Platz mehr dafür.') }); // prettier-ignore
+      }
       if (
         gipfel &&
         nr[gipfel.k] === z.nr &&
@@ -788,12 +812,12 @@ export const ENTAUSBAU = (() => {
         // (two parts meet here: the best place for a way)
         rand = R.weite(maske(k => L.innen[k] && [1, R.nu].some(d => k + d < R.n && nr[k] !== nr[k + d] && L.innen[k + d] && (nr[k] || nr[k + d])))), // prettier-ignore
         MAL = { wiese: 1.1, obst: 1.15, wald: 1, fest: 1.35, spiel: 1.5, stauden: 1.3, wild: 1.7, teich: 1.5, feld: 2.4, nutz: 3, tiere: 4, weide: 3.4, ruhe: 3.4, gast: 2.2, werk: 2.2 }, // prettier-ignore
-        von = B.map(z => MAL[z.art] || 1.3);
+        von = B.reduce((V, z) => ((V[z.nr] = MAL[z.art] || 1.3), V), []);
       for (let k = 0; k < R.n; k++) {
         if (!nr[k] || Kf[k] >= 1e6) continue;
         const f = art[k] ? flaechen[art[k] - 1] : null;
         if (f && !['weg', 'bestand', 'terrasse'].includes(f.art)) Kf[k] = 9;
-        else if (!f) Kf[k] = (rand[k] < 1.1 ? 0.62 : von[nr[k] - 1]) * (L.dG[k] < 2.4 ? 3 : L.dG[k] < 4 ? 1.5 : 1);
+        else if (!f) Kf[k] = (rand[k] < 1.1 ? 0.62 : von[nr[k]]) * (L.dG[k] < 2.4 ? 3 : L.dG[k] < 4 ? 1.5 : 1);
         // (not right along the wall of a house or a hall: there it has no room to bend, and nothing grows)
         if (!f && L.dH[k] < 1.6) Kf[k] *= L.dH[k] < 1 ? 6 : 1.7;
         // (a way along a steep slope has to be cut into it)
@@ -919,7 +943,7 @@ export const ENTAUSBAU = (() => {
           const k = R.zelle(p[0], p[1]);
           if (k < 0) return 'gras';
           if (!nr[k]) return art[k] && flaechen[art[k] - 1].art === 'rasen' ? '' : 'gras';
-          const a = B[nr[k] - 1].art;
+          const a = nach[nr[k]].art;
           return a === 'wald' ? 'mulch' : RASEN.has(a) && !zuSteil[k] ? '' : 'gras';
         }),
         T0 = [];
@@ -1535,7 +1559,7 @@ export const ENTAUSBAU = (() => {
       }
       z.wort = best ? best.m : z.mitte;
     }
-    return { zonen: B, sachen, beete, hecken, zaeune, baeume, straeucher, feuer, weitblick, saat };
+    return { zonen: B, nach, sachen, beete, hecken, zaeune, baeume, straeucher, feuer, weitblick, saat };
   }
   return { schritte, GRENZE };
 })();

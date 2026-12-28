@@ -381,6 +381,10 @@ export const ENTBEREICH = (() => {
     (a.grund || 0) * f.grund +
     (a.hoch || 0) * (f.hoch - 0.5);
 
+  // how well the land suits each kind, on the coarse cells: [{ m, a: square metres, x: { kind: about 0 … 1 } }]     Q: { land, m2, dT, tm, sicht, tief } (what somebody could put there: entwurf_wandel.js)
+  const eignung = (L, Q, arten = ARTEN.map(a => a.id)) =>
+    felder(L, Q).C.map(c => ({ m: c.m, a: c.a, st: c.st, x: Object.fromEntries(arten.map(id => [id, clamp(finde(id).lage(c), -0.6, 1.4) + hang(finde(id), c)])) })); // prettier-ignore
+
   // ---------------- sharing out ----------------
   // every part has a place it leans to and a size it is to have; every cell goes to the part that is nearest, near being shifted until the sizes fit
   function* schritte(L, Q) {
@@ -883,5 +887,5 @@ export const ENTBEREICH = (() => {
     }
   }
   const teile = (L, Q) => ENTFORM.ende(schritte(L, Q));
-  return { ARTEN, THEMA, ECKEN, finde, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte };
+  return { ARTEN, THEMA, ECKEN, finde, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte, eignung }; // prettier-ignore
 })();

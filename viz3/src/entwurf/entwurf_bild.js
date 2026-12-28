@@ -159,7 +159,7 @@ export const ENTBILD = (() => {
       // (the ground of a part: with what lies in the middle of it left out, and a little wider, so that nothing shows between two of them)
       if (f.basis) {
         const d = [f.P, ...(f.loecher || [])].map(Q => 'M' + rundweg(Q).map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z').join(''), // prettier-ignore
-          z = D.ausbau.zonen[f.zone - 1],
+          z = D.ausbau.nach[f.zone],
           g = GRUND[{ teich: 'uferwiese', wild: 'wild', weide: 'weide' }[z.art] || f.art] || GRUND.rasen;
         s += `<path d="${d}" fill="${BODEN[z.art] || farbe}" fill-rule="evenodd" stroke="${BODEN[z.art] || farbe}" stroke-width=".5" stroke-linejoin="round"/><path d="${d}" fill="url(#${id}${g[0]})" fill-rule="evenodd"/>`; // prettier-ignore
         continue;

@@ -102,7 +102,7 @@ export function messe(D, site, { I, arten, passt } = {}) {
     ),
     zoneVon = D.bereiche ? D.bereiche.nr : null,
     offenGewollt = k =>
-      zoneVon && zoneVon[k] && /^(obst|wald|weide|feld|wild|wiese)$/.test((D.bereiche.zonen[zoneVon[k] - 1] || {}).art);
+      zoneVon && zoneVon[k] && /^(obst|wald|weide|feld|wild|wiese)$/.test((D.ausbau.nach[zoneVon[k]] || {}).art);
   let [ortlos, weiteste] = [0, 0];
   for (let k = 0; k < R.n; k++) if (garten[k]) {
     if (amOrt[k] > (offenGewollt(k) ? 45 : 25)) ortlos += q2;
@@ -122,7 +122,7 @@ export function messe(D, site, { I, arten, passt } = {}) {
   const ueber = D.baeume
     .map(b => ({
       m: (b.r || 0) - GBFORM.abstand(site.boundary, b.x, b.y),
-      wer: `${b.name}, ${b.wozu || 'gepflanzt'}${b.zone ? ` in ${(D.bereiche.zonen[b.zone - 1] || {}).art}` : ''}`,
+      wer: `${b.name}, ${b.wozu || 'gepflanzt'}${b.zone ? ` in ${(D.ausbau.nach[b.zone] || {}).art}` : ''}`,
     }))
     .sort((a, b) => b.m - a.m)[0] || { m: 0 };
 

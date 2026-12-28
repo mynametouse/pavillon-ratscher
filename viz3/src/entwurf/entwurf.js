@@ -20,6 +20,7 @@ import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTHALT } from './entwurf_halt.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
@@ -64,8 +65,12 @@ export const ENTWURF = (() => {
       weit = L.typ.garten > 2500,
       n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8));
     if (W.neu) L = ENTLAGE.ohneWege(L);
+    // (a garden somebody has changed: entwurf_halt.js)
+    const plan = o.variante && o.variante.plan;
+    if (plan) ENTHALT.programm(W, plan);
+    if (plan && plan.mitteArt) K = { ...K, mitte: { max: 280, anteil: 0.3, ...K.mitte, art: plan.mitteArt, name: { rasen: 'Rasen', wiese: 'Blumenwiese' }[plan.mitteArt] } }; // prettier-ignore
     // the corners the template brings, as many as the garden has room for – or those somebody has chosen
-    const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
+    const eigen = plan ? ENTHALT.ecken(plan) : o.ecken || ENTECKEN.vonVorlage(K, L, W);
     W.ecken = eigen
       .map(e => {
         const E = ENTECKEN.fuer(e.id, e.m, e.g);
@@ -74,7 +79,7 @@ export const ENTWURF = (() => {
       .filter(Boolean)
       .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
     // (a garden too small for the corner the template is about has what that would bring, as small as it goes)
-    const kern = !o.ecken && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
+    const kern = !o.ecken && !plan && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
     if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
     const probiere = function* (v, i) {
