@@ -59,7 +59,7 @@ export const GGGASTIM = (() => {
     GGDINGE.bau(id, g => {
       if (!g || meine !== nr || !G) return;
       setz(g, x, y, z, az);
-      G.add(g);
+      G.add(DING.sacht(g));
       DI.push(g);
       if (nach) nach(g);
       if (S.brennt) GGDINGE.licht(g, true);
@@ -473,6 +473,7 @@ export const GGGASTIM = (() => {
     G.traverse(o => {
       if (o.isMesh) S.meshes++;
     });
+    DING.sacht(G);
     markDirty(true);
   }
   // string, candles, lanterns

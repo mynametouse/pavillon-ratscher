@@ -429,6 +429,7 @@ export const GGGASZENE = (() => {
       return o;
     });
     if (P.klo) da('haeuschen', P.klo.x, P.klo.y, P.klo.az, 0);
+    DING.sacht(G);
     if (!VK() && F.autos.some(A => !A.rad) && window.SITE.autos) window.SITE.autos().then(() => markDirty(true));
     markDirty(true);
   }

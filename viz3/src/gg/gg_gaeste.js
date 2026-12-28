@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { $, cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { warmUp } from '../render/render.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
@@ -153,6 +154,7 @@ export const GGGAESTE = (() => {
     neuesF();
     FIG.lade(S.F.G, (i, f) => {
       S.figs[i] = f;
+      warmUp(f.g, true); // (made while he is still on his way)
     });
     hook(true);
     // nothing chosen: no measures and no place finder over the party
@@ -488,6 +490,7 @@ export const GGGAESTE = (() => {
     feuer(F.feuerAn || (spaet && !F.D.feuer && F.eile === 1));
     STIM.takt(dt);
     SZENE.takt(dt, spaet);
+    DING.sieh();
     // what there is to hear, to see, to read
     for (const e of F.E.splice(0)) {
       const f = e.wer !== undefined && S.figs[e.wer]; // (his face goes with what one hears)

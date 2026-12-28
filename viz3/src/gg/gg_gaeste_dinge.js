@@ -6,10 +6,13 @@
 //   GGGADING.M() → the shared materials { matt, glanz, glut, licht }       GGGADING.weg()   everything given back
 //   GGGADING.legt(o, boden, r) → o      it leans as the ground under it does (what lies on the grass, a chair)
 //   GGGADING.unter(art, x, y, az, boden) → { z, g }     … or it stands level (table, grill, fire bowl): z its height, g: what lies under its feet, or null
+//   GGGADING.sacht(o) → o       it is seen as soon as its programs are made (beside the page; at once where they exist)      GGGADING.sieh()   … asked in every frame
 //   GGGADING.film(ctx, t, w, h)    the little silent film „Der Hase und der Mond“, t seconds into it (drawn on a canvas)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { plain } from '../core/assets.js';
+import { R } from '../core/head.js';
+import { markDirty, plain } from '../core/assets.js';
+import { warmUp } from '../render/render.js';
 export const GGGADING = (() => {
   const S = { arten: 0, da: 0 };
   let MAT = null;
@@ -549,6 +552,7 @@ export const GGGADING = (() => {
     return g;
   }
   function weg() {
+    WARTET.length = 0;
     for (const B of BAU.values()) for (const { geo } of B) geo.dispose();
     BAU.clear();
     if (MAT) for (const k in MAT) MAT[k].dispose();
@@ -772,6 +776,36 @@ export const GGGADING = (() => {
     g.add(m);
     return { z, g };
   }
-  return { S, M, A, neu, weg, film, legt, unter, t, stab, kug, kiste, zyl };
+  // ---------------------------------------------------------------- nothing jerks ----------------------------------------------------------------
+  // A material that nobody has used yet costs its program, on some computers half a second. So they are asked for together and made beside the page, and until then what
+  // needs them is not drawn – instead of holding up the frame that shows it first.
+  const WARTET = [];
+  function sacht(o) {
+    const vorher = new Set(R.info.programs);
+    warmUp(o, true);
+    const L = R.info.programs.filter(p => !vorher.has(p));
+    if (L.length) {
+      o.visible = false;
+      WARTET.push({ o, L, bis: performance.now() + 9000 });
+    }
+    return o;
+  }
+  const fertig = p => {
+    try {
+      return !p.isReady || p.isReady() !== false;
+    } catch (e) {
+      return true; // (given back in the meantime)
+    }
+  };
+  function sieh() {
+    for (let i = WARTET.length - 1; i >= 0; i--) {
+      const q = WARTET[i];
+      if (performance.now() < q.bis && !q.L.every(fertig)) continue;
+      q.o.visible = true;
+      WARTET.splice(i, 1);
+      markDirty(true);
+    }
+  }
+  return { S, M, A, neu, weg, film, legt, unter, sacht, sieh, t, stab, kug, kiste, zyl };
 })();
 window.GGGADING = GGGADING;
