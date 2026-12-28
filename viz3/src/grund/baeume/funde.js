@@ -126,6 +126,8 @@ export const FUNDE = (() => {
       ausfall = '',
       kahl = false, // the finder saw trees without leaves on the photo
       durch = false, // the uncertain ones were gone through
+      keins = false, // no house stands here, somebody has said so
+      kommt = false, // more things are on their way (the notice at the foot says so)
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
       aus = false;
 
@@ -667,18 +669,20 @@ export const FUNDE = (() => {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
-      // a plot without a house: a new one is in no map for a year or two, and gardens are designed from the house
+      // a plot without a house: a new one is in no map for a year or two, and gardens are designed from the house. Asked first, what else is uncertain waits for the answer
       const haus =
-        !n.haus && !(o.hausfrage && !o.hausfrage())
+        !n.haus && !keins && !(o.hausfrage && !o.hausfrage())
           ? [
               h('p', {}, T('Kein Haus gefunden. Neubauten stehen oft noch in keiner Karte.')),
-              werkzeug !== 'haus' && knopf('haus', T('Haus einzeichnen'), '', () => nimm('haus')),
+              werkzeug !== 'haus' &&
+                h('div', { class: 'gp-fu-r' },
+                  knopf('haus', T('Haus einzeichnen'), 'voll', () => nimm('haus')),
+                  knopf('keins', T('Hier steht keins'), '', () => ((keins = true), neu()))), // prettier-ignore
             ]
           : [];
       if (ausfall) return [...haus, h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)].filter(Boolean); // prettier-ignore
-      if (n.offen)
+      if (n.offen && !haus.length)
         return [
-          ...haus,
           h('div', { class: 'gp-fu-frage' }, h('i', { 'aria-hidden': 'true' }, '?'),
             h('b', {}, n.offen === 1 ? T('Bei einem bin ich nicht sicher.') : T('Bei {n} bin ich nicht sicher.', { n: n.offen }))), // prettier-ignore
           knopf('reihe', T('Der Reihe nach ansehen'), 'voll', () => weiterZu(true)),
@@ -689,7 +693,7 @@ export const FUNDE = (() => {
         ].filter(Boolean);
       return [
         ...haus,
-        (!haus.length || Z.dinge.length > 0) &&
+        !haus.length &&
           h('p', {}, durch ? T('Alles angesehen. Stimmt etwas nicht, klick es im Bild an.') : T('Stimmt etwas nicht? Klick es im Bild an: verschieben, ändern oder weg damit.')), // prettier-ignore
         stand(),
       ].filter(Boolean);
@@ -711,6 +715,11 @@ export const FUNDE = (() => {
             ? T('Luftbild von {jahr}: Laubbäume sind da kahl, schau genau hin.', { jahr })
             : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
       return h('p', { class: 'gp-fu-herkunft' }, satz + auch);
+    }
+    // what is still uncertain comes along; how much that is, is known when everything has come
+    function mitkommt(n) {
+      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
+      bleibt.hidden = sucht || kommt || !n.offen;
     }
     function neu() {
       if (aus) return;
@@ -735,8 +744,7 @@ export const FUNDE = (() => {
       leiste.classList.toggle('gewaehlt', !!wahl);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;
-      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
-      bleibt.hidden = sucht || !n.offen;
+      mitkommt(n);
       ebene.neu();
     }
 
@@ -1162,9 +1170,11 @@ export const FUNDE = (() => {
         neu();
       },
       notiz(satz, laeuft) {
+        kommt = !!satz && !!laeuft;
         notizEl.hidden = !satz;
-        notizEl.classList.toggle('laeuft', !!laeuft);
+        notizEl.classList.toggle('laeuft', kommt);
         notizEl.textContent = satz || '';
+        mitkommt(Z.zaehle());
       },
       neu,
       waehle, // (for tests, and for whoever wants to point at something)
