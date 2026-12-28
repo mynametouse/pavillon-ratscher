@@ -57,12 +57,18 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 - **Rasen der Nachbarn.** `grund/welt/boden_bild.js` malt in das Bild des Bodens: Jede Fläche `rasen`, `wiese`, `weide` der Umgebung bekommt einen eigenen Ton, gemähter Rasen dazu Mähbahnen längs der längsten Seite, mal deutlich, mal kaum. Unter Bäumen, an Hauswänden und Hecken liegt ein dunkler Saum, zu jeder Stunde. Mit `GEOGU.uGemalt = 1` gilt das auch dicht vor den Füßen (vorher verschwand Gemaltes beim Näherkommen).
 - **Beispielgärten.** `tools/planer/beispiele.mjs` gibt jedem Nachbarn Rasen, einen oder zwei Obstbäume und ein paar Sträucher; das Haus im Süden des L-förmigen Gartens steht an einem Feldweg statt mitten in der Wiese.
+- **Häuser der Nachbarn.** Was die Ämter „Gewerbe“ nennen und mehr als 11 m bis zur Traufe hat, ist kein Blechschuppen, sondern ein Bürohaus: Putz und Fensterreihen (`bau_look.js`). Der dunkle Fuß einer Hecke ist an den Enden so rund wie ihr Laub; bei einer drei Meter breiten standen sonst schwarze Ecken daneben (`bau_linie_teile.js`).
 - **Bilder zum Beurteilen immer mit `&kaskade=an`.** Ohne Grafikkarte lässt die Seite die fernen Schatten weg, und alles hinter 16 m sieht flacher aus als am echten Laptop.
 
 ## Zu Fuß in einem fertig gelegten Garten
 
-- **Wo man steht.** „Zu Fuß“ führte an den Platz, an dem vor dem Legen Rasen war: oft mitten in einen neuen Strauch. Jetzt fragt `gg/gg_ansicht.js` `GGAR.guterPlatz`: nie in Laub, Beet, Hecke oder Wasser, lieber auf Weg oder Platz, mit Sicht nach vorn und Raum für die Kamera hinter der Figur, so nah wie möglich am alten Platz und mit ähnlicher Blickrichtung. Wer selbst irgendwohin gegangen ist, bleibt genau dort; „Hier stehen“ rückt nur aus dem Laub heraus.
+- **Wo man steht.** „Zu Fuß“ führte an den Platz, an dem vor dem Legen Rasen war: oft mitten in einen neuen Strauch. Jetzt fragt `gg/gg_ansicht.js` `GGAR.guterPlatz`: nie in Laub, Beet, Hecke oder Wasser, lieber auf Weg oder Platz, mit Sicht nach vorn und Raum für die Kamera hinter der Figur, so nah wie möglich am alten Platz und mit ähnlicher Blickrichtung. Der Platz liegt im Garten, nicht hinter seiner Hecke, und Hecken, Mauern und Bretterzäune über Augenhöhe zählen als Wand (`waende`: was den Gang aufhält, geplant oder von heute). Wer selbst irgendwohin gegangen ist, bleibt genau dort; „Hier stehen“ rückt nur aus dem Laub heraus.
+- **Vogelblick nach dem Gehen.** Er sah den Platz immer von hinter dem Rücken an, neben dem Nachbarhaus also dessen Dach. Sind weniger als zwei Drittel der Sichtlinien frei, sucht `GGAR.freieSeite` eine Seite daneben oder schaut steiler; im engen Hof bis 64 Grad. Die Häuser der Nachbarn kennt `hindernisse` jetzt aus `SITE.haeuser`. Das hilft auch der Kamera, die ein Ding zeigt, und dem Flug nach unten.
 - **Die Figur ist nie verdeckt.** Drei Schritte hinter der Figur stand die Kamera im dichten Garten oft im Strauch. `gg/gg_figur.js` lässt Laub und Äste zwischen Kamera und Figur zur Seite treten (`BAUMLICHT.BLICK`, `AST`), an den Rändern rahmen sie weiter das Bild. Beides ist an mit `<html data-figur="frei">`.
+
+## Stauden aus der Nähe, auch auf schwachen Laptops
+
+Auf der Stufe „schnell“ bestanden Stauden und Gräser nur aus drei Karten mit ihrem Bild. Einen Schritt davor war das ein Brei: Ähren standen wie Würste in der Luft, ihr Halm war dünner als ein Bildpunkt. Mit `<html data-stauden="nah">` bekommt auch „schnell“ bis 3 oder 4 Meter die echten Pflanzen (das grobe Modell, höchstens 30.000 Dreiecke statt 60.000; Netz und Programm sind ohnehin da). Auf den Karten ist ein Halm mindestens gut einen Bildpunkt breit (`halm` in `gb_staude_karte.js`), sonst schweben etwa beim Chinaschilf die Blüten. Nah und fern messen jetzt beide bis zum Fuß der Pflanze: vorher fiel eine hohe Ähre dicht vor den Augen durch beide hindurch, sobald das nahe Netz voll war.
 
 ## Grenze im Vogelblick
 
@@ -112,9 +118,11 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |
 | `garden/env.js` | `GEOGU.uGemalt`: Wie weit das gemalte Bild des Bodens auch von nah auf dem Gras liegt | 0, also wie bisher; zum Einschalten 1 setzen (hier `luftboden.js`) |
 | `grund/bau/bau_strasse_glsl.js`, `bau_boden.js`, `bau_boden_stoff.js` | die Haut der Straße; die Farbe einer Ecke auf der Straße heißt dort Ort statt Ton | läuft dort noch nicht |
+| `grund/bau/bau_look.js`, `bau_linie_teile.js`, `grund/welt/boden_bild.js` | hohe Gewerbebauten sind Bürohäuser; runder Heckenfuß; Rasen der Nachbarn und dunkler Fuß im gemalten Boden | läuft dort noch nicht |
 | `gg/gg_finger.js` | neu, siehe „Handy“ | aus, bis `<html>` dort `data-finger="an"` bekommt; dazu `data-look="ruhig"` für die Fenster |
 | `gg/gg_griff.js`, `gg_szenen.js`, `gg_ansicht.js`, `gg_bestand.js`, `gg_rahmen.js`, `gg_bibliothek.js`, `gg_nur.js`, `gg_geniessen.js`, `gg_zeichnen.js` | fragen `GGFINGER`; `ring(…, min)` in `gg_griff_rein.js` | gleich, solange `GGFINGER.an()` falsch ist |
 | `gbau/gb_modus.js` | „3.700 € gekauft“ mit Tausenderpunkt wie auf den Karten | auch dort; nichts einzuschalten |
 | `entwurf/entwurf_fenster.js`, `entwurf_guete.js` | ein geöffneter Garten beginnt auch am Handy oben; „Ohne Weg“ nennt jeden Ort einmal | auch dort; nichts einzuschalten |
-| `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`) | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt |
+| `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
+| `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |
 | `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |

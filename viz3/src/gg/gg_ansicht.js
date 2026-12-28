@@ -19,7 +19,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { COL, PHN } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
-import { cellItems, CG, floorAt, P, phOk, toLocal } from '../game/walkable.js';
+import { cellItems, CG, floorAt, P, phOk, toLocal, toWorld } from '../game/walkable.js';
 import { CAM3, go } from '../game/player.js';
 import { applyCam, GGCAM, ORBMAX, topAz, TOPMAX } from '../game/camera.js';
 import { cv } from '../game/input.js';
@@ -229,6 +229,13 @@ export const GGANSICHT = (() => {
           h = b.key === 'pavillon' && (window.PHASE | 0) < PHN.egFrame ? 2.4 : b.h;
         H.koerper.push({ poly: b.foot, z0: g - 1, z1: g + h, haus: true });
       }
+      // (planer: the neighbours' houses, where the page knows them – window.SITE.haeuser)
+      for (const n of (window.SITE && window.SITE.haeuser) || [])
+        if (n.nachbar) {
+          const c = mitte(n.foot),
+            g = boden(c[0], c[1]);
+          H.koerper.push({ poly: n.foot, z0: g - 1, z1: g + n.h });
+        }
       if (!S.vor)
         for (const it of GBAU.state.items) {
           if (ohne && ohne.art === 'bau' && ohne.id === it.id) continue;
@@ -262,6 +269,25 @@ export const GGANSICHT = (() => {
       if (!e.vis || e.age === null) continue;
       const k = GPLAN.M.crown(e.p, GPLAN.M.sizeAt(e.p, e.age, e.seed));
       L.push({ x: e.x, y: e.y, z: boden(e.x, e.y) + k.zc, rh: k.r, rv: k.a });
+    }
+    return L;
+  }
+  // hedges, walls, boarded fences round (x, y), planned ones and those of today: what stops the walker and reaches to his eyes
+  function waende(x, y, weit) {
+    const L = [];
+    for (const c of COL) {
+      if (!phOk(c)) continue;
+      const E = [
+          [c[0], c[2]],
+          [c[1], c[2]],
+          [c[1], c[3]],
+          [c[0], c[3]],
+        ].map(p => toWorld(c, p[0], p[1])),
+        mx = (E[0][0] + E[2][0]) / 2,
+        my = (E[0][1] + E[2][1]) / 2;
+      if (Math.hypot(mx - x, my - y) > weit + Math.hypot(E[0][0] - mx, E[0][1] - my)) continue;
+      const g = boden(mx, my);
+      if (c[5] > g + 1.3 && c[4] < g + 1.3) L.push({ poly: E, z0: c[4], z1: c[5] });
     }
     return L;
   }
@@ -468,19 +494,24 @@ export const GGANSICHT = (() => {
     return {
       c,
       wahl: (D, r) => GGAR.besteRichtung(D, r, hindernisse(sel)),
+      seite: Z => GGAR.freieSeite(Z, hindernisse(null, true)),
       platz: (x, y, zu) => GGAR.freierPlatz(x, y, frei, { zu }),
       // (selbst: he walked there himself – only out of the leaves)
       gut: (x, y, yaw, selbst) => {
         if (selbst && frei(x, y)) return { x, y, yaw, neu: false };
         const H = hindernisse(null, true),
           B = flaechen(),
+          R = GPLAN.site().boundary,
           in_ = Us => (a, b) => Us.some(U => GGAR.inPoly(a, b, U)),
-          beet = in_(B.beet);
+          beet = in_(B.beet),
+          // in the garden, not behind its hedge (where he walked himself: anywhere)
+          drin = (a, b) => selbst || !R || (GGAR.inPoly(a, b, R) && GGAR.polyAbstand(a, b, R) > 0.8);
         for (const k of L.laub) if (k.z + k.rv > boden(k.x, k.y) + 1.2) H.kronen.push(k);
         // (only what stands near enough to be seen from there)
         H.kronen = H.kronen.filter(k => Math.hypot(k.x - x, k.y - y) < 26 + k.rh);
+        H.koerper.push(...waende(x, y, 22));
         return GGAR.guterPlatz(x, y, yaw, {
-          frei: (a, b) => !beet(a, b) && frei(a, b),
+          frei: (a, b) => drin(a, b) && !beet(a, b) && frei(a, b),
           boden,
           H,
           weg: in_(B.weg),
@@ -543,7 +574,7 @@ export const GGANSICHT = (() => {
         v === 'plan'
           ? GGAR.zielPlan(K.c)
           : v === 'vogel'
-            ? GGAR.zielVogel(K.c, K.wahl)
+            ? GGAR.zielVogel(K.c, K.wahl, FREI && K.seite)
             : GGAR.zielFuss(K.c, K.platz, FREI && K.gut);
     // v25-erleben: the plan's noon light and the light of the hour dissolve into each other (gg/gg_hinein.js)
     if (S.on && !o.sofort && window.GGHINEIN) window.GGHINEIN.vor(von, mode);

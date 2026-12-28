@@ -237,7 +237,7 @@ export const GGAR = (() => {
   }
   // the Vogelblick: a chosen thing from the side with the freest view (wahl(ding, r) → { az, el }), from the walk over the walker and
   // looking the walker's way, from the plan around its centre; at first and from a plan of the whole garden: the whole garden
-  function zielVogel(c, wahl) {
+  function zielVogel(c, wahl, seite) {
     const P = c.P,
       g = c.garten,
       F = c.fokus,
@@ -279,15 +279,18 @@ export const GGAR = (() => {
         az: norm(eig.az ?? azG),
         el: eig.el ?? 26,
       };
-    if (c.von === 'walk') return { mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 };
+    // (planer, seite: where a house or a crown stands in the way, from another side – freieSeite)
+    const frei = Z => (seite ? Object.assign(Z, seite(Z)) : Z);
+    if (c.von === 'walk')
+      return frei({ mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 });
     if (c.von === 'top' && P.th < 0.8 * planGanz(g, c.W, c.H, c.rand).th)
-      return {
+      return frei({
         mode: 'orbit',
         tgt: [P.tx, P.ty, z(P.tx, P.ty) + 1],
         r: clamp(P.th * 0.6, 8, Math.min(rmax, 70)),
         az: norm(eig.az ?? azG),
         el: eig.el ?? 32,
-      };
+      });
     return ganz();
   }
   // On foot: at an explicit place („hier stehen“) looking the way the camera looked; before the door of a chosen building; six to
@@ -463,6 +466,36 @@ export const GGAR = (() => {
       });
     });
     return { az: best.e.az, el: best.e.el, frei: best.e.frei, liste };
+  }
+  // (planer, 28.12.2026) The Vogelblick Z { tgt: [x, y, z], r, az, el } of a place, from where one sees that place: whoever had walked beside the neighbour's
+  // house saw its roof and nothing else. Counted are the lines to the ground round the middle that pass no crown and no house of H (as above). The side asked for
+  // stays when two thirds of them are free; else the best of the sides beside it, each also from higher up (a courtyard). → { az, el }
+  function freieSeite(Z, H, o = {}) {
+    const [x, y, z] = Z.tgt,
+      k = o.kreis ?? clamp(Z.r * 0.3, 3, 9),
+      pts = [[x, y, z]];
+    for (let i = 0; i < 8; i++)
+      pts.push([x + Math.sin((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), y + Math.cos((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), z - 0.8]); // prettier-ignore
+    const frei = (az, el) => {
+      const c = [
+        x + Math.sin(az * RAD) * Math.cos(el * RAD) * Z.r,
+        y + Math.cos(az * RAD) * Math.cos(el * RAD) * Z.r,
+        z + Math.sin(el * RAD) * Z.r,
+      ];
+      let n = 0;
+      for (const p of pts)
+        if (!H.koerper.some(b => durchKoerper(c, p, b)) && !H.kronen.some(q => durchKrone(c, p, q))) n++;
+      return n / pts.length;
+    };
+    if (frei(Z.az, Z.el) >= (o.genug ?? 0.66)) return { az: Z.az, el: Z.el };
+    let best = null;
+    for (const el of [Z.el, Z.el + 9, Z.el + 20, Z.el + 34])
+      for (const d of [0, 25, -25, 50, -50, 75, -75, 105, -105, 140, -140, 180]) {
+        // (a quarter turn is worth two of the nine lines, twenty degrees higher one)
+        const wert = frei(Z.az + d, el) - Math.abs(d) / 400 - (el - Z.el) / 180;
+        if (!best || wert > best.wert + 1e-9) best = { az: norm(Z.az + d), el, wert };
+      }
+    return { az: best.az, el: best.el };
   }
 
   // ---------------- the standing spot ----------------
@@ -697,6 +730,7 @@ export const GGAR = (() => {
     durchKrone,
     durchKoerper,
     besteRichtung,
+    freieSeite,
     freierPlatz,
     polyAbstand,
     stehFrei,

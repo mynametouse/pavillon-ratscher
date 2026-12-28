@@ -403,6 +403,37 @@ test('a good place to stand: not in leaves, something to see, looking about wher
   assert.equal(G.guterPlatz(0, 0, 0, { ...o([]), frei: () => false }).neu, false);
 });
 
+test('a wall as high as the eyes is one to look past, planned hedges too', () => {
+  // (planer) the border hedge 1.8 m high two steps north of him: he does not stay before it
+  const hecke = { poly: [[-20, 1.6], [20, 1.6], [20, 2.4], [-20, 2.4]], z0: 0, z1: 1.8 },
+    o = { boden: () => 0, H: { kronen: [], koerper: [hecke] }, frei: (x, y) => y < 1.1 },
+    a = G.guterPlatz(0, 0, 0, o);
+  assert.ok(a.neu && Math.abs(G.wrap(a.yaw)) > 60, JSON.stringify(a));
+  // a low one he looks over
+  assert.equal(G.guterPlatz(0, 0, 0, { ...o, H: { kronen: [], koerper: [{ ...hecke, z1: 1 }] } }).neu, false);
+});
+
+test('the Vogelblick of a place: past the neighbour’s house, else as asked', () => {
+  const Z = { mode: 'orbit', tgt: [0, 0, 1.2], r: 20, az: 180, el: 30 },
+    leer = { kronen: [], koerper: [] },
+    haus = { poly: [[-12, -16], [12, -16], [12, -6], [-12, -6]], z0: -1, z1: 11 };
+  assert.deepEqual(G.freieSeite(Z, leer), { az: 180, el: 30 });
+  assert.deepEqual(G.freieSeite(Z, { kronen: [], koerper: [{ ...haus, z1: 2.5 }] }), { az: 180, el: 30 }, 'over a low one');
+  const a = G.freieSeite(Z, { kronen: [], koerper: [haus] }),
+    c = [Math.sin((a.az * Math.PI) / 180) * Math.cos((a.el * Math.PI) / 180) * 20, Math.cos((a.az * Math.PI) / 180) * Math.cos((a.el * Math.PI) / 180) * 20, 1.2 + Math.sin((a.el * Math.PI) / 180) * 20]; // prettier-ignore
+  assert.ok(Math.abs(G.wrap(a.az - 180)) >= 25 && Math.abs(G.wrap(a.az - 180)) <= 140, JSON.stringify(a));
+  assert.equal(G.durchKoerper(c, Z.tgt, haus), false, 'the place itself is seen');
+  // closed in by houses: from as high as it goes
+  const ring = [0, 90, 180, 270].map(w => ({ ...haus, poly: haus.poly.map(([x, y]) => (w === 0 ? [x, -y] : w === 90 ? [-y, x] : w === 180 ? [x, y] : [y, x])) }));
+  assert.equal(G.freieSeite(Z, { kronen: [], koerper: ring }).el, 64);
+  // zielVogel asks for it from a walk and from a corner of the plan, not for the whole garden
+  const g = G.rahmen([[-20, -20], [20, -20], [20, 20], [-20, 20]]),
+    ctx = von => ({ von, P: { x: 0, y: 0, feet: 0, yaw: 0, tx: 3, ty: 4, th: 12 }, garten: g, W: 1280, H: 631, rand: { l: 0, r: 0, t: 0, b: 0 }, boden: () => 0 }),
+    seite = () => ({ az: 77, el: 44 });
+  assert.deepEqual(['walk', 'top', 'orbit'].map(v => G.zielVogel(ctx(v), null, seite).az === 77), [true, true, false]);
+  assert.equal(G.zielVogel(ctx('walk'), null).az, 180);
+});
+
 test('on foot after a garden was laid down: the place is asked for, the way back stays exact', () => {
   const c0 = { P: { x: 6, y: 12, yaw: 140, pitch: -3, tx: 0, ty: 0, th: 40, tgt: [2, -3, 0], r: 25, az: 100 }, garten: { achse: 0 }, fokus: null, unberuehrt: true, von: 'orbit' },
     platz = (x, y) => ({ x, y }),
