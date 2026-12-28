@@ -4,14 +4,16 @@
 // walls open where a way goes through, so does it. A handrail beside steps lies 88 cm over their front edges and begins a foot before the first (DIN 18040).
 //   FORMENGELAENDER.ARTEN                     kind → { name, text }
 //   FORMENGELAENDER.ab(state)                 a drop of more than this needs one (m), in the garden's own state if none is named
+//   FORMENGELAENDER.wehren(things)            what of a draft keeps one from an edge as well as a railing would: its hedges, fences and walls → [[[x, y] …] …] on the plot
 //   FORMENGELAENDER.strecken(mauern, dick)    → [[{ x, y, z } …] …] where a railing stands: its posts, z the ground at their foot       mauern: formen_typen.js miss
 //   FORMENGELAENDER.wand(K, o, mauern, dick, B)   builds it, into the kit K of gb_bau.js → the same runs
 //   FORMENGELAENDER.hand(K, o, steps, b, frei, B)   the handrail beside steps (FORMENSTUFEN.stufen) of a way b wide, on o.seite of whoever goes down; not where one of the runs
 //                                             frei stands beside them already
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { FORMENMAUER } from './formen_mauer.js';
 export const FORMENGELAENDER = (() => {
-  const { max, min, ceil, hypot, atan2, round, PI } = Math,
+  const { abs, max, min, ceil, hypot, atan2, round, PI } = Math,
     HOCH = 0.95, // its upper edge over the ground
     HAND = 0.88, // … over the front edge of a step
     FELD = 1.4, // posts no further apart
@@ -28,7 +30,29 @@ export const FORMENGELAENDER = (() => {
   // ---------------- where it stands ----------------
   // more than a metre as the Musterbauordnung has it, in Bavaria more than half of one (Art. 36 BayBO)
   const ab = (land = ((globalThis.GRUNDSTUECK || {}).ort || {}).bundesland) => (land === 'BY' ? 0.5 : 1);
-  function strecken(mauern, dick, innen = INNEN, tief = ab()) {
+  const GERADE =
+      /^(hecke|wildhecke|zaun|sichtschutz|stabmatte|jaegerzaun|lattenzaun|koppelzaun|weidenzaun|trockenmauer)$/,
+    LINIE = /^(hecke|zaun|mauer)-frei$/;
+  function wehren(dinge) {
+    const aus = [];
+    for (const it of dinge) {
+      const o = (it && it.o) || {},
+        f = it && LINIE.test(it.typ) && GBFORM.ok(o.f, 'linie');
+      if (!it || !(f || GERADE.test(it.typ)) || !((o.h ?? 1.2) >= 0.85)) continue;
+      const w = (o.w ?? 6) / 2;
+      aus.push(GBFORM.welt(it, f ? GBFORM.kurve(f.p, false, 0.5) : [[-w, 0], [w, 0]]).map(q => [q[0], q[1]])); // prettier-ignore
+    }
+    return aus;
+  }
+  // is there something of that (wehr: [[x0, y0, x1, y1] …]) up here between one and the edge at q, no further off than a step? (rein: +1 the upper ground lies against the normal)
+  const gewehrt = (q, wehr, rein) =>
+    wehr.some(([x0, y0, x1, y1]) => {
+      const [dx, dy] = [x1 - x0, y1 - y0],
+        t = max(0, min(1, ((q.x - x0) * dx + (q.y - y0) * dy) / (dx * dx + dy * dy || 1))),
+        [u, v] = [x0 + dx * t - q.x, y0 + dy * t - q.y];
+      return hypot(u, v) < 0.9 && (u * q.nx + v * q.ny) * rein < 0.3 && abs(u * q.ny - v * q.nx) < 0.35;
+    });
+  function strecken(mauern, dick, innen = INNEN, tief = ab(), wehr = []) {
     const aus = [];
     for (const M of mauern || [])
       for (const X of FORMENMAUER.bahn(M, M.seite === 'tal' ? -innen : dick + INNEN)) {
@@ -37,7 +61,7 @@ export const FORMENGELAENDER = (() => {
         for (let i = 0; i <= n; i++) {
           const s = (X.G * i) / n,
             q = X.at(s);
-          if (q.kopf - q.fuss <= tief) continue;
+          if (q.kopf - q.fuss <= tief || (wehr.length && gewehrt(q, wehr, M.seite === 'tal' ? 1 : -1))) continue;
           const v = T[T.length - 1];
           if (v && s - v[1] < 1.2) v[1] = s;
           else T.push([s, s]);
@@ -95,7 +119,7 @@ export const FORMENGELAENDER = (() => {
 
   function wand(K, o, mauern, dick, B = {}, innen = INNEN) {
     const a = art(o),
-      S = a === 'aus' ? [] : strecken(mauern, dick, innen);
+      S = a === 'aus' ? [] : strecken(mauern, dick, innen, undefined, (o.erd && o.erd.wehr) || []);
     if (!S.length) return [];
     const holz = a === 'holz',
       [N, NS] = [GBLINIE.netz(), GBLINIE.netz()],
@@ -188,5 +212,5 @@ export const FORMENGELAENDER = (() => {
       t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
   }
-  return { ARTEN, ab, HOCH, HAND, strecken, wand, hand };
+  return { ARTEN, ab, wehren, HOCH, HAND, strecken, wand, hand };
 })();

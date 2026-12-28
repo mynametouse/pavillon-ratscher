@@ -17,6 +17,7 @@ import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GBLASTHILF } from '../../gbau/gb_last_hilf.js';
 import { GBLISTE } from '../../gbau/gb_liste.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
+import { FORMENGELAENDER } from '../formen/formen_gelaender.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
 import { ERDE } from '../formen/formen_typen.js';
 import { RECHT } from '../klima/recht.js';
@@ -64,14 +65,15 @@ export const ENTWMOTOR = (() => {
     };
   }
   // level ground knows what it moves and which walls it needs: measured as in the draft (grund/formen/formen_boden.js), so its price is the right one from the start
-  function erde(E, site) {
+  function erde(E, site, dinge) {
     if (!E.length) return E;
     const K = FORMENREIN.aus(
       E.map((it, i) => ({ ...it, id: i + 1, o: GBKAT.opts(it.typ, it.o) || it.o })),
       ENTWLAGE.hoehe(site),
-      { bleibt: site.buildings.map(b => b.foot) }
+      { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...E, ...dinge]) }
     );
-    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it)));
+    const wehren = FORMENGELAENDER.wehren(dinge);
+    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it, wehren)));
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
@@ -93,7 +95,7 @@ export const ENTWMOTOR = (() => {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
       eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.id) ? 'holz' : 'stahl',
-      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site);
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {

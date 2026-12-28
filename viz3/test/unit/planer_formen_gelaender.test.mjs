@@ -18,7 +18,7 @@ function bau(L, land, nr = 0) {
   const K = F.aus(L, land),
     it = L[nr],
     i = K.werke.findIndex(w => w.id === it.id),
-    o = { ...T[it.typ].def, ...it.o, erd: ERDE.miss(K, i, it) },
+    o = { ...T[it.typ].def, ...it.o, erd: ERDE.rein(ERDE.miss(K, i, it, G.wehren(L))) },
     X = { P: [], C: [], W: [], L: [], netz: (m, p) => X.P.push({ m, ...p }), fl: (kat, was, menge, e) => X.L.push([was, menge, e]), holz: (...z) => X.L.push(z) }, // prettier-ignore
     B = ERDE.klein[it.typ](X, T[it.typ], o, {}),
     D = X.P.filter(p => /^Gel|^Hand/.test(p.bt || '')).flatMap(({ m, bt, pos, tri }) =>
@@ -152,4 +152,24 @@ test('a long railing stays light enough for a laptop', () => {
   const { D } = bau([platz({ stufe: 'oben' })], hang(0.3));
   assert.ok(D.length < 260 * 12, `${D.length} triangles for 12 m`);
   assert.ok(GBFORM);
+});
+test('where a hedge, a fence or a wall keeps one from the edge there is no railing', () => {
+  const talseite = (...L) => bau([platz({ stufe: 'oben' }), ...L], hang(0.3)),
+    frei = (typ, y, h, p = [[-4, 0], [0.5, 0]]) => ({ id: 2, typ, x: 0, y, az: 90, o: { h, f: { p } } }), // prettier-ignore
+    lang = B => +(B.X.L.find(z => /^Geländer/.test(z[0])) || [0, 0])[1],
+    ganz = lang(talseite());
+  // along half of the valley side: there none, beyond it as before
+  for (const was of [
+    frei('hecke-frei', -2.1, 1.5),
+    frei('zaun-frei', -2.2, 1),
+    { id: 2, typ: 'hecke', x: -1.75, y: -2.1, az: 90, o: { w: 4.5, h: 1.6 } },
+  ]) {
+    const B = talseite(was);
+    assert.ok(!stelle(B.E, -2, -2.42, 0.8).length, `${was.typ}: none behind it`);
+    assert.ok(stelle(B.E, 2.5, -2.42, 0.3).length, `${was.typ}: beyond its end there is`);
+    assert.ok(lang(B) < ganz - 3, `${lang(B)} of ${ganz} m`);
+  }
+  // a low one, one that stands down at the foot of the wall, one in the middle of the area: none of them helps
+  for (const was of [frei('hecke-frei', -2.1, 0.4), frei('hecke-frei', -3.2, 1.5), frei('hecke-frei', 0, 1.5)])
+    nah(lang(talseite(was)), ganz, 0.01, JSON.stringify(was.o));
 });

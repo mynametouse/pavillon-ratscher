@@ -62,7 +62,7 @@ export function urteil(idee, site) {
     db,
     dinge: GGDATEN,
     L: GBIDEEN.lies(site),
-    hoehe: ENTWSTUFEN.boden(idee.eben || [], site),
+    hoehe: ENTWSTUFEN.boden(idee.eben || [], site, idee.items),
     berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
 }

@@ -1,7 +1,7 @@
 // ===================== planer: steps in the ways of a drawn garden (ENTWSTUFEN, pure) =====================
 // The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
 // where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
-//   ENTWSTUFEN.boden(eben, site)            → (x, y) → the ground as it will be, with all level places and steps; .treppe(x, y): a stair is cut in here      eben: idee.eben
+//   ENTWSTUFEN.boden(eben, site, things?)   → (x, y) → the ground as it will be, with all level places and steps; .treppe(x, y): a stair is cut in here      eben: idee.eben
 //   ENTWSTUFEN.lege(items, eben, site, land?)  → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js),
 //        land: the ground without them, where somebody knows it better than the site (grund/formen/formen_plan.js: one way of a garden that stands there)
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -33,9 +33,10 @@ export const ENTWSTUFEN = (() => {
     const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
     if (!W.length) return [];
     const bleibt = site.buildings.map(b => b.foot),
+      wege = FORMENREIN.linien(W),
       // the chain of all works, and the number of each step thing in it
       kette = S => {
-        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt }); // prettier-ignore
+        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt, wege }); // prettier-ignore
         return { K, nr: i => K.werke.findIndex(w => w.id === eben.length + i + 1) };
       },
       E = kette([]).K,
@@ -67,10 +68,10 @@ export const ENTWSTUFEN = (() => {
     return S;
   }
   // the same reckoning as in the garden itself (grund/formen/formen_boden.js), for whoever has to know how high it will be
-  function boden(eben, site) {
+  function boden(eben, site, dinge = []) {
     const land = ENTWLAGE.hoehe(site);
     if (!eben.length) return land;
-    const K = FORMENREIN.aus(eben.map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt: site.buildings.map(b => b.foot) }), // prettier-ignore
+    const K = FORMENREIN.aus(eben.map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...eben, ...dinge]) }), // prettier-ignore
       S = K.werke.filter(w => w.schnitt && w.schnitt.length);
     return Object.assign((x, y) => K.hoehe(x, y), {
       // is a stair cut into a level place here?

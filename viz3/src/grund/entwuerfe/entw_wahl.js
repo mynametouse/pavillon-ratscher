@@ -30,7 +30,7 @@ export const ENTWWAHL = (() => {
       db,
       dinge: X.dinge(),
       L: X.lies(site),
-      hoehe: site.boden ? ENTWSTUFEN.boden(idee.eben || [], site) : null,
+      hoehe: site.boden ? ENTWSTUFEN.boden(idee.eben || [], site, idee.items) : null,
       berater: X.pruefe(idee, site, db, {}),
     });
   }

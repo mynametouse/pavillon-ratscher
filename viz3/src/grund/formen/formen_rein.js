@@ -296,19 +296,22 @@ export const FORMENREIN = (() => {
   }
   // … and where another way joins it (wege: [{ L, b }]): there one steps aside
   function zweige(E, wege) {
-    const ort = FORMENWEG.ort(E.L),
+    const gleich = L => abstand2(L[0], E.L[0]) + abstand2(L[L.length - 1], E.L[E.L.length - 1]) < 1e-6,
       lang = GBFORM.laenge(E.L),
-      gleich = L => abstand2(L[0], E.L[0]) + abstand2(L[L.length - 1], E.L[E.L.length - 1]) < 1e-6,
       aus = [];
     for (const { L, b } of wege) {
       if (L.length < 2 || gleich(L)) continue;
       const h = b / 2 + LUFT;
       for (const q of [L[0], L[L.length - 1]]) {
         let [g, s] = [1e9, 0];
-        for (let a = 0; a <= lang; a += 0.05) {
-          const p = ort(a),
-            d = hypot(p.x - q[0], p.y - q[1]);
-          if (d < g) [g, s] = [d, a];
+        for (let i = 1, bis = 0; i < E.L.length; i++) {
+          const [a, c] = [E.L[i - 1], E.L[i]],
+            [dx, dy] = [c[0] - a[0], c[1] - a[1]],
+            l = hypot(dx, dy),
+            t = klemm(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (l * l || 1), 0, 1),
+            d = hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]);
+          if (d < g) [g, s] = [d, bis + t * l];
+          bis += l;
         }
         if (g < E.b / 2 + 0.25 && s > h && s < lang - h) aus.push([s - h, s + h]);
       }
@@ -1210,14 +1213,23 @@ export const FORMENREIN = (() => {
   }
   const TYPEN = new Set(['boden-eben', 'boden-mulde', 'huegel-frei', 'boden-stufen']),
     ist = it => !!it && TYPEN.has(it.typ),
+    // the ways among some things: [{ L, b }]
+    linien = dinge =>
+      dinge
+        .filter(it => it && it.typ === 'weg-frei')
+        .map(it => werk({ ...it, typ: 'boden-stufen' }))
+        .filter(Boolean)
+        .map(({ L, b }) => ({ L, b })),
+    // … that end on a stair which is not their own: it has a landing there
+    seitwege = dinge => {
+      const S = dinge.filter(it => it && it.typ === 'boden-stufen').map(werk).filter(Boolean); // prettier-ignore
+      return S.length ? linien(dinge).filter(W => S.some(E => zweige(E, [W]).length)) : [];
+    },
     // (steps lead from one place to another: these are made first)
     aus = (dinge, grund, o) => {
       const W = dinge.filter(ist).map(werk).filter(Boolean),
         S = w => w.art === 'stufen',
-        wege = dinge
-          .filter(it => it && it.typ === 'weg-frei')
-          .map(it => werk({ ...it, typ: 'boden-stufen' }))
-          .filter(Boolean);
+        wege = (o && o.wege) || seitwege(dinge);
       return kette([...W.filter(w => !S(w)), ...W.filter(S)], grund, { ...o, wege: [...wege, ...W.filter(S)] });
     };
 
@@ -1275,5 +1287,5 @@ export const FORMENREIN = (() => {
     }
     return neu;
   }
-  return { aus, kette, flicken, werk, ist, rand, dicht, platz, folge, SAUM, WEIT, DICK };
+  return { aus, kette, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK };
 })();

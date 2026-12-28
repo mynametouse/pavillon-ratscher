@@ -18,6 +18,7 @@ import { BUILD } from '../../core/geo.js';
 import { KERN } from '../../core/kern.js';
 import { GELAENDE } from '../welt/gelaende.js';
 import { GELAENDEREIN } from '../welt/gelaende_rein.js';
+import { FORMENGELAENDER } from './formen_gelaender.js';
 import { FORMENREIN } from './formen_rein.js';
 import { ERDE } from './formen_typen.js';
 export const FORMEN = (() => {
@@ -153,13 +154,13 @@ export const FORMEN = (() => {
     const L = an ? liste.filter(it => !(weg && weg.has(it.id))).map(voll) : [],
       H = L.length ? haeuser() : [],
       haus = JSON.stringify(H.map(F => F.map(q => [Math.round(q[0] * 100), Math.round(q[1] * 100)]))),
-      key = L.length ? JSON.stringify(L) + haus : '';
+      key = L.length ? JSON.stringify(L) + haus + (wege.length ? JSON.stringify(wege) : '') : '';
     if (key === KEY) return false;
     KEY = key;
     const alt = K ? K.werke : [],
       B0 = B;
     if (L.length) {
-      K = FORMENREIN.aus(L, netz().hoehe, { bleibt: H });
+      K = FORMENREIN.aus(L, netz().hoehe, { bleibt: H, wege });
       // (of a way with steps not the box round it counts but the way)
       const m2 = K.werke.reduce((s, { art, L, b, kasten: k }) => s + (art === 'stufen' ? GBFORM.laenge(L) * (b + 1.5) : (k[1] - k[0]) * (k[3] - k[2])), 0), // prettier-ignore
         grob = m2 < 160 ? 8 : m2 < 900 ? 6 : m2 < 2500 ? 4 : 3;
@@ -189,20 +190,33 @@ export const FORMEN = (() => {
     if (kasten.length) KERN.emit('boden:geformt', { kasten, vor: (x, y) => (B0 ? B0.hoehe(x, y) : land(x, y)) });
     return true;
   }
+  // the hedges, fences and walls of the draft: where one of them stands at an edge there is no railing
+  let wehr = [],
+    wehrS = '[]',
+    wege = []; // the ways that end on a stair, where it has a landing
+  function wehre(dinge) {
+    wehr = FORMENGELAENDER.wehren(dinge);
+    const s = JSON.stringify(wehr),
+      neu = s !== wehrS;
+    wehrS = s;
+    return neu;
+  }
   // what each work moves, for its list, its costs, its walls
   function miss() {
     if (!K) return;
     K.werke.forEach((W, i) => {
       const it = liste.find(q => q.id === W.id);
-      if (it && it.typ !== 'huegel-frei') it.o.erd = ERDE.miss(K, i, it);
+      if (it && it.typ !== 'huegel-frei') it.o.erd = ERDE.miss(K, i, it, wehr);
     });
   }
   function setze(dinge) {
     FORMENREIN.folge(dinge);
     liste = dinge.filter(FORMENREIN.ist);
-    const neu = wirke();
+    wege = FORMENREIN.seitwege(dinge);
+    const neu = wirke(),
+      w = wehre(dinge);
     // (a thing read from a plan, a copy, another draft: the measures are those of this very land)
-    if (neu || liste.some(it => it.typ !== 'huegel-frei' && !it.o.erd)) miss();
+    if (neu || w || liste.some(it => it.typ !== 'huegel-frei' && !it.o.erd)) miss();
     return neu;
   }
   function zeige(v) {

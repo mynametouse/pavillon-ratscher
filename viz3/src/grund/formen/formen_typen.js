@@ -45,7 +45,7 @@ export const ERDE = (() => {
     return L.map(i => P[i]);
   }
   // ---------------- the measures ----------------
-  function miss(K, i, it) {
+  function miss(K, i, it, wehren = []) {
     const W = K.werke[i],
       B = K.bilanz(i),
       e = { ab: rm(B.ab), auf: rm(B.auf), tief: r2(B.tief), hoch: r2(B.hoch), m2: round(B.flaeche), mauer: [] };
@@ -71,9 +71,19 @@ export const ERDE = (() => {
         lang: r2(M.lang),
         p: GBFORM.eigen(it, schlank(M.p)).map(([x, y, a, b]) => [r2(x), r2(y), r2(a - z), r2(b - z)]),
       }));
+      // hedges and the like along a high wall: no railing there (formen_gelaender.js)
+      const hoch = K.mauern(i).filter(M => M.hoch > 0.5),
+        nah = (a, b) => hoch.some(M => M.p.some(q => zurStrecke(q, a, b) < 1.4));
+      const wehr = hoch.length ? wehren.flatMap(L => L.slice(1).map((b, j) => [L[j], b])).filter(([a, b]) => nah(a, b)) : []; // prettier-ignore
+      if (wehr.length) e.wehr = wehr.slice(0, 60).map(s => GBFORM.eigen(it, s).flatMap(([x, y]) => [r2(x), r2(y)]));
     }
     return e;
   }
+  const zurStrecke = (q, a, b) => {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]],
+      t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]);
+  };
   const zahl = (v, m = 1e4) => Number.isFinite(v) && abs(v) <= m;
   function rein(e) {
     if (!e || typeof e !== 'object' || !['ab', 'auf', 'tief', 'hoch', 'm2'].every(k => zahl(e[k]))) return undefined;
@@ -90,6 +100,7 @@ export const ERDE = (() => {
       r.frei = e.frei
         .filter(l => Array.isArray(l) && l.length === 7 && l.every(v => zahl(v, 400)) && l[3] >= 1 && l[3] % 1 === 0 && l[4] > 0)
         .slice(0, 20); // prettier-ignore
+    if (Array.isArray(e.wehr)) r.wehr = e.wehr.filter(l => Array.isArray(l) && l.length === 4 && l.every(v => zahl(v, 400))).slice(0, 60); // prettier-ignore
     for (const M of Array.isArray(e.mauer) ? e.mauer.slice(0, 40) : []) {
       if (!M || (M.seite !== 'tal' && M.seite !== 'berg') || !Array.isArray(M.p)) continue;
       const p = M.p.filter(q => Array.isArray(q) && q.length === 4 && q.every(v => zahl(v, 200))).slice(0, 600);
