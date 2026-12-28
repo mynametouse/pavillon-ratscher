@@ -1165,7 +1165,16 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       }
       leere();
       if (art || B.auf[B.fach]) B.arten = art || (B.fach === 'heute' ? offenMit(B.auf[B.fach]) : '');
+      const g = f && gruppe && B.auf[f.id];
+      if (g) GG.falt.setze('bib:' + f.regal + ':' + g, true);
       GG.neu();
+      // (a short shelf has its groups one under the other: the one asked for comes to the top)
+      if (g)
+        requestAnimationFrame(() => {
+          const l = B.el && B.el.querySelector('.gg-liste'),
+            h = l && [...l.querySelectorAll('h5[data-gruppe]')].find(q => q.dataset.gruppe === g);
+          if (h) l.scrollTop += h.getBoundingClientRect().top - l.getBoundingClientRect().top;
+        });
     },
     // natur-menue (gg/gg_fenster.js): there is no room beside the windows that are open – fold until there is
     eng(v) {

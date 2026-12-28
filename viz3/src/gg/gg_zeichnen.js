@@ -1339,7 +1339,7 @@ export const GGZEICHNEN = (() => {
       name: k.name,
       gruppe: T.regal || '',
       bild: bild(T.id, k.id) || skizze(T, k),
-      zeile: preisJeMeter(T, k),
+      zeile: k.zeile || (k.ab ? 'ab ' : '') + preisJeMeter(T, k), // (planer-pruefer: a card may say itself what it costs, or „ab …“)
       text: k.text,
       klick: () =>
         S.typ === T.id && S.karte && S.karte.id === k.id

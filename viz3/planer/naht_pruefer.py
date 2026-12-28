@@ -1,7 +1,12 @@
 """Package M (pruefer): what somebody new stumbles over in the 3D garden. The same names as in naht.py (TEXT, SEITE, WORTE …), added after them; how it works stands there.
 What was found, where, and who takes it: docs/planer/pruefer.md."""
 
-DAZU = {'grund/ablage/zurueck.js': 'boot/report.js'}
+DAZU = {
+    'grund/ablage/zurueck.js': 'boot/report.js',
+    # „Was alles geht“ (alles.html): the strip that says what to click in the garden
+    'grund/pruefer/alles_liste.js': 'boot/report.js',
+    'grund/pruefer/alles_3d.js': 'boot/report.js',
+}
 TEXT = {
     # „Auf eine Hauswand klicken“: a lamp, a flower box, a wreath found no wall of the property's own houses, and none further away than 26 m – the picture from above stands further off
     'gg/gg_dinge_wand.js': [
@@ -140,7 +145,7 @@ SEITE = {
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
         # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>'),
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl>

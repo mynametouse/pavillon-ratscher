@@ -588,7 +588,7 @@ export const GG = (() => {
   }
   // ---------------- sums of the whole plan ----------------
   function summe() {
-    const R = { alles: 0, eigen: 0, m3: 0, n: 0 };
+    const R = { alles: 0, eigen: 0, m3: 0, n: 0, je: new Map() }; // (je: thing → what it costs, for imPlan)
     for (const it of GBAU.state.items)
       safe(() => {
         const S = GBLISTE.summe(GBAU.built(it));
@@ -596,6 +596,7 @@ export const GG = (() => {
         R.eigen += S.eigen;
         R.m3 += S.m3;
         R.n++;
+        R.je.set(it.id, S.alles);
       });
     // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering in this draft – material bought
     safe(() => {
@@ -619,6 +620,29 @@ export const GG = (() => {
       R.n++;
     });
     return R;
+  }
+  // planer-pruefer: what is in the plan, alike things in one row and the dearest first with its price – sixty rows in two columns that said
+  // only their sizes ran out of the window. S: summe()
+  function imPlan(S) {
+    const L = [];
+    for (const it of GBAU.state.items)
+      safe(() => {
+        const B = GBAU.built(it),
+          stand = GBPROJ.standOf(it);
+        L.push({ art: 'bau', name: B.facts.name, jahr: 0, stand, id: it.id, mass: `${de(B.o.w)} × ${de(B.o.d)} m`, eur: S.je.get(it.id) || 0 }); // prettier-ignore
+      });
+    const nach = (a, b) => b.eur - a.eur || a.name.localeCompare(b.name, 'de');
+    return GBPROJ.gleiche(L)
+      .sort(nach)
+      .map(r => {
+        const mehr = r.mehr.length > 1,
+          an = G.sel && G.sel.art === 'bau' && r.mehr.some(q => q.id === G.sel.id),
+          wort = [mehr ? '' : r.mass, r.stand === 'gebaut' ? 'steht schon' : r.stand === 'idee' ? 'Idee' : '']
+            .filter(Boolean)
+            .join(' · ');
+        return `<li><button type="button" data-zeig="bau:${r.mehr.map(q => q.id).join(',')}"${an ? ' class="on"' : ''} title="${mehr ? 'Eins nach dem anderen zeigen' : 'Zeigen'}"><b>${esc(GBPROJ.malName(r))}</b>${wort ? `<small>${wort}</small>` : ''}<span>${GBPROJ.eur(r.eur)}</span></button></li>`;
+      })
+      .join('');
   }
   function hinweise() {
     const L = [];
@@ -1098,13 +1122,7 @@ export const GG = (() => {
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
-        h += '<h4>Im Plan</h4><ul class="gg-imp">';
-        for (const it of its) {
-          const B = safe(() => GBAU.built(it), null);
-          if (B)
-            h += `<li><button type="button" data-zeig="bau:${it.id}"${G.sel && G.sel.art === 'bau' && G.sel.id === it.id ? ' class="on"' : ''}><b>${esc(B.facts.name)}</b><span>${de(B.o.w)} × ${de(B.o.d)} m</span></button></li>`;
-        }
-        h += '</ul>';
+        h += `<h4>Im Plan</h4><ul class="gg-imp">${imPlan(S)}</ul>`;
       }
       const used = GBAU.ALLE.filter(k => GBAU.draftUsed(k));
       if (used.length > 1) {
@@ -1247,8 +1265,10 @@ export const GG = (() => {
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
     const z = e.target.closest('[data-zeig]');
     if (z) {
-      const [art, id] = z.dataset.zeig.split(':');
-      if (Number.isFinite(+id) && +id >= 0 && (art !== 'bau' || +id > 0)) zeig(art, +id);
+      const [art, ids] = z.dataset.zeig.split(':'),
+        L = ids.split(','),
+        id = +L[(G.sel && G.sel.art === art ? L.indexOf(String(G.sel.id)) + 1 : 0) % L.length]; // several alike in one row (imPlan): the next with every click
+      if (Number.isFinite(id) && id >= 0 && (art !== 'bau' || id > 0)) zeig(art, id);
       return;
     }
     const b = e.target.closest('[data-akt]');

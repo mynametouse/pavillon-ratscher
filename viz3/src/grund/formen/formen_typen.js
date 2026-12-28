@@ -193,6 +193,8 @@ export const ERDE = (() => {
           id,
           name,
           text: (o.belag ? BELAG.find(e => e.id === o.belag) : RAND.find(e => e.id === id)).text,
+          // (what the card says for a price: walls cost what the slope makes of them, so „0 €/m²“ of the level sample would mislead)
+          ...(o.belag ? { ab: true } : { zeile: id === 'boeschung' ? 'nur Erdarbeit' : 'Preis je nach Hang' }),
           o: { belag: 'gras', ...o },
         })),
         zeichen: { fuell: '#c9d6a4' },
@@ -211,7 +213,7 @@ export const ERDE = (() => {
         karten: [
           { id: 'eben', name: 'Regenmulde', text: 'Regenwasser vom Dach versickert hier', o: { sohle: 'eben' } },
           { id: 'weich', name: 'Sanfte Mulde', text: 'bringt Bewegung in den Rasen', o: { sohle: 'weich' } },
-        ],
+        ].map(k => ({ ...k, zeile: 'nur Erdarbeit' })),
         zeichen: { fuell: '#b7c9a0' },
       },
       {
@@ -240,7 +242,7 @@ export const ERDE = (() => {
           { id: 'beton', name: 'Stufen aus Beton', text: 'glatt und günstiger', o: { art: 'beton', rand: 'boeschung' } }, // prettier-ignore
           { id: 'holz', name: 'Stufen aus Holz und Kies', text: 'natürlich, am günstigsten', o: { art: 'holz', rand: 'boeschung' } }, // prettier-ignore
           { id: 'mauer', name: 'Treppe zwischen Mauern', text: 'wo sie aus einer Terrasse hinunterführt', o: { art: 'stein', rand: 'mauer' } }, // prettier-ignore
-        ],
+        ].map(k => ({ ...k, zeile: 'Preis je nach Hang' })),
         zeichen: { fuell: '#cfc4ad' },
       },
     ].map(E => ({
