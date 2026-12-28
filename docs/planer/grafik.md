@@ -1,19 +1,26 @@
-# Zeichenprogramme und Grafikkarten
+# Zeichenprogramme und Windows
 
-Was ein Stoff im 3D-Garten zeigt, rechnet ein kleines Programm auf der Grafikkarte. Der Browser übersetzt es beim Laden, der Treiber der Karte noch einmal. Dabei kann ein Treiber abstürzen, und dann ist nicht ein Stoff weg, sondern das ganze 3D.
+Was ein Stoff im 3D-Garten zeigt, rechnet ein kleines Programm auf der Grafikkarte. Der Browser übersetzt es beim Laden, unter Windows mit dem Übersetzer von Microsoft (`d3dcompiler_47.dll`). Stürzt der dabei ab, ist nicht ein Stoff weg, sondern alles 3D: Der Browser startet seinen Grafikteil neu und sperrt 3D danach für die ganze Adresse, erst für etwa zwei Minuten, nach drei Abstürzen ganz, bis er neu gestartet wird (`chrome://restart`).
+Unsere Prüfungen laufen auf Linux. Dort gibt es diesen Übersetzer nicht, dort fällt es also niemandem auf.
 
-## 28.12.2026: kein 3D mehr auf einem neuen Laptop
+## 28.12.2026: kein 3D mehr unter Windows
 
-- **Gesehen:** In Chrome und Edge brach der Grafikprozess mit `STATUS_STACK_OVERFLOW` ab (Windows 11, Intel-Grafik 0x7D41, Treiber 32.0.101.9028). Danach sperrt der Browser 3D für die ganze Adresse, deshalb blieb auch Falkos Garten unter der Hauptadresse leer, obwohl alle seine Programme dort laufen.
-- **Gefunden** mit einer Testseite, die alle 189 Programme beider Seiten einzeln übersetzen ließ: Genau eines stürzte ab, der Boden des Planers. Größere liefen durch. Es kommt also nicht nur auf die Länge an.
-- **Geändert:** Kein Stoff im Planer trägt mehr Zeilen, die hier nichts tun können (gebackenes Licht, Licht der Zimmer, die Dämpfung der Lampen am Pavillon: `SITE.lichtraum`, `SITE.pavillon`, Vorgabe wie bisher), und das Korn der Landschaft wird je Stelle einmal gerechnet statt dreimal.
+- **Gesehen:** In Chrome und Edge brach der Grafikteil mit `STATUS_STACK_OVERFLOW` ab, seit morgens das Luftbild vor den Füßen dazugekommen war. Danach blieb auch Falkos Garten unter der Hauptadresse leer, obwohl alle seine Programme laufen.
+- **Gefunden** mit einer Testseite, die alle 189 Programme beider Seiten einzeln übersetzen ließ (Falko hat sie zweimal laufen lassen): Genau eines stürzte ab, der Boden des Planers. Dann nachgestellt auf einem Windows-Rechner von GitHub, ohne Grafikkarte: dieselben Fassungen stürzen dort ab. Es lag also weder an seinem Laptop noch am Treiber von Intel.
+- **Ursache:** `geoAlbN` (die Farben des Luftbilds) stieg vorzeitig aus (`if ( … ) return …;`). Der Übersetzer setzt jede Funktion an jeder Stelle ein, an der sie gerufen wird. Zwei Aufrufe hielt das Programm aus, beim dritten, der in einer Verzweigung steht, lief ihm der Stapel über. Ohne das vorzeitige `return` hält derselbe Boden noch, wenn man zehn Bildabfragen und hundert Rechenschritte dazugibt. Größe war nicht der Grund: Ein größeres Programm lief, ein kleineres stürzte ab.
 
 ## Regeln
 
-1. Wer etwas in den Boden einbaut (`garden/env.js`, `naht_karte.py`, `naht_ferne.py`, `grund/welt/nahfoto_glsl.js`), lässt `planer_grafik` laufen. Der Test misst, wie groß ein Programm wirklich ist (`tools/planer/glsl.py`: `main()` und alles, was es aufruft, nach den `#if`), so wie es ein Computer mit Grafikkarte bekommt.
-2. Was ein Garten nie braucht, kommt mit einem Wert aus dem Garten gar nicht erst ins Programm. Eine Abfrage (`if ( uGIOn > 0.5 )`) spart nur Rechenzeit, übersetzt wird trotzdem alles.
+1. **Eine Funktion in einem Zeichenprogramm hat ein `return`, am Ende.** Statt `if ( aus ) return c;` mit `mix( …, c, step( … ) )` rechnen oder den Aufruf in das `if` stellen. `planer_grafik` meldet große Programme, die eine Funktion mit vorzeitigem Ausstieg öfter als zweimal rufen.
+2. Was ein Garten nie braucht, kommt mit einem Wert aus dem Garten gar nicht erst ins Programm (`SITE.lichtraum`, `SITE.pavillon`, Vorgabe wie bisher). Eine Abfrage spart nur Rechenzeit, übersetzt wird trotzdem alles.
 3. Ableitungen (`fwidth`, `dFdx`, `texture2D`) stehen außerhalb von Verzweigungen, in ihnen nur `textureLod`.
+4. Wer am Boden arbeitet (`garden/env.js`, `naht_karte.py`, `naht_ferne.py`, `grund/welt/nahfoto_glsl.js`), lässt ihn unter Windows übersetzen, bevor er live geht.
 
-## Wenn wieder eine Karte abstürzt
+## Unter Windows prüfen
 
-`chrome://gpu` zeigt Karte, Treiber und unten, womit der Grafikprozess endete. Welches Programm es war, sagt nur der Computer selbst: alle Programme der Seite sammeln (`glsl.LAUSCHER`), auf einer Testseite einzeln übersetzen und je einmal zeichnen lassen, vom kleinsten zum größten, und nach dem ersten Absturz aufhören. Nach dreien schaltet Chrome 3D ganz ab, bis es neu startet (`chrome://restart`, vorher alle 3D-Tabs schließen).
+Der Zweig `planer/grafik` hat dafür `tools/planer/grafikpruefung/` und einen Ablauf (`planer-grafik.yml`), der auf einem Windows-Rechner mit echtem Chrome läuft, etwa eine Minute:
+
+- `windows.py <liste.json.gz>` übersetzt jedes Programm einer Liste (`[[Name, Vertex, Fragment], …]`), zeichnet einmal damit und sagt, welches abstürzt. Die Liste sammelt `glsl.LAUSCHER` aus einer Seite.
+- `live.py <Adresse>` öffnet einen veröffentlichten Garten wie ein Mensch und sagt, ob er steht.
+
+Um eine Ursache zu finden: das Programm zeilenweise wachsen lassen, viele Fassungen auf einmal prüfen, und für jede Reparatur auch ihre Reserve (dieselbe Fassung mit immer mehr zusätzlichen Schritten).

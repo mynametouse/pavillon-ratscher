@@ -249,7 +249,8 @@ export class Tree extends THREE.Group {
           new Branch(
             lastSection.origin,
             lastSection.orientation,
-            this.options.branch.length[branch.level + 1],
+            // (V55: options.branch.ende – how long the shoot at the end of a bough of this level is, against its brothers: a crown without a leader is flat)
+            this.options.branch.length[branch.level + 1] * (this.options.branch.ende?.[branch.level] ?? 1),
             lastSection.radius,
             branch.level + 1,
             // Section count and segment count must be same as parent branch

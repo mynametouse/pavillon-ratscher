@@ -1,6 +1,7 @@
 // ===================== Pavillon Ratscher · Modell v3 (fotorealistisch, begehbar) =====================
 // local site coords: x = east, y = north, z = up  ->  three: X = x, Y = z, Z = -y
 import * as THREE from 'three';
+import { OHNE3D } from '../boot/ohne_3d.js';
 import { SAVE } from './save.js';
 // three.js addons, n8ao and ez-tree: every module imports what it uses straight from the source (ES modules since refactor phase 1)
 window.THREE = THREE;
@@ -8,7 +9,7 @@ THREE.Cache.enabled = true;
 export const OFFLINE = !!window.OFFLINE;
 export const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 // content density is fixed at load (phones and tablets get fewer grass clumps and a smaller shadow map); the render tier (resolution, AO) is chosen by a short GPU test, see 09_render
-export let QUALITY = window.QUALITY || (COARSE ? 'low' : 'high');
+export let QUALITY = window.QUALITY || (COARSE || OHNE3D.einfach ? 'low' : 'high');
 export const HQ0 = QUALITY === 'high';
 export const DPR = window.devicePixelRatio || 1;
 // design variant: 'B' = no tower, ladder stairs through a trapdoor and a roof hatch, OG cantilevered on all four sides (default);
@@ -115,16 +116,21 @@ export const rr = (a, b) => a + (b - a) * rnd();
 export const $ = id => document.getElementById(id);
 export const stage = $('stage') || document.body;
 export const scene = new THREE.Scene();
-export const R = new THREE.WebGLRenderer({
-  antialias: false,
-  preserveDrawingBuffer: OFFLINE,
-  powerPreference: 'high-performance',
-});
+export const R = OHNE3D.maler(
+  () =>
+    new THREE.WebGLRenderer({
+      antialias: false,
+      preserveDrawingBuffer: OFFLINE,
+      powerPreference: 'high-performance',
+    })
+);
 R.setPixelRatio(OFFLINE ? 1 : Math.min(DPR, 1.0));
 R.shadowMap.enabled = true;
 R.shadowMap.type = HQ0 || OFFLINE ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 R.shadowMap.autoUpdate = false;
 export const QS = new URLSearchParams(location.search);
+// the simple view (boot/ohne_3d.js): one shadow map, no layer of small things at one's feet, no kept picture
+if (OHNE3D.einfach) for (const k of ['nokaskade', 'nonah', 'nostandbild']) QS.set(k, '');
 R.toneMapping =
   { agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping }[
     QS.get('tm') || window.TONEMAP || 'agx'

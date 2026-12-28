@@ -31,7 +31,6 @@
 "{0} ({1}) steht schief: {2} cm Unterschied",
 "nur {0} % des Gartens sind gestaltet",
 "{0} {1} h Pflege je Woche",
-"{0} {1} Lichter",
 "Preis kommt gleich {0} h Pflege je Woche",
 "Wald|Laub- und Nadelholz",
 "Gehölz|Gebüsch|Bewuchs, Gehölz|Hecke|Baumschule|Baumbestand, Laubholz|Baumbestand, Nadelholz|Baumbestand, Laub- und Nadelholz|Kurzumtriebsplantage",
@@ -206,6 +205,7 @@
 "Du übersetzt den Wunsch eines Gartenbesitzers in Einstellungen für einen Gartenplan-Generator.",
 "Antworte nur mit dem JSON nach dem Schema. themen: Gewicht 0 bis 1 je Thema (mindestens eines über 0,5). muss und ohne: nur Typ-Kennungen aus der Liste. dichte: 0 (wenig Arbeit, viel Platz) bis 1 (üppig). name: ein kurzer deutscher Name für den Garten (höchstens 5 Wörter). satz: ein deutscher Satz, was der Garten bietet (höchstens 25 Wörter).",
 "Themen: {0}. Typen: {1}. Wunsch: {2}",
+"{0} {1} Lichter",
 "Backspace",
 "Delete",
 "Key{0}",
@@ -281,6 +281,9 @@
 "opacity {0}ms ease-in-out",
 "Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.",
 "eigene Seite",
+"Tree",
 "{0} Euer Garten hier bleibt gespeichert.",
-"Tree"
+"PhysicalMaterial material",
+"Einfache Ansicht (nach einem Absturz der Grafik oder von Hand)",
+"Plan: {0}, {1} {2}"
 ]

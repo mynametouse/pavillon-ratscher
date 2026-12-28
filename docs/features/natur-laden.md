@@ -37,3 +37,10 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - `natur_laden:profil` – lesbarer Bau unter dem CPU-Profil, Zeit je Modul und Funktion für jeden Abschnitt (`out/natur_laden/`).
 - `natur_laden:vergleich` – der Stand aus `viz3/extra/natur-laden/basis.txt` und dieser abwechselnd auf demselben Rechner, einmal ungebremst, einmal mit
   50 Mbit/s und langsamerem Prozessor; Bilder von vier Orten vorher und nachher.
+
+## Wenn der Browser kein 3D-Bild gibt (V55)
+
+Falko, 28.12.2026, 14:00 Uhr: „gerade scheint der garten nicht zu laden in 3d“. Die Seite war grau und leer. Nachgestellt mit abgeschaltetem 3D (`--disable-3d-apis`): dasselbe Bild. Nach einem Absturz der Grafik gibt Chrome einer Seite für eine Weile kein 3D mehr oder erst nach einem Neustart. Die Meldung dazu gab es, sie lag aber unsichtbar hinter dem Ladebild.
+
+`boot/ohne_3d.js` (OHNE3D) macht jetzt den Zeichner: Geht das nicht, steht da, was passiert ist, dass nichts verloren ist, und was hilft: noch einmal versuchen, Browser neu starten (`chrome://restart` zum Kopieren), Grafikbeschleunigung einschalten. Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, höchstens zweimal von allein. Dieselbe Meldung kommt, wenn das Bild mitten im Planen verloren geht und nach 15 Sekunden nicht zurück ist. Gilt auch für den allgemeinen Planer. Prüfung: `viz3/test/ohne_3d.py`.
+

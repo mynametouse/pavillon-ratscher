@@ -19,6 +19,8 @@ jobs:
     name: Ordner /planer/ aktualisieren
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      programm: ${{ steps.bau.outputs.programm }}
     steps:
       # (once GitHub's own machine hung here for a quarter of an hour, 28 December: three minutes, then a second try)
       - id: holen
@@ -41,10 +43,12 @@ jobs:
           git sparse-checkout set planer
           git checkout -q
       - name: Bauen
+        id: bau
         run: |
           if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
           bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
           test -s "$RUNNER_TEMP/site/planer/garten.html"
+          echo "programm=$(grep -oE 'garten-[0-9a-z]+\.js' "$RUNNER_TEMP/site/planer/garten.html" | head -1)" >> "$GITHUB_OUTPUT"
       - name: Hochladen
         run: |
           cd "$RUNNER_TEMP/site"
@@ -53,3 +57,21 @@ jobs:
           git commit -q -m "planer live: $(git -C "$GITHUB_WORKSPACE" log -1 --format='%h %s' | cut -c1-100)" || { echo "nichts geändert"; exit 0; }
           for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && { echo "Live: https://mynametouse.github.io/pavillon-ratscher/planer/"; exit 0; }; git pull -q --rebase origin gh-pages; done
           exit 1
+
+  # … and does it open for people? In Chrome on Windows, from the address they use, once the new state is there (docs/planer/grafik.md)
+  oeffnet:
+    name: Öffnet sich unter Windows
+    needs: live
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright
+      - run: python tools/planer/grafikpruefung/live.py "https://mynametouse.github.io/pavillon-ratscher/planer/garten.html?beispiel=eben&novoegel" "https://mynametouse.github.io/pavillon-ratscher/planer/garten.html?beispiel=hang&novoegel"
+        env:
+          PROGRAMM: ${{ needs.live.outputs.programm }}

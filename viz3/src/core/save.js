@@ -245,6 +245,7 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
   K('pav-light2', 'Licht', 'text', null); // auto | night | a fixed time of day
   K('pav-tier', 'Grafikstufe', 'text', null, oneOf('hoch', 'mittel', 'schnell'));
   K('pav-stufe-v1', 'Laden: gemessene Grafikstufe dieses Rechners', 'json', null, obj); // laden (boot/laden_stufe.js)
+  K('pav-einfach-v1', 'Einfache Ansicht (nach einem Absturz der Grafik oder von Hand)', 'json', null, obj); // boot/ohne_3d.js
   K('pav-texlevel', 'Laden: halbe Texturen nach Absturz', 'num', 1, v => v >= 1 && v <= 4);
   K('pav-loadlog', 'Ladeprotokoll', 'json', null, obj);
   K('pav-view', 'Kamera: Schulter (3) oder Augen (1)', 'text', null, oneOf('3', '1'));

@@ -462,7 +462,7 @@ export const GGERNTE = (() => {
       if (!fr.length) continue;
       if (d < NAHW && tris < MAXT) {
         nah.push(o);
-        for (const f of fr) tris += B.proto(f.ding, f.o).idx.length / 3;
+        for (const f of fr) tris += f.hoch ? 20 : B.proto(f.ding, f.o).idx.length / 3;
       } else fern.push(o);
     }
     const sig = U.sig.length + ':' + U.ver + ':' + tag() + ':' + sitzVer + weg + nah.map(o => o.key).join();
@@ -471,7 +471,7 @@ export const GGERNTE = (() => {
     gruppe();
     B.setze(
       NAH,
-      nah.flatMap(o => stuecke(o).map(f => ({ ding: f.ding, o: f.o, M: f.M })))
+      nah.flatMap(o => stuecke(o).map(f => ({ ding: f.ding, o: f.o, M: f.M, fern: f.hoch })))
     );
     B.setze(
       FERN,
@@ -873,7 +873,7 @@ export const GGERNTE = (() => {
     // … and those behind them, that go into the basket with the last grip
     const rest = stuecke(o).filter(f => !lauf.T.some(t => t.M === f.M));
     lauf.hinten = B.mesh(
-      rest.map(f => ({ ding: f.ding, o: f.o, M: f.M })),
+      rest.map(f => ({ ding: f.ding, o: f.o, M: f.M, fern: f.hoch })),
       'dahinter'
     );
     scene.add(lauf.hinten);

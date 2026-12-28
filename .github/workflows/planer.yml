@@ -93,3 +93,64 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 3
+
+  # On Windows Chrome and Edge hand every shader program to Microsoft's compiler. On 28 December 2026 it broke down over one, all 3D was gone, and none of the machines above could see it
+  # (docs/planer/grafik.md). So every program the gardens make is collected here and made once on a Windows machine
+  programme:
+    name: Zeichenprogramme sammeln
+    if: contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Vorrat an Bildern und Modellen
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Werkzeuge
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install playwright
+          timeout 300 python -m playwright install chromium
+      - name: Bauen
+        run: bash viz3/planer/bauen.sh viz3/dist/planer
+      - name: Sammeln
+        run: python viz3/test/run.py --serve planer_programme
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programme
+          path: out/planer_programme/programme.json.gz
+          retention-days: 3
+
+  windows:
+    name: Unter Windows übersetzen
+    needs: programme
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: programme
+      - run: pip install -q playwright
+      - run: python tools/planer/grafikpruefung/windows.py programme.json.gz
+        env:
+          TEIL: ${{ matrix.teil }}
