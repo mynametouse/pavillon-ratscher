@@ -8,7 +8,7 @@
 //   BPLAN.quelle('BE') → { was, von, lizenz, link } | null, whose list that is      BPLAN.trageEin(paket, bplan) → the packet with it and its source      BPLAN.lies(bplan) → its plans as they may be used: a file or a link brings anything
 //   BPLAN.vorn(bplan) → those of them it is about: what is in force, or if there is nothing, what is in the making
 //   BPLAN.zeile(bplan) → { satz, rat, plaene: [{ wort, links: [{ wort, link }], flaechen, vorn: is the line about it? }] } | null for the page
-//   BPLAN.wort(plan) „Bebauungsplan IX-45 von 1968“      BPLAN.kurz(plan) „Bebauungsplan IX-45“
+//   BPLAN.wort(plan) „Bebauungsplan IX-45 „Am Ufer“, gilt seit 1968“      BPLAN.titel(plan) … without the year      BPLAN.kurz(plan) „Bebauungsplan IX-45“
 // Sources, which states are missing and why: docs/planer/karte.md, „Bebauungsplan“
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
@@ -152,7 +152,7 @@ export const BPLAN = (() => {
   function wort(p) {
     const w = { was: titel(p), jahr: String(p.jahr) };
     if (p.neu) return p.jahr ? T('{was}, in Arbeit seit {jahr}', w) : T('{was}, in Arbeit', w);
-    return p.jahr ? T('{was} von {jahr}', w) : w.was;
+    return p.jahr ? T('{was}, gilt seit {jahr}', w) : w.was;
   }
   const RAT = {
     vorhaben: () => T('Er ist für ein bestimmtes Bauvorhaben gemacht (§ 12 Baugesetzbuch).'),
@@ -171,7 +171,7 @@ export const BPLAN = (() => {
     if (L.length === 1) {
       const teil = p.anteil < 1 && !p.neu,
         was = titel(p);
-      satz = p.neu ? T('{was}, in Arbeit', { was }) : !teil ? was : plaene ? T('Zum Teil im {was}', { was }) : T('Zum Teil: {was}', { was }); // prettier-ignore
+      satz = p.neu ? T('{was}, in Arbeit', { was }) : !teil ? was : plaene && p.art !== 'vorhaben' ? T('Zum Teil im {was}', { was }) : T('Zum Teil: {was}', { was }); // prettier-ignore
       rat = [
         teil && T('Etwa {p} % deines Grundstücks gehören dazu, auf dem Bild schraffiert.', { p: round(p.anteil * 100) }), // prettier-ignore
         !p.neu && RAT[p.art] && RAT[p.art](),
@@ -207,5 +207,5 @@ export const BPLAN = (() => {
       })),
     };
   }
-  return { fuer, quelle, trageEin, lies, vorn, zeile, wort, kurz, istPlan };
+  return { fuer, quelle, trageEin, lies, vorn, zeile, wort, titel, kurz, istPlan };
 })();

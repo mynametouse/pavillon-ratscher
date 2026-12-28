@@ -2,7 +2,7 @@
 // Beyond the border the ground shows the photo of the state (grund/karte/luftbild.js), laid over the relief: the street, the roofs and gardens next door. The property itself stays as it is
 // modelled. The program can do that already (garden/env.js GEOGU, made for the other garden's orthophoto): here the picture's fourth channel says where the photo counts – not on the property,
 // not at the edge of the picture (planer/naht_karte.py). It comes by itself once the garden stands; a line at the lower edge of the page names the source and puts it away (kept: gp-umland);
-// it also says what the border rests on (karte/herkunft.js), with or without a photo.
+// it also says what the border rests on (karte/herkunft.js), with or without a photo, and leads to all the others (quellen.js).
 //   LUFTBODEN.hole() → Promise true | false        .an(true | false)        .farbe(x, y) → [r, g, b, how much it counts 0 … 255] | null beyond the picture        .zustand()
 import * as THREE from 'three';
 import { markDirty } from '../../core/assets.js';
@@ -13,6 +13,7 @@ import { HERKUNFT } from '../karte/herkunft.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
+import { QUELLENTAFEL } from './quellen.js';
 import { WUCHSWELT } from './wuchs.js';
 export const LUFTBODEN = (() => {
   const P = window.GRUNDSTUECK,
@@ -122,14 +123,17 @@ export const LUFTBODEN = (() => {
     if (v && !Z.da) hole();
     zeige();
   }
+  const foto = () => Z.da && Z.an && LUFTBILD.quelle(Z.land, P.ort);
+  QUELLENTAFEL.mehr = () => [foto()].filter(Boolean);
   // the line the other garden has for its sources (shell/panel_3d.html), along the lower edge: it lies in the margin below everything else
   function zeile() {
     const e = document.getElementById('geoattr');
     if (!e) return;
-    const q = Z.da && Z.an && LUFTBILD.quelle(Z.land, P.ort),
+    const q = foto(),
+      quellen = erfunden ? '' : QUELLENTAFEL.knopf(),
       B = window.GBLAGE && window.GBLAGE.grenzen,
       grenze = erfunden ? '' : HERKUNFT.zeile(P.quellen, { hand: !!(B && B()) }); // (put right in the 3D garden)
-    e.hidden = !q && Z.an && !grenze;
+    e.hidden = !q && Z.an && !grenze && !quellen;
     if (e.hidden) return;
     stil('umland', STIL);
     e.innerHTML = [
@@ -137,6 +141,7 @@ export const LUFTBODEN = (() => {
       q &&
         `${esc(T('Umgebung: {quelle}, Farben angepasst', { quelle: LUFTBILD.name(q) }))} · <a href="${esc(q.link)}" target="_blank" rel="noopener">${T('Lizenz')}</a> · <button type="button" data-umland="0">${T('ausblenden')}</button>`, // prettier-ignore
       !q && !Z.an && `<button type="button" data-umland="1">${T('Luftbild der Umgebung zeigen')}</button>`,
+      quellen,
     ]
       .filter(Boolean)
       .join(' · ');

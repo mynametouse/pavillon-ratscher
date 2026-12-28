@@ -166,7 +166,7 @@ test('one line for the page: what holds, what that means, where it stands', () =
   const a = zeile(P);
   assert.equal(a.satz, 'Bebauungsplan IX-45');
   assert.equal(a.rat, 'Er kann festlegen, wo gebaut werden darf und was gepflanzt werden muss. Die Karte kennt nur seinen Umriss: Was genau gilt, steht im Plan.'); // prettier-ignore
-  assert.deepEqual(a.plaene, [{ wort: 'Bebauungsplan IX-45 von 1968', links: [{ wort: 'Plan ansehen', link: BLATT }], flaechen: null, vorn: true }]); // prettier-ignore
+  assert.deepEqual(a.plaene, [{ wort: 'Bebauungsplan IX-45, gilt seit 1968', links: [{ wort: 'Plan ansehen', link: BLATT }], flaechen: null, vorn: true }]); // prettier-ignore
   assert.equal(zeile({ ...P, anteil: 0.6 }).satz, 'Zum Teil im Bebauungsplan IX-45');
   assert.match(
     zeile({ ...P, anteil: 0.6 }).rat,
@@ -179,7 +179,7 @@ test('one line for the page: what holds, what that means, where it stands', () =
   assert.match(a2.rat, /^Sie können festlegen.*ihre Umrisse/);
   assert.deepEqual(
     a2.plaene.map(p => p.wort),
-    ['Bebauungsplan IX-45 von 1968', 'Bebauungsplan IX-A von 1971']
+    ['Bebauungsplan IX-45, gilt seit 1968', 'Bebauungsplan IX-A, gilt seit 1971']
   );
   assert.equal(zeile(P, P, { ...P, nr: '' }).satz, '3 Bebauungspläne');
   // … of which one does not hold everywhere: the list shows where (planer/weiter.js)
@@ -197,15 +197,20 @@ test('one line for the page: what holds, what that means, where it stands', () =
   assert.equal(zeile(P, neu).satz, 'Bebauungsplan IX-45');
   // (which one is said in the list below)
   assert.match(zeile(P, neu).rat, /steht im Plan\. Solange ein neuer Plan in Arbeit ist, kann das Bauamt Vorhaben zurückstellen \(§ 15 Baugesetzbuch\)\.$/); // prettier-ignore
-  assert.deepEqual(zeile(P, neu).plaene.map(p => p.wort), ['Bebauungsplan IX-45 von 1968', 'Bebauungsplan 4-61, in Arbeit seit 2023']); // prettier-ignore
+  assert.deepEqual(zeile(P, neu).plaene.map(p => p.wort), ['Bebauungsplan IX-45, gilt seit 1968', 'Bebauungsplan 4-61, in Arbeit seit 2023']); // prettier-ignore
   assert.deepEqual([BPLAN.vorn({ plaene: [P, neu] }).map(p => p.nr), BPLAN.vorn({ plaene: [neu] }).map(p => p.nr), BPLAN.vorn(null)], [['IX-45'], ['4-61'], []]); // prettier-ignore
   // statutes speak for themselves, and none of it is a promise
   const S = { art: 'innen', nr: '', name: 'Ortsteil Rühn', jahr: 2006, anteil: 1, seite: LINK },
     s = zeile(S);
-  assert.deepEqual([s.satz, s.plaene[0].wort], ['Innenbereichssatzung „Ortsteil Rühn“', 'Innenbereichssatzung „Ortsteil Rühn“ von 2006']); // prettier-ignore
+  assert.deepEqual([s.satz, s.plaene[0].wort], ['Innenbereichssatzung „Ortsteil Rühn“', 'Innenbereichssatzung „Ortsteil Rühn“, gilt seit 2006']); // prettier-ignore
   assert.match(s.rat, /^Sie zählt das Grundstück zum bebauten Ort.*ihren Umriss.*in der Satzung\.$/);
   assert.equal(s.plaene[0].links[0].wort, 'Im Bauportal ansehen');
   assert.equal(zeile({ ...S, name: '', anteil: 0.5 }).satz, 'Zum Teil: Innenbereichssatzung');
+  assert.equal(
+    zeile({ ...P, art: 'vorhaben', nr: '12-34', anteil: 0.5 }).satz,
+    'Zum Teil: Vorhabenbezogener Bebauungsplan 12-34'
+  ); // (not „im Vorhabenbezogener …“)
+  assert.equal(zeile({ ...P, art: 'einfach', nr: '12-34', anteil: 0.5 }).satz, 'Zum Teil im Bebauungsplan 12-34');
   assert.equal(zeile({ ...P, nr: '5' }, S).satz, 'Bebauungsplan 5 und Innenbereichssatzung');
   assert.equal(zeile(P, P, S).satz, '3 Pläne und Satzungen');
   assert.equal(zeile({ ...P, nr: '5', name: 'Wohngebiet Kösterbeck', jahr: 2003 }).satz, 'Bebauungsplan 5 „Wohngebiet Kösterbeck“'); // prettier-ignore
@@ -220,19 +225,19 @@ test('the adviser says it once, as soon as something is planned that such a plan
   const L = rat([steht('laube'), steht('laube', 5, 5), steht('hochbeet')]);
   assert.equal(L.length, 1);
   assert.deepEqual([L[0].id, L[0].lvl, L[0].k], [null, 'hint', 'bplan']);
-  assert.match(L[0].text, /Bebauungsplan IX-45 von 1968/);
+  assert.match(L[0].text, /gilt: Bebauungsplan IX-45\. Sieh/);
   assert.match(L[0].grund, /§ 9 Baugesetzbuch/);
   // where it covers but a part: only for what stands in it
   const halb = { plaene: [{ ...b.plaene[0], anteil: 0.5, flaechen: [{ umriss: RECHTECK(-20, 5, 20, 20) }] }] };
   assert.deepEqual(rat([steht('laube', 0, -9), steht('hochbeet', 0, 9)], halb), []);
   const [h, ...mehr] = rat([steht('laube', 0, -9), steht('laube', 0, 12)], halb);
   assert.deepEqual([mehr.length, h.id, h.k], [0, null, 'bplan']);
-  assert.equal(h.text, 'Für einen Teil des Grundstücks gilt: Bebauungsplan IX-45 von 1968. Sieh vor dem Bauen hinein.'); // prettier-ignore
+  assert.equal(h.text, 'Für einen Teil des Grundstücks gilt: Bebauungsplan IX-45. Sieh vor dem Bauen hinein.'); // prettier-ignore
   // (without a site there are no places: said all the same. The place finder and the handles take what is said there for nothing new, so a place inside the plan stays green)
   assert.equal(SCHUTZREIN.plan([steht('laube', 0, -9)], BPLAN.lies(halb), { platz: false }).length, 1);
   // a statute is no plan
   const s = rat([steht('laube')], { plaene: [{ art: 'innen', nr: '', name: 'Ortsteil Rühn', jahr: 2006, anteil: 1 }] })[0]; // prettier-ignore
-  assert.match(s.text, /^Für das Grundstück gilt: Innenbereichssatzung „Ortsteil Rühn“ von 2006\./);
+  assert.match(s.text, /^Für das Grundstück gilt: Innenbereichssatzung „Ortsteil Rühn“\./);
   assert.match(s.grund, /Umriss der Satzung/);
   // a plan in the making alone: only a word of care
   assert.equal(rat([steht('laube')], { plaene: [{ ...b.plaene[0], neu: true }] })[0].text, 'Bebauungsplan IX-45, in Arbeit seit 1968: Kann bald für das Grundstück gelten, frag vor dem Bauen beim Bauamt.'); // prettier-ignore

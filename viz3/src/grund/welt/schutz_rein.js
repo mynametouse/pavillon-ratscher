@@ -96,7 +96,7 @@ export const SCHUTZREIN = (() => {
       trifft = q => D.some(it => !q.flaechen || !platz || steht(q, it)),
       p = P.find(q => !q.neu && trifft(q)) || P.find(trifft);
     if (!p) return [];
-    const w = { was: BPLAN.wort(p) };
+    const w = { was: p.neu ? BPLAN.wort(p) : BPLAN.titel(p) };
     return [
       {
         id: null,
