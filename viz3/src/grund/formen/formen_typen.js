@@ -1,14 +1,16 @@
 // ===================== planer: earthworks as things of a draft (ERDE, pure) =====================
-// A level area and a hollow are planned like a bed: drawn with the mouse, moved, copied, undone, each draft its own (gbau/gb_mehr.js gathers this file). They have no
+// A level area, a hollow and the steps of a way are planned like a bed: drawn with the mouse, moved, copied, undone, each draft its own (gbau/gb_mehr.js gathers this file). They have no
 // body: the ground itself takes their shape (formen_rein.js, formen_boden.js), only a retaining wall stands there as one (formen_mauer.js). What that moves on this very land is not known here; formen_boden.js writes it into the
 // thing before it is built (o.erd = miss(…)), so the list, the costs and the walls follow from the options alone, like everything else of a thing.
 //   ERDE.typen, .klein               for gb_mehr.js
 //   ERDE.miss(chain, i, thing)       what work i of a chain (formen_rein.js) comes to: { ab, auf (m³), tief, hoch (m), m2, z (m over the land in the middle), wasser (m³), endlos,
-//                                    mauer: [{ seite, zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's own frame, heights from its own level }
+//                                    mauer: [{ seite, zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's own frame, heights from its own level;
+//                                    of steps in a way: laeufe: [[a, b, n, z, u, f] …] its flights (formen_weg.js), eng: too steep somewhere for an easy stair }
 //   ERDE.rein(erd)                   the same read from a plan: numbers only, or undefined
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBFLPLATZ } from '../../gbau/gb_flaeche_platz.js';
 import { FORMENMAUER } from './formen_mauer.js';
+import { FORMENSTUFEN } from './formen_stufen.js';
 export const ERDE = (() => {
   const { max, round, abs } = Math,
     r2 = v => round(v * 100) / 100 || 0,
@@ -47,9 +49,13 @@ export const ERDE = (() => {
       e = { ab: rm(B.ab), auf: rm(B.auf), tief: r2(B.tief), hoch: r2(B.hoch), m2: round(B.flaeche), mauer: [] };
     if (W.art === 'mulde') e.wasser = rm(B.wasser);
     if (W.endlos) e.endlos = true;
-    if (W.art === 'eben') {
+    if (W.art === 'eben' || W.art === 'stufen') {
       const z = W.stand(it.x, it.y);
       e.z = r2(z - K.grund(it.x, it.y));
+      if (W.art === 'stufen') {
+        e.laeufe = W.laeufe.map(l => [r2(l.a), r2(l.b), l.n, r2(l.z - z), r2(l.u - z), round(l.f * 1000) / 1000]);
+        if (W.eng) e.eng = true;
+      }
       e.mauer = K.mauern(i).map(M => ({
         seite: M.seite,
         zu: M.zu,
@@ -67,6 +73,11 @@ export const ERDE = (() => {
     if (zahl(e.wasser)) r.wasser = e.wasser;
     if (zahl(e.z)) r.z = e.z;
     if (e.endlos === true) r.endlos = true;
+    if (e.eng === true) r.eng = true;
+    if (Array.isArray(e.laeufe))
+      r.laeufe = e.laeufe
+        .filter(l => Array.isArray(l) && l.length === 6 && l.every(v => zahl(v, 400)) && l[2] >= 1 && l[2] % 1 === 0)
+        .slice(0, 60);
     for (const M of Array.isArray(e.mauer) ? e.mauer.slice(0, 40) : []) {
       if (!M || (M.seite !== 'tal' && M.seite !== 'berg') || !Array.isArray(M.p)) continue;
       const p = M.p.filter(q => Array.isArray(q) && q.length === 4 && q.every(v => zahl(v, 200))).slice(0, 600);
@@ -167,13 +178,41 @@ export const ERDE = (() => {
         ],
         zeichen: { fuell: '#b7c9a0' },
       },
+      {
+        id: 'boden-stufen',
+        name: 'Stufen',
+        text: 'Wo ein Weg zu steil zum Gehen ist: Stufen im Schrittmaß, so viele wie der Hang braucht. Entlang des Weges gezeichnet, flache Stücke bleiben Weg.',
+        frei: 'linie',
+        breit: [0.6, 1.2, 3],
+        w: 5,
+        d: 1.2,
+        h: 0.1,
+        lim: { w: [0.6, 160], d: [0.6, 160], h: [0.1, 0.1] },
+        form: () => ({ p: [[-2.5, 0], [2.5, 0]], b: 1.2 }), // prettier-ignore
+        wahl: [
+          wahl('art', 'Stufen', 'stein', Object.entries(FORMENSTUFEN.ARTEN).map(([id, { name, text }]) => opt(id, name, text))), // prettier-ignore
+          wahl('rand', 'Seiten', 'boeschung', [
+            opt('boeschung', 'Böschung', 'der Boden daneben läuft sanft an'),
+            opt('mauer', 'Mauern', 'niedrige Mauern halten den Boden, wo er abfällt'),
+          ]),
+          wahl('mauer', 'Mauer', 'trocken', MAUER, { wenn: o => o.rand === 'mauer' }),
+        ],
+        karten: [
+          { id: 'stein', name: 'Stufen aus Naturstein', text: 'Blockstufen im Hang', o: { art: 'stein', rand: 'boeschung' } }, // prettier-ignore
+          { id: 'beton', name: 'Stufen aus Beton', text: 'glatt und günstiger', o: { art: 'beton', rand: 'boeschung' } }, // prettier-ignore
+          { id: 'holz', name: 'Stufen aus Holz und Kies', text: 'natürlich, am günstigsten', o: { art: 'holz', rand: 'boeschung' } }, // prettier-ignore
+          { id: 'mauer', name: 'Treppe zwischen Mauern', text: 'wo sie aus einer Terrasse hinunterführt', o: { art: 'stein', rand: 'mauer' } }, // prettier-ignore
+        ],
+        zeichen: { fuell: '#cfc4ad' },
+      },
     ].map(E => ({
       id: E.id,
       name: E.name,
       gruppe: 'Gelände',
       kind: 'klein',
       fl: true,
-      frei: 'flaeche',
+      frei: E.frei || 'flaeche',
+      ...(E.breit && { breit: E.breit }),
       erde: true,
       text: E.text,
       hWort: E.hWort,
@@ -195,7 +234,7 @@ export const ERDE = (() => {
         // the thing it was made for (formen_rein.js folge)
         const F = o.fuer;
         if (F && typeof F.typ === 'string' && [F.id, F.x, F.y, F.az].every(v => zahl(v, 1e6)))
-          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az }; // prettier-ignore
+          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az, ...(zahl(F.b, 80) && { b: F.b }) }; // prettier-ignore
         else delete r.fuer;
       },
     }));
@@ -248,5 +287,21 @@ export const ERDE = (() => {
     B.info = { erd: e || null };
     return B;
   }
-  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein, LOCKER };
+  function stufen(K, T0, o, B) {
+    const e = o.erd;
+    if (e) erdliste(K, e);
+    FORMENSTUFEN.baue(K, o, B);
+    const n = B.stufen ? B.stufen.n : 0;
+    B.name = n ? `${n} ${n === 1 ? 'Stufe' : 'Stufen'} aus ${{ stein: 'Naturstein', beton: 'Beton', holz: 'Holz und Kies' }[o.art]}` : e ? 'Weg ohne Stufen' : 'Stufen'; // prettier-ignore
+    B.top = 0.3;
+    B.info = { erd: e || null, mauer: B.mauer || null, stufen: B.stufen || null };
+    return B;
+  }
+  return {
+    typen,
+    klein: { 'boden-eben': eben, 'boden-mulde': mulde, 'boden-stufen': stufen },
+    miss,
+    rein,
+    LOCKER,
+  };
 })();

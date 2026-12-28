@@ -37,9 +37,9 @@ TEXT = {
         ('<label>Höhe</label><span><input type="number" data-num="h"', '<label>${T.hWort || \'Höhe\'}</label><span><input type="number" data-num="h"'),
     ],
     # … on the shelves: a group of their own beside fences and walls
-    # soil that comes or goes by lorry costs something, estimated (docs/planer/formen.md); what is dug in the own garden stays free
+    # soil that comes or goes by lorry costs something, estimated (docs/planer/formen.md); what is dug in the own garden stays free; steps of concrete and oak by the metre
     'gbau/gb_liste.js': [
-        ("        ['Füllboden', 0, false],\n", "        ['Füllboden anliefern', 18, false],\n        ['Boden abfahren', 40, false],\n        ['Füllboden', 0, false],\n"),
+        ("        ['Füllboden', 0, false],\n", "        ['Füllboden anliefern', 18, false],\n        ['Boden abfahren', 40, false],\n        ['Blockstufen Beton', 95, false],\n        ['Eichenbalken 16', 36, true],\n        ['Eichenbohlen 4', 14, true],\n        ['Füllboden', 0, false],\n"),
     ],
     'gg/gg_ordnung.js': [
         # the contour lines have their place among the tools (grund/formen/formen_plan.js)

@@ -441,10 +441,10 @@ const H = d => Object.assign({ dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur',
 test('every kind stands in the garden with one click: an outline, choices with a default, cards that choose something', () => {
   assert.deepEqual(
     TYPEN.map(t => t.id),
-    ['boden-eben', 'boden-mulde']
+    ['boden-eben', 'boden-mulde', 'boden-stufen']
   );
   for (const T of TYPEN) {
-    assert.equal(T.frei, 'flaeche');
+    assert.equal(T.frei, T.id === 'boden-stufen' ? 'linie' : 'flaeche');
     assert.ok(F.ist({ typ: T.id }), T.id);
     for (const e of T.wahl)
       assert.ok(
@@ -459,7 +459,7 @@ test('every kind stands in the garden with one click: an outline, choices with a
             `${k.id} ${a}`
           );
     const w = F.werk({ id: 1, typ: T.id, x: 0, y: 0, az: 90, o: Object.assign({}, T.def, { f: T.form(T.def) }) });
-    assert.ok(w && w.P.length >= 4);
+    assert.ok(w && (T.frei === 'linie' ? w.L.length >= 2 && w.b >= T.breit[0] : w.P.length >= 4));
   }
 });
 const GERADE = { ab: 5, auf: 5, tief: 0.5, hoch: 0.5, m2: 24, z: 0, mauer: [] };
