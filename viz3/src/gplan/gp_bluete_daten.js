@@ -8,7 +8,7 @@
 const BACH = typeof window === 'undefined' || !window.SITE || window.SITE.amBach !== false;
 /* prettier-ignore */
 export const GPBLDATEN = {
-  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch', 'pastinake'], // (pastinake: v27-wissen)
+  ERST: ['pfluecksalat', 'mangold', 'gruenkohl', 'lauch', 'moehre', 'zwiebel', 'petersilie', 'rhabarber', 'knoblauch', 'pastinake', 'radieschen', 'kohlrabi', 'rote-bete', 'spinat'], // (pastinake: v27-wissen)
   ART: {
     'apfel-rebella': ['schale', '#e6c65a', 2, 1, 2], 'apfel-rewena': ['schale', '#e6c65a', 2, 1, 2], 'apfel-remo': ['schale', '#e6c65a', 2, 1, 2], 'apfel-topaz': ['schale', '#e6c65a', 2, 1, 2],
     wildapfel: ['schale', '#e6c65a', 2, 1, 2], quitte: ['schale', '#e0b84a', 2, 1, 2],
@@ -49,6 +49,20 @@ export const GPBLDATEN = {
     gundermann: ['glocke', '#5a4aa8', 1, 0, 2], taubnessel: ['glocke', '#e8e0a8', 1, 0, 2], taglilie: ['lilie', '#e6c85a', 2, 1, 1], funkie: ['glocke', '#e8e0f0', 2, 0, 1],
     fetthenne: ['dolde', '#a04a5a', 2, 0, 2], lungenkraut: ['glocke', '#b06a9a', 2, 0, 2], schluesselblume: ['glocke', '#d8a82a', 2, 1, 1],
     straussenfarn: ['kaetzchen', '#6a5a3a', 0, 0, 0],
+    // V54: the plants of grund/klima/arten_neu.js
+    birke: ['kaetzchen', '#a08a3a', 0, 0, 0], kugelahorn: ['dolde', '#b8c040', 1, 0, 2], faecherahorn: ['dolde', '#9a3040', 0, 0, 1], zierkirsche: ['rose', '#e0c86a', 2, 1, 0], blutpflaume: ['schale', '#c04a62', 2, 1, 1],
+    zierapfel: ['schale', '#e6c65a', 2, 1, 2], tulpenmagnolie: ['tulpe', '#8a5a6a', 2, 1, 0], amberbaum: ['kaetzchen', '#a8b03a', 0, 0, 0], esskastanie: ['kaetzchen', '#d8d080', 2, 1, 2],
+    kirschlorbeer: ['traube', '#e6dfa0', 1, 1, 2], glanzmispel: ['dolde', '#e6dcc0', 2, 0, 1], buchsbaum: ['kaetzchen', '#b8c050', 0, 0, 2], stechpalme: ['kreuz', '#e6e2c0', 0, 0, 2],
+    rhododendron: ['glocke', '#d8c0d8', 2, 0, 1], bauernhortensie: ['kugel', '#d8dcf0', 2, 0, 0], rispenhortensie: ['rispe', '#e6e6c8', 2, 0, 0], flieder: ['rispe', '#8a62b0', 2, 2, 0], forsythie: ['glocke', '#d8a818', 2, 0, 0],
+    sommerflieder: ['rispe', '#e0902a', 2, 2, 1], weigelie: ['glocke', '#f0d8e0', 2, 0, 1], pfeifenstrauch: ['schale', '#e6c84a', 2, 2, 1], 'roter-hartriegel': ['dolde', '#e6e0b8', 1, 0, 1], berberitze: ['traube', '#e0a020', 1, 1, 2],
+    garteneibisch: ['trichter', '#a82a4a', 2, 0, 1], beetrose: ['rose', '#e0b84a', 2, 1, 1], kletterrose: ['rose', '#e0b84a', 2, 1, 1], clematis: ['schale', '#e6e2c8', 2, 0, 0], efeu: ['dolde', '#c8c860', 0, 0, 2],
+    'wilder-wein': ['traube', '#a8b45a', 0, 0, 2], blauregen: ['falter', '#e6dca0', 2, 2, 1], kugeltrompetenbaum: ['glocke', '#e6d27a', 0, 0, 0], feige: ['kaetzchen', '#8a9850', 0, 0, 0],
+    bergkiefer: ['kaetzchen', '#c8a42a', 0, 0, 0], 'lebensbaum-smaragd': ['kaetzchen', '#a87830', 0, 0, 0], fargesia: ['rispe', '#c8b48a', 0, 0, 0],
+    rittersporn: ['aehre', '#e8e8f0', 2, 0, 2], storchschnabel: ['schale', '#d8d4f0', 2, 0, 2], frauenmantel: ['dolde', '#9db257', 1, 0, 0], katzenminze: ['aehre', '#6e70b8', 2, 1, 2], steppensalbei: ['aehre', '#7a56b8', 2, 1, 2],
+    herbstaster: ['korb', '#d8a62a', 2, 0, 2], astilbe: ['rispe', '#b83a5c', 2, 0, 1], pfingstrose: ['rose', '#e0b84a', 2, 2, 1], bergenie: ['glocke', '#e6a0c0', 2, 0, 2], herbstanemone: ['schale', '#e0b02a', 2, 0, 1],
+    margerite: ['korb', '#e0ac22', 2, 0, 1], 'sonnenhut-gelb': ['korb', '#2e1c12', 2, 0, 1], christrose: ['schale', '#dcc84a', 2, 0, 2], chinaschilf: ['rispe', '#d8c7a4', 1, 0, 0], lampenputzergras: ['aehre', '#c8b09a', 1, 0, 0],
+    tulpe: ['tulpe', '#3a2a1a', 2, 0, 0], krokus: ['schale', '#e07a1c', 2, 0, 2], gurke: ['trichter', '#d89a1a', 0, 0, 2], paprika: ['stern', '#d8d8c0', 0, 0, 1], basilikum: ['aehre', '#f0f0e8', 0, 1, 2], oregano: ['dolde', '#9a5a86', 2, 1, 2],
+    radieschen: ['kreuz', '#e8d8e0', 0, 0, 0], kohlrabi: ['kreuz', '#e0cc4a', 0, 0, 0], 'rote-bete': ['traube', '#8aa05a', 0, 0, 0], spinat: ['kaetzchen', '#9aa86a', 0, 0, 0],
   },
   // the garden's trees of today (site.js: their kind) – what everyone sees blooming on the plot already; days for about 400 m
   HEUTE: {
@@ -124,6 +138,7 @@ export const GPBLDATEN = {
     minze: ['Minze', 'aehre', '#9a80c0', 1, 2, 2, '#b79ad2'], dill: ['Dill', 'dolde', '#c8b030', 1, 1, 2, '#d8cc3e'], oregano: ['Oregano', 'dolde', '#9a5a86', 2, 1, 2, '#cf98be'], kamille: ['Kamille', 'korb', '#e0ac22', 2, 1, 1, '#f6f4ec'],
     ringelblume: ['Ringelblume', 'korb', '#a85a14', 2, 0, 1, '#ea8a16'],
     erbse: ['Erbse', 'falter', '#d0a8c8', 1, 0, 1, '#f1eee6'], buschbohne: ['Buschbohne', 'falter', '#d8d8b0', 0, 0, 1, '#efe9df'], zucchini: ['Zucchini', 'trichter', '#d89a1a', 1, 0, 2, '#ea9e1e'],
+    krokus: ['Krokus', 'schale', '#e07a1c', 2, 0, 2, '#9a7ac8'], christrose: ['Christrose', 'schale', '#dcc84a', 2, 0, 2, '#f6f4ea'], bergenie: ['Bergenie', 'glocke', '#e6a0c0', 2, 0, 2, '#d0558c'], paprika: ['Paprika', 'stern', '#d8d8c0', 0, 0, 1, '#f4f2e4'], // V54
     baerlauch: ['Bärlauch', 'dolde', '#cfe0a8', 2, 1, 1, '#f4f4ec'], beinwell: ['Beinwell', 'glocke', '#6a4a88', 1, 0, 2, '#7d5aa0'], waldmeister: ['Waldmeister', 'kreuz', '#d8dcb0', 1, 2, 1, '#f3f3ec'],
     kapuzinerkresse: ['Kapuzinerkresse', 'trichter', '#b8401a', 2, 1, 1, '#ec7a14'], weissklee: ['Weißklee', 'kugel', '#d8c8b0', 1, 1, 2, '#f0ece2'],
   },

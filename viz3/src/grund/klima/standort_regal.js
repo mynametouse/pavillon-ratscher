@@ -121,7 +121,7 @@ export const STANDORTREGAL = (() => {
 .gp-so-z{display:flex;align-items:center;gap:9px}
 .gp-so-z small{font-size:11px;color:color-mix(in srgb,var(--ink) 78%,transparent)}
 .gg-bild{position:relative}
-.gp-pa{position:absolute;left:5px;bottom:5px;padding:1px 7px;border-radius:99px;font:600 10.5px/1.5 var(--f-body);background:#2f6b3a;color:#fff}
+.gp-pa{position:absolute;left:5px;bottom:5px;padding:1px 7px;border-radius:99px;font:600 11.5px/1.5 var(--f-body);background:#2f6b3a;color:#fff}
 .gp-pa.knapp{background:#80560a}
 .gp-pa.nein{background:#8c2f2a}
 .gp-pa-s{margin:8px 0;padding:2px 0 2px 9px;font-size:12.5px;line-height:1.4;border-left:3px solid #4d9a5a}

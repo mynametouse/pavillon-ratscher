@@ -15,6 +15,7 @@ import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGFREIN as F } from './gg_fenster_rein.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGNUR = (() => {
   let GG = null;
   const KEY = 'pav-gg-nur-v1',
@@ -205,8 +206,9 @@ export const GGNUR = (() => {
     }
   }, 'gg/gg_nur');
   // the first walk in the planner: what the hands need, in the line of the hints, for a moment, once
-  const WORT =
-    'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
+  const WORT = GGFINGER.an()
+    ? 'Der Kreis unten links geht · Wischen schaut sich um'
+    : 'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
   function ersteSchritte() {
     if (!SAVE.once('pav-gg-fuss-v1')) return;
     let n = 0;
@@ -217,7 +219,7 @@ export const GGNUR = (() => {
       GG.hinweis(WORT);
       setTimeout(() => {
         const h = GG.el.hin && GG.el.hin.textContent;
-        if (h && h.includes('die Maus schaut')) GG.hinweis(null);
+        if (h && /die Maus schaut|schaut sich um/.test(h)) GG.hinweis(null);
       }, 11000);
     }, 300);
   }

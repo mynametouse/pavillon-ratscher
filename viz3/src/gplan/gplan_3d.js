@@ -19,6 +19,7 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 import { GPBLFORM } from './gp_bluete_form.js';
 import { GPBLNAH } from './gp_bluete_nah.js'; // v26-blick
+import { ARTENNEU } from '../grund/klima/arten_neu.js'; // V54
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -92,7 +93,11 @@ export const GP3D = (() => {
     lungenkraut: 'lungenkraut',
     schluesselblume: 'schluesselblume',
     straussenfarn: 'farn',
+    beetrose: 'rose', // V54 (a shrub by its data, but no bush: the bed's own rose)
   };
+  // V54: the sixty plants found for the general planner say themselves which model comes nearest (docs/BASIS.md: one library for both)
+  for (const a of ARTENNEU.arten)
+    if (/^(staude|gras|zwiebel)$/.test(a.darstellung.typ) && !KARTE[a.id]) KARTE[a.id] = ARTENNEU.mehr[a.id].modell;
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
     mB = new THREE.Matrix4(), // v26-blick
@@ -164,6 +169,7 @@ export const GP3D = (() => {
     return 'ash';
   }
   const shapeOf = p => {
+    if (KARTE[p.id]) return 'herb';
     const t = p.darstellung && p.darstellung.typ;
     if (t === 'laubbaum' || t === 'obstbaum' || t === 'nadelbaum') return 'tree';
     if (t === 'strauch' || t === 'kletter') return 'bush';
@@ -275,7 +281,8 @@ export const GP3D = (() => {
     c.setRGB(l + 0.8 * (c.r - l), l + 0.8 * (c.g - l), l + 0.8 * (c.b - l));
   }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
-  function tint(hex, avg, k = 1, blatt = 0) {
+  // (hell: how many times brighter than the picture at most – V54: petals are brighter than any leaf)
+  function tint(hex, avg, k = 1, blatt = 0, hell = 4) {
     col.set(hex);
     if (blatt) lebend(col, blatt === 2);
     const r = Math.max(0.3, col.r / Math.max(0.01, avg.r)),
@@ -283,12 +290,15 @@ export const GP3D = (() => {
       b = Math.max(0.3, col.b / Math.max(0.01, avg.b));
     // (v26-blick: too bright for the picture – darker as a whole. Each channel cut off by itself lost the hue: in April fruit trees came out bluish,
     // in October every planned tree was green instead of ochre)
-    return col.setRGB(r, g, b).multiplyScalar(k * Math.min(1, 4 / Math.max(r, g, b)));
+    return col.setRGB(r, g, b).multiplyScalar(k * Math.min(1, hell / Math.max(r, g, b)));
   }
   // foliage of the month: the plant's own green, fresh light green while budding, its autumn colour
   function leafColour(p, s, seed, avg) {
     const C = M.colours(p, s.month),
-      k = 0.92 + 0.14 * M.hash01(seed + 'c');
+      k = 0.92 + 0.14 * M.hash01(seed + 'c'),
+      // V54: a cherry grown for its flowers, a forsythia: in April the crown has the colour of its blossom, the leaves come after it
+      decke = s.bloom && C.bloom ? GPBLFORM.wie(p.id).decke || 0 : 0;
+    if (decke) return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color(C.bloom), decke).getHexString(), avg, k, 0, 9);
     if (s.leaf === 'austrieb')
       return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
     return tint(C.leaf, avg, k, p.darstellung && p.darstellung.typ === 'nadelbaum' ? 2 : 1);
@@ -482,7 +492,8 @@ export const GP3D = (() => {
         m4.compose(V(e.x, e.y, z0), q, sc.set(sx, sy, sx));
         bark.setMatrixAt(i, m4);
         const C = M.colours(e.p, month),
-          kk = laubMass(se.k);
+          // (V54: a magnolia opens its flowers on bare wood)
+          kk = se.bloom && se.leaf === 'austrieb' && GPBLFORM.wie(e.p.id).kahl ? 0 : laubMass(se.k);
         const small = sh === 'herb',
           EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
         if (EG) EG.sitze(e, cards(K.gpLeaf), m4);

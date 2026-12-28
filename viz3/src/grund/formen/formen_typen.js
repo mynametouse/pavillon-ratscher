@@ -275,7 +275,7 @@ export const ERDE = (() => {
         // the thing it was made for (formen_rein.js folge)
         const F = o.fuer;
         if (F && typeof F.typ === 'string' && [F.id, F.x, F.y, F.az].every(v => zahl(v, 1e6)))
-          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az, ...(zahl(F.b, 80) && { b: F.b }) }; // prettier-ignore
+          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az, ...(zahl(F.b, 80) && { b: F.b }), ...(zahl(F.d, 0.12) && F.d > 0 && { d: F.d }) }; // prettier-ignore
         else delete r.fuer;
       },
     }));
@@ -319,7 +319,8 @@ export const ERDE = (() => {
     if (gras) B.bare = false;
     else belegt(K, o, B);
     B.top = 0.3;
-    B.info = { erd: e || null, mauer: B.mauer || null, gelaender: B.gelaender || null };
+    // (eigenhoch: the top of a wall and of a step lies where it is drawn, gb_weg3d.js does not lift it with the ground below)
+    B.info = { erd: e || null, eigenhoch: true, mauer: B.mauer || null, gelaender: B.gelaender || null };
     return B;
   }
   function mulde(K, T0, o, B) {
@@ -338,7 +339,7 @@ export const ERDE = (() => {
     const n = B.stufen ? B.stufen.n : 0;
     B.name = n ? `${n} ${n === 1 ? 'Stufe' : 'Stufen'} aus ${{ stein: 'Naturstein', beton: 'Beton', holz: 'Holz und Kies' }[o.art]}` : e ? 'Weg ohne Stufen' : 'Stufen'; // prettier-ignore
     B.top = 0.3;
-    B.info = { erd: e || null, mauer: B.mauer || null, stufen: B.stufen || null, gelaender: B.gelaender || null, handlauf: B.handlauf || null }; // prettier-ignore
+    B.info = { erd: e || null, eigenhoch: true, mauer: B.mauer || null, stufen: B.stufen || null, gelaender: B.gelaender || null, handlauf: B.handlauf || null }; // prettier-ignore
     return B;
   }
   return {

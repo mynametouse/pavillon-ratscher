@@ -108,7 +108,7 @@ export const ENTGUETE = (() => {
       ),
       zu = orte.filter(f => bei(f.m) !== von),
       wegM2 = m2.weg || 0;
-    teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? 'Ohne Weg: {namen}.' : 'Alles ist trockenen Fußes zu erreichen.', { namen: zu.map(f => T(f.name)).join(', ') }); // prettier-ignore
+    teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? 'Ohne Weg: {namen}.' : 'Alles ist trockenen Fußes zu erreichen.', { namen: [...new Set(zu.map(f => T(f.name)))].join(', ') }); // prettier-ignore
     for (const f of zu)
       if (f.m2 > 8 && !/^fuell/.test(f.id)) M.push(T('Zum Platz „{name}“ führt kein Weg.', { name: T(f.name) }));
     // 7 sun where sun is needed

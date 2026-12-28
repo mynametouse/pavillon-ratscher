@@ -193,7 +193,7 @@ export const FORMENPLAN = (() => {
     if (abs(rest) > max(0.1, 0.1 * max(m.ab, m.auf)))
       Z.push(zeile('', rest > 0 ? T('{n} m³ abfahren (lose)', { n: menge(rest * ERDE.LOCKER) }) : T('{n} m³ anliefern (lose)', { n: menge(-rest * ERDE.LOCKER) }))); // prettier-ignore
     const gebaut = GBAU.state.items.find(q => q.id === id),
-      I = (gebaut && (GBAU.built(gebaut) || {}).info) || {};
+      I = (gebaut && (GBAU.built(gebaut) || {}).extra) || {};
     if (m.hoch) Z.push(zeile('', T('Mauer {l} m lang, bis {h} m hoch', { l: menge(m.lang), h: kurz(ceil(m.hoch * 20 - 0.01) / 20) }))); // prettier-ignore
     if (I.gelaender && I.gelaender.lang > 0.05) Z.push(zeile('', T('Geländer {l} m lang, {h} cm hoch', { l: menge(I.gelaender.lang), h: round(FORMENGELAENDER.HOCH * 100) }))); // prettier-ignore
     if (I.handlauf && I.handlauf.lang > 0.05) Z.push(zeile('', T('Handlauf {l} m lang, {h} cm über den Stufen', { l: menge(I.handlauf.lang), h: round(FORMENGELAENDER.HAND * 100) }))); // prettier-ignore

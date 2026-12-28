@@ -57,9 +57,12 @@ export const LUFTBODEN = (() => {
     const { width: w, height: h, data } = b.data;
     LUFTREIN.dunst(data);
     // (a photo of March is made a photo of June, a piece at a time: the page goes on drawing)
-    const kalt = LUFTREIN.winter(data);
+    const kalt = LUFTREIN.winter(data),
+      mitte = LUFTREIN.mittel(data);
     for (let i = 0; i < w * h; i += 320000) {
-      LUFTREIN.sommer(data, kalt, i, Math.min(w * h, i + 320000));
+      const bis = Math.min(w * h, i + 320000);
+      LUFTREIN.sommer(data, kalt, i, bis);
+      LUFTREIN.schatten(data, mitte, i, bis);
       await new Promise(weiter => setTimeout(weiter));
     }
     Z.winter = kalt;
@@ -138,7 +141,7 @@ export const LUFTBODEN = (() => {
       .filter(Boolean)
       .join(' · ');
   }
-  const STIL = `body[data-gg="1"] #p-3d>#geoattr:not([hidden]){display:block;left:0;right:auto;bottom:0;width:auto;max-width:100%;padding:0 8px;border-radius:0 6px 0 0;font-size:9.5px;line-height:13px;white-space:nowrap;opacity:1;pointer-events:auto}
+  const STIL = `body[data-gg="1"] #p-3d>#geoattr:not([hidden]){display:block;left:0;right:auto;bottom:0;width:auto;max-width:100%;padding:0 8px;border-radius:0 6px 0 0;font-size:10.5px;line-height:13px;white-space:nowrap;opacity:1;pointer-events:auto}
 #geoattr :is(a,button){all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #geoattr :is(a,button):focus-visible{outline:1px solid currentColor}`;
   document.addEventListener('click', e => {

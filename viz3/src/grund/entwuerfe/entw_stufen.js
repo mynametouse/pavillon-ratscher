@@ -11,6 +11,8 @@ import { ENTWLAGE } from './entw_lage.js';
 export const ENTWSTUFEN = (() => {
   // what a way is made of asks for its like: timber beside bark and grass, sandstone beside gravel and slabs
   const ART = { mulch: 'holz', gras: 'holz', bohlen: 'holz' },
+    // … and where it leads through the wall of a level place, that wall does: the low walls beside the steps are of its kind
+    MIT = { beton: () => 'beton', palisaden: () => 'holz', trocken: b => ART[b === 'gras' ? '' : b], gabionen: b => ART[b === 'gras' ? '' : b] }, // prettier-ignore
     SCHIEF = 0.08, // a way that lies more askew than this is laid level …
     TEIL = 0.25, // … where a quarter of it does
     WAND = 0.45; // a drop beside the steps from here on is held by a wall, a lower one by a bank
@@ -40,6 +42,17 @@ export const ENTWSTUFEN = (() => {
         return { K, nr: i => K.werke.findIndex(w => w.id === eben.length + i + 1) };
       },
       E = kette([]).K,
+      // the kind of the wall this way leads through: of the first level place with walls that it comes near
+      mauer = w => {
+        const L = GBFORM.welt(w, GBFORM.kurve(w.o.f.p, false, 0.25)),
+          D = eben.filter(q => q.typ === 'boden-eben' && q.o.rand && q.o.rand !== 'boeschung'),
+          R = D.map(q => (K => K && K.R)(E.werke.find(k => k.id === eben.indexOf(q) + 1)));
+        for (const [x, y] of L) {
+          const i = R.findIndex(r => r && r.an(x, y) > -0.6);
+          if (i >= 0) return D[i].o.mauer || 'trocken';
+        }
+        return '';
+      },
       // so much of a way hangs askew
       schief = w => {
         const L = GBFORM.welt(w, GBFORM.kurve(w.o.f.p, false, 0.25)),
@@ -55,6 +68,7 @@ export const ENTWSTUFEN = (() => {
       };
     let S = W.map(w => ding(w, 'mauer')),
       { K, nr } = kette(S);
+    const von = new Map(S.map((s, i) => [s, W[i]]));
     S = S.filter((_, i) => {
       const w = K.werke[nr(i)];
       return w && (w.stufen.length > 0 || schief(W[i]) > TEIL);
@@ -64,6 +78,9 @@ export const ENTWSTUFEN = (() => {
     S.forEach((s, i) => {
       if (!K.mauern(nr(i)).some(m => m.hoch > WAND)) s.o.rand = 'boeschung';
       s.o.gel = gel;
+      const w = von.get(s),
+        m = mauer(w);
+      if (m) Object.assign(s.o, { mauer: m, art: (MIT[m] || (() => ''))(w.o.belag) || 'stein' });
     });
     return S;
   }

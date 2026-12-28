@@ -177,3 +177,21 @@ test('a plan out of a link from a stranger: what is no number, no known kind or 
   );
   assert.ok(viel.length < 120000, String(viel.length));
 });
+
+test('a piece of the ground for the cards of the 3D garden: these metres and no others, without border and bar', () => {
+  const haus = { id: 'a', typ: 'haus', grundriss: viereck(4, 4, 8, 6), dach: 'flach', traufe: 3 },
+    s = RISS.svg(leer({ bestand: [haus] }), { b: 1000, h: 1000, stueck: [-10, 40, -20, 30] }); // 50 × 50 m, twenty a metre
+  assert.deepEqual(punkte(s, 'haus'), [[280, 520], [440, 520], [440, 400], [280, 400]]); // prettier-ignore
+  assert.ok(!/data-t="(grenze|punkt|massstab)"|<text/.test(s) && s.endsWith('</svg>'));
+});
+
+test('beyond what is known round the garden the picture fades out, and only there', () => {
+  const p = leer({ umgebung: { radius: 36, wasser: [{ typ: 'wasser', umriss: viereck(20, -46, 26, 92) }] } }),
+    zahl = o => (RISS.svg(p, o).match(/data-t="saum"/g) || []).length,
+    s = RISS.svg(p, { b: 2400, h: 480 });
+  assert.equal(zahl({ b: 300, h: 200 }), 0);
+  assert.equal(zahl({ b: 1280, h: 480 }), 1, 'to the right');
+  assert.equal(zahl({ b: 2400, h: 480 }), 2, '… and to the left');
+  assert.ok(s.lastIndexOf('data-t="saum"') < s.indexOf('data-t="garten"'), 'under the garden');
+  assert.ok(!/NaN|undefined|Infinity/.test(s));
+});

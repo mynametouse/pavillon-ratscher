@@ -60,6 +60,6 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 
 ## Gesehen, noch offen
 
-- **Regal „Gärten“:** Die Karten wechseln in den ersten Sekunden ihre Reihenfolge, sobald die gerechneten Gärten da sind. Wer gleich klickt, trifft den falschen. Gehört zum Bau der ganzen Gärten (Hauptchat).
+Nichts.
 
-Behoben seit der ersten Runde: die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).
+Behoben seit der ersten Runde: die Karten im Regal „Gärten“ behalten ihren Platz, wenn die gerechneten Gärten dazukommen (Hauptchat), die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

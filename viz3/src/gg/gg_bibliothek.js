@@ -29,6 +29,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
+import { GGFINGER } from './gg_finger.js';
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -483,7 +484,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           name: d.name,
           ...(nb && { nb, such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
-            (nb && window.GGLUFT && window.GGLUFT.ausschnitt(d.r)) ||
+            ((nb || d.art === 'haus') && window.GGLUFT && window.GGLUFT.ausschnitt(d.r, id)) ||
             bild('heute', id) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${(nb && HEUTE_SVG.haus) || HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
           zeile: nb
@@ -789,7 +790,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           h += kopfVon(regal(id));
     if (leer() && F.id !== 'heute' && (!kachel || eine))
       h += start(
-        F.id === 'gaerten' ? 'Karte anklicken – schon steht der Garten.' : 'Karte anklicken, dann in den Garten setzen.'
+        GGFINGER.an()
+          ? F.id === 'gaerten'
+            ? 'Karte antippen – schon steht der Garten.'
+            : 'Karte antippen, dann in den Garten tippen.'
+          : F.id === 'gaerten'
+            ? 'Karte anklicken – schon steht der Garten.'
+            : 'Karte anklicken, dann in den Garten setzen.'
       );
     if (!G.length && !h) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
     let nr = 0;
@@ -899,8 +906,43 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }
+  // The list is said anew with every change, but its cards are only exchanged where they are others: the one somebody points at or is pressing stays the one it is while its
+  // neighbours get a picture or a price (before, a press that fell into such a moment was lost). Compared is what a card was made of, not what has become of it since.
+  const AUS = new WeakMap(); // element → the text it was made of
+  function merkAus(n) {
+    AUS.set(n, n.outerHTML);
+    if (n.matches('.gg-grid')) [...n.children].forEach(merkAus);
+  }
+  function tausche(el, html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    lege(el, t.content);
+  }
+  function lege(alt, neu) {
+    const A = [...alt.children],
+      N = [...neu.children];
+    N.forEach((n, i) => {
+      const a = A[i];
+      if (a && AUS.get(a) === n.outerHTML) return;
+      if (a && a.matches('.gg-grid') && n.matches('.gg-grid') && AUS.has(a)) {
+        a.hidden = n.hidden;
+        AUS.set(a, n.outerHTML);
+        return lege(a, n);
+      }
+      merkAus(n);
+      if (a) a.replaceWith(n);
+      else alt.append(n);
+    });
+    for (const a of A.slice(N.length)) a.remove();
+  }
+  let druck = 0;
   function render(el, fill) {
     if (!B.el) return;
+    // (a card is not taken away while it is being pressed – a press takes a tenth of a second)
+    const jetzt = performance.now();
+    if (el.querySelector('.gg-liste .gg-card:active') && jetzt - (druck = druck || jetzt) < 600)
+      return void setTimeout(GG.neu, 120);
+    druck = 0;
     el.classList.toggle('zu', istZu());
     const F = fach(),
       q = B.q.trim();
@@ -922,7 +964,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     // the tiles fill the shelf without scrolling: two beside each other as long as they stay large enough, else three
     const sp = K.n > 8 ? 3 : 2;
     l.style.setProperty('--sp', sp);
-    fill(l, 'bib-l', K.html);
+    fill(l, 'bib-l', K.html, tausche);
     // (the rows above the tiles as high as they are, the tiles share what is left: none has to be scrolled to)
     const oben = K.art === 'kacheln' ? [...l.children].filter(c => c.tagName !== 'H5' && !c.hidden).length : 0;
     l.style.gridTemplateRows =
@@ -1183,6 +1225,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       B.trotz = false;
       GG.neu();
     },
+  });
+  // on a phone the library covers the garden: a whole one has been laid, so it makes room for the look at it
+  KERN.on('ggideen:gezeigt', () => {
+    if (!GGFINGER.an() || !schmal() || istZu()) return;
+    B.zuIn[welt()] = true;
+    B.trotz = false;
+    GG.neu();
   });
   // v26-menue: the keys in an open strip of variants – before what the arrow keys do to a chosen thing
   for (const [k, d] of [
