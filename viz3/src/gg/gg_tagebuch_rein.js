@@ -544,7 +544,9 @@ export const GGTBREIN = (() => {
       for (const q of S.je)
         Z.push(
           `${q.name}: ${std(q.stunden)}, ${eur(q.kosten)}` +
-            (q.plan ? ` (geschätzt: etwa ${std(q.plan.std)}, ${eur(q.plan.eigen)} bis ${eur(q.plan.alles)})` : '')
+            (q.plan
+              ? ` (geschätzt: etwa ${std(q.plan.std)}, ${q.plan.alles > q.plan.eigen ? eur(q.plan.eigen) + ' bis ' : ''}${eur(q.plan.alles)})`
+              : '')
         );
       Z.push(`Alles: ${std(S.ges.stunden)}, ${eur(S.ges.kosten)}`);
     }

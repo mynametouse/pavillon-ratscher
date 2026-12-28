@@ -150,7 +150,7 @@ with lib.browser() as b:
               for (let k = 0; k < p.count; k += s) { const a = p.getX(k), b = p.getY(k), c = p.getZ(k), X = m[0] * a + m[4] * b + m[8] * c + m[12], Y = m[1] * a + m[5] * b + m[9] * c + m[13], Z = m[2] * a + m[6] * b + m[10] * c + m[14];
                 if (Math.hypot(X - 5, -Z + 13) < 3) { u = Math.min(u, Y - KERN.ground(X, -Z)); o = Math.max(o, Y); } } } }); return [u, o]; };
           const gleich = (A, B) => A.every((v, i) => Math.abs(v - B[i]) < 0.011), rund = L => L.map(v => +v.toFixed(2));
-          const T = GBKAT.TYPEN.map(t => t.id).filter(t => !/^(boden-|huegel|teich|bach|pool|schwimm)/.test(t));
+          const T = GBKAT.TYPEN.filter(t => !t.ufer || GBUFER.da()).map(t => t.id).filter(t => !/^(boden-|huegel|teich|bach|pool|schwimm)/.test(t)); // (what takes hold of a bank is only offered where there is one)
           for (const t of T) { let i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); erde(); const A = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt();
             erde(); i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); const B = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt(); if (!gleich(A, B)) aus.push([t, rund(A), rund(B)]); }
           const L = GPLAN.data.db.list.map(p => p.id).filter((_, i) => i % 13 === 0), leer = GPLAN.plannedGet(), G = GPLAN.G3;

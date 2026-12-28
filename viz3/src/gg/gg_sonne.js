@@ -383,7 +383,7 @@ export const GGSONNE = (() => {
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())
-      h += chip('monat', k, k === m, MON[k - 1], k === g ? 'der Monat im Spiel' : '21. ' + MON[k - 1]);
+      h += chip('monat', k, k === m, MON[k - 1], k === g ? 'der Monat auf der Uhr' : '21. ' + MON[k - 1]);
     h += '</div><div class="gg-sonne-reihe" role="group" aria-label="Jahre">';
     for (const j of JAHRE)
       h += chip(

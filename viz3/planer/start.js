@@ -359,8 +359,7 @@ function uebersicht(titel, text) {
     el('h1', {}, titel),
     el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), el('dd', {}, zahl(f), el('small', {}, ' m²'))), el('div', {}, el('dt', {}, T('Umfang')), el('dd', {}, zahl(GRUND.umfang(p.grenze)), el('small', {}, ' m')))), // prettier-ignore
     el('label', { class: 'namen' }, T('Name'), name),
-    el('p', {}, text),
-    el('p', { class: 'spaeter' }, T('Gärten zum Ansehen:'), ' ', ...BEISPIELE.flatMap(([b, n], i) => [i ? ' · ' : '', el('a', { href: 'garten.html?beispiel=' + b }, n)])) // prettier-ignore
+    el('p', {}, text)
   );
   const auf = el('button', { type: 'button', class: 'haupt', onclick: hinein }, T('In 3D öffnen')),
     sagt = el('p', { class: 'meldung', hidden: true, role: 'status' });
@@ -378,11 +377,6 @@ function uebersicht(titel, text) {
     el('button', { type: 'button', class: 'neben', onclick: () => zeig(3) }, T('Zurück zum Gefundenen'))
   );
 }
-const BEISPIELE = [
-  ['eben', T('eben und sandig')],
-  ['hang', T('am Hang')],
-  ['l-form', T('um die Ecke')],
-];
 // the packet as a file, as it is
 function speichere() {
   const p = S.paket,

@@ -99,7 +99,7 @@ export const GGUMBAU = (() => {
       h += `<p class="gg-fein" data-umbau-mat>${esc(`Dafür etwa ${haupt}; Arbeit etwa ${A.farbe + A.dach} Std. Die ganze Liste steht in „Plan & Listen“.`)}</p>`;
       h += `<div class="gg-akt"><button type="button" class="gg-btn sm" data-umbau="alt" title="Fassade und Dach wie heute">${ic('undo', 14)}Wie heute</button>${window.GGPROJEKTE ? `<button type="button" class="gg-btn sm" data-umbau="proj" title="Streichen und Decken mit Jahr und Stand – im Fenster „Projekte“">Projekte</button>` : ''}</div>`;
       // garten-umbau2: what the draft rebuilt can be taken over as today
-      h += `<p class="gg-fein">Sieht das Gebäude in echt schon so aus? <button type="button" class="gg-btn sm" data-umbau="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
+      h += `<p class="gg-fein">Sieht das Gebäude in echt schon so aus? <button type="button" class="gg-btn sm" data-umbau="heute" title="Gilt dann überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
     }
     if (F.heute && (F.heute.farbe || F.heute.dach))
       h += `<p class="gg-fein" data-umbau-heute>${esc(`Als Heute übernommen: ${lookText(F.heute)}.`)} <button type="button" class="gg-btn sm" data-umbau="grund0" title="Fassade und Dach, wie das Modell sie von sich aus hat">Zurück zum Grundstand</button></p>`;
@@ -174,7 +174,7 @@ export const GGUMBAU = (() => {
         );
         toast(
           GBBEST.name(k) +
-            ': als Heute übernommen – gilt jetzt in jedem Entwurf und im Spiel.' +
+            ': als Heute übernommen – gilt jetzt in jedem Entwurf und beim Herumgehen.' +
             (teilt ? ' Für andere Geräte: Menü → Teilen.' : ''),
           4200
         );

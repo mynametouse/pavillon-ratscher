@@ -199,7 +199,7 @@ export const GGPROJEKTE = (() => {
         `<li class="gg-projekte-z st-${r.stand}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.id)}"` : `data-id="${r.id}"`}>${nameHtml(r, R, frisch, mehr)}` +
         chip(r.stand) +
         jahrKnoepfe(r.jahr, 'j') +
-        `<span class="gg-projekte-k" title="alles gekauft · mit eigenem Holz ${eur(r.eigen)} · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
+        `<span class="gg-projekte-k" title="${GBPROJ.eigenes(r) ? `alles gekauft · mit eigenem Holz ${eur(r.eigen)}` : 'Material gekauft'} · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
       );
     return (
       `<li class="gg-projekte-z pf${r.fest ? ' fest' : ''}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.i)}"` : `data-i="${r.i}"`}>${nameHtml(r, R, frisch, mehr)}` +
@@ -209,7 +209,9 @@ export const GGPROJEKTE = (() => {
     );
   }
   const summe = F =>
-    (F.summe.n ? `<b>${eur(F.summe.alles)}</b> · ${eur(F.summe.eigen)} mit eigenem Holz` : '') +
+    (F.summe.n
+      ? `<b>${eur(F.summe.alles)}</b>${GBPROJ.eigenes(F.summe) ? ` · ${eur(F.summe.eigen)} mit eigenem Holz` : ''}`
+      : '') +
     (F.pflanzN
       ? `${F.summe.n ? ' · ' : ''}${F.pflanzN} ${F.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'} ≈ ${eur(F.pflanzEur)}`
       : '');
@@ -226,7 +228,7 @@ export const GGPROJEKTE = (() => {
         h +
         '<p class="gg-leise">Noch nichts geplant. Was aus der Bibliothek gesetzt wird, steht hier mit Jahr und Stand – zuerst im laufenden Jahr.</p>'
       );
-    h += `<p class="gg-leise">${[nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : '', nU ? nU + (nU === 1 ? ' Umbau' : ' Umbauten') : '', nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''].filter(Boolean).join(' · ')} · ${eur(G.summe.alles + G.pflanzEur)} gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</p>`;
+    h += `<p class="gg-leise">${[nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : '', nU ? nU + (nU === 1 ? ' Umbau' : ' Umbauten') : '', nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''].filter(Boolean).join(' · ')} · ${eur(G.summe.alles + G.pflanzEur)}${GBPROJ.eigenes(G.summe) ? ` gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz` : ''}</p>`;
     // what this year asks for (and what is left over from earlier years)
     const auf = GBPROJ.raeumen(GBAU.state.best); // v25-stimmig: what is to be cleared away comes before everything else
     h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>${auf ? `<p class="gg-leise gg-projekte-raeum">${esc(auf.satz)}</p>` : ''}`;

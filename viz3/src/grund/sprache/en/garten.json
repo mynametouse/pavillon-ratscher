@@ -2410,5 +2410,12 @@
 "Steuerung": "Controls",
 "Suhl, Montag, 4. Dezember 1989. An diesem Tag geht durch die DDR: Die Staatssicherheit vernichtet Akten – in Erfurt besetzen Bürger am Morgen die Bezirksverwaltung.": "Suhl, Monday, 4 December 1989. News is spreading through the GDR today: the State Security is destroying files – in Erfurt, citizens occupy the district headquarters in the morning.",
 "Zu viel Schatten für Gemüse.": "Too much shade for vegetables.",
-"„{name}“ hat hier keinen guten Platz gefunden.": "There was no good spot here for “{name}”."
+"„{name}“ hat hier keinen guten Platz gefunden.": "There was no good spot here for “{name}”.",
+"<a>Meine Gärten</a> <a>Zurück zu Falkos Garten</a> <a>Garten teilen …</a>": "<a>My gardens</a> <a>Back to Falko’s garden</a> <a>Share garden …</a>",
+"Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ im Menü macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.": "Yes, by itself, but only in this browser. “Share garden” in the menu turns it into a link or a file, for others and for your second device.",
+"{0} mittendrin geschlossen oder abgestürzt · {1} · nach {2} min · Stand {3}": "{0} closed or crashed in the middle of things · {1} · after {2} min · version {3}",
+"{0} mittendrin geschlossen oder abgestürzt · {1} · nach {2} min": "{0} closed or crashed in the middle of things · {1} · after {2} min",
+"{0} mittendrin geschlossen oder abgestürzt · {1} · Stand {2}": "{0} closed or crashed in the middle of things · {1} · version {2}",
+"{0} mittendrin geschlossen oder abgestürzt · {1}": "{0} closed or crashed in the middle of things · {1}",
+"Der Garten ist noch in einem anderen Tab offen.": "The garden is still open in another tab."
 }

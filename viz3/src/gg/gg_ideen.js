@@ -1045,7 +1045,8 @@ export const GGIDEEN = (() => {
           ys = its.map(i => i.y).sort((a, b) => a - b),
           m = v => v[Math.floor(v.length / 2)];
         const [x, y] = LAGE.nach(m(xs), m(ys));
-        requestAnimationFrame(() => GG.ansicht('vogel', { x, y, r: 46 }));
+        // (a garden that is framed as a whole stays whole: from 46 m a row house's was a strip, and of a hectare one saw a corner)
+        requestAnimationFrame(() => GG.ansicht('vogel', window.SITE.punkte ? { ganz: true } : { x, y, r: 46 }));
       }
     } catch (e) {}
   };

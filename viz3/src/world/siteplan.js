@@ -867,7 +867,7 @@ export const SITEPLAN = (() => {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
-        t: performance.now(),
+        t: e.timeStamp, // (when the button went down, not when a slow machine came to it)
         gp,
         moved: false,
         last: [e.clientX, e.clientY],
@@ -982,7 +982,7 @@ export const SITEPLAN = (() => {
         return;
       }
     }
-    if (D.moved || performance.now() - D.t > 600 || e.type === 'pointercancel') return;
+    if (D.moved || e.timeStamp - D.t > 600 || e.type === 'pointercancel') return;
     // a tap
     const gp = ground(e);
     if (!gp) return;

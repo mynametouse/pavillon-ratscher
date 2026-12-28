@@ -90,45 +90,6 @@ export const TOPMAX = '''),
       vw = Math.max(160, W - L - R),'''),
         ('((bx[1] - bx[0]) * H) / vw) * 1.04, 168);', '((bx[1] - bx[0]) * H) / vw) * 1.04, 900);'),
     ],
-    'gg/gg_ansicht_rein.js': [
-        ('        168 / Math.max(1, H)\n', '        900 / Math.max(1, H)\n'),
-        ('  const R_GANZ = 68,\n', '''  // how far away the garden fills what the panels leave free of the picture (44.6° high), seen from az, el; and where one looks then: beside its middle
-  function vogelGanz(g, c, az, el) {
-    const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, c.rand || {}),
-      W = Math.max(320, c.W || 1280),
-      H = Math.max(240, c.H || 631),
-      a = (az * Math.PI) / 180,
-      e = (el * Math.PI) / 180,
-      t = Math.tan((44.6 * Math.PI) / 360),
-      quer = (g.w * Math.abs(Math.cos(a)) + g.h * Math.abs(Math.sin(a))) / 2,
-      tief = (g.w * Math.abs(Math.sin(a)) + g.h * Math.abs(Math.cos(a))) / 2,
-      r = clamp(
-        tief * Math.cos(e) * 0.7 + Math.max(quer / ((t * Math.max(240, W - R.l - R.r)) / H), (tief * Math.sin(e)) / ((t * Math.max(200, H - R.t - R.b)) / H)),
-        22,
-        c.orbmax || 70
-      ),
-      s = (((R.l - R.r) / 2) * 2 * r * t) / H;
-    return { r, x: g.cx + Math.cos(a) * s, y: g.cy - Math.sin(a) * s };
-  }
-  const R_GANZ = 68,
-'''),
-        ("      const far = P.r >= 0.85 * Math.min(c.orbmax, R_GANZ),\n        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < 14;", "      const far = P.r >= 0.85 * vogelGanz(c.garten, c, P.az, P.el).r,\n        mid = Math.hypot(P.tgt[0] - c.garten.cx, P.tgt[1] - c.garten.cy) < 0.4 * P.r;"),
-        ('''    const ganz = () => ({
-      mode: 'orbit',
-      tgt: [g.cx, g.cy, z(g.cx, g.cy) + 1],
-      r: Math.min(rmax, R_GANZ),
-      az: norm(eig.az ?? azG),
-      el: eig.el ?? EL_GANZ,
-      ganz: true,
-    });
-''', '''    const ganz = () => {
-      const az = norm(eig.az ?? azG),
-        el = eig.el ?? EL_GANZ,
-        V = vogelGanz(g, c, az, el);
-      return { mode: 'orbit', tgt: [V.x, V.y, z(g.cx, g.cy) + 1], r: V.r, az, el, ganz: true };
-    };
-'''),
-    ],
     'boot/laden_bild.js': [('Dorf, Bach und Hügel werden aufgestellt …', 'Nachbarhäuser, Bäume und Hügel werden aufgestellt …')],
     # the welcome comes when the pictures are there; who has begun by then is not interrupted
     'gg/gg_neu.js': [
@@ -170,22 +131,6 @@ export const TOPMAX = '''),
         ('        .filter(d => d && !d.weg && !d.fehlt && d.r)\n', "        .filter(d => d && !d.weg && !d.fehlt && d.r && d.art !== 'haus')\n"),
         # on a phone (the plain interface: modus/modus.js) one sees the whole garden first, the catalogue waits behind its arrow
         ('    U.el = el;\n    return el;\n', "    U.el = el;\n    if (innerWidth < 720) el.querySelector('[data-gb=\"fold\"]').click();\n    return el;\n"),
-        ('  function view(v) {\n    const s = sel(),\n', '''  // the whole garden, its long side into the depth of the picture (the workplace frames it itself: gg/gg_ansicht_rein.js)
-  function ganz() {
-    const [x, y] = [0, 1].map(k => [Math.min(...window.SITE.garden.map(q => q[k])), Math.max(...window.SITE.garden.map(q => q[k]))]),
-      lang = y[1] - y[0] > x[1] - x[0],
-      [quer, tief] = lang ? [x[1] - x[0], y[1] - y[0]] : [y[1] - y[0], x[1] - x[0]],
-      m = [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2],
-      hoch = 0.82 / 1.1; // the picture is 0.82 × the distance high (44.6°)
-    P.tgt = [...m, KERN.ground(m[0], m[1]) + 1];
-    P.az = lang ? 200 : 290;
-    P.el = 50;
-    P.r = 0.32 * tief + Math.max((quer * stage.clientHeight) / stage.clientWidth, 0.77 * tief) / hoch;
-  }
-  function view(v) {
-    const s = sel(),
-'''),
-        ('      else if (fo) P.az = fo.az - 90 + 28;\n', '      else if (fo) P.az = fo.az - 90 + 28;\n      else ganz();\n'),
     ],
     'modus/modus.js': [("W.GBAU.enter(W.GG && W.GG.kommt && W.GG.kommt() ? '3d' : 'plan');", "W.GBAU.enter(W.innerWidth < 720 || (W.GG && W.GG.kommt && W.GG.kommt()) ? '3d' : 'plan');")],
 }
@@ -194,8 +139,8 @@ SEITE = {
     # „Hilfe“ in the menu begins with what somebody new wants to know; the keys of the view one is in stand behind the „?“ at the bottom (gg/gg_rahmen.js)
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
-        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>'),
+        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl>
@@ -210,7 +155,7 @@ SEITE = {
             </dl></div></section>
           <section class="msec" aria-label="Gut zu wissen"><h3>Gut zu wissen</h3>
             <div class="mhelp"><dl>
-              <dt>Gespeichert?</dt><dd>Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ beim Plus neben den Entwürfen macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.</dd>
+              <dt>Gespeichert?</dt><dd>Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ im Menü macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.</dd>
               <dt>Wie genau?</dt><dd>Grenze, Häuser und Gelände kommen von den Ämtern, die Bäume aus dem Luftbild. Fenster, Türen und Farben sind angenommen. Miss nach, bevor du baust.</dd>
               <dt>Etwas steht falsch?</dt><dd>„Werkzeuge“, „Luftbild“: Haus, Baum oder Zaun an den richtigen Platz ziehen.</dd>
               <dt>Darf ich das bauen?</dt><dd>Der Berater nennt Regeln deines Landes als Hinweis. Sicher weiß es deine Gemeinde.</dd>
