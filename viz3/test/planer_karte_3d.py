@@ -5,7 +5,7 @@ import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz', 'boden']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -18,7 +18,9 @@ def eigen(pg):
     pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3')
     return pg.evaluate("(async () => { const r = await PLANER.sichern(); return r; })()") if pg.evaluate('!!PLANER.sichern') else None
 fotos = lambda G: [u for art, u in G if art == 'luftbild']
-im_plan = lambda pg: pg.wait_for_function("""(() => { const P = GAME.P, k = [P.mode, P.tx, P.ty, P.th].join(), S = window.__plan || {}; if (P.mode !== 'top' || (window.GGANSICHT && GGANSICHT.fliegt) || S.k !== k) window.__plan = { k, t: performance.now(), n: 0 }; return ++window.__plan.n > 6 && performance.now() - window.__plan.t > 400; })()""", timeout=30000) # (the plan stands still: 400 ms and six pictures, on a slow computer too)
+def im_plan(pg): # the plan stands still: 400 ms and six pictures. GitHub's computer without a graphics card draws one in seconds, the first ones of a garden most of all
+    t0 = time.time(); pg.wait_for_function("""(() => { const P = GAME.P, k = [P.mode, P.tx, P.ty, P.th].join(), S = window.__plan || {}; if (P.mode !== 'top' || (window.GGANSICHT && GGANSICHT.fliegt) || S.k !== k) window.__plan = { k, t: performance.now(), n: 0 }; return ++window.__plan.n > 6 && performance.now() - window.__plan.t > 400; })()""", timeout=150000)
+    if time.time() - t0 > 10: print(f'note the plan stood still after {time.time() - t0:.0f} s')
 # the land round the property (welt/luftboden.js) comes by itself, after the garden
 umland = lambda pg: pg.wait_for_function('window.LUFTBODEN && LUFTBODEN.zustand().fertig', timeout=40000) and pg.evaluate('LUFTBODEN.zustand()')
 # the colour of the page round a point of the ground, 10 m beyond the west side of the property, seen in the plan
@@ -169,7 +171,7 @@ with lib.browser() as b:
         K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
         x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])
         ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
-    if {'regen', 'regen-ohne', 'schutz'} & set(nur):
+    if {'regen', 'regen-ohne', 'schutz', 'boden'} & set(nur):
         # where the water stands in a heavy rain (grund/welt/regen.js): the example on a slope, as if it stood in Weimar's park. A made-up federal map: a pool of 16 m on the property, a ditch west of it
         # (the page draws only once it is told to: it loads in a third of the time, and what these windows say needs no picture)
         def echt(pg, dazu=None, **ort):
@@ -236,5 +238,18 @@ with lib.browser() as b:
         ck('the adviser: a hint for what stands in the protected part, a warning for what stands in the flood plain, a hint for the whole plan about the water', [q[:3] for q in w] == [['a', 'hint', 'schutzgebiet'], ['b', 'warn', 'hochwasser'], [None, 'hint', 'wasserschutz']] and 'Steht im Landschaftsschutzgebiet „Musteraue“' in t and 'im Wasserschutzgebiet „Musterquelle“, Zone III a' in t, w); bild(pg, '12-schutz-plan')
         w = pg.evaluate("(() => { const F = GBZONEN.feld({ typ: 'pergola' }, [], GPLAN.site(), { plants: [] }), n = {}; F.lv.forEach((l, i) => { const k = l > 1 ? F.gruende[F.grund[i]] : l ? 'passt' : ''; n[k] = (n[k] || 0) + 1; }); return n; })()")
         ck('the place finder: yellow in the protected part, green outside of it', w.get('im Landschaftsschutzgebiet', 0) > 100 and w.get('im Überschwemmungsgebiet', 0) > 100 and w.get('passt', 0) > 300, w)
+        ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
+    if 'boden' in nur:
+        # the soil (grund/karte/bodenkarte.js): a garden from before the federal map was asked. The plants' shelf asks it, once, and says so; three answers of one's own go before it, what the map knows of lime and water stays
+        ctx, pg, G = seite(b); echt(pg, {'boden': None}, bundesland='SN'); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GPLAN.loadData()"); pg.wait_for_function('GPLAN.data.db', timeout=60000)
+        KOPF = "((document.querySelector('.gp-so') || {}).innerText || '').replace(/\\u00a0/g, ' ')"; warte_auf = lambda s: pg.wait_for_function(f"({KOPF}).includes({json.dumps(s, ensure_ascii=False)})", timeout=60000, polling=200)
+        frage = lambda: [u for a, u in G if a == 'boden']; vorher = len(frage()); pg.locator('#ggbib .gg-regale [data-fach=pflanzen]').dispatch_event('click'); warte_auf('Bodenkarte'); k = pg.evaluate(KOPF); bild(pg, '13-boden')
+        ck('the shelf says what the federal soil map knows, and that it is a map', vorher == 0 and 'Dein Boden laut Bodenkarte: Lehmboden, kalkhaltig. Das Grundwasser steht hier oft hoch.' in k and 'Boden prüfen' in k, k)
+        pg.evaluate("GPLAN.add('lavendel', 2, -4); GPLAN.add('kulturheidelbeere', 5, -4); 0"); pg.wait_for_function("GPLAN.warnings.some(w => /keine Nässe/.test(w.text))", timeout=60000, polling=200); w = [x.replace('\u00a0', ' ') for x in pg.evaluate("GPLAN.warnings.map(w => w.text + ' | ' + w.why)")]
+        ck('… and the adviser what that means for a lavender and a blueberry', any('Lavendel: Verträgt keine Nässe' in x and 'Grundwasser steht hier oft hoch' in x for x in w) and any('kalkhaltig: nur im Moorbeet' in x and 'laut Bodenkarte' in x for x in w), w)
+        q = pg.evaluate("GRUNDSTUECK.quellen.filter(q => q.was === 'Boden').map(q => q.von)"); s = pg.evaluate("Object.keys(localStorage).filter(k => /boden/.test(k))"); ck('its source is named, nothing is kept as if it had been answered', len(q) == 1 and 'BGR' in q[0] and s == [], [q, s])
+        def tu(s, bis, welcher='first'): getattr(pg.locator(s), welcher).dispatch_event('click'); bis and warte_auf(bis)
+        tu('[data-so=boden]', 'Frage 1 von 3'); tu('[data-so="a:haelt"]', 'Frage 2 von 3'); tu('[data-so="a:immer"]', 'Frage 3 von 3'); tu('.gp-so-a [data-so]', None, 'last'); pg.wait_for_function("GRUNDSTUECK.boden.quelle === 'Fingerprobe'", timeout=30000); o = pg.evaluate('GRUNDSTUECK.boden')
+        s = pg.evaluate("Object.keys(localStorage).filter(k => /boden/.test(k))"); ck('three answers of one’s own go before the map; what only the map knows stays', o['art'] in ('ton', 'lehm') and o['kalk'] and o['nass'] == 'grund' and s == ['gp-beispiel-hang-boden-v1'] and len(frage()) == 1, [o, s, len(frage())])
         ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

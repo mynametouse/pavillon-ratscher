@@ -178,6 +178,16 @@ Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als 
 
 Prüfungen: `planer_karte_oberflaeche`, `planer_karte_wipfel`, `planer_karte_hochfund` (Einheiten; `planer_karte_boden.mjs` baut erfundenes Gelände, wie der Laser es sieht) und `planer_karte_hoehen` im Browser.
 
+## Boden: die Bodenkarte des Bundes
+
+Welcher Boden es ist, sagt die [Bodenübersichtskarte 1 : 200 000](https://services.bgr.de/arcgis/rest/services/boden/buek200/MapServer) der BGR (GeoNutzV, „BÜK200, © BGR, Hannover, 2018“). Sie ersetzt den Vorschlag von SoilGrids, dessen Dienst Pause macht; `BODEN.vorschlag` (`klima/boden.js`) fragt der Reihe nach: Bodenkarte, dann SoilGrids. Schritt 3 legt die Antwort ins Paket. Ein Garten von früher ohne Boden fragt, sobald sein Pflanzenregal aufgeht; das bleibt nur im Speicher. Die drei Fragen (Fingerprobe) gehen immer vor.
+
+- **`karte/bodenkarte.js` `BODENKARTE`** liest den Code der Legende, das Häufigste steht vorn: `05A ABn, GG-AB: fo-eu,et//ff-eks` heißt Vega, darin kalkhaltiger Schluff oder Ton (`fo-` vom Fluss abgelagert), tief darunter Kies. Buchstaben: `s` Sand, `l` Lehm, `u` Schluff, `t` Ton, `ö` Löss, `H` Torf, `e` kalkhaltig, `n z k w v x` Steine; in Klammern nur ein wenig davon. Bei zwei Buchstaben steht das Hauptwort hinten (`sl` sandiger Lehm).
+- **Paket:** `boden: { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph: null, quelle: 'Bodenkarte', kalk?, stein?, nass?: 'grund' | 'stau' }`. `grund`: Gley, Marsch, Moor (Grundwasser hoch), `stau`: Pseudogley. Eine Spur davon („Gley-Braunerde“) zählt nicht. Die Karte nennt keinen pH-Wert, also steht dort keiner.
+- **Pflanzen** (`klima/passt.js`): Auf nassem Boden warnt das Urteil nur bei denen, die es trocken wollen (Lavendel, Thymian, 28 von 197), Sumpfpflanzen passen dort ohne Weiteres, alle übrigen bekommen den Satz mit der Senke. Kalk zählt bei Arten, die höchstens pH 6,5 vertragen (Heidelbeere, Himbeere).
+- **Genau:** Sie gilt für die Gegend. An 24 Parks nannte sie bei 21 einen Boden, nur mitten in Kiel, Trier und Würzburg nicht (aufgefüllt). An 77 zufälligen Stellen im Land verglichen mit der Karte der gemessenen Oberböden (1 : 1 000 000, dieselbe Behörde): Sand gegen Lehm oder Schluff gegen Ton stimmt in 4 von 5 Fällen überein; Lehm und Schluff verwechseln sie öfter, für die Pflanzen ist das fast dasselbe.
+- Gefragt wird mit drei Nachkommastellen (etwa 100 m), 1 kB, 0,5 bis 1,2 s.
+
 ## Was die Dienste antworten
 
 Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).

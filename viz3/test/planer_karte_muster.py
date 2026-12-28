@@ -202,6 +202,9 @@ def wasser(art, q):
     for j in range(h): d += (b'\xff\0\0\xff' if (n - (n - s) * (j + .5) / h - my) / k < -8 else b'\0\0\0\0') * b
     return pnga(b, h, d)
 
+# the federal soil map (grund/karte/bodenkarte.js): the unit there, in its own code. Loam of a flood plain with lime in it, the ground water near
+BODEN = '12 GGn, GG-AB: fo-el/ff-s; ABn: fo-u'
+
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -218,6 +221,10 @@ def route(ctx, aus=()):
             art = p.path.split('/')[-1]; gefragt.append(('wasser', u))
             if 'wasser' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=wasser(art, q), content_type='image/png' if art == 'export' else 'application/json', headers=CORS)
+        if p.hostname == 'services.bgr.de':
+            gefragt.append(('boden', u))
+            if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)

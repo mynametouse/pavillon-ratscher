@@ -16,7 +16,7 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 |---|---|
 | `klima.js` `KLIMA` | Winterhärtezone, Frost, Regen, Sonne aus Open-Meteo (eine Anfrage) und der eingebauten Karte |
 | `klima_karte.js` | die Karte (5 kB), geschrieben von `viz3/extra/planer-klima/karte.py` |
-| `boden.js` `BODEN` | SoilGrids als Vorschlag, drei Fragen (Fingerprobe), was der Boden für den Garten heißt |
+| `boden.js` `BODEN` | Vorschlag aus der Bodenkarte des Bundes (`karte/bodenkarte.js`, siehe [karte.md](karte.md)), sonst von SoilGrids; drei Fragen (Fingerprobe), was der Boden für den Garten heißt |
 | `passt.js` `PASST` | Pflanze gegen Ort: Frost, Sommer, Blüte, Licht, Boden, pH, Wasser, Hitze, jeder Grund mit Satz |
 | `arten_neu.js` `ARTENNEU` | 60 neue Arten in der ganzen Form von `pflanzen.json`; `mehr[id]`: giftig, heimisch, invasiv, trocken, hitze, `modell` |
 | `arten_mehr.js` `ARTENMEHR` | nur Standortwerte für Arten, die der 3D-Garten zeichnen kann, `pflanzen.json` aber nicht kennt (17 von 58) |
@@ -52,6 +52,7 @@ Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer A
 | Open-Meteo, historisches Archiv (ERA5, Copernicus/ECMWF) | `archive-api.open-meteo.com/v1/archive` | CC BY 4.0, frei für nicht kommerzielle Nutzung; 107 kB je Ort |
 | Tageswerte der Wetterstationen, NOAA GHCN-Daily (deutsche Werte vom DWD) | [registry.opendata.aws/noaa-ghcn](https://registry.opendata.aws/noaa-ghcn/) | CC0 1.0 |
 | Sonnenscheindauer 1991–2020, 32 Stationen | [opendata.dwd.de](https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/multi_annual/mean_91-20/) | CC BY 4.0 |
+| Bodenübersichtskarte 1 : 200 000 (BGR), wie sie gelesen wird: [karte.md](karte.md#boden-die-bodenkarte-des-bundes) | `services.bgr.de/arcgis/rest/services/boden/buek200/MapServer/identify` | GeoNutzV |
 | SoilGrids 2.0 (ISRIC), 250 m | `rest.isric.org/soilgrids/v2.0/properties/query` | CC BY 4.0, 5 Anfragen je Minute |
 | Fingerprobe | [LfL Bayern](https://www.lfl.bayern.de/mam/cms07/zentrale_analytik/dateien/fingerprobe.pdf) | eigene Worte |
 | Pflanzen | je Art in `quellen` (NC State Extension, RHS, BfN, Beratungsstellen) | eigene Worte |
@@ -59,8 +60,8 @@ Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer A
 
 ## Fallen
 
-- Der Ort geht nur auf zwei Nachkommastellen (etwa 1 km) an die Dienste. `hoehe: 0` heißt „unbekannt“: Dann nimmt der Dienst seine eigene Höhe.
-- **SoilGrids macht Pause:** Laut [ISRIC](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) ist die REST-Schnittstelle abgeschaltet, ohne Termin. `BODEN.vorschlag` gibt dann `null`; die drei Fragen gehen immer. Städte sind dort weiße Flecken, deshalb fragt es bis zu zweimal daneben.
+- Der Ort geht nur auf zwei Nachkommastellen (etwa 1 km) an die Dienste, an die Bodenkarte auf drei (100 m). `hoehe: 0` heißt „unbekannt“: Dann nimmt der Dienst seine eigene Höhe.
+- **SoilGrids macht Pause:** Laut [ISRIC](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) ist die REST-Schnittstelle abgeschaltet, ohne Termin. `BODEN.vorschlag` fragt ihn deshalb erst, wenn die Bodenkarte nichts weiß (Ausland, Stadtkern), und gibt sonst `null`; die drei Fragen gehen immer. Städte sind dort weiße Flecken, deshalb fragt es bis zu zweimal daneben.
 - **Südlich des Äquators** rechnet `klima.js` mit einem um ein halbes Jahr gedrehten Kalender. Heraus kommen echte Daten: `frostfrei` geht dann über Neujahr (`['10-05', '04-28']`). Die Monate der Pflanzendaten meinen den Norden, darum vergleicht man sie mit `KLIMA.nord(klima)`; Tage ohne Frost gibt `KLIMA.frei(klima)`. Die Pflanzzeiten in den Texten der Arten sind noch die von hier.
 - `WORTE` in `standort.js` ersetzt Sätze aus `pflanzen.json` und `gilden.json` wortgenau. Ändert der andere Garten einen davon, wird `planer_klima_standort.test.mjs` rot.
 - Open-Meteo antwortet bei zu vielen Anfragen je Minute mit 429; `NETZ` wartet und versucht es einmal neu, danach kommt die Karte (`geschaetzt: true`, `hinweis`).

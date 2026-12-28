@@ -13,6 +13,7 @@ import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
+import { BODEN } from '../src/grund/klima/boden.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
@@ -62,6 +63,9 @@ function funde(el, karte, paket, o) {
   KLIMA.hole(paket.ort, { abbruch: stopp.signal })
     .then(k => (klima = k))
     .catch(() => {});
+  // … and what the ground is there (the federal soil map): the plants' shelf goes by it until somebody answers its three questions
+  let boden = null;
+  if (!paket.boden) BODEN.vorschlag(paket.ort, { abbruch: stopp.signal }).then(b => (boden = b)).catch(() => {}); // prettier-ignore
   // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
   let nass = null;
   if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
@@ -72,7 +76,11 @@ function funde(el, karte, paket, o) {
   let schutz = paket.schutz || null;
   const liegt = s => ((schutz = s), zeigeSchutz());
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
-  const benannt = p => ({ ...SCHUTZ.trageEin(NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), schutz), name: paket.name }); // prettier-ignore
+  const benannt = p => {
+    if (klima) p = KLIMA.trageEin(p, klima);
+    if (boden) p = BODEN.trageEin(p, boden);
+    return { ...SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), name: paket.name };
+  };
   // on the photo not before its box explains it
   const zeichne = () => gebiet.zeige(F && !aus ? SCHUTZ.lies(schutz) : [], g => offen[SCHUTZ.WASSER.has(g.art)]);
   // one line each beneath „Das habe ich gefunden“, what it means behind it; where nothing may be changed at all it stands open

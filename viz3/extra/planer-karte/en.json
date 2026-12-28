@@ -147,5 +147,20 @@
   "Aus einer amtlichen Karte, kein Bescheid.": "From an official map, not a ruling.",
   "Das Grundstück liegt {im}: Bauten, Mauern, Hecken und Erdarbeiten sind dort ohne Erlaubnis verboten.": "The property lies {im}: buildings, walls, hedges and earthworks are forbidden there without a permit.",
   "Das Grundstück liegt {im}: Frag vor einem Brunnen bei der Wasserbehörde.": "The property lies {im}: ask the water authority before you plan a well.",
-  "{name}: Steht {im}, dort ist das ohne Erlaubnis verboten.": "{name}: stands {im}, where that is forbidden without a permit."
+  "{name}: Steht {im}, dort ist das ohne Erlaubnis verboten.": "{name}: stands {im}, where that is forbidden without a permit.",
+  "Moorboden": "Peat soil",
+  "Dunkel, locker und meist nass. Trocknet er aus, sackt er zusammen.": "Dark, loose and mostly wet. When it dries out, it collapses.",
+  "Nicht entwässern, Beete hoch anlegen und mit Mulch bedecken.": "Don’t drain it, build raised beds and cover them with mulch.",
+  "Das gilt für die Gegend, nicht für dein Beet. Mit drei Fragen findest du heraus, wie dein Boden wirklich ist.": "This holds for the neighbourhood, not for your bed. Three questions tell you what your soil is really like.",
+  "Das Grundwasser steht hier oft hoch.": "The groundwater is often high here.",
+  "Nach langem Regen steht hier oft Wasser.": "After long rain, water often stands here.",
+  "kalkhaltig": "limy",
+  "laut Karte kalkhaltig": "limy, says the map",
+  "steinig": "stony",
+  "laut Karte steinig": "stony, says the map",
+  "Dein Boden laut Bodenkarte: {name}.": "Your soil, according to the soil map: {name}.",
+  "Braucht sauren Boden (pH {von} bis {bis}), hier ist er kalkhaltig: nur im Moorbeet oder Kübel.": "Needs acid soil (pH {von} to {bis}), here it’s limy: only in an ericaceous bed or a pot.",
+  "Mag es saurer (pH {von} bis {bis}), hier ist der Boden kalkhaltig: keinen Kalk geben, mit Laubkompost mulchen.": "Likes it more acid (pH {von} to {bis}), here the soil is limy: don’t add lime, mulch with leaf compost.",
+  "Verträgt keine Nässe: ins Hochbeet oder auf einen Hügel setzen.": "Can’t stand wet ground: put it in a raised bed or on a mound.",
+  "Nicht in eine Senke setzen, in der Wasser steht.": "Don’t plant it in a hollow where water stands."
 }

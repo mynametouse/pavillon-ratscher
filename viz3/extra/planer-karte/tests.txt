@@ -12,4 +12,5 @@ planer_karte_3d:nah
 planer_karte_3d:regen
 planer_karte_3d:regen-ohne
 planer_karte_3d:schutz
+planer_karte_3d:boden
 planer_karte_dienste
