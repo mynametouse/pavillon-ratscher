@@ -493,6 +493,7 @@ export const FORMENREIN = (() => {
       vorn,
       laeufe: G.laeufe.map(l => ({ ...l, a: l.a - vorn, b: l.b - vorn })),
       frei,
+      schnitt: schnitt.map(([a, b, z]) => ({ a: a - vorn, b: b - vorn, z })), // (where it is cut into the upper place)
       stufen: [
         ...G.stufen.map(q => {
           const { x, y, u } = ort(q.s - vorn);

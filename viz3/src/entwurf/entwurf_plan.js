@@ -203,6 +203,8 @@ export const ENTPLAN = (() => {
     })();
     // how high the land lies (cm), null where nothing is known or it is as good as level
     const hoch = (B => (!B || !B.z || t.hang < 0.02 ? null : p => B.z[clamp(Math.round((p[1] - B.y0) / B.schritt), 0, B.ny - 1) * B.nx + clamp(Math.round((p[0] - B.x0) / B.schritt), 0, B.nx - 1)]))(L.site.boden); // prettier-ignore
+    // on a slope everything lies at its own height, and a wall or a bank between two of them needs its strip
+    const MAUER = hoch && t.hang > 0.035 ? 0.4 : 0;
     // 0 the highest place of the garden … 1 the lowest
     const tieferPunkt = (() => {
       if (!hoch) return null;
@@ -499,7 +501,7 @@ export const ENTPLAN = (() => {
         const wert = spec.wert;
         spec = { ...spec, wert: q => wert(q) * trocken(q) };
       }
-      const E = erlaubt(spec.rand ?? 1.2, spec.abst ?? 0.9, spec.haus ?? 1.2, spec.nass);
+      const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
       const rundes = spec.rund && (form === 'kreis' || form === 'fluss');
       let q, Z, P;
@@ -1005,7 +1007,7 @@ export const ENTPLAN = (() => {
         // never two ways side by side: whoever is that near goes over
         if (dW[k] > 0 && dW[k] < 1.5 && (!f || f.art === 'rasen' || f.art === 'wiese')) c += 1.6;
         if (dF[k] > 0 && !(f && ['bestand', 'terrasse'].includes(f.art)))
-          c += (dF[k] < b / 2 ? 4 : 0) + 6 * Math.max(0, b / 2 + 0.3 - dF[k]);
+          c += (dF[k] < b / 2 ? 4 : 0) + 6 * Math.max(0, b / 2 + 0.3 + MAUER - dF[k]);
         if (sp && f !== sp && !(f && ['weg', 'bestand', 'terrasse'].includes(f.art)) && schwung(k)) c += 3;
         Kf[k] = f && ['weg', 'bestand', 'terrasse'].includes(f.art) ? c : c * eng;
       }
@@ -1156,7 +1158,8 @@ export const ENTPLAN = (() => {
             if (z >= 0 && fremd(z, ...eigen)) n++;
           }
           // (to the centimetre, where a room with straight edges lies beside it)
-          if (flaechen.some(g => g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr) && GBFORM.abstand(g.P, p[0], p[1]) > 0.04 - b / 2)) n++; // prettier-ignore
+          const nah = Math.max(-9, ...flaechen.map(g => (g.P && g.P.length < 9 && VOLL.includes(g.art) && !eigen.includes(g.nr) ? GBFORM.abstand(g.P, p[0], p[1]) : -9))) + b / 2; // prettier-ignore
+          n += nah > 0.04 ? 1 : nah > 0.04 - MAUER ? 0.2 : 0;
           if (s0 + s < 0.9 || lang - s0 - s < 0.9) continue;
           const k = R.zelle(m[0], m[1]);
           if (k < 0 || !L.innen[k] || L.wasser[k] || (L.stamm[k] && !L.hart[k]) || haus.some(P => GBFORM.abstand(P, p[0], p[1]) > 0.02 - b / 2)) n++; // prettier-ignore
@@ -1343,6 +1346,30 @@ export const ENTPLAN = (() => {
     for (const f of flaechen.filter(x => x.ecke && x.art === 'platz')) fuehre(f, 'neben', 0.9, `Weg: ${f.name}`);
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
     for (const f of flaechen) if (f.art === 'weg' && f.linie) for (const hinten of [false, true]) einmuenden(f, hinten);
+    // on a slope a stair that finds no room between two places stands on the lower one, before the wall of the upper (grund/formen/formen_rein.js davor):
+    // so many metres the way then goes on into that room, at its beginning and at its end
+    const hoch3 = hoehenfeld();
+    if (hoch3)
+      for (const f of flaechen) {
+        if (f.art !== 'weg' || !f.linie || f.linie.length < 2) continue;
+        const Q = GBFORM.kurve(f.linie, false, 0.15).map(p => R.lok(p[0], p[1])),
+          lang = GBFORM.laenge(Q),
+          z = p => {
+            const k = R.zelle(p[0], p[1]);
+            return k < 0 ? null : hoch3[k];
+          };
+        const an = P => P[0].map((c, i) => c + ((c - P[1][i]) * 0.3) / (weit(P[0], P[1]) || 1)), // a foot behind its end
+          enden = [Q, Q.slice().reverse()].map(an);
+        f.hinein = enden.map((p, i) => {
+          const g = flaechen[da2(p[0], p[1]) - 1],
+            [hier, dort] = [z(p), z(enden[1 - i])],
+            h =
+              !g || !['terrasse', 'kueche', 'hof', 'spiel', 'platz'].includes(g.art) || hier === null || dort === null
+                ? 0
+                : dort - hier;
+          return h > 0.12 && h > 0.5 * lang ? Math.ceil(h / 0.17) * 0.32 + 0.6 : 0;
+        });
+      }
     // the yard has its back to the nearest border, there stand shed and compost: hinten (g: where its front looks, r: the way back), vor: the middle of the free strip in front of them,
     // voll(p): does a point lie where things stand?
     function hofVorn(f) {

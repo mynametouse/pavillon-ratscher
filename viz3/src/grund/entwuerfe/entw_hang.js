@@ -87,7 +87,7 @@ export const ENTWHANG = (() => {
     const vorbei = P =>
       wege.flatMap(W => {
         const auf = W.map(q => F.abstand(P, q.x, q.y));
-        return W.filter((_, i) => auf[i] > -2 && !auf.slice(Math.max(0, i - 10), i + 11).some(v => v > 0));
+        return W.filter((_, i) => auf[i] > -2 && !auf.slice(Math.max(0, i - 10), i + 11).some(v => v > -0.2));
       });
     const naechster = (S, q) => {
       let g = null,

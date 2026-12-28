@@ -783,12 +783,15 @@ export const ENTPFLANZ = (() => {
         const p = welt(m);
         D.moebel.push({ was, x: p[0], y: p[1], r, farbe });
       };
-    // where one walks: the new ways, each of them half a metre on into the room it comes to. Nothing stands there
+    // where one walks: the new ways, each of them half a metre on into the room it comes to – or as far as its stair reaches (f.hinein, entwurf_plan.js). Nothing stands there
     const GEH = D.flaechen.filter(f => f.art === 'weg' && f.linie && f.linie.length > 1).map(f => {
         const K = GBFORM.kurve(f.linie, false, 0.15).map(p => R.lok(p[0], p[1])),
-          vor = Math.max(0, 0.55 - f.b / 2),
-          weiter = (a, b) => [a[0] + ((a[0] - b[0]) * vor) / (weit(a, b) || 1), a[1] + ((a[1] - b[1]) * vor) / (weit(a, b) || 1)];
-        return { b: f.b / 2, K: [weiter(K[0], K[1]), ...K, weiter(K[K.length - 1], K[K.length - 2])] };
+          weiter = (a, b, tief = 0) => {
+            const v = Math.max(0, Math.max(0.55, tief) - f.b / 2),
+              n = Math.ceil(v / 0.2);
+            return Array.from({ length: n }, (_, i) => a.map((c, j) => c + ((c - b[j]) * v * (n - i)) / n / (weit(a, b) || 1)));
+          };
+        return { b: f.b / 2, K: [...weiter(K[0], K[1], f.hinein && f.hinein[0]), ...K, ...weiter(K[K.length - 1], K[K.length - 2], f.hinein && f.hinein[1])] };
       }), // prettier-ignore
       // how many metres a thing reaches into a way (below zero: as far as it stands beside it); g as in eck()
       imWeg = (m, w, d, g = 0, wege = GEH) => {
@@ -1004,7 +1007,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
             if (eng(K) < 0.02) return K;
             let best = null;
             for (const s of [0, 1, 2, 3])
-              for (let t = 0.05; t < 1.6; t += 0.05) {
+              for (let t = 0.05; t < 9; t += 0.05) {
                 const Q = K.map((v, i) => (i === s ? v + (s % 2 ? -t : t) : v)),
                   [w, d] = [Q[1] - Q[0], Q[3] - Q[2]];
                 if (Math.min(w, d) < 0.8 || Math.max(w, d) < 1.2) break;
