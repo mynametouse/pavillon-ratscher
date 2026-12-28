@@ -286,6 +286,22 @@ export const GAERTEN = (() => {
       );
     }
 
+    // the garden at the main address, for whom came from there: one of the others, only that a click leaves the planner
+    function daheim(q) {
+      const bild = foto(q.bild, { onerror: () => bild.remove() });
+      return E(
+        'a',
+        { class: 'gp-blatt gp-auf gp-daheim', href: q.ziel, 'aria-label': T('{name} öffnen', { name: q.name }) },
+        E('span', { class: 'gp-plan gp-foto' }, bild),
+        E(
+          'span',
+          { class: 'gp-unter' },
+          E('span', { class: 'gp-name' }, q.name),
+          E('span', { class: 'gp-daten' }, q.text)
+        )
+      );
+    }
+
     // ---------------- the examples ----------------
     const holeBeispiele = () =>
       Promise.all(
@@ -380,18 +396,19 @@ export const GAERTEN = (() => {
           E('div', { class: 'gp-daten' }, E('span', {}, T('Ort suchen, Grundstück anklicken')))
         )
       );
+      const D = ZURUECK.garten(),
+        regal = K.length > 0 || !!D;
       const sichern = E('button', { type: 'button', 'data-tu': 'alle', onclick: () => sichere(K.map(k => k.id)) }, T('Alle als Datei sichern')); // prettier-ignore
       sichern.className = z.text ? 'gp-knopf' : 'gp-text';
       const S = [
-        ZURUECK.weg(),
         E(
           'header',
           { class: 'gp-kopf' },
-          K.length ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
+          regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
-        K.length ? E('div', { class: 'gp-reihe' }, neuB, ...K.map(blatt)) : held || (held = willkommen()),
+        regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
         Z.bsp.length > 0 && E('h3', { class: 'gp-zwischen' }, T('Zum Ausprobieren')),
         E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),
         E(
@@ -405,8 +422,7 @@ export const GAERTEN = (() => {
       ];
       // (what is open stays: a window, the line at the bottom)
       const neueS = S.filter(Boolean);
-      for (const e of [...wurzel.children])
-        if (e !== held || K.length) if (!e.matches('dialog,.gp-meldung')) e.remove();
+      for (const e of [...wurzel.children]) if (e !== held || regal) if (!e.matches('dialog,.gp-meldung')) e.remove();
       const da = held && held.parentNode === wurzel ? neueS.indexOf(held) : -1;
       if (da < 0) wurzel.prepend(...neueS);
       else {
