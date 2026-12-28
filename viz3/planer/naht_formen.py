@@ -13,13 +13,20 @@ TEXT = {
     ],
     # the ground takes its shape before anything is laid on it
     'gbau/gb_3d.js': [
-        ("import { GBKAT } from './gb_katalog.js';", "import { FORMEN } from '../grund/formen/formen_boden.js';\nimport { GBKAT } from './gb_katalog.js';"),
-        ('    let changed = gestiegen;\n', '    let changed = gestiegen;\n    if (FORMEN.setze(items)) changed = HUB = true;\n'),
-        ('    hidden = !v;\n', '    hidden = !v;\n    if (FORMEN.zeige(!hidden)) HUB = true;\n'),
-        ('    if (hidden) return 0;\n    let n = 0;\n', '    if (hidden) return 0;\n    if (FORMEN.ohne(jahrWeg)) HUB = true;\n    heben();\n    let n = 0;\n'),
+        # the cover of a way is cut along its steps, that of a place where a stair is cut into it (grund/formen/formen_belag.js)
+        ("    for (const e of L.own) {\n      if (e.m.startsWith('teich_')) {\n", "    for (const e of L.own) {\n      FORMENBELAG.lege(L, e, toSite, FORMEN.K, FORMEN.nr);\n      if (e.m.startsWith('teich_')) {\n"),
+        ("            const q = toSite(r, b[i * 3], -b[i * 3 + 2]);\n            p.setY(i, b[i * 3 + 1] + (e.m === 'gruen'", "            const q = FORMENBELAG.ort(e, i) || toSite(r, b[i * 3], -b[i * 3 + 2]);\n            p.setY(i, b[i * 3 + 1] + (e.m === 'gruen'"),
+        ("import { GBKAT } from './gb_katalog.js';", "import { FORMEN } from '../grund/formen/formen_boden.js';\nimport { FORMENBELAG } from '../grund/formen/formen_belag.js';\nimport { DURCHGANG } from '../grund/welt/durchgang.js';\nimport { GBKAT } from './gb_katalog.js';"),
+        ('    let changed = gestiegen;\n', '    let changed = gestiegen;\n    if (FORMEN.setze(items)) changed = HUB = true;\n    if (DURCHGANG.setze(items)) changed = true;\n'),
+        ('    hidden = !v;\n', '    hidden = !v;\n    if (FORMEN.zeige(!hidden)) HUB = true;\n    DURCHGANG.zeige(!hidden);\n'),
+        ('    if (hidden) return 0;\n    let n = 0;\n', '    if (hidden) return 0;\n    if (FORMEN.ohne(jahrWeg)) HUB = true;\n    DURCHGANG.ohne(jahrWeg);\n    heben();\n    let n = 0;\n'),
         ("    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : boden(it);", '    L.gz = FORMEN.stand(it) ?? boden(it);'),
         # a mound is the ground itself here: its skin shows only while it is carried about
         ('      m.receiveShadow = !glass && !wire;\n', "      m.receiveShadow = !glass && !wire;\n      if (e.m === 'hg_haut') m.visible = false;\n"),
+    ],
+    # two level places that meet lie on one height: theirs is kept to the centimetre, not to five (formen_typen.js: hteile)
+    'gbau/gb_katalog.js': [
+        ('    r.h = Math.round(r.h * 20) / 20;\n', '    r.h = Math.round(r.h * (T.hteile || 20)) / (T.hteile || 20);\n'),
     ],
     'gbau/gb_huegel_3d.js': [
         ("    if (L.it.typ !== 'huegel-frei') return false;", "    if (window.FORMEN || L.it.typ !== 'huegel-frei') return false; // (the mounds of the planner: grund/formen)"),
@@ -53,11 +60,6 @@ TEXT = {
         ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-eben:terrasse=Naturstein|boden-eben:terrasse-holz=Holzdeck|boden-eben:terrasse-kies=Kies',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
     ],
     # hedges of the packet are built again as its walls are; a fence on shaped ground is built anew, what stops a walker there goes along by itself (formen_mit.js)
-    'grund/welt/linien.js': [
-        ('  function zaun(f) {\n', '  function zaun(f, form) {\n'),
-        ('    zaunWeg(f);\n    B.neu(f.id, d);\n', '    if (form) return void B.neu(f.id, d);\n    zaunWeg(f);\n    B.neu(f.id, d);\n'),
-        ('  return { dinge: B.dinge, umgebung: B.umgebung, zaun, zaunWeg };', '  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg };'),
-    ],
     # what stops a walker along a wall, a hedge, a fence follows the land in pieces of three metres, not only from corner to corner
     'grund/welt/haus_rein.js': [
         ("  const mauer = (L, breite, boden, hoehe, was = 'mauer') =>\n    L.slice(1).map((b, i) => {\n", "  const kurz = L => L.flatMap((b, i) => {\n    const a = L[i - 1] || b,\n      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3 - 1e-9));\n    return i ? Array.from({ length: n }, (_, k) => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]) : [b];\n  });\n  const mauer = (L0, breite, boden, hoehe, was = 'mauer', L = kurz(L0)) =>\n    L.slice(1).map((b, i) => {\n"),

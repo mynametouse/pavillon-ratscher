@@ -201,10 +201,25 @@ export const FORMENWEG = (() => {
       lang,
     }));
   }
-  function lege(H, fest, ds) {
+  // ruhe: [[from, to] …] metres along the way where no step may lie: round a corner one walks on a level landing. It lies as high as the way runs there anyway; where that leaves
+  // too little room for the steps beside it there is none
+  function lege(H0, fest0, ds, ruhe = []) {
+    let [H, fest] = [H0, fest0],
+      L0 = linie(H, fest, ds);
+    for (const [a, b] of ruhe) {
+      const [i, j] = [max(0, ceil(a / ds)), min(H.length - 1, floor(b / ds))];
+      if (j <= i || fest.slice(i, j + 1).some(Boolean) || abs(L0.W[j] - L0.W[i]) < 0.03) continue;
+      // (it ends on open land: there it has to come down to it)
+      if ((i * ds < 0.6 && !fest[0]) || ((H.length - 1 - j) * ds < 0.6 && !fest[H.length - 1])) continue;
+      const z = L0.W[round((i + j) / 2)],
+        H1 = H.map((h, k) => (k >= i && k <= j ? z : h)),
+        fest1 = fest.map((f, k) => f || (k >= i && k <= j)),
+        L1 = linie(H1, fest1, ds);
+      if (!L1.eng || L0.eng) [H, fest, L0] = [H1, fest1, L1];
+    }
     const n = H.length,
       lang = (n - 1) * ds,
-      { W, art, eng: zu } = linie(H, fest, ds),
+      { W, art, eng: zu } = L0,
       an = s => {
         const v = klemm(s / ds, 0, n - 1),
           i = min(n - 2, floor(v));

@@ -1,7 +1,7 @@
 // ===================== planer: steps in the ways of a drawn garden (ENTWSTUFEN, pure) =====================
 // The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
 // where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
-//   ENTWSTUFEN.boden(eben, site)            → (x, y) → the ground as it will be, with all level places and steps                         eben: idee.eben
+//   ENTWSTUFEN.boden(eben, site)            → (x, y) → the ground as it will be, with all level places and steps; .treppe(x, y): a stair is cut in here      eben: idee.eben
 //   ENTWSTUFEN.lege(items, eben, site)      → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
@@ -67,7 +67,27 @@ export const ENTWSTUFEN = (() => {
   // the same reckoning as in the garden itself (grund/formen/formen_boden.js), for whoever has to know how high it will be
   function boden(eben, site) {
     const land = ENTWLAGE.hoehe(site);
-    return eben.length ? FORMENREIN.aus(eben.map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt: site.buildings.map(b => b.foot) }).hoehe : land; // prettier-ignore
+    if (!eben.length) return land;
+    const K = FORMENREIN.aus(eben.map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt: site.buildings.map(b => b.foot) }), // prettier-ignore
+      S = K.werke.filter(w => w.schnitt && w.schnitt.length);
+    return Object.assign((x, y) => K.hoehe(x, y), {
+      // is a stair cut into a level place here?
+      treppe: (x, y) =>
+        S.some(w => {
+          let [s, n, e] = [0, 0, 1e9];
+          w.L.forEach((q, i) => {
+            const p = w.L[i - 1];
+            if (!p) return;
+            const [dx, dy] = [q[0] - p[0], q[1] - p[1]],
+              l = Math.hypot(dx, dy) || 1e-9,
+              u = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / l / l)),
+              d = Math.hypot(x - p[0] - u * dx, y - p[1] - u * dy);
+            if (d < e) [s, e] = [n + u * l, d];
+            n += l;
+          });
+          return e < w.b / 2 + 0.3 && w.schnitt.some(c => s > c.a - 0.3 && s < c.b + 0.3);
+        }),
+    });
   }
   return { lege, boden };
 })();

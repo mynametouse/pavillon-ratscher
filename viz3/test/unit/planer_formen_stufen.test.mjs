@@ -170,6 +170,34 @@ test('steps lie across a way that bends, none turned against it', () => {
     assert.ok(0.35 * q.u[0] + 0.35 * q.u[1] < 0, 'looks downhill');
   }
 });
+test('round a corner one walks on a level landing: no step lies in the bend, where its stone would be a wedge', () => {
+  for (const [grad, fall] of [
+    [90, 0.25],
+    [90, 0.12],
+    [60, 0.3],
+    [40, 0.2],
+  ]) {
+    // 5 m down the slope, then on at an angle across it
+    const w = (grad * Math.PI) / 180,
+      L = [[0, 0], [0, -5], [6 * Math.sin(w), -5 - 6 * Math.cos(w)]], // prettier-ignore
+      b = 1.2,
+      K = F.kette([weg(L, { b })], (x, y) => fall * y + 0.03 * x),
+      W = K.werke[0],
+      ecke = 5,
+      frei = (b / 2) * Math.tan(w / 2);
+    for (const t of W.stufen)
+      assert.ok(Math.abs(t.s - ecke) > frei, `${grad}°, ${fall}: a step ${(t.s - ecke).toFixed(2)} m from the corner`);
+    // the landing is level, and the way is as good to walk before and behind it
+    const Z = [-0.4, 0, 0.4].map(q => K.hoehe(q * Math.sin(w) * (q > 0 ? 1 : 0), -5 - q * (q > 0 ? Math.cos(w) : 1)));
+    assert.ok(Math.max(...Z) - Math.min(...Z) < 0.05, `${grad}°, ${fall}: the landing falls ${(Math.max(...Z) - Math.min(...Z)).toFixed(2)}`); // prettier-ignore
+    for (const t of W.stufen) assert.ok(t.oben - t.unten > 0.08 && t.oben - t.unten < 0.2, `${grad}°, ${fall}: a step of ${(t.oben - t.unten).toFixed(2)}`); // prettier-ignore
+  }
+});
+test('… but a bow that swings round has steps like a fan', () => {
+  const L = Array.from({ length: 13 }, (_, i) => [4 - 4 * Math.cos((i * Math.PI) / 24), -4 * Math.sin((i * Math.PI) / 24)]), // prettier-ignore
+    W = F.kette([weg(L)], (x, y) => 0.3 * y).werke[0];
+  assert.ok(W.stufen.length > 4, `${W.stufen.length} steps`);
+});
 test('between two places that lie high and low close together no step gets higher than one can climb', () => {
   const oben = eben({ P: RE(0, -2, 4, 2), z: 1.3 }),
     unten = eben({ P: RE(-5, -2, -1.5, 2), z: 0 }),

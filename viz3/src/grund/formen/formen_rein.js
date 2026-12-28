@@ -276,6 +276,22 @@ export const FORMENREIN = (() => {
     BANK = 1.5, // the banks beside it, 1 : n
     NEBEN = 4, // … end within this
     SCHULTER = 0.25; // so far beside it the ground still follows its treads, then runs smooth
+  // the corners of a way: so far before and behind each a step would lie askew, narrow inside and wide outside → [[from, to] …] metres along it
+  function absaetze(L, h) {
+    const aus = [];
+    for (let i = 1, s = 0; i < L.length - 1; i++) {
+      const [a, b, c] = [L[i - 1], L[i], L[i + 1]];
+      s += hypot(b[0] - a[0], b[1] - a[1]);
+      const [u, v0] = [[b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]], // prettier-ignore
+        w = abs(Math.atan2(u[0] * v0[1] - u[1] * v0[0], u[0] * v0[0] + u[1] * v0[1]));
+      if (w < 0.38) continue; // (a bow: its steps lie like a fan)
+      const t = h * Math.tan(min(w, 2.4) / 2) + 0.04,
+        v = aus[aus.length - 1];
+      if (v && s - t - v[1] < 0.6) v[1] = s + t;
+      else aus.push([s - t, s + t]);
+    }
+    return aus;
+  }
   function stufen(E, vor, vorige) {
     const DS = 0.05,
       ort = FORMENWEG.ort(E.L),
@@ -333,7 +349,8 @@ export const FORMENREIN = (() => {
           return e ? e[2] : vor(q[0], q[1]);
         }),
         auf.map((W, i) => !!W || still(i * DS)),
-        DS
+        DS,
+        absaetze(E.L, E.b / 2 + LUFT).map(([a, b]) => [a + vorn, b + vorn])
       ),
       hb = E.b / 2 + LUFT,
       P = links(
@@ -402,16 +419,18 @@ export const FORMENREIN = (() => {
         }); // prettier-ignore
       }
     });
-    if (E.rand === 'mauer') {
+    // (where it is cut into a place its sides stand upright, however low they are and whatever the rest of it has: paving does not run down a bank)
+    const kerbe = s => schnitt.some(([a, b]) => s > a - 0.3 && s < b + 0.3);
+    if (E.rand === 'mauer' || schnitt.length) {
       const n = U.length,
-        geht = q => !q.kap && abs(q.d) >= (q.treppe ? 0.08 : 0.25),
+        geht = q => !q.kap && (kerbe(q.s) ? abs(q.d) >= 0.04 : E.rand === 'mauer' && abs(q.d) >= (q.treppe ? 0.08 : 0.25)), // prettier-ignore
         gleich = (a, b) => geht(a) && geht(b) && a.d > 0 === b.d > 0;
       let a0 = U.findIndex((q, j) => !gleich(U[(j + n - 1) % n], q));
       for (let k = 0, a = max(0, a0); k < n;) {
         const G0 = [];
         do G0.push(U[(a + k++) % n]);
         while (k < n && gleich(G0[G0.length - 1], U[(a + k) % n]));
-        if (geht(G0[0]) && G0.some(q => abs(q.d) >= WANGE))
+        if (geht(G0[0]) && G0.some(q => kerbe(q.s) || abs(q.d) >= WANGE))
           for (const q of G0) {
             q.wand = q.d > 0 ? 'tal' : 'berg';
             q.bau = q.wand === 'berg' || q.da > 0;

@@ -146,6 +146,7 @@ export const ERDE = (() => {
         d: 4,
         h: 0,
         lim: { w: [1, 60], d: [1, 60], h: [-3, 3] },
+        hteile: 100, // (kept to the centimetre: two that meet lie on one height)
         hWort: 'Höher / tiefer',
         form: r => ecken(r.w, r.d),
         wahl: [
@@ -227,6 +228,7 @@ export const ERDE = (() => {
       erde: true,
       text: E.text,
       hWort: E.hWort,
+      ...(E.hteile && { hteile: E.hteile }),
       def: Object.assign(
         H({ w: E.w, d: E.d, h: E.h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: E.id, regen: false }),
         Object.fromEntries(E.wahl.map(e => [e.k, e.def]))

@@ -316,8 +316,13 @@ export const ENTWPRUEF = (() => {
           Math.max(u.B.foot.hx, u.B.foot.hy) < 0.45
         )
           return;
-        const Z = u.P.map(p => o.hoehe(p[0], p[1])),
-          h = Math.max(...Z) - Math.min(...Z);
+        // (under a house the land stays what it is, and where a stair is cut in the place ends)
+        const Z = u.P.filter(
+            p =>
+              !(site.buildings || []).some(b => GBFORM.abstand(b.foot, p[0], p[1]) > -0.12) &&
+              !(o.hoehe.treppe && o.hoehe.treppe(p[0], p[1]))
+          ).map(p => o.hoehe(p[0], p[1])),
+          h = Z.length ? Math.max(...Z) - Math.min(...Z) : 0;
         if (h > 0.16) sag('eben', `${u.it.typ} (${u.it.st}) steht schief: ${(h * 100).toFixed(0)} cm Unterschied`, i);
       });
     // ---------------- how much of the garden is made ----------------

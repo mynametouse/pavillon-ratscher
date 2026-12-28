@@ -2,6 +2,7 @@
 // A way that crosses a fence, a hedge or a wall, the gate one comes in by, the brook under a hedge, a house a line runs into: there it is open, and what stands are pieces.
 //   BAULUECKE.stuecke(P, d, H) → [[[x, y, corner?] …] …]     P: the line as BAULINIE.zug makes it, d: its thing; H.paket: what lies round about it,
 //                                                            H.oeffnungen: [[x, y, width] …] places that have to be open (the gate where the visitor begins)
+//                                                            H.wege: [{ linie, breite, weiter }] ways of the draft (grund/welt/durchgang.js)
 //   BAULUECKE.spannen(P, d, H) → [[from, to] …]              the openings, in metres along the line
 export const BAULUECKE = (() => {
   const { max, min, hypot, abs, atan2, PI } = Math,
@@ -72,9 +73,9 @@ export const BAULUECKE = (() => {
       alle = (typ, um) => [...(paket.bestand || []).filter(q => q.typ === typ), ...(um || [])];
     // (an area of paving the line runs through from end to end does not take it away)
     const durch = (a, b, g) => a > 0 && b < g && b - a < 8;
-    for (const w of alle('weg', U.wege)) {
+    for (const w of [...alle('weg', U.wege), ...(H.wege || [])]) {
       if (w.umriss) innen(P, S, w.umriss, durch, aus);
-      else if (w.linie && !fern(K, kasten(w.linie))) quer(P, S, w.linie, w.breite || 1.2, hand, 0.8, aus);
+      else if (w.linie && !fern(K, kasten(w.linie))) quer(P, S, w.linie, w.breite || 1.2, hand, w.weiter ?? 0.8, aus);
     }
     if (d.typ === 'hecke')
       for (const w of alle('wasser', U.wasser)) {
