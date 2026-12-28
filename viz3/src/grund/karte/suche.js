@@ -1,6 +1,7 @@
 // ===================== planer, map: find a place (SUCHE, pure but for the one request) =====================
 //   SUCHE.koordinaten('50,4991 10,7692') → { lat, lon } | null      decimal (with point or comma), degrees and minutes, UTM 32U …, links of maps with a place in them
-//   SUCHE.finde(text, { holen }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, bundesland, art, haus }]      coordinates at once, else Nominatim (OpenStreetMap)
+//   SUCHE.finde(text, { holen }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, bundesland, art, haus, strasse, nr }]      coordinates at once, else Nominatim (OpenStreetMap)
+//       haus: a single house was found; strasse, nr: its address ('' where there is none), for the official address points (adresse.js)
 //   SUCHE.wo(lat, lon, { holen }) → { ort, bundesland } | null      which town and state is this? (asked for the place to about 100 m, that is enough)
 // Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second, answers are
 // kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
@@ -92,7 +93,15 @@ export const SUCHE = (() => {
   function treffer(q) {
     const a = q.address || {},
       ort = stadt(a),
-      strasse = [a.road || a.pedestrian || a.footway || a.path, a.house_number].filter(Boolean).join(' '),
+      nr = String(a.house_number || ''),
+      weg =
+        a.road ||
+        a.pedestrian ||
+        a.footway ||
+        a.path ||
+        (nr && (a.place || a.hamlet || a.isolated_dwelling || a.village)) ||
+        '', // (houses of a hamlet have numbers, but often no street)
+      strasse = [weg, nr].filter(Boolean).join(' '),
       teil = a.suburb || a.city_district || a.quarter || a.neighbourhood || a.hamlet || '',
       name = q.name && q.name !== a.road ? q.name : strasse || q.name || String(q.display_name || '').split(',')[0],
       dazu = [];
@@ -103,12 +112,12 @@ export const SUCHE = (() => {
       rang = +q.place_rank || 0;
     // a house: right above it; a street: its length; a place: near enough for the photo to appear
     const weit = kasten ? Math.max((kasten[2] - kasten[0]) * 0.63, kasten[3] - kasten[1]) * 111200 : 100,
-      zoom = rang >= 28 || a.house_number ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
-    return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!a.house_number }; // prettier-ignore
+      zoom = rang >= 28 || nr ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
+    return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
   async function finde(text, { holen = (...a) => fetch(...a) } = {}) {
     const k = koordinaten(text);
-    if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten' }]; // prettier-ignore
+    if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
     const q = String(text || '')
       .trim()
       .replace(/\s+/g, ' ');

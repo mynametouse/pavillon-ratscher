@@ -4,7 +4,9 @@
 //   VORWAHL.waehle(parcels of FLUR.lies, { lon, lat, strasse, nr, amtlich }) → { stuecke: [{ f, t } …], wie, nummern }        t: the piece of f; amtlich: the point is an official one
 //       wie: 'kataster' the land register names the address with it · 'gebucht' an official point, and several parcels are registered together · 'punkt' an official point lies on it ·
 //            'geraten' only the point of the map lies on it · '' nothing to take: beside all parcels, or on a road           nummern: how many numbers of the street lie on one of these parcels (0: not known)
+//   VORWAHL.satz({ name: 'Musterweg 7', wie, nummern }, how many were taken) → one or two sentences for the person: where the choice comes from
 import { GRUNDGEO } from '../grund_geo.js';
+import { T } from '../grund_text.js';
 import { ADRESSE } from './adresse.js';
 import { FLUR } from './flurstuecke.js';
 import { UMRISS } from './umriss.js';
@@ -33,7 +35,7 @@ export const VORWAHL = (() => {
         Q.push({ f, t, R, d: FLUR.teilBei({ teile: [t] }, lon, lat) ? 0 : abstand([0, 0], R) });
       }
     const nichts = { stuecke: [], wie: '', nummern: 0 },
-      hier = Q.find(q => !q.d),
+      hier = Q.filter(q => !q.d).reduce((a, q) => (a && (a.f.flaeche || 1e12) <= (q.f.flaeche || 1e12) ? a : q), null), // (one inside the other: the smaller one)
       genannt = Q.filter(q => ADRESSE.nennt(q.f.lage, strasse, nr)),
       erstes = genannt.reduce((a, q) => (q.d <= NAH && (!a || q.d < a.d) ? q : a), null);
     if (!erstes && (!hier || VERKEHR.test(hier.f.nutzung || ''))) return nichts;
@@ -48,5 +50,20 @@ export const VORWAHL = (() => {
       nummern: Math.max(...stuecke.map(q => ADRESSE.nummern(q.f.lage, strasse))),
     };
   }
-  return { waehle };
+  function satz(a, n) {
+    if (!a) return '';
+    const w = { adresse: a.name, n },
+      s =
+        a.wie === 'kataster'
+          ? n > 1
+            ? T('Laut Kataster gehören {n} Flurstücke zu {adresse}. Alle sind gewählt.', w)
+            : T('Laut Kataster ist das {adresse}.', w)
+          : a.wie === 'gebucht'
+            ? T('Hier liegt der amtliche Adresspunkt von {adresse}. {n} Flurstücke sind zusammen eingetragen, alle sind gewählt.', w) // prettier-ignore
+            : a.wie === 'punkt'
+              ? T('Hier liegt der amtliche Adresspunkt von {adresse}.', w)
+              : T('Laut OpenStreetMap liegt hier {adresse}. Ist es dein Grundstück?', w);
+    return s + (a.nummern > 1 ? ' ' + T('Auf dem Flurstück stehen mehrere Hausnummern. Gehört dir nur ein Teil, zieh die Grenze dorthin.') : ''); // prettier-ignore
+  }
+  return { waehle, satz };
 })();

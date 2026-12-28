@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ADRESSE } from '../../src/grund/karte/adresse.js';
 import { VORWAHL } from '../../src/grund/karte/vorwahl.js';
 import { FLUR } from '../../src/grund/karte/flurstuecke.js';
+import { GRENZE } from '../../src/grund/karte/grenze.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { MVT } from '../../src/grund/daten/mvt.js';
 
@@ -133,6 +134,9 @@ test('which parcels belong to an address: those the land register names, as far 
   // it does not know the address: the parcel under the official point, or under the point of the map as a guess
   assert.deepEqual(wahl(F, { ...bei(10, 15), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['5', 'punkt']);
   assert.deepEqual(wahl(F, { ...bei(10, 15), strasse: 'Dorfstraße', nr: '1' }), ['5', 'geraten']);
+  // one inside the other: the smaller one, whichever came first
+  const gross = flur('park', -100, -100, 400, 400, { nutzung: 'Park;160000' }), klein = flur('haus', 200, 200, 20, 30, { nutzung: 'Wohnbaufläche;600' }); // prettier-ignore
+  for (const L of [[gross, klein], [klein, gross]]) assert.deepEqual(wahl(L, { ...bei(210, 215), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['haus', 'punkt']); // prettier-ignore
   // on a road, or beside everything: nothing is taken
   assert.deepEqual(wahl(F, { ...bei(10, -5), strasse: 'Dorfstraße', nr: '1' }), ['', '']);
   assert.deepEqual(wahl(F, { ...bei(0, 300), strasse: 'Dorfstraße', nr: '1', amtlich: true }), ['', '']);
@@ -154,4 +158,72 @@ test('where the land register names no address: what is registered together, as 
   assert.deepEqual(wahl(F, { ...bei(50, 15), strasse: 'Musterweg', nr: '9', amtlich: true }), ['c', 'punkt']);
   // the point is a guess: then all that hangs on it is one, too
   assert.deepEqual(wahl(F, { ...bei(30, 15), strasse: 'Musterweg', nr: '7' }), ['b b-garten', 'geraten']);
+});
+
+test('one sentence says where the choice comes from, and only a guess is called one', () => {
+  const satz = (wie, n = 1, nummern = 1) => VORWAHL.satz({ name: 'Musterweg 7', wie, nummern }, n);
+  assert.match(satz('kataster'), /^Laut Kataster .*Musterweg 7/);
+  assert.match(satz('kataster', 3), /^Laut Kataster .*3 Flurstücke .*Musterweg 7.* alle .*gewählt/i);
+  assert.match(satz('gebucht', 2), /amtliche Adresspunkt .*Musterweg 7.* 2 Flurstücke/);
+  assert.match(satz('punkt'), /amtliche Adresspunkt .*Musterweg 7/);
+  assert.match(satz('geraten'), /^Laut OpenStreetMap .*Musterweg 7\. Ist es dein Grundstück\?/);
+  for (const w of ['kataster', 'gebucht', 'punkt']) assert.doesNotMatch(satz(w, 2), /OpenStreetMap|\?/);
+  // two houses on one parcel: half of a double house may be all that belongs to them
+  assert.match(satz('kataster', 1, 2), /mehrere Hausnummern/);
+  assert.doesNotMatch(satz('kataster', 1, 1), /mehrere Hausnummern/);
+  assert.equal(VORWAHL.satz(undefined, 1), '');
+});
+
+test('what kind of border it is: official, official and changed, read off, drawn', () => {
+  const S = [{ id: 'a' }],
+    { herkunft } = GRENZE;
+  assert.equal(herkunft({ S, hand: false }), 'amtlich');
+  assert.equal(herkunft({ S, hand: true }), 'geaendert');
+  assert.equal(herkunft({ S: [{ id: 'a', gelesen: true }], hand: false }), 'abgelesen');
+  assert.equal(herkunft({ S: [], hand: true }), 'gezeichnet');
+});
+
+test('the area the land register has entered against the one of its map: more than 2 % (and 10 m²) apart, the map is not exact there', () => {
+  const um = (soll, flaeche, mehr = {}) => GRENZE.abweichung({ S: soll.map(f => ({ flaeche: f })), zu: true, hand: false, flaeche, ...mehr }); // prettier-ignore
+  assert.equal(um([816], 815.6), 0);
+  assert.equal(um([800], 785), 0, 'under 2 %');
+  assert.equal(um([200], 192), 0, 'under 10 m²');
+  assert.equal(um([800], 770.4), 30, 'the map shows less');
+  assert.equal(um([400, 400], 830.2), -30, 'the map shows more');
+  // nothing to compare: changed by hand, an area not known, a hole in it, not closed
+  assert.equal(um([800], 700, { hand: true }), 0);
+  assert.equal(um([800, null], 700), 0);
+  assert.equal(um([800], 900, { loecher: 1 }), 0);
+  assert.equal(um([800], 0, { zu: false }), 0);
+  assert.equal(um([], 900), 0);
+});
+
+test('what the panel says of a border: its kind, where the choice comes from, whether the map is exact there', () => {
+  const S = [{ id: 'a', flaeche: 816 }],
+    g = mehr => ({ S, zu: true, hand: false, kreuzt: false, flaeche: 815.8, adresse: null, ...mehr }),
+    ganz = mehr => {
+      const w = GRENZE.worte(g(mehr));
+      return w && [w.achtung ? '!' : '', w.titel, w.text].filter(Boolean).join(' ');
+    };
+  assert.equal(ganz(), 'Amtliche Grenze. Eingetragen sind 816 m².');
+  assert.equal(ganz({ adresse: { name: 'Musterweg 7', wie: 'kataster', nummern: 1 } }), 'Amtliche Grenze. Laut Kataster ist das Musterweg 7. Eingetragen sind 816 m².'); // prettier-ignore
+  const geraten = { name: 'Musterweg 7', wie: 'geraten', nummern: 0 };
+  assert.match(ganz({ adresse: geraten }), /^! Nur eine Vermutung\. .*Musterweg 7.* Die Grenze selbst ist amtlich\.$/);
+  assert.match(ganz({ adresse: geraten, S: [{ id: 'a', gelesen: true, flaeche: null }] }), /^! Nur eine Vermutung\. .* Die Grenze ist vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau\.$/); // prettier-ignore
+  // more than 2 % apart: the map is not exact there, worth a tape measure
+  assert.match(
+    ganz({ flaeche: 776 }),
+    /^! Amtliche Grenze\. Eingetragen sind 816 m², 40 m² mehr als auf der Karte\. .*ungenau/
+  );
+  assert.match(ganz({ flaeche: 856 }), /, 40 m² weniger als auf der Karte\. /);
+  // the ground is being divided anew: the old border may no longer hold
+  assert.match(ganz({ S: [{ id: 'a', flaeche: 816, recht: true }] }), /^! .*(Umlegung|Flurbereinigung)/);
+  // not official, and nothing official said about it
+  assert.equal(ganz({ hand: true }), 'Amtliche Grenze, von dir geändert.');
+  assert.equal(ganz({ S: [], hand: true }), 'Von dir gezeichnet.');
+  assert.equal(ganz({ S: [{ id: 'a', gelesen: true, flaeche: null }] }), 'Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.'); // prettier-ignore
+  assert.equal(ganz({ S: [{ id: 'a', gelesen: true, flaeche: null }], hand: true }), 'Vom amtlichen Kartenbild abgelesen und von dir geändert.'); // prettier-ignore
+  // no border yet, or one that crosses itself
+  assert.equal(ganz({ zu: false }), null);
+  assert.equal(ganz({ kreuzt: true }), null);
 });
