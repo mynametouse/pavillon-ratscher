@@ -52,7 +52,7 @@ export const ENTFRAGEN = (() => {
     },
     {
       id: 'pflege',
-      frage: 'Wie viel Zeit habt ihr für den Garten?',
+      frage: 'Wie viel Zeit hast du für den Garten?',
       warum: 'Beete und Rasen machen am meisten Arbeit, Wiese und Sträucher am wenigsten.',
       opt: [
         { id: 'wenig', name: 'Eine Stunde in der Woche', wirkt: W => { W.pflege = 1; } }, // prettier-ignore
@@ -84,11 +84,11 @@ export const ENTFRAGEN = (() => {
     },
     {
       id: 'schuppen',
-      frage: 'Braucht ihr Platz für Geräte?',
+      frage: 'Brauchst du Platz für Geräte?',
       warum: 'Rasenmäher, Räder und Möbel wollen im Winter ins Trockene.',
       opt: [
         { id: 'ja', name: 'Ja, ein Schuppen', wirkt: W => { W.schuppen = true; } }, // prettier-ignore
-        { id: 'nein', name: 'Nein, haben wir', wirkt: W => { W.schuppen = false; } }, // prettier-ignore
+        { id: 'nein', name: 'Nein, habe ich schon', wirkt: W => { W.schuppen = false; } }, // prettier-ignore
       ],
       vorschlag: L => ((L.site.buildings || []).some(b => b !== L.haus) ? 'nein' : 'ja'),
     },

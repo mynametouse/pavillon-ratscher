@@ -31,7 +31,7 @@ export const ENTDINGE = (() => {
         ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r });
         continue;
       }
-      if (f.art === 'rasen') lege('rasen-frei', f.P, { gras: D.W.natur ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' }, st);
+      if (f.art === 'rasen') lege('rasen-frei', f.P, { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' }, st);
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain') lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig ? 'stahl' : 'weich' }, st);
@@ -45,12 +45,11 @@ export const ENTDINGE = (() => {
     }
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.4) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
     for (const b of D.beete || []) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, b.art === 'gehoelz' ? 'ent-gehoelz' : 'ent-beet'); // prettier-ignore
-    // beds of the kitchen garden: raised ones where somebody wants it easy, else at ground level
-    (D.beetreihen || []).forEach((r, i) => {
+    // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
+    for (const r of D.beetreihen || []) {
       const m = GBFORM.mitte(r.P);
-      if (D.W.hochbeet) stelle('hochbeet', m[0], m[1], D.L.typ.az + (r.d > r.w ? 0 : 90), { w: Math.min(3, Math.max(r.w, r.d)), d: 1, h: 0.75 }, 'ent-kueche'); // prettier-ignore
-      else lege('beet-frei', r.P, { pflanzung: i % 3 === 2 ? 'kraeuter' : 'gemuese', rand: 'holz' }, 'ent-kueche');
-    });
+      stelle('hochbeet', m[0], m[1], D.L.typ.az + (r.d > r.w ? 0 : 90), { w: r2(Math.min(4, Math.max(r.w, r.d))), d: r2(Math.min(1.4, Math.min(r.w, r.d))), h: D.W.hochbeet ? 0.75 : 0.4 }, 'ent-kueche'); // prettier-ignore
+    }
     for (const h of D.hecken || []) {
       if (h.art === 'beeren') {
         // a row of berries instead of a hedge
@@ -71,6 +70,8 @@ export const ENTDINGE = (() => {
         }
       } else lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
     }
+    // a dog wants a fence all round: just inside the border, open where the gate is
+    if (D.W.hund) for (const Z of D.zaun || []) lege('zaun-frei', Z.map(p => [p[0], p[1], 1]), { h: 1.2 }, 'ent-zaun', false);
     for (const b of D.baeume || []) pflanzen.push({ id: b.id, x: b.x, y: b.y, st: 'ent-' + b.wozu });
     for (const s of D.straeucher || []) pflanzen.push({ id: s.id, x: s.x, y: s.y, st: 'ent-strauch' });
     const HAUS = { geraeteschuppen: 'schuppen', gartenlaube: 'laube', saunahaus: 'sauna', gewaechshaus: 'gewaechshaus', 'gartenhaus-pult': 'pulthaus' }; // prettier-ignore

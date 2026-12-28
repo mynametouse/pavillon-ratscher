@@ -316,7 +316,7 @@ export const ENTLAGE = (() => {
     const modul = haus && hausbreite > 2 ? hausbreite / Math.max(2, Math.round(hausbreite)) : 1,
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
-    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3) }; // prettier-ignore
+    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
     L.befund = befund(L);
     return L;
   }
@@ -421,5 +421,15 @@ export const ENTLAGE = (() => {
     if ((L.site.trees || []).length) sag('baeume', `${L.site.trees.length === 1 ? 'Ein Baum steht' : L.site.trees.length + ' Bäume stehen'} schon da.`, 'Sie bleiben und geben dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.'); // prettier-ignore
     return A;
   }
-  return { lies, sonnenstand, himmel, kompass, naechsteZelle };
+  // the same plot when terrace and ways may go (what cars stand on stays, a farmyard too)
+  function ohneWege(L) {
+    if (L.ohneWege) return L.ohneWege;
+    const B = L.site.belag || [];
+    if (!L.terrasse && !(L.site.wege || []).length) return (L.ohneWege = L);
+    const N = lies({ ...L.site, belag: B.filter(b => b.art !== 'terrasse'), wege: [] }, L.info);
+    N.rueckbau = { terrasse: B.filter(b => b.art === 'terrasse').length, wege: (L.site.wege || []).length };
+    N.ohneWege = N;
+    return (L.ohneWege = N);
+  }
+  return { lies, ohneWege, sonnenstand, himmel, kompass, naechsteZelle };
 })();

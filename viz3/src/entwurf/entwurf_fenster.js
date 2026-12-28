@@ -1,0 +1,252 @@
+// ===================== entwurf 12: „Vorschläge für dein Grundstück“ (ENTFENSTER) =====================
+// Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …, die man sich als Vorschlag anschauen kann … fertige Ecken … Fragen beantworten und Zusatzinfos geben“.
+// One window for all three: on the left what the plot says and what one can tell it, on the right the gardens, each drawn on the plot's own measures; one click opens a garden,
+// says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
+//   ENTFENSTER.oeffne({ site, el, T, abstand, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
+//     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     T: the page's translation
+import { ENTWURF } from './entwurf.js';
+import { ENTFRAGEN } from './entwurf_fragen.js';
+import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTBILD } from './entwurf_bild.js';
+export const ENTFENSTER = (() => {
+  const CSS = `
+.entw{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:304px 1fr;grid-template-rows:56px 1fr;background:#f3f4ee;color:#1e251b;font:14px/1.42 system-ui,"Segoe UI",sans-serif}
+.entw *{box-sizing:border-box}.entw button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.entw-kopf{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid #dfe2d6}
+.entw-kopf h2{font-size:17px;margin:0;font-weight:650}.entw-kopf .sp{flex:1}.entw-lauf{color:#66705c;font-size:13px;min-width:190px;text-align:right}
+.entw-x{width:34px;height:34px;border-radius:9px;font-size:20px!important}.entw-x:hover{background:#eef0e8}
+.entw-links{overflow:auto;padding:14px 14px 24px;border-right:1px solid #dfe2d6;background:#fafbf7}
+.entw h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#66705c;margin:16px 0 8px;font-weight:650}.entw h3:first-child{margin-top:0}
+.entw-bef{margin:0;padding:0;list-style:none;font-size:13px}.entw-bef li{padding:6px 0;border-bottom:1px solid #e8eadf}.entw-bef b{font-weight:600;display:block}.entw-bef span{color:#5d6754}
+.entw-fr{border-radius:11px;background:#fff;border:1px solid #e1e4d8;margin-bottom:7px}
+.entw-fr>button{display:flex;width:100%;text-align:left;padding:9px 11px;gap:8px;align-items:center;font-weight:600}
+.entw-fr>button i{font-style:normal;font-weight:400;color:#5d6754;margin-left:auto;font-size:12.5px;text-align:right}
+.entw-opt{padding:0 11px 11px}.entw-opt p{margin:0 0 8px;color:#5d6754;font-size:12.5px}
+.entw-chip{display:inline-block;padding:6px 11px!important;border-radius:99px;background:#eef0e8!important;margin:0 5px 6px 0;font-size:13px!important}
+.entw-chip:hover{background:#e2e6d8!important}.entw-chip[aria-pressed=true]{background:#20291b!important;color:#fff!important}
+.entw-chip.zeig[aria-pressed=true]{background:#c4562f!important}
+.entw-rechts{overflow:auto;padding:16px;position:relative}
+.entw-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(278px,1fr));gap:14px}
+.entw-k{background:#fff!important;border:1px solid #dfe2d6!important;border-radius:14px;text-align:left;padding:0!important;overflow:hidden;display:flex;flex-direction:column}
+.entw-k:hover,.entw-k:focus-visible{border-color:#7a9a5c!important;box-shadow:0 6px 22px #2d3b2022}
+.entw-k .bild{height:232px;background:#eef0e8;display:grid;place-items:center;overflow:hidden}.entw-k svg{width:100%;height:232px}
+.entw-k .t{padding:11px 13px 13px}.entw-k b{font-size:15px;font-weight:650;display:block}.entw-k p{margin:3px 0 8px;color:#4c5644;font-size:13px}
+.entw-z{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#66705c}
+.entw-leer{height:330px;border:1px dashed #cbd0bf;border-radius:14px;display:grid;place-items:center;color:#8b9480;font-size:13px}
+.entw-gr{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;height:100%}
+.entw-plan{background:#eef0e8;border-radius:14px;border:1px solid #dfe2d6;min-height:0;position:relative;overflow:hidden}.entw-plan svg{position:absolute;inset:0;width:100%;height:100%}
+.entw-plan.zeigt{cursor:crosshair;outline:3px solid #c4562f}.entw-seite{overflow:auto;min-height:0;padding-right:4px}
+.entw-seite h2{margin:0 0 4px;font-size:20px;font-weight:650}.entw-seite>p{margin:0 0 10px;color:#3e4837}
+.entw-tat{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.entw-gross{background:#20291b!important;color:#fff!important;border-radius:10px;padding:9px 15px!important;font-weight:600!important}
+.entw-gross:hover{background:#3a4a30!important}.entw-neb{border-radius:10px;padding:9px 13px!important;background:#e6e9dd!important}.entw-neb:hover{background:#d9deca!important}
+.entw-reiter{display:flex;gap:2px;border-bottom:1px solid #d9dccf;margin-bottom:10px}.entw-reiter button{padding:7px 11px;color:#5d6754}.entw-reiter button[aria-selected=true]{color:#1e251b;font-weight:650;box-shadow:inset 0 -2px #20291b}
+.entw-w{margin:0;padding:0;list-style:none}.entw-w li{padding:8px 0;border-bottom:1px solid #e5e8dc;font-size:13.5px}.entw-w b{font-weight:640}.entw-w small{color:#66705c;font-size:12.5px}
+.entw-e{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #e5e8dc;align-items:center}.entw-e b{font-weight:640}.entw-e span{grid-column:1;color:#5d6754;font-size:12.5px}.entw-e button{grid-column:2;grid-row:1/3}
+.entw-m{height:7px;border-radius:9px;background:#e1e4d8;overflow:hidden;margin-top:4px}.entw-m i{display:block;height:100%;background:#7a9a5c;border-radius:9px}
+.entw-hin{position:absolute;left:14px;top:12px;background:#c4562f;color:#fff;border-radius:9px;padding:7px 12px;font-size:13px;z-index:2}
+@media (max-width:1060px){.entw{grid-template-columns:262px 1fr}.entw-gr{grid-template-columns:minmax(0,1fr) 296px}}
+@media (prefers-reduced-motion:no-preference){.entw-k{transition:border-color .15s,box-shadow .15s}}`;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+    zahl = v => String(v).replace('.', ',');
+  function oeffne(o) {
+    const T = o.T || (s => s),
+      doc = (o.el || document.body).ownerDocument,
+      el = doc.createElement('section'),
+      S = { antworten: { ...(o.antworten || {}) }, info: { ...(o.info || {}) }, L: null, D: [], wahl: null, reiter: 'warum', frage: null, zeigt: null, lauf: 0, saat: 0, fertig: false };
+    el.className = 'entw';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', T('Vorschläge für dein Grundstück'));
+    el.innerHTML = `<style>${CSS}</style><header class="entw-kopf"><h2>${T('Vorschläge für dein Grundstück')}</h2><span class="sp"></span><span class="entw-lauf" aria-live="polite"></span><button class="entw-x" data-e="zu" aria-label="${T('Schließen')}">×</button></header><aside class="entw-links"></aside><main class="entw-rechts"></main>`;
+    (o.el || document.body).append(el);
+    const links = el.querySelector('.entw-links'),
+      rechts = el.querySelector('.entw-rechts'),
+      lauf = el.querySelector('.entw-lauf');
+    const merke = () => o.merke && o.merke({ antworten: S.antworten, info: S.info });
+    // ---- calculating in small pieces: the page stays awake, the newest question wins
+    async function rechne() {
+      const nr = ++S.lauf;
+      S.fertig = false;
+      S.L = ENTWURF.lies(o.site, S.info);
+      zeigLinks();
+      const A = ENTWURF.liste(S.L, S.antworten);
+      S.D = [];
+      zeigRechts();
+      for (let i = 0; i < A.length; i++) {
+        lauf.textContent = T('Zeichne Entwurf') + ` ${i + 1} ${T('von')} ${A.length} …`;
+        const g = ENTWURF.schritte(S.L, A[i].K, S.antworten, { abstand: o.abstand, saat: S.saat });
+        let s;
+        do {
+          await new Promise(r => setTimeout(r, 0));
+          if (nr !== S.lauf || !el.isConnected) return;
+          s = g.next();
+        } while (!s.done);
+        if (!s.value) continue;
+        S.D.push(Object.assign(s.value, { eignung: A[i].wert, eignungSatz: A[i].warum }));
+        if (S.wahl === null) zeigRechts();
+      }
+      S.D.sort((a, b) => rang(b) - rang(a));
+      S.fertig = true;
+      lauf.textContent = `${S.D.length} ${T('Gärten für')} ${S.L.typ.m2} m²`;
+      if (S.wahl === null) zeigRechts();
+    }
+    const rang = D => D.guete.punkte * (0.6 + 0.4 * D.eignung);
+    // ---- the left side ----
+    function zeigLinks() {
+      const oben = links.scrollTop,
+        F = ENTFRAGEN.FRAGEN;
+      const namen = f => {
+        const a = S.antworten[f.id];
+        if (a === undefined) return `<i>${T('offen')}</i>`;
+        const N = (Array.isArray(a) ? a : [a]).map(id => (f.opt.find(x => x.id === id) || {}).name).filter(Boolean);
+        return `<i>${esc(N.length ? T(N[0]) + (N.length > 1 ? ` +${N.length - 1}` : '') : T('egal'))}</i>`;
+      };
+      links.innerHTML =
+        `<h3>${T('Dein Garten soll …')}</h3>` +
+        F.map(f => {
+          const auf = S.frage === f.id,
+            a = S.antworten[f.id];
+          return `<div class="entw-fr"><button data-e="frage" data-id="${f.id}" aria-expanded="${auf}">${esc(T(f.frage))}${auf ? '' : namen(f)}</button>${auf ? `<div class="entw-opt"><p>${esc(T(f.warum))}</p>${f.opt.map(q => `<button class="entw-chip" data-e="antwort" data-f="${f.id}" data-id="${q.id}" aria-pressed="${Array.isArray(a) ? a.includes(q.id) : a === q.id}">${esc(T(q.name))}</button>`).join('')}</div>` : ''}</div>`;
+        }).join('') +
+        `<h3>${T('Zeig es im Plan')}</h3><div>${ENTFRAGEN.ZEIGEN.map(z => {
+          const n = (S.info[z.id] || []).length;
+          return `<button class="entw-chip zeig" data-e="zeig" data-id="${z.id}" aria-pressed="${S.zeigt === z.id}" title="${esc(T(z.satz))}">${esc(T(z.name))}${n ? ` · ${n}` : ''}</button>`;
+        }).join('')}</div>` +
+        (Object.values(S.info).some(v => v && v.length) ? `<button class="entw-neb" data-e="zeigweg" style="margin-top:4px">${T('Zeichen wieder wegnehmen')}</button>` : '') +
+        `<h3>${T('Das haben wir gesehen')}</h3><ul class="entw-bef">${S.L.befund.map(b => `<li><b>${esc(T(b.satz))}</b><span>${esc(T(b.folge))}</span></li>`).join('')}</ul>`;
+      links.scrollTop = oben;
+    }
+    // ---- the right side: all gardens, or one of them ----
+    const D0 = () => (S.wahl === null ? null : S.eins);
+    function zeigRechts() {
+      const D = D0();
+      if (!D) {
+        const n = ENTWURF.liste(S.L, S.antworten).length;
+        rechts.innerHTML = `<div class="entw-gitter">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.5, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.eignungSatz))}</p><span class="entw-z"><span>${Math.round(q.guete.zahlen.offen)} m² ${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? 'Wiese' : 'Rasen')}</span><span>${zahl(q.guete.zahlen.stundenWoche)} ${T('Std. Arbeit je Woche')}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
+        return;
+      }
+      const b = D.guete,
+        E = S.reiter === 'ecken' ? ENTWURF.ecken(D, 10) : [],
+        drin = (D.wunsch.o.ecken || []).map(e => ENTECKEN.finde(e.id));
+      const inhalt =
+        S.reiter === 'warum'
+          ? `<ul class="entw-w">${D.text.warum.map(w => `<li><b>${esc(T(w.was))}</b>${w.m2 ? ` <small>${w.m2} m²</small>` : ''}<br>${esc(T(w.satz))}</li>`).join('')}</ul>`
+          : S.reiter === 'ecken'
+            ? `<p>${T('Fertig eingerichtete Ecken, die in diesen Garten passen. Wege und Pflanzen schließen sich darum.')}</p>${drin.map(e => `<div class="entw-e"><b>${esc(T(e.name))}</b><span>${T('ist drin')}</span><button class="entw-neb" data-e="eckeweg" data-id="${e.id}">${T('Heraus')}</button></div>`).join('')}${E.map(e => `<div class="entw-e"><b>${esc(T(e.E.name))}</b><span>${esc(T(e.E.kurz))}. ${esc(T(e.satz))}</span><button class="entw-neb" data-e="ecke" data-id="${e.E.id}" data-x="${e.ort[0]}" data-y="${e.ort[1]}">${T('Dazu')}</button></div>`).join('') || (drin.length ? '' : `<p>${T('Hier ist kein Platz mehr für eine Ecke.')}</p>`)}`
+            : `<ul class="entw-w">${b.teile.map(t => `<li><b>${esc(T(t.name))}</b><br><small>${esc(T(t.satz))}</small><div class="entw-m"><i style="width:${Math.round(t.wert * 100)}%"></i></div></li>`).join('')}</ul>`; // prettier-ignore
+      rechts.innerHTML = `<div class="entw-gr"><div class="entw-plan${S.zeigt ? ' zeigt' : ''}">${S.zeigt ? `<span class="entw-hin">${esc(T((ENTFRAGEN.ZEIGEN.find(z => z.id === S.zeigt) || {}).name))}: ${T('Klick in den Plan.')}</span>` : ''}${ENTBILD.plan(D, { b: 700, umfeld: 3, fragment: 'g' + S.lauf, zeichen: S.info })}</div><div class="entw-seite"><h2>${esc(T(D.K.name))}</h2><p>${esc(T(D.K.idee))}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button><button class="entw-neb" data-e="alle">${T('Alle Vorschläge')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div>${inhalt}</div></div>`; // prettier-ignore
+    }
+    // one garden again with what has changed, so it stays the garden one is looking at
+    function eins(D, q) {
+      const g = ENTWURF.schritte(S.L, D.K, S.antworten, { ...D.wunsch.o, abstand: o.abstand, ...q });
+      for (;;) {
+        const s = g.next();
+        if (s.done) return s.value && Object.assign(s.value, { eignung: D.eignung, eignungSatz: D.eignungSatz });
+      }
+    }
+    const TUN = {
+      zu,
+      frage: b => {
+        S.frage = S.frage === b.dataset.id ? null : b.dataset.id;
+        zeigLinks();
+      },
+      antwort(b) {
+        const f = ENTFRAGEN.FRAGEN.find(x => x.id === b.dataset.f),
+          id = b.dataset.id;
+        if (f.viele) {
+          const a = new Set(S.antworten[f.id] || []);
+          if (!a.delete(id)) a.add(id);
+          S.antworten[f.id] = [...a];
+        } else S.antworten[f.id] = S.antworten[f.id] === id ? undefined : id;
+        geaendert();
+      },
+      zeig(b) {
+        S.zeigt = S.zeigt === b.dataset.id ? null : b.dataset.id;
+        if (S.zeigt && S.wahl === null && S.D.length) return void waehle(0);
+        zeigLinks();
+        zeigRechts();
+      },
+      zeigweg() {
+        S.info = {};
+        S.zeigt = null;
+        geaendert();
+      },
+      eins: b => waehle(+b.dataset.i),
+      alle() {
+        S.wahl = null;
+        S.zeigt = null;
+        zeigLinks();
+        zeigRechts();
+      },
+      reiter(b) {
+        S.reiter = b.dataset.id;
+        zeigRechts();
+      },
+      ecke(b) {
+        const D = ENTWURF.mitEcke(S.eins, b.dataset.id, [+b.dataset.x, +b.dataset.y]);
+        if (D) S.eins = Object.assign(D, { eignung: S.eins.eignung, eignungSatz: S.eins.eignungSatz });
+        zeigRechts();
+      },
+      eckeweg(b) {
+        S.eins = Object.assign(ENTWURF.ohneEcke(S.eins, b.dataset.id), { eignung: S.eins.eignung, eignungSatz: S.eins.eignungSatz });
+        zeigRechts();
+      },
+      anders() {
+        // the next drawing of the same idea, as it is, without choosing the best
+        S.saat++;
+        const V = ENTWURF.VARIANTEN;
+        S.eins = eins(S.eins, { variante: V[(V.indexOf(V.find(v => JSON.stringify(v) === JSON.stringify(S.eins.o))) + S.saat) % V.length] }) || S.eins;
+        zeigRechts();
+      },
+      legen: () => o.legen(S.eins),
+    };
+    function waehle(i) {
+      if (!S.D[i]) return;
+      S.wahl = i;
+      S.eins = S.D[i];
+      zeigLinks();
+      zeigRechts();
+      rechts.scrollTop = 0;
+    }
+    // an answer or a sign: the garden one looks at first, then all the others again
+    function geaendert() {
+      merke();
+      S.L = ENTWURF.lies(o.site, S.info);
+      if (S.wahl !== null) {
+        S.eins = eins(S.eins, { variante: undefined }) || S.eins;
+        zeigRechts();
+      }
+      rechne();
+    }
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-e]');
+      if (b) return void TUN[b.dataset.e](b);
+      const p = S.zeigt && e.target.closest('.entw-plan');
+      if (!p) return;
+      const svg = p.querySelector('svg'),
+        m = svg.getScreenCTM().inverse(),
+        z = ENTFRAGEN.ZEIGEN.find(x => x.id === S.zeigt),
+        ort = [Math.round((m.a * e.clientX + m.e) * 10) / 10, -Math.round((m.d * e.clientY + m.f) * 10) / 10];
+      S.info[S.zeigt] = z.eins ? [ort] : [...(S.info[S.zeigt] || []), ort];
+      S.zeigt = null;
+      geaendert();
+    });
+    const taste = e => {
+      if (e.key !== 'Escape' || !el.isConnected) return;
+      e.stopPropagation();
+      if (S.zeigt) TUN.zeig({ dataset: { id: S.zeigt } });
+      else if (S.wahl !== null) TUN.alle();
+      else zu();
+    };
+    doc.addEventListener('keydown', taste, true);
+    function zu() {
+      S.lauf++;
+      doc.removeEventListener('keydown', taste, true);
+      el.remove();
+      if (o.zu) o.zu();
+    }
+    rechne();
+    return { zu, S, el, waehle };
+  }
+  return { oeffne };
+})();
+if (typeof window !== 'undefined') window.ENTFENSTER = ENTFENSTER;

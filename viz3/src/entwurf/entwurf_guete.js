@@ -102,7 +102,7 @@ export const ENTGUETE = (() => {
     teil('sonne', 'Sonne am richtigen Platz', 9, S.length ? S.reduce((a, b) => a + b, 0) / S.length : 0.7, raum.kueche ? `Gemüse mit ${Math.round(feldM(L.sonne, raum.kueche.m))} Stunden Sonne im Mai.` : 'Nichts steht dort, wo es Sonne bräuchte und keine hat.'); // prettier-ignore
     if (raum.kueche && feldM(L.sonne, raum.kueche.m) < 5) M.push('Der Küchengarten hat zu wenig Sonne.');
     // 8 calm: few big pieces, not many small ones
-    const stuecke = flaechen.filter(f => ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && D.garten[mitteK(f)]),
+    const stuecke = flaechen.filter(f => ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && D.garten[mitteK(f)]),
       kleine = stuecke.filter(f => f.m2 < Math.max(9, garten * 0.018) && f.id !== 'mitte').length,
       soll = 2 + garten / 260;
     function mitteK(f) {
@@ -127,7 +127,7 @@ export const ENTGUETE = (() => {
     const will = [['gemuese', 'kueche'], ['spiel', 'spiel'], ['wasser', 'wasser'], ['haus', 'haeuschen'], ['feuer', 'feuer']].filter(([w]) => W.fest && W.fest[w]), // prettier-ignore
       fehlt = will.filter(([w, r]) => !raum[r] && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
     if (will.length) {
-      teil('wunsch', 'Eure Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? `Nicht untergebracht: ${fehlt.map(([w]) => ({ gemuese: 'Gemüse', spiel: 'Spielplatz', wasser: 'Teich', haus: 'Gartenhaus', feuer: 'Feuerplatz' })[w]).join(', ')}.` : 'Alles dabei, was ihr euch gewünscht habt.'); // prettier-ignore
+      teil('wunsch', 'Deine Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? `Nicht untergebracht: ${fehlt.map(([w]) => ({ gemuese: 'Gemüse', spiel: 'Spielplatz', wasser: 'Teich', haus: 'Gartenhaus', feuer: 'Feuerplatz' })[w]).join(', ')}.` : 'Alles dabei, was du dir gewünscht hast.'); // prettier-ignore
       for (const [w] of fehlt) M.push(`${{ gemuese: 'Gemüse', spiel: 'Der Spielplatz', wasser: 'Der Teich', haus: 'Das Gartenhaus', feuer: 'Der Feuerplatz' }[w]} hat hier keinen guten Platz gefunden.`); // prettier-ignore
     }
     // the hours of a year

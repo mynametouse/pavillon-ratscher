@@ -96,24 +96,46 @@ export const ENTBILD = (() => {
     (L.site.trees || []).forEach((t, i) => (s += krone(t[0], t[1], t[2], '#8fa882', i, false)));
     (D.baeume || []).forEach((t, i) => (s += krone(t.x, t.y, t.r, t.farbe || '#5f9a4e', i + 40, true)));
     s += `<polygon points="${pt(bd)}" fill="none" stroke="#55604a" stroke-width=".16"/>`;
+    for (const Z of D.zaun || []) s += `<polyline points="${pt(Z)}" fill="none" stroke="#6b4a2b" stroke-width=".2" stroke-dasharray=".12 .5" stroke-linecap="round"/>`; // prettier-ignore
     if (L.gate) s += `<circle cx="${r2(L.gate[0])}" cy="${r2(L.gate[1])}" r=".45" fill="#fff" stroke="#55604a" stroke-width=".14"/>`; // prettier-ignore
     s += '</g>';
     if (o.namen !== false) {
       const gr = Math.max(0.62, w / 52),
         wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
+      // names never lie on each other: a little up, a little down, else the smaller one goes without
+      const kasten = [],
+        setze = (x, y, t, muss) => {
+          const hb = t.length * gr * 0.3;
+          for (const dy of [0, 1.15, -1.15, 2.3, -2.3]) {
+            const z = y + dy * gr;
+            if (kasten.some(q => Math.abs(q[0] - x) < q[2] + hb && Math.abs(q[1] - z) < gr * 1.08)) continue;
+            kasten.push([x, z, hb]);
+            return wort(x, z, t);
+          }
+          return muss ? wort(x, y, t) : '';
+        };
+      // what somebody pointed at comes first, the names of the areas go round it
+      const ZEICHEN = { kueche: 'Küche', eingang: 'Haustür', blick: 'Blick', einblick: 'Einblick', laut: 'laut', nass: 'nass', frei: 'frei' };
+      let zeichen = '';
+      for (const [k, P] of Object.entries(o.zeichen || {}))
+        for (const p of P || []) {
+          kasten.push([p[0], p[1], gr * 0.6]);
+          zeichen += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>` + setze(p[0], p[1] + gr * 0.8, ZEICHEN[k] || k, true); // prettier-ignore
+        }
+      for (const q of L.site.buildings || []) {
+        const m = GBFORM.mitte(q.foot);
+        s += setze(m[0], m[1] - gr * 0.3, q.name || 'Haus', true);
+      }
       const seen = [];
-      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])]) {
+      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort((a, c) => (c.w ? 1 : 0) - (a.w ? 1 : 0))) {
         if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre') continue;
         const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
         seen.push({ m, name: f.name });
         const kurz = { ziel: 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] || f.name;
-        s += wort(m[0], m[1] - gr * 0.3, kurz);
+        s += setze(m[0], m[1] - gr * 0.3, kurz);
       }
-      for (const q of L.site.buildings || []) {
-        const m = GBFORM.mitte(q.foot);
-        s += wort(m[0], m[1] - gr * 0.3, q.name || 'Haus');
-      }
+      s += zeichen;
       // five metres and north
       s += `<g transform="translate(${r2(x0 + 1)} ${r2(-y0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
       s += `<g transform="translate(${r2(x1 - 1.6)} ${r2(-y1 + 2.4)})"><path d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore

@@ -4,6 +4,7 @@
 //   ENTWURF.lies(site, info)                       L, what is there (ENTLAGE)
 //   ENTWURF.liste(L, antworten)                    the ideas for this plot, the best first: [{ K, wert, warum }]
 //   ENTWURF.zeichne(L, K, antworten, o)            D, the finished design of one idea        o: { versuche: how many drawings to choose from (6), abstand, saat }
+//   ENTWURF.schritte(L, K, antworten, o)           the same as a generator with a pause after every drawing; its return value is D        o.saat: 0, 1, 2 … another version
 //   ENTWURF.vorschlaege(site, { antworten, info, anzahl, abstand })   the designs, the best first (calculates some seconds: in a worker, or with schrittweise)
 //   ENTWURF.schrittweise(site, o)                  the same as a generator: yields every design as soon as it is there
 //   ENTWURF.mitEcke(D, id, ort)                    the same garden with a ready-made corner in it (ort [x, y], or where it fits best), or null; D.ecke says where it is
@@ -35,33 +36,41 @@ export const ENTWURF = (() => {
     }
     return A.sort((a, b) => b.wert - a.wert);
   }
-  function zeichne(L, K, antworten = {}, o = {}) {
+  // one idea drawn: a generator that stops after every drawing, so that a page can breathe in between; the last thing it says (return) is the design
+  function* schritte(L, K, antworten = {}, o = {}) {
     const W = ENTFRAGEN.programm(L, K, antworten),
       V = o.variante ? [o.variante] : VARIANTEN,
       n = Math.max(1, Math.min(V.length, o.versuche || 6));
+    if (W.neu) L = ENTLAGE.ohneWege(L);
     W.ecken = (o.ecken || [])
       .map(e => ENTECKEN.fuer(e.id, e.m, e.g))
       .filter(Boolean)
       .map(e => ({ ...e, wert: (k, m) => ENTECKEN.wert(ENTECKEN.finde(e.id), L, k, m) }));
     let best = null;
-    for (let i = 0; i < n; i++) {
+    const probiere = v => {
       let D;
       try {
-        D = ENTPLAN.entwirf(L, K, W, V[i]);
+        D = ENTPLAN.entwirf(L, K, W, v);
+        if (!D) return;
+        D.guete = ENTGUETE.miss(D);
       } catch (e) {
         if (o.streng) throw e;
-        continue;
+        return;
       }
-      D.guete = ENTGUETE.miss(D);
       if (!best || D.guete.punkte > best.guete.punkte) best = D;
+    };
+    for (let i = 0; i < n; i++) {
+      // („another version“: the same idea, beginning with another drawing)
+      probiere(V[(i + (o.saat || 0)) % V.length]);
+      yield i;
     }
     // a wish that found no room: the open middle gives way, step by step, until it does
-    if (best && !o.variante && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1))
+    const offen = () => best && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1);
+    if (!o.variante)
       for (const v of [{ mitte: 0.66 }, { mitte: 0.66, spiegel: true }, { mitte: 0.48, rand: 0.8 }, { mitte: 0.34, rand: 0.7, spiegel: true }, { mitte: 0.2, rand: 0.6 }]) { // prettier-ignore
-        const D = ENTPLAN.entwirf(L, K, W, v);
-        D.guete = ENTGUETE.miss(D);
-        if (D.guete.punkte > best.guete.punkte) best = D;
-        if (best.guete.teile.every(t => t.id !== 'wunsch' || t.wert === 1)) break;
+        if (!offen()) break;
+        probiere(v);
+        yield n;
       }
     if (!best) return null;
     ENTPFLANZ.pflanze(best, o);
@@ -70,6 +79,13 @@ export const ENTWURF = (() => {
     best.text = text(best);
     best.wunsch = { antworten, o };
     return best;
+  }
+  function zeichne(L, K, antworten, o) {
+    const g = schritte(L, K, antworten, o);
+    for (;;) {
+      const s = g.next();
+      if (s.done) return s.value;
+    }
   }
   // the same drawing again with other corners: nothing else moves, ways and planting close round them
   const neu = (D, ecken) => zeichne(D.L, D.K, D.wunsch.antworten, { ...D.wunsch.o, variante: D.o, ecken });
@@ -95,6 +111,8 @@ export const ENTWURF = (() => {
         const n = B.filter(x => x.wozu === b.wozu);
         warum.push({ was: n.length > 1 ? `${n.length} Bäume: ${[...new Set(n.map(x => x.name))].join(', ')}` : b.name, satz: b.grund }); // prettier-ignore
       }
+    if (D.L.rueckbau) warum.push({ was: 'Kommt weg', satz: [D.L.rueckbau.terrasse ? 'die Terrasse von heute' : '', D.L.rueckbau.wege ? (D.L.rueckbau.wege > 1 ? `${D.L.rueckbau.wege} Wege` : 'der Weg von heute') : ''].filter(Boolean).join(' und ').replace(/^./, c => c.toUpperCase()) + '. Guter Belag lässt sich wieder verwenden.' }); // prettier-ignore
+    if (D.W.hund) warum.push({ was: 'Für den Hund', satz: 'Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.' });
     return { name: D.K.name, idee: D.K.idee, warum };
   }
   function* schrittweise(site, o = {}) {
@@ -107,5 +125,5 @@ export const ENTWURF = (() => {
   }
   const vorschlaege = (site, o = {}) =>
     [...schrittweise(site, o)].sort((a, b) => b.guete.punkte * (0.6 + 0.4 * b.eignung) - a.guete.punkte * (0.6 + 0.4 * a.eignung)); // prettier-ignore
-  return { lies: ENTLAGE.lies, liste, zeichne, schrittweise, vorschlaege, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
+  return { lies: ENTLAGE.lies, liste, schritte, zeichne, schrittweise, vorschlaege, mitEcke, ohneEcke, ecken: ENTECKEN.passend, text, VARIANTEN }; // prettier-ignore
 })();
