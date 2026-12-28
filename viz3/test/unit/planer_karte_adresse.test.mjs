@@ -34,7 +34,22 @@ test('the location text of the land register names an address, however the state
   nein('Straße des 17. Mai 12', 'Straße des 17. Mai', '17');
   nein('', 'Musterweg', '7');
   nein('Musterweg 7', '', '7');
+  // a house with several numbers, as OpenStreetMap writes it, and a second house on number 12, as in Baden-Württemberg
+  ja('Musterweg 79, 81', 'Musterweg', '79-81');
+  ja('Musterweg 79', 'Musterweg', '79/81');
+  ja('Musterweg 79/81', 'Musterweg', '81');
+  ja('Musterweg 7a', 'Musterweg', '7a-c');
+  ja('Musterweg 5', 'Musterweg', '3;5');
+  ja('Musterweg 12/1', 'Musterweg', '12 / 1');
+  // (a town with two streets of one name writes the district behind it)
+  ja('Musterweg (Ost) 7', 'Musterweg', '7');
+  ja('Musterweg 7', 'Musterweg (Ost)', '7');
+  nein('Musterweg 12/1', 'Musterweg', '1');
+  nein('Musterweg 12/1', 'Musterweg', '12');
+  nein('Musterweg 12', 'Musterweg', '12/1');
+  nein('Musterweg 121', 'Musterweg', '12/1');
   assert.equal(ADRESSE.nummern('Musterweg 7, 9; Dorfstraße 1; Musterweg 9a', 'Musterweg'), 3);
+  assert.equal(ADRESSE.nummern('Musterweg 12/1', 'Musterweg'), 1);
   assert.equal(ADRESSE.nummern('Straße des 17. Mai 12', 'Straße des 17. Mai'), 1);
   assert.equal(ADRESSE.nummern('Am Bach', 'Am Bach'), 0);
 });
@@ -49,6 +64,21 @@ test('the house number that was typed behind the street, never the postcode', ()
   assert.equal(g('Straße des 17. Mai 135', 'Straße des 17. Mai'), '135');
   assert.equal(g('Musterdorf', 'Musterweg'), '');
   assert.equal(g('Musterweg 7', ''), '');
+  assert.equal(g('Musterweg 12/1, Musterdorf', 'Musterweg'), '12/1');
+  assert.equal(g('Musterweg 79-81', 'Musterweg'), '79-81');
+  // the street goes by an older name on the map: the number at the end of what was typed first
+  assert.equal(g('Alter Markt 2, Musterdorf', 'Platz der Muster'), '2');
+  assert.equal(g('Alter Markt 2a 99999 Musterdorf', 'Platz der Muster'), '2a');
+  assert.equal(g('Straße des 17. Mai, Musterdorf', 'Platz der Muster'), '');
+  assert.equal(g('99999 Musterdorf', 'Musterweg'), '');
+});
+
+test('which number is meant: the typed one when the house has it among others, else that of the house', () => {
+  assert.equal(ADRESSE.gemeint('79-81', '79'), '79');
+  assert.equal(ADRESSE.gemeint('7a', '7'), '7a'); // (another one was picked from the list)
+  assert.equal(ADRESSE.gemeint('7', ''), '7');
+  assert.equal(ADRESSE.gemeint('', '7'), '7');
+  assert.equal(ADRESSE.gemeint('', ''), '');
 });
 
 // tiles of the official map with address points: { 'x/y': [[lon, lat, street, number] …] }
@@ -89,6 +119,16 @@ test('the official point of an address: the same street and number, the nearest 
   assert.equal((await ADRESSE.finde({ ...O, strasse: 'Langer Weg', nr: '88', weit: 1300 }, { holen })).nr, '88');
   assert.equal(new Set(G).size, G.length, 'each tile once');
   assert.equal(await ADRESSE.finde({ ...O, strasse: '', nr: '7' }, { holen }), null);
+  // (elsewhere: a tile is kept once it was asked for) OpenStreetMap names a house with two numbers, the official points have one each; and the second house on 12 is not number 121
+  const zwei = karte([[11.2401, 50.98372, 'Doppelweg', '81'], [11.2402, 50.98372, 'Doppelweg', '79'], [11.2400, 50.98372, 'Doppelweg', '121'], [11.2404, 50.98372, 'Doppelweg', '12/1'], [11.2403, 50.98372, 'Doppelweg (Ost)', '9']]), D = { lon: 11.24, lat: 50.98372, strasse: 'Doppelweg' }; // prettier-ignore
+  assert.equal(
+    (await ADRESSE.finde({ ...D, nr: '79-81' }, { holen: zwei.holen })).nr,
+    '81',
+    'the nearer one of the two'
+  );
+  assert.equal((await ADRESSE.finde({ ...D, nr: '12/1' }, { holen: zwei.holen })).nr, '12/1');
+  assert.equal((await ADRESSE.finde({ ...D, nr: '9' }, { holen: zwei.holen })).nr, '9');
+  assert.equal(await ADRESSE.finde({ ...D, nr: '1' }, { holen: zwei.holen }), null);
   // a service that is out takes nothing down
   assert.equal(await ADRESSE.finde({ lon: 12, lat: 52, strasse: 'Musterweg', nr: '7' }, { holen: async () => Promise.reject(new Error('weg')) }), null); // prettier-ignore
 });
@@ -157,6 +197,10 @@ test('where the land register names no address: what is registered together, as 
   ]);
   assert.deepEqual(wahl(F, { ...bei(10, 15), strasse: 'Musterweg', nr: '5', amtlich: true }), ['a', 'punkt']);
   assert.deepEqual(wahl(F, { ...bei(50, 15), strasse: 'Musterweg', nr: '9', amtlich: true }), ['c', 'punkt']);
+  // a town has its squares, streets and houses in one entry: then only the parcel the point lies on
+  const stadt = Array.from({ length: 7 }, (_, i) => flur('s' + i, i * 20, 0, 20, 30, { buchung: 'S' }));
+  assert.deepEqual(wahl(stadt, { ...bei(50, 15), strasse: 'Markt', nr: '1', amtlich: true }), ['s2', 'punkt']);
+  assert.deepEqual(wahl(stadt.slice(0, 6), { ...bei(50, 15), strasse: 'Markt', nr: '1', amtlich: true })[1], 'gebucht');
   // the point is a guess: then all that hangs on it is one, too
   assert.deepEqual(wahl(F, { ...bei(30, 15), strasse: 'Musterweg', nr: '7' }), ['b b-garten', 'geraten']);
 });

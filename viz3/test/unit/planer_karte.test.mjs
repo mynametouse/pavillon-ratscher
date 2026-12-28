@@ -278,6 +278,24 @@ test('the search: one request at a time, a second apart, answers are kept, a fai
   await assert.rejects(SUCHE.finde('Irgendwo', { holen: async () => ({ ok: false, status: 500 }) }), /Ortssuche antwortet gerade nicht/); // prettier-ignore
 });
 
+test('the search did not get through: one more try a second later, not when the service says no', async () => {
+  const mach = (...A) => {
+      const Z = [];
+      return [Z, async () => (Z.push(Date.now()), A[Math.min(Z.length, A.length) - 1]())];
+    },
+    gut = () => ({ ok: true, json: async () => [{ lat: '51', lon: '11', name: 'Musterdorf', address: { town: 'Musterdorf', state: 'Thüringen' } }] }), // prettier-ignore
+    weg = () => Promise.reject(new TypeError('Failed to fetch')),
+    [z1, holen] = mach(weg, gut);
+  assert.equal((await SUCHE.finde('Musterdorf eins', { holen }))[0].name, 'Musterdorf');
+  assert.ok(z1.length === 2 && z1[1] - z1[0] >= 1000, JSON.stringify(z1));
+  const [z2, nie] = mach(weg);
+  await assert.rejects(SUCHE.finde('Musterdorf zwei', { holen: nie }), /antwortet gerade nicht/);
+  assert.equal(z2.length, 2);
+  const [z3, voll] = mach(() => ({ ok: false, status: 429 }));
+  await assert.rejects(SUCHE.finde('Musterdorf drei', { holen: voll }), /antwortet gerade nicht/);
+  assert.equal(z3.length, 1, 'too many questions: not one more');
+});
+
 test('a hit names street and number: of a house, of a street alone, of a hamlet whose houses have numbers but no streets', () => {
   const was = address => (({ strasse, nr, haus }) => [strasse, nr, haus])(SUCHE.treffer({ lat: '51', lon: '11', address })); // prettier-ignore
   assert.deepEqual(was({ road: 'Musterweg', house_number: '7 a', town: 'Musterdorf' }), ['Musterweg', '7 a', true]);

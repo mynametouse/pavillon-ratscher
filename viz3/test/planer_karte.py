@@ -178,6 +178,11 @@ with lib.browser() as b:
     s, t = waehlt('Musterweg 95', '191'); ck('OpenStreetMap has the house on the road: the right parcel all the same', 'Laut Kataster ist das Musterweg 95.' in t, t[-420:])
     s, t = waehlt('Musterweg 2', '195'); bild(pg, '9b-strasse'); z = pg.evaluate('PLANER.karte.ort().zoom')
     ck('OpenStreetMap knows the street but not the house: found by its official point, and shown from near', 'Laut Kataster ist das Musterweg 2.' in t and z >= 18.5 and pg.evaluate(im_bild), json.dumps([z, t[-420:]], ensure_ascii=False))
+    # two places of that name: the first one is shown, the other one stays on offer until the person has made it theirs
+    s, t = waehlt('Zweimal 96', '192'); T2 = pg.locator('.treffer button:visible'); bild(pg, '9b-zweimal')
+    ck('two places are found: the other one stays on offer below the search', T2.count() == 1 and 'Musterweg 3' in T2.inner_text(), T2.all_inner_texts())
+    T2.click(); pg.wait_for_function("PLANER.grenze.stand().S.map(f => f.nummer).join() === '196'", timeout=20000); ruhe(pg); ck('… one click leads there', 'Laut Kataster ist das Musterweg 3.' in ' '.join(sagt(pg).split()) and T2.count() == 1 and 'Musterweg 96' in T2.inner_text(), T2.all_inner_texts())
+    s, t = waehlt('Musterweg 2', '195'); ck('one place only: no list', T2.count() == 0, T2.all_inner_texts())
     # changed by hand: neither the address nor the area of the land register stands for it any more
     c = px(pg, *pg.evaluate('(() => { const s = PLANER.grenze.stand(); return PLANER.GRUNDGEO.grad(s.o, ...s.P[0]); })()')); zieh(pg, c, [c[0] + 30, c[1] - 26]); t = ' '.join(sagt(pg).split()); bild(pg, '9b-geaendert')
     ck('a corner dragged: „von dir geändert“, and nothing official is claimed for it', 'von dir geändert' in t and 'Laut Kataster' not in t and 'Eingetragen sind' not in t, t[-420:])

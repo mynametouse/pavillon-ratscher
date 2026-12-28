@@ -54,6 +54,14 @@ p { margin: 0 0 10px }
 .treffer [aria-current] { background: #e6ecd9 }
 .treffer b { display: block; font-weight: 600 }
 .treffer small { display: block; color: var(--leise); font-size: 13px; line-height: 1.35 }
+/* a border is there: the other places of that name, a line each */
+.treffer:not(.knapp) .oder { display: none }
+.treffer .oder { padding: 0 10px; color: var(--leise); font-size: 13px }
+.treffer.knapp { max-height: 84px; overflow: auto }
+.treffer.knapp .hier { display: none }
+.treffer.knapp button { padding: 4px 10px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.treffer.knapp :is(b, small) { display: inline }
+.treffer.knapp small::before { content: " · " }
 .meldung { margin: 10px 0 0; padding: 9px 12px; border-left: 4px solid #e2a21d; background: #fff4d6; border-radius: 6px; font-size: 14px }
 .meldung[hidden] { display: none }
 .meldung.rot { border-color: var(--rot); background: #fbe6e2 }

@@ -85,7 +85,8 @@ const sag = (wo, text, rot) => {
   wo.textContent = text || '';
   wo.classList.toggle('rot', !!rot);
 };
-let suchLauf = 0;
+let suchLauf = 0,
+  gefunden = []; // what the list shows
 async function suche() {
   const q = feld.value.trim(),
     lauf = ++suchLauf;
@@ -99,8 +100,10 @@ async function suche() {
     if (lauf !== suchLauf) return;
     if (!L.length) return sag(sucheSagt, T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
     if (L[0].art !== 'koordinaten') karte.quelle('suche', [SUCHE.QUELLE]);
+    gefunden = L;
     treffer.hidden = false;
     treffer.replaceChildren(
+      el('li', { class: 'oder' }, T('Oder war dieser Ort gemeint?')),
       ...L.map(
         t =>
         el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget, q) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
@@ -123,18 +126,24 @@ async function hin(t, knopf, getippt = '') {
   sag(sucheSagt, '');
   treffer.querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current'));
   if (knopf) knopf.setAttribute('aria-current', 'true');
+  // the others stay on offer while the choice is only the planner's (neuZwei); not the shop in the same house
+  const hier = q =>
+    Math.hypot(...GRUNDGEO.meter(t, q.lon, q.lat)) < (q.strasse === t.strasse && q.nr === t.nr ? 150 : 25);
+  if (knopf)
+    treffer.querySelectorAll('li:not(.oder)').forEach((li, i) => li.classList.toggle('hier', hier(gefunden[i])));
   S.ort = t.ort || '';
   S.bundesland = t.bundesland;
   if (!LAND.bei(t.lon, t.lat, 1).length) sag(sucheSagt, T('Dieser Ort liegt nicht in Deutschland. Luftbild und Grenzen gibt es hier noch nicht.')); // prettier-ignore
   if (karte.modus() === 'karte') karte.modus('luftbild');
   // a house number: the surveying office has a point of its own for it (adresse.js). Where OpenStreetMap knows only the street, that one leads to the house
-  const nr = FLUR.LAND[t.bundesland] ? t.nr || ADRESSE.getippt(getippt, t.strasse) : '',
+  const nr = FLUR.LAND[t.bundesland] ? ADRESSE.gemeint(t.nr, ADRESSE.getippt(getippt, t.strasse)) : '',
     punkt = nr ? ADRESSE.finde({ lon: t.lon, lat: t.lat, strasse: t.strasse, nr, weit: t.haus ? 250 : 1200 }) : null,
     bis = ms => Promise.race([punkt, new Promise(ok => setTimeout(ok, ms))]);
   let amt = nr && !t.haus ? await bis(4000) : null;
   if (lauf !== hinLauf) return;
   const [ort, zoom] = amt ? [[amt.lon, amt.lat], 19] : [[t.lon, t.lat], t.zoom];
   karte.nadel(zoom >= NAH ? ort : null); // (a village needs none)
+  if (nr && (amt || t.haus)) grenze.holeUm(...ort); // (on the way there already)
   await karte.zeige(...ort, zoom);
   if (lauf !== hinLauf || S.schritt > 2) return;
   zeig(karte.ort().zoom >= NAH ? 2 : 1);
@@ -146,7 +155,7 @@ async function hin(t, knopf, getippt = '') {
   if (grenze.stand().P.length) grenze.leere();
   geraten = amt ? [amt.lon, amt.lat] : ort;
   karte.nadel(geraten);
-  grenze.nimmAdresse({ lon: geraten[0], lat: geraten[1], strasse: t.strasse, nr, ...amt, amtlich: !!amt });
+  grenze.nimmAdresse({ lon: geraten[0], lat: geraten[1], strasse: t.strasse, nr, amtlich: !!amt });
 }
 // no border yet, or only the one that was guessed from an address: the next address may guess anew
 let geraten = null; // the place of a guess that is on its way: when it is there, all of it is shown
@@ -275,7 +284,9 @@ function neuZwei() {
   else if (g.P.length < 3) s = T('Weiter mit der nächsten Ecke. Ab der dritten kannst du die Grenze schließen.');
   else s = T('Weiter bis zur letzten Ecke. Ein Klick auf den ersten Punkt schließt die Grenze, Enter auch.');
   if (zwei.satz.textContent !== s) zwei.satz.textContent = s;
-  treffer.hidden = g.P.length > 0; // (found: the room is needed for the numbers)
+  // (found: the room is needed for the numbers; only other places of that name stay, until the person has made this one theirs)
+  treffer.hidden = g.P.length > 0 && !(g.adresse && treffer.querySelector('li:not(.hier, .oder)'));
+  treffer.classList.toggle('knapp', g.P.length > 0);
   zwei.masse.hidden = !g.P.length;
   zwei.masse.style.display = g.P.length ? '' : 'none';
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));

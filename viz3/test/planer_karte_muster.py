@@ -9,7 +9,7 @@ def haus(nr, lat, lon): return {'place_id': 10 + nr, 'osm_type': 'node', 'lat': 
     'address': {'house_number': str(nr), 'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': [str(lat - 1e-4), str(lat + 1e-4), str(lon - 1e-4), str(lon + 1e-4)]}
 WEG = {'place_id': 9, 'osm_type': 'way', 'lat': '50.98190', 'lon': '11.02770', 'category': 'highway', 'type': 'residential', 'place_rank': 26, 'addresstype': 'road', 'name': 'Musterweg', 'display_name': 'Musterweg, Musterdorf, Thüringen, Deutschland',
     'address': {'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': ['50.9818', '50.9845', '11.0265', '11.0300']}
-HAEUSER = {'musterweg 96': [haus(96, 50.98365, 11.0277)], 'musterweg 3': [haus(3, 50.98365, 11.0285)], 'musterweg 97': [haus(97, 50.98335, 11.0281)], 'musterweg 95': [haus(95, 50.98335, 11.027534)], 'musterweg 2': [WEG], 'musterweg 8': [WEG]}
+HAEUSER = {'musterweg 96': [haus(96, 50.98365, 11.0277)], 'musterweg 3': [haus(3, 50.98365, 11.0285)], 'musterweg 97': [haus(97, 50.98335, 11.0281)], 'musterweg 95': [haus(95, 50.98335, 11.027534)], 'musterweg 2': [WEG], 'musterweg 8': [WEG], 'zweimal 96': [haus(96, 50.98365, 11.0277), haus(3, 50.98365, 11.0285)]}
 
 def png(w, h, zeilen):
     def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))

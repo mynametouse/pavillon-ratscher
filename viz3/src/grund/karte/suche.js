@@ -3,8 +3,8 @@
 //   SUCHE.finde(text, { holen }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, bundesland, art, haus, strasse, nr }]      coordinates at once, else Nominatim (OpenStreetMap)
 //       haus: a single house was found; strasse, nr: its address ('' where there is none), for the official address points (adresse.js)
 //   SUCHE.wo(lat, lon, { holen }) → { ort, bundesland } | null      which town and state is this? (asked for the place to about 100 m, that is enough)
-// Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second, answers are
-// kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
+// Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second (a second
+// try when nothing came), answers are kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { LAND } from './laender.js';
@@ -69,24 +69,32 @@ export const SUCHE = (() => {
   async function frage(pfad, holen, geduld = 15000) {
     if (!suche.dienst) throw new Error(T('Die Ortssuche ist abgeschaltet. Koordinaten gehen weiterhin.'));
     if (gemerkt.has(pfad)) return gemerkt.get(pfad);
-    const warten = zuletzt + 1100 - Date.now();
-    zuletzt = Math.max(Date.now(), zuletzt + 1100);
-    if (warten > 0) await new Promise(r => setTimeout(r, warten));
-    const stopp = new AbortController(),
-      uhr = setTimeout(() => stopp.abort(), geduld);
-    try {
-      const r = await holen(suche.dienst + pfad, { signal: stopp.signal });
-      if (!r.ok) throw new Error(String(r.status));
-      const j = await r.json();
-      gemerkt.set(pfad, j);
-      return j;
-    } catch (e) {
-      const f = new Error(T('Die Ortssuche antwortet gerade nicht. Versuch es gleich noch einmal, oder gib Koordinaten ein.')); // prettier-ignore
-      f.grund = e && e.message;
-      throw f;
-    } finally {
-      clearTimeout(uhr);
+    let grund = '';
+    for (let mal = 0; mal < 2; mal++) {
+      const warten = zuletzt + 1100 - Date.now();
+      zuletzt = Math.max(Date.now(), zuletzt + 1100);
+      if (warten > 0) await new Promise(r => setTimeout(r, warten));
+      const stopp = new AbortController(),
+        uhr = setTimeout(() => stopp.abort(), geduld);
+      try {
+        const r = await holen(suche.dienst + pfad, { signal: stopp.signal });
+        if (r.ok) {
+          const j = await r.json();
+          gemerkt.set(pfad, j);
+          return j;
+        }
+        grund = String(r.status);
+        if (r.status < 500) break; // (it says no: too many questions, or a wrong one)
+      } catch (e) {
+        grund = e && e.message;
+        if (e && e.name === 'AbortError') break;
+      } finally {
+        clearTimeout(uhr);
+      }
     }
+    const f = new Error(T('Die Ortssuche antwortet gerade nicht. Versuch es gleich noch einmal, oder gib Koordinaten ein.')); // prettier-ignore
+    f.grund = grund;
+    throw f;
   }
   const stadt = a => a.city || a.town || a.village || a.municipality || a.hamlet || a.county || '',
     land = a => LAND.vonName(a.state) || String(a['ISO3166-2-lvl4'] || '').replace(/^DE-/, '') || (a.city === 'Berlin' ? 'BE' : null); // prettier-ignore

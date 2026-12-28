@@ -12,6 +12,7 @@ import { FLUR } from './flurstuecke.js';
 import { UMRISS } from './umriss.js';
 export const VORWAHL = (() => {
   const NAH = 80, // metres from the point to a parcel the land register names the address with
+    VIELE = 6, // more parcels than that in one entry of the register: a town with its squares and streets
     VERKEHR = /verkehr|^weg\b|^platz|gew(ae|ä)sser|hafen/i; // nobody's garden
   const abstand = (p, R) => {
     let d = Infinity;
@@ -41,9 +42,10 @@ export const VORWAHL = (() => {
     if (!erstes && (!hier || VERKEHR.test(hier.f.nutzung || ''))) return nichts;
     const kern = erstes || hier,
       mit = erstes ? genannt : kern.f.buchung ? Q.filter(q => q.f.buchung === kern.f.buchung) : [],
-      G = [kern, ...mit.filter(q => q !== kern)],
+      G = [kern, ...(erstes || mit.length < 60 ? mit.filter(q => q !== kern) : [])],
       v = G.length > 1 && UMRISS.vereinige(G.map(q => q.R), Math.max(...G.map(q => FLUR.toleranz(q.f.land)))), // prettier-ignore
-      stuecke = v ? G.filter((_, i) => !v.teile[i]) : [kern];
+      ganz = v ? G.filter((_, i) => !v.teile[i]) : [kern],
+      stuecke = !erstes && ganz.length > VIELE ? [kern] : ganz;
     return {
       stuecke: stuecke.map(({ f, t }) => ({ f, t })),
       wie: erstes ? 'kataster' : !amtlich ? 'geraten' : stuecke.length > 1 ? 'gebucht' : 'punkt',

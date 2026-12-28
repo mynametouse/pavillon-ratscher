@@ -5,7 +5,7 @@
 //   G.art('klick' | 'zeichnen')    G.stand() → { P: [[x, y] …] metres around o, zu, S: [parcel …], hand, o: { lat, lon } | null, flaeche, umfang, kreuzt, wahl }
 //   G.hoer(fn) → weg()    the state changed    G.zurueck() .vor() .leere() .loesche() (the chosen point) .schliesse()    G.setze(stand)    G.kasten() → [w, s, o, n] | null
 //   G.nimm(lon, lat) as if clicked there    G.nimmWeg(i) parcel i of S goes
-//   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer
+//   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer      G.holeUm(lon, lat) asks for the parcels there already
 //   GRENZE.herkunft(stand) → 'amtlich' as the land register has it · 'abgelesen' off the official picture · 'geaendert' official, then moved by hand · 'gezeichnet' by hand
 //   GRENZE.abweichung(stand) → by how many m² the area entered officially is larger than the one of the map, 0 when they agree or nobody knows
 //   GRENZE.worte(stand) → { art, titel, text, achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
@@ -213,6 +213,14 @@ export const GRENZE = (() => {
       if (!sammler.laedt()) pruefe();
       else if (zoom < AB_FLUR) sagAllen();
     }
+    // the parcels 100 m around a place, wherever the map is on its way to
+    function holeUm(lon, lat, laender = LAND.bei(lon, lat, 0.8).slice(0, 2)) {
+      if (!sammler || !laender.length) return;
+      const r = 100 / 111200,
+        q = r / Math.cos((lat * Math.PI) / 180);
+      if (laender.some(l => (FLUR.LAND[l] || {}).bild)) sammler.hole([lon, lat], laender);
+      sammler.zeige([lon - q, lat - r, lon + q, lat + r], laender);
+    }
     function nimmAdresse(a) {
       wartetAuf = null;
       if (!a) return;
@@ -234,11 +242,7 @@ export const GRENZE = (() => {
       };
       const nichts = () => ausfall(laender) || G.sag(nurBild(laender) ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Zu dieser Adresse finde ich kein Flurstück. Klick auf dein Grundstück.')); // prettier-ignore
       wartetAuf = { da, nichts, bis: Date.now() + 25000 };
-      // everything 100 m around, wherever the map is on its way to
-      const r = 100 / 111200,
-        q = r / Math.cos((ll[1] * Math.PI) / 180);
-      if (laender.some(l => (FLUR.LAND[l] || {}).bild)) sammler.hole(ll, laender);
-      sammler.zeige([ll[0] - q, ll[1] - r, ll[0] + q, ll[1] + r], laender);
+      holeUm(...ll, laender);
       if (sammler.laedt()) sagAllen();
       else pruefe();
     }
@@ -701,6 +705,7 @@ export const GRENZE = (() => {
       nimmWeg,
       nimm: (lon, lat) => klickFlur([lon, lat], karte.ort().zoom),
       nimmAdresse,
+      holeUm: (lon, lat) => holeUm(lon, lat),
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);
