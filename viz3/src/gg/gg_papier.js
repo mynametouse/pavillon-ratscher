@@ -555,8 +555,15 @@ export const GGPAPIER = (() => {
       S.ms = Math.round(performance.now() - t0);
     }
   }
-  // the button: the window first (a browser opens one only on the click), with a word on how far it is, then the document in it
+  // the button: the window first (a browser opens one only on the click), with a word on how far it is, then the document in it. While one is being made a second click
+  // shows that one; after its window was closed the next one begins when the pictures of the first have put the day back
+  let offen = null,
+    lauf = Promise.resolve();
   function drucke() {
+    if (offen && !offen.closed) {
+      offen.focus();
+      return true;
+    }
     const w = window.open('', '_blank');
     if (!w) {
       toast('Das Fenster wurde vom Browser blockiert.', 2600);
@@ -571,15 +578,21 @@ export const GGPAPIER = (() => {
       w.document.close();
     };
     safe(() => schreibe(BLATT.warten({ schrift })));
-    fuelle(w, schreibe, schrift).catch(e => {
-      console.warn('gg_papier', e);
-      if (!w.closed)
-        safe(
-          () =>
-            (w.document.querySelector('.gp-weit').textContent =
-              'Das hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal.')
-        );
-    });
+    offen = w;
+    lauf = lauf
+      .then(() => fuelle(w, schreibe, schrift))
+      .catch(e => {
+        console.warn('gg_papier', e);
+        if (!w.closed)
+          safe(
+            () =>
+              (w.document.querySelector('.gp-weit').textContent =
+                'Das hat nicht geklappt. Schließ dieses Fenster und versuch es noch einmal.')
+          );
+      })
+      .then(() => {
+        if (offen === w) offen = null;
+      });
     return true;
   }
   async function fuelle(w, schreibe, schrift) {

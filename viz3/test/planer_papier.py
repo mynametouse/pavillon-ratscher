@@ -14,13 +14,13 @@ sys.excepthook = lambda art, e, tb: (print('FAIL stopped:', ' '.join(str(e).spli
 RECHT = lambda b, t: f"{{ p: [[{-b / 2}, {-t / 2}, 1], [{b / 2}, {-t / 2}, 1], [{b / 2}, {t / 2}, 1], [{-b / 2}, {t / 2}, 1]], zu: true }}"
 # a few things of each sort: a building, a yard, two beds of one kind, raised beds, furniture, a tree and bushes
 DINGE = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 0, o }});
-  a('gewaechshaus', 2, -17); a('platz-frei', 2, -12, {{ f: {RECHT(5, 3)} }}); a('stauden-frei', -5, -12, {{ f: {RECHT(4, 1.6)} }}); a('stauden-frei', -5, -16, {{ f: {RECHT(3, 1.6)} }});
+  a('gewaechshaus', 2, -17); a('platz-frei', 2, -12, {{ f: {RECHT(5, 3)} }}); a('beet-frei', -5, -12, {{ f: {RECHT(4, 1.6)} }}); a('beet-frei', -5, -16, {{ f: {RECHT(3, 1.6)} }});
   a('hochbeet', 7, -10); a('hochbeet', 7, -13); a('gartenbank', 2, -9);
   const L = GPLAN.data.db.list, B = L.find(p => p.schicht === 'baum').id, S = L.find(p => p.schicht === 'strauch').id;
   GPLAN.add(B, -4, -6); GPLAN.add(S, 8, -16); GPLAN.add(S, 8, -18); GPLAN.add(S, -8, -9); GBAU.select(null); return GBAU.state.items.length; }})()"""
 # … and in a garden six metres wide, behind its terrace
 SCHMAL = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 0, o }}), P = GRUNDSTUECK.grenze, X = P.map(p => p[0]), x = (Math.min(...X) + Math.max(...X)) / 2, y = Math.min(...P.map(p => p[1]));
-  a('hochbeet', x - 1.6, y + 3); a('hochbeet', x + 1.2, y + 3); a('stauden-frei', x, y + 6, {{ f: {RECHT(4, 1.6)} }}); a('stauden-frei', x, y + 9, {{ f: {RECHT(3, 1.2)} }}); a('platz-frei', x, y + 1, {{ f: {RECHT(4, 1.4)} }}); a('gartenbank', x, y + 11);
+  a('hochbeet', x - 1.6, y + 3); a('hochbeet', x + 1.2, y + 3); a('beet-frei', x, y + 6, {{ f: {RECHT(4, 1.6)} }}); a('beet-frei', x, y + 9, {{ f: {RECHT(3, 1.2)} }}); a('platz-frei', x, y + 1, {{ f: {RECHT(4, 1.4)} }}); a('gartenbank', x, y + 11);
   const L = GPLAN.data.db.list; GPLAN.add(L.find(p => p.schicht === 'baum').id, x - 1, y + 8); GPLAN.add(L.find(p => p.schicht === 'strauch').id, x + 2, y + 7); GBAU.select(null); return GBAU.state.items.length; }})()"""
 STAND = "({ tag: GGSONNE.zeit().datum, t: Math.round(CLOCK.t), licht: GGSTIMMUNG.cur, wetter: WETTER.S.preset, sicht: [GAME.P.mode, GAME.P.r, GAME.P.az, GAME.P.el, ...GAME.P.tgt].map(v => typeof v === 'number' ? +v.toFixed(3) : v), fov: +GAME.cam.fov.toFixed(3), ab: GAME.cam.view && GAME.cam.view.enabled ? 1 : 0 })"
 
@@ -35,21 +35,32 @@ with lib.browser() as b:
         pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={"eben" if name == "reihe" else name}&gg&novoegel', wait_until='load')
         pg.wait_for_function('window.PAV_LOADED', timeout=120000)
         pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
+        # nothing planned yet: three sheets, the last one to draw into
+        if name == 'eben':
+            pg.click('#ggtop [data-gg=listen]'); pg.wait_for_selector('[data-akt=gartenplan]:not([disabled])')
+            with pg.expect_popup(timeout=60000) as pi:
+                pg.click('[data-akt=gartenplan]', no_wait_after=True)
+            w = pi.value; t0 = time.time()
+            while time.time() - t0 < 120 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
+            L = w.evaluate("[document.querySelectorAll('.blatt').length, [...document.querySelectorAll('h2')].map(e => e.textContent), document.body.innerText.includes('noch nichts geplant')]")
+            ck('an empty garden: three sheets, the last one to draw into', L == [3, ['Der Plan', 'Zum Einzeichnen'], True], j(L)); w.close()
+            pg.click('#ggtop [data-gg=listen]')
         E('GPLAN.loadData().then(() => 0)'); n = E(SCHMAL if name == 'reihe' else DINGE); E('(() => { for (let i = 0; i < 12; i++) GAME.step(0.05); })()'); pg.wait_for_timeout(600)
         ck(name + ': there is something to print', n >= 6, str(n))
-        vor = E(STAND); t0 = time.time()
+        vor = E(STAND); t0 = time.time(); f0 = E('GGPAPIER.S.fertig')
         # the way a visitor goes: „Plan & Listen“, „Gartenplan drucken“
         pg.click('#ggtop [data-gg=listen]')
         pg.wait_for_selector('[data-akt=gartenplan]:not([disabled])')
         with pg.expect_popup(timeout=60000) as pi:
             pg.click('[data-akt=gartenplan]', no_wait_after=True)
         w = pi.value; gesagt = set()
-        while time.time() - t0 < 170 and not E('GGPAPIER.S.fertig'):
+        ck(name + ': a second click while it works brings no second window', E('[GGPAPIER.S.n, GGPAPIER.drucke(), GGPAPIER.S.n]') == [f0 + 1, True, f0 + 1], str(E('GGPAPIER.S.n')))
+        while time.time() - t0 < 170 and E('GGPAPIER.S.fertig') == f0:
             try: gesagt.add(w.evaluate("(document.querySelector('.gp-weit') || {}).textContent || ''"))
             except Exception: pass  # (the page in it is being changed)
             pg.wait_for_timeout(250)
         print(name, 'done in', round(time.time() - t0, 1), 's', E('GGPAPIER.S'), flush=True)
-        ck(name + ': the sheets are there', E('GGPAPIER.S.fertig') == 1, j(E('GGPAPIER.S')))
+        ck(name + ': the sheets are there', E('GGPAPIER.S.fertig') == f0 + 1, j(E('GGPAPIER.S')))
         ck(name + ': while it works it says how far it is', any(re.match(r'Bild \d+ von \d+', s) for s in gesagt), j(sorted(gesagt)))
         ck(name + ': day, hour, light, weather and view are what they were', E(STAND) == vor, j([vor, E(STAND)]))
         B = w.evaluate("""() => { const mm = v => v * 25.4 / 96, L = [...document.querySelectorAll('.blatt')], bild = [...document.querySelectorAll('.blatt img, .blatt image')];

@@ -101,15 +101,15 @@ export const GGPAPIERBLATT = (() => {
         L = teile(q);
         if (L.length <= 12) break;
       }
-    // of a large garden the whole on one sheet, and larger only the parts where things lie close together: meadow, hedges and trees are plain enough from far
+    // of a garden on several sheets those parts where nothing is to be built make way for one sheet over the whole: meadow, hedges and trees are plain enough from far
     let ueber = null,
       alle = L;
-    if (L.length > 4) {
+    if (L.length > je) {
       const q = R.massstab(b, h, wW - 7, wH - 7),
         B = um(q, wW, min(wH, (h * 1000) / q + 18)),
         M = L.filter(B => R.dicht(D, B) >= 1);
       if (!M.length) alle = L = [B];
-      else if (M.length < L.length - 1) [L, ueber] = [M, B];
+      else if (M.length < L.length) [L, ueber] = [M, B];
     }
     const mW = L[0].m;
     const px = (w, h) => [round(w * PX), round(h * PX)],
@@ -242,7 +242,7 @@ ${leer(D) ? `<p>In diesem Entwurf ist noch nichts geplant. Auf dem letzten Blatt
       const T = L.slice(i, i + je),
         bild =
           je > 1 ? T.map(B => `<div><h3>Teil ${L.indexOf(B) + 1}</h3>${zeichnung(B)}</div>`).join('') : zeichnung(T[0]);
-      h += blatt(D, o, leer(D) ? 'Zum Einzeichnen' : 'Bauen und pflanzen', `<div class="gp-zeichnung${je > 1 ? ' paar' : ''}">${bild}</div>${E.werk.liste === 'neben' ? dabei(T) + fuss : fuss + dabei(T)}`, 'werk ' + (E.werk.liste === 'neben' ? 'neben' : ''), (L.length > je ? `<div class="gp-teil">${P.teile(D, L, i)}</div>` : '') + massstabKopf(m), L.length > je ? `Teil ${i + 1} von ${L.length}` : ''); // prettier-ignore
+      h += blatt(D, o, leer(D) ? 'Zum Einzeichnen' : 'Bauen und pflanzen', `<div class="gp-zeichnung${je > 1 ? ' paar' : ''}">${bild}</div>${E.werk.liste === 'neben' ? dabei(T) + fuss : fuss + dabei(T)}`, 'werk ' + (E.werk.liste === 'neben' ? 'neben' : ''), (alle.length > je ? `<div class="gp-teil">${P.teile(D, L, i, alle)}</div>` : '') + massstabKopf(m), alle.length > je ? (L.length > 1 ? `Teil ${i + 1} von ${L.length}` : 'Teil 1') : ''); // prettier-ignore
     }
     return h;
   }

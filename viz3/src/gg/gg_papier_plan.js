@@ -2,7 +2,7 @@
 // All in millimetres on the paper. B: { m: the scale 1:m, x0, y0, x1, y1: the ground on it in metres }
 //   GGPAPIERPLAN.farbe(D, Z, B, url)    the picture from above with what lies beyond the border paled, the border and the numbers of the kinds → svg
 //   GGPAPIERPLAN.werk(D, Z, B, o)       (o.weiter { links, rechts, oben, unten }: the part that goes on there) the drawing to build and plant by: surfaces, buildings, crowns as wide as they will be, contour lines, distances, grid → svg
-//   GGPAPIERPLAN.teile(D, L, i)         where the sheets of a large garden lie, sheet i dark → svg
+//   GGPAPIERPLAN.teile(D, L, i, alle)   where the sheets of a large garden lie, sheet i dark (alle: with those that were left out) → svg
 //   GGPAPIERPLAN.balken(m)              the scale's bar and the arrow to the north → svg          .muster() the hatchings, once in the document
 //   GGPAPIERPLAN.jahr(z)                the months a plant blooms (and is harvested) in → svg     .jahrKopf() the letters above them
 //   GGPAPIERPLAN.zeichen(art, name)     a small piece of a surface as the drawing shows it, for the legend → svg
@@ -386,11 +386,11 @@ export const GGPAPIERPLAN = (() => {
     }
     return h + '</svg>';
   }
-  function teile(D, L, i) {
-    const x0 = min(...L.map(b => b.x0)),
-      x1 = max(...L.map(b => b.x1)),
-      y0 = min(...L.map(b => b.y0)),
-      y1 = max(...L.map(b => b.y1)),
+  function teile(D, L, i, alle = L) {
+    const x0 = min(...alle.map(b => b.x0)),
+      x1 = max(...alle.map(b => b.x1)),
+      y0 = min(...alle.map(b => b.y0)),
+      y1 = max(...alle.map(b => b.y1)),
       m = max((x1 - x0) / 17, (y1 - y0) / 14.5) * 1000,
       r = (0.3 * m) / 1000,
       S = lage({ m, x0: x0 - r, x1: x1 + r, y0: y0 - r, y1: y1 + r });

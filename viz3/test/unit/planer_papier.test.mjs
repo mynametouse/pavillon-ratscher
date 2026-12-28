@@ -93,7 +93,8 @@ test('every size of garden gets sheets it fits on', () => {
     assert.ok(E.werk.L.length <= 12);
     // no point of the property without a sheet: of a large garden there is one over the whole, and larger the parts with something to build
     const L = [...E.werk.L, ...(E.werk.ueber ? [E.werk.ueber] : [])];
-    assert.equal(!!E.werk.ueber, b * h >= 8000, `${b}×${h}: a sheet over the whole`);
+    assert.equal(!!E.werk.ueber, E.werk.L.length < E.werk.alle.length, `${b}×${h}: a sheet over the whole`);
+    if (b * h >= 8000) assert.ok(E.werk.ueber && E.werk.L.length + 1 < E.werk.alle.length, `${b}×${h}: fewer sheets than parts`); // prettier-ignore
     for (let i = 0; i <= 10; i++)
       for (let j = 0; j <= 10; j++)
         assert.ok(L.some(q => (b * i) / 10 >= q.x0 - 1e-6 && (b * i) / 10 <= q.x1 + 1e-6 && (h * j) / 10 >= q.y0 - 1e-6 && (h * j) / 10 <= q.y1 + 1e-6)); // prettier-ignore
@@ -150,10 +151,17 @@ test('a narrow garden is drawn at 1:100 in two parts beside each other, a large 
   assert.match(h, /weiter in Teil 1/);
   assert.doesNotMatch(h, /Teil 1 von 2/);
   // two parts too wide for one sheet have one each, and say which
-  const E2 = B.entwurf(garten(16, 34)),
-    h2 = B.heft(garten(16, 34), E2, {}, {});
-  assert.deepEqual([E2.werk.m, E2.werk.L.length, E2.werk.je], [100, 2, 1]);
-  assert.match(h2, /Teil 1 von 2/);
+  const D2 = garten(16, 34);
+  D2.dinge.push(ding('hochbeet', 'Hochbeet', 'Beete, Rasen und Wiesen', 3, 30, 2, 1));
+  const E2 = B.entwurf(D2);
+  assert.deepEqual([E2.werk.m, E2.werk.L.length, E2.werk.je, E2.werk.ueber], [100, 2, 1, null]); // prettier-ignore
+  assert.match(B.heft(D2, E2, {}, {}), /Teil 1 von 2/);
+  // … and where nothing is planned in one of them, a sheet over the whole takes its place
+  const E3 = B.entwurf(garten(16, 34)),
+    h3 = B.heft(garten(16, 34), E3, {}, {});
+  assert.deepEqual([E3.werk.L.length, E3.werk.m, E3.werk.ueber.m], [1, 100, 200]);
+  assert.match(h3, /Übersicht, dazu 1 Teil im Maßstab 1:100/);
+  assert.match(h3, /siehe Übersicht/);
   const G = B.entwurf(garten(85, 100));
   assert.deepEqual([G.plan.wo, G.plan.m], ['knapp', 500]);
 });
