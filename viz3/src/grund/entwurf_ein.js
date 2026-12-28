@@ -53,7 +53,8 @@ export const ENTEIN = (() => {
     weg: null, // … and how far it is (GGIDEEN.unterwegs)
     laeuft: false,
     offen: 0, // so many are still to be drawn for the first time …
-    F: null, // … and how long that takes
+    F: null, // … how far that is …
+    rest: '', // … and how long it takes, in words
     nr: 0,
     ms: 0,
     wird: null, // the one that is being laid
@@ -134,9 +135,10 @@ export const ENTEIN = (() => {
     if (S.F) S.F.ende(false);
     const n = plaetze().ideen.length;
     Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
-    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, () => {
-      const w = S.laeuft && wort(),
-        p = w && document.querySelector('#ggbib .gg-wort span:last-child');
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, z => {
+      S.rest = z.satz; // (the first word comes while S.F is only being made)
+      const w = S.laeuft && sagt(),
+        p = w && document.querySelector('#ggbib .gg-wort .ee-zwei');
       if (p && p.textContent !== w) p.textContent = w;
     });
     zeichne(site, S.frage, ++S.nr);
@@ -146,7 +148,7 @@ export const ENTEIN = (() => {
   function stand() {
     const von = plaetze().ideen.length;
     return S.offen
-      ? `Die Vorlagen werden gerade für dein Grundstück gezeichnet: ${von - S.offen} von ${von}, ${S.F.p.satz}.`
+      ? `Wird für dein Grundstück gezeichnet: ${von - S.offen} von ${von}${S.rest && ', ' + S.rest}.`
       : 'Die Vorlagen sind da. Die schwächeren werden noch verbessert.';
   }
   async function zeichne(site, q, nr) {
@@ -262,6 +264,7 @@ export const ENTEIN = (() => {
       '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{min-height:calc(1lh + 8px)}' +
       '.gg-card .gg-fertig-bild .entein-plan{position:absolute;inset:auto 4px 4px auto;overflow:hidden;width:35%;height:auto;aspect-ratio:4/3;object-fit:cover;border:1.5px solid #fff;border-radius:5px;box-shadow:0 1px 4px #0006;background:#eeefe7;transition:width .25s,right .25s,bottom .25s,border-width .25s,border-radius .25s}' +
       '.gg-card:hover .entein-plan,.gg-card:focus-visible .entein-plan{width:100%!important;right:0!important;bottom:0!important;border-width:0!important;border-radius:0!important}' +
+      '.gg-wort .ee-zwei{display:block;min-height:2lh}' +
       '.entein-plan>svg{display:block;width:100%;height:100%}' +
       '@media (prefers-reduced-motion:reduce){.gg-card .entein-plan{transition:none!important}}';
     document.head.append(s);
@@ -365,9 +368,10 @@ export const ENTEIN = (() => {
     const k = S.gezeigt && S.karten.get(S.gezeigt);
     return k && GGIDEEN.regal.gezeigt === k.name ? k : null;
   };
-  // what there is to say about the cards: the shelf's line right above them
-  const wort = () =>
-    S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.'; // prettier-ignore
+  // what there is to say about the cards: the shelf's line right above them. It counts while they are being drawn, so it has its room from the start, as the price has
+  const sagt = () =>
+    S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', // prettier-ignore
+    wort = () => (sagt() ? `<span class="ee-zwei">${sagt()}</span>` : '');
   function kopf() {
     const k = liegt(),
       alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',
