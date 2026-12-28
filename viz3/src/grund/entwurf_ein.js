@@ -134,10 +134,12 @@ export const ENTEIN = (() => {
     if (S.F) S.F.ende(false);
     const n = plaetze().ideen.length;
     Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
-    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, () => {
+    // (p is kept here: it tells how far it is once before it is handed back itself)
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, p => {
+      S.p = p;
       const w = S.laeuft && wort(),
-        p = w && document.querySelector('#ggbib .gg-wort span:last-child');
-      if (p && p.textContent !== w) p.textContent = w;
+        e = w && document.querySelector('#ggbib .gg-wort span:last-child');
+      if (e && e.textContent !== w) e.textContent = w;
     });
     zeichne(site, S.frage, ++S.nr);
     return false;
@@ -146,7 +148,7 @@ export const ENTEIN = (() => {
   function stand() {
     const von = plaetze().ideen.length;
     return S.offen
-      ? `Die Vorlagen werden gerade für dein Grundstück gezeichnet: ${von - S.offen} von ${von}, ${S.F.p.satz}.`
+      ? `Die Vorlagen werden gerade für dein Grundstück gezeichnet: ${von - S.offen} von ${von}, ${S.p.satz}.`
       : 'Die Vorlagen sind da. Die schwächeren werden noch verbessert.';
   }
   async function zeichne(site, q, nr) {
