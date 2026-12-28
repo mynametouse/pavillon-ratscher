@@ -2,7 +2,7 @@
 """The acceptance before a state goes live: whole gardens on very different properties, looked at in the real 3D garden – small to large, level to steep, dry to wet.
     bash viz3/planer/bauen.sh viz3/dist/planer
     bash tools/browser_lock.sh python3 tools/planer/abnahme.py steil:waldgarten hof mulde …      property[:template], without a template the first card. WO=<folder>: another tree's build
-Writes out/planer_abnahme/<property>-<template>.jpg (from above, the plan, from the terrace door, back to the house) and prints a line with what counts: how long it took, what it costs, what the
+Writes out/planer_abnahme/<property>-<template>.jpg (from above, the plan, from the terrace door, back to the house from a free place in the garden) and prints a line with what counts: how long it took, what it costs, what the
 advisers say, what stands askew. The pictures are for the eye: which of these gardens would one have built, and what is wrong with the others?"""
 import base64, io, json, os, subprocess, sys, time
 HIER = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HIER)); WO = os.environ.get('WO', REPO); PORT = int(os.environ.get('PORT', '9351'))
@@ -20,10 +20,20 @@ KAMERA = """art => { const S = GGIDEEN.site0(), P = S.boundary, X = P.map(p => p
   if (art === 'oben') return [cx + a[0] * R * 1.25 + a[1] * R * 0.35, cy + a[1] * R * 1.25 - a[0] * R * 0.35, z + R * 1.05, grad(-a[0] * 1.25 - a[1] * 0.35, -a[1] * 1.25 + a[0] * 0.35), -39, 45];
   if (art === 'plan') return [cx, cy, z + R * 2.15, 0, -89.9, 50];
   if (art === 'tuer') { const x = D.x + a[0] * 1.2, y = D.y + a[1] * 1.2; return [x, y, KERN.ground(x, y) + 1.65, grad(a[0], a[1]), -7, 68]; }
-  // from the far end of the garden back to the house: the farthest place inside the border, two metres in
-  let q = [cx, cy], m = 0; for (let i = 0; i < 400; i++) { const x = Math.min(...X) + ((i % 20) / 19) * (Math.max(...X) - Math.min(...X)), y = Math.min(...Y) + (Math.floor(i / 20) / 19) * (Math.max(...Y) - Math.min(...Y)), t = Math.hypot(x - D.x, y - D.y), v = (x - D.x) * a[0] + (y - D.y) * a[1];
-    if (v > 0 && t > m && GBFORM.drin(P, x, y)) { m = t; q = [x, y]; } }
-  const w = [q[0] + (D.x - q[0]) * 0.16, q[1] + (D.y - q[1]) * 0.16]; return [w[0], w[1], KERN.ground(w[0], w[1]) + 1.65, grad(D.x - w[0], D.y - w[1]), -4, 66]; }"""
+  // back to the house from a place in the garden where one can stand and sees it: outside of beds, hedges, water and shrubs, nothing high in between, about fourteen metres away
+  const it = GBAU.state.items, db = GPLAN.data.db, inP = (Q, x, y) => Q && Q.length > 2 && GBFORM.drin(Q, x, y),
+    F = it.filter(q => q.o && q.o.f && q.o.f.zu !== false && /beet|hecke|teich|huegel|wald/.test(q.typ)).map(q => [GBFORM.welt(q, GBFORM.umriss(q.o.f, { q: 0.6 })), /hecke/.test(q.typ)]),
+    B = [...S.buildings.map(b => [b.foot, true]), ...F],
+    G = [...(GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(p => { const a = db.byId.get(p.id), g = a && window.GPMODEL && GPMODEL.finalSize ? GPMODEL.finalSize(a) : { w: 2, h: 2 }; return [p.x, p.y, Math.min(g.w / 2, g.h > 5 ? 0.8 : 9), g.h]; }), ...(S.trees || []).map(t => [t[0], t[1], 0.9, 6])];
+  let q = null, best = -1e9;
+  for (let i = 0; i < 2500; i++) {
+    const x = Math.min(...X) + ((i % 50) / 49) * (Math.max(...X) - Math.min(...X)), y = Math.min(...Y) + (Math.floor(i / 50) / 49) * (Math.max(...Y) - Math.min(...Y)), t = Math.hypot(x - D.x, y - D.y), vor = ((x - D.x) * a[0] + (y - D.y) * a[1]) / (t || 1);
+    if (t < 6 || vor < 0.35 || !GBFORM.drin(P, x, y) || B.some(b => inP(b[0], x, y)) || G.some(g => Math.hypot(g[0] - x, g[1] - y) < g[2] + 0.9)) continue;
+    let w = -Math.abs(t - 14) * 0.25 + vor * 2;
+    for (let k = 1; k < 12; k++) { const u = x + ((D.x - x) * k) / 12.5, v = y + ((D.y - y) * k) / 12.5; if (B.some(b => b[1] && inP(b[0], u, v))) w -= 1.2; w -= G.filter(g => g[3] > 1.3 && Math.hypot(g[0] - u, g[1] - v) < g[2]).length * (k < 5 ? 1.5 : 0.5); }
+    if (w > best) { best = w; q = [x, y]; } }
+  if (!q) q = [cx, cy];
+  return [q[0], q[1], KERN.ground(q[0], q[1]) + 1.65, grad(D.x - q[0], D.y - q[1]), 1, 66]; }"""
 def garten(b, wahl):
     ort, _, v = wahl.partition(':'); errs = []; t0 = time.time(); P = paket(ort); ctx = b.new_context(viewport={'width': 960, 'height': 600}); pg = ctx.new_page(); E = pg.evaluate
     uhr = lambda: round(time.time() - t0, 1)

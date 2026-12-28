@@ -102,11 +102,12 @@ export const HAEUSER = (() => {
     S.zeit({ nacht: (alt = n) });
     markDirty();
   }, 'grund/haeuser');
-  // the packet with the doors the houses were built with, where it does not name any itself: gardens are planned from them (grund_ideen.js) – first the one to the terrace
+  // the packet with the doors the houses were built with – those it names, on their wall and with the place where their steps end, and the guessed ones: gardens are planned from
+  // them (grund_ideen.js) – first the one to the terrace
   const mitTueren = () => ({
     ...P,
     bestand: P.bestand.map(d => {
-      const G = d.typ === 'haus' && !d.tueren && B.dinge.get(d.id),
+      const G = d.typ === 'haus' && B.dinge.get(d.id),
         T = (G && G.userData.tueren) || [];
       return T.length ? { ...d, tueren: [...T].sort((a, b) => (b.art === 'terrasse') - (a.art === 'terrasse')) } : d;
     }),

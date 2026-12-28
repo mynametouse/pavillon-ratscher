@@ -426,35 +426,59 @@ export const BAUWAND = (() => {
       }
     }
   }
-  // steps from the ground up to a door
+  // the steps from the ground up to a door, as WANDPLAN.treppe reckoned them
   function stufen(N, S, w, L, o) {
-    const g = w.boden((o.t0 + o.t1) / 2, -0.8),
-      h = o.z0 - g;
-    if (h < 0.07) return;
-    const n = max(1, Math.ceil(h / 0.18 - 0.05)),
-      s = h / n,
+    const T = o.treppe;
+    if (!T) return;
+    const { seite, tief, g, n, x0, x1, tritt } = T,
+      haupt = o.art === 'tuer',
       st = L.sockel.stoff === 'stein' ? 'stein' : 'putz',
       c = f(st === 'stein' ? '#9a9184' : '#a5a4a0'),
-      haupt = o.art === 'tuer',
-      tief = haupt ? 1.05 : 0.45,
-      x0 = o.t0 - (haupt ? 0.25 : 0.1),
-      x1 = o.t1 + (haupt ? 0.45 : 0.1),
-      u = g - 0.5;
-    let vor = -tief;
-    S.kasten(st, x0, x1, u, o.z0 - 0.015, vor, 0, c, { ohne: 'u' });
-    o.stufen = [[x0, x1, 0, tief, o.z0 - 0.015]]; // [from, to along the wall, from, to before it, height]
+      s = (o.z0 - g) / n,
+      u = min(g, w.boden((o.t0 + o.t1) / 2, -0.8)) - 0.5,
+      oben = o.z0 - 0.015,
+      klotz = (a, b, d0, d1, y, k) => {
+        S.kasten(st, a, b, u, y, -d1, -d0, k ? mal(c, 0.97) : c, { ohne: 'u' });
+        o.stufen.push([a, b, d0, d1, y]); // [from, to along the wall, from, to before it, height]
+      };
+    o.stufen = [];
+    klotz(x0, x1, 0, tief, oben, 0);
     for (let i = 1; i < n; i++) {
-      const y = o.z0 - 0.015 - i * s;
-      S.kasten(st, x0, x1, u, y, vor - 0.29, vor, mal(c, 0.97), { ohne: 'u' });
-      o.stufen.push([x0, x1, -vor, 0.29 - vor, y]);
-      vor -= 0.29;
+      const v = (i - 1) * tritt;
+      if (seite > 0) klotz(x1 + v, x1 + v + tritt, 0, tief, oben - i * s, i);
+      else if (seite < 0) klotz(x0 - v - tritt, x0 - v, 0, tief, oben - i * s, i);
+      else klotz(x0, x1, tief + v, tief + v + tritt, oben - i * s, i);
     }
-    if (n > 3 && haupt) {
-      const gr = f('#4d5256');
+    if (n < 4 || !(haupt || seite)) return;
+    // a rail: on both sides of a flight straight out, round a landing and down beside a flight along the wall
+    const lauf = (n - 1) * tritt,
+      gr = f('#4d5256'),
+      zug = Q =>
+        N.rohr(
+          'lack',
+          Q.map(([t, y, d]) => S.p(t, y + 0.92, -d)),
+          0.021,
+          { n: 6, farbe: gr }
+        ),
+      pfosten = Q => {
+        for (const [t, y, d] of Q) N.rohr('lack', [S.p(t, y - 0.02, -d), S.p(t, y + 0.92, -d)], 0.017, { n: 5, farbe: gr }); // prettier-ignore
+      },
+      ab = o.z0 - (n - 1) * s;
+    if (!seite)
       for (const x of [x0 + 0.05, x1 - 0.05]) {
-        N.rohr('lack', [S.p(x, o.z0 + 0.92, 0), S.p(x, o.z0 + 0.92, -tief), S.p(x, o.z0 + 0.92 - (n - 1) * s, vor)], 0.021, { n: 6, farbe: gr }); // prettier-ignore
-        for (const [y, d] of [[o.z0, -0.08], [o.z0, -tief + 0.04], [o.z0 - (n - 1) * s, vor + 0.05]]) N.rohr('lack', [S.p(x, y - 0.02, d), S.p(x, y + 0.92, d)], 0.017, { n: 5, farbe: gr }); // prettier-ignore
+        zug([[x, o.z0, 0], [x, o.z0, tief], [x, ab, tief + lauf]]); // prettier-ignore
+        pfosten([[x, o.z0, 0.08], [x, o.z0, tief - 0.04], [x, ab, tief + lauf - 0.05]]); // prettier-ignore
       }
+    else {
+      const d = tief - 0.05,
+        a = seite > 0 ? x0 + 0.05 : x1 - 0.05,
+        b = seite > 0 ? x1 : x0,
+        e = b + seite * (lauf - 0.05),
+        auf = k => [b + seite * lauf * k, o.z0 - (o.z0 - ab) * k, d];
+      zug([[a, o.z0, 0], [a, o.z0, d], [b, o.z0, d], [e, ab, d]]); // prettier-ignore
+      pfosten([[a, o.z0, 0.08], [a, o.z0, d], [b, o.z0, d], [e, ab, d], ...(lauf > 1.6 ? [auf(0.5)] : [])]); // prettier-ignore
+      // bars, so that nobody falls off a landing: a second and a third line under the hand rail
+      for (const k of [0.32, 0.62]) N.rohr('lack', [[a, o.z0, 0], [a, o.z0, d], [b, o.z0, d], [e, ab, d]].map(([t, y, q]) => S.p(t, y + 0.92 * k, -q)), 0.009, { n: 4, farbe: gr }); // prettier-ignore
     }
   }
   // half-timbering: a beam on every floor, posts at the corners and beside the openings, rails at their sills and heads, braces next to the corners, rafters on the gable
@@ -676,8 +700,9 @@ export const BAUWAND = (() => {
 
   // ---------------- a whole house ----------------
   function baue(N, o) {
-    const { P, boden, z0, look: L, fein } = o,
+    const { P, boden, z0, fein } = o,
       E = WANDPLAN.plan(o),
+      L = E.look, // (on a slope its floors lie otherwise)
       z = BAULOOK.zufall(L.saat ^ 0x5bd1e995),
       tief = min(...E.W.map(w => w.gmin)) - 0.6,
       zs = L.sockel.hoehe,
