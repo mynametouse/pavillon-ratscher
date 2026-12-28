@@ -616,6 +616,9 @@ export const GBKARTEN = (() => {
   return {
     S,
     halte: d => (gehalten = Number.isFinite(d) ? d : null), // natur-jahre
+    get gehalten() {
+      return gehalten;
+    },
     lade,
     hoehe,
     material,
