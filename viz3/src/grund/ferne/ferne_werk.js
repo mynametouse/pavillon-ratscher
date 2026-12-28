@@ -12,11 +12,14 @@
 //     { art: 'tag', farben, wald, tag }
 //     bild = { netze (FERNEREIN.netzen), farben: [RGBA of a square, of STUFEN[i][1] metres to each side], wald: [r, g, b] of the woods, tag }
 //   FERNEWERK.boden(P) → (x, y) → m     the near ground as welt/gelaende.js builds it: the net begins at its very edge
+//   FERNEWERK.see(h, P, roh) → (x, y) → m     the heights h with the packet's lakes going on beyond that edge
 import { GRUND } from '../grund_schema.js';
 import { BAUBETT } from '../bau/bau_bett.js';
+import { BAUBODEN } from '../bau/bau_boden.js';
 import { BAUDACH } from '../bau/bau_dach.js';
 import { NETZ } from '../daten/netz.js';
 import { GELAENDEREIN } from '../welt/gelaende_rein.js';
+import { GBFORM } from '../../gbau/gb_form.js';
 import { FERNEREIN } from './ferne_rein.js';
 import { FERNEDATEN } from './ferne_daten.js';
 import { FERNEDINGE } from './ferne_dinge.js';
@@ -36,6 +39,40 @@ export const FERNEWERK = (() => {
     for (let y = -120; y <= 120; y += 12) for (let x = -120; x <= 120; x += 12) Z.push(h(x, y));
     const flach = Math.max(...Z) - Math.min(...Z) < 0.03;
     return BAUBETT.netz(GELAENDEREIN.netz(h, 240, flach && !BAUBETT.nass(P) ? 30 : 1.5), P).hoehe;
+  }
+  const grund = P => {
+    const h = GRUND.hoehe(P);
+    return GELAENDEREIN.netz(h, 240, 1.5).hoehe;
+  };
+  // the heights h with the packet's lakes beyond the near ground: their bed a hand under their level as far as the packet knows them (its water lies over it there, BACH), from there
+  // on up to the height the maps have. (roh: the near land before its waters, GELAENDE.roh)
+  function see(h, P, roh = grund(P)) {
+    const U = P.umgebung || {},
+      T = BAUBETT.nass(P) ? BAUBODEN.laeufe(BAUBODEN.ganz({ ...P, umgebung: U }), roh).T : [],
+      weit = U.radius || 195,
+      [da, weg] = [Math.max(121, weit - 4), weit + 230];
+    if (!T.length) return h;
+    const K = T.map(({ P, wl }) => {
+      const [x, y] = [P.map(p => p[0]), P.map(p => p[1])];
+      return { P, wl, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) };
+    });
+    return (x, y) => {
+      const z = h(x, y),
+        r = Math.max(Math.abs(x), Math.abs(y));
+      if (r <= 120.001 || r >= weg) return z;
+      const s = Math.min(1, da / r),
+        [u, v] = [x * s, y * s],
+        b = 0.05 * r; // (as far apart lie the rows of the net: so far from the water the bank begins, or it would rise in the water's colour)
+      for (const t of K) {
+        if (u < t.x0 - 2 * b || u > t.x1 + 2 * b || v < t.y0 - 2 * b || v > t.y1 + 2 * b) continue;
+        const q = GBFORM.abstand(t.P, u, v);
+        if (q <= -2 * b) continue;
+        const w = 1 - zu(da, weg, r);
+        if (q > 0) return z + (BAUBETT.saum(z, q, t.wl) - z) * w;
+        return z + (Math.min(z, t.wl + 0.02) - z) * w * zu(120, 132, r) * (1 - zu(b, 2 * b, -q));
+      }
+      return z;
+    };
   }
   // how much of the packet's waters is still there at a place beyond the near ground: 1 at its edge, less and less outwards
   function ufer(P) {
@@ -57,7 +94,7 @@ export const FERNEWERK = (() => {
       return 1 - zu(RAND + 22, RAND + AUS, r + 0.5 * AUS * (rausch(x / 34, y / 34 + 5) - 0.5) * zu(RAND, RAND + 30, r));
     };
   }
-  function mach({ paket: P, tag = 152, sende, nach, atem = () => Promise.resolve(), nah = null, netz, lager }) {
+  function mach({ paket: P, tag = 152, sende, nach, atem = () => Promise.resolve(), nah = null, roh, netz, lager }) {
     const lage = lager || FERNELAGER,
       ms = {},
       ort = P.ort,
@@ -114,7 +151,9 @@ export const FERNEWERK = (() => {
       await nach(FERNEREIN.streue(B[0]));
       const d = will,
         bild = {
-          netze: await nach(FERNEREIN.netzen({ hoehe: FERNEREIN.hoehen({ nah: h }), hub: () => 0, wasser })),
+          netze: await nach(
+            FERNEREIN.netzen({ hoehe: see(FERNEREIN.hoehen({ nah: h }), P, roh), hub: () => 0, wasser })
+          ),
           farben: await farben(B, saum(B[0], u), d),
           wald: wald(d),
           tag: d,
@@ -138,7 +177,7 @@ export const FERNEWERK = (() => {
     }
 
     async function baue(L, was, bodenH, zahl) {
-      const h = FERNEREIN.hoehen({ nah: bodenH, felder: L.hoehen }),
+      const h = see(FERNEREIN.hoehen({ nah: bodenH, felder: L.hoehen }), P, roh),
         leer = was === 'leer',
         w = ufer(P),
         u = leer ? w : () => 0;
@@ -227,5 +266,5 @@ export const FERNEWERK = (() => {
     }
     return { los, tag: neu };
   }
-  return { mach, boden, ufer, STUFEN };
+  return { mach, boden, see, ufer, STUFEN };
 })();

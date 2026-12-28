@@ -156,6 +156,19 @@ test('a pond the border cuts lies twice in the packet and is one water: its bank
   assert.equal(BAUBODEN.ganz(nichts), nichts);
 });
 
+test('a lake that goes on beyond the edge of the net stays under water up to it', () => {
+  const see = { id: 's', typ: 'wasser', art: 'see', umriss: [[5, -25], [60, -25], [60, 25], [5, 25]] }, // prettier-ignore
+    N = BAUBETT.netz(
+      land((x, y) => 1 + 0.002 * y),
+      { ...paket(), umgebung: { wasser: [see] } }
+    ),
+    wl = BAUBODEN.laeufe({ ...paket(), umgebung: { wasser: [see] } }, N.roh).T[0].wl;
+  for (let y = -20; y <= 20; y += 2.5)
+    for (let x = 8; x <= 30; x += 0.5)
+      assert.ok(N.hoehe(x, y) < wl - 0.2, `${x}, ${y}: ${N.hoehe(x, y)} at a level of ${wl}`);
+  assert.ok(Math.abs(N.hoehe(30, 0) - BAUBETT.saum(1, 25, wl)) < 0.01, 'there the land beyond begins');
+});
+
 test('a basin is cut out of the land along its walls, and only there', () => {
   const becken = { id: 'p', typ: 'wasser', art: 'becken', umriss: [[-9, 3], [-2, 5], [-4, 11], [-10, 9]] }, // prettier-ignore
     G = land(),

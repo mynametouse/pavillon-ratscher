@@ -4,7 +4,7 @@
 import sys, os, json, math, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = sys.argv[2:] or ['echt', 'arbeiter', 'ohne', 'beispiel']
+port = sys.argv[1]; nur = sys.argv[2:] or ['echt', 'arbeiter', 'ohne', 'beispiel', 'see']
 OUT = lib.out('planer_ferne'); ck = lib.Checks('planer_ferne'); errs = []
 LAT, LON = 52.5145, 13.3501  # (a public park)
 def kachel(z, lat, lon): r = math.radians(lat); return (lon + 180) / 360 * 2 ** z, (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * 2 ** z
@@ -15,27 +15,30 @@ def hoehen(z, x, y):
     for i in range(512):
         e = (x + (i + .5) / 512 - u0) * m; h = round((40 + 120 * math.exp(-((e + 3000) / 900) ** 2)) / q) * q + 32768; Z += bytes([int(h) >> 8, int(h) & 255, int(h % 1 * 256)])
     return M.png(512, 512, [Z] * 512)
-def karte(z, x, y):
+def karte(z, x, y, see=False):
     u0, v0, m = *kachel(z, LAT, LON), meter(z)
     def P(L): return [(round((u0 + e / m - x) * 4096), round((v0 - n / m - y) * 4096)) for e, n in L]
     def eck(a, b, c, d): return P([(a, c), (a, d), (b, d), (b, c)])
     W = [(3, eck(-900, -300, -400, 400), {'klasse': 'Laubholz'}), (3, eck(-5000, -4000, -3000, 3000), {'klasse': 'Wald'})]
     S = [(3, eck(200, 600, -300, 300), {'klasse': 'Wohnbaufläche'})]
     H = [(3, eck(220 + 40 * i, 230 + 40 * i, -280 + 45 * j, -267 + 45 * j), {'klasse': 'Wohngebäude', 'hoehe': '9'}) for i in range(9) for j in range(12)] if z > 11 else []
-    return M.ebene('Vegetationsflaeche', W) + M.ebene('Siedlungsflaeche', S) + (M.ebene('Gebaeudeflaeche', H) if H else b'') + M.ebene('Hintergrund', [(3, [(0, 0), (4096, 0), (4096, 4096), (0, 4096)], {'land': 'BE'})])
+    if see: W, S, H = W[:1], [], []; G = M.ebene('Gewaesserflaeche', [(3, eck(50, 1500, -1500, 1500), {'klasse': 'See'})])
+    return (G if see else b'') + M.ebene('Vegetationsflaeche', W) + (M.ebene('Siedlungsflaeche', S) if S else b'') + (M.ebene('Gebaeudeflaeche', H) if H else b'') + M.ebene('Hintergrund', [(3, [(0, 0), (4096, 0), (4096, 4096), (0, 4096)], {'land': 'BE'})])
 def foto(r):
     """the aerial photo of the state: squares in two reds (a picture of one colour counts as none)"""
     q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(r.request.url.split('?')[1]).items()}; w, h = int(q.get('WIDTH', 0)), int(q.get('HEIGHT', 0))
     r.fulfill(status=200, body=M.foto(0, 0, 240, 240, w, h, (190, 80, 70)), content_type='image/png', headers={'access-control-allow-origin': '*'}) if w else r.fulfill(status=503, body='', headers={'access-control-allow-origin': '*'})
-def seite(b, tot=False, halt=None):
+def seite(b, tot=False, halt=None, see=False):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); G = []
     def dienst(r):
         G.append(r.request.url); z, x, y = (int(q) for q in r.request.url.split('?')[0].rsplit('.', 1)[0].split('/')[-3:])
         if tot: return r.abort()
         if halt is not None and not halt.get('los'): return halt['L'].append(r)
         antwort(r, z, x, y)
-    def antwort(r, z, x, y): r.fulfill(status=200, body=(hoehen if 'mapterhorn' in r.request.url else karte)(z, x, y), content_type='image/png' if 'mapterhorn' in r.request.url else 'application/x-protobuf', headers={'access-control-allow-origin': '*'})
+    def antwort(r, z, x, y): r.fulfill(status=200, body=hoehen(z, x, y) if 'mapterhorn' in r.request.url else karte(z, x, y, see), content_type='image/png' if 'mapterhorn' in r.request.url else 'application/x-protobuf', headers={'access-control-allow-origin': '*'})
     P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/eben.json'))); P['ort'].update(lat=LAT, lon=LON, hoehe=35, bundesland='BE'); P['quellen'] = [{'was': 'Test', 'von': 'Test', 'lizenz': '', 'stand': '', 'link': ''}]
+    if see:  # (a lake from 50 m east of the garden on, known to the packet as far as 195 m; its land lies a metre over the water, as heights measured over reeds do)
+        P['umgebung'].update(radius=195, haeuser=[], baeume=[], wege=[], linien=[], wasser=[{'typ': 'wasser', 'art': 'see', 'quelle': 'osm', 'sicher': .9, 'umriss': [[50, y] for y in range(200, -201, -20)] + [[200, y] for y in range(-200, 201, 20)]}])
     ctx.route('**/planer/beispiele/fern.json', lambda r: r.fulfill(status=200, body=json.dumps(P), content_type='application/json'))
     if halt is not None: halt.update(L=[], frei=lambda: (halt.update(los=True), [antwort(r, *(int(q) for q in r.request.url.split('?')[0].rsplit('.', 1)[0].split('/')[-3:])) for r in halt['L']]))
     for s in ('tiles.mapterhorn.com', 'sgx.geodatenzentrum.de'): ctx.route(f'https://{s}/**', dienst)
@@ -85,4 +88,11 @@ with lib.browser() as b:
         k = kante(pg); ck('no line where the near ground ends', k[0] < 6 and k[1] < 12, k); pg.evaluate("CLOCK.setRate('stop'); 0")
         P = [(x, y) for x in range(-12, 13, 4) for y in range(-12, 13, 4)]; v = pg.evaluate(FARBEN, [[0, 0, 40], P]); pg.evaluate('LUFTBODEN.an(false)'); n = pg.evaluate(FARBEN, [[0, 0, 40], P]); ck('the far land is not mixed into the ground of the garden', sorted(map(weit, v, n))[24] < 4, [v[:4], n[:4]])
         ck('an invented garden lies in an invented land', s['f']['art'] == 'erfunden' and not s['f']['err'] and not s['k']['err'] and s['q'] == 0 and s['k']['haeuser'] > 40 and s['k']['baeume'] > 1000, json.dumps(s)); ck('… and nobody is asked', not G, G); ctx.close()
+    if 'see' in nur:
+        # one lake, one colour: where the near ground ends (120 m) and where the packet ends (195 m) nothing is to be seen
+        ctx, pg, G = seite(b, see=True); s = garten(pg, 'fern&novoegel'); ck('a lake that goes on beyond the packet: no error', s['f']['art'] == 'echt' and not s['f']['err'], s['f']); X = list(range(92, 232, 4)); Y = list(range(-72, 73, 6))
+        # (clouds are mirrored in it: over many places side by side they even out, an edge along the net does not)
+        F = pg.evaluate(FARBEN, [[162, 0, 170], [(x, y) for x in X for y in Y]]); S = [([sum(F[i * len(Y) + k][c] for k in range(len(Y))) / len(Y) for c in range(3)], x) for i, x in enumerate(X)]
+        S = sorted((round(weit(p, q), 1), x) for (p, x), (q, _) in zip(S, S[1:]) if 108 <= x <= 124 or 188 <= x <= 204);  # (the near ground ends at 120, the packet at 195)
+        ck('… it has one colour from the bank to the open water', S[-1][0] < 5, S[-5:]); w = pg.evaluate("[[118, 0], [122, 0], [150, 30], [190, 30]].map(p => FERNE.hoehe(...p))"); ck('… and one level', max(w) - min(w) < 0.6, w); bild(pg, 'see', [40, 0, 2, 90, -3]); bild(pg, 'see_oben', [158, 0, 150, 0, -89.9]); ctx.close()
 ck.errors(errs); ck.done()

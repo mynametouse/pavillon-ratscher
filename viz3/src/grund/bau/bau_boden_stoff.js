@@ -171,15 +171,20 @@ vec4 feStein( vec2 q ) { // x tone, y joint 0 … 1, zw the direction of the edg
   // ---------------- water: dark, still, it mirrors the sky the flatter one looks at it ----------------
   function wasser(S, THREE) {
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.07, metalness: 0, transparent: true, vertexColors: true, envMapIntensity: 1.9 }), // prettier-ignore
-      U = { uUhr: { value: 0 } };
-    S.beiZeit(z => (U.uUhr.value = z.uhr || 0));
+      U = { uUhr: { value: 0 }, uAus: { value: new THREE.Vector2(1e6, 2e6) } };
+    // (aus: [from, to] metres from the middle: there it fades away over a land that has the water in its own picture, grund/ferne/)
+    S.beiZeit(z => {
+      U.uUhr.value = z.uhr || 0;
+      if (z.aus) U.uAus.value.set(...z.aus);
+    });
     // (the ripples need a frame of their own: uv along the water in metres)
     m.defines = { USE_UV: '' };
     return umbau(m, 'bau-wasser', U, {
-      kopf: `uniform float uUhr;
+      kopf: `uniform float uUhr; uniform vec2 uAus;
 float waH( vec2 p ) { return boN( p * vec2( 1.1, 2.6 ) - vec2( uUhr * 0.35, 0.0 ) ) * 0.6 + boN( boA * p * vec2( 3.1, 5.0 ) - vec2( uUhr * 0.6, uUhr * 0.1 ) ) * 0.3 + boN( boB * p * 9.0 + uUhr * 0.4 ) * 0.1; }`,
       color_fragment: `{ float tief = vColor.r; vec3 klar = mix( vec3( 0.075, 0.42, 0.5 ), vec3( 0.011, 0.042, 0.043 ), vColor.g );
-  diffuseColor.rgb = mix( vec3( 0.045, 0.05, 0.032 ), klar, tief ); diffuseColor.a = mix( 0.3, 0.86, smoothstep( 0.0, 1.0, tief ) ); }`,
+  diffuseColor.rgb = mix( vec3( 0.045, 0.05, 0.032 ), klar, tief ); diffuseColor.a = mix( 0.3, 0.86, smoothstep( 0.0, 1.0, tief ) );
+  vec3 ort = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz; diffuseColor.a *= 1.0 - smoothstep( uAus.x, uAus.y, max( abs( ort.x ), abs( ort.z ) ) ); }`,
       normal_fragment_maps: `{ vec2 p = vUv; float e = 0.03, k = 0.075 * ( 1.0 - smoothstep( 0.08, 0.5, length( fwidth( p ) ) ) );
   float h = waH( p ); vec2 g = vec2( waH( p + vec2( e, 0.0 ) ) - h, waH( p + vec2( 0.0, e ) ) - h ) / e;
   vec3 up = normal, r = normalize( dFdx( vViewPosition ) ), s = normalize( cross( up, r ) ); normal = normalize( up + k * ( g.x * r + g.y * s ) ); }`,

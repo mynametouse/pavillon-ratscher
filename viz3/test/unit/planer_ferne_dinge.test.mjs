@@ -20,10 +20,23 @@ function land(male) {
   return L;
 }
 const baeume = (bilder, o = {}) => ende(G.baeume({ bilder, hoehe: () => 0, ...o })),
-  liste = T => Array.from({ length: T.n }, (_, i) => ({ x: T.lage[4 * i], y: T.lage[4 * i + 1], z: T.lage[4 * i + 2], h: T.lage[4 * i + 3], r: T.mass[2 * i], art: G.BAEUME[T.art[i]] }));
+  liste = T =>
+    Array.from({ length: T.n }, (_, i) => ({
+      x: T.lage[4 * i],
+      y: T.lage[4 * i + 1],
+      z: T.lage[4 * i + 2],
+      h: T.lage[4 * i + 3],
+      r: T.mass[2 * i],
+      art: G.BAEUME[T.art[i]],
+    }));
 
 test('a wood is full of trees, as high as a wood is, and in the field beside it stands none', () => {
-  const L = liste(baeume(land(B => flaeche(B, [eck(200, 350, -50, 50)], K.laubwald)), { hoehe: (x, y) => 3 + x / 100 })),
+  const L = liste(
+      baeume(
+        land(B => flaeche(B, [eck(200, 350, -50, 50)], K.laubwald)),
+        { hoehe: (x, y) => 3 + x / 100 }
+      )
+    ),
     hoch = L.filter(b => b.h > 12);
   assert.ok(hoch.length > 15000 / 110 && hoch.length < 15000 / 25, `${hoch.length} trees`);
   for (const b of L) assert.ok(b.x > 199 && b.x < 351 && b.y > -51 && b.y < 51, `${b.x} ${b.y}`);
@@ -34,8 +47,28 @@ test('a wood is full of trees, as high as a wood is, and in the field beside it 
 test('one does not look into a wood: at its edge the trees stand close, bushes between them', () => {
   const L = liste(baeume(land(B => flaeche(B, [eck(200, 350, -100, 100)], K.laubwald))));
   for (let y = -94; y <= 94; y += 4) {
-    assert.ok(L.some(b => b.h > 9 && b.x < 211 && Math.abs(b.y - y) < 7), `no tree at ${y}`);
-    assert.ok(L.some(b => b.x < 208 && Math.abs(b.y - y) < 4.5), `a gap at ${y}`);
+    assert.ok(
+      L.some(b => b.h > 9 && b.x < 211 && Math.abs(b.y - y) < 7),
+      `no tree at ${y}`
+    );
+    assert.ok(
+      L.some(b => b.x < 208 && Math.abs(b.y - y) < 4.5),
+      `a gap at ${y}`
+    );
+  }
+});
+
+test('a wood near the garden is closed: from above one sees crowns, hardly any ground between them', () => {
+  for (const id of [K.laubwald, K.mischwald, K.nadelwald]) {
+    const L = liste(baeume(land(B => flaeche(B, [eck(60, 330, -90, 90)], id)))).filter(b => b.h > 9),
+      deckung = (x0, x1) => {
+        let n = 0,
+          zu = 0;
+        for (let x = x0; x < x1; x += 2)
+          for (let y = -70; y < 70; y += 2) (n++, (zu += L.some(b => Math.hypot(b.x - x, b.y - y) < b.r)));
+        return zu / n;
+      };
+    for (const [a, b] of [[80, 118], [125, 200], [200, 240]]) assert.ok(deckung(a, b) > 0.72, `${id} ${a}: ${deckung(a, b)}`); // prettier-ignore
   }
 });
 
@@ -72,7 +105,11 @@ test('nothing grows on roads, in the water or through a roof', () => {
 });
 
 test('in the gardens of a village stand small trees here and there, in the parks larger ones', () => {
-  const L = liste(baeume(land(B => (flaeche(B, [eck(150, 350, -100, 100)], K.garten), flaeche(B, [eck(-350, -150, -100, 100)], K.gruen))))),
+  const L = liste(
+      baeume(
+        land(B => (flaeche(B, [eck(150, 350, -100, 100)], K.garten), flaeche(B, [eck(-350, -150, -100, 100)], K.gruen)))
+      )
+    ),
     garten = L.filter(b => b.x > 0),
     park = L.filter(b => b.x < 0);
   assert.ok(garten.length > 60 && garten.length < 300, `${garten.length} in the gardens`);
@@ -94,7 +131,10 @@ test('a row of trees, a hedge and a single tree of the map stand where the map h
     eins = L.filter(b => b.y > 150);
   assert.ok(reihe.length >= 10 && reihe.length <= 16, `${reihe.length} in the row`);
   assert.ok(reihe.every(b => Math.abs(b.x - 150) < 1.2 && b.h > 7));
-  assert.ok(hecke.length > 15 && hecke.every(b => b.h < 5 && Math.abs(b.x + 150) < 1.2), `${hecke.length} in the hedge`);
+  assert.ok(
+    hecke.length > 15 && hecke.every(b => b.h < 5 && Math.abs(b.x + 150) < 1.2),
+    `${hecke.length} in the hedge`
+  );
   assert.equal(eins.length, 1);
   assert.match(eins[0].art, /fichte|kiefer/);
 });
@@ -109,9 +149,12 @@ test('the nearest come first; far out they thin out and end, and there are never
   assert.ok(Math.max(...d) < 660);
   assert.ok(dicht(600, 640) < 0.6 * dicht(200, 400), `${dicht(600, 640)} ${dicht(200, 400)}`);
   assert.ok(T.n < 24000, String(T.n));
-  const W = liste(baeume(B, { weit: 640, max: 3000 }));
-  assert.ok(W.length <= 3000 && W.length > 2500);
-  assert.ok(W.filter(b => Math.hypot(b.x, b.y) < 180).length > 0.9 * L.filter(b => Math.hypot(b.x, b.y) < 180).length, 'the near ones stay');
+  const W = liste(baeume(B, { weit: 640, max: 6000 }));
+  assert.ok(W.length <= 6000 && W.length > 5000);
+  assert.ok(
+    W.filter(b => Math.hypot(b.x, b.y) < 180).length > 0.9 * L.filter(b => Math.hypot(b.x, b.y) < 180).length,
+    'the near ones stay'
+  );
 });
 
 test('near the garden only what the packet calls a wood grows, never on the property nor where a known tree stands', () => {
@@ -134,12 +177,20 @@ test('the same land has the same trees every time', () => {
 });
 
 test('the roof of a wood lies below its tree tops, begins behind the first trees and is whole where no single tree stands any more', () => {
-  const B = land(q => (flaeche(q, [eck(200, 500, -150, 150)], K.laubwald), flaeche(q, [eck(-1400, -900, -300, 300)], K.laubwald), flaeche(q, [eck(-250, 250, 205, 211)], K.gehoelz))),
+  const B = land(
+      q => (
+        flaeche(q, [eck(150, 500, -150, 150)], K.laubwald),
+        flaeche(q, [eck(-1400, -900, -300, 300)], K.laubwald),
+        flaeche(q, [eck(-250, 250, 205, 211)], K.gehoelz)
+      )
+    ),
     h = G.krone({ bilder: B, weit: 640 });
-  assert.equal(h(203, 0, 1.5), 0);
-  assert.equal(h(150, 0, 1.5), 0);
+  assert.equal(h(153, 0, 1.5), 0);
+  assert.equal(h(100, 0, 1.5), 0);
+  for (let y = -80; y <= 80; y += 10)
+    assert.equal(h(200, y, 1.5), 0, 'no roof near by: there one sees the trees and what lies under them');
   const nah = [];
-  for (let y = -120; y <= 120; y += 10) nah.push(h(300, y, 2));
+  for (let y = -120; y <= 120; y += 10) nah.push(h(460, y, 2));
   assert.ok(Math.min(...nah) > 8 && Math.max(...nah) < 19, `${Math.min(...nah)} … ${Math.max(...nah)}`);
   assert.equal(h(0, 208, 1.5), 0, 'a strip of bushes is only bushes');
   const fern = [];
@@ -148,7 +199,12 @@ test('the roof of a wood lies below its tree tops, begins behind the first trees
 });
 
 test('a village a few kilometres away is no carpet: its houses and trees give it a skyline of a few metres', () => {
-  const B = [...land(q => (flaeche(q, [eck(1500, 2000, -200, 200)], K.garten), flaeche(q, [eck(300, 400, -100, 100)], K.garten))), bild(1024, 16384)];
+  const B = [
+    ...land(
+      q => (flaeche(q, [eck(1500, 2000, -200, 200)], K.garten), flaeche(q, [eck(300, 400, -100, 100)], K.garten))
+    ),
+    bild(1024, 16384),
+  ];
   flaeche(B[2], [eck(5000, 6000, -400, 400)], K.siedlung);
   const h = G.krone({ bilder: B, weit: 640 });
   for (const x of [1750, 5500]) {
@@ -161,9 +217,24 @@ test('a village a few kilometres away is no carpet: its houses and trees give it
 });
 
 // ---------------- houses ----------------
-const haus = (x, y, b, l, o = {}) => ({ id: K.dach, v: 1, hoch: 9, was: 'Wohngebäude', R: [eck(x, x + b, y, y + l)], ...o });
+const haus = (x, y, b, l, o = {}) => ({
+  id: K.dach,
+  v: 1,
+  hoch: 9,
+  was: 'Wohngebäude',
+  R: [eck(x, x + b, y, y + l)],
+  ...o,
+});
 const haeuser = (dinge, o = {}) => ende(G.haeuser({ nah: D.packe(dinge, 0.1), hoehe: () => 0, land: 'TH', ...o }));
-const ecken = N => N.flatMap(q => Array.from({ length: q.pos.length / 3 }, (_, i) => [q.pos[3 * i], q.pos[3 * i + 1], q.pos[3 * i + 2], q.fen[4 * i + 2]]));
+const ecken = N =>
+  N.flatMap(q =>
+    Array.from({ length: q.pos.length / 3 }, (_, i) => [
+      q.pos[3 * i],
+      q.pos[3 * i + 1],
+      q.pos[3 * i + 2],
+      q.fen[4 * i + 2],
+    ])
+  );
 
 test('a house of the map becomes walls and a roof with a ridge, on the ground, of the height the map has', () => {
   const { netze, zahl } = haeuser([haus(200, 100, 9, 13)], { hoehe: (x, y) => 5 + (y - 100) / 13 }),
@@ -207,7 +278,9 @@ test('a church has a tower one sees from afar', () => {
 });
 
 test('a town of a thousand houses is done quickly and stays small', () => {
-  const L = Array.from({ length: 1000 }, (_, i) => haus(-600 + (i % 40) * 30, -380 + Math.floor(i / 40) * 30, 9 + (i % 4), 12 + (i % 5))),
+  const L = Array.from({ length: 1000 }, (_, i) =>
+      haus(-600 + (i % 40) * 30, -380 + Math.floor(i / 40) * 30, 9 + (i % 4), 12 + (i % 5))
+    ),
     t = performance.now(),
     { netze, zahl } = haeuser(L);
   assert.ok(zahl > 900);
@@ -228,7 +301,16 @@ test('under a tree it is darker than beside it, whatever the class', () => {
 });
 
 test('the edge of a wood a kilometre away is still trees, its inside and the gardens there are not', () => {
-  const L = liste(baeume(land(B => (flaeche(B, [eck(800, 1300, -200, 200)], K.laubwald), flaeche(B, [eck(-1300, -800, -200, 200)], K.garten))))),
+  const L = liste(
+      baeume(
+        land(
+          B => (
+            flaeche(B, [eck(800, 1300, -200, 200)], K.laubwald),
+            flaeche(B, [eck(-1300, -800, -200, 200)], K.garten)
+          )
+        )
+      )
+    ),
     rand = L.filter(b => b.x < 830);
   assert.ok(rand.length > 30, String(rand.length));
   assert.equal(L.filter(b => b.x > 815 && b.x < 1050 && Math.abs(b.y) < 180).length, 0);

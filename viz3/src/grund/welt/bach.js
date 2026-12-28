@@ -3,7 +3,7 @@
 // banks, the mouths of the pipe where a way crosses. One steps down into it as into any hollow.
 //   BACH.dinge   Map(id → group), userData { id, typ }        BACH.umgebung   the waters round about
 import * as THREE from 'three';
-import { BASE, cam, scene } from '../../core/head.js';
+import { BASE, cam, QS, scene } from '../../core/head.js';
 import { markDirty, patchSV } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
 import { LAUBJAHR } from '../../garden/laub_jahr.js';
@@ -20,6 +20,9 @@ export const BACH = (() => {
     B = BAU.baue(P, { THREE, S, hoehe: GELAENDE.roh, nur: ['wasser'], bett: 'fremd' }),
     K = new THREE.Box3().setFromObject(B.gruppe);
   scene.add(B.gruppe);
+  // (where the packet ends the waters go on in the far land, grund/ferne/: no edge across a lake)
+  const weit = (P.umgebung && P.umgebung.radius) || 195;
+  if (!QS.has('noferne') && weit > 140) S.zeit({ aus: [125, weit - 3] });
   S.fertig().then(() => markDirty(true));
   // the sedge follows the year; the water runs while somebody is near enough to see its ripples
   const jahr = tag => {
