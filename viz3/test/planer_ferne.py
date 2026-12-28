@@ -39,7 +39,7 @@ def seite(b, tot=False):
     for s in ('gdi.berlin.de', 'isk.geobasis-bb.de'): ctx.route(f'https://{s}/**', (lambda r: r.abort()) if tot else foto)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); return ctx, pg, G
 def garten(pg, name):
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg&ferne'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')
 def bild(pg, name, w): pg.evaluate("w => { GAME.view(w[0], w[1], KERN.ground(w[0], w[1]) + w[2], w[3], w[4], 60); }", w); lib.shot(pg, OUT, name)
 # the colour of the ground round some places, seen from straight above, without the trees and houses of the far land

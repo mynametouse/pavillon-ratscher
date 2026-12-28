@@ -4,7 +4,7 @@
 // runs out into the same picture (GEOGU.uFernT, planer/naht_ferne.py), so no seam shows. Woods stand as high as they are, haze lies over the distance. docs/planer/ferne.md
 //   FERNE.on, .ready, .art ('echt' | 'erfunden' | 'leer')      FERNE.fertig   Promise: it stands      FERNE.hoehe(x, y)   its heights
 //   What stands on it one by one: ferne_koerper.js (FERNE.S.land, .bilder; FERNE.nach(generator), .ruhe(): long work in short pieces)
-//   FERNE.stand()   { art, dreiecke, aufrufe, ms, tag, geladen: { anfragen, bytes } } (tests, docs)                     ?noferne   as before: a plain ring
+//   FERNE.stand()   { art, dreiecke, aufrufe, ms, tag, geladen: { anfragen, bytes } } (tests, docs)                     ?ferne   only then; otherwise as before: a plain ring
 import * as THREE from 'three';
 import { QS, scene } from '../../core/head.js';
 import { ANISO, markDirty, patchSV } from '../../core/assets.js';
@@ -25,7 +25,7 @@ export const FERNE = (() => {
     // the pictures, one inside the other: points along an edge, half that edge in metres
     STUFEN = [[1024, 512], [1024, 2560], [1024, 16384]], // prettier-ignore
     S = {
-      on: !QS.has('noferne'),
+      on: QS.has('ferne'), // (off until it is computed beside the page: it held the first minute up on slow computers)
       ready: false,
       art: '',
       err: '',
