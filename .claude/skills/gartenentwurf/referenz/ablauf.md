@@ -38,6 +38,15 @@ In dieser Reihenfolge. Ein Wunsch, der keinen Platz findet, verkleinert die offe
 
 Am Hang wird jeder Weg nach der Höhe gelegt: Er zweigt dort ab, wo der andere Weg so hoch liegt wie der Platz, zu dem er führt. Dann geht es ebenerdig hinein, ohne eine einzige Stufe. Ein Meter Höhe wiegt so viel wie vier Meter Umweg (Erfahrungswert): Eine Treppe mit sechs Stufen kostet mehr als vier Meter Weg, und mit der Schubkarre kommt niemand hinunter.
 
+Wie ein Weg ankommt, entscheidet, ob man ihn gern geht (alles Erfahrungswerte):
+
+- **Er endet am Rand des Raums, zu dem er führt,** geradeaus und in seiner ganzen Breite. Die letzten 55 cm davor bleiben frei von Stauden. Wo er an einem Raum nur vorbeiführt, behält er seine Breite; der Raum weicht, nicht der Weg.
+- **Von vorn.** In den Arbeitshof, zur Laube, zum Kompost kommt man an der offenen Seite an. Der Hof hat den Rücken zur Grenze.
+- **Eine Achse beginnt an der Terrasse,** nicht irgendwo im Rasen, und hört an einem Ziel auf.
+- **Mauer, Hecke und Zaun von heute** umgeht der Weg an ihrem Ende. Kostet das mehr als etwa 15 m Umweg, geht er an einer einzigen Stelle gerade hindurch, und der Entwurf sagt dazu, dass dort eine Öffnung nötig ist.
+- **Am Hang** sind Ecken und Abzweige ebene Podeste. Eine Treppe, die auf dem unteren Platz steht, braucht dort ihre Länge und 60 cm davor; sonst wird sie in den oberen Platz eingeschnitten, mit senkrechten Seiten. Zwischen zwei Dingen auf verschiedener Höhe bleiben 40 cm für die Mauer.
+- **Stufen gehören zur Mauer, durch die sie führen:** Naturstein zu Naturstein, Beton zu Beton, Holz zu Palisaden. Ohne Mauer passen sie zum Belag des Weges.
+
 ## 6 Prüfen und zeigen
 
 `pruefung.md`. Gezeigt werden mehrere Ideen nebeneinander, die passendste zuerst, jede mit einem Satz, warum sie zu diesem Grundstück passt.
