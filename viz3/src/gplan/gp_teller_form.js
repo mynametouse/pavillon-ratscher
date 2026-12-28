@@ -286,6 +286,17 @@ export const GPTELLER = (() => {
     salat: ['blatt', { l: 0.082, b: 0.062, c: '#c3d574', d: '#649b36', rippe: '#eaf0cd', welle: 0.15 }],
   };
   ART.nektarine = ART.pfirsich;
+  ART.gurke = [
+    'scheibe',
+    { r: 0.0225, h: 0.0042, rand: '#3f6a2c', innen: '#dfe8bf', mitte: '#cfdda6', kern: ['#f2f3dc', 10] },
+  ];
+  ART.kohlrabi = ['scheibe', { r: 0.024, h: 0.006, rand: '#b7cc86', innen: '#eef1d6', mitte: '#f4f5e2' }];
+  ART['rote-bete'] = ['scheibe', { r: 0.021, h: 0.006, rand: '#5a1628', innen: '#8a1638', mitte: '#a02a4c' }];
+  ART.radieschen = ['scheibe', { r: 0.0118, h: 0.003, rand: '#cf2a3c', innen: '#f7eeee', mitte: '#fbf6f4', seg: 9 }];
+  ART.paprika = ['stange', { r: 0.0044, l: 0.042, c: '#bd2114', e: '#e8694a' }];
+  ART.spinat = ['blatt', { l: 0.05, b: 0.03, c: '#2a5f26', d: '#44813a', rippe: '#9cc06c' }];
+  ART.esskastanie = ['kugel', { r: 0.0115, c: '#e2c48c', d: '#c99e5e' }];
+  ART.blutpflaume = STEIN(0.012, '#5a1226', '#b0303c', '#6a2a2a');
   ART['dicke-bohne'] = ['kugel', { r: 0.0075, c: '#8fb35c', d: '#b9d08a' }];
   ART.feuerbohne = ['kugel', { r: 0.007, c: '#7a2a4a', d: '#3a1428' }];
   ART['ewiger-kohl'] = ART.gruenkohl;

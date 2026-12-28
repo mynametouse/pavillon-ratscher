@@ -297,7 +297,8 @@ export const GPMODEL = (() => {
     tomate: 3, buschbohne: 0.3, erbse: 0.2, zucchini: 4, kuerbis: 4, kartoffel: 0.9, moehre: 0.35, zwiebel: 0.35, pfluecksalat: 0.5, mangold: 1.2,
     gruenkohl: 1, lauch: 0.6, petersilie: 0.25, dill: 0.12, thymian: 0.15, salbei: 0.3, rosmarin: 0.3, minze: 0.4, liebstoeckel: 0.6, lavendel: 0.15,
     ringelblume: 0.1, sonnenblume: 0.15, knoblauch: 0.05, rhabarber: 3, walderdbeere: 0.1, gartenerdbeere: 0.5, kapuzinerkresse: 0.3, baerlauch: 0.1,
-    schnittlauch: 0.2, waldmeister: 0.06,
+    schnittlauch: 0.2, waldmeister: 0.06, gurke: 4, paprika: 1, radieschen: 0.13, kohlrabi: 0.32, 'rote-bete': 0.3, spinat: 0.25, basilikum: 0.2,
+    oregano: 0.15, blutpflaume: 2,
   }; // prettier-ignore
   function kgFull(p) {
     const e = p.ernte || {},

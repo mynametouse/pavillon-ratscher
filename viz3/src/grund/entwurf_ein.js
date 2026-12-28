@@ -139,14 +139,15 @@ export const ENTEIN = (() => {
     neu();
   }
   let bald = 0;
-  // (what a garden costs and what it asks for: a line each. The plan is all there is to see of it, so it is larger than the pictures beside it)
+  // (what a garden costs and what it asks for, or how many lights it has: a line each, and room for both from the start, or the cards below would move once the
+  // price is there. The plan is all there is to see of a drawn one, so it is larger than the pictures beside it)
   function stil() {
     if (document.getElementById('entein-stil')) return;
     const s = document.createElement('style');
     s.id = 'entein-stil';
     s.textContent =
       '.gg-card .gg-bild:has(>img.gg-ideen-skizze[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
-      '.gg-card .gg-bild:has(>[data-entein-b])~small{white-space:pre-line;min-height:calc(2lh + 8px)}';
+      '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{white-space:pre-line;min-height:calc(2lh + 8px)}';
     document.head.append(s);
   }
   // (drawn for the wishes of now)
@@ -169,7 +170,7 @@ export const ENTEIN = (() => {
               ? S.reihe
                 ? 'hier ist kein Platz dafür'
                 : 'wird gezeichnet …'
-              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden)}\u00a0h Pflege je Woche`,
+              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden < 10 ? k.stunden : Math.round(k.stunden))}\u00a0h Pflege je Woche`,
         text: k ? [k.wunsch, k.warum, k.satz].filter(Boolean).join(' ') : '',
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
@@ -231,9 +232,7 @@ export const ENTEIN = (() => {
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
           : [
-              S.laeuft
-                ? 'Gärten für dein Grundstück werden gerade gezeichnet.'
-                : 'Sag, was dir wichtig ist, dann passen die Gärten noch besser.',
+              S.laeuft ? 'Gärten für dein Grundstück entstehen gerade.' : 'Mit deinen Wünschen passt es noch besser.',
               knopf('alle', alle, true),
             ];
     return `<div class="gg-fertig gg-entein"><p class="gg-fertig-hier" role="status">${satz}</p><div class="gg-row">${knoepfe}</div></div>`;

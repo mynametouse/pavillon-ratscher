@@ -149,7 +149,10 @@ with lib.browser() as b:
         te = pg.evaluate(f"GBAU.add('boden-eben', 4, -14, {{ az: 90, o: {{ f: {RECHT(9, 6)}, rand: 'mauer', mauer: 'trocken', stufe: 'oben', belag: 'platten' }} }})"); SEL(te, '.gp-erd'); LANG = r'Geländer (\d+(?:,\d+)?) m lang'; e = TEXT(); g0 = zahl(LANG, e)
         hoch = zahl(r'bis (\d+,\d+) m hoch', e); ck('a terrace with a wall over a metre has a railing', hoch > 1 and g0 > 3 and '95 cm hoch' in e, j([hoch, g0, e[-160:]]))
         M = pg.evaluate("(z => GAME.WALK.filter(w => w[4] > -40).map(w => +(w[4] - z).toFixed(2)))(KERN.ground(4, -14))"); ck('one can stand on the wall: what carries one lies at its top', len(M) > 5 and all(abs(m) < 0.12 for m in M), j(M))
-        he = pg.evaluate("GBAU.add('hecke', 4, -16.5, { az: 90, o: { w: 9, h: 1.4 } })"); SEL(te, '.gp-erd'); g1 = zahl(LANG, TEXT()); pg.evaluate(f"GBAU.setze({he}, {{ x: 4, y: -4 }})"); SEL(te, '.gp-erd'); g2 = zahl(LANG, TEXT())
+        he = pg.evaluate("GBAU.add('hecke', 4, -16.5, { az: 90, o: { w: 9, h: 1.4 } })"); SEL(te, '.gp-erd')
+        # (the terrace is built anew in the frame after its neighbour has moved: the panel says so then, and on a slow machine a frame takes its time)
+        LANGE = lambda vergleich: (da(pg, "(m => m && +m[1].replace(',', '.') " + vergleich + ")(/Geländer (\\d+(?:,\\d+)?) m lang/.exec(((document.querySelector('#ggeig .gp-erd') || {}).innerText || '').replace(/\\s/g, ' ')))"), zahl(LANG, TEXT()))[1]
+        g1 = LANGE(f'< {g0 - 4}'); pg.evaluate(f"GBAU.setze({he}, {{ x: 4, y: -4 }})"); SEL(te, '.gp-erd'); g2 = LANGE(f'> {g1 + 1}')
         ck('where a hedge stands at its edge there is none, and it comes back when the hedge goes', g1 < g0 - 4 and abs(g2 - g0) < 0.2, j([g0, g1, g2]))
         pg.evaluate(f"GBAU.setOpt({te}, 'gel', 'aus')"); SEL(te, '.gp-erd a'); e = TEXT(); L = pg.evaluate("[...document.querySelectorAll('#ggeig .gp-erd a')].map(a => a.href)")
         ck('without one it is said that the law asks for it, with the source', 'Geländer' in e and len(L) >= 1, j([e[-300:], L]))

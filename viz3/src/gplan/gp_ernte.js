@@ -370,8 +370,11 @@ export const GPERNTE = (() => {
       'haselnuss',
       'knoblauch',
       'zucchini',
+      'rote-bete',
+      'kohlrabi',
+      'gurke',
     ],
-    OBEN = ['mangold', 'gruenkohl', 'salat', 'sonnenblume'];
+    OBEN = ['mangold', 'gruenkohl', 'salat', 'spinat', 'radieschen', 'sonnenblume'];
   const rang = s => {
     const i = UNTEN.indexOf(s);
     return i >= 0 ? i : S[s].bund ? 60 : OBEN.includes(s) ? 50 + OBEN.indexOf(s) : 30;
@@ -554,6 +557,9 @@ export const GPERNTE = (() => {
         moehre: '#dd7420',
         tomate: '#cf3a1c',
         knoblauch: '#efe6cf',
+        kohlrabi: '#dfe8c0',
+        spinat: '#2f6428',
+        paprika: '#c3261a',
       };
       const L = dazu.map(s => F[s]).filter(Boolean);
       if (L.length && o.stuecke) o.stuecke = [...(o.stuecke || []).slice(0, 2), ...L];
