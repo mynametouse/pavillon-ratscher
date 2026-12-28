@@ -171,6 +171,8 @@ export const ENTWURF = (() => {
           namen = [...new Set(n.map(x => T(x.name)))].join(', ');
         warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
       }
+    if (D.abendbank)
+      warum.push({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }); // prettier-ignore
     const weg = D.L.rueckbau;
     if (weg) {
       const n = weg.wege,

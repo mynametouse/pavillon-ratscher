@@ -7298,7 +7298,7 @@
 "Böen ab {0} km/h können {1}": "Gusts from {0} km/h can {1}",
 "über {0} cm": "over {0} cm",
 "„{0}“ hält so nicht: {1}.": "“{0}” won't hold like this: {1}.",
-"Gerechnet mit den üblichen Sicherheiten für {0} cm gesetzten Schnee ({1} kg je m²) und Böen von {2} km/h, wie sie für {3} anzusetzen sind.": "Calculated with the usual safety factors for {0} cm of settled snow ({1} kg per m²) and gusts of {2} km/h, the figures to be assumed for {3}.",
+"Gerechnet mit den üblichen Sicherheiten für {0} cm gesetzten Schnee ({1} kg je m²) und Böen von {2} km/h, wie sie hier angenommen sind.": "Calculated with the usual safety factors for {0} cm of settled snow ({1} kg per m²) and gusts of {2} km/h, as assumed here.",
 "„Härtetest“ in den Eigenschaften zeigt die schwache Stelle, ein Klick verstärkt sie.": "“Stress test” in the properties shows the weak point, and one click strengthens it.",
 "so viel wie {0} Erwachsene": "as much as {0} adults",
 "so viel wie ein Pferd": "as much as a horse",

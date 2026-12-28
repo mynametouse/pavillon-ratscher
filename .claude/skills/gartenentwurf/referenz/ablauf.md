@@ -13,7 +13,7 @@ In Büros heißen die Stufen Bestandsaufnahme, Vorentwurf, Entwurf und Ausführu
 | Gefälle | Höhe an vielen Punkten, Richtung und Zentimeter je Meter | ab 6 cm je Meter spürbar, ab 14 cm braucht es Stufen und Mauern (Erfahrungswert) |
 | Wasser | wohin es läuft, wo es steht, Bach am Rand | Teich nach unten, Gemüse und Terrasse nach oben, zehn Meter Abstand zum Bach |
 | Bestand | Bäume mit Krone, Wege, Beläge, Schuppen, Hecken | bleibt; unter Kronen wird nicht gegraben |
-| Zugang | Tor, Haustür, Wege von heute | Weg zur Haustür, Weg ums Haus für die Schubkarre |
+| Zugang | Tor, Haustür, Wege von heute | Weg zur Haustür, Weg ums Haus für die Schubkarre. Eine Haustür wird nur vermutet, wenn niemand eine Tür des Hauses kennt |
 
 Zu jedem Befund gehört ein Satz mit Folge, zum Beispiel: „Der Garten ist schmal und lang. Quer gliedern, den Weg an eine Seite legen, nicht bis zum Ende durchblicken lassen.“ Diese Sätze bekommt auch der Mensch zu sehen. Stimmt einer nicht, zeigt er im Plan, was falsch ist.
 

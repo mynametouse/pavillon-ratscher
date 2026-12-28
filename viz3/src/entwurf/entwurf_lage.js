@@ -225,7 +225,7 @@ export const ENTLAGE = (() => {
       },
       innen = R.maske(bd),
       bau = mische(leer(), ...B.map(b => R.maske(b.foot))),
-      hart = mische(leer(), ...(site.belag || []).map(b => R.maske(b.P)), ...(site.wege || []).map(w => R.linie(w.L, w.b || 1.2))), // prettier-ignore
+      hart = mische(leer(), ...(site.belag || []).map(b => R.maske(b.P)), ...(site.wege || []).map(w => R.linie(w.L, w.b || 1.2, true))), // prettier-ignore
       wasser = mische(
         leer(),
         ...(site.reserve || []).map(r => R.maske(r.foot)),
@@ -399,7 +399,8 @@ export const ENTLAGE = (() => {
       const e = E.sort((a, b) => weit([a.x, a.y], gate) - weit([b.x, b.y], gate))[0];
       return { x: e.x, y: e.y, ax: e.ax, ay: e.ay };
     }
-    if (!haus || !gate) return null;
+    // (its doors are known, and there is but this one: the way round the house leads to it)
+    if (!haus || !gate || T.some(d => d.key === haus.key && d.art !== 'tor')) return null;
     // (nobody knows the door: the middle of the wall that looks at the gate)
     const P = haus.foot,
       s = Math.sign(ENTRASTER.gerichtet(P)) || 1;

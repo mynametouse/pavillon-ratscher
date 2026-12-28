@@ -20,7 +20,7 @@ Innerhalb eines Staudenbeets: wenige hohe Gerüststauden, dazu Begleiter in Grup
 ## Obst
 
 - Ein einzelner Baum muss sich selbst befruchten: Zwetsche, Sauerkirsche, Quitte, Mirabelle.
-- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen (`ENTPFLANZ.sorten`).
+- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen (`ENTPFLANZ.sorten`), höchstens 28 m auseinander, sonst finden die Bienen nicht hinüber. Wer keinen Partner findet, wird eine Zwetsche, Sauerkirsche, Quitte oder Mirabelle, die allein trägt.
 - Rund 6 m von Stamm zu Stamm, mindestens sieben Stunden Sonne im Mai.
 - Obst braucht mindestens den halben Tag Sonne. In einer Reihe, deren Sorten noch offen sind, gilt für jeden Platz der größte Abstand aller Sorten.
 - Beeren halten zur Grenze jede ihren eigenen Abstand, eine Reihe davon ist vor dem Gesetz keine Hecke.

@@ -14,6 +14,7 @@ import { ENTWURF } from '../../entwurf/entwurf.js';
 import { GBBAU } from '../../gbau/gb_bau.js';
 import { GBIDEEN } from '../../gbau/gb_ideen.js';
 import { GBKAT } from '../../gbau/gb_katalog.js';
+import { GBLASTHILF } from '../../gbau/gb_last_hilf.js';
 import { GBLISTE } from '../../gbau/gb_liste.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
@@ -72,11 +73,25 @@ export const ENTWMOTOR = (() => {
     E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it)));
     return E;
   }
+  // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
+  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/,
+    FEST = new Map(); // kind and measures → what it lacks as it is
+  function fest(it) {
+    if (!HUETTE.test(it.typ)) return it;
+    const o = GBKAT.opts(it.typ, it.o) || it.o,
+      k = JSON.stringify([it.typ, it.o]);
+    if (!FEST.has(k)) {
+      const P = GBLASTHILF.plan(it.typ, o);
+      FEST.set(k, (P && P.patch && P.patch.stark) || null);
+    }
+    const stark = FEST.get(k);
+    return stark ? { ...it, o: { ...it.o, stark: { ...(it.o.stark || {}), ...stark } } } : it;
+  }
   // the ready-made corners with all that belongs to them; level ground where the plot falls (it comes before what stands on it)
   function idee(D, site) {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
       eben = erde(ENTWHANG.ebenen(I.items, site, GBIDEEN.bau), site);
-    return { ...I, eben, items: [...eben, ...I.items] };
+    return { ...I, eben, items: [...eben, ...I.items.map(fest)] };
   }
   function karte(D, site) {
     const I = idee(D, site),

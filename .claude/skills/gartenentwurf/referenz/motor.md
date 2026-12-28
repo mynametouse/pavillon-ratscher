@@ -78,7 +78,7 @@ Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die
 Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand oder ein Weg von heute verlangt, wird danach an der Linie selbst gemessen:
 
 - Hecken, Bäume und Sträucher: `GBFORM.abstand` zur Grenze und zum Haus (`vomRand`, `vomHaus` in `entwurf_pflanzung.js`).
-- Rasen, Wiese, Beete und Plätze: `passend` in `entwurf_dinge.js` schneidet Häuser, Belag und Wege von heute heraus und lässt nichts über die Grenze. Ein Ding hat höchstens 80 Punkte, mehr wird vereinfacht oder geteilt.
+- Rasen, Wiese, Beete und Plätze: `passend` in `entwurf_dinge.js` schneidet Häuser, Belag und Wege von heute heraus und lässt nichts über die Grenze. Ein Ding hat höchstens 80 Punkte und reicht höchstens 80 m von seiner Mitte: mehr Punkte werden vereinfacht, was größer ist, liegt in Stücken (`stuecke`).
 - Wege: `schaden` in `entwurf_plan.js` zählt, wo eine Linie durch Wand, Wasser oder Stamm liefe. Dann bleibt sie näher am gefundenen Verlauf.
 
 ## Etwas ergänzen

@@ -143,6 +143,7 @@ satz('gg/gg_last.js',
      ('Eine Vorbemessung mit den Lasten für Ratscher, kein Standsicherheitsnachweis. Bevor ihr baut, schaut ein Zimmermann oder Statiker darüber.', 'Eine Vorbemessung mit angenommenen Lasten, kein Standsicherheitsnachweis. An deinem Ort können Schnee und Wind stärker sein. Bevor du baust, schaut ein Zimmermann oder Statiker darüber.'),
      ('<p>Schneelastzone ${O.zone}, gerechnet für ${O.A} m Höhe (der Garten liegt auf ${O.hoehe} m): ', '<p>Angenommen ist Schneelastzone ${O.zone}, gerechnet für ${O.A} m über dem Meer: '),
      ('. Windzone ${O.wind}, Böe ', '. Angenommen ist Windzone ${O.wind}, Böe '))
+satz('gbau/gb_last_hilf.js', ('wie sie für ${GBLAST.ORT.name} anzusetzen sind.', 'wie sie hier angenommen sind.'))
 
 # ---------------- soil, frost and brook: what is taken for granted, not what is known ----------------
 satz('gplan/gplan_rules.js',

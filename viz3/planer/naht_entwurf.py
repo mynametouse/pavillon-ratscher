@@ -6,6 +6,16 @@ DAZU = {_P[i]: _P[i - 1] for i in range(1, len(_P))}
 DAZU['grund/entwuerfe/entw_motor.js'] = 'gg/gg_ideen.js'
 DAZU['grund/entwurf_ein.js'] = 'grund/entwuerfe/entw_motor.js'
 TEXT = {
+    # a form reaches 80 m from its middle: on a big plot the first look at it must not be taken from the middle of the plot (a thing 90 m away was not laid at all)
+    'gbau/gb_form.js': [
+        ("    const az = o.az ?? 90,\n      roh = eigen({ x: 0, y: 0, az }, L),\n      f0 = ",
+         "    const az = o.az ?? 90,\n      an = { x: 0, y: 0, az };\n    let roh = eigen(an, L);\n"
+         "    if (roh.some(q => Math.abs(q[0]) > 80 || Math.abs(q[1]) > 80)) {\n"
+         "      const K = kasten(L);\n      Object.assign(an, { x: (K[0] + K[1]) / 2, y: (K[2] + K[3]) / 2 });\n      roh = eigen(an, L);\n    }\n"
+         "    const f0 = "),
+        ("      m = welt({ x: 0, y: 0, az }, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],\n",
+         "      m = welt(an, [[(K0[0] + K0[1]) / 2, (K0[2] + K0[3]) / 2]])[0],\n"),
+    ],
     'gbau/gb_ideen.js': [
         ("    bau,\n    zufall,\n", "    bau,\n    summe, // (what a thing costs)\n    zufall,\n"),
     ],

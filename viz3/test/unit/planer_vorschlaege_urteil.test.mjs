@@ -2,10 +2,22 @@
 // Run: node --test viz3/test/unit/planer_vorschlaege_urteil.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DB, ENTWLAGE, GBFORM, GBIDEEN, grundstueck, hol, ideenOrt, urteil } from './planer_entwuerfe_hilfe.mjs';
+import {
+  DB,
+  ENTWLAGE,
+  GBFORM,
+  GBIDEEN,
+  GBREGELN,
+  grundstueck,
+  hol,
+  ideenOrt,
+  urteil,
+} from './planer_entwuerfe_hilfe.mjs';
 const { ENTWURF } = await hol('entwurf/entwurf.js'),
   { ENTDINGE } = await hol('entwurf/entwurf_dinge.js'),
-  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js');
+  { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+  { GBLAST } = await hol('gbau/gb_last.js'),
+  { GBLASTHILF } = await hol('gbau/gb_last_hilf.js');
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p));
 function garten(site, nur) {
   const g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { ...ENTWMOTOR.haken(site, DB), nur });
@@ -79,9 +91,11 @@ for (const [n, id, was] of [
   [3, 'klar', 'no way through a corner of the house'],
   [3, 'kreise', 'crowns with room for each'],
   [5, 'fluss', 'the fire with room to the border and to trees'],
+  [5, 'achse', 'a seat in the evening sun, though the axis ends in the shade'],
   [6, 'klar', 'a terrace at the garden door'],
   [7, 'ernte', 'room round the greenhouse'],
   [7, 'wild', 'no crown over a way'],
+  [40, 'ernte', 'no terrace over the border, not by a millimetre'],
 ])
   test(`${n}/${id}: nobody objects (${was})`, () => {
     const site = ort(grundstueck(n)),
@@ -155,4 +169,145 @@ test('a big lawn with a ragged edge keeps its size, cut by the ways of today or 
     band = GBFORM.inhalt(GBFORM.band(GBFORM.kurve(ring.map(p => [...p, 1]), false, 0.3), 2).P); // prettier-ignore
   assert.ok(mit.length >= 2 && mit.every(it => it.o.f.p.length <= 80), `${mit.map(it => it.o.f.p.length)}`);
   assert.ok(Math.abs(m2(mit) - (soll - band)) < soll * 0.05, `${m2(mit)} statt ${soll - band}`);
+});
+
+test('a garden reaches to the far end of a very big plot', () => {
+  const bd = [[-120, -110], [120, -110], [120, 110], [-120, 110]], // prettier-ignore
+    kasten = (x, y, w, d) => [[x, y, 1], [x + w, y, 1], [x + w, y + d, 1], [x, y + d, 1]], // prettier-ignore
+    teile = flaechen => ENTDINGE.idee(klein(bd, flaechen)).items,
+    m2 = L => L.reduce((s, it) => s + GBFORM.inhalt(GBFORM.welt(it, GBFORM.umriss(it.o.f))), 0),
+    lang = L => L.reduce((s, it) => s + GBFORM.laenge(it.o.f.p), 0);
+  // a bed and a way a hundred metres from the middle
+  assert.ok(Math.abs(m2(teile([{ id: 'beet', art: 'beet', P: kasten(95, 88, 12, 9), m2: 108 }])) - 108) < 1);
+  assert.ok(Math.abs(lang(teile([{ id: 'weg', art: 'weg', linie: [[-100, 90, 1], [-70, 100, 1]], b: 1, m2: 31 }])) - 31.6) < 0.2); // prettier-ignore
+  // a meadow and a way longer than one thing can be
+  const wiese = teile([{ id: 'wiese', art: 'wiese', P: kasten(-110, -100, 215, 190), m2: 215 * 190 }]);
+  assert.ok(Math.abs(m2(wiese) - 215 * 190) < 40, `${m2(wiese)} statt ${215 * 190}`);
+  const weg = teile([{ id: 'weg', art: 'weg', linie: [[-110, 0, 1], [-40, 10], [30, -10], [110, 0, 1]], b: 1.2, m2: 260 }]); // prettier-ignore
+  assert.ok(Math.abs(lang(weg) - 222.6) < 3, `${lang(weg)}`);
+  for (const it of [...wiese, ...weg]) assert.ok(it.o.f.p.every(p => Math.abs(p[0]) <= 80 && Math.abs(p[1]) <= 80));
+});
+
+test('a new way begins where the way of today ends, however wide that one is', () => {
+  // a drive six metres wide that comes in at the gate and stops there
+  const p = grundstueck('hof'),
+    s0 = ort(p),
+    g = s0.gate,
+    m = GBFORM.mitte(p.grenze),
+    l = Math.hypot(m[0] - g[0], m[1] - g[1]),
+    an = t => [g[0] + ((m[0] - g[0]) / l) * t, g[1] + ((m[1] - g[1]) / l) * t],
+    site = ort({ ...p, bestand: [...p.bestand.filter(d => d.typ !== 'weg'), { id: 'zufahrt', typ: 'weg', linie: [an(-14), an(0.6)], breite: 6, belag: 'asphalt' }] }), // prettier-ignore
+    I = garten(site, 'kreise'),
+    ende = an(0.6),
+    n = I.items
+      .filter(it => it.typ === 'weg-frei')
+      .flatMap(it => [it.o.f.p[0], it.o.f.p[it.o.f.p.length - 1]].map(q => GBFORM.welt(it, [q])[0]));
+  assert.ok(n.length > 1);
+  const d = Math.min(...n.map(q => Math.hypot(q[0] - ende[0], q[1] - ende[1])));
+  assert.ok(d < 1.2, `the nearest new way begins ${d.toFixed(1)} m from its end`);
+});
+
+test('the low hedge of the front garden stands right behind its strip to cut it from, not where a high one would', () => {
+  let n = 0;
+  for (const nr of ['hof', 'steil', 4, 5, 7]) {
+    const site = ort(grundstueck(nr)),
+      g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { nur: 'fluss' });
+    let s;
+    while (!(s = g.next()).done);
+    for (const h of s.value[0] ? s.value[0].hecken.filter(q => q.vorn) : []) {
+      n++;
+      assert.ok(h.h <= 0.9 && h.b <= 0.8);
+      for (const p of h.L) {
+        const d = GBFORM.abstand(site.boundary, p[0], p[1]);
+        assert.ok(d > 0.85 && d < 1.02, `${nr}: ${d.toFixed(2)} m`);
+      }
+    }
+  }
+  assert.ok(n > 2, `${n} low hedges`);
+});
+
+test('every hut takes the snow and the storm of the place from the start', () => {
+  const da = new Set();
+  for (const [nr, id, will] of [
+    ['hof', 'ernte', 'gewaechs'],
+    [3, 'fluss', 'pavillon'],
+    [5, 'klar', 'sauna'],
+    ['hof', 'wild', 'werkstatt'],
+  ]) {
+    // prettier-ignore
+    const site = ort(grundstueck(nr)),
+      g = ENTWURF.alle(ENTWURF.lies(site, {}), { haus: will }, { ...ENTWMOTOR.haken(site, DB), nur: id });
+    let s;
+    while (!(s = g.next()).done);
+    for (const it of ENTWMOTOR.idee(s.value[0], site).items) {
+      const B = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/.test(it.typ) && GBIDEEN.bau(it.typ, it.o);
+      if (!B) continue;
+      da.add(it.typ);
+      assert.equal(GBLASTHILF.satz(GBLAST.von(B), it.typ), null, `${nr}/${id}: ${it.typ}`);
+    }
+  }
+  for (const typ of ['gewaechshaus', 'laube', 'pulthaus', 'sauna']) assert.ok(da.has(typ), typ);
+});
+
+test('a hut somebody asks for comes smaller rather than not at all', () => {
+  for (const [nr, id] of [
+    [3, 'fluss'],
+    [6, 'klar'],
+    ['teich', 'wild'],
+  ])
+    // prettier-ignore
+    for (const [will, typ] of [['pavillon', 'gartenlaube'], ['sauna', 'saunahaus'], ['werkstatt', 'gartenhaus-pult']]) { // prettier-ignore
+      const g = ENTWURF.alle(ENTWURF.lies(ort(grundstueck(nr)), {}), { haus: will }, { nur: id });
+      let s;
+      while (!(s = g.next()).done);
+      const b = s.value[0].bauten.find(q => q.typ === typ);
+      assert.ok(b && b.w >= 2.4 && b.d >= 2, `${nr}/${id}: ${will}`);
+    }
+});
+
+// one more look at a design after a hook has taken trees away: what is left has to bear by itself
+test('an apple whose partner had to go gives way to a fruit that bears alone', () => {
+  const site = ort(grundstueck('hof')),
+    lauf = nachsehen => {
+      const g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { nur: 'ernte', nachsehen });
+      let s;
+      while (!(s = g.next()).done);
+      return s.value[0].baeume.filter(b => b.wozu === 'obst').map(b => b.id);
+    },
+    vorher = lauf(() => []);
+  assert.ok(vorher.includes('apfel-rewena') && vorher.includes('apfel-remo'), vorher.join());
+  const da = lauf(P => P.flatMap((p, i) => (p.id === 'apfel-remo' || p.id === 'apfel-topaz' ? [{ k: 'platz', i: [i] }] : []))); // prettier-ignore
+  assert.ok(da.length > 0 && !da.some(id => id.startsWith('apfel-')), da.join());
+});
+
+test('a house whose door is known gets no second one made up', () => {
+  const p = grundstueck('reihe'),
+    h = p.bestand.find(d => d.typ === 'haus'),
+    site = ort({ ...p, bestand: [{ ...h, tueren: h.tueren.filter(t => t.art === 'terrasse') }, ...p.bestand.filter(d => d.typ !== 'haus')] }); // prettier-ignore
+  assert.equal(site.doors.length, 1);
+  assert.equal(ENTWURF.lies(site, {}).eingang, null);
+  // nobody knows a door: the wall that looks at the gate
+  assert.ok(ENTWURF.lies({ ...site, doors: [] }, {}).eingang);
+});
+
+test('a table never stands on a way of today', () => {
+  const p = grundstueck('reihe'),
+    s0 = ort(p),
+    t = s0.doors[0],
+    n = [(t.ax - t.x) / 1.3, (t.ay - t.y) / 1.3],
+    an = (l, q) => [t.x + n[0] * l - n[1] * q, t.y + n[1] * l + n[0] * q],
+    // a way along the house, two metres from its wall
+    site = ort({ ...p, bestand: [...p.bestand, { id: 'quer', typ: 'weg', linie: [an(2.2, -20), an(2.2, 20)], breite: 1.6, belag: 'kies' }] }), // prettier-ignore
+    w = site.wege.find(q => q.b === 1.6);
+  let n0 = 0;
+  for (const id of ['klar', 'wild', 'kreise']) {
+    const I = garten(site, id);
+    for (const it of I ? I.items : []) {
+      if (it.st !== 'terrasse' || it.typ !== 'ding') continue;
+      n0++;
+      const d = GBREGELN.corners(it, [-it.o.w / 2, it.o.w / 2, -it.o.d / 2, it.o.d / 2]).map(q => GBFORM.abstand(GBFORM.band(w.L, w.b).P, q[0], q[1])); // prettier-ignore
+      assert.ok(Math.max(...d) < 0.02, `${id}: ${it.o.moebel[0].d} ${d.map(v => v.toFixed(2))}`);
+    }
+  }
+  assert.ok(n0 > 0, 'somebody can sit there');
 });

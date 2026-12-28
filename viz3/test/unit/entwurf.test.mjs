@@ -189,7 +189,8 @@ test('ready-made corners: known, with reasons, in and out again, nothing else mo
   for (const e of ENTECKEN.LISTE) assert.ok(da.has(e.id), `Ecke ${e.id} gibt es nicht`);
   const D = zeichne(ENTMUSTER.ort('siedlung'), 'fluss', {}, { versuche: 2 }),
     P = ENTWURF.ecken(D, 12);
-  assert.ok(P.length >= 6 && P.every(p => p.satz.endsWith('.') && p.wert > 0.4), P.map(p => p.E.id).join(' '));
+  // (the quietest spot of this plot is the fire's by now: what looks for calm and evening sun finds no second one as good)
+  assert.ok(P.length >= 4 && P.every(p => p.satz.endsWith('.') && p.wert > 0.4), P.map(p => p.E.id).join(' '));
   const E = ENTWURF.mitEcke(D, P[0].E.id, P[0].ort),
     e = E.raum['ecke-' + P[0].E.id];
   assert.ok(e && weit(e.ort, P[0].ort) < 2.5);

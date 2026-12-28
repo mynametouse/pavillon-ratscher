@@ -16,6 +16,10 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 | Vorgarten | – | Weg zur Haustür, Räder und Tonnen am Tor, der Rest eine zusammenhängende Pflanzung oder Blumenrasen | – |
 | Seitenstreifen | ab 1 m | fester Durchgang, Holz, Regentonne, Schattenpflanzen; ab 5,5 m Breite ein Teil des Gartens | – |
 
+**Die Abendsonne gehört zu jedem Garten.** Hat weder die Terrasse noch der zweite Sitzplatz am Abend Sonne, kommt eine Bank dorthin, wo es am längsten hell ist: an den Rand von Rasen oder Wiese, die Bepflanzung im Rücken, nah an einem Weg.
+
+**Eine Terrasse kann kleiner sein, als sie gezeichnet ist:** Grenze, ein zweites Haus oder ein Weg von heute schneiden etwas ab. Möbel stehen nur auf dem, was übrig ist. Reicht es nicht für einen Tisch mit Stühlen ringsum, kommt ein kleiner für zwei an die Wand.
+
 ## Wie viele Räume
 
 Bis 130 m²: Terrasse, Mitte, ein Sitzplatz, Schuppen. Bis 400 m²: dazu Gemüse und ein Wunsch. Darüber: so viele, wie Wünsche da sind, aber jeder ganz. Lieber einen Raum weniger als zwei halbe.
