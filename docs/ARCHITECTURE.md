@@ -285,6 +285,7 @@ Reihenfolge und Kurzbeschreibung: `viz3/src/modules.txt`. Ordner:
 - `amt/` – Ortsvorsteher: Daten, Logik, Dinge im Dorf, Spiel und Oberfläche
 - `world/` – Draufsicht/Planen, Umgebung Ratscher, Straßen und Wege (`roads`), Wald an der Klinge (`forest`), Fällen (`fell`, V16c2), das Dorf nach Fotos (`village`, `village_props`, `village_near`),
   Kollision mit der Umgebung (`worldcol`), Bäume, die Fahrzeugen nachgeben (`treehit`)
+- `entwurf/` – ganze Gärten für jedes Grundstück (`ENTWURF`, 28.12.2026, `docs/features/entwurf.md`): reine Rechnung für den allgemeinen Planer, **nicht** in `modules.txt`, diese Seite lädt sie nicht
 - `time/` – Uhr, Sterndaten, Tag und Nacht
 - `bewuchs/` – Bewuchs in 3D (feat/bewuchs, `docs/features/bewuchs.md`): Halme in drei Ringen um die Kamera (`bw_halm`, `BWHALM`), Wildblumen auf
   denselben Kacheln (`bw_blume`, `BWBLUME`), das Jahr je Flächenart (`bw_phaeno`, `BWPHAENO`, rein), was wo wächst (`bw_karte`, `BWKARTE`),

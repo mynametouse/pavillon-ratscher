@@ -57,7 +57,7 @@ Ein Entwurf `D` hat: `flaechen [{ id, art, name, P, m2, grund }]`, `beete`, `weg
 
 ## Sprache
 
-Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die Sonne.', { h: 9 })`: der deutsche Satz ist der Schlüssel, Zahlen stehen als Stellen darin. `ENTWORTE.sprache(T)` setzt den Übersetzer der Seite ein (`grund/grund_text.js`), am besten bevor gezeichnet wird, denn ein Entwurf trägt seine Sätze schon bei sich. Namen von Flächen, Ideen, Fragen und Antworten bleiben im Entwurf deutsch, übersetzt werden sie dort, wo sie stehen. Nie einen Satz aus Stücken zusammensetzen: lieber zwei ganze Sätze zur Wahl. Der Test „every sentence is whole“ prüft das.
+Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die Sonne.', { h: 9 })`: der deutsche Satz ist der Schlüssel, Zahlen stehen als Stellen darin. `ENTWORTE.sprache(T)` setzt den Übersetzer der Seite ein (`grund/grund_text.js`), am besten bevor gezeichnet wird, denn ein Entwurf trägt seine Sätze schon bei sich. Namen von Flächen, Ideen, Fragen und Antworten bleiben im Entwurf deutsch, übersetzt werden sie dort, wo sie stehen. Nie einen Satz aus Stücken zusammensetzen: lieber zwei ganze Sätze zur Wahl. Die Übersetzung steht in `viz3/extra/entwurf/englisch.json`; ein neuer Satz braucht dort seine Zeile, sonst ist der Test „every sentence is whole“ rot.
 
 ## Etwas ergänzen
 
@@ -74,4 +74,3 @@ Jeder Satz geht ganz durch `ENTWORTE.T('Hier scheint im Mai rund {h} Stunden die
 - Ganze Flächen im Plan ziehen und danach alles darum herum neu schließen (`ENTPLAN` kann Räume schon mit festem Ort setzen, siehe `ecke`).
 - Zwei Entwürfe mischen: der Küchengarten aus dem einen, die Mitte aus dem anderen.
 - Pflanzplan mit Arten und Stückzahlen je Beet, Bauabschnitte mit Mengen und Kosten.
-- Englisch: Die Schlüssel sind da (rund 150 Sätze), die Übersetzung selbst noch nicht.

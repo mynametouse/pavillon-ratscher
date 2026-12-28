@@ -277,9 +277,9 @@ test('as things of the 3D garden: known types, no numbers missing, and the advis
     }
 });
 
-test('every sentence is whole and goes through one translator, numbers apart', () => {
-  const S = new Set();
-  let falsch = [];
+test('every sentence is whole, goes through one translator with its numbers apart, and has its English', () => {
+  const S = new Set(),
+    falsch = [];
   ENTWORTE.sprache((satz, werte) => {
     S.add(satz);
     // (a finished number inside a fixed text would be a new sentence for every plot)
@@ -289,11 +289,13 @@ test('every sentence is whole and goes through one translator, numbers apart', (
     );
   });
   try {
-    for (const o of ['siedlung', 'hang', 'reihenhaus', 'schrebergarten', 'sued', 'altbestand'])
-      for (const k of ['klar', 'fluss', 'kreise', 'achse', 'ernte', 'diagonal']) {
+    const zeichen = { kueche: [[2, -2]], eingang: [[0, 8]], blick: [[3, -28]], einblick: [[9, -20]], nass: [[-6, -20]], laut: [[9, 4]], frei: [[0, -22]] }; // prettier-ignore
+    for (const o of ['siedlung', 'hang', 'reihenhaus', 'schrebergarten', 'sued', 'altbestand', 'bauernhof', 'hinten'])
+      for (const k of ['klar', 'fluss', 'kreise', 'achse', 'ernte', 'diagonal', 'wild']) {
         const D = zeichne(ENTMUSTER.ort(o), k, { wer: ['kinder', 'hund'], wofuer: ['feuer', 'obst'], bestand: 'wege' }, {}, { einblick: [[9, -20]], frei: [[0, -22]] }); // prettier-ignore
         if (!D) continue;
         ENTWURF.ecken(D, 6);
+        ENTBILD.plan(D, { zeichen });
         for (const w of [...D.text.warum.map(x => x.satz), ...D.guete.teile.map(x => x.satz), ...D.guete.maengel, ...D.L.befund.flatMap(b => [b.satz, b.folge]), D.text.idee]) assert.ok(/[.!?]$/.test(w) && !/undefined|NaN|\{/.test(w), `${o}/${k}: ${w}`); // prettier-ignore
       }
   } finally {
@@ -302,4 +304,15 @@ test('every sentence is whole and goes through one translator, numbers apart', (
   assert.deepEqual([...new Set(falsch)], []);
   assert.ok(S.size > 90, String(S.size));
   assert.equal(ENTWORTE.T('{a} m und {b} m²', { a: 1.25, b: 1200 }), '1,3 m und 1.200 m²');
+  // what stands in tables, and what the window says by itself
+  for (const f of ENTFRAGEN.FRAGEN) [f.frage, f.warum, ...f.opt.map(q => q.name)].forEach(x => S.add(x));
+  for (const z of ENTFRAGEN.ZEIGEN) [z.name, z.satz].forEach(x => S.add(x));
+  for (const e of ENTECKEN.LISTE) [e.name, e.kurz].forEach(x => S.add(x));
+  const ordner = new URL('../../src/entwurf/', import.meta.url);
+  for (const f of fs.readdirSync(ordner))
+    for (const m of fs.readFileSync(new URL(f, ordner), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/\bT\(\s*'([^'\\]+)'/g)) S.add(m[1]); // prettier-ignore
+  const EN = JSON.parse(fs.readFileSync(new URL('../../extra/entwurf/englisch.json', import.meta.url), 'utf8')),
+    luecken = x => [...x.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join(); // prettier-ignore
+  assert.deepEqual([...S].filter(x => !EN[x]), [], 'without English'); // prettier-ignore
+  assert.deepEqual(Object.keys(EN).filter(x => luecken(x) !== luecken(EN[x])), [], 'other places than the German'); // prettier-ignore
 });
