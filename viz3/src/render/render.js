@@ -20,6 +20,7 @@ import { pmrem, sun, sunDir } from '../garden/env.js';
 import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
 import { LADESHADER } from '../boot/laden_shader.js'; // laden
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
+import { OHNE3D } from '../boot/ohne_3d.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
 import { PROGRAMME } from './programme.js'; // v25-fluss
@@ -38,6 +39,7 @@ try {
   const t = SAVE.raw('pav-tier');
   if (TIERS[t]) TIER_USER = t;
 } catch (e) {}
+if (OHNE3D.einfach) TIER_USER = 'schnell'; // (for this visit, nothing of it is kept)
 // laden: what the test of the graphics card found on this machine last time – it holds from the first line on, the test is left out
 const GEMERKT = TIER_USER || OFFLINE ? null : LADESTUFE.lies(R);
 export const RENDER = {

@@ -55,15 +55,11 @@ const vorhang = setInterval(() => {
   clearInterval(vorhang);
 }, 200);
 window.addEventListener('error', e => {
-  if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
-  const m = String(e.message || '').replace(/^Uncaught\s*/, '');
-  halte(/webgl/i.test(m) ? KEIN_3D : { message: m });
+  // (no 3D picture, or it was lost while loading: boot/ohne_3d.js says so in the page, with this way back)
+  if (window.PAV_LOADED || window.PAV_OHNE3D || /ResizeObserver|^Script error/i.test(e.message || '')) return;
+  halte({ message: String(e.message || '').replace(/^Uncaught\s*/, '') });
 });
-const KEIN_3D = {
-  titel: T('Hier fehlt die 3D-Grafik'),
-  satz: T('Dein Browser zeichnet gerade kein 3D (WebGL). Oft reicht es, ihn ganz zu schließen und neu zu öffnen. Sonst schalte in seinen Einstellungen die Hardwarebeschleunigung ein.'), // prettier-ignore
-  nochmal: true,
-};
+window.PAV_ZURUECK = { href: './', text: T('Meine Gärten') };
 // a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
 async function vomRegal(id) {
   const p = await ABLAGE.lies(id);
@@ -94,7 +90,9 @@ async function vomRegal(id) {
     if (!e || e.stand === stand) return;
     const alt = stand;
     stand = e.stand;
-    if ((await ABLAGE.schreib({ ...p, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened)
+    const p1 = (await ABLAGE.lies(id).catch(() => null)) || p;
+    if ((await ABLAGE.schreib({ ...p1, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
@@ -113,9 +111,15 @@ async function beispiel(b) {
 // the welcome of the first garden is enough: the others do not greet again (gg/gg_neu.js keeps that per garden, this name for all of them)
 function einmalWillkommen() {
   const alle = 'gp-willkommen',
-    k = window.PAV_RAUM + '-gg-neu-v1';
-  if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
-  addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
+    k = window.PAV_RAUM + '-gg-neu-v1',
+    trag = (von, nach, neu) => {
+      try {
+        const w = localStorage.getItem(von);
+        if (w && (neu || !localStorage.getItem(nach))) localStorage.setItem(nach, w);
+      } catch (e) {} // (a store that is full or closed: the garden opens all the same and greets once more)
+    };
+  trag(alle, k);
+  addEventListener('pagehide', () => trag(k, alle, true));
 }
 // what one looks at until the garden stands there: its plan (the sentence and the bar lie below it)
 function riss(p) {

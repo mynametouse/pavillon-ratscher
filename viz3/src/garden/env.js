@@ -621,7 +621,7 @@ export function mkGroundMat(cut) {
       RD +
       '\n' +
       decl +
-      // (geoAlbN has one return, at its end: over the fourth call of one that left early Microsoft's compiler, which Chrome and Edge use on Windows, ran out of its stack: docs/planer/grafik.md)
+      // (geoAlbN has one return, at its end: over the third call of one that left early, inside a branch, Microsoft's compiler, which Chrome and Edge use on Windows, ran out of its stack: docs/planer/grafik.md)
       'uniform sampler2D uMask, uGravN, uGeoTex; uniform float uGK, uHasL, uCut, uL2K, uHasL2, uNoPath, uGeoOn, uGeoGain, uGeoMap, uGeoFlat, uGeoFlatK, uGeoCurve; vec3 gGeoEm = vec3( 0.0 ); float gBoH = 0.0;\nvec3 geoAlbN( vec3 c, float g ) { vec3 q = mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGeoCurve ); q *= mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( q.g - q.r ) * 16.0 + 0.1, 0.0, 1.0 ) * step( uGeoFlat, 0.5 ) ); return mix( q, c * g, step( 0.5, uGeoMap ) ); } uniform vec2 uGeoAB; uniform vec3 uGeoBox; uniform vec4 uGeoZone, uGeoPath;\nfloat lnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat lnNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(lnHash(i), lnHash(i + vec2(1.0, 0.0)), u.x), mix(lnHash(i + vec2(0.0, 1.0)), lnHash(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
       BODENGLSL.TEXT +
       `#define boFoto( u ) texture( tDet, vec3( u, ${LY('lawn')} ) ).rgb\n` + // v25-blick: the lawn's photo, for boKorn

@@ -120,7 +120,7 @@ with lib.browser() as b:
       const lahm = () => { const t = performance.now(); while (performance.now() - t < 900); }; addEventListener('pointerdown', lahm, { once: true, capture: true });
       c.dispatchEvent(new PointerEvent('pointermove', { ...o, button: -1 })); const ab = new PointerEvent('pointerdown', { ...o, buttons: 1 }), auf = new PointerEvent('pointerup', o); c.dispatchEvent(ab); c.dispatchEvent(auf);
       await warte(500); GG.arm(null); return [GBAU.state.items.length - v, GAME.P.mode]; }""")
-    ck('a click is a click, however long the machine takes to answer it', Z[0] == 1, json.dumps(Z))
+    ck('a click is a click, however long the machine takes to answer it', Z[0] == 1, json.dumps(Z)); E("window.FREEZE = true")  # (a whole garden seen from above, drawn without a graphics card: a click by hand waited half a minute for its picture)
 
     # --- the drafts' window lies on the library's cards: it goes with the next click there, and the name just typed is kept; what things cost is one price
     pg.click('#ggtop [data-gg=entwplus]'); pg.click('#ggpop [data-entwname]'); pg.keyboard.type('Am Hang'); offen = E("GG.fenster"); r = pg.locator('#ggbib input').first.bounding_box(); pg.mouse.click(r['x'] + 8, r['y'] + r['height'] / 2); pg.wait_for_timeout(400)

@@ -4,7 +4,7 @@ counts is what is left of it. On 28.12.2026 the ground of the planner – the pr
 browser then gave no 3D at all. Since then planer_grafik keeps an eye on it.
     aktiv(text)      the lines that take part (the #if branches worked out)        groesse(text)   main() and every function it calls, in characters
     frueh(text)      functions that leave early (more than one return) → how often the program calls them: Microsoft's compiler, which Chrome and Edge use on Windows, ran out of its stack over
-                     the fourth call of one in the ground (28.12.2026)
+                     the third call of one in the ground, inside a branch (28.12.2026)
     LAUSCHER         for a page, before it loads: window.GLSL = [{ v, f }], the two texts of every program it makes – and the page takes this machine for one with a graphics card,
                      so they are the programs somebody's computer gets"""
 import re
