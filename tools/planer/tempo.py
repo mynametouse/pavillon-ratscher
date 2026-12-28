@@ -50,7 +50,7 @@ def server(dist):
 
 def paket(name, port):
     """the packet of a public place, fetched once by the planner's own reader of the open services (planer/probe/daten.html); dorf: the invented village"""
-    if name == 'dorf': return json.dumps(tempo_dorf.dorf(), ensure_ascii=False)
+    if name in ('dorf', 'gross'): return json.dumps(getattr(tempo_dorf, name)(), ensure_ascii=False)
     p = os.path.join(VORRAT, name + '.json')
     if os.path.exists(p): return lies(p)
     from playwright.sync_api import sync_playwright

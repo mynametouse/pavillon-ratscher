@@ -1,5 +1,6 @@
 // ===================== planer: contour lines, a cut through the ground, and what is said about an earthwork (FORMENLINIEN, pure) =====================
 //   FORMENLINIEN.stufe(relief) → metres between two contour lines        .hoehenlinien(h, [x0, x1, y0, y1], { schritt, stufe }) → [{ z, haupt, zu, P: [[x, y] …] }]
+//        .ohneDach(lines, [outline …]) → the same, interrupted where a building stands
 //   FORMENLINIEN.schnitt(K, i) → { a, b, lang, q: [{ s, vor, nach }] }    down the hill through the middle of work i of a chain (formen_rein.js), a: its lower end
 //        of a way with steps: along it from its lower end, nach: what one treads on; stufen: [{ s0, s1, oben, unten }] its stones, upwards; linie: [[x, y] …] where the cut runs
 //   FORMENLINIEN.bild(S, { b }) → svg          the land before and after, true to scale (a long way: its heights twice or three times, and said so), taken away and put on in two colours
@@ -99,6 +100,46 @@ export const FORMENLINIEN = (() => {
             zu = L.length > 2 && L[0] === L[L.length - 1];
           aus.push({ z, haupt: abs(z / gross - round(z / gross)) < 1e-6, zu, P: schlank(L.map(ort)) });
         }
+    }
+    return aus;
+  }
+
+  // … and not across a roof: of the lines Q what lies more than `rand` beside the buildings F = [outline …] (von: the line a piece is of)
+  function ohneDach(Q, F, rand = 0.5) {
+    const unter = p => F.some(f => GBFORM.abstand(f, ...p) > -rand), // (inside it is positive)
+      aus = [];
+    for (const q of Q) {
+      let Z = [], // the piece that is being drawn
+        ab = unter(q.P[0]); // something was left out
+      const ende = () => {
+        if (Z.length > 1) aus.push({ ...q, zu: false, P: Z, von: q });
+        Z = [];
+        ab = true;
+      };
+      if (!ab) Z.push(q.P[0]);
+      for (let i = 1; i < q.P.length; i++) {
+        const [a, b] = [q.P[i - 1], q.P[i]],
+          n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.25)),
+          bei = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        let da = unter(a);
+        for (let k = 1; k <= n; k++) {
+          const jetzt = unter(bei(k / n));
+          if (jetzt !== da) {
+            let [u, v] = [(k - 1) / n, k / n];
+            for (let j = 0; j < 8; j++) {
+              const m = (u + v) / 2;
+              if (unter(bei(m)) === da) u = m;
+              else v = m;
+            }
+            Z.push(bei(da ? v : u));
+            if (jetzt) ende();
+          }
+          da = jetzt;
+        }
+        if (!da) Z.push(b);
+      }
+      if (ab) ende();
+      else aus.push(q);
     }
     return aus;
   }
@@ -376,5 +417,5 @@ export const FORMENLINIEN = (() => {
       });
     return S;
   }
-  return { stufe, hoehenlinien, schnitt, bild, stufenmass, hinweise, dach, REGEN, QUELLE };
+  return { stufe, hoehenlinien, ohneDach, schnitt, bild, stufenmass, hinweise, dach, REGEN, QUELLE };
 })();

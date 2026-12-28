@@ -630,6 +630,9 @@ export const RATSCHER = (() => {
   }
   // ---------- trees: impostor cards (an atlas of five generated trees) beyond 100 m, real 3D crowns nearer ----------
   const TK = ['oakA', 'ash', 'oakB', 'aspen', 'pine'];
+  // (planer: with SITE.tempo a kind is grown when somebody first asks for it. These five are asked for now, so that their leaves come with the other pictures and
+  // are there when the atlas is drawn; without them no far tree stood, and none of the woods beyond, whose cards take this material: weltwald/weltwald.js)
+  for (const k of TK) void (TREES[k] && TREES[k].leaf);
   function treeAtlas() {
     const Ks = TK.map(k => TREES[k]);
     if (Ks.some(K => !K || !K.leaf.map || !K.leaf.map.image)) return null;

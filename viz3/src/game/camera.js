@@ -59,7 +59,13 @@ export function applyCam() {
     }
     // feat/strategie: over the Klinge (or the valley) the camera stands above the ground there, not above the garden's level – zoomed in
     // it sat in the forest's crowns (the garden is the modelled flat site at 0: unchanged there)
-    const gz = window.RATSCHER && LATE.RATSCHER.ready ? KERN.ground(P.tx, P.ty) || 0 : 0;
+    // (planer: SITE.planAufGrund – over a garden on a slope it keeps its distance from the slope)
+    const gz =
+      window.RATSCHER && LATE.RATSCHER.ready
+        ? KERN.ground(P.tx, P.ty) || 0
+        : window.SITEPLAN && LATE.SITEPLAN.unten
+          ? LATE.SITEPLAN.unten(P.tx, P.ty)
+          : 0;
     cam.position.copy(V(P.tx, P.ty, h + gz));
     cam.lookAt(V(P.tx, P.ty, gz));
     if (window.SITEPLAN) LATE.SITEPLAN.onCam();

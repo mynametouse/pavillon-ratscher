@@ -116,14 +116,11 @@ export const GBFORM = (() => {
       r.push([L[i][0] - nx * hr, L[i][1] - ny * hr]);
     }
     // inside a tight bend the edge would run back over itself: what lies nearer to the centre line than the edge may is left out
-    const nahe = q => {
-      let m = 1e9;
-      for (let i = 0; i < n - 1; i++) m = Math.min(m, fuss(q, L[i], L[i + 1]).d);
-      return m;
-    };
+    const R = randVon(L, true),
+      eng = h * (1 - natur * 0.16) * 0.94;
     const rein = E0 => {
       const E = ohneSchleifen(E0),
-        F = E.filter((q, i) => i === 0 || i === E.length - 1 || nahe(q) > h * (1 - natur * 0.16) * 0.94);
+        F = E.filter((q, i) => i === 0 || i === E.length - 1 || R.nah(q[0], q[1], eng) > eng);
       return F.length >= 2 ? F : [E[0], E[E.length - 1]];
     };
     const li = rein(l),
@@ -234,6 +231,100 @@ export const GBFORM = (() => {
       if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) c = !c;
     }
     return c ? d : -d;
+  }
+  // ---- many places against one outline: how far is its edge, is it inside? (A meadow of a plot of 8000 m² has two hundred corners, and every half metre of the garden asks.) The
+  // pieces lie in bundles of eight with a box round each; a bundle farther away than the nearest piece so far is not looked at. The answer is that of all pieces, to the last digit.
+  //   R = randVon(P, offen)     P: an outline, offen: a line       (it copies the points: P may change afterwards)
+  //   R.nah(x, y, bis)          metres to the edge, the shortest Math.hypot over all pieces; more than `bis`: Infinity
+  //   R.quadrat(x, y, bis)      the square of it, no more than `bis`: for who takes the root himself
+  //   R.drin(x, y, vorn)        inside? as drin(P, x, y); vorn: where an edge crosses is reckoned from its first point (gb_natuerlich.js aussen)
+  const BUND = 8;
+  function randVon(P, offen) {
+    const n = P.length,
+      m = offen ? n - 1 : n,
+      K = Math.ceil(m / BUND),
+      F = z => new Float64Array(z),
+      [ax, ay, ux, uy, l2, W] = [F(m), F(m), F(m), F(m), F(m), F(m)],
+      [x0, x1, y0, y1] = [F(K).fill(Infinity), F(K).fill(-Infinity), F(K).fill(Infinity), F(K).fill(-Infinity)];
+    for (let i = 0; i < m; i++) {
+      const a = P[i],
+        b = P[(i + 1) % n],
+        k = (i / BUND) | 0;
+      ax[i] = a[0];
+      ay[i] = a[1];
+      ux[i] = b[0] - a[0];
+      uy[i] = b[1] - a[1];
+      l2[i] = ux[i] * ux[i] + uy[i] * uy[i];
+      x0[k] = Math.min(x0[k], a[0], b[0]);
+      x1[k] = Math.max(x1[k], a[0], b[0]);
+      y0[k] = Math.min(y0[k], a[1], b[1]);
+      y1[k] = Math.max(y1[k], a[1], b[1]);
+    }
+    const bei = i => (l2[i] ? Math.max(0, Math.min(1, W[i])) : 0),
+      nahe = new Int32Array(m); // the pieces that may be the nearest: two of them meet in a corner
+    let zuletzt = 0, // the bundle that was nearest last time: the next place mostly lies beside it
+      z = 0;
+    // (a hair more than the nearest so far: two ways of rounding must not hide a piece)
+    const haar = e => e * (1 + 1e-9) + 1e-12;
+    function quadrat(x, y, bis = Infinity) {
+      let e = bis,
+        g = haar(e),
+        da = zuletzt;
+      z = 0;
+      for (let q = -1; q < K; q++) {
+        if (q === zuletzt) continue;
+        const k = q < 0 ? zuletzt : q,
+          dx = x < x0[k] ? x0[k] - x : x > x1[k] ? x - x1[k] : 0,
+          dy = y < y0[k] ? y0[k] - y : y > y1[k] ? y - y1[k] : 0;
+        if (dx * dx + dy * dy > g) continue;
+        for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
+          let t = l2[i] ? ((x - ax[i]) * ux[i] + (y - ay[i]) * uy[i]) / l2[i] : 0;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = ax[i] + ux[i] * t - x,
+            ey = ay[i] + uy[i] * t - y,
+            f = ex * ex + ey * ey;
+          if (f > g) continue;
+          W[i] = t;
+          if (haar(f) < e) z = 0;
+          nahe[z++] = i;
+          if (f < e) {
+            e = f;
+            g = haar(e);
+            da = k;
+          }
+        }
+      }
+      zuletzt = da;
+      return e;
+    }
+    return {
+      quadrat,
+      nah(x, y, bis = Infinity) {
+        quadrat(x, y, bis * bis);
+        let d = Infinity;
+        for (let j = 0; j < z; j++) {
+          const i = nahe[j],
+            t = bei(i);
+          d = Math.min(d, Math.hypot(ax[i] + ux[i] * t - x, ay[i] + uy[i] * t - y));
+        }
+        return d > bis ? Infinity : d;
+      },
+      drin(x, y, vorn) {
+        let c = false;
+        for (let k = 0; k < K; k++) {
+          if (y0[k] > y || y1[k] <= y || x1[k] < x - 1e-6) continue;
+          for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
+            const sy = ay[i],
+              j = i + 1 < m ? i + 1 : 0,
+              ey = ay[j];
+            if (sy > y === ey > y) continue;
+            if (x < (vorn ? (ux[i] * (y - sy)) / uy[i] + ax[i] : ((ax[i] - ax[j]) * (y - ey)) / (sy - ey) + ax[j]))
+              c = !c;
+          }
+        }
+        return c;
+      },
+    };
   }
   // … and for many places of one outline: a grid of it, read between its points; near the edge it asks exactly
   function feld(P, q0 = 0.2) {
@@ -548,6 +639,7 @@ export const GBFORM = (() => {
   // ---------------- planting ----------------
   function streu(P, ab, k = 0, rand = 0) {
     const K = kasten(P),
+      R = randVon(P),
       out = [];
     let j = 0;
     for (let y = K[2]; y <= K[3]; y += ab * 0.866, j++)
@@ -555,7 +647,7 @@ export const GBFORM = (() => {
         const m = i * 7.13 + j * 191.7,
           a = x + (rnd(m, k) - 0.5) * ab * 0.4,
           b = y + (rnd(m, k + 3) - 0.5) * ab * 0.4;
-        if (drin(P, a, b) && (rand <= 0 || abstand(P, a, b) >= rand)) out.push([a, b, rnd(m, k + 9)]);
+        if (R.drin(a, b) && (rand <= 0 || R.nah(a, b, rand) >= rand)) out.push([a, b, rnd(m, k + 9)]);
       }
     return out;
   }
@@ -655,6 +747,35 @@ export const GBFORM = (() => {
       auf = v => Math.round(Math.ceil(v * 10 - 1e-6)) / 10;
     return { w: auf(2 * Math.max(-K[0], K[1])), d: auf(2 * Math.max(-K[2], K[3])) };
   }
+  // (planer) heights H along a way, at its metres S, laid calm as a mason does it, with a string: over a dip it runs straight from one shoulder to the other, as far as
+  // lang metres and hoch metres above the ground. A slope stays a slope up to its ends, a rise stays a rise; the bends where the string begins are rounded
+  function ruhig(S, H, lang = 6.5, hoch = 0.5) {
+    const n = S.length,
+      R = H.slice();
+    for (let a = 0; a < n; a++)
+      for (let b = a + 2; b < n && S[b] - S[a] <= lang; b++)
+        for (let j = a + 1; j < b; j++) R[j] = Math.max(R[j], H[a] + ((H[b] - H[a]) * (S[j] - S[a])) / (S[b] - S[a]));
+    for (let j = 0; j < n; j++) R[j] = Math.min(R[j], H[j] + hoch);
+    // the straight line that fits best what lies within half a metre or so of a place
+    return S.map(s => {
+      let w = 0,
+        a = 0,
+        b = 0,
+        aa = 0,
+        ab = 0;
+      S.forEach((t, i) => {
+        const d = t - s,
+          g = Math.exp(-d * d);
+        w += g;
+        a += g * d;
+        b += g * R[i];
+        aa += g * d * d;
+        ab += g * d * R[i];
+      });
+      const D = w * aa - a * a;
+      return D > 1e-9 ? (b * aa - a * ab) / D : b / w;
+    });
+  }
   return {
     ok,
     kurve,
@@ -667,6 +788,7 @@ export const GBFORM = (() => {
     inhalt,
     drin,
     abstand,
+    randVon,
     feld,
     kasten,
     mitte,
@@ -683,6 +805,7 @@ export const GBFORM = (() => {
     duenn,
     rnd,
     welle,
+    ruhig,
   };
 })();
 if (typeof window !== 'undefined') window.GBFORM = GBFORM;

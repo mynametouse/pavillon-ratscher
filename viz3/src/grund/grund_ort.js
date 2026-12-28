@@ -296,10 +296,14 @@ export function ortVon(p) {
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
+    kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
+    bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
     bauamt: 'dein Bauamt',
     heute: heuteVon(p),
+    tempo: true, // the first picture waits only for what it shows (grund/tempo/an.js)
     lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
     pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands
     neigh: [],

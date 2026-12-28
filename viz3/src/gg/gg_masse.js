@@ -16,6 +16,7 @@
 // abstaende(item) → { grenze, bau, teil, text, stufe }, messen(on), misst, zieht – all with the mode's own state filled in.
 // Nothing runs before the mode starts (the plan view's hooks do nothing while GBAU.on is false; listeners, the per-frame callback and
 // the overlay come with the mode and go with it).
+import * as THREE from 'three';
 import { cam, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { P } from '../game/walkable.js';
@@ -456,6 +457,7 @@ export const GGMASSE = (() => {
   // ---------------- the handles ----------------
   // a site point on the screen (pixels of the stage), with the camera as it stands
   const schirm = q => {
+    if (P.mode === 'top') return SITEPLAN.pr(q[0], q[1], 0.06); // (as the handles are drawn there)
     const w = V(q[0], q[1], 0.06).project(cam);
     return [((w.x + 1) / 2) * stage.clientWidth, ((1 - w.y) / 2) * stage.clientHeight];
   };
@@ -721,15 +723,17 @@ export const GGMASSE = (() => {
       max: P.mode === 'walk' ? 80 : 600,
     });
   }
-  // the point of the plan under a point of the picture, as world/siteplan.js takes it (the level z = 0) – with the camera as it
-  // stands, so nothing is drawn anew for asking
+  // the point of the plan under a point of the picture, as world/siteplan.js takes it – with the camera as it stands, so nothing is
+  // drawn anew for asking
+  const BLICK = new THREE.Ray();
   function planPunkt(mx, my) {
-    const c = cam.position,
-      w = V(0, 0, 0)
-        .set((mx / stage.clientWidth) * 2 - 1, 1 - (my / stage.clientHeight) * 2, 0.5)
-        .unproject(cam),
-      t = w.y !== c.y ? -c.y / (w.y - c.y) : -1;
-    return t > 0 ? [c.x + (w.x - c.x) * t, -(c.z + (w.z - c.z) * t)] : null;
+    BLICK.origin.copy(cam.position);
+    BLICK.direction
+      .set((mx / stage.clientWidth) * 2 - 1, 1 - (my / stage.clientHeight) * 2, 0.5)
+      .unproject(cam)
+      .sub(cam.position)
+      .normalize();
+    return SITEPLAN.treffer(BLICK);
   }
   let klickT = 0;
   // a click of the tape at the ground point p. Plan and bird's view: point after point (a kept line begins anew); on foot: the start,
@@ -1154,7 +1158,8 @@ export const GGMASSE = (() => {
       return;
     }
     // over a handle: it lights up, the arrow shows the way it moves
-    if (P.mode !== 'top' || S.zug || e.buttons || !aufBild(e)) return;
+    if (P.mode !== 'top' || S.zug || e.buttons) return;
+    if (!aufBild(e)) return GBAU.ueber(null);
     const it = GBAU.ui.arm ? null : gewaehlt(),
       h = it ? griffBei(it, e) : null;
     // … over a planned thing or the round handle that turns the chosen one: grab (a press takes it)
@@ -1163,13 +1168,12 @@ export const GGMASSE = (() => {
       const s = amSchirm(e),
         gp = planPunkt(s[0], s[1]),
         B = it ? GBAU.built(it) : null,
-        dreh = B && gp ? GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34)) : null;
-      if (
-        gp &&
-        ((dreh && Math.hypot(gp[0] - dreh[0], gp[1] - dreh[1]) < Math.max(0.6, wpp() * 16)) || GBAU.treffer(gp))
-      )
-        zeig = 'grab';
-    }
+        dreh = B && gp ? GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34)) : null,
+        amGriff = dreh && Math.hypot(gp[0] - dreh[0], gp[1] - dreh[1]) < Math.max(0.6, wpp() * 16),
+        ding = gp && !amGriff ? GBAU.treffer(gp) : null;
+      if (amGriff || ding) zeig = 'grab';
+      GBAU.ueber(ding);
+    } else GBAU.ueber(null);
     if (stage.style.cursor !== zeig) stage.style.cursor = zeig;
     if (gleich(S.hover, h && h.g)) return;
     S.hover = h ? h.g : null;

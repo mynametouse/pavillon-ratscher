@@ -65,7 +65,7 @@ export const GBWIESE3D = (() => {
       P = p.array,
       b = e.base;
     for (let i = 0; i < T.length; i += 4) {
-      const h = hoehe(T[i + 2], T[i + 3]);
+      const h = hoehe(T[i + 2], T[i + 3], b[T[i] * 3 + 1]);
       for (let j = T[i] * 3 + 1, m = (T[i] + T[i + 1]) * 3; j < m; j += 3) P[j] = b[j] + h;
     }
     p.needsUpdate = true;

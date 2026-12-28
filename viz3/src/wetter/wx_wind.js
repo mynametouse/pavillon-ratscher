@@ -102,7 +102,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|wxsway';
     S.n++;
   }
-  for (const K of Object.values(TREES)) leaf(K && K.leaf);
+  for (const K of Object.values(TREES)) if (K && !K.spaeter) leaf(K.leaf); // (spaeter: nobody has planted one yet, grund/tempo/baum_spaet.js)
   // kinds built later – the garden planner's own (fruit tree, bushes, perennials), the Dorflinde – are handed over as they are made:
   // the same patch, so they draw with the garden's programs (none new when the planner's plants appear)
   TREEHOOK.leaf = leaf;

@@ -271,10 +271,10 @@ export const ENTPFLANZ = (() => {
         for (let i = 0; i < R.nu; i += s) {
           const k = j * R.nu + i;
           if (!L.innen[k]) continue;
-          const m = R.ort(k);
-          if (!passt(m, w[2] / 2, w[3], { ...q, id: w[0] })) continue;
-          const x = wert(m, k);
-          if (x > 0 && (!best || x > best.x)) best = { x, m };
+          // (whether it may stand there is asked where it would stand best so far)
+          const m = R.ort(k),
+            x = wert(m, k);
+          if (x > 0 && (!best || x > best.x) && passt(m, w[2] / 2, w[3], { ...q, id: w[0] })) best = { x, m };
         }
       return best && best.m;
     };
@@ -364,7 +364,14 @@ export const ENTPFLANZ = (() => {
       const w = baum(BAEUME.rand, i * 3 + saat),
         m = suche(w, (p, k) => {
           if (!D.garten[k]) return 0;
-          const d = Math.min(...baeume.map(b => weit(b.m, p) - b.r), 30);
+          let d = 30;
+          for (const b of baeume) {
+            const u = b.m[0] - p[0],
+              v = b.m[1] - p[1],
+              e = d + b.r + 1e-9;
+            // (the root only for those near enough)
+            if (u < e && -u < e && v < e && -v < e) d = Math.min(d, weit(b.m, p) - b.r);
+          }
           return 0.45 * glocke(L.dG[k], abstand(w[3], 'baum') + 0.4, 2.2) + 0.3 * clamp(D.dT[k] / D.tief, 0, 1) + 0.25 * clamp(d / 12, 0, 1); // prettier-ignore
         }, { auf: ['rest', 'wiese', 'beet'] }); // prettier-ignore
       if (!m) break;
