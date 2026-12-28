@@ -1,0 +1,38 @@
+# The planner's shader programs through Microsoft's compiler, on Windows and without a graphics card (docs/planer/grafik.md, tools/planer/grafikpruefung/windows.py): the other checks run on
+# Linux, where nobody notices that a program takes the browser's graphics down. Only for the branch planer/grafik.
+name: Planer Grafik (Windows)
+
+on:
+  push:
+    branches: ['planer/grafik']
+
+concurrency:
+  group: planer-grafik
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  d3d:
+    name: Zeichenprogramme
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        liste: [fassungen]
+        angle: [d3d11-warp]
+        teil: [1/2, 2/2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright==1.63.0
+      - run: python tools/planer/grafikpruefung/windows.py tools/planer/grafikpruefung/${{ matrix.liste }}.json.gz
+        env:
+          ANGLE: ${{ matrix.angle }}
+          TEIL: ${{ matrix.teil }}

@@ -8,7 +8,7 @@ name: Planer
 
 on:
   push:
-    branches: ['planer/**']
+    branches: ['planer/**', '!planer/grafik']
     paths-ignore: ['docs/**', '**.md']
 
 concurrency:
