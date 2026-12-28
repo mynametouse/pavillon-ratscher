@@ -368,13 +368,17 @@ vec4 wgFund( vec2 q, float fw ) {
   const WEG = /^weg_(rand|feld|lose)/,
     PLATTE = /^weg_platte/,
     HAERTE = { gras: 0, tritt: 1, mulch: 1, kies: 2, splitt: 2, platten: 3, bohlen: 4 };
-  const drin = (P, K, x, y, r = 0) =>
-    x > K[0] - r && x < K[1] + r && y > K[2] - r && y < K[3] + r ? GBFORM.abstand(P, x, y) : -1e9;
+  // (q: { P outline, K its box }; thousands of places are asked of each)
+  const drin = (q, x, y, r = 0) => {
+    const K = q.K;
+    if (!(x > K[0] - r && x < K[1] + r && y > K[2] - r && y < K[3] + r)) return -1e9;
+    return (q.R || (q.R = GBFORM.randVon(q.P))).abstand(x, y);
+  };
   function weicht(d, o) {
     if (!d.art) return false;
     if (!o.art) return o.platz; // a way ends at the edge of a place, whatever lies there
-    const a = d.E.some(q => drin(o.P, o.K, q[0], q[1]) > 0),
-      b = o.E.some(q => drin(d.P, d.K, q[0], q[1]) > 0);
+    const a = d.E.some(q => drin(o, q[0], q[1]) > 0),
+      b = o.E.some(q => drin(d, q[0], q[1]) > 0);
     if (a !== b) return a;
     const u = HAERTE[d.art] ?? 2,
       v = HAERTE[o.art] ?? 2;
@@ -490,7 +494,7 @@ vec4 wgFund( vec2 q, float fw ) {
             j++;
           }
           const q = toSite(d.L.r, x / (j - i), y / (j - i));
-          if (M.some(o => drin(o.P, o.K, q[0], q[1], r) > (harte && !/platten|bohlen/.test(o.art) ? 0.02 : -r))) {
+          if (M.some(o => drin(o, q[0], q[1], r) > (harte && !/platten|bohlen/.test(o.art) ? 0.02 : -r))) {
             for (let v = i * 3; v < j * 3; v++) p.setY(v, p.getY(v) - 0.6);
             weg++;
           }
@@ -509,7 +513,7 @@ vec4 wgFund( vec2 q, float fw ) {
           for (let i = 0; i < p.count; i++) {
             const q = toSite(d.L.r, b[i * 3], -b[i * 3 + 2]);
             let t = -1e9;
-            for (const o of andere) t = Math.max(t, drin(o.P, o.K, q[0], q[1], 0.6));
+            for (const o of andere) t = Math.max(t, drin(o, q[0], q[1], 0.6));
             if (t < -0.6) continue;
             c.setW(i, Math.min(c.getW(i), GBWEG.RAND.a(0.14 - t)));
             p.setY(i, p.getY(i) - 0.034 * Math.max(0, Math.min(1, (t + 0.02) / 0.2)));
@@ -533,8 +537,8 @@ vec4 wgFund( vec2 q, float fw ) {
             if (
               !wege.some(o =>
                 o.steine
-                  ? o.steine.some(t => drin(t.P, t.K, q[0], q[1], 0.05) > -0.05)
-                  : drin(o.P, o.K, q[0], q[1], 0.05) > (d.art ? -0.02 : 0.06)
+                  ? o.steine.some(t => drin(t, q[0], q[1], 0.05) > -0.05)
+                  : drin(o, q[0], q[1], 0.05) > (d.art ? -0.02 : 0.06)
               )
             )
               continue;
