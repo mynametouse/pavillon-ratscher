@@ -12,8 +12,10 @@ HORCHE = """() => { GLINFO.soft = false;
   const v = GB3D.vorB; GB3D.vorB = k => { const B = v(k); if (!B) Z.N.push(k.split('|')[0]); return B; };
   // (null: the worker is no help, the page draws the templates itself)
   const f = GBENTWURF.vorschlaege; GBENTWURF.vorschlaege = async (...a) => { const r = await f(...a); if (r === null) Z.null++; return r; };
+  // (D: the order they come in – by the time the first garden lies there a slow machine has drawn all of them)
+  const D = window.__D = [], neu = () => { for (const i of ENTEIN.stand.karten) if (!D.includes(i)) D.push(i); }; neu();
   const merke = (L, t, e) => { const a = +(e.style.getPropertyValue('--fort') || -1), z = L[L.length - 1]; if (!z || z[0] !== t || z[1] !== a) L.push([t, a]); };
-  new MutationObserver(() => { const w = document.getElementById('toast-fort'), k = document.querySelector('.gg-card.wird');
+  new MutationObserver(() => { neu(); const w = document.getElementById('toast-fort'), k = document.querySelector('.gg-card.wird');
     if (w && !w.hidden) merke(Z.T, w.textContent, w); if (k) merke(Z.K, k.querySelector('b').textContent + '|' + k.querySelector('small').textContent, k);
   }).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); }"""
 steigt = lambda L: all(a <= b + 1e-6 for a, b in zip(L, L[1:]))
@@ -41,7 +43,7 @@ with lib.browser() as b:
     a, h = z['ort']; ck('a notice that comes meanwhile stands below it, not over it', a[3] <= h[1] and a[1] > 0 and h[3] < 400, str(z['ort']))
     K = [q for q in z['K'] if '|' in q[0]]; ck('the card that was clicked says the same', len(K) >= 3 and all(RESTE(q[0]) for q in K) and steigt([q[1] for q in K]), str(K[:3] + K[-1:]))
     F = z['F']; ck('the worker drew it, however long that takes, and the page nothing itself', F['faden'] and F['start'] == 1 and not F['fehler'] and z['null'] == 0, f"{F} given back to the page: {z['null']}")
-    ck('the clicked one was drawn before those that stand before it on the shelf', 0 < len(z['E']['karten']) < n and z['E']['laeuft'], str(z['E'])); ck('all of it lies there', z['da'] == z['dinge'] > 40, f"{z['da']} of {z['dinge']}")
+    ck('the clicked one was drawn before those that stand before it on the shelf', id in pg.evaluate('__D')[:n // 2], str(pg.evaluate('__D'))); ck('all of it lies there', z['da'] == z['dinge'] > 40, f"{z['da']} of {z['dinge']}")
     # (the earth of level areas and steps is reckoned anew in the draft)
     N = [t for t in z['N'] if not t.startswith('boden-')]; ck('and nothing of it was built twice: what the worker built ahead is what stands there', not N, str(N))
     # one that is drawn already

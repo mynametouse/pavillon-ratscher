@@ -62,11 +62,16 @@ test('however long a garden takes: who says that he goes on is waited for', asyn
 });
 
 test('a silent one is replaced, and the new one is asked for all that was still to come', async () => {
-  const alle = GBENTWURF.vorschlaege(ORT, {}, () => {}),
-    eins = GBENTWURF.vorschlaege(ORT, { nur: 'abend' }, () => {});
-  sekunden(12);
+  // (every single step takes longer on a bigger plot: twenty seconds on 16 000 m²)
+  const gross = { boundary: [[0, 0], [100, 0], [100, 160], [0, 160]] }, // prettier-ignore
+    alle = GBENTWURF.vorschlaege(gross, {}, () => {}),
+    eins = GBENTWURF.vorschlaege(gross, { nur: 'abend' }, () => {});
+  sekunden(18);
   await gleich();
-  assert.ok(HELFER[0].tot);
+  assert.ok(!HELFER[0].tot, 'it is still at it');
+  sekunden(4);
+  await gleich();
+  assert.ok(HELFER[0].tot, 'but nobody waits for ever');
   const w = HELFER[1];
   assert.ok(w && !w.tot, 'a new one is there');
   assert.deepEqual([w.fragen(undefined).length, w.fragen('abend').length], [1, 1]);

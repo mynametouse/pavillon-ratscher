@@ -16,6 +16,7 @@
 //   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, fehler } for the tests
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GBFORM } from './gb_form.js';
 import { GBIDEEN } from './gb_ideen.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { GBWIESENBILD } from './gb_wiesenbild.js';
@@ -75,11 +76,13 @@ export const GBENTWURF = (() => {
   // machine without a graphics card: there ten seconds are all it gets, and from then on the page draws, as before
   let still = 0,
     wache = 0;
+  // (every single step takes longer on a bigger plot, in step with its area: 3.4 s on 50 000 m² in a container. Ten seconds up to 8000 m², a minute there)
+  const geduld = () => (weich() ? 10 : Math.max(10, GBFORM.inhalt((site && site.boundary) || []) / 800));
   function wartet() {
     let da = true;
     fragt++;
     still = 0;
-    wache = wache || setInterval(() => ++still > 10 && aus('too slow', !weich()), 1000);
+    wache = wache || setInterval(() => ++still > geduld() && aus('too slow', !weich()), 1000);
     return () => {
       if (!da) return;
       da = false;
