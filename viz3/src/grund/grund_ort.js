@@ -279,6 +279,8 @@ export function ortVon(p) {
     ),
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
+    lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
+    pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands
     neigh: [],
     garage: null,
     path: [

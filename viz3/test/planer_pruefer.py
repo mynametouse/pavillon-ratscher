@@ -128,9 +128,12 @@ with lib.browser() as b:
     Z = E("document.querySelector('#ggtop [data-gg=kosten]').innerText + ' ' + document.querySelector('#ggtop [data-gg=kosten]').title"); ck('one price: nobody is asked for a forest of their own', '€' in Z and 'Holz' not in Z, Z)
 
     # --- the soil: three questions, and once more if one likes
-    Z = E("""async () => { const warte = ms => new Promise(q => setTimeout(q, ms)), k = t => { const b = [...document.querySelectorAll('#ggbib button')].find(b => b.innerText.trim() === t && b.getClientRects().length); if (b) b.click(); return !!b; };
-      GG.bibliothek.oeffne && GG.bibliothek.oeffne('pflanzen'); k('Pflanzen'); await warte(500); const W = [k('Boden prüfen') || k('Boden bestimmen')]; for (let i = 0; i < 3; i++) { await warte(200); document.querySelector('#ggbib .gp-so-a button').click(); }
-      await warte(300); W.push(document.querySelector('#ggbib .gp-so').innerText.includes('Sandboden'), k('Noch einmal prüfen')); await warte(200); W.push(document.querySelector('#ggbib .gp-so').innerText.includes('Frage 1 von 3')); k('Später'); return W; }""")
+    # (every step waits for what it needs, however long the machine takes to show it)
+    Z = E("""async () => { const bis = async f => { for (let i = 0; i < 300; i++) { const r = f(); if (r) return r; await new Promise(q => setTimeout(q, 100)); } return null; },
+      knopf = t => [...document.querySelectorAll('#ggbib button')].find(b => b.innerText.trim() === t && b.getClientRects().length), k = async (...T) => { const b = await bis(() => T.map(knopf).find(Boolean)); if (b) b.click(); return !!b; },
+      sagt = async s => !!(await bis(() => ((document.querySelector('#ggbib .gp-so') || {}).innerText || '').includes(s)));
+      await k('Pflanzen'); const W = [await k('Boden prüfen', 'Boden bestimmen')]; for (let i = 1; i < 4; i++) if (await sagt(`Frage ${i} von 3`)) document.querySelector('#ggbib .gp-so-a button').click();
+      W.push(await sagt('Sandboden'), await k('Noch einmal prüfen'), await sagt('Frage 1 von 3')); await k('Später'); return W; }""")
     ck('the soil can be tested again', Z == [True] * 4, json.dumps(Z))
 
     # --- the garden is shared from the menu, too (an example that lies on no shelf is not)
