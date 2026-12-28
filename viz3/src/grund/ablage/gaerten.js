@@ -2,9 +2,10 @@
 // Every garden of this browser as a small site plan with its name; rename, copy, share, go back to an earlier state, throw away and take back; the three examples to try.
 // What is kept and how: ablage.js. Every word that may come from somebody else goes in as text, never as HTML.
 // A garden somebody sent as a link (…#garten=1.…: teilen.js) is shown first, when the page is built and when such a link is opened in the page that is already there.
-//   const g = GAERTEN.baue(el, { oeffne(paket), neu(), beispiele: 'beispiele/' })
+// Who has no garden yet sees one: a picture of the planner's own, by day and in the evening, with the field for one's address on it, and the examples below.
+//   const g = GAERTEN.baue(el, { oeffne(paket), neu(ort), beispiele: 'beispiele/' })
 //     oeffne   gets a checked packet with a name of its own on the shelf; whoever plans in it calls ABLAGE.schreib(paket) after every change (an example is kept from then on)
-//     neu      „Neuer Garten“: the way to a new property begins
+//     neu      „Neuer Garten“: the way to a new property begins (ort: what was typed into the field, or nothing)
 //   g.zeichne() shows what is there now (it also follows the shelf by itself)       g.melde(text, knopf?, fn?) a line at the bottom       g.weg()
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
@@ -31,6 +32,8 @@ export const GAERTEN = (() => {
     '<svg viewBox="0 0 320 214" aria-hidden="true"><path class="gp-luft" d="M92 44L214 36L236 152L104 176Z" fill="#cddab2" fill-opacity=".55" stroke="#23241f" stroke-width="1.4"/>' +
     '<g fill="#fff" stroke="#23241f"><circle cx="92" cy="44" r="3"/><circle cx="214" cy="36" r="3"/><circle cx="236" cy="152" r="3"/><circle cx="104" cy="176" r="3"/></g>' +
     '<path d="M162 84v42m-21-21h42" stroke="#23241f" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  // a picture out of the 3D garden (viz3/planer/beispiele/start/)
+  const foto = (src, o = {}) => E('img', { src, alt: '', draggable: 'false', decoding: 'async', ...o });
   const plan = svg => E('span', { class: 'gp-plan' }, E('img', { src: RISS.bild(svg), alt: '', draggable: 'false' }));
 
   function baue(el, { oeffne, neu, beispiele = 'beispiele/' } = {}) {
@@ -283,13 +286,29 @@ export const GAERTEN = (() => {
       );
     }
 
+    // the garden at the main address, for whom came from there: one of the others, only that a click leaves the planner
+    function daheim(q) {
+      const bild = foto(q.bild, { onerror: () => bild.remove() });
+      return E(
+        'a',
+        { class: 'gp-blatt gp-auf gp-daheim', href: q.ziel, 'aria-label': T('{name} öffnen', { name: q.name }) },
+        E('span', { class: 'gp-plan gp-foto' }, bild),
+        E(
+          'span',
+          { class: 'gp-unter' },
+          E('span', { class: 'gp-name' }, q.name),
+          E('span', { class: 'gp-daten' }, q.text)
+        )
+      );
+    }
+
     // ---------------- the examples ----------------
     const holeBeispiele = () =>
       Promise.all(
         BEISPIELE().map(async ([b, text]) => {
           try {
             const p = GRUND.lies(await (await fetch(`${beispiele}${b}.json`)).text()).paket;
-            return p && { b, text, p, bild: RISS.svg(p) };
+            return p && { b, text, p };
           } catch (e) {
             return null;
           }
@@ -300,24 +319,68 @@ export const GAERTEN = (() => {
       const id = await ABLAGE.habe(p, true);
       oeffne(id ? await ABLAGE.lies(id) : { ...JSON.parse(JSON.stringify(p)), id: ABLAGE.neueId() });
     }
-    const beispiel = (q, gross) =>
+    const beispiel = q =>
       E(
         'article',
         { class: 'gp-beispiel', 'data-b': q.b },
         E(
           'button',
           { type: 'button', class: 'gp-auf', onclick: () => probiere(q.p) },
-          plan(q.bild),
+          E('span', { class: 'gp-plan gp-foto' }, foto(`${beispiele}start/${q.b}.webp`)),
           E(
-            gross ? 'div' : 'span',
-            { class: gross ? 'gp-unter' : 'gp-neben' },
+            'span',
+            { class: 'gp-neben' },
             E('div', { class: 'gp-name' }, q.p.name),
             E('div', { class: 'gp-daten' }, E('span', {}, q.text))
           )
         )
       );
 
+    // ---------------- who is here for the first time ----------------
+    // the same garden by day and in the evening: the second picture is fetched when somebody asks for it
+    let zeit = 'tag';
+    function willkommen() {
+      const B = E('div', { class: 'gp-bild' }, foto(`${beispiele}start/garten-tag.webp`, { 'data-zeit': 'tag', fetchpriority: 'high' })), // prettier-ignore
+        stelle = z => {
+          zeit = z;
+          let i = B.querySelector(`[data-zeit=${z}]`);
+          if (!i) B.append((i = foto(`${beispiele}start/garten-${z}.webp`, { 'data-zeit': z })));
+          for (const t of W.querySelectorAll('button')) t.setAttribute('aria-pressed', String(t.dataset.z === z));
+          const zeig = () => zeit === z && B.querySelectorAll('img').forEach(q => q.classList.toggle('gp-da', q === i));
+          if (z === 'tag' || i.complete) zeig();
+          else i.addEventListener('load', zeig, { once: true });
+        },
+        taste = (z, text) => E('button', { type: 'button', 'data-z': z, onclick: () => stelle(z) }, text),
+        W = E('div', { class: 'gp-zeit', role: 'group', 'aria-label': T('Tageszeit im Bild') }, taste('tag', T('Bei Tag')), taste('abend', T('Am Abend'))), // prettier-ignore
+        feld = E('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: T('Ort oder Adresse'), 'aria-label': T('Ort oder Adresse') }), // prettier-ignore
+        los = e => {
+          e.preventDefault();
+          if (feld.value.trim()) neu(feld.value.trim());
+          else feld.focus();
+        };
+      stelle(zeit);
+      return E(
+        'section',
+        { class: 'gp-held' },
+        B,
+        E(
+          'div',
+          { class: 'gp-tafel' },
+          E('h2', {}, T('Plane deinen Garten in 3D')),
+          E('p', {}, T('Such deine Adresse und klick dein Grundstück an. Dann gehst du durch deinen Garten und planst ihn um, bei Tag, am Abend und zu jeder Jahreszeit.')), // prettier-ignore
+          E('form', { class: 'gp-suche', role: 'search', onsubmit: los }, feld, E('button', { type: 'submit' }, T('Suchen'))), // prettier-ignore
+          E(
+            'button',
+            { type: 'button', class: 'gp-neu gp-text', onclick: () => neu() },
+            T('Lieber auf der Karte suchen')
+          )
+        ),
+        W
+      );
+    }
+
     // ---------------- the page ----------------
+    let held = null; // (one and the same: what somebody types into its field stays when the page is drawn anew)
     async function zeichne() {
       const lauf = ++Z.lauf,
         [K, weg, z] = await Promise.all([ABLAGE.liste(), ABLAGE.geloescht(), ABLAGE.zustand()]);
@@ -333,20 +396,21 @@ export const GAERTEN = (() => {
           E('div', { class: 'gp-daten' }, E('span', {}, T('Ort suchen, Grundstück anklicken')))
         )
       );
+      const D = ZURUECK.garten(),
+        regal = K.length > 0 || !!D;
       const sichern = E('button', { type: 'button', 'data-tu': 'alle', onclick: () => sichere(K.map(k => k.id)) }, T('Alle als Datei sichern')); // prettier-ignore
       sichern.className = z.text ? 'gp-knopf' : 'gp-text';
       const S = [
-        ZURUECK.weg(),
         E(
           'header',
           { class: 'gp-kopf' },
-          E('h2', {}, K.length ? T('Meine Gärten') : T('Welchen Garten möchtest du planen?')),
+          regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
-        E('div', { class: 'gp-reihe' }, neuB, ...K.map(blatt), ...(K.length ? [] : Z.bsp.map(q => beispiel(q, true)))),
-        K.length > 0 && Z.bsp.length > 0 && E('h3', { class: 'gp-zwischen' }, T('Zum Ausprobieren')),
-        K.length > 0 && E('div', { class: 'gp-schmal' }, ...Z.bsp.map(q => beispiel(q, false))),
+        regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
+        Z.bsp.length > 0 && E('h3', { class: 'gp-zwischen' }, T('Zum Ausprobieren')),
+        E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),
         E(
           'footer',
           { class: 'gp-fuss' },
@@ -357,8 +421,14 @@ export const GAERTEN = (() => {
         wahl,
       ];
       // (what is open stays: a window, the line at the bottom)
-      for (const e of [...wurzel.children]) if (!e.matches('dialog,.gp-meldung')) e.remove();
-      wurzel.prepend(...S.filter(Boolean));
+      const neueS = S.filter(Boolean);
+      for (const e of [...wurzel.children]) if (e !== held || regal) if (!e.matches('dialog,.gp-meldung')) e.remove();
+      const da = held && held.parentNode === wurzel ? neueS.indexOf(held) : -1;
+      if (da < 0) wurzel.prepend(...neueS);
+      else {
+        held.before(...neueS.slice(0, da));
+        held.after(...neueS.slice(da + 1));
+      }
     }
 
     // ---------------- a file dropped on the page; coming back from another window ----------------

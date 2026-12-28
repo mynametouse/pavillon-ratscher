@@ -1512,7 +1512,7 @@ export const GBAU = (() => {
       parts.forEach((e, i) => {
         if (e.B.facts.flaeche !== fl) return;
         const f = e.B.facts.flaeche
-          ? FLC[e.g.typ]
+          ? FLC[e.g.typ] || '#8fbf6a'
           : e.B.facts.klein
             ? '#c9a878'
             : e.B.facts.glas
