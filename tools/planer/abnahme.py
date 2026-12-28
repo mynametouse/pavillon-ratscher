@@ -32,6 +32,15 @@ KAMERA = """art => { const S = GGIDEEN.site0(), P = S.boundary, X = P.map(p => p
     let w = -Math.abs(t - 14) * 0.25 + vor * 2;
     for (let k = 1; k < 12; k++) { const u = x + ((D.x - x) * k) / 12.5, v = y + ((D.y - y) * k) / 12.5; if (B.some(b => b[1] && inP(b[0], u, v))) w -= 1.2; w -= G.filter(g => g[3] > 1.3 && Math.hypot(g[0] - u, g[1] - v) < g[2]).length * (k < 5 ? 1.5 : 0.5); }
     if (w > best) { best = w; q = [x, y]; } }
+  // (a narrow garden: as far from the house as one gets)
+  if (!q) {
+    let w = -1;
+    for (let i = 0; i < 2500; i++) {
+      const x = Math.min(...X) + ((i % 50) / 49) * (Math.max(...X) - Math.min(...X)), y = Math.min(...Y) + (Math.floor(i / 50) / 49) * (Math.max(...Y) - Math.min(...Y));
+      if (Math.hypot(x - D.x, y - D.y) <= w || GBFORM.abstand(P, x, y) < 0.35 || S.buildings.some(b => GBFORM.abstand(b.foot, x, y) > -0.5) || it.some(k => /haus|laube|schuppen|huette/.test(k.typ) && Math.hypot(k.x - x, k.y - y) < 2.2)) continue;
+      [w, q] = [Math.hypot(x - D.x, y - D.y), [x, y]];
+    }
+  }
   if (!q) q = [cx, cy];
   return [q[0], q[1], KERN.ground(q[0], q[1]) + 1.65, grad(D.x - q[0], D.y - q[1]), 1, 66]; }"""
 def garten(b, wahl):

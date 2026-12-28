@@ -60,7 +60,11 @@ with lib.browser() as b:
 
     # --- „Laufwege“: the ways of this garden
     W = E("(async () => { document.querySelector('#ggtop [data-gg=werkzeuge]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('#ggpop [data-w=pfade]').click(); await new Promise(r => setTimeout(r, 1500)); return GGPFADE.wege().length; })()")
-    ck('„Laufwege“ finds ways of this garden, from the house', W >= 3 and 'Haus –' in E("document.body.innerText"), f'{W}')
+    # (a route is named after the two places it joins: the gate, the doors, a building; the terrace door is one of the house. A route that has its path already is not listed)
+    N = E("[...document.querySelectorAll('[data-pf-l] span')].map(e => e.innerText.trim())")
+    ORTE = E("['Tor', 'Terrassentür', ...GPLAN.site().buildings.map(b => b.name)]")
+    ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
+    ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
     E("GG.fenster && GG.fenster.zu && GG.fenster.zu()")
 
     # --- a lamp on the wall of the own house, with the mouse
