@@ -8,11 +8,10 @@ const lies = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'
 test('every rule holds only where the page asks for it', () => {
   const R = css.replace(/@media[^{]*\{/g, '').split('}').map(r => r.split('{')[0].trim()).filter(Boolean); // prettier-ignore
   assert.ok(R.length > 3);
-  for (const r of R) {
-    assert.ok(r.startsWith(':root[data-look="ruhig"]'), r);
-    let t = 0;
-    for (const c of r) (c === '(' && t++, c === ')' && t--, assert.ok(c !== ',' || t > 0, 'a second selector without the word: ' + r)); // prettier-ignore
-  }
+  // (a rule may have several selectors: each of them needs the word; a comma within brackets parts none)
+  const einzeln = r => [...r].reduce((L, c) => ((L.t += (c === '(') - (c === ')')), c === ',' && !L.t ? L.push('') : (L[L.length - 1] += c), L), Object.assign([''], { t: 0 })); // prettier-ignore
+  assert.deepEqual([...einzeln('a :is(b,c),d')], ['a :is(b,c)', 'd']);
+  for (const r of R) for (const s of einzeln(r)) assert.ok(s.trim().startsWith(':root[data-look="ruhig"]'), s);
 });
 
 test('it stands after all the files it speaks of, and only the planner has the word', () => {

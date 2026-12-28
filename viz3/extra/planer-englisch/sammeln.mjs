@@ -3,6 +3,7 @@
 //   … sammeln.mjs --liste                 the missing ones, one per line, with file and what fills the gaps
 //   … sammeln.mjs --teile <folder> [n]    the missing ones as work sheets of about n characters each (default 42000): <nr>.txt with „number TAB German TAB gaps“; the English comes back
 //                                         as <nr>.tsv with „number TAB English“ and is taken in by einpflegen.mjs
+//   … sammeln.mjs --luecken               short pieces round a gap that --liste takes for the program's own, with the English the page makes of them
 //   … sammeln.mjs --weg                   sentences of the tables that nobody says any more
 import fs from 'node:fs';
 import path from 'node:path';
@@ -79,7 +80,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     wahl = process.argv[2];
   if (wahl === '--liste') for (const q of offen) console.log([q.wo[0], q.de, q.luecken.map((l, i) => `{${i}}=${l}`.slice(0, 90)).join(' ')].join('\t'));
   else if (wahl === '--vielleicht') for (const q of S.values()) technik(q.de) && vielleicht(q.de) && !da.has(q.de) && console.log([q.wo[0], q.de].join('\t'));
-  else if (wahl === '--weg') for (const k of da) S.has(k) || console.log(k);
+  else if (wahl === '--luecken') {
+    // („{n} von {alle}“, „rund {0}“: small words round a gap count as the program's own above) what the page makes of them, with a 3 in every gap – to be read by eye
+    const u = UEBERSETZER.baue(T, { offen: new Set() });
+    for (const q of S.values())
+      if (!sichtbar(q.de) && /\{\w+\}/.test(q.de) && /[a-zäöüß]{3,}/.test(q.de.replace(/\{\w+\}/g, '')) && !/[=<>#;_/\[\]]|\.\w/.test(q.de))
+        console.log([q.wo[0], q.de, u(q.de.replace(/\{\w+\}/g, '3'))].join('\t'));
+  } else if (wahl === '--weg') for (const k of da) S.has(k) || console.log(k);
   else if (wahl === '--teile') {
     const ziel = process.argv[3],
       n = +(process.argv[4] || 42000);

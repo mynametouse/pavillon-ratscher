@@ -70,6 +70,20 @@ test('what was looked at is remembered, once; what does not belong there does no
   SPEICHER.set('gp-alles', '{');
   assert.deepEqual(ALLES.lies().gesehen, ['boden']);
 });
+test('the garden at the main address is named only to whoever came from there', () => {
+  const da = () =>
+    ALLES.sicht()
+      .flatMap(g => g.L)
+      .map(e => e.id);
+  assert.ok(!da().includes('ratscher') && da().length === ALLES.L.length - 1);
+  SPEICHER.set('gp-von', 'ratscher'); // (grund/ablage/zurueck.js)
+  assert.deepEqual(
+    da(),
+    ALLES.L.map(e => e.id)
+  );
+  SPEICHER.delete('gp-von');
+});
+
 test('all of it can be read in English', () => {
   // (as the page does it: sentence by sentence, notes on what has no English)
   const T = {},

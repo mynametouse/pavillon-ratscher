@@ -39,6 +39,9 @@ with lib.browser() as b:
     Z = E("""() => ({ n: document.querySelectorAll('.ga-gruppe a').length, breit: document.documentElement.scrollWidth, haken: document.querySelectorAll('.ga-gruppe a [class*=da], .ga-gruppe a.da').length,
       leer: [...document.querySelectorAll('.ga-gruppe a')].filter(a => a.innerText.trim().split('\\n').length < 2 || !a.querySelector('.ga-bild svg *')).length, neu: document.querySelector('.ga-gruppe a').getAttribute('href') })""")
     ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 32 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
+    fremd = E("/Ratscher|Falko/.test(document.body.innerText)"); p2 = ctx.new_page(); p2.goto(f'http://localhost:{port}/planer/alles.html', wait_until='load'); p2.evaluate("localStorage.setItem('gp-von', 'ratscher')"); p2.reload(wait_until='load')  # (grund/ablage/zurueck.js)
+    p2.wait_for_selector('.ga-gruppe a'); R = p2.evaluate("(() => { const a = document.querySelector('.ga-gruppe a[data-id=ratscher]'); localStorage.removeItem('gp-von'); return [document.querySelectorAll('.ga-gruppe a').length, a && a.getAttribute('href')]; })()"); p2.close()
+    ck('the garden at the main address is named only to whoever came from there', not fremd and R == [33, './'], json.dumps([fremd, R]))
     pg.screenshot(path=os.path.join(OUT, 'seite.png'), full_page=True)
     IDS = list(DA); pg.click(f'[data-id={IDS[0]}]'); pg.wait_for_url('**/garten.html*', timeout=60000)
     for i, id in enumerate(IDS):

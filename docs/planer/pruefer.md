@@ -83,10 +83,17 @@ Alles Fertige zum Ausprobieren, für Falko (F2) und für jeden, der fragt, was d
 unten steht in einer dunklen Leiste, was zu klicken ist, „Weiter“ führt durch alles, „Liste“ zurück. Der Browser merkt sich, was man gesehen hat (`gp-alles`).
 
 - Der Weg dorthin: die vierte Karte unter „Zum Ausprobieren“ auf der Startseite, und das Menü im 3D-Garten.
-- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht; `finger`: was am Handy zu tippen ist, wo links und rechts nicht stimmen), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`.
+- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht; `finger`: was am Handy zu tippen ist, wo links und rechts nicht stimmen), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`. `nur: () => …` zeigt einen Eintrag nur dem, für den er gilt (die Karte „Ratscher“: `ZURUECK.gemerkt`).
 - `alles_3d.js` öffnet im 3D-Garten Regal, Werkzeug oder Fenster (`garten.html?…&zeig=<id>`), räumt vorher auf und sorgt für das, was der Eintrag braucht: einen leeren Entwurf zum Hinstellen oder den fertigen Abendgarten zum Ansehen. Entwürfe, in denen schon etwas steht, bleiben unberührt.
 - Die Leiste hat einen eigenen Platz unter dem Bild, weil jede Ecke im Bild schon einem Fenster gehört.
 - Der Test geht mit der Maus alles durch und prüft auch, dass jedes Wort in „…“ wirklich auf dem Bildschirm steht.
+
+## Wenn Browser oder Netz nicht mitspielen (`planer_technik`)
+
+Voller Speicher, gesperrter Speicher, derselbe Garten in zwei Fenstern, neu geladen im Augenblick nach einer Änderung, „Zurück“ im Browser, kein Netz: Der Garten geht jedes Mal auf, man kann planen, und wo nichts aufgehoben wird, sagt die Seite es.
+
+- **Voller Speicher** ist im Test ein `localStorage`, das bis auf 64 Zeichen gefüllt ist, **gesperrter** eines, dessen Zugriff wirft (so ist es in Rahmen fremder Seiten und bei „Alle Cookies blockieren“). Jeder Zugriff auf `localStorage` oder `indexedDB` steht deshalb in `try`, auch der bloße Name.
+- **Zwei Fenster:** Vor dem Speichern liest der 3D-Garten Name und Grenze neu ein. Wer sie im anderen Fenster geändert hat, behält sie.
 
 **Drucken im Maßstab, Falle:** Ist irgendetwas breiter als das Blatt, verkleinert Chrome das ganze Dokument, und aus 1 : 400 wird still 1 : 440. `planer_pruefer` misst nach.
 

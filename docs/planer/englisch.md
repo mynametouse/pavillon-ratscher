@@ -26,7 +26,13 @@ node --no-warnings viz3/extra/planer-englisch/sammeln.mjs --teile /tmp/blatt  # 
 node --no-warnings viz3/extra/planer-englisch/einpflegen.mjs /tmp/blatt       # prüft Lücken und Marken, sortiert ein
 ```
 
-Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`; steht der Satz so nicht im Programm, kommt er in `woerter.json`. `einpflegen.mjs --ordne` wirft weg, was es im Programm nicht mehr gibt. Ein Satz ohne Englisch bleibt auf Deutsch stehen und liegt in `SPRACHE.offen`. Britische Schreibweise, einfach und freundlich, Pflanzen mit dem üblichen britischen Namen.
+Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`; steht der Satz so nicht im Programm, kommt er in `woerter.json`. **`einpflegen.mjs --ordne` bitte nicht:** Es wirft auch Sätze weg, die das Programm erst beim Laufen zusammensetzt. Ein Satz ohne Englisch bleibt auf Deutsch stehen und liegt in `SPRACHE.offen`. Britische Schreibweise, einfach und freundlich, Pflanzen mit dem üblichen britischen Namen.
+
+**Was `--liste` nicht zeigt:** Kurze Stücke rund um eine Lücke („{n} von {alle}“, „rund {0}“, „{0} m breit“) hält das Werkzeug für Programm. `sammeln.mjs --luecken` zeigt sie mit dem Englisch, das die Seite daraus macht, jede Lücke mit einer 3 gefüllt. Einmal durchlesen, sobald viele neue Texte dazugekommen sind: „3 from 3“ fällt nur dort auf.
+
+**Wie die Schicht einen Satz zusammensetzt**, wenn er nicht als Ganzes in der Tabelle steht: Von allen Sätzen mit Lücken gewinnt der, der am meisten selbst sagt; eine Lücke, die über ein Satzzeichen reicht, hat meist zu viel genommen und zählt weniger. Passt keiner, wird an Punkt, Doppelpunkt, Komma und „und“ geteilt. Zwei Lücken nebeneinander: Eine Zahl nimmt ihre Einheit mit.
+
+**Die Suche der Bibliothek** kennt auf Englisch die englischen Namen und Gruppen (`naht_englisch.py`) und Alltagswörter, die auf keiner Karte stehen (`ENGLISCH` in `gg/gg_ordnung.js`: „letterbox“, „rain barrel“, „climbing frame“). „garden“ vor einem Wort zählt nur, wenn eine Karte so heißt.
 
 ## Für andere Pakete
 
