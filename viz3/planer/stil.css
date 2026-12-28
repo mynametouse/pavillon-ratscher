@@ -160,8 +160,21 @@ p { margin: 0 0 10px }
 .gp-schutz summary::after { content: ''; width: 7px; height: 7px; margin: 4px 2px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6 }
 .gp-schutz [open] summary::after { margin-top: 8px; transform: rotate(-135deg) }
 .gp-schutz summary:focus-visible { border-radius: 10px }
+/* (closed, a long name takes two lines) */
+.gp-schutz summary b { font-weight: inherit }
+.gp-schutz details:not([open]) summary b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .gp-schutz p { padding: 0 10px 9px 34px; color: var(--tinte-hell) }
 .gp-schutz a { color: inherit; white-space: nowrap }
+/* the third step (grund/baeume/funde.js): the way on stays in sight, however much stands above it; in a laptop's low window everything moves up a little */
+@media (min-width: 701px) {
+  .tafel .gp-fu-unten { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--p); box-shadow: 0 -8px 8px -4px var(--p) }
+}
+@media (min-width: 701px) and (max-height: 680px) {
+  .tafel .gp-fu { gap: 9px; padding-top: 13px }
+  .tafel .gp-fu-karte { gap: 8px; padding: 10px 12px }
+  .tafel .gp-fu-tipp { margin-bottom: 6px !important }
+}
+
 /* a phone: the picture above, the panel with the field to type in below it, within reach of the thumb */
 @media (max-width: 700px) {
   body { height: 100dvh }

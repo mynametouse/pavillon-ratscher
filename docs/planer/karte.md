@@ -122,6 +122,51 @@ paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', an
 
 `art`: `nsg np br nd glb lsg ffh spa wsg`, das Strengste zuerst. `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
 
+## Bäume, Hecken und Schuppen: amtliche Höhen
+
+Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
+
+| Datei | Was |
+|---|---|
+| `karte/oberflaeche.js` `OBERFLAECHE` | ein Eintrag je Land; holt ein Stück als Raster `R`, dazu wahre Höhen einzelner Punkte und den Tag des Fluges |
+| `karte/wipfel.js` `WIPFEL` | Bäume und Schuppen darin (rein) |
+| `karte/streifen.js` `STREIFEN` | Hecken als Linien (rein) |
+| `karte/hochfund.js` `HOCHFUND` | legt diese Funde mit denen des Fotos zusammen; hängt über `planer/weiter.js` in `baeume/funde.js` |
+
+| Land | Woher | Zelle | Lizenz |
+|---|---|---|---|
+| SN | Laser, `wms_geosn_hoehe`, nur als Farbbild von −1,5 bis 15 m; was höher ist, wird an einzelnen Punkten gefragt | 25 cm | dl-de/by-2-0 |
+| BB, BE | aus Luftbildern berechnet, `bdom_wcs` minus `dgm_wcs` | 1 m | dl-de/by-2-0 |
+| MV | aus Luftbildern berechnet, `ndom_wcs` | 1 m | CC BY 4.0 |
+
+Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als Nächstes. ST ebenso, trennt von hier aber jede Verbindung. HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
+
+- **Was zählt mehr?** Laser: Sein Baum ersetzt den des Fotos, und wo er nichts über 30 cm sieht, fällt der Fund des Fotos weg (es war ein Schatten oder dunkler Rasen). Aus Luftbildern berechnet: Kahle Bäume fehlen dort meist, darum macht ein Hügel einen Fund nur sicherer, und von gemessener und geschätzter Höhe gilt die größere.
+- **Im Paket:** `quelle: 'hoehen'`, `gemessen: 2024` (Laser, Jahr), `true` (Laser, Jahr unbekannt) oder `'bild'` (berechnet); `geschaetzt: true` heißt nicht gemessen. Auch ein Fund des Fotos kann eine gemessene Höhe tragen. Der Dienst steht mit Lizenz und Flugtag in `quellen`.
+- **Alles bleibt ein Vorschlag:** Unter `sicher` 0,5 steht ein Fragezeichen daran, ein Klick bestätigt oder entfernt.
+
+**Wie gut** (17 öffentliche Parks, Gärten und Friedhöfe in Sachsen):
+
+- Die Suche im Foto allein kannte 9 von 270 Bäumen, die der Laser zeigt.
+- Erfundene Bäume: Kronen von 2,4 bis 16 m auf 10 cm genau, Höhe auf 10 cm; Nadelbäume 40 cm zu schmal, 50 cm zu niedrig.
+- Bäume über 15 m enden im Farbbild alle auf derselben Ebene. Das amtliche Schattenbild (`relief_dom`) sagt, wo eine Krone aufhört. Geprüft mit künstlich auf 7 und 10 m gekappten Höhen: 88 % der Bäume gefunden (ohne 78 %), 89 % der Funde richtig (ohne 86 %).
+- Höhe über 15 m: fünf Fragen je Baum, nahe am Gipfel und nur, wo auch die Nachbarzellen hoch sind. Im Schnitt 1 m zu niedrig, schlimmstens 5 m (der höchste Zweig wird verfehlt). Beim Nachbarn zwei Fragen, bei mehr als sechs hohen Bäumen drei oder vier.
+- Aus Luftbildern berechnet, gegen das Baumkataster von Berlin: 6 bis 37 % der Bäume, Höhe im Mittel 3,5 m daneben.
+
+**Dauer:** Schritt 3 braucht damit 2,3 bis 4,2 s (ohne 2,2 s), 60 bis 150 kB und 0,1 bis 0,6 s Rechnen, einmal je Garten. Antwortet der Dienst nicht, geht es nach 8 s ohne ihn weiter.
+
+**Was fehlt oder täuscht:** Kronen unter etwa 1,6 m; Zäune, Mauern und niedrige Hecken unter 60 cm (ein halber Meter breit sehen sie gleich aus, darum absichtlich weggelassen); Autos, Holzstapel und Gartenmöbel können wie eine kurze Hecke oder ein Schuppen aussehen; was seit dem Flug gepflanzt oder gefällt wurde.
+
+**Fallen**
+
+- **Sachsen nur in EPSG:25833 fragen.** In Web-Mercator verschiebt der Dienst sein Bild um bis zu drei Zellen, dazu bleiben Randzellen schwarz. Bild und Punktantwort passten dann nicht zusammen, und Höhen fielen in kahlen Kronen im Schnitt 6 m zu niedrig aus.
+- Eine Punktfrage gehört in die **Mitte der Zelle** des Dienstes. Einen Zentimeter neben der Kante antwortet die Nachbarzelle, und in einer kahlen Krone liegt dort oft eine Lücke.
+- BB, BE und MV haben diesen Versatz nicht (nachgemessen: 0,00 m Unterschied).
+- Die Pixel am Ende einer Rasterzeile sind keine Nachbarn der nächsten.
+- Die Probeseite `probe/baeume.html` hat eine einfachere Karte als die echte Seite. Dass sich in Schritt 3 nichts anklicken ließ, fiel dort nicht auf; `planer_karte` prüft es jetzt auf der echten Karte.
+
+Prüfungen: `planer_karte_oberflaeche`, `planer_karte_wipfel`, `planer_karte_hochfund` (Einheiten; `planer_karte_boden.mjs` baut erfundenes Gelände, wie der Laser es sieht) und `planer_karte_hoehen` im Browser.
+
 ## Was die Dienste antworten
 
 Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).
@@ -136,11 +181,11 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 | HB | ja | – | – | ja | Foto oft nicht |
 | HH, NW, SH | ja | – | – | ja | keine Antwort |
 | HE | ja | ja | – | ja | nicht gefragt |
-| ST | **kein Bild** | – | – | ja | keine Antwort |
+| ST | ja (seit 28.12.) | – | – | ja | keine Antwort |
 
 - „Keine Antwort“: 25 s ohne Reaktion. Diese Dienste sperren offenbar Rechenzentren; zu Hause antworten sie.
-- Sachsen-Anhalt antwortet auch zu Hause mit 200, aber ohne Bild und ohne lesbaren Text (27.12.2026, 23:06 Uhr UTC). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
-- Darum probiert `LUFTBILD.finde` bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
+- Sachsen-Anhalt antwortete am 27.12.2026 auch zu Hause ohne Bild und ohne lesbaren Text. Seit der Planer weitere Wege probiert, kommt es (von zu Hause bestätigt am 28.12.2026, Wörlitz). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
+- `LUFTBILD.finde` probiert bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
 - Hessen: `robots.txt` schließt automatische Abrufe aus, deshalb fragt kein Test dort. Im Browser des Nutzers wird der Dienst ganz normal benutzt.
 - Flächen aus den Diensten weichen im Mittel 0,1 bis 0,3 % von der amtlichen ab (einzelne Orte bis 3 %).
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
@@ -181,4 +226,4 @@ Im 3D-Garten kam jeder Ort an, ohne Programmfehler. Overpass (OpenStreetMap) war
 
 ## Offen
 
-Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.
+Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.

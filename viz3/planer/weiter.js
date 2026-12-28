@@ -9,6 +9,7 @@ import { DATEN } from '../src/grund/daten/daten.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
@@ -35,6 +36,15 @@ function funde(el, karte, paket, o) {
     aus = false,
     rest = null, // the slowest service, while the step is shown already: a promise that never fails
     wartet = false;
+
+  // the heights of what stands there, where the state measures them from the air: on their way as well. A second look asks a silent service again
+  let hoch = HOCHFUND.fuer(paket),
+    gesehen = false;
+  async function finde(bild, f) {
+    if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
+    gesehen = true;
+    return HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+  }
 
   // two lists of sources, each source once
   const samt = (A, B) => [...(A || []), ...(B || [])].filter((q, i, Q) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i); // prettier-ignore
@@ -66,10 +76,12 @@ function funde(el, karte, paket, o) {
       ...SCHUTZ.saetze(schutz).map(z => {
         const d = document.createElement('details'),
           s = document.createElement('summary'),
+          b = document.createElement('b'),
           p = document.createElement('p'),
           a = document.createElement('a');
         d.open = z.streng;
-        s.textContent = z.satz;
+        b.textContent = z.satz;
+        s.append(b);
         Object.assign(a, { href: z.link, target: '_blank', rel: 'noopener', textContent: z.wort });
         p.append(z.rat + ' ', a);
         d.append(s, p);
@@ -119,6 +131,7 @@ function funde(el, karte, paket, o) {
     if (o.zeichnet) o.zeichnet();
     F = FUNDE.baue(el, karte, p, {
       foto,
+      finde,
       weiter: PASST,
       fertig: los,
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
@@ -149,7 +162,7 @@ function funde(el, karte, paket, o) {
           if (aus) return;
           zeige(mit(r));
           rest = alles;
-          F.notiz([fehlt(r), T('Bäume, Hecken und Zäune aus OpenStreetMap kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
+          F.notiz([fehlt(r), T('Weitere Bäume und Zäune kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
         },
       }
     )

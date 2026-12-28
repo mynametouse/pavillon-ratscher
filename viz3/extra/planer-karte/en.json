@@ -124,5 +124,16 @@
   "Das Grundstück liegt {im}: Frag vor Bauten, Teichen und Erdarbeiten bei der Naturschutzbehörde.": "The property lies {im}: ask the nature conservation authority before you plan buildings, ponds or earthworks.",
   "{name}: Steht {im}, dort ist das meist verboten.": "{name}: stands {im}, where that is usually forbidden.",
   "{name}: Steht {im}, dort braucht es dafür oft eine Erlaubnis.": "{name}: stands {im}, where that often needs a permit.",
-  "Landschaftsschutzgebiete kennt unsere Karte {wo} nicht: Frag auch danach.": "Our map does not know the landscape conservation areas {wo}: ask about those, too."
+  "Landschaftsschutzgebiete kennt unsere Karte {wo} nicht: Frag auch danach.": "Our map does not know the landscape conservation areas {wo}: ask about those, too.",
+  "In den amtlichen Höhendaten gefunden.": "Found in the official height data.",
+  "Höhe aus amtlichen Luftbildern berechnet.": "Height worked out from official aerial photos.",
+  "Höhe vom Flugzeug aus gemessen.": "Height measured from a plane.",
+  "Höhe {jahr} vom Flugzeug aus gemessen.": "Height measured from a plane in {jahr}.",
+  "Im Luftbild steht eine hohe Krone oft etwas daneben.": "In the aerial photo a tall crown often stands a little to one side.",
+  "Viele Höhen sind aus Luftbildern berechnet.": "Many heights are worked out from aerial photos.",
+  "Höhen {jahr} vom Flugzeug aus gemessen.": "Heights measured from a plane in {jahr}.",
+  "Höhen vom Flugzeug aus gemessen.": "Heights measured from a plane.",
+  "Weitere Bäume und Zäune kommen gleich dazu.": "More trees and fences will follow in a moment.",
+  "Höhe von Bäumen und Hecken (Laser vom Flugzeug aus)": "Height of trees and hedges (laser from a plane)",
+  "Höhe von Bäumen (aus Luftbildern berechnet)": "Height of trees (worked out from aerial photos)"
 }

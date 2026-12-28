@@ -18,6 +18,7 @@
 //   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .quer(d) .kasten(d) .drehGriff(d, m)
 //   .streifen(line, width) → the outline of a hedge or way with square corners (GBFORM.band is made for soft curves)
 //   geschaetzt: true on a plant or hedge: its height is only an estimate (from crown, kind or shadow); a height set by hand takes it away
+//   gemessen: its height was measured from the air (the year, true or 'bild': karte/hochfund.js); quelle: 'hoehen': all of it is from there
 //   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .baumart(art) → that kind's name in GBBESTREIN.ARTEN | null  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
 import { GRUND } from '../grund_schema.js';
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -34,7 +35,8 @@ export const FUNDEREIN = (() => {
     abst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     p2 = p => [r2(p[0]), r2(p[1])],
     pflanze = d => d.typ === 'baum' || d.typ === 'strauch',
-    unsicher = d => d.sicher !== undefined && d.sicher < SICHER;
+    unsicher = d => d.sicher !== undefined && d.sicher < SICHER,
+    gesucht = d => d.quelle === 'luftbild' || d.quelle === 'hoehen'; // (found by looking, not known from a map)
 
   // both edges of a line b wide, meeting in a point at every corner (at a very sharp one cut off)
   function streifen(L, b) {
@@ -414,12 +416,12 @@ export const FUNDEREIN = (() => {
       const viele = clamp(Math.round(GRUND.inhalt(G) / 100), 8, 20),
         gross = d => (pflanze(d) ? d.krone : GBFORM.laenge(d.linie) / 2),
         wert = d => d.sicher * (0.5 + Math.min(1, gross(d) / 6)),
-        Q = D.filter(d => d.quelle === 'luftbild' && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
+        Q = D.filter(d => gesucht(d) && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
       for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
     }
     function finde(liste) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
-      const D = stand.dinge.filter(d => d.quelle !== 'luftbild' || d.sicher === 1);
+      const D = stand.dinge.filter(d => !gesucht(d) || d.sicher === 1);
       const nachbarn = [];
       // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
       const L = (liste || []).map(heil).filter(Boolean);
@@ -435,17 +437,21 @@ export const FUNDEREIN = (() => {
           const i = D.findIndex(d => pflanze(d) && gleicherBaum(d, f));
           if (i >= 0) {
             const d = D[i];
-            // known from a map and seen in the photo: there it is; its place and crown are the photo's
-            if (d.quelle !== 'luftbild' && d.quelle !== 'hand' && d.sicher !== 1)
-              D[i] = { ...d, x: r2(f.x), y: r2(f.y), krone: r1(f.krone), hoehe: d.hoehe ?? f.hoehe, sicher: Math.max(d.sicher || 0, f.sicher || 0, 0.8), ...(d.hoehe ? {} : { geschaetzt: true }) }; // prettier-ignore
+            // known from a map and seen from the air: there it is; its place and crown are the photo's, its height is what was measured, else what the map says
+            if (!gesucht(d) && d.quelle !== 'hand' && d.sicher !== 1) {
+              D[i] = { ...d, x: r2(f.x), y: r2(f.y), krone: r1(f.krone), sicher: Math.max(d.sicher || 0, f.sicher || 0, 0.8) }; // prettier-ignore
+              if (f.gemessen) (Object.assign(D[i], { hoehe: r1(f.hoehe), gemessen: f.gemessen }), delete D[i].geschaetzt);
+              else if (!d.hoehe) Object.assign(D[i], { hoehe: f.hoehe, geschaetzt: true });
+            }
             continue;
           }
         } else if (f.typ === 'hecke' && D.some(d => d.typ === 'hecke' && gleicheHecke(f, d))) continue;
+        else if (f.typ === 'haus' && D.some(d => d.typ === 'haus' && (weit(d, mitte(f)) <= 0 || weit(f, mitte(d)) <= 0))) continue; // prettier-ignore
         const o = { ...f };
         delete o.id;
         if (pflanze(o)) Object.assign(o, { x: r2(o.x), y: r2(o.y), krone: r1(o.krone), hoehe: r1(o.hoehe ?? hoehe(o.typ, o.krone)) }); // prettier-ignore
         if (o.linie) o.linie = o.linie.map(p2);
-        if (o.quelle === 'luftbild' && o.hoehe) o.geschaetzt = true;
+        if (o.quelle === 'luftbild' && o.hoehe && !o.gemessen) o.geschaetzt = true;
         D.push(benannt(o));
       }
       wenige(D);
@@ -483,7 +489,7 @@ export const FUNDEREIN = (() => {
         if (!d.krone) d.krone = groesse(d.typ, d.art).k;
         Object.assign(d, { x: r2(d.x), y: r2(d.y), krone: r1(d.krone) });
         d.hoehe = d.hoehe ? r1(d.hoehe) : hoehe(d.typ, d.krone, d.art);
-        if (!roh.hoehe || roh.quelle !== 'hand') d.geschaetzt = true;
+        if (!d.gemessen && (!roh.hoehe || roh.quelle !== 'hand')) d.geschaetzt = true;
       }
       if (d.linie) d.linie = d.linie.map(p2);
       const o = heil(d);
@@ -505,7 +511,7 @@ export const FUNDEREIN = (() => {
         if (werte[k] === '' || werte[k] === undefined) delete d[k];
         else if (R[k]) d[k] = r2(clamp(+werte[k] || 0, R[k][0], R[k][1]));
       }
-      if ('hoehe' in werte) delete d.geschaetzt;
+      if ('hoehe' in werte) (delete d.geschaetzt, delete d.gemessen);
       else if (pflanze(d) && d.geschaetzt) {
         if ('art' in werte) d.hoehe = hoehe(d.typ, d.krone, d.art);
         else if ('krone' in werte) d.hoehe = mitKrone(a, d.krone).hoehe;
@@ -630,16 +636,21 @@ export const FUNDEREIN = (() => {
       // the neighbours' trees cast their shadows, too: those that are likely go along unasked
       // (one that stands on the list, right on the border or set by hand, is not a neighbour's as well)
       const vorher = (paket.umgebung && paket.umgebung.baeume) || [],
-        da = vorher.filter(b => !vergeben({ x: b[0], y: b[1], krone: b[2] })),
-        n0 = da.length;
+        da = vorher.filter(b => !vergeben({ x: b[0], y: b[1], krone: b[2] }));
+      let neues = da.length < vorher.length;
       for (const f of draussen()) {
         if (!pflanze(f) || (f.sicher ?? 1) < WOHL) continue;
-        if (da.some(b => gleicherBaum({ x: b[0], y: b[1], krone: b[2] }, f))) continue;
-        const z = [r2(f.x), r2(f.y), r1(f.krone), r1(f.hoehe ?? hoehe(f.typ, f.krone, f.art))];
-        if (f.art || f.typ === 'strauch') z.push(f.art || 'strauch');
-        da.push(z);
+        const i = da.findIndex(b => gleicherBaum({ x: b[0], y: b[1], krone: b[2] }, f));
+        if (i >= 0 && !f.gemessen) continue;
+        const z = [r2(f.x), r2(f.y), r1(f.krone), r1(f.hoehe ?? hoehe(f.typ, f.krone, f.art))],
+          art = (da[i] || [])[4] || f.art || (f.typ === 'strauch' && 'strauch');
+        if (art) z.push(art);
+        // (what was measured is better than what a map says about a tree)
+        if (i >= 0) da[i] = z;
+        else da.push(z);
+        neues = true;
       }
-      if (da.length > n0 || n0 < vorher.length) P.umgebung = { radius: 15, ...paket.umgebung, baeume: da };
+      if (neues) P.umgebung = { radius: 15, ...paket.umgebung, baeume: da };
       return P;
     }
 

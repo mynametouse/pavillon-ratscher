@@ -2,6 +2,7 @@
 # the real services once by themselves, only on this branch, never a reason to fail
 #website
 planer_karte
+planer_karte_hoehen
 planer_karte_3d:foto
 planer_karte_3d:ohne
 planer_karte_3d:haus
