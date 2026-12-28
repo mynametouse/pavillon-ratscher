@@ -29,7 +29,10 @@ export const ENTDINGE = (() => {
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
     // nothing lies on the border itself: a point nearer than d moves in (at the gate a way may begin where it begins)
     const bd = D.L.site.boundary,
-      s0 = Math.sign(bd.reduce((s, a, i) => s + a[0] * bd[(i + 1) % bd.length][1] - bd[(i + 1) % bd.length][0] * a[1], 0)) || 1;
+      s0 =
+        Math.sign(
+          bd.reduce((s, a, i) => s + a[0] * bd[(i + 1) % bd.length][1] - bd[(i + 1) % bd.length][0] * a[1], 0)
+        ) || 1;
     function hinein(p, d) {
       if (!d || (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7)) return p;
       let q = p;
@@ -58,8 +61,15 @@ export const ENTDINGE = (() => {
         ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r });
         continue;
       }
-      if (f.art === 'rasen') lege('rasen-frei', f.P, { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' }, st);
-      else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain') lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
+      if (f.art === 'rasen')
+        lege(
+          'rasen-frei',
+          f.P,
+          { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' },
+          st
+        );
+      else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
+        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig ? 'stahl' : 'weich' }, st);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
@@ -70,7 +80,7 @@ export const ENTDINGE = (() => {
       } else if (f.art === 'wasser') lege('teich-frei', f.P, { ufer: eckig ? 'kies' : 'natur' }, st);
       else if (f.art === 'beet') lege('beet-frei', f.P, { pflanzung: 'rosen', rand: 'weich' }, st);
     }
-    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.4) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
+    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
     for (const b of D.beete || []) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, b.art === 'gehoelz' ? 'ent-gehoelz' : 'ent-beet'); // prettier-ignore
     // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
     for (const r of D.beetreihen || []) {
@@ -81,7 +91,15 @@ export const ENTDINGE = (() => {
       if (h.art !== 'beeren') lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
     }
     // a dog wants a fence all round: just inside the border, open where the gate is
-    if (D.W.hund) for (const Z of D.zaun || []) lege('zaun-frei', Z.map(p => [p[0], p[1], 1]), { h: 1.2 }, 'ent-zaun', false);
+    if (D.W.hund)
+      for (const Z of D.zaun || [])
+        lege(
+          'zaun-frei',
+          Z.map(p => [p[0], p[1], 1]),
+          { h: 1.2 },
+          'ent-zaun',
+          false
+        );
     for (const b of D.baeume || []) pflanzen.push({ id: b.id, x: b.x, y: b.y, st: 'ent-' + b.wozu });
     for (const s of D.straeucher || []) pflanzen.push({ id: s.id, x: s.x, y: s.y, st: 'ent-strauch' });
     const HAUS = { geraeteschuppen: 'schuppen', gartenlaube: 'laube', saunahaus: 'sauna', gewaechshaus: 'gewaechshaus', 'gartenhaus-pult': 'pulthaus' }; // prettier-ignore
@@ -94,10 +112,12 @@ export const ENTDINGE = (() => {
       eins = w => M.find(m => m.was === w);
     const tisch = eins('tisch');
     if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
-    for (const m of M.filter(x => x.was === 'liege').slice(0, 2)) moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'terrasse', 0.8);
+    for (const m of M.filter(x => x.was === 'liege').slice(0, 2))
+      moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'terrasse', 0.8);
     const bank = eins('bank'),
       rund = eins('tischrund');
-    if (bank) stelle('gartenbank', bank.x, bank.y, bank.az, { w: Math.max(1.2, r2(bank.w)), d: 0.7, h: 0.9 }, 'ent-ziel');
+    if (bank)
+      stelle('gartenbank', bank.x, bank.y, bank.az, { w: Math.max(1.2, r2(bank.w)), d: 0.7, h: 0.9 }, 'ent-ziel');
     if (rund) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75);
     const glut = eins('feuerschale');
     if (glut) moebel('feuerschale', glut.x, glut.y, 0, 0.8, 0.8, 'ent-ziel', 0.5);

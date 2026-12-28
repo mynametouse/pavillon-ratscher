@@ -14,7 +14,7 @@ export const ENTLAGE = (() => {
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     richt = az => [Math.sin(az * RAD), Math.cos(az * RAD)],
-    kompass = v => ((Math.atan2(v[0], v[1]) / RAD) + 360) % 360,
+    kompass = v => (Math.atan2(v[0], v[1]) / RAD + 360) % 360,
     WORT = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'],
     himmel = az => WORT[Math.round(az / 45) % 8];
   // the sun at a local solar hour: { hoch, az } in degrees (dek: its declination that day)
@@ -148,7 +148,8 @@ export const ENTLAGE = (() => {
       const n = [(-(b[1] - a[1]) / l) * s, ((b[0] - a[0]) / l) * s],
         d = site.gate ? ENTRASTER.segD(site.gate[0], site.gate[1], a, b) : 0,
         w = site.gate ? -d * 100 + l : l;
-      if (!best || w > best.w) best = { w, n, m: site.gate && d < 3 ? site.gate : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+      if (!best || w > best.w)
+        best = { w, n, m: site.gate && d < 3 ? site.gate : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
     });
     return { x: best.m[0], y: best.m[1], ax: best.m[0] + best.n[0], ay: best.m[1] + best.n[1], key: null };
   }
@@ -170,7 +171,8 @@ export const ENTLAGE = (() => {
       for (let y = K[2]; y < K[3]; y += schritt)
         if (GBFORM.drin(bd, x, y) && !andere.some(Q => GBFORM.drin(Q, x, y))) punkte.push([x, y]);
     let best = null;
-    for (const V of [[-d0[1], d0[0]], [d0[1], -d0[0]], d0, [-d0[0], -d0[1]]]) { // prettier-ignore
+    for (const V of [[-d0[1], d0[0]], [d0[1], -d0[0]], d0, [-d0[0], -d0[1]]]) {
+      // prettier-ignore
       const wand = Math.max(...P.map(p => p[0] * V[0] + p[1] * V[1])),
         m2 = punkte.filter(p => p[0] * V[0] + p[1] * V[1] > wand + 0.3).length * schritt * schritt,
         t = eigen.filter(d => {
@@ -188,11 +190,14 @@ export const ENTLAGE = (() => {
         z = best.wand - (d.x * best.V[0] + d.y * best.V[1]);
       return { ...d, V: best.V, x: d.x + z * best.V[0], y: d.y + z * best.V[1], ax: d.x + (z + 1.3) * best.V[0], ay: d.y + (z + 1.3) * best.V[1] }; // prettier-ignore
     }
-    const W = kanten
-        .filter(k => Math.abs((k.a[0] + k.b[0]) / 2 * best.V[0] + (k.a[1] + k.b[1]) / 2 * best.V[1] - best.wand) < 2) // prettier-ignore
-        .map(k => ({ ...k, n: [((k.b[1] - k.a[1]) / k.l) * s, (-(k.b[0] - k.a[0]) / k.l) * s] }))
-        .filter(k => k.n[0] * best.V[0] + k.n[1] * best.V[1] > 0.8)
-        .sort((a, b) => b.l - a.l)[0] || lang,
+    const W =
+        kanten
+          .filter(
+            k => Math.abs(((k.a[0] + k.b[0]) / 2) * best.V[0] + ((k.a[1] + k.b[1]) / 2) * best.V[1] - best.wand) < 2
+          ) // prettier-ignore
+          .map(k => ({ ...k, n: [((k.b[1] - k.a[1]) / k.l) * s, (-(k.b[0] - k.a[0]) / k.l) * s] }))
+          .filter(k => k.n[0] * best.V[0] + k.n[1] * best.V[1] > 0.8)
+          .sort((a, b) => b.l - a.l)[0] || lang,
       m = [(W.a[0] + W.b[0]) / 2, (W.a[1] + W.b[1]) / 2],
       z = best.wand - (m[0] * best.V[0] + m[1] * best.V[1]);
     return { key: haus.key, V: best.V, x: m[0] + z * best.V[0], y: m[1] + z * best.V[1], ax: m[0] + (z + 1.3) * best.V[0], ay: m[1] + (z + 1.3) * best.V[1], ohne: true }; // prettier-ignore
@@ -318,7 +323,8 @@ export const ENTLAGE = (() => {
       eingang = eingangTuer(T, tuer, gate, haus, info);
     const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
     // where water stands at times: beside a brook, and where somebody says so
-    const bachD = site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
+    const bachD =
+        site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
       bachN = bachD ? (site.bach.w || 1) / 2 + (site.bach.wet ?? 6) : 0;
     L.feucht = null;
     if (bachD || L.nass) {
@@ -374,7 +380,9 @@ export const ENTLAGE = (() => {
         l = weit(a, b);
       for (let s = 0.5; s < l; s += 1) {
         const p = [a[0] + ((b[0] - a[0]) * s) / l, a[1] + ((b[1] - a[1]) * s) / l],
-          d = L ? Math.min(...L.slice(1).map((c, j) => ENTRASTER.segD(p[0], p[1], L[j], c))) * 3 + 0.05 * weit(p, O) : -weit(p, O);
+          d = L
+            ? Math.min(...L.slice(1).map((c, j) => ENTRASTER.segD(p[0], p[1], L[j], c))) * 3 + 0.05 * weit(p, O)
+            : -weit(p, O);
         if (!best || d < best.d) best = { d, p };
       }
     });
@@ -436,16 +444,42 @@ export const ENTLAGE = (() => {
       k = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','),
       A = [];
     const sag = (id, satz, folge) => A.push({ id, satz, folge });
-    if (!L.haus) sag('ohne', 'Ein Haus steht hier nicht.', 'Der Garten beginnt am Tor. Der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind.');
+    if (!L.haus)
+      sag(
+        'ohne',
+        'Ein Haus steht hier nicht.',
+        'Der Garten beginnt am Tor. Der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind.'
+      );
     if (L.haus) sag('lage', `Vom Haus geht es nach ${himmel(t.az)} in den Garten: rund ${z(t.breite)} m breit, ${z(t.laenge)} m tief.`, t.az > 110 && t.az < 250 ? 'Sonne auf der Terrasse, also Schatten für den Mittag einplanen.' : t.az > 300 || t.az < 60 ? 'Am Haus liegt lange Schatten: ein zweiter Platz dort, wo abends die Sonne hinkommt.' : 'Morgen oder Abend liegt am Haus im Schatten: zwei Plätze zur Wahl.'); // prettier-ignore
     if (L.tueren[0] && L.tueren[0].haupt) sag('tuer', `Die Terrassentür liegt nach ${L.tueren[0].himmel}, der Garten auf einer anderen Seite.`, 'Ein breiter Weg führt um die Ecke zum großen Platz. Eine Tür zum Garten hin wäre noch besser.'); // prettier-ignore
-    if (t.schmal) sag('schmal', 'Der Garten ist schmal und lang.', 'Quer gliedern, den Weg an eine Seite legen, nicht bis zum Ende durchblicken lassen.');
-    if (t.flach) sag('flach', 'Der Garten ist breiter als tief.', 'Räume nebeneinander legen, Tiefe durch gestaffelte Pflanzen gewinnen.');
-    if (t.winkel) sag('winkel', 'Das Grundstück geht um die Ecke.', 'Der hintere Teil wird ein eigener Raum, den man erst unterwegs entdeckt.');
-    if (t.klein) sag('klein', 'Viel Platz ist es nicht.', 'Wenige große Flächen statt vieler kleiner, in die Höhe pflanzen.');
+    if (t.schmal)
+      sag(
+        'schmal',
+        'Der Garten ist schmal und lang.',
+        'Quer gliedern, den Weg an eine Seite legen, nicht bis zum Ende durchblicken lassen.'
+      );
+    if (t.flach)
+      sag(
+        'flach',
+        'Der Garten ist breiter als tief.',
+        'Räume nebeneinander legen, Tiefe durch gestaffelte Pflanzen gewinnen.'
+      );
+    if (t.winkel)
+      sag(
+        'winkel',
+        'Das Grundstück geht um die Ecke.',
+        'Der hintere Teil wird ein eigener Raum, den man erst unterwegs entdeckt.'
+      );
+    if (t.klein)
+      sag('klein', 'Viel Platz ist es nicht.', 'Wenige große Flächen statt vieler kleiner, in die Höhe pflanzen.');
     if (t.gross) sag('gross', 'Es ist viel Platz.', 'Am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain.');
     if (t.hang > 0.06) sag('hang', `Das Gelände fällt nach ${himmel(t.bergab)}, rund ${z(t.hang * 100)} cm auf jeden Meter.`, t.hang > 0.14 ? 'Ebene Stufen mit Mauern oder Böschung, Wege quer zum Hang, Treppen.' : 'Plätze eben legen, Wege quer zum Hang führen.'); // prettier-ignore
-    if (L.vorn) sag('vorn', `Vor dem Haus liegen ${z(L.m2[L.vorn])} m² zur Straße.`, 'Weg zur Haustür, Platz für Räder und Tonnen, der Rest bepflanzt.');
+    if (L.vorn)
+      sag(
+        'vorn',
+        `Vor dem Haus liegen ${z(L.m2[L.vorn])} m² zur Straße.`,
+        'Weg zur Haustür, Platz für Räder und Tonnen, der Rest bepflanzt.'
+      );
     const w = [3, 4].filter(g => g !== L.vorn && L.m2[g] > 3);
     if (w.length) sag('seite', `Neben dem Haus ${w.length > 1 ? 'sind Streifen' : 'ist ein Streifen'} von ${w.map(g => k(t.seiten[g - 3])).join(' und ')} m.`, 'Durchgang mit festem Weg, dazu Holz, Regentonne oder Schattenpflanzen.'); // prettier-ignore
     if ((L.site.trees || []).length) sag('baeume', `${L.site.trees.length === 1 ? 'Ein Baum steht' : L.site.trees.length + ' Bäume stehen'} schon da.`, 'Sie bleiben und geben dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.'); // prettier-ignore

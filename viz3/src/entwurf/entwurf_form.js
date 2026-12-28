@@ -71,7 +71,16 @@ export const ENTFORM = (() => {
         for (let j = 0; j + d <= N; j++)
           for (let i = 0; i + w <= M; i++) {
             if (!G.frei[j * M + i] || summe(i, i + w, j, j + d) < w * d) continue;
-            const q = { i0: i, i1: i + w, j0: j, j1: j + d, w: w * mod, d: d * mod, m2: f, m: G.mitte(i, i + w, j, j + d) },
+            const q = {
+                i0: i,
+                i1: i + w,
+                j0: j,
+                j1: j + d,
+                w: w * mod,
+                d: d * mod,
+                m2: f,
+                m: G.mitte(i, i + w, j, j + d),
+              },
               s = o.wert(q);
             if (s > 0 && (!best || s > best.s)) best = { ...q, s };
           }

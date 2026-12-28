@@ -48,13 +48,26 @@ export const ENTFENSTER = (() => {
 .entw-hin{position:absolute;left:14px;top:12px;background:#c4562f;color:#fff;border-radius:9px;padding:7px 12px;font-size:13px;z-index:2}
 @media (max-width:1060px){.entw{grid-template-columns:262px 1fr}.entw-gr{grid-template-columns:minmax(0,1fr) 296px}}
 @media (prefers-reduced-motion:no-preference){.entw-k{transition:border-color .15s,box-shadow .15s}}`;
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+  const esc = s =>
+      String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     zahl = v => String(v).replace('.', ',');
   function oeffne(o) {
     const T = o.T || (s => s),
       doc = (o.el || document.body).ownerDocument,
       el = doc.createElement('section'),
-      S = { antworten: { ...(o.antworten || {}) }, info: { ...(o.info || {}) }, L: null, D: [], wahl: null, reiter: 'warum', frage: null, zeigt: null, lauf: 0, saat: 0, fertig: false };
+      S = {
+        antworten: { ...(o.antworten || {}) },
+        info: { ...(o.info || {}) },
+        L: null,
+        D: [],
+        wahl: null,
+        reiter: 'warum',
+        frage: null,
+        zeigt: null,
+        lauf: 0,
+        saat: 0,
+        fertig: false,
+      };
     el.className = 'entw';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', T('Vorschläge für dein Grundstück'));
@@ -113,7 +126,9 @@ export const ENTFENSTER = (() => {
           const n = (S.info[z.id] || []).length;
           return `<button class="entw-chip zeig" data-e="zeig" data-id="${z.id}" aria-pressed="${S.zeigt === z.id}" title="${esc(T(z.satz))}">${esc(T(z.name))}${n ? ` · ${n}` : ''}</button>`;
         }).join('')}</div>` +
-        (Object.values(S.info).some(v => v && v.length) ? `<button class="entw-neb" data-e="zeigweg" style="margin-top:4px">${T('Zeichen wieder wegnehmen')}</button>` : '') +
+        (Object.values(S.info).some(v => v && v.length)
+          ? `<button class="entw-neb" data-e="zeigweg" style="margin-top:4px">${T('Zeichen wieder wegnehmen')}</button>`
+          : '') +
         `<h3>${T('Das haben wir gesehen')}</h3><ul class="entw-bef">${S.L.befund.map(b => `<li><b>${esc(T(b.satz))}</b><span>${esc(T(b.folge))}</span></li>`).join('')}</ul>`;
       links.scrollTop = oben;
     }
@@ -129,7 +144,10 @@ export const ENTFENSTER = (() => {
           v = (Math.max(...Y) - Math.min(...Y) + 3) / (Math.max(...X) - Math.min(...X) + 3),
           kb = v > 1.35 ? 208 : v > 0.9 ? 250 : 300,
           kh = Math.round(Math.min(330, Math.max(180, kb * 1.06 * v)));
-        const orts = S.L.befund.slice(0, 3).map(b => T(b.satz)).join(' ');
+        const orts = S.L.befund
+          .slice(0, 3)
+          .map(b => T(b.satz))
+          .join(' ');
         rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.eignungSatz))}</p><span class="entw-z"><span>${Math.round(q.guete.zahlen.offen)} m² ${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? 'Wiese' : 'Rasen')}</span><span>${zahl(q.guete.zahlen.stundenWoche)} ${T('Std. Arbeit je Woche')}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
         return;
       }
@@ -196,14 +214,20 @@ export const ENTFENSTER = (() => {
         zeigRechts();
       },
       eckeweg(b) {
-        S.eins = Object.assign(ENTWURF.ohneEcke(S.eins, b.dataset.id), { eignung: S.eins.eignung, eignungSatz: S.eins.eignungSatz });
+        S.eins = Object.assign(ENTWURF.ohneEcke(S.eins, b.dataset.id), {
+          eignung: S.eins.eignung,
+          eignungSatz: S.eins.eignungSatz,
+        });
         zeigRechts();
       },
       anders() {
         // the next drawing of the same idea, as it is, without choosing the best
         S.saat++;
         const V = ENTWURF.VARIANTEN;
-        S.eins = eins(S.eins, { variante: V[(V.indexOf(V.find(v => JSON.stringify(v) === JSON.stringify(S.eins.o))) + S.saat) % V.length] }) || S.eins;
+        S.eins =
+          eins(S.eins, {
+            variante: V[(V.indexOf(V.find(v => JSON.stringify(v) === JSON.stringify(S.eins.o))) + S.saat) % V.length],
+          }) || S.eins;
         zeigRechts();
       },
       legen: () => o.legen(S.eins),

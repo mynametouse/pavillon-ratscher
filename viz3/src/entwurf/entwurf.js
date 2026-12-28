@@ -67,7 +67,14 @@ export const ENTWURF = (() => {
     // a wish that found no room: the open middle gives way, step by step, until it does
     const offen = () => best && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1);
     if (!o.variante)
-      for (const v of [{ mitte: 0.66 }, { mitte: 0.66, spiegel: true }, { mitte: 0.48, rand: 0.8 }, { mitte: 0.34, rand: 0.7, spiegel: true }, { mitte: 0.2, rand: 0.6 }]) { // prettier-ignore
+      for (const v of [
+        { mitte: 0.66 },
+        { mitte: 0.66, spiegel: true },
+        { mitte: 0.48, rand: 0.8 },
+        { mitte: 0.34, rand: 0.7, spiegel: true },
+        { mitte: 0.2, rand: 0.6 },
+      ]) {
+        // prettier-ignore
         if (!offen()) break;
         probiere(v);
         yield n;
@@ -94,7 +101,11 @@ export const ENTWURF = (() => {
       E = neu(D, [...alt.filter(e => e.id !== id), { id, m: ort ? D.L.R.lok(ort[0], ort[1]) : null }]);
     return E && E.raum['ecke-' + id] ? E : null;
   }
-  const ohneEcke = (D, id) => neu(D, (D.wunsch.o.ecken || []).filter(e => e.id !== id));
+  const ohneEcke = (D, id) =>
+    neu(
+      D,
+      (D.wunsch.o.ecken || []).filter(e => e.id !== id)
+    );
   // a design in words: the idea, then why everything lies where it lies
   function text(D) {
     const seen = new Set(),
@@ -112,7 +123,11 @@ export const ENTWURF = (() => {
         warum.push({ was: n.length > 1 ? `${n.length} Bäume: ${[...new Set(n.map(x => x.name))].join(', ')}` : b.name, satz: b.grund }); // prettier-ignore
       }
     if (D.L.rueckbau) warum.push({ was: 'Kommt weg', satz: [D.L.rueckbau.terrasse ? 'die Terrasse von heute' : '', D.L.rueckbau.wege ? (D.L.rueckbau.wege > 1 ? `${D.L.rueckbau.wege} Wege` : 'der Weg von heute') : ''].filter(Boolean).join(' und ').replace(/^./, c => c.toUpperCase()) + '. Guter Belag lässt sich wieder verwenden.' }); // prettier-ignore
-    if (D.W.hund) warum.push({ was: 'Für den Hund', satz: 'Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.' });
+    if (D.W.hund)
+      warum.push({
+        was: 'Für den Hund',
+        satz: 'Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.',
+      });
     return { name: D.K.name, idee: D.K.idee, warum };
   }
   function* schrittweise(site, o = {}) {

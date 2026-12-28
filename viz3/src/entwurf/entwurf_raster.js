@@ -84,8 +84,7 @@ export const ENTRASTER = (() => {
           j0 = Math.max(0, Math.floor((Math.min(a[1], c[1]) - r - v0) / q)),
           j1 = Math.min(nv - 1, Math.ceil((Math.max(a[1], c[1]) + r - v0) / q));
         for (let j = j0; j <= j1; j++)
-          for (let i = i0; i <= i1; i++)
-            if (segD(u0 + (i + 0.5) * q, v0 + (j + 0.5) * q, a, c) <= r) m[j * nu + i] = 1;
+          for (let i = i0; i <= i1; i++) if (segD(u0 + (i + 0.5) * q, v0 + (j + 0.5) * q, a, c) <= r) m[j * nu + i] = 1;
       }
       return m;
     }
@@ -304,9 +303,7 @@ export const ENTRASTER = (() => {
     return M.map((p, i) => {
       const a = M[(i + M.length - 1) % M.length],
         b = M[(i + 1) % M.length],
-        w = Math.abs(
-          ((Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])) * 180) / Math.PI
-        ),
+        w = Math.abs(((Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])) * 180) / Math.PI),
         auf = C.some(c => Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - c[2]) < 0.06);
       return Math.min(w, 360 - w) > (auf ? 50 : grad) ? [p[0], p[1], 1] : [p[0], p[1]];
     });

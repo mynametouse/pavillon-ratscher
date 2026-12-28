@@ -43,16 +43,16 @@ export const ENTPFLANZ = (() => {
   }
   // the colours a planting has from above in June, for the drawing only
   const TON = {
-      stauden: ['#5f8f4f', '#7fae5c', '#c65f86', '#e9b44c', '#f2ede0', '#7a63a8'],
-      graeser: ['#b9b77a', '#9fae6a', '#cdbf86', '#7f9f5c', '#d9c79a', '#8d6fa8'],
-      praerie: ['#d98a3d', '#e8c14f', '#a5b56a', '#8f5f9f', '#7f9f5c', '#c9a15a'],
-      rosen: ['#d9788f', '#f0c6cf', '#6f9a5c', '#8f78b8', '#f5efe6', '#5f8f4f'],
-      lavendel: ['#8f78b8', '#a893cc', '#7f9f6c', '#c9c3dd', '#8f78b8', '#6f8f5c'],
-      bauern: ['#d8605f', '#e9b44c', '#f2ede0', '#7a63a8', '#7fae5c', '#e58fb0'],
-      falter: ['#8f63a8', '#d98fc0', '#e9b44c', '#7fae5c', '#f2ede0', '#b56fc0'],
-      schatten: ['#4f7a52', '#6f9a66', '#93b77f', '#dfe7d2', '#5f8a70', '#a9c3a0'],
-      gehoelz: ['#4f7f45', '#5f8f4f', '#6f9f58', '#456f40', '#7fa862'],
-    };
+    stauden: ['#5f8f4f', '#7fae5c', '#c65f86', '#e9b44c', '#f2ede0', '#7a63a8'],
+    graeser: ['#b9b77a', '#9fae6a', '#cdbf86', '#7f9f5c', '#d9c79a', '#8d6fa8'],
+    praerie: ['#d98a3d', '#e8c14f', '#a5b56a', '#8f5f9f', '#7f9f5c', '#c9a15a'],
+    rosen: ['#d9788f', '#f0c6cf', '#6f9a5c', '#8f78b8', '#f5efe6', '#5f8f4f'],
+    lavendel: ['#8f78b8', '#a893cc', '#7f9f6c', '#c9c3dd', '#8f78b8', '#6f8f5c'],
+    bauern: ['#d8605f', '#e9b44c', '#f2ede0', '#7a63a8', '#7fae5c', '#e58fb0'],
+    falter: ['#8f63a8', '#d98fc0', '#e9b44c', '#7fae5c', '#f2ede0', '#b56fc0'],
+    schatten: ['#4f7a52', '#6f9a66', '#93b77f', '#dfe7d2', '#5f8a70', '#a9c3a0'],
+    gehoelz: ['#4f7f45', '#5f8f4f', '#6f9f58', '#456f40', '#7fa862'],
+  };
   function pflanze(D, o = {}) {
     const { L, K, W, art, flaechen, raum } = D,
       R = L.R,
@@ -89,7 +89,12 @@ export const ENTPFLANZ = (() => {
     if (!schmal && o.hecken !== false) {
       const m = 0.5 + breit / 2,
         P0 = einzug(bd, m),
-        ring = P0 ? { P: P0 } : R.umriss(maske(k => L.innen[k] && L.dG[k] >= m), { tol: 0.6 * R.q, kanten: [] })[0];
+        ring = P0
+          ? { P: P0 }
+          : R.umriss(
+              maske(k => L.innen[k] && L.dG[k] >= m),
+              { tol: 0.6 * R.q, kanten: [] }
+            )[0];
       if (ring) {
         const Q = GBFORM.kurve(ring.P.map(p => [p[0], p[1], 1]), true, 0.35), // prettier-ignore
           gut = Q.map(p => {
@@ -148,7 +153,12 @@ export const ENTPFLANZ = (() => {
         for (let d = 0; d <= l; d += 0.4) {
           const p = [a[0] + ((b[0] - a[0]) * d) / l + n[0], a[1] + ((b[1] - a[1]) * d) / l + n[1]],
             k = R.zelle(...R.lok(p[0], p[1]));
-          if ((L.gate && weit(p, L.gate) < 0.8) || (k >= 0 && L.bau[k]) || alt.some(f => f.slice(1).some((c, j) => ENTFORM.segD(p[0], p[1], f[j], c) < 0.7))) zu(); // prettier-ignore
+          if (
+            (L.gate && weit(p, L.gate) < 0.8) ||
+            (k >= 0 && L.bau[k]) ||
+            alt.some(f => f.slice(1).some((c, j) => ENTFORM.segD(p[0], p[1], f[j], c) < 0.7))
+          )
+            zu(); // prettier-ignore
           else S.push(p);
         }
       });
@@ -167,14 +177,24 @@ export const ENTPFLANZ = (() => {
     const tm0 = [(D.tb.u0 + D.tb.u1) / 2, D.tb.v1 - 0.5],
       offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
     // no trunk within reach of a way, no leaves over the pond
-    const zumWeg = R.weite(maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz'].includes(flaechen[art[k] - 1].art))),
+    const zumWeg = R.weite(
+        maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz'].includes(flaechen[art[k] - 1].art))
+      ),
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
       zumTeich = R.weite(maske(k => L.wasser[k] || (raum.wasser && art[k] === raum.wasser.nr))),
       zumGemuese = R.weite(maske(k => art[k] && ['kueche', 'haeuschen'].includes(flaechen[art[k] - 1].id))),
       zumFeuer = R.weite(maske(k => art[k] && flaechen[art[k] - 1].id === 'feuer'));
     const passt = (m, r, h, q = {}) => {
       const k = R.zelle(m[0], m[1]);
-      if (k >= 0 && (zumWeg[k] < 0.7 || zumAlten[k] < r * 1.1 || zumTeich[k] < r + 0.6 || zumGemuese[k] < r + 0.3 || zumFeuer[k] < r)) return false;
+      if (
+        k >= 0 &&
+        (zumWeg[k] < 0.7 ||
+          zumAlten[k] < r * 1.1 ||
+          zumTeich[k] < r + 0.6 ||
+          zumGemuese[k] < r + 0.3 ||
+          zumFeuer[k] < r)
+      )
+        return false;
       if (k >= 0 && L.freiHalten && L.freiHalten[k] > 0.25) return false;
       if (h > 1.4 && !offenerBlick(m, r)) return false;
       if (k >= 0 && L.feucht && L.feucht[k] && !NASS.has(q.id)) return false;
@@ -228,7 +248,8 @@ export const ENTPFLANZ = (() => {
             r = ((p[0] - tm[0]) * su[0] + (p[1] - tm[1]) * su[1]) / (d || 1);
           return (0.5 * glocke(d, 6.5, 2.6) + 0.35 * clamp(r, 0, 1) + 0.15 * (Math.abs(p[0] - tm[0]) > 2 ? 1 : 0)) * (offen[k] < 2.2 ? 1 : 0.7); // prettier-ignore
         }, { rand: 1.5 }); // prettier-ignore
-      if (m) setzeB(m, w, 'haus', 'Hausbaum: nachmittags Schatten auf der Terrasse, im Winter lässt er die Sonne durch.');
+      if (m)
+        setzeB(m, w, 'haus', 'Hausbaum: nachmittags Schatten auf der Terrasse, im Winter lässt er die Sonne durch.');
     }
     // somebody looks in: a tree exactly between that window and the terrace
     for (const p of (L.info && L.info.einblick) || []) {
@@ -258,9 +279,13 @@ export const ENTPFLANZ = (() => {
             const m = R.ort(k),
               e = S.length ? Math.min(...S.map(p => weit(p, m))) : a;
             if (e < a) continue;
-            const x = -Math.abs(e - a) - 0.12 * weit(m, f.m) * (S.length ? 1 : -1) + (f.art === 'hain' ? 1.5 * zufall(i + saat, j) : 0);
+            const x =
+              -Math.abs(e - a) -
+              0.12 * weit(m, f.m) * (S.length ? 1 : -1) +
+              (f.art === 'hain' ? 1.5 * zufall(i + saat, j) : 0);
             if (f.art === 'obst' && L.sonne[k] < 7) continue;
-            if ((!best || x > best.x) && passt(m, w[2] / 2, w[3], { dicht: f.art === 'hain' ? 0.78 : 0.88, id: w[0] })) best = { x, m };
+            if ((!best || x > best.x) && passt(m, w[2] / 2, w[3], { dicht: f.art === 'hain' ? 0.78 : 0.88, id: w[0] }))
+              best = { x, m };
           }
         if (!best) break;
         S.push(best.m);
@@ -334,14 +359,16 @@ export const ENTPFLANZ = (() => {
     const kanten = [
         ...L.altKanten,
         // … and the edges of the new ways, where they run straight
-        ...flaechen.filter(f => f.art === 'weg' && f.eckig).flatMap(f =>
-          f.linie.slice(1).flatMap((c, i) => {
-            const a = f.linie[i],
-              l = weit(a, c),
-              n = [(-(c[1] - a[1]) / l) * f.b * 0.5, ((c[0] - a[0]) / l) * f.b * 0.5];
-            return l > 1 ? [1, -1].map(s => [[a[0] + s * n[0], a[1] + s * n[1]], [c[0] + s * n[0], c[1] + s * n[1]]]) : []; // prettier-ignore
-          })
-        ),
+        ...flaechen
+          .filter(f => f.art === 'weg' && f.eckig)
+          .flatMap(f =>
+            f.linie.slice(1).flatMap((c, i) => {
+              const a = f.linie[i],
+                l = weit(a, c),
+                n = [(-(c[1] - a[1]) / l) * f.b * 0.5, ((c[0] - a[0]) / l) * f.b * 0.5];
+              return l > 1 ? [1, -1].map(s => [[a[0] + s * n[0], a[1] + s * n[1]], [c[0] + s * n[0], c[1] + s * n[1]]]) : []; // prettier-ignore
+            })
+          ),
         // (a hand inside the border, three from the walls)
         ...[einzug(bd, 0.1) || bd, ...L.site.buildings.map(b => einzug(b.foot, -0.3)).filter(Boolean)].flatMap(P => P.map((p, i) => [p, P[(i + 1) % P.length]])), // prettier-ignore
         ...flaechen.filter(f => f.P && f.art !== 'weg').flatMap(f => f.P.map((p, i) => [p, f.P[(i + 1) % f.P.length]]).filter(e => (e[0][2] || e[1][2]) && weit(e[0], e[1]) > 1.2)), // prettier-ignore
@@ -442,7 +469,10 @@ export const ENTPFLANZ = (() => {
         while (s <= l) {
           const w = B[n % B.length],
             nach = B[(n + 1) % B.length];
-          const p = [r2(Z[i - 1][0] + ((Z[i][0] - Z[i - 1][0]) * s) / l), r2(Z[i - 1][1] + ((Z[i][1] - Z[i - 1][1]) * s) / l)],
+          const p = [
+              r2(Z[i - 1][0] + ((Z[i][0] - Z[i - 1][0]) * s) / l),
+              r2(Z[i - 1][1] + ((Z[i][1] - Z[i - 1][1]) * s) / l),
+            ],
             m = R.lok(p[0], p[1]);
           // (not under a crown, and round a corner not into the one before)
           if (!baeume.some(t => weit(t.m, m) < t.r + 0.9) && L.dH[R.zelle(...m)] > w[2] * 0.56 && !D.straeucher.some(t => weit([t.x, t.y], p) < (t.r + w[2] / 2) * 0.86)) D.straeucher.push({ x: p[0], y: p[1], r: w[2] / 2, h: w[3], id: w[0], name: w[1], wozu: 'hecke' }); // prettier-ignore
@@ -454,23 +484,38 @@ export const ENTPFLANZ = (() => {
     }
     // the beds that face each other on the axis, with a low hedge round them
     for (const f of flaechen.filter(q => q.id === 'parterre')) {
-      D.beete.push({ id: 'beet' + nr, nr: 200 + nr, art: 'beet', P: f.P, m2: f.m2, pflanzung: FOLGE[0], name: 'Rosenbeet', spiegel: true });
+      D.beete.push({
+        id: 'beet' + nr,
+        nr: 200 + nr,
+        art: 'beet',
+        P: f.P,
+        m2: f.m2,
+        pflanzung: FOLGE[0],
+        name: 'Rosenbeet',
+        spiegel: true,
+      });
       nr++;
       const m = GBFORM.mitte(f.P),
-        Q = f.P.map(p => [r2(p[0] + (m[0] - p[0]) * (0.2 / (weit(p, m) || 1))), r2(p[1] + (m[1] - p[1]) * (0.2 / (weit(p, m) || 1))), 1]);
+        Q = f.P.map(p => [
+          r2(p[0] + (m[0] - p[0]) * (0.2 / (weit(p, m) || 1))),
+          r2(p[1] + (m[1] - p[1]) * (0.2 / (weit(p, m) || 1))),
+          1,
+        ]);
       D.hecken.push({ art: 'buchs', L: [...Q, Q[0]], dicht: [...Q, Q[0]], b: 0.34, h: 0.45, farbe: '#3f6b3a' });
     }
     // for the drawing: clumps in the colours of June
     for (const b of D.beete) {
       const ton = b.art === 'gehoelz' ? TON.gehoelz : TON[b.pflanzung] || TON.stauden,
         P = b.P;
-      if (b.art === 'gehoelz') for (const q of GBFORM.streu(P, 0.8, b.nr, 0.1).slice(0, 160)) D.tuffs.push([q[0], q[1], 0.3 + 0.16 * q[2], ton[Math.floor(q[2] * 97) % ton.length], 0.5]); // prettier-ignore
+      if (b.art === 'gehoelz')
+        for (const q of GBFORM.streu(P, 0.8, b.nr, 0.1).slice(0, 160)) D.tuffs.push([q[0], q[1], 0.3 + 0.16 * q[2], ton[Math.floor(q[2] * 97) % ton.length], 0.5]); // prettier-ignore
       else {
         const g = GBFORM.gruppen(P, ton.map((_, n) => (n < 3 ? 1.3 : 0.8)), b.nr); // prettier-ignore
         for (const q of GBFORM.streu(P, 0.46, b.nr, 0.14).slice(0, 420)) D.tuffs.push([q[0], q[1], 0.17 + 0.12 * q[2], ton[g(q[0], q[1])]]); // prettier-ignore
       }
     }
-    for (const s of D.straeucher) D.tuffs.push([s.x, s.y, s.r * 0.92, TON.gehoelz[Math.floor(s.x * 7 + s.y * 3) & 3], 0.92]);
+    for (const s of D.straeucher)
+      D.tuffs.push([s.x, s.y, s.r * 0.92, TON.gehoelz[Math.floor(s.x * 7 + s.y * 3) & 3], 0.92]);
     return D;
   }
   // the border moved in by m metres, edge by edge (null where that makes no clean outline: then the raster does it)
@@ -541,7 +586,17 @@ export const ENTPFLANZ = (() => {
     D.beetreihen = [];
     const bau = (typ, name, m, w, d, g, q = {}) => {
         const p = welt(m);
-        D.bauten.push({ typ, name, x: p[0], y: p[1], az: (kopf(g) + 90) % 360, w: r2(w), d: r2(d), P: eck(m, w, d, g), ...q });
+        D.bauten.push({
+          typ,
+          name,
+          x: p[0],
+          y: p[1],
+          az: (kopf(g) + 90) % 360,
+          w: r2(w),
+          d: r2(d),
+          P: eck(m, w, d, g),
+          ...q,
+        });
       },
       ding = (was, m, w, d, g, farbe, q = {}) => {
         const p = welt(m);
@@ -565,7 +620,11 @@ export const ENTPFLANZ = (() => {
     // seats: a bench with its back to the planting, looking to where the garden is open
     const blick = (m, ziel) => {
       const g = (Math.atan2(ziel[0] - m[0], ziel[1] - m[1]) / RAD + 360) % 360;
-      return D.form === 'gerade' || D.form === 'achse' ? Math.round(g / 90) * 90 : D.form === 'diagonal' ? Math.round((g - 45) / 90) * 90 + 45 : g;
+      return D.form === 'gerade' || D.form === 'achse'
+        ? Math.round(g / 90) * 90
+        : D.form === 'diagonal'
+          ? Math.round((g - 45) / 90) * 90 + 45
+          : g;
     };
     const mitteM = raum.mitte && (raum.mitte.m || schwer(raum.mitte)),
       ziel = raum.ziel;
@@ -586,7 +645,14 @@ export const ENTPFLANZ = (() => {
       const g = blick(ziel.m, (L.blick || [])[0] || mitteM || [0, 0]),
         f = [Math.sin(g * RAD), Math.cos(g * RAD)],
         r = Math.min(ziel.w, ziel.d) / 2;
-      ding('bank', [ziel.m[0] - f[0] * (r - 0.45), ziel.m[1] - f[1] * (r - 0.45)], Math.min(1.7, r * 1.3), 0.5, g, '#8a6240');
+      ding(
+        'bank',
+        [ziel.m[0] - f[0] * (r - 0.45), ziel.m[1] - f[1] * (r - 0.45)],
+        Math.min(1.7, r * 1.3),
+        0.5,
+        g,
+        '#8a6240'
+      );
       if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
       else rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
@@ -604,7 +670,14 @@ export const ENTPFLANZ = (() => {
         e = [Math.sin(a * RAD), Math.cos(a * RAD)],
         sw = clamp(Math.min(f.w, f.d) - 1, 1.2, 2),
         wippt = lang >= 4.4;
-      ding('sandkasten', wippt ? [f.m[0] - e[0] * (lang / 2 - sw / 2 - 0.3), f.m[1] - e[1] * (lang / 2 - sw / 2 - 0.3)] : f.m, sw, sw, q, '#efdca2');
+      ding(
+        'sandkasten',
+        wippt ? [f.m[0] - e[0] * (lang / 2 - sw / 2 - 0.3), f.m[1] - e[1] * (lang / 2 - sw / 2 - 0.3)] : f.m,
+        sw,
+        sw,
+        q,
+        '#efdca2'
+      );
       if (wippt) ding('schaukel', [f.m[0] + e[0] * (lang / 2 - 1.15), f.m[1] + e[1] * (lang / 2 - 1.15)], 2.4, 1.8, a, '#b0573c'); // prettier-ignore
     }
     // the kitchen garden: beds of 1.2 m, reached from both sides, along the longer side

@@ -97,10 +97,22 @@ export const ENTFRAGEN = (() => {
     { id: 'kueche', name: 'Hier ist die Küche', satz: 'Kräuter und Gemüse rücken in ihre Nähe.', eins: true },
     { id: 'eingang', name: 'Hier ist die Haustür', satz: 'Der Weg vom Tor führt dorthin.', eins: true },
     { id: 'blick', name: 'Schöner Blick', satz: 'Dort bleibt es offen, und der Sitzplatz schaut hin.' },
-    { id: 'einblick', name: 'Hier sieht jemand herein', satz: 'Die Plätze rücken weg, eine Hecke oder ein Baum steht dazwischen.' },
-    { id: 'nass', name: 'Hier ist es oft nass', satz: 'Ein guter Platz für den Teich, ein schlechter für Terrasse und Gemüse.' },
+    {
+      id: 'einblick',
+      name: 'Hier sieht jemand herein',
+      satz: 'Die Plätze rücken weg, eine Hecke oder ein Baum steht dazwischen.',
+    },
+    {
+      id: 'nass',
+      name: 'Hier ist es oft nass',
+      satz: 'Ein guter Platz für den Teich, ein schlechter für Terrasse und Gemüse.',
+    },
     { id: 'laut', name: 'Hier ist es laut', satz: 'Sitzplätze halten Abstand.' },
-    { id: 'frei', name: 'Das bleibt frei', satz: 'Hier wird nichts gebaut und nichts gepflanzt, was höher ist als eine Hand.' },
+    {
+      id: 'frei',
+      name: 'Das bleibt frei',
+      satz: 'Hier wird nichts gebaut und nichts gepflanzt, was höher ist als eine Hand.',
+    },
   ];
   function programm(L, K, antworten = {}) {
     const g = L.typ.garten,

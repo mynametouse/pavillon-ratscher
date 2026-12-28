@@ -24,7 +24,11 @@ export const ENTMUSTER = (() => {
     if (o.haus) {
       const h = o.haus;
       B.push({ key: 'haus', name: h.name || 'Haus', foot: kasten(h.x, h.y, h.b, h.t), h: h.h || 8 });
-      for (const [p, art] of [[o.tuer, 'terrasse'], [o.vorne, 'tuer']]) { // prettier-ignore
+      for (const [p, art] of [
+        [o.tuer, 'terrasse'],
+        [o.vorne, 'tuer'],
+      ]) {
+        // prettier-ignore
         if (!p) continue;
         // the way out: at right angles to the wall the door is in
         const u = Math.abs(p[0] - h.x) / h.b,
@@ -121,7 +125,8 @@ export const ENTMUSTER = (() => {
       P.length = 0;
       P.push(...Q);
     }
-    const drin = (x, y, r) => GBFORM.abstand(P, x, y) > r && !(Math.abs(x - hx) < hb / 2 + r && Math.abs(y - hy) < ht / 2 + r),
+    const drin = (x, y, r) =>
+        GBFORM.abstand(P, x, y) > r && !(Math.abs(x - hx) < hb / 2 + r && Math.abs(y - hy) < ht / 2 + r),
       baeume = [];
     for (let i = Math.floor(zw(0, 7)); i > 0; i--) {
       const x = zw(-b / 2, b / 2),

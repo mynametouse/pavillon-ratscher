@@ -74,7 +74,9 @@ export const ENTGUETE = (() => {
         const a = art[k] && flaechen[art[k] - 1].art;
         return a && a !== 'wasser' && a !== 'beet';
       }),
-      C = R.teile(begehbar),
+      // (a hand's breadth between a way and a place is a step, no gap)
+      bis = R.weite(begehbar),
+      C = R.teile(maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && bis[k] < 0.32)),
       bei = m => {
         let b = -1,
           d = 1.4;
@@ -89,7 +91,9 @@ export const ENTGUETE = (() => {
         return b;
       },
       von = bei([(D.tb.u0 + D.tb.u1) / 2, (D.tb.v0 + D.tb.v1) / 2]),
-      orte = Object.values(raum).filter(f => f && f.m && !['beet', 'wasser'].includes(f.art) && f.id !== 'vornMitte' && f.id !== 'stell'),
+      orte = Object.values(raum).filter(
+        f => f && f.m && !['beet', 'wasser'].includes(f.art) && f.id !== 'vornMitte' && f.id !== 'stell'
+      ),
       zu = orte.filter(f => bei(f.m) !== von),
       wegM2 = m2.weg || 0;
     teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? `Ohne Weg: ${zu.map(f => f.name).join(', ')}.` : 'Alles ist trockenen Fußes zu erreichen.'); // prettier-ignore
@@ -102,7 +106,10 @@ export const ENTGUETE = (() => {
     teil('sonne', 'Sonne am richtigen Platz', 9, S.length ? S.reduce((a, b) => a + b, 0) / S.length : 0.7, raum.kueche ? `Gemüse mit ${Math.round(feldM(L.sonne, raum.kueche.m))} Stunden Sonne im Mai.` : 'Nichts steht dort, wo es Sonne bräuchte und keine hat.'); // prettier-ignore
     if (raum.kueche && feldM(L.sonne, raum.kueche.m) < 5) M.push('Der Küchengarten hat zu wenig Sonne.');
     // 8 calm: few big pieces, not many small ones
-    const stuecke = flaechen.filter(f => ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && D.garten[mitteK(f)]),
+    const stuecke = flaechen.filter(
+        f =>
+          ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && D.garten[mitteK(f)]
+      ),
       kleine = stuecke.filter(f => f.m2 < Math.max(9, garten * 0.018) && f.id !== 'mitte').length,
       soll = 2 + garten / 260;
     function mitteK(f) {
@@ -119,7 +126,13 @@ export const ENTGUETE = (() => {
         rand++;
         if (D.rest[k] || (art[k] && ['wiese', 'obst', 'hain', 'beet'].includes(flaechen[art[k] - 1].art))) randG++;
       }
-    teil('rahmen', 'Grüner Rahmen', 7, rand ? randG / rand / 0.85 : 1, `${pz(rand ? randG / rand : 1)} Prozent der Grenze sind eingewachsen.`);
+    teil(
+      'rahmen',
+      'Grüner Rahmen',
+      7,
+      rand ? randG / rand / 0.85 : 1,
+      `${pz(rand ? randG / rand : 1)} Prozent der Grenze sind eingewachsen.`
+    );
     // 10 rain can sink in
     const hart = ['terrasse', 'platz', 'weg', 'bestand', 'hof', 'stell'].reduce((s, a) => s + (m2[a] || 0), 0) / innen;
     teil('regen', 'Regen kann versickern', 4, glocke(hart, 0, 0.27, 0.1), `${pz(hart)} Prozent sind befestigt.`);
@@ -135,7 +148,8 @@ export const ENTGUETE = (() => {
     for (const [a, v] of Object.entries(m2)) if (a !== 'rest' && a !== 'bestand') h += v * (STUNDEN[a] || 0);
     if (D.beete && D.beete.length) {
       for (const b of D.beete) h += b.m2 * STUNDEN[b.art];
-      for (const c of D.hecken || []) h += laenge(c.dicht || c.L) * STUNDEN.hecke * (c.art === 'schnitt' || c.art === 'buchs' ? 1.4 : 0.5);
+      for (const c of D.hecken || [])
+        h += laenge(c.dicht || c.L) * STUNDEN.hecke * (c.art === 'schnitt' || c.art === 'buchs' ? 1.4 : 0.5);
     } else h += (m2.rest || 0) * 0.2;
     // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks)
     const woche = h / 30,

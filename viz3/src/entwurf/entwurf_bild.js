@@ -58,9 +58,11 @@ export const ENTBILD = (() => {
       s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
       if ((f.art === 'terrasse' || f.art === 'platz') && f.belag !== 'kies' && f.belag !== 'splitt') s += `<polygon points="${P}" fill="url(#${id}${f.belag === 'holz' ? 'h' : 'p'})"/>`; // prettier-ignore
       if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
-        GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3).slice(0, 700).forEach((q, i) => {
-          s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".07" fill="${['#fff', '#f3d34a', '#e06b52', '#7f86cf'][i % 4]}" fill-opacity=".9"/>`;
-        });
+        GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3)
+          .slice(0, 700)
+          .forEach((q, i) => {
+            s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".07" fill="${['#fff', '#f3d34a', '#e06b52', '#7f86cf'][i % 4]}" fill-opacity=".9"/>`;
+          });
       if (f.art === 'wasser') s += `<polygon points="${P}" fill="none" stroke="#e9e2cf" stroke-width=".35" stroke-opacity=".8"/>`; // prettier-ignore
     }
     // perennials and shrubs as clumps in the colours of their planting
@@ -71,7 +73,8 @@ export const ENTBILD = (() => {
     for (const q of L.site.busch || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(Math.max(0.35, q[2]))}" fill="#8a9d7c"/>`; // prettier-ignore
     for (const q of L.site.things || []) if (q[4] === 'mauer') s += `<rect x="${r2(q[0])}" y="${r2(q[2])}" width="${r2(q[1] - q[0])}" height="${r2(q[3] - q[2])}" fill="#a9a398"/>`; // prettier-ignore
     // what is built, with its shade to the north-east
-    const schatten = P => `<polygon points="${pt(P.map(p => [p[0] + 0.55, p[1] + 0.45]))}" fill="#20301a" fill-opacity=".22"/>`;
+    const schatten = P =>
+      `<polygon points="${pt(P.map(p => [p[0] + 0.55, p[1] + 0.45]))}" fill="#20301a" fill-opacity=".22"/>`;
     for (const q of D.bauten || []) {
       if (!q.P) continue;
       s += q.flach ? '' : schatten(q.P);
@@ -115,7 +118,15 @@ export const ENTBILD = (() => {
           return muss ? wort(x, y, t) : '';
         };
       // what somebody pointed at comes first, the names of the areas go round it
-      const ZEICHEN = { kueche: 'Küche', eingang: 'Haustür', blick: 'Blick', einblick: 'Einblick', laut: 'laut', nass: 'nass', frei: 'frei' };
+      const ZEICHEN = {
+        kueche: 'Küche',
+        eingang: 'Haustür',
+        blick: 'Blick',
+        einblick: 'Einblick',
+        laut: 'laut',
+        nass: 'nass',
+        frei: 'frei',
+      };
       let zeichen = '';
       for (const [k, P] of Object.entries(o.zeichen || {}))
         for (const p of P || []) {
@@ -127,7 +138,9 @@ export const ENTBILD = (() => {
         s += setze(m[0], m[1] - gr * 0.3, q.name || 'Haus', true);
       }
       const seen = [];
-      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort((a, c) => (c.w ? 1 : 0) - (a.w ? 1 : 0))) {
+      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort(
+        (a, c) => (c.w ? 1 : 0) - (a.w ? 1 : 0)
+      )) {
         if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre') continue;
         const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
