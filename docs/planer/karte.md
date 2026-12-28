@@ -25,7 +25,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `luftbild.js` | `LUFTBILD.LAND`: ein Eintrag je Land (WMS, Ebene, Infrarot, Vermerk, Lizenz); Grundkarte; `bild()`, `reihum()` (an der Landesgrenze ein Land nach dem anderen) |
 | `auskunft.js` | Ein Dienst antwortet ohne Bild: Er wird einmal gefragt, was er hat (GetCapabilities), danach so, wie er will (Ebene, Koordinatensystem, Format) |
 | `aufnahme.js` | Tag der Aufnahme, eine Frage je 500 m (GetFeatureInfo). BY, BB, MV, RP, SN, TH nennen ihn, jedes in eigenen Worten |
-| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse grob (Natural Earth, gemeinfrei), geschrieben von `viz3/extra/planer-karte/laender.mjs` |
+| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
@@ -76,6 +76,23 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 - Der Boden im Schattierer (`garden/env.js`, `GEOGU`) kennt Zone und Feldweg des anderen Gartens; hier sagt der vierte Kanal des Fotos, wo es zählt. Wird die Grenze richtiggestellt (`GBLAGE.grenzeKey`), geht das Foto mit.
 - Test im Plan: Erst klicken oder ziehen, wenn der Plan steht (`im_plan`: 400 ms **und** sechs gezeichnete Bilder); `GAME.cam` ist erst nach `SITEPLAN.ground()` auf dem neuesten Stand. Auf GitHub fehlte das einmal.
 - Der Testserver verbietet fremde Adressen: `b.new_context(bypass_csp=True)` und `planer_karte_muster.route(ctx)`. Eine Kachel, die nie antwortet, hält in Playwright auch `wait_until='load'` auf.
+
+## Orte, vom Suchfeld bis in den 3D-Garten (28.12.2026)
+
+Die sieben Länder, die in `pruefer.md` fehlten, und Büsingen, vom Chat-Rechner aus. Wo ein Dienst dort nicht antwortet, wurde die Grenze gezeichnet und ohne Foto weitergemacht; das prüft den Weg, nicht den Dienst.
+
+| Land | Ort | Flurstück | Luftbild |
+|---|---|---|---|
+| RP | Karl-Marx-Haus Trier, Villa Ludwigshöhe Edenkoben | ja | ja |
+| HB | Focke-Museum, Schloss Schönebeck | ja | keine Antwort |
+| HH | Jenisch Haus | keine Antwort | keine Antwort |
+| NW | Haus Lange, Krefeld | nicht freigegeben | keine Antwort |
+| SH | Schlossplatz Eutin | keine Antwort | keine Antwort |
+| ST | Meisterhäuser Dessau | keine Antwort | keine Antwort |
+| HE | Schloss Philippsruhe, Hanau | nicht gefragt | nicht gefragt |
+| BW | Büsingen am Hochrhein (vorher „nicht in Deutschland“) | ja | ja |
+
+Im 3D-Garten kam jeder Ort an, ohne Programmfehler. Overpass (OpenStreetMap) war dort ebenfalls nicht zu erreichen.
 
 ## Offen
 

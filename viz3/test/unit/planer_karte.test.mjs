@@ -53,6 +53,22 @@ test('which state: public places, and near a border both', () => {
     [51.3158, 9.4153, 'HE'],
   ])
     assert.equal(LAND.bei(lon, lat, 1).slice(0, codes.split(',').length).join(), codes, `${lat} ${lon}`);
+  // islands and the piece of Germany inside Switzerland: people live there
+  for (const [ort, lat, lon, code] of [
+    ['Neuwerk', 53.92, 8.5, 'HH'],
+    ['Hooge', 54.57, 8.545, 'SH'],
+    ['Langeneß', 54.64, 8.6, 'SH'],
+    ['Oland', 54.676, 8.7, 'SH'],
+    ['Gröde', 54.633, 8.72, 'SH'],
+    ['Nordstrandischmoor', 54.555, 8.81, 'SH'],
+    ['Helgoland', 54.18, 7.89, 'SH'],
+    ['Juist', 53.678, 7.0, 'NI'],
+    ['Ummanz', 54.47, 13.17, 'MV'],
+    ['Hiddensee', 54.545, 13.1, 'MV'],
+    ['Büsingen', 47.697, 8.69, 'BW'],
+    ['Bremerhaven', 53.543, 8.576, 'HB'],
+  ])
+    assert.equal(LAND.bei(lon, lat, 0.3)[0], code, ort);
   assert.deepEqual(LAND.bei(2.3376, 48.8606), [], 'Paris');
   assert.deepEqual(LAND.bei(16.37, 48.2), [], 'Wien');
   assert.deepEqual(LAND.bei(8.247, 50.005, 2).sort(), ['HE', 'RP'], 'Mainz');
