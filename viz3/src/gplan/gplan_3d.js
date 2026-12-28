@@ -328,11 +328,13 @@ export const GP3D = (() => {
       L = W.slice(0, Math.max(1, Math.min(frei < 60 ? 60 : frei, Math.round(W.length * 0.4))));
     L.sort((a, b) => ((a[1] * 0.618034) % 1) - ((b[1] * 0.618034) % 1));
     geo.userData.gpKarte = B.reduce((a, b) => a + b, 0) / n;
-    return (geo.userData.gpSpitzen = new Float32Array(L.flatMap(w => [...Q.subarray(w[2] * 3, w[2] * 3 + 3)])));
+    const orte = L => new Float32Array(L.flatMap(w => [...Q.subarray(w[2] * 3, w[2] * 3 + 3)]));
+    geo.userData.gpKahl = orte(W.sort((a, b) => ((a[1] * 0.618034) % 1) - ((b[1] * 0.618034) % 1))); // (without leaves nothing hides them)
+    return (geo.userData.gpSpitzen = orte(L));
   }
   // n bunches on them, in world space through the leaves' matrix, a little out from the middle of the crown (x, y, z)
-  function blueten(out, geo, mat, n, size, hex, seed, [cx, cy, cz], mind = 0.03) {
-    const C = spitzen(geo),
+  function blueten(out, geo, mat, n, size, hex, seed, [cx, cy, cz], mind = 0.03, kahl = false) {
+    const C = (spitzen(geo), kahl ? geo.userData.gpKahl : geo.userData.gpSpitzen),
       nc = C.length / 3,
       los = Math.floor(M.hash01(seed + 'b') * nc),
       // (a tenth of a card before it)
@@ -485,7 +487,8 @@ export const GP3D = (() => {
           C.bloom,
           e.seed,
           mitte,
-          climb ? 0.13 : undefined // (V55: pressed flat against its wall a climber's leaves lie close: what blooms hangs before them)
+          climb ? 0.13 : undefined, // (V55: pressed flat against its wall a climber's leaves lie close: what blooms hangs before them)
+          kk <= 0
         );
         bl.push({
           id: e.p.id,

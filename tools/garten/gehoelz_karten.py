@@ -17,11 +17,13 @@ import lib
 OUT = os.path.join(ROOT, 'out', 'gehoelz')
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
 TAG = {1: 20, 2: 50, 3: 80, 4: 112, 5: 136, 6: 172, 7: 198, 8: 228, 9: 258, 10: 288, 11: 320, 12: 345}
-# what is bought for its flowers or its autumn stands so on its card
+# what is bought for its flowers or its autumn stands so on its card (tools/garten/bilder.py leaves these to this file; fruit and berries: obst_karten.mjs; forest trees: the same picture as
+# the one that stands already, bilder.py WIE_HEUTE)
 KARTEN = {'birke': 6, 'kugelahorn': 6, 'kugeltrompetenbaum': 6, 'amberbaum': 10, 'esskastanie': 6, 'zierkirsche': 4, 'blutpflaume': 6, 'zierapfel': 5, 'bergkiefer': 6, 'lebensbaum-smaragd': 6,
           'faecherahorn': 10, 'tulpenmagnolie': 4, 'feige': 7, 'kirschlorbeer': 6, 'glanzmispel': 6, 'buchsbaum': 6, 'stechpalme': 6, 'rhododendron': 5, 'bauernhortensie': 7, 'rispenhortensie': 8,
           'flieder': 5, 'forsythie': 4, 'sommerflieder': 8, 'weigelie': 6, 'pfeifenstrauch': 6, 'roter-hartriegel': 10, 'berberitze': 10, 'garteneibisch': 8, 'kletterrose': 6, 'clematis': 7,
           'efeu': 6, 'wilder-wein': 10, 'blauregen': 5}
+RISPEN = {'flieder', 'blauregen', 'sommerflieder', 'rispenhortensie'}      # (on a small card a panicle is one bunch, not its hundred florets)
 HILF = r"""window.GK = {
   blick(p, z, f) { const g = (a, b) => { const q = KERN.ground(a, b); return Number.isFinite(q) ? q : 0; }, dx = z[0] - p[0], dy = z[1] - p[1], e = g(p[0], p[1]) + p[2], t = g(z[0], z[1]) + z[2];
     GAME.view(p[0], p[1], e, (Math.atan2(dx, dy) * 180) / Math.PI, (Math.atan2(t - e, Math.hypot(dx, dy)) * 180) / Math.PI, f); return 0; },
@@ -46,7 +48,7 @@ def main():
             for _ in range(300):
                 if E("!!(window.GG && GG.on && GPLAN.ready && window.RATSCHER && RATSCHER.ready)"): break
                 pg.wait_for_timeout(150); E("GAME.step(0.05); 0")
-            E('window.GGNEU && GGNEU.zu && GGNEU.zu(); 0'); E(HILF); o = PLATZ
+            E('window.GGNEU && GGNEU.zu && GGNEU.zu(); window.VERKEHR && (VERKEHR.autoOn(false), VERKEHR.clear()); 0'); E(HILF); o = PLATZ      # (no car on the road behind)
             E("GGANSICHT.geh('fuss', { sofort: true, x: %s, y: %s }); GAME.setView3 && GAME.setView3(false); document.body.classList.add('nur-bild'); 0" % (o[0], o[1] - 12)); lib.settle_light(pg)
             ids = [q for q in a.nur.split(',') if q] or (list(KARTEN) if a.karten else J('GK.alle(%s)' % json.dumps(a.sorten.split(','))))
             fov = J('GAME.cam.fov'); print('camera', fov); runde = {}
@@ -59,9 +61,9 @@ def main():
                 for i in runde[m]:
                     h, w = J(f"GK.setze('{i}', {o[0]}, {o[1]}, {a.alter}, {m})")
                     # as far off as the plant needs to fill the picture; a low one from a little nearer the ground
-                    t = math.tan(math.radians(fov / 2)); d = max(1.2, max(h / 2, w / 2 * H / B * 1.1) / (0.38 * 2 * t) + w * 0.2); auge = min(AUGE, 0.5 + h * 0.42)
+                    t = math.tan(math.radians(fov / 2)); d = max(1.2, max(h / 2, w / 2 * H / B * 1.1) / (0.42 * 2 * t) + w * 0.2); auge = min(AUGE, 0.5 + h * 0.42)
                     if d > 12: E(f'GAME.cam.fov = {2 * math.degrees(math.atan(t * d / 12))}; GAME.cam.updateProjectionMatrix(); 0'); d = 12          # (a tall tree with a wider angle: behind the camera stand the garden's houses)
-                    E('GP3D.sync([], GK.O); 0')          # (not there while the camera walks past: its near flowers would stay)
+                    E(f"GPBLNAH.S.an = {'false' if a.karten and i in RISPEN else 'true'}; GP3D.sync([], GK.O); 0")          # (not there while the camera walks past: its near flowers would stay)
                     E(f"GK.blick([{o[0] - d * math.sin(BLICK)}, {o[1] - d * math.cos(BLICK)}, {auge}], [{o[0]}, {o[1]}, {h * 0.47}], {FOV}); 0")
                     E('GP3D.sync(GK.L, GK.O); for (let k = 0; k < 40; k++) GAME.step(0.05); 0')          # (its flowers are built as one comes near, in small steps)
                     im = Image.open(io.BytesIO(base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.93); })()").split(',', 1)[1]))).convert('RGB')
