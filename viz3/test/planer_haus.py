@@ -31,10 +31,11 @@ with lib.browser() as b:
     # --- a click on the house in the picture opens its properties
     PUNKT = """() => { const d = GRUNDSTUECK.bestand.find(q => q.id === 'haus1'), P = d.grundriss, m = [P.reduce((s, q) => s + q[0], 0) / P.length, P.reduce((s, q) => s + q[1], 0) / P.length], v = new THREE.Vector3(m[0], KERN.ground(...m) + (d.first || 5) * 0.8, -m[1]).project(GAME.cam);
       return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }"""
-    # (the view flies to its place first; a notice that lies over the house goes away with the first click, as it does for a person)
+    # (the view flies to its place first; a notice that lies over the house goes away with the first click, as it does for a person. A click lets go of what is chosen and takes it again
+    # a moment later: chosen and shown, both have to be there, or a second click on a slow computer finds the panel of the first one with nothing chosen)
     for _ in range(4):
         pg.wait_for_function('!GGANSICHT.fliegt', timeout=60000); pg.mouse.click(*E(PUNKT))
-        try: pg.wait_for_function("document.querySelector('#ggeig .gp-hw')", timeout=8000); break
+        try: pg.wait_for_function("GG.sel?.art === 'heute' && GG.sel.id === 'haus1' && document.querySelector('#ggeig .gp-hw')", timeout=15000); break
         except Exception: pass
     Z = E("({ sel: GG.sel && [GG.sel.art, GG.sel.id], reihen: [...document.querySelectorAll('#ggeig .gp-hw > label:first-child')].map(e => e.textContent), text: document.querySelector('#ggeig').innerText })")
     ck('a click on the house opens „So sieht es aus“ with wall, roof, windows, shutters and door', Z['sel'] == ['heute', 'haus1'] and {'Wand', 'Dach', 'Fensterrahmen', 'Fensterläden', 'Haustür'} <= set(Z['reihen']), json.dumps(Z, ensure_ascii=False)[:600])
