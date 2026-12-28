@@ -50,22 +50,37 @@ test('… but no long way round for a small step', () => {
 });
 
 // the width of a way is free: a bed, a chair or the sand at its end or beside it would be walked into
-const gaerten = function* (von, bis) {
-  const orte = [...ENTMUSTER.ORTE.map(o => [o.id, ENTMUSTER.ort(o.id)]), ...Array.from({ length: 12 }, (_, i) => [`Zufall ${100 + i}`, ENTMUSTER.zufall(100 + i)])]; // prettier-ignore
-  for (const [id, site] of orte.slice(von, bis)) {
+let gemerkt = null;
+const gaerten = () => {
+  if (gemerkt) return gemerkt;
+  gemerkt = [];
+  for (const [id, site] of [
+    ...ENTMUSTER.ORTE.map(o => [o.id, ENTMUSTER.ort(o.id)]),
+    ...Array.from({ length: 12 }, (_, i) => [`Zufall ${100 + i}`, ENTMUSTER.zufall(100 + i)]),
+  ]) {
+    // prettier-ignore
     const L = ENTWURF.lies(site);
     for (const K of ENTKONZEPT.KONZEPTE) {
       const D = ENTWURF.zeichne(L, K, {}, { streng: true, versuche: 1 });
-      if (D) yield [`${id}/${K.id}`, D];
+      if (D) gemerkt.push([`${id}/${K.id}`, D]);
     }
   }
+  return gemerkt;
 };
-test('nothing stands in a way: no bed, no chair, no sandpit, at its end or beside it', () => {
-  for (const [wo, D] of gaerten(0, 26)) {
-    const dinge = [...(D.beetreihen || []).map(b => ['Beet', b.P]), ...(D.moebel || []).filter(m => m.P).map(m => [m.was, m.P])]; // prettier-ignore
+test('no way runs through a house', () => {
+  for (const [wo, D] of gaerten())
+    for (const w of D.wege)
+      for (const p of GBFORM.kurve(w.L, false, 0.2))
+        for (const h of D.L.site.buildings) assert.ok(GBFORM.abstand(h.foot, p[0], p[1]) < 0.05, `${wo}: ${w.name} im Haus ${h.name || h.key}`); // prettier-ignore
+});
+test('nothing stands in a way: no bed, no chair, no sandpit, no shed, at its end or beside it', () => {
+  for (const [wo, D] of gaerten()) {
+    const dinge = [...(D.beetreihen || []).map(b => ['Beet', b.P]), ...[...(D.moebel || []), ...(D.bauten || [])].filter(m => m.P).map(m => [m.was || m.typ, m.P])]; // prettier-ignore
     for (const w of D.wege) {
-      // (as it is drawn, with its round ends)
-      const W = GBFORM.band(GBFORM.kurve(w.L, false, 0.2), w.b, { kappe: 0.6 }).P;
+      // (as it is drawn: a soft one with round ends, one with an edge of steel all but straight)
+      const W = GBFORM.band(GBFORM.kurve(w.L, false, 0.2), w.b, {
+        kappe: ['fluss', 'kreis'].includes(D.form) ? 0.6 : 0.1,
+      }).P;
       for (const [was, P] of dinge)
         P.forEach((p, i) => {
           const q = P[(i + 1) % P.length];
@@ -78,7 +93,7 @@ test('nothing stands in a way: no bed, no chair, no sandpit, at its end or besid
   }
 });
 test('a way ends where its room begins, straight on to it, and leaves no gap', () => {
-  for (const [wo, D] of gaerten(0, 26))
+  for (const [wo, D] of gaerten())
     for (const w of D.wege) {
       const L = GBFORM.kurve(w.L, false, 0.1);
       for (const Q of [L, [...L].reverse()]) {

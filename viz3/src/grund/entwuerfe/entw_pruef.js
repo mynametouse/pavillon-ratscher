@@ -36,7 +36,7 @@ export const ENTWPRUEF = (() => {
     WEG = new Set(['weg-frei', 'mulchweg', 'trittsteine']),
     WEICH = new Set(['wiese-frei', 'rasen-frei', 'rasen', 'wiese', 'beet-frei', 'stauden', 'gemuese', 'huegel-frei', 'teich-frei', 'teichfrei', 'teich', 'hecke-frei', 'wildhecke', 'hecke']), // prettier-ignore
     TEICH = new Set(['teich-frei', 'teichfrei', 'teich', 'teich-rund', 'teich-lang']),
-    BODEN = new Set(['boden-eben', 'boden-mulde']);
+    BODEN = new Set(['boden-eben', 'boden-mulde', 'boden-stufen']);
   // what one sits or lies on
   const sitz = (it, dinge) => {
     if (it.typ === 'gartenbank' || it.typ === 'halbstammbank' || it.typ === 'sitzplatz') return true;

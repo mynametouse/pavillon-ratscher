@@ -1,6 +1,7 @@
 // ===================== planer: steps in the ways of a drawn garden (ENTWSTUFEN, pure) =====================
 // The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
 // where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
+//   ENTWSTUFEN.boden(eben, site)            → (x, y) → the ground as it will be, with all level places and steps                         eben: idee.eben
 //   ENTWSTUFEN.lege(items, eben, site)      → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
@@ -63,5 +64,10 @@ export const ENTWSTUFEN = (() => {
     });
     return S;
   }
-  return { lege };
+  // the same reckoning as in the garden itself (grund/formen/formen_boden.js), for whoever has to know how high it will be
+  function boden(eben, site) {
+    const land = ENTWLAGE.hoehe(site);
+    return eben.length ? FORMENREIN.aus(eben.map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt: site.buildings.map(b => b.foot) }).hoehe : land; // prettier-ignore
+  }
+  return { lege, boden };
 })();

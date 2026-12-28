@@ -783,6 +783,24 @@ export const ENTPFLANZ = (() => {
         const p = welt(m);
         D.moebel.push({ was, x: p[0], y: p[1], r, farbe });
       };
+    // where one walks: the new ways, each of them half a metre on into the room it comes to. Nothing stands there
+    const GEH = D.flaechen.filter(f => f.art === 'weg' && f.linie && f.linie.length > 1).map(f => {
+        const K = GBFORM.kurve(f.linie, false, 0.15).map(p => R.lok(p[0], p[1])),
+          vor = Math.max(0, 0.55 - f.b / 2),
+          weiter = (a, b) => [a[0] + ((a[0] - b[0]) * vor) / (weit(a, b) || 1), a[1] + ((a[1] - b[1]) * vor) / (weit(a, b) || 1)];
+        return { b: f.b / 2, K: [weiter(K[0], K[1]), ...K, weiter(K[K.length - 1], K[K.length - 2])] };
+      }), // prettier-ignore
+      // how many metres a thing reaches into a way (below zero: as far as it stands beside it); g as in eck()
+      imWeg = (m, w, d, g = 0, wege = GEH) => {
+        const [vx, vy] = [Math.sin(g * RAD), Math.cos(g * RAD)];
+        let tief = -9;
+        for (const W of wege)
+          for (const p of W.K) {
+            const [x, y] = [p[0] - m[0], p[1] - m[1]];
+            tief = Math.max(tief, W.b - Math.hypot(Math.max(0, Math.abs(x * vy - y * vx) - w / 2), Math.max(0, Math.abs(x * vx + y * vy) - d / 2))); // prettier-ignore
+          }
+        return tief;
+      };
     // the terrace: a table to walk round, a deck chair where there is room
     const t = D.tb,
       tw = t.u1 - t.u0,
@@ -807,6 +825,7 @@ export const ENTPFLANZ = (() => {
       frei = (m, w, d) =>
 rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         !steht.some(q => Math.abs(q.m[0] - m[0]) < (q.w + w) / 2 && Math.abs(q.m[1] - m[1]) < (q.d + d) / 2) &&
+        imWeg(m, w, d) < 0.02 &&
         !wege.some(W => W.K.some((c, i) => i && [0, 0.25, 0.5, 0.75, 1].some(s => auf([W.K[i - 1][0] + (c[0] - W.K[i - 1][0]) * s, W.K[i - 1][1] + (c[1] - W.K[i - 1][1]) * s], m, w, d, W.b)))), // prettier-ignore
       platzFuer = (m, w, d) => {
         let best = null;
@@ -865,17 +884,14 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       return n ? [u / n, v / n] : [0, 5];
     }
     if (ziel) {
-      const g = blick(ziel.m, (L.blick || [])[0] || mitteM || [0, 0]),
-        f = [Math.sin(g * RAD), Math.cos(g * RAD)],
-        r = Math.min(ziel.w, ziel.d) / 2;
-      ding(
-        'bank',
-        [ziel.m[0] - f[0] * (r - 0.45), ziel.m[1] - f[1] * (r - 0.45)],
-        ziel.bank ? 1.4 : Math.min(1.7, r * 1.3),
-        0.5,
-        g,
-        '#8a6240'
-      );
+      // (where the way comes in behind the bench, that turns aside: a little on a round place, to the next side on one with corners)
+      const g0 = blick(ziel.m, (L.blick || [])[0] || mitteM || [0, 0]),
+        r = Math.min(ziel.w, ziel.d) / 2,
+        lang = ziel.bank ? 1.4 : Math.min(1.7, r * 1.3),
+        hin = g => [ziel.m[0] - Math.sin(g * RAD) * (r - 0.45), ziel.m[1] - Math.cos(g * RAD) * (r - 0.45)],
+        g = [0, ...(['gerade', 'achse', 'diagonal'].includes(D.form) ? [90, -90, 180] : [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120])].map(v => g0 + v).reduce((b, v) => (Math.max(0.03, imWeg(hin(v), lang, 0.5, v)) < Math.max(0.03, imWeg(hin(b), lang, 0.5, b)) - 1e-6 ? v : b)), // prettier-ignore
+        f = [Math.sin(g * RAD), Math.cos(g * RAD)];
+      ding('bank', hin(g), lang, 0.5, g, '#8a6240');
       if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
       else if (!ziel.bank) rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
@@ -900,7 +916,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         for (let k = 0; k < R.n && !(best && best.teil > teil); k += 2) {
           if (!auf[k] || tief[k] < 0.55 || tief[k] > 1.1 || L.dG[k] < 1.4 || L.abend[k] < Math.max(2.2, teil * meist)) continue; // prettier-ignore
           const m = R.ort(k);
-          if (baum.some(b => weit(b.m, m) < b.r) || hat.some(q => weit(q, m) < 5)) continue;
+          if (baum.some(b => weit(b.m, m) < b.r) || hat.some(q => weit(q, m) < 5) || imWeg(m, 1.5, 0.5, blick(m, mitteM || [0, 5])) > -0.15) continue; // prettier-ignore
           // (dry feet on the way there, and not at the far end of the plot)
           const x = L.abend[k] / meist - 0.12 * Math.min(6, zumWeg[k]) - 0.012 * D.dT[k];
           if (!best || x > best.x) best = { x, m, k, teil };
@@ -916,7 +932,15 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         m1 = R.lok(...aufAbstand(L.site.boundary, p0, Math.max(4.88, GBFORM.abstand(L.site.boundary, p0[0], p0[1])))),
         m = weit(m1, m0) < 0.5 ? m1 : m0;
       rundes('feuerstelle', m, 0.5, '#d9662f');
-      for (let i = 0; i < 5; i++) rundes('hocker', [m[0] + 1.35 * Math.sin(i * 1.257 + 0.4), m[1] + 1.35 * Math.cos(i * 1.257 + 0.4)], 0.2, '#9a744a'); // prettier-ignore
+      // (the stools let the way in between two of them)
+      const kreis = a =>
+          Array.from({ length: 5 }, (_, i) => [
+            m[0] + 1.35 * Math.sin(i * 1.257 + a),
+            m[1] + 1.35 * Math.cos(i * 1.257 + a),
+          ]),
+        eng = a => Math.max(...kreis(a).map(p => imWeg(p, 0.4, 0.4))),
+        a = [0.4, 0.6, 0.2, 0.8, 0, 1].reduce((b, v) => (eng(v) < eng(b) - 0.02 && eng(b) > 0 ? v : b));
+      for (const p of kreis(a)) rundes('hocker', p, 0.2, '#9a744a');
     }
     if (raum.spiel) {
       // sand at one end, the swing at the other – where there is no room to swing, only sand
@@ -959,7 +983,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
               da = Math.min(drauf(W, 2.4, 2, g + 90), drauf(S, k, k, f.r ? g : q)),
               frei = luft(W, g + 90);
             if (da < 0.92 || frei < 0.85) continue;
-            const wert = da + frei + 0.1 * k - 0.05 * ein;
+            const wert = da + frei + 0.1 * k - 0.05 * ein - 3 * Math.max(0, imWeg(S, k, k, f.r ? g : q), imWeg(W, 2.4, 1.8, g + 90)); // prettier-ignore
             if (!gut || wert > gut.wert + 1e-6) gut = { wert, S, W, k, g: g + 90 };
           }
       // (a swing that finds no room of its own stays away; the sand is what small children need)
@@ -973,8 +997,33 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
     if (raum.kueche) {
       const f = raum.kueche,
         laengs = Math.abs(Math.cos(az0 * RAD)) > 0.7 ? f.d > 2.3 || f.d > f.w : f.w <= 2.3 && f.d > f.w, // beds run along v: north to south where the room lets them
-        lang = (laengs ? f.d : f.w) - 0.7,
-        quer = (laengs ? f.w : f.d) - 0.5,
+        // (a hand's breadth to stand on all round, and half a metre where a way comes in: there the beds draw back on that side which costs the least)
+        kasten = GEH.reduce(
+          (K, W) => {
+            const eng = Q => imWeg([(Q[0] + Q[1]) / 2, (Q[2] + Q[3]) / 2], Q[1] - Q[0], Q[3] - Q[2], 0, [W]);
+            if (eng(K) < 0.02) return K;
+            let best = null;
+            for (const s of [0, 1, 2, 3])
+              for (let t = 0.05; t < 1.6; t += 0.05) {
+                const Q = K.map((v, i) => (i === s ? v + (s % 2 ? -t : t) : v)),
+                  [w, d] = [Q[1] - Q[0], Q[3] - Q[2]];
+                if (Math.min(w, d) < 0.8 || Math.max(w, d) < 1.2) break;
+                if (eng(Q) >= 0.02) continue;
+                if (!best || w * d > best.m2) best = { m2: w * d, Q };
+                break;
+              }
+            return best ? best.Q : K;
+          },
+          [
+            f.m[0] - f.w / 2 + (laengs ? 0.25 : 0.35),
+            f.m[0] + f.w / 2 - (laengs ? 0.25 : 0.35),
+            f.m[1] - f.d / 2 + (laengs ? 0.35 : 0.25),
+            f.m[1] + f.d / 2 - (laengs ? 0.35 : 0.25),
+          ]
+        ),
+        mk = [(kasten[0] + kasten[1]) / 2, (kasten[2] + kasten[3]) / 2],
+        lang = laengs ? kasten[3] - kasten[2] : kasten[1] - kasten[0],
+        quer = laengs ? kasten[1] - kasten[0] : kasten[3] - kasten[2],
         n = Math.max(1, Math.floor((quer + 0.45) / 1.6)),
         b = Math.min(1.25, (quer - (n - 1) * 0.45) / n),
         teil = Math.max(1, Math.ceil((lang + 0.6) / 4.6)), // (four metres are the longest one walks round)
@@ -984,42 +1033,43 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
           const q = -quer / 2 + b / 2 + i * (b + 0.45),
             l = (lang - (teil - 1) * 0.6) / teil,
             s = -lang / 2 + l / 2 + j * (l + 0.6),
-            m = laengs ? [f.m[0] + q, f.m[1] + s] : [f.m[0] + s, f.m[1] + q];
+            m = laengs ? [mk[0] + q, mk[1] + s] : [mk[0] + s, mk[1] + q];
           D.beetreihen.push({ P: laengs ? eck(m, b, l, 0) : eck(m, l, b, 0), m, w: laengs ? b : l, d: laengs ? l : b, farbe: FARBEN[(i * 2 + j) % FARBEN.length] }); // prettier-ignore
         }
     }
     // the working yard: the shed with its back to the nearest border, compost beside it
     if (raum.hof) {
       const f = raum.hof,
-        dG = m => {
-          const k = R.zelle(m[0], m[1]);
-          return k < 0 ? 0 : L.dG[k];
-        },
-        seiten = [[0, [0, -1]], [90, [-1, 0]], [180, [0, 1]], [270, [1, 0]]].map(([g, r]) => ({ g, r, d: dG([f.m[0] + (r[0] * f.w) / 2, f.m[1] + (r[1] * f.d) / 2]) })), // prettier-ignore
-        hinten = seiten.sort((a, b) => a.d - b.d)[0], // (g: the front looks away from that border)
+        hinten = f.hinten, // (g: the front looks away from the nearest border, entwurf_plan.js vomHof)
         laengs = hinten.r[0] === 0 ? f.w : f.d, // along the back
         tief = hinten.r[0] === 0 ? f.d : f.w,
         v = [Math.sin(hinten.g * RAD), Math.cos(hinten.g * RAD)],
-        x = [v[1], -v[0]];
+        x = [v[1], -v[0]],
+        // so far along the back, so far in front of the middle
+        an = (a, b) => [f.m[0] + x[0] * a + v[0] * b, f.m[1] + x[1] * a + v[1] * b],
+        kompost = (c, n, quer) => {
+          for (const s of n > 1 ? [-0.5, 0.5] : [0]) bau('kompost', 'Kompost', quer ? [c[0] + x[0] * s, c[1] + x[1] * s] : [c[0] + v[0] * s, c[1] + v[1] * s], 0.9, 0.9, hinten.g, { farbe: '#6f5236', flach: true, klein: true }); // prettier-ignore
+        };
       if (f.schuppen) {
         const sw = clamp(laengs - 1.25, 1.6, 3.6),
           sd = clamp(tief - 0.9, 1.4, 2.4),
-          m = [f.m[0] - (x[0] * (laengs - sw)) / 2 - (v[0] * (tief - sd)) / 2, f.m[1] - (x[1] * (laengs - sw)) / 2 - (v[1] * (tief - sd)) / 2]; // prettier-ignore
-        bau('geraeteschuppen', 'Schuppen', m, sw, sd, hinten.g, { farbe: '#a8825a', first: null });
-        const c = [f.m[0] + (x[0] * (laengs - 1)) / 2 - (v[0] * (tief - 1.9)) / 2, f.m[1] + (x[1] * (laengs - 1)) / 2 - (v[1] * (tief - 1.9)) / 2]; // prettier-ignore
-        // (a metre from the neighbour, and beside the shed: further to the front, or one box instead of two, where both do not fit)
-        const schuppen = eck(m, sw, sd, hinten.g),
-          stoesst = P => [...P, ...P.map((p, i) => [(p[0] + P[(i + 1) % 4][0]) / 2, (p[1] + P[(i + 1) % 4][1]) / 2]), [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]].some(p => GBFORM.abstand(schuppen, p[0], p[1]) > -0.04) || schuppen.some(p => GBFORM.abstand(P, p[0], p[1]) > -0.04); // prettier-ignore
-        for (const n of tief > 2.4 ? [2, 1] : [1]) {
-          const c1 = [0, 0.4, 0.8, 1.2].map(t => abGrenze([c[0] + v[0] * t, c[1] + v[1] * t], 1, n - 0.05, hinten.g, 1.02)).find(q => !stoesst(eck(q, 1, n - 0.05, hinten.g))); // prettier-ignore
-          if (!c1) continue;
-          for (const s of n > 1 ? [-0.5, 0.5] : [0]) bau('kompost', 'Kompost', [c1[0] + v[0] * s, c1[1] + v[1] * s], 0.9, 0.9, hinten.g, { farbe: '#6f5236', flach: true, klein: true }); // prettier-ignore
-          break;
-        }
+          // the shed at one end, the compost at the other, a metre from the neighbour: further to the front, or one box instead of two, where both do not fit – and round the other way where the way comes in on that side
+          lage = (s, n) => {
+            const m = an((-s * (laengs - sw)) / 2, (sd - tief) / 2),
+              schuppen = eck(m, sw, sd, hinten.g),
+              stoesst = P => [...P, ...P.map((p, i) => [(p[0] + P[(i + 1) % 4][0]) / 2, (p[1] + P[(i + 1) % 4][1]) / 2]), [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]].some(p => GBFORM.abstand(schuppen, p[0], p[1]) > -0.04) || schuppen.some(p => GBFORM.abstand(P, p[0], p[1]) > -0.04), // prettier-ignore
+              passt = [0, 0.4, 0.8, 1.2].map(t => abGrenze(an((s * (laengs - 1)) / 2, (1.9 - tief) / 2 + t), 1, n - 0.05, hinten.g, 1.02)).filter(q => !stoesst(eck(q, 1, n - 0.05, hinten.g))), // prettier-ignore
+              wegfrei = q => imWeg(q, 1, n - 0.05, hinten.g) < 0.03,
+              c = passt.find(wegfrei) || passt[0];
+            return { m, c, n, schlecht: Math.max(0, imWeg(m, sw, sd, hinten.g) - 0.03, c && !wegfrei(c) ? imWeg(c, 1, n - 0.05, hinten.g) : 0) + (c ? 0 : 0.3) + (n > 1 ? 0 : 0.1) }; // prettier-ignore
+          },
+          wahl = [[1, 2], [-1, 2], [1, 1], [-1, 1]].filter(q => tief > 2.4 || q[1] < 2).map(q => lage(...q)).reduce((a, b) => (b.schlecht < a.schlecht - 1e-6 ? b : a)); // prettier-ignore
+        bau('geraeteschuppen', 'Schuppen', wahl.m, sw, sd, hinten.g, { farbe: '#a8825a', first: null });
+        if (wahl.c) kompost(wahl.c, wahl.n);
       } else {
-        const vor = tief / 2 - 0.6 - clamp(0.9 - hinten.d, 0, Math.max(0, tief - 1.1));
-        const c = abGrenze([f.m[0] - v[0] * vor, f.m[1] - v[1] * vor], 2, 0.95, hinten.g, 1.02);
-        for (const s of [-0.5, 0.5]) bau('kompost', 'Kompost', [c[0] + x[0] * s, c[1] + x[1] * s], 0.9, 0.9, hinten.g, { farbe: '#6f5236', flach: true, klein: true }); // prettier-ignore
+        const vor = tief / 2 - 0.6 - clamp(0.9 - hinten.d, 0, Math.max(0, tief - 1.1)),
+          O = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1].filter(t => !t || Math.abs(t) <= laengs / 2 - 1).map(t => abGrenze(an(t, -vor), 2, 0.95, hinten.g, 1.02)); // prettier-ignore
+        kompost(O.find(c => imWeg(c, 2, 0.95, hinten.g) < 0.03) || O[0], 2, true);
       }
     }
     if (raum.haeuschen) {
