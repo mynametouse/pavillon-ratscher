@@ -317,6 +317,35 @@ export const ENTLAGE = (() => {
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
     const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+    // where water stands at times: beside a brook, and where somebody says so
+    const bachD = site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
+      bachN = bachD ? (site.bach.w || 1) / 2 + (site.bach.wet ?? 6) : 0;
+    L.feucht = null;
+    if (bachD || L.nass) {
+      L.feucht = leer();
+      for (let k = 0; k < R.n; k++) {
+        if (!innen[k]) continue;
+        const o = R.ort(k);
+        if ((L.nass && L.nass[k] > 0.4) || (bachD && bachD.slice(1).some((c, i) => ENTRASTER.segD(o[0], o[1], bachD[i], c) < bachN))) L.feucht[k] = 1; // prettier-ignore
+      }
+    }
+    // the edges of the hard ground of today: what is drawn beside it ends there
+    L.altKanten = [
+      ...(site.belag || []).flatMap(b => b.P.map((p, i) => [p, b.P[(i + 1) % b.P.length]])),
+      ...(site.wege || []).flatMap(w =>
+        w.L.slice(1).flatMap((c, i) => {
+          const a = w.L[i],
+            l = weit(a, c),
+            n = [(-(c[1] - a[1]) / l) * (w.b || 1.2) * 0.5, ((c[0] - a[0]) / l) * (w.b || 1.2) * 0.5];
+          return l > 1 ? [1, -1].map(s => [[a[0] + s * n[0], a[1] + s * n[1]], [c[0] + s * n[0], c[1] + s * n[1]]]) : []; // prettier-ignore
+        })
+      ),
+    ];
+    // the doors of the other houses on the plot
+    L.tueren = T.filter(d => (!haus || d.key !== haus.key) && d.art !== 'tor').map(d => ({ m: R.lok(d.ax, d.ay), name: (B.find(b => b.key === d.key) || {}).name || d.name || 'Tür' })).filter((d, i, A) => A.findIndex(e => e.name === d.name) === i); // prettier-ignore
+    // … and the garden door of the house itself, where it is on another side than the garden
+    const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
+    if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
     L.befund = befund(L);
     return L;
   }
@@ -409,6 +438,7 @@ export const ENTLAGE = (() => {
     const sag = (id, satz, folge) => A.push({ id, satz, folge });
     if (!L.haus) sag('ohne', 'Ein Haus steht hier nicht.', 'Der Garten beginnt am Tor. Der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind.');
     if (L.haus) sag('lage', `Vom Haus geht es nach ${himmel(t.az)} in den Garten: rund ${z(t.breite)} m breit, ${z(t.laenge)} m tief.`, t.az > 110 && t.az < 250 ? 'Sonne auf der Terrasse, also Schatten für den Mittag einplanen.' : t.az > 300 || t.az < 60 ? 'Am Haus liegt lange Schatten: ein zweiter Platz dort, wo abends die Sonne hinkommt.' : 'Morgen oder Abend liegt am Haus im Schatten: zwei Plätze zur Wahl.'); // prettier-ignore
+    if (L.tueren[0] && L.tueren[0].haupt) sag('tuer', `Die Terrassentür liegt nach ${L.tueren[0].himmel}, der Garten auf einer anderen Seite.`, 'Ein breiter Weg führt um die Ecke zum großen Platz. Eine Tür zum Garten hin wäre noch besser.'); // prettier-ignore
     if (t.schmal) sag('schmal', 'Der Garten ist schmal und lang.', 'Quer gliedern, den Weg an eine Seite legen, nicht bis zum Ende durchblicken lassen.');
     if (t.flach) sag('flach', 'Der Garten ist breiter als tief.', 'Räume nebeneinander legen, Tiefe durch gestaffelte Pflanzen gewinnen.');
     if (t.winkel) sag('winkel', 'Das Grundstück geht um die Ecke.', 'Der hintere Teil wird ein eigener Raum, den man erst unterwegs entdeckt.');

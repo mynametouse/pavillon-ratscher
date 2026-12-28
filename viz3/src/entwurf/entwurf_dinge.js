@@ -16,7 +16,9 @@ export const ENTDINGE = (() => {
       eckig = D.form === 'gerade' || D.form === 'achse' || D.form === 'diagonal',
       lege = (typ, P, o, st, zu = true, b) => {
         if (!P || P.length < (zu ? 3 : 2) || !da(typ)) return null;
-        const t = GBFORM.legen(P, { zu, b, az: 90 });
+        // (counter-clockwise, all of them: some readers of an outline ask which side is out)
+        if (zu && P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) < 0) P = P.slice().reverse(); // prettier-ignore
+        const t = GBFORM.legen(P.map(p => hinein(p, zu ? (p[2] ? 0.1 : 0.2) : typ === 'weg-frei' ? b / 2 + 0.08 : 0)), { zu, b, az: 90 });
         if (!t) return null;
         const it = { typ, x: t.x, y: t.y, az: t.az, o: { ...o, ...t.o }, st };
         items.push(it);
@@ -24,9 +26,33 @@ export const ENTDINGE = (() => {
       },
       stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o, st }),
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
+    // nothing lies on the border itself: a point nearer than d moves in (at the gate a way may begin where it begins)
+    const bd = D.L.site.boundary,
+      s0 = Math.sign(bd.reduce((s, a, i) => s + a[0] * bd[(i + 1) % bd.length][1] - bd[(i + 1) % bd.length][0] * a[1], 0)) || 1;
+    function hinein(p, d) {
+      if (!d || (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7)) return p;
+      let q = p;
+      for (let r = 0; r < 3; r++) {
+        let b = null;
+        bd.forEach((a, i) => {
+          const c = bd[(i + 1) % bd.length],
+            l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1,
+            t = Math.max(0, Math.min(l, ((q[0] - a[0]) * (c[0] - a[0]) + (q[1] - a[1]) * (c[1] - a[1])) / l)),
+            n = [(-(c[1] - a[1]) / l) * s0, ((c[0] - a[0]) / l) * s0],
+            v = [q[0] - a[0] - ((c[0] - a[0]) / l) * t, q[1] - a[1] - ((c[1] - a[1]) / l) * t],
+            e = Math.hypot(...v),
+            innen = v[0] * n[0] + v[1] * n[1];
+          if (!b || e < b.e - 1e-6) b = { e, innen, n };
+        });
+        const w = b.innen >= 0 ? b.e : -b.e;
+        if (w >= d - 1e-3) break;
+        q = [q[0] + b.n[0] * (d - w), q[1] + b.n[1] * (d - w)];
+      }
+      return [r2(q[0]), r2(q[1]), ...(p[2] ? [1] : [])];
+    }
     for (const f of D.flaechen) {
       if (f.bestand || !f.P) continue;
-      const st = 'ent-' + f.id.replace(/\W/g, '-');
+      const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
       if (f.ecke) {
         ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r });
         continue;
@@ -51,24 +77,7 @@ export const ENTDINGE = (() => {
       stelle('hochbeet', m[0], m[1], D.L.typ.az + (r.d > r.w ? 0 : 90), { w: r2(Math.min(4, Math.max(r.w, r.d))), d: r2(Math.min(1.4, Math.min(r.w, r.d))), h: D.W.hochbeet ? 0.75 : 0.4 }, 'ent-kueche'); // prettier-ignore
     }
     for (const h of D.hecken || []) {
-      if (h.art === 'beeren') {
-        // a row of berries instead of a hedge
-        const B = ['johannisbeere-rot', 'himbeere-herbst', 'stachelbeere', 'aronia', 'johannisbeere-schwarz', 'jostabeere'];
-        let s = 0.8,
-          n = 0;
-        const L = h.dicht || h.L;
-        for (let i = 1; i < L.length; i++) {
-          const a = L[i - 1],
-            b = L[i],
-            l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          while (s < l) {
-            pflanzen.push({ id: B[n % B.length], x: r2(a[0] + ((b[0] - a[0]) * s) / l), y: r2(a[1] + ((b[1] - a[1]) * s) / l), st: 'ent-hecke' }); // prettier-ignore
-            n++;
-            s += 1.5;
-          }
-          s -= l;
-        }
-      } else lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
+      if (h.art !== 'beeren') lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
     }
     // a dog wants a fence all round: just inside the border, open where the gate is
     if (D.W.hund) for (const Z of D.zaun || []) lege('zaun-frei', Z.map(p => [p[0], p[1], 1]), { h: 1.2 }, 'ent-zaun', false);
@@ -83,11 +92,11 @@ export const ENTDINGE = (() => {
     const M = D.moebel || [],
       eins = w => M.find(m => m.was === w);
     const tisch = eins('tisch');
-    if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'ent-terrasse');
-    for (const m of M.filter(x => x.was === 'liege').slice(0, 2)) moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'ent-terrasse', 0.8);
+    if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
+    for (const m of M.filter(x => x.was === 'liege').slice(0, 2)) moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'terrasse', 0.8);
     const bank = eins('bank'),
       rund = eins('tischrund');
-    if (bank) moebel('sz-gartenbank', bank.x, bank.y, bank.az, 1.6, 0.6, 'ent-ziel');
+    if (bank) stelle('gartenbank', bank.x, bank.y, bank.az, { w: Math.max(1.2, r2(bank.w)), d: 0.7, h: 0.9 }, 'ent-ziel');
     if (rund) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75);
     const glut = eins('feuerschale');
     if (glut) moebel('feuerschale', glut.x, glut.y, 0, 0.8, 0.8, 'ent-ziel', 0.5);
