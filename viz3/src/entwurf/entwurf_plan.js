@@ -1048,7 +1048,8 @@ export const ENTPLAN = (() => {
         // (crowns that grow over its edge: not over the vegetables)
         luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
         q = ENTFORM.kreis(L, d, {
-          r: [e.r[0] * 0.74, e.r[e.g ?? 1]],
+          // (as small as this what stands at its rim reaches over it, and on a slope the next place lies a step higher there)
+          r: [e.r[0] * (dE ? 0.96 : 0.74), e.r[e.g ?? 1]],
           wert: c =>
             // (two of them side by side are one crowd: each has its own part of the garden)
             e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore

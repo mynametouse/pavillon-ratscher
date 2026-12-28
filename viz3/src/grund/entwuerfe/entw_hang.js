@@ -145,6 +145,16 @@ export const ENTWHANG = (() => {
         if (o.stufe === 'aus')
           Object.assign(o, { h: r2(tuer - tiefster(flaechen[nachbar], mit(out.slice(0, nachbar), hoehe))), stufe: 'unten' }); // prettier-ignore
       }
+      // a way of only a step or two leads in from another one: the place lies so near to that one's height that two good steps are enough
+      if (tuer === undefined)
+        for (const W of wege) {
+          const [a, b] = [W[0], W[W.length - 1]],
+            [da, db] = [F.abstand(P, a.x, a.y), F.abstand(P, b.x, b.y)];
+          if (W.length > 18 || Math.max(da, db) < -0.3) continue;
+          const aussen = da > db ? b : a,
+            z = hoehe(aussen.x, aussen.y);
+          if (Math.abs(eigen - z) > 0.33 && Math.abs(eigen - z) < 0.7) tuer = z + 0.33 * Math.sign(eigen - z);
+        }
       const f = spanne(P, hoehe);
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;
       const andere = flaechen.filter((_, i) => i !== nachbar);
