@@ -45,7 +45,7 @@ with lib.browser() as b:
         Z = s.zeichen(); wie3d = lambda id='haus': all(any(nah(q['x'], x) and nah(q['y'], y) for _, x, y in s.gebaut(id)) for q in s.zeichen() if q['id'] == id)
         ck('the house has its two doors on the photo, both guessed: in from the street, out into the garden', [(q['art'], q['nr']) for q in Z] == [('haustuer', -1), ('terrasse', -1)] and s.z('haustuer')['y'] == 13 and s.z('terrasse')['y'] == 2, json.dumps(Z)); s.bild('1_geschaetzt')
         ck('… just where the 3D house has them, on a slope too, where its steps run along the wall', wie3d() and len(s.gebaut()) == 2, json.dumps(s.gebaut()))
-        ck('the panel asks where one goes into the garden', 'Wo geht ihr in den Garten?' in s.tafel() and 'Zieh die Terrassentür' in s.tafel(), s.tafel()); eng.append(s.passt())
+        ck('the panel asks where one goes into the garden', 'Wo gehst du in den Garten?' in s.tafel() and 'Zieh die Terrassentür' in s.tafel(), s.tafel()); eng.append(s.passt())
         ck('nothing is written that nobody has said', s.tueren() is None and not s.pg.evaluate("PROBE.funde.paket().bestand.some(d => d.tueren)"))
 
         # ---- pulled along the wall and round the corner ----

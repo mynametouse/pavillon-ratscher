@@ -396,7 +396,7 @@ export const TUEREN = (() => {
       const i = h.L.findIndex(s => s.art === 'terrasse'),
         rat = i < 0 ? 'Klick im Bild auf die Wand mit der Terrassentür.' : 'Zieh die Terrassentür an die richtige Stelle.',
         ja = i >= 0 && el('button', { type: 'button', 'data-tu': 'tuerja', onclick: () => setze(h.d.id, R.dort(h.d, h.L, i)) }, T('Sie stimmt schon.')); // prettier-ignore
-      return el('section', { class: 'gp-tuer' }, svg('terrasse'), el('b', {}, T('Wo geht ihr in den Garten?')), el('p', {}, T(rat), ja && ' ', ja)); // prettier-ignore
+      return el('section', { class: 'gp-tuer' }, svg('terrasse'), el('b', {}, T('Wo gehst du in den Garten?')), el('p', {}, T(rat), ja && ' ', ja)); // prettier-ignore
     }
     return {
       male,
