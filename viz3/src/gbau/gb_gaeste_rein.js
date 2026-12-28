@@ -336,7 +336,7 @@ export const GBGAESTE = (() => {
       const spaet = F.min > F.dunkel - 25;
       for (const s of N.sitze) {
         if (s.wer !== null || (s.art === 'schaukeln') !== spiel || s.art === 'baden' || s.nur) continue;
-        if (s.art === 'boden' && (!F.feuerAn || a.alter > 60)) continue;
+        if (s.art === 'boden' && ((!F.feuerAn && !s.decke) || a.alter > 60)) continue;
         let w = -Math.hypot(s.x - a.x, s.y - a.y) * 0.12 + R() * 2;
         for (const q of N.sitze) if (q.wer !== null && q.gr === s.gr) w += F.G[q.wer].gruppe === a.gruppe ? 2.2 : 1.3;
         if (s.art === 'liegen') w -= a.teller ? 9 : 1.5;
@@ -493,7 +493,9 @@ export const GBGAESTE = (() => {
         return p ? { art: 'boden', ziel: p, dauer: zuf(20, 40) } : null;
       },
       stehen(a) {
-        const p = nahe(N, a.x + zuf(-1.5, 1.5), a.y + zuf(-1.5, 1.5), 2.5, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)); // prettier-ignore
+        // (nobody hangs about in the street: in to the others)
+        const u = N.W.verbinde && N.aussen[N.zelle(a.x, a.y)] ? { x: P0.mi[0] + zuf(-2, 2), y: P0.mi[1] + zuf(-2, 2) } : a,
+          p = nahe(N, u.x + zuf(-1.5, 1.5), u.y + zuf(-1.5, 1.5), 2.5, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)); // prettier-ignore
         return { art: 'stehen', ziel: p || [a.x, a.y], dauer: zuf(3, 7) };
       },
       // one of them helps: more from the kitchen, later the plates back
@@ -563,7 +565,7 @@ export const GBGAESTE = (() => {
         const A = a.auto === undefined ? null : F.autos[a.auto];
         if (A && A.rad) return { art: 'einsteigen', ziel: nahe(N, A.x, A.y, 2) || tor, dauer: 0, wichtig: true };
         if (A) {
-          const s = AN.sitz(A, A.leute.indexOf(a.i), N);
+          const s = AN.sitz(A, A.leute.indexOf(a.i), N, a.kind);
           return { art: 'einsteigen', s, ziel: s.zuP, dauer: 0, wichtig: true };
         }
         return { art: 'gehen', ziel: her, dauer: 0, wichtig: true };

@@ -596,8 +596,8 @@ export const GGGAESTE = (() => {
     const q = S.L[i],
       A = q && q.abhilfe;
     if (!A || q.erledigt) return false;
-    // (a garden from a map: the ground without the things of the party, which are gone by now)
-    const W = S.welt,
+    // (a garden from a map: as it is now, with what the last click has put there and without the things of the party)
+    const W = S.welt.verbinde ? WELT.lies() : S.welt,
       N = W.verbinde ? NZ.netz(W, ORT.verbinde) : S.F.N,
       G = rahmen(),
       rich = k => (W.verbinde ? (((W.achse + k) % 360) + 360) % 360 : LAGE.az(k));

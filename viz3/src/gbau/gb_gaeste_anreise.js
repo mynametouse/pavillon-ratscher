@@ -6,7 +6,7 @@
 //                 further, worked out by gb_gaeste_ort.js: naechste: the places are sorted by how near the gate is, sack: a dead end, one car at a time; rueck: out of it backwards; links }
 //   GBGAANREISE.plane(F, api)      who comes how → F.autos [{ nr, typ, rnd, rad, x, y, az, v, lenk, zust: 'fern' | 'kommt' | 'steht' | 'faehrt' | 'weg', leute: [i …] }]
 //   GBGAANREISE.takt(F, dt, api)   one step of them all
-//   GBGAANREISE.sitz(A, j)         seat j of a car: { x, y, yaw, h, zuP: where one stands beside the door }
+//   GBGAANREISE.sitz(A, i, N, kind)  the seat of the i-th one in a car: { x, y, yaw, h, zuP: where one stands beside the door }
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
 export const GBGAANREISE = (() => {
   const { RAD, clamp, azVon, dreh, nahe } = NZ;
@@ -84,12 +84,14 @@ export const GBGAANREISE = (() => {
     const q = auf(L, p.s, p.o);
     return NZ.ecken(q.x, q.y, q.az, LANG + 0.1, BREIT + 0.1);
   };
-  function sitz(A, j, N) {
-    const f = A.az * RAD,
+  // the i-th of those in a car: where he sits, and where he stands when he has got out (0 the driver, 1 beside him, 2 behind him, 3 behind that one)
+  function sitz(A, i, N, kind = false) {
+    const j = A.sitze ? A.sitze[i] : i,
+      f = A.az * RAD,
       u = j < 2 ? 0.25 : -0.7,
       z = (j % 2 ? 1 : -1) * (N.W.strasse && N.W.strasse.links ? -1 : 1), // (the driver sits towards the middle of the street)
       r = z * 0.38,
-      a = z * 1.32,
+      a = (kind && A.sitze && j === 2 ? -z : z) * 1.32, // (a child gets out on the side of the kerb)
       ort = v => [A.x + Math.sin(f) * u + Math.cos(f) * v, A.y + Math.cos(f) * u - Math.sin(f) * v],
       [x, y] = ort(r),
       t = ort(a);
@@ -123,6 +125,16 @@ export const GBGAANREISE = (() => {
         const p = frei.shift(),
           typ = wahl(T.length > 2 || kind || T.some(q => q.bringt === 'zelt') ? GROSS : KLEIN);
         const A = { nr: F.autos.length, typ, rnd: R(), rad: false, g, leute: T.map(q => q.i), raus: 0, drin: [], S: p.s, o: p.o, oF, s: 0, v: 0, vmax: 5.6, zust: 'fern', t: 0, ab: T[0].ab, lenk: 0 }; // prettier-ignore
+        // (children sit in the back, behind the empty seat first)
+        if (St.naechste && T.some(q => q.kind)) {
+          const vorn = [0, 1, 2, 3],
+            hinten = [3, 2, 1, 0];
+          A.sitze = [];
+          for (const [k, q] of [...T.entries()].sort((a, b) => !!a[1].kind - !!b[1].kind)) {
+            const j = (q.kind ? hinten : vorn).find(v => !A.sitze.includes(v)) ?? 3;
+            A.sitze[k] = j;
+          }
+        }
         F.autos.push(A);
         for (const q of T) {
           q.auto = A.nr;
@@ -269,7 +281,7 @@ export const GBGAANREISE = (() => {
       if (A.raus < A.leute.length) {
         if (A.t > 0.7 + A.raus * 0.9) {
           const a = F.G[A.leute[A.raus]],
-            s = sitz(A, A.raus, F.N);
+            s = sitz(A, A.raus, F.N, a.kind);
           if (!api.platzFrei0(s.zuP[0], s.zuP[1], a, 0.5)) continue;
           A.raus++;
           a.drin = null;

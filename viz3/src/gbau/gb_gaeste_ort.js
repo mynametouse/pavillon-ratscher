@@ -655,11 +655,14 @@ export const GBGAORT = (() => {
       von = new Int32Array(n).fill(-1);
     let offen = 0,
       e = -1;
-    const preis = c => (!zu[c] ? 0.3 : flur[c] ? FLUR : mat[c] ? PREIS[mat[c]] : 0);
+    const preis = c => (!zu[c] ? 0.3 : flur[c] ? FLUR : mat[c] ? PREIS[mat[c]] : 0),
+      // (where it costs the same everywhere – a bank, a hedge –: near where one sits, not in the last corner)
+      hin = N.W.treff || N.W.zugang[N.W.zugang.length - 1];
     for (let c = 0; c < n; c++)
       if (gut[c] && !aussen[c] && NB.some(d => c + d >= 0 && c + d < n && zu[c + d] && mat[c + d])) {
-        g[c] = 0;
-        B[0].push(c);
+        const q = N.mitte(c);
+        g[c] = Math.round(Math.hypot(q[0] - hin[0], q[1] - hin[1]) * 2.5) / 10;
+        B[Math.round(g[c] * 10) % R].push(c);
         offen++;
       }
     for (let k = 0; offen > 0 && k / 10 < hoechstens && e < 0; k++) {

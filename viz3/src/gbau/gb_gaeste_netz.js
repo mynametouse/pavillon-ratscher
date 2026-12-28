@@ -450,8 +450,10 @@ export const GBGANETZ = (() => {
     while (k < G.length && (q.g > G[k] || q.r > 0.04 + G[k] * 0.6)) k++;
     return k;
   };
+  const UMWEG = [0, 4, 9, 16]; // so many metres it is worth to carry something to a place that is level
   // the free rectangle nearest to a point: o: { az: [headings to try], min, max: metres from the point, ok(x, y, az), weg, meide: [[x, y, r] …] }
-  // eben: [so much its ground may fall, else so much …]: the nearest that keeps the first limit, else the next one; k: which it kept (as many as there are: none of them)
+  // eben: [so much its ground may fall, else so much …]; k: which limit the place keeps (as many as there are: none of them). A place that keeps a better one may lie a few metres
+  // farther off, not at the other end of the garden
   function platz(N, bei, w, d, o = {}) {
     const A = o.az || [90, 0, 45, 135],
       max = o.max || 14,
@@ -477,15 +479,17 @@ export const GBGANETZ = (() => {
     L.sort((a, b) => a[0] - b[0]);
     const E = N.hoch && o.eben;
     let best = null;
-    for (const [, x, y] of L) {
+    for (const [e, x, y] of L) {
+      if (best && e >= best.wert) break;
       // (where it falls far more than it may nobody has to look closer)
-      if (best && N.fall[N.zelle(x, y)] > E[best.k - 1] * 130 + 8) continue;
+      if (best && N.fall[N.zelle(x, y)] > E[Math.min(best.k, E.length) - 1] * 130 + 8) continue;
       for (const az of A) {
         if (!flaeche(N, x, y, az, w, d, o.weg) || (o.ok && !o.ok(x, y, az))) continue;
         if (!E) return { x, y, az };
-        const k = eben(N, x, y, az, w, d, E);
-        if (!k) return { x, y, az, k };
-        if (!best || k < best.k) best = { x, y, az, k };
+        const k = eben(N, x, y, az, w, d, E),
+          wert = e + (k >= E.length ? 1e3 : UMWEG[Math.min(k, 3)]);
+        if (!best || wert < best.wert) best = { x, y, az, k, wert };
+        if (!k) break;
       }
     }
     return best;

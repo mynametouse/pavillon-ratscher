@@ -6,7 +6,7 @@
 //     o: { klo: true } a hired toilet stands there for the party
 //     W as for GBGANETZ.netz, further: achse (heading of the garden's own „up“), grill, feuer, kino: what the plan has already; klos: [{ name, x, y, yaw }]; betten: beds there are;
 //       treff: [x, y] where one meets as long as there are no seats (the terrace); verbinde: true → parts of the garden no way leads to are opened (gb_gaeste_ort.js)
-//       stuehle: so many chairs the household has to put out where seats are missing → P0.stuehle: [{ x, y, az }]
+//       stuehle: so many chairs the household has to put out where seats are missing → P0.stuehle: [{ x, y, az }]; on a slope blankets (seats with decke: true)
 //     P0.schief: [{ was, x, y, g }] what stands where the ground falls more than it should, P0.uneben: { was: [x, y] } what found room, but no ground level enough at all
 import { GBGAFESTE } from './gb_gaeste_feste.js';
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
@@ -16,9 +16,9 @@ export const GBGAPLATZ = (() => {
   const blickAz = yaw => (((yaw + 270) % 360) + 360) % 360; // somebody looking along yaw looks at a thing's front: the thing's az
   const kreis = (x, y, r) =>
     Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
-  // the middle of the seats that lie together (what is planned counts more), else the first place on the way that is wide enough
-  // so much the ground may fall under what stands on it (m per m): a glass stays on a table to five per cent, one sleeps badly on more than eight
-  const EBEN = { stuehle: 0.07, tisch: 0.05, grill: 0.06, feuer: 0.08, tanz: 0.05, spiel: 0.07, foto: 0.16, zelt: 0.08, film: 0.12, klo: 0.05 }; // prettier-ignore
+  // so much the ground may fall under what stands on it (m per m), the best first: a glass stays on a table to five per cent, one sleeps badly on more than eight. Further on it goes
+  // with something under two of its legs (table, grill, bowl); a chair tips over from thirteen per cent, there one sits on blankets
+  const EBEN = { stuehle: [0.07, 0.13], decken: [0.2, 0.36], tisch: [0.05, 0.09, 0.15, 0.3], grill: [0.06, 0.11, 0.18, 0.3], kessel: [0.06, 0.11, 0.18], feuer: [0.08, 0.14, 0.24, 0.3], tanz: [0.05, 0.09, 0.15], spiel: [0.07, 0.13, 0.21], foto: [0.16, 0.29, 0.48], zelt: [0.08, 0.14, 0.24], film: [0.12, 0.22, 0.36], klo: [0.05, 0.09, 0.15] }; // prettier-ignore
   // no seat, no terrace: the open, level place not far from the gate
   function wiese(N) {
     const e = N.W.zugang[N.W.zugang.length - 1];
@@ -33,6 +33,7 @@ export const GBGAPLATZ = (() => {
       }
     return best && best.q;
   }
+  // the middle of the seats that lie together (what is planned counts more), else the first place on the way that is wide enough
   function mitte(N) {
     const W = N.W,
       S = N.sitze.filter(s => s.art === 'sitzen' && !s.innen);
@@ -121,7 +122,7 @@ export const GBGAPLATZ = (() => {
     // (L: what would do, the best first: [near what, w, d, further as for platz()]; nr: which of them it became)
     let nr = 0;
     const sucht = (was, ...L) => {
-      const eben = N.hoch && [1, 1.8, 3].map(k => k * EBEN[was]);
+      const eben = N.hoch && EBEN[was];
       let e = null;
       for (const [i, [bei, w, d, q]] of L.entries()) {
         const f = platz(N, bei, w, d, eben ? { ...q, eben } : q);
@@ -131,7 +132,7 @@ export const GBGAPLATZ = (() => {
         if (!f.k) break;
       }
       if (!eben || !e) return e;
-      if (e.k > 2) {
+      if (e.k >= eben.length) {
         P0.uneben[was] = [e.x, e.y];
         return null;
       }
@@ -139,10 +140,10 @@ export const GBGAPLATZ = (() => {
       return { x: e.x, y: e.y, az: e.az };
     };
     const weg = []; // [x, y, r] kept clear for something already placed
-    // ---- the chairs of the house, where the garden has fewer seats than guests: in a round that is open to the door, near the seats there are
+    // ---- seats from the house, where the garden has fewer than guests: its chairs in a round that is open to the door, near the seats there are
     const eigene = N.sitze.filter(s => s.art === 'sitzen' && !s.innen).length,
-      fehlen = W.stuehle ? Math.min(W.stuehle, n - eigene) : 0;
-    for (const k of fehlen > 0 ? [...new Set([fehlen, Math.min(fehlen, 4), Math.min(fehlen, 2)])] : []) {
+      fehlen = W.stuehle ? Math.max(0, Math.min(W.stuehle, n - eigene)) : 0;
+    for (const k of fehlen ? [...new Set([fehlen, Math.min(fehlen, 4), Math.min(fehlen, 2)])] : []) {
       const r = k > 4 ? 1.4 : k > 2 ? 1.1 : 0.95,
         q = sucht('stuehle', [m, 2 * r + 0.8, 2 * r + 0.8, { az: AZ.slice(0, 2), min: eigene ? r + 1.2 : 0, max: 12 }]);
       if (!q) continue;
@@ -163,12 +164,35 @@ export const GBGAPLATZ = (() => {
           s.zuP = nahe(N, s.x + Math.sin(s.yaw * RAD) * 0.6, s.y + Math.cos(s.yaw * RAD) * 0.6, 0.45) || nahe(N, s.x, s.y, 1.6); // prettier-ignore
       N.sitze = N.sitze.filter(s => s.zuP);
       if (!eigene) P0.m = m = [q.x, q.y];
-      delete P0.uneben.stuehle;
       weg.push([q.x, q.y, r + 0.5]);
       break;
     }
+    // … and where it is too steep for (more of) them, blankets side by side on the grass: one looks down the slope
+    if (N.hoch && P0.uneben.stuehle && P0.stuehle.length < fehlen) {
+      const k = fehlen - P0.stuehle.length,
+        b = Math.min(3, k),
+        q = sucht('decken', [m, b * 0.95 + 0.5, Math.ceil(k / b) * 1.05 + 0.6, { az: AZ, min: weg.length || eigene ? 2.6 : 0, max: 14, meide: weg.slice() }]); // prettier-ignore
+      if (q) {
+        const gx = N.hoch(q.x + 1, q.y) - N.hoch(q.x - 1, q.y),
+          gy = N.hoch(q.x, q.y + 1) - N.hoch(q.x, q.y - 1),
+          yaw = azVon(-gx, -gy),
+          [f, r] = [yaw * RAD, (yaw + 90) * RAD];
+        for (let i = 0; i < k; i++) {
+          const rei = Math.floor(i / b),
+            u = ((i % b) - (Math.min(b, k - rei * b) - 1) / 2) * 0.95,
+            v = (rei - (Math.ceil(k / b) - 1) / 2) * 1.05,
+            x = q.x + Math.sin(r) * u + Math.sin(f) * v,
+            y = q.y + Math.cos(r) * u + Math.cos(f) * v,
+            zuP = nahe(N, x, y, 0.5);
+          if (zuP) N.sitze.push({ id: 'decke:' + i, gr: 'decken', name: 'Decke im Gras', x, y, yaw, z: 0, h: 0.06, art: 'boden', decke: true, gast: true, wer: null, mal: 0, zuP }); // prettier-ignore
+        }
+        if (!eigene && !P0.stuehle.length) P0.m = m = [q.x, q.y];
+        weg.push([q.x, q.y, 2]);
+      }
+    }
+    if (P0.stuehle.length || N.sitze.some(s => s.decke)) delete P0.uneben.stuehle;
     // ---- the table: a few steps from the seats, room to walk round it
-    const beim = P0.stuehle.length && !eigene ? weg[0][2] + 0.5 : 0, // (outside the round of chairs)
+    const beim = weg.length && !eigene ? weg[0][2] + 0.5 : 0, // (outside the round of chairs)
       t = sucht('tisch', [m, 2.7, 2.5, { az: AZ, min: Math.max(1.7, beim), max: 14, meide: weg.slice() }], [m, 1.8, 1.7, { az: AZ, min: Math.max(1.2, beim), max: 16, meide: weg.slice() }]); // prettier-ignore
     W.tisch = null;
     if (t) {
@@ -184,7 +208,7 @@ export const GBGAPLATZ = (() => {
       let g = D.kessel ? null : W.grill;
       if (!g && D.kessel) {
         // a tripod with a kettle over a fire of its own
-        const q = sucht('grill', [tm, 2.5, 2.7, { az: AZ, min: 2.7, max: 14 }]);
+        const q = sucht('kessel', [tm, 2.5, 2.7, { az: AZ, min: 2.7, max: 14 }]);
         W.grill = null;
         if (q) {
           g = W.grill = { x: q.x, y: q.y, yaw: azVon(q.x - tm[0], q.y - tm[1]), vor: 1, name: 'Kessel', kessel: true };

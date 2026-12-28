@@ -78,23 +78,25 @@ export const GBGAREGELN = (() => {
       zu = (w, k, lv, titel, text, ort, r = 1.6, abhilfe = null) => L.push({ w, k, lv, titel, text, ort, r, abhilfe });
     const alle = sitzplaetze(N),
       S = alle.filter(s => !s.stuhl), // what belongs to the garden …
-      St = alle.filter(s => s.stuhl), // … and the chairs the house put out for the day
+      St = alle.filter(s => s.stuhl), // … and the chairs the house put out for the day …
+      De = N.sitze.filter(s => s.decke), // … and its blankets, where the ground is too steep for chairs
+      aus = St.length + De.length,
       Sj = S.length ? S : alle,
       m = mitte(F);
     // ---- seats ----
     const fehlt = n - S.length;
-    if (!S.length && St.length)
-      zu(
-        n > St.length ? 88 : 62,
-        'sitze',
-        n > St.length ? 'fehlt' : 'hinweis',
-        'Kein fester Platz zum Sitzen',
-        `Im Garten steht noch kein Sitzplatz. Für das Fest ${St.length === 1 ? 'kam ein Stapelstuhl' : `kamen ${zahl(St.length)} Stapelstühle`} aus dem Haus${n > St.length ? `, für ${n - St.length === 1 ? 'einen Gast' : zahl(n - St.length) + ' Gäste'} blieb keiner` : ''}.`,
-        m,
-        2.4,
-        { art: 'bank', name: 'Sitzplatz dazustellen', n, bei: m }
-      );
-    else if (!S.length)
+    if (!S.length && aus) {
+      const T = [];
+      if (!De.length)
+        T.push(St.length === 1 ? 'Für das Fest kam ein Stapelstuhl aus dem Haus.' : `Für das Fest kamen ${zahl(St.length)} Stapelstühle aus dem Haus.`); // prettier-ignore
+      else if (!St.length) T.push('Für Stühle ist der Hang zu steil, deshalb lagen Decken im Gras.');
+      else T.push(`Für mehr als ${zahl(St.length)} Stühle ist der Hang zu steil, deshalb lagen Decken im Gras.`);
+      if (De.length && !St.length && F.G.some(a => a.alter > 60))
+        T.push('Ältere Gäste setzen sich dort nicht gern hin.');
+      if (n > aus)
+        T.push(n - aus === 1 ? 'Für einen Gast blieb kein Platz.' : `Für ${zahl(n - aus)} Gäste blieb kein Platz.`);
+      zu(n > aus || De.length ? 88 : 62, 'sitze', n > aus || De.length ? 'fehlt' : 'hinweis', 'Kein fester Platz zum Sitzen', `Im Garten steht noch kein Sitzplatz. ${T.join(' ')}`, m, 2.4, { art: 'bank', name: 'Sitzplatz dazustellen', n, bei: m }); // prettier-ignore
+    } else if (!S.length)
       zu(
         100,
         'sitze',
@@ -111,7 +113,7 @@ export const GBGAREGELN = (() => {
         'sitze',
         'fehlt',
         `${gross(zahl(fehlt))} ${fehlt === 1 ? 'Sitzplatz fehlt' : 'Sitzplätze fehlen'}`,
-        `${zahl(S.length) === 'ein' ? 'Ein Sitzplatz' : gross(zahl(S.length)) + ' Sitzplätze'} für ${zahl(n)} Gäste. ${M.sitz.ohneWer.size ? (M.sitz.ohneWer.size === 1 ? 'Einer' : gross(zahl(M.sitz.ohneWer.size))) + (M.sitz.ohneWer.size === 1 ? ' wollte sich setzen und fand' : ' wollten sich setzen und fanden') + ' nichts frei.' : St.length ? `${gross(zahl(St.length))} ${St.length === 1 ? 'Stapelstuhl kam' : 'Stapelstühle kamen'} dazu.` : 'Alle zugleich können nicht sitzen, zum Beispiel beim Essen.'}`,
+        `${zahl(S.length) === 'ein' ? 'Ein Sitzplatz' : gross(zahl(S.length)) + ' Sitzplätze'} für ${zahl(n)} Gäste. ${M.sitz.ohneWer.size ? (M.sitz.ohneWer.size === 1 ? 'Einer' : gross(zahl(M.sitz.ohneWer.size))) + (M.sitz.ohneWer.size === 1 ? ' wollte sich setzen und fand' : ' wollten sich setzen und fanden') + ' nichts frei.' : St.length ? `${gross(zahl(St.length))} ${St.length === 1 ? 'Stapelstuhl kam' : 'Stapelstühle kamen'} dazu.` : De.length ? 'Für Stapelstühle ist der Hang zu steil, deshalb lagen Decken im Gras.' : 'Alle zugleich können nicht sitzen, zum Beispiel beim Essen.'}`,
         mittel(S.map(s => [s.x, s.y])),
         2.2,
         {
@@ -236,7 +238,7 @@ export const GBGAREGELN = (() => {
     });
     const gr = new Map();
     for (const s of N.sitze) {
-      if (s.innen || s.stuhl || s.art === 'baden') continue;
+      if (s.innen || (s.gast && W.verbinde) || s.art === 'baden') continue; // (what the house put out for the day is no place of the garden)
       const q = gr.get(s.gr) || { name: s.name, mal: 0, P: [] };
       q.mal += s.mal;
       q.P.push([s.x, s.y]);
@@ -477,12 +479,13 @@ export const GBGAREGELN = (() => {
   }
   // ---- what stood on a slope, or found no level place at all: [its title, „für …“, how much it matters] ----
   const EBEN = {
-    tisch: ['Der Tisch steht schief', 'einen Tisch', 90],
-    grill: ['Der Grill steht schief', 'einen Grill', 80],
+    tisch: ['Der Tisch steht auf Klötzen', 'einen Tisch', 90],
+    grill: ['Der Grill steht auf Platten', 'einen Grill', 80],
+    kessel: ['Der Kessel hängt am Hang', 'den Kessel', 80],
     stuehle: ['Die Stühle stehen schief', 'Stühle', 70],
     zelt: ['Die Zelte stehen am Hang', 'Zelte', 60],
     film: ['Die Leinwand steht am Hang', 'eine Leinwand', 55],
-    feuer: ['Die Feuerschale steht schief', 'eine Feuerschale', 50],
+    feuer: ['Die Feuerschale steht auf Platten', 'eine Feuerschale', 50],
     tanz: ['Tanzen am Hang', 'eine Tanzfläche', 40],
     spiel: ['Wikingerschach am Hang', 'Wikingerschach', 35],
     foto: ['', 'ein Gruppenfoto', 20],
@@ -493,18 +496,23 @@ export const GBGAREGELN = (() => {
       U = Object.keys(P0.uneben || {})
         .filter(k => EBEN[k] && !(k === 'zelt' && P0.zelte.length))
         .sort((a, b) => EBEN[b][2] - EBEN[a][2]),
-      flaeche = (bei, viel) =>
-        o.boden ? { art: 'eben', name: 'Ebene Fläche anlegen', bei, w: viel ? 6 : 4.5, d: viel ? 4 : 3.5 } : null;
-    if (U.length) {
-      const fehlt = EBEN[U[0]][2] > 65;
-      zu(fehlt ? 101 : 44, 'eben', fehlt ? 'fehlt' : 'hinweis', 'Nirgends eben genug', `Für ${reihe(U.map(k => EBEN[k][1]))} ist es in diesem Garten überall zu steil. Eine ebene Fläche im Hang schafft Platz dafür.`, P0.uneben[U[0]], 2.6, flaeche(P0.uneben[U[0]], F.n > 4 || U.length > 2)); // prettier-ignore
+      // (room for the round of chairs beside the table, a person more takes about two square metres)
+      flaeche = bei => {
+        const [w, d] = F.n > 8 ? [8.5, 5] : F.n > 4 ? [7, 4.6] : [5, 4];
+        return o.boden ? { art: 'eben', name: 'Ebene Fläche anlegen', bei, w, d } : null;
+      };
+    const zuSteil = `Für ${reihe(U.map(k => EBEN[k][1]))} ist es in diesem Garten überall zu steil.`;
+    if (U.length && EBEN[U[0]][2] > 65) {
+      zu(101, 'eben', 'fehlt', 'Nirgends eben genug', `${zuSteil} Eine ebene Fläche im Hang schafft Platz dafür.`, P0.uneben[U[0]], 2.6, flaeche(P0.uneben[U[0]])); // prettier-ignore
       return;
     }
     const q = (P0.schief || [])
       .filter(e => EBEN[e.was] && EBEN[e.was][0])
       .sort((a, b) => EBEN[b.was][2] - EBEN[a.was][2])[0];
     if (q)
-      zu(30 + EBEN[q.was][2] / 6, 'eben', 'hinweis', EBEN[q.was][0], `Hier fällt der Boden auf einen Meter um ${Math.round(q.g * 100)} cm. Eine ebenere Stelle gab es nicht.`, [q.x, q.y], 2.2, flaeche([q.x, q.y], F.n > 4)); // prettier-ignore
+      zu(30 + EBEN[q.was][2] / 6 + Math.min(20, q.g * 75), 'eben', 'hinweis', EBEN[q.was][0], `Hier fällt der Boden auf einen Meter um ${Math.round(q.g * 100)} cm. ${U.length ? zuSteil : 'Eine ebenere Stelle gab es in der Nähe nicht.'}`, [q.x, q.y], 2.2, flaeche([q.x, q.y])); // prettier-ignore
+    else if (U.length)
+      zu(44, 'eben', 'hinweis', 'Nirgends eben genug', `${zuSteil} Eine ebene Fläche im Hang schafft Platz dafür.`, P0.uneben[U[0]], 2.6, flaeche(P0.uneben[U[0]])); // prettier-ignore
   }
   // ---- how long the last one waits for his sausage, where the smoke goes ----
   function grillen(F, zu, S) {
@@ -568,7 +576,7 @@ export const GBGAREGELN = (() => {
     if (!K.mal || !h || !w) return;
     if (w > 22)
       zu(37 + Math.min(12, (w - 22) / 3), 'kueche', 'hinweis', 'Weit bis zur Küche', `Vom Tisch bis zur Tür ${h.im || 'im ' + h.name} sind es ${w} m. ${gross(mal(K.mal))} trug jemand Schüsseln und Teller hin und her. Ein Tablett hilft, ein Servierwagen oder ein Festplatz näher am Haus.`, [h.x, h.y], 2); // prettier-ignore
-    else zu(11, 'kueche', 'gut', 'Kurzer Weg zur Küche', `${w} m vom Tisch bis zur Tür ${h.im || 'im ' + h.name}, da bleibt der Kaffee heiß.`, [h.x, h.y], 2); // prettier-ignore
+    else zu(11, 'kueche', 'gut', 'Kurzer Weg zur Küche', F.D.winter ? `${w} m vom Tisch bis zur Tür ${h.im || 'im ' + h.name}, da bleibt der Glühwein heiß.` : `${w} m vom Tisch bis zur Tür ${h.im || 'im ' + h.name}, da bleibt der Kaffee heiß.`, [h.x, h.y], 2); // prettier-ignore
   }
   // ---- what they wanted to do and could not ----
   const FEHLT = {

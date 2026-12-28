@@ -263,7 +263,7 @@ export const GGGASZENE = (() => {
     // a board for each of them on the edge of the table
     schnippeln(M, Q) {
       if (Q.B || M.phase !== 'los' || !P.tisch) return;
-      const z = boden(P.tisch.x, P.tisch.y) + 0.748;
+      const z = STIM.tischZ() + 0.748;
       Q.B = M.bretter.map((p, i) => {
         const o = neu(Q, da('brett', p[0], p[1], P.tisch.az, i));
         o.position.y = z;

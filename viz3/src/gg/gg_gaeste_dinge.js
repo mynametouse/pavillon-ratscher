@@ -4,7 +4,8 @@
 // garden's paths have – so there is no program of their own, no texture (but the film), and nothing exists before the first party.
 //   GGGADING.neu(name, v = 0) → THREE.Group      a copy of a thing (v: which colours); its frame: x right, y to the front (three's −z), z up, on the ground
 //   GGGADING.M() → the shared materials { matt, glanz, glut, licht }       GGGADING.weg()   everything given back
-//   GGGADING.legt(o, boden, r, um) → o      it leans as the ground under it does
+//   GGGADING.legt(o, boden, r) → o      it leans as the ground under it does (what lies on the grass, a chair)
+//   GGGADING.unter(art, x, y, az, boden) → { z, g }     … or it stands level (table, grill, fire bowl): z its height, g: what lies under its feet, or null
 //   GGGADING.film(ctx, t, w, h)    the little silent film „Der Hase und der Mond“, t seconds into it (drawn on a canvas)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -714,22 +715,63 @@ export const GGGADING = (() => {
     c.restore();
   }
   // ---------------------------------------------------------------- on a slope ----------------------------------------------------------------
-  // what stands on legs or lies on the grass leans as the ground does; up to two and a half per cent one puts something under a leg. boden(x, y): its height, r: how far to look,
-  // um: the point it turns about (what stands on a table: the table's foot)
+  // what lies on the grass leans as the ground does, a chair as well; nothing below two and a half per cent. boden(x, y): its height, r: how far to look
   const NEIG = new THREE.Quaternion(),
     SENK = new THREE.Vector3(),
     OBEN = new THREE.Vector3(0, 1, 0);
-  function legt(o, boden, r = 0.5, um = o.position) {
-    const x = um.x,
-      y = -um.z,
+  function legt(o, boden, r = 0.5) {
+    const x = o.position.x,
+      y = -o.position.z,
       gx = (boden(x + r, y) - boden(x - r, y)) / (2 * r),
       gy = (boden(x, y + r) - boden(x, y - r)) / (2 * r);
     if (!(Math.hypot(gx, gy) > 0.025)) return o;
-    NEIG.setFromUnitVectors(OBEN, SENK.set(-gx, 1, gy).normalize());
-    if (um !== o.position) o.position.sub(um).applyQuaternion(NEIG).add(um);
-    o.quaternion.premultiply(NEIG);
+    o.quaternion.premultiply(NEIG.setFromUnitVectors(OBEN, SENK.set(-gx, 1, gy).normalize()));
     return o;
   }
-  return { S, M, A, neu, weg, film, legt, t, stab, kug, kiste, zyl };
+  // what glasses, fire or hot fat stand on is stood level, as one does it: the highest foot on the ground, offcuts of planks under the others (a grill, a fire: paving slabs)
+  const GRAD = Math.PI / 180,
+    bein = (r, W) => W.map(w => [Math.cos(w * GRAD) * r, Math.sin(w * GRAD) * r]);
+  const FUESSE = {
+    tisch: { p: [[-0.46, -0.27], [0.46, -0.27], [0.46, 0.27], [-0.46, 0.27]], b: 0.17, d: 0.045, f: [0xb08a58, 0x9c774a, 0xc09a68] }, // prettier-ignore
+    kugelgrill: { p: [[0.29, 0], [-0.13, 0.275], [-0.13, -0.275]], b: 0.2, d: 0.05, f: [0x8f8b84, 0x9b978f, 0x85817a] }, // prettier-ignore
+    feuerschale: { p: bein(0.3, [0, 120, 240]), b: 0.2, d: 0.05, f: [0x8f8b84, 0x9b978f, 0x85817a] },
+    dreibein: { p: bein(0.74, [0, 45, 90, 135, 180, 225, 270, 315]), f: [0x8b857c, 0x77736c, 0x9a938a] }, // (its fire burns on the ground: a level place of earth, stones round it)
+  };
+  function unter(art, x, y, az, boden) {
+    const D = FUESSE[art],
+      a = az * GRAD,
+      H = D.p.map(([u, v]) => boden(x + u * Math.sin(a) - v * Math.cos(a), y + u * Math.cos(a) + v * Math.sin(a))),
+      z = Math.max(...H);
+    if (z - Math.min(...H) < 0.025) return { z: boden(x, y), g: null };
+    const L = [],
+      tief = z - Math.min(...H);
+    if (art === 'dreibein') {
+      L.push(zyl(0.76, 0.8, tief + 0.05, 0x5d4c3a, 0, 0, -tief - 0.055, 26));
+      for (let i = 0; i < 24; i++) {
+        const w = i * 15 + ((i * 7) % 5),
+          p = [Math.cos(w * GRAD) * 0.77, Math.sin(w * GRAD) * 0.77],
+          h = z - boden(x + p[0] * Math.sin(a) - p[1] * Math.cos(a), y + p[0] * Math.cos(a) + p[1] * Math.sin(a));
+        for (let k = 0; k < Math.ceil(h / 0.1); k++) L.push(kug(0.1 + ((i * 5 + k) % 4) * 0.01, D.f[(i + k) % 3], p[0], p[1], -0.05 - k * 0.1, 1.15, 0.9, 0.62, 8)); // prettier-ignore
+      }
+    }
+    if (D.b)
+      D.p.forEach(([u, v], i) => {
+        const h = z - H[i];
+        if (h < 0.012) return;
+        const n = Math.max(1, Math.round(h / D.d)),
+          d = h / n;
+        // (the lowest goes a little into the ground, which falls away under it)
+        for (let k = 0; k < n; k++) L.push(kiste(D.b + (k % 2) * 0.012, D.b * 0.86 + ((k + i) % 3) * 0.012, k ? d - 0.002 : d + 0.05, D.f[(i + k) % 3], u, v, k ? H[i] - z + k * d : H[i] - z - 0.05, ((i * 5 + k * 7) % 9) - 4)); // prettier-ignore
+      });
+    if (!L.length) return { z, g: null };
+    const m = new THREE.Mesh(L.length > 1 ? mergeGeometries(L, false) : L[0], M().matt),
+      g = new THREE.Group();
+    m.userData.noMerge = true;
+    m.castShadow = m.receiveShadow = true;
+    g.name = 'fest unterlage';
+    g.add(m);
+    return { z, g };
+  }
+  return { S, M, A, neu, weg, film, legt, unter, t, stab, kug, kiste, zyl };
 })();
 window.GGGADING = GGGADING;
