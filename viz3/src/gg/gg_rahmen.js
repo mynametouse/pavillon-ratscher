@@ -639,10 +639,12 @@ export const GG = (() => {
   // ---------------- the page's parts ----------------
   const host = () => ($('npcpanel') && $('npcpanel').parentNode) || stage;
   // a part gets new HTML only when it changed (a click keeps its focus, a list its scroll position)
-  function fill(el, k, h) {
+  // (tausche(el, h): another way to put it in than all at once – the library: gg/gg_bibliothek.js)
+  function fill(el, k, h, tausche) {
     if (G.html[k] === h) return false;
     G.html[k] = h;
-    el.innerHTML = h;
+    if (tausche) tausche(el, h);
+    else el.innerHTML = h;
     return true;
   }
   function make() {

@@ -132,7 +132,9 @@ export const ENTWURF = (() => {
       S[i] = D;
       yield { sagt, D: S.slice(), rest };
     }
-    return auswahl(S);
+    // (what stays keeps its place – what suits the plot best came first, and somebody may be pointing at one already)
+    const gut = auswahl(S);
+    return S.filter(D => gut.includes(D));
   }
   function zeichne(L, K, antworten, o) {
     const g = schritte(L, K, antworten, o);
