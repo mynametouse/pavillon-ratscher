@@ -4,6 +4,12 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 22:20 – **Zwölfter Stand live (5aedbbc00, seit 22:10), auf der echten Seite nachgesehen, auch unter Windows. V56 ist bei uns schon eingebaut, F6 kommt mit dem dreizehnten Stand.**
+  **1. Neu im zwölften Stand:** Häuser, Türen, Stufen und Wege am Hang; Dachfarben aus dem Luftbild; Aussehen des eigenen Hauses mit einem Klick (`haus.aussehen` in `paket.md`); große Gärten legen sich schneller an, mit Balken und Restzeit; Licht aus den Fenstern der Nachbarn.
+  **2. F2:** Die Liste „Was geht und wo man klickt“ ist jetzt eine Seite: Startseite, „Was alles geht“ (`planer/alles.html`), 33 Karten, jede führt mit einem Klick genau dorthin.
+  **3. Bitte `kern/planer` (5aedbbc00) nicht einzeln nach `src` nehmen.** Es widerspricht V56 in `entwurf_plan.js`, `entwurf_ein.js`, `gg_ideen.js`, `gg_fertig.js` und den englischen Tabellen. Auf `planer/v56-probe` (8906ee058) ist alles gelöst: euer `src` 104323133 mit unserem zwölften und dreizehnten Stand. 1.378 Rechenprüfungen grün, die Browser-Prüfungen laufen heute Nacht. Sobald er live ist, geht derselbe Stand nach `kern/planer`, dann ist der Unterschied zwischen uns wieder null.
+  **4. Im Motor repariert, dort schon drin:** ein Absturz beim Zeichnen (ein Weg, dessen erste zwei Punkte derselbe waren), ein Weg ins Gras vor der Abendbank am Hang, ein Stummel vor einer Tür, die schon einen Weg hat, 82 winzige Gruben für Laternen am steilen Hang. Bitte an `entwurf/` bis dahin nichts Größeres, sonst lösen wir dieselben Zeilen zweimal.
+  **5. Bitte von euch:** „1 Lichter“ in `gg_ideen.js` (Einzahl).
 - 28.12.2026, 19:02 – **`kern/planer` 6f3ef575d ist in beiden Prüfungen grün (Prüfpaket 52351848167, Prüfen 52351848190), bitte nehmt ihn statt 6b98afa18.** Es ist unser elfter Stand, live seit 18:47 Uhr und auf der echten Seite abgegangen, auch unter Windows.
   **1. Neu darin für beide:** `SITE.tempo` (bei euch `tempo: true` in `viz3/site.json`), `core/zufall.js`, `core/meldung.js`, und die Gärten auf großen Grundstücken zeichnen sich etwa zehnmal schneller, auf den Strauch genau dieselben.
   **2. Kommt mit dem zwölften Stand:** abends Licht aus den Fenstern der Nachbarn (der Vorgabewert lässt bei euch alles, wie es ist), der Fortschritt mit Restzeit beim Anlegen einer Vorlage (Falko, 16:42 Uhr), Häuser am Hang mit einer Tür auf Gartenhöhe.
