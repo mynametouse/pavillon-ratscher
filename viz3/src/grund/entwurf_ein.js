@@ -135,14 +135,14 @@ export const ENTEIN = (() => {
     neu();
   }
   let bald = 0;
-  // (what a garden costs and asks for: two lines where one is too short)
+  // (what a garden costs and what it asks for: a line each. The plan is all there is to see of it, so it is larger than the pictures beside it)
   function stil() {
     if (document.getElementById('entein-stil')) return;
     const s = document.createElement('style');
     s.id = 'entein-stil';
     s.textContent =
-      '.gg-card .gg-bild:has(>[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
-      '.gg-card .gg-bild:has(>[data-entein-b])~small{white-space:normal;min-height:calc(2lh + 8px)}';
+      '.gg-card .gg-bild:has(>img.gg-ideen-skizze[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
+      '.gg-card .gg-bild:has(>[data-entein-b])~small{white-space:pre-line;min-height:calc(2lh + 8px)}';
     document.head.append(s);
   }
   // (drawn for the wishes of now)
@@ -165,7 +165,7 @@ export const ENTEIN = (() => {
               ? S.reihe
                 ? 'hier ist kein Platz dafür'
                 : 'wird gezeichnet …'
-              : (k.preis ? eur(k.preis) + ' · ' : '') + zahl(k.stunden) + '\u00a0h/Woche',
+              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden)}\u00a0h Pflege je Woche`,
         text: k ? [k.wunsch, k.warum, k.satz].filter(Boolean).join(' ') : '',
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
