@@ -58,19 +58,36 @@ export const ENTFORM = (() => {
     };
     return { M, N, mod, winkel, frei, summe, ecken, mitte, her, hin, fach };
   }
+  // On a big plot millions of places are weighed, so what cannot be the best is not looked at closely. All three may be left out, the answer is the same:
+  //   o.mal(q)          what takes away from a place, 0 … 1, and is dear to ask: only where it would be the best so far
+  //   o.hoch(w, d, m2)  the most a rectangle of this size can be worth …
+  //   o.lage(m)         … and what only its middle adds to that, reckoned once for every middle
+  const gilt = (o, q, best) => {
+    const s = o.wert(q);
+    return o.mal && s > 0 && (!best || s > best.s) ? s * o.mal(q) : s;
+  };
   function rechteck(G, o) {
     const { M, N, mod, summe } = G,
       W = [Math.max(1, Math.ceil(o.w[0] / mod - 0.25)), Math.max(1, Math.floor(o.w[1] / mod + 0.25))],
       D = [Math.max(1, Math.ceil(o.d[0] / mod - 0.25)), Math.max(1, Math.floor(o.d[1] / mod + 0.25))],
       m2 = o.m2 || [0, 1e9];
+    const A = o.lage && new Float64Array((2 * M + 1) * (2 * N + 1)).fill(NaN),
+      lage = (a, b) => {
+        const k = b * (2 * M + 1) + a;
+        return A[k] === A[k] ? A[k] : (A[k] = o.lage(G.mitte(a / 2, a / 2, b / 2, b / 2)));
+      };
     let best = null;
     for (let w = W[0]; w <= Math.min(M, W[1]); w++)
       for (let d = D[0]; d <= Math.min(N, D[1]); d++) {
         const f = w * d * mod * mod;
         if (f < m2[0] || f > m2[1]) continue;
+        // (a hair more: sums are rounded in another order)
+        const hoch = o.hoch ? o.hoch(w * mod, d * mod, f) + 1e-9 : Infinity;
+        if (!A && best && hoch <= best.s) continue;
         for (let j = 0; j + d <= N; j++)
           for (let i = 0; i + w <= M; i++) {
             if (!G.frei[j * M + i] || summe(i, i + w, j, j + d) < w * d) continue;
+            if (A && best && hoch + lage(2 * i + w, 2 * j + d) <= best.s) continue;
             const q = {
                 i0: i,
                 i1: i + w,
@@ -81,7 +98,7 @@ export const ENTFORM = (() => {
                 m2: f,
                 m: G.mitte(i, i + w, j, j + d),
               },
-              s = o.wert(q);
+              s = gilt(o, q, best);
             if (s > 0 && (!best || s > best.s)) best = { ...q, s };
           }
       }
@@ -96,7 +113,7 @@ export const ENTFORM = (() => {
         const k = j * R.nu + i;
         if (weite[k] < o.r[0]) continue;
         const q = { r: Math.min(o.r[1], weite[k]), m: R.ort(k), k },
-          s = o.wert(q);
+          s = gilt(o, q, best);
         if (s > 0 && (!best || s > best.s)) best = { ...q, s };
       }
     if (best) best.r = Math.floor(best.r * 10) / 10;

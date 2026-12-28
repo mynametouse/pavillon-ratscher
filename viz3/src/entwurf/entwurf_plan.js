@@ -310,6 +310,8 @@ export const ENTPLAN = (() => {
             w: [2.2, s * 1.9],
             d: [2.2, s * 1.9],
             m2: [Math.min(9, soll * 0.4), soll * 1.12],
+            hoch: (w, d, f) =>
+              Math.min(1, f / soll) ** 0.9 * Math.min(1, (t.flach ? 2.1 : 1.65) / (Math.max(w, d) / Math.min(w, d))),
             wert,
           });
         if (!q) return null;
@@ -499,17 +501,19 @@ export const ENTPLAN = (() => {
         return d >= 10 ? 1 : d >= 5 ? 0.3 : 0.08;
       };
     function setze(id, spec) {
-      if (/^(hof|kueche|spiel|feuer|haeuschen)$/.test(id)) {
-        const wert = spec.wert;
-        spec = { ...spec, wert: q => wert(q) * trocken(q) };
-      }
+      if (bachL && /^(hof|kueche|spiel|feuer|haeuschen)$/.test(id)) spec = { ...spec, mal: trocken };
       const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
       const rundes = spec.rund && (form === 'kreis' || form === 'fluss');
       let q, Z, P;
       if (rundes) {
         const d = R.weite(maske(k => !E[k]));
-        q = ENTFORM.kreis(L, d, { r: spec.r, wert: c => spec.wert({ ...c, w: 2 * c.r, d: 2 * c.r, m2: Math.PI * c.r * c.r }) }); // prettier-ignore
+        const ganz = c => ({ ...c, w: 2 * c.r, d: 2 * c.r, m2: Math.PI * c.r * c.r });
+        q = ENTFORM.kreis(L, d, {
+          r: spec.r,
+          wert: c => spec.wert(ganz(c)),
+          mal: spec.mal && (c => spec.mal(ganz(c))),
+        });
         if (!q) return null;
         const n = 12,
           Q = ENTFORM.rund(q.m, q.r, n).map((p, i) => (form === 'fluss' && spec.niere ? [q.m[0] + (p[0] - q.m[0]) * (1 + 0.16 * Math.sin(i * 1.7 + 1)), q.m[1] + (p[1] - q.m[1]) * (1 + 0.14 * Math.cos(i * 1.3))] : p)); // prettier-ignore
@@ -620,6 +624,8 @@ export const ENTPLAN = (() => {
           abst: eng ? 0.45 : 0.9,
           weich: true,
           fein: true,
+          hoch: (w, d, f) => (Math.max(w, d) / Math.min(w, d) > 2.6 ? -9 : 0.4 + 0.2 * Math.min(1, f / m2)),
+          lage: m => 0.24 * Math.exp(-(L.kueche ? weit(L.kueche, m) : weg0({ m })) / 16) + 0.1 * (1 - achse({ m })) + 0.06 * seite({ m: [-m[0], 0] }), // prettier-ignore
           wert: q => {
             const so = mittel(L.sonne, q),
               a = Math.max(q.w, q.d) / Math.min(q.w, q.d);

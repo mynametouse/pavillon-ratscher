@@ -31,6 +31,15 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 - **Große Leinwände:** ein Weichzeichner arbeitet auf dem ganzen Bogen, darum `BODENMALEN.nah(g, punkte, rand)` davor; Körnung als Kachel, nicht als hunderttausend Flecken.
 - Neuer Stoff im Haus: `texUse(datei, farbe, kachel, dreh, true)` (letztes Wort: darf warten), nicht `TXL.load`.
 
+## Große Grundstücke (Gärten zeichnen)
+
+Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests in `planer_tempo_gross.test.mjs`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).
+
+- **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 30 Mal so schnell. Nie `edgeDist` oder `aussen` in einer Schleife über den ganzen Garten.
+- **Beste Stelle suchen** (`ENTFORM.rechteck`, `kreis`): erst das Billige, dann das Teure. `mal(q)` (nimmt etwas weg, 0 … 1), `hoch(w, d, m2)` (mehr kann diese Größe nicht wert sein), `lage(m)` (hängt nur an der Mitte). In `entwurf_pflanzung.js` `suche`: `wert` vor `passt`.
+- **Kein zweiter Versuch, wo er nichts ändert** (`entw_wahl.js` `WEIT`): Bedeckt ein Garten weniger als ein Viertel des Grundstücks, füllt ihn auch ein anderer Wurf nicht.
+- **Vergleichen:** Nach jedem Umbau müssen dieselben Gärten herauskommen, bis zum letzten Strauch.
+
 ## Fallen
 
 - three behält die erste Größe einer Textur: vor dem Tausch `dispose()`, für alle Kopien (`FEIN.da`). Gleiche Quelle mit anderer Anisotropie liegt zweimal auf der Karte.
