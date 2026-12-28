@@ -250,6 +250,25 @@ function amBach(p) {
     return false;
   });
 }
+// what else is there today, for the plan one prints (gbau/gb_massblatt.js HEUTE): [{ art, name, linie, breite } | { art, name, umriss } | { x, y, r } a shrub]
+// prettier-ignore
+const NAME = {
+  weg: 'Weg', hecke: 'Hecke', mauer: 'Mauer', zaun: 'Zaun', bach: 'Bach', graben: 'Graben', fluss: 'Fluss', teich: 'Teich', see: 'See', becken: 'Becken',
+  terrasse: 'Terrasse', beet: 'Beet', rasen: 'Rasen', wiese: 'Wiese', hof: 'Hof', parkplatz: 'Stellplatz', sand: 'Sand',
+};
+export function heuteVon(p) {
+  const L = [];
+  for (const d of p.bestand) {
+    const flaeche = d.typ === 'flaeche',
+      art = flaeche ? (/terrasse|hof|parkplatz/.test(d.art) ? 'platten' : /sand/.test(d.art) ? 'weg' : 'gruen') : d.typ;
+    if (d.typ === 'strauch') L.push({ x: d.x, y: d.y, r: d.krone / 2 });
+    if (!/^(weg|hecke|mauer|zaun|wasser|flaeche)$/.test(d.typ) || !(d.linie || d.umriss)) continue;
+    const e = { art, name: d.name || NAME[flaeche || d.typ === 'wasser' ? d.art : d.typ] || (d.typ === 'wasser' ? 'Wasser' : 'Fläche') }; // prettier-ignore
+    L.push(d.umriss ? { ...e, umriss: d.umriss.map(paar) } : { ...e, linie: d.linie.map(paar), breite: d.breite || (d.typ === 'zaun' ? 0 : 0.6) }); // prettier-ignore
+  }
+  // (areas below, what runs along a line above them)
+  return L.sort((a, b) => !!a.linie - !!b.linie);
+}
 export function ortVon(p) {
   const trees = [],
     baumVon = [];
@@ -279,6 +298,9 @@ export function ortVon(p) {
     ),
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
+    titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
+    bauamt: 'dein Bauamt',
+    heute: heuteVon(p),
     neigh: [],
     garage: null,
     path: [

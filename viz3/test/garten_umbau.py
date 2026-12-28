@@ -170,7 +170,7 @@ with lib.browser() as b:
            and lt.index('Umbau am Bestand') < lt.index('Preise:') and ('etwa ' + plan_eur + ' € Material') in lt, lt[lt.find('Umbau am Bestand'):][:1500])
         mp = E("GBAU.massplan()")
         ck('the Maßplan outlines the rebuilt bungalow and has a row for it: what changes, its areas, the cost',
-           'class="alt um"' in mp and mp.count('class="alt um"') >= 1 and '<tr class="um">' in mp and 'Bungalow – Umbau: Fassade Schwedenrot, Dach Dachziegel' in mp and 'Umbau am Bestand (Zeile U)' in mp and (plan_eur + ' € / ' + plan_eur + ' €') in mp,
+           'class="alt um"' in mp and mp.count('class="alt um"') >= 1 and '<tr class="um">' in mp and 'Bungalow – Umbau: Fassade Schwedenrot, Dach Dachziegel' in mp and 'Umbau am Bestand (Zeile U)' in mp and (m_.group(1) + ' € / ' + m_.group(1) + ' €') in mp,
            mp[mp.find('<tr class="um">'):][:400])
         ds = J("GBAU.draftSum('A')")
         ck('the comparison of the drafts counts it too', str(ds['alles']) == plan_eur and ds['n'] == 1, json.dumps(ds))

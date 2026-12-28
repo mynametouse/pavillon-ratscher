@@ -348,7 +348,7 @@ export const GBFLAECHE = (() => {
         liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0.03 + hoch(p.d), h: p.h, k: p.k })),
       });
       if (gemuese) K.fl('Garten', 'Saatgut und Jungpflanzen', r1(A));
-      else K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', Q.pflanzen.length, 'Stück');
+      else K.fl('Garten', 'Stauden im 9-cm-Topf', Q.pflanzen.length, 'Stück');
       B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen), gerade };
     }
     B.drape = true;

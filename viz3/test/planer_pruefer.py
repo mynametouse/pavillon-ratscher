@@ -137,6 +137,21 @@ with lib.browser() as b:
     E("document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(400); Z = E("[...document.querySelectorAll('#menu [data-gp-teilen]')].map(a => a.getClientRects().length)"); E("document.querySelector('#menu [data-mclose]').click()"); pg.wait_for_timeout(300)
     ck('an example that lies on no shelf offers no sharing in the menu', Z == [0], json.dumps(Z))
 
+    # --- what is printed, for a garden with many things: nothing stands out of the sheet (the browser would shrink the whole page, and the scale with it), a metre is as long as the scale says,
+    # what is there today is in the plan, equal beds are one row, and to buy there is every stuff once
+    E("""() => { const L = []; for (let i = 0; i < 18; i++) L.push({ typ: 'stauden', x: -9 + (i % 6) * 3.4, y: -8 - Math.floor(i / 6) * 4, az: 0, o: { w: 2 + (i % 4) * 0.3, d: 1.4 } });
+      L.push({ typ: 'laube', x: 4, y: -22, az: 180, o: {} }, { typ: 'hochbeet', x: -8, y: -23, az: 0, o: {} }, { typ: 'hochbeet', x: -5, y: -23, az: 0, o: {} }, { typ: 'platten', x: 0, y: -21, az: 0, o: {} }); GBAU.ersetze([], L); GPLAN.add('apfel-remo', 9, -10, {}); }""")
+    dr = b.new_page(viewport={'width': 703, 'height': 1000}); dr.emulate_media(media='print')
+    for name, js in (('massplan', 'GBAU.massplan()'), ('materialliste', 'GBAU.listSeite()'), ('gartenplan', 'GGGARTENPLAN.html({})')):
+        dr.set_content(E(js)); T = dr.inner_text('body')
+        Z = dr.evaluate("""() => { const s = document.querySelector('svg'), w = s && s.getBoundingClientRect().width / 96 * 25.4, b = s && s.querySelector('.sb').getBBox(), M = s && +/1 : (\\d+)/.exec(s.querySelector('.mst').textContent)[1], m = s && +/(\\d+) m/.exec([...s.querySelectorAll('.kant')].map(t => t.textContent).filter(t => / m$/.test(t)).pop())[1];
+          return { breit: document.documentElement.scrollWidth, leiste: s ? (b.width / s.viewBox.baseVal.width) * w / ((m * 1000) / M) : 1, M }; }""")
+        dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        ck(f'„{name}“ fits on its sheet, to scale', Z['breit'] <= 703 and abs(Z['leiste'] - 1) < 0.005 and 'Garten am Hang' in T and not re.search(r'NaN|undefined|Ratscher|Hildburghausen', T), json.dumps(Z) + ' ' + T[:80])
+        if name == 'gartenplan':
+            ck('the garden plan: what is there today, equal beds in one row, everything to buy once by the shop', all(w in T for w in ('Weg', 'Eingang', 'Einkaufen, nach Händler', 'Sägewerk, Holzhandel', 'dein Bauamt')) and re.search(r'Staudenbeet\s+18\s', T) and T.count('Lärchenbohlen 4 cm\t') == 1, T[:900])
+    dr.close(); E("GBAU.undo()")
+
     # --- the short help
     E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)
     hilfe = E("(document.querySelector('#menu [data-go=hilfe]').click(), document.querySelector('#menu [data-page=hilfe]').innerText)")

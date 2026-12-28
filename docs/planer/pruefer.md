@@ -31,7 +31,7 @@ Von diesem Rechner aus nicht zu erreichen und darum nicht geprüft: Sachsen-Anha
 
 ## Zweite Runde, 28.12.2026: aus der Sicht verschiedener Menschen
 
-Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer` (24 Prüfungen), `unit/planer_blick`, `unit/planer_pruefer`.
+Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer`, `unit/planer_blick`, `unit/planer_pruefer`, `unit/planer_einkauf`, `unit/planer_massblatt`.
 
 | Was auffiel | Ursache | Jetzt |
 |---|---|---|
@@ -48,7 +48,14 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Wer die Adresse aus der Browserzeile statt des Links bekam, sah für immer den Ladebalken; ebenso ohne WebGL oder ohne Netz | die Meldung lag hinter dem Ladebild, und was sie nach vorn holt, gehört zum Programm, das nicht kam | ein Fenster sagt, was los ist und wie es weitergeht (`laden.js` `halte`), und geht von selbst, falls der Garten doch noch kommt |
 | Nach dem Hinstellen blieb die Bibliothek blass, bis die Maus ruhte | jede Bewegung stellte die Uhr zurück, die sie zurückholt | die Uhr läuft einmal (`gg_nur.js`) |
 
-**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`. Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
+| Der gedruckte Plan eines ganzen Gartens war über zwei Seiten zerschnitten, hundert rote Zahlen lagen aufeinander, alles Geplante war gleich grün | die Zeichnung war für ein Dutzend Dinge gemacht | `gbau/gb_massblatt.js`: ein Blatt im größten üblichen Maßstab, der passt (1 : 50 bis 1 : 5000, mit dem Lineal zu messen), Flächen in ihrer Farbe, eine Nummer für alles Gleiche, Bäume mit Buchstaben, Weg, Hecke, Mauer, Bach von heute in Grau, der Eingang |
+| Nirgends stand, was man insgesamt bestellt | die Liste ging Ding für Ding | `gbau/gb_einkauf.js`: alles einmal, nach Händler, Kies in m³ und Tonnen, Holz nach Querschnitt mit Metern und Längen, Stauden nach Art. Die Summe ist die der Liste |
+| Gartenplan 26 Seiten, Materialliste 15 | jedes der 21 gleichen Beete stand einzeln da, Pflanzen dreimal | 10 und 4 Seiten: Gleiches steht zusammen unter der Nummer des Plans, liegt alles in einem Jahr, entfällt die Liste nach Jahren |
+| Hügelerde, Kräutererde und Dränagekies wogen nichts, ein Komposteimer eine Tonne; die Stauden in Mauerfugen und gelieferter Füllboden kosteten nichts | Zeilen ohne passenden Preis oder mit dem falschen Gewicht | `gb_liste.js`, `gb_kauf.js`; eine Prüfung geht alle Dinge des Katalogs durch |
+
+**Drucken im Maßstab, Falle:** Ist irgendetwas breiter als das Blatt, verkleinert Chrome das ganze Dokument, und aus 1 : 400 wird still 1 : 440. `planer_pruefer` misst nach.
+
+**Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`, `titel`, `bauamt`, `heute` (was außer Häusern und Bäumen schon da ist). Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
 **Idee für später:** `SITE.bach` (Achse, Breite, Tiefe, wie `BAUBETT` sie kennt), damit Bank, Steg und Wasserstelle am eigenen Bach des Pakets ihr Ufer finden.
 
 ## Gesehen, noch offen

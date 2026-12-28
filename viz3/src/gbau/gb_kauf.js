@@ -298,8 +298,9 @@ export const GBKAUF = (() => {
     [/^natursteinplatten|^plattenbelag|naturstein\)/i, 90],
     [/glas|scheibe/i, 12],
     [/stegplatte/i, 2.7],
-    [/^erde|pflanzerde|^kompost/i, 1100],
-    [/^kies|wegekies|splitt|schotter|fugensand|\bsand\b/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/^erde\b|(hügel|kräuter|pflanz)erde|^kompost\b/i, 1100],
+    [/^(kies|wegekies|dränagekies)|splitt|schotter|^(fugen|spiel|filter)?sand\b/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/^füllboden anliefern|^boden abfahren/i, { 'm³': 1500 }], // (measured loose; what is dug in the own garden stays there)
     [/mulch|häcksel/i, { 'm³': 450, 'm²': 25 }], // (damp, as it comes)
     [/^feldsteine/i, 25],
     [/^trittplatten/i, 30],
