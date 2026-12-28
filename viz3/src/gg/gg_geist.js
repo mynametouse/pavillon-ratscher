@@ -297,19 +297,15 @@ export const GGGEIST = (() => {
     };
   }
   // ---------------- a plant: the planner's trunk and its crown at ten years, the ring of the grown crown ----------------
-  // the garden's own kinds stand in for the planner's (the same presets: fruit tree, the two bushes; a herb is a low bush)
-  const ERSATZ = { obst: 'apple', busch1: 'bushA', busch2: 'bushB', kraut: 'bushB' };
+  // (V55: a tree or shrub is grown for it as it will stand there; a herb is a low bush of the garden's)
   function pflanze(id) {
     const db = GPLAN.data && GPLAN.data.db,
       p = db && db.byId.get(id);
     if (!p) return null;
     const t = p.darstellung && p.darstellung.typ,
-      herb = t
-        ? !['laubbaum', 'obstbaum', 'nadelbaum', 'strauch', 'kletter'].includes(t)
-        : !M.isTree(p) && p.schicht !== 'strauch',
-      kk = herb ? 'kraut' : GP3D.kindOf(p),
-      K = TREES[ERSATZ[kk] || kk] || TREES.ash || TREES.oakA || Object.values(TREES)[0] || null,
       s = M.sizeAt(p, 10),
+      G = GP3D.gestalt(p, s.h),
+      K = (G && G.K) || TREES.bushB || TREES.ash || TREES.oakA || Object.values(TREES)[0] || null,
       g = M.sizeAt(p, 999);
     let sx = 1,
       sy = 1,

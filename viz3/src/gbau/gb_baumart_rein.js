@@ -777,6 +777,319 @@ export const GBBAUMREIN = (() => {
       },
     },
   };
+  // ---- V55: shapes only a plan needs (gplan/gp_gehoelz_rein.js): the garden trees and shrubs of a nursery
+  // (raum: false – none of its leaves are cut away in a house: what climbs belongs on its wall)
+  Object.assign(BAU, {
+    // a young tree as it comes from the nursery: a thin straight stem, a dozen steep shoots
+    jung: {
+      preset: 'Oak Small',
+      seed: 812,
+      hoch: 2.2,
+      look: { fuss: 0, moos: 0, dicht: 1 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 11, 1: 3 },
+          angle: { 1: 38, 2: 42 },
+          length: { 0: 30, 1: 11, 2: 4 },
+          radius: { 0: 0.42, 1: 0.42, 2: 0.6 },
+          sections: { 0: 8, 1: 5, 2: 2 },
+          segments: { 0: 6, 1: 4, 2: 3 },
+          start: { 1: 0.42, 2: 0.2 },
+          taper: { 0: 0.7, 1: 0.7, 2: 0.7 },
+          gnarliness: { 0: 0.02, 1: 0.06, 2: 0.08 },
+          force: H.kraft(0.02),
+        });
+        H.karten(o, 'laub_rund', 5, 4.4, 0.4, 0.1);
+        H.borke(o, 1, 2, 'willow');
+      },
+    },
+    // a ball grafted on a stem
+    kugel: {
+      preset: 'Oak Small',
+      seed: 2207,
+      hoch: 4.5,
+      look: { fuss: 0.3, moos: 0.2, dicht: 2.2, dunkel: 0.46 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 3,
+          children: { 0: 17, 1: 6, 2: 3 },
+          angle: { 1: 66, 2: 46, 3: 42 },
+          length: { 0: 21, 1: 9.5, 2: 5.5, 3: 3 },
+          radius: { 0: 0.8, 1: 0.36, 2: 0.55, 3: 0.7 },
+          sections: { 0: 7, 1: 5, 2: 3, 3: 2 },
+          segments: { 0: 8, 1: 5, 2: 3, 3: 3 },
+          start: { 1: 0.6, 2: 0.2, 3: 0.1 },
+          taper: { 0: 0.4, 1: 0.7, 2: 0.7, 3: 0.7 },
+          gnarliness: { 0: 0.02, 1: 0.08, 2: 0.08, 3: 0.08 },
+          force: H.kraft(0.012, 0),
+        });
+        H.karten(o, 'laub_rund', 6, 3.4, 0.35, 0.05);
+        H.borke(o, 1.4, 1.4, 'oak', 0x8f8578);
+      },
+    },
+    // a flowering cherry: a short stem, long boughs that rise and lean out, open in the middle – a vase
+    trichter: {
+      preset: 'Oak Small',
+      seed: 331,
+      hoch: 6,
+      look: { fuss: 0.5, moos: 0.3, dicht: 1.2 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 3,
+          children: { 0: 9, 1: 6, 2: 3 },
+          angle: { 1: 42, 2: 34, 3: 40 },
+          length: { 0: 9, 1: 25, 2: 11, 3: 5 },
+          radius: { 0: 1.25, 1: 0.6, 2: 0.5, 3: 0.7 },
+          sections: { 0: 5, 1: 8, 2: 4, 3: 2 },
+          segments: { 0: 9, 1: 6, 2: 4, 3: 3 },
+          start: { 1: 0.62, 2: 0.28, 3: 0.15 },
+          taper: { 0: 0.4, 1: 0.75, 2: 0.7, 3: 0.7 },
+          gnarliness: { 0: 0.05, 1: 0.09, 2: 0.1, 3: 0.1 },
+          force: H.kraft(-0.003, 0),
+        });
+        H.karten(o, 'laub_rund', 7, 3.6, 0.45, 0.05);
+        H.borke(o, 1.6, 0.7, 'birch', 0x7a6456);
+      },
+    },
+    // a Japanese maple: low, wider than high, its boughs in level storeys
+    faecher: {
+      preset: 'Oak Small',
+      seed: 904,
+      hoch: 3,
+      look: { fuss: 0.4, moos: 0.5, dicht: 1.2 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 3,
+          children: { 0: 9, 1: 6, 2: 3 },
+          ende: { 0: 0.3, 1: 0.8 },
+          angle: { 1: 60, 2: 44, 3: 40 },
+          length: { 0: 9, 1: 17, 2: 8, 3: 4 },
+          radius: { 0: 0.9, 1: 0.55, 2: 0.5, 3: 0.7 },
+          sections: { 0: 5, 1: 8, 2: 4, 3: 2 },
+          segments: { 0: 8, 1: 5, 2: 4, 3: 3 },
+          start: { 1: 0.38, 2: 0.36, 3: 0.2 },
+          taper: { 0: 0.4, 1: 0.75, 2: 0.7, 3: 0.7 },
+          gnarliness: { 0: 0.08, 1: 0.1, 2: 0.1, 3: 0.08 },
+          force: H.kraft(0.002, 0),
+        });
+        H.karten(o, 'laub_eiche', 4, 3.0, 0.4, 0.15, 60);
+        H.borke(o, 1, 1, 'willow', 0x8a8478);
+      },
+    },
+    // closed and leafy down to the ground: cherry laurel, holly, rhododendron, box
+    dicht: {
+      preset: 'Bush 1',
+      seed: 1450,
+      hoch: 2.4,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 2.4, dunkel: 0.42 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 27, 1: 6 },
+          ende: { 0: 0.7 },
+          angle: { 1: 54, 2: 50 },
+          length: { 0: 11, 1: 13.5, 2: 5.5 },
+          radius: { 0: 0.6, 1: 0.5, 2: 0.5 },
+          sections: { 0: 5, 1: 6, 2: 3 },
+          segments: { 0: 5, 1: 4, 2: 3 },
+          start: { 1: 0.02, 2: 0.2 },
+          gnarliness: { 0: 0.06, 1: 0.09, 2: 0.12 },
+          force: H.kraft(0.016, 0),
+        });
+        H.karten(o, 'laub_rund', 6, 3.4, 0.35, 0.02);
+        H.borke(o, 0.5, 2);
+      },
+    },
+    // berry bushes: many stems out of the ground, spread like a hand, leaves along all of them
+    beere: {
+      preset: 'Bush 1',
+      seed: 640,
+      hoch: 1.5,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 1.7 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 20, 1: 5 },
+          ende: { 0: 0.78 },
+          angle: { 1: 33, 2: 44 },
+          length: { 0: 0.1, 1: 19, 2: 6.5 },
+          radius: { 0: 0.4, 1: 0.7, 2: 0.55 },
+          sections: { 0: 2, 1: 6, 2: 3 },
+          segments: { 0: 4, 1: 4, 2: 3 },
+          start: { 1: 0.3, 2: 0.12 },
+          gnarliness: { 0: 0.1, 1: 0.08, 2: 0.12 },
+          force: H.kraft(0.003),
+        });
+        H.karten(o, 'laub_eiche', 5, 4.6, 0.4, 0.05);
+        H.borke(o, 0.5, 2);
+      },
+    },
+    // raspberry canes: rods straight up, each with its leaves
+    stangen: {
+      preset: 'Bush 1',
+      seed: 77,
+      hoch: 1.7,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 1.4 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 15, 1: 7 },
+          angle: { 1: 10, 2: 58 },
+          length: { 0: 0.1, 1: 25, 2: 3.6 },
+          radius: { 0: 0.4, 1: 0.6, 2: 0.4 },
+          sections: { 0: 2, 1: 7, 2: 2 },
+          segments: { 0: 4, 1: 4, 2: 3 },
+          start: { 1: 0.3, 2: 0.14 },
+          gnarliness: { 0: 0.1, 1: 0.05, 2: 0.1 },
+          force: H.kraft(-0.004),
+        });
+        H.karten(o, 'laub_rund', 3, 5.2, 0.4, 0.1, 50);
+        H.borke(o, 0.5, 2, 'willow', 0xa08a68);
+      },
+    },
+    // a mound of large leaves (hydrangea)
+    polster: {
+      preset: 'Bush 1',
+      seed: 219,
+      hoch: 1.4,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 2 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 30, 1: 3 },
+          ende: { 0: 0.8 },
+          angle: { 1: 62, 2: 36 },
+          length: { 0: 4, 1: 13, 2: 4.5 },
+          radius: { 0: 0.5, 1: 0.5, 2: 0.6 },
+          sections: { 0: 3, 1: 6, 2: 3 },
+          segments: { 0: 5, 1: 4, 2: 3 },
+          start: { 1: 0.02, 2: 0.4 },
+          gnarliness: { 0: 0.05, 1: 0.07, 2: 0.1 },
+          force: H.kraft(0.022, 0),
+        });
+        H.karten(o, 'laub_rund', 5, 5.4, 0.3, 0.1);
+        H.borke(o, 0.5, 2);
+      },
+    },
+    // box: a closed ball of small leaves
+    ballen: {
+      preset: 'Bush 1',
+      seed: 602,
+      hoch: 1.2,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 2.6, dunkel: 0.42 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 44, 1: 4 },
+          ende: { 0: 0.8 },
+          angle: { 1: 72, 2: 52 },
+          length: { 0: 13, 1: 9, 2: 3 },
+          radius: { 0: 0.5, 1: 0.4, 2: 0.5 },
+          sections: { 0: 5, 1: 5, 2: 2 },
+          segments: { 0: 5, 1: 3, 2: 3 },
+          start: { 1: 0.02, 2: 0.35 },
+          gnarliness: { 0: 0.03, 1: 0.05, 2: 0.08 },
+          force: H.kraft(0.018, 0),
+        });
+        H.karten(o, 'laub_rund', 6, 2.5, 0.25, 0.05);
+        H.borke(o, 0.5, 2);
+      },
+    },
+    // a fig: a few thick stems out of the ground, wide and open, large leaves
+    feige: {
+      preset: 'Bush 1',
+      seed: 415,
+      hoch: 3,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 1.4 },
+      mod(o, H) {
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 11, 1: 5 },
+          ende: { 0: 0.8 },
+          angle: { 1: 36, 2: 46 },
+          length: { 0: 0.1, 1: 21, 2: 8 },
+          radius: { 0: 0.8, 1: 0.8, 2: 0.6 },
+          sections: { 0: 2, 1: 7, 2: 3 },
+          segments: { 0: 5, 1: 5, 2: 3 },
+          start: { 1: 0.3, 2: 0.3 },
+          gnarliness: { 0: 0.1, 1: 0.14, 2: 0.14 },
+          force: H.kraft(0.008),
+        });
+        H.karten(o, 'laub_eiche', 4, 6.4, 0.35, 0.2);
+        H.borke(o, 0.6, 1.4, 'birch', 0xa09a90);
+      },
+    },
+    // a mountain pine: many stems that lie down and rise at their tips
+    latsche: {
+      preset: 'Pine Medium',
+      seed: 1099,
+      hoch: 2.4,
+      raum: false,
+      look: { dicht: 1.8, dunkel: 0.5, innen: [0.86, 0.96, 1.04], aussen: [1.12, 1.08, 0.8], moos: 0, fuss: 0 },
+      mod(o, H) {
+        o.type = 'deciduous';
+        H.borke(o, 1, 1, 'pine');
+        H.wuchs(o, {
+          levels: 2,
+          children: { 0: 24, 1: 6 },
+          angle: { 1: 58, 2: 40 },
+          length: { 0: 1.2, 1: 21, 2: 7 },
+          radius: { 0: 0.9, 1: 0.6, 2: 0.5 },
+          sections: { 0: 2, 1: 8, 2: 3 },
+          segments: { 0: 6, 1: 4, 2: 3 },
+          start: { 1: 0.05, 2: 0.25 },
+          taper: { 0: 0.6, 1: 0.7, 2: 0.7 },
+          gnarliness: { 0: 0.05, 1: 0.08, 2: 0.1 },
+          force: H.kraft(0.02),
+        });
+        H.karten(o, 'pine', 9, 3.6, 0.3, 0.2, 42);
+      },
+    },
+    // rods with narrow leaves: an osier, sea buckthorn
+    gerte: {
+      preset: 'Bush 1',
+      seed: 501,
+      hoch: 4,
+      raum: false,
+      look: { fuss: 0, moos: 0.2, dicht: 1.2 },
+      mod(o, H) {
+        BAU.ruten.mod(o, H);
+        H.karten(o, 'laub_weide', 6, 6.4, 0.45, 0.08);
+      },
+    },
+    // shoots that arch over, with whole sprays of leaves (butterfly bush, weigela, mock orange)
+    schwung: {
+      preset: 'Bush 1',
+      seed: 188,
+      hoch: 2.6,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 1.4 },
+      mod(o, H) {
+        BAU.bogen.mod(o, H);
+        o.branch.children = { 0: 18, 1: 5 };
+        H.karten(o, 'laub_rund', 5, 4.8, 0.45, 0.06);
+      },
+    },
+    // what climbs: a dense column of shoots, flat enough for its wall
+    kletter: {
+      preset: 'Bush 1',
+      seed: 501,
+      hoch: 3.5,
+      raum: false,
+      look: { fuss: 0, moos: 0, dicht: 1.8 },
+      mod(o, H) {
+        H.karten(o, 'laub_eiche', 8, 4.2, 0.5);
+        H.borke(o, 0.5, 2);
+      },
+    },
+  });
   // the same wood grown from another seed: a lime is a tall closed crown, a plum stands more upright than an apple tree, a black poplar is ragged
   // (the seeds are chosen by measure: no side of a crown falls back far behind the others)
   BAU.linde = { ...BAU.dom, seed: 1222 };

@@ -550,8 +550,12 @@ export const GPBLFORM = (() => {
       }
       out.i.push(v0, v0 + 1, v0 + 2);
     };
-    // (too many for the graphics card: every second or third bunch is left out, evenly)
-    const schritt = max(1, (L.length * jeStrauss(Q)) / grenze);
+    // (too many for the graphics card: first an umbel or a panicle has fewer and larger florets – V55: a lilac in full bloom had two dozen panicles left –, then
+    // every second or third bunch is left out, evenly)
+    const zuviel = (L.length * jeStrauss(Q)) / grenze,
+      spar = Q.art === 'dolde' || Q.art === 'traube' ? min(3, max(1, zuviel)) : 1,
+      dick = sqrt(spar),
+      schritt = max(1, zuviel / spar);
     let getan = 0;
     for (let e = 0; e < L.length; e += schritt) {
       const [x, y, t, nx, ny, nz] = L[floor(e)];
@@ -559,7 +563,8 @@ export const GPBLFORM = (() => {
       const haengt = Q.haengt,
         d = einheit([nx + (z() - 0.5) * 0.9, ny + 0.45 + (z() - 0.5) * 0.7, nz + (z() - 0.5) * 0.9]),
         o = [x + d[0] * 0.012, y + d[1] * 0.012, t + d[2] * 0.012],
-        n = Q.n[0] + floor(z() * (Q.n[1] - Q.n[0] + 1)),
+        n1 = Q.n[0] + floor(z() * (Q.n[1] - Q.n[0] + 1)),
+        n = spar > 1 ? max(4, Math.round(n1 / spar)) : n1,
         g0 = 0.88 + 0.24 * z();
       if (Q.art === 'busch') {
         const w0 = z() * 6.28;
@@ -638,7 +643,7 @@ export const GPBLFORM = (() => {
               h[1] + ((m[1] - o[1] - h[1] * stand) / W) * k1,
               h[2] + ((m[2] - o[2] - h[2] * stand) / W) * k1,
             ]);
-          setz(B[floor(z() * 3)], m, s, Q.d * (0.85 + 0.35 * z()), z() * 6.28, 0.9 + 0.16 * z());
+          setz(B[floor(z() * 3)], m, s, dick * Q.d * (0.85 + 0.35 * z()), z() * 6.28, 0.9 + 0.16 * z());
           if (j % 12 === 0) out.b.push({ x: m[0], y: m[1], z: m[2], n: s, r: 0.012 });
         }
         if (KRANZ)
@@ -672,7 +677,7 @@ export const GPBLFORM = (() => {
             c = [cos(a), (z() - 0.5) * 0.6, sin(a)],
             m = [o[0] + r[0] * l * f + c[0] * q, o[1] + r[1] * l * f + c[1] * q * 0.5, o[2] + r[2] * l * f + c[2] * q],
             s = einheit([c[0] + r[0] * 0.3, c[1] + r[1] * 0.3, c[2] + r[2] * 0.3]);
-          setz(B[floor(z() * 3)], m, s, Q.d * (1.12 - 0.45 * f), z() * 6.28, 0.92 + 0.14 * z());
+          setz(B[floor(z() * 3)], m, s, dick * Q.d * (1.12 - 0.45 * f), z() * 6.28, 0.92 + 0.14 * z());
           if (j % 5 === 0) out.b.push({ x: m[0], y: m[1], z: m[2], n: s, r: 0.008 });
         }
         stiel(o, [o[0] + r[0] * l, o[1] + r[1] * l, o[2] + r[2] * l], 0.0011);

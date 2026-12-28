@@ -1,6 +1,6 @@
 // ===================== v26-blick: the blossoms of the planned trees and shrubs, far and near (GPBLNAH) =====================
 // gplan/gplan_3d.js hands over which plants bloom and where their bunches sit. All of them are drawn as one instanced mesh of simple bunches (GPBLFORM.strauss);
-// a plant within some eight metres gets its own flowers instead (GPBLFORM.bauen): one mesh of its own, built in small steps while one walks up to it, kept until
+// a plant within some eight metres (V55: nearer where each flower is small – a lilac's florets are dust from five) gets its own flowers instead (GPBLFORM.bauen): one mesh of its own, built in small steps while one walks up to it, kept until
 // the plan changes. The insects find them there (geometry.userData.blueten, tiere/insekten.js). Both wear the material of the leaves – matt, light comes through
 // – painted beside the leaf picture: no shader program more. While the years run (flott) nothing is built.
 //   GPBLNAH.setze(G, P, o)   G the group; P [{ id, seed, hex, x, y, z: its foot, c: [x, y, z] the middle of its crown, r: the crown's radius, s, f, L: [[x, y, z, s] …]
@@ -99,6 +99,8 @@ export const GPBLNAH = (() => {
     for (const p of P) {
       p.i0 = n;
       n += p.L.length;
+      const Q0 = GPBLFORM.rezept(p.id);
+      p.nah = Q0 && Q0.fern ? Math.min(AN, Math.max(2.5, Q0.d * 160)) : AN;
       p.an = false;
       const a = p.L[0];
       p.key = [
@@ -192,9 +194,9 @@ export const GPBLNAH = (() => {
       da = 0;
     for (const p of P) {
       const d = weit(p);
-      if (p.an && d > AUS) zeigt(p, false);
+      if (p.an && d > p.nah + AUS - AN) zeigt(p, false);
       if (p.an) da++;
-      else if (d < AN && (!neu || d < neu.d)) neu = { p, d };
+      else if (d < p.nah && (!neu || d < neu.d)) neu = { p, d };
     }
     if (!neu || da >= HOECHSTENS) return;
     if (neu.p.me) return zeigt(neu.p, true);

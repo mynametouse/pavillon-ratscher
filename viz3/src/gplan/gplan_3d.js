@@ -1,11 +1,10 @@
 // ===================== garden planner 4: the planned plants in the 3D garden (GP3D) =====================
-// Nothing at start: the group, the kinds and the instanced meshes are made on the first sync. Trees are ez-tree kinds like the garden's
-// (garden/trees.js buildTreeKind: preset + seed + tint + mods) – the garden's own ash, oak, aspen and pine, plus a fruit tree (Oak Small,
-// spreading, small aspen leaves) and two bushes (presets Bush 1 and 2), built on first use from the bark and leaf pictures the garden has
-// loaded already (perennials and ground cover: a low clump of the second bush). Their materials are made the way the garden's are, so the shader
-// programs are the ones the garden already has (tested: test/gartenplaner.py). Foliage, spring and autumn colour through the instance
-// colour (like the garden trees), bare in winter; blossom and fruit as small dots on the leaf cards of the crown, in the material of the
-// books in the bungalow (garden/garten_kit.js bookMesh: plain + instance colour). Trunks of trees from 5 years on stop the walker (COL).
+// Nothing at start: the group, the shapes and the instanced meshes are made on the first sync. V55: a tree or shrub has the shape, the leaves and the bark of its
+// kind (gplan/gp_gehoelz_rein.js says which, gplan/gp_gehoelz.js draws them, near and far); perennials and ground cover without a picture of their own are a low
+// clump of a bush (kraut). Their materials are made the way the garden's are, so the shader programs are the ones the garden already has (tested:
+// test/gartenplaner.py). Foliage, spring and autumn colour through the instance colour (like the garden trees), bare twigs in winter; blossom and fruit as small
+// dots on the leaf cards of the crown, in the material of the books in the bungalow (garden/garten_kit.js bookMesh: plain + instance colour). Trunks of trees
+// from 5 years on stop the walker (COL).
 // Planting in the game (gplan/gplan_game.js): the hole with its heap of soil, the vole basket, the stake, the tree disc or the mulch – simple
 // shapes in that same material with instance colours; plants in containers (the nursery, the stock) stand on pots of it.
 import * as THREE from 'three';
@@ -20,6 +19,7 @@ import { GPMODEL as M } from './gplan_model.js';
 import { GPBLFORM } from './gp_bluete_form.js';
 import { GPBLNAH } from './gp_bluete_nah.js'; // v26-blick
 import { ARTENNEU } from '../grund/klima/arten_neu.js'; // V54
+import { GPHOLZ } from './gp_gehoelz.js'; // V55
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -101,6 +101,7 @@ export const GP3D = (() => {
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
     mB = new THREE.Matrix4(), // v26-blick
+    mH = new THREE.Matrix4(), // V55: the boughs, whatever the leaves do
     q = new THREE.Quaternion(),
     up = new THREE.Vector3(0, 1, 0),
     xAxis = new THREE.Vector3(1, 0, 0),
@@ -113,24 +114,6 @@ export const GP3D = (() => {
     ref = new THREE.Color('#6b8a3a');
   // own kinds, built on first use (the garden's kinds are taken as they are)
   const OWN = {
-    obst: {
-      key: 'gp-obst',
-      preset: 'Oak Small',
-      seed: 3131,
-      tint: 0xb9cc8f,
-      // a fruit tree: short stem, spreading crown, many small leaves (the preset has 24 twigs with 14 big leaves each)
-      mod: o => {
-        o.branch.angle['1'] = 60;
-        o.branch.children = { 0: 5, 1: 3, 2: 3 };
-        o.branch.start = { 1: 0.32, 2: 0.06, 3: 0.12 };
-        o.leaves.type = 'aspen';
-        o.leaves.size = 1.25;
-        o.leaves.count = 30;
-        o.bark.type = 'willow';
-      },
-    },
-    busch1: { key: 'gp-busch1', preset: 'Bush 1', seed: 501, tint: 0xc5d29a, raum: false }, // (V48: also what climbs on a wall)
-    busch2: { key: 'gp-busch2', preset: 'Bush 2', seed: 77, tint: 0xc9d6a0, raum: false },
     // perennials, ground cover, bulbs: a low, leafy clump
     kraut: {
       key: 'gp-kraut',
@@ -157,16 +140,6 @@ export const GP3D = (() => {
     if (!K) K = TREES.ash || TREES.oakA || null;
     if (K && !K.gpLeaf) K.gpLeaf = K.lg.index && K.lg.index.count > 24000 ? thinCards(K.lg, 0.6, 1.25) : K.lg;
     return (S.kinds[k] = K);
-  }
-  // which kind a plant is drawn as (a few kinds, reused with scale and tint)
-  function kindOf(p) {
-    const d = p.darstellung || {};
-    if (d.typ === 'nadelbaum') return TREES.pine ? 'pine' : 'ash';
-    if (d.typ === 'obstbaum') return 'obst';
-    if (d.typ === 'strauch' || d.typ === 'kletter') return M.hash01(p.id) < 0.5 ? 'busch1' : 'busch2';
-    if (d.krone === 'saeule' || d.krone === 'oval') return 'aspen';
-    if (d.krone === 'breit' || d.krone === 'schirm' || d.krone === 'ueberhaengend') return 'oakB';
-    return 'ash';
   }
   const shapeOf = p => {
     if (KARTE[p.id]) return 'herb';
@@ -280,14 +253,23 @@ export const GP3D = (() => {
     const l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b;
     c.setRGB(l + 0.8 * (c.r - l), l + 0.8 * (c.g - l), l + 0.8 * (c.b - l));
   }
+  // V55: … and they are the colours of leaves, not of crowns: a currant came out as pale as a lettuce, a beech almost black. A crown in June is as dark as the
+  // garden's own trees are (gbau/gb_baumart_rein.js LOOK: 0.09 to 0.2), the lighter and the darker ones less far apart
+  function krone(c) {
+    const l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b;
+    // (a purple plum, a copper beech: only a green crown gets lighter, theirs turned scarlet)
+    c.multiplyScalar(Math.min(c.r > c.g ? 1 : 9, (0.135 * (l / 0.135) ** 0.55) / Math.max(0.01, l)));
+  }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
   // (hell: how many times brighter than the picture at most – V54: petals are brighter than any leaf)
   function tint(hex, avg, k = 1, blatt = 0, hell = 4) {
     col.set(hex);
     if (blatt) lebend(col, blatt === 2);
-    const r = Math.max(0.3, col.r / Math.max(0.01, avg.r)),
-      g = Math.max(0.3, col.g / Math.max(0.01, avg.g)),
-      b = Math.max(0.3, col.b / Math.max(0.01, avg.b));
+    if (blatt) krone(col);
+    // (V55: a purple plum is not green at all: down to a tenth of the picture, not to a third)
+    const r = Math.max(0.1, col.r / Math.max(0.01, avg.r)),
+      g = Math.max(0.1, col.g / Math.max(0.01, avg.g)),
+      b = Math.max(0.1, col.b / Math.max(0.01, avg.b));
     // (v26-blick: too bright for the picture – darker as a whole. Each channel cut off by itself lost the hue: in April fruit trees came out bluish,
     // in October every planned tree was green instead of ochre)
     return col.setRGB(r, g, b).multiplyScalar(k * Math.min(1, hell / Math.max(r, g, b)));
@@ -301,36 +283,49 @@ export const GP3D = (() => {
     if (decke) return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color(C.bloom), decke).getHexString(), avg, k, 0, 9);
     if (s.leaf === 'austrieb')
       return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
+    if (s.leaf === 'herbst') return tint(C.leaf, avg, k, 0, 7);
     return tint(C.leaf, avg, k, p.darstellung && p.darstellung.typ === 'nadelbaum' ? 2 : 1);
+  }
+  // V55: the month in which a fruit tree is all blossom (gbau/gb_baumart_rein.js LOOK bl.voll: the garden's own do the same) – apple and apricot in the second of
+  // their months, the rest in the first. A quince or a medlar has single large flowers among its leaves, a peach pink ones: those hang on the twigs as ever
+  const VOLL =
+    /^(apfel|wildapfel|zierapfel|aprikose|birne|zwetsche|mirabelle|reneklode|suesskirsche|sauerkirsche|vogelkirsche)/;
+  function vollBluete(p, s) {
+    if (!s.bloom || !VOLL.test(p.id)) return false;
+    const [a, b] = p.bluete.monate;
+    return s.month === (/apfel|aprikose/.test(p.id) ? b : a);
   }
   // how large the crown of leaves is drawn while they come and fall (v26-blick: in April at 0.93 instead of 0.85 – the boughs stuck out of it like spears)
   const laubMass = k => (k <= 0.01 ? 0 : 1 - 0.3 * (1 - k) * (1 - k));
   const WAHL = new Map(); // natur-jahre
   // v26-blick: where blossom sits: near the tips of the outer twigs, where one sees it (any card's middle, as for fruit, hides three of four flowers inside the
-  // crown). For each of some 700 cards: how many others lie before it, seen from outside; the freest two fifths, well mixed: [x, y, z …] in the leaves' own space
+  // crown). For each of some 700 cards: how many of all the others lie before it, seen from outside; the free ones, well mixed: [x, y, z …] in the leaves' own space
+  // (V55: only those before which there is nothing – of a dense crown's freest two fifths most were hidden still; and nothing blooms on the leaves that lie on the ground)
   function spitzen(geo) {
     if (geo.userData.gpSpitzen) return geo.userData.gpSpitzen;
     const idx = geo.index ? geo.index.array : null,
       P = geo.attributes.position,
       n = Math.floor((idx ? idx.length : P.count * 1.5) / 6),
       step = Math.max(1, Math.floor(n / 700)),
-      m = Math.ceil(n / step),
-      Q = new Float32Array(m * 3),
-      B = new Float32Array(m), // how wide the card is
-      F = new Uint16Array(m), // how many lie before it
-      c = [0, 0, 0];
-    for (let k = 0; k < m; k++) {
-      const i = idx ? idx[k * step * 6] : k * step * 4; // (eztree/tree.js generateLeaf: 0 and 3 are the corners at the tip, 1 and 2 those at the foot)
+      Q = new Float32Array(n * 3),
+      B = new Float32Array(n), // how wide the card is
+      c = [0, 0, 0],
+      W = [];
+    for (let k = 0; k < n; k++) {
+      const i = idx ? idx[k * 6] : k * 4; // (eztree/tree.js generateLeaf: 0 and 3 are the corners at the tip, 1 and 2 those at the foot)
       for (let d = 0; d < 3; d++) {
         const a = P.getComponent(i, d),
           b = P.getComponent(i + 3, d);
         Q[k * 3 + d] = 0.4 * (a + b) + 0.1 * (P.getComponent(i + 1, d) + P.getComponent(i + 2, d));
-        c[d] += Q[k * 3 + d] / m;
+        c[d] += Q[k * 3 + d] / n;
         B[k] += (a - b) * (a - b);
       }
       B[k] = Math.sqrt(B[k]);
     }
-    for (let a = 0; a < m; a++) {
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const y0 = Math.max(0, geo.boundingBox.min.y),
+      yb = y0 + 0.24 * (geo.boundingBox.max.y - y0);
+    for (let a = 0; a < n; a += step) {
       const x = Q[a * 3],
         y = Q[a * 3 + 1],
         z = Q[a * 3 + 2],
@@ -338,30 +333,36 @@ export const GP3D = (() => {
         ux = (x - c[0]) / l,
         uy = (y - c[1]) / l,
         uz = (z - c[2]) / l;
-      for (let b = 0; b < m; b++) {
+      if (y < yb) continue;
+      let f = 0;
+      for (let b = 0; b < n; b++) {
         const ex = Q[b * 3] - x,
           ey = Q[b * 3 + 1] - y,
           ez = Q[b * 3 + 2] - z,
           s = ex * ux + ey * uy + ez * uz,
           w = 0.45 * B[b];
-        if (s > 0.33 * w && ex * ex + ey * ey + ez * ez - s * s < w * w) F[a]++;
+        if (s > 0.33 * w && ex * ex + ey * ey + ez * ez - s * s < w * w) f++;
       }
+      W.push([f, a / step, a]);
     }
-    const W = Array.from(F, (f, k) => [f, k])
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-      .slice(0, Math.max(1, Math.round(m * 0.4)))
-      .sort((a, b) => ((a[1] * 0.618034) % 1) - ((b[1] * 0.618034) % 1));
-    return (geo.userData.gpSpitzen = new Float32Array(W.flatMap(w => [...Q.subarray(w[1] * 3, w[1] * 3 + 3)])));
+    W.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const frei = W.filter(w => !w[0]).length,
+      L = W.slice(0, Math.max(1, Math.min(frei < 60 ? 60 : frei, Math.round(W.length * 0.4))));
+    L.sort((a, b) => ((a[1] * 0.618034) % 1) - ((b[1] * 0.618034) % 1));
+    geo.userData.gpKarte = B.reduce((a, b) => a + b, 0) / n;
+    return (geo.userData.gpSpitzen = new Float32Array(L.flatMap(w => [...Q.subarray(w[2] * 3, w[2] * 3 + 3)])));
   }
-  // n bunches on them, in world space through the leaves' matrix, a finger's breadth out from the middle of the crown (x, y, z)
-  function blueten(out, geo, mat, n, size, hex, seed, [cx, cy, cz]) {
+  // n bunches on them, in world space through the leaves' matrix, a little out from the middle of the crown (x, y, z)
+  function blueten(out, geo, mat, n, size, hex, seed, [cx, cy, cz], mind = 0.03) {
     const C = spitzen(geo),
       nc = C.length / 3,
-      los = Math.floor(M.hash01(seed + 'b') * nc);
+      los = Math.floor(M.hash01(seed + 'b') * nc),
+      // (a tenth of a card before it)
+      vor = Math.max(mind, 0.07 * (geo.userData.gpKarte || 0) * Math.hypot(...[4, 5, 6].map(k => mat.elements[k])));
     for (let i = 0; i < Math.min(n, nc); i++) {
       const j = (los + i) % nc;
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      const l = 0.04 / (Math.hypot(v3.x - cx, v3.y - cy, v3.z - cz) || 1);
+      const l = vor / (Math.hypot(v3.x - cx, v3.y - cy, v3.z - cz) || 1);
       out.push([
         v3.x + (v3.x - cx) * l,
         v3.y + (v3.y - cy) * l,
@@ -411,7 +412,8 @@ export const GP3D = (() => {
     S.G.visible = true;
     if (!o.flott && window.GGERNTE) GGERNTE.sitzeNeu(); // natur-ernte
     const month = o.month || 6;
-    const byKind = {},
+    const kraut = [],
+      holz = [], // V55: trees and shrubs
       dots = [],
       bl = [], // the plants in bloom: { … L: their bunches } (gplan/gp_bluete_nah.js)
       cols = [],
@@ -468,84 +470,102 @@ export const GP3D = (() => {
         if (se.k <= 0) continue;
         s.h *= 0.35 + 0.65 * se.k;
       }
-      const k = sh === 'herb' ? 'kraut' : kindOf(p);
-      (byKind[k] = byKind[k] || []).push({ e, s, se, z0, sh, c: M.crown(p, s) });
+      (sh === 'herb' ? kraut : holz).push({ e, s, se, z0, sh, c: M.crown(p, s) });
       if (sh === 'tree' && e.age >= 5 && !e.pot) cols.push([e.x, e.y, Math.max(0.08, M.crown(p, s).tr)]);
     }
-    // trees and bushes: bark and leaves per kind, blossom and fruit on their leaf cards
+    // one plant: its boughs and its leaves (setze), blossom and fruit on its leaf cards. K: { H, R, gpLeaf: the cards, avg: their mean colour }
+    const eine = (K, { e, s, se, z0, sh, c }, setze) => {
+      // a climber grows up a wall or a trellis: narrow and tall
+      const climb = e.p.darstellung && e.p.darstellung.typ === 'kletter',
+        sy = s.h / K.H,
+        sx = climb
+          ? THREE.MathUtils.clamp((s.w * 0.22) / K.R, sy * 0.25, sy * 0.6)
+          : THREE.MathUtils.clamp(s.w / 2 / K.R, sy * 0.5, sy * 1.8);
+      q.setFromAxisAngle(up, M.hash01(e.seed + 'r') * 6.283);
+      m4.compose(V(e.x, e.y, z0), q, sc.set(sx, sy, sx));
+      mH.copy(m4);
+      const C = M.colours(e.p, month),
+        // (V54: a magnolia opens its flowers on bare wood)
+        kk = se.bloom && se.leaf === 'austrieb' && GPBLFORM.wie(e.p.id).kahl ? 0 : laubMass(se.k);
+      const small = sh === 'herb',
+        voll = !small && vollBluete(e.p, se),
+        EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
+      if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
+      if (se.bloom && C.bloom) {
+        const F = GPBLFORM.wie(e.p.id, small),
+          L = [];
+        const mitte = [e.x, z0 + s.h * 0.55, -e.y];
+        // (v26-blick: young leaves are drawn as a smaller crown, the blossom belongs on that one – it hung in the air around it; on bare wood on the twigs)
+        blueten(
+          L,
+          K.gpLeaf,
+          kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy, sx * kk)) : m4,
+          Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)), // (natur-jahre)
+          voll ? 0 : F.s, // (V55: a white crown needs no bunches from afar; near by its own flowers open on it)
+          C.bloom,
+          e.seed,
+          mitte,
+          climb ? 0.13 : undefined // (V55: pressed flat against its wall a climber's leaves lie close: what blooms hangs before them)
+        );
+        bl.push({
+          id: e.p.id,
+          seed: e.seed,
+          hex: C.bloom,
+          x: e.x,
+          y: e.y,
+          z: z0,
+          c: mitte,
+          r: c.r,
+          f: F.f,
+          L,
+        });
+      }
+      if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
+        dotsOn(
+          dots,
+          K.gpLeaf,
+          m4,
+          // (v25-sinn: the berries of a shrub are small and many – a rose hip was as large as an apple)
+          Math.round(THREE.MathUtils.clamp(c.r * c.r * (e.p.schicht === 'strauch' ? 16 : 7), 6, 60)),
+          e.p.schicht === 'strauch' ? 0.017 : 0.042,
+          C.fruit,
+          e.seed + 'f'
+        );
+      // (V55: a crown without leaves is a bush of bare twigs, a fruit tree in full bloom a white cloud: its cards stay, with another picture)
+      const bild = small ? '' : kk <= 0 ? 'reisig' : voll ? 'bluete' : '';
+      if (!bild && kk < 1) m4.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy * (kk ? 1 : 0), sx * kk));
+      setze(mH, m4, bild ? null : leafColour(e.p, se, e.seed, K.avg), bild);
+    };
+    // trees and shrubs, each in its own shape; one whose shape is still growing comes a moment later (GPHOLZ.neu)
     let nt = 0,
       nb = 0;
-    for (const k of new Set([...Object.keys(byKind), ...Object.keys(S.kinds)])) {
-      const L = byKind[k] || [],
-        K = kind(k);
-      if (!K) continue;
-      const bark = slot(k + ':b', L.length, n => im(K.bg, K.bark, n, false)),
-        leaf = slot(k + ':l', L.length, n => im(K.gpLeaf, K.leaf, n, true, K.depth));
-      L.forEach(({ e, s, se, z0, sh, c }, i) => {
-        // a climber grows up a wall or a trellis: narrow and tall
-        const climb = e.p.darstellung && e.p.darstellung.typ === 'kletter',
-          sy = s.h / K.H,
-          sx = climb
-            ? THREE.MathUtils.clamp((s.w * 0.22) / K.R, sy * 0.25, sy * 0.6)
-            : THREE.MathUtils.clamp(s.w / 2 / K.R, sy * 0.5, sy * 1.8);
-        q.setFromAxisAngle(up, M.hash01(e.seed + 'r') * 6.283);
-        m4.compose(V(e.x, e.y, z0), q, sc.set(sx, sy, sx));
-        bark.setMatrixAt(i, m4);
-        const C = M.colours(e.p, month),
-          // (V54: a magnolia opens its flowers on bare wood)
-          kk = se.bloom && se.leaf === 'austrieb' && GPBLFORM.wie(e.p.id).kahl ? 0 : laubMass(se.k);
-        const small = sh === 'herb',
-          EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
-        if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
-        if (se.bloom && C.bloom) {
-          const F = GPBLFORM.wie(e.p.id, small),
-            L = [];
-          const mitte = [e.x, z0 + s.h * 0.55, -e.y];
-          // (v26-blick: young leaves are drawn as a smaller crown, the blossom belongs on that one – it hung in the air around it; on bare wood on the twigs)
-          blueten(
-            L,
-            K.gpLeaf,
-            kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy, sx * kk)) : m4,
-            Math.round(
-              THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)
-            ), // (natur-jahre)
-            F.s,
-            C.bloom,
-            e.seed,
-            mitte
-          );
-          bl.push({
-            id: e.p.id,
-            seed: e.seed,
-            hex: C.bloom,
-            x: e.x,
-            y: e.y,
-            z: z0,
-            c: mitte,
-            r: c.r,
-            f: F.f,
-            L,
-          });
-        }
-        if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
-          dotsOn(
-            dots,
-            K.gpLeaf,
-            m4,
-            // (v25-sinn: the berries of a shrub are small and many – a rose hip was as large as an apple)
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * (e.p.schicht === 'strauch' ? 16 : 7), 6, 60)),
-            e.p.schicht === 'strauch' ? 0.017 : 0.042,
-            C.fruit,
-            e.seed + 'f'
-          );
-        if (kk < 1) m4.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy * (kk ? 1 : 0), sx * kk));
-        leaf.setMatrixAt(i, m4);
-        leaf.setColorAt(i, leafColour(e.p, se, e.seed, avgOf(K, K.leaf)));
-      });
-      bark.count = leaf.count = L.length;
-      done(bark);
-      done(leaf);
-      for (const x of L) x.sh === 'tree' ? nt++ : nb++;
+    GPHOLZ.beginne(S.G);
+    for (const x of holz) {
+      x.sh === 'tree' ? nt++ : nb++;
+      const A = GPHOLZ.satz(x.e.p, x.s.h);
+      if (A.da)
+        eine({ H: A.H, R: A.R, gpLeaf: A.laub, avg: A.mittel }, x, (mb, ml, f, bild) => A.stelle(mb, ml, f, bild));
+    }
+    GPHOLZ.fertig();
+    // perennials without a picture of their own: the clump
+    if (kraut.length || S.kinds.kraut) {
+      const K = kind('kraut');
+      if (K) {
+        const bark = slot('kraut:b', kraut.length, n => im(K.bg, K.bark, n, false)),
+          leaf = slot('kraut:l', kraut.length, n => im(K.gpLeaf, K.leaf, n, true, K.depth)),
+          k = { H: K.H, R: K.R, gpLeaf: K.gpLeaf, avg: avgOf(K, K.leaf) };
+        kraut.forEach((x, i) =>
+          eine(k, x, (mb, ml, f) => {
+            bark.setMatrixAt(i, mb);
+            leaf.setMatrixAt(i, ml);
+            leaf.setColorAt(i, f);
+          })
+        );
+        bark.count = leaf.count = kraut.length;
+        done(bark);
+        done(leaf);
+        nb += kraut.length;
+      }
     }
     // blossom and fruit (already in world space)
     const tupfen = (name, L, geo) => {
@@ -898,12 +918,16 @@ export const GP3D = (() => {
       T.G.add(m);
       return (T.m[key] = m);
     };
-    const byKind = {},
+    const byKind = new Map(),
       pots = [],
       tags = [];
     for (const c of list) {
-      const sh = shapeOf(c.p),
-        k = sh === 'herb' ? 'kraut' : kindOf(c.p),
+      const herb = shapeOf(c.p) === 'herb',
+        s = M.sizeAt(c.p, 0, c.seed),
+        K0 = herb ? kind('kraut') : null,
+        K = herb
+          ? K0 && { key: 'kraut', bg: K0.bg, lg: K0.gpLeaf, rinde: K0.bark, stoff: K0.leaf, tiefe: K0.depth, H: K0.H, R: K0.R, mittel: avgOf(K0, K0.leaf) } // prettier-ignore
+          : GPHOLZ.topf(c.p, s.h),
         pot = potSize(c.p),
         t = c.tilt || 0;
       // the pot: upright, or on its side with the crown ahead (raised by half its width)
@@ -913,28 +937,19 @@ export const GP3D = (() => {
       pots.push(m4.clone());
       v4.set(0, pot.h * 0.92, 0).applyQuaternion(q);
       const base = V(c.x, c.y, z).add(v4);
-      (byKind[k] = byKind[k] || []).push({ c, sh, base, qt: q.clone() });
+      if (K) (byKind.get(K.key) || byKind.set(K.key, { K, L: [] }).get(K.key)).L.push({ c, s, base, qt: q.clone() });
       if (c.tag) {
         v4.set(pot.d * 0.36, pot.h + 0.06, 0).applyQuaternion(q);
         m4.compose(V(c.x, c.y, z).add(v4), q, sc.set(0.05, 0.085, 0.006));
         tags.push(m4.clone());
       }
     }
-    const kinds = new Set([
-      ...Object.keys(byKind),
-      ...Object.keys(T.m)
-        .filter(x => x.endsWith(':b'))
-        .map(x => x.slice(0, -2)),
-    ]);
-    for (const k of kinds) {
-      const L = byKind[k] || [],
-        K = kind(k);
-      if (!K) continue;
-      const bark = get(k + ':b', L.length, K.bg, K.bark, false, null, true),
-        leaf = get(k + ':l', L.length, K.gpLeaf, K.leaf, true, K.depth, true);
-      L.forEach(({ c, base, qt }, i) => {
-        const s = M.sizeAt(c.p, 0, c.seed),
-          se = M.season(c.p, month),
+    for (const [key, m] of Object.entries(T.m)) if (/:[bl]$/.test(key) && !byKind.has(key.slice(0, -2))) m.count = 0;
+    for (const [k, { K, L }] of byKind) {
+      const bark = get(k + ':b', L.length, K.bg, K.rinde, false, null, true),
+        leaf = get(k + ':l', L.length, K.lg, K.stoff, true, K.tiefe, true);
+      L.forEach(({ c, s, base, qt }, i) => {
+        const se = M.season(c.p, month),
           climb = c.p.darstellung && c.p.darstellung.typ === 'kletter',
           sy = s.h / K.H,
           sx = climb
@@ -947,7 +962,7 @@ export const GP3D = (() => {
         bark.setMatrixAt(i, m4);
         if (kk < 1) m4.compose(base, q, sc.set(sx * kk, sy * (kk ? 1 : 0), sx * kk));
         leaf.setMatrixAt(i, m4);
-        leaf.setColorAt(i, leafColour(c.p, se, c.seed, avgOf(K, K.leaf)));
+        leaf.setColorAt(i, leafColour(c.p, se, c.seed, K.mittel));
       });
       bark.count = leaf.count = L.length;
       done(bark);
@@ -976,7 +991,14 @@ export const GP3D = (() => {
     tagGeo = () => TG || (TG = new THREE.BoxGeometry(1, 1, 1));
   return {
     sync,
-    vorrat: p => p && shapeOf(p) !== 'herb' && kind(kindOf(p)), // v25-fluss: the model of a tree or bush made before it is planted (0.1 to 0.2 s the first time)
+    // v25-fluss: the model of a tree or bush made before it is planted (V55: the whip it is on the first day and what it grows into)
+    vorrat(p) {
+      if (!p || shapeOf(p) === 'herb') return null;
+      GPHOLZ.wachse(p, M.sizeAt(p, 0).h);
+      return GPHOLZ.wachse(p, M.sizeAt(p, 10).h);
+    },
+    // V55: the shape a plant has at a height of h metres { K: the kit's kind, H, R } (gg/gg_geist.js), null for a perennial
+    gestalt: (p, h) => (p && shapeOf(p) !== 'herb' ? GPHOLZ.wachse(p, h) : null),
     vorratWeg, // natur-jahre
     potSet,
     potSize,
@@ -986,12 +1008,11 @@ export const GP3D = (() => {
     get nMarks() {
       return nMark;
     },
-    kindOf,
     spitzen, // v27-arten: where blossom sits in a crown (gbau/gb_baumart.js)
     KARTE,
-    // the planner's redraw for when the bed pictures have come (gplan/gplan.js)
+    // the planner's redraw for when the bed pictures or a shape have come (gplan/gplan.js)
     set neu(f) {
-      view3dNeu = f;
+      view3dNeu = GPHOLZ.neu = f;
     },
     get group() {
       return S.G;
@@ -1001,3 +1022,4 @@ export const GP3D = (() => {
     },
   };
 })();
+window.GP3D = GP3D; // (V55: the bees ask it for the blossom of what is planned, tiere/insekten.js – it had never been there)
