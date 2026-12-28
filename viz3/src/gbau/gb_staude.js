@@ -49,7 +49,7 @@ export const GBSTAUDE = (() => {
   // metres from the eye: [fine … coarse] a band, [near … cards] a band – by the render tier; „schnell“ has cards only
   // (planer: with <html data-stauden="nah"> it has the coarse ones right before one's feet: a card seen from a step away is a blur, the spikes of a tall grass
   // stood in the air like sausages. The net and its program are there on every tier; half the triangles. And on the cards a stalk is a pixel wide at least)
-  const NAHAUF = document.documentElement.dataset.stauden === 'nah',
+  const NAHAUF = typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'nah',
     WEITE = {
       hoch: [2.5, 2.9, 8, 9.2],
       mittel: [2.1, 2.5, 7, 8.2],

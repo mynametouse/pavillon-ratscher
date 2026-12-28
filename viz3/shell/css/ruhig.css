@@ -2,6 +2,8 @@
    smaller than 12 px in the windows one plans in. Only where the page asks for it: <html data-look="ruhig">. Stands last: it says once what the files of the windows say each for itself. */
 :root[data-look="ruhig"]{--f-mono:var(--f-body)}
 :root[data-look="ruhig"] body *{text-transform:none!important;letter-spacing:normal!important}
+/* (where a scrollbar takes room, on Windows, its track is no white stripe in a pale window) */
+:root[data-look="ruhig"]{scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
 :root[data-look="ruhig"] body :is(.gg-mono,h5.gg-mono,#ggeig .gg-eh small,#ggeig h4,#ggeig .gb-row>label,#ggpop .gg-name,#ggassi h5.gg-mono,.gg-aufbau-kosten dt,#ggein .ge-n,#gggaeste h5,.gle-karte header small,.gle-abz small,#ggproj h5,.gg-sonne-kopf .gg-mono,.gg-tb-werte dt,.gg-tb-zeile label,.gg-vs-heute label,#ggvor h5.gg-mono,.gg-zonen-was,.msec h3){font-size:12px;font-weight:600}
 :root[data-look="ruhig"] body :is(.gg-card b){font-size:12.5px}
 :root[data-look="ruhig"] body :is(.gg-card small,.gg-fein,#ggarbeiten li small,.mhead small){font-size:12px}
@@ -28,6 +30,10 @@
 :root[data-look="ruhig"] body .gg-sonne-zeit{width:328px}
 :root[data-look="ruhig"] body .gg-stim-b{font-size:11.5px}
 :root[data-look="ruhig"] body #ggpop:not([data-k="hilfe"]){max-height:calc(100% - 82px)}
+/* what is in the plan: under what it is, the names whole */
+:root[data-look="ruhig"] body #ggpop .gg-teile h5{margin:12px 0 5px;font:600 12.5px/1.25 var(--f-body);color:var(--muted)}
+:root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp button{align-items:baseline;min-height:30px;font-size:12.5px;line-height:1.3}
+:root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp b{white-space:normal;overflow-wrap:anywhere}
 /* „Vorschläge für dein Grundstück“ (entwurf/entwurf_fenster.js) in the letters and colours of the other windows, light and dark */
 :root[data-look="ruhig"] body .entw{background:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
 :root[data-look="ruhig"] body .entw .entw-kopf{background:var(--paper);border-color:var(--line)}

@@ -55,7 +55,7 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 ## Das Land ringsum
 
-- **Rasen der Nachbarn.** `grund/welt/boden_bild.js` malt in das Bild des Bodens: Jede Fläche `rasen`, `wiese`, `weide` der Umgebung bekommt einen eigenen Ton, gemähter Rasen dazu Mähbahnen längs der längsten Seite, mal deutlich, mal kaum. Unter Bäumen, an Hauswänden und Hecken liegt ein dunkler Saum, zu jeder Stunde. Mit `GEOGU.uGemalt = 1` gilt das auch dicht vor den Füßen (vorher verschwand Gemaltes beim Näherkommen).
+- **Rasen der Nachbarn.** `grund/welt/boden_bild.js` malt in das Bild des Bodens: Jede Fläche `rasen`, `wiese`, `weide` der Umgebung bekommt einen eigenen Ton, gemähter Rasen dazu Mähbahnen längs der längsten Seite, mal deutlich, mal kaum. Unter Bäumen, an Hauswänden und Hecken liegt ein dunkler Saum, zu jeder Stunde. Mit `SITE.bodenGemalt` gilt das auch dicht vor den Füßen (vorher verschwand Gemaltes beim Näherkommen).
 - **Beispielgärten.** `tools/planer/beispiele.mjs` gibt jedem Nachbarn Rasen, einen oder zwei Obstbäume und ein paar Sträucher; das Haus im Süden des L-förmigen Gartens steht an einem Feldweg statt mitten in der Wiese.
 - **Häuser der Nachbarn.** Was die Ämter „Gewerbe“ nennen und mehr als 11 m bis zur Traufe hat, ist kein Blechschuppen, sondern ein Bürohaus: Putz und Fensterreihen (`bau_look.js`). Der dunkle Fuß einer Hecke ist an den Enden so rund wie ihr Laub; bei einer drei Meter breiten standen sonst schwarze Ecken daneben (`bau_linie_teile.js`).
 - **Bilder zum Beurteilen immer mit `&kaskade=an`.** Ohne Grafikkarte lässt die Seite die fernen Schatten weg, und alles hinter 16 m sieht flacher aus als am echten Laptop.
@@ -93,6 +93,12 @@ Die Fotos der Länder entstehen oft im März bei tiefer Sonne: Häuser und kahle
 
 Jedes Haus des Pakets zeigt auf seiner Karte sich selbst: den Ausschnitt aus dem Luftbild mit seinem Umriss, ohne Foto den Ausschnitt aus dem kleinen gezeichneten Plan (`LUFTWELT.umriss(id)`, `GGLUFT.ausschnitt(r, id)`). Vorher stand dort für jedes Haus dasselbe Strichzeichen.
 
+## Was im Plan steht
+
+Das Fenster „Plan & Listen“ nannte die Teile in der Reihenfolge, in der sie entstanden: Ein ganzer Garten begann mit sechsmal „Ebene Fläche mit …“, jeder zweite Name war abgeschnitten, und die Bäume fehlten. `GGTEILE.gruppen` (`gg/gg_teile.js`, rein) ordnet sie nach dem, was sie sind: Bauten, Sitzplätze und Spiel, Wege, Beete, Bäume und Sträucher, Wasser, Zäune, Technik und zuletzt das geformte Gelände. In jeder Gruppe steht das Größte oben und Gleiches in einer Zeile („Weg ohne Stufen 4 ×“): Der erste Klick zeigt das erste, jeder weitere das nächste („2 von 4“).
+
+Die kleine Leiste an einem gewählten Ding (Drehen, Kopie, Löschen, Mehr) liegt nicht mehr auf den Karten der Schnellleiste und erscheint nicht, solange das Ding unter dem Bildrand liegt.
+
 ## Handy
 
 Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählte ein Tipp im Vogelblick und zu Fuß nichts, und die Hinweise sprachen von „Klick“, „R“ und „Esc“. Zwei Dinge schalten um: das Wort `data-finger="an"` an `<html>` (nur der Planer hat es) und ein Gerät, das nur Finger kennt (`(hover: none) and (pointer: coarse)`). Dann ist `GGFINGER.an()` wahr (`gg/gg_finger.js`).
@@ -123,7 +129,7 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `grund/welt/luftbild_rein.js`, `luftboden.js` | `LUFTREIN.mittel` und `schatten`: der Schatten im Luftbild wird heller | läuft dort noch nicht |
 | `grund/ablage/ablage_riss.js`, `gaerten_stil.js`, `grund/karte/karte.js` | der Plan läuft am Rand des bekannten Landes aus; Farben aus den Namen der Seite statt fester Werte, darum hell und dunkel | läuft dort noch nicht |
 | `grund/welt/belag*.js`, `grenzlinie*.js` | neu, siehe oben | laden dort nicht. Die Grenzlinie kennt keinen Ort (sie fragt `GBLAGE.garten` und `KERN.terrain`) und braucht nur einen Platz in der Ladefolge nach `gg/gg_ansicht.js`; `NACHHER` kommt aus `grund/tempo/hoch.js` |
-| `garden/env.js` | `GEOGU.uGemalt`: Wie weit das gemalte Bild des Bodens auch von nah auf dem Gras liegt | 0, also wie bisher; zum Einschalten 1 setzen (hier `luftboden.js`) |
+| `garden/env.js` | `SITE.bodenGemalt`: Das gemalte Bild des Bodens liegt auch von nah auf dem Gras | ohne den Wert wie bisher, die Zeile kommt dann gar nicht erst ins Programm des Bodens |
 | `grund/bau/bau_strasse_glsl.js`, `bau_boden.js`, `bau_boden_stoff.js` | die Haut der Straße; die Farbe einer Ecke auf der Straße heißt dort Ort statt Ton | läuft dort noch nicht |
 | `grund/bau/bau_look.js`, `bau_linie_teile.js`, `grund/welt/boden_bild.js` | hohe Gewerbebauten sind Bürohäuser; runder Heckenfuß; Rasen der Nachbarn und dunkler Fuß im gemalten Boden | läuft dort noch nicht |
 | `gg/gg_finger.js` | neu, siehe „Handy“ | aus, bis `<html>` dort `data-finger="an"` bekommt; dazu `data-look="ruhig"` für die Fenster |
@@ -132,6 +138,8 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `entwurf/entwurf_fenster.js`, `entwurf_guete.js` | ein geöffneter Garten beginnt auch am Handy oben; „Ohne Weg“ nennt jeden Ort einmal | auch dort; nichts einzuschalten |
 | `gbau/gb_3d.js`, `gb_form.js`, `gb_linie_mauer.js`, `gb_bau.js`, `gb_wiese_3d.js` | die Krone einer gezeichneten Mauer überbrückt Mulden (`krone`, `ruhig`, `foot.achse`) | wie bisher, bis `SITE.kroneRuhig` dort gesetzt ist |
 | `grund/bau/bau_schicht.js`, `bau_linie.js`, `bau_linie_teile.js`, `grund/welt/haeuser.js`, `grund/formen/formen_mit.js` | eine Mauer von heute behält ihre Krone, wenn davor abgegraben wird (`BAUFEST.baue({ vorher })`) | läuft dort noch nicht; ohne `vorher` wie bisher |
+| `gg/gg_teile.js`, `gg/gg_rahmen.js` | neu: „Im Plan“ nach Gruppen, Gleiches in einer Zeile | wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
+| `gg/gg_amding.js` | die Leiste am gewählten Ding bleibt über der Schnellleiste | auch dort; nichts einzuschalten |
 | `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
 | `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |
 | `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |
