@@ -393,7 +393,7 @@ export const GBFLAECHE = (() => {
     const P = GBFORM.umriss(o.f),
       k = saat(o.f),
       A = GBFORM.inhalt(P),
-      Q = GBPFLANZUNG.wiese(P, o.wiese, { k, leicht: o.skizze });
+      Q = GBPFLANZUNG.wiese(P, o.wiese, { k, leicht: o.skizze, alle: o.halme });
     const teil = { ph: 0, c: [0, 0, 0.3], r: hypot(o.w, o.d) / 2, schnitt: SCHNITT },
       von = L => L.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
       nah = Q.pflanzen.filter(p => p.nah);
@@ -556,6 +556,10 @@ export const GBFLAECHE = (() => {
         k: 5,
         wellig: 0.16,
         lim: { w: [1.5, 60], d: [1.5, 60], h: [0.1, 0.1] },
+        // (halme: how many single stems it may have, where several meadows share out what a picture bears – entwurf/entwurf_dinge.js)
+        passe(r, o) {
+          if (Number.isFinite(o.halme)) r.halme = clamp(Math.round(o.halme), 30, 2100);
+        },
         wahl: [wahl('wiese', 'Blumen', 'bunt', WIESEN)],
         karten: WIESEN.map(e => ({
           id: e.id,

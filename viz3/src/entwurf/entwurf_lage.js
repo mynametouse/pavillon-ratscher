@@ -6,9 +6,12 @@
 //   ENTLAGE.lies(site, info)   → L   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
 //     L.R the grid, masks L.innen .bau .hart .wasser .stamm (trunks, walls, hedges, fences) .linie (of these all but the trunks) .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
 //     L.gebiet 1 before the garden door, 2 behind the house, 3 left, 4 right of it     L.vorn the one with the gate (0: the gate lies in the garden itself)
+//     L.relief how high and how steep every cell lies (entwurf_relief.js), null on level ground     L.flut metres of water in a cloudburst (site.nass), null where nobody knows of any
+//     L.erde { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph, nass, stein, kalk } the soil, {} where nobody knows it     L.schutz the protected areas the plot lies in (site.schutz)
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
+import { ENTRELIEF } from './entwurf_relief.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTLAGE = (() => {
   const RAD = Math.PI / 180,
@@ -326,6 +329,11 @@ export const ENTLAGE = (() => {
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
     const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+    // the land itself: how it lies, what it is made of, where a cloudburst gathers, what protects it
+    L.relief = ENTRELIEF.lies(site, R, innen, lat);
+    L.erde = site.erde || (site.ort && site.ort.boden) || {};
+    L.schutz = site.schutz || [];
+    L.flut = flut(site, R, innen);
     // where water stands at times: beside a brook, and where somebody says so
     const bachD =
         site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
@@ -358,6 +366,19 @@ export const ENTLAGE = (() => {
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
     L.befund = befund(L);
     return L;
+  }
+  // how deep a cloudburst stands in each cell: site.nass [{ ab: metres at least, umriss, loecher }] (docs/planer/karte.md)
+  function flut(site, R, innen) {
+    const A = (site.nass || []).filter(a => a.umriss && a.umriss.length > 2);
+    if (!A.length) return null;
+    const F = new Float32Array(R.n);
+    let da = false;
+    for (const a of A.slice().sort((p, q) => p.ab - q.ab)) {
+      const M = R.maske(a.umriss),
+        O = (a.loecher || []).map(l => R.maske(l));
+      for (let k = 0; k < R.n; k++) if (M[k] && innen[k] && !O.some(o => o[k])) ((F[k] = Math.max(F[k], a.ab)), (da = true));
+    }
+    return da ? F : null;
   }
   function naechsteZelle(R, m, p) {
     let best = -1,

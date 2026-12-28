@@ -1,10 +1,14 @@
 // ===================== entwurf 4: one design for the whole plot (ENTPLAN, pure) =====================
 // The order is the one a landscape architect works in, and it is the point of the whole thing: first the big open figures, then the ways between them, then what is
 // built, and everything left over is planted. So no metre of the plot is without a use, and nothing stands about on its own.
+//   ENTPLAN.schritte(L, K, W, o)  the same as a generator with a pause after every room, part and way
 //   ENTPLAN.entwirf(L, K, W, o)  → plan     L: ENTLAGE.lies()   K: a concept (ENTKONZEPT.KONZEPTE)   W: the programme (ENTFRAGEN.programm)   o: { spiegel, rand, mitte } a variation
 //     plan { K, L, W, art: Uint8Array (cell → index into flaechen + 1), flaechen: [{ id, art, name, P, m2, grund, … }], wege: [{ art, L, b, belag }], bauten: [{ typ, name, x, y, az, w, d, h, grund }] }
 //   kinds of area (ART): terrasse, rasen, platz, kueche, spiel, hof, wasser, wiese, obst, hain, beet, gehoelz, vorgarten, stell, weg, bestand
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTAUSBAU } from './entwurf_ausbau.js';
+import { ENTBEREICH } from './entwurf_bereiche.js';
+import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTPLAN = (() => {
@@ -15,10 +19,10 @@ export const ENTPLAN = (() => {
     T = ENTWORTE.T,
     kompass = v => ((Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360,
     glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2));
-  function entwirf(L, K, W, o = {}) {
+  function* schritte(L, K, W, o = {}) {
     const R = L.R,
       t = L.typ,
-      art = new Uint8Array(R.n), // what a cell belongs to
+      art = new Uint16Array(R.n), // what a cell belongs to
       flaechen = [],
       wege = [],
       bauten = [],
@@ -27,7 +31,6 @@ export const ENTPLAN = (() => {
       // the garden: before the door, and beside the house where there is room for more than a passage
       garten = g => g === 1 || (g > 2 && g !== L.vorn && t.seiten[g - 3] >= 5.5) || (g === 2 && g !== L.vorn && L.m2[2] > 40), // prettier-ignore
       G = L.gebiet.map(g => (g && garten(g) ? 1 : 0)),
-      m2G = zaehl(G) * R.q * R.q,
       // how deep the planting along the border is: the garden's frame
       rand = clamp((t.breite < 7 ? 0.9 : t.breite < 10 ? 1.3 : t.breite < 16 ? 1.9 : t.breite < 26 ? 2.6 : 3.4) * (o.rand || 1), 0.7, 5), // prettier-ignore
       mod = t.breite < 10 || t.laenge < 9 ? L.modul / 2 : L.modul,
@@ -42,6 +45,7 @@ export const ENTPLAN = (() => {
           m = q.m;
         return (feld(F, m[0], m[1]) + feld(F, m[0] + w, m[1]) + feld(F, m[0] - w, m[1]) + feld(F, m[0], m[1] + d) + feld(F, m[0], m[1] - d)) / 5; // prettier-ignore
       };
+    let m2G = zaehl(G) * R.q * R.q;
     function zaehl(m) {
       let z = 0;
       for (let k = 0; k < R.n; k++) if (m[k]) z++;
@@ -178,11 +182,12 @@ export const ENTPLAN = (() => {
         const m = maske(k => art[k] === ter.nr);
         return R.weite(m);
       })(),
-      tief = (() => {
+      weiteste = () => {
         let d = 0;
         for (let k = 0; k < R.n; k++) if (G[k] && dT[k] > d) d = dT[k];
         return d;
-      })();
+      };
+    let tief = weiteste();
     // what one sees when one sits on the terrace: nothing built stands between
     const sicht = (() => {
       const m = new Uint8Array(R.n),
@@ -204,9 +209,9 @@ export const ENTPLAN = (() => {
       return m;
     })();
     // how high the land lies (cm), null where nothing is known or it is as good as level
-    const hoch = (B => (!B || !B.z || t.hang < 0.02 ? null : p => B.z[clamp(Math.round((p[1] - B.y0) / B.schritt), 0, B.ny - 1) * B.nx + clamp(Math.round((p[0] - B.x0) / B.schritt), 0, B.nx - 1)]))(L.site.boden); // prettier-ignore
+    const hoch = (B => (!B || !B.z || !L.relief ? null : p => B.z[clamp(Math.round((p[1] - B.y0) / B.schritt), 0, B.ny - 1) * B.nx + clamp(Math.round((p[0] - B.x0) / B.schritt), 0, B.nx - 1)]))(L.site.boden); // prettier-ignore
     // on a slope everything lies at its own height, and a wall or a bank between two of them needs its strip
-    const MAUER = hoch && t.hang > 0.035 ? 0.4 : 0;
+    const MAUER = hoch && (t.hang > 0.035 || L.relief.mittel > 0.06) ? 0.4 : 0;
     // 0 the highest place of the garden … 1 the lowest
     const tieferPunkt = (() => {
       if (!hoch) return null;
@@ -248,6 +253,108 @@ export const ENTPLAN = (() => {
       if (f.m2 < 1) flaechen.pop();
     });
 
+    // ---------------- 1b a large plot has parts (entwurf_bereiche.js): what one tends every day stays with the house, the rest is shared out before the first room is set ----------------
+    const VG = L.gebiet.map(g => (g && g === L.vorn ? 1 : 0)), // the front garden
+      ganzM2 = m2G + (L.vorn && L.m2[L.vorn] > 500 ? L.m2[L.vorn] - 350 : 0),
+      teilung = o.bereiche !== false && L.haus && ganzM2 > ENTBEREICH.ab ? yield* aufteilen() : null;
+    function* aufteilen() {
+      const q2 = R.q * R.q,
+        soll = ENTBEREICH.hausgarten(ganzM2),
+        // a box before the house, as wide as it is deep and a third more. A strip beside it that is too narrow for anything belongs to it
+        frei = (() => {
+          const m = tb.v0 + Math.sqrt(soll / 1.35) * 0.55,
+            weg = s => {
+              let u = (tb.u0 + tb.u1) / 2;
+              for (;;) {
+                const k = R.zelle(u + s * R.q, m);
+                if (k < 0 || !L.innen[k] || L.bau[k]) return u;
+                u += s * R.q;
+              }
+            };
+          return [weg(-1), weg(1)];
+        })(),
+        halb = Math.sqrt(soll * 1.35) / 2,
+        u0 = (u => (u - frei[0] < 9 ? frei[0] : u))((tb.u0 + tb.u1) / 2 - halb),
+        u1 = (u => (frei[1] - u < 9 ? frei[1] : u))((tb.u0 + tb.u1) / 2 + halb),
+        uc = (u0 + u1) / 2,
+        breite = u1 - u0,
+        // (where the level ground before the house ends at a slope the house garden ends there, too)
+        kante = (() => {
+          const H = L.relief;
+          if (!H) return 1e9;
+          const Z = [];
+          for (let v = tb.v0 + 0.5; v < tb.v0 + 40; v += 1) {
+            let [x, n] = [0, 0];
+            for (let u = u0 + 1; u < u1; u += 1.5) {
+              const k = R.zelle(u, v);
+              if (k >= 0 && G[k]) [x, n] = [x + H.steil[k], n + 1];
+            }
+            Z.push(n > 2 ? x / n : null);
+          }
+          const m = (a, b) => (A => A.reduce((p, q) => p + q, 0) / (A.length || 1))(Z.slice(a, b).filter(x => x !== null));
+          for (let i = 8; i < Z.length - 5; i++) if (m(i, i + 5) > 0.17 && m(i, i + 5) > 1.9 * m(0, i)) return i;
+          return 1e9;
+        })(),
+        tiefe = Math.min(Math.max(13, soll / breite), Math.max(8, kante)),
+        soll1 = Math.min(soll, breite * tiefe),
+        s2 = Math.SQRT1_2,
+        // how far out a place is, in the language of the idea: the box, a corner turned by 45 degrees, or a round
+        fern = k => {
+          const [u, v] = R.ort(k),
+            du = u - uc,
+            dv = Math.max(0, v - tb.v0);
+          return form === 'diagonal'
+            ? Math.max(du * s2 + dv * s2, -du * s2 + dv * s2) / (breite * 0.62)
+            : form === 'gerade' || form === 'achse'
+              ? Math.abs(du) > breite / 2
+                ? 99
+                : dv / tiefe
+              : Math.hypot(du / (breite * 0.62), dv / (tiefe * 1.12));
+        },
+        // (beside the house only what lies at its walls)
+        E = maske(k => G[k] && !L.wasser[k] && (L.gebiet[k] === 1 || L.dH[k] < 6)),
+        nah = (() => {
+          const S = [];
+          for (let k = 0; k < R.n; k++) if (E[k] && fern(k) < 99) S.push(fern(k));
+          S.sort((a, b) => a - b);
+          return S.length ? S[Math.min(S.length - 1, Math.round(soll1 / q2))] : 0;
+        })(),
+        H0 = maske(k => E[k] && fern(k) <= nah),
+        Te = R.teile(maske(k => H0[k] || art[k] === ter.nr)),
+        // (what hangs together with the terrace)
+        zahl = new Map();
+      for (let k = 0; k < R.n; k++) if (art[k] === ter.nr && Te.nr[k] >= 0) zahl.set(Te.nr[k], (zahl.get(Te.nr[k]) || 0) + 1); // prettier-ignore
+      const t0 = [...zahl].sort((a, b) => b[1] - a[1])[0],
+        H = maske(k => H0[k] && t0 && Te.nr[k] === t0[0]);
+      if (!t0) return null;
+      // the front garden: before the door, and beside the way in
+      if (L.vorn && L.m2[L.vorn] > 500) {
+        const g = L.gate ? R.lok(...L.gate) : null,
+          e = L.eingang ? R.lok(L.eingang.x, L.eingang.y) : null,
+          d = L.m2[L.vorn] > 900 ? 9 : 11;
+        for (let k = 0; k < R.n; k++) if (VG[k] && L.dH[k] > d && !(g && e && ENTFORM.segD(...R.ort(k), g, e) < 4)) VG[k] = 0; // prettier-ignore
+      }
+      const land = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !H[k] && ((G[k] && L.gebiet[k] !== L.vorn) || (L.gebiet[k] === L.vorn && !VG[k]))); // prettier-ignore
+      // (what is left between house garden and border and too narrow for a room of its own goes to the house)
+      {
+        const W0 = ENTFORM.weich(L, land, 4.2),
+          S = R.teile(maske(k => land[k] && !W0[k])),
+          an = new Set();
+        for (let k = 0; k < R.n; k++) if (S.nr[k] >= 0 && [k - 1, k + 1, k - R.nu, k + R.nu].some(l => H[l])) an.add(S.nr[k]); // prettier-ignore
+        for (let k = 0; k < R.n; k++) if (S.nr[k] >= 0 && an.has(S.nr[k])) [land[k], H[k]] = [0, 1];
+      }
+      const m2 = zaehl(land) * q2;
+      if (m2 < 500) return null;
+      const Z = ENTBEREICH.programm(L, K, W, m2, o.bereiche && o.bereiche.map(z => ({ ...z, ort: z.ort && R.lok(...z.ort), fest: z.fest && R.maske(z.fest) })), land), // prettier-ignore
+        // the edges of the house garden go on through the land
+        kanten = form === 'gerade' || form === 'achse' ? [{ x: 0, d: u0 }, { x: 0, d: u1 }, { x: 1, d: tb.v0 + nah * tiefe }] : []; // prettier-ignore
+      const T0 = yield* ENTBEREICH.schritte(L, { land, m2, dT, tm, sicht, tief: tieferPunkt, form, zonen: Z, kanten, spiegel: o.spiegel, saat: o.saat || 0 }); // prettier-ignore
+      G.set(H);
+      m2G = zaehl(G) * q2;
+      tief = weiteste();
+      return { ...T0, H, land, m2 };
+    }
+
     // ---------------- 2 the rooms ----------------
     const dNass = R.weite(L.wasser),
       // (whoever has a door of today walks out of it: no pond, no shed and no fire right before it)
@@ -266,9 +373,9 @@ export const ENTPLAN = (() => {
       if (!K.mitte) return null;
       // (lawn is the most work of all: who has little time gets less of it, and more meadow)
       const soll = clamp(
-          m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1) * (W.pflege < 2 && K.mitte.art !== 'wiese' ? 0.62 : 1),
+          m2G * (K.mitte.anteil || 0.32) * (o.mitte || 1) * (W.pflege < 2 && K.mitte.art !== 'wiese' ? 0.62 : 1) * (teilung ? 1.25 : 1), // prettier-ignore
           12,
-          K.mitte.max || 280
+          (K.mitte.max || 280) * (teilung ? 1.4 : 1)
         ),
         ohneT = besetzt(0.05),
         E = maske(k => G[k] && L.frei[k] && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
@@ -428,6 +535,11 @@ export const ENTPLAN = (() => {
       return U.P.map(p =>
         p[2] || !L.altKanten.some(k => ENTFORM.segD(p[0], p[1], k[0], k[1]) < 0.05) ? p : [p[0], p[1], 1]
       );
+    }
+    // … with what lies in the middle of it
+    function umrisse(Z, q = {}) {
+      const U = R.umriss(Z, { ...q, kanten: [...(q.kanten || []), ...L.altKanten] }).sort((a, b) => GBFORM.inhalt(b.P) - GBFORM.inhalt(a.P))[0]; // prettier-ignore
+      return U && { P: q.alleEcken ? U.P.map(p => [p[0], p[1], 1]) : U.P, loecher: U.loecher };
     }
     const kantenVon = P => P.map((p, i) => [p, P[(i + 1) % P.length]]);
 
@@ -871,11 +983,13 @@ export const ENTPLAN = (() => {
         });
       }
       const Te = R.teile(Z),
-        St = Te.m2.map((m2, i) => ({ m2, i })).filter(q => q.m2 >= klein).sort((a, b) => b.m2 - a.m2).slice(0, 7), // prettier-ignore
-        arten =
+        // (on a large plot the meadow has a part of its own: at the house what is left is lawn, or it is planted)
+        St = Te.m2.map((m2, i) => ({ m2, i })).filter(q => q.m2 >= (teilung ? 45 : klein)).sort((a, b) => b.m2 - a.m2).slice(0, 7), // prettier-ignore
+        arten = (
           W.fest && W.fest.obst
             ? ['obst', ...(K.fuell || ['wiese']).filter(a => a !== 'obst')]
-            : K.fuell || ['wiese', 'obst'];
+            : K.fuell || ['wiese', 'obst']
+        ).filter(a => !teilung || !teilung.zonen.some(z => z.art === { obst: 'obst', hain: 'wald' }[a]));
       let nr = 0;
       for (const q of St) {
         const X = maske(k => Te.nr[k] === q.i);
@@ -891,8 +1005,9 @@ export const ENTPLAN = (() => {
           }
         // (an orchard and a grove want room, everything smaller is one and the same meadow)
         const pass = arten.filter(a => (a === 'obst' ? q.m2 > (W.fest && W.fest.obst ? 24 : 50) && W.obst !== false : a === 'hain' ? q.m2 > 60 : a !== 'rasen' || q.m2 > 40)),
-          was = pass[0] === 'obst' && W.fest && W.fest.obst && !nr ? 'obst' : q.m2 > 50 ? pass[(nr + (arten[0] === 'wiese' ? 1 : 0)) % pass.length] || 'wiese' : 'wiese', // prettier-ignore
+          was = teilung && !pass.includes('hain') && !pass.includes('obst') ? 'rasen' : pass[0] === 'obst' && W.fest && W.fest.obst && !nr ? 'obst' : q.m2 > 50 ? pass[(nr + (arten[0] === 'wiese' ? 1 : 0)) % pass.length] || 'wiese' : 'wiese', // prettier-ignore
           f = { id: 'fuell' + nr, art: was, m: naechstesIn(X, [u / n, v / n]), name: { wiese: 'Blumenwiese', obst: 'Obstwiese', hain: 'Kleiner Hain', rasen: 'Zweiter Rasen' }[was] }; // prettier-ignore
+        if (teilung && was === 'rasen') f.still = true;
         nimm(f, X);
         f.P =
           form === 'fluss' || form === 'kreis'
@@ -1308,6 +1423,10 @@ export const ENTPLAN = (() => {
       } else if (gleich) e[0] = best.z;
       else e.unshift(best.z);
     }
+    // (a line in the world with as few points as it needs)
+    function duenn(P, tol) {
+      return ENTFORM_ecken(P, tol).map(p => [r2(p[0]), r2(p[1]), ...(p[2] ? [1] : [])]);
+    }
     function ENTFORM_ecken(P, tol) {
       // Douglas–Peucker on an open line
       const aus = [P[0]],
@@ -1429,7 +1548,7 @@ export const ENTPLAN = (() => {
     // ---------------- all together ----------------
     // (an axis that has no room on this plot is no idea for it)
     // (water follows the ground: where somebody says it stands, the pond comes before the lawn)
-    if (W.wasser && L.nass) SETZE.wasser();
+    if (W.wasser && L.nass && !(teilung && teilung.zonen.some(z => z.art === 'teich'))) SETZE.wasser();
     const F = W.fest || {};
     if (form === 'achse') {
       if (!achsenGarten()) return null;
@@ -1454,25 +1573,44 @@ export const ENTPLAN = (() => {
         if (!da) stand(nachher.art, nachher.F, nachher.raum);
       }
     }
+    // (what has a part of its own on a large plot needs no room at the house)
+    const teil = new Set(teilung ? teilung.zonen.map(z => z.art) : []),
+      schonDa = id => (({ kueche: 'nutz', hof: 'werk', spiel: 'spiel', wasser: 'teich', feuer: 'fest' })[id] || (id === 'haeuschen' && ({ sauna: 'ruhe', gewaechs: 'nutz', werkstatt: 'werk' })[W.haus])); // prettier-ignore
     // what somebody asked for chooses its place first, the big things before the small ones; an arbour is a seat already, and takes the place of one
     const zuerst = [F.haus && 'haeuschen', F.haus && W.haus === 'pavillon' ? null : 'ziel', F.gemuese && 'kueche', F.wasser && 'wasser', F.spiel && 'spiel', F.feuer && 'feuer'].filter(Boolean), // prettier-ignore
       folge = [
         ...(zuerst.length > 1 ? zuerst : []),
         ...(K.raeume || ['ziel', 'kueche', 'hof', 'spiel', 'wasser', 'feuer', 'haeuschen']),
       ];
-    for (const id of folge) if (!raum[id] && SETZE[id] && !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)) SETZE[id](); // prettier-ignore
+    yield;
+    for (const id of folge)
+      if (!raum[id] && SETZE[id] && !teil.has(schonDa(id)) && !(id === 'ziel' && raum.haeuschen && W.haus === 'pavillon' && t.garten < 420)) { // prettier-ignore
+        SETZE[id]();
+        yield;
+      }
     for (const e of W.ecken || []) ecke(e);
+    // (the house garden of a large plot has room for two small places more: coffee in the morning sun, herbs near the kitchen)
+    if (teilung)
+      for (const id of ['fruehstueck', 'kraeuterspirale']) {
+        const E = ENTECKEN.finde(id);
+        if ((W.ecken || []).some(e => e.id === id)) continue;
+        const f = ecke({ ...E, wert: (k, m) => (feld(dT, ...m) < 3 ? 0 : ENTECKEN.wert(E, L, k, m, dT)) });
+        if (f) f.az = Math.round((100 + 90) % 360);
+      }
     // no room for a fire of its own: a bowl stands by the seat
     if (W.feuer && !raum.feuer && raum.ziel && !raum.ziel.bank && feld(L.dH, raum.ziel.m[0], raum.ziel.m[1]) > 3.5) {
       raum.ziel.feuerschale = true;
       raum.ziel.grund += ' ' + T('Für einen eigenen Feuerplatz ist es zu eng, eine Feuerschale steht hier.');
     }
     fuelle();
+    yield;
     // ways: first the one people walk every day, then the others; they branch off what is there
     const klein = t.garten < 160;
     if (raum.hof) hofVorn(raum.hof);
     if (raum.ziel) fuehre(raum.ziel, 'haupt', klein ? 0.9 : 1.2, 'Gartenweg', { grund: T('Von der Terrasse zum Sitzplatz, am Rand der offenen Mitte entlang.') }); // prettier-ignore
+    yield;
     vorgarten();
+    yield;
     for (const [id, b, name] of [
       ['hof', klein ? 0.8 : 1, 'Weg zum Arbeitshof'],
       ['kueche', klein ? 0.8 : 1, 'Weg zum Küchengarten'],
@@ -1486,6 +1624,10 @@ export const ENTPLAN = (() => {
     for (const d of L.tueren) fuehre({ m: d.m }, d.haupt ? 'haupt' : 'neben', d.b || 1, `Weg: ${d.name}`, d.haupt ? { grund: T('Von der Terrassentür um die Ecke zum großen Platz.') } : {}); // prettier-ignore
     for (const f of flaechen.filter(x => x.ecke && x.art === 'platz')) fuehre(f, 'neben', 0.9, `Weg: ${f.name}`);
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
+    // the parts of a large plot get what they are there for (entwurf_ausbau.js)
+    yield;
+    const ausbau = teilung && (yield* ENTAUSBAU.schritte({ L, K, W, o, form, mod, art, flaechen, wege, raum, teilung, tm, tb, dT, sicht, nimm, maske, inWelt, eckig, umriss, umrisse, feld, mittel, kosten, legWeg, ecken: ENTFORM_ecken, duenn, anschliessen })); // prettier-ignore
+    yield;
     for (const f of flaechen) if (f.art === 'weg' && f.linie) for (const hinten of [false, true]) einmuenden(f, hinten);
     // on a slope a stair that finds no room between two places stands on the lower one, before the wall of the upper (grund/formen/formen_rein.js davor):
     // so many metres the way then goes on into that room, at its beginning and at its end
@@ -1576,9 +1718,18 @@ export const ENTPLAN = (() => {
         return;
       }
     }
+    // (rooms of the house garden that have a part of their own on a large plot: what stands for them)
+    const statt = {};
+    for (const z of ausbau ? ausbau.zonen : []) {
+      const r = { nutz: 'kueche', werk: 'hof', spiel: 'spiel', teich: 'wasser', fest: 'feuer', ruhe: 'haeuschen' }[z.art],
+        f = { teich: z.wasser, nutz: z.garten, werk: z.garten, ruhe: z.garten }[z.art] || (z.art === 'fest' ? z.raeume.find(q => q.ecke === 'feuerplatz') : z.raeume[0]); // prettier-ignore
+      if (r && f && !raum[r] && !(r === 'haeuschen' && W.haus !== 'sauna')) statt[r] = f;
+      if (f && !raum.haeuschen && ((W.haus === 'gewaechs' && z.art === 'nutz') || (W.haus === 'werkstatt' && z.art === 'werk'))) statt.haeuschen = f; // prettier-ignore
+    }
     // the rest is planted
-    const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k]);
-    return { K, L, W, o, art, flaechen, wege, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, terrasse: ter, umriss, inWelt, eckig, form, mod }; // prettier-ignore
+    const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k] && !(teilung && teilung.land[k]));
+    return { K, L, W, o, art, flaechen, wege, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, bereiche: teilung, ausbau, statt, terrasse: ter, umriss, inWelt, eckig, form, mod }; // prettier-ignore
   }
-  return { entwirf };
+  const entwirf = (L, K, W, o) => ENTFORM.ende(schritte(L, K, W, o));
+  return { entwirf, schritte };
 })();

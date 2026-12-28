@@ -155,6 +155,48 @@ export const ENTWURF = (() => {
       D,
       (D.wunsch.o.ecken || []).filter(e => e.id !== id)
     );
+  // a part of a large plot in words: what it is for, what stands in it, why it lies there
+  function teilText(D, z) {
+    const T = ENTWORTE.T,
+      { L } = D,
+      bei = (F, m) => {
+        const k = m ? L.R.zelle(m[0], m[1]) : -1;
+        return k < 0 ? 0 : F[k];
+      },
+      ort = (z.raeume[0] && z.raeume[0].m) || z.mitte,
+      h = Math.round(bei(L.sonne, z.garten ? z.garten.m : ort)),
+      abend = Math.round(bei(L.abend, ort)),
+      darin = [...new Set(z.raeume.filter(f => !f.still && !f.klein).map(f => T(f.name)))],
+      grund = {
+        nutz: () => (h > 6 ? T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : ''),
+        feld: () => (h > 6 ? T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : ''),
+        obst: () => T('Jeder Baum hat rundum Platz und Licht.'),
+        wiese: () => T('Zweimal im Jahr gemäht, nur der Weg hindurch bleibt kurz.'),
+        teich: () => (z.wasser ? T('{m2} m² Wasser mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }) : ''),
+        wald: () => (z.nord ? T('Im Norden wirft es keinen Schatten auf die Beete.') : T('Es schließt den Garten ab und ist im Sommer der kühlste Platz.')), // prettier-ignore
+        spiel: () => (bei(D.sicht, ort) ? T('Von der Terrasse aus ist alles zu sehen.') : ''),
+        fest: () => (abend > 1 ? T('Abends scheint hier noch rund {h} Stunden die Sonne.', { h: abend }) : ''),
+        stauden: () => T('Zwischen den Beeten geht man über Gras und hat die Blüten auf beiden Seiten.'),
+        tiere: () => T('Abseits der Sitzplätze, mit Schatten unter den Sträuchern.'),
+        weide: () => T('Abseits der Sitzplätze, mit Schatten unter den Sträuchern.'),
+        ruhe: () => (bei(L.schau, ort) < 0.35 ? T('Von außen sieht hier niemand herein.') : ''),
+        gast: () => T('Weit genug vom Haus, dass jeder seine Ruhe hat.'),
+        werk: () => (L.gate && Math.hypot(ort[0] - L.R.lok(...L.gate)[0], ort[1] - L.R.lok(...L.gate)[1]) < 32 ? T('Nah am Tor, damit nichts quer durch den Garten gefahren wird.') : ''), // prettier-ignore
+        wild: () => T('Hier wird fast nichts getan. Genau davon lebt sie.'),
+      }[z.art];
+    return { was: T(z.name), m2: Math.round(z.m2), art: z.art, satz: [T(z.a.kurz) + '.', darin.length ? T('Dabei: {namen}.', { namen: darin.join(', ') }) : '', grund ? grund() : ''].filter(Boolean).join(' ') }; // prettier-ignore
+  }
+  // what somebody should ask before he builds it
+  function vorher(D) {
+    const T = ENTWORTE.T,
+      BAU = ['baumhaus', 'sauna', 'werkschuppen', 'gewaechshaus', 'pf-huehner', 'schuppen'],
+      N = D.ausbau.sachen.filter(s => BAU.includes(s.typ)).map(s => T(s.name)),
+      w = Math.max(0, ...D.ausbau.zonen.map(z => (z.wasser ? z.wasser.m2 : 0))),
+      S = [];
+    if (N.length) S.push(T('Am Ortsrand und außerhalb brauchen auch kleine Häuser oft eine Genehmigung. Frag vor dem Bau beim Bauamt nach: {namen}.', { namen: [...new Set(N)].join(', ') })); // prettier-ignore
+    if (w > 100) S.push(T('Ein Teich von {m2} m² braucht in vielen Gemeinden eine Anzeige oder Genehmigung. Das Bauamt sagt dir, was bei dir gilt.', { m2: Math.round(w / 10) * 10 })); // prettier-ignore
+    return S.length ? [{ was: T('Vorher fragen'), satz: S.join(' ') }] : [];
+  }
   // what of today a new way goes through, in whole sentences
   const DURCH = {
     mauer: 'Ein neuer Weg geht durch die Mauer von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
@@ -166,8 +208,10 @@ export const ENTWURF = (() => {
     const T = ENTWORTE.T,
       seen = new Set(),
       warum = [];
+    // (on a large plot first its parts, as one meets them from the terrace on)
+    if (D.ausbau) for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) warum.push(teilText(D, z));
     for (const f of D.flaechen) {
-      if (!f.grund || f.m2 < 1.5 || seen.has(f.name)) continue;
+      if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
       warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
     }
@@ -199,6 +243,7 @@ export const ENTWURF = (() => {
       const Q = D.durch.filter(q => q.typ === typ);
       if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
     }
+    if (D.ausbau) warum.push(...vorher(D));
     if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
     return { name: T(D.K.name), idee: T(D.K.idee), warum };
   }

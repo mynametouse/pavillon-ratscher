@@ -1,0 +1,1104 @@
+// ===================== entwurf 17: what stands in the parts of a large plot (ENTAUSBAU, pure) =====================
+// ENTBEREICH says which parts there are and where; here each of them gets what it is there for. The order is the one of the whole garden: first the place one walks to, then the ways that
+// join these places to a round, then what fills the part up to its edge: trees in rows or in groups, beds, rows of vegetables, shrubs. Nothing is left over, and nothing stands about.
+//   ENTAUSBAU.schritte(A)  called by ENTPLAN with its own tools, adds to the design → { zonen: [{ …, ziel, worte }], sachen, beete, hecken, zaeune, baeume, straeucher }
+//     sachen     [{ typ, name, m, w, d, g, x, y, az, P, o, st, bau }]   things of the catalogue on their place        beete  [{ P, pflanzung, name, m2 }]
+//     hecken     [{ art, L, b, h }]        zaeune [L]       baeume, straeucher: wishes [{ m, was, liste, … }] – what may really stand there says ENTPFLANZ
+import { GBFORM } from '../gbau/gb_form.js';
+import { ENTBEREICH } from './entwurf_bereiche.js';
+import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTFORM } from './entwurf_form.js';
+import { ENTNETZ } from './entwurf_netz.js';
+import { ENTWORTE } from './entwurf_worte.js';
+export const ENTAUSBAU = (() => {
+  const RAD = Math.PI / 180,
+    T = ENTWORTE.T,
+    clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+    weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+    r2 = v => Math.round(v * 100) / 100,
+    glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
+    zufall = (i, k) => {
+      const v = Math.sin(i * 127.1 + k * 311.7 + 4.3) * 43758.5453;
+      return v - Math.floor(v);
+    };
+  // how many of a kind a plot gets at most: a picture has to stay fluent on an office laptop, and somebody has to plant all that (docs/planer/tempo.md)
+  const GRENZE = { baeume: m2 => clamp(40 + m2 / 95, 50, 230), straeucher: m2 => clamp(60 + m2 / 60, 80, 260) };
+
+  // (a generator: it stops after every part and every way)
+  function* schritte(A) {
+    const { L, K, W, o, form, art, flaechen, raum, teilung, tm, dT, sicht, nimm, maske, inWelt, eckig, feld, mittel } = A,
+      R = L.R,
+      nr = teilung.nr,
+      gerade = form === 'gerade' || form === 'achse' || form === 'diagonal',
+      gw = form === 'diagonal' ? 45 : 0,
+      az0 = L.typ.az,
+      saat = Math.round(L.typ.m2) + K.id.length * 7 + (o.saat || 0) * 13,
+      sachen = [],
+      beete = [],
+      hecken = [],
+      zaeune = [],
+      baeume = [],
+      straeucher = [],
+      feuer = [], // where a fire burns
+      q2 = R.q * R.q;
+
+    // ---------------- tools: a frame of its own for a place, things, figures ----------------
+    // m: the middle, g: where its front looks (house grid, degrees: 0 away from the house, 90 to the right) → (a to its right, b to its front)
+    const rahmen = (m, g) => {
+        const f = [Math.sin(g * RAD), Math.cos(g * RAD)];
+        return (a, b) => [m[0] + f[1] * a + f[0] * b, m[1] - f[0] * a + f[1] * b];
+      },
+      vier = (m, w, d, g) => (F => [F(-w / 2, -d / 2), F(w / 2, -d / 2), F(w / 2, d / 2), F(-w / 2, d / 2)])(rahmen(m, g)), // prettier-ignore
+      winkel = (a, b) => ((Math.atan2(b[0] - a[0], b[1] - a[1]) / RAD) + 360) % 360,
+      // the side of the grid that looks best to a point
+      seite = (a, b) => (gerade ? (Math.round((winkel(a, b) - gw) / 90) * 90 + gw + 360) % 360 : winkel(a, b)),
+      sache = (typ, name, m, w, d, g = 0, q = {}) => {
+        const p = R.welt(m[0], m[1]).map(r2),
+          s = { typ, name, m, w, d, g, x: p[0], y: p[1], az: (az0 + g + 90 + 720) % 360, P: inWelt(vier(m, w, d, g)).map(e => [e[0], e[1]]), ...q }; // prettier-ignore
+        sachen.push(s);
+        return s;
+      },
+      moebel = (ding, name, m, w, d, g = 0, q = {}) => sache('ding', name, m, w, d, g, { ding, h: 0.9, ...q }),
+      // … the north of the garden as a direction of the house grid
+      gN = ((L.lat < 0 ? 180 : 0) - az0 + 720) % 360;
+    // the lie of the land: how many metres lie between the lowest and the highest ground under a figure (so much is dug away above and held by a wall below if it is to be level)
+    const H = L.relief,
+      hub = P => {
+        let [a, b] = [1e9, -1e9];
+        for (const p of P) {
+          const k = R.zelle(p[0], p[1]);
+          if (k >= 0) [a, b] = [Math.min(a, H.z[k]), Math.max(b, H.z[k])];
+        }
+        return Math.max(0, b - a);
+      },
+      hubR = (m, r) => (H ? hub(ENTFORM.rund(m, r, 8)) : 0),
+      // 1: it stands there as it is, 0.8: half a metre, 0.4: a metre, nearly nothing from two metres on
+      eben = h => Math.exp(-((h / 1.05) ** 2)),
+      STEIL = 1.9; // more than that nobody digs for a place to sit
+
+    // ---------------- the parts ----------------
+    const B = teilung.zonen.map((z, i) => {
+      const id = z.nr || i + 1,
+        a = ENTBEREICH.finde(z.art);
+      return { ...z, nr: id, a, id: 'z' + id, raeume: [], ziele: [], name: a.name, saat: saat + id * 31 + (z.saat || 0) * 101 };
+    });
+    // the hedge round the plot needs its strip, but not everywhere: towards open land, water and trees the wide garden stays open (entwurf_pflanzung.js asks D.offenerRand)
+    const saumB = A.saum || 1.4;
+    for (const z of B) {
+      z.in = k => nr[k] === z.nr;
+      z.innen = R.weite(maske(k => nr[k] !== z.nr)); // how deep a cell lies in its part, whatever stands there
+      neu(z);
+      // the middle: the cell deepest inside, near the balance point
+      let [u, v, n] = [0, 0, 0];
+      for (let k = 0; k < R.n; k += 3) if (z.in(k)) [u, v, n] = [u + R.ort(k)[0], v + R.ort(k)[1], n + 1];
+      z.mitte = [u / (n || 1), v / (n || 1)];
+      // its long axis
+      let [xx, xy, yy] = [0, 0, 0];
+      for (let k = 0; k < R.n; k += 3)
+        if (z.in(k)) {
+          const p = R.ort(k),
+            [x, y] = [p[0] - z.mitte[0], p[1] - z.mitte[1]];
+          [xx, xy, yy] = [xx + x * x, xy + x * y, yy + y * y];
+        }
+      z.fern = weit(z.mitte, tm);
+      z.nord = Math.cos((winkel(tm, z.mitte) - gN) * RAD) > 0.6; // (does it lie north of the terrace?)
+      z.lang = ((0.5 * Math.atan2(2 * xy, yy - xx)) / RAD + 360) % 180; // (heading of the long axis in the house grid)
+      // how it slopes: metres of fall per metre, and the heading of its contour lines, along which rows, beds and trees stand
+      z.hang = 0;
+      if (H) {
+        let [a, b, st, c] = [0, 0, 0, 0];
+        for (let k = 0; k < R.n; k += 3) if (z.in(k)) [a, b, st, c] = [a + H.gu[k], b + H.gv[k], st + H.steil[k], c + 1];
+        z.hang = st / (c || 1);
+        if (Math.hypot(a, b) / (c || 1) > 0.06) z.quer = (winkel([0, 0], [a, b]) + 90) % 180;
+      }
+      z.reihe = z.quer ?? z.lang;
+      if (gerade) z.reihe = (Math.round((z.reihe - gw) / 90) * 90 + gw + 360) % 180;
+    }
+    // cells of a part that are still free, and how deep each lies inside
+    function neu(z) {
+      z.frei = maske(k => nr[k] === z.nr && !art[k] && L.frei[k]);
+      z.tief = R.weite(z.frei.map(v => 1 - v));
+    }
+
+    // a place in a part
+    const nimmIn = (z, f, Z, P) => {
+        const g = nimm({ zone: z.nr, ...f }, Z, P);
+        z.raeume.push(g);
+        neu(z);
+        return g;
+      },
+      // the best round place: r [smallest, largest], rand: metres of green round it
+      rund = (z, r, wert, rand = 1.6) => {
+        const q = ENTFORM.kreis(L, z.tief, { r: [r[0] + rand, r[1] + rand], wert: c => wert({ m: c.m, k: c.k, r: c.r - rand, w: 2 * (c.r - rand), d: 2 * (c.r - rand) }), ...(H && { mal: c => eben(hubR(c.m, c.r - rand)) }) }); // prettier-ignore
+        if (!q) return null;
+        q.r = Math.floor((q.r - rand) * 10) / 10;
+        return q;
+      },
+      // the best rectangle in the grid of the idea
+      recht = (z, spec, rand = 1.4) => {
+        const E = maske(k => z.tief[k] >= rand && L.dG[k] >= (spec.grenze || 1.2)),
+          g = ENTFORM.kacheln(L, E, gw, spec.mod || 1),
+          ecken = q => (P => [...P, ...P.map((p, i) => [(p[0] + P[(i + 1) % 4][0]) / 2, (p[1] + P[(i + 1) % 4][1]) / 2])])(g.ecken(q.i0, q.i1, q.j0, q.j1)); // prettier-ignore
+        const q = ENTFORM.rechteck(g, H && !spec.schraeg ? { ...spec, mal: c => eben(hub(ecken(c))) } : spec);
+        if (q) q.hub = H ? hub(ecken(q)) : 0;
+        return q && !spec.schraeg && q.hub > STEIL ? null : q;
+      },
+      // … and where its four sides look: the side one comes in by first
+      eingang = (q, nach = tm, seiten = () => 0) => {
+        const S = [0, 90, 180, 270].map(g => {
+          const h = (g + gw) % 360,
+            lang = (g % 180 ? q.w : q.d) / 2,
+            m = rahmen(q.m, h)(0, lang);
+          return { g: h, m, B: g % 180 ? q.d : q.w, T: g % 180 ? q.w : q.d, x: weit(m, nach) + (feld(L.dG, rahmen(q.m, h)(0, lang + 1.5)[0], rahmen(q.m, h)(0, lang + 1.5)[1]) < 1 ? 40 : 0) + seiten(h, g % 180 ? q.d : q.w, g % 180 ? q.w : q.d) }; // prettier-ignore
+        });
+        return S.sort((a, b) => a.x - b.x)[0];
+      },
+      // a ready-made corner (entwurf_ecken.js) in a part
+      ecke = (z, id, q = {}) => {
+        const E = ENTECKEN.finde(id),
+          M = E ? E.r : q.r;
+        if (!M) return null;
+        const c = rund(z, [M[0] * 0.98, M[1]], q.wert || (p => 0.5 + 0.2 * (p.r / M[1])), q.rand ?? 1.5);
+        if (!c) return null;
+        const g = c.r > M[1] * 0.97 && (!H || hubR(c.m, M[1]) < 0.8) ? 1 : 0,
+          r = g ? M[1] : M[0];
+        if (H && hubR(c.m, r) > STEIL) return null;
+        const f = nimmIn(z, { id: `${z.id}-ecke-${id}`, ecke: id, art: E && E.insel ? 'beet' : 'platz', name: (E && E.name) || q.name, m: c.m, r, w: 2 * r, d: 2 * r, g, ort: R.welt(...c.m).map(r2), grund: E ? T(E.kurz) : '' }, R.maske(inWelt(ENTFORM.rund(c.m, r))), inWelt(ENTFORM.rund(c.m, r, 16))); // prettier-ignore
+        if (E && E.feuer) feuer.push(c.m);
+        // it looks to the sun it is there for, or over the open land of its part
+        const h = E && { morgen: 100, abend: 278, sonne: L.lat < 0 ? 0 : 180 }[E.sucht];
+        f.az = Math.round(((h ?? az0 + (q.blick ? winkel(c.m, q.blick) : winkel(c.m, weit(c.m, z.mitte) > 5 ? z.mitte : tm))) + 90 + 720) % 360); // prettier-ignore
+        return f;
+      },
+      // what a place is worth: numbers from the site
+      so = m => mittel(L.sonne, { m, r: 2 }),
+      abend = m => clamp(mittel(L.abend, { m, r: 2 }) / 3.2, 0, 1),
+      ruhig = m => 1 - mittel(L.schau, { m, r: 2 }),
+      // (in the depth of its part, not at the near edge: a place to walk to)
+      hinten = (z, m) => clamp(0.5 + (feld(dT, m[0], m[1]) - feld(dT, z.mitte[0], z.mitte[1])) / (1.4 * Math.sqrt(z.m2)), 0, 1), // prettier-ignore
+      mittig = (z, m) => glocke(weit(m, z.mitte), 0, 0.42 * Math.sqrt(z.m2)),
+      // is all of a figure free ground of its part?
+      passt = (z, m, w, d, g, rand = 0.2) => {
+        const F = rahmen(m, g);
+        for (const a of [-0.5, -0.25, 0, 0.25, 0.5]) for (const b of [-0.5, -0.25, 0, 0.25, 0.5]) if (feld(z.tief, ...F(a * w, b * d)) <= rand) return false; // prettier-ignore
+        return true;
+      },
+      bett = (P, pflanzung, name, q = {}) => {
+        const Q = P.map(p => (p.length > 2 ? p : [...p]));
+        beete.push({ P: Q, pflanzung, name, m2: r2(GBFORM.inhalt(Q)), art: 'beet', ...q });
+      };
+
+    // ---------------- 1 the place each part is there for ----------------
+    const VOR = {
+      nutz(z) {
+        const wert = v => p => Math.min(1, p.m2 / v) * Math.min(1, 1.9 / (Math.max(p.w, p.d) / Math.min(p.w, p.d))) * (0.7 + 0.3 * clamp(so(p.m) / 11, 0, 1)), // prettier-ignore
+          q = recht(z, { w: [7, 24], d: [7, 24], m2: [60, 330], wert: wert(260) }, 1.5) || recht(z, { w: [5, 16], d: [5, 16], m2: [28, 90], mod: 0.5, wert: wert(80) }, 0.9); // prettier-ignore
+        // on a slope it lies in steps one above the other
+        if (H && (!q || q.hub > 0.95 || q.m2 < 0.45 * Math.min(260, 0.6 * z.m2)) && terrassen(z, q)) return;
+        if (!q) return;
+        const e = eingang(q),
+          P = eckig(q.P);
+        z.garten = nimmIn(z, { id: z.id + '-kueche', art: 'kueche', name: 'Küchengarten', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, grund: T('Rund {h} Stunden Sonne im Mai, Beete von beiden Seiten zu erreichen, alles auf festen Wegen.', { h: Math.round(so(q.m)) }) }, R.maske(P), P); // prettier-ignore
+        z.ein = e;
+        z.ziele.push(rahmen(e.m, e.g)(0, 0.8));
+        kuechengarten(z, q, e);
+      },
+      feld(z) {
+        const q = recht(z, { w: [6, 40], d: [6, 40], m2: [70, 1200], mod: 1.5, schraeg: true, wert: p => Math.min(1, p.m2 / (0.72 * z.m2)) }, 1.3); // prettier-ignore
+        if (!q) return;
+        // (its rows run along the slope, or the first storm takes the soil down with it)
+        const e = eingang(q, tm, h => (z.quer === undefined ? 0 : 60 * Math.abs(Math.sin((h - z.quer) * RAD)))),
+          P = eckig(q.P);
+        z.garten = nimmIn(z, { id: z.id + '-feld', art: 'kueche', acker: true, name: 'Acker', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, grund: T('Lange Reihen, zwischen denen man mit der Hacke gehen kann.') }, R.maske(P), P); // prettier-ignore
+        z.ein = e;
+        z.ziele.push(rahmen(e.m, e.g)(0, 0.8));
+        acker(z, q, e);
+      },
+      obst(z) {
+        const wert = p => 0.5 * mittig(z, p.m) + 0.3 * hinten(z, p.m) + 0.2 * abend(p.m),
+          f = (z.m2 > 620 && ecke(z, W.spiel ? 'picknick' : zufall(z.saat, 1) < 0.5 ? 'leseecke' : 'picknick', { wert })) || bank(z, wert, 'Bank unter den Obstbäumen'); // prettier-ignore
+        if (f) z.ziele.push(f.m);
+        if (z.m2 > 1500) {
+          const b = ecke(z, 'bienenplatz', { wert: p => 0.5 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.5 * (f ? clamp(weit(p.m, f.m) / 30, 0, 1) : 0.5) }); // prettier-ignore
+          if (b) z.ziele.push(b.m);
+        }
+      },
+      wiese(z) {
+        const n = z.m2 > 4200 ? 3 : z.m2 > 1500 ? 2 : 1,
+          ids = ['sterne', 'picknick', 'insel-hummel'];
+        for (let i = 0; i < n; i++) {
+          const f = ecke(z, ids[(i + (zufall(z.saat, 2) < 0.5 ? 0 : 1)) % ids.length], {
+            rand: z.m2 > 900 ? 3 : 1.6,
+            wert: p => 0.45 * (z.ziele.length ? clamp(Math.min(...z.ziele.map(q => weit(q, p.m))) / 34, 0, 1) : mittig(z, p.m)) + 0.3 * hinten(z, p.m) + 0.25 * (feld(sicht, ...p.m) ? 1 : 0), // prettier-ignore
+          });
+          if (f) z.ziele.push(f.m);
+        }
+        if (!z.ziele.length) {
+          const f = bank(z, p => 0.6 * hinten(z, p.m) + 0.4 * abend(p.m), 'Bank an der Blumenwiese');
+          if (f) z.ziele.push(f.m);
+        }
+      },
+      teich(z) {
+        teich(z);
+      },
+      wald(z) {
+        const wert = p => 0.6 * mittig(z, p.m) + 0.2 * hinten(z, p.m) + 0.2 * ruhig(p.m),
+          f = (W.spiel && z.m2 > 500 && baumhaus(z, wert)) || ecke(z, 'haengematte', { wert, rand: 2 }) || bank(z, wert, 'Waldbank');
+        if (f) z.ziele.push(f.m);
+        if (z.m2 > 1700) {
+          const g = ecke(z, 'insel-pilz', { rand: 2, wert: p => (f ? clamp(weit(p.m, f.m) / 34, 0, 1) : 0.5) * (0.6 + 0.4 * hinten(z, p.m)) }); // prettier-ignore
+          if (g) z.ziele.push(g.m);
+        }
+      },
+      spiel(z) {
+        const f = ecke(z, 'kinderecke', { wert: p => 0.5 * (1 - hinten(z, p.m)) + 0.3 * glocke(so(p.m), 7, 4) + 0.2 * (feld(sicht, ...p.m) ? 1 : 0) }); // prettier-ignore
+        if (f) z.ziele.push(f.m);
+      },
+      fest(z) {
+        const f = ecke(z, 'feuerplatz', { rand: 1.8, wert: p => (feld(L.dH, ...p.m) < 8 || L.dG[p.k] < 6.5 || feld(L.krone, ...p.m) ? 0 : 0.35 * hinten(z, p.m) + 0.3 * abend(p.m) + 0.25 * ruhig(p.m) + 0.1) }); // prettier-ignore
+        if (f) z.ziele.push(f.m);
+        const g = ecke(z, W.personen > 5 ? 'kaffeetafel' : 'grillabend', { rand: 1.4, wert: p => 0.5 * abend(p.m) + 0.3 * (1 - hinten(z, p.m)) + 0.2 * (f ? glocke(weit(p.m, f.m), 13, 7) : 0.5) }); // prettier-ignore
+        if (g) z.ziele.push(g.m);
+        if (z.m2 > 430) {
+          const h = ecke(z, W.spiel ? 'kino' : 'boule', { rand: 1.2, wert: p => 0.4 + 0.3 * (f ? glocke(weit(p.m, f.m), 16, 9) : 0) }); // prettier-ignore
+          if (h) z.ziele.push(h.m);
+        }
+      },
+      stauden(z) {
+        // (the beds are cut when the ways are there; the place to walk to is a bench at the far end)
+        const f = bank(z, p => 0.6 * hinten(z, p.m) + 0.25 * abend(p.m) + 0.15 * mittig(z, p.m), 'Bank zwischen den Stauden', 1.1); // prettier-ignore
+        if (f) z.ziele.push(f.m);
+      },
+      tiere(z) {
+        const w = 4.4,
+          d = 2.4;
+        // the coop with its back to the north, the run before it
+        const g = seite([0, 0], rahmen([0, 0], gN + 180)(0, 1));
+        let best = null;
+        for (let k = 0; k < R.n; k += 2) {
+          if (z.tief[k] < 2.6 || z.tief[k] > 5) continue;
+          const m = R.ort(k),
+            x = 0.4 * (1 - hinten(z, m)) + 0.3 * ruhig(m) + 0.3 * glocke(z.tief[k], 2.8, 1);
+          if ((!best || x > best.x) && passt(z, m, w + 0.4, d + 0.4, g, 1.2)) best = { x, m };
+        }
+        if (!best) return;
+        z.stall = best.m;
+        const P = eckig(vier(best.m, w + 1, d + 1.2, g));
+        nimmIn(z, { id: z.id + '-stall', art: 'platz', name: 'Hühnerstall', still: true, m: best.m, w: w + 1, d: d + 1.2, belag: 'splitt', grund: T('Der Stall steht trocken, sein Rücken hält den Wind ab.') }, R.maske(P), P); // prettier-ignore
+        sache('pf-huehner', 'Hühnerstall', best.m, w, d, g, { bau: true, farbe: '#a8825a' });
+        z.ziele.push(rahmen(best.m, g)(0, d / 2 + 1.2));
+      },
+      weide(z) {
+        const g = seite([0, 0], rahmen([0, 0], gN + 180)(0, 1)),
+          q = bank(z, p => 0.5 * mittig(z, p.m) + 0.5 * hinten(z, p.m), 'Unterstand', 3, true);
+        if (!q) return;
+        sache('schuppen', 'Unterstand', q.m, 4, 2.4, g, { bau: true, farbe: '#a8825a', o: { w: 4, d: 2.4 } });
+        z.ziele.push(q.m);
+      },
+      ruhe(z) {
+        saunagarten(z);
+      },
+      gast(z) {
+        const wert = p => 0.4 * ruhig(p.m) + 0.3 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.3 * hinten(z, p.m),
+          f = ecke(z, 'schaeferwagen', { r: [6.7, 8.5], name: 'Schäferwagen', wert, rand: 1.2 }) || bank(z, wert, 'Platz für ein Zelt', 2.4);
+        if (f) z.ziele.push(f.m);
+      },
+      werk(z) {
+        werkhof(z);
+      },
+      wild(z) {
+        const f = bank(z, p => 0.7 * glocke(z.tief[p.k], 3.2, 1.2) + 0.3 * (1 - hinten(z, p.m)), 'Beobachterbank', 1.1);
+        if (f) z.ziele.push(f.m);
+      },
+    };
+    // a small round place with a bench: r 1.3 metres. ohne: only the place
+    function bank(z, wert, name, r = 1.35, ohne) {
+      const q = rund(z, [r, r + 0.1], wert, 1.3);
+      if (!q) return null;
+      const P = inWelt(ENTFORM.rund(q.m, r, 12)),
+        f = nimmIn(z, { id: `${z.id}-bank`, art: 'platz', name, m: q.m, r, w: 2 * r, d: 2 * r, klein: true, belag: 'splitt', bankIn: !ohne, grund: T('Ein Ziel für den Weg, mit Blick zurück in den Garten.') }, R.maske(P), P); // prettier-ignore
+      return f;
+    }
+    function baumhaus(z, wert) {
+      const q = rund(z, [3.6, 4.2], wert, 1.6);
+      if (!q) return null;
+      const P = inWelt(ENTFORM.rund(q.m, q.r, 14)),
+        f = nimmIn(z, { id: z.id + '-baumhaus', art: 'spiel', name: 'Baumhaus', m: q.m, r: q.r, w: 2 * q.r, d: 2 * q.r, grund: T('Mitten zwischen den Bäumen, mit weichem Boden darunter.') }, R.maske(P), P); // prettier-ignore
+      sache('baumhaus', 'Baumhaus', q.m, 6, 2.5, seite(q.m, tm), { bau: true, farbe: '#b08a5e' });
+      return f;
+    }
+
+    // ---- the kitchen garden of a slope: up to four long level strips along it, a wall between each and the next (→ true, or false where it lies better in one)
+    function terrassen(z, ganz) {
+      const soll = Math.min(0.42 * z.m2, 210),
+        S = [];
+      let da = 0;
+      const nah = m => Math.min(...S.map(s => Math.max(0, weit(s.m, m) - 0.5 * Math.min(s.w, s.d) - 3)));
+      for (let i = 0; i < 4 && da < 0.85 * soll; i++) {
+        const q = recht(
+          z,
+          {
+            w: [3.75, 18],
+            d: [3.75, 18],
+            m2: [18, 96],
+            mod: 0.75,
+            wert: p =>
+              Math.min(1, p.m2 / 66) *
+              Math.min(1, 3.8 / (Math.max(p.w, p.d) / Math.min(p.w, p.d))) *
+              (S.length ? 0.15 + 0.85 * Math.exp(-nah(p.m) / 5) : 0.6 + 0.25 * clamp(so(p.m) / 11, 0, 1) + 0.15 * glocke(weit(p.m, z.mitte), 0, 0.6 * Math.sqrt(z.m2))),
+          },
+          S.length ? 0.9 : 1.2
+        ); // prettier-ignore
+        if (!q || q.hub > 1.25 || (S.length && nah(q.m) > 7)) break;
+        // (one that is as large and no steeper lies there in one piece)
+        if (!i && ganz && ganz.m2 > 2.4 * q.m2 && ganz.hub < 1.25) return false;
+        S.push(q);
+        da += q.m2;
+        // one comes in on a long side, so the beds lie along the slope
+        const e = eingang(q, S.length > 1 ? S[0].m : tm, (_, B, T) => (B < 0.9 * T ? 60 : 0)),
+          P = eckig(q.P),
+          f = nimmIn(z, { id: `${z.id}-kueche${i || ''}`, art: 'kueche', name: 'Küchengarten', still: true, stufe: i + 1, m: q.m, w: q.w, d: q.d, quer: !!gw, grund: T('Der Hang trägt Stufen: jede ist eben, und das Wasser bleibt bei den Wurzeln.') }, R.maske(P), P); // prettier-ignore
+        z.garten ||= f;
+        z.ein ||= e;
+        z.ziele.push(rahmen(e.m, e.g)(0, 0.6));
+        kuechengarten(z, q, e, i, true);
+      }
+      z.stufen = S.length;
+      return S.length > 0;
+    }
+    // ---- the kitchen garden: a cross of ways, beds on both sides, at its back the glass house, compost and water
+    function kuechengarten(z, q, e, nr = 0, stufe = false) {
+      // (a long terrace has the glass house at its end)
+      if (stufe && !nr && e.B > 12.4 && e.T >= 3.7) {
+        const F = rahmen(e.m, e.g + 180),
+          b = e.T - 1.7;
+        sache('gewaechshaus', 'Gewächshaus', F(e.B / 2 - 2, b), 3.2, 2.6, (e.g + 180) % 360 + 180, { bau: true, farbe: '#cfe6ea', o: { w: 3.2, d: 2.6 } }); // prettier-ignore
+        e.m = F(-1.9, 0);
+        e.B -= 3.8;
+      }
+      const F = rahmen(e.m, e.g + 180), // b runs from the entrance to the back
+        g0 = (e.g + 180) % 360,
+        Bq = e.B,
+        Tq = e.T,
+        weg = Bq > 11 ? 1.4 : Bq > 6.4 ? 1.1 : 0.9,
+        hinten = Tq > 10.5 ? 3.7 : Tq > 8 ? 1.6 : 0,
+        T1 = Tq - hinten,
+        quer = T1 > 9.5,
+        lb = (Bq - weg) / 2 - (Bq > 6.4 ? 0.75 : 0.35), // how long a bed can be
+        n2 = lb > 4.9 ? 2 : 1,
+        l = (lb - (n2 - 1) * 0.5) / n2,
+        reihen = [];
+      const h = quer ? (T1 - 1.2) / 2 : T1;
+      for (const b0 of quer ? [0, h + 1.2] : [0]) {
+        const n = Math.max(1, Math.floor((h - 0.7 + 0.5) / 1.7)),
+          s = (h - 0.7 - n * 1.2) / Math.max(1, n - 1 || 1);
+        for (let i = 0; i < n; i++) reihen.push(b0 + 0.7 + 0.6 + i * (1.2 + Math.min(0.62, n > 1 ? s : 0)));
+      }
+      const FARBEN = ['#7fb04a', '#5f9a4e', '#a6bf5c', '#c9705a', '#8fae6a', '#6d8f3f', '#b58ac0', '#d9a441'];
+      reihen.forEach((b, i) => {
+        for (const s of [-1, 1])
+          for (let j = 0; j < n2; j++) {
+            const a = s * (weg / 2 + 0.05 + l / 2 + j * (l + 0.5)),
+              blumen = (i + (s > 0 ? 1 : 0) + j) % 5 === 4;
+            bett(inWelt(vier(F(a, b), l, 1.2, g0)).map(p => [p[0], p[1], 1]), blumen ? 'bauern' : i === 0 ? 'lavendel' : 'gemuese', blumen ? 'Schnittblumen' : i === 0 ? 'Kräuter' : 'Gemüse', { rand: 'holz', zone: z.nr, farbe: blumen ? '#d98fb0' : FARBEN[(i * 2 + j + (s > 0 ? 3 : 0)) % FARBEN.length], reihe: true, m: F(a, b), w: l, d: 1.2, g: g0 }); // prettier-ignore
+          }
+      });
+      if (hinten > 3 && Bq > 7) {
+        const b = T1 + hinten / 2;
+        sache('gewaechshaus', 'Gewächshaus', F(-Bq / 2 + 2.4, b), 3.2, 2.6, g0 + 180, { bau: true, farbe: '#cfe6ea', o: { w: 3.2, d: 2.6 } });
+        for (const s of [0, 1.1, 2.2]) if (Bq > 9 || s < 2) sache('kompost', 'Kompost', F(Bq / 2 - 1 - s, Tq - 0.9), 1, 0.9, g0 + 180, { klein: true, farbe: '#6f5236', o: { w: 1, d: 0.9 } }); // prettier-ignore
+        sache('gartenbank', 'Bank', F(0.4, Tq - 0.7), 1.5, 0.6, g0 + 180, { o: { w: 1.5, d: 0.7, h: 0.9 }, farbe: '#8a6240' });
+      } else if (hinten) sache('kompost', 'Kompost', F(Bq / 2 - 1.1, Tq - 0.8), 1, 0.9, g0 + 180, { klein: true, farbe: '#6f5236', o: { w: 1, d: 0.9 } }); // prettier-ignore
+      if (!nr) sache('rosenbogen', 'Rosenbogen', F(0, 0.05), 1.7, 0.7, g0, { farbe: '#d9788f', o: {} });
+      // (between two terraces there is a wall and no room for a hedge)
+      if (stufe) return;
+      // round it a low hedge, or berries where an idea likes them; open where one comes in
+      const e0 = 1.25,
+        [x, y0, y1] = [Bq / 2 + 0.45, -0.45, Tq + 0.45],
+        lang = [[[-e0, y0], [-x, y0], [-x, y1]], [[e0, y0], [x, y0], [x, y1]]], // prettier-ignore
+        beeren = K.pflanz.hecke === 'beeren' || K.pflanz.hecke === 'wild' || W.pflege > 2;
+      if (beeren) {
+        for (const s of [-1, 1]) for (let b = 1; b < Tq - 0.4; b += 1.5) straeucher.push({ m: F(s * (x + 0.35), b), was: 'beeren', zone: z.nr }); // prettier-ignore
+      } else for (const Q of lang) hecken.push({ art: 'schnitt', L: inWelt(Q.map(p => [...F(...p), 1])), b: 0.5, h: 1, zone: z.nr });
+    }
+    // ---- rows as long as the field: one kind beside the other
+    function acker(z, q, e) {
+      const F = rahmen(e.m, e.g + 180),
+        g0 = (e.g + 180) % 360,
+        KULTUR = [['gemuese', 'Kartoffeln', '#8fae5a'], ['falter', 'Schnittblumen', '#d98fb0'], ['gemuese', 'Kürbisse', '#d9a441'], ['graeser', 'Getreide', '#d9c27a'], ['bauern', 'Sonnenblumen und Dahlien', '#e3b83c'], ['gemuese', 'Bohnen und Mais', '#6f9a4e']], // prettier-ignore
+        n = Math.max(2, Math.floor((e.B + 0.4) / 2.9)),
+        b = (e.B - (n + 1) * 0.6) / n,
+        teil = Math.max(1, Math.round(e.T / 16));
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < teil; j++) {
+          const l = (e.T - 1.2 - (teil - 1) * 1.2) / teil,
+            [pf, name, farbe] = KULTUR[(i + j * 2 + z.saat) % KULTUR.length],
+            m = F(-e.B / 2 + 0.6 + b / 2 + i * (b + 0.6), 0.8 + l / 2 + j * (l + 1.2));
+          bett(inWelt(vier(m, b, l, g0)).map(p => [p[0], p[1], 1]), pf, name, { rand: 'weich', zone: z.nr, farbe, reihe: true, acker: true, m, w: b, d: l, g: g0 }); // prettier-ignore
+        }
+    }
+    // ---- the pond takes the shape of its part: an even bank all round, wide enough to walk there and for the reeds
+    function teich(z) {
+      const soll = Math.min(0.44 * z.m2, 620);
+      let E = maske(k => z.frei[k] && L.dG[k] > 3 && !L.krone[k] && L.dH[k] > 5),
+        d = R.weite(E.map(v => 1 - v)),
+        Z = null;
+      // Water lies level: on a slope a pond is as wide as the ground between two contour lines, and as low as possible. A dam of half a metre is a bank of earth, more of it would be a wall
+      if (H && !gerade) {
+        let best = null;
+        for (const dz of [0.4, 0.7, 1.05]) {
+          let [lo, hi] = [1e9, -1e9];
+          for (let k = 0; k < R.n; k++) if (E[k]) [lo, hi] = [Math.min(lo, H.z[k]), Math.max(hi, H.z[k])];
+          for (let k = 0; k < R.n; k += 2) {
+            if (!E[k] || d[k] < 2.4) continue;
+            const b = Math.min(2 * d[k] - 3, dz / Math.max(0.01, H.steil[k]) - 3);
+            if (b < 2.2) continue;
+            const x = Math.min(1, (1.7 * b * b) / soll) * (0.6 + 0.4 * (1 - (H.z[k] - lo) / (hi - lo + 0.3))) * (0.85 + 0.15 * H.senke[k]); // prettier-ignore
+            if (!best || x > best.x) best = { x, k, dz };
+          }
+          if (best && best.x > 0.22) break;
+        }
+        if (!best) return quelle(z);
+        // (where the land is as good as level it may spread as it likes)
+        const z0 = H.z[best.k],
+          M = maske(k => E[k] && Math.abs(H.z[k] - z0) <= best.dz / 2),
+          T1 = R.teile(M);
+        E = maske(k => T1.nr[k] >= 0 && T1.nr[k] === T1.nr[best.k]);
+        d = R.weite(E.map(v => 1 - v));
+      }
+      if (gerade) {
+        const g = ENTFORM.kacheln(L, maske(k => d[k] > 2.6), gw, 1), // prettier-ignore
+          rest = q => Math.exp(-((hub(g.ecken(q.i0, q.i1, q.j0, q.j1)) / 0.75) ** 2)),
+          q = ENTFORM.rechteck(g, { w: [3, 40], d: [3, 40], m2: [16, soll * 1.05], mod: 1, wert: p => Math.min(1, p.m2 / soll) * Math.min(1, (H ? 4 : 2.6) / (Math.max(p.w, p.d) / Math.min(p.w, p.d))), ...(H && { mal: rest }) }); // prettier-ignore
+        if (H && (!q || rest(q) < 0.12)) return quelle(z);
+        if (!q) return;
+        z.wasser = nimmIn(z, { id: z.id + '-wasser', art: 'wasser', name: 'Teich', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw }, R.maske(eckig(q.P)), eckig(q.P)); // prettier-ignore
+      } else {
+        const S = [];
+        // (in a small or crooked part the bank is narrower)
+        for (const b of [2.6, 1.7]) if (S.length * q2 < 26) [(S.length = 0), d.forEach(v => v > b && S.push(v))];
+        S.sort((a, b) => b - a);
+        if (S.length * q2 < 14) return H ? quelle(z) : undefined;
+        const ab = S[Math.min(S.length - 1, Math.round(soll / q2))];
+        // (a bay on one side and a tongue of land on the other: no egg)
+        const w = (z.lang + 90) * RAD,
+          bucht = m => {
+            const x = (m[0] - z.mitte[0]) * Math.sin(w) + (m[1] - z.mitte[1]) * Math.cos(w),
+              y = (m[0] - z.mitte[0]) * Math.cos(w) - (m[1] - z.mitte[1]) * Math.sin(w),
+              r = Math.sqrt(soll / Math.PI);
+            return 0.42 * r * glocke(Math.hypot(x - r * 0.95, y - r * 0.1), 0, r * 0.55);
+          };
+        const roh = maske(k => d[k] >= ab && d[k] - bucht(R.ort(k)) >= ab * 0.9),
+          We = ENTFORM.weich(L, roh, Math.min(2.4, Math.sqrt(soll) * 0.16)),
+          Te = R.teile(We);
+        let i = -1;
+        Te.m2.forEach((v, j) => (i < 0 || v > Te.m2[i]) && (i = j));
+        if (i < 0 || Te.m2[i] < 12) return;
+        Z = maske(k => Te.nr[k] === i);
+        let [u, v, n] = [0, 0, 0];
+        for (let k = 0; k < R.n; k++) if (Z[k]) [u, v, n] = [u + R.ort(k)[0], v + R.ort(k)[1], n + 1];
+        z.wasser = nimmIn(z, { id: z.id + '-wasser', art: 'wasser', name: 'Teich', still: true, m: [u / n, v / n], w: Math.sqrt(n * q2), d: Math.sqrt(n * q2) }, Z); // prettier-ignore
+        z.wasser.P = A.umriss(Z, { tol: 1.7 * R.q, ecke: 400 });
+      }
+      z.wasser.grund = T('{m2} m² Wasser im tieferen, freien Teil des Gartens, mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }); // prettier-ignore
+      // the deck: at the water where the evening sun is, one looks over the length of the pond
+      const dW = R.weite(maske(k => art[k] === z.wasser.nr));
+      let best = null;
+      for (let k = 0; k < R.n; k++) {
+        if (!z.in(k) || art[k] || dW[k] < 0.6 || dW[k] > 1.4 || z.tief[k] < 0.4) continue;
+        const m = R.ort(k),
+          g = seite(m, z.wasser.m),
+          F = rahmen(m, g);
+        // (behind it one has to get past)
+        if (feld(nr, ...F(0, -2.6)) !== z.nr || feld(L.dG, ...F(0, -2.2)) < 1.4) continue;
+        const x = 0.4 * abend(m) + 0.3 * ruhig(m) + 0.3 * glocke(weit(m, z.wasser.m) / Math.sqrt(z.wasser.m2), 0.75, 0.3) + (gerade ? 0.2 * glocke(Math.abs(((winkel(m, z.wasser.m) - g + 540) % 360) - 180), 0, 14) : 0); // prettier-ignore
+        if (!best || x > best.x) best = { x, m, g };
+      }
+      if (!best) return;
+      const F = rahmen(best.m, best.g),
+        m = F(0, -0.6),
+        P = eckig(vier(m, 4, 3, best.g));
+      z.deck = nimmIn(z, { id: z.id + '-deck', art: 'platz', name: 'Deck am Wasser', belag: 'holz', m, w: 4, d: 3, drueber: true, grund: T('Abends liegt hier die Sonne, die Füße hängen ins Wasser.') }, R.maske(P), P); // prettier-ignore
+      sache('holzsteg', 'Steg', F(0, 2.4), 0.9, 3.4, best.g, { flach: true, farbe: '#b98f5e', o: { w: 3.4, d: 0.9 }, quer: true });
+      for (const s of [-1, 1]) moebel('gartenstuhl', 'Stuhl', F(s * 0.75, -0.7), 0.6, 0.6, best.g + s * 12, { h: 0.9, farbe: '#7d5c3c' });
+      z.ziele.push(F(0, -2.3));
+    }
+    // ---- too steep for a pond: water that runs over a stone, and a bench to listen to it
+    function quelle(z) {
+      const f = bank(z, p => 0.5 * abend(p.m) + 0.3 * mittig(z, p.m) + 0.2 * (1 - H.hoch[p.k]), 'Bank am Quellstein', 1.9);
+      if (!f) return;
+      z.name = 'Quellgarten';
+      z.quelle = true;
+      sache('quellstein', 'Quellstein', rahmen(f.m, seite(f.m, tm))(0, -0.9), 0.9, 0.9, 0, { rund: true, farbe: '#9fb6bf', o: {} });
+      z.ziele.push(f.m);
+    }
+    // ---- sauna, tub, shower and a deck with loungers, all within a few steps
+    function saunagarten(z) {
+      const q = recht(z, { w: [6, 9], d: [6, 9], m2: [38, 74], mod: 0.75, grenze: 3.1, wert: p => 0.4 * (p.m2 / 74) + 0.35 * ruhig(p.m) + 0.25 * abend(p.m) }, 1.6) || recht(z, { w: [4.5, 7], d: [4.5, 7], m2: [24, 40], mod: 0.75, grenze: 2.2, wert: p => p.m2 / 40 }, 1.1); // prettier-ignore
+      if (!q) return;
+      const e = eingang(q),
+        P = eckig(q.P),
+        F = rahmen(e.m, e.g + 180),
+        g0 = (e.g + 180) % 360;
+      z.garten = nimmIn(z, { id: z.id + '-sauna', art: 'platz', name: 'Saunaplatz', still: true, belag: 'splitt', m: q.m, w: q.w, d: q.d, quer: !!gw, grund: T('Heiß, kalt, liegen: alles auf wenigen Schritten und ohne Blicke von außen.') }, R.maske(P), P); // prettier-ignore
+      const [Bq, Tq] = [e.B, e.T];
+      sache('sauna', 'Sauna', F(-Bq / 2 + 1.7, Tq - 1.5), 2.4, 2.2, g0 + 180, { bau: true, farbe: '#a8825a', o: { w: 2.4, d: 2.2 } });
+      feuer.push(F(-Bq / 2 + 1.7, Tq - 1.5));
+      if (Bq > 5.4) sache('badezuber', 'Badezuber', F(Bq / 2 - 1.6, Tq - 1.6), 2.2, 2.2, g0 + 180, { farbe: '#9cc3cf', rund: true, o: {} });
+      sache('dusche', 'Dusche', F(0.1, Tq - 0.8), 1, 1, g0 + 180, { farbe: '#c7d3d6', o: {} });
+      sache('holzdeck', 'Liegedeck', F(0, 1.7), Math.min(4, Bq - 1.4), 2.4, g0, { flach: true, farbe: '#cda477', o: { w: Math.min(4, Bq - 1.4), d: 2.4 } }); // prettier-ignore
+      for (const s of [-0.75, 0.75]) moebel('sonnenliege', 'Liege', F(s, 1.7), 0.7, 1.9, g0 + 180, { h: 0.8, farbe: '#efe7d6', dreh: 90 });
+      z.ziele.push(F(0, -0.6));
+    }
+    // ---- the working yard: a firm place, round it what one needs
+    function werkhof(z) {
+      const wert = p => Math.min(1, p.m2 / 90) * Math.min(1, 1.9 / (Math.max(p.w, p.d) / Math.min(p.w, p.d))),
+        q = recht(z, { w: [6, 14], d: [5, 14], m2: [36, 110], mod: 1, wert }, 1.1) || recht(z, { w: [4.5, 12], d: [4, 12], m2: [18, 60], mod: 0.5, wert }, 0.5); // prettier-ignore
+      if (!q) return;
+      const e = eingang(q, L.gate ? R.lok(...L.gate) : tm),
+        P = eckig(q.P),
+        F = rahmen(e.m, e.g + 180),
+        g0 = (e.g + 180) % 360,
+        [Bq, Tq] = [e.B, e.T];
+      z.garten = nimmIn(z, { id: z.id + '-hof', art: 'hof', name: 'Werkhof', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, hofInnen: true, grund: T('Fester Boden, auf dem ein Anhänger wenden kann, und alles Gerät an einem Ort.') }, R.maske(P), P); // prettier-ignore
+      const ws = Math.min(5, Bq - 1.6);
+      sache('werkschuppen', 'Werkschuppen', F(-Bq / 2 + ws / 2 + 0.4, Tq - 1.7), ws, 2.5, g0 + 180, { bau: true, farbe: '#a8825a', o: { w: r2(ws), d: 2.5 } }); // prettier-ignore
+      if (Bq > 9.4) sache('holzlager', 'Holzlager', F(Bq / 2 - 1.9, Tq - 1), 3, 1.1, g0 + 180, { bau: true, farbe: '#8a6240', o: {} });
+      const n = Tq > 8 ? 3 : 2;
+      for (let i = 0; i < n; i++) sache('kompost', 'Kompost', F(Bq / 2 - 0.9, 1.2 + i * 1.15), 1, 0.9, g0 + 90, { klein: true, farbe: '#6f5236', o: { w: 1, d: 0.9 } }); // prettier-ignore
+      z.ziele.push(F(0, 0.6));
+    }
+
+    // where the garden rises, a place high up: from there one sees all of it
+    const gipfel = (() => {
+      const k0 = R.zelle(...tm);
+      if (!H || k0 < 0) return null;
+      let best = null;
+      for (let k = 0; k < R.n; k += 3) {
+        if (!nr[k] || !z0frei(k) || H.z[k] - H.z[k0] < 1.6 || dT[k] < 20) continue;
+        const x = H.hoch[k] - 0.4 * H.senke[k] - 1.6 * H.steil[k] + 0.1 * Math.min(1, L.dG[k] / 10);
+        if (!best || x > best.x) best = { x, k, m: R.ort(k), mehr: H.z[k] - H.z[k0] };
+      }
+      return best;
+    })();
+    function z0frei(k) {
+      return L.frei[k] && !L.krone[k] && L.dG[k] > 3 && L.dH[k] > 6;
+    }
+    for (const z of B) {
+      yield;
+      (VOR[z.art] || (() => {}))(z);
+      if (gipfel && nr[gipfel.k] === z.nr && !z.raeume.some(f => f.m && weit(f.m, gipfel.m) < 9) && !['tiere', 'weide', 'nutz', 'feld'].includes(z.art)) { // prettier-ignore
+        const f = bank(z, p => glocke(weit(p.m, gipfel.m), 0, 6), 'Bank mit Aussicht', 1.6);
+        if (f) {
+          f.id = z.id + '-aussicht';
+          f.klein = false;
+          f.grund = T('Der höchste Platz, {m} m über der Terrasse: von hier überblickt man den ganzen Garten.', { m: Math.round(gipfel.mehr) }); // prettier-ignore
+          z.ziele.push(f.m);
+        }
+      }
+      // (where what it is there for does not fit there is at least a place to sit)
+      if (z.raeume.length) continue;
+      const f = bank(z, p => 0.6 * mittig(z, p.m) + 0.4 * abend(p.m), 'Bank im Grünen');
+      if (f) z.ziele.push(f.m);
+    }
+
+    // ---------------- 2 the ways: to every place, along the edges, and round ----------------
+    yield* netz();
+    function* netz() {
+      const Kf = A.kosten(1.4),
+        // (two parts meet here: the best place for a way)
+        rand = R.weite(maske(k => L.innen[k] && [1, R.nu].some(d => k + d < R.n && nr[k] !== nr[k + d] && L.innen[k + d] && (nr[k] || nr[k + d])))), // prettier-ignore
+        MAL = { wiese: 1.1, obst: 1.15, wald: 1, fest: 1.35, spiel: 1.5, stauden: 1.3, wild: 1.7, teich: 1.5, feld: 2.4, nutz: 3, tiere: 4, weide: 3.4, ruhe: 3.4, gast: 2.2, werk: 2.2 }, // prettier-ignore
+        von = B.map(z => MAL[z.art] || 1.3);
+      for (let k = 0; k < R.n; k++) {
+        if (!nr[k] || Kf[k] >= 1e6) continue;
+        const f = art[k] ? flaechen[art[k] - 1] : null;
+        if (f && !['weg', 'bestand', 'terrasse'].includes(f.art)) Kf[k] = 9;
+        else if (!f) Kf[k] = (rand[k] < 1.1 ? 0.62 : von[nr[k] - 1]) * (L.dG[k] < 2.4 ? 3 : L.dG[k] < 4 ? 1.5 : 1);
+        // (a way along a steep slope has to be cut into it)
+        if (H && !f && H.steil[k] > 0.15) Kf[k] *= 1 + Math.min(1, 2.4 * (H.steil[k] - 0.15));
+      }
+      const ziele = [],
+        wem = [];
+      for (const z of B) for (const m of z.ziele) if (m) [ziele.push(m), wem.push(z)];
+      if (!ziele.length) return;
+      const da = maske(k => art[k] && ['weg', 'terrasse', 'bestand'].includes(flaechen[art[k] - 1].art)),
+        geht = maske(k => L.innen[k] && !nr[k] && !(art[k] && ['teich', 'beet'].includes(flaechen[art[k] - 1].art))),
+        N = yield* ENTNETZ.schritte(R, { kosten: Kf, da, geht, ziele, winkel: gw, gerade, knick: gerade ? 7 : 1.6, ringe: Math.round(clamp(teilung.m2 / 2600, 1, 4)), umweg: 40, schritt: teilung.m2 > 14000 ? 1.3 : 1, hoehe: H && H.z, sanft: !!W.stufenlos }), // prettier-ignore
+        S = gerade && teilung.schnitte ? teilung.schnitte : [];
+      for (const w of N) {
+        const z = wem[w.ziel],
+          fern = weit(ziele[w.ziel], tm),
+          viel = ['nutz', 'werk', 'ruhe', 'fest'].includes(z.art) && fern < 75,
+          belag = w.ring ? 'gras' : z.art === 'wald' ? 'mulch' : viel ? 'kies' : 'gras',
+          // (narrower than 1.8 m grass gets a trodden strip, and from afar that looks like a broken line)
+          b = belag === 'gras' ? 1.8 : 1.3;
+        let P = w.P;
+        if (gerade) P = einrasten(P, S);
+        else P = glaetten(P, 0.9);
+        const an = p => {
+            const k = R.zelle(p[0], p[1]);
+            return k < 0 ? 0 : art[k];
+          },
+          raum = w.ring ? null : z.raeume.find(f => f.m && weit(f.m, ziele[w.ziel]) < 0.1 && f.P);
+        if (raum) P = kappen(P, raum);
+        A.anschliessen(P, an(P[0]), gerade);
+        if (w.ring) {
+          P.reverse();
+          A.anschliessen(P, an(P[0]), gerade);
+          P.reverse();
+        }
+        const f = A.legWeg(belag === 'gras' ? 'tritt' : 'neben', P, b, w.ring ? 'Rundweg' : `Weg: ${z.name}`, { land: true }); // prettier-ignore
+        f.belag = belag;
+        f.zone = z.nr;
+        f.ring = w.ring;
+        (z.wege ||= []).push(f);
+        yield;
+      }
+      for (const z of B) neu(z);
+    }
+    // a way to a place ends at its edge, a hand's breadth inside
+    function kappen(P, f) {
+      const U = GBFORM.kurve(f.P, true, 0.3),
+        aus = [P[0]];
+      for (let i = 1; i < P.length; i++) {
+        const l = weit(P[i - 1], P[i]);
+        for (let s = 0.1; s <= l; s += 0.1) {
+          const p = [P[i - 1][0] + ((P[i][0] - P[i - 1][0]) * s) / l, P[i - 1][1] + ((P[i][1] - P[i - 1][1]) * s) / l];
+          if (GBFORM.abstand(U, ...R.welt(...p)) > 0.12) return [...aus, p];
+        }
+        aus.push(P[i]);
+      }
+      return aus;
+    }
+    // straight pieces lie exactly where two parts meet
+    function einrasten(P, S) {
+      const c = Math.cos(gw * RAD),
+        s = Math.sin(gw * RAD),
+        her = p => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c],
+        hin = p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c],
+        Q = P.map(her);
+      // which coordinate a piece keeps, and the cut nearest to it
+      const fest = Q.slice(1).map((q, i) => {
+        const x = Math.abs(q[0] - Q[i][0]) < Math.abs(q[1] - Q[i][1]) ? 0 : 1,
+          d = (q[x] + Q[i][x]) / 2,
+          n = S.filter(e => e.x === x && Math.abs(e.d - d) < 1.6).sort((a, b) => Math.abs(a.d - d) - Math.abs(b.d - d))[0];
+        return { x, d: n ? n.d : d };
+      });
+      const aus = Q.map((q, i) => {
+        const p = q.slice();
+        for (const e of [fest[i - 1], fest[i]]) if (e) p[e.x] = e.d;
+        return p;
+      });
+      return aus.map(hin);
+    }
+    function glaetten(P, tol) {
+      return A.ecken(P, tol);
+    }
+
+    // ---------------- 3 what fills each part ----------------
+    // the long look: from the terrace as far as one can see, nothing high stands in it; at its end stands a tree
+    const weitblick = (() => {
+      let best = null;
+      for (let k = 0; k < R.n; k += 3) {
+        if (!nr[k] || !sicht[k] || L.dG[k] < 5) continue;
+        const m = R.ort(k),
+          d = weit(m, tm),
+          schraeg = Math.abs(((winkel(tm, m) + 180) % 360) - 180);
+        if (d < 18 || schraeg > 62 || (gerade && form !== 'diagonal' && Math.abs(m[0] - tm[0]) > 2.5)) continue;
+        const x = d * (1 - schraeg / 160);
+        if (!best || x > best.x) best = { x, m, d };
+      }
+      return best;
+    })();
+    const imBlick = (m, r) => !!weitblick && ENTFORM.segD(m[0], m[1], tm, weitblick.m) < r * 0.6 + 1.6 && weit(m, weitblick.m) > 1.5; // prettier-ignore
+    // trees: how many each part gets, so that all together stay within what a picture bears
+    const WUNSCH = { obst: 60, wald: 31, wild: 105, wiese: 430, teich: 190, fest: 130, spiel: 150, tiere: 130, weide: 420, gast: 85, ruhe: 90, stauden: 190, werk: 120 }, // prettier-ignore
+      viel = B.reduce((n, z) => n + z.m2 / (WUNSCH[z.art] || 1e9), 0),
+      weiter = Math.max(1, Math.sqrt(viel / GRENZE.baeume(teilung.m2)));
+    const baum = (z, m, q) => {
+      if (feld(z.tief, ...m) < (q.innen ?? 1) || (!q.frech && imBlick(m, q.r || 3))) return false;
+      baeume.push({ m, zone: z.nr, ...q });
+      return true;
+    };
+    // places in rows (raster) or by chance but evenly (streu), only where the part is free
+    function raster(z, a, g, versatz, tief) {
+      const F = rahmen(z.mitte, g),
+        n = Math.ceil((1.2 * Math.sqrt(z.m2) * 1.8) / a),
+        orte = (x, y) => {
+          const aus = [];
+          for (let j = -n; j <= n; j++)
+            for (let i = -n; i <= n; i++) {
+              const m = F((i + (versatz && j & 1 ? 0.5 : 0) + x) * a, (j + y) * a * (versatz ? 0.87 : 1));
+              if (feld(z.tief, ...m) >= tief) aus.push(m);
+            }
+          return aus;
+        };
+      let best = [];
+      for (const x of [0, 0.25, 0.5, 0.75]) for (const y of [0, 0.25, 0.5, 0.75]) { // prettier-ignore
+        const o = orte(x, y);
+        if (o.length > best.length) best = o;
+      }
+      return best;
+    }
+    // evenly by chance: every cell in an order of its own, and none nearer to another one than a (which may grow or shrink from place to place)
+    function streu(z, a, tief, ok = () => true, max = 400) {
+      const Z = [],
+        aus = [];
+      for (let k = 0; k < R.n; k++) if (z.tief[k] >= tief && zufall(k, z.saat) < 0.34) Z.push([zufall(k + 7, z.saat + 3), k]);
+      Z.sort((p, q) => p[0] - q[0]);
+      for (const [, k] of Z) {
+        const m = R.ort(k),
+          d = typeof a === 'function' ? a(m, k) : a;
+        if (aus.some(p => weit(p, m) < d) || !ok(m, k)) continue;
+        aus.push(m);
+        if (aus.length >= max) break;
+      }
+      return aus;
+    }
+    // a line along the edge of a part, so deep inside, in pieces: where wo(cell, point) wants it
+    function rand(z, tiefe, wo, kurz = 3) {
+      const E = maske(k => z.innen[k] >= tiefe),
+        aus = [];
+      for (const U of R.umriss(E, gerade ? { tol: 1.2 * R.q, ecke: 27 } : { tol: 1.4 * R.q, ecke: 400 })) {
+        const Q = GBFORM.kurve(gerade ? U.P.map(p => [p[0], p[1], 1]) : U.P, true, 0.4),
+          gut = Q.map(p => {
+            const m = R.lok(p[0], p[1]),
+              k = R.zelle(m[0], m[1]);
+            return k >= 0 && z.tief[k] > 0.35 && !imBlick(m, 1.5) && wo(k, m);
+          }),
+          i0 = Math.max(0, gut.indexOf(false));
+        let S = [];
+        const fertig = () => {
+          if (S.length > 2 && GBFORM.laenge(S) >= kurz) aus.push(S);
+          S = [];
+        };
+        for (let i = 0; i <= Q.length; i++) {
+          const j = (i0 + i) % Q.length;
+          if (i < Q.length && gut[j]) S.push(Q[j]);
+          else fertig();
+        }
+      }
+      return aus;
+    }
+    const wegNah = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'weg')),
+      // where a way comes into a part, its hedge is open
+      tore = B.flatMap(z => z.ziele),
+      // somebody could look in there, or it lies towards the house
+      zumHaus = (z, m) => feld(dT, ...m) < feld(dT, ...z.mitte) - 2;
+    function hecke(z, b, h, wo, tiefe = b / 2 + 0.35, kind = K.pflanz.hecke === 'wild' || K.pflanz.hecke === 'beeren' || !gerade ? 'wild' : 'schnitt') { // prettier-ignore
+      for (const S of rand(z, tiefe, (k, m) => wegNah[k] > b / 2 + 0.3 && wo(k, m))) hecken.push({ art: kind, L: A.duenn(S, 0.07), b: kind === 'wild' ? Math.max(b, 1.5) : b, h, zone: z.nr }); // prettier-ignore
+    }
+    // shrubs in the depth of the edge, one or two rows, each on its own
+    function buesche(z, tiefe, abst, liste, wo, reihen = 1) {
+      for (let r = 0; r < reihen; r++)
+        for (const S of rand(z, tiefe + r * 1.7, wo, 2)) {
+          let s = (r * abst) / 2 + abst * 0.4 * zufall(S.length, z.saat);
+          for (let i = 1; i < S.length; i++) {
+            const l = weit(S[i - 1], S[i]);
+            while (s <= l) {
+              const p = [S[i - 1][0] + ((S[i][0] - S[i - 1][0]) * s) / l, S[i - 1][1] + ((S[i][1] - S[i - 1][1]) * s) / l], // prettier-ignore
+                j = straeucher.length,
+                m = R.lok(p[0] + (zufall(j, 1) - 0.5) * 0.7, p[1] + (zufall(j, 2) - 0.5) * 0.7);
+              if (wegNah[Math.max(0, R.zelle(...m))] > 1.1) straeucher.push({ m, was: liste, zone: z.nr });
+              s += abst * (0.85 + 0.35 * zufall(j, 3));
+            }
+            s -= l;
+          }
+        }
+    }
+    // a bed with a soft outline: a round one that is not round
+    const klecks = (m, r, i, l = 1) => {
+      const g = zufall(i, 5) * 6.28;
+      return inWelt(Array.from({ length: 11 }, (_, n) => {
+        const a = (n / 11) * 6.283,
+          q = r * (1 + 0.15 * Math.sin(2 * a + g) + 0.09 * Math.sin(3 * a + 2 * g));
+        return [m[0] + q * l * Math.cos(a), m[1] + (q / l) * Math.sin(a)];
+      }));
+    };
+    const FOLGE = W.natur ? ['falter', ...K.pflanz.sonne.filter(x => x !== 'falter')] : K.pflanz.sonne,
+      NAME = { stauden: 'Staudenbeet', graeser: 'Gräserbeet', praerie: 'Präriebeet', rosen: 'Rosenbeet', lavendel: 'Lavendel', bauern: 'Bauerngartenbeet', falter: 'Schmetterlingsbeet', schatten: 'Schattenbeet' }, // prettier-ignore
+      blumen = (z, P, i, q = {}) => {
+        const pf = FOLGE[(i + z.nr) % FOLGE.length];
+        bett(P, pf, NAME[pf] || 'Staudenbeet', { rand: 'weich', zone: z.nr, ...q });
+      };
+    // the biggest free rectangle inside a wish: its ends move in until all of it is free
+    function kuerze(z, F, a0, a1, b0, b1, tief, kleinst) {
+      const frei = () => {
+        for (let a = a0; a <= a1 + 1e-6; a += Math.max(0.4, (a1 - a0) / 5)) for (let b = b0; b <= b1 + 1e-6; b += Math.max(0.4, (b1 - b0) / 8)) if (feld(z.tief, ...F(a, b)) < tief) return [a, b]; // prettier-ignore
+        return null;
+      };
+      for (let n = 0; n < 40; n++) {
+        const p = frei();
+        if (!p) return [a0, a1, b0, b1];
+        // (what costs the least of it: the side that is nearest to the spot in the way)
+        const S = [[p[0] - a0, 0], [a1 - p[0], 1], [p[1] - b0, 2], [b1 - p[1], 3]].map(([d, i]) => [(d + 0.4) / (i < 2 ? a1 - a0 : b1 - b0), i]).sort((x, y) => x[0] - y[0]); // prettier-ignore
+        if (S[0][1] === 0) a0 = p[0] + 0.4;
+        else if (S[0][1] === 1) a1 = p[0] - 0.4;
+        else if (S[0][1] === 2) b0 = p[1] + 0.4;
+        else b1 = p[1] - 0.4;
+        if (a1 - a0 < kleinst || b1 - b0 < kleinst) return null;
+      }
+      return null;
+    }
+    const NACH = {
+      obst(z) {
+        const a = clamp(Math.sqrt(WUNSCH.obst) * weiter * 1.02, 7.4, 11);
+        for (const m of raster(z, a, gerade ? gw : z.reihe, !gerade, 2.7)) baum(z, m, { liste: 'obst', wozu: 'obst', r: 3.2 }); // prettier-ignore
+      },
+      wald(z) {
+        // dense at the back, lighter where the way and the clearing are; the same kinds stand together
+        const a = Math.sqrt(31 / 0.72) * weiter;
+        streu(z, m => a * (0.86 + 0.3 * zufall(Math.round(m[0] / 9), Math.round(m[1] / 9))), 1.7).forEach((m, i) => {
+          const saum = feld(z.tief, ...m) < 4.2;
+          baum(z, m, { liste: saum ? 'saum' : 'wald', wozu: 'hain', i: Math.floor(m[0] / 11) * 3 + Math.floor(m[1] / 11) + (i % 4 ? 0 : 1), dicht: 0.74, r: 3 }); // prettier-ignore
+        });
+        buesche(z, 1.2, 2.6, 'schatten', (k, m) => zufall(Math.round(m[0] / 7), Math.round(m[1] / 7) + 9) < 0.55);
+      },
+      wild(z) {
+        const n = Math.round(z.m2 / WUNSCH.wild);
+        streu(z, 6.5, 1.8, undefined, Math.round(n / weiter)).forEach((m, i) => baum(z, m, { liste: 'saum', wozu: 'hain', i: i + z.saat, dicht: 0.8, r: 2.4 })); // prettier-ignore
+        buesche(z, 1.2, 2.2, 'wild', (k, m) => zufall(Math.round(m[0] / 8), Math.round(m[1] / 8) + 5) < 0.7, 2);
+        // what one leaves lying: stones, leaves, wood, and a roof for hedgehogs
+        const D0 = [['steinhaufen', 'Steinhaufen', 1.6, 1.2], ['laubhaufen', 'Laubhaufen', 1.8, 1.3], ['igelhaus', 'Igelhaus', 0.6, 0.5], ['insektenhotel', 'Insektenhotel', 1.2, 0.5]]; // prettier-ignore
+        streu(z, 6, 1.4, m => wegNah[Math.max(0, R.zelle(...m))] < 14, z.m2 > 500 ? 5 : 3).forEach((m, i) => {
+          const [typ, name, w, d] = D0[i % D0.length];
+          sache(typ, name, m, w, d, seite(m, tm), { farbe: { steinhaufen: '#a9a398', laubhaufen: '#8a6b42' }[typ] || '#8a6240', rund: i % 4 < 2, o: {} }); // prettier-ignore
+        });
+      },
+      wiese(z) {
+        // one great tree near the place one walks to, a group of three farther off, the rest stays open
+        const n = Math.max(1, Math.round(z.m2 / WUNSCH.wiese / weiter)),
+          ziel = z.ziele[0] || z.mitte;
+        const gross = streu(z, 9, 5.5, m => glocke(weit(m, ziel), 11, 4) > 0.5 && !imBlick(m, 5), 1)[0];
+        if (gross) baum(z, gross, { liste: 'gross', wozu: 'solitaer', i: z.saat, r: 5 });
+        let da = gross ? 1 : 0;
+        for (const m of streu(z, 26, 4, m => weit(m, ziel) > 16 && !imBlick(m, 6), 5)) {
+          if (da >= n) break;
+          const g = zufall(da, z.saat) * 6.28;
+          for (let j = 0; j < 3 && da < n + 1; j++) if (baum(z, [m[0] + 3.4 * Math.cos(g + j * 2.1), m[1] + 3.4 * Math.sin(g + j * 2.1)], { liste: 'gruppe', wozu: 'hain', i: z.saat + da - (da % 3), dicht: 0.7, r: 2.6, innen: 2 })) da++; // prettier-ignore
+        }
+        buesche(z, 1.5, 2.3, 'wild', (k, m) => L.dG[k] < 5 && zufall(Math.round(m[0] / 12), Math.round(m[1] / 12) + 2) < 0.42, 2); // prettier-ignore
+      },
+      teich(z) {
+        if (!z.wasser) return;
+        const dW = R.weite(maske(k => art[k] === z.wasser.nr)),
+          n = Math.max(2, Math.round(z.m2 / WUNSCH.teich / weiter));
+        // willows and alders where they throw no shade on the water at noon: to its north and east
+        const N = rahmen([0, 0], gN)(0, 1);
+        streu(z, 7, 1.6, (m, k) => dW[k] > 3.4 && dW[k] < 11 && (!z.deck || weit(m, z.deck.m) > 7) && (m[0] - z.wasser.m[0]) * N[0] + (m[1] - z.wasser.m[1]) * N[1] > -2, n).forEach((m, i) => baum(z, m, { liste: 'ufer', wozu: 'hain', i: i + z.saat, r: 2.6 })); // prettier-ignore
+        // reeds and tall grasses along the far bank
+        let i = 0;
+        for (const S of rand(z, 0.95, (k, m) => dW[k] < 2.4 && (!z.deck || weit(m, z.deck.m) > 6) && zufall(Math.round(m[0] / 6), Math.round(m[1] / 6) + 1) < 0.62, 4)) { // prettier-ignore
+          const Q = A.duenn(S, 0.12),
+            P = GBFORM.band(Q.map(p => [p[0], p[1]]), 1.15).P;
+          if (P && P.length > 3 && i++ < 5) bett(A.duenn(P, 0.08), 'graeser', 'Schilf und Gräser', { rand: 'weich', zone: z.nr }); // prettier-ignore
+        }
+        buesche(z, 1.3, 2.6, 'wild', (k, m) => dW[k] > 4 && zufall(Math.round(m[0] / 7), Math.round(m[1] / 7) + 4) < 0.5);
+      },
+      stauden(z) {
+        staudengarten(z);
+      },
+      fest(z) {
+        const n = Math.max(2, Math.round(z.m2 / WUNSCH.fest / weiter));
+        streu(z, 6.5, 1.8, (m, k) => z.tief[k] < 4.5 && !feuer.some(f => weit(f, m) < 7.5), n).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+        hecke(z, 0.8, 1.8, (k, m) => !zumHaus(z, m) && (L.schau[k] > 0.12 || zufall(Math.round(m[0] / 10), Math.round(m[1] / 10)) < 0.4)); // prettier-ignore
+        for (const [i, m] of streu(z, 9, 2.2, (p, k) => z.tief[k] < 4, z.m2 > 400 ? 3 : 2).entries()) if (!imBlick(m, 1)) blumen(z, klecks(m, 1.6 + 0.5 * zufall(i, 3), i + z.saat, 1.25), i); // prettier-ignore
+      },
+      spiel(z) {
+        spielwiese(z);
+      },
+      tiere(z) {
+        // berries give shade and cover against the hawk; the fence goes all round
+        for (const S of rand(z, 0.45, (k, m) => !z.ziele.some(p => weit(p, m) < 1.2) && wegNah[k] > 0.5, 1.5)) zaeune.push({ L: A.duenn(S, 0.08), h: 1.2, zone: z.nr }); // prettier-ignore
+        streu(z, 3, 1.8, m => !z.stall || weit(m, z.stall) > 4.5, Math.round(z.m2 / 38)).forEach(m => straeucher.push({ m, was: 'beeren', zone: z.nr })); // prettier-ignore
+        streu(z, 7, 2.6, m => !z.stall || weit(m, z.stall) > 6, Math.max(1, Math.round(z.m2 / WUNSCH.tiere / weiter))).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+      },
+      weide(z) {
+        for (const S of rand(z, 0.45, (k, m) => wegNah[k] > 0.8, 3)) zaeune.push({ L: A.duenn(S, 0.12), h: 1.1, zone: z.nr, koppel: true }); // prettier-ignore
+        streu(z, 14, 3, (m, k) => z.tief[k] < 9, Math.max(2, Math.round(z.m2 / WUNSCH.weide / weiter))).forEach((m, i) => baum(z, m, { liste: i ? 'gruppe' : 'gross', wozu: 'solitaer', i: i + z.saat, r: 4 })); // prettier-ignore
+      },
+      ruhe(z) {
+        hecke(z, 0.8, 1.8, (k, m) => !z.ziele.some(p => weit(p, m) < 1.8), 0.8, gerade ? 'schnitt' : 'wild');
+        streu(z, 5, 1.7, (m, k) => z.tief[k] < 4 && !feuer.some(f => weit(f, m) < 5.5), Math.max(1, Math.round(z.m2 / WUNSCH.ruhe))).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+        for (const [i, m] of streu(z, 5, 1.7, undefined, 4).entries()) bett(klecks(m, Math.min(1.5, feld(z.tief, ...m) - 0.25), i + z.saat), 'graeser', 'Gräserbeet', { rand: 'weich', zone: z.nr }); // prettier-ignore
+      },
+      gast(z) {
+        streu(z, 6, 1.8, (m, k) => z.tief[k] < 4.5, Math.max(2, Math.round(z.m2 / WUNSCH.gast / weiter))).forEach((m, i) => baum(z, m, { liste: 'gruppe', wozu: 'hain', i: i + z.saat, r: 2.5 })); // prettier-ignore
+        buesche(z, 1.3, 2.3, 'wild', (k, m) => !z.ziele.some(p => weit(p, m) < 3) && zufall(Math.round(m[0] / 9), Math.round(m[1] / 9)) < 0.7); // prettier-ignore
+      },
+      werk(z) {
+        // it is not what one wants to see from the terrace
+        hecke(z, 0.8, 1.8, (k, m) => zumHaus(z, m) || L.schau[k] > 0.3, 0.75);
+        streu(z, 5, 1.7, (m, k) => z.tief[k] < 4 && z.m2 > 140, 1).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+      },
+      nutz(z) {
+        // the rest of the part, where the beds do not reach: berries and a fruit tree on the north side, that takes no sun
+        if (!z.garten) return;
+        const N = rahmen([0, 0], gN)(0, 1);
+        streu(z, 2.1, 1, (m, k) => wegNah[k] > 1.2, Math.round(z.m2 / 40)).forEach(m => straeucher.push({ m, was: 'beeren', zone: z.nr })); // prettier-ignore
+        streu(z, 7, 2.6, m => (m[0] - z.garten.m[0]) * N[0] + (m[1] - z.garten.m[1]) * N[1] > 3, 2).forEach(m => baum(z, m, { liste: 'obst', wozu: 'obst', r: 3.2 })); // prettier-ignore
+      },
+      feld(z) {
+        buesche(z, 1.1, 2.4, 'beeren', (k, m) => !zumHaus(z, m) && zufall(Math.round(m[0] / 9), Math.round(m[1] / 9)) < 0.5); // prettier-ignore
+      },
+    };
+    // ---- beds to walk through, in the language of the idea
+    function staudengarten(z) {
+      const max = z.m2 * (W.pflege < 2 ? 0.3 : W.pflege > 2 ? 0.5 : 0.42);
+      let da = 0,
+        i = 0;
+      const lege = P => {
+        const m2 = GBFORM.inhalt(P);
+        if (da + m2 > max * 1.15 && i > 1) return false;
+        da += m2;
+        blumen(z, P, i++, {});
+        return true;
+      };
+      if (form === 'kreis') {
+        // rings round a middle, open in four directions
+        const c = ENTFORM.kreis(L, z.tief, { r: [3.4, 11], wert: q => q.r });
+        if (c) {
+          const g = zufall(z.saat, 4) * 1.5;
+          for (let r = 1.7; r + 1.4 < c.r - 0.3; r += 3.6) {
+            const r1 = Math.min(r + 2.2, c.r - 0.3),
+              n = r < 3 ? 2 : r < 6 ? 3 : 4,
+              luecke = 1.5 / ((r + r1) / 2);
+            for (let j = 0; j < n; j++) {
+              const [a, b] = [g + (j / n) * 6.283 + luecke / 2 + r * 0.35, g + ((j + 1) / n) * 6.283 - luecke / 2 + r * 0.35],
+                t = Math.max(3, Math.round(((b - a) * r1) / 1.6)),
+                bogen = (q, f, t0) => Array.from({ length: t + 1 }, (_, x) => [c.m[0] + q * Math.cos(f + ((t0 - f) * x) / t), c.m[1] + q * Math.sin(f + ((t0 - f) * x) / t)]); // prettier-ignore
+              lege(inWelt([...bogen(r1, a, b).map((p, x) => (x === 0 || x === t ? [...p, 1] : p)), ...bogen(r, b, a).map((p, x) => (x === 0 || x === t ? [...p, 1] : p))])); // prettier-ignore
+            }
+          }
+          sache('quellstein', 'Quellstein', c.m, 0.9, 0.9, 0, { rund: true, farbe: '#9fb6bf', o: {} });
+        }
+      } else if (gerade) {
+        // long beds side by side, with a grass way between them; on an axis they face each other
+        const g = z.quer === undefined ? Math.round((((z.lang - gw + 360) % 180) / 90)) * 90 + gw : z.reihe,
+          F = rahmen(z.mitte, g),
+          her = m => { const e = rahmen([0, 0], g), x = e(1, 0), y = e(0, 1); return [(m[0] - z.mitte[0]) * x[0] + (m[1] - z.mitte[1]) * x[1], (m[0] - z.mitte[0]) * y[0] + (m[1] - z.mitte[1]) * y[1]]; }, // prettier-ignore
+          achse = form === 'achse',
+          gang = achse ? 2.4 : 1.6;
+        // the box of the free ground, in the direction of the beds
+        const K0 = [1e9, -1e9, 1e9, -1e9];
+        for (let k = 0; k < R.n; k += 2)
+          if (z.tief[k] > 1) {
+            const [a, b] = her(R.ort(k));
+            K0[0] = Math.min(K0[0], a);
+            K0[1] = Math.max(K0[1], a);
+            K0[2] = Math.min(K0[2], b);
+            K0[3] = Math.max(K0[3], b);
+          }
+        const [B0, L0] = [K0[1] - K0[0], K0[3] - K0[2]],
+          n = achse ? 2 * Math.max(1, Math.round((B0 + gang) / (3.6 + gang) / 2)) : Math.max(1, Math.round((B0 + gang) / (3.1 + gang))), // prettier-ignore
+          b0 = Math.min(4.2, (B0 - (n - 1) * gang) / n),
+          a0 = K0[0] + (B0 - n * b0 - (n - 1) * gang) / 2,
+          m = Math.max(1, Math.round((L0 + 1.6) / ((achse ? 18 : 9.5) + 1.6))),
+          l0 = (L0 - (m - 1) * 1.6) / m;
+        // (from the middle outwards, so that what is left out is at the edge)
+        const reihen = Array.from({ length: n }, (_, i) => i).sort((x, y) => Math.abs(x - (n - 1) / 2) - Math.abs(y - (n - 1) / 2)); // prettier-ignore
+        for (const j of Array.from({ length: m }, (_, i) => i))
+          for (const x of reihen) {
+            const a = a0 + x * (b0 + gang),
+              b = K0[2] + j * (l0 + 1.6),
+              q = b0 > 1.4 && kuerze(z, F, a, a + b0, b, b + l0, 0.7, Math.min(1.8, 0.7 * b0));
+            if (q) lege(inWelt([F(q[0], q[2]), F(q[1], q[2]), F(q[1], q[3]), F(q[0], q[3])].map(p => [...p, 1])));
+          }
+      } else {
+        // islands: a big one, smaller ones round it, and grass flows between them
+        for (let n = 0; n < 12 && da < max; n++) {
+          const c = ENTFORM.kreis(L, z.tief, { r: [2, n ? 3.6 : 4.4], wert: q => q.r * (0.7 + 0.3 * (n ? 1 : mittig(z, q.m))) - 0.01 * weit(q.m, z.mitte) }); // prettier-ignore
+          if (!c) break;
+          const r = c.r - 0.85,
+            P = klecks(c.m, r / 1.12, n + z.saat, 1.06),
+            Z = R.maske(GBFORM.kurve(P, true, 0.4));
+          if (!lege(P)) break;
+          for (let k = 0; k < R.n; k++) if (Z[k]) z.frei[k] = 0;
+          z.tief = R.weite(z.frei.map(v => 1 - v));
+        }
+        neu(z);
+      }
+      streu(z, 8, 2, (m, k) => z.tief[k] < 4 && !beete.some(b => b.zone === z.nr && GBFORM.abstand(b.P, ...R.welt(...m)) > -0.5), Math.max(1, Math.round(z.m2 / WUNSCH.stauden / weiter))).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+    }
+    // ---- room to run in the middle, everything to climb and swing at its edge
+    function spielwiese(z) {
+      const DINGE = [['riesenschaukel', 'Riesenschaukel', 3.6, 3.1, 2], ['murmelbahn', 'Murmelbahn', 6.7, 1.3, 0.8], ['schaukel', 'Schaukel', 2.4, 1.8, 2], ['wackelbruecke', 'Wackelbrücke', 4, 1.2, 1]], // prettier-ignore
+        da = [];
+      for (const [typ, name, w, d, luft] of DINGE.slice(0, z.m2 > 300 ? 3 : 2)) {
+        let best = null;
+        for (let k = 0; k < R.n; k += 2) {
+          if (z.tief[k] < Math.min(w, d) / 2 + 0.9 || z.tief[k] > 6) continue;
+          const m = R.ort(k),
+            g = seite(m, z.mitte);
+          if (da.some(p => weit(p, m) < 6.5) || !passt(z, m, w + 0.6, d + 2 * luft, g, 0.2)) continue;
+          const x = 0.6 * glocke(z.tief[k], d / 2 + luft + 0.8, 1.6) + 0.25 * (feld(sicht, ...m) ? 1 : 0) + 0.15 * zufall(k, z.saat); // prettier-ignore
+          if (!best || x > best.x) best = { x, m, g };
+        }
+        if (!best) continue;
+        da.push(best.m);
+        sache(typ, name, best.m, w, d, best.g, { farbe: '#b0573c', o: {} });
+      }
+      const f = rund(z, [2.6, 3.4], p => (da.some(q => weit(q, p.m) < 6.5) ? 0 : 0.5 + 0.2 * p.r), 0.8);
+      if (f) {
+        const P = klecks(f.m, f.r, z.saat, 1.15);
+        sache('huegel-frei', 'Rodelhügel', f.m, 2 * f.r, 2 * f.r, 0, { rund: true, flaeche: P, farbe: '#93bf68', o: {} });
+        da.push(f.m);
+      }
+      streu(z, 7, 1.8, (m, k) => z.tief[k] < 3.4 && !da.some(q => weit(q, m) < 5), Math.max(2, Math.round(z.m2 / WUNSCH.spiel / weiter))).forEach((m, i) => baum(z, m, { liste: 'haus', wozu: 'rand', i: i + z.saat, r: 2 })); // prettier-ignore
+    }
+    for (const z of B) {
+      yield;
+      (NACH[z.art] || (() => {}))(z);
+    }
+    // the tree at the end of the long look; and on an axis an avenue leads the eye there
+    if (weitblick) {
+      const e = rahmen(weitblick.m, winkel(tm, weitblick.m)),
+        z = B[nr[R.zelle(...weitblick.m)] - 1];
+      if (z) baeume.unshift({ m: e(0, 2), zone: z.nr, liste: 'gross', wozu: 'solitaer', i: saat, r: 5, frech: true });
+      if (form === 'achse' && weitblick.d > 34) {
+        const F = rahmen(tm, winkel(tm, weitblick.m));
+        for (let b = 10; b < weitblick.d - 9; b += 8.2)
+          for (const s of [-1, 1]) {
+            const m = F(s * 4.6, b),
+              k = R.zelle(...m);
+            if (k >= 0 && nr[k] && !art[k]) baeume.unshift({ m, zone: nr[k], liste: 'allee', wozu: 'rand', i: 0, r: 3.2, frech: true, dicht: 0.6 }); // prettier-ignore
+          }
+      }
+    }
+
+    // ---------------- 4 the ground of each part, up to its edge ----------------
+    const GRUND = {
+      nutz: ['rasen', 'Wiese am Küchengarten'], feld: ['wiese', 'Feldrain'], obst: ['obst', 'Obstwiese'], wiese: ['wiese', 'Blumenwiese'], teich: ['wiese', 'Uferwiese'], wald: ['hain', 'Wäldchen'],
+      spiel: ['rasen', 'Spielwiese'], fest: ['rasen', 'Festwiese'], stauden: ['rasen', 'Graswege'], tiere: ['rasen', 'Auslauf'], weide: ['wiese', 'Weide'], ruhe: ['rasen', 'Saunagarten'], gast: ['wiese', 'Gästeplatz'], werk: ['rasen', 'Am Werkhof'], wild: ['hain', 'Wilde Ecke'],
+    }; // prettier-ignore
+    for (const z of B) {
+      yield;
+      const [a, name] = GRUND[z.art] || ['wiese', z.name],
+        // (the ways lie on it: its outline does not ask for them)
+        X = maske(k => nr[k] === z.nr && L.innen[k] && !L.bau[k] && !L.wasser[k] && (!art[k] || (flaechen[art[k] - 1].art === 'weg' && flaechen[art[k] - 1].zone))), // prettier-ignore
+        Te = R.teile(X);
+      z.grund = [];
+      Te.m2.forEach((m2, i) => {
+        if (m2 < 5) return;
+        const Y = maske(k => Te.nr[k] === i),
+          U = A.umrisse(Y, { ...(gerade ? { tol: 1.1 * R.q, alleEcken: true } : { tol: 1.6 * R.q, ecke: 400 }), kreise: z.raeume.filter(f => f.r).map(f => [...R.welt(...f.m), f.r]) }); // prettier-ignore
+        const f = nimm({ id: `${z.id}-grund${z.grund.length || ''}`, art: a, name, basis: true, zone: z.nr, m: z.mitte, grund: '' }, Y); // prettier-ignore
+        if (U) [f.P, f.loecher] = [U.P, U.loecher];
+        z.grund.push(f);
+      });
+    }
+    for (const z of B) {
+      let best = null;
+      for (let k = 0; k < R.n; k += 2) {
+        if (!z.in(k) || z.innen[k] < 1.5) continue;
+        const m = R.ort(k),
+          x = Math.min(z.tief[k], 5) + 0.35 * Math.min(z.innen[k], 9) - 0.05 * weit(m, z.mitte);
+        if (!best || x > best.x) best = { x, m };
+      }
+      z.wort = best ? best.m : z.mitte;
+    }
+    return { zonen: B, sachen, beete, hecken, zaeune, baeume, straeucher, feuer, weitblick, saat };
+  }
+  return { schritte, GRENZE };
+})();

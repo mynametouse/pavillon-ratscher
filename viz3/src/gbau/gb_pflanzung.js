@@ -755,7 +755,7 @@ export const GBPFLANZUNG = (() => {
       U = GBFORM.laenge(P, true),
       tief = GBFORM.feld(P, 0.2),
       // a large meadow takes fewer to the square metre, those out in the lawn among them (leicht: while it is being drawn)
-      dicht = min(o.leicht ? 0.4 : 1, (o.leicht ? 420 : ALLE) / max(1, (F + U * AUS * 0.42) * je)),
+      dicht = min(o.leicht ? 0.4 : 1, (o.leicht ? 420 : min(o.alle || ALLE, ALLE)) / max(1, (F + U * AUS * 0.42) * je)),
       ab = sqrt(1 / (je * dicht)) * 0.92,
       out = [];
     GBFORM.streu(P, ab, k + 3).forEach((q, i) => {

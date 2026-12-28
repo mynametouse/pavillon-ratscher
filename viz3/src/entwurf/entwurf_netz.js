@@ -1,0 +1,249 @@
+// ===================== entwurf 16: the ways of a large plot, one net (ENTNETZ, pure) =====================
+// In a small garden every way leads from the terrace to a room. On a large plot that would be a star of dead ends: here the ways grow from what is there to the next goal, share their
+// pieces, run where two parts meet, and at last some of the ends are joined, so that one can go round and never has to turn back.
+//   ENTNETZ.finde(R, q)  → [{ P: [[u, v] …], ziel: index | -1, ring: true | false }]   in the order they are laid: every piece begins on what lies there already
+//   ENTNETZ.schritte(R, q)   the same as a generator with a pause after every search
+//     q: { kosten: cell → what a metre costs (≥ 1e6: no way through), da: mask of what one walks on today, geht: mask of where one can walk without a way, ziele: [[u, v] …], winkel: the grid's angle, gerade: only along the grid,
+//          knick: metres a turn costs, ringe: how many ends are joined at most, schritt: metres of its own grid,
+//          hoehe: cell → metres above the sea, where the land is not level (a way then climbs along the slope, in bends if need be), sanft: nobody can take steps }
+import { ENTFORM } from './entwurf_form.js';
+export const ENTNETZ = (() => {
+  const RAD = Math.PI / 180,
+    ZU = 1e6;
+  // a queue that gives back the cheapest first
+  function schlange() {
+    let W = new Float32Array(4096),
+      K = new Int32Array(4096),
+      n = 0;
+    return {
+      get n() {
+        return n;
+      },
+      rein(k, w) {
+        if (n === W.length) {
+          const [a, b] = [new Float32Array(2 * n), new Int32Array(2 * n)];
+          a.set(W);
+          b.set(K);
+          [W, K] = [a, b];
+        }
+        let i = n++;
+        while (i) {
+          const p = (i - 1) >> 1;
+          if (W[p] <= w) break;
+          W[i] = W[p];
+          K[i] = K[p];
+          i = p;
+        }
+        W[i] = w;
+        K[i] = k;
+      },
+      raus() {
+        const aus = [K[0], W[0]],
+          w = W[--n],
+          k = K[n];
+        let i = 0;
+        for (;;) {
+          let c = 2 * i + 1;
+          if (c >= n) break;
+          if (c + 1 < n && W[c + 1] < W[c]) c++;
+          if (W[c] >= w) break;
+          W[i] = W[c];
+          K[i] = K[c];
+          i = c;
+        }
+        W[i] = w;
+        K[i] = k;
+        return aus;
+      },
+      leer() {
+        n = 0;
+      },
+    };
+  }
+  function* schritte(R, q) {
+    const g = q.schritt || 1,
+      c = Math.cos((q.winkel || 0) * RAD),
+      s = Math.sin((q.winkel || 0) * RAD),
+      her = (u, v) => [u * c + v * s, -u * s + v * c],
+      hin = (a, b) => [a * c - b * s, a * s + b * c],
+      E = [[R.u0, R.v0], [R.u0 + R.nu * R.q, R.v0], [R.u0, R.v0 + R.nv * R.q], [R.u0 + R.nu * R.q, R.v0 + R.nv * R.q]].map(p => her(...p)), // prettier-ignore
+      a0 = Math.floor(Math.min(...E.map(p => p[0])) / g) * g,
+      b0 = Math.floor(Math.min(...E.map(p => p[1])) / g) * g,
+      M = Math.ceil((Math.max(...E.map(p => p[0])) - a0) / g),
+      N = Math.ceil((Math.max(...E.map(p => p[1])) - b0) / g),
+      F = new Float32Array(M * N).fill(ZU),
+      netz = new Uint8Array(M * N),
+      geht = new Uint8Array(M * N),
+      Z0 = q.hoehe ? new Float32Array(M * N) : null,
+      ort = z => hin(a0 + ((z % M) + 0.5) * g, b0 + (((z / M) | 0) + 0.5) * g),
+      fach = p => {
+        const [a, b] = her(p[0], p[1]);
+        return Math.max(0, Math.min(N - 1, Math.floor((b - b0) / g))) * M + Math.max(0, Math.min(M - 1, Math.floor((a - a0) / g))); // prettier-ignore
+      };
+    for (let z = 0; z < M * N; z++) {
+      const i = z % M,
+        j = (z / M) | 0;
+      let w = 0,
+        zu = 0;
+      for (const [x, y] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) { // prettier-ignore
+        const p = hin(a0 + (i + x) * g, b0 + (j + y) * g),
+          k = R.zelle(p[0], p[1]);
+        if (k < 0 || q.kosten[k] >= ZU) zu++;
+        else {
+          w += q.kosten[k];
+          if (Z0 && (x === 0.5 || !Z0[z])) Z0[z] = q.hoehe[k];
+          if (q.da[k]) netz[z] = 1;
+          if (q.geht && q.geht[k]) geht[z] = 1;
+        }
+      }
+      if (zu < 2) F[z] = w / (5 - zu);
+    }
+    // (on a slope sixteen directions: with eight a way could only go along it or up at 45 degrees, and nothing between)
+    const S = q.gerade ? [[1, 0], [0, 1], [-1, 0], [0, -1]] : Z0 ? [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [-1, 2], [-1, 1], [-2, 1], [-1, 0], [-2, -1], [-1, -1], [-1, -2], [0, -1], [1, -2], [1, -1], [2, -1]] : [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], // prettier-ignore
+      nS = S.length,
+      weite = S.map(e => Math.hypot(e[0], e[1])),
+      // the two cells a long step passes between
+      quer = S.map(([x, y]) => (Math.abs(x) + Math.abs(y) === 3 ? [[Math.trunc(x / 2), Math.trunc(y / 2)], [x - Math.trunc(x / 2), y - Math.trunc(y / 2)]] : null)), // prettier-ignore
+      // what climbing costs: nothing up to 5 %, up to 12 % one pushes a wheelbarrow, beyond that there are steps
+      steig = h => (h < 0.05 ? 1 : h < 0.12 ? 1 + 12 * (h - 0.05) : 1.84 + (q.sanft ? 110 : 42) * (h - 0.12)),
+      knick = (q.knick ?? 2) / (nS / 4),
+      Q = schlange(),
+      best = new Float32Array(M * N * nS),
+      vor = new Int32Array(M * N * nS);
+    // from all these cells outwards until one of them is a goal: ist(cell, cost) → true ends the search
+    function lauf(quellen, preis, ist) {
+      best.fill(1e9);
+      vor.fill(-1);
+      Q.leer();
+      for (const z of quellen)
+        for (let r = 0; r < nS; r++) {
+          best[z * nS + r] = 0;
+          Q.rein(z * nS + r, 0);
+        }
+      while (Q.n) {
+        const [k, w] = Q.raus();
+        if (w > best[k] + 1e-4) continue;
+        const z = (k / nS) | 0,
+          r = k % nS;
+        if (ist(z, w)) return { k, w };
+        const i = z % M,
+          j = (z / M) | 0;
+        for (let t = 0; t < nS; t++) {
+          const dr = Math.min((t - r + nS) % nS, (r - t + nS) % nS);
+          if (dr > nS / 4) continue;
+          const x = i + S[t][0],
+            y = j + S[t][1];
+          if (x < 0 || y < 0 || x >= M || y >= N) continue;
+          let f = preis(y * M + x);
+          if (quer[t]) for (const [a, b] of quer[t]) f = Math.max(f, preis((j + b) * M + i + a) * 0.5 + f * 0.5);
+          if (f >= ZU / 4) continue;
+          if (Z0) f *= steig(Math.abs(Z0[y * M + x] - Z0[z]) / (g * weite[t]));
+          const v = w + f * g * weite[t] + dr * knick,
+            l = (y * M + x) * nS + t;
+          if (v < best[l] - 1e-4) {
+            best[l] = v;
+            vor[l] = k;
+            Q.rein(l, v);
+          }
+        }
+      }
+      return null;
+    }
+    const spur = k => {
+      const Z = [];
+      for (; k >= 0; k = vor[k]) {
+        const z = (k / nS) | 0;
+        if (Z[Z.length - 1] !== z) Z.push(z);
+      }
+      return Z.reverse();
+    };
+    // only where it turns
+    const ecken = Z => {
+      const P = Z.map(z => [z % M, (z / M) | 0]);
+      return P.filter((p, i) => !i || i === P.length - 1 || (p[0] - P[i - 1][0]) * (P[i + 1][1] - p[1]) !== (p[1] - P[i - 1][1]) * (P[i + 1][0] - p[0])).map(p => ort(p[1] * M + p[0])); // prettier-ignore
+    };
+    const aus = [],
+      ziele = q.ziele.map(fach),
+      offen = new Set(ziele.map((_, i) => i)),
+      nehme = (Z, ziel, ring) => {
+        for (const z of Z) netz[z] = 1;
+        // (what a long step passed over belongs to the way, too)
+        if (Z0 && nS > 8)
+          for (let i = 1; i < Z.length; i++) {
+            const [x, y] = [(Z[i] % M) - (Z[i - 1] % M), ((Z[i] / M) | 0) - ((Z[i - 1] / M) | 0)];
+            if (Math.abs(x) + Math.abs(y) === 3) netz[Z[i - 1] + Math.trunc(y / 2) * M + Math.trunc(x / 2)] = 1;
+          }
+        aus.push({ P: ecken(Z), ziel, ring, lang: Z.length * g });
+      };
+    // (a goal may lie in a place that is closed for the ways of others: its own cells are open)
+    for (const z of ziele) if (F[z] >= ZU) F[z] = 2;
+    while (offen.size) {
+      const quellen = [];
+      for (let z = 0; z < M * N; z++) if (netz[z]) quellen.push(z);
+      if (!quellen.length) break;
+      let wer = -1;
+      const e = lauf(quellen, z => F[z], z => (wer = [...offen].find(i => ziele[i] === z) ?? -1) >= 0); // prettier-ignore
+      if (!e) break;
+      offen.delete(wer);
+      nehme(spur(e.k), wer, false);
+      yield;
+    }
+    // rings: from an end on to where the way back would be the longest, compared with the new piece
+    const strecke = von => {
+      const d = new Float32Array(M * N).fill(1e9);
+      Q.leer();
+      d[von] = 0;
+      Q.rein(von, 0);
+      while (Q.n) {
+        const [z, w] = Q.raus();
+        if (w > d[z] + 1e-4) continue;
+        const i = z % M,
+          j = (z / M) | 0;
+        for (let y = Math.max(0, j - 1); y <= Math.min(N - 1, j + 1); y++)
+          for (let x = Math.max(0, i - 1); x <= Math.min(M - 1, i + 1); x++) {
+            const n = y * M + x,
+              v = w + g * (x !== i && y !== j ? 1.414 : 1);
+            if ((netz[n] || geht[n]) && v < d[n] - 1e-4) {
+              d[n] = v;
+              Q.rein(n, v);
+            }
+          }
+      }
+      return d;
+    };
+    for (let r = 0; r < (q.ringe || 0); r++) {
+      // (never two ways side by side)
+      const nah = new Uint8Array(M * N),
+        n = Math.ceil(4 / g);
+      for (let z = 0; z < M * N; z++)
+        if (netz[z])
+          for (let y = Math.max(0, ((z / M) | 0) - n); y <= Math.min(N - 1, ((z / M) | 0) + n); y++)
+            for (let x = Math.max(0, (z % M) - n); x <= Math.min(M - 1, (z % M) + n); x++) nah[y * M + x] = 1;
+      let best0 = null;
+      for (const [i, von] of ziele.entries()) {
+        if (!netz[von]) continue;
+        const d = strecke(von);
+        let e = null;
+        lauf([von], z => (netz[z] ? 6 * F[z] : nah[z] ? 1.8 * F[z] : F[z]), (z, w) => {
+          // (worth it is a piece that saves much of the way back, and a round of some length)
+          if (netz[z] && w > 12 && d[z] < 1e8 && d[z] > Math.max(q.umweg || 45, 0.75 * w)) {
+            const x = (d[z] / (w + 14)) * Math.min(1, (d[z] + w) / 130);
+            if (!e || x > e.x) e = { x, k: -1, z };
+          }
+          return w > 130;
+        });
+        yield;
+        if (!e || (best0 && e.x <= best0.x)) continue;
+        // (the cheapest of its directions)
+        let k = e.z * nS;
+        for (let r = 1; r < nS; r++) if (best[e.z * nS + r] < best[k]) k = e.z * nS + r;
+        best0 = { x: e.x, Z: spur(k), i };
+      }
+      if (!best0) break;
+      nehme(best0.Z, best0.i, true);
+    }
+    return aus;
+  }
+  const finde = (R, q) => ENTFORM.ende(schritte(R, q));
+  return { finde, schritte };
+})();
