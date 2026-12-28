@@ -116,18 +116,61 @@ export const ENTWHANG = (() => {
           n = rund ? [(q[0] - s.x) / l, (q[1] - s.y) / l] : [-s.u[1] * v, s.u[0] * v],
           d = s.r - ((q[0] - s.x) * n[0] + (q[1] - s.y) * n[1]);
         if (d < 0.02) return q;
-        // (as far as what stands there, and two fingers more: nothing may hang over)
-        const p = [q[0] + n[0] * d, q[1] + n[1] * d],
-          drin = Math.max(0, ...halt.map(H => F.abstand(H, p[0], p[1]) + 0.02));
-        if (drin > d - 0.02) return q;
+        // (as far as what stands there, and two fingers more: nothing may hang over. Askew to its edge it takes several steps to come out of it again)
+        let t = d;
+        for (let k = 0; k < 24 && t > 0; k++) {
+          const tief = Math.max(...halt.map(H => F.abstand(H, q[0] + n[0] * t, q[1] + n[1] * t))) + 0.02;
+          if (tief < 0.001) break;
+          t -= Math.max(tief, 0.004);
+        }
+        if (t < 0.02) return q;
         neu = true;
-        return [p[0] - n[0] * drin, p[1] - n[1] * drin];
+        return [q[0] + n[0] * t, q[1] + n[1] * t];
       });
       if (!neu) return Q;
       // (its own corners stay where they were: the line drawn through fewer of them would run elsewhere)
       const W = new Set([...Q, ...wenig(D)]),
         E = D.filter(q => W.has(q));
-      return E.length > 2 && halt.every(H => H.every(p => F.abstand(E, p[0], p[1]) > -0.01)) ? E : Q;
+      return E.length > 2 && halt.every(H => H.every(p => F.abstand(E, p[0], p[1]) > -0.06)) ? E : Q;
+    };
+    // an outline as a thing of the plan. Whatever stands there lies on it to its last corner: where the line, drawn through few points, would cut one off, it gets a point more
+    const gelegt = (Q, E, halt) => {
+      let e = null;
+      for (let k = 0; k < 40; k++) {
+        e = F.legen(Q.map((p, i) => (E[i] ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])), { zu: true, az: 90 }); // prettier-ignore
+        if (!e) break;
+        const U = F.welt(e, F.umriss(e.o.f));
+        let w = null,
+          knapp = 0.008,
+          spitz = false;
+        for (const H of halt)
+          H.forEach((p, i) => {
+            const auf = F.abstand(U, p[0], p[1]);
+            if (auf >= knapp) return;
+            const q = weiter(H, 0.03)[i];
+            // (not over the border, not into the next level place)
+            if (F.abstand(site.boundary, q[0], q[1]) < 0.01 || flaechen.some(A => F.abstand(A, q[0], q[1]) > -0.02) || Q.some(a => Math.hypot(a[0] - q[0], a[1] - q[1]) < 0.005)) return; // prettier-ignore
+            [w, knapp, spitz] = [q, auf, ecke(H)[i]];
+          });
+        if (!w) break;
+        // (a point beside it that lies inside what stands there is what cut it off)
+        const bleibt = Q.map(a => Q.length < 5 || Math.hypot(a[0] - w[0], a[1] - w[1]) > 0.25 || !halt.some(H => F.abstand(H, a[0], a[1]) > 0.001)); // prettier-ignore
+        Q = Q.filter((_, i) => bleibt[i]);
+        E = E.filter((_, i) => bleibt[i]);
+        // a point right beside it goes out as far (two so close together would be taken for one), else a new one where it makes the line longer by the least
+        const dort = Q.findIndex(a => Math.hypot(a[0] - w[0], a[1] - w[1]) < 0.06);
+        if (dort >= 0) {
+          Q = Q.map((a, i) => (i === dort ? w : a));
+          E = E.map((a, i) => (i === dort ? a || spitz : a));
+          continue;
+        }
+        const weg = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+          um = Q.map((b, i, _, a = Q[(i || Q.length) - 1]) => weg(a, w) + weg(w, b) - weg(a, b)),
+          j = um.indexOf(Math.min(...um));
+        Q = [...Q.slice(0, j), w, ...Q.slice(j)];
+        E = [...E.slice(0, j), spitz, ...E.slice(j)];
+      }
+      return [e, Q];
     };
     // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
     const dazu = (P, d, tuer, halt) => {
@@ -176,6 +219,9 @@ export const ENTWHANG = (() => {
       });
       const schmal = zurueck(Q, neben, m, halt);
       if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
+      let e;
+      [e, Q] = gelegt(Q, E, halt);
+      if (!e) return;
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
       const H = Q.map(p => hoehe(p[0], p[1])),
         z = tuer === undefined ? H.reduce((s, v) => s + v, 0) / H.length : tuer,
@@ -185,12 +231,7 @@ export const ENTWHANG = (() => {
           tief > 0.55 ||
           site.buildings.some(b => GBNATUR.nahe(Q, b.foot, reicht + 0.3)) ||
           flaechen.some((A, i) => GBNATUR.nahe(Q, A, Math.max(tief, Math.abs(z - hoch[i])) * 1.5 + 0.2)) ||
-          Q.some(p => F.abstand(site.boundary, p[0], p[1]) < reicht),
-        e = F.legen(
-          Q.map((p, i) => (E[i] ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])),
-          { zu: true, az: 90 }
-        );
-      if (!e) return;
+          Q.some(p => F.abstand(site.boundary, p[0], p[1]) < reicht);
       flaechen.push(Q);
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
       const hier =
@@ -244,7 +285,7 @@ export const ENTWHANG = (() => {
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       const T = u.it.st === 'terrasse' ? tuer(u.P) : null;
       const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
-      drauf.push(wenig(u.P));
+      drauf.push(u.P);
       dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
     }
     // (what belongs together and stands closer than two such areas have room – sand and swing, say – shares one)
