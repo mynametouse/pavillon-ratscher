@@ -4,6 +4,7 @@
 import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
 import { FRISCH } from '../src/grund/daten/frisch.js';
+import { DACHFARBE } from '../src/grund/welt/dachfarbe.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
@@ -142,7 +143,12 @@ const id = Q.get('g');
     einmalWillkommen();
     // the program is on its way while the true roofs are asked for (they may be shown but not kept: what is on the shelf stays as it is)
     document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: window.PLANER_PROGRAMM })); // prettier-ignore
-    return FRISCH.hole(r.paket);
+    // … and the photo of the land round it, once: the houses are built in the colours of its roofs, then it becomes the ground (welt/dachfarbe.js, welt/luftboden.js)
+    window.GP_UMLAND = DACHFARBE.hole(r.paket);
+    return Promise.all([
+      FRISCH.hole(r.paket),
+      Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
+    ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })
   .then(p => {
     window.GRUNDSTUECK = p;

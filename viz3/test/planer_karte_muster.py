@@ -70,6 +70,19 @@ def linienbild(w, s, o, n, b, h, farbe, zone=32):
     return pnga(b, h, d)
 
 # a photo of it: ground in soft stripes along the metres, so that a shifted or stretched picture is seen at once. Colour of the state first
+# what lies on that photo: (lat, lon, [(ring in metres round it, colour) …]), a street, roofs. Painted line by line, the later ones on top
+BELAG = []
+def belege(zeilen, w, s, o, n, b, h):
+    px, py = b / (o - w), h / (n - s)
+    for lat, lon, ringe in BELAG:
+        k = math.cos(math.radians(lat)); mx, my = R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+        for ring, farbe in ringe:
+            P = [(((mx + x / k) / 1.59 - w) * px, (n - (my + y / k) / 1.59) * py) for x, y in ring]
+            for j in range(max(0, math.floor(min(y for _, y in P))), min(h, math.ceil(max(y for _, y in P)))):
+                y = j + .5; X = sorted(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in zip(P, P[1:] + P[:1]) if (p[1] > y) != (q[1] > y))
+                for a, c in zip(X[::2], X[1::2]):
+                    a, c = max(0, round(a)), min(b, round(c))
+                    if c > a: z = zeilen[j]; zeilen[j] = z[:a * 3] + bytes(farbe) * (c - a) + z[c * 3:]
 def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
     zeilen = []
     for j in range(h):
@@ -81,6 +94,7 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
             x = w + (o - w) * (i + 0.5) / b; k = 14 if (int(x // 16) & 1) ^ q else 0
             z += bytes((farbe[0] + k, farbe[1] + k, farbe[2] + k))
         zeilen.append(bytes(z))
+    belege(zeilen, w, s, o, n, b, h)
     return png(b, h, zeilen)
 
 # the vector tiles of basemap.de with three of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
