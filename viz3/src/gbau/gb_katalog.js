@@ -1776,6 +1776,24 @@ export const GBKAT = (() => {
         ['kies', 1.9, 2.4, 0, { w: 6.4, d: 3 }],
       ],
     },
+    // (asked for by this name by whoever has a house: a roof on four posts, as big as such roofs for one car are sold; such: more words for the search)
+    {
+      id: 'carport',
+      name: 'Carport',
+      text: 'Gründach auf vier Pfosten über Kies, 3,20 × 5 m: für ein Auto oder für Fahrräder und Brennholz.',
+      such: 'Garage Stellplatz Parkplatz Auto Unterstand Fahrrad Einfahrt',
+      az: 270,
+      items: [
+        [
+          'sitzpavillon',
+          0,
+          0,
+          0,
+          { w: 3.2, d: 5, h: 2.4, dach: 'pult', neig: 5, ueb: 0.25, deck: 'gruen', innen: 'leer' },
+        ],
+        ['kies', 0, 0.5, 0, { w: 3.6, d: 6 }],
+      ],
+    },
     {
       id: 'naturgarten',
       name: 'Blumenwiese mit Teich',

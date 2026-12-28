@@ -47,6 +47,7 @@ test('the shelves and tools named are those of the garden', () => {
       if (gruppe && !eigene.has(gruppe)) assert.equal(GGORD.gruppe(wo, gruppe), gruppe, `${id}: ${gruppe}`);
     } else if (art === 'werk')
       assert.ok(eigene.has(wo) || GGORD.WERKZEUG[wo] || GGORD.REITER[wo], `${id}: tool ${wo}`); // prettier-ignore
+    else if (art === 'suche') assert.ok(wo.length > 3, id);
     else if (art === 'fenster') assert.ok(['listen', 'hinweise', 'entwplus'].includes(wo), id);
     else assert.equal(art, 'tu', id);
   }

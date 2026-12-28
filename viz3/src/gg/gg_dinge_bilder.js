@@ -678,6 +678,7 @@ export const GGBILDER = (() => {
   return {
     laubbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.LAUB, LAUB),
     netz: (q, c) => faeden(q, c, 0.03, 3),
+    fangnetz: (q, c) => faeden(q, c, 0.03, 5.5), // (a trampoline's: one sees from afar that there is one)
     tornetz: (q, c) => faeden(q, c, 0.1, 2.4, 2.4),
     bluetenbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.BLUETE, BLUETE),
     // the cut end of a stem: rings that are not round, darker heart, cracks from the middle, the saw's traces, the bark's rim

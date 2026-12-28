@@ -49,6 +49,7 @@ export const ALLES3D = (() => {
   };
   const AUF = {
     regal: (fach, gruppe) => GG.bibliothek.zeige(fach, gruppe),
+    suche: wort => GG.bibliothek.suche(wort),
     werk: id => GG.tue(id),
     fenster: id => GG.zeigeFenster(id),
     tu: id => TU[id](),
@@ -198,7 +199,7 @@ body:has(>#gpalles) .entw{bottom:var(--ga-h,60px)}
     await sorge(e);
     if (!(await warte(bereit)) || !noch()) return false;
     AUF[e.auf[0]](...e.auf.slice(1));
-    ring(e.da || (e.auf[0] === 'regal' ? '#ggbib' : null));
+    ring(e.da || (/^(regal|suche)$/.test(e.auf[0]) ? '#ggbib' : null));
     return (S.offen = true);
   }
 

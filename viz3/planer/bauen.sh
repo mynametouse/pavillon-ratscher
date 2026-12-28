@@ -50,6 +50,7 @@ for f in "$hier"/probe/*.js; do
   rm "$ziel/probe/.$n.html"
 done
 cp -r "$hier/beispiele" "$ziel/beispiele"
+cp extra/garten-bilder/dist/gbau/bilder/moebel-al-*.jpg extra/garten-bilder/dist/gbau/bilder/vorlage-carport.jpg "$ziel/beispiele/bilder/" # (naht_bilder.py NEU)
 cp -r "$hier/schrift" "$ziel/schrift"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi

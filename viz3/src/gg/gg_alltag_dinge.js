@@ -14,6 +14,7 @@ export const GGALDINGE = (() => {
   // hauch: a veil – a net, a wire mesh: its picture drawn over what stands behind it, without a shadow (gg_dinge.js stoffMat); ton: its colour
   const STOFF = {
     al_netz: { c: 0x2c3134, bild: 'netz', ton: 0x2c3134, hauch: true, zwei: true },
+    al_fangnetz: { c: 0x1f2426, bild: 'fangnetz', ton: 0x1f2426, hauch: true, zwei: true },
     al_tornetz: { c: 0xf4f4f0, bild: 'tornetz', ton: 0xf4f4f0, hauch: true, zwei: true },
     al_draht: { c: 0xa9b0b3, bild: 'netz', ton: 0xa9b0b3, hauch: true, zwei: true },
     al_gruen: { c: 0x5f9147, r: 0.5, zwei: true },
@@ -106,6 +107,16 @@ export const GGALDINGE = (() => {
       mass: [2.41, 1.3, 2.53],
       such: 'Kinder Spielgerät Spielplatz Klettergerüst Klettern Turnen',
       preis: 160,
+    },
+    {
+      id: 'al-wippe',
+      name: 'Wippe',
+      text: '2,60 m lang, aus Lärche, unter jedem Ende ein halber Reifen. Ringsum 1,50 m frei lassen.',
+      kat: 'draussen',
+      bau: 'alwippe',
+      mass: [2.64, 1.03, 0.36],
+      such: 'Kinder Spielgerät Spielplatz Wippen Schaukeln',
+      preis: 130,
     },
     {
       id: 'al-spielhaus',
@@ -221,6 +232,7 @@ export const GGALDINGE = (() => {
       mass: [3.5, 0.84, 2.3],
       wand: true,
       hoch: 2.1,
+      haft: [1.75, 0.63, 0.84], // (only its box and the two brackets touch the wall: a door may be below it)
       such: 'Schatten Sonnenschutz Sonnendach Terrasse Überdachung',
       preis: 650,
     },
@@ -300,7 +312,7 @@ export const GGALDINGE = (() => {
     // ---------------------------------------------------------------- animals ----------------------------------------------------------------
     {
       id: 'al-kaninchenstall',
-      name: 'Kaninchenstall mit Rampe',
+      name: 'Kaninchenstall',
       text: 'Schlafplatz im Trockenen. Allein ist er zu klein: Zwei Kaninchen brauchen dazu mindestens 6 m² Gehege.',
       kat: 'draussen',
       bau: 'alstall',

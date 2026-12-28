@@ -9,6 +9,7 @@ import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gg/gg_szenen_dinge.js';
+import '../../src/gg/gg_alltag_dinge.js';
 
 const VON = {
   bauten: ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'],

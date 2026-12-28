@@ -142,6 +142,27 @@ export const ALLES = (() => {
           auf: ['regal', 'dinge'],
           braucht: 'platz',
         },
+        {
+          id: 'familie',
+          name: T('Für Kinder und rund ums Haus'),
+          satz: T('Trampolin, Rutsche, Pool, Wäschespinne, Mülltonnen, Fahrräder: so groß wie in echt.'),
+          tu: T('Klick auf ein Ding und dann in den Garten. Auf der Karte steht, wie viel Platz es ringsum braucht.'),
+          finger: T(
+            'Tipp auf ein Ding und dann in den Garten. Auf der Karte steht, wie viel Platz es ringsum braucht.'
+          ),
+          weg: T('links „Dinge“, dann „Spiel und Spaß“ oder „Haus und Werkzeug“'),
+          auf: ['regal', 'dinge', 'Spiel und Spaß'],
+          braucht: 'platz',
+        },
+        {
+          id: 'suchen',
+          name: T('Suchen statt blättern'),
+          satz: T('Die Suche kennt Alltagswörter und verzeiht Tippfehler: Carport, Kirschbaum, Sonnenliege.'),
+          tu: T('Schreib oben links in das Feld, was dir fehlt.'),
+          weg: T('oben links das Feld „Suchen“'),
+          auf: ['suche', 'Carport'],
+          braucht: 'platz',
+        },
       ],
     },
     {

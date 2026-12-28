@@ -334,6 +334,7 @@ import { GGFINGER } from './gg_finger.js';
         bild: bild('vorlage', V.id) || GBAU.picVor(V),
         zeile: `${V.items.length} Teile · ${eur(V.items.reduce((s, [typ, , , , o]) => s + preis(typ, o), 0))}`,
         text: V.text,
+        such: V.such,
       })),
     ],
   });
@@ -904,7 +905,8 @@ import { GGFINGER } from './gg_finger.js';
     for (const [f, K] of M)
       h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${gitter(K)}</div>`;
     if (hinten) h += w;
-    if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
+    if (!h)
+      h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p><p class="gg-leise">Ein kürzeres Wort hilft oft: „Zaun“, „Bank“, „Licht“.</p>`;
     return { html: h, art: '', n: 0 };
   }
   // The list is said anew with every change, but its cards are only exchanged where they are others: the one somebody points at or is pressing stays the one it is while its

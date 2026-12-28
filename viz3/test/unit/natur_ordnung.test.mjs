@@ -8,6 +8,7 @@ import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gg/gg_szenen_dinge.js';
+import '../../src/gg/gg_alltag_dinge.js';
 
 // the cards as the shelves hand them in (gg/gg_bibliothek.js, gg_zeichnen.js, gg_einrichten.js)
 const VON = {
@@ -31,7 +32,7 @@ function karten() {
     for (const k of K) L.push({ regal, id: k.id, art: 'bau', name: k.name, text: k.text || '', gruppe: '', typ: T });
   }
   for (const V of GBKAT.VORLAGEN)
-    L.push({ regal: 'ecken', id: 'v:' + V.id, art: 'bau', name: V.name, text: V.text, gruppe: '' });
+    L.push({ regal: 'ecken', id: 'v:' + V.id, art: 'bau', name: V.name, text: V.text, such: V.such, gruppe: '' });
   for (const d of GGDATEN.DINGE)
     L.push({
       regal: 'einrichtung',
@@ -237,6 +238,118 @@ test('the search: everyday words, plurals, umlauts typed without, a slip of the 
   assert.ok(t.treffer.map(i => L[i].name).includes('Gewächshaus') && t.statt === 'Gewächshaus', t.statt);
   assert.deepEqual(GGORD.finde('xqzzw', L), { treffer: [], statt: '' });
   assert.deepEqual(GGORD.finde('  ', L), { treffer: [], statt: '' });
+});
+
+// Words a family with a small garden types, collected 28.12.2026 (a homeowner, parents, a keeper of rabbits, a cyclist …). Before, the search found nothing or the
+// wrong thing for a hundred of them („Gartenmauer“ → Gartenhaus, „Fische“ → Tisch). What each has to bring, not by a slip of the finger:
+const WORT = {
+  'Trampolin mit Netz': 'Trampolin Hüpfburg',
+  Rutsche: 'Rutsche',
+  Schaukel: 'Schaukel Kinderschaukel Nestschaukel',
+  Sandkasten: 'Sandkasten Buddelkiste Sandkiste',
+  Kletterkuppel: 'Klettergerüst Klettern',
+  'Spielturm mit Rutsche': 'Spielturm Klettergerüst Spielplatz',
+  Spielhaus: 'Spielhaus Kinderhaus',
+  Wippe: 'Wippe',
+  Planschbecken: 'Planschbecken',
+  Aufstellpool: 'Pool Swimmingpool Schwimmbad Poolleiter',
+  Badezuber: 'Whirlpool Jacuzzi',
+  'Fußballtor mit Ball': 'Fußballtor Bolzplatz',
+  Tischtennisplatte: 'Tischtennis Tischtennisplatte',
+  Basketballkorb: 'Basketball Basketballkorb',
+  Carport: 'Carport Garage Stellplatz Parkplatz',
+  Kiesplatz: 'Zufahrt Hof Stellplatz',
+  'Fahrradständer mit zwei Rädern': 'Fahrradständer Fahrrad Fahrradgarage Fahrradschuppen',
+  'Mülltonnenbox für zwei': 'Mülltonne Mülltonnenbox Mülleimer Müll Vorgarten',
+  Wäschespinne: 'Wäschespinne Wäscheleine',
+  'Briefkasten mit Hausnummer': 'Briefkasten Hausnummer Klingel Vorgarten',
+  Geräteschuppen: 'Gerätehaus Geräteschuppen Schuppen',
+  Gartenlaube: 'Gartenhäuschen Gartenhütte',
+  Blockbohlenhaus: 'Blockhaus Gartenhaus',
+  Holzlager: 'Kaminholzregal Holzunterstand Brennholz',
+  'Vordach am Haus': 'Terrassenüberdachung Terrassendach Überdachung',
+  'Markise, ausgefahren': 'Markise Sonnenschutz',
+  Sonnensegel: 'Sonnensegel Schatten',
+  Strandkorb: 'Strandkorb',
+  Hollywoodschaukel: 'Hollywoodschaukel Gartenschaukel',
+  'Loungeecke mit Tisch': 'Loungemöbel Ecksofa Sofa',
+  Liegestuhl: 'Sonnenliege Gartenliege',
+  Holzstuhl: 'Gartenstuhl Metallstuhl Klappstuhl',
+  Holztisch: 'Esstisch Gartentisch',
+  Picknicktisch: 'Bierbank Biertisch',
+  Gartenbank: 'Parkbank Gartenbank',
+  Gasgrill: 'Grill Gasgrill Smoker',
+  'Lehmofen für Brot und Pizza': 'Pizzaofen Gartenkamin',
+  Außenküche: 'Outdoorküche Kühlschrank Theke',
+  Feuerschale: 'Feuerschale Heizstrahler',
+  Naturteich: 'Teich Schwimmteich Fische Gartenteich',
+  Quellstein: 'Springbrunnen Wasserspiel Wasserfall',
+  'Tank in der Erde': 'Zisterne Regenwasser',
+  Regentonne: 'Regentonne Wassertonne Regenfass',
+  'Zapfstelle im Garten': 'Wasserhahn',
+  Gartenschlauch: 'Gartenschlauch Schlauchwagen',
+  Rasensprenger: 'Rasensprenger Sprinkler Bewässerung',
+  'Tropfrohr im Beet': 'Tropfschlauch Bewässerung',
+  Solarmodule: 'Solaranlage Balkonkraftwerk Photovoltaik',
+  'Steckdose im Garten': 'Steckdose Wallbox',
+  Stromerzeuger: 'Generator',
+  Gartenlicht: 'Gartenbeleuchtung Solarleuchte Außenleuchte',
+  'Wandleuchte, auf und ab': 'Bewegungsmelder Außenlampe',
+  Trockenmauer: 'Gartenmauer Natursteinmauer Gabionen Palisaden Hangsicherung',
+  'Stufen aus Schwellen': 'Gartentreppe Treppe',
+  Kiesweg: 'Gartenweg Weg',
+  Natursteinweg: 'Pflaster Rampe Rollstuhl',
+  'Rasen mit Stahlkante': 'Rollrasen Rasenkante Beeteinfassung Kunstrasen',
+  Blumenrasen: 'Liegewiese',
+  Holzterrasse: 'WPC Dachterrasse Terrasse',
+  Stabmattenzaun: 'Metallzaun Doppelstabmattenzaun Gartenzaun',
+  'Sichtschutz aus Leisten': 'Sichtschutz Sichtschutzzaun Windschutz',
+  Gartentor: 'Gartentor Hoftor',
+  Schnitthecke: 'Hecke Thuja Kirschlorbeer Ligusterhecke',
+  Blütenhecke: 'Rhododendron Flieder',
+  Benjeshecke: 'Totholzhecke',
+  'Buchs-Einfassung': 'Buchsbaum',
+  'Rankgitter mit Clematis': 'Rankgitter Spalier Kletterpflanze Hopfen',
+  'Pflanzkübel mit Gräsern': 'Blumenkübel Pflanzkübel',
+  Gewächshaus: 'Gewächshaus Folientunnel Tomatenhaus',
+  'Bienenstock, zwei Zargen': 'Bienenkasten Imker',
+  Nistkasten: 'Vogelhaus Fledermauskasten',
+  Kaninchenstall: 'Kaninchenstall Hasenstall',
+  Hundehütte: 'Hundehütte',
+  Gartenzwerg: 'Statue Deko',
+  Schubkarre: 'Bollerwagen',
+  Schäferwagen: 'Tiny',
+};
+test('what a family with a small garden asks for is found, and it is the thing that is meant', () => {
+  const L = karten(),
+    schlecht = [];
+  let n = 0;
+  for (const [name, W] of Object.entries(WORT))
+    for (const w of W.split(' ')) {
+      const r = GGORD.finde(w, L);
+      n++;
+      if (r.statt || !r.treffer.some(i => L[i].name === name))
+        schlecht.push(`${w} → ${name}: ${r.statt} ${r.treffer.slice(0, 4).map(i => L[i].name).join(', ')}`);
+    }
+  assert.deepEqual(schlecht, []);
+  assert.ok(n > 150, String(n));
+  // of a plant the first half says which one: „Kirschbaum“, „Himbeersträucher“
+  const P = pflanzen();
+  if (!P.length) return;
+  for (const p of P) L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
+  for (const [w, name] of [
+    ['Apfelbaum', 'Apfel'],
+    ['Kirschbäume', 'Süßkirsche'],
+    ['Birnbaum', 'Birne'],
+    ['Zwetschgenbaum', 'Zwetsche'],
+    ['Himbeersträucher', 'Herbsthimbeere'],
+    ['Johannisbeerstrauch', 'Rote Johannisbeere'],
+    ['Obstbaum', 'Birne'],
+    ['Laubbaum', 'Winterlinde'],
+  ]) {
+    const r = GGORD.finde(w, L);
+    assert.ok(r.treffer.some(i => L[i].name === name), w + ': ' + r.treffer.map(i => L[i].name).join(', '));
+  }
 });
 
 test('the search is not a flood: one word brings the things that are meant first and few others', () => {
