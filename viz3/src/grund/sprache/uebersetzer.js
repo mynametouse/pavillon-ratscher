@@ -357,6 +357,12 @@ export const UEBERSETZER = (() => {
         const [A, B] = [neben[2], neben[3]].map(q => hole(q.trim(), tiefe + 1));
         if (A.r + B.r < 1) return { t: `<${neben[1]}>${A.t}</${neben[1]}>${B.t}`, r: A.r + B.r };
       }
+      // … and the other way round: a heading with its sum („Teich und Bach<span>930 €</span>“)
+      const summe = s.match(/^([^<]*[^<\s])<(\w+)>([^<]+)<\/\2>$/su);
+      if (summe) {
+        const [A, B] = [summe[1], summe[3]].map(q => hole(q.trim(), tiefe + 1));
+        if (A.r + B.r < 1) return { t: `${A.t}<${summe[2]}>${B.t}</${summe[2]}>`, r: A.r + B.r };
+      }
       const kurz = s.length < 4000; // (a list as long as a book: only its parts)
       const nimm = q => {
         if (q && (q.r < best.r || (q.r === best.r && best.roh))) best = q;

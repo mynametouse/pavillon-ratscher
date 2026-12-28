@@ -7,6 +7,8 @@
 export const GBHINWEIS = (() => {
   const VERB =
     'steht|liegt|blüht|braucht|mag|verträgt|überschneidet|schaut|passt|sitzt|verdeckt|endet|bleibt|überschneiden|stehen|vertragen';
+  // „Mit Pfahl pflanzen und anbinden: Apfel, Quitte.“ says what to do, that is no name
+  const TUN = /^(?:Beim?|Mit) |(?:anbringen|anbinden|pflanzen|schützen)$/;
   const ZAHL = /\d+(?:[.,]\d+)?/g;
   const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
   function teile(text) {
@@ -15,7 +17,7 @@ export const GBHINWEIS = (() => {
     // „Name“ …
     if ((m = /^„([^“]+)“[ :,]*(.*)$/.exec(t))) return { name: m[1], rest: m[2] };
     // Name: … (a colon late in the sentence is no name)
-    if ((m = /^([^:]{2,60}): (.+)$/.exec(t)) && !new RegExp(` (${VERB}) `).test(m[1]))
+    if ((m = /^([^:]{2,60}): (.+)$/.exec(t)) && !TUN.test(m[1]) && !new RegExp(` (${VERB}) `).test(m[1]))
       return { name: m[1], rest: m[2] };
     // A und B überschneiden sich / Name steht …
     if ((m = new RegExp(`^(.{2,80}?) ((?:${VERB}) .+)$`).exec(t)) && !/^(Über|Unter|Im|In|Bei|Das|Die|Der) /.test(t))

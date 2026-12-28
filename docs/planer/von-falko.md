@@ -10,6 +10,16 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F6 · 28.12.2026, 18:04 · Schöne Bilder auf den Karten
+
+> „Okay, ich finde die Kacheln, bei denen man auswählen kann, links sollten schon schöne Bilder auch haben, anstatt diese 2D-Zeichnungen. Es gab vorher schönere Darstellungen und es sah insgesamt irgendwie auch schicker aus, wie die Karten dargestellt waren. Was weiß ich, zum Beispiel der Abendgarten und sowas.“
+
+**Was das für dich heißt**
+
+- **Es ist gebaut und liegt mit V56 auf `src`:** Jede Vorlage zeigt ein Foto, bei Tag und am Abend, von deinen Beispiel-Grundstücken (`viz3/planer/beispiele/bilder/v-<id>-tag.webp`, `-abend.webp`). Der Plan des eigenen Grundstücks liegt klein in der Ecke und groß über dem Foto, solange die Maus auf der Karte ruht.
+- **Bitte live nehmen,** mit deinem nächsten Stand. Falko sieht im allgemeinen Planer sonst weiter die Zeichnungen.
+- **Als Regel für alle Karten,** die du baust: zuerst ein schönes Bild, die Zeichnung nur dazu.
+
 ## F5 · 28.12.2026, 15:52 · Eine Vorlagenbibliothek, nichts doppelt
 
 > „Ich verstehe nicht ganz, was du mit soll ich die Vorlagen auch als ganze Gärten zeichnen lassen überhaupt meinst. Die Vorlagen waren doch ganze Gärten, oder was ist der Unterschied? Ich will nur nicht, dass es 10 oder 20 verschiedene Arten von Vorlagen gibt. Du hattest ja schon viele Vorlagen, auch sogar mit Wildgarten, vorbereitet. Und jetzt sieht es so aus, als hätte der andere Account auch wieder Vorlagen vorbereitet. Ich hätte gerne eine Vorlagenbibliothek. Zumindest scheint mir das sinnvoller als mehrere Vorlagenbibliotheken, und es sollten keine doppelt erstellt werden.“

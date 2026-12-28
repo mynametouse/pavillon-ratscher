@@ -20,6 +20,7 @@ Jede neue Angabe ist freiwillig; fehlt sie, ist es wie heute. Was das Programm a
 | Bach als Linie | `{ typ: 'wasser', art: 'bach', linie, breite }` | Ufer und Bett macht das Programm, siehe unten |
 | Nachbarn, Straßen, Wald | `umgebung { radius, haeuser, baeume, wege, wasser, flaechen, linien }` | dieselben Dinge wie im Garten; Bäume kurz als `[x, y, krone, hoehe, art]` |
 | Klima, Boden, Quellen | `klima`, `boden`, `quellen` | |
+| was die Ämter über den Ort wissen | `nass`, `schutz`, `bplan`, `kleingarten` | findet Schritt 3 selbst, ohne Angabe fehlen nur die Hinweise dazu; Aufbau in `karte.md`. In `bplan.plaene[]` sind `plan`, `text` und `gruende` Links |
 
 ## 2. Fehlt, und so würde ich es ergänzen
 

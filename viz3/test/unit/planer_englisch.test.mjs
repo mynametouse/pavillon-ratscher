@@ -188,6 +188,13 @@ test('a sentence with a dash or a colon of its own behind another one', () => {
   );
   assert.equal(u('Kiesweg: Gas ist schwer: unten lüften'), 'Gravel path: Gas is heavy: air it at the bottom');
 });
+test('a heading with its sum right behind it stays the heading', () => {
+  const u = mit({ 'Teich und Bach': 'Pond and stream', Teich: 'Pond', 'Zaun, Hecke, Mauer': 'Fence, hedge, wall', Zaun: 'Fence', Hecke: 'Hedge' }); // prettier-ignore
+  assert.equal(u('Teich und Bach<span>930 €</span>'), 'Pond and stream<span>€930</span>');
+  assert.equal(u('Zaun, Hecke, Mauer<span>1.160 €</span>'), 'Fence, hedge, wall<span>€1,160</span>');
+  assert.equal(u('Teich und Bach'), 'Pond and stream');
+});
+
 test('two gaps side by side: a number takes its unit along', () => {
   const u = mit({
     'bringt rund {0} {1} im Jahr': 'gives around {0} of {1} a year',

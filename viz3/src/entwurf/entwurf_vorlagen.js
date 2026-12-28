@@ -262,6 +262,36 @@ export const ENTVORLAGEN = (() => {
     // what somebody calls the lines he likes (entwurf_fragen.js 'form') → the concepts that draw them
     LINIEN = { weich: ['fluss', 'wild'], rund: ['kreise'], gerade: ['klar', 'ernte', 'achse'], schraeg: ['diagonal'] },
     FERTIG = new Map();
+  // which soil a theme likes and which it does not (L.erde; nobody knows the soil: nothing changes): how much better or worse it suits, and why
+  const ERDE = {
+    mediterran: {
+      sand: [0.08, 'Sandiger Boden: Genau das mögen Lavendel und Kräuter.'],
+      stein: [0.08, 'Steiniger Boden: Genau das mögen Lavendel und Kräuter.'],
+      ton: [-0.3, 'Der Boden ist schwer: Lavendel gedeiht hier nur in einem Beet mit viel Kies.'],
+      nass: [-0.5, 'Für Lavendel und Kräuter ist der Boden hier zu nass.'],
+    },
+    rosengarten: {
+      ton: [0.05, 'Rosen mögen schweren Boden, und den gibt es hier.'],
+      sand: [-0.25, 'Der Boden ist sandig: Rosen brauchen hier viel Kompost und Wasser.'],
+      nass: [-0.4, 'Für Rosen ist der Boden hier zu nass.'],
+    },
+    naturgarten: { nass: [0.08, 'Auf nassem Boden wächst eine Wiese, die es sonst kaum noch gibt.'] },
+    wassergarten: { nass: [0.1, 'Der Boden ist nass: Hier wächst alles, was am Wasser zu Hause ist.'] },
+    selbstversorger: { nass: [-0.25, 'Der Boden ist nass: Gemüse wächst hier nur in hohen Beeten gut.'] },
+    bauerngarten: { nass: [-0.25, 'Der Boden ist nass: Gemüse wächst hier nur in hohen Beeten gut.'] },
+    waldgarten: { nass: [-0.2, 'Die meisten Obstbäume mögen keine nassen Füße.'] },
+    japanisch: { moor: [0.12, 'Saurer Boden: Ahorn und Rhododendren fühlen sich hier wohl.'] },
+    skandinavisch: {
+      sand: [0.08, 'Auf sandigem Boden wachsen Birken von allein.'],
+      moor: [0.1, 'Auf moorigem Boden wachsen Birken von allein.'],
+    },
+  };
+  function boden(id, E = {}) {
+    const A = ERDE[id] || {};
+    for (const k of [E.art === 'moor' && 'moor', (E.nass || E.art === 'moor') && 'nass', E.stein && 'stein', E.art])
+      if (k && A[k]) return A[k];
+    return [0, ''];
+  }
   // the theme over the concept: always the same object for the same two
   function vorlage(V, form, bach) {
     const k = V.id + '|' + form + (bach && V.amBach ? '|bach' : '');
@@ -305,7 +335,8 @@ export const ENTVORLAGEN = (() => {
         const e = eignung.get(id);
         if (!best || e.wert * w > best.wert) best = { id, wert: e.wert * w, warum: e.warum };
       }
-      return { K: vorlage(V, best.id, bach), wert: best.wert, warum: best.warum };
+      const [mehr, satz] = boden(V.id, L.erde);
+      return { K: vorlage(V, best.id, bach), wert: Math.max(0.1, Math.min(1, best.wert + mehr)), warum: satz || best.warum }; // prettier-ignore
     }).sort((a, b) => b.wert - a.wert || LISTE.findIndex(V => V.id === a.K.id) - LISTE.findIndex(V => V.id === b.K.id)); // prettier-ignore
   }
   const finde = id => LISTE.find(V => V.id === id) || null,
