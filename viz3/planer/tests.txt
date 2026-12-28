@@ -48,3 +48,6 @@ planer_englisch_3d:weg
 planer_formen:hang,plan
 planer_formen:stufen,l-form,regal
 planer_paket
+planer_aendern:karte,neu
+planer_aendern:zweiter
+planer_aendern:3d
