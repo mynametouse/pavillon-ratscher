@@ -25,7 +25,7 @@ Was `oeffne` außer `site` nimmt, ist freiwillig:
 
 `ENTDINGE.idee(D, { kat, szenen, nord })` gibt `{ name, text, worte, items, pflanzen, eben, ecken }`. Mit `szenen: GBSZENEN` stehen die fertigen Ecken als Dinge und Pflanzen darin, gedreht, wie jede es mag, und mit allem, was sie ausmacht; ohne das Feld sagt nur `ecken`, wohin sie gehören. Am Hang kommen die Ergebnisse von `ENTWHANG.ebenen(idee.items, site, GBIDEEN.bau)` (`grund/entwuerfe/`) vor die `items`.
 
-`site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `site0`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
+`site` ist das einfache Objekt, das auch `gbau/gb_ideen.js` liest (`grund/grund_ideen.js` `ideenOrt`, `gg/gg_ideen.js` `ort`, für Falkos Garten über `gg/gg_ort.js`): `boundary`, `buildings [{ key, name, foot, h }]`, `doors [{ key, x, y, ax, ay, art }]`, `gate`, `lane`, `trees [[x, y, r, h]]`, `neigh`, `fences`, `belag [{ art, P }]`, `wege [{ L, b }]`, `reserve`, `bach`, `boden`, `ort.lat`. Was fehlt, wird erschlossen: Tor, Haustür, Hauptrichtung.
 
 Ohne Fenster:
 

@@ -1,0 +1,30 @@
+# natur-v56: ganze Gärten, für Falkos eigenes Grundstück gezeichnet (gg/gg_ort.js, grund/entwurf_ein.js, src/entwurf/); der Garten wird neu gelesen, wenn etwas berichtigt wurde;
+# elf Arten mehr zum Ernten, auch in der Küche (gplan/gp_gerichte.js, gp_teller_form.js); Karte in „Was ist neu?“
+# Neu: natur_entwurf. Dazu, was dieselben Teile benutzt: die Ideen und fertigen Gärten, Bestand, Regale, Menü, Ernte und Küche, die Naht des Planers
+natur_entwurf:regal
+natur_entwurf:richtig
+natur_entwurf:fenster
+entwurf_fenster
+garten_ideen
+garten_ideen_regal
+garten_stile
+natur_gaerten
+garten_rahmen
+garten_bilder
+garten_heute
+garten_bestand
+gartenbau
+gartenplaner
+natur_v54
+natur_v55
+natur_ernte:bluete,ernte
+natur_ernte:vorrat,feuer
+natur_ernte:korb
+natur_ernte:kuechen
+natur_ordnung
+natur_menue
+v27_menue
+v27_arten
+v27_waldgarten
+v26_werkzeuge
+modus
