@@ -4,6 +4,8 @@
 // the shelf „Ideen“ of the library (GG, the frame of the garden mode) with the wish in words. Nothing runs before somebody opens the
 // shelf or asks for an idea: no request, no geometry, no work per frame – only the registration at the frame's queue.
 import { KERN } from '../core/kern.js';
+import { FORTSCHRITT } from '../core/haeppchen.js';
+import { MELDUNG } from '../core/meldung.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { BASE } from '../core/head.js';
@@ -18,6 +20,10 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GP3D } from '../gplan/gplan_3d.js'; // v25-fluss
 import { GB3D } from '../gbau/gb_3d.js'; // v25-fluss
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBAU } from '../gbau/gb_bau.js';
+import { GBSTOSS } from '../gbau/gb_linie_stoss.js';
+import { GBENTWURF } from '../gbau/gb_entwurf.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js'; // v25-stimmig
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js'; // V56
@@ -835,21 +841,52 @@ export const GGIDEEN = (() => {
     const ST = GBAU.state;
     return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
   };
-  // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
-  async function vorlegen(idee, sagt, K = { halt: false }) {
-    let zuletzt = performance.now();
-    const luft = async () => {
-      if (K.halt) throw Object.assign(new Error('angehalten'), { halt: true }); // v26-haerte
-      if (sagt && performance.now() - zuletzt > 800) {
-        zuletzt = performance.now(); // (the line stays while it goes on)
-        sagt();
+  // ---------------- a garden on its way ----------------
+  // (28.12.2026, from the person with a plot of 7600 m²: „es ist auch nicht erkennbar, wie lange es lädt“.) From the click to the last shrub: how far it is and about how long it still
+  // takes – in the notice, on the card that was clicked (its wird, gg_bibliothek.js) and, when the shelf is drawn anew, from WEG.p. n: so many gardens have to be drawn first, 0: it is
+  // drawn already → core/haeppchen.js FORTSCHRITT, its parts: zeichnen, bauen, pflanzen, zeigen, steigen. The one that was asked for last is the one that is told about
+  const WEG = { L: [], p: { anteil: 0, satz: 'wird angelegt …' } };
+  function unterwegs(n) {
+    const ich = {},
+      m2 = GBFORM.inhalt(site0().boundary);
+    WEG.L.push(ich);
+    return FORTSCHRITT.neu(
+      'garten',
+      { zeichnen: n * (0.5 + m2 / 4500), bauen: 2, pflanzen: 0.2, zeigen: 0.6, steigen: 2 },
+      (p, aus) => {
+        const vorn = WEG.L.at(-1) === ich;
+        if (aus) WEG.L = WEG.L.filter(q => q !== ich);
+        if (!vorn) return;
+        if (aus) return MELDUNG.fort();
+        WEG.p = p;
+        MELDUNG.fort(['Der Garten entsteht …', p.satz].filter(Boolean).join(' '), p.anteil);
+        for (const k of document.querySelectorAll('.gg-card.wird')) {
+          k.style.setProperty('--fort', p.anteil);
+          const s = k.querySelector('small');
+          if (s && s.textContent !== p.satz) s.textContent = p.satz;
+        }
       }
-      await pause();
-    };
-    await GB3D.vorbau(idee.items, luft);
-    for (const q of idee.pflanzen || []) {
+    );
+  }
+  // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
+  async function vorlegen(idee, F, K = { halt: false }) {
+    const P = idee.pflanzen || [],
+      luft = was => async f => {
+        if (K.halt) throw Object.assign(new Error('angehalten'), { halt: true }); // v26-haerte
+        F.ist(was, f);
+        await pause();
+      };
+    F.dauert('bauen', 0.3 + 0.025 * idee.items.length);
+    F.dauert('pflanzen', 0.05 + 0.006 * P.length);
+    F.dauert('steigen', 1.2 + 0.015 * idee.items.length);
+    // (as they will lie in the draft: where hedges, fences and walls meet the one is cut to the other there. Built ahead without that, they were all built once more – on the
+    // page, a second and a half on a big plot)
+    const L = idee.items.map((it, i) => ({ ...it, id: i + 1 }));
+    GBSTOSS.setze(L, it => GBBAU.build(it.typ, it.o));
+    await GB3D.vorbau(L, luft('bauen'));
+    for (const [i, q] of P.entries()) {
       GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
-      await luft();
+      await luft('pflanzen')(i / P.length);
     }
   }
   // … and then put up a few things a picture, from the house outwards
@@ -875,17 +912,20 @@ export const GGIDEEN = (() => {
       });
     return K;
   }
+  // (blende.weg: it is under way since the click)
   async function einen(idee, wie = zeigeImRahmen, blende = null) {
-    const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
+    const F = (blende && blende.weg) || unterwegs(0),
       H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b,
       K = kommt(idee.name, () => {
         KOMMT.danach = null;
+        F.ende(false);
         if (blende && blende.halt) blende.halt(); // (gg/gg_fertig.js: the next card can be clicked at once)
       });
-    sagt();
     try {
-      await vorlegen(idee, sagt, K);
+      await vorlegen(idee, F, K);
+      F.ist('zeigen', 0);
     } catch (e) {
+      F.ende(false);
       if (!K.halt) throw e;
     } finally {
       K.ende();
@@ -919,8 +959,9 @@ export const GGIDEEN = (() => {
       }
       await bild();
     } finally {
-      await GB3D.steige(sagt, B ? 16 : 8, welle);
+      await GB3D.steige((n, von) => F.ist('steigen', n / von), B ? 16 : 8, welle);
       if (B) B.bald(blende);
+      F.ende(!!r);
     }
     if (R.satz) toast(R.satz, 5200);
     R.satz = '';
@@ -930,7 +971,7 @@ export const GGIDEEN = (() => {
   // a card's garden is there at once, as before.
   const WEICH = { ms: 1400, min: 0.7, max: 2.6, fertig: () => window.GGHINEIN && window.GGHINEIN.senken() },
     KOMMT = { jetzt: null, danach: null };
-  const weich = (idee, dann) =>
+  const weich = (idee, dann, weg) =>
     zeigeLangsam(
       idee,
       i => {
@@ -938,20 +979,22 @@ export const GGIDEEN = (() => {
         if (dann && r.ok && r.entwurf) dann(); // (all eight drafts taken: the line about that stays)
         return r;
       },
-      WEICH
+      { ...WEICH, weg }
     );
-  async function karteKommt(idee, dann, immer) {
+  async function karteKommt(idee, dann, immer, weg) {
     if (window.FREEZE && !immer) {
       const r = zeigeImRahmen(idee);
+      if (weg) weg.ende(true);
       if (dann && r.ok && r.entwurf) dann();
       return neuZeichnen();
     }
-    KOMMT.danach = { idee, dann };
+    if (KOMMT.danach && KOMMT.danach.weg) KOMMT.danach.weg.ende(false);
+    KOMMT.danach = { idee, dann, weg };
     if (KOMMT.jetzt) return; // (one is rising: the card clicked last comes after it)
     while ((KOMMT.jetzt = KOMMT.danach)) {
       KOMMT.danach = null;
       try {
-        await weich(KOMMT.jetzt.idee, KOMMT.jetzt.dann);
+        await weich(KOMMT.jetzt.idee, KOMMT.jetzt.dann, KOMMT.jetzt.weg);
       } catch (e) {
         console.error('GGIDEEN', e);
         R.status = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
@@ -1041,23 +1084,33 @@ export const GGIDEEN = (() => {
     R.status = `Ich zeichne „${nm}“ noch einmal anders …`;
     R.zeichnet = true;
     neuZeichnen();
+    const F = unterwegs(1);
     try {
-      const idee = await neu({ gestalt: R.letzte.gestalt, seed: naechsterSeed(G, R.letzte.seed), bestand: R.bestand });
+      const idee = await neu({
+        gestalt: R.letzte.gestalt,
+        seed: naechsterSeed(G, R.letzte.seed),
+        bestand: R.bestand,
+        sagt: p => F.ist('zeichnen', p),
+      });
       if (!idee) {
         R.status = 'Es ist gerade schon eine Idee in Arbeit.';
         return;
       }
       R.letzte = { gestalt: R.letzte.gestalt, seed: idee.seed };
       R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
-      await weich(idee, () => gewachsen(idee)); // v25-fluss, v25-erleben
+      await weich(idee, () => gewachsen(idee), F); // v25-fluss, v25-erleben
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
     } finally {
+      F.ende(false);
       R.zeichnet = false;
       neuZeichnen();
     }
   }
+  // its plan for the card: the worker drew it along with the garden (gbau/gb_entwurf.js); one that was changed since – a house painted or moved, its ways in bends – gets a new one
+  const plan = idee =>
+    (!idee.best && !idee.geschwungen && idee.karte) || GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true });
   // feat/garten-gestalt: one garden per style, drawn one after the other when the shelf is first opened (before the curated ones)
   async function stileZeichnen() {
     if (R.stile || R.stileLaeuft) return;
@@ -1068,28 +1121,42 @@ export const GGIDEEN = (() => {
         await GPLAN.loadData();
       } catch (e) {}
       const L = [],
-        umbau = R.bestand;
-      for (const G of VORLAGEN) {
-        // (garten-gestalt3) the style's best garden first – its curated seeds (D.GESTALT[].beste)
-        const seed = (G.beste && G.beste[0]) || 1;
+        umbau = R.bestand,
+        offen = VORLAGEN.slice();
+      while (offen.length) {
+        // (the one whose card was clicked goes first)
+        const [G] = offen.splice(
+            Math.max(
+              0,
+              offen.findIndex(g => g.id === R.stilSoll)
+            ),
+            1
+          ),
+          seed = stilSeed(G),
+          wie = {
+            gestalt: G.id,
+            get nebenbei() {
+              return R.stilSoll !== G.id;
+            },
+            sagt: p => R.stilSoll === G.id && R.stilWeg.ist('zeichnen', p),
+          };
         let idee = null;
         // garten-umbau (V21u): with „Bestand darf sich ändern“ the changes the settings allow are weighed
         // (altlasten: a style that cannot be drawn is left out; before, the drawing began anew with every picture and the shelf stayed empty)
         try {
-          idee = umbau
-            ? await mitUmbau({ gestalt: G.id }, seed)
-            : await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed }, pause);
+          idee = umbau ? await mitUmbau(wie, seed) : await GBIDEEN.erzeugeLangsam({ ...wie, seed }, pause);
         } catch (e) {
           console.warn('gg_ideen: Stil', G.id, e);
         }
         if ((R.stileGen || 0) !== gen) return; // the settings changed meanwhile: a new drawing follows
-        if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) });
+        if (idee) L.push({ G, idee, svg: plan(idee) });
         R.stile = L.slice();
         neuZeichnen();
         // (its card was clicked before it was there)
         if (R.stilSoll === G.id) {
           R.stilSoll = '';
-          if (idee) stilKarte(L[L.length - 1], 0).klick();
+          if (idee) stilKarte(L[L.length - 1], 0).klick(false, R.stilWeg);
+          else R.stilWeg.ende(false);
         }
       }
       R.stile = L;
@@ -1119,13 +1186,20 @@ export const GGIDEEN = (() => {
     R.leer && R.leer.site === site0()
       ? R.leer.svg
       : (R.leer = { site: site0(), svg: GBIDEEN.skizze({ items: [], pflanzen: [] }, site0(), { b: 300, quer: true }) }).svg; // prettier-ignore
+  // (garten-gestalt3: the style's best garden first – its curated seeds, D.GESTALT[].beste)
+  const stilSeed = G => (G.beste && G.beste[0]) || 1;
   const stilPlatz = (G, i) => ({
     ...stilRahmen(G, i, leer()),
-    zeile: R.stilSoll === G.id ? 'wird angelegt …' : 'wird gezeichnet …',
+    zeile: R.stilSoll === G.id ? WEG.p.satz : 'wird gezeichnet …',
+    wird: R.stilSoll === G.id ? WEG.p.anteil : undefined,
     text: `${G.idee || G.kurz + '.'} ${G.text}`,
     an: () => false,
     klick: () => {
+      if (R.stilSoll === G.id) return;
+      if (R.stilSoll) R.stilWeg.ende(false);
       R.stilSoll = G.id;
+      R.stilWeg = unterwegs(1.5); // (another one may be half drawn)
+      GBENTWURF.eilig({ gestalt: G.id, seed: stilSeed(G) });
       neuZeichnen();
     },
   });
@@ -1147,7 +1221,7 @@ export const GGIDEEN = (() => {
     zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     an: () => R.gezeigt === c.idee,
-    klick: immer =>
+    klick: (immer, weg) =>
       karteKommt(
         c.idee,
         () => {
@@ -1155,7 +1229,8 @@ export const GGIDEEN = (() => {
           R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
           R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
         },
-        immer === true
+        immer === true,
+        weg
       ),
   });
   // (22.12.2026, Falko, 20.12.: „Wo finde ich im Menü die vorgefertigten Gärten?“ – the wish, the themes and the rows of settings had
@@ -1277,6 +1352,10 @@ export const GGIDEEN = (() => {
     zeige,
     // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
     zeigeLangsam, // v25-fluss
+    unterwegs,
+    get weg() {
+      return WEG.p;
+    },
     kommt, // v26-haerte
     zeigeKarte(idee) {
       const r = zeigeImRahmen(idee);
