@@ -41,3 +41,4 @@ planer_karte_3d:ohne,haus
 planer_englisch_3d:weg
 planer_formen:hang,plan
 planer_formen:stufen,l-form,regal
+planer_alles

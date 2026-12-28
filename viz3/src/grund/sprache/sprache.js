@@ -6,6 +6,7 @@
 // Not translated: scripts, what somebody writes (textarea, contenteditable, the content of fields) and everything below translate="no".
 import { UEBERSETZER } from './uebersetzer.js';
 import { MASSE } from './masse.js';
+import { FINGERWORT } from './finger.js';
 
 export const SPRACHE = (() => {
   // marks that belong to a sentence (the same list: viz3/extra/planer-englisch/saetze.mjs)
@@ -338,6 +339,7 @@ export const SPRACHE = (() => {
   function zeige(l) {
     if ((l === 'en') === an) return;
     an = l === 'en';
+    if (an) FINGERWORT.aus(); // (the table knows the sentences as they are written)
     document.documentElement.lang = an ? 'en' : 'de';
     if (an) umbau();
     for (const d of SEHER.size ? SEHER.keys() : [document]) {
@@ -348,14 +350,16 @@ export const SPRACHE = (() => {
       if (s) s.takeRecords();
       else beobachte(d);
     }
+    if (!an) FINGERWORT.an();
     beschrifte();
     window.dispatchEvent(new Event('sprache'));
   }
   // the tables: the first one is enough to begin with, the rest comes behind it
   function tafel(T) {
     offen.clear();
-    const q = UEBERSETZER.baue(T, { offen });
-    u = Object.assign(s => dort(q(s)), q, { leise: s => dort(q.leise(s)) });
+    const q = UEBERSETZER.baue(T, { offen }),
+      f = FINGERWORT.nur() ? s => FINGERWORT.en(dort(s)) : dort;
+    u = Object.assign(s => f(q(s)), q, { leise: s => f(q.leise(s)) });
     // (what the smaller table has left half German begins anew)
     if (an)
       for (const [d, s] of SEHER) {
@@ -445,13 +449,13 @@ export const SPRACHE = (() => {
     const da = new MutationObserver(stelle);
     da.observe(document, { subtree: true, childList: true });
     stelle();
-    if (wunsch() !== 'en') return;
+    if (wunsch() !== 'en') return FINGERWORT.an();
     // English from the start: nothing is shown until the first table is there (at most three seconds)
     const h = document.documentElement,
       auf = () => (h.style.visibility = '');
     h.style.visibility = 'hidden';
     setTimeout(auf, 3000);
-    hole().then(() => zeige('en')).catch(() => {}).then(auf); // prettier-ignore
+    hole().then(() => zeige('en')).catch(() => FINGERWORT.an()).then(auf); // prettier-ignore
   }
 
   return {

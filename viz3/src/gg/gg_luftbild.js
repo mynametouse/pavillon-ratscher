@@ -39,6 +39,7 @@ import { SITELAGE } from '../garden/site_lage.js';
 import { FENCE_KINDS } from '../garden/fences.js';
 import { toast } from '../audio/audio.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGLUFT = (() => {
   // where the photo lies: its edges in world coordinates
   const X0 = -64,
@@ -711,11 +712,13 @@ export const GGLUFT = (() => {
       k = '';
     const ecke = !!W && W.i >= 0;
     if (U.was === 'dinge')
-      t =
-        'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Dein Entwurf ist solange ausgeblendet.';
+      t = GGFINGER.an()
+        ? 'Haus, Bank oder Baum an den echten Platz ziehen. Dein Entwurf ist solange ausgeblendet.'
+        : 'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Dein Entwurf ist solange ausgeblendet.';
     else if (baum)
-      t =
-        'Ziehen versetzt ihn, Pfeiltasten schieben 10 cm. Steht dort keiner mehr: <span class="gg-key">Entf</span>. Höhe, Krone und Art stellst du rechts ein.';
+      t = GGFINGER.an()
+        ? 'Ziehen versetzt ihn. Höhe, Krone und Art stellst du unten ein, auch dass er nicht mehr steht.'
+        : 'Ziehen versetzt ihn, Pfeiltasten schieben 10 cm. Steht dort keiner mehr: <span class="gg-key">Entf</span>. Höhe, Krone und Art stellst du rechts ein.';
     else if (U.was === 'baum') t = 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl links die Art und klick.';
     else if (U.was === 'zaun') {
       t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen.';

@@ -1,6 +1,6 @@
 # the 3D garden in English (src/grund/sprache/): a visitor's way through it, and which texts have no English yet (SPRACHE.offen). The program itself stays German.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_englisch_3d        one part only: planer_englisch_3d:weg, :alles
-#   weg     the welcome, on foot, „Genießen“, the shelves, a thing and a plant of each kind of shelf, the tools, „Plan & Listen“, hints, menu: not one German word
+#   weg     the welcome, on foot, „Genießen“, the shelves, a thing and a plant of each kind of shelf, the tools with their tabs, „Plan & Listen“, hints, menu: not one German word
 #   alles   one of every thing and of every plant, everything printed, every ready garden: what is missing is counted and written to out/planer_englisch_3d/offen.json
 # New German sentences of other packages must not stop anybody: only on the branch planer/englisch a single one is a failure, elsewhere it takes more than GRENZE of them.
 import sys, os, json, re, time
@@ -65,7 +65,10 @@ with lib.browser() as b:
         tu('tools', '#ggtop [data-gg=werkzeuge]'); bild(pg, '6-tools'); sicht.append(('tools', pg.inner_text('body')))
         for art, w in E("[...document.querySelectorAll('#ggpop [data-w], #ggpop [data-knopf]')].map(e => [e.dataset.w ? 'w' : 'knopf', e.dataset.w || e.dataset.knopf])"):
             if E("GG.fenster !== 'werkzeuge'"): tu('tools', '#ggtop [data-gg=werkzeuge]', 40)
-            tu('tool ' + w, f'#ggpop [data-{art}="{w}"]', 150); sicht.append(('tool ' + w, pg.inner_text('body'))); bild(pg, 'tool-' + re.sub(r'\W', '', w)); zu()
+            tu('tool ' + w, f'#ggpop [data-{art}="{w}"]', 150); sicht.append(('tool ' + w, pg.inner_text('body'))); bild(pg, 'tool-' + re.sub(r'\W', '', w))
+            for r in E("[...document.querySelectorAll('.gg-kopf [data-reiter]')].filter(e => e.getClientRects().length && e.getAttribute('aria-selected') !== 'true').map(e => e.dataset.reiter)"):
+                if pg.locator(f'.gg-kopf [data-reiter="{r}"]').count(): tu(f'tool {w}, {r}', f'.gg-kopf [data-reiter="{r}"]', 250); sicht.append((f'tool {w}, {r}', pg.inner_text('body')))
+            zu()
         tu('lists', '#ggtop [data-gg=listen]'); bild(pg, '7-lists'); sicht.append(('lists', pg.inner_text('body')))
         for a in ('hinweise', 'kosten', 'entwplus'): tu(a, f'#ggtop [data-gg={a}]'); sicht.append((a, pg.inner_text('body'))); bild(pg, '8-' + a); zu()
         tu('season', '#ggtop [data-knopf=jahreszeit]'); sicht.append(('season', pg.inner_text('body'))); bild(pg, '8-season'); zu(); tu('help', '[data-hilfe]'); sicht.append(('help', pg.inner_text('body'))); bild(pg, '8-help'); zu()
@@ -79,6 +82,12 @@ with lib.browser() as b:
             for z in t.split('\n'):
                 if DEUTSCH.search(ERLAUBT.sub('', z)): F.setdefault(z.strip()[:160], wo)
         for z, wo in list(F.items())[:60]: print('    seen in', wo, '…', z)
+        # every line a visitor saw, once and in its order: to read through after a change of the words (out/planer_englisch_3d/gesehen.txt)
+        da = set()
+        with open(os.path.join(OUT, 'gesehen.txt'), 'w') as f:
+            for wo, t in sicht:
+                L = [z for z in dict.fromkeys(z.strip() for z in t.split('\n')) if z and z not in da]; da.update(L)
+                if L: f.write(f'== {wo}\n' + '\n'.join(L) + '\n')
         ck('nothing that looks German is to be seen' if STRENG else f'at most {GRENZE} lines look German', len(F) <= GRENZE, f'{len(F)}: ' + ' | '.join(list(F)[:6])[:500])
         # and back: as if nothing had been
         pg.evaluate("SPRACHE.schalte('de')"); pg.wait_for_timeout(400); zu(); t = pg.inner_text('body'); bild(pg, '9-german'); ck('back to German: the bar is German again', all(w in t for w in ('Garten', 'Genießen', 'Werkzeuge', 'Plan & Listen', 'Vogelblick')) and 'My gardens' not in t, t[:300])

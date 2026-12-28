@@ -342,6 +342,7 @@ import { GGFINGER } from './gg_finger.js';
         bild: bild('vorlage', V.id) || GBAU.picVor(V),
         zeile: `${V.items.length} Teile · ${eur(V.items.reduce((s, [typ, , , , o]) => s + preis(typ, o), 0))}`,
         text: V.text,
+        such: V.such,
       })),
     ],
   });
@@ -633,7 +634,8 @@ import { GGFINGER } from './gg_finger.js';
         ? !!(GG.sel && GG.sel.art === e.sel[0] && GG.sel.id === e.sel[1])
         : !!(GG.armiert && GG.armiert.art === e.art && GG.armiert.id === e.id);
   const bildchen = b =>
-    b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
+    // (without a connection the card stays plain instead of showing the browser's torn picture)
+    b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''; // prettier-ignore
   // what makes a variant different from the others, in a word or two
   const kurz = a => GGFAM.kurz(GGFAM.key(a), a.name, a.kurz || (a.pflanze && a.pflanze.sorte));
   // a card; the one of a family has its name, the variant it holds under it, and how many there are (a click on that opens them)
@@ -912,7 +914,8 @@ import { GGFINGER } from './gg_finger.js';
     for (const [f, K] of M)
       h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${gitter(K)}</div>`;
     if (hinten) h += w;
-    if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
+    if (!h)
+      h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p><p class="gg-leise">Ein kürzeres Wort hilft oft: „Zaun“, „Bank“, „Licht“.</p>`;
     return { html: h, art: '', n: 0 };
   }
   // The list is said anew with every change, but its cards are only exchanged where they are others: the one somebody points at or is pressing stays the one it is while its
@@ -1228,7 +1231,16 @@ import { GGFINGER } from './gg_finger.js';
       }
       leere();
       if (art || B.auf[B.fach]) B.arten = art || (B.fach === 'heute' ? offenMit(B.auf[B.fach]) : '');
+      const g = f && gruppe && B.auf[f.id];
+      if (g) GG.falt.setze('bib:' + f.regal + ':' + g, true);
       GG.neu();
+      // (a short shelf has its groups one under the other: the one asked for comes to the top)
+      if (g)
+        requestAnimationFrame(() => {
+          const l = B.el && B.el.querySelector('.gg-liste'),
+            h = l && [...l.querySelectorAll('h5[data-gruppe]')].find(q => q.dataset.gruppe === g);
+          if (h) l.scrollTop += h.getBoundingClientRect().top - l.getBoundingClientRect().top;
+        });
     },
     // natur-menue (gg/gg_fenster.js): there is no room beside the windows that are open – fold until there is
     eng(v) {

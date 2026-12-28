@@ -51,6 +51,8 @@ Falko, 17:33: „bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch au
 3. **Die Leiste oben zeigt, was man ständig braucht.** Alles Übrige steht hinter einem Knopf „Werkzeuge“, mit Zeichen und einem Satz. Unten steht nur, was gerade an ist.
 4. **Eigenschaften: Kopf, drei Handgriffe, Kosten und Warnungen offen**, jeder andere Abschnitt ist ein kleines Feld, zwei nebeneinander.
 5. **Die Suche findet alles** – Karten, Werkzeuge und Fenster –, auch über Alltagswörter („Klo“, „Sitzgelegenheit“, „Schuppen“) und mit Tippfehler.
+   Zusammengesetzte Wörter, die auf keiner Karte stehen, liest sie an der Hälfte, auf die es ankommt: bei Pflanzen die erste („Kirschbaum“), sonst die letzte („Sonnenliege“, „Metallzaun“); „Garten…“ davor zählt nicht („Gartenstuhl“).
+   Rund 170 Wörter mit dem, was sie bringen müssen, stehen in `WORT` in `viz3/test/unit/natur_ordnung.test.mjs`; ein neues Wort kommt zuerst dorthin. Auf der englischen Seite des Planers kennt sie auch `ENGLISCH` („letterbox“, „rain barrel“).
 6. **„Was ist neu?“** Beim ersten Start des Gartens nach einer neuen Version sechs Bilder mit Name und einem Satz; ein Klick führt hin. Wegklickbar, kommt nicht
    wieder, steht danach unter „Werkzeuge“.
 
@@ -63,7 +65,7 @@ Falko, 17:33: „bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch au
 | **Bauten** | Häuser · Anbauten · Sauna und Baden · Offene Bauten · Selbst bauen | Bauten, Baukasten, aus Ausstattung: Badezuber, Dusche |
 | **Wege** (Wege, Beete, Zäune) | Wege und Plätze · Beete und Wiesen · Teich und Bach · Zaun, Hecke, Mauer | Flächen, Zäune, Gelände, Bach, aus Ausstattung: Hochbeet, Frühbeet, Kompost |
 | **Pflanzen** | Obstbäume · Beeren und Nüsse · Gemüse · Kräuter · Blumen · Bäume · Sträucher · Gilden | Pflanzen |
-| **Dinge** (Schalter Draußen · Drinnen) | Sitzen und Tische · Licht · Feuer und Küche · Töpfe und Ranken · Betten und Stoffe · Deko · Für Tiere · Spiel und Spaß · Regale und Werkzeug (je Ansicht höchstens acht) | Ausstattung, Einrichtung, Spaß, Stamm |
+| **Dinge** (Schalter Draußen · Drinnen) | Sitzen und Tische · Licht · Feuer und Küche · Töpfe und Ranken · Betten und Stoffe · Deko · Für Tiere · Spiel und Spaß · Haus und Werkzeug (je Ansicht höchstens acht) | Ausstattung, Einrichtung, Spaß, Stamm |
 | **Technik** | Strom · Wasser · Wärme · Pflege · Werkstatt · Fertigung | Versorgung, Pflege, Maschinen, Fertigung |
 | **Heute** | Gebäude · Kleines von heute · Bäume von heute · Hier steht ein Baum · Richtiggestellt | Bestand |
 

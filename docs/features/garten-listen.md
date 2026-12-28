@@ -39,11 +39,14 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
   Änderungen am Plan, während ein Jahr gezeigt wird, gelten sofort, das Jahr bleibt.
 - **Gartenplan drucken** (im Fenster „Projekte“, Knopf oben in der Reihe unten): eine Seite in einem neuen Fenster, A4 mit
   Druck-Stil – „Drucken → Als PDF speichern“ gibt ein sauberes PDF. Darin: Titel, Entwurf mit Namen, Datum; vier Zahlen (Bauten,
-  Pflanzen, Kosten gekauft · mit eigenem Holz, Arbeit und Holz); **der Plan mit Maßen** (Zeichnung und Tabelle des Maßplans); **Bilder
-  der Ansichten** – der Vogelblick über den ganzen Garten und bis zu drei Dinge (das gewählte zuerst, sonst die größten) von ihrer
-  freiesten Seite; die **Projekte nach Jahren** mit Stand, Kosten, Holz, Arbeit und Jahressummen; die **Hinweise des Beraters** mit
-  ihren Gründen; die **Holz- und Materialliste**; **Pflanzliste** und **Einkaufsliste**; zum Schluss „Unverbindlich, keine
-  Rechtsberatung … Bauamt des Landkreises Hildburghausen“.
+  Pflanzen, Kosten gekauft · mit eigenem Holz, Arbeit und Holz); **der Plan im Maßstab** auf der ersten Seite, dahinter seine Tabelle;
+  **Bilder der Ansichten** – der Vogelblick über den ganzen Garten und bis zu drei Dinge (das gewählte zuerst, sonst die größten) von
+  ihrer freiesten Seite; **Einkaufen, nach Händler** (seit 28.12.2026: alles einmal, was schon steht, ist nicht dabei); die **Projekte
+  nach Jahren** mit Stand, Kosten, Holz, Arbeit und Jahressummen (nur, wenn sich der Plan über Jahre verteilt oder schon etwas steht); die
+  **Hinweise des Beraters** mit ihren Gründen; **Einkaufsliste** und **Pflanzliste** der Bäume; die **Holz- und Materialliste**, einzeln
+  nach den Nummern im Plan; zum Schluss „Unverbindlich, keine Rechtsberatung … Bauamt des Landkreises Hildburghausen“.
+- **Maßplan, Materialliste, Pflanz- und Einkaufsliste** aus „Plan & Listen“ sind seit 28.12.2026 Blätter derselben Art (A4, Kopf, Knopf
+  „Drucken / als PDF sichern“). Bis 14 Dinge hat jedes seine Nummer und seine Maße, darüber teilen sich gleiche Dinge eine Nummer.
 
 ## Entscheidungen
 
@@ -90,7 +93,10 @@ was wann kommt und was es im Jahr kostet. Auftrag: `docs/plans/auftraege/garten-
 |---|---|
 | `viz3/src/gbau/gb_projekte.js` | `GBPROJ` (rein): `jahrOf`, `standOf`, `weiter`, `arbeit(B)`, `pflanzEur(p)`, `jahre(items, plants, { heute })` → Jahre mit Dingen, Pflanzen, Summen (`summe`, `offen`, `ideen`, `gebaut`), `frueher`, `spaeter`, `gesamt`, `ansteht`; `belegt(R)`, `text(R)` |
 | `viz3/src/gg/gg_projekte.js` | `GGPROJEKTE`: das Fenster `#ggproj`, der Knopf der Leiste, der Abschnitt der Eigenschaften (order 25); `daten()`, `setze(id, { jahr, stand })`, `schiebe`, `weiter`, `pflanzJahr(i, d)`, `oeffne()`, `zu()`, `heute()`; der Jahres-Regler `#ggjahr` (Werkzeug `jahr`): `jahr(y)` / `jahr(null)`, `jahrAn`, `jahrAus`, `jahrNun`, `jahrWeg` |
-| `viz3/src/gg/gg_gartenplan.js` | `GGGARTENPLAN`: `drucke()` (Fenster, Bilder, Seite), `html({ bilder, datum })`, `bilder(max)`, `massTeile()` (Zeichnung, Tabelle, Stil aus `GBAU.massplan()`), `hinweise()`, `S` (Zähler, ms der Bilder) |
+| `viz3/src/gg/gg_gartenplan.js` | `GGGARTENPLAN`: `drucke()` (Fenster, Bilder, Seite), `html({ bilder, datum })`, `bilder(max)`, `massTeile()` (Zeichnung, Tabelle, Stil aus `GBAU.massTeile()`), `hinweise()`, `S` (Zähler, ms der Bilder) |
+| `viz3/src/gbau/gb_massblatt.js` | `GBMASS` (rein): die Zeichnung im Maßstab, Nummern, Farben, Tabelle; der Bach kommt aus `STREAM`, in den Gärten des Planers steht in `SITE.heute`, was schon da ist |
+| `viz3/src/gbau/gb_einkauf.js` | `GBEINKAUF` (rein): alles, was der Plan braucht, einmal und nach Händler; Stauden nach Art |
+| `viz3/src/gbau/gb_blatt.js` | `GBBLATT` (rein): das Blatt zum Drucken, Zeilen einer Liste, Titel des Gartens, Rechtshinweis |
 | `viz3/src/gbau/gb_3d.js` | markiert hinzugefügt: `GB3D.jahrSicht(ids)` – einzelne Dinge aus Bild und Weg (Gruppe, Türen, Rasen-Aussparung, Kollision und Böden), nichts neu gebaut |
 | `viz3/shell/css/gg_projekte.css` | Aussehen (Klassen `gg-projekte-*`, Fenster `#ggproj`) |
 | `viz3/test/garten_listen.py` | Browser mit echter Maus: die Projektliste (Bilder `out/garten_listen/`) |

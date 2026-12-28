@@ -2946,7 +2946,8 @@ export const GBBAU = (() => {
       // stonecrop, asters, lady's mantle, a grass, a rose) in drifts – a kind repeats over a few plants, about six to the square metre,
       // each in the picture of the day – before: balls with coloured dots
       const nx = Math.max(2, Math.round(o.w / 0.42)),
-        ny = Math.max(1, Math.round(o.d / 0.42));
+        ny = Math.max(1, Math.round(o.d / 0.42)),
+        arten = {}; // planer-pruefer: which kinds, for the nursery (gbau/gb_einkauf.js)
       let n = 0;
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < ny; j++) {
@@ -2955,9 +2956,11 @@ export const GBBAU = (() => {
             y = -hd + (j + 0.5) * (o.d / ny) + (rnd(k, 2) - 0.5) * 0.16,
             art = waehle(STAUDEN, rnd(Math.floor(i / 2) * 7 + Math.floor(j / 2) * 13, 3));
           K.pflanze(art, [x, y, 0.05], 1, k * 3 + 1);
+          arten[art] = (arten[art] || 0) + 1;
           n++;
         }
-      K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', n, 'Stück');
+      B.info = { pflanzen: n, arten };
+      K.fl('Garten', 'Stauden im 9-cm-Topf', n, 'Stück');
       K.fl('Garten', 'Rindenmulch oder Häcksel, 5 cm', A);
     } else if (id === 'kies') {
       K.plane('fl_kies', -hw, hw, -hd, hd, 0.04);

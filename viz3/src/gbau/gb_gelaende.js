@@ -1283,7 +1283,7 @@ export const GBGEL = (() => {
       marke(K, 'belag', () => K.box('gel_mulch', x0, x1, y0, y1, z - 0.06, z - 0.012, 'x'));
       return [
         ['Rindenmulch oder Häcksel, 5 cm', A, 'm²'],
-        ['Stauden im 9-cm-Topf (6 bis 8 je m²)', Math.max(3, Math.round(A * 6)), 'Stück'],
+        ['Stauden im 9-cm-Topf', Math.max(3, Math.round(A * 6)), 'Stück'],
       ];
     }
     marke(K, 'belag', () => K.box('gel_rasen', x0, x1, y0, y1, z - 0.06, z - 0.006, 'x'));

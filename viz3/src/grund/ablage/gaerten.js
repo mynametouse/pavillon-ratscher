@@ -336,6 +336,20 @@ export const GAERTEN = (() => {
         )
       );
 
+    // the page that lists what one can do in a garden and opens each of it with a click (viz3/planer/alles.html)
+    const alles = () =>
+      E(
+        'a',
+        { class: 'gp-auf', href: 'alles.html' },
+        E('span', { class: 'gp-plan gp-foto' }, foto(`${beispiele}bilder/ecke-feuerplatz-abend.webp`)),
+        E(
+          'span',
+          { class: 'gp-neben' },
+          E('span', { class: 'gp-name' }, T('Was alles geht')),
+          E('span', { class: 'gp-daten' }, T('Alles der Reihe nach ausprobieren'))
+        )
+      );
+
     // ---------------- who is here for the first time ----------------
     // the same garden by day and in the evening: the second picture is fetched when somebody asks for it
     let zeit = 'tag';
@@ -410,7 +424,7 @@ export const GAERTEN = (() => {
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
         Z.bsp.length > 0 && E('h3', { class: 'gp-zwischen' }, T('Zum Ausprobieren')),
-        E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),
+        E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel), Z.bsp.length > 0 && alles()),
         E(
           'footer',
           { class: 'gp-fuss' },

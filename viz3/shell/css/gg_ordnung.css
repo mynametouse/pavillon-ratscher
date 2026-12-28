@@ -54,6 +54,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 /* ---- a card: the same thing in straight pieces ---- */
 .gg-card{position:relative}
 .gg-arten-n{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;background:rgba(18,20,14,.6);color:#fff;font:500 10.5px/1 var(--f-body);cursor:pointer}
+/* (a finger's width and a weak hand hit it, too) */
+.gg-arten-n::before{content:"";position:absolute;inset:-4px -3px}
 .gg-arten-n::after{content:"";width:4px;height:4px;margin-top:-2px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg)}
 .gg-arten-n:hover{background:rgba(18,20,14,.86)}
 .gg-arten-n.on{background:var(--ink);color:var(--paper)}
@@ -200,7 +202,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggneu footer{position:sticky;bottom:-16px;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:4px 0 -16px;padding:10px 0 16px;background:var(--paper)}
 @media (max-height:610px){#ggneu{padding:10px 16px}#ggneu .gg-neu-k{padding-top:12px}#ggneu header{margin-bottom:8px}#ggneu .gg-neu-e img,#ggneu .gg-neu-e>svg{aspect-ratio:5/2.25}}
 #ggneu button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-@media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}#ggneu header{flex-wrap:wrap;gap:4px 12px}#ggneu header .gg-leise{flex:1 0 100%}}
 
 /* ---- „Gärten“: the photos first; what only concerns the style gardens and an idea of one's own stands right before those (the head comes as one piece from
    gg/gg_ideen.js, so its rows are put in their places here) ---- */
