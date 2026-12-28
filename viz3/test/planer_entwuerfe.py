@@ -27,8 +27,9 @@ with lib.browser() as b:
             pg.wait_for_timeout(400)
         return None
     # nobody has touched anything: the plans come by themselves
-    t = warte("document.querySelectorAll('.gg-card').length > 10 && [...document.querySelectorAll('.gg-card')].every(k => /€/.test(k.innerText))")
-    K = pg.evaluate(KARTEN)
+    # (the eight styles further down have their place too, but wait until somebody moves the shelf: „wird gezeichnet“ is said by the ones that are being drawn)
+    t = warte("(K => K.length > 10 && K.every(k => /€/.test(k.innerText)))([...document.querySelectorAll('.gg-card')].filter(k => !/^Acht Stile/.test(k.closest('.gg-grid').previousElementSibling.innerText.trim())))")
+    K = pg.evaluate(KARTEN); STILE = [k for k in K if 'wird gezeichnet' in k['t']]; K = [k for k in K if k not in STILE]
     ck('every garden is drawn on this plot, beside the page', t is not None and all(k['n'] > 30 for k in K), f'{len(K)} cards after {t} s: ' + ' | '.join(k['t'] for k in K)[:300])
     ck('nothing on the cards belongs to another garden', not any(w in json.dumps(K, ensure_ascii=False) for w in ('Bach', 'undefined', 'NaN')), '')
     foto(pg, OUT, f'{ORT}-regal')
@@ -44,7 +45,7 @@ with lib.browser() as b:
     # the library is awake since the click: now the eight styles
     t = warte("GGIDEEN.regal.stileFertig")
     K = pg.evaluate(KARTEN)
-    ck('the eight styles come after them', t is not None and len(K) >= 19, f'{len(K)} cards after {t} s')
+    ck('the eight styles come after them, each in the place it had', t is not None and len(STILE) == 8 and len(K) >= 19 and all('€' in k['t'] for k in K), f'{len(K)} cards after {t} s, {len(STILE)} places before: ' + ' | '.join(k['t'] for k in K if '€' not in k['t'])[:200])
     lege('Landhausgarten')
     ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
     ck.errors(errs, ['404']); ctx.close()

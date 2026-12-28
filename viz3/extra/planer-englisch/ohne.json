@@ -31,6 +31,7 @@
 "{0} ({1}) steht schief: {2} cm Unterschied",
 "nur {0} % des Gartens sind gestaltet",
 "{0} {1} h Pflege je Woche",
+"{0} {1} Lichter",
 "Preis kommt gleich {0} h Pflege je Woche",
 "Wald|Laub- und Nadelholz",
 "Gehölz|Gebüsch|Bewuchs, Gehölz|Hecke|Baumschule|Baumbestand, Laubholz|Baumbestand, Nadelholz|Baumbestand, Laub- und Nadelholz|Kurzumtriebsplantage",
@@ -57,6 +58,7 @@
 "Vegetationslinie",
 "Vegetationspunkt",
 "Kirche",
+"Adresse",
 "Ersterstellung",
 "Befliegungszeitraum",
 "Erstellung",
@@ -69,6 +71,7 @@
 "Beschreibung: {0}",
 "kein Bild ({0}): {1}",
 "kein Bild (?): {0}",
+"Flora-Fauna-Habitat-Gebiet",
 "search?{0}",
 "reverse?{0}",
 "baum-sehr-stark baum-stark baum-uebrige walnuss-saemling obst-stark obst-schwach strauch-stark strauch-uebrige brombeere beerenobst rebstock hecke-bis-1m hecke-bis-1-5m hecke-bis-2m hecke-ueber-2m krautig",
@@ -279,7 +282,5 @@
 "Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.",
 "eigene Seite",
 "{0} Euer Garten hier bleibt gespeichert.",
-"Tree",
-"Adresse",
-"Flora-Fauna-Habitat-Gebiet"
+"Tree"
 ]

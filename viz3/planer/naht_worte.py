@@ -183,6 +183,8 @@ satz('garden/details_haus1_innen.js', ("['Rennsteig',", "['Wandern',"), ("['Suhl
 
 # ---------------- the modes: planning only – no village, no games, nothing to change to ----------------
 wort('modus/modus.js', r"    \{\n      id: 'grenzland',[\s\S]*?\n  \];\n", '  ];\n')
+# (the way from the first garden's menu to this planner: whoever reads this is in it already)
+wort('modus/modus.js', r"\(PLANER\n\s+\? `<a class=\"mm-b\"[^`]*`\n\s+: ''\) \+\n\s*", '')
 satz('modus/modus.js',
      ("    let bar = $('mmodus');\n", "    if (menu) return; // one mode only: no bar that offers others\n    let bar = $('mmodus');\n"),
      ('<h1 id="md-h">Pavillon Ratscher</h1>', '<h1 id="md-h">Gartenplaner</h1>'),
