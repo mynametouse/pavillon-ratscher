@@ -119,7 +119,11 @@ export const ENTRELIEF = (() => {
     for (let c = Math.ceil(lo / dz) * dz, nr = Math.round(c / dz); c < hi; c = ++nr * dz) {
       const S = new Map(), // end → the pieces that end there
         lege = (a, b) => {
-          for (const [p, q] of [[a, b], [b, a]]) { // prettier-ignore
+          for (const [p, q] of [
+            [a, b],
+            [b, a],
+          ]) {
+            // prettier-ignore
             const k = p.join();
             (S.get(k) || S.set(k, []).get(k)).push({ p, q, t: null });
           }

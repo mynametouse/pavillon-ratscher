@@ -46,6 +46,7 @@ for (const id of [...ENTECKEN.LISTE.map(e => e.id), 'schaeferwagen']) {
 const text = `// ===================== entwurf 18: the ready-made corners from above (ENTECKBILD, data) =====================
 // written by viz3/extra/entwurf/eckbild.mjs from gbau/gb_szenen_daten.js – do not change by hand
 // { id: [small, middle] }, each { r, teile: [[colour, x, y, w, d, turn] or [colour, x, y, x, y, …] (an outline)], pflanzen: [[x, y]] }; x to the right, y ahead, metres
+// prettier-ignore
 export const ENTECKBILD = {
 ${Object.entries(T).map(([id, B]) => `  '${id}': ${JSON.stringify(B)},`).join('\n')}
 };

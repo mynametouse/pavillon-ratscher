@@ -208,7 +208,8 @@ export const ENTDINGE = (() => {
     for (const s of (D.ausbau && D.ausbau.sachen) || []) {
       const st = s.bau ? 'ent-bau' : 'ent-sache',
         quer = s.quer || s.dreh === 90; // (its length runs to its front)
-      if (s.typ === 'ding') moebel(s.ding, s.x, s.y, s.az + (quer ? 90 : 0), quer ? s.d : s.w, quer ? s.w : s.d, st, s.h);
+      if (s.typ === 'ding')
+        moebel(s.ding, s.x, s.y, s.az + (quer ? 90 : 0), quer ? s.d : s.w, quer ? s.w : s.d, st, s.h);
       else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, st);
       else stelle(s.typ, s.x, s.y, s.az + (quer ? 90 : 0), { ...s.o }, st);
     }
@@ -269,7 +270,9 @@ export const ENTDINGE = (() => {
   }
   // the stems all the meadows have together, shared out by their size (a small one is always as dense as somebody would sow it)
   function saeen(items) {
-    const W = items.filter(i => i.typ === 'wiese-frei' && i.o.halme).map(i => ({ i, m2: GBFORM.inhalt(GBFORM.umriss(i.o.f)) })),
+    const W = items
+        .filter(i => i.typ === 'wiese-frei' && i.o.halme)
+        .map(i => ({ i, m2: GBFORM.inhalt(GBFORM.umriss(i.o.f)) })),
       ganz = W.reduce((s, w) => s + w.m2, 0) || 1;
     for (const { i, m2 } of W) i.o.halme = Math.max(30, Math.round((HALME * m2) / ganz));
   }
