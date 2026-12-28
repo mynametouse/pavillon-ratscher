@@ -23,7 +23,7 @@ export const SCHUTZWELT = (() => {
     return SCHUTZREIN.ergaenze(G.length ? L.concat(SCHUTZREIN.rat(dinge, G, { platz: !!platz })) : L, schutz, ort.bundesland); // prettier-ignore
   };
   // … and no reason to take something out of a garden drawn as a whole: the whole of it needs leave
-  for (const k of ['schutzgebiet', 'wasserschutz']) GBIDEEN.ERLAUBT.bau.add(k);
+  for (const k of ['schutzgebiet', 'hochwasser', 'wasserschutz']) GBIDEEN.ERLAUBT.bau.add(k);
 
   // ---------------- its line in the plan ----------------
   if (TEILE.length) {
@@ -59,7 +59,7 @@ export const SCHUTZWELT = (() => {
               kopf = (((a + 90) % 360) + 360) % 360 > 180;
             if (GBFORM.laenge(wege[0]) * m > 60) schild = `<text transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(kopf ? a + 180 : a).toFixed(1)})" y="${kopf ? 15 : -7}">${wort}</text>`; // prettier-ignore
           }
-          return `<g${g.art === 'wsg' ? ' class="w"' : ''}><path class="u" d="${d}"/><path d="${d}"/>${schild}</g>`;
+          return `<g${SCHUTZ.WASSER.has(g.art) ? ' class="w"' : ''}><path class="u" d="${d}"/><path d="${d}"/>${schild}</g>`;
         };
         return `<g class="gp-schutz-linie">${Z.filter(q => q[1].wege.length)
           .map(teil)

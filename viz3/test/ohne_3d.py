@@ -29,7 +29,8 @@ with lib.browser() as b:
     E("sessionStorage.setItem('kein3d', '0'); window.alt = 1; 0"); pg.click('.o3 [data-o3="nochmal"]'); pg.wait_for_function("!window.alt && window.GAME", timeout=180000)
     ck('… and with a click at once; the count begins anew', J("sessionStorage.getItem('pav-ohne3d')") == '0', str(J("sessionStorage.getItem('pav-ohne3d')")))
     # the picture is lost while the garden stands there and does not come back: the same message; it comes back after all: the garden again
-    pg.wait_for_function("GAME.loaded && GAME.loaded()", timeout=600000, polling=1000); E("window.verloren = GAME.R.getContext().getExtension('WEBGL_lose_context'); sessionStorage.setItem('kein3d', '1'); verloren.loseContext(); 0")
+    # (ten minutes after it has loaded: what is lost while loading, or in the first minute, is a crash over a program – the page then comes back as the simple view, planer_grafik:notfall)
+    pg.wait_for_function("GAME.loaded && GAME.loaded()", timeout=600000, polling=1000); E("OHNE3D.S.fertig -= 600000; window.verloren = GAME.R.getContext().getExtension('WEBGL_lose_context'); sessionStorage.setItem('kein3d', '1'); verloren.loseContext(); 0")
     pg.wait_for_function("document.querySelector('.o3 button')", timeout=60000, polling=500)
     ck('lost while one plans: the same message, after a quarter of a minute', E("document.querySelector('.o3 h2').textContent") == 'Gerade kommt kein 3D-Bild' and E("document.body.classList.contains('ohne-3d')")); pg.screenshot(path=os.path.join(OUT, 'verloren.png'))
     E("sessionStorage.setItem('kein3d', '0'); verloren.restoreContext(); 0"); pg.wait_for_function("!document.querySelector('.o3')", timeout=30000, polling=300)

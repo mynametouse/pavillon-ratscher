@@ -61,9 +61,21 @@ export const STANDORT = (() => {
     }
     return Z;
   }
+  // (what the soil map says it says of the neighbourhood: BODENKARTE)
+  const WASSER = {
+    grund: T('Das Grundwasser steht hier oft hoch.'),
+    stau: T('Nach langem Regen steht hier oft Wasser.'),
+  };
   const bodenname = b => (BODEN.ART[b.art] || { name: T('Boden') }).name,
-    bodensatz = b =>
-      T('Dein Boden: {name}.', { name: bodenname(b) + (b.ph ? ', pH ' + String(b.ph).replace('.', ',') : '') });
+    bodensatz = b => {
+      const karte = b.quelle === 'Bodenkarte',
+        kalk = b.kalk && (karte ? T('kalkhaltig') : T('laut Karte kalkhaltig')),
+        stein = b.stein && (karte ? T('steinig') : T('laut Karte steinig')),
+        ph = b.ph && 'pH ' + String(b.ph).replace('.', ','),
+        name = [bodenname(b), kalk, stein, ph].filter(Boolean).join(', '),
+        satz = karte ? T('Dein Boden laut Bodenkarte: {name}.', { name }) : T('Dein Boden: {name}.', { name });
+      return Object.hasOwn(WASSER, b.nass) ? `${satz} ${WASSER[b.nass]}` : satz;
+    };
   const frostsatz = () => {
     const k = klima();
     if (!k || !k.frostfrei || !k.spaet || KLIMA.frei(k) >= KLIMA.NIE) return '';
@@ -89,7 +101,7 @@ export const STANDORT = (() => {
       WARUM = {
         frost: () => S[0],
         sommer: () => S[1],
-        wasser: () => S.find(s => / mm /.test(s)) || S[0],
+        wasser: () => (b && b.nass ? bodensatz(b) : S.find(s => / mm /.test(s)) || S[0]), // (from below, or from above)
         hitze: () => S[S.length - 1],
         boden: () => bodensatz(b),
         ph: () => bodensatz(b),

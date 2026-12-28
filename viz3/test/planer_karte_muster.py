@@ -118,7 +118,9 @@ def vektorkachel(z, x, y, zone=32):
     S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
     S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
     ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, L, {'klasse': 'Landschaftsschutzgebiet', 'name': 'LSG Musteraue'})] if L else [])
+    # (a second one, with a long name, lies round the property in Dresden)
+    de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
+    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
@@ -150,8 +152,61 @@ def regen(w, s, o, n, b, h, extrem):
             if r < r1 or -40 < x < -36: d[(j * b + i) * 4:(j * b + i) * 4 + 4] = tief if r < r2 else b'\xcc\xec\xff\xff'
     return pnga(b, h, d)
 
+# how high everything stands above the ground, as Saxony's service paints it (grund/karte/oberflaeche.js): 256 colours from -1.5 to 15 m. What stands there, metres from the middle of the
+# box, which is the middle of the property: (kind, x, y, half width, half depth or 0: round, height). A bare crown lets a third of the laser's hits through. The two tallest stand crown
+# at crown: in the heights, which end at 15 m, they are one, and only the shaded relief tells them apart
+LEITER = [(int(a), bytes.fromhex(f)) for a, f in (q.split(':') for q in '0:0b2c7a 30:17708c 45:1d9495 49:1f9891 55:1f9e8a 65:1aab7b 77:13bb5f 87:0cc83f 98:04d613 102:00db00 118:48e600 137:a7f400 153:ffff00 176:f7d109 203:eea213 223:dd7b25 240:cf6232 255:c2523c'.split())]
+STEHT = [('baum', -6, 8, 4, 0, 11), ('baum', 8, 11, 5.5, 0, 21), ('baum', 10, 22, 5.5, 0, 19), ('hecke', -1, -18.4, 13, .5, 1.8), ('dach', 9, -8, 2, 1.5, 2.5), ('baum', -9, -5, 1.4, 0, 2.2), ('baum', -11, 1, 1.05, 0, 1.4), ('baum', 29, 0, 4, 0, 12)]
+def leiter(h):
+    k = max(0, min(255, round((h + 1.5) / 16.5 * 255)))
+    for (a, f), (b, g) in zip(LEITER, LEITER[1:]):
+        if k <= b: return bytes(round(p + (q - p) * (k - a) / (b - a)) for p, q in zip(f, g)) + b'\xff'
+def gitter(w, s, o, n, b):
+    """Saxony is asked in its own system (EPSG:25833), whose north is turned a little against the garden's: metres a cell, cell -> metres from the middle, and back"""
+    m = (o - w) / b; me, mn = (w + o) / 2, (s + n) / 2; lat = math.radians(mn / 111250); g = (me - 500000) / 6378137 * math.tan(lat); c, d = math.cos(g), math.sin(g)
+    def ort(i, j): e, q = w + (i + .5) * m - me, n - (j + .5) * m - mn; return e * c + q * d, q * c - e * d
+    return m, ort, lambda x, y: ((x * c - y * d + me - w) / m, (n - mn - x * d - y * c) / m)
+def hoehen(w, s, o, n, b, h):
+    m, ort, zelle = gitter(w, s, o, n, b); H = {}
+    for art, x, y, u, v, hoch in STEHT:
+        ci, cj = zelle(x, y); r = int((max(u, v) + 1) / m)
+        for j in range(max(0, int(cj) - r), min(h, int(cj) + r)):
+            for i in range(max(0, int(ci) - r), min(b, int(ci) + r)):
+                p, q = ort(i, j); dx, dy = p - x, q - y; q = zlib.crc32(b'%d %d' % (i, j)) / 2 ** 32
+                if v and (abs(dx) > u or abs(dy) > v) or not v and math.hypot(dx, dy) > u: continue
+                z = hoch - q * (.03 if art == 'dach' else .2) if v else hoch * (.5 + .5 * math.sqrt(1 - (dx * dx + dy * dy) / u / u)) * (q if q < .33 else 1 - .08 * q)
+                H[j * b + i] = max(z, H.get(j * b + i, 0))
+    d = bytearray(leiter(0) * (b * h))
+    for i, z in H.items(): d[i * 4:i * 4 + 4] = leiter(z)
+    return pnga(b, h, d)
+def relief(w, s, o, n, b, h):
+    """the same as a shaded relief, light from the north west: grey 143 is level, bright rises to the south east"""
+    m, ort, _ = gitter(w, s, o, n, b); d = bytearray(b'\x8f\x8f\x8f\xff' * (b * h))
+    def z(x, y): return max([0] + [hoch if v else hoch * (.5 + .5 * math.sqrt(1 - ((x - a) ** 2 + (y - c) ** 2) / u / u)) for _, a, c, u, v, hoch in STEHT if (abs(x - a) < u and abs(y - c) < v if v else math.hypot(x - a, y - c) < u)])
+    for j in range(h):
+        for i in range(b):
+            x, y = ort(i, j); q = (z(x + .7, y - .7) - z(x - .7, y + .7)) / 2
+            if q: d[(j * b + i) * 4:(j * b + i) * 4 + 3] = bytes([max(0, min(255, round(143 + q * (75 if q > 0 else 95))))]) * 3
+    return pnga(b, h, d)
+
+# the federal map of waters (grund/karte/bundwasser.js): a flood plain reaches into the property in Dresden, from the south up to 8 m from its middle. Asked which areas touch a box it says
+# its number, asked for a picture it paints them in one colour
+FLUT = (13.7628, 51.0375)
+def wasser(art, q):
+    k = 1 / math.cos(math.radians(FLUT[1])); mx, my = R * math.radians(FLUT[0]), R * math.asinh(math.tan(math.radians(FLUT[1])))
+    w, s, o, n = map(float, q['GEOMETRY' if art == 'identify' else 'BBOX'].split(','))
+    if art == 'identify':
+        da = w < mx + 300 * k and o > mx - 300 * k and s < my - 8 * k and n > my - 300 * k
+        return json.dumps({'results': [{'layerId': 15, 'layerName': 'AM.Floodplain', 'displayFieldName': 'Name', 'value': '7', 'attributes': {'OBJECTID': '7', 'SHAPE': 'Polygon', 'Name': 'Null', 'thematicIdentifier': 'DESN_U-1_1', 'specialisedZoneType': 'establishedFloodplain'}}] if da else []})
+    b, h = map(int, q['SIZE'].split(',')); d = bytearray()
+    for j in range(h): d += (b'\xff\0\0\xff' if (n - (n - s) * (j + .5) / h - my) / k < -8 else b'\0\0\0\0') * b
+    return pnga(b, h, d)
+
+# the federal soil map (grund/karte/bodenkarte.js): the unit there, in its own code. Loam of a flood plain with lime in it, the ground water near
+BODEN = '12 GGn, GG-AB: fo-el/ff-s; ABn: fo-u'
+
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
@@ -161,6 +216,20 @@ def route(ctx, aus=()):
             gefragt.append(('regen', u))
             if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)
             if u not in fotos: fotos[u] = regen(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'extrem' in q['LAYERS'])
+            return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
+        if p.hostname == 'geoportal.bafg.de':
+            art = p.path.split('/')[-1]; gefragt.append(('wasser', u))
+            if 'wasser' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=wasser(art, q), content_type='image/png' if art == 'export' else 'application/json', headers=CORS)
+        if p.hostname == 'services.bgr.de':
+            gefragt.append(('boden', u))
+            if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
+        if 'wms_geosn_hoehe' in u:
+            punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
+            if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if punkt: return r.fulfill(status=200, body='<Felder><Feld><Name>Datum</Name><Wert>27.11. - 28.12.2024</Wert></Feld><Feld><Name>Raster.DifferenzM</Name><Wert>21,37</Wert></Feld></Felder>', content_type='text/xml', headers=CORS)
+            if u not in fotos: fotos[u] = (relief if schatten else hoehen)(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']))
             return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))

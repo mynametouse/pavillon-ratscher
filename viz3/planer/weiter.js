@@ -9,8 +9,11 @@ import { DATEN } from '../src/grund/daten/daten.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
+import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
+import { BODEN } from '../src/grund/klima/boden.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
@@ -36,6 +39,15 @@ function funde(el, karte, paket, o) {
     rest = null, // the slowest service, while the step is shown already: a promise that never fails
     wartet = false;
 
+  // the heights of what stands there, where the state measures them from the air: on their way as well. A second look asks a silent service again
+  let hoch = HOCHFUND.fuer(paket),
+    gesehen = false;
+  async function finde(bild, f) {
+    if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
+    gesehen = true;
+    return HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+  }
+
   // two lists of sources, each source once
   const samt = (A, B) => [...(A || []), ...(B || [])].filter((q, i, Q) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i); // prettier-ignore
   // what the services said, in the packet of the border: its own sources stay
@@ -51,14 +63,26 @@ function funde(el, karte, paket, o) {
   KLIMA.hole(paket.ort, { abbruch: stopp.signal })
     .then(k => (klima = k))
     .catch(() => {});
+  // … and what the ground is there (the federal soil map): the plants' shelf goes by it until somebody answers its three questions
+  let boden = null;
+  if (!paket.boden) BODEN.vorschlag(paket.ort, { abbruch: stopp.signal }).then(b => (boden = b)).catch(() => {}); // prettier-ignore
   // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
   let nass = null;
   if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
-  // … and which protected areas it lies in (the federal map, as for the houses)
-  const amtlich = document.createElement('div');
+  // … and which protected areas it lies in, those of nature first (the federal maps)
+  const amtlich = document.createElement('div'),
+    gebiet = SCHUTZBILD.baue(karte, paket), // (hung in before the finds: it lies below them)
+    offen = {}; // what somebody opened or closed stays so when the waters come
   let schutz = paket.schutz || null;
-  if (!schutz) SCHUTZ.fuer(paket).then(s => ((schutz = s), zeigeSchutz()));
-  const benannt = p => ({ ...SCHUTZ.trageEin(NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), schutz), name: paket.name }); // prettier-ignore
+  const liegt = s => ((schutz = s), zeigeSchutz());
+  if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
+  const benannt = p => {
+    if (klima) p = KLIMA.trageEin(p, klima);
+    if (boden) p = BODEN.trageEin(p, boden);
+    return { ...SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), name: paket.name };
+  };
+  // on the photo not before its box explains it
+  const zeichne = () => gebiet.zeige(F && !aus ? SCHUTZ.lies(schutz) : [], g => offen[SCHUTZ.WASSER.has(g.art)]);
   // one line each beneath „Das habe ich gefunden“, what it means behind it; where nothing may be changed at all it stands open
   function zeigeSchutz() {
     amtlich.className = 'gp-schutz';
@@ -66,16 +90,21 @@ function funde(el, karte, paket, o) {
       ...SCHUTZ.saetze(schutz).map(z => {
         const d = document.createElement('details'),
           s = document.createElement('summary'),
+          b = document.createElement('b'),
           p = document.createElement('p'),
           a = document.createElement('a');
-        d.open = z.streng;
-        s.textContent = z.satz;
+        d.open = offen[z.wasser] ??= z.offen;
+        d.ontoggle = () => ((offen[z.wasser] = d.open), zeichne());
+        if (z.wasser) d.className = 'wasser';
+        b.textContent = z.satz;
+        s.append(b);
         Object.assign(a, { href: z.link, target: '_blank', rel: 'noopener', textContent: z.wort });
         p.append(z.rat + ' ', a);
         d.append(s, p);
         return d;
       })
     );
+    zeichne();
   }
   async function los(p) {
     if (geht) return;
@@ -119,6 +148,7 @@ function funde(el, karte, paket, o) {
     if (o.zeichnet) o.zeichnet();
     F = FUNDE.baue(el, karte, p, {
       foto,
+      finde,
       weiter: PASST,
       fertig: los,
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
@@ -149,7 +179,7 @@ function funde(el, karte, paket, o) {
           if (aus) return;
           zeige(mit(r));
           rest = alles;
-          F.notiz([fehlt(r), T('Bäume, Hecken und Zäune aus OpenStreetMap kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
+          F.notiz([fehlt(r), T('Weitere Bäume und Zäune kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
         },
       }
     )
@@ -174,6 +204,7 @@ function funde(el, karte, paket, o) {
     weg() {
       aus = true;
       stopp.abort();
+      gebiet.weg();
       if (F) F.weg();
       else el.replaceChildren();
     },

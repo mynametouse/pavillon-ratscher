@@ -8,7 +8,12 @@ export const EINFACH = (() => {
   const ANFANG = 'PhysicalMaterial material;',
     ENDE = /vec3 outgoingLight\s*=[^;]*;/g;
   // (a leaf is lit from behind as well: what has two sides is never quite dark on the one turned away)
-  const LICHT = `vec3 o3L = ambientLightColor;
+  // (cloth and clear lacquer, a few lines further down, add to a light that is no longer reckoned: there they no longer count)
+  // (what is written after the light, the water of a pond, looks for the place and the direction of the look under three's names)
+  const LICHT = `vec3 geometryPosition = - vViewPosition;
+	vec3 geometryNormal = normal;
+	vec3 geometryViewDir = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
+	vec3 o3L = ambientLightColor;
 	#if NUM_HEMI_LIGHTS > 0
 	o3L += getHemisphereLightIrradiance( hemisphereLights[ 0 ], normal );
 	#endif
@@ -32,7 +37,10 @@ export const EINFACH = (() => {
 		if ( o3P.visible ) o3L += o3P.color * max( dot( normal, o3P.direction ), 0.0 );
 	}
 	#endif
-	vec3 outgoingLight = diffuseColor.rgb * ( 1.0 - 0.6 * metalnessFactor ) * RECIPROCAL_PI * o3L + totalEmissiveRadiance;`;
+	vec3 outgoingLight = diffuseColor.rgb * ( 1.0 - 0.6 * metalnessFactor ) * RECIPROCAL_PI * o3L + totalEmissiveRadiance;
+#undef USE_SHEEN
+#undef USE_CLEARCOAT
+`;
   // how many of each there are: three has already written the numbers in the place of these names
   const ANZAHL = {
     NUM_HEMI_LIGHTS: /uniform HemisphereLight hemisphereLights\[\s*(\d+)/,
