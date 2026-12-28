@@ -20,7 +20,8 @@
 :root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild{max-width:64px}
 /* the shelf a little wider, its eight names readable; a card's name and what stands under it are there whole, on two lines if need be (the kind of a family stays one line) */
 :root[data-look="ruhig"] body #ggbib .gg-regale .gg-fach{font-size:11px}
-:root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-line}
+:root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-line;padding-bottom:0;margin-bottom:7px}
+/* (the room below is a margin: in a padding the line after the last one looked out, cut in half) */
 :root[data-look="ruhig"] body .gg-card:not(.breit) b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;hyphens:auto;overflow-wrap:anywhere}
 :root[data-look="ruhig"] body .gg-card small i{white-space:nowrap}
 @media (min-width:1100px){

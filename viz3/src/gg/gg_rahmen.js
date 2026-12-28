@@ -1094,7 +1094,7 @@ export const GG = (() => {
     render();
   }
   // (planer) what is in the plan, under what it is, equal things in one row: a click shows the first, the next click the next (gg/gg_teile.js)
-  function imPlan(its) {
+  function teileListe(its) {
     const L = [];
     for (const it of its) {
       const B = safe(() => GBAU.built(it), null);
@@ -1154,7 +1154,7 @@ export const GG = (() => {
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4>';
-        if (document.documentElement.dataset.look === 'ruhig') h += imPlan(its);
+        if (document.documentElement.dataset.look === 'ruhig') h += teileListe(its);
         else {
           h += '<ul class="gg-imp">';
           for (const it of its) {
@@ -1297,10 +1297,9 @@ export const GG = (() => {
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
     const z = e.target.closest('[data-zeig]');
     if (z) {
-      const [art, wer] = z.dataset.zeig.split(':'),
-        // (planer) of several the first, with the next click the next
-        L = wer.split(',').map(Number),
-        id = L[(G.sel && G.sel.art === art ? L.indexOf(G.sel.id) + 1 : 0) % L.length];
+      const [art, ids] = z.dataset.zeig.split(':'),
+        L = ids.split(','),
+        id = +L[(G.sel && G.sel.art === art ? L.indexOf(String(G.sel.id)) + 1 : 0) % L.length]; // several alike in one row (imPlan): the next with every click
       if (Number.isFinite(id) && id >= 0 && (art !== 'bau' || id > 0)) zeig(art, id);
       return;
     }
