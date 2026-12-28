@@ -21,6 +21,7 @@ export const ALLESSEITE = (() => {
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
       gemessen: '<path d="M8 13.8V8.6M4.9 8.9a2.9 2.9 0 0 1-.5-5 3.7 3.7 0 0 1 7.2 0 2.9 2.9 0 0 1-.5 5zM2 13.8h12M13.8 3v7.4M12.8 3h2M12.8 10.4h2"/>', // prettier-ignore
       ratscher: HAUS,
+      haus: '<path d="M2 7.6 8 3l6 4.6M3.7 6.6v6.9h8.6V6.6"/><path d="M6 10.8h4M6 8.6h4"/>',
       heute: '<path d="M8 14s-4.3-4-4.3-7.4a4.3 4.3 0 0 1 8.6 0C12.3 10 8 14 8 14z"/><circle cx="8" cy="6.6" r="1.5"/>',
       gaerten: '<path d="M2 13.5h12M5 8.9v4.6M9.3 13.5c0-2.2 1-3.4 2.4-3.4s2.3 1.2 2.3 3.4"/><circle cx="5" cy="6.2" r="2.7"/><circle cx="11.6" cy="4" r="1.3"/>', // prettier-ignore
       wuensche: '<path d="m2.4 4.3 1.3 1.3 2.3-2.7M8.6 4.5h5M2.4 10.8l1.3 1.3L6 9.4M8.6 11h5"/>',
