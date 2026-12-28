@@ -11,6 +11,7 @@
 //     water works) | 'dach' (a roof on posts, open all round)
 //   BAULOOK.zufall(saat) → () → 0 … 1, always the same row     BAULOOK.saat(haus)
 // The colours of plaster, boards and sheet are those of today's village (world/village.js: PASTEL, BOARDS, SHEET).
+import { AUSSEHEN } from './bau_aussehen.js';
 import { BAUNETZ } from './bau_netz.js';
 export const BAULOOK = (() => {
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
@@ -351,7 +352,8 @@ export const BAULOOK = (() => {
       L.dach = { stoff: c[0] > 1.6 * c[2] ? 'ziegel' : L.dach.stoff, farbe: c };
     }
     if (fern) L.fern = true;
-    return L;
+    // … and what somebody knows of the house before all of it (bau_aussehen.js)
+    return d.aussehen ? AUSSEHEN.auf(L, d.aussehen) : L;
   }
   const HINWEIS = 'Farben, Fenster und Türen sind geschätzt. Die amtlichen Daten kennen nur Umriss, Höhe und Dachform.';
   return { von, art, land, saat, zufall, inhalt, HINWEIS, LAND };

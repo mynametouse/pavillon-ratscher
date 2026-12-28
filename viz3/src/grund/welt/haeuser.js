@@ -4,6 +4,7 @@
 // Each house of the property is a thing of today (garden/heute_reg.js, 'h:' + its id): gbau/gb_bestand.js moves, turns or takes it away in a draft, or puts it right.
 //   HAEUSER.dinge     Map(id → group), userData { id, typ, fuss, tueren: [{ x, y, z, az, breite, art }] }        HAEUSER.umgebung   the neighbours'
 //   HAEUSER.neu(id, thing | null)   one thing again after a change        HAEUSER.mitTueren()   the packet with the doors the houses have
+//   HAEUSER.anders(id)   a house of the property built again in the look that holds now (haus_look.js), where it stands; then KERN 'haus:anders'
 import * as THREE from 'three';
 import { BASE, scene } from '../../core/head.js';
 import { markDirty, patchSV, texUse } from '../../core/assets.js';
@@ -16,6 +17,7 @@ import { BAUFEST } from '../bau/bau_fest.js';
 import { FOTO } from '../tempo/foto.js';
 import { DURCHGANG } from './durchgang.js';
 import { GELAENDE } from './gelaende.js';
+import { HAUSLOOK } from './haus_look.js';
 import { HAUSREIN } from './haus_rein.js';
 export const HAEUSER = (() => {
   const P = window.GRUNDSTUECK,
@@ -30,7 +32,7 @@ export const HAEUSER = (() => {
       },
     }),
     tor = window.SITE.ankunft && window.SITE.ankunft.tor,
-    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, vorher: (x, y) => (GELAENDE.grund || GELAENDE.hoehe)(x, y), nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [], wege: DURCHGANG.wege }), // prettier-ignore
+    B = BAUFEST.baue({ ...P, bestand: P.bestand.map(HAUSLOOK.von) }, { THREE, S, hoehe: GELAENDE.hoehe, vorher: (x, y) => (GELAENDE.grund || GELAENDE.hoehe)(x, y), nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [], wege: DURCHGANG.wege }), // prettier-ignore
     boden = q => GELAENDE.hoehe(q[0], q[1]);
   scene.add(B.gruppe);
   S.fertig().then(() => markDirty(true));
@@ -102,6 +104,20 @@ export const HAEUSER = (() => {
     S.zeit({ nacht: (alt = n) });
     markDirty();
   }, 'grund/haeuser');
+  // (what a draft did to it is its parent's: moved, turned, taken away – garden/heute_reg.js)
+  function anders(id) {
+    const d = P.bestand.find(q => q.id === id && q.typ === 'haus'),
+      alt = d && B.dinge.get(id),
+      wo = alt && alt.parent;
+    if (!wo) return false;
+    const G = B.neu(id, HAUSLOOK.von(d));
+    alt.removeFromParent();
+    if (G) wo.add(G);
+    markDirty(true);
+    S.fertig().then(() => markDirty(true)); // (a material nobody had yet)
+    KERN.emit('haus:anders', { id });
+    return !!G;
+  }
   // the packet with the doors the houses were built with – those it names, on their wall and with the place where their steps end, and the guessed ones: gardens are planned from
   // them (grund_ideen.js) – first the one to the terrace
   const mitTueren = () => ({
@@ -112,6 +128,6 @@ export const HAEUSER = (() => {
       return T.length ? { ...d, tueren: [...T].sort((a, b) => (b.art === 'terrasse') - (a.art === 'terrasse')) } : d;
     }),
   });
-  return { S, dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, mitTueren };
+  return { S, dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, anders, mitTueren };
 })();
 window.HAEUSER = HAEUSER;

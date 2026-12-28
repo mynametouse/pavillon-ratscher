@@ -44,6 +44,7 @@ Ein Macher ist eine reine Funktion `netz(ding, H) → Sack | null`; `H = { hoehe
 | `bau_haus.js` BAUHAUS | rein: ein Haus aus Dach, Wand und Look; Dächer auf Pfosten, Innenhöfe (`loecher`) |
 | `bau_dach.js`, `bau_dach_haut.js` | rein: Dachflächen aus `flaechen` oder aus Umriss + Dachform, Überstand, Haut, Rinne, Schornstein |
 | `bau_look.js` BAULOOK | rein: Art und Aussehen eines Hauses, von dem nur Umriss, Höhen und Zweck bekannt sind (erfunden, aber immer gleich); `HINWEIS` sagt das |
+| `bau_aussehen.js` AUSSEHEN | rein: was jemand über das Aussehen weiß, geht vor (`haus.aussehen`, Form in `aussehen_form.js`): Klinker bringt seinen Sockel mit, dunkles Holz helle Ecken; `wahl` sagt, was zu so einem Gebäude zur Auswahl steht |
 | `bau_wand_plan.js`, `bau_wand.js` | rein: wo Fenster, Türen, Tore sitzen; Wände mit Sockel, Laibung, Zimmer dahinter |
 | `bau_linie.js`, `bau_linie_teile.js` | rein: Hecken, Zäune, Mauern (aus `gbau/gb_linie*.js`), Blatt für Blatt |
 | `bau_luecke.js` BAULUECKE | rein: wo eine Linie offen bleibt (Weg, Bach, Haus, Tor) |

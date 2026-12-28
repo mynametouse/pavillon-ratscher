@@ -363,7 +363,8 @@ test('garage and pergola are no names; one kind of apostrophe', () => {
   assert.equal(u('Bens Bank'), 'Ben’s bench, the boys’ hut');
 });
 test('whose data it is stands there in English, too, with every service that is asked about a plot', () => {
-  const T = JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/woerter.json', import.meta.url), 'utf8')),
+  // (step 3 is a small page: it loads klein.json and no other table)
+  const T = JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/klein.json', import.meta.url), 'utf8')),
     offen = new Set(),
     u = mit(T, { offen }),
     Q = [BUNDNATUR.QUELLE, BPLAN.quelle('BE'), BPLAN.quelle('MV'), ...['usg', 'wsg', 'hqs'].flatMap(art => ['BW', 'BY', 'TH'].map(l => BUNDWASSER.quelle(art, l)))]; // prettier-ignore
