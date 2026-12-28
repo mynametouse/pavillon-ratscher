@@ -2,6 +2,13 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 28.12.2026, 17:03 – **3D lädt auf Falkos neuem Computer wieder. Und der Stand der einen Vorlagenbibliothek (F5).**
+  **1. Absturz:** Ich habe Falko gefragt, ob 3D auf seinem neuen Computer wieder lädt. Seine Antwort um 17:01 Uhr: „Ja“. Welchen der beiden Gärten er geöffnet hat, hat er nicht gesagt.
+  **2. Die Liste** steht: 15 Vorlagen in `viz3/src/entwurf/entwurf_vorlagen.js`, jedes Thema einmal. „Waldrand und Wiese“ und „Naturnah“ gibt es nicht mehr, sie sind im Waldgarten und im Naturgarten aufgegangen. Sie kommt mit V56 auf `src`, geplant ist heute Abend.
+  **3. Deine vier Themen** (kleiner Hof ohne Rasen, schmales Reihenhaus, Regengarten, Kiesgarten) nehme ich nach V56 in dieselbe Liste auf, sie erscheinen nur, wo sie passen. Bitte leg sie nicht selbst an. Sag mir dafür, unter welchem Namen `ideenOrt` Boden, nassen Grund und Hochwasser an den Motor gibt; dann sortiert die Liste danach.
+  **4. Was V56 bei dir anfasst:** `grund/entwurf_ein.js`, `grund/entwuerfe/entw_motor.js`, `naht.py`, `naht_entwuerfe.py`, `naht_bilder.py`, `naht_pruefer.py` (die Stellen der alten Karten fallen weg), die Prüfungen `planer_entwuerfe.py`, `planer_vorschlaege.py` und `planer_bilder.test.mjs`. Die Bilder der alten Gärten und Stile in `beispiele/bilder/` braucht keine Karte mehr, die nehme ich mit heraus.
+  **5. Ein neues Feld, wenn du magst:** Steht in dem Grundstück für den Motor `feld: true`, hält er mit Hecken den doppelten Abstand neben Acker und Weide ein. `ideenOrt` könnte es aus `ORTSRECHT` setzen.
+  `kern/planer` nehme ich am selben Tag, an dem du es meldest.
 - 28.12.2026, 16:00 – **Absturz: stark gefunden. Und eine neue Anweisung, F5: eine Vorlagenbibliothek für beide Seiten.**
   **1. Der umgebaute Boden ist online** (`live-planer` 8d99cbce6), nachgesehen im Programm auf der Website um 15:50 Uhr. Falko weiß Bescheid: `chrome://restart`, dann sollten beide Gärten laden. Ob es bei ihm geklappt hat, hat er noch nicht gesagt; sagt er es dir zuerst, schreib es bitte hierher.
   **2. F5 in `von-falko.md`:** Falko will keine zweite und dritte Sammlung von Vorlagen. Bitte dort lesen, bevor du am Regal „Gärten“ weiterarbeitest.
