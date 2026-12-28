@@ -17,7 +17,7 @@ def seite(b, leer=True, **kw):
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and 'Failed to load' not in m.text else None)
     return ctx, pg, G
 def ruhe(pg): pg.wait_for_function('PLANER.karte.fertig() && !PLANER.sammler.laedt() && !PLANER.namen.laedt()', timeout=20000); pg.wait_for_timeout(250)
-def gesucht(pg): pg.wait_for_function('PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.alles && !PLANER.teil.funde.zustand().sucht', timeout=60000); ruhe(pg)
+def gesucht(pg): pg.wait_for_function('window.PLANER && PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.alles && !PLANER.teil.funde.zustand().sucht', timeout=60000); ruhe(pg)
 paket = lambda pg: json.loads(pg.evaluate('JSON.stringify(PLANER.teil.paket())'))
 stand = lambda pg: json.loads(pg.evaluate('JSON.stringify(PLANER.grenze.stand())'))
 sagt = lambda pg: pg.inner_text('#tafel').replace('\u00a0', ' ')
@@ -44,7 +44,8 @@ PLAN = """async id => { const A = PROBE.ABLAGE, p = await A.lies(id), X = p.gren
   p.name = 'Garten am Musterweg'; p.boden = p.boden || { art: 'lehm' };
   p.bestand = [...p.bestand.filter(d => d.typ !== 'baum'), { id: 'baum1', typ: 'baum', x: -8, y: -12, krone: 4, hoehe: 6, sicher: 1 }, { id: 'baum2', typ: 'baum', x: 0, y: -12, krone: 4, hoehe: 6, sicher: 1 }, { id: 'baum3', typ: 'baum', x: 8, y: -12, krone: 4, hoehe: 6, sicher: 1 }];
   p.umgebung = { ...(p.umgebung || { radius: 120 }), baeume: [[o + 2, 0, 3, 5]] };
-  p.entwurf = { v: 1, stand: 1000, lager: { 'gbau-v1': JSON.stringify({ v: 1, items: [], best: { baeume: [1, 3] } }), 'vs-wasser-eur': '4' } };
+  // (newer than what the 3D garden has just laid into its room)
+  p.entwurf = { v: 1, stand: Date.now(), lager: { 'gbau-v1': JSON.stringify({ v: 1, items: [], best: { baeume: [1, 3] } }), 'vs-wasser-eur': '4' } };
   return [(await A.schreib(p)).ok, o]; }"""
 def anlegen(pg):
     neuer(pg); pg.get_by_role('button', name='Passt so, in 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*'); i = pg.evaluate("new URLSearchParams(location.search).get('g')")
@@ -83,7 +84,7 @@ with lib.browser() as b:
         regal(pg); n = lies(pg, i); L = [d['id'] for d in n['bestand'] if d['typ'] == 'baum'] + [None] * len(n['umgebung'].get('baeume', []))
         ck('the garden on the shelf: larger, same name, same plan', abs(flaeche(n['grenze']) - flaeche(vor['grenze']) - 4 * 34) < 14 and n['name'] == vor['name'] and plan(n)['items'] == plan(vor)['items'] and n['entwurf']['lager']['vs-wasser-eur'] == '4')
         gefaellt = [L[k] for k in plan(n)['best']['baeume']]; nachbar = next(d['id'] for d in n['bestand'] if d['typ'] == 'baum' and abs(d['x'] - ost - 2) < .1)
-        ck('the plan fells the same two trees as before, under their new numbers', gefaellt == ['baum2', nachbar] and n['entwurf']['stand'] > 1000, f"{plan(n)['best']} {gefaellt}")
+        ck('the plan fells the same two trees as before, under their new numbers', gefaellt == ['baum2', nachbar] and n['entwurf']['stand'] > vor['entwurf']['stand'], f"{plan(n)['best']} {gefaellt}")
         q = [q['was'] for q in n['quellen'] if q['was'].startswith(('Grenze', 'Flurst'))]; ck('its sources say that the border was put right by hand', len(q) >= 1 and all('von Hand geändert' in w for w in q), str(q))
         Z = staende(pg, i); ck('„Frühere Stände“ has the garden as it was', len(Z) >= 1 and abs(Z[0]['flaeche'] - flaeche(vor['grenze'])) < 1, str([z['flaeche'] for z in Z]))
         ck('the new garden somebody else was busy with is left alone', pg.evaluate("localStorage.getItem('pav-karte-v1')") == merk)
@@ -123,7 +124,7 @@ with lib.browser() as b:
         # in the garden itself: from its menu onto the map and back again. What was planned stands where it stood, the same trees are felled, and what does not fit any more is said
         ctx, pg, G = seite(b, leer=False); i, ost = anlegen(pg)
         def da(): pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GG && GG.on", timeout=240000); pg.wait_for_timeout(700)
-        pg.goto(HIER + 'garten.html?novoegel&g=' + i); da(); GEFAELLT = "JSON.stringify(GBAU.state.best.baeume.map(k => GPLAN.site().trees[k].slice(0, 2)))"; BAENKE = "JSON.stringify(GBAU.state.items.filter(o => o.t === 'gartenbank').map(o => [o.x, o.y]))"
+        pg.goto(HIER + 'garten.html?novoegel&g=' + i); da(); GEFAELLT = "JSON.stringify(GBAU.state.best.baeume.map(k => { const b = GBBEST.baum(k); return [b.x, b.y, b.weg]; }))"; BAENKE = "JSON.stringify(GBAU.state.items.filter(o => o.t === 'gartenbank').map(o => [o.x, o.y]))"
         ck('the plan of the shelf is there: two trees are to be felled', len(json.loads(pg.evaluate(GEFAELLT))) == 2, pg.evaluate(GEFAELLT)); v = json.loads(pg.evaluate(GEFAELLT))
         for x, y in ((0, 0), (5, 9), (-9.5, 2)): pg.evaluate(f"GBAU.add('gartenbank', {x}, {y}, {{ az: 0, o: {{}} }})")
         pg.wait_for_timeout(300); b0 = json.loads(pg.evaluate(BAENKE)); h0 = pg.evaluate("GG.hinweise().map(h => h.text)")
