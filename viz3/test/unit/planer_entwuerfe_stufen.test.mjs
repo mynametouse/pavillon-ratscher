@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { hol, DB, GBFORM, ENTWLAGE, grundstueck, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
 const { ENTWURF } = await hol('entwurf/entwurf.js'),
   { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
+  { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
   { FORMENREIN } = await hol('grund/formen/formen_rein.js'),
   { FORMENWEG } = await hol('grund/formen/formen_weg.js'),
   { GBKAT } = await hol('gbau/gb_katalog.js');
@@ -138,13 +139,29 @@ test('steps know their way, are made of what suits it and have walls only where 
     for (const s of E.filter(it => it.typ === 'boden-stufen')) {
       const w = E.find(it => it.id === s.o.fuer.id);
       assert.ok(w && w.typ === 'weg-frei' && w.x === s.x && w.y === s.y, `${n}/${id}: its way`);
-      assert.equal(s.o.art, ['mulch', 'gras', 'bohlen'].includes(w.o.belag) ? 'holz' : 'stein');
+      assert.ok(s.o.art === (['mulch', 'gras', 'bohlen'].includes(w.o.belag) ? 'holz' : 'stein') || (w.o.belag === 'gras' && s.o.art === 'stein')); // prettier-ignore
       assert.ok(s.o.erd && Array.isArray(s.o.erd.laeufe), 'measured');
       const hoch = Math.max(0, ...s.o.erd.mauer.map(m => m.hoch));
       assert.ok(s.o.rand === 'mauer' ? hoch > 0.35 : !hoch, `${n}/${id}: ${s.o.rand} ${hoch}`);
     }
   }
   assert.ok(garten('steil', 'fluss').stufen.length >= 2);
+});
+test('a stair and the walls beside it are of the same kind as the wall it leads through', () => {
+  const site = { boden: true, buildings: [] },
+    weg = (belag, p = [[0, 0], [0, -7]]) => ({ id: 4, typ: 'weg-frei', x: 0, y: 0, az: 90, o: { belag, f: { p, b: 1.2 } } }), // prettier-ignore
+    platz = o => ({ id: 1, typ: 'boden-eben', x: 0, y: 1, az: 90, o: { f: { p: [[-4, -2.5, 1], [4, -2.5, 1], [4, 2.5, 1], [-4, 2.5, 1]], zu: true }, rand: 'mauer', stufe: 'oben', ...o } }), // prettier-ignore
+    art = (belag, eben, p) => (s => [s.o.art, s.o.mauer].join())(ENTWSTUFEN.lege([weg(belag, p)], eben, site, (x, y) => 0.3 * y)[0]); // prettier-ignore
+  assert.equal(art('kies', [platz({ mauer: 'trocken' })]), 'stein,trocken');
+  assert.equal(art('kies', [platz({ mauer: 'beton' })]), 'beton,beton');
+  assert.equal(art('platten', [platz({ mauer: 'gabionen' })]), 'stein,gabionen');
+  assert.equal(art('kies', [platz({ mauer: 'palisaden' })]), 'holz,palisaden');
+  // in the lawn beside a wall of stone: stone, too; bark and boards ask for timber
+  assert.equal(art('gras', [platz({ mauer: 'trocken' })]), 'stein,trocken');
+  assert.equal(art('mulch', [platz({ mauer: 'trocken' })]), 'holz,trocken');
+  // a place with banks has none, one far away does not count
+  assert.equal(art('gras', [platz({ rand: 'boeschung', mauer: 'beton' })]), 'holz,trocken');
+  assert.equal(art('kies', [platz({ mauer: 'beton' })], [[9, 0], [9, -7]]), 'stein,trocken'); // prettier-ignore
 });
 test('whoever wants it easy in old age has a hand on a rail beside every stair, the others are not given one', () => {
   for (const [id, art] of [

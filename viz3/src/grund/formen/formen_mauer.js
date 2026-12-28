@@ -258,7 +258,8 @@ export const FORMENMAUER = (() => {
   // ---------------- concrete elements side by side ----------------
   // a box along the line: from s0 to s1, from z0 to z1, from the face d1 back to d0. It touches its neighbours, its edges are broken by f: these are the joints one sees
   // (an open gap of a few millimetres is finer than a pixel and falls apart into black dashes)
-  function kasten(N, M, B, s0, s1, z0, z1, d0, d1, c, f) {
+  // hoch: its height at s1 where that is another one than at s0; ruecken: from this height up its back is seen, too (beside steps)
+  function kasten(N, M, B, s0, s1, z0, z1, d0, d1, c, f, { hoch = z1, ruecken = null } = {}) {
     const ort = flaeche(M, B),
       re = nachRechts(M),
       wende = L => (re ? L : [L[1], L[0], L[3], L[2]]),
@@ -270,23 +271,26 @@ export const FORMENMAUER = (() => {
           c.map(v => v * hell),
           wende(E.map(q => [q[i], q[j]]))
         ),
-      [l, r, o, v] = [s0 + f, s1 - f, z1 - f, d1 - f],
+      [l, r, v] = [s0 + f, s1 - f, d1 - f],
+      z = s => z1 + ((hoch - z1) * (s - s0)) / (s1 - s0),
+      o = s => z(s) - f,
       [VORN, OBEN, SEITE, FUGE] = [[0, 1], [0, 2], [2, 1], 0.8]; // prettier-ignore
-    bl([[l, z0, d1], [r, z0, d1], [r, o, d1], [l, o, d1]], VORN); // prettier-ignore
-    bl([[l, o, d1], [r, o, d1], [r, z1, v], [l, z1, v]], VORN); // prettier-ignore
-    bl([[l, z1, v], [r, z1, v], [r, z1, d0], [l, z1, d0]], OBEN); // prettier-ignore
-    bl([[s0, z0, v], [l, z0, d1], [l, o, d1], [s0, o, v]], VORN, FUGE); // prettier-ignore
-    bl([[r, z0, d1], [s1, z0, v], [s1, o, v], [r, o, d1]], VORN, FUGE); // prettier-ignore
-    bl([[s0, o, v], [l, z1, v], [l, z1, d0], [s0, o, d0]], OBEN, FUGE); // prettier-ignore
-    bl([[r, z1, v], [s1, o, v], [s1, o, d0], [r, z1, d0]], OBEN, FUGE); // prettier-ignore
-    bl([[s0, o, v], [l, o, d1], [l, z1, v], [l, z1, v]], VORN, FUGE); // prettier-ignore
-    bl([[r, o, d1], [s1, o, v], [r, z1, v], [r, z1, v]], VORN, FUGE); // prettier-ignore
+    bl([[l, z0, d1], [r, z0, d1], [r, o(r), d1], [l, o(l), d1]], VORN); // prettier-ignore
+    bl([[l, o(l), d1], [r, o(r), d1], [r, z(r), v], [l, z(l), v]], VORN); // prettier-ignore
+    bl([[l, z(l), v], [r, z(r), v], [r, z(r), d0], [l, z(l), d0]], OBEN); // prettier-ignore
+    bl([[s0, z0, v], [l, z0, d1], [l, o(l), d1], [s0, o(s0), v]], VORN, FUGE); // prettier-ignore
+    bl([[r, z0, d1], [s1, z0, v], [s1, o(s1), v], [r, o(r), d1]], VORN, FUGE); // prettier-ignore
+    bl([[s0, o(s0), v], [l, z(l), v], [l, z(l), d0], [s0, o(s0), d0]], OBEN, FUGE); // prettier-ignore
+    bl([[r, z(r), v], [s1, o(s1), v], [s1, o(s1), d0], [r, z(r), d0]], OBEN, FUGE); // prettier-ignore
+    bl([[s0, o(s0), v], [l, o(l), d1], [l, z(l), v], [l, z(l), v]], VORN, FUGE); // prettier-ignore
+    bl([[r, o(r), d1], [s1, o(s1), v], [r, z(r), v], [r, z(r), v]], VORN, FUGE); // prettier-ignore
     // its two ends, seen where the next one is lower
-    bl([[s1, z0, v], [s1, z0, d0], [s1, o, d0], [s1, o, v]], SEITE, 0.8); // prettier-ignore
-    bl([[s0, z0, d0], [s0, z0, v], [s0, o, v], [s0, o, d0]], SEITE, 0.8); // prettier-ignore
+    bl([[s1, z0, v], [s1, z0, d0], [s1, o(s1), d0], [s1, o(s1), v]], SEITE, 0.8); // prettier-ignore
+    bl([[s0, z0, d0], [s0, z0, v], [s0, o(s0), v], [s0, o(s0), d0]], SEITE, 0.8); // prettier-ignore
+    if (ruecken !== null) bl([[s1, ruecken, d0], [s0, ruecken, d0], [s0, z(s0), d0], [s1, z(s1), d0]], VORN); // prettier-ignore
   }
   const BETON = [0.95, 1.04, 1.01]; // light grey, as a factor on the picture of ln_beton (its mean: 0.41, 0.37, 0.35)
-  function beton(K, M, saat) {
+  function beton(K, M, saat, X, steg) {
     const N = GBLINIE.netz();
     bahn(M, M.seite === 'tal' ? D.beton : 0).forEach(B => {
       const n = max(1, round(B.G / 0.5)),
@@ -299,30 +303,40 @@ export const FORMENMAUER = (() => {
           z0 = maximal(B, s0, s1, 'fuss', min) - EIN,
           hell = 0.98 + 0.04 * rnd(saat + i, 7);
         if (z1 - z0 < EIN + 0.05) continue;
-        kasten(N, M, B, s0, s1, z0, z1, -D.beton, 0, BETON.map(v => v * hell), 0.006); // prettier-ignore
+        const c = BETON.map(v => v * hell);
+        // beside steps they are cut to the slope of the stair, and one sees their backs
+        if (steg && M.seite === 'tal') {
+          const [ha, hb] = [B.at(s0).kopf + 0.02, B.at(s1).kopf + 0.02];
+          kasten(N, M, B, s0, s1, z0, ha, -D.beton, 0, c, 0.006, { hoch: hb, ruecken: max(z0, min(ha, hb) - 0.35) });
+        } else kasten(N, M, B, s0, s1, z0, z1, -D.beton, 0, c, 0.006);
       }
     });
     GBLINIE.teil(K, 'ln_beton', N, { ph: 2, bt: 'Winkelstein' });
   }
 
   // ---------------- gabions ----------------
-  function gabionen(K, M, saat, X) {
+  function gabionen(K, M, saat, X, steg) {
     const S = GBLINIE.STEINE.kalk || GBLINIE.STEINE.sand,
       T = D.gabionen,
       NS = GBLINIE.netz(),
       ND = GBLINIE.netz(),
       g = X.m2 > 30 ? 0.24 : 0.17;
     bahn(M, M.seite === 'tal' ? T : 0).forEach((B, b, alle) => {
-      const n = max(1, round(B.G)),
+      // (beside steps half as long, so that they go down with them; there one sees their backs, too)
+      const auf = steg && M.seite === 'tal',
+        n = max(1, round(B.G / (auf ? 0.5 : 1))),
         l = B.G / n,
         ort = flaeche(M, B),
         re = nachRechts(M),
         bl = (N, E, c, uv) =>
           blatt(N, re ? E : [E[1], E[0], E[3], E[2]], c, uv && (re ? uv : [uv[1], uv[0], uv[3], uv[2]]));
+      const hoch = i => {
+        const h = maximal(B, i * l + 0.006, (i + 1) * l - 0.006, 'kopf', max);
+        return M.seite === 'tal' ? h + 0.02 : ceil(h / 0.1 - 1e-6) * 0.1;
+      };
       for (let i = 0; i < n; i++) {
         const [s0, s1] = [i * l + 0.006, (i + 1) * l - 0.006],
-          h1 = maximal(B, s0, s1, 'kopf', max),
-          z1 = M.seite === 'tal' ? h1 + 0.02 : ceil(h1 / 0.1 - 1e-6) * 0.1,
+          z1 = hoch(i),
           z0 = maximal(B, s0, s1, 'fuss', min) - EIN,
           k = saat + b * 97 + i * 13;
         if (z1 - z0 < EIN + 0.06) continue;
@@ -352,19 +366,29 @@ export const FORMENMAUER = (() => {
           [1, 1, 1],
           mass(l, T)
         );
-        // the end of the row
-        for (const [da, s, hin] of [
-          [!b && !i, s0, -1],
-          [b === alle.length - 1 && i === n - 1, s1, 1],
+        if (auf) {
+          const zu = max(z0, maximal(B, s0, s1, 'kopf', min) - 0.3),
+            rueck = (s, z, d) => ort(s, z, -T - d);
+          for (const [j, c] of GBGEL.zellen(s0 + 0.01, s1 - 0.01, zu, z1 - 0.012, g, g * 0.88, k + 30, 0.007, 0.7).entries()) // prettier-ignore
+            if ((c.P || c).length > 2)
+              GBLINIE.stein(NS, c.P || c, rueck, { k: k + 35 + j * 0.7, d0: -0.06, d1: -0.012 + 0.012 * rnd(k + j, 7), r: 0.024, w: 0.02, rau: 0.008, fein: 0, mitte: true, ton: ton(S, k + j * 1.1), um: re }); // prettier-ignore
+          for (const [N, d, c] of [[NS, -0.05, DUNKEL], [ND, 0.004, [1, 1, 1]]]) // prettier-ignore
+            bl(N, [rueck(s1, zu, d), rueck(s0, zu, d), rueck(s0, z1, d), rueck(s1, z1, d)], c, N === ND && mass(l, z1 - zu)); // prettier-ignore
+        }
+        // the end of the row – and beside steps that of every basket that stands higher than the next one
+        for (const [da, s, hin, zu] of [
+          [!M.zu && !b && !i, s0, -1, z0],
+          [!M.zu && b === alle.length - 1 && i === n - 1, s1, 1, z0],
+          ...(auf ? [-1, 1].map(e => [i + e >= 0 && i + e < n && hoch(i + e) < z1 - 0.04, e < 0 ? s0 : s1, e, hoch(i + e) - 0.05]) : []), // prettier-ignore
         ]) {
-          if (M.zu || !da) continue;
+          if (!da) continue;
           const { um, E } = ende(M, B, s, hin, ort),
-            tafel = d => gedreht(um, [E(0, z0, d), E(T, z0, d), E(T, z1, d), E(0, z1, d)]);
-          for (const [j, c] of GBGEL.zellen(0.01, T - 0.01, z0, z1 - 0.012, g, g * 0.88, k + 80 + hin, 0.007, 0.7).entries()) // prettier-ignore
+            tafel = d => gedreht(um, [E(0, zu, d), E(T, zu, d), E(T, z1, d), E(0, z1, d)]);
+          for (const [j, c] of GBGEL.zellen(0.01, T - 0.01, zu, z1 - 0.012, g, g * 0.88, k + 80 + hin, 0.007, 0.7).entries()) // prettier-ignore
             if ((c.P || c).length > 2)
               GBLINIE.stein(NS, c.P || c, E, { k: k + 85 + hin * 3 + j * 0.7, d0: -0.06, d1: -0.012 + 0.012 * rnd(k + j, 6), r: 0.024, w: 0.02, rau: 0.008, fein: 0, mitte: true, ton: ton(S, k + j * 1.7), um }); // prettier-ignore
           blatt(NS, tafel(-0.05), DUNKEL);
-          blatt(ND, tafel(0.004), [1, 1, 1], mass(T, z1 - z0));
+          blatt(ND, tafel(0.004), [1, 1, 1], mass(T, z1 - zu));
         }
       }
     });
@@ -413,7 +437,8 @@ export const FORMENMAUER = (() => {
   }
 
   // ---------------- all walls of one area ----------------
-  function baue(K, o, L, B = {}) {
+  // steg: they stand beside steps, whoever goes up there sees their backs
+  function baue(K, o, L, B = {}, steg = false) {
     if (!L.length) return B;
     const art = ARTEN[o.mauer] ? o.mauer : 'trocken',
       T = D[art],
@@ -431,7 +456,7 @@ export const FORMENMAUER = (() => {
     let zahl = 0;
     const NH = GBLINIE.netz();
     L.forEach((M, i) => {
-      zahl += { trocken, beton, gabionen, palisaden }[art](K, M, 31 + i * 517, X) || 0;
+      zahl += { trocken, beton, gabionen, palisaden }[art](K, M, 31 + i * 517, X, steg) || 0;
       if (art !== 'trocken')
         for (const P of bahn(M, M.seite === 'tal' ? 0.038 : T - 0.01))
           // (just before the ground's own edge)
@@ -477,5 +502,5 @@ export const FORMENMAUER = (() => {
     fl('Filtervlies hinter der Mauer', m2 * 1.2, 'm²');
     fl('Dränrohr DN 100 mit Auslass', lang + 2, 'm');
   }
-  return { ARTEN, baue, bahn, blatt, ton: k => ton(GBLINIE.STEINE.sand, k) };
+  return { BETON, ARTEN, baue, bahn, blatt, ton: k => ton(GBLINIE.STEINE.sand, k) };
 })();

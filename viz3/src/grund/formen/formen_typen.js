@@ -273,7 +273,7 @@ export const ERDE = (() => {
         // the thing it was made for (formen_rein.js folge)
         const F = o.fuer;
         if (F && typeof F.typ === 'string' && [F.id, F.x, F.y, F.az].every(v => zahl(v, 1e6)))
-          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az, ...(zahl(F.b, 80) && { b: F.b }) }; // prettier-ignore
+          r.fuer = { id: F.id, typ: F.typ.slice(0, 40), x: F.x, y: F.y, az: F.az, ...(zahl(F.b, 80) && { b: F.b }), ...(zahl(F.d, 0.12) && F.d > 0 && { d: F.d }) }; // prettier-ignore
         else delete r.fuer;
       },
     }));
