@@ -6,6 +6,7 @@
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTPFLANZ = (() => {
   const RAD = Math.PI / 180,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -217,7 +218,7 @@ export const ENTPFLANZ = (() => {
     const setzeB = (m, w, wozu, grund) => {
       const p = R.welt(...m);
       baeume.push({ m, r: w[2] / 2 });
-      D.baeume.push({ x: r2(p[0]), y: r2(p[1]), r: w[2] / 2, h: w[3], id: w[0], name: w[1], wozu, grund, farbe: wozu === 'obst' ? '#7ba64f' : wozu === 'haus' ? '#5f9a4e' : '#4f8a48' }); // prettier-ignore
+      D.baeume.push({ x: r2(p[0]), y: r2(p[1]), r: w[2] / 2, h: w[3], id: w[0], name: w[1], wozu, grund: ENTWORTE.T(grund), farbe: wozu === 'obst' ? '#7ba64f' : wozu === 'haus' ? '#5f9a4e' : '#4f8a48' }); // prettier-ignore
     };
     const suche = (w, wert, q) => {
       let best = null;

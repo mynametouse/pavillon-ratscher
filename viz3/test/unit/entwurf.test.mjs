@@ -15,6 +15,7 @@ import { ENTECKEN } from '../../src/entwurf/entwurf_ecken.js';
 import { ENTPFLANZ } from '../../src/entwurf/entwurf_pflanzung.js';
 import { ENTDINGE } from '../../src/entwurf/entwurf_dinge.js';
 import { ENTBILD } from '../../src/entwurf/entwurf_bild.js';
+import { ENTWORTE } from '../../src/entwurf/entwurf_worte.js';
 import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
@@ -274,4 +275,31 @@ test('as things of the 3D garden: known types, no numbers missing, and the advis
       const W = GBIDEEN.pruefe(I, site, DB, {}).filter(m => m.lvl === 'warn' && !m.ok);
       assert.ok(W.length === 0, `${o}/${id}: ${W.map(w => w.text).join(' | ')}`);
     }
+});
+
+test('every sentence is whole and goes through one translator, numbers apart', () => {
+  const S = new Set();
+  let falsch = [];
+  ENTWORTE.sprache((satz, werte) => {
+    S.add(satz);
+    // (a finished number inside a fixed text would be a new sentence for every plot)
+    if (/\d{2,}/.test(satz.replace(/1,20 m|45 Grad/, ''))) falsch.push(satz);
+    return satz.replace(/\{(\w+)\}/g, (g, k) =>
+      werte && werte[k] !== undefined ? werte[k] : (falsch.push(satz + ' ohne ' + k), g)
+    );
+  });
+  try {
+    for (const o of ['siedlung', 'hang', 'reihenhaus', 'schrebergarten', 'sued', 'altbestand'])
+      for (const k of ['klar', 'fluss', 'kreise', 'achse', 'ernte', 'diagonal']) {
+        const D = zeichne(ENTMUSTER.ort(o), k, { wer: ['kinder', 'hund'], wofuer: ['feuer', 'obst'], bestand: 'wege' }, {}, { einblick: [[9, -20]], frei: [[0, -22]] }); // prettier-ignore
+        if (!D) continue;
+        ENTWURF.ecken(D, 6);
+        for (const w of [...D.text.warum.map(x => x.satz), ...D.guete.teile.map(x => x.satz), ...D.guete.maengel, ...D.L.befund.flatMap(b => [b.satz, b.folge]), D.text.idee]) assert.ok(/[.!?]$/.test(w) && !/undefined|NaN|\{/.test(w), `${o}/${k}: ${w}`); // prettier-ignore
+      }
+  } finally {
+    ENTWORTE.sprache();
+  }
+  assert.deepEqual([...new Set(falsch)], []);
+  assert.ok(S.size > 90, String(S.size));
+  assert.equal(ENTWORTE.T('{a} m und {b} m²', { a: 1.25, b: 1200 }), '1,3 m und 1.200 m²');
 });

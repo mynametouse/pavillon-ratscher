@@ -5,8 +5,18 @@
 //   ENTECKEN.LISTE            [{ id, name, kurz, gruppe, r: [small, middle] radius in metres, sucht, nah: metres from the house it likes, insel?, braucht? }]
 //   ENTECKEN.passend(D, n)    the corners that fit this design best: [{ E, m: [u, v], ort: [x, y], g: 0 | 1, wert, satz }]
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTECKEN = (() => {
-  const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({ id, name, kurz, gruppe, r, sucht, nah, ...q });
+  const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({
+    id,
+    name,
+    kurz: kurz + '.',
+    gruppe,
+    r,
+    sucht,
+    nah,
+    ...q,
+  });
   const LISTE = [
     L0('fruehstueck', 'Frühstücksplatz', 'Runder Tisch in der Morgensonne, frische Kräuter', 'tisch', [2.4, 3.1], 'morgen', 5),
     L0('kaffeetafel', 'Lange Tafel', 'Weißes Tuch, Kuchen, Sträuße, Platz für alle', 'tisch', [4.1, 5], 'halb', 9),
@@ -44,15 +54,15 @@ export const ENTECKEN = (() => {
     glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const WORT = {
-    morgen: 'Hier scheint morgens die Sonne',
-    abend: 'Hier bleibt die Sonne am längsten',
-    sonne: 'Hier ist es am sonnigsten',
-    halb: 'Mal Sonne, mal Schatten',
-    schatten: 'Hier ist es schattig und kühl',
-    baum: 'Unter dem Baum',
-    wand: 'An der warmen Hauswand',
-    ruhig: 'Weit genug vom Haus und kaum einzusehen',
-    offen: 'Freier Himmel, viel Platz',
+    morgen: 'Hier scheint morgens die Sonne, {m} m von der Terrasse.',
+    abend: 'Hier bleibt die Sonne am längsten, {m} m von der Terrasse.',
+    sonne: 'Hier ist es am sonnigsten, {m} m von der Terrasse.',
+    halb: 'Mal Sonne, mal Schatten, {m} m von der Terrasse.',
+    schatten: 'Hier ist es schattig und kühl, {m} m von der Terrasse.',
+    baum: 'Unter dem Baum, {m} m von der Terrasse.',
+    wand: 'An der warmen Hauswand, {m} m von der Terrasse.',
+    ruhig: 'Weit genug vom Haus und kaum einzusehen, {m} m von der Terrasse.',
+    offen: 'Freier Himmel, viel Platz, {m} m von der Terrasse.',
   };
   // how much a place (k: its cell, m: its middle) is what a corner looks for: 0 … 1
   function wert(E, L, k, m, dT) {
@@ -98,7 +108,7 @@ export const ENTECKEN = (() => {
             w = wert(E, L, k, p, D.dT) * (0.8 + 0.2 * clamp(frei[k] / E.r[g], 0, 1));
           if (w > 0.42 && (!best || w > best.wert)) best = { E, m: p, g, wert: w, k };
         }
-      if (best) aus.push({ ...best, ort: R.welt(...best.m).map(v => Math.round(v * 10) / 10), satz: `${WORT[E.sucht]}, ${Math.round(D.dT[best.k])} m von der Terrasse.` }); // prettier-ignore
+      if (best) aus.push({ ...best, ort: R.welt(...best.m).map(v => Math.round(v * 10) / 10), satz: ENTWORTE.T(WORT[E.sucht], { m: Math.round(D.dT[best.k]) }) }); // prettier-ignore
     }
     return aus.sort((a, b) => b.wert - a.wert).slice(0, n);
   }

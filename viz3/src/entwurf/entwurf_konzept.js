@@ -2,6 +2,7 @@
 // A concept is one leading thought and one language of forms, never a list of things. Every concept is drawn on the plot's own measures, so two plots never get the same garden.
 //   ENTKONZEPT.KONZEPTE            [{ id, name, idee, sprache, mitte, raeume, fuell, belag, pflanz, programm, eignung(L) → { wert 0 … 1, warum } }]
 //   ENTKONZEPT.fuer(L)             the concepts that suit this plot, the best first: [{ K, wert, warum }]
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTKONZEPT = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sonnig = L => {
@@ -14,7 +15,7 @@ export const ENTKONZEPT = (() => {
       }
     return n ? a / n : 0;
   };
-  const e = (wert, warum) => ({ wert: clamp(wert, 0, 1), warum });
+  const e = (wert, satz, werte) => ({ wert: clamp(wert, 0, 1), warum: ENTWORTE.T(satz, werte) });
   const KONZEPTE = [
     {
       id: 'klar',
@@ -95,7 +96,7 @@ export const ENTKONZEPT = (() => {
       programm: { gemueseMal: 2.4, haus: 'gewaechs', obst: true },
       eignung: L => {
         const s = sonnig(L);
-        return L.typ.garten < 90 ? e(0.35, 'Für Ernte im Großen ist es zu klein, Hochbeete gehen immer.') : s < 0.35 ? e(0.35, 'Zu viel Schatten für Gemüse.') : e(0.62 + 0.25 * s, `Auf ${Math.round(s * 100)} Prozent des Gartens scheint lange genug die Sonne.`); // prettier-ignore
+        return L.typ.garten < 90 ? e(0.35, 'Für Ernte im Großen ist es zu klein, Hochbeete gehen immer.') : s < 0.35 ? e(0.35, 'Zu viel Schatten für Gemüse.') : e(0.62 + 0.25 * s, 'Auf {p} Prozent des Gartens scheint lange genug die Sonne.', { p: Math.round(s * 100) }); // prettier-ignore
       },
     },
     {

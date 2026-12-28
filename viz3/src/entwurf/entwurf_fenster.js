@@ -2,12 +2,13 @@
 // Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …, die man sich als Vorschlag anschauen kann … fertige Ecken … Fragen beantworten und Zusatzinfos geben“.
 // One window for all three: on the left what the plot says and what one can tell it, on the right the gardens, each drawn on the plot's own measures; one click opens a garden,
 // says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
-//   ENTFENSTER.oeffne({ site, el, T, abstand, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
-//     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     T: the page's translation
+//   ENTFENSTER.oeffne({ site, el, T, abstand, darf, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
+//     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
 import { ENTWURF } from './entwurf.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTBILD } from './entwurf_bild.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTFENSTER = (() => {
   const CSS = `
 .entw{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:304px 1fr;grid-template-rows:56px 1fr;background:#f3f4ee;color:#1e251b;font:14px/1.42 system-ui,"Segoe UI",sans-serif}
@@ -50,10 +51,11 @@ export const ENTFENSTER = (() => {
 @media (max-width:820px){.entw{display:flex;flex-direction:column;overflow:auto}.entw-kopf{position:sticky;top:0;z-index:3;flex:0 0 52px}.entw-lauf{min-width:0}.entw-rechts{order:1;overflow:visible;flex:none}.entw-links{order:2;overflow:visible;flex:none;border:0;border-top:1px solid #dfe2d6}.entw-gr{display:block;height:auto}.entw-plan{height:66vh}.entw-seite{overflow:visible;padding:14px 0 0}}
 @media (prefers-reduced-motion:no-preference){.entw-k{transition:border-color .15s,box-shadow .15s}}`;
   const esc = s =>
-      String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-    zahl = v => String(v).replace('.', ',');
+    String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function oeffne(o) {
-    const T = o.T || (s => s),
+    // (the sentences of a design are finished when they come; what stands in tables – names, questions, answers – is translated here)
+    if (o.T) ENTWORTE.sprache(o.T);
+    const T = ENTWORTE.T,
       doc = (o.el || document.body).ownerDocument,
       el = doc.createElement('section'),
       S = {
@@ -88,8 +90,8 @@ export const ENTFENSTER = (() => {
       S.D = [];
       zeigRechts();
       for (let i = 0; i < A.length; i++) {
-        lauf.textContent = T('Zeichne Entwurf') + ` ${i + 1} ${T('von')} ${A.length} …`;
-        const g = ENTWURF.schritte(S.L, A[i].K, S.antworten, { abstand: o.abstand, saat: S.saat });
+        lauf.textContent = T('Zeichne Entwurf {i} von {n} …', { i: i + 1, n: A.length });
+        const g = ENTWURF.schritte(S.L, A[i].K, S.antworten, { abstand: o.abstand, darf: o.darf, saat: S.saat });
         let s;
         do {
           await new Promise(r => setTimeout(r, 0));
@@ -102,7 +104,7 @@ export const ENTFENSTER = (() => {
       }
       S.D = ENTWURF.auswahl(S.D);
       S.fertig = true;
-      lauf.textContent = `${S.D.length} ${T('Gärten für')} ${S.L.typ.m2} m²`;
+      lauf.textContent = T('{n} Gärten für {m2} m²', { n: S.D.length, m2: S.L.typ.m2 });
       if (S.wahl === null) zeigRechts();
     }
     // ---- the left side ----
@@ -129,7 +131,7 @@ export const ENTFENSTER = (() => {
         (Object.values(S.info).some(v => v && v.length)
           ? `<button class="entw-neb" data-e="zeigweg" style="margin-top:4px">${T('Zeichen wieder wegnehmen')}</button>`
           : '') +
-        `<h3>${T('Das haben wir gesehen')}</h3><ul class="entw-bef">${S.L.befund.map(b => `<li><b>${esc(T(b.satz))}</b><span>${esc(T(b.folge))}</span></li>`).join('')}</ul>`;
+        `<h3>${T('Das haben wir gesehen')}</h3><ul class="entw-bef">${S.L.befund.map(b => `<li><b>${esc(b.satz)}</b><span>${esc(b.folge)}</span></li>`).join('')}</ul>`;
       links.scrollTop = oben;
     }
     // ---- the right side: all gardens, or one of them ----
@@ -146,9 +148,9 @@ export const ENTFENSTER = (() => {
           kh = Math.round(Math.min(330, Math.max(180, kb * 1.06 * v)));
         const orts = S.L.befund
           .slice(0, 3)
-          .map(b => T(b.satz))
+          .map(b => b.satz)
           .join(' ');
-        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.eignungSatz))}</p><span class="entw-z"><span>${Math.round(q.guete.zahlen.offen)} m² ${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? 'Wiese' : 'Rasen')}</span><span>${zahl(q.guete.zahlen.stundenWoche)} ${T('Std. Arbeit je Woche')}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
+        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(q.eignungSatz)}</p><span class="entw-z"><span>${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? '{m2} m² Wiese' : '{m2} m² Rasen', { m2: Math.round(q.guete.zahlen.offen) })}</span><span>${T('{h} Std. Arbeit je Woche', { h: q.guete.zahlen.stundenWoche })}</span></span></span></button>`).join('')}${S.fertig ? '' : Array.from({ length: Math.max(0, Math.min(3, n - S.D.length)) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
         return;
       }
       const b = D.guete,
@@ -156,15 +158,15 @@ export const ENTFENSTER = (() => {
         drin = (D.wunsch.o.ecken || []).map(e => ENTECKEN.finde(e.id));
       const inhalt =
         S.reiter === 'warum'
-          ? `<ul class="entw-w">${D.text.warum.map(w => `<li><b>${esc(T(w.was))}</b>${w.m2 ? ` <small>${w.m2} m²</small>` : ''}<br>${esc(T(w.satz))}</li>`).join('')}</ul>`
+          ? `<ul class="entw-w">${D.text.warum.map(w => `<li><b>${esc(w.was)}</b>${w.m2 ? ` <small>${w.m2} m²</small>` : ''}<br>${esc(w.satz)}</li>`).join('')}</ul>`
           : S.reiter === 'ecken'
-            ? `<p>${T('Fertig eingerichtete Ecken, die in diesen Garten passen. Wege und Pflanzen schließen sich darum.')}</p>${drin.map(e => `<div class="entw-e"><b>${esc(T(e.name))}</b><span>${T('ist drin')}</span><button class="entw-neb" data-e="eckeweg" data-id="${e.id}">${T('Heraus')}</button></div>`).join('')}${E.map(e => `<div class="entw-e"><b>${esc(T(e.E.name))}</b><span>${esc(T(e.E.kurz))}. ${esc(T(e.satz))}</span><button class="entw-neb" data-e="ecke" data-id="${e.E.id}" data-x="${e.ort[0]}" data-y="${e.ort[1]}">${T('Dazu')}</button></div>`).join('') || (drin.length ? '' : `<p>${T('Hier ist kein Platz mehr für eine Ecke.')}</p>`)}`
-            : `<ul class="entw-w">${b.teile.map(t => `<li><b>${esc(T(t.name))}</b><br><small>${esc(T(t.satz))}</small><div class="entw-m"><i style="width:${Math.round(t.wert * 100)}%"></i></div></li>`).join('')}</ul>`; // prettier-ignore
-      rechts.innerHTML = `<div class="entw-gr"><div class="entw-plan${S.zeigt ? ' zeigt' : ''}">${S.zeigt ? `<span class="entw-hin">${esc(T((ENTFRAGEN.ZEIGEN.find(z => z.id === S.zeigt) || {}).name))}: ${T('Klick in den Plan.')}</span>` : ''}${ENTBILD.plan(D, { b: 700, umfeld: 3, fragment: 'g' + S.lauf, zeichen: S.info })}</div><div class="entw-seite"><button class="entw-zur" data-e="alle">‹ ${T('Alle Vorschläge')}</button><h2>${esc(T(D.K.name))}</h2><p>${esc(T(D.K.idee))}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div>${inhalt}</div></div>`; // prettier-ignore
+            ? `<p>${T('Fertig eingerichtete Ecken, die in diesen Garten passen. Wege und Pflanzen schließen sich darum.')}</p>${drin.map(e => `<div class="entw-e"><b>${esc(T(e.name))}</b><span>${T('ist drin')}</span><button class="entw-neb" data-e="eckeweg" data-id="${e.id}">${T('Heraus')}</button></div>`).join('')}${E.map(e => `<div class="entw-e"><b>${esc(T(e.E.name))}</b><span>${esc(T(e.E.kurz))} ${esc(e.satz)}</span><button class="entw-neb" data-e="ecke" data-id="${e.E.id}" data-x="${e.ort[0]}" data-y="${e.ort[1]}">${T('Dazu')}</button></div>`).join('') || (drin.length ? '' : `<p>${T('Hier ist kein Platz mehr für eine Ecke.')}</p>`)}`
+            : `<ul class="entw-w">${b.teile.map(t => `<li><b>${esc(T(t.name))}</b><br><small>${esc(t.satz)}</small><div class="entw-m"><i style="width:${Math.round(t.wert * 100)}%"></i></div></li>`).join('')}</ul>`; // prettier-ignore
+      rechts.innerHTML = `<div class="entw-gr"><div class="entw-plan${S.zeigt ? ' zeigt' : ''}">${S.zeigt ? `<span class="entw-hin">${esc(T((ENTFRAGEN.ZEIGEN.find(z => z.id === S.zeigt) || {}).name))}: ${T('Klick auf die Stelle im Plan.')}</span>` : ''}${ENTBILD.plan(D, { b: 700, umfeld: 3, fragment: 'g' + S.lauf, zeichen: S.info })}</div><div class="entw-seite"><button class="entw-zur" data-e="alle">‹ ${T('Alle Vorschläge')}</button><h2>${esc(D.text.name)}</h2><p>${esc(D.text.idee)}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div>${inhalt}</div></div>`; // prettier-ignore
     }
     // one garden again with what has changed, so it stays the garden one is looking at
     function eins(D, q) {
-      const g = ENTWURF.schritte(S.L, D.K, S.antworten, { ...D.wunsch.o, abstand: o.abstand, ...q });
+      const g = ENTWURF.schritte(S.L, D.K, S.antworten, { ...D.wunsch.o, abstand: o.abstand, darf: o.darf, ...q });
       for (;;) {
         const s = g.next();
         if (s.done) return s.value && Object.assign(s.value, { eignung: D.eignung, eignungSatz: D.eignungSatz });

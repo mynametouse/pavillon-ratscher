@@ -9,6 +9,7 @@
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTLAGE = (() => {
   const RAD = Math.PI / 180,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -440,18 +441,19 @@ export const ENTLAGE = (() => {
   // what one would say after the first walk round: what is so, and what follows from it for the design
   function befund(L) {
     const t = L.typ,
-      z = v => String(Math.round(v)),
-      k = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','),
+      z = Math.round,
+      k = v => Math.round(v * 10) / 10,
+      T = ENTWORTE.T,
       A = [];
-    const sag = (id, satz, folge) => A.push({ id, satz, folge });
+    const sag = (id, satz, folge, werte) => A.push({ id, satz: T(satz, werte), folge: T(folge) });
     if (!L.haus)
       sag(
         'ohne',
         'Ein Haus steht hier nicht.',
         'Der Garten beginnt am Tor. Der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind.'
       );
-    if (L.haus) sag('lage', `Vom Haus geht es nach ${himmel(t.az)} in den Garten: rund ${z(t.breite)} m breit, ${z(t.laenge)} m tief.`, t.az > 110 && t.az < 250 ? 'Sonne auf der Terrasse, also Schatten für den Mittag einplanen.' : t.az > 300 || t.az < 60 ? 'Am Haus liegt lange Schatten: ein zweiter Platz dort, wo abends die Sonne hinkommt.' : 'Morgen oder Abend liegt am Haus im Schatten: zwei Plätze zur Wahl.'); // prettier-ignore
-    if (L.tueren[0] && L.tueren[0].haupt) sag('tuer', `Die Terrassentür liegt nach ${L.tueren[0].himmel}, der Garten auf einer anderen Seite.`, 'Ein breiter Weg führt um die Ecke zum großen Platz. Eine Tür zum Garten hin wäre noch besser.'); // prettier-ignore
+    if (L.haus) sag('lage', 'Vom Haus geht es nach {himmel} in den Garten: rund {b} m breit, {t} m tief.', t.az > 110 && t.az < 250 ? 'Sonne auf der Terrasse, also Schatten für den Mittag einplanen.' : t.az > 300 || t.az < 60 ? 'Am Haus liegt lange Schatten: ein zweiter Platz dort, wo abends die Sonne hinkommt.' : 'Morgen oder Abend liegt am Haus im Schatten: zwei Plätze zur Wahl.', { himmel: T(himmel(t.az)), b: z(t.breite), t: z(t.laenge) }); // prettier-ignore
+    if (L.tueren[0] && L.tueren[0].haupt) sag('tuer', 'Die Terrassentür liegt nach {himmel}, der Garten auf einer anderen Seite.', 'Ein breiter Weg führt um die Ecke zum großen Platz. Eine Tür zum Garten hin wäre noch besser.', { himmel: T(L.tueren[0].himmel) }); // prettier-ignore
     if (t.schmal)
       sag(
         'schmal',
@@ -473,16 +475,24 @@ export const ENTLAGE = (() => {
     if (t.klein)
       sag('klein', 'Viel Platz ist es nicht.', 'Wenige große Flächen statt vieler kleiner, in die Höhe pflanzen.');
     if (t.gross) sag('gross', 'Es ist viel Platz.', 'Am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain.');
-    if (t.hang > 0.06) sag('hang', `Das Gelände fällt nach ${himmel(t.bergab)}, rund ${z(t.hang * 100)} cm auf jeden Meter.`, t.hang > 0.14 ? 'Ebene Stufen mit Mauern oder Böschung, Wege quer zum Hang, Treppen.' : 'Plätze eben legen, Wege quer zum Hang führen.'); // prettier-ignore
+    if (t.hang > 0.06) sag('hang', 'Das Gelände fällt nach {himmel}, rund {cm} cm auf jeden Meter.', t.hang > 0.14 ? 'Ebene Stufen mit Mauern oder Böschung, Wege quer zum Hang, Treppen.' : 'Plätze eben legen, Wege quer zum Hang führen.', { himmel: T(himmel(t.bergab)), cm: z(t.hang * 100) }); // prettier-ignore
     if (L.vorn)
       sag(
         'vorn',
-        `Vor dem Haus liegen ${z(L.m2[L.vorn])} m² zur Straße.`,
-        'Weg zur Haustür, Platz für Räder und Tonnen, der Rest bepflanzt.'
+        'Vor dem Haus liegen {m2} m² zur Straße.',
+        'Weg zur Haustür, Platz für Räder und Tonnen, der Rest bepflanzt.',
+        { m2: z(L.m2[L.vorn]) }
       );
     const w = [3, 4].filter(g => g !== L.vorn && L.m2[g] > 3);
-    if (w.length) sag('seite', `Neben dem Haus ${w.length > 1 ? 'sind Streifen' : 'ist ein Streifen'} von ${w.map(g => k(t.seiten[g - 3])).join(' und ')} m.`, 'Durchgang mit festem Weg, dazu Holz, Regentonne oder Schattenpflanzen.'); // prettier-ignore
-    if ((L.site.trees || []).length) sag('baeume', `${L.site.trees.length === 1 ? 'Ein Baum steht' : L.site.trees.length + ' Bäume stehen'} schon da.`, 'Sie bleiben und geben dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.'); // prettier-ignore
+    if (w.length) sag('seite', w.length > 1 ? 'Neben dem Haus sind Streifen von {a} und {b} m.' : 'Neben dem Haus ist ein Streifen von {a} m.', 'Durchgang mit festem Weg, dazu Holz, Regentonne oder Schattenpflanzen.', { a: k(t.seiten[w[0] - 3]), b: w[1] ? k(t.seiten[w[1] - 3]) : 0 }); // prettier-ignore
+    const n = (L.site.trees || []).length;
+    if (n === 1)
+      sag(
+        'baeume',
+        'Ein Baum steht schon da.',
+        'Er bleibt und gibt dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.'
+      );
+    if (n > 1) sag('baeume', '{n} Bäume stehen schon da.', 'Sie bleiben und geben dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.', { n }); // prettier-ignore
     return A;
   }
   // the same plot when terrace and ways may go (what cars stand on stays, a farmyard too)

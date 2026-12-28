@@ -135,7 +135,7 @@ export const ENTDINGE = (() => {
         for (const p of S.pflanzen || []) pflanzen.push({ ...p, st: 'ent-ecke-' + e.id });
       }
     const t = D.text || {};
-    return { name: t.name || D.K.name, text: t.idee || D.K.idee, items, pflanzen, eben, ecken };
+    return { name: t.name || D.K.name, text: t.idee || D.K.idee, worte: (t.warum || []).map(w => w.satz), items, pflanzen, eben, ecken }; // prettier-ignore
   }
   return { idee };
 })();

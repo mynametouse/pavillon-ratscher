@@ -17,6 +17,7 @@ import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTGUETE } from './entwurf_guete.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTWURF = (() => {
   // the drawings of one idea differ in which side things lean to, how deep the frame is and how big the middle
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
@@ -108,27 +109,38 @@ export const ENTWURF = (() => {
     );
   // a design in words: the idea, then why everything lies where it lies
   function text(D) {
-    const seen = new Set(),
+    const T = ENTWORTE.T,
+      seen = new Set(),
       warum = [];
     for (const f of D.flaechen) {
       if (!f.grund || f.m2 < 1.5 || seen.has(f.name)) continue;
       seen.add(f.name);
-      warum.push({ was: f.name, m2: Math.round(f.m2), satz: f.grund });
+      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: f.grund });
     }
     const B = D.baeume || [];
     for (const b of B)
       if (!seen.has(b.wozu)) {
         seen.add(b.wozu);
-        const n = B.filter(x => x.wozu === b.wozu);
-        warum.push({ was: n.length > 1 ? `${n.length} Bäume: ${[...new Set(n.map(x => x.name))].join(', ')}` : b.name, satz: b.grund }); // prettier-ignore
+        const n = B.filter(x => x.wozu === b.wozu),
+          namen = [...new Set(n.map(x => T(x.name)))].join(', ');
+        warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
       }
-    if (D.L.rueckbau) warum.push({ was: 'Kommt weg', satz: [D.L.rueckbau.terrasse ? 'die Terrasse von heute' : '', D.L.rueckbau.wege ? (D.L.rueckbau.wege > 1 ? `${D.L.rueckbau.wege} Wege` : 'der Weg von heute') : ''].filter(Boolean).join(' und ').replace(/^./, c => c.toUpperCase()) + '. Guter Belag lässt sich wieder verwenden.' }); // prettier-ignore
-    if (D.W.hund)
-      warum.push({
-        was: 'Für den Hund',
-        satz: 'Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.',
-      });
-    return { name: D.K.name, idee: D.K.idee, warum };
+    const weg = D.L.rueckbau;
+    if (weg) {
+      const n = weg.wege,
+        satz = weg.terrasse
+          ? n > 1
+            ? 'Die Terrasse und {n} Wege von heute kommen weg.'
+            : n
+              ? 'Die Terrasse und der Weg von heute kommen weg.'
+              : 'Die Terrasse von heute kommt weg.'
+          : n > 1
+            ? '{n} Wege von heute kommen weg.'
+            : 'Der Weg von heute kommt weg.';
+      warum.push({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') });
+    }
+    if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
+    return { name: T(D.K.name), idee: T(D.K.idee), warum };
   }
   function* schrittweise(site, o = {}) {
     const L = ENTLAGE.lies(site, o.info || {}),

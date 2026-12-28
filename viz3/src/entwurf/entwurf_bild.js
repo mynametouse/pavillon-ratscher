@@ -3,6 +3,7 @@
 //     o: { b: width in px, namen: true | false, umfeld: metres round the plot, zeichen: what somebody pointed at, fragment: prefix of ids }
 //   ENTBILD.heute(L, o)  → the same for the plot as it is today
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTBILD = (() => {
   const r2 = v => Math.round(v * 100) / 100,
     esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]),
@@ -32,7 +33,7 @@ export const ENTBILD = (() => {
       b = o.b || 640,
       pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
       rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P);
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x0)} ${r2(-y1)} ${r2(w)} ${r2(h)}" width="${b}" height="${Math.round((b * h) / w)}" role="img" aria-label="${esc(o.titel || (D.K ? D.K.name : 'Garten'))}">`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x0)} ${r2(-y1)} ${r2(w)} ${r2(h)}" width="${b}" height="${Math.round((b * h) / w)}" role="img" aria-label="${esc(ENTWORTE.T(o.titel || (D.K ? D.K.name : 'Garten')))}">`;
     s += `<defs><clipPath id="${id}g"><polygon points="${pt(bd)}"/></clipPath><pattern id="${id}p" width="1.2" height="0.8" patternUnits="userSpaceOnUse"><rect width="1.2" height="0.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".045"/></pattern><pattern id="${id}h" width="0.3" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#8a5f35" stroke-opacity=".45" stroke-width=".05"/></pattern></defs>`; // prettier-ignore
     s += `<g transform="scale(1,-1)"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
     for (const P of L.site.neigh || []) s += `<polygon points="${pt(P)}" fill="#dcdad4" stroke="#c2bfb7" stroke-width=".12"/>`; // prettier-ignore
@@ -132,11 +133,11 @@ export const ENTBILD = (() => {
       for (const [k, P] of Object.entries(o.zeichen || {}))
         for (const p of P || []) {
           kasten.push([p[0], p[1], gr * 0.6]);
-          zeichen += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>` + setze(p[0], p[1] + gr * 0.8, ZEICHEN[k] || k, true); // prettier-ignore
+          zeichen += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>` + setze(p[0], p[1] + gr * 0.8, ENTWORTE.T(ZEICHEN[k] || k), true); // prettier-ignore
         }
       for (const q of L.site.buildings || []) {
         const m = GBFORM.mitte(q.foot);
-        s += setze(m[0], m[1] - gr * 0.3, q.name || 'Haus', true);
+        s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(q.name || 'Haus'), true);
       }
       const seen = [];
       for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort(
@@ -147,7 +148,7 @@ export const ENTBILD = (() => {
         if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
         seen.push({ m, name: f.name });
         const kurz = { ziel: 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] || f.name;
-        s += setze(m[0], m[1] - gr * 0.3, kurz);
+        s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(kurz));
       }
       s += zeichen;
       // five metres and north
