@@ -125,10 +125,12 @@ function funde(el, karte, paket, o) {
   function absatz(text, links) {
     const p = document.createElement('p');
     p.append(text);
-    links.forEach(({ wort, link }, i) => {
-      const a = document.createElement('a');
+    links.forEach(({ wort, link, wo }, i) => {
+      const a = document.createElement('a'),
+        s = document.createElement('span');
       Object.assign(a, { href: link, target: '_blank', rel: 'noopener', textContent: wort });
-      p.append(i ? '\u00a0· ' : ' ', a);
+      Object.assign(s, { translate: false, textContent: `\u00a0(${wo})` });
+      p.append(i ? '\u00a0· ' : ' ', a, ...(wo ? [s] : []));
     });
     return p;
   }
@@ -174,7 +176,16 @@ function funde(el, karte, paket, o) {
           ])
             liste[i].addEventListener(art, () => ((zeigt = q), zeichne()));
         });
-      K.push(kasten('plan', b.satz, false, absatz(b.rat, []), ...liste, quelle([BPLAN.quelle(land)].filter(Boolean))));
+      K.push(
+        kasten(
+          'plan',
+          b.satz,
+          false,
+          absatz(b.rat, []),
+          ...liste,
+          quelle([BPLAN.quelle(land, bplan.stand)].filter(Boolean))
+        )
+      );
     }
     amtlich.className = 'gp-schutz';
     amtlich.replaceChildren(...K);
