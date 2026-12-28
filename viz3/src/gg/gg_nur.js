@@ -130,14 +130,15 @@ export const GGNUR = (() => {
   const Z = { ab: null, letzt: null, weg: '', t: 0 };
   function weg(w) {
     clearTimeout(Z.t);
+    Z.t = 0;
     if (Z.weg === w) return;
     Z.weg = w;
     body.dataset.ggweg = w;
   }
-  // (back a moment after the hand has let go: a second pull right after the first does not make the windows flicker)
+  // (back a moment after the hand has let go: a second pull right after the first does not make the windows flicker. The moment is counted once: who goes
+  // on to the library sees it on the way there, not only when the pointer rests – and a slow machine, which asks at every picture, comes to an end)
   function wieder(ms = 160) {
-    clearTimeout(Z.t);
-    if (Z.weg) Z.t = setTimeout(() => weg(''), ms);
+    if (Z.weg && !Z.t) Z.t = setTimeout(() => weg(''), ms);
   }
   const kam = () => [P.az, P.el, P.r, P.tgt[0], P.tgt[1], P.tx, P.ty, P.th, P.yaw, P.pitch].map(v => +v || 0);
   // over the garden itself (the picture, the handles in it) – not over a window or the quick bar
