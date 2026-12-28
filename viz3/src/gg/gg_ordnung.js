@@ -125,7 +125,7 @@ export const GGORD = (() => {
       deko: 'Deko',
       tiere: 'Für Tiere',
       spiel: 'Spiel und Spaß',
-      geraet: 'Regale und Werkzeug',
+      geraet: 'Haus und Werkzeug',
     },
     technik: {
       strom: 'Strom',
@@ -163,8 +163,9 @@ export const GGORD = (() => {
     'dinge/Feuer und Grill': 'Feuer und Küche',
     'dinge/Ofen und Küche': 'Feuer und Küche',
     'dinge/Kissen und Betten': 'Betten und Stoffe',
-    'dinge/Regale und Kisten': 'Regale und Werkzeug',
-    'dinge/Werkzeug': 'Regale und Werkzeug',
+    'dinge/Regale und Kisten': 'Haus und Werkzeug',
+    'dinge/Werkzeug': 'Haus und Werkzeug',
+    'dinge/Regale und Werkzeug': 'Haus und Werkzeug', // (since the dryer, the bins and the letter box stand there too)
     'heute/Hier steht ein Baum': 'Bäume von heute',
   };
   const gruppe = (f, name) => FRUEHER[f + '/' + name] || name || '';
@@ -241,6 +242,11 @@ export const GGORD = (() => {
     katzenkorb: 'dinge/tiere',
     'sz-fernrohr': 'dinge/spiel',
     kindertisch: 'dinge/spiel',
+    // (gg/gg_alltag_dinge.js; what is in a family stands where the family stands)
+    'al-trampolin': 'dinge/spiel',
+    'al-spielhaus': 'dinge/spiel',
+    'al-kaninchenstall': 'dinge/tiere',
+    'al-hundehuette': 'dinge/tiere',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
@@ -889,7 +895,7 @@ export const GGORD = (() => {
     'Zaun, Hecke, Mauer': 'zaun-frei:kastanie',
     'Sitzen und Tische': 'gartengarnitur',
     'Feuer und Küche': 'feuerstelle',
-    'Regale und Werkzeug': 'spaten',
+    'Haus und Werkzeug': 'spaten',
     // (a picture that is no card of the group: art/id as GBBILD.url takes them)
     'Bäume von heute': 'pflanze/winterlinde',
   };

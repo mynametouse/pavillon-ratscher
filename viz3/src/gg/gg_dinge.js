@@ -75,7 +75,7 @@ export const GGDINGE = (() => {
     let tris = 0;
     const tex = new Set();
     for (const m of meshes) {
-      m.castShadow = big && !m.userData.flamme;
+      m.castShadow = big && !m.userData.flamme && !m.userData.hauch;
       m.receiveShadow = true;
       m.userData.noMerge = true;
       m.userData.ding = d.id;
@@ -480,7 +480,8 @@ export const GGDINGE = (() => {
       m = plain(
         Object.assign(
           { map: bild(st.bild), roughness: st.r ?? 0.9, side },
-          st.schnitt ? { alphaTest: st.schnitt, color: st.ton ?? 0xffffff } : null // natur-aussen: leaves and flowers cut out of their picture
+          st.schnitt ? { alphaTest: st.schnitt, color: st.ton ?? 0xffffff } : null, // natur-aussen: leaves and flowers cut out of their picture
+          st.hauch ? { transparent: true, depthWrite: false, color: st.ton ?? 0xffffff } : null // a net, a wire mesh: threads on a clear ground
         )
       );
     else m = plain({ color: st.c, roughness: st.r ?? 0.85, metalness: st.me || 0, side });
@@ -530,7 +531,11 @@ export const GGDINGE = (() => {
         } else art = 'eigen';
       }
       const key =
-        art === 'pal' ? 'pal' + (st.zwei ? '2' : '1') : art === 'foto' ? st.mat || 'bild:' + st.bild : art + ':' + p.m;
+        art === 'pal'
+          ? 'pal' + (st.zwei ? '2' : '1')
+          : art === 'foto'
+            ? st.mat || 'bild:' + st.bild + (st.hauch ? ':' + p.m : '')
+            : art + ':' + p.m;
       const eimer = p.teil ? key + '@' + p.teil : key; // natur-aussen: a piece that moves is drawn on its own
       if (!by.has(eimer))
         by.set(eimer, {
@@ -538,6 +543,7 @@ export const GGDINGE = (() => {
           art,
           glow: st.glow,
           kraft: st.kraft,
+          hauch: st.hauch,
           m: p.m,
           teil: p.teil,
           um: p.um,
@@ -559,6 +565,7 @@ export const GGDINGE = (() => {
         m.userData.teil = b.teil;
         if (b.achse) m.userData.achse = b.achse;
       }
+      if (b.hauch) m.userData.hauch = true; // (threads throw no shadow worth drawing)
       if (b.art === 'an') {
         m.userData.flamme = true;
         m.visible = false;

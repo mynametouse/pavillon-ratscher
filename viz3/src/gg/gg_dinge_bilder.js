@@ -655,8 +655,30 @@ export const GGBILDER = (() => {
       for (const dy of [-h, 0, h])
         if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < h + r) fn(x + dx, y + dy);
   }
+  // threads both ways on a clear ground (STOFF hauch): four meshes a picture, d thick (px of 32), mesh metres wide. White, the stuff gives the colour; the clear
+  // ground is white too, or the threads would turn black where the picture is drawn small
+  function faeden(q, c, mesh, d, knoten) {
+    groesse(c, 128);
+    q.clearRect(0, 0, 128, 128);
+    q.fillStyle = 'rgba(255,255,255,0.008)';
+    q.fillRect(0, 0, 128, 128);
+    q.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) {
+      q.fillRect(i * 32 + 16 - d / 2, 0, d, 128);
+      q.fillRect(0, i * 32 + 16 - d / 2, 128, d);
+      if (knoten)
+        for (let k = 0; k < 4; k++) {
+          q.beginPath();
+          q.arc(i * 32 + 16, k * 32 + 16, knoten, 0, TAU);
+          q.fill();
+        }
+    }
+    return [1 / (4 * mesh), 1 / (4 * mesh)];
+  }
   return {
     laubbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.LAUB, LAUB),
+    netz: (q, c) => faeden(q, c, 0.03, 3),
+    tornetz: (q, c) => faeden(q, c, 0.1, 2.4, 2.4),
     bluetenbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.BLUETE, BLUETE),
     // the cut end of a stem: rings that are not round, darker heart, cracks from the middle, the saw's traces, the bark's rim
     stirn(q, c, rnd) {
