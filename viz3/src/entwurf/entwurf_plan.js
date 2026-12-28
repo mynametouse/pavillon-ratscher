@@ -1467,10 +1467,10 @@ export const ENTPLAN = (() => {
       for (let i = 0; i < auf.length;) {
         let j = i;
         while (j < auf.length && auf[j] === auf[i]) j++;
-        // (the last hand's breadth to where one wants to go is laid, too)
+        // (the last hand's breadth to the room one wants to reach is laid, too; a door with a way right before it needs no stub of its own)
         // (no short cut beside what lies there already: from a terrace to a way that meets it one walks over the two)
         const eins = !auf[i] && i > 0 && j < auf.length && drueber(da(dicht[i - 1]), da(dicht[j]), dicht[i - 1], dicht[j]) < 1.4 * (j - i) * 0.15 + 1; // prettier-ignore
-        if (!auf[i] && !eins && ((j - i) * 0.15 >= 0.35 || j === auf.length)) {
+        if (!auf[i] && !eins && ((j - i) * 0.15 >= 0.35 || (j === auf.length && (nr || !i)))) {
           const S = dicht.slice(Math.max(0, i - (j - i < 4 ? 4 : 2)), Math.min(dicht.length, j + (j - i < 4 ? 4 : 2))),
             i0 = i,
             // few corners, joined to what the piece comes from and goes to
@@ -1588,7 +1588,8 @@ export const ENTPLAN = (() => {
         const [A, B] = [S[i - 1], S[i]],
           [ux, uy, vx, vy] = [A.c[0] - A.a[0], A.c[1] - A.a[1], B.c[0] - B.a[0], B.c[1] - B.a[1]],
           x = ux * vy - uy * vx;
-        if (Math.abs(x) < 0.2 * Math.hypot(ux, uy) * Math.hypot(vx, vy))
+        // (… or where they run on almost straight, or one of them has no length at all)
+        if (Math.abs(x) <= 0.2 * Math.hypot(ux, uy) * Math.hypot(vx, vy))
           return [(A.c[0] + B.a[0]) / 2, (A.c[1] + B.a[1]) / 2];
         const t = ((B.a[0] - A.a[0]) * vy - (B.a[1] - A.a[1]) * vx) / x;
         return [A.a[0] + ux * t, A.a[1] + uy * t];
@@ -1655,7 +1656,8 @@ export const ENTPLAN = (() => {
         e[0] = [e[0][0] - h * n[0], e[0][1] - h * n[1]];
         e[1] = [e[1][0] - h * n[0], e[1][1] - h * n[1]];
       } else if (gleich) e[0] = best.z;
-      else e.unshift(best.z);
+      // (it begins there already: no point twice)
+      else if (best.d > 0.01) e.unshift(best.z);
     }
     // (a line in the world with as few points as it needs)
     function duenn(P, tol) {
