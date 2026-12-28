@@ -164,7 +164,8 @@ export const ENTDINGE = (() => {
           Z.map(p => [p[0], p[1], 1]),
           { h: 1.2 },
           'ent-zaun',
-          false
+          false,
+          0.2
         );
     for (const b of D.baeume || []) pflanzen.push({ id: b.id, x: b.x, y: b.y, st: 'ent-' + b.wozu });
     for (const s of D.straeucher || []) pflanzen.push({ id: s.id, x: s.x, y: s.y, st: 'ent-strauch' });
@@ -261,10 +262,12 @@ export const ENTDINGE = (() => {
       const weich = /^(rasen|wiese|beet)-frei$/.test(it.typ);
       if (!(weich || it.typ === 'platz-frei') || !it.o.f || !it.o.f.zu) return [it];
       const U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
-        A = ENTSCHNITT.innen(U, site.boundary).flatMap(P => ENTSCHNITT.ohneAlle(P, haus)),
+        S = ENTSCHNITT.schlaufen(U),
+        A = S.flatMap(Q => ENTSCHNITT.innen(Q, site.boundary)).flatMap(P => ENTSCHNITT.ohneAlle(P, haus)),
         T = weich ? A.flatMap(P => ENTSCHNITT.ohneAlle(P, [...heute, ...(loecher.get(it) || [])])) : A;
       // (over the border and into a wall: not at all. A hand's breadth on a way of today: then the round line is worth more)
       if (
+        S.length === 1 &&
         GBFORM.inhalt(U) - m2(A) < 0.02 &&
         m2(A) - m2(T) < 0.1 &&
         U.every(p => GBFORM.abstand(site.boundary, p[0], p[1]) > 0.005)

@@ -12,6 +12,21 @@ Die 19 Gärten im Regal „Gärten“ (elf „Zum Wohlfühlen“, acht Stile) ze
 | `entw_worte.js` `ENTWWORTE` | Texte der Karten und der Anfang jedes Gartentextes: nur, was wirklich darin steht |
 | `entw_muster.js` `ENTWMUSTER` | fünf erfundene Grundstücke (`ORTE`: reihe, steil, hof, teich, klein) und `zufall(saat)` |
 
+## Ganze Gärten für dieses Grundstück (`viz3/src/entwurf/`)
+
+Ganz oben im Regal stehen sieben Gärten, die für das Grundstück gezeichnet sind: Haus, Türen, Sonne, Hang, Bäume und Wege von heute bestimmen, was wohin kommt, und jede Fläche hat eine Aufgabe. Der Motor kam vom Ratscher-Chat und gehört seit 28.12.2026 dem Planer. Wie er denkt, steht im Skill `gartenentwurf`, wie man ihn ruft und erweitert in `.claude/skills/gartenentwurf/referenz/motor.md`.
+
+| Teil | was es tut |
+|---|---|
+| `grund/entwuerfe/entw_motor.js` `ENTWMOTOR` | gibt dem Motor, was nur der Planer weiß (`haken`: Grenzrecht des Landes, Klima, Urteil der Berater), macht aus einem Entwurf Dinge für den 3D-Garten (`idee`), rechnet Preis und Stunden (`karte`) und läuft im Arbeiter neben der Seite (`lauf`) |
+| `grund/entwurf_ein.js` `ENTEIN` | die Karten „Für dein Grundstück gezeichnet“, der Kopf des Regals, das Fenster „Vorschläge für dein Grundstück“ mit Fragen, Gründen und fertigen Ecken; Wünsche liegen beim Garten (`pav-entwurf-wunsch-v1`) |
+| `viz3/planer/naht_entwurf.py` | die Nähte in `gb_ideen`, `gb_entwurf`, `gg_ideen` und im Arbeiter; dazu: Formen weiter als 80 m vom Haus gehen nicht mehr verloren |
+
+- **Urteil:** Jeder Garten geht durch dieselben Berater wie ein selbst geplanter und durch `ENTWPRUEF`. Was sie finden, bessert der Motor vor dem Zeigen aus (`nachsehen`); was bleibt, sind erlaubte Hinweise.
+- **Tests:** `planer_vorschlaege_urteil.test.mjs` (Regeln, jede aus einem Fehler entstanden), `planer_vorschlaege.test.mjs` (Karten, Preis, Arbeiter), `planer_schnitt.test.mjs`, `entwurf.test.mjs` (der Motor allein), im Browser `planer_vorschlaege` und `entwurf_fenster`.
+
+## Die 19 Gärten des Generators
+
 **Im Regal:** Einige Sekunden nach dem Laden zeichnet der Arbeiter neben der Seite einen Garten nach dem anderen; jede Karte zeigt dann den Plan auf dem eigenen Grundstück mit Preis und Lichtern. Die acht Stile folgen, sobald jemand das Regal berührt. Die Fotos des anderen Gartens und die für ihn ausgesuchten Entwürfe erscheinen nicht.
 
 **Tests**

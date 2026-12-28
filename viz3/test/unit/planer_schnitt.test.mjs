@@ -93,3 +93,29 @@ test('inside another outline: what is in and what is out are the whole', () => {
     nah(m2(ENTSCHNITT.innen(P, B)) + m2(ENTSCHNITT.ohne(P, B)), GBFORM.inhalt(P), 0.3, `Fall ${n}:`);
   }
 });
+
+// pulled onto the lines round it an outline may cross itself at a tip (0.5 | 1.18): cut out of a way it touches there, all of the lawn was gone but a splinter
+test('an outline that crosses itself loses the small loop, not the lawn', () => {
+  const P = [[0.55, 0.97], [-1.08, 2.6], [-1.58, 2.1], [-2.58, 3.1], [-4.58, 1.1], [-3.58, 0.1], [-4.58, -0.9], [-3.08, -2.4], [-2.08, -1.4], [-1.38, -2.1], [-0.78, -2.1], [0.92, -0.4], [-0.08, 0.6], [0.5, 1.18]], // prettier-ignore
+    kreuzt = L =>
+      L.some((a, i) =>
+        L.some((c, j) => {
+          const b = L[(i + 1) % L.length],
+            d = L[(j + 1) % L.length],
+            f = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+          return f(a, b, c) * f(a, b, d) < -1e-12 && f(c, d, a) * f(c, d, b) < -1e-12;
+        })
+      );
+  assert.ok(kreuzt(P), 'it does');
+  const Q = ENTSCHNITT.einfach(P);
+  assert.ok(!kreuzt(Q));
+  nah(m2([Q]), 18.4, 0.05, 'the lawn');
+  assert.deepEqual(ENTSCHNITT.einfach(A), A, 'nothing to do');
+  // two halves with a waist stay two halves
+  const acht = [[0, 0], [4, 0], [4, 3], [5, 1], [6, 3], [6, 0], [10, 0], [10, 5], [6, 5], [4.9, 0.8], [4, 5], [0, 5]], // prettier-ignore
+    T = ENTSCHNITT.schlaufen(acht);
+  assert.ok(kreuzt(acht) && ENTSCHNITT.einfach(acht).length > 8 && T.length === 2 && !T.some(kreuzt), `${T.length}`);
+  assert.ok(T.every(q => GBFORM.inhalt(q) > 12));
+  // … and cut out of the way it touches
+  nah(m2(ENTSCHNITT.ohne(Q, box(0.5, -5, 1.7, 5))), 18.4 - 0.2, 0.25, 'beside the way');
+});

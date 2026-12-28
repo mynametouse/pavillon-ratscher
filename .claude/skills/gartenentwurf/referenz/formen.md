@@ -10,13 +10,13 @@ Bepflanzung ist Masse, Rasen und Plätze sind Leere. Beides braucht das andere. 
 
 ## Fünf Sprachen, sieben Ideen
 
-| Sprache  | Wie gezeichnet                                                                                          | Ideen im Motor               |
-| -------- | ------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| gerade   | Rechtecke im Raster, Wege mit rechten Winkeln                                                           | Klare Linien, Ernte zuerst   |
-| diagonal | dasselbe Raster um 45 Grad gedreht: der Blick läuft über die längste Linie, kleine Gärten wirken größer | Über Eck                     |
-| Kreise   | runde Räume, die ineinandergreifen; sie nehmen schrägen Grenzen die Wirkung                             | Runde Räume                  |
-| Schwung  | Flächen ohne Ecken, Buchten mit hohen Pflanzen schieben sich hinein, man sieht nie alles auf einmal     | Naturnah, Waldrand und Wiese |
-| Achse    | gerader Weg aus der Tür bis zu einem Ziel, links und rechts das Gleiche                                 | Achse und Rahmen             |
+| Sprache | Wie gezeichnet | Ideen im Motor |
+|---|---|---|
+| gerade | Rechtecke im Raster, Wege mit rechten Winkeln | Klare Linien, Ernte zuerst |
+| diagonal | dasselbe Raster um 45 Grad gedreht: der Blick läuft über die längste Linie, kleine Gärten wirken größer | Über Eck |
+| Kreise | runde Räume, die ineinandergreifen; sie nehmen schrägen Grenzen die Wirkung | Runde Räume |
+| Schwung | Flächen ohne Ecken, Buchten mit hohen Pflanzen schieben sich hinein, man sieht nie alles auf einmal | Naturnah, Waldrand und Wiese |
+| Achse | gerader Weg aus der Tür bis zu einem Ziel, links und rechts das Gleiche | Achse und Rahmen |
 
 Die Sprachen selbst sind altes Handwerk ([Q3]). Regeln dazu:
 

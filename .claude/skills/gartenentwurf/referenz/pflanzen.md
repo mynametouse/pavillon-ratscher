@@ -2,7 +2,7 @@
 
 ## Erst Gerüst, dann Farbe
 
-1. **Hecken** sind die Wände: 0,8 m breit geschnitten, 1,7 m als Blütenhecke, 1,3 m als Beerenreihe. Zur Straße 0,9 m hoch, sonst 1,6 bis 1,8. Lücken am Tor, vor Bauten an der Grenze und dort, wo der Blick offen bleiben soll.
+1. **Hecken** sind die Wände: 0,8 m breit geschnitten, 1,7 m als Blütenhecke, 1,3 m als Beerenreihe. Zur Straße 0,9 m hoch und einen Meter von der Grenze, damit der Vorgarten offen bleibt und vor dem Fenster Platz für Stauden ist, sonst 1,6 bis 1,8. Lücken am Tor, vor Bauten an der Grenze und dort, wo der Blick offen bleiben soll.
 2. **Bäume** sind das Dach. Der wichtigste ist der Hausbaum: klein, vier bis neun Meter von der Terrasse, dort, wo nachmittags die Sonne steht, und neben dem Blick, nicht darin. Danach etwa ein Baum auf 150 m², die hohen an den Rand.
 3. **Sträucher** füllen die Tiefe am Rand, jeder mit so viel Platz, wie er ausgewachsen braucht.
 4. **Stauden** liegen an allem, wo man geht und sitzt: ein Streifen von 0,55 m (wenig Zeit), 1,3 m oder 2 m (viel Zeit). In Stücken, die man an einem Tag bepflanzen kann.

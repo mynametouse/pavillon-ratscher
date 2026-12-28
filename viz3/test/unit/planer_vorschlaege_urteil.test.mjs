@@ -311,3 +311,30 @@ test('a table never stands on a way of today', () => {
   }
   assert.ok(n0 > 0, 'somebody can sit there');
 });
+
+// ---------------- with wishes ----------------
+const mit = (site, antworten, nur) => {
+  const g = ENTWURF.alle(ENTWURF.lies(site, {}), antworten, { ...ENTWMOTOR.haken(site, DB), nur });
+  let s;
+  while (!(s = g.next()).done);
+  return s.value[0];
+};
+test('the fence for a dog stands on the plot and leaves no gap but the gate', () => {
+  for (const nr of [1, 3, 'teich', 'hof']) {
+    const site = ort(grundstueck(nr)),
+      I = ENTWMOTOR.idee(mit(site, { wer: ['hund'] }, 'klar'), site),
+      Z = I.items.filter(it => it.typ === 'zaun-frei'),
+      U = Z.map(it => GBFORM.welt(it, GBFORM.umriss(it.o.f)));
+    for (const P of U) assert.ok(P.every(p => GBFORM.abstand(site.boundary, p[0], p[1]) > 0), `${nr}: not over the border`); // prettier-ignore
+    assert.deepEqual(einwaende(I, site), [], `${nr}`);
+    site.boundary.forEach((a, i) => {
+      const b = site.boundary[(i + 1) % site.boundary.length],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let t = 0; t < l; t += 0.5) {
+        const p = [a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l],
+          nah = [...U, ...site.buildings.map(q => q.foot)].some(P => GBFORM.abstand(P, p[0], p[1]) > -0.75);
+        assert.ok(nah || Math.hypot(p[0] - site.gate[0], p[1] - site.gate[1]) < 1.3, `${nr}: a gap at ${p.map(v => v.toFixed(1))}`); // prettier-ignore
+      }
+    });
+  }
+});

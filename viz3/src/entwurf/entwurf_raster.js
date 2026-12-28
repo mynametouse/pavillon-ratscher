@@ -8,6 +8,7 @@
 //     R.summe(m)        (i0, i1, j0, j1) → how many cells of m lie in that box (a table, so it costs nothing)
 //     R.umriss(m, o)    the outlines of m: [{ P: [[x, y, 1?] …], loecher }], corners straight, edges pulled onto o.kanten [[a, b] …] and o.kreise [[x, y, r] …]
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTRASTER = (() => {
   const { drin } = GBFORM,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -208,7 +209,7 @@ export const ENTRASTER = (() => {
         S = schleifen(m)
           .map(L => L.map(p => [u0 + p[0] * q, v0 + p[1] * q]))
           .map(L => ({ L, a: gerichtet(L) }));
-      const fein = L => ecken(ziehen(vereinfache(L, tol), K, C, o.fang ?? 1.5 * q), C, o.ecke ?? 27);
+      const fein = L => ENTSCHNITT.einfach(ecken(ziehen(vereinfache(L, tol), K, C, o.fang ?? 1.5 * q), C, o.ecke ?? 27)); // prettier-ignore
       const aussen = S.filter(s => s.a > 0).map(s => ({ P: fein(s.L), roh: s.L, loecher: [] }));
       for (const s of S.filter(t => t.a < 0)) {
         const h = aussen.find(t => drin(t.roh, s.L[0][0] + 1e-3, s.L[0][1] + 1e-3));

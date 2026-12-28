@@ -623,26 +623,34 @@ export const ENTPLAN = (() => {
       },
       spiel() {
         if (!W.spiel) return null;
-        return setze('spiel', {
-          art: 'spiel',
-          name: 'Spielplatz',
-          rund: true,
-          quer: true,
-          fein: true,
-          r: t.garten < 190 ? [1.1, 1.6] : [1.6, 2.4],
-          w: t.garten < 190 ? [1.9, 3.2] : [3, 6],
-          d: t.garten < 190 ? [1.9, 3.2] : [3, 6],
-          m2: t.garten < 190 ? [3.6, 9] : [9, 21],
-          rand: t.garten < 190 ? 0.5 : 1.2,
-          abst: t.garten < 190 ? 0.45 : 0.8,
-          wert: q => {
-            const d = weg0(q);
-            // (and not where a small child is at the water in a few steps)
-            if (feld(dNass, q.m[0], q.m[1]) - Math.max(q.w, q.d) / 2 < 5) return 0;
-            return d > 22 || !feld(sicht, q.m[0], q.m[1]) ? 0 : 0.42 * glocke(d, 7, 7) + 0.2 * glocke(mittel(L.sonne, q), 6, 4) + 0.2 * clamp(1 - Math.abs(q.m[0] - tm[0]) / 16, 0, 1) + 0.1 * (q.m2 / 22) + (Math.max(q.w, q.d) >= 4.5 ? 0.1 : 0) + 0.08 * seite(q); // prettier-ignore
-          },
-          grund: (f, q) => T('{m} m von der Terrasse und von dort zu sehen.', { m: Math.round(weg0(q)) }) + ' ' + (Math.max(q.w, q.d) >= 4.4 ? T('Sand und Schaukel liegen auf weichem Boden, mittags nicht in der prallen Sonne.') : T('Der Sandkasten liegt auf weichem Boden, mittags nicht in der prallen Sonne.')), // prettier-ignore
-        });
+        // (sand and a swing beside each other where there is room for both, else sand alone)
+        const eng = t.garten < 190;
+        return (!eng && platz({ r: [2.35, 2.7], w: [2.8, 6.2], d: [2.8, 6.2], m2: [13, 22] }, 4.5)) || platz(eng ? { r: [1.1, 1.6], w: [1.9, 3.2], d: [1.9, 3.2], m2: [3.6, 9] } : { r: [1.6, 2.4], w: [3, 6], d: [3, 6], m2: [9, 21] }, 0); // prettier-ignore
+        function platz(mass, lang) {
+          return setze('spiel', {
+            ...mass,
+            art: 'spiel',
+            name: 'Spielplatz',
+            rund: true,
+            quer: true,
+            fein: true,
+            rand: t.garten < 190 ? 0.5 : 1.2,
+            abst: t.garten < 190 ? 0.45 : 0.8,
+            wert: q => {
+              if (Math.max(q.w, q.d) < lang) return 0;
+              const d = weg0(q);
+              // (and not where a small child is at the water in a few steps)
+              if (feld(dNass, q.m[0], q.m[1]) - Math.max(q.w, q.d) / 2 < 5) return 0;
+              return d > 22 || !feld(sicht, q.m[0], q.m[1]) ? 0 : 0.42 * glocke(d, 7, 7) + 0.2 * glocke(mittel(L.sonne, q), 6, 4) + 0.2 * clamp(1 - Math.abs(q.m[0] - tm[0]) / 16, 0, 1) + 0.1 * (q.m2 / 22) + (Math.max(q.w, q.d) >= 4.5 ? 0.1 : 0) + 0.08 * seite(q); // prettier-ignore
+            },
+            // (whether a swing has room there is known when it is placed: entwurf_pflanzung.js)
+            grund: (f, q) => {
+              const h = stunden(q),
+                satz = T('{m} m von der Terrasse und von dort zu sehen.', { m: Math.round(weg0(q)) });
+              return () => [satz, f.schaukel ? T('Sand und Schaukel liegen auf weichem Boden, davor und dahinter sind zwei Meter frei.') : T('Der Sandkasten liegt auf weichem Boden.'), h >= 9 ? T('Mittags hilft hier ein Sonnensegel.') : ''].filter(Boolean).join(' '); // prettier-ignore
+            },
+          });
+        }
       },
       wasser() {
         if (!W.wasser || (L.site.reserve || []).length) return null;
@@ -745,8 +753,8 @@ export const ENTPLAN = (() => {
         const nachSued = Math.round((((L.lat < 0 ? 0 : 180) - t.az + 720) % 360) / 90) % 4,
           quer = nachSued % 2,
           [name, ...M] = { pavillon: ['Gartenlaube', [3.4, 3.4], [3, 3], [2.6, 2.4]], sauna: ['Sauna', [3.4, 3], [2.6, 2.4]], gewaechs: ['Gewächshaus', [3.6, 2.6], [2.6, 2]], werkstatt: ['Werkstatt', [5, 4], [4, 3], [3, 2.4]] }[w] || ['Gartenlaube', [3.4, 3.4]], // prettier-ignore
-          // three metres to the border is what the building law of most states asks of a house one sits in
-          rand = w === 'gewaechs' ? 1 : t.breite < 10 ? 1.6 : 2.4;
+          // three metres to the border is what the building law of most states asks of a house one sits in (from its wall: the place round it is wider, and the hut finds its spot on it)
+          rand = w === 'gewaechs' ? 1 : 2.1;
         for (const r of will && w === 'werkstatt' ? [rand, 1] : [rand])
           for (const [b, tief0] of will ? M : M.slice(0, 1)) {
             const f = stelle(w === 'gewaechs' && quer ? [tief0, b] : [b, tief0], r);
@@ -768,8 +776,11 @@ export const ENTPLAN = (() => {
             wert: q => {
               const so = mittel(L.sonne, q);
               if (raum.feuer && weit(raum.feuer.m, q.m) - Math.hypot(q.w, q.d) / 2 < 6.4) return 0;
+              // (sparks: a stove keeps five metres to every other house, where the plot has them)
+              const f5 = w === 'sauna' ? (feld(L.dH, q.m[0], q.m[1]) - D[0] / 2) / 5.7 : 1,
+                funken = f5 >= 1 ? 1 : 0.85 * clamp(f5, 0.3, 1);
               const lage = w === 'gewaechs' ? 0.4 * clamp(so / 11, 0, 1) + 0.45 * (raum.kueche ? Math.exp(-weit(raum.kueche.m, q.m) / 9) : 0.4) : 0.3 * (mittel(L.abend, q) / 3.2) + 0.25 * (1 - mittel(L.schau, q)) + 0.25 * glocke(weg0(q) / tief, 0.85, 0.35); // prettier-ignore
-              return lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2);
+              return funken * (lage + 0.2 * Math.exp(-Math.max(0, feld(L.dG, q.m[0], q.m[1]) - q.w / 2 - 1.5) / 2));
             },
             grund: (g, q) => w === 'gewaechs' ? T('Rund {h} Stunden Sonne, die lange Seite schaut nach {himmel}.', { h: stunden(q), himmel: T(L.lat < 0 ? 'Norden' : 'Süden') }) + (raum.kueche && weit(raum.kueche.m, q.m) < 9 ? ' ' + T('Das Gemüse ist gleich daneben.') : '') : T('Am Rand mit dem Rücken zur Grenze, die offene Seite zum Garten. So steht es im Blick, aber nicht im Weg.'), // prettier-ignore
           });

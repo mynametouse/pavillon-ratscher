@@ -10,7 +10,7 @@ import { ENTDINGE } from '../entwurf/entwurf_dinge.js';
 ENTFENSTER.oeffne({ site: ideenOrt(paket), legen: D => GGIDEEN.zeige(ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN })) });
 ```
 
-Fertig verdrahtet für den allgemeinen Planer, zum Kopieren: `viz3/extra/entwurf/planer/` (`naht_entwurf.py` nach `viz3/planer/`, `entwurf_ein.js` nach `viz3/src/grund/`). Damit öffnet `ENTEIN.oeffne()` das Fenster über dem 3D-Garten, mit Recht, Klima, Ecken und ebenen Flächen am Hang. Ausprobiert am 28.12.2026 auf seinen Beispielen `hang` (1.557 m²) und `l-form` (777 m²): alle Karten nach vier und nach zwei Sekunden.
+Eingebaut im allgemeinen Planer: `viz3/src/grund/entwurf_ein.js` (Karten im Regal, Fenster, gemerkte Wünsche), `viz3/src/grund/entwuerfe/entw_motor.js` (Recht, Klima, Lasten, Preise, der Lauf neben der Seite) und die Nähte in `viz3/planer/naht_entwurf.py`. In `viz3/extra/entwurf/planer/` liegt noch die erste Fassung davon, die nicht mehr mitwächst. Damit öffnet `ENTEIN.oeffne()` das Fenster über dem 3D-Garten, mit Recht, Klima, Ecken und ebenen Flächen am Hang. Ausprobiert am 28.12.2026 auf seinen Beispielen `hang` (1.557 m²) und `l-form` (777 m²): alle Karten nach vier und nach zwei Sekunden.
 
 Was `oeffne` außer `site` nimmt, ist freiwillig:
 

@@ -3,6 +3,8 @@
 //   ENTSCHNITT.ohne(A, B)       → what is left of the outline A outside B: [[[x, y] …] …], counter-clockwise. Something in the middle of A: the outline runs round it, open by a hand's breadth
 //   ENTSCHNITT.ohneAlle(A, L)   … outside all outlines of L
 //   ENTSCHNITT.innen(A, B)      … inside B
+//   ENTSCHNITT.einfach(P)       an outline without the small loops where it crosses itself (points may bring a mark: [x, y, 1])
+//   ENTSCHNITT.schlaufen(P)     … as the outlines it is made of, none of which crosses itself
 // The way of Weiler and Atherton. Two edges that lie on each other (they do so all the time here) are what such a method trips over: B is moved by a millimetre, each corner another way,
 // and what that leaves over is swept up.
 import { GBFORM } from '../gbau/gb_form.js';
@@ -44,6 +46,64 @@ export const ENTSCHNITT = (() => {
       if (Q.length === n) break;
     }
     return Q.length < 3 ? [] : Q;
+  }
+  // where the edges of an outline cross: { i, j, p } – edge i and edge j, from the one before it on
+  function kreuzung(L, ab = 0) {
+    const n = L.length;
+    for (let i = ab; i < n - 2; i++) {
+      const a = L[i],
+        b = L[i + 1],
+        ux = b[0] - a[0],
+        uy = b[1] - a[1];
+      for (let j = i + 2; j < n; j++) {
+        if (!i && j === n - 1) continue;
+        const c = L[j],
+          d = L[(j + 1) % n],
+          wx = d[0] - c[0],
+          wy = d[1] - c[1],
+          k = ux * wy - uy * wx;
+        if (Math.abs(k) < 1e-12) continue;
+        const s = ((c[0] - a[0]) * wy - (c[1] - a[1]) * wx) / k,
+          t = ((c[0] - a[0]) * uy - (c[1] - a[1]) * ux) / k;
+        if (s > 1e-9 && s < 1 - 1e-9 && t > 1e-9 && t < 1 - 1e-9) return { i, j, p: [a[0] + s * ux, a[1] + s * uy] };
+      }
+    }
+    return null;
+  }
+  // the two halves of an outline on either side of a crossing, the larger one first
+  function halbiert(L, X) {
+    const p = L.some(q => q.length > 2) ? [...X.p, 1] : X.p;
+    return [
+      [p, ...L.slice(X.i + 1, X.j + 1)],
+      [p, ...L.slice(X.j + 1), ...L.slice(0, X.i + 1)],
+    ].sort((a, b) => Math.abs(flaeche(b)) - Math.abs(flaeche(a)));
+  }
+  function einfach(P, klein = 0.6) {
+    let L = P,
+      ab = 0;
+    for (let r = 0; r < 40; r++) {
+      const X = kreuzung(L, ab);
+      if (!X) return L;
+      const [g, k] = halbiert(L, X);
+      // (two real halves with a waist between them: that is what it is)
+      if (flaeche(k) * flaeche(g) > 0 && Math.abs(flaeche(k)) > klein) ab = X.i + 1;
+      else {
+        L = g;
+        ab = 0;
+      }
+    }
+    return L;
+  }
+  function schlaufen(P) {
+    const s = Math.sign(flaeche(P)),
+      aus = [],
+      teil = (L, r) => {
+        const X = r < 40 && kreuzung(L);
+        if (X) halbiert(L, X).forEach(T => teil(T, r + 1));
+        else if (flaeche(L) * s > REST) aus.push(L);
+      };
+    teil(P, 0);
+    return aus;
   }
   const ruettle = P => P.map(([x, y], i) => [x + MM * sin(i * 12.99 + x * 4.1 + 1), y + MM * sin(i * 78.23 + y * 3.7 + 2)]); // prettier-ignore
   // B lies in the middle of A: a gap from its rightmost corner out over the edge of A
@@ -127,5 +187,5 @@ export const ENTSCHNITT = (() => {
     return T.length === 1 && T[0] === A ? (GBFORM.drin(A, ...B[0]) ? [B] : []) : T;
   }
   const ohneAlle = (A, L) => L.reduce((T, B) => T.flatMap(P => ohne(P, B)), [links(A)]);
-  return { ohne, ohneAlle, innen };
+  return { ohne, ohneAlle, innen, einfach, schlaufen };
 })();

@@ -69,6 +69,10 @@ TEXT = {
     # an inward corner of the border may cut into the free place before a door while its four corners are all inside
     'gbau/gb_regeln.js': [
         ("        if (site && site.boundary && dz.some(p => !inP(p, site.boundary)))\n", "        if (site && site.boundary && !ganzIn(dz, site.boundary))\n"),
+        ("          else if (f.feuer && d < 5)\n", "          else if (f.feuer && d < 5 && !/^teich/.test(b.key))\n"),
+        # (sparks over a pond of today harm nobody: it is among the buildings so that nothing is built on it)
+        ("            ...((site && site.buildings) || []).map(b => ({ name: b.name, d: polyDist(foot, b.foot) })),\n",
+         "            ...((site && site.buildings) || []).filter(b => !/^teich/.test(b.key)).map(b => ({ name: b.name, d: polyDist(foot, b.foot) })),\n"),
     ],
     'gbau/gb_ideen_natur3.js': [
         ("    satz(W, 5, `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n", "    satz(W, 5, W.L.site.belag ? (out.length > 1 ? `Am Abend zeigen ${de(out.length, 0)} Lichter den Weg.` : 'Am Abend zeigt ein Licht den Weg.') : `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n"),

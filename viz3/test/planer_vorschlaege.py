@@ -35,7 +35,7 @@ with lib.browser() as b:
     ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h/Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
     def lege(js, name):
         E(js); ok = liegt(); pg.wait_for_timeout(2500); w = E(WARNT); st = E('ENTEIN.stand')
-        ck(name, ok and not w, f"{st['gezeigt']}: {E('GBAU.state.items.length')} things, {E('GPLAN.state.plants.length')} plants; " + ' | '.join(w)[:400]); return st
+        ck(name, ok and not w, f"{st['gezeigt']}: {E('GBAU.state.items.length')} things, {E('GPLAN.state.items.length')} plants; " + ' | '.join(w)[:400]); return st
     # (a click on the first card, as a finger does it)
     ERSTE = """(() => { const k = document.querySelector('.gg-card img[src^="blob:"]').closest('.gg-card'), q = k.querySelector('button') || k; q.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); q.click(); })()"""
     if 'regal' in ARG or 'fenster' in ARG:

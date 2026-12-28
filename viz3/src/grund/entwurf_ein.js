@@ -162,16 +162,17 @@ export const ENTEIN = (() => {
   };
   function kopf() {
     const k = liegt(),
+      alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',
       knopf = (was, name, haupt) => `<button type="button" class="gg-btn${haupt ? ' pri' : ''} sm" data-entein="${was}">${name}</button>`, // prettier-ignore
       [satz, knoepfe] = S.fehler
-        ? [esc(S.fehler), knopf('alle', 'Wünsche angeben')]
+        ? [esc(S.fehler), knopf('alle', alle)]
         : k
-          ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', 'Wünsche ändern')]
+          ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
           : [
               S.laeuft
                 ? 'Gärten für dein Grundstück werden gerade gezeichnet.'
                 : 'Sag, was dir wichtig ist, dann passen die Gärten noch besser.',
-              knopf('alle', gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben', true),
+              knopf('alle', alle, true),
             ];
     return `<div class="gg-fertig gg-entein"><p class="gg-fertig-hier" role="status">${satz}</p><div class="gg-row">${knoepfe}</div></div>`;
   }

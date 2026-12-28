@@ -140,9 +140,18 @@ export const ENTWHANG = (() => {
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       dazu(P, 0.35, u.it.st === 'terrasse' && tuer ? hoehe(tuer.ax, tuer.ay) : undefined);
     }
-    for (const u of U) {
-      if (!u || u.flach || flaechen.some(Q => innen(u.P, Q))) continue;
-      dazu(u.P, u.gross > 1.4 ? 0.5 : 0.25);
+    // (what belongs together and stands closer than two such areas have room – sand and swing, say – shares one)
+    const einzeln = U.filter(u => u && !u.flach && !flaechen.some(Q => innen(u.P, Q))),
+      fertig = new Set();
+    for (const u of einzeln) {
+      if (fertig.has(u)) continue;
+      const G = [u];
+      for (let i = 0; i < G.length; i++)
+        for (const v of einzeln)
+          if (!G.includes(v) && !fertig.has(v) && v.it.st === u.it.st && GBNATUR.nahe(v.P, G[i].P, 0.9)) G.push(v);
+      G.forEach(v => fertig.add(v));
+      if (flaechen.some(Q => innen(u.P, Q))) continue;
+      dazu(G.length > 1 ? huelle(G.flatMap(v => v.P)) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25);
     }
     return out;
   }

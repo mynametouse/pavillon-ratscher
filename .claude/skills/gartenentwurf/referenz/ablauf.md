@@ -6,6 +6,7 @@ In Büros heißen die Stufen Bestandsaufnahme, Vorentwurf, Entwurf und Ausführu
 
 | Was | Woran man es sieht | Was daraus folgt |
 |---|---|---|
+| Haupthaus | das Haus, in dem man wohnt oder zu dem man kommt (auch Museum, Gasthof, Schule); erst danach Laube und Gartenhaus, nie Garage, Scheune oder Halle | Von ihm kommen Raster, Terrasse und Achsen. Seine Tür zum Garten ist die mit der Terrasse davor, sonst die Glastür, sonst die mit dem meisten freien Land |
 | Hauptrichtung | die Hausseite, vor der das meiste freie Land liegt; eine Terrassentür zählt viel, die Straßenseite wenig | Dorthin geht der Garten. Liegt die Tür auf einer anderen Seite, führt ein breiter Weg um die Ecke. |
 | Größe des eigentlichen Gartens | Fläche vor dieser Seite, Breite und Tiefe getrennt | bestimmt, wie viele Räume hineinpassen (→ `raeume.md`) |
 | Sonne | Stunden an einem Tag im Mai, dazu getrennt Morgen und Abend; Häuser und Kronen werfen Schatten | Gemüse, Terrasse, Sitzplatz, Schattenbeete |
