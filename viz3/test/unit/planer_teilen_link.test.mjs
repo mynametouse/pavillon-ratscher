@@ -28,9 +28,9 @@ test('a link carries everything behind the #, in letters every program leaves al
 
 test('short: the examples in a message, a garden with ninety houses around it and a big plan under 8 000 letters', () => {
   for (const [n, p, most] of [
-    ['eben', bsp('eben'), 900],
+    ['eben', bsp('eben'), 1400], // (with the gardens of eight neighbours around it)
     ['hang', bsp('hang'), 2300],
-    ['l-form', bsp('l-form'), 1000],
+    ['l-form', bsp('l-form'), 1500],
     ['voll', GROSS, 7500],
     ['voll, am Berg', MUSTER.garten({ saat: 4, huegel: 3 }), 8000],
   ]) {

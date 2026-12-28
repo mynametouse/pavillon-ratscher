@@ -1,6 +1,6 @@
 // planer: a new property (…/planer/neu.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
 // The map and everything on it: src/grund/karte/ (docs/planer/karte.md). What comes after the border: weiter.js.
-//   …/planer/neu.html#ort=52.4042,13.0385,18   opens there
+//   …/planer/neu.html#ort=52.4042,13.0385,18   opens there          #suche=<place or address>   looks for it (typed on the first page)
 import './stil.css';
 import { SAVE } from '../src/core/save.js';
 import { GRUNDGEO } from '../src/grund/grund_geo.js';
@@ -201,8 +201,8 @@ function zeig(n) {
 function schritt1() {
   rolle.replaceChildren(
     el('h1', {}, T('Wo liegt dein Garten?')),
-    el('p', {}, T('Gib den Ort oder die Adresse ein und drück Enter. Dann siehst du dein Grundstück von oben.')),
-    el('p', { class: 'leise' }, T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
+    el('p', {}, T('Gib den Ort oder die Adresse ein. Dann siehst du dein Grundstück von oben.')),
+    el('p', { class: 'leise' }, matchMedia('(pointer: coarse)').matches ? T('Du kannst auch in der Karte suchen: Ein Finger verschiebt sie, zwei Finger holen sie näher.') : T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
     el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))), // prettier-ignore
     el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
   );
@@ -263,7 +263,8 @@ function neuZwei() {
     w = karte.ort(),
     laender = LAND.bei(w.lon, w.lat, 0.3),
     bild = laender.length > 0 && !!FLUR.LAND[laender[0]].bild, // (no parcels there, only a picture of them)
-    stumm = laender.length > 0 && (sammler.stand(laender[0]) || {}).schlecht >= 2;
+    amt = (laender.length > 0 && sammler.stand(laender[0])) || {},
+    stumm = amt.schlecht >= 2 || (amt.schlecht > 0 && !amt.gut && !g.laedt); // (right above a house one box is all that is asked)
   K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
   K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
   let s;
@@ -403,7 +404,11 @@ grenze.hoer(() => {
   merke();
 });
 namen.hoer(merke);
+// far away the outlines of the states decide what is asked (laender_form.js); near by the photo and the parcels name their own
+const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && [LAND.QUELLE]);
+umrisse();
 karte.hoer('ruht', w => {
+  umrisse();
   // near enough to see a single property: the second question. Far away again without a border: back to the first
   if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
   else if (S.schritt === 2 && w.zoom < 13 && !grenze.stand().P.length) zeig(1);
@@ -411,11 +416,25 @@ karte.hoer('ruht', w => {
   merke();
 });
 addEventListener('hashchange', () => {
+  vonVorn();
   const h = ausHash();
   if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
 });
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (!('ontouchstart' in window)) feld.focus();
+// what was typed on the first page (gaerten.js): looked for at once; the address forgets it, so that loading the page anew does not search again
+function vonVorn() {
+  const m = location.hash.match(/^#suche=(.+)$/);
+  if (!m) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  try {
+    feld.value = decodeURIComponent(m[1]).slice(0, 200);
+  } catch (e) {
+    return;
+  }
+  suche();
+}
+vonVorn();
 // for tests and for looking into it
 window.PLANER = {
   S,

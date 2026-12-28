@@ -150,8 +150,14 @@ export const ENTDINGE = (() => {
     }
     // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
     for (const r of D.beetreihen || []) {
-      const m = GBFORM.mitte(r.P);
-      stelle('hochbeet', m[0], m[1], D.L.typ.az + (r.d > r.w ? 0 : 90), { w: r2(Math.min(4, Math.max(r.w, r.d))), d: r2(Math.min(1.4, Math.min(r.w, r.d))), h: D.W.hochbeet ? 0.75 : 0.4 }, 'ent-kueche'); // prettier-ignore
+      const m = GBFORM.mitte(r.P),
+        az = D.L.typ.az + (r.d > r.w ? 0 : 90),
+        d = r2(Math.min(1.4, Math.min(r.w, r.d))),
+        // (where the room only lets it lie east to west, one that is not half as long again as it is wide still gets sun from both sides)
+        quer = Math.abs(Math.sin((az * Math.PI) / 180)) > 0.86,
+        w0 = Math.min(4, Math.max(r.w, r.d)),
+        w = r2(quer && w0 > 1.4 * d && w0 < 1.7 * d ? 1.4 * d : w0);
+      stelle('hochbeet', m[0], m[1], az, { w, d, h: D.W.hochbeet ? 0.75 : 0.4 }, 'ent-kueche');
     }
     for (const h of D.hecken || []) {
       if (h.art !== 'beeren') lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
@@ -178,7 +184,11 @@ export const ENTDINGE = (() => {
     const M = D.moebel || [],
       eins = w => M.find(m => m.was === w);
     const tisch = eins('tisch');
-    if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
+    if (tisch && tisch.fuer === 6) moebel('tafel', tisch.x, tisch.y, tisch.az, 2.4, 1.75, 'terrasse', 1.1);
+    else if (tisch && tisch.fuer === 4) {
+      moebel('tisch-holz', tisch.x, tisch.y, tisch.az, 1.1, 0.7, 'terrasse', 0.75);
+      for (const m of M.filter(x => x.was === 'stuhl')) moebel('bauernstuhl', m.x, m.y, m.az, 0.5, 0.55, 'terrasse', 1);
+    } else if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
     for (const m of M.filter(x => x.was === 'liege').slice(0, 2))
       moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'terrasse', 0.8);
     const bank = eins('bank'),

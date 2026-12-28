@@ -204,6 +204,13 @@ with lib.browser() as b:
     ctx, pg, G = seite(b, aus=('lage', 'namen')); pg.goto(URL, wait_until='load'); s, t = waehlt('Musterweg 96', '192'); bild(pg, '9d-vermutung'); ck('no official point either: only a guess, and it is called one', 'Nur eine Vermutung.' in t and 'Laut OpenStreetMap liegt hier Musterweg 96.' in t and 'Laut Kataster' not in t, t[-420:]); ctx.close()
 
     # ---------------- services that do not answer ----------------
+    # right above a house a single box of parcels (240 m) is all that is asked for: when that one does not come it has to be said for good, too
+    ctx, pg, G = seite(b, aus=('flur',)); pg.goto(URL, wait_until='load'); pg.wait_for_function('window.PLANER', timeout=20000)
+    o = pg.evaluate("(() => { const G = PLANER.GRUNDGEO, [e, n] = G.utm(11.0277, 50.98365, 32), m = v => (Math.floor(v / 240) + 0.5) * 240; return G.utmGrad(m(e), m(n), 32); })()")
+    pg.goto(f'{URL}#ort={o[1]:.6f},{o[0]:.6f},19.6'); pg.wait_for_function("(PLANER.sammler.stand('TH') || {}).schlecht > 0 && !PLANER.sammler.laedt()", timeout=20000); pg.wait_for_timeout(500)
+    satz = pg.inner_text('.rolle > p:not(.meldung):not(.leise)'); n = pg.evaluate("PLANER.sammler.stand('TH').schlecht")
+    ck('parcels out: the panel says it even when only one box was asked for', n == 1 and 'antworten gerade nicht' in satz, [n, satz]); ctx.close()
+
     ctx, pg, G = seite(b, aus=('luftbild', 'flur', 'suche'))
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='load'); pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=20000); pg.wait_for_timeout(1500); bild(pg, '10-ausfall')
     ck('no photo: it is said, and the map is there', 'Das Luftbild in Thüringen antwortet gerade nicht' in pg.inner_text('.gk-hinweis') and pg.evaluate("(() => { const c = PLANER.karte.el.querySelector('canvas'), x = document.createElement('canvas'); return PLANER.karte.fertig() && c.width > 0; })()"))

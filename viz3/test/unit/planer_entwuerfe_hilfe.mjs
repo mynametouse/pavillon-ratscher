@@ -27,12 +27,17 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWMUSTER } = await hol('grund/entwuerfe/entw_muster.js'),
   { ENTWPRUEF } = await hol('grund/entwuerfe/entw_pruef.js'),
   { ENTWHANG } = await hol('grund/entwuerfe/entw_hang.js'),
+  { ENTWSTUFEN } = await hol('grund/entwuerfe/entw_stufen.js'),
   { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
 export const DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') });
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
-export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({ id: g.id, name: g.name, seed: (g.beste || [1])[0] }));
+export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({
+  id: g.id,
+  name: g.name,
+  seed: (g.beste || [1])[0],
+}));
 // a property as the page has it: checked, its houses with the doors they get in 3D (grund/welt/haeuser.js mitTueren)
 export function grundstueck(name) {
   const o = typeof name === 'number' ? ENTWMUSTER.zufall(name) : ENTWMUSTER.ORTE[name].paket(),
@@ -57,7 +62,7 @@ export function urteil(idee, site) {
     db,
     dinge: GGDATEN,
     L: GBIDEEN.lies(site),
-    hoehe: ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)),
+    hoehe: ENTWSTUFEN.boden(idee.eben || [], site, idee.items),
     berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
 }

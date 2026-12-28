@@ -11,8 +11,12 @@
 | Nebenwege, Pfade | 0,40 bis 0,80 m | [Q3] |
 | ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m (im Motor 1,30; zwischen Wand und Grenze so breit, wie Platz ist, nie unter 0,90), höchstens 6 Prozent Steigung, fester Belag | [Q4] |
 | Gefälle, damit Wasser abläuft | rund 2 Prozent, weg vom Haus | [Q4] |
-| Stufen statt Weg | ab etwa 7 Prozent Steigung | [Q5] |
+| Stufen statt Weg | ab etwa 7 Prozent Steigung sinnvoll, im Motor ab 12: Kies wandert dort mit dem Regen, auf Eis rutscht man | [Q5], E |
 | Stufenmaß | zweimal Höhe plus Auftritt = 59 bis 65 cm, draußen flach: 14 bis 16 cm hoch | [Q6], E |
+| lange Auftritte, solange der Hang unter rund 28 Prozent fällt | ein Schritt mehr auf dem Auftritt: zweimal Höhe plus Auftritt rund 127 cm; der Auftritt fällt höchstens 12 Prozent | E |
+| in einem Lauf | jede Stufe gleich hoch und gleich tief; wo der Hang sich ändert, beginnt ein neuer Lauf | [Q6], E |
+| neben Stufen | liegt der Boden mehr als 35 cm höher oder tiefer: eine niedrige Mauer, sonst eine Böschung 1 : 1,5 | E |
+| quer zum Hang | der Weg liegt eben, talseits aufgeschüttet, bergseits abgetragen, nie schräg | E |
 
 ## Terrasse
 

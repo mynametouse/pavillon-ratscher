@@ -3,6 +3,7 @@
 // counter-clockwise, so the wall stands to its right, outside of the area: on the valley side it looks down the slope and its top is the area's edge, in the hill it looks at
 // the area and holds the ground behind it. Stones, posts and sheets are those of the garden's other walls (gbau/gb_linie_mauer.js, gb_linie.js, gb_gelaende.js).
 //   FORMENMAUER.ARTEN                      kind → { name, text, dick }
+//   FORMENMAUER.blatt(N, E, c, uv)         a sheet of four corners into a net of gb_linie.js      .ton(k): the colour of the k-th sandstone (both for formen_stufen.js)
 //   FORMENMAUER.baue(K, o, mauern, B)      mauern: [{ seite: 'tal' | 'berg', zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's frame (formen_typen.js miss); K: the kit of gb_bau.js
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBGEL } from '../../gbau/gb_gelaende.js';
@@ -427,5 +428,5 @@ export const FORMENMAUER = (() => {
     fl('Filtervlies hinter der Mauer', m2 * 1.2, 'm²');
     fl('Dränrohr DN 100 mit Auslass', lang + 2, 'm');
   }
-  return { ARTEN, baue, bahn };
+  return { ARTEN, baue, bahn, blatt, ton: k => ton(GBLINIE.STEINE.sand, k) };
 })();

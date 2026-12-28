@@ -13,13 +13,20 @@ TEXT = {
     ],
     # the ground takes its shape before anything is laid on it
     'gbau/gb_3d.js': [
-        ("import { GBKAT } from './gb_katalog.js';", "import { FORMEN } from '../grund/formen/formen_boden.js';\nimport { GBKAT } from './gb_katalog.js';"),
-        ('    let changed = gestiegen;\n', '    let changed = gestiegen;\n    if (FORMEN.setze(items)) changed = HUB = true;\n'),
-        ('    hidden = !v;\n', '    hidden = !v;\n    if (FORMEN.zeige(!hidden)) HUB = true;\n'),
-        ('    if (hidden) return 0;\n    let n = 0;\n', '    if (hidden) return 0;\n    if (FORMEN.ohne(jahrWeg)) HUB = true;\n    heben();\n    let n = 0;\n'),
+        # the cover of a way is cut along its steps, that of a place where a stair is cut into it (grund/formen/formen_belag.js)
+        ("    for (const e of L.own) {\n      if (e.m.startsWith('teich_')) {\n", "    for (const e of L.own) {\n      FORMENBELAG.lege(L, e, toSite, FORMEN.K, FORMEN.nr);\n      if (e.m.startsWith('teich_')) {\n"),
+        ("            const q = toSite(r, b[i * 3], -b[i * 3 + 2]);\n            p.setY(i, b[i * 3 + 1] + (e.m === 'gruen'", "            const q = FORMENBELAG.ort(e, i) || toSite(r, b[i * 3], -b[i * 3 + 2]);\n            p.setY(i, b[i * 3 + 1] + (e.m === 'gruen'"),
+        ("import { GBKAT } from './gb_katalog.js';", "import { FORMEN } from '../grund/formen/formen_boden.js';\nimport { FORMENBELAG } from '../grund/formen/formen_belag.js';\nimport { DURCHGANG } from '../grund/welt/durchgang.js';\nimport { GBKAT } from './gb_katalog.js';"),
+        ('    let changed = gestiegen;\n', '    let changed = gestiegen;\n    if (FORMEN.setze(items)) changed = HUB = true;\n    if (DURCHGANG.setze(items)) changed = true;\n'),
+        ('    hidden = !v;\n', '    hidden = !v;\n    if (FORMEN.zeige(!hidden)) HUB = true;\n    DURCHGANG.zeige(!hidden);\n'),
+        ('    if (hidden) return 0;\n    let n = 0;\n', '    if (hidden) return 0;\n    if (FORMEN.ohne(jahrWeg)) HUB = true;\n    DURCHGANG.ohne(jahrWeg);\n    heben();\n    let n = 0;\n'),
         ("    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : boden(it);", '    L.gz = FORMEN.stand(it) ?? boden(it);'),
         # a mound is the ground itself here: its skin shows only while it is carried about
         ('      m.receiveShadow = !glass && !wire;\n', "      m.receiveShadow = !glass && !wire;\n      if (e.m === 'hg_haut') m.visible = false;\n"),
+    ],
+    # two level places that meet lie on one height: theirs is kept to the centimetre, not to five (formen_typen.js: hteile)
+    'gbau/gb_katalog.js': [
+        ('    r.h = Math.round(r.h * 20) / 20;\n', '    r.h = Math.round(r.h * (T.hteile || 20)) / (T.hteile || 20);\n'),
     ],
     'gbau/gb_huegel_3d.js': [
         ("    if (L.it.typ !== 'huegel-frei') return false;", "    if (window.FORMEN || L.it.typ !== 'huegel-frei') return false; // (the mounds of the planner: grund/formen)"),
@@ -37,9 +44,9 @@ TEXT = {
         ('<label>Höhe</label><span><input type="number" data-num="h"', '<label>${T.hWort || \'Höhe\'}</label><span><input type="number" data-num="h"'),
     ],
     # … on the shelves: a group of their own beside fences and walls
-    # soil that comes or goes by lorry costs something, estimated (docs/planer/formen.md); what is dug in the own garden stays free
+    # soil that comes or goes by lorry costs something, estimated (docs/planer/formen.md); what is dug in the own garden stays free; steps of concrete and oak by the metre
     'gbau/gb_liste.js': [
-        ("        ['Füllboden', 0, false],\n", "        ['Füllboden anliefern', 18, false],\n        ['Boden abfahren', 40, false],\n        ['Füllboden', 0, false],\n"),
+        ("        ['Füllboden', 0, false],\n", "        ['Füllboden anliefern', 18, false],\n        ['Boden abfahren', 40, false],\n        ['Blockstufen Beton', 95, false],\n        ['Eichenbalken 16', 36, true],\n        ['Eichenbohlen 4', 14, true],\n        ['Geländer aus Stahl', 190, false],\n        ['Geländer aus Lärche', 75, true],\n        ['Handlauf aus Stahl', 95, false],\n        ['Handlauf aus Lärche', 38, true],\n        ['Füllboden', 0, false],\n"),
     ],
     'gg/gg_ordnung.js': [
         # the contour lines have their place among the tools (grund/formen/formen_plan.js)
@@ -47,17 +54,12 @@ TEXT = {
         ("      grenzen: 'Zaun, Hecke, Mauer',\n    },", "      grenzen: 'Zaun, Hecke, Mauer',\n      boden: 'Boden formen',\n    },"),
     ],
     'gg/gg_familie.js': [
-        # the terrace of before reckons with a slope of its own: the one that takes the land as it is has its place
-        ("    trockenmauer: 'mauer-frei:trocken',\n", "    trockenmauer: 'mauer-frei:trocken',\n    hangterrasse: 'boden-eben:terrasse',\n"),
-        ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'terrasse-hang',\n      'Terrasse im Hang',\n      'wege/boden',\n      'Eben, gepflastert und von Mauern gehalten',\n      'boden-eben:terrasse boden-eben:terrasse-holz boden-eben:terrasse-kies',\n    ],\n    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
-        ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-eben:terrasse=Naturstein|boden-eben:terrasse-holz=Holzdeck|boden-eben:terrasse-kies=Kies',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
+        # the terrace and the sleeper steps of before reckon with a slope of their own: those that take the land as it is have their place
+        ("    trockenmauer: 'mauer-frei:trocken',\n", "    trockenmauer: 'mauer-frei:trocken',\n    hangterrasse: 'boden-eben:terrasse',\n    schwellenstufen: 'boden-stufen:holz',\n"),
+        ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'terrasse-hang',\n      'Terrasse im Hang',\n      'wege/boden',\n      'Eben, gepflastert und von Mauern gehalten',\n      'boden-eben:terrasse boden-eben:terrasse-holz boden-eben:terrasse-kies',\n    ],\n    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    [\n      'stufen-hang',\n      'Stufen',\n      'wege/boden',\n      'So viele, wie der Hang braucht',\n      'boden-stufen:stein boden-stufen:beton boden-stufen:holz boden-stufen:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
+        ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-eben:terrasse=Naturstein|boden-eben:terrasse-holz=Holzdeck|boden-eben:terrasse-kies=Kies',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',\n      'boden-stufen:stein=Naturstein|boden-stufen:beton=Beton|boden-stufen:holz=Holz und Kies|boden-stufen:mauer=Zwischen Mauern',"),
     ],
     # hedges of the packet are built again as its walls are; a fence on shaped ground is built anew, what stops a walker there goes along by itself (formen_mit.js)
-    'grund/welt/linien.js': [
-        ('  function zaun(f) {\n', '  function zaun(f, form) {\n'),
-        ('    zaunWeg(f);\n    B.neu(f.id, d);\n', '    if (form) return void B.neu(f.id, d);\n    zaunWeg(f);\n    B.neu(f.id, d);\n'),
-        ('  return { dinge: B.dinge, umgebung: B.umgebung, zaun, zaunWeg };', '  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg };'),
-    ],
     # what stops a walker along a wall, a hedge, a fence follows the land in pieces of three metres, not only from corner to corner
     'grund/welt/haus_rein.js': [
         ("  const mauer = (L, breite, boden, hoehe, was = 'mauer') =>\n    L.slice(1).map((b, i) => {\n", "  const kurz = L => L.flatMap((b, i) => {\n    const a = L[i - 1] || b,\n      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3 - 1e-9));\n    return i ? Array.from({ length: n }, (_, k) => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]) : [b];\n  });\n  const mauer = (L0, breite, boden, hoehe, was = 'mauer', L = kurz(L0)) =>\n    L.slice(1).map((b, i) => {\n"),

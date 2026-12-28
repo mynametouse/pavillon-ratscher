@@ -3,7 +3,7 @@
 // planer/naht_entwurf.py): the law of the state, the climate and the soil of the place go in, a garden the program can lay comes out.
 //   ENTWMOTOR.haken(site, db)      { abstand, licht, darf, nachsehen } for ENTWURF.zeichne       db: the plants (gplan/gplan_model.js)       climate and soil: klima/standort.js reads the packet
 //   ENTWMOTOR.idee(D, site)        a design as an idea of the garden planner: { name, worte, items, pflanzen, … }, for GGIDEEN.zeigeKarte
-//   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
+//   ENTWMOTOR.karte(D, site)       … as a card of the shelf: { id, name, satz, warum, wunsch (what was asked for: there or no room), m2 (of lawn or meadow), wiese, stunden (a week), punkte, bild: the plan, idee }
 //   ENTWMOTOR.lauf(site, { antworten, info, db }, zeig, atem)     all of them, then what they cost → true, or false when given up
 //     zeig({ karten: the new and the bettered ones, rest: how many are still to come, reihe?: at the end the ids, the best first }), then zeig({ preise: { id: € } }) one by one
 //     atem(): a pause after each step; false: stop
@@ -17,12 +17,14 @@ import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GBLASTHILF } from '../../gbau/gb_last_hilf.js';
 import { GBLISTE } from '../../gbau/gb_liste.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
+import { FORMENGELAENDER } from '../formen/formen_gelaender.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
 import { ERDE } from '../formen/formen_typen.js';
 import { RECHT } from '../klima/recht.js';
 import { STANDORT } from '../klima/standort.js';
 import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
+import { ENTWSTUFEN } from './entw_stufen.js';
 export const ENTWMOTOR = (() => {
   function haken(site, db) {
     const art = id => (db && db.byId.get(id)) || null,
@@ -63,14 +65,15 @@ export const ENTWMOTOR = (() => {
     };
   }
   // level ground knows what it moves and which walls it needs: measured as in the draft (grund/formen/formen_boden.js), so its price is the right one from the start
-  function erde(E, site) {
+  function erde(E, site, dinge) {
     if (!E.length) return E;
     const K = FORMENREIN.aus(
       E.map((it, i) => ({ ...it, id: i + 1, o: GBKAT.opts(it.typ, it.o) || it.o })),
       ENTWLAGE.hoehe(site),
-      { bleibt: site.buildings.map(b => b.foot) }
+      { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...E, ...dinge]) }
     );
-    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it)));
+    const wehren = FORMENGELAENDER.wehren(dinge);
+    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it, wehren)));
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
@@ -87,11 +90,13 @@ export const ENTWMOTOR = (() => {
     const stark = FEST.get(k);
     return stark ? { ...it, o: { ...it.o, stark: { ...(it.o.stark || {}), ...stark } } } : it;
   }
-  // the ready-made corners with all that belongs to them; level ground where the plot falls (it comes before what stands on it)
+  // the ready-made corners with all that belongs to them; level ground where the plot falls, steps in its ways (they come before what stands on them)
   function idee(D, site) {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
-      eben = erde(ENTWHANG.ebenen(I.items, site, GBIDEEN.bau), site);
-    return { ...I, eben, items: [...eben, ...I.items.map(fest)] };
+      eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+      gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.id) ? 'holz' : 'stahl',
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
+    return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {
     const I = idee(D, site),
@@ -101,6 +106,7 @@ export const ENTWMOTOR = (() => {
       name: I.name,
       satz: D.text.idee,
       warum: D.eignungSatz,
+      wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),
       wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),
       stunden: z.stundenWoche,

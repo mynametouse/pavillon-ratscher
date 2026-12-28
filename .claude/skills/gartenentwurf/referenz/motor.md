@@ -92,7 +92,6 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 
 ## Was noch fehlt
 
-- Stufen, wo ein Weg auf eine höhere oder tiefere Ebene trifft, und die Lücke in der Mauer dazu. Das Ding `schwellenstufen` gibt es (0,16 m je Stufe, 2 bis 6 Stufen).
 - Geländer, wo eine Terrasse mehr als einen Meter über dem Boden davor liegt.
 - Sträucher von heute (`site.busch`): Hecken kennt der Motor über `things`, einzelne Sträucher noch nicht. Ein Beet darüber nimmt sie weg.
 - Pflanzen anderer Klimazonen: `BAEUME` und `STRAUCH` sind für Mitteleuropa. `darf` lässt weg, was nicht passt, bringt aber nichts Neues; dafür braucht es Listen je Zone aus der Pflanzendatenbank.

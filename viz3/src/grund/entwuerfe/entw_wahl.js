@@ -3,9 +3,9 @@
 // thing at its end was taken out, a bench in the way. So every garden is looked at (entw_pruef.js), small flaws are put right, and if something is left the next seed is asked.
 //   yield* ENTWWAHL.lauf(opt, X)      in place of the generator's own run; X: { lauf(opt) → generator, lies, bau, pruefe, summe, dinge(), uhr() }
 //   same seed, same garden: the seeds asked follow from the first one
-import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
 import { ENTWPRUEF } from './entw_pruef.js';
+import { ENTWSTUFEN } from './entw_stufen.js';
 export const ENTWWAHL = (() => {
   const SCHWER = {
       haus: 20,
@@ -30,7 +30,7 @@ export const ENTWWAHL = (() => {
       db,
       dinge: X.dinge(),
       L: X.lies(site),
-      hoehe: site.boden ? ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)) : null,
+      hoehe: site.boden ? ENTWSTUFEN.boden(idee.eben || [], site, idee.items) : null,
       berater: X.pruefe(idee, site, db, {}),
     });
   }
