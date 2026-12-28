@@ -1,0 +1,29 @@
+# natur-v57b: vier Vorlagen mehr in der einen Bibliothek (src/entwurf/, natur_vorlagen_klein.test.mjs), dazu die Karte in „Was ist neu?“ (gg/gg_neu.js), Inseln im Kies (gbau/gb_weg3d.js)
+# und die Rundbank um einen geplanten Baum (gbau/gb_regeln.js). Gespeicherte Gärten bleiben stehen, wie sie stehen (v25_haerte).
+natur_vorlagen:regal
+natur_vorlagen:kiesgarten
+natur_vorlagen:waldgarten,haengematte,skandinavisch
+natur_vorlagen:naturgarten,familiengarten,wassergarten
+natur_vorlagen:landhaus,japanisch,abendgarten
+natur_vorlagen:tafelgarten,modern,mediterran
+natur_vorlagen:selbstversorger,rosengarten,bauerngarten
+natur_entwurf:regal
+natur_entwurf:richtig
+natur_entwurf:fenster
+entwurf_fenster
+natur_ordnung
+garten_klar
+garten_ideen
+garten_stile
+natur_gaerten
+natur_menue
+stil_umbau
+v25_stimmig:regal
+natur_flaechen
+natur_flaechen:huegel+platz
+natur_wege
+natur_szenen
+natur_ideen
+v27_insel
+gartenbau
+v25_haerte:nachbau=schutz

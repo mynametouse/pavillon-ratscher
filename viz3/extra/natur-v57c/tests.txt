@@ -1,0 +1,6 @@
+# natur-v57c: Nachlauf zu natur-v57b (Lauf 52393862174), das Programm ist dasselbe. Vier Prüfungen auf dem heutigen Stand: Die erste Karte unter „Was ist neu?“ ist der Kiesgarten,
+# die große Wiese wird ohne den Schatten der Bäume gemessen, und sechs Anbauten im alten Musterplan stehen frei, seit die Werkstatt mit V51 an ihren richtigen Platz kam.
+natur_entwurf:richtig
+natur_entwurf:fenster
+natur_flaechen
+v25_haerte:nachbau=schutz

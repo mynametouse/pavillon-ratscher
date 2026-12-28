@@ -26,10 +26,10 @@ export const ENTWURF = (() => {
   const VARIANTEN = [{}, { spiegel: true }, { mitte: 1.25 }, { spiegel: true, mitte: 1.25 }, { rand: 0.75 }, { spiegel: true, rand: 0.75 }, { mitte: 0.78 }, { spiegel: true, mitte: 0.78, rand: 1.2 }]; // prettier-ignore
   // what somebody wishes for moves a template up or down, but never makes a bad one good
   const NEIGUNG = {
-    wer: { kinder: { familiengarten: 0.2 }, gaeste: { tafelgarten: 0.16, abendgarten: 0.05 }, zwei: { haengematte: 0.06, rosengarten: 0.06, abendgarten: 0.06 }, alt: { rosengarten: 0.05 } }, // prettier-ignore
+    wer: { kinder: { familiengarten: 0.2 }, gaeste: { tafelgarten: 0.16, abendgarten: 0.05, hof: 0.04 }, zwei: { haengematte: 0.06, rosengarten: 0.06, abendgarten: 0.06 }, alt: { rosengarten: 0.05 } }, // prettier-ignore
     wofuer: { gemuese: { selbstversorger: 0.18, bauerngarten: 0.1, waldgarten: 0.05 }, obst: { waldgarten: 0.12, selbstversorger: 0.1, bauerngarten: 0.05 }, spiel: { familiengarten: 0.18 }, wasser: { wassergarten: 0.18, naturgarten: 0.1, japanisch: 0.06 }, feuer: { abendgarten: 0.16, familiengarten: 0.08, skandinavisch: 0.08 }, natur: { naturgarten: 0.18, waldgarten: 0.1, wassergarten: 0.05 } }, // prettier-ignore
     haus: { sauna: { skandinavisch: 0.18 }, gewaechs: { selbstversorger: 0.12 }, pavillon: { tafelgarten: 0.06, landhaus: 0.06 } }, // prettier-ignore
-    pflege: { wenig: { haengematte: 0.12, naturgarten: 0.08, waldgarten: 0.08, modern: 0.05, selbstversorger: -0.14, bauerngarten: -0.12, landhaus: -0.12, rosengarten: -0.08 }, viel: { landhaus: 0.08, bauerngarten: 0.08, selbstversorger: 0.06, rosengarten: 0.06 } }, // prettier-ignore
+    pflege: { wenig: { kiesgarten: 0.16, hof: 0.08, haengematte: 0.12, naturgarten: 0.08, waldgarten: 0.08, modern: 0.05, selbstversorger: -0.14, bauerngarten: -0.12, landhaus: -0.12, rosengarten: -0.08 }, viel: { landhaus: 0.08, bauerngarten: 0.08, selbstversorger: 0.06, rosengarten: 0.06 } }, // prettier-ignore
   };
   function liste(L, antworten = {}) {
     const A = ENTVORLAGEN.fuer(L, antworten);
@@ -112,6 +112,8 @@ export const ENTWURF = (() => {
       return null;
     }
     ENTPFLANZ.pflanze(best, o);
+    // (what a template cannot be without and what found no room here: the tree of the court, the hedges across)
+    if ((K.hofbaum && !best.raum.hofbaum) || (K.kulissen && !best.hecken.some(h => h.quer))) return null;
     ENTPFLANZ.richte(best);
     best.guete = ENTGUETE.miss(best);
     best.text = text(best);
@@ -199,6 +201,11 @@ export const ENTWURF = (() => {
           namen = [...new Set(n.map(x => T(x.name)))].join(', ');
         warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
       }
+    const quer = (D.hecken || []).filter(h => h.quer).length;
+    if (quer)
+      warum.push({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }); // prettier-ignore
+    if ((D.ranken || []).length)
+      warum.push({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }); // prettier-ignore
     if (D.abendbank)
       warum.push({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }); // prettier-ignore
     const weg = D.L.rueckbau;

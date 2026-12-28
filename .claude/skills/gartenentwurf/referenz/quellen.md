@@ -12,6 +12,12 @@ Alles hier ist in eigenen Worten wiedergegeben. Wer ein Maß ändert, liest vorh
 - Gartengestaltung, Verband Wohneigentum: Räume durch Hecken, Beet und Rasen klar trennen, keine kleinen Rasenstücke, Reihenfolge der Arbeiten. https://www.verband-wohneigentum.de/sg-rheinfelden/downloadmime/213160/1.01+Gartengestaltung-1.pdf
 - Formensprachen im Überblick. https://www.landscapingnetwork.com/landscape-design/layouts.html
 - Schmale Gärten. https://www.gartenjournal.net/gartenplaner/vorlagen/handtuchgarten, https://www.selbst.de/gartenideen
+- Kiesgarten: vor allem Pflanzen, fünf bis sechs je m², keine Folie. https://www.nabu.de (Stichwort Kiesgarten). Reine Schottergärten sind in mehreren Ländern verboten.
+
+**Regenwasser** (V57, Regenmulde)
+- Mulde bis fünfzehn Prozent der angeschlossenen Fläche, höchstens 30 cm tief: Merkblatt der Stadt Karlsruhe zur Versickerung. Zehn bis zwanzig Prozent, 20 bis 30 cm: https://www.baunetzwissen.de
+- Mindestens 3 m zum Nachbarn: https://www.hornbach.de/projekte/regenwasser-versickern/; mindestens 2 m: https://www.hausjournal.net/abstand-versickerung-grundstuecksgrenze
+- Vom Haus als Faustregel 3 m, bei einem Keller ohne Abdichtung das 1,5-Fache der Tiefe seiner Baugrube (DWA-A 138): Merkblatt der Stadt Freiburg zur Regenwasserversickerung. Genau rechnet das ein Fachplaner.
 
 **Pflanzen**
 - Staudenmischungen der LWG: Stückzahlen, Gerüst, Begleiter, Bodendecker, Füller. https://lwg.bayern.de/mam/cms06/landespflege/dateien/mischpflanzen_bf.pdf, https://lwg.bayern.de/mam/cms06/landespflege/dateien/staudenmischpflanzen_10_fragen_in.pdf

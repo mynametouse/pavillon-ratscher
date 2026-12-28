@@ -31,7 +31,7 @@ with lib.browser() as b:
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-    ck('its picture stands first among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelector('#ggneu .gg-neu-e'))") == ['Eine Vorlagenbibliothek', True]); lib.page_shot(pg, OUT, 'neu')
+    ck('its picture stands first among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelector('#ggneu .gg-neu-e'))") == ['Kiesgarten', True]); lib.page_shot(pg, OUT, 'neu')
     pg.click('#ggneu .gg-neu-e >> nth=0'); steps(4); ck('and leads to the shelf', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'gaerten'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:

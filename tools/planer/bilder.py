@@ -15,7 +15,7 @@ They go to viz3/planer/beispiele/bilder/ (the build copies them to …/planer/be
     ding-<type>                         the few single things whose picture on the website shows more than the thing (naht_bilder.py EIGEN)
 Checked by viz3/test/unit/planer_bilder.test.mjs (complete, small, none left over) and viz3/test/planer_worte.py (none of the other garden's is asked for).
 """
-import argparse, ast, base64, glob, json, os, sys, time
+import argparse, ast, base64, glob, json, os, subprocess, sys, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TEST = os.path.join(ROOT, 'viz3', 'test')
@@ -27,10 +27,14 @@ B, H = 480, 288
 # where each one shows best what it is (all others: on flat land); looked at on 27. and 28.12.2026
 WO = {
     'l-form': 'ecke-insel-pilz ecke-insel-schatten v-wassergarten v-modern v-familiengarten v-rosengarten v-landhaus',
+    # (V57: two small plots, for the templates made for such: src/grund/entwuerfe/entw_muster.js KLEIN)
+    'innenhof': 'v-hof',
+    'handtuch': 'v-gartenzimmer',
     'hang': 'ecke-insel-bach ecke-bachbank ecke-bachspiel v-abendgarten v-haengematte v-japanisch v-naturgarten v-tafelgarten v-waldgarten v-skandinavisch',
 }
 # (in the evening they are looked at where the fire burns or the candles stand)
 ABEND2 = ['familiengarten']
+KLEIN = ('innenhof', 'handtuch')
 wo = lambda n: next((g for g, L in WO.items() if n in L.split()), 'eben')
 
 
@@ -41,6 +45,10 @@ def aus(datei, *namen):
     for k in baum.body:
         if isinstance(k, ast.Assign) and getattr(k.targets[0], 'id', '') in namen: exec(compile(ast.Module([k], []), datei, 'exec'), raum)
     return [raum[n] for n in namen]
+
+
+def node(js):
+    return subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', js], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
 def schlicht(b):
@@ -85,8 +93,12 @@ def blatt(ordner=ZIEL):
 def garten(b, port, name, L, ordner):
     """the pictures L of the ones that are taken in this invented garden; what did not work → list"""
     t0 = time.time(); fehler = []; errs = []
-    ctx = b.new_context(viewport={'width': 2 * B, 'height': 2 * H}); ctx.add_init_script(f"localStorage.setItem('gp-beispiel-{name}-tier', 'mittel')")
-    pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('page error ' + str(e)[:200])); E = pg.evaluate;
+    ctx = b.new_context(viewport={'width': 2 * B, 'height': 2 * H}); ctx.add_init_script(f"for (const k of ['beispiel-{name}', '{name}']) localStorage.setItem('gp-' + k + '-tier', 'mittel')")
+    pg = ctx.new_page()
+    if name in KLEIN:
+        paket = node(f"const {{ ENTWMUSTER }} = await import('./viz3/src/grund/entwuerfe/entw_muster.js'); console.log(JSON.stringify(ENTWMUSTER.KLEIN['{name}'].paket()))")
+        pg.route(f'**/planer/beispiele/{name}.json', lambda r: r.fulfill(body=paket, content_type='application/json'))
+    pg.on('pageerror', lambda e: errs.append('page error ' + str(e)[:200])); E = pg.evaluate;
     # (a tree without its needles looks like a dead one: every picture and model of the website has to be there)
     pg.on('response', lambda r: r.status >= 400 and errs.append(f'{r.status} {r.url[-80:]}')); J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg', wait_until='load')
@@ -164,15 +176,14 @@ def garten(b, port, name, L, ordner):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=9371); ap.add_argument('--nur', default=''); ap.add_argument('--in', dest='nur_in', default='', choices=['', 'eben', 'hang', 'l-form']); ap.add_argument('--blatt', action='store_true'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=9371); ap.add_argument('--nur', default=''); ap.add_argument('--in', dest='nur_in', default='', choices=['', 'eben', 'hang', 'l-form', *KLEIN]); ap.add_argument('--blatt', action='store_true'); a = ap.parse_args()
     if a.blatt: return blatt()
-    import lib, run, subprocess
+    import lib, run
     nur = [n for n in a.nur.split(',') if n]; ordner = os.path.join(OUT, a.nur_in) if a.nur_in else ZIEL; os.makedirs(ordner, exist_ok=True); server = None; fehler = []
     # what there is, asked of the program's own lists
-    alle = json.loads(subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', """
+    alle = json.loads(node("""
         const { GBSZENEN } = await import('./viz3/src/gbau/gb_szenen.js'), { ENTVORLAGEN } = await import('./viz3/src/entwurf/entwurf_vorlagen.js');
-        console.log(JSON.stringify([...ENTVORLAGEN.LISTE.map(v => 'v-' + v.id), ...GBSZENEN.LISTE.map(z => 'ecke-' + z.id)]));"""],
-        cwd=ROOT, check=True, capture_output=True, text=True).stdout) + ['ding-' + k for k in naht_bilder.EIGEN]
+        console.log(JSON.stringify([...ENTVORLAGEN.LISTE.map(v => 'v-' + v.id), ...GBSZENEN.LISTE.map(z => 'ecke-' + z.id)]));""")) + ['ding-' + k for k in naht_bilder.EIGEN]
     fremd = [n for n in nur if n not in alle]
     if fremd: sys.exit('there is no ' + ', '.join(fremd))
     if not run.port_open(a.port):
@@ -182,7 +193,7 @@ def main():
             time.sleep(0.2)
     try:
         with lib.browser() as b:
-            for name in ('eben', 'l-form', 'hang'):
+            for name in ('eben', 'l-form', 'hang', *KLEIN):
                 L = [n for n in nur or alle if (a.nur_in or wo(n)) == name]
                 if L: fehler += garten(b, a.port, name, L, ordner)
     finally:

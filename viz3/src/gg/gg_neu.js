@@ -60,15 +60,21 @@ export const GGNEU = (() => {
     { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
     { name: 'Film: Genießen', satz: 'Ernten, kochen, ausruhen und ein Abend am Feuer', ...lang('geniessen') },
   ];
-  // V53 (Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt“)
   // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte“; 9:18: „wenn die Bibliothek erweitert wird zum Beispiel, soll die
   // allen zur Verfügung stehen“)
   // V55 (Falko, 28.12.2026, 9:18: „… neue Baumsorten … vielleicht höherwertige Grafiken … Die sollen auch im Privatgartenprojekt zur Verfügung stehen“)
   // V56 (Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …“; 9:45: „der Privatgarten … ist sozusagen einer von vielen allgemeinen Gärten“)
+  // V57 (Falko, 28.12.2026, 15:52: „Ich hätte gerne eine Vorlagenbibliothek“): four more themes in it, for this garden the one with the gravel
   const NEUES = [
     {
+      name: 'Kiesgarten',
+      satz: 'Neu unter den Vorlagen: Kies, Gräser und Blüten, fast kein Gießen',
+      bild: () => BASE + 'gaerten/v-kiesgarten-tag.jpg',
+      hin: regal('gaerten'),
+    },
+    {
       name: 'Eine Vorlagenbibliothek',
-      satz: 'Fünfzehn ganze Gärten, jeder um die Häuser und Bäume von heute herum',
+      satz: 'Sechzehn ganze Gärten, jeder um die Häuser und Bäume von heute herum',
       bild: idee('vorlagen'),
       hin: regal('gaerten'),
     },
@@ -84,21 +90,12 @@ export const GGNEU = (() => {
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
-    {
-      name: 'Abends in der Werkstatt',
-      satz: 'Leuchten über jedem Platz, Strahler auf der Baustelle',
-      bild: idee('abend'),
-      hin: () => {
-        window.GGWB.oeffne('einrichten');
-        window.GGSLICHT.abend(true);
-      },
-    },
     ...FILME,
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V56',
+  const VERSION = 'V57',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

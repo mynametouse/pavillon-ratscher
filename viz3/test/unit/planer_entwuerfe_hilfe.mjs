@@ -52,7 +52,7 @@ export function grundstueck(name) {
         ? name
         : typeof name === 'number'
           ? ENTWMUSTER.zufall(name)
-          : ENTWMUSTER.ORTE[name].paket(),
+          : (ENTWMUSTER.ORTE[name] || ENTWMUSTER.KLEIN[name]).paket(),
     l = GRUND.lies(o);
   if (!l.paket) throw new Error(name + ': ' + l.fehler.join(' '));
   const p = l.paket,

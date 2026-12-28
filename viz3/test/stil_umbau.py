@@ -41,6 +41,8 @@ with lib.browser() as b:
         ck('the templates as they stand, none of them drawn with other buildings', ok and N >= 14 and J("GGIDEEN.regal.stile") == 0, json.dumps([N, namen], ensure_ascii=False))
         pg.click('[data-ideen-bestand="1"]', timeout=60000)
         steps(4)
+        # (from here on the generator that can move buildings: the four templates of V57 have no garden there, one of them, the Kiesgarten, stands on the shelf of this garden)
+        N = J("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length"); print('templates with rebuilding', N, flush=True)
         z = J("[...document.querySelectorAll('.gg-ideen-umbau-zeile')].map(e => e.querySelector('.gg-ideen-umbau-name').textContent + ':' + [...e.querySelectorAll('.gg-chip.on')].map(c => c.textContent).join('+'))")
         ck('„Bestand darf sich ändern“: a row per building of today, set as Falko said (Holzhaus, Bungalow, Carport stay)',
            len(z) == 7 and any(x == 'Garage:versetzen+abreißen+streichen' for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
@@ -49,9 +51,9 @@ with lib.browser() as b:
         mit = [i for i, u in enumerate(U) if u]
         # (the first that moves or pulls down a building)
         bau = [i for i, u in enumerate(U) if any('versetzt' in x or 'abgerissen' in x for x in u)]
-        ck('the cards are drawn again with the changes weighed – some gardens change a building and say so', ok and len(U) == N and len(mit) >= 1, json.dumps(U, ensure_ascii=False))
+        ck('the cards are drawn again with the changes weighed – some gardens change a building and say so', ok and N >= 15 and len(U) == N and len(mit) >= 1, json.dumps(U, ensure_ascii=False))
         K = J("[...document.querySelectorAll('#ggbib .gg-card')].map(k => k.querySelector('b').textContent)")
-        ck('… the same templates by the same names, each once', sorted(set(namen) - {'Bachgarten'}) == sorted(set(K) & set(namen) - {'Bachgarten'}) and len(set(K)) == len(K), json.dumps(K, ensure_ascii=False))
+        ck('… the same templates by the same names, each once', sorted(set(namen) - {'Bachgarten', 'Kiesgarten'}) == sorted(set(K) & set(namen) - {'Bachgarten'}) and len(set(K)) == len(K), json.dumps(K, ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
         if bau:
             i = bau[0]

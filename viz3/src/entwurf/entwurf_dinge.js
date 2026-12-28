@@ -10,7 +10,7 @@ import { ENTRASTER } from './entwurf_raster.js';
 import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTDINGE = (() => {
   const r2 = v => Math.round(v * 100) / 100,
-    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten' }, // prettier-ignore
+    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', feucht: 'feucht' }, // prettier-ignore
     BELAG = { platten: 'platten', kies: 'kies', splitt: 'splitt', holz: 'holz', mulch: 'splitt' };
   function idee(D, q = {}) {
     const items = [],
@@ -137,19 +137,27 @@ export const ENTDINGE = (() => {
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
-        lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig ? 'stahl' : 'weich' }, st);
+        // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them)
+        const loch = f.belag === 'kies' ? null : f.loecher;
+        lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig && !loch ? 'stahl' : 'weich' }, st, true, 0, loch); // prettier-ignore
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'spiel') lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
         lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'wasser') lege('teich-frei', f.P, { ufer: eckig ? 'kies' : 'natur' }, st);
-      else if (f.art === 'beet') lege('beet-frei', f.P, { pflanzung: 'rosen', rand: 'weich' }, st);
+      else if (f.art === 'beet') {
+        // (the ground is dug out before anything grows in it)
+        if (f.mulde) lege('boden-mulde', f.P, { sohle: 'eben', h: f.mulde }, st);
+        lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: 'weich' }, st);
+      }
     }
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
+    // (the bed of the rain on its way to the hollow: gravel between field stones)
+    for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
     for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, b.loecher); // prettier-ignore
-    for (const b of D.beete || []) if (b.art !== 'gehoelz') lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore
+    for (const b of D.beete || []) if (b.art !== 'gehoelz' && !b.flaeche) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore
     // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
     for (const r of D.beetreihen || []) {
       const m = GBFORM.mitte(r.P),
@@ -177,6 +185,7 @@ export const ENTDINGE = (() => {
         );
     for (const b of D.baeume || []) pflanzen.push({ id: b.id, x: b.x, y: b.y, st: 'ent-' + b.wozu });
     for (const s of D.straeucher || []) pflanzen.push({ id: s.id, x: s.x, y: s.y, st: 'ent-strauch' });
+    for (const s of D.ranken || []) pflanzen.push({ id: s.id, x: s.x, y: s.y, st: 'ent-ranke' });
     const HAUS = { geraeteschuppen: 'schuppen', gartenlaube: 'laube', saunahaus: 'sauna', gewaechshaus: 'gewaechshaus', 'gartenhaus-pult': 'pulthaus' }; // prettier-ignore
     for (const b of D.bauten || []) {
       if (b.typ === 'kompost') stelle('kompost', b.x, b.y, b.az, { w: 1, d: 0.9 }, 'ent-hof');
@@ -198,6 +207,12 @@ export const ENTDINGE = (() => {
     if (bank)
       stelle('gartenbank', bank.x, bank.y, bank.az, { w: Math.max(1.2, r2(bank.w)), d: 0.7, h: 0.9 }, 'ent-ziel');
     if (rund) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75);
+    const umBaum = eins('baumbank');
+    const hofbaum = D.K.licht && D.K.licht.kette && D.L.haus && (D.baeume || []).find(b => b.wozu === 'hof');
+    // (two strings of lights from its crown to the wall of the house, over the table)
+    if (hofbaum)
+      for (const u of [D.tb.u0 + 0.4, D.tb.u1 - 0.4]) lege('lichterkette-frei', [[hofbaum.x, hofbaum.y], D.L.R.welt(u, D.tb.v0 + 0.07).map(r2)], { kette: D.K.licht.kette }, 'ent-licht', false, 0.2); // prettier-ignore
+    if (umBaum) moebel('baumbank', umBaum.x, umBaum.y, 90, 1.98, 1.72, 'ent-hofbaum', 0.82);
     const spaet = eins('abendbank');
     if (spaet) stelle('gartenbank', spaet.x, spaet.y, spaet.az, { w: 1.5, d: 0.7, h: 0.9 }, 'ent-abend');
     const glut = eins('feuerschale');
@@ -208,6 +223,17 @@ export const ENTDINGE = (() => {
       schaukel = eins('schaukel');
     if (sand) stelle('sandkasten', sand.x, sand.y, sand.az, { w: Math.max(1.4, r2(sand.w)), d: Math.max(1.4, r2(sand.d)) }, 'ent-spiel'); // prettier-ignore
     if (schaukel) stelle('schaukel', schaukel.x, schaukel.y, schaukel.az, { w: 2.4, d: 1.8 }, 'ent-spiel');
+    // (a lantern at every other island in the gravel, on the side of the terrace: one sees from there how far the garden goes)
+    if (D.K.licht && da('ding'))
+      for (const [i, f] of D.flaechen.filter(x => x.insel).entries()) {
+        if (i % 2) continue;
+        const m = D.L.R.welt(...f.m),
+          t = D.L.R.welt((D.tb.u0 + D.tb.u1) / 2, D.tb.v1),
+          l = Math.hypot(t[0] - m[0], t[1] - m[1]) || 1,
+          v = [(t[0] - m[0]) / l, (t[1] - m[1]) / l],
+          [w, d, h] = LICHT['laterne-haken'];
+        moebel('laterne-haken', m[0] + v[0] * (f.r * 1.2 + 0.3), m[1] + v[1] * (f.r * 1.2 + 0.3), (Math.atan2(v[0], v[1]) * 180) / Math.PI + 360, w, d, 'ent-licht', h); // prettier-ignore
+      }
     if (q.szenen) for (const e of ecken) ecke(D, e, q, items, pflanzen);
     if (da('ding')) lichter(D, items, moebel);
     const t = D.text || {};
@@ -395,7 +421,7 @@ export const ENTDINGE = (() => {
       const U = GBFORM.welt(it, GBFORM.umriss(it.o.f)),
         S = ENTSCHNITT.schlaufen(U),
         A = S.flatMap(Q => ENTSCHNITT.innen(Q, site.boundary)).flatMap(P => ENTSCHNITT.ohneAlle(P, haus)),
-        T = weich ? A.flatMap(P => ENTSCHNITT.ohneAlle(P, [...heute, ...(loecher.get(it) || [])])) : A;
+        T = weich ? A.flatMap(P => ENTSCHNITT.ohneAlle(P, [...heute, ...(loecher.get(it) || [])])) : loecher.has(it) ? A.flatMap(P => ENTSCHNITT.ohneAlle(P, loecher.get(it).map(Q => GBFORM.kurve(Q, true, 0.25)))) : A; // prettier-ignore
       // (over the border and into a wall: not at all. A hand's breadth on a way of today: then the round line is worth more)
       if (
         S.length === 1 &&

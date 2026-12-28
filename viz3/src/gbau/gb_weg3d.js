@@ -433,6 +433,7 @@ vec4 wgFund( vec2 q, float fw ) {
           art: weg ? o.belag : '',
           stoff: o.belag || '',
           platz: /^platz/.test(L.it.typ),
+          beet: /^beet/.test(L.it.typ),
           E: weg ? site([p[0], p[p.length - 1]]) : [],
           // does it cover the ground (a mown path, single stones do not; soil and plants of beds and meadows are no way either)
           deckt: weg
@@ -451,14 +452,17 @@ vec4 wgFund( vec2 q, float fw ) {
         flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => FLUR[e.m]) : [],
         gruen = d.L.own.filter(e => e.m === 'gruen' || e.m === 'wiese'); // (natur-flaechen: a meadow's stalks are a part of their own)
       if (!T.length && !flur.length && !gruen.length) continue;
-      const N = D.filter(
+      // (V57: a bed all inside a place is an island in its gravel: nothing of it gives way)
+      const insel = o => d.beet && o.platz && d.P.every(q => GBFORM.drin(o.P, q[0], q[1])),
+        N = D.filter(
           o =>
             o !== d &&
             (o.deckt || o.art) &&
             o.K[0] < d.K[1] + 0.3 &&
             o.K[1] > d.K[0] - 0.3 &&
             o.K[2] < d.K[3] + 0.3 &&
-            o.K[3] > d.K[2] - 0.3
+            o.K[3] > d.K[2] - 0.3 &&
+            !insel(o)
         ),
         key = N.map(o => o.L.it.id + ':' + o.L.it.x + ',' + o.L.it.y + ',' + o.L.it.az + '|' + o.L.key).join(';');
       if (key === (d.L.trifft || '') && d.L.trifftR === d.L.r) continue;

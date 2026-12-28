@@ -210,7 +210,7 @@ if 'profil' in WAS:
 if 'vergleich' in WAS:
     sha = open(os.path.join(V3, 'extra', 'natur-laden', 'basis.txt')).read().split()[0]; W = '/tmp/laden_basis'
     if not os.path.isdir(os.path.join(W, 'viz3')):
-        subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False)
+        lib.stand(sha)
         subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
     if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
     dist_daneben(os.path.join(W, 'viz3', 'dist'))

@@ -98,7 +98,7 @@ if WAS == 'hand':
 
 if WAS == 'aufrufe':
     name, sha = [z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-fluss', 'basis.txt')) if z.strip() and not z.startswith('#')][-1]; W = '/tmp/nachbarn_' + sha[:9]
-    subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
+    lib.stand(sha); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
     os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules')); D = os.path.join(W, 'viz3', 'dist'); os.makedirs(D, exist_ok=True)
     for f in os.listdir(os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f) or os.path.lexists(os.path.join(D, f)): continue

@@ -9,6 +9,14 @@ import os, sys, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
 
+def stand(sha):
+    """a commit to compare with is in this repository afterwards. Only what is not here already is fetched: fetched with a depth, a commit counts as the beginning of history in
+    the whole repository from then on (.git/shallow), and nothing that follows it can be pushed any more (28.12.2026)"""
+    import subprocess
+    if subprocess.run(['git', '-C', ROOT, 'cat-file', '-e', sha + '^{tree}'], capture_output=True).returncode:
+        subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False)
+
+
 def out(name):
     d = os.path.join(ROOT, 'out', name); os.makedirs(d, exist_ok=True); return d
 

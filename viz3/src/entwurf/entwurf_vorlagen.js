@@ -7,15 +7,21 @@
 //        alt      { fertig | stil: id } the garden of the old collections with this name (its voice in the tour, its paint and roofs: gg/gg_ideen.js)
 //        formen   [[id of a concept, how well it suits the theme 0 … 1]]   the plot decides among them; antworten.form: somebody has said which lines he likes
 //        ecken    [[id of a ready-made corner (entwurf_ecken.js), from how many square metres of garden]]   the first is what the garden is about, it chooses its place early
-//        licht    { art: 'laterne-haken' | 'wegleuchten', abstand: metres between two lights along the ways, max }
+//        licht    { art: 'laterne-haken' | 'wegleuchten', abstand: metres between two lights along the ways, max, kette: the string of lights from the tree of a court to the house }
 //        beete    how much more or less of it is planted than usual (1)
 //        grund    what lies under the shrubs: 'saum' high grass, 'mulch' bark (without it: grass with round lines, bark with straight ones)
 //        blick    the pieces one is led to and shown (their st, entwurf_dinge.js), when it is not the first corner
 //        sicht    { st: 'vorn' }: such a piece is looked at from where its seat looks to – over the pond, say (gbau/gb_ideen_blick.js)
-//        mitte, raeume, fuell, belag, holz, pflanz, programm: as in ENTKONZEPT, over what the concept says
+//        mitte, raeume, fuell, belag, holz, pflanz, programm: as in ENTKONZEPT, over what the concept says (mitte.art 'platz': no lawn, a paved or gravelled middle; fuell []: no meadow either)
+//        passt    (L) → is it for this plot at all: a template for a court or for a narrow strip says so (without it: for every plot)
+//        mal      (L) → how much better or worse than its lines alone it suits this plot (1), with the reason: [1.15, 'sentence']
+//        kulissen up to so many hedges that reach half across, from one side and then from the other: rooms one behind the other (entwurf_plan.js)
+//        inseln   the plantings of the islands in a middle of gravel      mulde: a hollow the rain of the roof runs into, planted      hofbaum: a tree with a bench round it in the paving
+//        ranken   { sonne, schatten }: what climbs up the walls
 //   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
 //   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum }]   K: a concept with the theme in it, always the same object for the same two
 import { ENTKONZEPT } from './entwurf_konzept.js';
+import { ENTWORTE } from './entwurf_worte.js';
 export const ENTVORLAGEN = (() => {
   const LISTE = [
     {
@@ -257,6 +263,105 @@ export const ENTVORLAGEN = (() => {
       programm: { haus: 'sauna', muss: { haus: true }, wasser: false, feuer: false, spiel: false, gemueseMal: 0.6 },
       licht: { abstand: 9, max: 6 },
     },
+    {
+      id: 'kiesgarten',
+      name: 'Kiesgarten',
+      kurz: 'Kies, Gräser, Blüten, fast kein Gießen',
+      idee: 'Kies statt Rasen, darin Inseln aus Gräsern und Blüten, die Trockenheit lieben. Sind sie angewachsen, muss hier kaum noch jemand gießen.',
+      such: 'Trockengarten Steppe Steppengarten Prärie Kies Splitt Sand Sandboden ohne Gießen trocken Hitze Klimawandel',
+      // (gravel rolls away on a slope)
+      passt: L => L.typ.hang < 0.07,
+      mal: L => {
+        const b = (L.site.ort || {}).boden || {};
+        return b.nass || /^(ton|moor)$/.test(b.art)
+          ? [0.62, 'Der Boden hält hier viel Wasser: Unter den Kies gehört eine dicke Schicht Splitt.']
+          : b.art === 'sand'
+            ? [1.12, 'Sandboden trocknet schnell aus. Was hier wächst, kommt damit zurecht.']
+            : ENTKONZEPT.sonnig(L) < 0.45
+              ? [0.6, 'Für die meisten Kiesgarten-Pflanzen ist es hier zu schattig.']
+              : [0.92];
+      },
+      formen: [['fluss', 1], ['kreise', 0.96], ['diagonal', 0.88]], // prettier-ignore
+      blick: ['ent-mitte', 'ent-ecke-abendbank'],
+      ecken: [['abendbank', 300], ['bienenplatz', 900]], // prettier-ignore
+      mitte: { art: 'platz', belag: 'kies', anteil: 0.3, max: 130, name: 'Kiesfläche' },
+      inseln: ['graeser', 'lavendel', 'steingarten'],
+      beete: 1.35,
+      belag: { terrasse: 'platten', weg: 'kies', platz: 'kies', neben: 'kies' },
+      pflanz: { sonne: ['praerie', 'graeser', 'steingarten'], hecke: 'wild', haus: ['felsenbirne', 'mispel', 'zierapfel'], strauch: ['sommerflieder', 'berberitze', 'hundsrose', 'johannisbeere-gold'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false, feuer: false, gemueseMal: 0.5 },
+      licht: { abstand: 9, max: 6 },
+    },
+    {
+      id: 'regengarten',
+      name: 'Regengarten',
+      kurz: 'Mulde für das Dachwasser, feuchte Blüten',
+      idee: 'Der Regen vom Dach fließt nicht in den Kanal, sondern in eine flache Mulde voller Iris und Weiderich. Nach ein, zwei Tagen ist er versickert.',
+      such: 'Regenwasser Mulde Versickerung Starkregen Schwammstadt Dachwasser Klimawandel nass feucht Lehm Iris',
+      // (the ground has to be shaped for it: where the page cannot do that, a bed called a hollow would be none)
+      passt: L => !!L.site.formen,
+      mal: L => {
+        const b = (L.site.ort || {}).boden || {};
+        return L.regen && !L.regen.alles
+          ? [1.14, 'Nach Starkregen sammelt sich hier Wasser. Der Regengarten liegt genau dort.']
+          : b.nass || b.art === 'moor'
+            ? [0.7, 'Der Boden ist hier oft schon nass. Vorher prüfen, ob das Wasser überhaupt versickert.']
+            : b.art === 'ton'
+              ? [0.86, 'Tonboden lässt Wasser nur langsam durch: Die Mulde wird dafür größer.']
+              : [0.96];
+      },
+      formen: [['fluss', 1], ['kreise', 0.95], ['klar', 0.85]], // prettier-ignore
+      blick: ['ent-rinne', 'ent-mulde', 'ent-ziel'],
+      ecken: [['insel-hummel', 380], ['leseecke', 700]], // prettier-ignore
+      mulde: true,
+      mitte: { art: 'rasen', anteil: 0.25, max: 180 },
+      belag: { weg: 'splitt', platz: 'splitt', neben: 'mulch' },
+      pflanz: { sonne: ['falter', 'stauden', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'salweide'], strauch: ['roter-hartriegel', 'faulbaum', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      programm: { wasser: false, feuer: false },
+      licht: { abstand: 9, max: 6 },
+    },
+    // ---- for plots of a kind of their own
+    {
+      id: 'gartenzimmer',
+      name: 'Gartenzimmer',
+      kurz: 'Kleine Räume, halbe Hecken dazwischen',
+      idee: 'Kleine Räume hintereinander statt eines langen Schlauchs: Halbe Hecken stehen quer, der Weg geht um sie herum, und nie sieht man alles auf einmal.',
+      such: 'Reihenhaus Reihenhausgarten Handtuch Handtuchgarten Doppelhaus schmal lang Schlauch Querhecke Kulissen',
+      passt: L => L.typ.breite < 9.5 && L.typ.laenge >= 11 && L.typ.laenge > 1.6 * L.typ.breite,
+      mal: () => [1.16, 'Hecken quer brechen die Länge: Aus einem schmalen Garten wird eine Folge kleiner Räume.'],
+      formen: [['klar', 1]],
+      kulissen: 2,
+      mitte: { art: 'rasen', anteil: 0.27, max: 70 },
+      raeume: ['ziel', 'kueche', 'hof', 'spiel'],
+      belag: { terrasse: 'platten', weg: 'platten', platz: 'platten', neben: 'splitt' },
+      pflanz: { sonne: ['stauden', 'graeser', 'falter'], hecke: 'schnitt', haus: ['felsenbirne', 'kugelahorn'], strauch: ['rispenhortensie', 'weigelie', 'aronia', 'berberitze'] }, // prettier-ignore
+      programm: { wasser: false, feuer: false },
+      licht: { abstand: 4.5, max: 6 },
+    },
+    {
+      id: 'hof',
+      name: 'Kleiner Hof',
+      kurz: 'Pflaster, ein Baum, grüne Wände',
+      idee: 'Kein Rasen zum Mähen: ein ruhiger Platz unter einem Baum, und an den Wänden wächst es hoch.',
+      such: 'Innenhof Hinterhof Stadtgarten Patio Atrium ohne Rasen klein Pflaster Kletterpflanzen Kübel Rundbank',
+      // (all of it counts, what lies beside the house, too: without lawn and meadow a larger garden would be beds from end to end)
+      passt: L => L.typ.garten < 170 && L.typ.hang < 0.08 && L.m2.reduce((a, m, i) => a + (i && i !== L.vorn ? m : 0), 0) < 190, // prettier-ignore
+      mal: L =>
+        L.typ.garten < 110
+          ? [1.18, 'So klein ist ein Rasen nur Arbeit. Ein Platz unter einem Baum macht mehr daraus.']
+          : [1.02],
+      formen: [['klar', 1], ['diagonal', 0.9], ['kreise', 0.94]], // prettier-ignore
+      blick: ['ent-hofbaum', 'ent-mitte'],
+      mitte: { art: 'platz', belag: 'platten', anteil: 0.4, max: 44, name: 'Hofplatz' },
+      raeume: ['ziel', 'kueche'],
+      fuell: [],
+      hofbaum: true,
+      ranken: { sonne: ['kletterrose', 'clematis', 'wein-regent', 'blauregen'], schatten: ['clematis', 'wilder-wein'] }, // prettier-ignore
+      belag: { terrasse: 'platten', weg: 'platten', platz: 'platten', neben: 'splitt' },
+      pflanz: { sonne: ['weiss', 'graeser', 'stauden'], hecke: 'schnitt', haus: ['felsenbirne', 'kugelahorn', 'faecherahorn'], strauch: ['rispenhortensie', 'berberitze', 'fargesia'] }, // prettier-ignore
+      programm: { spiel: false, wasser: false, feuer: false, obst: false, gemuese: 0 },
+      licht: { abstand: 4.5, max: 5, kette: 'birnen' },
+    },
   ];
   const FORM = new Map(ENTKONZEPT.KONZEPTE.map(k => [k.id, k])),
     // what somebody calls the lines he likes (entwurf_fragen.js 'form') → the concepts that draw them
@@ -296,7 +401,7 @@ export const ENTVORLAGEN = (() => {
       })), // prettier-ignore
       mag = [].concat(antworten.form || []).flatMap(q => LINIEN[q] || []),
       eignung = new Map([...FORM].map(([id, F]) => [id, F.eignung(L)]));
-    return LISTE.map(V => {
+    return LISTE.filter(V => !V.passt || V.passt(L)).map(V => {
       const passt = V.formen.filter(([id]) => mag.includes(id)),
         // (the lines somebody likes, even where the theme would have chosen others: a little less well then)
         wahl = passt.length || !mag.length ? (passt.length ? passt : V.formen) : mag.slice(0, 2).map(id => [id, 0.85]);
@@ -305,7 +410,8 @@ export const ENTVORLAGEN = (() => {
         const e = eignung.get(id);
         if (!best || e.wert * w > best.wert) best = { id, wert: e.wert * w, warum: e.warum };
       }
-      return { K: vorlage(V, best.id, bach), wert: best.wert, warum: best.warum };
+      const [mal, satz] = V.mal ? V.mal(L) : [1];
+      return { K: vorlage(V, best.id, bach), wert: best.wert * mal, warum: satz ? ENTWORTE.T(satz) : best.warum };
     }).sort((a, b) => b.wert - a.wert || LISTE.findIndex(V => V.id === a.K.id) - LISTE.findIndex(V => V.id === b.K.id)); // prettier-ignore
   }
   const finde = id => LISTE.find(V => V.id === id) || null,

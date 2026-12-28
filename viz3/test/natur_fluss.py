@@ -373,7 +373,7 @@ if 'vergleich' in WAS:
     for nr, z in enumerate([z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-fluss', 'basis.txt')) if z.strip() and not z.startswith('#')]):
         name, sha = z; W = '/tmp/fluss_' + sha[:9]
         if not os.path.isdir(os.path.join(W, 'viz3')):
-            subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False)
+            lib.stand(sha)
             subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
         if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
         dist_daneben(os.path.join(W, 'viz3', 'dist'))
@@ -399,7 +399,7 @@ if 'bilder' in WAS or 'oben' in WAS:
     NUR = 'bilder' not in WAS # (oben: only the view from above, only „mittel“ – ten minutes instead of thirty)
     name, sha = [z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-fluss', 'basis.txt')) if z.strip() and not z.startswith('#')][-1]; W = '/tmp/fluss_' + sha[:9]
     if not os.path.isdir(os.path.join(W, 'viz3')):
-        subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
+        lib.stand(sha); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
     if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
     dist_daneben(os.path.join(W, 'viz3', 'dist')); r = subprocess.run([sys.executable, 'build.py', '--fast', '--min'], cwd=os.path.join(W, 'viz3'), capture_output=True, text=True); ck(f'the build {name}', r.returncode == 0, (r.stderr or '')[-200:])
     q = server(port + 2, os.path.join(W, 'viz3', 'dist')); B = {}

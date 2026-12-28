@@ -1111,7 +1111,7 @@ export const GGIDEEN = (() => {
   // (grund/entwurf_ein.js) round everything that stands. With „Bestand darf sich ändern“ the generator of the old collections still does it, it weighs which building moves or goes:
   // the same templates under the same names, each from its garden there (entwurf/entwurf_vorlagen.js alt)
   const VORLAGEN = ENTVORLAGEN.LISTE.flatMap(V => {
-    const G = D.gestalt(V.alt.fertig || V.alt.stil);
+    const G = V.alt && D.gestalt(V.alt.fertig || V.alt.stil); // (those that came with V57 have none)
     return G ? [{ ...G, vid: V.id, name: V.name, kurz: V.kurz, idee: V.idee, such: V.such }] : [];
   });
   // Its card has its place before it is drawn – nothing moves under the hand that points at one –, with the plot as it is; a click then waits for it
@@ -1142,9 +1142,10 @@ export const GGIDEEN = (() => {
     gruppe: 'Vorlagen, mit Umbau',
     such: 'vorlage stil gestaltung ganzer garten vorschlag ' + G.name + ' ' + G.kurz + ' ' + (G.such || ''),
   });
+  const lichterWort = (e, n) => (n === 1 ? `${e} · 1 Licht` : `${e} · ${n} Lichter`); // (v26-stimmig: as the ten gardens say it)
   const stilKarte = (c, i) => ({
     ...stilRahmen(c.G, i, c.svg),
-    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
+    zeile: lichterWort(eur(c.idee.kosten.alles), GBIDBLICK.lichter(c.idee)),
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     an: () => R.gezeigt === c.idee,
     klick: immer =>

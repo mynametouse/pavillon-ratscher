@@ -1,6 +1,7 @@
 // ===================== planer: invented properties for the ready-made gardens (ENTWMUSTER, pure) =====================
 // Only for the tests, the probe page and the pictures: five very different properties and as many random ones as one likes – none of them is anybody's.
 //   ENTWMUSTER.ORTE            { reihe, steil, hof, teich, klein }: name → { name, paket() }
+//   ENTWMUSTER.KLEIN           { innenhof, handtuch } two more: a court in the town and a long narrow garden, for the templates made for such plots (V57) – their tests and their photos
 //   ENTWMUSTER.zufall(saat)    a property nobody drew: its outline, size, turn, slope, houses, trees, ways and gate come from the seed
 // Everything goes through GRUND.lies by the caller, as a file from somebody would.
 const RAD = Math.PI / 180;
@@ -212,6 +213,64 @@ const ORTE = {
   },
 };
 for (const k of Object.keys(ORTE)) ORTE[k].id = k;
+const KLEIN = {
+  // a court behind a town house: ten metres by ten, walls of the neighbours on both sides, the afternoon sun comes over the lower house at the back
+  innenhof: {
+    name: 'Hof in der Stadt',
+    paket() {
+      const G = eck(-5.2, 5.2, -10.2, 12);
+      return paket(
+        'innenhof',
+        this.name,
+        ort(140, 51.34, 12.37),
+        G,
+        [
+          haus('haus1', eck(-5.2, 5.2, 0, 12), { traufe: 7.2, first: 10.6 }),
+          { id: 'mauer1', typ: 'mauer', linie: [[-5.1, -0.1], [-5.1, -10.1], [5.1, -10.1], [5.1, -0.1]], breite: 0.24, hoehe: 1.9, art: 'ziegel' }, // prettier-ignore
+        ],
+        {
+          haeuser: [-15.6, 5.2, 15.6].map(x => haus('n' + x, eck(x, x + 10.4, 0, 12), { traufe: 7.2, first: 10.6 })).concat(haus('n4', eck(-13, 14, -34, -24), { traufe: 5, first: 8 })), // prettier-ignore
+          baeume: [[-9.5, -14, 5, 7, 'kirsche'], [10.5, -8, 4.4, 6, 'apfel']], // prettier-ignore
+          wege: [{ typ: 'weg', linie: [[-70, 17], [70, 17]], breite: 6, belag: 'asphalt' }], // prettier-ignore
+        }
+      );
+    },
+  },
+  // one half of a double house: eight metres wide, thirty long behind the house
+  handtuch: {
+    name: 'Garten wie ein Handtuch',
+    paket() {
+      const G = eck(-4.4, 4.2, -31, 16);
+      return paket(
+        'handtuch',
+        this.name,
+        ort(85, 52.3, 9.8),
+        G,
+        [
+          haus('haus1', eck(-4.4, 2.2, 0.5, 10.5), { traufe: 5.2, first: 8.4 }),
+          baum('baum1', 2.2, -27.4, 4.6, 5, 'apfel'),
+          { id: 'zaun1', typ: 'zaun', linie: [[-4.3, 0.4], [-4.3, -30.9], [4.1, -30.9], [4.1, 10]], hoehe: 1.5, art: 'holz' }, // prettier-ignore
+          {
+            id: 'weg1',
+            typ: 'weg',
+            linie: [
+              [3.2, 15.8],
+              [3.2, 1.2],
+            ],
+            breite: 1.1,
+            belag: 'platten',
+          },
+        ],
+        {
+          haeuser: [haus('n1', eck(-11, -4.4, 0.5, 10.5), { traufe: 5.2, first: 8.4 }), haus('n2', eck(8.6, 15.4, 0.5, 10.5), { traufe: 5.2, first: 8.4 }), haus('n3', eck(-9, 5, -58, -49))], // prettier-ignore
+          baeume: [[-9, -12, 5, 6, 'birke'], [9.5, -20, 5.4, 6.5, 'apfel'], [-8, -26, 4.4, 5, 'kirsche']], // prettier-ignore
+          wege: [{ typ: 'weg', linie: [[-70, 20], [70, 20]], breite: 5, belag: 'asphalt' }], // prettier-ignore
+        }
+      );
+    },
+  },
+};
+for (const k of Object.keys(KLEIN)) KLEIN[k].id = k;
 
 // ---------------- properties nobody drew ----------------
 function zufall(saat) {
@@ -343,4 +402,4 @@ function zufall(saat) {
     (x, y) => steig * (x * Math.cos(rw) + y * Math.sin(rw)) + 0.15 * steig * 4 * Math.sin(x / 7) * Math.cos(y / 8)
   );
 }
-export const ENTWMUSTER = { ORTE, zufall };
+export const ENTWMUSTER = { ORTE, KLEIN, zufall };
