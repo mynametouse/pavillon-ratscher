@@ -60,7 +60,8 @@ with lib.browser() as b:
 
     # --- „Laufwege“: the ways of this garden
     W = E("(async () => { document.querySelector('#ggtop [data-gg=werkzeuge]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('#ggpop [data-w=pfade]').click(); await new Promise(r => setTimeout(r, 1500)); return GGPFADE.wege().length; })()")
-    ck('„Laufwege“ finds ways of this garden, from the house', W >= 3 and 'Haus –' in E("document.body.innerText"), f'{W}')
+    L = [q for q in E("document.body.innerText").split('\n') if re.match(r'(Tor|Haus|Terrassentür|Garage) – \S', q)] # (those without a path yet are proposed)
+    ck('„Laufwege“ finds ways of this garden, between its gate and its doors', W >= 3 and len(L) >= 1, json.dumps([W, L], ensure_ascii=False))
     E("GG.fenster && GG.fenster.zu && GG.fenster.zu()")
 
     # --- a lamp on the wall of the own house, with the mouse
