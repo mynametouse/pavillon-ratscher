@@ -135,5 +135,5 @@ export const GGORT = (() => {
     };
     return { ...idee, items: (idee.items || []).map(dreh), pflanzen: (idee.pflanzen || []).map(dreh), eben: undefined };
   }
-  return { ort, heim, RATSCHER, ETWA, FOTOS: false };
+  return { ort, heim, RATSCHER, ETWA, FOTOS: true };
 })();

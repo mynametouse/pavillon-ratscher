@@ -63,7 +63,7 @@ with lib.browser() as b:
         leer = J('NV.zaehle()'); print('empty garden', json.dumps(leer), flush=True)
         E("document.querySelector('#ggneu:not([hidden])') && GGNEU.zu(); GG.bibliothek.zeige('ideen')"); raf(3); warte('GPLAN.ready', 90); raf(3); time.sleep(2.5); steps(3)
         K, G, st = J('NV.karten()'), J('NV.gruppen()'), J('ENTEIN.stand'); V = [k for k in K if k['id']]; ids = [k['id'] for k in V]
-        ck('one library: every template once, with its price and its hours', len(V) >= 14 and len(set(ids)) == len(V) and len({k['name'] for k in V}) == len(V) and all('€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in V), ' | '.join(k['t'] for k in V)[:900])
+        ck('one library: every template once, with its price and its hours', len(V) >= 14 and len(set(ids)) == len(V) and len({k['name'] for k in V}) == len(V) and all('€' in k['t'] and 'h Pflege' in k['t'] for k in V), ' | '.join(k['t'] for k in V)[:900])
         ck('no second and third collection beside it', len(K) - len(V) <= 1 and not any(w in ' '.join(G) for w in ('Stile', 'Wohlfühlen', 'Ausgesucht', 'Ideen')), json.dumps([len(K), G], ensure_ascii=False)[:400])
         ck('nothing is drawn before one is chosen', not st['karten'] and not st['laeuft'] and st['fertig'], json.dumps(st)[:300]); lib.page_shot(pg, OUT, '0_regal')
         ck('its picture is there', all(k['bild'] and min(k['bild']) > 0 for k in V), json.dumps([k['bild'] for k in V]))

@@ -1,8 +1,0 @@
-# natur-v56b: nur die Fotos der Vorlagen und was beim letzten Lauf rot war (fällt vor V56 wieder weg)
-natur_vorlagen:waldgarten,haengematte,skandinavisch
-natur_vorlagen:naturgarten,familiengarten,wassergarten
-natur_vorlagen:landhaus,japanisch,abendgarten
-natur_vorlagen:tafelgarten,modern,mediterran
-natur_vorlagen:selbstversorger,rosengarten,bauerngarten
-entwurf_fenster
-natur_entwurf:fenster

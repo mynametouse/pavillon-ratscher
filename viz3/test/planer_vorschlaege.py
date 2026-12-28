@@ -42,7 +42,7 @@ with lib.browser() as b:
         if (s !== alt) O.push((alt = s)); }, 100); })()""")
     auf(); da = gezeichnet(); K = E(KARTEN); st = E('ENTEIN.stand')
     ck('gardens drawn for this plot stand first on the shelf', da and len(K) >= 5 and E("document.querySelector('.gg-card img[src^=\"blob:\"]') === document.querySelector('.gg-card img, .gg-card svg')"), f"{len(K)} cards in {st['ms']} ms {st['fehler']}")
-    ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
+    ck('each has its plan, its price and its hours', all(k['b'] > 0 and '€' in k['t'] and 'h Pflege' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:400])
     ck('… and that line is not cut off', E("[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^=\"blob:\"]')).every(k => { const s = k.querySelector('small'); return s && s.scrollWidth <= s.clientWidth + 1; })"))
     if 'regal' in ARG: O = E('ORTE'); ck('no card has moved since the shelf was first there', len(O) == 1, f'{len(O)} states: ' + ' → '.join(o[:160] for o in O[:4]))
     def lege(js, name):

@@ -69,12 +69,13 @@ export const ENTEIN = (() => {
   const gesagt = w => [...Object.values(w.antworten), ...Object.values(w.info)].some(v => (Array.isArray(v) ? v.length : v)); // prettier-ignore
   // Falko's own garden without a wish: what the cards say is known (null: it is drawn first)
   const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) ? null : GGORT.ETWA),
-    // (the photos show his garden, taken by test/natur_vorlagen.py)
-    foto = id => {
+    // The photo of a template: in his garden it shows that garden (taken by test/natur_vorlagen.py), on any other plot an invented one (tools/planer/bilder.py; naht_bilder.py says where they
+    // are). plan: what is drawn for this very plot and these wishes – it lies small in the corner of the photo, and over all of it while the pointer rests on the card
+    foto = (id, plan) => {
       if (!GGORT.ETWA[id] || !GGORT.FOTOS) return '';
       const b = (z, k) => `<img class="gg-fertig-${k}" src="${BASE}gaerten/v-${id}-${z}.jpg" alt="" loading="lazy" decoding="async">`, // prettier-ignore
         abend = window.GGFERTIG && window.GGFERTIG.stand.abend;
-      return `<span class="gg-fertig-bild${abend ? ' abend' : ''}" data-vorlage="${id}">${b('tag', 't')}${b('abend', 'a')}</span>`;
+      return `<span class="gg-fertig-bild${abend ? ' abend' : ''}" data-vorlage="${id}">${b('tag', 't')}${b('abend', 'a')}${plan ? `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">` : ''}</span>`; // prettier-ignore
     };
 
   // ---------------- the cards ----------------
@@ -209,19 +210,23 @@ export const ENTEIN = (() => {
       { passive: true }
     );
   let bald = 0;
-  // (what a garden costs and what it asks for, or how many lights it has: a line each, and room for both from the start, or the cards below would move once the
-  // price is there. The plan is all there is to see of a drawn one, so it is larger than the pictures beside it)
+  // (what a garden costs and what it asks for: one line, with its room from the start, or the cards below would move once the price is there. Without a photo the plan is all there is to
+  // see, so it is larger than a picture)
   function stil() {
     if (document.getElementById('entein-stil')) return;
     const s = document.createElement('style');
     s.id = 'entein-stil';
     s.textContent =
       '.gg-card .gg-bild:has(>img.gg-ideen-skizze[data-entein-b]){aspect-ratio:4/3;max-height:none}' +
-      '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{white-space:pre-line;min-height:calc(2lh + 8px)}';
+      '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{min-height:calc(1lh + 8px)}' +
+      '.gg-card .gg-fertig-bild img.entein-plan{inset:auto 5px 5px auto;width:46%;height:auto;aspect-ratio:4/3;object-fit:cover;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 5px #0006;background:#eeefe7;transition:width .25s,right .25s,bottom .25s,border-width .25s,border-radius .25s}' +
+      '.gg-card:hover .entein-plan,.gg-card:focus-visible .entein-plan{width:100%!important;right:0!important;bottom:0!important;border-width:0!important;border-radius:0!important}' +
+      '@media (prefers-reduced-motion:reduce){.gg-card .entein-plan{transition:none!important}}';
     document.head.append(s);
   }
   // (drawn for the wishes of now)
   const gilt = k => !!k && k.nr === S.nr;
+  const std = q => zahl(q.stunden < 10 ? q.stunden : Math.round(q.stunden));
   function karten() {
     stil();
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
@@ -236,17 +241,17 @@ export const ENTEIN = (() => {
         id: 'vorlage-' + id,
         name: k ? k.name : name,
         bild:
-          (E && foto(id)) ||
+          foto(id, E ? '' : (k || V).url) ||
           `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k || V).url}" alt="" decoding="async">`,
         zeile:
           S.wird === id || S.soll === id
             ? 'wird angelegt …'
             : !q
               ? S.reihe
-                ? 'hier ist kein Platz dafür'
+                ? 'kein Platz dafür'
                 : 'wird gezeichnet …'
-              : `${q.preis ? eur(q.preis) : 'Preis kommt gleich'}\n${zahl(q.stunden < 10 ? q.stunden : Math.round(q.stunden))}\u00a0h Pflege je Woche`,
-        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum].filter(Boolean).join(' '),
+              : `${q.preis ? eur(q.preis) + ' · ' : ''}${std(q)}\u00a0h Pflege`,
+        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && `Rund ${std(q)} Stunden Pflege je Woche.`].filter(Boolean).join(' '), // prettier-ignore
         gruppe: 'Vorlagen',
         such: `garten vorlage entwurf vorschlag ganz fertig idee plan ${T.kurz || ''} ${T.such || ''}`,
         an: () => !!k && liegt() === k,
@@ -321,7 +326,7 @@ export const ENTEIN = (() => {
         ? [esc(S.fehler), knopf('alle', alle)]
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
-          : [S.laeuft ? 'Die Vorlagen werden gerade für dein Grundstück gezeichnet.' : '', knopf('alle', alle, true)];
+          : [S.laeuft ? 'Die Vorlagen werden gerade für dein Grundstück gezeichnet.' : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', knopf('alle', alle, true)]; // prettier-ignore
     return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}<div class="gg-row">${knoepfe}</div></div>`;
   }
   function klick(t) {

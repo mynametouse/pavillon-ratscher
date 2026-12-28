@@ -81,6 +81,6 @@ with lib.browser() as b:
         ck('… the sauna somebody asked for is there', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300]); lib.shot(pg, OUT, 'mit_sauna')
         auf(); regal(); ck('after a reload the wish is still there', bis("(document.querySelector('[data-entein=alle]') || {}).textContent === 'Wünsche ändern'", 60))
         da = bis("ENTEIN.stand.nr > 0 && !ENTEIN.stand.laeuft && ENTEIN.stand.karten.length > 4 && ENTEIN.stand.preise.every(p => p > 0)", 400); steps(3); K = J(KARTEN)
-        ck('with it the cards are drawn anew, each with its plan, its price and its hours', da and len(K) >= 5 and all(k['b'] > 0 and '€' in k['t'] and 'h Pflege je Woche' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:500]); lib.page_shot(pg, OUT, 'regal_wunsch')
+        ck('with it the cards are drawn anew, each with its plan, its price and its hours', da and len(K) >= 5 and all(k['b'] > 0 and '€' in k['t'] and 'h Pflege' in k['t'] for k in K), ' | '.join(k['t'] for k in K)[:500]); lib.page_shot(pg, OUT, 'regal_wunsch')
     ck.errors(errs)
 ck.done()
