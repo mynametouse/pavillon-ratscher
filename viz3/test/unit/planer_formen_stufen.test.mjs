@@ -341,10 +341,97 @@ test('a short way from a high place to a path that is there: the stair is cut in
   nah(K.hoehe(2, 0), 0.8, 1e-9);
 });
 
-test('a way that branches off leaves the steps of the other one as they are and joins it without a jump', () => {
+test('where another way joins it there is a landing as at a corner: nobody steps aside from a step', () => {
+  const haupt = weg([[0, 0], [-14, 0]]), // prettier-ignore
+    liegt = (wege, x, b) => {
+      const W = F.kette([haupt], hang(0.25), { wege }).werke[0],
+        an = [-0.5, -0.25, 0, 0.25, 0.5].map(v => W.stand(x + v * b, 0));
+      return { W, uneben: Math.max(...an) - Math.min(...an) };
+    };
+  let ohne = 0;
+  for (let x = -4; x > -10; x -= 0.37) {
+    const quer = { L: [[x, 0.3], [x, 5]], b: 0.9 }, // prettier-ignore
+      { W, uneben } = liegt([haupt, quer], x, 0.9);
+    assert.ok(uneben < 1e-6, `${uneben} at ${x}`);
+    assert.ok(!W.eng, 'the steps beside it are still easy');
+    for (const q of W.stufen) assert.ok(Math.abs(q.x + 0 - x) > 0.45 || q.x + q.tief < x - 0.45, `a stone at ${q.x}, the way at ${x}`); // prettier-ignore
+    if (liegt([haupt], x, 0.9).uneben > 0.05) ohne++;
+  }
+  assert.ok(ohne > 8, 'without the landing it would not be so');
+  // one that ends beyond its edge asks for nothing
+  assert.deepEqual(liegt([haupt, { L: [[-6, 1.4], [-6, 5]], b: 0.9 }], -6, 0.9).W.stufen.map(q => q.x), liegt([haupt], -6, 0.9).W.stufen.map(q => q.x)); // prettier-ignore
+});
+test('from a landing to a place beside it, one step higher: nothing is steep there', () => {
+  for (const [h, eng] of [
+    [0.14, false],
+    [0.6, true],
+  ]) {
+    // prettier-ignore
+    const K = F.kette([eben({ P: RE(0.5, -1, 1.3, 1), z: h }), weg([[-6, 0], [0, 0], [0, 5]]), weg([[0, 0], [1.2, 0]], { b: 0.9 })], () => 0); // prettier-ignore
+    assert.equal(K.werke[2].eng, eng, `${h} higher`);
+    if (!eng)
+      assert.deepEqual(
+        K.werke[2].stufen.map(q => +(q.oben - q.unten).toFixed(2)),
+        [h]
+      );
+  }
+});
+// (two slopes from drawn gardens, by their bends [sample, height]: long treads, then a short steep end before a place, where three steps lay less than 25 cm apart)
+test('flights that follow upon each other share the way between them so that all are good to climb', () => {
+  for (const [K, fest] of [
+    [
+      [
+        [0, 0],
+        [75, 0.486],
+        [77, 0.514],
+        [80, 0.581],
+        [87, 0.807],
+        [89, 0.864],
+        [90, 0.876],
+        [104, 0.876],
+      ],
+      90,
+    ],
+    [
+      [
+        [0, 0],
+        [20, 0.15],
+        [35, 0.251],
+        [37, 0.269],
+        [39, 0.302],
+        [41, 0.348],
+        [50, 0.638],
+        [52, 0.691],
+        [53, 0.696],
+        [69, 0.696],
+      ],
+      53,
+    ],
+  ]) {
+    const n = K[K.length - 1][0] + 1,
+      an = i =>
+        ((k, [a, h] = K[k - 1], [b, z] = K[k]) => h + ((z - h) * (i - a)) / (b - a))(
+          Math.max(
+            1,
+            K.findIndex(q => q[0] >= i)
+          )
+        ),
+      W = G.lege(
+        Float64Array.from({ length: n }, (_, i) => an(i)),
+        Array.from({ length: n }, (_, i) => i >= fest),
+        0.05
+      );
+    assert.equal(W.eng, false, JSON.stringify(W.laeufe));
+    W.stufen.forEach((q, i) => i && assert.ok(q.s - W.stufen[i - 1].s > 0.28, `${W.stufen.map(q => q.s.toFixed(2))}`));
+    // the land is still followed
+    for (let i = 0; i < n; i++)
+      assert.ok(Math.abs(W.linie(i * 0.05) - an(i)) < 0.16, `${W.linie(i * 0.05)} for ${an(i)} at ${i}`);
+  }
+});
+test('a way that branches off leaves the ground of the other one as it is and joins it without a jump', () => {
   const haupt = weg([[0, 0], [-14, 0]]), // prettier-ignore
     ab = weg([[-6, 0], [-11, 6]], { b: 0.8 }), // prettier-ignore
-    A = F.kette([haupt], hang(0.25)),
+    A = F.kette([haupt], hang(0.25), { wege: [haupt, ab] }),
     K = F.kette([haupt, ab], hang(0.25)),
     B = K.werke[1];
   assert.ok(B.stufen.length >= 1, 'it falls, too');

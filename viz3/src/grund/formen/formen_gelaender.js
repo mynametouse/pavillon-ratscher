@@ -3,6 +3,7 @@
 // docs/planer/formen.md). How far it goes down is known to the walls of a level area and of steps (formen_typen.js miss): the railing stands on their upper side, and as those
 // walls open where a way goes through, so does it. A handrail beside steps lies 88 cm over their front edges and begins a foot before the first (DIN 18040).
 //   FORMENGELAENDER.ARTEN                     kind → { name, text }
+//   FORMENGELAENDER.ab(state)                 a drop of more than this needs one (m), in the garden's own state if none is named
 //   FORMENGELAENDER.strecken(mauern, dick)    → [[{ x, y, z } …] …] where a railing stands: its posts, z the ground at their foot       mauern: formen_typen.js miss
 //   FORMENGELAENDER.wand(K, o, mauern, dick, B)   builds it, into the kit K of gb_bau.js → the same runs
 //   FORMENGELAENDER.hand(K, o, steps, b, frei, B)   the handrail beside steps (FORMENSTUFEN.stufen) of a way b wide, on o.seite of whoever goes down; not where one of the runs
@@ -11,7 +12,6 @@ import { GBLINIE } from '../../gbau/gb_linie.js';
 import { FORMENMAUER } from './formen_mauer.js';
 export const FORMENGELAENDER = (() => {
   const { max, min, ceil, hypot, atan2, round, PI } = Math,
-    AB = 1, // a drop of more than this
     HOCH = 0.95, // its upper edge over the ground
     HAND = 0.88, // … over the front edge of a step
     FELD = 1.4, // posts no further apart
@@ -19,14 +19,16 @@ export const FORMENGELAENDER = (() => {
     INNEN = 0.09, // so far from the edge of a level area it stands
     WEITER = 0.5; // it goes on this far past the place where the drop is a metre
   const ARTEN = {
-    stahl: { name: 'Stahl', text: 'schlanke Stäbe, wo es mehr als 1 m hinuntergeht' },
-    holz: { name: 'Holz', text: 'Pfosten und Stäbe aus Lärche, wo es mehr als 1 m hinuntergeht' },
+    stahl: { name: 'Stahl', text: 'schlanke Stäbe, wo es tief hinuntergeht' },
+    holz: { name: 'Holz', text: 'Pfosten und Stäbe aus Lärche, wo es tief hinuntergeht' },
     aus: { name: 'Keins', text: 'nur wo niemand hinkommt' },
   };
   const abstand = (a, b) => hypot(b.x - a.x, b.y - a.y);
 
   // ---------------- where it stands ----------------
-  function strecken(mauern, dick, innen = INNEN) {
+  // more than a metre as the Musterbauordnung has it, in Bavaria more than half of one (Art. 36 BayBO)
+  const ab = (land = ((globalThis.GRUNDSTUECK || {}).ort || {}).bundesland) => (land === 'BY' ? 0.5 : 1);
+  function strecken(mauern, dick, innen = INNEN, tief = ab()) {
     const aus = [];
     for (const M of mauern || [])
       for (const X of FORMENMAUER.bahn(M, M.seite === 'tal' ? -innen : dick + INNEN)) {
@@ -35,7 +37,7 @@ export const FORMENGELAENDER = (() => {
         for (let i = 0; i <= n; i++) {
           const s = (X.G * i) / n,
             q = X.at(s);
-          if (q.kopf - q.fuss <= AB) continue;
+          if (q.kopf - q.fuss <= tief) continue;
           const v = T[T.length - 1];
           if (v && s - v[1] < 1.2) v[1] = s;
           else T.push([s, s]);
@@ -186,5 +188,5 @@ export const FORMENGELAENDER = (() => {
       t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
   }
-  return { ARTEN, AB, HOCH, HAND, strecken, wand, hand };
+  return { ARTEN, ab, HOCH, HAND, strecken, wand, hand };
 })();

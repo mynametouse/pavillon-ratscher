@@ -28,7 +28,8 @@ export const ENTWSTUFEN = (() => {
     },
     st: 'boden',
   });
-  function lege(items, eben, site, land = ENTWLAGE.hoehe(site)) {
+  // gel: with a handrail of this ('stahl' | 'holz')
+  function lege(items, eben, site, land = ENTWLAGE.hoehe(site), gel = 'aus') {
     const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
     if (!W.length) return [];
     const bleibt = site.buildings.map(b => b.foot),
@@ -61,6 +62,7 @@ export const ENTWSTUFEN = (() => {
     ({ K, nr } = kette(S));
     S.forEach((s, i) => {
       if (!K.mauern(nr(i)).some(m => m.hoch > WAND)) s.o.rand = 'boeschung';
+      s.o.gel = gel;
     });
     return S;
   }

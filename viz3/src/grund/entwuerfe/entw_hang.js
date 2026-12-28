@@ -98,13 +98,13 @@ export const ENTWHANG = (() => {
       }
       return g && d < g.r ? g : null;
     };
-    // the outline drawn back to the edge of the ways S, on the side its middle m lies; what stands there (halt) keeps its ground
+    // the outline drawn back to the edge of the ways S, on the side its middle m lies; what stands there (halt: outlines) keeps its ground, even where a way lies on its edge
     const zurueck = (Q, S, m, halt) => {
       let neu = false;
       const D = Q.flatMap((a, i) => {
         const b = Q[(i + 1) % Q.length],
           n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.15));
-        return Array.from({ length: n }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+        return Array.from({ length: n }, (_, k) => k ? [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n] : a); // prettier-ignore
       }).map(q => {
         const s = naechster(S, q);
         if (!s) return q;
@@ -112,14 +112,20 @@ export const ENTWHANG = (() => {
           n = [-s.u[1] * v, s.u[0] * v],
           d = s.r - ((q[0] - s.x) * n[0] + (q[1] - s.y) * n[1]);
         if (d < 0.02) return q;
+        // (as far as what stands there, and two fingers more: nothing may hang over)
+        const p = [q[0] + n[0] * d, q[1] + n[1] * d],
+          drin = Math.max(0, ...halt.map(H => F.abstand(H, p[0], p[1]) + 0.02));
+        if (drin > d - 0.02) return q;
         neu = true;
-        return [q[0] + n[0] * d, q[1] + n[1] * d];
+        return [p[0] - n[0] * drin, p[1] - n[1] * drin];
       });
       if (!neu) return Q;
-      const E = wenig(D);
-      return E.length > 2 && halt.every(p => F.abstand(E, p[0], p[1]) > -0.01) ? E : Q;
+      // (its own corners stay where they were: the line drawn through fewer of them would run elsewhere)
+      const W = new Set([...Q, ...wenig(D)]),
+        E = D.filter(q => W.has(q));
+      return E.length > 2 && halt.every(H => H.every(p => F.abstand(E, p[0], p[1]) > -0.01)) ? E : Q;
     };
-    // P: what has to stand level (halt: the corners of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
+    // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
     const dazu = (P, d, tuer, halt) => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
@@ -151,6 +157,12 @@ export const ENTWHANG = (() => {
             const q = [p[0] + (P[i][0] - p[0]) * t, p[1] + (P[i][1] - p[1]) * t];
             if (geht(q, rand) && !naechster(neben, q)) return q;
           }
+        // (a way that lies on its very edge: a hand's breadth more than what is laid there, or that would hang over)
+        if (naechster(neben, P[i])) {
+          const l = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) || 1,
+            q = [P[i][0] + ((p[0] - P[i][0]) * 0.08) / l, P[i][1] + ((p[1] - P[i][1]) * 0.08) / l];
+          if (geht(q, 0.02)) return q;
+        }
         if (geht(P[i], 0.02)) return P[i];
         for (let t = 1; t > 0.3; t -= 0.03) {
           const q = [m[0] + (P[i][0] - m[0]) * t, m[1] + (P[i][1] - m[1]) * t];
@@ -158,7 +170,9 @@ export const ENTWHANG = (() => {
         }
         return P[i];
       });
-      const schmal = zurueck(Q, neben, m, halt);
+      // (where a way lies on it the place stays as it is)
+      const frei = neben.filter(s => !halt.some(H => F.abstand(H, s.x, s.y) > 0.09 - s.r)),
+        schmal = zurueck(Q, frei, m, halt);
       if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
       const H = Q.map(p => hoehe(p[0], p[1])),
@@ -227,7 +241,8 @@ export const ENTWHANG = (() => {
         ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       const T = u.it.st === 'terrasse' ? tuer(u.P) : null;
-      const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).flatMap(v => v.P);
+      const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
+      drauf.push(wenig(u.P));
       dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
     }
     // (what belongs together and stands closer than two such areas have room – sand and swing, say – shares one)
@@ -241,8 +256,8 @@ export const ENTWHANG = (() => {
           if (!G.includes(v) && !fertig.has(v) && v.it.st === u.it.st && GBNATUR.nahe(v.P, G[i].P, 0.9)) G.push(v);
       G.forEach(v => fertig.add(v));
       if (flaechen.some(Q => innen(u.P, Q))) continue;
-      const drauf = G.flatMap(v => v.P);
-      dazu(G.length > 1 ? huelle(drauf) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25, undefined, drauf); // prettier-ignore
+      const drauf = G.map(v => v.P);
+      dazu(G.length > 1 ? huelle(drauf.flat()) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25, undefined, drauf); // prettier-ignore
     }
     return out;
   }

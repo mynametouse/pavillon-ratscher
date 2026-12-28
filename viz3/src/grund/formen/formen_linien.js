@@ -248,6 +248,7 @@ export const FORMENLINIEN = (() => {
       von: 'Musterbauordnung § 38, in deinem Bundesland kann es anders sein',
       link: 'https://bauministerkonferenz.de/Dokumente/42323530.pdf',
     },
+    bayern: { von: 'Bayerische Bauordnung, Art. 36 (Abschrift)', link: 'https://gesetze.legal/bayern/baybo/36' },
     haus: {
       von: 'BG BAU, Ausschachtungen neben Gebäuden (DIN 4123)',
       link: 'https://www.bgbau.de/fileadmin/Medien-Objekte/Medien/Bausteine/c_467/c_467.pdf',
@@ -259,6 +260,10 @@ export const FORMENLINIEN = (() => {
     stufen: {
       von: 'Godelmann, Technische Informationen Stufen: zwei Steigungen und ein Auftritt sind ein Schritt, 63 bis 65 cm',
       link: 'https://www.godelmann.de/en/content/download/7360/file/Technische-Informationen-Stufen.pdf',
+    },
+    handlauf: {
+      von: 'Baunetz Wissen, Handlauf: 85 bis 90 cm hoch, 30 cm über die Treppe hinaus (DIN 18040)',
+      link: 'https://www.baunetzwissen.de/treppen/fachwissen/treppenelemente/handlauf-167534',
     },
     regen: {
       von: 'Deutscher Wetterdienst, Warnstufen für Starkregen',
@@ -278,7 +283,8 @@ export const FORMENLINIEN = (() => {
     const h = L.find(h => h.art === 'genehmigung' || (h.art === 'offen' && (hub > 1 || m2 > 100)));
     return h ? [{ id: 'recht', text: h.text, von: h.paragraf, link: h.link }] : [];
   }
-  function hinweise(K, i, { grenze, baeume = [], haeuser = [], land = '' }) {
+  // gel: is there a railing (of steps: a handrail)?
+  function hinweise(K, i, { grenze, baeume = [], haeuser = [], land = '', gel = false }) {
     const W = K.werke[i],
       B = W.kasten,
       vor = K.nach(i),
@@ -332,11 +338,21 @@ export const FORMENLINIEN = (() => {
         text: T('So nah am Haus nur mit Fachleuten graben: Sein Fundament braucht den Boden daneben.'),
         ...QUELLE.haus,
       });
+    // (beside steps the railing always stands, formen_stufen.js)
     if (hoch > 1)
       S.push({
         id: 'mauer',
-        text: T('Über 1 m Höhe gehört oben ein Geländer hin, und ein Statiker sollte die Mauer berechnen.'),
+        text:
+          gel || weg
+            ? T('Die Mauer wird höher als 1 m: Ein Statiker sollte sie berechnen.')
+            : T('Über 1 m Höhe gehört oben ein Geländer hin, und ein Statiker sollte die Mauer berechnen.'),
         ...QUELLE.mauer,
+      });
+    else if (land === 'BY' && hoch > 0.5 && !gel && !weg)
+      S.push({
+        id: 'gelaender',
+        text: T('In Bayern gehört schon ab 50 cm Höhe ein Geländer an Flächen, auf denen man geht.'),
+        ...QUELLE.bayern,
       });
     S.push(...recht(land, hoch, hub, m2));
     if (nah.wurzeln)
@@ -344,6 +360,19 @@ export const FORMENLINIEN = (() => {
         id: 'wurzeln',
         text: T('Hier liegen Wurzeln: Unter der Krone und 1,5 m darum herum nichts abgraben und nichts aufschütten.'),
         ...QUELLE.wurzeln,
+      });
+    // (three steps and more in one stair)
+    if (
+      weg &&
+      !gel &&
+      [...W.laeufe.map(l => [l.n, abs(l.b - l.a) / l.n]), ...W.frei.map(q => [q.n, q.l])].some(
+        ([n, t]) => n > 2 && t < 0.55
+      )
+    )
+      S.push({
+        id: 'handlauf',
+        text: T('Mit einem Handlauf geht es sich ab drei Stufen sicherer, vor allem bei Nässe und im Alter.'),
+        ...QUELLE.handlauf,
       });
     return S;
   }

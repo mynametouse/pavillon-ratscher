@@ -69,7 +69,7 @@ test('a wall is seen in the cut, a bank is none; the ends carry the letters they
 });
 const saetze = (o, r = {}, typ) => {
   const K = F.aus([ding(o, typ)], r.hang || hang);
-  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [], land: r.land || '' }); // prettier-ignore
+  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [], land: r.land || '', gel: r.gel }); // prettier-ignore
 };
 test('nothing to say about a small level area in the middle of the garden', () =>
   assert.deepEqual(saetze({ boesch: 'flach' }), []));
@@ -169,4 +169,23 @@ test('steps too steep to be climbed with ease are named', () => {
     JSON.stringify(eng)
   );
   assert.ok(!L.hinweise(weg(), 0, { grenze: [[-50, -50], [50, -50], [50, 50], [-50, 50]] }).some(h => h.id === 'eng')); // prettier-ignore
+});
+test('a railing that stands is not asked for, the engineer still is; Bavaria asks for one from half a metre on', () => {
+  const oben = { rand: 'mauer', stufe: 'oben' },
+    [ohne, mit] = [false, true].map(gel => saetze(oben, { hang: (x, y) => 0.45 * y, gel }).find(q => q.id === 'mauer'));
+  assert.match(ohne.text, /Geländer.*Statiker/);
+  assert.match(mit.text, /Statiker/);
+  assert.doesNotMatch(mit.text, /Geländer/);
+  const halb = (land, gel) => saetze(oben, { hang: (x, y) => 0.18 * y, land, gel }).map(q => q.id);
+  assert.ok(halb('BY', false).includes('gelaender'));
+  assert.ok(!halb('BY', true).includes('gelaender'), 'it stands');
+  assert.ok(!halb('TH', false).includes('gelaender'), 'elsewhere from a metre on');
+});
+test('from three steps on a handrail is spoken of, till there is one', () => {
+  const R = { grenze: [[-50, -50], [50, -50], [50, 50], [-50, 50]] }, // prettier-ignore
+    ids = (K, o = {}) => L.hinweise(K, 0, { ...R, ...o }).map(q => q.id),
+    treppe = weg({ p: [[0, -6], [0, 6]], b: 1.2 }, {}, (x, y) => 0.4 * y); // prettier-ignore
+  assert.ok(ids(treppe).includes('handlauf'), JSON.stringify(ids(treppe)));
+  assert.ok(!ids(treppe, { gel: true }).includes('handlauf'));
+  assert.ok(!ids(weg(WEG, {}, (x, y) => 0.05 * y)).includes('handlauf'), 'no steps');
 });

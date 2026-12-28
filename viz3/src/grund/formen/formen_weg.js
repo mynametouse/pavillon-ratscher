@@ -144,6 +144,36 @@ export const FORMENWEG = (() => {
     }
     return T;
   }
+  // flights that follow upon each other: one that is too short for good steps takes from its neighbour what it needs, or all of it
+  function geteilt(T, W, ds) {
+    const krumm = (a, b) => {
+        let d = 0;
+        for (let j = a + 1; j < b; j++) d = max(d, abs(W[j] - W[a] - ((W[b] - W[a]) * (j - a)) / (b - a)));
+        return d;
+      },
+      an = (a, b) => masse((b - a) * ds, abs(W[a] - W[b])),
+      not = (a, b) => {
+        if (b <= a) return 0;
+        const H = abs(W[a] - W[b]),
+          m = an(a, b);
+        return krumm(a, b) > 1.5 * M.BOGEN ? 9 : H / ((b - a) * ds) < M.AB ? 0 : m && H >= M.KLEIN ? m.not : 1;
+      };
+    for (let i = 0, k = 0; i < T.length - 1 && k < 40; k++) {
+      const [p, q] = [T[i], T[i + 1]],
+        kurz = [p, q].some(t => (m => !m || m.l < M.ENG + 0.03)(an(t.a, t.b)));
+      i++;
+      if (p.v !== q.v || p.b !== q.a || !kurz) continue;
+      let gut = { c: p.b, not: not(p.a, p.b) + not(q.a, q.b) - 0.01 };
+      for (let c = p.a; c <= q.b; c++) {
+        const n = not(p.a, c) + not(c, q.b);
+        if (n < gut.not) gut = { c, not: n };
+      }
+      if (gut.c === p.b) continue;
+      T.splice(i - 1, 2, ...[{ a: p.a, b: gut.c, v: p.v }, { a: gut.c, b: q.b, v: p.v }].filter(t => t.b > t.a)); // prettier-ignore
+      i = max(0, i - 2);
+    }
+    return T;
+  }
   // L metres of way that fall H: so many steps, and how much a tread falls. Each as a stride asks for, no riser too high or too low; null where no step is high enough
   function masse(L, H) {
     let gut = null;
@@ -226,19 +256,25 @@ export const FORMENWEG = (() => {
         return W[i] + (W[i + 1] - W[i]) * (v - i);
       },
       laeufe = [];
-    let eng = zu,
+    let eng = false,
       steil = 0;
     for (let j = 0, k = round(1 / ds); j + k < n; j++) steil = max(steil, abs(H[j + k] - H[j]) / (k * ds));
-    for (const q of stuecke(W, art, fest, ds)) {
+    for (const q of geteilt(stuecke(W, art, fest, ds), W, ds)) {
       const L = (q.b - q.a) * ds,
         hoch = abs(W[q.a] - W[q.b]),
         m = hoch / L >= M.AB && hoch >= M.KLEIN ? masse(L, hoch) : null;
       if (!m) continue;
-      if (m.l < M.ENG) eng = true;
       const [o, u] = q.v > 0 ? [q.a, q.b] : [q.b, q.a];
       laeufe.push({ a: o * ds, b: u * ds, n: m.n, z: W[o], u: W[u], f: m.f });
       for (let j = q.a + 1; j < q.b; j++) W[j] = W[q.a] + ((W[q.b] - W[q.a]) * (j - q.a)) / (q.b - q.a);
     }
+    // hard to climb: two risers with less than a tread between them (before a single one there is level ground enough)
+    const T = laeufe.flatMap(stufen).sort((a, b) => a.s - b.s);
+    T.forEach((q, i) => {
+      const v = T[i - 1];
+      if ((v && v.dir === q.dir && q.s - v.s < M.ENG - 1e-6) || q.oben - q.unten > 0.2 + 1e-6) eng = true;
+    });
+    if (zu && !T.length) eng = true;
     // the ground: under stone treads the line through the feet, a hand lower; a long tread itself, and under the stone at its end the height of the next one
     const boden = s => {
       for (const l of laeufe) {
@@ -263,7 +299,7 @@ export const FORMENWEG = (() => {
       .sort((a, b) => a - b);
     return {
       laeufe,
-      stufen: laeufe.flatMap(stufen).sort((a, b) => a.s - b.s),
+      stufen: T,
       treppen: laeufe.filter(l => abs(l.b - l.a) / l.n < M.KURZ).map(l => [min(l.a, l.b), max(l.a, l.b)]),
       eng,
       steil,

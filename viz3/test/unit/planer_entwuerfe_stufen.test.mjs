@@ -8,13 +8,13 @@ const { ENTWURF } = await hol('entwurf/entwurf.js'),
   { FORMENWEG } = await hol('grund/formen/formen_weg.js'),
   { GBKAT } = await hol('gbau/gb_katalog.js');
 const DA = new Map();
-function garten(n, id) {
-  const k = n + id;
+function garten(n, id, antworten = {}) {
+  const k = n + id + JSON.stringify(antworten);
   if (!DA.has(k)) {
     const p = grundstueck(n);
     globalThis.GRUNDSTUECK = p;
     const site = ideenOrt(p),
-      g = ENTWURF.alle(ENTWURF.lies(site, {}), {}, { ...ENTWMOTOR.haken(site, DB), nur: id });
+      g = ENTWURF.alle(ENTWURF.lies(site, {}), antworten, { ...ENTWMOTOR.haken(site, DB), nur: id });
     let s;
     while (!(s = g.next()).done);
     const I = ENTWMOTOR.idee(s.value[0], site),
@@ -77,8 +77,12 @@ test('no step is too high or too short for a foot, and every way ends on the gro
       for (const q of w.stufen) {
         const h = q.oben - q.unten;
         assert.ok(h < 0.195 && h > 0.09, `${wo}: ${h.toFixed(3)} high`);
-        assert.ok(q.lang > 0.245, `${wo}: ${q.lang.toFixed(2)} deep`);
       }
+      // (before a single step there is level ground enough, however short its stone)
+      w.stufen.forEach((q, i) => {
+        const v = w.stufen[i - 1];
+        if (v && v.dir === q.dir) assert.ok(q.s - v.s > 0.245, `${wo}: ${(q.s - v.s).toFixed(2)} deep`);
+      });
       assert.ok(!w.eng, `${wo}: too steep`);
       for (const d of w.haengt) assert.ok(Math.abs(d) < 0.08, `${wo}: ends ${d.toFixed(2)} off the ground`);
     }
@@ -141,6 +145,18 @@ test('steps know their way, are made of what suits it and have walls only where 
     }
   }
   assert.ok(garten('steil', 'fluss').stufen.length >= 2);
+});
+test('whoever wants it easy in old age has a hand on a rail beside every stair, the others are not given one', () => {
+  for (const [id, art] of [
+    ['klar', 'stahl'],
+    ['ernte', 'holz'],
+  ]) {
+    // prettier-ignore
+    const S = garten('steil', id, { wer: ['alt'] }).stufen;
+    assert.ok(S.length, id);
+    assert.deepEqual([...new Set(S.map(s => s.o.gel))], [art], id);
+  }
+  assert.deepEqual([...new Set(garten('steil', 'klar').stufen.map(s => s.o.gel))], ['aus']);
 });
 test('on level ground nothing of this is there', () => {
   for (const [n, id] of [['reihe', 'klar'], ['klein', 'fluss']]) assert.equal(garten(n, id).stufen.length, 0); // prettier-ignore

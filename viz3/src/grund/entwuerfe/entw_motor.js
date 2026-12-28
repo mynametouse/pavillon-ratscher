@@ -92,7 +92,8 @@ export const ENTWMOTOR = (() => {
   function idee(D, site) {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
       eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
-      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site)], site);
+      gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.id) ? 'holz' : 'stahl',
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {

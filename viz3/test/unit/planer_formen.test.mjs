@@ -205,6 +205,40 @@ test('at a wall the drawn ground is level right up to it and untouched right beh
     nah(gezeichnet(B, -3.06, y), NETZ.hoehe(-3.06, y), 0.002);
   }
 });
+// (a thin wall of concrete is 14 cm thick: earth that reached further out stood in front of it as a green tooth)
+test('no earth stands in front of a thin wall, not at its corners either', () => {
+  let was = [0, ''];
+  for (let i = 0; i < 24; i++) {
+    const w = i * 0.37,
+      [c, s] = [Math.cos(w), Math.sin(w)],
+      mx = i * 0.31 - 3,
+      my = 2 - i * 0.23,
+      P = RE(-2.5, -3, 2.5, 3).map(([x, y]) => [mx + x * c - y * s, my + x * s + y * c]),
+      K = F.kette([eben({ P, z: 1.6, tal: 'mauer', dick: 0.14 })], NETZ.hoehe),
+      B = F.flicken(NETZ, K);
+    P.forEach((p, k) => {
+      const a = P[(k + 3) % 4],
+        b = P[(k + 1) % 4],
+        weg = q => (l => [(p[0] - q[0]) / l, (p[1] - q[1]) / l])(Math.hypot(p[0] - q[0], p[1] - q[1])),
+        [u, v] = [weg(a), weg(b)]; // out along both sides
+      for (const [e, f] of [
+        [0.09, -0.02],
+        [0.09, -0.1],
+        [0.09, -0.25],
+        [-0.02, 0.09],
+        [-0.1, 0.09],
+        [-0.25, 0.09],
+        [0.09, 0.09],
+      ]) {
+        const x = p[0] + u[0] * e + v[0] * f,
+          y = p[1] + u[1] * e + v[1] * f,
+          zuviel = gezeichnet(B, x, y) - NETZ.hoehe(x, y);
+        if (zuviel > was[0]) was = [zuviel, `${i}/${k} ${e} ${f}`];
+      }
+    });
+  }
+  assert.ok(was[0] < 0.03, `${was[0].toFixed(2)} m of earth in front of the wall (${was[1]})`);
+});
 test('where a wall has run out the last low step is closed too: nobody looks through the ground', () => {
   const K = F.kette([eben({ z: 0.1, tal: 'mauer', berg: 'mauer' })], NETZ.hoehe),
     B = F.flicken(NETZ, K),

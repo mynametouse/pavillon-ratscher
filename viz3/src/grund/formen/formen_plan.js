@@ -16,6 +16,7 @@ import { ENTWSTUFEN } from '../entwuerfe/entw_stufen.js';
 import { T } from '../grund_text.js';
 import { FORMEN } from './formen_boden.js';
 import { FORMENBILD } from './formen_bild.js';
+import { FORMENGELAENDER } from './formen_gelaender.js';
 import { FORMENLINIEN as L } from './formen_linien.js';
 import { FORMENREIN } from './formen_rein.js';
 import { ERDE } from './formen_typen.js';
@@ -157,9 +158,14 @@ export const FORMENPLAN = (() => {
     });
   }
   function rat(w) {
-    if (w.hinweise) return w.hinweise;
+    const it = GBAU.state.items.find(q => q.id === w.id),
+      { gel: art } = (it && (GBAU.built(it) || {}).o) || {},
+      gel = !!art && art !== 'aus';
+    if (w.hinweise && w.gel === gel) return w.hinweise;
+    w.gel = gel;
     const site = GPLAN.site ? GPLAN.site() : { trees: [] };
     return (w.hinweise = L.hinweise(w.K, w.i, {
+      gel,
       grenze: G.grenze,
       baeume: (site.trees || []).map(t => ({ x: t[0], y: t[1], r: t[2] })),
       haeuser: FORMEN.haeuser(),
@@ -186,7 +192,11 @@ export const FORMENPLAN = (() => {
     if (m.auf > 0.02) Z.push(zeile('auf', T('{n} m³ auffüllen', { n: menge(m.auf) })));
     if (abs(rest) > max(0.1, 0.1 * max(m.ab, m.auf)))
       Z.push(zeile('', rest > 0 ? T('{n} m³ abfahren (lose)', { n: menge(rest * ERDE.LOCKER) }) : T('{n} m³ anliefern (lose)', { n: menge(-rest * ERDE.LOCKER) }))); // prettier-ignore
+    const gebaut = GBAU.state.items.find(q => q.id === id),
+      I = (gebaut && (GBAU.built(gebaut) || {}).info) || {};
     if (m.hoch) Z.push(zeile('', T('Mauer {l} m lang, bis {h} m hoch', { l: menge(m.lang), h: kurz(ceil(m.hoch * 20 - 0.01) / 20) }))); // prettier-ignore
+    if (I.gelaender && I.gelaender.lang > 0.05) Z.push(zeile('', T('Geländer {l} m lang, {h} cm hoch', { l: menge(I.gelaender.lang), h: round(FORMENGELAENDER.HOCH * 100) }))); // prettier-ignore
+    if (I.handlauf && I.handlauf.lang > 0.05) Z.push(zeile('', T('Handlauf {l} m lang, {h} cm über den Stufen', { l: menge(I.handlauf.lang), h: round(FORMENGELAENDER.HAND * 100) }))); // prettier-ignore
     let h = `<div class="gp-erd">${L.bild(w.schnitt, { b: 286 })}<ul>${Z.join('')}</ul>`;
     if (m.wasser > 0.02) {
       const dach = L.dach(m.wasser);

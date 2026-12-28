@@ -22,6 +22,8 @@ export const FORMENREIN = (() => {
     KANTE = 0.05, // the upper edge of a bank is rounded, so is its foot
     FUSS = 0.1,
     SAUM = 0.03, // the drawn step of a wall lies this far outside the outline: under the wall
+    KNICK = 0.012, // an outline that is further than this from straight within a cell of the patch …
+    TEILE = 3, // … gets so many times finer cells there
     SPUR = 0.06, // a step lower than this needs no wall
     UNTEN = 0.06, // the foot of a wall beside steps
     LEISTE = 0.25; // … and up to this one the ground closes it itself, there the wall may have run out
@@ -292,7 +294,39 @@ export const FORMENREIN = (() => {
     }
     return aus;
   }
-  function stufen(E, vor, vorige) {
+  // … and where another way joins it (wege: [{ L, b }]): there one steps aside
+  function zweige(E, wege) {
+    const ort = FORMENWEG.ort(E.L),
+      lang = GBFORM.laenge(E.L),
+      gleich = L => abstand2(L[0], E.L[0]) + abstand2(L[L.length - 1], E.L[E.L.length - 1]) < 1e-6,
+      aus = [];
+    for (const { L, b } of wege) {
+      if (L.length < 2 || gleich(L)) continue;
+      const h = b / 2 + LUFT;
+      for (const q of [L[0], L[L.length - 1]]) {
+        let [g, s] = [1e9, 0];
+        for (let a = 0; a <= lang; a += 0.05) {
+          const p = ort(a),
+            d = hypot(p.x - q[0], p.y - q[1]);
+          if (d < g) [g, s] = [d, a];
+        }
+        if (g < E.b / 2 + 0.25 && s > h && s < lang - h) aus.push([s - h, s + h]);
+      }
+    }
+    return aus;
+  }
+  const abstand2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  // both, one after the other: two that lie close together are one
+  function ruhig(L) {
+    const aus = [];
+    for (const [a, b] of L.sort((p, q) => p[0] - q[0])) {
+      const v = aus[aus.length - 1];
+      if (v && a - v[1] < 0.6) v[1] = max(v[1], b);
+      else aus.push([a, b]);
+    }
+    return aus;
+  }
+  function stufen(E, vor, vorige, alle) {
     const DS = 0.05,
       ort = FORMENWEG.ort(E.L),
       Q = [[E.L[0][0], E.L[0][1]]]; // its line every five centimetres
@@ -350,7 +384,7 @@ export const FORMENREIN = (() => {
         }),
         auf.map((W, i) => !!W || still(i * DS)),
         DS,
-        absaetze(E.L, E.b / 2 + LUFT).map(([a, b]) => [a + vorn, b + vorn])
+        ruhig([...absaetze(E.L, E.b / 2 + LUFT), ...zweige(E, alle)]).map(([a, b]) => [a + vorn, b + vorn])
       ),
       hb = E.b / 2 + LUFT,
       P = links(
@@ -611,7 +645,8 @@ export const FORMENREIN = (() => {
         da = O.b - O.a,
         weit = min(k, da - 1),
         dir = jo > jt ? 1 : -1;
-      if (!land && (!eben(O) || k * DS + 0.8 > da * DS)) eng = true;
+      // (what one step overcomes needs no room)
+      if (!land && H > 0.19 && (!eben(O) || k * DS + 0.8 > da * DS)) eng = true;
       if (!eben(O) || (land && k * DS + 0.8 > da * DS)) continue;
       for (let m = 0; m < weit; m++) auf[jo + dir * m] = null;
       schnitt.push([min(jo, jo + dir * (weit - 1)) * DS - 1e-6, max(jo, jo + dir * (weit - 1)) * DS + 1e-6, min(zA, zB)]); // prettier-ignore
@@ -721,8 +756,10 @@ export const FORMENREIN = (() => {
   }
 
   // ---------------- one after another ----------------
+  // o.bleibt: houses, the ground under them stays; o.wege: all ways [{ L, b }], if there are others than those with steps
   function kette(L, grund, o = {}) {
     const werke = [],
+      wege0 = o.wege || L.filter(E => E.art === 'stufen'),
       fest = (o.bleibt || []).filter(P => P && P.length > 2).map(P => ({ R: rand(schlank(P)), K: GBFORM.kasten(P) })),
       // s: the drawn step at a house lies that far inside its wall
       imHaus = (x, y, s) => fest.some(({ R, K }) => x > K[0] && x < K[1] && y > K[2] && y < K[3] && R.an(x, y) > s);
@@ -748,7 +785,7 @@ export const FORMENREIN = (() => {
           : E.art === 'mulde'
             ? mulde(E, nach(werke.length))
             : E.art === 'stufen'
-              ? stufen(E, nach(werke.length), werke.slice())
+              ? stufen(E, nach(werke.length), werke.slice(), wege0)
               : Object.assign({}, E)
       );
     const hoehe = nach(werke.length),
@@ -975,11 +1012,11 @@ export const FORMENREIN = (() => {
       normale(x, y, w ? diff(z(i - 1, j), h, z(i + 1, j), q) : 0, w ? diff(z(i, j - 1), h, z(i, j + 1), q) : 0, w);
       return (I[e] = pos.length / 3 - 1);
     }
-    // a triangle cut along a wall: each piece takes the heights of its own side, so its corners belong to it alone
+    // a triangle cut along a wall: each piece takes the heights of its own side, so its corners belong to it alone. A corner on the cut brings along where to ask ([x, y, there x, there y])
     function stueck(T) {
       const cx = (T[0][0] + T[1][0] + T[2][0]) / 3,
         cy = (T[0][1] + T[1][1] + T[2][1]) / 3,
-        Z = T.map(([x, y]) => K.hoehe(x + (cx - x) * 0.002, y + (cy - y) * 0.002, SAUM)),
+        Z = T.map(([x, y, u = x + (cx - x) * 0.002, v = y + (cy - y) * 0.002]) => K.hoehe(u, v, SAUM)),
         d = (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[1][1] - T[0][1]) * (T[2][0] - T[0][0]);
       if (d < 1e-10) return;
       const gx = ((Z[1] - Z[0]) * (T[2][1] - T[0][1]) - (Z[2] - Z[0]) * (T[1][1] - T[0][1])) / d,
@@ -1012,20 +1049,51 @@ export const FORMENREIN = (() => {
         normale(E[k][0], E[k][1], -0.6 * w * u[0], -0.6 * w * u[1], 1);
       }
     }
+    // where the side a–b of a triangle meets the outline (u, v: the distances at its ends), as a corner of a's piece and of b's: each asks for its height a hair on its own side.
+    // A straight guess hits it but where the outline turns close by
+    function kreuzt({ R, s }, a, b, u, v) {
+      let [l, r, t] = [0, 1, u / (u - v)];
+      for (let i = 0; i < 24; i++) {
+        const z = R.an(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) + s;
+        if (abs(z) < 1e-5) break;
+        if (z > 0 === u > 0) [l, u] = [t, z];
+        else [r, v] = [t, z];
+        t = i < 3 ? l + ((r - l) * u) / (u - v) : (l + r) / 2;
+      }
+      const e = 3e-4 / (hypot(b[0] - a[0], b[1] - a[1]) || 1),
+        [ax, ay, bx, by] = [a[2] ?? a[0], a[3] ?? a[1], b[2] ?? b[0], b[3] ?? b[1]];
+      return [max(t - e, 0), min(t + e, 1)].map(w => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        ax + (bx - ax) * w,
+        ay + (by - ay) * w,
+      ]);
+    }
+    // does the outline turn within the cell? The distance is no straight function of the place then
+    function knickt({ R, s }, i, j) {
+      const f = (a, b) => R.an(X(i + a), Y(j + b)) + s,
+        [a, b, c, d] = [f(0, 0), f(1, 0), f(0, 1), f(1, 1)];
+      return [
+        [0.5, 0, (a + b) / 2],
+        [0, 0.5, (a + c) / 2],
+        [1, 0.5, (b + d) / 2],
+        [0.5, 1, (c + d) / 2],
+        [0.5, 0.5, (a + b + c + d) / 4],
+      ].some(([x, y, z]) => abs(f(x, y) - z) > KNICK);
+    }
     function teile(T, w) {
       if (w === M.length) return stueck(T);
-      const f = T.map(p => M[w].R.an(p[0], p[1]) + M[w].s),
+      const f = T.map(([x, y, u = x, v = y]) => M[w].R.an(u, v) + M[w].s),
         i = [0, 1, 2].find(a => f[a] > 0 !== f[(a + 1) % 3] > 0 && f[a] > 0 !== f[(a + 2) % 3] > 0);
       if (i === undefined) return teile(T, w + 1);
       const [a, b, c] = [T[i], T[(i + 1) % 3], T[(i + 2) % 3]],
         [u, v, x] = [f[i], f[(i + 1) % 3], f[(i + 2) % 3]],
-        auf = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t],
-        ab = auf(a, b, u / (u - v)),
-        ac = auf(a, c, u / (u - x));
-      if (M[w].wand) kante(ab, ac, a, b, M[w].leiste);
+        [ab, ba] = kreuzt(M[w], a, b, u, v),
+        [ac, ca] = kreuzt(M[w], a, c, u, x);
+      if (M[w].wand) kante(ab.slice(0, 2), ac.slice(0, 2), a, b, M[w].leiste);
       teile([a, ab, ac], w + 1);
-      teile([ab, b, c], w + 1);
-      teile([ab, c, ac], w + 1);
+      teile([ba, b, c], w + 1);
+      teile([ba, c, ca], w + 1);
     }
     for (const z of zellen) {
       const j = (floor(z / n) - j0) * F,
@@ -1034,11 +1102,16 @@ export const FORMENREIN = (() => {
         for (let a = k; a < k + F; a++) {
           const mx = X(a + 0.5),
             my = Y(b + 0.5);
-          if (M.some(W => abs(W.R.an(mx, my) + W.s) < q * 0.75)) {
+          const nah = M.filter(W => abs(W.R.an(mx, my) + W.s) < q * 0.75);
+          if (nah.length) {
             schnitt[b * nx + a] = 1;
-            const [c, d, e, g] = [[X(a), Y(b)], [X(a + 1), Y(b)], [X(a), Y(b + 1)], [X(a + 1), Y(b + 1)]]; // prettier-ignore
-            teile([c, d, g], 0);
-            teile([c, g, e], 0);
+            const f = nah.some(W => knickt(W, a, b)) ? 1 / TEILE : 1;
+            for (let v = b; v < b + 1 - 1e-6; v += f)
+              for (let u = a; u < a + 1 - 1e-6; u += f) {
+                const [c, d, e, g] = [[X(u), Y(v)], [X(u + f), Y(v)], [X(u), Y(v + f)], [X(u + f), Y(v + f)]]; // prettier-ignore
+                teile([c, d, g], 0);
+                teile([c, g, e], 0);
+              }
           } else {
             const c = ecke(a, b),
               d = ecke(a + 1, b),
@@ -1131,8 +1204,12 @@ export const FORMENREIN = (() => {
     // (steps lead from one place to another: these are made first)
     aus = (dinge, grund, o) => {
       const W = dinge.filter(ist).map(werk).filter(Boolean),
-        S = w => w.art === 'stufen';
-      return kette([...W.filter(w => !S(w)), ...W.filter(S)], grund, o);
+        S = w => w.art === 'stufen',
+        wege = dinge
+          .filter(it => it && it.typ === 'weg-frei')
+          .map(it => werk({ ...it, typ: 'boden-stufen' }))
+          .filter(Boolean);
+      return kette([...W.filter(w => !S(w)), ...W.filter(S)], grund, { ...o, wege: [...wege, ...W.filter(S)] });
     };
 
   // ---------------- a level place for a thing that stands on a slope ----------------
