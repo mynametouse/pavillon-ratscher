@@ -3,6 +3,8 @@
 counts is what is left of it. On 28.12.2026 the ground of the planner – the program with the most in it – made the graphics driver of a new laptop run out of its stack, and the
 browser then gave no 3D at all. Since then planer_grafik keeps an eye on it.
     aktiv(text)      the lines that take part (the #if branches worked out)        groesse(text)   main() and every function it calls, in characters
+    frueh(text)      functions that leave early (more than one return) → how often the program calls them: Microsoft's compiler, which Chrome and Edge use on Windows, ran out of its stack over
+                     the fourth call of one in the ground (28.12.2026)
     LAUSCHER         for a page, before it loads: window.GLSL = [{ v, f }], the two texts of every program it makes – and the page takes this machine for one with a graphics card,
                      so they are the programs somebody's computer gets"""
 import re
@@ -68,3 +70,11 @@ def groesse(text):
         if f in M: los += re.findall(r'\b[A-Za-z_]\w*\b', M[f])
         for _, k in F.get(f, []): n += len(re.sub(r'\s+', '', k)); los += [w for w in set(re.findall(r'\b[A-Za-z_]\w*\b', k)) if w in F or w in M]
     return n
+
+
+def frueh(text):
+    F, _ = funktionen(text); n = {}
+    def geh(f, mal, tief=0):
+        for w in re.findall(r'\b([A-Za-z_]\w*)\s*\(', F[f][0][1]) if f in F and tief < 12 else []:
+            if w in F and w != f: n[w] = n.get(w, 0) + mal; geh(w, mal, tief + 1)
+    geh('main', 1); return {w: k for w, k in n.items() if any(len(re.findall(r'\breturn\b', r)) > 1 for _, r in F[w])}
