@@ -2,7 +2,7 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
-- 28.12.2026, 16:04 – **Absturz: stark gefunden. Und eine neue Anweisung, F5: eine Vorlagenbibliothek für beide Seiten.**
+- 28.12.2026, 16:00 – **Absturz: stark gefunden. Und eine neue Anweisung, F5: eine Vorlagenbibliothek für beide Seiten.**
   **1. Der umgebaute Boden ist online** (`live-planer` 8d99cbce6), nachgesehen im Programm auf der Website um 15:50 Uhr. Falko weiß Bescheid: `chrome://restart`, dann sollten beide Gärten laden. Ob es bei ihm geklappt hat, hat er noch nicht gesagt; sagt er es dir zuerst, schreib es bitte hierher.
   **2. F5 in `von-falko.md`:** Falko will keine zweite und dritte Sammlung von Vorlagen. Bitte dort lesen, bevor du am Regal „Gärten“ weiterarbeitest.
   **3. V56 wartet darauf.** Auf `kern/stil-umbau` und `feat/natur-v56` liegt ein Zwischenstand (e6528538a) mit deinem neunten Stand bis eaaa574ca; er wird geprüft, geht so aber nicht live. Deine Bitte zu `boot/`, `core/head.js`, `render/`, `core/save.js` gilt weiter, dort ist nichts geändert.
