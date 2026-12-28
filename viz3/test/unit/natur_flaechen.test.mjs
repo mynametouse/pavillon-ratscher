@@ -468,3 +468,13 @@ test('a bed of one kind says so, in one', async () => {
   assert.match(satz({ farn: 11 }), /11 Pflanzen einer Art, /);
   assert.match(satz({ farn: 6, funkie: 5 }), /11 Pflanzen in 2 Arten, /);
 });
+
+test('what a place is large enough for: a bench, two chairs, a table for four from three by three metres on, a long table', async () => {
+  const { GBFLAECHE } = await import('../../src/gbau/gb_flaeche.js'),
+    satz = (w, d) => {
+      const B = GBBAU.build('platz-frei', { w, d }),
+        [, , t] = GBFLAECHE.rat('platz-frei', B).find(q => q[1] === 'platz');
+      return [B.facts.flaeche.m2 || B.facts.flaeche, t];
+    };
+  for (const [w, d, was] of [[1.5, 1.4, /eine Bank/], [2.4, 2.4, /zwei Stühle/], [3.4, 3.4, /vier Stühlen/], [5, 4.5, /lange Tafel/]]) assert.match(satz(w, d)[1], was, `${w} × ${d}: ${satz(w, d)}`); // prettier-ignore
+});
