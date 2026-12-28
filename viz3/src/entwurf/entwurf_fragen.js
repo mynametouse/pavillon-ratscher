@@ -31,7 +31,7 @@ export const ENTFRAGEN = (() => {
         { id: 'gemuese', name: 'Gemüse ernten', wirkt: (W, L) => { W.gemuese = Math.max(W.gemuese, clamp(L.typ.garten * 0.07, 7, 60)); W.fest.gemuese = true; } }, // prettier-ignore
         { id: 'obst', name: 'Obst und Beeren', wirkt: W => { W.obst = W.fest.obst = true; } }, // prettier-ignore
         { id: 'spiel', name: 'Spielen', wirkt: W => { W.spiel = W.fest.spiel = true; } }, // prettier-ignore
-        { id: 'wasser', name: 'Wasser', wirkt: W => { W.wasser = W.fest.wasser = !W.kinder; } }, // prettier-ignore
+        { id: 'wasser', name: 'Wasser', wirkt: W => { W.wasser = W.fest.wasser = !W.kinder; W.ohneWasser = !!W.kinder; } }, // prettier-ignore
         { id: 'feuer', name: 'Feuer am Abend', wirkt: W => { W.feuer = W.fest.feuer = true; } }, // prettier-ignore
         { id: 'natur', name: 'Tiere und Blüten', wirkt: W => { W.natur = true; } }, // prettier-ignore
       ],

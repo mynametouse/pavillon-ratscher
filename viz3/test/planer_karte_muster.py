@@ -1,0 +1,181 @@
+# the services the map asks, made up (viz3/test/planer_karte.py): an aerial photo, the base map, parcels, the place search – an invented village on a grid, no real place, no real
+# property. Plain Python, nothing to install. route(ctx) answers every foreign address of the page out of this file and notes what was asked.
+import re, json, math, zlib, struct, urllib.parse
+R = 6378137.0
+HALB = math.pi * R
+
+# two houses for the search, each on a parcel of the village
+def haus(nr, lat, lon): return {'place_id': 10 + nr, 'osm_type': 'node', 'lat': str(lat), 'lon': str(lon), 'category': 'place', 'type': 'house', 'place_rank': 30, 'addresstype': 'place', 'name': '', 'display_name': f'{nr}, Musterweg, Musterdorf, Thüringen, Deutschland',
+    'address': {'house_number': str(nr), 'road': 'Musterweg', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': [str(lat - 1e-4), str(lat + 1e-4), str(lon - 1e-4), str(lon + 1e-4)]}
+HAEUSER = {'musterweg 7': [haus(7, 50.98365, 11.0277)], 'musterweg 9': [haus(9, 50.98365, 11.0285)]}
+
+def png(w, h, zeilen):
+    def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
+    return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + teil(b'IDAT', zlib.compress(b''.join(b'\0' + z for z in zeilen), 1)) + teil(b'IEND', b'')
+
+def pnga(w, h, d):
+    """RGBA out of one bytearray"""
+    def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
+    return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + teil(b'IDAT', zlib.compress(b''.join(b'\0' + bytes(d[j * w * 4:(j + 1) * w * 4]) for j in range(h)), 1)) + teil(b'IEND', b'')
+
+# UTM zone 32/33, good to a centimetre near by (Krüger, order 3), for the parcels
+def utm(lon, lat, zone):
+    f = 1 / 298.257223563; n = f / (2 - f); A = R / (1 + n) * (1 + n * n / 4 + n ** 4 / 64); e = 2 * math.sqrt(n) / (1 + n)
+    a = [n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240]
+    p, l = math.radians(lat), math.radians(lon - (zone * 6 - 183)); t = math.sinh(math.atanh(math.sin(p)) - e * math.atanh(e * math.sin(p)))
+    xi, et = math.atan2(t, math.cos(l)), math.atanh(math.sin(l) / math.sqrt(1 + t * t))
+    E = et + sum(a[j - 1] * math.cos(2 * j * xi) * math.sinh(2 * j * et) for j in (1, 2, 3)); N = xi + sum(a[j - 1] * math.sin(2 * j * xi) * math.cosh(2 * j * et) for j in (1, 2, 3))
+    return 500000 + 0.9996 * A * E, 0.9996 * A * N
+
+# the village: blocks of 2 × 3 parcels, 24 × 34 m each, a street of 8 m round every block (metres of UTM, from round numbers on)
+B, H, STR = 24.0, 34.0, 8.0
+BX, BY = 3 * B + STR, 2 * H + STR
+def parzellen(e0, n0, e1, n1):
+    L = []
+    for i in range(math.floor(e0 / BX), math.floor(e1 / BX) + 1):
+        for j in range(math.floor(n0 / BY), math.floor(n1 / BY) + 1):
+            for a in range(3):
+                for b in range(2):
+                    x, y = i * BX + a * B, j * BY + b * H
+                    if x < e1 and x + B > e0 and y < n1 and y + H > n0: L.append((i % 90 * 10 + a * 2 + b + 1, j % 90 + 1, x, y))
+    return L
+
+def gml(land, zone, box, viele):
+    P = parzellen(*box)[:viele]
+    m = ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H}</flaeche></Flurstueck></wfs:member>''' for z, j, x, y in P)
+    return f'<?xml version="1.0" encoding="utf-8"?><wfs:FeatureCollection numberMatched="unknown" numberReturned="{len(P)}" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0">{m}</wfs:FeatureCollection>'
+
+# Bavaria's way: only a picture of the parcels, black lines of one pixel on pink, or on nothing (box in EPSG:3857)
+def linienbild(w, s, o, n, b, h, farbe, zone=32):
+    grad = lambda mx, my: (math.degrees(mx / R), math.degrees(math.atan(math.sinh(my / R))))
+    p0, p1, p2 = utm(*grad(w, n), zone), utm(*grad(o, n), zone), utm(*grad(w, s), zone); d = bytearray(bytes((252, 224, 224, 255) if farbe else (0, 0, 0, 0)) * (b * h))
+    a, c, e, f = p1[0] - p0[0], p2[0] - p0[0], p1[1] - p0[1], p2[1] - p0[1]; det = a * f - c * e
+    def px(x, y): x, y = x - p0[0], y - p0[1]; return (f * x - c * y) / det * b, (a * y - e * x) / det * h
+    def linie(q, r):
+        quer = abs(r[1] - q[1]) > abs(r[0] - q[0]); (u0, v0), (u1, v1) = sorted(((q[1], q[0]), (r[1], r[0])) if quer else (q, r)); k = (v1 - v0) / (u1 - u0); U, V = (h, b) if quer else (b, h)
+        for u in range(max(0, int(u0)), min(U, int(u1) + 1)):
+            m = v0 + (u + 0.5 - u0) * k
+            if 0 <= m < V: i = ((u * b + int(m)) if quer else (int(m) * b + u)) * 4; d[i:i + 4] = b'\0\0\0\xff'
+    for _, _, x, y in parzellen(min(p0[0], p2[0]) - 9, min(p1[1], p2[1]) - 9, max(p1[0], p0[0]) + 9, max(p0[1], p1[1]) + 9):
+        E = [px(x, y), px(x + B, y), px(x + B, y + H), px(x, y + H)]
+        for i in range(4): linie(E[i], E[(i + 1) % 4])
+    return pnga(b, h, d)
+
+# a photo of it: ground in soft stripes along the metres, so that a shifted or stretched picture is seen at once. Colour of the state first
+def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
+    zeilen = []
+    for j in range(h):
+        y = n - (n - s) * (j + 0.5) / h; q = int(y // 16) & 1
+        if j and q == vor: zeilen.append(zeilen[-1]); continue
+        vor = q
+        z = bytearray()
+        for i in range(b):
+            x = w + (o - w) * (i + 0.5) / b; k = 14 if (int(x // 16) & 1) ^ q else 0
+            z += bytes((farbe[0] + k, farbe[1] + k, farbe[2] + k))
+        zeilen.append(bytes(z))
+    return png(b, h, zeilen)
+
+# the vector tiles of basemap.de with two of their layers: a house number on every parcel, the names of the streets between the blocks. Mapbox vector tile 2.1, written by hand
+LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
+def varint(v):
+    b = b''
+    while v > 127: b += bytes([v & 127 | 128]); v >>= 7
+    return b + bytes([v])
+def feld(nr, d): return varint(nr << 3 | 2) + varint(len(d)) + d
+def ebene(name, dinge):
+    K, V, F = [], [], b''
+    for art, P, werte in dinge:
+        T = b''
+        for k, v in werte.items():
+            if k not in K: K.append(k)
+            if v not in V: V.append(v)
+            T += varint(K.index(k)) + varint(V.index(v))
+        G, x, y = b'', 0, 0
+        for i, (a, c) in enumerate(P):
+            if i < 2: G += varint((1 if i == 0 else 2) | (1 if i == 0 else len(P) - 1) << 3)
+            G += b''.join(varint(d << 1 if d >= 0 else -d * 2 - 1) for d in (a - x, c - y)); x, y = a, c
+        F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
+    return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
+def vektorkachel(z, x, y, zone=32):
+    if z < 14: return b''
+    grad = lambda u, v: (u / 2 ** z * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / 2 ** z)))))
+    o, p, q = (utm(*grad(x + a, y + b), zone) for a, b in ((0, 0), (1, 0), (0, 1)))
+    a, b, c, d = p[0] - o[0], q[0] - o[0], p[1] - o[1], q[1] - o[1]; det = a * d - b * c
+    def tk(e, n): e, n = e - o[0], n - o[1]; return round((d * e - b * n) / det * 4096), round((a * n - c * e) / det * 4096)
+    e0, e1, n0, n1 = o[0] - 40, p[0] + 40, q[1] - 40, o[1] + 40
+    A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': str(nr % 97 + 1)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1)]
+    S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
+    S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
+    return ebene('Adresse', A) + ebene('Verkehrslinie', S)
+
+ORTE = [
+    {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
+     'address': {'park': 'Musterpark', 'suburb': 'Unterdorf', 'town': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'postcode': '99999', 'country_code': 'de'}, 'boundingbox': ['50.98260', '50.98460', '11.02600', '11.02920']},
+    {'place_id': 2, 'osm_type': 'node', 'lat': '50.97000', 'lon': '11.04000', 'category': 'place', 'type': 'village', 'place_rank': 19, 'addresstype': 'village', 'name': 'Musterdorf', 'display_name': 'Musterdorf, Thüringen, Deutschland',
+     'address': {'village': 'Musterdorf', 'state': 'Thüringen', 'ISO3166-2-lvl4': 'DE-TH', 'country_code': 'de'}, 'boundingbox': ['50.95', '50.99', '11.0', '11.08']},
+]
+
+# a photo service that has given its layer a new name and knows neither Web Mercator nor JPEG: what it says about itself, and what it says when it is asked as before
+ANDERS = """<?xml version="1.0"?><WMS_Capabilities version="1.3.0"><Capability><Request><GetMap><Format>image/png</Format></GetMap></Request><Layer><Title>Musterdienst</Title><CRS>EPSG:25832</CRS><CRS>EPSG:4326</CRS>
+<Layer><Name>dop20_neu_cir</Name><Title>Orthophotos 20 cm Infrarot</Title></Layer><Layer><Name>dop20_neu</Name><Title>Orthophotos 20 cm</Title></Layer></Layer></Capability></WMS_Capabilities>"""
+NEIN = '<?xml version="1.0"?><ServiceExceptionReport><ServiceException code="LayerNotDefined">Diese Ebene gibt es nicht</ServiceException></ServiceExceptionReport>'
+
+class Gefragt(list):
+    """what was asked; los() lets go of the requests that were left hanging (before the page is closed, else Playwright complains)"""
+    def __init__(self): self.offen = []
+    def los(self):
+        for r in self.offen:
+            try: r.abort()
+            except Exception: pass
+        self.offen = []
+def route(ctx, aus=()):
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so. Returns the list of what was asked: (kind, url)."""
+    gefragt = Gefragt(); fotos = {}
+    CORS = {'Access-Control-Allow-Origin': '*'}
+    def antwort(r):
+        u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
+        if p.hostname in ('localhost', '127.0.0.1'): return r.continue_()
+        if 'wmts_basemapde' in u:
+            gefragt.append(('karte', u))
+            if 'karte' in aus: return r.fulfill(status=503, body='')
+            if 'k' not in fotos: fotos['k'] = png(256, 256, [bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for j in range(256) for i in [0]] and [b''.join(bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for i in range(256)) for j in range(256)])
+            return r.fulfill(status=200, body=fotos['k'], content_type='image/png', headers=CORS)
+        if p.path.endswith('.pbf'):
+            gefragt.append(('namen', u))
+            if 'namen' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=vektorkachel(*map(int, p.path[:-4].split('/')[-3:])), content_type='application/x-protobuf', headers=CORS)
+        if 'nominatim' in p.hostname:
+            gefragt.append(('suche', u))
+            if 'suche' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if p.path == '/reverse': return r.fulfill(status=200, body=json.dumps(ORTE[1]), content_type='application/json', headers=CORS)
+            for k, L in HAEUSER.items():
+                if k in q.get('Q', '').lower(): return r.fulfill(status=200, body=json.dumps(L), content_type='application/json', headers=CORS)
+            return r.fulfill(status=200, body=json.dumps(ORTE if 'muster' in q.get('Q', '').lower() else []), content_type='application/json', headers=CORS)
+        if q.get('REQUEST') == 'GetMap' and 'parzellarkarte' in p.path:
+            gefragt.append(('parzellen', u))
+            if 'flur' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=linienbild(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'farbe' in q['LAYERS']), content_type='image/png', headers=CORS)
+        if q.get('REQUEST') == 'GetFeatureInfo':
+            gefragt.append(('tag', u)); return r.fulfill(status=200, body='<xml version="1.0" encoding="UTF-8">\n_featuremember_$#$Name=32_664_5649$#$Titel=n/a$#$Erstellung=02.05.2024$#$Publikation=2024-11$#$Bezug=bDOM\n', content_type='text/plain', headers=CORS)
+        if q.get('REQUEST') == 'GetCapabilities':
+            gefragt.append(('auskunft', u)); return r.fulfill(status=200, body=ANDERS, content_type='text/xml', headers=CORS) if 'luftbild-anders' in aus else r.fulfill(status=503, body='', headers=CORS)
+        if q.get('REQUEST') == 'GetMap':
+            gefragt.append(('luftbild', u))
+            if 'luftbild-haengt' in aus: gefragt.offen.append(r); return
+            if 'luftbild' in aus: return r.fulfill(status=200, body='<ServiceExceptionReport/>', content_type='text/xml', headers=CORS)
+            if 'luftbild-anders' in aus and [q['LAYERS'], q['CRS'], q['FORMAT']] != ['dop20_neu', 'EPSG:4326', 'image/png']: return r.fulfill(status=200, body=NEIN, content_type='text/xml', headers=CORS)
+            w, s, o, n = map(float, q['BBOX'].split(',')); k = 1.59
+            if q['CRS'] == 'EPSG:4326': (w, o), (s, n) = ([math.radians(v) * R for v in (s, n)], [math.asinh(math.tan(math.radians(v))) * R for v in (w, o)]) # (latitude first)
+            rot = 'cir' in q['LAYERS']
+            key = (round(w, 1), round(n, 1), round(o, 1), q['WIDTH'], rot)
+            if key not in fotos: fotos[key] = foto(w / k, s / k, o / k, n / k, int(q['WIDTH']), int(q['HEIGHT']), (150, 84, 80) if rot else (96, 124, 72))
+            return r.fulfill(status=200, body=fotos[key], content_type='image/png', headers=CORS)
+        if q.get('REQUEST') == 'GetFeature':
+            gefragt.append(('flur', u))
+            if 'flur' in aus: return r.fulfill(status=200, body='<?xml version="1.0"?><ows:ExceptionReport><ows:Exception><ows:ExceptionText>Dienst in Wartung</ows:ExceptionText></ows:Exception></ows:ExceptionReport>', content_type='text/xml', headers=CORS)
+            b = [float(v) for v in q['BBOX'].split(',')[:4]]; m = re.search(r'258(\d\d)', q['BBOX']); zone = int(m.group(1)) if m else 33
+            if not m: b = [*utm(b[0], b[1], zone), *utm(b[2], b[3], zone)]
+            return r.fulfill(status=200, body=gml('16', zone, b, int(q['COUNT'])), content_type='text/xml', headers=CORS)
+        gefragt.append(('fremd', u)); return r.abort()
+    ctx.route('**/*', antwort)
+    return gefragt

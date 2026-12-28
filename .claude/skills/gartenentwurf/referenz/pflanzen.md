@@ -2,7 +2,7 @@
 
 ## Erst Gerüst, dann Farbe
 
-1. **Hecken** sind die Wände: 0,8 m breit geschnitten, 1,7 m als Blütenhecke, 1,3 m als Beerenreihe. Zur Straße 0,9 m hoch, sonst 1,6 bis 1,8. Lücken am Tor, vor Bauten an der Grenze und dort, wo der Blick offen bleiben soll.
+1. **Hecken** sind die Wände: 0,8 m breit geschnitten, 1,7 m als Blütenhecke, 1,3 m als Beerenreihe. Zur Straße 0,9 m hoch und einen Meter von der Grenze, damit der Vorgarten offen bleibt und vor dem Fenster Platz für Stauden ist, sonst 1,6 bis 1,8. Lücken am Tor, vor Bauten an der Grenze und dort, wo der Blick offen bleiben soll.
 2. **Bäume** sind das Dach. Der wichtigste ist der Hausbaum: klein, vier bis neun Meter von der Terrasse, dort, wo nachmittags die Sonne steht, und neben dem Blick, nicht darin. Danach etwa ein Baum auf 150 m², die hohen an den Rand.
 3. **Sträucher** füllen die Tiefe am Rand, jeder mit so viel Platz, wie er ausgewachsen braucht.
 4. **Stauden** liegen an allem, wo man geht und sitzt: ein Streifen von 0,55 m (wenig Zeit), 1,3 m oder 2 m (viel Zeit). In Stücken, die man an einem Tag bepflanzen kann.
@@ -14,14 +14,16 @@ Innerhalb eines Staudenbeets: wenige hohe Gerüststauden, dazu Begleiter in Grup
 - **Lebensbereiche** entscheiden, nicht Farben: Gehölz, Gehölzrand, Freifläche, Beet, Steinanlage, Wasserrand, jeweils trocken bis nass ([Q2]).
 - **Unter einer Krone ist Schatten**, auch unter der, die erst in zehn Jahren da ist. Dort kommen Schattenstauden hin, am Rand der Krone Gräser und Schmetterlingspflanzen, keine Prachtstauden.
 - **Nasse Füße** vertragen von den Gehölzen des Motors nur Felsenbirne, Holunder, Schneeball und Faulbaum, und auch die nur für kurze Zeit.
-- **Neben einem Teich** keine Krone, die hineinfällt.
+- **Neben einem Teich** keine Krone, die hineinfällt. **Über Schuppen und Feuer** auch keine: bis zu den Flammen bleiben drei Meter, auch bei einer Feuerschale am Sitzplatz.
 - **Klima, Boden und Recht** fragt der Planer für jede Pflanze ab (`o.darf`, `o.abstand`).
 
 ## Obst
 
 - Ein einzelner Baum muss sich selbst befruchten: Zwetsche, Sauerkirsche, Quitte, Mirabelle.
-- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen (`ENTPFLANZ.sorten`).
+- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen (`ENTPFLANZ.sorten`), höchstens 28 m auseinander, sonst finden die Bienen nicht hinüber. Wer keinen Partner findet, wird eine Zwetsche, Sauerkirsche, Quitte oder Mirabelle, die allein trägt.
 - Rund 6 m von Stamm zu Stamm, mindestens sieben Stunden Sonne im Mai.
+- Obst braucht mindestens den halben Tag Sonne. In einer Reihe, deren Sorten noch offen sind, gilt für jeden Platz der größte Abstand aller Sorten.
+- Beeren halten zur Grenze jede ihren eigenen Abstand, eine Reihe davon ist vor dem Gesetz keine Hecke.
 - Beeren dort in die Hecke, wo mindestens sechs Stunden Sonne sind. Im Schatten steht eine Schnitthecke.
 - Eine Hasel allein trägt schlecht. Zwei oder keine.
 

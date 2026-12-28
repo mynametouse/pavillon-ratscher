@@ -1,0 +1,215 @@
+# the general garden planner, steps 1 and 2 (docs/planer/karte.md): find a place, see it from above, take the parcels by click or draw the border, look at the numbers, go on. Every
+# service is made up (planer_karte_muster.py: an invented village in Thuringia), so nothing is asked on the net; the real ones: planer_karte_dienste.py.
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_karte
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib, planer_karte_muster as M
+port = sys.argv[1]
+OUT = lib.out('planer_karte'); ck = lib.Checks('planer_karte'); errs = []
+URL = f'http://localhost:{port}/planer/neu.html'
+
+def seite(b, aus=(), **kw):
+    ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True, accept_downloads=True, **kw)
+    G = M.route(ctx, aus); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+    # (a service that is out says so on the console by itself)
+    pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and not (aus and 'Failed to load resource' in m.text) else None)
+    return ctx, pg, G
+def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def ruhe(pg, ms=15000): pg.wait_for_function('PLANER.karte.fertig() && !PLANER.sammler.laedt() && !PLANER.namen.laedt()', timeout=ms); pg.wait_for_timeout(260)
+def stand(pg): return json.loads(pg.evaluate('JSON.stringify(PLANER.grenze.stand())'))
+# where a place of the map is in the window
+def px(pg, lon, lat): return pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", [lon, lat])
+def klick(pg, p): pg.mouse.move(p[0] - 3, p[1] - 2); pg.mouse.move(*p); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(60)
+def zieh(pg, a, b):
+    pg.mouse.move(*a); pg.mouse.down()
+    for i in range(1, 9): pg.mouse.move(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8)
+    pg.mouse.up(); pg.wait_for_timeout(60)
+def sagt(pg): return pg.inner_text('#tafel')
+nah = lambda a, b, t: abs(a - b) <= t
+
+with lib.browser() as b:
+    # ---------------- the whole way ----------------
+    ctx, pg, G = seite(b)
+    pg.goto(URL, wait_until='load'); ruhe(pg); bild(pg, '1-wo')
+    ck('step 1 asks where the garden is', 'Wo liegt dein Garten?' in sagt(pg))
+    ck('nothing was searched before Enter', not [1 for a, u in G if a == 'suche'])
+    ck('nothing to roll sideways at 1280 × 631', pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'))
+    pg.keyboard.type('Musterpark'); pg.wait_for_timeout(300)
+    ck('typing alone asks nothing', not [1 for a, u in G if a == 'suche'])
+    pg.keyboard.press('Enter'); pg.wait_for_function('PLANER.S.schritt === 2', timeout=20000); ruhe(pg); bild(pg, '2-luftbild')
+    ck('one request to the search', len([1 for a, u in G if a == 'suche']) == 1)
+    ck('a needle marks what was found', pg.evaluate('PLANER.karte.nadel()') == [11.0276, 50.9836])
+    ck('two hits, readable', pg.locator('.treffer button').count() == 2 and pg.evaluate("getComputedStyle(document.querySelector('.treffer b')).color") != 'rgb(255, 255, 255)')
+    o = pg.evaluate('PLANER.karte.ort()')
+    ck('the map is there', nah(o['lat'], 50.9836, 1e-4) and nah(o['lon'], 11.0276, 1e-4) and o['zoom'] > 17, json.dumps(o))
+    ck('the photo comes from Thuringia', any('geoportal-th.de' in u for a, u in G if a == 'luftbild') and not any('geoportal-th.de' not in u for a, u in G if a == 'luftbild'))
+    q = pg.inner_text('.gk-quellen'); ck('the sources are named', 'GDI-Th' in q and 'OpenStreetMap' in q and 'Flurstücke' in q, q)
+    pg.wait_for_function("document.querySelector('.gk-quellen').textContent.includes('Luftbild Mai 2024')", timeout=8000); ck('… and when the photo was taken, asked once', len([1 for a, u in G if a == 'tag']) == 1, [u for a, u in G if a == 'tag'])
+
+    # ---------------- names of streets, numbers of houses ----------------
+    pg.evaluate('PLANER.karte.zeige(11.0276, 50.9836, 18.8, { sofort: true })'); ruhe(pg); bild(pg, '2b-namen')
+    N = lambda: json.loads(pg.evaluate("JSON.stringify(PLANER.namen.gezeigt().map(q => ({ art: q.art, text: q.text, winkel: q.winkel, p: PLANER.karte.aufBild([0, 0]) && PLANER.karte.ausWelt(q.w) })))"))
+    L = N(); da = {q['text'] for q in L if q['art'] == 'strasse'}; nr = [q for q in L if q['art'] == 'nummer' and 0 < q['p'][0] < 930 and 0 < q['p'][1] < 580]
+    ck('the photo carries the names of the streets and the numbers of the houses', len(da) >= 3 and da <= set(M.LAENGS + M.QUER) and len(nr) >= 20, json.dumps([sorted(da), len(nr)], ensure_ascii=False))
+    ck('… from as few tiles as there are', 1 <= len([1 for a, u in G if a == 'namen']) <= 9 and len({u for a, u in G if a == 'namen'}) == len([1 for a, u in G if a == 'namen']))
+    schalter = pg.get_by_role('button', name='Straßennamen und Hausnummern zeigen'); schalter.click(); pg.wait_for_timeout(100)
+    ck('a switch takes them away', not N() and schalter.get_attribute('aria-pressed') == 'false')
+    pg.get_by_role('button', name='Karte', exact=True).click(); pg.wait_for_timeout(100); ck('the map has names of its own: no switch there', not schalter.is_visible())
+    pg.get_by_role('button', name='Luftbild', exact=True).click(); schalter.click(); ruhe(pg); ck('… and brings them back', len(N()) == len(L), [len(N()), len(L)])
+
+    # ---------------- parcels by click ----------------
+    # three parcels side by side in the middle of the picture, as the made-up register has them
+    F = json.loads(pg.evaluate("""(() => { const m = [11.0276, 50.9836], L = [...PLANER.sammler.flaechen.values()].map(f => { const R = f.teile[0].aussen, k = [Math.min(...R.map(p => p[0])), Math.min(...R.map(p => p[1])), Math.max(...R.map(p => p[0])), Math.max(...R.map(p => p[1]))];
+        return { id: f.id, nummer: f.nummer, R, m: [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2], d: Math.hypot((k[0] + k[2]) / 2 - m[0], ((k[1] + k[3]) / 2 - m[1]) * 1.6) }; }); L.sort((a, b) => a.d - b.d); return JSON.stringify(L.slice(0, 12)); })()"""))
+    a = F[0]; teilt = lambda p, q: sum(1 for x in p['R'] if any(math.hypot(x[0] - y[0], x[1] - y[1]) < 1e-7 for y in q['R']))
+    nb = next(f for f in F[1:] if teilt(a, f) == 2)
+    klick(pg, px(pg, *a['m'])); s = stand(pg)
+    ck('… until there is a border', pg.evaluate('PLANER.karte.nadel()') is None)
+    ck('a click takes a parcel', len(s['S']) == 1 and s['zu'] and len(s['P']) == 4 and nah(s['flaeche'], 816, 0.6), json.dumps([len(s['P']), s['flaeche']]))
+    pg.mouse.move(*px(pg, *nb['m'])); pg.wait_for_timeout(120); bild(pg, '3-angeklickt')
+    klick(pg, px(pg, *nb['m'])); s = stand(pg)
+    ck('a second one beside it: one border round both', len(s['S']) == 2 and len(s['P']) == 4 and nah(s['flaeche'], 1632, 1.2), json.dumps([len(s['P']), s['flaeche']]))
+    t = sagt(pg); ck('the panel names area, number and what is entered officially', '1.632 m²' in t.replace('\n', '') and 'Flurstück ' + a['nummer'] in t and 'Amtlich eingetragen: 1.632 m²' in t, t[-420:])
+    bild(pg, '4-zwei')
+    pg.locator('.stuecke button').first.click(); s = stand(pg); ck('the cross in the list takes one away', len(s['S']) == 1 and nah(s['flaeche'], 816, 0.6), s['flaeche'])
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(60); s = stand(pg); ck('undo brings it back', len(s['S']) == 2)
+    klick(pg, px(pg, *a['m'])); s = stand(pg); ck('a click on a chosen one takes it away', len(s['S']) == 1 and s['S'][0]['nummer'] == nb['nummer'])
+    pg.get_by_role('button', name='Rückgängig').click(); s = stand(pg); ck('the button „Rückgängig“ does the same', len(s['S']) == 2)
+
+    # ---------------- points and sides are dragged ----------------
+    grad = lambda i: pg.evaluate("i => { const s = PLANER.grenze.stand(), e = 1e-6; const k = 111200 * Math.cos(s.o.lat * Math.PI / 180); return [s.o.lon + s.P[i][0] / k, s.o.lat + s.P[i][1] / 111253]; }", i)
+    A = px(pg, *grad(0)); zieh(pg, A, [A[0] + 46, A[1] + 30]); s2 = stand(pg)
+    ck('a corner is dragged', s2['hand'] and len(s2['P']) == 4 and abs(s2['flaeche'] - s['flaeche']) > 40, s2['flaeche'])
+    bild(pg, '5-gezogen')
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(60); ck('… and back with one step', nah(stand(pg)['flaeche'], s['flaeche'], 0.01))
+    A, B = px(pg, *grad(0)), px(pg, *grad(1)); m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
+    zieh(pg, m, [m[0] + 25, m[1] + 25]); s2 = stand(pg); ck('the plus in the middle of a side sets a new point', len(s2['P']) == 5, len(s2['P']))
+    pg.mouse.click(m[0] + 25, m[1] + 25, button='right'); pg.wait_for_timeout(60); ck('a right click deletes it', len(stand(pg)['P']) == 4)
+    pg.keyboard.press('Control+z'); pg.keyboard.press('Control+z'); pg.wait_for_timeout(60)
+    v = [A[0] + (B[0] - A[0]) * 0.25, A[1] + (B[1] - A[1]) * 0.25]; l = math.hypot(B[0] - A[0], B[1] - A[1]); n = [(B[1] - A[1]) / l * 40, -(B[0] - A[0]) / l * 40]
+    zieh(pg, v, [v[0] + n[0], v[1] + n[1]]); s2 = stand(pg); ck('a side is moved, the corners go along', len(s2['P']) == 4 and s2['hand'] and abs(s2['flaeche'] - s['flaeche']) > 100, s2['flaeche'])
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(60)
+    # (dragging the map beside the border moves the map and leaves the border alone)
+    vor = pg.evaluate('PLANER.karte.ort()'); zieh(pg, [1180, 560], [1100, 520]); ruhe(pg); ck('beside it the map is dragged', nah(stand(pg)['flaeche'], s['flaeche'], 0.01) and pg.evaluate('PLANER.karte.ort()')['lon'] > vor['lon'])
+
+    # ---------------- on: the packet ----------------
+    pg.get_by_role('button', name='Das ist mein Grundstück').click()
+    pg.wait_for_function('PLANER.S.schritt === 3'); ruhe(pg); bild(pg, '6-gemerkt')
+    p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); g = p['grenze']
+    inhalt = sum(g[i][0] * g[(i + 1) % len(g)][1] - g[(i + 1) % len(g)][0] * g[i][1] for i in range(len(g))) / 2
+    ck('the packet: counter-clockwise, its origin in the middle, true to size', nah(inhalt, 1632, 1.5) and abs(sum(q[0] for q in g)) < 0.1 and abs(sum(q[1] for q in g)) < 0.1, json.dumps([inhalt, g]))
+    ck('… with the day of the photo', [q['stand'] for q in p['quellen'] if q['was'] == 'Luftbild'] == ['2024-05-02'], json.dumps(p['quellen'], ensure_ascii=False))
+    ck('… with state, sources and licences', p['ort']['bundesland'] == 'TH' and {'Flurstücke (ALKIS)', 'Luftbild'} <= {q['was'] for q in p['quellen']} and all(q['lizenz'] and q['link'] for q in p['quellen']), json.dumps(p['quellen'], ensure_ascii=False))
+    ck('it has a name', p['name'] == 'Garten in Musterdorf', p['name'])
+    # (step 3 is docs/planer/baeume.md; behind it the name and the file)
+    pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000)
+    pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
+    with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
+    datei = json.load(open(d.value.path(), encoding='utf8')); ck('saved as a file', datei == p and d.value.suggested_filename == 'Garten-in-Musterdorf.garten.json', d.value.suggested_filename)
+    ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0 and not pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pav-')).length"))
+    pg.wait_for_timeout(500); pg.reload(wait_until='load'); ruhe(pg); s2 = stand(pg)
+    ck('the border is still there after loading the page again', len(s2['S']) == 2 and nah(s2['flaeche'], 1632, 1.2) and pg.evaluate('PLANER.S.schritt') == 2)
+    daten = ('https://sgx.geodatenzentrum.de/', 'https://tiles.mapterhorn.com/', 'https://s3.amazonaws.com/elevation-tiles-prod/', 'https://overpass.private.coffee/', 'https://ovp.dresel.systems/', 'https://archive-api.open-meteo.com/')   # (what step 3 asks: docs/planer/daten.md, klima.md)
+    f = [u for a, u in G if a == 'fremd' and not u.startswith(daten)]; ck('no other address was asked', not f, json.dumps(f[:4]))
+    ctx.close()
+
+    # ---------------- drawing ----------------
+    ctx, pg, G = seite(b)
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='load'); ruhe(pg)
+    ck('a link with a place opens there', pg.evaluate('PLANER.S.schritt') == 2)
+    pg.get_by_role('button', name='Selbst zeichnen').click()
+    E = [[600, 180], [980, 200], [1000, 460], [620, 440]]
+    pg.keyboard.down('Alt')
+    for q in E[:3]: klick(pg, q)
+    pg.mouse.move(700, 470); pg.wait_for_timeout(120); bild(pg, '7-zeichnen'); s = stand(pg); ck('three corners set, still open', len(s['P']) == 3 and not s['zu'] and s['umfang'] > 50, json.dumps([len(s['P']), s['umfang']]))
+    klick(pg, E[3]); klick(pg, [E[0][0] + 4, E[0][1] + 3]); pg.keyboard.up('Alt'); s = stand(pg)
+    mpp = pg.evaluate('PLANER.karte.meterProPx()'); soll = abs(sum(E[i][0] * E[(i + 1) % 4][1] - E[(i + 1) % 4][0] * E[i][1] for i in range(4)) / 2) * mpp * mpp
+    ck('a click on the first point closes it, the area is right', s['zu'] and len(s['P']) == 4 and nah(s['flaeche'], soll, soll * 0.002), json.dumps([s['flaeche'], soll]))
+    pg.mouse.move(790, 320); pg.wait_for_timeout(100); bild(pg, '8-gezeichnet')
+    pg.keyboard.down('Alt'); zieh(pg, E[1], [560, 320]); pg.keyboard.up('Alt'); s = stand(pg); bild(pg, '9-kreuzt')
+    ck('crossing sides are said and stop the way on', s['kreuzt'] and 'kreuzen sich' in sagt(pg) and pg.get_by_role('button', name='Das ist mein Grundstück').is_disabled())
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(60)
+    pg.get_by_role('button', name='Neu anfangen').click(); ck('„Neu anfangen“ clears it', not stand(pg)['P'])
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(60); ck('… and can be taken back', len(stand(pg)['P']) == 4)
+    # points snap to the official corners
+    pg.get_by_role('button', name='Neu anfangen').click()
+    R = pg.evaluate("(() => { const b = PLANER.sammler.bei(...PLANER.karte.vomBild([420, 280])); return b && b.t.aussen; })()")
+    if R:
+        P = [px(pg, *c) for c in R[:3]]
+        for q in P: klick(pg, [q[0] + 4, q[1] - 3])
+        s = stand(pg); l = math.hypot(s['P'][1][0] - s['P'][0][0], s['P'][1][1] - s['P'][0][1]); ck('points snap to official corners', nah(l, 24, 0.02) or nah(l, 34, 0.02), l)
+    else: ck('points snap to official corners', False, 'no parcel there')
+    ctx.close()
+
+    # ---------------- Bavaria: only a picture of the parcels, read off by click ----------------
+    ctx, pg, G = seite(b); pg.goto(URL + '#ort=48.14305,11.58010,18.8', wait_until='load'); ruhe(pg); bild(pg, '9c-bayern')
+    ck('Bavaria: the lines come as a picture, and it is said', len([1 for a, u in G if a == 'parzellen']) >= 2 and 'Kartenbild' in sagt(pg), sagt(pg)[:260])
+    M0 = json.loads(pg.evaluate('JSON.stringify(PLANER.karte.vomBild([460, 300]))')); e, n = M.utm(*M0, 32)
+    i, j = math.floor(e / M.BX), math.floor(n / M.BY); x0, y0 = i * M.BX, j * M.BY   # (the block of parcels there)
+    wo = lambda x, y: px(pg, *pg.evaluate('p => PLANER.GRUNDGEO.utmGrad(p[0], p[1], 32)', [x, y]))
+    klick(pg, wo(x0 + 12, y0 + 12)); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000); s = stand(pg)
+    ck('a click reads one off the picture', s['zu'] and len(s['P']) == 4 and nah(s['flaeche'], 816, 6) and s['S'][0].get('gelesen'), json.dumps([len(s['P']), s['flaeche']]))
+    klick(pg, wo(x0 + 36, y0 + 14)); pg.wait_for_function('PLANER.grenze.stand().S.length === 2', timeout=20000); ruhe(pg); s = stand(pg); bild(pg, '9d-bayern-zwei')
+    ck('its neighbour joins', len(s['P']) == 4 and nah(s['flaeche'], 1632, 10), json.dumps([len(s['P']), s['flaeche']]))
+    t = sagt(pg); ck('nothing official is claimed', 'Amtlich' not in t and 'abgelesen' in t and '?' not in t.replace('Grundstück ist es?', '').replace('dazu?', '').replace('Wo?', ''), t)
+    klick(pg, wo(x0 + 36, y0 + 20)); s = stand(pg); ck('a second click takes it away again', len(s['S']) == 1)
+    pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); ruhe(pg); q = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket.quellen)'))
+    ck('the packet says so, too', any('abgelesen' in a['was'] and 'Bayerische Vermessungsverwaltung' in a['von'] for a in q), json.dumps(q, ensure_ascii=False))
+    ctx.close()
+
+    # ---------------- an address with its house number ----------------
+    ctx, pg, G = seite(b); pg.goto(URL, wait_until='load')
+    such = lambda t: (pg.fill('input[name=q]', t), pg.keyboard.press('Enter'))
+    such('Musterweg 7, Musterdorf'); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000); ruhe(pg); s = stand(pg); bild(pg, '9b-adresse')
+    ck('an address takes the parcel it stands on as a first guess', s['zu'] and nah(s['flaeche'], 816, 0.6))
+    such('Musterweg 9, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); s2 = stand(pg)
+    ck('… and the next address, another one, not both', len(s2['S']) == 1 and s2['S'][0]['id'] != s['S'][0]['id'], json.dumps([q['nummer'] for q in s2['S']]))
+    # a large parcel (a castle's garden) round the first of the two houses: all of it is shown, not the corner with the house
+    im_bild = "(() => { const [w, s, o, n] = PLANER.grenze.kasten(), a = PLANER.karte.aufBild([w, n]), b = PLANER.karte.aufBild([o, s]), r = PLANER.karte.el.getBoundingClientRect(); return a[0] >= 0 && a[1] >= 0 && b[0] <= r.width && b[1] <= r.height; })()"
+    z = pg.evaluate('PLANER.karte.ort().zoom'); ck('a parcel that fits stays as near as the address is shown', pg.evaluate(im_bild) and z >= 18, z)
+    pg.evaluate("PLANER.sammler.flaechen.set('gross', { id: 'gross', land: 'TH', nummer: '1', gemarkung: 'Musterdorf', gemeinde: 'Musterdorf', flur: '1', flaeche: 9, teile: [{ aussen: [[11.0227, 50.9826], [11.0279, 50.9826], [11.0279, 50.9847], [11.0227, 50.9847]], innen: [] }] })")
+    such('Musterweg 7, Musterdorf'); pg.wait_for_function("(PLANER.grenze.stand().S[0] || {}).id === 'gross'", timeout=20000); pg.wait_for_timeout(900); ruhe(pg); bild(pg, '9c-gross')
+    ck('a guessed parcel larger than the picture: the map steps back until all of it is seen', pg.evaluate(im_bild), json.dumps(pg.evaluate('PLANER.karte.ort()')))
+    such('Musterweg 9, Musterdorf'); pg.wait_for_function("(PLANER.grenze.stand().S[0] || {}).id === '%s'" % s2['S'][0]['id'], timeout=20000); pg.evaluate("PLANER.sammler.flaechen.delete('gross')"); ruhe(pg)
+    pg.evaluate("(() => { const r = PLANER.sammler.bei(11.0277, 50.98365).f.teile[0].aussen; PLANER.grenze.nimm((r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2 - 0.0003); })()"); pg.wait_for_timeout(100); n = len(stand(pg)['S'])
+    such('Musterweg 7, Musterdorf'); pg.wait_for_timeout(900); ruhe(pg); ck('a border the person has worked on is left alone', len(stand(pg)['S']) == n, [n, len(stand(pg)['S'])])
+    ctx.close()
+
+    # ---------------- services that do not answer ----------------
+    ctx, pg, G = seite(b, aus=('luftbild', 'flur', 'suche'))
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='load'); pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=20000); pg.wait_for_timeout(1500); bild(pg, '10-ausfall')
+    ck('no photo: it is said, and the map is there', 'Das Luftbild in Thüringen antwortet gerade nicht' in pg.inner_text('.gk-hinweis') and pg.evaluate("(() => { const c = PLANER.karte.el.querySelector('canvas'), x = document.createElement('canvas'); return PLANER.karte.fertig() && c.width > 0; })()"))
+    ck('no parcels: draw it yourself', 'antworten gerade nicht' in sagt(pg), sagt(pg)[:300])
+    klick(pg, (470, 330)); ck('… and a click says the same, not that there is no parcel', 'kein Flurstück' not in sagt(pg) and sagt(pg).count('antworten gerade nicht') == 2, sagt(pg)[:400])
+    pg.fill('input[name=q]', 'Musterdorf'); pg.keyboard.press('Enter'); pg.wait_for_selector('.suche .meldung:not([hidden])', timeout=20000)
+    ck('no search: it is said, coordinates still work', 'Ortssuche antwortet gerade nicht' in pg.inner_text('.suche .meldung'))
+    pg.fill('input[name=q]', '51,0500 13,7400'); pg.keyboard.press('Enter'); pg.wait_for_function('Math.abs(PLANER.karte.ort().lon - 13.74) < 1e-4', timeout=20000)
+    ck('coordinates lead to Dresden', True)
+    ctx.close()
+    # a photo service that takes the question and never answers must not hold up the map below it
+    ctx, pg, G = seite(b, aus=('luftbild-haengt',))
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); pg.wait_for_timeout(2500)   # („load“ waits for the pictures, too)
+    n = len([1 for a, u in G if a == 'karte' and '/19/' in u]); ck('a photo that hangs: the map comes all the same', n >= 12, n)
+    pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=9000); ck('… and it is said', 'lässt auf sich warten' in pg.inner_text('.gk-hinweis'), pg.inner_text('.gk-hinweis'))
+    G.los(); ctx.close()
+    # a photo service that wants to be asked another way (its layer has a new name, no Web Mercator): it is asked what it has, once, and the photo comes
+    ctx, pg, G = seite(b, aus=('luftbild-anders',))
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); da = 0
+    for _ in range(40):
+        pg.wait_for_timeout(250); da = len([1 for a, u in G if a == 'luftbild' and 'LAYERS=dop20_neu&' in u])
+        if da >= 6: break
+    ruhe(pg); bild(pg, '12-anders'); ck('a photo service that wants to be asked another way is asked what it has, once', [a for a, _ in G].count('auskunft') == 1 and da >= 6, [a for a, _ in G].count('auskunft'))
+    ck('… and the photo is there, no complaint', pg.locator('.gk-hinweis').is_hidden() and pg.evaluate('PLANER.karte.fertig()'), pg.evaluate("document.querySelector('.gk-hinweis').textContent"))
+    r = pg.evaluate("PLANER.karte.bild({ ort: { lat: 50.9836, lon: 11.0276 }, kasten: [-20, -20, 20, 20], mProPx: 0.2 }).then(r => [r.land, r.data.width, ...r.data.data.slice(0, 3)])"); ck('… as pixels, too', r[:2] == ['TH', 200] and 90 < r[2] < 115, r)
+    ctx.close()
+    # the page that asks every service once
+    ctx, pg, G = seite(b)
+    pg.goto(f'http://localhost:{port}/planer/probe/karte.html', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000); bild(pg, '11-dienste')
+    e = pg.evaluate('PROBE_ERGEBNIS.text'); ck('the page that asks the states has a line for each', e.count('\n') == 17 and 'FEHLT' not in e, e[:300])
+    ctx.close()
+    ctx, pg, G = seite(b, aus=('luftbild-anders',))
+    pg.goto(f'http://localhost:{port}/planer/probe/karte.html?nur=TH&ohnesuche', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000)
+    e = pg.evaluate('PROBE_ERGEBNIS.text'); ck('… and says of a service without a picture what every way of asking it brought', 'kachel 512 px' in e and 'anders dop20_neu EPSG:4326 image/png' in e and 'image/jpeg: kein Bild (text/xml): Diese Ebene gibt es nicht' in e and 'Beschreibung: 200' in e, e)
+    ctx.close()
+    ck.errors(errs); ck.done()

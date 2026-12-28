@@ -1,0 +1,275 @@
+// ===================== planer, map: whose photo is it? (LUFTBILD) =====================
+// The states photograph the country from the air every few years and give the pictures away (DOP20: 20 cm a pixel), each from a service of its own (WMS). Below them lies
+// the map of basemap.de, for the way there and wherever a photo is missing. No key, no account, no server of ours; every source is named on the map and in the packet.
+//   LUFTBILD.LAND['TH'] → { url, ebene, infrarot?, von, lizenz, … }          LUFTBILD.adresse('TH', [w, s, e, n] in EPSG:3857, [breite, hoehe], { png, infrarot }) → URL
+//   LUFTBILD.lagen() → the layers of karte.js        LUFTBILD.quelle('TH', { lon, lat }) → the entry for paket.quellen        .name(entry) → its line of text
+//   LUFTBILD.tag('TH', { lon, lat }) → Promise of the day it was taken there, '' if nobody says it (aufnahme.js); quelle() and the map name it from then on
+//   LUFTBILD.ausschnitt({ ort, kasten, mProPx }) → [{ land, url, b, h, quelle } …]   who may have a photo of this piece, best first ([] abroad): addresses for an <img>
+//   LUFTBILD.bild({ ort, kasten: [w, s, o, n] metres around ort, mProPx, infrarot }, { holen }) → { data: ImageData, x0, y0, mProPx, land, quelle } | null (no infrared there)
+//       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
+//   LUFTBILD.reihum({ ort, kasten, mProPx }, wie, tu) → what tu(piece) made of the first photo that came, or null        (each state in turn, see there)
+//   LUFTBILD.finde('ST', { ort: { lat, lon }, holen, sag }) → true when another way of asking brings a picture there: every address is that way from then on. Once a visit.
+// Where the addresses are from and what was tested: docs/planer/karte.md
+import { GRUNDGEO } from '../grund_geo.js';
+import { T } from '../grund_text.js';
+import { AUFNAHME } from './aufnahme.js';
+import { AUSKUNFT } from './auskunft.js';
+import { LAND } from './laender.js';
+export const LUFTBILD = (() => {
+  const JAHR = new Date().getFullYear(),
+    BY20 = { lizenz: 'dl-de/by-2-0', lizenzLink: 'https://www.govdata.de/dl-de/by-2-0' },
+    ZERO = { lizenz: 'dl-de/zero-2-0', lizenzLink: 'https://www.govdata.de/dl-de/zero-2-0' },
+    CCBY = { lizenz: 'CC BY 4.0', lizenzLink: 'https://creativecommons.org/licenses/by/4.0/deed.de' };
+  // ebene: true colour; infrarot: the same photo with near infrared as red (leaves light up); bis: finest tiles worth asking for (18: 20 cm a pixel, 19: 10 cm); auch: a second address with the same photo
+  const L = {
+    BW: { url: 'https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C', ebene: 'IMAGES_DOP_20_RGB', von: `© LGL-BW (${JAHR})`, ...BY20 }, // prettier-ignore
+    BY: { url: 'https://geoservices.bayern.de/od/wms/dop/v1/dop20', ebene: 'by_dop20c', infrarot: { ebene: 'by_dop20cir' }, von: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', ...CCBY }, // prettier-ignore
+    BE: { url: 'https://gdi.berlin.de/services/wms/oi_dop2026', ebene: 'OI.OrthoimageCoverage', von: 'Geoportal Berlin / DOP 2026', stand: '2026', ...ZERO }, // prettier-ignore
+    BB: { url: 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', ebene: 'bebb_dop20c', von: 'GeoBasis-DE/LGB', ...BY20 }, // prettier-ignore
+    HB: { url: 'https://geodienste.bremen.de/wms_dop20_2023', ebene: 'DOP20_2023_HB,DOP20_2023_BHV', von: '© GeoBasis-DE / Landesamt GeoInformation Bremen 2023', stand: '2023', ...CCBY }, // prettier-ignore
+    HH: { url: 'https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt', ebene: 'dop_zeitreihe_unbelaubt', von: 'Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung', ...BY20 }, // prettier-ignore
+    HE: { url: 'https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows', ebene: 'he_dop20_rgb', infrarot: { ebene: 'he_dop20_cir' }, von: 'Hessische Verwaltung für Bodenmanagement und Geoinformation', ...ZERO }, // prettier-ignore
+    MV: { url: 'https://www.geodaten-mv.de/dienste/adv_dop', ebene: 'mv_dop', infrarot: { url: 'https://www.geodaten-mv.de/dienste/gdimv_dopcir', ebene: 'gdimv_dopcir' }, von: `© GeoBasis-DE/M-V ${JAHR}`, ...CCBY }, // prettier-ignore
+    NI: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms', ebene: 'ni_dop20', von: `© GeoBasis-DE/LGLN ${JAHR}`, ...CCBY }, // prettier-ignore
+    NW: { url: 'https://www.wms.nrw.de/geobasis/wms_nw_dop', ebene: 'nw_dop_rgb', von: 'Geobasis NRW', bis: 19, ...ZERO }, // prettier-ignore
+    RP: { url: 'https://geo4.service24.rlp.de/wms/rp_dop20.fcgi', ebene: 'rp_dop20', von: `© GeoBasis-DE / LVermGeoRP ${JAHR}, www.lvermgeo.rlp.de`, ...BY20 }, // prettier-ignore
+    SL: { url: 'https://geoportal.saarland.de/freewms/truedop', ebene: 'sl_dop20_rgb', infrarot: { ebene: 'sl_dop20_cir' }, von: '© LVGL Saarland', stand: '2026', ...BY20 }, // prettier-ignore
+    SN: { url: 'https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest', ebene: 'sn_dop_020', infrarot: { url: 'https://geodienste.sachsen.de/wms_geosn_dop-cir/guest', ebene: 'sn_dop_020_cir' }, von: 'Landesamt für Geobasisinformation Sachsen (GeoSN)', ...BY20 }, // prettier-ignore
+    ST: { url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest', ebene: 'lsa_lvermgeo_dop20_2', von: '© GeoBasis-DE / LVermGeo ST', ...BY20, auch: { url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/INSPIRE_LVermGeo_ATKIS_OI/guest', ebene: 'OI.OrthoimageCoverage', von: '© GeoBasis-DE / LVermGeo LSA' } }, // prettier-ignore
+    SH: { url: 'https://service.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', ebene: 'sh_dop20_rgb', von: '© GeoBasis-DE/LVermGeo SH', ...CCBY }, // prettier-ignore
+    TH: { url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP', ebene: 'th_dop', infrarot: { ebene: 'th_dop20cir' }, von: '© GDI-Th', ...CCBY }, // prettier-ignore
+  };
+  // The map below: streets, houses, names of places. Tiles, first row, then column
+  const BASIS = {
+    url: (z, x, y) => `https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/${z}/${y}/${x}.png`, // prettier-ignore
+    von: `© GeoBasis-DE / BKG ${JAHR}`,
+    ...CCBY,
+  };
+  const AB = 14.6; // from this zoom on the photos are shown; further out the map leads the way
+
+  function adresse(land, kasten, [b, h], { png = false, infrarot = false, weg } = {}) {
+    const q = L[land],
+      I = infrarot && q.infrarot,
+      { url = q.url, ebene = q.ebene, crs = 'EPSG:3857', format = 'image/jpeg' } = weg || q.weg || {},
+      grad = /4326|84$/.test(crs) && [GRUNDGEO.mercGrad(kasten[0], kasten[1]), GRUNDGEO.mercGrad(kasten[2], kasten[3])],
+      B = !grad ? kasten : grad.flatMap(([lon, lat]) => (crs === 'CRS:84' ? [lon, lat] : [lat, lon])),
+      p = {
+        SERVICE: 'WMS',
+        VERSION: '1.3.0',
+        REQUEST: 'GetMap',
+        LAYERS: I ? I.ebene : ebene,
+        STYLES: I ? '' : q.stil || ebene.replace(/[^,]/g, ''),
+        CRS: crs,
+        BBOX: B.map(v => v.toFixed(grad ? 9 : 3)).join(','),
+        WIDTH: b,
+        HEIGHT: h,
+        FORMAT: png ? 'image/png' : format,
+      };
+    if (p.FORMAT === 'image/png') p.TRANSPARENT = 'TRUE';
+    return (I ? I.url || q.url : url) + '?' + Object.entries(p).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%2F/g, '/')).join('&'); // prettier-ignore
+  }
+  // The service answers, but not with a picture. Which way of asking brings one? Tried on a small piece of the place that is looked at, the first of these is the way from then on: as before
+  // (it was only tired) · the same as PNG · the way its own description says (auskunft.js) · all that once more at the second address of that state, where it has one
+  const gefragt = {};
+  async function frage(land, { ort, holen = (...a) => fetch(...a), sag = () => {} }) {
+    const q = L[land],
+      [x, y] = GRUNDGEO.merc(ort.lon, ort.lat),
+      probiere = async W => {
+        let wie;
+        try {
+          const b = await pixel(adresse(land, [x - 40, y - 40, x + 40, y + 40], [64, 64], { weg: W }), 64, 64, { holen, geduld: 12000 }); // prettier-ignore
+          wie = leer(b.data) ? 'leer' : 'ein Bild';
+        } catch (e) {
+          wie = (e && e.message) || e;
+        }
+        sag(
+          `${[W.url && 'zweite Adresse', W.ebene, W.crs, W.format || 'image/jpeg'].filter(Boolean).join(' ')}: ${wie}`
+        );
+        return wie === 'ein Bild' && W;
+      },
+      laut = async W => {
+        let K = { ebenen: [] },
+          wie;
+        try {
+          const r = await holen((W.url || q.url) + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities', { signal: AbortSignal.timeout(20000) }), // prettier-ignore
+            t = await r.text();
+          if (r.ok) K = AUSKUNFT.lies(t);
+          wie = `${r.status} ${r.headers.get('content-type')} ` + (K.ebenen.length ? `Bilder ${K.formate.join(' ')} · Ebenen ${K.ebenen.slice(0, 12).map(e => e.name).join(' ')}` : AUSKUNFT.worte(t)); // prettier-ignore
+        } catch (e) {
+          wie = (e && e.message) || e;
+        }
+        sag(`${W.url ? 'zweite Adresse ' : ''}Beschreibung: ${wie}`);
+        const besser = K.ebenen.length && AUSKUNFT.weg({ ebene: W.ebene || q.ebene }, K);
+        return besser && probiere({ ...W, ...besser });
+      };
+    for (const A of [{}, ...(q.auch ? [q.auch] : [])])
+      for (const versuch of [probiere(A), probiere({ ...A, format: 'image/png' }), laut(A)]) {
+        const W = await versuch;
+        if (!W) continue;
+        if (Object.keys(W).length) q.weg = W;
+        return true;
+      }
+    return false;
+  }
+  const finde = (land, o) => (gefragt[land] = gefragt[land] || frage(land, o).finally(() => (gefragt[land] = Promise.resolve(false)))); // prettier-ignore
+  const text = q => `${q.von}, ${q.lizenz}`;
+  // a source of quelle() as a line: „Luftbild Mai 2024 © GDI-Th, CC BY 4.0“
+  const name = q => {
+    const w = AUFNAHME.wort(q.stand);
+    return T('Luftbild {von}', { von: w && !q.von.includes(w) ? w + ' ' + text(q) : text(q) });
+  };
+
+  // ---------------- the layers of the map ----------------
+  function lagen() {
+    const HALB = Math.PI * 6378137;
+    return [
+      {
+        id: 'grundkarte',
+        rang: 1,
+        kachel: 256,
+        von: 5,
+        bis: 19,
+        dicht: true,
+        deckt: () => 1,
+        adressen: (z, x, y) => [{ url: BASIS.url(z, x, y), quelle: 'BKG' }],
+        quellen: () => [{ text: text(BASIS), link: 'https://basemap.de' }],
+      },
+      {
+        id: 'luftbild',
+        rang: 0,
+        kachel: 512,
+        von: 13,
+        bis: 18,
+        dicht: true,
+        deckt: (zoom, modus) => (modus === 'luftbild' && zoom >= AB ? 1 : 0),
+        adressen(z, x, y) {
+          const n = 2 ** z,
+            g = (2 * HALB) / n,
+            w = x * g - HALB,
+            o = HALB - y * g,
+            [lon, lat] = GRUNDGEO.kachelGrad(z, x + 0.5, y + 0.5),
+            km = (g / 1000 / GRUNDGEO.streckung(lat)) * 0.71,
+            A = LAND.bei(lon, lat, 1.2 + km);
+          // where two states meet each leaves the other's part empty: the first one lies on top
+          return A.slice(0, 3)
+            .reverse()
+            .map(land => ({
+              quelle: land,
+              url: adresse(land, [w, o - g, w + g, o], [512, 512], { png: A.length > 1 }),
+            }));
+        },
+        quellen(ort) {
+          return LAND.bei(ort.lon, ort.lat, 0.5).map(k => ({ text: name(quelle(k, ort)), link: L[k].lizenzLink })); // prettier-ignore
+        },
+      },
+    ];
+  }
+  const ausfall = land => T('Das Luftbild {in} antwortet gerade nicht. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
+  const langsam = land => T('Das Luftbild {in} lässt auf sich warten. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
+  const quelle = (land, ort) =>
+    L[land] && {
+      was: 'Luftbild',
+      von: (L[land].weg && L[land].weg.von) || L[land].von,
+      lizenz: L[land].lizenz,
+      stand: AUFNAHME.kennt(land, ort) || L[land].stand || '',
+      link: L[land].lizenzLink,
+    };
+  // the day it was taken here ('' where the state does not say it); from then on every source of this place names it
+  const tag = (land, ort, o) => (L[land] ? AUFNAHME.frag(L[land].url, land, ort, o) : Promise.resolve(''));
+
+  // ---------------- a piece of the photo as pixels, for finding trees ----------------
+  // (nothing but one colour: this state has no photo here, the neighbour may have one)
+  function leer(d) {
+    const n = d.length / 4,
+      s = Math.max(1, Math.floor(n / 4000));
+    let gleich = 0,
+      zahl = 0;
+    for (let i = 0; i < n; i += s, zahl++) {
+      const k = i * 4;
+      if (d[k + 3] < 8 || (Math.abs(d[k] - d[0]) < 3 && Math.abs(d[k + 1] - d[1]) < 3 && Math.abs(d[k + 2] - d[2]) < 3))
+        gleich++;
+    }
+    return gleich > zahl * 0.985;
+  }
+  // a picture of a service, read (the service has to allow it: CORS) → ImageData
+  async function pixel(url, b, h, { holen = (...a) => fetch(...a), geduld = 25000 } = {}) {
+    const stopp = new AbortController(),
+      uhr = setTimeout(() => stopp.abort(), geduld);
+    try {
+      const r = await holen(url, { signal: stopp.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const roh = await r.blob();
+      if (!/^image\//.test(roh.type))
+        throw new Error(`kein Bild (${roh.type || '?'}): ${AUSKUNFT.worte(await roh.text())}`);
+      const bmp = await createImageBitmap(roh, { colorSpaceConversion: 'none' }),
+        g = new OffscreenCanvas(b, h).getContext('2d', { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0, b, h);
+      bmp.close();
+      return g.getImageData(0, 0, b, h);
+    } finally {
+      clearTimeout(uhr);
+    }
+  }
+  function ausschnitt({ ort, kasten, mProPx = 0.2 }, wie) {
+    const [w, s, o, n] = kasten,
+      b = Math.round((o - w) / mProPx),
+      h = Math.round((n - s) / mProPx);
+    if (!(b > 0 && h > 0 && b <= 4000 && h <= 4000)) throw new Error(T('Der Ausschnitt ist zu groß für ein Luftbild.'));
+    const sw = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w, n - h * mProPx)),
+      no = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w + b * mProPx, n)),
+      vorn = land => (land === ort.bundesland ? 0 : 1); // (the parcel has said which state it is, the outlines here are coarse)
+    return LAND.bei(...GRUNDGEO.grad(ort, (w + o) / 2, (s + n) / 2), 1.5)
+      .sort((a, c) => vorn(a) - vorn(c))
+      .map(land => ({ land, url: adresse(land, [...sw, ...no], [b, h], wie), b, h, quelle: quelle(land) }));
+  }
+  // tu(piece of ausschnitt) → something true: the photo came; null: this state has none here; anything else: it did not come – then its service is asked what it has, and it is tried once more
+  async function reihum(wo, wie, tu) {
+    for (const { land } of ausschnitt(wo, wie))
+      for (let i = 0; i < 2 && (!i || (await finde(land, { ...wie, ort: wo.ort }))); i++) {
+        const r = await tu(ausschnitt(wo, wie).find(q => q.land === land));
+        if (r) return r;
+        if (r === null) break;
+      }
+    return null;
+  }
+  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
+    const wo = { ort, kasten, mProPx },
+      A = ausschnitt(wo);
+    if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland.'));
+    if (infrarot && !L[A[0].land].infrarot) return null;
+    let grund = '';
+    const da = await reihum(wo, { ...wie, infrarot }, async ({ land, url, b, h, quelle }) => {
+      if (infrarot && !L[land].infrarot) return null;
+      try {
+        const data = await pixel(url, b, h, wie);
+        if (leer(data.data)) return ((grund = grund || 'leer'), null);
+        return { data, x0: kasten[0], y0: kasten[3], mProPx, land, quelle, stand: L[land].stand };
+      } catch (e) {
+        grund = grund || (e && e.message) || 'Fehler';
+      }
+    });
+    if (da) return da;
+    const f = new Error(T('Das Luftbild {in} lässt sich gerade nicht auswerten.', { in: LAND.IN[A[0].land] }));
+    f.grund = grund;
+    throw f;
+  }
+  return {
+    LAND: L,
+    BASIS,
+    AB,
+    adresse,
+    ausschnitt,
+    reihum,
+    lagen,
+    quelle,
+    ausfall,
+    langsam,
+    finde,
+    tag,
+    name,
+    bild,
+    pixel,
+    leer,
+    text,
+  };
+})();

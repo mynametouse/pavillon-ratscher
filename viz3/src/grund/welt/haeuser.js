@@ -1,0 +1,95 @@
+// ===================== planer: the houses and walls of the packet in the 3D garden (HAEUSER) =====================
+// Built by grund/bau/ (BAUFEST: roofs, walls, windows, doors): each house of the property as a group of its own, those round about together in a few nets. The lamps behind
+// their windows come on with the lights of the evening (time/abend.js); a walker stops at every wall.
+// Each house of the property is a thing of today (garden/heute_reg.js, 'h:' + its id): gbau/gb_bestand.js moves, turns or takes it away in a draft, or puts it right.
+//   HAEUSER.dinge     Map(id → group), userData { id, typ, fuss, tueren: [{ x, y, z, az, breite, art }] }        HAEUSER.umgebung   the neighbours'
+//   HAEUSER.neu(id, thing | null)   one thing again after a change        HAEUSER.mitTueren()   the packet with the doors the houses have
+import * as THREE from 'three';
+import { BASE, scene } from '../../core/head.js';
+import { markDirty, patchSV } from '../../core/assets.js';
+import { BUILD, COL } from '../../core/geo.js';
+import { KERN } from '../../core/kern.js';
+import { rebuildGrids } from '../../game/walkable.js';
+import { heuteAn, heuteAus } from '../../garden/heute_reg.js';
+import { ABEND } from '../../time/abend.js';
+import { BAUFEST } from '../bau/bau_fest.js';
+import { GELAENDE } from './gelaende.js';
+import { HAUSREIN } from './haus_rein.js';
+export const HAEUSER = (() => {
+  const P = window.GRUNDSTUECK,
+    S = BAUFEST.stoffe({ THREE, basis: BASE, nachher: m => patchSV(m) }),
+    tor = window.SITE.ankunft && window.SITE.ankunft.tor,
+    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [] }), // prettier-ignore
+    boden = q => GELAENDE.hoehe(q[0], q[1]);
+  scene.add(B.gruppe);
+  S.fertig().then(() => markDirty(true));
+  // the walls one cannot walk through
+  const waende = d => {
+    const Z = d.grundriss.map(boden);
+    COL.push(...HAUSREIN.waende(d.grundriss, Math.min(...Z) - 0.5, Math.max(...Z) + (d.traufe || 3)));
+  };
+  for (const d of P.bestand) if (d.typ === 'haus') heute(d);
+  for (const d of (P.umgebung && P.umgebung.haeuser) || []) waende(d);
+  function heute(d) {
+    const G = B.dinge.get(d.id),
+      r = HAUSREIN.umfasst(d.grundriss),
+      { name } = window.SITE.haeuser.find(h => h.key === d.id) || { name: 'Haus' };
+    if (!G) return waende(d);
+    heuteAn(d.id, name, { art: 'haus', az: r.az, c: r.c });
+    scene.add(G);
+    waende(d);
+    const H = heuteAus();
+    if (!H) return;
+    H.r0 = r; // (its walls, not its eaves)
+    // where it stands now, for the adviser's picture of the site (gplan/gplan.js site()) – not enumerable: nobody takes it for a building of the other garden
+    const R = H.root,
+      V = new THREE.Vector3();
+    Object.defineProperty(BUILD, d.id, {
+      value: {
+        root: R, // (its walls and roofs: where a solar panel leans or lies, vs/vs_strom_orte.js)
+        get dx() {
+          return R.position.x;
+        },
+        get dy() {
+          return R.position.z;
+        },
+        get da() {
+          return R.quaternion.y;
+        },
+        get weg() {
+          return !R.visible;
+        },
+        tf(x, y) {
+          V.set(x, 0, -y).applyMatrix4(R.matrixWorld);
+          return [V.x, -V.z];
+        },
+      },
+    });
+  }
+  for (const d of P.bestand)
+    if (d.typ === 'mauer')
+      for (const L of B.stuecke(d)) COL.push(...HAUSREIN.mauer(L, d.breite || 0.3, boden, d.hoehe || 1));
+  rebuildGrids();
+  // in the evening the lamps behind the windows
+  let alt = -1,
+    acc = 9;
+  KERN.tick(dt => {
+    if ((acc += dt) < 0.2 && !ABEND.laeuft) return;
+    acc = 0;
+    const n = Math.round(ABEND.haus * 50) / 50;
+    if (n === alt) return;
+    S.zeit({ nacht: (alt = n) });
+    markDirty();
+  }, 'grund/haeuser');
+  // the packet with the doors the houses were built with, where it does not name any itself: gardens are planned from them (grund_ideen.js) – first the one to the terrace
+  const mitTueren = () => ({
+    ...P,
+    bestand: P.bestand.map(d => {
+      const G = d.typ === 'haus' && !d.tueren && B.dinge.get(d.id),
+        T = (G && G.userData.tueren) || [];
+      return T.length ? { ...d, tueren: [...T].sort((a, b) => (b.art === 'terrasse') - (a.art === 'terrasse')) } : d;
+    }),
+  });
+  return { S, dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, mitTueren };
+})();
+window.HAEUSER = HAEUSER;

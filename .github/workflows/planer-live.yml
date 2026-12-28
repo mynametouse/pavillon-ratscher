@@ -20,7 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # (once GitHub's own machine hung here for a quarter of an hour, 28 December: three minutes, then a second try)
+      - id: holen
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        continue-on-error: true
+      - if: steps.holen.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -37,6 +44,7 @@ jobs:
         run: |
           if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
           bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
+          test -s "$RUNNER_TEMP/site/planer/garten.html"
       - name: Hochladen
         run: |
           cd "$RUNNER_TEMP/site"

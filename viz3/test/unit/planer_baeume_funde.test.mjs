@@ -1,0 +1,410 @@
+// „Das habe ich gefunden“ (src/grund/baeume/funde_rein.js): the list behind the page – pure, in node. docs/planer/baeume.md
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GRUND } from '../../src/grund/grund_schema.js';
+import { FUNDEREIN as F } from '../../src/grund/baeume/funde_rein.js';
+
+const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was || ''} ${a} statt ${b} (± ${tol})`);
+const paket = (mehr = {}) => ({
+  v: 1,
+  id: 'probe',
+  name: 'Probe',
+  ort: { lat: 52.4042, lon: 13.0385, land: 'DE', bundesland: 'BB', hoehe: 35 },
+  grenze: [
+    [-15, -20],
+    [15, -20],
+    [15, 20],
+    [-15, 20],
+  ],
+  bestand: [
+    {
+      id: 'haus1',
+      typ: 'haus',
+      grundriss: [
+        [-6, 8],
+        [6, 8],
+        [6, 16],
+        [-6, 16],
+      ],
+      traufe: 4,
+      first: 8,
+      dach: 'sattel',
+      quelle: 'lod2',
+      sicher: 0.95,
+    },
+  ],
+  ...mehr,
+});
+const funde = () => [
+  { typ: 'baum', x: -8, y: -8, krone: 6, hoehe: 8, sicher: 0.9, quelle: 'luftbild' },
+  { typ: 'baum', x: 4, y: -5, krone: 4, hoehe: 5, sicher: 0.3, quelle: 'luftbild' },
+  { typ: 'strauch', x: 9, y: 2, krone: 1.6, hoehe: 1.4, sicher: 0.45, quelle: 'luftbild' },
+  { typ: 'hecke', linie: [[-14.6, -19], [-14.6, 5]], breite: 1.2, hoehe: 1.8, sicher: 0.8, quelle: 'luftbild' }, // prettier-ignore
+  { typ: 'baum', x: 22, y: 0, krone: 7, hoehe: 9, sicher: 0.8, quelle: 'luftbild' },
+  { typ: 'baum', x: 24, y: 12, krone: 5, hoehe: 7, sicher: 0.2, quelle: 'luftbild' },
+];
+const von = (Z, typ) => Z.dinge.filter(d => d.typ === typ);
+const heil = P => {
+  const r = GRUND.lies(P);
+  assert.deepEqual(r.fehler, []);
+  assert.deepEqual(r.hinweise, []);
+  return r.paket;
+};
+
+test('the finds come in: inside the border to choose, beyond it only to look at', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  assert.deepEqual(Z.zaehle(), { haus: 1, baum: 2, strauch: 1, hecke: 1, offen: 2 });
+  assert.equal(Z.aussen.length, 2);
+  assert.equal(new Set(Z.dinge.map(d => d.id)).size, Z.dinge.length, 'each has a name of its own');
+  // a trunk right on the border belongs to the property
+  const R = F.neu(paket());
+  R.finde([{ typ: 'baum', x: 15.6, y: 0, krone: 5, hoehe: 6, sicher: 0.8, quelle: 'luftbild' }]);
+  assert.equal(von(R, 'baum').length, 1);
+});
+
+test('nothing twice: a tree of the maps and the same one in the photo are one, with the crown of the photo', () => {
+  const Z = F.neu(
+    paket({
+      bestand: [{ id: 'baum1', typ: 'baum', x: -7.2, y: -8.5, krone: 4, art: 'linde', quelle: 'osm', sicher: 0.7 }],
+    })
+  );
+  Z.finde(funde());
+  const B = von(Z, 'baum');
+  assert.equal(B.length, 2);
+  const L = B.find(d => d.id === 'baum1');
+  assert.equal(L.art, 'linde');
+  assert.equal(L.krone, 6);
+  nah(L.x, -8, 0.01);
+  assert.ok(L.sicher >= 0.8, 'two sources agree');
+  // … a hedge that is there already does not come again
+  const H = F.neu(paket({ bestand: [{ id: 'h', typ: 'hecke', linie: [[-15, -20], [-15, 6]], breite: 1, quelle: 'osm' }] })); // prettier-ignore
+  H.finde(funde());
+  assert.equal(von(H, 'hecke').length, 1);
+  // … and bushes inside a hedge are the hedge
+  H.finde([{ typ: 'strauch', x: -14.8, y: -2, krone: 1.5, hoehe: 1.5, sicher: 0.6, quelle: 'luftbild' }]);
+  assert.equal(von(H, 'strauch').length, 0);
+});
+
+test('yes and no: confirmed is sure, taken away is remembered, both can be undone', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const [u1, u2] = Z.offen();
+  Z.ja(u1.id);
+  assert.equal(Z.ding(u1.id).sicher, 1);
+  assert.equal(Z.ding(u1.id).quelle, 'luftbild');
+  Z.weg(u2.id);
+  assert.equal(Z.ding(u2.id), null);
+  assert.equal(Z.entfernt.length, 1);
+  assert.equal(Z.offen().length, 0);
+  assert.deepEqual(Z.kann, { zurueck: true, vor: false });
+  Z.zurueck();
+  assert.ok(Z.ding(u2.id));
+  assert.equal(Z.entfernt.length, 0);
+  Z.zurueck();
+  assert.equal(Z.offen().length, 2);
+  assert.deepEqual(Z.kann, { zurueck: false, vor: true });
+  Z.vor();
+  assert.equal(Z.offen().length, 1);
+  Z.zurueck();
+  Z.alle('weg');
+  assert.equal(Z.offen().length, 0);
+  assert.equal(Z.entfernt.length, 2);
+  Z.zurueck();
+  Z.alle('ja');
+  assert.equal(Z.dinge.filter(d => d.sicher === 1).length, 2);
+});
+
+test('one after the other: always the nearest uncertain one', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const erst = Z.naechstes([-15, 20]),
+    d = Z.ding(erst);
+  assert.ok(F.unsicher(d));
+  Z.ja(erst);
+  const zweit = Z.naechstes(F.mitte(d));
+  assert.notEqual(zweit, erst);
+  Z.weg(zweit);
+  assert.equal(Z.naechstes([0, 0]), null);
+});
+
+test('a second search: what was confirmed, changed or taken away stays so', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const gross = von(Z, 'baum').find(d => d.krone === 6);
+  Z.ersetze(gross.id, F.mitKrone(gross, 7.5));
+  const klein = Z.offen().find(d => d.typ === 'baum');
+  Z.weg(klein.id);
+  const P = heil(Z.paket());
+  // the packet goes on its way and comes back
+  const Y = F.neu(P);
+  Y.finde(funde().map(d => ({ ...d, x: d.x === undefined ? undefined : d.x + 0.3 })));
+  const B = von(Y, 'baum');
+  assert.equal(B.length, 1, 'the tree taken away does not come back, the other is not doubled');
+  assert.equal(B[0].krone, 7.5);
+  assert.equal(B[0].sicher, 1);
+  assert.equal(Y.offen().length, 1, 'the shrub is still open');
+  assert.equal(heil(Y.paket()).umgebung.baeume.length, 1, 'the neighbour’s tree only once');
+});
+
+test('the packet: what was drawn on the photo stands in the garden, the uncertain too; taken up again it is as open as before', () => {
+  const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[40, 0, 5, 7]], haeuser: [] } }));
+  Z.finde(funde());
+  const P = Z.paket(),
+    r = heil(P);
+  assert.deepEqual(r.bestand.map(d => d.typ).sort(), ['baum', 'baum', 'haus', 'hecke', 'strauch']);
+  assert.equal(P.offen, undefined);
+  assert.equal(P.entfernt, undefined);
+  assert.equal(F.neu(r).offen().length, 2);
+});
+
+test('an older packet kept the uncertain things apart: they are open again, and come along from now on', () => {
+  const nah = (x, sicher) => ({ typ: 'baum', x, y: 0, krone: 4, hoehe: 6, sicher, quelle: 'luftbild' }),
+    Z = F.neu(heil({ ...paket(), offen: [nah(3, 0.3), nah(-5, 0.4)] })),
+    vorher = paket().bestand.length;
+  assert.equal(Z.offen().length, 2);
+  const P = Z.paket();
+  assert.equal(P.offen, undefined);
+  assert.equal(P.bestand.length, vorher + 2);
+  assert.deepEqual(P.bestand.slice(-2).map(d => d.sicher), [0.3, 0.4]); // prettier-ignore
+});
+
+test('the neighbours’ trees go along unasked, also those that are only likely: nobody can confirm them', () => {
+  const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[40, 0, 5, 7]], haeuser: [] } })),
+    nah = (x, sicher) => ({ typ: 'baum', x, y: 0, krone: 5, hoehe: 7, sicher, quelle: 'luftbild' });
+  Z.finde([nah(22, 0.8), nah(-24, 0.32), nah(-31, 0.12)]);
+  assert.deepEqual(
+    heil(Z.paket()).umgebung.baeume.map(b => b[0]),
+    [40, 22, -24]
+  );
+});
+
+test('a neighbour’s tree set by hand is there once: on the list, not in umgebung, too', () => {
+  const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[-24, 3, 6, 9], [40, 0, 5, 7]] } })); // prettier-ignore
+  Z.finde(funde());
+  const aussen = () => Z.aussen.filter(d => d.typ === 'baum').length;
+  assert.equal(aussen(), 4, 'two from the photo, two from the maps');
+  Z.setze({ typ: 'baum', x: 22.4, y: 0.3, krone: 6.5 });
+  Z.setze({ typ: 'baum', x: -24.2, y: 3.1, krone: 6 });
+  assert.equal(aussen(), 2, 'nothing pale under it');
+  const P = heil(Z.paket());
+  assert.equal(P.bestand.filter(d => d.quelle === 'hand').length, 2);
+  assert.deepEqual(P.umgebung.baeume, [[40, 0, 5, 7]]);
+  // … taken back: the neighbour’s again
+  Z.zurueck();
+  Z.zurueck();
+  assert.equal(heil(Z.paket()).umgebung.baeume.length, 3);
+});
+
+test('beyond the border one sees what the maps know there, near by, and no tree twice', () => {
+  const haus = x => ({ grundriss: [[x, 0], [x + 9, 0], [x + 9, 8], [x, 8]], traufe: 4, first: 7 }); // prettier-ignore
+  const Z = F.neu(paket({ umgebung: { radius: 120, haeuser: [haus(20), haus(90)], baeume: [[21.7, 0.2, 6, 9], [-20, 3, 4, 5], [100, 3, 4, 5]] } })); // prettier-ignore
+  Z.finde(funde());
+  const A = Z.aussen;
+  assert.deepEqual(A.map(d => d.typ).sort(), ['baum', 'baum', 'baum', 'haus']);
+  assert.equal(heil(Z.paket()).umgebung.haeuser.length, 2, 'in the packet all of them stay');
+  assert.equal(Z.treffer(24, 4, 0.3).length, 0, 'not to be chosen');
+});
+
+test('by hand: a tree, a hedge, a shed – sure at once, from hand', () => {
+  const Z = F.neu(paket());
+  const b = Z.setze({ typ: 'baum', x: 1.23456, y: -10, krone: 5 });
+  assert.deepEqual([Z.ding(b).quelle, Z.ding(b).sicher, Z.ding(b).x, Z.ding(b).hoehe > 3], ['hand', 1, 1.23, true]);
+  Z.setze({ typ: 'hecke', linie: [[0, -19], [10, -19], [14, -15]] }); // prettier-ignore
+  const w = Z.winkel(8, 10);
+  nah(((w % 90) + 90) % 90, 0, 0.01, 'beside the house: parallel to its wall');
+  const s = Z.setze(F.schuppen(9, -3, 3, 2.5, 30));
+  const d = Z.ding(s);
+  nah(Math.abs(GRUND.inhalt(d.grundriss)), 7.5, 0.05);
+  assert.equal(d.funktion, 'schuppen');
+  heil(Z.paket());
+  // what one has set oneself simply goes, without a note
+  Z.weg(s);
+  assert.equal(Z.entfernt.length, 0);
+});
+
+test('hands on a shed: a corner moves with the one opposite fixed, it stays a rectangle; it turns about its middle', () => {
+  const d = F.schuppen(0, 0, 3, 2.5, 20),
+    gegen = d.grundriss[3],
+    e = F.mitEcke(d, 1, [4, -3]);
+  nah(e.grundriss[3][0], gegen[0], 0.011);
+  nah(e.grundriss[3][1], gegen[1], 0.011);
+  const P = e.grundriss,
+    seite = i => [P[(i + 1) % 4][0] - P[i][0], P[(i + 1) % 4][1] - P[i][1]];
+  nah(seite(0)[0] * seite(1)[0] + seite(0)[1] * seite(1)[1], 0, 0.12, 'right angles');
+  assert.ok(GRUND.inhalt(P) > 0, 'counter-clockwise');
+  const g = F.gedreht(d, 90);
+  nah(Math.abs(GRUND.inhalt(g.grundriss)), 7.5, 0.06);
+  nah(F.mitte(g)[0], 0, 0.02);
+});
+
+test('lines: a point moved, one more, one less; never fewer than two', () => {
+  const d = { id: 'h', typ: 'hecke', linie: [[0, 0], [10, 0]], breite: 1 }; // prettier-ignore
+  const e = F.mitPunkt(d, 1, [10, 4]);
+  assert.deepEqual(e.linie[1], [10, 4]);
+  assert.deepEqual(d.linie[1], [10, 0], 'the old one stays as it was');
+  const m = F.punktDazu(d, 0, [5, 2]);
+  assert.equal(m.linie.length, 3);
+  assert.equal(F.punktWeg(m, 1).linie.length, 2);
+  assert.equal(F.punktWeg(d, 0), null);
+  assert.deepEqual(F.verschoben(d, 1, -1).linie, [[1, -1], [11, -1]]); // prettier-ignore
+});
+
+test('what lies under the pointer: the smallest first, and the handles of the chosen one', () => {
+  const Z = F.neu(
+    paket({
+      bestand: [
+        { id: 'gross', typ: 'baum', x: 0, y: 0, krone: 10 },
+        { id: 'klein', typ: 'strauch', x: 1, y: 1, krone: 1.5 },
+        { id: 'zaun', typ: 'zaun', linie: [[-10, -10], [10, -10]], hoehe: 1 }, // prettier-ignore
+        { id: 'weg', typ: 'weg', linie: [[0, -9], [0, 9]], breite: 1.2 }, // prettier-ignore
+      ],
+    })
+  );
+  assert.deepEqual(Z.treffer(1, 1, 0.3), ['klein', 'gross']);
+  assert.deepEqual(Z.treffer(0, -3, 0.3), ['gross', 'weg']);
+  assert.deepEqual(Z.treffer(5, -9.8, 0.3), ['zaun']);
+  assert.deepEqual(Z.treffer(-9, 9, 0.3), []);
+  assert.equal(F.griff(Z.ding('gross'), 5.1, 0, 0.4).teil, 'krone');
+  assert.equal(F.griff(Z.ding('gross'), 1, 2, 0.4).teil, 'mitte');
+  assert.equal(F.griff(Z.ding('gross'), 7, 0, 0.4), null);
+  assert.deepEqual(F.griff(Z.ding('zaun'), 9.9, -10.1, 0.4), { teil: 'punkt', i: 1 });
+  assert.equal(F.griff(Z.ding('zaun'), 0.1, -10, 0.4).teil, 'neu');
+  assert.equal(F.griff(Z.ding('zaun'), 5, -10, 0.4).teil, 'mitte');
+});
+
+test('a drag is one step; a step that changes nothing is none', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const d = von(Z, 'baum')[0];
+  Z.fasse();
+  for (let i = 1; i <= 5; i++) Z.ersetze(d.id, F.verschoben(d, i, 0));
+  assert.equal(Z.lasse(), true);
+  nah(Z.ding(d.id).x, d.x + 5, 0.001);
+  assert.equal(Z.ding(d.id).sicher, 1, 'what one has moved oneself is right');
+  Z.zurueck();
+  assert.equal(Z.ding(d.id).x, d.x);
+  assert.equal(Z.kann.zurueck, false);
+  Z.fasse();
+  assert.equal(Z.lasse(), false);
+  assert.equal(Z.kann.zurueck, false);
+});
+
+test('a search that ends in the middle of a drag: undoing takes back the drag, not what was found', () => {
+  const Z = F.neu(paket());
+  const id = Z.setze({ typ: 'baum', x: 6, y: -14, krone: 3 }),
+    d = Z.ding(id);
+  Z.fasse();
+  Z.ersetze(id, F.verschoben(d, 1, 0));
+  Z.finde(funde());
+  Z.ersetze(id, F.verschoben(d, 2, 0));
+  assert.equal(Z.lasse(), true);
+  const n = Z.dinge.length;
+  Z.zurueck();
+  assert.equal(Z.dinge.length, n);
+  assert.equal(Z.kann.zurueck, false);
+});
+
+test('beside a line: the direction across it at its middle, and never downwards', () => {
+  const q = L => F.quer({ typ: 'hecke', linie: L, breite: 1 });
+  nah(q([[0, 0], [10, 0]])[1], 1, 1e-9); // prettier-ignore
+  nah(q([[10, 0], [0, 0]])[1], 1, 1e-9); // prettier-ignore
+  assert.deepEqual(q([[0, 0], [0, 10]]).map(v => Math.round(v * 1e6) / 1e6 + 0), [1, 0]); // prettier-ignore
+  const s = q([[0, 0], [10, 10], [10, 11]]); // prettier-ignore
+  nah(s[0], -Math.SQRT1_2, 1e-9);
+  nah(s[1], Math.SQRT1_2, 1e-9);
+});
+
+test('a kind chosen: the height follows, unless it was set by hand; a roof changed is no longer the measured one', () => {
+  const Z = F.neu(paket());
+  const id = Z.setze({ typ: 'baum', x: 0, y: -10, krone: 5 });
+  Z.aendere(id, { art: 'birke' });
+  nah(Z.ding(id).hoehe, 11.5, 1.2, 'a birch with a crown of 5 m');
+  Z.aendere(id, { hoehe: 7 });
+  Z.aendere(id, { art: 'apfel' });
+  assert.equal(Z.ding(id).hoehe, 7);
+  Z.aendere(id, { art: '' });
+  assert.equal(Z.ding(id).art, undefined);
+  Z.aendere(id, { krone: 99, hoehe: -3 });
+  assert.ok(Z.ding(id).krone <= 45 && Z.ding(id).hoehe >= 0.3);
+  const H = F.neu(paket());
+  H.dinge[0].flaechen = [[[0, 0, 4], [1, 0, 4], [1, 1, 5]]]; // prettier-ignore
+  H.aendere('haus1', { dach: 'walm' });
+  assert.equal(H.ding('haus1').flaechen, undefined);
+  assert.equal(H.ding('haus1').dach, 'walm');
+});
+
+test('a tree that is a shrub; a plant that is there already is not set twice', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  const u = Z.offen().find(d => d.typ === 'baum');
+  Z.andersrum(u.id);
+  const d = Z.ding(u.id);
+  assert.deepEqual([d.typ, d.sicher, d.id, d.krone], ['strauch', 1, u.id, u.krone]);
+  assert.ok(d.hoehe > 0.4 && d.hoehe <= 7);
+  heil(Z.paket());
+  Z.zurueck();
+  assert.equal(Z.ding(u.id).typ, 'baum');
+  assert.equal(Z.hier({ x: u.x + 0.6, y: u.y, krone: 4 }), u.id);
+  assert.equal(Z.hier({ x: u.x + 4, y: u.y, krone: 4 }), null);
+});
+
+test('the border helps: points snap to corners and sides, a whole side at once', () => {
+  const Z = F.neu(paket());
+  assert.deepEqual(Z.fang([14.7, -19.6], 0.8).p, [15, -20]);
+  const s = Z.fang([3, -19.5], 0.8);
+  nah(s.p[1], -20, 1e-9);
+  assert.equal(Z.fang([0, 0], 0.8), null);
+  assert.deepEqual(Z.seite([2, -19.4], 1), [
+    [-15, -20],
+    [15, -20],
+  ]);
+  assert.equal(Z.seite([0, 0], 1), null);
+});
+
+test('every kind of choice is known and has a measure', () => {
+  for (const g of F.ARTEN.baum)
+    for (const [id, name] of g.arten) assert.ok(id && name && F.groesse('baum', id).h > 0, id);
+  for (const g of F.ARTEN.strauch) for (const [id, name] of g.arten) assert.ok(id && name, id);
+  assert.ok(F.ARTEN.hecke.length && F.ARTEN.zaun.length && F.ARTEN.weg.length);
+  for (const g of [...F.ARTEN.baum, ...F.ARTEN.strauch])
+    for (const [id] of g.arten) assert.ok(F.baumart(id), `${id}: a tree of today's planner`);
+  assert.deepEqual(
+    [F.baumart('apfel'), F.baumart('linde'), F.baumart('palme'), F.baumart(undefined)],
+    ['apple', 'linde', null, null]
+  );
+  // the names in the example gardens are among them
+  const alle = new Set(F.ARTEN.baum.flatMap(g => g.arten.map(a => a[0])));
+  for (const a of ['apfel', 'kirsche', 'birke', 'birne', 'erle', 'weide', 'walnuss', 'pflaume'])
+    assert.ok(alle.has(a), a);
+});
+
+test('a hedge round a corner keeps its width there', () => {
+  const P = F.streifen(
+    [
+      [0, 0],
+      [10, 0],
+      [10, 8],
+    ],
+    1
+  );
+  assert.deepEqual(P, [
+    [0, -0.5],
+    [10.5, -0.5],
+    [10.5, 8],
+    [9.5, 8],
+    [9.5, 0.5],
+    [0, 0.5],
+  ]);
+  assert.equal(F.streifen([[0, 0], [5, 0]], 2).length, 4); // prettier-ignore
+});
+
+test('thirty doubtful finds: only the likeliest are asked about, sure ones all stay', () => {
+  const Z = F.neu(paket()),
+    L = Array.from({ length: 30 }, (_, i) => ({ typ: 'baum', x: -12 + (i % 6) * 5, y: -8 + Math.floor(i / 6) * 4, krone: 1.5, hoehe: 4, sicher: 0.2 + i / 100, quelle: 'luftbild' }));
+  Z.finde([...L, { typ: 'baum', x: 0, y: 11, krone: 4, hoehe: 6, sicher: 0.9, quelle: 'luftbild' }]);
+  const n = Z.offen().length;
+  assert.ok(n >= 8 && n <= 20, String(n));
+  assert.ok(Math.min(...Z.offen().map(d => d.sicher)) > 0.3);
+  assert.ok(Z.dinge.some(d => d.krone === 4 && d.sicher === 0.9));
+});

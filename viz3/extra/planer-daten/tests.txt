@@ -1,0 +1,3 @@
+# Browser-Tests von Paket B (daten): laufen bei jedem Push auf planer/daten
+planer_daten
+planer_daten_netz

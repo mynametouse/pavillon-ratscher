@@ -11,6 +11,14 @@ export const ENTGUETE = (() => {
     glocke = (x, a, b, w) => (x < a ? Math.exp(-(((a - x) / w) ** 2)) : x > b ? Math.exp(-(((x - b) / w) ** 2)) : 1);
   // hours of work a square metre (a hedge: a metre) asks for in a year – estimated, for comparing designs, not for planning a Saturday
   const STUNDEN = { rasen: 0.28, wiese: 0.06, obst: 0.12, hain: 0.05, beet: 0.3, gehoelz: 0.08, kueche: 1.1, wasser: 0.25, weg: 0.04, terrasse: 0.05, platz: 0.05, spiel: 0.08, hof: 0.03, hecke: 0.12 }; // prettier-ignore
+  // what to say when a wish finds no place
+  const FEHLT = {
+    gemuese: 'Für ein Gemüsebeet fehlt hier ein Platz mit genug Sonne.',
+    spiel: 'Für einen Spielplatz in Sichtweite der Terrasse ist es hier zu eng.',
+    wasser: 'Für einen Teich fehlt hier ein sonniger Platz mit Abstand zu Haus und Bäumen.',
+    haus: 'Für ein Gartenhaus mit Abstand zur Grenze ist es hier zu eng.',
+    feuer: 'Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.',
+  };
   const WUNSCH = { gemuese: 'Gemüse', spiel: 'Spielplatz', wasser: 'Teich', haus: 'Gartenhaus', feuer: 'Feuerplatz' };
   function miss(D) {
     const { L, art, flaechen, raum, W } = D,
@@ -121,7 +129,7 @@ export const ENTGUETE = (() => {
         k = R.zelle(p[0], p[1]);
       return k < 0 ? 0 : k;
     }
-    teil('ruhe', 'Ruhe', 9, glocke(stuecke.length, 0, soll + 1, 2.5) - 0.12 * kleine, !stuecke.length ? 'Keine offene Fläche.' : stuecke.length === 1 ? 'Eine offene Fläche, nicht zerstückelt.' : kleine ? '{n} offene Flächen, davon {k} kleine.' : '{n} offene Flächen, keine davon klein.', { n: stuecke.length, k: kleine }); // prettier-ignore
+    teil('ruhe', 'Ruhiges Bild', 9, glocke(stuecke.length, 0, soll + 1, 2.5) - 0.12 * kleine, !stuecke.length ? 'Keine offene Fläche.' : stuecke.length === 1 ? 'Eine offene Fläche, nicht zerstückelt.' : kleine ? '{n} offene Flächen, davon {k} kleine.' : '{n} offene Flächen, keine davon klein.', { n: stuecke.length, k: kleine }); // prettier-ignore
     // 9 the frame: planting or hedge along the border of the garden
     let rand = 0,
       randG = 0;
@@ -141,8 +149,12 @@ export const ENTGUETE = (() => {
       fehlt = will.filter(([w, r]) => !raum[r] && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
     if (will.length) {
       teil('wunsch', 'Deine Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? 'Nicht untergebracht: {namen}.' : 'Alles dabei, was du dir gewünscht hast.', { namen: fehlt.map(([w]) => T(WUNSCH[w])).join(', ') }); // prettier-ignore
-      for (const [w] of fehlt) M.push(T('„{name}“ hat hier keinen guten Platz gefunden.', { name: T(WUNSCH[w]) })); // prettier-ignore
+      // (why it is missing, and what goes instead: a bowl may stand on the lawn for an evening where a fixed place is too much)
+      const schale = dM && dM.some((d, k) => d > 1.2 && L.dH[k] > 5 && L.dG[k] > 3 && !L.krone[k]);
+      for (const [w] of fehlt) M.push(T(w === 'feuer' && schale ? 'Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen, fünf Meter vom Haus und nicht unter Bäumen.' : FEHLT[w])); // prettier-ignore
     }
+    // (small children and open water do not go together: said, not silently left out)
+    if (W.ohneWasser) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
     // the hours of a year
     let h = 0;
     for (const [a, v] of Object.entries(m2)) if (a !== 'rest' && a !== 'bestand') h += v * (STUNDEN[a] || 0);

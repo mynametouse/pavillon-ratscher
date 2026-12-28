@@ -1,0 +1,82 @@
+# Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
+
+Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+
+## Aufruf
+
+```js
+const karte = KARTE.baue(el, { ort: [11.03, 50.98], zoom: 18 }); // el braucht position und Größe
+karte.schicht({ male(ctx, karte, t) {}, maus({ typ, px, e }, karte) { return verbraucht; } }); // → { neu(), weg() }; die letzte Schicht bekommt die Maus zuerst
+await karte.bild({ ort, kasten: [w, s, o, n], mProPx: 0.2, infrarot: false }); // Luftbild als Pixel, Meter um ort, erste Zeile Nord; null: kein Infrarot dort
+const sammler = FLUR.sammler(), grenze = GRENZE.baue(karte, { sammler });
+grenze.paket({ id, name, bundesland, quellen }); // → { paket, fehler, hinweise }, Ursprung in der Mitte der Grenze
+await LUFTBILD.bild({ ort, kasten, mProPx }); // dasselbe ohne Karte, auch im 3D-Garten; LUFTBILD.quelle(land, ort) → Eintrag für paket.quellen, LUFTBILD.name(q) → „Luftbild Mai 2024 © …“
+await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grundstück: [r, g, b, 0 … 255 wie stark es dort zählt]
+```
+
+`…/planer/neu.html#ort=52.4036,13.0386,18` öffnet dort. Was nach der Grenze kommt, hängt in `viz3/planer/weiter.js`. In Tests: `window.PLANER`, `karte.fertig()` (nichts mehr unterwegs).
+
+## Aufbau
+
+| Datei | Was |
+|---|---|
+| `karte.js` | `KARTE`: Kacheln auf einer Leinwand, ziehen, zoomen, fliegen, Maßstab, Quellen, Ausfallhinweis |
+| `luftbild.js` | `LUFTBILD.LAND`: ein Eintrag je Land (WMS, Ebene, Infrarot, Vermerk, Lizenz); Grundkarte; `bild()`, `reihum()` (an der Landesgrenze ein Land nach dem anderen) |
+| `auskunft.js` | Ein Dienst antwortet ohne Bild: Er wird einmal gefragt, was er hat (GetCapabilities), danach so, wie er will (Ebene, Koordinatensystem, Format) |
+| `aufnahme.js` | Tag der Aufnahme, eine Frage je 500 m (GetFeatureInfo). BY, BB, MV, RP, SN, TH nennen ihn, jedes in eigenen Worten |
+| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse grob (Natural Earth, gemeinfrei), geschrieben von `viz3/extra/planer-karte/laender.mjs` |
+| `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
+| `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
+| `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
+| `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
+| `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
+| `welt/luftboden.js` | `LUFTBODEN`: das Foto als Boden rund ums Grundstück, 240 m und mehr, von selbst, sobald der Garten steht. Schalter und Quelle in der Zeile am unteren Rand (`#geoattr`), gemerkt unter `gp-umland` |
+| `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
+| `welt/luftbild_rein.js` | `LUFTREIN`: Dunst heraus (`dunst`), **Winterfotos werden Sommer** (`winter`, `sommer`): Berlin, Niedersachsen und andere fliegen im März, der Rasen ist dann Stroh, der Waldboden braun. Was wächst, wirft wenig Blau zurück, Stein so viel wie vom Rest (gemessen an neun Ländern): das eine wird grün, das andere bleibt. Eine trockene Wiese im Juni bleibt Stroh, nur eben grün genug, um als Wiese zu gelten. `stein` sagt `welt/wuchs.js`, wo keine Blumen stehen. Der Quellenvermerk nennt „Farben angepasst“ (verlangen CC BY und dl-de/by). „Vergleichen: Luftbild“ zeigt das Foto unverändert |
+| `welt/luftbild_rein.js` | `LUFTREIN`: rein; welches Stück, was darüber gezeichnet wird, wie hell das Foto sein soll, wo es zählt |
+
+## Was die Dienste antworten
+
+Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).
+
+| Land | Luftbild | Infrarot | Tag der Aufnahme | Flurstücke | von GitHub aus |
+|---|---|---|---|---|---|
+| BB, RP | ja | – | ja | ja | ja |
+| BW, BE, NI | ja | – | – | ja | ja |
+| BY | ja | ja | ja | abgelesen | ja |
+| MV, SN, TH | ja | ja (MV 40 cm) | ja | ja | ja |
+| SL | ja | ja | – | ja | ja |
+| HB | ja | – | – | ja | Foto oft nicht |
+| HH, NW, SH | ja | – | – | ja | keine Antwort |
+| HE | ja | ja | – | ja | nicht gefragt |
+| ST | **kein Bild** | – | – | ja | keine Antwort |
+
+- „Keine Antwort“: 25 s ohne Reaktion. Diese Dienste sperren offenbar Rechenzentren; zu Hause antworten sie.
+- Sachsen-Anhalt antwortet auch zu Hause mit 200, aber ohne Bild und ohne lesbaren Text (27.12.2026, 23:06 Uhr UTC). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
+- Darum probiert `LUFTBILD.finde` bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
+- Hessen: `robots.txt` schließt automatische Abrufe aus, deshalb fragt kein Test dort. Im Browser des Nutzers wird der Dienst ganz normal benutzt.
+- Flächen aus den Diensten weichen im Mittel 0,1 bis 0,3 % von der amtlichen ab (einzelne Orte bis 3 %).
+- Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
+- **Esri World Imagery ist absichtlich nicht dabei:** Die [Kurzfassung der Bedingungen](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) verlangt Esri-Software oder ein Abo; eine Erlaubnis zum Abzeichnen eigener Grenzen fand sich nicht. Den vollen Vertrag hat niemand gelesen.
+- Lizenznamen in MV und TH (CC BY 4.0 oder dl-de/by-2-0) und HE nennen verschiedene Quellen verschieden. Vor einer Werbung für den Planer noch einmal bei den Ländern nachlesen.
+- Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde, Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
+- Datenschutz: Adressfelder (`lagebeztxt`) und Buchungsangaben der Flurstücke werden nie gelesen; in Schleswig-Holstein nie den Dienst mit Eigentümerdaten nehmen.
+
+## Fallen
+
+- **Jede Lage hat ihre eigenen Plätze in der Warteschlange.** Mit gemeinsamen Plätzen blockiert ein Luftbilddienst, der nie antwortet, auch die Grundkarte.
+- Kacheln sind `<img>` ohne `crossOrigin`: Die Leinwand der Karte lässt sich nicht auslesen. Pixel gibt es nur über `karte.bild()` (`fetch`, braucht CORS).
+- WMS 1.3.0 mit `EPSG:3857`: Reihenfolge x, y; mit `EPSG:4326` erst die Breite. `STYLES` braucht so viele Einträge wie `LAYERS` (Bremen hat zwei).
+- WFS: Manche Länder wollen das Koordinatensystem als `urn:…` hinter dem Kasten, manche als `EPSG:…` (`srs`). Berlin bekommt den Kasten in Grad.
+- Saarland schreibt ein geteiltes Flurstück als mehrere Objekte mit demselben Kennzeichen; `FLUR.lies` legt sie zusammen. In NI und HB haben Nachbarn manchmal Absätze von 3 cm in der gemeinsamen Grenze.
+- Ein Park hat schnell 700 Ecken: Kreuzungen werden je Punktliste einmal gerechnet.
+- Die Länder entwickeln ihre Fotos sehr verschieden hell (Median 0,07 bis 0,33). `LUFTREIN.licht` geht den halben Weg zu einem gemeinsamen Licht.
+- Das Foto ist kein Bauplan: Dächer stehen schräg daneben (bis einige Meter), nur der Boden stimmt auf etwa 20 cm.
+- Der Boden im Schattierer (`garden/env.js`, `GEOGU`) kennt Zone und Feldweg des anderen Gartens; hier sagt der vierte Kanal des Fotos, wo es zählt. Wird die Grenze richtiggestellt (`GBLAGE.grenzeKey`), geht das Foto mit.
+- Test im Plan: Erst klicken oder ziehen, wenn der Plan steht (`im_plan`: 400 ms **und** sechs gezeichnete Bilder); `GAME.cam` ist erst nach `SITEPLAN.ground()` auf dem neuesten Stand. Auf GitHub fehlte das einmal.
+- Der Testserver verbietet fremde Adressen: `b.new_context(bypass_csp=True)` und `planer_karte_muster.route(ctx)`. Eine Kachel, die nie antwortet, hält in Playwright auch `wait_until='load'` auf.
+
+## Offen
+
+Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.

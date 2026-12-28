@@ -225,7 +225,7 @@ export const ENTLAGE = (() => {
       },
       innen = R.maske(bd),
       bau = mische(leer(), ...B.map(b => R.maske(b.foot))),
-      hart = mische(leer(), ...(site.belag || []).map(b => R.maske(b.P)), ...(site.wege || []).map(w => R.linie(w.L, w.b || 1.2))), // prettier-ignore
+      hart = mische(leer(), ...(site.belag || []).map(b => R.maske(b.P)), ...(site.wege || []).map(w => R.linie(w.L, w.b || 1.2, true))), // prettier-ignore
       wasser = mische(
         leer(),
         ...(site.reserve || []).map(r => R.maske(r.foot)),
@@ -349,7 +349,7 @@ export const ENTLAGE = (() => {
       ),
     ];
     // the doors of the other houses on the plot
-    L.tueren = T.filter(d => (!haus || d.key !== haus.key) && d.art !== 'tor').map(d => ({ m: R.lok(d.ax, d.ay), name: (B.find(b => b.key === d.key) || {}).name || d.name || 'Tür' })).filter((d, i, A) => A.findIndex(e => e.name === d.name) === i); // prettier-ignore
+    L.tueren = T.filter(d => (!haus || d.key !== haus.key) && d.art !== 'tor').map(d => ({ key: d.key, m: R.lok(d.ax, d.ay), name: (B.find(b => b.key === d.key) || {}).name || d.name || 'Tür' })).filter((d, i, A) => A.findIndex(e => e.key === d.key) === i); // prettier-ignore
     // … and the garden door of the house itself, where it is on another side than the garden
     const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore
@@ -399,7 +399,8 @@ export const ENTLAGE = (() => {
       const e = E.sort((a, b) => weit([a.x, a.y], gate) - weit([b.x, b.y], gate))[0];
       return { x: e.x, y: e.y, ax: e.ax, ay: e.ay };
     }
-    if (!haus || !gate) return null;
+    // (its doors are known, and there is but this one: the way round the house leads to it)
+    if (!haus || !gate || T.some(d => d.key === haus.key && d.art !== 'tor')) return null;
     // (nobody knows the door: the middle of the wall that looks at the gate)
     const P = haus.foot,
       s = Math.sign(ENTRASTER.gerichtet(P)) || 1;

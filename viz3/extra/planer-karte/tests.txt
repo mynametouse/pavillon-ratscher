@@ -1,0 +1,11 @@
+# planer/karte: find a place, photo, border (viz3/test/planer_karte.py); the photo in the 3D garden and its houses put right against it (viz3/test/planer_karte_3d.py, needs the website's files);
+# the real services once by themselves, only on this branch, never a reason to fail
+#website
+planer_karte
+planer_karte_3d:foto
+planer_karte_3d:ohne
+planer_karte_3d:haus
+planer_karte_3d:anders
+planer_karte_3d:gross
+planer_karte_3d:nah
+planer_karte_dienste
