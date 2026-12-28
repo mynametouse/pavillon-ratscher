@@ -14,7 +14,7 @@ Heute gibt es ein Programm und eine Kopie davon mit rund 450 geänderten Stellen
 
 1. **Dieselben Grunddaten.** Pflanzen, Dinge, Bauten, Ecken, Preise, Recht und Klima stehen einmal in `viz3/src` und `viz3/extra`, beide lesen sie. Keine zweite Liste.
 2. **Dasselbe Paketformat.** Was ein Garten braucht (Grenze, Höhen, Bestand, Bäume, Häuser), beschreibt `grund/grund_schema.js`. Ratscher lässt sich als Paket ausgeben und in den allgemeinen Planer legen; so sieht man, was dem Format noch fehlt.
-3. **Weniger Nähte mit jeder Version.** Eine Stelle verschwindet aus `naht*.py`, wenn das Programm den Wert aus dem Garten nimmt statt aus einer Zahl von Ratscher. `python3 tools/check/naht.py` sagt, wie viele es noch sind: **447 Stellen und 235 Wörter am 28.12.2026.** Neue nur, wenn es nicht anders geht.
+3. **Weniger Nähte mit jeder Version.** Eine Stelle verschwindet aus `naht*.py`, wenn das Programm den Wert aus dem Garten nimmt statt aus einer Zahl von Ratscher. `python3 tools/check/naht.py` sagt, wie viele es noch sind: **448 Stellen und 235 Wörter am 28.12.2026.** Neue nur, wenn es nicht anders geht.
 4. **Ergebnisse teilen.** Was einer herausfindet (Maße, Quellen, Fehler, Messungen), steht am selben Tag in `docs/`, nicht nur in seinem Chat.
 
 ## Die eine Frage
@@ -46,6 +46,8 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Geplante Bäume und Sträucher stehen als ihre Art | `gplan/gplan_3d.js` `kindOf`: heute sieben Formen für alle; die 46 Arten von `gbau/gb_baumart.js` gibt es schon für den Bestand | Ratscher-Chat | gilt dann für beide | offen, als Nächstes |
 | Die neuen essbaren Arten ernten | `gplan/gp_ernte_daten.js` (`WIE`, `VON`): Gurke, Paprika, Radieschen, Kohlrabi, Rote Bete, Spinat, Basilikum, Oregano, Feige, Esskastanie | Planer-Chat | gilt dann für beide | offen |
 | Falkos Garten als Karte unter „Meine Gärten“ | `grund/ablage/gaerten.js` | Planer-Chat (F4) | | offen |
+| Falkos Garten als Paket | `viz3/gaerten/ratscher.json`, geschrieben von `viz3/extra/ratscher-paket/paket.py`; was noch fest hängt: `docs/planer/ratscher-feste-orte.md` | Ratscher-Chat | | **da, 28.12.** Öffnet sich im allgemeinen Planer mit Grenze, Boden, Häusern, Bäumen, Zäunen |
+| Von Hand gebaute Häuser als Bausteine | `garden/koerper/`: das Waschhaus als erstes | Ratscher-Chat | gebaut auf demselben Weg | **angefangen, 28.12.** |
 | Schneller laden, weniger Ruckeln | `grund/tempo/`, `naht_tempo.py` | Planer-Chat | Ratscher-Chat | offen |
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
 | Ganze Gärten nach Fragen | `entwurf/` | schon ohne Ort | Ratscher-Chat | offen |

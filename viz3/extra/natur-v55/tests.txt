@@ -1,0 +1,11 @@
+# natur-v55: Falkos Garten als Paket (viz3/gaerten/ratscher.json), das Waschhaus als Baustein (garden/koerper/).
+# Neu: koerper. Dazu, was am Waschhaus hängt: Hüllen und Umbau, Einrichtung, Räume, Lampen, versetzen und wegnehmen, zu Fuß durch alle Häuser
+koerper
+garten_huelle
+garten_umbau
+garten_anbau
+natur_haus1
+natur_drinnen
+garten_bestand
+walk
+v16d
