@@ -94,6 +94,7 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 - `ab`: dort steht das Wasser mindestens so hoch, in Metern: 0,1 · 0,3 · 0,5 · 1 · 2 · 4. Das Tiefere liegt im Flacheren; **alles Nasse** sind also die Einträge mit `ab === 0.1`.
 - `umriss`: Meter wie die Grenze, gegen den Uhrzeigersinn, nicht geschlossen, bis 5 m jenseits der Grenze. `loecher` nur, wo mindestens 4 m² darin trocken bleiben.
 - Leere Liste: gefragt, nirgends mehr als 10 cm. Kein Feld: nicht bekannt (Bayern, Baden-Württemberg, Ausland, Dienst aus, älterer Garten). Beides ist nicht dasselbe.
+- Der Entwurfs-Motor liest das Feld seit dem 28.12. selbst (`grund/grund_ideen.js` gibt `nass` und `schutz` weiter, `entwurf/entwurf_lage.js` macht `L.nass`, `L.steht` und die Befunde daraus).
 - Für Entwürfe: Teich, Mulde, Sumpfbeet gern in `ab: 0.1` und tiefer; Terrasse nicht in `ab: 0.3`, Hütte, Strom und Kompost nicht in `ab: 0.1`. So denkt auch der Berater. Wer viele Orte prüft, nimmt `NASS.raster(paket.nass.flaechen)` und `STARKREGEN.tiefe(K, x, y)` → 0 … 6.
 - An vier Parks gemessen: 98,6 bis 99,9 % der Stellen behalten ihre Tiefe, 0,1 bis 0,9 kB gepackt im Link, 10 bis 40 ms.
 

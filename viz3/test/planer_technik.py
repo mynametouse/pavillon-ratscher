@@ -34,6 +34,8 @@ with lib.browser() as b:
         except Exception as e: auf = False; errs.append(str(e)[:200])
         ck('a full store: the garden opens all the same', auf, pg.evaluate("document.body.innerText")[:300])
         if auf: ck('… one can plan in it, and it says that nothing is kept here', pflanz(pg) == 1 and sagt(pg, 'hebt den Plan gerade nicht auf'), pg.evaluate("JSON.stringify(SAVE.problems.slice(-2))"))
+        # (the hint that comes by itself 2.5 s after the start used to take its place at once, core/meldung.js)
+        if auf: pg.wait_for_timeout(3000); ck('… and no hint pushes that away', sagt(pg, 'hebt den Plan gerade nicht auf', 1), pg.evaluate("document.getElementById('toast').innerText"))
         ctx.close()
         ctx, pg = seite(b, ZU); pg.goto(U); pg.wait_for_selector('.gp-beispiel .gp-auf', timeout=20000)
         ck('a closed store: the first page stands and says that nothing is kept', sagt(pg, 'hebt hier nichts auf'), pg.evaluate("document.body.innerText")[:300])
@@ -48,7 +50,7 @@ with lib.browser() as b:
         zwei = ctx.new_page(); zwei.goto(U); blatt = f'.gp-blatt[data-id="{id}"]'; zwei.wait_for_selector(blatt, timeout=20000); zwei.click(blatt + ' .gp-mehr'); zwei.get_by_text('Umbenennen', exact=True).first.click()
         zwei.wait_for_timeout(200); zwei.keyboard.press('Control+A'); zwei.keyboard.type('Hangwiese'); zwei.keyboard.press('Enter'); zwei.wait_for_timeout(600)
         ck('renamed on the shelf', 'Hangwiese' in zwei.inner_text(blatt), zwei.inner_text(blatt))
-        pg.bring_to_front(); s0 = pg.evaluate('PLANER_GESICHERT'); n = pflanz(pg, 'sandkasten', 2, 6); pg.wait_for_function('s => PLANER_GESICHERT !== s', arg=s0, timeout=30000)
+        pg.bring_to_front(); s0 = pg.evaluate('window.PLANER_GESICHERT || 0'); n = pflanz(pg, 'sandkasten', 2, 6); pg.wait_for_function('s => (window.PLANER_GESICHERT || 0) !== s', arg=s0, timeout=30000)
         zwei.bring_to_front(); zwei.reload(); zwei.wait_for_selector(blatt, timeout=20000); zwei.wait_for_timeout(500)
         ck('planned on in 3D: the new name stays', 'Hangwiese' in zwei.inner_text(blatt), zwei.inner_text(blatt)); zwei.close()
         # reloaded in the same moment as the change
@@ -57,8 +59,8 @@ with lib.browser() as b:
         ck('… under its new name', pg.title() == 'Hangwiese', pg.title())
         pg.goto(U); pg.wait_for_selector(blatt, timeout=20000); pg.go_back(wait_until='commit'); drin(pg); ck('to the shelf and back with the key of the browser', pg.evaluate(typen).count(',') == 2, pg.url)
         # the connection goes while one plans
-        ctx.set_offline(True); pg.wait_for_timeout(300); n = pflanz(pg, 'gartenbank', 3, 3); s0 = pg.evaluate('PLANER_GESICHERT')
+        ctx.set_offline(True); pg.wait_for_timeout(300); n = pflanz(pg, 'gartenbank', 3, 3); s0 = pg.evaluate('window.PLANER_GESICHERT || 0')
         for f in ('Ecken', 'Pflanzen', 'Dinge', 'Heute'): pg.evaluate("t => [...document.querySelectorAll('#ggbib button')].find(b => b.innerText.trim() === t && b.getClientRects().length).click()", f); pg.wait_for_timeout(250)
-        pg.wait_for_function('s => PLANER_GESICHERT !== s', arg=s0, timeout=30000); ck('without a connection one plans on, and it is kept', n == 4 and pg.evaluate('SAVE.problems.length') == 0, pg.evaluate('JSON.stringify(SAVE.problems)')[:300])
+        pg.wait_for_function('s => (window.PLANER_GESICHERT || 0) !== s', arg=s0, timeout=30000); ck('without a connection one plans on, and it is kept', n == 4 and pg.evaluate('SAVE.problems.length') == 0, pg.evaluate('JSON.stringify(SAVE.problems)')[:300])
         ctx.set_offline(False); ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); ctx.close()
 ck.errors([e for e in errs if 'Access is denied' not in e]); ck.done()
