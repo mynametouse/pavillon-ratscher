@@ -274,7 +274,8 @@ export const FORMENREIN = (() => {
   const WANGE = 0.35, // so much difference asks for a wall beside the steps
     LUFT = 0.1, // so much wider than the way is what is levelled, on both sides
     BANK = 1.5, // the banks beside it, 1 : n
-    NEBEN = 4; // … end within this
+    NEBEN = 4, // … end within this
+    SCHULTER = 0.25; // so far beside it the ground still follows its treads, then runs smooth
   function stufen(E, vor, vorige) {
     const DS = 0.05,
       ort = FORMENWEG.ort(E.L),
@@ -288,8 +289,10 @@ export const FORMENREIN = (() => {
     }
     if (Q.length < 3) return Object.assign({}, E, { P: [], laeufe: [], stufen: [], kasten: [0, 0, 0, 0], nach: (x, y, p) => p, stand: vor, wangen: () => [] }); // prettier-ignore
     const orte = vorige.filter(W => W.art === 'eben'),
+      // (a way it branches off from keeps its ground and its steps: this one begins at its edge)
+      wege = vorige.filter(W => W.art === 'stufen' && W.R),
       // (on the very edge of an area it is the area's height that counts)
-      auf = Q.map(q => orte.findLast(W => W.R.an(q[0], q[1]) > -1e-3)),
+      auf = Q.map(q => orte.findLast(W => W.R.an(q[0], q[1]) > -1e-3) || wege.findLast(W => W.R.an(q[0], q[1]) > 0)),
       G = FORMENWEG.lege(
         Q.map((q, i) => (auf[i] ? auf[i].stand(q[0], q[1]) : vor(q[0], q[1]))),
         auf.map(Boolean),
@@ -386,11 +389,13 @@ export const FORMENREIN = (() => {
     function nach(x, y, p, s = 0) {
       const e = entlang(x, y);
       if (fern > hb + NEBEN) return p;
+      if (wege.some(W => W.R.an(x, y) >= 0)) return p;
       const d = R.an(x, y);
       if (d >= 0) return G.boden(e);
       const a = -d,
         wand = wandBei(),
-        z = G.boden(entlang(R.x, R.y));
+        w = entlang(R.x, R.y),
+        z = wand || a < SCHULTER ? G.boden(w) + (wand ? 0 : ((G.linie(w) - G.boden(w)) * a) / SCHULTER) : G.linie(w);
       if (wand) return a < s ? z : p;
       if (a >= NEBEN) return p;
       const g = (sqrt(a * a + KANTE * KANTE) - KANTE) / BANK,
@@ -398,6 +403,14 @@ export const FORMENREIN = (() => {
         h = p < z ? weichMax(p, z - g, k) : weichMin(p, z + g, k);
       return a > NEBEN - 1 ? p + (h - p) * (NEBEN - a) : h;
     }
+    const sprung = L => (x, y) => {
+      if (x < W.kasten[0] || x > W.kasten[1] || y < W.kasten[2] || y > W.kasten[3]) return 1e9;
+      const s = entlang(x, y);
+      if (fern > hb + 0.6) return 1e9;
+      let d = 1e9;
+      for (const c of L) if (abs(s - c) < abs(d)) d = s - c;
+      return d;
+    };
     // the walls beside its steps, as mauern() gives them
     function wangen(drin) {
       const aus = [],
@@ -442,6 +455,11 @@ export const FORMENREIN = (() => {
       }),
       wand: U.some(q => q.wand),
       stand: (x, y) => G.linie(entlang(x, y)),
+      // where the ground jumps under its stones: metres along the way to the nearest such place – every second one by itself, so no triangle meets two of them
+      kanten: [0, 1]
+        .map(k => G.spruenge.filter((_, i) => i % 2 === k))
+        .filter(L => L.length)
+        .map(L => ({ R: { an: sprung(L) }, s: 0, wand: true, leiste: 1 })),
       nach,
       wangen,
     });
@@ -542,7 +560,8 @@ export const FORMENREIN = (() => {
     function mauern(i) {
       const W = werke[i];
       if (!mauer(W)) return [];
-      if (W.art === 'stufen') return W.wangen((x, y) => fest.length && imHaus(x, y, 0));
+      if (W.art === 'stufen')
+        return W.wangen((x, y) => (fest.length && imHaus(x, y, 0)) || wege.some(w => w !== W && w.R.an(x, y) > 0));
       const vor = nach(i),
         dick = W.dick || 0.4,
         n = W.P.length,
@@ -610,10 +629,11 @@ export const FORMENREIN = (() => {
       }
       return aus;
     }
-    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies, wand: a wall stands there where the step is high enough }]
+    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies, wand: a wall stands there where the step is high enough, leiste: up to this height the ground closes the step itself }]
     const kanten = [
       ...werke.filter(mauer).map(W => ({ R: W.R, s: SAUM, wand: true })),
       ...fest.map(({ R }) => ({ R, s: -SAUM })),
+      ...werke.flatMap(W => W.kanten || []),
     ];
     return { hoehe, nach, werke, bilanz, mauern, grund, kanten };
   }
@@ -739,7 +759,7 @@ export const FORMENREIN = (() => {
       });
     }
     // where the wall has run out (or none is needed) the low step has a side of its own, turned to the lower ground
-    function kante(p, q, a, b) {
+    function kante(p, q, a, b, leiste = LEISTE) {
       const l = hypot(q[0] - p[0], q[1] - p[1]);
       if (l < 1e-6) return;
       let u = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
@@ -748,7 +768,7 @@ export const FORMENREIN = (() => {
         A = [h(p, 0.002), h(q, 0.002)],
         B = [h(p, -0.002), h(q, -0.002)],
         d = max(abs(A[0] - B[0]), abs(A[1] - B[1]));
-      if (d < 0.002 || d > LEISTE) return;
+      if (d < 0.002 || d > leiste) return;
       const w = A[0] + A[1] < B[0] + B[1] ? 1 : -1, // to where it looks
         g = (q[1] - p[1]) * u[0] * w - (q[0] - p[0]) * u[1] * w > 0,
         [r, s, i, j] = g ? [p, q, 0, 1] : [q, p, 1, 0],
@@ -769,7 +789,7 @@ export const FORMENREIN = (() => {
         auf = (p, r, t) => [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t],
         ab = auf(a, b, u / (u - v)),
         ac = auf(a, c, u / (u - x));
-      if (M[w].wand) kante(ab, ac, a, b);
+      if (M[w].wand) kante(ab, ac, a, b, M[w].leiste);
       teile([a, ab, ac], w + 1);
       teile([ab, b, c], w + 1);
       teile([ab, c, ac], w + 1);

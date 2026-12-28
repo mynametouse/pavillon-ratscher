@@ -11,6 +11,7 @@
 //   FORMEN.haeuser()               the outlines of the houses as they stand now: under them nothing is dug
 //   event 'boden:geformt' { kasten: [[x0, x1, y0, y1] …], vor(x, y) }   where the ground changed just now, and the ground before
 import * as THREE from 'three';
+import { GBFORM } from '../../gbau/gb_form.js';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
 import { BUILD } from '../../core/geo.js';
@@ -159,11 +160,18 @@ export const FORMEN = (() => {
       B0 = B;
     if (L.length) {
       K = FORMENREIN.aus(L, netz().hoehe, { bleibt: H });
-      const m2 = K.werke.reduce((s, { kasten: k }) => s + (k[1] - k[0]) * (k[3] - k[2]), 0);
+      // (of a way with steps not the box round it counts but the way)
+      const m2 = K.werke.reduce((s, { art, L, b, kasten: k }) => s + (art === 'stufen' ? GBFORM.laenge(L) * (b + 1.5) : (k[1] - k[0]) * (k[3] - k[2])), 0), // prettier-ignore
+        grob = m2 < 160 ? 8 : m2 < 900 ? 6 : m2 < 2500 ? 4 : 3;
       // small works finely, whole hillsides in cells of half a metre (beside the bed of a brook in fifths, as it is cut)
       B = FORMENREIN.flicken(N, K, {
         neigung,
-        fein: N.bett.size ? (m2 < 160 ? 10 : 5) : m2 < 160 ? 8 : m2 < 900 ? 6 : m2 < 2500 ? 4 : 3,
+        // (steps are a foot deep: no cell wider than a hand's span beside them)
+        fein: N.bett.size
+          ? m2 < 160
+            ? 10
+            : 5
+          : Math.max(grob, K.werke.some(W => W.laeufe && W.laeufe.length) ? 6 : 0),
       });
     } else K = B = null;
     zeichne();

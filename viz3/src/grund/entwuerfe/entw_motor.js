@@ -23,6 +23,7 @@ import { RECHT } from '../klima/recht.js';
 import { STANDORT } from '../klima/standort.js';
 import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
+import { ENTWSTUFEN } from './entw_stufen.js';
 export const ENTWMOTOR = (() => {
   function haken(site, db) {
     const art = id => (db && db.byId.get(id)) || null,
@@ -87,11 +88,12 @@ export const ENTWMOTOR = (() => {
     const stark = FEST.get(k);
     return stark ? { ...it, o: { ...it.o, stark: { ...(it.o.stark || {}), ...stark } } } : it;
   }
-  // the ready-made corners with all that belongs to them; level ground where the plot falls (it comes before what stands on it)
+  // the ready-made corners with all that belongs to them; level ground where the plot falls, steps in its ways (they come before what stands on them)
   function idee(D, site) {
     const I = ENTDINGE.idee(D, { kat: GBKAT.typ, szenen: GBSZENEN }),
-      eben = erde(ENTWHANG.ebenen(I.items, site, GBIDEEN.bau), site);
-    return { ...I, eben, items: [...eben, ...I.items.map(fest)] };
+      eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site)], site);
+    return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {
     const I = idee(D, site),

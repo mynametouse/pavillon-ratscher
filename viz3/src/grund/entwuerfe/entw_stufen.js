@@ -1,0 +1,67 @@
+// ===================== planer: steps in the ways of a drawn garden (ENTWSTUFEN, pure) =====================
+// The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
+// where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
+//   ENTWSTUFEN.lege(items, eben, site)      → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js)
+import { GBFORM } from '../../gbau/gb_form.js';
+import { FORMENREIN } from '../formen/formen_rein.js';
+import { FORMENWEG } from '../formen/formen_weg.js';
+import { ENTWLAGE } from './entw_lage.js';
+export const ENTWSTUFEN = (() => {
+  // what a way is made of asks for its like: timber beside bark and grass, sandstone beside gravel and slabs
+  const ART = { mulch: 'holz', gras: 'holz', bohlen: 'holz' },
+    SCHIEF = 0.08, // a way that lies more askew than this is laid level …
+    TEIL = 0.25, // … where a quarter of it does
+    WAND = 0.45; // a drop beside the steps from here on is held by a wall, a lower one by a bank
+  const ding = (w, rand) => ({
+    typ: 'boden-stufen',
+    x: w.x,
+    y: w.y,
+    az: w.az,
+    o: {
+      f: { p: w.o.f.p.map(q => [...q]), b: w.o.f.b },
+      art: ART[w.o.belag] || 'stein',
+      rand,
+      mauer: 'trocken',
+      fuer: { id: 0, typ: w.typ, x: w.x, y: w.y, az: w.az, b: w.o.f.b },
+    },
+    st: 'boden',
+  });
+  function lege(items, eben, site) {
+    const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
+    if (!W.length) return [];
+    const land = ENTWLAGE.hoehe(site),
+      bleibt = site.buildings.map(b => b.foot),
+      // the chain of all works, and the number of each step thing in it
+      kette = S => {
+        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt }); // prettier-ignore
+        return { K, nr: i => K.werke.findIndex(w => w.id === eben.length + i + 1) };
+      },
+      E = kette([]).K,
+      // so much of a way hangs askew
+      schief = w => {
+        const L = GBFORM.welt(w, GBFORM.kurve(w.o.f.p, false, 0.25)),
+          ort = FORMENWEG.ort(L),
+          n = Math.max(1, Math.floor(GBFORM.laenge(L) / 0.25)),
+          b = w.o.f.b / 2;
+        let k = 0;
+        for (let i = 0; i <= n; i++) {
+          const { x, y, u } = ort((GBFORM.laenge(L) * i) / n);
+          if (Math.abs(E.hoehe(x - u[1] * b, y + u[0] * b) - E.hoehe(x + u[1] * b, y - u[0] * b)) > 2 * b * SCHIEF) k++;
+        }
+        return k / (n + 1);
+      };
+    let S = W.map(w => ding(w, 'mauer')),
+      { K, nr } = kette(S);
+    S = S.filter((_, i) => {
+      const w = K.werke[nr(i)];
+      return w && (w.laeufe.length > 0 || schief(W[i]) > TEIL);
+    });
+    // (without the ways that need none the others may begin a little otherwise)
+    ({ K, nr } = kette(S));
+    S.forEach((s, i) => {
+      if (!K.mauern(nr(i)).some(m => m.hoch > WAND)) s.o.rand = 'boeschung';
+    });
+    return S;
+  }
+  return { lege };
+})();

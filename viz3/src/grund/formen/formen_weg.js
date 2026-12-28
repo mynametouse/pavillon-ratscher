@@ -3,9 +3,9 @@
 // step and its tread make 64 cm (2 h + a = 63 to 65, docs/planer/formen.md), or 127 where one goes a step more in between. From a level place it goes down (or up) at the slope of a
 // stair until it meets the land, so its first step lies flush with the place and nothing of the place is lost. It climbs in flights: in one of them every step is like the other.
 //   FORMENWEG.lege(H, fest, ds)   H: the ground every ds metres along the line, fest[j]: there the ground is level already and stays so
-//     → { laeufe: [{ a, b, n, z, u, f }], stufen, treppen: [[s0, s1] …], boden(s), linie(s), lang, eng, steil }
+//     → { laeufe: [{ a, b, n, z, u, f }], stufen, treppen: [[s0, s1] …], boden(s), spruenge: [s …], linie(s), lang, eng, steil }
 //       laeufe: the flights: from a (its upper end, metres along the way, height z) to b (its lower end, height u) n steps, the treads falling f a metre
-//       treppen: where every tread is all stone; boden(s): the ground under way and stones; linie(s): the line through the feet of all risers; eng: too steep somewhere for an easy stair; steil: the steepest metre of the land
+//       treppen: where every tread is all stone; boden(s): the ground under way and stones, spruenge: where it jumps, always under a stone; linie(s): the line through the feet of all risers; eng: too steep somewhere for an easy stair; steil: the steepest metre of the land
 //   FORMENWEG.stufen(flight) → [{ s, dir, oben, unten, tief, lang }]   its steps, downwards
 //       s: where its riser is, dir: 1 when the way falls onwards; oben: its top, unten: the ground before it, tief: how deep the stone is, lang: the tread that ends at it
 //   FORMENWEG.ort(L) → s → { x, y, u }   the place on a line [[x, y] …] after s metres, and which way it runs there
@@ -28,7 +28,6 @@ export const FORMENWEG = (() => {
     BOGEN: 0.08, // so far the land may lie off the straight line of a flight
     LAUF: 1, // no shorter flight only because the land bends
     UNTER: 0.06, // so far the ground lies below the treads that are stone
-    DS: 0.02,
   };
   // the land without its bumps, but untouched where it is level already and at both ends of the way
   function glatt(H, fest, ds) {
@@ -193,27 +192,28 @@ export const FORMENWEG = (() => {
       laeufe.push({ a: o * ds, b: u * ds, n: m.n, z: W[o], u: W[u], f: m.f });
       for (let j = q.a + 1; j < q.b; j++) W[j] = W[q.a] + ((W[q.b] - W[q.a]) * (j - q.a)) / (q.b - q.a);
     }
-    const Z = Float64Array.from({ length: ceil(lang / M.DS) + 2 }, (_, i) => an(i * M.DS));
-    // the ground: under stone treads the line through the feet, a hand lower; a long tread itself, and under its stone down to the next one
-    for (const l of laeufe) {
-      const S = stufen(l),
-        t = S[0].lang,
-        h = (l.z - l.u) / l.n;
-      for (let k = floor(min(l.a, l.b) / M.DS); k <= ceil(max(l.a, l.b) / M.DS); k++) {
-        const p = (k * M.DS - l.a) * S[0].dir;
-        if (p < -1e-9 || p > l.n * t + 1e-9 || k >= Z.length) continue;
-        const i = klemm(floor(p / t + 1e-9), 0, l.n - 1),
-          g = p - i * t,
-          b0 = l.z - i * h,
-          { oben, unten, tief } = S[i];
-        Z[k] =
-          t < M.KURZ
-            ? b0 - (h * g) / t - M.UNTER * min(1, p / 0.02, (l.n * t - p) / 0.02)
-            : g < t - tief
-              ? b0 - l.f * g
-              : oben + ((unten - oben) * (g - (t - tief))) / tief;
+    // the ground: under stone treads the line through the feet, a hand lower; a long tread itself, and under the stone at its end the height of the next one
+    const boden = s => {
+      for (const l of laeufe) {
+        const p = l.b > l.a ? s - l.a : l.a - s,
+          L = abs(l.b - l.a);
+        if (p < 0 || p > L) continue;
+        const t = L / l.n,
+          h = (l.z - l.u) / l.n,
+          i = min(l.n - 1, floor(p / t)),
+          g = p - i * t;
+        if (t < M.KURZ) return l.z - i * h - (h * g) / t - M.UNTER;
+        return g < t - M.TIEF ? l.z - i * h - l.f * g : l.z - (i + 1) * h;
       }
-    }
+      return an(s);
+    };
+    // where it jumps: at both ends of a stair, behind the stone of every long tread
+    const spruenge = laeufe
+      .flatMap(l => {
+        const S = stufen(l);
+        return S[0].lang < M.KURZ ? [l.a, l.b] : S.map(q => q.s - q.dir * q.tief);
+      })
+      .sort((a, b) => a - b);
     return {
       laeufe,
       stufen: laeufe.flatMap(stufen).sort((a, b) => a.s - b.s),
@@ -222,11 +222,8 @@ export const FORMENWEG = (() => {
       steil,
       lang,
       linie: an,
-      boden(s) {
-        const v = klemm(s / M.DS, 0, Z.length - 1.001),
-          i = floor(v);
-        return Z[i] + (Z[i + 1] - Z[i]) * (v - i);
-      },
+      boden,
+      spruenge,
     };
   }
   return { lege, stufen, ort, MASS: M };

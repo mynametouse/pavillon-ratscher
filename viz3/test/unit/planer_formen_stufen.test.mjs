@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GBFORM } from '../../src/gbau/gb_form.js';
+import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { FORMENBILD } from '../../src/grund/formen/formen_bild.js';
 import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
 import { FORMENSTUFEN } from '../../src/grund/formen/formen_stufen.js';
 import { ERDE } from '../../src/grund/formen/formen_typen.js';
+import { flaeche, gezeichnet } from './planer_formen_netz.mjs';
 import { FORMENWEG as G } from '../../src/grund/formen/formen_weg.js';
 
 const RE = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
@@ -182,6 +184,125 @@ test('between two places that lie high and low close together no step gets highe
   assert.ok(K.werke[2].eng, 'and it says that they are steep');
 });
 
+test('a way that branches off leaves the steps of the other one as they are and joins it without a jump', () => {
+  const haupt = weg([[0, 0], [-14, 0]]), // prettier-ignore
+    ab = weg([[-6, 0], [-11, 6]], { b: 0.8 }), // prettier-ignore
+    A = F.kette([haupt], hang(0.25)),
+    K = F.kette([haupt, ab], hang(0.25)),
+    B = K.werke[1];
+  assert.ok(B.stufen.length >= 1, 'it falls, too');
+  for (let x = -13; x < -1; x += 0.07) for (const y of [-0.55, 0, 0.55]) assert.equal(K.hoehe(x, y), A.hoehe(x, y), `${x} ${y}`); // prettier-ignore
+  assert.ok(
+    B.stufen.every(q => Math.abs(q.y) > 0.6),
+    'none of its steps lies on the other way'
+  );
+  // where it leaves it lies as high as the other way there, give or take one step
+  const e = G.ort([[-6, 0], [-11, 6]])(0.95); // prettier-ignore
+  nah(B.stand(e.x, e.y), K.werke[0].stand(e.x, e.y), 0.17);
+  for (let s = 0.2; s < 7; s += 0.02) {
+    const [p, q] = [s, s + 0.02].map(G.ort([[-6, 0], [-11, 6]])), // prettier-ignore
+      d = Math.abs(K.hoehe(p.x, p.y) - K.hoehe(q.x, q.y));
+    assert.ok(d < 0.2, `a jump of ${d} at ${s}`);
+  }
+});
+
+// two places side by side, the left one three quarters of a metre higher, a hand's breadth between them; a short way leads from one to the other
+const NEBEN = (H = 0.74, L = [[-1.5, 0], [2.6, 0]], o = {}) => F.kette([eben({ P: RE(-4, -2, 0, 2), z: H, ...o }), eben({ P: RE(0.15, -2, 5, 2), z: 0 }), weg(L)], () => 0.2); // prettier-ignore
+test('no room between two places: the steps stand before the wall, on the lower one', () => {
+  for (const L of [
+    [
+      [-1.5, 0],
+      [2.6, 0],
+    ],
+    [
+      [2.6, 0],
+      [-1.5, 0],
+    ],
+    [
+      [-0.4, 0],
+      [0.5, 0],
+    ],
+    [
+      [0.6, 0],
+      [-0.4, 0],
+    ],
+  ]) {
+    // prettier-ignore
+    const K = NEBEN(0.74, L),
+      W = K.werke[2],
+      S = [...W.stufen].sort((a, b) => a.x - b.x);
+    assert.deepEqual(
+      W.laeufe.map(l => l.frei),
+      [true]
+    );
+    for (const q of S) {
+      assert.ok(q.oben - q.unten > 0.13 && q.oben - q.unten < 0.19, `${q.oben - q.unten} high`);
+      assert.ok(q.lang > 0.28 && schritt(q) > 0.59 && schritt(q) < 0.68, `stride ${schritt(q)}`);
+      assert.ok(q.u[0] > 0.99, 'looks to the lower place');
+    }
+    // the wall is the topmost step, the first stone a step below it, close before its face
+    nah(S[0].oben, 0.74 - (S[0].oben - S[0].unten), 0.002);
+    nah(S[0].x - S[0].lang, 0.43, 0.02, 'it begins at the face of the wall');
+    nah(S[S.length - 1].unten, 0, 0.001);
+    // the wall stays whole and the ground as it was
+    assert.ok(K.mauern(0).some(m => m.p.some((p, i) => i && m.p[i - 1][1] * p[1] <= 0 && Math.abs(p[0]) < 0.05)), 'closed'); // prettier-ignore
+    const ohne = F.kette([eben({ P: RE(-4, -2, 0, 2), z: 0.74 }), eben({ P: RE(0.15, -2, 5, 2), z: 0 })], () => 0.2);
+    for (let x = -3.9; x < 4.9; x += 0.1) nah(K.hoehe(x, 0.1), ohne.hoehe(x, 0.1), 1e-9, `ground at ${x}`);
+    assert.deepEqual(K.mauern(2), [], 'no walls beside it');
+  }
+});
+test('… a low wall there is a step itself, and without a wall the first stone lies flush', () => {
+  assert.equal(NEBEN(0.16).werke[2].stufen.length, 0);
+  const W = NEBEN(0.5, undefined, { tal: 'boeschung' }).werke[2];
+  nah(Math.max(...W.stufen.map(q => q.oben)), 0.5, 0.001);
+  nah(Math.min(...W.stufen.map(q => q.x - q.lang)), 0, 0.02);
+});
+
+// ---------------- as it is drawn ----------------
+const HANG = k => GELAENDEREIN.netz(x => k * x, 60, 1.5);
+test('the ground drawn jumps where a stone hides it: one tread before it, the other behind, in a coarse net as in a fine one', () => {
+  const N = HANG(0.25),
+    K = F.kette([weg([[0.3, 0.2], [-11, 3]])], N.hoehe), // prettier-ignore
+    W = K.werke[0],
+    S = W.stufen.slice(1, -1); // (at both ends the land begins)
+  assert.ok(S.length > 8 && S.every(q => q.lang > 0.7));
+  for (const fein of [5, 6, 8]) {
+    const B = F.flicken(N, K, { fein });
+    for (const q of S)
+      for (const v of [-0.55, 0, 0.55]) {
+        const bei = d => gezeichnet(B, q.x - q.u[0] * d - q.u[1] * v, q.y - q.u[1] * d + q.u[0] * v);
+        nah(bei(-0.03), q.unten, 0.02, `${fein}: the tread before it`);
+        for (const d of [0.02, 0.2, 0.33]) assert.ok(bei(d) < q.oben - 0.05, `${fein}: under the stone ${bei(d) - q.oben}`); // prettier-ignore
+        nah(bei(q.tief + 0.03), q.oben + 0.03 * W.laeufe[0].f, 0.02, `${fein}: the tread behind it`);
+        // one walks on what is drawn
+        nah(B.hoehe(q.x + q.u[0] * 0.03, q.y + q.u[1] * 0.03), bei(-0.03), 0.02, 'the foot');
+      }
+  }
+});
+test('under a stair the ground lies hidden, before its last step and behind its first one it is there again', () => {
+  const N = HANG(0.4),
+    K = F.kette([weg([[0, 0], [-9, 0]])], N.hoehe), // prettier-ignore
+    S = K.werke[0].stufen;
+  for (const fein of [3, 6]) {
+    const B = F.flicken(N, K, { fein });
+    for (const q of S)
+      for (const d of [0.03, 0.15, q.tief - 0.03]) assert.ok(gezeichnet(B, q.x + d, 0) < q.oben - 0.02, `${fein}: ${gezeichnet(B, q.x + d, 0) - q.oben} at ${q.x + d}`); // prettier-ignore
+    const e = S[S.length - 1];
+    if (e.x > -8.9) nah(gezeichnet(B, e.x - 0.04, 0), e.unten, 0.015, 'at the last foot');
+  }
+});
+test('beside the stones the bank runs smooth, the net has no hole and no fold', () => {
+  const N = HANG(0.25),
+    K = F.kette([weg([[0, 0], [-10, 0]])], N.hoehe), // prettier-ignore
+    B = F.flicken(N, K, { fein: 6 });
+  for (const y of [1, -1.05, 1.3])
+    for (let x = -9.5; x < -0.5; x += 0.01) {
+      const d = Math.abs(K.hoehe(x + 0.01, y) - K.hoehe(x, y));
+      assert.ok(d < 0.012, `${d} at ${x.toFixed(2)} ${y}`);
+    }
+  nah(flaeche({ pos: B.pos, ix: B.ix }) + flaeche({ pos: N.pos, ix: B.rest }), 3600, 0.02);
+});
+
 // ---------------- as things of a draft ----------------
 // a way 9 m down the slope, in its own frame; az 90: its frame is the world's
 const WEG = { id: 4, typ: 'weg-frei', x: -4.5, y: 0, az: 90, o: { f: { p: [[4.5, 0], [-4.5, 0]], b: 1.2 }, art: 'kies' } }, // prettier-ignore
@@ -245,8 +366,8 @@ test('steps of a garden that was just laid find their way by its place and its l
 });
 
 // ---------------- the stones ----------------
-const bau = (o = {}, grund = hang(0.25), dinge = [FLAECHE]) => {
-  const it = STUFEN({}, o),
+const bau = (o = {}, grund = hang(0.25), dinge = [FLAECHE], selbst = null) => {
+  const it = selbst || STUFEN({}, o),
     K = F.aus([...dinge, it], grund),
     i = K.werke.findIndex(w => w.id === 9),
     erd = ERDE.miss(K, i, it),
@@ -338,6 +459,22 @@ test('its front looks down the way, reaches into the ground and is as wide as th
       nah(Math.max(...quer), 0.62, 0.05, `${art}: to one side`);
       nah(Math.min(...quer), -0.62, 0.05, `${art}: to the other`);
     }
+  }
+});
+test('steps that stand free reach down to the ground, seen from the side, too', () => {
+  const eben2 = (id, P, h) => ({ id, typ: 'boden-eben', x: 0, y: 0, az: 90, o: { f: { p: P.map(q => [...q, 1]), zu: true }, rand: 'mauer', mauer: 'trocken', stufe: 'aus', h } }); // prettier-ignore
+  for (const art of ARTEN) {
+    const w = { id: 9, typ: 'boden-stufen', x: 0, y: 0, az: 90, o: { f: { p: [[-1.5, 0], [2.6, 0]], b: 1.2 }, art, rand: 'mauer', mauer: 'trocken' } }, // prettier-ignore
+      G = bau({}, () => 0, [eben2(2, RE(-4, -2, 0, 2), 0.74), eben2(3, RE(0.15, -2, 5, 2), 0)], w);
+    assert.ok(G.S.length === 4 || G.S.length === 3, `${G.S.length}`);
+    assert.equal(G.erd.laeufe[0][6], 1);
+    assert.deepEqual(ERDE.rein(JSON.parse(JSON.stringify(G.erd))), G.erd);
+    for (const q of G.S)
+      for (const v of [-1, 1]) {
+        const seite = G.D.filter(d => d.n[1] * v > 0.7 * Math.hypot(...d.n) && d.mitte[1] * v > 0.5 && d.E.some(p => p[0] < q.x) && d.E.some(p => p[0] > q.x - q.lang)); // prettier-ignore
+        assert.ok(Math.min(...seite.flatMap(d => d.E.map(p => p[2]))) < 0.02, `${art}: open below ${q.x.toFixed(2)}`);
+        assert.ok(Math.max(...seite.flatMap(d => d.E.map(p => p[2]))) > q.oben - 0.05, `${art}: closed up to its top`);
+      }
   }
 });
 test('nothing stands up over the treads: one would trip over it', () => {
