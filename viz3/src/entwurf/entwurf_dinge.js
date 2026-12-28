@@ -324,8 +324,19 @@ export const ENTDINGE = (() => {
       sucht = (SZ.LISTE || []).find(z => z.id === e.id) || {},
       // (what has no wish of its own looks to where the garden is open)
       frei = m && /^(blick|baum)$/.test(sucht.sucht || 'blick') ? ((Math.atan2(m[0] - e.x, m[1] - e.y) * 180) / Math.PI + 450) % 360 : null, // prettier-ignore
-      az = nah && a.az != null ? a.az : (frei ?? SZ.richtung(e.id, e.x, e.y, U).az),
-      S = SZ.setze(l, { x: nah ? a.x : e.x, y: nah ? a.y : e.y, az }, U, nah ? a : null);
+      az0 = nah && a.az != null ? a.az : (frei ?? SZ.richtung(e.id, e.x, e.y, U).az),
+      setze = az => SZ.setze(l, { x: nah ? a.x : e.x, y: nah ? a.y : e.y, az }, U, nah ? a : null);
+    let az = az0,
+      S = setze(az0);
+    // (looking there some of it would stand in the way of something: turned a little, more of it finds room)
+    for (const w of nah && a.az != null ? [] : [20, -20, 45, -45, 90, -90, 180]) {
+      if (!(S.weg || []).length) break;
+      const T = setze((az0 + w + 360) % 360);
+      if ((T.weg || []).length < S.weg.length) {
+        S = T;
+        az = (az0 + w + 360) % 360;
+      }
+    }
     e.az = Math.round(az);
     e.fehlt = S.weg || [];
     for (const it of S.items) items.push({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st: 'ent-ecke-' + e.id });

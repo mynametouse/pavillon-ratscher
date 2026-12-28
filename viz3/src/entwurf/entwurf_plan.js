@@ -246,9 +246,13 @@ export const ENTPLAN = (() => {
 
     // ---------------- 2 the rooms ----------------
     const dNass = R.weite(L.wasser),
+      // (whoever has a door of today walks out of it: no pond, no shed and no fire right before it)
+      vorTuer = maske(k => L.tueren.some(d => weit(d.m, R.ort(k)) < 1.3)),
       erlaubt = (r, abst, dh = 1, nass = 0.7) => {
         const zu = besetzt(abst);
-        return maske(k => G[k] && L.frei[k] && !zu[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass);
+        return maske(
+          k => G[k] && L.frei[k] && !zu[k] && !vorTuer[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass
+        );
       };
     const achse = q => clamp(1 - Math.abs(q.m[0] - 0) / Math.max(4, t.breite * 0.5), 0, 1),
       seite = q => clamp(0.5 + (spiegel * q.m[0]) / Math.max(6, t.breite), 0, 1); // which side it leans to in this variation
@@ -712,7 +716,7 @@ export const ENTPLAN = (() => {
           abst: 0.7,
           fein: true,
           // (the shed stands at the very edge of its yard: a metre to walls and water, to get round it with a brush)
-          haus: mitHaus ? 1.15 : 0.8,
+          haus: mitHaus ? 1.3 : 0.8,
           nass: 1.15,
           wert: q => {
             // near two borders is a corner

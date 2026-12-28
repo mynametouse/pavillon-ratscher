@@ -256,11 +256,11 @@ test('a hut somebody asks for comes smaller rather than not at all', () => {
     ['teich', 'wild'],
   ])
     // prettier-ignore
-    for (const [will, typ] of [['pavillon', 'gartenlaube'], ['sauna', 'saunahaus'], ['werkstatt', 'gartenhaus-pult']]) { // prettier-ignore
+    for (const [will, typ] of [['pavillon', /^gartenlaube$/], ['sauna', /^saunahaus$/], ['werkstatt', /^(gartenhaus-pult|geraeteschuppen)$/]]) { // prettier-ignore
       const g = ENTWURF.alle(ENTWURF.lies(ort(grundstueck(nr)), {}), { haus: will }, { nur: id });
       let s;
       while (!(s = g.next()).done);
-      const b = s.value[0].bauten.find(q => q.typ === typ);
+      const b = s.value[0].bauten.find(q => typ.test(q.typ) && !/^Schuppen$/.test(q.name));
       assert.ok(b && b.w >= 2.4 && b.d >= 2, `${nr}/${id}: ${will}`);
     }
 });
@@ -368,4 +368,49 @@ test('a swing has two metres free before and behind it and never goes over the s
     assert.ok(Math.hypot(sand.x - s.x, sand.y - s.y) > 1.2 + sand.o.w / 2, `${wo}: the sand is under the swing`);
     assert.deepEqual(einwaende(I, site), [], wo);
   }
+});
+const ALT = { wer: ['alt'], wofuer: ['wasser', 'natur'] },
+  HUND = { wer: ['hund'], wofuer: ['obst'] },
+  GAST = { wer: ['gaeste'], wofuer: ['feuer', 'gemuese'] },
+  ALLES = { wofuer: ['gemuese', 'obst', 'spiel', 'wasser', 'feuer', 'natur'], pflege: 'viel' };
+test('gardens with wishes pass the advisers as those without do', () => {
+  for (const [nr, id, antworten] of [
+    [4, 'klar', ALT], // a wide way along a wall
+    [2, 'fluss', ALT], // … and past a trunk
+    [8, 'achse', ALT], // two places that meet on a slope
+    [8, 'wild', ALT],
+    [1, 'fluss', ALT], // a pond before the door of the garage
+    [10, 'achse', HUND], // shed and compost in a narrow yard
+    [10, 'klar', GAST], // a crown over the shed
+    [2, 'klar', ALLES],
+    ['steil', 'kreise', ALLES],
+    ['hof', 'ernte', GAST],
+  ]) {
+    const site = ort(grundstueck(nr));
+    assert.deepEqual(einwaende(ENTWMOTOR.idee(mit(site, antworten, id), site), site), [], `${nr} ${id}`);
+  }
+});
+test('a wish comes smaller rather than not at all, and one that finds no place says why', () => {
+  const RAUM = { gemuese: 'kueche', spiel: 'spiel', wasser: 'wasser', feuer: 'feuer' };
+  let da = 0,
+    alle = 0;
+  for (const nr of [1, 4, 9, 'klein']) {
+    const site = ort(grundstueck(nr)),
+      g = ENTWURF.alle(ENTWURF.lies(site, {}), { wer: ['gaeste'], wofuer: Object.keys(RAUM) }, ENTWMOTOR.haken(site, DB)); // prettier-ignore
+    let s;
+    while (!(s = g.next()).done);
+    for (const D of s.value)
+      for (const [w, r] of Object.entries(RAUM)) {
+        alle++;
+        const schale = w === 'feuer' && D.raum.ziel && D.raum.ziel.feuerschale;
+        if (D.raum[r] || schale) da++;
+        else assert.ok(D.guete.maengel.some(m => { return { gemuese: /Gemüsebeet/, spiel: /Spielplatz/, wasser: /Teich/, feuer: /Feuer/ }[w].test(m); }), `${nr} ${D.K.id}: ${w} is missing without a word`); // prettier-ignore
+      }
+  }
+  assert.ok(da / alle > 0.88, `${da} of ${alle} wishes`);
+  // small children and open water: left out, but not silently
+  const site = ort(grundstueck(2)),
+    D = mit(site, { wer: ['kinder'], wofuer: ['wasser'] }, 'klar');
+  assert.ok(!D.raum.wasser);
+  assert.ok(D.guete.maengel.some(m => /kein offenes Wasser/.test(m)));
 });

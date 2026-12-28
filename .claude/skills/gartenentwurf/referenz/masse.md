@@ -9,7 +9,7 @@
 | zur Haustür | 1,20 bis 1,50 m, zwei gehen nebeneinander | [Q1] |
 | Haupt- und Seitenwege im Garten | 0,80 bis 1,20 m, für die Schubkarre 1 m | [Q2], E |
 | Nebenwege, Pfade | 0,40 bis 0,80 m | [Q3] |
-| ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m (im Motor 1,30), höchstens 6 Prozent Steigung, fester Belag | [Q4] |
+| ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m (im Motor 1,30; zwischen Wand und Grenze so breit, wie Platz ist, nie unter 0,90), höchstens 6 Prozent Steigung, fester Belag | [Q4] |
 | Gefälle, damit Wasser abläuft | rund 2 Prozent, weg vom Haus | [Q4] |
 | Stufen statt Weg | ab etwa 7 Prozent Steigung | [Q5] |
 | Stufenmaß | zweimal Höhe plus Auftritt = 59 bis 65 cm, draußen flach: 14 bis 16 cm hoch | [Q6], E |

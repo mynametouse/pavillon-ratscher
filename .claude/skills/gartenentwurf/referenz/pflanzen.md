@@ -14,7 +14,7 @@ Innerhalb eines Staudenbeets: wenige hohe Gerüststauden, dazu Begleiter in Grup
 - **Lebensbereiche** entscheiden, nicht Farben: Gehölz, Gehölzrand, Freifläche, Beet, Steinanlage, Wasserrand, jeweils trocken bis nass ([Q2]).
 - **Unter einer Krone ist Schatten**, auch unter der, die erst in zehn Jahren da ist. Dort kommen Schattenstauden hin, am Rand der Krone Gräser und Schmetterlingspflanzen, keine Prachtstauden.
 - **Nasse Füße** vertragen von den Gehölzen des Motors nur Felsenbirne, Holunder, Schneeball und Faulbaum, und auch die nur für kurze Zeit.
-- **Neben einem Teich** keine Krone, die hineinfällt.
+- **Neben einem Teich** keine Krone, die hineinfällt. **Über Schuppen und Feuer** auch keine: bis zu den Flammen bleiben drei Meter, auch bei einer Feuerschale am Sitzplatz.
 - **Klima, Boden und Recht** fragt der Planer für jede Pflanze ab (`o.darf`, `o.abstand`).
 
 ## Obst

@@ -212,7 +212,9 @@ export const ENTPFLANZ = (() => {
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
       zumTeich = R.weite(maske(k => L.wasser[k] || (raum.wasser && art[k] === raum.wasser.nr))),
       zumGemuese = R.weite(maske(k => art[k] && ['kueche', 'haeuschen'].includes(flaechen[art[k] - 1].id))),
-      zumFeuer = R.weite(maske(k => art[k] && flaechen[art[k] - 1].id === 'feuer'));
+      zumSchuppen = R.weite(maske(k => raum.hof && raum.hof.schuppen && art[k] === raum.hof.nr)),
+      // (where a fire burns: a place of its own, or the bowl at the seat)
+      feuer = raum.feuer ? raum.feuer.m : raum.ziel && raum.ziel.feuerschale ? raum.ziel.m : null;
     // no branch within two and a half metres of a flue (half a metre more: the hut has yet to find its spot on its place)
     const ofen = raum.haeuschen && raum.haeuschen.haus.was === 'sauna' ? raum.haeuschen.m : null,
       amOfen = (m, r) => !!ofen && weit(m, ofen) < r + 3.05;
@@ -225,8 +227,9 @@ export const ENTPFLANZ = (() => {
           zumAlten[k] < r * 1.1 ||
           zumTeich[k] < r + 0.6 ||
           zumGemuese[k] < r + 0.3 ||
-          // (three metres from the flames to the edge of the grown crown; the place itself reaches half of that)
-          zumFeuer[k] < r * 1.1 + 1.4 ||
+          // (no leaves in the gutter of the shed, and three metres from the flames to the edge of the grown crown)
+          zumSchuppen[k] < r + 0.15 ||
+          (feuer && weit(m, feuer) < r * 1.1 + 3.2) ||
           L.sonne[k] < (q.licht ?? braucht(q.id)))
       )
         return false;
@@ -991,9 +994,15 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
           m = [f.m[0] - (x[0] * (laengs - sw)) / 2 - (v[0] * (tief - sd)) / 2, f.m[1] - (x[1] * (laengs - sw)) / 2 - (v[1] * (tief - sd)) / 2]; // prettier-ignore
         bau('geraeteschuppen', 'Schuppen', m, sw, sd, hinten.g, { farbe: '#a8825a', first: null });
         const c = [f.m[0] + (x[0] * (laengs - 1)) / 2 - (v[0] * (tief - 1.9)) / 2, f.m[1] + (x[1] * (laengs - 1)) / 2 - (v[1] * (tief - 1.9)) / 2]; // prettier-ignore
-        const K = tief > 2.4 ? [-0.5, 0.5] : [0],
-          c1 = abGrenze(c, 1, K.length > 1 ? 1.95 : 0.95, hinten.g, 1.02);
-        for (const s of K) bau('kompost', 'Kompost', [c1[0] + v[0] * s, c1[1] + v[1] * s], 0.9, 0.9, hinten.g, { farbe: '#6f5236', flach: true, klein: true }); // prettier-ignore
+        // (a metre from the neighbour, and beside the shed: further to the front, or one box instead of two, where both do not fit)
+        const schuppen = eck(m, sw, sd, hinten.g),
+          stoesst = P => [...P, ...P.map((p, i) => [(p[0] + P[(i + 1) % 4][0]) / 2, (p[1] + P[(i + 1) % 4][1]) / 2]), [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]].some(p => GBFORM.abstand(schuppen, p[0], p[1]) > -0.04) || schuppen.some(p => GBFORM.abstand(P, p[0], p[1]) > -0.04); // prettier-ignore
+        for (const n of tief > 2.4 ? [2, 1] : [1]) {
+          const c1 = [0, 0.4, 0.8, 1.2].map(t => abGrenze([c[0] + v[0] * t, c[1] + v[1] * t], 1, n - 0.05, hinten.g, 1.02)).find(q => !stoesst(eck(q, 1, n - 0.05, hinten.g))); // prettier-ignore
+          if (!c1) continue;
+          for (const s of n > 1 ? [-0.5, 0.5] : [0]) bau('kompost', 'Kompost', [c1[0] + v[0] * s, c1[1] + v[1] * s], 0.9, 0.9, hinten.g, { farbe: '#6f5236', flach: true, klein: true }); // prettier-ignore
+          break;
+        }
       } else {
         const vor = tief / 2 - 0.6 - clamp(0.9 - hinten.d, 0, Math.max(0, tief - 1.1));
         const c = abGrenze([f.m[0] - v[0] * vor, f.m[1] - v[1] * vor], 2, 0.95, hinten.g, 1.02);

@@ -147,7 +147,8 @@ export const ENTWPRUEF = (() => {
         G.male(P, 0, (k, x, y) => {
           if (inP([x, y], b.foot) && rand(x, y, b.foot) > (weg || HART.has(it.typ) ? 0.2 : 0.06)) n++;
         });
-        if (n * Q * Q > 0.05 && it.st !== 'anbau')
+        // (the end of a way may touch a wall with a corner)
+        if (n * Q * Q > (weg ? 0.12 : 0.05) && it.st !== 'anbau')
           sag('haus', `${it.typ} (${it.st}) steckt ${(n * Q * Q).toFixed(2)} m² in ${b.name}`, i);
       }
       if (

@@ -3,7 +3,7 @@
 // brings its earthworks along: a level area under each place, hut, pond and bench, half a metre larger than what stands on it – in the words of the package that shapes the
 // ground (docs/planer/AUFTRAEGE.md K, src/grund/formen/): { typ: 'boden-eben', x, y, az, o: { f: { p, zu }, h, stufe, rand, boesch } }.
 //   ENTWHANG.ebenen(items, site, bau)      → those things, in the order they are dug (none on level ground)
-//   ENTWHANG.mit(ebenen, hoehe)            → (x, y) → the height with them: inside an outline level, cut as much as filled; a plain stand-in for formen_rein.js in the tests
+//   ENTWHANG.mit(ebenen, hoehe)            → (x, y) → the height with them (.z: how high each of them lies): inside an outline level, cut as much as filled; a plain stand-in for formen_rein.js in the tests
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBREGELN } from '../../gbau/gb_regeln.js';
 import { GBNATUR } from '../../gbau/gb_natuerlich.js';
@@ -79,7 +79,13 @@ export const ENTWHANG = (() => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
         nachbar = tuer === undefined ? flaechen.findIndex((A, i) => Math.abs(hoch[i] - eigen) < 0.9 && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
-      if (nachbar >= 0) tuer = hoch[nachbar];
+      if (nachbar >= 0) {
+        // (that height is written down for both, so that they meet to the centimetre)
+        const o = out[nachbar].o;
+        tuer = hoch[nachbar];
+        if (o.stufe === 'aus')
+          Object.assign(o, { h: r2(tuer - tiefster(flaechen[nachbar], mit(out.slice(0, nachbar), hoehe))), stufe: 'unten' }); // prettier-ignore
+      }
       const f = spanne(P, hoehe);
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;
       const andere = flaechen.filter((_, i) => i !== nachbar);
@@ -91,14 +97,19 @@ export const ENTWHANG = (() => {
         Q = weiter(P, g);
         if (!andere.some(A => GBNATUR.nahe(Q, A, 0.05))) break;
       }
-      Q = Q.map(p => {
-        // (a hand's breadth for the wall that may stand there; at the least it ends at the border itself)
-        for (const rand of [RAND, 0.02])
-          for (let t = 1; t > 0.3; t -= 0.03) {
-            const q = [m[0] + (p[0] - m[0]) * t, m[1] + (p[1] - m[1]) * t];
-            if (F.abstand(site.boundary, q[0], q[1]) >= rand && !andere.some(A => GBREGELN.inP(q, A))) return q;
+      // (a hand's breadth for the wall that may stand there – but never less than what stands on it, and at the least it ends at the border itself)
+      const geht = (q, rand) => F.abstand(site.boundary, q[0], q[1]) >= rand && !andere.some(A => GBREGELN.inP(q, A));
+      Q = Q.map((p, i) => {
+        for (const rand of [RAND, 0.1, 0.02])
+          for (let t = 0; t < 0.95; t += 0.1) {
+            const q = [p[0] + (P[i][0] - p[0]) * t, p[1] + (P[i][1] - p[1]) * t];
+            if (geht(q, rand)) return q;
           }
-        return p;
+        for (let t = 1; t > 0.3; t -= 0.03) {
+          const q = [m[0] + (P[i][0] - m[0]) * t, m[1] + (P[i][1] - m[1]) * t];
+          if (geht(q, 0.02)) return q;
+        }
+        return P[i];
       });
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
       const H = Q.map(p => hoehe(p[0], p[1])),
@@ -116,7 +127,6 @@ export const ENTWHANG = (() => {
         );
       if (!e) return;
       flaechen.push(Q);
-      hoch.push(z);
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
       const hier =
         tuer === undefined ? { h: 0, stufe: 'aus' } : { h: r2(tuer - tiefster(Q, mit(out, hoehe))), stufe: 'unten' };
@@ -129,6 +139,7 @@ export const ENTWHANG = (() => {
         o: { ...e.o, ...hier, rand: eng ? 'mauer' : 'boeschung', boesch: 'steil' },
         st: 'boden',
       });
+      hoch.push(mit(out, hoehe).z.pop());
     };
     const U = items.map(it => {
       if (WEICH.test(it.typ)) return null;
@@ -237,7 +248,7 @@ export const ENTWHANG = (() => {
         z: (e.o.stufe === 'unten' ? tiefster(P, h) : n ? s / n : hoehe(e.x, e.y)) + (e.o.h || 0),
       });
     }
-    return (x, y) => h(x, y);
+    return Object.assign((x, y) => h(x, y), { z: L.map(q => q.z) });
   }
   return { ebenen, mit, weiter };
 })();
