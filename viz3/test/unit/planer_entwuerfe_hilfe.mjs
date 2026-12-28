@@ -14,7 +14,7 @@ if (!process.env.ENTW_KOPIE) {
   fs.symlinkSync(path.join(VIZ, 'node_modules'), path.join(ZIEL, 'node_modules'));
   process.on('exit', () => fs.rmSync(ZIEL, { recursive: true, force: true }));
 }
-const hol = f => import(pathToFileURL(path.join(ZIEL, 'src', f)).href);
+export const hol = f => import(pathToFileURL(path.join(ZIEL, 'src', f)).href);
 export const { GRUND } = await hol('grund/grund_schema.js'),
   { ideenOrt } = await hol('grund/grund_ideen.js'),
   { GBIDEEN } = await hol('gbau/gb_ideen.js'),

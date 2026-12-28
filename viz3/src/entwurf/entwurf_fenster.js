@@ -2,9 +2,9 @@
 // Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …, die man sich als Vorschlag anschauen kann … fertige Ecken … Fragen beantworten und Zusatzinfos geben“.
 // One window for all three: on the left what the plot says and what one can tell it, on the right the gardens, each drawn on the plot's own measures; one click opens a garden,
 // says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
-//   ENTFENSTER.oeffne({ site, el, T, abstand, darf, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
+//   ENTFENSTER.oeffne({ site, el, T, zeig, abstand, darf, antworten, info, legen(D), merke({ antworten, info }) }) → { zu(), S }
 //     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     offen(an): true as it opens, false as it closes – it covers everything, so whoever draws a 3D picture behind it can rest that
-//     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
+//     zeig: the window opens with this garden, the id of an idea or a design (that one as it is)     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
 import { ENTWURF } from './entwurf.js';
 import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
@@ -82,49 +82,41 @@ export const ENTFENSTER = (() => {
       lauf = el.querySelector('.entw-lauf');
     const merke = () => o.merke && o.merke({ antworten: S.antworten, info: S.info });
     // ---- calculating in small pieces: the page stays awake, the newest question wins
-    async function rechne() {
-      const nr = ++S.lauf;
+    // → what the generator says at last; null: something new was asked meanwhile
+    async function gemach(nr, g, je) {
+      for (;;) {
+        await new Promise(r => setTimeout(r, 0));
+        if (nr !== S.lauf || !el.isConnected) return null;
+        const s = g.next();
+        if (s.done) return s.value;
+        lauf.textContent = T(...s.value.sagt);
+        if (s.value.D && je) je(s.value);
+      }
+    }
+    // zuerst: the garden the window was opened for, it is shown before the others are drawn
+    async function rechne(zuerst) {
+      const nr = ++S.lauf,
+        q = { abstand: o.abstand, darf: o.darf, saat: S.saat },
+        zeig = () => S.wahl === null && zeigRechts();
       S.fertig = false;
       S.L = ENTWURF.lies(o.site, S.info);
       zeigLinks();
-      const A = ENTWURF.liste(S.L, S.antworten);
       S.D = [];
-      S.rest = A.length;
+      S.rest = ENTWURF.liste(S.L, S.antworten).length;
       zeigRechts();
-      // one idea, a drawing at a time; null: something new was asked meanwhile, false: the idea has no room here
-      async function male(a, versuche) {
-        const g = ENTWURF.schritte(S.L, a.K, S.antworten, { abstand: o.abstand, darf: o.darf, saat: S.saat, versuche });
-        for (;;) {
-          await new Promise(r => setTimeout(r, 0));
-          if (nr !== S.lauf || !el.isConnected) return null;
-          const s = g.next();
-          if (s.done) return s.value ? Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum }) : false;
-        }
+      if (zuerst && zuerst.K) zeigEins(zuerst);
+      else if (zuerst) {
+        const E = await gemach(nr, ENTWURF.alle(S.L, S.antworten, { ...q, nur: zuerst }));
+        if (!E) return;
+        if (E.length) zeigEins(E[0]);
       }
-      const zeig = () => S.wahl === null && zeigRechts();
-      // first every idea once: all the cards are there in a moment …
-      for (let i = 0; i < A.length; i++) {
-        lauf.textContent = T('Zeichne Entwurf {i} von {n} …', { i: i + 1, n: A.length });
-        const D = await male(A[i], 1);
-        if (D === null) return;
-        S.rest--;
-        if (D) S.D.push(D);
+      const D = await gemach(nr, ENTWURF.alle(S.L, S.antworten, q), v => {
+        S.D = v.D;
+        S.rest = v.rest;
         zeig();
-      }
-      // … then the weaker ones get more drawings to choose from
-      for (const [i, alt] of S.D.entries()) {
-        if (alt.guete.punkte > 92) continue;
-        lauf.textContent = T('Suche eine bessere Fassung von „{name}“ …', { name: T(alt.K.name) });
-        const D = await male(
-          A.find(a => a.K === alt.K),
-          6
-        );
-        if (D === null) return;
-        if (!D || D.guete.punkte < alt.guete.punkte + 2) continue;
-        S.D[i] = D;
-        zeig();
-      }
-      S.D = ENTWURF.auswahl(S.D);
+      });
+      if (!D) return;
+      S.D = D;
       S.fertig = true;
       lauf.textContent = T('{n} Gärten für {m2} m²', { n: S.D.length, m2: S.L.typ.m2 });
       zeig();
@@ -262,14 +254,14 @@ export const ENTFENSTER = (() => {
       },
       legen: () => o.legen(S.eins),
     };
-    function waehle(i) {
-      if (!S.D[i]) return;
-      S.wahl = i;
-      S.eins = S.D[i];
+    function zeigEins(D) {
+      S.wahl = D.K.id;
+      S.eins = D;
       zeigLinks();
       zeigRechts();
       rechts.scrollTop = 0;
     }
+    const waehle = i => void (S.D[i] && zeigEins(S.D[i]));
     // an answer or a sign: the garden one looks at first, then all the others again
     function geaendert() {
       merke();
@@ -309,7 +301,7 @@ export const ENTFENSTER = (() => {
       if (o.zu) o.zu();
     }
     if (o.offen) o.offen(true);
-    rechne();
+    rechne(o.zeig);
     return { zu, S, el, waehle };
   }
   return { oeffne };
