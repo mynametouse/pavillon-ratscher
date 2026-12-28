@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 const { GGTEILE: T } = await import('../../src/gg/gg_teile.js');
 const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
-const bau = (id, typ, name, w, d) => ({
+const bau = (id, typ, name, w, d, eur) => ({
   art: 'bau',
   id,
   typ,
@@ -12,15 +12,16 @@ const bau = (id, typ, name, w, d) => ({
   name,
   mass: `${w} × ${d} m`,
   gross: w * d,
+  eur,
 });
 
 test('a whole garden: buildings first, the shaped ground last, equal things once', () => {
   const L = [
     bau(1, 'boden-eben', 'Ebene Fläche mit Stützmauer', 8.5, 6.3),
     bau(2, 'boden-eben', 'Ebene Fläche mit Stützmauer', 7.6, 7.6),
-    bau(3, 'weg-frei', 'Weg ohne Stufen', 2.3, 1.3),
-    bau(4, 'platz-frei', 'Kiesplatz', 4.7, 4.7),
-    bau(5, 'weg-frei', 'Weg ohne Stufen', 2, 2.2),
+    bau(3, 'weg-frei', 'Weg ohne Stufen', 2.3, 1.3, 180),
+    bau(4, 'platz-frei', 'Kiesplatz', 4.7, 4.7, 540),
+    bau(5, 'weg-frei', 'Weg ohne Stufen', 2, 2.2, 260),
     bau(6, 'wiese-frei', 'Blumenwiese', 15.2, 30.4),
     bau(12, 'platz-frei', 'Rasen', 9.5, 6.9),
     bau(7, 'beet-frei', 'Staudenbeet', 4, 2),
@@ -52,6 +53,12 @@ test('a whole garden: buildings first, the shaped ground last, equal things once
   );
   assert.equal(wege.zeilen[0].mass, '4.7 × 4.7 m');
   assert.deepEqual(
+    [wege.eur, ...wege.zeilen.map(z => z.eur)],
+    [980, 540, 440],
+    'what a group costs, and each row of it'
+  );
+  assert.equal(G[4].eur, 0, 'nobody knows what a tree costs here');
+  assert.deepEqual(
     G[3].zeilen.map(z => z.name),
     ['Blumenwiese', 'Rasen', 'Staudenbeet'],
     'a lawn stands with the beds, not with the paving'
@@ -75,6 +82,9 @@ test('every type of the catalogue has its place, none stands among the seats by 
     trockenmauer: 'Zaun, Hecke, Mauer',
     'vs-regentank': 'Technik',
     kies: 'Wege und Plätze',
+    'rasen-frei': 'Beete, Rasen und Wiesen',
+    nistkasten: 'Für Tiere',
+    stammlampe: 'Licht und Kleines',
   }))
     assert.equal(wo[id], titel, id);
   for (const id of Object.keys(wo).filter(i => /-frei$/.test(i)))

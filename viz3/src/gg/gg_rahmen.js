@@ -604,7 +604,7 @@ export const GG = (() => {
   }
   // ---------------- sums of the whole plan ----------------
   function summe() {
-    const R = { alles: 0, eigen: 0, m3: 0, n: 0 };
+    const R = { alles: 0, eigen: 0, m3: 0, n: 0, je: new Map() }; // (je: thing → what it costs, for imPlan)
     for (const it of GBAU.state.items)
       safe(() => {
         const S = GBLISTE.summe(GBAU.built(it));
@@ -612,6 +612,7 @@ export const GG = (() => {
         R.eigen += S.eigen;
         R.m3 += S.m3;
         R.n++;
+        R.je.set(it.id, S.alles);
       });
     // garten-umbau (V20z): buildings of today with a new coat of paint or roof covering in this draft – material bought
     safe(() => {
@@ -1094,25 +1095,25 @@ export const GG = (() => {
     render();
   }
   // (planer) what is in the plan, under what it is, equal things in one row: a click shows the first, the next click the next (gg/gg_teile.js)
-  function teileListe(its) {
+  function teileListe(its, S) {
     const L = [];
     for (const it of its) {
       const B = safe(() => GBAU.built(it), null);
       if (B)
-        L.push({ art: 'bau', id: it.id, typ: it.typ, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d }); // prettier-ignore
+        L.push({ art: 'bau', id: it.id, typ: it.typ, gruppe: (GBKAT.typ(it.typ) || {}).gruppe, name: B.facts.name, mass: de(B.o.w) + ' × ' + de(B.o.d) + ' m', gross: B.o.w * B.o.d, eur: S.je.get(it.id) || 0 }); // prettier-ignore
     }
     ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
       const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
-      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p) });
+      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p), mass: `wird ${de(GPLAN.M.finalSize(p).h)} m hoch` }); // prettier-ignore
     });
     const h = GGTEILE.gruppen(L)
       .map(
         g =>
-          `<h5>${esc(g.titel)}</h5><ul class="gg-imp">${g.zeilen
+          `<h5>${esc(g.titel)}${g.eur ? `<span>${eur(g.eur)}</span>` : ''}</h5><ul class="gg-imp">${g.zeilen
             .map(z => {
               const n = z.ids.length,
                 i = G.sel && G.sel.art === z.art ? z.ids.indexOf(G.sel.id) : -1,
-                wie = n > 1 ? (i < 0 ? n + ' ×' : i + 1 + ' von ' + n) : z.mass;
+                wie = [n > 1 ? (i < 0 ? n + ' ×' : i + 1 + ' von ' + n) : z.mass, z.eur ? eur(z.eur) : ''].filter(Boolean).join(' · '); // prettier-ignore
               return `<li><button type="button" data-zeig="${z.art}:${z.ids.join(',')}" title="${n > 1 ? 'Zeigen, eins nach dem anderen' : 'Zeigen'}"${i < 0 ? '' : ' class="on"'}><b>${esc(z.name)}</b><span>${wie}</span></button></li>`;
             })
             .join('')}</ul>`
@@ -1154,7 +1155,7 @@ export const GG = (() => {
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4>';
-        if (document.documentElement.dataset.look === 'ruhig') h += teileListe(its);
+        if (document.documentElement.dataset.look === 'ruhig') h += teileListe(its, S);
         else {
           h += '<ul class="gg-imp">';
           for (const it of its) {
