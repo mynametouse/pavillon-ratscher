@@ -73,7 +73,7 @@ export const KLEINKARTE = (() => {
     if (!K) return [];
     return [
       {
-        satz: T('Liegt {im}', { im: KLEINGARTEN.wo(K) }),
+        satz: K.name ? T('Liegt in der Kleingartenanlage „{name}“', { name: K.name }) : T('Liegt in einer Kleingartenanlage'), // prettier-ignore
         rat: K.eigen
           ? T('Ist der Garten gepachtet, gelten das Bundeskleingartengesetz und die Gartenordnung des Vereins. Gehört dir das Flurstück, gilt das übliche Baurecht. Danach richtet sich hier auch der Berater im 3D-Garten.') // prettier-ignore
           : T('Erlaubt ist eine Laube bis 24 m², der überdachte Sitzplatz zählt mit. Etwa ein Drittel der Fläche soll Obst und Gemüse tragen. Dazu gilt die Gartenordnung des Vereins. Der Berater im 3D-Garten rechnet damit.'), // prettier-ignore

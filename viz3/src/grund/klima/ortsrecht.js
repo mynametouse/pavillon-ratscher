@@ -21,9 +21,10 @@ export const ORTSRECHT = (() => {
     ohnePunkt = t => t.replace(/\.\s*$/, ''),
     // a sentence of the law with its paragraph
     mitP = s => `${ohnePunkt(s.text)} (${s.paragraf}).`;
+  const kolonie = () => KLEINGARTEN.gilt((globalThis.GRUNDSTUECK || {}).kleingarten);
   const land = () => {
     const l = ((globalThis.GRUNDSTUECK || {}).ort || {}).bundesland;
-    return RECHT.LAENDER.includes(l) && !KLEINGARTEN.da() ? l : '';
+    return RECHT.LAENDER.includes(l) && !kolonie() ? l : '';
   };
   const wo = () => RECHT.wo(land());
 
@@ -85,7 +86,7 @@ export const ORTSRECHT = (() => {
       w = { name, d: r2(d), m, wo: wo() },
       rat = (stufe, key, text, warum, anGrenze = 0) => ({ anGrenze, rat: [stufe, key, T(text, w), warum] }),
       nah = '{name}: {d} m von der Grenze.';
-    if (KLEINGARTEN.da()) return { anGrenze: 0, rat: KLEINGARTEN.grenze(w) };
+    if (kolonie()) return rat('hint', 'grenze-offen', '{name}: {d} m vom Rand deines Gartens.', T('Wie viel Abstand nötig ist, steht in der Gartenordnung des Vereins.')); // prettier-ignore
     if (!g)
       return rat('hint', 'grenze-offen', nah, T('Wie nah ein Bau an die Grenze darf, regelt das Recht vor Ort. Frag vorher beim Bauamt und am besten auch die Nachbarn.')); // prettier-ignore
     if (!f.geschlossen)
@@ -109,7 +110,7 @@ export const ORTSRECHT = (() => {
   }
   // does what is planned need a permit? B: the closed buildings
   function genehmigung(B) {
-    if (KLEINGARTEN.da()) return null; // (KLEINGARTEN.rat speaks for the whole plan)
+    if (kolonie()) return null; // (KLEINGARTEN.rat speaks for the whole plan)
     const n = B.length,
       w = { n, name: B[0].name, wo: wo() },
       aus = (stufe, text, ...warum) => [stufe, 'aussenbereich', T(text, w), warum.join(' ')];
@@ -156,7 +157,7 @@ export const ORTSRECHT = (() => {
     );
   }
   function pergola() {
-    if (KLEINGARTEN.da()) return null;
+    if (kolonie()) return null;
     const r = land() ? RECHT.frei(land(), 'pergola').regel : null,
       trotzdem = T('Abstände, Gewässerschutz und Naturschutz gelten trotzdem.');
     if (r) return ['gut', 'pergola', T('Pergolen ohne Dach und Terrassen brauchen {wo} meist keine Genehmigung.', { wo: wo() }), mitP(r) + ' ' + trotzdem]; // prettier-ignore
@@ -180,7 +181,7 @@ export const ORTSRECHT = (() => {
       rat = alt.fakten.filter(f => !/^thuernrg/.test(f.quelle) && !['klima-region', 'ziegen-verbiss'].includes(f.id)),
       fakten = R ? R.fakten : [],
       wasser = fakten.find(f => f.id === 'grenzabstand-ausnahmen' && /Gewässer|Ufer/.test(f.text)),
-      leer = { text: KLEINGARTEN.da() ? T('Grenzabstände regelt die Gartenordnung des Vereins') : T('Grenzabstände regelt das Recht vor Ort'), abstand_m: 0, paragraf: '–' }, // prettier-ignore
+      leer = { text: kolonie() ? T('Grenzabstände regelt die Gartenordnung des Vereins') : T('Grenzabstände regelt das Recht vor Ort'), abstand_m: 0, paragraf: '–' }, // prettier-ignore
       G = new Map(
         R
           ? R.grenzabstand.map(g => [g.id, { ...g, text: ohnePunkt(g.text) }])

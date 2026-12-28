@@ -140,6 +140,8 @@ export function ideenOrt(p, S = ortVon(p)) {
     // what the maps know, as the packet holds it (docs/planer/karte.md): where water stands after a cloudburst, and land under protection or that a river floods
     ...(((p.nass || {}).flaechen || []).length ? { nass: p.nass } : null),
     ...(((p.schutz || {}).gebiete || []).length ? { schutz: p.schutz } : null),
+    // … and whether it is a plot in a colony of allotments (gbau/gb_kleingarten.js)
+    ...(p.kleingarten ? { kleingarten: p.kleingarten } : null),
     // beside a field or a pasture some states ask for twice the distance
     ...(ORTSRECHT.feld(schritte([...bd, bd[0]], 3), p) ? { feld: true } : null),
   };

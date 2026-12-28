@@ -210,7 +210,7 @@ for (const [k, v] of Object.entries({
         ('la = LAT * D2R;', 'la = hier().lat * D2R;'),
         ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
     ],
-    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
+    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort, kleingarten: o.site.kleingarten });')],
     # … and so do the two pictures of the smallest things (seen from less than three metres)
     'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
     # the walking figure comes when the garden stands there, too
