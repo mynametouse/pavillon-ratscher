@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        liste: [haupt]
+        liste: [neun]
         angle: [d3d11-warp]
         teil: [1/3, 2/3, 3/3]
     steps:
