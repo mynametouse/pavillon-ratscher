@@ -163,7 +163,8 @@ export const GBAU = (() => {
     U.sagte = true;
     toast(
       'Dieser Browser hebt den Plan gerade nicht auf (privates Fenster oder Speicher voll). Bitte als Datei sichern: „+“ neben den Entwürfen.',
-      9000
+      9000,
+      true // (it is said once: no hint may push it away, core/meldung.js)
     );
   }
   // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)

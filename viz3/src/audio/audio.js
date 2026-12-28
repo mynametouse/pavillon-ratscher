@@ -2,22 +2,14 @@
 import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { KERN } from '../core/kern.js';
+import { MELDUNG } from '../core/meldung.js';
 import { SAVE } from '../core/save.js';
 import { $, BASE, cam, stage } from '../core/head.js';
 import { DOOR, G, ORT, P } from '../game/walkable.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { opt } from '../game/player.js';
-let toastT = null;
-export function toast(msg, ms = 3600) {
-  const t = $('toast');
-  if (!t) return;
-  t.textContent = msg;
-  t.hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(() => {
-    t.hidden = true;
-  }, ms);
-}
+// the short notice (core/meldung.js); muss: it has to be read and is not pushed away by the next one
+export const toast = (msg, ms, muss) => MELDUNG.zeig(msg, ms, muss);
 // The one-time "Neu: …" hints (each marked as seen by its SAVE.once when it is queued). Since 23.10.2026 (Falko on the iPhone: the hints kept
 // coming and covered the view) at most one per visit – a first visit queued a chain of nine, one per version –, and a tap on a hint closes
 // it for good; what else was queued is dropped (it counts as seen).
@@ -46,10 +38,7 @@ function newsNext() {
 }
 // a tap closes a hint at once
 $('toast')?.addEventListener('click', () => {
-  const t = $('toast');
-  if (!t) return;
-  clearTimeout(toastT);
-  t.hidden = true;
+  MELDUNG.zu();
   newsQ = [];
 });
 export function soundLabel() {
