@@ -103,6 +103,19 @@ export const FORMENMAUER = (() => {
     };
   };
   const nachRechts = M => M.seite === 'tal';
+  // … and its end, where it stops in the open (hin: +1 at the end of the piece, -1 at its beginning): (u from the face to the back, z up, d out of it) → place; um: u runs to the left
+  function ende(M, B, s, hin, ort) {
+    const q = B.at(s),
+      v = B.at(s - hin * 0.05),
+      l = hypot(q.x - v.x, q.y - v.y) || 1,
+      t = [(q.x - v.x) / l, (q.y - v.y) / l]; // (out of the wall)
+    return {
+      q,
+      um: nachRechts(M) !== hin > 0,
+      E: (u, z, d) => (p => [p[0] + t[0] * d, p[1] + t[1] * d, z])(ort(s, z, -u)),
+    };
+  }
+  const gedreht = (um, L) => (um ? [L[1], L[0], L[3], L[2]] : L);
   const maximal = (X, s0, s1, k, f) => f(...[0, 0.25, 0.5, 0.75, 1].map(t => X.at(s0 + (s1 - s0) * t)[k]));
 
   // ---------------- dry stone ----------------
@@ -120,7 +133,7 @@ export const FORMENMAUER = (() => {
       gross = X.m2 > 45, // long, high walls of larger, simpler stones
       NS = GBLINIE.netz(),
       ND = GBLINIE.netz();
-    bahn(M, M.seite === 'tal' ? T : 0).forEach((B, b) => {
+    bahn(M, M.seite === 'tal' ? T : 0).forEach((B, b, alle) => {
       const seed = saat + b * 131,
         lo = maximal(B, 0, B.G, 'fuss', min) - EIN,
         hi = maximal(B, 0, B.G, 'kopf', max) - DECK;
@@ -161,7 +174,28 @@ export const FORMENMAUER = (() => {
         }
       hinten(NS, M, B, ort, -0.062, DECK, lo);
       deckel(NS, M, B, -0.062, DECK);
+      if (!M.zu && !b) stirn(NS, M, B, 0, -1, seed);
+      if (!M.zu && b === alle.length - 1) stirn(NS, M, B, B.G, 1, seed + 7);
     });
+    // Where the wall ends in the open – beside the lowest step, where the slope has come up to it – one sees its end: a course of one or two stones on the other, over the whole thickness
+    function stirn(N, M, B, s, hin, k0) {
+      const { q, um, E } = ende(M, B, s, hin, flaeche(M, B, LEHNT)),
+        oben = q.kopf - DECK - 0.004;
+      if (oben - q.fuss < 0.02) return;
+      const Z = GBGEL.lager(oben - q.fuss + EIN, k0 + 3, S.lage).map(z => z + q.fuss - EIN);
+      for (let i = 1; i < Z.length; i++) {
+        const [z0, z1] = [Z[i - 1] + (i > 1 ? 0.006 : 0), min(oben, Z[i] - 0.006)],
+          tief = T - LEHNT * max(0, z1 - q.fuss),
+          m = tief * (i % 2 ? 0.36 + 0.12 * rnd(k0, i) : 0.6 + 0.12 * rnd(k0, i));
+        if (z1 - z0 < 0.03) continue;
+        for (const [a, b] of tief > 0.3 ? [[0, m - 0.006], [m + 0.006, tief]] : [[0, tief]]) // prettier-ignore
+          GBLINIE.stein(N, [[a, z0], [b, z0], [b, z1], [a, z1]], E, {
+            k: k0 + i * 5.3 + a, d0: -0.075, d1: 0.004 + 0.01 * rnd(k0 + a, i), r: S.r, w: 0.008, rau: S.rau, fein: gross ? 0 : 0.14, mitte: false,
+            ton: ton(S, k0 + i * 5.3 + a * 9), um,
+          }); // prettier-ignore
+      }
+      blatt(N, gedreht(um, [E(0, q.fuss - EIN, -0.062), E(T, q.fuss - EIN, -0.062), E(T, oben, -0.062), E(0, oben, -0.062)]), DUNKEL); // prettier-ignore
+    }
     // the slabs on top: from a little over the face to a little over the back
     const back = M.seite === 'tal' ? -0.01 : 0;
     bahn(M, 0).forEach((B, b) => {
@@ -277,7 +311,7 @@ export const FORMENMAUER = (() => {
       NS = GBLINIE.netz(),
       ND = GBLINIE.netz(),
       g = X.m2 > 30 ? 0.24 : 0.17;
-    bahn(M, M.seite === 'tal' ? T : 0).forEach((B, b) => {
+    bahn(M, M.seite === 'tal' ? T : 0).forEach((B, b, alle) => {
       const n = max(1, round(B.G)),
         l = B.G / n,
         ort = flaeche(M, B),
@@ -317,6 +351,20 @@ export const FORMENMAUER = (() => {
           [1, 1, 1],
           mass(l, T)
         );
+        // the end of the row
+        for (const [da, s, hin] of [
+          [!b && !i, s0, -1],
+          [b === alle.length - 1 && i === n - 1, s1, 1],
+        ]) {
+          if (M.zu || !da) continue;
+          const { um, E } = ende(M, B, s, hin, ort),
+            tafel = d => gedreht(um, [E(0, z0, d), E(T, z0, d), E(T, z1, d), E(0, z1, d)]);
+          for (const [j, c] of GBGEL.zellen(0.01, T - 0.01, z0, z1 - 0.012, g, g * 0.88, k + 80 + hin, 0.007, 0.7).entries()) // prettier-ignore
+            if ((c.P || c).length > 2)
+              GBLINIE.stein(NS, c.P || c, E, { k: k + 85 + hin * 3 + j * 0.7, d0: -0.06, d1: -0.012 + 0.012 * rnd(k + j, 6), r: 0.024, w: 0.02, rau: 0.008, fein: 0, mitte: true, ton: ton(S, k + j * 1.7), um }); // prettier-ignore
+          blatt(NS, tafel(-0.05), DUNKEL);
+          blatt(ND, tafel(0.004), [1, 1, 1], mass(T, z1 - z0));
+        }
       }
     });
     GBLINIE.teil(K, 'ln_stein', NS, { ph: 2, bt: 'Gabionenstein' });

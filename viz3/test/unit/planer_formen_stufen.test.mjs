@@ -756,6 +756,12 @@ test('everything on the list has a price', () => {
         `${art}: ${was}`
       );
 });
+test('steps and walls say that they know the height of what carries a walker: the slope below does not lift it once more', () => {
+  const T = Object.fromEntries(ERDE.typen(d => ({ ...d }), []).map(t => [t.id, t])),
+    { X, erd, it } = bau();
+  assert.equal(ERDE.klein['boden-stufen'](X, T['boden-stufen'], { ...T['boden-stufen'].def, ...it.o, erd }, {}).info.eigenhoch, true); // prettier-ignore
+  assert.equal(ERDE.klein['boden-eben'](X, T['boden-eben'], { ...T['boden-eben'].def, ...FLAECHE.o }, {}).info.eigenhoch, true); // prettier-ignore
+});
 test('a long stair stays light enough for a laptop', () => {
   const { D, S } = bau({}, hang(0.33), []);
   assert.ok(S.length > 15);
