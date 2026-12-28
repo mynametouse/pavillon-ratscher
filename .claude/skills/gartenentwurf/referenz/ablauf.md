@@ -1,0 +1,44 @@
+# Ablauf: vom ersten Rundgang bis zum fertigen Plan
+
+In Büros heißen die Stufen Bestandsaufnahme, Vorentwurf, Entwurf und Ausführung ([Q1], [Q2]). Für einen Hausgarten reicht dieser Weg:
+
+## 1 Lesen
+
+| Was | Woran man es sieht | Was daraus folgt |
+|---|---|---|
+| Hauptrichtung | die Hausseite, vor der das meiste freie Land liegt; eine Terrassentür zählt viel, die Straßenseite wenig | Dorthin geht der Garten. Liegt die Tür auf einer anderen Seite, führt ein breiter Weg um die Ecke. |
+| Größe des eigentlichen Gartens | Fläche vor dieser Seite, Breite und Tiefe getrennt | bestimmt, wie viele Räume hineinpassen (→ `raeume.md`) |
+| Sonne | Stunden an einem Tag im Mai, dazu getrennt Morgen und Abend; Häuser und Kronen werfen Schatten | Gemüse, Terrasse, Sitzplatz, Schattenbeete |
+| Einblick | Fenster der Nachbarn im Umkreis von etwa 30 m, sofern das eigene Haus nicht davor steht | Sitzplätze wegrücken, ein Baum genau dazwischen |
+| Gefälle | Höhe an vielen Punkten, Richtung und Zentimeter je Meter | ab 6 cm je Meter spürbar, ab 14 cm braucht es Stufen und Mauern (Erfahrungswert) |
+| Wasser | wohin es läuft, wo es steht, Bach am Rand | Teich nach unten, Gemüse und Terrasse nach oben, zehn Meter Abstand zum Bach |
+| Bestand | Bäume mit Krone, Wege, Beläge, Schuppen, Hecken | bleibt; unter Kronen wird nicht gegraben |
+| Zugang | Tor, Haustür, Wege von heute | Weg zur Haustür, Weg ums Haus für die Schubkarre |
+
+Zu jedem Befund gehört ein Satz mit Folge, zum Beispiel: „Der Garten ist schmal und lang. Quer gliedern, den Weg an eine Seite legen, nicht bis zum Ende durchblicken lassen.“ Diese Sätze bekommt auch der Mensch zu sehen. Stimmt einer nicht, zeigt er im Plan, was falsch ist.
+
+## 2 Fragen
+
+Sieben genügen: Für wen? Was soll er können? Ein Häuschen dazu? Wie viel Zeit? Wie offen? Was darf weg? Platz für Geräte?
+Dazu sieben Dinge, auf die man im Plan zeigen kann: Küche, Haustür, schöner Blick, Einblick, nass, laut, bleibt frei.
+Jede Antwort muss am Plan etwas ändern. Eine Frage, nach der sich nichts ändert, fliegt heraus.
+
+## 3 Funktionen grob verteilen
+
+Erst Blasen, dann Formen ([Q3]): Was gehört ans Haus, was nach hinten, was in die Ecke, was nebeneinander? Küche und Gemüse, Terrasse und Spielplatz, Kompost und Gemüse liegen beieinander. Sitzplatz und Straße, Teich und Laubbaum, Gemüse und Schatten nicht.
+
+## 4 Form geben
+
+Eine Formensprache aus `formen.md`, dann die offenen Figuren im Raster. Mehrere Zeichnungen derselben Idee machen (gespiegelt, größere oder kleinere Mitte, schmalerer Rahmen) und die beste behalten.
+
+## 5 Wege, Höhen, Bauten, Pflanzen
+
+In dieser Reihenfolge. Ein Wunsch, der keinen Platz findet, verkleinert die offene Mitte, bis er passt. Er wird nie in eine Restfläche gequetscht.
+
+## 6 Prüfen und zeigen
+
+`pruefung.md`. Gezeigt werden mehrere Ideen nebeneinander, die passendste zuerst, jede mit einem Satz, warum sie zu diesem Grundstück passt.
+
+[Q1]: https://neustadt.de/media/1259/vom_grundstueck_zum_hausgarten.pdf
+[Q2]: https://boku.ac.at/fileadmin/data/H03000/H85000/H85200/Publikationen/Online_Publikationen/Skript_Bestandsaufnahme_Analyse/Skript_Bestandsaufnahme_Analyse.pdf
+[Q3]: quellen.md

@@ -1,0 +1,27 @@
+# Räume: wie groß, wohin, was daneben
+
+Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
+
+| Raum | Größe | Wohin | Wohin nicht |
+|---|---|---|---|
+| Terrasse | 5 × 3,4 klein, 6 × 4 üblich, 7,6 × 4,6 mit vielen Gästen; nie flacher als 2,9 | an der Gartentür, Kante am Raster des Hauses | – |
+| Offene Mitte (Rasen, Wiese) | rund ein Drittel des Gartens, bei wenig Zeit ein Fünftel, höchstens 280 m² | schließt an die Terrasse an | zerstückelt, in Streifen unter 2 m |
+| Zweiter Sitzplatz | 2,8 bis 3,8 im Quadrat, klein 2,4 bis 3 | drei Viertel der Strecke bis zum Ende, Abendsonne, Bepflanzung im Rücken | gleich neben der Terrasse, im Blick der Nachbarn, an der Straße |
+| Küchengarten | 4,5 Prozent des Gartens, auf Wunsch 7; eng: Hochbeete ab 3 m² | mindestens sechs Stunden Sonne, nah an der Küche | unter Kronen, an nassen Stellen |
+| Arbeitshof (Schuppen, Kompost, Holz) | 3,6 × 2,8 bis 6 × 3,8 | Ecke mit der wenigsten Sonne, beim Gemüse, außerhalb des Blicks von der Terrasse | in der Hauptblickrichtung |
+| Spielplatz | 9 bis 21 m², eng ab 3,6 | von der Terrasse zu sehen, 5 bis 12 m entfernt, mittags nicht in der prallen Sonne | hinter dem Haus |
+| Teich | Durchmesser 3 bis 6,8, eng ab 2,4 | tiefste Stelle, frei von Kronen, von der Terrasse zu sehen, sechs bis neun Stunden Sonne | über dem Haus, im Laub, näher als 10 m an einem Bach, wo kleine Kinder spielen |
+| Feuerplatz | Durchmesser 3,4 bis 4,6 | mehr als 6 m vom Haus, 3 m von der Grenze, frei von Kronen | unter Bäumen |
+| Häuschen | Laube 3,4 × 3,4, Sauna 3,4 × 3, Gewächshaus 3,6 × 2,6, Werkstatt 5 × 4 | → `bauten.md` | – |
+| Vorgarten | – | Weg zur Haustür, Räder und Tonnen am Tor, der Rest eine zusammenhängende Pflanzung oder Blumenrasen | – |
+| Seitenstreifen | ab 1 m | fester Durchgang, Holz, Regentonne, Schattenpflanzen; ab 5,5 m Breite ein Teil des Gartens | – |
+
+## Wie viele Räume
+
+Bis 130 m²: Terrasse, Mitte, ein Sitzplatz, Schuppen. Bis 400 m²: dazu Gemüse und ein Wunsch. Darüber: so viele, wie Wünsche da sind, aber jeder ganz. Lieber einen Raum weniger als zwei halbe.
+
+Jeder Garten bekommt ein zweites Ziel. Findet der Sitzplatz keinen Platz, gibt die offene Mitte etwas nach. Reicht auch das nicht, steht dort eine Bank für zwei auf 1,6 bis 2,1 m im Quadrat, mit der Hecke im Rücken und dem Blick zurück.
+
+## Was zuerst seinen Platz wählt
+
+Was sich jemand gewünscht hat, dann das, was am meisten verlangt: Teich an der nassen Stelle, Häuschen, Sitzplatz, Gemüse, Spielplatz, Feuer, Arbeitshof. Eine Laube ist schon ein Sitzplatz und ersetzt ihn in kleinen Gärten.

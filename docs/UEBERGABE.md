@@ -32,6 +32,8 @@ Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) ist im Planer umgesetzt. *
 
 **Seit dem 27.12.2026 arbeitet ein zweites Claude-Konto mit:** Der Planer-Chat baut den Gartenplaner für jedes Grundstück unter `/planer/` (`docs/planer/START.md`). Vor jedem Push auch `docs/planer/an-ratscher.md` auf `src` lesen, Nachrichten an ihn nach `docs/planer/an-planer.md`.
 
+**Seit dem 28.12.2026 liegt der Entwurfs-Motor auf `src`** (`viz3/src/entwurf/`, `docs/features/entwurf.md`): ganze Gärten für jedes Grundstück, mit Fragen, Zeichen im Plan, 30 fertigen Ecken und Begründungen, dazu der Skill `.claude/skills/gartenentwurf/`. Gebaut für den allgemeinen Planer (Falko, 28.12., 0:41 und 0:51), der Planer-Chat hängt ihn dort ein. Falkos eigene Seite kennt ihn nicht. Später denkbar: dieselben Entwürfe auch für Ratscher, mit dem, was dort bleiben muss.
+
 Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 
 0. **Die neuen Ideen an einem echten Block messen:** Die Stufe „Ideen“ ist gerechnet (heute 88 Minuten und 64 € je mittlerem Brett, mit den Ideen 40 Minuten und 40 €). Wenn Falko Zeiten nennt, in `fert/fert_ablauf.js` und `fert/fert_wege.js` eintragen. Offen sind auch seine Antworten: wie oft sie im Jahr dort sind, Stundensatz 15 oder 25 €, gute Bretter je Block, Benzin je Block, Zwingen je Block, höchste Sägehöhe. Die Rechnung: `pavillon-steuer/werkzeuge/strassen-chat/film/brett/`.
