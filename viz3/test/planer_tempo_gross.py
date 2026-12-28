@@ -33,7 +33,7 @@ def lege(pg, id):
 with lib.browser() as b:
     ctx, pg, netz = tempo.oeffne(b, port, 'gross', errs, frage='&gg')
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.ENTEIN && window.GBENTWURF && window.BLENDE", timeout=120000); pg.evaluate(HORCHE)
-    kopf = "((document.querySelector('.gg-entein .gg-fertig-hier') || {}).textContent || '')"
+    kopf = "((document.querySelector('.gg-wort .ee-zwei') || {}).textContent || '')"
     pg.wait_for_function("ENTEIN.stand.karten.length > 0 && " + kopf + ".includes(' von ')", timeout=120000, polling=50); k = pg.evaluate(kopf); n = len(pg.evaluate('ENTEIN.stand.plaetze'))
     ck('the shelf says how many of the templates are drawn for this plot and how long the others take', f' von {n}' in k and RESTE(k) and n >= 12, k)
     # the last one of the shelf, while the first ones are being drawn: it goes before all the others
