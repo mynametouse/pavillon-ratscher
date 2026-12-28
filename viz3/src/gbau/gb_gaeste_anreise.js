@@ -2,7 +2,8 @@
 // Whoever lives in the village comes on foot or by bicycle, the others by car: along the lane, slowly past the ones already parked, to the edge of it, engine off, doors.
 // They leave as they came – with their lights on when it is late. No place left: the car stays in the village and they walk.
 //   W.strasse = { L: [[x, y] …] the lane's middle, in the direction one drives; b: its width; plaetze: [{ s, o }] places to park: metres along L, metres to the right (− left);
-//                 raeder: [{ x, y, az, s }] for bicycles; fuss: [x, y] where walkers come into sight; mitte: how far to the right of the middle one drives }
+//                 raeder: [{ x, y, az, s }] for bicycles; fuss: [x, y] where walkers come into sight; mitte: how far to the right of the middle one drives;
+//                 further, worked out by gb_gaeste_ort.js: naechste: the places are sorted by how near the gate is, sack: a dead end, one car at a time; rueck: out of it backwards; links }
 //   GBGAANREISE.plane(F, api)      who comes how → F.autos [{ nr, typ, rnd, rad, x, y, az, v, lenk, zust: 'fern' | 'kommt' | 'steht' | 'faehrt' | 'weg', leute: [i …] }]
 //   GBGAANREISE.takt(F, dt, api)   one step of them all
 //   GBGAANREISE.sitz(A, j)         seat j of a car: { x, y, yaw, h, zuP: where one stands beside the door }
@@ -53,9 +54,10 @@ export const GBGAANREISE = (() => {
     return u * u * (3 - 2 * u);
   };
   // how far to the right it drives at s: pulls over in the last metres before its place, out of it in the first ones after
+  // (kurz: in and out between others that stand there)
   const seite = (A, s) => {
-    const W = A.rad ? 5 : 9;
-    if (A.zust === 'faehrt') return A.o + (A.oF - A.o) * weich((s - A.S) / W);
+    const W = A.rad ? 5 : A.kurz ? 7 : 9;
+    if (A.zust === 'faehrt') return A.o + (A.oF - A.o) * weich((A.rueck ? A.S - s : s - A.S) / W);
     return A.oF + (A.o - A.oF) * weich((s - (A.S - W)) / W);
   };
   function stelle(A, L) {
@@ -78,8 +80,9 @@ export const GBGAANREISE = (() => {
   function sitz(A, j, N) {
     const f = A.az * RAD,
       u = j < 2 ? 0.25 : -0.7,
-      r = (j % 2 ? 1 : -1) * 0.38,
-      a = (j % 2 ? 1 : -1) * 1.32,
+      z = (j % 2 ? 1 : -1) * (N.W.strasse && N.W.strasse.links ? -1 : 1), // (the driver sits towards the middle of the street)
+      r = z * 0.38,
+      a = z * 1.32,
       ort = v => [A.x + Math.sin(f) * u + Math.cos(f) * v, A.y + Math.cos(f) * u - Math.sin(f) * v],
       [x, y] = ort(r),
       t = ort(a);
@@ -130,10 +133,16 @@ export const GBGAANREISE = (() => {
           q.drin = 'auto';
         });
     }
+    // of the nearest places whoever comes first takes the one farthest along: nobody has to pull in through another
+    if (St.naechste) {
+      const A = F.autos.filter(q => !q.rad).sort((a, b) => a.ab - b.ab),
+        p = A.map(q => ({ s: q.S, o: q.o })).sort((a, b) => b.s - a.s);
+      A.forEach((q, i) => Object.assign(q, { S: p[i].s, o: p[i].o, kurz: true, spur: St.rueck != null }));
+    }
   }
   // is anybody in front of it? (a box as wide as the car and a hand's breadth, as long as it needs to stop)
   function imWeg(F, A, api) {
-    const f = A.az * RAD,
+    const f = (A.rueck ? A.az + 180 : A.az) * RAD,
       sx = Math.sin(f),
       sy = Math.cos(f),
       h = A.rad ? 0.45 : BREIT / 2 + 0.3,
@@ -152,13 +161,16 @@ export const GBGAANREISE = (() => {
   }
   function takt(F, dt, api) {
     if (!F.autos.length) return;
-    const L = F.strasse;
+    const L = F.strasse,
+      sack = F.N.W.strasse.sack,
+      // in a dead end there is no passing: whoever is on the move has it to himself
+      faehrtWer = A => sack && F.autos.some(B => B !== A && !B.rad && (B.zust === 'kommt' || B.zust === 'faehrt'));
     for (const A of F.autos) {
       A.t += dt;
       if (A.zust === 'weg') continue;
       if (A.zust === 'fern') {
         // one after the other: the lane behind it is clear
-        if (F.min < A.ab || F.autos.some(B => B !== A && B.zust === 'kommt' && B.s < (A.rad ? 6 : 14))) continue;
+        if (F.min < A.ab || F.autos.some(B => B !== A && B.zust === 'kommt' && B.s < (A.rad ? 6 : 14)) || (!A.rad && faehrtWer(A))) continue; // prettier-ignore
         A.zust = 'kommt';
         A.v = A.vmax;
         A.s = 0.5;
@@ -170,7 +182,7 @@ export const GBGAANREISE = (() => {
       }
       if (A.zust === 'kommt' || A.zust === 'faehrt') {
         const rest = (A.zust === 'kommt' ? A.S : L.lang) - A.s;
-        let v = A.zust === 'kommt' ? Math.min(A.vmax, Math.sqrt(Math.max(0, 3.2 * rest)) + 0.12) : A.vmax * 0.85;
+        let v = A.zust === 'kommt' ? Math.min(A.vmax, Math.sqrt(Math.max(0, 3.2 * rest)) + 0.12) : A.rueck ? 2.4 : A.vmax * 0.85; // prettier-ignore
         if (imWeg(F, A, api)) v = 0;
         for (const B of F.autos) {
           if (B === A || (B.zust !== 'kommt' && B.zust !== 'faehrt')) continue;
@@ -178,7 +190,7 @@ export const GBGAANREISE = (() => {
           if (d > 0 && d < (A.rad && B.rad ? 2.6 : 8)) v = Math.min(v, d < (A.rad && B.rad ? 1.8 : 6) ? 0 : B.v * 0.9);
         }
         A.v += clamp(v - A.v, -4.5 * dt, 1.7 * dt);
-        A.s += Math.max(0, A.v) * dt;
+        A.s += Math.max(0, A.v) * dt * (A.rueck ? -1 : 1);
         stelle(A, L);
         if (A.rad) mitfahren(F, A);
         if (A.zust === 'kommt' && rest < 0.12) {
@@ -198,7 +210,7 @@ export const GBGAANREISE = (() => {
             api.naechstes(a);
           } else F.E.push({ art: 'tuer', x: A.x, y: A.y, auto: A.nr });
         }
-        if (A.zust === 'faehrt' && A.s >= L.lang - 0.4) {
+        if (A.zust === 'faehrt' && (A.rueck ? A.s <= 0.4 : A.s >= L.lang - 0.4)) {
           A.zust = 'weg';
           for (const i of A.leute) {
             const a = F.G[i];
@@ -229,8 +241,9 @@ export const GBGAANREISE = (() => {
         }
       } else if (A.drin.length >= A.leute.length && A.t > 1.2 && !A.rad) {
         // (a look over the shoulder: nobody comes along the lane)
-        if (F.autos.some(B => B !== A && (B.zust === 'kommt' || B.zust === 'faehrt') && B.s > A.s - 17 && B.s < A.s + 8)) continue; // prettier-ignore
+        if (F.autos.some(B => B !== A && (B.zust === 'kommt' || B.zust === 'faehrt') && B.s > A.s - 17 && B.s < A.s + 8) || faehrtWer(A)) continue; // prettier-ignore
         A.zust = 'faehrt';
+        A.rueck = !!A.spur;
         A.t = 0;
         F.E.push({ art: 'motor', x: A.x, y: A.y, auto: A.nr });
       }

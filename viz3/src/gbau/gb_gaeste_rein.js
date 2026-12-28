@@ -90,6 +90,7 @@ export const GBGAESTE = (() => {
       P0 = o.P0 || {},
       St = W.strasse || null,
       tor = W.zugang[0],
+      her = (St && St.fuss) || W.fuss || tor, // where those on foot come from
       hof = W.zugang[W.zugang.length - 1],
       dauer = D.bis - D.von,
       abend = (D.bett || D.bis) - D.von; // (a party over night: its first evening)
@@ -557,7 +558,7 @@ export const GBGAESTE = (() => {
           const s = AN.sitz(A, A.leute.indexOf(a.i), N);
           return { art: 'einsteigen', s, ziel: s.zuP, dauer: 0, wichtig: true };
         }
-        return { art: 'gehen', ziel: (St && St.fuss) || tor, dauer: 0, wichtig: true };
+        return { art: 'gehen', ziel: her, dauer: 0, wichtig: true };
       },
     };
     // he puts down what he carries
@@ -1189,7 +1190,7 @@ export const GBGAESTE = (() => {
       const T = a.tun;
       if (a.zust === 'weg' || a.zust === 'faehrt') return;
       if (a.zust === 'draussen') {
-        const p = (St && St.fuss) || tor;
+        const p = her;
         if (F.min >= a.ab && platzFrei0(p[0], p[1], a, 0.8)) {
           a.x = p[0];
           a.y = p[1];
