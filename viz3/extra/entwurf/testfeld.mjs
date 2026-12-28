@@ -55,7 +55,9 @@ async function haupt() {
     Z0 = kopie(),
     n = Math.max(1, Math.min(+(wert('--kerne') || 0) || os.availableParallelism(), Q.length)),
     Z = [];
-  console.log(`${Q.length} Gärten: ${orte.length} Grundstücke, ${ideen.length} Vorlagen, Böden ${boeden.join(', ')}; ${n} zugleich`);
+  console.log(
+    `${Q.length} Gärten: ${orte.length} Grundstücke, ${ideen.length} Vorlagen, Böden ${boeden.join(', ')}; ${n} zugleich`
+  );
   // (the large ones first, so that no core ends up alone with them)
   const gross = o => +(/\d+$/.exec(o.replace(/-.*$/, '')) || [0])[0];
   Q.sort((a, b) => gross(b.ort) - gross(a.ort));
@@ -83,8 +85,12 @@ async function haupt() {
   const E = new Map();
   for (const z of Z) for (const e of z.einwand || []) (E.get(e.k) || E.set(e.k, []).get(e.k)).push({ ...e, wo: `${z.ort}/${z.idee}/${z.boden}` }); // prettier-ignore
   console.log('\nEinwände:');
-  for (const [k, L] of [...E].sort((a, b) => b[1].filter(e => e.schwer).length - a[1].filter(e => e.schwer).length || b[1].length - a[1].length)) {
-    console.log(`  ${k.padEnd(13)} ${String(L.length).padStart(4)}  davon schwer ${String(L.filter(e => e.schwer).length).padStart(3)}`);
+  for (const [k, L] of [...E].sort(
+    (a, b) => b[1].filter(e => e.schwer).length - a[1].filter(e => e.schwer).length || b[1].length - a[1].length
+  )) {
+    console.log(
+      `  ${k.padEnd(13)} ${String(L.length).padStart(4)}  davon schwer ${String(L.filter(e => e.schwer).length).padStart(3)}`
+    );
     for (const e of L.sort((a, b) => b.schwer - a.schwer).slice(0, +(wert('--zeig') || 3))) console.log(`       ${e.schwer ? '✗' : '·'} ${e.wo}: ${e.text}`); // prettier-ignore
   }
   fs.writeFileSync(path.join(aus, 'einwaende.json'), JSON.stringify(Object.fromEntries(E), null, 1));
@@ -127,13 +133,32 @@ async function bilder(aus, orte) {
 async function arbeiter() {
   await import('../../src/gbau/gb_innen.js');
   await import('../../src/gbau/gb_mehr.js');
-  const [{ FELD, BODEN, nass }, { messe, urteile }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }] = await Promise.all([
+  const [{ FELD, BODEN, nass }, { messe, urteile }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }, { GBKAT }, { GBIDEEN }, { ENTWPRUEF }, { ENTWLAGE }, { ENTWSTUFEN }, { GGDATEN }] = await Promise.all([
     './gelaende.mjs', './messen.mjs', '../../src/entwurf/entwurf.js', '../../src/entwurf/entwurf_vorlagen.js', '../../src/entwurf/entwurf_bild.js', '../../src/grund/entwuerfe/entw_motor.js',
-    '../../src/grund/klima/passt.js', '../../src/gplan/gplan_model.js', '../../src/gbau/gb_liste.js', '../../src/gbau/gb_bau.js'].map(f => import(f))), // prettier-ignore
+    '../../src/grund/klima/passt.js', '../../src/gplan/gplan_model.js', '../../src/gbau/gb_liste.js', '../../src/gbau/gb_bau.js', '../../src/gbau/gb_katalog.js',
+    '../../src/gbau/gb_ideen.js', '../../src/grund/entwuerfe/entw_pruef.js', '../../src/grund/entwuerfe/entw_lage.js', '../../src/grund/entwuerfe/entw_stufen.js', '../../src/gg/gg_dinge_daten.js'].map(f => import(f))), // prettier-ignore
     J = f => JSON.parse(fs.readFileSync(path.join(workerData.daten, f), 'utf8')),
     DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') }),
     arten = id => DB.byId.get(id) || null,
     { aus, antworten, ohne3d } = workerData;
+  // (the ground is shaped only where the planner's seams are in: without them every slope would pass as if it needed no wall)
+  for (const t of ['boden-eben', 'boden-stufen'])
+    if (!ohne3d && !GBKAT.typ(t))
+      throw new Error(`Der Katalog kennt „${t}“ nicht: Mauern und Stufen würden still fehlen`);
+  GBIDEEN.dinge = GGDATEN;
+  // what the program's own advisers and its judge of whole gardens (grund/entwuerfe/entw_pruef.js) say about the things as they stand in 3D
+  // (what the law allows is no objection, and beds as low as these get sun whichever way they lie)
+  const ERLAUBT = new Set(['hecke-grenze', 'grenze-ok', 'beet-sonne']),
+    pruefer = (I, site) => {
+      const recht = ENTWLAGE.recht(DB, site.land),
+        berater = GBIDEEN.pruefe(I, site, recht, {}),
+        hoehe = ENTWSTUFEN.boden(I.eben || [], site, I.items),
+        F = ENTWPRUEF.pruefe(I, site, { bau: GBIDEEN.bau, db: recht, dinge: GGDATEN, L: GBIDEEN.lies(site), hoehe, berater }).fehler; // prettier-ignore
+      return [
+        ...berater.filter(w => !w.ok && !ERLAUBT.has(w.k)).map(w => ({ k: '3D ' + w.k, schwer: false, text: w.text })),
+        ...F.filter(q => q.art !== 'berater').map(q => ({ k: '3D ' + q.art, schwer: false, text: q.text })),
+      ];
+    };
   let da = { key: null };
   parentPort.on('message', ({ ort, idee, boden }) => {
     const z = { ort, idee, boden };
@@ -144,11 +169,13 @@ async function arbeiter() {
         if (BODEN[boden].nass) site = nass(site);
         const L = ENTWURF.lies(site, {}),
           haken = ENTWMOTOR.haken(site, DB),
-          darf = new Map();
-        haken.darf = id => {
-          if (!darf.has(id)) darf.set(id, !arten(id) || PASST.pflanze(arten(id), { boden: BODEN[boden] }).passt !== 'nein');
-          return darf.get(id);
-        };
+          passt = new Map(),
+          urteil = id => {
+            if (!passt.has(id)) passt.set(id, arten(id) ? PASST.pflanze(arten(id), { boden: BODEN[boden] }).passt : '');
+            return passt.get(id);
+          };
+        haken.darf = id => urteil(id) !== 'nein';
+        haken.gern = id => (urteil(id) ? urteil(id) === 'ja' : null);
         da = { key: ort + boden, site, L, haken, K: ENTVORLAGEN.fuer(L, antworten) };
       }
       const { site, L, haken } = da,
@@ -176,12 +203,18 @@ async function arbeiter() {
         const t2 = performance.now();
         I = ENTWMOTOR.idee(D, site);
         z.ms3d = Math.round(performance.now() - t2);
+        // (a thing the catalogue does not know would be left out in silence: no wall, no steps, and nobody notices)
+        for (const it of I.items) if (!GBKAT.typ(it.typ)) throw new Error(`Der Katalog kennt „${it.typ}“ nicht`);
         let eur = 0;
         for (const it of I.items) eur += GBLISTE.summe(GBBAU.build(it.typ, it.o)).alles;
         z.eur = Math.round(eur);
+        const t3 = performance.now();
+        z.pruefer = pruefer(I, site);
+        z.msPruefer = Math.round(performance.now() - t3);
       }
       const M = messe(D, site, { I, arten, passt: PASST });
-      Object.assign(z, M, { eurM2: z.eur ? Math.round(z.eur / M.m2) : undefined, einwand: urteile(M, D, site) });
+      Object.assign(z, M, { eurM2: z.eur ? Math.round(z.eur / M.m2) : undefined, einwand: [...urteile(M, D, site), ...(z.pruefer || [])] });
+      delete z.pruefer;
     } catch (e) {
       z.fehler = String(e.stack || e).split('\n').slice(0, 4).join(' | '); // prettier-ignore
       z.einwand = [{ k: 'absturz', schwer: true, text: z.fehler }];

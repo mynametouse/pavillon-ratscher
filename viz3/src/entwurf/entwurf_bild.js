@@ -5,6 +5,8 @@
 //   ENTBILD.heute(L, o)  → the same for the plot as it is today
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTECKBILD } from './entwurf_eckbild.js';
+import { ENTHANG } from './entwurf_hang.js';
+import { ENTNAMEN } from './entwurf_namen.js';
 import { ENTRELIEF } from './entwurf_relief.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTBILD = (() => {
@@ -20,7 +22,7 @@ export const ENTBILD = (() => {
   }; // prettier-ignore
   // the ground of a part, a little different for each, so that one sees at a glance where one ends
   const BODEN = { wiese: '#c9da8c', obst: '#bdd58b', wald: '#98b97f', teich: '#c3d493', wild: '#aabf84', weide: '#c0d58c', spiel: '#b2d583', fest: '#afd37f', stauden: '#b4d68a', tiere: '#c0d28f', nutz: '#b8d38a', werk: '#b6cf8b', ruhe: '#aed080', gast: '#bfd58e', feld: '#c6d08d' }; // prettier-ignore
-  const BELAG = { platten: '#d9d2c6', kies: '#e4d9c0', splitt: '#dad3c4', mulch: '#b48f68', holz: '#cda477', gras: '#b9d587', tritt: '#d9d2c6' }; // prettier-ignore
+  const BELAG = { platten: '#d9d2c6', kies: '#e4d9c0', splitt: '#dad3c4', mulch: '#b48f68', holz: '#cda477', gras: '#aed37c', tritt: '#d9d2c6' }; // prettier-ignore
   // the ground of a large plot, drawn once as a small tile and laid out (thousands of flowers would make the picture slow): [what, tile in metres]
   const GRUND = {
     wiese: ['bluete', 7], obst: ['margerite', 6], hain: ['laub', 5], rasen: ['halm', 4], uferwiese: ['schilf', 6], wild: ['wild', 6], weide: ['halm', 5],
@@ -140,7 +142,7 @@ export const ENTBILD = (() => {
           for (const q of f.tritte || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".22" fill="#cfc8bb" stroke="#a9a293" stroke-width=".04"/>`; // prettier-ignore
           continue;
         }
-        s += `<polyline points="${pt(P)}" fill="none" stroke="#b9ab8e" stroke-width="${r2(f.b + 0.12)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/><polyline points="${pt(P)}" fill="none" stroke="${farbe}" stroke-width="${r2(f.b)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/>`; // prettier-ignore
+        s += `<polyline points="${pt(P)}" fill="none" stroke="${f.belag === 'gras' ? '#8db45e' : '#b9ab8e'}" stroke-width="${r2(f.b + (f.belag === 'gras' ? 0.3 : 0.12))}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/><polyline points="${pt(P)}" fill="none" stroke="${farbe}" stroke-width="${r2(f.b)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/>`; // prettier-ignore
         continue;
       }
       if (!f.P) continue;
@@ -173,8 +175,16 @@ export const ENTBILD = (() => {
       if (f.art === 'wasser') s += `<polygon points="${P}" fill="none" stroke="#e9e2cf" stroke-width=".35" stroke-opacity=".8"/>`; // prettier-ignore
     }
     // the lie of the land: a line for every half metre or so of height, every fifth one stronger
-    const hang = o.hoehen ?? b >= 460 ? ENTRELIEF.linien(L.site) : [];
+    const hang = (o.hoehen ?? b >= 460) ? ENTRELIEF.linien(L.site) : [];
     for (const q of hang) s += `<polyline points="${pt(q.L)}" fill="none" stroke="#6b5636" stroke-width="${r2((q.dick ? 1.7 : 1) * Math.max(0.07, w / 900))}" stroke-opacity="${q.dick ? 0.5 : 0.34}"/>`; // prettier-ignore
+    // what lies level on a slope: its walls, and its banks the way a surveyor draws them – strokes that run downhill
+    if (L.relief && D.art)
+      for (const f of D.flaechen) {
+        const K = ENTHANG.kanten(L, f, D.terrasse);
+        if (!K) continue;
+        for (const q of K.strich) s += `<path d="M${r2(q[0][0])} ${r2(q[0][1])}L${r2(q[1][0])} ${r2(q[1][1])}" stroke="#5f6f45" stroke-width=".1" stroke-opacity=".75"/>`; // prettier-ignore
+        for (const Q of K.mauer) s += `<polyline points="${pt(Q)}" fill="none" stroke="#7d766a" stroke-width=".42" stroke-linejoin="round"/><polyline points="${pt(Q)}" fill="none" stroke="#c9c2b4" stroke-width=".22" stroke-linejoin="round"/>`; // prettier-ignore
+      }
     // perennials and shrubs as clumps in the colours of their planting
     for (const q of D.tuffs || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(q[2])}" fill="${q[3]}"${q[4] ? ` fill-opacity="${q[4]}"` : ''}/>`; // prettier-ignore
     for (const q of D.beete || []) if (q.reihe) s += `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".72" stroke="#6d4f31" stroke-width=".09"/>`; // prettier-ignore
@@ -195,7 +205,7 @@ export const ENTBILD = (() => {
     // … and what stands in the parts of a large plot
     for (const q of (D.ausbau && D.ausbau.sachen) || []) {
       if (q.bau) s += schatten(q.P);
-      if (q.flaeche) {
+      if (q.flaeche && !q.flach) {
         s += `<polygon points="${pt(GBFORM.kurve(q.flaeche, true, 0.4))}" fill="${q.farbe}" stroke="#7fa857" stroke-width=".12"/>`; // prettier-ignore
         continue;
       }
@@ -226,57 +236,9 @@ export const ENTBILD = (() => {
     if (o.namen !== false) {
       const gr = Math.max(0.62, w / 52),
         wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
-      // names never lie on each other: a little up, a little down, else the smaller one goes without
-      const kasten = [],
-        setze = (x, y, t, muss, k = 1) => {
-          const hb = t.length * gr * 0.3 * k;
-          for (const dy of [0, 1.15, -1.15, 2.3, -2.3]) {
-            const z = y + dy * gr;
-            if (kasten.some(q => Math.abs(q[0] - x) < q[2] + hb && Math.abs(q[1] - z) < gr * 1.08)) continue;
-            kasten.push([x, z, hb]);
-            return wort(x, z, t, k);
-          }
-          return muss ? wort(x, y, t, k) : '';
-        };
-      // what somebody pointed at comes first, the names of the areas go round it
-      const ZEICHEN = {
-        kueche: 'Küche',
-        eingang: 'Haustür',
-        blick: 'schöner Blick',
-        einblick: 'Einblick',
-        laut: 'Lärm',
-        nass: 'nass',
-        frei: 'bleibt frei',
-      };
-      let zeichen = '';
-      for (const [k, P] of Object.entries(o.zeichen || {}))
-        for (const p of P || []) {
-          kasten.push([p[0], p[1], gr * 0.6]);
-          zeichen += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>` + setze(p[0], p[1] + gr * 0.8, ENTWORTE.T(ZEICHEN[k] || k), true); // prettier-ignore
-        }
-      for (const q of L.site.buildings || []) {
-        const m = GBFORM.mitte(q.foot);
-        s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(q.name || 'Haus'), true);
-      }
-      // the parts of a large plot by their names, what stands in them a little smaller
-      for (const z of (D.ausbau && D.ausbau.zonen) || []) {
-        const m = L.R.welt(...z.wort);
-        s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(z.name), true);
-      }
-      const seen = [];
-      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])].sort(
-        (a, c) => (c.w ? 1 : 0) - (a.w ? 1 : 0)
-      )) {
-        if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre' || f.basis || f.still || f.klein) continue;
-        const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
-        if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
-        seen.push({ m, name: f.name });
-        const kurz =
-          { ziel: f.bank ? 'Bank' : 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Fahrräder' }[f.id] ||
-          f.name;
-        s += setze(m[0], m[1] - gr * 0.3, ENTWORTE.T(kurz), false, f.zone ? 0.74 : 1);
-      }
-      s += zeichen;
+      for (const P of Object.values(o.zeichen || {}))
+        for (const p of P || []) s += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>`; // prettier-ignore
+      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [x0, x1, y0, y1], zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
       // five metres and north
       s += `<g transform="translate(${r2(x0 + 1)} ${r2(-y0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
       s += `<g transform="translate(${r2(x1 - 1.6)} ${r2(-y1 + 2.4)})"><path d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore

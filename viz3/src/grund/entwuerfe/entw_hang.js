@@ -2,7 +2,7 @@
 // A planned thing stands at the height of the ground under its middle (gbau/gb_3d.js). On a slope a terrace would float at one end and sink at the other, so every garden
 // brings its earthworks along: a level area under each place, hut, pond and bench, half a metre larger than what stands on it – in the words of the package that shapes the
 // ground (docs/planer/AUFTRAEGE.md K, src/grund/formen/): { typ: 'boden-eben', x, y, az, o: { f: { p, zu }, h, stufe, rand, boesch } }.
-//   ENTWHANG.ebenen(items, site, bau)      → those things, in the order they are dug (none on level ground)
+//   ENTWHANG.ebenen(items, site, bau, stufen?)  → those things, in the order they are dug (none on level ground); stufen: [{ P, eben: 'mauer' | 'boeschung' }] what else shall lie level (a lawn on a slope)
 //   ENTWHANG.mit(ebenen, hoehe)            → (x, y) → the height with them (.z: how high each of them lies): inside an outline level, cut as much as filled; a plain stand-in for formen_rein.js in the tests
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBREGELN } from '../../gbau/gb_regeln.js';
@@ -48,6 +48,11 @@ export const ENTWHANG = (() => {
     }
     return b - a;
   };
+  // how wide an outline is, on average, across its length
+  const breite = P => {
+    const l = Math.max(...P.map(p => Math.max(...P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))));
+    return Math.abs(F.inhalt(P)) / (l || 1);
+  };
   // the lowest ground at the edge of an outline and inside it (as formen_rein.js measures „unten“)
   function tiefster(Q, vor) {
     const K = F.kasten(Q);
@@ -61,7 +66,7 @@ export const ENTWHANG = (() => {
       for (let x = K[0] + 0.1; x < K[1]; x += 0.3) if (GBREGELN.inP([x, y], Q)) u = Math.min(u, vor(x, y));
     return u;
   }
-  function ebenen(items, site, bau) {
+  function ebenen(items, site, bau, stufen = []) {
     if (!site.boden) return [];
     const hoehe = ENTWLAGE.hoehe(site),
       out = [],
@@ -125,8 +130,9 @@ export const ENTWHANG = (() => {
         E = D.filter(q => W.has(q));
       return E.length > 2 && halt.every(H => H.every(p => F.abstand(E, p[0], p[1]) > -0.01)) ? E : Q;
     };
-    // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
-    const dazu = (P, d, tuer, halt) => {
+    // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door),
+    // weich: it was given room for banks, so it gets them wherever they reach nothing else
+    const dazu = (P, d, tuer, halt, weich) => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
         nachbar = tuer === undefined ? flaechen.findIndex((A, i) => Math.abs(hoch[i] - eigen) < 0.9 && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
@@ -193,13 +199,24 @@ export const ENTWHANG = (() => {
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
       const hier =
         tuer === undefined ? { h: 0, stufe: 'aus' } : { h: r2(tuer - tiefster(Q, mit(out, hoehe))), stufe: 'unten' };
+      // a lawn was given room for its banks: on each side of it, uphill and downhill, a bank where it meets the ground before it meets anything else (on a slope it runs the farther the
+      // steeper that is), or else a wall
+      const seite = berg => {
+          const s = f / Math.max(2, breite(Q));
+          return Q.some((p, i) => {
+            const d = (H[i] - z) * (berg ? 1 : -1),
+              r = d / Math.max(0.12, 1 / 1.5 - s) + 0.1;
+            return d > 0.12 && (d > 1.1 || F.abstand(site.boundary, p[0], p[1]) < r || site.buildings.some(b => F.abstand(b.foot, p[0], p[1]) > -r) || flaechen.some(A => A !== Q && F.abstand(A, p[0], p[1]) > -r)); // prettier-ignore
+          });
+        },
+        rand = weich ? (seite(true) ? (seite(false) ? 'mauer' : 'mauer-oben') : seite(false) ? 'mauer-unten' : 'boeschung') : eng ? 'mauer' : 'boeschung'; // prettier-ignore
       // a small step is a bank of grass, a high one or one without room a dry wall
       out.push({
         typ: 'boden-eben',
         x: e.x,
         y: e.y,
         az: e.az,
-        o: { ...e.o, ...hier, rand: eng ? 'mauer' : 'boeschung', boesch: 'steil' },
+        o: { ...e.o, ...hier, rand, boesch: 'steil' },
         st: 'boden',
       });
       hoch.push(mit(out, hoehe).z.pop());
@@ -244,6 +261,11 @@ export const ENTWHANG = (() => {
       const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
       drauf.push(wenig(u.P));
       dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
+    }
+    // lawns that lie on steps along the slope
+    for (const f of stufen) {
+      const Q = wenig(F.kurve(f.P, true, 0.3));
+      dazu(Q, 0.2, undefined, [Q], f.eben === 'boeschung');
     }
     // (what belongs together and stands closer than two such areas have room – sand and swing, say – shares one)
     const einzeln = U.filter(u => u && !u.flach && !flaechen.some(Q => innen(u.P, Q))),

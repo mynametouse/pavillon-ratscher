@@ -14,7 +14,8 @@ export function mitBoden(site, f) {
     nx = Math.ceil((K[1] + 2 - x0) / schritt) + 1,
     ny = Math.ceil((K[3] + 2 - y0) / schritt) + 1,
     z = [];
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) z.push(Math.round(100 * f(x0 + i * schritt, y0 + j * schritt)));
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) z.push(Math.round(100 * f(x0 + i * schritt, y0 + j * schritt)));
   return { ...site, boden: { x0, y0, schritt, nx, ny, z } };
 }
 const RAUH = (x, y) => 0.12 * Math.sin(x / 7 + 1) * Math.cos(y / 9) + 0.06 * Math.sin(x / 3.1 + y / 4.3),

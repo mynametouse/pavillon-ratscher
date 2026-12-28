@@ -69,6 +69,12 @@ export const ENTWMOTOR = (() => {
           u = p && STANDORT.urteil(p);
         return !u || u.passt !== 'nein';
       },
+      // … and does it feel at home here? null: nobody knows
+      gern(id) {
+        const p = art(id),
+          u = p && STANDORT.urteil(p);
+        return u ? u.passt === 'ja' : null;
+      },
     };
   }
   // level ground knows what it moves and which walls it needs: measured as in the draft (grund/formen/formen_boden.js), so its price is the right one from the start
@@ -122,7 +128,12 @@ export const ENTWMOTOR = (() => {
     I.pflanzen = vertraegt(I.pflanzen, o.nachsehen, o.art || (() => null));
     // (a page that cannot shape its ground yet – Falko's own garden – gets the garden as the land lies)
     if (!GBKAT.typ('boden-eben')) return { ...I, eben: [], items: I.items.map(fest) };
-    const eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+    const eben = ENTWHANG.ebenen(
+        I.items,
+        site,
+        GBIDEEN.bau,
+        D.flaechen.filter(f => f.eben && f.P)
+      ),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.form || D.K.id) ? 'holz' : 'stahl',
       boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };

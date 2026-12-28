@@ -356,6 +356,22 @@ export const ENTLAGE = (() => {
     const bachD =
         site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,
       bachN = bachD ? (site.bach.w || 1) / 2 + (site.bach.wet ?? 6) : 0;
+    // what lies on the other side of running water, where nobody gets to without a bridge: it stays as it is, and nothing is planned there (on a plot in the middle of a valley the larger side is the garden)
+    L.drueben = null;
+    if (bachD) {
+      const land = leer().map((_, k) => (innen[k] && !bau[k] ? 1 : 0)),
+        mit = R.teile(land),
+        ohne = R.teile(land.map((x, k) => (x && !wasser[k] ? 1 : 0))),
+        zahl = new Map();
+      for (let k = 0; k < R.n; k++) if (ohne.nr[k] >= 0) zahl.set(ohne.nr[k], (zahl.get(ohne.nr[k]) || 0) + (gebiet[k] === 1 && dH[k] < 14 ? 6 : 1)); // prettier-ignore
+      const haupt = [...zahl].sort((a, b) => b[1] - a[1])[0],
+        k0 = haupt ? ohne.nr.indexOf(haupt[0]) : -1,
+        D = leer();
+      let n = 0;
+      for (let k = 0; k < R.n; k++) if (k0 >= 0 && ohne.nr[k] >= 0 && ohne.nr[k] !== haupt[0] && mit.nr[k] === mit.nr[k0]) n += D[k] = 1; // prettier-ignore
+      if (n * q * q > 4) L.drueben = D;
+      if (L.drueben) for (let k = 0; k < R.n; k++) if (D[k]) frei[k] = 0;
+    }
     // … and after a cloudburst: so deep, or said by somebody, that no room is laid there (L.steht) – unless half the garden is like that: then there is nothing to dodge.
     // L.regen, for the findings: how much of the garden the map shows under water, and how deep
     const N = tiefe();
@@ -546,7 +562,35 @@ export const ENTLAGE = (() => {
         'Dort kommt kein Sitzplatz hin, keine Hütte und kein Gemüse. Ein Teich oder ein Regengarten passt.',
         { m2: z(L.regen.m2), cm: z(L.regen.tief * 100) }
       );
-    const fluss = ((L.site.schutz || {}).gebiete || []).find(g => g.art === 'usg');
+    // the soil, as far as somebody knows it: what grows in it by itself, and what it asks of whoever builds
+    const E = L.erde || {},
+      ERDE = {
+        sand: ['Der Boden ist sandig.', 'Er ist leicht und schnell trocken: Lavendel, Gräser und Steppenpflanzen wachsen von allein, Gemüse braucht Kompost und Wasser.'], // prettier-ignore
+        lehm: ['Der Boden ist lehmig.', 'Damit wächst fast alles, auch mit wenig Dünger.'],
+        schluff: [
+          'Der Boden ist lehmig und fein.',
+          'Damit wächst fast alles. Nicht betreten, wenn er nass ist, sonst wird er hart.',
+        ],
+        ton: ['Der Boden ist schwer und tonig.', 'Er hält Wasser und Nährstoffe fest und trocknet im Frühjahr spät: kräftige Stauden und Obst statt Lavendel und Steingarten.'], // prettier-ignore
+        moor: ['Der Boden ist moorig, sauer und weich.', 'Birken, Weiden, Heidelbeeren und Rhododendren fühlen sich hier wohl. Für Mauern und Hütten vorher den Untergrund prüfen lassen.'], // prettier-ignore
+      }[E.art];
+    if (ERDE) sag('boden', ...ERDE);
+    if (E.stein) sag('stein', 'Der Boden ist steinig.', 'Kräuter und Steingartenpflanzen passen gut, Bäume brauchen ein großes Pflanzloch. Aus den Steinen lässt sich eine Trockenmauer setzen.'); // prettier-ignore
+    if (E.nass)
+      sag(
+        'grundwasser',
+        E.nass === 'stau' ? 'Nach Regen steht das Wasser hier lange im Boden.' : 'Das Grundwasser steht hier hoch.',
+        'Obst und Kräuter kommen auf die höheren Stellen oder in Hochbeete. Erlen, Weiden und Uferstauden mögen es so.'
+      );
+    // where nature or drinking water is protected somebody else has a say
+    const G = (L.site.schutz || {}).gebiete || [],
+      streng = G.find(g => ['nsg', 'np', 'br', 'nd', 'glb'].includes(g.art)),
+      weich = G.find(g => ['lsg', 'ffh', 'spa'].includes(g.art)),
+      trink = G.find(g => ['wsg', 'hqs'].includes(g.art));
+    if (streng) sag('schutz', 'Hier ist Natur streng geschützt.', 'Fast jede Veränderung braucht eine Erlaubnis. Frag zuerst bei der Naturschutzbehörde.'); // prettier-ignore
+    else if (weich) sag('schutz', 'Hier ist die Landschaft geschützt.', 'Hütten, Mauern, Teiche und Erdarbeiten brauchen oft eine Erlaubnis der Naturschutzbehörde.'); // prettier-ignore
+    if (trink) sag('trinkwasser', 'Hier wird Trinkwasser geschützt.', 'Sparsam düngen, nichts spritzen, und vor einem Brunnen oder tiefen Erdarbeiten bei der Wasserbehörde fragen.'); // prettier-ignore
+    const fluss = G.find(g => g.art === 'usg');
     if (fluss)
       sag(
         'fluss',

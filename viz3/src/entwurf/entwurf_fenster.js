@@ -96,7 +96,7 @@ export const ENTFENSTER = (() => {
     // zuerst: the garden the window was opened for, it is shown before the others are drawn
     async function rechne(zuerst) {
       const nr = ++S.lauf,
-        q = { abstand: o.abstand, darf: o.darf, saat: S.saat },
+        q = { abstand: o.abstand, darf: o.darf, gern: o.gern, saat: S.saat },
         zeig = () => S.wahl === null && zeigRechts();
       S.fertig = false;
       S.L = ENTWURF.lies(o.site, S.info);
@@ -184,6 +184,7 @@ export const ENTFENSTER = (() => {
         versuche: 4,
         abstand: o.abstand,
         darf: o.darf,
+        gern: o.gern,
         ...q,
       });
       for (;;) {

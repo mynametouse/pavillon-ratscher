@@ -85,7 +85,14 @@ export const ENTNETZ = (() => {
         j = (z / M) | 0;
       let w = 0,
         zu = 0;
-      for (const [x, y] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) { // prettier-ignore
+      for (const [x, y] of [
+        [0.5, 0.5],
+        [0.2, 0.2],
+        [0.8, 0.2],
+        [0.2, 0.8],
+        [0.8, 0.8],
+      ]) {
+        // prettier-ignore
         const p = hin(a0 + (i + x) * g, b0 + (j + y) * g),
           k = R.zelle(p[0], p[1]);
         if (k < 0 || q.kosten[k] >= ZU) zu++;
@@ -115,11 +122,21 @@ export const ENTNETZ = (() => {
       best.fill(1e9);
       vor.fill(-1);
       Q.leer();
-      for (const z of quellen)
+      quelle(quellen);
+      return weiter(preis, ist);
+    }
+    // … more cells to begin from, and on with the same search: what is known about the ground so far stays true
+    function quelle(Z) {
+      for (const z of Z)
         for (let r = 0; r < nS; r++) {
-          best[z * nS + r] = 0;
-          Q.rein(z * nS + r, 0);
+          const k = z * nS + r;
+          if (best[k] === 0) continue;
+          best[k] = 0;
+          vor[k] = -1;
+          Q.rein(k, 0);
         }
+    }
+    function weiter(preis, ist) {
       while (Q.n) {
         const [k, w] = Q.raus();
         if (w > best[k] + 1e-4) continue;
@@ -177,15 +194,39 @@ export const ENTNETZ = (() => {
       };
     // (a goal may lie in a place that is closed for the ways of others: its own cells are open)
     for (const z of ziele) if (F[z] >= ZU) F[z] = 2;
-    while (offen.size) {
-      const quellen = [];
-      for (let z = 0; z < M * N; z++) if (netz[z]) quellen.push(z);
-      if (!quellen.length) break;
-      let wer = -1;
-      const e = lauf(quellen, z => F[z], z => (wer = [...offen].find(i => ziele[i] === z) ?? -1) >= 0); // prettier-ignore
-      if (!e) break;
-      offen.delete(wer);
-      nehme(spur(e.k), wer, false);
+    const quellen = [],
+      hier = new Uint8Array(M * N);
+    for (let z = 0; z < M * N; z++) if (netz[z]) quellen.push(z);
+    for (const z of ziele) hier[z] = 1;
+    for (
+      let e =
+        quellen.length &&
+        lauf(
+          quellen,
+          z => F[z],
+          z => hier[z] === 1
+        );
+      e;
+      e =
+        offen.size &&
+        weiter(
+          z => F[z],
+          z => hier[z] === 1
+        )
+    ) {
+      // prettier-ignore
+      const Z = spur(e.k),
+        z = (e.k / nS) | 0,
+        alt = netz.slice();
+      hier[z] = 0;
+      // (two goals in one cell: one way leads to both)
+      for (const [n, i] of [...offen].filter(i => ziele[i] === z).entries()) {
+        nehme(n ? [z] : Z, i, false);
+        offen.delete(i);
+      }
+      const neu = [];
+      for (let y = 0; y < M * N; y++) if (netz[y] && !alt[y]) neu.push(y);
+      quelle([...neu, z]);
       yield;
     }
     // rings: from an end on to where the way back would be the longest, compared with the new piece
@@ -211,36 +252,60 @@ export const ENTNETZ = (() => {
       }
       return d;
     };
+    // what a ring from this goal on would be worth: { x, Z: its cells, i }
+    const n = Math.ceil(4 / g),
+      nah = new Uint8Array(M * N);
+    const ring = (i, von) => {
+      const d = strecke(von);
+      let e = null;
+      lauf(
+        [von],
+        z => (netz[z] ? 6 * F[z] : nah[z] ? 1.8 * F[z] : F[z]),
+        (z, w) => {
+          // (worth it is a piece that saves much of the way back, and a round of some length)
+          if (netz[z] && w > 12 && d[z] < 1e8 && d[z] > Math.max(q.umweg || 45, 0.75 * w)) {
+            const x = (d[z] / (w + 14)) * Math.min(1, (d[z] + w) / 130);
+            if (!e || x > e.x) e = { x, z };
+          }
+          return w > 130;
+        }
+      );
+      if (!e) return null;
+      // (the cheapest of its directions)
+      let k = e.z * nS;
+      for (let r = 1; r < nS; r++) if (best[e.z * nS + r] < best[k]) k = e.z * nS + r;
+      return { x: e.x, Z: spur(k), i, von };
+    };
+    // every end is asked once. A ring that is laid makes the others worth less, never more: so after it only those have to be asked again that stand first in the list
+    let liste = null;
     for (let r = 0; r < (q.ringe || 0); r++) {
       // (never two ways side by side)
-      const nah = new Uint8Array(M * N),
-        n = Math.ceil(4 / g);
+      nah.fill(0);
       for (let z = 0; z < M * N; z++)
         if (netz[z])
           for (let y = Math.max(0, ((z / M) | 0) - n); y <= Math.min(N - 1, ((z / M) | 0) + n); y++)
             for (let x = Math.max(0, (z % M) - n); x <= Math.min(M - 1, (z % M) + n); x++) nah[y * M + x] = 1;
-      let best0 = null;
-      for (const [i, von] of ziele.entries()) {
-        if (!netz[von]) continue;
-        const d = strecke(von);
-        let e = null;
-        lauf([von], z => (netz[z] ? 6 * F[z] : nah[z] ? 1.8 * F[z] : F[z]), (z, w) => {
-          // (worth it is a piece that saves much of the way back, and a round of some length)
-          if (netz[z] && w > 12 && d[z] < 1e8 && d[z] > Math.max(q.umweg || 45, 0.75 * w)) {
-            const x = (d[z] / (w + 14)) * Math.min(1, (d[z] + w) / 130);
-            if (!e || x > e.x) e = { x, k: -1, z };
-          }
-          return w > 130;
-        });
-        yield;
-        if (!e || (best0 && e.x <= best0.x)) continue;
-        // (the cheapest of its directions)
-        let k = e.z * nS;
-        for (let r = 1; r < nS; r++) if (best[e.z * nS + r] < best[k]) k = e.z * nS + r;
-        best0 = { x: e.x, Z: spur(k), i };
+      if (!liste) {
+        liste = [];
+        for (const [i, von] of ziele.entries()) {
+          if (!netz[von]) continue;
+          const e = ring(i, von);
+          if (e) liste.push({ ...e, runde: r });
+          yield;
+        }
       }
-      if (!best0) break;
-      nehme(best0.Z, best0.i, true);
+      for (;;) {
+        liste.sort((a, b) => b.x - a.x);
+        const e = liste[0];
+        if (!e || e.runde === r) break;
+        liste.shift();
+        const neu = ring(e.i, e.von);
+        if (neu) liste.push({ ...neu, runde: r });
+        yield;
+      }
+      if (!liste.length) break;
+      const e = liste.shift();
+      nehme(e.Z, e.i, true);
     }
     return aus;
   }

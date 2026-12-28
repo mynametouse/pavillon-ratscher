@@ -22,10 +22,12 @@ export const ENTBEREICH = (() => {
   // hang: [up to so steep it is no trouble, from so steep on it does not go] (metres of fall per metre); what else the lie of the land means for it, each 0 … 1, less than 0 it shuns:
   // steil: steep ground nobody can use otherwise, sonn: a slope towards the sun, senke: a hollow, where water and cold air gather, grund: the lowest ground of all, hoch: high up, with a view
   // (water after a cloudburst is f.nass)
+  // (on a very large plot the bell of every wish has long run out: what one goes to every day still leans towards the house)
+  const nah = d => clamp(1 - d / 130, 0, 1);
   const ARTEN = [
     {
       id: 'nutz', name: 'Küchengarten', kurz: 'Gemüse, Kräuter und Beeren in Beeten, mit Gewächshaus', farbe: '#c9b08a', m2: [130, 260, 640], dehnt: 0,
-      lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.5 * glocke(f.dT, 15, 22) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum,
+      lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.42 * glocke(f.dT, 15, 22) + 0.4 * nah(f.dT) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum,
       hang: [0.05, 0.16], sonn: 0.25, senke: -0.2,
       mag: { werk: 0.35, obst: 0.6, feld: 0.7, tiere: 0.4, stauden: 0.2 },
     },
@@ -55,25 +57,25 @@ export const ENTBEREICH = (() => {
     },
     {
       id: 'spiel', name: 'Spielwiese', kurz: 'Sand, Schaukel, Hügel und Platz zum Rennen, vom Haus zu sehen', farbe: '#ecd9a4', m2: [160, 360, 900], dehnt: 0.12,
-      lage: f => 0.45 * glocke(f.dT, 24, 18) + 0.25 * f.sicht + 0.2 * glocke(f.so, 8, 5) + 0.1 * (1 - f.laut) - 0.3 * f.nass - 0.3 * f.tor,
+      lage: f => 0.38 * glocke(f.dT, 24, 18) + 0.4 * nah(f.dT) + 0.25 * f.sicht + 0.2 * glocke(f.so, 8, 5) + 0.1 * (1 - f.laut) - 0.3 * f.nass - 0.3 * f.tor,
       hang: [0.06, 0.18], senke: -0.05,
       mag: { fest: 0.4, stauden: 0.1, teich: -1, werk: -0.8, ruhe: -0.8 },
     },
     {
       id: 'fest', name: 'Festwiese', kurz: 'Feuer, lange Tafel und Lichter für warme Abende', farbe: '#b7d37f', m2: [190, 380, 900], dehnt: 0.15,
-      lage: f => 0.35 * clamp(f.ab / 3.2, 0, 1) + 0.3 * glocke(f.dT, 30, 22) + 0.25 * (1 - f.schau) + 0.1 * f.sicht - 0.3 * f.nass - 0.3 * f.laut,
+      lage: f => 0.35 * clamp(f.ab / 3.2, 0, 1) + 0.26 * glocke(f.dT, 30, 22) + 0.2 * nah(f.dT) + 0.25 * (1 - f.schau) + 0.1 * f.sicht - 0.3 * f.nass - 0.3 * f.laut,
       hang: [0.05, 0.15], senke: -0.05,
       mag: { wiese: 0.4, spiel: 0.3, stauden: 0.3, teich: 0.3, werk: -0.7, tiere: -0.6 },
     },
     {
       id: 'stauden', name: 'Staudengarten', kurz: 'Große Beete zum Hindurchgehen, von Mai bis November in Blüte', farbe: '#d9a9b8', m2: [170, 340, 900], dehnt: 0.12,
-      lage: f => 0.5 * glocke(f.dT, 14, 18) + 0.28 * clamp((f.so - 4) / 7, 0, 1) + 0.22 * f.sicht - 0.4 * f.nass,
+      lage: f => 0.42 * glocke(f.dT, 14, 18) + 0.3 * nah(f.dT) + 0.28 * clamp((f.so - 4) / 7, 0, 1) + 0.22 * f.sicht - 0.4 * f.nass,
       hang: [0.08, 0.28], sonn: 0.12,
       mag: { fest: 0.3, ruhe: 0.2, nutz: 0.2, werk: -0.8, tiere: -0.4 },
     },
     {
       id: 'tiere', name: 'Hühnergarten', kurz: 'Stall, Auslauf unter Sträuchern, jeden Morgen frische Eier', farbe: '#cfd9a0', m2: [130, 260, 700], dehnt: 0.1,
-      lage: f => 0.35 * glocke(f.dT, 45, 28) + 0.35 * (1 - f.schau) + 0.3 * (1 - f.sicht) - 0.3 * f.nass,
+      lage: f => 0.32 * glocke(f.dT, 45, 28) + 0.2 * nah(f.dT) + 0.35 * (1 - f.schau) + 0.3 * (1 - f.sicht) - 0.3 * f.nass,
       hang: [0.12, 0.3],
       mag: { obst: 0.8, nutz: 0.4, werk: 0.5, feld: 0.4, ruhe: -1, fest: -0.6, gast: -0.5 },
     },
@@ -97,7 +99,7 @@ export const ENTBEREICH = (() => {
     },
     {
       id: 'werk', name: 'Werkhof', kurz: 'Schuppen, Holz, Kompost und Platz zum Arbeiten, nah am Tor', farbe: '#cfc6b4', m2: [90, 160, 360], dehnt: 0,
-      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.25 * f.torweit - 0.45 * f.baum - 0.5 * f.nass,
+      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.5 * f.torweit - 0.45 * f.baum - 0.5 * f.nass,
       hang: [0.035, 0.12],
       mag: { nutz: 0.35, tiere: 0.4, feld: 0.4, ruhe: -1, stauden: -0.7, fest: -0.6 },
     },
@@ -115,7 +117,9 @@ export const ENTBEREICH = (() => {
     },
   ]; // prettier-ignore
   const BY = new Map(ARTEN.map(a => [a.id, a])),
-    finde = id => BY.get(id) || null;
+    finde = id => BY.get(id) || null,
+    // half the width of the room each cannot do without (metres from its middle to its edge)
+    RAUM = { nutz: 3.4, feld: 4, spiel: 4, fest: 3.8, teich: 4, tiere: 3.4, werk: 2.8, ruhe: 3, gast: 3, stauden: 2.4, obst: 2.2 }; // prettier-ignore
 
   // from here on there are parts; below that a garden is one room beside the other, as it was
   const ab = 1300;
@@ -158,7 +162,14 @@ export const ENTBEREICH = (() => {
       so = (K.pflanz && K.pflanz.sonne) || [];
     F.forEach((a, i) => G[a] !== undefined && mehr(a, i ? 0.12 : 0.25));
     // (a room an idea sets early is one it cares for)
-    for (const [r, z] of [['kueche', 'nutz'], ['wasser', 'teich'], ['spiel', 'spiel'], ['feuer', 'fest'], ['hof', 'werk']]) { // prettier-ignore
+    for (const [r, z] of [
+      ['kueche', 'nutz'],
+      ['wasser', 'teich'],
+      ['spiel', 'spiel'],
+      ['feuer', 'fest'],
+      ['hof', 'werk'],
+    ]) {
+      // prettier-ignore
       const i = R.indexOf(r);
       if (i >= 0) mehr(z, 0.14 - 0.04 * i);
     }
@@ -226,7 +237,8 @@ export const ENTBEREICH = (() => {
     if (vorgabe) return vorgabe.map(z => ({ ...z }));
     const G = neigung(K),
       will = W.bereiche || {},
-      n = clamp(Math.round(0.86 * Math.sqrt(m2 / 100)), 1, 11),
+      // (whoever has little time gets fewer and larger ones)
+      n = clamp(Math.round((W.pflege < 2 ? 0.9 : 1.1) * Math.sqrt(m2 / 100)), 2, 13),
       A = [];
     if (W.natur) for (const id of ['wiese', 'wild', 'teich']) G[id] = clamp(G[id] + 0.25, 0, 1);
     if (W.pflege < 2) for (const id of ['stauden', 'nutz', 'feld']) G[id] *= 0.5;
@@ -409,12 +421,31 @@ export const ENTBEREICH = (() => {
     yield;
     // where each begins: the choosiest one first
     function saeen() {
-      const FOLGE = ['teich', 'werk', 'nutz', 'stauden', 'ruhe', 'spiel', 'fest', 'gast', 'tiere', 'feld', 'obst', 'wald', 'weide', 'wiese', 'wild'],
+      const FOLGE = [
+          'teich',
+          'werk',
+          'nutz',
+          'stauden',
+          'ruhe',
+          'spiel',
+          'fest',
+          'gast',
+          'tiere',
+          'feld',
+          'obst',
+          'wald',
+          'weide',
+          'wiese',
+          'wild',
+        ],
         da = [],
         luft = (c, z) => Math.min(1, c.rd / z.r),
         rd = raumUm();
       C.forEach((c, i) => (c.rd = rd[i]));
-      for (const z of Z.slice().sort((a, b) => (b.ort ? 1 : 0) - (a.ort ? 1 : 0) || FOLGE.indexOf(a.art) - FOLGE.indexOf(b.art))) { // prettier-ignore
+      for (const z of Z.slice().sort(
+        (a, b) => (b.ort ? 1 : 0) - (a.ort ? 1 : 0) || FOLGE.indexOf(a.art) - FOLGE.indexOf(b.art)
+      )) {
+        // prettier-ignore
         if (z.ort) {
           z.m = z.ort.slice();
           da.push(z);
@@ -553,7 +584,13 @@ export const ENTBEREICH = (() => {
         O.forEach((i, k) => (s[k + 1] = s[k] + C[i].a));
         const V = S.slice().sort((p, q) => dreh(p.m)[x] - dreh(q.m)[x]);
         for (let t = 1; t < V.length; t++)
-          for (const [A, B] of V.length < 4 ? [[V.slice(0, t), V.slice(t)], [V.slice(-t), V.slice(0, -t)]] : [[V.slice(0, t), V.slice(t)]]) { // prettier-ignore
+          for (const [A, B] of V.length < 4
+            ? [
+                [V.slice(0, t), V.slice(t)],
+                [V.slice(-t), V.slice(0, -t)],
+              ]
+            : [[V.slice(0, t), V.slice(t)]]) {
+            // prettier-ignore
             const will = (a0 * A.reduce((q, z) => q + z.soll, 0)) / soll,
               // the cut that gives both their size, and the straight edges near it that are there already
               K0 = X[Math.max(0, Math.min(X.length - 1, s.findIndex(v => v >= will) - 1))],
@@ -615,13 +652,30 @@ export const ENTBEREICH = (() => {
         const [sx, x, sy, y] = best.ecke,
           X = best.l.map(i => C[i].d[0]),
           Y = best.l.map(i => C[i].d[1]);
-        schnitte.push({ x: 0, d: x, von: sy > 0 ? Math.min(...Y) - F.g / 2 : y, bis: sy > 0 ? y : Math.max(...Y) + F.g / 2, tiefe });
-        schnitte.push({ x: 1, d: y, von: sx > 0 ? Math.min(...X) - F.g / 2 : x, bis: sx > 0 ? x : Math.max(...X) + F.g / 2, tiefe });
+        schnitte.push({
+          x: 0,
+          d: x,
+          von: sy > 0 ? Math.min(...Y) - F.g / 2 : y,
+          bis: sy > 0 ? y : Math.max(...Y) + F.g / 2,
+          tiefe,
+        });
+        schnitte.push({
+          x: 1,
+          d: y,
+          von: sx > 0 ? Math.min(...X) - F.g / 2 : x,
+          bis: sx > 0 ? x : Math.max(...X) + F.g / 2,
+          tiefe,
+        });
         return { x: 2, d: 0, ecke: best.ecke, l: yield* schneide(best.l, best.A, tiefe + 1), r: yield* schneide(best.r, best.B, tiefe + 1) }; // prettier-ignore
       }
       const Y = T.map(i => C[i]).filter(c => Math.abs(c.d[best.x] - best.d) < F.g * 1.2).map(c => c.d[1 - best.x]); // prettier-ignore
       schnitte.push({ x: best.x, d: best.d, von: Math.min(...Y) - F.g / 2, bis: Math.max(...Y) + F.g / 2, tiefe });
-      return { x: best.x, d: best.d, l: yield* schneide(best.l, best.A, tiefe + 1), r: yield* schneide(best.r, best.B, tiefe + 1) };
+      return {
+        x: best.x,
+        d: best.d,
+        l: yield* schneide(best.l, best.A, tiefe + 1),
+        r: yield* schneide(best.r, best.B, tiefe + 1),
+      };
     }
     function dreh(m) {
       const wi = Q.form === 'diagonal' ? Math.PI / 4 : 0;
@@ -636,7 +690,11 @@ export const ENTBEREICH = (() => {
         h = Math.max(...Y) - Math.min(...Y) + F.g,
         voll = a / (b * h),
         lang = Math.max(b, h) / Math.min(b, h);
-      return 0.75 * (1 - voll) + 0.16 * Math.max(0, lang - 1.5) + 0.28 * Math.max(0, Math.min(12.5, 0.9 * Math.sqrt(a)) - Math.min(b, h));
+      return (
+        0.75 * (1 - voll) +
+        0.16 * Math.max(0, lang - 1.5) +
+        0.28 * Math.max(0, Math.min(12.5, 0.9 * Math.sqrt(a)) - Math.min(b, h))
+      );
     }
     // how well a piece of land suits the parts that would share it
     function passt(S, T) {
@@ -658,7 +716,13 @@ export const ENTBEREICH = (() => {
         let z = 1;
         while (S.length) {
           const c = C[S.pop()];
-          for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+          for (const [x, y] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            // prettier-ignore
             const i = c.i + x < 0 || c.i + x >= M || c.j + y < 0 || c.j + y >= F.N ? -1 : zu[(c.j + y) * M + c.i + x];
             if (i >= 0 && da.has(i)) {
               da.delete(i);
@@ -767,6 +831,37 @@ export const ENTBEREICH = (() => {
         if (!da) break;
       }
     }
+    // Beds, a field, a pitch or a pond need a room, not a strip round a yard or along a wall: whoever got only that changes places with one that is content with it
+    function tauschen() {
+      const breit = i => {
+          const D = R.weite(nr.map(v => (v === i + 1 ? 0 : 1)));
+          return D.reduce((a, b) => Math.max(a, b), 0);
+        },
+        frei = Z.filter(z => !z.fest && !z.ort),
+        b = new Map(frei.map(z => [z, breit(z.i)])),
+        m2 = new Map(frei.map(z => [z, nr.reduce((s, v) => s + (v === z.i + 1 ? 1 : 0), 0) * R.q * R.q])),
+        wert = (z, y) => {
+          const T = C.filter(c => nr[R.zelle(c.m[0], c.m[1])] === y.i + 1);
+          return T.reduce((s, c) => s + z.wert[C.indexOf(c)], 0) / (T.length || 1);
+        };
+      for (const z of frei) {
+        const soll = RAUM[z.art] || 0;
+        if (b.get(z) >= soll) continue;
+        const [y] = frei
+          .filter(y => y !== z && b.get(y) >= soll && b.get(z) >= (RAUM[y.art] || 0) && m2.get(y) >= 0.7 * z.k.m2[0])
+          .map(y => [y, wert(z, y) + wert(y, z) - 0.5 * Math.abs(Math.log(m2.get(y) / z.soll))])
+          .sort((a, c) => c[1] - a[1])
+          .map(q => q[0]);
+        if (!y) continue;
+        for (let k = 0; k < R.n; k++) nr[k] = nr[k] === z.i + 1 ? y.i + 1 : nr[k] === y.i + 1 ? z.i + 1 : nr[k];
+        for (const M of [b, m2]) {
+          const h = M.get(z);
+          M.set(z, M.get(y));
+          M.set(y, h);
+        }
+      }
+    }
+    tauschen();
     return fertig();
     function fertig() {
       const zonen = Z.map(z => {
