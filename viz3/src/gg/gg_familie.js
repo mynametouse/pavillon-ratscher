@@ -221,7 +221,7 @@ export const GGFAM = (() => {
       'Weich sitzen und liegen',
       'kissen-decke kissen sz-kissen sz-kissen-rost sz-kissen-leinen bodenkissen sitzpuff',
     ],
-    ['decke', 'Decke', 'dinge/stoffe', 'Für den Abend und die Wiese', 'sz-wolldecke deckenstapel sz-wiesendecke'],
+    ['decke', 'Wolldecke', 'dinge/stoffe', 'Für den Abend und die Wiese', 'sz-wolldecke deckenstapel sz-wiesendecke'],
     [
       'teppich',
       'Teppich und Fell',

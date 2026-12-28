@@ -278,6 +278,8 @@ export const GPGERICHTE = (() => {
     ['kohl', 'mangold', 'salat', 'lauch', 'gruenkohl', 'spinat', 'paprika', 'kohlrabi'].includes(s)
       ? S[s].n
       : S[s].n + 'n';
+  // „Mangoldsalat“, „Guter-Heinrich-Salat“
+  const salatAus = n => (/ /.test(n) ? n.replace(/ /g, '-') + '-Salat' : n + 'salat');
   const reihe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
   const namen = L => reihe(L.map(s => S[s].n));
   // ---------------- the dishes: from the basket to a proposal, or null ----------------
@@ -545,7 +547,7 @@ export const GPGERICHTE = (() => {
         dazu(
           2.45 + mittag * 0.7,
           'salat',
-          T.length > 2 || k.length ? 'Gartensalat' : B[0] === 'salat' ? 'Grüner Salat' : S[B[0]].n + 'salat',
+          T.length > 2 || k.length ? 'Gartensalat' : B[0] === 'salat' ? 'Grüner Salat' : salatAus(S[B[0]].n),
           {
             S: T,
             K: k,
