@@ -14,6 +14,7 @@
 //   GRUND.leer({ id, name, ort, grenze })  GRUND.hoehe(paket) → (x, y) → metres above the origin
 //   GRUND.inhalt(P) (m², counter-clockwise positive)  .umfang(P)  .ARTEN  .DACH  .neueId(paket, typ)
 import { GBFORM } from '../gbau/gb_form.js';
+import { AUSSEHENFORM } from './bau/aussehen_form.js';
 export const GRUND = (() => {
   const V = 1,
     WEIT = 1000, // a property is no longer than this (m)
@@ -40,6 +41,8 @@ export const GRUND = (() => {
         flaechen: F => Array.isArray(F) && F.every(f => linie(3)(f) && f.every(p => zahl(p[2]))),
         // (doors somebody has set: { x, y, art: 'haustuer' | 'terrasse' | 'neben' | 'tor', b, h }, on the wall next to them)
         tueren: T => Array.isArray(T) && T.length <= 20 && T.every(t => t && zahl(t.x) && zahl(t.y)),
+        // (what somebody says who knows the house: bau/aussehen_form.js)
+        aussehen: a => !!AUSSEHENFORM.pruef(a),
       },
     },
     baum: { muss: { x: zahl, y: zahl, krone: mass(0.2, 45) }, darf: { hoehe: mass(0.3, 70) } },
