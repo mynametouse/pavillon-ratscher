@@ -829,7 +829,6 @@ const LFB_FIG = (() => {
 // glowed at night as if the walls were glass); the spill through windows and doors stays as a faint glow
 const LFB_P = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
 const LFB_LEAK = (() => {
-  if (window.SITE && window.SITE.pavillon === false) return null; // (planer: a garden without the pavilion dims no lamp at its place)
   const s = LFB_FIG || THREE.ShaderChunk.lights_fragment_begin;
   // (every place: the lamps stand there twice, once as three writes them out and once as a loop – core/head.js)
   return s.includes(LFB_P) ? s.split(LFB_P).join(LFB_P + '\n\t\tdirectLight.color *= svLeakF();') : null;
@@ -866,9 +865,6 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
                ns = max( 0.0, ns * 0.82 + 0.18 );
              #endif
                irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
-// planer (28.12.2026): a garden without baked light (SVMAN, GIMAN) and without the light of rooms (drinnen/raumlicht.js) says SITE.lichtraum === false. Then no surface
-// carries the lines for them, nor their three volumes: a third less for every program to translate, and three places for pictures free in each
-const LICHTRAUM = !(window.SITE && window.SITE.lichtraum === false);
 // v25-drinnen: in a room (RAUMU) the light of the open sky gives way to the room's own; what shines mirrors as much of the sky as comes from there
 // raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
 const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
@@ -974,10 +970,8 @@ export function patchSV(m) {
       );
     const G = m.userData.grime;
     sh.fragmentShader =
-      (LICHTRAUM
-        ? 'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
-          RAUM_KOPF // v25-drinnen
-        : 'uniform vec3 uSvDim; varying vec3 vSVW;\n') +
+      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
+      RAUM_KOPF + // v25-drinnen
       NAHL_U + // natur-aussen
       (LGS || '') +
       (G ? 'uniform vec4 uGrime;\n' + GRIME_GLSL : '') +
@@ -1001,9 +995,7 @@ export function patchSV(m) {
         : sh.fragmentShader
       ).replace(
         '#include <lights_fragment_maps>',
-        '#include <lights_fragment_maps>' +
-          (LICHTRAUM
-            ? `
+        `#include <lights_fragment_maps>
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
        if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
@@ -1018,9 +1010,7 @@ export function patchSV(m) {
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
-         } }${RAUM_GLSL}`
-            : `
-       const float rlH = 0.0;`) +
+         } }${RAUM_GLSL}` +
           `
        { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); float K = mix( uSvDim.x, 1.0, rlH ), D = uSvDim.y * ( 1.0 - rlH );   // indoors: weaker sky light with less colour (dimIndoor) – not in a room that has its own (rlH)
          irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
@@ -1046,7 +1036,7 @@ export function patchSV(m) {
     '|sv' +
     (m.userData.grime ? '|g' : '') + // (v25-fluss: its numbers are uniforms)
     (m.svMoos ? '|gm' : '') +
-    (m.userData.leak && LFB_LEAK ? '|lk' : '');
+    (m.userData.leak ? '|lk' : '');
   return m;
 }
 // natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs

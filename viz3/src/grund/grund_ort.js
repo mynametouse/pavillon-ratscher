@@ -266,8 +266,6 @@ export function ortVon(p) {
       112,
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
-    lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
-    pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands
     neigh: [],
     garage: null,
     path: [
