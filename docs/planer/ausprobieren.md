@@ -18,7 +18,7 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Herumgehen** | oben „Genießen“, oder unten „Zu Fuß“ | |
 | **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
 | **Plan, Einkauf, Kosten** | oben „Plan & Listen“ | Preise sind Richtwerte |
-| **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: das Plus neben „Entwurf A“ → „Garten teilen …“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |
+| **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |
 | **Datei öffnen** | Startseite oben rechts „Garten-Datei öffnen“, oder die Datei auf die Seite ziehen | |
 | **Englisch** | Startseite „English“; im 3D-Garten Menü (drei Striche) → „English“ | Stimmen sprechen deutsch |
 | **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |

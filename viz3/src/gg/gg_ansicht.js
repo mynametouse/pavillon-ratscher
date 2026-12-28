@@ -894,8 +894,10 @@ export const GGANSICHT = (() => {
     draw(pr) {
       if (!S.on || P.mode !== 'top') return '';
       const a = ((P.yaw - topAz()) * Math.PI) / 180, // (lage: against what is up in the plan)
-        c = pr(P.x, P.y, 0.1),
-        k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
+        c = pr(P.x, P.y, 0.1);
+      // (from on foot into the plan it is drawn once before the camera has left the walker's head: the feet are then in the camera's own plane, 1/0)
+      if (!c.every(Number.isFinite)) return '';
+      const k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
         f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1);
       return `<g class="gg-ansicht-ich"><polygon points="${f(c)} ${f(k[0])} ${f(k[1])}"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="5"/></g>`;
     },

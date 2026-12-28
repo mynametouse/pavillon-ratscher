@@ -247,8 +247,8 @@ export const GGAUFBAU = (() => {
               ''
             )}${Z.length > 7 ? `<div role="listitem" class="mehr">und ${Z.length - 7} weitere – alle in der Zuschnittliste</div>` : ''}</div>`
         : '') +
-      `<dl class="gg-aufbau-kosten"><dt>Diese Phase</dt><dd>${p.kosten.alles ? 'etwa ' + eur(p.kosten.alles) : 'nichts zu kaufen'}${p.kosten.alles && p.kosten.eigen < p.kosten.alles ? `<small>${eur(p.kosten.eigen)} mit eigenem Holz</small>` : ''}</dd>` +
-      `<dt>Bis hierher</dt><dd>${eur(p.bis.alles)}${p.bis.eigen < p.bis.alles ? `<small>${eur(p.bis.eigen)} mit eigenem Holz</small>` : ''}</dd></dl>`
+      `<dl class="gg-aufbau-kosten"><dt>Diese Phase</dt><dd>${p.kosten.alles ? 'etwa ' + eur(p.kosten.alles) : 'nichts zu kaufen'}${p.kosten.alles && GBAUFBAU.eigenes(p.kosten) ? `<small>${eur(p.kosten.eigen)} mit eigenem Holz</small>` : ''}</dd>` +
+      `<dt>Bis hierher</dt><dd>${eur(p.bis.alles)}${GBAUFBAU.eigenes(p.bis) ? `<small>${eur(p.bis.eigen)} mit eigenem Holz</small>` : ''}</dd></dl>`
     );
   }
   const kopf = (P, n) => `<i>${n} von ${P.length}</i> ${esc(P[n - 1].name)}`;

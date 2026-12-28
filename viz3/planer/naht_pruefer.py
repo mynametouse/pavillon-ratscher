@@ -139,8 +139,8 @@ SEITE = {
     # „Hilfe“ in the menu begins with what somebody new wants to know; the keys of the view one is in stand behind the „?“ at the bottom (gg/gg_rahmen.js)
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
-        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>'),
+        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl>
@@ -155,7 +155,7 @@ SEITE = {
             </dl></div></section>
           <section class="msec" aria-label="Gut zu wissen"><h3>Gut zu wissen</h3>
             <div class="mhelp"><dl>
-              <dt>Gespeichert?</dt><dd>Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ beim Plus neben den Entwürfen macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.</dd>
+              <dt>Gespeichert?</dt><dd>Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ im Menü macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.</dd>
               <dt>Wie genau?</dt><dd>Grenze, Häuser und Gelände kommen von den Ämtern, die Bäume aus dem Luftbild. Fenster, Türen und Farben sind angenommen. Miss nach, bevor du baust.</dd>
               <dt>Etwas steht falsch?</dt><dd>„Werkzeuge“, „Luftbild“: Haus, Baum oder Zaun an den richtigen Platz ziehen.</dd>
               <dt>Darf ich das bauen?</dt><dd>Der Berater nennt Regeln deines Landes als Hinweis. Sicher weiß es deine Gemeinde.</dd>

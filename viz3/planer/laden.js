@@ -48,6 +48,10 @@ async function vomRegal(id) {
   }
   // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
   window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
+  for (const a of document.querySelectorAll('[data-gp-teilen]')) {
+    a.hidden = false; // (the line of the menu: naht_pruefer.py)
+    a.addEventListener('click', e => (e.preventDefault(), window.PLANER_TEILEN()));
+  }
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;

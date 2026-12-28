@@ -863,7 +863,7 @@ export const GGBEST = (() => {
     const t = tipp;
     tipp = null;
     if (!t || !GGr || !GGr.on || sicht() !== 'vogel' || GGr.armiert || S.zieht) return;
-    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5 || performance.now() - t.t > 600) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5 || e.timeStamp - t.t > 600) return;
     const g = getroffen(e);
     if (!g) return;
     setTimeout(() => {
@@ -882,8 +882,7 @@ export const GGBEST = (() => {
   // the Vogelblick: before the handle of the workplace (gg/gg_griff.js listens from the start of the mode, this from the page's start)
   function vDown(e) {
     if (GBAU.geprobt) return; // v43-vor: a proposal is only looked at
-    if (e.button === 0 && GGr && GGr.on && sicht() === 'vogel')
-      tipp = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (e.button === 0 && GGr && GGr.on && sicht() === 'vogel') tipp = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     // garten-bestand2: a tree of today is being set – the press is this module's (nothing else takes it), the release sets the tree
     if (
       e.button === 0 &&
@@ -954,7 +953,7 @@ export const GGBEST = (() => {
         e.stopImmediatePropagation();
         e.preventDefault();
         if (e.type !== 'pointerup' || !t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5) return;
-        if (performance.now() - t.t < 900) setzeBaum(setzOrt(e)); // v27-arten: over the hills too
+        if (e.timeStamp - t.t < 900) setzeBaum(setzOrt(e)); // v27-arten: over the hills too
         return;
       }
       if (e.type === 'pointerup' && e.button === 0) waehleBeimKlick(e);
@@ -1074,13 +1073,13 @@ export const GGBEST = (() => {
       if (e.button === 0) setzeAb();
       else if (e.button === 2) lassen();
     } else if (e.button === 0 && !(window.GGGRIFF && window.GGGRIFF.wirdFangen && window.GGGRIFF.wirdFangen()))
-      absetz = { x: e.clientX, y: e.clientY, t: performance.now() };
+      absetz = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   }
   function fUp(e) {
     const a = absetz;
     absetz = null;
     if (!a || !S.traegt || e.type !== 'pointerup') return;
-    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 6 || performance.now() - a.t > 700) return;
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 6 || e.timeStamp - a.t > 700) return;
     // (the game's own click does not act on what is there)
     e.stopImmediatePropagation();
     try {
@@ -1705,7 +1704,7 @@ export const GGBEST = (() => {
     'pointerdown',
     e => {
       if (e.button !== 0 || P.mode !== 'walk' || !armB() || !imBild(e)) return;
-      setztFuss = { x: e.clientX, y: e.clientY, t: performance.now() };
+      setztFuss = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       e.stopImmediatePropagation();
       e.preventDefault();
     },
@@ -1719,12 +1718,7 @@ export const GGBEST = (() => {
       setztFuss = null;
       e.stopImmediatePropagation();
       e.preventDefault();
-      if (
-        armB() &&
-        P.mode === 'walk' &&
-        Math.hypot(e.clientX - q.x, e.clientY - q.y) < 6 &&
-        performance.now() - q.t < 900
-      )
+      if (armB() && P.mode === 'walk' && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 6 && e.timeStamp - q.t < 900)
         setzeBaum(setzOrt(e));
     },
     { capture: true }

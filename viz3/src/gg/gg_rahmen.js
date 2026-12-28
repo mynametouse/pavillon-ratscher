@@ -731,6 +731,7 @@ export const GG = (() => {
   function renderTop() {
     const e = GBAU.state.entw,
       S = summe(),
+      eig = GBLISTE.eigenes(S), // (planer: no second price where nobody has timber of their own)
       H = hinweisGruppen(),
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
@@ -756,7 +757,7 @@ export const GG = (() => {
         h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}" title="Jahreszeit, Tageszeit, Uhr und Lichter im Garten">${inner}${ct ? `<span class="gg-zeit">${esc(ct)}</span>` : ''}</button>`;
     }
     h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Vergleichen, Messen, Gartenjahr, Bauen, Genießen …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
-    h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">0 €</span>'}</button>`;
+    h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? (eig ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Kosten aller geplanten Dinge, grob') : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b>${eig ? `<span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : ''}` : '<span class="gg-leise">0 €</span>'}</button>`;
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
       : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
@@ -1089,7 +1090,7 @@ export const GG = (() => {
       const S = summe(),
         its = GBAU.state.items,
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
-      h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
+      h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + (GBLISTE.eigenes(S) ? eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : eur(S.alles) + (S.m3 >= 0.05 ? ' · ' + de(S.m3) + ' m³ Schnittholz' : '')) : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
@@ -1117,7 +1118,7 @@ export const GG = (() => {
           ['Teile', d => d.n],
           ['Gebäude', d => (d.bauten ? d.bauten + ' · ' + de(d.geb) + ' m²' : '–')],
           ['gekauft', d => eur(d.alles)],
-          ['eigenes Holz', d => eur(d.eigen)],
+          ...(D.some(GBLISTE.eigenes) ? [['eigenes Holz', d => eur(d.eigen)]] : []),
           ['Warnungen', d => (d.warn ? `<b class="bad">${d.warn}</b>` : '0')],
           ['Hinweise', d => d.hint],
         ])

@@ -670,7 +670,7 @@ export const GGGRIFF = (() => {
     pf.a = RN.linienEnde(pf.a, z.st);
     pf.vor = z.st[0].az;
     pf.grenz = undefined;
-    pf.t = performance.now();
+    pf.t = wann();
     pf.m = [S.maus.x, S.maus.y];
     // back at its own start: the shape is closed, the line is done
     if (zu) S.pflock = null;
@@ -728,9 +728,10 @@ export const GGGRIFF = (() => {
   }
   // a line being staked out: is this click the second of a double click? (at once, and at the same place – with the mouse caught:
   // while the look has not moved on)
+  const wann = () => S.klick || performance.now(); // the click's own time while one is being answered
   function doppelt() {
     const pf = S.pflock;
-    if (!pf || pf.art !== 'linie' || performance.now() - pf.t > 450) return false;
+    if (!pf || pf.art !== 'linie' || wann() - pf.t > 450) return false;
     return HUD.LOCK.on
       ? !S.ziel || !S.punkt || Math.hypot(S.punkt[0] - pf.a[0], S.punkt[1] - pf.a[1]) < 0.3
       : Math.hypot(S.maus.x - pf.m[0], S.maus.y - pf.m[1]) < 8;
@@ -755,7 +756,7 @@ export const GGGRIFF = (() => {
         art: pa,
         vor: null,
         teile: [],
-        t: performance.now(),
+        t: wann(),
         m: [S.maus.x, S.maus.y],
       };
       markDirty();
@@ -1655,7 +1656,7 @@ export const GGGRIFF = (() => {
         try {
           cv.setPointerCapture(e.pointerId);
         } catch (er) {}
-      } else S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: 0, leer: true };
+      } else S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: 0, leer: true };
       return;
     }
     if (zuFuss()) {
@@ -1665,12 +1666,12 @@ export const GGGRIFF = (() => {
         e.preventDefault();
         if (e.button === 0) {
           jetzt();
-          setze();
+          klick(e);
         } else if (e.button === 2) ende();
         return;
       }
       if (e.target !== cv || (e.button !== 0 && e.button !== 2)) return;
-      S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button, fang: e.button === 0 && wirdFangen() };
+      S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: e.button, fang: e.button === 0 && wirdFangen() };
     } else if (P.mode === 'orbit') {
       if (e.target !== cv || (e.button !== 0 && e.button !== 2)) return;
       // garten-griff3: the thing set last can be taken at once – a press on it drags it (a click on it chooses it)
@@ -1688,7 +1689,7 @@ export const GGGRIFF = (() => {
           return;
         }
       }
-      S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button, fang: false };
+      S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: e.button, fang: false };
     }
   }
   function onUp(e) {
@@ -1699,8 +1700,9 @@ export const GGGRIFF = (() => {
     const d = S.ab;
     S.ab = null;
     if (!d || misst()) return;
-    // a click, not a drag (dragging turns the view)
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700) return;
+    // a click, not a drag (dragging turns the view). How long: by the events' own time – while a slow machine draws, both wait for their turn, and measured at
+    // their turn a short click was a long one and did nothing
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700) return;
     // a click on free ground in the Vogelblick lets go of what was chosen
     if (d.leer) return void (P.mode === 'orbit' && gewaehlt() && waehle(null));
     if (!armiert()) return;
@@ -1725,7 +1727,12 @@ export const GGGRIFF = (() => {
     S.maus.y = e.clientY;
     S.maus.auf = S.maus.je = true;
     jetzt();
+    klick(e);
+  }
+  function klick(e) {
+    S.klick = e.timeStamp;
     setze();
+    S.klick = 0;
   }
   function onWheel(e) {
     if (e.ctrlKey || !armiert() || fliegt()) return;

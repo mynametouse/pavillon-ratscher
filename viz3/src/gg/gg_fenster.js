@@ -349,6 +349,20 @@ export const GGFENSTER = (() => {
     S.neu = false;
     stelle(F.seite(von, d, [H.width - 12 - w, 72, H.width - 12, 72 + h], [l, t, l + w, t + h]));
   }
+  // a list that drops from the bar goes with the next press beside it, on the library, the properties or the garden – as every such list does; the one of the
+  // drafts lay on the library's cards until its cross was found. The gestures and the lists at the right stay: they are read while one works.
+  const FAELLT = new Set(['werkzeuge', 'entwplus']);
+  window.addEventListener(
+    'pointerdown',
+    e => {
+      const t = e.target;
+      if (!GG || !GG.on || !FAELLT.has(GG.fenster) || !t || !t.closest || GG.el.pop.contains(t)) return;
+      if (!t.closest('#ggbib,#ggeig') && t.tagName !== 'CANVAS') return;
+      if (GG.el.pop.contains(document.activeElement)) document.activeElement.blur(); // (a name just typed is taken)
+      GG.zuFenster(GG.fenster);
+    },
+    true
+  );
   let acc = 0;
   KERN.tick(dt => {
     if (!GG || !GG.on || (window.GGGENUSS && window.GGGENUSS.an)) return; // natur-geniessen: no window is to be seen

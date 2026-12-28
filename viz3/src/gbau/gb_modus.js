@@ -1523,7 +1523,7 @@ export const GBAU = (() => {
       parts.forEach((e, i) => {
         if (e.B.facts.flaeche !== fl) return;
         const f = e.B.facts.flaeche
-          ? FLC[e.g.typ]
+          ? FLC[e.g.typ] || '#8fbf6a'
           : e.B.facts.klein
             ? '#c9a878'
             : e.B.facts.glas
@@ -1852,7 +1852,7 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
+    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${S.alles} € gekauft${GBLISTE.eigenes(S) ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
     // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
     const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
@@ -1978,7 +1978,7 @@ export const GBAU = (() => {
           row('Gebäude', d => (d.bauten ? d.bauten + ' · ' + de(d.geb) + ' m²' : '–')) +
           row('Schnittholz', d => de(d.m3, 1) + ' m³') +
           row('gekauft', d => Math.round(d.alles / 10) * 10 + ' €') +
-          row('eigenes Holz', d => Math.round(d.eigen / 10) * 10 + ' €') +
+          (D.some(GBLISTE.eigenes) ? row('eigenes Holz', d => Math.round(d.eigen / 10) * 10 + ' €') : '') +
           row('Warnungen', d => (d.warn ? `<b class="bad">${d.warn}</b>` : '0')) +
           row('Hinweise', d => d.hint) +
           '</table>';

@@ -37,6 +37,7 @@ import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBANBAU } from '../gbau/gb_anbau.js';
+import { GBUFER } from '../gbau/gb_bachufer.js';
 import { GBSZENEN } from '../gbau/gb_szenen.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
@@ -887,10 +888,16 @@ export const GGSZENEN = (() => {
     if (!PREIS.has(key)) PREIS.set(key, GBSZENEN.kosten(GBSZENEN.baue(id, { g, k }), db));
     return PREIS.get(key);
   }
+  // (a corner at the brook only where one runs: SITE.amBach, grund/grund_ort.js; a garden that does not say has one. One made round things that take hold of
+  // the bank – the water wheel – needs a bank they know: GBUFER.da)
+  const amUfer = id => !!(GBKAT.typ(id) || {}).ufer,
+    hier = Z =>
+      Z.sucht !== 'bach' ||
+      ((!window.SITE || window.SITE.amBach !== false) && (GBUFER.da() || !(Z.braucht || []).some(amUfer)));
   function karten() {
     const N = new Map(GBSZENEN.GRUPPEN);
     return GBSZENEN.GRUPPEN.flatMap(([gr]) =>
-      GBSZENEN.LISTE.filter(Z => Z.gruppe === gr).map(Z => ({
+      GBSZENEN.LISTE.filter(Z => Z.gruppe === gr && hier(Z)).map(Z => ({
         id: 'szene:' + Z.id,
         art: 'szene',
         name: Z.name,
@@ -1038,7 +1045,7 @@ export const GGSZENEN = (() => {
         return;
       }
       if (!aufBild(e) || (e.button !== 0 && e.button !== 2) || P.mode === 'top') return;
-      S.ab = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button };
+      S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: e.button };
     },
     true
   );
@@ -1048,7 +1055,7 @@ export const GGSZENEN = (() => {
       const d = S.ab;
       S.ab = null;
       if (!d || !armiert()) return;
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700) return;
       e.stopImmediatePropagation();
       try {
         cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
