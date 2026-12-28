@@ -13,6 +13,8 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
   geht Plan → Vogelblick → Zu Fuß → Plan, **Umschalt+Tab** zurück; ein zweites Tab im Flug fliegt von dort weiter. Während des Flugs
   warten Rad und Maustasten. Wer im Betriebssystem „Bewegung reduzieren“ eingestellt hat (oder `sofort: true`), bekommt den Schnitt.
   Der Rahmen ruft `geh` über `GG.ansicht(v, opt)` – `opt` mit `{ x, y, yaw, r, ganz }` geht unverändert durch.
+  Zu einem Ort (`x, y`) gibt es dazu, beide zuerst von den Gästen benutzt: `neben: element` (liegt das Fenster über der Bildmitte, rückt der Ort daneben) und
+  `frei: true | [[x, y], …]` (von einer Seite, auf der kein Haus und keine Krone vor dem Ort steht, oder vor diesen Punkten: Tisch, Grill, Sitzplätze).
 - **Wohin jede Ansicht geht**
   - **Plan**: von zu Fuß **genau über der Figur** (Bildhöhe 30–64 m: man sieht, was um einen herum ist; ein roter Punkt mit
     Blickkegel zeigt, wo die Figur steht); aus dem Vogelblick, der aus dem Plan kam und nicht verschoben wurde, **genau so, wie der Plan

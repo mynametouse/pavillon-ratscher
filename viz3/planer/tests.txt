@@ -16,7 +16,7 @@ planer_worte
 planer_karte_3d:ohne,haus
 planer_technik
 planer_karte
-planer_gaeste:hang
+planer_gaeste:hang,handy
 planer_klima_pflanzen
 planer_3d:hang
 planer_karte_3d:anders,gross
