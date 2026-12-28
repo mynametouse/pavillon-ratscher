@@ -45,7 +45,7 @@ export const KARTE = (() => {
 .gk-quellen a{color:inherit}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
-@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}}
+@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}}
 .gk-hinweis button{border:1px solid var(--gkl);background:var(--feld,#fff);border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
 `;
   const VON = 5.4,

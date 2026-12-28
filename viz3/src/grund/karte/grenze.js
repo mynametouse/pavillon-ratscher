@@ -544,7 +544,8 @@ export const GRENZE = (() => {
         const nx = ((k.b[1] - k.a[1]) / (k.d || 1)) * (s.zu ? links : 1),
           ny = (-(k.b[0] - k.a[0]) / (k.d || 1)) * (s.zu ? links : 1);
         // (on the screen y runs down: outside of a counter-clockwise border is to the right of its sides)
-        schild(g, m1(k.l), (k.a[0] + k.b[0]) / 2 - nx * 21, (k.a[1] + k.b[1]) / 2 - ny * 15, belegt, zieht.includes(k.i)); // prettier-ignore
+        const w = finger && s.zu && k.d >= PLUS ? 12 : 0; // (beside its plus)
+        schild(g, m1(k.l), (k.a[0] + k.b[0]) / 2 - nx * (21 + w), (k.a[1] + k.b[1]) / 2 - ny * (15 + w), belegt, zieht.includes(k.i)); // prettier-ignore
       };
       for (const i of zieht) if (K[i]) zeig(K[i]);
       for (const k of K.slice().sort((a, b) => b.d - a.d)) if (k.d > 44 && !zieht.includes(k.i)) zeig(k);

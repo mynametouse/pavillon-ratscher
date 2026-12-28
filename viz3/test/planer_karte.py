@@ -9,7 +9,7 @@ OUT = lib.out('planer_karte'); ck = lib.Checks('planer_karte'); errs = []
 URL = f'http://localhost:{port}/planer/neu.html'
 
 def seite(b, aus=(), **kw):
-    ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True, accept_downloads=True, **kw)
+    ctx = b.new_context(**{'viewport': {'width': 1280, 'height': 631}, 'bypass_csp': True, 'accept_downloads': True, **kw})
     G = M.route(ctx, aus); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     # (a service that is out says so on the console by itself)
@@ -25,6 +25,12 @@ def zieh(pg, a, b):
     pg.mouse.move(*a); pg.mouse.down()
     for i in range(1, 9): pg.mouse.move(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8)
     pg.mouse.up(); pg.wait_for_timeout(60)
+# a finger that slides from a to b
+def wisch(pg, a, b):
+    c = pg.context.new_cdp_session(pg); t = lambda typ, *p: c.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y} for x, y in p]})
+    t('touchStart', a)
+    for i in range(1, 9): t('touchMove', (a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8))
+    t('touchEnd'); c.detach(); pg.wait_for_timeout(80)
 def sagt(pg): return pg.inner_text('#tafel')
 nah = lambda a, b, t: abs(a - b) <= t
 
@@ -72,6 +78,7 @@ with lib.browser() as b:
     ck('a second one beside it: one border round both', len(s['S']) == 2 and len(s['P']) == 4 and nah(s['flaeche'], 1632, 1.2), json.dumps([len(s['P']), s['flaeche']]))
     t = ' '.join(sagt(pg).split()); ck('the panel names area, number and what is entered officially', '1.632 m²' in t and 'Flurstück ' + a['nummer'] in t and 'Eingetragen sind 1.632 m²' in t, t[-420:])
     bild(pg, '4-zwei')
+    ck('beside its buttons in the corner the map takes the mouse', pg.evaluate("(() => { const r = document.querySelector('.gk-knoepfe').getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.bottom - 20).tagName; })()") == 'CANVAS')
     pg.locator('.stuecke button').first.click(); s = stand(pg); ck('the cross in the list takes one away', len(s['S']) == 1 and nah(s['flaeche'], 816, 0.6), s['flaeche'])
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(60); s = stand(pg); ck('undo brings it back', len(s['S']) == 2)
     klick(pg, px(pg, *a['m'])); s = stand(pg); ck('a click on a chosen one takes it away', len(s['S']) == 1 and s['S'][0]['nummer'] == nb['nummer'])
@@ -243,6 +250,26 @@ with lib.browser() as b:
     ruhe(pg); bild(pg, '12-anders'); ck('a photo service that wants to be asked another way is asked what it has, once', [a for a, _ in G].count('auskunft') == 1 and da >= 6, [a for a, _ in G].count('auskunft'))
     ck('… and the photo is there, no complaint', pg.locator('.gk-hinweis').is_hidden() and pg.evaluate('PLANER.karte.fertig()'), pg.evaluate("document.querySelector('.gk-hinweis').textContent"))
     r = pg.evaluate("PLANER.karte.bild({ ort: { lat: 50.9836, lon: 11.0276 }, kasten: [-20, -20, 20, 20], mProPx: 0.2 }).then(r => [r.land, r.data.width, ...r.data.data.slice(0, 3)])"); ck('… as pixels, too', r[:2] == ['TH', 200] and 90 < r[2] < 115, r)
+    ctx.close()
+    # ---------------- a phone: fingers instead of a mouse, and a map only as tall as the panel leaves it ----------------
+    ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
+    pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)
+    ck('on a phone nobody is asked to click', 'Tipp auf dein Grundstück' in sagt(pg) and 'lick' not in sagt(pg), sagt(pg)[:300])
+    pg.get_by_role('button', name='Selbst zeichnen').tap(); punkte = lambda: len(stand(pg)['P'])
+    # (the second corner lies beneath the switch and beside the plus and minus: nothing to be seen there, so the map takes it)
+    ECKEN = [(60, 130), (290, 135), (300, 290), (70, 280)]; wo = pg.evaluate("PLANER.karte.vomBild([60, 130 - PLANER.karte.el.getBoundingClientRect().top])"); n = []
+    for e in ECKEN: pg.touchscreen.tap(*e); pg.wait_for_timeout(150); n.append(punkte())
+    ck('every corner a finger sets is there, close to the buttons, too', n == [1, 2, 3, 4], n)
+    d = px(pg, *wo); ck('… and stays under the finger, although the panel beneath grows', abs(d[0] - 60) < 1.5 and abs(d[1] - 130) < 1.5, d)
+    pg.touchscreen.tap(74, 144); pg.wait_for_timeout(200); s = stand(pg); ck('a tap beside the first corner closes the border', s['zu'] and len(s['P']) == 4, json.dumps([s['zu'], len(s['P'])])); bild(pg, '13-handy')
+    ck('the words are for fingers', 'antippst' in sagt(pg) and 'lick' not in sagt(pg) and 'Enter' not in sagt(pg), sagt(pg)[:300])
+    wisch(pg, (175, 132), (175, 100)); ck('the plus of a side is there without a mouse over it and gives a new corner', punkte() == 5, punkte())
+    pg.touchscreen.tap(300, 290); pg.wait_for_timeout(150); w = pg.evaluate("[...document.querySelectorAll('.werkzeug button')].filter(k => k.offsetWidth).map(k => [k.textContent, Math.round(k.getBoundingClientRect().top)])")
+    ck('a corner that is tapped can be deleted, the buttons stay one row', 'Punkt löschen' in [t for t, _ in w] and len({y for _, y in w}) == 1, json.dumps(w, ensure_ascii=False))
+    pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
+    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
+    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
+    ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)

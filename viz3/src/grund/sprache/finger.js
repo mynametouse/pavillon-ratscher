@@ -17,6 +17,10 @@ export const FINGERWORT = (() => {
       // (the map: a finger that stays down is a menu on some phones only, a point that was tapped can be deleted on all of them)
       [/, ein Rechtsklick löscht einen\./g, '. Einen Punkt, den du antippst, kannst du löschen.'],
       [/, Enter auch\./g, '.'],
+      // (a photo: nothing can be dragged onto a phone, but it has a camera)
+      [/^Foto hierher ziehen$/, 'Foto aufnehmen'],
+      [/^oder klicken und auswählen$/, 'oder eines auswählen'],
+      [/^hierher ziehen oder klicken und auswählen$/, 'aufnehmen oder auswählen'],
       [/\b([Ee])in Rechtsklick\b/g, (_, e) => (e === 'E' ? 'Lange drücken' : 'lange drücken')],
       [/\bKlick für Klick\b/g, 'Punkt für Punkt'],
       [/\bDoppelklick(?= (?:auf|in)\b)/g, 'Doppelt tippen'],
@@ -46,6 +50,9 @@ export const FINGERWORT = (() => {
       [/\bthe mouse wheel (?:zooms|brings)\b/g, m => 'two fingers ' + (/zooms/.test(m) ? 'zoom' : 'bring')],
       [/, a right-click deletes one\./g, '. A point you tap can be deleted.'],
       [/, or press Enter\./g, '.'],
+      [/\bDrag a photo here\b/g, 'Take a photo'],
+      [/\bdrag here or click and choose\b/g, 'take one or choose one'],
+      [/\bor click and choose\b/g, 'or choose one'],
       [/\b([Aa]) right[- ]click\b/g, '$1 long press'],
       [/\b([Dd])ouble[- ]click/g, '$1ouble-tap'],
       [/\bclicking\b/g, 'tapping'],
@@ -57,7 +64,7 @@ export const FINGERWORT = (() => {
       [/\bwith Ctrl\+Z\b/g, 'with the arrow at the top'],
       [/ ?\bEsc: done\./g, ''],
     ],
-    HER = { de: /klick|\bmaus|strg\+z|esc: fertig/i, en: /click|mouse|ctrl\+z|esc: done/i },
+    HER = { de: /klick|\bmaus|strg\+z|esc: fertig|hierher ziehen/i, en: /click|mouse|ctrl\+z|esc: done|drag a photo/i }, // prettier-ignore
     lies = (L, her) => s => (her.test(s) ? L.reduce((q, [a, b]) => q.replace(a, b), s) : s),
     de = lies(DE, HER.de),
     en = lies(EN, HER.en);

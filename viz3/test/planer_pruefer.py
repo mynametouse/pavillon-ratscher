@@ -166,12 +166,36 @@ with lib.browser() as b:
     pg.wait_for_function("window.PLANER_TEILEN", timeout=30000); Z = pg.evaluate("(() => { const a = document.querySelector('#menu [data-gp-teilen]'), da = !a.hidden; a.click(); return da; })()"); TEILEN = 'dialog[open][aria-label*="teilen"]'; pg.wait_for_selector(TEILEN, timeout=20000)
     ck('and it is shared from the menu', Z and 'Link kopieren' in pg.inner_text(TEILEN), pg.inner_text(TEILEN)[:120]); ctx.close()  # (the program is held back here, a window of its own says so)
 
-    # --- a phone
+    # --- a phone: the garden mode by itself, no word about a mouse, every window as wide as the screen, a way out of „Genießen“ without a key
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
-    pg = ctx.new_page(); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
-    Z = pg.evaluate("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
-      return { zu: document.getElementById('gbau').classList.contains('folded'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
-    ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z)); ctx.close()
+    pg = ctx.new_page(); E = pg.evaluate; pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
+    Z = E("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+      return { zu: document.getElementById('ggbib').classList.contains('zu'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
+    ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z))
+    # (only windows are asked about now: nothing more is drawn)
+    E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
+    ENG = """() => { const L = [], W = innerWidth, wer = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) + ' „' + (e.innerText || '').replace(/\\s+/g, ' ').slice(0, 24) + '“';
+      for (const e of document.querySelectorAll('#p-3d *')) { if (!(e instanceof HTMLElement) || e.tagName === 'CANVAS' || !e.getClientRects().length) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (c.visibility === 'hidden' || c.opacity < 0.1 || r.width < 4 || r.height < 4 || r.right < 0) continue;
+        if (r.left < -1 || r.right > W + 1) { let p = e.parentElement, in_ = false; for (; p && p.id !== 'p-3d'; p = p.parentElement) { const q = p.getBoundingClientRect(); if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX) && q.left >= -1 && q.right <= W + 1) { in_ = true; break; } } if (!in_) L.push('ragt hinaus: ' + wer(e)); }
+        if (!e.children.length && e.closest('header.gg-kopf') && e.scrollWidth > e.clientWidth + 2 && c.overflowX !== 'visible') L.push('abgeschnitten: ' + wer(e)); } return L.slice(0, 4); }"""
+    pg.locator('#ggneu button', has_text='Los geht').tap(timeout=20000); pg.wait_for_timeout(600)
+    eng, maus, zu, auf = {}, {}, {}, 0
+    # (its ×: in sight, on top and as good as its word)
+    KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x')].find(k => k.getClientRects().length); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"
+    for id in E("Object.keys(GGORD.REITER).filter(k => !GGORD.REITER[k].ohne)"):
+        E("id => GG.tue(id)", id); pg.wait_for_timeout(900); x = E(KREUZ); auf += bool(x)
+        if L := E(ENG): eng[id] = L
+        if L := re.findall(r'[^.\n]*(?:[Kk]lick|\bMaus\b|Strg)[^.\n]*', E("[...document.querySelectorAll('#p-3d > *')].filter(e => e.getClientRects().length).map(e => e.innerText).join('\\n')")): maus[id] = L[:3]
+        if x and x['frei']: pg.touchscreen.tap(x['x'], x['y']); pg.wait_for_timeout(400)
+        if not x or E(KREUZ): zu[id] = x; E("GG.zuFenster()")
+    ck('every window of a tool fits on the phone', auf >= 18 and not eng, json.dumps([auf, eng], ensure_ascii=False)[:900])
+    ck('… is closed with a tap', not zu, json.dumps(zu))
+    ck('… and none of them speaks of a mouse or of keys', not maus, json.dumps(maus, ensure_ascii=False)[:900])
+    pg.locator('#ggtop [data-genuss]').tap(); pg.wait_for_function("GGGENUSS.an", timeout=20000); pg.wait_for_timeout(8000)
+    Z = E("(() => { const k = document.getElementById('gggzurueck'), r = k.getBoundingClientRect(), o = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return [+getComputedStyle(k).opacity, k.contains(o), (r.left + r.right) / 2, (r.top + r.bottom) / 2]; })()")
+    if Z[1]: pg.touchscreen.tap(*Z[2:]); pg.wait_for_timeout(1500)
+    ck('„Genießen“ is left with a tap, however long one stayed', Z[0] > 0.6 and not E("GGGENUSS.an") and E("document.body.dataset.gg") == '1', json.dumps(Z))
+    ck('no error on the phone', not errs, json.dumps(errs[:5], ensure_ascii=False)); ctx.close()
 ck.done()
