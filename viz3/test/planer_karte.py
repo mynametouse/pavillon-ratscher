@@ -296,7 +296,7 @@ with lib.browser() as b:
     pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
     pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
     w = pg.evaluate("[...document.querySelectorAll('.gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
-    ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
+    ck('step 3: the seven tools and the way into the garden are in sight at once', len(w) == 8 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)

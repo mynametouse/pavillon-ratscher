@@ -246,17 +246,20 @@ export const TUEREN = (() => {
       g.lineTo(c[0], c[1] + 5);
       g.lineWidth = 2;
       g.stroke();
+      return { c, u };
     }
     function male(g, L) {
       ordne(L);
       g.globalAlpha = 0.8;
-      if (!wahl && ueber && ueber.ort) plus(g, L, ueber.ort);
+      const setzt = !wahl && !zug && ueber && ueber.ort && plus(g, L, ueber.ort);
       g.globalAlpha = 1;
       for (const q of liegt) zeichne(g, L, q);
       if (wahl && wahl.ort) plus(g, L, wahl.ort);
       const n = zug || (!wahl && ueber && ueber.i !== undefined && ueber),
         q = n && liegt.find(k => k.id === n.id && k.i === n.i);
-      if (q) o.schild(g, q.c[0], q.c[1] + (q.u[1] > 0.5 ? 27 : -27), titel(q.s), true);
+      const name = ({ c, u }, text) => o.schild(g, c[0], c[1] + (u[1] > 0.5 ? 27 : -27), text, true);
+      if (setzt) name(setzt, T('Tür setzen'));
+      if (q) name(q, titel(q.s));
       if (blase) rueckeBlase(L);
     }
     const titel = s => (s.nr >= 0 ? T(NAME[s.art]) : T('{was}, geschätzt', { was: T(NAME[s.art]) }));

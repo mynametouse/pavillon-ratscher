@@ -71,8 +71,9 @@ export const FUNDESTIL = `
 .gp-fu-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
 .gp-fu-rund svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:none) and (pointer:coarse){.gp-fu-k kbd{display:none}}
-/* a low laptop window: a house with all it can be told, the tools and the way on, without a bar to scroll */
+/* a low laptop window: a house with all it can be told, the tools and the way on, without a bar to scroll (that a wall takes a door, its plus says, too) */
 @media (min-width:701px) and (max-height:700px){
+.gp-fu-mehr,.gp-fu.gewaehlt .gp-fu-tipp:not(.leise){display:none}
 .gp-fu{gap:9px;padding-top:13px}
 .gp-fu-karte{gap:8px;padding:10px 12px}
 .gp-fu-wz button{min-height:46px;padding:4px 4px 3px}

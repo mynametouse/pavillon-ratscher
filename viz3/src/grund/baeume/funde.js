@@ -655,7 +655,7 @@ export const FUNDE = (() => {
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
         h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), F.formbar(d) && ' ' + T('{n} m²', { n: Math.round(F.masse(d)[0] * F.masse(d)[1]) }) + ', ' + zurGrenze(d) + '.', d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
-        ...(TUER.hat(d.id) ? [h('p', { class: 'gp-fu-herkunft' }, T('Türen ziehst du im Bild an ihre Stelle.'), fragbar(d) && ' ' + T('Ein Klick auf eine Wand setzt eine dazu.'))] : []), // prettier-ignore
+        ...(!werkzeug && TUER.hat(d.id) ? [h('p', { class: 'gp-fu-herkunft' }, T('Türen ziehst du im Bild an ihre Stelle.'), fragbar(d) && h('span', { class: 'gp-fu-mehr' }, ' ' + T('Ein Klick auf eine Wand setzt eine dazu.')))] : []), // prettier-ignore
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
           d.sicher === 1 && offen > 0 && knopf('weiter1', T('Nächstes'), '', () => weiterZu()),
@@ -731,6 +731,7 @@ export const FUNDE = (() => {
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);
+      leiste.classList.toggle('gewaehlt', !!wahl);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;
       bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
@@ -863,6 +864,8 @@ export const FUNDE = (() => {
       const d = Z.ding(Z.treffer(p[0], p[1], 6 / L.mass)[0]);
       return d && /baum|strauch|hecke|zaun|mauer/.test(d.typ) ? null : TUER.wand(p, 8 / L.mass);
     }
+    // (a chosen house drawn by hand is moved by all of it: pulled it moves, a mere click on its wall is one for a door)
+    const amHaus = g => g.teil === 'mitte' && Z.ding(wahl).typ === 'haus';
 
     // ---------------- the pointer ----------------
     const zeigerForm = f => (karte.el.style.cursor = f || (werkzeug ? 'crosshair' : ''));
@@ -981,6 +984,8 @@ export const FUNDE = (() => {
       }
       Z.lasse();
       if (!z.bewegt && z.teil === 'mitte') {
+        const w = amHaus(z) && wandBei(p, L);
+        if (w) return (waehle(null), TUER.frage(w));
         // a click on what is chosen already: what else lies there?
         const T1 = Z.treffer(p[0], p[1], 6 / L.mass),
           i = T1.indexOf(wahl);
@@ -1015,9 +1020,9 @@ export const FUNDE = (() => {
       const k = knopfBei(ev.px),
         t = !k && tuerBei(ev),
         g = !t && griffBei(p, L),
-        w = !k && !t && !g && !TUER.offen && wandBei(p, L),
+        w = !k && !t && (!g || amHaus(g)) && !TUER.offen && wandBei(p, L),
         id = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null;
-      zeigerForm(k ? 'pointer' : t ? 'grab' : g ? FORM[g.teil] : w || id ? 'pointer' : '');
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : w || id ? 'pointer' : '');
       const anders = TUER.schwebe(t || w || null);
       if (id !== ueber || anders) {
         ueber = id;
