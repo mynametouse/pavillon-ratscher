@@ -181,6 +181,42 @@ test('at one metre a cell trees are still found, and a house without outline is 
   nah(baumBei(F, 4.5, -8.5, 1.2).hoehe, 10, 1.6, 'height');
 });
 
+test('one metre a cell from the laser (North Rhine-Westphalia): crowns in leaf are smooth there, and still no roofs', () => {
+  const A = boden(60, 50, 1).laub(-12, 3, 6, 14, 0).laub(4, -8, 4.5, 9, 0).laub(16, 8, 5, 17, 0),
+    F = finde(A);
+  assert.equal(F.baeume.length, 3, liste(F));
+  nah(baumBei(F, 4, -8, 1).krone, 9, 2, 'crown');
+  // (out of photos everything is smooth: there it takes more to be a tree)
+  assert.ok(finde({ R: { ...A.R, art: 'bild' } }).baeume.length < 3);
+  for (const [first, grad] of [
+    [4.4, 0],
+    [5, 30],
+    [6.5, 12],
+    [8, 45],
+    [10, 77],
+  ])
+    // prettier-ignore
+    assert.deepEqual(finde(boden(60, 50, 1).dach(3, 2, 11, 9, 4, first, grad)).baeume, [], `a roof up to ${first} m`);
+});
+
+test('… and if its cells hold just some hit, a wide bare crown full of holes stays one tree, two side by side two', () => {
+  const licht = (A, x0, y0, r, hoch, loch) =>
+    A.etwas((x, y, w) => {
+      const d = Math.hypot(x - x0, y - y0) / r,
+        k = (w * 977) % 1;
+      return d > 1 ? null : w < loch ? k * 0.3 * hoch : hoch * (0.75 + 0.25 * Math.sqrt(1 - d * d)) - k * 1.2;
+    });
+  for (const loch of [0.3, 0.4, 0.5]) {
+    const F = finde(licht(boden(60, 50, 1), 1, 2, 8, 14, loch));
+    assert.equal(F.baeume.length, 1, `${loch}: ${liste(F.baeume)}`);
+    nah(baumBei(F, 1, 2, 1).krone, 16, 2.5, 'crown');
+  }
+  const F = finde(licht(licht(boden(60, 50, 1), -7, 0, 5, 12, 0.4), 6, 2, 6, 15, 0.4));
+  assert.equal(F.baeume.length, 2, liste(F.baeume));
+  baumBei(F, -7, 0, 1.2);
+  baumBei(F, 6, 2, 1.2);
+});
+
 test('the neighbours’ trees are found as far as the heights reach', () => {
   const F = finde(boden(100, 100).laub(-35, 20, 4, 13).laub(10, 5, 3, 7));
   assert.equal(F.baeume.length, 2);

@@ -1,19 +1,21 @@
 // ===================== planer: which development plan holds for a property (BPLAN; pure but for the request) =====================
-// Where a town has made a plan, it decides where a house or a hut may stand and what has to be planted. Two states hand out the outlines of all of them with a link to the plan itself;
-// what it orders stands in no service, only on its paper. So the planner says that there is one and where to read it, never what may be built.
-//   paket.bplan = { stand: '2026-12-28', plaene: [{ art, nr, name?, jahr?, neu?, anteil, flaechen?, plan?, gruende?, seite? } …] }      an empty list: none that the state's map knows of
+// Where a town has made a plan, it decides where a house or a hut may stand and what has to be planted. Five states hand out the outlines (NW only those its towns have sent in), most with a link to
+// the plan itself; what it orders stands in no service, only on its paper. So the planner says that there is one and where to read it, never what may be built.
+//   paket.bplan = { stand: '2026-12-28', plaene: [{ art, nr, name?, jahr?, neu?, anteil, flaechen?, plan?, text?, gruende?, seite? } …] }      an empty list: none that the state's map knows of
 //       art: 'voll' | 'einfach' (orders only a part) | 'vorhaben' (made for one project) | 'innen' | 'aussen' | 'vorschrift' (statutes that are no such plan) | '' not told
-//       neu: in the making, jahr is the year it was begun      anteil: the share of the property; below 1 flaechen say where (ANTEIL.wo)      plan, gruende: PDF, seite: a page of the office
+//       neu: in the making, jahr is the year it was begun      anteil: the share of the property; below 1 flaechen say where (ANTEIL.wo)      plan, text, gruende: PDF, seite: a page of the office
 //   await BPLAN.fuer({ ort, grenze }, { holen }) → such a field | null (no service for that state, or no answer)
-//   BPLAN.quelle('BE') → { was, von, lizenz, link } | null, whose list that is      BPLAN.trageEin(paket, bplan) → the packet with it and its source      BPLAN.lies(bplan) → its plans as they may be used: a file or a link brings anything
+//   BPLAN.quelle('BE', its day) → { was, von, lizenz, link } | null, whose list that is (some want the day beside their name)      BPLAN.trageEin(paket, bplan) → the packet with it and its source      BPLAN.lies(bplan) → its plans as they may be used: a file or a link brings anything
 //   BPLAN.vorn(bplan) → those of them it is about: what is in force, or if there is nothing, what is in the making
-//   BPLAN.zeile(bplan) → { satz, rat, plaene: [{ wort, links: [{ wort, link }], flaechen, vorn: is the line about it? }] } | null for the page
+//   BPLAN.zeile(bplan) → { satz, rat, plaene: [{ wort, links: [{ wort, link, wo?: 'stadt.de', where no office we know is }], flaechen, vorn: is the line about it? }] } | null for the page
 //   BPLAN.wort(plan) „Bebauungsplan IX-45 „Am Ufer“, gilt seit 1968“      BPLAN.titel(plan) … without the year      BPLAN.kurz(plan) „Bebauungsplan IX-45“
+//   BPLAN.links(plan) → [{ wort, link, wo? } …] where it can be read, the plan itself first
 // Sources, which states are missing and why: docs/planer/karte.md, „Bebauungsplan“
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { ANTEIL } from './anteil.js';
+import { GML } from './gml.js';
 export const BPLAN = (() => {
   const { min, max, round, floor, ceil } = Math,
     GEDULD = 12000, // ms
@@ -21,10 +23,31 @@ export const BPLAN = (() => {
     ALT = 15; // years: a plan that has been in the making for longer is asleep
 
   // ---------------- the services ----------------
-  const jahr = s => +((/^(19|20)\d\d/.exec(s || '') || [])[0] || 0);
-  // the kinds, as the standard of the states calls them (XPlanung, BP_PlanArt), written out
+  // („1968-01-19“, „30.12.2021“)
+  const jahr = s => +((/^(?:\d\d?\.\d\d?\.)?((?:19|20)\d\d)/.exec(s || '') || [])[1] || 0);
+  // the kinds, as the standard of the states calls them (XPlanung, BP_PlanArt), written out and as its numbers
   const ART = [[/^qualifi/i, 'voll'], [/^einfach/i, 'einfach'], [/^vorhaben/i, 'vorhaben'], [/^(innen|klar|entwick|erg)/i, 'innen'], [/^au(ß|ss)enb/i, 'aussen'], [/bauvorschrift/i, 'vorschrift']], // prettier-ignore
-    art = s => (ART.find(([m]) => m.test(s || '')) || [, ''])[1];
+    art = s => (ART.find(([m]) => m.test(s || '')) || [, ''])[1],
+    NUMMER = { 10000: 'einfach', 10001: 'voll', 3000: 'vorhaben', 3100: 'vorhaben', 4000: 'innen', 40000: 'innen', 40001: 'innen', 40002: 'innen', 5000: 'aussen', 7000: 'vorschrift' }; // prettier-ignore
+  // the state of the procedure (BP_Rechtsstand): 1000 begun … 3000 decided, 4000 in force, 4500 a part of it no longer, from 5000 on it is gone
+  const vorbei = s => s >= 5000,
+    entsteht = s => s < 4000;
+  // „Bebauungsplan Nr. 12 – Am Wald“ → „12 – Am Wald“; and without the number that stands elsewhere already → „Am Wald“
+  const ohneWort = s => String(s ?? '').replace(/_+/g, ' ').trim().replace(/^(?:vorhabenbezogener\s+)?(?:bebauungsplan|b-?plan|bp|vep)\b[\s.:–-]*/i, '').replace(/^(?:nr\b\.?|nummer\b)\s*/i, ''), // prettier-ignore
+    ohneNr = (s, nr) => {
+      const t = ohneWort(s),
+        rest = nr && t.toLowerCase().startsWith(nr.toLowerCase()) ? t.slice(nr.length) : t;
+      return (/^[\p{L}\p{N}]/u.test(rest) ? t : rest).replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, '');
+    };
+  // number and name in one field: „Nr. 1 "Neuer Markt/Plantage"“, „05/98 Wohngebiet“
+  function zerlegt(s) {
+    const t = ohneWort(s),
+      m =
+        /^([^"„“”]{0,20}\d[^"„“”]{0,12}?)\s*["„“”](.*)$/.exec(t) ||
+        /^(?!\d+\.\s*(?:Änd|Erg|Erw|Teil))(\S*\d\S*)(?:\s+(.*))?$/i.exec(t);
+    return m ? { nr: m[1], name: ohneNr((m[2] || '').replace(/["„“”]/g, ''), '') } : { nr: '', name: t };
+  }
+  // A service speaks WFS in the metres of its zone and answers in JSON (`form`) or GML, or it is an OGC API and speaks of degrees (no zone)
   const DIENST = {
     BE: {
       url: 'https://gdi.berlin.de/services/wfs/bplan',
@@ -41,9 +64,8 @@ export const BPLAN = (() => {
       zone: 33,
       quelle: { von: 'Land Mecklenburg-Vorpommern', lizenz: 'dl-de/by-2-0', link: 'https://www.bauportal-mv.de' },
       lies(p) {
-        // the state of the procedure: 1000 begun … 3000 decided, 4000 in force, 4500 a part of it no longer, from 5000 on it is gone
         const s = +p.rechtsstand;
-        if (s >= 5000) return null;
+        if (vorbei(s)) return null;
         // „BPlan Nr. 5  Roggentin Wohngebiet Kösterbeck 4. Änderung 4. Änderung“: number and village stand elsewhere already
         const ort = ((p.gemeinde || [])[0] || {}).gemeindename || '',
           kopf = p.anzeigename.indexOf(ort),
@@ -53,8 +75,39 @@ export const BPLAN = (() => {
             .replace(/(\S.*?)(\s+\1)+$/, '$1')
             .replace(/^Plan$/, '')
             .replace(/\bOT (?=\S)/g, 'Ortsteil ');
-        return { art: art(p.planart_text), nr: /^0$|^\d{8}-/.test(p.nummer) ? '' : p.nummer, name, jahr: jahr(s < 4000 ? p.aufstellungsbeschlussdatum : p.inkrafttretensdatum), neu: s < 4000, seite: p.link }; // prettier-ignore
+        return { art: art(p.planart_text), nr: /^0$|^\d{8}-/.test(p.nummer) ? '' : p.nummer, name, jahr: jahr(entsteht(s) ? p.aufstellungsbeschlussdatum : p.inkrafttretensdatum), neu: entsteht(s), seite: p.link }; // prettier-ignore
       },
+    },
+    // the next three answer only a browser at somebody's home (docs/planer/karte.md, „Was nur von zu Hause antwortet“)
+    NW: {
+      url: 'https://ogc-api.nrw.de/inspire-lu-bplan/v1/collections/spatialplan/items',
+      typen: [''],
+      mitTag: true, // („Land NRW, Abrufdatum“)
+      quelle: { von: 'Land NRW', lizenz: 'dl-de/by-2-0', link: 'https://ogc-api.nrw.de/inspire-lu-bplan/v1' }, // prettier-ignore
+      lies(p) {
+        const s = +p['processStepGeneral.code'],
+          nr = ohneWort(p.nr).replace(/^0$/, '');
+        if (vorbei(s)) return null;
+        return { art: NUMMER[p['planart.code']] || '', nr, name: ohneNr(p.officialTitle, nr), jahr: entsteht(s) ? 0 : jahr(p.validFrom), neu: entsteht(s), plan: p.officialDocument, text: p.texturl === p.officialDocument ? '' : p.texturl }; // prettier-ignore
+      },
+    },
+    BB: {
+      url: 'https://plis-bb.de/plisproject/inspire/index.php/geoserver/bebauungsplaene_rechtswirksam_wfs/wfs',
+      typen: ['bebauungsplaene_rechtswirksam_wfs:bp_rechtswirksam_flaechen'],
+      form: 'application/json',
+      zone: 33,
+      urn: true,
+      quelle: { von: 'GL Berlin-Brandenburg', lizenz: 'dl-de/by-2-0', link: 'https://gl.berlin-brandenburg.de' },
+      lies: p => (/^rechtsw/i.test(p.bp_t_ent_g || 'rechtsw') ? { art: art(p.bp_t_part), ...zerlegt(p.bp_bez), jahr: jahr(p.bp_dat_bek) } : null), // prettier-ignore
+    },
+    HH: {
+      url: 'https://geodienste.hamburg.de/HH_WFS_Bebauungsplaene',
+      typen: ['app:hh_hh_festgestellt'],
+      zone: 32,
+      urn: true,
+      quelle: { von: 'Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen', lizenz: 'dl-de/by-2-0', link: 'https://geoportal-hamburg.de' }, // prettier-ignore
+      // (the plans from before 1960 hold on, most of them as plans that order only a part)
+      lies: p => ({ art: /^(?:baustufen|teilbebauungs|fluchtlinien)plan/i.test(p.geltendes_planrecht) ? 'einfach' : '', nr: p.geltendes_planrecht, jahr: jahr(p.feststellungsdatum), plan: p.planrecht, gruende: p.begruendung }), // prettier-ignore
     },
   };
 
@@ -64,19 +117,22 @@ export const BPLAN = (() => {
     const K = ANTEIL.gitter(grenze),
       wie = ANTEIL.messer(grenze, K),
       [w, o, s, n] = GBFORM.kasten(grenze),
-      E = [[w, s], [o, s], [o, n], [w, n]].map(p => GRUNDGEO.utm(...GRUNDGEO.grad(ort, ...p), D.zone)), // prettier-ignore
+      E = [[w, s], [o, s], [o, n], [w, n]].map(p => GRUNDGEO.grad(ort, ...p)).map(p => (D.zone ? GRUNDGEO.utm(...p, D.zone) : p)), // prettier-ignore
       [x0, x1, y0, y1] = GBFORM.kasten(E),
-      crs = 'EPSG:258' + D.zone,
-      meter = p => GRUNDGEO.meter(ort, ...GRUNDGEO.utmGrad(p[0], p[1], D.zone));
+      crs = (D.urn ? 'urn:ogc:def:crs:EPSG::258' : 'EPSG:258') + D.zone,
+      offen = R => (R[0][0] === R.at(-1)[0] && R[0][1] === R.at(-1)[1] ? R.slice(1) : R), // (its first point stands at the end again)
+      meter = p => GRUNDGEO.meter(ort, ...(D.zone ? GRUNDGEO.utmGrad(p[0], p[1], D.zone) : p)),
+      frage = typ => (D.zone ? { SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typ, ...(D.form && { OUTPUTFORMAT: D.form }), SRSNAME: crs, BBOX: [floor(x0), floor(y0), ceil(x1), ceil(y1), crs].join(), COUNT: 50 } : { f: 'json', limit: 50, bbox: [x0, y0, x1, y1].map(v => v.toFixed(6)).join() }), // prettier-ignore
+      // [[fields, [[outer ring, hole …] …]] …]
+      dinge = async (r, typ) => D.form || !D.zone ? (await r.json()).features.map(({ geometry: g, properties }) => [properties, !g ? [] : g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]]) : GML.dinge(await r.text(), typ.split(':')[1]).map(d => [d.felder, d.flaechen]); // prettier-ignore
     const liste = async (typ, neu) => {
-      const p = { SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typ, OUTPUTFORMAT: D.form, SRSNAME: crs, BBOX: [floor(x0), floor(y0), ceil(x1), ceil(y1), crs].join(), COUNT: 50 }, // prettier-ignore
-        r = await holen(D.url + '?' + new URLSearchParams(p), { signal: AbortSignal.timeout(GEDULD) }),
+      const r = await holen(D.url + '?' + new URLSearchParams(frage(typ)), { signal: AbortSignal.timeout(GEDULD) }),
         L = [];
-      for (const { geometry: g, properties } of (await r.json()).features) {
-        const q = g && D.lies(properties, neu);
+      for (const [felder, G] of await dinge(r, typ)) {
+        const q = G.length && D.lies(felder, neu);
         if (!q || (q.neu && q.jahr && q.jahr < new Date().getFullYear() - ALT)) continue;
         const F = new Uint8Array(K.b * K.h),
-          P = (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]).map(p => p.map(R => R.slice(1).map(meter)));
+          P = G.map(p => p.map(R => offen(R).map(meter)));
         for (const p of P) ANTEIL.fuelle(F, K, p);
         const anteil = wie(F);
         if (anteil) L.push({ ...q, anteil, ...(anteil < 1 && { flaechen: P.map(p => ANTEIL.stueck(p, grenze)).filter(Boolean) }) }); // prettier-ignore
@@ -94,23 +150,34 @@ export const BPLAN = (() => {
 
   // ---------------- in the packet ----------------
   const knapp = p => Object.fromEntries(Object.entries(p).filter(([k, v]) => v || k === 'art' || k === 'nr'));
-  const quelle = land => (Object.hasOwn(DIENST, land || '') ? { was: 'Bebauungspläne', ...DIENST[land].quelle } : null);
+  function quelle(land, stand) {
+    if (!Object.hasOwn(DIENST, land || '')) return null;
+    const { quelle: q, mitTag } = DIENST[land];
+    return { was: 'Bebauungspläne', ...q, ...(mitTag && stand && { von: `${q.von}, ${new Date(stand).toLocaleDateString('de-DE')}` }) }; // prettier-ignore
+  }
   function trageEin(paket, bplan) {
     const q = bplan && quelle(paket.ort.bundesland);
     if (!q) return paket;
     q.stand = bplan.stand;
     return { ...paket, bplan, quellen: [...(paket.quellen || []).filter(k => k.was !== q.was), q] };
   }
-  // links lead to an office or nowhere: the packet may come from somebody else
-  const AMT = /^(.+\.)?(berlin\.de|stadt-berlin\.de|geodaten-mitte\.de|tk\.gis-broker\.de|bauportal-mv\.de)$/;
+  // A link leads to an office we know, or the page says beside it where it leads: a town in North Rhine-Westphalia keeps its plans where it likes, and a packet may come from anybody
+  const AMT =
+      /^(.+\.)?(berlin\.de|stadt-berlin\.de|geodaten-mitte\.de|tk\.gis-broker\.de|bauportal-mv\.de|daten-hamburg\.de)$/,
+    NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,12}$/;
   function link(s) {
     try {
       const u = new URL(s);
-      return u.protocol === 'https:' && AMT.test(u.hostname) && !u.username && !u.port && u.href.length < 400 ? u.href : ''; // prettier-ignore
+      return /^https?:$/.test(u.protocol) && NAME.test(u.hostname) && !u.username && !u.password && u.href.length < 400 ? u.href : ''; // prettier-ignore
     } catch {
       return '';
     }
   }
+  // (what it is in the end: „www.berlin.de.example.org“ is example.org)
+  const haus = s => {
+    const h = new URL(s).hostname;
+    return AMT.test(h) ? '' : h.split('.').slice(-2).join('.');
+  };
   const text = (s, n) => String(s ?? '').replace(/[<>"„“”]/g, '').replace(/\s+/g, ' ').trim().slice(0, n).trim(); // prettier-ignore
   const kuerze = s => (s.length > 70 ? s.slice(0, 68).replace(/\s+\S*$/, '') + ' …' : s);
   function lies(bplan) {
@@ -125,6 +192,7 @@ export const BPLAN = (() => {
         anteil: min(1, max(0.01, +p.anteil || 1)),
         flaechen: ANTEIL.lies(p.flaechen),
         plan: link(p.plan),
+        text: link(p.text),
         gruende: link(p.gruende),
         seite: link(p.seite),
       }));
@@ -138,7 +206,8 @@ export const BPLAN = (() => {
 
   // ---------------- in words ----------------
   // (its number stands in the same sentence: the English page knows a word with a gap, not every plan of a town)
-  const PLAN = nr => (nr ? T('Bebauungsplan {nr}', { nr }) : T('Bebauungsplan'));
+  // („Baustufenplan Volksdorf“ says already what it is)
+  const PLAN = nr => (!nr ? T('Bebauungsplan') : /plan\b/i.test(nr) ? nr : T('Bebauungsplan {nr}', { nr }));
   const IST = {
     '': PLAN,
     voll: PLAN,
@@ -201,13 +270,19 @@ export const BPLAN = (() => {
         wort: wort(q),
         flaechen: q.flaechen,
         vorn: !!q.neu === !!p.neu,
-        links: [
-          [T('Plan ansehen'), q.plan],
-          [T('Begründung'), q.gruende],
-          [/bauportal-mv/.test(q.seite) ? T('Im Bauportal ansehen') : T('Beim Bezirksamt'), q.seite],
-        ].filter(l => l[1]).map(([w, l]) => ({ wort: w, link: l })), // prettier-ignore
+        links: links(q),
       })),
     };
   }
-  return { fuer, quelle, trageEin, lies, vorn, zeile, wort, titel, kurz, istPlan };
+  // where a plan can be read
+  function links(p) {
+    const da = new Set();
+    return [
+      [T('Plan ansehen'), p.plan],
+      [T('Text zum Plan'), p.text],
+      [T('Begründung'), p.gruende],
+      [/bauportal-mv/.test(p.seite) ? T('Im Bauportal ansehen') : T('Beim Bezirksamt'), p.seite],
+    ].filter(l => l[1]).map(([wort, link]) => { const wo = haus(link), neu = wo && !da.has(wo); da.add(wo); return { wort, link, ...(neu && { wo }) }; }); // prettier-ignore
+  }
+  return { fuer, quelle, trageEin, lies, vorn, zeile, links, wort, titel, kurz, istPlan };
 })();

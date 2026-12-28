@@ -1,10 +1,10 @@
 # which development plan holds for a property (grund/karte/bplan.js), as the third step says it: a made-up property in a public park in Berlin, made-up plans out of planer_karte_muster.py
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_bplan
-import sys, os, re, json, base64, pathlib
+import sys, os, re, json, base64, datetime, pathlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'zwei', 'fehlt', 'woanders', 'englisch']
+port = sys.argv[1]; nur = sys.argv[2:] or ['da', 'zwei', 'fehlt', 'woanders', 'stadt', 'englisch']
 OUT = lib.out('planer_karte_bplan'); ck = lib.Checks('planer_karte_bplan'); errs = []
 def bild(pg, name): foto(pg, OUT, name)
 # (the English page with the words this package hands over; the main thread takes them into the tables)
@@ -49,6 +49,12 @@ with lib.browser() as b:
         ctx, pg, G = schritt3(b, aus=('bplan',)); ck('the service is down: no word about it, and the step goes on', pg.locator('.gp-schutz .plan').count() == 0 and pg.get_by_role('button', name='Passt so, in 3D öffnen').is_enabled() and any(a == 'bplan' for a, _ in G)); G.los(); ctx.close()
     if 'woanders' in nur:
         ctx, pg, G = schritt3(b, lat=50.9836, lon=11.0276); ck('a state without such a service is not asked', not any(a == 'bplan' for a, _ in G) and pg.locator('.gp-schutz .plan').count() == 0, [a for a, _ in G]); G.los(); ctx.close()
+    if 'stadt' in nur:
+        # North Rhine-Westphalia: its towns keep their plans themselves, on machines the planner does not know
+        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); z = pg.locator('.gp-schutz .plan'); z.wait_for(timeout=20000); z.locator('summary').click(); pg.wait_for_timeout(250); bild(pg, '5-stadt'); t = z.inner_text().replace('\u00a0', ' '); F = [u for a, u in G if a == 'bplan']
+        ck('a list whose plans lie with the towns: asked once, the plan by its number and its name', len(F) == 1 and t.startswith('Zum Teil im Bebauungsplan 67 „Musterstraße“') and re.search(r'Etwa 3[78] % deines', t), [t, F])
+        L = z.locator('a').evaluate_all('A => A.map(a => [a.textContent, a.href])'); ck('… beside the link stands where it leads, once', L[:2] == [['Plan ansehen', M.STADT + '.pdf'], ['Text zum Plan', M.STADT + '_Text.pdf']] and 'gilt seit 1965: Plan ansehen (stadt-muster.de) · Text zum Plan' in t and t.count('stadt-muster.de') == 1, [t, L])
+        d = datetime.date.today(); ck('… whose list it is, with the day it was asked', f'Quelle: Land NRW, {d.day}.{d.month}.{d.year}, dl-de/by-2-0' in t and L[-1][1].startswith('https://ogc-api.nrw.de/'), t); G.los(); ctx.close()
     if 'englisch' in nur:
         # the boxes about protected areas and plans on the English page: every sentence has its English, the name of a plan with its number and the authorities, too
         for wo, lat, lon, von in (('plan', 52.4856, 13.328, 'Geoportal Berlin / development plans, '), ('natur', 50.9836, 11.0276, 'Federal Agency for Nature Conservation (BfN) (data modified), ')):
