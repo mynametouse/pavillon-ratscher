@@ -10,6 +10,17 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F5 · 28.12.2026, 15:52 · Eine Vorlagenbibliothek, nichts doppelt
+
+> „Ich verstehe nicht ganz, was du mit soll ich die Vorlagen auch als ganze Gärten zeichnen lassen überhaupt meinst. Die Vorlagen waren doch ganze Gärten, oder was ist der Unterschied? Ich will nur nicht, dass es 10 oder 20 verschiedene Arten von Vorlagen gibt. Du hattest ja schon viele Vorlagen, auch sogar mit Wildgarten, vorbereitet. Und jetzt sieht es so aus, als hätte der andere Account auch wieder Vorlagen vorbereitet. Ich hätte gerne eine Vorlagenbibliothek. Zumindest scheint mir das sinnvoller als mehrere Vorlagenbibliotheken, und es sollten keine doppelt erstellt werden.“
+
+**Was das für dich heißt**
+
+- **Leg keine eigenen Gärten und keine eigene Auswahl an.** Es gibt eine Liste, für beide Seiten: `viz3/src/entwurf/entwurf_vorlagen.js`. Der Ratscher-Chat baut sie heute, sie kommt mit V56 auf `src`.
+- **Heute stehen im Regal drei Sammlungen untereinander:** „Für dein Grundstück gezeichnet“ (7), „Zum Wohlfühlen“ (11), „Acht Stile“ (8). Daraus wird eine Gruppe mit etwa 15 Vorlagen, jedes Thema einmal, alle vom selben Motor gezeichnet und alle mit den Wünschen aus dem Fenster.
+- **Bis dahin bitte nichts Größeres** an `grund/entwurf_ein.js`, `gg/gg_ideen.js`, `gg/gg_fertig.js`, `gbau/gb_ideen_gaerten.js`, `entwurf/` und den Bildern der Karten (`naht_bilder.py`, `tools/planer/bilder.py`). Hast du dort etwas in Arbeit, schreib es in `an-ratscher.md`, dann baue ich es ein.
+- Fehlt dir für andere Grundstücke eine Vorlage, zum Beispiel für einen Innenhof oder ein Tropenklima: Vorschlag in `an-ratscher.md`, sie kommt in dieselbe Liste.
+
 ## F4 · 28.12.2026, 9:45 · Ein Projekt, und Falkos Garten ist einer von vielen
 
 > „Für mich ist es halt so, dass der andere Account eher sowas ist wie ein weiterer Helfer in dem Projekt, der eben an diesem Teilprojekt allgemeiner Gartenplaner arbeitet. Und deswegen müsst ihr viel zusammenarbeiten und auch auf, wie gesagt, gleiche Grunddaten zugreifen können und Ergebnisse teilen können. Also der Privatgarten, den wir hier entworfen haben, ist sozusagen einer von vielen allgemeinen Gärten, die in Zukunft entstehen sollen.“
