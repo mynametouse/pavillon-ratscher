@@ -9,6 +9,7 @@
 //   auf: ['regal', shelf, group?]          a shelf on the left, one of its groups                ['werk', tool]      one of „Werkzeuge“
 //        ['fenster', window]               a window of the bar: listen, hinweise, entwplus       ['tu', name]        something of its own (alles_3d.js, TU)
 //   tu: '…'                                what to do there, said in the garden: one or two sentences, the words of the buttons in „…“
+//   finger: '…'                            the same for a phone, where the other one speaks of a side, a key or the mouse (the word „Klick“ alone turns by itself: sprache/finger.js)
 //   da: '…'                                what one is to click next (a selector): a ring goes round it for a moment
 //   braucht: 'platz' | 'garten'            an empty draft to set things in, or a planned garden to look at; without it whatever is open
 // Every sentence is said with T('…'), so that it has its English. Checked by viz3/test/unit/planer_alles.test.mjs, every entry with real clicks by viz3/test/planer_alles.py.
@@ -39,6 +40,9 @@ export const ALLES = (() => {
           name: T('Richtigstellen, was schon da ist'),
           satz: T('Ein Baum fehlt oder das Haus ist gelb? Das änderst du mit zwei Klicks.'),
           tu: T('Klick im Garten auf ein Haus oder einen Baum von heute. Rechts änderst du, was nicht stimmt.'),
+          finger: T(
+            'Klapp die Bibliothek mit dem Pfeil oben zu und tipp auf ein Haus oder einen Baum von heute. Unten änderst du, was nicht stimmt.'
+          ),
           weg: T('links „Heute“'),
           auf: ['regal', 'heute'],
           braucht: 'platz',
@@ -53,6 +57,7 @@ export const ALLES = (() => {
           name: T('Ganze Gärten'),
           satz: T('Für genau dieses Grundstück gezeichnet, mit Preis und Begründung.'),
           tu: T('Klick links auf eine Karte: Der Garten steht nach ein paar Sekunden da. „Warum so?“ erklärt ihn.'),
+          finger: T('Tipp auf eine Karte: Der Garten steht nach ein paar Sekunden da. „Warum so?“ erklärt ihn.'),
           weg: T('links „Gärten“'),
           fehlt: T('Auf sehr großen Grundstücken dauern die Preise auf den Karten.'),
           auf: ['regal', 'gaerten'],
@@ -62,6 +67,9 @@ export const ALLES = (() => {
           name: T('Gärten nach deinen Wünschen'),
           satz: T('Sechs Fragen, dazu Zeichen im Plan: Hier ist es nass, dort der schöne Blick.'),
           tu: T('Sag links, was dir wichtig ist. Rechts entstehen Gärten dazu, „In den Garten legen“ nimmt einen.'),
+          finger: T(
+            'Sag oben, was dir wichtig ist. Darunter entstehen Gärten dazu, „In den Garten legen“ nimmt einen.'
+          ),
           weg: T('links „Gärten“, „Wünsche angeben“'),
           auf: ['tu', 'wuensche'],
         },
@@ -70,6 +78,7 @@ export const ALLES = (() => {
           name: T('Fertige Ecken'),
           satz: T('Feuerplatz, Leseecke, Küche im Freien: eine Karte wählen und hinstellen.'),
           tu: T('Klick links auf eine Ecke und dann in den Garten. R dreht sie, X mischt sie neu.'),
+          finger: T('Tipp auf eine Ecke und dann in den Garten. Unten drehst du sie oder mischst sie neu.'),
           weg: T('links „Ecken“'),
           auf: ['regal', 'ecken'],
           braucht: 'platz',
@@ -84,6 +93,7 @@ export const ALLES = (() => {
           name: T('Wege, Beete, Hecken'),
           satz: T('Mit gedrückter Maus ziehen, die Bögen kommen von selbst.'),
           tu: T('Klick links auf einen Weg und zieh ihn mit gedrückter Maus durch den Garten.'),
+          finger: T('Tipp auf einen Weg und zieh ihn dann mit dem Finger durch den Garten.'),
           weg: T('links „Wege“'),
           auf: ['regal', 'wege', 'Wege und Plätze'],
           braucht: 'platz',
@@ -93,6 +103,7 @@ export const ALLES = (() => {
           name: T('Boden formen'),
           satz: T('Terrasse im Hang, Stufen, ebene Fläche oder Mulde, mit Mauern und Erdmengen.'),
           tu: T('Klick links auf „Terrasse im Hang“ und dann doppelt in den Garten.'),
+          finger: T('Tipp auf „Terrasse im Hang“ und dann doppelt in den Garten.'),
           weg: T('links „Wege“, „Boden formen“'),
           auf: ['regal', 'wege', 'Boden formen'],
           braucht: 'platz',
@@ -102,6 +113,9 @@ export const ALLES = (() => {
           name: T('Lauben, Sauna, Gewächshaus'),
           satz: T('Mit Maßen, Preis und Bauplan. Was erlaubt ist, steht dabei.'),
           tu: T('Klick links auf einen Bau und dann in den Garten. Rechts stellst du Größe und Holz ein.'),
+          finger: T(
+            'Tipp auf einen Bau und dann in den Garten. Tippst du ihn danach an, stellst du unten Größe und Holz ein.'
+          ),
           weg: T('links „Bauten“'),
           auf: ['regal', 'bauten'],
           braucht: 'platz',
@@ -113,6 +127,7 @@ export const ALLES = (() => {
           tu: T(
             'Oben links steht, was hier wächst. „Boden prüfen“ stellt drei Fragen, danach passt die Auswahl besser.'
           ),
+          finger: T('Oben steht, was hier wächst. „Boden prüfen“ stellt drei Fragen, danach passt die Auswahl besser.'),
           weg: T('links „Pflanzen“'),
           auf: ['regal', 'pflanzen'],
           braucht: 'platz',
@@ -122,6 +137,7 @@ export const ALLES = (() => {
           name: T('Möbel, Feuer und Laternen'),
           satz: T('Stühle, Feuerschale, Lichterkette, Töpfe: was einen Garten wohnlich macht.'),
           tu: T('Klick links auf ein Ding und dann in den Garten. Auf „Genießen“ kannst du es benutzen.'),
+          finger: T('Tipp auf ein Ding und dann in den Garten. Mit dem Blatt oben gehst du hin und benutzt es.'),
           weg: T('links „Dinge“'),
           auf: ['regal', 'dinge'],
           braucht: 'platz',
@@ -147,6 +163,9 @@ export const ALLES = (() => {
           tu: T(
             'Klick oben auf „Genießen“. Mit W, A, S, D gehst du, mit E benutzt du etwas, mit Esc kommst du zurück.'
           ),
+          finger: T(
+            'Tipp oben auf das Blatt. Der Kreis unten links geht, Wischen schaut sich um, unten rechts geht es zurück.'
+          ),
           weg: T('oben „Genießen“'),
           auf: ['tu', 'nichts'],
           da: '#ggtop [data-bereich="geniessen"]',
@@ -166,6 +185,7 @@ export const ALLES = (() => {
           name: T('Vorher und nachher'),
           satz: T('Der Garten von heute und der geplante, mit einem Klick hin und her.'),
           tu: T('So ist es heute. Klick auf „Entwurf“ oder drück die Taste V: Der geplante Garten ist wieder da.'),
+          finger: T('So ist es heute. Tipp auf „Entwurf“: Der geplante Garten ist wieder da.'),
           weg: T('oben „Werkzeuge“, „Vergleichen“'),
           auf: ['werk', 'vorher'],
           braucht: 'garten',
@@ -175,6 +195,7 @@ export const ALLES = (() => {
           name: T('Dein eigenes Foto'),
           satz: T('Ein Foto von deinem Garten, und darin steht der geplante.'),
           tu: T('Klick rechts ins gestrichelte Feld und wähl ein Foto. Dann zeigst du im Plan, wo du standest.'),
+          finger: T('Tipp ins gestrichelte Feld und wähl ein Foto. Dann zeigst du im Plan, wo du standest.'),
           weg: T('oben „Werkzeuge“, „Foto“'),
           fehlt: T('Fotos bleiben in diesem Browser, sie reisen nicht mit Link oder Datei.'),
           auf: ['werk', 'foto'],
@@ -244,6 +265,9 @@ export const ALLES = (() => {
           satz: T('Ein Blatt im Maßstab für den Gärtner, dazu Listen und Bilder.'),
           tu: T(
             'Klick rechts auf „Gartenplan drucken“. Er geht in einem eigenen Fenster auf, dort siehst du ihn vor dem Drucken.'
+          ),
+          finger: T(
+            'Tipp auf „Gartenplan drucken“. Er geht in einem eigenen Fenster auf, dort siehst du ihn vor dem Drucken.'
           ),
           weg: T('oben „Plan & Listen“, „Gartenplan drucken“'),
           auf: ['fenster', 'listen'],

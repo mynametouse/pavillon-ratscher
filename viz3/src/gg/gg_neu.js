@@ -8,6 +8,7 @@ import { $, BASE, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GGSZBILD } from './gg_szenen_bild.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGNEU = (() => {
   const karte = (art, id) => (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '',
     regal = (id, gruppe) => GG => GG.bibliothek.zeige(id, gruppe);
@@ -175,7 +176,7 @@ export const GGNEU = (() => {
         } catch (e) {}
         return `<button type="button" class="gg-neu-e" data-neu="${i}">${!u ? '' : u.startsWith('<svg') ? u : `<img src="${esc(u)}" alt="">`}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
       }).join('') +
-      `</div><footer><span class="gg-leise">Später unter „Werkzeuge“. Taste G zeigt nur den Garten.</span>${da ? `<button type="button" class="gg-btn" data-neu="w">${neu ? 'Was der Garten noch kann' : 'Was ist neu?'}</button>` : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
+      `</div><footer><span class="gg-leise">${GGFINGER.an() ? 'Später unter „Werkzeuge“. Das Auge unten zeigt nur den Garten.' : 'Später unter „Werkzeuge“. Taste G zeigt nur den Garten.'}</span>${da ? `<button type="button" class="gg-btn" data-neu="w">${neu ? 'Was der Garten noch kann' : 'Was ist neu?'}</button>` : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
     el.hidden = false;
     offen = true;
     try {

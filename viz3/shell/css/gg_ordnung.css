@@ -202,7 +202,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggneu footer{position:sticky;bottom:-16px;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:4px 0 -16px;padding:10px 0 16px;background:var(--paper)}
 @media (max-height:610px){#ggneu{padding:10px 16px}#ggneu .gg-neu-k{padding-top:12px}#ggneu header{margin-bottom:8px}#ggneu .gg-neu-e img,#ggneu .gg-neu-e>svg{aspect-ratio:5/2.25}}
 #ggneu button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-@media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}#ggneu header{flex-wrap:wrap;gap:4px 12px}#ggneu header .gg-leise{flex:1 0 100%}}
 
 /* ---- „Gärten“: the photos first; what only concerns the style gardens and an idea of one's own stands right before those (the head comes as one piece from
    gg/gg_ideen.js, so its rows are put in their places here) ---- */

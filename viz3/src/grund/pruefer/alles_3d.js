@@ -8,6 +8,7 @@
 // Nothing of what somebody has planned is touched: it stays in its draft.
 import { T } from '../grund_text.js';
 import { ALLES } from './alles_liste.js';
+import { GGFINGER } from '../../gg/gg_finger.js';
 export const ALLES3D = (() => {
   const VIELE = 15, // from so many things on a draft holds a garden, not a few things to try
     GARTEN = 'abendgarten'; // gg/gg_fertig.js
@@ -142,7 +143,7 @@ body:has(>#gpalles) .entw{bottom:var(--ga-h,60px)}
       n = ALLES.nach(e.id),
       w = S.el.querySelector('.ga-weiter');
     S.el.dataset.id = e.id;
-    S.el.querySelector('p').replaceChildren(E('b', {}, e.name), text || e.tu);
+    S.el.querySelector('p').replaceChildren(E('b', {}, e.name), text || (GGFINGER.an() && e.finger) || e.tu);
     S.el.querySelector('small').textContent = T('{n} von {alle}', { n: L.indexOf(e) + 1, alle: L.length });
     w.textContent = n ? T('Weiter') : T('Fertig');
     w.title = n ? n.name : T('Alles zeigen, was hier geht');
@@ -204,9 +205,11 @@ body:has(>#gpalles) .entw{bottom:var(--ga-h,60px)}
   async function los() {
     const id = safe(() => new URLSearchParams(location.search).get('zeig'), '');
     if (!ALLES.von(id)) return;
-    if (await warte(bereit, 60000)) return zeig(id);
-    // (a phone: the plain view, without the workplace the entries speak of)
-    if (window.PAV_LOADED) zeichne(ALLES.von(id), T('Das geht am Computer. Auf dem Handy kannst du den Garten schon ansehen und hindurchgehen.')); // prettier-ignore
+    // (a window too small for the workplace the entries speak of: a phone lying on its side – as soon as it is turned, the entry opens)
+    const klein = () => window.PAV_LOADED && window.GG && !GG.on && !GG.kommt();
+    if (!(await warte(() => bereit() || klein(), 60000))) return;
+    if (!bereit()) zeichne(ALLES.von(id), T('Hier ist es dafür zu eng. Dreh das Handy hochkant oder mach das Fenster größer.')); // prettier-ignore
+    if (await warte(bereit, 600000)) return zeig(id);
   }
   if (typeof window !== 'undefined' && window.location) los();
   return {

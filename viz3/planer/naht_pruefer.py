@@ -148,7 +148,7 @@ SEITE = {
         ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
-            <div class="mhelp"><dl>
+            <div class="mhelp"><dl data-ptr="fine">
               <dt>Umschauen</dt><dd>Unten: „Plan“ von oben, „Vogelblick“ schräg, „Zu Fuß“ mittendrin. Hinter dem „?“ stehen die Tasten dazu.</dd>
               <dt>Schnell anfangen</dt><dd>Links bei „Gärten“ und „Ecken“: eine Karte anklicken, und alles steht. Gefällt es dir nicht, nimmt <kbd>Strg</kbd> <kbd>Z</kbd> es zurück.</dd>
               <dt>Selbst setzen</dt><dd>Links aussuchen, dann in den Garten klicken. Ziehen verschiebt, <kbd>R</kbd> dreht, <kbd>Entf</kbd> löscht.</dd>
@@ -157,6 +157,15 @@ SEITE = {
               <dt>Abend und Winter</dt><dd>Oben auf Tag und Uhrzeit klicken.</dd>
               <dt>Vergleichen</dt><dd>Das Plus neben den Entwürfen legt einen zweiten an. So probierst du etwas aus und verlierst nichts.</dd>
               <dt>Drucken</dt><dd>„Plan &amp; Listen“: der Plan mit Maßen, Material, Pflanzen und Einkauf.</dd>
+            </dl>
+            <dl data-ptr="coarse">
+              <dt>Umschauen</dt><dd>Unten drei Zeichen: Plan von oben, Vogelblick, zu Fuß. Ein Finger dreht den Blick, zwei schieben ihn und zoomen.</dd>
+              <dt>Schnell anfangen</dt><dd>In der Bibliothek bei „Gärten“ oder „Ecken“ eine Karte antippen, und alles steht. Gefällt es dir nicht, nimmt der Pfeil oben es zurück.</dd>
+              <dt>Selbst setzen</dt><dd>Eine Karte antippen, dann in den Garten tippen. Was steht, wählst du mit einem Fingertipp: Ziehen verschiebt, der Ring dreht.</dd>
+              <dt>Zeichnen</dt><dd>Wege, Beete, Hecken und Zäune mit dem Finger ziehen, oder Punkt für Punkt tippen und am Ende auf „Fertig“.</dd>
+              <dt>Prüfen</dt><dd>Das Dreieck oben öffnet, was der Berater sagt, die Liste daneben, was alles kostet.</dd>
+              <dt>Abend und Winter</dt><dd>Oben auf die Sonne tippen.</dd>
+              <dt>Vergleichen</dt><dd>Der runde Knopf mit dem Buchstaben legt einen zweiten Entwurf an. So probierst du etwas aus und verlierst nichts.</dd>
             </dl></div></section>
           <section class="msec" aria-label="Gut zu wissen"><h3>Gut zu wissen</h3>
             <div class="mhelp"><dl>

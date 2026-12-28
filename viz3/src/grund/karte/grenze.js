@@ -26,6 +26,8 @@ export const GRENZE = (() => {
     DUNKEL = '#1f2a1b',
     ROT = '#e5402f',
     NAH = 11, // so many pixels away a point is grabbed
+    NAHF = 22, // … with a finger
+    PLUS = 76, // so long is a side on the screen that shows its plus to a finger
     AB_FLUR = 17.2; // from this zoom on the parcels are asked for and shown
   const LEER = { o: null, P: [], zu: false, S: [], hand: false }; // o: the origin of the metres, where the first point was set
   const m1 = v => T('{m} m', { m: v < 100 ? Math.round(v * 10) / 10 : Math.round(v) });
@@ -40,7 +42,8 @@ export const GRENZE = (() => {
       wahl = -1, // the chosen point
       zug = null, // what is being dragged
       feld = null, // the parcel under the mouse
-      an = true;
+      an = true,
+      finger = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches; // the last one on the map was a finger: it needs more room, and it never points at anything
     const G = { sag: () => {} };
     const S = () => V.jetzt(),
       sagAllen = () => {
@@ -252,7 +255,7 @@ export const GRENZE = (() => {
     function setzPunkt(p, e) {
       const s = S();
       if (!s.P.length) vorO = ursprung(karte.vomBild(p));
-      if (s.P.length >= 3 && ab2(px(s.P[0]), p) <= NAH + 2) return schliesse();
+      if (s.P.length >= 3 && ab2(px(s.P[0]), p) <= nah(s) + 2) return schliesse();
       const { q } = ziel(p, e);
       if (s.P.length && ab2(px(s.P[s.P.length - 1]), px(q)) < 5) return; // (the second half of a double click)
       setz({ ...s, o: O(), P: [...s.P, q], zu: false, S: s.P.length ? s.S : [], hand: true });
@@ -276,12 +279,15 @@ export const GRENZE = (() => {
       setz({ ...s, P: s.P.filter((_, k) => k !== i), hand: true });
       return true;
     }
+    // (where the points stand close a finger gets no more room than the mouse: whoever wants to slide the map would bend the border)
+    const dicht = s => s.P.length > 3 && UMRISS.kanten(s.P, s.zu).reduce((q, k) => q + k.l, 0) / s.P.length < 26 * karte.meterProPx(), // prettier-ignore
+      nah = s => (finger && !dicht(s) ? NAHF : NAH);
     // what lies under the mouse: a point, the middle of a side (a new point waits there), a side
     function was(p) {
       const s = S();
       if (!s.P.length) return null;
       let best = null,
-        d = NAH;
+        d = nah(s);
       s.P.forEach((q, i) => {
         const e = ab2(px(q), p);
         if (e <= d) ((d = e), (best = { art: 'punkt', i }));
@@ -290,8 +296,8 @@ export const GRENZE = (() => {
       for (const k of UMRISS.kanten(s.P, true)) {
         const a = px(k.a),
           b = px(k.b);
-        if (ab2(a, b) < 34) continue;
-        if (ab2([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p) <= 9) return { art: 'mitte', i: k.i };
+        if (ab2(a, b) < (finger ? PLUS : 34)) continue;
+        if (ab2([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p) <= (finger ? 18 : 9)) return { art: 'mitte', i: k.i };
       }
       const f = UMRISS.kanteBei(s.P.map(px), true, p, 7);
       return f && ab2(px(s.P[f.i]), px(s.P[(f.i + 1) % s.P.length])) >= 34 ? { art: 'kante', i: f.i } : null;
@@ -301,6 +307,7 @@ export const GRENZE = (() => {
     // ---------------- the layer ----------------
     function maus(ev) {
       if (an !== true) return false;
+      if (ev.typ === 'pointerdown') finger = ev.e.pointerType === 'touch';
       const s = S(),
         p = ev.px,
         cv = karte.el.querySelector('canvas');
@@ -575,12 +582,13 @@ export const GRENZE = (() => {
         g.strokeStyle = DUNKEL;
         g.stroke();
       });
-      if (ueber && ueber.art !== 'punkt' && s.zu && !(zug && zug.los) && K[ueber.i]) {
-        const k = K[ueber.i],
-          m = [(k.a[0] + k.b[0]) / 2, (k.a[1] + k.b[1]) / 2];
+      // the plus of a side: of the one the mouse is over; a finger is never over one, it sees them all
+      const mitPlus = !s.zu || (zug && zug.los) ? [] : finger ? K.filter(k => k.d >= PLUS) : ueber && ueber.art !== 'punkt' && K[ueber.i] ? [K[ueber.i]] : []; // prettier-ignore
+      for (const k of mitPlus) {
+        const m = [(k.a[0] + k.b[0]) / 2, (k.a[1] + k.b[1]) / 2];
         g.beginPath();
         g.arc(m[0], m[1], 8, 0, 7);
-        g.fillStyle = ueber.art === 'mitte' ? GELB : 'rgba(255,255,255,.92)';
+        g.fillStyle = !finger && ueber.art === 'mitte' ? GELB : 'rgba(255,255,255,.92)';
         g.fill();
         g.lineWidth = 1.8;
         g.strokeStyle = DUNKEL;

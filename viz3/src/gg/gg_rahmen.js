@@ -101,14 +101,14 @@ export const GG = (() => {
     fuss: null, // where the walker stood last
     last: { bau: 0, pfl: -1 },
   };
-  // The new workplace is on for people at a desk; phones keep the old windows for now, and so do the tests of those windows.
+  // The new workplace is on for people at a desk and where it speaks to fingers (the planner); other phones keep the old windows, and so do the tests of those.
   // v25-menue (lead, 23.12.2026: a laptop's window pulled narrow showed the old windows): with a mouse or a trackpad from 640 × 460 on – the library waits
   // folded there (gg/gg_bibliothek.js), the bar and the lever show signs instead of words
   const maus = () => !!(window.matchMedia && window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches);
   const enabled = () =>
     !QS.has('gartenalt') &&
     (!navigator.webdriver || QS.has('gg')) &&
-    (QS.has('gg') || GGFREIN.passt(window.innerWidth, window.innerHeight, maus()));
+    (QS.has('gg') || GGFREIN.passt(window.innerWidth, window.innerHeight, maus(), GGFINGER.an()));
   const byOrder = (a, b) => (a.order || 50) - (b.order || 50);
   const put = (L, o) => {
     if (!o || !o.id) return o;
@@ -817,10 +817,18 @@ export const GG = (() => {
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
-  // (e11 … e13 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, shell/css/ruhig.css)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13'];
+  // (e11 … e14 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, then the other drafts – the window of the draft has
+  // them: wechsel() –, shell/css/ruhig.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14'];
   let engH = null,
     engW = -1;
+  // the drafts, where the bar has no room for them (e14)
+  function wechsel(cur) {
+    const L = GBAU.ALLE.filter(k => k === cur || GBAU.draftUsed(k));
+    if (L.length < 2 || !G.el.top.classList.contains('e14')) return '';
+    const n = k => k + (GBAU.draftName(k) ? ' · ' + esc(GBAU.draftName(k)) : '');
+    return `<div class="gg-akt" role="group" aria-label="Entwurf wechseln">${L.map(k => `<button type="button" class="gg-chip${k === cur ? ' on' : ''}" data-entw="${k}" aria-pressed="${k === cur}">${n(k)}</button>`).join('')}</div>`;
+  }
   function engen() {
     const el = G.el.top;
     if (!el || el.hidden) return;
@@ -1219,7 +1227,7 @@ export const GG = (() => {
           !(GPLAN.plannedGet ? GPLAN.plannedGet().length : 0) &&
           !Object.keys(GBAU.state.best || {}).length;
       h =
-        `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
+        `<h4>Entwurf ${cur}</h4>${wechsel(cur)}<label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
         // v25-haerte: earlier states – near the top, one line while folded: who needs them has just lost something
@@ -1293,6 +1301,7 @@ export const GG = (() => {
     // qwen/gartenkalender: pick the month of the garden calendar
     const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf], [data-gruppe]');
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
+    if (e.target.closest('[data-entw]')) return onTop(e); // (wechsel)
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, ids] = z.dataset.zeig.split(':'),

@@ -97,6 +97,7 @@ export const GAERTENSTIL = `
 .gp-weg p,.gp-klein{color:var(--l);font-size:13px}
 .gp-weg .gp-knopf{grid-column:2;grid-row:1/span 2;min-width:150px}
 .gp-weg .gp-namefeld{margin-top:6px;font-weight:400}
+@media (max-width:560px){.gp-weg{grid-template-columns:minmax(0,1fr)}.gp-weg .gp-knopf{grid-area:auto;margin-top:7px;justify-content:center}}
 .gp-knopf:disabled{opacity:.45;cursor:default}
 .gp-gast .gp-plan{aspect-ratio:476/236;margin-bottom:12px}
 .gp-tasten{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}

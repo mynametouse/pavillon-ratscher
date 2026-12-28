@@ -15,6 +15,7 @@ globalThis.localStorage = {
 const { ALLES } = await import('../../src/grund/pruefer/alles_liste.js');
 const { GGORD } = await import('../../src/gg/gg_ordnung.js');
 const { UEBERSETZER } = await import('../../src/grund/sprache/uebersetzer.js');
+const { FINGERWORT } = await import('../../src/grund/sprache/finger.js');
 
 test('every entry says what it is, what one gets, where it stands, and opens something', () => {
   const ids = ALLES.L.map(e => e.id);
@@ -28,6 +29,13 @@ test('every entry says what it is, what one gets, where it stands, and opens som
     else assert.ok(e.tu, `${e.id}: what to do there`);
     assert.ok(e.name.length <= 32 && e.satz.length <= 90, `${e.id} is too long for its line`);
     assert.ok([undefined, 'platz', 'garten'].includes(e.braucht), e.id);
+  }
+});
+test('on a phone an entry speaks of no side, no key and no mouse', () => {
+  for (const e of ALLES.L.filter(e => e.auf)) {
+    const da = e.finger || FINGERWORT.de(e.tu);
+    assert.doesNotMatch(da, /[Kk]lick|\b[Ll]inks auf|\b[Rr]echts (stellst|änderst|entstehen|ins|auf)|Taste|Maus|\b(Esc|R|X|E)\b/, e.id);
+    if (e.finger) assert.notEqual(e.finger, FINGERWORT.de(e.tu), `${e.id}: that word turns by itself`);
   }
 });
 test('the shelves and tools named are those of the garden', () => {
