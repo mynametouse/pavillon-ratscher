@@ -90,8 +90,8 @@ export function saetzeAus(code, datei) {
   const baum = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module', locations: true }),
     aus = [];
   const melde = (roh, luecken, n, latein) => {
-    // (a packed list: 'dusche=Mit Holzrost|vs-dusche=Solarsäule')
-    if (/^[\w-]+=[^|=]+(?:\|[\w-]+=[^|=]+)+$/.test(roh)) return roh.split('|').forEach(q => melde(q.slice(q.indexOf('=') + 1), luecken, n, latein));
+    // (a packed list: 'dusche=Mit Holzrost|vs-dusche=Solarsäule', 'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten')
+    if (/^[\w:-]+=[^|=]+(?:\|[\w:-]+=[^|=]+)+$/.test(roh)) return roh.split('|').forEach(q => melde(q.slice(q.indexOf('=') + 1), luecken, n, latein));
     const L = /<[a-zA-Z/!][^<]*>/.test(roh) ? segmente(roh) : [{ t: glatt(roh), art: 'text' }];
     for (const { t, art } of L) {
       // gaps get their numbers anew, in the order in which they stand there

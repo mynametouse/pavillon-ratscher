@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
+import { STANDORT } from '../../src/grund/klima/standort.js';
 import { saetzeAus, saetzeAusHtml, saetzeAusDaten, technik, vielleicht } from './saetze.mjs';
 const HIER = path.dirname(fileURLToPath(import.meta.url)),
   VIZ = path.join(HIER, '../..'),
@@ -25,6 +26,14 @@ export function tabelle() {
   return T;
 }
 export const ohne = () => new Set(fs.existsSync(OHNE) ? JSON.parse(lies(OHNE)) : []);
+// the plant data as the planner shows them: naht_worte.py makes their sentences general while they are loaded, STANDORT.daten after that
+export function pflanzensaetze() {
+  const g = path.join(KOPIE, 'gplan/gplan.js'),
+    w = fs.existsSync(g) && lies(g).match(/JSON\.parse\((\[\[[\s\S]*?\]\])\s*\.reduce\(/),
+    allgemein = t => (w ? Function('return ' + w[1])() : []).reduce((t, [a, b]) => t.split(a).join(b), t),
+    [pflanzen, regeln, gilden, waldgarten] = [['pflanzen', 'pflanzen'], ['pflanzen', 'regeln'], ['pflanzen', 'gilden'], ['waldgarten', 'waldgarten']].map(([ordner, n]) => JSON.parse(allgemein(lies(path.join(VIZ, 'extra', ordner, 'dist/gartenplaner', n + '.json'))))); // prettier-ignore
+  return Object.entries({ ...STANDORT.daten({ pflanzen, regeln, gilden }), waldgarten }).flatMap(([n, d]) => saetzeAusDaten(d, n + '.json'));
+}
 // → Map(German → { de, wo: [files], luecken, art, reihe })
 export function sammle() {
   const S = new Map();
@@ -56,11 +65,7 @@ export function sammle() {
     }
     for (const m of L) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
   }
-  // (the plant data as the planner reads them: naht_worte.py makes their sentences general while they are loaded)
-  const g = path.join(KOPIE, 'gplan/gplan.js'),
-    w = fs.existsSync(g) && lies(g).match(/JSON\.parse\((\[\[[\s\S]*?\]\])\s*\.reduce\(/),
-    allgemein = t => (w ? Function('return ' + w[1])() : []).reduce((t, [a, b]) => t.split(a).join(b), t);
-  for (const [ordner, n] of [['pflanzen', 'pflanzen'], ['pflanzen', 'regeln'], ['pflanzen', 'gilden'], ['waldgarten', 'waldgarten']]) nimm(saetzeAusDaten(JSON.parse(allgemein(lies(path.join(VIZ, 'extra', ordner, 'dist/gartenplaner', n + '.json')))), n + '.json'));
+  nimm(pflanzensaetze());
   return S;
 }
 export const sichtbar = de => !technik(de);

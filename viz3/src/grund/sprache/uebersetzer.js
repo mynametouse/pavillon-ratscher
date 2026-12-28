@@ -130,6 +130,9 @@ export const UEBERSETZER = (() => {
   const SATZ = /(?<=\p{L}[.!?…]["“”»)]?|\d[!?]|(?:\d{3}|,\d+)\.|\)[.!?]) (?=["„»(]?[\p{Lu}\d])/u,
     KURZ =
       /(?:^|[ (‚„“‘])(?:[zduosiv]|Abs|Art|Kap|Buchst|gem|lt|bes|usw|z\. ?B|ca|bzw|Nr|St|Dr|Abb|S|u\. ?a|d\. ?h|ggf|inkl|zzgl|max|min|Std|Min|Mio|evtl|vgl|sog|bot|var|subsp|cv)\.$/;
+  // where a text can be cut, and what stands there in English
+  const FUGE = new RegExp('( – | · |[;:,] | und | oder |' + SATZ.source + ')', 'u'),
+    FUGEN = { ' und ': ' and ', ' oder ': ' or ' };
   // („1 Stück“ and „2 Stück“ are the same word, piece and pieces are not)
   const EINZAHL = /(?<![\d.,\/–-])(1 (?:more )?(?:piece|set|window|post|rafter|beam|joist|frame|length|panel|litre|metre|step|part|helper|error|sausage|character))s(?!\p{L})/gu; // prettier-ignore
   // a text sentence by sentence (the tables hold single sentences: viz3/extra/planer-englisch/saetze.mjs)
@@ -237,6 +240,17 @@ export const UEBERSETZER = (() => {
       GEDAECHTNIS.set(s, { q, ab: schnitte > vor ? tiefe : 0 });
       return q;
     }
+    // the same with the other first letter („im Schatten“ – „Im Schatten“), and the English for it
+    const istGross = s => s[0] === s[0].toUpperCase(),
+      anders = s => (istGross(s) ? s[0].toLowerCase() : s[0].toUpperCase()) + s.slice(1),
+      wieIn = (s, en) => (istGross(s) ? gross(en) : klein(en, ''));
+    // word for word in the table
+    const genau = s => {
+      const g = GENAU.get(s);
+      if (g !== undefined || !s) return g;
+      const q = GENAU.get(anders(s));
+      return q === undefined ? q : wieIn(s, q);
+    };
     // every sentence with gaps that fits, the one that says most first, until one is good enough
     function muster(s, tiefe, nimm) {
       for (const p of kandidaten(s)) {
@@ -280,6 +294,37 @@ export const UEBERSETZER = (() => {
       }
       return false;
     }
+    // a long text is a row of things the table knows word for word: sentences, entries of a list with commas and an „und“ of their own, a name or a number between them.
+    // The fewest pieces that say all of it, or nothing
+    function reihe(s, tiefe) {
+      const A = s.split(FUGE),
+        n = (A.length + 1) / 2,
+        B = Array(n + 1);
+      if (n < 3 || n > 80) return null;
+      B[n] = { fremd: 0, n: 0 };
+      for (let i = n - 1; i >= 0; i--)
+        for (let j = n - 1; j >= i; j--) {
+          const dann = B[j + 1],
+            schlechter = f => B[i] && (f > B[i].fremd || (f === B[i].fremd && dann.n + 1 >= B[i].n));
+          if (schlechter(dann.fremd)) continue;
+          const de = A.slice(2 * i, 2 * j + 1).join(''),
+            en = genau(de),
+            fremd = dann.fremd + (en === undefined ? 1 : 0);
+          if ((en === undefined && j > i) || schlechter(fremd)) continue;
+          B[i] = { fremd, n: dann.n + 1, de, en, j };
+        }
+      if (B[0].n === n && !/[.!?…] /.test(s)) return null; // (nothing but single words: that is for the sentences with gaps)
+      let t = '',
+        r = 0;
+      for (let i = 0; i < n; i = B[i].j + 1) {
+        const q = B[i].en === undefined ? hole(B[i].de.trim(), tiefe + 1) : { t: B[i].en, r: 0 },
+          vor = i ? A[2 * i - 1] : '';
+        r += q.r;
+        if (r >= 0.5) return null;
+        t += (FUGEN[vor] || vor) + (/^(?:, | und | oder )$/.test(vor) ? klein(q.t, B[i].de) : q.t);
+      }
+      return { t, r, ganz: true };
+    }
     // → { t: the English text, r: how much German is left in it }
     function suche(s, tiefe) {
       if (!s) return { t: s, r: 0 };
@@ -299,15 +344,14 @@ export const UEBERSETZER = (() => {
       };
       best.roh = true;
 
+      // several sentences: mostly the table knows them one by one, and that is by far the shortest way
+      const S = saetze(s);
+      if (kurz && S.length > 1 && nimm(reihe(s, tiefe))) return best;
       // 1. a sentence with gaps
       if (kurz && muster(s, tiefe, nimm)) return best;
-      // 2. the same with the other first letter („im Schatten“ – „Im Schatten“)
-      const c = s[0],
-        d = c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase();
-      if (c !== d && !best.flip) {
-        const q = GENAU.get(d + s.slice(1));
-        if (q !== undefined) return { t: c === c.toUpperCase() ? gross(q) : klein(q, ''), r: 0 };
-      }
+      // 2. the same with the other first letter
+      const wie = genau(s);
+      if (wie !== undefined) return { t: wie, r: 0 };
       // (a sentence of the table without its full stop: a bracket with the paragraph follows)
       if (kurz && / \S+ /.test(s) && !/[.:!?…]$/.test(s)) {
         const g = GENAU.get(s + '.'),
@@ -333,7 +377,6 @@ export const UEBERSETZER = (() => {
         return { t: m[1] + q.t, r: q.r };
       }
       // 4. sentence by sentence
-      const S = saetze(s);
       if (S.length > 1) {
         const Q = S.map(q => hole(q, tiefe + 1));
         if (nimm({ t: Q.map(q => q.t).join(' '), r: Q.reduce((a, q) => a + q.r, 0) })) return best;
@@ -351,7 +394,8 @@ export const UEBERSETZER = (() => {
         if (nimm({ t: `${A[0].t} ‘${m[2]}’${m[3].startsWith(' ') ? ' ' : ''}${A[1].t}`, r: A[0].r + A[1].r }))
           return best;
       }
-      // 5. parts side by side
+      // 5. parts side by side: first the longest pieces, then one sign after the other
+      if (kurz && S.length < 2 && nimm(reihe(s, tiefe))) return best;
       for (const [de, en, eng] of TRENNER) {
         if (!s.includes(de)) continue;
         const T = s.split(de);
@@ -372,6 +416,8 @@ export const UEBERSETZER = (() => {
         if (nimm({ t: Q.join(en), r })) return best;
       }
       if (!kurz) return best;
+      // a sentence with gaps that begins with the other letter („Winterhart bis −20 °C“ – „winterhart bis {hart}“)
+      if (muster(anders(s), tiefe, q => nimm({ ...q, t: wieIn(s, q.t) }))) return best;
       if (/^\p{L}[\p{L}-]*(?:\/\p{L}[\p{L}-]*)+$/u.test(s)) {
         const Q = s.split('/').map(q => hole(q, tiefe + 1));
         if (Q.every(q => q.r < 1) && nimm({ t: Q.map((q, i) => (i ? klein(q.t, '') : q.t)).join('/'), r: Q.reduce((a, q) => a + q.r, 0) })) return best; // prettier-ignore

@@ -20,6 +20,19 @@ TEXT = {
 """, """        for (const w of String(window.SPRACHE && window.SPRACHE.an ? window.SPRACHE.leise(e.name) : e.name).split(/[^A-Za-zÄÖÜäöüß0-9]+/))
 """),
     ],
+    # (one German word, two things: the German sentence is the key of its English one, so it says here which of the two it means – a bulb and a pear, a basket and the head of a sunflower)
+    'gg/gg_familie.js': [(alt + ende, neu + ende) for alt, neu, ende in (
+        ('lichterkette-frei:birnen=Birnen', 'lichterkette-frei:birnen=Glühbirnen', '|'),
+        ('korblampe=Korb', 'korblampe=Geflochten', '|'),
+        ('feuerkorb=Korb', 'feuerkorb=Feuerkorb', '|'),
+        ('kerzenkranz=Kranz', 'kerzenkranz=Kerzenkranz', '|'),
+        ("['kranz', 'Kranz', 'dinge/deko'", "['kranz', 'Türkranz', 'dinge/deko'", ','),
+        ('baumscheibe=Baumscheibe', 'baumscheibe=Scheibe vom Stamm', '|'),
+        ('tontopf=Einer', 'tontopf=Ein Topf', '|'),
+        ('sandkasten=Kasten', 'sandkasten=Sandkasten', '|'),
+        ('werkzeugkasten=Kasten|werkzeugkiste=Kiste|werkzeugwand=Wand|schraubenglaeser=Schrauben', 'werkzeugkasten=Werkzeugkasten|werkzeugkiste=Werkzeugkiste|werkzeugwand=Werkzeugwand|schraubenglaeser=Schraubengläser', "'"),
+        ('vs-modul=Fest', 'vs-modul=Fest montiert', '|'),
+    )],
     'gg/gg_bibliothek.js': [
         ("""        art = GGORD.norm(f.name).startsWith(w) || !genannt,
 """, """        art = GGORD.norm(f.name).startsWith(w) || (window.SPRACHE && window.SPRACHE.an && GGORD.norm(window.SPRACHE.leise(f.name)).startsWith(w)) || !genannt,
