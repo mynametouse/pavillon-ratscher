@@ -111,7 +111,8 @@ export const GGJTREIN = (() => {
   const stufen = (L, w, rand) =>
     L.map(([v, c]) => `<stop offset="${f1((100 * stelle(v, 0, 1, w, rand)) / w)}%" stop-color="${c}"/>`).join('');
   function jahr({ w = 346, h = 42, rand = 3.5 } = {}) {
-    const mitte = i => stelle(i + 0.5, 0, 12, w, rand),
+    // (a tree stands where the handle is in the middle of its month)
+    const mitte = i => stelle((TAG1[i] + TAG1[i + 1] + 1) / 2, 1, 365, w, rand),
       quer = k => M.map((q, i) => [(i + 0.5) / 12, q[k]]),
       fuss = h - 7;
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true"><defs>`;

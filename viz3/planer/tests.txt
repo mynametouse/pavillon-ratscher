@@ -50,3 +50,4 @@ planer_formen:stufen,l-form,regal
 planer_paket
 planer_papier:eben
 planer_papier:hang,reihe
+planer_jahrtag
