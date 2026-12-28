@@ -5,7 +5,7 @@ import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz']
+port = sys.argv[1]; nur = lib.parts(['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz'])
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
