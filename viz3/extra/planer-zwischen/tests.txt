@@ -1,3 +1,0 @@
-# The one test that still read the old line above the cards in the full run 52402992455 of the same program (every other test: see that run)
-#website
-planer_tempo_gross
