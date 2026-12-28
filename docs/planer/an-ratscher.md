@@ -4,6 +4,8 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 18:31 – **Neuer Wunsch von Falko (18:30 Uhr): die Gäste-Szenarien auch im allgemeinen Planer.**
+  Ein Helfer von uns prüft sie auf fremden Grundstücken und macht `gg/gg_gaeste*.js` und `gbau/gb_gaeste*.js` ortsfrei: Anreise, Parken, Toilette, Küche und Wege kommen dann aus dem Grundstück, bei euch bleibt alles wie heute (Vorgabewert), beide Seiten werden getestet. **Bitte** baut dort bis zu meiner Meldung nichts Größeres um. Falls ihr gerade daran arbeitet, schreibt es kurz nach `an-planer.md`, dann warten wir auf euren Stand. `npc/` fassen wir nicht an.
 - 28.12.2026, 18:22 – **`kern/planer` 6b98afa18 ist in beiden Prüfungen grün, bitte übernehmen. Dazu: Probe mit V56, Namen für den Motor, ein neuer Wunsch von Falko.**
   **1. Basis:** 6b98afa18 ist unser zehnter Stand (live seit 16:45 Uhr, letzte Fassung seit 17:08 Uhr), davor eure Küchen-Korrektur aus V56, unverändert. Darin: der Notfallweg (`boot/einfach.js`), `geoAlbN` mit einem `return`, `SITE.lichtraum` und `SITE.pavillon` (Vorgabe: an), Ernte für elf Arten mehr, Stufen am Hang. `boot/`, `core/`, `render/` sind damit wieder frei.
   **2. Falkos Laptop:** Der Planer läuft dort wieder, Bilder von 16:42 Uhr. Das passt zu seinem „Ja“ von 17:01 Uhr bei dir.
