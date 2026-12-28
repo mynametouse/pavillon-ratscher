@@ -136,13 +136,28 @@ class Gefragt(list):
             try: r.abort()
             except Exception: pass
         self.offen = []
+# the federal map of heavy rain, in its own colours: a pool of 16 m on the property (2 m east of the middle of the box), deeper in its middle, a ditch 38 m west of it; more of it in the extreme rain
+def regen(w, s, o, n, b, h, extrem):
+    k = 1.5893; mx, my = (w + o) / 2, (s + n) / 2; d = bytearray(b * h * 4); r1, r2 = (12, 7) if extrem else (8, 4); tief = b'\x6e\x99\xff\xff' if extrem else b'\x99\xcc\xff\xff'
+    for j in range(h):
+        y = (n - (n - s) * (j + 0.5) / h - my) / k
+        for i in range(b):
+            x = (w + (o - w) * (i + 0.5) / b - mx) / k; r = math.hypot(x - 2, y)
+            if r < r1 or -40 < x < -36: d[(j * b + i) * 4:(j * b + i) * 4 + 4] = tief if r < r2 else b'\xcc\xec\xff\xff'
+    return pnga(b, h, d)
+
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
         u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
         if p.hostname in ('localhost', '127.0.0.1'): return r.continue_()
+        if 'wms_starkregen' in u:
+            gefragt.append(('regen', u))
+            if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)
+            if u not in fotos: fotos[u] = regen(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'extrem' in q['LAYERS'])
+            return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))
             if 'karte' in aus: return r.fulfill(status=503, body='')

@@ -105,6 +105,7 @@ with lib.browser() as b:
     # (step 3 is docs/planer/baeume.md; behind it the name and the file)
     pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000)
     pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
+    n = (p.get('nass') or {}).get('flaechen') or []; ck('… and the packet knows where a heavy rain gathers, with the source', [f['ab'] for f in n] == [.1, .3] and all(abs(v) < 40 for f in n for q in f['umriss'] for v in q) and [q['lizenz'] for q in p['quellen'] if 'Starkregen' in q['was']] == ['dl-de/by-2-0'], json.dumps(p.get('nass')))
     with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
     datei = json.load(open(d.value.path(), encoding='utf8')); ck('saved as a file', datei == p and d.value.suggested_filename == 'Garten-in-Musterdorf.garten.json', d.value.suggested_filename)
     ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0 and not pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pav-')).length"))
