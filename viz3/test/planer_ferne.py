@@ -4,7 +4,7 @@
 import sys, os, json, math, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = sys.argv[2:] or ['echt', 'ohne', 'beispiel']
+port = sys.argv[1]; nur = sys.argv[2:] or ['echt', 'arbeiter', 'ohne', 'beispiel']
 OUT = lib.out('planer_ferne'); ck = lib.Checks('planer_ferne'); errs = []
 LAT, LON = 52.5145, 13.3501  # (a public park)
 def kachel(z, lat, lon): r = math.radians(lat); return (lon + 180) / 360 * 2 ** z, (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * 2 ** z
@@ -27,24 +27,30 @@ def foto(r):
     """the aerial photo of the state: squares in two reds (a picture of one colour counts as none)"""
     q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(r.request.url.split('?')[1]).items()}; w, h = int(q.get('WIDTH', 0)), int(q.get('HEIGHT', 0))
     r.fulfill(status=200, body=M.foto(0, 0, 240, 240, w, h, (190, 80, 70)), content_type='image/png', headers={'access-control-allow-origin': '*'}) if w else r.fulfill(status=503, body='', headers={'access-control-allow-origin': '*'})
-def seite(b, tot=False):
+def seite(b, tot=False, halt=None):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); G = []
     def dienst(r):
         G.append(r.request.url); z, x, y = (int(q) for q in r.request.url.split('?')[0].rsplit('.', 1)[0].split('/')[-3:])
         if tot: return r.abort()
-        r.fulfill(status=200, body=(hoehen if 'mapterhorn' in r.request.url else karte)(z, x, y), content_type='image/png' if 'mapterhorn' in r.request.url else 'application/x-protobuf', headers={'access-control-allow-origin': '*'})
+        if halt is not None and not halt.get('los'): return halt['L'].append(r)
+        antwort(r, z, x, y)
+    def antwort(r, z, x, y): r.fulfill(status=200, body=(hoehen if 'mapterhorn' in r.request.url else karte)(z, x, y), content_type='image/png' if 'mapterhorn' in r.request.url else 'application/x-protobuf', headers={'access-control-allow-origin': '*'})
     P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/eben.json'))); P['ort'].update(lat=LAT, lon=LON, hoehe=35, bundesland='BE'); P['quellen'] = [{'was': 'Test', 'von': 'Test', 'lizenz': '', 'stand': '', 'link': ''}]
     ctx.route('**/planer/beispiele/fern.json', lambda r: r.fulfill(status=200, body=json.dumps(P), content_type='application/json'))
+    if halt is not None: halt.update(L=[], frei=lambda: (halt.update(los=True), [antwort(r, *(int(q) for q in r.request.url.split('?')[0].rsplit('.', 1)[0].split('/')[-3:])) for r in halt['L']]))
     for s in ('tiles.mapterhorn.com', 'sgx.geodatenzentrum.de'): ctx.route(f'https://{s}/**', dienst)
     for s in ('gdi.berlin.de', 'isk.geobasis-bb.de'): ctx.route(f'https://{s}/**', (lambda r: r.abort()) if tot else foto)
+    # (the test server's strict policy would hold for the worker as well; the published page has none)
+    ctx.route('**/planer/lazy/ferne-*.js', lambda r: r.fulfill(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../dist/planer/lazy', r.request.url.split('/')[-1]), content_type='text/javascript'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); return ctx, pg, G
 def garten(pg, name):
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg&ferne'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')
 def bild(pg, name, w): pg.evaluate("w => { GAME.view(w[0], w[1], KERN.ground(w[0], w[1]) + w[2], w[3], w[4], 60); }", w); lib.shot(pg, OUT, name)
 # the colour of the ground round some places, seen from straight above, without the trees and houses of the far land
 FARBEN = """([o, P]) => { for (const m of FERNEKOERPER.S.netze) m.visible = false; GAME.view(o[0], o[1], KERN.terrain(o[0], o[1]) + o[2], 0, -89.9, 60); GAME.shot(); const c = document.querySelector('#stage canvas'), g = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }).getContext('2d'); g.drawImage(c, 0, 0);
   for (const m of FERNEKOERPER.S.netze) m.visible = true; return P.map(([x, y]) => { const v = new THREE.Vector3(x, KERN.terrain(x, y), -y).project(GAME.cam), d = g.getImageData((v.x + 1) / 2 * c.width - 4, (1 - v.y) / 2 * c.height - 4, 8, 8).data, s = [0, 0, 0]; for (let i = 0; i < 256; i++) if (i % 4 < 3) s[i % 4] += d[i] / 64; return s.map(Math.round); }); }"""
+ABDRUCK = "FERNE.S.netze.map(m => m.geometry.attributes.position.array.reduce((h, v) => (Math.imul(h, 31) + Math.round(v * 100)) | 0, 7)).concat(FERNE.S.baeume.n)"
 weit = lambda a, b: max(abs(p - q) for p, q in zip(a, b))
 def kante(pg):
     """how much the colour jumps over the last and the first metre at the near ground's edge: (half of the places less than, three quarters less than)"""
@@ -57,6 +63,7 @@ with lib.browser() as b:
         ctx, pg, G = seite(b); s = garten(pg, 'fern'); n = len(G); bild(pg, 'echt', [0, 0, 40, 270, -8])
         ck('the land of a real place stands, out of both services', s['f']['art'] == 'echt' and not s['f']['err'] and not s['k']['err'] and s['q'] == 2, json.dumps(s))
         ck('a wood of trees, a village of houses', s['k']['baeume'] > 1500 and 90 <= s['k']['haeuser'] <= 108, s['k'])
+        m = s['f']['ms']; ck('a worker makes it, in few seconds; the page works on it a few milliseconds at a time', s['f']['wo'] == 'arbeiter' and m['bild'] + m['baeume'] + m['netz'] + m['farben'] < 9000 and s['f']['stueck'] < 60, s['f'])
         ck('no more than 30 draw calls for all of it', 0 < s['f']['aufrufe'] + s['k']['aufrufe'] <= 30, s)
         ck('fewer than 32 tiles', 8 < n < 32, n); h = pg.evaluate('[-3000, 0, 3000].map(x => FERNE.hoehe(x, 0))'); ck('the ridge stands where it is, as high as it is', abs(h[0] - h[1] - 120) < 4 and abs(h[2] - h[1]) < 3, h)
         e = pg.evaluate("Math.max(...Array.from({ length: 200 }, (_, i) => { const t = -119 + 238 * i / 199; return Math.max(...[[t, 120], [t, -120], [120, t], [-120, t]].map(([x, y]) => Math.abs(FERNE.hoehe(x, y) - KERN.terrain(x, y)))); }))"); ck('no step at the edge of the near ground', e < 0.02, e)
@@ -65,8 +72,13 @@ with lib.browser() as b:
         pg.evaluate("CLOCK.setRate('stop'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; 0"); pg.wait_for_function('FERNEKOERPER.stand().nacht > 0.5', timeout=30000); ck('in the evening there is light in the village', True); ok, g = lib.check_gl(pg); ck('no program with more than 16 textures', ok, g)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0)
         s = garten(pg, 'fern'); ck('opened again it asks nobody: the land lies in the browser', len(G) == n and s['f']['art'] == 'echt' and s['k']['haeuser'] >= 90, [n, len(G), s['f']]); ctx.close()
+    if 'arbeiter' in nur:
+        # the maps take their time: a green plain to the horizon until they are there; and a browser without workers gets the same land
+        halt = {}; ctx, pg, G = seite(b, halt=halt); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=fern&gg'); pg.wait_for_function("window.PAV_LOADED && window.FERNE && FERNE.S.stufe === 'vorab'", timeout=120000); f = pg.evaluate('FERNE.stand()'); halt['frei']() # (at once: after twice 15 s without an answer the garden does without the maps)
+        ck('while the maps are on their way: a green plain to the horizon', not f['ready'] and not f['err'] and f['dreiecke'] > 100000, f); pg.wait_for_function('FERNE.ready', timeout=60000); ck('… then the land', pg.evaluate('FERNE.stand().stufe') == 'land' and pg.evaluate('FERNE.art') == 'echt'); a = pg.evaluate(ABDRUCK); ctx.close()
+        ctx, pg, G = seite(b); s = garten(pg, 'fern&ohnearbeiter'); z = pg.evaluate(ABDRUCK); ck('without a worker the page makes the same land itself', s['f']['wo'] == 'seite' and s['f']['art'] == 'echt' and s['k']['haeuser'] >= 90 and a == z, [s['f'], a, z]); ctx.close()
     if 'ohne' in nur:
-        ctx, pg, G = seite(b, tot=True); s = garten(pg, 'fern'); ck('no service answers: level land round the garden, no error', s['f']['art'] == 'leer' and s['f']['ready'] and not s['f']['err'] and not s['k']['err'] and s['q'] == 0, json.dumps(s)); ctx.close()
+        ctx, pg, G = seite(b, tot=True); s = garten(pg, 'fern'); ck('no service answers: level land round the garden, no error', s['f']['art'] == 'leer' and s['f']['ready'] and not s['f']['err'] and not s['k']['err'] and s['q'] == 0, json.dumps(s)); k = kante(pg); ck('… and no line where the near ground ends', k[0] < 6 and k[1] < 12, k); ctx.close()
     if 'beispiel' in nur:
         ctx, pg, G = seite(b); s = garten(pg, 'hang'); bild(pg, 'hang', [-60, -60, 50, 30, -12])
         pg.evaluate("GBAU.view('3d'); 0"); pg.wait_for_timeout(1500); pg.evaluate('GAME.P.r = 400; 0'); pg.mouse.move(640, 250); pg.mouse.wheel(0, 900); pg.wait_for_timeout(900); r = pg.evaluate('GAME.P.r'); ck('the bird’s-eye view steps back until the village is in it', 300 < r <= 420, r)

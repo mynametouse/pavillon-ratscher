@@ -101,7 +101,7 @@ def programm():
     # programs that run beside the page: made of the same copy, by a name that changes with their content
     for n in naht.LAZY:
         roh = os.path.join(BAU, 'lazy', n + '.js')
-        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(src, 'lazy', n + '.js'), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
+        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', next(p for p in (os.path.join(src, o, n + '.js') for o in ('grund/lazy', 'lazy')) if os.path.exists(p)), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
         if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
         name = f'{n}-{hashlib.sha1(open(roh, "rb").read()).hexdigest()[:8]}.js'
         os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True)

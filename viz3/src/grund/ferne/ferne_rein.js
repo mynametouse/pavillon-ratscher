@@ -6,7 +6,7 @@
 //   FERNEREIN.versatz(nah, fern, ringe)        m to add to the far heights so that they meet the near ones: the middle one of the differences around the garden
 //   FERNEREIN.hoehen({ nah, felder, weit })    (x, y) → m: the near heights, from 150 m on more and more those of the fields, finest first; none: level land
 //   FERNEREIN.netz({ hoehe, hub, halb, aussen, spalten, faktor, teile }) → [{ pos, nor, hub, ix } …]      hub(x, y, width there): m above the ground (woods)
-//   *FERNEREIN.netzen(the same)                 … bit by bit
+//   *FERNEREIN.netzen(the same)                 … bit by bit      wasser(x, y): is there water at the near ground's edge?
 //   FERNEREIN.kruemmung(r)                     m the land has sunk below the level at r metres: the earth is round (light bends a little, too)
 //   FERNEREIN.K, .bild(n, halb)                the classes of the land, an empty picture { n, halb, m (metres a point), k: class, v: kind, t: tone, s: share of a way }
 //   FERNEREIN.flaeche(B, rings, class, kind)   .linie(B, points, width, class)
@@ -141,7 +141,16 @@ export const FERNEREIN = (() => {
 
   // ---------------- the net ----------------
   // Columns start at the points of the near ground's edge, once round it from the south west corner, and end evenly round a circle; rows lie a few hundredths further out each.
-  function* netzen({ hoehe, hub, halb = 120, aussen = 15000, spalten = 640, faktor = 1.045, teile = 8 }) {
+  function* netzen({
+    hoehe,
+    hub,
+    wasser = null,
+    halb = 120,
+    aussen = 15000,
+    spalten = 640,
+    faktor = 1.045,
+    teile = 8,
+  }) {
     const M = spalten,
       RC = halb * 1.1284, // (the circle as large as the square)
       ende = aussen / RC,
@@ -166,10 +175,13 @@ export const FERNEREIN = (() => {
       for (let r = 0; r < R; r++) {
         const i = r * M + k;
         if (r < 2) {
-          const q = r ? halb : halb - 1.5;
+          // (where a lake goes on beyond the edge, the bed of the near one rises to it over the last metres: the net lies over that, as water)
+          const see = wasser && wasser(ex * (halb - 3), ey * (halb - 3)),
+            q = r ? halb : halb - (see ? 5.5 : 1.5),
+            h = hoehe(ex * (r ? halb : q), ey * (r ? halb : q));
           X[i] = ex * q;
           Y[i] = ey * q;
-          Z[i] = hoehe(X[i], Y[i]) - (r ? 0 : 0.5);
+          Z[i] = see ? (r ? h : hoehe(ex * halb, ey * halb)) + 0.03 : h - (r ? 0 : 0.5);
           continue;
         }
         const q = ende ** ((r - 1) / reihen),
@@ -191,7 +203,8 @@ export const FERNEREIN = (() => {
       for (let k = 0; k < M; k++) {
         const i = r * M + k;
         let gx, gy;
-        if (r < 2) {
+        if (r < 2 && wasser && wasser(X[i] * 0.97, Y[i] * 0.97)) gx = gy = 0;
+        else if (r < 2) {
           const [x, y] = [X[i], Y[i]],
             o = 1.5;
           gx = (hoehe(x + o, y) - hoehe(x - o, y)) / (2 * o);
