@@ -9,6 +9,7 @@ import { markDirty } from '../core/assets.js';
 import { BASE } from '../core/head.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
+import { STRAUCHREG } from '../garden/trees.js'; // V56
 import { haltGrids, setPhase } from '../game/walkable.js'; // (haltGrids: v26-fluss)
 import { toast } from '../audio/audio.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -20,6 +21,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js'; // v25-stimmig
 import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBFERN } from '../gbau/gb_fernbaum.js'; // V56
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -76,16 +78,20 @@ export const GGIDEEN = (() => {
   // free in phase 0), paths, the brook as a line with its width, trees, young trees, what stands around, doors, the gate, the lane, the
   // neighbours
   // garten-bestand: always the garden of today – a draft's changes to its buildings (gbau/gb_bestand.js) are taken back while it is read
+  // V56: read anew when something of today was put right by hand – the houses, the border, the fences, a tree or a shrub, one of the small things –, or a garden would be
+  // drawn round a tree that is gone, and through the one that stands there
   function site0() {
-    const key =
-      Object.keys(BUILD)
-        .map(k => {
+    const ende = P => (P ? P.length + ':' + P[0] + ':' + P[P.length - 1] : ''),
+      key = [
+        ...Object.keys(BUILD).map(k => {
           const b = GBBEST.basis(k);
           return b.dx + ',' + b.dy + ',' + b.da;
-        })
-        .join('|') +
-      '#' +
-      FENCES.length;
+        }),
+        GBLAGE.grenzeKey,
+        ...FENCES.map(f => ende(f.pts)),
+        JSON.stringify(GBBEST.grundState()),
+        JSON.stringify(GBBEST.grundDingState()),
+      ].join('|');
     if (S0 && key === S0K) return S0;
     const gb = GBBEST.zurueck();
     try {
@@ -182,9 +188,11 @@ export const GGIDEEN = (() => {
       const p = Z(STREAM.wpt(t, STREAM.cOff(t))).map(r2);
       if (near(p, 25)) line.push(p);
     }
+    // (V56: none that was marked as not standing there, and those of the neighbourhood that were moved to the garden)
     const trees = (SI.trees || [])
-      .filter(t => inP(t, bd) || edgeD(t, bd) < 8)
-      .map(t => [t[0], t[1], t[2], t[3], t[4] || null, t[5] == null ? null : t[5]]);
+      .filter((t, i) => !GBBEST.baumWeg(i) && (inP(t, bd) || edgeD(t, bd) < 8))
+      .map(t => [t[0], t[1], t[2], t[3], t[4] || null, t[5] == null ? null : t[5]])
+      .concat(GBFERN.amGarten().map(t => [...Z(t).map(r2), t[2], t[3], t[4], null]));
     // what stands around today: the walker's colliders of phase 0 outside the buildings (not trees, not the fences on the boundary,
     // nothing planned)
     const inB = p => buildings.some(b => inP(p, b.foot)),
@@ -272,8 +280,8 @@ export const GGIDEEN = (() => {
       bach: { line, w: 2 * STREAM.WT, ditch: S.ditch, wet: S.wet },
       trees,
       // v25-stimmig: the hedge and the bushes of today (garden/trees.js), [x, y, crown radius, height] – no bench stands in them, and one looks past them
-      busch: (window.BAUMLISTE || [])
-        .filter(t => /^bush/.test(t.kind))
+      // (V56: each where and as large as it was put right, none that was taken away)
+      busch: STRAUCHREG.filter(t => !t.fehlt)
         .map(t => [...Z([t.x, t.y]).map(r2), r2(t.r), r2(t.h)])
         .filter(p => near(p, 3)),
       young: jung(),

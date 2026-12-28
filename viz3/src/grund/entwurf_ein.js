@@ -277,13 +277,14 @@ export const ENTEIN = (() => {
     vor,
     zeige,
     get stand() {
-      const { laeuft, wird, gezeigt, ms, fehler } = S,
+      const { nr, laeuft, wird, gezeigt, ms, fehler } = S,
         plaetze = S.vorab ? S.vorab.ideen.map(q => q.id) : [],
         karten = plaetze.filter(id => S.karten.has(id));
       return {
         plaetze,
         karten,
         preise: karten.map(id => S.karten.get(id).preis || 0),
+        nr, // how often they were drawn: for another plot, or other wishes
         fertig: !!S.reihe,
         laeuft,
         wird,

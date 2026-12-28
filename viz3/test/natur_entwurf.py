@@ -1,14 +1,16 @@
 # V56 (Falko, 28.12.2026, 0:41: „… anstatt ein Gesamtkonzept zu entwickeln und daraufhin diverse Gartendesigns zu entwerfen, die zum individuellen Grundstück passen“; 9:18: „… die sollen auch im
 # Privatgartenprojekt zur Verfügung stehen“): the engine that draws whole gardens (src/entwurf/, grund/entwurf_ein.js) works on Falko's own plot, through gg/gg_ort.js
+#   (always)  the first card of „Was ist neu?“ leads there
 #   regal    six gardens drawn for this plot are the first cards of the shelf, each with its plan, price and hours; a click lays one into a draft: inside the border, clear of the houses, no
 #            adviser warns, the hedge that is there stays; one step of „Rückgängig“ takes it back; it is there again after a reload
+#   richtig  a tree of today put right, one that does not stand there, a shrub taken away: the plot is read anew, and the shelf draws anew for it
 #   fenster  the window of wishes: an answer, a sign on the plan, „Warum so?“, a ready-made corner; the garden goes back into the 3D garden; what was said is there again after a reload
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9356 --serve natur_entwurf[:regal|fenster]
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9356 --serve natur_entwurf[:regal|richtig|fenster]
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'fenster']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'richtig', 'fenster']
 OUT = lib.out('natur_entwurf'); ck = lib.Checks('natur_entwurf')
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
 with lib.browser() as b:
@@ -27,6 +29,10 @@ with lib.browser() as b:
     def regal(): E("GG.bibliothek.zeige('ideen'); 0"); steps(4)
     KARTEN = """[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('img[data-entein-b]')).map(k => ({ name: k.querySelector('b').textContent, t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img').naturalWidth }))"""
     ck('the garden stands', auf())
+    # „Was ist neu?“ leads there
+    E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
+    ck('its picture stands first among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelector('#ggneu .gg-neu-e'))") == ['Gärten für dein Grundstück', True]); lib.page_shot(pg, OUT, 'neu')
+    pg.click('#ggneu .gg-neu-e >> nth=0'); steps(4); ck('and leads to the shelf', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'gaerten'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:
         p0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); regal(); da = fertig(); pg.wait_for_timeout(300); steps(3); K = J(KARTEN); st = J('ENTEIN.stand')
@@ -46,6 +52,20 @@ with lib.browser() as b:
         L = J("GBAU.state.items.map(i => [i.typ, +i.x.toFixed(2), +i.y.toFixed(2)])"); E("GG.verlauf.zurueck(); 0"); steps(8)
         ck('one step back takes the whole garden away', J("[GBAU.state.items.length, GPLAN.state.items.length]") == n0 or J("GBAU.state.items.length") < 5, json.dumps([n0, J("[GBAU.state.items.length, GPLAN.state.items.length]")])); E("GG.verlauf.vor(); 0"); bis("GBAU.state.items.length > 40", 60); steps(8)
         pg.wait_for_timeout(1200); auf(); bis("GBAU.state.items.length > 40", 60); ck('after a reload it is there again', J("GBAU.state.items.map(i => [i.typ, +i.x.toFixed(2), +i.y.toFixed(2)])") == L, str(len(L)))
+
+    if 'richtig' in ARG:
+        regal(); fertig(False); nr = J('ENTEIN.stand.nr')
+        r = J("""(() => { const P = GPLAN.site().boundary, F = GBFORM, nah = (L, q, m = 0.6) => L.some(t => Math.hypot(t[0] - q[0], t[1] - q[1]) < m), o0 = GGIDEEN.ort(), gleich = GGIDEEN.ort() === o0;
+          const i = SITE.trees.findIndex((t, k) => { const b = GBBEST.baum(k); return b && F.abstand(P, b.x, b.y) > 4 && nah(o0.trees, [b.x, b.y]); }), b = GBBEST.baum(i), alt = [b.x, b.y], neu = [b.x + 1.5, b.y + 1];
+          GBBEST.baumOrt(i, { dx: 1.5, dy: 1 }); const o1 = GGIDEEN.ort(), zieht = [nah(o1.trees, neu), nah(o1.trees, alt)];
+          GBBEST.baumFehlt(i, true); const o2 = GGIDEEN.ort(), fort = nah(o2.trees, neu); GBBEST.baumFehlt(i, false); GBBEST.baumOrt(i, null); const o3 = GGIDEEN.ort(), da = nah(o3.trees, alt);
+          const S = STRAUCHREG.findIndex(s => F.abstand(P, s.x, s.y) > 0.3), idx = 2e6 + S;   // (gbau/gb_fernbaum_rein.js STRAUCH)
+          GBBEST.baumFehlt(idx, true); const o4 = GGIDEEN.ort(), n4 = o4.things.length; GBBEST.baumFehlt(idx, false); const o5 = GGIDEEN.ort();
+          return { i, S, gleich, zieht, fort, da, n: [o0.trees.length, o2.trees.length, o3.trees.length], straeucher: [o0.things.length, n4, o5.things.length] }; })()""")
+        ck('nothing changed: the plot is the same one', r['gleich'], ''); ck('a tree put right stands there for the engine too, and no longer where it was', r['zieht'] == [True, False], json.dumps(r))
+        ck('one that does not stand there is none, taken back it is one again', not r['fort'] and r['da'] and r['n'][1] == r['n'][0] - 1 and r['n'][2] == r['n'][0], json.dumps(r['n']))
+        ck('a shrub taken away leaves its place free', r['straeucher'][1] < r['straeucher'][0] == r['straeucher'][2], json.dumps(r['straeucher']))
+        E("GG.neu(); 0"); regal(); ck('the shelf draws its gardens anew for the plot as it is now', bis(f"ENTEIN.stand.nr > {nr}", 60), ''); fertig(False)
 
     if 'fenster' in ARG:
         regal(); pg.click('#ggbib [data-entein="alle"]', timeout=120000); pg.wait_for_selector('.entw-k', timeout=120000)
