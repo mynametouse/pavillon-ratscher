@@ -224,7 +224,7 @@ td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top
           )
           .join(
             ''
-          )}${b.letzte ? `<tr class="s"><td>Zusammen</td><td class="r">${R.de(b.ges.stunden)}</td><td></td><td class="r">${R.eur(b.ges.kosten)}</td><td></td></tr>` : ''}</table><p class="fein">Geschätzt nach dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Stunden als Faustwert für den Selbstbau.</p>`,
+          )}${b.letzte ? `<tr class="s"><td>Zusammen</td><td class="r">${R.de(b.ges.stunden)}</td><td></td><td class="r">${R.eur(b.ges.kosten)}</td><td></td></tr>` : ''}</table><p class="fein">${b.je.some(q => q.plan && q.plan.alles > q.plan.eigen) ? 'Geschätzt nach dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Stunden als Faustwert für den Selbstbau.' : 'Geschätzt nach dem Plan: Material gekauft, Stunden als Faustwert für den Selbstbau.'}</p>`,
     };
     return (
       `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bautagebuch</title><style>${CSS}</style></head><body>` +

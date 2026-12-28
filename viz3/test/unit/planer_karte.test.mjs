@@ -53,6 +53,22 @@ test('which state: public places, and near a border both', () => {
     [51.3158, 9.4153, 'HE'],
   ])
     assert.equal(LAND.bei(lon, lat, 1).slice(0, codes.split(',').length).join(), codes, `${lat} ${lon}`);
+  // islands and the piece of Germany inside Switzerland: people live there
+  for (const [ort, lat, lon, code] of [
+    ['Neuwerk', 53.92, 8.5, 'HH'],
+    ['Hooge', 54.57, 8.545, 'SH'],
+    ['Langeneß', 54.64, 8.6, 'SH'],
+    ['Oland', 54.676, 8.7, 'SH'],
+    ['Gröde', 54.633, 8.72, 'SH'],
+    ['Nordstrandischmoor', 54.555, 8.81, 'SH'],
+    ['Helgoland', 54.18, 7.89, 'SH'],
+    ['Juist', 53.678, 7.0, 'NI'],
+    ['Ummanz', 54.47, 13.17, 'MV'],
+    ['Hiddensee', 54.545, 13.1, 'MV'],
+    ['Büsingen', 47.697, 8.69, 'BW'],
+    ['Bremerhaven', 53.543, 8.576, 'HB'],
+  ])
+    assert.equal(LAND.bei(lon, lat, 0.3)[0], code, ort);
   assert.deepEqual(LAND.bei(2.3376, 48.8606), [], 'Paris');
   assert.deepEqual(LAND.bei(16.37, 48.2), [], 'Wien');
   assert.deepEqual(LAND.bei(8.247, 50.005, 2).sort(), ['HE', 'RP'], 'Mainz');
@@ -262,6 +278,11 @@ test('the search: one request at a time, a second apart, answers are kept, a fai
   assert.deepEqual([L[0].name, L[0].dazu, L[0].bundesland, L[0].haus, L[0].zoom], ['Musterweg 7', '99999 Musterdorf, Thüringen', 'TH', true, 19]); // prettier-ignore
   assert.ok(L[1].zoom < 17 && L[1].zoom >= 15);
   assert.equal(L[1].dazu, 'Thüringen');
+  assert.deepEqual(
+    [L[0].strasse, L[0].nr, L[1].strasse, L[1].nr],
+    ['Musterweg', '7', '', ''],
+    'what the official address points are asked with'
+  );
   await SUCHE.finde('Musterweg 7,  Musterdorf', { holen });
   assert.equal(gefragt.length, 1, 'kept');
   assert.match(gefragt[0][1], /^https:\/\/nominatim\.openstreetmap\.org\/search\?/);
@@ -271,6 +292,41 @@ test('the search: one request at a time, a second apart, answers are kept, a fai
   assert.equal(gefragt.length, 2, 'coordinates are not sent anywhere');
   assert.equal(ort[0].bundesland, 'TH');
   await assert.rejects(SUCHE.finde('Irgendwo', { holen: async () => ({ ok: false, status: 500 }) }), /Ortssuche antwortet gerade nicht/); // prettier-ignore
+});
+
+test('the search did not get through: one more try a second later, not when the service says no', async () => {
+  const mach = (...A) => {
+      const Z = [];
+      return [Z, async () => (Z.push(Date.now()), A[Math.min(Z.length, A.length) - 1]())];
+    },
+    gut = () => ({ ok: true, json: async () => [{ lat: '51', lon: '11', name: 'Musterdorf', address: { town: 'Musterdorf', state: 'Thüringen' } }] }), // prettier-ignore
+    weg = () => Promise.reject(new TypeError('Failed to fetch')),
+    [z1, holen] = mach(weg, gut);
+  assert.equal((await SUCHE.finde('Musterdorf eins', { holen }))[0].name, 'Musterdorf');
+  assert.ok(z1.length === 2 && z1[1] - z1[0] >= 1000, JSON.stringify(z1));
+  const [z2, nie] = mach(weg);
+  await assert.rejects(SUCHE.finde('Musterdorf zwei', { holen: nie }), /antwortet gerade nicht/);
+  assert.equal(z2.length, 2);
+  const [z3, voll] = mach(() => ({ ok: false, status: 429 }));
+  await assert.rejects(SUCHE.finde('Musterdorf drei', { holen: voll }), /antwortet gerade nicht/);
+  assert.equal(z3.length, 1, 'too many questions: not one more');
+});
+
+test('a hit names street and number: of a house, of a street alone, of a hamlet whose houses have numbers but no streets', () => {
+  const was = address => (({ strasse, nr, haus }) => [strasse, nr, haus])(SUCHE.treffer({ lat: '51', lon: '11', address })); // prettier-ignore
+  assert.deepEqual(was({ road: 'Musterweg', house_number: '7 a', town: 'Musterdorf' }), ['Musterweg', '7 a', true]);
+  assert.deepEqual(was({ road: 'Musterweg', town: 'Musterdorf' }), ['Musterweg', '', false]);
+  assert.deepEqual(was({ pedestrian: 'Musterplatz', house_number: '3', town: 'Musterdorf' }), [
+    'Musterplatz',
+    '3',
+    true,
+  ]);
+  assert.deepEqual(was({ hamlet: 'Kleinmuster', house_number: '12', village: 'Musterdorf' }), [
+    'Kleinmuster',
+    '12',
+    true,
+  ]);
+  assert.deepEqual(was({ hamlet: 'Kleinmuster', village: 'Musterdorf' }), ['', '', false]);
 });
 
 test('a photo of one colour is no photo', () => {

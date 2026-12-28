@@ -13,13 +13,14 @@ import { rebuildGrids } from '../../game/walkable.js';
 import { heuteAn, heuteAus } from '../../garden/heute_reg.js';
 import { ABEND } from '../../time/abend.js';
 import { BAUFEST } from '../bau/bau_fest.js';
+import { DURCHGANG } from './durchgang.js';
 import { GELAENDE } from './gelaende.js';
 import { HAUSREIN } from './haus_rein.js';
 export const HAEUSER = (() => {
   const P = window.GRUNDSTUECK,
     S = BAUFEST.stoffe({ THREE, basis: BASE, nachher: m => patchSV(m) }),
     tor = window.SITE.ankunft && window.SITE.ankunft.tor,
-    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [] }), // prettier-ignore
+    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [], wege: DURCHGANG.wege }), // prettier-ignore
     boden = q => GELAENDE.hoehe(q[0], q[1]);
   scene.add(B.gruppe);
   S.fertig().then(() => markDirty(true));
@@ -66,9 +67,19 @@ export const HAEUSER = (() => {
       },
     });
   }
-  for (const d of P.bestand)
-    if (d.typ === 'mauer')
-      for (const L of B.stuecke(d)) COL.push(...HAUSREIN.mauer(L, d.breite || 0.3, boden, d.hoehe || 1));
+  // a wall stops a walker where it stands; where a new way goes through it is built again, with an opening
+  for (const d of P.bestand) {
+    if (d.typ !== 'mauer') continue;
+    let da = null;
+    const halt = () => (da = HAUSREIN.tausche(COL, da, B.stuecke(d).flatMap(L => HAUSREIN.mauer(L, d.breite || 0.3, boden, d.hoehe || 1)))); // prettier-ignore
+    halt();
+    DURCHGANG.dazu(d, () => {
+      B.neu(d.id, d);
+      halt();
+      rebuildGrids();
+      markDirty(true);
+    });
+  }
   rebuildGrids();
   // in the evening the lamps behind the windows
   let alt = -1,

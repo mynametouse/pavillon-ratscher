@@ -28,6 +28,7 @@ import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
 import { GGFREIN } from './gg_fenster_rein.js';
+import { GGFINGER } from './gg_finger.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -172,7 +173,8 @@ export const GG = (() => {
   const hilfeZeilen = v => {
     // (natur-menue: what the hands do first, the lines of the tools after it, whatever order they gave themselves)
     const wz = z => (GGORD.WERKZEUG[z.id] || GGORD.REITER[z.id] ? 1 : 0),
-      L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b));
+      da = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b)),
+      L = GGFINGER.an() ? GGFINGER.zeilen(da) : da;
     for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (wz(L[i])) L.splice(i, 1);
     return L;
   };
@@ -183,6 +185,7 @@ export const GG = (() => {
       ansicht: ['plan'],
       was: 'Setzen',
       wie: 'Karte links anklicken, dann in den Plan klicken. „6 Arten“ zeigt andere Ausführungen.', // v26-menue
+      finger: 'Karte antippen, dann in den Plan tippen. „6 Arten“ zeigt andere Ausführungen.',
     },
     {
       id: 'setzen-vogel',
@@ -190,6 +193,7 @@ export const GG = (() => {
       ansicht: ['vogel'],
       was: 'Setzen',
       wie: `Karte links anklicken, dann in den Garten. ${T('R')} dreht vorher. „6 Arten“: andere Ausführungen.`, // v26-menue: one line
+      finger: 'Karte antippen, dann in den Garten tippen. „Drehen“ unten dreht vorher.',
     },
     {
       id: 'setzen-fuss',
@@ -197,6 +201,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Setzen',
       wie: `Eine Karte links oder ${T('1')}–${T('8')} wählen: es steht, wohin du schaust. Mausrad dreht, Klick oder ${T('E')} setzt, ${T('Q')} lässt los.`,
+      finger: 'Unten etwas wählen: Es steht, wohin du schaust. Tippen setzt es.',
     },
     {
       id: 'abstecken',
@@ -204,6 +209,7 @@ export const GG = (() => {
       ansicht: ['vogel', 'fuss'],
       was: 'Abstecken',
       wie: 'Flächen, Hecken, Zäune und Wege: ein Klick für den Anfang, einer für das Ende.',
+      finger: 'Flächen, Hecken, Zäune und Wege: Punkt für Punkt tippen, dann „Fertig“ unten.',
     },
     {
       id: 'verschieben',
@@ -211,6 +217,7 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Verschieben',
       wie: `Anklicken wählt, Ziehen verschiebt. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
+      finger: 'Antippen wählt, Ziehen verschiebt.',
     },
     {
       id: 'verschieben-fuss',
@@ -218,6 +225,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Verschieben',
       wie: `${T('E')} nimmt in die Hand, worauf du schaust; ein Klick setzt es ab.`,
+      finger: '',
     },
     {
       id: 'drehen',
@@ -225,6 +233,7 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Drehen',
       wie: `${T('R')} dreht das Gewählte um 15°, ${T('Umschalt')} + ${T('R')} zurück.`,
+      finger: 'Das Gewählte am Ring drehen.',
     },
     {
       id: 'kopie',
@@ -232,12 +241,14 @@ export const GG = (() => {
       ansicht: ['plan', 'vogel'],
       was: 'Kopie, Löschen',
       wie: `${T('Strg')} + ${T('D')} · ${T('Entf')}`,
+      finger: '',
     },
     {
       id: 'zurueck',
       order: 50,
       was: 'Rückgängig',
       wie: `${T('Strg')} + ${T('Z')}, wiederholen ${T('Strg')} + ${T('Y')} – oder die Pfeile oben.`,
+      finger: 'Der Pfeil oben nimmt den letzten Schritt zurück.',
     },
     {
       id: 'ausschnitt',
@@ -245,6 +256,7 @@ export const GG = (() => {
       ansicht: ['plan'],
       was: 'Ausschnitt',
       wie: 'Auf freier Fläche ziehen verschiebt den Plan, das Mausrad zoomt.',
+      finger: 'Auf freier Fläche ziehen verschiebt den Plan, zwei Finger zoomen.',
     },
     {
       id: 'blick',
@@ -252,6 +264,7 @@ export const GG = (() => {
       ansicht: ['vogel'],
       was: 'Blick',
       wie: 'Auf freier Fläche ziehen dreht den Blick, das Mausrad zoomt.',
+      finger: 'Ein Finger dreht den Blick, zwei Finger schieben ihn und zoomen.',
     },
     {
       id: 'gehen',
@@ -259,6 +272,7 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Gehen',
       wie: `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut. ${T('Alt')} oder ${T('Esc')} gibt die Maus frei.`,
+      finger: 'Der Kreis unten links geht, Wischen schaut sich um.',
     },
     {
       id: 'augen',
@@ -266,12 +280,14 @@ export const GG = (() => {
       ansicht: ['fuss'],
       was: 'Eigene Augen',
       wie: `${T('V')} wechselt zwischen eigenen Augen und Figur, das Mausrad auch. ${T('H')} vergleicht mit heute.`,
+      finger: '',
     },
     {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
       wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
+      finger: 'Unten: Plan, Vogelblick, zu Fuß. Das Auge zeigt nur den Garten.',
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
@@ -279,6 +295,7 @@ export const GG = (() => {
       order: 88,
       was: 'Werkzeuge',
       wie: 'Oben: messen, Sonne, Projekte, Gäste … – oder den Namen links in die Suche tippen.',
+      finger: 'Oben: messen, Sonne, Projekte, Gäste … – oder den Namen in die Suche tippen.',
     },
     {
       id: 'kosten',
@@ -291,6 +308,7 @@ export const GG = (() => {
       order: 95,
       was: 'Speichern',
       wie: 'Alles bleibt von selbst erhalten. Als Datei: oben das Plus neben den Entwürfen.',
+      finger: 'Alles bleibt von selbst erhalten. Als Datei: oben der runde Knopf mit dem Buchstaben.',
     },
   ])
     hilfeZeile(z);
@@ -639,10 +657,12 @@ export const GG = (() => {
   // ---------------- the page's parts ----------------
   const host = () => ($('npcpanel') && $('npcpanel').parentNode) || stage;
   // a part gets new HTML only when it changed (a click keeps its focus, a list its scroll position)
-  function fill(el, k, h) {
+  // (tausche(el, h): another way to put it in than all at once – the library: gg/gg_bibliothek.js)
+  function fill(el, k, h, tausche) {
     if (G.html[k] === h) return false;
     G.html[k] = h;
-    el.innerHTML = h;
+    if (tausche) tausche(el, h);
+    else el.innerHTML = h;
     return true;
   }
   function make() {
@@ -676,6 +696,7 @@ export const GG = (() => {
     G.el.hin.addEventListener('click', e => {
       if (e.target.closest('[data-hier]')) hierSetzen();
       else if (e.target.closest('[data-armx]')) arm(null);
+      else if (e.target.closest('[data-taste]')) GGFINGER.druecke(e.target.closest('[data-taste]').dataset.taste);
     });
     G.el.pop.addEventListener('click', onPop);
     G.el.pop.addEventListener('change', e => {
@@ -731,6 +752,7 @@ export const GG = (() => {
   function renderTop() {
     const e = GBAU.state.entw,
       S = summe(),
+      eig = GBLISTE.eigenes(S), // (planer: no second price where nobody has timber of their own)
       H = hinweisGruppen(),
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
@@ -756,7 +778,7 @@ export const GG = (() => {
         h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}" title="Jahreszeit, Tageszeit, Uhr und Lichter im Garten">${inner}${ct ? `<span class="gg-zeit">${esc(ct)}</span>` : ''}</button>`;
     }
     h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Vergleichen, Messen, Gartenjahr, Bauen, Genießen …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
-    h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">0 €</span>'}</button>`;
+    h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? (eig ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Kosten aller geplanten Dinge, grob') : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b>${eig ? `<span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : ''}` : '<span class="gg-leise">0 €</span>'}</button>`;
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
       : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
@@ -768,7 +790,8 @@ export const GG = (() => {
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10'];
+  // (e11 … e13 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, shell/css/ruhig.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13'];
   let engH = null,
     engW = -1;
   function engen() {
@@ -979,14 +1002,22 @@ export const GG = (() => {
     let h = '';
     const a = G.armiert,
       v = ansichtNow();
-    if (G.hin) h = `<span class="gg-hin-t" title="${esc(G.hin)}">${esc(G.hin)}</span>`;
+    if (G.hin && GGFINGER.an()) {
+      const F = GGFINGER.lies(G.hin);
+      if (F.text) h = `<span class="gg-hin-t">${esc(F.text)}</span>`;
+      for (const [n, k] of F.knoepfe)
+        h +=
+          k === 'Escape'
+            ? `<button type="button" class="gg-sq sm" data-taste="${k}" aria-label="${esc(n)}">${ic('x', 13)}</button>`
+            : `<button type="button" class="gg-btn sm" data-taste="${k}">${esc(n)}</button>`;
+    } else if (G.hin) h = `<span class="gg-hin-t" title="${esc(G.hin)}">${esc(G.hin)}</span>`;
     else if (a && (a.art === 'bau' || a.art === 'pflanze' || a.art === 'gilde')) {
       h =
         `<b>${esc(armName())}</b>` +
         (v === 'plan'
-          ? '<span>in den Plan klicken setzt es</span>'
+          ? `<span>${GGFINGER.an() ? 'in den Plan tippen setzt es' : 'in den Plan klicken setzt es'}</span>`
           : v === 'fuss'
-            ? '<button type="button" class="gg-btn acc" data-hier>Hier setzen</button><span><span class="gg-key">E</span> oder Klick ins Bild – ein paar Schritte vor dir</span>'
+            ? `<button type="button" class="gg-btn acc" data-hier>Hier setzen</button>${GGFINGER.an() ? '' : '<span><span class="gg-key">E</span> oder Klick ins Bild – ein paar Schritte vor dir</span>'}`
             : '<span>zum Setzen in den Plan oder zu Fuß <span class="gg-key">Tab</span></span>') +
         `<button type="button" class="gg-sq sm" data-armx title="Abbrechen (Esc)" aria-label="Abbrechen">${ic('x', 13)}</button>`;
     }
@@ -1089,7 +1120,7 @@ export const GG = (() => {
       const S = summe(),
         its = GBAU.state.items,
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
-      h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
+      h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + (GBLISTE.eigenes(S) ? eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : eur(S.alles) + (S.m3 >= 0.05 ? ' · ' + de(S.m3) + ' m³ Schnittholz' : '')) : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
@@ -1117,7 +1148,7 @@ export const GG = (() => {
           ['Teile', d => d.n],
           ['Gebäude', d => (d.bauten ? d.bauten + ' · ' + de(d.geb) + ' m²' : '–')],
           ['gekauft', d => eur(d.alles)],
-          ['eigenes Holz', d => eur(d.eigen)],
+          ...(D.some(GBLISTE.eigenes) ? [['eigenes Holz', d => eur(d.eigen)]] : []),
           ['Warnungen', d => (d.warn ? `<b class="bad">${d.warn}</b>` : '0')],
           ['Hinweise', d => d.hint],
         ])

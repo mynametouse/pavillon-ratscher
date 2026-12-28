@@ -8,6 +8,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GBREGELN } from '../../gbau/gb_regeln.js';
 import { GBNATUR } from '../../gbau/gb_natuerlich.js';
 import { drehsinn } from '../grund_ort.js';
+import { FORMENWEG } from '../formen/formen_weg.js';
 import { ENTWLAGE } from './entw_lage.js';
 export const ENTWHANG = (() => {
   const F = GBFORM,
@@ -74,8 +75,58 @@ export const ENTWHANG = (() => {
           w = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
         return Math.cos(w) < 0.79;
       });
-    // P: what has to stand level, d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
-    const dazu = (P, d, tuer) => {
+    // the ways, a point every ten centimetres
+    const wege = items
+      .filter(it => it.typ === 'weg-frei' && it.o && it.o.f)
+      .map(it => {
+        const L = F.welt(it, F.kurve(it.o.f.p, false, 0.25)),
+          ort = FORMENWEG.ort(L);
+        return Array.from({ length: Math.floor(F.laenge(L) / 0.1) + 1 }, (_, i) => ({ ...ort(i * 0.1), r: it.o.f.b / 2 + 0.04 })); // prettier-ignore
+      });
+    // those of them that pass a place by (where one leads into it it lies on it): a level place does not reach under them, or the way would be half as wide, with a wall beside it
+    const vorbei = P =>
+      wege.flatMap(W => {
+        const auf = W.map(q => F.abstand(P, q.x, q.y));
+        return W.filter((_, i) => auf[i] > -2 && !auf.slice(Math.max(0, i - 10), i + 11).some(v => v > -0.2));
+      });
+    const naechster = (S, q) => {
+      let g = null,
+        d = 1e9;
+      for (const s of S) {
+        const e = Math.hypot(s.x - q[0], s.y - q[1]);
+        if (e < d) [g, d] = [s, e];
+      }
+      return g && d < g.r ? g : null;
+    };
+    // the outline drawn back to the edge of the ways S, on the side its middle m lies; what stands there (halt: outlines) keeps its ground, even where a way lies on its edge
+    const zurueck = (Q, S, m, halt) => {
+      let neu = false;
+      const D = Q.flatMap((a, i) => {
+        const b = Q[(i + 1) % Q.length],
+          n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.15));
+        return Array.from({ length: n }, (_, k) => k ? [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n] : a); // prettier-ignore
+      }).map(q => {
+        const s = naechster(S, q);
+        if (!s) return q;
+        const v = (m[0] - s.x) * -s.u[1] + (m[1] - s.y) * s.u[0] < 0 ? -1 : 1,
+          n = [-s.u[1] * v, s.u[0] * v],
+          d = s.r - ((q[0] - s.x) * n[0] + (q[1] - s.y) * n[1]);
+        if (d < 0.02) return q;
+        // (as far as what stands there, and two fingers more: nothing may hang over)
+        const p = [q[0] + n[0] * d, q[1] + n[1] * d],
+          drin = Math.max(0, ...halt.map(H => F.abstand(H, p[0], p[1]) + 0.02));
+        if (drin > d - 0.02) return q;
+        neu = true;
+        return [p[0] - n[0] * drin, p[1] - n[1] * drin];
+      });
+      if (!neu) return Q;
+      // (its own corners stay where they were: the line drawn through fewer of them would run elsewhere)
+      const W = new Set([...Q, ...wenig(D)]),
+        E = D.filter(q => W.has(q));
+      return E.length > 2 && halt.every(H => H.every(p => F.abstand(E, p[0], p[1]) > -0.01)) ? E : Q;
+    };
+    // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
+    const dazu = (P, d, tuer, halt) => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
         nachbar = tuer === undefined ? flaechen.findIndex((A, i) => Math.abs(hoch[i] - eigen) < 0.9 && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
@@ -89,8 +140,8 @@ export const ENTWHANG = (() => {
       const f = spanne(P, hoehe);
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;
       const andere = flaechen.filter((_, i) => i !== nachbar);
-      const m = F.mitte(P),
-        E = ecke(P);
+      const m = F.mitte(P);
+      let E = ecke(P);
       // as much room round it as there is before the next level place begins; it ends at the border
       let Q = null;
       for (const g of [d, d * 0.6, d * 0.25, 0.03]) {
@@ -99,18 +150,30 @@ export const ENTWHANG = (() => {
       }
       // (a hand's breadth for the wall that may stand there – but never less than what stands on it, and at the least it ends at the border itself)
       const geht = (q, rand) => F.abstand(site.boundary, q[0], q[1]) >= rand && !andere.some(A => GBREGELN.inP(q, A));
+      const neben = vorbei(P);
       Q = Q.map((p, i) => {
         for (const rand of [RAND, 0.1, 0.02])
           for (let t = 0; t < 0.95; t += 0.1) {
             const q = [p[0] + (P[i][0] - p[0]) * t, p[1] + (P[i][1] - p[1]) * t];
-            if (geht(q, rand)) return q;
+            if (geht(q, rand) && !naechster(neben, q)) return q;
           }
+        // (a way that lies on its very edge: a hand's breadth more than what is laid there, or that would hang over)
+        if (naechster(neben, P[i])) {
+          const l = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) || 1,
+            q = [P[i][0] + ((p[0] - P[i][0]) * 0.08) / l, P[i][1] + ((p[1] - P[i][1]) * 0.08) / l];
+          if (geht(q, 0.02)) return q;
+        }
+        if (geht(P[i], 0.02)) return P[i];
         for (let t = 1; t > 0.3; t -= 0.03) {
           const q = [m[0] + (P[i][0] - m[0]) * t, m[1] + (P[i][1] - m[1]) * t];
           if (geht(q, 0.02)) return q;
         }
         return P[i];
       });
+      // (where a way lies on it the place stays as it is)
+      const frei = neben.filter(s => !halt.some(H => F.abstand(H, s.x, s.y) > 0.09 - s.r)),
+        schmal = zurueck(Q, frei, m, halt);
+      if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
       const H = Q.map(p => hoehe(p[0], p[1])),
         z = tuer === undefined ? H.reduce((s, v) => s + v, 0) / H.length : tuer,
@@ -178,7 +241,9 @@ export const ENTWHANG = (() => {
         ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       const T = u.it.st === 'terrasse' ? tuer(u.P) : null;
-      dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined);
+      const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
+      drauf.push(wenig(u.P));
+      dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
     }
     // (what belongs together and stands closer than two such areas have room – sand and swing, say – shares one)
     const einzeln = U.filter(u => u && !u.flach && !flaechen.some(Q => innen(u.P, Q))),
@@ -191,7 +256,8 @@ export const ENTWHANG = (() => {
           if (!G.includes(v) && !fertig.has(v) && v.it.st === u.it.st && GBNATUR.nahe(v.P, G[i].P, 0.9)) G.push(v);
       G.forEach(v => fertig.add(v));
       if (flaechen.some(Q => innen(u.P, Q))) continue;
-      dazu(G.length > 1 ? huelle(G.flatMap(v => v.P)) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25);
+      const drauf = G.map(v => v.P);
+      dazu(G.length > 1 ? huelle(drauf.flat()) : u.P, Math.max(...G.map(v => v.gross)) > 1.4 ? 0.5 : 0.25, undefined, drauf); // prettier-ignore
     }
     return out;
   }

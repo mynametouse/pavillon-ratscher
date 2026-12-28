@@ -56,6 +56,24 @@ test('four kinds of wall, each with a name and a sentence', () => {
   assert.deepEqual(ARTEN, ['trocken', 'beton', 'gabionen', 'palisaden']);
   for (const k of ARTEN) assert.ok(W.ARTEN[k].name && W.ARTEN[k].text && W.ARTEN[k].dick > 0.1);
 });
+test('where a wall ends in the open it has a face as well: nobody looks into it, no slab hovers', () => {
+  for (const seite of ['tal', 'berg'])
+    for (const art of ARTEN) {
+      // two metres of wall, half a metre high, its foot falling a little
+      const L = [{ seite, zu: false, lang: 2, hoch: 0.5, p: [[-1, 0, -0.5, 0], [0, 0, -0.52, 0], [1, 0, -0.55, 0]] }], // prettier-ignore
+        T = W.ARTEN[art].dick,
+        { D } = bau(art, L);
+      for (const hin of [-1, 1]) {
+        const E = D.filter(d => !d.dunkel && d.n[0] * hin > 0 && Math.abs(d.mitte[0] - hin) < 0.16 && d.mitte[2] < -0.05 && d.mitte[2] > -0.5), // prettier-ignore
+          m2 = E.reduce((s, d) => s + Math.abs(d.n[0]), 0);
+        assert.ok(m2 > 0.7 * T * 0.43, `${art}, ${seite}, ${hin}: ${m2.toFixed(3)} of ${(T * 0.43).toFixed(3)} m²`);
+        assert.ok(
+          E.every(d => d.licht[0] * hin > -0.75),
+          'the light falls on its outer side'
+        );
+      }
+    }
+});
 for (const art of ARTEN) {
   test(`${art}: on the valley side it stands outside of the level area, from below the ground up to its edge`, () => {
     const L = waende('mauer-unten'),

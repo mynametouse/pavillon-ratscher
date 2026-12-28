@@ -22,7 +22,7 @@ export const FUNDESTIL = `
 .gp-fu-k.ja:hover{background:#345a30}
 .gp-fu-k.nein{color:var(--weg)}
 .gp-fu-k.nein:hover{border-color:var(--weg)}
-.gp-fu-k kbd{margin-left:7px;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.22);font:500 10.5px/1.3 var(--f-body,system-ui,sans-serif)}
+.gp-fu-k kbd{margin-left:7px;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.22);font:500 11.5px/1.3 var(--f-body,system-ui,sans-serif)}
 .gp-fu-r{display:flex;align-items:center;gap:8px}
 .gp-fu-r>.gp-fu-k{flex:1 1 0}
 .gp-fu-link{padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px}
@@ -35,7 +35,7 @@ export const FUNDESTIL = `
 .gp-fu-titel small{color:var(--m);font-size:12px;white-space:nowrap}
 .gp-fu-herkunft{color:var(--m);font-size:12px;line-height:1.35}
 .gp-fu-frage{display:flex;align-items:center;gap:8px}
-.gp-fu-frage i{flex:none;width:18px;height:18px;border:1.6px dashed var(--i);border-radius:50%;text-align:center;font:700 11px/15px var(--f-body,system-ui,sans-serif)}
+.gp-fu-frage i{flex:none;width:18px;height:18px;border:1.6px dashed var(--i);border-radius:50%;text-align:center;font:700 12px/15px var(--f-body,system-ui,sans-serif)}
 .gp-fu-zeile{display:grid;grid-template-columns:48px 1fr 52px;align-items:center;gap:8px;min-height:26px}
 .gp-fu-zeile>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .gp-fu-zeile select{grid-column:2/4;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid var(--l);border-radius:8px;background:var(--p)}

@@ -201,18 +201,20 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
 .gp-druck{position:fixed;top:12px;right:12px;font:600 13px system-ui;padding:9px 15px;border-radius:8px;border:0;background:#1f2420;color:#fff;cursor:pointer}
 @media print{.gp-druck{display:none}body{padding:0;max-width:none}}`;
   function projekte(R) {
-    let h =
-      '<table class="gp-proj"><tr><th>Was</th><th>Stand</th><th class="z">gekauft</th><th class="z">mit eigenem Holz</th><th class="z">Holz</th><th class="z">Arbeit</th></tr>';
+    // the second price only where there is timber of one's own
+    const eig = GBPROJ.eigenes(R.gesamt.summe),
+      zwei = t => (eig ? `<td class="z">${t}</td>` : '');
+    let h = `<table class="gp-proj"><tr><th>Was</th><th>Stand</th><th class="z">gekauft</th>${eig ? '<th class="z">mit eigenem Holz</th>' : ''}<th class="z">Holz</th><th class="z">Arbeit</th></tr>`;
     for (const F of GBPROJ.belegt(R)) {
       if (!F.dinge.length && !F.pflanzen.length) continue;
-      h += `<tr class="gp-jahr"><td colspan="6">${esc(GBPROJ.fachName(R, F))}</td></tr>`;
+      h += `<tr class="gp-jahr"><td colspan="${eig ? 6 : 5}">${esc(GBPROJ.fachName(R, F))}</td></tr>`;
       for (const r of GBPROJ.gleiche(F.dinge))
         // v25-stimmig: eight mown paths are one line
-        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st ${r.stand}">${GBPROJ.NAME[r.stand]}</span></td><td class="z">${eur(r.alles)}</td><td class="z">${eur(r.eigen)}</td><td class="z">${r.m3 >= 0.005 ? de(r.m3, 2) + ' m³' : '–'}</td><td class="z">≈ ${r.std} Std.</td></tr>`;
+        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st ${r.stand}">${GBPROJ.NAME[r.stand]}</span></td><td class="z">${eur(r.alles)}</td>${zwei(eur(r.eigen))}<td class="z">${r.m3 >= 0.005 ? de(r.m3, 2) + ' m³' : '–'}</td><td class="z">≈ ${r.std} Std.</td></tr>`;
       for (const r of GBPROJ.gleiche(F.pflanzen))
-        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st${r.fest ? ' gebaut' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span></td><td class="z">≈ ${eur(r.eur)}</td><td class="z">≈ ${eur(r.eur)}</td><td class="z">–</td><td class="z"></td></tr>`;
+        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st${r.fest ? ' gebaut' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span></td><td class="z">≈ ${eur(r.eur)}</td>${zwei('≈ ' + eur(r.eur))}<td class="z">–</td><td class="z"></td></tr>`;
       const s = F.summe;
-      h += `<tr class="gp-summe"><td>Summe ${esc(GBPROJ.fachName(R, F).replace(' (dieses Jahr)', ''))}${F.ideen.n ? ` <span class="gp-leise">(davon Ideen ${eur(F.ideen.alles)})</span>` : ''}</td><td></td><td class="z">${eur(s.alles + F.pflanzEur)}</td><td class="z">${eur(s.eigen + F.pflanzEur)}</td><td class="z">${s.m3 >= 0.005 ? de(s.m3, 2) + ' m³' : '–'}</td><td class="z">${s.std ? '≈ ' + Math.round(s.std) + ' Std.' : ''}</td></tr>`;
+      h += `<tr class="gp-summe"><td>Summe ${esc(GBPROJ.fachName(R, F).replace(' (dieses Jahr)', ''))}${F.ideen.n ? ` <span class="gp-leise">(davon Ideen ${eur(F.ideen.alles)})</span>` : ''}</td><td></td><td class="z">${eur(s.alles + F.pflanzEur)}</td>${zwei(eur(s.eigen + F.pflanzEur))}<td class="z">${s.m3 >= 0.005 ? de(s.m3, 2) + ' m³' : '–'}</td><td class="z">${s.std ? '≈ ' + Math.round(s.std) + ' Std.' : ''}</td></tr>`;
     }
     return h + '</table>';
   }
@@ -250,7 +252,7 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
     h +=
       `<div class="gp-zahlen"><div><b>${G.summe.n - nU}</b><small>${G.summe.n - nU === 1 ? 'Bau' : 'Bauten'}${nU ? ' · ' + nU + (nU === 1 ? ' Umbau' : ' Umbauten') + ' am Bestand' : ''}${G.ideen.n ? ', davon ' + G.ideen.n + (G.ideen.n === 1 ? ' Idee' : ' Ideen') : ''}</small></div>` +
       `<div><b>${G.pflanzN}</b><small>${G.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'}</small></div>` +
-      `<div><b>${eur(G.summe.alles + G.pflanzEur)}</b><small>alles gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</small></div>` +
+      `<div><b>${eur(G.summe.alles + G.pflanzEur)}</b><small>${GBPROJ.eigenes(G.summe) ? `alles gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz` : 'Material und Pflanzen, geschätzt'}</small></div>` +
       `<div><b>≈ ${Math.round(G.summe.std)} Std.</b><small>Arbeit, geschätzt · ${de(G.summe.m3, 1)} m³ Holz</small></div></div>`;
     h += `<section class="gp-plan"><h2>Plan mit Maßen</h2>${M.legende ? `<p class="gp-leise">${M.legende}</p>` : ''}${M.svg}${M.tab}</section>`;
     h += `<section class="gp-neu"><h2>Ansichten</h2>`;

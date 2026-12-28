@@ -370,6 +370,12 @@ export const UEBERSETZER = (() => {
           k = m[1] === '(' ? ['(', ')'] : ['“', '”'];
         if (nimm({ t: k[0] + q.t + k[1], r: q.r })) return best;
       }
+      // a name in quotation marks behind what the table knows („im Naturschutzgebiet „Lange Rhön““)
+      m = s.match(/^([^„“”"]+) („[^„“”"]+“)$/s);
+      if (m) {
+        const A = [m[1], m[2]].map(q => hole(q, tiefe + 1));
+        if (nimm({ t: `${A[0].t} ${A[1].t}`, r: A[0].r + A[1].r })) return best;
+      }
       // a dash or a plus in front of a line
       m = s.match(/^([-–•+*▸→✓✱○] )(.+)$/s);
       if (m) {

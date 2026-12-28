@@ -183,6 +183,8 @@ satz('garden/details_haus1_innen.js', ("['Rennsteig',", "['Wandern',"), ("['Suhl
 
 # ---------------- the modes: planning only – no village, no games, nothing to change to ----------------
 wort('modus/modus.js', r"    \{\n      id: 'grenzland',[\s\S]*?\n  \];\n", '  ];\n')
+# (the way from the first garden's menu to this planner: whoever reads this is in it already)
+wort('modus/modus.js', r"\(PLANER\n\s+\? `<a class=\"mm-b\"[^`]*`\n\s+: ''\) \+\n\s*", '')
 satz('modus/modus.js',
      ("    let bar = $('mmodus');\n", "    if (menu) return; // one mode only: no bar that offers others\n    let bar = $('mmodus');\n"),
      ('<h1 id="md-h">Pavillon Ratscher</h1>', '<h1 id="md-h">Gartenplaner</h1>'),
@@ -209,7 +211,6 @@ satz('gbau/gb_huelle_plan.js',
      ('Schaut nach, wie die Wand', 'Schau nach, wie die Wand'), ('Ihr wisst, wo jeder Ständer steht', 'Du weißt, wo jeder Ständer steht'), ('das von eurer Säge', 'das von der eigenen Säge'))
 satz('gg/gg_ordnung.js', ('Wer kommt, was ihr schafft', 'Wer kommt, was zu schaffen ist'))
 satz('gg/gg_rahmen.js', ('Eure Werkstatt auswählen', 'Eine Werkstatt auswählen'), ('Ideen für euren Garten', 'Ideen für deinen Garten'))
-satz('gg/gg_neu.js', ('Klemmen, Aufbau, eure Fräsen', 'Klemmen, Aufbau, Fräsen'))
 satz('gg/gg_pflege_seiten.js', ('Mit euren Helfern', 'Mit deinen Helfern'), ('Das passt zu eurem Garten', 'Das passt zu deinem Garten'), (' euch rund ', ' dir rund '))
 satz('gg/gg_pflege.js', (', ohne eure ', ', ohne deine '), ('So macht ihr es.', 'So machst du es.'), ('Und wenn ihr wegfahrt?', 'Und wenn du wegfährst?'), ('Das macht ihr schon', 'Das machst du schon'), (' kommt ihr nicht, auch', ' kommst du nicht, auch'))
 satz('gg/gg_wochenende_rein.js', ('Das braucht ihr, die Läden sind heute zu', 'Das brauchst du, die Läden sind heute zu'))

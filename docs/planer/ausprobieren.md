@@ -1,0 +1,26 @@
+# Alles ausprobieren: was, wo man klickt, was noch fehlt
+
+Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://mynametouse.github.io/pavillon-ratscher/planer/ und geht nur mit der Maus. Alles hier am 28.12. mit echten Klicks durchgegangen, Fenster 1280 × 631.
+**Am schnellsten:** eines der drei Beispiele anklicken. Es kommt zu deinen Gärten, nichts kann kaputtgehen, und „Rückgängig“ (Pfeil oben) nimmt jeden Schritt zurück.
+
+| Was | Wo man klickt | Was noch nicht geht |
+|---|---|---|
+| **Neuer Garten** | „Neuer Garten“ → Adresse eingeben, „Suchen“ → aufs Grundstück klicken (oder „Selbst zeichnen“) → „Das ist mein Grundstück“ → Häuser und Bäume ansehen → „Passt so, in 3D öffnen“ | Hecken im Luftbild werden oft übersehen; Höhen der Bäume sind geschätzt |
+| **Beispielgärten** | unten „Zum Ausprobieren“: eben, am Hang, um die Ecke | |
+| **Ganze Gärten für dein Grundstück** | im 3D-Garten links „Gärten“ → „Für dein Grundstück gezeichnet“ → Karte anklicken, der Garten steht da. „Warum so?“ erklärt ihn | auf sehr großen Grundstücken dauern die Preise auf den Karten |
+| **… mit deinen Wünschen** | links „Gärten“ → „Wünsche angeben“ → sechs Fragen, dazu „Zeig es im Plan“: Zeichen wählen („Hier ist es oft nass“, „Schöner Blick“, „Das bleibt frei“ …) und in den Plan klicken → rechts einen Garten wählen → „In den Garten legen“ | |
+| **Fertige Ecken** | links „Ecken“ → Gruppe → Karte → in den Garten klicken. Dreht mit R, mischt neu mit X | |
+| **Starkregen und Schutzgebiete** | erscheinen beim Anlegen unter „Das habe ich gefunden“; im 3D-Garten oben „Werkzeuge“ → „Starkregen“ | Für Bayern und Baden-Württemberg kommt die Starkregenkarte laut Amt bis Ende 2027. Landschafts- und Wasserschutzgebiete kennt die bundesweite Karte erst in wenigen Ländern, die Seite sagt es dazu |
+| **Boden formen** | am besten am „Garten am Hang“: links „Wege“ → „Boden formen“ → „Terrasse im Hang“, „Ebene Fläche“, „Mulde“ oder „Hügel“ → Doppelklick in den Garten, oder die Ecken einzeln anklicken und Enter | |
+| **Stufen am Hang** | Beispiel „am Hang“ öffnen. **Von selbst:** links „Gärten“ → „Für dein Grundstück gezeichnet“ → Karte anklicken, die Wege haben Stufen, die Terrasse ein Geländer. **Im eigenen Weg:** links „Wege“ → Kiesweg quer durch den Hang zeichnen → anklicken → rechts „… Stufen anlegen“. **Einzeln:** links „Wege“ → „Boden formen“ → „Stufen aus Naturstein“. Rechts wählt man Stein, Beton oder Holz, Mauern, Geländer und Handlauf | Rampen für Rollstuhl und Rollator |
+| **Eigene Fotos** | oben „Werkzeuge“ → „Foto“ → ins gestrichelte Feld klicken, Bild wählen → im Plan zeigen, wo du standest → drei Ringe ziehen → „Fertig, vergleichen“ → Schieber | Fotos bleiben in diesem Browser, sie reisen nicht mit Link oder Datei |
+| **Pflanzen nach Klima und Boden** | links „Pflanzen“: oben steht, was hier wächst. „Boden prüfen“ stellt drei Fragen, „Nur was passt“ blendet den Rest aus. Eine Pflanze anklicken: Darunter steht, warum sie passt | |
+| **Abend und Jahreszeit** | oben auf die Uhr („Mo 1.6. · 17:10“) | |
+| **Herumgehen** | oben „Genießen“, oder unten „Zu Fuß“ | |
+| **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
+| **Plan, Einkauf, Kosten** | oben „Plan & Listen“ | Preise sind Richtwerte |
+| **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |
+| **Datei öffnen** | Startseite oben rechts „Garten-Datei öffnen“, oder die Datei auf die Seite ziehen | |
+| **Englisch** | Startseite „English“; im 3D-Garten Menü (drei Striche) → „English“ | Stimmen sprechen deutsch |
+| **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |
+| **Zurück zu deinem Garten** | „Zurück zu Falkos Garten“ oben auf der Startseite und im Menü, wenn du aus deinem Garten kommst | |

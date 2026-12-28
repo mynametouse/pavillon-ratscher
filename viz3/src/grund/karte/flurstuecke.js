@@ -1,7 +1,7 @@
 // ===================== planer, map: the official parcels (FLUR; pure but for the requests) =====================
 // Every state keeps its land register map (ALKIS) and gives the parcels away; Bavaria only a picture of them. One request for a small box brings them with number and area.
 //   FLUR.LAND['TH'] → { url, typ, … }, ['BY'] → { bild, ebene, … }           FLUR.adresse('TH', [e0, n0, e1, n1] in UTM metres) → URL
-//   FLUR.lies(text, 'TH') → [{ id, nummer, gemarkung, gemeinde, flur, flaeche, teile: [{ aussen: [[lon, lat] …], innen: [ring …] }] }]      throws when it is an error message
+//   FLUR.lies(text, 'TH') → [{ id, nummer, gemarkung, gemeinde, flur, flaeche, teile: [{ aussen: [[lon, lat] …], innen: [ring …] }], lage, nutzung, buchung, recht }]      throws when it is an error message
 //   FLUR.sammler({ holen, pixel }) → { zeige([w, s, o, n], ['TH']), flaechen: Map, bei(lon, lat), hoer(fn), stand('TH'), nochmal() }      asks box by box, each box once
 //       await .hole([lon, lat], ['BY']): the one at this place, read off the picture where there is nothing else (ablesen.js; then f.gelesen, no number, no official area)
 //   FLUR.lage() → a layer of tiles for KARTE.baue: the lines where there is only the picture of them; .an = false hides it
@@ -80,6 +80,13 @@ export const FLUR = (() => {
     if (Q.length > 1 && Math.abs(a[0] - z[0]) < 1e-9 && Math.abs(a[1] - z[1]) < 1e-9) Q.pop();
     return Q;
   }
+  // what is only looked at to choose the parcels of an address (vorwahl.js) and stays on this page: it never goes into the border, the packet or a file
+  const daneben = ({ lage, nutzung, buchung, recht }) => ({
+    lage: String(lage ?? ''), // where it lies: „Musterweg 7“
+    nutzung: String(nutzung ?? ''), // „Wohnbaufläche;800|Garten;120“
+    buchung: String(buchung ?? ''), // the mark of the entry it is registered with (Baden-Württemberg, Bremen): the same mark, one property. It names nobody
+    recht: /^\s*(kein|false|nein|$)/i.test(String(recht ?? '')) ? '' : String(recht), // a land consolidation is under way
+  });
   function liesJson(text, land) {
     const j = JSON.parse(text),
       zone = +((JSON.stringify(j.crs || '').match(/258(3[1-3])/) || [])[1] || LAND.zone(land));
@@ -96,6 +103,7 @@ export const FLUR = (() => {
         gemeinde: p.gemeinde_name || p.namgem || p.gemeinde || '',
         flur: flurText(p.flurnummer ?? p.fln ?? p.flur),
         flaeche: ganz(p.amtliche_flaeche ?? p.afl ?? p.flaeche ?? p.areaValue),
+        ...daneben({ lage: p.lagebeztxt, nutzung: p.tntxt, buchung: p.ist_gebucht, recht: p.abwrecht }),
         teile: T.map(R => ({ aussen: ring(R[0] || [], zone), innen: R.slice(1).map(r => ring(r, zone)) })),
       };
     });
@@ -130,6 +138,7 @@ export const FLUR = (() => {
         gemeinde: feld('gemeinde'),
         flur: flurText(feld('flur')),
         flaeche: ganz(feld('flaeche') || feld('amtlicheFlaeche') || feld('areaValue')),
+        ...daneben({ lage: feld('lagebeztxt'), nutzung: feld('tntxt'), buchung: (s.match(/<(?:\w+:)?istGebucht\b[^>]*href="([^"]+)"/i) || [])[1], recht: feld('abwrecht') }), // prettier-ignore
         teile,
       });
     }
@@ -294,7 +303,7 @@ export const FLUR = (() => {
     };
   }
   // (for the packet: the licences want it said that the data was worked on – turned into metres, joined, dragged)
-  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
+  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Grenze, amtliche Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
   // the picture of the lines, over the photo; white with a dark edge, as the parcels of the other states are drawn
   function lage() {
     const HALB = Math.PI * 6378137;

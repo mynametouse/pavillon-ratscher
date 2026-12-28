@@ -31,6 +31,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGAR } from './gg_ansicht_rein.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGANSICHT = (() => {
   const MODE = { plan: 'top', vogel: 'orbit', fuss: 'walk' },
     NAME = { top: 'plan', orbit: 'vogel', walk: 'fuss' },
@@ -289,17 +290,25 @@ export const GGANSICHT = (() => {
     return L;
   }
   // what covers the picture at its sides (px)
+  // how high the properties reach from below where they are a sheet over the whole width (a phone, shell/css/ruhig.css); else 0
+  function blatt() {
+    const el = window.GG && window.GG.on && window.GG.el && window.GG.el.eig,
+      q = el && !el.hidden && el.offsetWidth >= stage.clientWidth * 0.9 ? el.getBoundingClientRect() : null;
+    return q && q.height ? cv.getBoundingClientRect().bottom - q.top : 0;
+  }
   function raender() {
     const G = window.GG;
     // the frame's library (left) and properties (right), its bar and lever – as GG.planRahmen measures them
     if (G && G.on && G.el) {
-      const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
+      // (a phone: a panel over the whole width covers no side – the library while one chooses, the properties as a sheet at the bottom)
+      const breit = stage.clientWidth * 0.9,
+        w = el => (el && !el.hidden && el.offsetWidth && el.offsetWidth < breit ? el.offsetWidth + 24 : 0);
       // (natur-versorgung: its panel stands in the library's place)
       return {
         l: Math.max(w(G.el.bib), w($('ggvs')), w($('ggpflege'))), // (v25-pflege)
         r: w(G.el.eig),
         t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0),
-        b: 78,
+        b: Math.max(78, blatt()),
       };
     }
     const R = { l: 0, r: 0, t: 12, b: 12 },
@@ -385,7 +394,7 @@ export const GGANSICHT = (() => {
     return !!g && g.mode === z.mode && Math.hypot(g.x - z.x, g.y - z.y) < 1.5 && Math.abs(Math.log(z.k / g.k)) < 0.14;
   }
   function kontext(o) {
-    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE),
+    const g = GGAR.rahmen(GPLAN.site().boundary, LAGE, window.SITE),
       ich = LAGE.zurueck(P.x, P.y), // (lage: the garden's frame is measured along its own axes)
       sel = 'fokus' in o ? o.fokus : auswahl() || gruppe(),
       sp = KERN.spots().garten,
@@ -612,8 +621,96 @@ export const GGANSICHT = (() => {
     haltZiel(dz * q);
     markDirty();
   }
+  // two fingers in the Vogelblick: the ground under their middle stays under it, spreading brings it nearer, turning them turns the view. The first finger has been turning the
+  // view until then (game/input.js); it is not heard again before both are up, or the view would jump
+  const FINGER = new Map();
+  let paar = null;
+  const zweie = () => {
+    const [a, b] = [...FINGER.values()];
+    return {
+      clientX: (a[0] + b[0]) / 2,
+      clientY: (a[1] + b[1]) / 2,
+      weit: Math.max(24, Math.hypot(b[0] - a[0], b[1] - a[1])),
+      dreh: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+    };
+  };
+  function fingerAb(e) {
+    FINGER.set(e.pointerId, [e.clientX, e.clientY]);
+    if (FINGER.size !== 2 || P.mode !== 'orbit' || S.fl) return false;
+    const m = zweie(),
+      g = bodenUnter(m);
+    paar = { ...m, r: P.r, az: P.az, g, dz: P.tgt[2] - boden(P.tgt[0], P.tgt[1]) };
+    return true;
+  }
+  function fingerZug(e) {
+    if (!FINGER.has(e.pointerId)) return false;
+    FINGER.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!paar) return false;
+    if (FINGER.size !== 2 || P.mode !== 'orbit' || S.fl) return true;
+    const m = zweie();
+    P.r = GGAR.clamp((paar.r * paar.weit) / m.weit, 7, ORBMAX());
+    P.az = paar.az - (((m.dreh - paar.dreh + 540) % 360) - 180);
+    if (paar.g) haelt(m, paar.g, paar.g[2], paar.dz);
+    markDirty();
+    return true;
+  }
+  function fingerAuf(e) {
+    FINGER.delete(e.pointerId);
+    if (!FINGER.size) paar = null;
+  }
+  // the view goes so far that the ground at g (height z) lies under the pointer
+  function haelt(e, g, z, dz) {
+    const q = strahl(e),
+      ab = q.direction.y;
+    if (ab > -0.02) return null;
+    const t = (z - q.origin.y) / ab,
+      x = q.origin.x + q.direction.x * t,
+      y = -(q.origin.z + q.direction.z * t);
+    if (!g) return [x, y, z];
+    if (Math.hypot(g[0] - x, g[1] - y) > P.r * 2) return g;
+    P.tgt[0] += g[0] - x;
+    P.tgt[1] += g[1] - y;
+    haltZiel(dz);
+    return g;
+  }
+  // what is chosen and would lie under that sheet glides into the free part of the picture above it
+  function freiMachen() {
+    if (!S.on || P.mode !== 'orbit' || S.fl || !blatt()) return;
+    const f = fokusVon(auswahl());
+    if (!f) return;
+    applyCam();
+    cam.updateMatrixWorld();
+    const q = cv.getBoundingClientRect(),
+      v = new THREE.Vector3(f.x, f.z + f.h / 2, -f.y).project(cam),
+      x = q.left + ((v.x + 1) / 2) * q.width,
+      y = q.top + ((1 - v.y) / 2) * q.height,
+      oben = q.top + 76,
+      unten = q.bottom - blatt() - 56,
+      seite = Math.min(60, q.width * 0.15);
+    if (v.z < 1 && y > oben && y < unten && x > q.left + seite && x < q.right - seite) return;
+    const A = pose(P.mode);
+    haelt(
+      {
+        clientX: GGAR.clamp(x, q.left + q.width * 0.3, q.right - q.width * 0.3),
+        clientY: oben + (unten - oben) * 0.62,
+      },
+      [f.x, f.y, f.z],
+      f.z,
+      P.tgt[2] - boden(P.tgt[0], P.tgt[1])
+    );
+    if (!ruhig()) {
+      S.fl = { A, t: 0, T: 0.35, v: 'vogel', d: A.d };
+      GGCAM.fn = kamera;
+    }
+    markDirty(true);
+  }
   function zeigerAb(e) {
     if (!imBild(e)) return;
+    if (e.pointerType === 'touch' && GGFINGER.an() && fingerAb(e)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     // a click during a flight does not act on the moving camera: the flight ends at once and the click acts in the view it was going to
     if (S.fl) {
       endeFlug();
@@ -630,29 +727,18 @@ export const GGANSICHT = (() => {
     S.zug = { id: e.pointerId, g, z: g ? g[2] : P.tgt[2], dz: P.tgt[2] - boden(P.tgt[0], P.tgt[1]) };
   }
   function zeigerZug(e) {
+    if (e.pointerType === 'touch' && fingerZug(e)) return void e.stopImmediatePropagation();
     const Z = S.zug;
     if (!Z || e.pointerId !== Z.id) return;
     e.stopImmediatePropagation();
     if (P.mode !== 'orbit' || S.fl) return;
-    const q = strahl(e),
-      dzz = q.direction.y;
-    if (dzz > -0.02) return;
-    const t = (Z.z - q.origin.y) / dzz,
-      x = q.origin.x + q.direction.x * t,
-      y = -(q.origin.z + q.direction.z * t);
-    if (!Z.g) {
-      Z.g = [x, y, Z.z];
-      return;
-    }
-    const sx = Z.g[0] - x,
-      sy = Z.g[1] - y;
-    if (Math.hypot(sx, sy) > P.r * 2) return;
-    P.tgt[0] += sx;
-    P.tgt[1] += sy;
-    haltZiel(Z.dz);
+    const g = haelt(e, Z.g, Z.z, Z.dz);
+    if (!g) return;
+    Z.g = g;
     markDirty();
   }
   function zeigerAuf(e) {
+    fingerAuf(e);
     if (!S.zug || e.pointerId !== S.zug.id) return;
     e.stopImmediatePropagation();
     S.zug = null;
@@ -894,8 +980,10 @@ export const GGANSICHT = (() => {
     draw(pr) {
       if (!S.on || P.mode !== 'top') return '';
       const a = ((P.yaw - topAz()) * Math.PI) / 180, // (lage: against what is up in the plan)
-        c = pr(P.x, P.y, 0.1),
-        k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
+        c = pr(P.x, P.y, 0.1);
+      // (from on foot into the plan it is drawn once before the camera has left the walker's head: the feet are then in the camera's own plane, 1/0)
+      if (!c.every(Number.isFinite)) return '';
+      const k = [-0.5, 0.5].map(d => [c[0] + Math.sin(a + d) * 44, c[1] - Math.cos(a + d) * 44]),
         f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1);
       return `<g class="gg-ansicht-ich"><polygon points="${f(c)} ${f(k[0])} ${f(k[1])}"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="5"/></g>`;
     },
@@ -960,6 +1048,10 @@ export const GGANSICHT = (() => {
     );
     S.aus.push(KERN.on('gbau:auswahl', merkeAuswahl));
     S.aus.push(KERN.on('gg:auswahl', merkeAuswahl));
+    // (once the sheet stands there with what it says)
+    const frei = () => setTimeout(freiMachen, 90);
+    S.aus.push(KERN.on('gg:auswahl', d => d && d.art && frei()));
+    S.aus.push(KERN.on('gbau:zieht', d => d && d.ende && frei()));
     // something taken from the library to be set: what is planned is shown again
     S.aus.push(
       KERN.on('gg:arm', d => {

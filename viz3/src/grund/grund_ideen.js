@@ -75,10 +75,22 @@ export function ideenOrt(p, S = ortVon(p)) {
     bach = baeche[0];
   // walls and hedges: what stands in the garden, in pieces of a metre; where they run along the border the distances to it do
   const things = [];
-  for (const d of [...dinge('mauer'), ...dinge('hecke')]) {
-    const b = Math.max(0.3, (d.breite || (d.typ === 'hecke' ? 0.8 : 0.3)) / 2 + 0.1);
-    for (const q of schritte(d.linie, 0.8))
-      if (GBFORM.drin(bd, ...q)) things.push([r2(q[0] - b), r2(q[0] + b), r2(q[1] - b), r2(q[1] + b), d.typ]);
+  // (a fence only where it runs through the garden; its gate and the gaps between the pieces of a thin wall matter: ways would lead through there)
+  for (const d of ENTWLAGE.linien(p)) {
+    const b = Math.max(0.3, d.b / 2 + 0.1),
+      s = Math.min(0.8, 1.4 * b);
+    let weit = 0;
+    for (let i = 1; i < d.L.length; i++) {
+      const T = [d.L[i - 1], d.L[i]],
+        l = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]),
+        S = schritte(T, s);
+      S.forEach((q, k) => {
+        if (d.tor !== undefined && Math.abs(weit + (l * (k + 0.5)) / S.length - d.tor) < 0.5 + b) return;
+        if (d.typ === 'zaun' ? GBFORM.abstand(bd, ...q) > 0.8 : GBFORM.drin(bd, ...q))
+          things.push([r2(q[0] - b), r2(q[0] + b), r2(q[1] - b), r2(q[1] + b), d.typ]);
+      });
+      weit += l;
+    }
   }
   return {
     v: 1,
@@ -121,6 +133,7 @@ export function ideenOrt(p, S = ortVon(p)) {
     orte: [],
     belag: ENTWLAGE.belag(p),
     wege: ENTWLAGE.wege(p),
+    linien: ENTWLAGE.linien(p),
     boden: ENTWLAGE.boden(p),
     land: (p.ort || {}).bundesland || '',
   };

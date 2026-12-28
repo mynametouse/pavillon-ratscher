@@ -25,6 +25,7 @@ ERLAUBT = [
     (r'atelier:\{name:"Atelier"|^\s*Atelier\s*$', 'a way to furnish a room: with an easel'),
     (r'Bekommt ihr Futter', 'the cat'),
     (r'Zurück zu Falkos Garten', 'the way back for whoever came out of that garden (von-falko.md F1); that nobody else sees it: planer_zurueck'),
+    (r'name:"Ratscher",text:\w+\("Falkos Garten"\),bild:', 'its card in „Meine Gärten“ for whoever came from there (F4); that nobody else sees it: planer_zurueck'),
     (r'Spielfigur \(m Falko, f Sarah, c Christoph\)', 'the note to a key in the store, in the program of the start page, which shows it nowhere'),
 ]
 # what the website has of the other garden: its ready gardens and corners, its films, its photo from above, its rooms, its houses and its brook

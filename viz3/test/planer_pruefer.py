@@ -108,6 +108,38 @@ with lib.browser() as b:
     h = E("() => { GGSONNE.jahreszeit('sommer'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17.5 * 60; GGSONNE.jahreszeit('winter'); const h = (CLOCK.t % 1440) / 60; GGSONNE.heute && GGSONNE.heute(); return h; }")
     ck('winter is shown by day', 10 <= h <= 15, str(h))
 
+    # --- a thing of the brook's bank sprang to the brook of the other garden, a hundred kilometres off: it stands where it is put, and the shelf offers nothing that belongs to such a bank
+    Z = E("""() => { const K = GG.regale.flatMap(r => r.eintraege()), v = GBAU.state.items.length; GBAU.add('ufer-bank', 3, -20); const q = GBAU.state.items[v], weit = Math.hypot(q.x - 3, q.y + 20); GBAU.remove(q.id);
+      return { weit, angeboten: K.filter(e => /^(v:bach|ufer)-/.test(e.id)).map(e => e.id), kaputt: K.filter(e => /undefined|NaN/.test(e.bild || '')).map(e => e.id), ecken: K.filter(e => /^szene:(bachbank|bachspiel|insel-bach)$/.test(e.id)).length }; }""")
+    ck('nothing springs out of the garden, no card without its picture; one runs past, so the corners beside it are there, but not the one round a water wheel', Z['weit'] < 0.2 and not Z['angeboten'] and not Z['kaputt'] and Z['ecken'] == 2, json.dumps(Z))
+
+    # --- a slow machine: the picture keeps the click waiting for nine tenths of a second, it was a short one all the same
+    Z = E("""async () => { window.FREEZE = false; const o = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }, c = document.querySelector('#stage canvas'), warte = ms => new Promise(q => setTimeout(q, ms));
+      const P = GAME.P, v = GBAU.state.items.length; GG.ansicht('vogel', { ganz: true }); await warte(300); for (let i = 0; i < 100 && GGANSICHT.fliegt; i++) await warte(200); GG.arm('bau', 'rosenbogen'); await warte(600);
+      const p = new THREE.Vector3(3, KERN.ground(3, -12), 12).project(GAME.cam); o.clientX = ((p.x + 1) / 2) * innerWidth; o.clientY = ((1 - p.y) / 2) * innerHeight;
+      const lahm = () => { const t = performance.now(); while (performance.now() - t < 900); }; addEventListener('pointerdown', lahm, { once: true, capture: true });
+      c.dispatchEvent(new PointerEvent('pointermove', { ...o, button: -1 })); const ab = new PointerEvent('pointerdown', { ...o, buttons: 1 }), auf = new PointerEvent('pointerup', o); c.dispatchEvent(ab); c.dispatchEvent(auf);
+      await warte(500); GG.arm(null); return [GBAU.state.items.length - v, GAME.P.mode]; }""")
+    ck('a click is a click, however long the machine takes to answer it', Z[0] == 1, json.dumps(Z)); E("window.FREEZE = true")  # (a whole garden seen from above, drawn without a graphics card: a click by hand waited half a minute for its picture)
+
+    # --- the drafts' window lies on the library's cards: it goes with the next click there, and the name just typed is kept; what things cost is one price
+    pg.click('#ggtop [data-gg=entwplus]'); pg.click('#ggpop [data-entwname]'); pg.keyboard.type('Am Hang'); offen = E("GG.fenster"); r = pg.locator('#ggbib input').first.bounding_box(); pg.mouse.click(r['x'] + 8, r['y'] + r['height'] / 2); pg.wait_for_timeout(400)
+    Z = [offen, E("GG.fenster"), E("GBAU.draftName(GBAU.state.entw.cur)")]; ck('the drafts’ window goes with a click on the library', Z == ['entwplus', None, 'Am Hang'], json.dumps(Z))
+    Z = E("document.querySelector('#ggtop [data-gg=kosten]').innerText + ' ' + document.querySelector('#ggtop [data-gg=kosten]').title"); ck('one price: nobody is asked for a forest of their own', '€' in Z and 'Holz' not in Z, Z)
+
+    # --- the soil: three questions, and once more if one likes
+    # (every step waits for what it needs, however long the machine takes to show it)
+    Z = E("""async () => { const bis = async f => { for (let i = 0; i < 300; i++) { const r = f(); if (r) return r; await new Promise(q => setTimeout(q, 100)); } return null; },
+      knopf = t => [...document.querySelectorAll('#ggbib button')].find(b => b.innerText.trim() === t && b.getClientRects().length), k = async (...T) => { const b = await bis(() => T.map(knopf).find(Boolean)); if (b) b.click(); return !!b; },
+      sagt = async s => !!(await bis(() => ((document.querySelector('#ggbib .gp-so') || {}).innerText || '').includes(s)));
+      await k('Pflanzen'); const W = [await k('Boden prüfen', 'Boden bestimmen')]; for (let i = 1; i < 4; i++) if (await sagt(`Frage ${i} von 3`)) document.querySelector('#ggbib .gp-so-a button').click();
+      W.push(await sagt('Sandboden'), await k('Noch einmal prüfen'), await sagt('Frage 1 von 3')); await k('Später'); return W; }""")
+    ck('the soil can be tested again', Z == [True] * 4, json.dumps(Z))
+
+    # --- the garden is shared from the menu, too (an example that lies on no shelf is not)
+    E("document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(400); Z = E("[...document.querySelectorAll('#menu [data-gp-teilen]')].map(a => a.getClientRects().length)"); E("document.querySelector('#menu [data-mclose]').click()"); pg.wait_for_timeout(300)
+    ck('an example that lies on no shelf offers no sharing in the menu', Z == [0], json.dumps(Z))
+
     # --- the short help
     E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)
     hilfe = E("(document.querySelector('#menu [data-go=hilfe]').click(), document.querySelector('#menu [data-page=hilfe]').innerText)")
@@ -118,7 +150,9 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); pg.route('**/garten-*.js', lambda r: r.abort())
     pg.goto(f'http://localhost:{port}/planer/'); pg.get_by_text('Garten am Hang').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); da = pg.url
     pg.goto(f'http://localhost:{port}/planer/'); pg.locator('.gp-blatt .gp-name').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000)
-    ck('the name of a garden on the shelf opens it', pg.url == da, pg.url); ctx.close()
+    ck('the name of a garden on the shelf opens it', pg.url == da, pg.url)
+    pg.wait_for_function("window.PLANER_TEILEN", timeout=30000); Z = pg.evaluate("(() => { const a = document.querySelector('#menu [data-gp-teilen]'), da = !a.hidden; a.click(); return da; })()"); TEILEN = 'dialog[open][aria-label*="teilen"]'; pg.wait_for_selector(TEILEN, timeout=20000)
+    ck('and it is shared from the menu', Z and 'Link kopieren' in pg.inner_text(TEILEN), pg.inner_text(TEILEN)[:120]); ctx.close()  # (the program is held back here, a window of its own says so)
 
     # --- a phone
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")

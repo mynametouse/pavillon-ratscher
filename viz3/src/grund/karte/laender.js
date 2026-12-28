@@ -1,8 +1,8 @@
 // ===================== planer, map: which German state is this? (LAND, pure) =====================
-// The states keep the aerial photos, the parcels and the building law, each its own. Their outlines here are coarse (a few hundred metres, Natural Earth), so near a
+// The states keep the aerial photos, the parcels and the building law, each its own. Their outlines here are coarse (about 150 metres, VG250 of the BKG), so near a
 // border more than one state comes into question: who asks a service there tries them in this order.
 //   LAND.bei(lon, lat, km = 1.5) → ['TH', 'BY']   the state the place lies in first, then those whose border is nearer than km; [] abroad
-//   LAND.NAME['TH'] → 'Thüringen'     LAND.IN['TH'] → 'in Thüringen'     LAND.zone('SN') → 33 (UTM zone of its services)     LAND.vonName('Hessen') → 'HE'
+//   LAND.NAME['TH'] → 'Thüringen'     LAND.IN['TH'] → 'in Thüringen'     LAND.zone('SN') → 33 (UTM zone of its services)     LAND.vonName('Hessen') → 'HE'     LAND.QUELLE: whose outlines
 import { LAENDER_FORM, LAENDER_EINHEIT } from './laender_form.js';
 export const LAND = (() => {
   const NAME = {
@@ -98,5 +98,7 @@ export const LAND = (() => {
   }
   const zone = code => (['BB', 'BE', 'MV', 'SN'].includes(code) ? 33 : 32);
   const vonName = n => Object.keys(NAME).find(k => NAME[k] === n) || null;
-  return { NAME, IN, bei, zone, vonName, alle };
+  // (the licence wants the year the data were fetched in: the one of the last run of extra/planer-karte/laender.mjs)
+  const QUELLE = { text: 'Landesgrenzen © BKG 2026, dl-de/by-2-0', link: 'https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf' }; // prettier-ignore
+  return { NAME, IN, bei, zone, vonName, alle, QUELLE };
 })();

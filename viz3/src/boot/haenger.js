@@ -56,7 +56,7 @@ export const HAENGER = (() => {
           wann(e.t) +
           '  ' +
           (e.art === 'ende'
-            ? 'mitten im Spiel geschlossen oder abgestürzt'
+            ? 'mittendrin geschlossen oder abgestürzt'
             : e.art === 'tab'
               ? 'zwei Tabs zugleich offen'
               : (e.ms / 1000).toFixed(1) + ' s' + (e.n > 1 ? ' (' + e.n + '×)' : '')) +
@@ -87,7 +87,7 @@ export const HAENGER = (() => {
           if (m.data.frage) return bc.postMessage({ ich: S.ich });
           if (S.tabs++) return;
           merke({ t: Date.now(), art: 'tab', wo: wo(), src: src() });
-          toast('Das Spiel ist noch in einem anderen Tab offen. Zwei zugleich brauchen doppelt so viel Speicher: den anderen am besten schließen.', 9000); // prettier-ignore
+          toast('Der Garten ist noch in einem anderen Tab offen. Zwei zugleich brauchen doppelt so viel Speicher: den anderen am besten schließen.', 9000); // prettier-ignore
         };
         bc.postMessage({ ich: S.ich, frage: 1 });
       });

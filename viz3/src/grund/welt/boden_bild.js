@@ -3,21 +3,28 @@
 // shader lays a fine grain over it. Of the property itself and of the surroundings alike.
 //   BODENBILD.male(g, toPx, mass)     the colours         BODENBILD.maske(g, toPx, mass)   the mask        mass: pixels per metre
 //   BODENBILD.FARBE                   { surface: colour }  (grass, meadow and lawn have none: the ground's own shader draws them)
+import { BAUGITTER } from '../bau/bau_boden_gitter.js';
+import { BAUZUG } from '../bau/bau_boden_zug.js';
+import { BELAGREIN } from './belag_rein.js';
 export const BODENBILD = (() => {
   const P = window.GRUNDSTUECK,
     U = P.umgebung || {};
   const FARBE = {
-    asphalt: '#777672', beton: '#a5a29a', pflaster: '#9c958b', platten: '#b5ada0', kies: '#c4baa6', schotter: '#b3ab9b', erde: '#8d7650', holz: '#9b7f5a',
-    terrasse: '#b5ada0', hof: '#a09a90', parkplatz: '#83827e', sand: '#d8c79c', beet: '#6a5238', acker: '#9b8656', wald: '#4d5c36', wasser: '#55665c',
+    asphalt: '#6a6966', beton: '#96938c', pflaster: '#8b847a', platten: '#9f988e', kies: '#a59e8f', schotter: '#8a8884', erde: '#6f5c46', holz: '#8a7458',
+    terrasse: '#9f988e', hof: '#8b847a', parkplatz: '#6a6966', sand: '#d8c79c', beet: '#6a5238', acker: '#9b8656', wald: '#4d5c36', wasser: '#55665c',
   }; // prettier-ignore
+  const BREIT = { weg: 1.2, wasser: 1 },
+    SAUM = 0.14; // metres: what lies on top hides the soft edge of the picture, the grass grows up to it
   const weich = { acker: 1, wald: 1, wiese: 1 }; // painted, but things grow there
+  const LIEGT = new Set(BELAGREIN.dinge(P).map(q => q.von)); // … as slabs, gravel, asphalt on top of this picture (belag.js)
   const DINGE = [
-    ...(U.flaechen || []).map(d => ({ ...d, typ: 'flaeche' })),
-    ...(U.wasser || []).map(d => ({ ...d, typ: 'wasser' })),
-    ...(U.wege || []).map(d => ({ ...d, typ: 'weg' })),
-    ...P.bestand.filter(d => d.typ === 'flaeche' || d.typ === 'wasser' || d.typ === 'weg'),
-  ].map(d => ({ d, art: d.typ === 'weg' ? d.belag || 'kies' : d.typ === 'wasser' ? 'wasser' : d.art }));
-  const BREIT = { weg: 1.2, wasser: 1 };
+    ...(U.flaechen || []).map(von => ({ von, d: { ...von, typ: 'flaeche' } })),
+    ...(U.wasser || []).map(von => ({ von, d: { ...von, typ: 'wasser' } })),
+    ...(U.wege || []).map(von => ({ von, d: { ...von, typ: 'weg' } })),
+    ...P.bestand.filter(d => d.typ === 'flaeche' || d.typ === 'wasser' || d.typ === 'weg').map(d => ({ von: d, d })),
+  ].map(({ von, d }) => ({ d, art: d.typ === 'weg' ? d.belag || 'kies' : d.typ === 'wasser' ? 'wasser' : d.art, schmal: LIEGT.has(von) ? SAUM : 0 })); // prettier-ignore
+  // an outline a little further in (null: too narrow for it)
+  const innen = (P, r) => BAUZUG.einzug(BAUGITTER.flaeche(P) < 0 ? P.slice().reverse() : P, r);
   function zug(g, toPx, L, zu) {
     g.beginPath();
     L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...toPx(q[0], q[1])));
@@ -27,15 +34,15 @@ export const BODENBILD = (() => {
   function alle(g, toPx, mass, farbe, ufer = 0) {
     g.lineCap = 'butt';
     g.lineJoin = 'round';
-    for (const { d, art } of DINGE) {
+    for (const { d, art, schmal } of DINGE) {
       const f = farbe(art);
       if (!f) continue;
       g.fillStyle = g.strokeStyle = f;
       if (d.umriss) {
-        zug(g, toPx, d.umriss, true);
+        zug(g, toPx, (schmal && innen(d.umriss, schmal)) || d.umriss, true);
         g.fill();
       } else {
-        g.lineWidth = ((d.breite || BREIT[d.typ] || 1) + (art === 'wasser' ? ufer : 0)) * mass;
+        g.lineWidth = Math.max(0.3, (d.breite || BREIT[d.typ] || 1) + (art === 'wasser' ? ufer : -2 * schmal)) * mass;
         zug(g, toPx, d.linie, false);
         g.stroke();
       }

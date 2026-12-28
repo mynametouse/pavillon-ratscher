@@ -131,10 +131,16 @@ test('it was only tired: asked again as before. Nothing helps: as before, too, a
   vorher = LUFTBILD.adresse('ST', K, [512, 512]);
   const W = [],
     nein = '<ServiceExceptionReport><ServiceException code="LayerNotDefined"><![CDATA[Diese Ebene gibt es nicht.]]></ServiceException></ServiceExceptionReport>'; // prettier-ignore
-  assert.equal(await LUFTBILD.finde('ST', { holen: dienst(() => SATZ(nein)).holen, ...ORT, sag: t => W.push(t) }), false);
+  assert.equal(
+    await LUFTBILD.finde('ST', { holen: dienst(() => SATZ(nein)).holen, ...ORT, sag: t => W.push(t) }),
+    false
+  );
   assert.equal(LUFTBILD.adresse('ST', K, [512, 512]), vorher);
   assert.equal(W.length, 6, W.join('\n'));
-  assert.ok(W.every(t => t.includes('text/xml') && t.includes('Diese Ebene gibt es nicht.')), W.join('\n'));
+  assert.ok(
+    W.every(t => t.includes('text/xml') && t.includes('Diese Ebene gibt es nicht.')),
+    W.join('\n')
+  );
   assert.equal(await LUFTBILD.finde('SH', { holen: async () => new Response('nein', { status: 503 }), ...ORT }), false);
   assert.equal(await LUFTBILD.finde('NW', { holen: async () => Promise.reject(new Error('weg')), ...ORT }), false);
   assert.ok(!LUFTBILD.LAND.SH.weg && !LUFTBILD.LAND.NW.weg);

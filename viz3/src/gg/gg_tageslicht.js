@@ -32,7 +32,7 @@ export const GGTAGLICHT = (() => {
     const nord = LAGE.an ? (LAGE.nord ?? 2.99) : 0;
     return GGRUNDREIN.schoenste(
       L.map(q => Object.assign(q, { az: q.az + nord })),
-      LAGE.az(GGAR.AZ_GANZ)
+      window.SITE.seite ?? LAGE.az(GGAR.AZ_GANZ)
     );
   }
   let will = 0; // s: the planner opened before sun and sky were there – asked again so long
@@ -73,6 +73,8 @@ export const GGTAGLICHT = (() => {
   KERN.on('gg:modus', d => {
     if (d && !!d.on !== !!S.vor) BLENDE.ueber(d.on ? an : aus, { ms: 900, kind: 'motion' });
   });
+  // where there is nothing but the garden (SITE.nurGarten: no game with a day and a weather of its own to go back to), the plain mode of a phone has this light, too
+  if (window.SITE.nurGarten) KERN.on('gbau:modus', d => d && d.on && !(window.GG && window.GG.kommt()) && an());
   let acc = 0;
   KERN.tick(dt => {
     if (will > 0) {

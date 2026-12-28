@@ -31,3 +31,41 @@ test('without a house one stands where the view is longest; nobody stands in the
   const h = p.bestand.find(d => d.typ === 'haus');
   assert.deepEqual(ersterBlick({ ...p, grenze: h.grundriss }, S), S.start);
 });
+
+test('what belongs to a brook is offered where one runs through the garden or along it, not for a pond', () => {
+  const nah = (n, f = p => p) => ortVon(f(B(n))).amBach,
+    ohne = p => ({
+      ...p,
+      bestand: p.bestand.filter(d => d.typ !== 'wasser'),
+      umgebung: { ...p.umgebung, wasser: [] },
+    }),
+    mit = d => p => ({ ...ohne(p), bestand: [...ohne(p).bestand, { typ: 'wasser', id: 'w', ...d }] }),
+    um = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; // prettier-ignore
+  assert.equal(nah('hang'), true, 'the brook below the slope');
+  assert.equal(nah('hang', ohne), false);
+  const [x, y] = B('eben').grenze[0];
+  assert.equal(nah('eben', mit({ art: 'teich', umriss: um(x, y, 2) })), false, 'a pond is none');
+  assert.equal(nah('eben', mit({ art: 'fluss', umriss: um(x, y, 2) })), true, 'a river drawn by both its banks is one');
+  assert.equal(nah('eben', mit({ art: 'graben', linie: [[x - 9, y], [x + 9, y]], breite: 1 })), true); // prettier-ignore
+  assert.equal(nah('eben', mit({ art: 'bach', linie: [[x - 9, y - 400], [x + 9, y - 400]], breite: 1 })), false, 'far away'); // prettier-ignore
+});
+
+test('without a bank to spring to a thing of the brook has no place of its own; without timber of one’s own there is one price', async () => {
+  const { GBUFER } = await import('../../src/gbau/gb_bachufer.js'),
+    { GBLISTE } = await import('../../src/gbau/gb_liste.js'),
+    T = { ufer: { vorn: 0.4 } },
+    S = { alles: 500, eigen: 200 };
+  assert.ok(GBUFER.da(), 'the pure module by itself: the bank as it is at the other garden');
+  assert.equal(GBLISTE.eigenes(S), true);
+  assert.equal(GBLISTE.eigenes({ alles: 200, eigen: 200 }), false, 'the same twice is said once');
+  globalThis.window = { STREAM: { D: 0, WT: 0, across: () => 1e5 }, SITE: ortVon(B('eben')) };
+  try {
+    assert.equal(GBUFER.da(), false);
+    assert.equal(GBUFER.ort(T, { w: 2, d: 1 }, 0, 0), null);
+    assert.equal(GBLISTE.eigenes(S), false);
+    window.SITE = {};
+    assert.equal(GBLISTE.eigenes(S), true, 'a garden that does not say has it, as before');
+  } finally {
+    delete globalThis.window;
+  }
+});

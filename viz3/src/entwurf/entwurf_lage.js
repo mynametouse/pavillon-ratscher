@@ -2,9 +2,9 @@
 // What a landscape architect notes on the first walk round: how big, how wide, which way it faces, where one comes in, where one steps out into the garden, where the sun
 // is at noon and in the evening, who looks in, what falls away, what stays. Works for every plot and every latitude; needs nothing but the plain object the idea
 // generator reads too (grund/grund_ideen.js ideenOrt, gg/gg_ideen.js site0): boundary, buildings [{ key, name, foot, h }], doors [{ key, x, y, ax, ay }] (the first one
-// leads into the garden), gate, lane, trees [[x, y, r, h, kind]], neigh, belag, wege, reserve, bach, things, boden, ort { lat }.
+// leads into the garden), gate, lane, trees [[x, y, r, h, kind]], neigh, belag, wege, reserve, bach, things, linien (walls, hedges, fences of today), boden, ort { lat }.
 //   ENTLAGE.lies(site, info)   → L   info: what somebody added by hand (ENTFRAGEN: { kueche, eingang, blick: [[x, y]], einblick: [[x, y]], laut: [[x, y]], nass: [[x, y]] })
-//     L.R the grid, masks L.innen .bau .hart .wasser .stamm .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
+//     L.R the grid, masks L.innen .bau .hart .wasser .stamm (trunks, walls, hedges, fences) .linie (of these all but the trunks) .frei, fields L.dG (to the border) .dH (to a house) .sonne (hours in May) .abend .morgen (hours) .schau (0 … 1 seen by neighbours)
 //     L.gebiet 1 before the garden door, 2 behind the house, 3 left, 4 right of it     L.vorn the one with the gate (0: the gate lies in the garden itself)
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
 import { GBFORM } from '../gbau/gb_form.js';
@@ -231,14 +231,17 @@ export const ENTLAGE = (() => {
         ...(site.reserve || []).map(r => R.maske(r.foot)),
         ...(site.bach && site.bach.line && site.bach.line.length > 1 ? [R.linie(site.bach.line, (site.bach.w || 1) + 1.2)] : []) // prettier-ignore
       ),
-      stamm = leer();
+      stamm = leer(),
+      linie = leer(); // walls, hedges and fences of today: a way can go through them, where they are opened for it
     for (const t of site.trees || []) {
       const m = R.linie([[t[0], t[1]], [t[0] + 0.01, t[1]]], 1.4); // prettier-ignore
       for (let k = 0; k < R.n; k++) if (m[k]) stamm[k] = 1;
     }
+    const baumda = stamm.slice();
     for (const t of site.things || []) {
-      const m = R.maske([[t[0], t[2]], [t[1], t[2]], [t[1], t[3]], [t[0], t[3]]]); // prettier-ignore
-      for (let k = 0; k < R.n; k++) if (m[k]) stamm[k] = 1;
+      const m = R.maske([[t[0], t[2]], [t[1], t[2]], [t[1], t[3]], [t[0], t[3]]]), // prettier-ignore
+        auf = /^(mauer|hecke|zaun)$/.test(t[4]);
+      for (let k = 0; k < R.n; k++) if (m[k]) ((stamm[k] = 1), (linie[k] = auf && !baumda[k] ? 1 : 0));
     }
     const aussen = innen.map(v => 1 - v),
       dG = R.weite(aussen),
@@ -322,7 +325,7 @@ export const ENTLAGE = (() => {
     const modul = haus && hausbreite > 2 ? hausbreite / Math.max(2, Math.round(hausbreite)) : 1,
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
       eingang = eingangTuer(T, tuer, gate, haus, info);
-    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: punkte(info.nass, 3.5), laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
     // where water stands at times: beside a brook, and where somebody says so
     const bachD =
         site.bach && site.bach.line && site.bach.line.length > 1 ? site.bach.line.map(p => R.lok(p[0], p[1])) : null,

@@ -25,6 +25,8 @@ RAUS = [
     # today's things of the other garden, built by hand
     r'garden/(details_|carport|holzhaus|greenhouse|bungalow|washhouse|stil|atelier|places|stream|workshop|garage|nachbarn_echt|hof_|ronald|baum_jung|heute_moebel)',
     r'garden/(garten_heute|dorf_jahr|dinge_jahr|boden_alt)',
+    # its houses as building blocks (garden/koerper/bau.js): to be loaded by a garden that names one (haus.modell, docs/planer/paket.md)
+    r'garden/koerper/',
     # proposals drawn for that one garden, and its aerial photo under the plan
     r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
@@ -290,7 +292,7 @@ for (const [k, v] of Object.entries({
       bild: () => GGSZBILD.url('abendbank', 'tag'),
       hin: () => document.querySelector('[data-bereich="geniessen"]').click(),
 '''),
-        ("      { v: 'V53', L: V53 },\n", ''),  # (from V54 on: { v: VERSION, L: NEUES })
+        ("      { v: VERSION, L: NEUES },\n", ''),
         ('const neu = nr === NEUESTE,', 'const neu = false,'),
         ("da = kennt(),\n      NEU = LISTEN[nr].L;", "da = false,\n      NEU = LISTEN[nr].L;"),
     ],
@@ -311,10 +313,14 @@ for (const [k, v] of Object.entries({
         # which of the other garden's buildings may give way, and its pavilion
         ('      `<div class="gg-row gg-ideen-bestand"', '      falt(\n        \'ideen:eigen\',', ''),
         ('    out.push(pavillon());\n', ''),
+        # (price and lights a line each, as the gardens drawn for this plot have them)
+        ('    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`,', '    zeile: `${eur(c.idee.kosten.alles)}\\n${GBIDBLICK.lichter(c.idee)} Lichter`,'),
     ],
     'gg/gg_fertig.js': [
         # (what a garden costs is said once it has been drawn for this plot)
         ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
+        # (price and lights a line each, as the gardens drawn for this plot have them)
+        ('    return `${eur(preis)} · ${licht} Lichter`;\n', '    return `${eur(preis)}\\n${licht} Lichter`;\n'),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),

@@ -5,8 +5,10 @@
 //                     its houses where they stand now
 //   LUFTWELT.lade(img, fertig)   the photo into an <img>; fertig(true | false) when it is there or none comes, false once at the beginning
 //   .url   '' until it is there      .nr   grows with every news      .regler(mix)  .quellzeile()   words for the tool's bar      .grund()   what lies under a card's lines (svg, metres from x0, y1)
+//   .umriss(id)   the outline of one house of today for its card on the shelf „Heute“
 import { BUILD } from '../../core/geo.js';
 import { T } from '../grund_text.js';
+import { RISS } from '../ablage/ablage_riss.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { LUFTREIN } from './luftbild_rein.js';
@@ -85,11 +87,29 @@ export const LUFTWELT = (() => {
     const q = U.url && LUFTBILD.quelle(U.land, P.ort);
     return q ? `<small><a href="${esc(q.link)}" target="_blank" rel="noopener" style="color:inherit">${esc(LUFTBILD.name(q))}</a></small>` : ''; // prettier-ignore
   }
+  // without a photo: the plan of the garden as its card on the first page draws it, this piece of the ground, the houses where they stand now
+  let plan = { was: '', url: '' };
+  function gezeichnet() {
+    const bestand = P.bestand.flatMap(d => {
+        const b = d.typ === 'haus' && BUILD[d.id];
+        return !b ? [d] : b.weg ? [] : [{ ...d, grundriss: d.grundriss.map(q => b.tf(q[0], q[1])), flaechen: d.flaechen && d.flaechen.map(F => F.map(q => [...b.tf(q[0], q[1]), q[2]])) }]; // prettier-ignore
+      }),
+      was = JSON.stringify(bestand.filter(d => d.typ === 'haus').map(d => d.grundriss));
+    if (was !== plan.was) plan = { was, url: RISS.bild(RISS.svg({ ...P, bestand }, { b: 1200, h: 1200, stueck: [K.x0, K.x1, K.y0, K.y1] })) }; // prettier-ignore
+    return plan.url;
+  }
   function grund() {
-    const b = K.x1 - K.x0,
-      form = (L, art) => (L.length ? `<path d="${L.map(P => 'M' + P.map(p => (p[0] - K.x0).toFixed(1) + ' ' + (K.y1 - p[1]).toFixed(1)).join('L') + 'Z').join('')}" ${art}/>` : ''); // prettier-ignore
-    if (U.url) return `<image href="${esc(U.url)}" width="${b}" height="${b}" preserveAspectRatio="none"/>`;
-    return `<rect width="${b}" height="${b}" fill="#93a56f"/>${form(Z.nb, 'fill="#c3bfb2"')}${form(haeuser(), 'fill="#efe9dc"')}`; // prettier-ignore
+    const b = K.x1 - K.x0;
+    // (a long and narrow property is seen with more beside it than the picture has)
+    return `<rect x="${-b}" y="${-b}" width="${3 * b}" height="${3 * b}" fill="${U.url ? '#79836a' : '#e3e6d8'}"/><image href="${esc(U.url || gezeichnet())}" width="${b}" height="${b}" preserveAspectRatio="none"/>`; // prettier-ignore
+  }
+  // one house of today as its card shows it: its real outline – white on the photo, dark on the drawn plan. '' for anything else
+  function umriss(id) {
+    const h = Z.haus.find(q => q.id === id),
+      b = h && BUILD[id];
+    if (!h || (b && b.weg)) return '';
+    const P = h.foot.map(q => (b ? b.tf(q[0], q[1]) : q));
+    return `<polygon points="${P.map(p => (p[0] - K.x0).toFixed(2) + ',' + (K.y1 - p[1]).toFixed(2)).join(' ')}" fill="none" stroke="${U.url ? '#fff' : '#23241f'}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`; // prettier-ignore
   }
   return {
     kasten: K,
@@ -99,6 +119,7 @@ export const LUFTWELT = (() => {
     regler,
     quellzeile,
     grund,
+    umriss,
     get url() {
       return U.url;
     },

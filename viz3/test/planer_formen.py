@@ -5,7 +5,7 @@ import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-nur = sys.argv[2:] or ['hang', 'plan', 'l-form', 'regal']
+nur = sys.argv[2:] or ['hang', 'plan', 'stufen', 'l-form', 'regal']
 OUT = lib.out('planer_formen'); ck = lib.Checks('planer_formen'); errs = []
 j = lambda v: json.dumps(v, ensure_ascii=False)
 # what stopped the test stands in the note on the run, too: its log cannot be fetched from everywhere
@@ -128,6 +128,35 @@ with lib.browser() as b:
         karte = pg.evaluate("['boden-eben', 'boden-eben-mauer', 'boden-mulde-eben'].map(i => GBBILD.url('bau', i).slice(0, 18)).concat(GBBILD.url('bau', 'sauna'))")
         ck('the cards have their drawings, the others their pictures', all(k == 'data:image/svg+xml' for k in karte[:3]) and karte[3].endswith('bau-sauna.jpg'), j(karte))
         ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
+    if 'stufen' in nur:
+        # a way of one's own up the slope: the adviser's button puts steps into it, one walks up them; a terrace with a wall has a railing where it is deep, and none where a hedge stands
+        ctx, pg = auf(b, 'hang'); WEG = "[[-7, 0], [-2, 0.6], [3, -0.5], [7, 0]]"
+        SEL = lambda i, was: (pg.evaluate(f'GBAU.select({i})'), da(pg, f"document.querySelector('#ggeig {was}')"))
+        TEXT = lambda: re.sub(r'\s', ' ', pg.evaluate("(document.querySelector('#ggeig .gp-erd') || {}).innerText || ''"))
+        zahl = lambda muster, s: (lambda m: float(m.group(1).replace(',', '.')) if m else 0)(re.search(muster, s))
+        w = pg.evaluate(f"GBAU.add('weg-frei', 5, -13, {{ az: 0, o: {{ belag: 'kies', f: {{ p: {WEG}, b: 1.2 }} }} }})"); QUER = "[-19, -16, -13, -10, -7].map(y => +KERN.ground(5, y).toFixed(3))"
+        vor = pg.evaluate(QUER); SEL(w, '[data-platz=stufen]'); n = pg.evaluate(f"(s => s && s.n)(FORMENPLAN.steil({w}))"); s0 = pg.evaluate("document.querySelector('#ggeig .gp-platz').innerText")
+        ck('a way up the slope says that it needs steps, and how many', n and n >= 3 and str(n) in s0, j([n, s0])); pg.dispatch_event('#ggeig [data-platz=stufen]', 'click'); da(pg, "document.querySelector('#ggeig .gp-schnitt .stufe')")
+        s = pg.evaluate("(it => [it.id, it.typ, it.o.fuer && it.o.fuer.id])(GBAU.state.items.at(-1))"); e = TEXT(); dr = pg.evaluate("document.querySelectorAll('#ggeig .gp-schnitt .stufe').length")
+        ck('one click: they lie in the way, the cut through the slope shows each of them', s[1:] == ['boden-stufen', w] and dr == n, j([s, dr, e[:200]])); bild(pg, 'stufen', 5, -13)
+        # up on foot, in steps of a tenth of a second: never more than one step at once, and at the top the height of the slope
+        G = pg.evaluate("""(() => { const it = GBAU.state.items.find(q => q.typ === 'boden-stufen'), P = GAME.P, L = GBFORM.welt(it, GBFORM.kurve(it.o.f.p, false, 0.2)), H = []; GAME.go('garten'); Object.assign(P, { x: L[0][0], y: L[0][1], feet: KERN.ground(...L[0]) });
+          for (const [x, y] of L) { for (let k = 0; k < 40 && Math.hypot(x - P.x, y - P.y) > 0.12; k++) { P.yaw = (Math.atan2(x - P.x, y - P.y) * 180) / Math.PI; GAME.sim(1, 0, 0, 0.05); } H.push(P.feet); }
+          return { rest: +Math.hypot(L.at(-1)[0] - P.x, L.at(-1)[1] - P.y).toFixed(2), sprung: +Math.max(...H.slice(1).map((h, i) => Math.abs(h - H[i]))).toFixed(3), hub: +(H.at(-1) - H[0]).toFixed(2), soll: +(KERN.ground(...L.at(-1)) - KERN.ground(...L[0])).toFixed(2) }; })()""")
+        ck('one walks up them, one step after the other', G['rest'] < 0.3 and G['sprung'] < 0.2 and abs(abs(G['hub']) - abs(G['soll'])) < 0.05 and abs(G['soll']) > 0.8, j(G)); pg.evaluate("GBAU.view('3d')")
+        pg.evaluate('GBAU.undo()'); z = pg.evaluate(QUER); ck('a step back: the slope as it was', z == vor and not pg.evaluate("GBAU.state.items.some(q => q.typ === 'boden-stufen')"), j([vor, z])); pg.evaluate('GBAU.clear()')
+        # the terrace: a wall that high has a railing, both are said with a source; a hedge at the edge takes its place, gone it comes back
+        te = pg.evaluate(f"GBAU.add('boden-eben', 4, -14, {{ az: 90, o: {{ f: {RECHT(9, 6)}, rand: 'mauer', mauer: 'trocken', stufe: 'oben', belag: 'platten' }} }})"); SEL(te, '.gp-erd'); LANG = r'Geländer (\d+(?:,\d+)?) m lang'; e = TEXT(); g0 = zahl(LANG, e)
+        hoch = zahl(r'bis (\d+,\d+) m hoch', e); ck('a terrace with a wall over a metre has a railing', hoch > 1 and g0 > 3 and '95 cm hoch' in e, j([hoch, g0, e[-160:]]))
+        M = pg.evaluate("(z => GAME.WALK.filter(w => w[4] > -40).map(w => +(w[4] - z).toFixed(2)))(KERN.ground(4, -14))"); ck('one can stand on the wall: what carries one lies at its top', len(M) > 5 and all(abs(m) < 0.12 for m in M), j(M))
+        he = pg.evaluate("GBAU.add('hecke', 4, -16.5, { az: 90, o: { w: 9, h: 1.4 } })"); SEL(te, '.gp-erd')
+        # (the terrace is built anew in the frame after its neighbour has moved: the panel says so then, and on a slow machine a frame takes its time)
+        LANGE = lambda vergleich: (da(pg, "(m => m && +m[1].replace(',', '.') " + vergleich + ")(/Geländer (\\d+(?:,\\d+)?) m lang/.exec(((document.querySelector('#ggeig .gp-erd') || {}).innerText || '').replace(/\\s/g, ' ')))"), zahl(LANG, TEXT()))[1]
+        g1 = LANGE(f'< {g0 - 4}'); pg.evaluate(f"GBAU.setze({he}, {{ x: 4, y: -4 }})"); SEL(te, '.gp-erd'); g2 = LANGE(f'> {g1 + 1}')
+        ck('where a hedge stands at its edge there is none, and it comes back when the hedge goes', g1 < g0 - 4 and abs(g2 - g0) < 0.2, j([g0, g1, g2]))
+        pg.evaluate(f"GBAU.setOpt({te}, 'gel', 'aus')"); SEL(te, '.gp-erd a'); e = TEXT(); L = pg.evaluate("[...document.querySelectorAll('#ggeig .gp-erd a')].map(a => a.href)")
+        ck('without one it is said that the law asks for it, with the source', 'Geländer' in e and len(L) >= 1, j([e[-300:], L]))
+        ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
     if 'l-form' in nur:
         ctx, pg = auf(b, 'l-form')
         mess = "({ zaun: PF.linie('zaun1', 7, 1.2, 1.1), hecke: PF.linie('hecke1', -5, -13.9, 1.1), strauch: PF.strauch(0), hub: [PF.hub(7, 1.2), PF.hub(-5, -13.9), PF.hub(-15.6, 2.4)] })"
@@ -150,7 +179,7 @@ with lib.browser() as b:
               for (let k = 0; k < p.count; k += s) { const a = p.getX(k), b = p.getY(k), c = p.getZ(k), X = m[0] * a + m[4] * b + m[8] * c + m[12], Y = m[1] * a + m[5] * b + m[9] * c + m[13], Z = m[2] * a + m[6] * b + m[10] * c + m[14];
                 if (Math.hypot(X - 5, -Z + 13) < 3) { u = Math.min(u, Y - KERN.ground(X, -Z)); o = Math.max(o, Y); } } } }); return [u, o]; };
           const gleich = (A, B) => A.every((v, i) => Math.abs(v - B[i]) < 0.011), rund = L => L.map(v => +v.toFixed(2));
-          const T = GBKAT.TYPEN.map(t => t.id).filter(t => !/^(boden-|huegel|teich|bach|pool|schwimm)/.test(t));
+          const T = GBKAT.TYPEN.filter(t => !t.ufer || GBUFER.da()).map(t => t.id).filter(t => !/^(boden-|huegel|teich|bach|pool|schwimm)/.test(t)); // (what takes hold of a bank is only offered where there is one)
           for (const t of T) { let i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); erde(); const A = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt();
             erde(); i = GBAU.add(t, 5, -13, { az: 90, o: {} }); takt(); const B = mass(GB3D.LIVE.get(i).group); GBAU.undo(); GBAU.undo(); takt(); if (!gleich(A, B)) aus.push([t, rund(A), rund(B)]); }
           const L = GPLAN.data.db.list.map(p => p.id).filter((_, i) => i % 13 === 0), leer = GPLAN.plannedGet(), G = GPLAN.G3;

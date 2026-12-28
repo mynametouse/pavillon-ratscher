@@ -37,6 +37,7 @@ import { GGRUNDGANG } from './gg_rundgang.js';
 import { GGHINEIN } from './gg_hinein.js';
 import { GGGENTUN } from './gg_geniessen_tun.js';
 import { GGGENREIN as R } from './gg_geniessen_rein.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGGENUSS = (() => {
   const TASTE = 'l',
     HEREIN = 7.4, // m of the way in from the lane: behind the gate and the bridge, the garden before one
@@ -243,6 +244,7 @@ export const GGGENUSS = (() => {
     S.zeit = S.war = S.da = null;
     S.n.rein++;
     body.dataset.gggenuss = '1';
+    if (GGFINGER.an() && $('joy')) $('joy').classList.add('ggg-bleibt'); // (without keys one walks with the circle)
     el.zurueck.hidden = false;
     KERN.emit('gg:genuss', { an: true });
     const figur = !!oft().figur;
@@ -260,10 +262,17 @@ export const GGGENUSS = (() => {
     // what the hands need, the first time
     if (n <= 1)
       setTimeout(
-        () => S.an && sage('W A S D gehen, die Maus schaut. E oder Klick benutzt, wovor du stehst.', 6200),
+        () =>
+          S.an &&
+          sage(
+            GGFINGER.an()
+              ? 'Der Kreis unten links geht, Wischen schaut sich um. Tippen benutzt, wovor du stehst.'
+              : 'W A S D gehen, die Maus schaut. E oder Klick benutzt, wovor du stehst.',
+            6200
+          ),
         1500
       );
-    if (n <= 2)
+    if (n <= 2 && !GGFINGER.an())
       setTimeout(() => S.an && !S.zeit && sage('T stellt die Tageszeit, V zeigt dich von hinten.', 4600), 9500);
     // (whoever has come back a few times knows Esc: from then on it shows only when the free mouse moves)
     if (n <= 3) zeigKnopf(5.5);

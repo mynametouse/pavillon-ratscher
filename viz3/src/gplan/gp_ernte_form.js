@@ -1332,6 +1332,310 @@ export const GPEFORM = (() => {
       { wo: a => 1 + 0.14 * cos(a * 5) }
     );
   });
+  // ---------------- what the general planner brought (grund/klima/arten_neu.js) ----------------
+  // a cucumber: longer and darker than a courgette, pale at its tip, small warts, a thin stalk
+  def('gurke', [0.025, 0.05, 320, true, 0.27], (G, M, R) => {
+    const k = R() * 9,
+      krumm = 0.004 + 0.008 * R(),
+      Q = mal(M, reihe(an(0, 0.024, 0), gross(1, 1, 0.92 + 0.16 * R())));
+    rohr(
+      G,
+      Q,
+      kurve(
+        [
+          [0, 0, -0.128],
+          [krumm, 0.001, -0.05],
+          [krumm, 0.001, 0.045],
+          [0, 0.002, 0.12],
+        ],
+        5
+      ),
+      t => 0.0235 * pow(sin(PI * clamp(0.035 + 0.93 * t, 0, 1)), 0.4),
+      16,
+      (t, a) =>
+        hell(
+          mf(
+            mf(lin('#2f5c22'), lin('#4b7a30'), rausch(a * 2, t * 9, 1, k)),
+            lin('#a9c07a'),
+            pow(abs(sin(a * 4 + k)), 6) * glatt(0.62, 0.02, t) * 0.75
+          ),
+          sin(t * 70 + a * 11) > 0.9 ? 1.25 : 1
+        ),
+      { wo: (a, t) => 1 + 0.028 * max(0, sin(t * 70 + a * 11)) }
+    );
+    rohr(
+      G,
+      Q,
+      [
+        [0, 0.002, 0.116],
+        [0.001, 0.005, 0.128],
+        [0.004, 0.011, 0.14],
+      ],
+      t => 0.0034 + 0.0012 * abs(t - 0.4),
+      5,
+      () => lin('#7f9a4c')
+    );
+  });
+  // a bell pepper: four shoulders round a sunken green stalk
+  def('paprika', [0.038, 0.098, 170], (G, M, R) => {
+    const k = R() * 9,
+      n = R() < 0.6 ? 4 : 3,
+      Q = mal(M, gross(0.92 + 0.16 * R(), 0.9 + 0.2 * R(), 0.92 + 0.16 * R()));
+    dreh(
+      G,
+      Q,
+      [
+        [0, 0.0075],
+        [0.009, 0.0035],
+        [0.0185, 0.0008],
+        [0.0265, 0.0065],
+        [0.0305, 0.021],
+        [0.0338, 0.041],
+        [0.0362, 0.0595],
+        [0.0348, 0.073],
+        [0.0272, 0.081],
+        [0.0168, 0.0795],
+        [0.0085, 0.0735],
+        [0, 0.0725],
+      ],
+      24,
+      (t, a) =>
+        hell(
+          mf(lin('#b3170f'), lin('#d8371c'), rausch(a * 1.4, t * 3, 1, k)),
+          (t > 0.86 ? 0.78 : 1) * (0.86 + 0.22 * pow(max(0, cos((a * n) / 2)), 2))
+        ),
+      { wo: (a, t) => 1 + (0.05 + 0.06 * abs(t - 0.45)) * cos(a * n + 0.2) }
+    );
+    dreh(
+      G,
+      mal(Q, an(0, 0.0725, 0)),
+      [
+        [0.0125, 0.0012],
+        [0.0085, 0.0042],
+        [0.0046, 0.0066],
+        [0.0036, 0.016],
+        [0.0044, 0.0275],
+        [0, 0.028],
+      ],
+      7,
+      t => mf(lin('#4f7a34'), lin('#86a357'), t),
+      { schief: t => [0.005 * t * t, 0.003 * t] }
+    );
+  });
+  // leaves that stand up from a bulb, as cut or as pulled: n of them, l long
+  function schopf(G, M, R, o) {
+    for (let i = 0; i < o.n; i++) {
+      const a = i * 2.39996 + R() * 0.4,
+        r = o.r * sqrt((i + 0.4) / o.n),
+        w = o.weit * sqrt((i + 0.4) / o.n) * (0.75 + 0.5 * R()),
+        l = o.l * (0.8 + 0.35 * R()),
+        st = l * (o.stiel ?? 0.45),
+        Q = mal(M, reihe(an(cos(a) * r, o.y, sin(a) * r), um.y(PI / 2 - a), um.x(w)));
+      rohr(
+        G,
+        Q,
+        [
+          [0, -0.004, 0],
+          [0, st * 0.5, 0],
+          [0, st, 0],
+        ],
+        t => o.dick * (1 - 0.4 * t),
+        5,
+        t => hell(mf(lin(o.sc), lin(o.sd || o.sc), t), 0.9 + 0.2 * R())
+      );
+      if (o.b)
+        blatt(G, mal(Q, an(0, st * 0.96, 0)), {
+          l: l - st,
+          b: o.b * (0.8 + 0.4 * R()),
+          n: 5,
+          m: 2,
+          bogen: 0.45 + 0.5 * R(),
+          rinne: 0.35,
+          welle: [o.b * 0.09, 2.6],
+          k: R() * 6,
+          prof: o.prof || (t => pow(sin(PI * clamp(0.06 + 0.88 * pow(t, 0.8), 0, 1)), 0.7)),
+          farbe: (t, s) =>
+            mf(mf(lin(o.c), lin(o.d), t), lin(o.sc), (1 - glatt(0.04, 0.2, abs(s))) * 0.6 * (1 - 0.5 * t)),
+        });
+    }
+  }
+  // a bunch of radishes as one pulls it: eight red bulbs with their white tails, the leaves tied
+  def('radieschen', [0.036, 0.05, 130, true, 0.19], (G, M, R) => {
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996,
+        r = 0.0245 * sqrt((i + 0.2) / n),
+        s = 0.86 + 0.28 * R(),
+        Q = mal(M, reihe(an(cos(a) * r, 0.018 + (i % 3) * 0.006, sin(a) * r), um.y(PI / 2 - a), um.x(0.55 * (r / 0.0245)), gross(s))); // prettier-ignore
+      dreh(
+        G,
+        Q,
+        [
+          [0.0003, -0.034],
+          [0.0008, -0.022],
+          [0.0021, -0.0125],
+          [0.0075, -0.0075],
+          [0.0118, 0.001],
+          [0.0124, 0.0068],
+          [0.0098, 0.0128],
+          [0.0048, 0.0162],
+          [0, 0.017],
+        ],
+        11,
+        (t, w) =>
+          hell(mf(lin('#f3e6e2'), lin('#c81f3c'), glatt(0.24, 0.42, t)), 0.92 + 0.14 * rausch(w * 2, t * 6, 1, i))
+      );
+    }
+    schopf(G, M, R, { n: 15, l: 0.125, r: 0.009, y: 0.034, weit: 0.42, stiel: 0.42, dick: 0.0013, b: 0.028, sc: '#b8848c', sd: '#9db56e', c: '#4d8335', d: '#74a34c' }); // prettier-ignore
+    schnurwickel(G, mal(M, an(0, 0.052, 0)), 0.0105, 4);
+  });
+  // a kohlrabi: a pale ball over the ground, the stubs of its leaves around it, the smallest left on
+  def('kohlrabi', [0.043, 0.085, 320], (G, M, R) => {
+    const k = R() * 9,
+      Q = mal(M, gross(0.92 + 0.16 * R()));
+    dreh(
+      G,
+      Q,
+      [
+        [0, 0.0005],
+        [0.0105, 0],
+        [0.0125, 0.006],
+        [0.026, 0.0115],
+        [0.0385, 0.0255],
+        [0.0425, 0.0425],
+        [0.0375, 0.0595],
+        [0.0245, 0.0715],
+        [0.0105, 0.0755],
+        [0, 0.076],
+      ],
+      18,
+      (t, a) =>
+        hell(
+          mf(lin('#a9c57f'), lin('#d3dfb4'), 0.35 + 0.5 * rausch(a * 1.5, t * 4, 1, k)),
+          t < 0.12 ? 0.72 : pow(abs(sin(a * 2.5 + t * 8 + k)), 24) > 0.6 ? 1.12 : 1
+        )
+    );
+    // where a leaf was: a stub, cut across
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.39996 + k,
+        h = 0.03 + (i / 7) * 0.036,
+        r = 0.0425 * sqrt(max(0.05, 1 - pow((h - 0.0425) / 0.036, 2))),
+        l = 0.007 + 0.008 * R();
+      rohr(
+        G,
+        mal(Q, reihe(an(cos(a) * r * 0.94, h, sin(a) * r * 0.94), um.y(PI / 2 - a), um.x(0.95 - (i / 7) * 0.5))),
+        [
+          [0, -0.004, 0],
+          [0, l * 0.5, 0],
+          [0, l, 0],
+        ],
+        t => 0.0042 - 0.0008 * t,
+        6,
+        () => lin('#9dbb74'),
+        { ende: j => lin(j ? '#e3ebca' : '#9dbb74'), flach: 0.55 }
+      );
+    }
+    schopf(G, Q, R, { n: 5, l: 0.062, r: 0.008, y: 0.074, weit: 0.55, stiel: 0.4, dick: 0.0018, b: 0.022, sc: '#a9c47c', c: '#5b8a5c', d: '#7fa873' }); // prettier-ignore
+  });
+  // a beetroot, its leaves twisted off a hand's breadth above, the root left on so that it does not bleed
+  def('rote-bete', [0.034, 0.09, 180], (G, M, R) => {
+    const k = R() * 9,
+      s = 0.88 + 0.24 * R(),
+      Q = mal(M, gross(s));
+    dreh(
+      G,
+      mal(Q, reihe(an(0, 0.0275, 0))),
+      [
+        [0.0006, -0.0275],
+        [0.0018, -0.0205],
+        [0.0062, -0.0135],
+        [0.0205, -0.006],
+        [0.0315, 0.007],
+        [0.0338, 0.0215],
+        [0.0288, 0.0355],
+        [0.0165, 0.0445],
+        [0.008, 0.0475],
+        [0, 0.048],
+      ],
+      16,
+      (t, a) =>
+        hell(
+          mf(lin('#4a1526'), lin('#7a2a3c'), rausch(a * 2, t * 7, 1, k) * 0.8),
+          sin(t * 60 + a) > 0.9 ? 1.3 : t > 0.9 ? 0.75 : 1
+        ),
+      { wo: (a, t) => 1 + 0.03 * sin(a * 3 + k) * sin(PI * t), schief: t => [t < 0.25 ? (0.25 - t) * 0.03 : 0, 0] }
+    );
+    schopf(G, Q, R, { n: 9, l: 0.042, r: 0.0085, y: 0.0725, weit: 0.4, stiel: 1, dick: 0.0026, b: 0, sc: '#a11f42', sd: '#c23a58' }); // prettier-ignore
+  });
+  def(
+    'spinat',
+    [0.05, 0.03, 120, true, 0.19],
+    (G, M, R) =>
+    blattgemuese({ n: 7, l: 0.17, b: 0.1, sr: 0.0042, stiel: '#93b85f', c: '#2b6126', d: '#47823a', kraus: 0.009, wellen: 2.1 })(G, mal(M, gross(0.62)), R) // prettier-ignore
+  );
+  // a fig: a purple drop with paler ribs, its neck greenish, the eye below
+  def('feige', [0.024, 0.052, 45], (G, M, R) => {
+    const k = R() * 9;
+    dreh(
+      G,
+      mal(M, gross(0.9 + 0.2 * R())),
+      [
+        [0, 0.0022],
+        [0.0035, 0.0002],
+        [0.0125, 0.0022],
+        [0.0205, 0.0092],
+        [0.0238, 0.0185],
+        [0.0216, 0.0285],
+        [0.0146, 0.0375],
+        [0.0082, 0.0445],
+        [0.0052, 0.0505],
+        [0.0044, 0.0565],
+        [0, 0.0575],
+      ],
+      16,
+      (t, a) =>
+        hell(
+          mf(
+            mf(lin('#36203a'), lin('#5d3553'), rausch(a * 2, t * 4, 1, k)),
+            lin(t > 0.6 ? '#8b9a55' : '#9b6f86'),
+            t > 0.6 ? glatt(0.62, 0.95, t) * 0.9 : pow(abs(sin(a * 6 + k)), 14) * 0.5
+          ),
+          t < 0.1 ? 0.7 : 1
+        ),
+      { wo: (a, t) => 1 + 0.02 * cos(a * 12) * sin(PI * t), schief: t => [t > 0.6 ? (t - 0.6) * 0.012 : 0, 0] }
+    );
+  });
+  // three chestnuts: a glossy brown shell, flat on one side, pointed, with its pale scar
+  def('kastanie', [0.033, 0.024, 40], (G, M, R) => {
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1 + R() * 0.5,
+        s = 0.9 + 0.2 * R(),
+        k = R() * 9;
+      dreh(
+        G,
+        mal(M, reihe(an(cos(a) * 0.0178, 0, sin(a) * 0.0178), um.y(R() * 6), um.x((R() - 0.5) * 0.4), gross(s, s, s))),
+        [
+          [0, 0.0006],
+          [0.0085, 0],
+          [0.0128, 0.0028],
+          [0.0152, 0.0088],
+          [0.0138, 0.0158],
+          [0.0078, 0.0212],
+          [0.0022, 0.0238],
+          [0.0005, 0.0278],
+          [0, 0.028],
+        ],
+        13,
+        (t, w) =>
+          hell(
+            t < 0.2 ? lin('#cbb083') : mf(lin('#4a2210'), lin('#7f4320'), 0.5 + 0.5 * sin(w * 11 + k) * 0.35 + 0.3 * t),
+            t > 0.86 ? 1.5 : 1
+          ),
+        { wo: w => (cos(w - k) > 0.55 ? 1 - 0.3 * (cos(w - k) - 0.55) : 1) }
+      );
+    }
+  });
+  def('blutpflaume', [0.0125, 0.026, 12], pflaume(0.0125, 0.026, '#4f1024', '#8d4c62', '#7e1a2e'));
   def('kuerbis', [0.082, 0.125, 1300], (G, M, R) => {
     const c = lin('#d85f16'),
       s = 0.9 + 0.2 * R();
@@ -1545,6 +1849,32 @@ export const GPEFORM = (() => {
       d: '#8cbb66',
       tr: '#7c8a52',
       bl: 'schild',
+    },
+    basilikum: {
+      n: 8,
+      l: [0.15, 0.2],
+      weit: 0.5,
+      stiel: ['#8db35a', 0.0018],
+      c: '#3a8428',
+      d: '#74b348',
+      tr: '#5c663a',
+      bl: 'oval',
+      bb: 0.64,
+      bl_l: 0.052,
+      paare: 4,
+    },
+    oregano: {
+      n: 15,
+      l: [0.17, 0.23],
+      weit: 0.4,
+      stiel: ['#8d5d4e', 0.0011],
+      c: '#527a3a',
+      d: '#7f9f57',
+      tr: '#7d825c',
+      bl: 'oval',
+      bb: 0.62,
+      bl_l: 0.019,
+      paare: 8,
     },
     ringelblume: {
       n: 9,
@@ -3308,6 +3638,8 @@ export const GPEFORM = (() => {
     'bohne',
     'erbse',
     'zucchini',
+    'gurke',
+    'spinat',
     'salatblatt',
     'loeffel',
     'messer',

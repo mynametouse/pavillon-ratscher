@@ -8,4 +8,7 @@ planer_karte_3d:haus
 planer_karte_3d:anders
 planer_karte_3d:gross
 planer_karte_3d:nah
+planer_karte_3d:regen
+planer_karte_3d:regen-ohne
+planer_karte_3d:schutz
 planer_karte_dienste

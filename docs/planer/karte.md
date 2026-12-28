@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -10,6 +10,9 @@ const karte = KARTE.baue(el, { ort: [11.03, 50.98], zoom: 18 }); // el braucht p
 karte.schicht({ male(ctx, karte, t) {}, maus({ typ, px, e }, karte) { return verbraucht; } }); // → { neu(), weg() }; die letzte Schicht bekommt die Maus zuerst
 await karte.bild({ ort, kasten: [w, s, o, n], mProPx: 0.2, infrarot: false }); // Luftbild als Pixel, Meter um ort, erste Zeile Nord; null: kein Infrarot dort
 const sammler = FLUR.sammler(), grenze = GRENZE.baue(karte, { sammler });
+const amt = await ADRESSE.finde({ lon, lat, strasse, nr }); // der amtliche Punkt dieser Hausnummer | null
+grenze.nimmAdresse({ ...(amt || { lon, lat }), strasse, nr, amtlich: !!amt }); // alle Flurstücke der Adresse in einem Schritt; danach grenze.stand().adresse
+GRENZE.worte(grenze.stand()); // { art, titel, saetze, achtung }: was die Seitentafel über die Grenze sagt
 grenze.paket({ id, name, bundesland, quellen }); // → { paket, fehler, hinweise }, Ursprung in der Mitte der Grenze
 await LUFTBILD.bild({ ort, kasten, mProPx }); // dasselbe ohne Karte, auch im 3D-Garten; LUFTBILD.quelle(land, ort) → Eintrag für paket.quellen, LUFTBILD.name(q) → „Luftbild Mai 2024 © …“
 await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grundstück: [r, g, b, 0 … 255 wie stark es dort zählt]
@@ -25,9 +28,11 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `luftbild.js` | `LUFTBILD.LAND`: ein Eintrag je Land (WMS, Ebene, Infrarot, Vermerk, Lizenz); Grundkarte; `bild()`, `reihum()` (an der Landesgrenze ein Land nach dem anderen) |
 | `auskunft.js` | Ein Dienst antwortet ohne Bild: Er wird einmal gefragt, was er hat (GetCapabilities), danach so, wie er will (Ebene, Koordinatensystem, Format) |
 | `aufnahme.js` | Tag der Aufnahme, eine Frage je 500 m (GetFeatureInfo). BY, BB, MV, RP, SN, TH nennen ihn, jedes in eigenen Worten |
-| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse grob (Natural Earth, gemeinfrei), geschrieben von `viz3/extra/planer-karte/laender.mjs` |
+| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
+| `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
+| `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
 | `welt/luftbild.js` | `LUFTWELT`: das Foto unter dem Plan („Vergleichen: Luftbild“, `gg/gg_luftbild.js`), erst auf Verlangen, 10 bis 20 cm je Bildpunkt; Häuser des Pakets als Dinge von heute (`welt/haeuser.js`) |
@@ -35,6 +40,87 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `welt/nahfoto_glsl.js` | `NAHFOTO`: dasselbe Foto dicht vor den Füßen (ein Stück im Shader des Bodens, eingehängt in `naht_karte.py`). Ein Bildpunkt ist 15 cm breit, auf Augenhöhe war das ein verwaschener Fleck. Bis 22 m (weich aus bis 85 m) sagt das Foto nur noch, **was** dort liegt und in welcher Farbe: Grün bekommt Halme, Grau Splitt oder Asphalt, die Ränder laufen an Büscheln entlang, die Schatten vom Tag der Aufnahme verblassen, rote Schlieren gekippter Dächer werden Boden. Aus mehr als 30 m Höhe bleibt das Foto, wie es ist. Echte Halme (`bewuchs/bw_halm.js`) stehen nur, wo es grün ist. Keine Textur mehr, im eigenen Garten keine Rechenzeit; draußen 5 bis 8 % je Bild (ohne Grafikkarte gemessen). Test: `planer_karte_3d:nah` |
 | `welt/luftbild_rein.js` | `LUFTREIN`: Dunst heraus (`dunst`), **Winterfotos werden Sommer** (`winter`, `sommer`): Berlin, Niedersachsen und andere fliegen im März, der Rasen ist dann Stroh, der Waldboden braun. Was wächst, wirft wenig Blau zurück, Stein so viel wie vom Rest (gemessen an neun Ländern): das eine wird grün, das andere bleibt. Eine trockene Wiese im Juni bleibt Stroh, nur eben grün genug, um als Wiese zu gelten. `stein` sagt `welt/wuchs.js`, wo keine Blumen stehen. Der Quellenvermerk nennt „Farben angepasst“ (verlangen CC BY und dl-de/by). „Vergleichen: Luftbild“ zeigt das Foto unverändert |
 | `welt/luftbild_rein.js` | `LUFTREIN`: rein; welches Stück, was darüber gezeichnet wird, wie hell das Foto sein soll, wo es zählt |
+
+## Vorauswahl: welche Flurstücke gehören zu einer Adresse?
+
+Der Reihe nach, das Sicherste zuerst (`VORWAHL.waehle`):
+
+1. **Kataster:** Das Flurstück nennt die Adresse selbst (`lagebeztxt`, höchstens 80 m vom Punkt). Nennen mehrere sie und hängen sie zusammen, werden alle gewählt.
+2. **Amtlicher Hauspunkt**, wo das Kataster keine Adressen nennt. In BW und HB kommen Flurstücke derselben Buchung dazu (höchstens sechs, sonst ist es eine Stadt mit ihren Plätzen).
+3. **Punkt aus OpenStreetMap:** nur eine Vermutung, und so steht es auch da (gelb).
+
+Straßen, Wege und Gewässer (`tntxt`) werden nie vorgewählt, auch nichts, was so lang und schmal ist wie eine Straße (4πA/P² unter 0,12; Fund des Nutzertests an der „Ackerwand“ in Weimar). Kennt OpenStreetMap nur die Straße, führt der amtliche Punkt zum Haus.
+
+**Gemessen** am 28.12.2026 in 27 Wohnvierteln (je 460 × 460 m, nur gezählt, nichts aufgehoben):
+
+- Bis dahin lag die Vorauswahl bei 1.600 von 1.722 Adressen richtig (93 %, sechs Länder); 59 trafen ein anderes Flurstück, 63 Hausnummern fehlten in OpenStreetMap (in SH und HB jede achte bis neunte).
+- Das Kataster nennt die Adresse in BB, MV, NI, RP, SL, SN, TH, nach dem Schema auch in HE, HH, NW, ST. Der amtliche Punkt liegt (gezählt ohne RP) bei 1.756 von 1.757 Adressen auf einem der genannten Flurstücke. BW, HB, BE, SH nennen keine Adressen, BY hat nur das Kartenbild.
+- Jede 15. Adresse hat mehrere Flurstücke (174 von 2.611), in MV jede fünfte; 160 davon hängen zusammen.
+- **Nachbarn ohne Hausnummer gehören fast nie dazu** (9 von 452, die beste Regel aus Form und Nutzung kommt auf 3 %). Darum wird nichts dazugeraten und nichts vorgeschlagen.
+
+**Stimmt die amtliche Karte?** Eingetragene Fläche gegen Fläche der Karte (5.600 Flurstücke): in der Mitte 0,1 % auseinander. Mehr als 2 % und 10 m² sind es bei 10 bis 12 % in TH, SL und SN, sonst bei 1 bis 3 %. Dort ist die Karte alt oder ungenau, und die Tafel sagt es (`GRENZE.abweichung`).
+
+**Fallen bei Adressen:** „79/81“ sind zwei Häuser, „12/1“ ist eines (BW). „Marktplatz (Stgt)“: Städte mit zwei gleichen Straßen schreiben den Bezirk dahinter. MV und NW kürzen „str.“. OpenStreetMap schreibt „79-81“, das Amt zwei Punkte. Umbenannte Plätze findet die Suche unter dem alten Namen und nennt den neuen.
+
+### Was nicht gespeichert wird
+
+Adresstext, Nutzung und Buchungskennzeichen der Flurstücke werden nur im Speicher der Seite verglichen. Sie kommen nicht in die gemerkte Grenze, nicht ins Paket, in keinen Link und kein Protokoll; gemerkt werden Nummer, Gemarkung und Fläche. Das Buchungskennzeichen nennt niemanden, es sagt nur „gleicher Eintrag“. Dienste mit Eigentümerdaten werden nie gefragt (SH und ST bieten welche an).
+
+## Starkregen: wo bei viel Regen Wasser steht
+
+Werkzeuge → Prüfen → Starkregen. Kein eigenes Rechnen des Regens: Die Karte ist die [Hinweiskarte Starkregengefahren](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/hwk_srg_faq.pdf) des BKG und der Länder (dl-de/by-2-0, [Datenquellen](https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf)), 1 m genau, 14 Länder. Bayern und Baden-Württemberg folgen laut BKG bis Ende 2027; gefragt wird dort schon nach dem Namen, den ihre Ebene haben wird, dann ist sie ohne Zutun da.
+
+| Datei | Was |
+|---|---|
+| `karte/starkregen.js` `STARKREGEN` | holt das Bild, macht aus sieben Farben Tiefen, daraus Sätze und das Bild für den Plan |
+| `karte/nass.js` `NASS` | die nassen Stellen als Umrisse fürs Paket (unten), und zurück |
+| `welt/regen_rein.js` `REGENREIN` | Wasserspiegel über dem Gelände (rein), Hinweise des Beraters |
+| `welt/regen.js` `REGENWELT` | das Werkzeug: Plan, Vogelblick, zu Fuß, Fenster, Klick in den Plan |
+
+- **Zwei Regen:** `tiefe_agw` (einmal in 100 Jahren) und `tiefe_extrem` (100 l/m² in einer Stunde, in NW 90; im Saarland gibt es ihn nicht).
+- **Grenzen der Karte:** gerechnet ohne Kanal, ohne Versickern, mit dem Boden von heute; Häuser sind Hindernisse. Bäche und Teiche zählen als Land in Höhe ihres Wassers. Das Fenster sagt das dazu.
+- **Der Spiegel:** Nur auf der Linie zwischen zwei Klassen ist die Tiefe genau bekannt (zwischen „10 bis 30“ und „30 bis 50“ sind es 30 cm). Diese Linien halten die Fläche, dazwischen ist sie so glatt wie Wasser; an steilen Ufern zählen sie wenig, und kein Punkt verlässt seine Klasse. Gegen das echte Gelände von vier Parks (Weimar, Potsdam, Dresden, Schwerin): 0 bis 5 % der Fläche lagen unter dem Boden, bei 0 bis 6 % passte die Tiefe nicht zur Klasse. Dauer 0,1 bis 0,2 s, 13.000 bis 38.000 Dreiecke, kein neues Schattierer-Programm (Wasser des Teichs).
+- **Berater:** geschlossene Bauten, Strom des Gartens und Kompost ab 10 cm, Terrassen ab 30 cm; Teich, Mulde, Bachlauf und Sumpfbeet stehen dort gut. Kein Hinweis, wo der Boden aufgeschüttet wurde, und nie ein Grund, etwas aus einem fertigen Garten zu nehmen. Im Platz-Finder heißt es „bei Starkregen unter Wasser“ (gelb).
+- **Wann gefragt wird:** einmal in Schritt 3 neben Häusern und Klima (nur das Grundstück und 8 m darum, 5 bis 20 kB), und im 3D-Garten erst, wenn jemand das Werkzeug öffnet. Der Berater liest das Paket. Ein Garten von früher ohne das Feld bekommt die Hinweise, sobald das Werkzeug einmal offen war.
+
+### Im Paket: `nass`
+
+```js
+paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[x, y], …], loecher: [[[x, y], …], …] }, { ab: 0.3, umriss: … }] };
+```
+
+- `ab`: dort steht das Wasser mindestens so hoch, in Metern: 0,1 · 0,3 · 0,5 · 1 · 2 · 4. Das Tiefere liegt im Flacheren; **alles Nasse** sind also die Einträge mit `ab === 0.1`.
+- `umriss`: Meter wie die Grenze, gegen den Uhrzeigersinn, nicht geschlossen, bis 5 m jenseits der Grenze. `loecher` nur, wo mindestens 4 m² darin trocken bleiben.
+- Leere Liste: gefragt, nirgends mehr als 10 cm. Kein Feld: nicht bekannt (Bayern, Baden-Württemberg, Ausland, Dienst aus, älterer Garten). Beides ist nicht dasselbe.
+- Für Entwürfe: Teich, Mulde, Sumpfbeet gern in `ab: 0.1` und tiefer; Terrasse nicht in `ab: 0.3`, Hütte, Strom und Kompost nicht in `ab: 0.1`. So denkt auch der Berater. Wer viele Orte prüft, nimmt `NASS.raster(paket.nass.flaechen)` und `STARKREGEN.tiefe(K, x, y)` → 0 … 6.
+- An vier Parks gemessen: 98,6 bis 99,9 % der Stellen behalten ihre Tiefe, 0,1 bis 0,9 kB gepackt im Link, 10 bis 40 ms.
+
+## Schutzgebiete: wo man vor dem Bauen fragen muss
+
+Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0).
+
+| Datei | Was |
+|---|---|
+| `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
+| `karte/schutz.js` `SCHUTZ` | holt die Gebiete, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
+| `welt/schutz.js` `SCHUTZWELT` | hängt beides in den 3D-Garten |
+
+- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III `hint`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
+- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten).
+- **Nur ein Rahmen:** Die Gesetze (§§ 23 bis 33 BNatSchG, § 52 WHG) überlassen das Genaue der Verordnung jedes Gebiets. Darum heißt es „oft eine Erlaubnis“ und „frag“, nie „erlaubt“.
+- **Nur ein Teil des Grundstücks:** Dann zeigt der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
+- **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
+
+**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`), Überschwemmungsgebiete die Bundesanstalt für Gewässerkunde (`geoportal.bafg.de`); beide sind hier noch nicht freigegeben, also ungeprüft und nicht eingebaut.
+
+### Im Paket: `schutz`
+
+```js
+paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }] };
+```
+
+`art`: `nsg np br nd glb lsg ffh spa wsg`, das Strengste zuerst. `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
 
 ## Was die Dienste antworten
 
@@ -60,8 +146,7 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
 - **Esri World Imagery ist absichtlich nicht dabei:** Die [Kurzfassung der Bedingungen](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) verlangt Esri-Software oder ein Abo; eine Erlaubnis zum Abzeichnen eigener Grenzen fand sich nicht. Den vollen Vertrag hat niemand gelesen.
 - Lizenznamen in MV und TH (CC BY 4.0 oder dl-de/by-2-0) und HE nennen verschiedene Quellen verschieden. Vor einer Werbung für den Planer noch einmal bei den Ländern nachlesen.
-- Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde, Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
-- Datenschutz: Adressfelder (`lagebeztxt`) und Buchungsangaben der Flurstücke werden nie gelesen; in Schleswig-Holstein nie den Dienst mit Eigentümerdaten nehmen.
+- Nominatim: [Regeln](https://operations.osmfoundation.org/policies/nominatim/) – nur bei Enter, höchstens eine Anfrage je Sekunde (kommt nichts an, ein zweiter Versuch), Antworten merken, Quelle zeigen, abschaltbar. `SUCHE.wo` schickt nur drei Nachkommastellen (rund 100 m).
 
 ## Fallen
 
@@ -76,6 +161,23 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 - Der Boden im Schattierer (`garden/env.js`, `GEOGU`) kennt Zone und Feldweg des anderen Gartens; hier sagt der vierte Kanal des Fotos, wo es zählt. Wird die Grenze richtiggestellt (`GBLAGE.grenzeKey`), geht das Foto mit.
 - Test im Plan: Erst klicken oder ziehen, wenn der Plan steht (`im_plan`: 400 ms **und** sechs gezeichnete Bilder); `GAME.cam` ist erst nach `SITEPLAN.ground()` auf dem neuesten Stand. Auf GitHub fehlte das einmal.
 - Der Testserver verbietet fremde Adressen: `b.new_context(bypass_csp=True)` und `planer_karte_muster.route(ctx)`. Eine Kachel, die nie antwortet, hält in Playwright auch `wait_until='load'` auf.
+
+## Orte, vom Suchfeld bis in den 3D-Garten (28.12.2026)
+
+Die sieben Länder, die in `pruefer.md` fehlten, und Büsingen, vom Chat-Rechner aus. Wo ein Dienst dort nicht antwortet, wurde die Grenze gezeichnet und ohne Foto weitergemacht; das prüft den Weg, nicht den Dienst.
+
+| Land | Ort | Flurstück | Luftbild |
+|---|---|---|---|
+| RP | Karl-Marx-Haus Trier, Villa Ludwigshöhe Edenkoben | ja | ja |
+| HB | Focke-Museum, Schloss Schönebeck | ja | keine Antwort |
+| HH | Jenisch Haus | keine Antwort | keine Antwort |
+| NW | Haus Lange, Krefeld | nicht freigegeben | keine Antwort |
+| SH | Schlossplatz Eutin | keine Antwort | keine Antwort |
+| ST | Meisterhäuser Dessau | keine Antwort | keine Antwort |
+| HE | Schloss Philippsruhe, Hanau | nicht gefragt | nicht gefragt |
+| BW | Büsingen am Hochrhein (vorher „nicht in Deutschland“) | ja | ja |
+
+Im 3D-Garten kam jeder Ort an, ohne Programmfehler. Overpass (OpenStreetMap) war dort ebenfalls nicht zu erreichen.
 
 ## Offen
 

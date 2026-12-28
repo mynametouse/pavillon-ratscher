@@ -55,6 +55,13 @@ export const MODGREIN = (() => {
     const w = wann(t, jetzt);
     return (T.length ? T.join(' und ') + ' geplant' : 'Umbau an dem, was heute steht') + (w ? ', zuletzt ' + w : '');
   }
-  return { entwurf, wann, satz };
+  // where the general garden planner lies: beside this page on the website (from a preview two floors up), at the root of a test server, else on the website itself.
+  // ?von=ratscher tells it that whoever comes may go back here (docs/planer/von-falko.md, F1)
+  function planer(loc) {
+    const m = /^https?:$/.test(loc.protocol) && /^(.*?\/pavillon-ratscher\/)/.exec(loc.pathname),
+      hier = /^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
+    return (m ? m[1] : hier ? '/' : 'https://mynametouse.github.io/pavillon-ratscher/') + 'planer/?von=ratscher';
+  }
+  return { entwurf, wann, satz, planer };
 })();
 if (typeof window !== 'undefined') window.MODGREIN = MODGREIN;

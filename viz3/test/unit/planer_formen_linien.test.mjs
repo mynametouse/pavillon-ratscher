@@ -69,7 +69,7 @@ test('a wall is seen in the cut, a bank is none; the ends carry the letters they
 });
 const saetze = (o, r = {}, typ) => {
   const K = F.aus([ding(o, typ)], r.hang || hang);
-  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [], land: r.land || '' }); // prettier-ignore
+  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [], land: r.land || '', gel: r.gel }); // prettier-ignore
 };
 test('nothing to say about a small level area in the middle of the garden', () =>
   assert.deepEqual(saetze({ boesch: 'flach' }), []));
@@ -109,4 +109,83 @@ test('a hollow tells how large a roof it can take the rain of', () => {
 test('the gravest comes first: what cannot be built, then danger, then law and roots', () => {
   const ids = saetze({ rand: 'mauer', stufe: 'unten' }, { ...steil, land: 'TH', baeume: [{ x: 0, y: 2, r: 2 }], haeuser: [[[-3, 2.4], [3, 2.4], [3, 8], [-3, 8]]] }).map(q => q.id); // prettier-ignore
   assert.deepEqual(ids, ['haus', 'mauer', 'recht', 'wurzeln']);
+});
+
+// ---------------- the steps of a way ----------------
+// a way 12 m straight up the slope, 1.2 m wide
+const WEG = { p: [[0, -6], [0, 6]], b: 1.2 }, // prettier-ignore
+  weg = (f = WEG, o = {}, h = (x, y) => 0.25 * y) => F.aus([{ id: 1, typ: 'boden-stufen', x: 0, y: 0, az: 90, o: { f, rand: 'boeschung', ...o } }], h); // prettier-ignore
+test('the cut of a way runs along it from its lower end, over the steps as one treads on them', () => {
+  for (const p of [WEG.p, [...WEG.p].reverse()]) {
+    const K = weg({ ...WEG, p }),
+      S = L.schnitt(K, 0);
+    nah(S.a[1], -6, 0.01, 'A lies below');
+    nah(S.b[1], 6, 0.01);
+    nah(S.lang, 12, 0.02);
+    assert.equal(S.stufen.length, K.werke[0].stufen.length);
+    assert.ok(S.stufen.length > 12);
+    S.stufen.forEach((q, i) => {
+      assert.ok(q.s1 > q.s0 && q.oben > q.unten, 'a body');
+      if (i) assert.ok(q.s0 > S.stufen[i - 1].s0 && q.oben > S.stufen[i - 1].oben, 'upwards one after the other');
+      const drauf = S.q.filter(r => r.s > q.s0 + 0.03 && r.s < q.s1 - 0.03);
+      assert.ok(drauf.length, 'seen on every step');
+      for (const r of drauf) nah(r.nach, q.oben, 0.02, 'the line lies on the stone');
+    });
+  }
+});
+test('a way round a corner: its cut is as long as the way, not as the straight line', () => {
+  const S = L.schnitt(weg({ p: [[-5, -4], [0, -4], [0, 6]], b: 1.2 }), 0); // prettier-ignore
+  assert.ok(S.lang > 14 && S.lang < 15.4, String(S.lang)); // (its uppermost stone reaches on)
+  assert.equal(S.linie.length > 2, true, 'and the plan shows its line');
+});
+test('in the picture every step is a stone; a long way is drawn higher than it is, and says so', () => {
+  const s = L.bild(L.schnitt(weg(), 0), { b: 286 });
+  assert.equal((s.match(/class="stufe"/g) || []).length, L.schnitt(weg(), 0).stufen.length);
+  assert.equal((s.match(/class="wand"/g) || []).length, 0, 'a riser is no wall');
+  assert.ok(!/NaN|undefined|Infinity/.test(s));
+  const lang = L.schnitt(weg({ p: [[0, -20], [0, 20]], b: 1.2 }, {}, (x, y) => 0.04 * y + (Math.abs(y) < 2 ? 0.2 * y : 0.4 * Math.sign(y))), 0), // prettier-ignore
+    t = L.bild(lang, { b: 286 });
+  assert.match(t, /Höhe [23]-fach/);
+  assert.doesNotMatch(s, /-fach/);
+});
+test('how many steps, how high, how deep, how much they climb', () => {
+  const M = L.stufenmass(weg(), 0);
+  assert.equal(M.n, weg().werke[0].stufen.length);
+  nah(M.steigt, 3, 0.1);
+  assert.ok(M.hoch[0] >= 0.1 && M.hoch[1] <= 0.19 && M.hoch[0] <= M.hoch[1]);
+  for (const h of M.hoch) assert.ok(M.tief.some(t => Math.abs(2 * h + t - 0.64) < 0.04 || Math.abs(2 * h + t - 1.27) < 0.05), `${M.hoch} ${M.tief}`); // prettier-ignore
+  assert.equal(
+    L.stufenmass(
+      weg(WEG, {}, (x, y) => 0.05 * y),
+      0
+    ).n,
+    0
+  );
+});
+test('steps too steep to be climbed with ease are named', () => {
+  const eng = L.hinweise(weg({ p: [[0, -2], [0, 2]], b: 1.2 }, {}, (x, y) => (y > -0.4 ? (y > 0.4 ? 1.6 : (y + 0.4) * 2) : 0)), 0, { grenze: [[-50, -50], [50, -50], [50, 50], [-50, 50]] }); // prettier-ignore
+  assert.ok(
+    eng.some(h => h.id === 'eng' && /schräg/.test(h.text)),
+    JSON.stringify(eng)
+  );
+  assert.ok(!L.hinweise(weg(), 0, { grenze: [[-50, -50], [50, -50], [50, 50], [-50, 50]] }).some(h => h.id === 'eng')); // prettier-ignore
+});
+test('a railing that stands is not asked for, the engineer still is; Bavaria asks for one from half a metre on', () => {
+  const oben = { rand: 'mauer', stufe: 'oben' },
+    [ohne, mit] = [false, true].map(gel => saetze(oben, { hang: (x, y) => 0.45 * y, gel }).find(q => q.id === 'mauer'));
+  assert.match(ohne.text, /Geländer.*Statiker/);
+  assert.match(mit.text, /Statiker/);
+  assert.doesNotMatch(mit.text, /Geländer/);
+  const halb = (land, gel) => saetze(oben, { hang: (x, y) => 0.18 * y, land, gel }).map(q => q.id);
+  assert.ok(halb('BY', false).includes('gelaender'));
+  assert.ok(!halb('BY', true).includes('gelaender'), 'it stands');
+  assert.ok(!halb('TH', false).includes('gelaender'), 'elsewhere from a metre on');
+});
+test('from three steps on a handrail is spoken of, till there is one', () => {
+  const R = { grenze: [[-50, -50], [50, -50], [50, 50], [-50, 50]] }, // prettier-ignore
+    ids = (K, o = {}) => L.hinweise(K, 0, { ...R, ...o }).map(q => q.id),
+    treppe = weg({ p: [[0, -6], [0, 6]], b: 1.2 }, {}, (x, y) => 0.4 * y); // prettier-ignore
+  assert.ok(ids(treppe).includes('handlauf'), JSON.stringify(ids(treppe)));
+  assert.ok(!ids(treppe, { gel: true }).includes('handlauf'));
+  assert.ok(!ids(weg(WEG, {}, (x, y) => 0.05 * y)).includes('handlauf'), 'no steps');
 });

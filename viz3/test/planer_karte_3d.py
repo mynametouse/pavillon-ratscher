@@ -1,11 +1,11 @@
 # the aerial photo in the 3D garden of any property („Vergleichen: Luftbild“, gg/gg_luftbild.js through planer/naht_karte.py, src/grund/welt/luftbild.js): a property of one's own from the made-up map,
 # opened in 3D. The photo is asked for when it is wanted and not before; it lies where it belongs, its source beside it; the border is put right against it and stays so; no photo: a sentence.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_3d       (needs the website's files in viz3/dist)
-import sys, os, json, math, time, base64, urllib.parse
+import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -41,7 +41,7 @@ def lage(pg):
         u, v = (mx + x / k) / 1.59 / 16, (my + y / k) / 1.59 / 16 # (over so few metres Web Mercator is the metre, stretched; the earth's flattening makes up 30 cm here)
         if min(u % 1, 1 - u % 1, v % 1, 1 - v % 1) < .12: continue
         n += 1; f = pg.evaluate('([x, y]) => LUFTBODEN.farbe(x, y)', [x, y]); hell = (math.floor(u) & 1) ^ (math.floor(v) & 1)
-        if abs(f[1] - (138 if hell else 124)) > 4: falsch.append([x, y, f])
+        if abs(f[1] - (138 if hell else 131)) > 3: falsch.append([x, y, f]) # (124 in the photo: what is darker than its middle comes up to it, LUFTREIN.schatten)
     return n > 60 and not falsch, [n, falsch[:6]]
 # round every corner of the border, metre by metre: how many places lie more than 0.9 m from it, and those of them where the photo counts on the property or does not count beyond it
 DECKT = """(() => { const g = GBLAGE.garten, falsch = []; let n = 0; for (const c of g) for (let a = -4; a <= 4; a += .5) for (let b = -4; b <= 4; b += .5) { const x = c[0] + a, y = c[1] + b; let drin = false, weit = 9;
@@ -58,9 +58,9 @@ with lib.browser() as b:
         ck('the land round the property comes by itself, once the garden stands: one photo, of the state it lies in', u['da'] and u['an'] and len(F) == 1 and 'geoportal-th' in F[0] and q['WIDTH'] == q['HEIGHT'] == ['1600'], [u, F])
         g = pg.evaluate("GBLAGE.garten.map(p => p.slice(0, 2))"); m = [sum(p[i] for p in g) / len(g) for i in (0, 1)]; ck('on the property the ground stays the garden\'s, beyond the border the photo counts, and not at the edge of the picture', pg.evaluate("([m, g]) => [LUFTBODEN.farbe(...m)[3], Math.min(...g.map(p => { const d = Math.hypot(p[0] - m[0], p[1] - m[1]), k = (d + 4) / d; return LUFTBODEN.farbe(m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k)[3]; })), LUFTBODEN.farbe(m[0] - 119, m[1])[3] < 8]", [m, g]) == [0, 255, True], [m, g])
         ck('it lies where it belongs, north is north', *lage(pg))
-        t = pg.locator('#geoattr'); ck('its source stands at the edge of the page', t.is_visible() and 'Umgebung: Luftbild Mai 2024 © GDI-Th, CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text()); bild(pg, '0-umland')
+        t = pg.locator('#geoattr'); ck('its source stands at the edge of the page, and that the border is official', t.is_visible() and 'Umgebung: Luftbild Mai 2024 © GDI-Th, CC BY 4.0' in t.inner_text() and 'Grenze: amtlich, © GDI-Th, CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text()); bild(pg, '0-umland')
         r = pg.evaluate("(() => { const a = document.querySelector('#geoattr').getBoundingClientRect(); return ['#ggbib', '#ggtop', '#ggeig', '#gghebel'].filter(s => { const e = document.querySelector(s), b = e && e.getBoundingClientRect(); return b && b.width && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }); })()"); ck('… and covers nothing', r == [], r)
-        pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); c = warte(pg, a, lambda d: d > 8); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'GDI-Th' not in t.inner_text(), [a, c, t.inner_text()])
+        pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); c = warte(pg, a, lambda d: d > 8); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'Luftbild Mai' not in t.inner_text(), [a, c, t.inner_text()])
         t.locator('button').click(); c = warte(pg, a, lambda d: d < 3)
         ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
         pg.evaluate("GG.ansicht('vogel')"); pg.wait_for_timeout(1200); n = len(fotos(G)); pg.evaluate("GG.bibliothek.zeige('bestand')"); pg.wait_for_selector('[data-heute=luft]', timeout=15000); pg.wait_for_timeout(600); bild(pg, '1-regal')
@@ -89,12 +89,13 @@ with lib.browser() as b:
         try: pg.wait_for_function('(() => (' + DECKT + ')[1] === 0)()', timeout=10000, polling=500) # (it follows twice a second, on a slow computer more slowly)
         except Exception: pass
         r = pg.evaluate(DECKT); ck('… and the photo round the property goes along with it', max(d) > 1 and r[0] > 500 and r[1] == 0, [d, r])
+        t = pg.locator('#geoattr'); pg.wait_for_function("document.querySelector('#geoattr').textContent.includes('von Hand geändert')", timeout=8000); ck('… the line says that the border was changed by hand', 'Grenze: amtlich, von Hand geändert' in t.inner_text(), t.inner_text())
         pg.wait_for_function('window.PLANER_GESICHERT', timeout=30000); garten(pg, pg.url); ck('… and is still there when the garden is opened again', pg.evaluate('GBLAGE.garten.map(p => p.slice())') == neu)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
     if 'ohne' in nur:
         # no photo comes: a sentence, a second try, and the plan can be worked on
         ctx, pg, G = seite(b, aus=('luftbild',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); n = len(fotos(G))
-        ck('no photo of the land round it: the garden stands as before, without a word', not u['da'] and not pg.locator('#geoattr').is_visible(), u)
+        t = pg.locator('#geoattr').inner_text(); ck('no photo of the land round it: the garden stands as before, only the border is named', not u['da'] and t.startswith('Grenze: amtlich') and 'Umgebung' not in t and 'Luftbild' not in t, [u, t])
         pg.evaluate("GGLUFT.oeffne('grenze')"); im_plan(pg); pg.wait_for_function("(document.querySelector('.gg-luft-satz') || {}).textContent?.includes('antwortet')", timeout=30000); t = pg.locator('#ggluft').inner_text(); bild(pg, '4-kein-foto')
         ck('the service is down: it says so and offers another try', 'Das Luftbild in Thüringen antwortet gerade nicht.' in t and 'Noch einmal' in t and not pg.evaluate('GGLUFT.zustand().zeigt'), t)
         ck('the border can be put right all the same', pg.locator('#topsvg .gg-luft-e').count() >= 4)
@@ -168,4 +169,72 @@ with lib.browser() as b:
         K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
         x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])
         ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
+    if {'regen', 'regen-ohne', 'schutz'} & set(nur):
+        # where the water stands in a heavy rain (grund/welt/regen.js): the example on a slope, as if it stood in Weimar's park. A made-up federal map: a pool of 16 m on the property, a ditch west of it
+        # (the page draws only once it is told to: it loads in a third of the time, and what these windows say needs no picture)
+        def echt(pg, dazu=None, **ort):
+            pg.add_init_script('window.FREEZE = true')
+            D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/hang.json'), encoding='utf8')); D['ort'].update(ort); D.update(dazu or {}); D['quellen'] = [{'was': 'Grundstück', 'von': 'Amt', 'lizenz': 'frei', 'stand': '', 'link': ''}]
+            pg.route('**/beispiele/hang.json', lambda r: r.fulfill(status=200, body=json.dumps(D), content_type='application/json'))
+        HANG = f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'; regen = lambda G: [u for art, u in G if art == 'regen']; satz = lambda pg: pg.locator('#ggregen').inner_text().replace('\u00a0', ' ')
+        da = lambda pg, w: pg.wait_for_function("w => (document.querySelector('#ggregen') || {}).textContent?.replace(/\\u00a0/g, ' ').includes(w)", arg=w, timeout=30000)
+        def werkzeug(pg):
+            pg.locator('#ggtop [data-gg=werkzeuge]').click(); pg.locator('#ggpop [data-w=starkregen]').click()
+    if 'regen' in nur:
+        ctx, pg, G = seite(b); echt(pg); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GG.ansicht('plan', { ganz: true })"); im_plan(pg)
+        ck('nobody is asked about heavy rain before it is wanted', not regen(G), regen(G))
+        pg.locator('#ggtop [data-gg=werkzeuge]').click(); t = pg.locator('#ggpop [data-w=starkregen]'); ck('it stands among the tools that check something, with a word on what it does', 'Starkregen' in t.inner_text() and 'Wo bei viel Regen Wasser steht' in t.inner_text(), t.inner_text()); bild(pg, '11-werkzeuge'); t.click()
+        da(pg, 'deines Grundstücks'); im_plan(pg); t = satz(pg); m = re.search(r'Auf ([\d.]+) m² deines Grundstücks \((\d+) %\) steht Wasser, an der tiefsten Stelle 30 bis 50 cm\.', t)
+        ck('one click: how much of the property is wet, and how deep', bool(m) and 170 < int(m[1]) < 215, t)
+        ck('… what to do with it, and what the colours of the plan mean', 'Dorthin passt ein Teich' in t and pg.locator('#ggregen .gp-regen-skala i').count() == 6, t)
+        ck('… how hard it rains for that, what it is reckoned without, and whose map it is', all(w in t for w in ('einmal in 100 Jahren', 'ohne Kanal', '© BKG', 'dl-de/by-2-0')) and pg.locator('#ggregen a[href*=govdata]').count() == 1 and pg.locator('#ggregen a[href*=datenquellen_hwk]').count() == 1, t)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(regen(G)[0]).query); ck('asked once, for the land round the property', len(regen(G)) == 1 and q['layers'] == ['tiefe_agw'] and 480 <= int(q['width'][0]) <= 640, regen(G))
+        EK = "(() => { const c = document.querySelector('.gp-regen-bild'), m = new DOMMatrix(getComputedStyle(c).transform), s = document.querySelector('#stage').getBoundingClientRect(), K = REGENWELT.kasten; return [[0, 0, K[0], K[3]], [c.width, 0, K[2], K[3]], [0, c.height, K[0], K[1]]].map(([u, v, x, y]) => { const p = m.transformPoint(new DOMPoint(u, v)), g = SITEPLAN.ground({ clientX: s.left + p.x, clientY: s.top + p.y }); return Math.hypot(g[0] - x, g[1] - y); }); })()"
+        e = pg.evaluate(EK); ck('in the plan it lies where it belongs', max(e) < .6, e); bild(pg, '11-regen-plan')
+        pg.evaluate('GAME.P.tx += 6; GAME.P.ty -= 5; GAME.P.th *= 0.7; 0'); e = [99]
+        for _ in range(60):
+            pg.wait_for_timeout(250); e = pg.evaluate(EK)
+            if max(e) < .6: break
+        ck('… and stays there when the plan is moved and zoomed', max(e) < .6, e)
+        # a place clicked in the plan
+        ORT = "([x, y]) => { SITEPLAN.ground({ clientX: 9, clientY: 9 }); GAME.cam.updateMatrixWorld(); const S = document.querySelector('#stage canvas').getBoundingClientRect(), v = new THREE.Vector3(x, KERN.ground(x, y) || 0, -y).project(GAME.cam); return [S.left + (v.x + 1) / 2 * S.width, S.top + (1 - v.y) / 2 * S.height]; }"
+        M0 = pg.evaluate("(() => { const K = REGENWELT.kasten; return [(K[0] + K[2]) / 2, (K[1] + K[3]) / 2]; })()"); pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); pg.wait_for_timeout(400)
+        pg.mouse.click(*pg.evaluate(ORT, [M0[0] + 8, M0[1] + 1])); da(pg, 'Hier 10 bis 30 cm'); pg.mouse.click(*pg.evaluate(ORT, [M0[0] + 2, M0[1] - 12])); da(pg, 'Hier bleibt es trocken'); ck('a click in the plan says how deep it is there', pg.locator('#topsvg .gp-regen-pkt').count() == 1, satz(pg))
+        # the harder rain, and back
+        pg.locator('#ggregen [data-regen=extrem]').click(); da(pg, '100 Liter'); da(pg, '50 cm bis 1 m'); t = satz(pg); ck('the extreme rain: more water, another map', len(regen(G)) == 2 and 'tiefe_extrem' in regen(G)[1], [t, regen(G)])
+        pg.locator('#ggregen [data-regen=selten]').click(); da(pg, 'einmal in 100 Jahren'); pg.wait_for_timeout(300); ck('… and back without asking again', len(regen(G)) == 2 and '30 bis 50 cm' in satz(pg))
+        # from above and on foot: water over the ground
+        pg.evaluate("GG.ansicht('vogel', { ganz: true })"); pg.wait_for_function("GAME.P.mode === 'orbit' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_function('REGENWELT.zustand().steht', timeout=30000); pg.wait_for_timeout(600); bild(pg, '11-regen-vogel')
+        z = pg.evaluate("([x, y]) => { const W = REGENWELT.netz, p = W.geometry.attributes.position, c = W.geometry.attributes.color; let da = 0, hoch = 0, tief = 9; for (let i = 0; i < p.count; i++) { if (Math.hypot(p.getX(i) - x - 2, -p.getZ(i) - y) > 6) continue; const t = p.getY(i) - FORMEN.grund(p.getX(i), -p.getZ(i)); da++; hoch = Math.max(hoch, t); tief = Math.min(tief, t); } return { sieht: W.visible, da, hoch, tief, bild: getComputedStyle(document.querySelector('.gp-regen-bild')).display, dreiecke: W.geometry.index.count / 3 }; }", M0)
+        ck('from above water stands on the ground, as deep as the map says', z['sieht'] and z['da'] > 60 and .05 < z['tief'] and .25 < z['hoch'] < .7 and z['bild'] == 'none' and pg.locator('#ggregen .gp-regen-skala').count() == 0, z)
+        # what is planned there
+        pg.evaluate("([x, y]) => { window.__a = GBAU.add('laube', x + 2, y, { az: 90, genau: true }); window.__b = GBAU.add('laube', x + 2, y - 14, { az: 90, genau: true }); }", M0); pg.wait_for_function("GBAU.warnings.some(w => w.id === window.__b)", timeout=30000)
+        w = pg.evaluate("GBAU.warnings.filter(w => w.k === 'starkregen').map(w => [w.id === window.__a, w.lvl, w.text])"); ck('a hut in the water gets a hint, the one beside it none', len(w) == 1 and w[0][0] and w[0][1] == 'hint' and 'Bei Starkregen steht hier Wasser' in w[0][2], w)
+        # away again
+        pg.locator('#ggregen [data-weg]').click(); pg.wait_for_timeout(400); ck('closed: the garden is as it was', pg.evaluate("!REGENWELT.zustand().an && !REGENWELT.netz") and not pg.locator('#ggregen').is_visible())
+        ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
+    if 'regen-ohne' in nur:
+        # what stands in the water is known from the packet, nobody is asked for it. Then the service is down: a sentence and another try
+        NASS = {'jahre': 100, 'stand': '2026-12-28', 'flaechen': [{'ab': .1, 'umriss': [[-6, -6], [6, -6], [6, 6], [-6, 6]]}, {'ab': .3, 'umriss': [[-4, -4], [4, -4], [4, 4], [-4, 4]]}]}
+        ctx, pg, G = seite(b, aus=('regen',)); echt(pg, {'nass': NASS}); garten(pg, HANG)
+        pg.evaluate("window.__a = GBAU.add('laube', 0, 0, { az: 90, genau: true }); window.__b = GBAU.add('laube', 0, -14, { az: 90, genau: true }); 0"); pg.wait_for_function("GBAU.warnings.some(w => w.id === window.__b)", timeout=30000)
+        w = pg.evaluate("GBAU.warnings.filter(w => w.k === 'starkregen').map(w => [w.id === window.__a, w.text])"); ck('the adviser knows the wet places from the packet, without asking anybody', len(w) == 1 and w[0][0] and '30 bis 50 cm' in w[0][1] and not regen(G), [w, regen(G)])
+        werkzeug(pg); da(pg, 'antwortet gerade nicht'); n = len(regen(G)); bild(pg, '11-regen-aus'); pg.locator('#ggregen [data-regen=nochmal]').click(); pg.wait_for_timeout(900); ck('the service is down: it says so, another try asks again', len(regen(G)) > n >= 1, [n, len(regen(G))]); G.los(); ctx.close()
+        # Bavaria has no such map yet
+        ctx, pg, G = seite(b, aus=('regen',)); echt(pg, bundesland='BY', lat=48.15, lon=11.59); garten(pg, HANG); werkzeug(pg); da(pg, 'Für Bayern gibt es diese Karte noch nicht'); ck('where there is no such map it says so and shows the way to the one there is', pg.locator('#ggregen a[href*="lfu.bayern.de"]').count() == 1 and pg.locator('#ggregen [data-regen=nochmal]').count() == 0, satz(pg)); bild(pg, '11-regen-bayern'); G.los(); ctx.close()
+        # an invented garden
+        ctx, pg, G = seite(b); pg.add_init_script('window.FREEZE = true'); garten(pg, HANG); werkzeug(pg); da(pg, 'gibt es nicht wirklich'); ck('an invented garden: it says why there is no map, and asks nobody', not regen(G), satz(pg)); G.los(); ctx.close()
+    if 'schutz' in nur:
+        # protected areas (grund/welt/schutz.js): the upper half of the example on a slope lies in one, all of it in a water protection area. The packet says so, nobody is asked
+        S = {'stand': '2026-12-28', 'gebiete': [{'art': 'lsg', 'name': 'Musteraue', 'anteil': .45, 'flaechen': [{'umriss': [[-22, 2], [-10, 5], [10, 1], [24, 4], [24, 32], [-22, 32]]}]}, {'art': 'wsg', 'name': 'Musterquelle', 'zone': 'III a', 'anteil': 1}]}
+        ctx, pg, G = seite(b); echt(pg, {'schutz': S}, bundesland='SN'); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GG.ansicht('plan', { ganz: true })"); im_plan(pg); pg.wait_for_selector('.gp-schutz-linie text', state='attached', timeout=30000)
+        w = pg.evaluate("(() => { const g = document.querySelectorAll('.gp-schutz-linie g'), p = document.querySelector('.gp-schutz-linie path:not(.u)').getBoundingClientRect(), t = document.querySelector('.gp-schutz-linie text').getBoundingClientRect(); return { n: g.length, wort: g[0].textContent, breit: p.width, ueber: p.top + p.height / 2 - (t.top + t.height / 2) }; })()")
+        ck('the plan shows where the protected part begins, its name on that side', w['n'] == 1 and w['wort'] == 'Landschaftsschutzgebiet' and w['breit'] > 150 and w['ueber'] > 3, w)
+        ck('nothing is said as long as nothing is planned', not pg.evaluate("GBAU.warnings.length"))
+        pg.evaluate("window.__a = GBAU.add('pergola', -4, 11, { az: 180, genau: true }); window.__b = GBAU.add('pergola', 8, -10, { az: 180, genau: true }); 0"); pg.wait_for_function("GBAU.warnings.some(w => w.k === 'wasserschutz')", timeout=30000)
+        w = pg.evaluate("GBAU.warnings.filter(w => /schutz/.test(w.k)).map(w => [w.id === window.__a ? 'a' : w.id === window.__b ? 'b' : w.id, w.lvl, w.k, w.text])"); t = ' '.join(q[3] for q in w)
+        ck('the adviser: a hint for what stands in the protected part, one for the whole plan about the water', [q[:3] for q in w] == [['a', 'hint', 'schutzgebiet'], [None, 'hint', 'wasserschutz']] and 'Steht im Landschaftsschutzgebiet „Musteraue“' in t and 'im Wasserschutzgebiet „Musterquelle“, Zone III a' in t, w); bild(pg, '12-schutz-plan')
+        w = pg.evaluate("(() => { const F = GBZONEN.feld({ typ: 'pergola' }, [], GPLAN.site(), { plants: [] }), n = {}; F.lv.forEach((l, i) => { const k = l > 1 ? F.gruende[F.grund[i]] : l ? 'passt' : ''; n[k] = (n[k] || 0) + 1; }); return n; })()")
+        ck('the place finder: yellow in the protected part, green outside of it', w.get('im Landschaftsschutzgebiet', 0) > 100 and w.get('passt', 0) > 500, w)
+        ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

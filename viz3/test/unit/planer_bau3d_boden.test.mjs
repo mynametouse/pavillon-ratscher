@@ -7,6 +7,7 @@ import { GRUND } from '../../src/grund/grund_schema.js';
 import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
 import { BAUGITTER } from '../../src/grund/bau/bau_boden_gitter.js';
 import { BAUZUG } from '../../src/grund/bau/bau_boden_zug.js';
+import { BAUNETZ } from '../../src/grund/bau/bau_netz.js';
 const lade = b => {
   const paket = GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')).paket;
   return { paket, H: { hoehe: GRUND.hoehe(paket), paket, fein: true } };
@@ -183,8 +184,15 @@ test('the ground of an example stays within its budget', () => {
       stoffe = new Set(),
       alle = [BAUBODEN.gelaende(paket, H)];
     for (const d of paket.bestand) if (['weg', 'wasser', 'flaeche'].includes(d.typ)) alle.push(BAUBODEN.netz(d, H));
-    for (const d of paket.umgebung.wege)
-      alle.push(BAUBODEN.netz({ ...d, typ: 'weg' }, { ...H, fein: false, fern: true }));
+    // (what lies around is one bag, a material one draw call: bau_schicht.js)
+    const rundum = BAUNETZ.neu();
+    for (const [k, typ] of [
+      ['flaechen', 'flaeche'],
+      ['wege', 'weg'],
+    ])
+      for (const d of paket.umgebung[k] || [])
+        rundum.dazu(BAUBODEN.netz({ ...d, typ }, { ...H, fein: false, fern: true }));
+    alle.push(rundum);
     let z = 0,
       rufe = 0;
     for (const N of alle) ((z += N.zahl()), (rufe += N.teile.size), [...N.teile.keys()].forEach(s => stoffe.add(s)));

@@ -118,6 +118,13 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
   - `natur_jahre`: Das Programm des Heckenlaubs wurde erst beim Öffnen von „Jahre“ übersetzt; vorher hielten die Pflanzenkarten es mit warm. Es entsteht jetzt mit der ersten Hecke.
   - **Beide Behebungen hat noch kein Browser-Lauf gesehen.**
 
+## Acht neue Arten und die Pflanzen des allgemeinen Planers (V54, 28.12.2026)
+
+- `gplan_3d.js`: Stauden, Gräser, Zwiebeln und Gemüse aus `grund/klima/arten_neu.js` nehmen das Modell, das dort in `mehr[id].modell` steht. Wer eine Pflanze ergänzt, trägt es dort ein, dann steht sie auf beiden Seiten richtig.
+- `gbau/gb_staude_g.js` (STAUDEN_G): Krokus, Christrose, Bergenie, Radieschen, Kohlrabi, Rote Bete, Spinat, Paprika. Aus vorhandenen Blattbildern gebaut, neu ist nur `rad_blatt`. Rote Bete ist der Mangold mit roten Stielen und einer Knolle; ihre Blattrippen sind noch hell statt rot.
+- Blüten der Ziergehölze: `gp_bluete_form.js`, Absatz „V54“. `dicht` so viele Büschel mehr als üblich, `fern` ihr Radius von weitem, `decke` die Krone nimmt zur Blüte die Farbe der Blüten an (Zierkirsche, Blutpflaume, Forsythie), `kahl` große Blüten am nackten Holz (Magnolie).
+- Ansehen ohne Browser: `node tools/garten/stauden_bild.mjs out.png krokus:80 krokus:80 krokus:80 --beet --passend 0.84 --el 27`. Karten: `python3 tools/garten/stauden_karten.py <id> --kb 24`.
+
 ## Noch offen
 
 - Bilder vom Naturteich mit diesen Pflanzen gibt es noch nicht (`natur_flaechen:teich` steht dafür in der Testliste).
