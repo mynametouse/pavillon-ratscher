@@ -4,7 +4,8 @@
 // gg_alltag_spiel.js and gg_alltag_haus.js) and join the same lists: from then on they stand on the shelf of both gardens, in the search, in the lists.
 // Sizes: as such things are sold. Prices: estimated, a middling piece from the shop. How much room a thing needs round it (docs/planer/alltag.md has more):
 //   trampoline   2 m free all round and above, one child at a time – Öko-Test, „Trampolin im Garten: Die wichtigsten Sicherheits-Tipps“
-//   slide        2 m before its end, 1 m beside it; a tower with a slide about 35 m² – sanier.de, „Platzbedarf: Welches Spielgerät hat welchen Platzbedarf?“
+//   play devices 2 m to fence, garage, house, branches, washing lines, cables – the manuals say so (KRAXXL „The Frame“, Lifetime 91147), and OTTO's guide
+//                „Spielgeräte“ of 2019. platz: this number, the adviser asks for it (gbau/gb_regeln.js)
 //   rabbits      6 m² for two, a hutch alone is too small – TVT, Merkblatt Kaninchen, September 2019
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGALSPIEL } from './gg_alltag_spiel.js';
@@ -74,6 +75,7 @@ export const GGALDINGE = (() => {
       kat: 'draussen',
       bau: 'altrampolin',
       mass: [3.08, 2.58, 3.39],
+      platz: 2,
       nutzen: [{ art: 'liegen', at: [0, -0.1], eye: 0.98, yaw: 0 }],
       such: 'Kinder Spielgerät Springen Hüpfen Hüpfburg Sport',
       preis: 280,
@@ -81,20 +83,22 @@ export const GGALDINGE = (() => {
     {
       id: 'al-rutsche',
       name: 'Rutsche',
-      text: 'Oben 1,20 m hoch. Vor dem Auslauf 2 m und an den Seiten 1 m frei lassen, am besten auf Rasen.',
+      text: 'Oben 1,20 m hoch. Ringsum 2 m frei lassen, am besten auf Rasen.',
       kat: 'draussen',
       bau: 'alrutsche',
       mass: [0.54, 1.76, 2.94],
+      platz: 2,
       such: 'Kinder Spielgerät Spielplatz Rutschen Rutschbahn',
       preis: 160,
     },
     {
       id: 'al-spielturm',
       name: 'Spielturm mit Rutsche',
-      text: 'Rutsche, Kletterwand und unten eine Sandkiste. Mit Abstand ringsum braucht er rund 35 m² Platz.',
+      text: 'Rutsche, Kletterwand und unten eine Sandkiste. Ringsum 2 m frei lassen, das sind zusammen rund 43 m².',
       kat: 'draussen',
       bau: 'alspielturm',
       mass: [4.04, 2.8, 1.38],
+      platz: 2,
       such: 'Kinder Spielgerät Spielplatz Klettergerüst Kletterturm Kletterwand Klettern Rutsche Sandkasten Stelzenhaus',
       preis: 590,
     },
@@ -105,16 +109,18 @@ export const GGALDINGE = (() => {
       kat: 'draussen',
       bau: 'alkuppel',
       mass: [2.41, 1.3, 2.53],
+      platz: 2,
       such: 'Kinder Spielgerät Spielplatz Klettergerüst Klettern Turnen',
       preis: 160,
     },
     {
       id: 'al-wippe',
       name: 'Wippe',
-      text: '2,60 m lang, aus Lärche, unter jedem Ende ein halber Reifen. Ringsum 1,50 m frei lassen.',
+      text: '2,60 m lang, aus Lärche, unter jedem Ende ein halber Reifen. Ringsum 2 m frei lassen.',
       kat: 'draussen',
       bau: 'alwippe',
       mass: [2.64, 1.03, 0.36],
+      platz: 2,
       such: 'Kinder Spielgerät Spielplatz Wippen Schaukeln',
       preis: 130,
     },
@@ -134,7 +140,7 @@ export const GGALDINGE = (() => {
       text: '1,80 m breit, 30 cm Wasser. Am Wasser kleine Kinder nie allein lassen.',
       kat: 'draussen',
       bau: 'alplansch',
-      mass: [1.8, 0.51, 1.79],
+      mass: [1.8, 0.51, 1.8],
       such: 'Kinder Pool Baden Planschen Schwimmbecken Wasser Sommer',
       preis: 35,
     },

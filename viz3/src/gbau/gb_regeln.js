@@ -1212,6 +1212,30 @@ export const GBREGELN = (() => {
           'Schaukel: zwei Meter freien Raum davor und dahinter, weicher Boden darunter.',
           'Rasen oder Rindenmulch dämpfen den Fall. Die Pfosten in Pfostenschuhen einbetonieren oder mit Bodenankern sichern, Schaukelhaken und Seile jedes Frühjahr prüfen.'
         );
+      // a trampoline, a slide, a climbing frame: free room all round, that nobody jumps or falls against a fence or a wall
+      if (B.innen && B.innen.platz) {
+        const frei = B.innen.platz,
+          bis = P => (P.some(p => inP(p, foot)) || foot.some(p => inP(p, P)) ? 0 : polyDist(foot, P)),
+          nah = [
+            ...(site && site.boundary ? [{ name: 'Grenze', d: polyDist(foot, site.boundary) }] : []),
+            ...((site && site.buildings) || []).map(b => ({ name: b.name, d: bis(b.foot) })),
+            ...items
+              .filter(q => q !== it && !q.B.facts.flaeche && q.B.facts.first > 0.3 && !HANG.has(typeOf(q)))
+              .filter(q => !(q.B.innen && q.B.innen.haengt))
+              .map(q => ({ name: q.B.facts.name, d: bis(grundriss(q, q.B)) })),
+            ...(x.plants || []).filter(p => p.tree).map(p => ({ name: p.name, d: bis([[p.x, p.y]]) })),
+          ]
+            .filter(e => e.d < frei - 0.11) // (a thing's outline in the plan is 10 cm wider than the thing)
+            .sort((a, b) => a.d - b.d)[0];
+        if (nah)
+          add(
+            it.id,
+            'hint',
+            'freiraum',
+            `${nm}: nur ${de(nah.d)} m Platz (${nah.name}), ringsum sollten ${de(frei, 0)} m frei sein.`,
+            'So steht es in den Aufbauanleitungen: Abstand zu Zaun, Haus, Ästen, Wäscheleinen und Stromleitungen, damit niemand dagegen springt oder fällt. Am besten steht es eben und weich, auf Rasen oder Rindenmulch.'
+          );
+      }
       if (typeOf(it) === 'sandkasten')
         add(
           it.id,

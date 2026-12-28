@@ -2,7 +2,7 @@
 // slip of the finger; every tool has a sign and a sentence (gg/gg_ordnung.js – pure).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { GGORD } from '../../src/gg/gg_ordnung.js';
 import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
@@ -395,4 +395,44 @@ test('„Was ist neu?“: every picture a card names is in the library’s pictu
     L.filter(k => !da[k]),
     []
   );
+});
+
+// The planner's page in English: every card is called by its English name too (viz3/planer/naht_englisch.py puts it in front), and words that name the thing otherwise find it as well
+test('the search in English: letterbox, rain barrel, climbing frame … bring the thing; in German those words mean nothing', async () => {
+  const { UEBERSETZER } = await import('../../src/grund/sprache/uebersetzer.js'),
+    EN = new URL('../../src/grund/sprache/en/', import.meta.url),
+    tafel = Object.assign({}, ...readdirSync(EN).filter(f => f !== 'ohne.json').map(f => JSON.parse(readFileSync(new URL(f, EN), 'utf8')))),
+    en = UEBERSETZER.baue(tafel, { offen: new Set() }),
+    L = karten().map(e => ({ ...e, de: e.name, name: `${en(e.name)} ${e.name}`, text: [e.text, e.text && en(e.text)].filter(Boolean).join(' ') })),
+    f = q => GGORD.finde(q, L).treffer.map(i => L[i].de);
+  assert.ok(!f('letterbox').length && !f('trash can').length, 'a German page does not know them');
+  globalThis.SPRACHE = { an: true };
+  try {
+    for (const [ding, worte] of Object.entries({
+      'Briefkasten mit Hausnummer': 'letterbox|letter box|mailbox|postbox|house number',
+      'Mülltonnenbox für zwei': 'bin|dustbin|rubbish bin|trash can',
+      Kletterkuppel: 'climbing frame|climber',
+      Sandkasten: 'sandpit|sandbox',
+      'Fahrradständer mit zwei Rädern': 'bike rack|bike shed|bicycle',
+      Wäschespinne: 'washing line|clothes line|rotary dryer',
+      Regentonne: 'water butt|rain barrel',
+      Hundehütte: 'dog kennel|doghouse',
+      Geräteschuppen: 'shed|garden shed|tool shed',
+      Kiesweg: 'path|garden path|gravel path',
+      Natursteinweg: 'paving|paving slabs',
+      Hochbeet: 'raised bed|vegetable patch',
+      Rankgitter: 'trellis|climbing plant',
+      Sonnenschirm: 'parasol|umbrella',
+      Gartenbank: 'bench|garden bench',
+      Rutsche: 'slide',
+      Wippe: 'seesaw',
+      Carport: 'carport',
+    }))
+      for (const w of worte.split('|')) {
+        const n = f(w);
+        assert.ok(n.some(q => q.startsWith(ding)), `${w}: ${ding} missing – ${n.slice(0, 5).join(', ')}`);
+      }
+  } finally {
+    delete globalThis.SPRACHE;
+  }
 });

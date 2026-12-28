@@ -15,17 +15,22 @@ export const ALLESSEITE = (() => {
       finden: '<circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/>',
       karten:
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
+      gemessen: '<path d="M8 13.8V8.6M4.9 8.9a2.9 2.9 0 0 1-.5-5 3.7 3.7 0 0 1 7.2 0 2.9 2.9 0 0 1-.5 5zM2 13.8h12M13.8 3v7.4M12.8 3h2M12.8 10.4h2"/>', // prettier-ignore
+      ratscher: HAUS,
       heute: '<path d="M8 14s-4.3-4-4.3-7.4a4.3 4.3 0 0 1 8.6 0C12.3 10 8 14 8 14z"/><circle cx="8" cy="6.6" r="1.5"/>',
       gaerten: '<path d="M2 13.5h12M5 8.9v4.6M9.3 13.5c0-2.2 1-3.4 2.4-3.4s2.3 1.2 2.3 3.4"/><circle cx="5" cy="6.2" r="2.7"/><circle cx="11.6" cy="4" r="1.3"/>', // prettier-ignore
       wuensche: '<path d="m2.4 4.3 1.3 1.3 2.3-2.7M8.6 4.5h5M2.4 10.8l1.3 1.3L6 9.4M8.6 11h5"/>',
       ecken:
         '<path d="M8 13.8c-2.4 0-3.8-1.4-3.8-3.3 0-2.7 3-3.6 2.8-7.3 2.7 1.3 4.8 4 4.8 7.1 0 2.1-1.4 3.5-3.8 3.5z"/>',
       wege: '<path d="M5.6 14c0-3 4.6-3 4.6-6 0-2.6-3.6-2.6-3.6-5M9.8 14c0-3 3.7-3.2 3.7-6.2 0-2.7-3.7-2.5-3.7-4.8"/>',
+      stufen: '<path d="M1.8 13.4h3.1v-3H8v-3h3.1v-3h3.1M3.4 7.2 9 1.8M3.4 7.2v3.2M9 1.8V5"/>',
       boden: '<path d="M1.5 13H5.5V9.5h4V6h5M1.5 9.5c2-.3 3.5-1.5 5-3.5s3.5-3.5 8-3.5"/>',
       bauten: HAUS,
       pflanzen:
         '<path d="M8 14V7.6M8 8.6C4.6 8.6 3 6.6 3 3.4c3.3 0 5 1.9 5 5.2zM8 10.6c2.9 0 4.6-1.5 4.8-4.4-3-.1-4.8 1.4-4.8 4.4z"/>',
       moebel: '<path d="M4 2.6v11M4 8.4h7.6v5.2M4 5.4h1.2M11.8 2.4v1.4M9.7 4.8h4.2l-.8 1.9h-2.6z"/>',
+      familie: '<path d="M2.4 13.6 4.6 3h6.8l2.2 10.6M6.2 3v6.8M9.8 3v6.8M5.5 9.8h5"/>',
+      suchen: '<rect x="1.8" y="4.4" width="12.4" height="7.2" rx="1.7"/><path d="M4.6 6.6v2.8M6.9 8h4.5"/>',
       abend: '<path d="M13.2 9.7A5.5 5.5 0 1 1 6.3 2.8a4.4 4.4 0 0 0 6.9 6.9z"/>',
       geniessen: '<path d="M2 4v9M14 4v9M2 6c2 5 10 5 12 0"/>',
       zeitraffer:
@@ -45,6 +50,8 @@ export const ALLESSEITE = (() => {
       teilen:
         '<circle cx="4" cy="8" r="1.9"/><circle cx="12" cy="3.8" r="1.9"/><circle cx="12" cy="12.2" r="1.9"/><path d="m5.7 7.1 4.6-2.4M5.7 8.9l4.6 2.4"/>',
       tempo: '<path d="M2.4 12.2a6.2 6.2 0 1 1 11.2 0M8 9.6 10.8 6.2"/>',
+      einfach:
+        '<rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.3"/><path d="M5.6 13.6h4.8M4.4 8.6 6.8 6l1.8 1.8L9.8 6.6l1.8 2"/>',
     };
   const STIL = `
 .gp-gaerten{--ga-h:#80552b;--ga-g:#4d7a35}
@@ -139,7 +146,9 @@ export const ALLESSEITE = (() => {
       return E('li', {}, a);
     };
     function zeichne() {
-      const { gesehen } = ALLES.lies(),
+      const gruppen = ALLES.sicht(),
+        alle = gruppen.flatMap(g => g.L),
+        gesehen = ALLES.lies().gesehen.filter(id => alle.some(e => e.id === id)),
         n = gesehen.length,
         weiter = ALLES.L.find(e => e.auf && !gesehen.includes(e.id)) || ALLES.nach('');
       wurzel.replaceChildren(
@@ -157,14 +166,14 @@ export const ALLESSEITE = (() => {
           E(
             'div',
             { class: 'ga-los' },
-            n > 0 && E('span', {}, T('{n} von {alle} angesehen', { n, alle: ALLES.L.length })),
+            n > 0 && E('span', {}, T('{n} von {alle} angesehen', { n, alle: alle.length })),
             knopf(n ? T('Weiter ansehen') : T('Der Reihe nach ansehen'), { tu: 'los', pri: true, onclick: () => auf(weiter) }) // prettier-ignore
           )
         ),
         E(
           'div',
           { class: 'ga-liste' },
-          ...ALLES.GRUPPEN.map(
+          ...gruppen.map(
             g =>
             E('section', { class: 'ga-gruppe' }, E('h2', {}, g.name), E('ul', {}, ...g.L.map(e => zeile(e, gesehen.includes(e.id))))) // prettier-ignore
           )

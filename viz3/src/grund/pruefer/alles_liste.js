@@ -1,7 +1,7 @@
 // ===================== planer: everything there is to try, in the order one comes across it (ALLES) =====================
 // For Falko (docs/planer/von-falko.md, F2: „… und alles testbar sein.“) and for whoever asks what this can do. The page …/planer/alles.html shows the list (alles_seite.js); a click
 // opens a garden to try things in at the right place (garten.html?g=<id>&zeig=<entry>), where a strip says what to click and leads on to the next one (alles_3d.js).
-//   ALLES.GRUPPEN            [{ name, L: [entry …] }]              ALLES.L   all entries in one row
+//   ALLES.GRUPPEN            [{ name, L: [entry …] }]              ALLES.L   all entries in one row        ALLES.sicht()   the groups without what is not for this browser
 //   ALLES.von(id)            the entry, or null                    ALLES.nach(id)   the next one that opens in the garden, null after the last; without an id the first
 //   ALLES.lies()             { gesehen: [ids], garten: id or '' }  what this browser remembers (gp-alles)         ALLES.merke(id)   seen        ALLES.gartenIst(id)
 // An entry: id, name (what one does), satz (what one gets), weg (where it stands, to find it again), fehlt? (what is not there yet, honestly), and where it opens:
@@ -11,8 +11,10 @@
 //   tu: '…'                                what to do there, said in the garden: one or two sentences, the words of the buttons in „…“
 //   finger: '…'                            the same for a phone, where the other one speaks of a side, a key or the mouse (the word „Klick“ alone turns by itself: sprache/finger.js)
 //   da: '…'                                what one is to click next (a selector): a ring goes round it for a moment
+//   nur()                                  only for those it says yes to (Falko's own garden: whoever came from there)
 //   braucht: 'platz' | 'garten'            an empty draft to set things in, or a planned garden to look at; without it whatever is open
 // Every sentence is said with T('…'), so that it has its English. Checked by viz3/test/unit/planer_alles.test.mjs, every entry with real clicks by viz3/test/planer_alles.py.
+import { ZURUECK } from '../ablage/zurueck.js';
 import { T } from '../grund_text.js';
 export const ALLES = (() => {
   const GRUPPEN = [
@@ -24,7 +26,7 @@ export const ALLES = (() => {
           name: T('Grundstück finden'),
           satz: T('Adresse eingeben: Grenze, Häuser, Gelände und Bäume kommen von selbst.'),
           weg: T('Startseite, „Neuer Garten“'),
-          fehlt: T('Hecken im Luftbild werden oft übersehen, die Höhe der Bäume ist geschätzt.'),
+          fehlt: T('Im Luftbild bleiben Hecken oft unentdeckt.'),
           seite: 'neu.html',
         },
         {
@@ -33,6 +35,14 @@ export const ALLES = (() => {
           satz: T('Amtliche Karten für dein Grundstück: wo Wasser steht, was geschützt ist.'),
           weg: T('im eigenen Garten oben „Werkzeuge“, „Starkregen“'),
           fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'gemessen',
+          name: T('Gemessene Höhen und Bodenart'),
+          satz: T('Wie hoch Bäume und Hecken sind und ob dein Boden Sand, Lehm oder Ton ist.'),
+          weg: T('Startseite, „Neuer Garten“, dritter Schritt'),
+          fehlt: T('Höhen bisher nur in Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen, sonst geschätzt.'),
           seite: 'neu.html',
         },
         {
@@ -46,6 +56,14 @@ export const ALLES = (() => {
           weg: T('links „Heute“'),
           auf: ['regal', 'heute'],
           braucht: 'platz',
+        },
+        {
+          id: 'ratscher',
+          name: T('Falkos Garten „Ratscher“'),
+          satz: T('Er ist die erste Karte unter „Meine Gärten“, ein Klick öffnet ihn.'),
+          weg: T('Startseite, „Meine Gärten“'),
+          seite: './',
+          nur: ZURUECK.gemerkt,
         },
       ],
     },
@@ -99,6 +117,20 @@ export const ALLES = (() => {
           braucht: 'platz',
         },
         {
+          id: 'stufen',
+          name: T('Stufen in einem Weg'),
+          satz: T('Wird ein Weg zu steil, legt ein Klick Stufen hinein, auf Wunsch mit Handlauf.'),
+          tu: T(
+            'Zieh links einen Weg in den Garten, den Hang hinauf. Rechts steht dann, wie viele Stufen er braucht, ein Klick legt sie an.'
+          ),
+          finger: T(
+            'Zieh einen Weg den Hang hinauf und tipp ihn an. Unten steht dann, wie viele Stufen er braucht, einmal tippen legt sie an.'
+          ),
+          weg: T('Weg am Hang anklicken, rechts'),
+          auf: ['regal', 'wege', 'Wege und Plätze'],
+          braucht: 'platz',
+        },
+        {
           id: 'boden',
           name: T('Boden formen'),
           satz: T('Terrasse im Hang, Stufen, ebene Fläche oder Mulde, mit Mauern und Erdmengen.'),
@@ -147,9 +179,6 @@ export const ALLES = (() => {
           name: T('Für Kinder und rund ums Haus'),
           satz: T('Trampolin, Rutsche, Pool, Wäschespinne, Mülltonnen, Fahrräder: so groß wie in echt.'),
           tu: T('Klick auf ein Ding und dann in den Garten. Auf der Karte steht, wie viel Platz es ringsum braucht.'),
-          finger: T(
-            'Tipp auf ein Ding und dann in den Garten. Auf der Karte steht, wie viel Platz es ringsum braucht.'
-          ),
           weg: T('links „Dinge“, dann „Spiel und Spaß“ oder „Haus und Werkzeug“'),
           auf: ['regal', 'dinge', 'Spiel und Spaß'],
           braucht: 'platz',
@@ -347,6 +376,17 @@ export const ALLES = (() => {
           da: '#perfbtn',
           braucht: 'garten',
         },
+        {
+          id: 'einfach',
+          name: T('Einfache Ansicht'),
+          satz: T('Für langsame Rechner: ohne Glanz und mit weniger Feinheiten, sonst alles wie immer.'),
+          tu: T(
+            'Klick auf „Einfache Ansicht“: Der Garten lädt neu und läuft leichter. Noch ein Klick nimmt sie zurück.'
+          ),
+          weg: T('Menü oben links, „Einstellungen“, „Grafik“'),
+          auf: ['tu', 'einfach'],
+          da: '#einfachbtn',
+        },
       ],
     },
   ];
@@ -371,6 +411,7 @@ export const ALLES = (() => {
   return {
     GRUPPEN,
     L,
+    sicht: () => GRUPPEN.map(g => ({ ...g, L: g.L.filter(e => !e.nur || e.nur()) })),
     von: id => L.find(e => e.id === id) || null,
     nach: id => L.slice(id ? L.findIndex(e => e.id === id) + 1 : 0).find(e => e.auf) || null,
     lies,

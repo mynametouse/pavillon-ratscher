@@ -28,9 +28,11 @@ test('the things: named, priced, with words to find them by, a hint where one is
     assert.ok(d.such.split(' ').length >= 3, d.id + ': search words');
     assert.ok(d.preis > 0, d.id + ': a price');
     if (d.kat === 'sitzen') assert.ok(d.nutzen.some(n => n.art === 'sitzen'), d.id + ': one can sit');
+    // the free room the adviser asks for stands on the card, too
+    if (d.platz) assert.match(d.text, new RegExp(`[Rr]ingsum .*${d.platz} m frei`), d.id);
   }
   // what one has to know before buying stands on the card
-  for (const [id, was] of [['trampolin', /2 m frei/], ['rutsche', /2 m .*1 m frei/], ['planschbecken', /nie allein/], ['pool', /nie allein/], ['tor', /verankern/], ['kaninchenstall', /6 m²/]])
+  for (const [id, was] of [['trampolin', /2 m frei/], ['planschbecken', /nie allein/], ['pool', /nie allein/], ['tor', /verankern/], ['kaninchenstall', /6 m²/]])
     assert.match(D.byId.get('al-' + id).text, was, id);
 });
 
@@ -132,4 +134,29 @@ test('the carport: a roof on posts high enough for a car, its gravel under it an
   assert.equal(dach.o.innen, 'leer');
   assert.ok(kies.o.w >= dach.o.w && kies.o.d >= dach.o.d);
   assert.deepEqual(GBREGELN.check(I, { grenze: null, buildings: [], trees: [] }).filter(n => n.lvl === 'warn').map(n => n.text), []);
+});
+
+test('free room round a play device: fence, house, tree or bench nearer than two metres are named, the nearest one; a rug and an awning are no obstacle', () => {
+  const setz = (id, typ, x, y, o, az = 0, q = GBKAT.opts(typ, o)) => ({ id, typ, x, y, az, o: q, B: GBBAU.build(typ, q) }),
+    platz = (d, x, y, az) => setz(1, 'ding', x, y, ding(D.byId.get(d)), az),
+    rat = (L, site = null, x = {}) => GBREGELN.check(L, site, x).filter(w => w.k === 'freiraum'),
+    grenze = { boundary: [[0, 0], [20, 0], [20, 20], [0, 20]], buildings: [{ name: 'Haus', foot: [[6, 14], [14, 14], [14, 19], [6, 19]] }] };
+  for (const d of ['al-trampolin', 'al-rutsche', 'al-spielturm', 'al-kletterkuppel', 'al-wippe']) assert.equal(D.byId.get(d).platz, 2, d);
+  // in the middle of the lawn: nothing to say
+  assert.deepEqual(rat([platz('al-trampolin', 10, 7)], grenze), []);
+  // its outline reaches 1.8 m to either side
+  const [zaun] = rat([platz('al-trampolin', 3.0, 7, 90)], grenze);
+  assert.match(zaun.text, /^Trampolin mit Netz: nur 1,\d m Platz \(Grenze\), ringsum sollten 2 m frei sein\.$/);
+  assert.equal(zaun.lvl, 'hint');
+  assert.match(rat([platz('al-kletterkuppel', 10, 12)], grenze)[0].text, /nur 0,\d m Platz \(Haus\)/);
+  // a tree of the garden, a bench; the nearest one is named, once
+  const bank = setz(2, 'ding', 10, 9.4, ding(D.byId.get('al-gasgrill'))),
+    baum = { name: 'Apfel', tree: true, x: 12.6, y: 7, r: 3 };
+  assert.match(rat([platz('al-trampolin', 10, 7), bank], grenze)[0].text, /Gasgrill/);
+  assert.match(rat([platz('al-trampolin', 10, 7)], grenze, { plants: [baum] })[0].text, /Apfel/);
+  assert.equal(rat([platz('al-trampolin', 10, 7), bank], grenze, { plants: [baum] }).length, 1);
+  assert.deepEqual(rat([platz('al-trampolin', 10, 7)], grenze, { plants: [{ ...baum, tree: false }] }), [], 'a perennial is no obstacle');
+  // on a lawn, on gravel: what lies flat is no obstacle; other things never ask
+  assert.deepEqual(rat([platz('al-trampolin', 10, 7), setz(2, 'kies', 10, 7, { w: 6, d: 6 })], grenze), []);
+  assert.deepEqual(rat([platz('al-gasgrill', 0.6, 7)], grenze), []);
 });

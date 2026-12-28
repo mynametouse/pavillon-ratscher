@@ -46,6 +46,11 @@ export const ALLES3D = (() => {
       HUD.menuPage('hilfe');
       $('perfbtn').scrollIntoView({ block: 'center' }); // (the last button of a long page)
     },
+    einfach() {
+      HUD.setMenu(true);
+      HUD.menuPage('einstellungen');
+      $('einfachbtn').scrollIntoView({ block: 'center' });
+    },
   };
   const AUF = {
     regal: (fach, gruppe) => GG.bibliothek.zeige(fach, gruppe),

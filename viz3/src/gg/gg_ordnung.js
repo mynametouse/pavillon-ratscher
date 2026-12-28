@@ -522,8 +522,25 @@ export const GGORD = (() => {
       AUCH.set(s, [...new Set([...(AUCH.get(s) || []), ...z])]);
     }
   }
+  // … and those of somebody who reads the page in English, where the thing on the card is called something else („letterbox“, „rain barrel“)
+  const ENGLISCH = new Map();
+  for (const z of `letterbox mailbox postbox: briefkasten|dustbin rubbish trash garbage: mulltonne mull|can: tonne kanne dose|sandbox: sandkasten
+frame: gerust kuppel turm|kid child children playground: kinder spiel|doghouse: hundehutte|hen hens: huhn|house: haus stall kasten|feeder: futter|birdhouse: vogelhaus nistkasten
+clothesline laundry: wasche|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
+railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
+cascade: wasserfall|creek: bach|jetty pier: steg|arbour arbor bower: laube rosenbogen pergola pavillon|umbrella: schirm|sunbed: liege|obelisk: rankgitter|privacy windbreak: sichtschutz hecke
+screen: sichtschutz wand|polytunnel: gewachshaus|climbing climber: kletter rankgitter|plant: pflanze|ornamental: zier gras|groundcover: bodendecker|evergreen: immergrun|bush: strauch
+pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|teepee tepee: tipi|veg veggies: gemuse|berries: beere|power electricity: strom|wildlife: igel insekt nistkasten`.split(
+    /[|\n]/
+  )) {
+    const [von, zu] = z.split(': ').map(q => q.split(' ').map(stamm));
+    for (const w of von) ENGLISCH.set(w, zu);
+  }
+  const englisch = w => (globalThis.SPRACHE && globalThis.SPRACHE.an && ENGLISCH.get(w)) || null;
   // everything in a garden can have „Garten“ in front: „Gartenstuhl“ is any chair, what bears the whole word comes first
   const auch = (w, v) => {
+    const en = englisch(w);
+    if (en) return [...en, ...(AUCH.get(w) || [])];
     if (AUCH.has(w) || !/^garten.{3,}/.test(v || '')) return AUCH.get(w) || [];
     const q = stamm(v.slice(6));
     return [q, ...(AUCH.get(q) || [])];
@@ -607,7 +624,7 @@ export const GGORD = (() => {
       let p = 0;
       for (const [j, w] of W.entries()) {
         // („Klo“, „WC“: a short everyday word that stands on no card is met as a whole word only, not in „Klotz“)
-        const ganz = w.length < 4 && AUCH.has(w) && !AUCH.get(w).includes(w);
+        const ganz = w.length < 4 && (!!englisch(w) || (AUCH.has(w) && !AUCH.get(w).includes(w)));
         let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of auch(w, wie && wie[j])) {
@@ -660,6 +677,12 @@ export const GGORD = (() => {
     if (!W.length) return { treffer: [], statt: '' };
     let T = suche(W, L, o.werk, norm(q).trim().replace(/\s+/g, ' '), wie),
       statt = '';
+    // („garden path“, „garden shed“: everything here is in a garden – where no card is called so, the other word counts)
+    if (globalThis.SPRACHE && globalThis.SPRACHE.an && wie.includes('garden') && !T.some(t => t.p < 3)) {
+      const rest = wie.filter(w => w !== 'garden'),
+        T2 = rest.length ? suche(rest.map(stamm), L, o.werk, '', rest) : [];
+      if (T2.length) T = T2;
+    }
     if (!T.length && !o.werk) {
       const V = W.map((w, i) => (w.length < 6 || suche([w], L).length ? wie[i] : haelfte(wie[i], L) || wie[i]));
       // (none of them bears the word that was typed: they count like the everyday words, what is such a thing by its name before the rest)

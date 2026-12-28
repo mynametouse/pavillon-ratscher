@@ -1395,6 +1395,8 @@ export const GBINNEN = (() => {
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
         // … and costs what it costs (natur-szenen: with everything that stands on it – a set table)
         preis: T0.id === 'ding' && liste[0] ? liste.reduce((s, e) => s + ((ding(e.d) || {}).preis || 0), 0) : undefined,
+        // … and wants so much free room all round, metres (a trampoline, a slide: gb_regeln.js)
+        platz: (T0.id === 'ding' && liste[0] && (ding(liste[0].d) || {}).platz) || undefined,
         // natur-aussen: … and hangs on the wall of a house (a lamp, a wreath)
         offen: (T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && ding(liste[0].d).fest) || undefined, // natur-szenen
         // (V53: … or over one's head: a lamp under the rafters is in no table's way)
