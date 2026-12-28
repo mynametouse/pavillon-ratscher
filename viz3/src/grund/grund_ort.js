@@ -278,6 +278,7 @@ export function ortVon(p) {
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
+    kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     neigh: [],
     garage: null,

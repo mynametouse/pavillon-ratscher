@@ -78,6 +78,13 @@ Auf der Stufe „schnell“ bestanden Stauden und Gräser nur aus drei Karten mi
 
 `ln_beton` (`gbau/gb_linie_bild.js`) ist das Foto des Außenputzes in Betongrau, fast ohne Relief und ohne Verschmutzung. Das Foto `concrete` ist ein alter fleckiger Boden, und `grime` zieht auf Wänden entlang einer Achse schräge Schlieren: beides zusammen sah aus wie Marmor. Die Winkelsteine der Stützmauer stoßen aneinander; ihre um 6 mm gebrochenen Kanten sind etwas dunkler und geben die Fuge. Echte Lücken von 3 mm zerfielen aus der Ferne in schwarze Striche.
 
+## Trockenmauern am Hang
+
+Eine Mauer nahm in jedem Punkt die Höhe des Bodens an und hing über einer Mulde durch wie ein Tuch, zum Beispiel wo eine ebene Spielwiese in den Hang gegraben ist. Zwei Fälle:
+
+- **Mauern von heute** (aus dem Paket) standen vor dem Graben da. Ihre Krone bleibt, wo sie war, und ihr Fuß reicht bis auf den neuen Boden (`BAUFEST.baue({ vorher })`: das Land vor jeder Form, `bau_linie.js` `auf`, `mauerkoerper`). Wird der Boden davor höher, gehen sie wie bisher mit. Was Spaziergänger aufhält, bleibt ebenso hoch (`formen_mit.js` `halt`).
+- **Gezeichnete Mauern** laufen mit `SITE.kroneRuhig` wie an der Maurerschnur (`GBFORM.ruhig`): gerade von Schulter zu Schulter, höchstens 6,5 m weit und 50 cm über dem Boden. Der Fuß bleibt auf dem Boden, die Lagen dazwischen gehen mit, und was in den Fugen wächst, auch (`gb_3d.js` `krone`).
+
 ## Schatten im Luftbild
 
 Die Fotos der Länder entstehen oft im März bei tiefer Sonne: Häuser und kahle Bäume werfen darauf lange, fast schwarze Schatten, und die Sonne im Garten wirft dazu ihre eigenen. `LUFTREIN.schatten` hellt darum auf, was dunkler ist als die Mitte des Bildes, als letzter Schritt nach `dunst`, `winter` und `sommer`: je dunkler, desto mehr, höchstens vierfach, nie über die Mitte hinaus. Schatten ist auf Fotos blau; was wächst, wird dabei grün, Stein und Dächer bleiben grau. Rund 50 ms für 1.600 × 1.600 Bildpunkte, in denselben Häppchen wie `sommer`. Von nah rechnet zusätzlich `nahfoto_glsl.js`.
@@ -123,6 +130,7 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `gg/gg_griff.js`, `gg_szenen.js`, `gg_ansicht.js`, `gg_bestand.js`, `gg_rahmen.js`, `gg_bibliothek.js`, `gg_nur.js`, `gg_geniessen.js`, `gg_zeichnen.js` | fragen `GGFINGER`; `ring(…, min)` in `gg_griff_rein.js` | gleich, solange `GGFINGER.an()` falsch ist |
 | `gbau/gb_modus.js` | „3.700 € gekauft“ mit Tausenderpunkt wie auf den Karten | auch dort; nichts einzuschalten |
 | `entwurf/entwurf_fenster.js`, `entwurf_guete.js` | ein geöffneter Garten beginnt auch am Handy oben; „Ohne Weg“ nennt jeden Ort einmal | auch dort; nichts einzuschalten |
+| `gbau/gb_3d.js`, `gb_form.js`, `gb_linie_mauer.js`, `gb_bau.js`, `gb_wiese_3d.js` | die Krone einer gezeichneten Mauer überbrückt Mulden (`krone`, `ruhig`, `foot.achse`) | wie bisher, bis `SITE.kroneRuhig` dort gesetzt ist |
 | `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
 | `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |
 | `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |

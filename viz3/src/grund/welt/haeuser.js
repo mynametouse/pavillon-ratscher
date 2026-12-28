@@ -20,7 +20,7 @@ export const HAEUSER = (() => {
   const P = window.GRUNDSTUECK,
     S = BAUFEST.stoffe({ THREE, basis: BASE, nachher: m => patchSV(m) }),
     tor = window.SITE.ankunft && window.SITE.ankunft.tor,
-    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [], wege: DURCHGANG.wege }), // prettier-ignore
+    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, vorher: (x, y) => (GELAENDE.grund || GELAENDE.hoehe)(x, y), nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [], wege: DURCHGANG.wege }), // prettier-ignore
     boden = q => GELAENDE.hoehe(q[0], q[1]);
   scene.add(B.gruppe);
   S.fertig().then(() => markDirty(true));

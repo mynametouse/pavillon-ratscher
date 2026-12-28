@@ -4452,6 +4452,7 @@ export const GBBAU = (() => {
         bareL: B.bareL || null, // echt-bauen gelaende: the lawn goes there, rectangle by rectangle [[x0, x1, y0, y1] …]
         bareX: B.bareX || 0, // garten-wasser (V21f): no lawn this far beyond both ends either (the staked water's half discs)
         drape: !!B.drape,
+        achse: B.achse || null, // (planer) the line of a wall { s: step, h: its height, P: [[x, y] …] } in its own frame
         klasse: B.klasse || 0, // garten-pflanzen: what grows there by the vegetation template (1 lawn, 4 hay meadow; 0: as the map says)
         form, // natur-wege: the outline of a free form in its own frame [[x, y] …], or null
         bareForm: B.bareForm || null, // … and where the lawn goes, when that is not the whole of it: an outline, or a list of them
