@@ -18,6 +18,8 @@ import { GBGAPROG as PR } from './gb_gaeste_programm.js';
 export const GBGAESTE = (() => {
   const NAH = 0.46, // two people never closer than this …
     ENG = 0.33, // … but when one squeezes past sideways
+    KNAPP = 0.12,
+    HEIM = ['gehen', 'einsteigen'],
     LUECKE = 0.345, // between two in a queue there is just room for one
     TAKT = 0.75; // minutes of the party in a second one watches
   const { Z, LEIB, RAD, clamp, azVon, dreh, inP, zumRand, zurLinie, kasten, netz, nahe, pfad, gerade } = NZ;
@@ -840,8 +842,8 @@ export const GBGAESTE = (() => {
     function geht(a, x, y) {
       const c = N.zelle(x, y);
       if (c < 0 || N.zu[c]) return false;
-      // (somebody who has been stuck for a while squeezes past sideways)
-      const m = a.stau > 5 ? ENG : NAH;
+      // (somebody who has been stuck for a while squeezes past sideways; where three on their way home block each other between house and fence, one gives way)
+      const m = a.stau > 9 && a.tun && HEIM.includes(a.tun.art) ? KNAPP : a.stau > 5 ? ENG : NAH;
       for (const b of F.G) {
         if (b === a || !da(b)) continue;
         // (people in a queue let one through between them)
@@ -851,6 +853,13 @@ export const GBGAESTE = (() => {
         const z = stehtAuf(b);
         if (z && Math.hypot(z[0] - x, z[1] - y) < Math.min(m, Math.hypot(z[0] - a.x, z[1] - a.y) - 1e-6)) return false;
       }
+      // (at a street one shares the edge with the bicycles: nobody walks into one, but past it where both would wait for ever)
+      if (W.strasse && W.strasse.naechste && a.stau < 3)
+        for (const b of F.G) {
+          if (b === a || b.zust !== 'faehrt') continue;
+          const d = Math.hypot(b.x - x, b.y - y);
+          if (d < m && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false;
+        }
       const w = F.wirt;
       if (w) {
         const d = Math.hypot(w.x - x, w.y - y);

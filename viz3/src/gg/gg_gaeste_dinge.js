@@ -4,6 +4,7 @@
 // garden's paths have – so there is no program of their own, no texture (but the film), and nothing exists before the first party.
 //   GGGADING.neu(name, v = 0) → THREE.Group      a copy of a thing (v: which colours); its frame: x right, y to the front (three's −z), z up, on the ground
 //   GGGADING.M() → the shared materials { matt, glanz, glut, licht }       GGGADING.weg()   everything given back
+//   GGGADING.legt(o, boden, r, um) → o      it leans as the ground under it does
 //   GGGADING.film(ctx, t, w, h)    the little silent film „Der Hase und der Mond“, t seconds into it (drawn on a canvas)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -712,6 +713,23 @@ export const GGGADING = (() => {
     }
     c.restore();
   }
-  return { S, M, A, neu, weg, film, t, stab, kug, kiste, zyl };
+  // ---------------------------------------------------------------- on a slope ----------------------------------------------------------------
+  // what stands on legs or lies on the grass leans as the ground does; up to two and a half per cent one puts something under a leg. boden(x, y): its height, r: how far to look,
+  // um: the point it turns about (what stands on a table: the table's foot)
+  const NEIG = new THREE.Quaternion(),
+    SENK = new THREE.Vector3(),
+    OBEN = new THREE.Vector3(0, 1, 0);
+  function legt(o, boden, r = 0.5, um = o.position) {
+    const x = um.x,
+      y = -um.z,
+      gx = (boden(x + r, y) - boden(x - r, y)) / (2 * r),
+      gy = (boden(x, y + r) - boden(x, y - r)) / (2 * r);
+    if (!(Math.hypot(gx, gy) > 0.025)) return o;
+    NEIG.setFromUnitVectors(OBEN, SENK.set(-gx, 1, gy).normalize());
+    if (um !== o.position) o.position.sub(um).applyQuaternion(NEIG).add(um);
+    o.quaternion.premultiply(NEIG);
+    return o;
+  }
+  return { S, M, A, neu, weg, film, legt, t, stab, kug, kiste, zyl };
 })();
 window.GGGADING = GGGADING;

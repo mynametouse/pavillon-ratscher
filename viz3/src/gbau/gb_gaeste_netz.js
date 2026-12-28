@@ -122,9 +122,10 @@ export const GBGANETZ = (() => {
             N.mat[c] = MAT.wasser;
           }
         }
-    // the way in stays open: over the bridge, through the gate
+    // the way in stays open: over the bridge, through the gate (nurDrin: but no house and no tree beside it)
     ueber(N, W.zugang, 1, (c, x, y) => {
-      if (zurLinie(W.zugang, x, y) < 0.8) N.zu[c] = 0;
+      const d = zurLinie(W.zugang, x, y);
+      if (d < 0.8 && (!W.nurDrin || d < 0.3 || (N.mat[c] !== MAT.ding && N.mat[c] < MAT.haus))) N.zu[c] = 0;
     });
     W.wege.forEach((w, k) =>
       ueber(N, w.L, w.b / 2, (c, x, y) => {
@@ -179,6 +180,14 @@ export const GBGANETZ = (() => {
         N.mat[c] = was;
       }
     });
+  }
+  // nothing stands there after all: open again (a place to park that nobody takes)
+  function oeffne(N, L) {
+    for (const P of L)
+      ueber(N, P, M, (c, x, y) => {
+        if (N.mat[c] === MAT.ding && (inP(P, x, y) || zumRand(P, x, y) < M)) N.zu[c] = N.mat[c] = 0;
+      });
+    rechne(N);
   }
   // where the ground falls: how much at each cell. Nobody walks where it is steeper than 3 in 5 – unless a way or steps lead there –, and round a bank rather than across it
   function steigung(N) {
@@ -434,11 +443,15 @@ export const GBGANETZ = (() => {
       [-w / 2, d / 2],
     ].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
   };
-  const eben = (N, x, y, az, w, d, g) => {
+  // the first of the limits its ground keeps, else as many as there are
+  const eben = (N, x, y, az, w, d, G) => {
     const q = lage(N, x, y, az, w, d);
-    return q.g <= g && q.r < 0.04 + g * 0.6;
+    let k = 0;
+    while (k < G.length && (q.g > G[k] || q.r > 0.04 + G[k] * 0.6)) k++;
+    return k;
   };
-  // the free rectangle nearest to a point: o: { az: [headings to try], min, max: metres from the point, ok(x, y, az), weg, meide: [[x, y, r] …], eben: so much its ground may fall }
+  // the free rectangle nearest to a point: o: { az: [headings to try], min, max: metres from the point, ok(x, y, az), weg, meide: [[x, y, r] …] }
+  // eben: [so much its ground may fall, else so much …]: the nearest that keeps the first limit, else the next one; k: which it kept (as many as there are: none of them)
   function platz(N, bei, w, d, o = {}) {
     const A = o.az || [90, 0, 45, 135],
       max = o.max || 14,
@@ -462,15 +475,20 @@ export const GBGANETZ = (() => {
         L.push([e, x, y]);
       }
     L.sort((a, b) => a[0] - b[0]);
-    for (const [, x, y] of L)
-      for (const az of A)
-        if (
-          flaeche(N, x, y, az, w, d, o.weg) &&
-          (!o.ok || o.ok(x, y, az)) &&
-          (!o.eben || eben(N, x, y, az, w, d, o.eben))
-        )
-          return { x, y, az };
-    return null;
+    const E = N.hoch && o.eben;
+    let best = null;
+    for (const [, x, y] of L) {
+      // (where it falls far more than it may nobody has to look closer)
+      if (best && N.fall[N.zelle(x, y)] > E[best.k - 1] * 130 + 8) continue;
+      for (const az of A) {
+        if (!flaeche(N, x, y, az, w, d, o.weg) || (o.ok && !o.ok(x, y, az))) continue;
+        if (!E) return { x, y, az };
+        const k = eben(N, x, y, az, w, d, E);
+        if (!k) return { x, y, az, k };
+        if (!best || k < best.k) best = { x, y, az, k };
+      }
+    }
+    return best;
   }
   // may one be seen from a to b – nothing taller than a person between them (closed cells; hoch: only what W.zu says is tall)
   function sieht(N, a, b) {
@@ -499,6 +517,7 @@ export const GBGANETZ = (() => {
     netz,
     rechne,
     schliesse,
+    oeffne,
     nahe,
     pfad,
     gerade,

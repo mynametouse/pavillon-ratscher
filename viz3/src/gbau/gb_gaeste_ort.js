@@ -2,12 +2,12 @@
 // For any place: the street nearest to the gate, which way one drives on it, where cars and bicycles may stand, where somebody on foot comes into sight. And inside: parts of the
 // garden that no way leads to – behind a house in a row, above a wall, beyond a bank – are opened where it costs least, and it is said through what one had to go.
 // (The garden at the brook knows its own lane and its bridge: gg/gg_gaeste_welt.js.)
-//   GBGAORT.ankunft(O, zu) → { zugang, offen, strasse }    parts of W for gb_gaeste_netz.js and gb_gaeste_anreise.js
+//   GBGAORT.ankunft(O, zu) → { zugang, offen, strasse, spur }    parts of W for gb_gaeste_netz.js and gb_gaeste_anreise.js; spur: the lane, for W.teuer
 //     O: { rand: the border, tor: [x, y] on it, breit: how wide the gate is (m), wege: [{ L, b, art, name }] round about – cars drive on art 'strasse' and 'fahrweg'; without an art
 //          the width decides –, weit: how far from [0, 0] the map knows ways (m), links: one drives on the left, frei: [[x, y, r] …] kept free of cars (garages), hoehe(x, y): m }
 //     zu: [polygon …] what stands there (W.zu)
 //     strasse: as in gb_gaeste_anreise.js; further naechste: true (whoever comes first takes the place farthest along), neben: metres left beside a parked car, b, name, art,
-//          grund: null | 'schmal' | 'voll' why nobody parks there, rueck: metres along L from where it is driven backwards (a dead end without room to turn)
+//          grund: null | 'schmal' | 'voll' why nobody parks there, rueck: metres along L from where it is driven backwards (a dead end without room to turn), kehre: how long the loop at its end is
 //     No street a car gets to: strasse is null, they come through the gate on foot.
 //   GBGAORT.hier(W, G)  .kommen(W, G)   both into W (gb_gaeste_netz.js): first today's ways, places, waters, then, with everything in W.zu that stands there, how one comes to it
 //     G: what the map knows (grund/welt/gaeste_rein.js): O as above, further flure, treff, haus, klo, wegeHier, plaetze, zu, teuer, orte
@@ -17,7 +17,7 @@
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
 import { GBGAANREISE as AN } from './gb_gaeste_anreise.js';
 export const GBGAORT = (() => {
-  const { RAD, clamp, dreh, inP, strecke, kasten, ecken } = NZ;
+  const { RAD, clamp, dreh, inP, strecke, zumRand, kasten, ecken } = NZ;
   const SICHT = 72, // so far from the gate a car comes into sight
     ZU_FUSS = 36, // … and somebody walking
     RAUM = 7.8, // from one parked car to the next: room to pull in and out
@@ -185,7 +185,27 @@ export const GBGAORT = (() => {
         return inP(rand, tor[0] + u[0] * 0.4, tor[1] + u[1] * 0.4) ? [-u[0], -u[1]] : u;
       })(),
       raus = d => [tor[0] + n[0] * d, tor[1] + n[1] * d],
-      zugang = [raus(1.7), tor.slice(0, 2), raus(-1.6)],
+      // … and in: a step or two straight on, or round what stands right behind it (the house at the street, a tree)
+      hinein = (() => {
+        const Z = zu.filter(P => {
+          const k = kasten(P);
+          return k[0] < tor[0] + 2.2 && k[1] > tor[0] - 2.2 && k[2] < tor[1] + 2.2 && k[3] > tor[1] - 2.2;
+        });
+        for (const l of [1.6, 1.2, 0.9, 0.65])
+          for (const w of [0, 20, -20, 40, -40, 60, -60, 75, -75]) {
+            const c = Math.cos(w * RAD),
+              s = Math.sin(w * RAD),
+              p = [tor[0] - (n[0] * c - n[1] * s) * l, tor[1] - (n[0] * s + n[1] * c) * l],
+              m = [(tor[0] + p[0]) / 2, (tor[1] + p[1]) / 2];
+            if (
+              inP(rand, p[0], p[1]) &&
+              [m, p].every(q => Z.every(P => !inP(P, q[0], q[1]) && zumRand(P, q[0], q[1]) > 0.36))
+            )
+              return p;
+          }
+        return raus(-0.65);
+      })(),
+      zugang = [raus(1.7), tor.slice(0, 2), hinein],
       ohne = { zugang, offen: [], strasse: null };
     // ---- the street at the gate
     const St = O.wege.filter(faehrt).map(w => ({ ...w, li: AN.linie(w.L) }));
@@ -257,6 +277,7 @@ export const GBGAORT = (() => {
     const saum = Math.max(b / 2 + 1.2, geh ? geh.o + geh.b / 2 : 0); // as far from its middle as one walks beside the street
     // ---- what is open beyond the border: the street, what lies between it and the garden, a way from it to the gate
     const offen = [],
+      spur = [], // (and where one does not like to walk: the lane itself)
       bis = s => {
         // metres from the middle to the border at the garden's side, null: the garden does not lie there
         const p = AN.auf(lm, s),
@@ -292,6 +313,7 @@ export const GBGAORT = (() => {
         quer(s + 2.45, aus),
         quer(s - 0.45, aus),
       ]);
+      spur.push([quer(s, -b / 2 - 0.3), quer(s + 2, -b / 2 - 0.3), quer(s + 2, b / 2 - 0.35), quer(s, b / 2 - 0.35)]);
     }
     if (dT > 1) {
       const u = [(p0.x - tor[0]) / dT, (p0.y - tor[1]) / dT],
@@ -375,6 +397,7 @@ export const GBGAORT = (() => {
     // ---- how one drives there and away again
     let L = P, // the line driven
       sT = sM, // the gate along it
+      kehre = 0, // metres along it where the loop at its end begins
       rueck = null,
       park;
     if (sack[1] && !sack[0]) {
@@ -396,6 +419,7 @@ export const GBGAORT = (() => {
         const hin = stueck(lm, 0, T.s);
         L = [...hin, ...T.T, ...hin.slice().reverse().slice(1)];
         const lang = AN.linie(L).lang;
+        kehre = T.s;
         // on the way back the garden is on the right
         if (rechts !== z) sT = lang - Math.min(sM, T.s);
         else sT = Math.min(sM, T.s);
@@ -463,6 +487,7 @@ export const GBGAORT = (() => {
       fuss: null,
     };
     if (rueck !== null) strasse.rueck = lf.lang;
+    if (kehre) strasse.kehre = lf.lang * (1 - (2 * kehre) / li0.lang);
     // ---- bicycles: along the garden's fence, beside the gate
     const steht = strasse.plaetze.map(p => AN.kasten(lf, p));
     for (let k = 0; k < 74 && strasse.raeder.length < 6; k++) {
@@ -479,13 +504,16 @@ export const GBGAORT = (() => {
           0
         ),
         p = AN.auf(lf, amOrt.s),
-        f = p.az * RAD;
+        f = p.az * RAD,
+        oL = (q.x - p.x) * Math.cos(f) - (q.y - p.y) * Math.sin(f);
+      // (spur: where one rides behind the cars, half way between them and the fence)
       strasse.raeder.push({
         s: amOrt.s,
-        o: (q.x - p.x) * Math.cos(f) - (q.y - p.y) * Math.sin(f),
+        o: oL,
         az: p.az,
         x: q.x,
         y: q.y,
+        spur: oL - Math.sign(oL) * clamp((o - o0 - 0.9) / 2, 0, 1),
       });
     }
     // ---- on foot: along the pavement, from where the street goes on
@@ -493,7 +521,7 @@ export const GBGAORT = (() => {
         sM >= ZU_FUSS || sM > lm.lang - sM || sack[1] ? Math.max(1, sM - ZU_FUSS) : Math.min(lm.lang - 1, sM + ZU_FUSS),
       f = AN.auf(lm, her, rechts * (geh ? geh.o : b / 2 + 0.5));
     strasse.fuss = [f.x, f.y];
-    return { zugang, offen, strasse };
+    return { zugang, offen, strasse, spur };
   }
   // the strip of a way, as far as r metres from a point
   function band(w, p, r) {
@@ -695,6 +723,7 @@ export const GBGAORT = (() => {
     const A = ankunft(G, W.zu);
     W.zugang = A.zugang;
     W.offen = A.offen;
+    W.teuer.push(...(A.spur || []));
     W.strasse = A.strasse;
     W.fuss = A.fuss || null;
     const K = NZ.kasten([...W.rand, ...W.offen.flat()]);

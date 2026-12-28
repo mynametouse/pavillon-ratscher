@@ -6,7 +6,7 @@
 //     o: { klo: true } a hired toilet stands there for the party
 //     W as for GBGANETZ.netz, further: achse (heading of the garden's own „up“), grill, feuer, kino: what the plan has already; klos: [{ name, x, y, yaw }]; betten: beds there are;
 //       treff: [x, y] where one meets as long as there are no seats (the terrace); verbinde: true → parts of the garden no way leads to are opened (gb_gaeste_ort.js)
-//     P0.schief: [{ was, x, y, g }] what stands where the ground falls more than it should, P0.uneben: { was: [x, y] } what found no ground level enough at all
+//     P0.schief: [{ was, x, y, g }] what stands where the ground falls more than it should, P0.uneben: { was: [x, y] } what found room, but no ground level enough at all
 import { GBGAFESTE } from './gb_gaeste_feste.js';
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
 import { GBGAORT as ORT } from './gb_gaeste_ort.js';
@@ -120,16 +120,22 @@ export const GBGAPLATZ = (() => {
     // (L: what would do, the best first: [near what, w, d, further as for platz()]; nr: which of them it became)
     let nr = 0;
     const sucht = (was, ...L) => {
-      for (const k of N.hoch ? [1, 1.8, 3] : [0])
-        for (const [i, [bei, w, d, q]] of L.entries()) {
-          const e = platz(N, bei, w, d, k ? { ...q, eben: EBEN[was] * k } : q);
-          if (!e) continue;
-          if (k > 1) P0.schief.push({ was, x: e.x, y: e.y, g: NZ.lage(N, e.x, e.y, e.az, w, d).g });
-          nr = i;
-          return e;
-        }
-      if (N.hoch && L.some(([bei, w, d, q]) => platz(N, bei, w, d, q))) P0.uneben[was] = L[0][0].slice(0, 2);
-      return null;
+      const eben = N.hoch && [1, 1.8, 3].map(k => k * EBEN[was]);
+      let e = null;
+      for (const [i, [bei, w, d, q]] of L.entries()) {
+        const f = platz(N, bei, w, d, eben ? { ...q, eben } : q);
+        if (!f || (e && f.k >= e.k)) continue;
+        e = f;
+        nr = i;
+        if (!f.k) break;
+      }
+      if (!eben || !e) return e;
+      if (e.k > 2) {
+        P0.uneben[was] = [e.x, e.y];
+        return null;
+      }
+      if (e.k) P0.schief.push({ was, x: e.x, y: e.y, g: NZ.lage(N, e.x, e.y, e.az, L[nr][1], L[nr][2]).g });
+      return { x: e.x, y: e.y, az: e.az };
     };
     const weg = []; // [x, y, r] kept clear for something already placed
     // ---- the table: a few steps from the seats, room to walk round it

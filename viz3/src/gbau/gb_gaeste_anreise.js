@@ -53,9 +53,16 @@ export const GBGAANREISE = (() => {
     const u = clamp(t, 0, 1);
     return u * u * (3 - 2 * u);
   };
+  // along [[s, o] …], from one to the next in a soft curve
+  function bahn(B, s) {
+    let i = 1;
+    while (i < B.length - 1 && B[i][0] < s) i++;
+    return B[i - 1][1] + (B[i][1] - B[i - 1][1]) * weich((s - B[i - 1][0]) / Math.max(0.1, B[i][0] - B[i - 1][0]));
+  }
   // how far to the right it drives at s: pulls over in the last metres before its place, out of it in the first ones after
   // (kurz: in and out between others that stand there)
   const seite = (A, s) => {
+    if (A.hin) return bahn(A.zust === 'faehrt' ? A.fort : A.hin, s);
     const W = A.rad ? 5 : A.kurz ? 7 : 9;
     if (A.zust === 'faehrt') return A.o + (A.oF - A.o) * weich((A.rueck ? A.S - s : s - A.S) / W);
     return A.oF + (A.o - A.oF) * weich((s - (A.S - W)) / W);
@@ -127,6 +134,7 @@ export const GBGAANREISE = (() => {
         T.forEach((q, k) => {
           const p = staender.shift(),
             A = { nr: F.autos.length, typ: 'rad', rnd: R(), rad: true, g, leute: [q.i], raus: 0, drin: [], S: p.s, o: p.o, oF: oF + 0.5 - 0.9 * (k % 2), azP: p.az, s: 0, v: 0, vmax: 4.1, zust: 'fern', t: 0, ab: q.ab + k * 1.2, lenk: 0 }; // prettier-ignore
+          if (p.spur !== undefined) A.spurO = p.spur;
           F.autos.push(A);
           q.auto = A.nr;
           q.zust = 'drin';
@@ -138,7 +146,31 @@ export const GBGAANREISE = (() => {
       const A = F.autos.filter(q => !q.rad).sort((a, b) => a.ab - b.ab),
         p = A.map(q => ({ s: q.S, o: q.o })).sort((a, b) => b.s - a.s);
       A.forEach((q, i) => Object.assign(q, { S: p[i].s, o: p[i].o, kurz: true, spur: St.rueck != null }));
+      for (const q of F.autos) if (q.rad) hinterher(q, A, L);
+      if (frei.length) NZ.oeffne(F.N, frei.map(q => kasten(L, q))); // prettier-ignore
     }
+  }
+  // a bicycle gets to the fence through a gap between the cars that park there, and out again through the next one
+  function hinterher(A, autos, L) {
+    const Q = autos.filter(q => q.o * A.o > 0 && Math.abs(A.o) > Math.abs(q.o)).sort((a, b) => a.S - b.S),
+      e = LANG / 2 + 0.6,
+      // the open stretches of the row; m: the middle of the five metres it takes to cross it, the narrow part of them is two metres long
+      M = [];
+    let s0 = -1e3;
+    for (const q of [...Q, { S: 2e3 }]) {
+      if (q.S - e - s0 > 2.1) M.push([s0 + 1.05, q.S - e - 1.05]);
+      s0 = Math.max(s0, q.S + e);
+    }
+    const W = 2.5,
+      r = A.spurO ?? A.o,
+      vor = Math.max(...M.map(([a, b]) => Math.min(b, A.S - W)).filter((m, i) => m >= M[i][0])),
+      nach = Math.min(...M.map(([a, b]) => Math.max(a, A.S + W)).filter((m, i) => m <= M[i][1]));
+    const weg = (m, z) =>
+      Math.abs(m - A.S) < W + 2.5
+        ? [[m - z * W, A.oF], [m + z * W, A.o], [A.S + z * 0.01, A.o]] // prettier-ignore
+        : [[m - z * W, A.oF], [m + z * W, r], [A.S - z * 2, r], [A.S, A.o]]; // prettier-ignore
+    A.hin = weg(clamp(vor, W, L.lang), 1);
+    A.fort = weg(clamp(nach, 0, L.lang - W), -1).reverse();
   }
   // is anybody in front of it? (a box as wide as the car and a hand's breadth, as long as it needs to stop)
   function imWeg(F, A, api) {
@@ -163,8 +195,20 @@ export const GBGAANREISE = (() => {
     if (!F.autos.length) return;
     const L = F.strasse,
       sack = F.N.W.strasse.sack,
-      // in a dead end there is no passing: whoever is on the move has it to himself
-      faehrtWer = A => sack && F.autos.some(B => B !== A && !B.rad && (B.zust === 'kommt' || B.zust === 'faehrt'));
+      kehre = (F.N.W.strasse.kehre || 0) - LANG - 2,
+      // in a dead end there is no passing: whoever leaves has it to himself until he has come by again – or one follows close behind, so that all of them are
+      // in the loop at its end at the same time –, whoever comes waits for him
+      faehrtWer = A =>
+        sack &&
+        F.autos.some(
+          B =>
+            B !== A &&
+            !B.rad &&
+            (B.zust === 'faehrt'
+              ? A.zust === 'fern' ||
+                (B.rueck ? B.s > A.s - 8 : B.s < L.lang - A.s + 5 && !(B.s > A.s && B.s - A.s < kehre))
+              : B.zust === 'kommt' && A.zust !== 'fern')
+        );
     for (const A of F.autos) {
       A.t += dt;
       if (A.zust === 'weg') continue;
