@@ -46,7 +46,7 @@ export const TUEREN = (() => {
 .gp-tw button:focus-visible,.gp-tuer button:focus-visible{outline:2px solid #2f6fb3;outline-offset:2px}
 .gp-tw [data-tuer]{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px;padding:7px 8px 6px;border-radius:10px}
 .gp-tw [aria-pressed=true]{border-color:var(--ink,#23241f);box-shadow:inset 0 0 0 1px var(--ink,#23241f)}
-.gp-tw [data-tu]{flex:1;min-height:32px;padding:6px 12px;border-radius:999px}
+.gp-tw [data-tu]{flex:1;min-height:32px;padding:6px 12px;border-radius:10px}
 .gp-tw [data-tu=ja]{border-color:#3f6b3a;background:#3f6b3a;color:#fff}
 .gp-tw svg,.gp-tuer svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .gp-tuer{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;padding:10px 12px;border-radius:12px;background:var(--t,#e2e5dd)}

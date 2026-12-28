@@ -14,7 +14,7 @@ export const FUNDESTIL = `
 .gp-fu button{cursor:pointer}
 .gp-fu button:disabled{opacity:.4;cursor:default}
 .gp-fu button:focus-visible,.gp-fu select:focus-visible,.gp-fu input:focus-visible{outline:2px solid #2f6fb3;outline-offset:2px}
-.gp-fu-k{min-height:34px;padding:7px 13px;border:1px solid var(--l);border-radius:999px;background:var(--p)}
+.gp-fu-k{min-height:34px;padding:7px 13px;border:1px solid var(--l);border-radius:10px;background:var(--p)}
 .gp-fu-k:hover:not(:disabled){border-color:var(--m)}
 .gp-fu-k.voll{border-color:var(--i);background:var(--i);color:var(--p)}
 .gp-fu-k.voll:hover{background:#3b3d35}

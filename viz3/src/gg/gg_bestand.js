@@ -2037,8 +2037,10 @@ export const GGBEST = (() => {
     setTimeout(() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
+      // planer/schoenheit 8: a place may say it in its own words (SITE.satzHeute)
       toast(
-        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
+        (window.SITE && window.SITE.satzHeute) ||
+          'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
         9000
       );
     }, 2500);

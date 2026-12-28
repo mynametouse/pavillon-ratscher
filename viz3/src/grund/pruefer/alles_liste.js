@@ -214,8 +214,10 @@ export const ALLES = (() => {
         {
           id: 'abend',
           name: T('Abend, Herbst und Schnee'),
-          satz: T('Uhr und Jahreszeit stellen: Abends gehen die Lichter an, im Winter liegt Schnee.'),
-          tu: T('Klick auf ein Bild, etwa „Abendlicht“ oder „Schnee“. Darunter gehen alle Lichter an.'),
+          satz: T('Durch das Jahr und durch den Tag ziehen, und der Garten ändert sich mit.'),
+          tu: T(
+            'Zieh an den beiden Streifen entlang: oben durch das Jahr, darunter durch den Tag. Oder klick auf „Herbst“, „Abend“ oder „Schnee“.'
+          ),
           weg: T('oben auf Tag und Uhrzeit'),
           auf: ['tu', 'zeit'],
           braucht: 'garten',
