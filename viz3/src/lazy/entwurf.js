@@ -1,8 +1,10 @@
 // v26-fluss: draws a garden beside the page – the one a click on a card lays out (gbau/gb_entwurf.js asks; built by viz3/build.py into dist/lazy/entwurf.js,
 // loaded as a module worker). It is the page's own generator (gbau/gb_ideen.js) with the page's own plants and plot, so the same garden comes out, down to the
 // last shrub (viz3/test/unit/v26_fluss.test.mjs) – the picture just goes on meanwhile.
-// In: { nr, daten } the plants, once · { nr, site } the plot, when it changed · { nr, opt, zeig, vorab } a garden; out: { nr, idee, blicke, ms }, { nr, weg: true }
-// (drawn ahead, and given up because one is waited for) or { nr, fehler }. Several at a time: the one a click waits for goes first.
+// In: { nr, daten } the plants, once · { nr, site } the plot, when it changed · { nr, opt, zeig, vorab, nebenbei, sagt, karte } a garden; out: { nr, idee, blicke, karte, ms } (karte: its
+// plan in that size, for the card – drawn on the page all things of the garden would have to be built once more for it), { nr, weg: true }
+// (drawn ahead, and given up because one is waited for) or { nr, fehler }; sagt: { nr, mehr: true, anteil } after every step, how far it is (0 … 1). Several at a time: the one a click
+// waits for goes first, nebenbei (for its picture on the shelf) last. In: { nr, eilig: the number of such a one } somebody clicked on it: it goes first from now on.
 // In: { nr, bauten: [{ typ, o }], tag } the things of that garden (gb_bau.js: a mown path of fifty metres, a house with all that is in it – up to half a second
 // each); out, one after the other: { nr, mehr: true, i, k, B } twice (k 0 for the garden, with the stalks of its meadows for that day, k 1 for the plan; null: this
 // one is built on the page), then { nr, ende: true }. In: { nr, halt } the number of such a list: nobody waits for the rest of it. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
@@ -25,7 +27,7 @@ GBIDEEN.dinge = GGDATEN;
 Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways, as gbau/gb_weg3d.js enters them on the page
 let db = null,
   site = null;
-const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
+const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 … a picture for the shelf
   luft = ms => new Promise(r => setTimeout(r, ms));
 // it looks up for what else is asked every sixteen ms (a timer that sets the next one waits four ms each time: with one at every step half the time was waiting)
 let auf = 0;
@@ -108,14 +110,14 @@ async function preise(o, sende) {
 export async function mach(o, sende) {
   const t = performance.now();
   if (o.halt) return (LAUF.delete(o.halt), { nr: o.nr, ende: true });
+  if (o.eilig) return (LAUF.has(o.eilig) && LAUF.set(o.eilig, 3), { nr: o.nr, ende: true });
   if (o.bauten) return bauten(o, sende);
   if (o.preise) return preise(o, sende);
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
   if (o.daten) db = GPMODEL.index(o.daten);
   if (o.site) site = o.site;
   if (!o.opt) return { nr: o.nr, ms: performance.now() - t };
-  const rang = o.vorab ? 2 : o.zeig ? 3 : 1;
-  LAUF.set(o.nr, rang);
+  LAUF.set(o.nr, o.vorab ? 2 : !o.nebenbei ? 3 : o.zeig ? 1.2 : 1);
   if (o.vorab) zeiger = o.nr;
   try {
     const S = o.opt.site || site,
@@ -125,12 +127,13 @@ export async function mach(o, sende) {
     // (nobody is held up here: a garden is always drawn to its end, however slow the machine is; an idea may take its time – its clock stands while another one
     // goes first)
     const uhr = () => performance.now() - gewartet,
-      opt = Object.assign({ zeit: o.opt.gestalt ? 1e9 : 8000 }, o.opt, { site: S, db: D, uhr });
+      sagt = o.sagt ? anteil => sende({ nr: o.nr, mehr: true, anteil }) : null,
+      opt = Object.assign({ zeit: o.opt.gestalt ? 1e9 : 8000 }, o.opt, { site: S, db: D, uhr, sagt });
     const idee = await GBIDEEN.erzeugeLangsam(opt, async () => {
       const w = performance.now();
       await schau();
       if (o.vorab && zeiger !== o.nr) throw (weg = true);
-      while (Math.max(...LAUF.values()) > rang) {
+      while (Math.max(...LAUF.values()) > LAUF.get(o.nr)) {
         if (o.vorab) throw (weg = true);
         await luft(15);
       }
@@ -143,7 +146,8 @@ export async function mach(o, sende) {
     // (the places to stand of a ready-made garden: one picture by day, one in the evening)
     const blicke =
       idee && o.zeig ? o.zeig.map(z => GBIDBLICK.platz(idee, { site: S, db: D, zeig: z.zeig, sicht: z.sicht })) : null;
-    return { nr: o.nr, idee, blicke, ms: performance.now() - t };
+    const karte = idee && o.karte ? GBIDEEN.skizze(idee, S, { ...o.karte, db: D }) : undefined;
+    return { nr: o.nr, idee, blicke, karte, ms: performance.now() - t };
   } finally {
     LAUF.delete(o.nr);
   }

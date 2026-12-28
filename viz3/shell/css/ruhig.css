@@ -106,6 +106,7 @@
 :root[data-look="ruhig"] body #ggtop.e12 [data-gg="kosten"]{display:none}
 :root[data-look="ruhig"] body #ggtop.e13{gap:3px;padding-left:7px;padding-right:7px}
 :root[data-look="ruhig"] body #ggtop.e13 :is([data-gg="hinweise"],[data-gg="listen"]){padding-left:8px;padding-right:8px}
+:root[data-look="ruhig"] body #ggtop.e14 .gg-entw>[data-entw]:not(.on){display:none}
 @media (max-width:619px){
 /* the windows under the bar over the whole width, one column of tools and of things; the quick bar is its pictures (the name stands in the hint as soon as one is chosen) */
 :root[data-look="ruhig"] body #ggpop{width:auto!important;max-width:none;left:12px!important;right:12px!important}
@@ -132,6 +133,33 @@
 :root[data-look="ruhig"] body[data-gg="1"]:has(#ggeig:not([hidden]):not([data-away])) :is(#stage .gg-griff-schnell,#gghin,#joy){visibility:hidden}
 /* „Genießen“: what is said stands clear of the way back */
 :root[data-look="ruhig"] body #gggzeile{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px);font-size:17px}
+/* the tools: their windows over the whole width, on the folded library (it is back as soon as they are gone), down to the lever; the head in two lines: name and ×, then the tabs */
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:not([data-platz="ganz"]),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi){left:12px;right:12px;width:auto;max-width:none;margin:0;z-index:8}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:is([data-platz="links"],[data-platz="rechts"]),#ggvs,#ggassi){top:72px;bottom:auto;max-height:calc(100% - 72px - max(14px,env(safe-area-inset-bottom,0px)) - 60px)}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf{flex-wrap:wrap;gap:8px 10px}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>b{flex:1 1 0}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-kopf-x{order:1}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-reiter{order:2;flex:1 0 100%}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-reiter button{flex:1 1 auto;height:30px;padding:0 6px}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-kopf-d{order:3;flex:1 0 100%}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-kopf-d:empty{display:none}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggjahre .gj-z2{flex-wrap:wrap}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggjahre .gj-t{flex:1 1 200px;text-align:left;white-space:normal}
+/* „Projekte“: name and price, below them how far it is and the year */
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggproj .gg-projekte-z{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;padding:5px 0}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggproj .gg-projekte-z>:first-child{grid-area:1/1/auto/span 2}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggproj .gg-projekte-z>.gg-projekte-k{grid-area:1/3}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggproj .gg-projekte-z>:is(.gg-projekte-st,.gg-projekte-pf){grid-area:2/1}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggproj .gg-projekte-z>.gg-projekte-j{grid-area:2/2;justify-self:start}
+/* „Gartenjahr“: the twelve months side by side (gg/gg_bluete.js, hochkant), one proposal; the other two sheets one column that rolls */
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf :is(.gg-kopf-s,.gg-bl-satz){white-space:normal}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d>#ggbluete{height:min(62vh,480px)}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggbluete .gg-bl-fuss{flex-wrap:wrap}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggbluete .gg-bl-wort{flex:1 0 100%}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d #ggbluete .gg-bl-v:nth-of-type(2){display:none}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d :is(#ggarbeiten,#ggernte) .gg-er-sp{display:block;overflow-y:auto;overscroll-behavior:contain}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d :is(#ggarbeiten,#ggernte) .gg-er-t+.gg-er-t{margin-top:16px;padding-left:0;border-left:0}
+:root[data-look="ruhig"] body[data-gg="1"] #p-3d :is(#ggarbeiten,#ggernte) .gg-er-l{height:auto;overflow:visible}
 /* the hint with its buttons */
 :root[data-look="ruhig"] body #gghin{flex-wrap:wrap;gap:7px;padding:9px 11px;border-radius:14px;line-height:1.35}
 :root[data-look="ruhig"] body #gghin .gg-hin-t{flex:0 1 auto;display:block;white-space:normal}
@@ -143,7 +171,6 @@
 :root[data-look="ruhig"] body #ggeig .gb-chips button{min-height:32px;padding:6px 12px}
 :root[data-look="ruhig"] body #ggeig .gb-chips button.sw{width:32px;height:32px;min-height:32px;padding:0}
 :root[data-look="ruhig"] body #gggriff .gg-griff-k{r:12px}
-:root[data-look="ruhig"] body :is(#ggtop,#ggbib,#gggzurueck) :is(.gg-key,kbd){display:none}
-:root[data-look="ruhig"] body #menu[data-page="start"] #m-sub{display:none}
+:root[data-look="ruhig"] body :is(#ggtop,#ggbib,#gggzurueck) :is(.gg-key,kbd),:root[data-look="ruhig"] body button .gg-key,:root[data-look="ruhig"] body #m-sub{display:none}
 :root[data-look="ruhig"] body[data-gggenuss="1"][data-mode="walk"] #p-3d>#joy{display:block!important}
 }

@@ -456,3 +456,15 @@ test('a dug pond: level water below the lawn, a bank all round, a beach in front
       Math.max(...X.pos.filter((_, i) => i % 3 === 2)) <= 0.13
   );
 });
+
+test('a bed of one kind says so, in one', async () => {
+  const { GBFLAECHE } = await import('../../src/gbau/gb_flaeche.js');
+  const satz = arten =>
+    GBFLAECHE.rat('beet-frei', {
+      o: { pflanzung: 'schatten' },
+      facts: { grund: 1.2, name: 'Schattenbeet' },
+      extra: { pflanzen: 11, arten },
+    }).find(q => q[1] === 'stauden')[2];
+  assert.match(satz({ farn: 11 }), /11 Pflanzen einer Art, /);
+  assert.match(satz({ farn: 6, funkie: 5 }), /11 Pflanzen in 2 Arten, /);
+});

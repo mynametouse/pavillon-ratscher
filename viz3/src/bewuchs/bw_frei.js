@@ -12,15 +12,26 @@
 //   BWFREI.formen({ R, FOOT, COL, WALK, DOORS, ph, varOk, boden, SITE })   the forms of all that stands, lies, carries or opens
 export const BWFREI = (() => {
   const { abs, max, min, floor, ceil, hypot, cos, sin } = Math;
-  const inPoly = (x, y, P) => {
-    let c = false;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-      const a = P[i],
-        b = P[j];
-      if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-    }
-    return c;
+  // (x, y) → inside? Asked row by row: where a row crosses the outline is reckoned once
+  const innen = P => {
+    let y0 = NaN,
+      X = [];
+    return (x, y) => {
+      if (y !== y0) {
+        y0 = y;
+        X = [];
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+          const a = P[i],
+            b = P[j];
+          if (a[1] > y !== b[1] > y) X.push(((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]);
+        }
+      }
+      let c = false;
+      for (const q of X) if (x < q) c = !c;
+      return c;
+    };
   };
+  const inPoly = (x, y, P) => innen(P)(x, y);
   // how far a point lies from an outline's edge
   const rand = (x, y, P) => {
     let m = Infinity;
@@ -65,9 +76,10 @@ export const BWFREI = (() => {
       for (const P of f.PP || (f.P ? [f.P] : [])) {
         if (P.length < 3) continue;
         const X = P.map(p => p[0]),
-          Y = P.map(p => p[1]);
+          Y = P.map(p => p[1]),
+          drin = innen(P);
         nimm(min(...X) - auf, min(...Y) - auf, max(...X) + auf, max(...Y) + auf, (x, y) =>
-          auf < 0 ? inPoly(x, y, P) && rand(x, y, P) >= -auf : inPoly(x, y, P) || (auf > 0 && rand(x, y, P) <= auf)
+          auf < 0 ? drin(x, y) && rand(x, y, P) >= -auf : drin(x, y) || (auf > 0 && rand(x, y, P) <= auf)
         );
       }
       return out.length ? Int32Array.from(out) : LEER;

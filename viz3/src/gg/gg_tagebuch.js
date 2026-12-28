@@ -1397,6 +1397,7 @@ export const GGTAGEBUCH = (() => {
     U.q.buch.classList.remove('blaettert');
     void U.q.buch.offsetWidth;
     U.q.buch.classList.add('blaettert');
+    U.q.buch.scrollTop = 0; // (a phone: both pages one below the other)
     render();
   }
   function blaettere(d) {

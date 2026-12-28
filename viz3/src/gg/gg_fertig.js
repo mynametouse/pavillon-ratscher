@@ -46,7 +46,10 @@ export const GGFERTIG = (() => {
     if (window.GG && window.GG.neu) window.GG.neu();
   };
   const finde = id => LISTE.find(g => g.id === id) || null,
-    pause = () => new Promise(r => setTimeout(r, 0));
+    pause = () => new Promise(r => setTimeout(r, 0)),
+    // (nobody waits: where the page draws it itself, only while nothing else is to do)
+    leerlauf = () =>
+      new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 500 }) : setTimeout(r, 40)));
   const auftrag = g => ({
     gestalt: g.id,
     seed: g.beste[0],
@@ -75,7 +78,10 @@ export const GGFERTIG = (() => {
       { passive: true }
     );
   // the garden on the plot as it is now: drawn in slices, kept until the plot changes
-  async function idee(id) {
+  // nebenbei: only for the picture on its card; sagt(0 … 1): how far it is. Asked for twice – its card is being drawn already, and somebody clicks on it – it is drawn once, and
+  // the click makes it go first
+  const KOMMT = new Map(); // id → { site, hoert: [sagt …], p: the garden to come }
+  async function idee(id, { nebenbei = false, sagt } = {}) {
     const g = finde(id);
     if (!g) return null;
     try {
@@ -84,14 +90,26 @@ export const GGFERTIG = (() => {
     const site = GGIDEEN.site0(),
       da = DA.get(id);
     if (da && da.site === site) return da.idee;
-    const i = await GBIDEEN.erzeugeLangsam(auftrag(g), pause); // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
+    let k = KOMMT.get(id);
+    if (!k || k.site !== site) {
+      k = { site, hoert: [] };
+      const weg = () => KOMMT.get(id) === k && KOMMT.delete(id);
+      k.p = zeichne(g, site, nebenbei, p => k.hoert.forEach(f => f(p))).finally(weg);
+      KOMMT.set(id, k);
+    } else if (!nebenbei) GBENTWURF.eilig(auftrag(g));
+    if (sagt) k.hoert.push(sagt);
+    return k.p;
+  }
+  async function zeichne(g, site, nebenbei, sagt) {
+    // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
+    const i = await GBIDEEN.erzeugeLangsam({ ...auftrag(g), nebenbei, sagt }, nebenbei ? leerlauf : pause);
     if (!i) return null;
-    i.fertig = id;
+    i.fertig = g.id;
     i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
     // (v25-stimmig: the two places to stand – one picture by day and in the evening; what lies about in them gives way, gg/gg_ideen.js)
     if (!i.blicke)
       i.blicke = auftrag(g).zeig.map(z => GBIDBLICK.platz(i, Object.assign({ site, db: GPLAN.data.db }, z)));
-    DA.set(id, { site, idee: i });
+    DA.set(g.id, { site, idee: i });
     return i;
   }
 
@@ -166,11 +184,12 @@ export const GGFERTIG = (() => {
     R.fehler = '';
     // v26-haerte: stopped with „Rückgängig“ while it is still being drawn, the next card can be clicked at once
     const ich = (R.nr = (R.nr || 0) + 1),
-      frei = () => R.nr === ich && ((R.laeuft = null), neu()),
+      F = GGIDEEN.unterwegs(DA.has(id) && DA.get(id).site === GGIDEEN.site0() ? 0 : 1),
+      frei = () => (F.ende(false), R.nr === ich && ((R.laeuft = null), neu())),
       K = GGIDEEN.kommt((finde(id) || {}).name || 'Garten', frei);
     neu();
     try {
-      const i = await idee(id);
+      const i = await idee(id, { sagt: p => F.ist('zeichnen', p) });
       for (const k of i && !R.gezeigt ? Object.keys(BUILD) : []) {
         await pause(); // (v26-fluss: what a coat of paint costs reads every house of today once – one a picture, not all of them with the shelf's head)
         try {
@@ -187,6 +206,7 @@ export const GGFERTIG = (() => {
               max: 2.6,
               fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
               halt: frei, // v26-haerte
+              weg: F,
             })
           : { ok: false };
       if (r && r.ok) {
@@ -324,7 +344,7 @@ export const GGFERTIG = (() => {
     if (!g.bild) {
       const da = DA.get(g.id);
       return da
-        ? GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true })
+        ? da.karte || (da.karte = da.idee.karte || GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true }))
         : `<img class="gg-ideen-skizze" src="${DIR}${esc(g.id)}.svg" alt="" loading="lazy" decoding="async">`;
     }
     const b = (z, k) =>
@@ -343,7 +363,8 @@ export const GGFERTIG = (() => {
       id: 'fertig-' + g.id,
       name: g.name,
       bild: bild(g),
-      zeile: R.laeuft === g.id ? 'wird angelegt …' : zahlen(g),
+      zeile: R.laeuft === g.id ? GGIDEEN.weg.satz : zahlen(g),
+      wird: R.laeuft === g.id ? GGIDEEN.weg.anteil : undefined,
       text: `${g.idee || g.kurz + '.'} ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen',
       such:

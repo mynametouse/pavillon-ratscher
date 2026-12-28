@@ -134,7 +134,7 @@ export const STANDORTREGAL = (() => {
 .gp-so-a{display:grid;gap:6px}
 .gp-so-a .gg-btn{justify-content:flex-start;height:auto;min-height:30px;padding:5px 10px;text-align:left;white-space:normal}
 .gp-so-z{display:flex;align-items:center;gap:9px}
-.gp-so-z small{color:var(--muted)}
+.gp-so-z small{font-size:11px;color:color-mix(in srgb,var(--ink) 78%,transparent)}
 .gg-bild{position:relative}
 .gp-pa{position:absolute;left:5px;bottom:5px;padding:1px 7px;border-radius:99px;font:600 11.5px/1.5 var(--f-body);background:#2f6b3a;color:#fff}
 .gp-pa.knapp{background:#80560a}

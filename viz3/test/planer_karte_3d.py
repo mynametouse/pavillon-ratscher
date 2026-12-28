@@ -5,7 +5,7 @@ import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = lib.parts(['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz', 'boden'])
+port = sys.argv[1]; nur = lib.parts(['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz', 'boden', 'dach'])
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -115,8 +115,8 @@ with lib.browser() as b:
         ck('its houses, those next door, its ways and its brook are drawn over the plan', all(pg.locator('#topsvg .gg-luft-' + k).count() for k in ('haus', 'nb', 'weg', 'bach', 'baum'))); G.los(); ctx.close()
     if 'anders' in nur:
         # the service wants to be asked another way and says so (grund/karte/auskunft.js): the photo comes, where it belongs
-        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = [q for q in fotos(G)[n:] if 'WIDTH=64&' not in q]; n = len(fotos(G))   # (64 px: only tried whether that way brings a picture)
-        ck('a service that wants to be asked another way: the land round the property comes all the same, where it belongs', u['da'] and len(F) == 2 and 'CRS=EPSG:4326' in F[1] and lage(pg)[0], [u, F, lage(pg)])
+        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); n = len(fotos(G)); garten(pg, pg.url + '&gg&novoegel'); u = umland(pg); F = fotos(G)[n:]; n = len(fotos(G))   # (the map found the way, this page knows it from there)
+        ck('a service that wants to be asked another way: the land round the property comes all the same, asked once, where it belongs', u['da'] and len(F) == 1 and 'CRS=EPSG:4326' in F[0] and lage(pg)[0], [u, F, lage(pg)])
         pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_function('GGLUFT.zustand().zeigt', timeout=30000); pg.wait_for_timeout(600); F = fotos(G)[n:]; e = pg.evaluate(ECKEN); bild(pg, '8-anders')
         ck('… and the photo under the plan, asked the right way at once', len(F) == 1 and 'CRS=EPSG:4326' in F[0] and max(e) < 0.6, [F, e]); G.los(); ctx.close()
     if 'haus' in nur:
@@ -178,7 +178,7 @@ with lib.browser() as b:
         K = [.02 * sum(not gr(c) for c in z) for z in F]; m = im_mittel(K); k = im_mittel([(v - m) ** 2 for v in K]) ** .5; ck('… and its edge runs along tufts, not along a ruler', .04 < k < .4 and abs(m - 1.5) < .3, [m, k])
         x = sum(o['rot']) / 2; unten = pg.evaluate(SIEH, [x, -2, 1.7, [x - .5 + .1 * i for i in range(11)], [-1 + .1 * i for i in range(15)]]); bild(pg, '10-rot'); oben = pg.evaluate(SIEH, [x, 0, 60, [x - 1, x, x + 1], [-2, 0, 2]]); bild(pg, '10-oben'); t = lambda F: (lambda P: sum(c[0] for c in P) / sum(c[1] for c in P))([c for z in F for c in z])
         ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
-    if {'regen', 'regen-ohne', 'schutz', 'boden'} & set(nur):
+    if {'regen', 'regen-ohne', 'schutz', 'boden', 'dach'} & set(nur):
         # where the water stands in a heavy rain (grund/welt/regen.js): the example on a slope, as if it stood in Weimar's park. A made-up federal map: a pool of 16 m on the property, a ditch west of it
         # (the page draws only once it is told to: it loads in a third of the time, and what these windows say needs no picture)
         def echt(pg, dazu=None, **ort):
@@ -252,6 +252,28 @@ with lib.browser() as b:
         w = pg.evaluate("(() => { const F = GBZONEN.feld({ typ: 'pergola' }, [], GPLAN.site(), { plants: [] }), n = {}; F.lv.forEach((l, i) => { const k = l > 1 ? F.gruende[F.grund[i]] : l ? 'passt' : ''; n[k] = (n[k] || 0) + 1; }); return n; })()")
         ck('the place finder: yellow in the protected part, green outside of it', w.get('im Landschaftsschutzgebiet', 0) > 100 and w.get('im Überschwemmungsgebiet', 0) > 100 and w.get('passt', 0) > 300, w)
         ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
+    if 'dach' in nur:
+        # the colours of the roofs (grund/welt/dachfarbe.js): on the photo they are red and grey by turns, one lies in the shade. So are the houses that stand in the 3D garden, the property's own and those
+        # next door; the photo comes once and is the ground afterwards. What the shelf keeps knows nothing of it
+        ROT, GRAU, DUNKEL = (176, 146, 132), (138, 138, 142), (38, 48, 66); O = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/hang.json'), encoding='utf8'))
+        H = [h['grundriss'] for h in [d for d in O['bestand'] if d['typ'] == 'haus'] + O['umgebung']['haeuser'][:5]]; soll = [ROT, GRAU, GRAU, ROT, ROT, GRAU, DUNKEL]
+        M.BELAG[:] = [(O['ort']['lat'], O['ort']['lon'], [([[-120, 28], [120, 22], [120, 29], [-120, 35]], (150, 150, 150)), *zip(H, soll)])]
+        ctx, pg, G = seite(b); echt(pg); garten(pg, HANG); w = pg.evaluate("[...GRUNDSTUECK.bestand.filter(d => d.typ === 'haus'), ...GRUNDSTUECK.umgebung.haeuser.slice(0, 5)].map(h => [h.dachfarbe, !!h.dachfarbeGeschaetzt])")
+        rot = lambda h: ((lambda r, b: r / b)(*(int(h[i:i + 2], 16) for i in (1, 5)))); ck('each house has the colour its roof has in the photo', all(c and (rot(c) > 1.5 if s == ROT else rot(c) < 1.1) and not g for (c, g), s in zip(w[:6], soll)), w)
+        Q = [[sum(p[k] for p in P) / 4 for k in (0, 1)] for P in H]; nah = min(range(6), key=lambda i: math.dist(Q[i], Q[6]))
+        ck('… the one in the shade that of the nearest roof one sees, and says so', w[6] == [w[nah][0], True], [nah, w])
+        pg.evaluate("window.FREEZE = false; GG.ansicht('plan', { ganz: true })"); u = umland(pg); F = fotos(G); ck('one photo for the roofs and for the ground', len(F) == 1 and u['da'], [len(F), u]); im_plan(pg); bild(pg, '14-dach')
+        # the sunnier side of each roof as the plan shows it
+        AUF = "([x, y, z]) => { const v = new THREE.Vector3(x, (KERN.ground(x, y) || 0) + z, -y).project(GAME.cam), S = document.querySelector('#stage canvas').getBoundingClientRect(); return [S.left + (v.x + 1) / 2 * S.width, S.top + (1 - v.y) / 2 * S.height]; }"
+        gesehen = []
+        for P, m, s in zip(H, Q, soll):
+            T = []
+            for a, c in ((0, 1), (2, 3), (1, 2), (3, 0)):
+                q = [m[k] * .5 + (P[a][k] + P[c][k]) * .25 for k in (0, 1)]; x, y = pg.evaluate(AUF, [*q, 5])
+                if 300 < x < 1000 and 90 < y < 560: f = pg.evaluate(FARBE, base64.b64encode(pg.screenshot(clip={'x': x - 4, 'y': y - 4, 'width': 8, 'height': 8})).decode()); T.append((sum(f), round(f[0] / max(1, f[2]), 2)))
+            if T: gesehen.append((max(T)[1], 'rot' if s == ROT else 'grau'))
+        ck('… and one sees it from above', len({s for _, s in gesehen}) == 2 and min([v for v, s in gesehen if s == 'rot'] or [0]) > 1.25 * max([v for v, s in gesehen if s == 'grau'] or [9]), gesehen)
+        ck('named among the sources', pg.evaluate("GRUNDSTUECK.quellen.filter(q => q.was === 'Dachfarben').length") == 1); M.BELAG.clear(); G.los(); ctx.close()
     if 'boden' in nur:
         # the soil (grund/karte/bodenkarte.js): a garden from before the federal map was asked. The plants' shelf asks it, once, and says so; three answers of one's own go before it, what the map knows of lime and water stays
         ctx, pg, G = seite(b); echt(pg, {'boden': None}, bundesland='SN'); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GPLAN.loadData()"); pg.wait_for_function('GPLAN.data.db', timeout=60000)

@@ -262,8 +262,8 @@ with lib.browser() as b:
            f3['tgt'] == [2, 24] and f3['r'] == 26 and f3['mode'] == 'orbit' and fw['d'] == 11 and fw['mode'] == 'walk', json.dumps([f3, fw]))
         E("GBAU.undo()")
         steps(3)
-        ck('a ready-made group: six in the catalogue, chosen there, set in one piece (the adviser speaks), taken back with one undo',
-           cards == 6 and armed == 'v:saunaplatz' and len(ids) == 4 and stv['n'] == n0 + 6 and stv['live'] == stv['n'] and stv['tab'] == 'hinweise' and E("GBAU.state.items.length") == n0 + 2,
+        ck('a ready-made group: every one of them in the catalogue, chosen there, set in one piece (the adviser speaks), taken back with one undo',
+           cards == E("GBKAT.VORLAGEN.length") >= 6 and armed == 'v:saunaplatz' and len(ids) == 4 and stv['n'] == n0 + 6 and stv['live'] == stv['n'] and stv['tab'] == 'hinweise' and E("GBAU.state.items.length") == n0 + 2,
            json.dumps([cards, armed, ids, stv]))
         # a pond: its water lies level on falling ground, the adviser (who asks the terrain) says so; „Heranholen“ brings the plan close
         tp = E("GBAU.add('teich', 4, 26, {})")

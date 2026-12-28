@@ -528,7 +528,7 @@ export const GBHEFTSEITEN = (() => {
           ? [
               'Material',
               `rund ${eur(EK.alles)}`,
-              EK.eigen < EK.alles ? `mit eigenem Holz rund ${eur(EK.eigen)}` : 'grober Richtwert 2026',
+              GBHEFT.eigenes(EK) ? `mit eigenem Holz rund ${eur(EK.eigen)}` : 'grober Richtwert 2026',
             ]
           : null,
       ].filter(e => e && e[1]);
@@ -790,7 +790,7 @@ export const GBHEFTSEITEN = (() => {
       const b = [
         abs(
           EK.alles
-            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${EK.eigen < EK.alles ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind angenommene Richtwerte vom Dezember 2026, ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen enthalten.`
+            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${GBHEFT.eigenes(EK) ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind angenommene Richtwerte vom Dezember 2026, ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen enthalten.`
             : 'Die Mengen kommen aus dem Plan. Preise beim Händler erfragen.',
           { nach: EK.fracht && EK.fracht.text ? 1 : 3 }
         ),

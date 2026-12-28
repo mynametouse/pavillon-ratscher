@@ -579,7 +579,9 @@ export const GGVOR = (() => {
     if (Q.frei) return 'nichts';
     if (!e) return '…';
     if (e.alles < 5) return 'nichts';
-    return e.eigen < e.alles * 0.93 ? `${eur(e.eigen)} bis ${eur(e.alles)}` : `rund ${eur(e.alles)}`;
+    return GBLISTE.eigenes(e) && e.eigen < e.alles * 0.93
+      ? `${eur(e.eigen)} bis ${eur(e.alles)}`
+      : `rund ${eur(e.alles)}`;
   }
   function blatt() {
     const Q = GBVOR.finde(S.id),

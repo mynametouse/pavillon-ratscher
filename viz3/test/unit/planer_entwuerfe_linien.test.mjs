@@ -12,7 +12,9 @@ const LINIE = ['mauer', 'hecke', 'zaun'],
   mit = (p, f) => ({ ...p, bestand: p.bestand.map(d => f(d)).filter(Boolean) }),
   // … and once from border to border, without the way of today that leads past it
   zu = art =>
-    mit(steil, d =>
+    mit(
+      steil,
+      d =>
       d.id === 'weg1' ? null : d.id === 'mauer1' ? { ...d, typ: art, breite: 0.4, linie: [[-20, 2.2], [0, 1.6], [20, 2]] } : d // prettier-ignore
     ),
   gaerten = p => {
@@ -63,8 +65,21 @@ test('whoever plans sees a wall, a hedge, a fence of today in one piece, but for
   }
 });
 test('a way goes round the end of a wall where that is near', () => {
+  // the doors at both sides of the house: from there the end of the wall is as near as a way through it
+  const seite = mit(
+    steil,
+    d =>
+    d.id !== 'haus1' ? d : { ...d, tueren: [{ art: 'terrasse', x: -4.49, y: 12.15, az: 266, z: 4.02, weit: 1.3 }, { art: 'tuer', x: 5.68, y: 10.08, az: 86, z: 4.02, weit: 1.3 }] } // prettier-ignore
+  );
+  for (const D of gaerten(seite))
+    for (const q of quert(D, seite)) assert.fail(`${D.K.id}: ${q.w.name} crosses it at ${q.p.map(v => v.toFixed(1))}`);
+  // from the door in the middle, straight before the wall, it may go through, but not close to its end
   for (const D of gaerten(steil))
-    for (const q of quert(D, steil)) assert.fail(`${D.K.id}: ${q.w.name} crosses it at ${q.p.map(v => v.toFixed(1))}`);
+    for (const q of quert(D, steil)) {
+      const ende = Math.min(...[q.d.linie[0], q.d.linie.at(-1)].map(e => Math.hypot(e[0] - q.p[0], e[1] - q.p[1])));
+      assert.ok(ende > 4, `${D.K.id}: ${q.w.name} goes through ${ende.toFixed(1)} m beside the end of the wall`);
+      assert.ok(D.durch.length === 1 && D.text.warum.some(w => w.was === 'Durchgang'), `${D.K.id}: does not say it`);
+    }
 });
 test('where one stands from border to border, the ways go straight through at one place, and the garden says so', () => {
   for (const art of LINIE) {
@@ -85,7 +100,10 @@ test('where one stands from border to border, the ways go straight through at on
         );
       }
       assert.ok(D.durch.length < 3, `${wo}: ${D.durch.length} openings`);
-      assert.ok(D.text.warum.some(w => w.was === 'Durchgang'), `${wo}: does not say it`);
+      assert.ok(
+        D.text.warum.some(w => w.was === 'Durchgang'),
+        `${wo}: does not say it`
+      );
     }
   }
 });

@@ -327,3 +327,34 @@ test('a list whose entries have commas and an „und“ of their own: the longes
   );
   assert.deepEqual([...offen], []);
 });
+test('a gap does not reach over a colon, a dot or the next sentence when there is another way', () => {
+  const u = mit({
+    '{0} Löcher graben': 'Dig {0} holes',
+    'weiter mit {0}. {1}': 'carry on with {0}. {1}',
+    '{0} steht {1}.': '{0} stands {1}.',
+    'Es fehlt {0}.': '{0} missing.',
+    'Bei Frost steht die Pumpe.': 'In a frost the pump stands idle.',
+    'warmes Wasser': 'warm water',
+    Fehler: 'Error',
+  });
+  assert.equal(u('weiter mit 3. 9 Löcher graben'), 'carry on with 3. Dig 9 holes');
+  assert.equal(u('Fehler: 9 Löcher graben'), 'Error: Dig 9 holes');
+  assert.equal(u('Es fehlt warmes Wasser. Bei Frost steht die Pumpe.'), 'Warm water missing. In a frost the pump stands idle.'); // prettier-ignore
+  assert.equal(u('9 Löcher graben'), 'Dig 9 holes');
+});
+test('a mark and what follows it without a space are two things: the number of a step, the kind on a card', () => {
+  const u = mit({ '{0} Löcher graben': 'Dig {0} holes', Holz: 'Wood', 'Holz Hausen': 'Holz Hausen woodpile' });
+  assert.equal(u('<i>3</i>9 Löcher graben'), '<i>3</i>Dig 9 holes');
+  assert.equal(u('<i>Holz</i>0,43 × 0,54 m · 45 €'), '<i>Wood</i>0.43 × 0.54 m · €45');
+});
+test('a word of the table is translated even where an English sentence has it, too', () => {
+  const u = mit({ '{0} {1} {2} Stickstoff.': '{0} {1} {2} nitrogen.', Stickstoff: 'Nitrogen', Sonne: 'Sun', essbar: 'edible', 'Essbar – Pilze': 'Mushrooms (essbar)' }); // prettier-ignore
+  assert.equal(u('Sonne · essbar · Stickstoff'), 'Sun · edible · Nitrogen');
+});
+test('garage and pergola are no names; one kind of apostrophe', () => {
+  const u = mit({ 'bis zur {0}': 'to the {0}', Garage: 'Garage', Schäferwagen: "Shepherd's hut", 'Bens Bank': "Ben's bench, the boys' hut" }); // prettier-ignore
+  assert.equal(u('bis zur Garage'), 'to the garage');
+  assert.equal(u('Garage'), 'Garage');
+  assert.equal(u('Schäferwagen'), 'Shepherd’s hut');
+  assert.equal(u('Bens Bank'), 'Ben’s bench, the boys’ hut');
+});
