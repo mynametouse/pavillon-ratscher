@@ -15,6 +15,7 @@ import { RAUM } from './raum.js';
 import { TEILEN } from './teilen.js';
 import { TEILFENSTER } from './teilen_fenster.js';
 import { GPFENSTER } from './gaerten_fenster.js';
+import { ZURUECK } from './zurueck.js';
 export const GAERTEN = (() => {
   const { E, knopf, zeichen } = GPFENSTER;
   const wann = t => GGSTAENDEREIN.wann(t, Date.now());
@@ -335,6 +336,7 @@ export const GAERTEN = (() => {
       const sichern = E('button', { type: 'button', 'data-tu': 'alle', onclick: () => sichere(K.map(k => k.id)) }, T('Alle als Datei sichern')); // prettier-ignore
       sichern.className = z.text ? 'gp-knopf' : 'gp-text';
       const S = [
+        ZURUECK.weg(),
         E(
           'header',
           { class: 'gp-kopf' },
