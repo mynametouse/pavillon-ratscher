@@ -109,7 +109,7 @@ const TEXT = `
 .gp-id-wahl canvas{padding:6px;object-fit:contain}
 .gp-id-wahl img{object-fit:cover}
 .gp-id-wahl i{display:grid;place-content:center;color:var(--muted);font:500 22px/1 var(--f-body)}
-.gp-id-wahl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:5px 6px 0}
+.gp-id-wahl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:5px 5px 0;overflow-wrap:anywhere;hyphens:auto}
 .gp-id-form{display:flex;align-items:center;gap:12px}
 .gp-id-form label{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 .gp-id-form input{flex:1;min-width:0;accent-color:var(--larch)}
