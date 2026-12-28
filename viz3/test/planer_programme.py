@@ -8,7 +8,7 @@ port = int(sys.argv[1]); ORTE = sys.argv[2:] or ['eben', 'hang', 'l-form', 'einf
 # (a garden of the shelf in its place, card by card; then the hours of a day and a walk)
 KARTE = """n => { const k = [...document.querySelectorAll('.gg-card img[src^="blob:"]')].map(i => i.closest('.gg-card'))[n]; if (!k) return ''; const q = k.querySelector('button') || k; q.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); q.click(); return k.querySelector('b').textContent; }"""
 SCHAU = """async () => { const S = async f => { f(); GAME.shot(); await new Promise(r => setTimeout(r, 40)); }; for (const m of Object.keys(GAME.MODES)) await S(() => GAME.setMode(m)); GAME.setMode('auto');
-  for (const [x, y, z, a, n] of [[0, -40, 1.7, 180, -5], [0, 0, 70, 180, -89], [25, 25, 9, 45, -20], [-12, 4, 1.7, 90, -8]]) await S(() => GAME.view(x, y, z + KERN.terrain(x, y), a * Math.PI / 180, n * Math.PI / 180, 60)); return GLSL.length; }"""
+  for (const [x, y, z, a, n] of [[0, -40, 1.7, 180, -5], [0, 0, 70, 180, -89], [25, 25, 9, 45, -20], [-12, 4, 1.7, 90, -8]]) await S(() => GAME.view(x, y, z + KERN.terrain(x, y), a, n, 60)); return GLSL.length; }"""
 with lib.browser() as b:
     for ort in ORTE:
         errs = []; t0 = time.time(); pg = lib.page(b, 1280, 440, errs, tier='hoch'); pg.add_init_script(glsl.LAUSCHER); q = 'beispiel=eben&einfach' if ort == 'einfach' else f'beispiel={ort}'

@@ -70,10 +70,15 @@ export const BODENBILD = (() => {
   function maske(g, toPx, mass) {
     if (!g.filter || g.filter === 'none') return alle(g, toPx, mass, kahl, 0.4);
     const c = document.createElement('canvas');
-    c.width = g.canvas.width;
-    c.height = g.canvas.height;
-    alle(c.getContext('2d', { willReadFrequently: true }), toPx, mass, kahl, 0.4);
-    g.drawImage(c, 0, 0);
+    c.width = g.canvas.width / 2;
+    c.height = g.canvas.height / 2;
+    const k = c.getContext('2d', { willReadFrequently: true });
+    k.scale(0.5, 0.5);
+    alle(k, toPx, mass, kahl, 0.4);
+    g.save();
+    g.filter = 'none';
+    g.drawImage(c, 0, 0, g.canvas.width, g.canvas.height);
+    g.restore();
     c.width = c.height = 1; // gives its memory back
   }
   return { FARBE, male, maske, DINGE };

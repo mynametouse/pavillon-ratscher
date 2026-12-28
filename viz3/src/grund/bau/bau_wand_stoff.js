@@ -5,6 +5,7 @@
 //   zimmer   the room behind the panes of a detailed house      scheibe   the pane in front of it: only what it mirrors
 //   In glas and zimmer a colour below zero ([-1, -0.8, -0.5]) is a light of that colour, on in the evening (S.zeit({ nacht })) – so lit and dark windows are one mesh.
 // klinker has no picture on the website: bricks 24 × 7.1 cm with joints of 1.2 cm, reckoned when the first brick house comes (2 × 2 m, some thirty milliseconds).
+import { FOTO } from '../tempo/foto.js';
 export const WANDSTOFF = (() => {
   // mean of a picture (linear): only pattern and grain are to come from it
   const MITTEL = {
@@ -36,40 +37,14 @@ export const WANDSTOFF = (() => {
       m.normalScale.set(o.relief ?? 1, o.relief ?? 1);
       m.roughnessMap = m.aoMap = S.gelegt(S.datei(tex, 2), {}, kachel, o.dreh);
       m.aoMapIntensity = o.ao ?? 0.6;
-      const q = o.grau
-        ? `vec3( dot( q, vec3( 0.3333 ) ) / ${((M[0] + M[1] + M[2]) / 3).toFixed(4)} )`
-        : `q / vec3( ${M.map(v => v.toFixed(4)).join(', ')} )`;
-      m.onBeforeCompile = sh => {
-        sh.fragmentShader = sh.fragmentShader.replace(
-          '#include <map_fragment>',
-          `#ifdef USE_MAP
-            { vec3 q = texture2D( map, vMapUv ).rgb; diffuseColor.rgb *= max( mix( vec3( 1.0 ), ${q}, ${k} ), 0.0 ); }
-          #endif`
-        );
-      };
-      m.customProgramCacheKey = () => 'wand' + tex + k;
+      FOTO.kleide(m, { mittel: o.grau ? M.map(() => (M[0] + M[1] + M[2]) / 3) : M, kraft: +k, bunt: o.grau ? 0 : 1 });
       return m;
     },
   });
   // a colour below zero at the corners: a light of that colour behind it in the evening. farbe: the corners' colour is that of the surface too
   function glueht(S, m, k, farbe) {
     const u = { value: 0 };
-    m.onBeforeCompile = sh => {
-      sh.uniforms.uAbend = u;
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uAbend;')
-        .replace(
-          '#include <color_fragment>',
-          farbe
-            ? 'diffuseColor.rgb *= vColor.r < 0.0 ? vec3( dot( vColor.rgb, vec3( -0.4, -0.4, -0.2 ) ) ) : vColor.rgb;' // (by day a lit room is as grey as the others)
-            : ''
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n if ( vColor.r < 0.0 ) totalEmissiveRadiance -= vColor.rgb * uAbend;'
-        );
-    };
-    m.customProgramCacheKey = () => 'abend' + !!farbe;
+    FOTO.abend(m, u, farbe ? 'zimmer' : 'scheibe');
     m.userData.abend = u;
     if (S.beiZeit) S.beiZeit(z => (u.value = k * Math.max(0, ((z.nacht || 0) - 0.15) / 0.85)));
     return m;
@@ -150,7 +125,7 @@ export const WANDSTOFF = (() => {
         normalMap: T(Q.nrm),
       });
     M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);
-    return M;
+    return FOTO.auch(FOTO.weiss(THREE, M));
   }
 
   // (pushed back by its own slope: a side seen edge-on, thinner than a pixel, must not show through the wall in front of it)
