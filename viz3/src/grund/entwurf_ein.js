@@ -166,7 +166,7 @@ export const ENTEIN = (() => {
               ? S.reihe
                 ? 'hier ist kein Platz dafür'
                 : 'wird gezeichnet …'
-              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden)}\u00a0h Pflege je Woche`,
+              : `${k.preis ? eur(k.preis) : 'Preis kommt gleich'}\n${zahl(k.stunden < 10 ? k.stunden : Math.round(k.stunden))}\u00a0h Pflege je Woche`,
         text: k ? [k.wunsch, k.warum, k.satz].filter(Boolean).join(' ') : '',
         gruppe: 'Für dein Grundstück gezeichnet',
         such: 'garten entwurf vorschlag grundstück ganz passend idee plan',
@@ -228,9 +228,7 @@ export const ENTEIN = (() => {
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
           : [
-              S.laeuft
-                ? 'Gärten für dein Grundstück werden gerade gezeichnet.'
-                : 'Mit deinen Wünschen passen die Gärten noch besser.',
+              S.laeuft ? 'Gärten für dein Grundstück entstehen gerade.' : 'Mit deinen Wünschen passt es noch besser.',
               knopf('alle', alle, true),
             ];
     return `<div class="gg-fertig gg-entein"><p class="gg-fertig-hier" role="status">${satz}</p><div class="gg-row">${knoepfe}</div></div>`;
