@@ -1,6 +1,7 @@
 // ===================== Pavillon Ratscher · Modell v3 (fotorealistisch, begehbar) =====================
 // local site coords: x = east, y = north, z = up  ->  three: X = x, Y = z, Z = -y
 import * as THREE from 'three';
+import { OHNE3D } from '../boot/ohne_3d.js';
 import { SAVE } from './save.js';
 // three.js addons, n8ao and ez-tree: every module imports what it uses straight from the source (ES modules since refactor phase 1)
 window.THREE = THREE;
@@ -115,11 +116,14 @@ export const rr = (a, b) => a + (b - a) * rnd();
 export const $ = id => document.getElementById(id);
 export const stage = $('stage') || document.body;
 export const scene = new THREE.Scene();
-export const R = new THREE.WebGLRenderer({
-  antialias: false,
-  preserveDrawingBuffer: OFFLINE,
-  powerPreference: 'high-performance',
-});
+export const R = OHNE3D.maler(
+  () =>
+    new THREE.WebGLRenderer({
+      antialias: false,
+      preserveDrawingBuffer: OFFLINE,
+      powerPreference: 'high-performance',
+    })
+);
 R.setPixelRatio(OFFLINE ? 1 : Math.min(DPR, 1.0));
 R.shadowMap.enabled = true;
 R.shadowMap.type = HQ0 || OFFLINE ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
