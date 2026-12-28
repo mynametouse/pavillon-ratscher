@@ -2,6 +2,8 @@
 
 > **Seit V56 (28.12.2026)** steht im Regal eine Vorlagenbibliothek für beide Seiten: `viz3/src/entwurf/entwurf_vorlagen.js`, fünfzehn Gärten, jedes Thema einmal (`docs/features/entwurf.md`; Falko, 28.12. 15:52). Die 19 Gärten unten zeigt das Regal nicht mehr. Neue Themen kommen in jene Liste. Das Recht, die Höhen, die Stufen und das Urteil (`ENTWLAGE`, `ENTWHANG`, `ENTWSTUFEN`, `ENTWPRUEF`) benutzt der Motor weiter, über `entw_motor.js`.
 
+> **In Arbeit:** Wünsche mit Fotos, ein Plan zum Anfassen und ein neues Fenster stehen in [`wuensche.md`](wuensche.md) (Stand, wie man es ausprobiert, was fehlt).
+
 Die 19 Gärten im Regal „Gärten“ (elf „Zum Wohlfühlen“, acht Stile) zeichnete derselbe Generator wie im Garten von Ratscher (`viz3/src/gbau/gb_ideen*.js`). Er kannte nur ein Grundstück. Auf einem Grundstück des Planers (`site.belag` ist da, `grund_ideen.js`) springen diese Module ein, eingehängt über `viz3/planer/naht_entwuerfe.py`; ohne `site.belag` bleibt alles, wie es war.
 
 | Modul | was es tut |

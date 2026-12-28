@@ -31,6 +31,7 @@ export const ENTWANDEL = (() => {
   // ---------------- what there is ----------------
   // one wish, one entry; setzt: what stands for it in the garden, the one with more in it first (which of them has room is the engine's business)     teil: the part of a large plot that is there for it
   // the sizes a ready-made corner has, the largest first: middle, small, only what it is about (entwurf_ecken.js KERN)
+  const radius = (E, g) => (g < 0 ? E.kern[2] + 0.2 : E.r[g]);
   const masse = E => [...(E.r[1] - E.r[0] > 0.15 ? [1] : []), 0, ...(E.kern ? [-1] : [])];
   const RAEUME = {
     ziel: { name: 'Sitzplatz', kurz: 'Tisch und Stühle, wo abends die Sonne steht' },
@@ -172,10 +173,10 @@ export const ENTWANDEL = (() => {
 
   // ---------------- something new ----------------
   // the least and the usual size of a room, in the shape its garden gives it (house grid, round its middle)
-  function gestalt(D, X, g) {
+  function gestalt(D, X, g, r0) {
     const rund = /^(kreis|fluss)$/.test(D.form);
     if (X.ecke) {
-      const r = X.E.r[g ?? 1];
+      const r = r0 || radius(X.E, g ?? 1);
       return { w: 2 * r, d: 2 * r, r, P: ENTFORM.rund([0, 0], r, 14) };
     }
     const kasten = (w, d, dreh) => {
@@ -201,9 +202,9 @@ export const ENTWANDEL = (() => {
     return { w, d, r: 0, P: kasten(w, d, D.form === 'diagonal' && M.quer) };
   }
   // an entry of the plan for something new at ort (without ort the engine looks for the place)
-  function eintrag(D, X, ort, g) {
+  function eintrag(D, X, ort, g, r) {
     const R = D.L.R,
-      G = gestalt(D, X, g),
+      G = gestalt(D, X, g, r),
       m = ort ? R.lok(ort[0], ort[1]) : [0, 0],
       e = { name: X.name, art: X.ecke ? (X.E.insel ? 'beet' : 'platz') : { kueche: 'kueche', spiel: 'spiel', wasser: 'wasser', hof: 'hof' }[X.raum] || 'platz', w: r2(G.w), d: r2(G.d), r: r2(G.r), m2: r2(GBFORM.inhalt(G.P)) }; // prettier-ignore
     if (X.ecke) Object.assign(e, { ecke: X.ecke, g: g ?? 1, sucht: X.E.sucht, ...(X.E.baum && { baum: true }) });
@@ -528,7 +529,7 @@ export const ENTWANDEL = (() => {
     const e = plan.raeume['ecke-' + ecke];
     if (e) {
       delete plan.raeume['ecke-' + ecke];
-      return { g: e.g ?? 1 };
+      return { g: e.g ?? 1, r: e.r };
     }
     for (const z of (plan.teile && plan.teile.zonen) || [])
       if ([...(z.hat || []), ...(z.dazu || [])].includes(ecke)) {
@@ -536,18 +537,19 @@ export const ENTWANDEL = (() => {
         z.hat = (z.hat || []).filter(x => x !== ecke);
         z.dazu = (z.dazu || []).filter(x => x !== ecke);
         delete (z.orte || {})[ecke];
-        return { g: o.g ?? 1 };
+        return { g: o.g ?? 1, r: o.r };
       }
     return null;
   }
   // … and puts it somewhere: into the part that lies there, or into the house garden
-  function stelleEcke(D, plan, X, ort, g) {
+  // (r: as large as it was; without it as large as its size says)
+  function stelleEcke(D, plan, X, ort, g, r) {
     const nr = ort ? nrBei(D, ort) : 0,
       z = nr && nr !== HAUS && plan.teile && plan.teile.zonen.find(q => q.nr === nr);
-    if (!z) return void (plan.raeume['ecke-' + X.ecke] = eintrag(D, X, ort, g));
+    if (!z) return void (plan.raeume['ecke-' + X.ecke] = eintrag(D, X, ort, g, r));
     z.hat ||= [];
     z.dazu = [...(z.dazu || []), X.ecke];
-    z.orte = { ...(z.orte || {}), [X.ecke]: { m: ort.map(r2), r: X.E.r[g ?? 1], g: g ?? 1 } };
+    z.orte = { ...(z.orte || {}), [X.ecke]: { m: ort.map(r2), r: r || radius(X.E, g ?? 1), g: g ?? 1 } };
   }
   function stelle(D, plan, X, ort, g) {
     if (X.ecke) return stelleEcke(D, plan, X, ort, g);
@@ -604,7 +606,7 @@ export const ENTWANDEL = (() => {
       const e = eckeVon(id);
       if (e) {
         const o = loese(plan, e);
-        stelleEcke(D, plan, finde('ecke-' + e), nach, o ? o.g : 1);
+        stelleEcke(D, plan, finde('ecke-' + e), nach, o ? o.g : 1, o && o.r);
         // (as large as it was, or in its small size, rather than somewhere else)
         const X = finde('ecke-' + e),
           kleiner = masse(X.E).filter(g => g < (o ? o.g : 1)).map(g => {
@@ -890,7 +892,7 @@ export const ENTWANDEL = (() => {
     const S = [];
     if (d > 0.8) {
       const grund = darf(D, x.neu ? was.neu : id, x.wo);
-      S.push((grund ? grund + ' ' : '') + T('„{name}“ liegt darum {m} m daneben.', { name: T(f.name), m: Math.round(d * 2) / 2 })); // prettier-ignore
+      S.push((grund ? grund + ' ' : '') + T(grund ? '„{name}“ liegt darum {m} m daneben.' : '„{name}“ liegt {m} m daneben, sonst wäre es zu eng.', { name: T(f.name), m: Math.round(d * 2) / 2 })); // prettier-ignore
     }
     if (weg.length) S.push(T('Dafür fehlt jetzt: {namen}.', { namen: weg.join(', ') }));
     return { D: E, satz: S.join(' '), id: f ? f.id : id, weg };

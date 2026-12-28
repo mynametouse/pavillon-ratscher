@@ -142,7 +142,7 @@ export const ENTFENSTER = (() => {
       if (S.D !== D) return;
       tisch.waehle(S.wahl);
       zeige();
-      if (S.seite === 'garten') nebenbei();
+      if (S.seite === 'garten') S.wahl ? sucheIdeen(S.wahl) : nebenbei();
     }
     // a wish, an answer or a sign more or less: the garden stays the one it is, as long as it can
     //   id, an: the wish that came or went      suche: the drawing may become another one (a sign on the plan, other lines)

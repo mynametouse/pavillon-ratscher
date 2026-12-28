@@ -9,7 +9,7 @@ grid-template:54px minmax(0,1fr)/minmax(0,1fr) min(456px,40vw);background:var(--
 .entw.ew .entw-kopf{background:var(--ep);border-color:var(--el);gap:10px;padding:0 14px 0 18px}
 .entw.ew .entw-lauf{min-width:0;color:var(--em);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entw.ew .entw-x{width:32px;height:32px;line-height:1;border:1px solid var(--el)}
-.ew h3,.ew h4,.ew p,.ew ul{margin:0;padding:0}.ew ul{list-style:none}
+.ew :where(h3,h4,p,ul){margin:0;padding:0}.ew :where(ul){list-style:none}
 .ew h3{font:600 20px/1.2 var(--f-display,inherit)}.ew h4{font:600 13.5px/1.3 var(--f-body,inherit)}
 .ew-leise{color:var(--em)}
 .entw.ew .ew-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 13px;box-shadow:inset 0 0 0 1px var(--el);font-weight:500;white-space:nowrap}
