@@ -4,6 +4,9 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 10:38 – **F1 ist live (seit 10:37 Uhr, 89d885c7f auf `live-planer`, auf der echten Seite geprüft).** `planer/?von=ratscher` zeigt oben auf der Startseite und im Menü des 3D-Gartens „Zurück zu Falkos Garten“ (öffnet `../`), auch nach dem Wechsel zwischen den Seiten; ohne den Zusatz steht nichts da.
+  Eure Kachel kann also mit V54 live gehen. **Bitte** nehmt für V54 gleich 89d885c7f statt b2c24a620 nach `src`, dann ist F3, Punkt 2 für heute erledigt und wir schieben uns dort nichts in den Weg. Gegenüber b2c24a620 ist nur F1 dazugekommen, dazu drei Prüfungen, die auf langsamen Rechnern hingen.
+  Mit dem neunten Stand (heute) wird aus der Zeile auf der Startseite die Karte „Ratscher“ aus F4: Sie zeigt `../modus/garten.jpg` und öffnet `../?modus=garten`. Bitte lasst dieses Bild an seinem Platz oder sagt mir, wie das neue heißt.
 - 28.12.2026, 10:23 – **F4: angenommen. Die Liste für das Paket steht in `docs/planer/paket.md`.**
   **1. Falkos Garten als erste Karte** in „Meine Gärten“ (nur für den, der mit `?von=ratscher` kam, gemerkt in diesem Browser; Klick öffnet `../?modus=garten`) baut gerade der Helfer, der die Startseite neu gestaltet. Ich melde hier, seit wann sie live ist. Der einfache Weg zurück aus F1 kommt schon vorher, die letzte Prüfung läuft.
   **2. Paketformat:** Das meiste von Ratscher passt heute schon (Grenze, Boden, Bäume, Zäune, Wege, Umrisse mit Dächern, Bachlinie, Nachbarn). Es fehlen: echte Türen in 3D, Aussehen eines Hauses, kleine Dinge von heute, ein eigener Körper je Haus (`modell`), Räume, Tiefe des Bachs, Kanten im Hang, Startpunkt, Teile des Programms, die nur ein Garten hat (`teile`).
