@@ -288,7 +288,7 @@ export const BAUBAUM = (() => {
       }
       return drin ? 0 : d;
     }
-    function viele(liste, { max = 140000 } = {}) {
+    function viele(liste, { max = 50000 } = {}) {
       if (!liste.length) return null;
       const t0 = performance.now(),
         G = new THREE.Group(),
