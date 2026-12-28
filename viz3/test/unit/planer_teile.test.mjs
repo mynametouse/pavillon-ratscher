@@ -22,6 +22,7 @@ test('a whole garden: buildings first, the shaped ground last, equal things once
     bau(4, 'platz-frei', 'Kiesplatz', 4.7, 4.7),
     bau(5, 'weg-frei', 'Weg ohne Stufen', 2, 2.2),
     bau(6, 'wiese-frei', 'Blumenwiese', 15.2, 30.4),
+    bau(12, 'platz-frei', 'Rasen', 9.5, 6.9),
     bau(7, 'beet-frei', 'Staudenbeet', 4, 2),
     bau(8, 'hecke-frei', 'Hecke', 9, 1),
     bau(9, 'teich-frei', 'Naturteich', 6.9, 6.9),
@@ -33,7 +34,7 @@ test('a whole garden: buildings first, the shaped ground last, equal things once
   const G = T.gruppen(L);
   assert.deepEqual(
     G.map(g => g.titel),
-    ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Gelände und Stufen'] // prettier-ignore
+    ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete, Rasen und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Gelände und Stufen'] // prettier-ignore
   );
   assert.equal(
     G.reduce((s, g) => s + g.n, 0),
@@ -50,6 +51,11 @@ test('a whole garden: buildings first, the shaped ground last, equal things once
     'the largest first'
   );
   assert.equal(wege.zeilen[0].mass, '4.7 × 4.7 m');
+  assert.deepEqual(
+    G[3].zeilen.map(z => z.name),
+    ['Blumenwiese', 'Rasen', 'Staudenbeet'],
+    'a lawn stands with the beds, not with the paving'
+  );
   assert.deepEqual(G[4].zeilen[0].ids, [0, 3]);
   assert.deepEqual(G.at(-1).zeilen[0].ids, [1, 2]);
   assert.deepEqual(T.gruppen([]), []);
@@ -59,9 +65,9 @@ test('every type of the catalogue has its place, none stands among the seats by 
   const wo = {};
   for (const t of GBKAT.TYPEN) wo[t.id] = T.titel({ art: 'bau', typ: t.id, gruppe: t.gruppe });
   for (const [id, titel] of Object.entries({
-    rasen: 'Beete und Wiesen',
-    stauden: 'Beete und Wiesen',
-    hochbeet: 'Beete und Wiesen',
+    rasen: 'Beete, Rasen und Wiesen',
+    stauden: 'Beete, Rasen und Wiesen',
+    hochbeet: 'Beete, Rasen und Wiesen',
     'teich-rund': 'Teich und Bach',
     'ufer-bank': 'Teich und Bach',
     pergola: 'Bauten',

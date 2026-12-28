@@ -1103,7 +1103,7 @@ export const GG = (() => {
     }
     ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
       const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
-      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: p.name_de || it.id });
+      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p) });
     });
     const h = GGTEILE.gruppen(L)
       .map(

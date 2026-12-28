@@ -9,17 +9,18 @@ export const GGTEILE = (() => {
   const WORT = [
     [/^(boden|stufen)-/, 'Gelände und Stufen'],
     [/^(weg|platz)-frei$|^(kies|platten|trittsteine|mulchweg|hirnplatz|holzdeck)$/, 'Wege und Plätze'],
-    [/^(beet|wiese|huegel)|^(rasen|gemuese|stauden|hochbeet|fruehbeet|kompost)$/, 'Beete und Wiesen'],
+    [/^(beet|wiese|huegel)|^(rasen|gemuese|stauden|hochbeet|fruehbeet|kompost)$/, 'Beete, Rasen und Wiesen'],
     [/^(teich|bach|ufer-)|^(wasserlauf|quellstein|staustufe|holzsteg)$/, 'Teich und Bach'],
     [/^(hecke|zaun|mauer)-|^wildhecke$/, 'Zaun, Hecke, Mauer'],
   ];
-  const FOLGE = ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Technik', 'Gelände und Stufen']; // prettier-ignore
+  const FOLGE = ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete, Rasen und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Technik', 'Gelände und Stufen']; // prettier-ignore
   function titel(e) {
     if (e.art === 'pflanze') return 'Bäume und Sträucher';
+    if (/rasen/i.test(e.name) && /^platz-/.test(e.typ)) return 'Beete, Rasen und Wiesen'; // (a lawn is drawn as a paved place is)
     const w = WORT.find(q => q[0].test(e.typ));
     if (w) return w[1];
     const p = GGORD.platz({ regal: 'ausstattung', id: e.typ, art: 'bau', typ: { gruppe: e.gruppe } });
-    return p.fach === 'bauten' ? 'Bauten' : p.fach === 'technik' ? 'Technik' : p.fach === 'wege' ? p.gruppe : 'Zum Sitzen, Kochen, Spielen'; // prettier-ignore
+    return p.fach === 'bauten' ? 'Bauten' : p.fach === 'technik' ? 'Technik' : p.fach === 'wege' ? (/^Beete/.test(p.gruppe) ? 'Beete, Rasen und Wiesen' : p.gruppe) : 'Zum Sitzen, Kochen, Spielen'; // prettier-ignore
   }
   function gruppen(L) {
     const G = new Map();
