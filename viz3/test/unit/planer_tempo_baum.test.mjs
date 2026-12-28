@@ -1,7 +1,8 @@
 // planer/tempo: a kind of tree is grown when the garden has one of it (grund/tempo/baum_spaet.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAUMSPAET } from '../../src/grund/tempo/baum_spaet.js';
+globalThis.window = { SITE: { tempo: true } };
+const { BAUMSPAET } = await import('../../src/grund/tempo/baum_spaet.js');
 
 const eiche = { key: 'oakA', hoch: 7 },
   zaehler = () => {

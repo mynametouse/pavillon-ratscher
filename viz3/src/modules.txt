@@ -14,7 +14,14 @@ boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by th
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
+core/zufall.js              # planer the page's random numbers: one sequence, the same at every start; whoever takes fewer than before says so – imports nothing
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
+# planer/tempo: with SITE.tempo the first picture waits only for what it shows (docs/planer/tempo.md); a garden without it starts as before. Before core/assets.js, which asks them
+grund/tempo/an.js           # planer the switch (TEMPO), and what comes when the network is free (NACHHER) – imports nothing
+grund/tempo/fein.js         # planer relief and shine of a photo: one neutral pixel until they come (FEIN)
+grund/tempo/hoch.js         # planer a late photo is unpacked beside the page and goes up to the card one a picture (HOCH)
+grund/tempo/boden_malen.js  # planer the ground's sheets: the grain as a tile, a blur only round the garden (BODENMALEN)
+grund/tempo/baum_spaet.js   # planer a kind of tree is grown when the garden has one of it (BAUMSPAET)
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads
 foto/schatten_glsl.js       # feat/fotorealismus sunShadow() in three's shadow chunks, sunLand() for the hills' shadows, the shared uniforms csmM/csmN/csmP/csmQ/csmL/csmH, three's own shadow pass (CSMU)
 core/kern.js                # KERN: ground, terrain, road surface, collision, place names – services the world modules provide
@@ -141,6 +148,7 @@ pavilion/style.js           #
 pavilion/variant.js         # 
 render/perf.js              # 
 render/pano.js              # 
+world/plan_grund.js         # planer: the plan over ground that is not flat (PLANGRUND)
 world/siteplan.js           # plan view: move buildings, draw fences, publish the plan
 game/play.js                # action button, things in the hand, inventory core, seats, timed work (PLAY)
 game/home.js                # light switches, stove fire, sitting and lying (TICKS starts here)
@@ -635,6 +643,7 @@ gbau/gb_bilder.js           # feat/garten-bilder a picture for every entry of th
 gg/gg_ansicht_rein.js       # feat/garten-ansicht the flight between two cameras, where each view goes, the freest side, the standing spot, the small plan – pure (GGAR)
 gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: flight, Tab, „hier stehen“, small plan on foot, Vogelblick, Vorher | Nachher (GGANSICHT)
 gg/gg_kronen.js             # V48 no bough in a house: which houses stand in a crown now (GGKRONEN)
+gg/gg_figur.js              # planer the figure is never hidden by leaves: those between it and the camera step aside (GGFIGUR), only with <html data-figur="frei">
 gg/gg_messen_rein.js        # e1-6 messknopf the pure calculation: measured frame times and counters into copyable text – pure
 # echt-bauen baukasten: building freely from real parts (its pure parts stand before gbau/gb_katalog.js)
 gbau/gb_frei_rast.js        # echt-bauen baukasten what is under the pointer and what would fit there; moving, turning, copying, setting down, fitting to the ground – pure (GBFREIRAST)
@@ -650,6 +659,7 @@ gg/gg_mulde.js              # echt-bauen gelaende … drawn, for the holes that 
 gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
 gg/gg_familie.js            # v26-menue one card per kind of thing: the families of cards and what took the place of the first straight pieces – pure (GGFAM)
 gg/gg_ordnung.js            # natur-ordnung what stands where: seven shelves, their groups, the same thing once, the search with everyday words, the tools – pure, imports nothing (GGORD)
+gg/gg_teile.js              # planer what is in the plan, as one would tell it: under what it is, equal things in one row – pure (GGTEILE)
 gg/gg_fenster_rein.js        # natur-menue the rules of windows that keep out of the way: Esc, one window at one place, room for the garden – pure (GGFREIN)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_reiter.js              # v26-praxis a tool and its parts: one head with tabs, the last tab, „Entwurf · Heute“ and „Platz“ as a line at the top (GGREITER)
@@ -1248,5 +1258,6 @@ game/tutorial.js            # the introduction for beginners: a card leads step 
 game/game.js                # the frame loop: frame, physics of walking, place label, frame-rate safety net – loads last, it calls everything
 boot/haenger.js             # HAENGER: what was going on when the page stood still, a visit that ended in the middle, two tabs at once – for the report
 boot/report.js              # REPORT: error report by click – device, graphics, load log, errors to copy or as a GitHub issue
+grund/tempo/bilder.js       # planer the photos that wait: those of what is seen first, then the others one after another (BILDER)
 world/bewegung_rein.js    # e5-6 bewegungsstufe processor time per frame → stage → how far small things are seen – pure (BEWREIN)
 boot/boot.js                # start: light mode, variant, first view, loading screen, GAME api

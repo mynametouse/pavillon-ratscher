@@ -190,7 +190,7 @@ export const ENTDINGE = (() => {
       for (const m of M.filter(x => x.was === 'stuhl')) moebel('bauernstuhl', m.x, m.y, m.az, 0.5, 0.55, 'terrasse', 1);
     } else if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
     for (const m of M.filter(x => x.was === 'liege').slice(0, 2))
-      moebel('sonnenliege', m.x, m.y, m.az + 90, 1.9, 0.7, 'terrasse', 0.8);
+      moebel('sonnenliege', m.x, m.y, m.az, 0.72, 1.93, 'terrasse', 0.86); // (longer than wide, as the thing itself is: the two lay across each other)
     const bank = eins('bank'),
       rund = eins('tischrund');
     if (bank)

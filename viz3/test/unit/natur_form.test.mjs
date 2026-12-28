@@ -111,3 +111,20 @@ test('what is no form is none', () => {
   assert.equal(F.ok({ p: [[0, 0], [1, 1]] }, 'flaeche'), null);
   assert.deepEqual(F.ok({ p: [[0, 0], [1.004, 1]], b: 99, zu: true, bad: 1 }, 'linie'), { p: [[0, 0], [1, 1]], b: 8 });
 });
+test('heights along a wall laid calm, as with a string: a slope stays a slope to its ends, over a dip it runs straight, a rise stays', () => {
+  const S = Array.from({ length: 65 }, (_, i) => i * 0.25), // 16 m
+    hang = S.map(s => 3 + 0.12 * s);
+  F.ruhig(S, hang).forEach((v, i) => near(v, hang[i], 1e-6));
+  // five metres wide and 45 cm deep, as where a level lawn has been dug into the slope before the wall
+  const mulde = S.map((s, i) => hang[i] - 0.45 * Math.cos(Math.min(1, Math.abs(s - 8) / 2.5) * (Math.PI / 2)) ** 2);
+  F.ruhig(S, mulde).forEach((v, i) =>
+    assert.ok(v <= hang[i] + 1e-6 && v > hang[i] - 0.07, `at ${S[i]} m ${hang[i] - v}`)
+  );
+  const berg = S.map((s, i) => hang[i] + 0.45 * Math.cos(Math.min(1, Math.abs(s - 8) / 2.5) * (Math.PI / 2)) ** 2),
+    R = F.ruhig(S, berg);
+  assert.ok(Math.abs(R[32] - berg[32]) < 0.08);
+  // a valley as wide as the garden is no dip: the wall goes down into it
+  const tal = S.map(s => 2 * Math.cos((s / 16) * Math.PI * 2));
+  assert.ok(F.ruhig(S, tal)[32] < -1);
+  assert.deepEqual(F.ruhig([0], [7]), [7]);
+});

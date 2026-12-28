@@ -155,7 +155,8 @@ export const BAULOOK = (() => {
       else if (F < 48 && t < 3.3) a = 'garage';
       else if (!halle && F < 700 && (t > 7.2 || (steil && t > 4.4 && (stadt || F < 130)))) a = 'wohnhaus';
       else if (!halle && F < 700 && (steil || (F < 130 && d.first - t > 1.5))) a = 'scheune';
-      else if (!halle && stadt && t > 4.4) a = 'oeffentlich'; // (a department store, a bank)
+      // (a department store, a bank; four storeys of offices are no shed of sheet metal either)
+      else if (!halle && ((stadt && t > 4.4) || t > 11)) a = 'oeffentlich';
     }
     if (/^laden|^tankstelle/.test(w)) a = w[0] === 't' && t > 3.9 ? 'dach' : F > 260 ? 'gewerbe' : 'wohnhaus';
     if (a === 'schuppen' && F > 95) a = 'scheune';

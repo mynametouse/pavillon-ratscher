@@ -5,7 +5,7 @@ import sys, os, re, json, math, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz', 'boden', 'dach']
+port = sys.argv[1]; nur = lib.parts(['foto', 'ohne', 'anders', 'haus', 'gross', 'nah', 'regen', 'regen-ohne', 'schutz', 'boden', 'dach'])
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): foto(pg, OUT, name)
 def seite(b, aus=()):
@@ -142,7 +142,7 @@ with lib.browser() as b:
         # the shelf „Heute“ names each building once
         pg.evaluate("GG.ansicht('vogel')"); pg.evaluate("GG.bibliothek.zeige('bestand', 'Gebäude')"); pg.wait_for_timeout(1500); bild(pg, '7-regal-haeuser')
         t = [x.strip() for x in pg.locator('#ggbib .gg-card b').all_inner_texts()]; ck('the shelf „Heute“ has each building once, none of the neighbours', t.count('Haus') == 1 and t.count('Garage') == 1 and not any('Nachbarhaus' in x for x in t), t)
-        r = pg.evaluate("[...document.querySelectorAll('#ggbib svg')].filter(s => s.querySelector('polygon[stroke-dasharray]')).map(s => { const a = s.getBoundingClientRect(), b = s.querySelector('polygon').getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")
+        r = pg.evaluate("[...document.querySelectorAll('#ggbib svg polygon[stroke-dasharray]')].map(q => { const a = q.closest('svg').getBoundingClientRect(), b = q.getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")  # (light on the photo, dark on the drawn plan, in dashes on both)
         ck('the small plans of the shelf show the whole border', len(r) >= 2 and all(min(q) > 0 for q in r), r); G.los(); ctx.close()
     if 'gross' in nur:
         # a property as large as a park: the whole of it is seen in the plan and from above, and one can step back until the streets round it are seen
@@ -198,7 +198,8 @@ with lib.browser() as b:
         ck('… what to do with it, and what the colours of the plan mean', 'Dorthin passt ein Teich' in t and pg.locator('#ggregen .gp-regen-skala i').count() == 6, t)
         ck('… how hard it rains for that, what it is reckoned without, and whose map it is', all(w in t for w in ('einmal in 100 Jahren', 'ohne Kanal', '© BKG', 'dl-de/by-2-0')) and pg.locator('#ggregen a[href*=govdata]').count() == 1 and pg.locator('#ggregen a[href*=datenquellen_hwk]').count() == 1, t)
         q = urllib.parse.parse_qs(urllib.parse.urlparse(regen(G)[0]).query); ck('asked once, for the land round the property', len(regen(G)) == 1 and q['layers'] == ['tiefe_agw'] and 480 <= int(q['width'][0]) <= 640, regen(G))
-        EK = "(() => { const c = document.querySelector('.gp-regen-bild'), m = new DOMMatrix(getComputedStyle(c).transform), s = document.querySelector('#stage').getBoundingClientRect(), K = REGENWELT.kasten; return [[0, 0, K[0], K[3]], [c.width, 0, K[2], K[3]], [0, c.height, K[0], K[1]]].map(([u, v, x, y]) => { const p = m.transformPoint(new DOMPoint(u, v)), g = SITEPLAN.ground({ clientX: s.left + p.x, clientY: s.top + p.y }); return Math.hypot(g[0] - x, g[1] - y); }); })()"
+        # (on a slope it lies on the plane nearest to the garden's ground, in perspective: looked at where the garden is – its corners and its middle)
+        EK = "(() => { const c = document.querySelector('.gp-regen-bild'), m = new DOMMatrix(c.style.transform), s = document.querySelector('#stage').getBoundingClientRect(), K = REGENWELT.kasten, F = SITE.garden, M = [0, 1].map(k => F.reduce((a, q) => a + q[k] / F.length, 0)); return [...F, M].map(([x, y]) => { const p = m.transformPoint(new DOMPoint((x - K[0]) / (K[2] - K[0]) * c.width, (K[3] - y) / (K[3] - K[1]) * c.height)), g = SITEPLAN.ground({ clientX: s.left + p.x / p.w, clientY: s.top + p.y / p.w }); return +Math.hypot(g[0] - x, g[1] - y).toFixed(2); }); })()"
         e = pg.evaluate(EK); ck('in the plan it lies where it belongs', max(e) < .6, e); bild(pg, '11-regen-plan')
         pg.evaluate('GAME.P.tx += 6; GAME.P.ty -= 5; GAME.P.th *= 0.7; 0'); e = [99]
         for _ in range(60):

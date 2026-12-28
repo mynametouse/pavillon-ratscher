@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { FEIN } from '../grund/tempo/fein.js';
+import { NACHHER } from '../grund/tempo/an.js';
+import { HOCH } from '../grund/tempo/hoch.js';
 
 // Textures are served as separate files next to the page (tree/...), loaded on first use.
 const BASE=(globalThis.EZ_TREE_BASE||'tree/');
@@ -49,10 +52,14 @@ export function getLeafTexture(leafType) {
  * @returns {THREE.Texture}
  */
 const loadTexture = (url, srgb = true) => {
-  const texture = TL().load(url, t => {
-    // (the copies of other scales: their picture is there now, too)
-    for (const c of (kopien.get(t) || new Map()).values()) if (c !== t) c.needsUpdate = true;
-  });
+  // planer: with SITE.tempo relief and shine of the bark come after the first picture (grund/tempo/fein.js)
+  const art = FEIN.art(url),
+    kopieren = t => {
+      // (the copies of other scales: their picture is there now, too)
+      for (const c of (kopien.get(t) || new Map()).values()) if (c !== t) c.needsUpdate = true;
+    },
+    texture = art ? FEIN.leer(art) : TL().load(url, kopieren);
+  if (art) NACHHER.dann(() => new THREE.ImageLoader().load(url, im => HOCH.nimm(texture, im)));
   texture.premultiplyAlpha = true;
   if (srgb) {
     texture.colorSpace = THREE.SRGBColorSpace;

@@ -4,6 +4,7 @@
 // adviser says about one candidate at one place, staking out lines and areas, what a ray picks, the quick bar's list, and how shapes on
 // the ground are drawn into the picture. Site coordinates: metres, x east, y north, z up; az = compass direction of a thing's local x
 // axis, its front looks to az − 90° (gbau/gb_regeln.js frontDeg). The scene's axes (three): X = x, Y = z, Z = −y.
+import { LATE } from '../core/late.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 export const GGGRIFFREIN = (() => {
   const rad = d => (d * Math.PI) / 180;
@@ -609,3 +610,4 @@ export const GGGRIFFREIN = (() => {
     pfad,
   };
 })();
+LATE.GGGRIFFREIN = GGGRIFFREIN; // the pointer in the plan of a slope (world/siteplan.js)

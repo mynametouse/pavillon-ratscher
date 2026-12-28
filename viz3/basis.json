@@ -24,6 +24,6 @@
     "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
     "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
     "sprache/": { "was": "die zweite Sprache", "beide": false },
-    "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": false }
+    "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": true }
   }
 }

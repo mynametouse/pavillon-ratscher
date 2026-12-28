@@ -73,7 +73,9 @@ export const GBSTAUDEWERK = (() => {
         ]) {
           if (q.oben && !o.bunt && v !== 1) continue; // one look from above for all, unless their flowers differ in colour
           const m = M[v] || M.find(Boolean);
-          r.karten.push(Object.assign({ v, oben: !!q.oben, w: q.w, h: q.h }, SK.bild(m, Object.assign({ mx, my }, q))));
+          r.karten.push(
+            Object.assign({ v, oben: !!q.oben, w: q.w, h: q.h }, SK.bild(m, Object.assign({ mx, my, halm: o.halm }, q)))
+          );
         }
     }
     return r;
