@@ -258,9 +258,13 @@ test('a house no map knows yet: its usual size, along the border however far tha
   // across the border it is below 0: so far it stands on the neighbour's ground
   const q = (20 * Math.PI) / 180;
   nah(Z.rand(F.verschoben(d, 12 * Math.cos(q), 12 * Math.sin(q))), -1.5, 0.02);
-  // what it is brings roof and height along, not the size
+  // what it is brings roof and height along, and the usual size as long as nobody has said another one
   Z.aendere(id, { funktion: 'garage' });
-  assert.deepEqual([Z.ding(id).dach, Z.ding(id).traufe, Z.ding(id).first, F.masse(Z.ding(id))], ['flach', 2.7, 2.7, [11, 9]]); // prettier-ignore
+  assert.deepEqual([Z.ding(id).dach, Z.ding(id).traufe, Z.ding(id).first, F.masse(Z.ding(id))], ['flach', 2.7, 2.7, [6, 3]]); // prettier-ignore
+  Z.ersetze(id, F.mitMassen(Z.ding(id), 7, 3.5));
+  Z.aendere(id, { funktion: 'carport' });
+  assert.deepEqual([Z.ding(id).first, F.masse(Z.ding(id))], [2.4, [7, 3.5]]);
+  Z.ersetze(id, F.mitMassen(Z.ding(id), 11, 9));
   Z.aendere(id, { funktion: 'wohnhaus' });
   Z.aendere(id, { traufe: 5.8, first: 9.6 }); // (two floors)
   assert.deepEqual([Z.ding(id).dach, Z.ding(id).traufe, Z.ding(id).first], ['sattel', 5.8, 9.6]);

@@ -630,8 +630,10 @@ export const KARTE = (() => {
       },
       { passive: false }
     );
+    kiste.addEventListener('blur', () => kiste.classList.remove('maus'));
     kiste.addEventListener('keydown', e => {
-      kiste.classList.remove('maus');
+      // (the ring is for whoever moves the map by keys, not for Esc, Entf or Strg+Z between two clicks)
+      if (/^(Arrow|Tab$|[-+=]$)/.test(e.key)) kiste.classList.remove('maus');
       if (e.target !== kiste || e.ctrlKey || e.metaKey || e.altKey) return;
       const P = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (P) {

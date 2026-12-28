@@ -482,8 +482,9 @@ export const FUNDE = (() => {
     const FLAECHE = { terrasse: 'Terrasse', beet: 'Beet', rasen: 'Rasen', wiese: 'Wiese', acker: 'Acker', wald: 'Wald', hof: 'Hof', parkplatz: 'Parkplatz', sand: 'Sand' }; // prettier-ignore
     function titel(d) {
       if (d.typ === 'haus') {
-        const f = String(d.funktion || 'Gebäude');
-        return T(f[0].toUpperCase() + f.slice(1));
+        const f = String(d.funktion || 'Gebäude'),
+          [, name] = F.ARTEN.funktion.find(([id]) => id === f) || [];
+        return T(name || f[0].toUpperCase() + f.slice(1));
       }
       if (d.typ === 'flaeche') return T(FLAECHE[d.art] || 'Fläche');
       if (d.typ === 'baum' || d.typ === 'strauch') return artName(d) || T(NAME[d.typ]);

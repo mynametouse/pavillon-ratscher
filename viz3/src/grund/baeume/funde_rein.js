@@ -281,6 +281,8 @@ export const FUNDEREIN = (() => {
   };
   const gebaeude = (art, x, y, w = BAU[art][0], d = BAU[art][1], winkel = 0) =>
     mitGrundriss({ typ: 'haus', ...alsArt(art, Math.min(w, d)) }, rechteck(x, y, w, d, winkel));
+  // it has the size its kind is set with: nobody has said yet how large it is
+  const wieGesetzt = d => BAU[d.funktion] && istRechteck(d) && masse(d).every((m, i) => m === BAU[d.funktion][i]);
   const istRechteck = d => d.grundriss && d.grundriss.length === 4;
   const masse = d => [0, 1].map(i => r1(abst(d.grundriss[i], d.grundriss[i + 1])));
   function mitMassen(d, l, t) {
@@ -585,7 +587,9 @@ export const FUNDEREIN = (() => {
       }
       if (d.typ === 'haus') {
         // eaves and ridge stay in order; a roof somebody has corrected is no longer the measured one
-        if (BAU[werte.funktion]) Object.assign(d, alsArt(werte.funktion, Math.min(...masse(d))));
+        const G = BAU[werte.funktion];
+        if (G && wieGesetzt(a)) d.grundriss = mitMassen(a, G[0], G[1]).grundriss; // (a carport is no shed of 3 × 2,5 m)
+        if (G) Object.assign(d, alsArt(werte.funktion, Math.min(...masse(d))));
         // (a garage has other doors than the house it was a moment ago: they are guessed anew)
         if (werte.funktion && werte.funktion !== a.funktion) delete d.tueren;
         if ('traufe' in werte && d.first < d.traufe) d.first = d.traufe;

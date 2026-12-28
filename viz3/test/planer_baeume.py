@@ -124,15 +124,19 @@ with lib.browser() as b:
     weg = da - {d['id'] for d in Z()['dinge']}; ck('no plant of the photo stands in it any more', not any(d['typ'] in ('baum', 'strauch') and d['quelle'] != 'hand' and math.hypot(d['x'] - x, d['y'] - y) < 4.4 for d in Z()['dinge']), f'{len(weg)} below it')
     pg.fill('[data-feld=mass0]', '12.4'); pg.keyboard.press('Tab'); ruhe(); d = ding(h['id']); ck('a side typed in: 12,4 m, the middle stays', seiten(d) == [12.4, 9] and math.hypot(*[sum(q[i] for q in d['grundriss']) / 4 - (x, y)[i] for i in (0, 1)]) < .05, json.dumps(d['grundriss']))
     pg.select_option('[data-feld=etagen]', label='2 Etagen'); ruhe(); d = ding(h['id']); ck('two floors: higher walls, the roof on them as steep as before', d['traufe'] == 5.8 and abs(d['first'] - d['traufe'] - (h['first'] - h['traufe'])) < .05, json.dumps([d['traufe'], d['first']]))
-    # its doors: a click on a wall of the chosen house is one for a door, pulled there it moves with them
+    # its doors: a click on a wall of the chosen house (where no plant stands before it) is one for a door, pulled there it moves with them
     d = ding(h['id']); P = d['grundriss']; zei = [[t['x'], t['y']] for t in pg.evaluate('PROBE.funde.zustand().tueren.zeichen')]
-    orte = [[P[i][k] + (P[(i + 1) % 4][k] - P[i][k]) * f for k in (0, 1)] for i in range(4) for f in (.25, .75)]; w = max(orte, key=lambda o: min([math.hypot(o[0] - z[0], o[1] - z[1]) for z in zei] or [9]))
+    orte = [[P[i][k] + (P[(i + 1) % 4][k] - P[i][k]) * f for k in (0, 1)] for i in range(4) for f in (.25, .75)]; kro = [q for q in Z()['dinge'] if q.get('krone')]; orte = [o for o in orte if all(math.hypot(o[0] - q['x'], o[1] - q['y']) > q['krone'] / 2 + .6 for q in kro)]; w = max(orte, key=lambda o: min([math.hypot(o[0] - z[0], o[1] - z[1]) for z in zei] or [9]))
     form = lambda o: (pg.mouse.move(*auf(*o)), ruhe(), pg.evaluate("PROBE.karte.el.style.cursor"))[2]; m = [sum(q[i] for q in P) / 4 for i in (0, 1)]
     ck('over the chosen house the pointer moves it, over its wall it sets a door', form(m) == 'move' and form(w) == 'pointer', json.dumps([form(m), form(w)])); bild('6c_wand')
     klick(*w); frage = lambda: ' '.join(pg.inner_text('.gp-tw').split()) if pg.locator('.gp-tw').count() else ''
     ck('a click on it asks which door is there', frage().startswith('Welche Tür ist hier?') and Z()['wahl'] is None, frage()); pg.click('[data-tuer=neben]'); ruhe(); t = [q for q in ding(h['id']).get('tueren', []) if q['art'] == 'neben']
     ck('… and there it is', len(t) == 1 and math.hypot(t[0]['x'] - w[0], t[0]['y'] - w[1]) < .3, json.dumps(ding(h['id']).get('tueren')))
-    klick(*m); zieh(m, (m[0] + 1, m[1] - 1.5)); d2 = ding(h['id']); t2 = [q for q in d2.get('tueren', []) if q['art'] == 'neben']
+    for k in range(4): # (a spot of it where nothing else lies: the shed and the hedge of before stand in its middle)
+        i = [m[j] + (P[k][j] - m[j]) * .62 for j in (0, 1)]; klick(*i)
+        if Z()['wahl'] == h['id']: break
+        pg.keyboard.press('Escape'); ruhe()
+    zieh(i, (i[0] + 1, i[1] - 1.5)); d2 = ding(h['id']); t2 = [q for q in d2.get('tueren', []) if q['art'] == 'neben']
     ck('the house moved: the door goes along', Z()['wahl'] == h['id'] and len(t2) == 1 and math.hypot(t2[0]['x'] - t[0]['x'] - 1, t2[0]['y'] - t[0]['y'] + 1.5) < .3 and math.hypot(d2['grundriss'][0][0] - P[0][0] - 1, d2['grundriss'][0][1] - P[0][1] + 1.5) < .3, json.dumps([t, t2]))
     pg.select_option('[data-feld=funktion]', 'garage'); ruhe(); d = ding(h['id']); ck('a garage instead: a flat roof, low', d['funktion'] == 'garage' and d['dach'] == 'flach' and d['first'] == 2.7 and 'tueren' not in d and not pg.locator('[data-feld=etagen]').count(), json.dumps(d))
     pg.keyboard.press('Delete'); ruhe(); ck('taken away, what grew there is back', ding(h['id']) is None and {d['id'] for d in Z()['dinge']} == da, json.dumps(sorted(da ^ {d['id'] for d in Z()['dinge']})))
