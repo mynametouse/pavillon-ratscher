@@ -19,6 +19,8 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GP3D } from '../gplan/gplan_3d.js'; // v25-fluss
 import { GB3D } from '../gbau/gb_3d.js'; // v25-fluss
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBAU } from '../gbau/gb_bau.js';
+import { GBSTOSS } from '../gbau/gb_linie_stoss.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -896,7 +898,11 @@ export const GGIDEEN = (() => {
     F.dauert('bauen', 0.3 + 0.025 * idee.items.length);
     F.dauert('pflanzen', 0.05 + 0.006 * P.length);
     F.dauert('steigen', 1.2 + 0.015 * idee.items.length);
-    await GB3D.vorbau(idee.items, luft('bauen'));
+    // (as they will lie in the draft: where hedges, fences and walls meet the one is cut to the other there. Built ahead without that, they were all built once more – on the
+    // page, a second and a half on a big plot)
+    const L = idee.items.map((it, i) => ({ ...it, id: i + 1 }));
+    GBSTOSS.setze(L, it => GBBAU.build(it.typ, it.o));
+    await GB3D.vorbau(L, luft('bauen'));
     for (const [i, q] of P.entries()) {
       GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
       await luft('pflanzen')(i / P.length);

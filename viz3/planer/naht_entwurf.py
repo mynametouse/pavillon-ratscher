@@ -52,10 +52,14 @@ TEXT = {
          "  // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come → true: all of them, false: a newer question came,\n"
          "  // null: no worker, the page draws them itself\n"
          "  async function vorschlaege(q, was, je) {\n"
-         "    if (!bereit(q)) return null;\n"
-         "    const m = await new Promise(r => frag({ vorschlaege: was }, m => (m.mehr ? je(m) : r(m))));\n"
-         "    bald();\n"
-         "    return m.fehler ? null : !m.weg;\n"
+         "    while (bereit(q)) {\n"
+         "      const w = W,\n"
+         "        m = await new Promise(r => frag({ vorschlaege: was }, m => (m.mehr ? je(m) : r(m))));\n"
+         "      bald();\n"
+         "      if (!m.fehler) return !m.weg;\n"
+         "      if (W === w) break; // (a mistake in the drawing itself; one that was silent is replaced, and the new one is asked for all of them again)\n"
+         "    }\n"
+         "    return null;\n"
          "  }\n"
          "  GBIDEEN.neben = zeichne;\n"),
         ("    preise,\n    get stand() {", "    preise,\n    vorschlaege,\n    get stand() {"),

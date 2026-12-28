@@ -7,7 +7,9 @@ import lib, tempo
 port = int(sys.argv[1]); ck = lib.Checks('planer_tempo_gross'); errs = []
 # what the page works out itself, what the notice and the clicked card say meanwhile and how far their bars are
 HORCHE = """() => { GLINFO.soft = false;
-  const Z = window.__Z = { seite: 0, T: [], K: [] };
+  const Z = window.__Z = { seite: 0, T: [], K: [], N: [] };
+  // (what was built ahead and is not found again is built a second time, on the page, in one piece)
+  const v = GB3D.vorB; GB3D.vorB = k => { const B = v(k); if (!B) Z.N.push(k.split('|')[0]); return B; };
   // (it asks the worker first; its pauses are made only where it works a garden out itself)
   const f = GBIDEEN.erzeugeLangsam, g = GBIDEEN.erzeuge; GBIDEEN.erzeugeLangsam = (o, pause) => f(o, async v => { Z.seite++; return pause && pause(v); }); GBIDEEN.erzeuge = o => { Z.seite++; return g(o); };
   const merke = (L, t, e) => { const a = +(e.style.getPropertyValue('--fort') || -1), z = L[L.length - 1]; if (!z || z[0] !== t || z[1] !== a) L.push([t, a]); };
@@ -18,7 +20,7 @@ steigt = lambda L: all(a <= b + 1e-6 for a, b in zip(L, L[1:]))
 RESTE = lambda t: 'noch etwa' in t or 'gleich fertig' in t
 def lege(pg, name, id):
     """a click on the garden's card → what was said until it lay there"""
-    pg.evaluate('Object.assign(__Z, { seite: 0, T: [], K: [] }); 0'); pg.locator('.gg-card', has=pg.locator('b', has_text=name)).first.click(timeout=20000)
+    pg.evaluate('Object.assign(__Z, { seite: 0, T: [], K: [], N: [] }); 0'); pg.locator('.gg-card', has=pg.locator('b', has_text=name)).first.click(timeout=20000)
     # (a notice that comes meanwhile: where the two stand)
     pg.wait_for_function("!(document.getElementById('toast-fort') || { hidden: true }).hidden", timeout=20000, polling=50)
     ort = pg.evaluate("""() => { Object.assign(document.getElementById('toast'), { textContent: 'Ein Hinweis, der dabei gelesen wird', hidden: false });
@@ -39,6 +41,8 @@ with lib.browser() as b:
     K = [q for q in z['K'] if q[0].startswith('Bienenwiese|')]; ck('the card that was clicked says the same', len(K) >= 3 and all(RESTE(q[0]) for q in K) and steigt([q[1] for q in K]), str(K[:3] + K[-1:]))
     F = z['F']; ck('the worker drew it, however long that takes, and the page worked out nothing itself', F['faden'] and F['start'] == 1 and not F['fehler'] and z['seite'] == 0, f"{F} page: {z['seite']}")
     ck('all of it lies there', z['da'] == z['dinge'] > 40, f"{z['da']} of {z['dinge']}")
+    # (the earth of level areas and steps is reckoned anew in the draft)
+    N = [t for t in z['N'] if not t.startswith('boden-')]; ck('and nothing of it was built twice: what the worker built ahead is what stands there', not N, str(N))
     g = pg.evaluate("""async () => { const i = await GGFERTIG.idee('bienenwiese'), k = i.karte; return [(k || '').length, k === GBIDEEN.skizze(i, i.site0 || GGIDEEN.site0(), { b: 300, quer: true })]; }"""); ck("the plan on the card comes from the worker, too, and is the one the page would draw", g[0] > 2000 and g[1], str(g))
     z = lege(pg, 'Abendgarten', 'abendgarten'); ck('the next one: by the same worker, all of it', z['F']['start'] == 1 and not z['F']['fehler'] and z['seite'] == 0 and z['da'] == z['dinge'] > 20, str([z['F'], z['seite'], z['da'], z['dinge']]))
     pg.wait_for_function(kopf + ".includes('sind da')", timeout=240000); ck('all seven gardens for this plot are there', pg.evaluate('ENTEIN.stand.karten.length') == 7, pg.evaluate(kopf))

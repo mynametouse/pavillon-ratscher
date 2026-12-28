@@ -14,10 +14,10 @@ const rund = (n, r, x = 0, y = 0) =>
     }),
   haus = (x, y) => [[x, y], [x + 11, y], [x + 11, y + 8], [x, y + 8]], // prettier-ignore
   land = (x, y) => 0.02 * x + 0.3 * Math.sin(x / 9) + 0.2 * Math.cos(y / 7);
-// the processor's time in ms (not the clock's: other tests run beside this one), the best of three
+// the processor's time in ms (not the clock's: other tests run beside this one), the best of nine: the first ones are the engine's warm-up
 const zeit = f =>
   Math.min(
-    ...[0, 1, 2].map(() => {
+    ...Array.from({ length: 9 }, () => {
       const t = process.cpuUsage();
       f();
       return process.cpuUsage(t).user / 1000;
@@ -36,7 +36,7 @@ test('the signed distance of many places from one outline is that of the plain f
     }
 });
 
-test('the cells of an outline are those whose middle lies inside, and many corners cost little more than few', () => {
+test('the cells of an outline are those whose middle lies inside, and no corner is looked at for every single one', () => {
   const M = { x0: -30, y0: -30, res: 0.25, w: 240, h: 240 },
     P = rund(400, 20),
     innen = (x, y) => GBFORM.abstand(P, x, y) > 0,
@@ -44,9 +44,11 @@ test('the cells of an outline are those whose middle lies inside, and many corne
   for (let v = 0; v < M.h; v += 3)
     for (let u = 0; u < M.w; u += 2)
       assert.equal(Z.has(v * M.w + u), innen(M.x0 + (u + 0.5) * M.res, M.y0 + (v + 0.5) * M.res), `${u} ${v}`);
-  const viele = zeit(() => BWFREI.schicht(M).zellen({ k: 'a', P, st: 3 })),
-    wenige = zeit(() => BWFREI.schicht(M).zellen({ k: 'a', P: rund(12, 20), st: 3 }));
-  assert.ok(viele < 6 * wenige + 2, `${viele} ms with 400 corners, ${wenige} with 12`);
+  // (counted, not timed: how often a corner is looked at; up to 28.12.2026 it was 18 million times)
+  let n = 0;
+  const Q = P.map(p => new Proxy(p, { get: (t, k) => (n++, t[k]) }));
+  assert.deepEqual(new Set(BWFREI.schicht(M).zellen({ k: 'b', P: Q, st: 3 })), Z);
+  assert.ok(n < 1e6, `${n} looks at 400 corners`);
 });
 
 test('the houses of a whole village cost nothing when the earth of one level area is counted', () => {
