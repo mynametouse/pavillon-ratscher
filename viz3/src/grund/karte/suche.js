@@ -1,17 +1,21 @@
 // ===================== planer, map: find a place (SUCHE, pure but for the one request) =====================
 //   SUCHE.koordinaten('50,4991 10,7692') → { lat, lon } | null      decimal (with point or comma), degrees and minutes, UTM 32U …, links of maps with a place in them
-//   SUCHE.finde(text, { holen }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, bundesland, art, haus, strasse, nr }]      coordinates at once, else Nominatim (OpenStreetMap)
+//   SUCHE.finde(text, { holen, nahe, sprache }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, land, bundesland, art, haus, strasse, nr }]      coordinates at once, else Nominatim
+//       (OpenStreetMap), all over the world. land: 'DE', 'ZA' …, null: nobody has said so (coordinates abroad); bundesland: 'TH' …, null abroad
+//       nahe: [w, s, o, n], what lies there comes first (else Germany); sprache: 'de' | 'en', of the names
 //       haus: a single house was found; strasse, nr: its address ('' where there is none), for the official address points (adresse.js)
-//   SUCHE.wo(lat, lon, { holen }) → { ort, bundesland } | null      which town and state is this? (asked for the place to about 100 m, that is enough)
+//   SUCHE.wo(lat, lon, { holen }) → { ort, land, bundesland } | null      which town, country and state is this? (asked for the place to about 100 m, that is enough)
 // Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second (a second
 // try when nothing came), answers are kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { LAND } from './laender.js';
 export const SUCHE = (() => {
+  const DEUTSCHLAND = [5.8, 47.2, 15.1, 55.1],
+    inD = (lon, lat) => lon > DEUTSCHLAND[0] && lat > DEUTSCHLAND[1] && lon < DEUTSCHLAND[2] && lat < DEUTSCHLAND[3];
   const hin = (lat, lon) => {
-    // (longitude first: turned round where only the other way lies in Europe)
-    if (lat < 25 && lon > 40 && lon < 72) [lat, lon] = [lon, lat];
+    // (longitude first: turned round where that lies in Germany. The other way round it would be the sea off Somalia; everywhere else the first number is the latitude)
+    if (inD(lat, lon)) [lat, lon] = [lon, lat];
     return Math.abs(lat) <= 85 && Math.abs(lon) <= 180 ? { lat, lon } : null;
   };
   function koordinaten(roh) {
@@ -98,7 +102,9 @@ export const SUCHE = (() => {
     throw f;
   }
   const stadt = a => a.city || a.town || a.village || a.municipality || a.hamlet || a.county || '',
-    land = a => LAND.vonName(a.state) || String(a['ISO3166-2-lvl4'] || '').replace(/^DE-/, '') || (a.city === 'Berlin' ? 'BE' : null); // prettier-ignore
+    land = a => String(a.country_code || '').toUpperCase() || (LAND.vonName(a.state) ? 'DE' : null),
+    // (its letters are also those of states elsewhere: AT-5, NA-HA)
+    bundesland = a => (land(a) !== 'DE' ? null : LAND.vonName(a.state) || (String(a['ISO3166-2-lvl4'] || '').match(/^DE-(..)$/) || [])[1] || (a.city === 'Berlin' ? 'BE' : null)); // prettier-ignore
   function treffer(q) {
     const a = q.address || {},
       ort = stadt(a),
@@ -114,7 +120,14 @@ export const SUCHE = (() => {
       teil = a.suburb || a.city_district || a.quarter || a.neighbourhood || a.hamlet || '',
       name = q.name && q.name !== a.road ? q.name : strasse || q.name || String(q.display_name || '').split(',')[0],
       dazu = [];
-    for (const t of [name === strasse ? '' : strasse, teil, [a.postcode, ort].filter(Boolean).join(' '), a.state])
+    for (const t of [
+      name === strasse ? '' : strasse,
+      teil,
+      [a.postcode, ort].filter(Boolean).join(' '),
+      a.state,
+      land(a) === 'DE' ? '' : a.country,
+    ])
+      // prettier-ignore
       if (t && t !== name && !dazu.includes(t)) dazu.push(t);
     const k = (q.boundingbox || []).map(Number),
       kasten = k.length === 4 && k.every(Number.isFinite) ? [k[2], k[0], k[3], k[1]] : null,
@@ -122,16 +135,17 @@ export const SUCHE = (() => {
     // a house: right above it; a street: its length; a place: near enough for the photo to appear
     const weit = kasten ? Math.max((kasten[2] - kasten[0]) * 0.63, kasten[3] - kasten[1]) * 111200 : 100,
       zoom = rang >= 28 || nr ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
-    return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
+    return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, land: land(a), bundesland: bundesland(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
-  async function finde(text, { holen = (...a) => fetch(...a) } = {}) {
-    const k = koordinaten(text);
-    if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
+  async function finde(text, { holen = (...a) => fetch(...a), nahe = DEUTSCHLAND, sprache = 'de' } = {}) {
+    const k = koordinaten(text),
+      hier = k && (LAND.bei(k.lon, k.lat, 0)[0] || null);
+    if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', land: hier && 'DE', bundesland: hier, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
     const q = String(text || '')
       .trim()
       .replace(/\s+/g, ' ');
     if (q.length < 2) return [];
-    const L = await frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'de', addressdetails: '1', limit: '8', 'accept-language': 'de' }), holen); // prettier-ignore
+    const L = await frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', limit: '8', viewbox: nahe.map(v => v.toFixed(3)).join(), 'accept-language': sprache }), holen); // prettier-ignore
     // (the same street comes in pieces, a town as a point and as an area: once is enough)
     const da = new Set();
     return (Array.isArray(L) ? L : [])
@@ -146,7 +160,7 @@ export const SUCHE = (() => {
   async function wo(lat, lon, { holen = (...a) => fetch(...a) } = {}) {
     try {
       const j = await frage('/reverse?' + new URLSearchParams({ lat: lat.toFixed(3), lon: lon.toFixed(3), format: 'jsonv2', zoom: '14', addressdetails: '1', 'accept-language': 'de' }), holen, 6000); // prettier-ignore
-      return j && j.address ? { ort: stadt(j.address), bundesland: land(j.address) } : null;
+      return j && j.address ? { ort: stadt(j.address), land: land(j.address), bundesland: bundesland(j.address) } : null; // prettier-ignore
     } catch (e) {
       return null;
     }
