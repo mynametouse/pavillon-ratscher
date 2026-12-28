@@ -1,5 +1,6 @@
 # planer/ferne: the land beyond the near ground, out of made-up services (viz3/test/planer_ferne.py, needs the website's files)
 #website
 planer_ferne:echt
+planer_ferne:arbeiter
 planer_ferne:ohne
 planer_ferne:beispiel

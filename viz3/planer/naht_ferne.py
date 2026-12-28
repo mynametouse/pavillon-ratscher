@@ -1,4 +1,5 @@
 """The seam of the package „ferne“ (docs/planer/ferne.md): the land from the near ground to the horizon. Added to planer/naht.py, whose lines come first."""
+LAZY = ['ferne']  # (src/grund/lazy/ferne.js: a worker makes it beside the page)
 DAZU = {'grund/ferne/ferne.js': 'garden/boden_jahr.js', 'grund/ferne/ferne_koerper.js': 'grund/welt/haeuser.js'}
 TEXT = {
     'garden/env.js': [

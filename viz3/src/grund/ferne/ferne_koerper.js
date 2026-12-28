@@ -13,14 +13,9 @@ import { LAUBREIN } from '../../garden/laub_jahr_rein.js';
 import { buildTreeKind, TREES } from '../../garden/trees.js';
 import { GBBAUMREIN } from '../../gbau/gb_baumart_rein.js';
 import { ABEND } from '../../time/abend.js';
-import { BAUDACH } from '../bau/bau_dach.js';
 import { FERNE } from './ferne.js';
-import { FERNEDINGE } from './ferne_dinge.js';
 export const FERNEKOERPER = (() => {
-  const P = window.GRUNDSTUECK,
-    U = P.umgebung || {},
-    land = P.ort.bundesland || '',
-    S = { baeume: 0, haeuser: 0, dreiecke: 0, aufrufe: 0, ms: {}, err: '', netze: [] };
+  const S = { baeume: 0, haeuser: 0, dreiecke: 0, aufrufe: 0, ms: {}, err: '', netze: [] };
 
   // ---------- pictures of trees ----------
   // which kind of the garden stands for which (FERNEDINGE.BAEUME), and whose days of the year it has
@@ -186,14 +181,16 @@ export const FERNEKOERPER = (() => {
       c = new THREE.Color();
     for (let i = 0; i < T.n; i++)
       J[Math.floor(((Math.atan2(T.lage[4 * i + 1], T.lage[4 * i]) + Math.PI) / (2 * Math.PI)) * 8) % 8].push(i);
+    const t = FERNE.takt();
     for (const L of J) {
       if (!L.length) continue;
-      await FERNE.ruhe();
       const geo = g.clone(),
         art = new Float32Array(L.length),
         im = new THREE.InstancedMesh(geo, mat, L.length);
-      L.forEach((i, k) => {
-        const [x, y, z, h] = T.lage.subarray(4 * i, 4 * i + 4),
+      for (let k = 0; k < L.length; k++) {
+        if (k % 100 === 99) await t();
+        const i = L[k],
+          [x, y, z, h] = T.lage.subarray(4 * i, 4 * i + 4),
           [r, los] = T.mass.subarray(2 * i, 2 * i + 2),
           I = A.info[T.art[i]],
           b = Math.min(1.7, Math.max(0.75, (2 * r * I.h) / (h * I.w))) * h * (I.w / I.h);
@@ -201,7 +198,7 @@ export const FERNEKOERPER = (() => {
         im.setMatrixAt(k, m4);
         im.setColorAt(k, BAUMKARTE.ton(c, los, T.art[i] > 3));
         art[k] = T.art[i];
-      });
+      }
       geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(art, 1));
       im.userData.noMerge = true;
       im.name = 'ferne-baum';
@@ -279,22 +276,12 @@ export const FERNEKOERPER = (() => {
   async function los() {
     await FERNE.fertig;
     const F = FERNE.S;
-    if (!FERNE.ready || !F.land) return;
-    const nah = (P.bestand || []).filter(d => d.typ === 'haus').concat(U.haeuser || []);
-    if (F.land.nah)
-      haeuser(
-        await miss('haeuser', () =>
-          FERNE.nach(
-            FERNEDINGE.haeuser({
-              nah: F.land.nah,
-              hoehe: FERNE.hoehe,
-              land,
-              ohne: (x, y) =>
-                Math.hypot(x, y) < (U.radius || 0) * 0.98 || nah.some(d => BAUDACH.innen(d.grundriss, x, y)),
-            })
-          )
-        )
-      );
+    if (!FERNE.ready) return;
+    const H = await F.haeuser;
+    if (H) {
+      haeuser(H);
+      S.ms.haeuser = H.ms;
+    }
     await new Promise(whenLoaded);
     // (the leaves' pictures come with the first tree that is seen)
     for (let i = 0; i < 100 && !male(F.tag || 152); i++) await new Promise(r => setTimeout(r, 200));
