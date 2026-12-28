@@ -133,3 +133,12 @@ Drei ältere Prüfungen kannten den neuen Stand nicht und sind angepasst: `garte
 - „Naturnah“ am Hang: Die Trockenmauer von heute läuft durch neue Beete. In einem kleinen Garten steht der Sandkasten des Entwurfs weit weg vom Haus (Entwurfs-Motor).
 
 Behoben seit der ersten Runde: die Karten im Regal „Gärten“ behalten ihren Platz, wenn die gerechneten Gärten dazukommen (Hauptchat), die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).
+
+## In Arbeit: „Steht schon da“ (wer schon einen Garten hat)
+
+Befund: Eine Terrasse, ein Trampolin oder ein Teich, die es schon gibt, stehen im Regal nur als Geplantes. `o.stand: 'gebaut'` gibt es, ist aber unter „Wann“ versteckt, zählt oben weiter als Kosten und fehlt in jedem neuen Entwurf.
+Plan (nichts davon ist gebaut):
+
+- Ein Klick neben den Kosten eines Dings: „Steht schon da“ setzt `stand: 'gebaut'`. Dann zählt es nicht in `summe()` (`gg/gg_rahmen.js`), `draftSum`, `listText`, `listSeite` (`gbau/gb_modus.js`) und im Preis der Gartenkarten.
+- „Heute“ zeigt es (`GB3D.sichtbar(false, bleibt)`, `GGANSICHT`), „Entwurf leeren“ lässt es stehen, neue Entwürfe und Vorlagen bekommen es mit (`entwurfNeu`), Kopien, Dateien und Links nicht noch einmal.
+- Der Gartenmotor plant darum herum: ein reines Modul gibt `site0()` (`gg/gg_ideen.js`) die vorhandenen Dinge als `klein`, `belag`, `wege`, `things`, `buildings` oder `reserve`. Das braucht V56 von `src`.
