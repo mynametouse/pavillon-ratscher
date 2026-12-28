@@ -15,7 +15,7 @@ export const GGORD = (() => {
   // ---------------------------------------------------------------- the eight shelves ----------------------------------------------------------------
   // regal: the shelf handed in that gives this one its head and its old name; offen: its groups stand open one under the other (photos first)
   const FACH = [
-    { id: 'gaerten', name: 'Gärten', titel: 'Fertige Gärten', regal: 'ideen', offen: true },
+    { id: 'gaerten', name: 'Gärten', titel: 'Vorlagen für den ganzen Garten', regal: 'ideen', offen: true },
     { id: 'ecken', name: 'Ecken', titel: 'Fertige Ecken', regal: 'ecken' },
     { id: 'bauten', name: 'Bauten', titel: 'Häuser, Anbauten, Sauna', regal: 'bauten' },
     { id: 'wege', name: 'Wege', titel: 'Wege, Beete, Wasser, Zäune', regal: 'flaechen' },

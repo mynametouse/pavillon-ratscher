@@ -99,13 +99,14 @@ with lib.browser() as b:
         print('empty garden', json.dumps(leer), flush=True)
 
         def stile():
-            E("GG.bibliothek.zeige('ideen')"); raf(3)
-            n = E('GBIDEEN.D.GESTALT.length')
-            dt = warte(f'GGIDEEN.regal.stile >= {n}', 420)
+            # (V56: the templates of the one library; the generator of the styles draws them where a building may give way)
+            E("GG.bibliothek.zeige('ideen')"); raf(3); E("document.querySelector('[data-ideen-bestand=\"1\"]').click(); 0"); raf(3)
+            n = E('ENTEIN.stand.plaetze.length')
+            dt = warte(f'GGIDEEN.regal.stile >= {n} && GGIDEEN.regal.stileFertig', 900)
             raf(2)
-            ck('a card for every style, its sketch drawn', dt is not None and E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length") >= n, f'{n} styles after {dt} s')
+            ck('a card for every template, its sketch drawn', dt is not None and E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length") >= n, f'{n} templates after {dt} s')
             lib.page_shot(pg, OUT, '0_regal')
-            for i, g in enumerate(J("GBIDEEN.D.GESTALT.map(g => ({ id: g.id, name: g.name, organ: !!g.organ }))")):
+            for i, g in enumerate(J("GGIDEEN.regal.stilNamen.map(id => ({ id, organ: !!(GBIDEEN.D.GESTALT.find(g => g.id === id) || {}).organ }))")):
                 if not g['organ']:
                     continue
                 E(f'GGIDEEN.stilKarte({i})'); steps(10); raf(3); time.sleep(0.6); steps(10)
