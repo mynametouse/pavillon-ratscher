@@ -247,6 +247,7 @@ export const GGORD = (() => {
     'al-spielhaus': 'dinge/spiel',
     'al-kaninchenstall': 'dinge/tiere',
     'al-hundehuette': 'dinge/tiere',
+    'al-waermepumpe': 'technik/waerme',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
@@ -304,9 +305,9 @@ export const GGORD = (() => {
     const f0 = GGFAM.von(e);
     if (f0) return stelle(f0.platz);
     const w =
-      // (a loose thing may have the name of one of the catalogue: it stays among the things)
+      // (a loose thing may have the name of one of the catalogue: it stays among the things; the everyday things have names of their own)
       (id !== k && EINZELN[id]) ||
-      (EINZELN[k] && (!e.ding || EINZELN[k].startsWith('dinge/')) ? EINZELN[k] : '') ||
+      (EINZELN[k] && (!e.ding || EINZELN[k].startsWith('dinge/') || k.startsWith('al-')) ? EINZELN[k] : '') ||
       (e.typ && TYP[e.typ.gruppe]) ||
       (e.ding && KAT[e.ding.kat] ? 'dinge/' + KAT[e.ding.kat] : '');
     if (w) return stelle(w);
@@ -491,6 +492,11 @@ export const GGORD = (() => {
     ['zwinger hundezwinger', 'hundehuette maschendrahtzaun stabmattenzaun'],
     ['auslauf freilauf freigehege', 'huehnerstall kaninchenstall maschendrahtzaun'],
     ['buehne', 'holzdeck holzterrasse'],
+    // (what somebody types whose house is new)
+    ['kiesstreifen traufstreifen spritzschutz', 'kiesflaeche kiesweg'],
+    ['erdaushub aushub mutterboden', 'rasenhuegel'],
+    ['dachrinne regenrinne', 'regenspeicher regentonne'],
+    ['sickermulde rigole versickerung versickern', 'regenmulde'],
     ['fledermaus fledermauskasten', 'nistkasten'],
     ['folientunnel tomatenhaus tomatendach', 'gewaechshaus fruehbeet tomaten'],
     ['anzucht aussaat saatgut', 'keimlinge fruehbeet saatgut pflanztisch'],

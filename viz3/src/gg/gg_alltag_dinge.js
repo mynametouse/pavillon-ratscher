@@ -7,6 +7,8 @@
 //   play devices 2 m to fence, garage, house, branches, washing lines, cables – the manuals say so (KRAXXL „The Frame“, Lifetime 91147), and OTTO's guide
 //                „Spielgeräte“ of 2019. platz: this number, the adviser asks for it (gbau/gb_regeln.js)
 //   rabbits      6 m² for two, a hutch alone is too small – TVT, Merkblatt Kaninchen, September 2019
+//   heat pump    30 cm to the wall behind it, with propane 1 m to windows, doors, light wells – Bosch Home Comfort, „Wärmepumpe: Aufstellort“; 1 m free before
+//                the outlet, 1.10 × 0.97 × 0.45 m – Vaillant aroTHERM plus
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGALSPIEL } from './gg_alltag_spiel.js';
 import { GGALHAUS } from './gg_alltag_haus.js';
@@ -314,6 +316,19 @@ export const GGALDINGE = (() => {
       mass: [0.4, 1.58, 0.26],
       such: 'Post Briefe Hausnummer Zeitung Zeitungsrolle Eingang Namensschild',
       preis: 95,
+    },
+    // (haus: it belongs to the house and is paid with it, so no price; vorn: so much free room before it, metres – gbau/gb_regeln.js)
+    {
+      id: 'al-waermepumpe',
+      name: 'Wärmepumpe, Außengerät',
+      text: 'Hinten 30 cm und vorn 1 m Luft. Nachts zu hören: nicht vor Schlafzimmer, auch nicht vor die von nebenan.',
+      kat: 'geraet',
+      bau: 'alpumpe',
+      mass: [1.14, 1.02, 0.5],
+      such: 'Heizung Klimaanlage Klimagerät Luftwärmepumpe Technik Neubau',
+      haus: true,
+      vorn: 1,
+      preis: 0,
     },
     // ---------------------------------------------------------------- animals ----------------------------------------------------------------
     {

@@ -1,13 +1,14 @@
 # Alltägliches rund ums Haus: Trampolin, Wäschespinne, Mülltonnen …
 
 Wer den Garten einer Familie plant, sucht zuerst nach dem Trampolin, dem Planschbecken, dem Platz für die Mülltonnen. Bis zum 28.12.2026 gab es das Regal voller Laternen und Kräuterspiralen, aber von 250 Alltagswörtern brachten fast 100 nichts oder das Falsche.
-Seitdem stehen 30 Dinge und ein Carport im Regal **beider** Gärten (F3): `viz3/src/gg/gg_alltag_dinge.js` (Daten), `gg_alltag_spiel.js` und `gg_alltag_haus.js` (Modelle), der Carport als fertige Ecke in `gbau/gb_katalog.js` (`VORLAGEN`).
+Seitdem stehen 31 Dinge und ein Carport im Regal **beider** Gärten (F3): `viz3/src/gg/gg_alltag_dinge.js` (Daten), `gg_alltag_spiel.js` und `gg_alltag_haus.js` (Modelle), der Carport als fertige Ecke in `gbau/gb_katalog.js` (`VORLAGEN`).
 
 | Wo | Was |
 |---|---|
 | Dinge, „Spiel und Spaß“ | Trampolin mit Netz, Rutsche, Spielturm, Kletterkuppel, Wippe, Spielhaus, Planschbecken, Aufstellpool, Fußballtor, Tischtennisplatte, Basketballkorb |
 | Dinge, „Sitzen und Tische“ | Strandkorb, Hollywoodschaukel, Loungeecke, Sonnensegel, Markise (hängt an der Hauswand) |
 | Dinge, „Haus und Werkzeug“ | Wäschespinne, Mülltonnen (vier Arten, Box für zwei oder drei), Fahrradständer, Briefkasten |
+| Technik, „Wärme“ | Wärmepumpe (Außengerät) |
 | Dinge, andere Gruppen | Gasgrill, Kaninchenstall, Hundehütte, Rankgitter mit Clematis, Pflanzkübel mit Gräsern |
 | Ecken | Carport: Gründach auf vier Pfosten über Kies, 3,20 × 5 m |
 
@@ -15,6 +16,8 @@ Seitdem stehen 30 Dinge und ein Carport im Regal **beider** Gärten (F3): `viz3/
 - **Preise** (`preis`) sind geschätzt: ein mittleres Stück aus dem Laden, Ende 2026.
 - **Freier Platz ringsum** (`platz: 2`, Meter): Trampolin, Rutsche, Turm, Kuppel, Wippe. Es steht auf der Karte, und der Berater sagt es, sobald Grenze, Haus, Baum oder ein anderes Ding näher steht (`gbau/gb_regeln.js`, Hinweis `freiraum`). Flaches und Hängendes zählt nicht.
   Die 2 m nennen die Anleitungen von Spielgeräten für private Gärten, zum Beispiel [KRAXXL „The Frame“](https://cdn.simba-dickie-group.de/downloads/800055702/800055702_manual.pdf) und [Lifetime 91147](https://assets.dehner.de/docs/2048510_Aufbauanleitung.pdf), dazu der [Ratgeber von OTTO](https://d.otto.de/files/001_2019_bmd_ratgeber_spielgeraete.pdf) und für Trampoline [Öko-Test](https://www.oekotest.de/kinder-familie/Trampolin-im-Garten-Die-wichtigsten-Sicherheits-Tipps_12822_1.html).
+- **Wärmepumpe:** steht bei fast jedem neuen Haus im Garten und bestimmt, was daneben noch geht. `haus: true` heißt: Sie gehört zum Haus, kostet auf der Karte nichts und kommt nicht in die Einkaufsliste. `vorn: 1` (Meter) lässt den Berater sagen, wenn davor ein Haus oder ein Ding steht oder wenn sie über die Grenze bläst (Hinweis `luft`). Der Tipp `waermepumpe` nennt den Schutzbereich bei Propan und die Nachtwerte der TA Lärm (Nr. 6.1: 40 dB(A) im allgemeinen, 35 im reinen Wohngebiet).
+  Quellen: 30 cm zur Wand und bei R290 1 m zu Fenstern, Türen und Lichtschächten nennt [Bosch Home Comfort](https://www.bosch-homecomfort.com/de/de/wohngebaeude/wissen/heizungsratgeber/waermepumpe/waermepumpe-aufstellort/), 1 m vor dem Ausblas und die Maße (1,10 × 0,97 × 0,45 m) die [Übersicht der Vaillant aroTHERM plus](https://reduco.ai/blog/heizung/waermepumpe-aussengeraet). Den Schall rechnet der Schallrechner des Bundesverbands Wärmepumpe, der Planer rechnet ihn nicht.
 - **Kaninchen:** 6 m² für zwei, der Stall allein ist zu klein ([Tierärztliche Vereinigung für Tierschutz, Merkblatt 157, September 2019](https://www.landkreis-passau.de/media/10279/tvt-mb_157_heimtiere-kaninchen_092019.pdf)).
 
 ## Ein neues Ding

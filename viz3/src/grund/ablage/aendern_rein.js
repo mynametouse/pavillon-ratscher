@@ -10,6 +10,7 @@
 //   AENDERN.flaeche(alt, neu)      m² of neu that were not part of alt (two borders)
 //   AENDERN.gleich(P, Q)           the same border, to a centimetre                AENDERN.traf(P, Q)   do they share anything at all?
 //   AENDERN.bodenReicht(paket)     is the ground measured as far as the border goes, and a bit beyond?
+//   AENDERN.mitBoden(paket, g)     → the packet on ground fetched anew (g: what daten/gelaende.js hole gives), the same packet when that is no gain
 // Numbers: the 3D garden counts the trees of today one after the other (grund_ort.js trees), and a draft names the felled ones by that number (gbau/gb_bestand.js best.baeume). A
 // tree set in 3D („Hier steht ein Baum“) counts on from the last one of the packet. Whatever is added, taken away or moved on the map shifts them.
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
@@ -262,5 +263,13 @@ export const AENDERN = (() => {
       y1 + RAND <= g.y0 + (g.ny - 1) * g.schritt
     );
   }
-  return { auf, umgrenzt, fertig, anders, flaeche, gleich, traf, bodenReicht, baeume, nummern };
+  // (only from a source as good as the one before: 25 m data has woods for hills, and every level place and step planned on the fine ground would stand askew)
+  function mitBoden(p, g) {
+    const war = (p.quellen || []).find(q => q.was === 'Gelände'),
+      neu = g && g.quelle;
+    if (!g || !g.gelaende || (war && neu && neu.von !== war.von && !/Mapterhorn/.test(neu.von))) return p;
+    const quellen = !neu ? p.quellen : war ? p.quellen.map(q => (q === war ? neu : q)) : [...(p.quellen || []), neu];
+    return { ...p, gelaende: g.gelaende, ort: { ...p.ort, hoehe: g.hoehe }, ...(quellen && { quellen }) };
+  }
+  return { auf, umgrenzt, fertig, anders, flaeche, gleich, traf, bodenReicht, mitBoden, baeume, nummern };
 })();

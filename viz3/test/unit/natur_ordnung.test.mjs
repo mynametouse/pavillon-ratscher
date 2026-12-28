@@ -286,7 +286,9 @@ const WORT = {
   Naturteich: 'Teich Schwimmteich Fische Gartenteich',
   Quellstein: 'Springbrunnen Wasserspiel Wasserfall',
   'Tank in der Erde': 'Zisterne Regenwasser',
-  Regentonne: 'Regentonne Wassertonne Regenfass',
+  Regentonne: 'Regentonne Wassertonne Regenfass Dachrinne',
+  Kiesfläche: 'Kiesstreifen Traufstreifen',
+  Rasenhügel: 'Erdaushub',
   'Zapfstelle im Garten': 'Wasserhahn',
   Gartenschlauch: 'Gartenschlauch Schlauchwagen',
   Rasensprenger: 'Rasensprenger Sprinkler Bewässerung',
@@ -320,6 +322,7 @@ const WORT = {
   'Hühnerstall mit Sonnenklappe': 'Auslauf',
   Gartenzwerg: 'Statue Deko',
   Schubkarre: 'Bollerwagen',
+  'Wärmepumpe, Außengerät': 'Wärmepumpe Luftwärmepumpe Klimaanlage Klimagerät Außengerät',
   Schäferwagen: 'Tiny',
 };
 test('what a family with a small garden asks for is found, and it is the thing that is meant', () => {

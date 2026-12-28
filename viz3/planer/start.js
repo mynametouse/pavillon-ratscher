@@ -499,7 +499,7 @@ async function neuerBoden(p) {
   teil.funde.notiz(T('Einen Augenblick, das Gelände bis zur neuen Grenze wird geholt.'), true);
   try {
     const g = await GELAENDE.hole({ ort: p.ort, grenze: p.grenze }, { netz: NETZ.mach({ abbruch: stopp.signal }) });
-    if (g.gelaende) Object.assign(p, { gelaende: g.gelaende, ort: { ...p.ort, hoehe: g.hoehe } });
+    Object.assign(p, AENDERN.mitBoden(p, g));
   } catch (e) {
     console.info('planer: no new ground:', String((e && e.message) || e));
   }

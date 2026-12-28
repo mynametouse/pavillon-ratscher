@@ -150,6 +150,19 @@ test('does the measured ground reach? Is it another property altogether? Is ther
   const p = garten();
   assert.ok(AENDERN.bodenReicht(p) && AENDERN.bodenReicht({ ...p, grenze: BREIT.map(q => [Math.min(q[0], 15), q[1]]) }));
   assert.ok(!AENDERN.bodenReicht({ ...p, grenze: BREIT }) && !AENDERN.bodenReicht({ grenze: BREIT }));
+  // fetched anew: from the same service it takes the place of the old one, from a coarser one it does not
+  const fein = { was: 'Gelände', von: '© Mapterhorn, offene Geländemodelle der Länder' },
+    grob = { was: 'Gelände', von: '© Terrain Tiles' },
+    neu = { gelaende: { ...p.gelaende, x0: -60 }, hoehe: 212.4 },
+    mit = q => ({ ...p, quellen: [{ was: 'Bäume', von: 'x' }, q] });
+  const gleich = AENDERN.mitBoden(mit(fein), { ...neu, quelle: { ...fein, stand: '2026' } });
+  assert.ok(gleich.gelaende.x0 === -60 && gleich.ort.hoehe === 212.4 && gleich.ort.lat === p.ort.lat);
+  assert.deepEqual(gleich.quellen, [{ was: 'Bäume', von: 'x' }, { ...fein, stand: '2026' }]);
+  for (const g of [{ ...neu, quelle: grob }, { gelaende: null, hoehe: null, quelle: null }, null]) {
+    const v = mit(fein);
+    assert.equal(AENDERN.mitBoden(v, g), v);
+  }
+  assert.equal(AENDERN.mitBoden(mit(grob), { ...neu, quelle: fein }).quellen[1], fein, 'the better one is welcome');
   assert.ok(AENDERN.traf(p.grenze, BREIT) && !AENDERN.traf(p.grenze, BREIT.map(q => [q[0] + 60, q[1]]))); // prettier-ignore
   assert.ok(!GRUND.erfunden(p));
   for (const b of ['eben', 'hang', 'l-form']) assert.ok(GRUND.erfunden(JSON.parse(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url)))), b); // prettier-ignore

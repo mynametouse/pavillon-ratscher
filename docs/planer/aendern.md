@@ -17,7 +17,7 @@ Wer schon geplant hat und merkt, dass die Grenze nicht stimmt, ein Baum fehlt od
 - **Der Entwurf zählt die Bäume von heute durch** (`best.baeume`: gefällt ist „Nummer 3“). Jeder Baum, der dazukommt, wegfällt oder über die Grenze wandert, verschiebt diese Nummern. `fertig` schreibt sie in allen Entwürfen um; ein in 3D gesetzter Baum zählt hinter denen des Pakets weiter.
 - **Zäune** liegen, sobald in 3D einer geändert wurde, als ganze Liste im Entwurf (`site.fences`). Was auf der Karte anders wurde, folgt der Karte, der Rest bleibt.
 - **Was nicht mehr passt**, etwa ein Beet jenseits der neuen Grenze, bleibt stehen, und der Berater sagt es.
-- **Neu gefragt** werden Starkregen, Schutzgebiete und Bebauungsplan, wenn das Grundstück um mehr als 5 m² gewachsen ist, und das Gelände, wenn es nicht mehr bis zur Grenze reicht (höchstens 12 s, sonst geht der Boden am alten Rand eben weiter). Bäume schlägt das Luftbild nur auf dem neuen Stück vor (`nur`).
+- **Neu gefragt** werden Starkregen, Schutzgebiete und Bebauungsplan, wenn das Grundstück um mehr als 5 m² gewachsen ist, und das Gelände, wenn es nicht mehr bis zur Grenze reicht (höchstens 12 s, und nur aus einer Quelle, die so genau ist wie die alte, `mitBoden`; sonst geht der Boden am alten Rand eben weiter). Bäume schlägt das Luftbild nur auf dem neuen Stück vor (`nur`).
 - Eine Grenze, die mit der alten nichts gemeinsam hat, ist ein anderes Grundstück: Das sagt die Seite und verweist auf „Neuer Garten“.
 - **Zweites Fenster:** Ist derselbe Garten daneben noch in 3D offen, schreibt er beim nächsten Handgriff seinen Entwurf ins Regal, mit den Nummern von vorher. `laden.js` rechnet sie dafür um.
 
