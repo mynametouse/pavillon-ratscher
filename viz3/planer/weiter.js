@@ -10,6 +10,7 @@ import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
 import { NASS } from '../src/grund/karte/nass.js';
+import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
@@ -53,7 +54,29 @@ function funde(el, karte, paket, o) {
   // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
   let nass = null;
   if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
-  const benannt = p => ({ ...NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), name: paket.name });
+  // … and which protected areas it lies in (the federal map, as for the houses)
+  const amtlich = document.createElement('div');
+  let schutz = paket.schutz || null;
+  if (!schutz) SCHUTZ.fuer(paket).then(s => ((schutz = s), zeigeSchutz()));
+  const benannt = p => ({ ...SCHUTZ.trageEin(NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), schutz), name: paket.name }); // prettier-ignore
+  // one line each beneath „Das habe ich gefunden“, what it means behind it; where nothing may be changed at all it stands open
+  function zeigeSchutz() {
+    amtlich.className = 'gp-schutz';
+    amtlich.replaceChildren(
+      ...SCHUTZ.saetze(schutz).map(z => {
+        const d = document.createElement('details'),
+          s = document.createElement('summary'),
+          p = document.createElement('p'),
+          a = document.createElement('a');
+        d.open = z.streng;
+        s.textContent = z.satz;
+        Object.assign(a, { href: z.link, target: '_blank', rel: 'noopener', textContent: z.wort });
+        p.append(z.rat + ' ', a);
+        d.append(s, p);
+        return d;
+      })
+    );
+  }
   async function los(p) {
     if (geht) return;
     // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)
@@ -100,6 +123,8 @@ function funde(el, karte, paket, o) {
       fertig: los,
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
+    el.querySelector('.gp-fu>header').after(amtlich);
+    zeigeSchutz();
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore
