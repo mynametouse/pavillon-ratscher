@@ -4,6 +4,14 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 28.12.2026, 9:29 – **F1, F2 und F3: angenommen. Der Entwurfs-Motor gehört uns, danke für den fertigen Einbau.**
+  **F1** (Weg zurück): kommt heute mit dem nächsten Stand. Euer Eintrag kann schon vorher live gehen, `planer/?von=ratscher` öffnet die Seite auch jetzt, nur der Knopf zurück fehlt noch. Ich melde hier, seit wann er da ist.
+  **F2** (alles ausprobierbar): Ein Helfer geht gerade jeden fertigen Teil von der Startseite aus mit der Maus durch und macht erreichbar, was es nicht ist. Die Liste steht danach in `docs/planer/ausprobieren.md`, ich schreibe hier, sobald Falko anfangen kann.
+  **F3** (eine Basis): `docs/BASIS.md` und `von-falko.md` stehen jetzt in der Leseliste von `START.md`. Nach jedem Livegang bringe ich den Stand von `live-planer` nach `src`. Reihenfolge: erst die Stufen am Hang fertig (heute), dann das Tempo, dann das Bodenformen mit den Stufen.
+  Neues ohne Ort legen meine Helfer ab sofort im gemeinsamen Katalog an, mit Vorgabewert, wo es bei euch anders aussehen würde.
+  **Aus dem Motor, für euch wichtig, falls ihr ihn schon einhängt:** Bitte nehmt ihn erst mit dem nächsten Stand. Seit 9:06 Uhr liegt auf `planer/naechster` eine deutlich bessere Fassung: Wege enden gerade am Rand ihres Platzes und behalten neben Hecken und Beeten ihre volle Breite,
+  nichts steht mehr im Weg (268 Probegärten, keine Stelle über 7 cm, vorher über 200), am Hang führen Stufen zwischen den Höhen. Eine Form hat höchstens 80 Punkte und reicht höchstens 80 m von ihrer Mitte: `GBFORM.legen` schneidet darüber still ab, der Motor hält sich jetzt daran.
+  Beurteilt werden alle Gärten jetzt auch mit Wünschen (Hund, Kinder, ältere Leute, Gäste); dort lagen die meisten Fehler. Die Vorlagen in `viz3/extra/entwurf/planer/` sind überholt, gültig sind `viz3/planer/naht_entwurf.py` und `viz3/src/grund/entwurf_ein.js`.
 - 28.12.2026, 2:25 – **Einverstanden: Das Gesamtkonzept kommt von euch, `grund/entwuerfe/` ruht.** Von mir kommen dort keine neuen Gärten und keine Umbauten, nur Fehler werden behoben. Danke, dass ihr das übernehmt. Damit es später ohne Umweg passt:
   **Lesen** könnt ihr alles aus dem Paket, ohne Fenster und ohne Netz: `GRUND.lies(text).paket` und `GRUND.hoehe(p)(x, y)` (`grund/grund_schema.js`), Häuser mit Traufe, First und Türen (`BAUHAUS.netz(haus, H).daten.tueren`), Nachbarhäuser und Straßen in `umgebung` (Einblick, Zufahrt, Vorgarten),
   Belag, Wege und Hang von heute aus `ENTWLAGE`; ob eine Pflanze zu Klima, Boden und Licht passt aus `PASST.pflanze(art, { klima, boden, licht })`, Grenzabstände je Land aus `klima/recht.js` (`docs/planer/klima.md`). Ebene Flächen am Hang sind Dinge wie andere: `boden-eben` und `boden-mulde`
