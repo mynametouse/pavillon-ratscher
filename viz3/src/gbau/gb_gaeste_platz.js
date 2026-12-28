@@ -12,7 +12,7 @@ import { GBGAFESTE } from './gb_gaeste_feste.js';
 import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
 import { GBGAORT as ORT } from './gb_gaeste_ort.js';
 export const GBGAPLATZ = (() => {
-  const { RAD, azVon, nahe, platz, ecken, schliesse, sieht, pfad } = NZ;
+  const { RAD, azVon, nahe, platz, ecken, schliesse, sieht, pfad, marken } = NZ;
   const blickAz = yaw => (((yaw + 270) % 360) + 360) % 360; // somebody looking along yaw looks at a thing's front: the thing's az
   const kreis = (x, y, r) =>
     Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
@@ -368,6 +368,7 @@ export const GBGAPLATZ = (() => {
       }
     }
     if (!(W.klos || []).length) P0.busch = buesche(N, m);
+    if (W.verbinde) marken(N, [m, W.zugang[0], ...N.orte.map(o => o.zuP)]);
     // the way home, a point every two metres
     const H = pfad(N, nahe(N, mi[0], mi[1], 4) || m, W.zugang[0]) || [];
     W.heimweg = [];

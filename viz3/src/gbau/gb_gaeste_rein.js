@@ -82,6 +82,7 @@ export const GBGAESTE = (() => {
   const RUNDE = 5, // places in a circle of people who stand and talk
     RR = 0.86; // its radius
   function fest(N, o = {}) {
+    if (N.marken) N.marken.E.length = 0; // (the same party on the same grid goes the same way)
     const art = FESTE[o.fest] ? o.fest : 'kaffee',
       D = FESTE[art],
       n0 = clamp(Math.round(o.n || 4), 1, 12),

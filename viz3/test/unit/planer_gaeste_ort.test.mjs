@@ -78,3 +78,25 @@ test('a bank across the garden: one crossing, near the terrace, and „Stufen an
   // (where the ground cannot be shaped nothing is offered)
   assert.equal(befunde(L, { boden: false }).find(e => e.titel === 'Hier fehlen Stufen').abhilfe, null);
 });
+test('two levels, the seat below: whatever the afternoon is like, everybody gets down there, over the one place', () => {
+  const seite = [-0.7, 0.7].flatMap(x => [-13.4, -12.6].map(y => ({ x, y, yaw: x < 0 ? 90 : 270, gr: 'unten' })));
+  for (let k = 1; k <= 12; k++) {
+    const { W } = welt(
+        neu('eben', p => (p.bestand = p.bestand.filter(d => d.typ !== 'weg'))),
+        { hoehe: (x, y) => -1.8 * Math.min(1, Math.max(0, (-6.8 - y) / 2.4)), sitze: seite }
+      ),
+      { N, F } = lade(W, 'kaffee', 4, { k }),
+      q = N.durch.find(e => e.art === 'hang'),
+      [unten, dort] = [new Set(), new Set()];
+    for (let i = 0; !F.ende && i < 40000; i++) {
+      F.takt(0.1);
+      for (const a of F.G) {
+        if (a.drin || ['draussen', 'weg', 'faehrt'].includes(a.zust)) continue;
+        if (a.y < -9.2) unten.add(a.i);
+        if (Math.hypot(a.x - q.x, a.y - q.y) < 1.2) dort.add(a.i);
+      }
+    }
+    assert.ok(F.ende && F.mess.geht === 4, `${k}: all go home again`);
+    assert.deepEqual([unten.size, dort.size], [4, 4], `afternoon ${k}`);
+  }
+});

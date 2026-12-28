@@ -45,11 +45,15 @@ Für eine ebenere Stelle trägt man die Sachen höchstens 16 m weiter (`UMWEG` i
 
 „Ebene Fläche anlegen“ legt eine Terrasse in den Hang (`boden-eben`, siehe [formen.md](formen.md)): 5 × 4 m bis vier Gäste, 7 × 4,6 m bis acht, 8,5 × 5 m darüber, längs zum Hang, auf freiem Boden, höchstens 26 m vom Festplatz. „Stufen anlegen“ legt Stufen in die Böschung, über die alle gelaufen sind.
 
+## Sehr große Grundstücke
+
+7.900 m² sind 200.000 Zellen im Wegenetz. Ein Weg quer hindurch fragte mehr als die Hälfte davon ab (35 ms), und wenn eine Gruppe gemeinsam aufbrach, stand das Bild bis zu 0,2 s. Ab 60.000 Zellen rechnet `GBGANETZ.marken` deshalb nach dem Aufbau aus, wie weit alles von den Orten entfernt ist, an die man geht. Die Suche geht dann fast nur noch dort entlang, wo der Weg liegt: längster Schritt 20 ms mit fünfzehn Wegen auf einmal, neun von zehn Wegen kosten höchstens 3 % mehr als der beste. Ohne `verbinde` (Falkos Garten) bleibt alles, wie es war.
+
 ## Was sich auch in Falkos Garten geändert hat
 
-Alle 45 Kombinationen aus Anlass und Gästezahl laufen dort Schritt für Schritt wie vorher. Gewollte Änderungen:
+Verglichen sind 45 Feste, alle Anlässe mit 2, 4, 8 und 12 Gästen: 44 laufen dort Schritt für Schritt wie vorher. Gewollte Änderungen:
 
-- Wer um 23:15 gerade im Bad oder in der Küche war, blieb beim Sommerfest die ganze Nacht wach. Jetzt geht jeder schlafen, sobald er zurück ist.
+- Das 45., das Sommerfest über Nacht mit zwölf Gästen: Wer um 23:15 gerade im Bad oder in der Küche war, blieb die ganze Nacht wach. Jetzt geht jeder schlafen, sobald er zurück ist.
 - Texte für kleine Zahlen („Einer von vier Sitzplätzen“, „Beide holten sich“), beim Offenen Garten wird Kuchen nicht mehr wie ein Abendessen bewertet, im Winter fällt der Rat zum Sonnenschirm weg.
 - Der Schnee eines Winterfests kommt und geht sofort, statt zwanzig Sekunden zu tauen.
 
@@ -57,7 +61,8 @@ Alle 45 Kombinationen aus Anlass und Gästezahl laufen dort Schritt für Schritt
 
 - `node --no-warnings --test viz3/test/unit/planer_gaeste*.test.mjs`: Anreise, Wege hinein, Hang, Befunde, auf den Beispielen, den Mustern aus `entw_muster.js` und auf ausgewürfelten Grundstücken. `planer_gaeste_hilfe.mjs` baut die Welt aus dem Paket: `welt(name)`, `lade(W, fest, n)`, `schau(L)` geht das Fest durch und sagt, wenn jemand in einer Wand steht, stecken bleibt oder nicht heimkommt.
 - `python3 viz3/test/run.py --serve planer_gaeste` (Teile `hang`, `stufen`, `reihe`, `englisch`): mit den Klicks eines Besuchers bis zum Hilfe-Knopf und zum zweiten Fest.
-- `natur_gaeste.py` prüft Falkos Garten, `planer_tempo` die Grafikprogramme.
+- `planer_gaeste_gross.test.mjs` zählt auf dem erfundenen 7.900-m²-Grundstück, wie viele Zellen eine Suche ansieht, und vergleicht ihre Wege mit den besten.
+- `natur_gaeste.py` prüft Falkos Garten, `planer_tempo` die Grafikprogramme. `planer_programme` lädt auch Feste (Autos, Zelte, Feuer, Kino, Schnee), damit der Windows-Job ihre Programme übersetzt, bevor ein Stand live geht.
 
 ## Fallen
 

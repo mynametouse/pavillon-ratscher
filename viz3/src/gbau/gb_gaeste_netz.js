@@ -8,6 +8,7 @@
 //                                  nurDrin: true → nothing is put up on the street; fenster: [x0, x1, y0, y1] a very large garden is only looked at in there
 //   GBGANETZ.schliesse(N, [polygon …])   more is closed (what the host puts out) without working the grid out anew
 //   GBGANETZ.pfad(N, a, b, extra) → [[x, y] …] | null   .gerade(N, a, b, max)   .nahe(N, x, y, r, ok, luft) the nearest open place
+//   GBGANETZ.marken(N, [[x, y] …])   a large garden, when nothing more will be closed: with the places one goes to, paths are found in a tenth of the time and cost at most a few per cent more
 //   GBGANETZ.flaeche(N, x, y, az, w, d) is that rectangle free?   .platz(N, bei, w, d, o) → { x, y, az } | null the nearest free one
 //   GBGANETZ.lage(N, x, y, az, w, d) → { g: how much its ground falls (m per m), r: how far it leaves that plane (m) }
 // Metres, x east, y north; az compass degrees (0 north, 90 east).
@@ -312,6 +313,91 @@ export const GBGANETZ = (() => {
     return best;
   }
   // the cheapest way (A*): paths first, clear of walls; extra(c): more cost of a cell. → [[x, y] …] or null
+  // ---- a garden of half a hectare has 200 000 cells, and a path right across asks more than half of them: 35 ms, six guests at once 200 ms, the picture stands still. So for the places
+  // one goes to it is worked out beforehand how far everything is from them, on squares of twice the size (4 ms each). What two cells differ in there is about the least a path between
+  // them costs („landmarks“, Goldberg and Harrelson 2005): the search goes where it has to and asks one cell in fifty. L: [[x, y] …] such places, the most important first
+  const GROSS = 6e4; // so many cells and more
+  function marken(N, L) {
+    if (N.nx * N.ny < GROSS) return N;
+    const nx = (N.nx + 1) >> 1,
+      n = nx * ((N.ny + 1) >> 1),
+      kost = new Float32Array(n), // 0: closed
+      wie = new Uint8Array(n),
+      da = [];
+    for (let c = 0; c < N.zu.length; c++)
+      if (!N.zu[c]) {
+        const q = halb(N, nx, c);
+        kost[q] += (N.kost[c] - kost[q]) / ++wie[q];
+      }
+    N.marken = { nx, kost, D: [], E: [], war: new Uint32Array(N.zu.length) };
+    for (const p of L) {
+      const c = N.zelle(p[0], p[1]);
+      if (c < 0 || N.zu[c] || da.length > 15 || da.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4)) continue;
+      da.push(p);
+      N.marken.D.push(flut(kost, nx, halb(N, nx, c)));
+    }
+    return N;
+  }
+  const halb = (N, nx, c) => (((c / N.nx) | 0) >> 1) * nx + ((c % N.nx) >> 1);
+  // how far it is from square s to every other one, in steps of a cell, the same there and back (half of what either square costs); in waves of squares that are about as far
+  function flut(kost, nx, s) {
+    const n = kost.length,
+      D = new Float32Array(n).fill(1e9),
+      DD = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
+    let jetzt = [s],
+      dann = [],
+      bis = 6;
+    D[s] = 0;
+    while (jetzt.length) {
+      for (let i = 0; i < jetzt.length; i++) {
+        const c = jetzt[i];
+        if (D[c] >= bis) {
+          dann.push(c);
+          continue;
+        }
+        for (let k = 0; k < 8; k++) {
+          const q = c + DD[k];
+          if (q < 0 || q >= n || !kost[q]) continue;
+          if (k > 3 && (!kost[c + (k === 4 || k === 6 ? 1 : -1)] || !kost[c + (k < 6 ? nx : -nx)])) continue;
+          const v = D[c] + (k > 3 ? 1.4142 : 1) * (kost[q] + kost[c]);
+          if (v > D[q] - 1e-3) continue;
+          D[q] = v;
+          (v < bis ? jetzt : dann).push(q);
+        }
+      }
+      [jetzt, dann] = [dann, []];
+      bis += 6;
+    }
+    return D;
+  }
+  // what is at least left at a cell of a way from s to e: the three places say it that lie best for it. Far away from all of them it is worked out from there, too (E: the last eight)
+  function rest(N, s, e) {
+    const { nx, kost, D, E } = N.marken,
+      [a, b] = [halb(N, nx, s), halb(N, nx, e)],
+      L = [...D, ...E];
+    if (
+      Math.max(...L.map(d => (d[a] < 1e8 && d[b] < 1e8 ? Math.abs(d[b] - d[a]) : 0))) > 80 &&
+      Math.min(...L.map(d => d[b])) > 8
+    ) {
+      if (E.length > 7) E.shift();
+      E.push(flut(kost, nx, b));
+      L.push(E[E.length - 1]);
+    }
+    const Q = L.map(d => [Math.abs(d[b] - d[a]), d])
+      .filter(q => q[0] < 1e8)
+      .sort((p, q) => q[0] - p[0])
+      .slice(0, 3)
+      .map(q => [q[1], q[1][b]]);
+    return c => {
+      const q = halb(N, nx, c);
+      let v = 0;
+      for (let i = 0; i < Q.length; i++) {
+        const w = Math.abs(Q[i][1] - Q[i][0][q]);
+        if (w > v && w < 1e8) v = w;
+      }
+      return v - kost[q]; // (what it costs to come to a square is paid already by whoever stands there)
+    };
+  }
   function pfad(N, a, b, extra = null) {
     const s = N.zelle(a[0], a[1]),
       e = N.zelle(b[0], b[1]),
@@ -322,12 +408,14 @@ export const GBGANETZ = (() => {
     const nr = ++A.nr,
       { g, von, st, hf, hc } = A,
       ex = e % nx,
-      ey = (e / nx) | 0;
+      ey = (e / nx) | 0,
+      rst = N.marken && rest(N, s, e);
     let hn = 0;
     const h = c => {
       const dx = Math.abs((c % nx) - ex),
         dy = Math.abs(((c / nx) | 0) - ey);
-      return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy);
+      const v = Math.max(dx, dy) + 0.4142 * Math.min(dx, dy);
+      return rst ? Math.max(v, rst(c)) * 1.03 : v; // (over a lawn hundreds of ways are equally short: the one begun is followed, three per cent are not worth a search)
     };
     const rein = (f, c) => {
       let i = hn++;
@@ -370,6 +458,10 @@ export const GBGANETZ = (() => {
       if (c === e) {
         da = true;
         break;
+      }
+      if (rst) {
+        if (N.marken.war[c] === nr) continue;
+        N.marken.war[c] = nr; // (once is enough)
       }
       for (let k = 0; k < 8; k++) {
         const q = c + DD[k];
@@ -522,6 +614,7 @@ export const GBGANETZ = (() => {
     rechne,
     schliesse,
     oeffne,
+    marken,
     nahe,
     pfad,
     gerade,
