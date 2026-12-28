@@ -1,6 +1,7 @@
 // ===================== entwurf 9: the plan as a drawing (ENTBILD, pure) =====================
 //   ENTBILD.plan(D, o)   → SVG text of a design (ENTWURF.zeichne): areas with their textures, plants as crowns with shade, furniture, names, scale, north
-//     o: { b: width in px, namen: true | false, fragment: prefix of ids }
+//     o: { b: width in px, namen: true | false, umfeld: metres round the plot, zeichen: what somebody pointed at, fragment: prefix of ids }
+//   ENTBILD.heute(L, o)  → the same for the plot as it is today
 import { GBFORM } from '../gbau/gb_form.js';
 export const ENTBILD = (() => {
   const r2 = v => Math.round(v * 100) / 100,
@@ -36,7 +37,7 @@ export const ENTBILD = (() => {
     s += `<g transform="scale(1,-1)"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
     for (const P of L.site.neigh || []) s += `<polygon points="${pt(P)}" fill="#dcdad4" stroke="#c2bfb7" stroke-width=".12"/>`; // prettier-ignore
     if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
-    s += `<polygon points="${pt(bd)}" fill="${FARBE.beet}"/><g clip-path="url(#${id}g)">`;
+    s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;
     // the ground, what lies lowest first
     const rang = { beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
       F = [...(D.beete || []), ...D.flaechen].sort((a, c) => (rang[a.art] ?? 2) - (rang[c.art] ?? 2));
@@ -155,5 +156,13 @@ export const ENTBILD = (() => {
     }
     return s + '</svg>';
   }
-  return { plan, FARBE, BELAG };
+  // the plot as it is today: grass, houses, trees, what is paved
+  function heute(L, o = {}) {
+    const F = [
+      ...(L.site.belag || []).map(b => ({ art: 'bestand', name: '', P: b.P.map(p => [p[0], p[1], 1]) })), // prettier-ignore
+      ...(L.site.wege || []).map(w => ({ art: 'bestand', name: '', linie: w.L, dicht: w.L, b: w.b || 1.2 })),
+    ];
+    return plan({ K: null, L, flaechen: F }, { titel: 'Das Grundstück heute', grund: '#bfd198', ...o });
+  }
+  return { plan, heute, FARBE, BELAG };
 })();

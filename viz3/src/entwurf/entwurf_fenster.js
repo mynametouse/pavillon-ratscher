@@ -47,6 +47,7 @@ export const ENTFENSTER = (() => {
 .entw-m{height:7px;border-radius:9px;background:#e1e4d8;overflow:hidden;margin-top:4px}.entw-m i{display:block;height:100%;background:#7a9a5c;border-radius:9px}
 .entw-hin{position:absolute;left:14px;top:12px;background:#c4562f;color:#fff;border-radius:9px;padding:7px 12px;font-size:13px;z-index:2}
 @media (max-width:1060px){.entw{grid-template-columns:262px 1fr}.entw-gr{grid-template-columns:minmax(0,1fr) 296px}}
+@media (max-width:820px){.entw{display:flex;flex-direction:column;overflow:auto}.entw-kopf{position:sticky;top:0;z-index:3;flex:0 0 52px}.entw-lauf{min-width:0}.entw-rechts{order:1;overflow:visible;flex:none}.entw-links{order:2;overflow:visible;flex:none;border:0;border-top:1px solid #dfe2d6}.entw-gr{display:block;height:auto}.entw-plan{height:66vh}.entw-seite{overflow:visible;padding:14px 0 0}}
 @media (prefers-reduced-motion:no-preference){.entw-k{transition:border-color .15s,box-shadow .15s}}`;
   const esc = s =>
       String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
@@ -187,6 +188,7 @@ export const ENTFENSTER = (() => {
       },
       zeig(b) {
         S.zeigt = S.zeigt === b.dataset.id ? null : b.dataset.id;
+        el.scrollTop = 0; // (on a narrow page the plan lies above the questions)
         if (S.zeigt && S.wahl === null && S.D.length) return void waehle(0);
         zeigLinks();
         zeigRechts();
