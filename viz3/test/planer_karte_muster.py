@@ -189,6 +189,19 @@ def relief(w, s, o, n, b, h):
             if q: d[(j * b + i) * 4:(j * b + i) * 4 + 3] = bytes([max(0, min(255, round(143 + q * (75 if q > 0 else 95))))]) * 3
     return pnga(b, h, d)
 
+# the federal map of waters (grund/karte/bundwasser.js): a flood plain reaches into the property in Dresden, from the south up to 8 m from its middle. Asked which areas touch a box it says
+# its number, asked for a picture it paints them in one colour
+FLUT = (13.7628, 51.0375)
+def wasser(art, q):
+    k = 1 / math.cos(math.radians(FLUT[1])); mx, my = R * math.radians(FLUT[0]), R * math.asinh(math.tan(math.radians(FLUT[1])))
+    w, s, o, n = map(float, q['GEOMETRY' if art == 'identify' else 'BBOX'].split(','))
+    if art == 'identify':
+        da = w < mx + 300 * k and o > mx - 300 * k and s < my - 8 * k and n > my - 300 * k
+        return json.dumps({'results': [{'layerId': 15, 'layerName': 'AM.Floodplain', 'displayFieldName': 'Name', 'value': '7', 'attributes': {'OBJECTID': '7', 'SHAPE': 'Polygon', 'Name': 'Null', 'thematicIdentifier': 'DESN_U-1_1', 'specialisedZoneType': 'establishedFloodplain'}}] if da else []})
+    b, h = map(int, q['SIZE'].split(',')); d = bytearray()
+    for j in range(h): d += (b'\xff\0\0\xff' if (n - (n - s) * (j + .5) / h - my) / k < -8 else b'\0\0\0\0') * b
+    return pnga(b, h, d)
+
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -201,6 +214,10 @@ def route(ctx, aus=()):
             if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)
             if u not in fotos: fotos[u] = regen(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'extrem' in q['LAYERS'])
             return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
+        if p.hostname == 'geoportal.bafg.de':
+            art = p.path.split('/')[-1]; gefragt.append(('wasser', u))
+            if 'wasser' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=wasser(art, q), content_type='image/png' if art == 'export' else 'application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)

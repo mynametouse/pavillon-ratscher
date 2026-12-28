@@ -1,7 +1,7 @@
 # trees, hedges and sheds out of the state's own heights in the third step (grund/karte/hochfund.js, oberflaeche.js, wipfel.js): a made-up property in a public park in Dresden, the
 # laser's picture out of planer_karte_muster.py. The photo there shows nothing but stripes: all that is found, the heights have found
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_hoehen
-import sys, os, math
+import sys, os, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
@@ -14,6 +14,12 @@ def schritt3(b, aus=(), lat=51.0375, lon=13.7628):
     pg.evaluate("o => PLANER.grenze.setze({ P: [[-15, -20], [15, -20], [15, 20], [-15, 20]], zu: true, S: [], hand: true, o })", {'lat': lat, 'lon': lon}); pg.get_by_role('button', name='Das ist mein Grundstück').click()
     pg.wait_for_function('PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_timeout(400); return ctx, pg, G
 DINGE = "PLANER.teil.funde.zustand().dinge"
+BLAU = """async b => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), g = new OffscreenCanvas(i.width, i.height).getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data;
+  let n = 0; for (let k = 0; k < d.length; k += 4) n += d[k + 2] > d[k] + 20; return n / (d.length / 4); }"""
+def blau(pg, w, s, o, n):
+    """how much of a box on the map (metres) is blue: the made-up photo is all green"""
+    a, c = pg.evaluate("K => { const r = PLANER.karte.el.getBoundingClientRect(), Z = PLANER.teil.funde.zustand(); return K.map(p => { const [x, y] = Z.auf(...p); return [x + r.left, y + r.top]; }); }", [[w, n], [o, s]])
+    return round(pg.evaluate(BLAU, base64.b64encode(pg.screenshot(clip={'x': a[0], 'y': a[1], 'width': c[0] - a[0], 'height': c[1] - a[1]})).decode()), 3)
 bei = lambda L, x, y: next((d for d in L if 'x' in d and math.hypot(d['x'] - x, d['y'] - y) < 1.2), {})
 def klick(pg, x, y):
     p = pg.evaluate("([x, y]) => { const r = PLANER.karte.el.getBoundingClientRect(), p = PLANER.teil.funde.zustand().auf(x, y); return [p[0] + r.left, p[1] + r.top]; }", [x, y]); pg.mouse.move(p[0] - 3, p[1] - 2); pg.mouse.move(*p); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(120)
@@ -33,6 +39,10 @@ with lib.browser() as b:
         pg.wait_for_selector('.gp-schutz summary'); pg.evaluate("PLANER.teil.funde.notiz('Weitere Bäume und Zäune kommen gleich dazu.', true)"); pg.wait_for_timeout(150); bild(pg, '1-voll')
         voll = pg.evaluate("(() => { const t = document.querySelector('.gp-fu'); return [t.scrollHeight, t.clientHeight, document.querySelector('.gp-schutz summary').textContent, !!document.querySelector('[data-tu=alleja]')]; })()")
         ck('the panel has room for all of it: nothing to scroll', voll[0] <= voll[1] and 'Musterhochflächen' in voll[2] and voll[3], voll)
+        a = pg.locator('.gp-schutz details'); t = a.locator('summary').all_inner_texts(); w = [u for a, u in G if a == 'wasser']; ck('… the flood plain at its foot is said, too: closed, one question and one picture', len(t) == 2 and t[1] == 'Zum Teil im Überschwemmungsgebiet' and not a.nth(1).locator('p').is_visible() and ['identify' in u for u in w] == [True, False], [t, w])
+        nass = lambda: [blau(pg, -13, -17, 8, -9.3), blau(pg, -13, -8.5, 6, -7.5), blau(pg, -6, -6.7, 6, 2), blau(pg, 17, -17, 24, -6)]; w = nass(); ck('… its edge is on the photo, and nothing else as long as the box is closed', w[1] > .06 and w[0] == w[2] == w[3] == 0, w)
+        a.nth(1).locator('summary').click(); pg.wait_for_timeout(250); w = nass(); t = a.nth(1).locator('p').inner_text(); bild(pg, '1-hochwasser'); ck('… with a click what that means there', 'Etwa 30 % deines Grundstücks gehören dazu, auf dem Bild schraffiert.' in t and 'Mauern' in t and 'Wasserbehörde' in t and a.nth(1).locator('a').get_attribute('href').endswith('whg_2009/__78a.html'), t)
+        ck('… and that part is hatched in blue, the dry part and the neighbour’s land are not', w[0] > .08 and w[2] == w[3] == 0, w); a.nth(1).locator('summary').click(); pg.wait_for_timeout(250); w = nass(); ck('… until the box is closed again', w[0] == 0 and w[1] > .06, w)
         p = pg.evaluate("PLANER.teil.funde.zustand().auf(-6, 8)"); r = pg.evaluate("(() => { const r = PLANER.karte.el.getBoundingClientRect(); return [r.left, r.top]; })()"); x, y = p[0] + r[0], p[1] + r[1]
         pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 30, y + 4, steps=5); pg.wait_for_timeout(150); pg.mouse.up(); pg.wait_for_timeout(120); q = pg.evaluate("[PLANER.teil.funde.zustand().wahl, PLANER.teil.funde.zustand().auf(-6, 8)[0]]")
         ck('pulling at a tree nobody chose moves the map', q[0] is None and 20 < q[1] - p[0] < 40, [p, q])

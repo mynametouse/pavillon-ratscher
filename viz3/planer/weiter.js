@@ -12,6 +12,7 @@ import { FUNDE } from '../src/grund/baeume/funde.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
+import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
@@ -64,11 +65,16 @@ function funde(el, karte, paket, o) {
   // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
   let nass = null;
   if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
-  // … and which protected areas it lies in (the federal map, as for the houses)
-  const amtlich = document.createElement('div');
+  // … and which protected areas it lies in, those of nature first (the federal maps)
+  const amtlich = document.createElement('div'),
+    gebiet = SCHUTZBILD.baue(karte, paket), // (hung in before the finds: it lies below them)
+    offen = {}; // what somebody opened or closed stays so when the waters come
   let schutz = paket.schutz || null;
-  if (!schutz) SCHUTZ.fuer(paket).then(s => ((schutz = s), zeigeSchutz()));
+  const liegt = s => ((schutz = s), zeigeSchutz());
+  if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   const benannt = p => ({ ...SCHUTZ.trageEin(NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), schutz), name: paket.name }); // prettier-ignore
+  // on the photo not before its box explains it
+  const zeichne = () => gebiet.zeige(F && !aus ? SCHUTZ.lies(schutz) : [], g => offen[SCHUTZ.WASSER.has(g.art)]);
   // one line each beneath „Das habe ich gefunden“, what it means behind it; where nothing may be changed at all it stands open
   function zeigeSchutz() {
     amtlich.className = 'gp-schutz';
@@ -79,7 +85,9 @@ function funde(el, karte, paket, o) {
           b = document.createElement('b'),
           p = document.createElement('p'),
           a = document.createElement('a');
-        d.open = z.streng;
+        d.open = offen[z.wasser] ??= z.offen;
+        d.ontoggle = () => ((offen[z.wasser] = d.open), zeichne());
+        if (z.wasser) d.className = 'wasser';
         b.textContent = z.satz;
         s.append(b);
         Object.assign(a, { href: z.link, target: '_blank', rel: 'noopener', textContent: z.wort });
@@ -88,6 +96,7 @@ function funde(el, karte, paket, o) {
         return d;
       })
     );
+    zeichne();
   }
   async function los(p) {
     if (geht) return;
@@ -187,6 +196,7 @@ function funde(el, karte, paket, o) {
     weg() {
       aus = true;
       stopp.abort();
+      gebiet.weg();
       if (F) F.weg();
       else el.replaceChildren();
     },

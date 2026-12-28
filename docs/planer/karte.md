@@ -97,30 +97,41 @@ paket.nass = { jahre: 100, stand: '2026-12-28', flaechen: [{ ab: 0.1, umriss: [[
 
 ## Schutzgebiete: wo man vor dem Bauen fragen muss
 
-Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0).
+Schritt 3 sagt unter „Das habe ich gefunden“ in einer Zeile, ob das Grundstück in einem Schutzgebiet liegt, ein Klick sagt, was das heißt. Im 3D-Garten meldet sich der Berater, sobald etwas geplant wird, wofür man dort fragen muss. Die Gebiete der Natur stehen in der [Vektorkarte des Bundes](https://basemap.de), die der Planer ohnehin lädt (Ebene `Grenze_Flaeche`, CC BY 4.0), die des Wassers in der [Karte der Bundesanstalt für Gewässerkunde](https://geoportal.bafg.de) (BfG, CC BY 4.0, „WasserBLIcK/BfG und zuständige Behörden der Länder“).
 
 | Datei | Was |
 |---|---|
 | `karte/bundkachel.js` `BUNDKACHEL` | eine Ebene einer Kachel dieser Karte, auch für die amtlichen Hauspunkte |
-| `karte/schutz.js` `SCHUTZ` | holt die Gebiete, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/bundwasser.js` `BUNDWASSER` | Überschwemmungs-, Wasserschutz- und Heilquellenschutzgebiete von der BfG, als Raster über dem Grundstück |
+| `karte/schutz.js` `SCHUTZ` | holt die Gebiete aus beiden Karten, misst, wie viel des Grundstücks dazugehört, Feld fürs Paket, Sätze für Schritt 3 |
+| `karte/schutz_bild.js` `SCHUTZBILD` | Schicht auf der Karte in Schritt 3: die Linie, und schraffiert, was dazugehört, solange der Text dazu offen ist |
 | `welt/schutz_rein.js` `SCHUTZREIN` | Hinweise des Beraters, Linie im Plan (rein) |
 | `welt/schutz.js` `SCHUTZWELT` | hängt beides in den 3D-Garten |
 
-- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III `hint`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
-- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten).
+- **Welche:** Naturschutzgebiet, Nationalpark, Kern- und Pflegezone eines Biosphärenreservats, Naturdenkmal, geschützter Landschaftsbestandteil (`warn`: dort ist verboten, was das Gebiet verändert), Landschaftsschutz-, FFH- und Vogelschutzgebiet (`hint`: fragen), Wasserschutzgebiet (Zone I und II `warn`, III und unbekannt `hint`), Heilquellenschutzgebiet (`hint`), Überschwemmungsgebiet (`warn`, eigener Hinweis `hochwasser`). Naturparks und die Entwicklungszone verlangen von einem Garten nichts und bleiben weg.
+- **Wofür:** im Landschaftsschutzgebiet Bauten, Zäune, Teiche und Erdarbeiten, nicht Beet, Bank oder Hecke. Im Wasserschutzgebiet Bauten, Brunnen, Toiletten; so steht es im [Merkblatt für Kleingärten in Berlin](https://www.berlin.de/sen/uvk/_assets/umwelt/wasser-und-geologie/publikationen-und-merkblaetter/merkblatt-kga-in-wsg.pdf) (Zone III: Gartenbrunnen beantragen, keine Chemietoilette; Zone II: neue Brunnen und Lauben verboten). Im Überschwemmungsgebiet Bauten, Mauern, Zäune, Hecken, Teiche und Erdarbeiten: verboten, die Wasserbehörde kann es erlauben (§ 78 Abs. 4 und 5, [§ 78a](https://www.gesetze-im-internet.de/whg_2009/__78a.html) Abs. 1 und 2 WHG). Vorläufig gesicherte Gebiete gelten wie festgesetzte (§ 78 Abs. 8, § 78a Abs. 6).
 - **Nur ein Rahmen:** Die Gesetze (§§ 23 bis 33 BNatSchG, § 52 WHG) überlassen das Genaue der Verordnung jedes Gebiets. Darum heißt es „oft eine Erlaubnis“ und „frag“, nie „erlaubt“.
-- **Nur ein Teil des Grundstücks:** Dann zeigt der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
+- **Nur ein Teil des Grundstücks:** Dann zeigen das Luftbild in Schritt 3 und der Plan die Linie, der Hinweis gilt nur für das, was dort steht, und der Platz-Finder färbt diesen Teil gelb. Bis 3 m entlang der Grenze gilt als Ungenauigkeit.
 - **Genau:** 3.000 Stellen 2 bis 60 m neben den Rändern der Berliner Gebiete, verglichen mit dem Dienst des Landes (28.12.2026): innerhalb Berlins 6 anders, schon 2 m neben der Linie so gut wie 60 m daneben.
 
-**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`), Überschwemmungsgebiete die Bundesanstalt für Gewässerkunde (`geoportal.bafg.de`); beide sind hier noch nicht freigegeben, also ungeprüft und nicht eingebaut.
+**Was die Karte nicht kennt** (nachgesehen in allen Ländern, 28.12.2026): Naturschutzgebiete hat sie überall, Landschaftsschutzgebiete nur in BB, BE, HH, SN, ST, Wasserschutzgebiete nur in BE und HH (`SCHUTZ.fehlt`). In den anderen elf Ländern steht darum im Hinweis zur Baugenehmigung, dass man auch danach fragen soll. Alle Gebiete aller Länder hätte das Bundesamt für Naturschutz (`geodienste.bfn.de`); es lehnt Anfragen aus dem Container ab (403), eine Probe von zu Hause steht aus. Die Karte der BfG hat Überschwemmungsgebiete in allen Ländern außer BW und BY, Wasserschutz- und Heilquellenschutzgebiete in allen außer BW (`BUNDWASSER.fehlt`). `paket.schutz.fehlt` sagt, was für dieses Grundstück niemand wusste, auch wenn ein Dienst gerade nicht geantwortet hat.
+
+**Die Karte des Wassers** (28.12.2026 nachgemessen):
+
+- **Fragen:** erst `identify` (Ebenen 1 Wasserschutz, 2 Heilquellen, 15 Überschwemmung; Namen und Nummern, unter 1 kB), dann nur für gefundene Gebiete je ein kleines Bild in der Größe des Rasters (`export` mit `dynamicLayers`). `query` ist abgeschaltet, die Umrisse selbst wären bis zu 8 MB groß (Elbe).
+- **Dauer:** meist 0,3 bis 1,6 s, einmal 34 s. Darum zeigt Schritt 3 die Gebiete der Natur sofort und wartet auf das Wasser höchstens 12 s.
+- **Genau:** Die Linien folgen der Höhenlinie des Geländes in der Hälfte der Fälle auf 1 bis 2 m. 80 % liegen innerhalb von 1,0 m (Köln), 1,4 (Dessau), 2,2 (Kassel), 3,0 (Jena), 5,0 (Weimar), 6,4 (Dresden), 13,4 m (Dömitz, hinter Deichen).
+- **Zonen:** Die Karte nennt keine. In SN und MV stehen sie in der Nummer des Gebiets (`…_II-01`, `…_3b`), sonst sagt Schritt 3, dass die Karte die Zone nicht weiß. In BE und HH gelten die Gebiete der Vektorkarte, die ihre Zone kennen.
+- **Namen** kommen, wie die Länder sie liefern: doppelt kodierte Umlaute, nur Großbuchstaben, „WSG“ davor, Abkürzungen. `BUNDWASSER` macht sie lesbar. Aufgehobene, abgelaufene und erst geplante Gebiete (steht im Namen) bleiben weg.
+- Starkregen und Überschwemmungsgebiet sind zweierlei: Das eine ist Regen, der nicht abfließt (`nass`), das andere der Fluss.
 
 ### Im Paket: `schutz`
 
 ```js
-paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }] };
+paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', anteil: 0.38, flaechen: [{ umriss: [[x, y], …], loecher: […] }] }, { art: 'wsg', name: 'Kladow', zone: 'III a', anteil: 1 }], fehlt: ['lsg'] };
 ```
 
-`art`: `nsg np br nd glb lsg ffh spa wsg`, das Strengste zuerst. `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
+`art`: `nsg np br nd glb lsg ffh spa usg wsg hqs`, das Strengste zuerst; `SCHUTZ.WASSER` sind die drei letzten, die gehören der Wasserbehörde. `fehlt`: Arten, von denen hier niemand etwas wusste (fehlt das Feld selbst, gilt `SCHUTZ.fehlt(land)`). `flaechen` nur, wenn `anteil` unter 1 liegt, in Metern wie bei `nass`. Leere Liste: gefragt, keins bekannt. Kein Feld: nicht gefragt (Ausland, Dienst aus, älterer Garten). Lesen immer über `SCHUTZ.lies(paket.schutz)`: Eine Datei kann alles enthalten.
 
 ## Bäume, Hecken und Schuppen: amtliche Höhen
 
