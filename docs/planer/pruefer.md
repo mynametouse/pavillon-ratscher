@@ -100,8 +100,28 @@ Voller Speicher, gesperrter Speicher, derselbe Garten in zwei Fenstern, neu gela
 **Werte des Gartens** (`window.SITE`, aus `grund/grund_ort.js`), die dafür dazukamen: `punkte`, `seite`, `nurGarten`, `eigenHolz`, `amBach`, `titel`, `bauamt`, `heute` (was außer Häusern und Bäumen schon da ist). Fehlen sie, gilt das Verhalten des anderen Gartens. `naht_pruefer.py` ist dabei um 55 Zeilen kürzer geworden.
 **Idee für später:** `SITE.bach` (Achse, Breite, Tiefe, wie `BAUBETT` sie kennt), damit Bank, Steg und Wasserstelle am eigenen Bach des Pakets ihr Ufer finden.
 
+## Was sich dadurch in Falkos Garten ändert (F3, F4)
+
+Das meiste steckt im gemeinsamen Programm. Diese Stellen sieht man auch unter der Hauptadresse, sobald der Stand auf `src` ist. Gespeichertes bleibt, wie es ist; die elf fertigen Gärten sehen vorher und nachher gleich aus (verglichen).
+
+| Wo | Was man sieht |
+|---|---|
+| Regal „Dinge“ und „Ecken“ | 30 neue Dinge und ein Carport mit Kartenbildern (`alltag.md`), die Gruppe „Regale und Werkzeug“ heißt „Haus und Werkzeug“, die Schubkarre steht bei den Gartenwerkzeugen, „Decke“ heißt „Wolldecke“ |
+| Suche in der Bibliothek | Alltagswörter und zusammengesetzte Wörter finden etwas, ein Treffer springt zu seiner Gruppe, ohne Treffer kommt ein Rat |
+| Berater | Hinweis, wenn um ein Spielgerät die 2 m Platz fehlen (`freiraum`), nur für Dinge mit `platz` |
+| Zu Fuß | Wer zu weit weg klickt, liest „Das ist zu weit weg …“ statt eines falschen Hinweises |
+| „Plan & Listen“ | Maßplan auf einem Blatt im Maßstab, mit dem Bach; Einkaufsliste nach Händlern; Gartenplan mit 10 statt 26 Seiten; „Im Plan“ mit Preisen; der Kopf mit dem × bleibt stehen (`gb_massblatt.js`, `gb_einkauf.js`, `gb_blatt.js`) |
+| Preise und Gewichte | fehlende ergänzt (Erden, Kiese, Stufen, Geländer, Stauden in Mauerfugen), „nur Arbeit“ statt „0 €“, „Preis je nach Hang“ bei Mauern |
+| Bautagebuch, Foto-Standpunkt | passen in Fenster unter 700 px Breite |
+| Nach dem Hinstellen | die Bibliothek ist nach kurzer Zeit wieder da, auch wenn sich die Maus weiter bewegt (`gg_nur.js`) |
+| Küche | Gerichte für die elf neuen Erntesorten |
+
+Neu ist auch ein Zeichenprogramm: die Netze (Bild und durchsichtig ohne `alphaTest`). Es muss vor dem Livegang einmal durch die Windows-Prüfung (`grafik.md`).
+
 ## Gesehen, noch offen
 
-Nichts.
+- „1 Lichter“ in den Texten von `gg_ideen.js` und `gg_fertig.js` (gesperrt bis V56, F5).
+- Der Berater sagt denselben Satz über Hecken für jede Hecke einzeln.
+- „Naturnah“ am Hang: Die Trockenmauer von heute läuft durch neue Beete. In einem kleinen Garten steht der Sandkasten des Entwurfs weit weg vom Haus (Entwurfs-Motor).
 
 Behoben seit der ersten Runde: die Karten im Regal „Gärten“ behalten ihren Platz, wenn die gerechneten Gärten dazukommen (Hauptchat), die ganze Grenze ist nach dem Treffer zu sehen, kein „Hier gibt es kein Flurstück.“ mehr, wenn nur der Dienst schweigt (beides karte), und die Karte eines Gartens zeigt das Geplante (teilen).

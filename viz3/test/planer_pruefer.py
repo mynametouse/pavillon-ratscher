@@ -188,7 +188,11 @@ with lib.browser() as b:
     # (its ×: in sight, on top and as good as its word)
     KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x')].find(k => k.getClientRects().length); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"
     for id in E("Object.keys(GGORD.REITER).filter(k => !GGORD.REITER[k].ohne)"):
-        E("id => GG.tue(id)", id); pg.wait_for_timeout(900); x = E(KREUZ); auf += bool(x)
+        E("id => GG.tue(id)", id); pg.wait_for_timeout(900); x = E(KREUZ)
+        for _ in range(16):  # (the aerial photo opens its window when the camera has come to rest over the plan: on a busy computer later than the others)
+            if x: break
+            pg.wait_for_timeout(500); x = E(KREUZ)
+        auf += bool(x)
         if L := E(ENG): eng[id] = L
         if L := re.findall(r'[^.\n]*(?:[Kk]lick|\bMaus\b|Strg)[^.\n]*', E("[...document.querySelectorAll('#p-3d > *')].filter(e => e.getClientRects().length).map(e => e.innerText).join('\\n')")): maus[id] = L[:3]
         if x and x['frei']: pg.touchscreen.tap(x['x'], x['y']); pg.wait_for_timeout(400)

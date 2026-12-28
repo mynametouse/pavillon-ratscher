@@ -1791,7 +1791,7 @@ export const GBKAT = (() => {
           0,
           { w: 3.2, d: 5, h: 2.4, dach: 'pult', neig: 5, ueb: 0.25, deck: 'gruen', innen: 'leer' },
         ],
-        ['kies', 0, 0.5, 0, { w: 3.6, d: 6 }],
+        ['kies', 0, 0.25, 0, { w: 3.6, d: 5.5 }],
       ],
     },
     {

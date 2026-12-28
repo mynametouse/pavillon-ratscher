@@ -1,6 +1,6 @@
 # Alltägliches rund ums Haus: Trampolin, Wäschespinne, Mülltonnen …
 
-Wer den Garten einer Familie plant, sucht zuerst nach dem Trampolin, dem Planschbecken, dem Platz für die Mülltonnen. Bis zum 28.12.2026 gab es das Regal voller Laternen und Kräuterspiralen, aber von 250 Alltagswörtern brachten rund 80 nichts oder das Falsche.
+Wer den Garten einer Familie plant, sucht zuerst nach dem Trampolin, dem Planschbecken, dem Platz für die Mülltonnen. Bis zum 28.12.2026 gab es das Regal voller Laternen und Kräuterspiralen, aber von 250 Alltagswörtern brachten fast 100 nichts oder das Falsche.
 Seitdem stehen 30 Dinge und ein Carport im Regal **beider** Gärten (F3): `viz3/src/gg/gg_alltag_dinge.js` (Daten), `gg_alltag_spiel.js` und `gg_alltag_haus.js` (Modelle), der Carport als fertige Ecke in `gbau/gb_katalog.js` (`VORLAGEN`).
 
 | Wo | Was |
@@ -26,6 +26,7 @@ Seitdem stehen 30 Dinge und ein Carport im Regal **beider** Gärten (F3): `viz3/
 5. **Bild:** `python3 viz3/build.py --fast`, dann `bash tools/browser_lock.sh python3 tools/garten/bilder.py --nur moebel-al-…`. Der Planer holt die Bilder von der Hauptseite. Bis sie dort liegen, steht das Ding in `NEU` (`viz3/planer/naht_bilder.py`), und `bauen.sh` legt sein Bild zum Planer.
 6. **Englisch:** `englisch.md`, „Neue Sätze nachziehen“.
 7. **Prüfen:** `node --no-warnings --test viz3/test/unit/alltag_dinge.test.mjs viz3/test/unit/natur_ordnung.test.mjs viz3/test/unit/v26_familie.test.mjs viz3/test/unit/garten_bilder.test.mjs`.
+   Eine fertige Ecke (`VORLAGEN` in `gbau/gb_katalog.js`) muss ohne einen einzigen Hinweis des Beraters stehen, das prüft `gbau.test.mjs`: Der Carport brachte erst 21,6 m² Kies mit, ab 20 m² rät der Berater ab.
 
 **Ein eigenes Zeichenprogramm** kommt mit den Netzen dazu (Bild und durchsichtig ohne `alphaTest`): vor dem Livegang einmal unter Windows bauen lassen (`grafik.md`).
 

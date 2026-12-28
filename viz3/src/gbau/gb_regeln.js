@@ -1215,9 +1215,12 @@ export const GBREGELN = (() => {
       // a trampoline, a slide, a climbing frame: free room all round, that nobody jumps or falls against a fence or a wall
       if (B.innen && B.innen.platz) {
         const frei = B.innen.platz,
-          bis = P => (P.some(p => inP(p, foot)) || foot.some(p => inP(p, P)) ? 0 : polyDist(foot, P)),
+          bis = P => (overlap(foot, P) ? 0 : polyDist(foot, P)),
           nah = [
-            ...(site && site.boundary ? [{ name: 'Grenze', d: polyDist(foot, site.boundary) }] : []),
+            // (what stands across the border has its warning already)
+            ...(site && site.boundary && ganzIn(foot, site.boundary)
+              ? [{ name: 'Grenze', d: polyDist(foot, site.boundary) }]
+              : []),
             ...((site && site.buildings) || []).map(b => ({ name: b.name, d: bis(b.foot) })),
             ...items
               .filter(q => q !== it && !q.B.facts.flaeche && q.B.facts.first > 0.3 && !HANG.has(typeOf(q)))
@@ -1232,7 +1235,9 @@ export const GBREGELN = (() => {
             it.id,
             'hint',
             'freiraum',
-            `${nm}: nur ${de(nah.d)} m Platz (${nah.name}), ringsum sollten ${de(frei, 0)} m frei sein.`,
+            nah.d < 0.05
+              ? `${nm}: kein Abstand (${nah.name}), ringsum sollten ${de(frei, 0)} m frei sein.`
+              : `${nm}: nur ${de(nah.d)} m Platz (${nah.name}), ringsum sollten ${de(frei, 0)} m frei sein.`,
             'So steht es in den Aufbauanleitungen: Abstand zu Zaun, Haus, Ästen, Wäscheleinen und Stromleitungen, damit niemand dagegen springt oder fällt. Am besten steht es eben und weich, auf Rasen oder Rindenmulch.'
           );
       }

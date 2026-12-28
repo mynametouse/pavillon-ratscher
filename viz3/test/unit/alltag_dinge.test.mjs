@@ -149,6 +149,10 @@ test('free room round a play device: fence, house, tree or bench nearer than two
   assert.match(zaun.text, /^Trampolin mit Netz: nur 1,\d m Platz \(Grenze\), ringsum sollten 2 m frei sein\.$/);
   assert.equal(zaun.lvl, 'hint');
   assert.match(rat([platz('al-kletterkuppel', 10, 12)], grenze)[0].text, /nur 0,\d m Platz \(Haus\)/);
+  // half in the house: no metres to it; across the border: that is said by its own warning
+  assert.match(rat([platz('al-wippe', 10, 13.6)], grenze)[0].text, /^Wippe: kein Abstand \(Haus\), ringsum sollten 2 m frei sein\.$/);
+  assert.deepEqual(rat([platz('al-wippe', 0.2, 10, 90)], grenze), []);
+  assert.ok(GBREGELN.check([platz('al-wippe', 0.2, 10, 90)], grenze, {}).some(w => w.k === 'grenze-aussen'));
   // a tree of the garden, a bench; the nearest one is named, once
   const bank = setz(2, 'ding', 10, 9.4, ding(D.byId.get('al-gasgrill'))),
     baum = { name: 'Apfel', tree: true, x: 12.6, y: 7, r: 3 };
