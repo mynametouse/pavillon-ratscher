@@ -1,7 +1,7 @@
 // ===================== planer: a heavy rain in the garden (REGENWELT) =====================
 // The tool „Starkregen“ (window „Werkzeuge“, column „Prüfen“): where the water stands when more falls than the ground and the drains take. In the plan the areas of the official map
-// (grund/karte/starkregen.js), from above and on foot the water itself over the ground (welt/regen_rein.js); in its window how much of the property is wet. Asked for when somebody wants
-// to see it, or quietly once something is planned: then the adviser (gbau/gb_regeln.js) knows as well what would stand in the water.
+// (grund/karte/starkregen.js), from above and on foot the water itself over the ground (welt/regen_rein.js); in its window how much of the property is wet. The map is asked for when
+// somebody wants to see it and not before. The adviser (gbau/gb_regeln.js) says what would stand in the water: it knows the wet places from the packet (grund/karte/nass.js).
 //   REGENWELT.zeige(on)   .stufe('selten' | 'extrem')   .punkt(x, y) → class there        .kasten [w, s, o, n]   .netz: the water's mesh | null   .zustand()
 import * as THREE from 'three';
 import { markDirty } from '../../core/assets.js';
@@ -17,13 +17,14 @@ import { GGORD } from '../../gg/gg_ordnung.js';
 import { SITEPLAN } from '../../world/siteplan.js';
 import { FORMEN } from '../formen/formen_boden.js';
 import { T } from '../grund_text.js';
+import { NASS } from '../karte/nass.js';
 import { STARKREGEN as S } from '../karte/starkregen.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
 import { REGENREIN } from './regen_rein.js';
 export const REGENWELT = (() => {
-  // what it has to know of a garden, and all of it: the place, the border as it is now, whether the garden is an invented one
-  const { ort: ORT, grenze: GRENZE, quellen } = window.GRUNDSTUECK,
+  // what it has to know of a garden, and all of it: the place, the border as it is now, its wet places, whether the garden is an invented one
+  const { ort: ORT, grenze: GRENZE, quellen, nass } = window.GRUNDSTUECK,
     erfunden = (quellen || []).some(q => /^erfunden/.test(q.von || '')),
     grenze = () => (window.GBLAGE && window.GBLAGE.garten) || GRENZE;
   const { min, max, floor } = Math,
@@ -34,6 +35,7 @@ export const REGENWELT = (() => {
     HOCH = 0.06,
     STEIGT = 1.8, // so many seconds the water takes to come up
     D = {}, // what has come, by the rain
+    BEKANNT = nass ? NASS.raster(nass.flaechen) : null,
     Z = { an: false, stufe: 'selten', pkt: null, hub: 0, seit: 0, mode: '', grenze: 0, neu: 0, panel: '' };
   let cv = null,
     gemalt = null,
@@ -185,7 +187,8 @@ export const REGENWELT = (() => {
     if (d) d.bilanz = S.bilanz(d.K, grenze(), FORMEN.haeuser());
     let h = GGORD.kopf('starkregen', 'data-weg');
     if (!erfunden) h += `<p class="gg-sonne-was">${esc(S.regen(Z.stufe, ORT))}</p>`;
-    if (d)
+    // (the colours are the plan's: from above and on foot the water is water)
+    if (d && P.mode === 'top')
       h +=
         `<div class="gp-regen-skala" aria-hidden="true">${S.FARBEN.slice(1).map(f => `<i style="background:${f}"></i>`).join('')}${['10 cm', '30 cm', '50 cm', '1 m', '2 m', '4 m'].map(t => `<span>${t}</span>`).join('')}</div>`; // prettier-ignore
     if (!erfunden && STUFEN.length > 1 && !(D[Z.stufe] || {}).fehlt)
@@ -195,7 +198,7 @@ export const REGENWELT = (() => {
       const w = S.rat(d.bilanz);
       if (w) h += `<p class="gp-regen-rat">${w.split(/(?<=\.) /).map(t => `<span>${esc(t)}</span>`).join(' ')}</p>`; // prettier-ignore
       if (P.mode === 'top') h += `<p class="gp-regen-klein" data-hier>${esc(hier())}</p>`;
-      h += `<p class="gp-regen-klein"><span>${T('Gerechnet ohne Kanal und ohne Versickerung, mit dem Boden von heute.')}</span> <span>${esc(q.was)}: ${esc(q.von)}</span>, ${link(q.link, q.lizenz)}, ${link(q.daten, T('Datenquellen'))}</p>`;
+      h += `<p class="gp-regen-klein"><span>${T('Gerechnet, kein Bescheid: ohne Kanal, ohne Versickerung, mit dem Boden von heute.')}</span> <span>${esc(q.was)}: ${esc(q.von)}</span>, ${link(q.link, q.lizenz)}, ${link(q.daten, T('Datenquellen'))}</p>`;
     }
     if (h !== Z.panel) pan.innerHTML = Z.panel = h;
   }
@@ -296,15 +299,11 @@ export const REGENWELT = (() => {
   const check0 = GBREGELN.check;
   GBREGELN.check = (dinge, ort, x) => {
     const L = check0(dinge, ort, x),
-      d = ort && D.selten;
-    return d && d.K ? L.concat(REGENREIN.rat(dinge, d.K, { hub: FORMEN.hub })) : L;
+      K = ort && ((D.selten && D.selten.K) || BEKANNT);
+    return K ? L.concat(REGENREIN.rat(dinge, K, { hub: FORMEN.hub })) : L;
   };
   // … and no reason to take something out of a garden drawn as a whole
   GBIDEEN.ERLAUBT.bau.add('starkregen');
-  const still = () => {
-    if (!erfunden && !D.selten && GBAU.on && GBAU.state.items.length) hole('selten');
-  };
-  KERN.on('gbau:geaendert', still);
 
   // ---------------- among the tools ----------------
   GGORD.WERKZEUG.starkregen = {
@@ -320,7 +319,6 @@ export const REGENWELT = (() => {
     GG = G;
     G.werkzeug({ id: 'starkregen', name: T('Starkregen'), order: 14, an: () => Z.an, schalte: v => zeige(typeof v === 'boolean' ? v : !Z.an) }); // prettier-ignore
     G.melde({ id: 'ggregen', name: T('Starkregen'), platz: 'oben', el: () => pan, offen: () => !!pan && !pan.hidden, zu: () => zeige(false) }); // prettier-ignore
-    still();
   });
   return {
     zeige,

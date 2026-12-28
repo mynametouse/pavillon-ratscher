@@ -6,6 +6,7 @@
 //   classes: 0 under 10 cm · 1 to 30 · 2 to 50 · 3 to 1 m · 4 to 2 m · 5 to 4 m · 6 deeper        STARKREGEN.spanne(class) → '10 bis 30 cm'        .FARBEN[class]
 //   STARKREGEN.tiefe(K, x, y) → class        .unter(K, ring) → the class that a good part of a thing's outline stands in
 //   STARKREGEN.bilanz(K, ring, [houses]) → { m2, nass, anteil, tief }        .satz(bilanz)   .rat(bilanz)        .malen(K, fine) → { data: RGBA, w, h }: the picture for the plan, its edges rounded
+//   STARKREGEN.ebene(K, class) → where it is at least so deep, 0 … 1 for every pixel, the edge at .RUND (karte/nass.js makes outlines of it)
 //   STARKREGEN.regen(stufe, ort) → how hard it rains        .ohne('BY') → { satz, rat, wort, link }: no such map there, and what there is instead        .quelle()
 // Its limits (docs/planer/karte.md): reckoned without drains and without anything seeping away, for the ground of today; a hint, no promise.
 import { GRUNDGEO } from '../grund_geo.js';
@@ -20,7 +21,8 @@ export const STARKREGEN = (() => {
     // the legend of the service, the same in every state (GetLegendGraphic, 28 December 2026)
     FARBEN = ['#ffffff', '#ccecff', '#99ccff', '#6e99ff', '#3d66ff', '#0033cc', '#08306b'],
     RGB = FARBEN.map(f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16))),
-    MITTE = [0, 0.2, 0.4, 0.75, 1.5, 3, 4.5], // metres: the middle of each class
+    AB = [0, 0.1, 0.3, 0.5, 1, 2, 4], // metres: where each class begins
+    MITTE = [0, 0.2, 0.4, 0.75, 1.5, 3, 4.5], // … and its middle
     OHNE = new Set(['BW', 'BY']), // planned for the end of 2027: asked by the name their layer will have, so that it is there the day it comes
     FLECK = 2, // m²: less is noise at a wall or a kerb
     RUND = 0.42; // … and an area drawn with rounded corners ends here: a ditch a metre wide stays
@@ -140,14 +142,13 @@ export const STARKREGEN = (() => {
       [x0, x1, y0, y1] = rahmen(ring),
       N = new Array(7).fill(0),
       H = haeuser.map(R => ({ R, k: rahmen(R) })),
-      a = K.m * K.m;
-    let m2 = 0;
+      a = K.m * K.m,
+      m2 = Math.abs(ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0)) / 2; // prettier-ignore
     for (let j = Math.max(0, Math.floor((K.y1 - y1) / K.m)); j < Math.min(K.h, (K.y1 - y0) / K.m); j++)
       for (let i = Math.max(0, Math.floor((x0 - K.x0) / K.m)); i < Math.min(K.b, (x1 - K.x0) / K.m); i++) {
         const x = K.x0 + (i + 0.5) * K.m,
           y = K.y1 - (j + 0.5) * K.m;
         if (!drin(ring, x, y)) continue;
-        m2 += a;
         const q = j * K.b + i;
         if (G[q] && !H.some(({ R, k }) => x > k[0] && x < k[1] && y > k[2] && y < k[3] && drin(R, x, y)))
           N[K.K[q]] += a;
@@ -208,15 +209,29 @@ export const STARKREGEN = (() => {
     };
     return zug(zug(A, b, h, 1, b), h, b, b, 1);
   }
-  // each class with all that is deeper as one area, its corners rounded and its edge where it was: at a wall the deep blue ends as sharply as the water does
+  // a class with all that is deeper as one area, its corners rounded: 0 … 1 for every pixel, its edge at RUND
+  const ebene = (K, k) => {
+    const G = pfuetzen(K);
+    return weich(
+      weich(
+        Float32Array.from(K.K, (c, i) => (G[i] && c >= k ? 1 : 0)),
+        K.b,
+        K.h,
+        1
+      ),
+      K.b,
+      K.h,
+      1
+    );
+  };
+  // these areas one over the other, each edge where it was: at a wall the deep blue ends as sharply as the water does
   function malen(K, fein = 2) {
     const { K: C, b, h } = K,
-      G = pfuetzen(K),
       w = b * fein,
       data = new Uint8ClampedArray(w * h * fein * 4),
       tief = C.reduce((s, k) => max(s, k), 0);
     for (let k = 1; k <= tief; k++) {
-      const A = weich(weich(Float32Array.from(C, (c, i) => (G[i] && c >= k ? 1 : 0)), b, h, 1), b, h, 1); // prettier-ignore
+      const A = ebene(K, k);
       for (let j = 0; j < h * fein; j++) {
         const v = min(h - 1.001, max(0, (j + 0.5) / fein - 0.5)),
           j0 = floor(v),
@@ -261,5 +276,24 @@ export const STARKREGEN = (() => {
     daten: DOKU + 'datenquellen/datenquellen_hwk_srg.pdf',
     mehr: DOKU + 'dokumentation/deu/hwk_srg_faq.pdf',
   });
-  return { FARBEN, MITTE, adresse, hole, stufen, spanne, tiefe, bilanz, satz, rat, unter, malen, ohne, regen, quelle };
+  return {
+    FARBEN,
+    MITTE,
+    AB,
+    RUND,
+    ebene,
+    adresse,
+    hole,
+    stufen,
+    spanne,
+    tiefe,
+    bilanz,
+    satz,
+    rat,
+    unter,
+    malen,
+    ohne,
+    regen,
+    quelle,
+  };
 })();

@@ -141,6 +141,11 @@ test('a hut in the water gets a hint, one beside it none', () => {
     );
   assert.equal(L.length, 1);
   assert.deepEqual([L[0].id, L[0].lvl, L[0].k], ['huette', 'hint', 'starkregen']);
+  assert.equal(
+    L[0].kurz,
+    'bei Starkregen unter Wasser',
+    'the place finder paints one colour for every depth, so its few words name none'
+  );
   assert.equal(L[0].text, 'Gartenhaus: Bei Starkregen steht hier Wasser, 10 bis 30 cm hoch.');
   assert.match(L[0].grund, /BKG/);
 });

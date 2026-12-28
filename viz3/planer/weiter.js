@@ -9,6 +9,7 @@ import { DATEN } from '../src/grund/daten/daten.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { NASS } from '../src/grund/karte/nass.js';
 import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
@@ -49,7 +50,10 @@ function funde(el, karte, paket, o) {
   KLIMA.hole(paket.ort, { abbruch: stopp.signal })
     .then(k => (klima = k))
     .catch(() => {});
-  const benannt = p => ({ ...(klima ? KLIMA.trageEin(p, klima) : p), name: paket.name });
+  // … and where a heavy rain gathers there (the federal map, a second): the drawn gardens and the adviser know it from the packet
+  let nass = null;
+  if (!paket.nass) NASS.fuer(paket).then(n => (nass = n));
+  const benannt = p => ({ ...NASS.trageEin(klima ? KLIMA.trageEin(p, klima) : p, nass), name: paket.name });
   async function los(p) {
     if (geht) return;
     // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)

@@ -171,20 +171,22 @@ with lib.browser() as b:
         ck('a red smear is ground at one\'s feet, and red as in the photo from above', t(unten) < 1.35 and t(oben) > 1.6, [t(unten), t(oben)]); G.los(); ctx.close()
     if 'regen' in nur or 'regen-ohne' in nur:
         # where the water stands in a heavy rain (grund/welt/regen.js): the example on a slope, as if it stood in Weimar's park. A made-up federal map: a pool of 16 m on the property, a ditch west of it
-        def echt(pg, **ort):
-            D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/hang.json'), encoding='utf8')); D['ort'].update(ort); D['quellen'] = [{'was': 'Grundstück', 'von': 'Amt', 'lizenz': 'frei', 'stand': '', 'link': ''}]
+        # (the page draws only once it is told to: it loads in a third of the time, and what these windows say needs no picture)
+        def echt(pg, dazu=None, **ort):
+            pg.add_init_script('window.FREEZE = true')
+            D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/hang.json'), encoding='utf8')); D['ort'].update(ort); D.update(dazu or {}); D['quellen'] = [{'was': 'Grundstück', 'von': 'Amt', 'lizenz': 'frei', 'stand': '', 'link': ''}]
             pg.route('**/beispiele/hang.json', lambda r: r.fulfill(status=200, body=json.dumps(D), content_type='application/json'))
         HANG = f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'; regen = lambda G: [u for art, u in G if art == 'regen']; satz = lambda pg: pg.locator('#ggregen').inner_text().replace('\u00a0', ' ')
         da = lambda pg, w: pg.wait_for_function("w => (document.querySelector('#ggregen') || {}).textContent?.replace(/\\u00a0/g, ' ').includes(w)", arg=w, timeout=30000)
         def werkzeug(pg):
             pg.locator('#ggtop [data-gg=werkzeuge]').click(); pg.locator('#ggpop [data-w=starkregen]').click()
     if 'regen' in nur:
-        ctx, pg, G = seite(b); echt(pg); garten(pg, HANG); pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg)
+        ctx, pg, G = seite(b); echt(pg); garten(pg, HANG); pg.evaluate("window.FREEZE = false; GG.ansicht('plan', { ganz: true })"); im_plan(pg)
         ck('nobody is asked about heavy rain before it is wanted', not regen(G), regen(G))
         pg.locator('#ggtop [data-gg=werkzeuge]').click(); t = pg.locator('#ggpop [data-w=starkregen]'); ck('it stands among the tools that check something, with a word on what it does', 'Starkregen' in t.inner_text() and 'Wo bei viel Regen Wasser steht' in t.inner_text(), t.inner_text()); bild(pg, '11-werkzeuge'); t.click()
         da(pg, 'deines Grundstücks'); im_plan(pg); t = satz(pg); m = re.search(r'Auf ([\d.]+) m² deines Grundstücks \((\d+) %\) steht Wasser, an der tiefsten Stelle 30 bis 50 cm\.', t)
         ck('one click: how much of the property is wet, and how deep', bool(m) and 170 < int(m[1]) < 215, t)
-        ck('… what to do with it', 'Dorthin passt ein Teich' in t, t)
+        ck('… what to do with it, and what the colours of the plan mean', 'Dorthin passt ein Teich' in t and pg.locator('#ggregen .gp-regen-skala i').count() == 6, t)
         ck('… how hard it rains for that, what it is reckoned without, and whose map it is', all(w in t for w in ('einmal in 100 Jahren', 'ohne Kanal', '© BKG', 'dl-de/by-2-0')) and pg.locator('#ggregen a[href*=govdata]').count() == 1 and pg.locator('#ggregen a[href*=datenquellen_hwk]').count() == 1, t)
         q = urllib.parse.parse_qs(urllib.parse.urlparse(regen(G)[0]).query); ck('asked once, for the land round the property', len(regen(G)) == 1 and q['layers'] == ['tiefe_agw'] and 480 <= int(q['width'][0]) <= 640, regen(G))
         EK = "(() => { const c = document.querySelector('.gp-regen-bild'), m = new DOMMatrix(getComputedStyle(c).transform), s = document.querySelector('#stage').getBoundingClientRect(), K = REGENWELT.kasten; return [[0, 0, K[0], K[3]], [c.width, 0, K[2], K[3]], [0, c.height, K[0], K[1]]].map(([u, v, x, y]) => { const p = m.transformPoint(new DOMPoint(u, v)), g = SITEPLAN.ground({ clientX: s.left + p.x, clientY: s.top + p.y }); return Math.hypot(g[0] - x, g[1] - y); }); })()"
@@ -204,7 +206,7 @@ with lib.browser() as b:
         # from above and on foot: water over the ground
         pg.evaluate("GG.ansicht('vogel', { ganz: true })"); pg.wait_for_function("GAME.P.mode === 'orbit' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_function('REGENWELT.zustand().steht', timeout=30000); pg.wait_for_timeout(600); bild(pg, '11-regen-vogel')
         z = pg.evaluate("([x, y]) => { const W = REGENWELT.netz, p = W.geometry.attributes.position, c = W.geometry.attributes.color; let da = 0, hoch = 0, tief = 9; for (let i = 0; i < p.count; i++) { if (Math.hypot(p.getX(i) - x - 2, -p.getZ(i) - y) > 6) continue; const t = p.getY(i) - FORMEN.grund(p.getX(i), -p.getZ(i)); da++; hoch = Math.max(hoch, t); tief = Math.min(tief, t); } return { sieht: W.visible, da, hoch, tief, bild: getComputedStyle(document.querySelector('.gp-regen-bild')).display, dreiecke: W.geometry.index.count / 3 }; }", M0)
-        ck('from above water stands on the ground, as deep as the map says', z['sieht'] and z['da'] > 60 and .05 < z['tief'] and .25 < z['hoch'] < .7 and z['bild'] == 'none', z)
+        ck('from above water stands on the ground, as deep as the map says', z['sieht'] and z['da'] > 60 and .05 < z['tief'] and .25 < z['hoch'] < .7 and z['bild'] == 'none' and pg.locator('#ggregen .gp-regen-skala').count() == 0, z)
         # what is planned there
         pg.evaluate("([x, y]) => { window.__a = GBAU.add('laube', x + 2, y, { az: 90, genau: true }); window.__b = GBAU.add('laube', x + 2, y - 14, { az: 90, genau: true }); }", M0); pg.wait_for_function("GBAU.warnings.some(w => w.id === window.__b)", timeout=30000)
         w = pg.evaluate("GBAU.warnings.filter(w => w.k === 'starkregen').map(w => [w.id === window.__a, w.lvl, w.text])"); ck('a hut in the water gets a hint, the one beside it none', len(w) == 1 and w[0][0] and w[0][1] == 'hint' and 'Bei Starkregen steht hier Wasser' in w[0][2], w)
@@ -212,10 +214,14 @@ with lib.browser() as b:
         pg.locator('#ggregen [data-weg]').click(); pg.wait_for_timeout(400); ck('closed: the garden is as it was', pg.evaluate("!REGENWELT.zustand().an && !REGENWELT.netz") and not pg.locator('#ggregen').is_visible())
         ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
     if 'regen-ohne' in nur:
-        # the service is down: a sentence and another try
-        ctx, pg, G = seite(b, aus=('regen',)); echt(pg); garten(pg, HANG); werkzeug(pg); da(pg, 'antwortet gerade nicht'); n = len(regen(G)); bild(pg, '11-regen-aus'); pg.locator('#ggregen [data-regen=nochmal]').click(); pg.wait_for_timeout(900); ck('the service is down: it says so, another try asks again', len(regen(G)) > n >= 1, [n, len(regen(G))]); G.los(); ctx.close()
+        # what stands in the water is known from the packet, nobody is asked for it. Then the service is down: a sentence and another try
+        NASS = {'jahre': 100, 'stand': '2026-12-28', 'flaechen': [{'ab': .1, 'umriss': [[-6, -6], [6, -6], [6, 6], [-6, 6]]}, {'ab': .3, 'umriss': [[-4, -4], [4, -4], [4, 4], [-4, 4]]}]}
+        ctx, pg, G = seite(b, aus=('regen',)); echt(pg, {'nass': NASS}); garten(pg, HANG)
+        pg.evaluate("window.__a = GBAU.add('laube', 0, 0, { az: 90, genau: true }); window.__b = GBAU.add('laube', 0, -14, { az: 90, genau: true }); 0"); pg.wait_for_function("GBAU.warnings.some(w => w.id === window.__b)", timeout=30000)
+        w = pg.evaluate("GBAU.warnings.filter(w => w.k === 'starkregen').map(w => [w.id === window.__a, w.text])"); ck('the adviser knows the wet places from the packet, without asking anybody', len(w) == 1 and w[0][0] and '30 bis 50 cm' in w[0][1] and not regen(G), [w, regen(G)])
+        werkzeug(pg); da(pg, 'antwortet gerade nicht'); n = len(regen(G)); bild(pg, '11-regen-aus'); pg.locator('#ggregen [data-regen=nochmal]').click(); pg.wait_for_timeout(900); ck('the service is down: it says so, another try asks again', len(regen(G)) > n >= 1, [n, len(regen(G))]); G.los(); ctx.close()
         # Bavaria has no such map yet
         ctx, pg, G = seite(b, aus=('regen',)); echt(pg, bundesland='BY', lat=48.15, lon=11.59); garten(pg, HANG); werkzeug(pg); da(pg, 'Für Bayern gibt es diese Karte noch nicht'); ck('where there is no such map it says so and shows the way to the one there is', pg.locator('#ggregen a[href*="lfu.bayern.de"]').count() == 1 and pg.locator('#ggregen [data-regen=nochmal]').count() == 0, satz(pg)); bild(pg, '11-regen-bayern'); G.los(); ctx.close()
         # an invented garden
-        ctx, pg, G = seite(b); garten(pg, HANG); werkzeug(pg); da(pg, 'gibt es nicht wirklich'); ck('an invented garden: it says why there is no map, and asks nobody', not regen(G), satz(pg)); G.los(); ctx.close()
+        ctx, pg, G = seite(b); pg.add_init_script('window.FREEZE = true'); garten(pg, HANG); werkzeug(pg); da(pg, 'gibt es nicht wirklich'); ck('an invented garden: it says why there is no map, and asks nobody', not regen(G), satz(pg)); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

@@ -180,6 +180,7 @@ export const REGENREIN = (() => {
         id: it.id,
         lvl: w.lvl || 'hint',
         k: 'starkregen',
+        ...(w.lvl === 'gut' ? {} : { kurz: T('bei Starkregen unter Wasser') }), // (in the place finder one colour stands for every depth)
         text:
           w.lvl === 'gut'
             ? T('{name}: Eine gute Stelle, bei Starkregen steht hier Wasser, {t} hoch.', { name, t })
