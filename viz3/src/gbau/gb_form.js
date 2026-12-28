@@ -237,6 +237,7 @@ export const GBFORM = (() => {
   //   R = randVon(P, offen)     P: an outline, offen: a line       (it copies the points: P may change afterwards)
   //   R.nah(x, y, bis)          metres to the edge, the shortest Math.hypot over all pieces; more than `bis`: Infinity
   //   R.quadrat(x, y, bis)      the square of it, no more than `bis`: for who takes the root himself
+  //   R.abstand(x, y)           abstand(P, x, y)
   //   R.drin(x, y, vorn)        inside? as drin(P, x, y); vorn: where an edge crosses is reckoned from its first point (gb_natuerlich.js aussen)
   const BUND = 8;
   function randVon(P, offen) {
@@ -297,34 +298,32 @@ export const GBFORM = (() => {
       zuletzt = da;
       return e;
     }
-    return {
-      quadrat,
-      nah(x, y, bis = Infinity) {
-        quadrat(x, y, bis * bis);
-        let d = Infinity;
-        for (let j = 0; j < z; j++) {
-          const i = nahe[j],
-            t = bei(i);
-          d = Math.min(d, Math.hypot(ax[i] + ux[i] * t - x, ay[i] + uy[i] * t - y));
+    function nah(x, y, bis = Infinity) {
+      quadrat(x, y, bis * bis);
+      let d = Infinity;
+      for (let j = 0; j < z; j++) {
+        const i = nahe[j],
+          t = bei(i);
+        d = Math.min(d, Math.hypot(ax[i] + ux[i] * t - x, ay[i] + uy[i] * t - y));
+      }
+      return d > bis ? Infinity : d;
+    }
+    function drin(x, y, vorn) {
+      let c = false;
+      for (let k = 0; k < K; k++) {
+        if (y0[k] > y || y1[k] <= y || x1[k] < x - 1e-6) continue;
+        for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
+          const sy = ay[i],
+            j = i + 1 < m ? i + 1 : 0,
+            ey = ay[j];
+          if (sy > y === ey > y) continue;
+          if (x < (vorn ? (ux[i] * (y - sy)) / uy[i] + ax[i] : ((ax[i] - ax[j]) * (y - ey)) / (sy - ey) + ax[j]))
+            c = !c;
         }
-        return d > bis ? Infinity : d;
-      },
-      drin(x, y, vorn) {
-        let c = false;
-        for (let k = 0; k < K; k++) {
-          if (y0[k] > y || y1[k] <= y || x1[k] < x - 1e-6) continue;
-          for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
-            const sy = ay[i],
-              j = i + 1 < m ? i + 1 : 0,
-              ey = ay[j];
-            if (sy > y === ey > y) continue;
-            if (x < (vorn ? (ux[i] * (y - sy)) / uy[i] + ax[i] : ((ax[i] - ax[j]) * (y - ey)) / (sy - ey) + ax[j]))
-              c = !c;
-          }
-        }
-        return c;
-      },
-    };
+      }
+      return c;
+    }
+    return { quadrat, nah, drin, abstand: (x, y) => (drin(x, y) ? nah(x, y) : -nah(x, y)) };
   }
   // … and for many places of one outline: a grid of it, read between its points; near the edge it asks exactly
   function feld(P, q0 = 0.2) {
@@ -334,19 +333,20 @@ export const GBFORM = (() => {
       y0 = K[2] - q,
       nx = Math.ceil((K[1] - x0) / q) + 2,
       ny = Math.ceil((K[3] - y0) / q) + 2,
-      H = new Float32Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = abstand(P, x0 + i * q, y0 + j * q);
+      H = new Float32Array(nx * ny),
+      { abstand } = randVon(P);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = abstand(x0 + i * q, y0 + j * q);
     return (x, y) => {
       const u = (x - x0) / q,
         v = (y - y0) / q,
         i = Math.floor(u),
         j = Math.floor(v);
-      if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return abstand(P, x, y);
+      if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return abstand(x, y);
       const a = u - i,
         b = v - j,
         o = j * nx + i,
         d = (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + nx] * (1 - a) + H[o + nx + 1] * a) * b;
-      return d > -q * 1.5 && d < q * 1.5 ? abstand(P, x, y) : d;
+      return d > -q * 1.5 && d < q * 1.5 ? abstand(x, y) : d;
     };
   }
   function kasten(P) {

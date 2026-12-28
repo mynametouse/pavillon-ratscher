@@ -1634,20 +1634,22 @@ export const GB3D = (() => {
   // held the page up for two seconds. add() takes from here what fits to the letter (same type, same options); what is left over is given back.
   const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
     VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
+  // (pause(0 … 1): how far it is)
   async function vorbau(items, pause) {
     let t0 = performance.now(),
-      t1 = t0;
+      t1 = t0,
+      n = 0;
     const luft = async () => {
-        const n = performance.now();
-        if (n - t0 < HAEPPCHEN.ms(12) && n - t1 < 250) return;
-        await pause();
+        const t = performance.now();
+        if (t - t0 < HAEPPCHEN.ms(12) && t - t1 < 250) return;
+        await pause(n / items.length);
         t0 = t1 = performance.now();
       },
       // (v26-fluss: waiting for the worker is no work, the pictures went on meanwhile. Taken for work it cost one more picture each time – a hundred of them)
       vom = async p => {
-        const n = performance.now(),
+        const t = performance.now(),
           B = await p;
-        if (performance.now() - n > 1) t0 = performance.now();
+        if (performance.now() - t > 1) t0 = performance.now();
         return B;
       };
     // (the plants' pictures first: without them every bed would be built twice, now and when they come – two seconds at most)
@@ -1661,6 +1663,7 @@ export const GB3D = (() => {
     const hole = E && E.bauten(items, GBKARTEN.doy());
     t0 = performance.now();
     for (const [i, q] of items.entries()) {
+      n = i;
       if (!GBKAT.typ(q.typ)) continue;
       const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
         key = keyOf(it);

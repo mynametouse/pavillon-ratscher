@@ -55,8 +55,8 @@ export const GGFERTIG = (() => {
       { zeig: g.zeig[1], sicht: '' },
     ],
   });
-  // the garden on the plot as it is now: drawn in slices, kept until the plot changes
-  async function idee(id) {
+  // the garden on the plot as it is now: drawn in slices, kept until the plot changes; sagt(0 … 1): how far it is
+  async function idee(id, { sagt } = {}) {
     const g = finde(id);
     if (!g) return null;
     try {
@@ -65,7 +65,7 @@ export const GGFERTIG = (() => {
     const site = GGIDEEN.site0(),
       da = DA.get(id);
     if (da && da.site === site) return da.idee;
-    const i = await GBIDEEN.erzeugeLangsam(auftrag(g), pause); // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
+    const i = await GBIDEEN.erzeugeLangsam({ ...auftrag(g), sagt }, pause); // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
     if (!i) return null;
     i.fertig = id;
     i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
@@ -147,11 +147,12 @@ export const GGFERTIG = (() => {
     R.fehler = '';
     // v26-haerte: stopped with „Rückgängig“ while it is still being drawn, the next card can be clicked at once
     const ich = (R.nr = (R.nr || 0) + 1),
-      frei = () => R.nr === ich && ((R.laeuft = null), neu()),
+      F = GGIDEEN.unterwegs(DA.has(id) && DA.get(id).site === GGIDEEN.site0() ? 0 : 1),
+      frei = () => (F.ende(false), R.nr === ich && ((R.laeuft = null), neu())),
       K = GGIDEEN.kommt((finde(id) || {}).name || 'Garten', frei);
     neu();
     try {
-      const i = await idee(id);
+      const i = await idee(id, { sagt: p => F.ist('zeichnen', p) });
       for (const k of i && !R.gezeigt ? Object.keys(BUILD) : []) {
         await pause(); // (v26-fluss: what a coat of paint costs reads every house of today once – one a picture, not all of them with the shelf's head)
         try {
@@ -168,6 +169,7 @@ export const GGFERTIG = (() => {
               max: 2.6,
               fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
               halt: frei, // v26-haerte
+              weg: F,
             })
           : { ok: false };
       if (r && r.ok) {
