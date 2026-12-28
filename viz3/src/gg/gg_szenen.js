@@ -41,6 +41,7 @@ import { GBUFER } from '../gbau/gb_bachufer.js';
 import { GBSZENEN } from '../gbau/gb_szenen.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
+import { GGFINGER } from './gg_finger.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGWAND } from './gg_dinge_wand.js';
@@ -1016,12 +1017,13 @@ export const GGSZENEN = (() => {
   }
 
   // ---------------------------------------------------------------- pointer, wheel, keys ----------------------------------------------------------------
-  const aufBild = e => e.target === cv;
+  const aufBild = e => e.target === cv,
+    finger = e => !!e.pointerType && e.pointerType !== 'mouse'; // (a tap is the click, gg/gg_finger.js)
   window.addEventListener(
     'pointermove',
     e => {
       if (!armiert()) return;
-      S.maus.auf = aufBild(e);
+      S.maus.auf = aufBild(e) && !finger(e);
       if (S.maus.auf && !HUD.LOCK.on) {
         if (S.fest && Math.hypot(e.clientX - S.fest.mx, e.clientY - S.fest.my) > 6) S.fest = null;
         S.maus.x = e.clientX;
@@ -1036,7 +1038,7 @@ export const GGSZENEN = (() => {
     'pointerdown',
     e => {
       S.ab = null;
-      if (!armiert() || (e.pointerType && e.pointerType !== 'mouse')) return;
+      if (!armiert() || (finger(e) && !GGFINGER.tippt(e))) return;
       if (zuFuss() && HUD.LOCK.on) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1054,7 +1056,7 @@ export const GGSZENEN = (() => {
     e => {
       const d = S.ab;
       S.ab = null;
-      if (!d || !armiert()) return;
+      if (!d || !armiert() || (finger(e) && GGFINGER.mehr)) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700) return;
       e.stopImmediatePropagation();
       try {
@@ -1065,9 +1067,11 @@ export const GGSZENEN = (() => {
         S.maus.x = e.clientX;
         S.maus.y = e.clientY;
         S.maus.auf = S.maus.je = true;
+        if (finger(e) && zuFuss()) S.maus.auf = false; // (on foot it stands where one looks)
         jetzt();
       }
       setze();
+      if (finger(e)) S.maus.auf = false;
     },
     true
   );

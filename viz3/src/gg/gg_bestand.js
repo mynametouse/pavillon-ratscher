@@ -862,7 +862,16 @@ export const GGBEST = (() => {
   function waehleBeimKlick(e) {
     const t = tipp;
     tipp = null;
-    if (!t || !GGr || !GGr.on || sicht() !== 'vogel' || GGr.armiert || S.zieht) return;
+    if (
+      !t ||
+      !GGr ||
+      !GGr.on ||
+      sicht() !== 'vogel' ||
+      GGr.armiert ||
+      S.zieht ||
+      (window.GGFINGER && window.GGFINGER.mehr)
+    )
+      return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5 || e.timeStamp - t.t > 600) return;
     const g = getroffen(e);
     if (!g) return;

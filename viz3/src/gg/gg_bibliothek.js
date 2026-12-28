@@ -29,6 +29,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
+import { GGFINGER } from './gg_finger.js';
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -789,7 +790,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           h += kopfVon(regal(id));
     if (leer() && F.id !== 'heute' && (!kachel || eine))
       h += start(
-        F.id === 'gaerten' ? 'Karte anklicken – schon steht der Garten.' : 'Karte anklicken, dann in den Garten setzen.'
+        GGFINGER.an()
+          ? F.id === 'gaerten'
+            ? 'Karte antippen – schon steht der Garten.'
+            : 'Karte antippen, dann in den Garten tippen.'
+          : F.id === 'gaerten'
+            ? 'Karte anklicken – schon steht der Garten.'
+            : 'Karte anklicken, dann in den Garten setzen.'
       );
     if (!G.length && !h) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
     let nr = 0;
@@ -1209,6 +1216,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       B.trotz = false;
       GG.neu();
     },
+  });
+  // on a phone the library covers the garden: a whole one has been laid, so it makes room for the look at it
+  KERN.on('ggideen:gezeigt', () => {
+    if (!GGFINGER.an() || !schmal() || istZu()) return;
+    B.zuIn[welt()] = true;
+    B.trotz = false;
+    GG.neu();
   });
   // v26-menue: the keys in an open strip of variants – before what the arrow keys do to a chosen thing
   for (const [k, d] of [

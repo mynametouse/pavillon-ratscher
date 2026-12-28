@@ -148,8 +148,8 @@ with lib.browser() as b:
     pg.goto(f'http://localhost:{port}/planer/'); pg.get_by_text('Garten am Hang').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); da = pg.url
     pg.goto(f'http://localhost:{port}/planer/'); pg.locator('.gp-blatt .gp-name').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000)
     ck('the name of a garden on the shelf opens it', pg.url == da, pg.url)
-    pg.wait_for_function("window.PLANER_TEILEN", timeout=30000); Z = pg.evaluate("(() => { const a = document.querySelector('#menu [data-gp-teilen]'), da = !a.hidden; a.click(); return da; })()"); pg.wait_for_selector('dialog[open]', timeout=20000)
-    ck('and it is shared from the menu', Z and 'teilen' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')[:120]); ctx.close()
+    pg.wait_for_function("window.PLANER_TEILEN", timeout=30000); Z = pg.evaluate("(() => { const a = document.querySelector('#menu [data-gp-teilen]'), da = !a.hidden; a.click(); return da; })()"); TEILEN = 'dialog[open][aria-label*="teilen"]'; pg.wait_for_selector(TEILEN, timeout=20000)
+    ck('and it is shared from the menu', Z and 'Link kopieren' in pg.inner_text(TEILEN), pg.inner_text(TEILEN)[:120]); ctx.close()  # (the program is held back here, a window of its own says so)
 
     # --- a phone
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")

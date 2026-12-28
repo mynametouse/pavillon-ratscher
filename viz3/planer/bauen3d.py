@@ -153,7 +153,7 @@ def seite(js):
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), '--bundle', '--minify', '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + lader], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     skript = lambda s: '<script>\n' + s.replace('</script', '<\\/script') + '\n</script>'
-    kopf = '<!doctype html><html lang="de" data-look="ruhig"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
+    kopf = '<!doctype html><html lang="de" data-look="ruhig" data-finger="an"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
     # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs; right behind the guard)
     englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
     if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)

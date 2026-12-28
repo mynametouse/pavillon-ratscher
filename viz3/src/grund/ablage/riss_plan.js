@@ -4,6 +4,8 @@
 //   RISSPLAN.formen({ items, pflanzen }, { bau(it), pflanze(q) })   → [['beet', x, y, x, y, …] …, ['baum', x, y, d] …]     (the kinds: RISS.ARTEN)
 //        bau: { foot: { hx, hy, ver }, facts } of a thing as GBAU.built gives it, or null      pflanze: { art: 'baum' | 'strauch' | 'staude', d } or null
 //   RISSPLAN.text(formen)                                               → '{"v":1,"L":[…]}' as it is stored
+//   RISSPLAN.ausPlan(lager)                                             → formen straight from the plan (gbau-v1, gplan-v1), for a garden nobody has opened in 3D here: a link has no
+//                                                                         room for the drawing (teilen_schlank.js), but who gets it wants to see what was planned before he opens it
 import { GBFORM } from '../../gbau/gb_form.js';
 export const RISSPLAN = (() => {
   const VIEL = 14000, // letters: the browser's small store is shared by all gardens
@@ -69,5 +71,50 @@ export const RISSPLAN = (() => {
   }
   const text = L => JSON.stringify({ v: 1, L });
 
-  return { formen, text };
+  // ---------------- straight from the plan ----------------
+  // The small page does not know the library. A free shape is its own outline, a thing says how wide and deep it is, and its name tells the rest: a house, an open roof, a fence – or
+  // something small. It may come from a stranger: only plain numbers, no shape larger than the garden mode itself would take (GBFORM.ok)
+  const HAUS = /haus$|haus-|^laube|kubus|schuppen|sauna|orangerie|^anbau-(raum|wintergarten)|wagen$|jurte/,
+    DACH = /^(pergola|sitzpavillon|anbau-|holzlager|werkschuppen)/,
+    ZAUN = /(zaun|matte|draht|sichtschutz|tor|mauer)$/,
+    BAUM = /apfel|birne|zwetsche|reneklode|mirabelle|kirsche|pfirsich|nektarine|aprikose|pflaume|quitte|mispel|speierling|maulbeere|elsbeere|nuss|kastanie|erle|linde|eiche|buche$|bergahorn|kugelahorn|esche|salweide|waldkiefer|laerche|birke|amber|eibe|magnolie|trompeten|stechpalme/; // prettier-ignore
+  const mass = (v, sonst) => (Number.isFinite(v) && v > 0 && v < 80 ? v : sonst),
+    ort = q => q && typeof q === 'object' && Math.abs(q.x) < 5000 && Math.abs(q.y) < 5000;
+  function roh(it) {
+    const w = mass(it.o.w, 1.2),
+      d = mass(it.o.d, 0.8),
+      haus = HAUS.test(it.typ);
+    return {
+      foot: { hx: w / 2, hy: d / 2 },
+      facts: {
+        linie: ZAUN.test(it.typ),
+        terrasse: it.typ === 'holzdeck',
+        geschlossen: haus,
+        klein: !haus && !DACH.test(it.typ),
+      },
+    };
+  }
+  function ausPlan(lager) {
+    const lies = n => {
+      try {
+        const L = JSON.parse(lager[n]).items;
+        return Array.isArray(L) ? L.filter(ort).slice(0, 2000) : [];
+      } catch (e) {
+        return [];
+      }
+    };
+    const items = lies('gbau-v1')
+      .filter(it => typeof it.typ === 'string' && it.typ !== 'leitung')
+      .map(it => {
+        const { f, ...o } = it.o && typeof it.o === 'object' ? it.o : {},
+          g = f && GBFORM.ok(f, f.zu ? 'flaeche' : 'linie');
+        return { typ: it.typ, x: it.x, y: it.y, az: Number.isFinite(it.az) ? it.az : 0, o: g ? { f: g } : o };
+      });
+    return formen(
+      { items, pflanzen: lies('gplan-v1') },
+      { bau: roh, pflanze: q => (BAUM.test(q.id) ? { art: 'baum', d: 5 } : { art: 'staude', d: 1 }) }
+    );
+  }
+
+  return { formen, text, ausPlan };
 })();
