@@ -1,0 +1,24 @@
+# Quellen
+
+Alles hier ist in eigenen Worten wiedergegeben. Wer ein Maß ändert, liest vorher nach.
+
+**Vorgehen**
+- Vom Grundstück zum Hausgarten, Merkblatt der Bayerischen Landesanstalt für Weinbau und Gartenbau: Stufen der Planung, Kosten je m². https://neustadt.de/media/1259/vom_grundstueck_zum_hausgarten.pdf
+- Bestandsaufnahme und Analyse, Skript der BOKU Wien: was man aufnimmt und wie man es bewertet. https://boku.ac.at/fileadmin/data/H03000/H85000/H85200/Publikationen/Online_Publikationen/Skript_Bestandsaufnahme_Analyse/Skript_Bestandsaufnahme_Analyse.pdf
+- Booth, Hiss: Residential Landscape Architecture (Buch): vom Funktionsdiagramm über die Form zum Raum, erst am Ende das Material.
+
+**Gestaltung**
+- John Brookes Landscape Archive, Denmans: Raster vom Haus, Masse und Leere. https://www.denmans.org/?p=2024, https://www.denmans.org/?p=7838
+- Gartengestaltung, Verband Wohneigentum: Räume durch Hecken, Beet und Rasen klar trennen, keine kleinen Rasenstücke, Reihenfolge der Arbeiten. https://www.verband-wohneigentum.de/sg-rheinfelden/downloadmime/213160/1.01+Gartengestaltung-1.pdf
+- Formensprachen im Überblick. https://www.landscapingnetwork.com/landscape-design/layouts.html
+- Schmale Gärten. https://www.gartenjournal.net/gartenplaner/vorlagen/handtuchgarten, https://www.selbst.de/gartenideen
+
+**Pflanzen**
+- Staudenmischungen der LWG: Stückzahlen, Gerüst, Begleiter, Bodendecker, Füller. https://lwg.bayern.de/mam/cms06/landespflege/dateien/mischpflanzen_bf.pdf, https://lwg.bayern.de/mam/cms06/landespflege/dateien/staudenmischpflanzen_10_fragen_in.pdf
+- Mischungen für den Schatten. https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schattenmischungen.pdf
+- Lebensbereiche der Stauden nach Hansen und Stahl. https://publikationen.sachsen.de/bdb/artikel/15221/documents/18362
+- Größen, Licht, Boden, Befruchter: `viz3/extra/pflanzen/dist/gartenplaner/pflanzen.json`, dort mit Quellen je Art.
+
+**Maße** stehen mit ihrer Quelle in `masse.md`.
+
+**Recht** kommt aus `viz3/src/grund/klima/` (Nachbarrecht und Bauordnungen der Länder, mit Paragrafen).
