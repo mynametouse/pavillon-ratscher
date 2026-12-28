@@ -269,10 +269,10 @@ export const GGPAPIERREIN = (() => {
     }
     let nr = 0;
     for (const z of dinge) if (z.art !== 'ding') z.nr = ++nr;
-    // trees first, then by their size
-    const baum = z => !!z.L[0].baum || z.h >= 7,
-      gehoelze = [...G.values()].sort((a, b) => baum(b) - baum(a) || b.h - a.h || a.name.localeCompare(b.name, 'de'));
-    for (const z of gehoelze) ((z.nr = ++nr), (z.baum = baum(z)));
+    // trees first, then shrubs, at last the herbs that stand alone, each by their size
+    const wuchs = z => (z.wuchs === 'kraut' ? 2 : z.wuchs === 'baum' || z.h >= 7 ? 0 : 1),
+      gehoelze = [...G.values()].sort((a, b) => wuchs(a) - wuchs(b) || b.h - a.h || a.name.localeCompare(b.name, 'de')); // prettier-ignore
+    for (const z of gehoelze) ((z.nr = ++nr), (z.baum = wuchs(z) === 0), (z.kraut = wuchs(z) === 2));
     return { dinge, gehoelze };
   }
   function menge(z) {
@@ -337,9 +337,10 @@ export const GGPAPIERREIN = (() => {
   // ---------------- what has to be bought ----------------
   // the list of the garden as one orders it (gbau/gb_einkauf.js: D.einkauf), for a document that has every plant in a table of its own: the perennials are one line here, trees and shrubs
   // another; the timber has its lengths
+  const EINZELN = 'Stauden und Kräuter, einzeln gesetzt';
   function bestellung(D) {
     const G = D.gehoelze.filter(g => !g.fest),
-      baum = G.length ? [{ name: 'Bäume und Sträucher', n: G.length, einheit: 'Stück', arten: new Set(G.map(g => g.key)).size, eur: summe(G, g => g.eur), fuer: [], liste: 'Bäume und Sträucher' }] : [], // prettier-ignore
+      baum = [['Bäume und Sträucher', false], [EINZELN, true]].map(([name, kraut]) => [name, G.filter(g => (g.wuchs === 'kraut') === kraut)]).filter(([, Q]) => Q.length).map(([name, Q]) => ({ name, n: Q.length, einheit: 'Stück', arten: new Set(Q.map(g => g.key)).size, eur: summe(Q, g => g.eur), fuer: [], liste: name })), // prettier-ignore
       L = D.einkauf.gruppen.map(g => {
         const T = g.zeilen.filter(z => z.topf),
           rest = g.zeilen.filter(z => !z.topf).map(z => ({ name: z.was, n: z.menge, einheit: z.einheit, dazu: z.laengen && z.laengen.length ? '' : z.dazu, kg: z.kg, eur: z.eur, fuer: z.fuer, laengen: z.laengen || [] })), // prettier-ignore
@@ -366,7 +367,7 @@ export const GGPAPIERREIN = (() => {
     const L = [...G.values()];
     if (sort.gehoelze.length) {
       const g = {
-          titel: 'Bäume und Sträucher',
+          titel: sort.gehoelze.every(z => z.kraut) ? EINZELN : 'Bäume und Sträucher',
           Z: sort.gehoelze,
           eur: sort.gehoelze.reduce((s, z) => s + z.eur, 0),
           std: 0,
@@ -429,6 +430,7 @@ export const GGPAPIERREIN = (() => {
     hoch,
     felder,
     stauden,
+    EINZELN,
     bestellung,
     gruppen,
     flug,

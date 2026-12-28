@@ -170,7 +170,7 @@ export const GGPAPIER = (() => {
         key: e.p.id + (e.p.sorte ? ':' + e.p.sorte : ''),
         name: GPLAN.M.fullName(e.p),
         latein: e.p.art || '',
-        baum: /baum/.test(e.p.schicht || '') && e.p.form !== 'strauch',
+        wuchs: /kraut|boden|wurzel/.test(e.p.schicht || '') ? 'kraut' : /baum/.test(e.p.schicht || '') && e.p.form !== 'strauch' ? 'baum' : 'strauch', // prettier-ignore
         x: r2(e.x),
         y: r2(e.y),
         h: r2(g.H),
@@ -525,7 +525,7 @@ export const GGPAPIER = (() => {
     try {
       if (!(window.GGJAHRE && window.GGJAHRE.an)) L.setze('mittag');
       await ruhe(12000);
-      const O = safe(() => orte(D), []),
+      const O = D.dinge.length || D.gehoelze.length ? safe(() => orte(D), []) : [],
         BL = E.blicke(O.length),
         n = E.bilder.length + BL.length;
       let i = 0;

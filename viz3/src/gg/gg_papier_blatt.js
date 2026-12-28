@@ -16,7 +16,7 @@ export const GGPAPIERBLATT = (() => {
     // the space inside a sheet's margins, below its heading and above its foot
     W = 186,
     H = 246,
-    NEBEN = 52, // the legend beside the plan
+    NEBEN = [52, 46, 44], // the legend beside the plan
     LISTE = 43; // the names of the numbers beside the drawing
   const PX = 8.5; // points of a picture to a millimetre of paper
   // ---------------- what goes where ----------------
@@ -59,11 +59,10 @@ export const GGPAPIERBLATT = (() => {
         ...[bestand(D), abschied(D)].filter(L => L.length).map(L => gruppeHoch([], b, liste(L))),
       ],
       unten = ceil(spalten3(hoehen((W - 14) / 3))) + 7,
-      daneben = hoehen(NEBEN).reduce((s, v) => s + v, 0),
       rand = 4,
-      wN = W - NEBEN - 5,
       hU = H - unten,
-      mN = daneben < H ? R.massstab(b, h, wN - rand, H - rand, R.BILD) : 1e9,
+      // (a narrower legend where that makes the plan larger)
+      [mN, , wN] = NEBEN.map((n, i) => [hoehen(n).reduce((s, v) => s + v, 0) < H ? R.massstab(b, h, W - n - 5 - rand, H - rand, R.BILD) : 1e9, i, W - n - 5]).sort((a, c) => a[0] - c[0] || a[1] - c[1])[0], // prettier-ignore
       mU = hU > 110 ? R.massstab(b, h, W - rand, hU - rand, R.BILD) : 1e9,
       // (a large garden gets nearly the whole sheet, below it only what the numbers mean: how much of it there is stands in the tables)
       hK = H - ceil(Z.dinge.filter(z => z.nr).length / 4) * 4.8 - 5,
@@ -102,15 +101,17 @@ export const GGPAPIERBLATT = (() => {
         L = teile(q);
         if (L.length <= 12) break;
       }
-    const mW = L[0].m;
     // of a large garden the whole on one sheet, and larger only the parts where things lie close together: meadow, hedges and trees are plain enough from far
-    const alle = L;
-    let ueber = null;
+    let ueber = null,
+      alle = L;
     if (L.length > 4) {
       const q = R.massstab(b, h, wW - 7, wH - 7),
+        B = um(q, wW, min(wH, (h * 1000) / q + 18)),
         M = L.filter(B => R.dicht(D, B) >= 1);
-      if (M.length && M.length < L.length - 1) [L, ueber] = [M, um(q, wW, min(wH, (h * 1000) / q + 18))];
+      if (!M.length) alle = L = [B];
+      else if (M.length < L.length - 1) [L, ueber] = [M, B];
     }
+    const mW = L[0].m;
     const px = (w, h) => [round(w * PX), round(h * PX)],
       bilder = o.ohne ? [] : [{ id: 'titel', art: 'vogel', px: px(210, 172) }, { id: 'plan', art: 'oben', kasten: [plan.B.x0, plan.B.y0, plan.B.x1, plan.B.y1], px: px(plan.w, plan.h) }]; // prettier-ignore
     // the views on foot: a wide one, two beside each other, a wide one – as many as there are
@@ -121,7 +122,7 @@ export const GGPAPIERBLATT = (() => {
       Z,
       K,
       plan,
-      werk: { m: mW, L, alle, ueber, je, raster: R.raster(K, mW), liste: L.length > 1 ? '' : sitz.wo },
+      werk: { m: mW, L, alle, ueber, je, raster: R.raster(K, mW), liste: alle.length > 1 || mW !== am ? '' : sitz.wo },
       bilder,
       blicke,
     };
@@ -144,13 +145,9 @@ export const GGPAPIERBLATT = (() => {
   // „186 m² Beete, 90 m² Rasen und 257 m² Blumenwiese“
   function kurz(g) {
     if (g.gruen) {
-      const b = g.Z.filter(z => z.baum).reduce((s, z) => s + z.n, 0),
-        s = g.Z.reduce((s, z) => s + z.n, 0) - b;
-      return liste(
-        [b ? `${b} ${b === 1 ? 'Baum' : 'Bäume'}` : '', s ? `${s} ${s === 1 ? 'Strauch' : 'Sträucher'}` : ''].filter(
-          Boolean
-        )
-      );
+      const n = f => g.Z.filter(f).reduce((s, z) => s + z.n, 0),
+        [b, s, k] = [n(z => z.baum), n(z => !z.baum && !z.kraut), n(z => z.kraut)];
+      return liste([b ? `${b} ${b === 1 ? 'Baum' : 'Bäume'}` : '', s ? `${s} ${s === 1 ? 'Strauch' : 'Sträucher'}` : '', k ? `${k} einzelne ${k === 1 ? 'Staude' : 'Stauden'}` : ''].filter(Boolean)); // prettier-ignore
     }
     const beet = g.Z.filter(z => z.art === 'beet' && z.L[0].flaeche),
       L = beet.length ? [`${R.knapp(beet.reduce((s, z) => s + z.m2, 0))} m² Beete`] : [],
@@ -183,15 +180,17 @@ export const GGPAPIERBLATT = (() => {
   // the widths of a table's columns in millimetres, 0: what is left
   const spalten = (...L) => `<colgroup>${L.map(w => `<col${w ? ` style="width:${w}mm"` : ''}>`).join('')}</colgroup>`;
   // ---------------- the sheets ----------------
+  // (a design without anything in it: the garden of today to look at and one drawing to draw into)
+  const leer = D => !D.dinge.length && !D.gehoelze.length && !(D.umbau || []).length,
+    recht = D => `<p class="recht">Eine Skizze aus dem Modell, kein Lageplan eines Vermessers und keine Rechtsberatung. Verbindliche Auskunft gibt ${esc(D.amt || 'das Bauamt')}. Vor dem Graben nach Leitungen fragen.</p>${D.quellen.length ? `<p class="recht">${D.quellen.map(esc).join('; ')}</p>` : ''}`; // prettier-ignore
   function titelblatt(D, E, bilder, o) {
     const G = R.gruppen(D, E.Z),
-      leer = !G.length,
       zeile = g =>
         `<tr><th>${esc(g.titel)}</th><td>${esc(kurz(g))}</td><td class="z">${g.eur ? R.grob(g.eur) : ''}</td></tr>`,
       qm = R.flaeche(D.grenze);
     return `<section class="blatt titel" data-titel="">${bilder.titel ? `<img class="gross" src="${bilder.titel}" alt="">` : '<div class="gross"></div>'}<div class="inhalt">
 <h1>${esc(D.name)}</h1><p class="unterzeile">Gartenplan, ${esc(entwurfName(D))}<span>${qm > 1 ? R.de(round(qm), 0) + ' m² Grundstück' : ''}</span></p>
-${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="was">${G.map(zeile).join('')}<tr class="summe"><th>Zusammen</th><td>Material und Pflanzen, geschätzt${D.summe.std >= 1 ? `; dazu etwa ${R.de(D.summe.std >= 100 ? round(D.summe.std / 10) * 10 : round(D.summe.std), 0)} Stunden eigene Arbeit` : ''}</td><td class="z">${R.grob(D.summe.eur)}</td></tr></table>`}
+${leer(D) ? `<p>In diesem Entwurf ist noch nichts geplant. Auf dem letzten Blatt ist Platz, um Ideen einzuzeichnen.</p>${recht(D)}` : `<table class="was">${G.map(zeile).join('')}<tr class="summe"><th>Zusammen</th><td>Material und Pflanzen, geschätzt${D.summe.std >= 1 ? `; dazu etwa ${R.de(D.summe.std >= 100 ? round(D.summe.std / 10) * 10 : round(D.summe.std), 0)} Stunden eigene Arbeit` : ''}</td><td class="z">${R.grob(D.summe.eur)}</td></tr></table>`}
 </div>${FUSS(D, o)}</section>`; // prettier-ignore
   }
   function legende(D, E) {
@@ -233,7 +232,7 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
       dabei = T => {
         const Q = [...E.Z.dinge.filter(z => z.nr), ...E.Z.gehoelze].filter(z => alle.length < 2 || T.some(B => darauf(z, B))), // prettier-ignore
           frei = H - 13 - max(...T.map(B => ((B.y1 - B.y0) * 1000) / B.m)) - (je > 1 ? 5 : 0);
-        return E.werk.liste || (alle.length > 1 && ceil(Q.length / 4) * 4.5 + 3 < frei) ? namen(Q) : '';
+        return E.werk.liste || ceil(Q.length / 4) * 4.5 + 3 < frei ? namen(Q) : '';
       },
       // where the drawing goes on beyond this part's edge
       weiter = B => Object.fromEntries([['links', -1, 0], ['rechts', 1, 0], ['oben', 0, -1], ['unten', 0, 1]].map(([s, i, j]) => ((da) => [s, L.some(da) ? `weiter in Teil ${L.findIndex(da) + 1}` : alle.some(da) ? 'siehe Übersicht' : ''])(q => q.i === B.i + i && q.j === B.j + j))), // prettier-ignore
@@ -243,7 +242,7 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
       const T = L.slice(i, i + je),
         bild =
           je > 1 ? T.map(B => `<div><h3>Teil ${L.indexOf(B) + 1}</h3>${zeichnung(B)}</div>`).join('') : zeichnung(T[0]);
-      h += blatt(D, o, 'Bauen und pflanzen', `<div class="gp-zeichnung${je > 1 ? ' paar' : ''}">${bild}</div>${E.werk.liste === 'neben' ? dabei(T) + fuss : fuss + dabei(T)}`, 'werk ' + (E.werk.liste === 'neben' ? 'neben' : ''), (L.length > je ? `<div class="gp-teil">${P.teile(D, L, i)}</div>` : '') + massstabKopf(m), L.length > je ? `Teil ${i + 1} von ${L.length}` : ''); // prettier-ignore
+      h += blatt(D, o, leer(D) ? 'Zum Einzeichnen' : 'Bauen und pflanzen', `<div class="gp-zeichnung${je > 1 ? ' paar' : ''}">${bild}</div>${E.werk.liste === 'neben' ? dabei(T) + fuss : fuss + dabei(T)}`, 'werk ' + (E.werk.liste === 'neben' ? 'neben' : ''), (L.length > je ? `<div class="gp-teil">${P.teile(D, L, i)}</div>` : '') + massstabKopf(m), L.length > je ? `Teil ${i + 1} von ${L.length}` : ''); // prettier-ignore
     }
     return h;
   }
@@ -266,16 +265,20 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
     if (!Z.length) return '';
     const zeile = z => `<tr><td>${nr(z.nr)}</td><td><b>${esc(z.name)}</b></td><td>${R.masse(z)}</td><td>${wo(z.L.map(d => mitte(d.P)), E)}</td><td class="z">${/^(bau|klein|hecke|mauer)$/.test(z.art) ? zurGrenze(D, z.L.map(d => d.P)) : ''}</td></tr>`; // prettier-ignore
     return `<h2>Bauten, Wege und Flächen</h2><p>Die Nummern und Felder stehen auf der Zeichnung „Bauen und pflanzen“. Der Abstand zur Grenze ist der kleinste.</p>
-<table class="mat">${spalten(8, 46, 0, 36, 18)}<thead><tr><th></th><th>Was</th><th>Maße</th><th>Feld</th><th class="z">zur Grenze</th></tr></thead><tbody>${Z.map(zeile).join('')}</tbody></table>`; // prettier-ignore
+<table class="mat">${spalten(8, 46, 0, 36, 18)}<thead><tr><th></th><th>Was</th><th>Maße</th><th>im Feld</th><th class="z">zur Grenze</th></tr></thead><tbody>${Z.map(zeile).join('')}</tbody></table>`; // prettier-ignore
   }
   // ---------------- plants ----------------
   const spanne = m => (m >= 1 ? R.de(m, 1).replace(/,0$/, '') + ' m' : round(m * 20) * 5 + ' cm');
   function gehoelze(D, E) {
     const Z = E.Z.gehoelze;
     if (!Z.length) return '';
-    const z0 = Z.find(z => z.pflanz);
-    return `<h2>Bäume und Sträucher</h2><p>${E.Z.dinge.some(z => z.nr) ? '' : 'Die Nummern und Felder stehen auf der Zeichnung „Bauen und pflanzen“. '}${z0 && Z.every(z => !z.pflanz || String(z.pflanz) === String(z0.pflanz)) ? `Gepflanzt wird von ${MONAT[z0.pflanz[0] - 1]} bis ${MONAT[z0.pflanz[1] - 1]}, solange der Boden offen ist. ` : ''}Farbiger Balken: Blüte, gepunktete Linie: Ernte. Hoch und breit wird eine Pflanze erst mit den Jahren.</p>
-<table class="pfl">${spalten(8, 0, 9, 15, 14, 58, 29, 15)}<thead><tr><th></th><th>Pflanze</th><th class="z">Stück</th><th class="z">wird hoch</th><th class="z">breit</th><th>${P.jahrKopf()}</th><th>Feld</th><th class="z">zur Grenze</th></tr></thead><tbody>${Z.map(z => `<tr><td>${nr(z.nr)}</td><td><b>${esc(z.name)}</b>${z.latein ? ` <i class="lat">${esc(z.latein)}</i>` : ''}</td><td class="z">${z.n}</td><td class="z">${spanne(z.h)}</td><td class="z">${spanne(z.w)}</td><td>${P.jahr({ bl: z.bl && z.bl.monate ? P.monate(z.bl.monate) : [], farbe: z.bl && z.bl.farbe, ernte: z.ernte })}</td><td>${wo(z.L.map(g => [g.x, g.y]), E, 10)}</td><td class="z">${zurGrenze(D, z.L.map(g => [[g.x, g.y]]))}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
+    const holz = Z.filter(z => !z.kraut),
+      kraut = Z.filter(z => z.kraut),
+      z0 = holz.find(z => z.pflanz);
+    return `<h2>${holz.length ? 'Bäume und Sträucher' : R.EINZELN}</h2><p>${E.Z.dinge.some(z => z.nr) ? '' : 'Die Nummern und Felder stehen auf der Zeichnung „Bauen und pflanzen“. '}${z0 && holz.every(z => !z.pflanz || String(z.pflanz) === String(z0.pflanz)) ? `Gepflanzt wird von ${MONAT[z0.pflanz[0] - 1]} bis ${MONAT[z0.pflanz[1] - 1]}, solange der Boden offen ist. ` : ''}Farbiger Balken: Blüte, gepunktete Linie: Ernte. Hoch und breit wird eine Pflanze erst mit den Jahren.</p>${tafel(D, E, holz.length ? holz : kraut)}${holz.length && kraut.length ? `<h3>${R.EINZELN}</h3>${tafel(D, E, kraut)}` : ''}`; // prettier-ignore
+  }
+  function tafel(D, E, Z) {
+    return `<table class="pfl">${spalten(8, 0, 9, 15, 14, 58, 29, 15)}<thead><tr><th></th><th>Pflanze</th><th class="z">Stück</th><th class="z">wird hoch</th><th class="z">breit</th><th>${P.jahrKopf()}</th><th>im Feld</th><th class="z">zur Grenze</th></tr></thead><tbody>${Z.map(z => `<tr><td>${nr(z.nr)}</td><td><b>${esc(z.name)}</b>${z.latein ? ` <i class="lat">${esc(z.latein)}</i>` : ''}</td><td class="z">${z.n}</td><td class="z">${spanne(z.h)}</td><td class="z">${spanne(z.w)}</td><td>${P.jahr({ bl: z.bl && z.bl.monate ? P.monate(z.bl.monate) : [], farbe: z.bl && z.bl.farbe, ernte: z.ernte })}</td><td>${wo(z.L.map(g => [g.x, g.y]), E, 10)}</td><td class="z">${zurGrenze(D, z.L.map(g => [[g.x, g.y]]))}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
   }
   const MONAT = [
     'Januar',
@@ -313,7 +316,7 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
     const viel = z => (z.n ? GBEINKAUF.viel({ menge: z.n, einheit: z.einheit }).replace(/^\d{4,}/, n => R.de(+n, 0)) : ''), // prettier-ignore
       preis = z => (z.eur >= 0.5 ? R.grob(z.eur) : ''),
       unter = z => [z.liste ? `${z.arten} ${z.arten > 1 ? 'Arten' : 'Art'}, die Liste steht unter „${z.liste}“` : GBEINKAUF.wofuer(z.fuer), z.dazu, GBEINKAUF.schwer(z.kg || 0)].filter(Boolean).map(esc).join('; '), // prettier-ignore
-      kant = L => `<table class="mat kant">${spalten(56, 0, 22, 20)}<thead><tr><th>Kantholz und Bretter</th><th>Stück und Länge</th><th class="z">zusammen</th><th class="z">etwa</th></tr></thead><tbody>${L.map(z => `<tr><td><b>${esc(z.name)}</b><br><span class="leise">${unter(z)}</span></td><td>${z.laengen.slice(0, 7).map(([l, n]) => `${n}\u00a0×\u00a0${R.de(l, 2)}\u00a0m`).join(', ')}${z.laengen.length > 7 ? ` und ${z.laengen.length - 7} weitere Längen` : ''}</td><td class="z">${viel(z)}</td><td class="z">${preis(z)}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
+      kant = L => `<table class="mat kant">${spalten(56, 0, 22, 20)}<thead><tr><th>Kantholz und Bretter</th><th>Stück und Länge</th><th class="z">insgesamt</th><th class="z">etwa</th></tr></thead><tbody>${L.map(z => `<tr><td><b>${esc(z.name)}</b><br><span class="leise">${unter(z)}</span></td><td>${z.laengen.slice(0, 7).map(([l, n]) => `${n}\u00a0×\u00a0${R.de(l, 2)}\u00a0m`).join(', ')}${z.laengen.length > 7 ? ` und ${z.laengen.length - 7} weitere Längen` : ''}</td><td class="z">${viel(z)}</td><td class="z">${preis(z)}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
     let h = `<h2 class="ort"><span>Material zum Bestellen</span><em>etwa ${R.grob(M.eur)}</em></h2><p>Für den ganzen Garten zusammengezählt und nach Händlern geordnet. Preise sind grobe Richtwerte 2026 ohne Arbeit; etwa ein Zehntel mehr nehmen.${M.fracht ? ' ' + esc(M.fracht) : ''}</p>`;
     for (const g of M.gruppen) {
       const H = g.zeilen.filter(z => z.laengen && z.laengen.length),
@@ -334,13 +337,13 @@ ${leer ? '<p>In diesem Entwurf ist noch nichts geplant.</p>' : `<table class="wa
     return `<h2>Jahr für Jahr</h2><table class="mat">${spalten(16, 0, 26, 20)}<thead><tr><th>Jahr</th><th>Was dazukommt</th><th class="z">Arbeit</th><th class="z">etwa</th></tr></thead><tbody>${[...J.values()].sort((a, b) => a.jahr - b.jahr).map(F => `<tr><td><b>${F.jahr}</b></td><td>${esc(liste([...F.M].map(([k, n]) => (n > 1 ? n + ' × ' : '') + k)))}</td><td class="z">${F.std >= 1 ? round(F.std) + ' Std.' : ''}</td><td class="z">${R.grob(F.eur)}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
   }
   function wissen(D) {
+    if (leer(D)) return '';
     const H = D.hinweise;
     let h = '<h2>Gut zu wissen</h2>';
     h += H.length
       ? `<ul class="hin">${H.map(w => `<li${w.lv === 'warn' ? ' class="warn"' : ''}><b>${esc(w.kopf)}</b>${w.wo.length ? ` <span class="leise">${esc(liste(w.wo.slice(0, 8)))}${w.wo.length > 8 ? ' …' : ''}</span>` : ''}${w.grund ? `<small>${esc(w.grund)}</small>` : ''}</li>`).join('')}</ul>` // prettier-ignore
       : '<p>Nichts einzuwenden: Grenzabstand, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
-    h += `<p class="recht">Eine Skizze aus dem Modell, kein Lageplan eines Vermessers und keine Rechtsberatung. Verbindliche Auskunft gibt ${esc(D.amt || 'das Bauamt')}. Vor dem Graben nach Leitungen fragen.</p>`; // prettier-ignore
-    if (D.quellen.length) h += `<p class="recht">${D.quellen.map(esc).join('; ')}</p>`;
+    h += recht(D);
     return h;
   }
   // ---------------- the document ----------------
@@ -367,7 +370,7 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
 .nr{display:inline-flex;align-items:center;justify-content:center;min-width:4.4mm;height:4.4mm;padding:0 .7mm;border:.22mm solid #23241f;border-radius:2.2mm;font:600 7pt/1 'IBM Plex Sans',system-ui,sans-serif;background:#fff}
 .neben .inhalt{display:flex;gap:5mm}.neben .gp-leg{flex:1;min-width:0}.unter .gp-leg,.fluss .gp-leg{columns:3;column-gap:7mm;margin-top:5mm}
 .gp-leg .gr{margin-bottom:3.4mm;break-inside:avoid}.gp-leg h3{margin-bottom:1mm;padding-bottom:.8mm;border-bottom:.25mm solid #23241f;break-after:avoid}.gp-leg p{display:flex;align-items:baseline;gap:1.6mm;padding:.35mm 0;font-size:8.4pt;line-height:1.3;break-inside:avoid}
-.gp-leg p .nr{flex:none;align-self:flex-start}.gp-leg p span{flex:1;min-width:0}.gp-leg em{font-style:normal;color:#5f635a;white-space:nowrap}.gp-leg .dazu{color:#5f635a;padding-top:.8mm}
+.gp-leg p .nr{flex:none;align-self:flex-start}.gp-leg p span{flex:1;min-width:0;hyphens:auto;overflow-wrap:break-word}.gp-leg em{font-style:normal;color:#5f635a;white-space:nowrap}.gp-leg .dazu{color:#5f635a;padding-top:.8mm}
 .gp-zeichnung{padding:2mm 0 0 4mm}.gp-zeichnung.paar{display:flex;gap:8mm}.paar h3{margin:0 0 3mm}.gp-namen{columns:4;column-gap:4mm;margin:3mm 0 0 4mm}.gp-namen p{display:flex;gap:1.5mm;align-items:baseline;padding:.2mm 0;font-size:7.9pt;line-height:1.25;break-inside:avoid}.gp-namen .nr{flex:none;transform:scale(.88);margin:-.2mm -.2mm}
 .werk.neben .inhalt{flex-wrap:wrap;gap:0 5mm;align-content:flex-start}.werk.neben .gp-namen{flex:1;columns:1;margin:1mm 0 0}.werk.neben .gp-zl{flex-basis:100%}.gp-zeichnung svg{overflow:visible}.gp-zl{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin:2.4mm 0 0 4mm;font-size:7.8pt;color:#5f635a}.gp-zl span{display:flex;align-items:center;gap:1.4mm}.gp-zl svg{width:9mm;height:3.6mm}
 .gp-jahr{width:54mm;height:4.4mm}.pfl td{vertical-align:middle;padding-top:.65mm;padding-bottom:.65mm}.pfl th{padding-bottom:.4mm}.lat{color:#5f635a}.nrs{white-space:nowrap;overflow:hidden}.nrs .nr{margin-right:.8mm}

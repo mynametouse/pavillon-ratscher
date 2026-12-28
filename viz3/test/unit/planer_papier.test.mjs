@@ -26,7 +26,7 @@ function garten(b = 20, h = 40, o = {}) {
       ding('hochbeet', 'Hochbeet', BEETE, 16, 1, 1.2, 2.4, { h: 0.45 }),
       ding('ding', 'Runder Tisch', 'Zum Sitzen, Kochen, Spielen', 4, 8, 0.8, 0.8),
     ],
-    gehoelze = [strauch(1.5, 9), strauch(1.5, 12), strauch(b - 1.5, h - 2), { ...strauch(9, 18), key: 'apfel', name: 'Apfel', latein: 'Malus domestica', baum: true, h: 6, w: 6, eur: 60 }]; // prettier-ignore
+    gehoelze = [strauch(1.5, 9), strauch(1.5, 12), strauch(b - 1.5, h - 2), { ...strauch(9, 18), key: 'apfel', name: 'Apfel', latein: 'Malus domestica', wuchs: "baum", h: 6, w: 6, eur: 60 }]; // prettier-ignore
   return {
     name: 'Mustergarten', entwurf: 'A', titel: 'Muster', tag: '2026-12-28', grenze: kasten(0, 0, b, h),
     haus: [{ name: 'Haus', nachbar: false, h: 8, P: kasten(4, h - 12, 10, 8) }, { name: 'Nachbarhaus', nachbar: true, h: 8, P: kasten(b + 4, h - 12, 10, 8) }],
@@ -115,6 +115,22 @@ test('a large garden: the whole on one sheet, larger only where things lie close
   const weit = E.Z.gehoelze.flatMap(z => z.L.map(g => ({ z, g }))).filter(({ g }) => !E.werk.L.some(q => g.x > q.x0 && g.x < q.x1 && g.y > q.y0 && g.y < q.y1)); // prettier-ignore
   assert.ok(weit.length, 'one shrub is far away');
   for (const { z } of weit) assert.match(U, new RegExp(`font-weight="600"[^>]*>${z.nr}</text>`));
+});
+
+test('an empty garden: three sheets, the last one to draw into, however large it is', () => {
+  for (const [b, h, m] of [
+    [20, 40, 200],
+    [120, 100, 1000],
+  ]) {
+    const D = garten(b, h, { dinge: [], gehoelze: [], einkauf: { gruppen: [], fracht: '' } }),
+      E = B.entwurf(D),
+      d = B.heft(D, E, {}, {});
+    assert.deepEqual([E.werk.L.length, E.werk.m, d.match(/<section class="blatt(?! *folge)/g).length], [1, m, 3]); // prettier-ignore
+    assert.match(d, /noch nichts geplant/);
+    assert.match(d, />Zum Einzeichnen</);
+    assert.doesNotMatch(d, /Nichts einzuwenden|Material zum Bestellen/);
+    assert.equal(d.match(/keine Rechtsberatung/g).length, 1);
+  }
 });
 
 test('a narrow garden is drawn at 1:100 in two parts beside each other, a large one gets the whole sheet for its plan', () => {
@@ -220,6 +236,19 @@ test('what to buy: the perennials in one line, trees in another, timber with its
   const Q = R.bestellung(D).gruppen;
   assert.deepEqual(Q.map(g => g.id), ['lose', 'holz', 'pflanzen']); // prettier-ignore
   assert.equal(Q[2].zeilen[0].n, 3);
+});
+
+test('a herb that stands alone is no shrub: a number, a table and a line of its own', () => {
+  const D = garten();
+  D.gehoelze.push(strauch(4, 4, { key: 'rhabarber', name: 'Rhabarber', wuchs: 'kraut', h: 1.2, eur: 9 }), strauch(5, 4, { key: 'rhabarber', name: 'Rhabarber', wuchs: 'kraut', h: 1.2, eur: 9 })); // prettier-ignore
+  const Z = R.sorten(D).gehoelze,
+    h = B.heft(D, B.entwurf(D), {}, {}),
+    P = R.bestellung(D).gruppen.find(g => g.id === 'pflanzen').zeilen;
+  assert.deepEqual(Z.map(z => [z.name, z.baum, z.kraut]).slice(-1), [['Rhabarber', false, true]]); // prettier-ignore
+  assert.match(h, /1 Baum, 3 Sträucher und 2 einzelne Stauden/);
+  assert.match(h, /<h2>Bäume und Sträucher<\/h2>[^]*<h3>Stauden und Kräuter, einzeln gesetzt<\/h3>[^]*Rhabarber/);
+  assert.deepEqual(P.slice(0, 2).map(z => [z.name, z.n, z.eur]), [['Bäume und Sträucher', 4, 120], ['Stauden und Kräuter, einzeln gesetzt', 2, 18]]); // prettier-ignore
+  assert.match(B.heft({ ...D, gehoelze: D.gehoelze.slice(-2) }, B.entwurf({ ...D, gehoelze: D.gehoelze.slice(-2) }), {}, {}), /<h2>Stauden und Kräuter, einzeln gesetzt<\/h2>/); // prettier-ignore
 });
 
 test('the groups of the first sheet add up to the whole', () => {

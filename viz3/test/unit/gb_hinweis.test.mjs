@@ -34,6 +34,11 @@ test('whom a sentence speaks of', () => {
     assert.deepEqual(H.teile(text), { name, rest }, text);
   assert.equal(H.teile('Der Teich liegt unter Linde.').name, '', 'one of its kind stands for itself');
 });
+test('what is to be done is no name: two jobs for the same trees stay two lines, each with its reason', () => {
+  const L = [w('Beim Pflanzen einen Wühlmauskorb um den Ballen: Apfel, Quitte.', 1, 'hint', 'g', 'Mäuse'), w('Mit Pfahl pflanzen und anbinden: Apfel, Quitte.', 2, 'hint', 'g', 'Wind')], // prettier-ignore
+    G = H.gruppen(L);
+  assert.deepEqual(G.map(g => [g.kopf, g.grund, g.L.length]), L.map(q => [q.text, q.grund, 1])); // prettier-ignore
+});
 test('one matter, one line; the places behind it, each with a name of its own', () => {
   const L = [
       w('Wildobst-Hecke steht nicht ganz auf dem Grundstück.', 1),
