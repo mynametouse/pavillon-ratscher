@@ -1,13 +1,14 @@
 // ===================== planer: the soil of a place (BODEN, pure) =====================
-// SoilGrids knows the soil of the world in squares of 250 m: enough for a first guess, not for a garden. So its answer only fills in the form, and three questions tell the
-// soil that is really there – knead, roll, rub, as the soil surveyors do it (Fingerprobe, Bayerische Landesanstalt für Landwirtschaft). docs/planer/klima.md
-//   await BODEN.vorschlag({ lat, lon }, { holen = fetch, abbruch }) → { art: 'sand' | 'lehm' | 'ton' | 'schluff', ph, fein: 'sandiger Lehm', sand, schluff, ton (%),
-//       quelle, quellen: [as in the packet], hinweis } | null (nobody knows; towns are white spots).   Throws only when given up (error.art === 'abbruch').
+// The federal soil map (grund/karte/bodenkarte.js) knows the soil of Germany by the neighbourhood, SoilGrids that of the world in squares of 250 m: enough for a first guess, not for
+// a garden. So their answer only fills in the form, and three questions tell the soil that is really there – knead, roll, rub, as the soil surveyors do it (Fingerprobe, Bayerische Landesanstalt für Landwirtschaft). docs/planer/klima.md
+//   await BODEN.vorschlag({ lat, lon, land }, { holen = fetch, abbruch }) → { art: 'sand' | 'lehm' | 'ton' | 'schluff' | 'moor', ph | null, quelle, quellen: [as in the packet], hinweis,
+//       the map: kalk?, stein?, nass?: 'grund' | 'stau' (bodenkarte.js)      SoilGrids: fein: 'sandiger Lehm', sand, schluff, ton (%) } | null (nobody knows).   Throws only when given up (error.art === 'abbruch').
 //   BODEN.FRAGEN → [{ id: 'kneten' | 'rollen' | 'reiben', tun, frage, antworten: [{ id, text }] } × 3]
 //   BODEN.ausAntworten({ kneten, rollen, reiben }) → { art, ph: null, name, text, tun, quelle, quellen } | null while one is missing
 //   BODEN.ART.lehm → { name, text, tun } what the soil means for the garden      BODEN.ausKorn({ sand, schluff, ton }) → { art, fein }      BODEN.trageEin(paket, boden) → a packet
 import { NETZ } from '../daten/netz.js';
 import { T } from '../grund_text.js';
+import { BODENKARTE } from '../karte/bodenkarte.js';
 export const BODEN = (() => {
   const zahl = Number.isFinite;
   const ART = {
@@ -30,6 +31,12 @@ export const BODEN = (() => {
       name: T('Schluffboden'),
       text: T('Fruchtbar und mehlig fein. Nach Regen verschlämmt er leicht und bildet eine Kruste.'),
       tun: T('Immer bedeckt halten, mit Mulch oder Pflanzen, und Kompost einarbeiten.'),
+    },
+    // (only a map says so)
+    moor: {
+      name: T('Moorboden'),
+      text: T('Dunkel, locker und meist nass. Trocknet er aus, sackt er zusammen.'),
+      tun: T('Nicht entwässern, Beete hoch anlegen und mit Mulch bedecken.'),
     },
   };
   // the main groups of the German soil survey (KA5), a little simplified
@@ -72,27 +79,50 @@ export const BODEN = (() => {
       korn = { sand: p(w.sand), schluff: p(w.silt), ton: p(w.clay) };
     return { ...ausKorn(korn), ph: zahl(w.phh2o) ? Math.round(w.phh2o * 10) / 10 : null, ...korn };
   }
-  async function vorschlag({ lat, lon }, { holen, abbruch, zeit = 15000, versuche = 2 } = {}) {
-    const netz = NETZ.mach({ holen, abbruch, zeit, versuche });
+  async function ausSoilgrids({ lat, lon }, netz) {
     // towns are blank there: then the open country two and four kilometres off
     for (const [dy, dx] of [
       [0, 0],
       [0.02, 0.03],
       [-0.03, -0.05],
-    ])
-      // prettier-ignore
+    ]) {
+      const b = lesen(await netz.hole(adresse(lat + dy, lon + dx), 'json'));
+      if (b)
+        return {
+          ...b,
+          quelle: 'SoilGrids',
+          hinweis: T(
+            'Das ist nur eine grobe Schätzung für die Gegend. Mit drei Fragen findest du heraus, wie dein Boden wirklich ist.'
+          ),
+          quellen: [DIENST],
+        };
+    }
+    return null;
+  }
+  async function ausKarte(ort, netz) {
+    const b = (ort.land || 'DE') === 'DE' && (await BODENKARTE.frage(ort, netz));
+    return b
+      ? {
+          ...b,
+          ph: null,
+          quelle: 'Bodenkarte',
+          hinweis: T(
+            'Das gilt für die Gegend, nicht für dein Beet. Mit drei Fragen findest du heraus, wie dein Boden wirklich ist.'
+          ),
+          quellen: [BODENKARTE.QUELLE],
+        }
+      : null;
+  }
+  // who is asked, the best first: whoever is silent or knows nothing leaves it to the next
+  const DIENSTE = [ausKarte, ausSoilgrids];
+  async function vorschlag(ort, { holen, abbruch, zeit = 15000, versuche = 2 } = {}) {
+    const netz = NETZ.mach({ holen, abbruch, zeit, versuche });
+    for (const frag of DIENSTE)
       try {
-        const b = lesen(await netz.hole(adresse(lat + dy, lon + dx), 'json'));
-        if (b)
-          return {
-            ...b,
-            quelle: 'SoilGrids',
-            hinweis: T('Das ist nur eine grobe Schätzung für die Gegend. Mit drei Fragen findest du heraus, wie dein Boden wirklich ist.'),
-            quellen: [DIENST],
-          };
+        const b = await frag(ort, netz);
+        if (b) return b;
       } catch (e) {
         if (e.art === 'abbruch') throw e;
-        return null;
       }
     return null;
   }
@@ -155,7 +185,9 @@ export const BODEN = (() => {
   function trageEin(paket, b) {
     const { art, quelle, fein, sand, schluff, ton } = b,
       alt = paket.boden || {},
-      boden = { art, ph: b.ph ?? alt.ph ?? null, quelle, ...(fein ? { fein, sand, schluff, ton } : {}) };
+      // (three questions tell the soil itself, the map alone knows of lime, stones and water: that stays)
+      karte = Object.fromEntries(['kalk', 'stein', 'nass'].map(k => [k, b[k] ?? alt[k]]).filter(q => q[1])),
+      boden = { art, ph: b.ph ?? alt.ph ?? null, quelle, ...(fein ? { fein, sand, schluff, ton } : {}), ...karte };
     return { ...paket, boden, quellen: [...(paket.quellen || []).filter(q => q.was !== 'Boden'), ...b.quellen.map(q => ({ ...q }))] }; // prettier-ignore
   }
   return { vorschlag, FRAGEN, ausAntworten, ausKorn, ART, adresse, trageEin };

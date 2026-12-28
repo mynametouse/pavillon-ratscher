@@ -44,6 +44,6 @@ with lib.browser() as b:
     pg.keyboard.press('Enter'); pg.wait_for_selector('.gp-beispiel', timeout=20000); ck('… one key and he is at his gardens', pg.url.endswith('/planer/'), pg.url); pg.context.close()
     pg = b.new_context(viewport={'width': 1280, 'height': 631}).new_page()
     pg.add_init_script("{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; }")
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang'); pg.wait_for_selector(FENSTER, timeout=40000)
-    ck('a browser that draws no 3D says so, and what helps', 'Hardwarebeschleunigung' in pg.inner_text(FENSTER) and pg.locator(FENSTER + ' [data-tu=neu]').count() == 1, pg.inner_text(FENSTER)); pg.context.close()
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang'); pg.wait_for_selector('.o3 h2', timeout=40000); t = pg.inner_text('.o3')
+    ck('a browser that draws no 3D says so, and what helps', all(w in t for w in ('kein 3D-Bild', 'Grafikbeschleunigung', 'Meine Gärten')) and pg.locator('.o3 [data-o3=nochmal]').count() == 1 and pg.locator(FENSTER).count() == 0, t); pg.context.close()
     ck.errors(errs); ck.done()

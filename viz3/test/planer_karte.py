@@ -1,7 +1,7 @@
 # the general garden planner, steps 1 and 2 (docs/planer/karte.md): find a place, see it from above, take the parcels by click or draw the border, look at the numbers, go on. Every
 # service is made up (planer_karte_muster.py: an invented village in Thuringia), so nothing is asked on the net; the real ones: planer_karte_dienste.py.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_karte
-import sys, os, json, math
+import sys, os, re, json, math, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 port = sys.argv[1]
@@ -120,6 +120,8 @@ with lib.browser() as b:
     pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
     n = (p.get('nass') or {}).get('flaechen') or []; ck('… and the packet knows where a heavy rain gathers, with the source', [f['ab'] for f in n] == [.1, .3] and all(abs(v) < 40 for f in n for q in f['umriss'] for v in q) and [q['lizenz'] for q in p['quellen'] if 'Starkregen' in q['was']] == ['dl-de/by-2-0'], json.dumps(p.get('nass')))
     a = (p.get('schutz') or {}).get('gebiete') or [{}]; ck('… and which part of it is protected, with the source', len(a) == 1 and a[0].get('art') == 'lsg' and .1 < a[0].get('anteil', 0) < .9 and len(a[0].get('flaechen') or []) >= 1 and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Schutzgebiete'] == ['CC BY 4.0'], json.dumps(p.get('schutz'), ensure_ascii=False))
+    w = [u for a, u in G if a == 'wasser']; ck('… the map of waters was asked too, once: there is none here, and what stays unknown is written down', len(w) == 1 and '/identify?' in w[0] and p['schutz'].get('fehlt') == ['lsg'] and any('WasserBLIcK' in q['von'] for q in p['quellen']), [w, p['schutz'].get('fehlt')])
+    w = [u for a, u in G if a == 'boden']; ck('… and the federal soil map what the ground is, once, by the neighbourhood', len(w) == 1 and p.get('boden') == {'art': 'lehm', 'ph': None, 'quelle': 'Bodenkarte', 'kalk': True, 'nass': 'grund'} and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Boden'] == ['GeoNutzV'] and re.fullmatch(r'\d+\.\d{1,3},\d+\.\d{1,3}', urllib.parse.parse_qs(urllib.parse.urlparse(w[0]).query)['geometry'][0]), [w, p.get('boden')])
     with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
     datei = json.load(open(d.value.path(), encoding='utf8')); ck('saved as a file', datei == p and d.value.suggested_filename == 'Garten-in-Musterdorf.garten.json', d.value.suggested_filename)
     ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0 and not pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pav-')).length"))
