@@ -530,8 +530,11 @@ export const ENTPLAN = (() => {
     function hangRasen(E, soll) {
       const eckigF = form !== 'kreis' && form !== 'fluss',
         halt = ENTHANG.halt(L, E, dT, soll),
+        // (a terrace that stands on a wall itself: a planted strip lies before it, or the two walls become a single high one)
+        front = Math.max(0, R.zelle((tb.u0 + tb.u1) / 2, tb.v1)),
+        vor = Math.abs(zTer - L.relief.z[front]) > 0.7 ? 1.7 * halt.luft : halt.luft,
         // (one has to get past between it and the house, and where the way runs nothing is dug away)
-        S = ENTHANG.stufen(L, maske(k => E[k] && L.dH[k] >= 1.9), { soll, m: tm, dT, eckig: eckigF, mod, n: m2G > 900 ? 3 : 2, luft: halt.luft }), // prettier-ignore
+        S = ENTHANG.stufen(L, maske(k => E[k] && L.dH[k] >= 1.9), { soll, m: tm, dT, eckig: eckigF, mod, n: m2G > 900 ? 3 : 2, luft: halt.luft, vor }), // prettier-ignore
         prozent = Math.round(100 * ENTHANG.fall(L, E, dT, soll));
       S.forEach((q, i) => {
         const f = { id: i ? 'stufe' + (i + 1) : 'mitte', art: 'rasen', name: i ? (q.z > S[0].z ? 'Obere Rasenterrasse' : 'Untere Rasenterrasse') : 'Rasenterrasse', m: q.m, eben: halt.art, hub: q.hub, hoehe: q.z }; // prettier-ignore
@@ -1452,6 +1455,12 @@ export const ENTPLAN = (() => {
         };
       glaette(0, 4);
       glaette(1, 5);
+      // (a meadow is no place one has to reach: right below a terrace that stands on a wall no ladder leads into it)
+      if (artW === 'tritt' && nr && /^fuell/.test(flaechen[nr - 1].id)) {
+        const H = hoehenfeld(),
+          z = p => H[Math.max(0, R.zelle(p[0], p[1]))];
+        if (H && Math.abs(z(dicht[0]) - z(dicht[i1])) > 0.5 * 0.15 * auf.filter(v => !v).length) return null;
+      }
       let f = null;
       for (let i = 0; i < auf.length;) {
         let j = i;

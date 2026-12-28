@@ -8,6 +8,11 @@ import { ENTECKEN } from '../../src/entwurf/entwurf_ecken.js';
 import { GBFORM } from '../../src/gbau/gb_form.js';
 
 const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+  segD = (p, a, b) => {
+    const [x, y] = [b[0] - a[0], b[1] - a[1]],
+      t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)));
+    return Math.hypot(a[0] + t * x - p[0], a[1] + t * y - p[1]);
+  },
   r1 = v => Math.round(v * 10) / 10,
   ZIEL = /^(terrasse|platz|kueche|spiel|hof|wasser)$/;
 
@@ -161,7 +166,17 @@ export function messe(D, site, { I, arten, passt } = {}) {
     kurze = laeufe.filter(l => l.n > 1).reduce((g, l) => (!g || l.tief < g.tief ? l : g), null);
   // ---- earth and walls
   const E = [...eben, ...stufen].map(i => i.o.erd).filter(Boolean),
-    mauern = E.flatMap(e => e.mauer || []),
+    // (behind a stair that stands before it nobody sees a wall)
+    aufWeg = p =>
+      D.flaechen.some(
+        f => f.art === 'weg' && f.linie && f.linie.some((q, j) => j && segD(p, f.linie[j - 1], q) < f.b / 2 + 0.25)
+      ),
+    mauern = [...eben, ...stufen].flatMap(i =>
+      ((i.o.erd || {}).mauer || []).map(m => {
+        const frei = GBFORM.welt(i, m.p.map(p => [p[0], p[1]])).map((p, j) => (m.p[j][3] - m.p[j][2] > 1.5 && aufWeg(p) ? 0 : m.p[j][3] - m.p[j][2])); // prettier-ignore
+        return { ...m, hoch: Math.max(0, ...frei) };
+      })
+    ),
     wasser = D.flaechen.filter(f => f.art === 'wasser' && f.P && !f.bestand),
     hub = P => {
       const Z = GBFORM.kurve(P, true, 0.5).map(p => h(p[0], p[1]));

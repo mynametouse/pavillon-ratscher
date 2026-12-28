@@ -10,7 +10,7 @@
 //   ENTHANG.halt(L, E, dT, m2)     { art: 'boeschung' | 'mauer', luft: metres a step needs beside it for that }
 //   ENTHANG.kanten(L, f, terrace)  what holds a level place, for the drawing: { mauer: lines, strich: the strokes of a bank } or null
 //   ENTHANG.stufen(L, E, o)        → [{ Z: cells, P?: corners [u, v], m, hub, m2 }] level steps along the slope, the one nearest to the terrace first
-//        o: { soll: m², m: middle of the terrace, dT, eckig, n, mod, luft }
+//        o: { soll: m², m: middle of the terrace, dT, eckig, n, mod, luft, vor: metres to the terrace }
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTFORM } from './entwurf_form.js';
 export const ENTHANG = (() => {
@@ -87,7 +87,7 @@ export const ENTHANG = (() => {
       E = E0.slice(),
       aus = [];
     let offen = o.soll;
-    for (let k = 0; k < R.n; k++) if (o.dT[k] < (o.luft || 1.5)) E[k] = 0; // (the terrace has a wall or a bank of its own)
+    for (let k = 0; k < R.n; k++) if (o.dT[k] < (o.vor || o.luft || 1.5)) E[k] = 0; // (the terrace has a wall or a bank of its own)
     for (let nr = 0; nr < (o.n || 2) && offen > 10; nr++) {
       const S = (o.eckig ? kasten : band)(Math.min(offen, 150), nr);
       if (!S) break;
