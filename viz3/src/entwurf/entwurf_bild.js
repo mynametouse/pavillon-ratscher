@@ -1,0 +1,124 @@
+// ===================== entwurf 9: the plan as a drawing (ENTBILD, pure) =====================
+//   ENTBILD.plan(D, o)   → SVG text of a design (ENTWURF.zeichne): areas with their textures, plants as crowns with shade, furniture, names, scale, north
+//     o: { b: width in px, namen: true | false, fragment: prefix of ids }
+import { GBFORM } from '../gbau/gb_form.js';
+export const ENTBILD = (() => {
+  const r2 = v => Math.round(v * 100) / 100,
+    esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]),
+    zufall = (i, k) => {
+      const v = Math.sin(i * 127.1 + k * 311.7 + 3.3) * 43758.5453;
+      return v - Math.floor(v);
+    };
+  const FARBE = {
+    grund: '#dfe8cf', terrasse: '#d8cdbd', rasen: '#a9cf7c', platz: '#dccfb4', kueche: '#c9b08a', spiel: '#ecd9a4', hof: '#cfc6b4', wasser: '#7db7d8', wiese: '#c5d98a', obst: '#bcd58a', hain: '#9dbf86',
+    beet: '#8fb070', gehoelz: '#6f9a5c', schatten: '#7ea57a', vorgarten: '#9dbb7c', stell: '#cbc4b8', weg: '#dfd3bc', bestand: '#cfcac0', haus: '#b9b4ad', bau: '#b98a5c',
+  }; // prettier-ignore
+  const BELAG = { platten: '#d9d2c6', kies: '#e4d9c0', splitt: '#dad3c4', mulch: '#b48f68', holz: '#cda477', gras: '#b9d587', tritt: '#d9d2c6' }; // prettier-ignore
+  function plan(D, o = {}) {
+    const L = D.L,
+      bd = L.site.boundary,
+      // (ids of one page: two plans of the same idea must not share a clip path)
+      id = o.fragment || 'e' + (D.K ? D.K.id : '') + (bd.reduce((h, p) => (h * 31 + Math.round(p[0] * 100) * 7 + Math.round(p[1] * 100)) | 0, D.flaechen.length) >>> 0).toString(36), // prettier-ignore
+      umfeld = o.umfeld ?? 4,
+      X = bd.map(p => p[0]),
+      Y = bd.map(p => p[1]),
+      x0 = Math.min(...X) - umfeld,
+      x1 = Math.max(...X) + umfeld,
+      y0 = Math.min(...Y) - umfeld,
+      y1 = Math.max(...Y) + umfeld,
+      w = x1 - x0,
+      h = y1 - y0,
+      b = o.b || 640,
+      pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
+      rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P);
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x0)} ${r2(-y1)} ${r2(w)} ${r2(h)}" width="${b}" height="${Math.round((b * h) / w)}" role="img" aria-label="${esc(o.titel || (D.K ? D.K.name : 'Garten'))}">`;
+    s += `<defs><clipPath id="${id}g"><polygon points="${pt(bd)}"/></clipPath><pattern id="${id}p" width="1.2" height="0.8" patternUnits="userSpaceOnUse"><rect width="1.2" height="0.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".045"/></pattern><pattern id="${id}h" width="0.3" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#8a5f35" stroke-opacity=".45" stroke-width=".05"/></pattern></defs>`; // prettier-ignore
+    s += `<g transform="scale(1,-1)"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
+    for (const P of L.site.neigh || []) s += `<polygon points="${pt(P)}" fill="#dcdad4" stroke="#c2bfb7" stroke-width=".12"/>`; // prettier-ignore
+    if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
+    s += `<polygon points="${pt(bd)}" fill="${FARBE.beet}"/><g clip-path="url(#${id}g)">`;
+    // the ground, what lies lowest first
+    const rang = { beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
+      F = [...(D.beete || []), ...D.flaechen].sort((a, c) => (rang[a.art] ?? 2) - (rang[c.art] ?? 2));
+    for (const f of F) {
+      const bel = f.belag && BELAG[f.belag],
+        farbe = bel || (f.art === 'beet' && f.schatten ? FARBE.schatten : FARBE[f.art] || '#ccc');
+      if (f.art === 'weg' || (f.art === 'bestand' && f.linie)) {
+        const P = f.dicht || f.linie;
+        if (f.belag === 'tritt') {
+          for (const q of f.tritte || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".22" fill="#cfc8bb" stroke="#a9a293" stroke-width=".04"/>`; // prettier-ignore
+          continue;
+        }
+        s += `<polyline points="${pt(P)}" fill="none" stroke="#b9ab8e" stroke-width="${r2(f.b + 0.12)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/><polyline points="${pt(P)}" fill="none" stroke="${farbe}" stroke-width="${r2(f.b)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/>`; // prettier-ignore
+        continue;
+      }
+      if (!f.P) continue;
+      const P = pt(rundweg(f.P)),
+        rand = { rasen: '#8fb863', wasser: '#4f8fb5', terrasse: '#a89c8a', platz: '#b9a985', kueche: '#8f7550', hof: '#a99f8c', spiel: '#c9b278', stell: '#a39c8f', wiese: '#a9c26c', obst: '#a3bd70', hain: '#86a96f' }[f.art]; // prettier-ignore
+      s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
+      if ((f.art === 'terrasse' || f.art === 'platz') && f.belag !== 'kies' && f.belag !== 'splitt') s += `<polygon points="${P}" fill="url(#${id}${f.belag === 'holz' ? 'h' : 'p'})"/>`; // prettier-ignore
+      if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
+        GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3).slice(0, 700).forEach((q, i) => {
+          s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r=".07" fill="${['#fff', '#f3d34a', '#e06b52', '#7f86cf'][i % 4]}" fill-opacity=".9"/>`;
+        });
+      if (f.art === 'wasser') s += `<polygon points="${P}" fill="none" stroke="#e9e2cf" stroke-width=".35" stroke-opacity=".8"/>`; // prettier-ignore
+    }
+    // perennials and shrubs as clumps in the colours of their planting
+    for (const q of D.tuffs || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(q[2])}" fill="${q[3]}"${q[4] ? ` fill-opacity="${q[4]}"` : ''}/>`; // prettier-ignore
+    for (const q of D.beetreihen || []) s += `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".75"/>`; // prettier-ignore
+    for (const q of D.hecken || []) s += `<polyline points="${pt(q.dicht || q.L)}" fill="none" stroke="${q.farbe || '#4f7a45'}" stroke-width="${r2(q.b)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
+    // hedges, shrubs and walls of today
+    for (const q of L.site.busch || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(Math.max(0.35, q[2]))}" fill="#8a9d7c"/>`; // prettier-ignore
+    for (const q of L.site.things || []) if (q[4] === 'mauer') s += `<rect x="${r2(q[0])}" y="${r2(q[2])}" width="${r2(q[1] - q[0])}" height="${r2(q[3] - q[2])}" fill="#a9a398"/>`; // prettier-ignore
+    // what is built, with its shade to the north-east
+    const schatten = P => `<polygon points="${pt(P.map(p => [p[0] + 0.55, p[1] + 0.45]))}" fill="#20301a" fill-opacity=".22"/>`;
+    for (const q of D.bauten || []) {
+      if (!q.P) continue;
+      s += q.flach ? '' : schatten(q.P);
+      s += `<polygon points="${pt(q.P)}" fill="${q.farbe || FARBE.bau}" stroke="#5d4a36" stroke-width=".09"/>`;
+      if (q.first) s += `<line x1="${r2(q.first[0][0])}" y1="${r2(q.first[0][1])}" x2="${r2(q.first[1][0])}" y2="${r2(q.first[1][1])}" stroke="#5d4a36" stroke-width=".07"/>`; // prettier-ignore
+    }
+    for (const q of D.moebel || []) s += q.r ? `<circle cx="${r2(q.x)}" cy="${r2(q.y)}" r="${q.r}" fill="${q.farbe || '#8a6a48'}" stroke="#5d4a36" stroke-width=".05"/>` : `<polygon points="${pt(q.P)}" fill="${q.farbe || '#a07c55'}" stroke="#5d4a36" stroke-width=".05"/>`; // prettier-ignore
+    s += '</g>';
+    for (const q of L.site.buildings || []) s += schatten(q.foot) + `<polygon points="${pt(q.foot)}" fill="${FARBE.haus}" stroke="#6f6a63" stroke-width=".14"/>`; // prettier-ignore
+    for (const q of L.site.reserve || []) s += `<polygon points="${pt(q.foot)}" fill="${FARBE.wasser}" stroke="#4f8fb5" stroke-width=".12"/>`; // prettier-ignore
+    const krone = (x, y, r, farbe, i, neu) => {
+      let t = `<circle cx="${r2(x + 0.4)}" cy="${r2(y + 0.32)}" r="${r2(r)}" fill="#1f3018" fill-opacity=".17"/>`;
+      const n = Math.max(7, Math.round(r * 5));
+      let P = '';
+      for (let a = 0; a < n; a++) {
+        const z = r * (0.88 + 0.16 * zufall(a, i));
+        P += (a ? ' ' : '') + r2(x + z * Math.cos((a / n) * 6.283)) + ',' + r2(y + z * Math.sin((a / n) * 6.283));
+      }
+      t += `<polygon points="${P}" fill="${farbe}" fill-opacity="${neu ? 0.62 : 0.5}" stroke="${neu ? '#3f6b35' : '#6d7f62'}" stroke-width=".07" stroke-linejoin="round"${neu ? '' : ' stroke-dasharray=".35 .2"'}/><circle cx="${r2(x)}" cy="${r2(y)}" r=".16" fill="#5b4630"/>`; // prettier-ignore
+      return t;
+    };
+    (L.site.trees || []).forEach((t, i) => (s += krone(t[0], t[1], t[2], '#8fa882', i, false)));
+    (D.baeume || []).forEach((t, i) => (s += krone(t.x, t.y, t.r, t.farbe || '#5f9a4e', i + 40, true)));
+    s += `<polygon points="${pt(bd)}" fill="none" stroke="#55604a" stroke-width=".16"/>`;
+    if (L.gate) s += `<circle cx="${r2(L.gate[0])}" cy="${r2(L.gate[1])}" r=".45" fill="#fff" stroke="#55604a" stroke-width=".14"/>`; // prettier-ignore
+    s += '</g>';
+    if (o.namen !== false) {
+      const gr = Math.max(0.62, w / 52),
+        wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
+      const seen = [];
+      for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])]) {
+        if (f.art === 'weg' || f.art === 'bestand' || f.id === 'parterre') continue;
+        const m = f.m ? L.R.welt(...f.m) : f.P && GBFORM.mitte(f.P);
+        if (!m || seen.some(q => q.name === f.name && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 14)) continue;
+        seen.push({ m, name: f.name });
+        const kurz = { ziel: 'Sitzplatz', hof: f.schuppen ? 'Schuppen' : 'Kompost', stell: 'Räder' }[f.id] || f.name;
+        s += wort(m[0], m[1] - gr * 0.3, kurz);
+      }
+      for (const q of L.site.buildings || []) {
+        const m = GBFORM.mitte(q.foot);
+        s += wort(m[0], m[1] - gr * 0.3, q.name || 'Haus');
+      }
+      // five metres and north
+      s += `<g transform="translate(${r2(x0 + 1)} ${r2(-y0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
+      s += `<g transform="translate(${r2(x1 - 1.6)} ${r2(-y1 + 2.4)})"><path d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore
+    }
+    return s + '</svg>';
+  }
+  return { plan, FARBE, BELAG };
+})();

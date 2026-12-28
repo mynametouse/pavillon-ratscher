@@ -1,0 +1,216 @@
+// ===================== entwurf 3: figures and ways on the grid (ENTFORM, pure) =====================
+// A garden is drawn by its open figures – terrace, lawn, seat, kitchen garden – clear shapes in the grid of the house; the planting takes up whatever is crooked round them.
+//   ENTFORM.kacheln(L, erlaubt, winkel, mod)   the design grid: tiles of mod metres turned by winkel (0 along the house, 45 across), lines through the house's corners
+//     → G { M, N, frei, summe, ecken(i0, i1, j0, j1) → the four corners [u, v], mitte(…) }
+//   ENTFORM.rechteck(G, { w: [min, max], d: [min, max], m2: [min, max], wert(q) })   the best rectangle of free tiles: q { i0, i1, j0, j1, w, d, m2, P, m } → score (≤ 0: no)
+//   ENTFORM.kreis(L, weite, { r: [min, max], wert(q) })                              the best circle, weite: metres of room round every cell
+//   ENTFORM.weich(L, erlaubt, r)       the same ground without its narrow and sharp corners (opened with a disc of r metres): a flowing figure that fits every plot
+//   ENTFORM.weg(L, kosten, von, nach, o)   the cheapest way (o.gerade: along the grid only; o.knick: metres a turn costs) → [[u, v] …] or null
+import { ENTRASTER } from './entwurf_raster.js';
+export const ENTFORM = (() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+    RAD = Math.PI / 180;
+  function kacheln(L, erlaubt, winkel = 0, mod = L.modul) {
+    const R = L.R,
+      c = Math.cos(winkel * RAD),
+      s = Math.sin(winkel * RAD),
+      hin = (a, b) => [a * c - b * s, a * s + b * c], // tile grid → house grid
+      her = (u, v) => [u * c + v * s, -u * s + v * c],
+      E = [[R.u0, R.v0], [R.u0 + R.nu * R.q, R.v0], [R.u0, R.v0 + R.nv * R.q], [R.u0 + R.nu * R.q, R.v0 + R.nv * R.q]].map(p => her(...p)), // prettier-ignore
+      // (the lines run through the corner of the house, so an edge of the lawn stands where the house ends)
+      a0 = winkel ? 0 : L.h.u0,
+      i0 = Math.floor((Math.min(...E.map(p => p[0])) - a0) / mod),
+      j0 = Math.floor(Math.min(...E.map(p => p[1])) / mod),
+      M = Math.ceil((Math.max(...E.map(p => p[0])) - a0) / mod) - i0,
+      N = Math.ceil(Math.max(...E.map(p => p[1])) / mod) - j0,
+      frei = new Uint8Array(M * N),
+      z = Math.max(3, Math.ceil(mod / R.q / 1.4));
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < M; i++) {
+        let ok = 1;
+        for (let b = 0; b < z && ok; b++)
+          for (let a = 0; a < z; a++) {
+            const p = hin(a0 + (i0 + i + (a + 0.5) / z) * mod, (j0 + j + (b + 0.5) / z) * mod),
+              k = R.zelle(p[0], p[1]);
+            if (k < 0 || !erlaubt[k]) {
+              ok = 0;
+              break;
+            }
+          }
+        frei[j * M + i] = ok;
+      }
+    const T = new Int32Array((M + 1) * (N + 1));
+    for (let j = 0; j < N; j++) {
+      let r = 0;
+      for (let i = 0; i < M; i++) {
+        r += frei[j * M + i];
+        T[(j + 1) * (M + 1) + i + 1] = T[j * (M + 1) + i + 1] + r;
+      }
+    }
+    const summe = (a, b, d, e) => T[e * (M + 1) + b] - T[d * (M + 1) + b] - T[e * (M + 1) + a] + T[d * (M + 1) + a],
+      ort = (i, j) => hin(a0 + (i0 + i) * mod, (j0 + j) * mod),
+      ecken = (a, b, d, e) => [ort(a, d), ort(b, d), ort(b, e), ort(a, e)],
+      mitte = (a, b, d, e) => ort((a + b) / 2, (d + e) / 2);
+    // which tile a place of the house grid lies in
+    const fach = (u, v) => {
+      const p = her(u, v);
+      return [Math.floor((p[0] - a0) / mod) - i0, Math.floor(p[1] / mod) - j0];
+    };
+    return { M, N, mod, winkel, frei, summe, ecken, mitte, her, hin, fach };
+  }
+  function rechteck(G, o) {
+    const { M, N, mod, summe } = G,
+      W = [Math.max(1, Math.ceil(o.w[0] / mod - 0.25)), Math.max(1, Math.floor(o.w[1] / mod + 0.25))],
+      D = [Math.max(1, Math.ceil(o.d[0] / mod - 0.25)), Math.max(1, Math.floor(o.d[1] / mod + 0.25))],
+      m2 = o.m2 || [0, 1e9];
+    let best = null;
+    for (let w = W[0]; w <= Math.min(M, W[1]); w++)
+      for (let d = D[0]; d <= Math.min(N, D[1]); d++) {
+        const f = w * d * mod * mod;
+        if (f < m2[0] || f > m2[1]) continue;
+        for (let j = 0; j + d <= N; j++)
+          for (let i = 0; i + w <= M; i++) {
+            if (!G.frei[j * M + i] || summe(i, i + w, j, j + d) < w * d) continue;
+            const q = { i0: i, i1: i + w, j0: j, j1: j + d, w: w * mod, d: d * mod, m2: f, m: G.mitte(i, i + w, j, j + d) },
+              s = o.wert(q);
+            if (s > 0 && (!best || s > best.s)) best = { ...q, s };
+          }
+      }
+    if (best) best.P = G.ecken(best.i0, best.i1, best.j0, best.j1);
+    return best;
+  }
+  function kreis(L, weite, o) {
+    const R = L.R;
+    let best = null;
+    for (let j = 1; j < R.nv; j += 2)
+      for (let i = 1; i < R.nu; i += 2) {
+        const k = j * R.nu + i;
+        if (weite[k] < o.r[0]) continue;
+        const q = { r: Math.min(o.r[1], weite[k]), m: R.ort(k), k },
+          s = o.wert(q);
+        if (s > 0 && (!best || s > best.s)) best = { ...q, s };
+      }
+    if (best) best.r = Math.floor(best.r * 10) / 10;
+    return best;
+  }
+  const rund = (m, r, n = 28) => Array.from({ length: n }, (_, i) => [m[0] + r * Math.cos((i / n) * 2 * Math.PI), m[1] + r * Math.sin((i / n) * 2 * Math.PI)]); // prettier-ignore
+  function weich(L, erlaubt, r) {
+    const R = L.R,
+      zu = erlaubt.map(v => (v ? 0 : 1)),
+      d = R.weite(zu),
+      kern = d.map(v => (v > r ? 1 : 0));
+    const K = new Uint8Array(R.n);
+    let da = 0;
+    for (let k = 0; k < R.n; k++) if (kern[k]) da = K[k] = 1;
+    if (!da) return K;
+    const e = R.weite(K),
+      aus = new Uint8Array(R.n);
+    for (let k = 0; k < R.n; k++) if (e[k] <= r - 0.5 * R.q && erlaubt[k]) aus[k] = 1;
+    return aus;
+  }
+  // ---- the way ----
+  function weg(L, kosten, von, nach, o = {}) {
+    const R = L.R,
+      s = Math.max(1, Math.round(0.4 / R.q)),
+      M = Math.floor(R.nu / s),
+      N = Math.floor(R.nv / s),
+      g = s * R.q,
+      feld = (i, j) => kosten[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))],
+      zu = p => [clamp(Math.floor((p[0] - R.u0) / g), 0, M - 1), clamp(Math.floor((p[1] - R.v0) / g), 0, N - 1)],
+      A = zu(von),
+      B = zu(nach),
+      S = o.gerade ? [[1, 0], [0, 1], [-1, 0], [0, -1]] : [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], // prettier-ignore
+      nS = S.length,
+      n = M * N * nS,
+      best = new Float32Array(n).fill(1e9),
+      her = new Int32Array(n).fill(-1),
+      H = [],
+      knick = (o.knick ?? 1.2) / (nS === 8 ? 2 : 1),
+      nah = o.nah ?? 0;
+    const rein = (k, w, t) => {
+      let i = H.length;
+      H.push(null);
+      while (i) {
+        const p = (i - 1) >> 1;
+        if (H[p].t <= t) break;
+        H[i] = H[p];
+        i = p;
+      }
+      H[i] = { k, w, t };
+    };
+    const raus = () => {
+      const a = H[0],
+        z = H.pop();
+      if (H.length) {
+        let i = 0;
+        for (;;) {
+          let c = 2 * i + 1;
+          if (c >= H.length) break;
+          if (c + 1 < H.length && H[c + 1].t < H[c].t) c++;
+          if (H[c].t >= z.t) break;
+          H[i] = H[c];
+          i = c;
+        }
+        H[i] = z;
+      }
+      return a;
+    };
+    const frei = (i, j) => o.frei[Math.min(R.nv - 1, j * s + (s >> 1)) * R.nu + Math.min(R.nu - 1, i * s + (s >> 1))];
+    const rest = (i, j) => 0.3 * g * Math.hypot(i - B[0], j - B[1]);
+    for (let r = 0; r < nS; r++) {
+      const k = (A[1] * M + A[0]) * nS + r;
+      best[k] = 0;
+      rein(k, 0, rest(...A));
+    }
+    let ziel = -1;
+    while (H.length) {
+      const { k, w } = raus();
+      if (w > best[k] + 1e-4) continue;
+      const r = k % nS,
+        c = (k / nS) | 0,
+        i = c % M,
+        j = (c / M) | 0;
+      if (Math.hypot(i - B[0], j - B[1]) * g <= nah + 0.01) {
+        ziel = k;
+        break;
+      }
+      for (let t = 0; t < nS; t++) {
+        const dr = Math.min((t - r + nS) % nS, (r - t + nS) % nS);
+        if (dr > nS / 4) continue; // (nobody turns on the spot)
+        const x = i + S[t][0],
+          y = j + S[t][1];
+        if (x < 0 || y < 0 || x >= M || y >= N) continue;
+        const f = feld(x, y);
+        if (!(f < 1e6)) continue;
+        // (on ground that lies there already nobody counts the bends)
+        const v = w + f * g * (S[t][0] && S[t][1] ? 1.414 : 1) + dr * (o.frei && frei(i, j) ? 0.04 : knick),
+          l = (y * M + x) * nS + t;
+        if (v < best[l] - 1e-4) {
+          best[l] = v;
+          her[l] = k;
+          rein(l, v, v + rest(x, y));
+        }
+      }
+    }
+    if (ziel < 0) return null;
+    const P = [];
+    for (let k = ziel; k >= 0; k = her[k]) {
+      const c = (k / nS) | 0;
+      P.push([R.u0 + ((c % M) + 0.5) * g, R.v0 + (((c / M) | 0) + 0.5) * g]);
+    }
+    P.reverse();
+    P[0] = von.slice();
+    if (!nah) P[P.length - 1] = nach.slice();
+    const w = best[ziel];
+    // only the corners
+    const Q = P.filter((p, i) => {
+      if (!i || i === P.length - 1) return true;
+      const a = P[i - 1],
+        b = P[i + 1];
+      return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6;
+    });
+    return Object.assign(Q, { kosten: w });
+  }
+  const laenge = L => L.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - L[i][0], p[1] - L[i][1]), 0);
+  return { kacheln, rechteck, kreis, rund, weich, weg, laenge, segD: ENTRASTER.segD };
+})();
