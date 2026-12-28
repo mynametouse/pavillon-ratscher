@@ -75,6 +75,14 @@ export function startVon(p) {
 // ---------------- lines ----------------
 const r2 = v => Math.round(v * 100) / 100;
 export const paar = p => [r2(p[0]), r2(p[1])];
+// which way round an outline is drawn: 1 against the clock, −1 with it (GBFORM.inhalt only says how large it is). What lies outside of the side a → b: [b.y − a.y, a.x − b.x] · that
+export const drehsinn = P =>
+  P.reduce((s, a, i) => {
+    const b = P[(i + 1) % P.length];
+    return s + a[0] * b[1] - b[0] * a[1];
+  }, 0) < 0
+    ? -1
+    : 1;
 // the nearest place on a line (zu: closed)
 export const naechste = (p, L, zu) => {
   let m = { d: Infinity, q: null };

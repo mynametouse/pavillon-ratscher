@@ -3,13 +3,13 @@
 // packet: border, the houses with the door one steps out of into the garden, ways, water, trees, what stands around, the gate, the street, the neighbours, the fences.
 // A plain object: it goes to the worker as it is (gbau/gb_entwurf.js).
 import { GBFORM } from '../gbau/gb_form.js';
-import { naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
+import { drehsinn, naechste, ortVon, paar, schritte, strasseVon, torVon } from './grund_ort.js';
 import { ENTWLAGE } from './entwuerfe/entw_lage.js';
 const r2 = v => Math.round(v * 100) / 100;
 // ---------------- the doors: where the packet knows them, else in the middle of the wall with the most garden before it ----------------
 function tuerVon(foot, grenze, hindernis) {
   let best = null;
-  const innen = GBFORM.inhalt(foot) > 0 ? 1 : -1; // (which way round it is drawn)
+  const innen = drehsinn(foot);
   foot.forEach((a, i) => {
     const b = foot[(i + 1) % foot.length],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]);

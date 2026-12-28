@@ -7,6 +7,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBREGELN } from '../../gbau/gb_regeln.js';
 import { GBNATUR } from '../../gbau/gb_natuerlich.js';
+import { drehsinn } from '../grund_ort.js';
 import { ENTWLAGE } from './entw_lage.js';
 export const ENTWHANG = (() => {
   const F = GBFORM,
@@ -17,7 +18,7 @@ export const ENTWHANG = (() => {
     /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen)/;
   // an outline d metres larger all round
   function weiter(P, d) {
-    const vz = F.inhalt(P) > 0 ? 1 : -1,
+    const vz = drehsinn(P),
       n = P.length,
       out = [];
     for (let i = 0; i < n; i++) {
@@ -51,11 +52,20 @@ export const ENTWHANG = (() => {
       out = [],
       flaechen = [],
       hoch = []; // how high each of them lies
+    // a corner stays one, a bow stays round: where an outline turns by more than 38° at once
+    const ecke = P =>
+      P.map((b, i) => {
+        const a = P[(i + P.length - 1) % P.length],
+          c = P[(i + 1) % P.length],
+          w = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+        return Math.cos(w) < 0.79;
+      });
     // P: what has to stand level, d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
-    const dazu = (P, d, eckig, tuer) => {
+    const dazu = (P, d, tuer) => {
       const f = spanne(P, hoehe);
       if (f < MERK && tuer === undefined) return;
-      const m = F.mitte(P);
+      const m = F.mitte(P),
+        E = ecke(P);
       // as much room round it as there is before the next level place begins; it ends at the border
       let Q = null;
       for (const g of [d, d * 0.6, d * 0.25, 0.03]) {
@@ -80,7 +90,7 @@ export const ENTWHANG = (() => {
           flaechen.some((A, i) => GBNATUR.nahe(Q, A, Math.max(tief, Math.abs(z - hoch[i])) * 1.5 + 0.2)) ||
           Q.some(p => F.abstand(site.boundary, p[0], p[1]) < reicht),
         e = F.legen(
-          Q.map(p => (eckig ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])),
+          Q.map((p, i) => (E[i] ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])),
           { zu: true, az: 90 }
         );
       if (!e) return;
@@ -111,10 +121,10 @@ export const ENTWHANG = (() => {
         gross: Math.max(f.hx, f.hy),
       };
     });
+    // (a drawn edge has a hundred points, the earth needs those that make its shape: every corner, and as many of a bow as it takes to stay within 4 cm of it)
     const wenig = P => {
-      // (a drawn edge has a hundred points: every fourth is enough for the earth)
-      const n = Math.max(1, Math.round(P.length / 18));
-      return P.filter((p, i) => i % n === 0);
+      const h = Math.floor(P.length / 2);
+      return [...F.duenn(P.slice(0, h + 1), 0.04).slice(0, -1), ...F.duenn([...P.slice(h), P[0]], 0.04).slice(0, -1)];
     };
     const innen = (P, A) => P.every(p => GBREGELN.inP(p, A)),
       nah = (P, A) => P.some(p => F.abstand(A, p[0], p[1]) > -0.9),
@@ -128,11 +138,11 @@ export const ENTWHANG = (() => {
           v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && nah(v.P, u.P) && !innen(v.P, u.P)
         ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
-      dazu(P, 0.35, false, u.it.st === 'terrasse' && tuer ? hoehe(tuer.ax, tuer.ay) : undefined);
+      dazu(P, 0.35, u.it.st === 'terrasse' && tuer ? hoehe(tuer.ax, tuer.ay) : undefined);
     }
     for (const u of U) {
       if (!u || u.flach || flaechen.some(Q => innen(u.P, Q))) continue;
-      dazu(u.P, u.gross > 1.4 ? 0.5 : 0.25, true);
+      dazu(u.P, u.gross > 1.4 ? 0.5 : 0.25);
     }
     return out;
   }

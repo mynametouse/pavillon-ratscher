@@ -42,6 +42,7 @@ export const ENTWPRUEF = (() => {
     if (it.typ === 'gartenbank' || it.typ === 'halbstammbank' || it.typ === 'sitzplatz') return true;
     const m = it.typ === 'ding' && it.o && it.o.moebel && it.o.moebel[0],
       d = m && dinge && dinge.byId.get(m.d);
+    if (m && m.d === 'sz-gartenbank') return true; // (the old bench of the scenes: only the page itself knows them by name, gg/gg_szenen_dinge.js)
     return !!d && (d.nutzen || []).some(n => n.art === 'sitzen' || n.art === 'liegen');
   };
   const tisch = it =>
@@ -164,7 +165,11 @@ export const ENTWPRUEF = (() => {
             sag('baum', `${it.typ} (${it.st}) steht auf einem Stamm`, i);
     });
     // ---------------- what of today has a hard surface stays free ----------------
-    const alt = [...(site.belag || []).map(b => b.P), ...(site.wege || []).map(w => GBFORM.band(w.L, w.b).P)];
+    const alt = [
+      ...(site.belag || []).map(b => b.P),
+      // (in short steps: a band through three points alone would cut off the corner between them)
+      ...(site.wege || []).map(w => GBFORM.band(GBFORM.kurve(w.L.map(q => [q[0], q[1], 1]), false, 0.3), w.b).P), // prettier-ignore
+    ];
     for (const P of alt) {
       const da = new Uint8Array(G.n);
       G.male(P, 0, k => (da[k] = 1));

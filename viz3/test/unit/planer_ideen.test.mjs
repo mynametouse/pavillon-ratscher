@@ -22,9 +22,23 @@ test('the plot: border, own houses with a door to the garden, trees that reach i
     assert.ok(S.neigh.length >= 2, n + ': neighbours');
     assert.ok(S.trees.length >= p.bestand.filter(d => d.typ === 'baum').length, n);
     const [t] = S.doors;
-    assert.ok(GBREGELN.inP([t.ax, t.ay], p.grenze) && !S.buildings.some(b => GBREGELN.inP([t.ax, t.ay], b.foot)), n + ': one steps out into the garden');
+    assert.ok(
+      GBREGELN.inP([t.ax, t.ay], p.grenze) && !S.buildings.some(b => GBREGELN.inP([t.ax, t.ay], b.foot)),
+      n + ': one steps out into the garden'
+    );
     const rand = Math.min(...p.grenze.map((a, i) => { const b = p.grenze[(i + 1) % p.grenze.length], u = [b[0] - a[0], b[1] - a[1]], l = u[0] ** 2 + u[1] ** 2, q = Math.max(0, Math.min(1, ((S.gate[0] - a[0]) * u[0] + (S.gate[1] - a[1]) * u[1]) / l)); return Math.hypot(S.gate[0] - a[0] - q * u[0], S.gate[1] - a[1] - q * u[1]); })); // prettier-ignore
     assert.ok(rand < 0.6, n + ': the gate lies on the border, ' + rand);
+  }
+});
+test('which way round a house is drawn does not matter: the same door into the garden', () => {
+  for (const n of NAMEN) {
+    const p = B(n);
+    p.bestand.forEach(d => delete d.tueren);
+    const q = structuredClone(p);
+    q.bestand.forEach(d => d.typ === 'haus' && d.grundriss.reverse());
+    const T = o => ideenOrt(o).doors.map(({ key, x, y, ax, ay }) => ({ key, x, y, ax, ay }));
+    assert.ok(T(p).length, n + ': a door');
+    assert.deepEqual(T(q), T(p), n);
   }
 });
 test('water: a brook is a line with its width, a pond is kept free, without water nothing is wet', () => {
@@ -43,7 +57,12 @@ for (const n of NAMEN)
     for (const T of GBIDEEN.THEMEN) {
       const i = GBIDEEN.erzeuge({ site, db: DB, thema: T.id, seed: 3, dichte: 0.5, zeit: 1e9 });
       assert.ok(i && i.items.length >= 6, `${n} ${T.id}: ${i && i.items.length} things`);
-      for (const it of i.items) assert.ok(GBREGELN.inP([it.x, it.y], site.boundary), `${n} ${T.id}: ${it.typ} on the plot`);
-      for (const it of i.items) assert.ok(!site.buildings.some(b => GBREGELN.inP([it.x, it.y], b.foot)) || /anbau|vordach/.test(it.typ), `${n} ${T.id}: ${it.typ} not in a house`);
+      for (const it of i.items)
+        assert.ok(GBREGELN.inP([it.x, it.y], site.boundary), `${n} ${T.id}: ${it.typ} on the plot`);
+      for (const it of i.items)
+        assert.ok(
+          !site.buildings.some(b => GBREGELN.inP([it.x, it.y], b.foot)) || /anbau|vordach/.test(it.typ),
+          `${n} ${T.id}: ${it.typ} not in a house`
+        );
     }
   });
