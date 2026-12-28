@@ -13,7 +13,8 @@ import { T as S } from '../grund_text.js';
 export const IDECKE = (() => {
   const { sin, cos, PI, max, min } = Math,
     r2 = v => Math.round(v * 100) / 100,
-    P2 = P => P.map(p => [r2(p[0]), r2(p[1]), ...(p[2] ? [1] : [])]);
+    P2 = P => P.map(p => [r2(p[0]), r2(p[1]), ...(p[2] ? [1] : [])]),
+    WAS = c => (IDWORTE.von(c) || {}).was || {};
   // what leads a corner: the larger and rarer, the sooner (a pergola over a sofa is a lounge, a pergola alone is a place under a pergola)
   const FUEHRT = {
     haus: { gewaechshaus: 1.1, orangerie: 1.05, gartenhaus: 1, sauna: 1.2, teehaus: 1.1, wagen: 1.2, jurte: 1.2, baumhaus: 1.2 },
@@ -33,8 +34,18 @@ export const IDECKE = (() => {
     let art = 'beet',
       id = '',
       v = 0;
-    for (const [a, L] of Object.entries(FUEHRT))
-      for (const [c, f] of Object.entries(L)) if ((b[c] || 0) * f > v) [art, id, v] = [a, c, b[c] * f];
+    const beste = ohne => {
+      for (const [a, L] of Object.entries(FUEHRT))
+        if (!ohne.includes(a)) for (const [c, f] of Object.entries(L)) if ((b[c] || 0) * f > v) [art, id, v] = [a, c, b[c] * f]; // prettier-ignore
+    };
+    beste([]);
+    // (a roof alone leads only where nothing is known that happens under it)
+    if (art === 'dach' && id !== 'kino') {
+      const vor = [art, id];
+      v = 0;
+      beste(['dach', 'beet', 'mauer']);
+      if (!v) [art, id] = vor;
+    }
     if (!id) id = Object.keys(b).find(c => (IDWORTE.von(c) || {}).g === 'pflanze') || '';
     return { art, id };
   }
@@ -88,7 +99,13 @@ export const IDECKE = (() => {
       stil = STIL[st],
       eckig = !!stil.eckig || !!I.b.beton || !!I.b.corten,
       farbe = I.farbe || stil.farbe,
-      ton = { ...(I.ts && { ts: I.ts }), ...(I.th && { th: I.th }) };
+      // the colours of a thing: those of its own place in the picture, else of the whole of it, else what words said
+      T = I.toene || {},
+      ort = id => Object.keys(T).find(c => c && ((SITZ[c] || []).includes(id) || (WAS(c).ding || []).includes(id) || WAS(c).bau === id)) || '', // prettier-ignore
+      ton = (id, L = ['ts', 'ta', 'th']) => {
+        const c = ort(id);
+        return Object.fromEntries(L.map(k => [k, (T[c] || {})[k] || (T[''] || {})[k] || I[k]]).filter(e => e[1]));
+      };
     const c0 = ['holzdeck', 'naturstein', 'kies', 'klinker', 'mulch', 'beton'].filter(c => I.b[c]).sort((p, q) => I.b[q] - I.b[p])[0]; // prettier-ignore
     for (const c of Object.keys(BELAG)) offen.delete(c);
     const [belag, rand0] = c0 ? BELAG[c0] : [stil.belag, stil.rand],
@@ -97,10 +114,10 @@ export const IDECKE = (() => {
     // a thing in the colours of the picture
     const stell = (ids, x, y, w, q) => {
       const t = K.stell(ids, x, y, w, q);
-      if (t) Object.assign(t.o, ton);
+      if (t) Object.assign(t.o, ton(ids[0]));
       return t;
     };
-    const bau = (ids, x, y, w, o, q) => K.bau(ids, x, y, w, { farbe, ...(I.th && { th: I.th }), ...o }, q);
+    const bau = (ids, x, y, w, o, q) => K.bau(ids, x, y, w, { farbe, ...ton(ids[0], ['th']), ...o }, q);
     const ecke = (x, y, wx, dy) => P2([[x - wx / 2, y - dy / 2, 1], [x + wx / 2, y - dy / 2, 1], [x + wx / 2, y + dy / 2, 1], [x - wx / 2, y + dy / 2, 1]]); // prettier-ignore
     const boden = (x, y, wx, dy, q) =>
       eckig && belag !== 'mulch' && K.gibt(['platz-frei'])
@@ -119,7 +136,7 @@ export const IDECKE = (() => {
       c = B.hat('pergola', 'pavillon', 'segel', 'schirm');
     // (what one sits on comes from the picture, not with the roof)
     if (c === 'pergola') B.bau(['pergola'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer' }, { kern: true, dach: true });
-    else if (c === 'pavillon') B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer' }, { kern: true, dach: true });
+    else if (c === 'pavillon') B.bau(['sitzpavillon'], 0, y, 0, { w: r2(w), d: r2(d), innen: 'leer', regen: false }, { kern: true, dach: true });
     else if (c === 'segel') B.stell(['al-sonnensegel', 'sonnenschirm'], 0, y, 0, { los: true });
     else if (c === 'schirm') B.stell(['sonnenschirm'], w * 0.32, y - d * 0.3, K.r(-20, 20), { los: true });
     return c;
@@ -664,5 +681,24 @@ export const IDECKE = (() => {
       },
     };
   }
-  return { rezept, haupt, name, stilVon, STIL, BAUE, FUEHRT };
+  // one thing on its own, as a corner of one: into the hand, to its best place, turned, seen in the evening like every corner. o: its colours
+  function einzeln({ id, name: n, ding = '', bau = '', o = {} }) {
+    return {
+      id,
+      name: n,
+      kurz: '',
+      gut: '',
+      gruppe: 'feier',
+      sucht: 'blick',
+      nah: 0.7,
+      idee: true,
+      allein: true,
+      art: 'ding',
+      baue(K) {
+        const t = ding ? K.stell([ding], 0, 0, 0, { kern: true, los: true }) : K.bau([bau], 0, 0, 0, o, { kern: true });
+        if (t && ding) Object.assign(t.o, o);
+      },
+    };
+  }
+  return { rezept, einzeln, haupt, name, stilVon, STIL, BAUE, FUEHRT };
 })();

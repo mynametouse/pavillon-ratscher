@@ -25,6 +25,8 @@ import { IDTEXT } from './id_text.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
+import { IDDING } from './id_ding.js';
+import { IDEIGEN } from './id_eigen.js';
 export const IDEEN = (() => {
   const U = {
     an: false,
@@ -263,10 +265,22 @@ export const IDEEN = (() => {
     merke(I);
     male();
   }
+  // a find in the picture: that thing, cut out; where the picture may only be shown, what the library has of its kind
   function einzeln(id) {
     const G = window.GG,
-      c = IDWORTE.von(id);
-    if (G && G.bibliothek && G.bibliothek.suche) G.bibliothek.suche(c.suche ? T(c.suche) : T(c.name));
+      c = IDWORTE.von(id),
+      R = IDWERK.lauf(U.I),
+      o = R.blick && R.blick.orte && R.blick.orte[id];
+    if (o && R.bild && R.bild.lesbar) IDDING.tippe(U.I, o[0], o[1], id);
+    else if (G && G.bibliothek && G.bibliothek.suche) G.bibliothek.suche(c.suche ? T(c.suche) : T(c.name));
+  }
+  // anywhere else in it: what lies under the pointer
+  function insBild(ev, f) {
+    const R = IDWERK.lauf(U.I);
+    if (!R.bild || !R.bild.lesbar) return;
+    const r = f.querySelector('canvas.b').getBoundingClientRect(),
+      m = Math.max(r.width / R.bild.b, r.height / R.bild.h);
+    IDDING.tippe(U.I, (ev.clientX - r.left + (R.bild.b * m - r.width) / 2) / (R.bild.b * m), (ev.clientY - r.top + (R.bild.h * m - r.height) / 2) / (R.bild.h * m)); // prettier-ignore
   }
   async function loesche(id) {
     if (U.weg !== id) {
@@ -279,6 +293,7 @@ export const IDEEN = (() => {
     await IDLAGER.weg(id);
   }
   function oeffne(I) {
+    IDDING.weg();
     U.I = I;
     U.seite = I ? 'idee' : 'liste';
     U.mehr = false;
@@ -286,6 +301,26 @@ export const IDEEN = (() => {
     U.zeigt = '';
     male();
     if (I && !IDWERK.lauf(I).bild) IDWERK.lade(I).then(ok => ok && U.I === I && male());
+  }
+  // ---- the things made out of pictures: once more into the hand, or gone ----
+  const stueckbild = R => {
+    const p = el('span', { class: 'leer' }, '…');
+    IDEIGEN.bild(R, 200).then(c => c && p.replaceWith(c));
+    return p;
+  };
+  function einStueck(nr) {
+    const R = IDEIGEN.von(nr);
+    if (R && window.GG) window.GG.arm('moebel', IDEIGEN.id(R));
+  }
+  async function loescheStueck(nr) {
+    if (U.weg !== nr) {
+      U.weg = nr;
+      if (IDEIGEN.steht(nr)) toast(T('Es steht in diesem Garten. Ohne sein Bild bleibt davon nur die schlichte Form.'), 5200, true); // prettier-ignore
+      return male();
+    }
+    U.weg = '';
+    await IDEIGEN.weg(nr);
+    male();
   }
   function waehle() {
     const i = el('input', { type: 'file', accept: 'image/*', multiple: true });
@@ -306,7 +341,11 @@ export const IDEEN = (() => {
       U.wort = '';
       if (w) nimm({ text: w });
     });
-    e.addEventListener('input', ev => ev.target.matches('[data-wort]') && (U.wort = ev.target.value));
+    e.addEventListener('input', ev => {
+      if (ev.target.matches('[data-wort]')) U.wort = ev.target.value;
+      else if (ev.target.matches('[data-dhoehe]')) IDDING.regle(ev.target, false);
+    });
+    e.addEventListener('change', ev => ev.target.matches('[data-dhoehe]') && IDDING.regle(ev.target, true));
     // the pointer on a find: the picture shows where it is
     const ueber = ev => zeigeFund((ev.target.closest && ev.target.closest('[data-fund]')) || null);
     e.addEventListener('pointerover', ueber);
@@ -412,6 +451,21 @@ export const IDEEN = (() => {
               )
             )
           ),
+        IDEIGEN.L.length > 0 && el('h4', {}, T('Deine 3D-Dinge')),
+        IDEIGEN.L.length > 0 &&
+          el(
+            'ul',
+            { class: 'gp-id-l gp-id-stuecke' },
+            IDEIGEN.L.map(R =>
+              el(
+                'li',
+                {},
+                knopf('stueck', { 'data-w': R.nr, title: T('In den Garten stellen') }, stueckbild(R)),
+                el('b', {}, R.name || T('Ding aus einem Bild')),
+                knopf('stueckweg', { class: 'gp-id-weg' + (U.weg === R.nr ? ' ja' : ''), 'data-w': R.nr, title: T('Ding löschen'), 'aria-label': T('Ding löschen') }, U.weg === R.nr ? T('Löschen?') : '×') // prettier-ignore
+              )
+            )
+          ),
         el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit.')), // prettier-ignore
       ];
     },
@@ -425,6 +479,7 @@ export const IDEEN = (() => {
         hand = IDWERK.inHand() === I.id,
         steht = IDWERK.steht() === I.id,
         stil = I.stil || Object.keys(I.b).filter(c => IDWORTE.von(c).g === 'stil' && c !== 'klein').sort((p, q) => I.b[q] - I.b[p]).find(c => I.b[c] >= 0.3); // prettier-ignore
+      if (IDDING.S.I === I) return IDDING.feld({ el, knopf, platz });
       const chip = (id, name, da) =>
         knopf('marke', { class: 'gg-chip' + (da ? ' on' : ''), 'data-fund': id, 'aria-pressed': String(!!da) }, name);
       return [
@@ -498,14 +553,16 @@ export const IDEEN = (() => {
   function platz(hand) {
     const G = GGSZENEN.S,
       Q = hand ? G : G.letzte,
+      allein = (GBSZENEN.finde(Q.id) || {}).allein,
       c = GGSZENEN.kosten(Q.id, Q.g, Q.k),
       n = hand ? GGSZENEN.orte(Q.id).length : 0,
       sz = (was, name, q = {}) => el('button', { type: 'button', class: 'gg-btn sm', 'data-sz': was, ...q }, name);
     return el(
       'div',
       { class: 'gp-id-platz' },
-      el('p', {}, el('b', {}, GBSZENEN.preisWort(c.eur)), ' · ' + T('Arbeit: {a}', { a: GBSZENEN.aufwand(c.std) })),
-      el(
+      // (what somebody's own thing costs, nobody here knows)
+      (c.eur > 0 || !allein) && el('p', {}, el('b', {}, GBSZENEN.preisWort(c.eur)), c.std > 0 && ' · ' + T('Arbeit: {a}', { a: GBSZENEN.aufwand(c.std) })), // prettier-ignore
+      !allein && el(
         'div',
         { class: 'gp-id-reihe' },
         el(
@@ -564,7 +621,8 @@ export const IDEEN = (() => {
         oben = alt && U.el.dataset.seite === U.seite ? alt.scrollTop : 0,
         // (whoever is writing goes on writing)
         schreibt = document.activeElement && document.activeElement.matches && document.activeElement.matches('#gpideen [data-wort]'); // prettier-ignore
-      const zur = U.seite === 'liste' ? '' : '<button type="button" class="gg-btn sm" data-id="liste">' + T('Alle Ideen') + '</button>'; // prettier-ignore
+      const ding = U.seite === 'idee' && IDDING.S.I === U.I,
+        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.replaceChildren(
         html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
@@ -580,10 +638,12 @@ export const IDEEN = (() => {
   }
   function klick(ev) {
     if (GGSZENEN.klick(ev.target)) return void setTimeout(male, 30);
-    const b = ev.target.closest('[data-id]');
-    if (!b) return;
+    const b = ev.target.closest('[data-id]'),
+      f = ev.target.closest('.gp-id-bild');
+    if (!b) return void (f && insBild(ev, f));
     const w = b.dataset.id,
       v = b.dataset.w;
+    if (IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
     else if (w === 'liste') U.brett && U.seite === 'idee' && U.I && U.I.brett ? ((U.seite = 'brett'), male()) : oeffne(null); // prettier-ignore
@@ -599,6 +659,8 @@ export const IDEEN = (() => {
     else if (w === 'dreh') GGSZENEN.drehe(1, 45);
     else if (w === 'fertig') oeffne(null);
     else if (w === 'ausbrett') ausBrett(U.brett);
+    else if (w === 'stueck') einStueck(v);
+    else if (w === 'stueckweg') loescheStueck(v);
     else if (w === 'pin') {
       const p = U.brett.pins[+v];
       eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text, U.brett.name);
@@ -611,8 +673,10 @@ export const IDEEN = (() => {
     if (!U.el) mache();
     U.el.hidden = !v;
     U.weg = '';
+    if (!v) IDDING.zu();
     if (v) {
       male();
+      IDEIGEN.lade().then(male);
       IDLAGER.alle().then(L => {
         const da = new Set(U.L.map(e => e.id));
         U.L = [...U.L, ...L.filter(e => !da.has(e.id))].sort((p, q) => q.zeit - p.zeit);
@@ -623,6 +687,7 @@ export const IDEEN = (() => {
     if (G && G.neu) G.neu();
     return U.an;
   }
+  IDDING.hoer(male);
   IDAUGE.hoer(t => {
     U.teil = t;
     male();
@@ -739,6 +804,10 @@ export const IDEEN = (() => {
     ausBrett,
     inDenGarten,
     schalte,
+    auge: IDAUGE, // (for the tests)
+    werk: IDWERK,
+    ding: IDDING,
+    eigen: IDEIGEN,
     STIL: IDSTIL,
     get an() {
       return U.an;

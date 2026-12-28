@@ -135,7 +135,8 @@ export const GGINNEN = (() => {
     if (old) for (const t of old.things) if (t.g) (pool.get(t.e.d) || pool.set(t.e.d, []).get(t.e.d)).push(t.g);
     I.liste.forEach((e, i) => {
       const d = GBINNEN.ding(e.d);
-      if (!d || !zeigen(d)) return;
+      // (planer „Ideen“: what somebody set up in the garden on its own – a statue, a gnome – stands there on a slow laptop too)
+      if (!d || !(zeigen(d) || (i === 0 && L.it.typ === 'ding'))) return;
       const t = { e, g: null, d, i };
       E.things.push(t);
       const p = pool.get(e.d);

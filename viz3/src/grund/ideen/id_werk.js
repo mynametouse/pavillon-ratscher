@@ -47,6 +47,27 @@ export const IDWERK = (() => {
     return !!R.bild;
   }
   const rund = v => Math.round(v * 100) / 100;
+  // the colours of each thing where it is in the picture: its own cloth, its own timber
+  const FARBIG = new Set(['bau', 'sitzen', 'grenze']);
+  function toene(k, blick, P) {
+    const T = {},
+      px = IDBILD.px(k),
+      b = k.width,
+      h = k.height,
+      w = id => blick.w[id] || 0,
+      an = { weiss: w('weiss') >= 0.5 && w('weiss') > Math.max(w('holzhell'), w('holzdunkel')), dunkel: w('holzdunkel') >= 0.5 };
+    T[''] = IDFARBE.toene(P, an);
+    for (const [id, K] of Object.entries(blick.karten || {})) {
+      const c = IDWORTE.von(id);
+      if (!c || !FARBIG.has(c.g) || w(id) < 0.3) continue;
+      const G = Math.round(Math.sqrt(K.length)),
+        maske = new Float32Array(b * h);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < b; x++) maske[y * b + x] = K[Math.min(G - 1, ((y / h) * G) | 0) * G + Math.min(G - 1, ((x / b) * G) | 0)] / 255; // prettier-ignore
+      T[id] = IDFARBE.toene(IDFARBE.palette(px, b, h, { maske, n: 7 }), an);
+    }
+    return T;
+  }
   async function schau(I, { text = '', brett = '', eng = false } = {}) {
     const R = lauf(I),
       les = R.bild && R.bild.lesbar;
@@ -55,6 +76,7 @@ export const IDWERK = (() => {
       R.P = IDFARBE.palette(IDBILD.px(k), k.width, k.height, { n: 8 });
       I.farben = R.P.map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
       R.blick = await IDAUGE.schau(R.bild.c, { eng });
+      I.toene = R.blick && !eng ? toene(k, R.blick, R.P) : {};
     }
     const s = IDSICHT.zusammen({
       worte: IDTEXT.finde(text),
@@ -103,6 +125,7 @@ export const IDWERK = (() => {
       farbe: (holz && holz.farbe) || '',
       ts: stoff ? stoff.hex.slice(1) : '',
       th: holz ? holz.hex.slice(1) : '',
+      toene: (I.ton && I.toene) || {},
       pflanzen,
       eigen: I.eigen || [],
     });

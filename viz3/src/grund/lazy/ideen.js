@@ -62,7 +62,8 @@ function netz(was) {
       (async () => {
         const L = await liste(),
           B = await datei(L[was].datei, L[was].mb);
-        return ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+        // (the weights travel as whole numbers and become what they were once, here)
+        return ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', extra: { session: { disable_quant_qdq: '1' } } }); // prettier-ignore
       })().catch(e => {
         NETZ.delete(was);
         throw e;
@@ -188,13 +189,15 @@ async function blick({ px, b, h, eng }) {
       }
     }
   });
+  // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture.
+  // A part of the picture has to be surer than the whole
   const w = {},
     orte = {},
     karten = {},
-    // (a part of the picture has to be surer than the whole)
-    zs = K.id.map((_, c) => Math.max(Zz[0][c], ...Zz.slice(1).map(z => z[c] - K.teil)));
+    zs = K.id.map((_, c) => Math.max(Zz[0][c], ...Zz.slice(1).map(z => z[c] - K.teil)) + K.mehr[c]),
+    grenze = Math.min(K.hi, Math.max(K.lo, Math.max(...zs) - K.unter));
   zs.forEach((z, c) => {
-    const s = 1 / (1 + Math.exp(-K.a[c] * (z - K.t[c])));
+    const s = 1 / (1 + Math.exp(-K.a * (z - grenze)));
     if (s >= 0.06) w[K.id[c]] = Math.round(s * 1000) / 1000;
   });
   // where it is: what each patch of the picture adds to the likeness

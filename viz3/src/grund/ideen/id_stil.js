@@ -90,6 +90,37 @@ const TEXT = `
 .gp-id-l li:hover .gp-id-weg,.gp-id-weg:is(:focus-visible,.ja){opacity:1}
 .gp-id-weg.ja{background:#9c3a2a;font-size:12.5px}
 :root[data-finger="an"] body[data-finger="1"] .gp-id-weg{opacity:1}
+/* what was made out of pictures: cut out, on a plain ground */
+#gpideen h4{margin:4px 0 -4px;font:600 13.5px/1.3 var(--f-body)}
+.gp-id-stuecke{grid-template-columns:repeat(3,1fr);gap:10px}
+.gp-id-stuecke :is(canvas,.leer){box-sizing:border-box;height:88px;padding:8px;object-fit:contain}
+/* one thing out of the picture: this very one, or one of its kind */
+.gp-id-wahl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.gp-id-wahl button{display:flex;flex-direction:column;width:100%;height:100%;padding:0 0 6px;border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:var(--gg-feld);color:var(--ink);font:500 12px/1.25 var(--f-body);cursor:pointer}
+.gp-id-wahl button:hover{border-color:var(--muted)}
+.gp-id-wahl button.on{border-color:var(--larch);box-shadow:0 0 0 1.5px var(--larch)}
+.gp-id-wahl :is(canvas,img,i){display:block;box-sizing:border-box;width:100%;height:74px;background:var(--plate)}
+.gp-id-wahl canvas{padding:6px;object-fit:contain}
+.gp-id-wahl img{object-fit:cover}
+.gp-id-wahl i{display:grid;place-content:center;color:var(--muted);font:500 22px/1 var(--f-body)}
+.gp-id-wahl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:5px 6px 0}
+.gp-id-form{display:flex;align-items:center;gap:12px}
+.gp-id-form label{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.gp-id-form input{flex:1;min-width:0;accent-color:var(--larch)}
+.gp-id-form output{flex:none;min-width:46px;font:500 13px/1 var(--f-body);text-align:right;font-variant-numeric:tabular-nums}
+.gp-id-tu .on{border-color:var(--larch);background:color-mix(in srgb,var(--larch) 17%,var(--paper))}
+.gp-id-bild>canvas.b{cursor:crosshair}
+/* the picture large over the garden */
+#gpideengross{position:absolute;z-index:40;inset:0 392px 0 0;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(20,18,14,.55);line-height:0;animation:gp-id-auf .16s ease-out}
+#gpideengross .f{position:relative;width:var(--b);height:var(--h);border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45);cursor:crosshair}
+#gpideengross canvas{position:absolute;inset:0;width:100%;height:100%}
+#gpideengross .k{pointer-events:none}
+#gpideengross.sucht .f::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.26) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.1s linear infinite}
+#gpideengross .zu{position:absolute;top:14px;right:14px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);color:#231d10;font:400 23px/1 var(--f-body);cursor:pointer}
+#gpideengross .wink{margin:0;padding:9px 18px 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:500 14px/1.3 var(--f-body)}
+@keyframes gp-id-auf{from{opacity:0}}
+@keyframes gp-id-licht{from{background-position:130% 0}to{background-position:-130% 0}}
+@media (prefers-reduced-motion:reduce){#gpideengross,#gpideengross.sucht .f::after{animation:none}}
 /* a whole board */
 .gp-id-brett{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
 .gp-id-brett button{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--plate);aspect-ratio:1;cursor:pointer}
@@ -107,7 +138,7 @@ const TEXT = `
 #gpideenziel div.auf{border-color:#ffb52e;background:rgba(24,22,17,.24)}
 #gpideenziel b{padding:12px 24px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:700 20px/1.2 var(--f-display)}
 #gpideenziel div.auf b{background:#ffb52e}
-@media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}}
+@media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}#gpideengross{inset:0 0 46% 0}}
 `;
 export const IDSTIL = document.createElement('style');
 IDSTIL.id = 'gp-id-stil';

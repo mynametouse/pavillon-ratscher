@@ -52,6 +52,14 @@ export const IDSICHT = (() => {
     tomate: 'gemuesebeet',
     erdbeere: 'beeren',
   };
+  // the surest of these alone: one roof over one's head, one kind of timber
+  const EINS = [
+    ['pergola', 'pavillon', 'segel', 'schirm', 'orangerie', 'gewaechshaus', 'teehaus'],
+    ['esstisch', 'bistro', 'picknicktisch'],
+    ['holzhell', 'holzdunkel', 'weiss'],
+    ['feuerstelle', 'feuerschale', 'kamin', 'pizzaofen'],
+    ['sichtschutz', 'holzzaun', 'flechtzaun', 'steinmauer', 'hecke'],
+  ];
   // so many of a kind go into one corner by themselves
   const HOECHSTENS = { bau: 2, sitzen: 2, licht: 2, wasser: 1, boden: 2, grenze: 1, beet: 2, kind: 2, deko: 2, pflanze: 3 };
   const ZEIGT = new Set(Object.keys(HOECHSTENS));
@@ -92,11 +100,13 @@ export const IDSICHT = (() => {
     for (const id of Object.keys(wille))
       if (!M.some(m => m.id === id) && IDWORTE.von(id) && ZEIGT.has(IDWORTE.von(id).g))
         M.push({ id, name: IDWORTE.von(id).name, g: IDWORTE.von(id).g, w: 0, an: false });
-    const n = {};
+    const n = {},
+      gibt = new Set(M.filter(m => wille[m.id]).map(m => m.id));
     let alle = 0;
     for (const m of M) {
       if (wille[m.id] !== undefined) m.an = wille[m.id];
-      else m.an = m.w >= 0.5 && !raus.has(m.id) && (n[m.g] || 0) < HOECHSTENS[m.g] && alle < 9;
+      else m.an = m.w >= 0.5 && !raus.has(m.id) && (n[m.g] || 0) < HOECHSTENS[m.g] && alle < 9 && !EINS.some(L => L.includes(m.id) && L.some(a => gibt.has(a))); // prettier-ignore
+      if (m.an) gibt.add(m.id);
       if (m.an) {
         n[m.g] = (n[m.g] || 0) + 1;
         alle++;
@@ -111,7 +121,7 @@ export const IDSICHT = (() => {
   }
   function wahl(M, b, stil) {
     const W = Object.fromEntries(M.filter(m => m.an).map(m => [m.id, Math.max(m.w, 0.6)]));
-    for (const c of IDWORTE.LISTE) if (c.g === 'stoff' && b[c.id] >= 0.5) W[c.id] = b[c.id];
+    for (const c of IDWORTE.LISTE) if (c.g === 'stoff' && b[c.id] >= 0.5 && !EINS[2].some(a => a !== c.id && EINS[2].includes(c.id) && b[a] > b[c.id])) W[c.id] = b[c.id]; // prettier-ignore
     if (b.abend >= 0.5) W.abend = b.abend;
     if (b.klein >= 0.5) W.klein = b.klein;
     if (stil) W[stil] = Math.max(0.9, b[stil] || 0);

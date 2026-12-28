@@ -597,7 +597,8 @@ export const GGDINGE = (() => {
   // ---- bau(id, cb, o): cb(group | null). o.schatten false: the thing stands under a roof and casts no shadow of the sun ----
   function bau(id, cb, o) {
     const d = D.byId.get(id);
-    if (!d || (d.modell && !MODELS[d.modell]) || (!d.modell && !D.BAU[d.bau])) {
+    // (planer „Ideen“: a thing out of somebody's own picture makes its body itself, d.macht – grund/ideen/id_eigen.js)
+    if (!d || (!d.macht && ((d.modell && !MODELS[d.modell]) || (!d.modell && !D.BAU[d.bau])))) {
       S.fehlt++;
       cb(null);
       return;
@@ -626,6 +627,11 @@ export const GGDINGE = (() => {
       for (const [f, oo] of w) f(kopie(P, oo));
       markDirty(true);
     };
+    if (d.macht) {
+      S.gebaut++;
+      d.macht(done);
+      return;
+    }
     if (d.bau) {
       // built at once (a few to some tens of milliseconds, once per thing)
       let inner = null;

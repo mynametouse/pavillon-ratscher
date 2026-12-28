@@ -7,6 +7,8 @@
 //   IDFARBE.bluete(P)     the flower colours in it, as the plant list calls them: ['weiss', 'violett' …]
 //   IDFARBE.holz(P)       → { hex, farbe } the timber in it and the colour of the catalogue that comes nearest (gb_katalog.js FARBEN: natur, honig, grau, schwarz, …), or null
 //   IDFARBE.stoff(P)      the colour of the cloth in it: the one that is neither timber nor leaf nor stone, or null
+//   IDFARBE.toene(P, { weiss, dunkel }) → { ts, ta, th } what one thing is dyed with: P is the palette of the place in the picture where it is; its cloth, the small cloths on it,
+//                         its timber as '8899aa' or ''        weiss, dunkel: the picture as a whole says that wood is painted white, or dark
 //   IDFARBE.name(lab)     „Salbeigrün“, „warmes Grau“ …
 export const IDFARBE = (() => {
   const { cbrt, hypot, atan2, PI, min, max, round } = Math;
@@ -175,5 +177,22 @@ export const IDFARBE = (() => {
     )[0];
     return e ? { hex: e.hex, name: e.name } : null;
   }
-  return { lab, rgb, hex, vonHex, ton, satt, fern, art, name, palette, bluete, holz, stoff, naechste, BLUETEN, HOLZ };
+  function toene(P, { weiss = false, dunkel = false } = {}) {
+    const Q = P.filter(e => e.art !== 'laub' && e.art !== 'himmel'),
+      kurz = e => (e ? e.hex.slice(1) : ''),
+      viel = f => Q.filter(f).sort((p, q) => q.teil - p.teil)[0] || null;
+    // the timber: painted, brown, or a dark frame
+    const braun = viel(e => e.art === 'holz' && e.lab[0] > 0.3 && e.teil > 0.05),
+      schwarz = viel(e => e.lab[0] < 0.34 && e.teil > 0.07);
+    const th = weiss ? 'eeebe3' : dunkel && schwarz ? kurz(schwarz) : braun ? kurz(braun) : kurz(schwarz);
+    // the cloth: a colour that is hardly met outdoors before a pale one; what lies in the shade of the picture is lifted a little
+    const bunt = viel(e => e.art === 'bunt' && e.teil > 0.1),
+      // (of the pale ones the light one: the other is what it stands on)
+      hell = Q.filter(e => (e.art === 'weiss' || e.art === 'stein') && e.lab[0] > 0.5 && e.teil > 0.05).sort((p, q) => q.teil ** 0.4 * q.lab[0] ** 4 - p.teil ** 0.4 * p.lab[0] ** 4)[0], // prettier-ignore
+      s = bunt || hell,
+      a = Q.filter(e => e !== s && e.art === 'bunt' && e.teil > 0.012 && (!s || fern(e.lab, s.lab) > 0.1)).sort((p, q) => q.teil * satt(q.lab) - p.teil * satt(p.lab))[0]; // prettier-ignore
+    const heben = e => (e && e.art !== 'bunt' && e.lab[0] < 0.78 ? hex([e.lab[0] * 0.55 + 0.38, e.lab[1], e.lab[2]]).slice(1) : kurz(e));
+    return { ts: heben(s), ta: kurz(a), th };
+  }
+  return { lab, rgb, hex, vonHex, ton, satt, fern, art, name, palette, bluete, holz, stoff, toene, naechste, BLUETEN, HOLZ };
 })();
