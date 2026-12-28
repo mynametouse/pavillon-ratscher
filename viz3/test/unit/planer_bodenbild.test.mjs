@@ -8,9 +8,11 @@ const blatt = name => {
   const c = { name, width: 3072, height: 3072 };
   const g = { canvas: c, filter: 'none', fillStyle: '', strokeStyle: '', lineWidth: 1 };
   const alt = [];
-  for (const n of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'scale']) g[n] = () => {};
+  for (const n of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'scale', 'clip', 'translate', 'rotate']) g[n] = () => {}; // prettier-ignore
   g.save = () => alt.push(g.filter);
   g.restore = () => (g.filter = alt.pop());
+  g.createRadialGradient = () => ({ addColorStop() {} });
+  g.fillRect = (x, y, w, h) => LOG.push({ was: 'rect', farbe: g.fillStyle, h, blatt: c.name });
   g.fill = () => LOG.push({ was: 'fill', farbe: g.fillStyle, filter: g.filter, blatt: c.name });
   g.stroke = () =>
     LOG.push({ was: 'stroke', farbe: g.strokeStyle, filter: g.filter, breite: g.lineWidth, blatt: c.name });
@@ -55,10 +57,36 @@ test('ways, yards and water are bare in the mask; a field, a wood and a meadow a
   assert.ok(n.every(l => l.farbe === 'rgb(255,255,0)'));
   assert.ok(n.some(l => l.breite === 36));
 });
-test('the picture gives every surface its colour, grass has none', () => {
+test('the picture gives every surface its colour, a meadow a green of its own', () => {
   LOG.length = 0;
   BODENBILD.male(blatt('bild').getContext('2d'), px, 12);
-  const f = new Set(LOG.map(l => l.farbe));
+  const f = new Set(LOG.map(l => l.farbe)),
+    n = LOG.filter(l => l.was === 'fill');
   for (const a of ['asphalt', 'terrasse', 'hof', 'acker', 'wasser']) assert.ok(f.has(BODENBILD.FARBE[a]), a);
-  assert.equal(LOG.filter(l => l.was === 'fill').length, 3);
+  assert.equal(n.length, 4);
+  assert.match(n[0].farbe, /^hsl\(/, 'the grass first, ways and yards lie on it');
+  assert.equal(LOG.filter(l => l.was === 'rect').length, 0, 'nobody mows a meadow in tracks');
+});
+test('the neighbours’ lawns differ and are mown in tracks; houses, hedges and trees have a dark foot, a fence has none', async () => {
+  const U = window.GRUNDSTUECK.umgebung,
+    alt = { ...U };
+  for (const k of Object.keys(U)) delete U[k];
+  Object.assign(U, { flaechen: [platz(20, 'rasen'), platz(30, 'rasen')] });
+  const male = () => (LOG.length = 0, BODENBILD.male(blatt('bild').getContext('2d'), px, 12), LOG.slice()); // prettier-ignore
+  let L = male();
+  const [a, b] = L.filter(l => l.was === 'fill' && /^hsl/.test(l.farbe)).map(l => l.farbe);
+  assert.ok(a && b && a !== b, a + ' / ' + b);
+  const bahn = L.filter(l => l.was === 'rect');
+  assert.ok(bahn.length > 10 && bahn.every(l => Math.abs(l.h / 12 - 0.55) < 1e-9), 'the mower is 55 cm wide');
+  const dunkel = () => male().filter(l => /^rgba\(34,40,16/.test(l.farbe) || (l.was === 'rect' && typeof l.farbe === 'object')).length; // prettier-ignore
+  Object.assign(U, { flaechen: [], linien: [{ typ: 'zaun', linie: [[0, 0], [9, 0]], breite: 0.1 }] }); // prettier-ignore
+  assert.equal(dunkel(), 0);
+  U.linien[0].typ = 'hecke';
+  assert.ok(dunkel() > 0);
+  Object.assign(U, { linien: [], haeuser: [{ grundriss: [[0, 0], [9, 0], [9, 9]] }] }); // prettier-ignore
+  assert.ok(dunkel() > 0);
+  Object.assign(U, { haeuser: [], baeume: [[3, 3, 5, 6]] });
+  assert.equal(dunkel(), 1);
+  for (const k of Object.keys(U)) delete U[k];
+  Object.assign(U, alt);
 });

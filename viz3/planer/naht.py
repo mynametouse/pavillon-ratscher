@@ -31,7 +31,7 @@ RAUS = [
     r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
 BLEIBT = [
-    r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/siteplan\.js',
+    r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/(siteplan|plan_grund)\.js',
     r'garden/details_haus1(_dinge|_stoff|_innen|_licht)?\.js',
 ]
 DAZU = {

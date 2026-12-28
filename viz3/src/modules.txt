@@ -148,6 +148,7 @@ pavilion/style.js           #
 pavilion/variant.js         # 
 render/perf.js              # 
 render/pano.js              # 
+world/plan_grund.js         # planer: the plan over ground that is not flat (PLANGRUND)
 world/siteplan.js           # plan view: move buildings, draw fences, publish the plan
 game/play.js                # action button, things in the hand, inventory core, seats, timed work (PLAY)
 game/home.js                # light switches, stove fire, sitting and lying (TICKS starts here)
@@ -642,6 +643,7 @@ gbau/gb_bilder.js           # feat/garten-bilder a picture for every entry of th
 gg/gg_ansicht_rein.js       # feat/garten-ansicht the flight between two cameras, where each view goes, the freest side, the standing spot, the small plan – pure (GGAR)
 gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: flight, Tab, „hier stehen“, small plan on foot, Vogelblick, Vorher | Nachher (GGANSICHT)
 gg/gg_kronen.js             # V48 no bough in a house: which houses stand in a crown now (GGKRONEN)
+gg/gg_figur.js              # planer the figure is never hidden by leaves: those between it and the camera step aside (GGFIGUR), only with <html data-figur="frei">
 gg/gg_messen_rein.js        # e1-6 messknopf the pure calculation: measured frame times and counters into copyable text – pure
 # echt-bauen baukasten: building freely from real parts (its pure parts stand before gbau/gb_katalog.js)
 gbau/gb_frei_rast.js        # echt-bauen baukasten what is under the pointer and what would fit there; moving, turning, copying, setting down, fitting to the ground – pure (GBFREIRAST)
@@ -657,6 +659,7 @@ gg/gg_mulde.js              # echt-bauen gelaende … drawn, for the holes that 
 gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
 gg/gg_familie.js            # v26-menue one card per kind of thing: the families of cards and what took the place of the first straight pieces – pure (GGFAM)
 gg/gg_ordnung.js            # natur-ordnung what stands where: seven shelves, their groups, the same thing once, the search with everyday words, the tools – pure, imports nothing (GGORD)
+gg/gg_teile.js              # planer what is in the plan, as one would tell it: under what it is, equal things in one row – pure (GGTEILE)
 gg/gg_fenster_rein.js        # natur-menue the rules of windows that keep out of the way: Esc, one window at one place, room for the garden – pure (GGFREIN)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_reiter.js              # v26-praxis a tool and its parts: one head with tabs, the last tab, „Entwurf · Heute“ and „Platz“ as a line at the top (GGREITER)

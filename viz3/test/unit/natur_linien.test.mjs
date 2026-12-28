@@ -198,6 +198,16 @@ test('a wall along a curve: every stone sound and turned outwards, as high as as
     assert.ok(B.extra.dick >= 0.34 + 0.24 * B.o.h - 0.05 || mauer === 'sitz', `${mauer}: ${B.extra.dick}`);
     assert.deepEqual(N.map(p => [...p.pos.slice(0, 60)]), linien(C).filter(p => p.m === 'ln_stein').map(p => [...p.pos.slice(0, 60)]));
     assert.deepEqual(Object.keys(B.phasen), ['1', '2', '3']);
+    // (planer) its line goes along, for a crown that runs calmly over a dip of the ground (gb_3d.js krone)
+    const A = B.foot.achse;
+    assert.equal(A.h, B.o.h);
+    near(A.P.length, F.laenge(F.kurve(S.p)) / A.s, 1.5, mauer);
+    for (const [x, y] of A.P)
+      assert.ok(
+        F.drin(F.band(F.kurve(S.p), 0.2).P, x, y) ||
+          Math.hypot(x - S.p[0][0], y - S.p[0][1]) < 0.3 ||
+          Math.hypot(x - S.p[4][0], y - S.p[4][1]) < 0.3
+      );
     assert.ok(GBLISTE.summe(B).alles > 300, mauer + ' ' + GBLISTE.summe(B).alles);
     assert.equal(B.facts.linie, true);
     // both faces lean in: at the head it is thinner than at the foot

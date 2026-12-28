@@ -82,11 +82,15 @@ export const GGAMDING = (() => {
       F = body.dataset.ggnur ? [8, 8] : GGFENSTER.frei.map(v => Math.max(8, v)),
       x = (K[0] + K[2]) / 2;
     // (v25-zusammen: a thing behind a window – the bar lay on the window's words, and what it did was not to be seen)
-    el.hidden = x < F[0] || x > H.width - F[1];
+    // (… nor beside one that lies below the picture)
+    el.hidden = x < F[0] || x > H.width - F[1] || K[1] > H.height;
     if (el.hidden) return;
     const w = el.offsetWidth,
       h = el.offsetHeight,
-      unten = H.height - 74 - h, // (above the lever)
+      // (above the lever; and above the bar of tools, whose first cards it lay on)
+      G = document.getElementById('gggriff'),
+      g = G && !G.hidden && G.offsetHeight ? G.getBoundingClientRect().top - H.top - 8 : 1e4,
+      unten = Math.min(H.height - 74, g) - h,
       // under the ring round the thing; where there is no room, over it
       y = K[3] + 44 <= unten ? K[3] + 44 : Math.max(72, Math.min(K[1] - 40 - h, unten));
     el.style.left = Math.round(Math.max(F[0], Math.min(x - w / 2, H.width - F[1] - w))) + 'px';

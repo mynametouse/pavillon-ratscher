@@ -314,3 +314,23 @@ test('a fence all round with an opening is one piece, not two that meet', () => 
   assert.ok(T[0][0][0] > 5.4 && T[0][T[0].length - 1][0] < 4.6);
   assert.equal(T[0].filter(q => q[2]).length, 4, 'its corners stay corners');
 });
+test('where somebody digs before a wall of today, its crown stays where it was and it reaches down into the hole', () => {
+  const loch = x => -0.4 * Math.max(0, Math.min(1, (3.5 - Math.abs(x - 5)) / 0.6)),
+    d = art => ({ typ: 'mauer', art, linie: [[0, 0], [10, 0]], hoehe: 0.8, breite: 0.35 }); // prettier-ignore
+  for (const art of ['trocken', 'putz', 'ziegel']) {
+    const oben = h => {
+        const M = [-9, 9];
+        for (const p of ecken(L.netz(d(art), h), eben))
+          if (Math.abs(p.x - 5) < 2.6) ((M[0] = Math.max(M[0], p.z)), (M[1] = Math.min(M[1], p.z)));
+        return M;
+      },
+      glatt = oben({ ...H(), vorher: eben }),
+      ohne = oben(H(loch)),
+      mit = oben({ ...H(loch), vorher: eben });
+    assert.ok(glatt[0] - ohne[0] > 0.2, `${art}: it sank before: ${ohne[0]}`);
+    assert.ok(Math.abs(glatt[0] - mit[0]) < 0.06, `${art}: ${glatt[0]} → ${mit[0]}`);
+    assert.ok(mit[1] < glatt[1] - 0.2, `${art}: no gap under it: ${mit[1]}`);
+    // earth put before it: it goes along as before
+    assert.ok(oben({ ...H(() => 0.5), vorher: eben })[0] > glatt[0] + 0.4, art);
+  }
+});

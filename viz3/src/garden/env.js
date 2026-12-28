@@ -622,6 +622,12 @@ export function mkGroundMat(cut) {
   const TON = LAGE.an
     ? 'max( 1.0 - smoothstep( 0.0, 0.4, gMsk.g ), 1.0 - smoothstep( -4.0, -2.6, go ) )'
     : '1.0 - smoothstep( 0.0, 0.4, gMsk.g )';
+  // (planer: SITE.bodenGemalt – what is painted round the garden, the tones of a lawn, a dark foot under a tree, also shows close by, over the lawn's own colour;
+  // counted from the sheet's plain green, #71834d. Not asked for: the ground's program does not carry the line, docs/planer/grafik.md)
+  const GEMALT =
+    window.SITE && window.SITE.bodenGemalt
+      ? 'bC *= mix( vec3( 1.0 ), clamp( gPaint.rgb / vec3( 0.165, 0.227, 0.074 ), 0.4, 1.6 ), 1.0 - bIn );'
+      : '';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     const RD = window.ROADS
@@ -666,6 +672,7 @@ export function mkGroundMat(cut) {
           dt = mix( vec3( dl ), dt, 0.55 );
           float fw = length( fwidth( gW ) );
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
+          ${GEMALT}
           // v25-blick: under the turf at one's feet (bewuchs/bw_halm.js) the ground lies in the shade of its leaves; further off the picture is the lawn
           float bT = uBoR.z * ( 1.0 - smoothstep( uBoR.x, uBoR.y, bD ) ) * ( 1.0 - bZ.y );
           bC *= 1.0 - 0.15 * bT;
