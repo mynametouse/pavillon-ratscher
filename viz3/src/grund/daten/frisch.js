@@ -5,8 +5,11 @@
 //   await FRISCH.hole(packet, { zeit = 6000 (ms), and what NETZ.mach takes }) → the packet to show, a new one; the very same if nothing came. Never throws
 //   await FRISCH.voraus(packet, { abbruch, and what NETZ.mach takes }) → true: the very same files have been fetched, behind everything else under way, and read by nobody. The
 //       service lets the browser keep them for a day, so they are there when the garden opens (they weigh 2 to 5 MB; planer/weiter.js, step 3). Never throws
-//   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house
+//   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house;
+//       so do the doors somebody has set, each at the part of the house it is nearest to
+//   FRISCH.offen(house) → will it get its true roof?
 // A house somebody corrected (geaendert) or drew stays as it is; one that was taken away does not come back.
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { LAND } from '../karte/laender.js';
 import { HAEUSER } from './haeuser.js';
@@ -37,6 +40,11 @@ export const FRISCH = (() => {
       if (best && meist > 0.5 * Math.min(m, best.m)) best.neu.push([meist, o]);
     }
     let ersetzt = 0;
+    // (the other parts: that door is there, so none of its kind is guessed for them)
+    const beiTeil = (t, L) => {
+      const w = L.map(o => Math.abs(GBFORM.abstand(o.grundriss, t.x, t.y)));
+      return w.indexOf(Math.min(...w));
+    };
     const form = (h, o, id) => {
         const q = { ...h, ...(id ? { id } : {}) };
         for (const k of FORM) {
@@ -53,10 +61,10 @@ export const FRISCH = (() => {
           // (a part of a house that the official one has in one piece with its neighbour)
           if (!neu.length) return [h, bedeckt > 0.7 * m ? [] : [h]];
           ersetzt++;
-          return [
-            h,
-            neu.sort((a, b) => b[0] - a[0]).map(([, o], i) => form(h, o, i && h.id ? `${h.id}-${i + 1}` : h.id)),
-          ];
+          const L = neu
+            .sort((a, b) => b[0] - a[0])
+            .map(([, o], i) => form(h, o, i && h.id ? `${h.id}-${i + 1}` : h.id));
+          return [h, h.tueren ? L.map((o, i) => ({ ...o, tueren: h.tueren.map(t => (beiTeil(t, L) === i ? t : { ...t, weg: true })) })) : L]; // prettier-ignore
         })
       ),
       einfach = h => {
@@ -111,5 +119,5 @@ export const FRISCH = (() => {
       clearTimeout(uhr);
     }
   }
-  return { hole, voraus, lege };
+  return { hole, voraus, lege, offen };
 })();

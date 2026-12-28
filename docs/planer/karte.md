@@ -1,7 +1,7 @@
 # Paket A: Ort suchen, Luftbild, Grenze, Luftbild im 3D-Garten
 
 Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.js`, `stil.css`); im 3D-Garten `viz3/src/grund/welt/luft*.js` und die Nahtliste `viz3/planer/naht_karte.py`. Tests: `viz3/test/unit/planer_karte*.test.mjs` (Rechnen), `viz3/test/planer_karte.py` (Bedienung) und
-`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_hoehen.py` (gemessene Bäume), `planer_karte_bplan.py` (Bebauungspläne), `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
+`planer_karte_3d.py` (Teile `foto`, `ohne`, `anders`, `haus`, `gross`, `nah`, `regen`, `regen-ohne`, `schutz`, `boden`), beide mit den erfundenen Antworten aus `planer_karte_muster.py`; `planer_karte_hoehen.py` (gemessene Bäume), `planer_karte_bplan.py` (Bebauungspläne), `planer_karte_tueren.py` (Türen), `planer_karte_umgebung.py` (die Probeseite `probe/karte_umgebung.html`); `planer_karte_dienste.py` (echte Dienste, nur auf GitHub und nur auf `planer/karte`). Probe-Seite: `…/planer/probe/karte.html` fragt jedes Land einmal nach einem öffentlichen Park (`?nur=TH,BY`, `?ohne=HE`).
 
 ## Aufruf
 
@@ -32,6 +32,8 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
+| `tueren.js`, `tueren_rein.js` | Türen des eigenen Hauses in Schritt 3, siehe unten |
+| `steckbrief.js` | `STECKBRIEF`: rein; alles Bekannte über das Grundstück als Zeilen für den gedruckten Plan, siehe unten |
 | `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand. `liste(quellen)`: alle Quellen eines Gartens, je Geber eine Zeile |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
@@ -154,11 +156,12 @@ paket.schutz = { stand: '2026-12-28', gebiete: [{ art: 'lsg', name: 'Ilmaue', an
 
 ## Bebauungsplan: gilt einer, und wo steht er?
 
-Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird. Bisher in Berlin und Mecklenburg-Vorpommern.
+Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte stehen dürfen und was gepflanzt werden muss. Schritt 3 nennt ihn unter den Schutzgebieten, mit Jahr und Link zum Plan. Im 3D-Garten zeigt der Plan seine Linie, und der Berater erinnert einmal daran, sobald etwas gebaut wird, mit Link zum Plan (`link` am Hinweis, `GBREGELN.mehr`). In Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern und Nordrhein-Westfalen.
 
 | Datei | Was |
 |---|---|
 | `karte/bplan.js` `BPLAN` | fragt den Dienst des Landes (`DIENST`: ein Eintrag je Land), Feld fürs Paket, Worte und Links |
+| `karte/gml.js` `GML` | liest Flächen und Felder aus GML (Hamburgs Pläne, Flurstücke vieler Länder) |
 | `welt/schutz_rein.js` `SCHUTZREIN.plan` | der eine Hinweis des Beraters |
 | `welt/schutz.js`, `karte/schutz_bild.js` | Linie im Plan, Linie und Schraffur auf dem Foto, zusammen mit den Schutzgebieten |
 
@@ -166,26 +169,32 @@ Hat die Gemeinde einen Bebauungsplan gemacht, entscheidet er, wo Haus und Hütte
 |---|---|---|---|
 | BE | `gdi.berlin.de/services/wfs/bplan`, `b_bp_fs` (2.852 geltende), `a_bp_iv` (1.198 in Arbeit) | dl-de/zero-2-0 | Plan und Begründung als PDF |
 | MV | `www.geodaten-mv.de/dienste/bauleitplan_wfs`, `sm:B_Plan_wfs` | dl-de/by-2-0, „Land Mecklenburg-Vorpommern“ | Seite des Plans im Bauportal |
+| NW | `ogc-api.nrw.de/inspire-lu-bplan/v1`, `spatialplan` (JSON-Seiten in Grad); [freiwillig gemeldet, darum lückenhaft](https://ckan-open-nrw.nrw.de/id/dataset/ccd26dd4-239b-4ac5-be56-dccb5babd24f) | dl-de/by-2-0, [„Land NRW, Abrufdatum“](https://inspire-geoportal.ec.europa.eu/srv/api/records/b9e45388-b761-497f-9fa6-a02a76bc9376/formatters/xml) | Plan (und Text) bei der Stadt |
+| BB | `plis-bb.de/…/bebauungsplaene_rechtswirksam_wfs/wfs`, `bp_rechtswirksam_flaechen` | [dl-de/by-2-0, „GL Berlin-Brandenburg“](https://gdk.gdi-de.org/geonetwork/srv/api/records/00e2a688-dadc-4043-acc9-502be162170f) | – |
+| HH | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `hh_hh_festgestellt` (nur GML) | dl-de/by-2-0, „Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen“ | Plan und Begründung als PDF |
 
 - **Nur der Umriss ist bekannt.** Was der Plan festlegt, steht in keinem Dienst. Darum heißt es überall „kann festlegen“ und „steht im Plan“, nie, was gebaut werden darf. Der Platz-Finder färbt deshalb auch nichts (der Hinweis kommt ohne Ort genauso).
 - **Welche:** höchstens vier. Erst die, die gelten, der mit dem größten Teil des Grundstücks zuerst, dann die in Arbeit (solange einer entsteht, kann das Bauamt Vorhaben zurückstellen, § 15 BauGB). In Arbeit zählt nur, was in den letzten 15 Jahren begonnen wurde: In Berlin sind 697 von 1.198 älter, die ältesten von 1965. Aufgehobene (MV: `rechtsstand` ab 5000) bleiben weg. Auch Satzungen nach §§ 34 und 35 BauGB stehen in der Liste von MV, sie haben eigene Sätze.
 - **Mehrere Pläne:** Die Liste nennt jeden. Zeigt die Maus auf einen, ist auf dem Foto schraffiert, wo er gilt.
 - **Genau:** Der Umriss kommt als Linie, nicht als Raster. Am Mauerpark in Berlin liegt sie auf dem Foto genau am Rand des Wegs.
 - **Dauer:** 0,7 bis 1,2 s je Grundstück (28.12.2026).
-- **Namen in MV** sind zusammengesetzt aus Gemeinde, Nummer und Name, manches doppelt; `lies` räumt auf.
-- **Die anderen Länder** stehen unter [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Kommt eines dazu: Eintrag in `DIENST`, die Rechner der Links in `AMT` (andere Links wirft `lies` weg, eine Datei kann von Fremden kommen).
+- **Namen in MV** sind zusammengesetzt aus Gemeinde, Nummer und Name, manches doppelt; `lies` räumt auf. In BB stehen Nummer und Name in einem Feld (`Nr. 1 "Neuer Markt/Plantage"`), in NW wiederholt der Titel oft die Nummer.
+- **NW, BB und HH antworten nur zu Hause.** Gebaut sind sie nach den Antworten der Probeseite vom 28.12.2026, geprüft mit erfundenen Plänen in genau dieser Form. Was dort nicht zu sehen war: die Nummern der Planarten in NW stammen aus dem Standard XPlanung (`BP_PlanArt`, `BP_Rechtsstand`), Hamburgs Pläne in Arbeit (`prosin_imverfahren`) fehlen, weil ihre Felder unbekannt sind.
+- **Alte Pläne in Hamburg** gelten weiter: Baustufen-, Teilbebauungs- und Fluchtlinienpläne als einfache Bebauungspläne, Durchführungspläne als qualifizierte ([Bauprüfdienst „Altes Planrecht“](https://epub.sub.uni-hamburg.de/epub/volltexte/2016/61151/pdf/bpd_altes_planrecht.pdf)). Sie behalten ihren eigenen Namen.
+- **Wohin ein Link führt:** Die Rechner der Ämter stehen in `AMT`. In NW liegt jeder Plan bei seiner Stadt, also irgendwo; dann steht der Name des Rechners neben dem Link („Plan ansehen (stadt-muster.de)“). Das gilt auch für Pakete aus fremden Dateien. Alles außer `http(s)` mit einem richtigen Rechnernamen wirft `lies` weg.
+- **Die anderen Länder** stehen unter [Was nur von zu Hause antwortet](#was-nur-von-zu-hause-antwortet). Kommt eines dazu: Eintrag in `DIENST`, die Rechner der Links in `AMT`. BW und SH liefern den Standard XPlanung, HB nur Text zu einem Punkt.
 
 ### Im Paket: `bplan`
 
 ```js
-paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2023, anteil: 0.34, flaechen: [{ umriss: [[x, y], …] }], plan: 'https://…pdf', gruende: 'https://…pdf' }, { art: '', nr: '4-61', jahr: 2024, neu: true, anteil: 1 }] };
+paket.bplan = { stand: '2026-12-28', plaene: [{ art: 'voll', nr: '3-64', jahr: 2023, anteil: 0.34, flaechen: [{ umriss: [[x, y], …] }], plan: 'https://…pdf', text: 'https://…pdf', gruende: 'https://…pdf' }, { art: '', nr: '4-61', jahr: 2024, neu: true, anteil: 1 }] };
 ```
 
 `art`: `voll`, `einfach` (regelt nur einen Teil), `vorhaben`, `innen`, `aussen`, `vorschrift`, leer: nicht genannt. `neu`: in Arbeit, `jahr` ist dann das Jahr des Beginns. `flaechen` nur, wenn `anteil` unter 1 liegt. Leere Liste: gefragt, keiner bekannt. Kein Feld: Das Land hat keinen solchen Dienst, oder er hat nicht geantwortet. Lesen immer über `BPLAN.lies`.
 
 ## Bäume, Hecken und Schuppen: amtliche Höhen
 
-Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
+Fünf Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest daraus Bäume (auch kahle), Hecken und Schuppen, mit gemessener Höhe. Ohne KI-Modell: Eine Krone ist ein Hügel, durch dessen kahle Zweige ein Teil der Laserpunkte fällt; ein Dach ist glatt und hat Wände; eine Hecke ist ein Band.
 
 | Datei | Was |
 |---|---|
@@ -199,12 +208,14 @@ Vier Länder verschenken, wie hoch alles über dem Boden steht. Schritt 3 liest 
 | SN | Laser, `wms_geosn_hoehe`, nur als Farbbild von −1,5 bis 15 m; was höher ist, wird an einzelnen Punkten gefragt | 25 cm | dl-de/by-2-0 |
 | BB, BE | aus Luftbildern berechnet, `bdom_wcs` minus `dgm_wcs` | 1 m | dl-de/by-2-0 |
 | MV | aus Luftbildern berechnet, `ndom_wcs` | 1 m | CC BY 4.0 |
+| NW | Laser, `wcs_nw_dom` minus `wcs_nw_dgm` (32-Bit-Zahlen, das Gelände LZW-gepackt); nur Bäume | 1 m | dl-de/zero-2-0 |
 
-Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als Nächstes. ST ebenso, trennt von hier aber jede Verbindung. HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
+Andere Länder (28.12.2026): ST hat einen Laser-Dienst (WCS, 1 m), er antwortet fremden Seiten aber nicht (403). HE schließt Maschinen aus. BW gibt nur 5 m heraus. BY, HB, HH, NI, RP, SH, SL, TH bieten nur große Dateien zum Herunterladen. Das bundesweite Modell (DigiZ-DE) ist Bundesbehörden vorbehalten.
 
 - **Was zählt mehr?** Laser: Sein Baum ersetzt den des Fotos, und wo er nichts über 30 cm sieht, fällt der Fund des Fotos weg (es war ein Schatten oder dunkler Rasen). Aus Luftbildern berechnet: Kahle Bäume fehlen dort meist, darum macht ein Hügel einen Fund nur sicherer, und von gemessener und geschätzter Höhe gilt die größere.
 - **Im Paket:** `quelle: 'hoehen'`, `gemessen: 2024` (Laser, Jahr), `true` (Laser, Jahr unbekannt) oder `'bild'` (berechnet); `geschaetzt: true` heißt nicht gemessen. Auch ein Fund des Fotos kann eine gemessene Höhe tragen. Der Dienst steht mit Lizenz und Flugtag in `quellen`.
 - **Alles bleibt ein Vorschlag:** Unter `sicher` 0,5 steht ein Fragezeichen daran, ein Klick bestätigt oder entfernt.
+- **Laser in Metern (NW):** Kleine Kronen fehlen, darum bleibt hier auch ein unsicherer Fund des Fotos stehen, wenn dort etwas über 1,5 m hoch ist. Zeigen mehr als 6 % der Zellen in Kronen den Boden, schließt `wipfel.js` diese Lücken zuerst.
 
 **Wie gut** (17 öffentliche Parks, Gärten und Friedhöfe in Sachsen):
 
@@ -212,6 +223,7 @@ Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als 
 - Erfundene Bäume: Kronen von 2,4 bis 16 m auf 10 cm genau, Höhe auf 10 cm; Nadelbäume 40 cm zu schmal, 50 cm zu niedrig.
 - Bäume über 15 m enden im Farbbild alle auf derselben Ebene. Das amtliche Schattenbild (`relief_dom`) sagt, wo eine Krone aufhört. Geprüft mit künstlich auf 7 und 10 m gekappten Höhen: 88 % der Bäume gefunden (ohne 78 %), 89 % der Funde richtig (ohne 86 %).
 - Höhe über 15 m: fünf Fragen je Baum, nahe am Gipfel und nur, wo auch die Nachbarzellen hoch sind. Im Schnitt 1 m zu niedrig, schlimmstens 5 m (der höchste Zweig wird verfehlt). Beim Nachbarn zwei Fragen, bei mehr als sechs hohen Bäumen drei oder vier.
+- Laser in Metern (Sachsens Daten vergröbert, 178 Bäume): 65 % gefunden, 72 % der Funde richtig, Kronen im Schnitt 70 bis 80 cm zu breit; Hecken und Schuppen gar nicht. Zeigt eine Zelle nicht den höchsten, sondern irgendeinen Treffer: 60 und 56 %. Die Seite kann NW nur zu Hause fragen; hier beantworten erfundene Dateien in genau der Form des Dienstes die Prüfung.
 - Aus Luftbildern berechnet, gegen das Baumkataster von Berlin: 6 bis 37 % der Bäume, Höhe im Mittel 3,5 m daneben.
 
 **Dauer:** Schritt 3 braucht damit 2,3 bis 4,2 s (ohne 2,2 s), 60 bis 150 kB und 0,1 bis 0,6 s Rechnen, einmal je Garten. Antwortet der Dienst nicht, geht es nach 8 s ohne ihn weiter.
@@ -227,6 +239,27 @@ Andere Länder (28.12.2026): NW hat einen Laser-Dienst (WCS, 1 m), er kommt als 
 - Die Probeseite `probe/baeume.html` hat eine einfachere Karte als die echte Seite. Dass sich in Schritt 3 nichts anklicken ließ, fiel dort nicht auf; `planer_karte` prüft es jetzt auf der echten Karte.
 
 Prüfungen: `planer_karte_oberflaeche`, `planer_karte_wipfel`, `planer_karte_hochfund` (Einheiten; `planer_karte_boden.mjs` baut erfundenes Gelände, wie der Laser es sieht) und `planer_karte_hoehen` im Browser.
+
+## Türen: wo es ins Haus und in den Garten geht
+
+Von oben sieht niemand, wo die Terrassentür ist, und mit ihr beginnt jeder Garten. Das 3D-Haus schätzt sie (`bau/bau_wand_plan.js`). In Schritt 3 stehen die Türen des eigenen Hauses als Zeichen auf dem Foto: weiß gestrichelt mit „?“ ist geschätzt, gelb hat jemand gesetzt.
+
+- **Ziehen** geht an den Wänden entlang, auch um die Ecke. Eine Wand, an der ein Nachbarhaus steht, nimmt keine Tür. **Ein Klick auf eine Wand** fragt, welche Tür dort ist, **ein Klick auf ein Zeichen** bietet „Stimmt“, eine andere Art und „Entfernen“. Enter, Entf und Esc gelten für die offene Auswahl. Rückgängig nimmt jede dieser Änderungen zurück.
+- **Das 3D-Haus hat das letzte Wort.** Jede Stelle wird dort erst probiert (`TUERENREIN.versuch`, das grobe Haus, etwa 1 ms). Ist unter der Traufe kein Platz oder ginge dabei eine andere Tür verloren, bleibt das Zeichen am letzten guten Ort. Es steht also immer genau da, wo der Garten die Tür hat.
+- **Im Paket** steht, was jemand gesagt hat: `bestand[haus].tueren = [{ x, y, art }]`, x, y an der Wand. Eine Art, die dort steht, schätzt 3D nicht mehr, jede andere schon. `{ …, weg: true }`: Diese Tür gibt es nicht. „Stimmt“ ändert am Haus nichts (Einheitentest an 120 erfundenen Häusern jeder Art, eben und am Hang).
+- **Geschätzte Türen gehen mit in den Garten**, als `{ …, geschaetzt: true }` (`TUEREN.gemerkt`, nur bei Häusern der offenen Karte). Dort bekommt das Haus sein amtliches Dach (`daten/frisch.js`), und nach dem würde neu geschätzt: Bei 52 von 191 echten Häusern stand die Terrassentür dann an einer anderen Stelle als auf der Karte, so noch bei 4. Wer in Schritt 3 zurückkommt, findet sie wieder geschätzt. Kommt ein Haus amtlich in mehreren Teilen, gehört jede Tür zum nächsten davon, und die anderen schätzen keine dieser Art.
+- Ein Wohnhaus hat eine Haustür, eine neue ersetzt die alte. Garagen und Scheunen haben Tore. Die Tür eines Schuppens zeigt sich, wenn er ausgewählt ist, und wandert mit ihm.
+- „Wo gehst du in den Garten?“ steht in der Tafel, bis jemand geantwortet hat. Wer nichts sagt, bekommt wie bisher die geschätzte Tür.
+
+| Datei | Was |
+|---|---|
+| `karte/tueren_rein.js` `TUERENREIN` | rein: Wände, Platz an der Wand, Zeichen aus den Türen des 3D-Hauses, Liste nach Ziehen, Setzen, Entfernen |
+| `karte/tueren.js` `TUEREN` | Zeichen, Ziehen, die kleine Auswahl, die Frage in der Tafel |
+| `baeume/funde.js`, `funde_rein.js` | geben Maus, Finger und Tasten weiter; `Z.tueren` schreibt ins Paket, Türen wandern mit ihrem Haus |
+
+**Fallen:** Führt am Hang eine Treppe an der Wand entlang, nennt `daten.tueren` in x, y ihren Fuß, bis zu 4 m neben der Tür. Die Tür selbst steht in `an`. Eine Nebentür am Haus wird gebaut wie die Haustür (`tuer`): Welche es ist, weiß nur das Paket.
+
+Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `probe/karte_tueren.html`), `planer_karte_tueren.test.mjs`.
 
 ## Boden: die Bodenkarte des Bundes
 
@@ -265,6 +298,35 @@ Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und komme
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
 
+## Steckbrief: alles Bekannte auf einem Blatt
+
+Was Ämter, Karten und Gesetze über das Grundstück sagen, steht im Planer an vielen Stellen. `karte/steckbrief.js` `STECKBRIEF` sammelt es zu Zeilen, ohne Seite und ohne eigene Anfragen; der gedruckte Gartenplan setzt sie (`welt/papier_ort.js`, Blatt „Das Grundstück“).
+
+```js
+STECKBRIEF.blatt(paket, { klima: STANDORT.klima(), boden: STANDORT.boden() })
+// → [{ id, titel, zeilen: [{ was, text, art, quelle?, links?: [{ wort, link, wo }] }] }]
+STECKBRIEF.ART[art]   // „amtlich“, „gemessen“, „berechnet“, „geschätzt“, „Gesetz“, „nachfragen“
+```
+
+| Teil (`STECKBRIEF.TEILE`) | Woraus |
+|---|---|
+| `grund` Lage und Größe | Grenze, Herkunft der Grenze, Gelände (Ebene, die am besten passt), Häuser, Terrassentür |
+| `bestand` Was heute da ist | Bäume, Sträucher, Hecken, Zäune; „gemessen“ nur, wenn alle aus den Höhen der Länder sind |
+| `wetter` Klima | `KLIMA.saetze`; Sonnenstand am Mittag aus der Breite |
+| `boden` Boden und Wasser | Bodenart, Nässe, Starkregen, Überschwemmungsgebiet, Gewässer bis 50 m |
+| `gilt` Was hier gilt | Bebauungspläne, Schutzgebiete, was ohne Genehmigung geht (`RECHT.frei`), Hecken schneiden, Gewässerrand |
+| `abstand` Abstand zur Grenze | `RECHT`: Pflanzen, Garage und Gartenhaus, andere Gebäude |
+| `offen` Was keine Karte weiß | alles ohne Antwort, mit dem Amt, bei dem man fragt |
+
+- **Eine Zeile:** `was` höchstens 24 Zeichen, ohne Doppelpunkt. `text` in ganzen Sätzen, das Ergebnis zuerst. Fehlt etwas im Paket, fehlt die Zeile; ohne Antwort steht sie nur unter `offen`. Im Ausland fällt weg, was nur für Deutschland gilt.
+- **Grenzabstände** kommen aus den Stufen der Gesetzestabelle (`klima/recht_pflanzen.js`), nicht aus deren Sätzen: „Bis 2 m Höhe: 0,5 m. Darüber: 2 m.“ Sagt ein Land für mehrere Pflanzen dasselbe, steht es einmal da. In Brandenburg zählt die übliche Wuchshöhe, nicht die heutige. Der Test nennt die Sätze aller 13 Länder mit einem solchen Gesetz im Wortlaut.
+- **Neue Karte oder neues Gesetz?** Dann hier eine Zeile dazu und den Fall ohne Antwort unter `offen`.
+- **Englisch** entsteht beim Anzeigen, Satz für Satz. Darum hat jede Zahl ihren eigenen kurzen Satz, und nach einem Namen in Anführungszeichen oder einer Zahl am Ende steht ein Doppelpunkt: Hinter „Ilmaue“. und pH 7. erkennt die Übersetzung das Ende des Satzes nicht.
+
+Woher die festen Sätze kommen (gelesen am 28.12.2026): Hecken schneiden [§ 39 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__39.html) (Bäume in Hausgärten sind ausgenommen), Gewässerrand [§ 38 WHG](https://www.gesetze-im-internet.de/whg_2009/__38.html) (außerorts 5 m, die Länder dürfen abweichen), Baumschutz [§ 29 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__29.html) und die Gemeinden ([Beispiel Bayern](https://www.bayernportal.de/dokumente/leistung/18108301606)), Denkmäler [auch in der Umgebung](https://service.berlin.de/dienstleistung/329247/), Altlasten [Bodenschutzbehörde](https://www.umweltbundesamt.de/service/uba-fragen/wo-finde-ich-informationen-ob-ein-grundstueck), Baulasten [überall außer in Bayern](https://www.haufe.de/id/beitrag/baulast-21-landesbauordnungen-HI15741949.html), Leitungen [Merkblatt der Telekom](https://trassenauskunftkabel.telekom.de/tak/downloads/cable_protection), alte Vermessungen [Hinweise des bayerischen Amts](https://www.nabburg.bayernlab.bayern.de/mam/ldbv/dateien/eigentumsgrenzen_im_liegenschaftskataster_hinweise_f%C3%BCr_grundst%C3%BCckseigent%C3%BCmer.pdf).
+
+Prüfung: `planer_karte_steckbrief` (Einheiten: jede Zeile in allen 16 Ländern, die Beispielgärten, Ausland, leere Pakete).
+
 ## Was die Dienste antworten
 
 Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).
@@ -295,8 +357,8 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Maschinen. In welcher Form sie dem Browser des Nutzers antworten, zeigt `…/planer/probe/karte_umgebung.html`: Die Seite fragt jeden ein paar Mal nach öffentlichen Parks, „Ergebnis kopieren“ gibt den Text für den Chat. `?nur=bfn,nw,st,bw,by` fragt nur diese, `?nur=plan` nur die Bebauungspläne. **Das Ergebnis ist da (28.12.2026, 17:45 Uhr):**
 
-- **Geht, eingebaut:** Landschaftsschutzgebiete (BfN), Überschwemmungs- und Wasserschutzgebiete BW (LUBW), Überschwemmungsgebiete BY (LfU).
-- **Geht:** Höhen NW; Bebauungspläne NW (JSON), BB (JSON), HH (nur GML), SH (nur GML, Typ `xplan:BP_Plan`), BW (GML; JSON braucht 3 s), HB (nur Auskunft als Text).
+- **Geht, eingebaut:** Landschaftsschutzgebiete (BfN), Überschwemmungs- und Wasserschutzgebiete BW (LUBW), Überschwemmungsgebiete BY (LfU), Höhen NW, Bebauungspläne NW, BB (beide JSON) und HH (nur GML).
+- **Geht:** Bebauungspläne SH (nur GML, Typ `xplan:BP_Plan`), BW (GML; JSON braucht 3 s), HB (nur Auskunft als Text).
 - **Geht nicht:** Höhen ST (keine Antwort, 403), Bebauungspläne RP und ST (antworten nicht für fremde Seiten).
 
 | Was | Dienst | Lizenz |
@@ -313,7 +375,7 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 | Bebauungspläne SH | `service.gdi-sh.de/WFS_SH_PLANUNG` (XPlanung) | dl-de/by-2-0, „© GDI-SH“ |
 | Bebauungspläne HH, HB, ST | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `api.hamburg.de/datasets/v1/bebauungsplaene`; `geodienste.bremen.de/wms_bebauungsplaene_hb` (und wohl `wfs_…`); `geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU` | HH dl-de/by-2-0, HB CC BY 4.0, ST steht in der Antwort |
 
-SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. BE und MV antworten überall, sie sind im Planer: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
+SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. Im Planer sind BE, BB, HH, MV und NW: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
 
 ## Fallen
 

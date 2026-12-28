@@ -23,7 +23,9 @@ export const OBERFLAECHE = (() => {
     GEDULD = 20000,
     HOCH = 50, // m²: so much has to reach the end of the scale before the relief is worth asking for
     BB = { art: 'bild', m: 1, oben: [LGB + 'bdom_wcs', 'bb_bdom'], unten: [LGB + 'dgm_wcs', 'bb_dgm'], von: '© GeoBasis-DE/LGB', ...BY20 }; // prettier-ignore
+  const NRW = 'https://www.wcs.nrw.de/geobasis/';
   const L = {
+    NW: { art: 'laser', m: 1, oben: [NRW + 'wcs_nw_dom', 'nw_dom'], unten: [NRW + 'wcs_nw_dgm', 'nw_dgm'], von: 'Geobasis NRW', lizenz: 'dl-de/zero-2-0', link: 'https://www.govdata.de/dl-de/zero-2-0' }, // prettier-ignore
     SN: { art: 'laser', m: 0.25, wms: 'https://geodienste.sachsen.de/wms_geosn_hoehe/guest', von: 'GeoSN', ...BY20 }, // prettier-ignore
     MV: { art: 'bild', m: 1, oben: ['https://www.geodaten-mv.de/dienste/ndom_wcs', 'mv_ndom'], von: `© GeoBasis-DE/M-V ${JAHR}`, ...CCBY }, // prettier-ignore
     BB,
@@ -61,7 +63,47 @@ export const OBERFLAECHE = (() => {
     return kennt.get(k);
   }
 
-  // ---------------- a GeoTIFF of floats, not packed ----------------
+  // ---------------- a GeoTIFF of floats, packed (LZW) or not ----------------
+  // The codes are 9 to 12 bits long, the highest bit first. Each stands for a piece that has been written already: the one before and one byte more, so a place and a length say it
+  function entpackt(B, laenge) {
+    const aus = new Uint8Array(laenge),
+      wo = new Uint32Array(4096),
+      lang = new Uint16Array(4096);
+    let o = 0, // written so far
+      p = 0,
+      rest = 0,
+      da = 0, // bits of it
+      bits = 9,
+      frei = 258, // the next entry of the table; 256: a new table, 257: the end
+      vor = -1, // where the piece before stands, and how long it is
+      weit = 0;
+    while (o < laenge) {
+      for (; da < bits; da += 8) {
+        if (p === B.length) throw new Error('a broken TIFF');
+        rest = ((rest & 0xffff) << 8) | B[p++];
+      }
+      da -= bits;
+      const c = (rest >> da) & ((1 << bits) - 1);
+      if (c === 257) break;
+      if (c === 256) {
+        [bits, frei, vor] = [9, 258, -1];
+        continue;
+      }
+      if (vor >= 0 && frei < 4096) {
+        wo[frei] = vor;
+        lang[frei] = weit + 1;
+        if (++frei >= (1 << bits) - 1 && bits < 12) bits++;
+      }
+      if (c >= frei || (vor < 0 && c > 255)) throw new Error('a broken TIFF');
+      const n = c < 256 ? 1 : lang[c];
+      if (c < 256) aus[o] = c;
+      else for (let k = 0; k < n && o + k < laenge; k++) aus[o + k] = aus[wo[c] + k];
+      [vor, weit] = [o, n];
+      o += n;
+    }
+    if (o < laenge) throw new Error('a broken TIFF');
+    return aus;
+  }
   function tiff(buffer) {
     const v = new DataView(buffer),
       le = v.getUint16(0) === 0x4949;
@@ -80,8 +122,17 @@ export const OBERFLAECHE = (() => {
     }
     const eins = (t, sonst) => (F[t] || [sonst])[0],
       b = eins(256, 0),
-      h = eins(257, 0);
-    if (!(b && h) || eins(259, 1) !== 1 || eins(258, 1) !== 32 || eins(339, 1) !== 3 || eins(277, 1) !== 1)
+      h = eins(257, 0),
+      lzw = eins(259, 1) === 5;
+    if (
+      !(b && h) ||
+      !(lzw || eins(259, 1) === 1) ||
+      eins(317, 1) !== 1 ||
+      eins(258, 1) !== 32 ||
+      eins(339, 1) !== 3 ||
+      eins(277, 1) !== 1
+    )
+      // prettier-ignore
       throw new Error('a TIFF of another kind');
     const kachel = !!F[322],
       tb = kachel ? F[322][0] : b,
@@ -90,9 +141,11 @@ export const OBERFLAECHE = (() => {
       H = new Float32Array(b * h);
     (kachel ? F[324] : F[273]).forEach((o, k) => {
       const x = (k % spalten) * tb,
-        y = ((k / spalten) | 0) * th;
-      for (let j = 0; j < th && y + j < h; j++)
-        for (let i = 0; i < tb && x + i < b; i++) H[(y + j) * b + x + i] = v.getFloat32(o + 4 * (j * tb + i), le);
+        y = ((k / spalten) | 0) * th,
+        zeilen = min(th, h - y),
+        S = lzw ? new DataView(entpackt(new Uint8Array(buffer).subarray(o, o + F[kachel ? 325 : 279][k]), 4 * tb * (kachel ? th : zeilen)).buffer) : new DataView(buffer, o); // prettier-ignore
+      for (let j = 0; j < zeilen; j++)
+        for (let i = 0; i < tb && x + i < b; i++) H[(y + j) * b + x + i] = S.getFloat32(4 * (j * tb + i), le);
     });
     return { b, h, H };
   }

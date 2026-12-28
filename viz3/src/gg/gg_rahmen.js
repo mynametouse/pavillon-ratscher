@@ -23,6 +23,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBHINWEIS } from '../gbau/gb_hinweis_rein.js'; // V48
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBEINKAUF } from '../gbau/gb_einkauf.js'; // planer-pruefer
 import { GBBLATT } from '../gbau/gb_blatt.js'; // planer-pruefer
@@ -668,7 +669,7 @@ export const GG = (() => {
     const L = [];
     for (const w of GBAU.warnings || [])
       if (w.lvl === 'warn' || w.lvl === 'hint')
-        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', art: 'bau', id: w.id || 0 });
+        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', link: w.link, art: 'bau', id: w.id || 0 });
     for (const w of GPLAN.warnings || [])
       if (w.level === 'warn' || w.level === 'hint')
         L.push({
@@ -1175,7 +1176,7 @@ export const GG = (() => {
                 g.L.length > 1
                   ? `<b>${wort}</b> ${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
                   : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen"><b>${wort}</b> ${esc(g.kopf)}</button>`;
-            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
+            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${GBREGELN.mehr(g)}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
           }).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';

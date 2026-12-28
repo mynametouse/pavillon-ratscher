@@ -2,7 +2,7 @@
 // Falko's draft of 26.12.2026 had 49 red lines, most of them one sentence said again of the next hedge or tree: nobody reads that. The same matter becomes one
 // line, the places behind it, each to be clicked. The sentences themselves stay the adviser's (gbau/gb_regeln.js, gplan/gplan_rules.js).
 //   GBHINWEIS.teile(text)    { name, rest } the thing it speaks of and what it says of it (name '': the sentence stands for itself)
-//   GBHINWEIS.gruppen(L)     L: [{ lv, k, text, grund, art, id }] → [{ lv, kopf, grund, L: [{ w, kurz }] }] in the order they come; one place: kopf is the sentence
+//   GBHINWEIS.gruppen(L)     L: [{ lv, k, text, grund, art, id, link }] → [{ lv, kopf, grund, link, L: [{ w, kurz }] }] in the order they come; one place: kopf is the sentence
 // Run: node --test viz3/test/unit/gb_hinweis.test.mjs
 export const GBHINWEIS = (() => {
   const VERB =
@@ -45,7 +45,7 @@ export const GBHINWEIS = (() => {
     return [...M.values()].map(G => {
       const { w, t } = G[0];
       if (G.length === 1 || !t.name)
-        return { lv: w.lv, kopf: w.text, grund: w.grund || '', L: [{ w, kurz: t.name || w.text }] };
+        return { lv: w.lv, kopf: w.text, grund: w.grund || '', link: w.link, L: [{ w, kurz: t.name || w.text }] };
       // what differs is only a number: from … to
       const Z = G.map(q => q.t.rest.match(ZAHL) || []);
       let i = 0;
@@ -58,6 +58,7 @@ export const GBHINWEIS = (() => {
         lv: w.lv,
         kopf,
         grund: w.grund || '',
+        link: w.link,
         L: G.map(q => ({
           w: q.w,
           kurz: n[q.t.name] > 1 ? `${q.t.name} ${(N[q.t.name] = (N[q.t.name] || 0) + 1)}` : q.t.name,

@@ -6,22 +6,66 @@ import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 
 const DRESDEN = { lat: 51.0375, lon: 13.7628, bundesland: 'SN' }, // Großer Garten, a public park
   POTSDAM = { lat: 52.4035, lon: 13.0385, bundesland: 'BB' },
-  SCHWERIN = { lat: 53.6235, lon: 11.4185, bundesland: 'MV' };
+  SCHWERIN = { lat: 53.6235, lon: 11.4185, bundesland: 'MV' },
+  KOELN = { lat: 50.9595, lon: 6.971, bundesland: 'NW' }; // Flora, a public garden
 
-// a GeoTIFF as the services write it: one band of 32 bit floats, nothing packed, in strips or in tiles
-function tiff(b, h, wert, { kachel = 0, gross = false, streifen = 3 } = {}) {
+// LZW the way TIFF has it (and libtiff writes it): the highest bit of a code first, 9 to 12 bits, one bit more as soon as the table is full for the old length, a new table before 4,096
+function lzw(B) {
+  const aus = [];
+  let rest = 0,
+    da = 0,
+    T,
+    bits;
+  const code = c => {
+      for (rest = (rest << bits) | c, da += bits; da >= 8; da -= 8) aus.push((rest >> (da - 8)) & 255);
+      rest &= (1 << da) - 1;
+    },
+    neu = () => (code(256), (T = new Map()), (bits = 9));
+  bits = 9;
+  neu();
+  let s = B[0];
+  for (let i = 1; i < B.length; i++) {
+    const k = s * 256 + B[i];
+    if (T.has(k)) s = T.get(k);
+    else {
+      code(s);
+      const n = 258 + T.size;
+      T.set(k, n);
+      if (n === 4093) neu();
+      else if (n + 1 > (1 << bits) - 1 && bits < 12) bits++;
+      s = B[i];
+    }
+  }
+  code(s);
+  if (258 + T.size + 1 > (1 << bits) - 1 && bits < 12) bits++;
+  code(257);
+  if (da) aus.push((rest << (8 - da)) & 255);
+  return Uint8Array.from(aus);
+}
+// a GeoTIFF as the services write it: one band of 32 bit floats, in strips or in tiles, packed or not
+function tiff(b, h, wert, { kachel = 0, gross = false, streifen = 3, gepackt = false } = {}) {
   const le = !gross,
     tb = kachel || b,
     th = kachel || streifen,
     spalten = Math.ceil(b / tb),
     zeilen = Math.ceil(h / th),
     n = spalten * zeilen,
-    stueck = tb * th * 4,
+    S = Array.from({ length: n }, (_, k) => {
+      // (the last strip ends with the picture, a tile is always whole)
+      const oben = Math.floor(k / spalten) * th,
+        d = new DataView(new ArrayBuffer(tb * (kachel ? th : Math.min(th, h - oben)) * 4));
+      for (let o = 0; o < d.byteLength; o += 4) {
+        const x = (k % spalten) * tb + ((o / 4) % tb),
+          y = oben + Math.floor(o / 4 / tb);
+        d.setFloat32(o, x < b && y < h ? wert(x, y) : 0, le);
+      }
+      return gepackt ? lzw(new Uint8Array(d.buffer)) : new Uint8Array(d.buffer);
+    }),
     kopf = 8 + 2 + 11 * 12 + 4,
     orte = kopf,
     laengen = orte + 4 * n,
     daten = laengen + 4 * n,
-    D = new DataView(new ArrayBuffer(daten + n * stueck));
+    D = new DataView(new ArrayBuffer(daten + S.reduce((l, s) => l + s.length, 0)));
   D.setUint16(0, gross ? 0x4d4d : 0x4949);
   D.setUint16(2, 42, le);
   D.setUint32(4, 8, le);
@@ -29,7 +73,7 @@ function tiff(b, h, wert, { kachel = 0, gross = false, streifen = 3 } = {}) {
     [256, 3, 1, b],
     [257, 4, 1, h],
     [258, 3, 1, 32],
-    [259, 3, 1, 1],
+    [259, 3, 1, gepackt ? 5 : 1],
     [277, 3, 1, 1],
     [339, 3, 1, 3],
     ...(kachel
@@ -43,18 +87,15 @@ function tiff(b, h, wert, { kachel = 0, gross = false, streifen = 3 } = {}) {
     D.setUint16(o + 2, art, le);
     D.setUint32(o + 4, zahl, le);
     if (zahl === 1 && art === 3) D.setUint16(o + 8, w, le);
-    else D.setUint32(o + 8, zahl === 1 && t > 270 && t !== 339 ? { 324: daten, 325: stueck, 273: daten, 279: stueck }[t] : w, le); // prettier-ignore
+    else D.setUint32(o + 8, zahl === 1 && t > 270 && t !== 339 ? { 324: daten, 325: S[0].length, 273: daten, 279: S[0].length }[t] : w, le); // prettier-ignore
   });
-  for (let k = 0; k < n; k++) {
-    D.setUint32(orte + 4 * k, daten + k * stueck, le);
-    D.setUint32(laengen + 4 * k, stueck, le);
-    for (let j = 0; j < th; j++)
-      for (let i = 0; i < tb; i++) {
-        const x = (k % spalten) * tb + i,
-          y = Math.floor(k / spalten) * th + j;
-        D.setFloat32(daten + k * stueck + 4 * (j * tb + i), x < b && y < h ? wert(x, y) : 0, le);
-      }
-  }
+  let o = daten;
+  S.forEach((s, k) => {
+    D.setUint32(orte + 4 * k, o, le);
+    D.setUint32(laengen + 4 * k, s.length, le);
+    new Uint8Array(D.buffer).set(s, o);
+    o += s.length;
+  });
   return D.buffer;
 }
 const antwort = o => ({ ok: true, status: 200, headers: new Map(), ...o });
@@ -68,13 +109,46 @@ test('a surface model as GeoTIFF is read in strips and in tiles, whichever byte 
   }
 });
 
-test('a file that is no such model gives an error, not wrong heights', () => {
+test('a packed one, too (LZW), as North Rhine-Westphalia sends its ground', () => {
+  // written by libtiff itself: three steps to the east, three to the south, a house on them
+  const echt = 'SUkqAHQBAACAAAAEghQKCQaCwOEweFQiHAAlQmIwKJxCJReKRgAEyExyBR6Nx2RR+Rw2TQyUQuVQ+Ky2NS6MzGQySaTObSCcSuTzqUw+GTCLTKgUCczWizeSz2dz6eS+nUKn0ijSWjyClVemyyo0Oo1WqV+a1imWOTRNAImC2e02gAWq22y3UGpXOvTUoQm7wK8gC9328X+BFK0o3B4W24TD4YAYKBFSE47G4/JZHKADIXzAZi9Zm/ZvA4ZAYjQ6DRYjF5PLajL6vVZzXZ7NbG94zR4nbbXcabGanK6ze63YZ3Za/Y7TS6TkZ/f8vec3fcPg8Thcbk7nFbvn9ngc3hd3pQnd+HwePlafy9rmegAFiE+yBe71+35e/5gAtQn7wL8/b8f39P8AAuITASBQJAMBwRAsEvi+kGwZB74QjAD9wpCcLQVDEDwzA0OQXCUHQ/CD6wq/8Sv5E0SQ1FUOw3BcDRDGD6xDFMaQvE8VxdHMWoCACgAAAQMAAQAAABgAAAABAQMAAQAAABAAAAACAQMAAQAAACAAAAADAQMAAQAAAAUAAAAGAQMAAQAAAAEAAAARAQQAAQAAAAgAAAAWAQMAAQAAABAAAAAXAQQAAQAAAGwBAAAcAQMAAQAAAAEAAABTAQMAAQAAAAMAAAAAAAAA', // prettier-ignore
+    E = OBERFLAECHE.tiff(Uint8Array.from(atob(echt), c => c.charCodeAt(0)).buffer),
+    stufe = (x, y) => 50 + Math.floor(x / 8) / 2 + Math.floor(y / 6) * 2 + (x >= 9 && x < 15 && y >= 5 && y < 11 ? 18.25 : 0); // prettier-ignore
+  assert.deepEqual([E.b, E.h], [24, 16]);
+  E.H.forEach((v, i) => assert.equal(v, stufe(i % 24, Math.floor(i / 24)), 'cell ' + i));
+  // rough ground fills the table of codes several times in one strip, level ground makes runs that name themselves
+  let z = 7;
+  const rau = Float32Array.from({ length: 90 * 70 }, () => 40 + (z = (z * 16807) % 2147483647) / 1e8);
+  for (const [w, wie] of [
+    [(x, y) => rau[y * 90 + x], { streifen: 34 }],
+    [(x, y) => rau[y * 90 + x], { streifen: 70, gross: true }],
+    [(x, y) => rau[y * 90 + x], { kachel: 32 }],
+    [() => 0, { streifen: 70 }],
+    [(x, y) => 48.82 + (y >> 4), { streifen: 34 }],
+  ]) {
+    const t = OBERFLAECHE.tiff(tiff(90, 70, w, { ...wie, gepackt: true }));
+    assert.deepEqual([t.b, t.h], [90, 70]);
+    assert.ok(
+      t.H.every((v, i) => v === Math.fround(w(i % 90, Math.floor(i / 90)))),
+      JSON.stringify(wie)
+    );
+  }
+});
+
+test('a file that is no such model, or half of one, gives an error, not wrong heights', () => {
   assert.throws(() =>
     OBERFLAECHE.tiff(new TextEncoder().encode('<ServiceExceptionReport>nein</ServiceExceptionReport>').buffer)
   );
-  const gepackt = tiff(8, 8, () => 1);
-  new DataView(gepackt).setUint16(10 + 3 * 12 + 8, 5, true); // compression: LZW
-  assert.throws(() => OBERFLAECHE.tiff(gepackt));
+  const anders = (t, w, wie) => {
+    const F = tiff(8, 8, () => 1, wie);
+    new DataView(F).setUint16(10 + t * 12 + 8, w, true);
+    return F;
+  };
+  assert.throws(() => OBERFLAECHE.tiff(anders(3, 8)), /another kind/); // packed as in a PNG
+  assert.throws(() => OBERFLAECHE.tiff(anders(3, 5)), /broken/); // it says packed, and is not
+  assert.throws(() => OBERFLAECHE.tiff(anders(2, 16)), /another kind/); // half as many bits
+  const G = tiff(40, 40, (x, y) => x * y, { gepackt: true, streifen: 40 });
+  assert.throws(() => OBERFLAECHE.tiff(G.slice(0, G.byteLength - 300)), /broken/);
 });
 
 test('the colours of Saxony become metres again, what is no colour of the ladder becomes nothing', () => {
@@ -207,13 +281,32 @@ test('Mecklenburg-Vorpommern gives the difference itself: one question', async (
   assert.equal(R.H[5], 2.5);
 });
 
+test('North Rhine-Westphalia: the laser’s surface less its ground, one packed, one not', async () => {
+  const U = [],
+    holen = async u => {
+      U.push(u);
+      const dgm = /wcs_nw_dgm\?.*COVERAGEID=nw_dgm&/.test(u);
+      assert.ok(dgm || /^https:\/\/www\.wcs\.nrw\.de\/geobasis\/wcs_nw_dom\?.*COVERAGEID=nw_dom&/.test(u), u);
+      return antwort({ arrayBuffer: async () => tiff(40, 30, (x, y) => (dgm ? 48 + y / 8 : 48 + y / 8 + (x > 9 && x < 15 ? 12.5 : 0)), { gepackt: dgm, streifen: 34 }) }); // prettier-ignore
+    },
+    R = await OBERFLAECHE.hole({ ort: KOELN, kasten: [-20, -15, 20, 15] }, { holen });
+  assert.deepEqual([R.b, R.h, R.m, R.x0, R.y1, R.art, R.land, R.decke], [40, 30, 1, -20, 15, 'laser', 'NW', Infinity]);
+  assert.deepEqual([R.H[5 * 40 + 12], R.H[5 * 40 + 20]], [12.5, 0]);
+  assert.equal(U.length, 2);
+  const q = OBERFLAECHE.quelle('NW');
+  assert.deepEqual([q.von, q.lizenz], ['Geobasis NRW', 'dl-de/zero-2-0']);
+  assert.match(q.was, /Laser/);
+  // the heights are the true ones, up to the top of the tallest tree: nobody has to be asked for single points
+  assert.equal(await OBERFLAECHE.spitze(KOELN, [[1, 2]], { holen: async () => assert.fail('asked') }), null);
+});
+
 test('where no state gives such heights away nobody is asked', async () => {
   const nie = async () => assert.fail('asked');
   assert.equal(await OBERFLAECHE.hole({ ort: { lat: 50.98, lon: 11.33, bundesland: 'TH' }, kasten: [-9, -9, 9, 9] }, { pixel: nie, holen: nie }), null); // prettier-ignore
   assert.equal(OBERFLAECHE.fuer('TH'), null);
   assert.deepEqual(
-    ['SN', 'BB', 'BE', 'MV'].map(l => OBERFLAECHE.fuer(l).art),
-    ['laser', 'bild', 'bild', 'bild']
+    ['SN', 'NW', 'BB', 'BE', 'MV'].map(l => OBERFLAECHE.fuer(l).art),
+    ['laser', 'laser', 'bild', 'bild', 'bild']
   );
 });
 
