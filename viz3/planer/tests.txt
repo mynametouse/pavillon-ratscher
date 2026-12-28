@@ -14,7 +14,7 @@ planer_haus
 planer_daten
 planer_teilen
 planer_start
-planer_baeume
+planer_karte_tueren
 entwurf_fenster
 planer_klima
 planer_ferne:echt
@@ -48,3 +48,4 @@ planer_englisch_3d:weg
 planer_formen:hang,plan
 planer_formen:stufen,l-form,regal
 planer_paket
+planer_baeume

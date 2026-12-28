@@ -180,8 +180,6 @@
 "(The page's picture of the sky stands on brown ground: from below it lit // the leaves olive and the blossom salmon; here it is a lawn.)",
 "Leg",
 "Foot",
-"giftig Giftpflanze",
-"kindersichere Pflanze",
 "gplan: Blüten",
 "gplan: Blüten nah",
 "Plan: {0}, {1} {2}",
@@ -224,7 +222,6 @@
 "Du übersetzt den Wunsch eines Gartenbesitzers in Einstellungen für einen Gartenplan-Generator.",
 "Antworte nur mit dem JSON nach dem Schema. themen: Gewicht 0 bis 1 je Thema (mindestens eines über 0,5). muss und ohne: nur Typ-Kennungen aus der Liste. dichte: 0 (wenig Arbeit, viel Platz) bis 1 (üppig). name: ein kurzer deutscher Name für den Garten (höchstens 5 Wörter). satz: ein deutscher Satz, was der Garten bietet (höchstens 25 Wörter).",
 "Themen: {0}. Typen: {1}. Wunsch: {2}",
-"{0} {1} Lichter",
 "Backspace",
 "Delete",
 "Key{0}",
@@ -250,8 +247,6 @@
 "zaun von heute",
 "Anderen Garten planen",
 "Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen",
-"Sechzig Pflanzen mehr",
-"Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter",
 "frei:{0}:{1}:{2}",
 "Lo",
 "überwinter",
@@ -304,5 +299,10 @@
 "Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.",
 "eigene Seite",
 "Tree",
-"{0} Euer Garten hier bleibt gespeichert."
+"Fächerahorn, Kletterrose, Pfingstrose, Gräser, Kräuter",
+"Sechzig Pflanzen mehr",
+"giftig Giftpflanze",
+"kindersichere Pflanze",
+"{0} Euer Garten hier bleibt gespeichert.",
+"{0} {1} Lichter"
 ]
