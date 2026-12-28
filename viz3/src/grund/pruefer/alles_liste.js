@@ -27,6 +27,14 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'karten',
+          name: T('Starkregen und Schutzgebiete'),
+          satz: T('Amtliche Karten für dein Grundstück: wo Wasser steht, was geschützt ist.'),
+          weg: T('im eigenen Garten oben „Werkzeuge“, „Starkregen“'),
+          fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
+          seite: 'neu.html',
+        },
+        {
           id: 'heute',
           name: T('Richtigstellen, was schon da ist'),
           satz: T('Ein Baum fehlt oder das Haus ist gelb? Das änderst du mit zwei Klicks.'),

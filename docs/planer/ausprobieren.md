@@ -2,6 +2,7 @@
 
 Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://mynametouse.github.io/pavillon-ratscher/planer/ und geht nur mit der Maus. Alles hier am 28.12. mit echten Klicks durchgegangen, Fenster 1280 × 631.
 **Am schnellsten:** eines der drei Beispiele anklicken. Es kommt zu deinen Gärten, nichts kann kaputtgehen, und „Rückgängig“ (Pfeil oben) nimmt jeden Schritt zurück.
+**Oder der Reihe nach:** `…/planer/alles.html`, „Was alles geht“ (im 3D-Garten: Menü, „Was alles geht“). Jede Kachel öffnet einen Garten zum Ausprobieren gleich an der richtigen Stelle, unten steht, was zu klicken ist, und „Weiter“ führt durch alles. Ein Haken zeigt, was du schon angesehen hast.
 
 | Was | Wo man klickt | Was noch nicht geht |
 |---|---|---|
@@ -21,5 +22,6 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |
 | **Datei öffnen** | Startseite oben rechts „Garten-Datei öffnen“, oder die Datei auf die Seite ziehen | |
 | **Englisch** | Startseite „English“; im 3D-Garten Menü (drei Striche) → „English“ | Stimmen sprechen deutsch |
+| **Starkregen, Schutzgebiete** | im eigenen Garten oben „Werkzeuge“ → „Starkregen“; ob etwas geschützt ist, sagt der Berater unter „Hinweise“ | nur auf echten Grundstücken, die Beispiele sind erfunden |
 | **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |
 | **Zurück zu deinem Garten** | „Zurück zu Falkos Garten“ oben auf der Startseite und im Menü, wenn du aus deinem Garten kommst | |

@@ -13,6 +13,8 @@ export const ALLESSEITE = (() => {
   const HAUS = '<path d="M2 7.6 8 3l6 4.6M3.7 6.6v6.9h8.6V6.6M6.7 13.5V9.7h2.6v3.8"/>',
     BILD = {
       finden: '<circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/>',
+      karten:
+        '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
       heute: '<path d="M8 14s-4.3-4-4.3-7.4a4.3 4.3 0 0 1 8.6 0C12.3 10 8 14 8 14z"/><circle cx="8" cy="6.6" r="1.5"/>',
       gaerten: '<path d="M2 13.5h12M5 8.9v4.6M9.3 13.5c0-2.2 1-3.4 2.4-3.4s2.3 1.2 2.3 3.4"/><circle cx="5" cy="6.2" r="2.7"/><circle cx="11.6" cy="4" r="1.3"/>', // prettier-ignore
       wuensche: '<path d="m2.4 4.3 1.3 1.3 2.3-2.7M8.6 4.5h5M2.4 10.8l1.3 1.3L6 9.4M8.6 11h5"/>',
@@ -45,6 +47,8 @@ export const ALLESSEITE = (() => {
       tempo: '<path d="M2.4 12.2a6.2 6.2 0 1 1 11.2 0M8 9.6 10.8 6.2"/>',
     };
   const STIL = `
+.gp-gaerten{--ga-h:#80552b;--ga-g:#4d7a35}
+@media (prefers-color-scheme:dark){.gp-gaerten{--ga-h:#e0ab72;--ga-g:#93c270}}
 .ga-kopf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:end;margin:6px 0 20px}
 .ga-kopf h1{margin:0;font:700 30px/1.12 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.015em}
 .ga-kopf p{grid-column:1;max-width:60ch;font-size:15px;color:var(--l);text-wrap:pretty}
@@ -67,8 +71,8 @@ export const ALLESSEITE = (() => {
 .ga-gruppe a:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--a)}
 .ga-gruppe a>span{text-wrap:pretty}
 .ga-gruppe :is(.ga-wo,.ga-fehlt){margin-top:2px;color:var(--l);font-size:13px}
-.ga-fehlt i{font-style:normal;font-weight:500;color:#80552b}
-.ga-gruppe .ga-da{grid-column:3;align-self:center;fill:none;stroke:#4d7a35;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ga-fehlt i{font-style:normal;font-weight:500;color:var(--ga-h)}
+.ga-gruppe .ga-da{grid-column:3;align-self:center;fill:none;stroke:var(--ga-g);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){.ga-kopf{grid-template-columns:minmax(0,1fr)}.ga-los{grid-column:1;grid-row:auto;margin-top:12px}.ga-kopf h1{font-size:26px}}`;
 
   function baue(el, { beispiel }) {

@@ -31,7 +31,7 @@ Von diesem Rechner aus nicht zu erreichen und darum nicht geprüft: Sachsen-Anha
 
 ## Zweite Runde, 28.12.2026: aus der Sicht verschiedener Menschen
 
-Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer`, `unit/planer_blick`, `unit/planer_pruefer`, `unit/planer_einkauf`, `unit/planer_massblatt`.
+Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vierseithof, dazu die drei Beispiele. Tests: `planer_pruefer`, `planer_alles`, `unit/planer_alles`, `unit/planer_blick`, `unit/planer_pruefer`, `unit/planer_einkauf`, `unit/planer_massblatt`.
 
 | Was auffiel | Ursache | Jetzt |
 |---|---|---|
@@ -47,11 +47,25 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Vor einem geschickten Garten stand „Willkommen im Garten“ | für den Planer war das ein erster Besuch wie jeder andere | beim ersten Öffnen steht man sofort im Garten (`PLANER_GAST`), der Willkommen kommt beim nächsten Mal |
 | Wer die Adresse aus der Browserzeile statt des Links bekam, sah für immer den Ladebalken; ebenso ohne WebGL oder ohne Netz | die Meldung lag hinter dem Ladebild, und was sie nach vorn holt, gehört zum Programm, das nicht kam | ein Fenster sagt, was los ist und wie es weitergeht (`laden.js` `halte`), und geht von selbst, falls der Garten doch noch kommt |
 | Nach dem Hinstellen blieb die Bibliothek blass, bis die Maus ruhte | jede Bewegung stellte die Uhr zurück, die sie zurückholt | die Uhr läuft einmal (`gg_nur.js`) |
-
 | Der gedruckte Plan eines ganzen Gartens war über zwei Seiten zerschnitten, hundert rote Zahlen lagen aufeinander, alles Geplante war gleich grün | die Zeichnung war für ein Dutzend Dinge gemacht | `gbau/gb_massblatt.js`: ein Blatt im größten üblichen Maßstab, der passt (1 : 50 bis 1 : 5000, mit dem Lineal zu messen), Flächen in ihrer Farbe, eine Nummer für alles Gleiche, Bäume mit Buchstaben, Weg, Hecke, Mauer, Bach von heute in Grau, der Eingang |
 | Nirgends stand, was man insgesamt bestellt | die Liste ging Ding für Ding | `gbau/gb_einkauf.js`: alles einmal, nach Händler, Kies in m³ und Tonnen, Holz nach Querschnitt mit Metern und Längen, Stauden nach Art. Die Summe ist die der Liste |
 | Gartenplan 26 Seiten, Materialliste 15 | jedes der 21 gleichen Beete stand einzeln da, Pflanzen dreimal | 10 und 4 Seiten: Gleiches steht zusammen unter der Nummer des Plans, liegt alles in einem Jahr, entfällt die Liste nach Jahren |
 | Hügelerde, Kräutererde und Dränagekies wogen nichts, ein Komposteimer eine Tonne; die Stauden in Mauerfugen und gelieferter Füllboden kosteten nichts | Zeilen ohne passenden Preis oder mit dem falschen Gewicht | `gb_liste.js`, `gb_kauf.js`; eine Prüfung geht alle Dinge des Katalogs durch |
+| Es gab keinen Ort, der sagt, was alles geht und wie man es ausprobiert (F2) | nur diese Dokumente | `alles.html`, siehe unten |
+| „Im Plan“ in „Plan & Listen“ war rechts abgeschnitten und nannte 60 einzelne Zeilen ohne Preis; beim Blättern verschwand das × | zwei Spalten mit Maßen | Gleiches in einer Zeile, das Teuerste zuerst, mit Preis, ein Klick zeigt das nächste davon (`imPlan` in `gg_rahmen.js`); der Kopf des Fensters bleibt stehen |
+| Wer keine eigene Säge hat, dem fehlte auf dem Einkaufszettel fürs Wochenende das Holz | „Eigenes Holz“ war voreingestellt | der Knopf steht nur, wo es eigenes Holz gibt (`SITE.eigenHolz`), sonst wird jeder Balken eingekauft; ebenso im Bauheft und bei den Preisen der Vorlagen |
+| Mauern, Stufen und ebene Flächen kosteten auf der Karte „0 €/m²“ | der Preis kommt von einem ebenen Musterstück | „Preis je nach Hang“, „nur Erdarbeit“ oder „ab …“ (`zeile`, `ab` an der Karte in `formen_typen.js`) |
+| „Weide am Bach“ in Gärten ohne Bach | Name aus dem anderen Garten | nur, wo ein Bach läuft (`SITE.amBach`) |
+
+## „Was alles geht“ (`alles.html`)
+
+Alles Fertige zum Ausprobieren, für Falko (F2) und für jeden, der fragt, was der Planer kann. Eine Kachel öffnet das Beispiel „Garten am Hang“ (immer dasselbe, aus dem Regal) gleich an der richtigen Stelle,
+unten steht in einer dunklen Leiste, was zu klicken ist, „Weiter“ führt durch alles, „Liste“ zurück. Der Browser merkt sich, was man gesehen hat (`gp-alles`).
+
+- **Etwas Neues ist fertig?** Ein Eintrag in `src/grund/pruefer/alles_liste.js` (was es ist, was man davon hat, was zu klicken ist, der Haken daran, wo es aufgeht), ein Zeichen in `alles_seite.js` `BILD`, eine Zeile in `test/planer_alles.py` `DA`.
+- `alles_3d.js` öffnet im 3D-Garten Regal, Werkzeug oder Fenster (`garten.html?…&zeig=<id>`), räumt vorher auf und sorgt für das, was der Eintrag braucht: einen leeren Entwurf zum Hinstellen oder den fertigen Abendgarten zum Ansehen. Entwürfe, in denen schon etwas steht, bleiben unberührt.
+- Die Leiste hat einen eigenen Platz unter dem Bild, weil jede Ecke im Bild schon einem Fenster gehört.
+- Der Test geht mit der Maus alles durch und prüft auch, dass jedes Wort in „…“ wirklich auf dem Bildschirm steht.
 
 **Drucken im Maßstab, Falle:** Ist irgendetwas breiter als das Blatt, verkleinert Chrome das ganze Dokument, und aus 1 : 400 wird still 1 : 440. `planer_pruefer` misst nach.
 

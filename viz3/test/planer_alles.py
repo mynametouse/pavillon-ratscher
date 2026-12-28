@@ -29,7 +29,7 @@ STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = 
     offen: [HUD.open && 'menu', ...GGFENSTER.offen().map(w => w.id), ...[...document.querySelectorAll('dialog[open]')].map(() => 'dialog'), document.querySelector('.entw') && 'entw'].filter(Boolean),
     unten: Math.round(innerHeight - document.querySelector('#gpalles').getBoundingClientRect().bottom), wo: new URLSearchParams(location.search).get('zeig'), entwuerfe: GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length, dinge: GBAU.state.items.length }; }"""
 with lib.browser() as b:
-    ctx = b.new_context(viewport={'width': 1280, 'height': 631})
+    ctx = b.new_context(viewport={'width': 1280, 'height': 631}); lib.preset(ctx) # (the smallest pictures: a machine without a graphics card draws them itself)
     ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); E = pg.evaluate
@@ -37,22 +37,24 @@ with lib.browser() as b:
     pg.goto(f'http://localhost:{port}/planer/alles.html', wait_until='load'); pg.wait_for_selector('.ga-gruppe a')
     Z = E("""() => ({ n: document.querySelectorAll('.ga-gruppe a').length, breit: document.documentElement.scrollWidth, haken: document.querySelectorAll('.ga-gruppe a [class*=da], .ga-gruppe a.da').length,
       leer: [...document.querySelectorAll('.ga-gruppe a')].filter(a => a.innerText.trim().split('\\n').length < 2 || !a.querySelector('svg')).length, neu: document.querySelector('.ga-gruppe a').getAttribute('href') })""")
-    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 26 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
+    ck('the page lists everything, each with its picture and what one gets; the first one is the way to one’s own plot', Z['n'] == 27 and not Z['leer'] and Z['breit'] <= 1280 and Z['neu'].startswith('neu.html'), json.dumps(Z))
     pg.screenshot(path=os.path.join(OUT, 'seite.png'), full_page=True)
     IDS = list(DA); pg.click(f'[data-id={IDS[0]}]'); pg.wait_for_url('**/garten.html*', timeout=60000)
     for i, id in enumerate(IDS):
         pg.wait_for_function(f"window.ALLES3D && ALLES3D.stand.id === '{id}' && ALLES3D.stand.offen", timeout=180000)
+        # (from here on nothing is drawn any more: this is about what opens, and a machine without a graphics card spends a second on every picture)
+        if i == 0: lib.page_shot(pg, OUT, 'garten'); E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
         try: pg.wait_for_function(DA[id], timeout=8000); da = True
         except Exception: da = False
         S = E(STAND); viel = [w for w in S['fehlt'] if w not in SPAETER.get(id, [])]
         ck(f'{id}: open, alone, said in words that stand on the screen', da and len(S['offen']) <= 1 and not viel and S['unten'] == 0 and S['wo'] == id, json.dumps({k: S[k] for k in ('offen', 'fehlt', 'satz', 'unten', 'wo', 'dinge')}, ensure_ascii=False))
-        if not da or viel or id in ('boden', 'abend', 'kosten'): lib.page_shot(pg, OUT, id)
+        if not da or viel or id in ('boden', 'kosten'): lib.page_shot(pg, OUT, id)
         if id == 'teilen': pg.keyboard.press('Escape'); pg.wait_for_timeout(300); S = E(STAND) # (the window for sharing keeps everything else from the mouse, as such windows do)
         if not S['frei']: ck(f'„Weiter“ can be clicked at {id}', False, json.dumps(S, ensure_ascii=False))
         if id == IDS[-1]: ck('the last one says so', S['wort'] == 'Fertig', S['wort'])
         pg.mouse.click(S['x'], S['y'])
     ck('one empty draft to set things in and one planned garden were enough', S['entwuerfe'] <= 2 and S['dinge'] >= 15, json.dumps([S['entwuerfe'], S['dinge']]))
-    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von 26 angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
-    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == ['25 von 26 angesehen', 25], json.dumps(Z))
+    pg.wait_for_url('**/alles.html*', timeout=60000); pg.wait_for_selector('.ga-gruppe a'); Z = E("[document.body.innerText.match(/\\d+ von 27 angesehen/)?.[0], JSON.parse(localStorage.getItem('gp-alles')).gesehen.length]")
+    ck('„Fertig“ leads back to the list, which knows what one has seen', Z == ['25 von 27 angesehen', 25], json.dumps(Z))
 ck.errors(errs)
 ck.done()
