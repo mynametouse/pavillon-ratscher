@@ -1,0 +1,6 @@
+# natur-v57d: der Auftrag aus Lauf 52393862174, den GitHub nach 60 Minuten abgebrochen hat, das Programm ist dasselbe. Zwei Prüfungen warteten in „Bestand darf sich ändern“ auf einen
+# Kiesgarten, den es dort nicht gibt (der alte Generator kennt die vier Vorlagen von V57 nicht, docs/features/entwurf.md).
+natur_ideen
+stil_umbau
+natur_entwurf:regal
+natur_vorlagen:kiesgarten
