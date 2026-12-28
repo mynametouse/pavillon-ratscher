@@ -646,6 +646,7 @@ gg/gg_mulde.js              # echt-bauen gelaende … drawn, for the holes that 
 gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
 gg/gg_familie.js            # v26-menue one card per kind of thing: the families of cards and what took the place of the first straight pieces – pure (GGFAM)
 gg/gg_ordnung.js            # natur-ordnung what stands where: seven shelves, their groups, the same thing once, the search with everyday words, the tools – pure, imports nothing (GGORD)
+gg/gg_teile.js              # planer what is in the plan, as one would tell it: under what it is, equal things in one row – pure (GGTEILE)
 gg/gg_fenster_rein.js        # natur-menue the rules of windows that keep out of the way: Esc, one window at one place, room for the garden – pure (GGFREIN)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_reiter.js              # v26-praxis a tool and its parts: one head with tabs, the last tab, „Entwurf · Heute“ and „Platz“ as a line at the top (GGREITER)
