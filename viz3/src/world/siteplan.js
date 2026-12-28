@@ -62,20 +62,19 @@ export const SITEPLAN = (() => {
   // (planer: a page asks for it with window.SITE.planAufGrund) What is drawn over the plan stands on the ground as it lies, and the pointer
   // meets that ground – without it both are at the level of 0, where this garden was modelled (world/plan_grund.js says why)
   const GRUND = window.SITE && window.SITE.planAufGrund ? (x, y) => KERN.ground(x, y) || 0 : null;
-  let ebene = null; // the plane nearest to the ground of the garden: (x, y) => z
-  const EBENE = (x, y) => {
-    if (!GRUND) return 0;
-    if (!ebene) {
-      const X = GARTEN.map(p => p[0]),
-        Y = GARTEN.map(p => p[1]);
-      ebene = PLANGRUND.ebene(GRUND, [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]);
-    }
-    return ebene(x, y);
-  };
-  if (GRUND) KERN.on('boden:geformt', () => (ebene = null));
+  // the plane nearest to the ground of a box [x0, y0, x1, y1]: (x, y) => z
+  const EBENEN = new Map(),
+    ebene = K => {
+      if (!GRUND) return () => 0;
+      const k = K.join();
+      if (!EBENEN.has(k) && EBENEN.size > 9) EBENEN.clear();
+      return EBENEN.get(k) || EBENEN.set(k, PLANGRUND.ebene(GRUND, K)).get(k);
+    },
+    KASTEN = [Math.min, Math.max].flatMap(f => [0, 1].map(i => f(...GARTEN.map(p => p[i]))));
+  if (GRUND) KERN.on('boden:geformt', () => EBENEN.clear());
   // plugins of the plan view (feat/gartenplaner, gplan/gplan.js): { draw(pr, W, H) → SVG text drawn over the boundary and under the
   // outlines and labels – pr(x, y, z above the ground there) → [px, py], pr.flach(x, y, z) the same for a height of its own (a contour line),
-  // pr.ebene(x, y, z) above the plane of the garden: three corners lay a picture over it; down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
+  // pr.auflage([x0, y0, x1, y1], w, h, z) → the CSS transform that lays a picture of w × h pixels over this box ('' without a place); down(e, gp) → 'take' takes the gesture (then move(e, gp) and up(e, gp, tap) instead of panning), 'keep' leaves the
   // pan but picks no building (it waits for a tap); tap(e, gp) → true when it used the tap }
   const HOOKS = [];
   const r2 = v => Math.round(v * 100) / 100,
@@ -648,7 +647,12 @@ export const SITEPLAN = (() => {
   }
   const pr = (x, y, z = 0) => flach(x, y, GRUND ? z + GRUND(x, y) : z);
   pr.flach = flach;
-  pr.ebene = (x, y, z = 0) => flach(x, y, z + EBENE(x, y));
+  pr.auflage = (K, w, h, z = 0) => {
+    const E = ebene(K),
+      [x0, y0, x1, y1] = K,
+      ecke = (x, y) => flach(x, y, z + E(x, y));
+    return PLANGRUND.auflage([ecke(x0, y1), ecke(x1, y1), ecke(x1, y0), ecke(x0, y0)], w, h);
+  };
   const poly = (pts, cls) =>
     `<polygon class="${cls}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
   const pline = (pts, cls) =>
@@ -796,7 +800,7 @@ export const SITEPLAN = (() => {
     if (window.RATSCHER && LATE.RATSCHER.ready) LATE.RATSCHER.overlay(pr, put, W, H); // places, hills, roads and water of the real surroundings
     svg.innerHTML = h;
     if (sc) {
-      const m = wpp() * (1 - EBENE(P.tx, P.ty) / cam.position.y); // (on high land the eye is nearer to the ground)
+      const m = wpp() * (1 - ebene(KASTEN)(P.tx, P.ty) / cam.position.y); // (on high land the eye is nearer to the ground)
       let L = 1;
       for (const c of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) {
         if (c / m >= 60) {

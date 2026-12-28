@@ -104,7 +104,7 @@ export const FORMENLINIEN = (() => {
     return aus;
   }
 
-  // … and not across a roof: of the lines Q what lies more than `rand` beside the buildings F = [outline …]
+  // … and not across a roof: of the lines Q what lies more than `rand` beside the buildings F = [outline …] (von: the line a piece is of)
   function ohneDach(Q, F, rand = 0.5) {
     const unter = p => F.some(f => GBFORM.abstand(f, ...p) > -rand), // (inside it is positive)
       aus = [];
@@ -112,7 +112,7 @@ export const FORMENLINIEN = (() => {
       let Z = [], // the piece that is being drawn
         ab = unter(q.P[0]); // something was left out
       const ende = () => {
-        if (Z.length > 1) aus.push({ ...q, zu: false, P: Z });
+        if (Z.length > 1) aus.push({ ...q, zu: false, P: Z, von: q });
         Z = [];
         ab = true;
       };

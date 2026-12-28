@@ -222,7 +222,7 @@ export const GGLUFT = (() => {
     }
     return h;
   }
-  // the plan's overlay calls its hooks at every redraw (it looks straight down: three corners give place, size and turn of the picture)
+  // the plan's overlay calls its hooks at every redraw
   function draw(pr) {
     const el = U.bild;
     if (!U.an || !modusAn() || !plan()) {
@@ -232,21 +232,18 @@ export const GGLUFT = (() => {
     if (U.da) {
       const w = el.naturalWidth || 1024,
         h = el.naturalHeight || 1024,
-        a = pr.ebene(X0, Y1, 0.05),
-        b = pr.ebene(X1, Y1, 0.05),
-        d = pr.ebene(X0, Y0, 0.05),
-        m = [(b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]];
+        a = pr.flach(X0, Y1, 0.05),
+        b = pr.flach(X1, Y1, 0.05),
+        d = pr.flach(X0, Y0, 0.05),
+        m = [(b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h],
+        t = pr.auflage([X0, Y0, X1, Y1], w, h, 0.05);
       // (on the flight into the plan the camera still looks at an angle: no picture until it looks straight down)
       const gu = Math.hypot(m[0], m[1]),
         gv = Math.hypot(m[2], m[3]);
-      if (
-        !m.every(Number.isFinite) ||
-        Math.abs(gu - gv) > gu * 0.02 ||
-        Math.abs(m[0] * m[2] + m[1] * m[3]) > gu * gv * 0.02
-      )
+      if (!t || Math.abs(gu - gv) > gu * 0.02 || Math.abs(m[0] * m[2] + m[1] * m[3]) > gu * gv * 0.02)
         el.style.display = 'none';
       else {
-        el.style.transform = 'matrix(' + m.map(v => v.toFixed(5)).join(',') + ')';
+        el.style.transform = t;
         el.style.opacity = (U.mix / 100).toFixed(2);
         el.style.display = U.mix > 0 ? 'block' : 'none';
       }

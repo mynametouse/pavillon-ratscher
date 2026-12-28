@@ -294,8 +294,7 @@ export const GGZONEN = (() => {
     }
     markDirty();
   }
-  // the plan's overlay calls its hooks at every redraw with the projection (site point → stage pixels): the top view looks straight
-  // down, so three corners of the picture give its place, size and (none) turn
+  // the plan's overlay calls its hooks at every redraw with the projection (site point → stage pixels): it says where the picture lies
   function draw(pr) {
     const F = U.job && U.job.feld,
       c = U.cv;
@@ -303,22 +302,10 @@ export const GGZONEN = (() => {
       if (c) c.style.display = 'none';
       return '';
     }
-    const x1 = F.x0 + F.nx * F.st,
-      y1 = F.y0 + F.ny * F.st,
-      a = pr.ebene(F.x0, y1, HOCH),
-      b = pr.ebene(x1, y1, HOCH),
-      d = pr.ebene(F.x0, F.y0, HOCH),
-      m = [
-        (b[0] - a[0]) / c.width,
-        (b[1] - a[1]) / c.width,
-        (d[0] - a[0]) / c.height,
-        (d[1] - a[1]) / c.height,
-        a[0],
-        a[1],
-      ];
-    if (!m.every(Number.isFinite)) return '';
+    const t = pr.auflage([F.x0, F.y0, F.x0 + F.nx * F.st, F.y0 + F.ny * F.st], c.width, c.height, HOCH);
+    if (!t) return '';
     c.style.display = 'block';
-    c.style.transform = 'matrix(' + m.map(v => v.toFixed(4)).join(',') + ')';
+    c.style.transform = t;
     return '';
   }
   SITEPLAN.hooks.push({ draw });

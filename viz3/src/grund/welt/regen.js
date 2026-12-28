@@ -82,21 +82,16 @@ export const REGENWELT = (() => {
     Object.assign(cv.style, { width: B.w + 'px', height: B.h + 'px' });
     cv.getContext('2d').putImageData(new ImageData(B.data, B.w, B.h), 0, 0);
   }
-  // the plan looks straight down: three corners give the picture its place, its size and its turn
+  // the plan says where the picture lies
   SITEPLAN.hooks.push({
     draw(pr) {
       const d = sichtbar() && P.mode === 'top' && da();
       if (cv) cv.style.display = d && gemalt === d ? 'block' : 'none';
       if (!d || gemalt !== d) return '';
       const { K } = d,
-        x1 = K.x0 + K.b * K.m,
-        y0 = K.y1 - K.h * K.m,
-        a = pr.ebene(K.x0, K.y1, HOCH),
-        b = pr.ebene(x1, K.y1, HOCH),
-        c = pr.ebene(K.x0, y0, HOCH),
-        m = [(b[0] - a[0]) / cv.width, (b[1] - a[1]) / cv.width, (c[0] - a[0]) / cv.height, (c[1] - a[1]) / cv.height, a[0], a[1]]; // prettier-ignore
-      if (!m.every(Number.isFinite)) return '';
-      cv.style.transform = `matrix(${m.map(v => v.toFixed(5)).join(',')})`;
+        t = pr.auflage([K.x0, K.y1 - K.h * K.m, K.x0 + K.b * K.m, K.y1], cv.width, cv.height, HOCH);
+      if (!t) return '';
+      cv.style.transform = t;
       if (!Z.pkt) return '';
       const q = pr(...Z.pkt, HOCH).map(v => v.toFixed(1));
       return `<g class="gp-regen-pkt" transform="translate(${q[0]} ${q[1]})"><circle r="7"/><circle class="k" r="2.2"/></g>`;

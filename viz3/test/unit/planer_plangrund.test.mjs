@@ -45,3 +45,44 @@ test('the plane of a slope is the slope, of a hollow its mean height', () => {
   assert.ok(Math.abs(mulde(9, 9) - mulde(-9, -9)) < 1e-9, 'no tilt');
   assert.ok(Math.abs(mulde(0, 0) + (Math.PI * 25) / 400) < 0.01);
 });
+
+// a CSS transform applied to the point (x, y) of the picture
+const wende = (t, x, y) => {
+  const m = t.match(/[-\d.]+(?=[,)])/g).map(Number);
+  if (t.startsWith('matrix(')) return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  const n = m[3] * x + m[7] * y + m[15];
+  return [(m[0] * x + m[4] * y + m[12]) / n, (m[1] * x + m[5] * y + m[13]) / n];
+};
+// the plan's picture: 16 pixels per metre at the level of 0
+const pr = (x, y, z) => [
+  640 + ((x - AUGE[0]) * 16 * AUGE[2]) / (AUGE[2] - z),
+  315 - ((y - AUGE[1]) * 16 * AUGE[2]) / (AUGE[2] - z),
+];
+
+test('a picture lies on a slope as the slope is seen, in the middle and at all four corners', () => {
+  const hang = (x, y) => 0.12 * x - 0.08 * y + 1,
+    [x0, y0, x1, y1] = [-20, -18, 24, 16],
+    [w, h] = [880, 680],
+    E = PLANGRUND.ebene(hang, [x0, y0, x1, y1]),
+    ecke = (x, y) => pr(x, y, E(x, y)),
+    t = PLANGRUND.auflage([ecke(x0, y1), ecke(x1, y1), ecke(x1, y0), ecke(x0, y0)], w, h);
+  assert.match(t, /^matrix3d\(/);
+  for (const [x, y] of [
+    [x0, y1],
+    [x1, y1],
+    [x1, y0],
+    [x0, y0],
+    [2, -1],
+    [-13, 9],
+    [21, -4],
+  ])
+    nah(wende(t, ((x - x0) / (x1 - x0)) * w, ((y1 - y) / (y1 - y0)) * h), pr(x, y, hang(x, y)), 0.05);
+});
+
+test('on level ground it is the plain matrix it always was, and without a place there is none', () => {
+  const ecke = (x, y) => pr(x, y, 0.05),
+    [a, b, c, d] = [ecke(-20, 16), ecke(24, 16), ecke(24, -18), ecke(-20, -18)],
+    alt = [(b[0] - a[0]) / 880, (b[1] - a[1]) / 880, (d[0] - a[0]) / 680, (d[1] - a[1]) / 680, a[0], a[1]];
+  assert.equal(PLANGRUND.auflage([a, b, c, d], 880, 680), `matrix(${alt.map(v => v.toFixed(5)).join(',')})`);
+  assert.equal(PLANGRUND.auflage([a, b, [NaN, 1], d], 880, 680), '');
+});

@@ -84,21 +84,24 @@ export const FORMENPLAN = (() => {
     }
     const auf = (p, m) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]],
       haupt = new Set(Q.filter(l => l.haupt).map(l => l.z));
-    // a height for every thicker line, where it is nearest to the middle of the picture, and none on top of another
+    // a height for every thicker line, where it is nearest to the middle of the picture, and none on top of another (of a line in pieces: one for
+    // all of them, and not where it was cut off, close to a house)
     const orte = [],
-      viele = Q.filter(l => l.haupt).length < 4;
+      viele = Q.filter(l => l.haupt).length < 4,
+      B = new Map();
     for (const l of Q) {
       if (!l.haupt && !viele) continue;
-      let best = null,
-        d = 1e9;
+      const von = l.von || l,
+        b = B.get(von) || B.set(von, { q: null, d: 1e9, z: l.z }).get(von);
       for (const p of l.P) {
+        if (l.von && !von.P.includes(p)) continue;
         const q = auf(p, M.get(l.z)),
           e = abs(q[0] - W / 2) + 0.35 * abs(q[1] - H / 2);
-        if (e < d && q[0] > 20 && q[0] < W - 20 && q[1] > 70 && q[1] < H - 70) [best, d] = [q, e];
+        if (e < b.d && q[0] > 20 && q[0] < W - 20 && q[1] > 70 && q[1] < H - 70) [b.q, b.d] = [q, e];
       }
-      if (best && !orte.some(t => abs(t.q[0] - best[0]) < 34 && abs(t.q[1] - best[1]) < 13))
-        orte.push({ q: best, z: l.z });
     }
+    for (const b of B.values())
+      if (b.q && !orte.some(t => abs(t.q[0] - b.q[0]) < 34 && abs(t.q[1] - b.q[1]) < 13)) orte.push(b);
     return (
       '<g class="gp-hoehen">' +
       [...WEG]
