@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (29.12.2026, 00:50, V57)
+# Übergabe – Stand und offene Punkte (29.12.2026, 22:23, V58)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **29.12.2026, 22:23: V58 – Bretter aus ganzen Platten** (Straßen-Chat): Vor dem Leimen wird nichts gesägt, geteilt wird erst die Scheibe auf der Tischkreissäge, aus den Streifen werden weitere Bretter. Schalter „Der Block: Wie heute | Ganze Platten“ für jede Stufe der Fertigung, im Bereich „Werkstatt“ als Stufe und als Haken; gerechnet und im Film zu sehen für Groß (22 Bretter), Mittel (22) und Klein (50) (`docs/features/natur-fertigung.md`, V58). Niemand hat so einen Block bisher gebaut.
 - **29.12.2026, 00:50: V57 – vier Vorlagen mehr in der einen Bibliothek** (Straßen-Chat): Kiesgarten, Regengarten, Gartenzimmer und Kleiner Hof, jede nur dort, wo das Grundstück dafür gemacht ist (`passt(L)`); bei Falko erscheint der Kiesgarten (`docs/features/entwurf.md`). **Danach Pause auf Falkos Wunsch** (28.12., 22:14: „Ok bringe die Version noch online und pausiere dann erstmal“).
 - **28.12.2026, 21:29: V56 – eine Vorlagenbibliothek** (Straßen-Chat): fünfzehn ganze Gärten in `viz3/src/entwurf/entwurf_vorlagen.js`, jedes Thema einmal, für Falkos Garten und für jedes andere Grundstück; jede Karte mit Foto bei Tag und am Abend, der Plan klein in der Ecke (`docs/features/entwurf.md`). Enthält den elften Stand des Planers mit dem Notfallweg nach einem Absturz der Grafik (`boot/ohne_3d.js`, `boot/einfach.js`).
 - **28.12.2026, 14:44: V55 – jeder geplante Baum und Strauch als seine Art** (`docs/features/natur-gehoelze.md`), **11:04: V54 – der allgemeine Planer im Hauptmenü, eine Bibliothek für beide** (`docs/BASIS.md`).
@@ -27,7 +28,6 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 - **26.12.2026, 01:59: V46 – die Einführung** (Straßen-Chat): ein Film von 80 Sekunden, drei Übungen zum Selbermachen, „Zeig mir“, Tipps beim ersten Öffnen; `…/pavillon-ratscher/?film` zum Weitergeben (`docs/features/natur-einfuehrung.md`). Stimme, Quellen und Ablauf des Films: `pavillon-steuer/werkzeuge/strassen-chat/film/`.
 - **25.12.2026, 21:30: V45 – beim Aufbau der Werkstatt zusehen** (Straßen-Chat): der ganze Aufbau mit Menschen, vom Abstecken über den Umzug der Garage bis zum letzten Regal (`docs/features/natur-aufbau.md`).
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
-- **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
 
 ### Als Nächstes (Straßen-Chat)
 
@@ -37,8 +37,10 @@ Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) und 28.12. (15:52, 18:04) 
 
 **Seit dem 28.12.2026 zeichnet der Entwurfs-Motor alle ganzen Gärten** (`viz3/src/entwurf/`, `docs/features/entwurf.md`), auf beiden Seiten, mit Fragen, Zeichen im Plan, 30 fertigen Ecken und Begründungen; dazu der Skill `.claude/skills/gartenentwurf/`. Neue Gärten kommen nur in die eine Liste.
 
-**Nach der Pause zuerst (Reste aus V57):**
+**Zuerst (Reste aus V57 und V58):**
 
+- **Einen Block aus ganzen Platten wirklich bauen** und die angenommenen Zeiten ersetzen: `TEILEN` in `fert/fert_block.js` (0,7 Minuten je Schnitt, 5 zum Einrichten, 8 je Brett aus Streifen), dazu ob die Stunde Pause zwischen den Hälften reicht. Falko will vom 29. bis 31.12. dafür einkaufen.
+- **Fahrten mit dem Rollwagen:** Die Kamera weicht nur Maschinen aus (`GGFHALLE.klar`), nicht den Pfosten des Unterstands; auf kurzen Wegen steht manchmal einer davor.
 - **„Rückgängig“, während eine Vorlage noch gezeichnet wird**, nimmt seit V56 den Schritt davor zurück, statt das Zeichnen anzuhalten. Der Garten kommt danach womöglich doch. Abhilfe: `ENTEIN.zeige` meldet sich schon beim Klick bei `GG.verlauf.rechnet` an; bisher tut das erst `GGIDEEN.zeigeLangsam`. Prüfung: `node viz3/test/nachbau/haerte.mjs heil 1/1`, drei Funde, die zwei hinteren folgen aus dem ersten.
 - **`v25_haerte:nachbau=heil+wechsel` und `=zufall` liefen zuletzt am 23.12.** und sind rot. In `wechsel` und `zufall` steht oft „gespeichert ist etwas anderes“, in `wechsel` vor allem im Bereich „Werkstatt“; dort war es schon in V53 so (79 Funde in `wechsel 3/3`). Zu klären ist, ob nur die Prüfung den Bereich nicht kennt oder ob wirklich etwas anderes gespeichert wird, als man sieht. `=schutz` ist wieder grün: Sechs Anbauten im alten Musterplan stehen frei, seit die Werkstatt mit V51 umgezogen ist.
 - **`SITE.tempo` für Falkos Garten** ist gebaut und war für V57 eingeschaltet, steht aber wieder aus, weil die volle Prüfung fehlt: GitHub bricht jeden Auftrag nach 60 Minuten ab, im Lauf mit allen Themen (52380769913) traf das die meisten. Vorher die Themen auf zwei Listen teilen. Gewinn, gemessen mit gedrosselter Leitung: 49 statt 53 Sekunden. Rot waren darin `natur_fluss:entsteht` (im Arbeitsordner mit dem Schalter grün) und der Klang des Rundgangs in `natur_erleben` (der war es schon in V56).
