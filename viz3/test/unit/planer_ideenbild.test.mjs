@@ -34,6 +34,10 @@ test('a link says what it is, in a sentence, from any country, with whatever han
   for (const [s, soll] of Object.entries(FAELLE)) assert.deepEqual(kurz(IDQUELLE.link(s)), soll, s);
   assert.equal(IDQUELLE.link('https://www.pinterest.com/lena/garten/pergola/').teil, 'pergola');
   for (const s of ['', 'nur ein Satz', 'javascript:alert(1)', 'ftp://pinterest.de/a/b']) assert.equal(IDQUELLE.link(s), null, s);
+  // a page about something, a search: no picture comes from there, but its address says what it is about
+  const thema = IDQUELLE.link('https://de.pinterest.com/ideas/feuerstelle-garten-pergola/957548106631/');
+  assert.deepEqual([thema.art, IDQUELLE.worte(thema.url), IDQUELLE.name(thema)], ['seite', 'ideas feuerstelle garten pergola', 'Pinterest']);
+  assert.equal(IDQUELLE.worte('https://www.pinterest.de/search/pins/?q=rosenbogen%20mit%20bank&rs=typed'), 'rosenbogen mit bank');
 });
 test('a picture dragged over from Pinterest: its largest size, the pin it belongs to, what the page says about it', () => {
   const q = IDQUELLE.bringt({
@@ -85,6 +89,10 @@ test('the words under a picture, German and English, and no word inside another 
   hat('Cozy backyard fire pit with string lights and adirondack chairs', 'feuerstelle', 'lichterkette', 'holzsessel');
   hat('Gartenbank unter der Kletterrose', 'bank', 'kletterrose');
   assert.deepEqual(da('Datenbank Prosecco Autobahn'), []);
+  // words that only say what a place is for count where nothing more particular is named
+  const alles = s => [...IDTEXT.finde(s).keys()].sort();
+  assert.deepEqual(alles('Sitzplatz im Garten überdacht'), ['lounge', 'pergola']);
+  assert.deepEqual(alles('Sitzplatz mit Hängematte unter dem Pavillon'), ['haengematte', 'pavillon']);
   assert.ok(!da('modern fire pit').includes('teich'));
   assert.deepEqual(IDTEXT.farben('weiße Hortensien, Lavendel in Violett'), ['weiss', 'violett']);
 });
@@ -140,6 +148,25 @@ test('a board: what most of its pictures have in common comes first', () => {
   assert.ok(Math.abs(V[0].teil - 1) < 1e-9);
 });
 
+test('one corner out of a board: what is in many pictures, the most frequent thing to sit on, and nothing that turned up twice by chance', () => {
+  const L = Array.from({ length: 12 }, (_, i) => ({
+    ...(i < 6 ? { rasen: 0.9 } : {}),
+    ...(i % 6 === 0 ? { trampolin: 0.7 } : {}),
+    ...(i % 6 === 1 ? { lounge: 0.8 } : {}),
+    ...(i === 2 ? { bank: 0.8 } : {}),
+    ...(i % 3 === 0 ? { naturnah: 0.8 } : {}),
+    ...(i % 2 ? { holzdunkel: 0.7 } : {}),
+  }));
+  const { b, stil } = IDSICHT.gemeinsam(L),
+    an = IDSICHT.marken(b).filter(m => m.an).map(m => m.id); // prettier-ignore
+  assert.deepEqual(an.sort(), ['lounge', 'rasen']);
+  assert.ok(b.trampolin > 0.18 && b.trampolin < 0.5, 'angeboten, nicht gewählt: ' + b.trampolin);
+  assert.equal(stil, 'naturnah');
+  assert.ok(b.holzdunkel >= 0.5);
+  // a board where every pin says something else, and most say nothing
+  const W = [{ pergola: 0.9 }, { hochbeet: 0.9 }, {}, {}, {}, {}, null];
+  assert.deepEqual(IDSICHT.marken(IDSICHT.gemeinsam(W).b).filter(m => m.an).map(m => m.id).sort(), ['hochbeet', 'pergola']); // prettier-ignore
+});
 test('from the pictures to a whole garden: the answers they give to its questions, and the ready-made one of the same spirit', () => {
   const W = IDSICHT.wuensche([{ hochbeet: 0.9, sandkasten: 0.8, feuerstelle: 0.9, sauna: 0.7, laendlich: 0.8 }]);
   assert.deepEqual(W.antworten, { wer: ['kinder'], wofuer: ['gemuese', 'feuer', 'spiel'], haus: 'sauna' });

@@ -110,6 +110,9 @@ export const IDEEN = (() => {
       if (L.art === 'pin') return einPin(L);
       if (L.art === 'insta') return insta(L);
       if (L.art === 'kurz') return kurz(L);
+      // (a page about something, a search: its address says what it is about)
+      const w = L.art === 'seite' ? IDQUELLE.worte(L.url) : '';
+      if (w && IDTEXT.finde(w).size) return worte(w, L.url);
       if (L.art === 'profil') toast(T('Das ist ein Profil. Öffne darin eine Pinnwand und nimm deren Link.'), 5200, true);
       else toast(T('Von dieser Seite kommt das Bild nicht von selbst. Zieh das Bild selbst hierher, oder kopiere es.'), 5200, true); // prettier-ignore
       return null;
@@ -209,8 +212,8 @@ export const IDEEN = (() => {
     I.titel = IDWERK.name(I);
     return IDLAGER.merke(I, blob);
   }
-  async function worte(w) {
-    const I = IDWERK.neu('worte', { wort: w });
+  async function worte(w, url = '') {
+    const I = IDWERK.neu('worte', { wort: w, url });
     IDDING.weg();
     U.L.unshift(I);
     U.I = I;
@@ -308,25 +311,16 @@ export const IDEEN = (() => {
   }
   // what the pictures of a board have in common, as an idea of its own: its picture is the one that shows most of it
   async function ausBrett(B) {
-    const V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-      b = {},
-      je = {};
-    // (what there is only once counts where nothing is there more often)
-    const oft = V.some(v => v.n > 1) && B.pins.length > 3;
-    for (const v of V) {
-      je[v.g] = (je[v.g] || 0) + 1;
-      if (v.n > 1 || !oft) b[v.id] = Math.min(1, (je[v.g] < 3 ? 0.55 : 0.3) + v.teil);
-    }
+    const { b, stil } = IDSICHT.gemeinsam(B.pins.filter(p => !p.aus).map(p => p.b));
     const bestes = B.pins
       .filter(p => p.b && !p.aus)
       .map(p => [Object.entries(p.b).reduce((s, [k, w]) => s + (b[k] || 0) * w, 0), p])
       .sort((x, y) => y[0] - x[0])[0];
     if (!bestes || !Object.keys(b).length) return void toast(T('Auf diesen Bildern ist nichts, was im Garten stehen könnte.'), 4200); // prettier-ignore
     const p = bestes[1],
-      I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: B.url, adr: p.adr || '', brett: B.wort || '-' }),
-      st = V.find(v => v.g === 'stil');
-    I.b = b;
-    I.stil = st && st.id !== 'klein' ? st.id : '';
+      I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: B.url, adr: p.adr || '', brett: B.wort || '-', b, stil });
+    // (this one picture does not show all of it: points only on what is there)
+    I.hier = Object.keys(p.b).filter(k => p.b[k] >= 0.3);
     I.farben = (p.P || []).map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
     IDWERK.lauf(I).bild = p.bild || null;
     U.L.unshift(I);
@@ -779,7 +773,7 @@ export const IDEEN = (() => {
     );
   }
   const ausBild = I => (I.brett === '-' ? T('Dein Bildausschnitt') : T('Pinnwand „{n}“', { n: I.brett }));
-  const quelle = I => (I.art === 'worte' ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
+  const quelle = I => (I.art === 'worte' && !I.url ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
   function bildfeld(I, R, M) {
     // (what can only be shown is an <img>: on that the browser offers „Bild kopieren“)
     const c = R.bild.lesbar ? IDBILD.klein(R.bild.c, 720) : el('img', { src: R.bild.url, alt: '', referrerpolicy: 'no-referrer' }); // prettier-ignore
@@ -988,7 +982,7 @@ export const IDEEN = (() => {
         if (U.an && !feld && text.trim()) (e.preventDefault(), nimm({ text }));
         return;
       }
-      if (!dateien.length && !q.bild && q.link && q.link.art === 'seite' && !U.an) return;
+      if (!dateien.length && !q.bild && q.link && q.link.art === 'seite' && !U.an && !/^(Pinterest|Instagram)$/.test(IDQUELLE.name(q.link))) return; // prettier-ignore
       e.preventDefault();
       e.stopImmediatePropagation();
       nimm({ dateien, html: d.getData('text/html'), text });

@@ -7,6 +7,7 @@
 //   IDSICHT.marken(b, wille) → what is offered to be clicked: [{ id, name, g, w, an }], the most telling first      wille: { concept: true | false } what somebody has said themselves
 //   IDSICHT.wahl(M, b) → { concept: how sure } of all that is on, the look and the material with it: what IDECKE.rezept and IDPFLANZEN.waehle take
 //   IDSICHT.viele([b, …]) → what the pictures of a board have in common: [{ id, name, g, n, teil }], the most frequent first
+//   IDSICHT.gemeinsam([b, …]) → the same as one idea { b, stil }: what is in many of them, and the most frequent thing to sit on, to build … is on, the rest is offered
 //   IDSICHT.wuensche([b, …]) → what a whole garden would have to be for these pictures: { antworten: as entwurf/entwurf_fragen.js knows them, stil, teile: { concept: 0 … 1 } }
 //   IDSICHT.gaerten([b, …], [{ id, worte: Map concept → 0 … 1 }]) → which ready-made gardens are of the same spirit: [{ id, wert, wegen: [concept] }], the nearest first
 import { IDWORTE } from './id_worte.js';
@@ -154,6 +155,31 @@ export const IDSICHT = (() => {
       .map(([id, k]) => ({ id, name: IDWORTE.von(id).name, g: IDWORTE.von(id).g, n: k, teil: k / (n || 1) }))
       .sort((p, q) => q.n - p.n || IDWORTE.LISTE.indexOf(IDWORTE.von(p.id)) - IDWORTE.LISTE.indexOf(IDWORTE.von(q.id)));
   }
+  // a corner lives from one thing to build, one to sit on, one light: the most frequent of each is on, however rare; a trampoline in two of twelve pictures is only offered
+  const TRAEGT = new Set(['bau', 'sitzen', 'wasser', 'licht', 'beet']);
+  function gemeinsam(L) {
+    const V = viele(L),
+      da = L.filter(Boolean),
+      // (of those that say anything: more than half of the pins of a usual board come without a word)
+      voll = da.filter(b => marken(b).some(m => m.w >= 0.5)).length || 1,
+      oft = V.some(v => v.n > 1) && voll > 3,
+      n = {},
+      b = {};
+    for (const v of V) {
+      const erste = !n[v.g],
+        teil = v.n / voll;
+      n[v.g] = (n[v.g] || 0) + 1;
+      const an = teil >= 0.3 || (erste && TRAEGT.has(v.g) && (v.n > 1 || !oft));
+      b[v.id] = Math.min(1, an ? Math.max(0.55, 0.4 + teil) : Math.min(0.45, 0.25 + teil));
+    }
+    for (const c of IDWORTE.LISTE) {
+      if (c.g !== 'stoff' && c.id !== 'abend') continue;
+      const teil = da.filter(q => q[c.id] >= 0.5).length / (da.length || 1);
+      if (teil >= (c.id === 'abend' ? 0.5 : 0.35)) b[c.id] = 0.5 + teil / 2;
+    }
+    const st = V.find(v => v.g === 'stil' && v.id !== 'klein');
+    return { b, stil: st ? st.id : '' };
+  }
   // how much of each concept there is in all of them together (a thing in every second picture of a board is there for certain)
   function teile(L) {
     const da = L.filter(Boolean),
@@ -211,5 +237,5 @@ export const IDSICHT = (() => {
       .filter(k => k.wert > 0)
       .sort((p, q) => q.wert - p.wert);
   }
-  return { zusammen, marken, wahl, viele, wuensche, gaerten, STATT };
+  return { zusammen, marken, wahl, viele, gemeinsam, wuensche, gaerten, STATT };
 })();

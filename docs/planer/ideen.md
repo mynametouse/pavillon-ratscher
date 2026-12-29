@@ -10,6 +10,7 @@ Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was d
 | eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), jedes erkannt: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
 | Link einer öffentlichen Pinnwand | Strg+V | alle Bilder zum Ansehen (höchstens 50). Erkannt wird nur, was in Worten dabeisteht, siehe unten; das Fenster sagt es und nennt den Ausschnitt |
 | Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link: Es zählt die Beschreibung, die Pinterest mitgibt |
+| Link einer Themenseite oder Suche („…/ideas/feuerstelle-garten-pergola/…“) | Strg+V | die Worte in der Adresse werden zur Ecke |
 | Link eines Instagram-Beitrags | Strg+V | zeigt ihn auf Wunsch groß zum Einrahmen |
 | Foto, Katalog, Webseite | ziehen, kopieren, Datei wählen | wie ein Bild |
 | Handy | Bildschirmfoto oder gespeichertes Bild auswählen | wie ein Bild |

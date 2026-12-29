@@ -10,6 +10,7 @@
 //        { art: 'seite', url }                           any other page
 //   IDQUELLE.bringt({ dateien, html, uri, text })        what a drag or the clipboard holds: { dateien: [pictures], link, bild (address of the picture), alt (what the page says
 //                           about it), eigen: true when it is a file of one's own } or null
+//   IDQUELLE.worte(url)     what the address of a page itself says: „/ideas/feuerstelle-garten-pergola/9575…/“, „?q=rosenbogen“ → „feuerstelle garten pergola“, „rosenbogen“
 //   IDQUELLE.name(q)        where it comes from, as one says it: „Pinterest“, „Instagram“, the name of the page
 // Nothing is asked of any service here, and nothing of the page or three.js is known.
 export const IDQUELLE = (() => {
@@ -131,7 +132,24 @@ export const IDQUELLE = (() => {
     if (['pin', 'brett', 'profil', 'kurz'].includes(q.art) || /pinimg\.com/.test(q.url || '')) return 'Pinterest';
     if (q.art === 'insta') return 'Instagram';
     const u = lies(q.url || '');
-    return u ? u.hostname.replace(/^www\./, '') : 'eigenes Bild';
+    if (!u) return 'eigenes Bild';
+    return PIN_HOST.test(u.hostname) ? 'Pinterest' : INSTA_HOST.test(u.hostname) ? 'Instagram' : u.hostname.replace(/^www\./, ''); // prettier-ignore
   }
-  return { link, bringt, name, gross };
+  function worte(url) {
+    const u = lies(url);
+    if (!u) return '';
+    const s =
+      u.searchParams.get('q') ||
+      u.pathname
+        .split('/')
+        .map(klar)
+        .join(' ')
+        .replace(/\.\w{2,5}$/, '');
+    return s
+      .replace(/\d{4,}|[-_+./]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
+  }
+  return { link, bringt, name, worte, gross };
 })();

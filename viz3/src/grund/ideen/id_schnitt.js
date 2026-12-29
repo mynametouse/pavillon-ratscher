@@ -93,7 +93,16 @@ export const IDSCHNITT = (() => {
     // (the round picture of whoever collected them, a row cut off at the edge)
     const mitte = P.map(q => q.b * q.h).sort((p, q) => p - q)[P.length >> 1];
     P = P.filter(q => q.b * q.h >= mitte * 0.2);
-    return P.length < 3 ? [] : P.sort((p, q) => p.y - q.y || p.x - q.x).map(({ x, y, b, h }) => ({ x, y, b, h }));
+    // (rounded corners: a little less all around, and nothing of the page shows)
+    const rund = q => {
+      const ecken = [[0, 0], [q.b - 1, 0], [0, q.h - 1], [q.b - 1, q.h - 1]]; // prettier-ignore
+      const r =
+        ecken.filter(([i, j]) => G[(q.y + j) * b + q.x + i]).length > 1
+          ? Math.max(2, Math.round(Math.min(q.b, q.h) * 0.024))
+          : 0;
+      return { x: q.x + r, y: q.y + r, b: q.b - 2 * r, h: q.h - 2 * r };
+    };
+    return P.length < 3 ? [] : P.sort((p, q) => p.y - q.y || p.x - q.x).map(rund);
   }
   return { teile };
 })();
