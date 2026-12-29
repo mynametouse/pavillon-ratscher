@@ -226,6 +226,14 @@ test('one thing alone is a corner without anything round it', () => {
   assert.ok(Z.allein);
 });
 
+test('what is large, costly or alive goes into the garden by itself only when it is quite sure, or the surest thing of all', () => {
+  const an = b => IDSICHT.marken(b).filter(m => m.an).map(m => m.id); // prettier-ignore
+  assert.ok(!an({ gewaechshaus: 0.82, kraeuter: 0.86, huehner: 0.59 }).includes('huehner'), 'a real photo of a greenhouse: no hens');
+  assert.ok(IDSICHT.marken({ gewaechshaus: 0.82, huehner: 0.59 }).some(m => m.id === 'huehner'), 'they are offered');
+  assert.ok(an({ huehner: 0.59, kies: 0.4 }).includes('huehner'));
+  assert.ok(an({ gewaechshaus: 0.82, huehner: 0.75 }).includes('huehner'));
+});
+
 // ---------------- its colours ----------------
 test('the colours of a picture: how much of it they are, their names, and what they are painted with', () => {
   const b = 60,
@@ -238,6 +246,25 @@ test('the colours of a picture: how much of it they are, their names, and what t
   for (const f of P) assert.match(f.hex, /^#[0-9a-f]{6}$/);
   const t = IDFARBE.toene(P, { weiss: false });
   for (const v of Object.values(t)) assert.match(v, /^([0-9a-f]{6})?$/);
+});
+
+// the palettes of three real photos: a red-brown pergola in front of a dark door, a white terrace whose roof lies in the shade, flagstones without any wood
+test('the timber of a picture is its brown, not the shade under it; where nothing says how it looks, it stays as the catalogue has it', () => {
+  const P = s => s.split(' ').map(e => (([h, t]) => ({ hex: '#' + h, teil: t / 100, lab: IDFARBE.vonHex(h), art: IDFARBE.art(IDFARBE.vonHex(h)) }))(e.split(':'))); // prettier-ignore
+  const pergola = P('201a27:23 c9c6bb:13 fbfcfb:11 522a32:11 c49175:9 95a187:8 904c3e:6 87716e:6'),
+    terrasse = P('2a2a1c:47 d5d4cf:16 606053:11 91918b:10 334614:8 537121:5'),
+    platten = P('171818:24 848595:19 cae4d5:13 355032:13 4b4c52:12 82a382:7 cb648d:3');
+  assert.equal(IDFARBE.toene(pergola, { dunkel: true }).th, '904c3e', 'dark wood is the dark brown in it');
+  assert.equal(IDFARBE.holz(pergola, { dunkel: true }).hex, '#904c3e');
+  for (const [n, q] of Object.entries({ terrasse, platten })) {
+    assert.equal(IDFARBE.toene(q).th, '', n);
+    assert.equal(IDFARBE.holz(q), null, n);
+  }
+  assert.equal(IDFARBE.toene(terrasse, { dunkel: true }).th, '2a2a1c', 'black where the model says so and nothing brown is there');
+  assert.equal(IDFARBE.holz(terrasse, { dunkel: true }).farbe, 'schwarz');
+  assert.equal(IDFARBE.toene(pergola, { weiss: true }).th, 'eeebe3');
+  assert.equal(IDFARBE.toene(P('1c1c1d:62 555556:20 e8e4da:12 b98a4a:5'), { dunkel: true }).th, '1c1c1d', 'a black lantern with a little brass on it is black');
+  assert.equal(IDFARBE.holz(pergola, { weiss: true }).farbe, 'weiss');
 });
 
 // ---------------- a body out of a cut-out ----------------

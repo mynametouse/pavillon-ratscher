@@ -5,7 +5,7 @@
 //   IDFARBE.palette(px, b, h, { maske, n })   px: the picture as RGBA bytes; maske: 0 … 1 per pixel (only those count) → [{ hex, lab, teil (share), art, name }], the largest first
 //        art: 'laub' (green), 'himmel', 'holz', 'stein', 'weiss', 'schwarz', 'bunt' (a flower, a cushion)
 //   IDFARBE.bluete(P)     the flower colours in it, as the plant list calls them: ['weiss', 'violett' …]
-//   IDFARBE.holz(P)       → { hex, farbe } the timber in it and the colour of the catalogue that comes nearest (gb_katalog.js FARBEN: natur, honig, grau, schwarz, …), or null
+//   IDFARBE.holz(P, { weiss, dunkel })   → { hex, farbe } the timber in it and the colour of the catalogue that comes nearest (gb_katalog.js FARBEN: natur, honig, grau, schwarz, …), or null
 //   IDFARBE.stoff(P)      the colour of the cloth in it: the one that is neither timber nor leaf nor stone, or null
 //   IDFARBE.toene(P, { weiss, dunkel }) → { ts, ta, th } what one thing is dyed with: P is the palette of the place in the picture where it is; its cloth, the small cloths on it,
 //                         its timber as '8899aa' or ''        weiss, dunkel: the picture as a whole says that wood is painted white, or dark
@@ -167,13 +167,31 @@ export const IDFARBE = (() => {
   }
   // the catalogue's timber colours, as they look on the finished building
   const HOLZ = { natur: '#c9a77c', honig: '#b9793f', grau: '#8f8a80', schwarz: '#2f2c2a', rot: '#8b3a2e', ocker: '#c99a4b', gruen: '#5f7358', blau: '#5b7488', weiss: '#e9e5dc' }; // prettier-ignore
+  const WEISS = '#eeebe3'; // white paint outdoors is never quite white
   const HLAB = Object.entries(HOLZ).map(([k, v]) => [k, vonHex(v)]);
   const naechste = (L, nur) => HLAB.filter(e => !nur || nur.includes(e[0])).sort((p, q) => fern(p[1], L) - fern(q[1], L))[0][0]; // prettier-ignore
-  function holz(P) {
-    const e = P.filter(q => q.art === 'holz').sort((p, q) => q.teil - p.teil)[0];
-    if (e) return { hex: e.hex, farbe: naechste(e.lab, ['natur', 'honig', 'grau', 'ocker']) };
-    const s = P.filter(q => q.art === 'schwarz' || q.art === 'weiss' || q.art === 'stein').sort((p, q) => q.teil - p.teil)[0]; // prettier-ignore
-    return s ? { hex: s.hex, farbe: naechste(s.lab, ['schwarz', 'weiss', 'grau']) } : null;
+  // Brown and red-brown are timber. What is nearly black outdoors is mostly the shade under a roof: it counts as paint only where the model speaks of dark wood and nothing brown is there,
+  // white only where it speaks of white wood. null: nothing says how the timber looks, so it stays as the catalogue has it
+  const braun = e => {
+    const h = ton(e.lab),
+      c = satt(e.lab);
+    return e.teil > 0.03 && e.lab[0] > 0.3 && e.lab[0] < 0.86 && (e.art === 'holz' || (h > 14 && h < 66 && c > 0.045 && c < 0.165)); // prettier-ignore
+  };
+  function bretter(P, { weiss = false, dunkel = false } = {}) {
+    if (weiss) return vonHex(WEISS);
+    const wert = e => e.teil * (0.4 + 8 * satt(e.lab)),
+      s = (dunkel && P.filter(e => e.lab[0] < 0.34 && e.teil > 0.07).sort((p, q) => q.teil - p.teil)[0]) || null,
+      B = P.filter(e => braun(e) && !(s && e.teil < 0.15 * s.teil)).sort((p, q) => wert(q) - wert(p)),
+      tief = dunkel && B.find(e => e.lab[0] < 0.6);
+    if (tief) return tief.lab;
+    if (B.length) return dunkel ? [B[0].lab[0] * 0.72, B[0].lab[1], B[0].lab[2]] : B[0].lab;
+    return s && s.lab;
+  }
+  function holz(P, an = {}) {
+    const L = bretter(P, an);
+    if (!L) return null;
+    const nur = an.weiss ? ['weiss'] : L[0] < 0.34 ? ['schwarz'] : ['natur', 'honig', 'grau', 'ocker'];
+    return { hex: hex(L), farbe: naechste(L, nur) };
   }
   function stoff(P) {
     const e = P.filter(q => q.art === 'bunt' || q.art === 'weiss' || q.art === 'stein').sort(
@@ -185,10 +203,8 @@ export const IDFARBE = (() => {
     const Q = P.filter(e => e.art !== 'laub' && e.art !== 'himmel'),
       kurz = e => (e ? e.hex.slice(1) : ''),
       viel = f => Q.filter(f).sort((p, q) => q.teil - p.teil)[0] || null;
-    // the timber: painted, brown, or a dark frame
-    const braun = viel(e => e.art === 'holz' && e.lab[0] > 0.3 && e.teil > 0.05),
-      schwarz = viel(e => e.lab[0] < 0.34 && e.teil > 0.07);
-    const th = weiss ? 'eeebe3' : dunkel && schwarz ? kurz(schwarz) : braun ? kurz(braun) : kurz(schwarz);
+    const L = bretter(P, { weiss, dunkel }),
+      th = L ? hex(L).slice(1) : '';
     // the cloth: a colour that is hardly met outdoors before a pale one; what lies in the shade of the picture is lifted a little
     const bunt = viel(e => e.art === 'bunt' && e.teil > 0.1),
       // (of the pale ones the light one: the other is what it stands on)

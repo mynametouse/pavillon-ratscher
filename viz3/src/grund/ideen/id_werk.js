@@ -47,6 +47,11 @@ export const IDWERK = (() => {
     return !!R.bild;
   }
   const rund = v => Math.round(v * 100) / 100;
+  // what the picture says of its timber: painted white, or dark (w: how sure of each concept, 0 … 1)
+  const anstrich = w => ({
+    weiss: (w.weiss || 0) >= 0.5 && w.weiss > Math.max(w.holzhell || 0, w.holzdunkel || 0),
+    dunkel: (w.holzdunkel || 0) >= 0.5,
+  });
   // the colours of each thing where it is in the picture: its own cloth, its own timber
   const FARBIG = new Set(['bau', 'sitzen', 'grenze']);
   function toene(k, blick, P) {
@@ -55,10 +60,7 @@ export const IDWERK = (() => {
       b = k.width,
       h = k.height,
       w = id => blick.w[id] || 0,
-      an = {
-        weiss: w('weiss') >= 0.5 && w('weiss') > Math.max(w('holzhell'), w('holzdunkel')),
-        dunkel: w('holzdunkel') >= 0.5,
-      };
+      an = anstrich(blick.w);
     T[''] = IDFARBE.toene(P, an);
     for (const [id, K] of Object.entries(blick.karten || {})) {
       const c = IDWORTE.von(id);
@@ -142,7 +144,7 @@ export const IDWERK = (() => {
             n: 6,
           })
         : [],
-      holz = I.ton ? IDFARBE.holz(P) : null,
+      holz = I.ton ? IDFARBE.holz(P, anstrich(I.b)) : null,
       stoff = I.ton ? IDFARBE.stoff(P) : null;
     const s = JSON.stringify([W, I.stil, I.ton, I.eigen, pflanzen.map(p => p.id)]);
     if (R.Z && R.s === s) return R.Z;

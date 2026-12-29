@@ -77,6 +77,8 @@ export const IDSICHT = (() => {
     pflanze: 3,
   };
   const ZEIGT = new Set(Object.keys(HOECHSTENS));
+  // large, costly or alive: nobody wants to find these in their garden by mistake, so they have to be surer – unless one of them is what the picture shows most of all
+  const ERST_SICHER = new Set('sauna badezuber pool baumhaus wagen jurte kino dusche strandkorb trampolin tipi huehner bienen'.split(' ')); // prettier-ignore
   const oder = (a, b) => 1 - (1 - a) * (1 - b);
   function zusammen({ worte, brett, blick }) {
     const b = {};
@@ -119,7 +121,7 @@ export const IDSICHT = (() => {
     let alle = 0;
     for (const m of M) {
       if (wille[m.id] !== undefined) m.an = wille[m.id];
-      else m.an = m.w >= 0.5 && !raus.has(m.id) && (n[m.g] || 0) < HOECHSTENS[m.g] && alle < 9 && !EINS.some(L => L.includes(m.id) && L.some(a => gibt.has(a))); // prettier-ignore
+      else m.an = m.w >= (m !== M[0] && ERST_SICHER.has(m.id) ? 0.7 : 0.5) && !raus.has(m.id) && (n[m.g] || 0) < HOECHSTENS[m.g] && alle < 9 && !EINS.some(L => L.includes(m.id) && L.some(a => gibt.has(a))); // prettier-ignore
       if (m.an) gibt.add(m.id);
       if (m.an) {
         n[m.g] = (n[m.g] || 0) + 1;

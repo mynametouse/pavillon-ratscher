@@ -79,8 +79,10 @@ export const IDDING = (() => {
         maske: Float32Array.from(M.a, v => (v > 200 ? v / 255 : 0)),
         n: 7,
       }),
-      hell = P.filter(e => e.lab[0] > 0.8 && IDFARBE.satt(e.lab) < 0.04).reduce((s, e) => s + e.teil, 0);
-    return { ...IDFARBE.toene(P, { weiss: hell > 0.45 }), holz: (IDFARBE.holz(P) || {}).farbe || '' };
+      teil = fn => P.filter(fn).reduce((s, e) => s + e.teil, 0),
+      // (cut out exactly, so what is mostly white or mostly black is so itself, and not its surroundings)
+      an = { weiss: teil(e => e.lab[0] > 0.8 && IDFARBE.satt(e.lab) < 0.04) > 0.45, dunkel: teil(e => e.lab[0] < 0.34) > 0.5 }; // prettier-ignore
+    return { ...IDFARBE.toene(P, an), holz: (IDFARBE.holz(P, an) || {}).farbe || '' };
   }
 
   // ---------------- a tap ----------------

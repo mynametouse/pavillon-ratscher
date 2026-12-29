@@ -1,0 +1,6 @@
+# What the last touches after the full run 52412982587 can change: they are all in src/grund/ideen/ (every other test: see that run)
+#website
+planer_ideen:bild
+planer_ideen:brett,insta
+planer_ideen:handy
+planer_alles
