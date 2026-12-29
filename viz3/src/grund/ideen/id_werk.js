@@ -94,7 +94,7 @@ export const IDWERK = (() => {
     const R = lauf(I);
     if (R.blick || R.wo || !R.bild || !R.bild.lesbar || !Object.keys(I.b).length) return false;
     const k = palette(R);
-    R.blick = { w: { ...I.b } };
+    R.blick = { w: Object.fromEntries(Object.entries(I.b).filter(([c]) => !I.hier || I.hier.includes(c))) };
     return (R.wo = woher(I, R, k));
   }
   async function schau(I, { text = '', brett = '', eng = false } = {}) {

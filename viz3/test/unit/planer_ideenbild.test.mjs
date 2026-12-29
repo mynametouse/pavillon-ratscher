@@ -148,6 +148,25 @@ test('a board: what most of its pictures have in common comes first', () => {
   assert.ok(Math.abs(V[0].teil - 1) < 1e-9);
 });
 
+test('one corner out of a board: what is in many pictures, the most frequent thing to sit on, and nothing that turned up twice by chance', () => {
+  const L = Array.from({ length: 12 }, (_, i) => ({
+    ...(i < 6 ? { rasen: 0.9 } : {}),
+    ...(i % 6 === 0 ? { trampolin: 0.7 } : {}),
+    ...(i % 6 === 1 ? { lounge: 0.8 } : {}),
+    ...(i === 2 ? { bank: 0.8 } : {}),
+    ...(i % 3 === 0 ? { naturnah: 0.8 } : {}),
+    ...(i % 2 ? { holzdunkel: 0.7 } : {}),
+  }));
+  const { b, stil } = IDSICHT.gemeinsam(L),
+    an = IDSICHT.marken(b).filter(m => m.an).map(m => m.id); // prettier-ignore
+  assert.deepEqual(an.sort(), ['lounge', 'rasen']);
+  assert.ok(b.trampolin > 0.18 && b.trampolin < 0.5, 'angeboten, nicht gewählt: ' + b.trampolin);
+  assert.equal(stil, 'naturnah');
+  assert.ok(b.holzdunkel >= 0.5);
+  // a board where every pin says something else, and most say nothing
+  const W = [{ pergola: 0.9 }, { hochbeet: 0.9 }, {}, {}, {}, {}, null];
+  assert.deepEqual(IDSICHT.marken(IDSICHT.gemeinsam(W).b).filter(m => m.an).map(m => m.id).sort(), ['hochbeet', 'pergola']); // prettier-ignore
+});
 test('from the pictures to a whole garden: the answers they give to its questions, and the ready-made one of the same spirit', () => {
   const W = IDSICHT.wuensche([{ hochbeet: 0.9, sandkasten: 0.8, feuerstelle: 0.9, sauna: 0.7, laendlich: 0.8 }]);
   assert.deepEqual(W.antworten, { wer: ['kinder'], wofuer: ['gemuese', 'feuer', 'spiel'], haus: 'sauna' });

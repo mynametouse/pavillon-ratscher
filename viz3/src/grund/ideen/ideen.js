@@ -311,25 +311,16 @@ export const IDEEN = (() => {
   }
   // what the pictures of a board have in common, as an idea of its own: its picture is the one that shows most of it
   async function ausBrett(B) {
-    const V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-      b = {},
-      je = {};
-    // (what there is only once counts where nothing is there more often)
-    const oft = V.some(v => v.n > 1) && B.pins.length > 3;
-    for (const v of V) {
-      je[v.g] = (je[v.g] || 0) + 1;
-      if (v.n > 1 || !oft) b[v.id] = Math.min(1, (je[v.g] < 3 ? 0.55 : 0.3) + v.teil);
-    }
+    const { b, stil } = IDSICHT.gemeinsam(B.pins.filter(p => !p.aus).map(p => p.b));
     const bestes = B.pins
       .filter(p => p.b && !p.aus)
       .map(p => [Object.entries(p.b).reduce((s, [k, w]) => s + (b[k] || 0) * w, 0), p])
       .sort((x, y) => y[0] - x[0])[0];
     if (!bestes || !Object.keys(b).length) return void toast(T('Auf diesen Bildern ist nichts, was im Garten stehen könnte.'), 4200); // prettier-ignore
     const p = bestes[1],
-      I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: B.url, adr: p.adr || '', brett: B.wort || '-' }),
-      st = V.find(v => v.g === 'stil');
-    I.b = b;
-    I.stil = st && st.id !== 'klein' ? st.id : '';
+      I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: B.url, adr: p.adr || '', brett: B.wort || '-', b, stil });
+    // (this one picture does not show all of it: points only on what is there)
+    I.hier = Object.keys(p.b).filter(k => p.b[k] >= 0.3);
     I.farben = (p.P || []).map(({ hex, teil, art, name }) => ({ hex, teil, art, name }));
     IDWERK.lauf(I).bild = p.bild || null;
     U.L.unshift(I);

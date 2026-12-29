@@ -33,7 +33,7 @@ def schirm(pg, namen, sp=3):
 def seite(b, w=1280, h=631, eigen=False, **kw):
     """the example on the slope; eigen: opened from the first page, as a garden of one's own (only such a one can be shared). The rules of the test's server are left out: the real one sends none"""
     cx = b.new_context(viewport={'width': w, 'height': h}, accept_downloads=True, bypass_csp=True, **kw); cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); } catch (e) {}")
-    cx.on('request', lambda r: NETZ.append((r.method, r.url, r.headers.get('referer', ''))))
+    cx.grant_permissions(['clipboard-read', 'clipboard-write']); cx.on('request', lambda r: NETZ.append((r.method, r.url, r.headers.get('referer', ''))))
     cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())
     cx.route(re.compile(r'^https://widgets\.pinterest\.com/'), pinterest); cx.route(re.compile(r'^https://i\.pinimg\.com/'), pinimg)
     cx.route(re.compile(r'^https://www\.instagram\.com/'), lambda r: r.fulfill(status=200, content_type='text/html', body='<p>Beitrag</p>'))
@@ -53,6 +53,9 @@ def bringe(pg, was, dateien=(), **text):
       const c = document.querySelector('#stage canvas'), r = c.getBoundingClientRect();
       for (const t of ['dragover', 'drop']) c.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: d, clientX: r.left + r.width * .6, clientY: r.top + r.height / 2 })); }""",
         [was, [[n, t, base64.b64encode(b).decode()] for n, t, b in dateien], text])
+def tasten(pg, png):
+    """the same as somebody does it: a picture in the clipboard of the browser, and the two keys"""
+    pg.evaluate("async b => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/png' }) })])", base64.b64encode(png).decode()); pg.keyboard.press('Control+v')
 AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte")
 FERTIG = lambda pg: pg.wait_for_function('!IDEEN.U.brett.laeuft', timeout=150000)
 def HAT(pg, name):
@@ -137,7 +140,7 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=pin][data-w="0"]'); AUF(pg, 'idee'); q = pg.inner_text('#gpideen'); ck('one of them alone: shown large, its hammock not recognised without words, and what helps', 'Hängematte' not in q and 'Bild kopieren' in q and pg.locator('.gp-id-bild img').count() == 1, q)
         pg.locator('.gp-id-bild img').click(button='right'); bringe(pg, 'paste', [('image.png', 'image/webp', foto(BRETT[0][0]))]); pg.wait_for_selector('.gp-id-bild canvas.b'); da = HAT(pg, 'Hängematte'); q = pg.evaluate("[IDEEN.U.L.length, document.querySelector('.gp-id-name a')?.href]")
         ck('„Bild kopieren“, Strg+V: now the hammock is found, and it is still that pin', da and q == [1, f'https://www.pinterest.com/pin/{10 ** 12}/'], [an(pg), q])
-        pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, [n for n, _ in BRETT]))]); pg.wait_for_function('IDEEN.U.brett.eigen'); FERTIG(pg); bild(pg, '8-ausschnitt'); t, q = an(pg), pg.inner_text('#gpideen .gp-id-name')
+        pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); tasten(pg, schirm(pg, [n for n, _ in BRETT])); pg.wait_for_function('IDEEN.U.brett.eigen'); FERTIG(pg); bild(pg, '8-ausschnitt'); t, q = an(pg), pg.inner_text('#gpideen .gp-id-name')
         B = pg.evaluate("IDEEN.U.brett.pins.map(p => IDEEN.U.brett && Object.entries(p.b).filter(([, w]) => w >= .5).map(([c]) => c))"); ck('a screenshot of the whole board is cut into its pictures, and each is looked at', len(B) == len(BRETT) and all(B) and 'bank' in B[1] and 'rose' in B[2] and pg.locator('.gp-id-brett canvas').count() == len(BRETT) and 'Terrasse und Rosen' in q, [B, q])
         bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, ['ecke-feuerplatz-tag', 'ecke-abendbank-tag', 'ecke-picknick-tag', 'v-modern-tag']))]); pg.wait_for_function(f'IDEEN.U.brett.pins.length > {len(BRETT)}'); FERTIG(pg); n = pg.evaluate('IDEEN.U.brett.pins.length'); ck('the next screenshot of a long board joins it', len(BRETT) + 3 <= n <= len(BRETT) + 4, n)
         pg.click('#gpideen [data-id=ausbrett]'); AUF(pg, 'idee'); t = an(pg); ck('„Ecke daraus bauen“ makes one idea of the board', len(t) >= 2, t); stell(pg, 'garten'); d = pg.evaluate('GBAU.state.items.length'); ck('… and it stands in the garden after two clicks', d >= 2, d)
