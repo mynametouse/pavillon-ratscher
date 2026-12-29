@@ -60,6 +60,8 @@ const TEXT = `
 .gp-fo-g li:hover .gp-fo-weg,.gp-fo-weg:focus-visible,.gp-fo-weg.ja{opacity:1}
 .gp-fo-weg.ja{background:#9c3a2a;font-size:12.5px}
 .gp-fo-erstes .gg-tbk-name,.gp-fo-erstes [data-tbk-name]{display:none}
+@media (hover:none){.gp-fo-g .gp-fo-weg{opacity:1}}
+@media (max-width:700px){.gp-fo .gg-tbk-kopf b,.gp-fo:has(.gp-fo-tu:not(:empty)) .gg-tbk-wort{display:none}.gp-fo-tu{flex:1;font-size:14.5px;white-space:normal}.gp-fo-schale{right:8px;left:8px;justify-content:center;flex-wrap:wrap}}
 `;
 export const FOTOSTIL = document.createElement('style');
 FOTOSTIL.id = 'gp-fo-stil';

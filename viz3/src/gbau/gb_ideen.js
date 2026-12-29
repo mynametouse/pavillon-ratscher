@@ -4008,7 +4008,7 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- checking -------------------------------------------------------------
   // what the advisers may still say about a generated garden: notes that come with the thing itself, not with its place
   const ERLAUBT = {
-    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall']),
+    bau: new Set(['aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall', 'wasser-kinder', 'gift', 'dornen', 'kleingarten-laube', 'kleingarten-drittel']), // prettier-ignore
     pflanze: new Set(['frost', 'boden', 'schutz']),
   };
   // ---- the advisers of the app look at an idea: [{ art: 'bau' | 'pflanze', i: index or indices, lvl, k, text, ok }] – ok: a tip, a
@@ -4463,6 +4463,11 @@ export const GBIDEEN = (() => {
       liste.vor.includes('feuerplatz') && !liste.vor.includes('saunaplatz') && haupt !== 'feuerplatz'
         ? 'feuerplatz'
         : null;
+    // (what comes now, step by step: fort())
+    if (opt.folge) {
+      const vor = liste.vor.filter(id => id !== haupt && id !== frueh);
+      opt.folge(['rückgrat', ...(haupt ? [haupt] : []), ...vor, 'geprüft', 'wege', 'gefüllt']);
+    }
     if (frueh) beginne(frueh);
     rueckgrat(W);
     anschluss(W);
@@ -4605,8 +4610,35 @@ export const GBIDEEN = (() => {
     while (!r.done) r = schritt(g, o);
     return r.value;
   }
+  // The steps of a drawing are known once its pieces are chosen (opt.folge), and about how long each of them takes beside the others (measured on 900 and on 8000 m²). Mostly the
+  // first drawing is the one; where another follows it has what is left of the way
+  const DAUER = { rückgrat: 8, gefüllt: 12, geprüft: 4, wege: 1 },
+    dauer = id => DAUER[id] || 1.2;
+  function fort(sagt) {
+    let L = [],
+      ganz = 1,
+      da = 0,
+      von = 0,
+      bis = 0;
+    return {
+      folge(ids) {
+        L = ids.slice();
+        ganz = L.reduce((s, id) => s + dauer(id), 0);
+        da = 0;
+        von = bis;
+        bis += (1 - bis) * 0.8;
+      },
+      schritt(id) {
+        const i = L.indexOf(id);
+        if (i < 0) return;
+        for (const q of L.splice(0, i + 1)) da += dauer(q);
+        sagt(von + ((bis - von) * da) / ganz);
+      },
+    };
+  }
   // the same garden in slices: pause() is awaited between the steps (the page stays alive)
   // v26-fluss: … and beside the page where there is a worker (gbau/gb_entwurf.js): the picture goes on (undefined: not there, not this one)
+  // opt.sagt(0 … 1): how far it is, after every step, never backwards
   let neben = null;
   async function erzeugeLangsam(opt, pause) {
     const o = mitQuelle(opt);
@@ -4614,9 +4646,11 @@ export const GBIDEEN = (() => {
       const da = await neben(o);
       if (da !== undefined) return da;
     }
-    const g = lauf(o);
+    const F = o.sagt ? fort(o.sagt) : null,
+      g = lauf(F ? Object.assign(o, { folge: F.folge }) : o);
     let r = schritt(g, o);
     while (!r.done) {
+      if (F) F.schritt(r.value);
       if (pause) await pause(r.value);
       r = schritt(g, o);
     }

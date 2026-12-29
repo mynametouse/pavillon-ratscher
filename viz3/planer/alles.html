@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Alles, was der Gartenplaner kann, zum Ausprobieren: ganze Gärten, Wege, Boden, Pflanzen, Abendlicht, Kosten und Plan zum Drucken.">
+<title>Was alles geht · Gartenplaner</title>
+<script src="wache.js"></script>
+<link rel="stylesheet" href="schrift/schrift.css">
+<style>
+/* light or dark as the computer is set: the colours of index.html */
+:root { color-scheme: light dark }
+body { margin: 0; background: var(--paper, #eceee8); color: var(--ink, #23241f) }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #161714; --ink: #e8e9e3; --muted: #a3a79d; --line: #33362f; --larch: #d29a62; --gg-feld: #1d1e1b; --gg-warnbg: #3a2a17; --gg-warnfg: #f1d2a8; --gg-bad: #f08a80 }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:2rem;font:16px system-ui">Der Gartenplaner braucht JavaScript.</p></noscript>
+<script type="module" src="alles.js"></script>
+</body>
+</html>

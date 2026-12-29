@@ -1,0 +1,327 @@
+// Pictures looked at on this device (grund/ideen/id_auge.js starts it with the first picture): a program beside the page, so that the garden goes on moving meanwhile.
+// Two small networks in ONNX Runtime (MIT; its WebAssembly runtime is the one the voices use, …/piper/), on one thread:
+//   the eye      ViT-Ti/16 (AugReg, Google, Apache-2.0), taught here to answer like the much larger SigLIP 2 B/16 (Google, Apache-2.0) on 21,800 free photos of gardens
+//                (Open Images, CC BY): picture → a vector; the sentences of id_worte.js are vectors of the same space, so what lies near is what the picture shows.
+//                How it was made: viz3/extra/planer-ideen/.
+//   the scissors MediaPipe's „magic touch“ (Google, Apache-2.0): a picture and a point in it → the thing under the point
+// Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
+// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
+//           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
+//           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
+import * as ort from 'onnxruntime-web/wasm';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+let O = null, // the addresses
+  LISTE = null;
+const NETZ = new Map();
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.proxy = false;
+ort.env.logLevel = 'error';
+
+// ---------------- the files: once from the address, then from the cache ----------------
+async function datei(name, mb) {
+  const u = new URL(name, O.blick).href,
+    c = self.caches ? await caches.open(O.lager).catch(() => null) : null,
+    da = c && (await c.match(u).catch(() => null));
+  if (da) return new Uint8Array(await da.arrayBuffer());
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  const L = [],
+    g = mb * 1e6;
+  let n = 0;
+  for (const l = r.body.getReader(); ;) {
+    const { done, value } = await l.read();
+    if (done) break;
+    L.push(value);
+    n += value.length;
+    postMessage({ art: 'laedt', teil: Math.min(0.99, n / g) });
+  }
+  const B = new Uint8Array(n);
+  let o = 0;
+  for (const t of L) {
+    B.set(t, o);
+    o += t.length;
+  }
+  postMessage({ art: 'laedt', teil: 1 });
+  if (c) {
+    // (what an earlier version left behind goes)
+    for (const k of await c.keys().catch(() => []))
+      if (!Object.values(LISTE).some(q => q.datei && k.url.endsWith(q.datei))) await c.delete(k).catch(() => {});
+    await c.put(u, new Response(B)).catch(() => {});
+  }
+  return B;
+}
+async function liste() {
+  if (LISTE) return LISTE;
+  const r = await fetch(new URL('liste.json', O.blick).href, { cache: 'no-cache' });
+  if (!r.ok) throw new Error('liste.json: ' + r.status);
+  return (LISTE = await r.json());
+}
+function netz(was) {
+  if (!NETZ.has(was))
+    NETZ.set(
+      was,
+      (async () => {
+        const L = await liste(),
+          B = await datei(L[was].datei, L[was].mb);
+        // (the weights travel as whole numbers and become what they were once, here)
+        return ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', extra: { session: { disable_quant_qdq: '1' } } }); // prettier-ignore
+      })().catch(e => {
+        NETZ.delete(was);
+        throw e;
+      })
+    );
+  return NETZ.get(was);
+}
+// the sentences: a header (JSON) and one vector of 768 bytes each
+let WORTE = null;
+async function worte() {
+  if (WORTE) return WORTE;
+  const L = await liste(),
+    B = await datei(L.worte.datei, L.worte.mb),
+    n = new DataView(B.buffer, B.byteOffset).getUint32(0, true),
+    K = JSON.parse(new TextDecoder().decode(B.subarray(4, 4 + n)));
+  K.v = new Int8Array(B.buffer, B.byteOffset + 4 + n);
+  return (WORTE = K);
+}
+
+// ---------------- a part of the picture, N × N, as the eye wants it ----------------
+// (every pixel of the small one is the mean of what lies under it, weighted like a tent: what the photos it learned from were made with)
+function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
+  const achse = (von, bis, lang) => {
+    const f = (bis - von) / N,
+      r = Math.max(1, f),
+      L = [];
+    for (let i = 0; i < N; i++) {
+      const m = von + (i + 0.5) * f,
+        a = Math.max(0, Math.floor(m - r)),
+        e = Math.min(lang - 1, Math.ceil(m + r)),
+        G = [];
+      let s = 0;
+      for (let k = a; k <= e; k++) {
+        const w = Math.max(0, 1 - Math.abs(k + 0.5 - m) / r);
+        G.push(w);
+        s += w;
+      }
+      L.push([a, G.map(w => w / (s || 1))]);
+    }
+    return L;
+  };
+  const X = achse(x0 * b, x1 * b, b),
+    Y = achse(y0 * h, y1 * h, h),
+    ya = Y[0][0],
+    ye = Y[N - 1][0] + Y[N - 1][1].length,
+    Q = new Float32Array((ye - ya) * N * 3);
+  for (let y = ya; y < ye; y++)
+    for (let i = 0; i < N; i++) {
+      const [a, G] = X[i];
+      let R = 0,
+        S = 0,
+        T = 0;
+      for (let k = 0, p = (y * b + a) * 4; k < G.length; k++, p += 4) {
+        R += px[p] * G[k];
+        S += px[p + 1] * G[k];
+        T += px[p + 2] * G[k];
+      }
+      const q = ((y - ya) * N + i) * 3;
+      Q[q] = R;
+      Q[q + 1] = S;
+      Q[q + 2] = T;
+    }
+  const F = N * N;
+  for (let j = 0; j < N; j++) {
+    const [a, G] = Y[j];
+    for (let i = 0; i < N; i++) {
+      let R = 0,
+        S = 0,
+        T = 0;
+      for (let k = 0; k < G.length; k++) {
+        const q = ((a - ya + k) * N + i) * 3;
+        R += Q[q] * G[k];
+        S += Q[q + 1] * G[k];
+        T += Q[q + 2] * G[k];
+      }
+      const z = o + j * N + i;
+      aus[z] = R / 127.5 - 1;
+      aus[z + F] = S / 127.5 - 1;
+      aus[z + 2 * F] = T / 127.5 - 1;
+    }
+  }
+}
+// what one look says of every concept: the best of its sentences, as the large model counts likeness (its own scale and shift)
+const D = 768;
+async function sieh(P, b, h, B) {
+  const [S, K, L] = await Promise.all([netz('auge'), worte(), liste()]),
+    N = L.auge.kante,
+    ein = new Float32Array(B.length * 3 * N * N);
+  B.forEach((q, i) => ausschnitt(P, b, h, q, N, ein, i * 3 * N * N));
+  const e = (await S.run({ bild: new ort.Tensor('float32', ein, [B.length, 3, N, N]) })).e.data;
+  return B.map((_, i) => {
+    const Z = new Float32Array(K.id.length).fill(-99),
+      a = i * D;
+    for (let o = 0; o < K.von.length; o++) {
+      let s = 0;
+      for (let j = 0, q = o * D; j < D; j++) s += e[a + j] * K.v[q + j];
+      Z[K.von[o]] = Math.max(Z[K.von[o]], 112.9 * s * K.f[o] - 16.77);
+    }
+    return Z;
+  });
+}
+// ---------------- what is in it: the whole picture, and five parts of it – what is small in it is large in one of them ----------------
+const TEILE = [
+  [0, 0, 1, 1],
+  [0, 0, 0.62, 0.62],
+  [0.38, 0, 1, 0.62],
+  [0, 0.38, 0.62, 1],
+  [0.38, 0.38, 1, 1],
+  [0.19, 0.19, 0.81, 0.81],
+];
+async function blick({ px, b, h, eng }) {
+  const t0 = performance.now(),
+    K = await worte(),
+    Zz = await sieh(new Uint8ClampedArray(px), b, h, eng ? TEILE.slice(0, 1) : TEILE),
+    w = {},
+    // how sure: against the surest thing in the picture (one that shows a single thing finds it although no sentence is near), within what is sensible for any picture; the whole
+    // picture, the best and the second best of its parts each have their say. The weights are fitted to what the large model says of 1,500 photos neither had learned from
+    // (viz3/extra/planer-ideen/eichen.py): 0.5 means „as often there as not“. One look alone has weights of its own
+    Q = eng ? K.eng : K,
+    T = K.id.map((_, c) => {
+      const q = Zz.slice(1).map(z => z[c]).sort((p, r) => r - p); // prettier-ignore
+      return eng ? [Zz[0][c]] : [Zz[0][c], q[0], q[1]];
+    }),
+    grenze = Math.min(
+      K.hi,
+      Math.max(K.lo, Math.max(...T.map(t => (eng ? t[0] : Math.max(t[0], t[1] - K.teil)))) - K.unter)
+    );
+  T.forEach((t, c) => {
+    const x = t.reduce((v, z, i) => v + Q.a[i] * (z - grenze), Q.a[t.length] * grenze + Q.grund + Q.mehr[c]),
+      s = 1 / (1 + Math.exp(-x));
+    if (s >= 0.06) w[K.id[c]] = Math.round(s * 1000) / 1000;
+  });
+  return { w, ms: Math.round(performance.now() - t0) };
+}
+// ---------------- where it is: windows over the picture, each tells most of its middle ----------------
+const FENSTER = [
+    [0.5, 3, 0.45],
+    [0.33, 5, 0.55],
+  ], // edge, how many beside each other, weight // prettier-ignore
+  GITTER = 28;
+async function wo({ px, b, h, ids }) {
+  const t0 = performance.now(),
+    K = await worte(),
+    P = new Uint8ClampedArray(px),
+    C = ids.map(id => K.id.indexOf(id)),
+    A = C.map(() => new Float32Array(GITTER * GITTER));
+  for (const [s, n, g] of FENSTER) {
+    const B = [];
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) B.push([(i / (n - 1)) * (1 - s), (j / (n - 1)) * (1 - s), (i / (n - 1)) * (1 - s) + s, (j / (n - 1)) * (1 - s) + s]); // prettier-ignore
+    const Z = [];
+    // (a few at a time: somebody who taps something meanwhile is served first)
+    for (let a = 0; a < B.length; a += 5) Z.push(...(await dran(() => sieh(P, b, h, B.slice(a, a + 5)))));
+    for (let y = 0; y < GITTER; y++)
+      for (let x = 0; x < GITTER; x++) {
+        const G = B.map(q => Math.exp(-((((x + 0.5) / GITTER - (q[0] + q[2]) / 2) / (s * 0.36)) ** 2) - (((y + 0.5) / GITTER - (q[1] + q[3]) / 2) / (s * 0.36)) ** 2)), // prettier-ignore
+          su = G.reduce((p, q) => p + q, 0) || 1;
+        for (let c = 0; c < C.length; c++) {
+          let v = 0;
+          for (let i = 0; i < B.length; i++) v += G[i] * Z[i][C[c]];
+          A[c][y * GITTER + x] += (g * v) / su;
+        }
+      }
+  }
+  const orte = {},
+    karten = {};
+  ids.forEach((id, c) => {
+    const M = A[c];
+    let top = -Infinity,
+      bi = 0;
+    for (let i = 0; i < M.length; i++) if (M[i] > top) [top, bi] = [M[i], i];
+    // (the middle of what is nearly as sure as the surest place, round that place)
+    const bx = bi % GITTER,
+      by = (bi / GITTER) | 0,
+      k = new Uint8Array(M.length);
+    let sx = 0,
+      sy = 0,
+      sg = 0;
+    for (let i = 0; i < M.length; i++) {
+      const x = i % GITTER,
+        y = (i / GITTER) | 0,
+        v = Math.max(0, (M[i] - top + 1.2) / 1.2) ** 2;
+      k[i] = Math.round(255 * Math.min(1, Math.max(0, (M[i] - top + 3) / 2.4)));
+      if (v && Math.hypot(x - bx, y - by) < GITTER * 0.2) ((sx += (x + 0.5) * v), (sy += (y + 0.5) * v), (sg += v));
+    }
+    orte[id] = [sx / sg / GITTER, sy / sg / GITTER];
+    karten[id] = k;
+  });
+  return { orte, karten, ms: Math.round(performance.now() - t0) };
+}
+
+// ---------------- the thing under a point, cut out ----------------
+async function tipp({ px, b, h, x, y }) {
+  const S = await netz('schere'),
+    N = 512,
+    R = new Float32Array(3 * N * N),
+    ein = new Float32Array(N * N * 4);
+  ausschnitt(new Uint8ClampedArray(px), b, h, [0, 0, 1, 1], N, R, 0);
+  const r = 5;
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const o = j * N + i;
+      ein[o * 4] = (R[o] + 1) / 2;
+      ein[o * 4 + 1] = (R[o + N * N] + 1) / 2;
+      ein[o * 4 + 2] = (R[o + 2 * N * N] + 1) / 2;
+      ein[o * 4 + 3] = Math.hypot(i + 0.5 - x * N, j + 0.5 - y * N) <= r ? 1 : 0;
+    }
+  const m = (await S.run({ bild: new ort.Tensor('float32', ein, [1, N, N, 4]) })).maske.data,
+    aus = new Uint8Array(N * N);
+  for (let i = 0; i < aus.length; i++) aus[i] = Math.round(255 * Math.min(1, Math.max(0, m[i])));
+  return { b: N, h: N, m: aus };
+}
+
+// ---------------- a 3D model with fewer triangles ----------------
+async function duenn({ pos, nor, uv, far, idx, ziel }) {
+  await MeshoptSimplifier.ready;
+  const n = pos.length / 3,
+    k = uv ? 5 : 3,
+    A = new Float32Array(n * k);
+  for (let i = 0; i < n; i++) {
+    A.set([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]], i * k);
+    if (uv) A.set([uv[i * 2], uv[i * 2 + 1]], i * k + 3);
+  }
+  // (as little as it takes: first what nobody sees, then a little more)
+  let I = idx;
+  for (const f of [0.01, 0.03, 0.1]) {
+    I = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, A, k, uv ? [0.4, 0.4, 0.4, 1, 1] : [0.4, 0.4, 0.4], null, ziel * 3, f, f > 0.02 ? ['Prune', 'Permissive'] : ['Prune'])[0]; // prettier-ignore
+    if (I.length <= ziel * 3.6) break;
+  }
+  const [R, m] = MeshoptSimplifier.compactMesh(I),
+    nimm = (Q, j) => {
+      if (!Q) return null;
+      const aus = new Float32Array(m * j);
+      for (let i = 0; i < n; i++) if (R[i] < m) for (let e = 0; e < j; e++) aus[R[i] * j + e] = Q[i * j + e];
+      return aus;
+    };
+  return { pos: nimm(pos, 3), nor: nimm(nor, 3), uv: nimm(uv, 2), far: nimm(far, 3), idx: I };
+}
+
+// one after the other
+let reihe = Promise.resolve();
+function dran(fn) {
+  const p = reihe.then(fn);
+  reihe = p.catch(() => {});
+  return p;
+}
+self.onmessage = async ({ data }) => {
+  if (data.op === 'start') {
+    O = data;
+    ort.env.wasm.wasmPaths = data.ort;
+    return;
+  }
+  const { nr, op } = data;
+  try {
+    const tut = { tipp, blick, duenn }[op];
+    postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => tut(data)))) });
+  } catch (e) {
+    postMessage({ nr, fehler: String((e && e.message) || e) });
+  }
+};

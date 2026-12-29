@@ -76,7 +76,8 @@ export const GAERTENSTIL = `
 .gp-foto{border:0}
 .gp-foto img{object-fit:cover}
 .gp-auf:hover .gp-foto{box-shadow:0 0 0 2px var(--t)}
-.gp-schmal .gp-daten{white-space:normal}
+.gp-schmal :is(.gp-name,.gp-daten){white-space:normal}
+.gp-schmal .gp-neben{min-width:0}
 
 .gp-fuss{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px;color:var(--l);font-size:13px}
 .gp-hinweis{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:10px 14px;border-radius:9px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#6b360c)}
@@ -97,6 +98,7 @@ export const GAERTENSTIL = `
 .gp-weg p,.gp-klein{color:var(--l);font-size:13px}
 .gp-weg .gp-knopf{grid-column:2;grid-row:1/span 2;min-width:150px}
 .gp-weg .gp-namefeld{margin-top:6px;font-weight:400}
+@media (max-width:560px){.gp-weg{grid-template-columns:minmax(0,1fr)}.gp-weg .gp-knopf{grid-area:auto;margin-top:7px;justify-content:center}}
 .gp-knopf:disabled{opacity:.45;cursor:default}
 .gp-gast .gp-plan{aspect-ratio:476/236;margin-bottom:12px}
 .gp-tasten{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}

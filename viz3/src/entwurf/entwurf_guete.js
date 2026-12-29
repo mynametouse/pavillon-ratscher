@@ -3,6 +3,7 @@
 //   ENTGUETE.miss(D)   → { punkte 0 … 100, teile: [{ id, name, wert 0 … 1, gewicht, satz }], maengel: [satz], zahlen: { … } }
 //     D: a design, planted or not (ENTPLAN.entwirf, ENTPFLANZ.pflanze)
 import { GBFORM } from '../gbau/gb_form.js';
+import { ENTBEREICH } from './entwurf_bereiche.js';
 import { GPJDAT } from '../gplan/gp_jahre_daten.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTGUETE = (() => {
@@ -18,6 +19,8 @@ export const ENTGUETE = (() => {
     maehen = (id, m2) => Math.min(m2, GR.m2) * je(id) + Math.max(0, m2 - GR.m2) * (GR[id] / 60) || 0,
     // (vegetables are watered twice a week from May to September, half a minute a square metre)
     STUNDEN = { beet: je('stauden'), gehoelz: je('wildhecke') * 0.6, kueche: je('gemuese') + 0.35, wasser: je('teich'), weg: je('kies'), terrasse: je('kies'), platz: je('kies'), spiel: je('kies'), hof: je('kies'), stell: je('kies') }, // prettier-ignore
+    // (a field in rows is hoed, not weeded by hand)
+    ACKER = je('gemuese') * 0.5,
     // what closes the ground weeds itself half
     DICHT = /^(graeser|praerie|schatten)$/;
   // what to say when a wish finds no place
@@ -39,6 +42,9 @@ export const ENTGUETE = (() => {
       T = ENTWORTE.T,
       teil = (id, name, gewicht, wert, satz, werte) => S0.push({ id, name, gewicht, wert: clamp(wert, 0, 1), satz: T(satz, werte) }), // prettier-ignore
       m2 = {},
+      nah = {}, // … at the house alone, where a large plot has parts (entwurf_bereiche.js)
+      A = D.ausbau,
+      land = {}, // … and in those parts
       maske = f => {
         const m = new Uint8Array(R.n);
         for (let k = 0; k < R.n; k++) m[k] = f(k) ? 1 : 0;
@@ -53,7 +59,11 @@ export const ENTGUETE = (() => {
       if (D.garten[k]) garten++;
       const a = art[k] ? flaechen[art[k] - 1].art : D.rest[k] ? 'rest' : '';
       if (!a) ohne++;
-      else m2[a] = (m2[a] || 0) + q2;
+      else {
+        m2[a] = (m2[a] || 0) + q2;
+        const wo = D.bereiche && D.bereiche.land[k] ? land : nah;
+        wo[a] = (wo[a] || 0) + q2;
+      }
     }
     garten *= q2;
     innen *= q2;
@@ -62,7 +72,7 @@ export const ENTGUETE = (() => {
     if ((ohne * q2) / innen > 0.02) M.push(T('Es bleibt Fläche ohne Aufgabe liegen.'));
     // 2 an open middle in a clear form
     // (a court has a paved middle, a dry garden one of gravel)
-    const offen = (m2.rasen || 0) + (raum.mitte && /^(wiese|platz)$/.test(raum.mitte.art) ? raum.mitte.m2 : 0),
+    const offen = (nah.rasen || 0) + (raum.mitte && /^(wiese|platz)$/.test(raum.mitte.art) ? raum.mitte.m2 : 0),
       anteil = offen / garten,
       dM = raum.mitte ? R.weite(maske(k => !(art[k] === raum.mitte.nr))) : null,
       rM = dM ? dM.reduce((a, b) => Math.max(a, b), 0) : 0,
@@ -73,7 +83,7 @@ export const ENTGUETE = (() => {
     // 3 mass and void: planting between a quarter and a half
     let rest = 0;
     for (let k = 0; k < R.n; k++) if (D.rest[k] && D.garten[k]) rest++;
-    const gruen = ((rest * q2) + (m2.beet || 0)) / garten; // prettier-ignore
+    const gruen = ((rest * q2) + (nah.beet || 0)) / garten; // prettier-ignore
     teil('masse', 'Pflanzung und Freiraum', 10, glocke(gruen, 0.22, W.pflege > 2 ? 0.5 : 0.44, 0.14), '{p} Prozent sind bepflanzt, der Rest ist zum Gehen, Sitzen und Schauen.', { p: pz(gruen) }); // prettier-ignore
     if (gruen > 0.62) M.push(T('{p} Prozent Bepflanzung sind viel Arbeit.', { p: pz(gruen) }));
     // 4 the terrace is big enough, 5 a second place in the evening sun
@@ -117,21 +127,22 @@ export const ENTGUETE = (() => {
         f => f && f.m && !['beet', 'wasser'].includes(f.art) && f.id !== 'vornMitte' && f.id !== 'stell'
       ),
       zu = orte.filter(f => bei(f.m) !== von),
-      wegM2 = m2.weg || 0;
+      wegM2 = nah.weg || 0;
     teil('wege', 'Wege', 11, 0.7 * (orte.length ? 1 - zu.length / orte.length : 1) + 0.3 * glocke(wegM2 / garten, 0.02, 0.13, 0.06), zu.length ? 'Ohne Weg: {namen}.' : 'Alles ist trockenen Fußes zu erreichen.', { namen: [...new Set(zu.map(f => T(f.name)))].join(', ') }); // prettier-ignore
     for (const f of zu)
       if (f.m2 > 8 && !/^fuell/.test(f.id)) M.push(T('Zum Platz „{name}“ führt kein Weg.', { name: T(f.name) }));
     // 7 sun where sun is needed
     const S = [];
-    if (raum.kueche) S.push(clamp((feldM(L.sonne, raum.kueche.m) - 3.5) / 4, 0, 1));
+    const kueche = raum.kueche || (D.statt && D.statt.kueche);
+    if (kueche) S.push(clamp((feldM(L.sonne, kueche.m) - 3.5) / 4, 0, 1));
     if (raum.ziel) S.push(clamp(abend / 1.8, 0, 1));
     if (raum.hof) S.push(1 - 0.5 * clamp((feldM(L.sonne, raum.hof.m) - 6) / 6, 0, 1));
-    teil('sonne', 'Sonne am richtigen Platz', 9, S.length ? S.reduce((a, b) => a + b, 0) / S.length : 0.7, raum.kueche ? 'Gemüse mit {h} Stunden Sonne im Mai.' : 'Nichts steht dort, wo es Sonne bräuchte und keine hat.', { h: raum.kueche ? Math.round(feldM(L.sonne, raum.kueche.m)) : 0 }); // prettier-ignore
-    if (raum.kueche && feldM(L.sonne, raum.kueche.m) < 5) M.push(T('Der Küchengarten hat zu wenig Sonne.'));
+    teil('sonne', 'Sonne am richtigen Platz', 9, S.length ? S.reduce((a, b) => a + b, 0) / S.length : 0.7, kueche ? 'Gemüse mit {h} Stunden Sonne im Mai.' : 'Nichts steht dort, wo es Sonne bräuchte und keine hat.', { h: kueche ? Math.round(feldM(L.sonne, kueche.m)) : 0 }); // prettier-ignore
+    if (kueche && feldM(L.sonne, kueche.m) < 5) M.push(T('Der Küchengarten hat zu wenig Sonne.'));
     // 8 calm: few big pieces, not many small ones
     const stuecke = flaechen.filter(
         f =>
-          ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && D.garten[mitteK(f)]
+          ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && !f.zone && D.garten[mitteK(f)] // prettier-ignore
       ),
       kleine = stuecke.filter(f => f.m2 < Math.max(9, garten * 0.018) && f.id !== 'mitte').length,
       soll = 2 + garten / 260;
@@ -153,48 +164,75 @@ export const ENTGUETE = (() => {
       p: pz(rand ? randG / rand : 1),
     });
     // 10 rain can sink in
-    // (gravel on gravel lets most of it through: a middle of gravel counts half)
-    const kies = raum.mitte && raum.mitte.art === 'platz' && raum.mitte.belag === 'kies' ? raum.mitte.m2 / 2 : 0,
-      hart = (['terrasse', 'platz', 'weg', 'bestand', 'hof', 'stell'].reduce((s, a) => s + (m2[a] || 0), 0) - kies) / innen; // prettier-ignore
+    // (the ready-made corners of the parts are green rounds with a small firm place in them, the paths there are mown)
+    const weich = A ? flaechen.reduce((s, f) => s + (f.zone && f.ecke && f.art === 'platz' ? 0.7 * f.m2 : f.zone && f.belag === 'gras' ? f.m2 : 0), 0) : 0, // prettier-ignore
+      // (gravel on gravel lets most of it through: a middle of gravel counts half)
+      kies = raum.mitte && raum.mitte.art === 'platz' && raum.mitte.belag === 'kies' ? raum.mitte.m2 / 2 : 0,
+      hart = (['terrasse', 'platz', 'weg', 'bestand', 'hof', 'stell'].reduce((s, a) => s + (m2[a] || 0), 0) - weich - kies) / innen; // prettier-ignore
     teil('regen', 'Regen kann versickern', 4, glocke(hart, 0, 0.27, 0.1), '{p} Prozent sind befestigt.', { p: pz(hart) }); // prettier-ignore
     // 11 the wish list
     const will = [['gemuese', 'kueche'], ['spiel', 'spiel'], ['wasser', 'wasser'], ['haus', 'haeuschen'], ['feuer', 'feuer']].filter(([w]) => W.fest && W.fest[w]), // prettier-ignore
-      fehlt = will.filter(([w, r]) => !raum[r] && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
+      fehlt = will.filter(([w, r]) => !raum[r] && !(D.statt && D.statt[r]) && !(w === 'wasser' && (L.site.reserve || []).length) && !(w === 'feuer' && raum.ziel && raum.ziel.feuerschale)); // prettier-ignore
+    // (the parts somebody asked for: there with what they are there for, or not)
+    for (const [id, w] of Object.entries(W.bereiche || {})) {
+      if (!w || (W.fest && W.fest[{ nutz: 'gemuese', obst: 'obst', spiel: 'spiel', teich: 'wasser', fest: 'feuer' }[id]])) continue; // prettier-ignore
+      will.push(['b-' + id]);
+      if (!A || !A.zonen.some(z => z.art === id)) fehlt.push(will[will.length - 1]);
+    }
     // (fruit has no room of its own: it stands where a tree or a berry hedge does)
     if (W.fest && W.fest.obst) {
       will.push(['obst']);
-      if (!raum.obst && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
+      if (!raum.obst && !(A && A.zonen.some(z => z.art === 'obst')) && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
     }
+    const wort = w => WUNSCH[w] || (ENTBEREICH.finde(w.slice(2)) || {}).name || w,
+      satz = w =>
+        FEHLT[w] ||
+        'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.';
     const namen = L0 => {
-        const N = L0.map(([w]) => T(WUNSCH[w]));
+        const N = L0.map(([w]) => T(wort(w)));
         return N.length > 1 ? T('{a} und {b}', { a: N.slice(0, -1).join(', '), b: N[N.length - 1] }) : N[0] || '';
       },
       da = will.filter(w => !fehlt.includes(w)),
       wuensche = [da.length && T('Mit {namen}, wie gewünscht.', { namen: namen(da) }), fehlt.length && T('Kein Platz für: {namen}.', { namen: namen(fehlt) })].filter(Boolean).join(' '); // prettier-ignore
     if (will.length) {
-      teil('wunsch', 'Deine Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? 'Nicht untergebracht: {namen}.' : 'Alles dabei, was du dir gewünscht hast.', { namen: fehlt.map(([w]) => T(WUNSCH[w])).join(', ') }); // prettier-ignore
+      teil('wunsch', 'Deine Wünsche', 14, 1 - fehlt.length / will.length, fehlt.length ? 'Nicht untergebracht: {namen}.' : 'Alles dabei, was du dir gewünscht hast.', { namen: fehlt.map(([w]) => T(wort(w))).join(', ') }); // prettier-ignore
       // (why it is missing, and what goes instead: a bowl may stand on the lawn for an evening where a fixed place is too much)
       const schale = dM && dM.some((d, k) => d > 1.2 && L.dH[k] > 5 && L.dG[k] > 3 && !L.krone[k]);
-      for (const [w] of fehlt) M.push(T(w === 'feuer' && schale ? 'Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen, fünf Meter vom Haus und nicht unter Bäumen.' : FEHLT[w])); // prettier-ignore
+      for (const [w] of fehlt) M.push(T(w === 'feuer' && schale ? 'Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen, fünf Meter vom Haus und nicht unter Bäumen.' : satz(w), { name: T(wort(w)) })); // prettier-ignore
     }
     // (small children and open water do not go together: said, not silently left out)
     if (W.ohneWasser) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
     // the hours of a year
+    // (on a large plot the rooms at the house and the parts beyond are counted apart: out there a kitchen garden is mostly the way between its beds)
     let h = maehen('rasen', m2.rasen || 0) + maehen('wiese', (m2.wiese || 0) + (m2.obst || 0) + (m2.hain || 0));
-    for (const [a, v] of Object.entries(m2))
+    for (const [a, v] of Object.entries(A ? nah : m2))
       if (!/^(rest|bestand|rasen|wiese|obst|hain|beet)$/.test(a)) h += v * (STUNDEN[a] || 0);
-    h += (m2.beet || 0) * STUNDEN.beet;
+    h += (nah.beet || 0) * STUNDEN.beet;
+    if (A) {
+      for (const [a, v] of Object.entries(land))
+        if (!/^(rest|bestand|rasen|wiese|obst|hain|beet)$/.test(a)) h += v * STUNDEN[a === 'kueche' ? 'weg' : a] || 0;
+      // (a tree out there: looked after every few years)
+      h += (D.baeume || A.baeume).filter(b => b.zone && b.wozu !== 'obst').length * 0.25;
+    }
     if (D.beete && D.beete.length) {
       // (a bed that is an area of the design has been counted with them)
-      for (const b of D.beete)
-        if (!b.flaeche) h += b.m2 * STUNDEN[b.art] * (DICHT.test(b.pflanzung) && b.art === 'beet' ? 0.55 : 1);
+      for (const b of D.beete) if (!b.flaeche) h += b.m2 * (b.acker ? ACKER : b.pflanzung === 'gemuese' ? STUNDEN.kueche : STUNDEN[b.art] * (DICHT.test(b.pflanzung) && b.art === 'beet' ? 0.55 : 1)); // prettier-ignore
       for (const c of D.hecken || []) h += laenge(c.dicht || c.L) * (c.b || 0.8) * je(c.art === 'schnitt' || c.art === 'buchs' ? 'hecke' : 'wildhecke'); // prettier-ignore
       // (a fruit tree: pruned once a year)
       h += (D.baeume || []).filter(b => b.wozu === 'obst').length * 0.7;
     } else h += (m2.rest || 0) * 0.1;
+    // … and on a large plot: every part has what it is there for, and one can go round
+    if (A) {
+      const Z = A.zonen,
+        n = Z.filter(z => z.raeume.length).length,
+        m =
+          Math.round(flaechen.filter(f => f.art === 'weg' && f.zone).reduce((s, f) => s + laenge(f.linie), 0) / 5) * 5;
+      teil('bereiche', 'Das weite Land', 14, 0.75 * (n / (Z.length || 1)) + 0.25 * (flaechen.some(f => f.ring) ? 1 : 0.4), '{n} Bereiche, jeder mit einem Ziel, dazwischen {m} m Wege.', { n: Z.length, m }); // prettier-ignore
+    }
     // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks), as he said it – a large garden does not make more time
     const woche = h / 30,
-      zeit = [1.2, 3.2, 9][clamp(W.pflege || 2, 1, 3) - 1];
+      // (whoever has a large plot knows that it asks for more: an hour in the week for every thousand square metres)
+      zeit = [1.2, 3.2, 9][clamp(W.pflege || 2, 1, 3) - 1] + (A ? D.bereiche.m2 / 1000 : 0);
     teil('arbeit', 'Arbeit', 8, glocke(woche, 0, zeit, zeit * 0.6), woche < 1.75 ? 'Geschätzt eine Stunde in der Woche von April bis Oktober.' : 'Geschätzt {h} Stunden in der Woche von April bis Oktober.', { h: Math.round(woche) }); // prettier-ignore
     const G = S0.reduce((s, t) => s + t.gewicht, 0),
       punkte = Math.round((100 * S0.reduce((s, t) => s + t.gewicht * t.wert, 0)) / G) - Math.min(12, M.length * 3);
@@ -203,7 +241,7 @@ export const ENTGUETE = (() => {
       teile: S0,
       wuensche, // what somebody asked for: what of it is there, what found no room
       maengel: M,
-      zahlen: { garten: Math.round(garten), offen: Math.round(offen), gruen: Math.round(gruen * garten), befestigt: Math.round(hart * innen), stundenJahr: Math.round(h / 5) * 5, stundenWoche: Math.max(0.5, Math.round((h / 30) * 2) / 2), m2 }, // prettier-ignore
+      zahlen: { garten: Math.round(garten), offen: Math.round(offen), gruen: Math.round(gruen * garten), befestigt: Math.round(hart * innen), stundenJahr: Math.round(h / 5) * 5, stundenWoche: Math.max(0.5, Math.round((h / 30) * 2) / 2), m2, ...(A ? { land: Math.round(D.bereiche.m2) } : {}) }, // prettier-ignore
     };
   }
   const laenge = L => L.slice(1).reduce((s, p, i) => s + weit(p, L[i]), 0);

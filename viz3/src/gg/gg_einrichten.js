@@ -69,6 +69,15 @@ export const GGEINR = (() => {
   function sagWo(d) {
     const t = GBINNEN.ding(d);
     if (!t) return;
+    // on foot it goes where one looks, eight metres at most: whoever looks further away is told to come nearer, not to build a house for it
+    if (sicht() === 'fuss' && draussen(d))
+      return toast(
+        `${t.name}: ` +
+          (GGWAND.haengt(t)
+            ? 'hängt an der Wand. Näher an eine Hauswand gehen und auf sie schauen.'
+            : 'Das ist zu weit weg. Näher herangehen oder tiefer schauen.'),
+        4200
+      );
     const wo = t.decke
         ? 'hängt an der Decke'
         : t.lehnt

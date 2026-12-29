@@ -1,0 +1,3 @@
+# planer/tempo-gross-v56: the fifteen templates on a big plot (docs/planer/tempo.md); „#website“ fetches the website's pictures and models first
+#website
+planer_tempo_gross

@@ -105,7 +105,9 @@ export const GGINNEN = (() => {
     if (t.d && t.d.seil) GGINNENRAUM.seil(t, g); // natur-innen: the cord from the rafters down to a lamp
     g.updateMatrixWorld(true);
   }
-  const sigOf = (I, it) => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0) + '|' + ((it.o || {}).is || ''); // natur-innen: is – the colours of the cloths
+  // natur-innen: is – the colours of the cloths; planer „Ideen“: ts, ta, th – those of one loose thing (gg_dinge_ton.js)
+  const farben = o => ['is', 'ts', 'ta', 'th'].map(k => (o && o[k]) || '').join();
+  const sigOf = (I, it) => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0) + '|' + farben(it.o);
   // natur-innen: a thing is built once, that takes a few to some tens of milliseconds – a room full of new ones is furnished over a few frames, not in one
   // long one; the first of them stand at once
   const WARTE = []; // [the building's entry, its thing to make]
@@ -133,13 +135,14 @@ export const GGINNEN = (() => {
     if (old) for (const t of old.things) if (t.g) (pool.get(t.e.d) || pool.set(t.e.d, []).get(t.e.d)).push(t.g);
     I.liste.forEach((e, i) => {
       const d = GBINNEN.ding(e.d);
-      if (!d || !zeigen(d)) return;
+      // (planer „Ideen“: what somebody set up in the garden on its own – a statue, a gnome – stands there on a slow laptop too)
+      if (!d || !(zeigen(d) || (i === 0 && L.it.typ === 'ding'))) return;
       const t = { e, g: null, d, i };
       E.things.push(t);
       const p = pool.get(e.d);
       if (p && p.length) {
         t.g = p.shift();
-        GGDINGE.farbwelt(t.g, (L.it.o || {}).is); // natur-innen
+        GGDINGE.farbwelt(t.g, (L.it.o || {}).is, L.it.o); // natur-innen
         stelle(t, zf);
         return;
       }
@@ -160,7 +163,7 @@ export const GGINNEN = (() => {
           return;
         }
         t.g = g;
-        if ((L.it.o || {}).is) GGDINGE.farbwelt(g, L.it.o.is); // natur-innen
+        if (farben(L.it.o).length > 3) GGDINGE.farbwelt(g, L.it.o.is, L.it.o); // natur-innen
         group.add(g);
         stelle(t, zf);
         S.dinge++;

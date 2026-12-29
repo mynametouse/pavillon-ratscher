@@ -31,13 +31,14 @@ export const { GRUND } = await hol('grund/grund_schema.js'),
   { ENTWLAGE } = await hol('grund/entwuerfe/entw_lage.js'),
   { ARTENNEU } = await hol('grund/klima/arten_neu.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(VIZ, 'extra/pflanzen/dist/gartenplaner', f), 'utf8'));
-// (the plants as the page has them: with the sixty of grund/klima/arten_neu.js, gplan/gplan.js)
+// (the plants as the page has them: with the sixty of grund/klima/arten_neu.js, gplan/gplan.js; ROH: as they are sent to the worker)
 const PFL = J('pflanzen.json');
-export const DB = GPMODEL.index({
+export const ROH = {
   pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten.filter(a => !PFL.arten.some(b => b.id === a.id))] },
   regeln: J('regeln.json'),
   gilden: J('gilden.json'),
-});
+};
+export const DB = GPMODEL.index(ROH);
 GBIDEEN.dinge = GGDATEN;
 // the nineteen gardens of the shelf „Gärten“, with the seed each is known by
 export const GAERTEN = [...GBIDAT.GAERTEN, ...GBIDAT.GESTALT].map(g => ({

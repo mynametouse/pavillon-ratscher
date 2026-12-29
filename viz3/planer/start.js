@@ -13,6 +13,7 @@ import { LUFTBILD } from '../src/grund/karte/luftbild.js';
 import { SUCHE } from '../src/grund/karte/suche.js';
 import { FLUR } from '../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../src/grund/karte/grenze.js';
+import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { WEITER } from './weiter.js';
 
@@ -224,6 +225,7 @@ function schritt2() {
     flaeche = el('dd', {}),
     umfang = el('dd', {}),
     herkunft = el('p', { class: 'herkunft' }),
+    kolonie = el('p', { class: 'herkunft', 'data-art': 'achtung', hidden: true }),
     masse = el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), flaeche), el('div', {}, el('dt', {}, T('Umfang')), umfang)), // prettier-ignore
     stuecke = el('ul', { class: 'stuecke' }),
     knopf = (text, tu) => el('button', { type: 'button', onclick: tu }, text),
@@ -242,6 +244,7 @@ function schritt2() {
     satz,
     meldung,
     masse,
+    kolonie,
     herkunft,
     stuecke,
     el('div', { class: 'werkzeug' }, K.zurueck, K.vor, K.punkt, K.neu)
@@ -253,8 +256,32 @@ function schritt2() {
     clearTimeout(weg);
     weg = setTimeout(() => sag(meldung, ''), 9000);
   };
-  zwei = { satz, meldung, flaeche, umfang, herkunft, masse, stuecke, K, weiter, vorS: null };
+  zwei = {
+    satz,
+    meldung,
+    flaeche,
+    umfang,
+    herkunft,
+    kolonie,
+    masse,
+    stuecke,
+    K,
+    weiter,
+    vorS: null,
+    kg: null,
+    wo: null,
+  }; // (wo: where the map was clicked last)
   neuZwei();
+}
+// a colony of allotments is one large parcel in the register, nobody's own garden stands there: chosen parcels → what the federal map says of them
+const kolonien = new WeakMap();
+function kolonieVon(g) {
+  if (!g.zu || g.kreuzt || g.hand || !g.S.length || !KLEINKARTE.gross(g.flaeche)) return null;
+  if (!kolonien.has(g.S)) {
+    kolonien.set(g.S, null);
+    KLEINKARTE.fuer({ ort: g.o, grenze: g.P }).then(k => k && (kolonien.set(g.S, k), neuZwei()));
+  }
+  return kolonien.get(g.S);
 }
 function neuZwei() {
   if (S.schritt !== 2 || !zwei) return;
@@ -299,6 +326,20 @@ function neuZwei() {
     zwei.herkunft.dataset.art = h.achtung ? 'achtung' : h.art;
     // (each sentence by itself: the English page translates them one by one)
     zwei.herkunft.replaceChildren(el('b', {}, h.titel), ...h.saetze.flatMap(t => [' ', el('span', {}, t.replace(/(\d) m²/g, '$1\u00a0m²'))])); // prettier-ignore
+  }
+  const kg = kolonieVon(g);
+  if (zwei.kg !== kg) {
+    zwei.kg = kg;
+    zwei.kolonie.hidden = !kg;
+    const [was, tu] = kg ? KLEINKARTE.ganz(kg) : [],
+      // (an allotment is some 15 × 20 m: close enough to see its hedges, where the parcel was clicked)
+      selbst = () => {
+        const [lon, lat] = zwei.wo || [karte.ort().lon, karte.ort().lat];
+        grenze.leere();
+        grenze.art('zeichnen');
+        karte.zeige(lon, lat, Math.max(karte.ort().zoom, 20));
+      };
+    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', el('span', {}, tu), ' ', el('button', { type: 'button', onclick: selbst }, T('Meinen Garten zeichnen'))); // prettier-ignore
   }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
@@ -401,6 +442,7 @@ namen.hoer(merke);
 // far away the outlines of the states decide what is asked (laender_form.js); near by the photo and the parcels name their own
 const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && [LAND.QUELLE]);
 umrisse();
+karte.hoer('klick', ({ lonlat }) => zwei && (zwei.wo = lonlat));
 karte.hoer('ruht', w => {
   umrisse();
   // near enough to see a single property: the second question. Far away again without a border: back to the first

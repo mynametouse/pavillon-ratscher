@@ -1,0 +1,15 @@
+{
+ "auge": {
+  "datei": "auge-c656edb2.onnx",
+  "mb": 6.15,
+  "kante": 224
+ },
+ "worte": {
+  "datei": "worte-bb099418.bin",
+  "mb": 0.24
+ },
+ "schere": {
+  "datei": "schere-f0f4909a.onnx",
+  "mb": 3.33
+ }
+}

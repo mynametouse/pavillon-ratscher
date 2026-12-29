@@ -220,3 +220,15 @@ test('the invented examples of the repository are good packets', () => {
     assert.deepEqual([r.fehler, r.hinweise], [[], []], f);
   }
 });
+
+test('the doors of a house belong to the packet: good ones stay as they are, nonsense is left out', () => {
+  const p = JSON.parse(fs.readFileSync(new URL('../../planer/beispiele/eben.json', import.meta.url), 'utf8')),
+    h = p.bestand.find(d => d.typ === 'haus');
+  h.tueren = [{ x: 1.25, y: -3.5, art: 'terrasse' }, { x: 4, y: 2, art: 'haustuer', b: 1.1 }]; // prettier-ignore
+  assert.deepEqual(GRUND.lies(p).paket.bestand.find(d => d.id === h.id).tueren, h.tueren);
+  for (const T of ['x', [null], [{ x: 1 }], [{ x: 'a', y: 2 }], Array(40).fill({ x: 1, y: 2 })]) {
+    h.tueren = T;
+    const q = GRUND.lies(p).paket.bestand.find(d => d.id === h.id);
+    assert.ok(q && !('tueren' in q), JSON.stringify(T).slice(0, 40));
+  }
+});

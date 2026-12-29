@@ -247,7 +247,7 @@ export const FORMENPLAN = (() => {
       min(f.hx, f.hy) < 0.45
     )
       return null;
-    return FORMENREIN.platz(it, f, FORMEN.hoehe);
+    return FORMENREIN.platz(it, f, FORMEN.hoehe, { haeuser: FORMEN.haeuser() });
   }
   function platzTeil(id) {
     const p = platz(id);

@@ -70,6 +70,19 @@ def linienbild(w, s, o, n, b, h, farbe, zone=32):
     return pnga(b, h, d)
 
 # a photo of it: ground in soft stripes along the metres, so that a shifted or stretched picture is seen at once. Colour of the state first
+# what lies on that photo: (lat, lon, [(ring in metres round it, colour) …]), a street, roofs. Painted line by line, the later ones on top
+BELAG = []
+def belege(zeilen, w, s, o, n, b, h):
+    px, py = b / (o - w), h / (n - s)
+    for lat, lon, ringe in BELAG:
+        k = math.cos(math.radians(lat)); mx, my = R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+        for ring, farbe in ringe:
+            P = [(((mx + x / k) / 1.59 - w) * px, (n - (my + y / k) / 1.59) * py) for x, y in ring]
+            for j in range(max(0, math.floor(min(y for _, y in P))), min(h, math.ceil(max(y for _, y in P)))):
+                y = j + .5; X = sorted(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in zip(P, P[1:] + P[:1]) if (p[1] > y) != (q[1] > y))
+                for a, c in zip(X[::2], X[1::2]):
+                    a, c = max(0, round(a)), min(b, round(c))
+                    if c > a: z = zeilen[j]; zeilen[j] = z[:a * 3] + bytes(farbe) * (c - a) + z[c * 3:]
 def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
     zeilen = []
     for j in range(h):
@@ -81,11 +94,12 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
             x = w + (o - w) * (i + 0.5) / b; k = 14 if (int(x // 16) & 1) ^ q else 0
             z += bytes((farbe[0] + k, farbe[1] + k, farbe[2] + k))
         zeilen.append(bytes(z))
+    belege(zeilen, w, s, o, n, b, h)
     return png(b, h, zeilen)
 
-# the vector tiles of basemap.de with three of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area to the east (its border
-# runs down the middle of the property picked in planer_karte.py, two parcels one behind the other). Mapbox vector tile 2.1, written by hand
-AUE = (11.0276, 50.9836)
+# the vector tiles of basemap.de with four of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area round the property in Dresden, a colony of allotments.
+# Mapbox vector tile 2.1, written by hand
+KOLONIE = (11.0450, 50.9750) # a colony of allotments, 240 m square
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -107,6 +121,8 @@ def ebene(name, dinge):
         if art == 3: G += b'\x0f'
         F += feld(2, feld(2, T) + bytes([24, art]) + feld(4, G))
     return feld(3, b'\x78\x02' + feld(1, name.encode()) + F + b''.join(feld(3, k.encode()) for k in K) + b''.join(feld(4, feld(1, v.encode())) for v in V) + b'\x28' + varint(4096))
+# houses of the open map, when a test wants some: (lat, lon, ring in metres round it)
+HAUS = []
 def vektorkachel(z, x, y, zone=32):
     if z < 14: return b''
     grad = lambda u, v: (u / 2 ** z * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / 2 ** z)))))
@@ -117,10 +133,11 @@ def vektorkachel(z, x, y, zone=32):
     A = [(1, [tk(ex + B / 2, ny + (H - 7 if round(ny / H * 2) % 2 else 7))], {'strasse': 'Musterweg', 'hausnummer': nummer(nr)}) for nr, j, ex, ny in parzellen(e0, n0, e1, n1) if nummer(nr)]
     S = [(2, [tk(i * BX - STR / 2, n0), tk(i * BX - STR / 2, n1)], {'klasse': 'Gemeindestraße', 'name': LAENGS[i % 3]}) for i in range(math.floor(e0 / BX), math.ceil(e1 / BX) + 1)]
     S += [(2, [tk(e0, j * BY - STR / 2), tk(e1, j * BY - STR / 2)], {'klasse': 'Gemeindestraße', 'name': QUER[j % 4]}) for j in range(math.floor(n0 / BY), math.ceil(n1 / BY) + 1)]
-    ae, an = utm(*AUE, zone); L = [tk(ae + u, an + v) for u, v in ((B / 2, 300), (500, 300), (500, -300), (B / 2, -300))] if zone == 32 else []
-    # (a second one, with a long name, lies round the property in Dresden)
+    # (landscape protection areas are in there for five states only, Saxony is one of them. This one has a long name)
     de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
-    return ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((L, 'LSG Musteraue'), (D, 'Musterstädter Elbhänge und Musterhochflächen')) if f])
+    haus = [(3, [tk(u + a, v + c) for a, c in ring], {'klasse': 'Wohngebäude'}) for lat, lon, ring in HAUS for u, v in [utm(lon, lat, zone)] if e0 < u < e1 and n0 < v < n1]
+    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 else []
+    return (ebene('Gebaeudeflaeche', haus) if haus else b'') + (ebene('Siedlungsflaeche', [(3, K, {'klasse': 'Kleingarten', 'name': 'Musterkolonie'})]) if K else b'') + ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((D, 'LSG Musterstädter Elbhänge und Musterhochflächen'),) if f])
 
 ORTE = [
     {'place_id': 1, 'osm_type': 'way', 'lat': '50.98360', 'lon': '11.02760', 'category': 'leisure', 'type': 'park', 'place_rank': 26, 'addresstype': 'park', 'name': 'Musterpark', 'display_name': 'Musterpark, Musterdorf, Thüringen, Deutschland',
@@ -179,6 +196,28 @@ def hoehen(w, s, o, n, b, h):
     d = bytearray(leiter(0) * (b * h))
     for i, z in H.items(): d[i * 4:i * 4 + 4] = leiter(z)
     return pnga(b, h, d)
+NRW = (6.971, 50.9595) # a public garden in Cologne: the middle of the property there
+def tiff(b, h, Z, gepackt):
+    """one band of 32 bit floats in strips of 34 rows, packed (LZW: every byte as itself, a new table before it has grown) or not, as North Rhine-Westphalia's service sends them"""
+    def lzw(B):
+        C = [c for k in range(0, len(B), 250) for c in (256, *B[k:k + 250])] + [257]; n = 0; l = 9 * len(C)
+        for c in C: n = n << 9 | c
+        return (n << -l % 8).to_bytes((l + 7) // 8, 'big')
+    S = [struct.pack('<%df' % len(q), *q) for q in (Z[k:k + 34 * b] for k in range(0, b * h, 34 * b))]; S = [lzw(s) for s in S] if gepackt else S; k = len(S); o = 8 + 2 + 10 * 12 + 4; wo = o + 8 * k
+    F = [(256, 4, 1, b), (257, 4, 1, h), (258, 3, 1, 32), (259, 3, 1, 5 if gepackt else 1), (262, 3, 1, 1), (273, 4, k, o), (277, 3, 1, 1), (278, 4, 1, 34), (279, 4, k, o + 4 * k), (339, 3, 1, 3)]
+    if k == 1: F = [(t, a, z, wo if t == 273 else len(S[0]) if t == 279 else w) for t, a, z, w in F]
+    return struct.pack('<2sHIH', b'II', 42, 8, len(F)) + b''.join(struct.pack('<HHII', *f) for f in F) + bytes(4) + struct.pack('<%dI' % k, *(wo + sum(map(len, S[:i])) for i in range(k))) + struct.pack('<%dI' % k, *map(len, S)) + b''.join(S)
+def deckung(u):
+    """the same things there: a surface and the ground beneath it, a metre a cell, the highest hit in each"""
+    q = {a: (float(v), float(w)) for a, v, w in re.findall(r'SUBSET=([xy])\(([-\d.]+),([-\d.]+)\)', urllib.parse.unquote(u))}; b, h = map(int, re.search(r'SCALESIZE=x\((\d+)\),y\((\d+)\)', urllib.parse.unquote(u)).groups())
+    f = math.radians(NRW[1]); k = math.cos(f); mx, my = R * math.radians(NRW[0]), R * math.log(math.tan(math.pi / 4 + f / 2)); boden = 'nw_dgm' in u; Z = []
+    for j in range(h):
+        for i in range(b):
+            x, y = (q['x'][0] + (q['x'][1] - q['x'][0]) * (i + .5) / b - mx) * k, (q['y'][1] - (q['y'][1] - q['y'][0]) * (j + .5) / h - my) * k; z = 0
+            for art, a, c, u_, v, hoch in () if boden else STEHT:
+                if abs(x - a) < u_ and abs(y - c) < v if v else math.hypot(x - a, y - c) < u_: z = max(z, hoch - .1 if v else hoch * (.5 + .5 * math.sqrt(1 - ((x - a) ** 2 + (y - c) ** 2) / u_ / u_)) - .06 * hoch * zlib.crc32(b'%d %d' % (i, j)) / 2 ** 32)
+            Z.append(48 + .03 * y + z)
+    return tiff(b, h, Z, boden)
 def relief(w, s, o, n, b, h):
     """the same as a shaded relief, light from the north west: grey 143 is level, bright rises to the south east"""
     m, ort, _ = gitter(w, s, o, n, b); d = bytearray(b'\x8f\x8f\x8f\xff' * (b * h))
@@ -202,6 +241,24 @@ def wasser(art, q):
     for j in range(h): d += (b'\xff\0\0\xff' if (n - (n - s) * (j + .5) / h - my) / k < -8 else b'\0\0\0\0') * b
     return pnga(b, h, d)
 
+# Baden-Württemberg's own two maps of the same kind, and the picture that is all Bavaria shows of its flood plains, hatched: wherever they are asked, the southern half of the picture is a
+# flood plain and all of it zone III a of a water protection area, in Bavaria the western half. They answer browsers at home only, so nothing here can be compared with the real ones
+def lubw(art, q, zonen):
+    if art == 'identify':
+        a = [{'WSG': 'WSG-039-Musterquellen', 'ZONE': 'Zone III und IIIA', 'STATUS': 'festgesetzt'}] if zonen else [{'CODE': 'HQ100', 'BEMERKUNG_LUBW': 'Null'}]
+        return json.dumps({'results': [{'layerId': 0 if zonen else 1, 'layerName': 'Zone' if zonen else 'HQ100-Gebiet', 'displayFieldName': '', 'value': '', 'attributes': {'OBJECTID': '7', 'SHAPE': 'Polygon', **p}} for p in a]})
+    b, h = map(int, q['SIZE'].split(',')); return pnga(b, h, b'\0\0\0\0' * (0 if zonen else b * (h // 2)) + b'\xff\0\0\xff' * (b * (h if zonen else h - h // 2)))
+def lfu(b, h): return pnga(b, h, b''.join(b'\x13\x71\xa2\xff' if i < b // 2 and ((i + j) % 8 == 0 or (i - j) % 8 == 0) else b'\0\0\0\0' for j in range(h) for i in range(b)))
+
+# the landscape protection areas of the federal agency (grund/karte/bundnatur.js), asked where the vector tiles have none: one lies to the east of the place in Thuringia, its border runs
+# down the middle of the property picked in planer_karte.py, two parcels one behind the other. Asked for the outlines in a box, or what is under the middle of a picture
+AUE = (11.0276, 50.9836)
+def natur(q):
+    ae, an = utm(*AUE, 32); w, s, o, n = map(float, q['BBOX'].split(',')[:4]); punkt = q['REQUEST'] == 'GetFeatureInfo'
+    if punkt: w, s = o, n = utm(math.degrees((w + o) / 2 / R), math.degrees(math.atan(math.sinh((s + n) / 2 / R))), 32)
+    da = w < ae + 500 and o > ae + B / 2 and s < an + 300 and n > an - 300; ring = [[ae + u, an + v] for u, v in ((B / 2, -300), (500, -300), (500, 300), (B / 2, 300), (B / 2, -300))]
+    return json.dumps({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'id': 7, 'geometry': None if punkt else {'type': 'Polygon', 'coordinates': [ring]}, 'properties': {'OBJECTID': 7, 'LANDNAME': 'Thüringen', 'NAME': 'Musteraue'}}] if da else []})
+
 # the federal soil map (grund/karte/bodenkarte.js): the unit there, in its own code. Loam of a flood plain with lime in it, the ground water near
 BODEN = '12 GGn, GG-AB: fo-el/ff-s; ABn: fo-u'
 
@@ -219,8 +276,14 @@ def bplaene(q):
     if x > 390000 and 'b_bp_fs' in q['TYPENAMES']: L = [plan('V-1', 0, schief=90, festsg_am='1993-02-01', scan_www=BLATT + 'V-1.pdf'), plan('V-2', 0, -300, 90, festsg_am='1994-02-01', scan_www=BLATT + 'V-2.pdf')]
     return json.dumps({'type': 'FeatureCollection', 'features': L})
 
+STADT = 'https://geo.stadt-muster.de/bplan/67'
+def nrwplaene(q):
+    """the same list as North Rhine-Westphalia hands it out: a page of GeoJSON in degrees, the plans on the machines of the towns"""
+    w, s, o, n = map(float, q['BBOX'].split(',')); y = s + (n - s) * .625; R = [[w - .01, y], [o + .01, y], [o + .01, n + .01], [w - .01, n + .01]]
+    return json.dumps({'type': 'FeatureCollection', 'numberMatched': 1, 'features': [{'type': 'Feature', 'geometry': {'type': 'MultiPolygon', 'coordinates': [[R + R[:1]]]}, 'properties': {'officialTitle': 'Bebauungsplan Nr. 67 - Musterstraße', 'planTypeName.code': 1000, 'planTypeName.title': 'Bebauungsplan', 'processStepGeneral.code': 4000, 'validFrom': '1965-10-29', 'officialDocument': STADT + '.pdf', 'texturl': STADT + '_Text.pdf', 'kommune': 'Musterstadt', 'nr': '67', 'planart.code': '10001'}}]})
+
 def route(ctx, aus=()):
-    """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen'; 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen': the map of heavy rain. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen', 'haeuser' (the ones with roofs; 'haeuser-haengt': their tile never comes); 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen', 'wasser', 'natur', 'boden', 'bplan': the maps of heavy rain, waters, landscape protection, soil, development plans. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
@@ -235,25 +298,45 @@ def route(ctx, aus=()):
             art = p.path.split('/')[-1]; gefragt.append(('wasser', u))
             if 'wasser' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=wasser(art, q), content_type='image/png' if art == 'export' else 'application/json', headers=CORS)
+        if p.hostname in ('rips-gdi.lubw.baden-wuerttemberg.de', 'www.lfu.bayern.de'):
+            art = p.path.split('/')[-1]; gefragt.append(('wasser', u))
+            if 'wasser' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=lfu(int(q['WIDTH']), int(q['HEIGHT'])) if 'lfu' in p.hostname else lubw(art, q, 'AGGR' in p.path), content_type='application/json' if art == 'identify' else 'image/png', headers=CORS)
+        if p.hostname == 'geodienste.bfn.de':
+            gefragt.append(('natur', u))
+            if 'natur' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=natur(q), content_type='application/geo+json', headers=CORS)
         if p.hostname == 'services.bgr.de':
             gefragt.append(('boden', u))
             if 'boden' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=json.dumps({'results': [{'layerId': 0, 'layerName': 'Blattschnitt', 'attributes': {'Blattnummer': 'CC 0000'}}, {'layerId': 31, 'layerName': 'CC0000 MUSTERDORF', 'attributes': {'NRKART': '12', 'Legende': BODEN}}]}), content_type='application/json', headers=CORS)
-        if p.path.endswith('/wfs/bplan'):
+        if p.path.endswith('/wfs/bplan') or p.hostname == 'ogc-api.nrw.de':
             gefragt.append(('bplan', u))
             if 'bplan' in aus: return r.fulfill(status=503, body='', headers=CORS)
-            return r.fulfill(status=200, body=bplaene(q), content_type='application/json', headers=CORS)
+            return r.fulfill(status=200, body=nrwplaene(q) if 'nrw' in p.hostname else bplaene(q), content_type='application/json', headers=CORS)
         if 'wms_geosn_hoehe' in u:
             punkt = q.get('REQUEST') == 'GetFeatureInfo'; schatten = q.get('LAYERS') == 'relief_dom'; gefragt.append(('hoehe-punkt' if punkt else 'relief' if schatten else 'hoehen', u))
             if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
             if punkt: return r.fulfill(status=200, body='<Felder><Feld><Name>Datum</Name><Wert>27.11. - 28.12.2024</Wert></Feld><Feld><Name>Raster.DifferenzM</Name><Wert>21,37</Wert></Feld></Felder>', content_type='text/xml', headers=CORS)
             if u not in fotos: fotos[u] = (relief if schatten else hoehen)(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']))
             return r.fulfill(status=200, body=fotos[u], content_type='image/png', headers=CORS)
+        if p.hostname == 'www.wcs.nrw.de':
+            gefragt.append(('hoehen', u))
+            if 'hoehen' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if u not in fotos: fotos[u] = deckung(u)
+            return r.fulfill(status=200, body=fotos[u], content_type='image/tiff', headers=CORS)
         if 'wmts_basemapde' in u:
             gefragt.append(('karte', u))
             if 'karte' in aus: return r.fulfill(status=503, body='')
             if 'k' not in fotos: fotos['k'] = png(256, 256, [bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for j in range(256) for i in [0]] and [b''.join(bytes((236, 233, 222) if i % 64 and j % 64 else (205, 200, 186)) for i in range(256)) for j in range(256)])
             return r.fulfill(status=200, body=fotos['k'], content_type='image/png', headers=CORS)
+        if 'gdz_basemapde_3d_gebaeude' in u:
+            # the official houses with their roofs: the list of blocks, one block, its one tile (nobody reads it: what comes is no tile)
+            gefragt.append(('haeuser', u)); lat, lon, _ = (HAUS or [(51, 11, 0)])[0]; mx, my = R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+            if 'haeuser' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            if 'haeuser-haengt' in aus and u.endswith('.b3dm'): gefragt.offen.append(r); return
+            j = {'box': [mx, my, 0, 0, 0], 'children': [{'box': [mx, my, 9000, 9000, 0, 'block/1.json']}]} if u.endswith('null.json') else {'children': [{'b': [0, 0, '7']}]}
+            return r.fulfill(status=200, body=b'no tile at all' if u.endswith('.b3dm') else json.dumps({'root': j}), content_type='application/octet-stream' if u.endswith('.b3dm') else 'application/json', headers=CORS)
         if p.path.endswith('.pbf'):
             gefragt.append(('namen', u))
             if 'namen' in aus: return r.fulfill(status=503, body='', headers=CORS)

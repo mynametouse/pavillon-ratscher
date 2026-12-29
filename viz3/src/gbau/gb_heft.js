@@ -1347,6 +1347,7 @@ export const GBHEFT = (() => {
     lies,
     material,
     einkauf,
+    eigenes: GBLISTE.eigenes, // is „mit eigenem Holz“ worth a word?
     schrittVon,
     ablauf,
     dauer,

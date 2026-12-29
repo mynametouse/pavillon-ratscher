@@ -168,7 +168,7 @@ export const GGSCHNELL = (() => {
     el.innerHTML = L.map((e, i) => {
       const nm = name(e),
         on = a && a.a === e.a && a.i === e.i;
-      return `<button type="button" class="gg-griff-sl${on ? ' on' : ''}" data-sl="${i}" aria-pressed="${on}" title="${esc(nm)} (${i + 1})"><span class="gg-griff-nr">${i + 1}</span><span class="gg-griff-bild">${bild(e)}</span><span class="gg-griff-nm">${esc(nm)}</span></button>`;
+      return `<button type="button" class="gg-griff-sl${on ? ' on' : ''}" data-sl="${i}" aria-pressed="${!!on}" title="${esc(nm)} (${i + 1})"><span class="gg-griff-nr">${i + 1}</span><span class="gg-griff-bild">${bild(e)}</span><span class="gg-griff-nm">${esc(nm)}</span></button>`;
     }).join('');
   }
   function takt() {

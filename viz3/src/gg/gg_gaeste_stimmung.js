@@ -59,7 +59,7 @@ export const GGGASTIM = (() => {
     GGDINGE.bau(id, g => {
       if (!g || meine !== nr || !G) return;
       setz(g, x, y, z, az);
-      G.add(g);
+      G.add(DING.sacht(g));
       DI.push(g);
       if (nach) nach(g);
       if (S.brennt) GGDINGE.licht(g, true);
@@ -77,6 +77,7 @@ export const GGGASTIM = (() => {
     const a = P.tisch.az * RAD;
     return [P.tisch.x + lx * Math.sin(a) - ly * Math.cos(a), P.tisch.y + lx * Math.cos(a) + ly * Math.sin(a)];
   };
+  const neben = (lx, ly) => boden(...amTisch(lx, ly)) - TISCH.z; // the ground beside it, seen from its height
   function decke() {
     const T = new THREE.Group(),
       h = H;
@@ -124,6 +125,7 @@ export const GGGASTIM = (() => {
         // a crate stands on the ground beside the table
         const n = TISCH.kisten++;
         o.position.set(-0.86 - (n % 2) * 0.1, Math.floor(n / 2) * 0.27, 0.12 - (n % 2) * 0.36);
+        o.position.y += neben(o.position.x, -o.position.z);
         o.rotation.y = 0.2 - (n % 3) * 0.25;
         TISCH.g.add(o);
         continue;
@@ -131,6 +133,7 @@ export const GGGASTIM = (() => {
       if (was === 'geschenk') {
         const n = TISCH.pakete++;
         o.position.set(0.86 + (n % 2) * 0.27, Math.floor(n / 4) * 0.2, 0.22 - Math.floor((n % 4) / 2) * 0.36);
+        o.position.y += neben(o.position.x, -o.position.z);
         o.rotation.y = n * 0.8;
         TISCH.g.add(o);
         continue;
@@ -398,6 +401,12 @@ export const GGGASTIM = (() => {
   // ---------------------------------------------------------------- putting it all out ----------------------------------------------------------------
   let GRILL = null, // { x, y, z, o: the grill, glut, L: [things on it], MW, fl: flames }
     FEUER = null;
+  // the height at which it stands level; on a slope with something under its feet
+  function eben(art, q) {
+    const u = DING.unter(art, q.x, q.y, q.az, boden);
+    if (u.g) G.add(setz(u.g, q.x, q.y, u.z, q.az));
+    return u.z;
+  }
   function auf(P1, F1, z) {
     weg();
     nr++;
@@ -408,14 +417,16 @@ export const GGGASTIM = (() => {
     G = new THREE.Group();
     G.name = 'gartenfest';
     scene.add(G);
+    // the chairs of the house, where the garden has too few seats
+    for (const q of P.stuehle || []) ding('gartenstuhl', q.x, q.y, boden(q.x, q.y), q.az, o => DING.legt(o, z, 0.3));
     if (P.tisch) {
-      const zt = boden(P.tisch.x, P.tisch.y);
+      const zt = eben('tisch', P.tisch);
       ding('tisch-holz', P.tisch.x, P.tisch.y, zt, P.tisch.az);
       const g = setz(decke(), P.tisch.x, P.tisch.y, zt, P.tisch.az);
       G.add(g);
       TISCH = { g, z: zt, L: [], n: 0, k: 0, kisten: 0, pakete: 0, gaben: 0 };
       const k = amTisch(-0.52, -0.27);
-      ding(P.fest === 'wein' || P.fest === 'geburtstag' ? 'kerze' : 'sturmlaterne', k[0], k[1], zt + 0.748, P.tisch.az);
+      ding(P.fest === 'wein' || P.fest === 'geburtstag' ? 'kerze' : 'sturmlaterne', k[0], k[1], zt + 0.748, P.tisch.az); // prettier-ignore
       // the radio: a small wooden box with a cloth front and a dial
       const R = new THREE.Group();
       R.add(netz(bei(new THREE.BoxGeometry(0.2, 0.125, 0.085), 0, 0, 0.0625), mat('radio', { color: 0x7a4a28, roughness: 0.45 }))); // prettier-ignore
@@ -426,8 +437,8 @@ export const GGGASTIM = (() => {
     }
     if (P.grill) {
       const { x, y, az, da } = P.grill,
-        zg = boden(x, y),
-        k = !!P.grill.kessel;
+        k = !!P.grill.kessel,
+        zg = da ? boden(x, y) : eben(k ? 'dreibein' : 'kugelgrill', P.grill);
       GRILL = { x, y, z: zg + (k ? 0.08 : 0.72), kessel: k, o: null, glut: null, L: [], an: false, key: 'glut' };
       if (!da) {
         GRILL.o = setz(DING.neu(k ? 'dreibein' : 'kugelgrill'), x, y, zg, az);
@@ -439,7 +450,7 @@ export const GGGASTIM = (() => {
     }
     if (P.feuer) {
       const { x, y, da } = P.feuer,
-        zf = boden(x, y);
+        zf = da ? boden(x, y) : eben('feuerschale', { x, y, az: 30 });
       FEUER = { x, y, z: zf + (da ? 0.1 : 0.22), key: 'feuer', an: false };
       if (!da) {
         FEUER.schale = setz(DING.neu('feuerschale'), x, y, zf, 30);
@@ -462,6 +473,7 @@ export const GGGASTIM = (() => {
     G.traverse(o => {
       if (o.isMesh) S.meshes++;
     });
+    DING.sacht(G);
     markDirty(true);
   }
   // string, candles, lanterns
@@ -645,6 +657,7 @@ export const GGGASTIM = (() => {
     schein,
     weg,
     amTisch: (x, y) => (P && P.tisch ? amTisch(x, y) : null),
+    tischZ: () => (TISCH ? TISCH.z : 0),
   };
 })();
 window.GGGASTIM = GGGASTIM;

@@ -16,6 +16,8 @@ import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { BASE } from '../core/head.js';
 import { SAVE } from '../core/save.js';
+import { FORTSCHRITT } from '../core/haeppchen.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -47,8 +49,12 @@ export const ENTEIN = (() => {
     karten: new Map(), // id → card (grund/entwuerfe/entw_motor.js), with url: its plan as a picture
     vorab: null, // { site, key, ideen: [{ id, name }] the places on the shelf, url: the plot of today, the picture until the plan is there }
     reihe: null, // the ids of those that stay (the others have no room here, or are weak beside them); null: not all drawn yet
-    soll: null, // a click on one that is not drawn yet
+    soll: null, // a click on one that is not drawn yet …
+    weg: null, // … and how far it is (GGIDEEN.unterwegs)
     laeuft: false,
+    offen: 0, // so many are still to be drawn for the first time …
+    F: null, // … how far that is …
+    rest: '', // … and how long it takes, in words
     nr: 0,
     ms: 0,
     wird: null, // the one that is being laid
@@ -126,16 +132,39 @@ export const ENTEIN = (() => {
       Object.assign(S, { site, key, reihe: null, laeuft: false, fehler: '' }).nr++;
       return true;
     }
-    Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '' });
+    if (S.F) S.F.ende(false);
+    const n = plaetze().ideen.length;
+    Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, z => {
+      S.rest = z.satz; // (the first word comes while S.F is only being made)
+      const w = S.laeuft && sagt(),
+        p = w && document.querySelector('#ggbib .gg-wort .ee-zwei');
+      if (p && p.textContent !== w) p.textContent = w;
+    });
     zeichne(site, S.frage, ++S.nr);
     return false;
   }
+  // every template once, one after the other; then the weaker ones again, and their cards change once more
+  function stand() {
+    const von = plaetze().ideen.length;
+    return S.offen
+      ? `Wird für dein Grundstück gezeichnet: ${von - S.offen} von ${von}${S.rest && ', ' + S.rest}.`
+      : 'Die Vorlagen sind da. Die schwächeren werden noch verbessert.';
+  }
   async function zeichne(site, q, nr) {
     const t = performance.now(),
-      fertig = () => Object.assign(S, { laeuft: false, ms: S.ms || Math.round(performance.now() - t) }),
+      fertig = () => {
+        Object.assign(S, { laeuft: false, ms: S.ms || Math.round(performance.now() - t) });
+        S.F.ende(false);
+      },
       da = z => {
         if (nr !== S.nr) return;
         (z.karten || []).forEach(nimm);
+        if (z.karten) {
+          S.offen = z.rest;
+          S.F.ist('zeichnen', 1 - z.rest / plaetze().ideen.length);
+          if (!z.rest) S.F.ende(true);
+        }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
           if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur;
@@ -162,29 +191,42 @@ export const ENTEIN = (() => {
     fertig();
     neu();
   }
+  // how far the clicked one is: whoever lays it, or gives it up, takes it
+  const weg = () => {
+    const w = S.weg;
+    S.weg = null;
+    return w || { ende() {} };
+  };
+  // (a template alone: three steps for its first drawing, eight more for the better ones, rarely more: entwurf/entwurf.js schritte)
+  const SCHRITTE = 11;
   // one that is clicked before it is drawn goes before all the others: laid as soon as it is there (without a click it is only drawn: the pointer rests on its card)
   async function einzeln(id) {
     if (S.einzeln === S.nr + id) return;
     S.einzeln = S.nr + id;
     const nr = S.nr,
       q = { ...S.frage, nur: id },
+      weiter = n => S.soll === id && S.weg.ist('zeichnen', Math.min(0.97, n / SCHRITTE)),
       da = z => {
         if (nr !== S.nr) return;
+        if (z.schritt) return weiter(z.schritt);
         (z.karten || []).forEach(nimm);
         for (const [i, eur] of Object.entries(z.preise || {}))
           if (S.karten.has(i) && !S.karten.get(i).preis) S.karten.get(i).preis = eur;
+        if (z.reihe && S.einzeln === nr + id) S.einzeln = '';
         // (its best drawing, not the first one)
         if (z.reihe && S.soll === id) {
           S.soll = null;
           const k = S.karten.get(id);
           if (k) lege(k);
-          else S.fehler = 'Für diesen Garten ist hier kein Platz.';
+          else (weg().ende(false), (S.fehler = 'Für diesen Garten ist hier kein Platz.'));
         }
         neu();
       };
     try {
+      let n = 0;
       if ((await GBENTWURF.vorschlaege(S.site, q, da)) === null && nr === S.nr)
         await ENTWMOTOR.lauf(S.site, { ...q, db: GPLAN.data.db }, da, async () => {
+          weiter(++n);
           await new Promise(f => setTimeout(f, 0));
           return nr === S.nr;
         });
@@ -193,7 +235,7 @@ export const ENTEIN = (() => {
       S.fehler = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
     }
     if (S.einzeln === nr + id) S.einzeln = '';
-    if (nr === S.nr && S.soll === id) S.soll = null;
+    if (nr === S.nr && S.soll === id) (weg().ende(false), (S.soll = null));
     neu();
   }
   if (typeof document !== 'undefined')
@@ -222,6 +264,7 @@ export const ENTEIN = (() => {
       '.gg-card .gg-bild:has(>.gg-ideen-skizze,>.gg-fertig-bild)~small{min-height:calc(1lh + 8px)}' +
       '.gg-card .gg-fertig-bild .entein-plan{position:absolute;inset:auto 4px 4px auto;overflow:hidden;width:35%;height:auto;aspect-ratio:4/3;object-fit:cover;border:1.5px solid #fff;border-radius:5px;box-shadow:0 1px 4px #0006;background:#eeefe7;transition:width .25s,right .25s,bottom .25s,border-width .25s,border-radius .25s}' +
       '.gg-card:hover .entein-plan,.gg-card:focus-visible .entein-plan{width:100%!important;right:0!important;bottom:0!important;border-width:0!important;border-radius:0!important}' +
+      '.gg-wort .ee-zwei{display:block;min-height:2lh}' +
       '.entein-plan>svg{display:block;width:100%;height:100%}' +
       '@media (prefers-reduced-motion:reduce){.gg-card .entein-plan{transition:none!important}}';
     document.head.append(s);
@@ -238,21 +281,22 @@ export const ENTEIN = (() => {
     return V.ideen.map(({ id, name }) => {
       const k = S.karten.get(id),
         T = ENTVORLAGEN.finde(id) || {},
-        q = gilt(k) ? k : E && E[id] ? { preis: E[id][0], stunden: E[id][1] } : null;
+        q = gilt(k) ? k : E && E[id] ? { preis: E[id][0], stunden: E[id][1] } : null,
+        wird = S.wird === id || S.soll === id;
       return {
         id: 'vorlage-' + id,
         name: k ? k.name : name,
         bild:
           foto(id, E || !k ? '' : k.url) ||
           `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k || V).url}" alt="" decoding="async">`,
-        zeile:
-          S.wird === id || S.soll === id
-            ? 'wird angelegt …'
-            : !q
-              ? S.reihe
-                ? 'kein Platz dafür'
-                : 'wird gezeichnet …'
-              : `${q.preis ? eur(q.preis) + ' · ' : ''}${std(q)}\u00a0h Pflege`,
+        wird: wird ? GGIDEEN.weg.anteil : undefined,
+        zeile: wird
+          ? GGIDEEN.weg.satz
+          : !q
+            ? S.reihe
+              ? 'kein Platz dafür'
+              : 'wird gezeichnet …'
+            : `${q.preis ? eur(q.preis) + ' · ' : ''}${std(q)}\u00a0h Pflege`,
         text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && `Rund ${std(q)} Stunden Pflege je Woche.`].filter(Boolean).join(' '), // prettier-ignore
         gruppe: 'Vorlagen',
         such: `garten vorlage entwurf vorschlag ganz fertig idee plan ${T.kurz || ''} ${T.such || ''}`,
@@ -263,7 +307,8 @@ export const ENTEIN = (() => {
   }
   // laid into a draft behind the picture of the garden there is, which dissolves when all of it stands (as gg/gg_fertig.js does)
   async function lege(k, D = null) {
-    if (S.wird) return { ok: false };
+    const F = S.weg && weg();
+    if (S.wird) return (F && F.ende(false), { ok: false });
     S.wird = k.id;
     S.fehler = '';
     const frei = () => S.wird === k.id && ((S.wird = null), neu()); // (also when „Rückgängig“ stops it)
@@ -275,6 +320,7 @@ export const ENTEIN = (() => {
         max: 2.6,
         fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
         halt: frei,
+        weg: F,
       });
       if (r && r.ok) {
         Object.assign(S, { gezeigt: k.id, D });
@@ -307,7 +353,9 @@ export const ENTEIN = (() => {
     vor();
     const k = S.karten.get(id);
     if (gilt(k)) return ((S.soll = null), lege(k));
-    if (S.reihe) return { ok: false };
+    if (S.reihe || S.soll === id) return { ok: false };
+    weg().ende(false);
+    S.weg = GGIDEEN.unterwegs(1);
     S.soll = id;
     S.fehler = '';
     neu();
@@ -320,9 +368,10 @@ export const ENTEIN = (() => {
     const k = S.gezeigt && S.karten.get(S.gezeigt);
     return k && GGIDEEN.regal.gezeigt === k.name ? k : null;
   };
-  // what there is to say about the cards: the shelf's line right above them
-  const wort = () =>
-    S.fehler || liegt() ? '' : S.laeuft ? 'Die Vorlagen werden gerade für dein Grundstück gezeichnet.' : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.'; // prettier-ignore
+  // what there is to say about the cards: the shelf's line right above them. It counts while they are being drawn, so it has its room from the start, as the price has
+  const sagt = () =>
+    S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', // prettier-ignore
+    wort = () => (sagt() ? `<span class="ee-zwei">${sagt()}</span>` : '');
   function kopf() {
     const k = liegt(),
       alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',

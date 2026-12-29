@@ -17,7 +17,19 @@ S.fertig().then(() => markDirty(true));                     // Bilder da: einmal
 - `nur: ['haus', 'mauer']` baut nur diese Arten, `teil: 'bestand' | 'umgebung'` nur diese Hälfte.
 - `oeffnungen: [[x, y, breite] …]`: Stellen, die Zaun, Hecke und Mauer offen lassen (das Tor des Besuchers). Wo ein Weg kreuzt, sind sie von selbst offen.
 - `B.stuecke(d)`: die Linien, die von einem Zaun, einer Hecke, einer Mauer übrig sind (für die Kollision beim Gehen).
-- `userData` eines Dings: `{ id, typ }`, beim Haus dazu `{ fuss, tueren: [{ x, y, z, az, breite, art }], geschaetzt, offen }`. `offen`: Dach auf Pfosten, man geht darunter durch.
+- `userData` eines Dings: `{ id, typ }`, beim Haus dazu `{ fuss, tueren: [{ x, y, z, az, breite, art, weit, an, balkon }], geschaetzt, offen }`. `offen`: Dach auf Pfosten, man geht darunter durch.
+- `tueren` nennt die Stelle, an der man im Garten ankommt: x, y an der Wand, `weit` Meter davor (wo Stufen enden), z die Höhe dort. Daraus macht `grund_ideen.js` die Türen des Entwurfs. Wo Stufen hinabführen, steht die Tür selbst in `an: [x, y]` (eine Treppe an der Wand entlang endet bis zu 4 m daneben). `balkon: true`: Dort geht niemand in den Garten.
+- Türen, die jemand gesetzt hat (`haus.tueren`, `docs/planer/paket.md`), sind so groß wie die geschätzten ihrer Art: Wer eine Schätzung bestätigt, ändert am Haus nichts. Das gilt für jede Art von Gebäude.
+
+## Häuser am Hang
+
+Kein Datensatz sagt, wie hoch die Fußböden eines Hauses liegen. `WANDPLAN.amHang` nimmt an, was man am Hang baut (nur Wohnhäuser; `traufe` und `first` bleiben, wie sie sind):
+
+- Das Erdgeschoss liegt über dem Boden der Bergseite. Fällt der Boden am Haus um weniger als 1,60 m, führt aus der Terrassentür eine Treppe an der Wand entlang in den Garten (ab 75 cm).
+- Fällt er um 1,60 m und mehr, liegt darunter ein Geschoss mit Fenstern und einer Tür auf Gartenhöhe; bei Straße unten und Garten oben umgekehrt.
+- Reicht die Traufe nicht für zwei Geschosse (Bungalow), bleibt es bei einem.
+
+Gemessen an 4.000 zufälligen Häusern auf 0 bis 45 % Gefälle: Bei 20 bis 30 % haben 98 von 100 eine Tür in den Garten (vorher 68), und keine Treppe endet in der Luft.
 
 ## Aufbau
 
@@ -32,6 +44,7 @@ Ein Macher ist eine reine Funktion `netz(ding, H) → Sack | null`; `H = { hoehe
 | `bau_haus.js` BAUHAUS | rein: ein Haus aus Dach, Wand und Look; Dächer auf Pfosten, Innenhöfe (`loecher`) |
 | `bau_dach.js`, `bau_dach_haut.js` | rein: Dachflächen aus `flaechen` oder aus Umriss + Dachform, Überstand, Haut, Rinne, Schornstein |
 | `bau_look.js` BAULOOK | rein: Art und Aussehen eines Hauses, von dem nur Umriss, Höhen und Zweck bekannt sind (erfunden, aber immer gleich); `HINWEIS` sagt das |
+| `bau_aussehen.js` AUSSEHEN | rein: was jemand über das Aussehen weiß, geht vor (`haus.aussehen`, Form in `aussehen_form.js`): Klinker bringt seinen Sockel mit, dunkles Holz helle Ecken; `wahl` sagt, was zu so einem Gebäude zur Auswahl steht |
 | `bau_wand_plan.js`, `bau_wand.js` | rein: wo Fenster, Türen, Tore sitzen; Wände mit Sockel, Laibung, Zimmer dahinter |
 | `bau_linie.js`, `bau_linie_teile.js` | rein: Hecken, Zäune, Mauern (aus `gbau/gb_linie*.js`), Blatt für Blatt |
 | `bau_luecke.js` BAULUECKE | rein: wo eine Linie offen bleibt (Weg, Bach, Haus, Tor) |

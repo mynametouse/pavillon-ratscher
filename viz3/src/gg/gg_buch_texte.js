@@ -2,6 +2,8 @@
 // Poems in German, all of them printed before 1929 and by authors who died more than seventy years ago (Eichendorff 1857, Mörike 1875, Goethe 1832, Heine 1856,
 // Claudius 1815, Hebbel 1863, Storm 1888, Gerhardt 1676, Rilke 1926, Morgenstern 1914): free for everybody. In the spelling of their time. mo: the months they belong
 // to (none: always). Then a few words for the trees that stand in the garden today (site.json names willow, cherry, apple, alder).
+// (planer-pruefer: what stands „am Bach“ in the words only where a brook runs – SITE.amBach, grund/grund_ort.js; a garden that does not say has one)
+const BACH = typeof window === 'undefined' || !window.SITE || window.SITE.amBach !== false;
 export const GGBUCHTEXTE = {
   gedichte: [
     {
@@ -369,7 +371,9 @@ export const GGBUCHTEXTE = {
       bluete: [3, 4],
       ernte: null,
       farben: { laub: '#46662f', bluete: '#8a5a6a', frucht: '#4a3a2a' },
-      text: 'Der große Baum am Bach. Ihre Wurzeln halten das Ufer fest, und ihr Holz liegt jahrzehntelang im Wasser, ohne zu faulen. Im Winter turnen Zeisige an den kleinen Zapfen.',
+      text:
+        (BACH ? 'Der große Baum am Bach. ' : '') +
+        'Ihre Wurzeln halten das Ufer fest, und ihr Holz liegt jahrzehntelang im Wasser, ohne zu faulen. Im Winter turnen Zeisige an den kleinen Zapfen.',
     },
   },
 };

@@ -274,8 +274,8 @@ export const GGGENUSS = (() => {
       );
     if (n <= 2 && !GGFINGER.an())
       setTimeout(() => S.an && !S.zeit && sage('T stellt die Tageszeit, V zeigt dich von hinten.', 4600), 9500);
-    // (whoever has come back a few times knows Esc: from then on it shows only when the free mouse moves)
-    if (n <= 3) zeigKnopf(5.5);
+    // (whoever has come back a few times knows Esc: from then on it shows only when the free mouse moves; without keys it is the only way back and stays)
+    if (n <= 3 || GGFINGER.an()) zeigKnopf(5.5);
     markDirty(true);
     return true;
   }
@@ -660,7 +660,7 @@ export const GGGENUSS = (() => {
     // (another way out of the garden: a scene, the plan)
     if (P.mode !== 'walk' && !GGANSICHT.fliegt) return void ende({ still: true });
     safe(() => wink(dt));
-    if (S.knopfT > 0 && (S.knopfT -= dt) <= 0) el.zurueck.classList.remove('da');
+    if (S.knopfT > 0 && !GGFINGER.an() && (S.knopfT -= dt) <= 0) el.zurueck.classList.remove('da');
     if (S.tSoll !== null && (S.tRuhe -= dt) <= 0) {
       const m = S.tSoll;
       S.tSoll = null;
@@ -703,6 +703,7 @@ export const GGGENUSS = (() => {
         order: 71,
         was: 'Genießen',
         wie: '<span class="gg-key">L</span> Garten genießen: hindurchgehen und alles benutzen, ohne Menüs. Noch einmal <span class="gg-key">L</span> oder <span class="gg-key">Esc</span>: zurück.',
+        finger: 'Das Blatt oben: hindurchgehen und alles benutzen, ohne Menüs. Unten rechts geht es zurück.',
       });
   });
   return {

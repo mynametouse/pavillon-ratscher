@@ -233,7 +233,7 @@ test('ready-made corners: known, with reasons, in and out again, nothing else mo
 });
 
 test('plants: known to the database, as big as there, apples and pears never alone', () => {
-  for (const T of [ENTPFLANZ.BAEUME, ENTPFLANZ.STRAUCH])
+  for (const T of [ENTPFLANZ.BAEUME, ENTPFLANZ.STRAUCH, { karg: ENTPFLANZ.KARG }])
     for (const [g, L] of Object.entries(T))
       for (const [id, , b, h] of L) {
         const p = DB.byId.get(id);

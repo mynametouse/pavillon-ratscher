@@ -5,6 +5,8 @@
 // the views rendered from the page (the Vogelblick over the whole garden, the chosen or the biggest things from their freest side –
 // GGANSICHT.richtung); the project list by year with cost (GBPROJ); the timber and material list (GBAU.listText); the plant and shopping
 // lists (GPLAN.listText); the adviser's warnings and hints with their reasons; the note on building law. No external libraries.
+// planer-pruefer: a whole garden of a hundred things was 26 pages, the plan cut in two, what to buy nowhere added up. Now the plan stands on the first page to a scale (gbau/gb_massblatt.js),
+// everything to buy together by the shop (gbau/gb_einkauf.js), the single things small in two columns at the end. The sheet itself: gbau/gb_blatt.js.
 // garten-umbau2 (night of 15./16.12.2026): a draft's rebuilding of buildings of today is in the plan too – the buildings outlined
 // in the drawing with a row in its table (GBAU.massplan), its jobs among the projects by year, its material in the list.
 // Pictures: the camera is set for one frame each (GAME.shot, then the canvas as JPEG) and put back as it was in the same task – one
@@ -21,6 +23,8 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GGPROJEKTE } from './gg_projekte.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
+import { GBBLATT } from '../gbau/gb_blatt.js'; // planer-pruefer
+import { GBEINKAUF } from '../gbau/gb_einkauf.js'; // planer-pruefer
 export const GGGARTENPLAN = (() => {
   const S = { n: 0, fertig: 0, ms: 0, bilder: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -40,21 +44,26 @@ export const GGGARTENPLAN = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // ---------------- the Maßplan's parts: its drawing, its table and the styles of the drawing ----------------
-  function massTeile() {
-    const h = safe(() => GBAU.massplan(), '') || '';
-    const st = (h.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
-    // only the drawing's own classes (.bd, .neu, .mass …): page, headings, table and button are styled here
-    const css = st
-      .split('}')
-      .map(r => r.trim())
-      .filter(r => r.startsWith('.'))
-      .map(r => r.replace(/(^|,)\s*\./g, '$1.gp-plan .') + '}')
-      .join('\n');
+  // the room for the drawing on the first page, below the heading and the figures (mm)
+  const RAUM = { b: 184, h: 186 };
+  function massTeile(o) {
+    const T = safe(() => GBAU.massTeile({ ...RAUM, ...o }), null) || {
+      css: '',
+      svg: '',
+      tab: '',
+      legende: '',
+      sorten: '',
+      M: 0,
+    };
     return {
-      css,
-      svg: (h.match(/<svg[\s\S]*?<\/svg>/) || [])[0] || '',
-      tab: (h.match(/<table>[\s\S]*?<\/table>/) || [])[0] || '',
-      legende: (h.match(/<\/h1><p>([\s\S]*?)<\/p>/) || [])[1] || '',
+      ...T,
+      // (only below .gp-plan: the names of the drawing's classes are short)
+      css: T.css
+        .split('}')
+        .map(r => r.trim())
+        .filter(r => r.startsWith('.'))
+        .map(r => r.replace(/(^|,)\s*\./g, '$1.gp-plan .') + '}')
+        .join('\n'),
     };
   }
   // ---------------- pictures of the views ----------------
@@ -183,23 +192,14 @@ export const GGGARTENPLAN = (() => {
     return out;
   }
   // ---------------- the document ----------------
-  const CSS = `@page{size:A4;margin:13mm 12mm 14mm}
-*{box-sizing:border-box}body{margin:0 auto;max-width:186mm;padding:10mm 0;font:10.5pt/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2420;background:#fff}
-h1{margin:0;font:700 21pt/1.15 Georgia,'Times New Roman',serif}h2{margin:16pt 0 6pt;font:700 14pt/1.2 Georgia,'Times New Roman',serif;border-bottom:1.5pt solid #1f2420;padding-bottom:3pt}
-h3{margin:10pt 0 4pt;font:600 11pt/1.2 system-ui,sans-serif}p{margin:3pt 0}.gp-leise{color:#5d645f}.gp-kopf{display:flex;justify-content:space-between;align-items:flex-end;gap:12pt;border-bottom:3pt solid #1f2420;padding-bottom:6pt}
-.gp-kopf .gp-mono{font:500 8.5pt/1.3 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#5d645f;text-align:right}
-.gp-zahlen{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt;margin:10pt 0}.gp-zahlen div{padding:6pt 8pt;border-radius:6pt;background:#f1f0ea}.gp-zahlen b{display:block;font:700 13pt/1.2 Georgia,serif}.gp-zahlen small{color:#5d645f;font-size:8.5pt}
-.gp-plan svg{width:100%;height:auto;border:1pt solid #bbb;background:#fbfaf6}.gp-plan{break-inside:avoid}
-table{width:100%;border-collapse:collapse;margin:6pt 0;font-size:9pt}td,th{border-bottom:.6pt solid #c9c9c2;padding:3pt 5pt;text-align:left;vertical-align:top}th{font-weight:600;background:#f1f0ea}tr{break-inside:avoid}
-td.z,th.z{text-align:right;white-space:nowrap}tr.gp-summe td{font-weight:600;border-bottom:1.2pt solid #1f2420}tr.gp-jahr td{padding-top:8pt;font:700 11pt/1.2 Georgia,serif;border-bottom:1pt solid #1f2420}
+  const CSS = `.gp-zahlen{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt;margin:8pt 0}.gp-zahlen div{padding:6pt 8pt;border-radius:6pt;background:#f1f0ea}.gp-zahlen b{display:block;font:700 13pt/1.2 Georgia,serif}.gp-zahlen small{color:#5d645f;font-size:8.5pt}
+.gp-plan h2{margin-top:8pt}.gp-plan svg{display:block;max-width:100%;margin:0 auto;border:.6pt solid #bbb;background:#fff}.gp-lg{margin:2mm 0 0;font-size:8.5pt;color:#444}
+tr.gp-summe td{font-weight:600;border-bottom:1.2pt solid #1f2420}tr.gp-jahr td{padding-top:8pt;font:700 11pt/1.2 Georgia,serif;border-bottom:1pt solid #1f2420;break-after:avoid}
 .gp-st{display:inline-block;padding:0 6pt;border-radius:8pt;font-size:8.5pt;background:#ecebe4}.gp-st.idee{background:none;border:.6pt dashed #888;color:#666}.gp-st.gebaut{background:#dcebd9;color:#1f5a31}
 .gp-bilder{display:grid;grid-template-columns:1fr 1fr;gap:8pt}.gp-bilder figure{margin:0;break-inside:avoid}.gp-bilder figure:first-child{grid-column:1/-1}.gp-bilder img{display:block;width:100%;height:auto;border-radius:4pt;border:.6pt solid #bbb}
-figcaption{margin-top:2pt;font-size:8.5pt;color:#5d645f}pre{margin:4pt 0;white-space:pre-wrap;font:8.6pt/1.4 ui-monospace,'Cascadia Mono',monospace;break-inside:auto}
+figcaption{margin-top:2pt;font-size:8.5pt;color:#5d645f}
 ul.gp-hin{list-style:none;margin:4pt 0;padding:0}ul.gp-hin li{margin:0 0 5pt;padding:5pt 8pt;border-radius:5pt;background:#f4e3c8;color:#5e3410;break-inside:avoid}ul.gp-hin li.warn{background:#f6dcd9;color:#7c1a15}
-ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;margin-right:6pt}ul.gp-hin small{display:block;margin-top:2pt;font-size:8.5pt;opacity:.92}
-.gp-recht{margin-top:14pt;padding:7pt 9pt;border:1pt solid #1f2420;border-radius:5pt;font-size:9pt}.gp-neu{break-before:page}
-.gp-druck{position:fixed;top:12px;right:12px;font:600 13px system-ui;padding:9px 15px;border-radius:8px;border:0;background:#1f2420;color:#fff;cursor:pointer}
-@media print{.gp-druck{display:none}body{padding:0;max-width:none}}`;
+ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;margin-right:6pt}ul.gp-hin small{display:block;margin-top:2pt;font-size:8.5pt;opacity:.92}`;
   function projekte(R) {
     // the second price only where there is timber of one's own
     const eig = GBPROJ.eigenes(R.gesamt.summe),
@@ -231,51 +231,86 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
     L = L.slice().sort((a, b) => (a.lv === 'warn' ? 0 : 1) - (b.lv === 'warn' ? 0 : 1));
     return GBHINWEIS.gruppen(L); // V48: one matter once, its places behind it
   }
+  // what has to be bought: what stands or grows already is not (planer-pruefer)
+  function einkauf(R) {
+    const offen = GBAU.state.items.filter(it => GBPROJ.standOf(it) !== 'gebaut'),
+      F = [R.frueher, ...R.jahre, R.spaeter].filter(Boolean),
+      P = new Map(),
+      um = F.flatMap(f => f.dinge).filter(r => r.art === 'umbau' && r.stand !== 'gebaut');
+    let da = GBAU.state.items.length - offen.length;
+    for (const r of F.flatMap(f => f.pflanzen)) {
+      if (r.fest) da++;
+      else P.set(r.name, { name: r.name, n: ((P.get(r.name) || {}).n || 0) + 1, eur: ((P.get(r.name) || {}).eur || 0) + r.eur }); // prettier-ignore
+    }
+    const E = GBEINKAUF.zusammen(
+      offen.map(it => GBAU.built(it)),
+      { pflanzen: [...P.values()], mehr: um.map(r => ({ name: r.name, eur: r.alles })) }
+    );
+    return { E, da };
+  }
   // the whole page; o: { bilder: [{ titel, url }] } – without pictures the section says so
   function html(o = {}) {
     const R = GGPROJEKTE.daten(),
       G = R.gesamt,
-      M = massTeile(),
+      // everything still to build, all in one year: its hours and trees stand in the plan's own table, and no second one by years
+      F = GBPROJ.belegt(R).filter(f => f.dinge.length || f.pflanzen.length),
+      einJahr = F.length === 1 && F[0].dinge.every(r => r.art === 'bau' && r.stand === 'geplant') && F[0].pflanzen.every(r => !r.fest), // prettier-ignore
+      std = new Map(einJahr ? F[0].dinge.map(r => [r.id, r.std]) : []),
+      M = massTeile(einJahr ? { std: d => std.get(d.id) || 0, baeume: { n: G.pflanzN, eur: G.pflanzEur } } : {}),
+      K = safe(() => einkauf(R), null),
       k = GBAU.state.entw.cur,
       name = safe(() => GBAU.draftName(k), '') || '',
       B = o.bilder || [],
       H = hinweise(),
       nW = H.filter(w => w.lv === 'warn').length,
-      pfl = GPLAN.ready ? safe(() => GPLAN.listText('plan'), '') : '',
-      kauf = GPLAN.ready ? safe(() => GPLAN.listText('shop'), '') : '',
+      np = GPLAN.ready && GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0,
+      pfl = np ? safe(() => GPLAN.listText('plan'), '') : '',
+      kauf = np ? safe(() => GPLAN.listText('shop'), '') : '',
       // garten-umbau2: the list also when the draft only rebuilds buildings of today
       nU = G.umbauN || 0,
-      holz = GBAU.state.items.length || nU ? safe(() => GBAU.listText(), '') : '';
-    let h = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Gartenplan – Entwurf ${esc(k)}${name ? ' ' + esc(name) : ''}</title><style>${CSS}\n${M.css}</style></head><body>`;
-    h += '<button type="button" class="gp-druck">Drucken / als PDF sichern</button>';
-    h += `<header class="gp-kopf"><div><h1>Gartenplan</h1><p>Garten bei Ratscher · Entwurf ${esc(k)}${name ? ' „' + esc(name) + '“' : ''}</p></div><div class="gp-mono">Stand ${esc(o.datum || heute())}<br>Planungsskizze, unverbindlich</div></header>`;
+      holz = GBAU.state.items.length || nU ? safe(() => GBAU.listText({ ohneSumme: true, nummern: true }), '') : '';
+    const teile = [G.summe.n - nU === 1 ? 'Teil' : 'Teile', ...(nU ? [nU === 1 ? `${nU} Umbau am Bestand` : `${nU} Umbauten am Bestand`] : []), ...(G.ideen.n ? [G.ideen.n === 1 ? `davon ${G.ideen.n} Idee` : `davon ${G.ideen.n} Ideen`] : [])]; // prettier-ignore
+    let h = `<section class="gp-zahlen"><div><b>${G.summe.n - nU}</b><small>${teile.map(t => `<span>${t}</span>`).join(' · ')}</small></div>`;
     h +=
-      `<div class="gp-zahlen"><div><b>${G.summe.n - nU}</b><small>${G.summe.n - nU === 1 ? 'Bau' : 'Bauten'}${nU ? ' · ' + nU + (nU === 1 ? ' Umbau' : ' Umbauten') + ' am Bestand' : ''}${G.ideen.n ? ', davon ' + G.ideen.n + (G.ideen.n === 1 ? ' Idee' : ' Ideen') : ''}</small></div>` +
-      `<div><b>${G.pflanzN}</b><small>${G.pflanzN === 1 ? 'Pflanze' : 'Pflanzen'}</small></div>` +
+      `<div><b>${G.pflanzN}</b><small>${G.pflanzN === 1 ? 'Baum oder Strauch' : 'Bäume und Sträucher'}</small></div>` +
       `<div><b>${eur(G.summe.alles + G.pflanzEur)}</b><small>${GBPROJ.eigenes(G.summe) ? `alles gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz` : 'Material und Pflanzen, geschätzt'}</small></div>` +
-      `<div><b>≈ ${Math.round(G.summe.std)} Std.</b><small>Arbeit, geschätzt · ${de(G.summe.m3, 1)} m³ Holz</small></div></div>`;
-    h += `<section class="gp-plan"><h2>Plan mit Maßen</h2>${M.legende ? `<p class="gp-leise">${M.legende}</p>` : ''}${M.svg}${M.tab}</section>`;
-    h += `<section class="gp-neu"><h2>Ansichten</h2>`;
+      `<div><b>≈ ${Math.round(G.summe.std)} Std.</b><small>Arbeit, geschätzt${G.summe.m3 >= 0.05 ? ` · ${de(G.summe.m3, 1)} m³ Holz` : ''}</small></div></section>`;
+    h += `<section class="gp-plan"><h2>Plan im Maßstab 1 : ${M.M}</h2>${M.svg}<p class="gp-lg">${M.legende}</p>${M.sorten}</section>`;
+    if (M.gruppen && (M.gruppen.length || nU))
+      h += `<section class="gp-neu"><h2>Was im Plan steht</h2>${einJahr ? `<p class="gp-leise">${esc(GBPROJ.fachName(R, F[0]).replace(' (dieses Jahr)', ''))} geplant. Kosten: Material ohne Arbeit; Arbeitsstunden: Faustwerte für den Selbstbau.</p>` : ''}${M.tab}</section>`;
+    h += `<section${M.gruppen && M.gruppen.length && M.gruppen.length < 9 ? '' : ' class="gp-neu"'}><h2>Ansichten</h2>`;
     h += B.length
       ? `<div class="gp-bilder">${B.map(b => `<figure><img src="${b.url}" alt="${esc(b.titel)}"><figcaption>${esc(b.titel)}</figcaption></figure>`).join('')}</div>`
       : '<p class="gp-leise">Keine Bilder – die Ansichten lassen sich nur im laufenden Modell aufnehmen.</p>';
     h += '</section>';
-    h += `<section class="gp-neu"><h2>Projekte nach Jahren</h2><p class="gp-leise">Was wann kommt und was es im Jahr kostet. Kosten: grobe Richtwerte 2026 für Material ohne Arbeit; Pflanzen mit Schutz geschätzt; Arbeitsstunden geschätzte Faustwerte für den Selbstbau – kein Zeitplan.</p>${projekte(R)}</section>`;
+    if (K && K.E.gruppen.length)
+      h += `<section class="gp-neu"><h2>Einkaufen, nach Händler</h2><p class="gp-leise">Alles, was der Plan braucht, zusammengezählt: grobe Richtwerte 2026 für Material ohne Arbeit, vor dem Kauf Angebote einholen.${K.da ? ' Was schon steht oder wächst, ist nicht dabei.' : ''}</p>${GBEINKAUF.tabelle(K.E)}</section>`;
+    if (F.length && !einJahr)
+      h += `<section class="gp-neu"><h2>Projekte nach Jahren</h2><p class="gp-leise">Was wann kommt und was es im Jahr kostet. Arbeitsstunden: geschätzte Faustwerte für den Selbstbau, kein Zeitplan.</p>${projekte(R)}</section>`;
     h += `<section><h2>Hinweise des Beraters</h2>${
       H.length
         ? `<p class="gp-leise">${nW ? nW + (nW === 1 ? ' Warnung' : ' Warnungen') + ', ' : ''}${H.length - nW} ${H.length - nW === 1 ? 'Hinweis' : 'Hinweise'} – jeweils mit dem Grund.</p><ul class="gp-hin">${H.map(w => `<li class="${w.lv === 'warn' ? 'warn' : 'hint'}"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.kopf)}${w.L.length > 1 ? ': ' + esc(w.L.map(q => q.kurz).join(', ')) : ''}${w.grund ? `<small>${esc(w.grund)}</small>` : ''}</li>`).join('')}</ul>`
         : '<p>Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>'
     }</section>`;
-    if (holz) h += `<section class="gp-neu"><h2>Holz- und Materialliste</h2><pre>${esc(holz)}</pre></section>`;
+    // (perennials, hedges and seed: among what there is to buy, above)
     if (pfl || kauf)
-      h += `<section class="gp-neu"><h2>Pflanzen</h2>${pfl ? `<h3>Pflanzliste</h3><pre>${esc(pfl)}</pre>` : ''}${kauf ? `<h3>Einkaufsliste</h3><pre>${esc(kauf)}</pre>` : ''}</section>`;
-    h +=
-      '<p class="gp-recht"><b>Unverbindlich, keine Rechtsberatung.</b> Eine Planungsskizze aus dem Modell, kein Lageplan eines Vermessers; die Hinweise zum Baurecht sind mit Quelle geprüft, aber unverbindlich – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
-    return h + '</body></html>';
+      h += `<section><h2>Bäume und Sträucher</h2>${kauf ? `<h3>Einkaufsliste</h3>${GBBLATT.zeilen(kauf)}` : ''}${pfl ? `<h3>Pflanzliste</h3>${GBBLATT.zeilen(pfl)}` : ''}</section>`;
+    if (holz)
+      h += `<section class="gp-neu"><h2>Einzeln, nach den Nummern im Plan</h2>${GBBLATT.zeilen(holz, 'gb-spalten')}</section>`;
+    return GBBLATT.seite({
+      titel: `Gartenplan – Entwurf ${esc(k)}${name ? ' ' + esc(name) : ''}`,
+      kopf: 'Gartenplan',
+      unter: `${GBBLATT.garten()} · Entwurf ${esc(k)}${name ? ' „' + esc(name) + '“' : ''}`,
+      rechts: `Stand ${esc(o.datum || heute())}<br>Planungsskizze, unverbindlich`,
+      css: CSS + '\n' + M.css,
+      inhalt: h + GBBLATT.recht(),
+    });
   }
   // the button: a window first (the browser lets it open only on the click) with a word that the plan is coming, then – once that
   // window could show it – the pictures and the page
   function drucke() {
+    // (the quiet look has sheets of its own: gg/gg_papier.js)
+    if (document.documentElement.dataset.look === 'ruhig' && window.GGPAPIER) return window.GGPAPIER.drucke();
     const w = window.open('', '_blank');
     if (!w) {
       toast('Das Fenster wurde vom Browser blockiert.', 2600);
@@ -294,8 +329,6 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
         w.document.open();
         w.document.write(doc);
         w.document.close();
-        const k = w.document.querySelector('.gp-druck');
-        if (k) k.addEventListener('click', () => w.print());
         S.fertig++;
       } catch (e) {
         console.warn('gg_gartenplan', e);

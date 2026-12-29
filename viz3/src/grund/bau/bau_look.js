@@ -1,7 +1,7 @@
 // ===================== bau3d: how a house looks (BAULOOK, pure) =====================
 // Of a house in the official data only outline, heights and use are known. What it looks like is invented here: fitting to its use, its size and the part of the country, and always
 // the same for the same house (seed: its place). Whoever shows a house says so (BAULOOK.HINWEIS).
-//   BAULOOK.von(haus, { land: BAULOOK.land(packet.ort), fern, stadt: it stands in an old town }) → L
+//   BAULOOK.von(haus, { land: BAULOOK.land(packet.ort), fern, stadt: it stands in an old town }) → L            haus.dachfarbe '#8f4a34': known, not drawn by lot
 //     { art, saat, wand: { stoff, farbe }, sockel: { stoff, farbe, hoehe }, dach: { stoff, farbe }, holz: colour of boards and soffit, rahmen, tuer, laeden (null: none): colours,
 //       geschoss: height of a storey, eg: floor of the ground floor above the ground, fenster: { b, h, bruestung, achse }, kamin: true | false, ueberstand: [eaves, verge],
 //       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
@@ -11,6 +11,7 @@
 //     water works) | 'dach' (a roof on posts, open all round)
 //   BAULOOK.zufall(saat) → () → 0 … 1, always the same row     BAULOOK.saat(haus)
 // The colours of plaster, boards and sheet are those of today's village (world/village.js: PASTEL, BOARDS, SHEET).
+import { AUSSEHEN } from './bau_aussehen.js';
 import { BAUNETZ } from './bau_netz.js';
 export const BAULOOK = (() => {
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
@@ -345,8 +346,14 @@ export const BAULOOK = (() => {
     // a house of trade: shop windows on the ground floor
     if (/^(wohn|mehr|oeff)/.test(a) && LADEN_WORT.test(d.funktion || '') && t > 4.4 && r[24] < 0.7)
       L.schaufenster = true;
+    // the colour its tiles have in the aerial photo (welt/dachfarbe.js) goes before the lot; nobody has red slate
+    if (d.dachfarbe && /^(ziegel|schiefer)$/.test(L.dach.stoff)) {
+      const c = f(d.dachfarbe);
+      L.dach = { stoff: c[0] > 1.6 * c[2] ? 'ziegel' : L.dach.stoff, farbe: c };
+    }
     if (fern) L.fern = true;
-    return L;
+    // … and what somebody knows of the house before all of it (bau_aussehen.js)
+    return d.aussehen ? AUSSEHEN.auf(L, d.aussehen) : L;
   }
   const HINWEIS = 'Farben, Fenster und Türen sind geschätzt. Die amtlichen Daten kennen nur Umriss, Höhe und Dachform.';
   return { von, art, land, saat, zufall, inhalt, HINWEIS, LAND };
