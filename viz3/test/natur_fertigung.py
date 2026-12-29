@@ -401,6 +401,9 @@ with lib.browser() as b:
                 an_(sid, u); a = J(HAND); ck(f'{g}, {sid}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
             if g == 'gross': w = J("GGFBLOCK.S.A.schritte.filter(s => s.fahrt).map(s => [s.fahrt.was, s.fahrt.zu, s.fahrt.n, s.fahrt.mit])"); ck('the trolley takes 19 slices to the saw, then 19 boards and 19 strips to the gluing table', ['bretter', 'scheibe', 19] in [q[:3] for q in w] and any(q[3] == 19 for q in w), json.dumps(w))
             ck(f'{g}: hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
+        # with the router nothing of the film's own is done at the table saw any more: the garden's own steps aside for the scene all the same
+        brett('gross'); E("GGFERTIGUNG.block({ wege: FABLAUF.mitPlatte(FABLAUF.stufeVon('halb').wege, 'ganz') }); 0"); warte(1.2, 10); fertig(); an_('scheibeteilen:schneiden', 0.45)
+        s = J("(e => { const S = window.WSTUECK && WSTUECK.von(e.key); return [e.key, !!(S && S.g), !!(S && S.g && S.g.visible)]; })(WPLATZ.liste().find(q => q.typ === 'ws-tischkreissaege' && !q.weg))"); ck('with the router: one saw stands there, not two', s[1] and not s[2], json.dumps(s))
 
     # ---- V50 (Falko, 26.12.2026, 20:55: „… solche … manuellen Fräsvorrichtungen, wo ich die fräse selbst über den Frästisch in x, y … fahre“; 21:03: „… achte genaustens auf Details und Umsetzbarkeit und
     # jegliche Zwischenschritte“): one table for all that is routed, every grip to be seen

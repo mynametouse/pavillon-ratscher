@@ -1812,7 +1812,7 @@ export const GGFBLOCK = (() => {
       b = k && S.zeit.heute.S[k];
     if (!a || !(a.m > 0.05)) return '';
     const [neu, alt] = [a, b].map(z => z.m + z.e); // (with its share of setting up)
-    return `${a.name}: ${de(neu, 1)} Minuten je Brett${abs(neu - alt) >= 0.25 ? `, heute ${de(alt, 1)}` : ''}`;
+    return `${a.name}: ${de(neu, 1)} ${de(neu, 1) === '1' ? 'Minute' : 'Minuten'} je Brett${abs(neu - alt) >= 0.25 ? `, heute ${de(alt, 1)}` : ''}`;
   }
   // V52 (Falko, 27.12.2026: „… aber auch gleich zu sehen, was es zeitlich und budgettechnisch bedeutet“): looked at from above one reads what a board has taken so far, at the upper edge of the
   // picture, and what it takes in the end – also while the router plays

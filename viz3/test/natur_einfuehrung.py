@@ -160,8 +160,8 @@ with lib.browser() as b:
     ck('an area has a film of its own', r['an'] and r['film'] == 'werkstatt' and 'filme/werkstatt.mp4' in r['src'] and r['lang'] and 'Wholesome' in r['dank'] and 'elevenlabs.io' in r['dank'], json.dumps(r))
     E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); ck('after it one tries it, or sees the next one', all(w in t for w in ('Selbst probieren', 'Garten planen', 'Genießen')) and 'Film: Werkstatt' not in t, t[:200])
     pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window again', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
-    # „Was ist neu?“ names them, first the table on which one leads the routers by hand (V50)
-    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the routing place and the three films', t.count('Film: ') >= 3 and 'Fräsplatz von Hand' in t, t[:260]); E("GGNEU.zu(); 0")
+    # „Was ist neu?“ names them, first what the newest version brought
+    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the block of whole panels and the films', t.count('Film: ') >= 2 and 'Bretter aus ganzen Platten' in t, t[:260]); E("GGNEU.zu(); 0")
 
     # ---- a stroke that begins on a bar marks none of its words ----
     p = mitte('#ggbib'); pg.mouse.move(p[0], p[1] + 200); pg.mouse.down(); pg.mouse.move(700, 300, steps=6); pg.mouse.up(); steps(2); t = E("String(getSelection())"); ck('a stroke that begins on a bar marks none of its words', not t.strip(), t[:80])
