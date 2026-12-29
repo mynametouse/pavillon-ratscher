@@ -28,7 +28,7 @@ export const FVORSCHLAG = (() => {
       k
     );
   function geschichte(B, we, o = {}) {
-    const b = Object.assign({}, B),
+    const b = Object.assign({}, FBLOCK.brett(B, we)),
       J = o.J || FABLAUF.rechne(Object.assign({}, o.E, { B: b, wege: we })),
       M = Object.fromEntries(J.schritte.map(q => [q.id, q.m])),
       zeit = id => M[id] || 0;

@@ -140,7 +140,7 @@ export const FLEX = (() => {
     staub: 'Euer Werkstattsauger genügt für Schleifer und Fräsen, nicht für die Trommel.',
   };
   // which drawing belongs to it, beside those of the makes chosen
-  const BILD = { fraesplatz: ['fraesplatz'], bruecke: ['bruecke'], rahmen: ['rahmen'], vnut: ['vnut'], block: ['block'], presse: ['presse'], klotz: ['klotz'], schraeg: ['schraeg'] }; // prettier-ignore
+  const BILD = { fraesplatz: ['fraesplatz'], bruecke: ['bruecke'], rahmen: ['rahmen'], vnut: ['vnut'], block: ['block'], presse: ['presse'], klotz: ['klotz'], ganz: ['ganz'], schraeg: ['schraeg'] }; // prettier-ignore
   // what one types to find it: new, and second-hand
   const SUCHE = {
     hub: ['hubtisch 150 kg fahrbar', 'hubtisch'],
@@ -152,6 +152,7 @@ export const FLEX = (() => {
     gang: ['schleifband rolle korn 120 75 mm'],
     glatt: ['schleifband rolle korn 150 75 mm'],
     presse: ['gewindestange m12 1 m'],
+    ganz: ['leimholzplatte eiche 80 x 60 18 mm'],
     block: ['elektrohobel 82 mm', 'elektrohobel'],
     rahmen: ['kopierring satz oberfräse'],
     staub: ['späneabsaugung feinfilter 230 v', 'späneabsaugung'],

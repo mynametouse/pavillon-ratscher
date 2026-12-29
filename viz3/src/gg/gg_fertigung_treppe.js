@@ -15,7 +15,7 @@ export const GGFTREPPE = (() => {
   const { round, max } = Math;
   // where in „Vom Block zum Brett“ one sees it at work: ids of FBLOCK.ablauf and FHANDW.schritte; what has a scene of its own begins there (fert/fert_station.js), the
   // router is watched where it stands
-  const BILD = { serie: 'trommel-o', grob: 'trommel-o', band: 'scheibe-1', rundum: 'hobeln', vnut: 'hobeln', feld: 'k240', glatt: 'fein-o', zugabe: 'scheibe-1', gang: 'g120', block: 'hobeln', rahmen: 'rille', fein: 'k240', schraeg: 'schweizer', spitzen: 'wasser', klotz: 'klotz', presse: 'auflegen', mass: 'scheibe-1', fraese: null }; // prettier-ignore
+  const BILD = { serie: 'trommel-o', grob: 'trommel-o', band: 'scheibe-1', rundum: 'hobeln', vnut: 'hobeln', feld: 'k240', glatt: 'fein-o', zugabe: 'scheibe-1', gang: 'g120', block: 'hobeln', rahmen: 'rille', fein: 'k240', schraeg: 'schweizer', spitzen: 'wasser', klotz: 'klotz', ganz: 'platten', presse: 'auflegen', mass: 'scheibe-1', fraese: null }; // prettier-ignore
   const ding = FKAUF.ding;
   const heute = () => {
     const d = new Date();
@@ -64,6 +64,8 @@ export const GGFTREPPE = (() => {
       w = K.wege(),
       h = A.STUFEN[0].wege;
     if (!t || !t.wege) return w;
+    // (whole panels: a switch of its own in „Fertigung“, the same here)
+    if (id === 'ganz') return A.mitPlatte(w, drin(t, w) ? 'heute' : 'ganz');
     // (an arm without the router it serves is nothing)
     if (!drin(t, w)) return Object.assign({}, w, t.ohne && !drin({ wege: t.ohne }, w) ? t.ohne : null, t.wege);
     return Object.assign(
@@ -126,7 +128,7 @@ export const GGFTREPPE = (() => {
         setze(K);
         // (what was switched on besides stays switched on)
         if (ding(id).wege)
-          K.setzeWege(K.Z.stufe === 'eigen' ? Object.assign({}, w, ding(id).wege) : A.stufeVon(K.Z.stufe).wege);
+          K.setzeWege(K.Z.stufe === 'eigen' ? Object.assign({}, w, ding(id).wege) : K.mit(A.stufeVon(K.Z.stufe).wege));
       }
       K.F.tipp = null;
       K.merke();

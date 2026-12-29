@@ -316,6 +316,25 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V58: Der Block aus ganzen Platten (29.12.2026)
+
+Falko, 29.12.2026, 10:32: „… leider haben sie nur 60er statt 50er Breite Leimholzplatten. Da müssen wir uns was einfallen lassen“; 11:11: „Vielleicht machen wir einfach einen 60er-Block, schneiden immer 10 cm Stirnholz dann ab und kleben die 10 cm dann zum Beispiel zu 5 zu einem 50 x 30 Brett“; 20:25: „… sodass man diese Vorgehensweise in allen Varianten … aber auch für große, kleine, mittlere Bretter eben sehen kann … im Film“.
+
+Vor dem Leimen wird nichts mehr gesägt. Die Platten bleiben, wie sie im Laden stehen; geteilt wird erst die fertige Scheibe, auf der Tischkreissäge gegen einen Anschlag.
+
+| Brett | Platten | eine Scheibe wird | aus einem Block |
+|---|---|---|---|
+| Groß 50 × 30 | 17 Stück 80 × 60 | ein Brett 49,5 cm und ein Streifen 10 cm | 19 Bretter, dazu 3 aus je fünf Streifen; 4 Streifen übrig (rund 40 × 30) |
+| Mittel 40 × 25 | 14 Stück 80 × 40 | ein Brett | 22 Bretter |
+| Klein 30 × 20 | 11 Stück 80 × 60 | zwei Bretter | 50 Bretter |
+
+- **Rechnung** (`fert/fert_block.js`): `ganz(l, b)` sucht Platte, Schnittmaß und Streifen, `brett(B, wege)` macht das Brett um die paar Millimeter kürzer, `plan()` gibt dazu `scheiben`, `teil` (`k`, `saege`, `streif`, `je`, `dazu`, `rest`, `brett`) und `haelften`. Der Säge-Rest wird dabei auf einen Klotz geschraubt (`FWEGE.mitPlatte`).
+- **Zwei Hälften:** 17 Lagen dauern mit der Rolle länger, als der Leim offen bleibt (10 Minuten angesetzt). Also erst neun Lagen in die Zwingen, eine Stunde Pause, dann die übrigen acht darauf. Mit Leimgerät entfällt das.
+- **Schalter, keine Stufe:** In „Alle Zahlen“ steht unter den Stufen „Der Block: Wie heute | Ganze Platten“. Er gilt für jede Stufe (`GGFKETTE.Z.platte`, `mit`, `jetzt`). Im Bereich „Werkstatt“ gibt es dazu die Stufe „Ganze Platten“ und den Haken „Ganze Platten verleimen“, der sich mit allem anderen kombinieren lässt.
+- **Film:** die Schritte `ausrichten-u` bis `loesen-u` (erste Hälfte, `gg_fertigung_presse.js` und `gg_fertigung_heute.js`; den hohen Anschlag bringt der zweite Mann), `scheibeteilen` und `streifenkleben` (`fert/fert_st_teilen.js`, `gg/gg_fs_teilen.js`), auf dem Rollwagen Scheiben und Streifen; mehr als 25 kleine Bretter fahren zweimal.
+- **Angenommen:** 0,7 Minuten je Schnitt, 5 Minuten zum Einrichten, 8 Minuten je Brett aus Streifen. Niemand hat so einen Block bisher gebaut, das steht auch dabei.
+- **Prüfungen:** `viz3/test/unit/fert_ganz.test.mjs` (alle Stufen, alle Größen, Rechnung, Schritte, Wege), `natur_fertigung:ganz`.
+
 ## V50: Fräsplatz von Hand (27.12.2026)
 
 Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen … gibt es doch auch solche … manuellen Fräsvorrichtungen, wo ich die Fräse selbst über den Frästisch in x, y und ggf. auch Z-Richtung fahre … Dann müsste das Brett nicht den Frästisch verlassen, bis es zum Schleifen geht.“ 21:03: „Ja, bitte achte genauestens auf Details und Umsetzbarkeit und jegliche Zwischenschritte und physische, prozessuale Sinnhaftigkeit von Aufbau und einzelnen Schritten“.
@@ -514,3 +533,5 @@ Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie
 **V56 online seit 28.12.2026, 21:29** (bfed5371a): Prüfpaket 52373601855, Prüfen 52373601939, Feature 52365012524 und 52373557981.
 
 **V57 online seit 29.12.2026, 00:50** (6484d06db): Prüfpaket 52407682893, Prüfen 52407682897, Feature 52393862174, 52400635489, 52407642191.
+
+**V58 online seit 29.12.2026, 22:23** (6355bbfd6): Prüfpaket 52614109543, Prüfen 52614109425, Feature 52610346770 und 52614063837.

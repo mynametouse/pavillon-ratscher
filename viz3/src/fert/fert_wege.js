@@ -4,7 +4,8 @@
 // quicker one with the machines that are there (da: true), ways with a new machine, one that goes by itself. How they are reckoned with: fert/fert_ablauf.js.
 //   FWEGE.SCHRITTE   the steps with their ways      .GRUPPEN .BEI   where they belong, how one says it      .STUFEN   five ready ways through all of them
 //   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
-//                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
+//                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today; platte: 'heute' the panel as wide as the
+//                    board, 'ganz' whole panels of the store – only the slice is cut, fert/fert_block.js)
 //   FWEGE.IDEEN .IDEE  four ideas beyond them, reckoned only (V47), and the stage that has them all
 //   FWEGE.PLATZ        the stage „Fräsplatz von Hand“ (V50): „Schneller“ and one table on which every edge, groove and face is routed by hand      .NEBEN  both stages beside the row of STUFEN
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
@@ -142,6 +143,9 @@ export const FWEGE = (() => {
       name: 'Block verleimen',
       satz: 'Leim in jede Fuge, jede Platte in die Ecke am Anschlag, vorn zwei Leisten dagegen, von der Mitte nach außen pressen, dann vier Stunden Ruhe',
       je: 'fuge',
+      // (V58: with a roller more panels than the glue waits for are pressed in two goes – the clamps once more on and off, an hour between them)
+      plus: (B, W, M) => (M && M.P.haelften && /^(zwingen|rahmen)$/.test(W.k) ? W.block / M.n : 0),
+      ruht: (W, M) => (M.P.haelften && /^(zwingen|rahmen)$/.test(W.k) ? FBLOCK.ANZUG : 0),
       wege: [
         // (block: stops, small beams, ten clamps, all of it off again, washing up – the same for every block; m: glue and panel, joint by joint. Both of them counted)
         w('zwingen', 'hand', 'Leimrolle, kleine Balken und zehn Zwingen, zu zweit', {
@@ -210,6 +214,8 @@ export const FWEGE = (() => {
       name: 'Rohlinge sägen',
       satz: 'den Block hochkant zwischen die Schienen, Scheibe für Scheibe bis zur Hälfte, den Rest auf ein Brett stellen und weiter, jede ein wenig dicker als das fertige Brett',
       je: 'schnitt',
+      // (V58: whole panels: every slice over the table saw, the strips glued to boards)
+      plus: (B, W, M) => (M && M.P.teil ? (FBLOCK.TEILEN.fix + FBLOCK.TEILEN.je * M.P.scheiben + FBLOCK.TEILEN.brett * M.P.teil.dazu) / M.n : 0), // prettier-ignore
       wege: [
         // (one pushes, one takes off: a minute and a third a cut on 40 cm, for two; block: lifting in, clamping, the rest out and onto the board, stacking – 23 minutes for two)
         w('zwei', 'hand', 'Blockbandsäge, Block zu zweit hineinheben', {
@@ -258,7 +264,10 @@ export const FWEGE = (() => {
       je: 'umfang',
       // round corners are ground on a disc sander when the saw does it; broken ones (3 mm) are done while sanding. The router drives round them; on the whole block
       // they are four runs down its edges, once for all its boards
-      plus: (B, W) => (B.ecke > 3 && !W.cnc && W.k !== 'hobel' ? 2.5 : 0),
+      // (V58: a slice that has been cut to length has two clean ends already: two sides instead of four, a third less – assumed)
+      plus: (B, W) =>
+        (B.ecke > 3 && !W.cnc && W.k !== 'hobel' ? 2.5 : 0) -
+        (B.ganz && /^(schiene|schlitten)$/.test(W.k) && FBLOCK.rand(B.l, B.b, B.ganz).l === 0 ? W.m * 0.3 : 0),
       wege: [
         w('schiene', 'hand', 'Handkreissäge an der Schiene', {
           m: 8,
@@ -930,6 +939,7 @@ export const FWEGE = (() => {
   ];
   const mitCnc = {
     zugabe: 3,
+    platte: 'heute',
     format: 'cnc',
     'planen-o': 'cnc',
     rille: 'cnc',
@@ -939,6 +949,7 @@ export const FWEGE = (() => {
   };
   const HEUTE = {
     zugabe: 3,
+    platte: 'heute',
     platten: 'einzeln',
     leimen: 'zwingen',
     saegen: 'zwei',
@@ -1096,7 +1107,33 @@ export const FWEGE = (() => {
       wie: 'Vorn ein 120er, hinten ein 150er Band, je Seite drei ganz dünne Durchgänge. Von Hand bleiben Kanten und Rille, und nach dem Wässern reicht ein Gang mit 240. Es klappt, wenn man nach dem Öl keine geraden Linien sieht. Brennt das feine Band, weniger zustellen.',
     },
   ];
+  // V58 (Falko, 29.12.2026: the panels of the store in Suhl as they are, 80 × 60 and 80 × 40). An idea of its own: it goes with every way through the workshop, and nobody has made such a block yet
+  IDEEN.push({
+    id: 'ganz',
+    solo: true,
+    eur: [0, 0],
+    name: 'Ganze Platten verleimen, erst die Scheibe teilen',
+    wege: { platte: 'ganz' },
+    wie: 'Groß: 17 Platten 80 × 60, jede Scheibe bei 49,5 cm durchsägen, je fünf der 10-cm-Streifen zu einem weiteren Brett verkleben. Mittel: 14 Platten 80 × 40. Klein: 11 Platten 80 × 60, jede Scheibe halbieren. Vor dem Leimen wird nichts gesägt. Es klappt, wenn die Streifenfugen dicht sind: erst ein Probebrett kleben.',
+  });
   const SCHNELL = Object.assign({}, HEUTE, ...TIPPS.map(t => t.wege));
+  // … and as a stage: today's machines, today's ways, only the block is another one
+  const alsGanz = w => Object.assign({}, w, { platte: 'ganz' }, w.saegen === 'zwei' && { saegen: 'klotz' });
+  // whole panels go with every stage: the same ways with the other block, and back
+  const mitPlatte = (w, k) => {
+    if (k === 'ganz') return alsGanz(w);
+    const z = Object.assign({}, w, { platte: STUFEN[0].wege.platte }),
+      y = Object.assign({}, z, { saegen: STUFEN[0].wege.saegen });
+    // (screwing the rest onto a block came with it: was everything else as today, that goes again, too)
+    return w.saegen === 'klotz' && SCHRITTE.every(s => y[s.id] === STUFEN[0].wege[s.id]) ? y : z;
+  };
+  const GANZ = {
+    id: 'ganz',
+    name: 'Ganze Platten',
+    kurz: 'Ganze Platten',
+    satz: 'Eure Maschinen von heute, aber der Block entsteht aus ganzen Platten, wie sie im Laden stehen. Geteilt wird erst die Scheibe, und aus den Streifen werden weitere Bretter. Gerechnet, noch nicht ausprobiert.',
+    wege: alsGanz(HEUTE),
+  };
   const IDEE = {
     id: 'ideen',
     name: 'Neue Ideen',
@@ -1258,10 +1295,11 @@ export const FWEGE = (() => {
     // (an idea that is there by now is not taken back by the proposal it goes beyond)
     STUFEN[1].wege = Object.assign({}, STUFEN[0].wege, ...offen(TIPPS), ...offen(hat.filter(t => IDEEN.includes(t)))); // prettier-ignore
     IDEE.wege = Object.assign({}, STUFEN[1].wege, ...offen(IDEEN.filter(t => !t.solo)));
+    GANZ.wege = alsGanz(STUFEN[0].wege);
     // (where the big router stands already nothing is left for it)
     PLATZ.wege = Object.assign({}, STUFEN[1].wege, STUFEN[0].wege['planen-o'] === 'cnc' ? null : ALLES);
     return STUFEN[0].wege;
   }
-  return { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, PLATZ, NEBEN: [IDEE, PLATZ], TIPPS, IDEEN, NEU, ANFANG: HEUTE, stand, mitCnc }; // prettier-ignore
+  return { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, PLATZ, GANZ, NEBEN: [GANZ, IDEE, PLATZ], TIPPS, IDEEN, NEU, ANFANG: HEUTE, stand, mitCnc, mitPlatte }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.FWEGE = FWEGE;

@@ -38,6 +38,7 @@ export const FBK = (() => {
     { id: 'block', g: 'block', art: 'kniff', name: 'Block mit dem Hobel abrichten', tut: 'zwei Flächen statt vieler Schnitte', ding: 'block', ort: 'leim' },
     { id: 'rundum', g: 'block', art: 'kniff', name: 'Block rundum fertig schleifen', tut: 'die Seiten einmal am Block, nicht an jedem Brett', braucht: ['block'], ding: 'rundum', ort: 'leim' },
     { id: 'klotz', g: 'block', art: 'kniff', name: 'Rest auf einen Klotz schrauben', tut: 'holt noch Bretter aus dem letzten Stück', ding: 'klotz', ort: 'saege' },
+    { id: 'ganz', g: 'block', art: 'kniff', name: 'Ganze Platten verleimen', tut: 'geteilt wird erst die Scheibe, aus Streifen werden Bretter', braucht: ['kreis'], ding: 'ganz', ort: 'leim' },
     { id: 'zugabe', g: 'block', art: 'kniff', name: 'Gerader sägen, 2 mm Zugabe', tut: 'ein Drittel weniger zu schleifen', ding: 'zugabe', ort: 'saege' },
     { id: 'band', g: 'block', art: 'kniff', name: 'Geschärftes Band für jeden Block', tut: 'dann reichen anderthalb Millimeter', braucht: ['zugabe'], ding: 'band', ort: 'saege' },
     { id: 'rahmenpresse', g: 'block', art: 'maschine', name: 'Rahmenpresse aus Stahl', tut: 'presst den Block mit Spindeln', typ: 'ws-presse', ding: 'rahmenpresse', ort: 'leim', spaeter: true },
@@ -160,6 +161,7 @@ export const FBK = (() => {
   const TIPPS = ['serie', 'grob', 'zugabe', 'gang', 'block', 'rahmen', 'fein', 'schraeg', 'spitzen', 'packen', 'klotz', 'presse'], // prettier-ignore
     STUFE = {
       heute: HEUTE,
+      ganz: [...HEUTE, 'klotz', 'ganz'],
       schnell: [...HEUTE, ...TIPPS],
       ideen: [...HEUTE, ...TIPPS, 'band', 'rundum', 'vnut', 'feld'],
       // (what the table does itself – planing, groove, edges – needs none of the knacks for the drum, the jig and the saw)
@@ -216,7 +218,7 @@ export const FBK = (() => {
     return ((q.m + q.e) * A.VOR.satz) / 60 + q.vb;
   };
   function wege(an, B, lieber = {}) {
-    const Z = { zugabe: an.includes('band') ? 1.5 : an.includes('zugabe') ? 2 : 3 },
+    const Z = { zugabe: an.includes('band') ? 1.5 : an.includes('zugabe') ? 2 : 3, platte: an.includes('ganz') ? 'ganz' : 'heute' }, // prettier-ignore
       T = Object.assign({}, B),
       // (the brick of it that was ticked last)
       rang = (id, W) => (BRAUCHT[id + '.' + W.k] || []).reduce((n, i) => max(n, an.indexOf(i)), -1),
@@ -257,6 +259,7 @@ export const FBK = (() => {
     }
     if (w.zugabe === 2 && an.includes('zugabe')) M.set('zugabe', ['saegen']);
     if (w.zugabe === 1.5 && an.includes('band')) M.set('band', ['saegen']);
+    if (w.platte === 'ganz' && an.includes('ganz')) M.set('ganz', ['leimen', 'saegen']);
     M.set('exzenter', [...(M.get('exzenter') || []), 'schleifen', 'fein']);
     if (M.has('fraese') && an.includes('nebenher')) M.set('nebenher', M.get('fraese').slice(0, 1));
     // (what another brick goes by is used with it)

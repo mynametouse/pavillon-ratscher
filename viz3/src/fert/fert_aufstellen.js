@@ -31,10 +31,10 @@ export const FSTELL = (() => {
     // the scenes the ready layouts have room for
     BEKANNT = {
       platten: ['plattenwagen:einzeln', 'plattenwagen:wagen'],
-      leim: ['film', 'leimgeraet', 'blockrund', 'vnut'],
+      leim: ['film', 'leimgeraet', 'blockrund', 'vnut', 'streifenkleben'],
       saege: ['film'],
       trommel: ['film'],
-      kreis: ['film'],
+      kreis: ['film', 'scheibeteilen'],
       fraese: ['film'],
       fraesplatz: ['handfraes'],
       bank: ['film', 'feld', 'nachschleifen', 'feingang'],

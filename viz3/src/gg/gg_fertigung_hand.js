@@ -591,6 +591,7 @@ export const GGFWERK = (() => {
       (k === 'tisch' ? bank : G).add(st);
       H.L[k] = L.filter(q => q.kap === 'hand' && !q.szene && q.wo === k);
     }
+    H.szene = L.some(q => q.szene === 'scheibeteilen');
     setz(H.st.tisch, TISCH.x, TISCH.y, 0);
     H.st.trommel.visible = H.st.saege.visible = false;
     const T = H.st.tisch,
@@ -681,6 +682,8 @@ export const GGFWERK = (() => {
     return H;
   }
   const braucht = (H, k) => H.L[k].length > 0;
+  // (V58: a scene may play at the table saw where the way itself needs none any more – with the router: the garden's own steps aside for it, too)
+  const raeumt = (H, k) => braucht(H, k) || (k === 'saege' && H.szene);
   // the machines are a few thousand triangles each: one at a time
   function weiter(H) {
     const k = H.stufen.shift();
@@ -692,7 +695,7 @@ export const GGFWERK = (() => {
     if (H.los) return;
     H.los = true;
     for (const k of BEIDE) {
-      if (!braucht(H, k)) continue;
+      if (!raeumt(H, k)) continue;
       // (today's machines are part of the building's nets until they are moved for the first time)
       const e = H.ort[k],
         S = e && WSTUECK.von(e.key);

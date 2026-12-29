@@ -65,17 +65,25 @@ export const GGNEU = (() => {
   // V55 (Falko, 28.12.2026, 9:18: „… neue Baumsorten … vielleicht höherwertige Grafiken … Die sollen auch im Privatgartenprojekt zur Verfügung stehen“)
   // V56 (Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …“; 9:45: „der Privatgarten … ist sozusagen einer von vielen allgemeinen Gärten“)
   // V57 (Falko, 28.12.2026, 15:52: „Ich hätte gerne eine Vorlagenbibliothek“): four more themes in it, for this garden the one with the gravel
+  // V58 (Falko, 29.12.2026, 20:25: „… sodass man diese Vorgehensweise … im Film … sehen kann“): the block of whole panels, told with the large board, whatever is chosen in „Fertigung“
+  const ganz = () => {
+    const { l, b, h } = window.FBLOCK.GROESSEN[2];
+    return window.GGFERTIGUNG.block({
+      wege: window.FABLAUF.GANZ.wege,
+      B: Object.assign({}, window.GGFKETTE.Z.B, { l, b, h }),
+    });
+  };
   const NEUES = [
+    {
+      name: 'Bretter aus ganzen Platten',
+      satz: 'Nichts vorher zusägen, aus den Streifen wird noch ein Brett: der Film dazu',
+      bild: idee('ganz'),
+      hin: ganz,
+    },
     {
       name: 'Kiesgarten',
       satz: 'Neu unter den Vorlagen: Kies, Gräser und Blüten, fast kein Gießen',
       bild: () => BASE + 'gaerten/v-kiesgarten-tag.jpg',
-      hin: regal('gaerten'),
-    },
-    {
-      name: 'Eine Vorlagenbibliothek',
-      satz: 'Sechzehn ganze Gärten, jeder um die Häuser und Bäume von heute herum',
-      bild: idee('vorlagen'),
       hin: regal('gaerten'),
     },
     {
@@ -95,7 +103,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V57',
+  const VERSION = 'V58',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

@@ -93,6 +93,9 @@ body[data-ggfertigung="1"] #ggbib { display: none !important; }
 .ff-laden button:hover { background: var(--plate); }
 .ff-laden button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .ff-tab small { display: block; color: var(--muted); }
+/* V58: what the block is made of, a switch beside the stages */
+.ff-platte { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 9px; font-size: 12.5px; }
+.ff-platte + p { padding: 0 0 9px; }
 .ff-fi a { color: inherit; text-underline-offset: 2px; }
 .ff-klemmt { display: flex; gap: 8px; padding: 9px 11px; border-radius: 10px; background: var(--gg-warnbg); color: var(--gg-warnfg); font-size: 12.5px; line-height: 1.42; }
 .ff-klemmt .ff-ic { flex: none; margin-top: 2px; }

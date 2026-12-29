@@ -115,7 +115,7 @@ export const GGFERTIGUNG = (() => {
   // „Einrichten“, or away with it; o.dach: which roof (gg/gg_fertigung_vorschlag.js)
   function einrichten(o = {}) {
     const R = rahmen(),
-      r = GGFPLATZ.richte(K.Z.stufe, o);
+      r = GGFPLATZ.richte(K.jetzt(), o);
     if (R && R.waehle) R.waehle(null);
     if (!r)
       toast(
@@ -216,8 +216,8 @@ export const GGFERTIGUNG = (() => {
   let wartet = 0;
   function vorbau() {
     clearTimeout(wartet);
-    const id = K.Z.stufe + (K.Z.stufe === 'eigen' ? JSON.stringify(K.wege()) : '');
-    if (U.an && VOR.id !== id) Object.assign(VOR, { id, L: [['fert-fraese', {}], ...GGFPLATZ.braucht(K.Z.stufe)] });
+    const id = K.jetzt() + K.Z.platte + (K.Z.stufe === 'eigen' ? JSON.stringify(K.wege()) : '');
+    if (U.an && VOR.id !== id) Object.assign(VOR, { id, L: [['fert-fraese', {}], ...GGFPLATZ.braucht(K.jetzt())] });
     const q = U.an && VOR.L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[1])));
     if (!q) return;
     const tu = () => {

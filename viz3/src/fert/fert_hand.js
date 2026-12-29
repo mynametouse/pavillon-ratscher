@@ -49,7 +49,9 @@ export const FHANDW = (() => {
     const bruecke = wege['planen-o'] === 'bruecke',
       fein = wege.schleifen === 'fein',
       gesaegt = !/^(hobel|fein)$/.test(wege.format),
-      seiten = roh => dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma((R.b - B.b) / 2) === '1' ? 'geht ein Millimeter' : `gehen ${komma((R.b - B.b) / 2)} Millimeter`} weg.`, roh && { roh }); // prettier-ignore
+      // (V58: cut out of a whole slice it is as long as it shall be)
+      lang = !!B.ganz && !R.rl,
+      seiten = roh => lang ? dazu('saeumen', 'saege', 6.5, m('format'), 'Noch zwei Seiten auf der Tischkreissäge', `Auf Länge ist es schon. An den langen Seiten ${komma(R.rb) === '1' ? 'geht noch ein Millimeter' : `gehen noch ${komma(R.rb)} Millimeter`} weg.`, Object.assign({ seiten: 2 }, roh && { roh })) : dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma((R.b - B.b) / 2) === '1' ? 'geht ein Millimeter' : `gehen ${komma((R.b - B.b) / 2)} Millimeter`} weg.`, roh && { roh }); // prettier-ignore
     // (V50: at the routing place the sides are what the board lies against, and the last thing done there are its edges: so they are sawn before)
     if (bruecke && gesaegt) seiten(true);
     dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? `${grob ? 'Vorn das grobe 40er Band, hinten das 80er' : 'Die Höhe stellt ihr einmal für alle ein'}. Sind die Bleistiftstriche weg, ist es plan.` : 'Zwei Walzen, zwei 80er Bänder: dünner Zug um Zug, bis alle Sägerillen weg sind.', { serie: serie ? q : 0 }); // prettier-ignore
@@ -294,8 +296,12 @@ export const FHANDW = (() => {
     S1 = -0.36,
     schub = v => (v < 0.24 ? S0 : v < 0.8 ? mix(S0, S1, (v - 0.24) / 0.56) : mix(S1, S0, teil(v, 0.8, 1)));
   function saege(B, s, u, o) {
-    const j = min(3, Math.floor(u * 4)),
-      v = u * 4 - j,
+    // (s.seiten: 2 – only the long sides, half a turn between them)
+    const n = s.seiten || 4,
+      um = 4 / n,
+      j1 = min(n - 1, Math.floor(u * n)),
+      j = j1 * um,
+      v = u * n - j1,
       schraeg = s.id === 'schweizer',
       lade = !schraeg || s.lade,
       F = o.form,
@@ -312,16 +318,16 @@ export const FHANDW = (() => {
     const Q = schraeg ? F.bevel : F.saum,
       neu = -(j + 1) * (PI / 2), // side j to the blade
       vor = j % 2 ? b : l; // half of it across the blade while the last side was sawn
-    for (let k = 0; k < 4; k++) Q[k] = k < j ? 1 : 0;
-    o.az = j ? mix(neu + PI / 2, neu, dreh) : neu;
-    o.p[0] = mix(j ? e - vor : e - quer, e - quer, dreh);
+    for (let k = 0; k < 4; k++) Q[k] = k < j || (um === 2 && k % 2) ? 1 : 0;
+    o.az = j ? mix(neu + (um * PI) / 2, neu, dreh) : neu;
+    o.p[0] = mix(j && um === 1 ? e - vor : e - quer, e - quer, dreh);
     // how far through: the teeth meet the wood a hand's breadth before the blade's middle
     const zahn = 0.075;
     if (lade) {
       const y = schub(v) + KS.hinten - laengs,
         q = clamp((zahn - (y - laengs)) / (2 * laengs), 0, 1);
       o.lade = schub(v);
-      o.p[1] = j ? mix(S0 + KS.hinten - quer, y, dreh) : y;
+      o.p[1] = j ? mix(S0 + KS.hinten - (um === 2 ? laengs : quer), y, dreh) : y;
       o.p[2] = KS.z + KS.lade + (j ? 0.05 * sin(PI * dreh) : 0);
       if (v > 0.24) Q[j] = v < 0.8 ? q : 1;
       drueck(q);

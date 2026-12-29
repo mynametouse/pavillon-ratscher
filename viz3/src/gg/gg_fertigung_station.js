@@ -87,6 +87,18 @@ export const GGFSTAT = (() => {
     return {
       // its meshes: [geometry, material] …, its middle at its zero
       brett(zu, nachher) {
+        // (V58: whole slices of the block, and the strips that are cut off them)
+        if (r && r.P && r.P.teil && (zu === 'scheibe' || zu === 'streifen')) {
+          const P = r.P,
+            w = P.w / 2,
+            k = zu + 'M';
+          if (!r[k]) {
+            const x0 = zu === 'scheibe' ? -w : w - 1 - P.teil.streif;
+            r[k] = GGFKIT.stueck(P, x0, zu === 'scheibe' ? w : w - 1, -P.t / 2, P.t / 2, 400, 400 + P.dicke);
+            r[k].translate(zu === 'scheibe' ? 0 : -(x0 + w - 1) / 2000, -(400 + P.dicke / 2) / 1000, 0);
+          }
+          return [[r[k], [r.mHirn, r.mLang]]];
+        }
         if (r && r.brettG) {
           const k = zu === 'roh' ? 'rohM' : 'brettM';
           if (!r[k]) {

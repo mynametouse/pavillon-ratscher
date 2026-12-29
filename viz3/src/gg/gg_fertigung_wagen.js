@@ -19,6 +19,7 @@
 //   GGFWAGEN.ton(H)              a soft rolling, for FTON.lauf; its klang, if there is one: a single sound that is due just now, once, for FTON.klang (the brake, the wood put down)
 //   GGFWAGEN.blick(H, u, frei) → [eye, aim, angle, name]   beside him and a little ahead; on longer ways a second one that sees him come. frei([x, y, z], [x, y, z]) → true: nothing between
 import * as THREE from 'three';
+import { FBLOCK } from '../fert/fert_block.js';
 import { FHALLE } from '../fert/fert_halle.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FNETZ } from '../fert/fert_netz.js';
@@ -33,7 +34,7 @@ import { GGFZWEI } from './gg_fertigung_zwei.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
 export const GGFWAGEN = (() => {
   const { clamp, teil, mix, v3, ort, viele, ausNetz } = GGFKIT,
-    { sin, cos, max, min, hypot, atan2, abs, round, PI } = Math,
+    { sin, cos, max, min, hypot, atan2, abs, round, ceil, floor, PI } = Math,
     D2R = PI / 180,
     { MASS, wrap } = FWAGEN;
   const STAPEL = 5; // so many boards are an armful
@@ -173,7 +174,7 @@ export const GGFWAGEN = (() => {
         W.pl.G.userData.lose = true;
         g.add(W.pl.G);
       } else {
-        const N = was === 'block' ? FWAGEN.hubwagen() : FWAGEN.rollwagen({ faecher: FWAGEN.faecher(P.n) });
+        const N = was === 'block' ? FWAGEN.hubwagen() : FWAGEN.rollwagen({ faecher: FWAGEN.faecher(LADUNG(P, B)) });
         g.add(FSTOFF.gruppe(N, 'fest'));
         if (was === 'block') {
           g.add((W.bremse = FSTOFF.gruppe(N, 'bremse')));
@@ -185,7 +186,7 @@ export const GGFWAGEN = (() => {
           const n = FNETZ.neu();
           n.teil('leiste').stoff('matt');
           n.quader(-0.5, 0.5, -0.5, 0.5, -0.5, 0.5, '#d9c092', { f: 0 });
-          W.leisten = viele(ausNetz(n.fertig(), 'leiste'), 2 * P.n + 8);
+          W.leisten = viele(ausNetz(n.fertig(), 'leiste'), 2 * max(P.scheiben || 0, LADUNG(P, B)) + 8);
           W.leisten.G.userData.lose = true;
           g.add(W.leisten.G);
         }
@@ -220,8 +221,32 @@ export const GGFWAGEN = (() => {
     return V;
   }
   const NASS = /^(nass|oel)$/;
-  function lade(H, W, zu, n, quer) {
-    const key = `${zu} ${n} ${!!quer}`;
+  // V58: out of a block of whole panels come more small boards than go on it at once: two trips
+  const LADUNG = (P, B) => ceil(P.n / max(1, ceil(P.n / FBLOCK.PASST(B))));
+  // … and the strips, as many side by side as the board is long, on top of the two piles
+  function streifen(H, W, n, mit) {
+    const T = H.P.teil,
+      V = W.V.streifen;
+    if (!mit || !T || !T.je) return;
+    const S9 = V || (W.V.streifen = H.bretter(H.P.scheiben, 'streifen'));
+    if (!V) {
+      S9.n = H.P.scheiben;
+      still(S9.G);
+      S9.G.userData.lose = S9.G.userData.fremd = true;
+      W.G.add(S9.G);
+    }
+    const [, , z0] = FWAGEN.brett(n - 1, n, H.B),
+      h = H.P.dicke / 1000,
+      s = T.streif / 1000;
+    for (let i = 0; i < mit; i++) {
+      const j = floor(i / 2),
+        q = j % T.je;
+      S9.setz(i, (q - (T.je - 1) / 2) * (s + 0.002), (i % 2 ? 1 : -1) * FWAGEN.ROLL.stapel, z0 + (H.B.h / 1000 + h) / 2 + 0.002 + floor(j / T.je) * (h + 0.001), 0.6 * sin(i * 3.1), 0, 0); // prettier-ignore
+    }
+    S9.zahl(mit);
+  }
+  function lade(H, W, zu, n, quer, mit = 0) {
+    const key = `${zu} ${n} ${!!quer} ${mit}`;
     if (W.key === key) return;
     W.key = key;
     if (W.was === 'platten') {
@@ -245,7 +270,7 @@ export const GGFWAGEN = (() => {
       }
     } else {
       const nass = NASS.test(zu),
-        N = max(H.P.n, n || 0);
+        N = max(zu === 'scheibe' ? 0 : LADUNG(H.P, H.B), n || 0);
       for (const k in W.V) W.V[k].zahl(0);
       let k = 0;
       W.rechen.visible = nass;
@@ -258,6 +283,7 @@ export const GGFWAGEN = (() => {
       }
       V.zahl(n);
       W.leisten.zahl(k);
+      streifen(H, W, n, mit);
     }
   }
   const boden = (z, x, y) => (typeof z === 'function' ? z(x, y) : z || 0);
@@ -304,7 +330,7 @@ export const GGFWAGEN = (() => {
     const wo = Array.isArray(ort0) ? { x: ort0[0], y: ort0[1], az: ort0[2], z: hoch } : ort0.z === undefined ? Object.assign({}, ort0, { z: hoch }) : ort0; // prettier-ignore
     const W = H.W[(last && last.was) || 'bretter'];
     if (!W) return;
-    lade(H, W, (last && last.zu) || 'roh', last ? (last.n ?? 0) : 0, last && last.quer);
+    lade(H, W, (last && last.zu) || 'roh', last ? (last.n ?? 0) : 0, last && last.quer, (last && last.mit) || 0);
     const o = `${wo.x} ${wo.y} ${wo.az} ${typeof wo.z === 'function' ? 'f' : wo.z || 0}`;
     if (W.ort === o && W.G.visible) return;
     setzWagen(W, wo.x, wo.y, H.um.get(platz(W.was, wo)) ?? wo.az, wo.z, null, 1);
@@ -372,7 +398,7 @@ export const GGFWAGEN = (() => {
   function schiebt(H, f, T, w, t, mx, my, ma, zm) {
     const W = H.W[T.was],
       M = T.M;
-    lade(H, W, f.zu || 'roh', f.n ?? (T.was === 'block' ? 1 : T.was === 'platten' ? H.P.platten : H.P.n), f.quer);
+    lade(H, W, f.zu || 'roh', f.n ?? (T.was === 'block' ? 1 : T.was === 'platten' ? H.P.platten : LADUNG(H.P, H.B)), f.quer, f.mit); // prettier-ignore
     // ---- the brake: off before it rolls, on when it stands ----
     const ab = w.teil === 'ab',
       e = t - T.d + T.ab, // seconds since it stands

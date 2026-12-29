@@ -42,6 +42,7 @@ export const GGFKETTE = (() => {
     stunden: A.VOR.stunden,
     satz: A.VOR.satz,
     liter: A.VOR.liter, // € for a litre of petrol: the machines run on a generator
+    platte: 'heute', // V58: 'ganz': the block is glued of whole panels, whatever stage is chosen
     laden: FPLATTE.LADEN[0].id, // where the panels come from
     zahlen: {},
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
@@ -72,7 +73,11 @@ export const GGFKETTE = (() => {
         if (s.wege.some(w => w.k === k)) Z.wege[s.id] = k;
       }
       Z.wege.zugabe = [1.5, 2].includes(v.wege.zugabe) ? v.wege.zugabe : 3;
+      Z.wege.platte = v.wege.platte === 'ganz' ? 'ganz' : 'heute';
     }
+    Z.platte = v.platte === 'ganz' ? 'ganz' : 'heute';
+    if (Z.stufe === 'eigen') Z.platte = (Z.wege && Z.wege.platte) || 'heute';
+    if (Z.stufe === 'ganz') Object.assign(Z, { stufe: 'heute', platte: 'ganz' });
     if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
     if (obj(v.dazu)) {
       const zahlOk = x => Number.isFinite(x) && x >= -30 && x <= 600,
@@ -129,8 +134,12 @@ export const GGFKETTE = (() => {
   }
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
   // (V47: the ideas are a stage of their own between the quicker one and the router, V50: so is the routing place one works by hand)
-  const ALLE = () => [...A.STUFEN.slice(0, 2), ...A.NEBEN, ...A.STUFEN.slice(2)];
-  const wege = () => A.passend(Z.stufe === 'eigen' ? Z.wege : A.stufeVon(Z.stufe).wege);
+  const ALLE = () => [...A.STUFEN.slice(0, 2), ...A.NEBEN.filter(s => s !== A.GANZ), ...A.STUFEN.slice(2)];
+  // V58 (Falko, 29.12.2026, 20:25: „… diese Vorgehensweise in allen Varianten … aber auch für große, kleine, mittlere Bretter“): the block of whole panels is a switch beside the stages,
+  // it goes with each of them. JETZT: the stage by its name for the plans and tables – today with whole panels is the stage 'ganz'
+  const mit = w => (Z.platte === 'ganz' ? A.mitPlatte(w, 'ganz') : w),
+    jetzt = () => (Z.stufe === 'heute' && Z.platte === 'ganz' ? 'ganz' : Z.stufe),
+    wege = () => A.passend(Z.stufe === 'eigen' ? Z.wege : mit(A.stufeVon(Z.stufe).wege));
   const E = w => ({
     // (V52: the makes chosen in the area „Werkstatt“ belong to one's own ways: gg/gg_werkbereich.js inKette)
     ...(Z.stufe === 'eigen' && (!w || w === Z.wege) ? Z.dazu : null),
@@ -164,11 +173,11 @@ export const GGFKETTE = (() => {
       H = A.rechne(E(A.STUFEN[0].wege)),
       i = A.STUFEN.findIndex(s => s.id === Z.stufe),
       vor = A.NEBEN.some(s => s.id === Z.stufe) ? A.STUFEN[1] : i > 1 ? A.STUFEN[i - 1] : null,
-      davor = vor ? A.rechne(E(vor.wege)) : null;
+      davor = vor ? A.rechne(E(mit(vor.wege))) : null;
     return (alt = {
       J,
       H,
-      gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
+      gegen: jetzt() === 'heute' ? null : A.lohnt(H, J, E()),
       davor: davor ? { name: vor.name, L: A.lohnt(davor, J, E()) } : null,
       allein: J.cnc ? A.allein(E()) : null,
     });
@@ -297,13 +306,40 @@ export const GGFKETTE = (() => {
   }
   // V28: the block the board comes from, and what one has to buy for so many of every size; V33: whole panels of a real shop, with their delivery (Falko, 24.12.2026, 16:22: „Die
   // solltest du sozusagen bei der Kostenkalkulation mit berücksichtigen“)
+  // (nothing to choose once whole panels are what they do every day)
+  function platten(J) {
+    if (A.STUFEN[0].wege.platte === 'ganz') return '';
+    const P = J.block,
+      T = P.teil,
+      cm = v => de(v / 10, 1),
+      satz = !T
+        ? 'Geteilt wird nichts.'
+        : T.k > 1
+          ? 'Jede Scheibe gibt zwei Bretter.'
+          : `Jede Scheibe wird bei ${cm(T.saege)} cm durchgesägt, aus je ${ZAHL[T.je]} Streifen wird noch ein Brett.`;
+    return `<div class="ff-platte"><span>Der Block</span><div class="ff-laden" role="group" aria-label="Woraus der Block wird">${[
+      ['heute', 'Wie heute'],
+      ['ganz', 'Ganze Platten'],
+    ]
+      .map(([k, n]) => `<button type="button" data-platte="${k}" aria-pressed="${k === Z.platte}">${n}</button>`)
+      .join('')}</div></div>${Z.platte === 'ganz' ? `<p class="gg-leise">${P.platten} Platten ${cm(P.l)} × ${cm(P.w)} cm, wie sie im Laden stehen: vorher wird nichts gesägt. ${satz} ${P.n} Bretter aus einem Block. Gerechnet, noch nicht ausprobiert.</p>` : ''}`; // prettier-ignore
+  }
+  const ZAHL = ['', 'einem', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
   const geldst = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // … and what becomes of a slice that is longer than the board
+  function teile(P, zeile, cm) {
+    const T = P.teil,
+      halb = P.haelften && /^(zwingen|rahmen)$/.test(wege().leimen) ? zeile('Verleimt', `erst ${P.haelften} Lagen, eine Stunde Pause, dann ${P.platten - P.haelften} darauf`) : ''; // prettier-ignore
+    if (!T) return halb;
+    if (T.k > 1) return halb + zeile(`${P.scheiben} Scheiben`, `jede gibt ${T.k === 2 ? 'zwei' : T.k} Bretter von ${cm(T.saege)} cm`); // prettier-ignore
+    return `${halb}${zeile(`${P.scheiben} Scheiben`, `bei ${cm(T.saege)} cm durchgesägt`)}${zeile(`${P.scheiben} Streifen`, `${cm(T.streif)} cm breit, je ${ZAHL[T.je]} geben ein Brett`)}${T.rest > 1 ? zeile('Bleibt übrig', `${T.rest} Streifen, zusammengeleimt rund ${cm(T.brett)} × ${cm(P.t)} cm`) : ''}`; // prettier-ignore
+  }
   function block(J) {
     const P = J.block,
       K = P.kauf,
       cm = v => de(v / 10, 1),
       m = q => (q.l >= 1000 ? `${geldst(q.l / 1000)} m` : cm(q.l)) + ` × ${cm(q.b)} cm`, // a panel's length and breadth
-      L = FBLOCK.GROESSEN.map(g => ({ B: g, n: Z.bedarf[g.id] || 0 })),
+      L = FBLOCK.GROESSEN.map(g => ({ B: FBLOCK.brett(g, wege()), n: Z.bedarf[g.id] || 0 })),
       o = laden => ({ klotz: P.klotz, mehr: P.mehr, laden }),
       Q = FBLOCK.bedarf(L, o(Z.laden)),
       S = FPLATTE.laden(Z.laden),
@@ -340,7 +376,7 @@ export const GGFKETTE = (() => {
     }
     return `<div class="ff-laden" role="group" aria-label="Wo ihr die Platten kauft">${FPLATTE.LADEN.map(q => `<button type="button" data-laden="${q.id}" aria-pressed="${q.id === S.id}">${esc(q.name)}</button>`).join('')}</div>
 <p class="gg-leise">${esc(S.wie)}</p>
-<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${K.stueck > 1 ? zeile(`aus ${lang} großen`, `${m(K.P)}, je ${K.stueck} Stücke`) : ''}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden pressen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile(`${P.n} Rohlinge`, `${cm(P.dicke)} cm dick, ${cm(P.rest)} cm bleiben übrig`)}${zeile('Eiche je Brett', `${geldst(P.preis / P.n)} €`)}</tbody></table>
+<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${K.stueck > 1 ? zeile(`aus ${lang} großen`, `${m(K.P)}, je ${K.stueck} Stücke`) : ''}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden pressen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${teile(P, zeile, cm)}${zeile(`${P.n} Rohlinge`, `${cm(P.dicke)} cm dick, ${cm(P.rest)} cm bleiben übrig`)}${zeile('Eiche je Brett', `${geldst(P.preis / P.n)} €`)}</tbody></table>
 ${K.teile > 1 ? `<p>${cm(P.w)} cm breit gibt es sie nur lang, also in ${K.teile === 3 ? 'drei' : 'zwei'} Stücken. Der Block wird ${cm(P.l)} cm hoch statt 80 und gibt ${P.n} Bretter.${S.zuschnitt ? '' : ` Das Teilen dauert rund ${round((lang * K.schnitte * 2 + 5) / 5) * 5} Minuten.`}</p>` : ''}
 <p class="gg-leise">So breit wie die Platte bleibt das Brett nicht: Besäumen kostet rundum mindestens 1 mm. ${J.B.holz === 'raeucher' ? ` Durch und durch dunkel ist es nach etwa ${de(FBLOCK.durch(J.B.h))} Stunden in der Kiste (angenommen).` : ''}</p>
 <h5>So viele Bretter brauche ich</h5><div class="ff-eigen ff-bedarf">${wahl}</div>
@@ -442,13 +478,13 @@ ${verbrauch(block)}
   function spalten(J) {
     const L = ['heute', 'schnell', 'halb'].map(id => {
       const st = A.stufeVon(id);
-      return { id, name: st.name, J: id === Z.stufe ? J : rech(E(st.wege)) };
+      return { id, name: st.name, J: id === jetzt() ? J : rech(E(id === 'heute' ? st.wege : mit(st.wege))) };
     });
     // (a mixture of one's own, or a stage of the future: it takes the place of the quicker one, or of the router's)
-    if (!L.some(q => q.id === Z.stufe)) {
-      const st = A.stufeVon(Z.stufe);
+    if (!L.some(q => q.id === jetzt())) {
+      const st = A.stufeVon(jetzt());
       // (V50: the routing place worked by hand stands beside the big router it could save them)
-      L[st && st !== A.PLATZ ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
+      L[st && st !== A.PLATZ ? 2 : 1] = { id: jetzt(), name: st ? st.name : 'Eure Mischung', J };
     }
     for (const q of L) q.K = preis(q.id, q.J);
     return L;
@@ -496,7 +532,7 @@ ${verbrauch(block)}
   // in front: what every size costs, today and tomorrow. A row is chosen with a click: everything else on the page is about that board
   function preise(J) {
     const S = spalten(J),
-      an = i => (S[i].id === Z.stufe ? ' class="an"' : '');
+      an = i => (S[i].id === jetzt() ? ' class="an"' : '');
     return `<table class="ff-preise"><thead><tr><th><button type="button" class="ff-link" data-akt="kosten" title="Alle Posten einzeln">Kosten je Brett</button></th>${S.map((q, i) => `<th${an(i)}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${groessen(
       S
     )
@@ -522,11 +558,11 @@ ${verbrauch(block)}
       nachStufe = F.kosten === 'stufe',
       i = max(
         0,
-        S.findIndex(q => q.id === Z.stufe)
+        S.findIndex(q => q.id === jetzt())
       ),
       gross = groessen(S),
       L = nachStufe
-        ? S.map(q => ({ name: q.name, an: q.id === Z.stufe, K: q.K, q, x: {} }))
+        ? S.map(q => ({ name: q.name, an: q.id === jetzt(), K: q.K, q, x: {} }))
         : gross.map(g => ({ name: g.name, an: g.an, K: g.K[i], q: S[i], x: { l: g.l, b: g.b, h: g.h } })),
       e = v => `${geldst(v)} €`,
       zeile = (name, fn, k = '') =>
@@ -595,7 +631,7 @@ ${verbrauch(block)}
       .join('')}</div>
 <p class="ff-satz">${st ? (st.id === 'heute' && Z.hat.length ? `So arbeitet ihr jetzt, mit ${Z.hat.length === 1 ? 'einer Neuerung' : `${Z.hat.length} Neuerungen`} seit dem Anfang.` : esc(st.satz)) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
-${teile.wahl || ''}${preise(J)}
+${teile.wahl || ''}${platten(J)}${preise(J)}
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 <div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button><button type="button" class="gg-btn" data-akt="werkstatt" title="Halle, Maschinen und Kniffe, in der Werkstatt von oben">Von oben einrichten</button></div>
@@ -606,7 +642,7 @@ ${auf('messen', 'Eure Zeiten, euer Verbrauch', gemessen(), () => messen(R.H))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
-${auf('geld', 'Kosten', `Material ${geldst(preis(Z.stufe, J).bar)} €, Zeit ${geldst(J.kosten.arbeit)} €`, () => geld(R))}
+${auf('geld', 'Kosten', `Material ${geldst(preis(jetzt(), J).bar)} €, Zeit ${geldst(J.kosten.arbeit)} €`, () => geld(R))}
 ${auf('strom', 'Strom', GGFSTROM.wert(J), () => GGFSTROM.html(J))}
 ${teile.lauf ? teile.lauf(auf, R) : '' /* feat/natur-aufbau: gg/gg_fertigung_lauf.js */}
 ${auf(
@@ -622,7 +658,9 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
-    const gl = ALLE().find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]) && s.wege.zugabe === (w.zugabe || 3));
+    Z.platte = w.platte === 'ganz' ? 'ganz' : 'heute';
+    const gleich = v => A.SCHRITTE.every(q => v[q.id] === w[q.id]) && v.zugabe === (w.zugabe || 3) && v.platte === (w.platte || 'heute'), // prettier-ignore
+      gl = ALLE().find(s => gleich(mit(s.wege)));
     if (gl) Z.stufe = gl.id;
     else {
       Z.stufe = 'eigen';
@@ -653,6 +691,10 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     if (d.kosten) {
       F.kosten = d.kosten;
+      return true;
+    }
+    if (d.platte) {
+      setzeWege(A.mitPlatte(wege(), d.platte));
       return true;
     }
     if (d.laden) {
@@ -809,7 +851,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     setzeWege(q.wege);
     return q.ab ? { ab: q.ab } : {};
   }
-  const KK = { Z, F, E, wege, setzeWege, merke, fuelle, de, eur, esc };
+  const KK = { Z, F, E, wege, mit, setzeWege, merke, fuelle, de, eur, esc };
   // V52: „Haben wir“ from the area „Werkstatt“: from now on it is part of today, or not any more
   const habe = (id, ja = true) => GGFTREPPE.klick(ja ? { habe: id } : { nicht: id }, KK);
   return {
@@ -826,6 +868,8 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     rechnung,
     merke,
     wege,
+    jetzt,
+    mit,
     sauber,
     de,
     eur,

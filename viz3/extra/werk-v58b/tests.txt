@@ -1,0 +1,5 @@
+# werk-v58b: nach dem grünen Lauf 52610346770: Beim Teilen der Scheiben mit Fräse stand die Kreissäge des Gartens in der des Films (gg/gg_fertigung_hand.js raeumt), dazu „1 Minute“.
+natur_fertigung:ganz
+natur_fertigung:hand
+natur_fertigung:block_b
+natur_einfuehrung
