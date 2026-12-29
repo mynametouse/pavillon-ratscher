@@ -41,7 +41,7 @@ with lib.browser() as b:
             with pg.expect_popup(timeout=60000) as pi:
                 pg.click('[data-akt=gartenplan]', no_wait_after=True)
             w = pi.value; t0 = time.time()
-            while time.time() - t0 < 120 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
+            while time.time() - t0 < 400 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
             L = w.evaluate("[document.querySelectorAll('.blatt').length, [...document.querySelectorAll('h2')].map(e => e.textContent), document.body.innerText.includes('noch nichts geplant')]")
             ck('an empty garden: three sheets, the last one to draw into', L == [3, ['Der Plan', 'Zum Einzeichnen'], True], j(L)); w.close()
             pg.click('#ggtop [data-gg=listen]')
@@ -55,7 +55,8 @@ with lib.browser() as b:
             pg.click('[data-akt=gartenplan]', no_wait_after=True)
         w = pi.value; gesagt = set()
         ck(name + ': a second click while it works brings no second window', E('[GGPAPIER.S.n, GGPAPIER.drucke(), GGPAPIER.S.n]') == [f0 + 1, True, f0 + 1], str(E('GGPAPIER.S.n')))
-        while time.time() - t0 < 170 and E('GGPAPIER.S.fertig') == f0:
+        # (it ends when the sheets are there; the seconds are only the end of all patience: six pictures without a graphics card took 100 s on one of GitHub's machines and 178 s on another)
+        while time.time() - t0 < 500 and E('GGPAPIER.S.fertig') == f0:
             try: gesagt.add(w.evaluate("(document.querySelector('.gp-weit') || {}).textContent || ''"))
             except Exception: pass  # (the page in it is being changed)
             pg.wait_for_timeout(250)

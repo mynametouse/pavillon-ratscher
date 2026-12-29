@@ -1,6 +1,3 @@
-# What the last touches after the full run 52412982587 can change: they are all in src/grund/ideen/ (every other test: see that run)
+# What is still to be shown after the full run 52412982587 (every other test is green there) and the short run 52415328625 on c0cf9538e (unit tests, the ideas, planer_alles): the page is the same since then, only this test waits longer
 #website
-planer_ideen:bild
-planer_ideen:brett,insta
-planer_ideen:handy
-planer_alles
+planer_papier:hang,reihe
