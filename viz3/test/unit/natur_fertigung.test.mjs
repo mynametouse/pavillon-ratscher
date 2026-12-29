@@ -13,7 +13,7 @@ import { FPLATZ } from '../../src/fert/fert_platz.js';
 import { FHALLE } from '../../src/fert/fert_halle.js';
 import { FVORSCHLAG } from '../../src/fert/fert_vorschlag.js';
 import { FWEG } from '../../src/fert/fert_weg.js';
-for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee'])
+for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee', 'teilen'])
   await import(`../../src/fert/fert_st_${s}.js`);
 import { WPREIN } from '../../src/werk/platz_rein.js';
 import fs from 'node:fs';

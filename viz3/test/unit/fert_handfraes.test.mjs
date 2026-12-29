@@ -11,7 +11,7 @@ import { FHALLE } from '../../src/fert/fert_halle.js';
 import { FSTATION } from '../../src/fert/fert_station.js';
 import { FERTIGUNG } from '../../src/fert/fert_typen.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
-for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee', 'handfraes'])
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee', 'teilen', 'handfraes'])
   await import(`../../src/fert/fert_st_${n}.js`);
 const GR = { klein: { l: 300, b: 198, h: 25 }, mittel: { l: 398, b: 250, h: 30 }, gross: { l: 498, b: 300, h: 35 } },
   brett = (g, o = {}) => FBRETT.ok(Object.assign({ rille: true, unten: 'schweizer' }, GR[g], o)),

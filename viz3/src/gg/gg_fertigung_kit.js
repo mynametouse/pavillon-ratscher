@@ -4,7 +4,9 @@
 //   GGFKIT.teil(t, a, b)     0 before a, 1 after b, soft between        .mix .clamp .glatt        .bogen(a, b, u, h, w)   from a to b over a hump
 //   GGFKIT.viele(L, n)       one thing n times, placed one by one: { G, setz(i, p, q, s), zahl(k) }        .ausNetz(N, teil)   its meshes out of a FNETZ
 //   GGFKIT.netz(g, M, name)  a mesh of this scene
+//   GGFKIT.stueck(P, x0, x1, y0, y1, z0, z1)   a piece of the block P (FBLOCK.plan), two materials: end grain above and below, its sides
 import * as THREE from 'three';
+import { FBLOCK } from '../fert/fert_block.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 export const GGFKIT = (() => {
   const { min, max, sin, PI } = Math,
@@ -69,5 +71,42 @@ export const GGFKIT = (() => {
     Object.entries(N)
       .filter(([k]) => k.startsWith(t + ':'))
       .map(([k, n]) => [FSTOFF.geo(n), FSTOFF.mat(k.split(':')[1])]);
-  return { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz };
+  // a piece of the block: x along the panels' breadth, y from panel to panel, z down the grain (mm in the block, z from its foot); end grain lies on top and below
+  function stueck(P, x0, x1, y0, y1, z0, z1) {
+    const g = new THREE.BufferGeometry(),
+      pos = [],
+      nor = [],
+      uv = [],
+      idx = [],
+      { w, t, quer } = P,
+      // (V58: of a slice that is cut apart every board has the whole picture, the strip begins it anew – it repeats)
+      hirn = (x, y) => (quer ? [y / t + 0.5, x / w + 0.5] : P.teil ? [(x + w / 2 - 1) / P.teil.saege, y / t + 0.5] : [x / w + 0.5, y / t + 0.5]), // prettier-ignore
+      seite = (x, y, z, enden) => [enden ? (w + y + t / 2) / (w + t) : (x + w / 2) / (w + t), z / FBLOCK.PLATTE.l],
+      vier = (E, n, f) => {
+        const o = pos.length / 3;
+        for (const [x, y, z] of E) {
+          pos.push(x / 1000, z / 1000, -y / 1000);
+          nor.push(n[0], n[2], -n[1]);
+          uv.push(...f(x, y, z));
+        }
+        idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      };
+    vier([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], hirn); // prettier-ignore
+    vier([[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]], [0, 0, -1], hirn); // prettier-ignore
+    const L = (x, y, z) => seite(x, y, z, false),
+      E = (x, y, z) => seite(x, y, z, true);
+    vier([[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], [0, 1, 0], L); // prettier-ignore
+    vier([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], L); // prettier-ignore
+    vier([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0], E); // prettier-ignore
+    vier([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], [-1, 0, 0], E); // prettier-ignore
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+    g.setIndex(idx);
+    g.addGroup(0, 12, 0);
+    g.addGroup(12, 24, 1);
+    return g;
+  }
+  return { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz, stueck };
 })();

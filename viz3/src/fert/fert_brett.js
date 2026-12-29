@@ -93,7 +93,7 @@ export const FBRETT = (() => {
   // the blank is a slice of the block, 3 mm thicker than the board (or B.mehr, when the band runs straight): half of it is planed off on either side, a rough pass
   // and a fine one; and so much is trimmed off all round (fert/fert_block.js: at most 3 mm, what would be more the table saw takes before)
   const roh = B => {
-    const r = FBLOCK.rand(B.l, B.b),
+    const r = FBLOCK.rand(B.l, B.b, B.ganz),
       z = (B.mehr || FBLOCK.SAEGE.mehr) / 2;
     return {
       l: B.l + 2 * r.l,

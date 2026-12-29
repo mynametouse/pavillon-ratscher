@@ -39,6 +39,8 @@ export const FWERKST = (() => {
   };
   const STUFEN = [
     { id: 'heute', name: 'Heute', gruppe: 'a', satz: 'Eure Maschinen von heute, nur besser gestellt.' },
+    // V58 (Falko, 29.12.2026): the block of whole panels, everything else as today
+    { id: 'ganz', name: 'Ganze Platten', gruppe: 'a', satz: 'Eure Maschinen von heute, aber der Block kommt aus ganzen Platten, wie sie im Laden stehen.' }, // prettier-ignore
     { id: 'schnell', name: 'Schneller', gruppe: 'a', satz: 'Dieselben Maschinen, dazu Kleinteile für unter 200 €.' },
     // V49 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“): the same machines, the bench carries six boards
     // side by side, so a few places stand a little differently (lage: i)

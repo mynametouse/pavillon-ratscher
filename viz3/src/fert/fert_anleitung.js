@@ -97,6 +97,28 @@ export const FANLEIT = (() => {
         'Den Rest nie mit der Hand halten, immer spannen.',
       ],
     },
+    ganz: {
+      worum:
+        'Beim Globus gibt es Eiche 80 × 60 und 80 × 40, aber keine Platte mit 50 cm. Also bleiben die Platten ganz, und erst die Scheibe wird geteilt. Aus den Streifen, die dabei abfallen, klebt ihr weitere Bretter.',
+      aufbau: [
+        'Groß 50 × 30: 17 Platten 80 × 60. Mittel 40 × 25: 14 Platten 80 × 40. Klein 30 × 20: 11 Platten 80 × 60.',
+        'Beim ersten Kauf Breite und Dicke der Platten nachmessen.',
+        'An die Schiebelade der Kreissäge einen festen Klotz als Anschlag schrauben: 49,5 cm für Groß, 29,7 cm für Klein.',
+        'Zum Kleben eine ebene Platte mit Backpapier, drei Zwingen und eine gerade Leiste bereitlegen.',
+      ],
+      benutzen: [
+        'Der große Block hat 17 Lagen, so lange wartet der Leim nicht: erst 9 Platten verleimen und eine Stunde ruhen lassen, dann 8 darauf.',
+        'Vom Block Scheiben sägen wie immer, den Rest auf einen Klotz schrauben.',
+        'Groß: jede Scheibe bei 49,5 cm durchsägen, dann ist der Streifen genau 10 cm breit. Klein: jede Scheibe halbieren. Mittel bleibt, wie es ist.',
+        'Fünf Streifen noch roh nebeneinander verkleben, jeden zweiten umgedreht. Danach laufen alle Bretter gleich weiter.',
+      ],
+      achten: [
+        'Die Fugen zwischen den Streifen müssen dicht sein, sonst zieht Wasser hinein. Erst ein Probebrett kleben.',
+        'Der große Block wiegt rund 100 Kilo: nicht heben, sondern kippen und auf Rohren schieben, oder ein Werkstattkran.',
+        'Auf 80 × 60 cm drücken zehn Zwingen nur schwach. Mehr Zwingen und Kanthölzer längs unter die Balken, oder der Pressrahmen.',
+        'Holz, Leim und Werkstatt sollten 15 bis 20 Grad haben.',
+      ],
+    },
     schraeg: {
       worum:
         'Eine Lade führt das Brett am schrägen Sägeblatt vorbei. Das Blatt stellt ihr nur einmal auf 45 Grad, dann laufen alle {n} Bretter hintereinander, jedes viermal gedreht.',

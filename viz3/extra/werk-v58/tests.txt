@@ -1,0 +1,24 @@
+# werk-v58: der Block aus ganzen Platten (Falko, 29.12.2026, 11:11 und 20:25): neuer Schalter in „Fertigung“, zwei Szenen, Leimen in zwei Hälften, Scheiben und Streifen auf dem Wagen.
+# Dazu alles, was dieselben Dateien zeigt: der Film mit allen Stufen, der Bereich „Werkstatt“, die Neuigkeiten.
+natur_fertigung:ganz
+natur_fertigung:kette
+natur_fertigung:brett
+natur_fertigung:ideen
+natur_fertigung:platz
+natur_fertigung:durch
+natur_fertigung:strom
+natur_fertigung:aufbau
+natur_fertigung:einrichten
+natur_fertigung:hand
+natur_fertigung:fraese
+natur_fertigung:block_a
+natur_fertigung:block_b
+natur_fertigung:block_c
+natur_fertigung:zusehen_a
+natur_fertigung:zusehen_b
+natur_fertigung:zusehen_c
+natur_werk
+natur_film_werk
+natur_werkstatt
+natur_ordnung
+natur_entwurf:regal

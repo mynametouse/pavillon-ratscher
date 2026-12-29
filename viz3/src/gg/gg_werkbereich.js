@@ -844,7 +844,8 @@ export const GGWB = (() => {
   }
   // the sheet with all numbers and the films go by the same ways
   function inKette(E) {
-    K.Z.stufe = E.st;
+    // (V58: the stage of whole panels is today with its switch on; a mixture says itself which block it takes)
+    Object.assign(K.Z, E.st === 'ganz' ? { stufe: 'heute', platte: 'ganz' } : { stufe: E.st, platte: E.st === 'eigen' ? E.wege.platte || 'heute' : 'heute' }); // prettier-ignore
     // (the same board in the films as the numbers are reckoned with)
     K.Z.B = Object.assign({}, K.Z.B, (({ l, b, h }) => ({ l, b, h }))(brett()));
     if (E.st === 'eigen') Object.assign(K.Z, { wege: Object.assign({}, E.wege), dazu: { mehr: E.A.mehr || {}, klein: E.A.klein || null, zusehen: !!E.A.zusehen } }); // prettier-ignore

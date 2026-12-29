@@ -169,7 +169,7 @@ export const FABLAUF = (() => {
       m: t * (G.m + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0)),
       a: t * G.a,
       e: (t * W.r * (trommel(s, W) ? M.plan : 1)) / M.n, // setting up, shared by the boards of the block
-      w: W.w,
+      w: W.w + (s.ruht && M ? s.ruht(W, M) : 0),
       p: W.p * (W.ganz ? M.n : 1),
       vb: verbrauch(s, W, B, M, R),
     };
@@ -177,11 +177,11 @@ export const FABLAUF = (() => {
   const schluessel = (s, k, f) => `${s}.${k}.${f}`;
   const REGALE = ['ws-trockenregal', 'fert-wagen'];
   function rechne(E = {}) {
-    const B = FBRETT.ok(E.B || {}),
+    const wege = passend(Object.assign({}, STUFEN[0].wege, E.wege || {})),
+      B = FBLOCK.brett(FBRETT.ok(E.B || {}), wege), // (whole panels make it a few millimetres shorter)
       T = max(1, E.stunden || VOR.stunden) * 60,
       Z = E.zahlen || {},
       magazin = E.magazin || VOR.magazin,
-      wege = passend(Object.assign({}, STUFEN[0].wege, E.wege || {})),
       reicht = Object.assign({}, REICHT, E.reicht),
       // (the router's program is made for a blank 3 mm thicker)
       M = mass(
@@ -444,6 +444,9 @@ export const FABLAUF = (() => {
   // what has to stand there for these ways: every machine once, with the largest options asked for
   function maschinen(wege, B) {
     const R = new Map();
+    // (V58: whole panels: the slices go over the table saw, whatever trims the boards)
+    const P9 = B && B.ganz ? FBLOCK.plan(B) : null;
+    if (P9 && P9.teil) R.set('ws-tischkreissaege', { typ: 'ws-tischkreissaege', o: {}, n: 1, rang: 'saegen' });
     for (const s of SCHRITTE) {
       if (B && s.wenn && !s.wenn(B)) continue;
       const W = weg(s, wege[s.id]);
@@ -581,6 +584,8 @@ export const FABLAUF = (() => {
     GRUPPEN,
     STUFEN,
     IDEE,
+    GANZ: FWEGE.GANZ,
+    mitPlatte: FWEGE.mitPlatte,
     PLATZ,
     NEBEN,
     stufeVon,

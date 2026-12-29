@@ -138,6 +138,8 @@ function leimtisch(Z, P) {
   return [FMBLOCK.TISCH.l / 2, FMBLOCK.TISCH.b / 2 + 0.05, FMBLOCK.TISCH.h];
 }
 // ---------------------------------------------------------------- hose and cord ----------------------------------------------------------------
+// (V58: whoever works on that table as well: gg/gg_fs_teilen.js)
+export const GGFSBLOCK = { leimtisch, AUF };
 const NL = 56,
   SD = 0.0165,
   KD = 0.0036;

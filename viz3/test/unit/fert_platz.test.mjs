@@ -17,7 +17,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBBUDGET } from '../../src/gbau/gb_budget.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import '../../src/gbau/gb_innen.js';
-for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee', 'handfraes'])
+for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee', 'teilen', 'handfraes'])
   await import(`../../src/fert/fert_st_${s}.js`);
 const SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url), 'utf8')),
   P = { x: -1.5, y: -34.1, az: 180 }, // the mill there
@@ -25,7 +25,7 @@ const SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', 
   sperr = SITE.trees
     .filter(t => Math.hypot(t[0] - P.x, t[1] - P.y) < 30)
     .map(t => (q => ({ x: q[0], y: q[1], az: 0, w: 0.8, d: 0.8 }))(WPREIN.lokal(P, t[0], t[1])));
-const STUFEN = [...FABLAUF.STUFEN, FABLAUF.PLATZ].map(st => {
+const STUFEN = [...FABLAUF.STUFEN, FABLAUF.GANZ, FABLAUF.PLATZ].map(st => {
   const F = FVORSCHLAG.folge(B, st.wege);
   return { st, F, plan: FHALLE.plan(F, { stufe: st.id, sperr, arm: st.wege.wenden === 'arm' }) };
 });

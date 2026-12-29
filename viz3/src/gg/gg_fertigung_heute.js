@@ -8,12 +8,14 @@
 import * as THREE from 'three';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
+import { GGFPRESSE } from './gg_fertigung_presse.js';
 export const GGFHEUTE = (() => {
   const { teil, mix, clamp, v3 } = GGFKIT,
     { sin, cos, PI, abs, max, min } = Math,
     D2R = PI / 180,
     VORN = 0.68, // from the middle of the gluing table to the one in front of it …
     HINTEN = 0.72, // … and to the one behind it
+    LOS = 0.64, // (V58: until then the clamps are off the first half, then the high corner comes)
     YV = 1.36; // the stand at his back
   // ---- the panel goes round him as he turns: off the stand, half a turn, over the corner, down, pushed home ----
   function platte(k, w) {
@@ -26,6 +28,14 @@ export const GGFHEUTE = (() => {
     w.phi = -az * D2R;
     w.auf = teil(k, 0, 0.3); // so far lifted
     w.ab = teil(k, 0.7, 0.92); // so far down again
+    return w;
+  }
+  // V58: the high corner, from the stand at his back round him to the stack, over what lies there; its back plate is always the one before his chest
+  const EP = {};
+  function ecke(r, k) {
+    const w = platte(k, EP);
+    GGFKIT.ort(r.XT + w.x, r.YT + w.y, mix(GGFPRESSE.HV, r.auflage, teil(k, 0.1, 0.66)) + 0.3 * (w.auf - w.ab), r.anschlag.position); // prettier-ignore
+    r.anschlag.rotation.y = w.phi;
     return w;
   }
   const _a = v3(),
@@ -56,9 +66,30 @@ export const GGFHEUTE = (() => {
     L2 = [null, null],
     WP = {};
   const stell = (o, x, y, az, an) => Object.assign(o, { x, y, az, an, e: null, pkt: null, l: null, r: null, lh: null, rh: null, oben: false, tut: null }); // prettier-ignore
+  // (V58: the first half of a high block is pressed as the whole one is)
+  const GEHT = { ruhen: 'trocknen', 'ausrichten-u': 'ausrichten', 'auflegen-u': 'auflegen', 'pressen-u': 'pressen', 'loesen-u': 'loesen' }; // prettier-ignore
+  const wie = s =>
+    GEHT[s.id] ? Object.assign({}, s, { id: GEHT[s.id], kap: s.id === 'loesen-u' ? 'saegen' : s.kap }) : s;
   function leute(R, S, W, O, nach) {
-    const s = W.s,
-      u = W.u,
+    if (W.s.id === 'loesen-u' && W.u > LOS) {
+      const { XT, YT } = O,
+        A = R.pr.anschlag,
+        k = R.pr.tausch,
+        w = platte(k, WP),
+        y = R.P.w / 2000 + 0.02,
+        fern = mix(YT - YV, YT, teil(k, 0.1, 0.66));
+      stell(F, XT + 0.18, YT + VORN + 0.06, 180, [XT, fern, 0.95]);
+      stell(C, XT, YT - HINTEN - 0.05, w.az, [XT + w.x, YT + w.y, R.pr.auflage + 0.2]);
+      if (k < 0.96) {
+        C.l = ort(R, A, -0.21, R.pr.halt * 0.72, y);
+        C.r = ort(R, A, 0.21, R.pr.halt * 0.72, y);
+      }
+      L2[0] = F;
+      L2[1] = C;
+      return L2;
+    }
+    const s = wie(W.s),
+      u = W.s.id === 'loesen-u' ? min(1, W.u / LOS) : W.u,
       { XT, YT, XK, YK } = O,
       P = R.P,
       t = S.traegt;
@@ -290,7 +321,8 @@ export const GGFHEUTE = (() => {
   }
   // ---------------------------------------------------------------- the eye ----------------------------------------------------------------
   function blick(R, S, W, O) {
-    const s = W.s,
+    if (W.s.id === 'loesen-u' && W.u > LOS) return [[O.XT + 1.7, O.YT + 1.15, 1.85], [O.XT - 0.02, O.YT - 0.42, 0.78], 50, 'ecke']; // prettier-ignore
+    const s = wie(W.s),
       u = W.u,
       { XT, YT, XK, YK } = O,
       a = S.uhr;
@@ -333,6 +365,6 @@ export const GGFHEUTE = (() => {
     }
     return null;
   }
-  return { leute, blick, platte, VORN, HINTEN, YV };
+  return { leute, blick, platte, ecke, VORN, HINTEN, YV, LOS };
 })();
 if (typeof window !== 'undefined') window.GGFHEUTE = GGFHEUTE;

@@ -219,7 +219,7 @@ with lib.browser() as b:
         # (four sets of ways: together with the stage „Ideen“, which the part `ideen` watches, every scene there is; on three machines side by side)
         SATZ = {'a': [('zelle', {}), ('linie', {})], 'b': [('heute', FEST)], 'c': [('schnell', {'saegen': 'hub', 'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'fein': 'breitband', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'})]}
         SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.stufeVon(id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
-        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {}), ('fraesplatz', {})])})")); ck('the four sets of ways, „Ideen“ and „Fräsplatz“ show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
+        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {}), ('fraesplatz', {})])})")) - {'scheibeteilen', 'streifenkleben'}; ck('the four sets of ways, „Ideen“ and „Fräsplatz“ show every scene there is but the two of the whole panels (part `ganz`)', not fehlt, json.dumps(sorted(fehlt)))
         MEIN = SATZ[nur] if nur else sum(SATZ.values(), [])
         for n, (stufe, wege) in enumerate(MEIN):
             oeffne(); klick(f'#ggfertigung [data-stufe="{stufe}"]'); wahl(*[f'{k}:{w}' for k, w in wege.items()]); film(10)
@@ -373,6 +373,34 @@ with lib.browser() as b:
         for sid, u in (('blockrund:schleifen', 0.5), ('blockrund:ecken', 0.6), ('blockrund:fuehlen', 0.5), ('vnut:nuten', 0.6), ('vnut:weiter', 0.5), ('vnut:probe', 0.6), ('feld:legen', 0.5), ('feld:bahnen', 0.5), ('feld:fuehlen', 0.5)):
             an(sid, u); a = J(HAND); ck(f'{sid}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
         ck('hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
+
+    # ---- V58 (Falko, 29.12.2026, 11:11: „Vielleicht machen wir einfach einen 60er-Block, schneiden immer 10 cm Stirnholz dann ab und kleben die 10 cm dann zum Beispiel zu 5 zu einem 50 x 30 Brett“,
+    # 20:25: „… sodass man diese Vorgehensweise in allen Varianten … aber auch für große, kleine, mittlere Bretter eben sehen kann … im Film“): the block of whole panels, a switch beside the stages
+    def ganz():
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        def brett(g): E(f"Object.assign(GGFKETTE.Z.B, FBLOCK.GROESSEN.find(q => q.id === '{g}') && (({{ l, b, h }}) => ({{ l, b, h }}))(FBLOCK.GROESSEN.find(q => q.id === '{g}')), {{ holz: 'eiche', rille: false, unten: 'gerade' }}); GGFKETTE.merke(); 0")
+        text = lambda: E("document.querySelector('#ggfertigung').innerText"); an = lambda: J("[...document.querySelectorAll('#ggfertigung [data-stufe], #ggfertigung [data-platte]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.stufe || b.dataset.platte)")
+        brett('gross'); oeffne(); klick('#ggfertigung [data-stufe="heute"]'); warte(0.3, 4); ck('today’s way is what is chosen at first', an() == ['heute', 'heute'], json.dumps(an()))
+        klick('#ggfertigung [data-platte="ganz"]'); warte(0.3, 4); t = text(); ck('V58: „Ganze Platten“: 17 of 80 × 60, cut at 49.5 cm, 22 boards – and that nobody has tried it yet', an() == ['heute', 'ganz'] and '17 Platten' in t and '49,5' in t and '22 Bretter' in t and 'noch nicht ausprobiert' in t, json.dumps([an(), t[:500]]))
+        E("document.querySelector('#ggfertigung .ff-platte').scrollIntoView({ block: 'center' }); 0"); seite('ganz_blatt')
+        klick('#ggfertigung [data-stufe="schnell"]'); warte(0.3, 4); ck('it goes with another stage, too', an() == ['schnell', 'ganz'] and J("GGFKETTE.wege().platte") == 'ganz', json.dumps(an()))
+        klick('#ggfertigung [data-platte="heute"]'); warte(0.3, 4); ck('… and back', an() == ['schnell', 'heute'] and J("GGFKETTE.wege().platte") != 'ganz', json.dumps(an()))
+        klick('#ggfertigung [data-stufe="heute"]'); klick('#ggfertigung [data-platte="ganz"]'); warte(0.3, 4)
+        IDS = "GGFBLOCK.S.A.schritte.filter(s => !s.fahrt).map(s => s.id)"; HAND = "GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3)]; })"
+        def an_(sid, u, n=20):
+            E(f"(() => {{ const s = GGFBLOCK.S.A.schritte.find(q => q.id === {json.dumps(sid)}); GGFBLOCK.springe(s.t0 + s.d * {u}); GGFBLOCK.lauf(false); }})()"); steps(n); seite('ganz_' + sid.replace(':', '_'))
+        for g, soll in (('gross', 5), ('mittel', 0), ('klein', 3)):
+            brett(g); oeffne(); film(10)
+            for _ in range(240):
+                if E("GGFBLOCK.S.an && GGFZWEI.da() && window.AVATAR && AVATAR.ready"): break
+                steps(1); time.sleep(0.5)
+            zwei = E("GGFZWEI.da()"); L = J(IDS); n = [q for q in L if q.startswith(('scheibeteilen', 'streifenkleben'))]
+            ck(f'{g}: ' + {'gross': 'glued in two halves; a slice becomes a board and a strip, strips a board', 'mittel': 'nothing to divide', 'klein': 'a slice becomes two boards'}[g], len(n) == {'gross': 8, 'mittel': 0, 'klein': 3}[g] and ('ruhen' in L) == (g == 'gross'), json.dumps(n))
+            for sid, u in {'gross': (('ausrichten-u', 0.6), ('pressen-u', 0.5), ('loesen-u', 0.8), ('scheibeteilen:schneiden', 0.45), ('streifenkleben:legen', 0.3), ('streifenkleben:leimen', 0.5), ('streifenkleben:spannen', 0.3), ('streifenkleben:fertig', 0.9)), 'mittel': (('stapel', 0.7),), 'klein': (('scheibeteilen:abnehmen', 0.4),)}[g]:
+                an_(sid, u); a = J(HAND); ck(f'{g}, {sid}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
+            if g == 'gross': w = J("GGFBLOCK.S.A.schritte.filter(s => s.fahrt).map(s => [s.fahrt.was, s.fahrt.zu, s.fahrt.n, s.fahrt.mit])"); ck('the trolley takes 19 slices to the saw, then 19 boards and 19 strips to the gluing table', ['bretter', 'scheibe', 19] in [q[:3] for q in w] and any(q[3] == 19 for q in w), json.dumps(w))
+            ck(f'{g}: hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
 
     # ---- V50 (Falko, 26.12.2026, 20:55: „… solche … manuellen Fräsvorrichtungen, wo ich die fräse selbst über den Frästisch in x, y … fahre“; 21:03: „… achte genaustens auf Details und Umsetzbarkeit und
     # jegliche Zwischenschritte“): one table for all that is routed, every grip to be seen
@@ -596,7 +624,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('ideen', ideen); teil('platz', platz); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
+        teil('kette', kette); teil('ideen', ideen); teil('ganz', ganz); teil('platz', platz); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

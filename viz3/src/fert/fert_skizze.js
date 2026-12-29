@@ -348,6 +348,23 @@ export const FSKIZZE = (() => {
         return svg(172, 'Der Rest des Blocks auf einem Klotz', o);
       },
     ],
+    ganz: [
+      'Oben eine Scheibe vom 60er Block mit dem Schnitt, darunter das Brett aus fünf Streifen, jeder zweite umgedreht.',
+      () => {
+        const x = 40,
+          y = 26,
+          k = 4, // a centimetre
+          h = 74;
+        let o = R(x, y, 49.5 * k, h, 'sk-brett') + maserung(x, y, 49.5 * k, h, 9) + R(x + 49.8 * k, y, 10 * k, h, 'sk-holz2') + maserung(x + 49.8 * k, y, 10 * k, h, 9); // prettier-ignore
+        o += L([[x + 49.65 * k, y - 8], [x + 49.65 * k, y + h + 8]], 'sk-band-saege') + mitte(x + 24.75 * k, y - 8, '49,5 cm') + mitte(x + 55 * k, y - 8, '10 cm') + T(x + 60.6 * k, y + h / 2, '30', 'sk-z'); // prettier-ignore
+        for (let i = 0; i < 5; i++) o += R(x + i * 10 * k, y + h + 34, 10 * k, h, 'sk-holz2') + maserung(x + i * 10 * k, y + h + 34 + (i % 2 ? 4 : 0), 10 * k, h - (i % 2 ? 8 : 0), i % 2 ? 7 : 9); // prettier-ignore
+        for (const i of [1, 3]) o += A(x + (i * 10 + 5) * k, y + h + 66, x + (i * 10 + 5) * k, y + h + 50) + A(x + (i * 10 + 5) * k, y + h + 76, x + (i * 10 + 5) * k, y + h + 92); // prettier-ignore
+        o +=
+          A(x + 55 * k, y + h + 10, x + 51.5 * k, y + h + 40) +
+          mitte(x + 25 * k, y + 2 * h + 50, 'Fünf Streifen, vier Fugen');
+        return svg(y + 2 * h + 62, 'Scheibe teilen und Streifen verkleben', o);
+      },
+    ],
     schraeg: [
       'Das Blatt steht auf 45 Grad. Die Lade läuft in der Nut des Sägetischs, das Brett liegt darauf mit der Unterseite nach unten.',
       () => {

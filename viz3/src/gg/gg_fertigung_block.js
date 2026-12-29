@@ -58,7 +58,7 @@ import { GGFHALLE } from './gg_fertigung_halle.js';
 import { GGFHEUTE } from './gg_fertigung_heute.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
-    { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz } = GGFKIT;
+    { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz, stueck } = GGFKIT;
   const S = {
     an: false,
     t: 0,
@@ -117,42 +117,6 @@ export const GGFBLOCK = (() => {
     // a board on its long edge in the box: its length runs to the front, its thickness along x
     KANTE = q4(v3(0, 0, -1), v3(1, 0, 0), v3(0, -1, 0));
   // ---------------------------------------------------------------- wood ----------------------------------------------------------------
-  // a piece of the block: x along the panels' breadth, y from panel to panel, z down the grain (mm in the block, z from its foot); end grain lies on top and below
-  function stueck(P, x0, x1, y0, y1, z0, z1) {
-    const g = new THREE.BufferGeometry(),
-      pos = [],
-      nor = [],
-      uv = [],
-      idx = [],
-      { w, t, quer } = P,
-      hirn = (x, y) => (quer ? [y / t + 0.5, x / w + 0.5] : [x / w + 0.5, y / t + 0.5]),
-      seite = (x, y, z, enden) => [enden ? (w + y + t / 2) / (w + t) : (x + w / 2) / (w + t), z / FBLOCK.PLATTE.l],
-      vier = (E, n, f) => {
-        const o = pos.length / 3;
-        for (const [x, y, z] of E) {
-          pos.push(x / 1000, z / 1000, -y / 1000);
-          nor.push(n[0], n[2], -n[1]);
-          uv.push(...f(x, y, z));
-        }
-        idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-      };
-    vier([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], hirn); // prettier-ignore
-    vier([[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]], [0, 0, -1], hirn); // prettier-ignore
-    const L = (x, y, z) => seite(x, y, z, false),
-      E = (x, y, z) => seite(x, y, z, true);
-    vier([[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], [0, 1, 0], L); // prettier-ignore
-    vier([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], L); // prettier-ignore
-    vier([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0], E); // prettier-ignore
-    vier([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], [-1, 0, 0], E); // prettier-ignore
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
-    g.setIndex(idx);
-    g.addGroup(0, 12, 0);
-    g.addGroup(12, 24, 1);
-    return g;
-  }
   // the block is as high as it still is: only its upper corners move
   function hoch(m, mm) {
     if (m.userData.mm === mm) return;
@@ -295,6 +259,7 @@ export const GGFBLOCK = (() => {
     const hell = Object.assign({}, B, { holz: B.holz === 'raeucher' ? 'eiche' : B.holz });
     r.hirn = FSTOFF.maserung(hell);
     r.dunkel = S.A.rauch ? FSTOFF.maserung(B) : null;
+    if (P.teil) r.hirn.tex.wrapS = THREE.RepeatWrapping; // (V58: a slice is longer than its board: gg/gg_fertigung_kit.js stueck)
     r.lang = langholz(hell);
     r.gesicht = gesicht(r.hirn, r.dunkel);
     r.mHirn = holzstoff(r.hirn.tex);
@@ -383,9 +348,9 @@ export const GGFBLOCK = (() => {
           : v3((random() - 0.5) * (w / 1000), i % 10 < 5 ? 0 : P.l / 1000, zf);
       if (tropft) {
         p.z += 0.0026 * lang;
-        return { p, g: v3(0.7, 0.7, lang) };
+        return { f, p, g: v3(0.7, 0.7, lang) };
       }
-      return { p, g: s ? v3(0.45, 4 + 9 * random(), 0.4) : v3(4 + 7 * random(), 0.45, 0.4) };
+      return { f, p, g: s ? v3(0.45, 4 + 9 * random(), 0.4) : v3(4 + 7 * random(), 0.45, 0.4) };
     });
     r.rolle = FSTOFF.gruppe(FMBLOCK.rolle(), 'rolle');
     r.eimer = setz(FSTOFF.gruppe(FMBLOCK.eimer(), 'eimer'), XT - 0.8, YT + 0.22, 0);
@@ -459,7 +424,7 @@ export const GGFBLOCK = (() => {
     r.eigen = [r.leim.material, r.mPerle, dunkel, voll];
     r.xp = XP + w / 2000;
     SP.add(setz(FSTOFF.gruppe(FMBLOCK.bock(w / 1000, t / 1000, HP), 'bock'), r.xp, YP, 0));
-    r.stapel = viele([[r.scheibe.geometry, M2]], P.n);
+    r.stapel = viele([[r.scheibe.geometry, M2]], P.scheiben);
     r.stapel.G.userData.lose = true;
     SP.add(r.stapel.G);
     // sawdust
@@ -555,7 +520,8 @@ export const GGFBLOCK = (() => {
     return (WOLKE = new THREE.CanvasTexture(c));
   }
   // ---------------------------------------------------------------- who plays, who rests ----------------------------------------------------------------
-  const LEIM = /^(teilen|platten|leim-\d+|ausrichten|auflegen|pressen|trocknen|loesen|hobeln)$/,
+  const LEIM =
+      /^(teilen|platten|leim-\d+|(ausrichten|auflegen|pressen|loesen)-u|ruhen|ausrichten|auflegen|pressen|trocknen|loesen|hobeln)$/,
     TEIL = { saegen: 'saege', rauch: 'rauch', oel: 'bank' },
     WERK = { tisch: 'bank', trommel: 'trommel', saege: 'kreis' };
   // what plays in a step: a scene of its own, a cart on its way, one of the film's own parts – or nothing, one only looks round
@@ -711,7 +677,8 @@ export const GGFBLOCK = (() => {
     GGFWAGEN.ruht(R.W);
     const S0 = S.A.schritte,
       park = S.halle.plan.park || {},
-      steht = (was, o, n, zu) => (o ? GGFWAGEN.steht(R.W, o, { was, zu, n }, S.hoch) : (R.W.W[was].G.visible = false));
+      steht = (was, o, n, zu, mit) =>
+        o ? GGFWAGEN.steht(R.W, o, { was, zu, n, mit }, S.hoch) : (R.W.W[was].G.visible = false);
     for (const was of ['platten', 'block', 'bretter']) {
       const L = S0.map((s, j) => (s.fahrt && s.fahrt.was === was ? j : -1)).filter(j => j >= 0),
         j = L.findLast(q => q <= i),
@@ -723,7 +690,7 @@ export const GGFBLOCK = (() => {
       else if (was === 'platten') steht(was, f && (park.platten || f.nach), 0);
       else if (was === 'bretter')
         // (packed boxes stand on it flat: its rods are taken out for them)
-        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? max(0, f.n - anDerMaschine(S0[i], f.n)) : 0, S0[i].szene === 'arm_packen' ? 'fein' : f ? f.zu : 'roh'); // prettier-ignore
+        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? max(0, f.n - anDerMaschine(S0[i], f.n)) : 0, S0[i].szene === 'arm_packen' ? 'fein' : f ? f.zu : 'roh', f && f.mit ? f.mit - (S0[i].szene === 'streifenkleben' ? S.A.P.teil.je : 0) : 0); // prettier-ignore
       // (it waits before the table at the rails, there it brings the block; the scenes „rahmenpresse“ and „hubtisch“ have it themselves)
       else if (!f) steht(was, S0[i].szene !== 'rahmenpresse' && S.halle.plan.ort.vortisch.wagen, 0);
       else steht(was, !S.E.has('hub') && (park.block || S.abseits), 0);
@@ -731,7 +698,7 @@ export const GGFBLOCK = (() => {
   }
   // so many boards are at the machine
   const ALLE = /^(spruehen|nebel|grossekiste|schrank|lohn|arm_\w+|oelregal|tauchbad)$/;
-  const anDerMaschine = (s, n) => (ALLE.test(s.szene || '') || s.serie ? n : s.kap === 'rauch' ? min(n, R.nk) : s.szene === 'laser' && S.wege.gravur === 'vier' ? 4 : s.szene === 'packen' ? 2 : 1); // prettier-ignore
+  const anDerMaschine = (s, n) => (s.szene === 'streifenkleben' ? 0 : ALLE.test(s.szene || '') || s.serie ? n : s.kap === 'rauch' ? min(n, R.nk) : s.szene === 'laser' && S.wege.gravur === 'vier' ? 4 : s.szene === 'packen' ? 2 : 1); // prettier-ignore
   // ---------------------------------------------------------------- how far a step is through ----------------------------------------------------------------
   // 0 before it, 1 after it
   const nach = id => {
@@ -775,6 +742,11 @@ export const GGFBLOCK = (() => {
       u = W.u,
       zwo = nach('pressen'),
       los = nach('loesen'),
+      // V58: the first half of a high block, in the clamps by itself for an hour
+      hf = P.haelften && S.A.von.get('leim-' + P.haelften),
+      unten = !!hf && S.t < hf.t0,
+      weg1 = unten ? nach('loesen-u') : 0,
+      nachU = id => (id === 'loesen' ? min(1, weg1 / GGFHEUTE.LOS) : nach(id + '-u')),
       halb = t / 2000,
       liegtZ = r.auflage + halb, // the middle of the lying block over the ground
       fest = zwo > 0.999;
@@ -825,13 +797,15 @@ export const GGFBLOCK = (() => {
       setz(r.rolle, XT - 0.8, YT + 0.22, 0.2);
       r.rolle.rotation.set(0, PI / 2, 0, 'YXZ');
     }
-    GGFPRESSE.stelle(r.pr, S, nach, r.griff);
+    GGFPRESSE.stelle(r.pr, S, unten ? nachU : nach, r.griff, unten ? P.haelften : P.platten, unten && weg1 > GGFHEUTE.LOS ? max(0.001, teil(weg1, GGFHEUTE.LOS + 0.03, 0.97)) : 0); // prettier-ignore
+    if (r.pr.tausch > 0) GGFHEUTE.ecke(r.pr, r.pr.tausch);
+    r.oben = r.pr.oben;
     // glue comes out of the joints while they are drawn tight, and is scraped off before the saw
-    const aus = teil(zwo, 0.12, 0.95) * (1 - teil(los, 0.6, 1));
+    const aus = unten ? teil(nachU('pressen'), 0.12, 0.95) * (1 - teil(nachU('loesen'), 0.6, 1)) : teil(zwo, 0.12, 0.95) * (1 - teil(los, 0.6, 1)); // prettier-ignore
     r.perlen.G.visible = aus > 0.01;
     if (r.perlen.G.visible) {
       for (const [i, e] of r.perlOrt.entries())
-        r.perlen.setz(i, e.p, AUFRECHT, p2.copy(e.g).multiplyScalar(max(0.001, aus)));
+        r.perlen.setz(i, e.p, AUFRECHT, p2.copy(e.g).multiplyScalar(!hf || e.f < P.haelften === unten ? max(0.001, aus) : 0.001)); // prettier-ignore
       r.perlen.zahl(420);
     }
     r.block.visible = r.spielt === 'leim';
@@ -926,7 +900,15 @@ export const GGFBLOCK = (() => {
     const k = da ? s.schnitt : undefined,
       hb = w / 2000,
       // so many are off already
-      ab = vorher ? -1 : k !== undefined ? k - 1 : S.t < r.tZwei ? P.n1 : S.t < r.tDrei + S.A.dKlotz ? P.n2 : P.n,
+      ab = vorher
+        ? -1
+        : k !== undefined
+          ? k - 1
+          : S.t < r.tZwei
+            ? P.n1
+            : S.t < r.tDrei + S.A.dKlotz
+              ? P.n2
+              : P.scheiben,
       Hoehe = i => P.l - P.oben - i * P.hub, // what is left of the block under cut i
       fuss = i => (i > P.n2 ? ZB + KLOTZ : i > P.n1 ? ZB : 0),
       zBand = i => fuss(i) + (Hoehe(i) + 1) / 1000,
@@ -951,7 +933,7 @@ export const GGFBLOCK = (() => {
       // the last centimetre down to its lowest place, then up again as far as it goes
       zK = mix(mix(zBand(P.n1), MS.ok + MS.tief, teil(u, 0.04, 0.24)), ZH, teil(u, 0.36, 0.94));
     } else if (da && s.id === 'klotz') zK = mix(zBand(P.n2), zBand(P.n2 + 1) + 0.05, teil(u, 0.02, 0.24));
-    else if (ab === P.n) zK = mix(zBand(P.n), ZH, nach('stapel') ? teil(nach('stapel'), 0.05, 0.5) : 0);
+    else if (ab === P.scheiben) zK = mix(zBand(P.scheiben), ZH, nach('stapel') ? teil(nach('stapel'), 0.05, 0.5) : 0);
     setz(r.kopf, xK, 0, 0);
     setz(r.einheit, xK, 0, zK);
     S.saegt = k !== undefined && u < 0.58 && xK < r.xb + hb && xK > r.xb - hb - 0.01;
@@ -1012,7 +994,7 @@ export const GGFBLOCK = (() => {
           })
         : null;
     // (laid down by hand: none exactly over the other; later they are on the trolley)
-    for (let i = 0; i < P.n; i++) {
+    for (let i = 0; i < P.scheiben; i++) {
       const q = aufStapel(i, p1);
       p1.y = HP + (i * P.dicke - 400) / 1000;
       r.stapel.setz(i, p1, q);
@@ -1918,7 +1900,7 @@ export const GGFBLOCK = (() => {
     // while the nuts are drawn tight: what of it arrives in the joint
     GGFDRUCK.karte(
       EL.querySelector('.ggf-druck'),
-      /^(pressen|trocknen)$/.test(s.id) ? { P: A.P, kraft: S.kraft, art: A.presse } : null
+      /^(pressen|trocknen|pressen-u|ruhen)$/.test(s.id) ? { P: A.P, kraft: S.kraft, art: A.presse } : null
     );
     EL.querySelector('.ggf-was').classList.toggle('hand', !!s.hand);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / A.d) * 100).toFixed(2) + '%';
@@ -2070,7 +2052,10 @@ export const GGFBLOCK = (() => {
   // The ground plan of this way beside the mill, the trips between its places. Falko, 25.12.2026, 0:23: „… wenn ich die Geräte umstelle, dann müssen sich natürlich auch die Wege ändern“
   function halle(ortP, A) {
     const fraese = A.fraese && steht(),
-      st = [...FABLAUF.STUFEN, ...FABLAUF.NEBEN].find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
+      // (V58: a stage with whole panels stands as the stage does)
+      alle = [...FABLAUF.STUFEN, ...FABLAUF.NEBEN],
+      gleich = ohne => alle.find(q => Object.keys(q.wege).every(k => ohne.includes(k) || q.wege[k] === S.wege[k])),
+      st = gleich([]) || gleich(['platte', 'saegen']),
       G = GGFHALLE.grundriss(ortP, A, S.wege, { stufe: o0.stufe || (st ? st.id : ''), platz: GGFWERK.platz, fraese }),
       H = (S.halle = GGFHALLE.bau(ortP, G)),
       O = G.plan.ort;
@@ -2128,8 +2113,8 @@ export const GGFBLOCK = (() => {
     if (!ortP) return false;
     if (S.an || S.ruht) schliesse();
     o0 = o;
-    const B = (S.B = FBRETT.ok(o.B || {})),
-      we = (S.wege = FABLAUF.passend(o.wege || FABLAUF.STUFEN[0].wege)),
+    const we = (S.wege = FABLAUF.passend(o.wege || FABLAUF.STUFEN[0].wege)),
+      B = (S.B = Object.assign({}, FBLOCK.brett(FBRETT.ok(o.B || {}), we))), // (V58: whole panels make it a few millimetres shorter)
       plan =
         FABLAUF.weg(
           FABLAUF.SCHRITTE.find(q => q.id === 'saegen'),

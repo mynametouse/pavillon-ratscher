@@ -6,6 +6,8 @@
 //   GGFPRESSE.bau(G, P, art, ort)          builds it into G: art 'zwingen' | 'rahmen', ort = { XT, YT the table, XA, YA the pile beside it } → R with
 //                                          auflage: how high the panels lie, oben: their upper face, halt: how high the corner reaches
 //   GGFPRESSE.stelle(R, S, nach, griff)    this moment; sets S.traegt, .mass, .key, .zwei (who holds what: gg/gg_fertigung_block.js) and S.kraft: how tight each beam is
+//                                          n: V58, so many panels lie just now (the first half of a high block): beams and clamps come down to them, corner and battens are lower ones,
+//                                          tausch: 0 … 1 the high corner takes the place of the low one
 //   GGFPRESSE.blick(R, s, u)               from where one looks: [eye, aim, angle, shot], or null when the step is not here
 import * as THREE from 'three';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
@@ -24,6 +26,7 @@ export const GGFPRESSE = (() => {
     p2 = v3(),
     _q = new THREE.Quaternion(),
     _qm = new THREE.Quaternion(),
+    _hl = v3(1, 1, 1),
     HOCH = v3(0, 1, 0),
     // a clamp that lies across the stack: its rail to the front, the jaws down
     QUER = q4(v3(-1, 0, 0), v3(0, 0, -1), v3(0, -1, 0));
@@ -115,12 +118,26 @@ export const GGFPRESSE = (() => {
   // how tight the end of beam b is: 0 … 1
   const zug = (b, j, nach) =>
     teil(nach('pressen'), AN[b] + (b ? GANG + 0.01 : 0.02), AB[b] - 0.012) * (1 - teil(nach('loesen'), 0.004 * j, 0.06 + 0.004 * j)); // prettier-ignore
-  function stelle(r, S, nach, griff) {
+  function stelle(r, S, nach, griff, n = r.P.platten, tausch = 0) {
     S.key = null;
     S.zwei = null;
+    // (the panels that lie; the upper half of the clamps hangs so much lower)
+    const t = (n * 18) / 1000;
+    r.tief = r.P.t / 1000 - t;
+    r.oben = r.auflage + t;
+    r.hoch = r.oben + (r.art === 'zwingen' ? ZW.balken : FMBLOCK.AUFBAU);
+    r.tausch = tausch;
+    // how high corner and battens are, against the ones for the whole stack: V58, low ones for the first half – a beam would lie on the high ones
+    r.maass = tausch > 0 ? 1 : (t - 0.02) / r.halt;
+    r.anschlag.scale.y = r.maass;
     if (r.art === 'zwingen') zwingen(r, S, nach, griff);
     else rahmen(r, S, nach, griff);
   }
+  // the corner goes to the stand behind the table (tausch: the high one comes from there in his arms, gg_fertigung_heute.js)
+  const eckeStelle = (r, fort) => {
+    r.anschlag.rotation.y = 0;
+    bogen(ort(r.XT - 0.4 + r.P.l / 2000, r.YT, r.auflage, p1), ort(r.XT, r.YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
+  };
   // ---------------------------------------------------------------- today: small beams and clamps ----------------------------------------------------------------
   function zwingen(r, S, nach, griff) {
     const { XT, YT } = r,
@@ -134,7 +151,7 @@ export const GGFPRESSE = (() => {
       hin = YT - w / 2 - H.luft - H.dick - H.leiste, // where the fixed jaws of the clamps across lie: at the ribs of the corner
       unten = ZW.h + ZW.lauf;
     // the corner stands there from the beginning; when all lie in it the battens come in front, a clamp across for each, only lightly. All of it goes with the clamps
-    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
+    eckeStelle(r, fort);
     for (const [i, v] of [
       [0, 1],
       [1, -1],
@@ -145,16 +162,21 @@ export const GGFPRESSE = (() => {
         x = XT + v * H.xz;
       ort(x, YT + w / 2 + 0.0006 + 0.42 * (1 - da), r.auflage - 0.25 * (1 - da), p1);
       bogen(p1, ort(x, YT - 0.7 + 0.06 * i, 0.1, p2), fort, 0.34, p1);
-      r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? 1 : 0.0001);
+      r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? _hl.set(1, r.maass, 1) : 0.0001);
       ort(x, hin, r.oben + 0.017 + 0.36 * (1 - zw), p1);
       r.quUnten.setz(i, p1, QUER, zw > 0.01 ? 1 : 0.0001);
       p1.z -= 0.04 * (1 - fest); // (open: further to the front)
       r.quOben.setz(i, p1, QUER, zw > 0.01 ? 1 : 0.0001);
       if (da > 0.02 && da < 0.98 && fort === 0) {
         S.traegt = griff;
-        ort(XT, YT + w / 2 + 0.015 + 0.42 * (1 - da), r.auflage - 0.25 * (1 - da) + r.halt / 2, griff.position);
+        ort(
+          XT,
+          YT + w / 2 + 0.015 + 0.42 * (1 - da),
+          r.auflage - 0.25 * (1 - da) + (r.halt * r.maass) / 2,
+          griff.position
+        );
         griff.quaternion.copy(AUFRECHT);
-        S.mass = { l: H.xz + 0.02, b: 0.015, m: r.halt / 2, u: da };
+        S.mass = { l: H.xz + 0.02, b: 0.015, m: (r.halt * r.maass) / 2, u: da };
       }
     }
     for (const v of [r.leisten, r.quUnten, r.quOben]) v.zahl(2);
@@ -179,7 +201,7 @@ export const GGFPRESSE = (() => {
         q = v > 0 ? AUFRECHT : _q.set(0, 1, 0, 0);
       ort(XT + r.x[b], YT + v * (w / 2 + ZW.luft + 0.3 * (1 - da)), unten, p1);
       r.zwUnten.setz(j, p1, q, da > 0.02 ? 1 : 0.0001);
-      p1.y += 0.03 * (1 - fest);
+      p1.y += 0.03 * (1 - fest) - r.tief;
       r.zwOben.setz(j, p1, q, da > 0.02 ? 1 : 0.0001);
     }
     r.zwUnten.zahl(10);
@@ -244,11 +266,11 @@ export const GGFPRESSE = (() => {
     }
     for (const v of [r.stangen, r.scheiben, r.muttern]) v.zahl(10);
     // ---- so that nothing swims away: the corner from the beginning, now two battens in front, each with a wedge against its rod ----
-    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
+    eckeStelle(r, fort);
     const y0 = YT + w / 2 + 0.0006 + H.leiste,
       luecke = YT + Q.y - Q.stange / 2 - y0, // between batten and rod
       block = max(0, luecke - FMBLOCK.KEIL),
-      mitte = r.auflage + r.halt * 0.5;
+      mitte = r.auflage + r.halt * r.maass * 0.5;
     for (const [i, v] of [
       [0, 1],
       [1, -1],
@@ -260,7 +282,7 @@ export const GGFPRESSE = (() => {
       // (between the rods it goes in from the end of the stack, there is room)
       ort(x + v * 0.3 * (1 - da), y0 - H.leiste + 0.12 * (1 - da), r.auflage - 0.12 * (1 - da), p1);
       bogen(p1, ort(x, YT - 0.7 + 0.06 * i, 0.1, p2), fort, 0.34, p1);
-      r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? 1 : 0.0001);
+      r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? _hl.set(1, r.maass, 1) : 0.0001);
       ort(x + v * 0.26 * (1 - kl), y0, mitte + 0.04 * (1 - kl), p1);
       _sk.set(1, 1, block * 10);
       r.klotz.setz(i, p1, AUFRECHT, kl > 0.01 && block > 0.002 ? _sk : 0.0001);
@@ -269,9 +291,14 @@ export const GGFPRESSE = (() => {
       r.keil.setz(i, p1, AUFRECHT, ke > 0.01 ? _sk : 0.0001);
       if (da > 0.02 && da < 0.98 && fort === 0) {
         S.traegt = griff;
-        ort(x + v * 0.3 * (1 - da), y0 + 0.12 * (1 - da), r.auflage + r.halt * 0.5 - 0.12 * (1 - da), griff.position);
+        ort(
+          x + v * 0.3 * (1 - da),
+          y0 + 0.12 * (1 - da),
+          r.auflage + r.halt * r.maass * 0.5 - 0.12 * (1 - da),
+          griff.position
+        );
         griff.quaternion.copy(AUFRECHT);
-        S.mass = { l: 0.026, b: 0.015, m: r.halt / 2, u: da };
+        S.mass = { l: 0.026, b: 0.015, m: (r.halt * r.maass) / 2, u: da };
       }
     }
     for (const v of [r.leisten, r.klotz, r.keil]) v.zahl(2);
@@ -296,8 +323,9 @@ export const GGFPRESSE = (() => {
     S.kraft = r.x.map((_, b) => (zug(b, 2 * b, nach) + zug(b, 2 * b + 1, nach)) / 2);
   }
   // ---------------------------------------------------------------- the eye ----------------------------------------------------------------
-  function blick(r, s, u) {
-    const { XT, YT, art, auflage, hoch } = r,
+  function blick(r, s0, u) {
+    const s = { id: s0.id === 'ruhen' ? 'trocknen' : s0.id.replace(/-u$/, '') },
+      { XT, YT, art, auflage, hoch } = r,
       t = r.P.t / 1000,
       zw = art === 'zwingen';
     if (s.id === 'auflegen')

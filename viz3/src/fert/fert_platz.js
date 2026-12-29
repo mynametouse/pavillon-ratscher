@@ -282,6 +282,8 @@ export const FPLATZ = (() => {
     // (V47: at the block where it has been glued)
     blockrund: [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
     vnut: [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
+    // (V58: whole panels)
+    streifenkleben: [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
     rahmenpresse: [am('fert-leimplatz', 'leim:presse', { art: 'presse' }), ding('ws-presse', -0.55, 0, 0, {}, NUR)],
     leimstation: [ding('fert-leimstation', 0, 0)],
     formatsaege: [ding('ws-formatsaege', 0, 0, 0, { schlitten: '1.6' })],

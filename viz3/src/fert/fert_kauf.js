@@ -60,6 +60,8 @@ export const FKAUF = (() => {
     { id: 'feld', name: 'Rahmen für sechs Bretter', bau: true, q: 1, gut: 'Der Schleifer kippt nicht mehr über die Kanten, die Flächen bleiben bis zum Rand eben.', ort: 'bank', braucht: ['fein'] }, // prettier-ignore
     { id: 'glatt', name: 'Feinschliff auf der Trommel', q: 1, gut: 'Bis Korn 150 ist die Fläche überall gleich, ohne Mulden vom Teller.', ort: 'trommel', braucht: ['gang', 'fein'] }, // prettier-ignore
     { id: 'band', name: 'Geschärftes Band für jeden Block', q: 1, gut: 'Gerade Rohlinge mit feinen Sägespuren.', ort: 'saege', braucht: ['zugabe'] }, // prettier-ignore
+    // (V58: Falko, 29.12.2026: the panels of the store in Suhl as they are)
+    { id: 'ganz', name: 'Block aus ganzen Platten', q: 0, gut: 'Das große Brett wird 3 mm kürzer. Bretter aus Streifen haben vier gerade Fugen.', ort: 'leim' }, // prettier-ignore
     { id: 'spitzen', name: 'Gestell mit Spitzen', bau: true, q: 2, gut: 'Beide Seiten trocknen gleich schnell, das Brett bleibt eben.', ort: 'oel', typ: 'fert-oeltisch' }, // prettier-ignore
     { id: 'packen', name: 'Platz zum Prüfen und Packen', bau: true, q: 2, gut: 'Kringel und schiefe Kanten fallen auf, ehe das Brett im Karton liegt.', ort: 'ende', typ: 'ws-packtisch', gebraucht: [40, 120] }, // prettier-ignore
     { id: 'hub', name: 'Hubtisch an der Säge', q: 0, gut: 'Am Brett ändert sich nichts, aber an eurem Rücken.', ort: 'saege', boden: true, typ: 'fert-hubtisch', gebraucht: [120, 250] }, // prettier-ignore

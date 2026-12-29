@@ -10,6 +10,11 @@
 //   FBLOCK.plan(B)           the block of a board B { l, b, h }: panels, size, weight, glue, press, cuts, blanks (n, n1 of them in the first go), halb: how high what
 //                            is moved onto the board is, what is left over        .BAND  how high over the ground the blade can be, and the board
 //                            (B, { klotz: true }): with a third go, the rest screwed onto a wooden block
+//   FBLOCK.ganz(l, b)        V58: whole panels of the store, nothing is cut before they are glued: { w, k: boards side by side in a slice, saege: so long each is cut (mm), streif: what is
+//                            left of the slice, a strip so wide, je: so many of them glued side by side are one more board, n: layers, t, l, b: the board it becomes }, or null
+//   FBLOCK.brett(B, wege)    the board as these ways really make it (wege.platte 'ganz': a few millimetres less, and B.ganz: the cut), else B itself
+//                            .plan() then has scheiben: slices (n: boards that come out of it), teil: { k, saege, streif, je, dazu: boards out of strips, rest: strips left, brett: their length },
+//                            haelften: so many panels are glued in the first go, where the roller cannot do all of them while the glue is open
 //   FBLOCK.bedarf(L)         [{ B, n }] so many boards → blocks, panels, glue, boards that come out
 //   FBLOCK.tief(h) .dunkel(h) .durch(H)     smoking: how deep after h hours, how dark (0 … 1), hours until a board H thick is dark all through
 //   FBLOCK.ablauf(B, { rauch, stunden, presse, klotz, hobeln, fraese, hand })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
@@ -19,6 +24,7 @@
 //                            richte(L) (all trips, before they are timed), fraese: the router stands and has a place 'fraese', ueber: [text, tun] of a first look at the whole workshop }
 //                            → A with steps { id: 'fahrt-3', fahrt: { was: 'platten' | 'block' | 'bretter' | 'arm' (panels by hand), zu, n, a, b, … }, ort }, every step with its place; A.halt: there the router
 //                            takes over (s)
+//                            fahrt.zu 'scheibe': the slices as the band leaves them; fahrt.mit: so many strips lie on top of the boards
 //   FBLOCK.zustand(L, i, B)  what the boards look like after step i: roh | fein | nass | rauch | oel      .ZUM[id]   „zum Packtisch“
 import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { FHEBEN } from './fert_heben.js';
@@ -40,6 +46,8 @@ export const FBLOCK = (() => {
   const DICHTE = 0.7, // g/cm³, oak as it comes from the store
     LEIM = 150, // g/m² in every joint (data sheet of a common D3 glue, looked up 23.12.2026; the same sheet: open for ten minutes at most, 0.3–0.5 N/mm² on hard wood)
     TROCKEN = 240, // minutes in the press before it is sawn (Falko, 23.12.2026)
+    OFFEN = 10, // minutes the glue stays open: what takes longer is glued in two goes
+    ANZUG = 60, // … and so long the first half is left in the clamps (the data sheets say 15 to 20 minutes at 20 degrees)
     RAUCH = 16; // hours in the box: over night to one day (Falko)
   const GROESSEN = [
     { id: 'klein', name: 'Klein', nenn: '30 × 20', l: 300, b: 198, h: 25 },
@@ -65,9 +73,55 @@ export const FBLOCK = (() => {
       t = n * PLATTE.d;
     return { quer, w, n, t, l: quer ? s : a, b: quer ? a : s, rl: quer ? t : w, rb: quer ? w : t };
   }
+  // ---- V58: whole panels ----
+  // Falko, 29.12.2026, 10:32: „… leider haben sie nur 60er statt 50er Breite Leimholzplatten“, and 11:11: „Vielleicht machen wir einfach einen 60er-Block, schneiden immer 10 cm Stirnholz dann
+  // ab und kleben die 10 cm dann zum Beispiel zu 5 zu einem 50 x 30 Brett.“ So no panel is cut before it is glued; every slice goes over the table saw instead: a millimetre off at either
+  // end, 3 mm for each cut. What is left beside the board is a strip, and the board is cut just so long that a few strips side by side are as long again: 49.5 out of 60 cm leaves 10.
+  const GANZ = { breit: [200, 400, 600], saum: 1, kerbe: 3, kuerzer: 3, streif: 60, luft: 2, hoechstens: 6 };
+  function ganz(l, b) {
+    const n = ceil((b - 1) / PLATTE.d - 1e-9),
+      t = n * PLATTE.d,
+      b1 = min(b, t - 2 * RAND);
+    let best = null;
+    if (t > KSAEGE.M.breit * 1000) return null; // (the band mill cuts no wider)
+    for (const w of GANZ.breit) {
+      const nutz = w - 2 * GANZ.saum,
+        k = floor((nutz + GANZ.kerbe) / (l - GANZ.kuerzer + GANZ.kerbe));
+      if (!k) continue;
+      const platz = (nutz - (k - 1) * GANZ.kerbe) / k;
+      let saege = min(l, floor(platz)),
+        streif = 0,
+        je = 0;
+      // (one board and a strip: as long as it may be so that a whole number of strips makes another one)
+      const U = nutz - GANZ.kerbe;
+      if (k === 1 && U - l + GANZ.kuerzer >= GANZ.streif)
+        for (let m = 2; m <= GANZ.hoechstens && !je; m++) {
+          const L = min(l, floor((m * U - GANZ.luft) / (m + 1)));
+          if (L < l - GANZ.kuerzer) continue;
+          [saege, streif, je] = [L, U - L, m];
+        }
+      // (the board is as wide as the panel: nothing to cut, its ends are trimmed with the sides)
+      const roh = k === 1 && !je && w - saege < 6 ? w : saege,
+        note = (w * t) / (k + (je ? 1 / je : 0)) + (je ? 0.01 : 0) * w * t;
+      if (!best || note < best.note - 1e-9) best = { w, n, t, k, saege: roh, streif, je, l: saege, b: b1, note };
+    }
+    return best;
+  }
+  // (B.ganz: how long it was meant, for ganz())
+  function brett(B, wege = {}) {
+    if (wege.platte !== 'ganz') return B.ganz ? Object.assign({}, B, { l: B.ganz, ganz: 0 }) : B;
+    const G = ganz(B.ganz || B.l, B.b);
+    if (!G) return B;
+    // (a router trims all round: a millimetre at either end is its share)
+    return Object.assign({}, B, { l: min(G.l, G.saege - (wege.format === 'cnc' ? 2 * RAND : 0)), b: G.b, ganz: G.l });
+  }
+  // what that takes, minutes for one person (assumed, 29.12.2026): a slice into the sled and over the blade, setting the stop, a board out of strips with its clamps and the glue scraped off
+  const TEILEN = { je: 0.7, fix: 5, brett: 8 };
   // the blank is trimmed by the router: so much on either side. What would be more the table saw takes off before
   const MEIST = 3;
-  function rand(l, b) {
+  function rand(l, b, g = 0) {
+    const G = g ? ganz(g, b) : null;
+    if (G) return { l: max(0, min(MEIST, (G.saege - l) / 2)), b: max(0, min(MEIST, (G.t - b) / 2)) };
     const P = passend(l, b);
     if (!P) return { l: RAND, b: RAND };
     return { l: min(MEIST, max(RAND, (P.rl - l) / 2)), b: min(MEIST, max(RAND, (P.rb - b) / 2)) };
@@ -75,7 +129,8 @@ export const FBLOCK = (() => {
   // o.klotz: what is left at last is screwed onto a wooden block and clamped once more, so the blade gets at it, too – but for the screws in its foot
   const KLOTZ = { h: 100, schraube: 18 };
   function plan(B, o = {}) {
-    const P = passend(B.l, B.b) || passend(PLATTE.breiten[4] - 2, 300),
+    const G = B.ganz ? ganz(B.ganz, B.b) : null,
+      P = G ? { quer: false, w: G.w, n: G.n, t: G.t, l: B.l, b: B.b, rl: G.saege, rb: G.t } : passend(B.l, B.b) || passend(PLATTE.breiten[4] - 2, 300), // prettier-ignore
       mehr = o.mehr || B.mehr || SAEGE.mehr,
       K = FPLATTE.wahl(P.w, o.laden || B.laden),
       hoch = K.l, // the block is as high as the pieces are long
@@ -87,8 +142,14 @@ export const FBLOCK = (() => {
       halb = hoch - oben - n1 * hub,
       n2 = max(0, floor((halb + BAND.brett - BAND.tief) / hub + 1e-9)),
       n3 = o.klotz ? max(0, floor((halb - n2 * hub - KLOTZ.schraube - SAEGE.spalt) / hub + 1e-9)) : 0,
-      n = n1 + n2 + n3,
+      scheiben = n1 + n2 + n3,
       flaeche = (P.w * hoch) / 1e6,
+      // what one slice becomes on the table saw
+      dazu = G && G.je ? floor(scheiben / G.je) : 0,
+      teil = G && G.w - G.saege > 2 * MEIST ? { k: G.k, saege: G.saege, streif: G.streif, je: G.je, dazu, rest: G.je ? scheiben % G.je : 0, brett: G.je ? (scheiben % G.je) * G.streif : 0 } : null, // prettier-ignore
+      n = scheiben * (G ? G.k : 1) + dazu,
+      // (the roller: half a minute to lay a panel down, a minute for a third of a square metre, for two people)
+      rollt = ((P.n - 1) * (0.5 + flaeche / 0.32)) / 2,
       m3 = (P.w * P.t * hoch) / 1e9;
     return {
       quer: P.quer,
@@ -104,13 +165,16 @@ export const FBLOCK = (() => {
       kilo: m3 * DICHTE * 1000,
       presse: FPRESSE.werte(P.w, hoch), // { nm, kn, druck }: how tight its ten nuts, what each pulls, N/mm² in the joints
       preis: K.eur * P.n,
+      haelften: G && rollt > OFFEN + 0.5 ? ceil(P.n / 2) : 0,
+      teil,
+      scheiben,
       mehr,
       dicke,
       n,
       n1,
       n2: n1 + n2, // … so many before the last of it goes onto the block
       klotz: n3 > 0,
-      schnitte: n + 1,
+      schnitte: scheiben + 1,
       hub,
       oben,
       halb,
@@ -121,6 +185,9 @@ export const FBLOCK = (() => {
       roh: [P.rl, P.rb, dicke],
     };
   }
+  // a plan whose slices are divided, whatever board one looks at (one scene by itself, the workbench): its own, else the one of the large board
+  const geteilt = (B, o, streifen) =>
+    [B, brett(B, { platte: 'ganz' }), brett(GROESSEN[2], { platte: 'ganz' })].map(q => plan(q, o)).find(P => P.teil && (!streifen || P.teil.je)); // prettier-ignore
   // so many boards of every size: whole blocks only
   function bedarf(L, o) {
     const Z = [];
@@ -163,7 +230,7 @@ export const FBLOCK = (() => {
     ['packen', 'Packen'],
   ];
   // which step of the chain (fert/fert_wege.js) a step of the film belongs to
-  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', rundum: 'format', vnut: 'kante', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', 'fein-o': 'schleifen', 'fein-u': 'schleifen', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
+  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', 'ausrichten-u': 'leimen', 'auflegen-u': 'leimen', 'pressen-u': 'leimen', ruhen: 'leimen', 'loesen-u': 'leimen', scheiben: 'scheiben', streifen: 'streifen', hobeln: 'format', rundum: 'format', vnut: 'kante', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', 'fein-o': 'schleifen', 'fein-u': 'schleifen', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
   const zu = (id, wege = {}) =>
     ZU[id] ||
     (/^leim-/.test(id) || (id === 'loesen' && /^(presse|warm)$/.test(wege.leimen)) // (out of the press of a machine the block comes in the same scene)
@@ -210,9 +277,26 @@ export const FBLOCK = (() => {
       lang = ceil(P.platten / K.stueck);
     if (K.teile > 1)
       dazu('leimen', 'teilen', 11, lang * K.schnitte * 2 + 5, `${lang} lange Platten in je ${K.teile} Stücke sägen`, `Immer drei übereinander, die Säge läuft an der Schiene. ${lang * K.stueck} Stücke zu ${komma(K.l / 10, 0)} cm${lang * K.stueck > P.platten ? `, ${lang * K.stueck - P.platten === 1 ? 'eines bleibt' : lang * K.stueck - P.platten + ' bleiben'} übrig` : ''}.`, { hand: true }); // prettier-ignore
-    dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${komma(P.l / 10, 0)} cm, 1,8 cm dick. Staub abwischen, jede kommt hinten rechts an den Anschlag.`, { hand: true }); // prettier-ignore
-    for (let i = 1; i < P.platten; i++)
-      dazu('leimen', 'leim-' + i, i < 3 ? 4.6 : 1.7, 0.5, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
+    dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${komma(P.l / 10, 0)} cm, 1,8 cm dick${B.ganz ? ', ganz wie aus dem Markt' : ''}. Staub abwischen, jede kommt hinten rechts an den Anschlag.`, { hand: true }); // prettier-ignore
+    for (let i = 1; i < P.platten; i++) {
+      // V58: more panels than the glue waits for: half of them first, an hour in the clamps, then the others on top
+      if (i === P.haelften) haelfte();
+      dazu('leimen', 'leim-' + i, i < 3 ? 4.6 : 1.7, 0.5, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : i === P.haelften ? 'Die obere Hälfte kommt auf die feste untere.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
+    }
+    function haelfte() {
+      const h = P.haelften;
+      if (zw) {
+        dazu('leimen', 'ausrichten-u', 3.6, 1.5, 'Die untere Hälfte seitlich halten', `${h} Platten liegen. Für alle ${P.platten} reicht die Zeit nicht, also erst diese.`, { hand: true }); // prettier-ignore
+        dazu('leimen', 'auflegen-u', 3.4, 1, 'Kleine Balken quer darüber', 'Fünf liegen schon unter dem Stapel, fünf kommen darauf.', { hand: true }); // prettier-ignore
+        dazu('leimen', 'pressen-u', 7.5, 6, 'Zehn Zwingen anziehen', 'Zu zweit, von der Mitte nach außen. Der Leim ist noch offen.', { hand: true }); // prettier-ignore
+      } else {
+        dazu('leimen', 'auflegen-u', 5, 2, 'Druckplatte, Balken, Stangen', `${h} Platten liegen. Für alle ${P.platten} reicht die Zeit nicht, also erst diese.`, { hand: true }); // prettier-ignore
+        dazu('leimen', 'ausrichten-u', 3.4, 1, 'Die untere Hälfte seitlich halten', 'Zwei Leisten, mit Keilen gegen die Stangen gedrückt.', { hand: true }); // prettier-ignore
+        dazu('leimen', 'pressen-u', 8, 4, `Zehn Muttern, jede mit ${P.presse.nm} Newtonmetern`, 'Zu zweit, von der Mitte nach außen. Der Leim ist noch offen.', { hand: true }); // prettier-ignore
+      }
+      dazu('leimen', 'ruhen', 4, ANZUG, 'Eine Stunde ruhen lassen', 'Dann hält die untere Hälfte. Nach dem Datenblatt genügen bei 20 Grad schon 15 bis 20 Minuten.', { warten: true }); // prettier-ignore
+      dazu('leimen', 'loesen-u', zw ? 5 : 6.5, 6, zw ? 'Zwingen und Balken wieder ab' : 'Die Presse wieder ab', 'Leimperlen oben abstoßen. Jetzt kommt der hohe Anschlag an die Ecke.', { hand: true }); // prettier-ignore
+    }
     // Falko, 24.12.2026, 11:30: „… gut aneinander gepresst … auf der Fläche gut verteilt … mit möglichst einfachen, aber effizienten Mitteln“: plate, timbers, beams, ten rods.
     // Under pressure the panels swim on the wet glue: before it comes they are held at the sides. No pins: the band saw goes through all of it
     const Q = P.presse;
@@ -234,8 +318,8 @@ export const FBLOCK = (() => {
         const nah = i < 3,
           erster = i === P.n1 + 1,
           neu = i > P.n2 ? P.n2 : i > P.n1 ? P.n1 : 0, // (the goes: at the first cut of each one sees it for longer)
-          letzter = i === P.n1 || i === P.n2 || i === P.n;
-        dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(letzter ? 2.4 : 1.5, 2.6 - (i - neu) * 0.2), 1.3, `Rohling ${i} von ${P.n}`, nah ? (o.motor ? `Ein Knopfdruck, und die Säge fährt ${komma(P.hub / 10)} cm tiefer, genau auf Maß. Dann durchschieben und abnehmen.` : `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.`) : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
+          letzter = i === P.n1 || i === P.n2 || i === P.scheiben;
+        dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(letzter ? 2.4 : 1.5, 2.6 - (i - neu) * 0.2), 1.3, `${P.teil ? 'Scheibe' : 'Rohling'} ${i} von ${P.scheiben}`, nah ? (o.motor ? `Ein Knopfdruck, und die Säge fährt ${komma(P.hub / 10)} cm tiefer, genau auf Maß. Dann durchschieben und abnehmen.` : `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.`) : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
       };
     dazu('saegen', 'loesen', zw ? 5.4 : 7.5, 6, zw ? 'Zwingen, Balken und Anschlag ab' : 'Presse und Anschlag ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
     // (then no board has to be trimmed: Falko, 24.12.2026, 12:15: „… wie wir mit den bestehenden Maschinen effizienter arbeiten“)
@@ -255,10 +339,15 @@ export const FBLOCK = (() => {
     dazu('saegen', 'wieder', R.fort - R.steht, 3, 'Wieder an die Querstrebe ziehen', 'Dieselben zwei Zwingen. Jetzt fassen sie den Rest ganz unten.', { hand: true }); // prettier-ignore
     for (let i = P.n1 + 1; i <= P.n2; i++) rohling(i);
     if (P.klotz) {
-      dazu('saegen', 'klotz', 7, 8, 'Den Rest auf einen Klotz schrauben', `${komma(P.uebrig / 10)} cm sind übrig, tiefer kommt das Band nicht. Auf dem Klotz reichen sie noch für ${P.n - P.n2 === 1 ? 'ein Brett' : P.n - P.n2 + ' Bretter'}.`, { hand: true }); // prettier-ignore
-      for (let i = P.n2 + 1; i <= P.n; i++) rohling(i);
+      dazu('saegen', 'klotz', 7, 8, 'Den Rest auf einen Klotz schrauben', `${komma(P.uebrig / 10)} cm sind übrig, tiefer kommt das Band nicht. Auf dem Klotz reichen sie noch für ${P.scheiben - P.n2 === 1 ? `ein${P.teil ? 'e Scheibe' : ' Brett'}` : P.scheiben - P.n2 + (P.teil ? ' Scheiben' : ' Bretter')}.`, { hand: true }); // prettier-ignore
+      for (let i = P.n2 + 1; i <= P.scheiben; i++) rohling(i);
     }
-    dazu('saegen', 'stapel', 6, 4, `${P.n} Rohlinge aus einem Block`, `${komma(P.rest / 10)} cm bleiben übrig${P.klotz ? '' : ', tiefer reicht das Band nicht'}. ${o.fraese === false ? 'Weiter geht es von Hand.' : 'Als Nächstes in die Fräse.'}`, { schau: 'stapel' }); // prettier-ignore
+    dazu('saegen', 'stapel', 6, 4, `${P.scheiben} ${P.teil ? 'Scheiben' : 'Rohlinge'} aus einem Block`, `${komma(P.rest / 10)} cm bleiben übrig${P.klotz ? '' : ', tiefer reicht das Band nicht'}. ${P.teil ? 'Erst jetzt wird geteilt, auf der Tischkreissäge.' : o.fraese === false ? 'Weiter geht es von Hand.' : 'Als Nächstes in die Fräse.'}`, { schau: 'stapel' }); // prettier-ignore
+    // ---- V58: slice after slice over the table saw, the strips glued side by side (fert/fert_st_teilen.js) ----
+    if (P.teil) {
+      dazu('saegen', 'scheiben', 12, TEILEN.je * P.scheiben + TEILEN.fix, 'Die Scheiben teilen', '', { hand: true }); // prettier-ignore
+      if (P.teil.je) dazu('saegen', 'streifen', 12, TEILEN.brett * ceil(P.scheiben / P.teil.je), 'Aus Streifen ein Brett kleben', '', { hand: true }); // prettier-ignore
+    }
     // ---- as they do it today: drum sander, table saw, hand router, sander (Falko, 24.12.2026, 12:15) ----
     let plane = !!o.plane;
     for (const q of o.hand || []) {
@@ -284,8 +373,11 @@ export const FBLOCK = (() => {
     dazu('oel', 'oelen', 9, 10, 'Mit Leinölfirnis einölen', 'Nach 20 Minuten abnehmen. Ölige Lappen ausbreiten, sie können sich entzünden.', { hand: true }); // prettier-ignore
     dazu('oel', 'fertig', 7, 0, 'Fertig', 'Noch zwei Tage, bis man es anfassen kann.', { schau: 'brett' });
     // ---- people at every machine that was chosen, up to the parcel (V39) ----
-    const K9 = o.wege
-        ? FSTATION.kette(S, id => (id === 'teilen' ? '' : zu(id, o.wege)), B, o.wege, o.min || (() => 0), [B.gravur ? 'gravur' : '', 'kontrolle', 'verpacken'].filter(Boolean), o) // prettier-ignore
+    // (V58: the two steps of whole panels are no steps of the chain: how long they take says the block)
+    const mitTeil = o.wege && Object.assign({ scheiben: 'kreis', streifen: 'leim' }, o.wege),
+      zeit9 = id => (id === 'scheiben' || id === 'streifen' ? S.find(q => q.id === id).min : (o.min || (() => 0))(id)),
+      K9 = o.wege
+        ? FSTATION.kette(S, id => (id === 'teilen' ? '' : zu(id, o.wege)), B, mitTeil, zeit9, [B.gravur ? 'gravur' : '', 'kontrolle', 'verpacken'].filter(Boolean), o) // prettier-ignore
         : { L: S, fuer: new Map() },
       F = K9.L;
     return zeiten(
@@ -329,8 +421,10 @@ export const FBLOCK = (() => {
   }
   const TRAGEN = 4, // so many panels at a time, 16 to 20 kilos
     ZAHL = ['', '', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
+  // so many boards at most lie in the two piles of the trolley's lower shelf and of its upper one, thin strips between them (fert/fert_wagen.js)
+  const PASST = B => 4 * floor(400 / (B.h + 12));
   function fahrten(A, o) {
-    const { P } = A,
+    const { P, B: B1 } = A,
       S = A.schritte,
       R = [],
       T = [],
@@ -342,7 +436,9 @@ export const FBLOCK = (() => {
     const bringe = (nach, s, i, kap) => {
       // (no cart for the panels: they are carried, four at a time)
       const arm = ort === 'platten' && !!A.wege && A.wege.platten === 'einzeln',
-        was = arm ? 'arm' : ort === 'platten' ? 'platten' : ort === 'leim' ? 'block' : 'bretter',
+        // (V58: at the gluing table the strips are glued, too: from there on it is boards)
+        zersaegt = S.slice(0, i + 1).some(q => q.id === 'stapel'),
+        was = arm ? 'arm' : ort === 'platten' ? 'platten' : ort === 'leim' && !zersaegt ? 'block' : 'bretter',
         w = ort && nach && ort !== nach ? o.weg(ort, nach, was, s) : null,
         leer = w && was === 'block' && o.holt && o.holt();
       if (leer) {
@@ -351,18 +447,23 @@ export const FBLOCK = (() => {
         R.push(q);
       }
       if (w) {
-        const z = i < 0 ? 'roh' : zustand(S, i, A.wege),
+        const T9 = P.teil,
+          wer = s && s.schritt, // (which of the two steps of whole panels it goes to)
+          z = i < 0 ? 'roh' : zustand(S, i, A.wege),
           // (behind the saw the router has planed them, whether one has watched it or not)
-          zuZ = nach !== 'fraese' && A.fraese && z === 'roh' ? 'fein' : z,
-          n = arm ? min(TRAGEN, P.platten) : was === 'platten' ? P.platten : was === 'block' ? 1 : P.n,
+          zuZ = T9 && wer === 'scheiben' ? 'scheibe' : nach !== 'fraese' && A.fraese && z === 'roh' && !(T9 && wer === 'streifen') ? 'fein' : z, // prettier-ignore
+          // (the slices first; then what has been cut of them, the strips on top; at last all the boards, more of them than go on the trolley at once in two trips)
+          alle = T9 && wer === 'scheiben' ? P.scheiben : T9 && wer === 'streifen' ? P.scheiben * T9.k : P.n,
+          touren = was === 'bretter' ? ceil(alle / PASST(B1)) : 1,
+          n = arm ? min(TRAGEN, P.platten) : was === 'platten' ? P.platten : was === 'block' ? 1 : ceil(alle / touren),
           gaenge = ceil(P.platten / TRAGEN),
           wohin = GENAU[(s && s.szene) || (s && s.id)] || ZUM[nach] || 'zum nächsten Platz',
           m = max(1, round(w.m)),
-          f = Object.assign({ was, zu: arm ? 'platten' : zuZ, n, a: ort, b: nach }, w),
+          f = Object.assign({ was, zu: arm ? 'platten' : zuZ, n, a: ort, b: nach }, T9 && wer === 'streifen' && { mit: P.scheiben }, w),
           text = arm ? `Die Platten ${wohin} tragen` : `${was === 'platten' ? 'Mit dem Plattenwagen' : was === 'block' ? 'Auf dem Hubwagen' : 'Mit dem Rollwagen'} ${was === 'block' ? 'zum Tisch vor der Säge' : wohin}`, // prettier-ignore
-          tun = arm ? `${m} m, ${P.platten} Platten in ${gaenge < 2 ? 'einem Gang' : (ZAHL[gaenge] || gaenge) + ' Gängen'}.` : was === 'platten' ? `${m} m, ${n} Platten auf einmal.` : was === 'block' ? `${m} m. ${round(P.kilo)} Kilo rollen, niemand muss sie tragen.` : `${m} m, ${n} Bretter auf einmal.`; // prettier-ignore
+          tun = arm ? `${m} m, ${P.platten} Platten in ${gaenge < 2 ? 'einem Gang' : (ZAHL[gaenge] || gaenge) + ' Gängen'}.` : was === 'platten' ? `${m} m, ${n} Platten auf einmal.` : was === 'block' ? `${m} m. ${round(P.kilo)} Kilo rollen, niemand muss sie tragen.` : zuZ === 'scheibe' ? `${m} m, ${n} Scheiben auf einmal.` : f.mit ? `${m} m, ${n} Bretter und ${f.mit} Streifen.` : touren > 1 ? `${m} m, in ${ZAHL[touren] || touren} Fahrten, je ${n} Bretter.` : `${m} m, ${n} Bretter auf einmal.`; // prettier-ignore
         // (fifty metres a minute; by hand every time there and back, half a minute to lift and lay down)
-        const zeit = arm ? gaenge * (0.5 + w.m / 25) : 1 + w.m / 50,
+        const zeit = arm ? gaenge * (0.5 + w.m / 25) : (1 + w.m / 50) * touren,
           q = { kap, id: 'fahrt-' + ++nr, d: 0, min: round(10 * zeit) / 10, text, tun, fahrt: f, ort: nach };
         T.push(q);
         R.push(q);
@@ -419,11 +520,18 @@ export const FBLOCK = (() => {
     DICHTE,
     LEIM,
     TROCKEN,
+    OFFEN,
+    ANZUG,
     RAUCH,
     GROESSEN,
     KAPITEL,
     zu,
     passend,
+    ganz,
+    brett,
+    geteilt,
+    TEILEN,
+    PASST,
     rand,
     plan,
     bedarf,

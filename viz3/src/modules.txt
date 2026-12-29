@@ -423,6 +423,7 @@ fert/fert_st_laser.js      # v39 scenes: branding iron, laser, camera – pure
 fert/fert_st_packen.js     # v39 scenes: checking and packing – pure
 fert/fert_st_arm.js        # v39 scenes: what the arm does by itself – pure
 fert/fert_st_idee.js       # v47 scenes: the block sanded and rounded, a groove for every cut, six boards as one face – pure
+fert/fert_st_teilen.js     # v58 scenes: whole panels – a slice cut to length on the table saw, strips glued to one more board – pure
 fert/fert_st_handfraes.js  # v50 the scene of the routing place one works by hand: every grip in its order – pure
 fert/fert_typen.js         # v25-fertigung the router and its cell as things of the planner – pure (FERTIGUNG)
 fert/fert_platz.js          # v25-fertigung where the machines stand: a free place in the garden, a layout for every stage, the way of the wood – pure (FPLATZ)
@@ -777,6 +778,7 @@ gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
 gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after the router
 gg/gg_fs_idee.js            # v47 drawn: the block sanded and rounded, a groove for every cut, six boards as one face
+gg/gg_fs_teilen.js          # v58 drawn: a slice over the table saw, strips glued to one more board
 gg/gg_fs_handfraes.js       # v50 drawn: the routing place one works by hand – every grip is a function of its own
 gg/gg_fs_oel.js             # v39 drawn: bath of oil, roller, rack, spray bottle, smoking box and cabinet
 gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
