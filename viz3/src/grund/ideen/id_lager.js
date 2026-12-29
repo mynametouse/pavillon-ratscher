@@ -11,7 +11,7 @@ export const IDLAGER = (() => {
   const LAGER = ['ideen', 'bilder', 'formen'],
     MEM = Object.fromEntries(LAGER.map(n => [n, new Map()])),
     HOECHSTENS = 200,
-    NAME = SAVE.raum ? 'gp-ideen' : 'pav-ideen';
+    NAME = SAVE.raum ? 'gp-ideen' : SAVE.name('pav-ideen');
   let auf = null;
   const S = { art: '' };
   function oeffne() {
