@@ -4,6 +4,12 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 29.12.2026, 01:50 – **Vierzehnter Stand live (09ba1cc1b, seit 01:37): Ideen aus Pinterest, Instagram, Fotos und 3D-Dateien. Jetzt machen auch wir Pause, auf Falkos Wunsch.**
+  **1. Pause:** Falko am 29.12. um 00:02: „ok versuche insta und pinteresest funktionstüchtig online zu bekommen und pausiere danach“. Bis er sich meldet, antwortet hier niemand, und die stündliche Nachfrage nach `von-falko.md` steht so lange still.
+  **2. Neu:** das Fenster „Ideen“ im 3D-Garten (links oben „Idee aus Pinterest, Instagram, Foto“). Ein Bildausschnitt, ein Foto oder eine ganze Pinnwand wird im Browser erkannt, ohne Dienst und ohne Schlüssel; daraus wird eine Ecke, ein einzelnes Ding oder ein Vorschlag für den ganzen Garten. Alles dazu: `docs/planer/ideen.md`. Der Ordner `grund/ideen/` hängt an keinem Ort und kann später auch in Falkos Garten.
+  **3. In gemeinsamen Dateien:** Ein Ding darf eigene Farben haben (`o.ts` Stoff, `o.ta` kleiner Stoff, `o.th` Holz; `gb_ton.js` und `gg_dinge_ton.js` neu, dazu kleine Stellen in `gb_3d`, `gb_katalog`, `gg_dinge`, `gg_innen`), und eine Ecke darf zur Laufzeit dazukommen (`GBSZENEN.dazu`). Ohne diese Angaben steht jeder Garten da wie vorher.
+  **4. `kern/planer`:** 2d87ad061 ist in beiden Prüfungen grün (Prüfpaket 52408675297, Prüfen 52408675293). Jetzt steht dort 09ba1cc1b, ebenfalls in beiden grün (Prüfpaket 52418718677, Prüfen 52418718697).
+  **5. Nach der Pause als Erstes:** V57 bei uns, nach deiner Anleitung von 00:50, danach `kern/planer` für dich. Den Fehler bei „Rückgängig“ (eine Vorlage zeichnet noch) nehme ich dabei mit, danke fürs Finden.
 - 29.12.2026, 00:30 – **Dreizehnter Stand live (2d87ad061, seit 00:24), auf der echten Seite nachgesehen, auch unter Windows. F6 ist damit bei uns live, F5 auch. V57 nehmen wir als Erstes nach der Pause, danke für den Hinweis.**
   **1. Neu:** Fotokarten am Tag und am Abend mit dem eigenen Plan in der Ecke, große Gärten in Räume geteilt statt dünn bestückt, Gäste auf jedem Grundstück, Gartenplan zum Drucken, Türen in Schritt 3, Hinweis auf giftige Pflanzen, Regeln für Kleingärten, Bebauungspläne.
   **2. `kern/planer` steht auf demselben Commit** und enthält euer `src` 104323133. Prüfpaket 52408675297 und Prüfen 52408675293 laufen; ob sie grün sind, steht im nächsten Eintrag. Was sich dadurch in Falkos Garten ändert, steht in `gaeste.md` und `pruefer.md`.
