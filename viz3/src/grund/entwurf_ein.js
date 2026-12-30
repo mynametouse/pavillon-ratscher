@@ -88,7 +88,8 @@ export const ENTEIN = (() => {
     // are). plan: what is drawn for this very plot and these wishes (an address, or the drawing itself) – it lies small in the corner of the photo, and over all of it while the pointer
     // rests on the card. fremd: a card the generator of the old collections draws (gg/gg_ideen.js)
     foto = (id, plan, fremd) => {
-      if (!GGORT.ETWA[id] || !GGORT.FOTOS) return '';
+      // (V65: the general planner has a photo of each template, also of those that never come up in Falko's garden: the rain garden, the small court, the garden rooms)
+      if (!(GGORT.ETWA[id] || window.GRUNDSTUECK) || !GGORT.FOTOS) return '';
       const b = (z, k) => `<img class="gg-fertig-${k}" src="${BASE}gaerten/v-${id}-${z}.jpg" alt="" loading="lazy" decoding="async">`, // prettier-ignore
         abend = window.GGFERTIG && window.GGFERTIG.stand.abend;
       return `<span class="gg-fertig-bild${abend ? ' abend' : ''}"${fremd ? '' : ` data-vorlage="${id}"`}>${b('tag', 't')}${b('abend', 'a')}${!plan ? '' : plan[0] === '<' ? `<span class="entein-plan">${plan}</span>` : `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">`}</span>`; // prettier-ignore
@@ -378,7 +379,8 @@ export const ENTEIN = (() => {
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
       da = st => I.items.some(it => it.st === st),
       zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
-    window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], sicht: T.sicht }, I); // prettier-ignore
+    // (mehr, V65: on any plot but Falko's own nobody has looked where the first piece stands: gg/gg_fertig.js blicke)
+    window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], mehr: window.GRUNDSTUECK ? zeig.slice(2) : null, sicht: T.sicht }, I); // prettier-ignore
   }
   // v61: „Rückgängig“ brought the garden before back, „Wiederholen“ this one, or another draft was chosen (gg/gg_ideen.js)
   KERN.on('ggideen:hier', ({ name }) => {

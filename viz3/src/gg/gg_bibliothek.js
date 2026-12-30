@@ -957,6 +957,12 @@ import { GGFINGER } from './gg_finger.js';
       return void setTimeout(GG.neu, 120);
     druck = 0;
     el.classList.toggle('zu', istZu());
+    // V65: on a phone the library folds as soon as a garden has been laid. Which one it is and the way into it stand beside its button then – somebody saw his new garden from above and nothing
+    // that led in
+    const dort = el.querySelector('.gg-dort'),
+      n = istZu() && schmal() && GGFINGER.an() && welt() !== 'fuss' && window.GGFERTIG ? window.GGFERTIG.da : '';
+    dort.hidden = !n;
+    if (n && dort.dataset.n !== n) dort.firstChild.textContent = dort.dataset.n = n;
     const F = fach(),
       q = B.q.trim();
     el.dataset.fach = q ? '' : F.id;
@@ -1052,7 +1058,8 @@ import { GGFINGER } from './gg_finger.js';
       `<header class="gg-bh"><label class="gg-such">${ic('search')}<input type="search" placeholder="Suchen: Laube, Apfel, Messen …" aria-label="Bibliothek durchsuchen" autocomplete="off" spellcheck="false"><span class="gg-key" title="B springt in die Suche">B</span></label>` +
       `<button type="button" class="gg-sq sm" data-bib="zu" title="Bibliothek einklappen" aria-label="Bibliothek einklappen">${ic('left', 13)}</button></header>` +
       '<div class="gg-regale" role="tablist" aria-label="Regale"></div><div class="gg-liste"></div>' +
-      `<button type="button" class="gg-auf" data-bib="auf" title="Bibliothek zeigen (B)" aria-label="Bibliothek zeigen">${ic('right', 13)}<span>Bibliothek</span></button>`;
+      `<button type="button" class="gg-auf" data-bib="auf" title="Bibliothek zeigen (B)" aria-label="Bibliothek zeigen">${ic('right', 13)}<span>Bibliothek</span></button>` +
+      '<div class="gg-dort" hidden><b></b><button type="button" class="gg-btn pri sm" data-bib="hinein">Hineingehen</button></div>';
     const inp = el.querySelector('input');
     inp.addEventListener('input', () => {
       B.q = inp.value;
@@ -1078,6 +1085,7 @@ import { GGFINGER } from './gg_finger.js';
       const t = e.target;
       const bb = t.closest('[data-bib]');
       if (bb) {
+        if (bb.dataset.bib === 'hinein') return void (window.GGFERTIG && window.GGFERTIG.hin(0)); // V65
         if (bb.dataset.bib === 'zu') B.zuIn[welt()] = true;
         else auf();
         GG.neu();

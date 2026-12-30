@@ -5,6 +5,7 @@
 //                                     'beet' it is dug over · 'linie' a hedge, a fence · null it may stand among shrubs (T: its type in the catalogue)
 //   GBSTRAUCHREIN.weicht(art, P, s)   must the shrub s { x, y, r } go for a thing with the outline P?
 //   GBSTRAUCHREIN.hinweis(L, name)    { text, grund } for the shrubs L [{ kind }] that go for it
+//   GBSTRAUCHREIN.alle(L)             … and one sentence for all that go, whatever they go for (V65)
 export const GBSTRAUCHREIN = (() => {
   // what the garden's kinds of shrub are (garden/baum_arten.js): one, several
   const NAME = {
@@ -67,17 +68,26 @@ export const GBSTRAUCHREIN = (() => {
     if (a === 'beet') return d < -0.2;
     return d < 0.3; // a line
   }
-  function hinweis(L, name) {
+  function arten(L) {
     const Z = new Map();
     for (const s of L) Z.set(s.kind, (Z.get(s.kind) || 0) + 1);
-    const n = L.length,
-      arten = [...Z].map(([k, m]) => (NAME[k] || ['Strauch', 'Sträucher'])[m > 1 ? 1 : 0]);
+    return [...Z].map(([k, m]) => (NAME[k] || ['Strauch', 'Sträucher'])[m > 1 ? 1 : 0]).join(', ');
+  }
+  const zahl = n => ZAHL[n] || String(n);
+  function alle(L) {
+    const n = L.length;
+    return n === 1
+      ? `Ein Strauch von heute weicht (${arten(L)}).`
+      : `${zahl(n).charAt(0).toUpperCase() + zahl(n).slice(1)} Sträucher von heute weichen (${arten(L)}).`;
+  }
+  function hinweis(L, name) {
+    const n = L.length;
     return {
-      text: `Für „${name}“ ${n === 1 ? 'weicht ein Strauch' : `weichen ${ZAHL[n] || n} Sträucher`} von heute (${arten.join(', ')}).`,
+      text: `Für „${name}“ ${n === 1 ? 'weicht ein Strauch' : `weichen ${zahl(n)} Sträucher`} von heute (${arten(L)}).`,
       grund:
         'Roden darf man nur von Oktober bis Ende Februar, danach brüten Vögel darin (Bundesnaturschutzgesetz § 39). Kleine Sträucher lassen sich in dieser Zeit mit einem großen Ballen umsetzen.',
     };
   }
-  return { NAME, art, weicht, hinweis, abstand };
+  return { NAME, art, weicht, hinweis, alle, abstand };
 })();
 if (typeof window !== 'undefined') window.GBSTRAUCHREIN = GBSTRAUCHREIN;
