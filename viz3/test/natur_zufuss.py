@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
-TEILE = lib.parts(['gefangen', 'eng', 'treffen', 'frei', 'handy'])
+TEILE = lib.parts(['gefangen', 'eng', 'treffen', 'frei', 'handy', 'planer'])
+if 'planer' in TEILE and len(TEILE) > 1: TEILE = [t for t in TEILE if t != 'planer']  # (only when asked for: it needs the general planner's page, bash viz3/planer/bauen.sh viz3/dist/planer)
 OUT = lib.out('natur_zufuss')
 ck = lib.Checks('natur_zufuss')
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
@@ -308,6 +309,32 @@ with lib.browser() as b:
             if not E("!!document.body.dataset.ggFlug"): break
         H.steps(3); ck('… to the very place', J('GAME.P.mode') == 'walk' and math.dist(J("[GAME.P.x, GAME.P.y]"), w0[:2]) < 0.05); s = S(); ck('… no error was caught  ', not s['f'], s['f'][:300]); ctx.close()
 
-    for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('frei', frei), ('handy', handy)): teil(name, fn)
+    # ================================================================ the general planner: an allotment garden, the same hand
+    def planer():
+        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); lib.preset(ctx, 'schnell')
+        ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
+        pg = ctx.new_page(); pg.add_init_script(FANG); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=schrebergarten&gg&novoegel', wait_until='commit')
+        pg.wait_for_function("window.PAV_LOADED && window.GBAU && GBAU.on && window.GGZUFUSS && window.GB3D", timeout=240000)
+        pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); window.FREEZE = true; 0")
+        H = Hand(pg, 'p'); E, J, S = H.E, H.J, H.stand; E(HELF)
+        E("GG.ansicht('fuss'); 0")
+        for _ in range(60):
+            H.steps(3); time.sleep(0.02)
+            if not E("!!document.body.dataset.ggFlug"): break
+        E('GAME.setView3(false); 0'); H.steps(6); ck('in the general planner one stands in the garden, the mouse is caught', H.fange() and E("GAME.P.mode === 'walk'"))
+        y0 = J('GAME.P.yaw'); H.maus(100, 0); y1 = J('GAME.P.yaw'); ck('the hand to the right looks to the right', 8 < y1 - y0 < 14, kurz(y0, y1))
+        # a bench on the lawn, at the freest place of the garden
+        bk = J("(() => { const B = GPLAN.site().boundary, frei = GGANSICHT.steht(), X = B.map(p => p[0]), Y = B.map(p => p[1]); let best = null; for (let x = Math.min(...X) + 2; x < Math.max(...X) - 2; x += 0.5) for (let y = Math.min(...Y) + 2; y < Math.max(...Y) - 2; y += 0.5) { let n = 0; for (let k = 0; k < 16; k++) for (const r of [1.5, 3, 4]) n += frei(x + Math.sin(k * Math.PI / 8) * r, y + Math.cos(k * Math.PI / 8) * r) ? 1 : 0; if (frei(x, y) && (!best || n > best[2])) best = [x, y, n]; } const id = GBAU.add('gartenbank', best[0], best[1], { az: 180 }); GG.waehle(null); return ZF.ding(id && id.id ? id.id : id); })()"); H.steps(6)
+        v = J(f"ZF.vor({bk['x']}, {bk['y']}, 3)"); E(f"ZF.steh({v[0]}, {v[1]}, {bk['x']}, {bk['y']})"); H.steps(2); H.blick(bk['x'], bk['y'], 0.3); H.steps(10); q = S(); pg.wait_for_timeout(300); H.steps(2); H.bild('bank')
+        ck('what one looks at says what it is and what a click does', q['da'] and q['da']['id'] == bk['id'] and 'Klick umstellen' in q['tafel'], kurz(q))
+        H.klick(); H.maus(-200, 0); H.steps(8); pg.mouse.wheel(0, 100); H.steps(8); q = S(); H.bild('getragen'); H.klick(); H.steps(3); n = J(f"ZF.ding({bk['id']})")
+        ck('a click takes it, the look carries it, the wheel turns it, a click puts it down', q['hand'] and weit(n, bk) > 0.5 and abs(abs((n['az'] - bk['az'] + 540) % 360 - 180) - 15) < 6 and S()['zeile'].startswith('Steht.'), kurz(bk, n, S()['zeile'])); H.steps(70)
+        # it never lands over the boundary, however far one looks
+        H.blick(n['x'], n['y'], 0.3); H.steps(8); H.klick(); g = J("GPLAN.site().boundary")[0]; H.blick(g[0], g[1], 0.2); H.steps(20); q = S(); H.bild('grenze'); H.klick(); H.steps(3)
+        ck('over the boundary it does not go', E(f"(i => GBFORM.drin(GPLAN.site().boundary, i.x, i.y))(GBAU.state.items.find(q => q.id === {bk['id']}))"), kurz(q)); H.druck('q', 4)
+        s = S(); ck('… no error was caught', not s['f'], s['f'][:300]); ctx.close()
+
+    for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('frei', frei), ('handy', handy), ('planer', planer)): teil(name, fn)
     ck.errors(errs)
     ck.done()

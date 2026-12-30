@@ -18,7 +18,7 @@ fremd = "Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length"
 with lib.browser() as b:
     if 'beispiel' in nur:
         ctx, pg = seite(b); pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-beispiel .gp-auf', timeout=20000); pg.wait_for_timeout(400); bild(pg, '1-anfang')
-        ck('the first page offers a new property and three examples', pg.locator('.gp-beispiel').count() == 3 and pg.locator('.gp-neu').count() == 1)
+        ck('the first page offers a new property and four examples', pg.locator('.gp-beispiel').count() == 4 and pg.locator('.gp-neu').count() == 1)
         ck('nothing to roll sideways', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         pg.locator('.gp-beispiel[data-b=hang] .gp-auf').click(); drin(pg); id = pg.evaluate('GRUNDSTUECK.id'); rahmen(pg)
         ck('the example opens in 3D under a name of its own', pg.evaluate('PAV_RAUM') == 'gp-' + id and pg.evaluate('SITE.haeuser.length') > 1, id)
