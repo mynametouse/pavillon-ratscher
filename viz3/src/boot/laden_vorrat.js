@@ -1,14 +1,14 @@
-// ===================== VORRAT: what an earlier visit worked out is not worked out again (natur-start, 30.12.2026) =====================
+// ===================== LADEVORRAT: what an earlier visit worked out is not worked out again (natur-start, 30.12.2026) =====================
 // At every start the page grew the same trees and painted the same stains, stones and cloth, number for number: seconds of work whose result never changes while the
 // program stays the same. The first visit after a new version puts such results away in the browser, every later one takes them from there – bit for bit the same rows of
 // numbers, only without the way to them.
-//   VORRAT.hole(name, mach)         what mach() gives: from the store when it is there, else worked out now and put away
+//   LADEVORRAT.hole(name, mach)        what mach() gives: from the store when it is there, else worked out now and put away
 //        name says everything the result depends on besides the program itself; the result is made of plain things (texts, whole numbers, lists, objects, typed arrays – numbers
 //        that must keep their last bit in a typed array) and belongs to whoever asked: changing it later harms nobody
-//   VORRAT.da(name)                 is it there? (for whoever works it out in small steps)
-//   VORRAT.satz(name, mach)         … for a mach() that takes numbers from the page's one sequence (core/zufall.js): as many are taken again, so everything built after it
+//   LADEVORRAT.da(name)                is it there? (for whoever works it out in small steps)
+//   LADEVORRAT.satz(name, mach)        … for a mach() that takes numbers from the page's one sequence (core/zufall.js): as many are taken again, so everything built after it
 //        stands where it stood
-//   VORRAT.bild(name, w, h, male)   a canvas painted by male(context), the first time stroke by stroke, later its finished pixels
+//   LADEVORRAT.bild(name, w, h, male)  a canvas painted by male(context), the first time stroke by stroke, later its finished pixels
 // It is one sheet of bytes – a list, then all rows one after another –: read in one go by the page's first script, beside everything else (shell/head.html PAV_VORRAT). The
 // program begins when it is there, after a second and a half at the latest without it (viz3/build.py). It belongs to one build; a new version begins a new one. No store, a full
 // disk, a page that forbids it: everything is worked out as before. ?ohnevorrat switches it off, ?vorrat=neu begins it anew.
@@ -62,23 +62,25 @@ export function lies(b) {
         for (const k in v) q[k] = hebe(v[k]);
         return q;
       };
-    return { h, namen: Object.keys(liste), hat: k => Object.hasOwn(liste, k), lies: k => hebe(liste[k]) };
+    return { h, namen: Object.keys(liste), hat: k => liste[k] !== undefined, lies: k => hebe(liste[k]) };
   } catch (e) {
     return null;
   }
 }
-export const VORRAT = (() => {
+export const LADEVORRAT = (() => {
   const W = globalThis.window || {},
     P = W.PAV_VORRAT || null,
     h = (W.PAV_BUILD && W.PAV_BUILD.h) || '',
     // an: there is a place for it; n: taken from it; neu: worked out and to be put away; ms: what working it out took (this time); mb: how large the sheet is; wer: per name [taken, ms]
-    S = { an: !!(P && P.lager && h), n: 0, neu: 0, ms: 0, mb: 0, fehler: '', wer: {} },
+    // erst: nothing is there yet, the first visit of this version
+    S = { an: !!(P && P.lager && h), erst: true, n: 0, neu: 0, ms: 0, mb: 0, fehler: '', wer: {} },
     // a sheet larger than this keeps only what was asked for in this visit
     GRENZE = 60e6,
     NEU = new Map();
   let alt = S.an && P.b && !P.neu ? lies(P.b) : null,
     zu = false;
   if (alt && alt.h !== h) alt = null;
+  S.erst = !alt;
   if (P) {
     S.mb = alt ? P.b.byteLength / 1e6 : 0;
     P.b = null;
@@ -169,4 +171,4 @@ export const VORRAT = (() => {
   }
   return { hole, da, satz, bild, sichere, ende, S, zufall: () => rnd.stand() };
 })();
-if (globalThis.window) window.VORRAT = VORRAT; // tests, the start's log
+if (globalThis.window) window.LADEVORRAT = LADEVORRAT; // tests, the start's log

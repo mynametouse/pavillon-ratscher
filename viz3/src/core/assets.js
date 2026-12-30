@@ -8,6 +8,8 @@ import { GERAET } from '../boot/geraet.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { LADEECKEN } from '../boot/laden_ecken.js'; // natur-start
+import { LADEBILDER } from '../boot/laden_bilder.js';
+import { LADEVORRAT } from '../boot/laden_vorrat.js';
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
@@ -147,6 +149,7 @@ LM.onLoad = () => {
   const l = $('loading');
   if (!LOAD.finished && l && !l.hidden) l.textContent = 'Modell wird aufgebaut …';
   LOAD.allIn = true;
+  LADEBILDER.vorausEnde(); // natur-start
   LOAD.alive = performance.now();
   LOAD.flushT = setTimeout(
     () => {
@@ -219,6 +222,17 @@ if (window.EMBED_URL) {
   THREE.DefaultLoadingManager.setURLModifier(mod);
 }
 export const TXL = new THREE.TextureLoader(LM);
+// natur-start: on the first visit of a version the pictures' files are on their way while the modules still run (boot/laden_bilder.js)
+LADEBILDER.S.voraus =
+  LADEVORRAT.S.an && LADEVORRAT.S.erst && !window.EMBED_URL && !/[?&]novoraus\b/.test(location.search);
+if (LADEBILDER.S.voraus) {
+  const IL = THREE.ImageLoader.prototype,
+    lade = IL.load;
+  IL.load = function (url, ...a) {
+    LADEBILDER.voraus(this.manager.resolveURL((this.path || '') + url));
+    return lade.call(this, url, ...a);
+  };
+}
 // V16b6: phones and tablets get every image from 512 px up at half its size, right when it is loaded – a quarter of the memory on the CPU and
 // the GPU (iPhone: ~880 MB of decoded images made Safari drop the page while the textures went up). Desktop unchanged. Did a load at that level
 // break off anyway (the previous load log is still open and names its level), the next attempt takes a quarter (from 256 px up: half) and keeps

@@ -24,7 +24,12 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
   selbst.delete('');
   const gleich = (a, b, was) => {
     if (!R[a] || !R[b]) return;
-    const ruht = r => ({ ...r, netze: r.netze.filter(k => !selbst.has(k.split('|')[0])) }),
+    // (nets put together and taken apart again while the world runs – their parts are compared themselves –, and what comes along the streets)
+    const FLUESSIG = /^(farb:netz|instanzen|strassen |welt-dinge |ernte:|ferne |voegel )/,
+      ruht = r => ({
+        ...r,
+        netze: r.netze.filter(k => !selbst.has(k.split('|')[0]) && !FLUESSIG.test(k)),
+      }),
       A = ruht(R[a]),
       B = ruht(R[b]);
     const zahl = L => L.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map()),
@@ -68,11 +73,6 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
     R.leer && R.leer.S.mb.toFixed(1) + ' MB, ' + R.leer.S.neu + ' results, taken',
     R.voll && R.voll.S.n
   );
-  if (R.leer)
-    for (const [k, [, ms]] of Object.entries(R.leer.S.wer)
-      .sort((a, b) => b[1][1] - a[1][1])
-      .slice(0, 40))
-      console.log(String(Math.round(ms)).padStart(8) + ' ms  ' + k.slice(0, 110));
   console.log('moves by itself, left out:', [...selbst].join(', ') || '–');
   for (const t of ['aus', 'aus2', 'leer', 'voll'])
     for (const e of ['.json', '.bin']) fs.rmSync(f + (e === '.bin' ? '' : '.' + t) + e, { force: true });
@@ -96,7 +96,7 @@ process.on(
 const T = await starte({ suche: suche0, uhr: 'rechenzeit' });
 // (what comes in portions – far cells, the harvest, the streets' things – is there after a while; the modules' time is taken before)
 const module = Math.round(LADEZEIT.werte().moduleSumme),
-  zufall = VORRAT.zufall();
+  zufall = LADEVORRAT.zufall();
 for (let i = 0, n = 0, ruhig = 0; i < 45 && (i < 14 || ruhig < 8); i++) {
   T.schritt(25);
   await T.ruhe(60);
@@ -154,7 +154,7 @@ GAME.scene.traverse(o => {
     ].join('|')
   );
 });
-const S = window.VORRAT ? VORRAT.S : {};
+const S = window.LADEVORRAT ? LADEVORRAT.S : {};
 fs.writeFileSync(
   datei + '.' + teil + '.json',
   JSON.stringify({
@@ -167,8 +167,22 @@ fs.writeFileSync(
   })
 );
 if (teil === 'leer') {
-  await VORRAT.sichere();
-  if (LAGER.b) fs.writeFileSync(datei + '.bin', new Uint8Array(LAGER.b));
+  await LADEVORRAT.sichere();
+  if (LAGER.b) {
+    fs.writeFileSync(datei + '.bin', new Uint8Array(LAGER.b));
+    // what lies in it: size and what working it out cost, dearest first
+    const { liste } = JSON.parse(
+        new TextDecoder().decode(new Uint8Array(LAGER.b, 16, new Uint32Array(LAGER.b, 0, 2)[1]))
+      ),
+      B = [4, 1, 2, 4, 8, 2, 1, 4],
+      wiegt = v =>
+        !v || typeof v !== 'object' ? 0 : v.$ ? B[v.$[0]] * v.$[2] : Object.values(v).reduce((a, x) => a + wiegt(x), 0);
+    for (const [k, v] of Object.entries(liste).sort((a, b) => (S.wer[b[0]] || [0, 0])[1] - (S.wer[a[0]] || [0, 0])[1]))
+      console.log(
+        String(Math.round((S.wer[k] || [0, 0])[1])).padStart(8) + ' ms',
+        (wiegt(v) / 1e6).toFixed(2).padStart(7) + ' MB  ' + k.slice(0, 100)
+      );
+  }
 }
 console.log(teil, 'modules', module, 'ms', 'nets', netze.length, T.FEHLER.slice(0, 2).join(' ').slice(0, 400));
 process.exit(0);

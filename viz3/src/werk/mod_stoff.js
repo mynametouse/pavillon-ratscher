@@ -7,7 +7,7 @@
 //   MODSTOFF.gruppe(S, { teile })      a group with one mesh per material; what moves (S.los) comes as a mesh or a group of its own, named by its id
 //   MODSTOFF.GLSL                      the surface as the shader reckons it
 import * as THREE from 'three';
-import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
+import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, patchSV, plain } from '../core/assets.js';
 import { MODFORM } from './mod_form.js';
 import { MODMUSTER } from './mod_muster.js';
@@ -17,7 +17,7 @@ export const MODSTOFF = (() => {
     if (T) return T;
     const n = 256,
       d = new THREE.DataTexture(
-        VORRAT.hole('maschinen muster', () => MODMUSTER.detail(n)),
+        LADEVORRAT.hole('maschinen muster', () => MODMUSTER.detail(n)),
         n,
         n,
         THREE.RGBAFormat
@@ -29,7 +29,7 @@ export const MODSTOFF = (() => {
     d.anisotropy = ANISO;
     d.name = 'maschinen muster';
     d.needsUpdate = true;
-    const map = new THREE.CanvasTexture(VORRAT.bild('maschinen bilder', MODFORM.N, MODFORM.N, MODMUSTER.zeichne));
+    const map = new THREE.CanvasTexture(LADEVORRAT.bild('maschinen bilder', MODFORM.N, MODFORM.N, MODMUSTER.zeichne));
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = ANISO;
     map.name = 'maschinen bilder';

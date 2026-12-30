@@ -36,7 +36,7 @@ test('worked out once, later taken as it was', async () => {
   const LAGER = {};
   let n = 0;
   const mach = () => (n++, baum()),
-    { VORRAT: a } = await besuch(LAGER),
+    { LADEVORRAT: a } = await besuch(LAGER),
     x = a.hole('baum', mach);
   a.hole('stein', () => Uint8Array.of(7));
   assert.deepEqual([n, a.S.n, a.S.neu], [1, 0, 2]);
@@ -44,7 +44,7 @@ test('worked out once, later taken as it was', async () => {
   await a.sichere();
   await a.sichere();
   assert.equal(LAGER.n, 1, 'written once');
-  const { VORRAT: b } = await besuch(LAGER);
+  const { LADEVORRAT: b } = await besuch(LAGER);
   assert.ok(b.da('baum'));
   const y = b.hole('baum', falsch);
   assert.deepEqual(y, baum(), 'the same numbers, not the changed ones');
@@ -57,10 +57,10 @@ test('worked out once, later taken as it was', async () => {
   await b.sichere();
   assert.equal(LAGER.n, 1, 'nothing new, nothing written');
   // something new comes: what was there stays
-  const { VORRAT: c } = await besuch(LAGER);
+  const { LADEVORRAT: c } = await besuch(LAGER);
   c.hole('kies', () => Float32Array.of(3));
   await c.sichere();
-  const { VORRAT: d } = await besuch(LAGER);
+  const { LADEVORRAT: d } = await besuch(LAGER);
   assert.deepEqual(d.hole('baum', falsch), baum());
   assert.deepEqual([d.hole('stein', falsch)[0], d.hole('kies', falsch)[0]], [7, 3]);
 });
@@ -68,7 +68,7 @@ test('worked out once, later taken as it was', async () => {
 test('another version begins anew, so does ?vorrat=neu', async () => {
   const LAGER = {},
     eins = async (h, o, v) => {
-      const { VORRAT: q } = await besuch(LAGER, h, o),
+      const { LADEVORRAT: q } = await besuch(LAGER, h, o),
         w = q.hole('x', () => Uint8Array.of(v))[0];
       await q.sichere();
       return w;
@@ -89,12 +89,12 @@ test('random numbers: as many are taken as if it had been worked out', async () 
   const LAGER = {},
     mach = () => Float64Array.of(rnd(), rnd(), rnd());
   rnd.stand(777);
-  const { VORRAT: v } = await besuch(LAGER),
+  const { LADEVORRAT: v } = await besuch(LAGER),
     a = v.satz('steine', mach),
     danach = rnd();
   await v.sichere();
   rnd.stand(777);
-  const { VORRAT: w } = await besuch(LAGER);
+  const { LADEVORRAT: w } = await besuch(LAGER);
   assert.deepEqual(w.satz('steine', falsch), a);
   assert.equal(rnd(), danach);
   // (from another place of the sequence it is another garden)
@@ -103,10 +103,10 @@ test('random numbers: as many are taken as if it had been worked out', async () 
 });
 
 test('without a store, with a full one, and with a value that would not come back as it was', async () => {
-  const { VORRAT: ohne } = await besuch(null);
+  const { LADEVORRAT: ohne } = await besuch(null);
   assert.deepEqual([ohne.hole('x', () => 5), ohne.hole('x', () => 6), ohne.da('x')], [5, 6, false]);
   ohne.ende();
-  const { VORRAT: voll } = await besuch({}, 'a1', { voll: true });
+  const { LADEVORRAT: voll } = await besuch({}, 'a1', { voll: true });
   assert.equal(
     voll.hole('x', () => 5),
     5

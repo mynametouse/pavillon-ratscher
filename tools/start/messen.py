@@ -52,7 +52,7 @@ def besuch(pw, profil, url, a, prof=None, vor=''):
             json.dump({'profil': P, 'metrik': m, 'lz': pg.evaluate('({ a: LADEZEIT.S.abschnitt, e: LADEZEIT.S.ende, w: LADEZEIT.werte(1300) })')}, open(prof, 'w'))
         m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}
         r = pg.evaluate("""() => { const w = LADEZEIT.werte(1300), n = __M.nutzbar; return { nutzbar: Math.round(n), auf: Math.round(__M.auf), gg: Math.round(__M.gg), abschnitte: w.abschnitte, seite: w.seite, module: w.module, moduleSumme: w.moduleSumme, bau: w.bau,
-          dateien: w.dateien, lang: __M.lang.filter(l => l[0] < n), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, prog: GAME.R.info.programs.length, vorrat: window.VORRAT ? { ...VORRAT.S, wer: Object.keys(VORRAT.S.wer).length, t: [...((window.PAV_VORRAT || {}).t || []), window.PAV_T1] } : null,
+          dateien: w.dateien, lang: __M.lang.filter(l => l[0] < n), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, prog: GAME.R.info.programs.length, vorrat: window.LADEVORRAT ? { ...LADEVORRAT.S, wer: Object.keys(LADEVORRAT.S.wer).length, t: [...((window.PAV_VORRAT || {}).t || []), window.PAV_T1] } : null,
           res: performance.getEntriesByType('resource').map(e => [e.name.replace(/^https?:\\/\\/[^/]+\\//, ''), Math.round(e.startTime), Math.round(e.responseEnd), e.transferSize, e.encodedBodySize, e.decodedBodySize]) }; }""")
         r['cpu'] = {k: round(m.get(k, 0), 2) for k in ('TaskDuration', 'ScriptDuration', 'V8CompileDuration', 'LayoutDuration', 'RecalcStyleDuration', 'TaskOtherDuration')}
         r['wand'] = round(time.time() - t0, 1); r['errs'] = errs

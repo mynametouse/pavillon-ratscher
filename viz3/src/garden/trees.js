@@ -22,7 +22,7 @@ import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { BAUMSPAET } from '../grund/tempo/baum_spaet.js';
-import { VORRAT } from '../boot/laden_vorrat.js';
+import { LADEVORRAT } from '../boot/laden_vorrat.js';
 import { BAUMARTEN } from './baum_arten.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
 import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
@@ -127,7 +127,7 @@ export function buildTreeKind(k) {
   if (BAUMARTEN.PLANER[k.key]) BAUMARTEN.PLANER[k.key](t.options); // natur-baeume: what is planted in the planner
   t.options.leaves.tint = k.tint;
   // natur-start: its shape – bark, twigs, leaves and how the light falls on them – is the same at every start (boot/laden_vorrat.js)
-  const G = VORRAT.hole('baum ' + JSON.stringify([k.seed, k.viertel, k.look, t.options]), () => gestalt(t, k));
+  const G = LADEVORRAT.hole('baum ' + JSON.stringify([k.seed, k.viertel, k.look, t.options]), () => gestalt(t, k));
   if (!t.leaves) {
     // (nothing was grown now: its two materials, with their pictures, are made all the same)
     t.rindenstoff();

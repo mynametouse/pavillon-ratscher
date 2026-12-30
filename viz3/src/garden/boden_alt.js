@@ -9,7 +9,7 @@
 //                           pictures it wears (o.bilder: how many are painted; else one each), turned round; boden(a): the bank under them (none: no earth);
 //                           o.n points round each
 import * as THREE from 'three';
-import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
+import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, plain } from '../core/assets.js';
 import { rng } from './garten_kit.js';
 const bild = (b, h) => {
@@ -287,7 +287,9 @@ export function betonplatte(w, l, prof) {
 // (they were five sharp boxes with a stretched picture, and as the bank falls away under each of them one saw through below: they hung in the air)
 // (natur-start: some twenty-five thousand dabs of the brush – painted once a version, boot/laden_vorrat.js)
 const trittbild = L =>
-  textur(VORRAT.bild('tritt ' + JSON.stringify(L.map(s => [s.w, s.t, !!s.stein])), 512, 1024, q => maleTritt(q, L)));
+  textur(
+    LADEVORRAT.bild('tritt ' + JSON.stringify(L.map(s => [s.w, s.t, !!s.stein])), 512, 1024, q => maleTritt(q, L))
+  );
 function maleTritt(q, L) {
   const B = 512,
     H = 1024,

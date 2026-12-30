@@ -47,10 +47,58 @@ Auf dem Chat-Rechner sank der Abschnitt „Module“ von 6,7 auf rund 5,2 Sekund
 
 **Wer ein Netz baut:** in Schleifen über tausende Ecken nichts anlegen, also keine `new Vector3()`, keine Paare `[x, y]`, kein Zerlegen (`const [x, y] = p`). Einmal davor anlegen, darin nur rechnen.
 
+## Der zweite Besuch (V65)
+
+Falko öffnet den Garten jeden Tag, und jeden Tag rechnete die Seite dieselben Bäume, Flecken und Stoffe noch einmal aus. Gemessen vom Öffnen der Adresse mit `?modus=garten` bis zu dem Moment, in dem man etwas anklicken kann.
+
+**Wo die Zeit blieb** (späterer Besuch, Stand V64, Chat-Rechner ohne Grafikkarte, rund 21 s Arbeit der Seite):
+
+| Posten | Sekunden | was da geschah |
+|---|---|---|
+| Module | 6,2 | davon Baumarten 1,1, Kleinkram an den Häusern 1,1, Wuchskarten der Wiese 0,8, Netze zusammenlegen 0,6, Trittsteine und Flecken 0,55, Rasenplätze 0,3, Kombi 0,2, Wald, Gelände, Wasser je 0,2 |
+| Bilder zur Grafikkarte | 4,5 | eines nach dem anderen, erst wenn die Zeichenprogramme fertig waren |
+| Zeichenprogramme | 3,4 | die Grafikkarte übersetzt, die Seite wartet und sieht zu |
+| nach dem Öffnen, bis man planen kann | 2,1 | die Startseite sah alle Viertelsekunde nach, wartete 0,45 s, blendete über, flog los, und erst dann rechnete der Planer sein Licht |
+| Dateien auspacken | 2,0 | 20 MB, die der Browser schon hatte, in Stücken von 64 kB durch die Seite gereicht |
+| Aufbau | 1,5 | |
+| erstes Bild | 0,7 | |
+| Aufräumen des Browsers (in allem enthalten) | 1,5 | 6,4 GB Wegwerfdinge je Start, allein die Scheiben des Kombis 0,5 GB |
+
+**Was jetzt anders ist**
+
+- **Der Vorrat** (`LADEVORRAT`, `boot/laden_vorrat.js`). Was bei jedem Start gleich herauskommt, legt der erste Besuch im Browser ab: Baumarten, Flecken und Stoffe an den Häusern, Trittsteine, Muster der Maschinen, die Vorlagen im Planer. Jeder spätere nimmt es von dort, Zahl für Zahl gleich. Es ist ein Blatt mit 24 bis 32 MB, das das erste Skript der Seite liest, neben allem anderen. Es gehört zu genau einer Fassung des Programms; eine neue Fassung legt ein neues an. Ohne Platz, im privaten Fenster oder in einem alten Browser rechnet die Seite wie bisher.
+- **Der Planer öffnet sich mit der Seite** (`modus/modus.js` `vorher`, `los`). Wer „Garten planen“ will, bekommt Licht und Blick des Planers schon hinter dem Ladebild. Geht es weg, steht der Plan da, ohne Überblenden und ohne Flug. Wer beim Laden noch umwählt, findet das Licht des Spiels wieder.
+- **Bilder und Zeichenprogramme nebeneinander** (`render/render.js`). Während die Grafikkarte übersetzt, gehen die Bilder des ersten Blicks hoch.
+- **Netze ohne Umwege** (`boot/laden_ecken.js`, `core/assets.js`, `eztree/tree.js`, `garden/trees.js`, `garden/grass.js`, `strassen/strassen_stil.js`, `grenzland/gl_karosse.js`): dieselben Zahlen, ohne für jede Ecke etwas anzulegen.
+- **Dateien am Stück** (`build.py` `three_ohne_doppelte`): Wessen Fortschritt niemand ansieht, liest der Browser selbst.
+- **Beim ersten Besuch** holt ein Helfer neben der Seite die Bilder, während die Module noch laufen (`LADEBILDER.voraus`). Vorher lag die Leitung so lange still.
+- **Vor dem Öffnen** wartet `vorlauf()` auf einem langsamen Rechner nicht mehr die vollen 2,5 s, wenn die Welt schon ruht.
+
+<!-- ZAHLEN -->
+
+**Schalter in der Adresse:** `?ohnevorrat` (alles neu rechnen), `?vorrat=neu` (Vorrat neu anlegen), `?spaeterplaner` (Planer wie früher nach dem Öffnen), `?nachbilder` (Bilder wie früher nach den Zeichenprogrammen), `?novoraus` (Bilder nicht vorausholen).
+
+**Wer etwas in den Vorrat legen will:** `LADEVORRAT.hole(name, mach)`. Im Namen muss alles stehen, wovon das Ergebnis außer dem Programm abhängt. Zieht `mach` gemeinsame Zufallszahlen, dann `satz(name, mach)`, sonst stehen Bäume und Blumen woanders. Lohnend ab etwa 30 ms Rechnen je MB.
+
+**Angesehen und gelassen**
+
+- *Das Programm teilen* (Dorf, Grenzland, Suhl, Zombies erst laden, wenn sie gebraucht werden). Alle 1190 Module zusammen brauchen für ihren eigenen Anlauf nur rund 0,3 s; teuer sind einzelne, und die gehören zum Garten. Zu gewinnen wären 0,3 bis 0,5 s, dafür müsste jeder Zugriff über `window` und jede Reihenfolge neu geprüft werden.
+- *Die Bilder kleiner Dinge erst später.* Sie würden vor den Augen aufgehen.
+- *`SITE.tempo` im Garten einschalten* (`grund/tempo`): 47 Dateien und rund 5 % weniger Rechenzeit. Das ändert Bilder in der Ferne und bleibt eine Entscheidung des Leads.
+
+**Offen**
+
+- Auf Falkos Laptop und auf dem iPhone 12 mini ist nicht gemessen. Dort sagt es das Protokoll des Ladebildschirms (`LADEZEIT`): zweimal öffnen, das zweite Mal zählt.
+- Die Zeichenprogramme kosten so viel wie vorher. Sie sind jetzt der größte Posten.
+- GitHub Pages lässt jede Datei nach zehn Minuten neu nachfragen. Am nächsten Tag sind das über 300 kurze Anfragen. Dagegen hülfe nur ein Service Worker.
+
 ## Messen
 
 - `python3 viz3/test/run.py --serve natur_laden:start` – ein Start wie auf der Website, Prüfungen.
 - `natur_laden:profil` – lesbarer Bau unter dem CPU-Profil, Zeit je Modul und Funktion für jeden Abschnitt (`out/natur_laden/`).
+- `python3 viz3/test/run.py --serve natur_start` – drei Besuche in einem Browser (erster, zweiter, ohne Vorrat): gleiche gemalte Bilder, gleiche Blicke, gleiche Zufallszahlen; der Planer steht da, sobald das Ladebild geht.
+- `node --max-old-space-size=3500 viz3/test/nachbau/start.mjs` – dasselbe ohne Browser, Netz für Netz; nennt auch, was im Vorrat liegt, wie groß es ist und was es gekostet hat.
+- `MIN=1 bash tools/start/klar.sh <name> [Quellordner]` baut einen Stand nach `out/start/<name>`, `python3 tools/start/vergleich.py out/start/<alt> out/start/<neu>` öffnet beide abwechselnd mehrmals in je einem Browserprofil und nennt je Abschnitt den kleinsten und den mittleren Wert (`--erster` für den ersten Besuch, `--netz 50,25`, `--handy`, `--cpu 4`). Auf einem beschäftigten Rechner zählt die Rechenzeit der Seite („main thread, processor“), nicht die Uhr.
 - `natur_laden:vergleich` – der Stand aus `viz3/extra/natur-laden/basis.txt` und dieser abwechselnd auf demselben Rechner, einmal ungebremst, einmal mit
   50 Mbit/s und langsamerem Prozessor; Bilder von vier Orten vorher und nachher.
 
