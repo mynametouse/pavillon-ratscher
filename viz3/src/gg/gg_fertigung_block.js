@@ -881,13 +881,23 @@ export const GGFBLOCK = (() => {
         F9.set(s, L);
         return L;
       };
+    // what stands there, the carts where they wait just then as well
+    const R0 = FHALLE.hindernisse(plan),
+      karren = i =>
+        ['bretter', 'block'].flatMap(was => {
+          const f = s => s.fahrt && s.fahrt.was === was,
+            v = SCH.slice(0, i).findLast(f),
+            n = SCH.slice(i).find(f),
+            q = f(SCH[i]) ? null : v ? v.fahrt.nach : n && n.fahrt.von;
+          return q ? [[q.x - 0.42, q.x + 0.42, q.y - 0.42, q.y + 0.42, 0.9]] : [];
+        });
     let k = 0;
     S.steht = D;
     S.aussen = aussen;
     S.gang = FKOMMEN.gaenge(A, {
       ...aussen,
       wo: (i, p, u) => D[i][p][u],
-      weg: (a, b) => FHALLE.zuFuss(plan, a, b),
+      weg: (a, b, i, k) => (k ? FHALLE.zuFuss(plan, a, b) : FLADEN.weg([...R0, ...karren(i)], a, b, 0.3)),
       brett: amHaken,
       hat: (i, p) => SCH[i].schutz && SCH[i].schutz[p],
       bleibt: [true, false],

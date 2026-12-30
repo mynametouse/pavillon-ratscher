@@ -21,6 +21,8 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 - In der Leiste stehen die Schritte dieses Films, auf der Karte „Etappe 4 von 7“, daneben „Nächste Etappe“. Das Tempo (1×, 2×, 4×) bleibt über alle Filme.
 - **Freier Blick:** Kronen, die zwischen Kamera und Arbeit hängen, lässt der Film aus dem Bild, ihr Schatten bleibt. Das gilt für jedes „Beim Bauen zusehen“ im Garten.
 
+- **Über die Balken (V65):** Beim Einrichten sind die Bleche ab, Pfosten, Pfetten und Sparren stehen noch. Die Kamera sucht sich vorher eine Höhe, aus der sie dem Rollbrett folgen kann, ohne durch Holz zu fahren (`gebaelk` in `gg_werkbau.js`, `entlang` in `gg_schau_buch.js`), und steigt zwischen zwei Schritten darüber (`kamera()` in `gg_schau_kern.js`).
+
 ## Aufbau
 
 | Datei | Aufgabe |
@@ -48,5 +50,4 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 
 ## Offen
 
-- Ein- und Ausgehen der Leute auch im Film „Vom Block zum Brett“.
 - Selbst Hand anlegen beim Umzug der Garage („Selbst machen“ geht bisher nur bei geplanten Bauten).
