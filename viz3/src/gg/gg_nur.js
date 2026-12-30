@@ -192,7 +192,8 @@ export const GGNUR = (() => {
   // ---------------- arriving in a new garden (V65) ----------------
   const zeigGeht = f => (body.dataset.gggeht || '') !== f && (body.dataset.gggeht = f);
   function ankunft() {
-    if (!GG || !GG.on || GG.ansichtNow() !== 'fuss' || besetzt()) return;
+    if (!GG || !GG.on || besetzt()) return;
+    // (the flight there begins now; the planner knows some frames later that one is on foot)
     S.da = performance.now();
     S.weit = 0;
     zeigGeht('da');
@@ -227,7 +228,7 @@ export const GGNUR = (() => {
       jetzt = performance.now();
     if (!geht) S.geht = 0;
     else if (!S.geht) S.geht = jetzt;
-    if (S.da && (GG.ansichtNow() !== 'fuss' || besetzt())) istDa();
+    if (S.da && ((GG.ansichtNow() !== 'fuss' && jetzt - S.da > 1500) || besetzt())) istDa();
     zeigGeht(S.da ? 'da' : geht && jetzt - S.geht > 2500 ? '1' : '');
     if (Z.weg === 'setzt' && !GG.armiert) wieder(60);
     if (S.war && S.el && performance.now() > S.ruhe) {

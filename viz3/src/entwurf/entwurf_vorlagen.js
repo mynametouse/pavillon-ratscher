@@ -176,6 +176,7 @@ export const ENTVORLAGEN = (() => {
       alt: { fertig: 'haengematte' },
       formen: [['wild', 1], ['fluss', 0.95]], // prettier-ignore
       ecken: [['haengematte', 200], ['leseecke', 380], ['abendbank', 600]], // prettier-ignore
+      blick: ['ent-ecke-haengematte', 'ent-matte', 'ent-ecke-leseecke'],
       beete: 0.5,
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'kornelkirsche'], strauch: ['hasel', 'hundsrose', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
       programm: { feuer: false, wasser: false, gemueseMal: 0.5 },

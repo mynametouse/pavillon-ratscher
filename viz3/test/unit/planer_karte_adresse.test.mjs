@@ -273,6 +273,12 @@ test('what the panel says of a border: its kind, where the choice comes from, wh
   assert.equal(ganz({ S: [], hand: true }), 'Von dir gezeichnet.');
   assert.equal(ganz({ S: [{ id: 'a', gelesen: true, flaeche: null }] }), 'Vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.'); // prettier-ignore
   assert.equal(ganz({ S: [{ id: 'a', gelesen: true, flaeche: null }], hand: true }), 'Vom amtlichen Kartenbild abgelesen und von dir geändert.'); // prettier-ignore
+  // V65: the street in front of the house was picked; a garden behind a terraced house and a farm's long strip are none
+  assert.match(ganz({ flaeche: 8592, umfang: 1454, S: [{ id: 'a', flaeche: 8593 }] }), /^! Amtliche Grenze\. Die Fläche ist etwa 710 m lang und nur 12 m breit, vielleicht eine Straße oder ein Weg\./); // prettier-ignore
+  assert.equal(GRENZE.streifen(6 * 40, 92), null);
+  assert.equal(GRENZE.streifen(20 * 300, 640), null);
+  assert.equal(GRENZE.streifen(816, 118), null);
+  assert.ok(!/Straße/.test(ganz({ flaeche: 8592, umfang: 1454, hand: true })), 'drawn by hand it is meant so');
   // no border yet, or one that crosses itself
   assert.equal(ganz({ zu: false }), null);
   assert.equal(ganz({ kreuzt: true }), null);

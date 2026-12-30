@@ -1149,8 +1149,9 @@ export const ENTPLAN = (() => {
       },
     };
     // ---- a ready-made corner (entwurf_ecken.js): where somebody put it, or where it finds best what it looks for
+    // (vor: it chooses before the open middle does, and knows where that would like to lie: { drin, dran } how deep in it and how far from it each cell is. Rather at its edge, and small)
     const eckenDa = [];
-    function ecke(e) {
+    function ecke(e, vor) {
       // (between it and a house there is room for a way – unless it is the wall it looks for)
       // (on a slope each place lies on a step of its own: between two of them there is room for the wall, and for what stands at the edge)
       const dE = L.relief && R.weite(maske(k => art[k] && ['terrasse', 'kueche', 'hof', 'spiel', 'platz', 'rasen'].includes(flaechen[art[k] - 1].art))), // prettier-ignore
@@ -1160,10 +1161,10 @@ export const ENTPLAN = (() => {
         luft = c => e.baum && raum.kueche && raum.kueche.P ? 0.5 + 0.5 * clamp((-GBFORM.abstand(raum.kueche.P, ...R.welt(...c.m)) - c.r) / 1.6, 0, 1) : 1, // prettier-ignore
         q = ENTFORM.kreis(L, d, {
           // (as small as this what stands at its rim reaches over it, and on a slope the next place lies a step higher there)
-          r: [e.r[0] * (dE ? 0.96 : 0.74), e.r[e.g ?? 1]],
+          r: [e.r[0] * (0.74 + (dE ? 0.22 * clamp((L.typ.hang - 0.03) / 0.03, 0, 1) : 0)), e.r[vor ? 0 : (e.g ?? 1)]],
           wert: c =>
             // (two of them side by side are one crowd: each has its own part of the garden)
-            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : stiege(c) * luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
+            e.m ? Math.exp(-weit(c.m, e.m) / 1.5) : L.dG[c.k] < e.r[0] + 0.25 ? 0 : stiege(c) * luft(c) * (e.wert ? e.wert(c.k, c.m) : 0.5) * (0.7 + 0.3 * (c.r / e.r[1])) * (vor ? 1 - 0.85 * clamp((c.r + vor.drin[c.k] - vor.dran[c.k]) / (2 * c.r), 0, 1) : 1) * (0.45 + 0.55 * clamp((Math.min(99, ...eckenDa.map(f => weit(c.m, f.m) - f.r)) - c.r) / 9, 0, 1)), // prettier-ignore
         });
       if (!q) return null;
       const g = q.r > e.r[1] * 0.9 && (e.m || feld(L.dG, q.m[0], q.m[1]) >= e.r[1] + 0.25) ? 1 : 0,
@@ -1991,6 +1992,14 @@ export const ENTPLAN = (() => {
     if (W.wasser && L.nass && !(teilung && teilung.zonen.some(z => z.art === 'teich'))) SETZE.wasser();
     // (what the garden is about is seen from the terrace: the hollow chooses its place, the lawn lies round it)
     if (K.mulde && !SETZE.mulde()) return null;
+    // the corners of the theme: on a large plot those that want to be farther out go into the part they belong to (entwurf_ausbau.js), at most three stay at the house
+    const ecken = [],
+      eckenWeit = [];
+    for (const e of W.ecken || []) {
+      const passt = teilung && !e.m && (ENTBEREICH.ECKEN[e.id] || []).some(a => teilung.zonen.some(z => z.art === a && z.m2 > 90 + 1.4 * (2 * e.r[0] + 3) ** 2)); // prettier-ignore
+      (passt && (e.nah > 12 || ecken.length > 1) ? eckenWeit : ecken).push(e);
+    }
+    const haupt = ecken.find(e => e.haupt);
     // (W.fest: what somebody asked for; W.muss: what the template cannot do without)
     const F = { ...W.muss, ...W.fest };
     if (
@@ -2005,24 +2014,37 @@ export const ENTPLAN = (() => {
     ) {
       if (!achsenGarten()) return null;
     } else {
-      const vorher = { art: art.slice(), n: flaechen.length, raum: { ...raum } };
+      const merke = () => ({ art: art.slice(), F: flaechen.slice(), raum: { ...raum }, E: eckenDa.slice() }),
+        stand = q => {
+          art.set(q.art);
+          flaechen.splice(0, flaechen.length, ...q.F);
+          for (const k of Object.keys(raum)) delete raum[k];
+          Object.assign(raum, q.raum);
+          eckenDa.splice(0, eckenDa.length, ...q.E);
+        },
+        vorher = merke();
       mitte();
       // (a hut somebody asks for, and the lawn leaves no room for it: then the hut chooses first)
       if (F.haus && !SETZE.haeuschen()) {
-        const nachher = { art: art.slice(), F: flaechen.slice(), raum: { ...raum } },
-          stand = (a, L, r) => {
-            art.set(a);
-            flaechen.splice(0, flaechen.length, ...L);
-            for (const k of Object.keys(raum)) delete raum[k];
-            Object.assign(raum, r);
-          };
-        const davor = flaechen.slice(0, vorher.n);
+        const nachher = merke();
         let da = false;
         for (const nur of [0, 2.1]) {
-          stand(vorher.art, davor, vorher.raum);
+          stand(vorher);
           if ((da = SETZE.haeuschen(nur) && mitte())) break;
         }
-        if (!da) stand(nachher.art, nachher.F, nachher.raum);
+        if (!da) stand(nachher);
+      }
+      // (the same for what the template is about: a hammock garden has a hammock. Where the middle leaves no room for it, it chooses first, and the middle lies beside it –
+      // as long as that is still a middle)
+      else if (haupt && !haupt.m && raum.mitte && !Object.values(W.fest || {}).some(Boolean)) {
+        const nachher = merke();
+        if (ecke(haupt)) stand(nachher);
+        else {
+          const { m2, nr } = raum.mitte,
+            wo = { drin: R.weite(maske(k => art[k] !== nr)), dran: R.weite(maske(k => art[k] === nr)) };
+          stand(vorher);
+          if (!ecke(haupt, wo) || !mitte() || raum.mitte.m2 < 0.6 * m2) stand(nachher);
+        }
       }
     }
     // (what has a part of its own on a large plot needs no room at the house)
@@ -2035,17 +2057,10 @@ export const ENTPLAN = (() => {
         ...(K.raeume || ['ziel', 'kueche', 'hof', 'spiel', 'wasser', 'feuer', 'haeuschen']),
       ];
     yield;
-    // the corners of the theme: on a large plot those that want to be farther out go into the part they belong to (entwurf_ausbau.js), at most three stay at the house
-    const ecken = [],
-      eckenWeit = [];
-    for (const e of W.ecken || []) {
-      const passt = teilung && !e.m && (ENTBEREICH.ECKEN[e.id] || []).some(a => teilung.zonen.some(z => z.art === a && z.m2 > 90 + 1.4 * (2 * e.r[0] + 3) ** 2)); // prettier-ignore
-      (passt && (e.nah > 12 || ecken.length > 1) ? eckenWeit : ecken).push(e);
-    }
     // (what a corner brings along needs no room of its own beside it, and what a part of a large plot is there for none in the house garden)
     const BRINGT = ENTECKEN.BRINGT,
       eckeDazu = e => {
-        const f = ecke(e),
+        const f = raum['ecke-' + e.id] || ecke(e),
           was = f && BRINGT[e.id];
         if (was && !raum[was]) raum[was] = f;
         return f;
@@ -2062,8 +2077,7 @@ export const ENTPLAN = (() => {
             SETZE[id]();
             yield;
           }
-      },
-      haupt = ecken.find(e => e.haupt);
+      };
     // (where somebody has put a corner it stands, and all else goes round it)
     for (const e of ecken) if (e.m && !e.haupt) eckeDazu(e);
     // what the template is about comes right after what somebody asked for; where one sits there, it is the second place of the garden

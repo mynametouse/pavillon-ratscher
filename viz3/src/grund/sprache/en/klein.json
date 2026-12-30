@@ -1598,6 +1598,8 @@
 "Vom amtlichen Kartenbild abgelesen und von dir geändert.": "Read off the official map image and changed by you.",
 "Amtliche Grenze, von dir geändert.": "Official boundary, changed by you.",
 "Von dir gezeichnet.": "Drawn by you.",
+"Die Fläche ist etwa {l} m lang und nur {b} m breit, vielleicht eine Straße oder ein Weg.": "The area is about {l} m long and only {b} m wide, perhaps a road or a path.",
+"Dann nimm sie mit dem × wieder weg und wähl das Grundstück daneben.": "Then take it out again with the × and choose the plot next to it.",
 "Die Grenze ist vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.": "The boundary was read off the official map image, to within about 20 cm.",
 "Die Grenze selbst ist amtlich.": "The boundary itself is official.",
 "Eingetragen sind {f} m², {d} m² mehr als auf der Karte.": "Registered: {f} m², {d} m² more than on the map.",

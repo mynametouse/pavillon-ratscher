@@ -754,6 +754,16 @@ export const GRENZE = (() => {
     const d = S.reduce((a, q) => a + q.flaeche, 0) - flaeche;
     return Math.abs(d) > Math.max(10, flaeche * 0.02) ? Math.round(d) : 0;
   }
+  // V65: the street in front of the house is a parcel, too, and it lies right under the needle of a place without a number. A strip that long and narrow → { l, b } in metres (as a rectangle
+  // of the same area and the same way round); a garden behind a terraced house (6 × 40 m) is none
+  function streifen(flaeche, umfang) {
+    const s = umfang / 4,
+      w = s * s - flaeche;
+    if (!(w > 0)) return null;
+    const l = s + Math.sqrt(w),
+      b = flaeche / l;
+    return b < 16 && l > 90 && l > 8 * b ? { l: Math.round(l / 10) * 10, b: Math.round(b) } : null;
+  }
   function worte(g) {
     if (!g.zu || g.kreuzt) return null;
     const art = herkunft(g),
@@ -766,20 +776,22 @@ export const GRENZE = (() => {
       d = abweichung(g),
       recht = g.S.some(q => q.recht),
       soll = !g.hand && !geraten && g.S.length && g.S.every(q => q.flaeche),
+      weg = !g.hand && g.S.length > 0 && streifen(g.flaeche, g.umfang),
       w = { f: g.S.reduce((a, q) => a + q.flaeche, 0), d: Math.abs(d) };
     return {
       art,
       titel,
       saetze: [
         VORWAHL.satz(g.adresse, g.S.length),
+        weg && T('Die Fläche ist etwa {l} m lang und nur {b} m breit, vielleicht eine Straße oder ein Weg. Dann nimm sie mit dem × wieder weg und wähl das Grundstück daneben.', weg), // prettier-ignore
         geraten && (gelesen ? T('Die Grenze ist vom amtlichen Kartenbild abgelesen, auf etwa 20 cm genau.') : T('Die Grenze selbst ist amtlich.')), // prettier-ignore
         d > 0 && T('Eingetragen sind {f} m², {d} m² mehr als auf der Karte.', w),
         d < 0 && T('Eingetragen sind {f} m², {d} m² weniger als auf der Karte.', w),
         d ? T('Sie ist hier ungenau, miss im Zweifel nach.') : soll && T('Eingetragen sind {f} m².', w),
         recht && T('Hier wird der Boden gerade neu geordnet (Umlegung oder Flurbereinigung). Die gültige Grenze kann eine andere sein.'), // prettier-ignore
       ].filter(Boolean),
-      achtung: !!d || recht || geraten,
+      achtung: !!d || recht || geraten || !!weg,
     };
   }
-  return { baue, herkunft, abweichung, worte, AB_FLUR };
+  return { baue, herkunft, abweichung, worte, streifen, AB_FLUR };
 })();

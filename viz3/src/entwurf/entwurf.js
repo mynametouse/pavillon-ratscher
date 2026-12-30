@@ -77,6 +77,9 @@ export const ENTWURF = (() => {
     const kern = !o.ecken && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
     if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
+    // (a hammock garden without its hammock has to be clearly better than one with it)
+    const haupt = eigen.find(e => e.haupt),
+      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0);
     const probiere = function* (v, i) {
       let D;
       try {
@@ -87,7 +90,7 @@ export const ENTWURF = (() => {
         if (o.streng) throw e;
         return;
       }
-      if (!best || D.guete.punkte > best.guete.punkte) best = D;
+      if (!best || rang(D) > rang(best)) best = D;
     };
     for (let i = 0; i < n; i++) {
       // („another version“: the same idea, beginning with another drawing)

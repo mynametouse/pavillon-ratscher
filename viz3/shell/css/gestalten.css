@@ -105,7 +105,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggbib.zu>:not(.gg-auf,.gg-dort){display:none}
 #ggbib:not(.zu)>.gg-dort,#ggbib>.gg-dort[hidden]{display:none!important}
 /* (V65: a phone, a ready-made garden lies there: its name and the way into it beside the folded library) */
-#ggbib.zu:has(>.gg-dort:not([hidden])){display:flex;align-items:center;gap:4px;right:12px;width:auto}
+#ggbib.zu:has(>.gg-dort:not([hidden])){display:flex;flex-direction:row;align-items:center;gap:4px;right:12px;width:auto}
 #ggbib>.gg-dort{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding-left:10px;border-left:1px solid var(--line)}
 #ggbib>.gg-dort b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13.5px/1.2 var(--f-body)}
 #ggbib>.gg-dort .gg-btn{flex:none}

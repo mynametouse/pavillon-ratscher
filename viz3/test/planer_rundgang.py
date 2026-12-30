@@ -14,7 +14,7 @@ TEILE = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] 
 OUT = lib.out('planer_rundgang'); ck = lib.Checks('planer_rundgang'); errs = []
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 W = f'http://localhost:{port}/planer/'
-ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Liebermann-Villa am Wannsee, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
+ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Colomierstraße 3, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
 RAUS = """(() => { const L = [], W = innerWidth; for (const e of document.querySelectorAll('body *')) { if (!(e instanceof HTMLElement) || /^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
   const r = e.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) continue; let p = e.parentElement, in_ = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= W + 1) { in_ = true; break; }
   if (!in_) L.push((e.id ? '#' + e.id : e.tagName + '.' + String(e.className).split(' ')[0]) + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' ' + (e.innerText || '').slice(0, 24)); } return L.slice(0, 5); })()"""

@@ -429,8 +429,8 @@ export const GPRULES = (() => {
           cs = casters.filter(k => k.ref !== a && (!k.c || k.c.zc + k.c.a > z + 0.05));
         if (!cs.length) continue;
         const sh = GPSUN.shadeShare(a.it.x, a.it.y, z, cs, y, m, d, 40).share;
-        // (opts.dunkel: whoever chooses a place keeps a little more light in hand, entw_motor.js)
-        if ((sunOnly && sh > 0.5) || (!sunOnly && sh > (opts.dunkel || 0.8))) {
+        // (opts.dunkel, opts.sonne: whoever chooses a place keeps a little more light in hand, entw_motor.js)
+        if ((sunOnly && sh > (opts.sonne || 0.5)) || (!sunOnly && sh > (opts.dunkel || 0.8))) {
           const k = a.p.id + (sunOnly ? ':s' : ':h');
           if (!dark.has(k)) dark.set(k, { p: a.p, sunOnly, items: [], sh: [] });
           dark.get(k).items.push(a.i);
@@ -574,6 +574,6 @@ export const GPRULES = (() => {
     return out;
   }
   // V65: … and what of it does not speak against the plan: how to plant it, what the climate does to it in some years, what makes it bear better
-  const RAT = new Set(['schutz', 'frost', 'befruchter']);
+  const RAT = new Set(['schutz', 'frost', 'boden', 'befruchter']);
   return { check, tips, segDist, inPoly, edgeDist, lineDist, RAT };
 })();

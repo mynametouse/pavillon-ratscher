@@ -246,6 +246,8 @@ export const ENTDINGE = (() => {
     if (umBaum) moebel('baumbank', umBaum.x, umBaum.y, 90, 1.98, 1.72, 'ent-hofbaum', 0.82);
     const spaet = eins('abendbank');
     if (spaet) stelle('gartenbank', spaet.x, spaet.y, spaet.az, { w: 1.5, d: 0.7, h: 0.9 }, 'ent-abend');
+    const matte = eins('haengematte');
+    if (matte) moebel('haengematte', matte.x, matte.y, matte.az, 3.32, 1, 'ent-matte', 1.23);
     const glut = eins('feuerschale');
     if (glut) moebel('feuerschale', glut.x, glut.y, 0, 0.8, 0.8, 'ent-ziel', 0.5);
     const feuer = eins('feuerstelle');

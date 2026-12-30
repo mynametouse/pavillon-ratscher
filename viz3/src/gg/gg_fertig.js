@@ -197,22 +197,12 @@ export const GGFERTIG = (() => {
     if (R.abend) feuerBald();
     neu();
   }
-  // V65: on a plot of the general planner nobody has looked before where the template's own piece ends up. A forest garden's clearing lay at the foot of a wall behind the garage, and the first step
-  // into the new garden showed that wall and the neighbours' lawn. A piece that can be looked at stays the first (GUT); else one arrives where this garden is at its best (g.mehr: its other pieces)
-  const GUT = 6;
-  function blicke(g, da) {
-    const wo = zeig => GBIDBLICK.platz(da.idee, { site: da.site, db: GPLAN.data.db, zeig, sicht: (g.sicht && g.sicht[zeig]) || '' }), // prettier-ignore
-      L = g.zeig.map(wo);
-    if (!g.mehr || (L[0] && L[0].w >= GUT)) return L;
-    const M = [...L, ...g.mehr.map(wo)].filter(Boolean).sort((a, b) => b.w - a.w);
-    return M.length ? [M[0], M.find(q => Math.hypot(q.x - M[0].x, q.y - M[0].y) > 3) || M[0]] : L;
-  }
   // the place to stand, in the garden as it lies: n 0 before the piece that carries it, 1 before the second one
   function platz(n = 0) {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
-    if (!da.idee.blicke) da.idee.blicke = blicke(g, da);
+    if (!da.idee.blicke) da.idee.blicke = GBIDBLICK.wahl(da.idee, { site: da.site, db: GPLAN.data.db, ...g });
     const [a, b] = da.idee.blicke,
       p = n ? b : a || b;
     if (!p) return null;

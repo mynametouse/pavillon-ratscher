@@ -1329,6 +1329,33 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       ding('abendbank', best.m, 1.5, 0.5, blick(best.m, mitteM || [0, 5]), '#8a6240');
       D.abendbank = Math.round(L.abend[best.k]);
     }
+    // a hammock garden too small for the whole grove: the hammock itself, on the grass near the second seat, half in the shade, where nobody looks in
+    if (D.K.id === 'haengematte' && !raum['ecke-haengematte']) matte();
+    function matte() {
+      const gras = D.art.map(a => (a && ['rasen', 'wiese', 'obst', 'hain'].includes(D.flaechen[a - 1].art) ? 1 : 0)),
+        tief = R.weite(gras.map(v => 1 - v)),
+        baum = [...(D.baeume || []).map(b => b.m), ...(L.site.trees || []).map(b => R.lok(b[0], b[1]))],
+        hat = [...D.moebel.filter(m => m.was !== 'stuhl'), ...((D.ausbau && D.ausbau.sachen) || []).filter(s => !s.flaeche)].map(m => R.lok(m.x, m.y)), // prettier-ignore
+        kurs = ['gerade', 'achse'].includes(D.form) ? [0, 90] : D.form === 'diagonal' ? [45, 135] : [0, 30, 60, 90, 120, 150]; // prettier-ignore
+      let best = null;
+      for (let k = 0; k < R.n; k += 3) {
+        if (tief[k] < 0.8 || L.dG[k] < 1.2 || L.dH[k] < 1.6) continue;
+        const m = R.ort(k),
+          zumSitz = ziel ? weit(m, ziel.m) : D.dT[k] / 2,
+          x = 0.45 * (1 - L.schau[k]) + 0.25 * Math.exp(-(((L.sonne[k] - 6) / 4) ** 2)) + 0.3 * Math.exp(-(((zumSitz - 5) / 4) ** 2)) + 0.2 * clamp(D.dT[k] / 9, 0, 1) - 0.08 * Math.min(3, tief[k]); // prettier-ignore
+        if ((best && x <= best.x) || hat.some(q => weit(q, m) < 2.6)) continue;
+        for (const g of kurs) {
+          const [vx, vy] = [Math.sin(g * RAD), Math.cos(g * RAD)],
+            P = [-1.85, -0.92, 0, 0.92, 1.85].flatMap(a => [-0.75, 0, 0.75].map(b => R.zelle(m[0] + a * vy + b * vx, m[1] - a * vx + b * vy))), // prettier-ignore
+            // (no trunk under it, nor where one gets in)
+            stamm = q => Math.hypot(Math.max(0, Math.abs((q[0] - m[0]) * vy - (q[1] - m[1]) * vx) - 1.7), Math.max(0, Math.abs((q[0] - m[0]) * vx + (q[1] - m[1]) * vy) - 0.5)) < 0.55; // prettier-ignore
+          if (P.some(c => c < 0 || !gras[c]) || baum.some(stamm) || imWeg(m, 3.5, 1.2, g) > -0.2) continue;
+          best = { x, m, g };
+          break;
+        }
+      }
+      if (best) ding('haengematte', best.m, 3.32, 1, best.g, '#c96a5a');
+    }
     if (raum.feuer && !raum.feuer.ecke) {
       // (three metres from the stones to the border keep the smoke here: a little out of the middle of its place, if need be)
       const m0 = raum.feuer.m,

@@ -3,6 +3,7 @@
 // (gb_ideen.js), the site it was drawn for and the plant data → the place on foot from which the piece that carries it stands in the middle of the
 // picture, with much of what is lovely round it and a path at one's feet. In the coordinates of the drawing (gg/gg_fertig.js turns them).
 //   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', ausser: [x, y], sicht: 'vorn' | 'hinten' }) → { x, y, yaw, w: how good it is } or null
+//   GBIDBLICK.wahl(garten, { site, db, zeig: [st, st], mehr, sicht: { st: 'vorn' } })      V65: the two places to stand in a ready-made garden, the first the one „Hineingehen“ leads to
 //   GBIDBLICK.lichter(garten)  how many things in it give light
 //   GBIDBLICK.reste(garten, site, [platz …])  what of today's small things looks forgotten in a finished garden → their keys ('h:…')
 import { GBFORM as F } from './gb_form.js';
@@ -56,6 +57,7 @@ export const GBIDBLICK = (() => {
       'ent-ecke-trockenmauer': /bank/,
       'ent-ecke-rosenbogen': /rosenbogen/,
       'ent-ecke-haengematte': /haengematte/,
+      'ent-matte': /haengematte/,
       'ent-ecke-kaffeetafel': /tafel/,
       'ent-ecke-kerzentisch': /tisch/,
       'ent-ecke-sueden': /garnitur/,
@@ -393,6 +395,17 @@ export const GBIDBLICK = (() => {
     const best = suche(VOR) || suche(1.6) || suche(0.5);
     return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w), aus: r2(best.aus) } : null; // prettier-ignore
   }
+  // V65: on a plot of the general planner nobody has looked before where the template's own piece ends up. A forest garden's clearing lay at the foot of a wall behind the garage, and the first step
+  // into the new garden showed that wall and the neighbours' lawn. A piece that can be looked at stays the first (GUT); else one arrives where this garden is at its best (mehr: its other pieces;
+  // none in Falko's garden, there the photos of the cards are taken from these places)
+  const GUT = 6;
+  function wahl(g, { site, db, zeig, mehr = null, sicht = null }) {
+    const wo = st => platz(g, { site, db, zeig: st, sicht: (sicht && sicht[st]) || '' }),
+      L = zeig.map(wo);
+    if (!mehr || (L[0] && L[0].w >= GUT)) return L;
+    const M = [...L, ...mehr.map(wo)].filter(Boolean).sort((a, b) => b.w - a.w);
+    return M.length ? [M[0], M.find(q => weit([q.x, q.y], [M[0].x, M[0].y]) > 3) || M[0]] : L;
+  }
   // ---------------- what of today looks forgotten in a finished garden ----------------
   // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table, blue
   // tarpaulins at the end of every main way. In the garden of today they belong; in a finished one nothing lies about (v26: wherever one looks from – one walks
@@ -425,6 +438,6 @@ export const GBIDBLICK = (() => {
       ...klein.filter(k => IMMER.has(k.key) || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key),
     ];
   }
-  return { platz, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
+  return { platz, wahl, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
 })();
 if (typeof window !== 'undefined') window.GBIDBLICK = GBIDBLICK;

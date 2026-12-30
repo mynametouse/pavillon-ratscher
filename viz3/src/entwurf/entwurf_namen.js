@@ -89,6 +89,7 @@ export const ENTNAMEN = (() => {
       if (seen.some(q => q.t === t && Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < fern)) continue;
       if (lege(m, t, { k: f.zone ? 0.76 : 1, was: f.nr })) seen.push({ m, t });
     }
+    for (const m of D.moebel || []) if (m.was === 'haengematte') lege([m.x, m.y], T('Hängematte'));
     return aus;
   }
   return { setze, mitten };

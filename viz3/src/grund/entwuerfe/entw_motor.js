@@ -60,10 +60,10 @@ export const ENTWMOTOR = (() => {
       },
       // the plant adviser itself looks at a planting
       // (alles: also that a fruit tree finds nobody to pollinate it – the engine's own orchard sees to that itself. V59: the garden that is laid out measures its trees a little larger than
-      // the plot the engine was given: in Falko's forest garden two shrubs stood in 83 % shade where 80 are allowed)
+      // the plot the engine was given: in Falko's forest garden two shrubs stood in 83 % shade where 80 are allowed, V65: in Schiller's garden an apple in 54 where 50 are)
       nachsehen: (P, alles) =>
         recht
-          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, { dunkel: 0.72 }).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, { dunkel: 0.72, sonne: 0.44 }).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
           : [],
       // does it suit climate and soil?
       darf(id) {
