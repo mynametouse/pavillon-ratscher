@@ -10,6 +10,19 @@ import { KLEINGARTEN } from '../gbau/gb_kleingarten.js';
 export const ENTFRAGEN = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const FRAGEN = [
+    // V65 (Falko, 30.12.2026, 21:53: „Manchmal geht es ja um das Grundstück … Manchmal geht es auch wirklich nur um den Garten auf einem Grundstück“): the border stays the one of the
+    // register, distances and neighbours go by it; what is not to be new is left as it stands today. Asked only where a house parts the two.
+    {
+      id: 'wo',
+      frage: 'Was soll neu werden?',
+      warum: 'Die Grundstücksgrenze bleibt dieselbe. Was nicht neu werden soll, bleibt, wie es heute ist.',
+      gilt: L => !!(L.haus && L.vorn && L.m2[L.vorn] >= 20),
+      opt: [
+        { id: 'alles', name: 'Das ganze Grundstück', wirkt: () => {} }, // prettier-ignore
+        { id: 'garten', name: 'Nur der Garten', wirkt: W => { W.nurGarten = true; } }, // prettier-ignore
+      ],
+      vorschlag: () => 'alles',
+    },
     {
       id: 'wer',
       frage: 'Für wen ist der Garten?',
@@ -128,6 +141,8 @@ export const ENTFRAGEN = (() => {
       satz: 'Hier wird nichts gebaut und nichts gepflanzt, was höher ist als eine Hand.',
     },
   ];
+  // the questions this plot asks
+  const fuer = L => FRAGEN.filter(f => !f.gilt || f.gilt(L));
   function programm(L, K, antworten = {}) {
     const g = L.typ.garten,
       W = {
@@ -148,7 +163,7 @@ export const ENTFRAGEN = (() => {
     W.fest = { ...W.fest };
     if (W.gemueseMal) W.gemuese = clamp(W.gemuese * W.gemueseMal, 12, 110);
     if (g < 170) W.wasser = W.wasser && g > 120;
-    for (const f of FRAGEN) {
+    for (const f of fuer(L)) {
       const a = antworten[f.id] ?? f.vorschlag(L);
       for (const id of a == null ? [] : Array.isArray(a) ? a : [a]) {
         const o = f.opt.find(x => x.id === id);
@@ -167,6 +182,6 @@ export const ENTFRAGEN = (() => {
     }
     return W;
   }
-  const naechste = (L, antworten = {}) => FRAGEN.find(f => antworten[f.id] === undefined) || null;
-  return { FRAGEN, ZEIGEN, programm, naechste };
+  const naechste = (L, antworten = {}) => fuer(L).find(f => antworten[f.id] === undefined) || null;
+  return { FRAGEN, ZEIGEN, fuer, programm, naechste };
 })();

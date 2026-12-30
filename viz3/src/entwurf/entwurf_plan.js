@@ -240,6 +240,12 @@ export const ENTPLAN = (() => {
     for (const b of [...(L.site.belag || []).filter(b => b !== L.terrasse && b.art !== 'platte').map(b => ({ P: b.P, art: b.art })), ...(L.site.wege || []).map(w => ({ L: w.L, b: w.b, art: 'weg' }))]) // prettier-ignore
       nimm({ id: 'bestand', art: 'bestand', was: b.art, name: b.art === 'parkplatz' ? 'Stellplatz' : b.art === 'hof' ? 'Hof' : 'Weg von heute', bestand: true, ...(b.L ? { linie: b.L, b: b.b || 1.2 } : null) }, b.P ? R.maske(b.P) : R.linie(b.L, b.b || 1.2, true), b.P && b.P.map(p => [p[0], p[1], 1])); // prettier-ignore
 
+    // V65: only the garden is to be new (W.nurGarten): the side to the street and the passages beside the house stay as they are, nothing is drawn there
+    if (W.nurGarten && L.vorn) {
+      const Z = maske(k => L.innen[k] && !G[k] && !L.bau[k] && !L.wasser[k] && !art[k]);
+      if (zaehl(Z)) nimm({ id: 'bleibt', art: 'bleibt', name: 'Bleibt, wie es ist', bestand: true, still: zaehl(Z) * R.q * R.q < 25, teile: R.umriss(Z, { tol: 0.6 * R.q, kanten: [] }).map(q => q.P) }, Z); // prettier-ignore
+    }
+
     // V65: a slab whose hut has moved away (the garage of Falko's garden): a foundation that is there already, it bears a pergola with a long table (entwurf_pflanzung.js)
     const PL = (L.site.belag || []).find(b => b.art === 'platte'),
       platte = PL && nimm({ id: 'platte', art: 'platz', belag: 'platten', name: 'Pergola', platte: true, m: R.lok(...GBFORM.mitte(PL.P)), w: 4, d: 4 }, R.maske(PL.P), PL.P.map(p => [p[0], p[1], 1])); // prettier-ignore
@@ -2139,7 +2145,7 @@ export const ENTPLAN = (() => {
     if (raum.hof) hofVorn(raum.hof);
     if (raum.ziel) fuehre(raum.ziel, 'haupt', klein ? 0.9 : 1.2, 'Gartenweg', { grund: T('Von der Terrasse zum Sitzplatz, am Rand der offenen Mitte entlang.') }); // prettier-ignore
     yield;
-    vorgarten();
+    if (!W.nurGarten) vorgarten();
     yield;
     for (const [id, b, name] of [
       ['hof', klein ? 0.8 : 1, 'Weg zum Arbeitshof'],
