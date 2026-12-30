@@ -150,6 +150,7 @@ LM.onLoad = () => {
   if (!LOAD.finished && l && !l.hidden) l.textContent = 'Modell wird aufgebaut …';
   LOAD.allIn = true;
   LADEBILDER.vorausEnde(); // natur-start
+  LADEVORRAT.sichere(); // (what was worked out now goes to the browser's store before the pictures need the room)
   LOAD.alive = performance.now();
   LOAD.flushT = setTimeout(
     () => {

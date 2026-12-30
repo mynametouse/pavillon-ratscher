@@ -171,7 +171,7 @@ def three_ohne_doppelte():
     return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm'),
             '--alias:three/examples/jsm/geometries/RoundedBoxGeometry.js=' + os.path.join(H, 'src', 'boot', 'laden_rundbox.js')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
-cmd += three_ohne_doppelte()
+_drei = three_ohne_doppelte(); cmd += _drei
 if minify: cmd.append('--minify')
 r = subprocess.run(cmd, cwd=H, capture_output=True, text=True)
 if r.returncode: print(r.stdout, r.stderr); sys.exit(1)
@@ -182,9 +182,16 @@ app = open(os.path.join(D, 'app.js')).read()
 schmal = lambda t: re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], t)
 app = schmal(app)
 # natur-start: the program begins when what earlier visits worked out is there (shell/head.html PAV_VORRAT, src/boot/laden_vorrat.js), at most a second and a half later. PAV_BUILD.h names
-# this very program and its page: another one empties the store
+# this very program and its page; PAV_BUILD.q names, group by group, the source files that work out what is kept (src/boot/laden_vorrat.json) – as long as their text stays the same, and
+# three.js, what an older version of the program put away is still good
+def vorrat_marken(drei):
+    S = os.path.join(H, 'src'); T = json.load(open(os.path.join(S, 'boot', 'laden_vorrat.json'), encoding='utf8'))
+    def text(p):
+        L = sorted(glob.glob(os.path.join(S, p, '**', '*.*'), recursive=True)) if p.endswith('/') else [os.path.join(S, p)]
+        return ''.join(os.path.relpath(f, S) + '\n' + open(f, encoding='utf8').read() for f in L)
+    return {g: hashlib.sha1((drei + ''.join(text(p) for p in T['alle'] + L)).encode()).hexdigest()[:10] for g, L in T['gruppen'].items()}
 app = 'window.PAV_T1 = performance.now();\nawait (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + app
-inject += 'window.PAV_BUILD.h=' + json.dumps(hashlib.sha1((app + inject).encode()).hexdigest()[:12]) + ';\n'
+inject += 'window.PAV_BUILD.h=' + json.dumps(hashlib.sha1((app + inject).encode()).hexdigest()[:12]) + ';window.PAV_BUILD.q=' + json.dumps(vorrat_marken(' '.join(os.path.basename(x) for x in _drei if x.startswith('--alias:three=')))) + ';\n'
 open(os.path.join(D, 'app.js'), 'w').write(app)
 # ---- packages loaded on demand (src/lazy/*.js → dist/lazy/*.js, always minified; e.g. the Anthropic SDK for npc/ki.js) ----
 for _lz in sorted(glob.glob(os.path.join(H, 'src', 'lazy', '*.js'))):

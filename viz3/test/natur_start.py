@@ -1,14 +1,15 @@
 # natur-start (V65): the later visits. What the first one worked out is taken from the browser's store (boot/laden_vorrat.js), and „Garten planen“ opens together with the page (modus/modus.js).
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9421 --serve natur_start        (parts: besuche, ohne, zurueck, wahl)
-# besuche  two starts in one browser: the first one puts away, the second takes it – the same garden in both: painted pictures dot for dot, four views, the sequence of random numbers; the
-#          planner stands there in its own light and view in the moment the loading picture goes, nothing flies or dissolves afterwards
-# ohne     … and a third start that works everything out (?ohnevorrat), against what the first wrote down
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9421 --serve natur_start        (parts: erster, zweiter, ohne, zurueck, wahl)
+# erster   the first visit puts away what it worked out; the planner stands there in its own light and view in the moment the loading picture goes, nothing flies or dissolves afterwards
+# zweiter  a second start in the same browser (its profile stays in out/natur_start/profil) takes it – the same garden: painted pictures dot for dot, four views, the sequence of random numbers
+# ohne     … and a third one that works everything out (?ohnevorrat)
 # zurueck  leaving the planner: the hour, the weather and the view of the game are as they were
 # wahl     chosen on the start page while the page loads: garden, then changed to the open world – no light of the planner is left; ?spaeterplaner: the way it was before
 # Seconds are measured by tools/start/vergleich.py. Each mode from its tile: viz3/test/modus.py. Net for net without a browser: viz3/test/nachbau/start.mjs.
-import sys, os, json, time, base64
+import sys, os, json, shutil, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
-port = sys.argv[1]; TEILE = lib.parts(['besuche', 'ohne', 'zurueck', 'wahl']); OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
+from playwright.sync_api import sync_playwright
+port = sys.argv[1]; TEILE = lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl']); OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
 WEB = '?gg&lage=echt&bauphase=0'
 # what stands there right after the task in which the page opened
 VOR = """{ let da; Object.defineProperty(window, 'PAV_LOADED', { configurable: true, get: () => da, set(v) { if (v && !da) setTimeout(() => { const P = GAME.P, D = document.body.dataset;
@@ -37,13 +38,18 @@ def abweichung(pg, a, b):
       const x = await g(a), y = await g(b); let s = 0; for (let i = 0; i < x.length; i++) s += Math.abs(x[i] - y[i]); return s / x.length / 0.75; }""", [a, b])
 
 
-with lib.browser() as b:
-    errs = []
-    if 'besuche' in TEILE or 'ohne' in TEILE:
-        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); R = {}; MERK = os.path.join(OUT, 'erster.json')
-        for name, frage in (('erster', '&modus=garten'), ('zweiter', '&modus=garten'), ('ohne', '&modus=garten&ohnevorrat')):
-            if ('ohne' if name == 'ohne' else 'besuche') not in TEILE: continue
-            pg = seite(ctx, frage, errs); a = offen(pg); r = R[name] = {'auf': a, 'h': pg.evaluate('PAV_BUILD.h')}
+def browser(pw, profil='', leer=False):
+    d = os.path.join(OUT, 'profil' + profil)
+    if leer: shutil.rmtree(d, ignore_errors=True)
+    return pw.chromium.launch_persistent_context(d, args=lib.ARGS, viewport={'width': 1280, 'height': 631})
+
+
+with sync_playwright() as pw:
+    errs = []; MERK = os.path.join(OUT, 'erster.json')
+    for name, frage in (('erster', '&modus=garten'), ('zweiter', '&modus=garten'), ('ohne', '&modus=garten&ohnevorrat')):
+        if name in TEILE:
+            ctx = browser(pw, leer=name == 'erster')
+            pg = seite(ctx, frage, errs); a = offen(pg); r = {'auf': a, 'h': pg.evaluate('PAV_BUILD.h')}
             r['zeit'] = pg.evaluate("LADEZEIT.werte().gesamt"); r['S'] = pg.evaluate("({ ...LADEVORRAT.S, wer: Object.keys(LADEVORRAT.S.wer).length })")
             print(name, round(r['zeit'] / 1000, 1), 's', r['S'], flush=True)
             ck(f'{name}: „Garten planen“ is open in the moment the loading picture goes', a['gg'] == '1' and a['bild'] and a['mode'] == 'orbit', str(a))
@@ -68,10 +74,9 @@ with lib.browser() as b:
                 if name == 'zweiter': ck('it takes everything from there and works nothing out again', r['S']['n'] >= E['S']['neu'] - 2 and r['S']['neu'] <= 2, str(r['S']))
                 else: ck('?ohnevorrat: nothing is taken', r['S']['n'] == 0 and not r['S']['an'])
             else: ck(f'{name}: there is a first visit of the same build to compare with', False)
-            pg.close()
-        ctx.close()
+            ctx.close()
     if 'zurueck' in TEILE:
-        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); W = {}
+        ctx = browser(pw, '_zurueck', True); W = {}
         for name, frage in (('jetzt', '&modus=garten'), ('frueher', '&modus=garten&spaeterplaner')):
             pg = seite(ctx, frage, errs); a = offen(pg); pg.wait_for_function("window.GG && GG.on && !document.body.dataset.ggFlug", timeout=120000, polling=300); pg.wait_for_timeout(2500)
             w = W[name] = {'auf': a, 'da': pg.evaluate("({ r: GAME.P.r, az: GAME.P.az, el: GAME.P.el, uhr: Math.round(CLOCK.t % 1440), w: WETTER.S.preset })")}
@@ -81,7 +86,7 @@ with lib.browser() as b:
         ck('leaving it: the game looks where it looked, its weather is back', W['jetzt']['weg'] == W['frueher']['weg'] and W['jetzt']['weg']['vor'] is None, str([w['weg'] for w in W.values()])); ctx.close()
     if 'wahl' in TEILE:
         # (a real start: the page asks what one wants to do while it loads)
-        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = seite(ctx, '&modus=wahl', errs)
+        ctx = browser(pw, '_wahl', True); pg = seite(ctx, '&modus=wahl', errs)
         pg.wait_for_function("!!document.querySelector('#modus .md-tile')", timeout=300000); pg.click('#modus .md-tile[data-m=garten] .md-go', no_wait_after=True)
         pg.wait_for_function("window.GGTAGLICHT && GGTAGLICHT.S.vor", timeout=600000, polling=100); frueh = pg.evaluate('!window.PAV_LOADED')
         pg.click('#modus .md-tile[data-m=welt] .md-go', no_wait_after=True); a = offen(pg)
@@ -89,5 +94,6 @@ with lib.browser() as b:
         s = pg.evaluate("({ licht: !!GGTAGLICHT.S.vor, gg: !!(window.GG && GG.on), offen: !document.getElementById('modus').hidden, w: WETTER.S.preset || '' })")
         ck('garden chosen while the page loads: its light comes before the graphics are prepared', frueh)
         ck('… and somebody who then takes the open world finds the light of the game', not s['licht'] and not s['gg'] and not s['offen'], str(s)); lib.page_shot(pg, OUT, 'offene_welt'); ctx.close()
+    for d in ('profil_zurueck', 'profil_wahl') + (('profil',) if 'ohne' in TEILE else ()): shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
     ck.errors([e for e in errs if 'Failed to load resource' not in e and 'Datei fehlt' not in e])
 ck.done()

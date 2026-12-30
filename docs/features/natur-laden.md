@@ -66,7 +66,8 @@ Falko öffnet den Garten jeden Tag, und jeden Tag rechnete die Seite dieselben B
 
 **Was jetzt anders ist**
 
-- **Der Vorrat** (`LADEVORRAT`, `boot/laden_vorrat.js`). Was bei jedem Start gleich herauskommt, legt der erste Besuch im Browser ab: Baumarten, Flecken und Stoffe an den Häusern, Trittsteine, Muster der Maschinen, die Vorlagen im Planer. Jeder spätere nimmt es von dort, Zahl für Zahl gleich. Es ist ein Blatt mit 24 bis 32 MB, das das erste Skript der Seite liest, neben allem anderen. Es gehört zu genau einer Fassung des Programms; eine neue Fassung legt ein neues an. Ohne Platz, im privaten Fenster oder in einem alten Browser rechnet die Seite wie bisher.
+- **Der Vorrat** (`LADEVORRAT`, `boot/laden_vorrat.js`). Was bei jedem Start gleich herauskommt, legt der erste Besuch im Browser ab: Baumarten, Flecken und Stoffe an den Häusern, Trittsteine, Muster der Maschinen, die Vorlagen im Planer. Jeder spätere nimmt es von dort, Zahl für Zahl gleich. Das sind 24 bis 32 MB, die das erste Skript der Seite liest, neben allem anderen. Ohne Platz, im privaten Fenster oder in einem alten Browser rechnet die Seite wie bisher.
+- **Eine neue Fassung wirft den Vorrat nicht weg.** Zurzeit geht fast jeden Tag eine online. `boot/laden_vorrat.json` nennt zu jeder Gruppe die Quelldateien, die sie ausrechnen, `build.py` macht daraus eine Marke. Solange diese Dateien gleich bleiben, gilt das Ergebnis weiter; wird an den Bäumen etwas geändert, wachsen nur die Bäume einmal neu. Nur die Vorlagen im Planer gehören zu genau einer Fassung.
 - **Der Planer öffnet sich mit der Seite** (`modus/modus.js` `vorher`, `los`). Wer „Garten planen“ will, bekommt Licht und Blick des Planers schon hinter dem Ladebild. Geht es weg, steht der Plan da, ohne Überblenden und ohne Flug. Wer beim Laden noch umwählt, findet das Licht des Spiels wieder.
 - **Bilder und Zeichenprogramme nebeneinander** (`render/render.js`). Während die Grafikkarte übersetzt, gehen die Bilder des ersten Blicks hoch.
 - **Netze ohne Umwege** (`boot/laden_ecken.js`, `core/assets.js`, `eztree/tree.js`, `garden/trees.js`, `garden/grass.js`, `strassen/strassen_stil.js`, `grenzland/gl_karosse.js`): dieselben Zahlen, ohne für jede Ecke etwas anzulegen.
@@ -78,7 +79,7 @@ Falko öffnet den Garten jeden Tag, und jeden Tag rechnete die Seite dieselben B
 
 **Schalter in der Adresse:** `?ohnevorrat` (alles neu rechnen), `?vorrat=neu` (Vorrat neu anlegen), `?spaeterplaner` (Planer wie früher nach dem Öffnen), `?nachbilder` (Bilder wie früher nach den Zeichenprogrammen), `?novoraus` (Bilder nicht vorausholen).
 
-**Wer etwas in den Vorrat legen will:** `LADEVORRAT.hole(name, mach)`. Im Namen muss alles stehen, wovon das Ergebnis außer dem Programm abhängt. Zieht `mach` gemeinsame Zufallszahlen, dann `satz(name, mach)`, sonst stehen Bäume und Blumen woanders. Lohnend ab etwa 30 ms Rechnen je MB.
+**Wer etwas in den Vorrat legen will:** `LADEVORRAT.hole(name, mach)`. Im Namen steht alles, wovon das Ergebnis außer dem Programm abhängt; die Dateien, die es ausrechnen, kommen in `boot/laden_vorrat.json`. `mach` darf keine gemeinsamen Zufallszahlen ziehen, sonst stünden Bäume und Blumen beim nächsten Mal woanders. Lohnend ab etwa 20 ms Rechnen je MB. **Wer einer dieser Dateien einen neuen `import` gibt**, bekommt von `viz3/test/unit/laden_vorrat.test.mjs` die Frage, ob er an den Zahlen mitredet: dann in die Gruppe, sonst unter „ohne Einfluss“.
 
 **Angesehen und gelassen**
 

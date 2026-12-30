@@ -1,22 +1,24 @@
 // ===================== LADEVORRAT: what an earlier visit worked out is not worked out again (natur-start, 30.12.2026) =====================
 // At every start the page grew the same trees and painted the same stains, stones and cloth, number for number: seconds of work whose result never changes while the
-// program stays the same. The first visit after a new version puts such results away in the browser, every later one takes them from there – bit for bit the same rows of
-// numbers, only without the way to them.
+// program stays the same. The first visit puts such results away in the browser, every later one takes them from there – bit for bit the same rows of numbers, only without
+// the way to them.
 //   LADEVORRAT.hole(name, mach)        what mach() gives: from the store when it is there, else worked out now and put away
 //        name says everything the result depends on besides the program itself; the result is made of plain things (texts, whole numbers, lists, objects, typed arrays – numbers
-//        that must keep their last bit in a typed array) and belongs to whoever asked: changing it later harms nobody
+//        that must keep their last bit in a typed array) and belongs to whoever asked: changing it later harms nobody. mach() must not take numbers from the page's one
+//        sequence (core/zufall.js): not taking them would move everything built after it
 //   LADEVORRAT.da(name)                is it there? (for whoever works it out in small steps)
-//   LADEVORRAT.satz(name, mach)        … for a mach() that takes numbers from the page's one sequence (core/zufall.js): as many are taken again, so everything built after it
-//        stands where it stood
 //   LADEVORRAT.bild(name, w, h, male)  a canvas painted by male(context), the first time stroke by stroke, later its finished pixels
-// It is one sheet of bytes – a list, then all rows one after another –: read in one go by the page's first script, beside everything else (shell/head.html PAV_VORRAT). The
-// program begins when it is there, after a second and a half at the latest without it (viz3/build.py). It belongs to one build; a new version begins a new one. No store, a full
-// disk, a page that forbids it: everything is worked out as before. ?ohnevorrat switches it off, ?vorrat=neu begins it anew.
+// How long a result holds: laden_vorrat.json names the source files that work each group of them out; viz3/build.py makes a mark of these files' text (PAV_BUILD.q). A new version of
+// the program keeps what its files still work out the same way, and a changed tree is grown anew. What stands in no group belongs to the one version (PAV_BUILD.h).
+// It lies on two sheets of bytes – a list, then all rows one after another –, a large one for what lasts and a small one for what belongs to this version. The page's first script
+// reads them beside everything else (shell/head.html PAV_VORRAT); the program begins when they are there, after a second and a half at the latest without them (viz3/build.py).
+// No store, a full disk, a page that forbids it: everything is worked out as before. ?ohnevorrat switches it off, ?vorrat=neu begins it anew.
 import { rnd } from '../core/zufall.js';
 const REIHEN = [Float32Array, Uint8Array, Uint16Array, Uint32Array, Float64Array, Int16Array, Int8Array, Int32Array],
-  KOPF = 16; // the mark, the length of the list
+  KOPF = 16, // the mark, the length of the list
+  MARKE = 0x56414c47;
 // everything in E (a Map: name → value) on one sheet; throws where a value holds something that would not come back as it was
-export function packe(h, E) {
+export function packe(E) {
   const L = [];
   let o = 0;
   const lege = v => {
@@ -37,32 +39,46 @@ export function packe(h, E) {
     if (typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0))) throw new Error('keine Zahl zum Aufheben');
     return v;
   };
+  // (each entry: what it is, and how many bytes its rows take)
   const liste = {};
-  for (const [name, v] of E) liste[name] = lege(v);
-  const kopf = new TextEncoder().encode(JSON.stringify({ h, liste })),
+  for (const [name, v] of E) {
+    const a = o,
+      w = lege(v);
+    liste[name] = [w, o - a];
+  }
+  const kopf = new TextEncoder().encode(JSON.stringify(liste)),
     ab = Math.ceil((KOPF + kopf.length) / 8) * 8,
     B = new Uint8Array(ab + o);
-  new Uint32Array(B.buffer, 0, 2).set([0x56414c46, kopf.length]);
+  new Uint32Array(B.buffer, 0, 2).set([MARKE, kopf.length]);
   B.set(kopf, KOPF);
   for (const [q, v] of L) B.set(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), ab + q);
   return B;
 }
-// … and back: { h, namen, lies(name) → the value, its rows copied } or null when it is no such sheet
+// … and back: { namen, hat(name), gross(name), lies(name) → the value with rows of its own, roh(name) → its rows still on the sheet }, null when it is no such sheet
 export function lies(b) {
   try {
     const [m, n] = new Uint32Array(b, 0, 2);
-    if (m !== 0x56414c46) return null;
-    const { h, liste } = JSON.parse(new TextDecoder().decode(new Uint8Array(b, KOPF, n))),
+    if (m !== MARKE) return null;
+    const L = new Map(Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(b, KOPF, n))))),
       ab = Math.ceil((KOPF + n) / 8) * 8,
-      hebe = v => {
-        if (Array.isArray(v)) return v.map(hebe);
+      hebe = (v, roh) => {
+        if (Array.isArray(v)) return v.map(x => hebe(x, roh));
         if (!v || typeof v !== 'object') return v;
-        if (v.$) return new REIHEN[v.$[0]](b, ab + v.$[1], v.$[2]).slice();
+        if (v.$) {
+          const r = new REIHEN[v.$[0]](b, ab + v.$[1], v.$[2]);
+          return roh ? r : r.slice();
+        }
         const q = {};
-        for (const k in v) q[k] = hebe(v[k]);
+        for (const k in v) q[k] = hebe(v[k], roh);
         return q;
       };
-    return { h, namen: Object.keys(liste), hat: k => liste[k] !== undefined, lies: k => hebe(liste[k]) };
+    return {
+      namen: [...L.keys()],
+      hat: k => L.has(k),
+      gross: k => L.get(k)[1],
+      lies: k => hebe(L.get(k)[0], false),
+      roh: k => hebe(L.get(k)[0], true),
+    };
   } catch (e) {
     return null;
   }
@@ -70,22 +86,14 @@ export function lies(b) {
 export const LADEVORRAT = (() => {
   const W = globalThis.window || {},
     P = W.PAV_VORRAT || null,
-    h = (W.PAV_BUILD && W.PAV_BUILD.h) || '',
-    // an: there is a place for it; n: taken from it; neu: worked out and to be put away; ms: what working it out took (this time); mb: how large the sheet is; wer: per name [taken, ms]
-    // erst: nothing is there yet, the first visit of this version
+    { h, q: MARKEN = {} } = W.PAV_BUILD || {},
+    GRUPPEN = Object.keys(MARKEN),
+    BLATT = ['dauer', 'fassung'], // what lasts, what belongs to this version
+    // an: there is a place for it; erst: nothing is there yet, the first visit; n: taken from it; neu: worked out and to be put away; ms: what working it out took (this time);
+    // mb: how large the sheets are; wer: per name [taken, ms]
     S = { an: !!(P && P.lager && h), erst: true, n: 0, neu: 0, ms: 0, mb: 0, fehler: '', wer: {} },
-    // a sheet larger than this keeps only what was asked for in this visit
-    GRENZE = 60e6,
-    NEU = new Map();
-  let alt = S.an && P.b && !P.neu ? lies(P.b) : null,
-    zu = false;
-  if (alt && alt.h !== h) alt = null;
-  S.erst = !alt;
-  if (P) {
-    S.mb = alt ? P.b.byteLength / 1e6 : 0;
-    P.b = null;
-  }
-  const weg = new Set(), // handed out in this visit: whoever asks a second time gets one worked out anew, rows of its own
+    GRENZE = 60e6, // a sheet larger than this keeps only what was asked for in this visit
+    WEG = new Set(), // handed out in this visit: whoever asks a second time gets one worked out anew, rows of its own
     jetzt = () => performance.now(),
     kopie = v =>
       ArrayBuffer.isView(v)
@@ -94,34 +102,55 @@ export const LADEVORRAT = (() => {
           ? v.map(kopie)
           : v && typeof v === 'object'
             ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, kopie(x)]))
-            : v;
-  const da = name => S.an && !!alt && !weg.has(name) && alt.hat(name);
+            : v,
+    // [its sheet, its name with the mark]
+    platz = name => {
+      const g = GRUPPEN.find(k => name.startsWith(k));
+      return g ? [0, name + '#' + MARKEN[g]] : [1, name + '#' + h];
+    };
+  const ALT = BLATT.map((_, i) => (S.an && !P.neu && P.b && P.b[i] ? lies(P.b[i]) : null)),
+    NEU = [new Map(), new Map()];
+  if (P) {
+    if (ALT[0]) S.mb = P.b[0].byteLength / 1e6;
+    P.b = null;
+  }
+  S.erst = !ALT[0];
+  const da = name => {
+    if (!S.an) return false;
+    const [i, k] = platz(name);
+    return !!ALT[i] && !WEG.has(k) && ALT[i].hat(k);
+  };
+  // nearly everything is handed out: what is left gets rows of its own, and the sheet, some thirty megabytes, goes before the pictures need the room (a phone)
+  function leichter(i) {
+    const A = ALT[i];
+    if (A.leicht) return;
+    const rest = A.namen.filter(k => !WEG.has(k));
+    if (rest.reduce((a, k) => a + A.gross(k), 0) > 2e6) return;
+    const R = new Map(rest.map(k => [k, A.lies(k)]));
+    ALT[i] = { leicht: true, hat: k => R.has(k), lies: k => R.get(k) };
+  }
   function hole(name, mach) {
     if (!S.an) return mach();
-    const w = (S.wer[name] = [0, 0]);
+    const w = (S.wer[name] = [0, 0]),
+      [i, k] = platz(name);
     if (da(name)) {
-      weg.add(name);
+      WEG.add(k);
       S.n++;
       w[0] = 1;
-      return alt.lies(name);
+      const v = ALT[i].lies(k);
+      leichter(i);
+      return v;
     }
     const t = jetzt(),
       v = mach();
     w[1] = jetzt() - t;
     S.ms += w[1];
-    if (!NEU.has(name) && !weg.has(name)) {
+    if (!WEG.has(k)) {
+      WEG.add(k);
       S.neu++;
-      NEU.set(name, kopie(v));
+      NEU[i].set(k, kopie(v));
     }
     return v;
-  }
-  function satz(name, mach) {
-    const q = hole(name + '@' + rnd.stand(), () => {
-      const v = mach();
-      return { v, z: rnd.stand() };
-    });
-    rnd.stand(q.z);
-    return q.v;
   }
   function bild(name, w, h, male, o) {
     const c = document.createElement('canvas');
@@ -138,37 +167,47 @@ export const LADEVORRAT = (() => {
     if (!frisch) g.putImageData(new ImageData(new Uint8ClampedArray(q.buffer), w, h), 0, 0);
     return c;
   }
-  // what is new goes to the rest, on one sheet
-  async function sichere() {
-    if (!S.an || !NEU.size) return;
-    const E = new Map();
-    let n = 0;
-    try {
-      for (const k of alt ? alt.namen : []) if (S.mb * 1e6 < GRENZE || weg.has(k)) E.set(k, alt.lies(k));
-      for (const [k, v] of NEU) E.set(k, v);
-      n = NEU.size;
-      const B = packe(h, E);
-      S.mb = B.byteLength / 1e6;
-      await P.lager.put('vorrat', new Response(B));
-      if (NEU.size === n) NEU.clear();
-      alt = zu ? null : lies(B.buffer);
-    } catch (e) {
-      S.fehler = String((e && e.message) || e).slice(0, 120);
-      S.an = false;
+  // what is new goes to the rest on its sheet
+  let reihe = Promise.resolve();
+  const sichere = () => (reihe = reihe.then(schreibe));
+  async function schreibe() {
+    for (const i of [0, 1]) {
+      const N = NEU[i];
+      if (!S.an || !N.size) continue; // (no store: nothing was ever put into N)
+      NEU[i] = new Map();
+      try {
+        const b = await P.lager.match(BLATT[i]).then(a => a && a.arrayBuffer()),
+          A = b && !P.neu ? lies(b) : null,
+          E = new Map(),
+          nur = k => k.slice(0, k.lastIndexOf('#')),
+          frisch = new Set([...N.keys()].map(nur));
+        // (the same thing with an older mark goes, and on the small sheet everything of another version)
+        for (const k of A ? A.namen : [])
+          if (i ? k.endsWith('#' + h) : !frisch.has(nur(k)) && (b.byteLength < GRENZE || WEG.has(k)))
+            E.set(k, A.roh(k));
+        for (const [k, v] of N) E.set(k, v);
+        const B = packe(E);
+        if (!i) S.mb = B.byteLength / 1e6;
+        await P.lager.put(BLATT[i], new Response(B));
+      } catch (e) {
+        S.fehler = String((e && e.message) || e).slice(0, 120);
+        S.an = false;
+      }
     }
+    if (P) P.neu = false;
   }
   // the garden is there: put away what is new; what is still asked for in the next moments (a shrub that comes into view) is served, then it is over
   function ende() {
     if (!S.an) return;
     setTimeout(sichere, 5000);
     setTimeout(async () => {
-      zu = true;
       await sichere();
       S.an = false;
-      alt = null;
-      NEU.clear();
+      ALT[0] = ALT[1] = null;
+      for (const N of NEU) N.clear();
     }, 30000);
   }
-  return { hole, da, satz, bild, sichere, ende, S, zufall: () => rnd.stand() };
+  // (zufall: where the page's sequence of random numbers stands – the tests' measure for „the same garden“)
+  return { hole, da, bild, sichere, ende, S, zufall: () => rnd.stand() };
 })();
 if (globalThis.window) window.LADEVORRAT = LADEVORRAT; // tests, the start's log

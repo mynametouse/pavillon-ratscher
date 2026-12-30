@@ -1,5 +1,5 @@
 // natur-start: the start with what an earlier visit put away (boot/laden_vorrat.js) gives the same garden, bit for bit – on the model without a browser (lauf.mjs, seite.mjs): one start with
-// an empty store, one with what the first put there, and every net of the scene, its place, its material, the colliders and the sequence of random numbers are compared.
+// an empty store, one of another version of the program with what the first put there, and every net of the scene, its place, its material, the colliders and the sequence of random numbers are compared.
 //   node viz3/test/nachbau/start.mjs [suche]        (three processes; PAV_MEHR as for the others; ZEIT=1 only says how long the modules took)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,7 +14,15 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
     R = {};
   let schlecht = 0;
   for (const t of ['aus', 'aus2', 'leer', 'voll']) {
-    const p = spawnSync(process.execPath, [...process.execArgv, ICH, t, f, suche], { stdio: 'inherit' });
+    // (the last one is a new version of the program: what lasts is still good)
+    const env = { ...process.env };
+    if (t === 'voll') {
+      const dist = env.PAV_DIST || path.join(path.dirname(ICH), '../../dist'),
+        html = fs.readFileSync(env.PAV_SEITE || path.join(dist, 'index.html'), 'utf8');
+      env.PAV_SEITE = f + '.html';
+      fs.writeFileSync(env.PAV_SEITE, html.replace(/PAV_BUILD\.h="\w+"/, 'PAV_BUILD.h="andere"'));
+    }
+    const p = spawnSync(process.execPath, [...process.execArgv, ICH, t, f, suche], { stdio: 'inherit', env });
     if (p.status !== 0 || !fs.existsSync(f + '.' + t + '.json')) schlecht++;
     else R[t] = JSON.parse(fs.readFileSync(f + '.' + t + '.json', 'utf8'));
   }
@@ -62,7 +70,7 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
     if (!ok) schlecht++;
   };
   gleich('aus', 'leer', 'first visit: the same garden as without the store');
-  gleich('aus', 'voll', 'later visit: the same garden out of the store');
+  gleich('aus', 'voll', 'after a new version: the same garden out of the store');
   const z = t => (R[t] ? `${t} ${R[t].module} ms` : '');
   console.log(
     'modules (processor):',
@@ -71,21 +79,27 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
     z('voll'),
     '| store',
     R.leer && R.leer.S.mb.toFixed(1) + ' MB, ' + R.leer.S.neu + ' results, taken',
-    R.voll && R.voll.S.n
+    R.voll && R.voll.S.n + ', worked out again ' + R.voll.S.neu
   );
   console.log('moves by itself, left out:', [...selbst].join(', ') || '–');
-  for (const t of ['aus', 'aus2', 'leer', 'voll'])
-    for (const e of ['.json', '.bin']) fs.rmSync(f + (e === '.bin' ? '' : '.' + t) + e, { force: true });
+  for (const t of ['aus.json', 'aus2.json', 'leer.json', 'voll.json', 'dauer.bin', 'fassung.bin', 'html'])
+    fs.rmSync(f + '.' + t, { force: true });
   process.exit(schlecht ? 1 : 0);
 }
 const { starte } = await import('./lauf.mjs'),
+  BLATT = ['dauer', 'fassung'],
   { FEHLER } = await import('./seite.mjs'),
-  LAGER = { b: teil === 'voll' ? new Uint8Array(fs.readFileSync(datei + '.bin')).buffer : null };
+  // the browser's store: a file per sheet
+  blatt = k => datei + '.' + k + '.bin',
+  hebe = k => (fs.existsSync(blatt(k)) ? new Uint8Array(fs.readFileSync(blatt(k))).buffer : null);
 if (!teil.startsWith('aus'))
   globalThis.PAV_VORRAT = {
-    ...LAGER,
+    b: teil === 'voll' ? BLATT.map(hebe) : null,
     da: Promise.resolve(),
-    lager: { put: async (k, a) => void (LAGER.b = await a.arrayBuffer()) },
+    lager: {
+      put: async (k, a) => fs.writeFileSync(blatt(k), new Uint8Array(await a.arrayBuffer())),
+      match: async k => (hebe(k) ? new Response(hebe(k)) : undefined),
+    },
   };
 process.on(
   'exit',
@@ -168,19 +182,15 @@ fs.writeFileSync(
 );
 if (teil === 'leer') {
   await LADEVORRAT.sichere();
-  if (LAGER.b) {
-    fs.writeFileSync(datei + '.bin', new Uint8Array(LAGER.b));
-    // what lies in it: size and what working it out cost, dearest first
-    const { liste } = JSON.parse(
-        new TextDecoder().decode(new Uint8Array(LAGER.b, 16, new Uint32Array(LAGER.b, 0, 2)[1]))
-      ),
-      B = [4, 1, 2, 4, 8, 2, 1, 4],
-      wiegt = v =>
-        !v || typeof v !== 'object' ? 0 : v.$ ? B[v.$[0]] * v.$[2] : Object.values(v).reduce((a, x) => a + wiegt(x), 0);
-    for (const [k, v] of Object.entries(liste).sort((a, b) => (S.wer[b[0]] || [0, 0])[1] - (S.wer[a[0]] || [0, 0])[1]))
+  // what lies in it: size and what working it out cost, dearest first
+  for (const b of BLATT.map(hebe)) {
+    if (!b) continue;
+    const liste = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 16, new Uint32Array(b, 0, 2)[1]))),
+      ms = k => (S.wer[k.slice(0, k.lastIndexOf('#'))] || [0, 0])[1];
+    for (const [k, v] of Object.entries(liste).sort((x, y) => ms(y[0]) - ms(x[0])))
       console.log(
-        String(Math.round((S.wer[k] || [0, 0])[1])).padStart(8) + ' ms',
-        (wiegt(v) / 1e6).toFixed(2).padStart(7) + ' MB  ' + k.slice(0, 100)
+        String(Math.round(ms(k))).padStart(8) + ' ms',
+        (v[1] / 1e6).toFixed(2).padStart(7) + ' MB  ' + k.slice(0, 80) + ' … ' + k.slice(k.lastIndexOf('#'))
       );
   }
 }

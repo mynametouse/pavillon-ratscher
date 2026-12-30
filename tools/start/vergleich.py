@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Two builds measured in turns on the same machine (tools/start/messen.py), later visits only; what others do here at the same time only ever adds, so the least and the middle count.
 
-    python3 tools/start/vergleich.py out/start/alt out/start/neu [--runden 4] [--programm 30] [--netz 50,25 --jung 20] [--handy] [--frage '&tex2=0'] [--aus file.json]
+    python3 tools/start/vergleich.py out/start/alt out/start/neu [--runden 4] [--programm 30] [--netz 50,25 --jung 20] [--handy] [--erster | --fassung] [--frage '&tex2=0'] [--aus file.json]
 """
-import argparse, json, os, shutil, statistics, sys, tempfile
+import argparse, json, os, shutil, statistics, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import messen
 from playwright.sync_api import sync_playwright
 ap = argparse.ArgumentParser(); ap.add_argument('dist', nargs=2); ap.add_argument('--runden', type=int, default=4); ap.add_argument('--programm', type=int, default=30); ap.add_argument('--netz'); ap.add_argument('--jung', type=int, default=600)
-ap.add_argument('--handy', action='store_true'); ap.add_argument('--frage', default='&tex2=0'); ap.add_argument('--aus'); ap.add_argument('--cpu', type=float, default=1); ap.add_argument('--erster', action='store_true', help='the first visit, every time with an empty profile')
+ap.add_argument('--handy', action='store_true'); ap.add_argument('--frage', default='&tex2=0'); ap.add_argument('--aus'); ap.add_argument('--cpu', type=float, default=1); ap.add_argument('--erster', action='store_true', help='the first visit, every time with an empty profile'); ap.add_argument('--fassung', action='store_true', help='each visit is the first one after a new version of the program: its file is new, everything else is there')
 a = ap.parse_args(); a.zeichnen = False; a.danach = 9
 O = []
 for d in a.dist: p, port = messen.server(os.path.abspath(d), a.jung); O.append([os.path.basename(d.rstrip('/')), p, port, tempfile.mkdtemp(prefix='start-profil-'), []])
@@ -17,6 +17,7 @@ try:
         for i in range(a.runden + (0 if a.erster else 1)):
             for o in (O if i % 2 == 0 else O[::-1]):
                 if a.erster: shutil.rmtree(o[3], ignore_errors=True); os.makedirs(o[3])
+                if a.fassung and i: urllib.request.urlopen(f'http://localhost:{o[2]}/__fassung').read()
                 r = messen.besuch(pw, o[3], url(o), a); print(f'{o[0]:6s}', messen.zeile(i + 1, r)[:330], flush=True)
                 if a.erster or i: o[4].append(r)
 finally:
