@@ -41,8 +41,8 @@ export const GGFUSSHEUTE = (() => {
     },
     von = c => !!c && (c.art === 'heute' || c.art === 'bestand' || c.art === 'baum'),
     schl = c => (c.art === 'heute' ? 'h:' : c.art === 'baum' ? 'b:' : '') + c.id,
-    // (against the aerial photo the Vogelblick has a hand of its own)
-    an = () => !!window.GBAU && GBAU.on !== false && !(window.GGLUFT && window.GGLUFT.richtig),
+    // (against the aerial photo the Vogelblick has a hand of its own, the planner of workshops too)
+    an = () => GBAU.on !== false && !(window.GGLUFT && window.GGLUFT.richtig) && !(window.GGWB && window.GGWB.an),
     // the ground plan of a building of today: its rooms, the largest first
     raeume = k =>
       GBBEST.rechtecke(k)

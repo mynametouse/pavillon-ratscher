@@ -241,7 +241,11 @@ export const GGZUFUSS = (() => {
     } catch (e) {}
     // … and what stands there today
     try {
-      L.push(...HEU.nah(st, g, ab));
+      // (the free pointer: small things. A click on a house or into a crown of today catches the mouse, as everywhere on the picture – unless that one is chosen)
+      const klein = freieMaus()
+        ? e => (e.art !== 'haus' && e.gross < 2.6 && !e.liegt) || (S.wahl && S.wahl.k === e.k)
+        : () => true;
+      L.push(...HEU.nah(st, g, ab).filter(klein));
     } catch (e) {
       if (!S.fehler) S.fehler = 'heute: ' + String((e && e.stack) || e);
     }
@@ -394,11 +398,13 @@ export const GGZUFUSS = (() => {
     }
     return out;
   }
+  // (chosen with the free mouse: pressed again it is meant, however large it is)
   // what a press means: what lies right under it, else what is offered – when it is still what one looks at (a quick hand is somewhere else before the line has gone)
   function gemeint() {
     const q = meint(true),
-      m = !q && S.da ? meint(false) : null;
-    return q || (m && m.k === S.da.k ? m : null);
+      w = S.da || S.wahl,
+      m = !q && w ? meint(false) : null;
+    return q || (m && m.k === w.k ? m : null);
   }
   // the leaf of a door under the crosshair or the pointer: that is what a click means (the game opens it)
   function tuer(st) {
@@ -1960,6 +1966,8 @@ export const GGZUFUSS = (() => {
     'arrowright',
   ];
   function onKey(e) {
+    // (taken back: what the line at the bottom says about it is over)
+    if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key || '') && S.satz && !S.form) S.satz.rest = 0;
     if (e.key === 'Alt' && S.hand) {
       // with something in the hand Alt lets it stand free (nothing catches it); the mouse stays caught – there is nothing to click now
       e.preventDefault();
