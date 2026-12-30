@@ -56,7 +56,8 @@ def bringe(pg, was, dateien=(), **text):
 def tasten(pg, png):
     """the same as somebody does it: a picture in the clipboard of the browser, and the two keys"""
     pg.evaluate("async b => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/png' }) })])", base64.b64encode(png).decode()); pg.keyboard.press('Control+v')
-AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte")
+# (the page is there when it has been drawn: that happens with the next picture, a moment after it was asked for)
+AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte && document.querySelector('#gpideen').dataset.seite === '{s}'")
 FERTIG = lambda pg: pg.wait_for_function('!IDEEN.U.brett.laeuft', timeout=150000)
 def HAT(pg, name):
     try: pg.wait_for_function("n => !IDEEN.U.warte && [...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].some(e => e.innerText.trim() === n)", arg=name, timeout=60000); return True
@@ -115,7 +116,7 @@ with lib.browser() as b:
         pg.keyboard.press('Control+z'); pg.wait_for_function('GBAU.state.items.length === 0'); ck('one step back takes the whole corner', True)
 
         # ---- one thing out of it ----
-        ruhe(pg); pg.click('#gpideen .gp-id-kopf [data-id=liste], #gpideen [data-id=liste]'); AUF(pg, 'liste'); pg.wait_for_function("document.querySelector('#gpideen').dataset.seite === 'liste'"); ck('the idea lies in the list', pg.locator('#gpideen .gp-id-l li').count() == 1)
+        ruhe(pg); pg.click('#gpideen .gp-id-kopf [data-id=liste], #gpideen [data-id=liste]'); AUF(pg, 'liste'); ck('the idea lies in the list', pg.locator('#gpideen .gp-id-l li').count() == 1)
         pg.click('#gpideen .gp-id-l [data-id=auf]'); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b')
         r = wo(pg, '#gpideen .gp-id-bild'); pg.mouse.click(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); bild(pg, '4-ausgeschnitten')
         K = pg.evaluate("[...document.querySelectorAll('#gpideen [data-id=dwahl]')].map(e => e.innerText.trim())"); ck('a click in the picture cuts the thing out: this very one, or some of its kind from the library', K[0] == 'Genau dieses' and len(K) >= 2, K)

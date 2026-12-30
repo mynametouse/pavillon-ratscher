@@ -248,6 +248,7 @@
 "SUBSET=x({0},{1})",
 "SUBSET=y({0},{1})",
 "SCALESIZE=x({0}),y({1})",
+"[out:json][timeout:8];is_in({0},{1})->.a;area.a[\"landuse\"=\"allotments\"];out tags",
 "Flora-Fauna-Habitat-Gebiet",
 "search?{0}",
 "reverse?{0}",

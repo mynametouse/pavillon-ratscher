@@ -234,3 +234,20 @@ test('drawn by somebody comes before read from the photo; without a photo it is 
   assert.deepEqual(await SCHREBER.suche(ORT, { holen: nichts, bild: ohne }), { vorschlaege: [], stumm: true });
   assert.deepEqual(await SCHREBER.suche(ORT, { holen: weg, bild: ohne }), { vorschlaege: [], stumm: true });
 });
+
+test('a colony the federal map does not know: somebody may have drawn it into OpenStreetMap', async () => {
+  const fragen = [],
+    holen = antwort => async (url, o) => {
+      if (/\.pbf$/.test(url)) return { ok: false, status: 404 };
+      fragen.push(String(o.body.get('data')));
+      return antwort ? { ok: true, json: async () => antwort } : { ok: false, status: 504 };
+    },
+    da = await SCHREBER.anlage(ORT.lon, ORT.lat, { holen: holen({ elements: [{ type: 'area', tags: { landuse: 'allotments', name: 'Am Bach' } }] }) }); // prettier-ignore
+  assert.deepEqual([da.name, da.osm], ['Am Bach', true]);
+  assert.ok(
+    fragen.every(q => /is_in\(50\.975000,11\.045000\)/.test(q)),
+    fragen[0]
+  );
+  assert.equal(await SCHREBER.anlage(ORT.lon, ORT.lat, { holen: holen({ elements: [] }) }), null);
+  assert.equal(await SCHREBER.anlage(ORT.lon, ORT.lat, { holen: holen(null) }), null);
+});

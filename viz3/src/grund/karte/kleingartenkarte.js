@@ -14,6 +14,8 @@ import { BUNDKACHEL } from './bundkachel.js';
 export const KLEINKARTE = (() => {
   const { floor } = Math,
     QUELLE = { was: 'Kleingartenanlage', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de' },
+    // (some colonies only OpenStreetMap knows: schreber.js)
+    AUCH = { ...QUELLE, von: '© OpenStreetMap-Mitwirkende', lizenz: 'ODbL 1.0', link: 'https://www.openstreetmap.org/copyright' }, // prettier-ignore
     GROSS = 1000, // m²: more than two plots of the most the law wants (400 m², § 3 Abs. 1)
     N = 7; // so many places along each side are asked
   const gross = m2 => m2 > GROSS;
@@ -48,19 +50,15 @@ export const KLEINKARTE = (() => {
     if (L.reduce((q, [, k]) => q + k, 0) < P.length / 2) return null;
     return { name: String(L[0][0]).slice(0, 80), stand: new Date().toISOString().slice(0, 10) };
   }
-  const KACHELN = new Map(); // tiles asked for by bei(): one looks at the same colony for a while
-  async function bei(lon, lat, { holen = (...a) => fetch(...a) } = {}) {
+  async function bei(lon, lat, { holen } = {}) {
     const p = GRUNDGEO.kachel(BUNDKACHEL.Z, lon, lat),
-      [a, b] = p.map(floor),
-      k = a + '/' + b;
+      [a, b] = p.map(floor);
     try {
-      if (!KACHELN.has(k)) KACHELN.set(k, BUNDKACHEL.lies(a, b, 'Siedlungsflaeche', holen));
-      const { umfang, dinge } = await KACHELN.get(k),
+      const { umfang, dinge } = await BUNDKACHEL.lies(a, b, 'Siedlungsflaeche', holen),
         [u, v] = [(p[0] - a) * umfang, (p[1] - b) * umfang],
         g = dinge.find(q => q.art === 'flaeche' && q.werte.klasse === 'Kleingarten' && q.geo.some(f => GBFORM.drin(f.aussen, u, v) && !(f.loecher || []).some(L => GBFORM.drin(L, u, v)))); // prettier-ignore
       return g ? { name: String(g.werte.name || '').slice(0, 80), stand: new Date().toISOString().slice(0, 10) } : null;
     } catch (e) {
-      KACHELN.delete(k);
       return undefined;
     }
   }
@@ -72,16 +70,16 @@ export const KLEINKARTE = (() => {
         alt.some(q => /^(Grenze, |Flurst)/.test(q.was) && !/von Hand|Luftbild|Schrebergarten/.test(q.was));
     return {
       ...paket,
-      kleingarten: { name: feld.name, stand: feld.stand, ...(eigen && { eigen }) },
-      quellen: [...alt.filter(q => q.was !== QUELLE.was), { ...QUELLE, stand: feld.stand }],
+      kleingarten: { name: feld.name, stand: feld.stand, ...(feld.osm && { osm: true }), ...(eigen && { eigen }) }, // prettier-ignore
+      quellen: [...alt.filter(q => q.was !== QUELLE.was), { ...(feld.osm ? AUCH : QUELLE), stand: feld.stand }],
     };
   }
   function ganz(feld) {
     const K = KLEINGARTEN.lies(feld);
     return [
       K.name
-        ? T('Das ist die ganze Schrebergartenanlage „{name}“.', { name: K.name })
-        : T('Das ist eine ganze Schrebergartenanlage.'),
+        ? T('Das sind mehrere Gärten der Schrebergartenanlage „{name}“.', { name: K.name })
+        : T('Das sind mehrere Gärten einer Schrebergartenanlage.'),
       T(
         'Die einzelnen Gärten kennt das Amt nicht. Klick mitten in deinen, dann suche ich seine Grenze auf dem Luftbild.'
       ),

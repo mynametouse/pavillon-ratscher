@@ -19,7 +19,7 @@ def drin(pg):
     pg.evaluate("() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; }")
     pg.evaluate("GGNEU.offen && document.querySelector('#ggneu button:last-of-type')?.click()"); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 def pflanz(pg, typ='gartenbank', x=1, y=3): return pg.evaluate("([t, x, y]) => { GBAU.mehrere(add => add({ typ: t, x, y, az: 180, o: {} })); return GBAU.state.items.length; }", [typ, x, y])
-def sagt(pg, wort, s=6):
+def sagt(pg, wort, s=45): # (as long as a machine without a graphics card may take to get to it; it is over as soon as the words are there)
     for _ in range(s * 4):
         t = pg.evaluate("document.body.innerText")
         if wort in t: return True

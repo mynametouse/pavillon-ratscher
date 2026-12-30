@@ -167,25 +167,25 @@ export const GRENZE = (() => {
       const da = FLURE.get(k);
       if (da) return void (da.name !== null && suchGarten(ll, k));
       schreber.anlage(ll[0], ll[1]).then(q => {
-        FLURE.set(k, { b, name: q ? q.name : null });
+        FLURE.set(k, { b, name: q ? q.name : null, osm: !!q && q.osm });
         const s = S();
         if (q && s.S.length === 1 && s.S[0].k === k && !s.hand) suchGarten(ll, k);
       });
     }
     function suchGarten(ll, k) {
-      const { b, name } = FLURE.get(k),
+      const { b, name, osm } = FLURE.get(k),
         lauf = ++sucht,
         vorher = S();
       zuletzt = ll;
       sagAllen();
       schreber
-        .suche({ lon: ll[0], lat: ll[1], land: b.f.land })
+        .suche({ lon: ll[0], lat: ll[1], land: b && b.f.land })
         .catch(() => ({ vorschlaege: [], stumm: true }))
         .then(r => {
           if (lauf !== sucht) return;
           sucht = 0;
           if (S() !== vorher) return sagAllen(); // (the person has gone on by now)
-          if (r.vorschlaege.length) setzGarten({ ...r, name, flur: k, ll }, 0);
+          if (r.vorschlaege.length) setzGarten({ ...r, name, flur: k, ll, ...(osm && { osm }) }, 0);
           else (sagAllen(), G.sag(r.stumm ? T('Das Luftbild kommt gerade nicht. Versuch es gleich noch einmal, oder zeichne deinen Garten selbst ein.') : T('Hier erkenne ich keinen einzelnen Garten. Klick mitten hinein, oder zeichne ihn selbst ein.'))); // prettier-ignore
         });
     }
@@ -193,10 +193,20 @@ export const GRENZE = (() => {
       const v = g.vorschlaege[i],
         o = ursprung(v.ring[0]),
         ring = v.ring.map(p => inMeter(p, o));
-      setz({ o, P: ring, zu: true, hand: false, S: [{ k: g.flur, id: g.flur, nummer: '', gemarkung: '', flaeche: null, land: FLURE.get(g.flur) ? FLURE.get(g.flur).b.f.land : null, ring, gelesen: true, garten: { ...g, i } }] }); // prettier-ignore
+      setz({ o, P: ring, zu: true, hand: false, S: [{ k: g.flur, id: g.flur, nummer: '', gemarkung: '', flaeche: null, land: (FLURE.get(g.flur) || {}).b ? FLURE.get(g.flur).b.f.land : null, ring, gelesen: true, garten: { ...g, i } }] }); // prettier-ignore
       if (G.gefunden) G.gefunden(kastenGrad());
     }
     const gartenVon = s => (s.S.length === 1 && s.S[0].garten) || null;
+    // … and where no parcel comes, or none can be read from the picture of the office: the photo knows more of these gardens than the register. → is one being looked for?
+    async function ohneFlur(ll, gilt) {
+      const q = schreber && (await schreber.anlage(ll[0], ll[1]));
+      if (!q || !gilt()) return false;
+      wartetAuf = null;
+      FLURE.set('ort', { b: null, name: q.name, osm: q.osm });
+      if (gartenVon(S())) setz(LEER);
+      suchGarten(ll, 'ort');
+      return true;
+    }
     function garten(was) {
       const s = S(),
         g = gartenVon(s);
@@ -264,6 +274,7 @@ export const GRENZE = (() => {
       nimm(b, g ? LEER : s); // (another parcel somewhere else: it does not join on to an allotment)
       ob(ll, b);
     }
+    let klicks = 0;
     function klickFlur(ll, zoom, ganz) {
       const b = sammler && sammler.bei(ll[0], ll[1]);
       wartetAuf = null;
@@ -277,9 +288,13 @@ export const GRENZE = (() => {
         if (b) ((wartetAuf = null), nimmHier(ll, b, ganz));
         return !!b;
       };
-      const nichts = () => ausfall(laender) || G.sag(nurBild(laender) ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
+      const lauf = ++klicks,
+        gilt = () => !ganz && lauf === klicks && !sammler.bei(...ll),
+        leer = () => ausfall(laender) || G.sag(nurBild(laender) ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')), // prettier-ignore
+        nichts = () => ohneFlur(ll, gilt).then(ja => ja || (lauf === klicks && leer()));
       // not there yet: ask for it, and take it as soon as it comes
-      wartetAuf = { da, nichts, bis: Date.now() + 25000 };
+      const auf = (wartetAuf = { da, nichts, bis: Date.now() + 25000 });
+      setTimeout(() => wartetAuf === auf && ohneFlur(ll, gilt), 4000);
       sammler.hole(ll, laender);
       if (!sammler.laedt()) pruefe();
       else if (zoom < AB_FLUR) sagAllen();
@@ -746,6 +761,7 @@ export const GRENZE = (() => {
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
       const g = gartenVon(s);
+      if (g) p.kleingarten = { name: g.name || '', stand: new Date().toISOString().slice(0, 10), ...(g.osm && { osm: true }) }; // prettier-ignore
       p.quellen = HERKUNFT.eintraege(g ? [g.vorschlaege[g.i].quelle].filter(Boolean) : [...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean), s.hand).concat(quellen); // prettier-ignore
       return GRUND.lies(p);
     }
