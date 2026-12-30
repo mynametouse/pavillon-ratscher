@@ -61,13 +61,14 @@
 :root[data-look="ruhig"] body #gghin{border-radius:16px}
 :root[data-look="ruhig"] body #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35;padding-right:7px}
 /* „Vorschläge für dein Grundstück“ (entwurf/entwurf_fenster.js) in the letters and colours of the other windows, light and dark */
-:root[data-look="ruhig"] body .entw{background:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
+:root[data-look="ruhig"] body .entw{--entw-feld:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
 :root[data-look="ruhig"] body .entw .entw-kopf{background:var(--paper);border-color:var(--line)}
 :root[data-look="ruhig"] body .entw :is(.entw-kopf h2,.entw-seite h2){font:600 18px/1.2 var(--f-display)}
 :root[data-look="ruhig"] body .entw .entw-k b{font:600 15px/1.25 var(--f-display)}
 :root[data-look="ruhig"] body .entw h3{font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 :root[data-look="ruhig"] body .entw :is(.entw-lauf,.entw-bef span,.entw-fr>button i,.entw-opt p,.entw-z,.entw-w small,.entw-e span){color:var(--muted)}
 :root[data-look="ruhig"] body .entw :is(.entw-orts,.entw-k p,.entw-seite>p){color:var(--ink)}
+:root[data-look="ruhig"] body .entw .entw-k .entw-hier{color:var(--muted)}
 :root[data-look="ruhig"] body .entw .entw-x{width:32px;height:32px;border:1px solid var(--line);line-height:1}
 :root[data-look="ruhig"] body .entw .entw-links{background:var(--paper);border-color:var(--line)}
 :root[data-look="ruhig"] body .entw :is(.entw-bef li,.entw-w li,.entw-e,.entw-reiter){border-color:var(--line)}

@@ -609,6 +609,7 @@ gbau/gb_ideen_sinn.js       # natur-sinn the last look at a finished garden: no 
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)
 gbau/gb_entwurf.js          # v26-fluss a garden is drawn beside the page: the worker of lazy/entwurf.js, warmed up when the shelf opens (GBENTWURF)
+gbau/gb_umzug.js            # V65 „Bestand darf sich ändern“: which building of today stands where in a new garden, and what is gained by it; the design engine draws on the plot as it is then – pure (GBUMZUG)
 gg/gg_ort.js                # V56 this garden as the design engine reads a plot, and its gardens back in the drawing's coordinates – pure (GGORT)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
 grund/entwurf_ein.js        # V56 whole gardens drawn for this very plot, on the shelf and in a window (viz3/src/entwurf/, docs/features/entwurf.md; from the general planner) (ENTEIN)

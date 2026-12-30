@@ -12,6 +12,7 @@
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
 // Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
+import { ENTGUETE } from '../entwurf/entwurf_guete.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { BASE } from '../core/head.js';
@@ -47,8 +48,8 @@ export const ENTEIN = (() => {
     // what the engine can ask and this page cannot do yet: today's ways stay in the picture, so nobody is asked whether they may go
     OHNE = ['bestand'],
     esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-    zahl = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }),
-    eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + '\u00a0€',
+    // (what a garden would cost, to the hundred; of the one that lies in the draft the number of the bar at the top, to the ten: gg/gg_rahmen.js)
+    eur = (v, id) => (r => (Math.round(v / r) * r).toLocaleString('de-DE') + '\u00a0€')(id === S.gezeigt ? 10 : 100),
     neu = () => window.GG && GG.neu && GG.neu();
   const S = {
     site: null, // the plot the cards are drawn for …
@@ -69,6 +70,7 @@ export const ENTEIN = (() => {
     gezeigt: null, // the one that lies in the draft …
     D: null, // … and its design, when it comes out of the window (with a corner more, say: the card's is another one)
     war: new Map(), // by their names, those that were laid here: { k, D } („Rückgängig“ brings one back)
+    std: new Map(), // V65: id → the hours of care the window has reckoned for it on this ground: its card on the shelf says the same from then on (only without a wish, like GGORT.ETWA)
     einzeln: '', // the one that is drawn alone just now
     ueber: '', // the card the pointer is on
     gleich: 0,
@@ -83,7 +85,8 @@ export const ENTEIN = (() => {
   };
   const gesagt = w => [...Object.values(w.antworten), ...Object.values(w.info)].some(v => (Array.isArray(v) ? v.length : v)); // prettier-ignore
   // Falko's own garden without a wish: what the cards say is known (null: it is drawn first)
-  const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) ? null : GGORT.ETWA),
+  // (V65: with „Bestand darf sich ändern“ they are drawn, too: the plot is another one then)
+  const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) || GGIDEEN.umzug ? null : GGORT.ETWA),
     // The photo of a template: in his garden it shows that garden (taken by test/natur_vorlagen.py), on any other plot an invented one (tools/planer/bilder.py; naht_bilder.py says where they
     // are). plan: what is drawn for this very plot and these wishes (an address, or the drawing itself) – it lies small in the corner of the photo, and over all of it while the pointer
     // rests on the card. fremd: a card the generator of the old collections draws (gg/gg_ideen.js)
@@ -94,6 +97,9 @@ export const ENTEIN = (() => {
         abend = window.GGFERTIG && window.GGFERTIG.stand.abend;
       return `<span class="gg-fertig-bild${abend ? ' abend' : ''}"${fremd ? '' : ` data-vorlage="${id}"`}>${b('tag', 't')}${b('abend', 'a')}${!plan ? '' : plan[0] === '<' ? `<span class="entein-plan">${plan}</span>` : `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">`}</span>`; // prettier-ignore
     };
+
+  // (the houses of today in the colour of the garden: gg/gg_ideen.js)
+  const dazu = id => (GGIDEEN.dazu ? GGIDEEN.dazu(id) : 0);
 
   // ---------------- the cards ----------------
   // (as a picture, not as a drawing in the page: a plan has some thousand leaves)
@@ -128,15 +134,20 @@ export const ENTEIN = (() => {
         S.karten.delete(id);
       }
   }
+  const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
   // are they drawn for the plot and the wishes of now? if not it begins
   function vor() {
-    if (!GPLAN.ready || (window.PHASE | 0) > 0) return false;
+    // (V65: whatever phase is shown – the plot is always the one of today, gg/gg_ideen.js site0; with the pavilion standing there a click on a card failed)
+    if (!GPLAN.ready) return false;
     const site = GGIDEEN.ort(),
       w = wunsch(),
       ort = { klima: STANDORT.klima(), boden: STANDORT.boden() },
-      key = JSON.stringify([w, ort]);
+      key = schluessel(w);
     if (S.site === site && S.key === key) return !S.laeuft;
-    if (S.site !== site) leere();
+    if (S.site !== site) {
+      leere();
+      S.std.clear();
+    }
     S.frage = { ...w, ...ort };
     if (etwa()) {
       Object.assign(S, { site, key, reihe: null, laeuft: false, fehler: '' }).nr++;
@@ -177,7 +188,7 @@ export const ENTEIN = (() => {
         }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
-          if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur;
+          if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur + dazu(id);
         if (z.reihe) {
           S.reihe = z.reihe;
           fertig();
@@ -234,7 +245,7 @@ export const ENTEIN = (() => {
         if (z.schritt) return weiter(z.schritt);
         (z.karten || []).forEach(nimm);
         for (const [i, eur] of Object.entries(z.preise || {}))
-          if (S.karten.has(i) && !S.karten.get(i).preis) S.karten.get(i).preis = eur;
+          if (S.karten.has(i) && !S.karten.get(i).preis) S.karten.get(i).preis = eur + dazu(i);
         if (z.reihe && S.einzeln === nr + id) S.einzeln = '';
         // (its best drawing, not the first one)
         if (z.reihe && S.soll === id) {
@@ -294,7 +305,11 @@ export const ENTEIN = (() => {
   }
   // (drawn for the wishes of now)
   const gilt = k => !!k && k.nr === S.nr;
-  const std = q => zahl(q.stunden < 10 ? q.stunden : Math.round(q.stunden));
+  // what a card says before its garden is drawn: measured once for all templates – the hours as the window has reckoned them since, if somebody has looked
+  const vorher = id => {
+    const E = etwa();
+    return E && E[id] ? { preis: E[id][0], stunden: S.std.get(id) ?? E[id][1] } : null;
+  };
   function karten() {
     stil();
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
@@ -304,7 +319,7 @@ export const ENTEIN = (() => {
     return V.ideen.map(({ id, name }) => {
       const k = S.karten.get(id),
         T = ENTVORLAGEN.finde(id) || {},
-        q = gilt(k) ? k : E && E[id] ? { preis: E[id][0], stunden: E[id][1] } : null,
+        q = gilt(k) ? k : vorher(id),
         wird = S.wird === id || S.soll === id;
       return {
         id: 'vorlage-' + id,
@@ -319,8 +334,8 @@ export const ENTEIN = (() => {
             ? S.reihe
               ? 'kein Platz dafür'
               : 'wird gezeichnet …'
-            : `${q.preis ? eur(q.preis) + ' · ' : ''}${std(q)}\u00a0h Pflege`,
-        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && `Rund ${std(q)} Stunden Pflege je Woche.`].filter(Boolean).join(' '), // prettier-ignore
+            : `${q.preis ? eur(q.preis, id) + ' · ' : ''}${ENTGUETE.pflege(q.stunden).replace(' ', '\u00a0')}`,
+        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && ENTGUETE.pflege(q.stunden, 'satz')].filter(Boolean).join(' '), // prettier-ignore
         gruppe: 'Vorlagen',
         such: `garten vorlage entwurf vorschlag ganz fertig idee plan ${T.kurz || ''} ${T.such || ''}`,
         an: () => !!k && liegt() === k,
@@ -347,7 +362,7 @@ export const ENTEIN = (() => {
         }
         return r;
       };
-      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee), da, {
+      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee, k.id), da, {
         ms: 1400,
         min: 0.7,
         max: 2.6,
@@ -375,7 +390,7 @@ export const ENTEIN = (() => {
   // the template's own piece first, then the terrace: where one stands to look at the garden; its paint from the old collection
   function gastgeber(k) {
     const T = ENTVORLAGEN.finde(k.id) || {},
-      I = GGIDEEN.heim(k.idee),
+      I = GGIDEEN.heim(k.idee, k.id),
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
       da = st => I.items.some(it => it.st === st),
       zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
@@ -391,6 +406,8 @@ export const ENTEIN = (() => {
     neu();
   });
   async function zeige(id) {
+    // (V65: clicked while the plants are still on their way: it waits for them)
+    if (!GPLAN.ready) await Promise.resolve(GPLAN.loadData()).catch(() => 0);
     if (S.wird) return { ok: false };
     vor();
     const k = S.karten.get(id);
@@ -444,6 +461,13 @@ export const ENTEIN = (() => {
         ...ENTWMOTOR.haken(site, GPLAN.data && GPLAN.data.db),
         ohne: OHNE,
         merke: w => SAVE.set(WUNSCH, { v: 1, ...w }),
+        // what the shelf knows of a garden's price, for the wishes it was drawn for; and what the window reckons goes back to the shelf
+        preis(id) {
+          const k = S.karten.get(id),
+            q = S.key === schluessel(wunsch()) && gilt(k) && k.preis ? k : vorher(id);
+          return q && q.preis ? eur(q.preis, id) : '';
+        },
+        gezeichnet: L => etwa() && L.forEach(D => S.std.set(D.K.id, D.guete.zahlen.stundenWoche)),
         // (the window covers everything: the 3D picture rests behind it, the gardens are there five to ten times sooner)
         offen: an => bild && (bild.hidden = an),
         zu: neu,

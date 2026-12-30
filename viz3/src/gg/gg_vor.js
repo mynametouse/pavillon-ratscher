@@ -759,3 +759,4 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
   };
 })();
 window.GGVOR = GGVOR;
+window.GBVORDAT = GBVORDAT; // V65: „Bestand darf sich ändern“ knows the good places for the garage from here (gg/gg_ideen.js umzug)

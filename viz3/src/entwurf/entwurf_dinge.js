@@ -128,7 +128,7 @@ export const ENTDINGE = (() => {
     }
     const land = D.ausbau ? grund(D) : null;
     for (const f of D.flaechen) {
-      if (f.bestand || !f.P) continue;
+      if (f.bestand || f.platte || !f.P) continue;
       const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
       if (f.basis) {
         const { art, loch } = land(f);
@@ -209,6 +209,7 @@ export const ENTDINGE = (() => {
     const HAUS = { geraeteschuppen: 'schuppen', gartenlaube: 'laube', saunahaus: 'sauna', gewaechshaus: 'gewaechshaus', 'gartenhaus-pult': 'pulthaus' }; // prettier-ignore
     for (const b of D.bauten || []) {
       if (b.typ === 'kompost') stelle('kompost', b.x, b.y, b.az, { w: 1, d: 0.9 }, 'ent-hof');
+      else if (b.typ === 'pergola') stelle('pergola', b.x, b.y, b.az, { w: r2(b.w), d: r2(b.d), h: 2.4 }, 'ent-platte');
       else stelle(HAUS[b.typ] || b.typ, b.x, b.y, b.az, { w: r2(b.w), d: r2(b.d) }, 'ent-bau');
     }
     // the things of the parts of a large plot
@@ -233,6 +234,8 @@ export const ENTDINGE = (() => {
     } else if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
     for (const m of M.filter(x => x.was === 'liege').slice(0, 2))
       moebel('sonnenliege', m.x, m.y, m.az, 0.72, 1.93, 'terrasse', 0.86); // (longer than wide, as the thing itself is: the two lay across each other)
+    const pt = eins('plattentafel');
+    if (pt) moebel('tafel', pt.x, pt.y, pt.az, 2.4, 1.75, 'ent-platte', 1.1);
     const bank = eins('bank'),
       rund = eins('tischrund');
     if (bank)

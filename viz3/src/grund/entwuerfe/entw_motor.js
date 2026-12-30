@@ -10,6 +10,7 @@
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
 import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
+import { ENTHIER } from '../../entwurf/entwurf_hier.js';
 import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
 import { ENTWORTE } from '../../entwurf/entwurf_worte.js';
 import { ENTWURF } from '../../entwurf/entwurf.js';
@@ -92,7 +93,8 @@ export const ENTWMOTOR = (() => {
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
-  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/,
+  // (V65: and the pergola on a slab)
+  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus|pergola)$/,
     FEST = new Map(); // kind and measures → what it lacks as it is
   function fest(it) {
     if (!HUETTE.test(it.typ)) return it;
@@ -149,7 +151,7 @@ export const ENTWMOTOR = (() => {
       id: D.K.id,
       name: I.name,
       satz: D.text.idee,
-      warum: D.eignungSatz,
+      warum: ENTHIER.satz(D), // what is special about it on this plot
       gruende: D.text.warum, // why everything lies where it lies: for the window and for the garden on paper
       wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),

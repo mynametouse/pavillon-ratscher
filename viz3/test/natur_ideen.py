@@ -99,28 +99,25 @@ with lib.browser() as b:
         print('empty garden', json.dumps(leer), flush=True)
 
         def stile():
-            # (V56: the templates of the one library; the generator of the styles draws them where a building may give way)
+            # (V65: with „Bestand darf sich ändern“ the templates of the one library, drawn by the same engine on the plot as it is then: gbau/gb_umzug.js, test stil_umbau)
             E("GG.bibliothek.zeige('ideen')"); raf(3); E("document.querySelector('[data-ideen-bestand=\"1\"]').click(); 0"); raf(3)
-            # (as many as have their place there: the four of V57 have no garden in that generator)
-            n = E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length")
-            dt = warte(f'GGIDEEN.regal.stile >= {n} && GGIDEEN.regal.stileFertig', 900)
-            raf(2)
-            ck('a card for every template, its sketch drawn', dt is not None and n >= 15 and E("document.querySelectorAll('#ggbib .gg-card svg.gg-ideen-skizze').length") >= n, f'{n} templates after {dt} s')
+            dt = warte('ENTEIN.stand.fertig && ENTEIN.stand.karten.length >= 15', 900); raf(2)
+            n = E("document.querySelectorAll('#ggbib .gg-card img.entein-plan').length")
+            ck('a card for every template, its plan drawn', dt is not None and n >= 15, f'{n} templates after {dt} s')
             lib.page_shot(pg, OUT, '0_regal')
-            for i, g in enumerate(J("GGIDEEN.regal.stilNamen.map(id => ({ id, organ: !!(GBIDEEN.D.GESTALT.find(g => g.id === id) || {}).organ }))")):
-                if not g['organ']:
-                    continue
-                E(f'GGIDEEN.stilKarte({i})'); steps(10); raf(3); time.sleep(0.6); steps(10)
+            for g in ('naturgarten', 'kiesgarten'):
+                E(f"ENTEIN.zeige('{g}'); 0"); warte(f"ENTEIN.stand.gezeigt === '{g}' && !ENTEIN.stand.wird && !GGIDEEN.laeuft", 300); steps(10); raf(3); time.sleep(0.6); steps(10)
                 S, W, bad = J('NI.sorten()'), J("NI.wege().map(w => ({ b: w.b, l: Math.round(GBFORM.laenge(w.L)), belag: w.belag }))"), berater()
                 frei = sum(v for k, v in S.items() if k.endswith('-frei'))
                 gerade = {k: v for k, v in S.items() if k in ('mulchweg', 'wiese', 'stauden')}
-                # (V23a: „mediterran“ has a main path of 1,0 m; wide enough for two everywhere with the generator of V23b)
-                ck(f"{g['id']}: free forms, a main path and side paths, nothing straight that could be free, the advisers content",
-                   frei >= 12 and len(W) >= 5 and W[0]['l'] > 45 and W[0]['b'] >= 1.0 and not gerade and not bad, json.dumps({'S': S, 'W': W[:6], 'bad': bad[:4]}, ensure_ascii=False))
-                bilder(g['id'])
+                # (V65: up to V64 one path of more than 45 m ran through the whole garden and four more left it; the design engine leads its main way to the seat – 26 to 54 m – and the others branch off:
+                # all of them together are as long, and one is wide enough for two)
+                ck(f"{g}: free forms, a main path and side paths, nothing straight that could be free, the advisers content",
+                   frei >= 12 and len(W) >= 3 and sum(w['l'] for w in W) > 45 and max(w['b'] for w in W[:3]) >= 1.0 and not gerade and not bad, json.dumps({'S': S, 'W': W[:6], 'bad': bad[:4]}, ensure_ascii=False))
+                bilder(g)
                 E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
                 c = J('NI.zaehle()')
-                print('     cost', g['id'], json.dumps(c), 'more calls', c['calls'] - leer['calls'], 'more triangles', c['tris'] - leer['tris'], flush=True)
+                print('     cost', g, json.dumps(c), 'more calls', c['calls'] - leer['calls'], 'more triangles', c['tris'] - leer['tris'], flush=True)
 
         def knopf():
             # a draft as Falko has six of them: the style garden of 20.12. in straight pieces

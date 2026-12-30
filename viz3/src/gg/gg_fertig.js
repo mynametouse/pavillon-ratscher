@@ -192,7 +192,7 @@ export const GGFERTIG = (() => {
   function gast(g, i) {
     GAST.clear();
     GAST.set(g.id, g);
-    DA.set(g.id, { site: GGIDEEN.site0(), idee: i });
+    DA.set(g.id, { site: i.site0 || GGIDEEN.site0(), idee: i }); // (V65: with the garage where it stands in this garden)
     R.gezeigt = g.id;
     if (R.abend) feuerBald();
     neu();

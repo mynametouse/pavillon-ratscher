@@ -33,6 +33,8 @@ Zum Schluss füllt `restFuellen` den freien Boden mit dem Boden des Stils (Stüc
 nichts, wovor die Berater warnen; Wege als Netz vom Tor; derselbe Seed derselbe Garten. Ohne `gestalt` ändert sich an den Ideen nichts
 (gleiche Zufallsfolge, die ausgesuchten Gärten bleiben).
 
+> **Seit V65 (30.12.2026)** zeichnet auch mit „Bestand darf sich ändern“ der Entwurfs-Motor: `docs/features/entwurf.md`, „V65“. Einstellungen, Farben und die Garage im Entwurf gelten weiter wie hier; das Abwägen von `umbauVarianten`/`mitUmbau` läuft nur noch in Tests (`GGIDEEN.probe`).
+
 ## Mit Umbau (V21u und V22b; Falko, 20.12.2026: „Ich will einstellen können, was bleibt oder vielleicht angebaut und verändert werden kann“)
 
 Im Regal „Gärten“ steht über den Karten der Schalter **Bestand darf sich ändern** (seit V56 ein Knopf: aus heißt, alles von heute bleibt). Ist er an, kommt je Gebäude von heute eine Zeile
