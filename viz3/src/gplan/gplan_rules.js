@@ -573,5 +573,7 @@ export const GPRULES = (() => {
     out.push('Pflanzzeit: ' + M.monthRange(p.pflanzzeit) + '. ' + M.kammbach(p) + '.');
     return out;
   }
-  return { check, tips, segDist, inPoly, edgeDist, lineDist };
+  // V65: … and what of it does not speak against the plan: how to plant it, what the climate does to it in some years, what makes it bear better
+  const RAT = new Set(['schutz', 'frost', 'befruchter']);
+  return { check, tips, segDist, inPoly, edgeDist, lineDist, RAT };
 })();

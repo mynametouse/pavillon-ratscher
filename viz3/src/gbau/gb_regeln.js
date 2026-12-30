@@ -224,6 +224,13 @@ export const GBREGELN = (() => {
     return !F.some(f => overlap(corners(a, f), P));
   };
   const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
+  // V65: the hints that only are good to know – it is allowed right there, how one uses it, what makes room for it. Nothing of that speaks against the plan
+  // (gbau/gb_hinweis_rein.js puts them last and does not count them)
+  const RAT = new Set(
+    'grenze-ok hecke-grenze strauch-heute bach-beet gruendach ofen feuer-regel streifen baumhaus-fall fass-wasser rundhaus-lehm ufer-frei'.split(
+      ' '
+    )
+  );
   const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
   // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
   function heuteKlein(add, it, foot, D, streift) {
@@ -1501,5 +1508,5 @@ export const GBREGELN = (() => {
       );
     return out;
   }
-  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn, mehr }; // natur-wege: grundriss
+  return { check, corners, wallRect, grundriss, frontDeg, dirName, polyDist, overlap, inP, ganzIn, mehr, RAT }; // natur-wege: grundriss
 })();
