@@ -117,6 +117,8 @@ export const GGGENUSS = (() => {
   const el = {};
   const PFEIL =
     '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5 5.300 8l4.500 4.500"/></svg>';
+  const SONNE =
+    '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M12.6 9.7A5.200 5.200 0 0 1 6.300 3.400a5.200 5.200 0 1 0 6.300 6.300z"/></svg>';
   function bauen() {
     if (el.wink) return;
     const host = ($('npcpanel') && $('npcpanel').parentNode) || stage,
@@ -140,8 +142,20 @@ export const GGGENUSS = (() => {
       el.zurueck.blur();
       ende();
     });
-    for (const k of ['pointerdown', 'pointerup', 'dblclick'])
-      el.zurueck.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    // (v60) fingers have no T: what it does – evening, night, morning, and sitting the day that runs on – has a button above the way back
+    if (GGFINGER.an()) {
+      el.licht = mk('button', 'ggglicht', `${SONNE}<span>Anderes Licht</span>`);
+      el.licht.type = 'button';
+      el.licht.hidden = true;
+      el.licht.addEventListener('click', e => {
+        e.stopPropagation();
+        el.licht.blur();
+        GGFINGER.druecke('t');
+      });
+    }
+    for (const b of [el.zurueck, el.licht].filter(Boolean))
+      for (const k of ['pointerdown', 'pointerup', 'dblclick'])
+        b.addEventListener(k, e => e.stopPropagation(), { passive: true });
   }
   let zeileT = 0;
   function sage(t, ms = 4200) {
@@ -155,6 +169,7 @@ export const GGGENUSS = (() => {
   function zeigKnopf(s = 3.4) {
     S.knopfT = s;
     if (el.zurueck) el.zurueck.classList.add('da');
+    if (el.licht) el.licht.classList.add('da');
   }
 
   // the game's own short messages („Die Sonne ist untergegangen …“) say nothing here, but for what one has just done oneself
@@ -246,6 +261,7 @@ export const GGGENUSS = (() => {
     body.dataset.gggenuss = '1';
     if (GGFINGER.an() && $('joy')) $('joy').classList.add('ggg-bleibt'); // (without keys one walks with the circle)
     el.zurueck.hidden = false;
+    if (el.licht) el.licht.hidden = false;
     KERN.emit('gg:genuss', { an: true });
     const figur = !!oft().figur;
     if (P.mode !== 'walk' || !drin(P.x, P.y)) {
@@ -297,6 +313,7 @@ export const GGGENUSS = (() => {
     safe(() => PLAY.haendeFrei(false));
     if (ABEND.hand !== V.abend) safe(() => ABEND.alle(V.abend));
     el.wink.classList.remove('da');
+    if (el.licht) el.licht.hidden = true;
     el.zurueck.classList.remove('da');
     el.zurueck.hidden = true;
     sage('');

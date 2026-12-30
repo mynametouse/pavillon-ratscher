@@ -6,6 +6,18 @@ import http.server, json, os, sys, time, functools
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a')
 GANG = """
+// (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
+// UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
+(() => {
+  const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P) return;
+  const c = P.compressedTexSubImage2D;
+  P.compressedTexSubImage2D = function (t, l, x, y, w, h, f, d) {
+    if (!ArrayBuffer.isView(d)) return c.apply(this, arguments);
+    const b0 = this.getParameter(this.PIXEL_UNPACK_BUFFER_BINDING), b = this.createBuffer();
+    this.bindBuffer(this.PIXEL_UNPACK_BUFFER, b); this.bufferData(this.PIXEL_UNPACK_BUFFER, d.byteLength * 5 + 65536, this.STREAM_DRAW); this.bufferSubData(this.PIXEL_UNPACK_BUFFER, 0, d);
+    c.call(this, t, l, x, y, w, h, f, d.byteLength, 0); this.bindBuffer(this.PIXEL_UNPACK_BUFFER, b0); this.deleteBuffer(b);
+  };
+})();
 (() => {
   const F = [], t0 = performance.now(); let n = 0, bilder = 0, i = -1, seit = 0;
   addEventListener('error', e => F.length < 20 && F.push(String(e.message).slice(0, 300) + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno));
