@@ -1,0 +1,79 @@
+# Umstellen, wo man gerade steht (V65)
+
+> Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern und auch ein bisschen unklar mit den Worten anfassen, weil anfassen klingt halt wie anfassen und wie
+> verschieben oder verändern, aber auch die Steuerung dabei irgendwas umzustellen ist ein bisschen unpraktisch, finde ich, oder schwierig. Probier das mal aus, versuch zu verbessern“
+
+**Mit einem Klick nehmen, mit Hinschauen und Gehen tragen, mit dem Mausrad drehen, mit einem Klick hinstellen.** Gilt für Falkos Garten und den allgemeinen Planer.
+
+## Was vorher schwer war (selbst ausprobiert, 1280 × 631 und iPhone 12 mini)
+
+| Gefunden | Jetzt |
+|---|---|
+| **Die gefangene Maus schaute seitenverkehrt:** Hand nach rechts, Blick nach links. Oben und unten stimmten | behoben (`game/hud.js`), gilt überall im Spiel |
+| „Mondbeet anfassen · E“, „Blumenwiese anfassen · E“ schon beim bloßen Gehen | beim Gehen und Umherschauen bietet sich nichts an |
+| **Stuhl, Tisch, Laterne verschwanden in der Hand:** zu sehen war nur ein farbiges Viereck am Boden, darüber stand „Ding im Garten“ | man trägt das Ding selbst, mit seinem Namen |
+| Es sprang beim Nehmen über einen Meter weg, oft gleich ins Rote | es bleibt genau stehen, bis man woanders hinschaut oder geht |
+| Bis 14 m weit weg, beim Blick nach oben ans Ende des Gartens | höchstens rund neun Meter, beim Blick nach oben bleibt der Abstand |
+| Fünf Beschriftungen auf einmal (Name, Zustand, Maß, Knopf, Tastenzeile) | eine Zeile unten |
+| E zündete die Laterne neben einem an, obwohl man das Beet ansah | E meint, was man ansieht |
+| Zielte man auf den Tisch, kam der Stuhl davor. Der Tisch ging ohne seine Stühle | gemeint ist, worauf das Auge ruht. Stühle gehen mit |
+| Entf tat nichts, nach dem Absetzen musste man neu nehmen, um 10 cm zu rücken | Entf nimmt weg, drei Sekunden lang rücken Pfeile und R nach |
+| Ein Beet ließ sich zu Fuß nur als Ganzes herumtragen | „Form ändern“ hebt einen darüber und bringt einen genau zurück |
+| Die freie Maus konnte nichts umstellen, der Finger auch nicht wirklich | wählen und ziehen; am Handy ein Täfelchen mit Knöpfen |
+
+## Bedienen
+
+- **Ruhe.** Wer etwas eine Drittelsekunde ansieht (bis etwa sechs Meter), bekommt eine feine Linie darum und ein Täfelchen: Name, höchstens drei Tasten mit je einem Wort. `Klick umstellen · R drehen · Entf weg`, wenn
+  man es benutzen kann `E hinsetzen · Klick umstellen`. Pflanzen „umpflanzen“, Häuser „versetzen“ (nach 0,8 s), Beete, Wiesen, Wege, Hecken, Zäune, Teiche „Form ändern“ (nach einer Sekunde, nur beim Blick nach unten, nur
+  wenn nichts darauf steht).
+- **In der Hand.** Es folgt dem Blick weich und rastet an Wänden, Kanten und Nachbarn ein (Alt: frei). Mausrad 15°, mit Umschalt 5°, R 90° (Umschalt+R 15°). Die Pfeile rücken 10 cm, dann bleibt es stehen, bis man deutlich
+  wegschaut. Ein Tisch nimmt seine Stühle mit und was darauf steht, Umschalt+Klick nur den Tisch.
+- **Passt es?** Steht es ein wenig falsch, rückt es von selbst an den nächsten richtigen Platz, bis zu einem Meter. Gibt es keinen, wird es rot, und ein kurzer Satz sagt warum. Ein Klick dort sagt es noch einmal.
+- **Doch nicht:** Rechtsklick, Q oder Esc. Danach: Strg+Z. Was in den drei Sekunden nach dem Hinstellen gerückt oder gedreht wird, gehört zum selben Schritt.
+- **Form ändern:** ein sanfter Flug darüber, ohne Menüs, das Beet ist gewählt, seine Punkte lassen sich ziehen. „Zurück zu Fuß“ (E) führt an genau den Platz und Blick.
+- **Maus frei:** ein Klick wählt (kleine Leiste daneben: drehen, Kopie, weg, Mehr), Ziehen stellt um. Neben den Dingen fängt ein Klick die Maus, Ziehen dreht den Blick, wie bisher.
+- **Handy:** ein Tipp auf ein Ding öffnet das Täfelchen mit Knöpfen (46 Punkte hoch). „Umstellen“: der Finger zieht irgendwo auf dem Bild, das Ding wandert mit und liegt nicht darunter; am Rand dreht sich der Blick mit. Zwei runde
+  Knöpfe drehen, „Doch nicht“ und „Hinstellen“ groß unten. Der Kreis zum Gehen geht weiter.
+- **Was heute schon steht**, sagt beim ersten Klick, wie es sich umstellen ließe.
+
+## Tasten, die schon belegt waren
+
+| Taste | Im Spiel | Hier | Warum |
+|---|---|---|---|
+| Klick (Maus gefangen) | handeln, was in der Mitte ist | nimmt ein geplantes Ding. Türen und alles, was nicht geplant ist, wie bisher | E benutzt, der Klick stellt um |
+| Mausrad | Kamera hinter der Figur näher und weiter | nur in der Hand: drehen | mit vollen Händen braucht man die Kamera nicht |
+| Pfeile | gehen | nur in der Hand und drei Sekunden danach: rücken | gegangen wird mit W A S D |
+| Alt | gibt die Maus frei | in der Hand: ohne Einrasten | mit etwas in der Hand gibt es nichts anzuklicken |
+| Esc | gibt die Maus frei | legt dabei zurück, was man trägt | der Browser nimmt Esc zuerst, die Seite hört nur, dass die Maus frei ist |
+| Q | ablegen | zurück an seinen Platz | wie beim Setzen |
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `gg/gg_zufuss_rein.js` (`GGFUSSREIN`, rein) | Worte je Art, wer gemeint ist (Kegel, Mitte, Abstand), wann es sich anbietet, Abstand in der Hand, wann es sich löst und wie es nachrückt, der nächste richtige Platz, der kurze Satz, ein Tisch und seine Stühle |
+| `gg/gg_zufuss.js` (`GGZUFUSS`) | anbieten, nehmen, tragen, hinstellen, zurück, Form ändern, freie Maus, Finger, Tasten, Linie und Täfelchen |
+| `shell/css/gg_zufuss.css` | Täfelchen, Zeile, rotes Wort, Knöpfe fürs Handy, „Zurück zu Fuß“; `body[data-ggtraegt]`: solange man trägt, warten Schnellleiste, Hinweis und Aktionsknopf |
+| `gg/gg_griff.js` | Setzen aus dem Regal, Abstecken und Vogelblick wie bisher. `S.hand` und `S.fass` schreibt jetzt `GGZUFUSS`, `armiert()` meldet volle Hände |
+| `gbau/gb_3d.js` `traegt(ids)` | was getragen wird, hat solange keine Wände |
+| `gplan/gplan.js` `halte(i, x, y)`, `moveTo(i, x, y)` | eine Pflanze in der Hand (gezeichnet, nicht geplant), ein Schritt beim Einpflanzen |
+| `game/play.js` | `pick()` fragt `GGZUFUSS.sieb`, was E gerade meinen kann |
+| `gg/gg_rahmen.js` `verlauf.verbinde()` | zwei Schritte werden einer |
+
+**Kosten:** Beim Gehen ein Vergleich je Bild. Ruht der Blick, höchstens zehnmal in der Sekunde ein Durchgang nur über das Geplante in der Nähe (1 bis 4 ms auf dem Prüfrechner, kein Strahl durch die Szene außer bei Hecken und Zäunen).
+In der Hand sucht der Berater den Platz in Portionen von 4 ms je Bild; der Schatten folgt viermal in der Sekunde; eine Pflanze wird zwölfmal in der Sekunde neu hingestellt (0,6 bis 1,4 ms). Kein neues Shader-Programm, keine neue
+Geometrie, kein Licht.
+
+## Prüfen
+
+- `node --test viz3/test/unit/zufuss.test.mjs` (12 Tests der Regeln).
+- `natur_zufuss` mit echter Maus, Tasten und Fingern: `gefangen` (Bank, Tisch mit Stühlen, Stuhl weg, Strauch, Beet), `eng` (Feuer, Grenze, hinsetzen, was heute steht, „Genießen“), `frei` (freie Maus), `handy` (iPhone 12 mini). Bilder
+  `out/natur_zufuss/`. Die Prüfrechner geben die Maus nicht immer her, darum sagt der Test der Seite, sie sei gefangen; jede Bewegung und jeder Klick sind echt.
+- `garten_griff:drei`, `garten_griff_gg`, `natur_einfuehrung` prüfen seither den neuen Weg.
+
+## Offen
+
+- Auf Falkos Laptop hat es noch niemand in der Hand gehabt: Maße für Weichheit (0,07 s), Nachrücken (8° Blick) und Kegel (bis 4,5°) sind nach Bild und Test gewählt.
+- Anbauten an ein Haus (Vordach, Wintergarten) und Dinge an einer Wand führen in den Vogelblick, dort passen sie sich der Wand an.
+- Möbel in einem Haus gehören weiter „Einrichten“.
+- Was heute schon steht (Bank, Tisch, Baum), lässt sich zu Fuß nicht nehmen, nur ein gewählter Baum wie bisher.

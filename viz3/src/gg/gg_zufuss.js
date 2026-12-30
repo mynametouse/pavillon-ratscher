@@ -1294,7 +1294,7 @@ export const GGZUFUSS = (() => {
         q = stage.getBoundingClientRect(),
         K = S.linie && S.linie.box,
         hoch = d.tafel.offsetHeight || 66,
-        unten = H - (finger() ? 236 : 156);
+        unten = H - (finger() ? 236 : S.satz ? 204 : 156);
       let x = W / 2,
         y = H / 2 + 30;
       if (!S.tipp && freieMaus()) {

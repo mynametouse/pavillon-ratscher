@@ -1,4 +1,6 @@
-# Garten gestalten – Anfassen im Vogelblick und zu Fuß, Vorschau, Schnellleiste (`feat/garten-griff`)
+# Garten gestalten – Greifen im Vogelblick und zu Fuß, Vorschau, Schnellleiste (`feat/garten-griff`)
+
+> **Umstellen zu Fuß ist seit V65 neu:** [zu-fuss-umstellen.md](zu-fuss-umstellen.md) (`gg/gg_zufuss.js`). Was unten über „… anfassen · E“ steht, ist der Stand davor.
 
 Hilfs-Agent `griff` des Straßen-Chats (Auftrag `docs/plans/auftraege/garten-griff.md`, gemeinsamer Teil `garten-gemeinsam.md`).
 Falko, 3.12.2026: Dinge und Pflanzen setzen „sowohl beim Begehen als auch bei der Draufsicht“ – überall dieselbe Bedienung. Zielbild:
@@ -53,7 +55,7 @@ Offen: eigene Vorschau für Gilden und Möbel (`moebel`), eine getragene Pflanze
   Boden hebt die Auswahl auf. Ziehen auf freiem Boden dreht weiter die Kamera.
 - Pflanzen werden an Stamm oder Krone gegriffen; eine schon eingepflanzte bleibt stehen.
 
-**Vorhandenes anfassen (zu Fuß):** liegt das Fadenkreuz (oder der freie Zeiger) auf einem geplanten Bau oder einer geplanten Pflanze,
+**Vorhandenes anfassen (zu Fuß, bis V64; seither [zu-fuss-umstellen.md](zu-fuss-umstellen.md)):** liegt das Fadenkreuz (oder der freie Zeiger) auf einem geplanten Bau oder einer geplanten Pflanze,
 zeigt ein gestrichelter Umriss es an und die Aktion heißt „… anfassen · E“. **E** nimmt es auf: das echte verschwindet, seine
 Vorschau steht dort, wohin man schaut, in seiner bisherigen Richtung; Mausrad dreht, **Klick oder E setzt ab** (ein Rückgängig-Schritt),
 **Q oder Esc legt es unverändert zurück**. Ist gerade etwas anderes armiert, bleibt es das: nach dem Absetzen ist es wieder in der Hand.

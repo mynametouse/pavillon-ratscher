@@ -350,7 +350,9 @@ export const GGEINLEKTION = (() => {
             : 'Sie kommt mit, wohin du schaust. Das Mausrad dreht sie, noch ein <b>Klick</b> stellt sie hin.'
           : F()
             ? 'Steht die Bank gut? Tippe auf sie, dann auf <b>Umstellen</b>.'
-            : 'Steht die Bank gut? Geh nah heran, schau sie an, dann ein <b>Klick</b>.',
+            : document.pointerLockElement
+              ? 'Steht die Bank gut? Geh nah heran, schau sie an, dann ein <b>Klick</b>.'
+              : 'Steht die Bank gut? Zieh sie mit gedrückter Maustaste, wohin du willst.',
       ziel: () => {
         const it = bankDa();
         return it && !window.GGZUFUSS.traegt ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.45], r: 40 } : null;
