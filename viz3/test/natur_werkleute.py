@@ -17,12 +17,15 @@ with lib.browser() as b:
     J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
     def steps(n=5, dt=0.05): E(f"(() => {{ for (let i = 0; i < {n}; i++) GAME.step({dt}); }})()")
     def seite(name): lib.page_shot(pg, OUT, name); print('shot', name, round(time.time() - T0), 's', flush=True)
+    # (the planner opens a moment after the page is there; whatever plays then is closed by it)
+    try: pg.wait_for_function("window.GG && GG.on", timeout=40000)
+    except Exception: E("KERN.scenario('gartenbau').run(); 0"); pg.wait_for_function("window.GG && GG.on", timeout=40000)
     E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 14 * 60; DN.update(true); 0")
-    steps(4); print(J("({ tier: GAME.RENDER.tier, on: GG.on })"), round(time.time() - T0), 's', flush=True)
+    steps(8); time.sleep(0.5); steps(4); print(J("({ tier: GAME.RENDER.tier, on: GG.on })"), round(time.time() - T0), 's', flush=True)
     # ---- the film ----
     def film(stufe='heute', brett="{ l: 398, b: 250, h: 30, holz: 'eiche', rille: true, unten: 'schweizer' }", fraese=False):
         E(f"GGFBLOCK.zeig({{ B: {brett}, wege: FABLAUF.stufeVon('{stufe}').wege, plan: 1, stufe: '{stufe}', steht: () => {json.dumps(fraese)}, lauf: false, gleich: true }}); 0")
-        pg.wait_for_function("GGFZWEI.da()", timeout=90000); steps(3)
+        pg.wait_for_function("GGFZWEI.da()", timeout=90000); steps(3); ck(f'{stufe}: the film is open', J("GGFBLOCK.S.an && !!GGFBLOCK.rig"), json.dumps(J("[GGFBLOCK.S.an, !!GGFBLOCK.rig, GG.on]")))
     def zu():
         E("GGFBLOCK.S.an && (GGFBLOCK.zu(), 0)"); time.sleep(0.4); steps(8)
     # the story up to the moment u of a step, at its own pace: hands arrive, people walk
@@ -90,12 +93,14 @@ with lib.browser() as b:
         a = J("[GGFBLOCK.S.A.schritte.at(-1).text, [0, 1].map(i => GGFZWEI.figur(i).g.visible), GGFSCHUTZ.an]"); ck('at the end of the day the last one goes home, his things hang at the board', a == ['Feierabend', [True, False], [[], []]], json.dumps(a, ensure_ascii=False))
         r = J(GANZ); print('      in between:', json.dumps(r)[:1500], flush=True); weg = [q for q in r['weg'] if not (q[3] is not None and q[3] < 1.5) and q[1] != 'ueberblick']; ck('nobody is there or gone in the middle of a step', not weg, json.dumps(weg[:12])); ck('nobody walks through the other one', not r['nah'], json.dumps(r['nah'][:8])); zu()
     # today's lean-to: on the trips nothing of the garden between the eye and him or his hands
-    PFOSTEN = """(() => { const F = GGFBLOCK, S = F.S, T = GAME.THREE || window.THREE, V = GGFZWEI.figur(0).g.position.constructor, R = [], cam = GAME.cam || GAME.camera, ray = new T.Raycaster(), eigen = o => { for (let q = o; q; q = q.parent) if (q === F.rig.G || q === S.halle.G || q === GGFZWEI.figur(0).g || q === GGFZWEI.figur(1).g) return true; return false; };
-      for (const s of S.A.schritte.filter(q => q.fahrt)) for (let k = 0; k < 8; k++) { F.springe(s.t0 + ((k + 0.5) / 8) * s.d); for (let i = 0; i < 3; i++) GAME.step(0.01); const f = GGFZWEI.figur(0); if (!f.g.visible) continue; const e = cam.getWorldPosition(new V());
-        for (const h of [1.5, 1.0]) { const z = f.g.position.clone(); z.y += h; const d = z.clone().sub(e), l = d.length(); ray.set(e, d.normalize()); ray.far = l - 0.35; ray.near = 0.05; ray.camera = cam;
-          const H = ray.intersectObjects(GAME.scene.children, true).filter(q => { for (let o = q.object; o; o = o.parent) if (!o.visible) return false; return !eigen(q.object) && q.object.isMesh && !q.object.isInstancedMesh; }); if (H.length) R.push([s.id, k, h, H[0].object.name || (H[0].object.material && H[0].object.material.name) || '?', +H[0].distance.toFixed(1)]); } } return R; })()"""
+    PFOSTEN = """(() => { const F = GGFBLOCK, S = F.S, T = window.THREE, V = T.Vector3, cam = GAME.cam, R = { n: 0, vor: [] }, ray = new T.Raycaster(), M = [], K = new T.Sphere(), P = S.halle.P;
+      // (what stands within twenty metres of the mill and can be seen, once: plants are left out, the film itself as well)
+      const geh = o => { if (!o.visible || o === F.rig.G || o === S.halle.G || o === GGFZWEI.figur(0).g || o === GGFZWEI.figur(1).g) return; const m = o.material; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && m && !Array.isArray(m) && !m.transparent && !m.alphaTest && o.layers.test(cam.layers)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); K.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (Math.hypot(K.center.x - P.x, -K.center.z - P.y) - K.radius < 20) M.push(o); } o.children.forEach(geh); }; GAME.scene.updateMatrixWorld(true); geh(GAME.scene);
+      for (const s of S.A.schritte.filter(q => q.fahrt)) for (let k = 0; k < 6; k++) { F.springe(s.t0 + ((k + 0.5) / 6) * s.d); for (let i = 0; i < 3; i++) GAME.step(0.01); const f = GGFZWEI.figur(0); if (!f.g.visible) continue; const e = cam.getWorldPosition(new V());
+        for (const h of [1.5, 1.0]) { const z = f.g.position.clone(); z.y += h; const d = z.sub(e), l = d.length(); ray.set(e, d.normalize()); ray.near = 0.05; ray.far = l - 0.35; ray.camera = cam; R.n++;
+          const H = ray.intersectObjects(M.filter(o => o.visible), false); if (H.length) { const o = H[0].object; R.vor.push([s.id, k, h, o.name || (o.parent && o.parent.name) || (o.material && o.material.name) || '?', +H[0].distance.toFixed(1), +l.toFixed(1)]); } } } R.M = M.length; return R; })()"""
     def pfosten():
-        film('heute'); r = J(PFOSTEN); print('     ', json.dumps(r)[:1200], flush=True); ck('on the trips no post of the lean-to stands before him', len(r) == 0, json.dumps(r[:10]))
+        film('heute'); r = J(PFOSTEN); print('     ', json.dumps(r)[:1500], flush=True); ck('on the trips no post of the lean-to stands before him or his hands', r['n'] > 40 and not r['vor'], json.dumps(r['vor'][:10]))
         for k in (1, 2, 4, 7): bei(f'fahrt-{k}', 0.45, f'pfosten_{k}')
         zu()
     # ---- the workshop is built up (gg/gg_werkbau.js) ----

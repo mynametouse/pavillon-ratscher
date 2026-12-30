@@ -828,7 +828,7 @@ export const GGFBLOCK = (() => {
     if (k === 'bank' && s.kap === 'oel') return inG(R.F.bank, [{ x: R.bank.x + 0.02, y: R.bank.y + 0.57, az: 180 }, null]); // prettier-ignore
     if (k === 'saege') {
       // (the other one stands by at the back of the table while he planes)
-      if (s.id === 'hobeln') return inG(R.RA && R.F.leim, [{ x: XT + 0.3, y: YT + 0.66, az: 180 }, { x: XT, y: YT - 0.95, az: 0 }]); // prettier-ignore
+      if (s.id === 'hobeln') return inG(R.F.leim, [{ x: XT + 0.3, y: YT + 0.66, az: 180 }, { x: XT, y: YT - 0.95, az: 0 }]); // prettier-ignore
       S.t = s.t0 + u * s.d;
       const [weg, h] = gangJetzt(),
         Z = FHEBEN.ZEIT[weg];
@@ -872,7 +872,7 @@ export const GGFBLOCK = (() => {
       von = erst ? erst[0][0] || erst[1][0] : [0, 1.6, 0],
       aussen = GGFHALLE.draussen(S.halle.P, plan, von),
       F9 = new Map(),
-      // a trip as it goes on: he and the middle of the trolley, ten times a second
+      // a trip as it goes on: where he is, five times a second
       fahrt = s => {
         if (F9.has(s)) return F9.get(s);
         const L = [],
@@ -1822,7 +1822,7 @@ export const GGFBLOCK = (() => {
     const k = R.spielt;
     if (k === 'szene') return GGFSTAT.licht(R.X, v);
     if (k === 'schutz') return v.copy(R.schutz.G.position);
-    if (k === 'laden') return (([x, y]) => ort(x + 0.4, y, 0, v))(S.halle.plan.ort.saege.wagen);
+    if (k === 'laden') return (([x, y]) => ort(x + 0.4, y, 0, v))(S.halle.plan.ort[W.s.laden.ort].wagen);
     if (k === 'fahrt')
       return v.copy(R.W.F.position).set((R.W.ich && R.W.ich.x) || 0, 0, -((R.W.ich && R.W.ich.y) || 0));
     if (k === 'leim') return rein(R.F.leim, ort(XT, YT, 0, v));
