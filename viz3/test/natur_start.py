@@ -1,8 +1,9 @@
 # natur-start (V65): the later visits. What the first one worked out is taken from the browser's store (boot/laden_vorrat.js), and „Garten planen“ opens together with the page (modus/modus.js).
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9421 --serve natur_start        (parts: erster, zweiter, ohne, zurueck, wahl)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9421 --serve natur_start        (parts: erster, ohne, zweiter, zurueck, wahl)
 # erster   the first visit puts away what it worked out; the planner stands there in its own light and view in the moment the loading picture goes, nothing flies or dissolves afterwards
-# zweiter  a second start in the same browser (its profile stays in out/natur_start/profil) takes it – the same garden: painted pictures, four views, the sequence of random numbers
-# ohne     … and a third one that works everything out (?ohnevorrat)
+# ohne     a second start in the same browser (its profile stays in out/natur_start/profil) that works everything out again (?ohnevorrat): what differs now is painted by chance (Math.random:
+#          the old garage's wall and others) and says nothing about the store
+# zweiter  … and one that takes everything from the store – the same garden: painted pictures, four views, the sequence of random numbers
 # zurueck  leaving the planner: the hour, the weather and the view of the game are as they were
 # wahl     chosen on the start page while the page loads: garden, then changed to the open world – no light of the planner is left; ?spaeterplaner: the way it was before
 # messen   (only when asked for) seconds: the version in viz3/extra/natur-v65-start/basis.txt and this one, both as published, in turns on the same machine: later visits, the first visit after
@@ -11,7 +12,7 @@
 import sys, os, json, shutil, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 from playwright.sync_api import sync_playwright
-port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl', 'messen']) if t != 'messen' or 'messen' in ','.join(sys.argv[2:])]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
+port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'ohne', 'zweiter', 'zurueck', 'wahl', 'messen']) if t != 'messen' or 'messen' in ','.join(sys.argv[2:])]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
 WEB = '?gg&lage=echt&bauphase=0'
 # what stands there right after the task in which the page opened
 VOR = """{ let da; Object.defineProperty(window, 'PAV_LOADED', { configurable: true, get: () => da, set(v) { if (v && !da) setTimeout(() => { const P = GAME.P, D = document.body.dataset;
@@ -20,9 +21,9 @@ ORTE = [('eingang', 4.2, 30.5, 0.2, 190, -4), ('garage', 6.5, 9.5, 0.1, 215, -5)
 # every canvas and row of pixels a thing of the scene wears: its size and the mean colour of 8 x 8 fields. (Not a sum over the dots: whether the browser paints a canvas on the processor or
 # on the card changes from start to start, and with it the soft edge of an ellipse – the wash house's painted front, 30.12.2026)
 GEMALT = """(() => { const S = new Map(), N = 8, sum = (d, w, h) => { const z = new Float64Array(N * N * 4), n = new Float64Array(N * N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = Math.floor(y * N / h) * N + Math.floor(x * N / w), i = (y * w + x) * 4; n[k]++; for (let c = 0; c < 4; c++) z[k * 4 + c] += c < 3 ? d[i + c] * d[i + 3] / 255 : d[i + 3]; }
-    return [w + 'x' + h, [...z].map((v, i) => +(v / n[i >> 2]).toFixed(1))]; };
+    return [[w + 'x' + h], [...z].map((v, i) => +(v / n[i >> 2]).toFixed(1))]; };
   GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m && m[k], i = t && t.image; if (!i || S.has(i)) continue;
-    try { if (i.getContext && i.width * i.height <= 4e6) S.set(i, sum(i.getContext('2d').getImageData(0, 0, i.width, i.height).data, i.width, i.height)); else if (i.data && i.data.length === i.width * i.height * 4 && i.data.length < 5e6) S.set(i, sum(i.data, i.width, i.height)); } catch (e) {} } });
+    try { if (i.getContext && i.width * i.height <= 4e6) S.set(i, sum(i.getContext('2d').getImageData(0, 0, i.width, i.height).data, i.width, i.height)); else if (i.data && i.data.length === i.width * i.height * 4 && i.data.length < 5e6) { const q = sum(i.data, i.width, i.height); q[0].push('data'); S.set(i, q); } } catch (e) {} } });
   return JSON.stringify([...S.values()]); })()"""
 
 
@@ -56,12 +57,13 @@ def messen():
         aus = os.path.join(OUT, 'messen.json'); print(f'\n== {name}', flush=True)
         los(sys.executable, 'tools/start/vergleich.py', 'out/start/vorher', 'out/start/nachher', '--aus', aus, *o); R = json.load(open(aus)); v, n = (min(w['main thread, processor'] for w in R[k]) for k in ('vorher', 'nachher'))
         ck(f'{name}: the page has not become dearer', n < v * 1.03, f'{v:.1f} s of the processor before, {n:.1f} s now')
+    for d in ('vorher', 'nachher'): shutil.rmtree(os.path.join(lib.ROOT, 'out', 'start', d), ignore_errors=True)  # (they point at all of the assets: a gigabyte among the pictures GitHub keeps)
 
 
 if 'messen' in TEILE: messen()
 with sync_playwright() as pw:
     errs = []; MERK = os.path.join(OUT, 'erster.json')
-    for name, frage in (('erster', '&modus=garten'), ('zweiter', '&modus=garten'), ('ohne', '&modus=garten&ohnevorrat')):
+    for name, frage in (('erster', '&modus=garten'), ('ohne', '&modus=garten&ohnevorrat'), ('zweiter', '&modus=garten')):
         if name in TEILE:
             ctx = browser(pw, leer=name == 'erster')
             pg = seite(ctx, frage, errs); a = offen(pg); r = {'auf': a, 'h': pg.evaluate('PAV_BUILD.h')}
@@ -82,8 +84,9 @@ with sync_playwright() as pw:
             if name == 'erster': json.dump(r, open(MERK, 'w'))
             elif os.path.exists(MERK) and (E := json.load(open(MERK)))['h'] == r['h']:
                 nah = lambda q: min((max(abs(x - y) for x, y in zip(q[1], p[1])) for p in r['gemalt'] if p[0] == q[0]), default=255)
-                weit = sorted(((round(nah(q), 1), q[0]) for q in E['gemalt']), reverse=True)
-                ck(f'{name}: every painted picture as at the first visit', len(E['gemalt']) > 40 and weit[0][0] < 3, f"{len(weit)} pictures, the largest difference of a field in steps of 255: {weit[:5]}")
+                weit = sorted(((round(nah(q), 1), ' '.join(q[0])) for q in E['gemalt']), reverse=True); neu = [w for w in weit if w[0] >= 3 and w[1] not in E.get('zufall_bilder', [])]
+                if name == 'ohne': E['zufall_bilder'] = [w[1] for w in weit if w[0] >= 3]; json.dump(E, open(MERK, 'w')); ck('ohne: only a few pictures are painted by chance', len(neu) <= 4, str(weit[:6]))
+                else: ck('zweiter: every painted picture as at the first visit', len(E['gemalt']) > 40 and not neu, f"{len(weit)} pictures, the largest differences of a field in steps of 255: {weit[:5]}, by chance: {E.get('zufall_bilder')}")
                 ck(f'{name}: the random numbers stand where they stood', r['zufall'] == E['zufall'])
                 for n, *_ in ORTE:
                     d = abweichung(pg, *['data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(OUT, f'{n}_{q}.jpg'), 'rb').read()).decode() for q in ('erster', name)]); ck(f'{name}: the same view, {n}', d < 4, f'mean difference {d:.2f} of 255')

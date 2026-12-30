@@ -72,10 +72,20 @@ Falko öffnet den Garten jeden Tag, und jeden Tag rechnete die Seite dieselben B
 - **Bilder und Zeichenprogramme nebeneinander** (`render/render.js`). Während die Grafikkarte übersetzt, gehen die Bilder des ersten Blicks hoch.
 - **Netze ohne Umwege** (`boot/laden_ecken.js`, `core/assets.js`, `eztree/tree.js`, `garden/trees.js`, `garden/grass.js`, `strassen/strassen_stil.js`): dieselben Zahlen, ohne für jede Ecke etwas anzulegen.
 - **Dateien am Stück** (`build.py` `three_ohne_doppelte`): Wessen Fortschritt niemand ansieht, liest der Browser selbst.
-- **Beim ersten Besuch** holt ein Helfer neben der Seite die Bilder, während die Module noch laufen (`LADEBILDER.voraus`). Vorher lag die Leitung so lange still.
+- **Beim ersten Besuch** holt ein Helfer neben der Seite die Bilder, während die Module noch laufen (`LADEBILDER.voraus`), acht auf einmal. Vorher lag die Leitung so lange still.
 - **Vor dem Öffnen** wartet `vorlauf()` auf einem langsamen Rechner nicht mehr die vollen 2,5 s, wenn die Welt schon ruht.
 
-<!-- ZAHLEN -->
+**Was es bringt.** Gemessen auf GitHub (vier Kerne, sonst rechnet dort niemand), V64 und V65 wie veröffentlicht, immer im Wechsel, kleinster Wert aus zwei oder drei Besuchen; der mittlere liegt höchstens 0,4 s daneben, beim Handy vorher 1,9 s. Lauf 52772877179, `natur_start:messen`.
+
+| Sekunden vom Öffnen bis zum Planen | vorher | jetzt | | davon Rechenzeit der Seite |
+|---|---|---|---|---|
+| späterer Besuch, Laptop | 28,8 | 22,9 | −21 % | 10,6 → 8,5 |
+| erster Besuch nach einer neuen Fassung, Laptop | 28,3 | 23,3 | −17 % | 10,4 → 8,9 |
+| allererster Besuch, 50 Mbit/s, Laptop | 32,2 | 27,4 | −15 % | 11,2 → 10,3 |
+| späterer Besuch, Handy | 23,9 | 19,3 | −19 % | 7,7 → 6,5 |
+
+Wo es beim späteren Besuch am Laptop herkommt: Dateien 12,6 → 8,9, Module 3,6 → 2,7, erstes Bild 2,7 → 0,7, nach dem Öffnen bis zum Planen 2,1 → 0,6. Zeichenprogramme und Bilder laufen jetzt nebeneinander und brauchen zusammen etwas länger, 5,3 → 6,7; dafür kommt das erste Bild sofort. Die Grafikkarte ist in diesem Vergleich nachgestellt (30 ms je Zeichenprogramm), die Sekunden auf einem echten Laptop sind andere.
+
 
 **Schalter in der Adresse:** `?ohnevorrat` (alles neu rechnen), `?vorrat=neu` (Vorrat neu anlegen), `?spaeterplaner` (Planer wie früher nach dem Öffnen), `?nachbilder` (Bilder wie früher nach den Zeichenprogrammen), `?novoraus` (Bilder nicht vorausholen).
 
@@ -91,7 +101,8 @@ Falko öffnet den Garten jeden Tag, und jeden Tag rechnete die Seite dieselben B
 **Offen**
 
 - Auf Falkos Laptop und auf dem iPhone 12 mini ist nicht gemessen. Dort sagt es das Protokoll des Ladebildschirms (`LADEZEIT`): zweimal öffnen, das zweite Mal zählt.
-- Die Zeichenprogramme kosten so viel wie vorher. Sie sind jetzt der größte Posten.
+- Der größte Posten ist jetzt das Warten auf die Dateien: 8,9 von 22,9 s auf dem Rechner von GitHub, obwohl alles schon im Speicher des Browsers liegt. Auf dem Chat-Rechner sind es nur rund 4 s. Woran das liegt, ist nicht untersucht.
+- Die Zeichenprogramme kosten so viel wie vorher.
 - GitHub Pages lässt jede Datei nach zehn Minuten neu nachfragen. Am nächsten Tag sind das über 300 kurze Anfragen. Fürs Handy gibt es dagegen schon den Garten ohne Netz (`gg/gg_ohne_netz.js`), am Laptop ist er aus (`?ohnenetz=1` schaltet ihn zum Prüfen ein).
 
 ## Messen
