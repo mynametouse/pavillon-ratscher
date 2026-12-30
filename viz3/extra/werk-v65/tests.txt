@@ -1,0 +1,26 @@
+# werk-v65: der zusammengeführte Stand (Vorschläge und Umbau, Start, Leute in der Werkstatt, Berater mit Tipps, Ankommen, eine Vorlage hat, wonach sie heißt) – was davon in Falkos Garten zu sehen ist
+natur_vorlagen:waldgarten,haengematte,skandinavisch
+natur_vorlagen:naturgarten,familiengarten,wassergarten
+natur_vorlagen:landhaus,japanisch,abendgarten
+natur_vorlagen:tafelgarten,modern,mediterran
+natur_vorlagen:selbstversorger,rosengarten,bauerngarten
+natur_vorlagen:regal
+natur_vorlagen:kiesgarten
+stil_umbau
+natur_ideen:stile
+natur_entwurf:regal
+natur_entwurf:zurueck
+natur_entwurf:fenster
+natur_erleben:mehr
+natur_erleben:wechsel,licht,weg
+natur_start
+natur_laden:start
+natur_handy:garten,fenster
+natur_werkleute:kommen,halle,umzug
+natur_werkleute:schutz,balken
+natur_fertigung:hand
+natur_fertigung:block_c
+natur_fertigung:block_b
+natur_fertigung:einrichten
+natur_aufbau:umzug
+modus

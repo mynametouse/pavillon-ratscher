@@ -59,6 +59,27 @@ Mit echten Klicks von der Startseite aus, sechs Gärten von 200 m² bis zum Vier
 | Wer den Sandkasten neben Kirschlorbeer, Eibe oder Goldregen stellte, erfuhr nichts davon; auch ein Teich neben der Rutsche blieb ohne Wort | Was giftig ist, sticht oder ertrinken lässt, stand in keiner Liste | `gplan/gp_gift.js`: „giftig“ auf der Karte, ein Satz im Fenster der Pflanze, „ungiftig“ und „kindersicher“ in der Suche, Hinweise des Beraters an Spielgeräten und Ställen ([giftpflanzen.md](../features/giftpflanzen.md)) |
 | Wer seinen Kleingarten anklickte, bekam die ganze Anlage als „Garten“, und der Berater sprach von Baugenehmigung und Grenzabstand des Landes | Das Kataster kennt keine Parzellen, und dass dort eine Anlage liegt, wusste niemand | Schritt 2 sagt es und bietet das Zeichnen an, Schritt 3 nennt die Anlage, der Berater rechnet mit 24 m² Laube und einem Drittel Obst und Gemüse ([kleingarten.md](../features/kleingarten.md)) |
 
+## Dritte Runde, 30.12.2026: ein Besucher geht den ganzen Weg, auch an echten Orten
+
+`viz3/test/planer_rundgang.py` geht wie jemand, der die Seite zum ersten Mal sieht, und macht von jedem Schritt ein Bild: Startseite, Beispiel (Laptop und Handy), Regal, eine Vorlage, „Hineingehen“,
+„Genießen“, Abend, Plan, Listen, „Meine Gärten“. Die Teile `horn`, `schiller`, `foerster`, `liebermann`, `esters`, `muenter` beginnen im Suchfeld: öffentliche Museen mit Garten in fünf Ländern (nur auf
+GitHub, sie brauchen das Netz; Nordrhein-Westfalen und Hamburg antworten von dort nicht).
+
+| Was auffiel | Ursache | Jetzt |
+|---|---|---|
+| Ein fertig gelegter Garten hatte sofort „7 Hinweise“ in Orange | der Berater nannte alles einen Hinweis, auch „Mit Pfahl pflanzen“ | drei Sorten: Warnung, Hinweis, **Tipp**. Tipps zählen für sich („✓ 4 Tipps“), stehen unter „Gut zu wissen“, machen keine Zeichen im Plan (`GPRULES.RAT`, `GBREGELN.RAT`, `GBHREIN.gruppen` mit `rat`) |
+| Derselbe Strauch stand viermal in der Liste | je Gerät eine eigene Zeile | „Zwei Sträucher von heute weichen (…)“ in einer Zeile |
+| Der Hängemattengarten hatte auf sieben von acht Grundstücken keine Hängematte, der Tafelgarten keine Tafel, der Waldgarten keine Apfelinsel | die offene Mitte wählte ihren Platz zuerst, für die Ecke der Vorlage blieb nur ein schmaler Rand | findet die Ecke neben der Mitte keinen Platz, wählt sie zuerst, am Rand der Mitte, und die Mitte legt sich darum (`entwurf_plan.js`). Kleine Gärten bekommen die Hängematte allein (`entwurf_pflanzung.js` `matte`). Test: `unit/planer_kern` |
+| „Hineingehen“ führte manchmal vor eine Mauer oder an den Rand mit dem Rasen des Nachbarn im Bild | es ging immer zum ersten Stück der Vorlage | es bleibt dabei, wenn man dort etwas sieht, sonst führt es zum schönsten der übrigen (`GBIDBLICK.wahl`). Test: `unit/planer_hinein` |
+| Beim Ankommen verdeckten Leisten, Karte und Kärtchen den Garten | – | erst ist nur der Garten da, die Leisten kommen mit der ersten Bewegung (`GGNUR.ankunft`) |
+| Am Handy führte aus der Vorlage nichts hinein | die Bibliothek klappt zu | neben „Bibliothek“ stehen der Name des Gartens und „Hineingehen“ |
+| Karten von Regengarten, Kleinem Hof und Gartenzimmer ohne Foto | die Fotos waren an Falkos Liste gebunden | Fotos für alle |
+| Bei einer Suche mit mehreren Treffern lag die Erklärung zur Grenze unter der Liste | – | „Oder war ein anderer Ort gemeint?“, die übrigen hinter einer Zeile |
+| Ein Klick neben das Haus nahm still die Straße als Grundstück, kein Garten passte darauf | – | „Die Fläche ist etwa 180 m lang und nur 7 m breit, vielleicht eine Straße oder ein Weg.“ (`grenze.js` `streifen`) |
+| Ein Apfel des Entwurfs stand für den Berater zu dunkel | Motor und Berater messen Bäume etwas verschieden | der Motor hält beim Wählen etwas mehr Sonne in der Hand (`sonne: 0.44`, `dunkel: 0.72`) |
+
+Gesehen, noch offen: Hecken erkennt das Luftbild oft nicht. Flachdächer der Zwanzigerjahre werden als Walmdach geraten. Rotlaubige Bäume gelten nicht als Baum. Schieferdächer wirken abends sehr blau.
+
 ### Am Handy (28.12.2026)
 
 390 × 780, nur mit dem Finger, von der Startseite über Karte und Fundliste in den 3D-Garten, dort jedes Werkzeug. Tests: `planer_karte` und `planer_pruefer`, jeweils letzter Teil.
