@@ -496,7 +496,9 @@ export const TEX2 = (() => {
           for (let k = je; k < l.n; k *= 2) a.copyWithin(k, 0, Math.min(k, l.n - k));
           return a;
         },
-        set: v => (l.d = v),
+        set(v) {
+          l.d = v;
+        },
       });
     }
     const dazu = q => {

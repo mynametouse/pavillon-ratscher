@@ -24,7 +24,7 @@
     "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
     "ideen/": { "was": "Bilder aus Pinterest, Instagram und Fotos werden zu Ecken im Garten", "beide": false },
     "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
-    "sprache/": { "was": "die zweite Sprache", "beide": false },
+    "sprache/": { "was": "die zweite Sprache; die Worte für Finger (finger.js) lesen beide", "beide": true },
     "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": true }
   }
 }

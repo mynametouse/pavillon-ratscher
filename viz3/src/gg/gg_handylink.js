@@ -1,7 +1,7 @@
 // ===================== V60: the garden on the phone – how it gets there (GGHANDYLINK) =====================
 // Falko, 30.12.2026, 0:54: „… eine vollständige Version, die fürs Handy geeignet ist, z. B. für iPhone 12 mini“. It is the same address; nobody types that on a phone. So one window on the
 // laptop shows it as a code the phone's camera reads, and says how the page gets a place on the home screen and how a draft comes along. On the phone itself: the same without the code.
-//   GGHANDYLINK.zeige()     from „Was ist neu?“ (gg/gg_neu.js), the search and the help      .zu()  → true when it was open
+//   GGHANDYLINK.zeige()     from „Was ist neu?“ (gg/gg_neu.js), the search and a tip on the phone (gg/gg_einf.js)      .zu()  → true when it was open      .app()  started from the home screen?
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { GGFINGER } from './gg_finger.js';
@@ -21,6 +21,10 @@ export const GGHANDYLINK = (() => {
   }
   // (another garden of the same planner has an address of its own, and no code)
   const hier = () => (/\/planer(\/|$)/.test(location.pathname) ? location.origin + location.pathname : LIVE);
+  // started from the home screen, on its own?
+  const istApp = () =>
+    GGFINGER.an() &&
+    (navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches));
   function zeige() {
     if (!el) {
       el = document.createElement('div');
@@ -46,9 +50,7 @@ export const GGHANDYLINK = (() => {
     }
     const a = hier(),
       handy = GGFINGER.an(),
-      app =
-        handy &&
-        (navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches)),
+      app = istApp(),
       code = !handy && a === LIVE,
       L = [];
     if (!handy)
@@ -60,7 +62,9 @@ export const GGHANDYLINK = (() => {
       );
     if (!app)
       L.push(
-        'Leg ihn dir dort auf den Home-Bildschirm: im Browser auf <b>Teilen</b>, dann <b>Zum Home-Bildschirm</b>. Danach öffnet er sich wie eine App.',
+        handy
+          ? 'Tippe im Browser auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b>. Danach öffnet er sich wie eine App.'
+          : 'Leg ihn dir dort auf den Home-Bildschirm: im Browser auf <b>Teilen</b>, dann <b>Zum Home-Bildschirm</b>. Danach öffnet er sich wie eine App.',
         // (Safari empties what a page has stored after seven days of use without a visit; a page on the home screen counts its own days: webkit.org, „Full Third-Party Cookie Blocking and More“)
         'Plane am besten gleich in dieser App, sie behält deine Entwürfe. Der Browser kann sie löschen, wenn du die Seite eine Woche lang nicht benutzt.'
       );
@@ -75,6 +79,6 @@ export const GGHANDYLINK = (() => {
     return el;
   }
   KERN.on('gg:modus', d => !(d && d.on) && zu());
-  return { zeige, zu, LIVE };
+  return { zeige, zu, app: istApp, LIVE };
 })();
 window.GGHANDYLINK = GGHANDYLINK;

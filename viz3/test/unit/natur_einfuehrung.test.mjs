@@ -62,7 +62,9 @@ test('hints and film: short sentences, no dash in the middle, the film in order'
   for (const k of Object.keys(E.TIPPFINGER)) assert.ok(E.TIPP[k], k);
   for (const k of Object.keys(E.TIPP)) {
     const t = E.tippText(k, true);
-    assert.ok(t.length <= 105 && /[.!?]$/.test(t) && !/ [–—] /.test(t), `${k}: ${t}`);
+    // (on foot the line above says it already: no card on the circle)
+    if (k === 'ansicht:fuss') assert.equal(t, '');
+    else assert.ok(t.length <= 105 && /[.!?]$/.test(t) && !/ [–—] /.test(t), `${k}: ${t}`);
     assert.ok(!/\bTaste\b|\bMaus\b|Klick|Entf|Mit R|\bE benutzt/.test(t), `${k}: ${t}`);
     assert.equal(E.tippText(k, false), E.TIPP[k]);
   }

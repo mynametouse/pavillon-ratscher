@@ -1,5 +1,5 @@
 # V60 (Falko, 30.12.2026, 0:54: „Arbeite parallel auch an einer vollständigen Version, die fürs Handy geeignet ist, z. B. für iPhone 12 mini“): Falko's garden on a phone of that size, with fingers
-# only (boot/geraet.js, gg/gg_blatt.js, shell/css/handy.css; gg/gg_finger.js and css/ruhig.css come from the general planner, docs/features/handy.md)
+# only (boot/geraet.js, gg/gg_blatt.js, shell/css/handy.css; gg/gg_finger.js and css/ruhig.css come from the general planner, docs/features/auf-dem-handy.md)
 #   garten     the start page, then the garden mode by itself: the bar fits, with a hint in it, too; a bench is set with two taps, chosen it is not under its own properties; plan, on foot
 #   fenster    every window of the bar and of „Werkzeuge“ as wide as the screen, closed with a tap, no word about a mouse or keys
 #   werkstatt  its window is a sheet from below, the hall stands in the picture above it; the head is the handle; the four steps; the film's bar with all its chapters
@@ -80,6 +80,14 @@ with lib.browser() as b:
         r = J("(() => { const s = GG.sel, e = document.getElementById('ggeig'), D = GGFENSTER.dingKasten(), q = e.getBoundingClientRect(); return { s, auf: q.height > 40 && !e.hidden, oben: q.top, ding: D && (D[1] + D[3]) / 2, versatz: GGBLATT.versatz }; })()"); bild('3_gewaehlt')
         ck('a tap on it chooses it, and it can be seen above its properties', bool(r['s']) and (not r['auf'] or r['ding'] < r['oben']), json.dumps(r))
         E("GG.waehle(null); 0"); ruhe(8); ck('… let go the picture is back where it was', abs(J("GGBLATT.versatz")) < 1, str(J("GGBLATT.versatz")))
+        # something stands in the garden: one tip says how a draft lasts, and leads to the window with the way onto the home screen (gg/gg_handylink.js)
+        for _ in range(90):
+            if E("(e => !!e && !e.hidden && /Home-Bildschirm/.test(e.innerText))(document.getElementById('ggtipp'))"): break
+            steps(10); pg.wait_for_timeout(10)
+        t = J("(e => e && !e.hidden && [e.innerText.replace(/\\s+/g, ' '), Math.min(...(r => [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom])(e.getBoundingClientRect()))])(document.getElementById('ggtipp'))"); bild('3_heim_tipp'); 
+        if t and 'Home' in t[0]: tap('#ggtipp [data-get=heim]'); ruhe(2)
+        r = J("(e => e && !e.hidden && [e.querySelector('h3').textContent, e.querySelectorAll('li').length, !!e.querySelector('.hl-qr'), e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); bild('3_heim')
+        ck('a tip: onto the home screen, there the drafts stay; it leads to the way', bool(t) and 'Home-Bildschirm' in t[0] and t[1] >= 0 and r == ['Auf den Home-Bildschirm', 3, False, True], str([t, r])); E("GGHANDYLINK.zu(); 0"); ruhe(2)
         for k in ('plan', 'fuss'): E("k => { GG.ansicht(k); }", k); ruhe(6); bild('4_' + k); ck(f'{k}: nothing sticks out', not E(ENG), str(E(ENG)))
         ck('on foot there is a circle to walk with', J("(q => q.width > 60 && q.left >= 0)(document.getElementById('joy').getBoundingClientRect())")); c.close()
     if 'fenster' in ARG:
