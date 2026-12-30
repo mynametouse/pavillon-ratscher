@@ -31,6 +31,11 @@ with lib.browser() as b:
 
     def bild(name): lib.shot(pg, OUT, name)
 
+    def wer():  # … and by whom: { material|names|corners: calls }
+        return J("""(() => { const M = {}, alt = [], wort = o => { let p = o, N = []; while (p && N.length < 3) { if (p.name) N.push(p.name); p = p.parent; } return (o.material && (o.material.name || o.material.type)) + '|' + N.join('<') + '|' + (o.geometry.attributes.position || { count: 0 }).count; };
+          GAME.scene.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; const f = o.onAfterRender; alt.push([o, f]); o.onAfterRender = function () { const k = wort(o); M[k] = (M[k] || 0) + 1; return f.apply(this, arguments); }; });
+          GAME.shot(); for (const [o, f] of alt) o.onAfterRender = f; return M; })()""")
+
     def rufe():  # draw calls of one picture as it stands now
         return E('(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const n = I.render.calls; I.autoReset = true; return n; })()')
 
@@ -83,7 +88,7 @@ with lib.browser() as b:
         E('window.GGNEU && GGNEU.zu && GGNEU.zu(); 0'); ruhig(4)
         best0 = E('BE.best()')
         ansicht('vogel'); E('GAME.orbit(20, 38, 70, [0, -8, 0]); 0'); ruhig(4)
-        rufe(); calls0 = rufe(); netze0 = J('BE.netze()'); bild('00_heute_vogel')
+        rufe(); calls0 = rufe(); wer0 = wer(); netze0 = J('BE.netze()'); bild('00_heute_vogel')
         print('calls', calls0, 'nets', json.dumps(netze0), flush=True)
 
         if 'vogel' in WAS:
@@ -183,7 +188,8 @@ with lib.browser() as b:
                 pg.keyboard.press('Control+z'); ruhig(); z = J('BE.baum(9)'); ck('zu Fuß: Strg+Z', nah([z['x'], z['y']], [v['x'], v['y']], 0.01))
 
         frei(); ansicht('vogel'); E('GAME.orbit(20, 38, 70, [0, -8, 0]); 0'); ruhig(4); rufe(); calls1 = rufe(); bild('90_wieder_heute')
-        ck('alles zurückgenommen kostet ein Bild so viel wie am Anfang', calls1 <= calls0 + 12, f'{calls0} → {calls1}'); ck('der Entwurf blieb leer', E('BE.best()') == best0, E('BE.best()'))
+        wer1 = wer(); mehr = {k: [wer0.get(k, 0), n] for k, n in wer1.items() if n > wer0.get(k, 0)}; print('more than at the start:', json.dumps(mehr, ensure_ascii=False), flush=True)
+        ck('alles zurückgenommen kostet ein Bild so viel wie am Anfang', calls1 <= calls0 + 12, f'{calls0} → {calls1} ' + json.dumps(mehr, ensure_ascii=False)[:900]); ck('der Entwurf blieb leer', E('BE.best()') == best0, E('BE.best()'))
         ok, r = lib.check_gl(pg); ck('alle Programme passen auf eine übliche Grafikkarte', ok, json.dumps(r)[:200])
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:300])

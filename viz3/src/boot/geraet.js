@@ -25,6 +25,9 @@ export const GERAET = (() => {
     // (every sentence of the program that speaks of clicking is read for fingers as it comes; there its own layer does it, in two languages: grund/sprache/sprache.js)
     FINGERWORT.an();
   }
+  // V64: data-hand says what somebody has in hand here. (data-finger="an" only says that a page may be used with fingers: the general planner's says so on every laptop, and since V60 the
+  // names of its keys were gone there)
+  if (finger) D.hand = 'finger';
   if (handy) D.handy = '1';
   return { finger, handy, leicht };
 })();

@@ -177,7 +177,7 @@ with lib.browser() as b:
             ck('taken away: its lawn grows again', E("Object.keys(ROBLEBEN.S.maeher).length") == 0)
         # ---------------------------------------------------------------- the bed robot ----------------------------------------------------------------
         if teil('beet'):
-            E("TS.leer(); TS.tag(7, 2, 11)")
+            E("TS.leer(); TS.tag(7, 2, 11); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })") # (the mower's part ends in the rain)
             o = dict(w=3.4, bett='hoch')
             q = J(f"TS.platz('pf-beetroboter', {json.dumps(o)}, [90, 0, 60, 120], -9, 6, -16, 12, 1, 2)")
             i = E(f"TS.setz('pf-beetroboter', {json.dumps(o)}, {json.dumps(q)})")

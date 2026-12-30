@@ -341,7 +341,8 @@ export const GGFENSTER = (() => {
     const w = E[2] - E[0],
       h = E[3] - E[1],
       zu = GG.el.bib.classList.contains('zu'),
-      l = zu ? 12 : 324,
+      bib = zu ? null : kasten(GG.el.bib, H),
+      l = zu ? 12 : bib ? Math.round(bib[2]) + 12 : 324, // (V64: beside the library as wide as it is – the calm one takes twenty dots more)
       t = zu ? 120 : 72,
       frei = [...S.da.values()].every(q => q.platz !== 'rechts' && q.platz !== 'links'),
       d = frei ? dingKasten(GG.sel, H) : null;

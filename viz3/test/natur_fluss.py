@@ -204,11 +204,12 @@ if 'laptop' in WAS:
         ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o for o in e['orte']) and sum(o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']) >= 2, json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
-        ck('… the browser\'s store too', LADE(pg) == lade, 'keys before and after differ')
+        la, lb = (dict(json.loads(x)) for x in (lade, LADE(pg))); anders = {k: [str(la.get(k))[:90], str(lb.get(k))[:90]] for k in set(la) | set(lb) if la.get(k) != lb.get(k)}
+        ck('… the browser\'s store too', not anders, json.dumps(anders, ensure_ascii=False)[:600])
         # the screen off: one picture a second – it stops at once, says why, and keeps the start and the machine
         pg.evaluate("window.__raf = requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => __raf(f), 900); 0"); g = messen(pg, ['tor'], 1, 1, False, 1, trotzdem=False); pg.evaluate("window.requestAnimationFrame = __raf; 0")
         ck('the screen off (one picture a second): it stops and says so, the start is there', 'unter 20 Bildern' in str(g.get('abgebrochen')) and g['orte'] == [] and g['start']['fertig'], json.dumps(g)[:200])
-        x = pg.evaluate("(() => new Promise(r => { const f = GAME.R.info.render.frame; GAME.P.yaw += 5; GAME.render(); setTimeout(() => r(GAME.R.info.render.frame - f), 6000); }))()"); ck('the garden runs on afterwards', x > 0, str(x))
+        x = pg.evaluate("(() => new Promise(r => { const f = GAME.R.info.render.frame; GAME.P.yaw += 5; GAME.render(); const t0 = performance.now(), i = setInterval(() => { const n = GAME.R.info.render.frame - f; if (n > 0 || performance.now() - t0 > 40000) { clearInterval(i); r(n); } }, 500); }))()"); ck('the garden runs on afterwards', x > 0, str(x)) # (six seconds until V64: a machine without a graphics card draws one picture in that time)
     ck.errors(errs)
 
 if 'programme' in WAS:
