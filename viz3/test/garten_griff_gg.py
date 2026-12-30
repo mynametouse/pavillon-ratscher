@@ -2,7 +2,7 @@
 # own action; a card of the library chosen in the Vogelblick stays there and is set under the pointer; the frame's one history takes a
 # setting and a drag (three values) as one step each; Q, the digits of the quick bar and Esc come through GG.taste; the quick bar sits
 # between the library and the right edge, above the lever, the frame's hint above it; on foot E sets where the preview stands, E on a
-# planned thing takes it up and Esc puts it back. Pictures in out/garten_griff_gg/.
+# planned thing takes it up and Esc puts it back (V65: pulled with the free mouse). Pictures in out/garten_griff_gg/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9077 --serve garten_griff_gg
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -156,7 +156,7 @@ with lib.browser() as b:
             best = J("GAME.step(0.05).best")
             hin = J("[!document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, !!document.querySelector('#gghin [data-hier]')]")
             ck('on foot armed: the preview stands ahead, the action says „… hier setzen“, the hint names the keys (no button that sets elsewhere)',
-               g['an'] and best == 'Gartenbank hier setzen' and hin[0] and 'Mausrad' in hin[1] and 'Vorhandenes anfassen' in hin[1] and not hin[2], json.dumps([g, best, hin], ensure_ascii=False))
+               g['an'] and best == 'Gartenbank hier setzen' and hin[0] and 'Mausrad' in hin[1] and 'anfassen' not in hin[1] and not hin[2], json.dumps([g, best, hin], ensure_ascii=False))
             lib.shot(pg, OUT, 'b_fuss')
             page_shot('b_fuss')
             n0 = len(J("TST.items()"))
@@ -168,23 +168,25 @@ with lib.browser() as b:
             pg.keyboard.press('q')
             steps(2)
             bank = it[-1][0]
-            # the crosshair on the bench just set: E takes it up, Esc puts it back
+            # V65: the pointer rests on the bench just set: it is offered; pulled it goes along, Esc puts it back (gg/gg_zufuss.js – until then E took it up)
             p = J(f"TST.pix({it[-1][2]}, {it[-1][3]}, (KERN.ground({it[-1][2]}, {it[-1][3]}) || 0) + 0.4)")
-            E(f"GAME.P.yaw = {J('GAME.P.yaw')}")
+            pg.mouse.move(p[0] - 80, p[1] + 90)
+            steps(3)
             pg.mouse.move(p[0], p[1])
-            steps(3)
-            time.sleep(0.15)
-            steps(3)
+            steps(12)
             fa = J("GGGRIFF.S.fass && GGGRIFF.S.fass.c")
             best = J("GAME.step(0.05).best")
-            print('note: offered before E:', best, flush=True)
-            pg.keyboard.press('e')
-            steps(3)
+            print('note: offered by the game meanwhile:', best, flush=True)
+            pg.mouse.down()
+            pg.mouse.move(p[0] - 70, p[1] + 4, steps=4)
+            steps(4)
             h = J(f"[GGGRIFF.S.hand && GGGRIFF.S.hand.c, GB3D.LIVE.get({bank}).group.visible]")
             pg.keyboard.press('Escape')
+            steps(10)
+            pg.mouse.up()
             steps(3)
             h2 = J(f"[GGGRIFF.S.hand, GB3D.LIVE.get({bank}).group.visible, HUD.open]")
-            ck('E on the bench takes it up; Esc puts it back (no menu)', fa == {'art': 'bau', 'id': bank} and h == [{'art': 'bau', 'id': bank}, False] and h2 == [None, True, False], json.dumps([fa, best, h, h2], ensure_ascii=False))
+            ck('the bench pulled goes along, itself; Esc puts it back (no menu)', fa == {'art': 'bau', 'id': bank} and h == [{'art': 'bau', 'id': bank}, True] and h2 == [None, True, False], json.dumps([fa, best, h, h2], ensure_ascii=False))
             if E("HUD.open"):
                 pg.keyboard.press('Escape')
                 steps(2)

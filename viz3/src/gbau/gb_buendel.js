@@ -479,7 +479,11 @@ export const GBBUENDEL = (() => {
       LIVE = GB3D.LIVE,
       griff = !!(window.GGMASSE && window.GGMASSE.zieht),
       // a drag of the Vogelblick's hand or of the plan is still on (the pointer held still a while: no merge either)
-      zug = !!((window.GBAU && GBAU.ui && GBAU.ui.drag) || (window.GGGRIFF && GGGRIFF.S && GGGRIFF.S.zug));
+      // (V65: … or something is carried on foot, gg/gg_zufuss.js)
+      zug = !!(
+        (window.GBAU && GBAU.ui && GBAU.ui.drag) ||
+        (window.GGGRIFF && GGGRIFF.S && (GGGRIFF.S.zug || GGGRIFF.S.hand))
+      );
     for (const [id, L] of LIVE) {
       let D = DING.get(id);
       if (!D || D.L !== L) {

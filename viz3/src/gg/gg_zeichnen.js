@@ -1200,6 +1200,12 @@ export const GGZEICHNEN = (() => {
         stage.clientWidth,
         stage.clientHeight,
         S.sel,
+        // (V65: under way in a flight the view's own numbers are those of its end already; the points stayed away until the pointer moved)
+        cam.position.x.toFixed(2),
+        cam.position.y.toFixed(2),
+        cam.position.z.toFixed(2),
+        cam.projectionMatrix.elements[8],
+        cam.projectionMatrix.elements[9], // (a phone: the picture moves up over a sheet and down again)
       ].join();
       if (k !== kam) {
         kam = k;

@@ -1,12 +1,14 @@
 // ===================== v25-menue: four handles beside the thing itself (GGAMDING) =====================
 // Without the menus (gg/gg_nur.js), or with the properties folded to their name, one can still take a thing and pull it about – and then wants to turn it, have
 // a second one, be rid of it. Those three and „Mehr“, which brings the properties, stand in a small bar under what is chosen, and nowhere else. While something
-// is dragged or set it is gone. The place comes from GGFENSTER.dingKasten(), a few times a second; nothing runs while nothing is chosen.
+// is dragged or set it is gone. (V65: on foot, too, while the mouse is free – the properties come only with „Mehr“ there.)
+// The place comes from GGFENSTER.dingKasten(), a few times a second; nothing runs while nothing is chosen.
 import { KERN } from '../core/kern.js';
 import { P } from '../game/walkable.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGFENSTER } from './gg_fenster.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGAMDING = (() => {
   let GG = null,
     el = null,
@@ -21,11 +23,12 @@ export const GGAMDING = (() => {
     !!GG.sel &&
     !!KANN[GG.sel.art] &&
     !GG.armiert &&
-    P.mode !== 'walk' &&
+    (P.mode !== 'walk' || (!document.pointerLockElement && !GGFINGER.an() && !(W.GGZUFUSS && W.GGZUFUSS.traegt))) &&
     !body.dataset.ggweg &&
     !body.dataset.ggFlug &&
     !(W.GGNUR && W.GGNUR.besetzt) &&
     (body.dataset.gggreif === '1' ||
+      (P.mode === 'walk' && !body.dataset.ggmehr) ||
       (!body.dataset.ggnur && GG.el.eig.classList.contains('klein') && !GG.el.eig.hidden));
   function mache() {
     el = document.createElement('div');
@@ -48,6 +51,7 @@ export const GGAMDING = (() => {
       const a = b.dataset.ad;
       if (a === 'mehr') {
         GG.falt.setze('eig', true);
+        if (P.mode === 'walk') body.dataset.ggmehr = '1';
         if (GGFENSTER.faltet) GGFENSTER.entfalte();
         const q = { art: s.art, id: s.id };
         if (W.GGNUR && W.GGNUR.an) W.GGNUR.setze(false);
@@ -88,17 +92,22 @@ export const GGAMDING = (() => {
     const w = el.offsetWidth,
       h = el.offsetHeight,
       // (above the lever; and above the bar of tools, whose first cards it lay on)
-      G = document.getElementById('gggriff'),
+      // (V65: the bar of tools itself – its layer covers the whole picture, and this one stood at the upper edge, far from the thing)
+      G = document.querySelector('#gggriff .gg-griff-schnell'),
       g = G && !G.hidden && G.offsetHeight ? G.getBoundingClientRect().top - H.top - 8 : 1e4,
       unten = Math.min(H.height - 74, g) - h,
       // under the ring round the thing; where there is no room, over it
-      y = K[3] + 44 <= unten ? K[3] + 44 : Math.max(72, Math.min(K[1] - 40 - h, unten));
+      luft = P.mode === 'walk' ? 14 : 44, // (on foot there is no ring round it)
+      y = K[3] + luft <= unten ? K[3] + luft : Math.max(72, Math.min(K[1] - luft - h, unten));
     el.style.left = Math.round(Math.max(F[0], Math.min(x - w / 2, H.width - F[1] - w))) + 'px';
     el.style.top = Math.round(y) + 'px';
   }
+  // V65: „Mehr“ on foot holds as long as the thing is chosen
+  const mehrWeg = () => body.dataset.ggmehr && (P.mode !== 'walk' || !GG.sel) && (body.dataset.ggmehr = '');
   let acc = 0;
   KERN.tick(dt => {
     if (!GG || !GG.on) return;
+    mehrWeg();
     acc += dt;
     // (it goes along while the view turns, a little slower when nothing is chosen)
     if (acc < (GG.sel ? 0.03 : 0.2)) return;

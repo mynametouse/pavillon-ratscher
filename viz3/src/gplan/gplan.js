@@ -357,6 +357,7 @@ export const GPLAN = (() => {
   }
   // the plants as the 3D garden and the plan view take them: vis – the plant stands in the 3D garden (planted and being planted always,
   // planned ones with „im Garten“); picked – harvested this year (no fruit any more)
+  let HAELT = null; // V65: { i, x, y } the plant in the hand
   function entries() {
     const out = [],
       y = year();
@@ -364,11 +365,12 @@ export const GPLAN = (() => {
       const p = D.db.byId.get(it.id);
       if (!p) return;
       const age = ageNow(it, p),
-        pl = planted(it);
+        pl = planted(it),
+        hand = HAELT && HAELT.i === i ? HAELT : it;
       out.push({
         p,
-        x: it.x,
-        y: it.y,
+        x: hand.x,
+        y: hand.y,
         age,
         seed: M.seedOf(it),
         it,
@@ -1507,6 +1509,24 @@ export const GPLAN = (() => {
     renderSite();
     return i;
   }
+  // V65 zu Fuß (gg/gg_zufuss.js): a planned plant held in the hand is drawn at (x, y); nothing of the plan changes. halte(null): where the plan has it
+  function halte(i, x, y) {
+    const war = HAELT;
+    HAELT = i == null || !ST.items[i] ? null : { i, x, y };
+    if ((HAELT || war) && D.st === 'ok')
+      GP3D.sync(entries(), { month: seasonMonth(), monatF: ZEIT ? ZEIT.monatF : null, flott: !!HAELT }); // (flott: no fruit is hung, no trunk made a wall under way)
+  }
+  // … a planned plant moved in one step (one „Rückgängig“); what is in the ground stays
+  function moveTo(i, x, y) {
+    const it = ST.items[i];
+    if (!it || planted(it) || it.sch) return false;
+    snap();
+    it.x = r2(x);
+    it.y = r2(y);
+    changed();
+    renderSel();
+    return true;
+  }
   function moveHere() {
     const it = ST.items[U.sel];
     if (!it || planted(it) || it.sch) return false;
@@ -1652,6 +1672,8 @@ export const GPLAN = (() => {
     siteMode,
     placeHere,
     moveHere,
+    moveTo, // V65 zu Fuß
+    halte,
     probe,
     undo,
     redo,

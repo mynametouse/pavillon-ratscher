@@ -19,7 +19,7 @@ test('a hint for the mouse: tapping for clicking, a button for every key that do
   assert.deepEqual(l.knoepfe, [['Fertig', 'Enter'], ['Einen zurück', 'Backspace'], ['Weglegen', 'Escape']]); // prettier-ignore
   // on foot Esc belongs to the mouse, so the modules name Q there: the button is the same
   assert.equal(
-    T('Bank · Mausrad dreht · Klick setzt · Q abbrechen · E Vorhandenes anfassen · Alt Maus frei'),
+    T('Bank · Mausrad dreht · Klick setzt · Q abbrechen · Alt Maus frei'),
     'Drehen:r Weglegen:Escape'
   );
   // the wheel makes bigger and smaller: two buttons; putting away always stands last

@@ -124,7 +124,7 @@ export const GGNUR = (() => {
   }
   // Esc while the menus are away: what is in the hand, what is chosen, then the menus (a drag is ended by the handles themselves)
   function esc() {
-    if (Z.weg === 'zieht') return false;
+    if (Z.weg === 'zieht' || (window.GGZUFUSS && window.GGZUFUSS.traegt)) return false;
     if (GG.armiert) GG.arm(null);
     else if (GG.sel) GG.waehle(null);
     else return setze(false);
