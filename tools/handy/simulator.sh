@@ -24,5 +24,12 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
     echo "$N $W $P ${M:-$(ps -o rss= -p "$P" | awk '{printf "%.0f MB (rss)", $1 / 1024}')}" >> "$OUT/speicher.txt"
   done
 done
-xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null | grep -iE 'jetsam|memory|crash|terminat|exceed|webgl|gpu process' | tail -80 > "$OUT/system.log"
+xcrun simctl spawn "$ID" log show --last 8m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
+grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
+# what the process that draws has to say, and why it went, if it did (the simulator's processes are the Mac's: their crash reports lie with the Mac's)
+grep 'WebKit.GPU' "$OUT/alles.log" | grep -iE 'error|fail|assert|ANGLE|MTL|metal|shader|fault' | cut -c1-600 | tail -150 > "$OUT/gpu.log"; rm -f "$OUT/alles.log"
+sleep 5; for D in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports "$HOME/Library/Logs/CoreSimulator/$ID"; do
+  find "$D" -name '*.ips' -mmin -20 2> /dev/null | grep -iE 'webkit|safari' | while read -r F; do cp "$F" "$OUT/" 2> /dev/null || sudo cp "$F" "$OUT/"; done
+done
+ls "$OUT" | grep ips
 xcrun simctl shutdown "$ID"; xcrun simctl delete "$ID"

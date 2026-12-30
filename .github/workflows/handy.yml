@@ -17,11 +17,11 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     runs-on: ${{ matrix.mac }}
-    # (a Mac is not always to be had: whichever of them comes first will do)
+    # (macos-15 is the one GitHub gives: five minutes of waiting on 30.12.2026; macos-26 and macos-latest never came)
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-15-intel, macos-15]
+        mac: [macos-15]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
