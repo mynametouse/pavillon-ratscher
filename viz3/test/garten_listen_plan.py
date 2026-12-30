@@ -1,9 +1,8 @@
 # feat/garten-listen, step 3: the garden plan as a document to print (gg/gg_gartenplan.js) in the workplace of the garden mode (`?gg=1`).
 # A plan with buildings of several years and states, an area and plants: „Gartenplan drucken“ in the window „Projekte“ with a real
-# mouse opens the page in its own window – title, draft, date; the Maßplan's drawing with every planned thing and its table; pictures
-# of the views (the whole garden from above, the biggest things from their freest side), none of them empty; the project list by year;
-# the timber and material list; the plant and shopping lists; the adviser's warnings and hints with their reasons; the note „unverbindlich,
-# keine Rechtsberatung – Bauamt Landkreis Hildburghausen“; A4 print CSS; the camera is back where it was. Optional pictures in
+# mouse opens the document in its own window (since V59 gg/gg_papier*.js) – title, draft; the plan with every planned thing and the drawing to build
+# from; pictures (the whole garden from above, the biggest things), none of them empty; year for year what comes; the timetable; the list to order;
+# the plants; the adviser's warnings and hints with their reasons and whom to ask; the camera is back where it was. Optional pictures in
 # out/garten_listen_plan/ (the page as PNG and as PDF, the HTML).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9081 --serve garten_listen_plan
 import sys, os, time, json
@@ -79,10 +78,10 @@ with lib.browser() as b:
             pop.wait_for_load_state()
             # the pictures are rendered after the window opened (SwiftShader: seconds per picture)
             for _ in range(240):
-                if E("GGGARTENPLAN.S.fertig") > 0 and 'gp-recht' in pop.content():
+                if E("GGPAPIER.S.fertig") > 0 and 'class="blatt' in pop.content():
                     break
                 time.sleep(0.5)
-            print('pictures in', E("GGGARTENPLAN.S.ms"), 'ms', flush=True)
+            print('the document is there', flush=True)
             doc = pop.content()
             try:
                 pop.set_viewport_size({'width': 900, 'height': 1200})
@@ -101,12 +100,13 @@ with lib.browser() as b:
             print('popup', repr(ex)[:1200], flush=True)
         settle(2)
         cam1 = J("({ m: GAME.P.mode, az: +GAME.P.az.toFixed(3), el: +GAME.P.el.toFixed(3), r: +GAME.P.r.toFixed(3), t: GAME.P.tgt.map(v => +v.toFixed(3)) })")
-        open(os.path.join(OUT, 'gartenplan.html'), 'w', encoding='utf-8').write(doc or E("GGGARTENPLAN.html({ datum: '9.12.2026' })"))
+        open(os.path.join(OUT, 'gartenplan.html'), 'w', encoding='utf-8').write(doc or E('GGPAPIER.html()'))
         print('doc', len(doc), 'chars', flush=True)
-        ck('„Gartenplan drucken“ in the window „Projekte“ opens the page in its own window: title, draft with its name, date; print CSS for A4',
-           knopf and '<h1>Gartenplan</h1>' in doc and 'Entwurf A „Laube und Sauna“' in doc and 'Stand ' in doc and '@page{size:A4' in doc and 'gp-druck' in doc, doc[:200])
-        ck('the plan with measures: the Maßplan\'s drawing with every planned thing and its table, the drawing\'s styles inside the page',
-           doc.count('<polygon class="neu') == 4 and '<th>Nr.</th>' in doc and '.gp-plan .neu{' in doc and 'zur Grenze' in doc, str(doc.count('<polygon class="neu')))
+        # (V59: the document of the general planner, gg/gg_papier*.js – what is on its sheets and that nothing runs out of one: natur_papier.py, planer_papier.py)
+        ck('„Gartenplan drucken“ in the window „Projekte“ opens the document in its own window: the garden, the draft with its name, sheets of A4',
+           knopf and '<h1>Garten bei Ratscher</h1>' in doc and 'Entwurf A „Laube und Sauna“' in doc and '@page{size:A4' in doc and doc.count('class="blatt') >= 9, doc[:200])
+        ck('the plan with every planned thing and its number, the drawing to build from with its grid, the measures and how far from the border',
+           '<h2>Der Plan</h2>' in doc and 'Bauen und pflanzen' in doc and 'Ein Feld ist' in doc and all(n in doc for n in ('Laube mit Veranda', 'Saunahaus', 'Kiesfläche', 'Hochbeet')) and 'zur Grenze' in doc and '3,4 × 2,6 m, 3,3 m hoch' in doc, '')
         imgs = []
         k0 = 0
         while True:
@@ -118,14 +118,14 @@ with lib.browser() as b:
             k0 = j
         stats = [E(VAR, u) for u in imgs]
         print('pictures', json.dumps(stats), flush=True)
-        ck('pictures of the views: the whole garden from above and the biggest things from their freest side, none of them empty',
-           3 <= len(imgs) <= 4 and all(s['sd'] > 6 and s['w'] >= 400 and s['kb'] > 10 for s in stats) and 'Vogelblick über den ganzen Garten' in doc and 'Saunahaus – von seiner freiesten Seite' in doc,
+        ck('pictures: the whole garden from above and the biggest things, none of them empty',
+           4 <= len(imgs) <= 7 and all(s['sd'] > 6 and s['w'] >= 400 and s['kb'] > 10 for s in stats) and 'So wird es aussehen' in doc and 'Saunahaus, am Nachmittag' in doc,
            json.dumps(stats))
-        ck('the project list by year with state and cost; the timber and material list; plants and shopping list',
-           'Projekte nach Jahren' in doc and f'>{H} (dieses Jahr)<' in doc and f'>{H + 1}<' in doc and 'class="gp-st gebaut"' in doc and 'class="gp-st idee"' in doc
-           and 'Holz- und Materialliste' in doc and 'Konstruktionsholz' in doc and 'Pflanzliste' in doc and 'Einkaufsliste' in doc, '')
-        ck('the adviser\'s warnings and hints with their reasons, the note on building law',
-           'Hinweise des Beraters' in doc and ('<ul class="gp-hin">' in doc or 'Nichts einzuwenden' in doc) and 'keine Rechtsberatung' in doc and 'Bauamt des Landkreises Hildburghausen' in doc, '')
+        ck('year for year what comes and what it costs, the steps in their order and in their years; the list to order by dealer; the plants',
+           'Jahr für Jahr' in doc and all(f'>{H + k}<' in doc for k in range(3)) and 'So entsteht der Garten' in doc and 'jedes Stück in dem Jahr' in doc and f'{H + 2} ist der Garten fertig' in doc
+           and 'Material zum Bestellen' in doc and 'Sägewerk, Holzhandel' in doc and 'Baumschule, Gärtnerei' in doc and 'Bäume und Sträucher' in doc, '')
+        ck('the adviser\'s warnings and hints with their reasons, whom to ask about building law',
+           'Gut zu wissen' in doc and 'keine Rechtsberatung' in doc and 'Bauamt des Landkreises Hildburghausen' in doc, '')
         ck('the camera is back where it was; the selection too', cam0 == cam1 and E(f"!!GG.sel && GG.sel.id === {sa}"), json.dumps([cam0, cam1]))
         ck('every click with the real mouse', not MISS, json.dumps(MISS)[:300])
     except Exception as e:

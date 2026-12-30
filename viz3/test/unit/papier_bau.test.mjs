@@ -132,3 +132,21 @@ test('the sheets: idea, timetable, year – whole sentences, no holes', () => {
   const ohne = BLATT.heft(garten(alles()), BLATT.entwurf(garten(alles())), {}, {});
   assert.ok(!ohne.includes('Die Idee'), 'a garden of one’s own has no words of a template');
 });
+
+test('spread over years: every piece in its year, and a late one holds up nothing of an earlier year', () => {
+  const D = garten(
+    alles().map(d => (d.typ === 'platz-frei' ? { ...d, jahr: 2029 } : { ...d, jahr: 2026 })),
+    []
+  );
+  const P = BAU.plan(D, R.sorten(D)),
+    jahr = n => BAU.wann(P.start, n).jahr,
+    fest = P.L.find(s => s.id === 'fest'),
+    bau = P.L.find(s => s.id === 'bau');
+  assert.ok(
+    fest.da.some(n => jahr(n) === 2029),
+    'the place of gravel waits for its year'
+  );
+  assert.ok(jahr(bau.von) < 2029, 'the hut does not wait for it');
+  assert.ok(jahr(P.ende) === 2029 && P.satz.includes('2029') && P.satz.includes('jedes Stück in dem Jahr'), P.satz);
+  assert.ok(P.monate >= 25 && P.monate % 6 === 0);
+});

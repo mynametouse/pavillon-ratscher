@@ -4014,7 +4014,8 @@ export const GBIDEEN = (() => {
   // ---- the advisers of the app look at an idea: [{ art: 'bau' | 'pflanze', i: index or indices, lvl, k, text, ok }] – ok: a tip, a
   // praise or a note that belongs to the thing. Nothing else may be left. ----
   function pruefe(idee, site, db, o = {}) {
-    // o: { alter: ages (years) at which the plant adviser looks, pflanzen: false – only the building adviser, echt: every free form really built }
+    // o: { alter: ages (years) at which the plant adviser looks, pflanzen: false – only the building adviser, echt: every free form really built, dunkel: how much shade is too much
+    // for what bears half of it (0.8) }
     const S = berater(site),
       out = [],
       items = idee.items.map((it, i) => ({
@@ -4066,7 +4067,7 @@ export const GBIDEEN = (() => {
       const plan = { items: idee.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
         seen = new Set();
       for (const age of o.alter || [0, 10, 20])
-        for (const w of GPRULES.check(plan, db, S, { year: 2026, age })) {
+        for (const w of GPRULES.check(plan, db, S, { year: 2026, age, dunkel: o.dunkel })) {
           const key = w.key + '|' + w.items.join(',') + '|' + w.level;
           if (seen.has(key)) continue;
           seen.add(key);

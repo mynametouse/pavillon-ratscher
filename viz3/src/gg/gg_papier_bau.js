@@ -57,13 +57,21 @@ export const GGPAPIERBAU = (() => {
       // (the plan is on the table: a month to order and to ask, then it begins)
       S = T.length === 3 ? wann({ monat: T[1], jahr: T[0] }, 1) : { monat: 3, jahr: D.heute || 2027 },
       M = new Map();
-    const fach = id => M.get(id) || M.set(id, { ...FINDE.get(id), Z: [], std: 0, eur: 0, n: 0 }).get(id);
+    const fach = id => M.get(id) || M.set(id, { ...FINDE.get(id), Z: [], std: 0, eur: 0, n: 0, teil: new Map() }).get(id), // prettier-ignore
+      // (whoever has spread the work over years sees every piece in its year, never before)
+      dazu = (F, L, std) => {
+        for (const d of L) {
+          const j = max(d.jahr || S.jahr, S.jahr);
+          F.teil.set(j, (F.teil.get(j) || 0) + std(d));
+        }
+        F.std += L.reduce((s, d) => s + std(d), 0);
+      };
     for (const z of Z.dinge) {
       const L = z.L.filter(d => !d.fertig);
       if (!L.length) continue;
       const F = fach(schritt(L[0]));
       F.Z.push(z);
-      F.std += L.reduce((s, d) => s + (d.std || 0), 0);
+      dazu(F, L, d => d.std || 0);
       F.eur += L.reduce((s, d) => s + (d.eur || 0), 0);
     }
     for (const z of Z.gehoelze) {
@@ -73,33 +81,45 @@ export const GGPAPIERBAU = (() => {
       F.Z.push(z);
       F.eur += L.reduce((s, g) => s + (g.eur || 0), 0);
       // (a tree with its stake an hour and a half, a shrub half an hour)
-      F.std += L.length * (z.kraut ? 0.1 : z.baum ? 1.5 : 0.5);
+      dazu(F, L, () => (z.kraut ? 0.1 : z.baum ? 1.5 : 0.5));
     }
     const L = SCHRITTE.map(s => M.get(s.id)).filter(Boolean);
     if (!L.length) return null;
     // ---- month by month: what is ready to be done and may be done now gets the hands there are, the first of the steps first
-    const rest = new Map(L.map(s => [s.id, max(1, s.std)])),
-      fertig = id => !rest.has(id) || rest.get(id) <= 0,
-      LANG = 60;
-    for (let n = 0; n < LANG && L.some(s => !fertig(s.id)); n++) {
+    const JAHRE = [...new Set(L.flatMap(s => [...s.teil.keys()]))].sort((a, b) => a - b);
+    for (const s of L) if (s.std < 1) s.teil.set([...s.teil.keys()][0], 1);
+    const FACH = new Map(L.map(s => [s.id, s])),
+      // (what is planned for a later year holds up nothing of this one)
+      fertig = (id, bis) => !FACH.has(id) || [...FACH.get(id).teil].every(([j, std]) => j > bis || std <= 0),
+      LANG = 120;
+    for (let n = 0; n < LANG && L.some(s => !fertig(s.id, Infinity)); n++) {
       let da = kraft;
-      const m = wann(S, n).monat;
-      for (const s of L) {
-        if (da <= 0) break;
-        if (fertig(s.id) || !drin(m, s.m) || !s.nach.every(fertig)) continue;
-        const nimm = min(da, rest.get(s.id));
-        if (s.von === undefined) s.von = n;
-        s.bis = n;
-        (s.da || (s.da = [])).push(n);
-        da -= nimm;
-        rest.set(s.id, rest.get(s.id) - nimm);
-      }
+      const { monat: m, jahr } = wann(S, n);
+      for (const j of JAHRE)
+        for (const s of L) {
+          const rest = s.teil.get(j) || 0;
+          if (j > jahr || da <= 0) break;
+          if (rest <= 0 || !drin(m, s.m) || !s.nach.every(id => fertig(id, j))) continue;
+          const nimm = min(da, rest);
+          if (s.von === undefined) s.von = n;
+          s.bis = n;
+          if (!s.da) s.da = [];
+          if (s.da.at(-1) !== n) s.da.push(n);
+          da -= nimm;
+          s.teil.set(j, rest - nimm < 1e-9 ? 0 : rest - nimm);
+        }
     }
     const ende = max(...L.map(s => s.bis ?? 0)),
       e = wann(S, ende),
       std = L.reduce((s, q) => s + q.std, 0),
-      wort = ['', 'Allein', 'Zu zweit', 'Zu dritt', 'Zu viert', 'Zu fünft', 'Zu sechst'][leute] || `Mit ${leute} Leuten`,
-      zeile = std > kraft * 0.6 ? `${wort} an vier Samstagen im Monat ist der Garten im ${MONAT[e.monat - 1]} ${e.jahr} fertig.` : `${wort} ist das an wenigen Samstagen getan.`; // prettier-ignore
+      wort =
+        ['', 'Allein', 'Zu zweit', 'Zu dritt', 'Zu viert', 'Zu fünft', 'Zu sechst'][leute] || `Mit ${leute} Leuten`,
+      zeile =
+        JAHRE.length > 1
+          ? `${wort} an vier Samstagen im Monat, jedes Stück in dem Jahr, für das es geplant ist: Im ${MONAT[e.monat - 1]} ${e.jahr} ist der Garten fertig.`
+          : std > kraft * 0.6
+            ? `${wort} an vier Samstagen im Monat ist der Garten im ${MONAT[e.monat - 1]} ${e.jahr} fertig.`
+            : `${wort} ist das an wenigen Samstagen getan.`;
     for (const s of L) {
       s.nrs = s.Z.filter(z => z.nr).map(z => z.nr);
       s.dazu = s.Z.filter(z => !z.nr).map(z => (z.n > 1 ? z.n + ' × ' : '') + z.name);
