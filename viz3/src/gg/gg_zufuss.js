@@ -42,6 +42,7 @@ import { GGGRIFF } from './gg_griff.js';
 import { GGANSICHT } from './gg_ansicht.js';
 import { GGGENREIN } from './gg_geniessen_rein.js';
 import { GGFUSSREIN as R } from './gg_zufuss_rein.js';
+import { GGFUSSHEUTE as HEU } from './gg_zufuss_heute.js'; // what stands there today
 export const GGZUFUSS = (() => {
   const S = {
     an: false,
@@ -159,6 +160,8 @@ export const GGZUFUSS = (() => {
         e = {
           c: { art: 'bau', id: it.id },
           k: 'bau:' + it.id,
+          x: it.x,
+          y: it.y,
           it,
           B,
           art: w.art,
@@ -220,6 +223,8 @@ export const GGZUFUSS = (() => {
           L.push({
             c: { art: 'pflanze', id: e.i },
             k: 'pflanze:' + e.i,
+            x: e.x,
+            y: e.y,
             art: 'pflanze',
             name: M.fullName(e.p),
             fest: e.it.st === 'gepflanzt' || !!e.it.sch,
@@ -234,6 +239,12 @@ export const GGZUFUSS = (() => {
           });
         }
     } catch (e) {}
+    // … and what stands there today
+    try {
+      L.push(...HEU.nah(st, g, ab));
+    } catch (e) {
+      if (!S.fehler) S.fehler = 'heute: ' + String((e && e.stack) || e);
+    }
     return L;
   }
   // where outlines overlap – a chair's back before the table, a pot among pots, a bench with one foot in a shrub – the shapes themselves say what the eye rests on:
@@ -243,8 +254,8 @@ export const GGZUFUSS = (() => {
     _m = new THREE.Matrix4(),
     _p = new THREE.Vector3();
   function netze(e) {
-    const g = GB3D.LIVE.get(e.c.id).group,
-      m = NETZE.get(e.c.id);
+    const g = e.gruppe || GB3D.LIVE.get(e.c.id).group,
+      m = NETZE.get(e.k);
     if (m && m.g === g && m.n === g.children.length) return m;
     const L = [];
     let n = 0;
@@ -256,9 +267,9 @@ export const GGZUFUSS = (() => {
       n += (q.index || q.attributes.position).count * (o.isInstancedMesh ? o.count : 1);
     });
     if (NETZE.size > 40) NETZE.clear();
-    // (a phone, or a thing of very many corners: the boxes round its parts are enough)
-    const N = { g, n: g.children.length, L, grob: n > 150000 || !!(window.GERAET && window.GERAET.leicht) };
-    NETZE.set(e.c.id, N);
+    // (a phone: the boxes round its parts are enough)
+    const N = { g, n: g.children.length, L, ecken: n, leicht: !!(window.GERAET && window.GERAET.leicht) };
+    NETZE.set(e.k, N);
     return N;
   }
   function trifft(e, weit) {
@@ -266,7 +277,7 @@ export const GGZUFUSS = (() => {
     let t = weit;
     for (const o of N.L) {
       if (!o.visible) continue;
-      if (!N.grob) {
+      if (!e.grob) {
         _ray.far = t;
         const h = _ray.intersectObject(o, false)[0];
         if (h && h.distance < t) t = h.distance;
@@ -285,7 +296,14 @@ export const GGZUFUSS = (() => {
     const h = Math.hypot(st.d[0], st.d[1]) || 1e-6,
       re = [st.d[1] / h, -st.d[0] / h, 0],
       ob = [(-st.d[2] * st.d[0]) / h, (-st.d[2] * st.d[1]) / h, h];
+    // (so many corners a look may ask one by one; beyond that the boxes round the parts of a thing are enough: a band saw has 34 of them)
+    let rest = 24000;
     for (const e of L) e.blick = 0;
+    for (const e of L.filter(q => !q.trifft && !q.krone).sort((p, q) => netze(p).ecken - netze(q).ecken)) {
+      const N = netze(e);
+      e.grob = N.leicht || N.ecken > rest;
+      if (!e.grob) rest -= N.ecken;
+    }
     for (const [a, b, w] of R.ring(finger() ? 0.026 : undefined)) {
       const d = [0, 1, 2].map(i => st.d[i] + re[i] * a + ob[i] * b),
         l = Math.hypot(...d);
@@ -295,17 +313,17 @@ export const GGZUFUSS = (() => {
         t = 12;
       for (const e of L) {
         // (a crown is half air: what stands at its edge is seen first)
-        const q = e.krone ? R.krone(st.o, d, e.krone) + e.krone[3] * 0.25 : trifft(e, t);
+        const f = e.trifft || (e.grob && e.band),
+          q = f ? f(st.o, d, t) || Infinity : e.krone ? R.krone(st.o, d, e.krone) + e.krone[3] * 0.25 : trifft(e, t); // prettier-ignore
         if (q < t) [t, wer] = [q, e];
       }
       if (wer) wer.blick += w;
     }
   }
   // is there a wall between the eye and the middle of a thing? (houses of today and planned ones with walls; one stands beside a thing in the same house)
-  const verdeckt = e =>
-    !!hausVor(e.it ? [e.it.x, e.it.y] : [GPLAN.state.items[e.c.id].x, GPLAN.state.items[e.c.id].y], e.it);
+  const verdeckt = e => !!hausVor([e.x, e.y], e.it, e.heute ? e.c.id : null);
   // … → the name of the house that stands between oneself and q, or ''
-  function hausVor(q, ohne) {
+  function hausVor(q, ohne, key) {
     const a = [P.x, P.y],
       kreuzt = F => {
         if (GBREGELN.inP(a, F)) return false;
@@ -319,7 +337,8 @@ export const GGZUFUSS = (() => {
         return false;
       };
     try {
-      for (const b of GPLAN.site().buildings || []) if (b.foot && kreuzt(b.foot)) return b.name || 'Haus';
+      for (const b of GPLAN.site().buildings || [])
+        if (b.foot && b.key !== key && kreuzt(b.foot)) return b.name || 'Haus';
       for (const it of GBAU.state.items) {
         const B = it !== ohne && GBAU.built(it);
         if (
@@ -341,12 +360,11 @@ export const GGZUFUSS = (() => {
       K = umgebung(st, g).filter(e => {
         // over the figure's shoulder: not what stands between the camera and its back
         if (e.liegt || e.d < 0.4) return true;
-        const q = e.it || GPLAN.state.items[e.c.id];
         return (
           Math.abs(
             R.dreh(
               freieMaus() ? kompass([P.x, P.y], [st.o[0] + st.d[0] * 9, st.o[1] + st.d[1] * 9]) : P.yaw,
-              kompass([P.x, P.y], [q.x, q.y])
+              kompass([P.x, P.y], [e.x, e.y])
             )
           ) < 100
         );
@@ -412,8 +430,11 @@ export const GGZUFUSS = (() => {
       const q = GPLAN.state.items[e.c.id];
       return !!q && Math.hypot(p[0] - q.x, p[1] - q.y) < 0.9;
     }
-    const f = e.B.foot;
-    return GBREGELN.inP(p, GBREGELN.corners(e.it, [-f.hx - 0.35, f.hx + 0.35, -f.hy - 0.35, f.hy + f.ver + 0.35]));
+    if (e.baum) return Math.hypot(p[0] - e.x, p[1] - e.y) < 0.9;
+    // (a seat of today is used from before it)
+    const f = e.B.foot,
+      m = e.heute ? 0.65 : 0.35;
+    return GBREGELN.inP(p, GBREGELN.corners(e.it, [-f.hx - m, f.hx + m, -f.hy - m, f.hy + f.ver + m]));
   }
   function sieb(L) {
     S.weiter = 0;
@@ -529,9 +550,11 @@ export const GGZUFUSS = (() => {
   const PUNKTE = new Map();
   function punkte(e) {
     if (e.art === 'form') return null;
-    const L = e.c.art === 'bau' ? GB3D.LIVE.get(e.c.id) : null;
+    // (a phone knows the shapes only by the boxes round them, and those of today's things lie along the compass: the box of its outline is closer)
+    if (e.gruppe && window.GERAET && window.GERAET.leicht) return null;
+    const L = e.gruppe ? { group: e.gruppe, B: e.B, frei: true } : e.c.art === 'bau' ? GB3D.LIVE.get(e.c.id) : null;
     if (!L) return null;
-    const m = PUNKTE.get(e.c.id);
+    const m = PUNKTE.get(e.k);
     if (m && m.g === L.group && m.n === L.group.children.length) return m.P;
     const P3 = [],
       inv = new THREE.Matrix4().copy(L.group.matrixWorld).invert(),
@@ -565,9 +588,10 @@ export const GGZUFUSS = (() => {
     // (what juts far out of the thing's own outline is a rope, a light, a shadow: not its shape)
     const f = L.B.foot,
       r = Math.hypot(f.hx, f.hy + (f.ver || 0)) + 0.5,
-      Q = P3.filter(p => Math.hypot(p[0], p[2]) < r && p[1] > -0.2);
+      // (a thing of today: its shapes lie where it was built, not round a middle of their own)
+      Q = L.frei ? P3 : P3.filter(p => Math.hypot(p[0], p[2]) < r && p[1] > -0.2);
     if (PUNKTE.size > 30) PUNKTE.clear();
-    PUNKTE.set(e.c.id, { g: L.group, n: L.group.children.length, P: Q.length > 7 ? Q : null });
+    PUNKTE.set(e.k, { g: L.group, n: L.group.children.length, P: Q.length > 7 ? Q : null });
     return Q.length > 7 ? Q : null;
   }
   const _v = new THREE.Vector3();
@@ -575,10 +599,10 @@ export const GGZUFUSS = (() => {
     const Bd = GGGEIST.bild(),
       Q = punkte(e);
     if (Q) {
-      const L = GB3D.LIVE.get(e.c.id),
+      const g = e.gruppe || GB3D.LIVE.get(e.c.id).group,
         W = [];
       for (const p of Q) {
-        _v.fromArray(p).applyMatrix4(L.group.matrixWorld).project(cam);
+        _v.fromArray(p).applyMatrix4(g.matrixWorld).project(cam);
         if (_v.z > 1) return fuss(e, Bd);
         W.push([((_v.x + 1) / 2) * Bd.W, ((1 - _v.y) / 2) * Bd.H]);
       }
@@ -590,10 +614,10 @@ export const GGZUFUSS = (() => {
   }
   // the corners of the box round what stands there, in the picture – or null (it lies, a plant, one stands in it)
   function kante3(e, Bd) {
-    if (!e.it || e.art === 'form' || !GB3D.LIVE.get(e.c.id)) return null;
+    if (!e.it || e.art === 'form' || e.liegt || !(e.heute || GB3D.LIVE.get(e.c.id))) return null;
     const f = e.B.foot,
       fa = e.B.facts,
-      z = GB3D.LIVE.get(e.c.id).gz,
+      z = e.heute ? boden(e.x, e.y) : GB3D.LIVE.get(e.c.id).gz,
       P3 = kasten(
         e.it,
         fa.klein ? [-f.hx, f.hx, -f.hy, f.hy + f.ver] : f.roof,
@@ -634,7 +658,7 @@ export const GGZUFUSS = (() => {
   function fuss(e, Bd, o) {
     const it = e.it && Object.assign({}, e.it, o || {});
     if (!it) {
-      const q = o || GPLAN.state.items[e.c.id];
+      const q = o || (e.heute ? e : GPLAN.state.items[e.c.id]);
       return q ? GGGEIST.spur(RN.kreis(q.x, q.y, Math.min(1.2, Math.max(0.25, e.gross / 2)), 28), Bd) : '';
     }
     const f = e.B.foot;
@@ -676,26 +700,29 @@ export const GGZUFUSS = (() => {
       T = [];
     if (freieMaus()) {
       T.push(taste('Klick', 'wählen'));
-      if (!e.oben && !e.fest) T.push(taste('Ziehen', R.wort(e.art)));
+      if (!e.oben && !e.fest && !e.nurWeg) T.push(taste('Ziehen', wortE(e)));
     } else {
       if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
       if (e.fest) T.push('<span class="gg-zf-t">steht schon im Boden</span>');
-      else T.push(taste('Klick', R.wort(e.art)));
-      if (!e.fest && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
+      else if (!e.nurWeg) T.push(taste('Klick', wortE(e)));
+      if (!e.fest && !e.nurWeg && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
       if (!e.fest && T.length < 3 && !tun) T.push(taste('Entf', 'wegnehmen'));
     }
     return `<b>${esc(name)}</b><span class="gg-zf-ts">${T.join('')}</span>`;
   }
+  // (what lies there today, a terrace, a fireplace, is not put somewhere like a chair)
+  const wortE = e => (e.heute && e.liegt ? 'versetzen' : R.wort(e.art));
   // the plate with buttons of a phone
   function tafelFinger(T) {
     const e = T.e,
       B = [];
     if (T.tun) B.push(`<button type="button" class="pri" data-zf="tun">${esc(T.tunWort)}</button>`);
     if (!e.fest) {
-      B.push(
-        `<button type="button"${T.tun ? '' : ' class="pri"'} data-zf="nehmen">${{ form: 'Form ändern', pflanze: 'Umpflanzen', haus: 'Versetzen' }[e.art] || 'Umstellen'}</button>`
-      );
-      if (!e.oben && e.art !== 'pflanze') B.push('<button type="button" data-zf="dreh">Drehen</button>');
+      if (!e.nurWeg)
+        B.push(
+          `<button type="button"${T.tun ? '' : ' class="pri"'} data-zf="nehmen">${{ umstellen: 'Umstellen', umpflanzen: 'Umpflanzen', versetzen: 'Versetzen' }[wortE(e)] || 'Form ändern'}</button>`
+        );
+      if (!e.oben && !e.nurWeg && e.art !== 'pflanze') B.push('<button type="button" data-zf="dreh">Drehen</button>');
       B.push('<button type="button" data-zf="weg">Wegnehmen</button>');
     }
     const g = e.it && e.art === 'ding' ? gedeck(e.it, e.B) : [];
@@ -800,6 +827,7 @@ export const GGZUFUSS = (() => {
   }
   function passt(h, x, y, az = h.az) {
     if (Math.hypot(x - h.x0, y - h.y0) < 0.06 && Math.abs(R.dreh(az, h.az0)) < 1.5) return { lv: 0, text: '', k: '' };
+    if (h.heu) return HEU.passt(h, x, y, az);
     if (h.c.art === 'pflanze') {
       const RU = GPLAN.RULES,
         j = GPLAN.year();
@@ -834,21 +862,22 @@ export const GGZUFUSS = (() => {
   function nimm(c, o = {}) {
     if (!S.an || S.hand || !c) return false;
     if (S.heim) angekommen();
-    const l = GGGRIFF.lage(c);
-    if (!l) return false;
+    const heu = HEU.von(c) ? HEU.lage(c) : null,
+      l = heu || (HEU.von(c) ? null : GGGRIFF.lage(c));
+    if (!l || l.nurWeg) return false;
     S.nach = S.tipp = null;
     const pf = c.art === 'pflanze' ? GPLAN.data && GPLAN.data.db && GPLAN.data.db.byId.get(l.pid) : null,
-      name = c.art === 'bau' ? l.B.facts.name : pf ? M.fullName(pf) : '';
+      name = heu ? heu.name : c.art === 'bau' ? l.B.facts.name : pf ? M.fullName(pf) : '';
     if (l.fest) {
       sage(`${name || 'Das'} steht schon im Boden. Im Pflanzplan lässt sich das ändern.`, 5000);
       return false;
     }
-    const it = c.art === 'bau' ? ding(c.id) : null,
-      w = it ? wesen(it, l.B.facts) : { art: 'pflanze' };
+    const it = heu ? heu.it : c.art === 'bau' ? ding(c.id) : null,
+      w = heu ? { art: heu.art } : it ? wesen(it, l.B.facts) : { art: 'pflanze' };
     if (w.oben) return form(c);
     const f = it ? l.B.foot : null,
       halb = it ? Math.hypot(f.hx, f.hy + (f.ver || 0)) * (w.art === 'haus' ? 1 : 0.8) : 0.3,
-      mit = it && w.art === 'ding' && !o.allein ? gedeck(it, l.B).map(ding).filter(Boolean) : [],
+      mit = it && !heu && w.art === 'ding' && !o.allein ? gedeck(it, l.B).map(ding).filter(Boolean) : [],
       gz = boden(l.x, l.y),
       h = {
         c: { art: c.art, id: c.id },
@@ -879,9 +908,11 @@ export const GGZUFUSS = (() => {
         finger: !!o.finger,
         k0: new Set(),
         gross: Math.max(0.6, halb * 2),
+        heu,
       };
     // what the adviser had against its place already is no reason against the next one
-    if (it) {
+    if (heu) HEU.greif(h);
+    else if (it) {
       const a = frage(it, l.x, l.y, l.az, h.ids);
       if (a.lv > 1) h.k0.add(a.k);
       const im = liegtIn(it, l.x, l.y, l.az, h.ids);
@@ -904,11 +935,15 @@ export const GGZUFUSS = (() => {
       c: h.c,
       name: h.name,
       az: h.az,
-      a: c.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o, hand: c.id } : { art: 'pflanze', id: l.pid, hand: c.id },
+      a: heu
+        ? { art: c.art, id: c.id, hand: c.id }
+        : c.art === 'bau'
+          ? { art: 'bau', id: l.typ, o: l.o, hand: c.id }
+          : { art: 'pflanze', id: l.pid, hand: c.id },
     };
     S.n.genommen++;
     // one does not bump into the place it stood at
-    if (it) GB3D.traegt(h.ids);
+    if (it && !heu) GB3D.traegt(h.ids);
     if (G() && G().sel) G().waehle(null);
     document.body.dataset.ggtraegt = '1';
     safe(() => SFX.pick());
@@ -981,7 +1016,7 @@ export const GGZUFUSS = (() => {
       h.z = [tx, ty];
       let w = [tx, ty];
       h.tor = null;
-      if (h.c.art === 'pflanze') w = GBLAGE.rund(tx, ty, v => Math.round(v * 20) / 20);
+      if (h.heu || h.c.art === 'pflanze') w = GBLAGE.rund(tx, ty, v => Math.round(v * 20) / 20);
       else if (h.los && !h.fest) {
         const q = GGGRIFF.ort({ art: 'bau', id: h.it.typ, o: h.it.o }, tx, ty, h.az, h.c.id, frei, true);
         w = [q[0], q[1]];
@@ -1025,7 +1060,7 @@ export const GGZUFUSS = (() => {
       h.w,
       (x, y) => {
         // (nor behind a house, where nobody sees it)
-        const v = hausVor([x, y], h.it);
+        const v = hausVor([x, y], h.it, h.heu ? h.c.id : null);
         return v ? { lv: 2, text: 'überschneidet sich mit ' + v, k: 'hinter' } : passt(h, x, y, h.wz);
       },
       h.S,
@@ -1057,7 +1092,18 @@ export const GGZUFUSS = (() => {
     return true;
   }
   function stelle(h, x, y, az) {
-    if (h.c.art === 'pflanze') {
+    if (h.heu) {
+      // (a house, a tree with all its leaves: some twenty times a second is enough for the eye)
+      const t = jetzt(),
+        s = t - (h.schattenH || 0) > 260;
+      h.pflanzeSpaeter = t - (h.gepflanzt || 0) <= (h.art === 'ding' ? 12 : 45);
+      if (!h.pflanzeSpaeter) {
+        h.gepflanzt = t;
+        if (s) h.schattenH = t;
+        HEU.stelle(h, x, y, az, s);
+        S.msHeu = +(jetzt() - t).toFixed(2);
+      }
+    } else if (h.c.art === 'pflanze') {
       // (the planner draws its plants together: a dozen times a second is enough for the eye, the ring on the ground goes along at once)
       const t = jetzt();
       h.pflanzeSpaeter = t - (h.gepflanzt || 0) <= 70;
@@ -1074,6 +1120,15 @@ export const GGZUFUSS = (() => {
 
   // ---------------- putting down, not after all ----------------
   const einzahl = h => (h.art === 'pflanze' ? 'Hier wächst es weiter.' : 'Steht.');
+  function satzNach(h) {
+    const z = finger() ? 'Der Pfeil oben nimmt es zurück.' : 'Strg+Z nimmt es zurück.',
+      l = h.heu;
+    if (!l || !(l.baum || l.nachbar)) return `${einzahl(h)} ${z}`;
+    // (a tree of today and what is the neighbours' stand there for every draft, as from above. A grown tree: said once how it is in reality)
+    const alt = l.baum && !l.strauch && l.hoch > 4 && !S.gesagt.has('altbaum');
+    if (alt) S.gesagt.add('altbaum');
+    return 'Steht jetzt hier, in jedem Entwurf. ' + (alt ? 'In echt pflanzt man lieber einen jungen Baum.' : z);
+  }
   function hin() {
     const h = S.hand;
     if (!h) return false;
@@ -1101,23 +1156,25 @@ export const GGZUFUSS = (() => {
       return true;
     }
     const tor = h.tor;
-    GGGRIFF.einSchritt(h.art === 'pflanze' ? 'Umpflanzen' : 'Umstellen', () => {
-      if (h.c.art === 'pflanze') GPLAN.moveTo(h.c.id, x, y);
-      else if (tor) GGGRIFF.torZiehe(h.c.id, tor, x, y, az);
-      else {
-        GBAU.setze(h.c.id, { x, y, az });
-        for (const q of h.mit) {
-          const [mx, my, ma] = mitOrt(h, q, x, y, az);
-          if (ding(q.id)) GBAU.setze(q.id, { x: mx, y: my, az: ma });
+    if (h.heu) HEU.hin(h, x, y, az);
+    else
+      GGGRIFF.einSchritt(h.art === 'pflanze' ? 'Umpflanzen' : 'Umstellen', () => {
+        if (h.c.art === 'pflanze') GPLAN.moveTo(h.c.id, x, y);
+        else if (tor) GGGRIFF.torZiehe(h.c.id, tor, x, y, az);
+        else {
+          GBAU.setze(h.c.id, { x, y, az });
+          for (const q of h.mit) {
+            const [mx, my, ma] = mitOrt(h, q, x, y, az);
+            if (ding(q.id)) GBAU.setze(q.id, { x: mx, y: my, az: ma });
+          }
         }
-      }
-    });
-    if (h.it) GB3D.traegt(null);
+      });
+    if (h.it && !h.heu) GB3D.traegt(null);
     GGGRIFF.S.letzte = h.c.art === 'pflanze' ? 'pflanze' : 'bau';
     S.n.hin++;
     S.nach = { c: h.c, h, rest: 3 };
     safe(() => SFX.drop());
-    sage(`${einzahl(h)} ${finger() ? 'Der Pfeil oben nimmt es zurück.' : 'Strg+Z nimmt es zurück.'}`, 3200);
+    sage(satzNach(h), h.heu ? 5200 : 3200);
     KERN.emit('gg:abgelegt', { art: h.c.art, id: h.c.id, x, y, az });
     markDirty(true);
     return true;
@@ -1136,6 +1193,7 @@ export const GGZUFUSS = (() => {
   }
   // it stands where the plan has it: the group and its doors, and then what one bumps into
   function steh(h) {
+    if (h.heu) return void HEU.lass(h);
     if (h.c.art !== 'bau') return;
     for (const id of h.ids) if (ding(id)) GGGRIFF.stelleZurueck(id);
     GB3D.traegt(null);
@@ -1166,11 +1224,11 @@ export const GGZUFUSS = (() => {
   // what is in the hand
   function dreh(n, step = 15) {
     const h = S.hand;
-    if (!h || h.c.art !== 'bau') return false;
+    if (!h || !h.it) return false;
     let az = RN.drehe(h.az, n, step);
     // a direction of the neighbours close by (along the wall, along the fence) is what one means
     const mz = window.GGMASSE;
-    if (step === 15 && mz && mz.rasteWinkel)
+    if (step === 15 && !h.heu && mz && mz.rasteWinkel)
       safe(() => {
         const r = mz.rasteWinkel(Object.assign({}, h.it, { x: h.o.x, y: h.o.y }), az, { still: true, tol: 4 });
         if (r && r.art && Number.isFinite(r.az) && Math.abs(R.dreh(az, r.az)) < 4.5) az = r.az;
@@ -1198,6 +1256,7 @@ export const GGZUFUSS = (() => {
   }
   // a thing that stands (looked at, or put down a moment ago) turned or pushed in its place – with the step before it when it was put down just now
   function aendere(c, neu, name) {
+    if (HEU.von(c)) return aendereHeute(c, neu);
     const it = c.art === 'bau' ? ding(c.id) : GPLAN.state.items[c.id];
     if (!it) return false;
     const N = S.nach && key(S.nach.c) === key(c) ? S.nach : null,
@@ -1244,7 +1303,31 @@ export const GGZUFUSS = (() => {
     markDirty(true);
     return true;
   }
+  function aendereHeute(c, neu) {
+    const l = HEU.lage(c),
+      N = S.nach && key(S.nach.c) === key(c) ? S.nach : null;
+    if (!l || l.nurWeg) return false;
+    const h = { c, heu: l, it: l.it, x0: l.x, y0: l.y, az0: l.az, az: l.az, k0: new Set(), ids: [], mit: [] },
+      z = neu(l);
+    HEU.greif(h);
+    const r = R.platz([z.x, z.y], (x, y) => passt(h, x, y, z.az), {}, { r: z.az !== l.az ? 0.8 : 0.001 });
+    if (r.lv > 1) {
+      sage(`Geht hier nicht: ${R.grund(r.text)}.`, 3000, true);
+      return false;
+    }
+    if (!HEU.hin(h, r.x, r.y, z.az)) return false;
+    const g = G();
+    if (N && g && g.verlauf.verbinde) g.verlauf.verbinde();
+    S.nach = { c, h: N ? N.h : h, rest: 3 };
+    S.schau = '';
+    markDirty(true);
+    return true;
+  }
   const wende = (c, grad, laut) => {
+    if (HEU.von(c)) {
+      const e = HEU.eintrag(c);
+      return !!e && !!e.it && !e.nurWeg && e.art !== 'pflanze' && aendere(c, l => ({ x: l.x, y: l.y, az: R.norm(l.az + grad) }), 'Drehen') && (laut || true); // prettier-ignore
+    }
     const it = c && c.art === 'bau' ? ding(c.id) : null;
     if (!it || wesen(it, GBAU.built(it).facts).oben) return false;
     return aendere(c, l => ({ x: l.x, y: l.y, az: GBLAGE.azRund(R.norm(l.az + grad)) }), 'Drehen') && (laut || true);
@@ -1254,6 +1337,7 @@ export const GGZUFUSS = (() => {
     return !!d && aendere(c, l => ({ x: l.x + d[0], y: l.y + d[1], az: l.az }), 'Rücken');
   };
   function weg(c) {
+    if (HEU.von(c)) return wegHeute(c);
     const l = GGGRIFF.lage(c);
     if (!l || l.fest) return false;
     const pf = c.art === 'pflanze' ? GPLAN.data.db.byId.get(l.pid) : null,
@@ -1271,6 +1355,27 @@ export const GGZUFUSS = (() => {
     GGGRIFF.S.fass = null;
     S.schau = '';
     sage(`${name} ist weg. ${finger() ? 'Der Pfeil oben holt es zurück.' : 'Strg+Z holt es zurück.'}`, 4200);
+    markDirty(true);
+    return true;
+  }
+
+  // what stands there today: gone in this draft, a neighbour's thing or tree in every one
+  function wegHeute(c) {
+    const e = HEU.eintrag(c);
+    if (!e) return false;
+    if (S.hand) {
+      const h = S.hand;
+      legeWeg();
+      steh(h);
+    }
+    const w = HEU.weg(c);
+    if (!w) return false;
+    S.da = S.ang = S.nach = S.tipp = null;
+    S.unter = null;
+    GGGRIFF.S.fass = null;
+    S.schau = '';
+    const z = finger() ? 'Der Pfeil oben holt es zurück.' : 'Strg+Z holt es zurück.';
+    sage(`${e.name} ist weg${w === 'ueberall' ? ', in jedem Entwurf' : ''}. ${z}`, 4600);
     markDirty(true);
     return true;
   }
@@ -1339,7 +1444,7 @@ export const GGZUFUSS = (() => {
   const ZEILE = () => {
     const h = S.hand;
     if (h.zeiger && !h.finger) return [taste('Loslassen', 'hinstellen'), taste('Esc', 'doch nicht')];
-    if (h.c.art === 'pflanze') return [taste('Klick', 'hier pflanzen'), taste('Rechtsklick', 'doch nicht')];
+    if (!h.it || h.art === 'pflanze') return [taste('Klick', 'hier pflanzen'), taste('Rechtsklick', 'doch nicht')];
     return [taste('Klick', 'hinstellen'), taste('Mausrad', 'drehen'), taste('Rechtsklick', 'doch nicht')];
   };
   function male() {
@@ -1428,7 +1533,7 @@ export const GGZUFUSS = (() => {
     if (d.zeile.classList.contains('oben') !== !!S.form) d.zeile.classList.toggle('oben', !!S.form);
     zeig(d.unten, !!S.hand && h.finger);
     if (S.hand && h.finger) {
-      const p = h.c.art === 'pflanze';
+      const p = !h.it || h.art === 'pflanze';
       for (const b of d.unten.querySelectorAll('.gg-zf-rund')) b.hidden = p;
       d.unten.querySelector('.pri').classList.toggle('nein', h.o.lv > 1);
     }
@@ -1473,7 +1578,7 @@ export const GGZUFUSS = (() => {
       if (S.hand) {
         // the thing is gone (undone, another draft), another view: the hands are empty
         const h = S.hand,
-          da = h.c.art === 'bau' ? ding(h.c.id) === h.it : !!GPLAN.state.items[h.c.id];
+          da = h.heu ? HEU.gibt(h.c) : h.c.art === 'bau' ? ding(h.c.id) === h.it : !!GPLAN.state.items[h.c.id];
         if (!da) {
           legeWeg();
           steh(h);
@@ -1502,10 +1607,11 @@ export const GGZUFUSS = (() => {
         return;
       }
       applyCam();
+      HEU.warm();
       biete(dt);
       // what was chosen with the free mouse keeps its line
       const g = G(),
-        s = g && g.sel && (g.sel.art === 'bau' || g.sel.art === 'pflanze') && !HUD.LOCK.on ? g.sel : null;
+        s = g && g.sel && (g.sel.art === 'bau' || g.sel.art === 'pflanze' || HEU.von(g.sel)) && !HUD.LOCK.on ? { art: g.sel.art, id: g.sel.id } : null; // prettier-ignore
       S.wahl = s ? eintrag(s) : null;
       if (S.tipp && !eintrag(S.tipp.c)) S.tipp = null;
       if (S.da || S.tipp || S.wahl || S.satz || (D.tafel && (!D.tafel.hidden || D.last['d:u']))) male();
@@ -1518,6 +1624,7 @@ export const GGZUFUSS = (() => {
   }
   // the entry of one thing by its name
   function eintrag(c) {
+    if (HEU.von(c)) return HEU.eintrag(c);
     if (c.art === 'bau') {
       const it = ding(c.id),
         B = it && GBAU.built(it);
@@ -1618,7 +1725,7 @@ export const GGZUFUSS = (() => {
     e.stopPropagation();
     if (!d.zieht && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) {
       d.zieht = true;
-      if (d.e.oben || d.e.fest) return;
+      if (d.e.oben || d.e.fest || d.e.nurWeg) return;
       applyCam();
       nimm(d.e.c, { zeiger: [d.x, d.y], allein: e.shiftKey });
     }
@@ -1677,21 +1784,29 @@ export const GGZUFUSS = (() => {
       dreh(Math.sign(n), e.shiftKey ? 5 : 15);
     }
   }
-  // a click on something of today: it does not move here – said once for each kind, and how it could
-  function heutiges() {
+  // something of today farther away than one's hand reaches, or the house one stands in: the mouse is told once, a finger always (a tap is never answered with silence)
+  function heutiges(px) {
     const B = window.GGBEST;
-    if (!B || !B.getroffen || S.gesagt.size > 6) return false;
+    if (!B || !B.getroffen || !HEU.an()) return false;
     const r = cv.getBoundingClientRect(),
-      q = safe(() => B.getroffen({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }), null);
-    if (!q || q.art === 'baum' || S.gesagt.has(q.art)) return false;
-    if (q.p && Math.hypot(q.p[0] - P.x, q.p[1] - P.y) > 7) return false;
-    const n =
-      safe(() => (q.art === 'heute' ? (window.GBBEST.ding('h:' + q.id) || {}).name : window.GBBEST.name(q.id)), '') ||
-      'Das';
-    S.gesagt.add(q.art);
-    sage(`${n} steht heute schon da. Umstellen geht im Vogelblick: anklicken, dann „Verschieben“.`, 6500);
+      q = safe(() => B.getroffen({ clientX: px ? px[0] : r.left + r.width / 2, clientY: px ? px[1] : r.top + r.height / 2 }), null), // prettier-ignore
+      e = q && q.art !== 'baum' ? HEU.eintrag(q) : null;
+    if (!e || (e.nachbar && !px)) return false;
+    // (near enough: a moment later it offers itself)
+    if (!px && S.K.some(k => k.k === e.k)) return false;
+    const drin = e.art === 'haus' && hausInnen(e),
+      was = 'fern:' + q.art;
+    if (!px && (drin || S.gesagt.has(was))) return false;
+    S.gesagt.add(was);
+    const w = e.nurWeg ? 'wegnehmen' : wortE(e);
+    sage(
+      drin ? `${e.name}: Von draußen lässt sich das ${w}.` : `${e.name}: Geh näher heran, dann lässt sich das ${w}.`,
+      4600
+    );
     return true;
   }
+  const hausInnen = e =>
+    (e.raeume || []).some(r => GBREGELN.inP([P.x, P.y], GBREGELN.corners({ x: r.c[0], y: r.c[1], az: r.az }, [-r.hx, r.hx, -r.hy, r.hy]))); // prettier-ignore
 
   // ---------------- a phone ----------------
   function fingerAb(e) {
@@ -1753,7 +1868,7 @@ export const GGZUFUSS = (() => {
         S.tipp = null;
         lass(e);
         male();
-      }
+      } else if (heutiges([e.clientX, e.clientY])) lass(e);
       return;
     }
     lass(e);
@@ -1800,7 +1915,9 @@ export const GGZUFUSS = (() => {
     if (S.tipp) return S.tipp.c;
     const g = G(),
       s = g && g.sel;
-    return s && !HUD.LOCK.on && (s.art === 'bau' || s.art === 'pflanze') ? { art: s.art, id: s.id } : null;
+    return s && !HUD.LOCK.on && (s.art === 'bau' || s.art === 'pflanze' || HEU.von(s))
+      ? { art: s.art, id: s.id }
+      : null;
   };
   function tasteAn(e) {
     const k = String(e.key || '').toLowerCase();

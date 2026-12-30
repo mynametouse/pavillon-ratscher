@@ -374,6 +374,7 @@ export const GGFUSSREIN = (() => {
     daneben,
     sicht,
     band,
+    abstand,
     ring,
     krone,
     kegel,
