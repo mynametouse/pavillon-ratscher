@@ -32,6 +32,8 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
 done
 xcrun simctl spawn "$ID" log show --last 10m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
 grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
+# what Safari itself writes down of its memory: the heap of the program, what hangs on it, pictures, pages
+grep 'PerformanceLogging' "$OUT/alles.log" | cut -c1-240 | tail -160 > "$OUT/leistung.log"
 # what the process that draws has to say, and why it went, if it did (the simulator's processes are the Mac's: their crash reports lie with the Mac's)
 grep 'WebKit.GPU' "$OUT/alles.log" | grep -iE 'error|fail|assert|ANGLE|MTL|metal|shader|fault' | cut -c1-600 | tail -150 > "$OUT/gpu.log"; rm -f "$OUT/alles.log"
 sleep 5; for D in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports "$HOME/Library/Logs/CoreSimulator/$ID"; do

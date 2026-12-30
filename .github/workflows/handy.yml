@@ -95,6 +95,12 @@ jobs:
           sleep 2
           python tools/handy/webkit.py "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 Mini" 1200 || true
           kill $S; tail -3 out/melde.jsonl
+      - name: Woraus der Speicher des Programms besteht
+        run: |
+          V=$(python -c "import importlib.metadata as m; print(m.version('playwright'))"); mkdir -p "$RUNNER_TEMP/pw"; npm i --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright-core@$V"
+          (cd viz3/dist && python -m http.server 9362 > /dev/null 2>&1) & S=$!
+          sleep 2; timeout 1500 node tools/handy/haufen.mjs "$RUNNER_TEMP/pw" "http://localhost:9362/index.html?modus=garten&bauphase=0" 30 | tee out/haufen.txt || true
+          kill $S || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

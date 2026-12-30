@@ -9,6 +9,7 @@
 // off until it is started anew. So the first time is remembered – one name for all gardens of this address –, and the page loads by itself as the simple view (boot/einfach.js). That
 // holds for thirty days, or until somebody asks for the full one: the note at the first sight of the garden, and Menü → Einstellungen → Grafik.
 //   OHNE3D.einfach     is this visit the simple view? (?einfach: for this visit alone)          .stell(an)   the simple view or the full one, from now on (loads anew)
+//   OHNE3D.bilder(anders)   are the pictures taken the other way, as images (core/assets.js TEX2)?      .S.abbruch   how often in a row the phone cut a visit off (V60)
 //   OHNE3D.fertig()    the garden stands there (boot/boot.js): from here on a lost picture is what it was before, unless it is lost again and again
 // Runs before all others, imports only what imports nothing.
 import { EINFACH } from './einfach.js';
@@ -26,9 +27,47 @@ export const OHNE3D = (() => {
       return null;
     }
   };
+  // ---- V60: the phone cut the last visit off ----
+  // Safari closes a page that takes too much memory and loads it anew by itself; the second time in a short while it gives up and says so. So on a phone or a tablet the page notes every
+  // four seconds that it is there and can be seen, and takes the note back when it is left or covered. A note that still stands, and is fresh, says: cut off. Then this visit and those of
+  // the next thirty days are the simple view, with pictures of a quarter of their size (core/assets.js TEXHALF). S.abbruch: how often in a row
+  function abbruch() {
+    if (!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)) return 0;
+    const name = (window.PAV_RAUM || 'pav') + '-da';
+    let n = 0,
+      fort = false;
+    const da = () => {
+      try {
+        if (fort || document.hidden) localStorage.removeItem(name);
+        else localStorage.setItem(name, JSON.stringify({ t: Date.now(), n }));
+      } catch (e) {}
+    };
+    try {
+      const v = JSON.parse(localStorage.getItem(name) || 'null');
+      if (v && Date.now() - v.t < 25000) n = (v.n || 0) + 1;
+    } catch (e) {}
+    da();
+    setInterval(da, 4000);
+    document.addEventListener('visibilitychange', da);
+    window.addEventListener('pagehide', () => ((fort = true), da()));
+    window.addEventListener('pageshow', () => ((fort = false), da()));
+    return n;
+  }
+  S.abbruch = abbruch();
+  if (S.abbruch) merk({ at: Date.now(), speicher: S.abbruch });
   const einfach = FRAGE.test(location.search) || !!merk();
   // (sessionStorage: how often this tab has loaded anew by itself; the name as core/save.js makes it, which is not there yet)
   const KEY = (window.PAV_RAUM || 'pav') + '-ohne3d';
+  // (v60: the simple view gave up as well – on a phone the next try takes the pictures another way, core/assets.js TEX2; the one after that the first way again)
+  function bilder(anders) {
+    const name = (window.PAV_RAUM || 'pav') + '-als-bilder';
+    try {
+      if (anders) sessionStorage.setItem(name, sessionStorage.getItem(name) === '1' ? '' : '1');
+      return sessionStorage.getItem(name) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
   function geht() {
     try {
       const c = document.createElement('canvas');
@@ -147,7 +186,11 @@ export const OHNE3D = (() => {
     d.className = 'o3-hin';
     d.setAttribute('role', 'status');
     d.innerHTML =
-      '<p><b>Einfache Ansicht.</b> Beim Laden war die Grafik deines Browsers abgestürzt. Deshalb zeichnet der Garten jetzt ohne Glanz und mit weniger Feinheiten. Planen kannst du wie immer.</p>' +
+      (e.speicher > 1
+        ? '<p><b>Dein Gerät hat sehr wenig Speicher frei.</b> Schließ andere Apps und Tabs, dann läuft der Garten ruhiger.</p>'
+        : e.speicher
+          ? '<p><b>Einfache Ansicht.</b> Für die volle war auf deinem Gerät zu wenig Speicher frei. Deshalb zeichnet der Garten jetzt ohne Glanz und mit weniger Feinheiten. Planen kannst du wie immer.</p>'
+          : '<p><b>Einfache Ansicht.</b> Beim Laden war die Grafik deines Browsers abgestürzt. Deshalb zeichnet der Garten jetzt ohne Glanz und mit weniger Feinheiten. Planen kannst du wie immer.</p>') +
       '<div><button type="button" class="o3-haupt" data-o3="ok">In Ordnung</button><button type="button" data-o3="voll">Volle Ansicht versuchen</button></div>';
     d.addEventListener('click', x => {
       const w = x.target.closest('[data-o3]');
@@ -189,11 +232,7 @@ export const OHNE3D = (() => {
       if (geht()) {
         s.textContent = 'Es geht wieder, die Seite lädt neu …';
         zahl(0);
-        // (v60: the simple view gave up as well – on a phone the next try takes the pictures another way, core/assets.js TEX2; the one after that the first way again)
-        try {
-          if (aus)
-            sessionStorage.setItem('pav-als-bilder', sessionStorage.getItem('pav-als-bilder') === '1' ? '' : '1');
-        } catch (x) {}
+        if (aus) bilder(true);
         location.reload();
       } else s.textContent = 'Noch nicht. Der nächste Punkt hilft fast immer.';
     });
@@ -248,6 +287,7 @@ export const OHNE3D = (() => {
   return {
     maler,
     einfach,
+    bilder,
     stell,
     fertig,
     geht,

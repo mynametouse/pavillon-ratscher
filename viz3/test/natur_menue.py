@@ -326,7 +326,7 @@ with lib.browser() as b:
             for (w, h) in ((1536, 730), (1920, 950)):
                 groesse(w, h); rot = []
                 for q in werk:
-                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'geniessen', 'tagebuch', 'verweilen', 'neu', 'einf', 'schau', 'selbst'): continue
+                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'geniessen', 'tagebuch', 'verweilen', 'neu', 'handylink', 'einf', 'schau', 'selbst'): continue
                     frei()
                     try: oeffne(q['id']); settle(5); lande()  # (the aerial photo flies to the plan first and opens there)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue

@@ -7,7 +7,8 @@
 #   spiele     the keys of a game are buttons (gg/gg_spass.js): boule thrown by holding one down, a swing going higher, the catapult let go
 #   hand       a building going up: its bar in two rows; one's own hand (gg/gg_selbst.js): a finger marks a beam – letting go is the click – and saws it through
 #   lernen     the lesson „Garten“ from its first card to its last, done by the planner: every card in sight, in words for fingers, the library out of the way where the garden is meant
-#   speicher   compressed pictures, let go in the page's memory once the graphics card has them; one asked for again comes back (core/assets.js TEX2.leicht)
+#   speicher   compressed pictures and the nets' rows of numbers, let go in the page's memory once the graphics card has them; what is asked for again comes back (core/assets.js TEX2.leicht,
+#              core/netz_leicht.js); a visit the phone cut off is followed by the simple view (boot/ohne_3d.js)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher]
 import sys, os, json, re, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -218,6 +219,20 @@ with lib.browser() as b:
         # one of them handed over anew: a moment of its mean colour, then the picture again
         E("(() => { const T = new Set(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isCompressedTexture && v.onUpdate && v.mipmaps.length > 3) T.add(v); } }); window.__t = [...T].find(t => GAME.R.properties.get(t).__webglTexture); window.__g = TEX2.leicht.geholt; __t.needsUpdate = true; GAME.R.initTexture(__t); })(); 0")
         a = J("[TEX2.leicht.geholt - __g, [...__t.mipmaps[0].data.slice(0, 64)]]"); ok = bis("(d => d.slice(0, 4096).some((v, i) => v !== d[i % 16]))(__t.mipmaps[0].data)", 40)
-        ck('one asked for again comes back from the browser’s store', a[0] == 1 and ok and J("GAME.R.getContext().getError()") == 0, str(a)[:200]); c.close()
+        ck('one asked for again comes back from the browser’s store', a[0] == 1 and ok and J("GAME.R.getContext().getError()") == 0, str(a)[:200])
+        # the rows of numbers of the nets (core/netz_leicht.js): let go once they are up; whoever asks gets them back to the last digit, also after the net was taken down
+        ok = bis("NETZLEICHT.S.mb > 40", 40); r = J("NETZLEICHT.S")
+        E("""(() => { const n = 900, P = new Float32Array(n * 3).map((v, i) => Math.sin(i) * 2), C = new Float32Array(n * 3).map((v, i) => (i % 97) / 97), I = new Uint16Array(n).map((v, i) => (i * 7) % n), g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3)); g.setAttribute('color', new THREE.BufferAttribute(C.slice(), 3)); g.setIndex(new THREE.BufferAttribute(I.slice(), 1));
+          const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.raycast = () => {}; m.frustumCulled = false; m.position.set(GAME.cam.position.x, GAME.cam.position.y - 40, GAME.cam.position.z); GAME.scene.add(m);
+          window.__n = { g, m, P, C, I, fort: a => !!Object.getOwnPropertyDescriptor(a, 'array').get, gleich: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]) }; })(); 0""")
+        bild('16_netz'); E("NETZLEICHT.feg(true); 0"); d = J("[__n.fort(__n.g.attributes.position), __n.fort(__n.g.attributes.color), __n.fort(__n.g.index)]")
+        d += J("[__n.gleich(__n.g.attributes.position.array, __n.P), __n.fort(__n.g.attributes.position)]"); E("__n.g.dispose(); 0"); d += J("[__n.gleich(__n.g.index.array, __n.I)]"); bild('16_netz_neu'); d += J("[__n.gleich(__n.g.attributes.color.array, __n.C), GAME.R.getContext().getError()]")
+        ck('the rows of the nets are let go of once the graphics card has them', ok and r['geholt'] < r['n'] * 0.2, json.dumps(r)); ck('… and come back to the last digit, also after the net was taken down', d == [True, True, True, True, False, True, True, 0], str(d))
+        # a visit the phone cut off: the next one is the simple view, says why, and gives the full one back when asked
+        with pg.expect_navigation(wait_until='domcontentloaded', timeout=120000): E("Storage.prototype.removeItem = () => {}; setTimeout(() => location.reload(), 50); 0")  # (a page that is cut off takes nothing back)
+        pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=420000); pg.wait_for_timeout(1500)
+        r = J("[OHNE3D.einfach, OHNE3D.S.abbruch, TEXHALF.level, (document.querySelector('.o3-hin') || {}).textContent || '', JSON.parse(localStorage.getItem('pav-da') || '{}').n]"); pg.screenshot(path=os.path.join(OUT, '17_einfach.png'))
+        ck('cut off by the phone: the next visit is the simple view and says why', r[0] and r[1] == 1 and r[2] == 2 and 'zu wenig Speicher frei' in r[3] and r[4] == 1, json.dumps(r, ensure_ascii=False)); c.close()
     ck.errors(errs)
 ck.done()

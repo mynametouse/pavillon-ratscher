@@ -6,6 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -233,14 +234,15 @@ window.TEXHALF = TEXHALF;
     try {
       kept = Math.max(1, +SAVE.raw('pav-texlevel') || 1);
     } catch (e) {}
+    // (v60: cut off, that is – a page somebody closed while it was loading says nothing about the memory of the phone)
     const P = LOADLOG.prev;
-    if (P && (P.tex || 0) >= kept) {
+    if (OHNE3D.S.abbruch && P && (P.tex || 0) >= kept) {
       kept = Math.min(2, (P.tex || 0) + 1);
       try {
         SAVE.setRaw('pav-texlevel', String(kept));
       } catch (e) {}
     }
-    TEXHALF.level = kept;
+    TEXHALF.level = OHNE3D.S.abbruch ? 2 : kept;
   }
   TEXHALF.on = TEXHALF.level > 0;
 }
@@ -316,10 +318,7 @@ export const TEX2 = (() => {
   const q = (location.search.match(/[?&]tex2=(\d)/) || [])[1];
   // (v60) on phones and tablets everywhere: decoded to plain RGBA the same pictures take four to eight times the memory, and Safari closes a page that takes too much. After two
   // crashes in a row „Nochmal versuchen“ takes the images instead (boot/ohne_3d.js): the one thing that is then different
-  let bilder = false;
-  try {
-    bilder = TEXHALF.on && sessionStorage.getItem('pav-als-bilder') === '1';
-  } catch (e) {}
+  const bilder = TEXHALF.on && OHNE3D.bilder();
   S.dflt = TEX2_LIVE || /\/vorschau\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if (TEXHALF.on) S.dflt = true;
   if (q === '0') S.why = 'aus (?tex2=0)';

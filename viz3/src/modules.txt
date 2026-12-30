@@ -33,6 +33,7 @@ core/tasks.js               # TASKS: tasks as data – steps advance on KERN eve
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/grob.js                # altlasten: a coarse net of a model for far away (corners drawn together on a grid)
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
+core/netz_leicht.js         # V60 on a phone the rows of numbers of a net are let go of once the graphics card has them; whoever asks gets them read back (NETZLEICHT)
 core/mats.js                # shared materials MAT
 core/geo.js                 # box/cylinder builders with collision + walk registry (COL, WALK), building registry (bldBegin/bldEnd, BUILD)
 core/detail.js              # V16b1 detail textures of the ground shaders as one texture array (DETAIL); sampler count check and fallback (GLCHECK)

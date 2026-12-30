@@ -252,7 +252,7 @@ whenLoaded(() => setTimeout(male, 400));
 // fertig(g, S, { fern, schatten, drin }): the set's meshes into the group g
 const stat = { netze: 0, dreiecke: 0 };
 export function fertig(g, S, o = {}) {
-  const N = S.netze();
+  const N = S.netze(true);
   for (const k in N) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(N[k].p, 3));

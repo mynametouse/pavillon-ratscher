@@ -827,6 +827,7 @@ export function envLoad(mode) {
       tex.needsUpdate = true;
       const rt = pmrem.fromEquirectangular(tex);
       tex.dispose();
+      tex.image.data = null; // (v60: what makes the light keeps the last picture it was given – eight megabytes nobody looks at again)
       envCache[mode] = rt;
       delete envBusy[mode];
       if (window.DN && LATE.DN.active) LATE.DN.update(true);

@@ -472,6 +472,9 @@ export const FARBBUENDEL = (() => {
       for (let i = x.gr; i < NS; i++) bis[i] = ni;
       return x;
     });
+    const mitC = !eins || m0.vertexColors,
+      geo = new THREE.BufferGeometry(),
+      zahlen = k => geo.attributes[k] && geo.attributes[k].array;
     const N = {
       key,
       art: art.key,
@@ -482,16 +485,24 @@ export const FARBBUENDEL = (() => {
       bis,
       tot: 0,
       nv,
-      P: new Float32Array(nv * 3),
-      Q: new Float32Array(nv * 3),
-      C: !eins || m0.vertexColors ? new Float32Array(nv * 3) : null,
-      M: eins ? null : new Float32Array(nv * 2),
+      // (its rows are asked for at the net itself: on a phone they are let go of once the graphics card has them, core/netz_leicht.js)
+      get P() {
+        return zahlen('position');
+      },
+      get Q() {
+        return zahlen('normal');
+      },
+      get C() {
+        return zahlen('color');
+      },
+      get M() {
+        return zahlen('aRM');
+      },
       ix: nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni),
       mesh: null,
     };
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(N.P, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(N.Q, 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     if (art.uv) {
       const U = new Float32Array(nv * 2);
       for (const x of teile) {
@@ -503,8 +514,8 @@ export const FARBBUENDEL = (() => {
       }
       geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     }
-    if (N.C) geo.setAttribute('color', new THREE.BufferAttribute(N.C, 3));
-    if (N.M) geo.setAttribute('aRM', new THREE.BufferAttribute(N.M, 2));
+    if (mitC) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    if (!eins) geo.setAttribute('aRM', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
     for (const x of teile) {
       x.N = N;
       schreibOrt(x);
