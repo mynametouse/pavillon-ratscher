@@ -49,7 +49,8 @@ if 'dateien' in teile:
     D = sorted(glob.glob(os.path.join(PLANER, 'garten-*.js')) + glob.glob(os.path.join(PLANER, 'lazy', '*.js')) + glob.glob(os.path.join(PLANER, '*.html')) + glob.glob(os.path.join(PLANER, 'start.*')) + glob.glob(os.path.join(PLANER, 'gaerten.js')) + glob.glob(os.path.join(PLANER, 'beispiele', '*.json')))
     ck('the program, its page and its side programs are there', len(D) >= 8 and any('garten-' in d for d in D), str(len(D)))
     for d in D:
-        text = open(d, encoding='utf8').read(); n = os.path.relpath(d, PLANER)
+        # (dashes and quotation marks stand as numbers in the program, so that it fits into one byte a character: bauen3d.py)
+        text = re.sub(r'\\u(20[0-9a-fA-F]{2})', lambda m: chr(int(m[1], 16)), open(d, encoding='utf8').read()); n = os.path.relpath(d, PLANER)
         for u in UNSICHTBAR[3 if d.endswith('.js') else 0:]: text = re.sub(u, ' ', text, flags=re.S)
         L = findet(text)
         for z in L: print('   ', n, '…', z)

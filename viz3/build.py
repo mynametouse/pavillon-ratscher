@@ -162,6 +162,11 @@ def three_ohne_doppelte():
     d = "if ( typeof ReadableStream === 'undefined' || response.body === undefined || response.body.getReader === undefined ) {"
     if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
     src = src.replace(d, d.replace(' ) {', ' || ! loading[ url ].some( c => c.onProgress ) ) { // pavillon'))
+    # V65: a further texture object for a picture that is on the graphics card already needs no look at the picture itself. three asks for it only to see whether it is there, and a phone,
+    # whose page has let go of the picture (src/core/netz_leicht.js), read it back for that answer
+    d = 'const image = texture.image;\n\n\t\t\tif ( image === null ) {'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+    src = src.replace(d, d.replace('= texture.image;', '= texture.source.version === properties.get( texture.source ).__version ? texture.source : texture.image; // pavillon'))
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True)
     f = os.path.join(ziel, 'three.%s.module.js' % hashlib.sha1(src.encode()).hexdigest()[:8]) # (natur-fluss: named by what is in it – work folders that share node_modules wrote over each other's)
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:

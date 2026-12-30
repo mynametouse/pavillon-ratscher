@@ -241,6 +241,8 @@ export const ENTWPRUEF = (() => {
       ]) {
         // prettier-ignore
         const p = [z[0], z[1]];
+        // (the path through a ready-made corner: one comes in on one side and goes out on the other)
+        if (/^ent-ecke-/.test(u.it.st || '')) continue;
         // (at a door, or at the foot of its steps)
         if (
           rand(p[0], p[1], site.boundary) < 1.4 ||
