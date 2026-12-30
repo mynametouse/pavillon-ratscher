@@ -382,7 +382,18 @@ vec4 wgFund( vec2 q, float fw ) {
   // And what grows in a bed or a meadow does not grow on a way that leads through it.
   const WEG = /^weg_(rand|feld|lose)/,
     PLATTE = /^weg_platte/,
-    HAERTE = { gras: 0, tritt: 1, mulch: 1, kies: 2, splitt: 2, platten: 3, rasengitter: 3.2, pflaster: 3.5, klinker: 3.6, bohlen: 4 };
+    HAERTE = {
+      gras: 0,
+      tritt: 1,
+      mulch: 1,
+      kies: 2,
+      splitt: 2,
+      platten: 3,
+      rasengitter: 3.2,
+      pflaster: 3.5,
+      klinker: 3.6,
+      bohlen: 4,
+    };
   // (q: { P outline, K its box }; thousands of places are asked of each)
   const drin = (q, x, y, r = 0) => {
     const K = q.K;

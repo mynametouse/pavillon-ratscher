@@ -22,8 +22,8 @@
 
 - **Ein Netz für die Fläche, kein Netz je Stein.** Der Bildpunkt trägt Meter im Muster (`uv`). Das Programm `wegflur-pflaster` rechnet daraus für jeden Punkt seinen Stein: Fuge, Fase, Farbton, Körnung, Moos, Reifenspur. Weil jeder Stein seinen Ton aus seiner Nummer bekommt, wiederholt sich nichts. Fugen mitteln sich über die Größe des Bildpunkts, darum flimmert auch aus 90 m nichts.
 - Alle drei Beläge teilen sich **ein** Programm (4 Bilder, kein vorzeitiges `return`). Muster, Farben und Öffnungen sind Werte.
-- Randsteine sind eigene Körper mit Fugen und Fase, die Halme in den Gittern stehen einzeln (höchstens 760, weiter weg reicht das Bild).
-- **Kosten:** 14 m Einfahrt, 3 m breit: rund 6.500 Dreiecke, 4 Netze. Rasengitter 2,8 × 5,4 m mit Halmen: 7.500.
+- Randsteine sind eigene Körper mit Fugen und Fase, die Halme in den Gittern stehen einzeln (höchstens 420, weiter weg reicht das Bild).
+- **Kosten:** 14 m Einfahrt, 3 m breit: rund 6.500 Dreiecke, 4 Netze. Rasengitter mit Halmen: rund 3.000 mehr.
 - **Anschlüsse in `gb_weg.js`:** `MEHR[belag]` baut, `MEHR_WAHL` bringt Fragen, `MEHR_REIN` räumt auf, `MEHR_RAT` berät. Einzelne Antworten einer Frage können `wenn(o)` haben: Beim Klinker stehen nur Rot und Braun da.
 
 ## Woher die Zahlen kommen

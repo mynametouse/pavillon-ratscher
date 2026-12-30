@@ -420,7 +420,7 @@ export const GBPFLASTER = (() => {
         if (rnd(i * 1.7 + j * 31.3, k) < 0.95 - 0.8 * m) Q.push([x, y, m, i * 7 + j * 311]);
       }
     // (a large yard: fewer openings with blades of their own, the picture has green in all of them)
-    const n = min(760, Q.length);
+    const n = min(420, Q.length);
     for (let i = 0; i < n; i++) {
       const [x, y, m, s] = Q[floor(((i + 0.5) * Q.length) / n)],
         a = rnd(s, k + 1) * 2 * PI;

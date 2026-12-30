@@ -285,3 +285,23 @@ test('the cards: a paved and a clinker path, a driveway in each of the three, th
     );
   }
 });
+
+test('a car stands along the way it is set on, along the longer side of its place or its roof, and as somebody likes where neither is', () => {
+  const lege = (typ, L, o) => ({ typ, ...GBFORM.legen(L, o) }),
+    weg = lege('weg-frei', [[9.2, 19.9], [9.2, 13.5], [9.1, 1.2]], { b: 3 }), // prettier-ignore
+    bogen = lege('weg-frei', [[-20, 0], [-14, 1], [-10, 5], [-9, 11]], { b: 3 }), // prettier-ignore
+    platz = lege('platz-frei', [[0, 0, 1], [2.5, 0, 1], [2.5, 5, 1], [0, 5, 1]], { zu: true }), // prettier-ignore
+    dach = { typ: 'sitzpavillon', x: 30, y: 0, az: 235, o: { w: 3.2, d: 5 } },
+    hof = lege('platz-frei', [[24, -6, 1], [40, -6, 1], [40, 6, 1], [24, 6, 1]], { zu: true }), // prettier-ignore
+    alle = [weg, bogen, platz, dach, hof],
+    // the angle between two directions, whichever way they point
+    ab = (r, w) => (Math.acos(Math.min(1, Math.abs(r[0] * Math.cos(w) + r[1] * Math.sin(w)))) * 180) / Math.PI;
+  assert.ok(ab(P.laengs(alle, 9.6, 10), Math.PI / 2) < 1.5, 'along the drive');
+  const [a, b] = [P.laengs(alle, -17, 0.4), P.laengs(alle, -9.4, 9)];
+  assert.ok(ab(a, 0) < 15 && ab(b, Math.PI / 2) < 20, 'and along its bend: ' + JSON.stringify([a, b]));
+  assert.ok(ab(P.laengs(alle, 1.2, 2), Math.PI / 2) < 0.5, 'along the longer side of the parking place');
+  // (a roof in the middle of a yard: the roof counts. Its depth lies 90° left of its azimuth 235°)
+  assert.ok(ab(P.laengs(alle, 30.3, 0.4), ((180 - 235) * Math.PI) / 180) < 0.5, 'under the roof');
+  assert.ok(ab(P.laengs(alle, 25, -5), 0) < 0.5, 'beside it: along the yard');
+  assert.equal(P.laengs(alle, 5, -20), null);
+});

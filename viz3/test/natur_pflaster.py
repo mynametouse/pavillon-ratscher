@@ -89,11 +89,11 @@ with lib.browser() as b:
             E("TP.leer(); 0"); i = einfahrt(belag); ruhe(); oben(M[0], M[1], 14, 50); bild(f'1_{belag}')
             q = J(f"(l => ({{ name: l.B.facts.name, tris: l.tris, netze: l.group.children.length }}))(GB3D.LIVE.get({i}))")
             t = L[belag] = E("GBAU.listText()")
-            ck(f'{belag}: a drive of 17 m stands there, not more than nine thousand triangles', wort in q['name'] + t and q['tris'] < 9000, json.dumps(q, ensure_ascii=False))
-            ck(f'{belag}: the list has the gravel, the bed and the edging', all(w in t for w in ('Schotter', 'Splitt', 'Randstein')), t[:700])
+            ck(f'{belag}: a drive of 17 m stands there, no more triangles than a gravel path with its stones', wort in q['name'] + t and q['tris'] < (12000 if belag == 'rasengitter' else 9000), json.dumps(q, ensure_ascii=False))
+            ck(f'{belag}: the list has the gravel, the bed and the edging', all(w in t.lower() for w in ('schotter 0/32', 'splitt 2/5', 'randstein')), t[:700])
         P = J("GAME.R.info.programs.filter(p => /wegflur-pflaster/.test(p.cacheKey)).length")
         ck('one program draws all three', P == 1, P)
-        F = E("window.FRAG"); txt = glsl.aktiv(F[-1]) if F else ''; tex = len(set(re.findall(r'uniform\s+(?:highp |mediump |lowp )?sampler\w+\s+(\w+)', txt)))
+        F = E("window.FRAG"); txt = '\n'.join(glsl.aktiv(F[-1])) if F else ''; tex = len(set(re.findall(r'uniform\s+(?:highp |mediump |lowp )?sampler\w+\s+(\w+)', txt)))
         frueh = {k: v for k, v in glsl.frueh(F[-1]).items() if k.startswith('pf')} if F else None
         ck('… with no more than sixteen pictures and no early return of its own', bool(F) and tex <= 16 and not frueh, json.dumps([len(F), tex, frueh]))
         # the properties: what fits concrete stones, and what does not

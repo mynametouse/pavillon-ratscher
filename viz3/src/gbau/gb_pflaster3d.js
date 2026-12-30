@@ -103,7 +103,7 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
   vec4 A = rnd ? vec4( pfB.xy, pfA.z, 0.0 ) : pfA;
   pfStein( q, A, p, h, id );
   if ( rnd ) id += 517.0;
-  vec2 w = max( fwidth( vNormalMapUv ), vec2( 0.0006 ) );   // what a pixel covers, along and across
+  vec2 gx = dFdx( vNormalMapUv ), gy = dFdy( vNormalMapUv ), w = max( abs( gx ) + abs( gy ), vec2( 0.0006 ) );   // what a pixel covers, along and across
   float wm = max( w.x, w.y ), fern = smoothstep( 0.35, 1.1, max( w.x / ( 2.0 * h.x ), w.y / ( 2.0 * h.y ) ) );
   float s = ( vColor.a - 0.5 ) * 1.2, tritt = vColor.b / max( vColor.r, 0.001 ), wagen = step( 0.99, tritt );   // metres inside the edge, how much it is walked or (1 added) driven on
   tritt = max( 0.0, tritt - wagen );
@@ -128,7 +128,7 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
   if ( pfB.w > 0.5 ) c *= mix( 1.0, 0.62 + 0.38 * smoothstep( 0.0, 0.05, min( r.x, r.y ) + 0.05 * wolke.r ), step( 0.62, h3 ) );
   c *= 1.0 + pfK.x * ( h3 - 0.5 ) * 2.0;
   c = mix( c, ( pfC1 * 1.1 + pfC2 + pfC3 * 0.9 ) / 3.0, fern );
-  vec4 ko = textureGrad( normalMap, q * 3.9 + vec2( h2, h3 ), dFdx( vNormalMapUv ) * 3.9, dFdy( vNormalMapUv ) * 3.9 );
+  vec4 ko = textureGrad( normalMap, q * 3.9 + vec2( h2, h3 ), gx * 3.9, gy * 3.9 );
   c *= 1.0 + ( ko.b - 0.5 ) * pfK.z;
   // dust ground in where one walks, a film of algae at the sides
   c = mix( c, vec3( dot( c, vec3( 0.33 ) ) ) * vec3( 1.1, 1.03, 0.92 ), 0.2 * tritt * ( 1.0 - wagen ) );
@@ -149,16 +149,18 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
     // the lattice: like the squares of one colour on a chess board, a third of a stone further in every other row
     float z = mod( floor( q.y / A.y ), 2.0 ); vec2 t = vec2( q.x + 0.2 * z, q.y ) / 0.1, i = floor( t ), o = ( fract( t ) - 0.5 ) * 0.1, a = abs( o );
     float d1 = max( a.x, a.y ) - ${GBPFLASTER.LOCH[0].toFixed(4)}, d2 = ( a.x + a.y - ${GBPFLASTER.LOCH[1].toFixed(4)} ) * 0.7071, d = max( d1, d2 );
-    d -= ( texture2D( wgRausch, q * 5.3 ).g - 0.5 ) * 0.016 * ( 1.0 - tritt );   // (what is not driven on creeps over the rim)
+    d -= ( textureGrad( wgRausch, q * 5.3, gx * 5.3, gy * 5.3 ).g - 0.5 ) * 0.016 * ( 1.0 - tritt );   // (what is not driven on creeps over the rim)
     float da = step( mod( i.x + i.y, 2.0 ), 0.5 ), weg = smoothstep( 0.05, 0.16, wm );
     float offen = mix( da * clamp( 0.5 - d / max( wm, 0.0015 ), 0.0, 1.0 ), 0.42, weg );
     vec2 e = d1 > d2 ? ( a.x > a.y ? vec2( sign( o.x ), 0.0 ) : vec2( 0.0, sign( o.y ) ) ) : sign( o ) * 0.7071;
     pfN -= e * da * ( 1.0 - smoothstep( 0.0, 0.004, abs( d ) ) ) * 0.7 * ( 1.0 - weg ) * step( 0.0, d );
     // grass: each opening greener or drier, the blades as light and dark strokes, soil where the wheels run
-    float hi = pfH( i + 3.3 ); vec4 gr = texture2D( wgRausch, q * vec2( 13.0, 9.0 ) + hi * 5.0 ), gs = texture2D( wgRausch, q.yx * vec2( 21.0, 7.0 ) + hi * 3.0 );
+    float hi = pfH( i + 3.3 ); vec2 mr = vec2( 13.0, 9.0 ), ms = vec2( 21.0, 7.0 );   // (inside a branch a picture is asked with its steps told: docs/planer/grafik.md)
+    vec4 gr = textureGrad( wgRausch, q * mr + hi * 5.0, gx * mr, gy * mr ), gs = textureGrad( wgRausch, q.yx * ms + hi * 3.0, gx.yx * ms, gy.yx * ms );
     vec3 gc = mix( vec3( 0.1, 0.138, 0.03 ), vec3( 0.2, 0.192, 0.066 ), hi * 0.6 + 0.4 * weit.g ) * mix( 0.5 + gs.b, 1.0, weg );
-    float kahl = smoothstep( 0.55, 0.95, tritt * 0.9 + ( hi - 0.5 ) * 0.55 + ( gr.b - 0.5 ) * 0.6 );
-    gc = mix( gc, vec3( 0.105, 0.083, 0.056 ) * ( 0.6 + 0.8 * gr.b ), kahl );
+    // (the wheels wear the middle of an opening bare, along its rim the grass holds out)
+    float kahl = smoothstep( 0.5, 1.05, tritt * 0.86 + ( hi - 0.5 ) * 0.4 + ( gr.b - 0.5 ) * 0.7 + 0.5 * ( smoothstep( 0.0, 0.034, - d ) - 0.62 ) * ( 1.0 - weg ) );
+    gc = mix( gc, vec3( 0.128, 0.094, 0.044 ) * ( 0.55 + 0.8 * gr.b ), kahl * 0.9 );
     gc *= mix( mix( 0.55, 1.0, smoothstep( 0.0, 0.014, - d ) ), 0.9, weg );
     fuge *= 1.0 - offen;
     c = mix( c, gc, offen ); pfN = mix( pfN, ( gs.bg - 0.5 ) * 0.9 * ( 1.0 - weg ), offen ); pfTief = offen;

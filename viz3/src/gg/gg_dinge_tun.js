@@ -10,6 +10,8 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
 import { floorAt } from '../game/walkable.js'; // v65-dinge
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGALMEHR } from './gg_alltag_mehr.js';
 export const GGTUN = (() => {
@@ -118,6 +120,18 @@ export const GGTUN = (() => {
   const HOCH = new THREE.Vector3(0, 1, 0),
     [N, V] = [new THREE.Vector3(), new THREE.Vector3()],
     [QA, QB] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  // how thick the way or the place is that lies at (x, y), over the ground (gb_weg3d.js hebe keeps it): who walks on it is carried by squares, each level in itself and with gaps
+  // on the outside of a bend, so a wheel does not ask them
+  function dicke(x, y) {
+    let d = 0;
+    for (const L of GB3D.LIVE.values()) {
+      const f = L.hubWeg && L.hubWeg.length && L.B.foot && L.B.foot.form;
+      if (!f || !f.length) continue;
+      const [e] = GBFORM.eigen(L.it, [[x, y]]);
+      if ((Array.isArray(f[0][0]) ? f : [f]).some(P => GBFORM.drin(P, e[0], e[1]))) d = Math.max(d, L.hubWeg[0]);
+    }
+    return d;
+  }
   function neige(m, q) {
     const t = GGINNEN.dinge(q.id).find(k => k.g === m);
     if (!t || !t.e) return false;
@@ -137,10 +151,10 @@ export const GGTUN = (() => {
         const z = KERN.ground(V.x, -V.z);
         return [z, Math.max(z, Math.min(z + 0.3, floorAt(V.x, -V.z, z + 0.3)))];
       }),
+      dick = dicke(m.matrixWorld.elements[12], -m.matrixWorld.elements[14]),
       belag = ort.map(q => q[1]),
-      dick = Math.min(...ort.map(q => q[1] - q[0])),
-      // (a deck is level whatever the ground below it does; a way follows the ground, though who walks on it is carried by squares, each level in itself)
-      eben = Math.max(...belag) - Math.min(...belag) < 0.015,
+      // (a way follows the ground; a deck is level whatever the ground below it does)
+      eben = Math.max(...belag) - Math.min(...belag) < 0.015 && ort.every(q => q[1] - q[0] > dick - 0.005),
       Z = ort.map(q => (eben ? q[1] : q[0] + dick) - W4.elements[13]);
     let sa = (Z[1] + Z[3] - Z[0] - Z[2]) / (4 * a),
       sb = (Z[0] + Z[1] - Z[2] - Z[3]) / (4 * b);

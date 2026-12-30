@@ -1822,7 +1822,9 @@ export const GBAU = (() => {
     const schon = (window.GG && window.GG.on && window.GGTAUSCH && window.GGTAUSCH.wahl(it)) || '';
     for (const e of T.wahl || [])
       if (e.k !== schon && (!e.wenn || e.wenn(o)))
-        h += chips(e.k, e.opt.some(q => q.wenn) ? e.opt.filter(q => !q.wenn || q.wenn(o)) : e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense (v65: a single choice too)
+        h += chips(e.k, e.opt.some(q => q.wenn) ? e.opt.filter(q => !q.wenn || q.wenn(o)) : e.opt, o[e.k], {
+          label: e.name,
+        }); // natur-wege: wenn – only where it makes sense (v65: a single choice too)
     cut('wahl');
     // echt-bauen baukasten: a free building has the size of its parts
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
