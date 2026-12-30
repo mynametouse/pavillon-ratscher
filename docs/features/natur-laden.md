@@ -31,6 +31,22 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - **`LADENETZE`, `laden_rundbox`**: dieselben Zahlen Bit für Bit (`viz3/test/unit/natur_laden.test.mjs`), nur ohne Umwege.
 - Die gemeinsamen Zufallszahlen laufen unverändert weiter: Bäume, Gras und Blumen stehen, wo sie standen.
 
+## Laden ohne Wegwerfdinge (V61)
+
+Beim Suchen nach dem Speicher des Handys (`docs/features/auf-dem-handy.md`) zeigte sich, wo die Zeit beim Laden bleibt: Der Browser legte bis zum ersten Bild **8,8 GB** kleine Dinge an, die er gleich wieder wegwarf. Jedes davon kostet Rechenzeit, und auf einem Handy steht der Speicher dafür kurz doppelt da. Jetzt sind es **5,1 GB**.
+
+| Fund | was da geschah | jetzt |
+|---|---|---|
+| `garden/hof_hubert.js` (2,5 GB) | Für jeden Punkt der Bodenkarte wurde jedes Haus des Nachbarn Ecke für Ecke gefragt, jede Ecke als neues Paar | je Haus eine Kiste drumherum, gefragt wird nur, wer darin liegt; ohne Paare |
+| `boot/laden_ecken.js` (`LADEECKEN`) | three legt für jede Ecke eines Netzes einen Vektor an, wenn es Kisten, Kugeln und Richtungen rechnet, und kopiert ein Netz zweimal | dieselben Zahlen geradeaus aus der Reihe gerechnet, Bit für Bit gleich (`viz3/test/unit/laden_ecken.test.mjs`) |
+| `garden/baum_krone.js`, `garden/stream.js`, `garden/details_haus2_netz.js` | dasselbe in eigenen Schleifen | einfache Schleifen |
+| `garden/env.js` (1,1 s) | die Wege auf der Bodenmaske wurden auf der ganzen Fläche weichgezeichnet | nur in dem Kasten, in dem Wege liegen; die Maske ist gleich (Prüfsumme) |
+| `build.py` `three_ohne_doppelte`, `core/detail.js` | die Zahl der Lichter wurde in jedem Zeichenprogramm in vier Durchgängen eingesetzt, und jeder Text beim Prüfen mehrmals von Kommentaren befreit | ein Durchgang, einmal je Programm |
+
+Auf dem Chat-Rechner sank der Abschnitt „Module“ von 6,7 auf rund 5,2 Sekunden. Wie viel es auf Falkos Laptop bringt, sagt dort das Protokoll des Ladebildschirms (`LADEZEIT`).
+
+**Wer ein Netz baut:** in Schleifen über tausende Ecken nichts anlegen, also keine `new Vector3()`, keine Paare `[x, y]`, kein Zerlegen (`const [x, y] = p`). Einmal davor anlegen, darin nur rechnen.
+
 ## Messen
 
 - `python3 viz3/test/run.py --serve natur_laden:start` – ein Start wie auf der Website, Prüfungen.

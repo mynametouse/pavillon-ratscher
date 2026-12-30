@@ -314,12 +314,22 @@ export const GGFERTIG = (() => {
 
   // ---------------- on the shelf „Ideen“ ----------------
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
-  function kopf() {
+  // (v61: a template that lies there has one short head on the shelf. dazu: the button that belongs to it, „Warum so?“; what is rarer stands in mehr())
+  const sitzKnopf = s =>
+      s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '',
+    tonKnopf = T =>
+      T
+        ? `<button type="button" class="gg-chip sm${T.an ? ' on' : ''}" data-fertig="ton" aria-pressed="${T.an}" title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben. Ein gemeinsamer Anstrich bringt am meisten Ruhe in den Garten: rund ${eur(T.eur)} Farbe.">Alle Häuser in ${esc(T.name)}</button>`
+        : '';
+  function mehr() {
+    const s = sitz(),
+      T = ton();
+    return { worte: [...(s ? ['Sitzplatz'] : []), ...(T ? ['Hausfarbe'] : [])], html: sitzKnopf(s) + tonKnopf(T) };
+  }
+  function kopf(dazu) {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
-      da = g && GGIDEEN.regal.gezeigt === g.name,
-      s = da && sitz(),
-      T = da && ton(); // (v25-stimmig)
+      da = g && GGIDEEN.regal.gezeigt === g.name;
     const chip = (v, t) =>
       `<button type="button" class="gg-chip sm${R.abend === v ? ' on' : ''}" data-fertig="${v ? 'abend' : 'tag'}" aria-pressed="${R.abend === v}">${t}</button>`;
     const wird = R.laeuft && finde(R.laeuft);
@@ -336,10 +346,7 @@ export const GGFERTIG = (() => {
             // v25-erleben: the garden shows itself; then one's own way into it (v26-stimmig: the walk leads to its second place too – one button less)
             '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
             '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
-            (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
-            (T
-              ? `<button type="button" class="gg-chip sm${T.an ? ' on' : ''}" data-fertig="ton" aria-pressed="${T.an}" title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben. Ein gemeinsamer Anstrich bringt am meisten Ruhe in den Garten: rund ${eur(T.eur)} Farbe.">Alle Häuser in ${esc(T.name)}</button>`
-              : '') +
+            (dazu || sitzKnopf(sitz()) + tonKnopf(ton())) + // (v25-stimmig)
             '</div>'
           : '') +
       '</div>'
@@ -374,6 +381,7 @@ export const GGFERTIG = (() => {
     ton,
     streiche,
     kopf,
+    mehr,
     klick,
     // the garden that lies there and has its row of buttons here: its name
     get da() {

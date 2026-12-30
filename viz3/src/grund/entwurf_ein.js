@@ -15,6 +15,7 @@ import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { BASE } from '../core/head.js';
+import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { FORTSCHRITT } from '../core/haeppchen.js';
 import { GBFORM } from '../gbau/gb_form.js';
@@ -58,6 +59,7 @@ export const ENTEIN = (() => {
     reihe: null, // the ids of those that stay (the others have no room here, or are weak beside them); null: not all drawn yet
     soll: null, // a click on one that is not drawn yet …
     weg: null, // … and how far it is (GGIDEEN.unterwegs)
+    halt: () => 0, // … and the watch of „Rückgängig“ over it is over
     laeuft: false,
     offen: 0, // so many are still to be drawn for the first time …
     F: null, // … how far that is …
@@ -67,6 +69,7 @@ export const ENTEIN = (() => {
     wird: null, // the one that is being laid
     gezeigt: null, // the one that lies in the draft …
     D: null, // … and its design, when it comes out of the window (with a corner more, say: the card's is another one)
+    war: new Map(), // by their names, those that were laid here: { k, D } („Rückgängig“ brings one back)
     einzeln: '', // the one that is drawn alone just now
     ueber: '', // the card the pointer is on
     gleich: 0,
@@ -204,6 +207,19 @@ export const ENTEIN = (() => {
     S.weg = null;
     return w || { ende() {} };
   };
+  // (v61: „Rückgängig“ between the click and the garden stops it already while it is only being drawn – it took back what was done before, and the garden came all the same;
+  // once it is laid gg/gg_ideen.js watches over it the same way)
+  const kommt = id => {
+    const V = window.GG && window.GG.verlauf,
+      T = ENTVORLAGEN.finde(id);
+    if (!V || !V.rechnet) return () => 0;
+    return V.rechnet((T && T.name) || 'Garten', () => {
+      if (S.soll !== id) return;
+      S.soll = null;
+      weg().ende(false);
+      neu();
+    });
+  };
   // (a template alone: three steps for its first drawing, eight more for the better ones, rarely more: entwurf/entwurf.js schritte)
   const SCHRITTE = 11;
   // one that is clicked before it is drawn goes before all the others: laid as soon as it is there (without a click it is only drawn: the pointer rests on its card)
@@ -225,7 +241,7 @@ export const ENTEIN = (() => {
           S.soll = null;
           const k = S.karten.get(id);
           if (k) lege(k);
-          else (weg().ende(false), (S.fehler = 'Für diesen Garten ist hier kein Platz.'));
+          else (weg().ende(false), S.halt(), (S.fehler = 'Für diesen Garten ist hier kein Platz.'));
         }
         neu();
       };
@@ -242,7 +258,7 @@ export const ENTEIN = (() => {
       S.fehler = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
     }
     if (S.einzeln === nr + id) S.einzeln = '';
-    if (nr === S.nr && S.soll === id) (weg().ende(false), (S.soll = null));
+    if (nr === S.nr && S.soll === id) (weg().ende(false), S.halt(), (S.soll = null));
     neu();
   }
   if (typeof document !== 'undefined')
@@ -321,7 +337,17 @@ export const ENTEIN = (() => {
     const frei = () => S.wird === k.id && ((S.wird = null), neu()); // (also when „Rückgängig“ stops it)
     neu();
     try {
-      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee), GGIDEEN.zeigeKarte, {
+      // (v61: as soon as it is in the draft the shelf's head speaks of it – the head had fallen apart and come together again while the garden rose, and the cards jumped)
+      const da = i => {
+        const r = GGIDEEN.zeigeKarte(i);
+        if (r && r.ok) {
+          Object.assign(S, { gezeigt: k.id, D });
+          S.war.set(k.name, { k, D });
+          if (window.GGFERTIG && window.GGFERTIG.gast) gastgeber(k);
+        }
+        return r;
+      };
+      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee), da, {
         ms: 1400,
         min: 0.7,
         max: 2.6,
@@ -330,9 +356,8 @@ export const ENTEIN = (() => {
         weg: F,
       });
       if (r && r.ok) {
-        Object.assign(S, { gezeigt: k.id, D });
         SAVE.set(WORTE, { ...SAVE.get(WORTE), [GBAU.state.entw.cur]: { name: k.name, satz: k.satz, warum: (k.gruende || []).slice(0, 24) } }); // prettier-ignore
-        // (walking in, lying down in the hammock, one colour for the houses: gg/gg_fertig.js)
+        // (walking in, lying down in the hammock, one colour for the houses: gg/gg_fertig.js; once more, now its fire is there to be lit)
         if (window.GGFERTIG && window.GGFERTIG.gast) gastgeber(k);
         // (it is built now: what the draft says at the top, the card says too)
         const q = S.karten.get(k.id);
@@ -356,6 +381,14 @@ export const ENTEIN = (() => {
       zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
     window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], sicht: T.sicht }, I); // prettier-ignore
   }
+  // v61: „Rückgängig“ brought the garden before back, „Wiederholen“ this one, or another draft was chosen (gg/gg_ideen.js)
+  KERN.on('ggideen:hier', ({ name }) => {
+    if (S.wird) return;
+    const w = S.war.get(name);
+    Object.assign(S, { gezeigt: w ? w.k.id : null, D: w ? w.D : null });
+    if (w && window.GGFERTIG && window.GGFERTIG.gast) gastgeber(w.k);
+    neu();
+  });
   async function zeige(id) {
     if (S.wird) return { ok: false };
     vor();
@@ -366,6 +399,7 @@ export const ENTEIN = (() => {
     S.weg = GGIDEEN.unterwegs(1);
     S.soll = id;
     S.fehler = '';
+    S.halt = kommt(id);
     neu();
     einzeln(id);
     return { ok: false, spaeter: true };
@@ -380,16 +414,16 @@ export const ENTEIN = (() => {
   const sagt = () =>
     S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', // prettier-ignore
     wort = () => (sagt() ? `<span class="ee-zwei">${sagt()}</span>` : '');
-  function kopf() {
+  const knopf = (was, haupt) => `<button type="button" class="gg-btn${haupt ? ' pri' : ''} sm" data-entein="${was}"${was === 'alle' ? ' title="Was der Garten können soll, was auf dem Grundstück zu beachten ist: Dann passen die Vorlagen noch besser"' : ''}>${was === 'eins' ? 'Warum so?' : gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben'}</button>`; // prettier-ignore
+  // (nur, v61: its name and its sentence without the buttons – the shelf puts those where they belong: gg/gg_ideen.js kopf)
+  function kopf(nur) {
     const k = liegt(),
-      alle = gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben',
-      knopf = (was, name, haupt) => `<button type="button" class="gg-btn${haupt ? ' pri' : ''} sm" data-entein="${was}"${was === 'alle' ? ' title="Was der Garten können soll, was auf dem Grundstück zu beachten ist: Dann passen die Vorlagen noch besser"' : ''}>${name}</button>`, // prettier-ignore
       [satz, knoepfe] = S.fehler
-        ? [esc(S.fehler), knopf('alle', alle)]
+        ? [esc(S.fehler), knopf('alle')]
         : k
-          ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, knopf('eins', 'Warum so?', true) + knopf('alle', alle)]
-          : ['', knopf('alle', alle, true)];
-    return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}<div class="gg-row">${knoepfe}</div></div>`;
+          ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, nur ? '' : knopf('eins', true) + knopf('alle')]
+          : ['', knopf('alle', true)];
+    return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}${knoepfe ? `<div class="gg-row">${knoepfe}</div>` : ''}</div>`;
   }
   function klick(t) {
     const b = t.closest('[data-entein]');
@@ -433,6 +467,14 @@ export const ENTEIN = (() => {
     worte,
     karten,
     kopf,
+    knopf,
+    // a template lies in the draft that is shown, and nothing went wrong
+    get da() {
+      return !S.fehler && !!liegt();
+    },
+    get wird() {
+      return !!S.wird;
+    },
     wort,
     klick,
     vor,

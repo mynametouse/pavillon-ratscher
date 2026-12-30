@@ -544,6 +544,15 @@ export const GG = (() => {
     G.redo.length = 0;
     neu();
   }
+  // v61: the step made last does more than it knew: zurueck(tu), vor(tu) are called in its place, tu() is what it did before
+  function dazu(f) {
+    const s = G.hist[G.hist.length - 1];
+    if (!s || typeof s === 'string') return false;
+    const { zurueck: a, vor: b } = s;
+    s.zurueck = () => f.zurueck(a);
+    s.vor = () => f.vor(b);
+    return true;
+  }
   // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
   // „Wiederholen“ brought back
   function geh(von, nach, tu) {
@@ -1889,7 +1898,7 @@ export const GG = (() => {
     },
     // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
     // (rechnet: something is still being worked out, „Rückgängig“ stops it – v26-haerte)
-    verlauf: { schritt, zurueck, vor, gruppe, rechnet, oben: s => G.hist[G.hist.length - 1] === s },
+    verlauf: { schritt, zurueck, vor, gruppe, rechnet, dazu, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

@@ -121,3 +121,5 @@ body[data-ggselbst] #joy{display:none!important}
 #ggrund .gr-ort{left:26px;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 66px)}
 #ggrund .gr-leiste{left:12px;right:12px;bottom:max(18px,env(safe-area-inset-bottom,0px));justify-content:space-between}
 }
+/* V61: a tip does not lie over the open library: it waits below it */
+:root[data-handy] body:has(#ggbib:not([hidden]):not(.zu)) #ggtipp{visibility:hidden}

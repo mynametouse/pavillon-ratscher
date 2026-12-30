@@ -686,12 +686,20 @@ export const GGBEST = (() => {
         h += `<text class="gg-best-weg-t" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(GBBEST.name(k))} – abgerissen</text>`;
       }
       // garten-bestand (V20t): a small thing taken away – its place dashed
-      for (const d of GBBEST.dinge({ werk: true })) {
-        if (!d.weg) continue;
+      // (v61: its name where there is room for it. A ready-made garden takes a dozen things away, and from afar their names lay over one another and over the plan)
+      const D = GBBEST.dinge({ werk: true }).filter(d => d.weg),
+        platz = [],
+        frei = (x, y, w) => platz.every(p => Math.abs(p[0] - x) > (p[2] + w) / 2 + 6 || Math.abs(p[1] - y) > 13);
+      for (const d of D) {
         const pts = rectCorners(d.r).map(p => pr(p[0], p[1], 0.05)),
-          q = pr(d.r.c[0], d.r.c[1], 0.1);
+          q = pr(d.r.c[0], d.r.c[1], 0.1),
+          was = `${d.name} – ${d.werk ? 'weggestellt' : 'entfernt'}`,
+          w = was.length * 5.6,
+          breit = Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0]));
         h += `<polygon class="gg-best-weg" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
-        h += `<text class="gg-best-weg-t klein" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(d.name)} – ${d.werk ? 'weggestellt' : 'entfernt'}</text>`;
+        if ((D.length > 3 && breit < 0.45 * w) || !frei(q[0], q[1], w)) continue;
+        platz.push([q[0], q[1], w]);
+        h += `<text class="gg-best-weg-t klein" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(was)}</text>`;
       }
       // garten-richtig (V20v): a tree put right – a thin line from where the site has it; the chosen tree – the ring that takes it
       // (garten-bestand2: the list has more than places – only the trees that were moved and stand get a line)

@@ -70,6 +70,7 @@ with lib.browser() as b:
         ck('… and is another one than before', E('JSON.stringify(GBAU.state.items) !== window.VORHER')); foto(pg, OUT, f'{ORT}-ecke')
     if 'wunsch' in ARG:
         def frage():
+            E("(d => d && !d.open && d.querySelector('summary').click())(document.querySelector('#ggbib [data-falt=\"ideen:mehr\"]')); 0"); pg.wait_for_timeout(300)  # (V61: with a garden that lies there the wishes stand in the fold)
             tippe('[data-entein=alle]'); pg.wait_for_selector('[data-e=frage][data-id=haus]', timeout=60000); tippe('[data-e=frage][data-id=haus]'); pg.wait_for_selector('[data-e=antwort][data-id=sauna]')
         ck('nobody has said anything yet', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche angeben')
         frage(); ck('nothing is asked that this page cannot do yet', E("document.querySelectorAll('[data-e=frage]').length > 4 && !document.querySelector('[data-e=frage][data-id=bestand]')"))

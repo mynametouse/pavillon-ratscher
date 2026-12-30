@@ -3,14 +3,16 @@
 #   (always)  the first card of „Was ist neu?“ leads there
 #   regal    a click on a template of the library (all of them: natur_vorlagen.py) draws it and lays it into a draft: inside the border, clear of the houses, no adviser warns, the hedge that is
 #            there stays; one step of „Rückgängig“ takes it back; it is there again after a reload; with a wish all of them are drawn anew, each with its plan
+#   zurueck  from one garden to the next: the head of the shelf is short, the cards stay in sight and do not jump; „Rückgängig“ while one is being drawn stops it, afterwards it brings back the
+#            garden before; one with a tree of one's own in it is never given back; another draft chosen, renamed: the head speaks of what lies there
 #   richtig  a tree of today put right, one that does not stand there, a shrub taken away: the plot is read anew, and the shelf draws anew for it
 #   fenster  the window of wishes: an answer, a sign on the plan, „Warum so?“, a ready-made corner; the garden goes back into the 3D garden; what was said is there again after a reload
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9356 --serve natur_entwurf[:regal|richtig|fenster]
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9356 --serve natur_entwurf[:regal|zurueck|richtig|fenster]
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'richtig', 'fenster']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'zurueck', 'richtig', 'fenster']
 OUT = lib.out('natur_entwurf'); ck = lib.Checks('natur_entwurf')
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
 with lib.browser() as b:
@@ -31,9 +33,10 @@ with lib.browser() as b:
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelectorAll('#ggneu .gg-neu-e')[0])") == ['Der Garten auf dem Handy', True]); lib.page_shot(pg, OUT, 'neu')
+    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelectorAll('#ggneu .gg-neu-e')[0])") == ['Gärten vergleichen', True]); lib.page_shot(pg, OUT, 'neu')
+    pg.click('#ggneu .gg-neu-e >> nth=0'); steps(3); ck('and leads to the shelf of gardens', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'gaerten'"), str(E("GG.bibliothek.fachId"))); E("GGNEU.zeige(); 0"); steps(3)
     # (V60: how the garden gets onto the phone – a code for its camera; the code itself is read in viz3/test/unit/handylink.test.mjs)
-    pg.click('#ggneu .gg-neu-e >> nth=0'); steps(2); r = J("(e => e && !e.hidden && [e.querySelectorAll('.hl-qr path').length, e.querySelector('.hl-a').textContent, e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); ck('and leads to the way onto the phone, whole in the picture', r == [2, 'mynametouse.github.io/pavillon-ratscher/', True], str(r)); lib.page_shot(pg, OUT, 'handy')
+    pg.click('#ggneu .gg-neu-e:has-text("Der Garten auf dem Handy")'); steps(2); r = J("(e => e && !e.hidden && [e.querySelectorAll('.hl-qr path').length, e.querySelector('.hl-a').textContent, e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); ck('another card leads to the way onto the phone, whole in the picture', r == [2, 'mynametouse.github.io/pavillon-ratscher/', True], str(r)); lib.page_shot(pg, OUT, 'handy')
     pg.keyboard.press('Escape'); steps(1); ck('Esc closes it, and only it', E("document.getElementById('gghandy').hidden && GG.on")); E("GG.bibliothek.zeige('dinge'); 0"); steps(3); ck('the shelf of things', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'dinge'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:
@@ -55,6 +58,39 @@ with lib.browser() as b:
         L = J("GBAU.state.items.map(i => [i.typ, +i.x.toFixed(2), +i.y.toFixed(2)])"); E("GG.verlauf.zurueck(); 0"); steps(8)
         ck('one step back takes the whole garden away', J("[GBAU.state.items.length, GPLAN.state.items.length]") == n0 or J("GBAU.state.items.length") < 5, json.dumps([n0, J("[GBAU.state.items.length, GPLAN.state.items.length]")])); E("GG.verlauf.vor(); 0"); bis("GBAU.state.items.length > 40", 60); steps(8)
         pg.wait_for_timeout(1200); auf(); bis("GBAU.state.items.length > 40", 60); ck('after a reload it is there again', J("GBAU.state.items.map(i => [i.typ, +i.x.toFixed(2), +i.y.toFixed(2)])") == L, str(len(L)))
+
+    if 'zurueck' in ARG:
+        auf(); regal(); fertig(False)
+        KOPF = "(k => k && [k.classList.contains('da'), Math.round(k.getBoundingClientRect().height)])(document.querySelector('#ggbib .gg-ideen-kopf'))"
+        Z = "({ k: GBAU.state.entw.cur, n: GBAU.state.items.length, p: GPLAN.state.items.length, da: GGIDEEN.regal.gezeigt, satz: (document.querySelector('#ggbib .gg-entein .gg-fertig-hier b') || {}).textContent || '', an: [...document.querySelectorAll('#ggbib .gg-card.on b')].map(b => b.textContent), entw: GBAU.ALLE.filter(k => k === GBAU.state.entw.cur || GBAU.state.entw.rest[k] && GBAU.state.entw.rest[k].items.length) })"
+        def lege(id, name):
+            E(f"ENTEIN.zeige('{id}'); 0"); H = []
+            for _ in range(1200):
+                steps(2); H.append(J(KOPF)); pg.wait_for_timeout(120)
+                if J(f"GGIDEEN.regal.gezeigt === {json.dumps(name)} && !ENTEIN.stand.wird && !document.querySelector('#ggbib .gg-card.wird')"): return True, H
+            return False, H
+        def geh(was): pg.click(f'#ggtop [data-gg={was}]', timeout=60000); pg.wait_for_timeout(500); steps(6); return J(Z)
+        z0 = J(Z)
+        # „Rückgängig“ between the click and the garden: it does not come
+        E("ENTEIN.zeige('waldgarten'); 0"); steps(1); wird = J("document.querySelectorAll('#ggbib .gg-card.wird').length"); r = geh('undo'); pg.wait_for_timeout(6000); steps(8); z = J(Z)
+        ck('„Rückgängig“ while a garden is being drawn stops it, and it does not come after all', wird == 1 and r == z0 and z == z0 and J("document.querySelectorAll('#ggbib .gg-card.wird').length") == 0, json.dumps([wird, r, z], ensure_ascii=False))
+        ok, H = lege('familiengarten', 'Familiengarten'); a = J(Z); h = J(KOPF)
+        sicht = J("(b => [...document.querySelectorAll('#ggbib .gg-card')].filter(k => { const r = k.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }).length)(document.getElementById('ggbib').getBoundingClientRect())"); lib.page_shot(pg, OUT, 'kopf')
+        ck('a garden lies there: a short head, and the next cards are in sight under it', ok and h[0] and h[1] < 190 and sicht >= 2, json.dumps([h, sicht]))
+        q = J("(q => q && [q.scrollWidth - q.clientWidth, q.querySelector('.gg-falt') && !q.querySelector('.gg-falt').open])(document.querySelector('#ggbib .gg-ideen-kopf'))"); ck('nothing in it is wider than the shelf, the rarer things are folded away', q == [0, True], json.dumps(q))
+        pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3); m = J("[...document.querySelectorAll('#ggbib [data-falt=\"ideen:mehr\"] button')].filter(b => b.getClientRects().length).map(b => b.textContent)")
+        ck('unfolded: the seat, the colour of the houses, what may change, the wishes', len(m) == 4 and m[2:] == ['Bestand darf sich ändern', 'Wünsche angeben'], json.dumps(m, ensure_ascii=False)); pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3)
+        ok, H = lege('haengematte', 'Hängemattengarten'); b1 = J(Z); hoehen = {x[1] for x in H if x}
+        ck('the next one: its head is as high at every moment, the cards do not jump', ok and len(hoehen) <= 1 and all(x[0] for x in H if x), json.dumps(sorted(hoehen)))
+        ck('the untouched one before gave its draft back', len(b1['entw']) == 1, json.dumps(b1, ensure_ascii=False))
+        r = geh('undo'); ck('„Rückgängig“ brings back the garden that lay there before, the shelf says so', r == a and r['satz'] == 'Familiengarten' == r['da'] and r['an'] == ['Familiengarten'], json.dumps([a, r], ensure_ascii=False))
+        r = geh('redo'); ck('„Wiederholen“ the next one again', r == b1 and r['satz'] == 'Hängemattengarten', json.dumps([b1, r], ensure_ascii=False))
+        # a tree of one's own in it
+        E("GPLAN.add(GPLAN.state.items[0].id, ...LAGE.nach(6, 14)); 0"); steps(4); mein = J(Z); ok, H = lege('kiesgarten', 'Kiesgarten'); r = J(Z)
+        ck("with a tree of one's own in it a garden keeps its draft", ok and mein['p'] == b1['p'] + 1 and mein['k'] in r['entw'] and len(r['entw']) == 2, json.dumps([mein, r], ensure_ascii=False))
+        E(f"GG.entwurf.zeige('{mein['k']}'); 0"); steps(6); r = J(Z); ck('that draft chosen again: the tree is there, and the head speaks of this garden', r['p'] == mein['p'] and r['satz'] == 'Hängemattengarten', json.dumps(r, ensure_ascii=False))
+        E(f"GBAU.draftName('{mein['k']}', 'Mein Lieblingsgarten'); GG.neu(); 0"); steps(4); ck('renamed, too', J(Z)['satz'] == 'Hängemattengarten')
+        E("while (GBAU.state.items.length) GBAU.remove(GBAU.state.items[0].id); GG.neu(); 0"); steps(4); ck('emptied: nothing is said to lie there any more', J(Z)['da'] is None and not J(KOPF)[0], json.dumps(J(Z), ensure_ascii=False))
 
     if 'richtig' in ARG:
         regal(); fertig(False); nr = J('ENTEIN.stand.nr')
