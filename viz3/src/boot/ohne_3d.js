@@ -53,6 +53,9 @@ export const OHNE3D = (() => {
   // what the person's browser calls it
   function browser() {
     const u = navigator.userAgent;
+    // (v60) on a phone there is neither a page to restart the browser nor a switch for its graphics
+    if (/iPhone|iPod|iPad|Android/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+      return { handy: true };
     if (/Edg\//.test(u)) return { neu: 'edge://restart', ein: 'edge://settings/system', wort: 'Grafikbeschleunigung' };
     if (/Firefox\//.test(u))
       return { neu: '', ein: '', wort: 'Hardwarebeschleunigung', wo: 'Einstellungen → Allgemein → Leistung' };
@@ -168,8 +171,12 @@ export const OHNE3D = (() => {
         '<ol><li>Schließ andere Tabs mit 3D und versuch es noch einmal.<span class="o3-z"><button type="button" class="o3-haupt" data-o3="nochmal">Nochmal versuchen</button><span role="status" data-o3-s></span></span></li>' +
         (B.neu
           ? `<li>Sonst starte den Browser neu: diese Adresse in die Adresszeile einfügen, dann Enter. Deine Tabs kommen zurück.${adresse(B.neu)}</li>`
-          : '<li>Sonst schließ den Browser ganz und öffne ihn wieder.</li>') +
-        `<li>Kommt auch danach kein Bild: „${B.wort} verwenden“ einschalten und den Rechner neu starten. Die Einstellung steht ${B.ein ? 'hier:' + adresse(B.ein) : `unter ${B.wo}.`}</li></ol>` +
+          : B.handy
+            ? '<li>Sonst schließ den Browser ganz: vom unteren Rand nach oben wischen, kurz halten, seine Karte wegschieben. Dann neu öffnen.</li>'
+            : '<li>Sonst schließ den Browser ganz und öffne ihn wieder.</li>') +
+        (B.handy
+          ? '<li>Kommt auch danach kein Bild: das Handy einmal aus- und wieder einschalten. Das räumt den Speicher der Grafik frei.</li></ol>'
+          : `<li>Kommt auch danach kein Bild: „${B.wort} verwenden“ einschalten und den Rechner neu starten. Die Einstellung steht ${B.ein ? 'hier:' + adresse(B.ein) : `unter ${B.wo}.`}</li></ol>`) +
         (aus
           ? ''
           : '<small>Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, sobald es wieder geht.</small>') +
@@ -182,6 +189,11 @@ export const OHNE3D = (() => {
       if (geht()) {
         s.textContent = 'Es geht wieder, die Seite lädt neu …';
         zahl(0);
+        // (v60: the simple view gave up as well – on a phone the next try takes the pictures another way, core/assets.js TEX2; the one after that the first way again)
+        try {
+          if (aus)
+            sessionStorage.setItem('pav-als-bilder', sessionStorage.getItem('pav-als-bilder') === '1' ? '' : '1');
+        } catch (x) {}
         location.reload();
       } else s.textContent = 'Noch nicht. Der nächste Punkt hilft fast immer.';
     });
