@@ -93,7 +93,8 @@ export const ENTWMOTOR = (() => {
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
-  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/,
+  // (V65: and the pergola on a slab)
+  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus|pergola)$/,
     FEST = new Map(); // kind and measures → what it lacks as it is
   function fest(it) {
     if (!HUETTE.test(it.typ)) return it;

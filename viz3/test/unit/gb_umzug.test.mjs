@@ -9,6 +9,8 @@ import { GBVORDAT } from '../../src/gbau/gb_vor_daten.js';
 import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBLASTHILF } from '../../src/gbau/gb_last_hilf.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GGORT } from '../../src/gg/gg_ort.js';
 import { ENTORTE } from '../../src/entwurf/entwurf_orte.js';
@@ -138,6 +140,8 @@ test('all sixteen templates on that plot, by the same engine: the slab has its p
           p = I.items.filter(it => it.st === 'ent-platte');
         assert.deepEqual(p.map(it => it.typ), ['pergola', 'ding'], K.id); // prettier-ignore
         for (const it of p) assert.ok(Math.hypot(it.x - m[0], it.y - m[1]) < 0.1, `${K.id}: ${it.typ} in the middle of the slab`); // prettier-ignore
+        const last = GBLASTHILF.plan('pergola', GBKAT.opts('pergola', p[0].o)).vor;
+        assert.equal(last.stufe, 0, `${K.id}: snow and storm do not harm the pergola (${last.eta.toFixed(2)})`);
         assert.ok(
           D.text.warum.some(w => w.was === 'Pergola' && /Betonplatte/.test(w.satz)),
           K.id

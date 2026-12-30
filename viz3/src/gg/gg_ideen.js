@@ -8,7 +8,6 @@ import { FORTSCHRITT } from '../core/haeppchen.js';
 import { MELDUNG } from '../core/meldung.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
-import { BASE } from '../core/head.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
 import { STRAUCHREG } from '../garden/trees.js'; // V56
@@ -887,7 +886,6 @@ export const GGIDEEN = (() => {
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
-  const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
   const R = {
     status: '',
     vonHier: '',
