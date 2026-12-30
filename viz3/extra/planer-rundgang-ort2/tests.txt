@@ -1,0 +1,3 @@
+# der Weg eines Besuchers zu öffentlichen Gärten, Bild für Bild (V65)
+#website
+planer_rundgang:schiller,liebermann
