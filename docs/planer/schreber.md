@@ -7,10 +7,12 @@ Falko, 30.12.2026, 18:09 (F9): „Und funktioniert er auch für kleinere Schrebe
 
 ## Woher die Grenze kommt
 
-1. **Ist hier überhaupt eine Anlage?** Gefragt wird nur bei einem Flurstück über 1.000 m² oder wenn gar keins kommt. Zuerst die Karte des Bundes (basemap.de, eine Kachel), dann OpenStreetMap: Manche Anlagen stehen nur dort, zum Beispiel in München und Jena. Kleine eigene Flurstücke bleiben, wie das Amt sie kennt (in Stuttgart zum Beispiel sind viele Gärten einzeln eingetragen).
+1. **Ist hier überhaupt eine Anlage?** Gefragt wird nur bei einem Flurstück über 1.000 m² oder wenn gar keins kommt. Zuerst die Karte des Bundes (basemap.de, eine Kachel), dann OpenStreetMap: Manche Anlagen stehen nur dort, zum Beispiel in München und Nürnberg. Kleine eigene Flurstücke bleiben, wie das Amt sie kennt (in Stuttgart zum Beispiel sind viele Gärten einzeln eingetragen).
 2. **Hat jemand den Garten in OpenStreetMap eingezeichnet?** Dann gilt genau diese Grenze, samt Nummer. Nur die Nummer, nie ein Name. Häufig in Berlin und Hannover, sonst selten.
 3. **Sonst das Luftbild.** Ein kleines Netz sagt für jeden halben Meter, wie sehr er nach einer Grenze zwischen zwei Gärten aussieht: Hecke, Zaun, Weg, oder nur die Linie, an der ein Rasen aufhört. Dann werden rund zwanzigtausend Rechtecke um den Klick gewogen und die besten an die Kanten gefeilt.
 4. „Anderer Vorschlag“ zeigt bis zu drei weitere, „Ganze Anlage“ nimmt doch das Flurstück, „Selbst zeichnen“ geht immer. Kommt kein Flurstück (in Bayern wird es von einem Bild abgelesen, das klappt nicht überall), reicht das Luftbild allein.
+
+5. **Kennt keine Karte eine Anlage,** das Flurstück hat aber mehr als 2.500 m², fragt der Kasten daneben: „Ist nur ein Teil davon dein Garten?“ Der Knopf „Auf dem Luftbild suchen“ geht denselben Weg wie Punkt 3 (`garten('teil')`), „Ganzes Grundstück“ nimmt es zurück. Das hilft in Anlagen, die niemand als Anlage führt (Jena), und bei gepachteten Stücken. Als Schrebergarten gilt so ein Garten nicht, denn das weiß dort niemand.
 
 Beim Weitergehen steht im Paket, woher die Grenze kommt („vom Luftbild abgelesen“, „in OpenStreetMap eingezeichnet“), und dass es ein Schrebergarten ist: Regeln und Entwürfe richten sich danach (`docs/features/kleingarten.md`).
 
@@ -26,7 +28,7 @@ Gemessen an 529 eingezeichneten Gärten auf 80 Luftbildern aus neun Bundeslände
 
 Vor dem Netz, nur nach Helligkeit und Farbe der Kanten, waren es 17 %.
 
-Danach auf GitHub an echten Anlagen in 22 Städten, mit dem fertigen Planer (`viz3/test/planer_schreber_echt.py`, 30.12.2026, noch mit der einfacheren Auswahl): Von 48 Gärten mit eingezeichneter Grenze traf der erste Vorschlag 30, im Mittel 70 % gemeinsam. In Städten, wo niemand etwas eingezeichnet hat, saßen die Linien nach Augenschein meist auf Hecken und Wegen (Nürnberg, Frankfurt, Kassel, Erfurt, Saarbrücken, Schwerin, Cottbus).
+Danach auf GitHub an echten Anlagen in 22 Städten, mit dem fertigen Planer (`viz3/test/planer_schreber_echt.py`, 30.12.2026, 21:40 Uhr): 93 Klicks, 74 einzelne Gärten, je rund zwei Sekunden. Von 49 mit eingezeichneter Grenze traf der erste Vorschlag 30, im Mittel 72 % gemeinsam, 24 davon über 80 %. In Städten, wo niemand etwas eingezeichnet hat, saßen die Linien nach Augenschein meist auf Hecken und Wegen (München, Nürnberg, Frankfurt, Kassel, Erfurt, Schwerin, Braunschweig). Die übrigen 19 Klicks trafen fast alle ein eigenes kleines Flurstück, das dann selbst der Garten ist (Stuttgart, Cottbus), oder ein großes, das niemand eine Anlage nennt.
 
 **Wo es schwer wird:** unter dichten Baumkronen, in Gärten ohne sichtbare Trennung, bei schrägen oder L-förmigen Gärten (der Vorschlag hat immer vier Ecken), im Winterbild mit langen Schatten. Deshalb steht dort immer „Vom Luftbild abgelesen“ und die Bitte, die Linie anzusehen.
 

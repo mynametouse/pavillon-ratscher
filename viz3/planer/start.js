@@ -361,13 +361,14 @@ function neuZwei() {
     zwei.herkunft.replaceChildren(el('b', {}, h.titel), ...h.saetze.flatMap(t => [' ', el('span', {}, t.replace(/(\d) m²/g, '$1\u00a0m²'))])); // prettier-ignore
   }
   const kg = kolonieVon(g),
-    kk = kg && [kg.name, kg.wie, kg.n, kg.i, g.sucht].join();
+    kk = kg ? [kg.name, kg.wie, kg.n, kg.i, kg.teil, g.sucht].join() : g.teilbar && 'teilbar' + g.sucht;
   zwei.frage.textContent = kg || g.sucht ? T('Welcher Garten ist es?') : T('Welches Grundstück ist es?');
   zwei.weiter.textContent = g.garten ? T('Das ist mein Garten') : T('Das ist mein Grundstück');
   if (zwei.kg !== kk) {
     zwei.kg = kk;
-    zwei.kolonie.hidden = !kg || g.sucht;
-    const [was, tu] = !kg ? [] : g.garten ? [KLEINKARTE.saetze(kg)[0].satz + '.', ''] : KLEINKARTE.ganz(kg),
+    zwei.kolonie.hidden = !(kg || g.teilbar) || g.sucht;
+    // (a large parcel in no colony: perhaps only a part of it is the garden)
+    const [was, tu] = !kg ? [T('Ist nur ein Teil davon dein Garten?'), ''] : kg.teil ? [T('Ein Teil des Grundstücks.'), ''] : g.garten ? [KLEINKARTE.saetze(kg)[0].satz + '.', ''] : KLEINKARTE.ganz(kg), // prettier-ignore
       // (an allotment is some 15 × 20 m: close enough to see its hedges, where the parcel was clicked)
       selbst = () => {
         const [lon, lat] = zwei.wo || [karte.ort().lon, karte.ort().lat];
@@ -376,9 +377,9 @@ function neuZwei() {
         karte.zeige(lon, lat, Math.max(karte.ort().zoom, 20));
       };
     // (drawing by hand is one of the two buttons above; here it goes near enough at the same time, where nothing was found)
-    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [() => grenze.garten('ganz'), T('Ganze Anlage')]] : [[selbst, T('Selbst zeichnen')]]; // prettier-ignore
-    zwei.kolonie.dataset.art = g.garten ? 'gezeichnet' : 'achtung';
-    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), el('span', { class: 'reihe' }, ...knoepfe.filter(Boolean).map(([onclick, t]) => el('button', { type: 'button', onclick }, t)))); // prettier-ignore
+    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [() => grenze.garten('ganz'), kg.teil ? T('Ganzes Grundstück') : T('Ganze Anlage')]] : [kg ? [selbst, T('Selbst zeichnen')] : [() => grenze.garten('teil'), T('Auf dem Luftbild suchen')]]; // prettier-ignore
+    zwei.kolonie.dataset.art = g.garten || !kg ? 'gezeichnet' : 'achtung';
+    if (kg || g.teilbar) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), el('span', { class: 'reihe' }, ...knoepfe.filter(Boolean).map(([onclick, t]) => el('button', { type: 'button', onclick }, t)))); // prettier-ignore
   }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;

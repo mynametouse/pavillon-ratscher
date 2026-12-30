@@ -93,6 +93,15 @@ with lib.browser() as b:
     ctx, pg, G = seite(b, aus=('flur',)); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig()'); pg.wait_for_timeout(800); x, y = mitte(GAERTEN[1, 0]); klick(pg, x, y); pg.wait_for_function('PLANER.grenze.stand().garten', timeout=40000); s = stand(pg)
     ck('without a parcel of the office the garden is found all the same', gleich(ring(pg), GAERTEN[1, 0]) > .75 and s['garten']['name'] == 'Musterkolonie', [s['flaeche'], s['garten']]); ctx.close()
 
+    # ---- a large parcel that no map calls a colony: somebody says that only a part of it is theirs ----
+    M.KENNT[0] = False; ctx, pg, G = seite(b); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg); x, y = mitte(GAERTEN[1, 0]); klick(pg, x, y); pg.wait_for_function('PLANER.grenze.stand().teilbar', timeout=40000); pg.wait_for_timeout(600); s = stand(pg); bild(pg, '6-teil-frage')
+    ck('a large parcel no map calls a colony is taken whole, and it is asked whether only a part of it is the garden', abs(s['flaeche'] - 57600) < 200 and not s['garten'] and 'Ist nur ein Teil davon dein Garten?' in sagt(pg) and 'Das ist mein Grundstück' in sagt(pg), sagt(pg)[:500])
+    knopf('Auf dem Luftbild suchen').click(); gefunden(pg); s = stand(pg); bild(pg, '7-teil')
+    ck('the photo is asked there, too', s['garten'] and s['garten'].get('teil') and gleich(ring(pg), GAERTEN[1, 0]) > .75 and 'Ein Teil des Grundstücks' in sagt(pg) and 'Schrebergarten' not in sagt(pg), [s.get('garten'), sagt(pg)[:500]])
+    P = json.loads(pg.evaluate("JSON.stringify(PLANER.grenze.paket().paket)")); ck('… but nobody says that it is an allotment', 'kleingarten' not in P or not P['kleingarten'], P.get('kleingarten'))
+    x, y = mitte(GAERTEN[-1, 0]); klick(pg, x, y); pg.wait_for_function('(g => !g.sucht && g.garten)(PLANER.grenze.stand())'); pg.wait_for_timeout(1500); ck('another click into it means the garden there', gleich(ring(pg), GAERTEN[-1, 0]) > .75, stand(pg)['flaeche'])
+    knopf('Ganzes Grundstück').click(); pg.wait_for_function('!PLANER.grenze.stand().garten && PLANER.grenze.stand().S.length === 1'); pg.wait_for_timeout(500); ck('„Ganzes Grundstück“ takes it whole again', abs(stand(pg)['flaeche'] - 57600) < 200 and 'Ist nur ein Teil davon' in sagt(pg), sagt(pg)[:300]); ctx.close(); M.KENNT[0] = True
+
     # ---- on a phone ----
     ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, device_scale_factor=2, has_touch=True, is_mobile=True); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg)
     x, y = mitte(GAERTEN[0, 0]); p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); pg.touchscreen.tap(*p); gefunden(pg); bild(pg, '5-handy')
