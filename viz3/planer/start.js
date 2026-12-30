@@ -104,13 +104,15 @@ async function suche() {
     gefunden = L;
     treffer.hidden = false;
     treffer.replaceChildren(
-      el('li', { class: 'oder' }, T('Oder war dieser Ort gemeint?')),
+      // (one other place stands there by itself, several wait behind one line: neuZwei)
+      el('li', { class: 'oder' }, el('span', {}, T('Oder war dieser Ort gemeint?')), el('button', { type: 'button', 'aria-expanded': 'false', onclick: e => e.currentTarget.setAttribute('aria-expanded', String(treffer.classList.toggle('auf'))) }, T('Oder war ein anderer Ort gemeint?'))), // prettier-ignore
       ...L.map(
         t =>
         el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget, q) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
       )
     );
-    hin(L[0], treffer.querySelector('button'), q);
+    treffer.classList.remove('auf');
+    hin(L[0], treffer.querySelector('li:not(.oder) button'), q);
   } catch (e) {
     if (lauf === suchLauf) sag(sucheSagt, e.message);
   } finally {
@@ -313,8 +315,10 @@ function neuZwei() {
   else s = T('Weiter bis zur letzten Ecke. Ein Klick auf den ersten Punkt schließt die Grenze, Enter auch.');
   if (zwei.satz.textContent !== s) zwei.satz.textContent = s;
   // (found: the room is needed for the numbers; only other places of that name stay, until the person has made this one theirs)
-  treffer.hidden = g.P.length > 0 && !(g.adresse && treffer.querySelector('li:not(.hier, .oder)'));
+  const andere = treffer.querySelectorAll('li:not(.hier, .oder)').length;
+  treffer.hidden = g.P.length > 0 && !(g.adresse && andere);
   treffer.classList.toggle('knapp', g.P.length > 0);
+  treffer.classList.toggle('viele', andere > 1);
   zwei.masse.hidden = !g.P.length;
   zwei.masse.style.display = g.P.length ? '' : 'none';
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));

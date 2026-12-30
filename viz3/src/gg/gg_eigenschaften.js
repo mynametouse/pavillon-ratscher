@@ -14,6 +14,7 @@ import { $ } from '../core/head.js';
 import { GGORD } from './gg_ordnung.js';
 import { GG } from './gg_rahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GPRULES } from '../gplan/gplan_rules.js'; // V65
 import { GPGIFT } from '../gplan/gp_gift.js'; // planer-pruefer
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPAV } from '../gbau/gb_pavillon.js';
@@ -122,8 +123,9 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       if (wo) h += `<p class="gb-pos">${esc(wo.charAt(0).toUpperCase() + wo.slice(1))}</p>`;
       // garten-klar: warnings stand as they did; several hints (stake, vole basket, trunk guard …) are one line until it is clicked –
       // they filled half the panel under every tree
+      // (V65: how to plant it is a tip, no hint that something is wrong; and the reason, which the plants' adviser calls „why“, stands there at last)
       const rat = w =>
-          `<li class="lv-${w.level === 'warn' ? 'warn' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason ? `<small>${esc(w.reason)}</small>` : ''}</details></li>`,
+          `<li class="lv-${w.level === 'warn' ? 'warn' : GPRULES.RAT.has(w.key) ? 'tipp' : 'hint'}"><details><summary><b>${w.level === 'warn' ? 'Warnung' : GPRULES.RAT.has(w.key) ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary>${w.reason || w.why ? `<small>${esc(w.reason || w.why)}</small>` : ''}</details></li>`,
         warn = I.hinweise.filter(w => w.level === 'warn'),
         hint = I.hinweise.filter(w => w.level !== 'warn'),
         // planer-pruefer: what the adviser says of the sandpit beside it is said here too

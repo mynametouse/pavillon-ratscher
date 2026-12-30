@@ -407,8 +407,9 @@ export const GPLAN = (() => {
       U.warns = GPRULES.check(ST, D.db, site(), { year: year(), age: ST.age, ageOf: it => ageNow(it) });
       U.flag = new Map();
       for (const w of U.warns)
-        for (const i of w.items)
-          if (w.level === 'warn' || !U.flag.has(i)) U.flag.set(i, w.level === 'warn' ? 'bad' : 'hint');
+        if (w.level === 'warn' || !GPRULES.RAT.has(w.key))
+          for (const i of w.items)
+            if (w.level === 'warn' || !U.flag.has(i)) U.flag.set(i, w.level === 'warn' ? 'bad' : 'hint');
       renderBadge();
       if (U.tab === 'hinweise') renderBody();
       renderSel();
