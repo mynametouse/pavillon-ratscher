@@ -742,8 +742,8 @@ export const GGEIN = (() => {
                 ? g.ansichtNow() === w.slice(8) && !voll()
                 : offen().includes(w);
       if (!da || S.tippS <= 0 || !frei()) {
-        // (hardly seen: it comes again)
-        if (!da && S.tippS > TIPPS - 4) {
+        // (a window came over it, it was hardly seen: it comes again. One that went with its own window does not)
+        if (S.tippS > TIPPS - 4 && (w === 'heim' || w.startsWith('ansicht:')) && voll()) {
           delete M.tipps[w];
           merke();
         }

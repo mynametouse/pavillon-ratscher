@@ -1,0 +1,6 @@
+# V66, letzter Schliff: Tipps und Meldungen am Handy, die Startseite (der Rest von V66 lief mit viz3/extra/werk-v66/tests.txt)
+natur_einfuehrung
+natur_handy:garten,fenster,vorlage
+natur_handy:lernen,geniessen
+modus
+natur_zufuss:handy
