@@ -46,6 +46,12 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
   Garten ohne das Geplante · Nachher V“). Wer etwas setzt, ändert oder wählt, sieht sofort wieder alles. Die Bauphase des Pavillons
   bleibt, wie sie ist.
 
+### Seit V64 (30.12.2026)
+
+- **Freier Platz, freie Seite** (`data-figur="frei"`, im allgemeinen Planer seit dem 28.12., hier seit V64): „Zu Fuß“ beginnt nie in Laub, Beet oder Hecke, und der Vogelblick danach sucht eine Seite, von der man den Platz sieht. Vorher stand er nach „Hineingehen“ mitten in der Krone der Esche: ein grünes Bild.
+- **„Hineingehen“ zeigt den Garten mit eigenen Augen**, vom selben Platz wie das Foto auf der Karte. Wer mit V oder dem Mausrad einmal selbst gewählt hat (`pav-view-wahl`), behält seine Ansicht.
+- **Ruhige Fenster** (`data-look="ruhig"`, `shell/css/ruhig.css`) gelten jetzt auch am Laptop: Schrift ab 12 Punkten, keine Schreibmaschinen-Großbuchstaben, „Im Plan“ nach Gruppen, blasse Umrisse, was unter dem Zeiger liegt, hebt sich ab. `boot/geraet.js` setzt es; `?look=alt` zeigt den Stand davor. Die Spiele behalten ihre Schrift (`data-spiele`).
+
 ## Entschieden (ohne Rückfrage, zum Ändern hier nachlesen)
 
 1. **Die Ansicht wechselt sofort, die Kamera fliegt hinterher.** `P.mode` und die Werte der Zielansicht werden beim Aufruf gesetzt –
@@ -289,3 +295,5 @@ Bildschirme) ruft weiter `GBAU.view` und schneidet; wer dort auch fliegen will:
 - Seitenbilder bei GitHub: `Page.screenshot` läuft dort manchmal in die Zeitgrenze (Läufer ohne Grafikkarte) – die Bilder sind
   wahlfrei (`lib.page_shot`), die 3D-Bilder (`lib.shot`) kommen immer.
 - Telefon: der kleine Plan ist unter 620 px Breite oder 480 px Höhe aus; Bedienung mit dem Finger (Doppeltippen) ungeprüft.
+
+**V64 online seit 30.12.2026, 16:30** (59f2dd3ed): Prüfpaket 52778519338, Prüfen 52778519357, Feature 52749760730 52767984671 52774008434 52776879213 52778466459.

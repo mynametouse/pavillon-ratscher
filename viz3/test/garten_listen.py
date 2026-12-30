@@ -93,7 +93,7 @@ with lib.browser() as b:
         lib.werkzeug(pg, 'projekte'); raf()
         settle()
         p1 = J(PAN)
-        d1 = J("(() => { const R = GGPROJEKTE.daten(); return { ges: R.gesamt.summe.alles, eig: R.gesamt.summe.eigen, frame: GG.summe().alles, frameE: GG.summe().eigen, n: R.gesamt.summe.n, pf: R.gesamt.pflanzN, an: R.ansteht.length }; })()")
+        d1 = J("(() => { const R = GGPROJEKTE.daten(); return { ges: R.gesamt.summe.alles + R.gesamt.pflanzEur, eig: R.gesamt.summe.eigen + R.gesamt.pflanzEur, frame: GG.summe().alles, frameE: GG.summe().eigen, n: R.gesamt.summe.n, pf: R.gesamt.pflanzN, an: R.ansteht.length }; })()")
         page_shot('a1_projekte')
         print('panel', json.dumps(p1, ensure_ascii=False)[:900], flush=True)
         y0 = next((s for s in (p1 or {}).get('jahre', []) if s['j'] == str(H)), None)
@@ -102,6 +102,7 @@ with lib.browser() as b:
            and y0 is not None and sorted(r['id'] for r in y0['rows'] if r['id']) == sorted([a, hb, sa]) and any(r['i'] == pi for r in y0['rows'])
            and len(p1['jetzt']) == 4 and all(r['chip'] in ('geplant', 'pflanzen') for r in p1['jetzt']) and p1['w'] <= 470 and p1['top'] >= 60,
            json.dumps(p1, ensure_ascii=False)[:600])
+        # (V64: the bar counts the trees and shrubs too, as the window's head always did)
         ck('the sums are the plan\'s: the whole list costs what the bar says (bought and with own wood)',
            d1['ges'] == d1['frame'] and d1['eig'] == d1['frameE'] and d1['n'] == 3 and d1['pf'] == 1 and d1['ges'] > 0, json.dumps(d1))
 

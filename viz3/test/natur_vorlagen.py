@@ -70,7 +70,7 @@ with lib.browser() as b:
             t0 = time.time(); karte = pg.locator(f'#ggbib .gg-card:has([data-vorlage="{vid}"])'); karte.scroll_into_view_if_needed(timeout=120000); karte.click(timeout=120000)
             warte(f"ENTEIN.stand.gezeigt === '{vid}' && !ENTEIN.stand.wird && !GGIDEEN.laeuft && !GB3D.steigt()", 240); dt = round(time.time() - t0, 1); steps(10); raf(3); time.sleep(0.8); steps(12)
             g = J("({ n: GBAU.state.items.length, p: GPLAN.state.items.length, name: GGIDEEN.regal.gezeigt, wird: ENTEIN.stand })"); q = SAGT[vid]; bad = berater()
-            eur = J("GBAU.state.items.reduce((s, it) => s + GBLISTE.summe(GBAU.built(it)).alles, 0)"); std = J(f"ENTEIN.karte('{vid}').stunden"); ETWA[vid] = [round(eur / 100) * 100, std]
+            eur = J("GG.summe().alles"); std = J(f"ENTEIN.karte('{vid}').stunden"); ETWA[vid] = [round(eur / 100) * 100, std]
             # (no warning, and at most one small hint: the young apple tree of today will shade a bed one day)
             ck(f'{vid}: a click draws and lays it, the advisers content', J('ENTEIN.stand.gezeigt') == vid and g['n'] > 20 and len(bad) <= 1 and not any(w.startswith('warn') for w in bad), json.dumps({'s': dt, 'Dinge': g['n'], 'Pflanzen': g['p'], 'Berater': bad[:6]}, ensure_ascii=False)[:900])
             ck(f'{vid}: price and hours are what its card said before', abs(q[0] - eur) <= 0.12 * eur and abs(q[1] - std) <= 0.5, json.dumps({'Karte': q, 'Garten': [round(eur), std]}))
@@ -97,7 +97,8 @@ with lib.browser() as b:
             E("GGFERTIG.abend(false); NV.uhr(15.6); GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             if not n: lib.page_shot(pg, OUT, '0_regal_gezeigt')
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]; ck(f'{vid}: no page error', not neu, json.dumps([e[:240] for e in neu[:4]]))
-        json.dump(ETWA, open(os.path.join(OUT, 'etwa.json'), 'w')); print('ETWA', json.dumps(ETWA), flush=True)
+        if ETWA: json.dump(ETWA, open(os.path.join(OUT, 'etwa.json'), 'w')) # (the part „regal“ measures none and must not wipe the others')
+        print('ETWA', json.dumps(ETWA), flush=True)
     except Exception as e:
         import traceback; traceback.print_exc(); ck('the test ran through', False, str(e)[:300])
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])

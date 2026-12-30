@@ -8,6 +8,7 @@
 //   GBWIESE3D.S                       { teile, tris, ms } what was built last
 import * as THREE from 'three';
 import { GBBAUSATZ } from './gb_bausatz.js';
+import { GBDECKUNG } from './gb_deckung.js';
 import { GBGRUEN3D } from './gb_gruen_3d.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBWIESENBILD } from './gb_wiesenbild.js';
@@ -46,7 +47,9 @@ export const GBWIESE3D = (() => {
     T.colorSpace = THREE.SRGBColorSpace;
     T.magFilter = THREE.LinearFilter;
     T.minFilter = THREE.LinearMipmapLinearFilter;
-    T.generateMipmaps = true;
+    // (V64: its smaller pictures are made with care, gb_deckung.js – the graphics chip's own turned every grass head into a beige blot a few metres away)
+    T.mipmaps = GBDECKUNG.stufen(B.px, B.n, GBWIESENBILD.T, g.alphaTest);
+    T.generateMipmaps = false;
     T.anisotropy = 4;
     T.needsUpdate = true;
     T.name = 'wiesenbild';
@@ -54,7 +57,10 @@ export const GBWIESE3D = (() => {
     MAT.map = T;
     MAT.name = 'wiese';
     // (a copy has no shader of its own: the same one, the same program)
-    MAT.onBeforeCompile = g.onBeforeCompile;
+    MAT.onBeforeCompile = sh => {
+      g.onBeforeCompile(sh);
+      sh.uniforms.uGbMehr = { value: 0 };
+    };
     MAT.customProgramCacheKey = g.customProgramCacheKey;
     return MAT;
   }

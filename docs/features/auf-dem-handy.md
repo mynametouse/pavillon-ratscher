@@ -105,6 +105,15 @@ Mit der leichten Fassung (V63), gleicher Aufbau, zwei Minuten nach dem Start:
 
 Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
 
+## In Portionen (V64)
+
+In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder weg. Es war kein Absturz und kein Speichermangel. Safaris eigenes Protokoll nennt den Grund: `GPUProcess … became unresponsive, terminating it`. Antwortet der Prozess, der zeichnet, 15 Sekunden lang nicht, beendet Safari ihn (gemessen am 30.12.2026, Läufe handy/16 und handy/17: zwischen zwei Abbrüchen liegen genau 15,0 Sekunden). Der Garten hatte ihm alles auf einmal gegeben: 430 Netze, 260 Bilder, hundert Programme, die erst beim ersten Zeichnen fertig werden, die Schatten, und danach dasselbe Bild bis zu sechsmal, um zu messen, wie schnell das Gerät ist. Ein iPhone ist schneller als die Rechner von GitHub, aber ein warmes mit leerem Akku ist auch langsam, und die Grenze ist dieselbe.
+
+- `boot/laden_portion.js` (PORTION), auf jedem Gerät ohne Maus: Das erste Bild entsteht mit je 24 Dingen, danach wartet die Seite, ohne stillzustehen, bis sie gezeichnet sind (`abwarten`, eine Marke in der Reihe der Grafik). Auch die Bilder gehen so hoch.
+- Handy und Tablet beginnen mit der Stufe „schnell“ und werden nicht mehr gemessen. Wer im Menü eine andere wählt, behält sie.
+- **Regel für neue Module:** Auf dem Handy nie viel auf einmal an die Grafik geben, und nie in einer Schleife auf sie warten (`readPixels`, `finish`). `await PORTION.abwarten(gl)` zwischen zwei großen Schritten.
+- **Bilder zurücklesen, ohne zu warten:** `core/bild_lesen.js` `leseSpaeter(ziel, x, y, b, h, px)` und `kleinSpaeter(textur, n)` geben ein Versprechen zurück. Das gewöhnliche `readRenderTargetPixels` hält die Seite an, bis alles Bestellte gezeichnet ist: Im Simulator (handy/18) warteten so die Bilder der Werkzeugleiste beim ersten Losgehen 1,7 + 2,6 + 1,0 Sekunden, einmal 15, und das 3D-Bild war weg. Diese Bilder entstehen im Gartenmodus jetzt gar nicht mehr, dort sieht man die Leiste nicht. Ebenso die Laubfarbe der Sträucher (`bewuchs/bw_strauch.js`), deren Bild auf dem Handy nur noch auf der Grafikkarte liegt (`NETZLEICHT.fort(source)`).
+
 ## Regeln für neue Module
 
 1. Sätze so schreiben, dass sie für Hand und Maus passen: „Ziehen verschiebt, „Rückgängig“ nimmt es zurück“ statt „mit der Maus … Strg+Z“. „Klick“ und „anklicken“ werden von selbst zu „tippen“, Tasten nicht.
@@ -116,6 +125,8 @@ Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speic
 7. Wer auf einem Gerät weniger baut, zieht trotzdem gleich viele Zufallszahlen (`rnd.vor(n)`), sonst steht dort ein anderer Garten.
 8. Richtungen, Farben mit drei Werten und Bildorte kommen auf dem Handy gerundet an (ein Viertelgrad, ein 255stel, ein 65535stel). Wer in einer Farbe mehr versteckt als eine Farbe, nimmt vier Werte oder einen eigenen Namen.
 9. Ein Helfer (Worker) mit eigenen Bildern oder Netzen geht auf dem Handy heim, wenn er nichts zu tun hat.
+10. `:root[data-hand="finger"]` heißt: Hier hat jemand nur Finger. `:root[data-finger="an"]` heißt nur, dass die Seite Finger versteht; im allgemeinen Planer steht das auch am Laptop da.
+11. Ein Hinweis (`toast`), der gelesen werden soll, steht mindestens sechs Sekunden. Kürzere fallen weg, wenn gerade ein wichtiger steht.
 
 ## Prüfen
 
@@ -126,7 +137,7 @@ Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speic
 ## Offen
 
 - Auf Falkos eigenem iPhone ist es noch nicht gelaufen, gemessen sind Simulator und Chrome.
-- Mit komprimierten Bildern behalten Olivenöl-Kanister und Traktor ihre eigene Farbe.
+- (behoben mit V64: Huberts Traktor ist auch auf dem Handy grün, sein Kanister oliv, `core/bild_lesen.js`)
 - „Selbst Hand anlegen“: durchgespielt sind Anzeichnen, Sägen, Bohren, Schrauben und Nageln. Die Wasserwaage und das Ansetzen sind gebaut, aber nur in Teilen geprüft.
 
 **V60 online seit 30.12.2026, 08:12** (8f56d22ad): Prüfpaket 52698792478, Prüfen 52698792485, Feature 52692640176, 52696923033, 52698756625.

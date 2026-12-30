@@ -15,6 +15,7 @@
 //   NETZLEICHT.S  { an, n, mb } let go, geholt, geholtMb: read back, bleibt: rows that stay; eng: { n, mb, statt } rows on the graphics card in the narrower form, schlaf: { n, mb, wach }
 //                 asleep in the page, woken; bilder: { n, mb } on a thread, geholt: drawn anew from the graphics card; texte: { n, mb }
 //   .weg(attribute)  the bytes a row takes on the graphics card when the page no longer has it, 0: it is here (asking does not fetch it)      .schlaeft(attribute)  … the bytes of a sleeping one
+//   .fort(source)  true: this picture is only on the graphics card any more (asking does not fetch it)
 //   .feg(alle)  let go now (tests)      ?netzleicht=1|0
 import * as THREE from 'three';
 import { GERAET } from '../boot/geraet.js';
@@ -30,7 +31,7 @@ export const NETZLEICHT = (() => {
     GROSS = LEICHT ? 24000 : Infinity, // (V63) from so many bytes on the corners go, too
     GEHALTEN = new Map(), // buffer → what is known of the row it holds the only copy of
     WEG = new WeakMap(); // the row → the same
-  const nichts = { S, feg() {}, weg: () => 0, schlaeft: () => 0 };
+  const nichts = { S, feg() {}, weg: () => 0, schlaeft: () => 0, fort: () => false };
   if (!S.an || !(gl instanceof WebGL2RenderingContext)) return ((S.an = false), nichts);
   // three sends a row (gl.bufferData) and says so at once (onUploadCallback): the buffer is the one bound at that moment
   let eben = null,
@@ -286,7 +287,7 @@ export const NETZLEICHT = (() => {
     { attachShader: haengt, deleteShader: loescht, getShaderSource: quelle } = gl;
   gl.getShaderSource = s => KURZ.get(s) ?? quelle.call(gl, s);
   gl.attachShader = function (p, s) {
-    HAT.set(s, p);
+    if (s) HAT.set(s, p); // (null once the graphics are gone)
     return haengt.call(gl, p, s);
   };
   gl.deleteShader = function (s) {
@@ -441,6 +442,7 @@ export const NETZLEICHT = (() => {
       return s ? s.p.p.byteLength : 0;
     },
     rundgang,
+    fort: s => s[Q] instanceof Faden && !s[Q].w.deref(),
     feg(alle) {
       feg(alle);
       fegBild(alle);

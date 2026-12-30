@@ -218,8 +218,8 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggbib .gg-ideen-kopf.da .gg-fertig-hier b{padding-right:126px;font-size:13px;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ggbib .gg-ideen-kopf.da .gg-fertig-zeit{position:absolute;top:0;right:0;flex-wrap:nowrap;gap:3px}
 #ggbib .gg-ideen-kopf.da .gg-fertig-zeit .gg-chip{min-height:0;padding:3px 7px;font-size:11px}
-:root[data-finger="an"] #ggbib .gg-ideen-kopf.da .gg-fertig-hier b{padding-right:158px;font-size:14px;line-height:28px}
-:root[data-finger="an"] #ggbib .gg-ideen-kopf.da .gg-fertig-zeit .gg-chip{padding:5px 10px;font-size:12px}
+:root[data-hand="finger"] #ggbib .gg-ideen-kopf.da .gg-fertig-hier b{padding-right:158px;font-size:14px;line-height:28px}
+:root[data-hand="finger"] #ggbib .gg-ideen-kopf.da .gg-fertig-zeit .gg-chip{padding:5px 10px;font-size:12px}
 #ggbib .gg-liste .gg-wort{margin-bottom:-5px;font:400 12px/1.4 var(--f-body)}
 
 /* ---- seen in the test pictures (auge, 23.12.2026): long words of the place finder's legend ran out of it, a word of the game stood under an open window,

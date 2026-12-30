@@ -297,7 +297,7 @@ export const GGLAST = (() => {
     U.karte.classList.toggle('voll', st.ph === 'ergebnis');
   }
   const eur = v =>
-    v >= 1 ? '+' + String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '\u202f') + '\u00a0€' : 'kostet nichts';
+    v >= 1 ? '+' + String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + '\u00a0€' : 'kostet nichts';
   // two bars, snow and storm: how much it holds; the line in the middle is what the place asks for, the thin bar what it held before
   function messlatten(R, vor) {
     const zeile = (name, r, soll, ein, alt) => {

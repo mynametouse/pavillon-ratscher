@@ -189,13 +189,14 @@ with lib.browser() as b:
                 kalt = i in WINTER and zeit(i, nacht); q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 ok = warte(q['ids']); steps(10); r = q['r']; m = min(r, 3.6)
+                nah = 156 if i == 'kino' else -24 # (V64: from the seats – the other side is the back of the screen, a grey cloth and nothing else)
                 E(f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 28, {m + 1.1}, 1.6, 0.6, 54); 0"); ruhe()
                 if not ok: ck(f'{i}: all things there', False)
                 if nacht:
-                    bild(f'{i}_abend', q, 28, m + 1.1, 1.6, 0.6, 54); bild(f'{i}_nacht', q, -24, max(2.1, m * 0.62), 1.45, 0.62, 58)
+                    bild(f'{i}_abend', q, 28, m + 1.1, 1.6, 0.6, 54); bild(f'{i}_nacht', q, nah, max(2.1, m * 0.62), 1.45, 0.62, 58)
                 else:
                     print('     ', i, json.dumps({k: q[k] for k in ('lv', 'text', 'weg', 'fall', 'ort', 'r', 'n', 'pfl')}, ensure_ascii=False), flush=True)
-                    bild(f'{i}_oben', q, 38, r * 1.5 + 2.2, r * 1.35 + 2.2, 0, 46); bild(f'{i}_nah', q, -24, max(2.1, m * 0.62), 1.5, 0.6, 58); bild(f'{i}_tag', q, 28, m + 1.1, 1.62, 0.55, 54)
+                    bild(f'{i}_oben', q, 38, r * 1.5 + 2.2, r * 1.35 + 2.2, 0, 46); bild(f'{i}_nah', q, nah, max(2.1, m * 0.62), 1.5, 0.6, 58); bild(f'{i}_tag', q, 28, m + 1.1, 1.62, 0.55, 54)
                     KOST[i] = [J('NSZ.zahl()')]
                 leer()
                 if not nacht: steps(6); KOST[i].append(J('NSZ.zahl()')); a, c = KOST[i]; print('KOSTEN', i, {k: a[k] - c[k] for k in a}, 'von', c, flush=True)

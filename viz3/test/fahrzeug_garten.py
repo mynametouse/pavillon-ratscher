@@ -19,8 +19,13 @@ with lib.browser() as b:
     ck('deferred: no tractor, no trailer before first need',
        E('!window.TRACTOR2 && !window.TRAILER'))
 
+    # V64: the planner's data bring the trailer before anybody asked for the tractor (gplan:daten) – it has no place yet and is not to be seen
+    # (it stood at the drawing's origin, in the middle of the garden, whenever the page was opened with ?modus=garten)
+    E('window.ensureTrailer(); 0')
+    ck('trailer without a tractor: not to be seen, in nobody\'s way', E('!TRAILER.g.visible && !TRAILER.placed'))
     # first need: the "Zum Traktor" action / a mode that needs them -> build both, once
     E('window.ensureTractor(); window.ensureTrailer(); 0')
+    ck('… with the tractor it is coupled behind it, at home', E('TRAILER.g.visible && TRAILER.placed && Math.hypot(TRAILER.st.x - TRACTOR2.st.x, TRAILER.st.y - TRACTOR2.st.y) < 9'), E('JSON.stringify([TRAILER.st.x, TRAILER.st.y, TRACTOR2.st.x, TRACTOR2.st.y])'))
     ck('built: tractor and trailer exist after the first need',
        E('!!window.TRACTOR2 && !!window.TRAILER'))
     ck('built exactly once: ensureTractor/ensureTrailer are idempotent (same object, no second build)',

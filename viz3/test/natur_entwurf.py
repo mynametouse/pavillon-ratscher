@@ -52,7 +52,7 @@ with lib.browser() as b:
           for (const q of L) if (F.abstand(P, q[0], q[1]) < -0.15) { aus.push(it.typ); break; } }
           for (const p of GPLAN.state.items) { if (F.abstand(P, p.x, p.y) < 0) aus.push(p.id); for (const h of GPLAN.site().buildings) if (F.drin(h.foot, p.x, p.y)) haus.push(p.id + ' ' + h.name); } return { aus, haus }; })()""")
         ck('all of it inside the border, nothing planted in a house', not r['aus'] and not r['haus'], json.dumps(r, ensure_ascii=False)[:400])
-        b1 = J("GBAU.warnings.filter(w => w.k === 'strauch-heute').map(w => w.text)"); ck('the hedge that stands there stays', len(b1) <= 1, json.dumps(b1, ensure_ascii=False)[:300])
+        b1 = J("GBAU.warnings.filter(w => w.k === 'strauch-heute').map(w => w.text)"); n1 = E("GBAU.state.items.reduce((n, i) => n + GBSTRAUCH.weg(i.id).length, 0)"); ck('the hedge that stands there stays, a few shrubs at most make room for a new one', n1 <= 6, json.dumps([n1, b1], ensure_ascii=False)[:300]) # (V64: the adviser says so at once, before only after the page was opened again)
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(12); lib.settle_light(pg); lib.shot(pg, OUT, 'vogel'); E("GGANSICHT.geh('fuss', { sofort: true, x: 4, y: 3 }); GAME.view(7.4, 3.6, KERN.ground(7.4, 3.6) + 1.65, 205, -8, 66); 0"); steps(8); lib.settle_light(pg); lib.shot(pg, OUT, 'fuss')
         p1 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); print('      programs', p0, p1, flush=True)
         L = J("GBAU.state.items.map(i => [i.typ, +i.x.toFixed(2), +i.y.toFixed(2)])"); E("GG.verlauf.zurueck(); 0"); steps(8)

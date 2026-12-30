@@ -12,6 +12,7 @@ boot/ohne_3d.js             # V55 the browser gives no 3D picture: what has happ
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
+boot/laden_portion.js       # V64 a phone's first picture in small helpings: Safari ends the process that draws when it is busy for too long (PORTION)
 boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by the browser's helpers just ahead of their upload – imports nothing (LADEBILDER)
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 boot/laden_ecken.js         # V61 boxes, normals and copies of nets read straight from their rows, bit for bit as three would – fewer throw-away objects at the start (LADEECKEN)
@@ -34,6 +35,7 @@ core/tasks.js               # TASKS: tasks as data – steps advance on KERN eve
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/grob.js                # altlasten: a coarse net of a model for far away (corners drawn together on a grid)
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
+core/bild_lesen.js          # V64 a photo that lies compressed on the graphics card, on a canvas again: for whoever recolours one (bildVon, nachBild)
 core/netz_schmal.js         # V63 rows of numbers of a net in a narrower form: directions and colours in bytes, places in a picture in two bytes (NETZSCHMAL)
 core/netz_leicht.js         # V60 on a phone the rows of numbers of a net are let go of once the graphics card has them; whoever asks gets them read back (NETZLEICHT)
 core/mats.js                # shared materials MAT
@@ -510,6 +512,7 @@ pflege/rob_bild.js           # v25-roboter … as a material, painted between fr
 gbau/gb_linie_bild.js       # natur-linien … drawn: wood, bark, stone and leaves with a colour at every corner, the leaf of a gate (GBLINBILD)
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_hirn3d.js          # natur-hirnholz … its pictures as materials, painted between frames (GBHIRN3D)
+gbau/gb_deckung.js          # V64 the smaller pictures of a sheet with holes keep their cover: a grass head far away is airy, no blot – pure (GBDECKUNG)
 gbau/gb_gruen_3d.js         # natur-flaechen … drawn: one material with the garden's wind, one geometry per bed (GBGRUEN3D)
 gbau/gb_huegel_3d.js        # natur-flaechen … joined to the garden's ground, drawn with its own material (GBHUEGEL3D)
 gbau/gb_wiese_3d.js         # natur-flaechen … as geometry, laid plant by plant on the ground (GBWIESE3D)

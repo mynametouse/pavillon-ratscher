@@ -37,6 +37,7 @@ import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
 import { GBEINKAUF } from './gb_einkauf.js'; // planer-pruefer
+import { GBPROJ } from './gb_projekte.js';
 import { GBBLATT } from './gb_blatt.js'; // planer-pruefer
 import { GBMASS } from './gb_massblatt.js'; // planer-pruefer
 import { GBBUDGET } from './gb_budget.js'; // natur-budget
@@ -471,6 +472,13 @@ export const GBAU = (() => {
         R.n++;
       }
     } catch (e) {} // garten-umbau2
+    // V64: its trees and shrubs (gg/gg_rahmen.js summe)
+    const pfl = GBPROJ.pflanzSumme(
+      k === ST.entw.cur ? (GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : []) : (ST.entw.rest[k] || {}).pfl,
+      GPLAN.data && GPLAN.data.db
+    );
+    R.alles += pfl.eur;
+    R.eigen += pfl.eur;
     try {
       for (const w of GBREGELN.check(L, GPLAN.site ? GPLAN.site() : null, { plants: plantsNow() })) {
         if (w.lvl === 'warn') R.warn++;
@@ -567,15 +575,17 @@ export const GBAU = (() => {
     }
   }
   // planer-pruefer: and when a plant was set, moved or taken away (a yew beside the sandpit, a tree beside a footing); together with the change of a building it is one look
-  KERN.on('gplan:geaendert', () => {
-    if (!ST.items.length) return;
-    clearTimeout(checkT);
-    checkT = setTimeout(() => {
-      recheck();
-      if (U.on) render();
-      redraw();
-    }, 120);
-  });
+  // (V64: … or a shrub of today went for a thing or came back, gb_strauch.js)
+  for (const e of ['gplan:geaendert', 'gbau:strauch'])
+    KERN.on(e, () => {
+      if (!ST.items.length) return;
+      clearTimeout(checkT);
+      checkT = setTimeout(() => {
+        recheck();
+        if (U.on) render();
+        redraw();
+      }, 120);
+    });
   // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
   KERN.on('phase', () => {
     if (!ST.items.length) return;

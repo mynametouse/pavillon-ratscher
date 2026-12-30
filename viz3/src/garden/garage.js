@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { scene, V } from '../core/head.js';
+import { bildVon, nachBild } from '../core/bild_lesen.js';
 import { ANISO, dimIndoor, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -965,7 +966,7 @@ export function oliveCan(root) {
   root.traverse(o => {
     if (!o.isMesh || !o.material || !o.material.map || !o.material.map.image) return;
     try {
-      const img = o.material.map.image,
+      const img = bildVon(o.material.map), // (V64: on a phone it is compressed)
         w = img.width,
         h = img.height,
         c = document.createElement('canvas');
@@ -988,11 +989,7 @@ export function oliveCan(root) {
         a[i + 2] = b + (55 * f - b) * k;
       }
       q.putImageData(d, 0, 0);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.flipY = o.material.map.flipY;
-      t.wrapS = o.material.map.wrapS;
-      t.wrapT = o.material.map.wrapT;
+      const t = nachBild(o.material.map, c);
       t.anisotropy = ANISO;
       o.material = o.material.clone();
       o.material.map = t;

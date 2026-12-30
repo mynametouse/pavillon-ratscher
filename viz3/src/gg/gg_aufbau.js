@@ -234,7 +234,7 @@ export const GGAUFBAU = (() => {
   // ---------------------------------------------------------------- the section of the properties ----------------------------------------------------------------
   const IC =
     '<svg class="gg-aufbau-ic" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 11.5 8 14l6-2.5M2 8.5 8 11l6-2.5M8 2 2 5l6 2.5L14 5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  const eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '\u202f') + '\u00a0€';
+  const eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + '\u00a0€';
   function info(P, n) {
     const p = P[n - 1],
       Z = p.kurzzeilen;

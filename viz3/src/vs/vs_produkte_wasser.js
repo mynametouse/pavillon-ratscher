@@ -158,7 +158,7 @@ const P = {
   },
   // ---- storage ----
   'erdtank-1500': {
-    name: 'GRAF Flachtank Platin 1 500 l',
+    name: 'GRAF Flachtank Platin 1.500 l',
     her: 'GRAF (franke-baustoffe.de)',
     kl: 'guenstig',
     eur: 829,
@@ -167,7 +167,7 @@ const P = {
     w: { l: 1500, m: [2.1, 1.25, 1.015], kg: 82, decke: 1.2 },
   },
   'erdtank-3000': {
-    name: 'GRAF Flachtank Platin 3 000 l',
+    name: 'GRAF Flachtank Platin 3.000 l',
     her: 'GRAF (franke-baustoffe.de)',
     kl: 'solide',
     eur: 1559,
@@ -176,7 +176,7 @@ const P = {
     w: { l: 3000, m: [2.45, 2.1, 1.05], kg: 180, decke: 1.2 },
   },
   'erdtank-5000': {
-    name: 'GRAF Flachtank Platin 5 000 l',
+    name: 'GRAF Flachtank Platin 5.000 l',
     her: 'GRAF (franke-baustoffe.de)',
     kl: 'sehrgut',
     eur: 2259,

@@ -1,7 +1,7 @@
 /* The quiet look of the garden mode's windows (docs/planer/schoenheit.md). The small labels of the garden mode as one writes them, in the typeface of the text, instead of little typewriter capitals, and nothing
    smaller than 12 px in the windows one plans in. Only where the page asks for it: <html data-look="ruhig">. Stands last: it says once what the files of the windows say each for itself. */
-:root[data-look="ruhig"]{--f-mono:var(--f-body)}
-:root[data-look="ruhig"] body *{text-transform:none!important;letter-spacing:normal!important}
+:root[data-look="ruhig"]:not([data-spiele]),:root[data-look="ruhig"][data-spiele] body[data-gg="1"]{--f-mono:var(--f-body)}
+:root[data-look="ruhig"]:not([data-spiele]) body *,:root[data-look="ruhig"][data-spiele] body[data-gg="1"] *{text-transform:none!important;letter-spacing:normal!important}
 /* (where a scrollbar takes room, on Windows, its track is no white stripe in a pale window) */
 :root[data-look="ruhig"]{scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
 :root[data-look="ruhig"] body :is(.gg-mono,h5.gg-mono,#ggeig .gg-eh small,#ggeig h4,#ggeig .gb-row>label,#ggpop .gg-name,#ggassi h5.gg-mono,.gg-aufbau-kosten dt,#ggein .ge-n,#gggaeste h5,.gle-karte header small,.gle-abz small,#ggproj h5,.gg-sonne-kopf .gg-mono,.gg-tb-werte dt,.gg-tb-zeile label,.gg-vs-heute label,#ggvor h5.gg-mono,.gg-zonen-was,.msec h3){font-size:12px;font-weight:600}
@@ -32,6 +32,8 @@
 :root[data-look="ruhig"] body .gg-sz-an .gg-row>*{flex:none;padding:0 8px}
 @media (min-width:1100px){
 :root[data-look="ruhig"] body #ggbib:not(.zu){width:320px}
+/* (the small plan beside it, on foot) */
+:root[data-look="ruhig"] body[data-gg="1"]:has(#ggbib:not([hidden]):not(.zu)) .gg-ansicht-mini{left:var(--gg-mini-left,344px)}
 :root[data-look="ruhig"] body[data-ggeig="links"] #p-3d>#ggeig{left:344px}
 }
 /* „Jahreszeit und Licht“: the names of the moods fit under their pictures; a window one opens from the bar may reach down to the edge before it scrolls */
@@ -44,11 +46,17 @@
 :root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp button{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:1px;height:100%;min-height:30px;font-size:12.5px;line-height:1.3}
 :root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp b{white-space:normal;overflow-wrap:anywhere}
 :root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp span{font-size:12px;font-variant-numeric:tabular-nums}
+/* (V64: in one column the name and what it costs stand in one row; under each other half the window was empty) */
+:root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp button{flex-direction:row;align-items:baseline;gap:12px;min-height:0}
+:root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp b{flex:1 1 auto}
+:root[data-look="ruhig"] body #ggpop .gg-teile .gg-imp span{margin-left:auto;text-align:right;white-space:nowrap;color:var(--muted)}
 /* the plan: the garden itself is seen there, so an outline only says what belongs together, fine and pale (shaped ground has none); what the pointer rests on, what is chosen and what has a hint stands out (gbau/gb_modus.js draw) */
 :root[data-look="ruhig"] body #topsvg .gb-f:not(.on,.ueber,.ghost,.lv-hint,.lv-warn){fill-opacity:0;stroke:#fff;stroke-opacity:.34;stroke-width:1;stroke-dasharray:none}
 :root[data-look="ruhig"] body #topsvg .gb-f.fl:not(.on,.ueber,.ghost,.lv-hint,.lv-warn){stroke-opacity:.2}
 :root[data-look="ruhig"] body #topsvg .gb-f.ueber{fill:#fff;fill-opacity:.12;stroke:#fff;stroke-width:2;stroke-dasharray:none}
 :root[data-look="ruhig"] body #topsvg .gb-roof:not(.on){stroke-opacity:0}
+/* what stood there today and goes in this draft: a pale trace */
+:root[data-look="ruhig"] body #topsvg .gg-best-weg:not(.fehlt){stroke-width:1;stroke-opacity:.42;fill-opacity:.03}
 /* the hint over the lever: whole sentences, on two lines where one is too short (beside a thing's panel it was cut off after half of them) */
 :root[data-look="ruhig"] body #gghin{border-radius:16px}
 :root[data-look="ruhig"] body #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35;padding-right:7px}

@@ -27,8 +27,9 @@ export const GGOHNENETZ = (() => {
       laeuft: false,
       fehler: '',
     },
-    // what the next visit may ask for although this one did not: the parts of the program that come when they are needed, the photos of the ready-made gardens, rain and snow
-    MUSTER = '^(lazy/|gaerten/v-|gartenplaner/|natur/|wetter/|laden/|symbol/|werk/|manifest)',
+    // what the next visit may ask for although this one did not (or only a moment later): the parts of the program that come when they are needed, the photos of the ready-made gardens,
+    // rain and snow, the timetable of the bus
+    MUSTER = '^(lazy/|gaerten/v-|gartenplaner/|natur/|wetter/|laden/|symbol/|werk/|bus/fahrplan|manifest)',
     HAND = 8,
     ruhe = ms => new Promise(f => setTimeout(f, ms));
   let reg = null,
@@ -83,7 +84,8 @@ export const GGOHNENETZ = (() => {
       if (!f) throw new Error('unvollständig');
       fertig = gut;
       S.b = f.b;
-      if (!S.da) toast('Der Garten liegt jetzt auf diesem Gerät: Er öffnet sich auch ohne Netz.', 5200);
+      // (six seconds and more: a word of that length waits for its turn when another one has the line, core/meldung.js)
+      if (!S.da) toast('Der Garten liegt jetzt auf diesem Gerät: Er öffnet sich auch ohne Netz.', 6400);
       S.da = true;
     } catch (e) {
       S.fehler = String((e && e.message) || e);
@@ -104,7 +106,7 @@ export const GGOHNENETZ = (() => {
   async function woher() {
     const w = await frag('woher');
     if (w.lager && !S.lager)
-      toast('Ohne Netz geöffnet: Der Garten kommt von diesem Gerät, und was du planst, bleibt hier.', 5200);
+      toast('Ohne Netz geöffnet: Der Garten kommt von diesem Gerät, und was du planst, bleibt hier.', 6400);
     return Object.assign(S, { da: w.da, lager: w.lager });
   }
   async function los() {

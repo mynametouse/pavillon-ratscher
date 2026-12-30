@@ -1118,9 +1118,15 @@ export const GBBUDGET = (() => {
   }
   // how far a sum goes when one builds as planned, one after the other: → { summe, zeilen: [{ id, name, eur, anteil, geht: 'ja' | 'teil' | 'nein',
   // einfach (its simplest price), fehlt }], klein: { n, eur, geht }, steht, rest, ganz (how many buildings stand as planned) }
-  function garten(items, eur) {
-    const { Z, klein, steht } = sortiert(items),
-      summe = Z.reduce((s, z) => s + z.eur, 0) + klein.eur;
+  // (pfl: { n, eur } the trees and shrubs, gb_projekte.js pflanzSumme: they come with the paths and beds)
+  function garten(items, eur, pfl) {
+    const { Z, klein, steht } = sortiert(items);
+    if (pfl && pfl.n) {
+      klein.n += pfl.n;
+      klein.eur += pfl.eur;
+      klein.pfl = pfl.n;
+    }
+    const summe = Z.reduce((s, z) => s + z.eur, 0) + klein.eur;
     let da = eur,
       ganz = 0,
       aus = false; // the first that does not go: what comes later waits

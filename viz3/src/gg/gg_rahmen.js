@@ -650,6 +650,17 @@ export const GG = (() => {
       R.umbau = (R.umbau || 0) + eur;
       R.n++;
     });
+    // V64: … and its trees and shrubs (what grows already costs nothing any more)
+    safe(() => {
+      const q = GBPROJ.pflanzSumme(
+        GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [],
+        GPLAN.data && GPLAN.data.db
+      );
+      R.pflanzN = q.n;
+      R.pflanzEur = q.eur;
+      R.alles += q.eur;
+      R.eigen += q.eur;
+    });
     return R;
   }
   // planer-pruefer: what is in the plan, alike things in one row and the dearest first with its price – sixty rows in two columns that said
@@ -1161,7 +1172,7 @@ export const GG = (() => {
     }
     ((GPLAN.state && GPLAN.state.items) || []).forEach((it, i) => {
       const p = safe(() => GPLAN.data.db.byId.get(it.id), null);
-      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p), mass: `wird ${de(GPLAN.M.finalSize(p).h)} m hoch` }); // prettier-ignore
+      if (p) L.push({ art: 'pflanze', id: i, typ: it.id, name: GPLAN.M.fullName(p), mass: `wird ${de(GPLAN.M.finalSize(p).h)} m hoch`, eur: it.st === 'gepflanzt' || it.sch ? 0 : GBPROJ.pflanzEur(p) }); // prettier-ignore
     });
     const h = GGTEILE.gruppen(L)
       .map(

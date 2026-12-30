@@ -225,6 +225,9 @@ with lib.browser() as b:
         E("(() => { const T = new Set(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isCompressedTexture && v.onUpdate && v.mipmaps.length > 3) T.add(v); } }); window.__t = [...T].find(t => GAME.R.properties.get(t).__webglTexture); window.__g = TEX2.leicht.geholt; __t.needsUpdate = true; GAME.R.initTexture(__t); })(); 0")
         a = J("[TEX2.leicht.geholt - __g, [...__t.mipmaps[0].data.slice(0, 64)]]"); ok = bis("(d => d.slice(0, 4096).some((v, i) => v !== d[i % 16]))(__t.mipmaps[0].data)", 40)
         ck('one asked for again comes back from the browser’s store', a[0] == 1 and ok and J("GAME.R.getContext().getError()") == 0, str(a)[:200])
+        # V64: a photo that lies compressed on the graphics card can be recoloured all the same (core/bild_lesen.js): Hubert's tractor is green, Ronald's stays red
+        r = J('''(() => { const F = {}; GAME.scene.traverse(o => { const m = o.isMesh && o.material; if (!m || m.name !== 'Tractor_01' || !m.map) return; const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); if (m.map.isCompressedTexture) return (F.rot = 1); g.drawImage(m.map.image, 0, 0, 16, 16); const p = g.getImageData(0, 0, 16, 16).data; let r = 0, n = 0; for (let i = 0; i < p.length; i += 4) { r += p[i]; n += p[i + 1]; } F.gruen = [r / 256, n / 256].map(Math.round); }); return F; })()''')
+        ck('Hubert’s tractor is green on a phone, too', r.get('rot') == 1 and r.get('gruen') and r['gruen'][1] > r['gruen'][0] * 1.15 and r['gruen'][1] > 30, json.dumps(r))
         # the rows of numbers of the nets (core/netz_leicht.js): let go once they are up; whoever asks gets them back, also after the net was taken down – where it is to the last digit, a colour
         # to a two hundred and fifty-fifth. (what somebody still holds in hand he gets back himself: only when it has been cleared away does the graphics card have to help)
         muell = pg.context.new_cdp_session(pg); muell.send('HeapProfiler.enable')
@@ -278,9 +281,12 @@ with lib.browser() as b:
         def server(p=0): q = S1(('127.0.0.1', p), functools.partial(still, directory=D)); q.daemon_threads = True; threading.Thread(target=q.serve_forever, daemon=True).start(); return q
         q = server(); P2 = q.server_address[1]; ZIEL = f'http://localhost:{P2}/?modus=garten&lage=echt&bauphase=0&ohnenetz=1'
         def auf(): pg.goto(ZIEL, wait_until='domcontentloaded', timeout=300000); pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=600000, polling=1000); pg.wait_for_timeout(2500); pg.evaluate('window.FREEZE = true'); return frei(pg)[0]
-        c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg); ok = auf()
+        # (a word stands for some seconds, and it may come while the introduction is still being waited for: from the first moment of a page every one is written down)
+        c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg)
+        pg.add_init_script("(() => { const T = (window.__T = []); new MutationObserver(() => { for (const t of document.querySelectorAll('.toast')) if (t.textContent && !T.includes(t.textContent)) T.push(t.textContent); }).observe(document, { subtree: true, childList: true, characterData: true }); })()")
+        ok = auf()
         da = bis('GGOHNENETZ.S.da', 300); S = J('GGOHNENETZ.S'); ck('some time after the start it lies on the phone, whole', ok and da and S['n'] == S['von'] > 120 and S['b'] > 4e7 and not S['lager'], json.dumps(S))
-        ck('one sentence says so', bis("[...document.querySelectorAll('.toast')].some(t => /ohne Netz/.test(t.textContent))", 5) and 'öffnet sich auch <b>ohne Netz</b>' in E('GGOHNENETZ.satz()'), E('GGOHNENETZ.satz()'))
+        ck('one sentence says so', bis("__T.some(t => /ohne Netz/.test(t))", 20) and 'öffnet sich auch <b>ohne Netz</b>' in E('GGOHNENETZ.satz()'), json.dumps([E('GGOHNENETZ.satz()'), J('__T')], ensure_ascii=False))
         E("GGHANDYLINK.zeige(); 0"); steps(2); t = E("document.querySelector('#gghandy').innerText"); bild('ohnenetz_1_fenster'); ck('the window for the home screen, too', 'öffnet sich auch ohne Netz' in t, t[:300]); E("GGHANDYLINK.zu(); 0")
         E("GGOHNENETZ.lege(); 0"); pg.wait_for_timeout(500); bis('!GGOHNENETZ.S.laeuft', 120)  # (what the garden asked for since)
         E("GBAU.add('hochbeet', ...LAGE.nach(4, 8), { az: 40 }); 0"); steps(6); pg.wait_for_timeout(1500); n = J('GBAU.state.items.length'); fehlt = []

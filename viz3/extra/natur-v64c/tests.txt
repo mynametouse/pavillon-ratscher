@@ -1,0 +1,7 @@
+# natur-v64c: was in natur-v64b noch rot war (Vergleiche mit einem alten Stand, zwei Erwartungen, das Wort „ohne Netz“), dazu das Regal mit den neuen Fotos und Preisen
+natur_entwurf:regal
+natur_fluss:laptop
+natur_fluss:oben
+natur_handy:ohnenetz
+natur_nachbarn:aufrufe
+natur_vorlagen:regal

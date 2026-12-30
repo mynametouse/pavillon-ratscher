@@ -53,13 +53,9 @@ export const GGNEU = (() => {
   ];
   // V47 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“; 3:39: „Ein ausführlicher Intro Film je Bereich gerne auch mit
   // diversen Details wäre super“): the pictures of the cards lie in viz3/extra/natur-einf/dist/film/, the films themselves beside the program on the site
-  const lang = id => ({ bild: () => BASE + 'film/lang_' + id + '.jpg', hin: () => window.GGEIN.film(id) }),
-    idee = id => () => BASE + 'film/idee_' + id + '.jpg';
+  const idee = id => () => BASE + 'film/idee_' + id + '.jpg';
   // V50 (Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen … gibt es doch auch solche … manuellen Fräsvorrichtungen“; 21:03: „… achte genaustens auf Details“):
   // the table on which one leads the routers by hand has its own page in the area „Werkstatt“ since V52
-  const FILME = [
-    { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
-  ];
   // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte“; 9:18: „wenn die Bibliothek erweitert wird zum Beispiel, soll die
   // allen zur Verfügung stehen“)
   // V55 (Falko, 28.12.2026, 9:18: „… neue Baumsorten … vielleicht höherwertige Grafiken … Die sollen auch im Privatgartenprojekt zur Verfügung stehen“)
@@ -78,7 +74,15 @@ export const GGNEU = (() => {
   // V61 (Falko, 29.12.2026, 23:34: „Werde besser! Baue alles besser“): from one garden of the shelf to the next, and back
   // V62 (the same message): in the garden the network is thin
   // V63 (Falko, 30.12.2026, 10:30: „Läuft es am Handy gut? … Ggf. eigene Handy Version bauen soweit wie nötig“): the same garden in much less memory
+  // V64 (Falko, 30.12.2026, 12:41: „Arbeite weiter zur allgemeinen Verbesserung des Tools“): what grows is there as a plant on every device, and one walks in as on the card's picture
   const NEUES = [
+    {
+      name: 'Mitten im Garten stehen',
+      satz: 'Jede Staude und jedes Gras steht jetzt als Pflanze da, auch dicht vor den Augen',
+      bild: idee('nah'),
+      // (into the garden that lies there; else first to the shelf to choose one)
+      hin: GG => (window.GGFERTIG && window.GGFERTIG.hin(0)) || GG.bibliothek.zeige('gaerten'),
+    },
     {
       name: GGFINGER.an() ? 'Leichter, und auch ohne Netz' : 'Der Garten auf dem Handy',
       satz: GGFINGER.an()
@@ -111,12 +115,11 @@ export const GGNEU = (() => {
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
-    FILME[0],
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V63',
+  const VERSION = 'V64',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

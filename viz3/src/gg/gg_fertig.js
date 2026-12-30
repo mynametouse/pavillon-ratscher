@@ -14,12 +14,14 @@
 // tools/garten/gaerten_karten.mjs --fotos).
 // Nothing runs before the shelf is opened; nothing per frame.
 import { LAGE } from '../core/gartenrahmen.js';
+import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { PLAY } from '../game/play.js';
 import { P } from '../game/walkable.js';
+import { CAM3, setView3 } from '../game/player.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -208,11 +210,28 @@ export const GGFERTIG = (() => {
     const [x, y] = LAGE.nach(p.x, p.y);
     return { x, y, yaw: LAGE.az(p.yaw) };
   }
+  const gewaehlt = () => {
+    try {
+      return !!SAVE.raw('pav-view-wahl');
+    } catch (e) {
+      return true;
+    }
+  };
+  KERN.on('gg:modus', d => {
+    if (d && d.on) return;
+    if (R.augen && !gewaehlt()) setView3(true, true, true);
+    R.augen = false;
+  });
   function hin(n = 0) {
     const p = platz(n),
       GG = window.GG;
     if (!p) return false;
     if (PLAY.seat) PLAY.stand(true); // (who sits somewhere gets up first)
+    // V64: one arrives as on the card's picture, with one's own eyes – three metres behind the figure the camera stood in the bed and one saw stalks. Whoever has chosen (V, the wheel) keeps that
+    if (!gewaehlt() && CAM3.want) {
+      R.augen = true;
+      setView3(false, true, true);
+    }
     if (GG && GG.ansicht) GG.ansicht('fuss', p);
     feuerBald();
     return true;

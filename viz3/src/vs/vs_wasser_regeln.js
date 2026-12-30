@@ -196,7 +196,7 @@ export const VSWR = (() => {
       vor: [['fein'], ['eisen', 'osmose', 'uf']],
       bar: 0.05,
       w: 10,
-      wechsel: 'Lampe nach 10 000 Stunden',
+      wechsel: 'Lampe nach 10.000 Stunden',
     },
   ];
   const stufe = id => STUFEN.find(s => s.id === id) || null;

@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BASE, cam, HQ0, OFFLINE, QS, R, scene } from '../core/head.js';
+import { bildVon, nachBild } from '../core/bild_lesen.js';
 import { KERN } from '../core/kern.js'; // v26-fluss
 import { vergroebert } from '../core/grob.js'; // altlasten
 import { canonBone, decodeClip } from '../core/rig.js';
@@ -765,7 +766,7 @@ function realGoat(gl, o) {
 // Hubert's tractor is green with red rims (photos of 26.10.2026; Falko 30.10.: he has no red one) – the red model (CC BY) recoloured once
 // on load: its red paint (Tractor_01, _03) turned to green, the light grey of the rims (Tractor_04) to red; Ronald's copy keeps the red
 function recolourMap(t0, mode) {
-  const img = t0.image,
+  const img = bildVon(t0), // (V64: on a phone it is compressed)
     cv = document.createElement('canvas');
   cv.width = img.width;
   cv.height = img.height;
@@ -792,10 +793,7 @@ function recolourMap(t0, mode) {
     }
   }
   c.putImageData(d, 0, 0);
-  const t = t0.clone();
-  t.image = cv;
-  t.needsUpdate = true;
-  return t;
+  return nachBild(t0, cv);
 }
 function greenTractor(root) {
   const done = new Map();

@@ -25,6 +25,7 @@ import { BASE, cam, QS, R, scene } from '../core/head.js';
 import { markDirty, patchSV } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
 import { RENDER } from '../render/render.js';
+import { P } from '../game/walkable.js';
 import { GBSTAUDEKIT as KIT } from './gb_staude_kit.js';
 import { GBSTAUDEBAU as SB } from './gb_staude_bau.js';
 import { GBSTAUDEWERK } from './gb_staude_werk.js';
@@ -48,9 +49,12 @@ export const GBSTAUDE = (() => {
   };
   const { min, max, floor, hypot, sin, cos, sqrt, round, abs } = Math;
   // metres from the eye: [fine … coarse] a band, [near … cards] a band – by the render tier; „schnell“ has cards only
-  // (planer: with <html data-stauden="nah"> it has the coarse ones right before one's feet: a card seen from a step away is a blur, the spikes of a tall grass
-  // stood in the air like sausages. The net and its program are there on every tier; half the triangles. And on the cards a stalk is a pixel wide at least)
-  const NAHAUF = typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'nah',
+  // (planer: „schnell“ has the coarse ones right before one's feet: a card seen from a step away is a blur, the spikes of a tall grass stood in the air like
+  // sausages. The net and its program are there on every tier; half the triangles. And on the cards a stalk is a pixel wide at least. V64: everywhere, not only in the
+  // general planner – on Falko's laptop, tier „schnell“, stalks stood in the sky in pieces. <html data-stauden="karten"> or ?nurkarten: cards only, as before)
+  const NAHAUF =
+      !(typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'karten') &&
+      !QS.has('nurkarten'),
     WEITE = {
       hoch: [2.5, 2.9, 8, 9.2],
       mittel: [2.1, 2.5, 7, 8.2],
@@ -159,6 +163,7 @@ export const GBSTAUDE = (() => {
     uAuge: { value: new THREE.Vector3(0, 1e6, 0) },
     uNah: { value: new THREE.Vector4(2, 2.4, 7, 8) },
     uBereit: { value: new Array(NA).fill(0) },
+    uFrei: { value: new THREE.Vector2(0.2, 0.5) }, // m from the eye: nearer than the first nothing is drawn, from the second on everything
   };
   // the garden's wind (wetter/wx_wind.js stands further down in the load order: asked for when the shader is made, as gb_gruen_3d.js does)
   function wind() {
@@ -202,7 +207,7 @@ varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying
   vFu = ( stW * vec4( position, 1.0 ) ).xyz + fuss.xyz * 2.0; // (the foot of the plant this corner belongs to: a plant changes as a whole)
   vFa = vec4( farbe.rgb * 2.0, farbe.a ); vZu = zusatz;
   if ( uKarte > 0.5 ) vZu.z = uBereit[ int( zusatz.z + 0.5 ) ];`;
-  const WAHL = `uniform float uKarte; uniform vec3 uAuge; uniform vec4 uNah;
+  const WAHL = `uniform float uKarte; uniform vec3 uAuge; uniform vec4 uNah; uniform vec2 uFrei;
 varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying vec3 vFu;
 `;
   // which of the two pictures of a plant this pixel shows: the near net and the cards ask the same noise
@@ -210,6 +215,7 @@ varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying
   const WAHL_BILD = `
   { vec3 stQ = uAuge - vOrt;
     float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : length( stQ + vec3( 0.0, vZu.x / 0.12, 0.0 ) ) + 0.3, stR = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), stNah = 1.0 - smoothstep( uNah.z, uNah.w, stD );
+    if ( abs( vZu.w ) < 1.5 && stR >= smoothstep( uFrei.x, uFrei.y, length( stQ ) ) ) discard;
     if ( uKarte < 0.5 ) {
       float stF = 1.0 - smoothstep( uNah.x, uNah.y, stD );
       if ( abs( vZu.w ) < 1.5 && ( stR >= stNah || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ? stR >= stF : stR < stF ) ) ) ) discard;
@@ -1000,6 +1006,9 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     if (vor) vor.call(this, r, sc, c, rt);
     if (!ART.size) return;
     U.uAuge.value.copy(cam.position);
+    // V64: right before the eye a stalk of grass was a brown post across half the picture. Seen from behind the figure the camera goes through beds nobody walks through: there more of it opens
+    const hinten = window.CAM3 && window.CAM3.want && P.mode === 'walk';
+    U.uFrei.value.set(hinten ? 0.7 : 0.2, hinten ? 1.7 : 0.5);
     try {
       waehle(false);
       buendelTiefe();
