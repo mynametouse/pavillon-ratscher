@@ -83,7 +83,8 @@ class Besuch:
         if self.finger: pg.touchscreen.tap(200, 300)
         else:
             for i in range(8): pg.mouse.move(600 + 8 * i, 300 + 3 * i)
-        self.ruhe(1200); ck(f'{self.teil}: … with the first move the menus are there', E("document.body.dataset.gggeht") != 'da' and float(E("getComputedStyle(document.getElementById('ggtop')).opacity")) > 0.9); self.bild('zu_fuss')
+        # (they fade in; a machine that draws without a graphics card needs some seconds for that)
+        ck(f'{self.teil}: … with the first move the menus are there', self.bis("document.body.dataset.gggeht !== 'da' && getComputedStyle(document.getElementById('ggtop')).opacity > 0.9", 30)); self.bild('zu_fuss')
         E("document.querySelector('#ggtop [data-bereich=geniessen]')?.click()"); self.ruhe(5000); self.bild('geniessen')
         E("window.CLOCK && (CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60); window.DN && DN.update(true); 0"); self.bis("!window.DN || !DN.active || DN.ready()", 60); self.ruhe(5000); self.bild('abend')
         E("document.querySelector('#ggtop [data-bereich=garten], #gggzurueck')?.click(); window.GGGENUSS && GGGENUSS.aus && GGGENUSS.aus(); 0"); self.ruhe(3000)

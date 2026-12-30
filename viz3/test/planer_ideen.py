@@ -115,7 +115,7 @@ with lib.browser() as b:
         pg.keyboard.press('Control+z'); pg.wait_for_function('GBAU.state.items.length === 0'); ck('one step back takes the whole corner', True)
 
         # ---- one thing out of it ----
-        ruhe(pg); pg.click('#gpideen .gp-id-kopf [data-id=liste], #gpideen [data-id=liste]'); AUF(pg, 'liste'); ck('the idea lies in the list', pg.locator('#gpideen .gp-id-l li').count() == 1)
+        ruhe(pg); pg.click('#gpideen .gp-id-kopf [data-id=liste], #gpideen [data-id=liste]'); AUF(pg, 'liste'); pg.wait_for_function("document.querySelector('#gpideen').dataset.seite === 'liste'"); ck('the idea lies in the list', pg.locator('#gpideen .gp-id-l li').count() == 1)
         pg.click('#gpideen .gp-id-l [data-id=auf]'); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b')
         r = wo(pg, '#gpideen .gp-id-bild'); pg.mouse.click(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); bild(pg, '4-ausgeschnitten')
         K = pg.evaluate("[...document.querySelectorAll('#gpideen [data-id=dwahl]')].map(e => e.innerText.trim())"); ck('a click in the picture cuts the thing out: this very one, or some of its kind from the library', K[0] == 'Genau dieses' and len(K) >= 2, K)
