@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { markDirty } from '../core/assets.js';
 import { COL } from '../core/geo.js';
+import { KERN } from '../core/kern.js';
 import { GRABEN } from '../garden/heute_reg.js'; // V48
 import { STRAUCHREG } from '../garden/trees.js';
 import { GBKAT } from './gb_katalog.js';
@@ -57,6 +58,8 @@ export const GBSTRAUCH = (() => {
     if (L.length) DA.set(id, L);
     else DA.delete(id);
     ordne();
+    // (V64: the adviser tells of them. A whole garden is laid bit by bit, he had looked before the first thing stood – three of his hints came only when the page was opened again)
+    KERN.emit('gbau:strauch', { id });
   }
   function versetzt(s) {
     M0.delete(s);

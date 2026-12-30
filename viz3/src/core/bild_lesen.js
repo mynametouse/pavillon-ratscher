@@ -5,10 +5,10 @@
 //   nachBild(texture, c)   → a texture with the canvas c in the place of this one's picture, everything else the same
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { R } from './head.js';
 export function bildVon(t) {
   if (!t.isCompressedTexture) return t.image;
-  const { width: w, height: h } = t.image,
+  const R = window.GAME.R,
+    { width: w, height: h } = t.image,
     c = document.createElement('canvas'),
     px = new Uint8Array(w * h * 4),
     ziel = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }),

@@ -575,15 +575,17 @@ export const GBAU = (() => {
     }
   }
   // planer-pruefer: and when a plant was set, moved or taken away (a yew beside the sandpit, a tree beside a footing); together with the change of a building it is one look
-  KERN.on('gplan:geaendert', () => {
-    if (!ST.items.length) return;
-    clearTimeout(checkT);
-    checkT = setTimeout(() => {
-      recheck();
-      if (U.on) render();
-      redraw();
-    }, 120);
-  });
+  // (V64: … or a shrub of today went for a thing or came back, gb_strauch.js)
+  for (const e of ['gplan:geaendert', 'gbau:strauch'])
+    KERN.on(e, () => {
+      if (!ST.items.length) return;
+      clearTimeout(checkT);
+      checkT = setTimeout(() => {
+        recheck();
+        if (U.on) render();
+        redraw();
+      }, 120);
+    });
   // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
   KERN.on('phase', () => {
     if (!ST.items.length) return;
