@@ -1,4 +1,4 @@
-# natur-pflaster: Pflaster für Einfahrt, Weg und Hof, dazu Auto, Sonnenuhr und neun weitere Dinge
+# natur-pflaster: Pflaster für Einfahrt, Weg und Hof, dazu Auto, Sonnenuhr und acht weitere Dinge
 
 30.12.2026, `feat/natur-v65-dinge`. Wer eine Einfahrt planen wollte, fand Kies und Platten. Jetzt gibt es Betonpflaster, Klinker und Rasengittersteine, in jeder Form, eben und am Hang, in beiden Gärten.
 
@@ -22,7 +22,7 @@
 `gbau/gb_pflaster.js` (rechnet, ohne three.js, im Test) → `gbau/gb_pflaster3d.js` (das Zeichenprogramm).
 
 - **Ein Netz für die Fläche, kein Netz je Stein.** Der Bildpunkt trägt Meter im Muster (`uv`). Das Programm `wegflur-pflaster` rechnet daraus für jeden Punkt seinen Stein: Fuge, Fase, Farbton, Körnung, Moos, Reifenspur. Weil jeder Stein seinen Ton aus seiner Nummer bekommt, wiederholt sich nichts. Fugen mitteln sich über die Größe des Bildpunkts, darum flimmert auch aus 90 m nichts.
-- Alle drei Beläge teilen sich **ein** Programm (4 Bilder, kein vorzeitiges `return`). Muster, Farben und Öffnungen sind Werte.
+- Alle drei Beläge teilen sich **ein** Programm (5 Bilder, kein vorzeitiges `return`). Muster, Farben und Öffnungen sind Werte.
 - Randsteine sind eigene Körper mit Fugen und Fase, die Halme in den Gittern stehen einzeln (höchstens 420, weiter weg reicht das Bild).
 - **Kosten:** 15 m Einfahrt, 3 m breit: rund 6.500 Dreiecke in 3 Netzen, aus Rasengitter mit Halmen 10.500 in 4. Ein Kiesweg dieser Länge hat etwa 15.000.
 - **Anschlüsse in `gb_weg.js`:** `MEHR[belag]` baut, `MEHR_WAHL` bringt Fragen, `MEHR_REIN` räumt auf, `MEHR_RAT` berät. Einzelne Antworten einer Frage können `wenn(o)` haben: Beim Klinker stehen nur Rot und Braun da.
@@ -40,7 +40,7 @@
 Auto in drei Farben, Matschküche, Sonnenuhr, Vogelscheuche, Slackline, Gartenschach, Reck, Ampelschirm, Fahnenmast, Kreidetafel. Wie man eins baut, steht in `docs/planer/alltag.md`. Besonders sind drei:
 
 - **Auto** (`gg_alltag_auto.js`): Kompaktwagen ohne Marke, 4,40 m, 3.284 Dreiecke. Die Karosserie entsteht aus zwei Zeichnungen, der Linie von der Seite und der Breite an jeder Stelle. Es kostet nichts, denn niemand kauft es für den Garten. Es stellt sich von selbst längs zum Weg, zum Platz oder unter das Dach (`laengs`), und es neigt sich mit dem Hang (`hang`, `gg_dinge_tun.js`). Mit dem Hang gehen auch Slackline, Reck und Schachfeld.
-- **Sonnenuhr:** Die Stundenlinien gelten für die Breite des Grundstücks. Das Zifferblatt dreht sich nach Norden, wie auch immer der Sockel steht. Der Schatten ist gerechnet, nicht geworfen: Ein Blech von 5 mm ist feiner als die Schatten im Bild.
+- **Sonnenuhr:** Die Stundenlinien gelten für die Breite des Grundstücks. Das Zifferblatt dreht sich nach Norden, wie auch immer der Sockel steht. Der Schatten ist gerechnet, nicht geworfen: Ein Blech von 5 mm ist feiner als die Schatten im Bild. Steht sie hinter dem Haus oder unter einem Baum, zeigt sie nichts.
 - **Reck, Slackline:** 2 m Platz ringsum, der Berater sagt es.
 
 ## Suche
