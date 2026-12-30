@@ -644,6 +644,8 @@ export const KLANGREIN = (() => {
     asphalt: 'platten',
     beton: 'platten',
     pflaster: 'platten',
+    klinker: 'platten',
+    rasengitter: 'platten',
     nadeln: 'nadeln',
     waldboden: 'nadeln',
     wasser: 'wasser',

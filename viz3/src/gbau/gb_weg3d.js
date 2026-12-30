@@ -18,6 +18,7 @@ import { KERN } from '../core/kern.js';
 import { ANISO, markDirty, patchSV, pbrMat, plain, TXL } from '../core/assets.js';
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
+import { GBPFLASTER3D } from './gb_pflaster3d.js'; // v65-dinge
 import { GBWEGGRUEN } from './gb_weg_gruen.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { GBKARTEN } from './gb_karten.js';
@@ -77,7 +78,10 @@ export const GBWEG3D = (() => {
       vor: [0, -1],
     },
   };
-  const flach = key => !!FLUR[key];
+  // v65-dinge: paving is a covering too, with a program of its own (gb_pflaster3d.js); its picture lies along the bond, not in metres of the garden
+  const PFLASTER = { eigen: true, sanft: 0.5 },
+    flurVon = key => FLUR[key] || (key.startsWith('weg_pf_') ? PFLASTER : null),
+    flach = key => !!flurVon(key);
   const A0 = 0.35; // the alpha of the lowest grain (a picture's colour is lost where its alpha is near nothing)
 
   // ---------------- pictures ----------------
@@ -279,6 +283,8 @@ vec4 wgFund( vec2 q, float fw ) {
   };
   function mat(key, holen) {
     if (FLUR[key]) return flur(key);
+    if (key.startsWith('weg_pf_')) return GBPFLASTER3D.mat(key, rauschen);
+    if (key === 'weg_randstein') return GBLINBILD.mat('ln_beton');
     if (key === 'weg_feld') return GBLINBILD.mat('ln_stein'); // field stones: with those of the dry-stone walls, moss in patches
     if (key === 'weg_holz') return holz();
     if (/^weg_(feld|platte)[123]$/.test(key) && holen) return holen('gel_stein' + key.slice(-1)); // (feld1 … 3: stones of the beds)
@@ -338,18 +344,27 @@ vec4 wgFund( vec2 q, float fw ) {
   // ---------------- laid on the ground ----------------
   // the picture in metres of the garden, the tone of the place (gb_weg.js ort)
   function lege(L, e, toSite) {
-    if (!FLUR[e.m]) return;
+    const E = flurVon(e.m);
+    if (!E) return;
     const uv = e.g.attributes.uv,
       c = e.g.attributes.color,
       b = e.base,
-      t = 1 / FLUR[e.m].kachel;
+      t = E.eigen ? 0 : 1 / E.kachel;
     if (!e.farbe) e.farbe = c.array.slice();
     for (let i = 0; i < uv.count; i++) {
       const q = toSite(L.r, b[i * 3], -b[i * 3 + 2]);
-      uv.setXY(i, q[0] * t, q[1] * t);
+      if (t) uv.setXY(i, q[0] * t, q[1] * t);
       GBWEG.ort(c.array, i * 4, q[0], q[1], e.farbe);
+      if (E.sanft) {
+        // (what is laid is of one kind: the tone of the place shows through it only half as much)
+        const k = i * 4,
+          tr = e.farbe[k + 2] / Math.max(1e-3, e.farbe[k]);
+        for (let j = 0; j < 2; j++) c.array[k + j] = e.farbe[k + j] + (c.array[k + j] - e.farbe[k + j]) * E.sanft;
+        c.array[k + 2] = c.array[k] * tr;
+      }
     }
-    uv.needsUpdate = c.needsUpdate = true;
+    if (t) uv.needsUpdate = true;
+    c.needsUpdate = true;
     S.lege++;
   }
   // ---------------- where ways meet ----------------
@@ -367,7 +382,18 @@ vec4 wgFund( vec2 q, float fw ) {
   // And what grows in a bed or a meadow does not grow on a way that leads through it.
   const WEG = /^weg_(rand|feld|lose)/,
     PLATTE = /^weg_platte/,
-    HAERTE = { gras: 0, tritt: 1, mulch: 1, kies: 2, splitt: 2, platten: 3, bohlen: 4 };
+    HAERTE = {
+      gras: 0,
+      tritt: 1,
+      mulch: 1,
+      kies: 2,
+      splitt: 2,
+      platten: 3,
+      rasengitter: 3.2,
+      pflaster: 3.5,
+      klinker: 3.6,
+      bohlen: 4,
+    };
   // (q: { P outline, K its box }; thousands of places are asked of each)
   const drin = (q, x, y, r = 0) => {
     const K = q.K;
@@ -442,7 +468,7 @@ vec4 wgFund( vec2 q, float fw ) {
           // does it cover the ground (a mown path, single stones do not; soil and plants of beds and meadows are no way either)
           deckt: weg
             ? !/^(gras|tritt)$/.test(o.belag)
-            : (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
+            : (L.own.some(e => flach(e.m) && e.m !== 'weg_erde') || !!L.B.deckt) &&
               !/^(beet|wiese|rasen|huegel)/.test(L.it.typ),
           // (single stones cover only their own places)
           steine:
@@ -453,7 +479,7 @@ vec4 wgFund( vec2 q, float fw ) {
       // (wood: the edging of one way, the boards of another)
       const istHart = m => PLATTE.test(m) || (m === 'weg_holz' && d.art === 'bohlen'),
         T = d.L.own.filter(e => (WEG.test(e.m) || e.m === 'weg_holz' || PLATTE.test(e.m)) && e.g.userData.stk),
-        flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => FLUR[e.m]) : [],
+        flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => flach(e.m)) : [],
         gruen = d.L.own.filter(e => e.m === 'gruen' || e.m === 'wiese'); // (natur-flaechen: a meadow's stalks are a part of their own)
       if (!T.length && !flur.length && !gruen.length) continue;
       // (V57: a bed all inside a place is an island in its gravel: nothing of it gives way)
@@ -507,7 +533,9 @@ vec4 wgFund( vec2 q, float fw ) {
         if (weg) fertig(e);
       }
       // the cover of the way that gives way thins out over the other's edge and dips under it (the same covering runs on without a seam)
-      const andere = vor.filter(o => o.stoff !== d.stoff);
+      // (v65-dinge: not so paving, its bond runs another way there; it is cut off at the other's edge)
+      const gelegt = GBWEG.PFLASTER.has(d.stoff),
+        andere = vor.filter(o => gelegt || o.stoff !== d.stoff);
       if (andere.length)
         for (const e of flur) {
           const p = e.g.attributes.position,
@@ -519,7 +547,7 @@ vec4 wgFund( vec2 q, float fw ) {
             let t = -1e9;
             for (const o of andere) t = Math.max(t, drin(o, q[0], q[1], 0.6));
             if (t < -0.6) continue;
-            c.setW(i, Math.min(c.getW(i), GBWEG.RAND.a(0.14 - t)));
+            c.setW(i, Math.min(c.getW(i), GBWEG.RAND.a((gelegt ? 0 : 0.14) - t)));
             p.setY(i, p.getY(i) - 0.034 * Math.max(0, Math.min(1, (t + 0.02) / 0.2)));
             weg++;
           }

@@ -26,6 +26,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
+import { GBPFLASTER } from '../gbau/gb_pflaster.js'; // v65-dinge
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGWAND } from './gg_dinge_wand.js'; // natur-aussen
@@ -116,6 +117,14 @@ export const GGEINR = (() => {
   const ort = (d, rc) => (GGWAND.haengt(GBINNEN.ding(d)) ? rc && GGWAND.unter(rc, GBINNEN.ding(d)) : bodenPunkt(rc));
   // its front towards a point (the walker, the camera): compass-like as the planned things turn (90 = front to the north)
   const zuMir = (g, px, py) => ((((Math.atan2(px - g[0], py - g[1]) * 180) / Math.PI + 90) % 360) + 360) % 360;
+  // v65-dinge: a car stands along the way or under the roof it is set on, its front to whoever sets it; everything else looks at him
+  const richte = (d, g, px, py) => {
+    const az = zuMir(g, px, py),
+      t = (GBINNEN.ding(d) || {}).laengs && !g.wand && GBPFLASTER.laengs(GBAU.state.items, g[0], g[1]);
+    if (!t) return az;
+    const [a, b] = [1, -1].map(s => zuMir(g, g[0] + s * t[0], g[1] + s * t[1]));
+    return Math.cos(((a - az) * Math.PI) / 180) >= 0 ? a : b;
+  };
   // what a thing on its own is in the plan (gg/gg_familie_tausch.js asks too)
   function freiO(d) {
     const m = GBINNEN.ding(d).mass || [0.8, 0.8, 0.8],
@@ -752,7 +761,7 @@ export const GGEINR = (() => {
             d,
             g[0],
             g[1],
-            ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
+            ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : richte(d, g, cp.x, -cp.z),
             g.wand // natur-aussen
           );
           los(e);
@@ -825,7 +834,7 @@ export const GGEINR = (() => {
         geistFrei(
           d,
           g && Math.hypot(g[0] - P.x, g[1] - P.y) < 8 ? g : null,
-          ST.gaz != null ? ST.gaz : g ? zuMir(g, P.x, P.y) : 90
+          ST.gaz != null ? ST.gaz : g ? richte(d, g, P.x, P.y) : 90
         );
       } else geist(d, Z);
     } else if (d && sicht() === 'vogel' && P.mode === 'orbit' && draussen(d) && ST.maus) {
@@ -833,7 +842,7 @@ export const GGEINR = (() => {
       const rc = strahl(ST.maus),
         g = boden(rc, 0, d) ? null : ort(d, rc), // natur-aussen: ort
         cp = cam.position;
-      geistFrei(d, g, g ? zuMir(g, cp.x, -cp.z) : 90);
+      geistFrei(d, g, g ? richte(d, g, cp.x, -cp.z) : 90);
     } else if (ST.geist) {
       geistWeg();
       ST.gaz = null;

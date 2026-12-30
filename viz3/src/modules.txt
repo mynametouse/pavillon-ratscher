@@ -297,6 +297,7 @@ gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds a
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_weg_gruen.js       # natur-wege what grows along a way: tufts at its edge, plantain, clover, daisies, moss, thyme in the joints – pure (GBWEGGRUEN)
 gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, bark, slabs, stepping stones, boards; edgings; coverings for any outline – pure (GBWEG)
+gbau/gb_pflaster.js        # v65-dinge paving: concrete pavers, clinker, grass pavers for ways, driveways and places; edging stones, what lies under a car – pure (GBPFLASTER)
 gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_bausatz.js          # natur-flaechen meadows and pond plants from ready-made pieces: each kind built in a few versions, then only set down – pure (GBBAUSATZ)
@@ -514,6 +515,7 @@ vs/vs_wasser_bild.js         # natur-wasser the one picture and the materials th
 pflege/rob_bild_rein.js      # v25-roboter … their picture, dot by dot: hood, dirt, stonecrop, soil – pure (ROBMAL)
 pflege/rob_bild.js           # v25-roboter … as a material, painted between frames (ROBBILD)
 gbau/gb_linie_bild.js       # natur-linien … drawn: wood, bark, stone and leaves with a colour at every corner, the leaf of a gate (GBLINBILD)
+gbau/gb_pflaster3d.js      # v65-dinge … drawn: every pixel works out which stone it is on, so nothing repeats (GBPFLASTER3D)
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_hirn3d.js          # natur-hirnholz … its pictures as materials, painted between frames (GBHIRN3D)
 gbau/gb_deckung.js          # V64 the smaller pictures of a sheet with holes keep their cover: a grass head far away is airy, no blot – pure (GBDECKUNG)
@@ -651,6 +653,8 @@ gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, 
 gg/gg_szenen_dinge.js       # natur-szenen the things the corners need that nobody else has: tent, beehives, herb spiral, telescope, guitar, garden bench … – pure (GGSZDINGE)
 gg/gg_alltag_spiel.js       # everyday things, the models one plays on: trampoline, slide, tower, playhouse, pools, goal, table tennis … – pure
 gg/gg_alltag_haus.js        # everyday things, the models about a house: beach chair, garden swing, lounge, shade sail, gas grill, dryer, bins, bicycles … – pure
+gg/gg_alltag_auto.js        # v65-dinge everyday things, a parked car whose skin is reckoned from two drawings, wheel arches cut out – pure (GGALAUTO)
+gg/gg_alltag_mehr.js        # v65-dinge everyday things: mud kitchen, sundial reckoned for the latitude, scarecrow, slackline, garden chess, turning bars, cantilever sunshade, flagpole, blackboard – pure (GGALMEHR)
 gg/gg_alltag_dinge.js       # everyday things (GGALDINGE): their names, sizes, prices, words – they join GGDATEN and with it the shelf of both gardens – pure
 gbau/gb_szenen_daten.js     # natur-szenen the recipes of the ready-made corners: fire place, reading corner, lantern path … – pure, imports nothing (GBSZDATEN)
 gbau/gb_szenen.js           # natur-szenen … laid out, nothing in anything, fitted into the garden, turned to view, sun or brook, the best places, price and work – pure (GBSZENEN)

@@ -5,14 +5,16 @@ whether every card has its own.
 The pictures of single things on open grass (gbau/bilder/ of the website) stay: 720 of them show nothing but the thing. FREMD are the others: what stands in that garden today, and its
 brook with a house behind it. Their cards show the drawing of the catalogue, as every entry without a picture does; EIGEN has pictures of its own instead.
 """
-import os
+import os, re
 DIR = 'beispiele/bilder/'
 EIGEN = ['lichterkette-frei-' + k for k in ('birnen', 'punkte', 'lampions', 'laternen', 'baum', 'wimpel', 'laub')] + ['vs-modul', 'vs-zentrale']
 FREMD = r'^(bestand-|heute-(?!jung-|pflanzloecher$)|bau-ufer-|vorlage-bach-)'
 # The everyday things (gg/gg_alltag_dinge.js) and the carport are newer than the website's pictures: bauen.sh lays theirs beside the planner's own. Once they
 # stand on the website (viz3/extra/garten-bilder goes live with the other garden) NEU and the line in bauen.sh can go.
+# (v65-dinge: … and the paving's cards, docs/features/natur-pflaster.md)
+PFLASTER = r'bau-(weg|platz)-frei-(pflaster|klinker|einfahrt|rasengitter)'
 QUELLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-NEU = sorted(f[:-4] for f in os.listdir(QUELLE) if f.startswith('moebel-al-') or f == 'vorlage-carport.jpg')
+NEU = sorted(f[:-4] for f in os.listdir(QUELLE) if f.startswith('moebel-al-') or f == 'vorlage-carport.jpg' or re.match(PFLASTER, f))
 
 TEXT = {
     'gg/gg_szenen_bild.js': [

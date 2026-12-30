@@ -1827,7 +1827,10 @@ export const GBAU = (() => {
     // (v26-menue: what the row „Ausführung“ in the workplace chooses with pictures is not asked a second time)
     const schon = (window.GG && window.GG.on && window.GGTAUSCH && window.GGTAUSCH.wahl(it)) || '';
     for (const e of T.wahl || [])
-      if (e.k !== schon && (!e.wenn || e.wenn(o))) h += chips(e.k, e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense
+      if (e.k !== schon && (!e.wenn || e.wenn(o)))
+        h += chips(e.k, e.opt.some(q => q.wenn) ? e.opt.filter(q => !q.wenn || q.wenn(o)) : e.opt, o[e.k], {
+          label: e.name,
+        }); // natur-wege: wenn – only where it makes sense (v65: a single choice too)
     cut('wahl');
     // echt-bauen baukasten: a free building has the size of its parts
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
@@ -1923,7 +1926,9 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
+    // (v65-dinge: a car costs the garden nothing – then nothing is said)
+    if (S.alles >= 1 || S.m3 >= 0.005)
+      h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
     // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
     const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));

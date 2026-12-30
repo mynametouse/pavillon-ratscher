@@ -9,6 +9,7 @@ import { GBFORM } from './gb_form.js';
 import { GBFLPLATZ } from './gb_flaeche_platz.js';
 import { GBHUEGEL } from './gb_huegel.js';
 import { GBPFLANZUNG } from './gb_pflanzung.js';
+import { GBPFLASTER } from './gb_pflaster.js'; // v65-dinge
 import { GBTEICH } from './gb_teich.js';
 import { GBWEG } from './gb_weg.js';
 import { GPKUECHE } from '../gplan/gp_ernte_arten.js'; // natur-ernte: the kitchen garden
@@ -612,7 +613,7 @@ export const GBFLAECHE = (() => {
       {
         id: 'platz-frei',
         name: 'Platz',
-        text: 'Sitzplatz oder Hof in jeder Form: gebrochener Naturstein, Kies oder ein flaches Holzdeck, am Rand im Bogen gearbeitet.',
+        text: 'Sitzplatz oder Hof in jeder Form: Naturstein, Pflaster, Klinker, Kies oder ein flaches Holzdeck, am Rand im Bogen gearbeitet.',
         w: 4.2,
         d: 3.4,
         k: 11,
@@ -621,18 +622,22 @@ export const GBFLAECHE = (() => {
         wahl: [
           wahl('belag', 'Belag', 'platten', GBFLPLATZ.BELAEGE),
           Object.assign(wahl('rand', 'Rand', 'weich', RAENDER), { wenn: o => o.belag !== 'holz' }),
+          ...GBPFLASTER.WAHL, // v65-dinge
         ],
+        rein: GBPFLASTER.rein,
         karten: [
           ['platten', { belag: 'platten', rand: 'weich' }],
           ['kies', { belag: 'kies', rand: 'stein' }],
           ['holz', { belag: 'holz', rand: 'weich' }],
           ['splitt', { belag: 'splitt', rand: 'stahl' }],
-        ].map(([id, o]) => ({
-          id,
-          name: GBFLPLATZ.NAME[id],
-          text: GBFLPLATZ.BELAEGE.find(e => e.id === id).text,
-          o,
-        })),
+        ]
+          .map(([id, o]) => ({
+            id,
+            name: GBFLPLATZ.NAME[id],
+            text: GBFLPLATZ.BELAEGE.find(e => e.id === id).text,
+            o,
+          }))
+          .concat(GBPFLASTER.PLATZ),
         zeichen: { fuell: '#cfc5b0' },
       },
       {
@@ -700,6 +705,7 @@ export const GBFLAECHE = (() => {
       karten: T.karten,
       zeichen: T.zeichen,
       passe: T.passe,
+      rein: T.rein,
       wasser: T.wasser || null,
       form: form(T.k, T.wellig),
     }));
@@ -769,7 +775,8 @@ export const GBFLAECHE = (() => {
         `${B.facts.name} ${h} cm hoch: ${de(I.m3)} m³ Erde – etwa ${Math.round((I.m3 * 1000) / 70 / 5) * 5} Schubkarren.`,
         'Die Grasnarbe vorher abstechen und beiseitelegen, sonst verrottet sie darunter. Unten Aushub vom Teich, in Lagen von 20 cm antreten, oben 15 cm Mutterboden; er setzt sich im ersten Jahr um ein Zehntel. Flacher als 1 : 3 lässt er sich gut mähen. Das Wasser läuft an seinem Fuß zusammen – ihn nicht an eine Hauswand schieben.',
       ]);
-    } else if (typ === 'platz-frei')
+    } else if (typ === 'platz-frei' && GBPFLASTER.ist(o.belag)) out.push(...GBPFLASTER.rat(B));
+    else if (typ === 'platz-frei')
       out.push([
         'tipp',
         'platz',

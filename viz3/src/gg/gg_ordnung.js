@@ -369,7 +369,24 @@ export const GGORD = (() => {
     ['grillen bbq barbecue smoker', 'grill feuerstelle kesselfeuer'],
     ['lagerfeuer feuerplatz', 'feuer'],
     ['pfad weg gehweg gartenweg fussweg', 'weg pfad trittstein'],
-    ['pflaster pflastersteine steinplatten gehwegplatten', 'naturstein trittstein'],
+    ['pflaster steinplatten gehwegplatten', 'naturstein trittstein'],
+    // v65-dinge (one and many: „Betonstein“ and „Betonsteine“ have not the same stem)
+    ['pflasterstein pflastersteine steinpflaster hofpflaster kopfsteinpflaster', 'pflaster naturstein'],
+    ['betonstein betonsteine betonpflaster verbundstein verbundsteine verbundpflaster', 'pflaster'],
+    ['harke laubrechen', 'rechen'],
+    ['holzhaus holzhaeuschen', 'gartenhaus blockbohlenhaus gartenlaube baumhaus'],
+    ['klinkerpflaster ziegelpflaster ziegelweg backstein', 'klinker'],
+    ['auffahrt garagenzufahrt garageneinfahrt hofzufahrt', 'einfahrt carport'],
+    ['federball badminton volleyball handball ballspiel', 'fussballtor tischtennisplatte basketballkorb rasenflaeche'],
+    ['wetterstation barometer regenmesser hygrometer', 'thermometer'],
+    ['laubsauger laubblaeser laubbesen laubharke', 'rechen laubhaufen besen'],
+    ['buehne podium theater', 'freiluftkino holzterrasse holzdeck'],
+    ['boot kahn ruderboot kanu', 'steg naturteich'],
+    ['schirmstaender schirmfuss', 'sonnenschirm ampelschirm'],
+    ['tafel malwand maltafel', 'tafel'],
+    ['holzzaun', 'lattenzaun staketenzaun jaegerzaun koppelzaun weidenzaun'],
+    ['werkzeugschrank werkzeughaus', 'geraeteschuppen'],
+    ['rosenlaube weinlaube', 'rosenbogen pergola'],
     ['schotter kiesel', 'kies splitt'],
     ['terrasse', 'terrasse platz deck'],
     ['sitzecke essplatz', 'sitzplatz garnitur tafel'],
@@ -414,7 +431,7 @@ export const GGORD = (() => {
     ['pavillon', 'pavillon'],
     [
       'parkplatz auto stellplatz garage zufahrt hofeinfahrt hof',
-      'carport einfahrt kiesplatz natursteinplatz splittplatz plattenterrasse',
+      'carport einfahrt stellplatz gepflastert kiesplatz splittplatz natursteinplatz',
     ],
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
@@ -538,7 +555,7 @@ export const GGORD = (() => {
   const ENGLISCH = new Map();
   for (const z of `letterbox mailbox postbox: briefkasten|dustbin rubbish trash garbage: mulltonne mull|can: tonne kanne dose|sandbox: sandkasten
 frame: gerust kuppel turm|kid child children playground: kinder spiel|doghouse: hundehutte|hen hens: huhn|house: haus stall kasten|feeder: futter|birdhouse: vogelhaus nistkasten
-clothesline laundry: wasche|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
+clothesline laundry: wasche|scarecrow: vogelscheuche|sundial: sonnenuhr|chess: schach|car: auto|mud: matsch|flag flagpole: fahne|blackboard chalkboard: kreidetafel|brick bricks: klinker|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
 railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|poisonous toxic: giftig|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
 cascade: wasserfall|creek: bach|jetty pier: steg|arbour arbor bower: laube rosenbogen pergola pavillon|umbrella: schirm|sunbed: liege|obelisk: rankgitter|privacy windbreak: sichtschutz hecke
 screen: sichtschutz wand|polytunnel: gewachshaus|climbing climber: kletter rankgitter|plant: pflanze|ornamental: zier gras|groundcover: bodendecker|evergreen: immergrun|bush: strauch
@@ -587,9 +604,10 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         s = norm([e.such, e.gruppe].join(' ')),
         t = norm([e.zeile, e.text].join(' '));
       const w = n.split(/[^a-z0-9]+/).filter(Boolean),
-        mit = w.findIndex(q => NEBEN.test(q));
+        mit = w.findIndex(q => NEBEN.test(q)),
+        bei = w.findIndex(q => BEIWERK.test(q)); // (r: the same as it is written, with what it is made of: „Einfahrt aus Betonpflaster“)
       // (k: what it is, „Kappsäge“ of „Kappsäge mit Rollentisch“)
-      I = { n, s, t, w, k: (mit > 0 ? w.slice(0, mit) : w).map(stamm) };
+      I = { n, s, t, w, k: (mit > 0 ? w.slice(0, mit) : w).map(stamm), r: bei > 0 ? w.slice(0, bei) : w };
       if (KARTEI.size > 4000) KARTEI.clear();
       KARTEI.set(k, I);
     }
@@ -621,7 +639,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     return 9;
   };
   // what an everyday word means, and what only looks like it: „Porree“ is „Lauch“, no „Gartenschlauch“; a „Hütte“ a „Laube“, no „Laubhaufen“
-  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ };
+  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/, haus: /\bholzhausen/, rech: /drechs|sprech/ }; // (… a „Holzhausen“ is a round pile of logs, a „Lautsprecher“ no rake)
   function suche(W, L, werk, ganz_, wie) {
     const T = [],
       trifft_ = werk ? trifftWerk : trifft,
@@ -642,7 +660,7 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of auch(w, wie && wie[j])) {
-            const t = KEIN[z] && KEIN[z].test(I.n) ? 9 : trifft_(I, z);
+            const t = KEIN[z] && KEIN[z].test(I.n + ' ' + I.s) ? 9 : trifft_(I, z);
             if (t < 5) b = Math.min(b, 4 + t / 10);
           }
         if (b === 9) return;
@@ -653,9 +671,14 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
     return T;
   }
   // A word made of two that stands on no card: of a plant the first half says which one („Kirschbaum“, „Himbeerstrauch“), of everything else
-  // the last what it is („Sonnenliege“, „Metallzaun“, „Hoftor“). w: as typed, without its stem taken → that half, or ''
-  const NEBEN = /^(mit|aus|fur|im|in|am|an|um|unter|unterm|auf|uber|vol+|voller|zum|und|zwei|drei)$/;
+  // the last what it is („Sonnenliege“, „Metallzaun“, „Hoftor“). w: as typed, without its stem taken → that half, or ''; HALB.vorn: the half before it, HALB.fest: the
+  // last half is a word of its own here (a „Zaun“), not only the end of others („Station“)
+  const HALB = { vorn: '', fest: true };
+  const NEBEN = /^(mit|aus|fur|im|in|am|an|um|unter|unterm|auf|uber|vol+|voller|zum|und|zwei|drei)$/,
+    BEIWERK = /^(mit|fur|am|an|um|unter|unterm|auf|uber|zum|im|in)$/;
   function haelfte(w, L) {
+    HALB.vorn = '';
+    HALB.fest = true;
     const gibt = q => suche([stamm(q)], L, false, '', [q]).length > 0,
       p = /^(.{3,}?)(baume?|strauch(er)?|busche?|stocke?|staude|pflanze)[ns]?$/.exec(w);
     if (p) return gibt(p[1]) ? p[1] : '';
@@ -677,9 +700,40 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
       // („Buche-n-hecke“: the joint belongs to neither)
       const ohne = q.replace(/^(e?[nrs])(?=[a-z]{4})/, '');
       if (!eigen(q) && eigen(ohne)) q = ohne;
-      if (gibt(q)) return q;
+      if (!gibt(q)) continue;
+      HALB.vorn = w.slice(0, w.length - q.length).replace(/^(.{4,}?[^aeiouy])(e?[ns])$/, (m, a, b) => (K.has(stamm(m)) ? m : b === 's' || b === 'n' ? a : m)); // prettier-ignore
+      HALB.fest = eigen(q);
+      return q;
     }
     return '';
+  }
+  // v65-dinge: a word made of two that stands on no card – which cards its last half brings (T) are really meant. „Federball“ is no „Schneeball“ and no „Strohballen“,
+  // „Laubsauger“ no „Schleifbank mit Sauger“: only what is such a thing by its own name counts, and a plant only where the half is a plant's name. Then the first half
+  // is asked: what has both comes first („Bodenleuchte“: the spot in the ground); where the last half says too little – a „Haus“, a „Station“ are dozens of things –,
+  // the thing named after the first half is meant („Hühnerhaus“: the henhouse) and the rest stays away. Not so where the first half only says what it is made of,
+  // how large it is or where it stands (WIE: „Holzzaun“, „Parkbank“).
+  const VIELE = 12,
+    WIE =
+      /^(holz|stein|natur|metall|eisen|stahl|alu|beton|glas|plastik|kunststoff|ton|leder|stoff|weide|bambus|garten|terras|balkon|haus|hof|dach|wand|boden|park|kinder|mini|klein|gros|riesen|zwerg|doppel|einzel|rund|eck|klapp|roll|steh|hang|solar|led|elektro|gas|luxus|sommer|winter|herbst|sonne|regen|schatten|draussen|aussen|innen)/;
+  function beide(T, h, vorn, fest, L, ist) {
+    const G = L.filter(e => e.art === 'pflanze').flatMap(e => kartei(e).w.map(stamm)),
+      pflanzlich =
+        G.includes(h) || new Set(G.filter(k => k.endsWith(h)).map(k => k.slice(0, -h.length).slice(-4))).size > 1,
+      name = T.filter(t => (pflanzlich || L[t.i].art !== 'pflanze') && ist(kartei(L[t.i]))),
+      // (an everyday word brings what it means under other names: „Kinderhaus“, „Hasenstall“)
+      sinn = T.filter(t => t.p >= 3 && (pflanzlich || L[t.i].art !== 'pflanze')),
+      B = name.length ? [...new Set([...name, ...sinn])] : sinn,
+      a = stamm(vorn),
+      A = a.length < 4 ? [] : suche([a], L, false, '', [vorn]).filter(t => t.p <= 3),
+      inA = new Set(A.map(t => t.i)),
+      mit = B.filter(t => inA.has(t.i));
+    const nach = WIE.test(vorn) ? [] : A.filter(t => t.p <= 1);
+    if (!mit.length && nach.length && nach.length <= VIELE && (B.length > VIELE || !fest))
+      return nach.map(t => ({ i: t.i, p: 3 }));
+    const N = new Set(name),
+      // (a flood of other names behind the few that are meant helps nobody)
+      R = B.length > VIELE && (mit.length || name.length) ? B.filter(t => inA.has(t.i) || N.has(t)) : B;
+    return R.map(t => ({ i: t.i, p: inA.has(t.i) ? 3 : N.has(t) ? 4 : 5 }));
   }
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
   // (o.werk: L are tools; genau: a card was asked for in its own words)
@@ -702,14 +756,22 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
       if (T2.length) T = T2;
     }
     if (!T.length && !o.werk) {
-      const V = W.map((w, i) => (w.length < 6 || suche([w], L).length ? wie[i] : haelfte(wie[i], L) || wie[i]));
+      let vorn = '',
+        fest = true;
+      const V = W.map((w, i) => {
+        if (w.length < 6 || suche([w], L).length) return wie[i];
+        const q = haelfte(wie[i], L);
+        if (q && W.length === 1) [vorn, fest] = [HALB.vorn, HALB.fest];
+        return q || wie[i];
+      });
       // (none of them bears the word that was typed: they count like the everyday words, what is such a thing by its name before the rest)
       if (V.some((v, i) => v !== wie[i])) {
         const H = V.map(stamm),
-          ist = I => H.every(h => I.k.some(k => k === h || k.endsWith(h)));
+          ist = I =>
+            H.every(h => I.k.some(k => k === h || k.endsWith(h)) || I.r.some(k => k.startsWith(h) || k.endsWith(h)));
         T = suche(H, L, false, '', V);
         if (T.some(t => t.p < 5)) T = T.filter(t => t.p < 5);
-        T = T.map(t => ({ i: t.i, p: ist(kartei(L[t.i])) ? 4 : 5 }));
+        T = vorn ? beide(T, H[0], vorn, fest, L, ist) : T.map(t => ({ i: t.i, p: ist(kartei(L[t.i])) ? 4 : 5 }));
       }
     }
     if (!T.length) {
@@ -729,6 +791,8 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
         let best = '',
           d0 = max + 1;
         for (const v of V) {
+          // (v65-dinge: of four letters a wrong one makes another word – „Boot“ is not „Brot“ –; one missing, one too many, two swapped are slips)
+          if (w.length === 4 && v.length === 4 && [...w].sort().join() !== [...v].sort().join()) continue;
           const d = abstand(w, v, Math.min(max, d0));
           if (d < d0) {
             d0 = d;

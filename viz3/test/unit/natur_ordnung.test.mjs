@@ -320,6 +320,29 @@ const WORT = {
   Gartenzwerg: 'Statue Deko',
   Schubkarre: 'Bollerwagen',
   Schäferwagen: 'Tiny',
+  // v65-dinge: what stood on no shelf before, and words made of two
+  'Einfahrt aus Betonpflaster': 'Einfahrt Pflaster Betonpflaster Garagenzufahrt Auffahrt Betonsteine Verbundpflaster',
+  'Einfahrt aus Rasengittersteinen': 'Rasengittersteine Rasengitter Einfahrt',
+  Klinkerweg: 'Klinker Klinkerpflaster Ziegelweg',
+  'Gepflasterter Platz': 'Stellplatz Pflastersteine Hofpflaster',
+  'Auto, geparkt': 'Auto PKW Parkplatz Stellplatz',
+  Matschküche: 'Matschküche Spielküche Kinderküche',
+  Sonnenuhr: 'Sonnenuhr Uhr',
+  Vogelscheuche: 'Vogelscheuche',
+  Slackline: 'Slackline Balancieren',
+  Gartenschach: 'Gartenschach Schach Schachbrett',
+  'Reck in drei Höhen': 'Reck Turnstange Klimmzugstange',
+  Ampelschirm: 'Ampelschirm Schirmständer Sonnenschirm',
+  Fahnenmast: 'Fahnenmast Fahne Flagge',
+  Kreidetafel: 'Kreidetafel Tafel',
+  'Hühnerstall mit Sonnenklappe': 'Hühnerhaus Hühnerstall',
+  Schmetterlingsbeet: 'Schmetterlingshaus',
+  'Thermometer und Hygrometer': 'Wetterstation Thermometer',
+  Laubhaufen: 'Laubsauger Laubbläser',
+  'Zwei Strahler für Baum und Hecke': 'Bodenleuchte Bodenstrahler',
+  'Gartenbrunnen mit Pumpe': 'Trinkwasserbrunnen Brunnen',
+  Freiluftkino: 'Bühne',
+  Lattenzaun: 'Holzzaun',
 };
 test('what a family with a small garden asks for is found, and it is the thing that is meant', () => {
   const L = karten(),
@@ -351,6 +374,37 @@ test('what a family with a small garden asks for is found, and it is the thing t
     const r = GGORD.finde(w, L);
     assert.ok(r.treffer.some(i => L[i].name === name), w + ': ' + r.treffer.map(i => L[i].name).join(', '));
   }
+});
+
+// (v65-dinge) A word made of two that no card bears: the thing that is meant comes first, and what only sounds like its last half stays away
+test('a word made of two: the thing meant first, not what only sounds like it', () => {
+  const L = karten(),
+    P = pflanzen(),
+    schlecht = [];
+  for (const p of P)
+    L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
+  for (const [w, erst, nie, hoechstens] of [
+    ['Hühnerhaus', /^Hühnerstall/, /Holzhausen|Gartenhaus/, 3],
+    ['Schmetterlingshaus', /^Schmetterlingsbeet/, /Holzhausen|Saunahaus/, 5],
+    ['Wetterstation', /^Thermometer/, /Powerstation|Druckstation|Leimstation/, 3],
+    ['Laubsauger', /Laubhaufen|Rechen|Besen/, /Schleifbank|Hocker/, 6],
+    ['Federball', /Rasenfläche|Fußballtor|Tischtennis|Basketball/, /Schneeball|Stroh/, 6],
+    ['Volleyball', /Rasenfläche|Fußballtor|Tischtennis|Basketball/, /Schneeball|Stroh/, 6],
+    ['Bodenleuchte', /^Zwei Strahler/, /Bodenkissen|Matratze/, 12],
+    ['Trinkwasserbrunnen', /^Trinkwasser|brunnen/, /Trittsteine|Bank/, 6],
+    ['Boot', /steg|teich/i, /Brot/, 6],
+    ['Bühne', /Freiluftkino|terrasse|deck/i, /bahn/i, 6],
+    ['Schirmständer', /schirm$/, /./, 0],
+    ['Metallzaun', /zaun/, /tor$/, 20],
+    ['Parkbank', /Bank|bank/, /Auto|Carport/, 20],
+    ...(P.length ? [['Zwergkirsche', /kirsche/, /Gartenzwerg/, 12], ['Buchenhecke', /hecke/i, /Buche$/, 12]] : []), // prettier-ignore
+  ]) {
+    const r = GGORD.finde(w, L),
+      N = r.treffer.map(i => L[i].name);
+    if (r.statt || !N.length || !erst.test(N[0]) || (hoechstens && (N.some(n => nie.test(n)) || N.length > hoechstens)))
+      schlecht.push(`${w}${r.statt ? ' ~' + r.statt : ''}: ${N.slice(0, 6).join(', ')}`);
+  }
+  assert.deepEqual(schlecht, []);
 });
 
 test('the search is not a flood: one word brings the things that are meant first and few others', () => {

@@ -689,12 +689,17 @@ export const GBWEG = (() => {
               : [0.62, 0.68, 0.76]
     ).map(v => v * f);
   };
+  // (wenn: only for these coverings – v65: paving ends in a row set in concrete, it cannot thin out into the lawn)
+  const gepflastert = o => PFLASTER.has(o.belag),
+    PFLASTER = new Set(['pflaster', 'klinker', 'rasengitter']); // gbau/gb_pflaster.js
   const RAENDER = [
-    { id: 'weich', name: 'verläuft', text: 'läuft in den Rasen aus, ohne Einfassung' },
-    { id: 'stein', name: 'Feldsteine', text: 'jeder anders, ein Drittel im Boden' },
-    { id: 'holz', name: 'Holz', text: 'gebogene Robinie an Pflöcken' },
+    { id: 'weich', name: 'verläuft', text: 'läuft in den Rasen aus, ohne Einfassung', wenn: o => !gepflastert(o) },
+    { id: 'buendig', name: 'eben', text: 'die letzte Reihe liegt in Beton, eben mit dem Rasen', wenn: gepflastert },
+    { id: 'bord', name: 'Randsteine', text: 'Beton, einen Finger höher als der Belag', wenn: gepflastert },
+    { id: 'stein', name: 'Feldsteine', text: 'jeder anders, ein Drittel im Boden', wenn: o => !gepflastert(o) },
+    { id: 'holz', name: 'Holz', text: 'gebogene Robinie an Pflöcken', wenn: o => !gepflastert(o) },
     { id: 'stahl', name: 'Stahl', text: 'schmales Band, rostet warm' },
-    { id: 'klinker', name: 'Klinker', text: 'quer gelegt, in Splitt' },
+    { id: 'klinker', name: 'Klinker', text: 'quer gelegt, in Splitt', wenn: o => !gepflastert(o) },
   ];
   function rand(K, L, art, o = {}) {
     if (!L || L.length < 2 || art === 'weich' || !art) return 0;
@@ -1182,6 +1187,8 @@ export const GBWEG = (() => {
   // (which edgings make sense: stepping stones, a mown path and boards have none)
   // natur-hirnholz: coverings that live in files of their own (gb_mehr_hirnholz.js adds 'hirnholz'): id → (K, T0, o, B, { L, G, b, k, band }) => B
   const MEHR = {},
+    MEHR_RAT = {}, // … what the adviser says of them: id → B → [[level, key, sentence, more] …] (gbau/gb_pflaster.js)
+    MEHR_REIN = [], // … (o as given, r as kept) → cleans what only they know
     MEHR_WAHL = []; // … and their choices, shown only for them (wenn)
   const MIT_RAND = new Set(['kies', 'splitt', 'mulch', 'platten']),
     MIT_TUER = new Set(['kies', 'splitt', 'mulch', 'platten', 'tritt']);
@@ -1473,6 +1480,7 @@ export const GBWEG = (() => {
         'Besser endet er an der Tür – die Punkte dahinter herausnehmen (Entf).'
       );
     if (T) add(it.id, 'tipp', 'weg-art', T[0], T[1]);
+    if (MEHR_RAT[o.belag]) for (const q of MEHR_RAT[o.belag](it.B)) add(it.id, ...q);
   }
 
   const ratHirn = (add, it) => add(it.id, 'tipp', 'weg-art', ...TIPP.hirnholz); // natur-hirnholz
@@ -1566,6 +1574,7 @@ export const GBWEG = (() => {
         lim: { w: [0.3, 160], d: [0.3, 160], h: [0.1, 0.1] },
         fest: KLEIN,
         form: () => bogen(1.2),
+        rein: (o, r) => MEHR_REIN.forEach(f => f(o, r)),
         zeichen: { fuell: '#c9c2b2' },
         wahl: [
           { k: 'belag', name: 'Belag', def: 'kies', opt: BELAEGE },
@@ -1605,6 +1614,9 @@ export const GBWEG = (() => {
   return Object.assign(SELBST, {
     MEHR, // natur-hirnholz
     MEHR_WAHL,
+    MEHR_RAT,
+    MEHR_REIN,
+    PFLASTER,
     ratHirn,
     SORTEN,
     BELAEGE,
@@ -1633,6 +1645,8 @@ export const GBWEG = (() => {
     hochkant,
     buschel,
     sammler,
+    stueck,
+    punkt,
     ablegen,
     bogen,
   });
