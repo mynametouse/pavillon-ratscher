@@ -613,12 +613,18 @@ function buildTrailer() {
     },
   });
   // the tractor's home: the trailer coupled behind it; "Fahrzeuge zurückstellen" sets it back there
+  // (V64: in the garden the tractor comes only when somebody asks for it (vehicles/tractor.js). Until then the trailer has no place either: opened with ?modus=garten, as from the phone's
+  // home screen, it stood at the drawing's origin – in the middle of the garden, beside the garage)
   function home() {
     const v = tr();
+    g.visible = S.placed = !!v;
     if (!v) return;
     place(hitchW(v), v.st.psi);
     couple(v, true);
   }
+  window.addEventListener('pr-veh-built', e => {
+    if (e.detail && e.detail.id === 'tractor' && !S.placed && LOAD.finished) home();
+  });
   const reset0 = VEH.reset;
   VEH.reset = () => {
     reset0();
@@ -636,10 +642,7 @@ function buildTrailer() {
       S.placed = true;
       if (sv.c && v) couple(v, true);
       else pose();
-    } else {
-      S.placed = true;
-      home();
-    }
+    } else home();
     legT = S.tow ? 0 : 1;
     pose();
     markDirty(true);

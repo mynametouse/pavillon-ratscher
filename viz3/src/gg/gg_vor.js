@@ -25,6 +25,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBVOR } from '../gbau/gb_vor.js';
@@ -192,6 +193,9 @@ export const GGVOR = (() => {
         R.alles += q.summe || 0;
         R.eigen += q.summe || 0;
       }
+    const p = GBPROJ.pflanzSumme(t.pflanzen, GPLAN.data && GPLAN.data.db); // (V64)
+    R.alles += p.eur;
+    R.eigen += p.eur;
     return R;
   }
   async function baue(id, v) {

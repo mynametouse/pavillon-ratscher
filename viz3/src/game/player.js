@@ -53,10 +53,12 @@ export const CAM3 = {
   },
 };
 window.CAM3 = CAM3;
-export function setView3(v, quiet) {
+// (quiet: the program did it, not the player – pav-view-wahl says whether a player ever chose. nurJetzt: for this visit only, nothing is kept)
+export function setView3(v, quiet, nurJetzt) {
   CAM3.want = !!v;
   try {
-    SAVE.setRaw('pav-view', v ? '3' : '1');
+    if (!nurJetzt) SAVE.setRaw('pav-view', v ? '3' : '1');
+    if (!quiet) SAVE.setRaw('pav-view-wahl', '1');
   } catch (e) {}
   if (v) {
     CAM3.cur = Math.min(CAM3.cur, 1.2);

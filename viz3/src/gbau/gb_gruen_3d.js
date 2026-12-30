@@ -53,7 +53,7 @@ export const GBGRUEN3D = (() => {
     });
     m.name = 'gruen';
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, wind());
+      Object.assign(sh.uniforms, wind(), { uGbMehr: { value: 0.4 } });
       sh.vertexShader =
         'uniform vec4 stimN; uniform vec4 wxSw; uniform vec2 wxSwD; uniform vec2 wxGr;\nattribute float wind;\n' +
         sh.vertexShader.replace(
@@ -70,16 +70,16 @@ export const GBGRUEN3D = (() => {
     transformed += transpose( mat3( modelMatrix ) ) * vec3( wxSwD.x * b, - 0.25 * b * b, wxSwD.y * b ) * wind * 1.7;
   }`
         );
-      sh.fragmentShader = sh.fragmentShader
+      sh.fragmentShader = ('uniform float uGbMehr;\n' + sh.fragmentShader)
         // a leaf is lit the same from both sides: its corners' normals already lean out and up
         .replace(
           '#include <normal_fragment_begin>',
           'float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;\n  vec3 normal = normalize( vNormal );\n  vec3 nonPerturbedNormal = normal;'
         )
-        // small in the distance the pictures' alpha thins out: a stalk's flower would vanish – the cover is kept
+        // small in the distance the pictures' alpha thins out: a stalk's flower would vanish – the cover is kept (the meadow's sheet brings its own smaller pictures: 0)
         .replace(
           '#include <alphatest_fragment>',
-          '{ vec2 gT = vec2( textureSize( map, 0 ) ), gX = dFdx( vMapUv * gT ), gY = dFdy( vMapUv * gT );\n  diffuseColor.a *= 1.0 + 0.4 * max( 0.0, 0.5 * log2( max( dot( gX, gX ), dot( gY, gY ) ) ) ); }\n  #include <alphatest_fragment>'
+          '{ vec2 gT = vec2( textureSize( map, 0 ) ), gX = dFdx( vMapUv * gT ), gY = dFdy( vMapUv * gT );\n  diffuseColor.a *= 1.0 + uGbMehr * max( 0.0, 0.5 * log2( max( dot( gX, gX ), dot( gY, gY ) ) ) ); }\n  #include <alphatest_fragment>'
         )
         .replace(
           '#include <lights_fragment_end>',
