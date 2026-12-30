@@ -124,6 +124,9 @@ def programm():
     if r.returncode or r.stderr.strip():
         print((r.stdout + r.stderr)[:12000], file=sys.stderr)
         if r.returncode: sys.exit(1)
+    # (V64, from viz3/build.py: a browser keeps a program whose letters all fit into one byte in half the memory. The umlauts do; dashes and quotation marks are written as numbers, which mean the same)
+    t = re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], lies(aus))
+    with open(aus, 'w', encoding='utf8') as g: g.write(t)
     return aus, L
 
 

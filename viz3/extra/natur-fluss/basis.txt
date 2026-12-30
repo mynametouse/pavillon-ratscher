@@ -2,3 +2,6 @@
 V26 a344d3c2ed9f85c2228cce32c2513505d0e1e86d
 # the state live before V64 (V62 and V63, 30.12., 12:09): the old one no longer shows the same garden (the workshop stands at the south fence since V51)
 V63 94998a584a4bd6fdcec3c5ecf826345eead325de
+# V64 as first built: beside V63 its pictures were looked at by eye on 30.12. – the stake trailer no longer stands in the garage, Ronald's mowing tractor is red again (it had taken the green of
+# Hubert's, whose picture it shared), everything else is the same
+V64a b57f1e051928e67cbaa3b0920093c512fb09193f

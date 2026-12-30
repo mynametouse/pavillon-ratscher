@@ -112,6 +112,7 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
 - `boot/laden_portion.js` (PORTION), auf jedem Gerät ohne Maus: Das erste Bild entsteht mit je 24 Dingen, danach wartet die Seite, ohne stillzustehen, bis sie gezeichnet sind (`abwarten`, eine Marke in der Reihe der Grafik). Auch die Bilder gehen so hoch.
 - Handy und Tablet beginnen mit der Stufe „schnell“ und werden nicht mehr gemessen. Wer im Menü eine andere wählt, behält sie.
 - **Regel für neue Module:** Auf dem Handy nie viel auf einmal an die Grafik geben, und nie in einer Schleife auf sie warten (`readPixels`, `finish`). `await PORTION.abwarten(gl)` zwischen zwei großen Schritten.
+- **Bilder zurücklesen, ohne zu warten:** `core/bild_lesen.js` `leseSpaeter(ziel, x, y, b, h, px)` und `kleinSpaeter(textur, n)` geben ein Versprechen zurück. Das gewöhnliche `readRenderTargetPixels` hält die Seite an, bis alles Bestellte gezeichnet ist: Im Simulator (handy/18) warteten so die Bilder der Werkzeugleiste beim ersten Losgehen 1,7 + 2,6 + 1,0 Sekunden, einmal 15, und das 3D-Bild war weg. Diese Bilder entstehen im Gartenmodus jetzt gar nicht mehr, dort sieht man die Leiste nicht. Ebenso die Laubfarbe der Sträucher (`bewuchs/bw_strauch.js`), deren Bild auf dem Handy nur noch auf der Grafikkarte liegt (`NETZLEICHT.fort(source)`).
 
 ## Regeln für neue Module
 
@@ -124,6 +125,8 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
 7. Wer auf einem Gerät weniger baut, zieht trotzdem gleich viele Zufallszahlen (`rnd.vor(n)`), sonst steht dort ein anderer Garten.
 8. Richtungen, Farben mit drei Werten und Bildorte kommen auf dem Handy gerundet an (ein Viertelgrad, ein 255stel, ein 65535stel). Wer in einer Farbe mehr versteckt als eine Farbe, nimmt vier Werte oder einen eigenen Namen.
 9. Ein Helfer (Worker) mit eigenen Bildern oder Netzen geht auf dem Handy heim, wenn er nichts zu tun hat.
+10. `:root[data-hand="finger"]` heißt: Hier hat jemand nur Finger. `:root[data-finger="an"]` heißt nur, dass die Seite Finger versteht; im allgemeinen Planer steht das auch am Laptop da.
+11. Ein Hinweis (`toast`), der gelesen werden soll, steht mindestens sechs Sekunden. Kürzere fallen weg, wenn gerade ein wichtiger steht.
 
 ## Prüfen
 

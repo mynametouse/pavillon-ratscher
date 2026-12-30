@@ -6,7 +6,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 ## Was man sieht (V52)
 
 - **Oben in der Leiste stehen drei Bereiche: Garten · Werkstatt · Genießen.** Das ist die einzige Tür zur Werkstatt; der Eintrag „Fertigung“ unter „Werkzeuge“ ist darin aufgegangen (`GGORD.WERKZEUG.fertigung.still`), die Suche findet ihn weiter.
-- **Halle:** fünf fertige Werkstätten, alle hinten am Südzaun, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“.
+- **Halle:** fünf fertige Werkstätten, alle hinten am Südzaun, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“. Seit V64 sind die anderen drei Seiten auch ohne Wahl offen: Sie zeigen die zuletzt angesehene Halle, beim ersten Mal „Klein anfangen“ mit dem Unterstand von heute (`ohneHalle`).
 - **Einrichten:** von oben in die echte Halle, ohne Dach, Wände und Balken. Ein Haken für jede Maschine und jeden Kniff, daneben was er spart und kostet, unten sofort die Summe. Maschinen lassen sich ziehen und drehen (R), Strg+Z nimmt zurück.
   Hinter dem i steht die Seite einer Maschine: Zeichnungen, Bauarten zur Wahl, Aufbauen, Benutzen, Achten, Bauplan, Links zum Kaufen. „Als Zeichnung“ ist der Hallenplan von früher.
 - **Zusehen:** „Von oben zusehen“ (die ganze Halle, Minuten und Euro laufen mit), „Aus der Nähe“ (jeder Handgriff), „Als kurzer Film“. Darunter, wohin die Minuten gehen, und die beiden Spuren neben der Portalfräse.

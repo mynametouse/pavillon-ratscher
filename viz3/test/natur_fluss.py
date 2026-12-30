@@ -204,7 +204,7 @@ if 'laptop' in WAS:
         ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o for o in e['orte']) and sum(o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']) >= 2, json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
-        la, lb = (dict(json.loads(x)) for x in (lade, LADE(pg))); anders = {k: [str(la.get(k))[:90], str(lb.get(k))[:90]] for k in set(la) | set(lb) if la.get(k) != lb.get(k)}
+        la, lb = (dict(json.loads(x)) for x in (lade, LADE(pg))); anders = {k: [str(la.get(k))[:90], str(lb.get(k))[:90]] for k in set(la) | set(lb) if la.get(k) != lb.get(k) and k not in ('pav-puls', 'pav-haenger')} # (these two are the page's own diary of how it runs, written every half minute)
         ck('… the browser\'s store too', not anders, json.dumps(anders, ensure_ascii=False)[:600])
         # the screen off: one picture a second – it stops at once, says why, and keeps the start and the machine
         pg.evaluate("window.__raf = requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => __raf(f), 900); 0"); g = messen(pg, ['tor'], 1, 1, False, 1, trotzdem=False); pg.evaluate("window.requestAnimationFrame = __raf; 0")

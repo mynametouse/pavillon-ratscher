@@ -83,7 +83,8 @@ export const GGOHNENETZ = (() => {
       if (!f) throw new Error('unvollständig');
       fertig = gut;
       S.b = f.b;
-      if (!S.da) toast('Der Garten liegt jetzt auf diesem Gerät: Er öffnet sich auch ohne Netz.', 5200);
+      // (six seconds and more: a word of that length waits for its turn when another one has the line, core/meldung.js)
+      if (!S.da) toast('Der Garten liegt jetzt auf diesem Gerät: Er öffnet sich auch ohne Netz.', 6400);
       S.da = true;
     } catch (e) {
       S.fehler = String((e && e.message) || e);
@@ -104,7 +105,7 @@ export const GGOHNENETZ = (() => {
   async function woher() {
     const w = await frag('woher');
     if (w.lager && !S.lager)
-      toast('Ohne Netz geöffnet: Der Garten kommt von diesem Gerät, und was du planst, bleibt hier.', 5200);
+      toast('Ohne Netz geöffnet: Der Garten kommt von diesem Gerät, und was du planst, bleibt hier.', 6400);
     return Object.assign(S, { da: w.da, lager: w.lager });
   }
   async function los() {
