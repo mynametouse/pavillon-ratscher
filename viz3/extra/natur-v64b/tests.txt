@@ -1,5 +1,5 @@
 # natur-v64b: was im großen Lauf von natur-v64 rot war oder nicht mehr drankam (vier Rechner hörten nach einer Stunde auf), und was seither dazukam:
-# Kran, Hinweise zu Sträuchern, Werkstatt-Seiten ohne Wahl, eine Schreibweise für Zahlen, Bilder der Dinge ohne Warten, Ziehen ohne Zusammenstoß mit sich selbst, Tastennamen am Laptop
+# Kran, Hinweise zu Sträuchern, Werkstatt-Seiten ohne Wahl, eine Schreibweise für Zahlen, Bilder der Dinge ohne Warten, Ziehen ohne Zusammenstoß mit sich selbst, Tastennamen am Laptop (30.12.2026, 15:17)
 bewuchs:strauch
 entwurf_fenster
 fahrzeug_garten
