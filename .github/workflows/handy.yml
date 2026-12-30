@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-latest, macos-14]
+        mac: [macos-26, macos-15-intel, macos-15]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
