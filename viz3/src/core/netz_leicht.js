@@ -286,7 +286,7 @@ export const NETZLEICHT = (() => {
     { attachShader: haengt, deleteShader: loescht, getShaderSource: quelle } = gl;
   gl.getShaderSource = s => KURZ.get(s) ?? quelle.call(gl, s);
   gl.attachShader = function (p, s) {
-    HAT.set(s, p);
+    if (s) HAT.set(s, p); // (null once the graphics are gone)
     return haengt.call(gl, p, s);
   };
   gl.deleteShader = function (s) {
