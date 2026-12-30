@@ -27,7 +27,6 @@ import { cv, joy, keys, look } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
 import { PLAY, SFX } from '../game/play.js';
 import { HUD } from '../game/hud.js';
-import { toast } from '../audio/audio.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
@@ -1363,7 +1362,7 @@ export const GGZUFUSS = (() => {
           da = h.c.art === 'bau' ? ding(h.c.id) === h.it : !!GPLAN.state.items[h.c.id];
         if (!da) {
           legeWeg();
-          GB3D.traegt(null);
+          steh(h);
         } else if (!fuss) doch(true);
         else {
           applyCam();
@@ -1537,7 +1536,6 @@ export const GGZUFUSS = (() => {
       }
       return;
     }
-    const g = G();
     if (d.zieht) return void (d.e.oben && form(d.e.c)); // (given up under way with Esc: nothing is chosen)
     GGGRIFF.waehle(d.e.c);
     markDirty();
