@@ -678,6 +678,176 @@ export const GGBILDER = (() => {
   return {
     laubbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.LAUB, LAUB),
     netz: (q, c) => faeden(q, c, 0.03, 3),
+    // v65-dinge: the plate of the sundial, north on top: the lines of the hours where the latitude of the garden puts them (gg_alltag_mehr.js), Roman figures at
+    // the rim as on every old one, quarter lines between them
+    sonnenuhr(q, c, rnd) {
+      const A = window.GGALMEHR,
+        N = 512,
+        lat = A.breite(),
+        fuss = 256 - (A.U.fuss / A.U.r) * 256,
+        w0 = Math.PI / 180;
+      groesse(c, N);
+      q.fillStyle = '#b9995c';
+      q.fillRect(0, 0, N, N);
+      for (let i = 0; i < 900; i++) {
+        q.fillStyle = rnd() < 0.5 ? 'rgba(255,236,190,0.05)' : 'rgba(70,60,40,0.07)';
+        q.beginPath();
+        q.arc(rnd() * N, rnd() * N, 2 + rnd() * 16, 0, TAU);
+        q.fill();
+      }
+      const dunkel = '#3a2c16',
+        ring = (r, b) => {
+          q.strokeStyle = dunkel;
+          q.lineWidth = b;
+          q.beginPath();
+          q.arc(256, 256, r, 0, TAU);
+          q.stroke();
+        };
+      ring(247, 5);
+      ring(196, 2.5);
+      ring(178, 1.5);
+      // from the foot of the gnomon in the direction a (degrees, clockwise from north) as far as the circle of radius R about the middle of the plate
+      const bis = (a, R) => {
+          const dx = Math.sin(a * w0),
+            dy = -Math.cos(a * w0),
+            oy = fuss - 256,
+            b = oy * dy,
+            t = -b + Math.sqrt(b * b - oy * oy + R * R);
+          return [256 + dx * t, fuss + dy * t];
+        },
+        strich = (a, R0, R1, b) => {
+          const p = bis(a, R0),
+            r = bis(a, R1);
+          q.strokeStyle = dunkel;
+          q.lineWidth = b;
+          q.beginPath();
+          q.moveTo(p[0], p[1]);
+          q.lineTo(r[0], r[1]);
+          q.stroke();
+        },
+        ROEM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      q.textAlign = 'center';
+      q.textBaseline = 'middle';
+      for (let v = -32; v <= 32; v++) {
+        const h = v / 4,
+          a = A.stundenlinie(lat, h);
+        if (v % 4) {
+          strich(a, 178, v % 2 ? 187 : 196, 1.5);
+          continue;
+        }
+        strich(a, 100, 196, 3);
+        const p = bis(a, 221);
+        q.save();
+        q.translate(p[0], p[1]);
+        q.rotate(Math.atan2(p[0] - 256, 256 - p[1]));
+        q.fillStyle = dunkel;
+        // (the evening hours crowd together on the south side)
+        q.font = `700 ${Math.abs(h) > 6 ? 24 : 30}px Georgia, "Times New Roman", serif`;
+        q.fillText(ROEM[(h + 12) % 12], 0, 1);
+        q.restore();
+      }
+      // a star in the south, where no hour falls
+      q.fillStyle = dunkel;
+      q.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const r = i % 2 ? 8 : i % 4 ? 20 : 30,
+          a = (i / 16) * TAU;
+        q[i ? 'lineTo' : 'moveTo'](256 + Math.sin(a) * r, 440 - Math.cos(a) * r);
+      }
+      q.fill();
+      return [1, 1];
+    },
+    // … and what a child drew on the blackboard this morning
+    tafel(q, c, rnd) {
+      groesse(c, 512);
+      q.fillStyle = '#26332d';
+      q.fillRect(0, 0, 512, 512);
+      // wiped with a wet sponge many times
+      for (let i = 0; i < 70; i++) {
+        q.strokeStyle = `rgba(214,224,214,${(0.012 + 0.022 * rnd()).toFixed(3)})`;
+        q.lineWidth = 18 + rnd() * 46;
+        const x = rnd() * 512,
+          y = rnd() * 512;
+        q.beginPath();
+        q.moveTo(x - 120, y);
+        q.quadraticCurveTo(x, y - 40 + rnd() * 80, x + 120 * rnd(), y + 40 - rnd() * 60);
+        q.stroke();
+      }
+      // a line of chalk: thin strokes side by side that do not quite meet (the board is wider than high: x is drawn narrower, 0 … 660)
+      const kreide = (P, f, b = 7) => {
+          for (let k = 0; k < 7; k++) {
+            q.strokeStyle = f;
+            q.globalAlpha = 0.34;
+            q.lineWidth = b * (0.25 + 0.35 * rnd());
+            q.setLineDash([9 + rnd() * 26, 1 + rnd() * 2.5]);
+            const dx = (rnd() - 0.5) * b * 0.8,
+              dy = (rnd() - 0.5) * b * 0.8;
+            q.beginPath();
+            P.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](x * 0.76 + 5 + dx, y + dy));
+            q.stroke();
+          }
+          q.globalAlpha = 1;
+          q.setLineDash([]);
+        },
+        kreis = (x, y, r, n = 18) =>
+          Array.from({ length: n + 2 }, (_, i) => [x + Math.cos((i / n) * TAU) * r, y + Math.sin((i / n) * TAU) * r]),
+        W = '#f3f3ec',
+        G = '#f0cf5e',
+        R = '#e59a9f',
+        B = '#9cc3e4',
+        L = '#a8d08a';
+      // the sun in its corner, laughing
+      kreide(kreis(560, 92, 46), G, 9);
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * TAU,
+          [x, y] = [Math.cos(a), Math.sin(a)];
+        kreide(
+          [
+            [560 + x * 60, 92 + y * 60],
+            [560 + x * 86, 92 + y * 86],
+          ],
+          G
+        );
+      }
+      // a house with smoke, two people and a dog, grass and flowers: [colour, breadth, x, y, x, y …]
+      for (const [f, b, ...Q] of [
+        [G, 5, 540, 104, 552, 114, 568, 114, 580, 104],
+        [W, 8, 70, 420, 70, 250, 250, 250, 250, 420, 70, 420],
+        [R, 9, 52, 256, 160, 158, 268, 256],
+        [G, 7, 140, 420, 140, 330, 186, 330, 186, 420],
+        [B, 6, 92, 280, 124, 280, 124, 312, 92, 312, 92, 280],
+        [B, 6, 204, 280, 234, 280, 234, 312, 204, 312, 204, 280],
+        [W, 6, 214, 204, 214, 160, 236, 160, 236, 224],
+        [W, 5, 226, 148, 240, 132, 224, 116, 242, 98, 228, 80],
+        [W, 6, 476, 424, 476, 396, 530, 396, 530, 424],
+        [W, 6, 530, 396, 548, 376, 562, 386, 544, 398],
+        [W, 5, 476, 396, 462, 380],
+        [L, 9, 14, 434, 160, 428, 330, 436, 480, 430, 644, 436],
+      ]) {
+        const P = [];
+        for (let i = 0; i < Q.length; i += 2) P.push([Q[i], Q[i + 1]]);
+        kreide(P, f, b);
+      }
+      for (const [x, y, h, f] of [
+        [352, 424, 120, B],
+        [424, 424, 84, R],
+      ]) {
+        kreide(kreis(x, y - h, h * 0.2), f, 6);
+        kreide([[x, y - h * 0.8], [x, y - h * 0.34]], f, 6); // prettier-ignore
+        kreide([[x - h * 0.22, y], [x, y - h * 0.34], [x + h * 0.22, y]], f, 6); // prettier-ignore
+        kreide([[x - h * 0.3, y - h * 0.48], [x, y - h * 0.68], [x + h * 0.3, y - h * 0.48]], f, 6); // prettier-ignore
+      }
+      for (const [x, f] of [
+        [24, R],
+        [300, G],
+        [606, R],
+        [580, G],
+      ]) {
+        kreide([[x, 432], [x, 394]], L, 5); // prettier-ignore
+        kreide(kreis(x, 384, 11, 9), f, 6);
+      }
+      return [1, 1];
+    },
     fangnetz: (q, c) => faeden(q, c, 0.03, 5.5), // (a trampoline's: one sees from afar that there is one)
     tornetz: (q, c) => faeden(q, c, 0.1, 2.4, 2.4),
     bluetenbogen: (q, c, rnd) => bogen(q, c, rnd, GGHILF.BLUETE, BLUETE),

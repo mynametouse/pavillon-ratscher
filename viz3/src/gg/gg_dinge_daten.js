@@ -1334,7 +1334,12 @@ export const GGDATEN = (() => {
       if (!kats.has(d.kat)) e('kat ' + d.kat);
       if (!!d.modell === !!d.bau) e('exactly one of modell and bau');
       if (d.bau && !BAU[d.bau]) e('bau ' + d.bau + ' is not built');
-      if (!Array.isArray(d.mass) || d.mass.length !== 3 || !d.mass.every(v => Number.isFinite(v) && v > 0.005 && v < 6))
+      if (
+        !Array.isArray(d.mass) ||
+        d.mass.length !== 3 ||
+        !d.mass.every(v => Number.isFinite(v) && v > 0.005 && v < 10)
+      )
+        // (v65-dinge: a slackline is nine metres long)
         e('mass');
       if (!Array.isArray(d.passt) || !d.passt.length || !d.passt.every(p => ORTE.includes(p))) e('passt');
       if (d.dreh !== undefined && ![0, 90, 180, 270].includes(d.dreh)) e('dreh');
@@ -3491,7 +3496,12 @@ export const GGDATEN = (() => {
         g.dispose();
         g = f;
       }
-      g.computeVertexNormals();
+      if (p.nor) {
+        // (v65-dinge: a skin that is reckoned knows how it lies)
+        const n = new Float32Array(p.nor.length);
+        for (let i = 0; i < n.length; i += 3) n.set([p.nor[i], p.nor[i + 2], -p.nor[i + 1]], i);
+        g.setAttribute('normal', new T.BufferAttribute(n, 3));
+      } else g.computeVertexNormals();
       // … a tube's first and last column are one edge: one normal
       if (p.naht) {
         const N = g.attributes.normal,

@@ -105,7 +105,8 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
   if ( rnd ) id += 517.0;
   vec2 w = max( fwidth( vNormalMapUv ), vec2( 0.0006 ) );   // what a pixel covers, along and across
   float wm = max( w.x, w.y ), fern = smoothstep( 0.35, 1.1, max( w.x / ( 2.0 * h.x ), w.y / ( 2.0 * h.y ) ) );
-  float s = ( vColor.a - 0.5 ) * 1.2, tritt = vColor.b / max( vColor.r, 0.001 );   // metres inside the edge, how much it is walked or driven on
+  float s = ( vColor.a - 0.5 ) * 1.2, tritt = vColor.b / max( vColor.r, 0.001 ), wagen = step( 0.99, tritt );   // metres inside the edge, how much it is walked or (1 added) driven on
+  tritt = max( 0.0, tritt - wagen );
   vec4 weit = texture2D( wgRausch, q * 0.21 + 0.13 ), fein = texture2D( wgRausch, q * 2.9 );
   float h1 = pfH( id + 1.7 ), h2 = pfH( id.yx + 9.3 ), h3 = pfH( id + 23.9 );
   float rand = 1.0 - smoothstep( 0.0, 0.55, s + ( weit.r - 0.5 ) * 0.5 );
@@ -130,7 +131,8 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
   vec4 ko = textureGrad( normalMap, q * 3.9 + vec2( h2, h3 ), dFdx( vNormalMapUv ) * 3.9, dFdy( vNormalMapUv ) * 3.9 );
   c *= 1.0 + ( ko.b - 0.5 ) * pfK.z;
   // dust ground in where one walks, a film of algae at the sides
-  c = mix( c, vec3( dot( c, vec3( 0.33 ) ) ) * vec3( 1.1, 1.03, 0.92 ), 0.2 * tritt );
+  c = mix( c, vec3( dot( c, vec3( 0.33 ) ) ) * vec3( 1.1, 1.03, 0.92 ), 0.2 * tritt * ( 1.0 - wagen ) );
+  c *= 1.0 - wagen * tritt * ( 0.1 + 0.12 * weit.g );   // (tyres leave their black)
   c *= mix( vec3( 1.0 ), vec3( 0.7, 0.76, 0.58 ), rand * ( 0.25 + 0.55 * weit.a ) );
 
   // the chamfer: it leans into the joint, light on the side of the sun
@@ -147,13 +149,14 @@ void pfStein( vec2 q, vec4 A, out vec2 p, out vec2 h, out vec2 id ) {
     // the lattice: like the squares of one colour on a chess board, a third of a stone further in every other row
     float z = mod( floor( q.y / A.y ), 2.0 ); vec2 t = vec2( q.x + 0.2 * z, q.y ) / 0.1, i = floor( t ), o = ( fract( t ) - 0.5 ) * 0.1, a = abs( o );
     float d1 = max( a.x, a.y ) - ${GBPFLASTER.LOCH[0].toFixed(4)}, d2 = ( a.x + a.y - ${GBPFLASTER.LOCH[1].toFixed(4)} ) * 0.7071, d = max( d1, d2 );
+    d -= ( texture2D( wgRausch, q * 5.3 ).g - 0.5 ) * 0.016 * ( 1.0 - tritt );   // (what is not driven on creeps over the rim)
     float da = step( mod( i.x + i.y, 2.0 ), 0.5 ), weg = smoothstep( 0.05, 0.16, wm );
     float offen = mix( da * clamp( 0.5 - d / max( wm, 0.0015 ), 0.0, 1.0 ), 0.42, weg );
     vec2 e = d1 > d2 ? ( a.x > a.y ? vec2( sign( o.x ), 0.0 ) : vec2( 0.0, sign( o.y ) ) ) : sign( o ) * 0.7071;
     pfN -= e * da * ( 1.0 - smoothstep( 0.0, 0.004, abs( d ) ) ) * 0.7 * ( 1.0 - weg ) * step( 0.0, d );
     // grass: each opening greener or drier, the blades as light and dark strokes, soil where the wheels run
     float hi = pfH( i + 3.3 ); vec4 gr = texture2D( wgRausch, q * vec2( 13.0, 9.0 ) + hi * 5.0 ), gs = texture2D( wgRausch, q.yx * vec2( 21.0, 7.0 ) + hi * 3.0 );
-    vec3 gc = mix( vec3( 0.08, 0.128, 0.026 ), vec3( 0.165, 0.178, 0.056 ), hi * 0.6 + 0.4 * weit.g ) * mix( 0.5 + gs.b, 1.0, weg );
+    vec3 gc = mix( vec3( 0.1, 0.138, 0.03 ), vec3( 0.2, 0.192, 0.066 ), hi * 0.6 + 0.4 * weit.g ) * mix( 0.5 + gs.b, 1.0, weg );
     float kahl = smoothstep( 0.55, 0.95, tritt * 0.9 + ( hi - 0.5 ) * 0.55 + ( gr.b - 0.5 ) * 0.6 );
     gc = mix( gc, vec3( 0.105, 0.083, 0.056 ) * ( 0.6 + 0.8 * gr.b ), kahl );
     gc *= mix( mix( 0.55, 1.0, smoothstep( 0.0, 0.014, - d ) ), 0.9, weg );

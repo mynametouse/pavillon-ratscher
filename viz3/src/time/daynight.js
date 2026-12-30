@@ -1101,6 +1101,7 @@ export const DN = (() => {
     update: apply,
     giWant,
     sky: skyAt,
+    LAT, // (v65-dinge: a sundial is made for its latitude)
     jdOf,
     riseSet,
     dateStr,

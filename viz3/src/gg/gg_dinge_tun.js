@@ -2,11 +2,15 @@
 // A piece that K.teil() marked (gg_dinge_daten.js) is a mesh of its own, turning about its own point: the tubes of a wind chime swing and ring in the wind,
 // the handle of a hand pump goes up and down and water runs. Only what is near moves (12 m), nothing before the first such thing stands.
 //   GGTUN.tue(id, i, was)   'pumpen': a few strokes of the pump    → true when it began
+import * as THREE from 'three';
 import { cam } from '../core/head.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { sun } from '../garden/env.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
 import { GGINNEN } from './gg_innen.js';
+import { GGALMEHR } from './gg_alltag_mehr.js';
 export const GGTUN = (() => {
   const S = { teile: 0, toene: 0, pumpen: 0 };
   const W = new Map(); // mesh → { teil, id, i, s: a number of its own, naechst }
@@ -61,6 +65,52 @@ export const GGTUN = (() => {
     if (!A || A.ctx.state !== 'running') return;
     if (window.GGFEUER) window.GGFEUER.klang('wasser', at, dauer);
   }
+  // ---------------- v65-dinge: a sundial (gg_alltag_mehr.js). Its plate is a piece of its own ('norden') and lies towards the north of the sky however its pedestal is turned.
+  // The shadow of a sheet of brass five millimetres thick is far finer than the picture's shadows are: it is worked out from the sun's place and laid on the plate as
+  // a dark patch, anew when the sun has gone on by a tenth of a degree. Seen from near only, not at night, fainter the less sun there is.
+  const NORD = LAGE.an ? (LAGE.nord ?? 2.99) : 0;
+  let RISS = null;
+  function sonnenuhr(m, q) {
+    // (which way its group looks: the plate turns back by that, and by what the garden is turned against north)
+    const e = m.parent.matrixWorld.elements,
+      dreh = -Math.atan2(-e[2], e[0]) - (NORD * Math.PI) / 180;
+    let neu = false;
+    if (Math.abs(m.rotation.y - dreh) > 1e-4) {
+      m.rotation.y = dreh;
+      neu = true;
+    }
+    if (!m.material.map) return neu; // (its shadow belongs to the plate with the picture)
+    const s = window.DN && window.DN.active && window.DN.state;
+    if (!q.riss) {
+      if (!RISS) RISS = new THREE.MeshBasicMaterial({ color: 0x1a120a, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); // prettier-ignore
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 96), 3));
+      q.riss = new THREE.Mesh(g, RISS);
+      q.riss.name = 'sonnenuhr-schatten';
+      q.riss.position.y = GGALMEHR.U.z + 0.0007;
+      q.riss.frustumCulled = false;
+      q.riss.visible = false;
+      m.add(q.riss);
+    }
+    const k = s ? Math.min(1, sun.intensity / 1.6) : 0,
+      an = !!s && k > 0.12;
+    if (q.riss.visible !== an) {
+      q.riss.visible = an;
+      neu = true;
+    }
+    if (!an) return neu;
+    RISS.opacity = 0.62 * k;
+    if (q.sonne && Math.abs(q.sonne[0] - s.sunAz) < 0.1 && Math.abs(q.sonne[1] - s.sunEl) < 0.1) return neu;
+    q.sonne = [s.sunAz, s.sunEl];
+    const P = GGALMEHR.schattenriss({ az: s.sunAz, el: s.sunEl }, GGALMEHR.breite()),
+      a = q.riss.geometry.attributes.position;
+    let n = 0;
+    for (let i = 1; i + 1 < P.length && n < 94; i++)
+      for (const p of [P[0], P[i], P[i + 1]]) a.setXYZ(n++, p[0], 0, -p[1]);
+    a.needsUpdate = true;
+    q.riss.geometry.setDrawRange(0, n);
+    return true;
+  }
   KERN.on('gginnen:ding', ({ id, i }) => {
     const t = GGINNEN.dinge(id).find(q => q.i === i);
     if (!t || !t.g) return;
@@ -98,7 +148,11 @@ export const GGTUN = (() => {
       const e = m.matrixWorld.elements,
         d = Math.hypot(e[12] - cam.position.x, e[13] - cam.position.y, e[14] - cam.position.z),
         P = PUMPE.get(q.id + ':' + q.i) || 0;
-      if (q.teil === 'windspiel') {
+      if (q.teil === 'norden') {
+        if ((q.naechst -= d0) > 0) continue;
+        q.naechst = d > 40 ? 3 : d > 12 ? 1 : 0.25;
+        if (sonnenuhr(m, q)) was = true;
+      } else if (q.teil === 'windspiel') {
         if (d > 12) continue;
         const a = 0.03 + 0.11 * w,
           b = Math.sin(uhr * 1.9 + q.s) * (0.6 + 0.4 * Math.sin(uhr * 0.37 + q.s * 2));

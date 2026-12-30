@@ -320,6 +320,29 @@ const WORT = {
   Gartenzwerg: 'Statue Deko',
   Schubkarre: 'Bollerwagen',
   Schäferwagen: 'Tiny',
+  // v65-dinge: what stood on no shelf before, and words made of two
+  'Einfahrt aus Betonpflaster': 'Einfahrt Pflaster Betonpflaster Garagenzufahrt Auffahrt Betonsteine Verbundpflaster',
+  'Einfahrt aus Rasengittersteinen': 'Rasengittersteine Rasengitter Einfahrt',
+  Klinkerweg: 'Klinker Klinkerpflaster Ziegelweg',
+  'Gepflasterter Platz': 'Stellplatz Pflastersteine Hofpflaster',
+  'Auto, geparkt': 'Auto PKW Parkplatz Stellplatz',
+  Matschküche: 'Matschküche Spielküche Kinderküche',
+  Sonnenuhr: 'Sonnenuhr Uhr',
+  Vogelscheuche: 'Vogelscheuche',
+  Slackline: 'Slackline Balancieren',
+  Gartenschach: 'Gartenschach Schach Schachbrett',
+  'Reck in drei Höhen': 'Reck Turnstange Klimmzugstange',
+  Ampelschirm: 'Ampelschirm Schirmständer Sonnenschirm',
+  Fahnenmast: 'Fahnenmast Fahne Flagge',
+  Kreidetafel: 'Kreidetafel Tafel',
+  'Hühnerstall mit Sonnenklappe': 'Hühnerhaus Hühnerstall',
+  Schmetterlingsbeet: 'Schmetterlingshaus',
+  'Thermometer und Hygrometer': 'Wetterstation Thermometer',
+  Laubhaufen: 'Laubsauger Laubbläser',
+  'Zwei Strahler für Baum und Hecke': 'Bodenleuchte Bodenstrahler',
+  'Gartenbrunnen mit Pumpe': 'Trinkwasserbrunnen Brunnen',
+  Freiluftkino: 'Bühne',
+  Lattenzaun: 'Holzzaun',
 };
 test('what a family with a small garden asks for is found, and it is the thing that is meant', () => {
   const L = karten(),
@@ -330,14 +353,20 @@ test('what a family with a small garden asks for is found, and it is the thing t
       const r = GGORD.finde(w, L);
       n++;
       if (r.statt || !r.treffer.some(i => L[i].name === name))
-        schlecht.push(`${w} → ${name}: ${r.statt} ${r.treffer.slice(0, 4).map(i => L[i].name).join(', ')}`);
+        schlecht.push(
+          `${w} → ${name}: ${r.statt} ${r.treffer
+            .slice(0, 4)
+            .map(i => L[i].name)
+            .join(', ')}`
+        );
     }
   assert.deepEqual(schlecht, []);
   assert.ok(n > 150, String(n));
   // of a plant the first half says which one: „Kirschbaum“, „Himbeersträucher“
   const P = pflanzen();
   if (!P.length) return;
-  for (const p of P) L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
+  for (const p of P)
+    L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
   for (const [w, name] of [
     ['Apfelbaum', 'Apfel'],
     ['Kirschbäume', 'Süßkirsche'],
@@ -349,8 +378,42 @@ test('what a family with a small garden asks for is found, and it is the thing t
     ['Laubbaum', 'Winterlinde'],
   ]) {
     const r = GGORD.finde(w, L);
-    assert.ok(r.treffer.some(i => L[i].name === name), w + ': ' + r.treffer.map(i => L[i].name).join(', '));
+    assert.ok(
+      r.treffer.some(i => L[i].name === name),
+      w + ': ' + r.treffer.map(i => L[i].name).join(', ')
+    );
   }
+});
+
+// (v65-dinge) A word made of two that no card bears: the thing that is meant comes first, and what only sounds like its last half stays away
+test('a word made of two: the thing meant first, not what only sounds like it', () => {
+  const L = karten(),
+    P = pflanzen(),
+    schlecht = [];
+  for (const p of P)
+    L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
+  for (const [w, erst, nie, hoechstens] of [
+    ['Hühnerhaus', /^Hühnerstall/, /Holzhausen|Gartenhaus/, 3],
+    ['Schmetterlingshaus', /^Schmetterlingsbeet/, /Holzhausen|Saunahaus/, 5],
+    ['Wetterstation', /^Thermometer/, /Powerstation|Druckstation|Leimstation/, 3],
+    ['Laubsauger', /Laubhaufen|Rechen|Besen/, /Schleifbank|Hocker/, 6],
+    ['Federball', /Rasenfläche|Fußballtor|Tischtennis|Basketball/, /Schneeball|Stroh/, 6],
+    ['Volleyball', /Rasenfläche|Fußballtor|Tischtennis|Basketball/, /Schneeball|Stroh/, 6],
+    ['Bodenleuchte', /^Zwei Strahler/, /Bodenkissen|Matratze/, 12],
+    ['Trinkwasserbrunnen', /^Trinkwasser|brunnen/, /Trittsteine|Bank/, 6],
+    ['Boot', /steg|teich/i, /Brot/, 6],
+    ['Bühne', /Freiluftkino|terrasse|deck/i, /bahn/i, 6],
+    ['Schirmständer', /schirm$/, /./, 0],
+    ['Metallzaun', /zaun/, /tor$/, 20],
+    ['Parkbank', /Bank|bank/, /Auto|Carport/, 20],
+    ...(P.length ? [['Zwergkirsche', /kirsche/, /Gartenzwerg/, 12], ['Buchenhecke', /hecke/i, /Buche$/, 12]] : []), // prettier-ignore
+  ]) {
+    const r = GGORD.finde(w, L),
+      N = r.treffer.map(i => L[i].name);
+    if (r.statt || !N.length || !erst.test(N[0]) || (hoechstens && (N.some(n => nie.test(n)) || N.length > hoechstens)))
+      schlecht.push(`${w}${r.statt ? ' ~' + r.statt : ''}: ${N.slice(0, 6).join(', ')}`);
+  }
+  assert.deepEqual(schlecht, []);
 });
 
 test('the search is not a flood: one word brings the things that are meant first and few others', () => {
@@ -380,7 +443,10 @@ test('every tool has a column, a sign, a name and one short sentence; an unknown
   assert.equal(S.size, 3);
   for (const [id, w] of Object.entries(GGORD.WERKZEUG)) {
     // (v26-praxis: the sentence of a tool with parts is its title only – the parts stand below its name)
-    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= (w.teile ? 60 : 38), id);
+    assert.ok(
+      S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= (w.teile ? 60 : 38),
+      id
+    );
   }
   assert.equal(GGORD.werkzeug('probe', 'Probe').name, 'Probe');
   assert.equal(GGORD.werkzeug('messen').name, 'Messen');
@@ -402,9 +468,19 @@ test('„Was ist neu?“: every picture a card names is in the library’s pictu
 test('the search in English: letterbox, rain barrel, climbing frame … bring the thing; in German those words mean nothing', async () => {
   const { UEBERSETZER } = await import('../../src/grund/sprache/uebersetzer.js'),
     EN = new URL('../../src/grund/sprache/en/', import.meta.url),
-    tafel = Object.assign({}, ...readdirSync(EN).filter(f => f !== 'ohne.json').map(f => JSON.parse(readFileSync(new URL(f, EN), 'utf8')))),
+    tafel = Object.assign(
+      {},
+      ...readdirSync(EN)
+        .filter(f => f !== 'ohne.json')
+        .map(f => JSON.parse(readFileSync(new URL(f, EN), 'utf8')))
+    ),
     en = UEBERSETZER.baue(tafel, { offen: new Set() }),
-    L = karten().map(e => ({ ...e, de: e.name, name: `${en(e.name)} ${e.name}`, text: [e.text, e.text && en(e.text)].filter(Boolean).join(' ') })),
+    L = karten().map(e => ({
+      ...e,
+      de: e.name,
+      name: `${en(e.name)} ${e.name}`,
+      text: [e.text, e.text && en(e.text)].filter(Boolean).join(' '),
+    })),
     f = q => GGORD.finde(q, L).treffer.map(i => L[i].de);
   assert.ok(!f('letterbox').length && !f('trash can').length, 'a German page does not know them');
   globalThis.SPRACHE = { an: true };
@@ -431,7 +507,10 @@ test('the search in English: letterbox, rain barrel, climbing frame … bring th
     }))
       for (const w of worte.split('|')) {
         const n = f(w);
-        assert.ok(n.some(q => q.startsWith(ding)), `${w}: ${ding} missing – ${n.slice(0, 5).join(', ')}`);
+        assert.ok(
+          n.some(q => q.startsWith(ding)),
+          `${w}: ${ding} missing – ${n.slice(0, 5).join(', ')}`
+        );
       }
   } finally {
     delete globalThis.SPRACHE;

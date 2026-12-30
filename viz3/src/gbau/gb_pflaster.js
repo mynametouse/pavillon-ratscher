@@ -345,7 +345,8 @@ export const GBPFLASTER = (() => {
     GBWEG.ablegen(K, 'weg_randstein', S);
     return G;
   }
-  const bordTon = o => (o.belag === 'pflaster' && o.ton === 'anthrazit' ? 'dunkel' : o.ton === 'sand' ? 'warm' : 'grau');
+  const bordTon = o =>
+    o.belag === 'pflaster' && o.ton === 'anthrazit' ? 'dunkel' : o.ton === 'sand' ? 'warm' : 'grau';
 
   // ---------------- grass in the openings ----------------
   // blades of the lattice's own openings, scarce where the wheels run
@@ -377,7 +378,8 @@ export const GBPFLASTER = (() => {
         const x = o.von[0] + u * co - v * si,
           y = o.von[1] + u * si + v * co;
         if (D(x, y) < 0.05) continue;
-        const m = o.tritt ? o.tritt(x, y) : 0;
+        let m = o.tritt ? o.tritt(x, y) : 0;
+        if (m >= 1) m -= 1;
         if (rnd(i * 1.7 + j * 31.3, k) < 0.95 - 0.8 * m) Q.push([x, y, m, i * 7 + j * 311]);
       }
     // (a large yard: fewer openings with blades of their own, the picture has green in all of them)
@@ -430,7 +432,7 @@ export const GBPFLASTER = (() => {
     R.push([`Schotter 0/32 als Tragschicht, ${round(trag * 100)} cm fest gerüttelt`, r2(grube * trag * LOSE), 'm³']);
     R.push(['Wegesplitt 2/5 als Bett, 4 cm', r2(m2 * BETT * 1.1), 'm³']);
     if (o.belag === 'rasengitter') {
-      R.push(['Rasengittersteine aus Beton, 60 × 40 × 8 cm', ceil((m2 / 0.24) * 1.04), 'Stück']);
+      R.push(['Rasengittersteine aus Beton, 60 × 40 × 8 cm', ceil((m2 / 0.24) * 1.04 - 1e-6), 'Stück']);
       R.push(['Erde und Kompost mit Splitt, für die Öffnungen', r2(m2 * 0.42 * 0.06), 'm³']);
       R.push(['Rasensaat (zäher Parkplatzrasen, 25 g je m²)', r1(m2), 'm²']);
     } else {
@@ -445,7 +447,7 @@ export const GBPFLASTER = (() => {
     }
     if (U > 0.3) {
       if (o.rand === 'bord') {
-        R.push([`Randsteine aus Beton, 100 × 25 × ${auto ? 8 : 5} cm`, ceil(U), 'Stück']);
+        R.push([`Randsteine aus Beton, 100 × 25 × ${auto ? 8 : 5} cm`, ceil(U - 0.05), 'Stück']);
         R.push(['Beton für die Randsteine, erdfeucht', r2(max(0.05, U * (auto ? 0.05 : 0.035))), 'm³']);
       } else if (o.rand === 'buendig') R.push(['Beton unter der Randreihe, erdfeucht', r2(max(0.05, U * 0.025)), 'm³']);
     }
@@ -503,9 +505,9 @@ export const GBPFLASTER = (() => {
       // a joint runs along the left row, so that a straight way has whole stones on both sides wherever its width allows it
       von = [M.p[0] + M.n[0] * innenB, M.p[1] + M.n[1] * innenB],
       q = nahe(L),
-      tritt = auto && b >= 2
-        ? (x, y) => 0.95 * spur(q(x, y))
-        : (x, y) => 0.75 * (1 - glatt(b * 0.16, b * 0.42, q(x, y))),
+      // (a car's tracks have 1 added: they are dark, where feet go it is swept pale)
+      tritt =
+        auto && b >= 2 ? (x, y) => 1 + 0.95 * spur(q(x, y)) : (x, y) => 0.75 * (1 - glatt(b * 0.16, b * 0.42, q(x, y))),
       m2 = F.inhalt(P),
       skizze = GBWEG.leicht || o.skizze,
       U = GBWEG.zug(BD.l).L + GBWEG.zug(BD.r).L;
@@ -532,10 +534,11 @@ export const GBPFLASTER = (() => {
     }
     if (o.belag === 'rasengitter' && !skizze) halme(K, P, key, { w, von, tritt }, k);
     GBWEG.gehen(K, L, b * 0.98, Z, 'stone');
-    const weit = F.band(L, b + (bord ? 2 * t : 0) + 0.04, { natur: 0, k, kappe: 0, weite: C.weite }).P;
-    B.bareForm = weit;
+    const weit = F.band(L, b + (bord ? 2 * t : 0) + 0.04, { natur: 0, k, kappe: 0, weite: C.weite });
+    B.bareForm = weit.P;
     B.umriss = links(P);
-    if (!skizze) gruen(K, weit, o, k, Zg, b);
+    // (along its two sides: at its ends one drives in and out)
+    if (!skizze) gruen(K, [weit.r, weit.l.slice().reverse()], o, k, auto ? 0.36 : 0.55, Zg, b);
     liste(K, B, o, m2, U, { weg: { lang: r1(C.G), breit: b } });
     return B;
   }
@@ -544,13 +547,12 @@ export const GBPFLASTER = (() => {
     const R = F.randVon(L, true);
     return (x, y) => R.nah(x, y, 9);
   };
-  // what grows beside it, and the leaves of autumn on it
-  function gruen(K, P, o, k, Zg, b) {
-    const Q = links(P),
-      R = GBWEG.zug([...Q, Q[0]]);
+  // what grows beside it along the lines R (the covering to their left), and the leaves of autumn on it
+  function gruen(K, R, o, k, dicht, Zg, b) {
+    const wie = o.rand === 'buendig' ? 'platten' : 'rand';
     K.P.push(
       GBWEGGRUEN.teil(
-        GBWEGGRUEN.saum(R, { k, wie: o.rand === 'buendig' ? 'platten' : 'rand', dicht: 0.62 }),
+        R.flatMap((L, i) => GBWEGGRUEN.saum(GBWEG.zug(L), { k: k + i * 40, wie, dicht })),
         Zg ? GBWEGGRUEN.laub(Zg, { k, b, z: Z }) : []
       )
     );
@@ -583,13 +585,14 @@ export const GBPFLASTER = (() => {
     if (bord) randsteine(K, [...innen(P, -t / 2)], { zu: true, t, z: Z + 0.022, ton: bordTon(o), k });
     else if (o.rand === 'stahl') GBWEG.randListe(K, GBWEG.rand(K, P, 'stahl', { zu: true, k, aussen: -1 }), 'stahl');
     if (o.belag === 'rasengitter' && !o.skizze) halme(K, P, key, { w, von, tritt }, k);
-    if (!o.skizze) gruen(K, P, o, k, null, 0);
+    if (!o.skizze) gruen(K, [[...P, P[0]]], o, k, auto ? 0.36 : 0.5);
     // one walks on it: squares, each at the height of the ground at its own place
     const q = max(0.6, sqrt(m2 / 150)),
       C = F.kasten(P);
     for (let x = C[0] + q / 2; x < C[1]; x += q)
       for (let y = C[2] + q / 2; y < C[3]; y += q)
-        if (F.drin(P, x, y)) K.W.push([-q / 2 - 0.02, q / 2 + 0.02, -q / 2 - 0.02, q / 2 + 0.02, Z, { x, y, w: 0 }, 'stone']);
+        if (F.drin(P, x, y))
+          K.W.push([-q / 2 - 0.02, q / 2 + 0.02, -q / 2 - 0.02, q / 2 + 0.02, Z, { x, y, w: 0 }, 'stone']);
     if (bord) B.bareForm = innen(P, -t - 0.02);
     liste(K, B, o, m2, U, { platz: { flaeche: r1(m2), art: o.belag } });
     return B;
@@ -620,7 +623,12 @@ export const GBPFLASTER = (() => {
         def: 'grau',
         opt: [
           { id: 'grau', name: 'Grau', text: 'der günstige, schlichte Stein', wenn: fuer('pflaster') },
-          { id: 'anthrazit', name: 'Anthrazit', text: 'fast schwarz, wird mit den Jahren heller', wenn: fuer('pflaster') },
+          {
+            id: 'anthrazit',
+            name: 'Anthrazit',
+            text: 'fast schwarz, wird mit den Jahren heller',
+            wenn: fuer('pflaster'),
+          },
           { id: 'sand', name: 'Sandstein', text: 'gelb, braun und grau gemischt', wenn: fuer('pflaster') },
           { id: 'rot', name: 'Rot', text: 'gebrannter Ton, jeder Stein ein wenig anders', wenn: fuer('klinker') },
           { id: 'braun', name: 'Braun', text: 'dunkel gebrannt, mit blauen Stellen', wenn: fuer('klinker') },
@@ -634,7 +642,12 @@ export const GBPFLASTER = (() => {
         opt: [
           { id: 'reihe', name: 'In Reihen', text: 'jede Reihe um einen halben Stein versetzt' },
           { id: 'fisch', name: 'Fischgrät', text: 'die Steine halten einander fest, auch wenn ein Auto lenkt' },
-          { id: 'hochkant', name: 'Hochkant', text: 'schmale Steine, dicht an dicht, sehr fest', wenn: fuer('klinker') },
+          {
+            id: 'hochkant',
+            name: 'Hochkant',
+            text: 'schmale Steine, dicht an dicht, sehr fest',
+            wenn: fuer('klinker'),
+          },
         ],
         wenn: o => o.belag === 'pflaster' || o.belag === 'klinker',
       },
