@@ -332,7 +332,7 @@ export const ENTPLAN = (() => {
     });
     // V65: … nor before a gate that has moved (site.vorTor: gbau/gb_umzug.js)
     (L.site.vorTor || []).forEach((v, i) => {
-      const f = nimm({ id: 'tor' + i, art: 'rasen', name: 'Vor dem Tor', m: R.lok(...v.m), tor: true, frei: true, still: true, grund: T('Vor dem Tor bleibt es offen: Mit Schubkarre und Rasenmäher kommt man gut hinein.') }, R.maske(v.P), v.P.map(p => [p[0], p[1], 1])); // prettier-ignore
+      const f = nimm({ id: 'tor' + i, art: 'rasen', name: 'Vor der Garage', m: R.lok(...v.m), tor: true, frei: true, still: true, grund: T('Hier bleibt es offen: Mit Schubkarre und Rasenmäher kommt man gut hinein.') }, R.maske(v.P), v.P.map(p => [p[0], p[1], 1])); // prettier-ignore
       if (f.m2 < 1) flaechen.pop();
     });
 
@@ -2142,7 +2142,7 @@ export const ENTPLAN = (() => {
       let nah = false;
       for (let k = 0; k < R.n && !nah; k++)
         nah = d[k] < 0.7 && art[k] && art[k] !== f.nr && an.test(flaechen[art[k] - 1].art);
-      if (!nah) fuehre(f, f.eben || f.tor ? 'neben' : 'tritt', f.eben || f.tor ? 1 : 0.8, f.tor ? 'Weg zum Tor' : `Weg: ${f.name}`); // prettier-ignore
+      if (!nah) fuehre(f, f.eben || f.tor ? 'neben' : 'tritt', f.eben || f.tor ? 1 : 0.8, f.tor ? 'Weg zur Garage' : `Weg: ${f.name}`); // prettier-ignore
     }
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
     // the parts of a large plot get what they are there for (entwurf_ausbau.js)

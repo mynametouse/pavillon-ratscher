@@ -267,7 +267,8 @@ export const ENTWURF = (() => {
     // (on a large plot first its parts, as one meets them from the terrace on)
     if (D.ausbau)
       for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) sag(teilText(D, z), { zone: z.nr });
-    for (const f of D.flaechen) {
+    // (the ground before a gate comes last)
+    for (const f of D.flaechen.slice().sort((a, b) => !!a.tor - !!b.tor)) {
       if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
       sag({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund }, { name: f.name }); // prettier-ignore
