@@ -129,6 +129,9 @@ export const GLCHECK = (() => {
         fs = gl.getShaderSource(p.fragmentShader) || '';
         vs = gl.getShaderSource(p.vertexShader) || '';
       } catch (e) {}
+      // (v61: the comments taken out once a program, not once a texture of each – a hundred megabytes of text at the start)
+      fs = fs.replace(/\/\/.*$/gm, '');
+      vs = vs.replace(/\/\/.*$/gm, '');
       const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
       let f = 0,
         v = 0;
@@ -138,8 +141,8 @@ export const GLCHECK = (() => {
         if (!u || !ST.has(u.type)) continue;
         const base = u.name.replace(/\[.*$/, ''),
           re = new RegExp('\\b' + base + '\\b');
-        const inF = re.test(fs.replace(/\/\/.*$/gm, '')),
-          inV = re.test(vs.replace(/\/\/.*$/gm, ''));
+        const inF = re.test(fs),
+          inV = re.test(vs);
         if (inF || !inV) f += u.size;
         if (inV) v += u.size;
         names.push(base);

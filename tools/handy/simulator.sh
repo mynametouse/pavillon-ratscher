@@ -32,6 +32,13 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
 done
 # the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)
 if [ -n "${P:-}" ]; then { sudo heap -s -H "$P" 2>&1 | head -90; echo; sudo heap -s -H -showSizes "$P" 2>&1 | grep -v '^Process\|^$' | head -120; } > "$OUT/haufen_mac.txt"; fi
+# … and what stands in the largest ones that come more than once: the first bytes of three of each size say whether it is text, pictures or numbers
+if [ -n "${P:-}" ]; then
+  for G in $(grep -m1 'Sizes:' "$OUT/haufen_mac.txt" | grep -oE '[0-9.]+KB\[[0-9]+\]' | awk -F'KB\\[|\\]' '$1 >= 500 && $1 < 100000 { printf "%d ", $1 * 1024 }' | cut -d' ' -f1-14); do
+    echo "== $G"; for A in $(sudo heap "$P" -addresses="non-object[$G]" 2> /dev/null | grep -oE '0x[0-9a-f]+' | sort -u | head -3); do
+      sudo lldb -p "$P" --batch -o "memory read -s4 -ff -c12 $A" -o "memory read -s1 -fc -c96 $A" -o detach 2>&1 | grep '^0x' | head -5; done
+  done > "$OUT/bloecke.txt" 2>&1
+fi
 xcrun simctl spawn "$ID" log show --last 10m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
 grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
 # what Safari itself writes down of its memory: the heap of the program, what hangs on it, pictures, pages
