@@ -1501,6 +1501,8 @@ export const GGFBLOCK = (() => {
     for (const g of R.engWagen.splice(0)) g.visible = true;
     if (W.s.id === 'ueberblick' || S.kam === 'ganz' || S.kam === 'oben') return GGFHALLE.sicht(S.halle, [], []);
     S.vorn = imBild();
+    // (from the first picture of the shot on)
+    if (S.vorn) S.vorn.forEach((v, i) => v === W.i && GGFZWEI.figur(i) && (GGFZWEI.figur(i).g.visible = false));
     // (a cart at rest the eye is in)
     R.G.localToWorld(p2.copy(K.pos));
     for (const [was, { G: g }] of Object.entries(R.W.W))
@@ -2570,7 +2572,9 @@ export const GGFBLOCK = (() => {
     const D = [];
     for (const [i, s] of S.A.schritte.entries())
       L.push(() => {
-        const [a, e] = [werSteht(s, 0.004), werSteht(s, 0.996)];
+        // (from grit to grit he stands where he stood: the sanding is dear to draw)
+        const v = /^k\d+$/.test(s.id) && S.A.schritte.findIndex(q => /^(g120|k\d+)$/.test(q.id)),
+          [a, e] = v !== false && v < i ? [0, 1].map(k => [0, 1].map(p => D[v][p][k])) : [werSteht(s, 0.004), werSteht(s, 0.996)]; // prettier-ignore
         D[i] = [0, 1].map(p => [a[p], e[p]]);
         // (he goes away in the middle of it: when, and where he is by then)
         for (const p of [0, 1])
