@@ -60,3 +60,4 @@ Falko, 28.12.2026, 14:00 Uhr: „gerade scheint der garten nicht zu laden in 3d�
 
 `boot/ohne_3d.js` (OHNE3D) macht jetzt den Zeichner: Geht das nicht, steht da, was passiert ist, dass nichts verloren ist, und was hilft: noch einmal versuchen, Browser neu starten (`chrome://restart` zum Kopieren), Grafikbeschleunigung einschalten. Die Seite sieht alle zehn Sekunden selbst nach und lädt neu, höchstens zweimal von allein. Dieselbe Meldung kommt, wenn das Bild mitten im Planen verloren geht und nach 15 Sekunden nicht zurück ist. Gilt auch für den allgemeinen Planer. Prüfung: `viz3/test/ohne_3d.py`.
 
+**V61 online seit 30.12.2026, 10:05** (858679c57): Prüfpaket 52715224491, Prüfen 52715224473, Feature 52705078691 + 52711484942 + 52715185040.
