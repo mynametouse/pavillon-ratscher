@@ -110,8 +110,10 @@ with lib.browser() as b:
                 S, W, bad = J('NI.sorten()'), J("NI.wege().map(w => ({ b: w.b, l: Math.round(GBFORM.laenge(w.L)), belag: w.belag }))"), berater()
                 frei = sum(v for k, v in S.items() if k.endswith('-frei'))
                 gerade = {k: v for k, v in S.items() if k in ('mulchweg', 'wiese', 'stauden')}
+                # (V65: up to V64 one path of more than 45 m ran through the whole garden and four more left it; the design engine leads its main way to the seat – 26 to 54 m – and the others branch off:
+                # all of them together are as long, and one is wide enough for two)
                 ck(f"{g}: free forms, a main path and side paths, nothing straight that could be free, the advisers content",
-                   frei >= 12 and len(W) >= 3 and W[0]['l'] > 25 and not gerade and not bad, json.dumps({'S': S, 'W': W[:6], 'bad': bad[:4]}, ensure_ascii=False))
+                   frei >= 12 and len(W) >= 3 and sum(w['l'] for w in W) > 45 and max(w['b'] for w in W[:3]) >= 1.0 and not gerade and not bad, json.dumps({'S': S, 'W': W[:6], 'bad': bad[:4]}, ensure_ascii=False))
                 bilder(g)
                 E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
                 c = J('NI.zaehle()')
