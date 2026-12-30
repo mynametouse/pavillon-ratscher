@@ -1423,7 +1423,12 @@ export const GGZUFUSS = (() => {
       for (const b of d.unten.querySelectorAll('.gg-zf-rund')) b.hidden = p;
       d.unten.querySelector('.pri').classList.toggle('nein', h.o.lv > 1);
     }
-    zeig(d.heim, !!S.form && P.mode === 'orbit');
+    const oben = !!S.form && P.mode === 'orbit';
+    zeig(d.heim, oben);
+    if ((document.body.dataset.ggform === '1') !== oben) {
+      if (oben) document.body.dataset.ggform = '1';
+      else delete document.body.dataset.ggform;
+    }
     // (the game's own button waits only while the plate says the same)
     const m = zeigt ? (S.tipp ? 'tipp' : S.da.tun ? 'da' : '') : '';
     if ((document.body.dataset.ggzf || '') !== m) document.body.dataset.ggzf = m;
@@ -1891,6 +1896,7 @@ export const GGZUFUSS = (() => {
     for (const k of ['tafel', 'zeile', 'nein', 'unten', 'heim', 'g']) if (D[k]) D[k].remove();
     for (const k of Object.keys(D)) delete D[k];
     document.body.dataset.ggzf = document.body.dataset.ggtraegt = '';
+    delete document.body.dataset.ggform;
   }
   const folge = () => (GGGRIFF.an ? an() : aus());
   // (after gg/gg_griff.js, whose handlers of the same events came first)

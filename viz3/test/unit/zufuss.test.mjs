@@ -310,7 +310,11 @@ test('why it does not fit: one short sentence', () => {
   assert.equal(R.dort('60 cm zu nah an der Grenze'), 'Da ist es 60 cm zu nah an der Grenze');
   assert.equal(R.dort('hier steht ein Baum'), 'Da steht ein Baum');
   assert.equal(R.dort('steht auf dem Weg'), 'Da ist der Weg');
-  assert.equal(R.dort('ein Stuhl: steht im Beet'), 'Ein Stuhl: steht im Beet');
+  // a table goes with its chairs: the one that is in the way is named, and beside it is said what is there
+  assert.equal(R.grund('ein Stuhl: steht im Beet'), 'ein Stuhl steht im Beet');
+  assert.equal(R.grund('ein Stuhl: überschneidet sich mit Lagerfeuer'), 'kein Platz für einen Stuhl: Lagerfeuer');
+  assert.equal(R.dort('ein Stuhl steht im Beet'), 'Da ist ein Beet');
+  assert.equal(R.dort('kein Platz für einen Stuhl: Lagerfeuer'), 'Da steht schon: Lagerfeuer');
   assert.equal(R.dort('hier geht es nicht'), 'Da geht es nicht');
 });
 

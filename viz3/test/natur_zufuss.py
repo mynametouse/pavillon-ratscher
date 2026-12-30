@@ -32,6 +32,7 @@ HELF = r"""window.ZF = {
   stand: () => { const h = GGZUFUSS.S.hand, z = s => { const e = document.querySelector(s); return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
     return { da: GGZUFUSS.da, hand: h && { name: h.name, x: h.s[0], y: h.s[1], az: h.s[2], lv: h.o.lv, los: h.los, mit: h.mit.length }, tafel: z('.gg-zf-tafel'), zeile: z('.gg-zf-zeile'), nein: z('.gg-zf-nein'), unten: z('.gg-zf-unten'), heim: z('.gg-zf-heim'),
       knopf: z('#doorbtn'), best: PLAY.best ? PLAY.best.label() : '', f: GGZUFUSS.S.fehler + GGGRIFF.S.fehler + GGGEIST.S.fehler }; },
+  zeile: () => { const a = document.querySelector('.gg-zf-zeile').getBoundingClientRect(), b = document.querySelector('#stage .gg-griff-schnell'), r = b && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' ? b.getBoundingClientRect() : null; return { hoch: a.height, oben: a.top, unten: a.bottom, leiste: r && [r.top, r.bottom], frei: !r || a.bottom <= r.top || a.top >= r.bottom }; },
   schrift: s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; },
 }; 0"""
 
@@ -274,7 +275,7 @@ with lib.browser() as b:
         pg.mouse.move(q[0], q[1]); H.steps(3); pg.mouse.down(); W = []
         for i in range(1, 11): pg.mouse.move(q[0] - 24 * i, q[1] + 4 * i); H.steps(2); W.append(S()['hand'])
         H.steps(4); s = S(); H.bild('gezogen'); h = s['hand']; b0 = J(f"ZF.pix({h['x']}, {h['y']}, 0)") if h else None; pg.mouse.up(); H.steps(4); n = J(f"ZF.ding({c['id']})")
-        ck('pulled it goes over the ground with the pointer; let go it stands there', h and s['zeile'] == 'Loslassen hinstellen Esc doch nicht' and abs(b0[0] - (q[0] - 240)) < 60 and weit(n, h) < 0.04 and weit(n, c) > 0.8, kurz(h, b0, n)); H.druck('Control+z', 4); ck('… one step', weit(J(f"ZF.ding({c['id']})"), c) < 0.001)
+        ck('pulled it goes over the ground with the pointer; let go it stands there', h and s['zeile'] == 'Loslassen hinstellen Esc doch nicht' and abs(b0[0] - (q[0] - 240)) < 60 and weit(n, h) < 0.04 and weit(n, c) > 0.8, kurz(h, b0, n)); H.raf(2); H.steps(2); z = J('ZF.zeile()'); H.bild('losgelassen'); ck('the line that says so is one line and does not lie on the quick bar', 'Steht.' in S()['zeile'] and z['hoch'] < 60 and z['frei'], kurz(z)); H.druck('Control+z', 4); ck('… one step', weit(J(f"ZF.ding({c['id']})"), c) < 0.001)
         pg.mouse.move(q[0], q[1]); H.steps(3); pg.mouse.down(); pg.mouse.move(q[0] + 120, q[1], steps=4); H.steps(3); da = bool(S()['hand']); pg.keyboard.press('Escape'); H.steps(10); pg.mouse.up(); H.steps(3); ck('Esc while it is pulled: back', da and not S()['hand'] and weit(J(f"ZF.ding({c['id']})"), c) < 0.001 and not E('HUD.open'))
         y = J('GAME.P.yaw'); w = J("(() => { const g = document.querySelector('#stage canvas').getBoundingClientRect(); return [g.left + g.width * 0.5, g.top + 130]; })()"); E('GG.waehle(null)'); H.steps(2); pg.mouse.move(w[0], w[1]); pg.mouse.down(); pg.mouse.move(w[0] + 80, w[1], steps=4); H.steps(2); pg.mouse.up(); H.steps(2); ck('pulled beside it the view turns as before', abs(J('GAME.P.yaw') - y) > 3 and not S()['hand'], kurz(y, J('GAME.P.yaw'))); ck('… no error was caught ', not S()['f'], S()['f'][:300]); pg.close()
 
@@ -295,13 +296,13 @@ with lib.browser() as b:
         F.an(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); F.an(r['x'] + r['width'] / 2, r['y'] + 8); E('window.FREEZE = false'); t0 = time.time()
         while time.time() - t0 < 25 and E(f"Math.hypot(GAME.P.x - {p0[0]}, GAME.P.y - {p0[1]})") < 0.7: pg.wait_for_timeout(150)
         E('window.FREEZE = true'); F.weg(); H.steps(8); p1, h1 = J("[GAME.P.x, GAME.P.y]"), S()['hand']; H.bild('gegangen'); ck('the circle goes on working: one walks, and it comes along', math.dist(p0, p1) > 0.5 and h1 and weit(h1, h0) > 0.3, kurz(p0, p1, h0, h1))
-        tipp('.gg-zf-unten [data-zf=hin]'); H.steps(4); s = S(); n = J(f"ZF.ding({c['id']})"); H.bild('steht'); ck('„Hinstellen“: there it stands', not s['hand'] and weit(n, h1) < 0.05 and s['zeile'] == 'Steht. Der Pfeil oben nimmt es zurück.', kurz(s, n))
+        tipp('.gg-zf-unten [data-zf=hin]'); H.steps(4); s = S(); n = J(f"ZF.ding({c['id']})"); H.bild('steht'); ck('„Hinstellen“: there it stands', not s['hand'] and weit(n, h1) < 0.05 and s['zeile'] == 'Steht. Der Pfeil oben nimmt es zurück.', kurz(s, n)); z = J('ZF.zeile()'); ck('… said in one line, not on the quick bar', z['hoch'] < 60 and z['frei'], kurz(z))
         v = J(f"ZF.vor({n['x']}, {n['y']}, 1.4)"); E(f"ZF.steh({v[0]}, {v[1]}, {n['x']}, {n['y']}, -24)"); H.steps(6); q = J(f"ZF.pix({n['x']}, {n['y']}, 0.5)"); pg.touchscreen.tap(q[0], q[1]); H.steps(4); B = J("[...document.querySelectorAll('.gg-zf-tafel button')].map(b => (r => [b.textContent, Math.round(r.top)])(b.getBoundingClientRect()))"); H.bild('nah'); ck('close by „Hinsetzen“ comes first, all in one row', B and B[0][0] == 'Hinsetzen' and len(B) == 4 and len({x[1] for x in B}) == 1, kurz(B)); k = J('GBAU.state.items.length'); tipp('.gg-zf-tafel [data-zf=weg]'); H.steps(4); ck('„Weg“: it is gone', J('GBAU.state.items.length') == k - 1 and 'ist weg' in S()['zeile'], S()['zeile'])
         bt = J("ZF.alle('Mondbeet')")[1]; v = J(f"ZF.vor({bt['x']}, {bt['y']}, 3)"); E(f"ZF.steh({v[0]}, {v[1]}, {bt['x']}, {bt['y']}, -24)"); H.steps(6); q = J(f"ZF.pix({bt['x']}, {bt['y']}, 0)"); pg.touchscreen.tap(q[0], q[1]); H.steps(4); s = S(); ck('a bed: „Form ändern“', 'Form ändern' in s['tafel'], kurz(s)); tipp('.gg-zf-tafel [data-zf=nehmen]')
         for _ in range(40):
             H.steps(3); time.sleep(0.02)
             if not E("!!document.body.dataset.ggFlug"): break
-        H.steps(10); H.raf(3); H.steps(3); s = S(); H.bild('beet_von_oben'); ck('from above, with the way back', J('GAME.P.mode') == 'orbit' and s['heim'] == 'Zurück zu Fuß', kurz(s)); w0 = v; tipp('.gg-zf-heim')
+        H.steps(10); H.raf(3); H.steps(3); s = S(); H.bild('beet_von_oben'); ck('from above, with the way back', J('GAME.P.mode') == 'orbit' and s['heim'] == 'Zurück zu Fuß', kurz(s)); ck('… and nothing lies on that button', J("(() => { const r = document.querySelector('.gg-zf-heim').getBoundingClientRect(); return [0.04, 0.5, 0.96].every(k => { const e = document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2); return !!e && !!e.closest('.gg-zf-heim'); }); })()")); w0 = v; tipp('.gg-zf-heim')
         for _ in range(40):
             H.steps(3); time.sleep(0.02)
             if not E("!!document.body.dataset.ggFlug"): break

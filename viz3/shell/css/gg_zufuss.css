@@ -10,7 +10,7 @@
 @keyframes gg-zf-da{from{opacity:0}to{opacity:1}}
 .gg-zf-zeile{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px);transform:translateX(-50%);display:flex;align-items:center;gap:20px;width:max-content;max-width:calc(100% - 24px);padding:9px 18px;border-radius:999px;background:rgba(24,24,22,.8);color:#fffaf0;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.26)}
 /* (what it says while nothing is carried stands over the quick bar, not on it) */
-body[data-ggschnell="1"]:not([data-ggtraegt="1"]) .gg-zf-zeile:not(.oben){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
+:root:not([data-hand="finger"]) body[data-ggschnell="1"]:not([data-ggtraegt="1"]) .gg-zf-zeile:not(.oben){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
 .gg-zf-zeile>span:only-child{white-space:normal;text-align:center;text-wrap:balance}
 .gg-zf-nein{left:0;top:0;padding:7px 14px;border-radius:999px;background:#b3261e;color:#fff;font:600 14.5px/1.25 var(--f-body);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);will-change:transform}
 /* (it stands beside what is in the way: that is said, but nothing is wrong) */
@@ -32,6 +32,8 @@ body[data-ggv="fuss"]:not([data-ggmehr="1"])[data-ggsel]:not([data-ggsel=""]) #p
 /* back to where one stood (above it, for a moment, what one can do up there) */
 .gg-zf-zeile.oben{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px)!important}
 .gg-zf-heim{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 2px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;border:0;border-radius:999px;background:#fffaf0;color:#23241f;font:600 15.5px/1 var(--f-body);box-shadow:0 6px 20px rgba(0,0,0,.34);cursor:pointer;pointer-events:auto}
+/* (one way back is enough: „Menüs zeigen“ waits so long, the key G goes on working) */
+body[data-ggform="1"] #ggnur{display:none!important}
 .gg-zf-heim kbd{border-color:rgba(35,36,31,.4)}
 .gg-zf-heim:hover{background:#fff}
 .gg-zf-heim:focus-visible,.gg-zf button:focus-visible{outline:2px solid #f4c542;outline-offset:2px}

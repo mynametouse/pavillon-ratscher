@@ -29,6 +29,13 @@ export const GGFUSSREIN = (() => {
       .replace(/\.$/, '')
       .replace(/ – .*$/, '')
       .trim();
+    // (a chair that goes along with its table)
+    const s = /^ein Stuhl: (.*)$/.exec(t);
+    if (s) {
+      const g = grund(s[1]);
+      if (/^kein Platz: /.test(g)) return 'kein Platz für einen Stuhl: ' + g.slice(12);
+      return /^steht /.test(g) ? 'ein Stuhl ' + g : 'ein Stuhl: ' + g;
+    }
     const m = /^(?:überschneidet sich|überschneiden sich) mit (.+)$/.exec(t);
     if (m) t = 'kein Platz: ' + m[1];
     else if (/nicht ganz auf dem Grundstück|außerhalb des Grundstücks|über die Grenze/.test(t))
@@ -329,19 +336,21 @@ export const GGFUSSREIN = (() => {
   }
   // it stands beside the place one looks at: what is there (g: the short sentence of grund())
   function dort(g) {
-    let m = /^kein Platz: (.+)$/.exec(g);
-    if (m) return 'Da steht schon: ' + m[1];
-    if ((m = /^hier steht (.+)$/.exec(g))) return 'Da steht ' + m[1];
-    if ((m = /^(.+ zu nah .+)$/.exec(g))) return 'Da ist es ' + m[1];
-    return (
-      {
-        'steht über der Grenze': 'Da ist die Grenze',
-        'steht auf dem Weg': 'Da ist der Weg',
-        'steht im Beet': 'Da ist ein Beet',
-        'steht im Wasser': 'Da ist Wasser',
-      }[g] || (/^ein Stuhl: /.test(g) ? 'E' + g.slice(1) : 'Da geht es nicht')
-    );
+    // (the table stands beside it because of a chair: what is there is the same)
+    g = g.replace(/^kein Platz für einen Stuhl: /, 'kein Platz: ').replace(/^ein Stuhl:? /, '');
+    const m = /^kein Platz: (.+)$/.exec(g) || [],
+      s = /^hier steht (.+)$/.exec(g) || [];
+    if (m[1]) return 'Da steht schon: ' + m[1];
+    if (s[1]) return 'Da steht ' + s[1];
+    if (/ zu nah /.test(g)) return 'Da ist es ' + g;
+    return DORT[g] || 'Da geht es nicht';
   }
+  const DORT = {
+    'steht über der Grenze': 'Da ist die Grenze',
+    'steht auf dem Weg': 'Da ist der Weg',
+    'steht im Beet': 'Da ist ein Beet',
+    'steht im Wasser': 'Da ist Wasser',
+  };
 
   // ---------------- a table and its chairs ----------------
   // t: { x, y, hx, hy } the table, L: [{ id, x, y, sitz, hx, hy, auf }] what stands around it → the ids that go along: seats at its edge (a chair that is pushed back
