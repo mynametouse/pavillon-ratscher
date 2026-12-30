@@ -90,17 +90,15 @@ export const LADEBILDER = (() => {
   }
   // natur-start: on a first visit the pictures' files are fetched while the modules run. The browser asks for the file of an <img> only when the program takes a breath, and that is after the
   // last module, five seconds later; until then the line lay idle. A helper beside the page asks for each file as soon as its name is known, and the <img> finds it in the browser's store.
-  // (later visits have the files: core/assets.js says when; ?novoraus: never)
+  // Eight at a time, and it goes home with the last module: what it has begun by then the <img> asks for itself, and a browser that does not see that it is the same file (Safari) loads no
+  // more than those eight twice. (later visits have the files: core/assets.js says when; ?novoraus: never)
+  const HOLER =
+    'let n=0;const L=[],los=()=>{while(n<8&&L.length){n++;fetch(L.shift()).then(r=>r.arrayBuffer()).catch(()=>0).then(()=>{n--;los()})}};onmessage=e=>{L.push(e.data);los()}';
   let holer = null;
   function voraus(url) {
     if (!S.voraus || /^(data|blob):/.test(url)) return;
     try {
-      if (!holer)
-        holer = new Worker(
-          URL.createObjectURL(
-            new Blob(['onmessage=e=>fetch(e.data).then(r=>r.arrayBuffer()).catch(()=>0)'], { type: 'text/javascript' })
-          )
-        );
+      if (!holer) holer = new Worker(URL.createObjectURL(new Blob([HOLER], { type: 'text/javascript' })));
       holer.postMessage(new URL(url, document.baseURI).href);
       S.geholt++;
     } catch (e) {
@@ -112,6 +110,6 @@ export const LADEBILDER = (() => {
     if (holer) holer.terminate();
     holer = null;
   }
-  return { reihe, nach, geht, voraus, vorausEnde, S };
+  return { reihe, nach, geht, voraus, vorausEnde, HOLER, S };
 })();
 window.LADEBILDER = LADEBILDER; // tests

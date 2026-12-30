@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         if name in TEILE:
             ctx = browser(pw, leer=name == 'erster')
             pg = seite(ctx, frage, errs); a = offen(pg); r = {'auf': a, 'h': pg.evaluate('PAV_BUILD.h')}
-            r['zeit'] = pg.evaluate("LADEZEIT.werte().gesamt"); r['S'] = pg.evaluate("({ ...LADEVORRAT.S, wer: Object.keys(LADEVORRAT.S.wer).length })")
+            r['zeit'] = pg.evaluate("LADEZEIT.werte().gesamt"); r['S'] = pg.evaluate("({ ...LADEVORRAT.S, wer: Object.keys(LADEVORRAT.S.wer).length, voraus: LADEBILDER.S.geholt })")
             print(name, round(r['zeit'] / 1000, 1), 's', r['S'], flush=True)
             print('   dearest to work out:', pg.evaluate("Object.entries(LADEVORRAT.S.wer).map(([k, v]) => [k.slice(0, 24), Math.round(v[1])]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x.join(' ')).join(' | ')"), flush=True)
             ck(f'{name}: „Garten planen“ is open in the moment the loading picture goes', a['gg'] == '1' and a['bild'] and a['mode'] == 'orbit', str(a))

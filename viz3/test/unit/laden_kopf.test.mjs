@@ -51,3 +51,23 @@ test('a store that takes too long is not waited for, and what comes later is not
   await new Promise(r => setTimeout(r, 90));
   assert.equal(q.b, null);
 });
+
+test('the helper that fetches the pictures ahead: every file once, eight at a time, one that fails holds nobody up', async () => {
+  const quelle = fs.readFileSync(new URL('../../src/boot/laden_bilder.js', import.meta.url), 'utf8'),
+    [, code] = /HOLER =\s*'([^']+)'/.exec(quelle);
+  let jetzt = 0,
+    meist = 0;
+  const geholt = [],
+    fetch = async url => {
+      meist = Math.max(meist, ++jetzt);
+      await new Promise(r => setTimeout(r, 1));
+      jetzt--;
+      geholt.push(url);
+      if (url === 7) throw new Error('404');
+      return { arrayBuffer: async () => null };
+    },
+    nimm = new Function('fetch', 'let onmessage;' + code + ';return onmessage')(fetch);
+  for (let i = 0; i < 60; i++) nimm({ data: i });
+  while (geholt.length < 60) await new Promise(r => setTimeout(r, 2));
+  assert.deepEqual([geholt.length, new Set(geholt).size, meist], [60, 60, 8]);
+});

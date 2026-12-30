@@ -25,6 +25,7 @@ import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { LADETAKT } from './laden_takt.js'; // v25-fluss
+import { LADEBILDER } from './laden_bilder.js'; // natur-start
 import { LADEVORRAT } from './laden_vorrat.js'; // natur-start
 import { OHNE3D } from './ohne_3d.js'; // V55
 import { PLAY } from '../game/play.js';
@@ -510,3 +511,5 @@ window.GAME = {
     applyCam();
   },
 };
+// natur-start: the last module has run, from here on the browser fetches the pictures itself
+LADEBILDER.vorausEnde();
