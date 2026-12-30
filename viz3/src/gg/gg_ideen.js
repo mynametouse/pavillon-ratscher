@@ -1158,7 +1158,8 @@ export const GGIDEEN = (() => {
       F = window.GGFERTIG;
     if (E && E.da && F && F.da) {
       const M = F.mehr(),
-        was = [...M.worte, ...(bestand ? ['Bestand'] : []), 'Wünsche'].join(', ');
+        teil = E.teil(),
+        was = [...M.worte, ...(bestand ? ['Bestand'] : []), ...(teil ? ['Nur der Garten'] : []), 'Wünsche'].join(', ');
       return (
         `<div class="gg-ideen-kopf da${E.wird ? ' wird' : ''}">` + // (the next one is coming: its buttons wait)
         (window.GGNATUR ? window.GGNATUR.kopf() : '') +
@@ -1171,7 +1172,12 @@ export const GGIDEEN = (() => {
               ? `Liegt in Entwurf ${GBAU.state.entw.cur}, wie er in zehn Jahren aussieht.`
               : `Liegt in Entwurf ${GBAU.state.entw.cur}.`
         ) +
-        falt('ideen:mehr', 'Mehr', was, `<div class="gg-row">${M.html}${bestand}${E.knopf('alle')}</div>${umbau()}`) +
+        falt(
+          'ideen:mehr',
+          'Mehr',
+          was,
+          `<div class="gg-row">${M.html}${bestand}${teil}${E.knopf('alle')}</div>${umbau()}`
+        ) +
         '</div>'
       );
     }

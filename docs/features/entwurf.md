@@ -118,6 +118,18 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - **Offen:** Die Werkstatt rückt nicht (kein Garten gewinnt dadurch), Gewächshaus und Waschhaus bleiben aus demselben Grund. Alle Vorlagen teilen sich eine Anordnung; eigene Ideen je Vorlage für die Platte (Sauna, Teehaus, Glashaus aus `gb_vor_daten.js`) wären der nächste Schritt. Der Umzug der Garage selbst steht nicht im Preis; der erste Satz im Fenster nennt die Gehwegplatten mit ihren Kosten (`dazu` in `gb_vor_daten.js`).
 - **Tests:** `entwurf_blatt`, `entwurf_karten`, `gb_umzug` (Node), im Browser `entwurf_fenster:plan` und `stil_umbau`.
 
+## V66 (30.12.2026): nur der Garten
+
+> Falko, 30.12.2026, 21:53: „Manchmal geht es ja um das Grundstück und manchmal geht es eben um einen Schrebergarten in einer Kolonie. Manchmal geht es auch wirklich nur um den Garten auf einem Grundstück. Es müsste allerdings so einfach wie möglich sein …“
+
+**Ein Schalter im Regal „Gärten“: „Nur der Garten“.** An, werden alle Vorlagen neu gezeichnet, und was vor dem Haus liegt, bleibt, wie es ist. Aus, gilt wieder das ganze Grundstück. Liegt schon eine Vorlage im Garten, wird sie gleich neu gelegt, „Rückgängig“ holt die vorige zurück. Im Fenster ist es die erste Frage („Was soll neu werden?“). Die Antwort gehört zum Garten (`pav-entwurf-wunsch-v1`, `antworten.wo`).
+
+- **Die Grenze bleibt dieselbe.** Abstände, Nachbarn und Sonne rechnen mit dem ganzen Grundstück.
+- `ENTFRAGEN.fuer(L)`: die Fragen, die dieses Grundstück stellt. `wo` kommt nur, wo ein Haus Garten und Straße trennt und davor mindestens 20 m² liegen, also nicht im Schrebergarten und nicht im Hof ohne Vorderseite.
+- `W.nurGarten`: Vorne und die schmalen Streifen neben dem Haus werden eine Fläche `bleibt` (`art: 'bleibt'`, `bestand: true`, Umrisse in `teile`), `vorgarten()` entfällt. Weil die Fläche vergeben ist, kommen dort weder Beete noch Hecken noch Bäume hin. Im Plan ist sie blass und heißt „Bleibt, wie es ist“.
+- Gezeichnet und angesehen: elf erfundene Grundstücke und Falkos Garten (dort bleiben 174 m² Hof), im Mittel gleich viele Punkte wie vorher.
+- Tests: `unit/entwurf_nur.test.mjs`, im Browser `planer_vorschlaege:nur`.
+
 ## Geprüft am 28.12.2026
 
 - 840 Entwürfe auf 120 zufälligen Grundstücken (200 bis 1.600 m², jede Himmelsrichtung, Hang bis 20 %, Breite −43 bis 60 Grad): keine Fläche ohne Aufgabe, nichts über der Grenze oder im Haus, jeder Raum zu erreichen; im Mittel 95 von 100 Punkten, der schwächste 74, bei nur einer Zeichnung je Idee.

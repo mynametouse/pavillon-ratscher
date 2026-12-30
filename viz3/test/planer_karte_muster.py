@@ -104,6 +104,7 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
 # the vector tiles of basemap.de with four of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area round the property in Dresden, a colony of allotments.
 # Mapbox vector tile 2.1, written by hand
 KOLONIE = (11.0450, 50.9750) # a colony of allotments, 240 m square
+KENNT = [True] # False: the federal map does not know the colony (one large parcel like any other)
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -140,7 +141,7 @@ def vektorkachel(z, x, y, zone=32):
     # (landscape protection areas are in there for five states only, Saxony is one of them. This one has a long name)
     de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
     haus = [(3, [tk(u + a, v + c) for a, c in ring], {'klasse': 'Wohngebäude'}) for lat, lon, ring in HAUS for u, v in [utm(lon, lat, zone)] if e0 < u < e1 and n0 < v < n1]
-    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 else []
+    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 and KENNT[0] else []
     return (ebene('Gebaeudeflaeche', haus) if haus else b'') + (ebene('Siedlungsflaeche', [(3, K, {'klasse': 'Kleingarten', 'name': 'Musterkolonie'})]) if K else b'') + ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((D, 'LSG Musterstädter Elbhänge und Musterhochflächen'),) if f])
 
 ORTE = [

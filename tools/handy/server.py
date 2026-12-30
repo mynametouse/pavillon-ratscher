@@ -26,12 +26,21 @@ GANG = """
   addEventListener('error', e => F.length < 20 && F.push(String(e.message).slice(0, 300) + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno));
   addEventListener('unhandledrejection', e => F.length < 20 && F.push('P ' + String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).slice(0, 300)));
   const f = () => (bilder++, requestAnimationFrame(f)); requestAnimationFrame(f);
+  // a finger, as well as a script can have one
+  const zeiger = (t, x, y) => { const e = document.elementFromPoint(x, y) || document.body; e.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: t === 'pointermove' ? -1 : 0, buttons: t === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, composed: true })); };
+  window.tippe = (x, y) => { zeiger('pointerdown', x, y); setTimeout(() => { zeiger('pointerup', x, y); const e = document.elementFromPoint(x, y); e && e.dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true, cancelable: true })); }, 60); };
+  window.zieh = (x, y, x1, y1) => { zeiger('pointerdown', x, y); let k = 0; const t = setInterval(() => { k++; zeiger('pointermove', x + (x1 - x) * k / 12, y + (y1 - y) * k / 12); if (k === 12) { clearInterval(t); zeiger('pointerup', x1, y1); } }, 50); };
   const S = [
     ['einfuehrung', () => 0, 9000],
     ['garten', () => { window.GGEIN && GGEIN.zu(); window.GGNEU && GGNEU.zu(); GAME.audio.enable(true); }, 9000],
     ['bibliothek', () => GG.bibliothek.zeige('ideen'), 7000],
     ['plan', () => { document.querySelector('#ggbib [title*="inklappen"], #ggbib [aria-label*="zuklappen"]')?.click(); GG.ansicht('plan'); }, 7000],
     ['zufuss', () => GG.ansicht('fuss'), 9000],
+    // (V65: a bench three metres ahead, tapped, taken, pulled aside with the finger, put down – gg/gg_zufuss.js)
+    ['bank', () => { const P = GAME.P, a = P.yaw * Math.PI / 180; GAME.setView3(false); P.pitch = -14; const id = GBAU.add('gartenbank', P.x + Math.sin(a) * 3, P.y + Math.cos(a) * 3, { az: P.yaw + 180 }); GG.waehle(null); window.__bank = id && id.id ? id.id : id;
+      setTimeout(() => { const i = GBAU.state.items.find(q => q.id === __bank), r = document.querySelector('#stage canvas').getBoundingClientRect(), v = new THREE.Vector3(i.x, (KERN.ground(i.x, i.y) || 0) + 0.4, -i.y).project(GAME.cam); tippe(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height); }, 2500); }, 11000],
+    ['umstellen', () => { document.querySelector('.gg-zf-tafel [data-zf="nehmen"]')?.click(); setTimeout(() => zieh(250, 430, 320, 470), 1500); }, 11000],
+    ['hinstellen', () => document.querySelector('.gg-zf-unten [data-zf="hin"]')?.click(), 8000],
     ['werkstatt', () => { GG.ansicht('vogel'); GGWB.oeffne(); setTimeout(() => document.querySelector('#ggwb [data-wb="umzug"]')?.click(), 2500); }, 16000],
     ['von oben', () => GGWB.sicht('oben'), 8000],
     ['film', () => { document.querySelector('#ggwb [data-wbk="zusehen"]')?.click(); setTimeout(() => document.querySelector('#ggwb [data-wba="film"]')?.click(), 1500); }, 22000],
@@ -51,7 +60,7 @@ GANG = """
     if (an && jetzt - seit > (i < 0 ? 0 : S[i][2])) { i++; seit = jetzt; try { S[i][1](); } catch (e) { F.push(S[i][0] + ': ' + e.message); } }
     const L = document.querySelector('#loading, .ladebild'), R = window.GAME && GAME.R;
     let s = {};
-    try { s = { runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, ton: window.GAME && GAME.audio && GAME.audio.lager && GAME.audio.lager(), eng: window.NETZLEICHT && [NETZLEICHT.S.eng, NETZLEICHT.S.schlaf, NETZLEICHT.S.geholt], gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
+    try { s = { zf: window.GGZUFUSS && [!!GGZUFUSS.S.hand, (document.querySelector('.gg-zf-tafel:not([hidden])') || {}).innerText, (document.querySelector('.gg-zf-zeile:not([hidden])') || {}).innerText, window.__bank && (i => i && [i.x, i.y])(GBAU.state.items.find(q => q.id === __bank))], runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, ton: window.GAME && GAME.audio && GAME.audio.lager && GAME.audio.lager(), eng: window.NETZLEICHT && [NETZLEICHT.S.eng, NETZLEICHT.S.schlaf, NETZLEICHT.S.geholt], gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
     bilder = 0;
     fetch('/__melde', { method: 'POST', body: JSON.stringify({ t: Math.round((jetzt - t0) / 1000), n, ...s, F }) }).catch(() => {});
   }, 3000);

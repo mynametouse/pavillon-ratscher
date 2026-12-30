@@ -17,7 +17,7 @@ DA = {
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
     'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
     'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
-    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
+    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'umstellen': "GAME.P.mode === 'walk' && GGZUFUSS.S.an", 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
     'messen': AN % 'messen', 'hoehenlinien': AN % 'hoehenlinien', 'sonne': AN % 'sonne', 'hinweise': "GG.fenster === 'hinweise'",
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',

@@ -729,7 +729,12 @@ export const GGZUFUSS = (() => {
           `<button type="button"${T.tun ? '' : ' class="pri"'} data-zf="nehmen">${{ umstellen: 'Umstellen', umpflanzen: 'Umpflanzen', versetzen: 'Versetzen' }[wortE(e)] || 'Form ändern'}</button>`
         );
       if (!e.oben && !e.nurWeg && e.art !== 'pflanze') B.push('<button type="button" data-zf="dreh">Drehen</button>');
-      B.push('<button type="button" data-zf="weg">Wegnehmen</button>');
+      // (its sign alone: with „Hinsetzen“ before it all four stand in one row on a small phone. Where it is all one can do, in words)
+      B.push(
+        e.nurWeg
+          ? '<button type="button" class="pri" data-zf="weg">Wegnehmen</button>'
+          : `<button type="button" class="bild" data-zf="weg" title="Wegnehmen" aria-label="Wegnehmen">${GG.ic('trash', 20)}</button>`
+      );
     }
     const g = e.it && e.art === 'ding' ? gedeck(e.it, e.B) : [];
     return `<b>${esc(R.mitStuehlen(e.name, stuehle(g)))}</b><span class="gg-zf-ts">${B.join('') || 'steht schon im Boden'}</span>`;

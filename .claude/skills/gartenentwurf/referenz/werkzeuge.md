@@ -19,6 +19,7 @@ JSON, Zeilen mit `//` sind Bemerkungen. Alles in Metern, x nach rechts, y nach o
 | `gefaelle` | `{ nach: "S", cm_je_m: 6 }`, wohin es fällt |
 | `boden`, `bach`, `ort` | `sand`, `lehm`, `ton`, `moor`; Linie und Breite; `{ lat, lon }` außerhalb von Deutschland |
 | `zeigen` | Stellen, auf die jemand gezeigt hat: `kueche`, `eingang`, `blick`, `einblick`, `laut`, `nass`, `frei` |
+| `schrebergarten` | `true` oder der Name der Anlage: ein Drittel Obst und Gemüse, eine Laube bis 24 m² (`grundstuecke.md`, „Schrebergarten“) |
 | `wuensche` | Antworten mit den Wörtern aus `garten.mjs fragen` |
 
 Vor einem Umbau ist `belag` das, was bleibt. Was wegsoll, lässt man weg und sagt es dazu.

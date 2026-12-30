@@ -161,7 +161,7 @@ export const ENTFENSTER = (() => {
       el.classList.toggle('eins', S.wahl !== null || S.direkt);
       el.classList.toggle('mit', S.mit);
       const oben = links.scrollTop,
-        F = ENTFRAGEN.FRAGEN.filter(f => !(o.ohne || []).includes(f.id));
+        F = ENTFRAGEN.fuer(S.L).filter(f => !(o.ohne || []).includes(f.id));
       const namen = f => {
         const a = S.antworten[f.id];
         if (a === undefined) return `<i>${T('offen')}</i>`;

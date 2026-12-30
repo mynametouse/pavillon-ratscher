@@ -2,7 +2,7 @@
 // Hangs a layer into the map (karte.js). Two ways lead to the same border: official parcels taken with a click each (flurstuecke.js), or points set by hand. Whatever way,
 // afterwards every point and every side can be dragged, points come and go, and every step can be taken back.
 //   GRENZE.baue(karte, { sammler, start, schreber }) → G      schreber: SCHREBER (schreber.js); then a click into a colony of allotments means one garden of it, not the colony
-//   G.garten('weiter' | 'ganz' | 'suche')      in a colony: the next proposal, the whole colony after all, look for the garden where the map was clicked last
+//   G.garten('weiter' | 'ganz' | 'suche' | 'teil')  in a colony: the next proposal, the whole colony after all, look for the garden where the map was clicked last; teil: the same in any large parcel
 //       stand().garten → { wie: 'foto' | 'osm', name, nummer, n: so many proposals, i } | null        .sucht: it is being looked for        .anlage → { name } the whole colony is chosen | null
 //   G.art('klick' | 'zeichnen')    G.stand() → { P: [[x, y] …] metres around o, zu, S: [parcel …], hand, o: { lat, lon } | null, flaeche, umfang, kreuzt, wahl }
 //   G.hoer(fn) → weg()    the state changed    G.zurueck() .vor() .leere() .loesche() (the chosen point) .schliesse()    G.setze(stand)    G.kasten() → [w, s, o, n] | null
@@ -34,6 +34,7 @@ export const GRENZE = (() => {
   const LEER = { o: null, P: [], zu: false, S: [], hand: false }; // o: the origin of the metres, where the first point was set
   const m1 = v => T('{m} m', { m: v < 100 ? Math.round(v * 10) / 10 : Math.round(v) });
 
+  const TEILBAR = 2500; // m²: from here on it is asked whether only a part of the parcel is the garden
   const ANLAGE = 1000; // m²: a parcel in a colony that is larger holds several gardens (kleingartenkarte.js gross)
   function baue(karte, { sammler, start, schreber } = {}) {
     const ohren = new Set();
@@ -170,10 +171,11 @@ export const GRENZE = (() => {
         FLURE.set(k, { b, name: q ? q.name : null, osm: !!q && q.osm });
         const s = S();
         if (q && s.S.length === 1 && s.S[0].k === k && !s.hand) suchGarten(ll, k);
+        else sagAllen();
       });
     }
     function suchGarten(ll, k) {
-      const { b, name, osm } = FLURE.get(k),
+      const { b, name, osm, teil } = FLURE.get(k),
         lauf = ++sucht,
         vorher = S();
       zuletzt = ll;
@@ -185,7 +187,7 @@ export const GRENZE = (() => {
           if (lauf !== sucht) return;
           sucht = 0;
           if (S() !== vorher) return sagAllen(); // (the person has gone on by now)
-          if (r.vorschlaege.length) setzGarten({ ...r, name, flur: k, ll, ...(osm && { osm }) }, 0);
+          if (r.vorschlaege.length) setzGarten({ ...r, name, flur: k, ll, ...(osm && { osm }), ...(teil && { teil }) }, 0);
           else (sagAllen(), G.sag(r.stumm ? T('Das Luftbild kommt gerade nicht. Versuch es gleich noch einmal, oder zeichne deinen Garten selbst ein.') : T('Hier erkenne ich keinen einzelnen Garten. Klick mitten hinein, oder zeichne ihn selbst ein.'))); // prettier-ignore
         });
     }
@@ -214,6 +216,12 @@ export const GRENZE = (() => {
       const k = g ? g.flur : s.S.length === 1 && s.S[0].k,
         // (a garden kept from the last visit: its colony is asked for again where the garden lies)
         ll = zuletzt || (g && g.ll) || [karte.ort().lon, karte.ort().lat];
+      // (a large parcel no map calls a colony, and somebody says that only a part of it is their garden: the photo is asked there, too)
+      if (was === 'teil' && FLURE.has(k) && !g) {
+        FLURE.set(k, { ...FLURE.get(k), name: '', teil: true });
+        return suchGarten(ll, k);
+      }
+      if (was === 'ganz' && g && g.teil) FLURE.set(k, { ...FLURE.get(k), name: null, teil: false });
       if (was === 'ganz') klickFlur(ll, karte.ort().zoom, true);
       else if (was === 'suche' && FLURE.has(k)) suchGarten(ll, k);
     }
@@ -738,7 +746,8 @@ export const GRENZE = (() => {
         kannVor: V.kannVor(),
         laedt: !!(sammler && sammler.laedt()),
         wartet: !!wartetAuf,
-        garten: (g => g && { wie: g.vorschlaege[g.i].wie, nummer: g.vorschlaege[g.i].nummer || '', name: g.name, n: g.vorschlaege.length, i: g.i })(gartenVon(s)), // prettier-ignore
+        garten: (g => g && { wie: g.vorschlaege[g.i].wie, nummer: g.vorschlaege[g.i].nummer || '', name: g.name, n: g.vorschlaege.length, i: g.i, ...(g.teil && { teil: true }) })(gartenVon(s)), // prettier-ignore
+        teilbar: s.zu && !s.hand && s.S.length === 1 && !gartenVon(s) && (FLURE.get(s.S[0].k) || {}).name === null && GBFORM.inhalt(s.P) > TEILBAR, // prettier-ignore
         sucht: !!sucht,
         anlage: s.S.length === 1 && !s.S[0].garten && FLURE.has(s.S[0].k) && FLURE.get(s.S[0].k).name !== null ? { name: FLURE.get(s.S[0].k).name } : null, // prettier-ignore
       };
@@ -751,17 +760,18 @@ export const GRENZE = (() => {
         y = E.map(p => p[1]);
       return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
     }
-    function paket({ id = 'garten', name, bundesland, quellen = [] } = {}) {
+    // (von: a garden that is there already keeps its spot, its metres go on counting from there: grenze_neu.js)
+    function paket({ id = 'garten', name, bundesland, quellen = [], von = null } = {}) {
       const s = S();
       if (!s.zu || s.P.length < 3) return null;
       const { o } = s,
         [lon, lat] = GRUNDGEO.grad(o, ...GBFORM.mitte(s.P)),
         land = (s.S[0] && s.S[0].land) || bundesland || LAND.bei(lon, lat, 0.5)[0],
-        ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
+        ort = von || { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
       const g = gartenVon(s);
-      if (g) p.kleingarten = { name: g.name || '', stand: new Date().toISOString().slice(0, 10), ...(g.osm && { osm: true }) }; // prettier-ignore
+      if (g && !g.teil) p.kleingarten = { name: g.name || '', stand: new Date().toISOString().slice(0, 10), ...(g.osm && { osm: true }) }; // prettier-ignore
       p.quellen = HERKUNFT.eintraege(g ? [g.vorschlaege[g.i].quelle].filter(Boolean) : [...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean), s.hand).concat(quellen); // prettier-ignore
       return GRUND.lies(p);
     }
@@ -804,6 +814,12 @@ export const GRENZE = (() => {
       nimmAdresse,
       garten,
       holeUm: (lon, lat) => holeUm(lon, lat),
+      // a border from elsewhere, in metres round a spot
+      lade(o, P) {
+        wahl = -1;
+        V = UMRISS.verlauf({ o: { lon: o.lon, lat: o.lat }, P: P.map(p => [p[0], p[1]]), zu: true, S: [], hand: true }); // prettier-ignore
+        sagAllen();
+      },
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);

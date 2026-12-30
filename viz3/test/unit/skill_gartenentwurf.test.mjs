@@ -87,6 +87,35 @@ test('two gardens for a narrow plot: different, with plan, folder and figures', 
   assert.match(fs.readFileSync(path.join(ORDNER, 'e/vergleich.html'), 'utf8'), /<svg[\s\S]*<svg/);
 });
 
+test('a garden in a colony of allotments: its own law is told, drawn after and checked', () => {
+  const G = {
+    name: 'Garten 17',
+    land: 'Sachsen',
+    schrebergarten: 'Abendruh',
+    grenze: [[0, 0], [14, 0], [14, 24], [0, 24]], // prettier-ignore
+    haeuser: [{ name: 'Laube', grundriss: [[1, 18], [6, 18], [6, 22], [1, 22]], hoehe: 3, tueren: [{ an: [3.5, 18], art: 'terrasse' }] }], // prettier-ignore
+    tor: [10, 24],
+  };
+  fs.writeFileSync(path.join(ORDNER, 's.json'), JSON.stringify(G));
+  const s = tut('lesen', 's.json');
+  assert.match(s, /## Was im Schrebergarten gilt/);
+  assert.match(s, /ein Drittel für Obst und Gemüse, hier 112 m²/);
+  assert.match(s, /heute stehen 20 m²/);
+  // (the same garden at a house: nothing of it)
+  fs.writeFileSync(path.join(ORDNER, 'h.json'), JSON.stringify({ ...G, schrebergarten: undefined }));
+  assert.doesNotMatch(tut('lesen', 'h.json'), /Schrebergarten/);
+  // a design with a third of it in vegetables, one with a second hut
+  const F = (y0, y1, art, mehr) => ({ art, P: [[1, y0], [13, y0], [13, y1], [1, y1]], ...mehr }), // prettier-ignore
+    pruef = (flaechen, bauten = []) => {
+      fs.writeFileSync(path.join(ORDNER, 'p.json'), JSON.stringify({ ...G, entwurf: { name: 'Eigener', flaechen, bauten } })); // prettier-ignore
+      return tut('pruefen', 'p.json');
+    };
+  assert.match(pruef([F(1, 11, 'kueche'), F(11, 17, 'rasen')]), /- Obst und Gemüse: 120 m² von 336/);
+  const schlecht = pruef([F(1, 5, 'kueche'), F(5, 17, 'rasen')], [{ name: 'Schuppen', P: [[8, 18], [12, 18], [12, 21], [8, 21]] }]); // prettier-ignore
+  assert.match(schlecht.split('## Gut')[0], /Obst und Gemüse: 48 m² von 336, ein Drittel sind 112/);
+  assert.match(schlecht.split('## Gut')[0], /Laube: 32 m² unter Dach, erlaubt sind 24/);
+});
+
 test('a bed, plants and the law', () => {
   const b = tut('beet', '--m2', '10', '--licht', 'schatten');
   assert.match(b, /Wurmfarn \*Dryopteris filix-mas\*/);

@@ -638,5 +638,9 @@
 "Hier bleibt es offen: Mit Schubkarre und Rasenmäher kommt man gut hinein.": "The ground stays open here, so a wheelbarrow and a mower get in easily.",
 "Weg zur Garage": "Path to the garage",
 "Hängematte": "Hammock",
-"Die Hängematte steht {m} m von der Terrasse.": "The hammock stands {m} m from the terrace."
+"Die Hängematte steht {m} m von der Terrasse.": "The hammock stands {m} m from the terrace.",
+"Was soll neu werden?": "What is to be new?",
+"Die Grundstücksgrenze bleibt dieselbe. Was nicht neu werden soll, bleibt, wie es heute ist.": "The property boundary stays the same. What is not to be new stays as it is today.",
+"Nur der Garten": "Only the garden",
+"Bleibt, wie es ist": "Stays as it is"
 }
