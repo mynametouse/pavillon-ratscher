@@ -255,17 +255,20 @@ export const ENTWURF = (() => {
     hecke: 'Ein neuer Weg geht durch die Hecke von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
     zaun: 'Ein neuer Weg geht durch den Zaun von heute. Dort bekommt er eine Öffnung, {n} m breit.',
   };
-  // a design in words: the idea, then why everything lies where it lies
+  // a design in words: the idea, then why everything lies where it lies. von: what each of these sentences is about, so that the window can show it in the plan (entwurf_orte.js)
   function text(D) {
     const T = ENTWORTE.T,
       seen = new Set(),
-      warum = [];
+      warum = [],
+      von = [],
+      sag = (w, was) => (warum.push(w), von.push(was));
     // (on a large plot first its parts, as one meets them from the terrace on)
-    if (D.ausbau) for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) warum.push(teilText(D, z));
+    if (D.ausbau)
+      for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) sag(teilText(D, z), { zone: z.nr });
     for (const f of D.flaechen) {
       if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
-      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
+      sag({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund }, { name: f.name }); // prettier-ignore
     }
     const B = D.baeume || [];
     for (const b of B)
@@ -273,15 +276,15 @@ export const ENTWURF = (() => {
         seen.add(b.wozu);
         const n = B.filter(x => x.wozu === b.wozu),
           namen = [...new Set(n.map(x => T(x.name)))].join(', ');
-        warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
+        sag({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund }, { wozu: b.wozu }); // prettier-ignore
       }
     const quer = (D.hecken || []).filter(h => h.quer).length;
     if (quer)
-      warum.push({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }); // prettier-ignore
+      sag({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }, { quer: true }); // prettier-ignore
     if ((D.ranken || []).length)
-      warum.push({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }); // prettier-ignore
+      sag({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }, { ranken: true }); // prettier-ignore
     if (D.abendbank)
-      warum.push({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }); // prettier-ignore
+      sag({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }, { bank: true }); // prettier-ignore
     const weg = D.L.rueckbau;
     if (weg) {
       const n = weg.wege,
@@ -294,15 +297,15 @@ export const ENTWURF = (() => {
           : n > 1
             ? '{n} Wege von heute kommen weg.'
             : 'Der Weg von heute kommt weg.';
-      warum.push({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') });
+      sag({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') }, null);
     }
     for (const typ of Object.keys(DURCH)) {
       const Q = D.durch.filter(q => q.typ === typ);
-      if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
+      if (Q.length) sag({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) }, { durch: typ }); // prettier-ignore
     }
-    warum.push(...vorher(D));
-    if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
-    return { name: T(D.K.name), idee: T(D.K.idee), warum };
+    for (const w of vorher(D)) sag(w, null);
+    if (D.W.hund) sag({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }, { zaun: true }); // prettier-ignore
+    return { name: T(D.K.name), idee: T(D.K.idee), warum, von };
   }
   function* schrittweise(site, o = {}) {
     const L = ENTLAGE.lies(site, o.info || {}),

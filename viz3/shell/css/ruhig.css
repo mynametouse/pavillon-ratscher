@@ -59,7 +59,7 @@
 :root[data-look="ruhig"] body #gghin{border-radius:16px}
 :root[data-look="ruhig"] body #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35;padding-right:7px}
 /* „Vorschläge für dein Grundstück“ (entwurf/entwurf_fenster.js) in the letters and colours of the other windows, light and dark */
-:root[data-look="ruhig"] body .entw{background:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
+:root[data-look="ruhig"] body .entw{--entw-feld:var(--gg-feld);color:var(--ink);font-family:var(--f-body)}
 :root[data-look="ruhig"] body .entw .entw-kopf{background:var(--paper);border-color:var(--line)}
 :root[data-look="ruhig"] body .entw :is(.entw-kopf h2,.entw-seite h2){font:600 18px/1.2 var(--f-display)}
 :root[data-look="ruhig"] body .entw .entw-k b{font:600 15px/1.25 var(--f-display)}

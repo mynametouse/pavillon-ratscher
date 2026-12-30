@@ -1,7 +1,8 @@
 // ===================== entwurf 9: the plan as a drawing (ENTBILD, pure) =====================
 //   ENTBILD.plan(D, o)   → SVG text of a design (ENTWURF.zeichne): areas with their textures, plants as crowns with shade, furniture, names, scale, north
 //     o: { b: width in px, namen: true | false, umfeld: metres round the plot, zeichen: what somebody pointed at, fragment: prefix of ids,
-//       form: width / height the picture has to have (a card): filled with what lies round the plot, and turned – north on the left – where the plot is larger that way }
+//       form: width / height the picture has to have (a card): filled with what lies round the plot, and turned – north on the left – where the plot is larger that way
+//       dreh: degrees it is turned to the left (the window: entwurf_blatt.js, ENTORTE.lage says how much) }
 //   ENTBILD.heute(L, o)  → the same for the plot as it is today
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTECKBILD } from './entwurf_eckbild.js';
@@ -118,15 +119,19 @@ export const ENTBILD = (() => {
       X = bd.map(p => p[0]),
       Y = bd.map(p => p[1]),
       quer = !!o.form && kleiner(Y, X, umfeld, o.form) < 0.95 * kleiner(X, Y, umfeld, o.form),
+      dreh = quer ? 90 : o.dreh || 0,
+      [cos, sin] = [Math.cos((dreh * Math.PI) / 180), Math.sin((dreh * Math.PI) / 180)],
       [x0, x1, y0, y1] = rahmen(X, Y, umfeld, o.form && (quer ? 1 / o.form : o.form)),
+      // (turned any other way: the box of the plot as it lies in the picture, x to the right, y upwards)
+      schief = !quer && dreh ? GBFORM.kasten(bd.map(ENTNAMEN.dreher(dreh))).map((v, i) => v + (i % 2 ? umfeld : -umfeld)) : null, // prettier-ignore
       w = x1 - x0,
       h = y1 - y0,
       b = o.b || 640,
       pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
       rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P);
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(quer ? [-y1, -x1, h, w] : [x0, -y1, w, h]).map(r2).join(' ')}" width="${b}" height="${Math.round(quer ? (b * w) / h : (b * h) / w)}" role="img" aria-label="${esc(ENTWORTE.T(o.titel || (D.K ? D.K.name : 'Garten')))}">`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(quer ? [-y1, -x1, h, w] : schief ? [schief[0], -schief[3], schief[1] - schief[0], schief[3] - schief[2]] : [x0, -y1, w, h]).map(r2).join(' ')}" width="${b}" height="${Math.round(quer ? (b * w) / h : schief ? (b * (schief[3] - schief[2])) / (schief[1] - schief[0]) : (b * h) / w)}" role="img" aria-label="${esc(ENTWORTE.T(o.titel || (D.K ? D.K.name : 'Garten')))}">`;
     s += `<defs><clipPath id="${id}g"><polygon points="${pt(bd)}"/></clipPath><pattern id="${id}p" width="1.2" height="0.8" patternUnits="userSpaceOnUse"><rect width="1.2" height="0.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".045"/></pattern>${D.ausbau ? kacheln(id) : ''}<pattern id="${id}h" width="0.3" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#8a5f35" stroke-opacity=".45" stroke-width=".05"/></pattern></defs>`; // prettier-ignore
-    s += `<g transform="${quer ? 'matrix(0 -1 -1 0 0 0)' : 'scale(1,-1)'}"><rect x="${r2(x0)}" y="${r2(y0)}" width="${r2(w)}" height="${r2(h)}" fill="#eef0e8"/>`;
+    s += `<g transform="${quer ? 'matrix(0 -1 -1 0 0 0)' : schief ? `matrix(${[cos, -sin, -sin, -cos].map(v => Math.round(v * 1e5) / 1e5).join(' ')} 0 0)` : 'scale(1,-1)'}"><rect x="${r2(schief ? x0 - h : x0)}" y="${r2(schief ? y0 - w : y0)}" width="${r2(schief ? w + 2 * h : w)}" height="${r2(schief ? h + 2 * w : h)}" fill="#eef0e8"/>`;
     for (const P of L.site.neigh || []) s += `<polygon points="${pt(P)}" fill="#dcdad4" stroke="#c2bfb7" stroke-width=".12"/>`; // prettier-ignore
     if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
     s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;
@@ -241,16 +246,16 @@ export const ENTBILD = (() => {
     s += '</g>';
     if (o.namen !== false) {
       // (where the picture is turned, its words are not: places in the picture, x to the right, y upwards)
-      const gr = Math.max(0.62, (quer ? h : w) / 52),
-        U = quer ? p => [-p[1], p[0]] : p => p,
-        [u0, u1, v0, v1] = quer ? [-y1, -y0, x0, x1] : [x0, x1, y0, y1],
+      const [u0, u1, v0, v1] = quer ? [-y1, -y0, x0, x1] : schief || [x0, x1, y0, y1],
+        gr = Math.max(0.62, (u1 - u0) / 52),
+        U = ENTNAMEN.dreher(dreh),
         wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
       for (const P of Object.values(o.zeichen || {}))
         for (const p of P || []) s += `<circle cx="${r2(U(p)[0])}" cy="${r2(-U(p)[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>`; // prettier-ignore
-      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [u0, u1, v0, v1], dreh: quer, zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
+      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [u0, u1, v0, v1], dreh, zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
       // five metres and north
       s += `<g transform="translate(${r2(u0 + 1)} ${r2(-v0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
-      s += `<g transform="translate(${r2(u1 - 1.6)} ${r2(-v1 + 2.4)})"><path${quer ? ' transform="rotate(-90)"' : ''} d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore
+      s += `<g transform="translate(${r2(u1 - 1.6)} ${r2(-v1 + 2.4)})"><path${dreh ? ` transform="rotate(${-dreh})"` : ''} d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore
     }
     return s + '</svg>';
   }
