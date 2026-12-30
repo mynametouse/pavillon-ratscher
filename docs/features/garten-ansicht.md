@@ -295,3 +295,5 @@ Bildschirme) ruft weiter `GBAU.view` und schneidet; wer dort auch fliegen will:
 - Seitenbilder bei GitHub: `Page.screenshot` läuft dort manchmal in die Zeitgrenze (Läufer ohne Grafikkarte) – die Bilder sind
   wahlfrei (`lib.page_shot`), die 3D-Bilder (`lib.shot`) kommen immer.
 - Telefon: der kleine Plan ist unter 620 px Breite oder 480 px Höhe aus; Bedienung mit dem Finger (Doppeltippen) ungeprüft.
+
+**V64 online seit 30.12.2026, 16:30** (59f2dd3ed): Prüfpaket 52778519338, Prüfen 52778519357, Feature 52749760730 52767984671 52774008434 52776879213 52778466459.
