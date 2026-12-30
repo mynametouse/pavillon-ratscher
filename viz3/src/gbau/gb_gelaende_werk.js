@@ -2611,7 +2611,7 @@ export const GBGELWERK = (() => {
     });
     return W.plan('Bachlauf', [
       { text: `Rinne ${cm(M.tief)} tief, 5 bis 8 cm Kies darin, das Wasser 5 bis 10 cm tief.`, art: 'angenommen' },
-      { text: `Pumpe: 1 000 bis 1 500 Liter in der Stunde je 10 cm Wasserbreite.`, art: 'angenommen' },
+      { text: `Pumpe: 1.000 bis 1.500 Liter in der Stunde je 10 cm Wasserbreite.`, art: 'angenommen' },
       { text: 'Gemeint ist ein künstlicher Lauf im Kreis, nicht der Bach am Grundstück.', art: 'angenommen' },
     ]);
   }

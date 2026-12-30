@@ -205,7 +205,7 @@ export const GGNUTZEN = (() => {
           GGFEUER.anzuenden(key);
           denke(
             n.zuber
-              ? 'Der Zuberofen brennt. 1 500 Liter brauchen etwa drei Stunden bis 38 °C – vorher umrühren.'
+              ? 'Der Zuberofen brennt. 1.500 Liter brauchen etwa drei Stunden bis 38 °C – vorher umrühren.'
               : GGFEUER.Q.get(key).sauna
                 ? 'Der Saunaofen brennt. In 45 bis 60 Minuten hat die Kabine 80 °C.'
                 : ofen

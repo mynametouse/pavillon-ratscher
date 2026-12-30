@@ -6,6 +6,7 @@ import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, COARSE, R, scene } from '../core/head.js';
 import { LOAD, markDirty } from '../core/assets.js';
+import { leseSpaeter } from '../core/bild_lesen.js';
 import { phase } from '../core/geo.js';
 import { P } from './walkable.js';
 import { CAM3, setView3 } from './player.js';
@@ -47,7 +48,8 @@ const ICON = (() => {
     (T.icon3d && T.icon3d()) ||
     (T.held && T.held.children.length ? T.held : T.world && T.world.children.length ? T.world : null);
   const keyOf = T => T.id + ':' + (T.iconKey ? T.iconKey() : '') + ':' + (srcOf(T) ? srcOf(T).children.length : 0);
-  function draw(T) {
+  // (V64: read back without holding up the page. On Apple's graphics the first three pictures took five seconds in a row while one walked in, and once so long that Safari ended the drawing)
+  async function draw(T) {
     const src = srcOf(T);
     if (!src) return null;
     if (!rt) setup();
@@ -102,7 +104,8 @@ const ICON = (() => {
       pAC = R.autoClear,
       pTM = R.toneMapping,
       pTE = R.toneMappingExposure;
-    let data = null;
+    let data = null,
+      da = null;
     try {
       R.setRenderTarget(rt);
       R.setClearColor(0x000000, 0);
@@ -112,7 +115,7 @@ const ICON = (() => {
       R.clear(true, true, true);
       R.render(sc, cm);
       data = new Uint8Array(SZ * SZ * 4);
-      R.readRenderTargetPixels(rt, 0, 0, SZ, SZ, data);
+      da = leseSpaeter(rt, 0, 0, SZ, SZ, data);
     } catch (e) {
       console.warn('icon', e);
       data = null;
@@ -124,7 +127,11 @@ const ICON = (() => {
       R.toneMappingExposure = pTE;
       sc.remove(g);
     }
-    if (!data) return null;
+    try {
+      if (!(await da)) return null;
+    } catch (e) {
+      return null; // (the graphics are gone)
+    }
     const cv1 = document.createElement('canvas');
     cv1.width = cv1.height = SZ;
     const q = cv1.getContext('2d'),
@@ -155,15 +162,18 @@ const ICON = (() => {
       return null;
     }
   }
+  // (V64: in the garden mode nobody sees the bar: its pictures wait until the game is back)
+  const invisible = () => document.body.dataset.gbmodus === '1' && $('invwin').hidden;
+  KERN.on('gg:modus', d => d && !d.on && setTimeout(pump, 60));
   function pump() {
-    if (busy || !queue.length) return;
+    if (busy || !queue.length || invisible()) return;
     busy = true;
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         const T = queue.shift();
         const k = keyOf(T);
         if (!cache.has(k) && srcOf(T)) {
-          const u = draw(T);
+          const u = await draw(T);
           if (u) {
             cache.set(k, u);
             if (window.HUD) HUD.render();
@@ -181,10 +191,8 @@ const ICON = (() => {
       const k = keyOf(T),
         u = cache.get(k);
       if (u) return u;
-      if (!queue.includes(T)) {
-        queue.push(T);
-        pump();
-      }
+      if (!queue.includes(T)) queue.push(T);
+      pump();
       return null;
     },
     dirty(T) {

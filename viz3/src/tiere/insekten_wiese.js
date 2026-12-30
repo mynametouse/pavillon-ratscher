@@ -14,6 +14,7 @@
 //   INSWIESE.stand()            { geht, gefragt, pflanzen, orte, ms, err }
 import * as THREE from 'three';
 import { R } from '../core/head.js';
+import { leseSpaeter } from '../core/bild_lesen.js';
 import { LADESHADER } from '../boot/laden_shader.js'; // altlasten
 import { BWBLUME } from '../bewuchs/bw_blume.js';
 import { BWHALM } from '../bewuchs/bw_halm.js';
@@ -210,7 +211,7 @@ void main() {
       S.laeuft = true;
       S.gefragt++;
       const Q = A;
-      R.readRenderTargetPixelsAsync(Q.rt, 0, 0, NT, Q.F * 2, Q.buf).then(
+      leseSpaeter(Q.rt, 0, 0, NT, Q.F * 2, Q.buf).then(
         () => {
           S.laeuft = false;
           if (Q !== A) return;
@@ -294,7 +295,7 @@ void main() {
       R.setRenderTarget(rt0);
       R.autoClear = ac;
       D.laeuft = true;
-      R.readRenderTargetPixelsAsync(D.rt, 0, 0, DN, DN, D.buf).then(
+      leseSpaeter(D.rt, 0, 0, DN, DN, D.buf).then(
         () => {
           D.laeuft = false;
           const A = new Uint8Array(DN * DN);

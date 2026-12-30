@@ -3,6 +3,7 @@
 // green, his can to olive – got nothing, and it stayed as it came. The graphics card can draw it: once, dot by dot, onto a sheet of the same size, and from there it is read back.
 //   bildVon(texture)       → an image or a canvas, to be drawn on another one
 //   nachBild(texture, c)   → a texture with the canvas c in the place of this one's picture, everything else the same
+//   leseSpaeter(target, x, y, w, h, px)   → a promise: px holds what is drawn on the target. The page goes on meanwhile; the ordinary reading waits until the card has drawn all it was asked for
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 export function bildVon(t) {
@@ -35,6 +36,14 @@ export function bildVon(t) {
   // (the first row read is the first row of the file: such a picture is never turned over)
   c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0);
   return c;
+}
+export function leseSpaeter(ziel, x, y, w, h, px) {
+  const R = window.GAME.R,
+    gl = R.getContext(),
+    p = R.readRenderTargetPixelsAsync(ziel, x, y, w, h, px);
+  // (three leaves its buffer in the card's hand until the answer is there, and whoever reads in the ordinary way in between gets an error and a black picture)
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  return p;
 }
 export function nachBild(t0, c) {
   const t = new THREE.CanvasTexture(c);

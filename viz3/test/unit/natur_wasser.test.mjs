@@ -28,7 +28,13 @@ test('what a pump delivers: height, friction and pressure together; nothing wher
   nahe(k(a.lmin), W.hoehe(a.lmin, 5, R, 2), 0.1);
   assert.equal(W.arbeitspunkt(k, 45, R, 0).lmin, 0);
   assert.ok(W.arbeitspunkt(k, 5, { ...R, di: 20.4 }, 2).lmin < a.lmin, 'a thin pipe costs water');
-  const s = W.kurveAus([[0, 75], [5.17, 70], [6.17, 48], [6.67, 18], [7.33, 6]]);
+  const s = W.kurveAus([
+    [0, 75],
+    [5.17, 70],
+    [6.17, 48],
+    [6.67, 18],
+    [7.33, 6],
+  ]);
   nahe(s(6.17), 48, 1e-9);
   assert.ok(s(9) < 6 && s(0) === 75);
   assert.ok(W.saughoehe(390) > 7 && W.saughoehe(390) < 8, 'a suction pump: 7 to 8 m, never 10');
@@ -59,10 +65,16 @@ test('filters: coarse before fine, germs last; drinking water only with a barrie
   assert.equal(W.kette(['eisen', 'fein', 'kohle', 'osmose', 'uv'], { ...gut, nitrat: 68 }).trinkbar, true);
   assert.equal(W.kette(['sieb'], gut).trinkbar, false);
   assert.match(W.kette(voll, { ...gut, ph: 6.2 }).hinweise[0].text, /sauer/);
-  assert.equal(W.kette(['fein', 'kohle'], gut).hinweise.some(h => /Sperre/.test(h.text)), true);
+  assert.equal(
+    W.kette(['fein', 'kohle'], gut).hinweise.some(h => /Sperre/.test(h.text)),
+    true
+  );
   for (const s of W.STUFEN) {
     assert.ok(Object.keys(s.weg).every(k => W.STOFFE.some(q => q.id === k)) && s.tut.length > 40 && s.wechsel, s.id);
-    assert.ok(s.vor.flat().every(k => W.stufe(k)), s.id);
+    assert.ok(
+      s.vor.flat().every(k => W.stufe(k)),
+      s.id
+    );
   }
   assert.equal(W.stufe('kohle').weg.nitrat, undefined, 'carbon holds no nitrate');
   assert.equal(W.stufe('uv').weg.eisen, undefined);
@@ -106,7 +118,14 @@ test('products: a source, a price and a date for each, no hole in the data', () 
   assert.ok(L.length >= 25);
   for (const [k, p] of L) {
     assert.ok((p.annahme && !p.url) || /^https:\/\//.test(p.url), k + ' source');
-    assert.ok(p.eur > 5 && /202[56]$/.test(p.datum) && p.name.length > 8 && p.her && ['guenstig', 'solide', 'sehrgut'].includes(p.kl), k);
+    assert.ok(
+      p.eur > 5 &&
+        /202[56]$/.test(p.datum) &&
+        p.name.length > 8 &&
+        p.her &&
+        ['guenstig', 'solide', 'sehrgut'].includes(p.kl),
+      k
+    );
     assert.ok(!/undefined|NaN/.test(JSON.stringify(p)), k);
   }
   for (const r of Object.values(VSWRECHT)) assert.ok(r.text.length > 40 && r.quelle);
@@ -124,7 +143,10 @@ const koerper = v => {
       w = c.map((x, k) => x - a[k]),
       n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
     vol += (a[0] * n[0] + a[1] * n[1] + a[2] * n[2]) / 6;
-    const m = [0, 3, 6].reduce((s, k) => s + n[0] * B.nor[i + k] + n[1] * B.nor[i + k + 1] + n[2] * B.nor[i + k + 2], 0);
+    const m = [0, 3, 6].reduce(
+      (s, k) => s + n[0] * B.nor[i + k] + n[1] * B.nor[i + k + 1] + n[2] * B.nor[i + k + 2],
+      0
+    );
     if (m >= -1e-9) gut++;
   }
   assert.ok(B.pos.every(Number.isFinite) && B.uv.length * 3 === B.pos.length * 2);
@@ -135,15 +157,57 @@ test('shapes: closed, facing out, of the right size', () => {
   nahe(koerper({ art: 'kasten', f: 'blau', q: [1, 2, 0, 1, 0, 1], r: 0 }), 1, 1e-6);
   nahe(koerper({ art: 'kasten', f: 'blau', q: [1, 2, 0, 1, 0, 1], r: 0.02 }), 1, 0.01);
   for (const ax of ['x', 'y', 'z', [1, 1, 0.5]])
-    nahe(koerper({ art: 'dreh', f: 'guss', c: [3, 2, 1], p: [[0, 0], [0.5, 0], [0.5, 2], [0, 2]], ax, seg: 60 }), Math.PI * 0.5, 0.01);
-  nahe(koerper({ art: 'rohr', f: 'pe', p: [[0, 0, 0], [0, 0, 1], [1, 0, 1]], r: 0.05, biege: 0.1, seg: 24, zu: true }), 2 * Math.PI * 0.0025, 0.002);
-  nahe(koerper({ art: 'ring', f: 'rot', c: [0, 0, 2], R: 0.5, r: 0.1, ax: 'y', seg: 60 }), 2 * Math.PI ** 2 * 0.5 * 0.01, 0.012);
-  for (const n of ['v', 'h', 'l', 'r', 'o']) koerper({ art: 'bild', b: 'druck', c: [0, 0, 1], w: 0.1, h: 0.1, n, kipp: 0.3 });
+    nahe(
+      koerper({
+        art: 'dreh',
+        f: 'guss',
+        c: [3, 2, 1],
+        p: [
+          [0, 0],
+          [0.5, 0],
+          [0.5, 2],
+          [0, 2],
+        ],
+        ax,
+        seg: 60,
+      }),
+      Math.PI * 0.5,
+      0.01
+    );
+  nahe(
+    koerper({
+      art: 'rohr',
+      f: 'pe',
+      p: [
+        [0, 0, 0],
+        [0, 0, 1],
+        [1, 0, 1],
+      ],
+      r: 0.05,
+      biege: 0.1,
+      seg: 24,
+      zu: true,
+    }),
+    2 * Math.PI * 0.0025,
+    0.002
+  );
+  nahe(
+    koerper({ art: 'ring', f: 'rot', c: [0, 0, 2], R: 0.5, r: 0.1, ax: 'y', seg: 60 }),
+    2 * Math.PI ** 2 * 0.5 * 0.01,
+    0.012
+  );
+  for (const n of ['v', 'h', 'l', 'r', 'o'])
+    koerper({ art: 'bild', b: 'druck', c: [0, 0, 1], w: 0.1, h: 0.1, n, kipp: 0.3 });
   assert.ok(FO.KEYS.length <= 64, 'four rows of colours');
   const R = Object.values(FO.BILD);
   for (const a of R) {
     assert.ok(a[0] >= 0 && a[1] >= 128 && a[0] + a[2] <= FO.N && a[1] + a[3] <= FO.N);
-    for (const b of R) if (a !== b) assert.ok(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1], a + ' over ' + b);
+    for (const b of R)
+      if (a !== b)
+        assert.ok(
+          a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1],
+          a + ' over ' + b
+        );
   }
 });
 
@@ -160,7 +224,8 @@ const FORMEN = TYPEN.flatMap(T => {
   let L = [{}];
   if (T.vs.produkte) L = T.vs.produkte.map(produkt => ({ produkt }));
   for (const w of T.wahl || []) L = L.flatMap(o => w.opt.map(q => ({ ...o, [w.k]: q.id })));
-  if (T.lim.w[1] > T.lim.w[0] && !T.vs.ok) for (const i of [0, 1]) L.push({ w: T.lim.w[i], d: T.lim.d[i], h: T.lim.h[i] });
+  if (T.lim.w[1] > T.lim.w[0] && !T.vs.ok)
+    for (const i of [0, 1]) L.push({ w: T.lim.w[i], d: T.lim.d[i], h: T.lim.h[i] });
   return L.map(o => [T, o, T.id + ' ' + JSON.stringify(o)]);
 });
 test('devices: every choice builds, stands inside its place, carries prices and connections', () => {
@@ -180,7 +245,10 @@ test('devices: every choice builds, stands inside its place, carries prices and 
     const an = T.vs.anschl(q);
     for (const a of an) assert.ok(VSKERN.NETZ[a.netz] && a.p.every(Number.isFinite) && typeof a.ein === 'boolean', tag);
     if (q.produkt) assert.ok(VSPROD.von(q.produkt), tag);
-    assert.ok(T.text.length > 60 && !/undefined|NaN/.test(JSON.stringify(typeof T.vs.w === 'function' ? T.vs.w(q) : T.vs.w)), tag);
+    assert.ok(
+      T.text.length > 60 && !/undefined|NaN/.test(JSON.stringify(typeof T.vs.w === 'function' ? T.vs.w(q) : T.vs.w)),
+      tag
+    );
   }
 });
 test('work plans: every choice can be watched, by the laws of the plan', () => {
@@ -201,7 +269,11 @@ test('words: every choice of every device says something true and readable', () 
       w = typeof T.vs.w === 'function' ? T.vs.w(o) : T.vs.w,
       F = VSWTEXT.fakten(T.id, o, w);
     assert.ok(F.zeilen.length + F.satz.length + (F.kette ? F.kette.length : 0) > 0 || T.id === 'vs-spuele', tag);
-    for (const t of [...F.zeilen.flat(), ...F.satz]) assert.ok(typeof t === 'string' && t.length > 2 && !/undefined|NaN|Infinity|\d\.\d|–/.test(t), tag + ': ' + t);
+    for (const t of [...F.zeilen.flat(), ...F.satz])
+      assert.ok(
+        typeof t === 'string' && t.length > 2 && !/undefined|NaN|Infinity|\d\.(?!\d{3}(?!\d))\d|–/.test(t),
+        tag + ': ' + t
+      );
   }
   const f = (stufen, labor) => VSWTEXT.fakten('vs-filter', {}, { stufen }, labor),
     lv = (F, n) => F.tafel.find(q => q.name === n).lv;
@@ -209,11 +281,27 @@ test('words: every choice of every device says something true and readable', () 
   assert.equal(lv(f(L('sieb fein kohle uf uv')), 'Nitrat'), 2, 'only osmosis takes nitrate');
   assert.equal(lv(f(L('sieb eisen fein kohle osmose uv')), 'Nitrat'), 0);
   assert.equal(lv(f(L('sieb fein kohle uf uv')), 'Bakterien'), 0);
-  assert.ok(f(L('sieb fein kohle uf uv')).hinweise.some(h => /Labor/.test(h.text)), 'the laboratory first');
+  assert.ok(
+    f(L('sieb fein kohle uf uv')).hinweise.some(h => /Labor/.test(h.text)),
+    'the laboratory first'
+  );
   assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 80 }).hinweise.some(h => /Nitrat/.test(h.text)));
-  assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 12, eisen: 0.1, bakterien: 4, ph: 7, uran: 1, arsen: 1, blei: 0 }).satz.some(t => /Grenzwerte/.test(t)));
+  assert.ok(
+    f(L('sieb fein kohle uf uv'), {
+      nitrat: 12,
+      eisen: 0.1,
+      bakterien: 4,
+      ph: 7,
+      uran: 1,
+      arsen: 1,
+      blei: 0,
+    }).satz.some(t => /Grenzwerte/.test(t))
+  );
   const halb = f(L('sieb fein kohle uf uv'), { ph: 7 });
-  assert.ok(!halb.satz.length && halb.hinweise.some(h => /Noch kein Trinkwasser.*Nitrat.*Blei/.test(h.text)), 'half a laboratory sheet never says yes');
+  assert.ok(
+    !halb.satz.length && halb.hinweise.some(h => /Noch kein Trinkwasser.*Nitrat.*Blei/.test(h.text)),
+    'half a laboratory sheet never says yes'
+  );
   const u = f(L('sieb fein kohle uf uv'), { uran: 22, nitrat: 5 });
   assert.ok(u.hinweise.some(h => /Uran: 22/.test(h.text)) && !u.satz.length, 'uranium is no drinking water');
   assert.ok(!f(L('sieb eisen fein kohle osmose uv'), { uran: 22 }).hinweise.some(h => /Uran/.test(h.text)));
@@ -222,27 +310,37 @@ test('words: every choice of every device says something true and readable', () 
 });
 
 import { VSWBUDGET } from '../../src/vs/vs_wasser_budget.js';
-const NU = [{ wie: 'tag', leute: 2 }, { wie: 'wochenende', leute: 2 }, { wie: 'sommer', leute: 3 }, { wie: 'jahr', leute: 6 }];
+const NU = [
+  { wie: 'tag', leute: 2 },
+  { wie: 'wochenende', leute: 2 },
+  { wie: 'sommer', leute: 3 },
+  { wie: 'jahr', leute: 6 },
+];
 test('budget: a ladder without a gap, more money never buys less, the range and the hours', () => {
   for (const nu of NU) {
     const L = VSWBUDGET.leiter(nu),
       St = VSWBUDGET.stufen(nu);
     assert.ok(nu.wie !== 'tag' || !L.some(s => s.fach === 'dusche'), 'a day visitor buys no shower');
     // every rung costs something, the levels rise
-    for (let i = 1; i < L.length; i++) assert.ok(VSWBUDGET.stand(i, nu).neu > VSWBUDGET.stand(i - 1, nu).neu, nu.wie + ' ' + L[i].id);
+    for (let i = 1; i < L.length; i++)
+      assert.ok(VSWBUDGET.stand(i, nu).neu > VSWBUDGET.stand(i - 1, nu).neu, nu.wie + ' ' + L[i].id);
     for (let g = 1; g < 4; g++) assert.ok(St[g].i > St[g - 1].i && St[g].std > St[g - 1].std, nu.wie + ' level ' + g);
     assert.ok(St[0].neu > 300 && St[0].neu < 900, 'the simple way is cheap: ' + St[0].neu);
     let vor = -1;
     for (let e = 0; e < St[3].neu + 200; e += 170) {
       const F = VSWBUDGET.fuer(e, nu);
       assert.ok(F.neu <= e && F.i >= vor && F.von <= F.neu && F.bis >= F.neu, nu.wie + ' ' + e);
-      if (F.naechste) assert.ok(F.naechste.eur > e && F.naechste.plus > 0 && F.naechste.was.length > 5 && /[.!]$/.test(F.naechste.nutzen));
+      if (F.naechste)
+        assert.ok(
+          F.naechste.eur > e && F.naechste.plus > 0 && F.naechste.was.length > 5 && /[.!]$/.test(F.naechste.nutzen)
+        );
       vor = F.i;
     }
     assert.equal(VSWBUDGET.fuer(1e6, nu).naechste, null);
     // water runs off somewhere before a sink or a shower on the mains is bought, the laboratory comes before the filter
     const wo = id => L.findIndex(s => s.id === id);
-    if (nu.wie !== 'tag') assert.ok(wo('labor') < wo('filter') && wo('schilf') < wo('spuele') && wo('schilf') < wo('saeule'));
+    if (nu.wie !== 'tag')
+      assert.ok(wo('labor') < wo('filter') && wo('schilf') < wo('spuele') && wo('schilf') < wo('saeule'));
   }
 });
 test('budget: what if – the cases are worked out, not claimed', () => {
@@ -251,11 +349,16 @@ test('budget: what if – the cases are worked out, not claimed', () => {
     fall = (S, id) => VSWBUDGET.wenn(S, nu).find(w => w.id === id);
   for (const S of [einfach, solide, hoch, besonders])
     for (const w of VSWBUDGET.wenn(S, nu)) {
-      assert.ok([w.trink, w.rest, w.warm].every(v => v >= 0 && v <= 1) && w.text.length > 10 && !/undefined|NaN/.test(w.text), w.id);
+      assert.ok(
+        [w.trink, w.rest, w.warm].every(v => v >= 0 && v <= 1) && w.text.length > 10 && !/undefined|NaN/.test(w.text),
+        w.id
+      );
       assert.ok(w.lv > 0 || (w.trink > 0.9 && w.rest > 0.9), S.id + ' ' + w.id + ' good without water?');
     }
   // canisters need no power and no pump; the filter does; a pump with its own modules runs on
-  assert.ok(fall(einfach, 'strom').trink > 0.95 && fall(solide, 'strom').trink < 0.05 && fall(hoch, 'strom').trink > 0.95);
+  assert.ok(
+    fall(einfach, 'strom').trink > 0.95 && fall(solide, 'strom').trink < 0.05 && fall(hoch, 'strom').trink > 0.95
+  );
   // four guests empty two canisters
   assert.ok(fall(einfach, 'gaeste').trink < 0.9 && /Kanister/.test(fall(einfach, 'gaeste').text));
   // the store in the house carries some days, the large tank the week
@@ -267,24 +370,44 @@ test('budget: what if – the cases are worked out, not claimed', () => {
 });
 test('budget: what stands already is not bought twice, a better thing takes the place of the simple one', () => {
   const nu = NU[1],
-    site = { buildings: [], boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]] },
+    site = {
+      buildings: [],
+      boundary: [
+        [-30, -30],
+        [30, -30],
+        [30, 30],
+        [-30, 30],
+      ],
+    },
     netz = items => VSKERN.netz(items, site, {}),
     [einfach, solide] = VSWBUDGET.stufen(nu);
-  const items = [{ id: 1, typ: 'vs-kanister', x: 0, y: 0, az: 0, o: {} }, { id: 2, typ: 'vs-dusche', x: 5, y: 0, az: 0, o: { bauart: 'sack' } }, { id: 3, typ: 'vs-toilette', x: 9, y: 0, az: 0, o: {} }];
+  const items = [
+    { id: 1, typ: 'vs-kanister', x: 0, y: 0, az: 0, o: {} },
+    { id: 2, typ: 'vs-dusche', x: 5, y: 0, az: 0, o: { bauart: 'sack' } },
+    { id: 3, typ: 'vs-toilette', x: 9, y: 0, az: 0, o: {} },
+  ];
   const S = VSWBUDGET.stand(einfach.i, nu, netz(items));
   assert.ok(S.dinge.filter(d => d.da).length === 3, 'canisters, bag and a toilet better than asked for');
   assert.ok(S.neu < einfach.neu && S.eur === einfach.eur);
   const P = VSWBUDGET.plan(VSWBUDGET.stand(solide.i, nu, netz(items)), netz(items));
   assert.deepEqual(P.weg, [2], 'the bag goes for the column');
-  assert.ok(P.dinge.some(d => d.typ === 'vs-filter' && d.o.stufen === 'klein') && !P.dinge.some(d => d.typ === 'vs-toilette'));
+  assert.ok(
+    P.dinge.some(d => d.typ === 'vs-filter' && d.o.stufen === 'klein') && !P.dinge.some(d => d.typ === 'vs-toilette')
+  );
   assert.ok(P.linien.some(l => l.netz === 'ab'));
-  for (const d of P.dinge) assert.ok(GBKAT.typ(d.typ) && ['haus', 'waschhaus', 'garten', 'brunnen', 'traufe'].includes(d.wo), d.typ);
+  for (const d of P.dinge)
+    assert.ok(GBKAT.typ(d.typ) && ['haus', 'waschhaus', 'garten', 'brunnen', 'traufe'].includes(d.wo), d.typ);
 });
 test('canisters: full when somebody comes, gone when they are drunk', () => {
   const K = new Map([['k', { id: 'k', gewerk: 'wasser', art: 'kanister', w: { l: 40 }, p: [0, 0] }]]),
     Z = VSWASSER.start({ knoten: K, haus: [], kanten: [] }),
     e = { id: 'trinken', netz: 'trink', l: 1 },
-    std = (d, da, l) => VSWASSER.rechne(Z, { T: 20, G: 0, regen: 0 }, { lasten: l ? [{ ort: 'x', e, l }] : [], d, m: 6, h: 12, da, stromDa: false, monat: { Tmin: 9 } }).trinkDa;
+    std = (d, da, l) =>
+      VSWASSER.rechne(
+        Z,
+        { T: 20, G: 0, regen: 0 },
+        { lasten: l ? [{ ort: 'x', e, l }] : [], d, m: 6, h: 12, da, stromDa: false, monat: { Tmin: 9 } }
+      ).trinkDa;
   assert.equal(std(0, 0, 5), 0, 'nobody has brought any');
   assert.equal(std(1, 2, 30), 30);
   assert.equal(std(2, 2, 30), 10);

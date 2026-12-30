@@ -18,8 +18,8 @@ export const GGGRIFFREIN = (() => {
       achse ? Math.round((Math.round((az - achse) / step) * step + achse) * 1e4) / 1e4 : Math.round(az / step) * step
     );
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
-  // 3680 → „3 680 €“ (tens, a no-break space as the thousands' gap)
-  const eur = v => String(Math.round(v / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+  // 3680 → „3.680 €“ (tens; the dot as everywhere in the garden)
+  const eur = v => String(Math.round(v / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '\u00a0€';
   const gleich = (a, b) => !!a && !!b && a.art === b.art && String(a.id) === String(b.id);
 
   // ---------------- rays and the ground ----------------
