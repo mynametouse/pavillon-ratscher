@@ -24,6 +24,7 @@
 //                             r: half its breadth, grob: true only a quick guess, 'vor': the same with a step straight on first }
 //                           (what lies on the ground, lower than a hand – the folded sheet, the slab beside the rails – stops the cart, he steps over it)
 //   FHALLE.sicht(plan, id, eye, aim)   → ids of what stands between them        .TISCH  the gluing table        .HEUTE  the two old machines under the lean-to
+//   FHALLE.hindernisse(plan)   → [[x0, x1, y0, y1, h?] …] furniture, walls, trees in the frame of the saw        .gehweit(plan, from)   → ([x, y]) → metres on foot from there (Infinity: no way)
 import { FLAUF } from './fert_lauf.js';
 import { FWAGEN } from './fert_wagen.js';
 export const FHALLE = (() => {
@@ -1292,6 +1293,6 @@ export const FHALLE = (() => {
     const H = dazu.length ? mitR([...hindernisse(p).R, ...dazu]) : hindernisse(p);
     return pfad(H, a, b, 0.3) || pfad(H, a, b, 0.2) || [a, b];
   };
-  return { ORT, ortVon, folge, plan, weg, zuFuss, sicht, TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) };
+  return { ORT, ortVon, folge, plan, weg, zuFuss, sicht, hindernisse: p => hindernisse(p).R, gehweit: (p, von) => feld(hindernisse(p), von, 0.3), TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.FHALLE = FHALLE;

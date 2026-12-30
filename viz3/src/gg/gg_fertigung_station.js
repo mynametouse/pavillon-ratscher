@@ -296,7 +296,7 @@ export const GGFSTAT = (() => {
     G.name = 'szenen';
     G.userData.noMerge = true;
     G0.add(G);
-    return { G, r, B: S.B, wege: S.wege, lage: lage || null, Z: new Map(), z: null, o: null, s: null, u: 0 };
+    return { G, r, S, B: S.B, wege: S.wege, lage: lage || null, Z: new Map(), z: null, o: null, s: null, u: 0 };
   }
   function szene(H, id, kap) {
     let Z = H.Z.get(id);
@@ -305,6 +305,7 @@ export const GGFSTAT = (() => {
       if (!D) throw new Error('GGFSTAT: no scene ' + id);
       H.Z.set(id, (Z = kontext(H, id, kap)));
       Z.D = D;
+      Z.S = H.S;
       D.bau(Z);
       still(Z.G);
       if (H.z !== Z) Z.G.removeFromParent();

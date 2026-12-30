@@ -37,6 +37,7 @@ import { GGFHAND } from './gg_fertigung_haende.js';
 import { GGFSCHIRM } from './gg_fertigung_schirm.js';
 import { GGFSFRAESE } from './gg_fs_fraese.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
+import { GGFSCHUTZ } from './gg_fertigung_schutz.js';
 import { GGFHALLE } from './gg_fertigung_halle.js';
 // one picture dissolves into the next where the page can do that (natur-erleben), else the change is at once
 export const FBLENDE = fn =>
@@ -712,9 +713,12 @@ export const GGFRAESE = (() => {
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
   // he himself (gg/gg_fs_fraese.js), or – through his eyes, or as long as he is not loaded – only two hands (gg/gg_fertigung_haende.js)
   const KEINER = [null, null],
-    _g = v3();
+    _g = v3(),
+    // V65: a router at 24.000 turns: whoever works beside it has goggles and ear defenders on – in the film of the workshop what he came with, else he has put them on before
+    LAUT = [{ brille: true, ohr: true }, null];
   function haende(dt) {
     R.G.updateMatrixWorld(true);
+    if (!NB.dort) GGFSCHUTZ.traegt((S.film && window.GGFBLOCK && window.GGFBLOCK.schutz()) || LAUT);
     // (over at the bench: the film of the workshop has him)
     if (NB.dort) {
       NB.s = window.GGFBLOCK.neben(S.lauf ? dt : 0);

@@ -13,6 +13,7 @@
 //                                 nach(f): once his pose of this picture is worked out (what he wears on his head)
 //                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
 //   GGFZWEI.wo(i)                 where the one (0) or the other (1) stands by now: [x, y, z, heading] of the site
+//   GGFZWEI.figur(i)              the figure itself (V65: what he wears hangs on it), or null
 //   GGFZWEI.neu()                 the story has jumped: at the next picture they stand there afresh
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
@@ -302,6 +303,7 @@ export const GGFZWEI = (() => {
   }
   function aus() {
     an = false;
+    if (window.GGFSCHUTZ) window.GGFSCHUTZ.aus(); // (V65: nobody walks home with ear defenders on)
     for (const f of leute()) {
       if (!f) continue;
       f.traegt(null);
@@ -318,6 +320,7 @@ export const GGFZWEI = (() => {
     zwinge,
     presse,
     arbeit,
+    figur: i => leute()[i] || null,
     wo,
     neu,
     aus,

@@ -45,6 +45,7 @@ import { FNETZ } from '../fert/fert_netz.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FHANDW } from '../fert/fert_hand.js';
+import { FSCHUTZ } from '../fert/fert_schutz.js';
 import { FBLENDE } from './gg_fertigung_fraese.js';
 import { GGFARM } from './gg_fertigung_arm.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
@@ -55,6 +56,7 @@ import { GGFPRESSE } from './gg_fertigung_presse.js';
 import { GGFTEIL } from './gg_fertigung_teilen.js';
 import { GGFWERK } from './gg_fertigung_hand.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
+import { GGFSCHUTZ } from './gg_fertigung_schutz.js';
 import { GGFWAGEN } from './gg_fertigung_wagen.js';
 import { GGFHALLE } from './gg_fertigung_halle.js';
 import { GGFHEUTE } from './gg_fertigung_heute.js';
@@ -505,6 +507,8 @@ export const GGFBLOCK = (() => {
     // people at a machine of its own (V39), each at its place; the carts between them
     r.X = GGFSTAT.bau(GR, r, S, id => (id === 'hubtisch' ? { x: BUEHNE[0], y: BUEHNE[1], z: 0, az: 0 } : S.lage(S.wo.get(id)))); // prettier-ignore
     r.W = GGFWAGEN.bau(GR, { B, P, r, bretter: (n, zu) => GGFSTAT.bretter(r.X, n, zu) }, S);
+    // V65: the board with the hooks
+    r.schutz = GGFSCHUTZ.bau(GR, S.schutz, S.hoch);
     S.msBau = Math.round(performance.now() - t0);
     return r;
   }
@@ -528,7 +532,7 @@ export const GGFBLOCK = (() => {
     WERK = { tisch: 'bank', trommel: 'trommel', saege: 'kreis' };
   // what plays in a step: a scene of its own, a cart on its way, one of the film's own parts – or nothing, one only looks round
   const lebt = s =>
-    s.szene ? 'szene' : s.fahrt ? 'fahrt' : s.id === 'ueberblick' ? '' : LEIM.test(s.id) ? 'leim' : TEIL[s.kap] || WERK[s.wo] || ''; // prettier-ignore
+    s.schutzt ? 'schutz' : s.szene ? 'szene' : s.fahrt ? 'fahrt' : s.id === 'ueberblick' ? '' : LEIM.test(s.id) ? 'leim' : TEIL[s.kap] || WERK[s.wo] || ''; // prettier-ignore
   // the film's own parts: what of them is seen (r), where it stands
   const DINGE = {
     leim: r => r.F.leim,
@@ -543,7 +547,7 @@ export const GGFBLOCK = (() => {
     const E = new Map();
     for (const [i, s] of A.schritte.entries()) {
       const k = lebt(s);
-      if (!k || k === 'fahrt') continue;
+      if (!k || k === 'fahrt' || k === 'schutz') continue;
       const id = s.szene === 'hubtisch' ? 'hub' : k === 'szene' ? s.ort : k === 'saege' ? 'saege' : s.ort || k,
         key = s.szene || k,
         L = E.get(id) || (E.set(id, []), E.get(id)),
@@ -659,6 +663,7 @@ export const GGFBLOCK = (() => {
     if (k !== 'saege') saegeStelle(); // (the mill itself: its head parked, or where the last cut has left it)
     ruheDinge(k === 'bank' && s.kap === 'oel');
     wagen(i);
+    GGFSCHUTZ.zeig(r.schutz, s.schutz);
     r.G.updateMatrixWorld(true);
     K.neu = true;
   }
@@ -700,7 +705,7 @@ export const GGFBLOCK = (() => {
   }
   // so many boards are at the machine
   const ALLE = /^(spruehen|nebel|grossekiste|schrank|lohn|arm_\w+|oelregal|tauchbad)$/;
-  const anDerMaschine = (s, n) => (s.szene === 'streifenkleben' ? 0 : ALLE.test(s.szene || '') || s.serie ? n : s.kap === 'rauch' ? min(n, R.nk) : s.szene === 'laser' && S.wege.gravur === 'vier' ? 4 : s.szene === 'packen' ? 2 : 1); // prettier-ignore
+  const anDerMaschine = (s, n) => (s.schutzt || s.szene === 'streifenkleben' ? 0 : ALLE.test(s.szene || '') || s.serie ? n : s.kap === 'rauch' ? min(n, R.nk) : s.szene === 'laser' && S.wege.gravur === 'vier' ? 4 : s.szene === 'packen' ? 2 : 1); // prettier-ignore
   // ---------------------------------------------------------------- how far a step is through ----------------------------------------------------------------
   // 0 before it, 1 after it
   const nach = id => {
@@ -725,6 +730,7 @@ export const GGFBLOCK = (() => {
     const k = R.spielt;
     if (k === 'szene') GGFSTAT.stelle(R.X, s, W.u, S);
     else if (k === 'fahrt') GGFWAGEN.stelle(R.W, s.fahrt, W.u);
+    else if (k === 'schutz') GGFSCHUTZ.stelle(R.schutz, s, W.u);
     else if (k === 'leim') leimStelle();
     else if (k === 'saege') saegeStelle();
     else if (k === 'rauch') {
@@ -1249,9 +1255,10 @@ export const GGFBLOCK = (() => {
     return L;
   };
   // V59: nothing between two points of the picture: no machine of the hall, and none of the thin posts that stand there today (on short trips one of the lean-to's stood right before him)
+  // wand: no wall either (V65: the board with the hooks may stand against one, there the eye cannot look over it)
   const _q1 = new THREE.Vector3(),
     _q2 = new THREE.Vector3();
-  function freieSicht(a, b) {
+  function freieSicht(a, b, wand = false) {
     if (!GGFHALLE.klar(S.halle, a, b)) return false;
     R.G.localToWorld(_q1.set(a[0], a[2], -a[1]));
     R.G.localToWorld(_q2.set(b[0], b[2], -b[1]));
@@ -1263,7 +1270,7 @@ export const GGFBLOCK = (() => {
         z = _q1.y + (_q2.y - _q1.y) * u;
       for (const i of cellItems(CG, x, y)) {
         const e = COL[i];
-        if (e[1] - e[0] > 0.4 || e[3] - e[2] > 0.4 || e[5] - e[4] < 1.2 || z < e[4] || z > e[5] || !phOk(e)) continue;
+        if ((!wand && (e[1] - e[0] > 0.4 || e[3] - e[2] > 0.4)) || e[5] - e[4] < 1.2 || z < e[4] || z > e[5] || !phOk(e)) continue; // prettier-ignore
         // (a building that was moved and turned keeps its colliders in its own frame)
         const q = e[9] ? toLocal(e, x, y) : [x, y];
         if (q[0] > e[0] - 0.09 && q[0] < e[1] + 0.09 && q[1] > e[2] - 0.09 && q[1] < e[3] + 0.09) return false;
@@ -1329,6 +1336,11 @@ export const GGFBLOCK = (() => {
       const [p, z, f, nr] = GGFSTAT.blick(R.X, s, u);
       schnittZu(s.szene + nr);
       return blick(p, z, f, R.X.z.G);
+    }
+    if (s.schutzt) {
+      const [p, z, f, nr] = GGFSCHUTZ.blick(R.schutz, u, (a, b) => freieSicht(a, b, true));
+      schnittZu(nr);
+      return blick(p, z, f, R.schutz.G);
     }
     if (s.fahrt) {
       const [p, z, f, nr] = GGFWAGEN.blick(R.W, u, freieSicht);
@@ -1530,6 +1542,7 @@ export const GGFBLOCK = (() => {
   function mitte(v) {
     const k = R.spielt;
     if (k === 'szene') return GGFSTAT.licht(R.X, v);
+    if (k === 'schutz') return v.copy(R.schutz.G.position);
     if (k === 'fahrt')
       return v.copy(R.W.F.position).set((R.W.ich && R.W.ich.x) || 0, 0, -((R.W.ich && R.W.ich.y) || 0));
     if (k === 'leim') return rein(R.F.leim, ort(XT, YT, 0, v));
@@ -1644,6 +1657,7 @@ export const GGFBLOCK = (() => {
   const TON = { leimen: 'holz', saegen: 'holz', rauch: 'holz', oel: 'tick' };
   const ton1 = s =>
     s.fahrt ||
+    s.schutzt ||
     FTON.klang(
       /pressen|loesen|ausrichten/.test(s.id)
         ? 'ratsche'
@@ -1674,10 +1688,12 @@ export const GGFBLOCK = (() => {
   function haende(dt) {
     const k = R.spielt;
     R.G.updateMatrixWorld();
+    if (k !== 'schutz') GGFSCHUTZ.traegt(W.s.schutz);
     if (k === 'szene') GGFSTAT.leute(R.X, dt);
+    else if (k === 'schutz') GGFSCHUTZ.leute(R.schutz, dt, GGFSTAT.person);
     else if (k === 'fahrt') GGFWAGEN.leute(R.W, dt);
     else if (!k) GGFZWEI.arbeit(R.G, [null, null], dt);
-    if (!k || k === 'szene' || k === 'fahrt') return GGFHAND.aus();
+    if (!k || k === 'szene' || k === 'fahrt' || k === 'schutz') return GGFHAND.aus();
     if (R.H.s) return GGFWERK.haende(R.H, S, dt);
     if (S.kam !== 'augen' && !S.zwei) {
       const L = GGFHEUTE.leute(R, S, W, ORTE);
@@ -2132,6 +2148,9 @@ export const GGFBLOCK = (() => {
       dauer: f => GGFWAGEN.dauer(f),
       ueber: GGFHALLE.worte(H),
     });
+    // V65: goggles on, ear defenders on, before the first motor runs; where the board with the hooks is in nobody's way
+    FSCHUTZ.dazu(A, FBLOCK.zeiten);
+    S.schutz = FSCHUTZ.platz(G.plan, A, GGFHALLE.daecher(ortP));
   }
   function zeig(o = {}) {
     const ortP = ortSaege();
@@ -2176,6 +2195,7 @@ export const GGFBLOCK = (() => {
         plane: S.plane,
         wege: we,
         min: id => MIN[id] || 0,
+        schutz: true,
       }));
     // (the block was planed: its slices have clean sides; V47: a groove round it has broken their edges, too)
     for (const q of A.schritte)
@@ -2458,6 +2478,7 @@ export const GGFBLOCK = (() => {
       GGFWERK.frei(R.H);
       GGFSTAT.frei(R.X);
       GGFWAGEN.frei(R.W);
+      GGFSCHUTZ.frei(R.schutz);
       // (the saw's three bodies stay for the next time)
       for (const e of [R.stange, R.kurbel, R.knopf, R.motor]) if (e) e.removeFromParent();
       for (const g of [R.bett, R.kopf, R.einheit]) g.removeFromParent();
@@ -2491,6 +2512,8 @@ export const GGFBLOCK = (() => {
     zeig,
     lichte,
     neben,
+    // (what the two have on while the router plays: gg/gg_fertigung_fraese.js)
+    schutz: () => (S.ruht && W.s && W.s.schutz) || null,
     nebenOrt,
     nebenKamera,
     nebenAus,

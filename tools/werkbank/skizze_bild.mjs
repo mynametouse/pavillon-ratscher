@@ -18,7 +18,7 @@ registerHooks({
     if (s.endsWith('/buehne.js')) return next(pathToFileURL(path.join(HIER, 'skizze.mjs')).href, c);
     if (/^three(\/|$)/.test(s)) return next(s, { ...c, parentURL: VIZ });
     // the whole film (film.js): the parts of the page it asks for
-    if (seite.startsWith('film') && /\/viz3\/src\//.test(c.parentURL || '') && /(^|\/)(head|kern|assets|render|camera|walkable|platz|platz_stueck|platz_aggregat|gb_modus|gb_3d|workshop|audio|fert_ton)\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_film.mjs')).href, c);
+    if (seite.startsWith('film') && /\/viz3\/src\//.test(c.parentURL || '') && /(^|\/)(head|kern|assets|render|camera|walkable|platz|platz_stueck|platz_aggregat|gb_modus|gb_3d|workshop|audio|fert_ton|baum_licht|geo|garage|gartenrahmen)\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_film.mjs')).href, c);
     // the machines of the production (station.js): their materials without the page
     if (/\/(fert_stoff|mod_stoff)\.js$/.test(c.parentURL || '') && /\/core\/assets\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_assets.mjs')).href, c);
     // echt-bauen schau: building along asks for the game – stand-ins

@@ -170,6 +170,16 @@ export const GGFHALLE = (() => {
     }
     return L.filter(e => !(abs(e.x) < 0.9 && abs(e.y) < 0.6));
   }
+  // V65: where it stays dry: the halls of the draft, the lean-to, the garage once it is cleared out – [{ x, y, az, w, d }] in the frame of the saw
+  function daecher(P) {
+    const nah = e => hypot(e.x - P.x, e.y - P.y) < WEIT,
+      G = WPLATZ.gebaeude && WPLATZ.gebaeude(),
+      R = GARAGE.frei && BUILD.garage && BUILD.garage.jetzt && BUILD.garage.jetzt(),
+      L = (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen' && nah(it)).map(it => (([w, d]) => ({ ...vom(P, it), w, d }))(mass(it) || [0, 0])); // prettier-ignore
+    if (G && nah(G)) L.push({ ...vom(P, G), w: G.l, d: G.d });
+    if (R) L.push({ ...vom(P, { x: R[0].c[0], y: R[0].c[1], az: R[0].az }), w: 3.84, d: 3.84 });
+    return L;
+  }
   // ---------------------------------------------------------------- the floor ----------------------------------------------------------------
   const PL = 0.9, // a slab
     RASEN = [-3.95, 1.1, -2.1, 1.75]; // the mill and the gluing table beside it stand on the lawn, as today
@@ -846,6 +856,7 @@ export const GGFHALLE = (() => {
   }
   return {
     grundriss,
+    daecher,
     bau,
     lage,
     hoehe,

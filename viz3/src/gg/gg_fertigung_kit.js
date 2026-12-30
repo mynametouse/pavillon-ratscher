@@ -4,6 +4,7 @@
 //   GGFKIT.teil(t, a, b)     0 before a, 1 after b, soft between        .mix .clamp .glatt        .bogen(a, b, u, h, w)   from a to b over a hump
 //   GGFKIT.viele(L, n)       one thing n times, placed one by one: { G, setz(i, p, q, s), zahl(k) }        .ausNetz(N, teil)   its meshes out of a FNETZ
 //   GGFKIT.netz(g, M, name)  a mesh of this scene
+//   GGFKIT.fahrt(L, k)       a way through many places, [[when, [number …]] …], smooth: it stops only at its ends and where it turns back
 //   GGFKIT.stueck(P, x0, x1, y0, y1, z0, z1)   a piece of the block P (FBLOCK.plan), two materials: end grain above and below, its sides
 import * as THREE from 'three';
 import { FBLOCK } from '../fert/fert_block.js';
@@ -108,5 +109,27 @@ export const GGFKIT = (() => {
     g.addGroup(12, 24, 1);
     return g;
   }
-  return { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz, stueck };
+  // k of a way through L = [[when, [number …]] …]: smooth, it stops only at its two ends and where it turns back
+  function fahrt(L, k) {
+    const n = L.length;
+    if (k <= L[0][0]) return L[0][1].slice();
+    if (k >= L[n - 1][0]) return L[n - 1][1].slice();
+    let i = 0;
+    while (k > L[i + 1][0]) i++;
+    const [a, A] = L[i],
+      [b, C] = L[i + 1],
+      h = b - a,
+      t = (k - a) / h,
+      u = t * t * (3 - 2 * t),
+      p = t * (1 - t) * (1 - t) * h,
+      q = t * t * (1 - t) * h,
+      steil = (j, m) => {
+        const [x0, X0] = L[m - 1],
+          X1 = L[m][1],
+          [x2, X2] = L[m + 1];
+        return (X1[j] - X0[j]) * (X2[j] - X1[j]) > 0 ? (X2[j] - X0[j]) / (x2 - x0) : 0;
+      };
+    return A.map((v, j) => v + (C[j] - v) * u + (i ? steil(j, i) * p : 0) - (i + 2 < n ? steil(j, i + 1) * q : 0));
+  }
+  return { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, fahrt, netz, viele, ausNetz, stueck };
 })();
