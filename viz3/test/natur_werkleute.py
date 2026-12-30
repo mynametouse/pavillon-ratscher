@@ -2,7 +2,7 @@
 # beginning and go home at the end; nothing stands before the eye. Falko, 26.12.2026: „Ja, bitte achte genaustens auf Details und Umsetzbarkeit und jegliche Zwischenschritte“.
 # Pictures: out/natur_werkleute/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9431 --serve natur_werkleute:schutz
-#   parts: schutz (today's workshop), halle (a planned hall)
+#   parts: schutz, wagen, kommen (today's workshop), halle (a planned hall), umzug, balken (the workshop is built up: nobody walks through anything, the camera keeps out of the rafters)
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -62,8 +62,85 @@ with lib.browser() as b:
         film('schnell'); z = J("({ wo: GGFBLOCK.S.schutz, n: GGFBLOCK.S.A.schritte.filter(s => s.schutzt).map(s => [s.id, s.d, s.text]) })"); print('     ', json.dumps(z, ensure_ascii=False), flush=True); ck('in the hall the board stands under the roof', z['wo']['dach'] is True, json.dumps(z['wo']))
         bei('ueberblick', 0.5, 'halle_ueberblick')
         for k, u in enumerate((0.3, 0.62, 0.8, 0.97)): bei('schutz-1', u, f'halle_an_{k}')
+        for k, u in enumerate((0.3, 0.9)): bei('ueberblick', u, f'halle_kommen_{k}', 4.5)
+        a = J("[GGFBLOCK.S.aussen, GGFBLOCK.S.gang.map(L => L.map(w => w.art))]"); print('     ', json.dumps(a), flush=True); ck('they come in through the gate and go out by it', a[0] and a[1][0][0] == 'kommt' and a[1][0][-1] == 'geht', json.dumps(a)[:300])
+        bei('laden-1', 0.25, 'halle_stapel'); bei('laden-4', 0.6, 'halle_brett'); bei('feierabend', 0.2, 'halle_gehen_0'); bei('feierabend', 0.7, 'halle_gehen_1')
         bei('gerade', 0.4, 'halle_saege'); bei('schutz-2', 0.7, 'halle_maske'); bei('g120', 0.5, 'halle_schleifen'); r = J(LAUTE); ck('the same in a planned hall', r == [], json.dumps(r)); zu()
+    # the trolley: every carry of the story, three moments of it – hands at the board, one board less on the trolley than all of them; pictures of some
+    TRAGEN = """(() => { const F = GGFBLOCK, R = [], s = F.S.A.schritte.filter(q => q.laden); for (const q of s) for (const u of [0.3, 0.55, 0.85]) { const z = q.t0 + u * q.d; F.springe(Math.max(0, z - 1.1)); F.lauf(false);
+        for (let i = 0; i < 40 && F.S.t < z - 1e-6; i++) { F.S.t = Math.min(z, F.S.t + 0.06); GAME.step(0.06); }
+        const h = [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? Math.round(1000 * (f.mess.hand || 0)) : null; }); R.push([q.id, q.laden.art + ' ' + (q.laden.bei || ''), u, h]); } return R; })()"""
+    def wagen():
+        film('heute'); z = J("GGFBLOCK.S.A.schritte.filter(s => s.laden).map(s => [s.id, s.laden.art, s.laden.n, s.laden.bei || '', s.d, s.text, s.tun])"); print('     ', json.dumps(z, ensure_ascii=False), flush=True)
+        ck('the blanks go onto the trolley by hand, at every machine the first board comes off it and the last one goes back', [q[1] for q in z[:3]] == ['stapel', 'holt', 'bringt'] and len(z) >= 10, str(len(z))); ck('the time lapse says how much faster', 'so schnell' in z[0][6], z[0][6])
+        for k, u in enumerate((0.1, 0.17, 0.3, 0.7)): bei('laden-1', u, f'wagen_stapel_{k}')
+        for i, u in ((2, 0.4), (3, 0.45), (4, 0.6), (6, 0.6), (9, 0.3), (11, 0.6), (12, 0.35)): bei(f'laden-{i}', u, f'wagen_{i}')
+        r = J(TRAGEN); weit = [q for q in r if max([v or 0 for v in q[3]]) > 40]; ck('their hands are at what they carry', not weit, json.dumps(weit)); zu()
+    # the whole film in strides: who is there or gone from one moment to the next within a step, how near the two come to each other
+    GANZ = """(() => { const F = GGFBLOCK, S = F.S, V = GGFZWEI.figur(0).g.position.constructor, R = { weg: [], nah: [], n: 0 }; F.springe(0.02); F.lauf(false); let da = [true, false], alt = null;
+      while (S.t < S.A.d - 0.3) { S.t += 0.2; GAME.step(0.05); const s = F.wo.s, L = [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? f.g.position : null; }), neu = s !== alt; alt = s; R.n++;
+        L.forEach((p, i) => { if (!!p !== da[i] && !neu) { const q = p || F.S.war[i], a = S.aussen && F.rig.G.worldToLocal(new V(q.x, q.y, q.z)); R.weg.push([i, s.id, p ? 'there' : 'gone', a ? +Math.hypot(a.x - S.aussen.aussen[0], -a.z - S.aussen.aussen[1]).toFixed(1) : null]); } da[i] = !!p; if (p) (S.war = S.war || [])[i] = p.clone(); });
+        if (L[0] && L[1]) { const d = Math.hypot(L[0].x - L[1].x, L[0].z - L[1].z); if (d < 0.42) R.nah.push([s.id, +d.toFixed(2)]); } } return R; })()"""
+    def kommen():
+        film('heute'); z = J("({ aussen: GGFBLOCK.S.aussen, d: GGFBLOCK.S.A.d, gang: GGFBLOCK.S.gang.map(L => L.map(w => [w.art, +w.t0.toFixed(1), +w.t1.toFixed(1), +w.l.toFixed(1), !!w.halt])) })"); print('     ', json.dumps(z), flush=True)
+        for k, u in enumerate((0.25, 0.6, 0.95)): bei('ueberblick', u, f'kommen_{k}', 4.5)
+        a = J("[0, 1].map(i => GGFZWEI.figur(i).g.visible)"); ck('both have come in from the garden while one looks round', a == [True, True], json.dumps(a))
+        bei('fahrt-3', 0.3, 'kommen_christoph_geht'); bei('fahrt-3', 0.75, 'kommen_christoph_weg')
+        for k, u in enumerate((0.12, 0.5, 0.9)): bei('feierabend', u, f'gehen_{k}')
+        a = J("[GGFBLOCK.S.A.schritte.at(-1).text, [0, 1].map(i => GGFZWEI.figur(i).g.visible), GGFSCHUTZ.an]"); ck('at the end of the day the last one goes home, his things hang at the board', a == ['Feierabend', [True, False], [[], []]], json.dumps(a, ensure_ascii=False))
+        r = J(GANZ); print('      in between:', json.dumps(r)[:1500], flush=True); weg = [q for q in r['weg'] if not (q[3] is not None and q[3] < 1.5) and q[1] != 'ueberblick']; ck('nobody is there or gone in the middle of a step', not weg, json.dumps(weg[:12])); ck('nobody walks through the other one', not r['nah'], json.dumps(r['nah'][:8])); zu()
+    # today's lean-to: on the trips nothing of the garden between the eye and him or his hands
+    PFOSTEN = """(() => { const F = GGFBLOCK, S = F.S, T = GAME.THREE || window.THREE, V = GGFZWEI.figur(0).g.position.constructor, R = [], cam = GAME.cam || GAME.camera, ray = new T.Raycaster(), eigen = o => { for (let q = o; q; q = q.parent) if (q === F.rig.G || q === S.halle.G || q === GGFZWEI.figur(0).g || q === GGFZWEI.figur(1).g) return true; return false; };
+      for (const s of S.A.schritte.filter(q => q.fahrt)) for (let k = 0; k < 8; k++) { F.springe(s.t0 + ((k + 0.5) / 8) * s.d); for (let i = 0; i < 3; i++) GAME.step(0.01); const f = GGFZWEI.figur(0); if (!f.g.visible) continue; const e = cam.getWorldPosition(new V());
+        for (const h of [1.5, 1.0]) { const z = f.g.position.clone(); z.y += h; const d = z.clone().sub(e), l = d.length(); ray.set(e, d.normalize()); ray.far = l - 0.35; ray.near = 0.05; ray.camera = cam;
+          const H = ray.intersectObjects(GAME.scene.children, true).filter(q => { for (let o = q.object; o; o = o.parent) if (!o.visible) return false; return !eigen(q.object) && q.object.isMesh && !q.object.isInstancedMesh; }); if (H.length) R.push([s.id, k, h, H[0].object.name || (H[0].object.material && H[0].object.material.name) || '?', +H[0].distance.toFixed(1)]); } } return R; })()"""
+    def pfosten():
+        film('heute'); r = J(PFOSTEN); print('     ', json.dumps(r)[:1200], flush=True); ck('on the trips no post of the lean-to stands before him', len(r) == 0, json.dumps(r[:10]))
+        for k in (1, 2, 4, 7): bei(f'fahrt-{k}', 0.45, f'pfosten_{k}')
+        zu()
+    # ---- the workshop is built up (gg/gg_werkbau.js) ----
+    def etappe(form, wort):
+        E("GGWB.oeffne(); 0"); steps(4); E(f"GGWB.zeige('{form}', 'schnell'); 0"); pg.wait_for_function(f"GGWB.S.id === '{form}' && GGWB.S.E && !GGWB.S.baut", timeout=120000); steps(6)
+        pg.locator('#ggwb [data-wbk="kaufen"]').first.click(timeout=20000, force=True); steps(3)
+        if E("document.querySelector('#ggwb [data-wbf=\"bauen\"]').getAttribute('aria-expanded')") != 'true': pg.locator('#ggwb [data-wbf="bauen"]').first.click(timeout=20000, force=True); steps(3)
+        i = J(f"[...document.querySelectorAll('#ggwb .wb-etappen b')].findIndex(e => /{wort}/.test(e.textContent))"); pg.locator(f'#ggwb [data-wbz="{i}"]').first.click(timeout=20000, force=True)
+        pg.wait_for_function("GGWBAU.an && GGSCHAU.an && GGSCHAU.B", timeout=60000); steps(3)
+    def weiter():
+        k = J("GGWBAU.S.k"); E("GGSCHAU.B.zu(GGSCHAU.B.N - 1); GGSCHAU.B.spiel(true); GGSCHAU.B.tf = GGSCHAU.B.D.dauer - 0.04; 0")
+        for _ in range(60):
+            steps(1)
+            if not J("GGWBAU.an") or J("GGWBAU.S.k") != k or J("!!(GGSCHAU.B && GGSCHAU.B.fertig)"): break
+        return J("GGWBAU.an && !(GGSCHAU.B && GGSCHAU.B.fertig)")
+    def umzug():
+        etappe('umzug', 'Garage umsetzen'); G = []; n = 0
+        while n < 8:
+            n += 1; f = J("[GGWBAU.S.filme[GGWBAU.S.k].id, GGSCHAU.B.N]")
+            for i in range(f[1]):
+                E(f"GGSCHAU.B.zu({i}); 0"); g = J("[GGSCHAU.B.D.geister, GGSCHAU.B.D.s.titel, GGSCHAU.B.D.geisterWo || null]")
+                if g[0]: G.append([f[0], i, *g])
+                if 'Binder' in (g[1] or ''): E("GGSCHAU.B.spiel(true); GGSCHAU.B.tf = GGSCHAU.B.D.dauer * 0.5; GGSCHAU.B.springe(); 0"); steps(2); seite('umzug_binder')
+            if not weiter(): break
+        ck('while the garage is set up again nobody walks through anything', not G, json.dumps(G, ensure_ascii=False)[:900]); E("GGSCHAU.ende(); 0"); steps(6)
+    # the eye from picture to picture against the timbers of the hall
+    BALKEN = """(tempo) => { const B = GGSCHAU.B, T = GAME.THREE || window.THREE, cam = GAME.cam || GAME.camera, V = cam.position.constructor, M = [], ray = new T.Raycaster(); GAME.scene.traverse(o => { if (o.userData && o.userData.geruest) M.push(o); }); const R = { n: 0, durch: [], M: M.length }; if (!B || !B.D) return R;
+        B.spiel(true); let a = null; const d0 = B.D; for (let i = 0; i < 900 && B.D === d0 && B.tf < d0.dauer - 0.1; i++) { B.tf = Math.min(d0.dauer - 0.05, B.tf + 0.05 * (tempo - 1)); GAME.step(0.05); const e = cam.getWorldPosition(new V()); if (a) { const d = e.clone().sub(a), l = d.length(); if (l > 1e-4) { ray.set(a, d.normalize()); ray.near = 0; ray.far = l + 0.12; const H = M.filter(m => m.visible).length ? ray.intersectObjects(M.filter(m => m.visible), false) : []; if (H.length) R.durch.push([i, +B.tf.toFixed(1), +H[0].distance.toFixed(2)]); } } a = e; R.n++; } return R; }"""
+    def balken():
+        for form in ('scheune', 'umzug'):
+            etappe(form, 'inrichten|inräumen|Maschinen'); D = []; n = 0; bilder = 0
+            while n < 6:
+                n += 1; f = J("[GGWBAU.S.filme[GGWBAU.S.k].id, GGSCHAU.B.N, GGWBAU.S.filme[GGWBAU.S.k].stufe]")
+                for i in range(f[1]):
+                    E(f"GGSCHAU.B.zu({i}); 0"); r = J(f"({BALKEN})(3)"); bilder += r['n']
+                    if r['durch']: D.append([f[0], i, len(r['durch']), r['durch'][:3]])
+                seite(f'balken_{form}_{n}')
+                if not weiter(): break
+            print('     ', form, bilder, 'pictures', json.dumps(D)[:900], flush=True); ck(f'{form}: while it is furnished the camera goes through no post and no rafter', bilder > 50 and not D, json.dumps(D)[:600]); E("GGSCHAU.ende(); 0"); steps(6); E("GGWB.an && GGWB.zu(); 0"); steps(4)
     teil('schutz', schutz)
+    teil('wagen', wagen)
+    teil('kommen', kommen)
+    teil('pfosten', pfosten)
     teil('halle', halle)
+    teil('umzug', umzug)
+    teil('balken', balken)
     ck.errors(errs)
 ck.done()

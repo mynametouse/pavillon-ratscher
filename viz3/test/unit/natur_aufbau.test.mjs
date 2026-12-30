@@ -186,3 +186,36 @@ test('the calendar: every stage follows the one before', () => {
       assert.equal(bis, Math.ceil(E.reduce((s, e) => s + e.tage, 0) - 1e-6));
     }
 });
+
+test('V65: beside somebody who goes a long way into a hall the eye stays out of its rafters', () => {
+  // (Falko, 25.12.2026, 13:06: „… zuschauen können, wie das Ganze aufgebaut wird“. The sheets of the roof are off then, the timber stays: the eye went through it)
+  const W = umzugFilm(),
+    P = R.plane(W, { frei: () => true, da: [0, 1] }),
+    D = Q.drehbuch(P, 0, R.ankunft(P, W.ankunft)),
+    r = 8.4,
+    HOLZ = [[-9, 9, 2.35, 2.5, 2.35, 2.5], [-9, 9, -2.5, -2.35, 2.35, 2.5], [-9, 9, -0.06, 0.06, 3.5, 3.65]]; // prettier-ignore
+  for (let x = -9; x <= 9.01; x += 0.9) HOLZ.push([x - 0.04, x + 0.04, -2.6, 0, 2.45, 3.62], [x - 0.04, x + 0.04, 0, 2.6, 2.45, 3.62]); // prettier-ignore
+  let vorher = 0;
+  for (const [von, nach] of [[[0, 8], [0, -1]], [[-7, 6], [5, 0]], [[6, 7], [-6, 1]], [[-8, 0], [8, 0]]]) {
+    D.held = { w: 0, von, nach };
+    const quer = k => {
+      const e = (k.el * Math.PI) / 180,
+        a = (k.az * Math.PI) / 180,
+        K = Array.from({ length: 41 }, (_, i) => [
+          von[0] + ((nach[0] - von[0]) * i) / 40 + Math.sin(a) * Math.cos(e) * r,
+          von[1] + ((nach[1] - von[1]) * i) / 40 + Math.cos(a) * Math.cos(e) * r,
+          1 + Math.sin(e) * r,
+        ]);
+      // (a hand's breadth beside it is as good as through it)
+      return K.filter((p, i) => Q.steckt(p, HOLZ, 0.3) || (i && !Q.freieSicht(K[i - 1], p, HOLZ))).length;
+    };
+    for (const az of [0, 75, 160, 250]) {
+      const o = { az, hind: [], weit: 1 },
+        k = Q.blick(P, D, { ...o, holz: HOLZ, r });
+      vorher += quer(Q.blick(P, D, o));
+      assert.equal(quer(k), 0, `from ${von} to ${nach}, seen from ${az}: ${JSON.stringify(k)}`);
+      assert.ok(k.el <= 50, 'not from straight above');
+    }
+  }
+  assert.ok(vorher > 0, 'without the timbers it would have gone through them');
+});

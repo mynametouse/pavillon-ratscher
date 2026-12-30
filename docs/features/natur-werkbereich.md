@@ -137,5 +137,4 @@ Die Koordinaten: x nach rechts, y nach oben, Garagenplatte 0 … 4 × 0 … 4; R
 
 ## Offen
 
-- Menschen, die im Film „Vom Block zum Brett“ hereinkommen und gehen.
 - Plätze direkt im Plan verschieben und sofort sehen, was es bringt.
