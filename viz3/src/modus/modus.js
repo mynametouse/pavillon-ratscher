@@ -505,9 +505,12 @@ export const MODUS = (() => {
       return void setTimeout(beginne, 450);
     }
     // (no flight there, the picture is the one that was prepared)
-    if (V.P0) W.GGANSICHT.S.gleich = true;
-    beginne();
-    W.GGANSICHT.S.gleich = false;
+    try {
+      if (V.P0) W.GGANSICHT.S.gleich = true;
+      beginne();
+    } finally {
+      W.GGANSICHT.S.gleich = false;
+    }
   }
   const iv = setInterval(() => {
     if (U.open && !U.ingame) loadState();

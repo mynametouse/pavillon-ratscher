@@ -2,8 +2,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>
 /* natur-start: what earlier visits worked out, fetched from the browser's own store while the program is still on its way (src/boot/laden_vorrat.js) */
-(function(){var o=window.PAV_VORRAT={b:null,lager:null,t:[performance.now()],neu:/[?&]vorrat=neu\b/.test(location.search)};o.da=new Promise(function(r){if(/[?&](ohnevorrat|offline)\b/.test(location.search)||!window.caches)return r();var t=setTimeout(r,1500),da=function(){o.t.push(performance.now());clearTimeout(t);r()};
-try{caches.open('ratscher-vorrat').then(function(c){o.lager=c;return Promise.all(['dauer','fassung'].map(function(k){return c.match(k).then(function(a){return a&&a.arrayBuffer()})}))}).then(function(b){o.b=b;da()},da)}catch(e){r()}})})();
+(function(){var o=window.PAV_VORRAT={b:null,lager:null,t:[performance.now()],neu:/[?&]vorrat=neu\b/.test(location.search)};o.da=new Promise(function(r){var zu=0,t=setTimeout(function(){zu=1;r()},1500),da=function(){o.t.push(performance.now());clearTimeout(t);r()};
+try{if(/[?&](ohnevorrat|offline)\b/.test(location.search)||!window.caches)return da();caches.open('ratscher-vorrat').then(function(c){o.lager=c;return Promise.all(['dauer','fassung'].map(function(k){return c.match(k).then(function(a){return a&&a.arrayBuffer()})}))}).then(function(b){if(!zu)o.b=b;da()}).catch(da)}catch(e){da()}})})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
