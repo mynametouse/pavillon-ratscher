@@ -5,11 +5,13 @@
 # ohne     … and a third one that works everything out (?ohnevorrat)
 # zurueck  leaving the planner: the hour, the weather and the view of the game are as they were
 # wahl     chosen on the start page while the page loads: garden, then changed to the open world – no light of the planner is left; ?spaeterplaner: the way it was before
+# messen   (only when asked for) seconds: the version in viz3/extra/natur-v65-start/basis.txt and this one, both as published, in turns on the same machine: later visits, the first visit after
+#          a new version, the first visit at 50 Mbit/s, later visits on a phone. The numbers stand in the log; what is checked is that both open and that nothing got slower
 # Seconds are measured by tools/start/vergleich.py. Each mode from its tile: viz3/test/modus.py. Net for net without a browser: viz3/test/nachbau/start.mjs.
 import sys, os, json, shutil, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 from playwright.sync_api import sync_playwright
-port = sys.argv[1]; TEILE = lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl']); OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
+port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl', 'messen']) if t != 'messen' or len(sys.argv) > 2]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
 WEB = '?gg&lage=echt&bauphase=0'
 # what stands there right after the task in which the page opened
 VOR = """{ let da; Object.defineProperty(window, 'PAV_LOADED', { configurable: true, get: () => da, set(v) { if (v && !da) setTimeout(() => { const P = GAME.P, D = document.body.dataset;
@@ -44,6 +46,18 @@ def browser(pw, profil='', leer=False):
     return pw.chromium.launch_persistent_context(d, args=lib.ARGS, viewport={'width': 1280, 'height': 631})
 
 
+def messen():
+    import subprocess
+    sha = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'natur-v65-start', 'basis.txt')).read().split()[0]; W = '/tmp/start_basis'; los = lambda *k: subprocess.run(k, cwd=lib.ROOT, check=True)
+    if not os.path.isdir(W): lib.stand(sha); los('git', 'worktree', 'add', '-q', '--detach', W, sha); os.symlink(os.path.realpath(os.path.join(lib.ROOT, 'viz3', 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
+    os.environ['MIN'] = '1'; los('bash', 'tools/start/klar.sh', 'vorher', W); los('bash', 'tools/start/klar.sh', 'nachher')
+    for name, o in (('later visits', ['--runden', '3']), ('the first visit after a new version', ['--fassung', '--runden', '3']), ('the first visit, 50 Mbit/s', ['--erster', '--netz', '50,25', '--runden', '2']), ('later visits on a phone', ['--handy', '--frage', '', '--runden', '2'])):
+        aus = os.path.join(OUT, 'messen.json'); print(f'\n== {name}', flush=True)
+        los(sys.executable, 'tools/start/vergleich.py', 'out/start/vorher', 'out/start/nachher', '--aus', aus, *o); R = json.load(open(aus)); v, n = (min(w['main thread, processor'] for w in R[k]) for k in ('vorher', 'nachher'))
+        ck(f'{name}: the page has not become dearer', n < v * 1.03, f'{v:.1f} s of the processor before, {n:.1f} s now')
+
+
+if 'messen' in TEILE: messen()
 with sync_playwright() as pw:
     errs = []; MERK = os.path.join(OUT, 'erster.json')
     for name, frage in (('erster', '&modus=garten'), ('zweiter', '&modus=garten'), ('ohne', '&modus=garten&ohnevorrat')):

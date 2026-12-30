@@ -18,7 +18,7 @@ try:
             for o in (O if i % 2 == 0 else O[::-1]):
                 if a.erster: shutil.rmtree(o[3], ignore_errors=True); os.makedirs(o[3])
                 if a.fassung and i: urllib.request.urlopen(f'http://localhost:{o[2]}/__fassung').read()
-                r = messen.besuch(pw, o[3], url(o), a); print(f'{o[0]:6s}', messen.zeile(i + 1, r)[:330], flush=True)
+                r = messen.besuch(pw, o[3], url(o) + (f'&besuch={i}' if a.fassung else ''), a)  # (another address: the page itself is asked for, as after ten minutes on GitHub's pages); print(f'{o[0]:6s}', messen.zeile(i + 1, r)[:330], flush=True)
                 if a.erster or i: o[4].append(r)
 finally:
     for o in O: o[1].terminate(); shutil.rmtree(o[3], ignore_errors=True)
