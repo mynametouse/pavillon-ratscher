@@ -1718,10 +1718,12 @@ const kastenBauen = () => {
 // ---- where on Hubert's land a point is (npc/life.js names the places): his yard by the path, the lane, a shed ----
 export const inPolyXY = (x, y, P) => {
   let c = false;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const [xi, yi] = P[i],
-      [xj, yj] = P[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  for (let i = 0, n = P.length, j = n - 1; i < n; j = i++) {
+    const a = P[i],
+      b = P[j],
+      yi = a[1],
+      yj = b[1];
+    if (yi > y !== yj > y && x < ((b[0] - a[0]) * (y - yi)) / (yj - yi) + a[0]) c = !c;
   }
   return c;
 };
@@ -1745,13 +1747,19 @@ HOF.kahl = (() => {
   ];
   const make = () => {
     G = new Uint8Array(w * h);
+    // (v61: 78,300 cells, each asked of every building – most of them lie outside its box)
+    const H = S0.neigh.map(P => {
+      const X = P.map(q => q[0]),
+        Y = P.map(q => q[1]);
+      return { P, a: Math.min(...X), b: Math.max(...X), c: Math.min(...Y), d: Math.max(...Y) };
+    });
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const x = x0 + (i + 0.5) * k,
           y = y0 + (j + 0.5) * k;
         if (
           onYard(x, y) ||
-          S0.neigh.some(P => inPolyXY(x, y, P)) ||
+          H.some(q => x >= q.a && x <= q.b && y >= q.c && y <= q.d && inPolyXY(x, y, q.P)) ||
           worn.some(q => Math.hypot(x - q[0], y - q[1]) < q[2]) ||
           HOF.kahlDazu.some(f => f(x, y))
         )

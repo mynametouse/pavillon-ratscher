@@ -136,10 +136,23 @@ export function satz(seed = 1) {
   }
   // a corner – its place, where it looks, its colour, its place in the weave – and its number in the net: triangles that share it name the number
   const ecke = (K, p, n, c, u) => {
-    const q = pt(p),
-      m = ri(n);
-    K.p.push(q[0], q[2], -q[1]);
-    K.n.push(m[0], m[2], -m[1]);
+    // (pt and ri, written out: some hundred thousand corners, and each of the two made a list for its three numbers)
+    const x = p[0],
+      y = p[1],
+      z = p[2],
+      a = n[0],
+      b = n[1],
+      d = n[2];
+    K.p.push(
+      M[0] * x + M[1] * y + M[2] * z + M[3],
+      M[8] * x + M[9] * y + M[10] * z + M[11],
+      -(M[4] * x + M[5] * y + M[6] * z + M[7])
+    );
+    K.n.push(
+      (M[0] * a + M[1] * b + M[2] * d) / MS,
+      (M[8] * a + M[9] * b + M[10] * d) / MS,
+      -((M[4] * a + M[5] * b + M[6] * d) / MS)
+    );
     K.c.push(c[0], c[1], c[2]);
     if (K.u) K.u.push(u ? u[0] : p[0] + p[2] * 0.5, u ? u[1] : p[1] + p[2]);
     return K.p.length / 3 - 1;
