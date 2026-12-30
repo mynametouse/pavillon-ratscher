@@ -442,7 +442,8 @@ export const ENTEIN = (() => {
   // garden that lies there is drawn again for it, „Rückgängig“ brings back the one before
   const nurGarten = () => wunsch().antworten.wo === 'garten';
   function teil() {
-    if (!GPLAN.ready || !plaetze().wo) return '';
+    // (there from the first moment the cards are: it had come with the plants, and all gardens moved down a row under one's hand, 30.12.2026, 23:25)
+    if (!plaetze().wo) return '';
     const an = nurGarten();
     return `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-entein="teil" aria-pressed="${an}" title="${an ? 'Noch einmal klicken: Dann wird das ganze Grundstück neu.' : 'Angeklickt bleibt vor dem Haus alles, wie es heute ist. Neu wird nur der Garten.'}">Nur der Garten</button>`; // prettier-ignore
   }
