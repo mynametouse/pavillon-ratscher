@@ -1,6 +1,8 @@
 # werk-v66: umstellen, was heute schon dasteht; „Nur der Garten“; die Grenze später ändern – was davon in Falkos Garten zu sehen ist
-natur_zufuss
+natur_zufuss:gefangen,eng,treffen
+natur_zufuss:heute,frei,handy
 natur_geniessen
+natur_ferne
 garten_griff
 garten_griff_gg
 garten_rahmen
