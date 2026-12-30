@@ -83,6 +83,8 @@ export const GGORT = (() => {
         r = platz.r;
       belag.push({ id: 'bachplatz', art: 'terrasse', P: Array.from({ length: 12 }, (_, i) => [r2(c[0] + r * Math.cos((i * Math.PI) / 6)), r2(c[1] + r * Math.sin((i * Math.PI) / 6))]) }); // prettier-ignore
     }
+    // V65: the slab the garage stood on (gbau/gb_umzug.js)
+    if (s.platte) belag.push({ id: 'platte', art: 'platte', P: L(s.platte) });
     if (s.bridge && s.bridge.length > 2) belag.push({ id: 'bruecke', art: 'weg', P: L(s.bridge) });
     // the hedge and the shrubs that stand there stay: nothing is planted into them, no way leads through one
     const gruen = (s.busch || [])

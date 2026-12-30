@@ -207,8 +207,20 @@ export const ENTBILD = (() => {
     // what is built, with its shade to the north-east
     const schatten = P =>
       `<polygon points="${pt(P.map(p => [p[0] + 0.55, p[1] + 0.45]))}" fill="#20301a" fill-opacity=".22"/>`;
+    const BALKEN = [];
     for (const q of D.bauten || []) {
       if (!q.P) continue;
+      // (a roof of beams: one sees the table through it)
+      if (q.luftig) {
+        const [a, b, c, e] = q.P;
+        for (let i = 0; i <= 8; i++) {
+          const f = i / 8,
+            g = (p, r) => r2(p[0] + (r[0] - p[0]) * f) + ',' + r2(p[1] + (r[1] - p[1]) * f);
+          BALKEN.push(`<polyline points="${g(a, b)} ${g(e, c)}" fill="none" stroke="#8a5f35" stroke-width=".11" stroke-opacity=".75"/>`); // prettier-ignore
+        }
+        BALKEN.push(`<polygon points="${pt(q.P)}" fill="none" stroke="#5d4a36" stroke-width=".14"/>`);
+        continue;
+      }
       s += q.flach ? '' : schatten(q.P);
       s += `<polygon points="${pt(q.P)}" fill="${q.farbe || FARBE.bau}" stroke="#5d4a36" stroke-width=".09"/>`;
       if (q.first) s += `<line x1="${r2(q.first[0][0])}" y1="${r2(q.first[0][1])}" x2="${r2(q.first[1][0])}" y2="${r2(q.first[1][1])}" stroke="#5d4a36" stroke-width=".07"/>`; // prettier-ignore
@@ -224,6 +236,7 @@ export const ENTBILD = (() => {
       if (q.bau) s += `<line x1="${r2((q.P[0][0] + q.P[3][0]) / 2)}" y1="${r2((q.P[0][1] + q.P[3][1]) / 2)}" x2="${r2((q.P[1][0] + q.P[2][0]) / 2)}" y2="${r2((q.P[1][1] + q.P[2][1]) / 2)}" stroke="#5d4a36" stroke-width=".07"/>`; // prettier-ignore
     }
     for (const q of D.moebel || []) s += q.r ? `<circle cx="${r2(q.x)}" cy="${r2(q.y)}" r="${q.r}" fill="${q.farbe || '#8a6a48'}" stroke="#5d4a36" stroke-width=".05"/>` : `<polygon points="${pt(q.P)}" fill="${q.farbe || '#a07c55'}" stroke="#5d4a36" stroke-width=".05"/>`; // prettier-ignore
+    s += BALKEN.join('');
     s += '</g>';
     for (const q of L.site.buildings || []) s += schatten(q.foot) + `<polygon points="${pt(q.foot)}" fill="${FARBE.haus}" stroke="#6f6a63" stroke-width=".14"/>`; // prettier-ignore
     for (const q of L.site.reserve || []) s += `<polygon points="${pt(q.foot)}" fill="${FARBE.wasser}" stroke="#4f8fb5" stroke-width=".12"/>`; // prettier-ignore

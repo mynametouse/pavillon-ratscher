@@ -262,6 +262,8 @@ export const ENTWURF = (() => {
       warum = [],
       von = [],
       sag = (w, was) => (warum.push(w), von.push(was));
+    // (V65: a building of today that stands elsewhere in this garden: where, and what is gained by it – gbau/gb_umzug.js, finished sentences)
+    for (const u of D.L.site.umzug || []) sag({ was: u.was, satz: u.satz }, { haus: u.key });
     // (on a large plot first its parts, as one meets them from the terrace on)
     if (D.ausbau)
       for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) sag(teilText(D, z), { zone: z.nr });

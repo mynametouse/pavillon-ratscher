@@ -84,7 +84,8 @@ export const ENTEIN = (() => {
   };
   const gesagt = w => [...Object.values(w.antworten), ...Object.values(w.info)].some(v => (Array.isArray(v) ? v.length : v)); // prettier-ignore
   // Falko's own garden without a wish: what the cards say is known (null: it is drawn first)
-  const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) ? null : GGORT.ETWA),
+  // (V65: with „Bestand darf sich ändern“ they are drawn, too: the plot is another one then)
+  const etwa = () => (window.GRUNDSTUECK || gesagt(wunsch()) || GGIDEEN.umzug ? null : GGORT.ETWA),
     // The photo of a template: in his garden it shows that garden (taken by test/natur_vorlagen.py), on any other plot an invented one (tools/planer/bilder.py; naht_bilder.py says where they
     // are). plan: what is drawn for this very plot and these wishes (an address, or the drawing itself) – it lies small in the corner of the photo, and over all of it while the pointer
     // rests on the card. fremd: a card the generator of the old collections draws (gg/gg_ideen.js)
@@ -94,6 +95,9 @@ export const ENTEIN = (() => {
         abend = window.GGFERTIG && window.GGFERTIG.stand.abend;
       return `<span class="gg-fertig-bild${abend ? ' abend' : ''}"${fremd ? '' : ` data-vorlage="${id}"`}>${b('tag', 't')}${b('abend', 'a')}${!plan ? '' : plan[0] === '<' ? `<span class="entein-plan">${plan}</span>` : `<img class="entein-plan" data-entein-b src="${plan}" alt="" decoding="async">`}</span>`; // prettier-ignore
     };
+
+  // (the houses of today in the colour of the garden: gg/gg_ideen.js)
+  const dazu = id => (GGIDEEN.dazu ? GGIDEEN.dazu(id) : 0);
 
   // ---------------- the cards ----------------
   // (as a picture, not as a drawing in the page: a plan has some thousand leaves)
@@ -181,7 +185,7 @@ export const ENTEIN = (() => {
         }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
-          if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur;
+          if (S.karten.has(id) && !S.karten.get(id).preis) S.karten.get(id).preis = eur + dazu(id);
         if (z.reihe) {
           S.reihe = z.reihe;
           fertig();
@@ -238,7 +242,7 @@ export const ENTEIN = (() => {
         if (z.schritt) return weiter(z.schritt);
         (z.karten || []).forEach(nimm);
         for (const [i, eur] of Object.entries(z.preise || {}))
-          if (S.karten.has(i) && !S.karten.get(i).preis) S.karten.get(i).preis = eur;
+          if (S.karten.has(i) && !S.karten.get(i).preis) S.karten.get(i).preis = eur + dazu(i);
         if (z.reihe && S.einzeln === nr + id) S.einzeln = '';
         // (its best drawing, not the first one)
         if (z.reihe && S.soll === id) {
@@ -355,7 +359,7 @@ export const ENTEIN = (() => {
         }
         return r;
       };
-      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee), da, {
+      const r = await GGIDEEN.zeigeLangsam(GGIDEEN.heim(k.idee, k.id), da, {
         ms: 1400,
         min: 0.7,
         max: 2.6,

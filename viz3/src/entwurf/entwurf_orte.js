@@ -34,9 +34,12 @@ export const ENTORTE = (() => {
     return L && L.length > 1 ? { L, b: f.b || 1 } : null;
   }
   const formenVon = F => F.map(form).filter(Boolean);
+  const gehoert = (h, v) => !!v.haus && h.id.startsWith('haus-' + v.haus + '|');
   function formen(D, i) {
     const v = ((D.text || {}).von || [])[i];
     if (!v) return [];
+    // (a building of today that has moved for this garden)
+    if (v.haus) return haeuser(D.L).filter(h => gehoert(h, v)).flatMap(h => h.foot.map(P => ({ P }))); // prettier-ignore
     if (v.zone) return formenVon(D.flaechen.filter(f => f.zone === v.zone && f.basis));
     if (v.name) return formenVon(D.flaechen.filter(f => f.name === v.name && !f.zone));
     if (v.wozu) return (D.baeume || []).filter(b => b.wozu === v.wozu).map(b => ({ x: b.x, y: b.y, r: b.r }));
@@ -49,6 +52,7 @@ export const ENTORTE = (() => {
   }
   function id(D, i) {
     const v = ((D.text || {}).von || [])[i] || {};
+    if (v.haus) return (haeuser(D.L).find(h => gehoert(h, v)) || { id: '' }).id;
     return v.zone
       ? 'fl-z' + v.zone
       : v.name
@@ -86,7 +90,7 @@ export const ENTORTE = (() => {
       von = (D.text || {}).von || [],
       suche = f => von.findIndex(v => v && f(v)),
       H = haeuser(L).find(h => h.foot.some(P => drin(P, x, y)));
-    if (H) return { t: T(H.name), i: -1, id: H.id, F: H.foot.map(P => ({ P })) };
+    if (H) return { t: T(H.name), i: suche(v => gehoert(H, v)), id: H.id, F: H.foot.map(P => ({ P })) };
     const b = (D.baeume || []).find(q => Math.hypot(q.x - x, q.y - y) < Math.min(1.2, q.r * 0.6));
     if (b) {
       const i = suche(v => v.wozu === b.wozu);

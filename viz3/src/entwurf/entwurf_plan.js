@@ -237,8 +237,16 @@ export const ENTPLAN = (() => {
       return m => (b - a < 20 ? 0.5 : (b - hoch(R.welt(m[0], m[1]))) / (b - a));
     })();
     // the hard ground of today
-    for (const b of [...(L.site.belag || []).filter(b => b !== L.terrasse).map(b => ({ P: b.P, art: b.art })), ...(L.site.wege || []).map(w => ({ L: w.L, b: w.b, art: 'weg' }))]) // prettier-ignore
+    for (const b of [...(L.site.belag || []).filter(b => b !== L.terrasse && b.art !== 'platte').map(b => ({ P: b.P, art: b.art })), ...(L.site.wege || []).map(w => ({ L: w.L, b: w.b, art: 'weg' }))]) // prettier-ignore
       nimm({ id: 'bestand', art: 'bestand', was: b.art, name: b.art === 'parkplatz' ? 'Stellplatz' : b.art === 'hof' ? 'Hof' : 'Weg von heute', bestand: true, ...(b.L ? { linie: b.L, b: b.b || 1.2 } : null) }, b.P ? R.maske(b.P) : R.linie(b.L, b.b || 1.2, true), b.P && b.P.map(p => [p[0], p[1], 1])); // prettier-ignore
+
+    // V65: a slab whose hut has moved away (the garage of Falko's garden): a foundation that is there already, it bears a pergola with a long table (entwurf_pflanzung.js)
+    const PL = (L.site.belag || []).find(b => b.art === 'platte'),
+      platte = PL && nimm({ id: 'platte', art: 'platz', belag: 'platten', name: 'Pergola', platte: true, m: R.lok(...GBFORM.mitte(PL.P)), w: 4, d: 4 }, R.maske(PL.P), PL.P.map(p => [p[0], p[1], 1])); // prettier-ignore
+    if (platte) {
+      const h = Math.round(2 * mittel(L.abend, platte)) / 2;
+      platte.grund = T('Die Betonplatte bleibt liegen und trägt eine Pergola mit einem langen Tisch, ein neues Fundament braucht es nicht.') + (h >= 1.5 ? ' ' + T('Abends scheint hier rund {h} Stunden die Sonne.', { h }) : ''); // prettier-ignore
+    }
 
     // a terrace of today nobody can walk round a table on gets a strip more
     const zuTief = tb.v1 - tb.v0;
@@ -442,7 +450,7 @@ export const ENTPLAN = (() => {
       };
     const achse = q => clamp(1 - Math.abs(q.m[0] - 0) / Math.max(4, t.breite * 0.5), 0, 1),
       seite = q => clamp(0.5 + (spiegel * q.m[0]) / Math.max(6, t.breite), 0, 1); // which side it leans to in this variation
-    const raum = {};
+    const raum = platte ? { platte } : {};
     // the open middle: lawn or meadow, joined to the terrace
     function mitte() {
       if (!K.mitte) return null;
@@ -2111,6 +2119,7 @@ export const ENTPLAN = (() => {
       ['hof', klein ? 0.8 : 1, 'Weg zum Arbeitshof'],
       ['kueche', klein ? 0.8 : 1, 'Weg zum Küchengarten'],
       ['haeuschen', 1, 'Weg zum Gartenhaus'],
+      ['platte', 1, 'Weg zur Pergola'],
       ['feuer', 0.9, 'Weg zum Feuerplatz'],
       ['spiel', 0.8, 'Weg zum Spielplatz'],
     ])

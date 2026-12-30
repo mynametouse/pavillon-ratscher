@@ -1514,6 +1514,13 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       // (a workshop nearer than that is a shed with a bench in it: a room to stay in has to keep the distance)
       bau({ pavillon: 'gartenlaube', sauna: 'saunahaus', gewaechs: 'gewaechshaus', werkstatt: nah ? 'geraeteschuppen' : 'gartenhaus-pult' }[h.was] || 'gartenlaube', f.name, m, h.w, h.d, dreh, { farbe: h.was === 'gewaechs' ? '#cfe6ea' : '#a8825a' }); // prettier-ignore
     }
+    // (the slab of a hut that is gone: a roof of beams over a long table, open to all sides)
+    if (raum.platte) {
+      const m = raum.platte.m;
+      bau('pergola', 'Pergola', m, 3.8, 3.7, 0, { luftig: true });
+      ding('plattentafel', m, 2.2, 0.9, 0, '#a97c50');
+      for (const s of [0.72, -0.72]) ding('plattenbank', [m[0], m[1] + s], 2, 0.34, 0, '#8a6240');
+    }
     if (raum.stell) {
       const f = raum.stell,
         l = f.w >= f.d;
