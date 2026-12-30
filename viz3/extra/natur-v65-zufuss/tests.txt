@@ -2,6 +2,6 @@
 natur_zufuss
 garten_griff
 garten_griff_gg
-garten_griff3
 garten_rahmen
 natur_einfuehrung
+natur_geniessen

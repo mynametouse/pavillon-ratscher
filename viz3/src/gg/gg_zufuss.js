@@ -370,8 +370,17 @@ export const GGZUFUSS = (() => {
     }
     S.msUm = +(jetzt() - t0).toFixed(2);
     // (at once only what is small and lies under the crosshair: a house or a crown fills half the picture and is no aim before its line is there)
-    if (out && sofort && !(out.s.neben <= 1 && !out.liegt && out.art !== 'haus' && out.gross < 2.6)) out = null;
+    if (out && sofort) {
+      const klein = out.gross < (out.art === 'pflanze' ? 1.4 : 2.6);
+      if (out.s.neben > 1 || out.liegt || out.art === 'haus' || !klein) out = null;
+    }
     return out;
+  }
+  // what a press means: what lies right under it, else what is offered – when it is still what one looks at (a quick hand is somewhere else before the line has gone)
+  function gemeint() {
+    const q = meint(true),
+      m = !q && S.da ? meint(false) : null;
+    return q || (m && m.k === S.da.k ? m : null);
   }
   // the leaf of a door under the crosshair or the pointer: that is what a click means (the game opens it)
   function tuer(st) {
@@ -1348,9 +1357,13 @@ export const GGZUFUSS = (() => {
       r = fuss(e, Bd, { x: h.s[0], y: h.s[1], az: h.s[2] });
       kl = h.o.lv > 1 ? 'nein' : 'ja';
       if (h.o.lv > 1 || h.dort) {
-        const p = RN.punkt(RN.szene(h.s[0], h.s[1], boden(h.s[0], h.s[1])), Bd.V, Bd.P, Bd.W, Bd.H),
+        // (under it; on a phone over it: below are the circle one walks with and the buttons)
+        const F = finger(),
+          f = h.B && h.B.facts,
+          hoch = !F ? 0 : f ? (f.klein && h.B.o.h) || f.first || 1 : 1.2,
+          p = RN.punkt(RN.szene(h.s[0], h.s[1], boden(h.s[0], h.s[1]) + hoch), Bd.V, Bd.P, Bd.W, Bd.H),
           x = p ? Math.max(130, Math.min(Bd.W - 130, p[0])) : Bd.W / 2,
-          y = p ? Math.max(96, Math.min(Bd.H - (finger() ? 210 : 150), p[1] + 26)) : Bd.H / 2 + 30;
+          y = p ? Math.max(F ? 150 : 96, Math.min(Bd.H - (F ? 290 : 150), p[1] + (F ? -56 : 26))) : Bd.H / 2 + 30;
         setze(d.nein, 'html:nein', esc(h.o.lv > 1 ? h.grund || 'hier geht es nicht' : h.dort));
         if (d.nein.classList.contains('sanft') !== h.o.lv < 2) d.nein.classList.toggle('sanft', h.o.lv < 2);
         setze(d.nein, 'x:nein', `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,0)`);
@@ -1540,7 +1553,7 @@ export const GGZUFUSS = (() => {
       applyCam();
       const st = strahl(null);
       if (tuer(st)) return;
-      const q = meint(true) || S.da;
+      const q = gemeint();
       if (!q) return void heutiges();
       e.stopPropagation();
       e.preventDefault();
@@ -1563,7 +1576,7 @@ export const GGZUFUSS = (() => {
     applyCam();
     const st = strahl([e.clientX, e.clientY]);
     if (tuer(st)) return;
-    const q = meint(true) || (S.da && S.unter && S.unter.k === S.da.k ? S.da : null);
+    const q = gemeint();
     if (!q) {
       if (G() && G().sel && !GGGRIFF.wirdFangen()) S.leer = { x: e.clientX, y: e.clientY };
       return;
