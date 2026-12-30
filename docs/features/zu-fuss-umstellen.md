@@ -33,8 +33,8 @@ Dieselbe geübte Hand für beide Stände: ein Blick oder Zeigerweg 0,5 bis 0,7 s
 | Strauch woandershin | 4, 2,3 s | 4, 2,8 s |
 | Stuhl weg | 7, 8,9 s (über den Vogelblick, gewählt war der Strauch daneben) | 2, 1,4 s |
 | Beet größer | 6, 5,5 s, danach stand man 4,9 m woanders | 4, 5,1 s, zurück am selben Platz |
-| **Maus frei:** Bank | landete 3,6 m daneben | 1 Zug, 2,0 s |
-| Tisch mit Stühlen | die Stühle blieben stehen | 1 Zug, 1,8 s |
+| **Maus frei:** Bank | 4, 1,9 s, landete 3 m daneben | 4 (hinzeigen, drücken, ziehen, loslassen), 2,0 s |
+| Tisch mit vier Stühlen | 4, 1,9 s, die Stühle blieben stehen | 4, 1,8 s, alle Stühle dabei |
 | Stuhl weg | ging nicht | 2, 1,2 s |
 | **Handy:** Bank | 4, 4,1 s (erst in die unsichtbare Bildmitte ziehen) | 4, 3,7 s |
 
