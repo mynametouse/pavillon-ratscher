@@ -1,10 +1,12 @@
 """The page as Safari on an iPhone gets it, with an ear at its door (V60, .github/workflows/handy.yml).
     python tools/handy/server.py <port> <folder> <out>
 Serves the folder; into index.html it puts one script that says every three seconds how far the page is (POST /__melde → <out>/melde.jsonl) and, once the garden stands, walks
-through its areas – so that a browser nobody can steer from outside (Safari in the simulator) shows all of them. Pictures are taken from outside, tools/handy/simulator.sh."""
-import http.server, json, os, sys, time, functools
+through its areas – so that a browser nobody can steer from outside (Safari in the simulator) shows all of them. Pictures are taken from outside, tools/handy/simulator.sh.
+Three rounds: the first visit, the second one, and – V62 – a third without a network: as soon as the garden lies on the phone (gg/gg_ohne_netz.js) the page asks for silence (/__aus) and opens
+itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: python tools/site/dateien.py <folder>"""
+import hashlib, http.server, json, os, sys, time, functools
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a')
+os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]
 GANG = """
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
 // UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
@@ -34,7 +36,13 @@ GANG = """
     ['film', () => { document.querySelector('#ggwb [data-wbk="zusehen"]')?.click(); setTimeout(() => document.querySelector('#ggwb [data-wba="film"]')?.click(), 1500); }, 22000],
     ['geniessen', () => { window.GGFBLOCK && GGFBLOCK.S.an && GGFBLOCK.zu(); GGWB.zu(); setTimeout(() => document.querySelector('#ggtop [data-bereich="geniessen"]')?.click(), 1500); }, 14000],
     // (Safari writes down what its memory is made of whenever a page begins to load: so once more from the start, the first time)
-    ['ende', () => setTimeout(() => { if (!sessionStorage.gang) { sessionStorage.gang = 1; location.reload(); } }, 9000), 1e9],
+    ['ende', () => setTimeout(async () => {
+      if (!sessionStorage.gang) { sessionStorage.gang = 1; return location.reload(); }
+      if (sessionStorage.gang === '2') return fetch('/__an', { method: 'POST' });
+      for (let k = 0; k < 200 && !(window.GGOHNENETZ && GGOHNENETZ.S.da); k++) await new Promise(f => setTimeout(f, 1500));
+      if (!(window.GGOHNENETZ && GGOHNENETZ.S.da)) return;
+      sessionStorage.gang = 2; await fetch('/__aus', { method: 'POST' }); location.reload();
+    }, 9000), 1e9],
   ];
   setInterval(() => {
     n++;
@@ -42,7 +50,7 @@ GANG = """
     if (an && jetzt - seit > (i < 0 ? 0 : S[i][2])) { i++; seit = jetzt; try { S[i][1](); } catch (e) { F.push(S[i][0] + ': ' + e.message); } }
     const L = document.querySelector('#loading, .ladebild'), R = window.GAME && GAME.R;
     let s = {};
-    try { s = { gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
+    try { s = { runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
     bilder = 0;
     fetch('/__melde', { method: 'POST', body: JSON.stringify({ t: Math.round((jetzt - t0) / 1000), n, ...s, F }) }).catch(() => {});
   }, 3000);
@@ -57,11 +65,19 @@ class H(http.server.SimpleHTTPRequestHandler):
         b = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if self.path == '/__melde':
             LOG.write(json.dumps({'uhr': round(time.time() - t0), 'ua': self.headers.get('User-Agent', '')[:140] if not LOG.tell() else '', **json.loads(b)}, ensure_ascii=False) + '\n'); LOG.flush()
+        elif self.path == '/__aus': STILL[0] = time.time() + 900; print('still', round(time.time() - t0), flush=True)
+        elif self.path == '/__an': STILL[0] = 0; print('wieder da', round(time.time() - t0), flush=True)
         self.send_response(204); self.send_header('Content-Length', '0'); self.end_headers()
+    def text(self, art, s):
+        self.send_response(200); self.send_header('Content-Type', art + '; charset=utf-8'); self.send_header('Content-Length', str(len(s))); self.end_headers(); self.wfile.write(s)
     def do_GET(self):
+        if time.time() < STILL[0]: self.close_connection = True; return # (no answer at all, as without a network)
         p = self.path.split('?')[0]
-        if p in ('/', '/index.html'):
-            s = open(os.path.join(folder, 'index.html'), encoding='utf8').read().replace('</head>', '<script>' + GANG + '</script></head>', 1).encode()
-            self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(s))); self.end_headers(); self.wfile.write(s)
+        seite = lambda: open(os.path.join(folder, 'index.html'), encoding='utf8').read().replace('</head>', '<script>' + GANG + '</script></head>', 1).encode()
+        if p in ('/', '/index.html'): self.text('text/html', seite())
+        elif p == '/dateien.txt' and os.path.exists(os.path.join(folder, 'dateien.txt')):
+            # (the page is another one than the folder's: its ear)
+            s = seite(); h = hashlib.sha1(b'blob %d\0' % len(s) + s).hexdigest()[:10]
+            self.text('text/plain', ''.join(h + ' index.html\n' if l.endswith(' index.html\n') and l.count('/') == 0 else l for l in open(os.path.join(folder, 'dateien.txt'), encoding='utf8')).encode())
         else: super().do_GET()
 http.server.ThreadingHTTPServer(('0.0.0.0', port), functools.partial(H, directory=folder)).serve_forever()

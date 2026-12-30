@@ -79,6 +79,9 @@ export const REPORT = (() => {
     for (const s of steps.slice(-15)) L.push('  ' + sec(s[0]) + '  ' + s[1]);
     // laden: where the time of the start went, section by section
     for (const z of get(() => LADEZEIT.zeilen(), [])) L.push('  ' + z);
+    // V62: what lies on the phone itself (gg/gg_ohne_netz.js)
+    const netz = get(() => (window.GGOHNENETZ.S.darf ? window.GGOHNENETZ.S : null), null);
+    if (netz) L.push('Ohne Netz: ' + JSON.stringify(netz) + (navigator.onLine === false ? ' (offline)' : ''));
     const keys = get(() => SAVE.keys().filter(k => !k.secret && SAVE.raw(k.key) != null), []);
     L.push(
       '',

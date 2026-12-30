@@ -9,12 +9,13 @@
 #   lernen     the lesson „Garten“ from its first card to its last, done by the planner: every card in sight, in words for fingers, the library out of the way where the garden is meant
 #   speicher   compressed pictures and the nets' rows of numbers, let go in the page's memory once the graphics card has them; what is asked for again comes back (core/assets.js TEX2.leicht,
 #              core/netz_leicht.js); a visit the phone cut off is followed by the simple view (boot/ohne_3d.js)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher]
+#   ohnenetz   V62: it lies down on the phone (gg/gg_ohne_netz.js, extra/ohne-netz/dist/sw.js); the server is switched off, and it opens all the same, with what was planned in it
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher,ohnenetz]
 import sys, os, json, re, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'werkstatt', 'geniessen', 'spiele', 'hand', 'lernen', 'speicher']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'werkstatt', 'geniessen', 'spiele', 'hand', 'lernen', 'speicher', 'ohnenetz']
 OUT = lib.out('natur_handy'); ck = lib.Checks('natur_handy')
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 # what stands out of the picture at a side (inside something that can be pushed it may)
@@ -25,8 +26,9 @@ ENG = """() => { const L = [], W = innerWidth, wer = e => (e.id ? '#' + e.id : e
 MAUS = r'[^.\n]*(?:[Kk]lick|\bMaus\b|Strg|Pfeiltaste|Leertaste|Umschalt|\b(?:drück|Taste) [A-Z]\b)[^.\n]*'
 with lib.browser() as b:
     errs = []
-    def seite(w=375, h=629, query='?modus=garten&lage=echt&bauphase=0', start=False):
-        c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=UA, locale='de-DE')
+    def seite(w=375, h=629, query='?modus=garten&lage=echt&bauphase=0', start=False, netz=False):
+        # (the worker beside the page only where it is meant: it copies a hundred megabytes)
+        c = b.new_context(service_workers='allow' if netz else 'block', viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=UA, locale='de-DE')
         c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })"); pg = c.new_page(); lib.preset(pg, 'schnell'); pg.set_default_timeout(90000)
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
         if start: pg.goto(f'http://localhost:{port}/index.html{query}', wait_until='domcontentloaded', timeout=300000)
@@ -243,5 +245,28 @@ with lib.browser() as b:
         pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=420000); pg.wait_for_timeout(1500)
         r = J("[OHNE3D.einfach, OHNE3D.S.abbruch, TEXHALF.level, (document.querySelector('.o3-hin') || {}).textContent || '', JSON.parse(localStorage.getItem('pav-da') || '{}').n]"); pg.screenshot(path=os.path.join(OUT, '17_einfach.png'))
         ck('cut off by the phone: the next visit is the simple view and says why', r[0] and r[1] == 1 and r[2] == 2 and 'zu wenig Speicher frei' in r[3] and r[4] == 1, json.dumps(r, ensure_ascii=False)); c.close()
+    if 'ohnenetz' in ARG:
+        import subprocess, threading, functools, http.server
+        W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); D = os.path.join(W, 'dist')
+        subprocess.run([sys.executable, os.path.join(W, '..', 'tools', 'site', 'dateien.py'), D], check=True)
+        # (a server of its own, to be switched off)
+        class still(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a): pass
+        def server(p=0): q = http.server.ThreadingHTTPServer(('127.0.0.1', p), functools.partial(still, directory=D)); q.daemon_threads = True; threading.Thread(target=q.serve_forever, daemon=True).start(); return q
+        q = server(); P2 = q.server_address[1]; ZIEL = f'http://localhost:{P2}/?modus=garten&lage=echt&bauphase=0&ohnenetz=1'
+        def auf(): pg.goto(ZIEL, wait_until='domcontentloaded', timeout=300000); pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=600000, polling=1000); pg.wait_for_timeout(2500); pg.evaluate('window.FREEZE = true'); return frei(pg)[0]
+        c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg); ok = auf()
+        da = bis('GGOHNENETZ.S.da', 300); S = J('GGOHNENETZ.S'); ck('some time after the start it lies on the phone, whole', ok and da and S['n'] == S['von'] > 120 and S['b'] > 4e7 and not S['lager'], json.dumps(S))
+        ck('one sentence says so', bis("[...document.querySelectorAll('.toast')].some(t => /ohne Netz/.test(t.textContent))", 5) and 'öffnet sich auch <b>ohne Netz</b>' in E('GGOHNENETZ.satz()'), E('GGOHNENETZ.satz()'))
+        E("GGHANDYLINK.zeige(); 0"); steps(2); t = E("document.querySelector('#gghandy').innerText"); bild('ohnenetz_1_fenster'); ck('the window for the home screen, too', 'öffnet sich auch ohne Netz' in t, t[:300]); E("GGHANDYLINK.zu(); 0")
+        E("GGOHNENETZ.lege(); 0"); pg.wait_for_timeout(500); bis('!GGOHNENETZ.S.laeuft', 120)  # (what the garden asked for since)
+        E("GBAU.add('hochbeet', ...LAGE.nach(4, 8), { az: 40 }); 0"); steps(6); pg.wait_for_timeout(1500); n = J('GBAU.state.items.length'); fehlt = []
+        q.shutdown(); q.server_close(); pg.on('requestfailed', lambda r: fehlt.append(r.url.replace(f'http://localhost:{P2}/', ''))); t0 = time.time()
+        ok = auf(); ruhe(); bild('ohnenetz_2_ohne'); S = J('GGOHNENETZ.S')
+        ck('the server is off: the garden opens, the raised bed of before stands in it', ok and J('GBAU.state.items.length') == n > 0, f'{time.time() - t0:.0f} s, {n}')
+        weg = sorted({u.split('?')[0] for u in fehlt if not u.startswith('http') and os.path.exists(os.path.join(D, u.split('?')[0]))}); ck('nothing of it is missing but what is asked anew each time', set(weg) <= {'plan.json', 'dateien.txt', 'tour.mp4', ''}, json.dumps(weg)[:900])
+        ck('it knows that it came from the phone', bis('GGOHNENETZ.S.lager', 40), json.dumps(J('GGOHNENETZ.S')))
+        E("GGWB.oeffne(); 0"); ck('the workshop opens, too', bis("!!window.GGWB && GGWB.an", 40)); ruhe(); bild('ohnenetz_3_werkstatt')
+        q = server(P2); ok = auf(); ck('the network is back: the page comes from there again', ok and bis("GGOHNENETZ.S.da && !GGOHNENETZ.S.lager", 60), json.dumps(J('GGOHNENETZ.S'))); q.shutdown(); c.close()
     ck.errors(errs)
 ck.done()

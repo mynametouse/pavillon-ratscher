@@ -33,6 +33,28 @@ Dieselbe Adresse, derselbe Garten: planen, Plan, 3D, Werkstatt, Filme, hindurchg
 
 **Der Weg aufs Handy vom Laptop:** „Was ist neu?“ oder Suche „Handy“ → ein Code für die Kamera. Er ist einmal erzeugt und zurückgelesen, `test/unit/handylink.test.mjs` hält ihn fest.
 
+## Ohne Netz (V62)
+
+Wer mit dem Handy plant, steht im Garten, und dort ist das Netz dünn. Darum legt sich der Garten auf das Gerät und öffnet sich danach auch ohne Empfang, mit allem, was geplant ist.
+
+| Teil | Aufgabe |
+|---|---|
+| `gg/gg_ohne_netz.js` (`GGOHNENETZ`) | nur auf Handy und Tablet, nie am Laptop, nie im allgemeinen Planer. Zwanzig Sekunden nach dem Start gibt es dem Helfer, was die Seite geladen hat, acht Dateien auf einmal, dazu Programmteile, Vorlagenfotos, Pflanzendaten und Wetter, auch wenn sie noch niemand gebraucht hat. Später kommt dazu, was man inzwischen geöffnet hat |
+| `viz3/extra/ohne-netz/dist/sw.js` | der Helfer neben der Seite (Service Worker). Er bewahrt jede Datei unter ihrer Prüfsumme auf und gibt sie nur heraus, wenn die Prüfsumme noch gilt |
+| `tools/site/dateien.py` → `dateien.txt` | die Liste aller Dateien mit ihren Prüfsummen (wie Git sie rechnet). `live.yml` schreibt sie bei jedem Veröffentlichen |
+
+**So bleibt es ehrlich und aktuell:**
+
+- Mit Netz kommt die Seite immer aus dem Netz. Eine neue Fassung ist also sofort da; nur Dateien, die sich nicht geändert haben, kommen vom Gerät, und das ist schneller als jede Leitung.
+- Antwortet vier Sekunden lang nichts, öffnet sich die Fassung, die auf dem Gerät liegt. Ein Satz sagt es.
+- Eine neue Fassung ersetzt die alte erst, wenn sie ganz da ist. Bis dahin öffnet sich ohne Netz die vorige, nie ein halber Garten.
+- Nichts darf zwischen Seite und Netz stehen: Geht beim Helfer etwas schief, geht die Anfrage hinaus, als gäbe es ihn nicht. `…/planer/`, `…/status/`, Filme und alles mit Fragezeichen in der Adresse fasst er nicht an.
+- Erstes Öffnen rund 85 MB, darum der Rat „im WLAN“. `?ohnenetz=0` wirft alles weg, `?ohnenetz=1` schaltet es auch am Laptop ein (zum Prüfen).
+
+Ohne Netz fehlen die langen Filme, die Stimmen der Leute und was man noch nie geöffnet hat.
+
+**Prüfen:** `node --test viz3/test/unit/ohne_netz.test.mjs` (der Helfer gegen ein nachgestelltes Netz: keins, ein langsames, eine neue Fassung, eine falsche Prüfsumme), `natur_handy:ohnenetz` (der Server wird abgeschaltet, der Garten öffnet sich mit dem Hochbeet von vorhin), und der iPhone-Simulator geht auf `handy/<n>` eine dritte Runde ohne Netz.
+
 ## Der Speicher, gemessen
 
 Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter. Gezählt im Handy-Profil, gleich nach dem Laden, ohne die Grafikkarte:
@@ -58,7 +80,7 @@ Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schrei
 
 ## Prüfen
 
-- `natur_handy` (acht Teile: garten, fenster, werkstatt, geniessen, spiele, hand, lernen, speicher) spielt ein iPhone 12 mini in Chrome, mit echten Berührungen.
+- `natur_handy` (neun Teile: garten, fenster, werkstatt, geniessen, spiele, hand, lernen, speicher, ohnenetz) spielt ein iPhone 12 mini in Chrome, mit echten Berührungen.
 - `tools/handy/` und `.github/workflows/handy.yml`: ein Push auf `handy/<n>` geht im **iPhone-Simulator mit Safari** (macOS) und in **WebKit auf Linux** durch alle Bereiche und meldet Bilder, Fehler, Speicher: `speicher.txt` (alle sechs Sekunden), `anteile.txt` (woraus er besteht), `leistung.log` (was Safari selbst aufschreibt), `haufen.txt` (jedes Ding des Programms nach seiner Art). Dauert bis zu einer Stunde, gehört nicht zur Freigabe.
 - Der Simulator hat eine eigene Grenze: Safari liest dort beim Hochladen komprimierter Bilder über das Ende der Daten hinaus und stürzt ab, `tools/handy/server.py` umgeht das nur für ihn. Nach dem Absturzbericht (Zwischenspeicher von ANGLE) betrifft das nur den Simulator.
 

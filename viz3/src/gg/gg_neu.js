@@ -76,20 +76,21 @@ export const GGNEU = (() => {
   };
   // V60 (Falko, 30.12.2026, 0:54: „… einer vollständigen Version die fürs Handy geeignet ist z.b. für iPhone 12mini“)
   // V61 (Falko, 29.12.2026, 23:34: „Werde besser! Baue alles besser“): from one garden of the shelf to the next, and back
+  // V62 (the same message): in the garden the network is thin
   const NEUES = [
+    {
+      name: GGFINGER.an() ? 'Auch ohne Netz' : 'Der Garten auf dem Handy',
+      satz: GGFINGER.an()
+        ? 'Er liegt auf diesem Gerät und öffnet sich auch mitten auf der Wiese'
+        : 'Alles mit dem Finger, jetzt auch ohne Netz. So kommt er dorthin',
+      bild: idee('handy'),
+      hin: () => window.GGHANDYLINK.zeige(),
+    },
     {
       name: 'Gärten vergleichen',
       satz: 'Eine Vorlage nach der anderen hinlegen, „Rückgängig“ holt die vorige zurück',
       bild: idee('gaerten'),
       hin: regal('gaerten'),
-    },
-    {
-      name: GGFINGER.an() ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy',
-      satz: GGFINGER.an()
-        ? 'Dann öffnet er sich wie eine App, und deine Entwürfe bleiben da'
-        : 'Planen, Werkstatt, hindurchgehen: alles mit dem Finger. So kommt er dorthin',
-      bild: idee('handy'),
-      hin: () => window.GGHANDYLINK.zeige(),
     },
     {
       name: 'Gartenplan zum Ausdrucken',
@@ -114,7 +115,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V61',
+  const VERSION = 'V62',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

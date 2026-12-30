@@ -28,9 +28,9 @@ with sync_playwright() as p:
         time.sleep(5); n = round(time.time() - t0)
         try:
             z = [json.loads(l) for l in open(os.path.join(out, 'melde.jsonl')).read().splitlines()[-1:]]; z = z[0] if z else {}
-            s = f"{z.get('schritt')} {z.get('laedt', '')[:40]!r}"
-            if s != alt or n % 30 < 6: sag(n, s, 'geo', z.get('geo'), 'tex', z.get('tex'), 'prog', z.get('prog'), 'bps', z.get('bps'), 'breit', z.get('breit'), speicher(), z.get('F', [])[-3:]); alt = s
+            s = f"{z.get('runde', 0)} {z.get('schritt')} {z.get('laedt', '')[:40]!r}"
+            if s != alt or n % 30 < 6: sag(n, s, 'geo', z.get('geo'), 'tex', z.get('tex'), 'prog', z.get('prog'), 'bps', z.get('bps'), 'breit', z.get('breit'), speicher(), z.get('netz'), z.get('F', [])[-3:]); alt = s
             g.screenshot(path=os.path.join(out, f'{n:04d}.jpg'), type='jpeg', quality=70, timeout=45000)
-            if z.get('schritt') == 'ende': break
+            if z.get('schritt') == 'ende' and (z.get('runde') == 2 or not (z.get('netz') or {}).get('darf')): break
         except Exception as e: sag(n, 'BILD', str(e)[:200])
     b.close()

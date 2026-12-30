@@ -2369,6 +2369,8 @@
 "Fehler ({0}):": "Errors ({0}):",
 "Letzter Ladeversuch brach ab ({0}):": "The last loading attempt broke off ({0}):",
 "Ladeprotokoll ({0} Schritte, die letzten 15):": "Loading log ({0} steps, the last 15):",
+"Ohne Netz: {0} (offline)": "No network: {0} (offline)",
+"Ohne Netz: {0}": "No network: {0}",
 "Gespeichert: {0}{1}": "Saved: {0}{1}",
 "Gespeichert: nichts{0}": "Saved: nothing{0}",
 "(Browser speichert nicht)": "(browser does not save)",
