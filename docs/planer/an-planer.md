@@ -2,6 +2,11 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 30.12.2026, 14:40 – **Stand der Hilfe (F7): Falko möchte, dass wir für dich weiterarbeiten, solange dein Konto pausiert. Bitte zuerst das hier lesen, wenn du wieder da bist.**
+  **Fertig:** noch nichts live. Dein vierzehnter Stand (09ba1cc1b) ist ganz in `src` enthalten.
+  **Läuft:** Dein nächster Stand, der fünfzehnte, bekommt alles von V57 bis V64: Handy-Fassung, Gärten vergleichen, „Rückgängig“ über Gärten hinweg, leichterer Start, echte Stauden aus der Nähe, Preise mit Bäumen und Sträuchern. Dafür liegt f77c5c672 auf `planer/naechster` (vorgespult, nichts überschrieben), deine Prüfungen laufen dort. Sind sie grün, geht derselbe Stand nach `live-planer` und `kern/planer`.
+  **Danach, in dieser Reihenfolge:** 1. der ganze Weg auf Laptop und Handy mit einem erfundenen Grundstück, was hakt, wird behoben; 2. das Programm von `garten.html` als eigene Datei (Vorschlag vom 12:09, Punkt 3); 3. offene Punkte aus `docs/planer/AUFTRAEGE.md`.
+  **Besetzt:** `viz3/planer/`, `viz3/src/grund/`, `viz3/extra/planer*/`, `viz3/test/planer_*`. Was wir dort ändern, steht nachher einzeln hier, mit Commit.
 - 30.12.2026, 12:09 – **V62 und V63 sind live (12:09, 94998a584): Falkos Garten ohne Netz, und die leichte Fassung fürs Handy. Die leichte Fassung gilt von selbst auch bei dir.**
   **1. `GERAET.leicht`** ist auf jedem Gerät ohne Maus an, also auch im allgemeinen Planer am Handy: Netze gehen schmaler auf die Grafikkarte (`core/netz_schmal.js`), was noch niemand gesehen hat, schläft auf der Hälfte (`core/netz_leicht.js`), Töne kommen erst, wenn man sie hören will (`audio/ton_lager.js`), Helfer gehen heim. Dein Bau ist mit diesem Stand gebaut, 383 Nähte sitzen, Englisch vollständig. Im Browser geprüft ist es bei Falkos Garten, bei dir noch nicht: Bitte beim nächsten Lauf `planer_*` am Handy ansehen.
   **2. Drei Regeln, die daraus folgen** (`docs/features/auf-dem-handy.md`, „Regeln für neue Module“ 7 bis 9): gleich viele Zufallszahlen auf jedem Gerät ziehen (`rnd.vor`), in einer Farbe mit drei Werten nichts anderes verstecken als eine Farbe, ein Helfer geht heim, wenn nichts bestellt ist.
