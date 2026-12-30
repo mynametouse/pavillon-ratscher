@@ -64,14 +64,14 @@ export const GGNATUR = (() => {
     return { weg: r.weg.map(it => it.id), dazu: r.dazu.map(her), n: r.n };
   }
   function satz(r, nur) {
-    if (nur) return 'In sanften Bögen – Strg+Z nimmt es zurück.';
+    if (nur) return 'In sanften Bögen. „Rückgängig“ nimmt es zurück.';
     const n = r.n,
       T = [];
     if (n.wege) T.push(n.wege === 1 ? 'ein Weg' : n.wege + ' Wege');
     if (n.flaechen) T.push(n.flaechen === 1 ? 'eine Fläche' : n.flaechen + ' Beete und Flächen');
     if (n.linien) T.push(n.linien === 1 ? 'eine Hecke' : n.linien + ' Hecken und Zäune');
     const was = T.length < 2 ? T.join('') : T.slice(0, -1).join(', ') + ' und ' + T[T.length - 1];
-    return `Aus ${r.weg.length} geraden Teilen: ${was} in sanften Bögen. Strg+Z nimmt es zurück.`;
+    return `Aus ${r.weg.length} geraden Teilen: ${was} in sanften Bögen. „Rückgängig“ nimmt es zurück.`;
   }
   // the button. nur: the id of one thing (0: the whole plan) → { ok, weg, dazu, ids, n } or { ok: false }
   function mache(nur = 0, still = false) {

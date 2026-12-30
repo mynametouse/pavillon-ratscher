@@ -64,7 +64,8 @@ export function sammle() {
       const f = path.join(path.dirname(m), a);
       if (!L.includes(f) && fs.existsSync(path.join(KOPIE, f))) L.push(f);
     }
-    for (const m of L) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
+    // (V60: the finger words are in the list of modules since Falko's own garden uses them too; its rules are no sentences – as above)
+    for (const m of L) if (!m.startsWith('grund/sprache/')) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
   }
   nimm(pflanzensaetze());
   return S;

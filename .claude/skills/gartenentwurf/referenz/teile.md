@@ -1,0 +1,77 @@
+# Teile: wenn nur ein Stück Garten gefragt ist
+
+Auch ein Stück gehört zu einem Ganzen. Vor dem ersten Strich drei Fragen: Von wo sieht man es? Wer geht wie oft hindurch? Was grenzt an? Danach gilt dieselbe Reihenfolge wie beim ganzen Garten, nur kürzer: Zweck, offene Fläche, Weg, Pflanzen.
+Maße ohne Quelle sind Erfahrungswerte.
+
+## Vorgarten
+
+- Der Weg zur Haustür ist das Erste: 1,20 bis 1,50 m breit, geradeaus oder in einem einzigen Knick, abends beleuchtet, bei Regen trocken.
+- Räder und Tonnen bekommen einen festen Platz am Tor, seitlich, von der Tür aus verdeckt: für drei Tonnen 2,2 × 0,9 m, je Rad 0,7 × 2 m.
+- Der Rest ist **eine** Pflanzung, nicht fünf Einzelstücke im Kies. Ein kleiner Baum (Felsenbirne, Zierapfel, Kornelkirsche), darunter eine geschlossene Decke aus wenigen Arten.
+- Reine Schotterflächen sind in mehreren Ländern verboten, werden im Sommer heiß und nach drei Jahren doch grün.
+- Vor dem Küchenfenster niedrig bleiben, wer die Straße sehen will.
+
+## Terrasse
+
+- Tiefe zuerst: 2,90 m sind das Minimum, 3,50 bis 4 m gut. Eine breite, flache Terrasse ist ein Gang.
+- Tisch und Liegen sind zwei Orte. Wer beides will, braucht rund 25 m² oder zwei Plätze.
+- Mittags braucht es Schatten: Der Baum im Südwesten kühlt besser als jede Markise und lässt im Winter Licht ins Haus.
+- An den Rändern pflanzen, sonst sitzt man auf einer Bühne. Ein Beet von 1 m Tiefe an zwei Seiten genügt.
+- Gleich hoch wie der Boden drinnen, dafür an der Tür eine Rinne. Gefälle 2 Prozent vom Haus weg.
+
+## Sichtschutz
+
+- Erst fragen, wovor: Ein Fenster im ersten Stock braucht einen Baum oder ein Dach aus Ranken, kein Zaun hilft. Gegen den Blick vom Nebentisch reichen 1,60 m, gegen den Weg nebenan 1,80 m.
+- Nah an dem, der sitzt, ist er kleiner: Eine Wand von 2 × 1,8 m am Sitzplatz leistet so viel wie 15 m Hecke an der Grenze.
+- Hecke, Rankgitter, Wand abwechseln. Eine einzige Länge von 20 m Zaun macht jeden Garten eng.
+- Hecke kostet Zeit (drei bis fünf Jahre bis sie dicht ist) und 0,6 bis 0,8 m Breite, ein berankter Zaun 0,3 m.
+- Höhe und Abstand: `garten.mjs recht --land …`. Über 1,80 bis 2 m wird es fast überall eine Bausache.
+
+## Hang und Böschung
+
+- Eben machen, wo man steht, sitzt oder erntet. Den Rest schräg lassen und bepflanzen.
+- Bis 1 : 2 hält eine Böschung mit Pflanzen, steiler braucht sie Mauer, Steine oder Palisaden.
+- Zwei Mauern von 80 cm mit einem Beet dazwischen sehen besser aus als eine von 1,60 m und brauchen meist keinen Statiker.
+- Wege quer zum Hang, Treppen dort, wo es sein muss. Bodendecker dicht setzen, 8 bis 10 je m², und das erste Jahr mulchen, sonst spült der Regen alles ins Tal.
+
+## Streifen neben dem Haus
+
+- Unter 1,2 m: nur Weg, Wand berankt. Bis 2 m: Weg an der Grenze oder in der Mitte, dazu ein Beet von 40 bis 60 cm am Haus oder Zaun. Ab 2,5 m: ein Ort, etwa für Holz, Regentonne, Kübel.
+- Fester Belag, 1 m breit für die Schubkarre, 2 Prozent Gefälle vom Haus weg.
+- Am Ende etwas, das man sieht: ein Topf, ein Tor, ein Strauch.
+
+## Innenhof und Schattenhof
+
+- Boden hell, Pflanzen mit Blattformen statt Blüten: Farne, Funkien, Elfenblumen, Christrosen, ein mehrstämmiger Fächerahorn oder eine Felsenbirne.
+- Ein Baum in der Mitte oder leicht daneben macht aus einem Loch einen Raum. Bank ringsum oder daneben.
+- Wasser hört man hier besser als irgendwo sonst: ein kleines Becken, eine Rinne.
+- Boden offen lassen, wo es geht. Regen braucht einen Ablauf, bevor gepflastert wird.
+
+## Spielen
+
+- Von Küche und Terrasse zu sehen, fünf bis zwölf Meter weg, mittags im Halbschatten.
+- Schaukel: vorne und hinten zwei Meter frei, weicher Boden (Rasen, 30 cm Holzschnitzel). Sand unter einem Deckel, 1,5 × 1,5 m reicht lange.
+- Was Kinder in fünf Jahren wollen, ist eine Wiese und ein Versteck. Aus dem Sandkasten wird dann ein Beet: gleich so bauen.
+
+## Gemüse
+
+- Sechs Stunden Sonne, Wasser in zehn Metern, kurzer Weg zur Küche. Fehlt eins davon, wird es nichts.
+- Anfangen mit 8 bis 12 m²: vier Beete von 1,2 × 2 m und 40 cm Weg dazwischen. Für einen Menschen rund 20 m² im Lauf der Jahre.
+- Hochbeet dort, wo der Rücken es verlangt oder der Boden nichts taugt. Sonst trägt ebene Erde genauso, kostet nichts und trocknet langsamer aus.
+
+## Rasen ersetzen
+
+- Zuerst fragen, wo jemand geht, liegt oder spielt. Nur dort bleibt Rasen.
+- Schatten: Waldboden aus Elfenblume, Storchschnabel, Waldmeister. Sonne und Trockenheit: Kiesbeet mit Stauden oder magere Wiese. Seltener begangen: Kräuterrasen, sechsmal mähen statt fünfundzwanzigmal.
+- Eine Blumenwiese will mageren Boden. Auf gutem Gartenboden wird sie Gras, außer man trägt ihn 15 cm ab oder mischt Sand ein.
+
+## Stellplatz und Einfahrt
+
+- Ein Auto: 3 × 5,5 m, neben einer Wand 3,3 m breit. Fahrspuren von je 50 cm mit Grün dazwischen genügen.
+- Rasenfugen, Schotterrasen oder Kies in Waben lassen Regen durch. In vielen Gemeinden kostet versiegelte Fläche Gebühr.
+
+## Balkon und Dachterrasse
+
+- Erst die Last klären: Feuchte Erde wiegt rund 1.600 kg je m³. Übliche Balkone tragen 300 bis 400 kg je m², auf Dächern entscheidet der Statiker.
+- Wenige große Kübel (ab 40 Liter) statt vieler kleiner: Sie trocknen langsamer aus und frieren seltener durch.
+- Ein Gerüst (Kletterpflanze, kleiner Baum), ein Teppich (Thymian, Storchschnabel), dazwischen Wechselndes.

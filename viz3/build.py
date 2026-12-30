@@ -11,7 +11,7 @@ inline, assemble the page in dist/ (pavillon-ratscher.html = Claude artifact, in
   page: shell/parts.txt (head, css/*.css, header, panels, menu, windows, notes, tail) joined in order
   DIST=<dir> builds into another folder; PACK=0 keeps the images of the glTF models as separate files (full build)
 """
-import json, os, sys, glob, hashlib, subprocess
+import json, os, re, sys, glob, hashlib, subprocess
 H = os.path.dirname(os.path.abspath(__file__)); SP = os.path.dirname(H)
 A = os.environ.get('PAV_ASSETS') or os.path.join(SP, 'assets'); D = os.path.join(H, os.environ.get('DIST', 'dist'))
 sys.path.insert(0, H)
@@ -166,6 +166,10 @@ r = subprocess.run(cmd, cwd=H, capture_output=True, text=True)
 if r.returncode: print(r.stdout, r.stderr); sys.exit(1)
 if r.stderr.strip(): print(r.stderr[:2000])
 app = open(os.path.join(D, 'app.js')).read()
+# (V60: a browser keeps a program whose letters all fit into one byte in half the memory, 19 MB instead of 38 – and forty-eight dashes and quotation marks in patterns, the only letters
+# esbuild leaves as they are, made all of it wide. Written as numbers they mean the same)
+schmal = lambda t: re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], t)
+app = schmal(app); open(os.path.join(D, 'app.js'), 'w').write(app)
 # ---- packages loaded on demand (src/lazy/*.js → dist/lazy/*.js, always minified; e.g. the Anthropic SDK for npc/ki.js) ----
 for _lz in sorted(glob.glob(os.path.join(H, 'src', 'lazy', '*.js'))):
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', _lz, '--bundle', '--minify', '--format=esm', '--target=es2020',

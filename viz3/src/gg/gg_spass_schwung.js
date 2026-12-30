@@ -79,6 +79,11 @@ export const GGSPSCHWUNG = (() => {
     };
     GGSPASS.nutze({
       X,
+      finger: () => [
+        ['Vor', 'w', 1],
+        ['Zurück', 's', 1],
+        ['Abspringen', 'q'],
+      ],
       ende: () => {
         if (wind) wind.aus();
         LETZTE.t = t;
@@ -91,7 +96,10 @@ export const GGSPSCHWUNG = (() => {
     });
     PLAY.sit(seat);
     GGSPKLANG.spiele('knarr', st.x, st.y);
-    GGSPASS.hinweis('Schwung holen: <b>W</b>, wenn es vorwärts geht, <b>S</b> beim Zurück · <b>Q</b> springt ab');
+    GGSPASS.hinweis(
+      'Schwung holen: <b>W</b>, wenn es vorwärts geht, <b>S</b> beim Zurück · <b>Q</b> springt ab',
+      'Schwung holen: „Vor“ halten, wenn es vorwärts geht, dann „Zurück“'
+    );
     X.laeuft(dt => {
       t += dt;
       const h = Math.min(dt, 0.1),

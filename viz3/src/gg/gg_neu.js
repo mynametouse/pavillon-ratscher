@@ -16,7 +16,7 @@ export const GGNEU = (() => {
   const KANN = [
     {
       name: 'Vorlagen',
-      satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
+      satz: 'Ein ganzer Garten auf einmal, bei Tag und am Abend',
       bild: () => BASE + 'gaerten/v-abendgarten-abend.jpg',
       hin: regal('gaerten'),
     },
@@ -28,7 +28,7 @@ export const GGNEU = (() => {
     },
     {
       name: 'Wege und Beete zeichnen',
-      satz: 'Mit gedrückter Maus ziehen, die Bögen kommen von selbst',
+      satz: 'Einfach ziehen, die Bögen kommen von selbst',
       bild: () => GGSZBILD.url('laternenweg', 'tag'),
       hin: regal('wege'), // (all its groups: ways, beds, lawns, water, fences – the shelf and its first group have the same name)
     },
@@ -77,16 +77,18 @@ export const GGNEU = (() => {
   };
   const NEUES = [
     {
+      name: GGFINGER.an() ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy',
+      satz: GGFINGER.an()
+        ? 'Dann öffnet er sich wie eine App, und deine Entwürfe bleiben da'
+        : 'Planen, Werkstatt, hindurchgehen: alles mit dem Finger. So kommt er dorthin',
+      bild: idee('handy'),
+      hin: () => window.GGHANDYLINK.zeige(),
+    },
+    {
       name: 'Gartenplan zum Ausdrucken',
       satz: 'Plan im Maßstab, jede Pflanze, der Einkauf und was in welchem Monat drankommt',
       bild: idee('papier'),
       hin: GG => GG.tue('listen'),
-    },
-    {
-      name: 'Alltägliches im Regal',
-      satz: 'Trampolin, Strandkorb, Grill, Wäschespinne, Mülltonnen: dreißig Dinge mehr',
-      bild: () => karte('moebel', 'al-strandkorb'),
-      hin: regal('dinge'),
     },
     {
       name: 'Bretter aus ganzen Platten',
@@ -96,7 +98,7 @@ export const GGNEU = (() => {
     },
     {
       name: 'Anderen Garten planen',
-      satz: 'Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen',
+      satz: 'Für Familie und Freunde: Ort suchen, Grenze setzen, Vorschläge ansehen',
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
@@ -105,7 +107,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V59',
+  const VERSION = 'V60',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },
@@ -171,7 +173,7 @@ export const GGNEU = (() => {
       da = kennt(),
       NEU = LISTEN[nr].L;
     el.innerHTML =
-      `<div class="gg-neu-k"><header><h3 id="ggneu-t">${neu ? 'Was ist neu?' : da ? 'Was der Garten kann' : 'Willkommen im Garten'}</h3><span class="gg-leise">${neu || da ? 'Ein Klick führt hin.' : 'So kannst du anfangen – ein Klick führt hin.'}</span></header><div class="gg-neu-g">` +
+      `<div class="gg-neu-k"><header><h3 id="ggneu-t">${neu ? 'Was ist neu?' : da ? 'Was der Garten kann' : 'Willkommen im Garten'}</h3><span class="gg-leise">${neu || da ? 'Jedes Bild führt hin.' : 'So kannst du anfangen, jedes Bild führt hin.'}</span></header><div class="gg-neu-g">` +
       NEU.map((n, i) => {
         let u = '';
         try {

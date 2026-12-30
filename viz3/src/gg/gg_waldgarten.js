@@ -460,7 +460,7 @@ export const GGWALD = (() => {
       h += '<button type="button" class="gg-wald-mehr weiter" data-insel="1">Eine ganze Pflanzinsel aussuchen</button>';
     if (R.linien(D.paare, '', 22, sorte).length)
       h +=
-        '<p class="gg-wald-tipp"><i class="gut"></i> hilft <i class="schlecht"></i> stört. Klick im Bild auf eine Pflanze zeigt ihre Linien.</p>';
+        '<p class="gg-wald-tipp"><i class="gut"></i> hilft <i class="schlecht"></i> stört. Wähl im Bild eine Pflanze, und du siehst ihre Linien.</p>';
     return h;
   }
   // the chosen one: how it is, who helps it, whom it helps, who takes something away

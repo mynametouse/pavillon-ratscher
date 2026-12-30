@@ -48,6 +48,7 @@ import { GGWERK } from './gg_werkstatt.js';
 import { GGANSICHT } from './gg_ansicht.js';
 import { GGSLICHT } from './gg_schau_licht.js'; // V53
 import { GGAR } from './gg_ansicht_rein.js';
+import { GGBLATT } from './gg_blatt.js';
 import { GGVOR } from './gg_vor.js';
 import { GGWOBEN } from './gg_werk_oben.js';
 import { GGWEIN } from './gg_werk_einrichten.js';
@@ -532,7 +533,8 @@ export const GGWB = (() => {
       { id: 'oben', name: 'Von oben', titel: 'Genau von oben, ohne Dach', oben: true, auf: true },
     ];
   }
-  const zuBis = () => (S.el && !S.el.hidden ? S.el.offsetLeft + S.el.offsetWidth : 0);
+  // (V60: on a phone it lies below, and GGBLATT moves the picture up)
+  const zuBis = () => (S.el && !S.el.hidden && !GGBLATT.an() ? S.el.offsetLeft + S.el.offsetWidth : 0);
   // straight down: hall, garage and all that stands in the yard fill what the window leaves free, the yard is at the lower edge
   function hinOben(el = 82) {
     const c = $('p-3d').querySelector('canvas'),
@@ -546,7 +548,8 @@ export const GGWB = (() => {
       y0 = Math.min(...Q.map(r => r[2])),
       y1 = max(...Q.map(r => r[3])),
       zu = zuBis() > w * 0.75 ? 0 : zuBis(),
-      px = Math.min((w - zu - 40) / (x1 - x0 + 0.6), (h - 150) / (y1 - y0 + 0.6)),
+      tief = GGBLATT.an(),
+      px = Math.min((w - zu - (tief ? 12 : 40)) / (x1 - x0 + 0.6), (tief ? GGBLATT.frei() : h - 150) / (y1 - y0 + 0.6)),
       fov = (window.GAME && window.GAME.cam && window.GAME.cam.fov) || 45,
       r = h / (2 * Math.tan((fov * Math.PI) / 360) * px);
     return GGVOR.hin({ v: [(x0 + x1) / 2 + zu / 2 / px, (y0 + y1) / 2 + 0.15, 0.4, r, el, 0] });
@@ -557,6 +560,8 @@ export const GGWB = (() => {
     const c = $('p-3d').querySelector('canvas'),
       w = c ? c.clientWidth : 0,
       zu = zuBis();
+    // (a phone held upright is narrow, and half of its height is the window's: farther back, until all of it is in the picture)
+    if (B.v && GGBLATT.an()) return GGVOR.hin({ v: [...B.v.slice(0, 3), B.v[3] * 1.35, ...B.v.slice(4)] });
     if (!B.v || !w || !zu || zu > w * 0.75) return GGVOR.hin(B);
     // (it steps back and turns its head, it does not walk aside: there stand trees)
     const [x, y, z, r, el, az] = B.v,
@@ -1104,7 +1109,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
       .map(([k, n]) => chip('wbe', k, n, S.ebene === k))
       .join('')}</div>
 <div class="wb-plan">${FWBILD.svg(E.W, E.st, E.plan, E.moebel, { ebene: S.ebene, ort: S.ort, licht: E.licht })}</div>
-<p class="wb-unter">${S.ebene === 'weg' ? `Ein Brett legt hier ${zahl(E.plan.m)} Meter zurück. Klick auf einen Platz, und die Ansicht fliegt hin.` : S.ebene === 'lager' ? 'Was hängt, braucht keinen Boden: Wände und Dach tragen das Lager.' : esc(E.V.strom.satz)}</p>
+<p class="wb-unter">${S.ebene === 'weg' ? `Ein Brett legt hier ${zahl(E.plan.m)} Meter zurück. Wähl einen Platz, und die Ansicht fliegt hin.` : S.ebene === 'lager' ? 'Was hängt, braucht keinen Boden: Wände und Dach tragen das Lager.' : esc(E.V.strom.satz)}</p>
 <ol class="wb-liste">${L.map(q => `<li${q.ort === S.ort && S.ort ? ' class="an"' : ''}><button type="button" data-wbo="${q.ort}"><i>${q.nr || ''}</i><span><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span></button></li>`).join('')}</ol>`; // prettier-ignore
   }
   const einO = () => ({ hat: hat(), stufen: FWERKST.STUFEN, sel: GGWOBEN.S.sel, var: M.var, auf: !!S.falt.spaeter });

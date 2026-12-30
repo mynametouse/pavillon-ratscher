@@ -19,6 +19,8 @@ export const GGEINLEKTION = (() => {
   const q = s => document.querySelector(s),
     da = e => !!e && !e.hidden && e.getClientRects().length > 0,
     T = t => `<kbd>${t}</kbd>`,
+    // (v60) with fingers there is neither a key nor the wheel of a mouse: the same step in other words
+    F = () => !!(window.GGFINGER && window.GGFINGER.an()),
     safe = (f, d) => {
       try {
         return f();
@@ -56,15 +58,21 @@ export const GGEINLEKTION = (() => {
     const GG = window.GG;
     if (GG.armiert) return null;
     const zu = q('#ggbib.zu [data-bib="auf"]');
-    if (da(zu)) return { ziel: zu, satz: 'Links ist die <b>Bibliothek</b>. Klick sie auf.' };
+    if (da(zu))
+      return {
+        ziel: zu,
+        satz: F()
+          ? 'Hier geht es zur <b>Bibliothek</b>. Tippe darauf.'
+          : 'Links ist die <b>Bibliothek</b>. Klick sie auf.',
+      };
     const f = q(`#ggbib .gg-regale [data-fach="${fach}"]`);
     if (f && f.getAttribute('aria-selected') !== 'true')
-      return { ziel: f, satz: `Links steht alles, was in den Garten kann. Klick auf <b>${f.textContent.trim()}</b>.` };
+      return { ziel: f, satz: F() ? `Hier steht alles, was in den Garten kann. Tippe auf <b>${f.textContent.trim()}</b>.` : `Links steht alles, was in den Garten kann. Klick auf <b>${f.textContent.trim()}</b>.` }; // prettier-ignore
     const g = q(`#ggbib h5[data-gruppe="${gruppe}"]`),
       k = q(`#ggbib .gg-card[data-fam="${fam}"]`);
-    if (da(k)) return { ziel: k, satz: `Klick auf <b>${name}</b>.` };
-    if (g) return { ziel: g, satz: `Klick auf <b>${gruppe}</b>.` };
-    return { ziel: q('#ggbib'), satz: `Such dir links <b>${name}</b> aus.` };
+    if (da(k)) return { ziel: k, satz: F() ? `Tippe auf <b>${name}</b>.` : `Klick auf <b>${name}</b>.` };
+    if (g) return { ziel: g, satz: F() ? `Tippe auf <b>${gruppe}</b>.` : `Klick auf <b>${gruppe}</b>.` };
+    return { ziel: q('#ggbib'), satz: F() ? `Such dir <b>${name}</b> aus.` : `Such dir links <b>${name}</b> aus.` };
   }
   async function nimm(H, fach, gruppe, fam, name) {
     for (let i = 0; i < 6; i++) {
@@ -76,6 +84,18 @@ export const GGEINLEKTION = (() => {
     return !!window.GG.armiert;
   }
   const neuSeit = c => items().filter(i => i.id >= c.nid);
+  // (v60) on a phone the library and the properties cover the garden: away with both where the step is about the garden itself
+  const freieSicht = H => {
+    if (!(window.GERAET && window.GERAET.handy)) return;
+    safe(() => window.GG.waehle(null));
+    const zu = () => {
+      const b = q('#ggbib:not(.zu) [data-bib="zu"]');
+      if (da(b)) H.leise(b);
+    };
+    zu();
+    // (with the properties gone the library comes back into their place)
+    setTimeout(zu, 350);
+  };
   // ---------------------------------------------------------------- the garden ----------------------------------------------------------------
   const garten = [
     {
@@ -84,10 +104,16 @@ export const GGEINLEKTION = (() => {
       beginn: c => Object.assign(c, { az: P.az, el: P.el, r: P.r, r0: P.r, d: 0, z: 0 }),
       satz: (c, mach) =>
         !mach
-          ? 'Ziehen dreht den Blick, das Mausrad holt den Garten näher heran.'
+          ? F()
+            ? 'Ein Finger dreht den Blick, zwei Finger holen den Garten näher heran.'
+            : 'Ziehen dreht den Blick, das Mausrad holt den Garten näher heran.'
           : c.d < 22
-            ? 'Halt die Maustaste gedrückt und zieh über den Rasen. So drehst du den Blick.'
-            : 'Gut. Und jetzt das <b>Mausrad</b>: Es holt den Garten näher.',
+            ? F()
+              ? 'Zieh mit einem Finger über den Rasen. So drehst du den Blick.'
+              : 'Halt die Maustaste gedrückt und zieh über den Rasen. So drehst du den Blick.'
+            : F()
+              ? 'Gut. Und jetzt <b>zwei Finger</b>: Auseinander holen sie den Garten näher.'
+              : 'Gut. Und jetzt das <b>Mausrad</b>: Es holt den Garten näher.',
       ziel: () => null,
       fertig(c) {
         c.d += Math.abs(P.az - c.az) + Math.abs(P.el - c.el);
@@ -114,8 +140,12 @@ export const GGEINLEKTION = (() => {
         return mach
           ? r
             ? r.satz
-            : 'Jetzt in den Garten klicken, dorthin, wo sie stehen soll.'
-          : 'Links aussuchen, in den Garten klicken. Schon steht die Bank da.';
+            : F()
+              ? 'Jetzt in den Garten tippen, dorthin, wo sie stehen soll.'
+              : 'Jetzt in den Garten klicken, dorthin, wo sie stehen soll.'
+          : F()
+            ? 'Aussuchen, in den Garten tippen. Schon steht die Bank da.'
+            : 'Links aussuchen, in den Garten klicken. Schon steht die Bank da.';
       },
       ziel: () => {
         const r = regal('dinge', 'Sitzen und Tische', 'bank', 'Bank');
@@ -140,9 +170,13 @@ export const GGEINLEKTION = (() => {
         const it = ding(c.id),
           weit = it && Math.hypot(it.x - c.x, it.y - c.y) > 0.25;
         return !mach
-          ? `Ziehen verschiebt, ${T('R')} dreht. Rechts stehen Größe, Ausführung und Preis.`
+          ? F()
+            ? 'Ziehen verschiebt, der weiße Punkt im Ring dreht. Unten stehen Größe, Ausführung und Preis.'
+            : `Ziehen verschiebt, ${T('R')} dreht. Rechts stehen Größe, Ausführung und Preis.`
           : weit
-            ? `Gut. Und jetzt ${T('R')}, das dreht sie ein Stück.`
+            ? F()
+              ? 'Gut. Und jetzt zieh am <b>weißen Punkt</b> im Ring, das dreht sie.'
+              : `Gut. Und jetzt ${T('R')}, das dreht sie ein Stück.`
             : 'Zieh die Bank an einen anderen Platz.';
       },
       ziel: c => {
@@ -182,8 +216,12 @@ export const GGEINLEKTION = (() => {
         return mach
           ? r
             ? r.satz
-            : 'Maustaste gedrückt halten und durchs Gras ziehen. Rund wird er von selbst.'
-          : 'Wege und Beete zeichnest du mit gedrückter Maustaste. Rund werden sie von selbst.';
+            : F()
+              ? 'Zieh mit dem Finger durchs Gras. Rund wird er von selbst.'
+              : 'Maustaste gedrückt halten und durchs Gras ziehen. Rund wird er von selbst.'
+          : F()
+            ? 'Wege und Beete zeichnest du mit dem Finger. Rund werden sie von selbst.'
+            : 'Wege und Beete zeichnest du mit gedrückter Maustaste. Rund werden sie von selbst.';
       },
       ziel: () => {
         const r = regal('wege', 'Wege und Plätze', 'weg', 'Weg');
@@ -202,16 +240,23 @@ export const GGEINLEKTION = (() => {
     {
       id: 'zurueck',
       titel: 'Nichts geht kaputt',
-      beginn: c => {
+      beginn: (c, H) => {
         c.n = items().length;
         c.weg = false;
+        freieSicht(H);
       },
       satz: (c, mach) =>
         !mach
-          ? `Der Pfeil oben nimmt den letzten Schritt zurück, der daneben holt ihn wieder. Tasten: ${T('Strg')} ${T('Z')} und ${T('Strg')} ${T('Y')}.`
+          ? F()
+            ? 'Der Pfeil oben nimmt den letzten Schritt zurück, der daneben holt ihn wieder.'
+            : `Der Pfeil oben nimmt den letzten Schritt zurück, der daneben holt ihn wieder. Tasten: ${T('Strg')} ${T('Z')} und ${T('Strg')} ${T('Y')}.`
           : !c.weg
-            ? `Der Pfeil oben nimmt den letzten Schritt zurück, ${T('Strg')} ${T('Z')} auch. Probier es.`
-            : `Und wieder her damit: der Pfeil daneben, oder ${T('Strg')} ${T('Y')}.`,
+            ? F()
+              ? 'Der Pfeil oben nimmt den letzten Schritt zurück. Probier es.'
+              : `Der Pfeil oben nimmt den letzten Schritt zurück, ${T('Strg')} ${T('Z')} auch. Probier es.`
+            : F()
+              ? 'Und wieder her damit: der Pfeil daneben.'
+              : `Und wieder her damit: der Pfeil daneben, oder ${T('Strg')} ${T('Y')}.`,
       ziel: c => q(`#ggtop [data-gg="${c.weg ? 'redo' : 'undo'}"]`),
       fertig: c => {
         const n = items().length;
@@ -230,13 +275,20 @@ export const GGEINLEKTION = (() => {
     {
       id: 'licht',
       titel: 'Ein anderes Licht',
-      beginn: c => (c.war = licht()),
+      beginn: (c, H) => {
+        c.war = licht();
+        freieSicht(H);
+      },
       satz: (c, mach) =>
         !mach
           ? 'Oben stehen Jahreszeit und Licht: Morgennebel, Abendlicht, Herbst oder Schnee.'
           : da(q('#ggzeit'))
-            ? 'Klick auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
-            : 'Oben stellst du Jahreszeit und Licht ein. Klick auf das Zeichen.',
+            ? F()
+              ? 'Tippe auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
+              : 'Klick auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
+            : F()
+              ? 'Oben stellst du Jahreszeit und Licht ein. Tippe auf das Zeichen.'
+              : 'Oben stellst du Jahreszeit und Licht ein. Klick auf das Zeichen.',
       ziel: () => (da(q('#ggzeit')) ? q('#ggzeit [data-stim="abend"]') : q('#ggtop [data-knopf="jahreszeit"]')),
       fertig: c => licht() !== c.war,
       async tu(H) {
@@ -250,13 +302,20 @@ export const GGEINLEKTION = (() => {
     {
       id: 'hinein',
       titel: 'Hineingehen',
-      beginn: c => Object.assign(c, { x: NaN, y: NaN, w: 0 }),
+      beginn: (c, H) => {
+        Object.assign(c, { x: NaN, y: NaN, w: 0 });
+        freieSicht(H);
+      },
       satz: (c, mach) =>
         P.mode !== 'walk'
           ? mach
-            ? 'Unten wechselst du die Ansicht. Klick auf <b>Zu Fuß</b>.'
+            ? F()
+              ? 'Unten wechselst du die Ansicht. Tippe auf <b>Zu Fuß</b>.'
+              : 'Unten wechselst du die Ansicht. Klick auf <b>Zu Fuß</b>.'
             : 'Unten wechselst du die Ansicht: Plan, Vogelblick oder mitten hinein.'
-          : `Geh zu deiner Bank: ${T('W')} ${T('A')} ${T('S')} ${T('D')}, die Maus schaut. ${T('Alt')} gibt die Maus frei.`,
+          : F()
+            ? 'Geh zu deiner Bank: Der Kreis unten links geht, Wischen schaut sich um.'
+            : `Geh zu deiner Bank: ${T('W')} ${T('A')} ${T('S')} ${T('D')}, die Maus schaut. ${T('Alt')} gibt die Maus frei.`,
       ziel: () => {
         if (P.mode !== 'walk') return q('#gghebel [data-v="fuss"]');
         const it = items().find(i => i.typ !== 'weg-frei');
@@ -301,7 +360,7 @@ export const GGEINLEKTION = (() => {
       id: 'bereich',
       titel: 'Der Bereich Werkstatt',
       geht: () => !WB().S.an,
-      satz: () => 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.',
+      satz: () => (F() ? 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Tippe auf die <b>Werkstatt</b>.' : 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.'), // prettier-ignore
       ziel: () => q('#ggtop [data-bereich="werkstatt"]'),
       fertig: () => WB().S.an,
       tu: H => H.klick(() => q('#ggtop [data-bereich="werkstatt"]')),
@@ -310,7 +369,7 @@ export const GGEINLEKTION = (() => {
       id: 'wahl',
       titel: 'Auswählen',
       satz: (c, mach) =>
-        `Fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu.${mach ? ' Klick eine an, und sie steht im Garten.' : ' Ein Klick, und sie steht im Garten.'}`,
+        `Fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu.${F() ? ' Einmal tippen, und sie steht im Garten.' : mach ? ' Klick eine an, und sie steht im Garten.' : ' Ein Klick, und sie steht im Garten.'}`,
       ziel: () => {
         const k = !WB().S.id && q('#ggwb [data-wb="giebel"]');
         return k ? k.parentElement : null;
@@ -327,7 +386,7 @@ export const GGEINLEKTION = (() => {
       id: 'einrichten',
       titel: 'Von oben hinein',
       satz: (c, mach) =>
-        `Unter <b>Einrichten</b> schaust du von oben in die echte Halle, das Dach ist weg.${mach ? ' Klick darauf.' : ''}`,
+        `Unter <b>Einrichten</b> schaust du von oben in die echte Halle, das Dach ist weg.${mach ? (F() ? ' Tippe darauf.' : ' Klick darauf.') : ''}`,
       ziel: () => q('#ggwb [data-wbk="einrichten"]'),
       fertig: () => WB().S.schritt === 'einrichten',
       async tu(H) {
@@ -354,7 +413,9 @@ export const GGEINLEKTION = (() => {
       titel: 'Umstellen',
       beginn: c => (c.n = WB().S.vor.length),
       satz: (c, mach) =>
-        `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, R dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`,
+        F()
+          ? `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, der Knopf „Drehen“ dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`
+          : `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, R dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`,
       ziel: () => q('#ggwbn [data-wn="kreis"]') || q('#ggwbn button'),
       weiter: () => 'Weiter',
       fertig: c => WB().S.vor.length > c.n && !WB().S.baut,
@@ -377,7 +438,7 @@ export const GGEINLEKTION = (() => {
       satz: (c, mach) =>
         WB().S.schritt === 'zusehen'
           ? '<b>Von oben zusehen</b> zeigt, wie ein Brett durch genau diese Halle läuft, <b>Aus der Nähe</b> jeden Handgriff. Darunter steht, wohin die Minuten gehen.'
-          : `Unter <b>Zusehen</b> entsteht darin ein Brett.${mach ? ' Klick darauf.' : ''}`,
+          : `Unter <b>Zusehen</b> entsteht darin ein Brett.${mach ? (F() ? ' Tippe darauf.' : ' Klick darauf.') : ''}`,
       ziel: () => (WB().S.schritt === 'zusehen' ? q('#ggwb [data-wba="oben"]') : q('#ggwb [data-wbk="zusehen"]')),
       weiter: () => (WB().S.schritt === 'zusehen' ? 'Weiter' : ''),
       fertig: () => false,
@@ -406,7 +467,7 @@ export const GGEINLEKTION = (() => {
       id: 'rein',
       titel: 'Einfach hineingehen',
       geht: () => !GN().an,
-      satz: () => 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.',
+      satz: () => (F() ? 'Tippe oben auf das Blatt, <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.' : 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.'), // prettier-ignore
       ziel: () => q('#ggtop [data-bereich="geniessen"]'),
       fertig: () => GN().an,
       tu: H => H.klick(() => q('#ggtop [data-bereich="geniessen"]')),
@@ -415,7 +476,7 @@ export const GGEINLEKTION = (() => {
       id: 'gehen',
       titel: 'Ein paar Schritte',
       beginn: c => Object.assign(c, { x: NaN, w: 0 }),
-      satz: () => `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut.`,
+      satz: () => (F() ? 'Der Kreis unten links geht, Wischen schaut sich um.' : `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut.`), // prettier-ignore
       ziel: () => null,
       fertig(c) {
         if (document.body.dataset.ggFlug || P.mode !== 'walk') return false;
@@ -430,7 +491,9 @@ export const GGEINLEKTION = (() => {
       titel: 'Alles lässt sich benutzen',
       beginn: c => (c.n = GN().S.n.tun),
       satz: () =>
-        `Stell dich vor einen Stuhl, eine Tür oder den Grill. Ein kleines Zeichen sagt, was geht, ${T('E')} oder ein Klick tut es.`,
+        F()
+          ? 'Stell dich vor einen Stuhl, eine Tür oder den Grill. Ein kleines Zeichen sagt, was geht, Tippen tut es.'
+          : `Stell dich vor einen Stuhl, eine Tür oder den Grill. Ein kleines Zeichen sagt, was geht, ${T('E')} oder ein Klick tut es.`,
       ziel: () => null,
       fertig: c => GN().S.n.tun > c.n || !!PLAY.seat,
       async tu(H) {
@@ -444,9 +507,13 @@ export const GGEINLEKTION = (() => {
       beginn: c => Object.assign(c, { n: GN().S.n.zeit, t: CLOCK.t }),
       // (sitting, the same key lets the day run on: gg/gg_verweilen.js)
       satz: () =>
-        PLAY.seat
-          ? `${T('T')} lässt den Tag schneller laufen, bis in den Abend. Die Laternen gehen von selbst an.`
-          : `${T('T')} macht Abend, noch einmal ${T('T')} die Nacht. Die Laternen gehen von selbst an.`,
+        F()
+          ? PLAY.seat
+            ? '<b>Anderes Licht</b> lässt den Tag schneller laufen, bis in den Abend. Die Laternen gehen von selbst an.'
+            : '<b>Anderes Licht</b> macht Abend, noch einmal die Nacht. Die Laternen gehen von selbst an.'
+          : PLAY.seat
+            ? `${T('T')} lässt den Tag schneller laufen, bis in den Abend. Die Laternen gehen von selbst an.`
+            : `${T('T')} macht Abend, noch einmal ${T('T')} die Nacht. Die Laternen gehen von selbst an.`,
       ziel: () => null,
       fertig: c => GN().S.n.zeit > c.n || Math.abs(CLOCK.t - c.t) > 45,
       async tu(H) {
@@ -457,7 +524,7 @@ export const GGEINLEKTION = (() => {
     {
       id: 'heim',
       titel: 'Und wieder zurück',
-      satz: () => `${T('Esc')} bringt dich dorthin zurück, wo du vorher warst. Am Entwurf hat sich nichts geändert.`,
+      satz: () => (F() ? '<b>Zurück zum Planen</b> bringt dich dorthin, wo du vorher warst. Am Entwurf hat sich nichts geändert.' : `${T('Esc')} bringt dich dorthin zurück, wo du vorher warst. Am Entwurf hat sich nichts geändert.`), // prettier-ignore
       ziel: () => null,
       fertig: () => !GN().an,
       tu: () => GN().ende(),

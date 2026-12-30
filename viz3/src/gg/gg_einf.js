@@ -117,6 +117,7 @@ export const GGEIN = (() => {
         merke();
       }
       tippWeg();
+      if (b.dataset.get === 'heim') window.GGHANDYLINK.zeige();
     });
     // what happens in them stays there
     for (const w of [el.karte, el.hub, el.tipp])
@@ -724,19 +725,33 @@ export const GGEIN = (() => {
     !(window.GGNEU && window.GGNEU.offen) &&
     !(window.GGNUR && window.GGNUR.besetzt) &&
     document.body.dataset.modwahl !== '1' &&
-    !document.body.dataset.ggFlug;
+    !document.body.dataset.ggFlug &&
+    // (v60: on foot the circle and the buttons of a game are where a card would lie on a phone)
+    !(GGFINGER.an() && G().ansichtNow() === 'fuss');
   function schau() {
     const g = G();
     if (S.tippAn) {
       S.tippS -= 0.5;
       const w = S.tippAn,
-        da = w === 'wahl' ? !!g.sel : w.startsWith('ansicht:') ? g.ansichtNow() === w.slice(8) : offen().includes(w);
+        da =
+          w === 'heim'
+            ? heim()
+            : w === 'wahl'
+              ? !!g.sel
+              : w.startsWith('ansicht:')
+                ? g.ansichtNow() === w.slice(8)
+                : offen().includes(w);
       if (!da || S.tippS <= 0 || !frei()) tippWeg();
       else tippLage();
       return;
     }
     if (M.aus || !frei() || (navigator.webdriver && !QS.has('einf'))) return;
-    const L = ['ansicht:' + g.ansichtNow(), ...(g.sel && g.sel.art === 'bau' ? ['wahl'] : []), ...offen()],
+    const L = [
+        ...(heim() ? ['heim'] : []),
+        'ansicht:' + g.ansichtNow(),
+        ...(g.sel && g.sel.art === 'bau' ? ['wahl'] : []),
+        ...offen(),
+      ].filter(w => !RN.TIPP[w] || RN.tippText(w, GGFINGER.an())),
       id = RN.tipp(L, M, { jetzt: S.uhr, zuletzt: S.tippT });
     if (!id) return;
     // (a window comes in first, then the hint)
@@ -748,11 +763,17 @@ export const GGEIN = (() => {
     S.tippT = S.uhr;
     S.tippAn = id;
     S.tippS = 14;
-    el.tipp.innerHTML = `<svg class="gg-ic" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.600 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/></svg><p>${esc(RN.TIPP[id])} <button type="button" class="ge-leise" data-get="aus">Keine Tipps mehr</button></p><button type="button" class="gg-sq sm" data-get="zu" aria-label="Verstanden" title="Verstanden"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button>`;
+    el.tipp.innerHTML = `<svg class="gg-ic" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.600 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/></svg><p>${esc(RN.tippText(id, !!(window.GGFINGER && window.GGFINGER.an())))} ${id === 'heim' ? '<button type="button" class="ge-leise" data-get="heim">So geht es</button> ' : ''}<button type="button" class="ge-leise" data-get="aus">Keine Tipps mehr</button></p><button type="button" class="gg-sq sm" data-get="zu" aria-label="Verstanden" title="Verstanden"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button>`;
     el.tipp.hidden = false;
     tippLage();
   }
   const offen = () => safe(() => window.GGFENSTER.offen().map(w => w.id), []);
+  // (v60) in the browser of a phone, as soon as something stands in the garden: the browser may forget a draft, a page on the home screen does not (gg/gg_handylink.js)
+  const heim = () =>
+    GGFINGER.an() &&
+    !!window.GGHANDYLINK &&
+    !window.GGHANDYLINK.app() &&
+    safe(() => window.GBAU.state.items.length + window.GPLAN.state.items.length > 0, false);
   function tippLage() {
     const w = S.tippAn,
       F = feld().getBoundingClientRect(),
@@ -761,14 +782,16 @@ export const GGEIN = (() => {
           ? $('ggeig')
           : w.startsWith('ggpop:')
             ? $('ggpop')
-            : w.startsWith('ansicht:')
+            : w === 'heim' || w.startsWith('ansicht:')
               ? $('gghebel')
               : safe(() => window.GG.gemeldet.find(m => m.id === w).el(), null) || $(w),
       z = kasten(e),
       k = z && { l: z.l - F.left, t: z.t - F.top, r: z.r - F.left, b: Math.min(z.b, z.t + 150) - F.top },
       o = RN.karte(
         { w: F.width, h: F.height },
-        w.startsWith('ansicht:') && z ? { l: z.l - F.left, t: z.t - F.top, r: z.r - F.left, b: z.b - F.top } : k,
+        (w === 'heim' || w.startsWith('ansicht:')) && z
+          ? { l: z.l - F.left, t: z.t - F.top, r: z.r - F.left, b: z.b - F.top }
+          : k,
         { w: el.tipp.offsetWidth, h: el.tipp.offsetHeight },
         rahmen(F)
       );

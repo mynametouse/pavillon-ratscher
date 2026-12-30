@@ -158,7 +158,20 @@ export const GGEINREIN = (() => {
     'ansicht:plan': 'Im Plan stehen Maße und Abstände. Die Taste Tab wechselt die Ansicht.',
     'ansicht:fuss': 'E benutzt, wovor du stehst. H zeigt dieselbe Stelle, wie sie heute aussieht.',
     wahl: 'Rechts stehen Größe, Ausführung und Preis. Mit R drehst du, Entf nimmt es wieder weg.',
+    heim: 'Leg dir den Garten auf den Home-Bildschirm. Dann bleiben deine Entwürfe da.', // (v60: only on a phone or a tablet)
   };
+  // (v60) the same where a finger does it: what a key or the pointer of a mouse does has another way there
+  const TIPPFINGER = {
+    ggvor: 'Einmal tippen baut den Vorschlag in den Garten. Bleiben tut er erst mit „Behalten“.',
+    ggernte: 'Tippe auf eine Pflanze, dann führt der Garten dich zu ihr.',
+    ggbluete: 'Tippe einen Monat an, dann blüht im Garten, was dann blüht.',
+    'ggpop:werkzeuge': 'Am schnellsten findet alles die Suche in der Bibliothek.',
+    'ggpop:hinweise': 'Tippe auf einen Hinweis, dann siehst du die Stelle im Garten.',
+    'ansicht:plan': 'Im Plan stehen Maße und Abstände. Zwei Finger machen ihn größer.',
+    'ansicht:fuss': '', // (the line above says how one walks; the card would lie on the circle)
+    wahl: 'Unten stehen Größe, Ausführung und Preis. Zieh das Stück, und es rückt.',
+  };
+  const tippText = (id, finger) => (finger ? (TIPPFINGER[id] ?? TIPP[id]) : TIPP[id]) || '';
   const RUHE = 25; // s between two hints
   // offen: the names of what is open now, the newest last; s: stand; o: { jetzt, zuletzt } seconds
   function tipp(offen, s, o = {}) {
@@ -216,6 +229,8 @@ export const GGEINREIN = (() => {
     TIPP,
     RUHE,
     tipp,
+    tippText,
+    TIPPFINGER,
     gleit,
     dauer,
     strecke,

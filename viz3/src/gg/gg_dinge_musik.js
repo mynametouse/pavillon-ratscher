@@ -16,7 +16,7 @@ export const GGD_MUSIK = {
     {
       id: 'radio',
       name: 'Radio',
-      text: 'Kleines Radio im Eichengehäuse. Davor stehen und E: Es spielt leise Musik.',
+      text: 'Kleines Radio im Eichengehäuse. Wer davorsteht, stellt es an: leise Musik.',
       kat: 'deko',
       bau: 'radio',
       klein: true,

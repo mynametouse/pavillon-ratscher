@@ -182,7 +182,10 @@ export const GGWERK = (() => {
     let h =
       '<h4>Einrichten</h4><p class="gg-note">' +
       GGr.ic('werk', 14) +
-      '<span>Ein Stück wählen, dann ziehen; R dreht, Pfeiltasten schieben 10 cm.</span></p><div class="gb-chips gg-werk-liste">' +
+      (window.GGFINGER && window.GGFINGER.an()
+        ? '<span>Ein Stück wählen, dann ziehen.</span>'
+        : '<span>Ein Stück wählen, dann ziehen; R dreht, Pfeiltasten schieben 10 cm.</span>') +
+      '</p><div class="gb-chips gg-werk-liste">' +
       L.map(
         E =>
           `<button type="button" data-gw-st="${esc(E.key)}"${E.weg ? ' class="weg" title="weggestellt – wählen, um es zurückzuholen"' : ''}>${esc(E.name)}</button>`

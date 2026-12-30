@@ -382,7 +382,7 @@ export const GGVS = (() => {
       }
       setzeStufe(add, P);
     });
-    toast(`„${name}“ steht im Entwurf. Rückgängig mit Strg+Z.`, 3200);
+    toast(`„${name}“ steht im Entwurf. „Rückgängig“ nimmt es wieder weg.`, 3200);
     if (U.an) rechne();
     const erst = ids.map(i => GBAU.state.items.find(q => q.id === i)).filter(q => q && q.typ !== 'leitung');
     if (erst.length) blick(erst);
@@ -476,7 +476,7 @@ export const GGVS = (() => {
       }
     });
     U.stufe = id; // it stays open: „Zuschauen“ and „Zeigen“ stand there now
-    toast(`„${name}“ steht im Entwurf. Rückgängig mit Strg+Z.`, 3200);
+    toast(`„${name}“ steht im Entwurf. „Rückgängig“ nimmt es wieder weg.`, 3200);
     if (U.an) rechne();
     const erst = ids.map(i => GBAU.state.items.find(q => q.id === i)).filter(q => q && q.typ !== 'leitung');
     if (erst.length) blick(erst);
@@ -786,7 +786,7 @@ export const GGVS = (() => {
         id: 'versorgung',
         order: 7,
         was: 'Versorgung',
-        wie: 'Oben „Werkzeuge“, darin „Versorgung“: Strom, Wasser und Wärme für den Garten, Stufe für Stufe. Eine Leitung anklicken zeigt, was darin fließt.',
+        wie: 'Oben „Werkzeuge“, darin „Versorgung“: Strom, Wasser und Wärme für den Garten, Stufe für Stufe. Wähl eine Leitung, und du siehst, was darin fließt.',
       });
     KERN.on('gg:modus', d => {
       if (d && !d.on) zu();

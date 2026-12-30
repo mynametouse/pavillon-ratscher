@@ -23,8 +23,10 @@ Alles hier ist in eigenen Worten wiedergegeben. Wer ein Maß ändert, liest vorh
 - Staudenmischungen der LWG: Stückzahlen, Gerüst, Begleiter, Bodendecker, Füller. https://lwg.bayern.de/mam/cms06/landespflege/dateien/mischpflanzen_bf.pdf, https://lwg.bayern.de/mam/cms06/landespflege/dateien/staudenmischpflanzen_10_fragen_in.pdf
 - Mischungen für den Schatten. https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schattenmischungen.pdf
 - Lebensbereiche der Stauden nach Hansen und Stahl. https://publikationen.sachsen.de/bdb/artikel/15221/documents/18362
-- Größen, Licht, Boden, Befruchter: `viz3/extra/pflanzen/dist/gartenplaner/pflanzen.json`, dort mit Quellen je Art.
+- Größen, Licht, Boden, Befruchter von 197 Gehölzen, Obst- und Gemüsearten stecken im Werkzeug.<!-- nur repo --> `viz3/extra/pflanzen/dist/gartenplaner/pflanzen.json`, dort mit Quellen je Art.<!-- /nur repo -->
 
-**Maße** stehen mit ihrer Quelle in `masse.md`.
+**Maße, Kosten, Aufbauten** stehen mit ihrer Quelle in `masse.md`, `kosten.md` und `bauen.md`.
 
-**Recht** kommt aus `viz3/src/grund/klima/` (Nachbarrecht und Bauordnungen der Länder, mit Paragrafen).
+**Recht** steckt im Werkzeug: Nachbarrecht und Bauordnungen der 16 Länder, mit Paragrafen.<!-- nur repo --> `viz3/src/grund/klima/`.<!-- /nur repo --> Gesetze ändern sich; vor dem Bauen fragt man die Gemeinde.
+
+**Raumgefühl** (Wand zu Breite, Rücken und Ausblick): übliches Handwerk der Freiraumplanung, nachzulesen zum Beispiel bei Booth, Hiss (oben).

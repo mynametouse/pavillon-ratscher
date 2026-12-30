@@ -54,6 +54,7 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |
 | Häuser mit echten Fenstern, Dächern und Gauben | `grund/bau/` | Planer-Chat | Ratscher-Chat | offen |
 | Klima, Boden und Recht jedes Landes | `grund/klima/` | Planer-Chat | später, Thüringen steckt schon drin | später |
+| Worte für Finger, Knöpfe statt Tasten, ein Fenster auf einmal | `grund/sprache/finger.js`, `gg/gg_finger.js`, `gg/gg_fenster_rein.js` | schon ohne Ort | `boot/geraet.js` schaltet sie ein | **V60, 30.12.** Regeln für neue Sätze: `docs/features/auf-dem-handy.md` |
 | Englisch, Garten als Link teilen | `grund/sprache/`, `grund/ablage/teilen*.js` | wenn Falko es braucht | | später |
 
 ## Von Falkos Garten in den allgemeinen Planer

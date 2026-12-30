@@ -627,7 +627,7 @@ export const GGPFLEGE = (() => {
     const spart = w.h >= 0.4 ? `, das spart ${std(w.h)} im Jahr` : '';
     toast(
       ids.length
-        ? `„${w.name}“ steht im Entwurf${spart}. Rückgängig mit Strg+Z.`
+        ? `„${w.name}“ steht im Entwurf${spart}. „Rückgängig“ nimmt es wieder weg.`
         : `„${w.name}“${spart || ' ist notiert'}.`,
       3400
     );

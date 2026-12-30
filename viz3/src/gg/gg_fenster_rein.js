@@ -14,8 +14,17 @@ export const GGFREIN = (() => {
   // the ids of what is open, the one opened last at the end (alt: the order so far, offen: what is open now)
   const reihe = (alt, offen) => [...alt.filter(id => offen.includes(id)), ...offen.filter(id => !alt.includes(id))];
   // who closes because `neu` has opened: whatever stood at the same place, and every list that hangs from the bar
-  const weicht = (neu, W) =>
-    neu ? W.filter(w => w.id !== neu.id && (w.platz === neu.platz || w.platz === 'menue')).map(w => w.id) : [];
+  // schmal (V60): a phone held upright has one place for all of them – what is open makes room for the next window, unless it stays by itself (w.fest); a list that drops from the bar only lies
+  // over it for a moment
+  const fenster = w => w.platz !== 'menue' && w.platz !== 'ganz';
+  const weicht = (neu, W, schmal = false) =>
+    neu
+      ? W.filter(
+          w =>
+            w.id !== neu.id &&
+            (w.platz === neu.platz || w.platz === 'menue' || (schmal && !w.fest && fenster(w) && fenster(neu)))
+        ).map(w => w.id)
+      : [];
   // planning (plan and Vogelblick) and walking each remember for themselves what is shown
   const welt = ansicht => (ansicht === 'fuss' ? 'fuss' : 'planen');
   const flaeche = a => Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);

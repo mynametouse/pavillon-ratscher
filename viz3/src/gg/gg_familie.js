@@ -15,7 +15,7 @@ export const GGFAM = (() => {
       'weg',
       'Weg',
       'wege/wege',
-      'Mit der Maus gezogen, in jedem Bogen',
+      'Frei gezogen, in jedem Bogen',
       'weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster',
     ],
     [
@@ -68,7 +68,7 @@ export const GGFAM = (() => {
       'zaun',
       'Zaun',
       'wege/grenzen',
-      'Mit der Maus gezogen, folgt jeder Biegung',
+      'Frei gezogen, folgt jeder Biegung',
       'zaun-frei:kastanie zaun-frei:zaun zaun-frei:lattenzaun zaun-frei:jaegerzaun zaun-frei:weidenzaun zaun-frei:haselzaun zaun-frei:koppelzaun zaun-frei:spaltzaun zaun-frei:astzaun zaun-frei:rosen zaun-frei:sichtschutz zaun-frei:maschendraht stabmatte',
     ],
     ['tor', 'Tor', 'wege/grenzen', 'Für Leute, Schubkarre oder Auto', 'gartentor einfahrtstor'],
@@ -122,7 +122,7 @@ export const GGFAM = (() => {
       'essplatz',
       'Tisch mit Stühlen',
       'dinge/sitzen',
-      'Alles zum Essen draußen, mit einem Klick',
+      'Alles zum Essen draußen, auf einmal',
       'gartengarnitur sitzplatz picknicktisch tafel',
     ],
     [
@@ -491,7 +491,7 @@ export const GGFAM = (() => {
       'bestandsbaum',
       'Baum, der schon da steht',
       'heute/baeume',
-      'Er steht in echt und fehlt hier: Art wählen, dann an seinen Platz klicken',
+      'Er steht in echt und fehlt hier: Art wählen, dann an seinen Platz setzen',
       '*heutebaum',
     ],
   ];

@@ -1,0 +1,110 @@
+# Falko's garden in Safari on an iPhone (V60; Falko, 30.12.2026: „… z. B. für iPhone 12 mini“): the page of this commit in Apple's simulator on a Mac of GitHub, walking through its areas by
+# itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**. Publishes nothing.
+name: Handy
+
+on:
+  push:
+    branches: ['handy/**']
+
+concurrency:
+  group: handy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: Safari im iPhone-Simulator (${{ matrix.mac }})
+    # (a branch handy/webkit… asks for the Linux machine only)
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') }}
+    runs-on: ${{ matrix.mac }}
+    # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-15-intel]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: timeout gibt es auf dem Mac nicht
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"; printf '#!/bin/bash\nshift\nexec "$@"\n' > "$RUNNER_TEMP/bin/timeout"; chmod +x "$RUNNER_TEMP/bin/timeout"; echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Website als Asset-Basis
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"; git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
+          cd "$GITHUB_WORKSPACE"; bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"; mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Bauen wie veröffentlicht
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          python viz3/build.py --fast --min
+      - name: Durch den Garten in Safari
+        run: |
+          mkdir -p out
+          python tools/handy/server.py 9361 viz3/dist out & S=$!
+          sleep 2; curl -sI http://localhost:9361/app.js | head -1
+          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 420 || true
+          kill $S; tail -3 out/melde.jsonl; tail -4 out/speicher.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handy-${{ matrix.mac }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 2
+
+  # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
+  webkit:
+    name: WebKit wie auf dem iPhone 12 mini
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Asset-Basis
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"; git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
+          cd "$GITHUB_WORKSPACE"; bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"; mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Bauen wie veröffentlicht
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          python viz3/build.py --fast --min
+      - name: WebKit holen
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps webkit
+      - name: Durch den Garten in WebKit
+        run: |
+          mkdir -p out
+          python tools/handy/server.py 9361 viz3/dist out & S=$!
+          sleep 2
+          python tools/handy/webkit.py "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 Mini" 1200 || true
+          kill $S; tail -3 out/melde.jsonl
+      - name: Woraus der Speicher des Programms besteht
+        run: |
+          PW=$(python -c "import os, playwright; print(os.path.join(os.path.dirname(playwright.__file__), 'driver', 'package'))")
+          (cd viz3/dist && python -m http.server 9362 > /dev/null 2>&1) & S=$!
+          sleep 2; timeout 1500 node tools/handy/haufen.mjs "$PW" "http://localhost:9362/index.html?modus=garten&bauphase=0" 30 | tee out/haufen.txt || true
+          kill $S || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handy-webkit
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 2

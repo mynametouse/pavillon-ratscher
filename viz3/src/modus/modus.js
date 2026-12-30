@@ -135,7 +135,7 @@ export const MODUS = (() => {
     : {
         id: 'planer',
         name: 'Anderen Garten planen',
-        text: 'Für jedes Grundstück in Deutschland: Ort suchen, Grenze anklicken, Vorschläge für den ganzen Garten ansehen und hindurchgehen.',
+        text: 'Für jedes Grundstück in Deutschland: Ort suchen, Grenze setzen, Vorschläge für den ganzen Garten ansehen und hindurchgehen.',
         note: 'eigene Seite',
         big: true,
         href: MODGREIN.planer(location),

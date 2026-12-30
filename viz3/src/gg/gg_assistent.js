@@ -348,7 +348,7 @@ export const GGASSI = (() => {
     U.name = p.name;
     U.hinweise = p;
     KERN.emit('ggassi:hingestellt', { id, idee: p.idee, wand: p.wand });
-    toast(`„${p.name}“ steht im Entwurf. Strg+Z nimmt es wieder weg.`, 3600);
+    toast(`„${p.name}“ steht im Entwurf. „Rückgängig“ nimmt es wieder weg.`, 3600);
     zeichne();
     oben();
     // (its properties stand on the right now: seen from the same side, into the free part between the two panels)

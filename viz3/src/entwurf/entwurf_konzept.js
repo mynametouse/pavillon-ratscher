@@ -68,7 +68,7 @@ export const ENTKONZEPT = (() => {
       belag: { terrasse: 'platten', weg: 'kies', platz: 'kies', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'praerie', 'stauden'], schatten: 'schatten', hecke: 'wild' },
       programm: { wasser: true, feuer: true },
-      eignung: L => (L.typ.garten < 140 ? e(0.4, 'Hier nur im Kleinen: sanfte Bögen, für große Schwünge ist es zu eng.') : L.typ.gross || L.typ.hang > 0.08 ? e(0.92, L.typ.hang > 0.08 ? 'Weiche Linien laufen mit den Höhen, das spart Mauern.' : 'Auf viel Fläche spart Wiese die meiste Arbeit.') : e(0.82, 'Für Vögel, Igel und Schmetterlinge der beste.')), // prettier-ignore
+      eignung: L => (L.typ.garten < 140 ? e(0.4, 'Hier nur im Kleinen: sanfte Bögen, für große Schwünge ist es zu eng.') : L.typ.gross || L.typ.hang > 0.08 ? e(0.92, L.typ.hang > 0.08 ? 'Weiche Linien laufen mit den Höhen, das spart Mauern.' : 'Auf viel Fläche spart Wiese die meiste Arbeit.') : e(0.82, 'Weiche Linien ohne Ecken: Der Blick läuft weiter, der Garten wirkt tiefer.')), // prettier-ignore
     },
     {
       id: 'achse',

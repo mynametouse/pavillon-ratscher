@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GGSREIN as R } from './gg_selbst_rein.js';
 import { GGSBILD as B } from './gg_selbst_bild.js';
 import { GGSGRIFFE } from './gg_selbst_griffe.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGSKERN = (() => {
   const { clamp, glatt, misch } = R,
     RAD = Math.PI / 180,
@@ -598,16 +599,36 @@ export const GGSKERN = (() => {
       S.dauer = clamp(0.5 + l * 0.42, 0.6, 1.9);
       ph('gleiten');
     }
+    // (V60: a finger is the click when it lets go, gg/gg_selbst.js)
+    const F = GGFINGER.an();
     const HILFE = {
-      null: ['Zollstock anlegen', 'Schieb die Null genau an die Kante', 'Klick, wenn sie bündig ist'],
-      haken: ['Maßband einhängen', 'Der Haken hält sich selbst am Ende', 'Klick zum Ausziehen'],
+      null: [
+        'Zollstock anlegen',
+        'Schieb die Null genau an die Kante',
+        F ? 'Loslassen, wenn sie bündig ist' : 'Klick, wenn sie bündig ist',
+      ],
+      haken: [
+        'Maßband einhängen',
+        'Der Haken hält sich selbst am Ende',
+        F ? 'Tippen zieht es aus' : 'Klick zum Ausziehen',
+      ],
       gleiten: ['', '', ''],
-      strich: ['Anzeichnen', 'Mit dem Stift zum Maß', 'Klick macht den Strich'],
-      winkel: ['Winkel anlegen', 'Schieb den Winkel an den Strich', 'Klick zieht die Linie'],
+      strich: ['Anzeichnen', 'Mit dem Stift zum Maß', F ? 'Loslassen macht den Strich' : 'Klick macht den Strich'],
+      winkel: [
+        'Winkel anlegen',
+        'Schieb den Winkel an den Strich',
+        F ? 'Loslassen zieht die Linie' : 'Klick zieht die Linie',
+      ],
       ziehen: ['', '', ''],
       kreuz: ['', '', ''],
-      ansetzen: ['Säge ansetzen', 'Rechts neben den Strich, auf die Seite mit dem Kreuz', 'Klick setzt sie auf'],
-      saegen: ['Sägen', 'Maus vor und zurück, ruhig und lang. Bleib auf dem Strich', 'oder Taste E im Takt'],
+      ansetzen: [
+        'Säge ansetzen',
+        'Rechts neben den Strich, auf die Seite mit dem Kreuz',
+        F ? 'Loslassen setzt sie auf' : 'Klick setzt sie auf',
+      ],
+      saegen: F
+        ? ['Sägen', 'Finger vor und zurück, ruhig und lang. Bleib auf dem Strich', '']
+        : ['Sägen', 'Maus vor und zurück, ruhig und lang. Bleib auf dem Strich', 'oder Taste E im Takt'],
       faellt: ['', '', ''],
       schau: ['', '', ''],
     };

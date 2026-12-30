@@ -1,0 +1,10 @@
+# werk-v60b: zweite Runde zu V60 – was in der ersten rot war (ein Name verdeckte einen anderen in „Selbst Hand anlegen“, ein Hinweis lag auf den Knöpfen, das neue Fenster war nicht angemeldet, ein Satz im Luftbild), dazu, was seither dazukam.
+natur_handy:garten,fenster
+natur_handy:spiele,hand
+natur_hand
+natur_hand:bau
+natur_menue:fenster
+natur_einfuehrung
+v27_menue
+garten_schau
+garten_leben

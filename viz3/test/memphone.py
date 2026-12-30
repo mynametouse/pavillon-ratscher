@@ -44,6 +44,8 @@ with sync_playwright() as p:
     check('decoded texture images < 350 MB (were ~880 MB)', l1 and m1.get('mb', 9999) < 350, f"{m1.get('mb')} MB")
     # a load at level 1 that broke off (Safari dropped the page): the log is left open with its level
     pg.evaluate("localStorage.setItem('pav-loadlog', JSON.stringify({ open: true, at: Date.now() - 60000, t: 23000, steps: [[23000, 'Grafik wird vorbereitet … Texturen 6 von 382']], errs: [], tex: 1 }))")
+    # (V60: a load that was cut off, that is – the page's note that it is there still stands, boot/ohne_3d.js. One that somebody closed says nothing about the memory)
+    pg.evaluate("Storage.prototype.removeItem = () => {}; 0")
     pg.evaluate("window.FREEZE = true"); pg.goto('about:blank', timeout=180000); time.sleep(1)
     l2, m2, p2 = visit(pg, 'after a broken-off attempt')
     check('after a broken-off attempt: a quarter, remembered', l2 and m2.get('level') == 2 and m2.get('kept') == '2', str(m2))

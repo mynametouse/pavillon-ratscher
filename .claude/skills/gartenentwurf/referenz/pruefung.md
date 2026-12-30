@@ -1,6 +1,8 @@
 # Prüfung
 
-## Zwölf Punkte (im Motor `ENTGUETE.miss`, 0 bis 100)
+`garten.mjs pruefen grundstueck.json` misst den eigenen Entwurf: Aufteilung, Überschneidungen, Wege, Sonne, Grenzabstände, Kronen. Die Entwürfe des Werkzeugs haben das schon hinter sich.
+
+## Zwölf Punkte<!-- nur repo --> (im Motor `ENTGUETE.miss`, 0 bis 100)<!-- /nur repo -->
 
 | Punkt | Gewicht | Gut ist |
 |---|---|---|
@@ -30,10 +32,11 @@ Mit dem fertigen Plan vor Augen fragen:
 - Gibt es einen Winkel, um den man neugierig herumgehen will?
 - Sieht dieser Entwurf anders aus als der für das Nachbargrundstück? Wenn nicht: Welcher Befund wurde überlesen?
 
+<!-- nur repo -->
 ## Zweiter Richter
 
 `GBIDEEN.pruefe(idee, site, DB, {})` legt den fertigen Garten den Beratern des Programms vor (Grenzabstände, Kronen, Schatten, Befruchter, Funkenflug, Wege). Keine Warnung ist Pflicht, Hinweise werden gelesen. Geprüft wird jeder Garten zweimal: ohne Antworten und mit vielen Wünschen, denn erst dann wird es eng. Im Planer kommt `ENTWPRUEF` dazu (Türen, Wege, die im Gras enden, schiefe Plätze am Hang).
-
+<!-- /nur repo -->
 ## Häufige Fehler und ihre Ursache
 
 | Man sieht | Ursache |

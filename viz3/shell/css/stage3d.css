@@ -80,3 +80,5 @@ body[data-full="1"] .where small{display:none}
 #interior .fnote{margin:12px 0 0;font:400 12px/1.45 var(--f-body);color:var(--muted)}
 body[data-full="1"] #planbar{top:52px}
 @media (max-width:560px){ #planbar{top:104px} #palette{top:158px;max-height:52%} #facade,#interior{top:104px;left:max(12px,env(safe-area-inset-left,0px));right:auto;max-height:58%} body[data-full="1"] #facade,body[data-full="1"] #interior{top:56px} body[data-full="1"] #planbar{top:56px} body[data-full="1"] #palette{top:110px} }
+/* V60: a button speaks in the type of what it stands in (the browser gives it its own, Arial: the small lines on the cards of the workshop had it). No weight: every rule that says otherwise wins */
+:where(#p-3d,#modus) :where(button,input,select,textarea){font-family:inherit}

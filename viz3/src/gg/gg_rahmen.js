@@ -48,6 +48,7 @@ export const GG = (() => {
     vogel: '<path d="M8 2l6 3v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3M8 8v6"/>',
     fuss: '<circle cx="8" cy="3" r="1.6"/><path d="M8 5v5M8 6.5 5 8.5M8 6.5l3 1.5M8 10l-2.5 4M8 10l2.5 4"/>',
     warn: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5V10M8 11.8v.2"/>',
+    handy: '<rect x="4.4" y="1.6" width="7.2" height="12.8" rx="1.6"/><path d="M7.200 12.200h1.600"/>', // V60
     check: '<path d="M3 8.5 6.5 12 13 4.5"/>',
     werk: '<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2"/><path d="M11.4 9v4.8M9 11.4h4.8"/>',
     list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/>',
@@ -821,8 +822,8 @@ export const GG = (() => {
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
   // (e11 … e14 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, then the other drafts – the window of the draft has
-  // them: wechsel() –, shell/css/ruhig.css)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14'];
+  // them: wechsel() –, shell/css/ruhig.css; e15, e16 – V60, where the workshop stands in the bar as well and there is a hint –, shell/css/handy.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e15', 'e16'];
   let engH = null,
     engW = -1;
   // the drafts, where the bar has no room for them (e14)
@@ -951,8 +952,18 @@ export const GG = (() => {
         'speichern laden datei leeren alles loeschen',
         'copy',
       ],
-      ['hilfe', 'So geht es', 'Gesten und Tasten dieser Ansicht', 'hilfe steuerung taste anleitung', 'eye'],
+      ['hilfe', 'So geht es', 'Was die Hände in dieser Ansicht tun', 'hilfe steuerung taste anleitung', 'eye'],
     ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
+    // V60
+    if (window.GGHANDYLINK)
+      fest.push({
+        id: 'handylink',
+        name: 'Auf dem Handy',
+        satz: 'Die Adresse als Code für die Kamera, und wie er wie eine App startet',
+        such: 'iphone android smartphone telefon mobil qr code app home bildschirm tablet ipad unterwegs',
+        bild: ic('handy', 18),
+        tu: () => window.GGHANDYLINK.zeige(),
+      });
     // natur-geniessen
     if (window.GGGENUSS)
       fest.push({
@@ -1238,7 +1249,7 @@ export const GG = (() => {
               ).join('')}</div>`
             : '';
         }).join('') +
-        `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">Gesten und Tasten</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
+        `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">So geht es</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
@@ -1390,7 +1401,7 @@ export const GG = (() => {
           if (GPLAN.plannedClear) GPLAN.plannedClear();
         })
       )
-        toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
+        toast('Entwurf geleert. „Rückgängig“ holt alles zurück.', 3200);
       syncSel();
     } else if (a === 'teilen')
       safe(() => window.GGTEILEN.klick(b)); // v25-praxis

@@ -13,7 +13,7 @@
 // f a colour (0xrrggbb) or fn(x, y, z, n) → [r, g, b] (linear) or [f0, f1] (from the start to the end, from below to above); o.k the kind of material:
 // 'm' dull (default), 'g' glazed or plastic, 'b' sheet metal, 's' linen and cotton, 'y' wool (both with the photo of their weave: coordinates in metres),
 // 'w' a flame and 'l' a bulb (their colour comes from the material; a flame is there only in the evening), 'k' clear glass; o.j how much the brightness of a piece varies (default 0.05).
-//   S.netze()  → { m, g, b, s, y, w, l, k, f }: { p, n, c | u, i, t } typed arrays, i the triangles' corners, t their number   S.r() a random number of the set, S.z(a, b) one between
+//   S.netze(leeren)  → { m, g, b, s, y, w, l, k, f }: { p, n, c | u, i, t } typed arrays, i the triangles' corners, t their number   S.r() a random number of the set, S.z(a, b) one between
 export const TAU = Math.PI * 2;
 export function zufall(seed = 1) {
   let s = seed % 2147483647 || 1;
@@ -507,7 +507,8 @@ export function satz(seed = 1) {
       K.u.push(U[i][0], U[i][1]);
     }
   }
-  const netze = () => {
+  // (leeren: the lists they were gathered in are let go of – the set's r and z live on in whatever a thing does later, and with them 38 MB of numbers did)
+  const netze = leeren => {
     const o = {};
     for (const k of ARTEN) {
       const K = N[k];
@@ -520,6 +521,7 @@ export function satz(seed = 1) {
       };
       if (K.u) o[k].u = new Float32Array(K.u);
       if (K.c) o[k].c = new Float32Array(K.c);
+      if (leeren) for (const l in K) K[l] = [];
     }
     return o;
   };

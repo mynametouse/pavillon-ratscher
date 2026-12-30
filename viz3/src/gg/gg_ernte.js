@@ -1449,7 +1449,9 @@ export const GGERNTE = (() => {
           )
           .join('') +
         '</div>'
-      : '<p class="gg-leise">Leer. Geh zu etwas Reifem und drück E: Die Hand pflückt, der Korb füllt sich.</p>';
+      : window.GGFINGER && window.GGFINGER.an()
+        ? '<p class="gg-leise">Leer. Geh zu etwas Reifem und tipp es an: Die Hand pflückt, der Korb füllt sich.</p>'
+        : '<p class="gg-leise">Leer. Geh zu etwas Reifem und drück E: Die Hand pflückt, der Korb füllt sich.</p>';
     h += '</div></div>';
     // 3, 4: the kitchen
     if (KU) h += KU.html(bild);

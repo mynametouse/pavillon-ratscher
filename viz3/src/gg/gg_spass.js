@@ -25,6 +25,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGSPHAND } from './gg_spass_hand.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGSPASS = (() => {
   const ARTEN = new Map(),
     DA = new Map(), // id → X
@@ -192,7 +193,52 @@ export const GGSPASS = (() => {
         run: () => N === o && o.taste && o.taste('e', true, {}),
       });
     KERN.emit('spass:nutzt', { id: o.X.id, art: o.X.sp.art });
+    leiste();
     return o;
+  }
+  // V60: what E, Q, W and S do while one uses a thing stands as buttons beside it on a page for fingers (o.finger(): [[word, key, held down?], …]); a finger that stays down holds the key down
+  const FB = { el: null, html: '' };
+  function leiste() {
+    const L = N && N.finger && GGFINGER.an() ? safe(() => N.finger(), null) : null,
+      html = (L || [])
+        .map(([wort, k, halt]) => `<button type="button" data-k="${k}"${halt ? ' class="halt"' : ''}>${wort}</button>`)
+        .join('');
+    if (html === FB.html) return;
+    FB.html = html;
+    if (!FB.el) {
+      const el = (FB.el = document.createElement('div'));
+      el.id = 'ggsfinger';
+      el.className = 'vw-bleibt';
+      const auf = e => {
+        const k = el.dataset.liegt;
+        e.stopPropagation();
+        if (!k) return;
+        delete el.dataset.liegt;
+        GGFINGER.halte(k, false);
+      };
+      el.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        const b = e.target.closest('button');
+        if (!b) return;
+        e.preventDefault();
+        auf(e);
+        // (the button may be another one before the finger is up: the row hears the end)
+        safe(() => el.setPointerCapture(e.pointerId));
+        el.dataset.liegt = b.dataset.k;
+        GGFINGER.halte(b.dataset.k, true);
+      });
+      for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, auf);
+      for (const n of ['click', 'dblclick', 'contextmenu', 'touchstart'])
+        el.addEventListener(n, e => (e.stopPropagation(), n === 'contextmenu' && e.preventDefault()), {
+          passive: n !== 'contextmenu',
+        });
+      document.getElementById('p-3d').appendChild(el);
+    }
+    FB.el.hidden = !html;
+    FB.el.innerHTML = html;
+    // (nothing else near by offers itself meanwhile: shell/css/handy.css)
+    if (html) document.body.dataset.ggsfinger = '1';
+    else delete document.body.dataset.ggsfinger;
   }
   function schluss() {
     const o = N;
@@ -203,6 +249,7 @@ export const GGSPASS = (() => {
     window.removeEventListener('keyup', taste, true);
     document.removeEventListener('pointerlockchange', maus);
     KERN.unact('spass:tat');
+    leiste();
     if (window.GG && window.GG.on) safe(() => window.GG.hinweis(null));
     safe(() => o.ende && o.ende());
     ARM.an = false;
@@ -212,7 +259,10 @@ export const GGSPASS = (() => {
     return true;
   }
   // one line of help while one uses a thing: in the workplace its hint line, else a thought
-  function hinweis(t) {
+  // tf: the same without keys – what they do stands on the buttons
+  function hinweis(t, tf) {
+    if (tf !== undefined && GGFINGER.an()) t = tf;
+    leiste();
     const s = t ? String(t).replace(/<[^>]+>/g, '') : null; // (the workplace's line is plain text)
     if (window.GG && window.GG.on) safe(() => window.GG.hinweis(s));
     else if (s) PLAY.think(s, 5200);

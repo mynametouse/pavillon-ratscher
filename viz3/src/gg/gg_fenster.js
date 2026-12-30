@@ -117,7 +117,7 @@ export const GGFENSTER = (() => {
     if (!neu.length) return;
     const n = neu[neu.length - 1];
     let weg = false;
-    for (const id of F.weicht(n, W)) {
+    for (const id of F.weicht(n, W, feld().clientWidth < 620)) {
       const w = S.da.get(id);
       // (two that opened at the same moment belong together)
       if (!w || neu.includes(w)) continue;

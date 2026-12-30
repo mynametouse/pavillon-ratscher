@@ -1314,13 +1314,17 @@ export const GGBEST = (() => {
       groesseHtml() +
       `<p class="gg-note">${ic('baum', 14)}<span>${
         b.neu
-          ? 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
+          ? window.GGFINGER && window.GGFINGER.an()
+            ? 'Diesen Baum hast du ergänzt. Ziehen verschiebt ihn.'
+            : 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
           : (b.t && !b.gross ? b.woher + '. ' : '') +
             (b.richtig
               ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
               : GBBEST.fest(k)
                 ? ''
-                : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
+                : window.GGFINGER && window.GGFINGER.an()
+                  ? 'Steht er in echt woanders? „Verschieben“ antippen, dann ziehen.'
+                  : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
     if (!b.weg && !GBBEST.fest(k))
       h += fuss
@@ -1446,7 +1450,9 @@ export const GGBEST = (() => {
       `<h4>Richtigstellen</h4><p class="gg-note">${ic('haus', 14)}<span>Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m. ${
         anders
           ? `Richtiggestellt: ${[weit && de(weit) + ' m verschoben', b.da && de(Math.abs(b.da), 0) + '° gedreht'].filter(Boolean).join(', ')}.`
-          : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
+          : window.GGFINGER && window.GGFINGER.an()
+            ? 'Steht es in echt etwas anders? „Verschieben“ antippen, dann ziehen.'
+            : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
       } Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">` +
       kn(
         'data-gbest="zieh"',
@@ -1683,7 +1689,9 @@ export const GGBEST = (() => {
     if (SETZ.n === 1)
       toast(
         A.name +
-          ' steht jetzt da – überall als Baum von heute. Weiter klicken setzt den nächsten; Esc hört auf, dann lässt sich jeder anklicken und ändern.',
+          (window.GGFINGER && window.GGFINGER.an()
+            ? ' steht jetzt da, überall als Baum von heute. Weiter tippen setzt den nächsten; „Weglegen“ hört auf, dann lässt sich jeder antippen und ändern.'
+            : ' steht jetzt da – überall als Baum von heute. Weiter klicken setzt den nächsten; Esc hört auf, dann lässt sich jeder anklicken und ändern.'),
         5200
       );
     return true;
@@ -1884,7 +1892,7 @@ export const GGBEST = (() => {
       name: A.name,
       bild: bildUrl('heutebaum', art) || artBild(art),
       zeile: A.satz,
-      text: `${A.name} – ${A.satz}. ${A.gruppe === 'strauch' ? 'Ein Strauch, der' : 'Ein Baum, der'} heute schon da steht und im Modell fehlt: wählen und dorthin klicken, wo er steht, im Garten, bei den Nachbarn oder am Weg. Etwa ${de(A.h, 0)} m hoch, Mausrad ändert die Größe.`,
+      text: `${A.name} – ${A.satz}. ${A.gruppe === 'strauch' ? 'Ein Strauch, der' : 'Ein Baum, der'} heute schon da steht und im Modell fehlt: wählen und dorthin setzen, wo er steht, im Garten, bei den Nachbarn oder am Weg. Etwa ${de(A.h, 0)} m hoch, die Größe lässt sich ändern.`,
       gruppe: 'Hier steht ein Baum',
       unter: GRUPPEN[A.gruppe],
       pflanze: A.pflanze || null,
@@ -2037,9 +2045,12 @@ export const GGBEST = (() => {
     setTimeout(() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
+      const F = window.GGFINGER && window.GGFINGER.an(); // (V60: a phone has less room, and the introduction says the rest)
       toast(
-        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
-        9000
+        F
+          ? 'Auch was heute im Garten steht, lässt sich verändern: antippen und ziehen.'
+          : 'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
+        F ? 5000 : 9000
       );
     }, 2500);
   });

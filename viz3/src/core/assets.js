@@ -6,6 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -233,14 +234,15 @@ window.TEXHALF = TEXHALF;
     try {
       kept = Math.max(1, +SAVE.raw('pav-texlevel') || 1);
     } catch (e) {}
+    // (v60: cut off, that is – a page somebody closed while it was loading says nothing about the memory of the phone)
     const P = LOADLOG.prev;
-    if (P && (P.tex || 0) >= kept) {
+    if (OHNE3D.S.abbruch && P && (P.tex || 0) >= kept) {
       kept = Math.min(2, (P.tex || 0) + 1);
       try {
         SAVE.setRaw('pav-texlevel', String(kept));
       } catch (e) {}
     }
-    TEXHALF.level = kept;
+    TEXHALF.level = OHNE3D.S.abbruch ? 2 : kept;
   }
   TEXHALF.on = TEXHALF.level > 0;
 }
@@ -314,8 +316,13 @@ export const TEX2 = (() => {
   };
   window.TEX2 = S;
   const q = (location.search.match(/[?&]tex2=(\d)/) || [])[1];
+  // (v60) on phones and tablets everywhere: decoded to plain RGBA the same pictures take four to eight times the memory, and Safari closes a page that takes too much. After two
+  // crashes in a row „Nochmal versuchen“ takes the images instead (boot/ohne_3d.js): the one thing that is then different
+  const bilder = TEXHALF.on && OHNE3D.bilder();
   S.dflt = TEX2_LIVE || /\/vorschau\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (TEXHALF.on) S.dflt = true;
   if (q === '0') S.why = 'aus (?tex2=0)';
+  else if (bilder && q !== '1') S.why = 'aus nach zwei Abstürzen';
   else if (q !== '1' && !S.dflt) S.why = 'aus auf der Live-Seite (an mit ?tex2=1)';
   else if (!S.names.size && !Object.keys(S.g).length) S.why = 'keine KTX2-Dateien im Build';
   else if (window.EMBED_URL) S.why = 'eingebettete Fassung';
@@ -423,6 +430,89 @@ export const TEX2 = (() => {
       S.ended = (S.ended || 0) + 1;
     }, 3000);
   };
+  // ---- v60: on a phone a picture is let go of once the graphics card has it: the copy in the page's own memory is as large again, and Safari counts it. The two largest levels go (nineteen
+  // twentieths of it). Asked for once more – a copy with other edges made later, a graphics card that has to be told again – it shows its mean colour (the block of the smallest level, over
+  // and over) until the file is there anew, from the browser's store. S.leicht: { n, mb } let go, geholt: fetched again
+  S.leicht = { n: 0, mb: 0, geholt: 0, dateien: 0 };
+  // … and the files themselves, which three keeps for whoever asks a second time: once the garden stands nobody does (24 MB)
+  if (TEXHALF.on)
+    whenLoaded(() =>
+      setTimeout(() => {
+        for (const f of Object.values(THREE.Cache.files || {})) S.leicht.dateien += (f && f.byteLength) || 0;
+        THREE.Cache.clear();
+        THREE.Cache.enabled = false;
+      }, 9000)
+    );
+  const WARTET = new Set();
+  let feger = 0;
+  function feg() {
+    const t = performance.now();
+    for (const r of [...WARTET]) {
+      if (!r.t || t - r.t < 6000) continue;
+      WARTET.delete(r);
+      S.leicht.n++;
+      for (const l of r.L) {
+        S.leicht.mb += l.d ? l.n / 1e6 : 0;
+        l.d = null;
+      }
+    }
+    if (!WARTET.size) feger = clearInterval(feger) || 0;
+  }
+  // T: the textures that show these levels; neu(fn): the levels anew → fn(mips)
+  function leicht(mips, T, neu) {
+    if (!TEXHALF.on || mips.length < 3) return;
+    const m = mips[mips.length - 1],
+      je = Math.max(1, Math.round(m.data.byteLength / (Math.ceil(m.width / 4) * Math.ceil(m.height / 4)))),
+      block = m.data.slice(0, je),
+      r = { t: 0, L: [], holt: false };
+    const warte = () => {
+      WARTET.add(r);
+      if (!feger) feger = setInterval(feg, 3000);
+    };
+    const hole = () => {
+      if (r.holt) return;
+      r.holt = true;
+      S.leicht.geholt++;
+      neu(m2 => {
+        r.holt = false;
+        r.t = 0;
+        r.L.forEach((l, i) => (l.d = m2[i].data));
+        for (const q of T) q.needsUpdate = true;
+        warte();
+      });
+    };
+    for (const q of mips.slice(0, 2)) {
+      const l = { d: q.data, n: q.data.byteLength };
+      r.L.push(l);
+      Object.defineProperty(q, 'data', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          if (l.d) return l.d;
+          hole();
+          const a = new Uint8Array(l.n);
+          a.set(block.subarray(0, Math.min(je, l.n)));
+          for (let k = je; k < l.n; k *= 2) a.copyWithin(k, 0, Math.min(k, l.n - k));
+          return a;
+        },
+        set(v) {
+          l.d = v;
+        },
+      });
+    }
+    const dazu = q => {
+      T.add(q);
+      q.onUpdate = () => (r.t = performance.now());
+      const c = q.clone;
+      q.clone = function () {
+        const e = c.call(this);
+        dazu(e);
+        return e;
+      };
+    };
+    for (const q of [...T]) dazu(q);
+    warte();
+  }
   // one KTX2 file: transcoded in a worker, then use(ct, mips) with the mip levels left after dropping `drop`; bad(why) → the image instead
   const get = (path, tag, drop, use, bad) => {
     const key = 'ktx2:' + tag;
@@ -471,7 +561,10 @@ export const TEX2 = (() => {
               const f = NAMES[ct.format] || String(ct.format);
               S.fmt[f] = (S.fmt[f] || 0) + 1;
               S.mb += mips.reduce((s, m) => s + m.data.byteLength, 0) / 1e6;
-              use(ct, mips);
+              const T = use(ct, mips);
+              // (v60: the way back to the image holds the image itself, written out as text – 17 MB of a model's pictures on a phone, kept alive by the line below)
+              use = bad = null;
+              if (T) leicht(mips, T, fn => wieder(path, drop, fn));
             } finally {
               LM.itemEnd(key);
             }
@@ -483,6 +576,25 @@ export const TEX2 = (() => {
       () => w.bad('Datei fehlt')
     );
   };
+  // the same file once more, for levels that were let go
+  function wieder(path, drop, fn) {
+    const L = new THREE.FileLoader().setResponseType('arraybuffer');
+    L.load(
+      S.base + path,
+      buf =>
+        S.L.parse(
+          buf,
+          ct => {
+            const mips = (ct && ct.mipmaps) || [];
+            if (mips.length) fn(drop && mips.length > 1 ? mips.slice(Math.min(drop, mips.length - 1)) : mips);
+            idle();
+          },
+          e => console.warn('KTX2 noch einmal', path, e)
+        ),
+      undefined,
+      () => console.warn('KTX2 noch einmal: fehlt', path)
+    );
+  }
   // phones: a texture from a half-size file counts as halved like the images (TEXHALF: count, RGBA megabytes saved)
   const shrunk = (m, sh) => {
     TEXHALF.n++;
@@ -496,10 +608,12 @@ export const TEX2 = (() => {
       S.drop,
       (ct, mips) => {
         rec.tex.image = { width: mips[0].width, height: mips[0].height };
-        for (const t of [rec.tex, ...rec.clones]) morph(t, mips, ct.format);
+        const T = new Set([rec.tex, ...rec.clones]);
+        for (const t of T) morph(t, mips, ct.format);
         S.n++;
         if (S.half) shrunk(mips[0], 1 + S.drop);
         ok();
+        return T;
       },
       bad
     );
@@ -530,6 +644,7 @@ export const TEX2 = (() => {
         S.gn++;
         if (sh) shrunk(mips[0], sh);
         ok(ct);
+        return new Set([ct]);
       },
       bad
     );
@@ -765,7 +880,9 @@ export function texUse(file, srgb, rep, rot = 0, spaeter = false) {
   const t = rec.tex.clone();
   t.repeat.set(rep[0], rep[1]);
   t.rotation = rot;
-  if (rec.ok) t.needsUpdate = true;
+  // (v60: a copy shows the picture the graphics card has already – „needsUpdate“ would hand it over once more, for every copy)
+  if (rec.ok && t.isCompressedTexture) t.version++;
+  else if (rec.ok) t.needsUpdate = true;
   else rec.clones.push(t);
   return { t, rec };
 }

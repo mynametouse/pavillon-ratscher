@@ -9,9 +9,9 @@
 | zur Haustür | 1,20 bis 1,50 m, zwei gehen nebeneinander | [Q1] |
 | Haupt- und Seitenwege im Garten | 0,80 bis 1,20 m, für die Schubkarre 1 m | [Q2], E |
 | Nebenwege, Pfade | 0,40 bis 0,80 m | [Q3] |
-| ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m (im Motor 1,30; zwischen Wand und Grenze so breit, wie Platz ist, nie unter 0,90), höchstens 6 Prozent Steigung, fester Belag | [Q4] |
+| ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m, besser 1,30 (zwischen Wand und Grenze so breit, wie Platz ist, nie unter 0,90), höchstens 6 Prozent Steigung, fester Belag; zum Wenden 1,50 × 1,50 m | [Q4], [Q18] |
 | Gefälle, damit Wasser abläuft | rund 2 Prozent, weg vom Haus | [Q4] |
-| Stufen statt Weg | ab etwa 7 Prozent Steigung sinnvoll, im Motor ab 12: Kies wandert dort mit dem Regen, auf Eis rutscht man | [Q5], E |
+| Stufen statt Weg | ab etwa 7 Prozent Steigung sinnvoll, spätestens ab 12: Kies wandert dort mit dem Regen, auf Eis rutscht man | [Q5], E |
 | Stufenmaß | zweimal Höhe plus Auftritt = 59 bis 65 cm, draußen flach: 14 bis 16 cm hoch | [Q6], E |
 | lange Auftritte, solange der Hang unter rund 28 Prozent fällt | ein Schritt mehr auf dem Auftritt: zweimal Höhe plus Auftritt rund 127 cm; der Auftritt fällt höchstens 12 Prozent | E |
 | in einem Lauf | jede Stufe gleich hoch und gleich tief; wo der Hang sich ändert, beginnt ein neuer Lauf | [Q6], E |
@@ -56,7 +56,7 @@ Stunden im Jahr, geschätzt, nur zum Vergleichen von Entwürfen (E): Rasen 0,28 
 
 ## Abstände zur Grenze
 
-Kommen aus dem Nachbarrecht des Landes, nie aus dem Kopf. Im Planer: `RECHT.abstand` und `RECHT.grenzbau` (`viz3/src/grund/klima/`, mit Paragrafen). Ohne Land gilt die vorsichtige Regel `ENTPFLANZ.abstandAllgemein`: bis 1,2 m Höhe 0,5 m, bis 2 m 0,75, bis 3 m 1,25, bis 5 m 2, bis 9 m 3, darüber 4,5.
+Kommen aus dem Nachbarrecht des Landes, nie aus dem Kopf: `garten.mjs recht --land TH --pflanze hainbuche --hoehe 2` nennt sie mit Paragraf.<!-- nur repo --> Im Motor: `RECHT.abstand`, `RECHT.grenzbau` (`viz3/src/grund/klima/`), ohne Land `ENTPFLANZ.abstandAllgemein`.<!-- /nur repo --> Ohne Land gilt eine vorsichtige Regel: bis 1,2 m Höhe 0,5 m, bis 2 m 0,75, bis 3 m 1,25, bis 5 m 2, bis 9 m 3, darüber 4,5.
 Häuser, in denen man sitzt oder heizt, halten 3 m. Fließendes Wasser hat einen eigenen Streifen von bis zu 10 m.
 
 [Q1]: https://www.hornbach.de/projekte/wege-anlegen
@@ -76,3 +76,4 @@ Häuser, in denen man sitzt oder heizt, halten 3 m. Fließendes Wasser hat einen
 [Q15]: https://bauministerkonferenz.de/Dokumente/42323530.pdf
 [Q16]: https://gesetze.legal/bayern/baybo/36
 [Q17]: https://www.baunetzwissen.de/treppen/fachwissen/treppenelemente/handlauf-167534
+[Q18]: https://www.stadt-muenster.de/fileadmin//user_upload/stadt-muenster/63_bauordnungsamt/pdf/checkliste-fuer-die_pruefung-der-barrierefreiheit.pdf

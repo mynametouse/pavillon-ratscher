@@ -596,6 +596,7 @@ export const GGBLUETE = (() => {
         order: 88,
         was: 'Gartenjahr: Blüte',
         wie: 'Über einen Monat fahren: der Garten blüht wie dann. Ein Klick hält den Monat fest.',
+        finger: 'Einen Monat antippen: Der Garten blüht wie dann.',
       });
   });
   return {

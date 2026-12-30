@@ -105,8 +105,8 @@ export const GGFREI = (() => {
     kasten: 'eingefasst',
   };
   const TIPP = {
-    fundament: 'auf den Boden klicken – es rastet in die Flucht der anderen ein',
-    pfosten: 'auf ein Fundament oder einen Balken klicken, auf freiem Boden kommt das Fundament gleich mit',
+    fundament: 'auf den Boden setzen, es rastet in die Flucht der anderen ein',
+    pfosten: 'auf ein Fundament oder einen Balken setzen, auf freiem Boden kommt das Fundament gleich mit',
     balken:
       'auf einen Pfostenkopf zeigen: er liegt bis zum nächsten · auf einen Balken: quer hinüber · oder von A nach B ziehen',
     strebe: 'dorthin zeigen, wo Pfosten und Balken sich treffen',
@@ -122,7 +122,7 @@ export const GGFREI = (() => {
     stein: 'auf den Boden oder auf einen Stein: stapeln',
     seil: 'von einem Teil zum andern ziehen',
     haengesteg: 'an eine Kante zeigen, der eine zweite gegenüberliegt',
-    erde: 'auf den Boden klicken: ein Hügel · auf eine Fläche: ein Beet darauf',
+    erde: 'auf den Boden: ein Hügel · auf eine Fläche: ein Beet darauf',
     wasser: 'auf den Boden: ein Teich · in ein Becken: es füllt sich',
   };
   // ---------------- the picture of a kind (lines, 24 × 24) ----------------
@@ -959,7 +959,7 @@ export const GGFREI = (() => {
     fuell(
       b,
       w ||
-        `<span class="gg-leise">${zuFuss() ? 'Mausrad oder 1–9 wählt ein Teil, Klick auf ein Teil nimmt es auf' : 'Ein Teil unten wählen und setzen – oder ein stehendes anklicken und ziehen'}</span>`
+        `<span class="gg-leise">${zuFuss() && !(window.GGFINGER && window.GGFINGER.an()) ? 'Mausrad oder 1–9 wählt ein Teil, Klick auf ein Teil nimmt es auf' : 'Ein Teil unten wählen und setzen, oder ein stehendes ziehen'}</span>`
     );
     fuell(
       c,
@@ -1077,7 +1077,7 @@ export const GGFREI = (() => {
       const m = G && G.userData.M.wahl;
       if (m) m.position.set(d[0], d[2], -d[1]);
       schild(
-        `<b>${Z.ids.size > 1 ? Z.ids.size + ' Teile' : esc(name(teil(Z.i).k))}</b> ${de(Math.hypot(d[0], d[1]))} m${Math.abs(d[2]) > 0.001 ? `, ${d[2] > 0 ? 'hoch' : 'runter'} ${de(Math.abs(d[2]) * 100, 0)} cm` : ''}<i>Umschalt: hoch und runter · Alt: ohne Einrasten</i>`
+        `<b>${Z.ids.size > 1 ? Z.ids.size + ' Teile' : esc(name(teil(Z.i).k))}</b> ${de(Math.hypot(d[0], d[1]))} m${Math.abs(d[2]) > 0.001 ? `, ${d[2] > 0 ? 'hoch' : 'runter'} ${de(Math.abs(d[2]) * 100, 0)} cm` : ''}${window.GGFINGER && window.GGFINGER.an() ? '' : '<i>Umschalt: hoch und runter · Alt: ohne Einrasten</i>'}`
       );
     } else {
       const p = teil(Z.i),
@@ -1164,7 +1164,7 @@ export const GGFREI = (() => {
             // two clicks: from here to there
             S.von = S.ziel;
             S.key = '';
-            melde(`${name(S.k)}: jetzt das andere Ende anklicken.`, 6000);
+            melde(`${name(S.k)}: und jetzt das andere Ende.`, 6000);
           } else if (!setze()) melde(TIPP[S.k], 3500);
         } else {
           const z = trifft(strahl(null));
@@ -1489,7 +1489,10 @@ export const GGFREI = (() => {
             : '') +
           (!viele && t && t.L.length ? `<ul class="gb-warns">${t.L.map(hinw).join('')}</ul>` : '') +
           `<div class="gg-akt">${kn('dreh', '', ic('rotr', 14) + 'Drehen', { c: 'gg-btn sm' })}${kn('kopie', '', ic('copy', 14) + 'Kopie', { c: 'gg-btn sm' })}${kn('spiegel', 'x', 'Spiegeln', { c: 'gg-btn sm' })}${kn('spiegel', 'y', 'nach hinten', { c: 'gg-btn sm', t: 'Nach hinten oder vorn spiegeln' })}${!viele && F.istStab(p) && F.liegt(p) ? kn('fuell', '', 'Reihe füllen', { c: 'gg-btn sm' }) : ''}${kn('weg', '', ic('trash', 14) + 'Entfernen', { c: 'gg-btn sm' })}</div>` +
-          `<p class="gb-hint">Ziehen verschiebt, mit <span class="gg-key">Umschalt</span> hoch und runter · weiße Knöpfe: länger, kürzer · <span class="gg-key">R</span> <span class="gg-key">M</span> <span class="gg-key">F</span> <span class="gg-key">Entf</span></p><p class="gb-hint">${EHRLICH}</p>`
+          (window.GGFINGER && window.GGFINGER.an()
+            ? '<p class="gb-hint">Ziehen verschiebt · weiße Knöpfe: länger, kürzer</p>'
+            : '<p class="gb-hint">Ziehen verschiebt, mit <span class="gg-key">Umschalt</span> hoch und runter · weiße Knöpfe: länger, kürzer · <span class="gg-key">R</span> <span class="gg-key">M</span> <span class="gg-key">F</span> <span class="gg-key">Entf</span></p>') +
+          `<p class="gb-hint">${EHRLICH}</p>`
         );
       },
       klick(t) {

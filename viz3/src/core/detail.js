@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { QUALITY, R, scene } from './head.js';
 import { ANISO, markDirty, texFile, texFileOf, TEXMAN, whenLoaded } from './assets.js';
 import { BASE } from './head.js';
+import { GERAET } from '../boot/geraet.js';
 import { NACHHER, TEMPO } from '../grund/tempo/an.js';
 import { HOCH } from '../grund/tempo/hoch.js';
 export const DETAIL = (() => {
@@ -23,8 +24,8 @@ export const DETAIL = (() => {
     S.tile[n] = (TEXMAN[n] && TEXMAN[n].tile && TEXMAN[n].tile[0]) || 2;
   });
   // planer: with SITE.tempo the photos come after the first picture, straight to the card (HOCH.schichten) – no 29 MB of them in the page; until then one grey pixel a layer
-  const PX = TEMPO.an ? 1 : SZ,
-    data = new Uint8Array(PX * PX * 4 * N);
+  const PX = TEMPO.an ? 1 : SZ;
+  let data = new Uint8Array(PX * PX * 4 * N);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = data[i + 1] = data[i + 2] = 128;
     data[i + 3] = 255;
@@ -76,6 +77,12 @@ export const DETAIL = (() => {
       }
     });
     tex.needsUpdate = true;
+    // (v60: on a phone the pixels go once the graphics card has them; when it loses them the page loads anew, core/netz_leicht.js)
+    if (GERAET.finger)
+      tex.onUpdate = () => {
+        tex.onUpdate = null;
+        data = tex.image.data = null;
+      };
     S.ready = n > 0;
     S.layers = n;
     markDirty(true);

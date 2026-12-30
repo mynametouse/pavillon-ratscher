@@ -703,8 +703,8 @@ export const GGSZENEN = (() => {
     KERN.emit('gg:gesetzt', { art: 'szene', id: Z.id, x: z.x, y: z.y, az: z.az });
     toast(
       Z.allein
-        ? `${Z.name} steht. Anklicken zum Verschieben, Strg+Z nimmt es zurück.`
-        : `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. Strg+Z nimmt die ganze Ecke zurück.` +
+        ? `${Z.name} steht. Ziehen verschiebt, „Rückgängig“ nimmt es zurück.`
+        : `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. „Rückgängig“ nimmt die ganze Ecke zurück.` +
             (Z.winter && !istWinter() ? ' Im Winter am schönsten.' : ''),
       4600
     );
@@ -1005,7 +1005,7 @@ export const GGSZENEN = (() => {
         '</div>';
     if (!da)
       return (
-        `<div class="gg-sz-kopf"><p class="gg-leise">Eine Ecke wählen, in den Garten klicken – fertig.</p>` +
+        `<div class="gg-sz-kopf"><p class="gg-leise">Eine Ecke wählen, in den Garten setzen, fertig.</p>` +
         // (the evening or December is still shown, the corner is done with: the way back stays in sight)
         (S.nacht
           ? `<div class="gg-row"><button type="button" class="gg-btn sm" data-sz="zurueck">${S.nacht.art === 'winter' ? 'Zurück zum ' + monatVor() : 'Zurück zum Tag'}</button></div>`
