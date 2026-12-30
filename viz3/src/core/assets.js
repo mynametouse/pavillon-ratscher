@@ -562,6 +562,8 @@ export const TEX2 = (() => {
               S.fmt[f] = (S.fmt[f] || 0) + 1;
               S.mb += mips.reduce((s, m) => s + m.data.byteLength, 0) / 1e6;
               const T = use(ct, mips);
+              // (v60: the way back to the image holds the image itself, written out as text – 17 MB of a model's pictures on a phone, kept alive by the line below)
+              use = bad = null;
               if (T) leicht(mips, T, fn => wieder(path, drop, fn));
             } finally {
               LM.itemEnd(key);

@@ -1,16 +1,15 @@
 // What the program's own heap is made of in Safari's engine (V60, .github/workflows/handy.yml): Playwright's WebKit as an iPhone 12 mini loads the page, waits until the garden has stood for
 // half a minute, tidies up and counts every object by its kind. On a phone Safari closes a page that takes too much: this says whom to ask for less.
-//   node tools/handy/haufen.mjs <folder with playwright-core> <address> [seconds to wait]
+//   node tools/handy/haufen.mjs <Playwright's own folder, driver/package of the Python package> <address> [seconds to wait]
 import { createRequire } from 'node:module';
-const pw = createRequire(process.argv[2] + '/x.js')('playwright-core'),
+const pw = createRequire(import.meta.url)(process.argv[2]),
   url = process.argv[3],
   warte = +(process.argv[4] || 30),
   b = await pw.webkit.launch(),
   c = await b.newContext({ ...pw.devices['iPhone 12 Mini'], locale: 'de-DE' });
 await c.addInitScript("Object.defineProperty(navigator, 'webdriver', { get: () => false })");
 const g = await c.newPage(),
-  innen = pw._toImpl(g),
-  sitzung = (innen._delegate || innen.delegate)._session;
+  sitzung = g._connection.toImpl(g).delegate._session; // (Playwright's own line to the engine's inspector)
 await g.goto(url, { waitUntil: 'commit', timeout: 60000 });
 await g.waitForFunction('window.GAME && GAME.loaded && GAME.loaded()', null, { timeout: 900000, polling: 2000 });
 await g.waitForTimeout(warte * 1000);
