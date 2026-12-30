@@ -46,7 +46,7 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 
 ## Prüfungen
 
-- `viz3/test/unit/natur_aufbau.test.mjs`: Zerlegen ohne Verlust, jedes Teil genau einmal, nichts fehlt einen Augenblick, nichts springt, Leute kommen am Rand herein, die Schnur wächst hinter dem, der sie spannt, der Kalender.
+- `viz3/test/unit/natur_aufbau.test.mjs`: Zerlegen ohne Verlust, jedes Teil genau einmal, nichts fehlt einen Augenblick, nichts springt, Leute kommen am Rand herein, die Schnur wächst hinter dem, der sie spannt, der Kalender; (V65) die Kamera bleibt aus den Dachbalken, und wer noch in der Garage ist, geht durchs Tor hinaus.
 - `viz3/test/natur_aufbau.py`: der ganze Aufbau einer Werkstatt im Browser, Abbrechen mit Esc, eine Etappe allein.
 
 ## Offen
