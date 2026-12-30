@@ -1,0 +1,12 @@
+# werk-v60c: dritte Runde zu V60 – der Speicher. Netze geben ihre Zahlenreihen frei (nur auf dem Handy), der Programmtext belegt die Hälfte, die Listen der Haus-Kleinigkeiten gehen nach dem Bauen,
+# die Farbbündel fragen ihr Netz selbst, nach einem Abbruch durch das Handy kommt die einfache Ansicht. Dazu, was in der zweiten Runde rot war (natur_menue:fenster).
+natur_handy:garten,fenster
+natur_handy:werkstatt,geniessen
+natur_handy:spiele,hand
+natur_handy:lernen,speicher
+natur_haus2
+farb_buendel
+ohne_3d
+memphone
+natur_menue:fenster
+natur_fluss

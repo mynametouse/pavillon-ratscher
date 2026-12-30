@@ -21,13 +21,29 @@ Dieselbe Adresse, derselbe Garten: planen, Plan, 3D, Werkstatt, Filme, hindurchg
 | Spiele (Boule, Schaukel, Seilbahn, Katapult) | die Tasten als Knöpfe rechts, gehalten so lange der Finger liegt | `gg_spass.js` `leiste()`, je Spiel `finger: () => [[Wort, Taste, halten?]]` |
 | Selbst Hand anlegen | der Finger zeigt, solange er liegt, **loslassen ist der Klick**; Bohren, Schrauben, Nageln: halten; Sägen: vor und zurück. Das Werkzeug steht eine Daumenbreite über dem Finger | `gg_selbst.js` |
 | Aufbau ansehen, zu Fuß mitbauen | Leiste in zwei Zeilen, Karte eingeklappt, „Drücken“ bei den Geschicklichkeiten | `handy.css`, `gg_schau_leben.js` |
-| Speicher | Bilder komprimiert auf die Grafik, die Kopien im Speicher der Seite gehen 6 s danach weg, geladene Dateien auch | `core/assets.js` (`TEX2.leicht`) |
-| Absturz | nach zwei Abstürzen startet die Seite mit einfachen Bildern und sagt es in Worten fürs Handy | `boot/ohne_3d.js` |
+| Speicher: Bilder | komprimiert auf die Grafik, die Kopien im Speicher der Seite gehen 6 s danach weg, geladene Dateien auch | `core/assets.js` (`TEX2.leicht`) |
+| Speicher: Netze | Farben, Richtungen, Bildorte gehen 6 s nach dem Hochladen weg, die Ecken nur dort, wo kein Tipp sie sucht. Wer doch fragt, bekommt sie von der Grafikkarte zurück, auf die letzte Stelle | `core/netz_leicht.js` (`NETZLEICHT`) |
+| Absturz der Grafik | die einfache Ansicht, nach zwei Abstürzen einfache Bilder, in Worten fürs Handy | `boot/ohne_3d.js` |
+| Safari schließt die Seite, weil der Speicher nicht reicht | Die Seite notiert alle vier Sekunden, dass sie da ist, und nimmt die Notiz zurück, wenn man geht. Steht sie noch, frisch, dann kommt der Garten in der einfachen Ansicht mit Bildern in Viertelgröße wieder, sagt warum und bietet „Volle Ansicht versuchen“ an | `boot/ohne_3d.js` (`S.abbruch`) |
+| Verlorenes Bild (Handy war lange weg) | die Seite lädt neu, denn die Kopien sind weg | `core/netz_leicht.js` |
 | Home-Bildschirm | Zeichen und Name, startet wie eine App; ein Tipp sagt es, sobald etwas im Garten steht | `gg/gg_handylink.js`, `extra/handy/dist/`, `deploy_site.py` |
 
 **Warum der Home-Bildschirm wichtig ist:** Safari löscht, was eine Seite gespeichert hat, nach sieben Tagen Benutzung ohne einen Besuch dieser Seite. Eine Seite auf dem Home-Bildschirm zählt ihre eigenen Tage, dort bleiben die Entwürfe (webkit.org, „Full Third-Party Cookie Blocking and More“, 24.3.2020).
 
 **Der Weg aufs Handy vom Laptop:** „Was ist neu?“ oder Suche „Handy“ → ein Code für die Kamera. Er ist einmal erzeugt und zurückgelesen, `test/unit/handylink.test.mjs` hält ihn fest.
+
+## Der Speicher, gemessen
+
+Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter. Gezählt mit Chrome im Handy-Profil (Haufen und Zahlenreihen, ohne die Grafikkarte):
+
+| | vorher | jetzt |
+|---|---|---|
+| Programmtext | 59 MB | 30 MB (fertig verkleinert 38 → 19): 48 Striche und Anführungszeichen in Mustern machten jeden Buchstaben zwei Byte breit, `build.py` `schmal` |
+| Zahlenlisten, aus denen die Kleinigkeiten der Häuser gebaut wurden | 38 MB | 0, `details_haus2_netz.js` `netze(true)` |
+| Zahlenreihen der Netze und anderes | 356 MB | rund 250 MB |
+| zusammen | 591 MB | rund 420 MB |
+
+Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
 
 ## Regeln für neue Module
 
@@ -35,15 +51,16 @@ Dieselbe Adresse, derselbe Garten: planen, Plan, 3D, Werkstatt, Filme, hindurchg
 2. Braucht es zwei Fassungen, beide ausschreiben: `GGFINGER.an() ? 'a' : 'b'`. Keine Ersetzung zur Laufzeit, sonst fehlt der Satz im Englischen.
 3. Nichts nur auf einer Taste: Wer zu Fuß eine Taste benutzt, gibt `finger` mit oder zeigt einen Knopf (`GGFINGER.druecke(k)`, `GGFINGER.halte(k, an)`).
 4. Fenster über `GG.melde` anmelden, dann gilt „eines auf einmal“ und Schließen mit einem Tipp.
+5. Zahlenreihen eines Netzes am Netz selbst holen (`geometry.attributes.x.array`), nicht nebenher aufheben: Eine zweite Stelle, die sie festhält, hält sie im Speicher. Listen, aus denen gebaut wurde, danach leeren.
 
 ## Prüfen
 
 - `natur_handy` (acht Teile: garten, fenster, werkstatt, geniessen, spiele, hand, lernen, speicher) spielt ein iPhone 12 mini in Chrome, mit echten Berührungen.
-- `tools/handy/` und `.github/workflows/handy.yml`: ein Push auf `handy/<n>` geht im **iPhone-Simulator mit Safari** (macOS) und in **WebKit auf Linux** durch alle Bereiche und meldet Bilder, Fehler, Speicher. Dauert bis zu einer Stunde, gehört nicht zur Freigabe.
+- `tools/handy/` und `.github/workflows/handy.yml`: ein Push auf `handy/<n>` geht im **iPhone-Simulator mit Safari** (macOS) und in **WebKit auf Linux** durch alle Bereiche und meldet Bilder, Fehler, Speicher: `speicher.txt` (alle sechs Sekunden), `anteile.txt` (woraus er besteht), `leistung.log` (was Safari selbst aufschreibt), `haufen.txt` (jedes Ding des Programms nach seiner Art). Dauert bis zu einer Stunde, gehört nicht zur Freigabe.
 - Der Simulator hat eine eigene Grenze: Safari liest dort beim Hochladen komprimierter Bilder über das Ende der Daten hinaus und stürzt ab, `tools/handy/server.py` umgeht das nur für ihn. Nach dem Absturzbericht (Zwischenspeicher von ANGLE) betrifft das nur den Simulator.
 
 ## Offen
 
 - Auf Falkos eigenem iPhone ist es noch nicht gelaufen, gemessen sind Simulator und Chrome.
 - Mit komprimierten Bildern behalten Olivenöl-Kanister und Traktor ihre eigene Farbe.
-- Sieben Minigriffe von „Selbst Hand anlegen“ sind mit dem Finger gebaut, durchgespielt sind Anzeichnen und Sägen.
+- „Selbst Hand anlegen“: durchgespielt sind Anzeichnen, Sägen, Bohren, Schrauben und Nageln. Die Wasserwaage und das Ansetzen sind gebaut, aber nur in Teilen geprüft.
