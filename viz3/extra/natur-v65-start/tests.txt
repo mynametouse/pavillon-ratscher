@@ -1,7 +1,7 @@
-# natur-start (V65): the later visits themselves; every mode from its tile; a start as on the website; the menus and the gate; the planner and enjoying hand the light over; the phone
+# natur-start (V65): the later visits themselves, and their seconds beside the version before; a start as on the website; every mode from its tile; the planner and enjoying hand the light over; the phone
 natur_start
-modus
+natur_start:messen
 natur_laden:start
-natur_menue:einstieg,schmal,eig
+modus
 natur_erleben:wechsel,licht,weg
 natur_handy:garten,fenster

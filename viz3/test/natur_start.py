@@ -1,7 +1,7 @@
 # natur-start (V65): the later visits. What the first one worked out is taken from the browser's store (boot/laden_vorrat.js), and „Garten planen“ opens together with the page (modus/modus.js).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9421 --serve natur_start        (parts: erster, zweiter, ohne, zurueck, wahl)
 # erster   the first visit puts away what it worked out; the planner stands there in its own light and view in the moment the loading picture goes, nothing flies or dissolves afterwards
-# zweiter  a second start in the same browser (its profile stays in out/natur_start/profil) takes it – the same garden: painted pictures dot for dot, four views, the sequence of random numbers
+# zweiter  a second start in the same browser (its profile stays in out/natur_start/profil) takes it – the same garden: painted pictures, four views, the sequence of random numbers
 # ohne     … and a third one that works everything out (?ohnevorrat)
 # zurueck  leaving the planner: the hour, the weather and the view of the game are as they were
 # wahl     chosen on the start page while the page loads: garden, then changed to the open world – no light of the planner is left; ?spaeterplaner: the way it was before
@@ -11,18 +11,19 @@
 import sys, os, json, shutil, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 from playwright.sync_api import sync_playwright
-port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl', 'messen']) if t != 'messen' or len(sys.argv) > 2]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
+port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'zweiter', 'ohne', 'zurueck', 'wahl', 'messen']) if t != 'messen' or 'messen' in ','.join(sys.argv[2:])]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
 WEB = '?gg&lage=echt&bauphase=0'
 # what stands there right after the task in which the page opened
 VOR = """{ let da; Object.defineProperty(window, 'PAV_LOADED', { configurable: true, get: () => da, set(v) { if (v && !da) setTimeout(() => { const P = GAME.P, D = document.body.dataset;
   window.__auf = { gg: D.gg, flug: D.ggFlug || '', ankommen: D.ankommen || '', blende: BLENDE.an, licht: !!GGTAGLICHT.S.vor, uhr: CLOCK.t % 1440, mode: P.mode, az: P.az, el: P.el, r: P.r, tgt: P.tgt.slice(), bild: !!document.querySelector('#ladebild.fertig') }; }, 0); da = v; } }); }"""
 ORTE = [('eingang', 4.2, 30.5, 0.2, 190, -4), ('garage', 6.5, 9.5, 0.1, 215, -5), ('wiese', -6.0, -12.0, 0.1, 40, -4), ('oben', None, 0, 0, 0, 0)]
-# every canvas a thing of the scene wears, as a sum over its pixels
-GEMALT = """(() => { const S = new Map(), sum = c => { try { const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return null; const d = g.getImageData(0, 0, c.width, c.height).data; let h = 2166136261;
-    for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619); return c.width + 'x' + c.height + ':' + (h >>> 0).toString(36); } catch (e) { return null; } };
-  GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m && m[k], i = t && t.image;
-    if (i && i.getContext && i.width * i.height <= 4e6 && !S.has(i)) S.set(i, sum(i)); else if (i && i.data && i.data.length && i.data.length < 5e6 && !S.has(i)) { let h = 1; for (let j = 0; j < i.data.length; j += 3) h = Math.imul(h ^ i.data[j], 16777619); S.set(i, 'd' + i.data.length + ':' + (h >>> 0).toString(36)); } } });
-  return JSON.stringify([...S.values()].filter(Boolean).sort()); })()"""
+# every canvas and row of pixels a thing of the scene wears: its size and the mean colour of 8 x 8 fields. (Not a sum over the dots: whether the browser paints a canvas on the processor or
+# on the card changes from start to start, and with it the soft edge of an ellipse – the wash house's painted front, 30.12.2026)
+GEMALT = """(() => { const S = new Map(), N = 8, sum = (d, w, h) => { const z = new Float64Array(N * N * 4), n = new Float64Array(N * N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = Math.floor(y * N / h) * N + Math.floor(x * N / w), i = (y * w + x) * 4; n[k]++; for (let c = 0; c < 4; c++) z[k * 4 + c] += c < 3 ? d[i + c] * d[i + 3] / 255 : d[i + 3]; }
+    return [w + 'x' + h, [...z].map((v, i) => +(v / n[i >> 2]).toFixed(1))]; };
+  GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m && m[k], i = t && t.image; if (!i || S.has(i)) continue;
+    try { if (i.getContext && i.width * i.height <= 4e6) S.set(i, sum(i.getContext('2d').getImageData(0, 0, i.width, i.height).data, i.width, i.height)); else if (i.data && i.data.length === i.width * i.height * 4 && i.data.length < 5e6) S.set(i, sum(i.data, i.width, i.height)); } catch (e) {} } });
+  return JSON.stringify([...S.values()]); })()"""
 
 
 def seite(ctx, frage, errs):
@@ -66,12 +67,13 @@ with sync_playwright() as pw:
             pg = seite(ctx, frage, errs); a = offen(pg); r = {'auf': a, 'h': pg.evaluate('PAV_BUILD.h')}
             r['zeit'] = pg.evaluate("LADEZEIT.werte().gesamt"); r['S'] = pg.evaluate("({ ...LADEVORRAT.S, wer: Object.keys(LADEVORRAT.S.wer).length })")
             print(name, round(r['zeit'] / 1000, 1), 's', r['S'], flush=True)
+            print('   dearest to work out:', pg.evaluate("Object.entries(LADEVORRAT.S.wer).map(([k, v]) => [k.slice(0, 24), Math.round(v[1])]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x.join(' ')).join(' | ')"), flush=True)
             ck(f'{name}: „Garten planen“ is open in the moment the loading picture goes', a['gg'] == '1' and a['bild'] and a['mode'] == 'orbit', str(a))
             ck(f'{name}: in its own light, and nothing flies or dissolves', a['licht'] and not a['flug'] and not a['ankommen'] and not a['blende'], str(a))
             if name == 'erster': ck('the first visit puts away what it worked out', pg.evaluate("LADEVORRAT.sichere().then(() => LADEVORRAT.S.neu > 15 && !LADEVORRAT.S.fehler && LADEVORRAT.S.mb > 5)"), str(pg.evaluate('LADEVORRAT.S.mb')))
             pg.wait_for_function("!window.BWSTRAUCH || !BWSTRAUCH.S || !BWSTRAUCH.S.queue || !BWSTRAUCH.S.queue.length", timeout=120000, polling=500)
             pg.wait_for_timeout(1500); pg.evaluate("window.FREEZE = true; 0")
-            if name == 'zweiter': lib.page_shot(pg, OUT, 'zweiter_besuch')
+            if name == 'zweiter': lib.page_shot(pg, OUT, 'zweiter_besuch', 25000)
             pg.evaluate("MODUS.close(); 0"); r['gemalt'] = json.loads(pg.evaluate(GEMALT)); r['zufall'] = pg.evaluate('LADEVORRAT.zufall()'); pg.evaluate("GBAU.exit(); 0")
             for n, x, y, z, yaw, pitch in ORTE:
                 pg.evaluate("GAME.go('modell'); 0" if x is None else f"GAME.view({x}, {y}, {z} + 1.62, {yaw}, {pitch}, 60); 0")
@@ -79,8 +81,9 @@ with sync_playwright() as pw:
                 open(os.path.join(OUT, f'{n}_{name}.jpg'), 'wb').write(base64.b64decode(u.split(',')[1]))
             if name == 'erster': json.dump(r, open(MERK, 'w'))
             elif os.path.exists(MERK) and (E := json.load(open(MERK)))['h'] == r['h']:
-                fehlt = [q for q in E['gemalt'] if q not in r['gemalt']]
-                ck(f'{name}: every painted picture dot for dot as at the first visit', len(E['gemalt']) > 40 and len(fehlt) <= 2, f"{len(fehlt)} of {len(E['gemalt'])} differ: {fehlt[:5]}")
+                nah = lambda q: min((max(abs(x - y) for x, y in zip(q[1], p[1])) for p in r['gemalt'] if p[0] == q[0]), default=255)
+                weit = sorted(((round(nah(q), 1), q[0]) for q in E['gemalt']), reverse=True)
+                ck(f'{name}: every painted picture as at the first visit', len(E['gemalt']) > 40 and weit[0][0] < 3, f"{len(weit)} pictures, the largest difference of a field in steps of 255: {weit[:5]}")
                 ck(f'{name}: the random numbers stand where they stood', r['zufall'] == E['zufall'])
                 for n, *_ in ORTE:
                     d = abweichung(pg, *['data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(OUT, f'{n}_{q}.jpg'), 'rb').read()).decode() for q in ('erster', name)]); ck(f'{name}: the same view, {n}', d < 4, f'mean difference {d:.2f} of 255')

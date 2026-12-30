@@ -155,11 +155,12 @@ export const LADEVORRAT = (() => {
     }
     return v;
   }
-  function bild(name, w, h, male, o) {
+  function bild(name, w, h, male) {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    const g = c.getContext('2d', o);
+    // (painted by the processor: reading it back from the graphics card would wait for all the card has to do, half a minute on a machine that makes its shaders just then)
+    const g = c.getContext('2d', { willReadFrequently: true });
     if (!S.an) return (male(g, c), c);
     let frisch = false;
     const q = hole(name + ' ' + w + '×' + h, () => {
