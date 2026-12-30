@@ -1,7 +1,7 @@
 # natur-v65-vorschlag: der Plan im Fenster „Vorschläge für dein Grundstück“, die Karten der Übersicht, „Bestand darf sich ändern“ mit dem Entwurfs-Motor
 entwurf_fenster
 stil_umbau
-natur_entwurf
 natur_ideen:stile
-natur_erleben:mehr
-natur_vorlagen
+natur_entwurf:zurueck
+natur_entwurf:regal
+natur_entwurf:fenster

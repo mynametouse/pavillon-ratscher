@@ -169,7 +169,7 @@ export const GBUMZUG = (() => {
       const c = mitte(F),
         l = weit(T.p, c),
         // (what stands beside or behind the terrace is in nobody's way)
-        vorn = ((c[0] - T.p[0]) * T.v[0] + (c[1] - T.p[1]) * T.v[1]) / l > 0.35,
+        vorn = ((c[0] - T.p[0]) * T.v[0] + (c[1] - T.p[1]) * T.v[1]) / l > 0.25,
         a = sicht(s, T.p, c),
         b = sicht(s, T.p, c, key);
       if (!vorn || b - a < 8) continue;

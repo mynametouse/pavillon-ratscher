@@ -136,7 +136,8 @@ export const ENTEIN = (() => {
   const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
   // are they drawn for the plot and the wishes of now? if not it begins
   function vor() {
-    if (!GPLAN.ready || (window.PHASE | 0) > 0) return false;
+    // (V65: whatever phase is shown – the plot is always the one of today, gg/gg_ideen.js site0; with the pavilion standing there a click on a card failed)
+    if (!GPLAN.ready) return false;
     const site = GGIDEEN.ort(),
       w = wunsch(),
       ort = { klima: STANDORT.klima(), boden: STANDORT.boden() },
@@ -403,6 +404,8 @@ export const ENTEIN = (() => {
     neu();
   });
   async function zeige(id) {
+    // (V65: clicked while the plants are still on their way: it waits for them)
+    if (!GPLAN.ready) await Promise.resolve(GPLAN.loadData()).catch(() => 0);
     if (S.wird) return { ok: false };
     vor();
     const k = S.karten.get(id);

@@ -105,6 +105,7 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 3. `ort()` macht daraus das Grundstück, `GGIDEEN.ort()` gibt es dem Motor. Vor dem Tor der Garage bleiben 3,6 × 3,6 m offen (`site.vorTor`): kein Beet, kein Strauch, und reicht weder Rasen noch Wiese noch ein Weg bis dahin, führt einer hin. Regal, Fenster, Preise und Wünsche laufen ohne Sonderweg. `GGIDEEN.heim(idee, id)` legt Umzug, Anbau, Farbe der Häuser und Weggeräumtes in den Entwurf.
 4. Was sich ändert und was es bringt, steht über den Karten, im Fenster als erster Satz und markiert im Plan.
 
+- **Bauphasen:** Das Regal zeichnet jetzt in jeder. War die Seite mit stehendem Pavillon geöffnet, fehlte `ENTEIN` das Grundstück: Ein Klick auf eine Vorlage meldete „Der Garten ist nicht gelungen“, mit Schalter oder Wünschen blieb jede Karte bei „wird gezeichnet …“ stehen.
 - **Kosten:** Mit dem Schalter werden alle Vorlagen gezeichnet (im Hintergrund, rund eine halbe Minute), Preise mit Farbe und Anbau. Die Tabelle `ETWA` gilt dort nicht.
 - **Offen:** Die Werkstatt rückt nicht (kein Garten gewinnt dadurch), Gewächshaus und Waschhaus bleiben aus demselben Grund. Alle Vorlagen teilen sich eine Anordnung; eigene Ideen je Vorlage für die Platte (Sauna, Teehaus, Glashaus aus `gb_vor_daten.js`) wären der nächste Schritt. Der Umzug der Garage selbst steht nicht im Preis; der erste Satz im Fenster nennt die Gehwegplatten mit ihren Kosten (`dazu` in `gb_vor_daten.js`).
 - **Tests:** `entwurf_blatt`, `entwurf_karten`, `gb_umzug` (Node), im Browser `entwurf_fenster:plan` und `stil_umbau`.

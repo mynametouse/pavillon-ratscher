@@ -13,7 +13,7 @@ ck = lib.Checks('stil_umbau')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.boot(pg, port, '?gg&lage=echt')  # (at its real place, as everybody sees it; on the test server the finished pavilion stands there at first)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -86,6 +86,8 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'd_anbau')
         # off again: everything stands where it stands
         E("document.querySelector('[data-ideen-bestand=\"0\"]').click(); 0"); steps(4); ck('switched off, everything of today stays again', E('GGIDEEN.umzug === null') and warte('ENTEIN.stand.fertig', 60))
+        # the rest on the garden as it was drawn before it got its real place: its numbers are of that time
+        E("for (const k of ['pav-gbau-v1', 'pav-site', 'pav-ideen-umbau']) localStorage.removeItem(k); 0"); lib.boot(pg, port, '?gg'); E("KERN.scenario('gartenbau').run()"); steps(10)
         # the garage moved by the generator: today's old one goes from its slab, 4 × 4 m (natur-haus2, 23.12.2026 – the ideas start from the garden of
         # today; before, the longer one of the later phases came) – where the idea draws it, there it stands, and the adviser finds nothing in its way
         for st, sd in (('modern', 5), ('landhaus', 6), ('bauerngarten', 2)):
