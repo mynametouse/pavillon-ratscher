@@ -20,7 +20,7 @@ def speicher():
 with sync_playwright() as p:
     b = p.webkit.launch(); d = dict(p.devices[geraet + (' landscape' if quer else '')]); d.pop('default_browser_type', None)
     c = b.new_context(**d, locale='de-DE'); c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })"); g = c.new_page() # (a steered browser gets the old bar: gg/gg_modus.js)
-   ; t0 = time.time()
+    t0 = time.time()
     g.on('console', lambda m: m.type in ('error', 'warning') and sag(round(time.time() - t0), m.type, m.text[:300]))
     g.on('pageerror', lambda e: sag(round(time.time() - t0), 'PAGEERROR', str(e)[:600])); g.on('crash', lambda *_: sag(round(time.time() - t0), 'CRASH'))
     sag(b.version, d['viewport'], d['user_agent']); g.goto(url, wait_until='commit', timeout=60000); alt = ''
