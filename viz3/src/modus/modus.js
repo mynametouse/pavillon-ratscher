@@ -448,7 +448,7 @@ export const MODUS = (() => {
     direct = want && BY[want] ? want : !want && QS.has('bretter') ? 'garten' : null,
     skip = !forced && (direct || OWN_START.some(k => QS.has(k)) || navigator.webdriver);
   // under test automation without ?modus the page stays as it was (menu, scenes) – the older tests click their way as before
-  U.passive = !!navigator.webdriver && !want;
+  U.passive = !!navigator.webdriver && !want && !direct;
   if (!skip) openPicker(false);
   // natur-einfuehrung: a link that begins with the film (?film), for whoever sees the garden for the first time
   if (!skip && QS.has('film')) kinoAn(QS.get('film'));

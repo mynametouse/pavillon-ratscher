@@ -178,7 +178,7 @@
 "natur_verweilen": 468,
 "natur_vor": 420,
 "natur_vorlagen:kiesgarten": 170,
-  "natur_vorlagen:landhaus,japanisch,abendgarten": 430,
+"natur_vorlagen:landhaus,japanisch,abendgarten": 430,
 "natur_vorlagen:naturgarten,familiengarten,wassergarten": 430,
 "natur_vorlagen:regal": 150,
 "natur_vorlagen:selbstversorger,rosengarten,bauerngarten": 430,
@@ -239,5 +239,11 @@
 "v27_menue:nachbarn": 161,
 "v27_waldgarten": 311,
 "werkstatt_heute:nogeo=1": 106,
-"wetter": 480
+"wetter": 480,
+"natur_papier:mappe": 520,
+"natur_papier:link": 130,
+"natur_papier": 640,
+"natur_v54": 300,
+"natur_einfuehrung": 215,
+"natur_fluss": 330
 }

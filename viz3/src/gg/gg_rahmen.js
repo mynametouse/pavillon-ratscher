@@ -1242,8 +1242,8 @@ export const GG = (() => {
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
-        // natur-einfuehrung: film, trying it oneself, being shown – beside the name, so that the list keeps its height
-        `<h4>${VNAME[v]} – so geht es</h4>${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}<dl class="gg-hilfe">` +
+        // natur-einfuehrung: film, trying it oneself, being shown – in the line of the name, which stays while the list runs under it (v59: beside it, the name lay over it)
+        `<h4>${VNAME[v]} – so geht es${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}</h4><dl class="gg-hilfe">` +
         hilfeZeilen(v)
           .map(
             z =>

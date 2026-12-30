@@ -56,3 +56,6 @@ ohne_3d
 natur_gaeste
 verkehr_real
 natur_einfuehrung
+natur_papier:mappe
+natur_papier:link
+natur_v54

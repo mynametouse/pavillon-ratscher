@@ -91,7 +91,10 @@ def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True, nebenbei=False):
 
 def messen(pg, orte, sek, still, leer, ankunft=1.5, trotzdem=True):
     pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)}, trotzdem: {json.dumps(trotzdem)} }}); 0")
-    if leer: pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+    if leer:
+        pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+        # (v59: and the browser has to come round to pictures again – drawn by the processor that takes seconds; begun before, two places were measured without one picture, and what waited was counted as the page's own work)
+        pg.evaluate("new Promise(fertig => { let n = 0, t = performance.now(), t0 = t; const f = q => { n = q - t < 40 ? n + 1 : 0; t = q; n > 20 || q - t0 > 60000 ? fertig(0) : requestAnimationFrame(f); }; requestAnimationFrame(f); })")
     print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''; pg.evaluate("window.FREEZE = false; 0")
     while time.time() - t0 < 900:
         pg.wait_for_timeout(2000); s = json.loads(pg.evaluate("JSON.stringify({ l: FLUSS.laeuft, s: FLUSS.stand })"))

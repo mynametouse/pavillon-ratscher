@@ -56,8 +56,14 @@ test('every thing has its step, and none is lost or counted twice', () => {
   assert.deepEqual(A.L.map(s => s.id), ['erde', 'technik', 'fest', 'teich', 'bau', 'gehoelz', 'stauden', 'saat', 'fertig']); // prettier-ignore
   const wo = n => A.L.find(s => s.Z.some(z => z.name === n)).id;
   for (const [n, s] of Object.entries({ Trockenmauer: 'fest', Staketenzaun: 'bau', Blütenhecke: 'gehoelz', Hochbeet: 'bau', 'Gemähter Pfad': 'saat', Kornelkirsche: 'gehoelz', Salbei: 'stauden', Laube: 'bau', Laterne: 'fertig' })) assert.equal(wo(n), s, n); // prettier-ignore
-  assert.equal(A.L.reduce((n, s) => n + s.Z.length, 0), Z.dinge.length + Z.gehoelze.length);
-  assert.equal(Math.round(A.L.reduce((n, s) => n + s.eur, 0)), Math.round(D.dinge.reduce((n, d) => n + d.eur, 0) + 120));
+  assert.equal(
+    A.L.reduce((n, s) => n + s.Z.length, 0),
+    Z.dinge.length + Z.gehoelze.length
+  );
+  assert.equal(
+    Math.round(A.L.reduce((n, s) => n + s.eur, 0)),
+    Math.round(D.dinge.reduce((n, d) => n + d.eur, 0) + 120)
+  );
   assert.equal(A.L.find(s => s.id === 'fest').kauf[0].was, 'Schotter 0/32');
 });
 test('the order of the trade: each step in its months, after what has to be finished before, never more hours than hands', () => {
@@ -95,7 +101,13 @@ test('what is built already asks for nothing; an empty garden has no timetable',
 });
 test('before the first spade: what the garden asks for, and nothing else', () => {
   const kopf = D => BAU.plan(D, R.sorten(D)).vorher.map(q => q[0]);
-  assert.deepEqual(kopf(garten(alles(), [baum('Apfel')])), ['Abstecken', 'Leitungen', 'Genehmigung', 'Hecken', 'Lieferung']);
+  assert.deepEqual(kopf(garten(alles(), [baum('Apfel')])), [
+    'Abstecken',
+    'Leitungen',
+    'Genehmigung',
+    'Hecken',
+    'Lieferung',
+  ]);
   assert.deepEqual(kopf(garten([ding('beet-frei', 'Beete, Rasen und Wiesen', 'Schmetterlingsbeet', 20, 400)], [], { einkauf: { gruppen: [] } })), ['Abstecken']); // prettier-ignore
   assert.ok(kopf(garten(alles(), [], { baeume: [[3, 3, 2, 6, 0, true]] })).includes('Fällen'));
 });
@@ -107,7 +119,10 @@ test('the year: only the work there is, each in its months, in the order of the 
   assert.ok(!W.includes('Rasen mähen') && !W.includes('Schnitthecke in Form schneiden'));
   for (const q of L) assert.ok(q.m.every(([a, b]) => a >= 1 && b <= 12 && a <= b) && /[.!?]$/.test(q.wie), q.was);
   const erst = L.map(q => Math.min(...q.m.map(m => m[0])));
-  assert.deepEqual(erst, erst.slice().sort((a, b) => a - b));
+  assert.deepEqual(
+    erst,
+    erst.slice().sort((a, b) => a - b)
+  );
 });
 test('the sheets: idea, timetable, year – whole sentences, no holes', () => {
   const D = garten(alles(), [baum('Apfel')], { idee: { name: 'Naturgarten', satz: 'Ein Teich & eine Wiese.', warum: [{ was: 'Terrasse', m2: 33, satz: 'Direkt an der Tür.' }, { was: 'Ohne Fläche', satz: 'Auch das geht.' }] } }), // prettier-ignore
