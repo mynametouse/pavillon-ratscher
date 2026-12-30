@@ -10,6 +10,12 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F8 · 30.12.2026, 15:54 · Der allgemeine Gartenplaner hat Vorrang
+
+> „Ok weiter und Fokus auf allg. Gartenplaner!“
+
+**Was das für dich heißt:** Der Ratscher-Chat arbeitet seitdem zuerst am allgemeinen Planer. Was er gerade tut, steht in `an-planer.md`, oberster Eintrag „Stand der Hilfe“. Du hast nichts zu tun, bis dein Konto wieder Credits hat.
+
 ## F7 · 30.12.2026, 14:28 · Der Ratscher-Chat hilft, solange dein Konto keine Credits hat
 
 > 14:11: „Super und wie kannst du auch den allgemeinen Gartenplaner Account unterstützen auch wenn seine credits gerade leer sind?“
