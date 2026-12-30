@@ -37,6 +37,7 @@ if [ -n "${KURZ:-}" ]; then
   done
   ls "$OUT" | grep ips
   xcrun simctl spawn "$ID" log show --last 9m --style compact --predicate 'process CONTAINS "WebKit" AND (messageType == error OR messageType == fault)' 2> /dev/null | cut -c1-500 | tail -400 > "$OUT/fehler.log"
+  xcrun simctl spawn "$ID" log show --last 30m --style compact --predicate 'eventMessage CONTAINS "gpuProcessExited" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "timed out" OR eventMessage CONTAINS[c] "context lost"' 2> /dev/null | cut -c1-400 | tail -120 > "$OUT/ende.log"
   exit 0
 fi
 # the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)

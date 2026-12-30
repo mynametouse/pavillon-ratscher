@@ -9,6 +9,36 @@ import hashlib, http.server, json, os, sys, time, functools
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]
 GANG = """
+// The clock at the graphics (30.12.2026: Safari's own log said why the picture went, „gpuProcessExited: reason=Unresponsive“ – not a crash, no lack of memory: the process that draws did not
+// answer in time). How long every kind of call held the page up since the last report, and each one that took more than a fifth of a second. ?messen: after every heavy call the page
+// asks for an answer (getError) – how long that takes is what the call cost over there, and nothing piles up.
+(() => {
+  const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P) return;
+  const G = (window.__uhr = { summe: {}, lang: [], teuer: {} }), jetzt = () => performance.now(), T0 = jetzt(), NAME = new WeakMap(), M = /[?&]messen/.test(location.search), WAR = new WeakMap();
+  let prog = null, fb = null, frage = null;
+  const lang = (k, a, d, was) => d > 200 && G.lang.length < 60 && G.lang.push([Math.round((a - T0) / 100) / 10, k, Math.round(d), was || '']);
+  const heiss = (gl, k, was) => { // what this call cost in the process that draws
+    const a = jetzt(); frage.call(gl); const d = jetzt() - a, s = G.teuer[k] || (G.teuer[k] = [0, 0, 0]);
+    s[0]++; s[1] += d; s[2] = Math.max(s[2], d); d > 120 && G.lang.length < 60 && G.lang.push([Math.round((a - T0) / 100) / 10, '~' + k, Math.round(d), was || '']);
+  };
+  const SCHWER = { compressedTexSubImage2D: 1, compressedTexImage2D: 1, texImage2D: 1, texSubImage2D: 1, texSubImage3D: 1, texImage3D: 1, generateMipmap: 1, linkProgram: 1, blitFramebuffer: 1, bufferData: 1 }, MALT = /^draw(Arrays|Elements|Range)/;
+  for (const k of Object.getOwnPropertyNames(P)) {
+    const e = Object.getOwnPropertyDescriptor(P, k); if (typeof e.value !== 'function') continue;
+    const f = e.value; if (k === 'getError') frage = f;
+    P[k] = function (...z) {
+      const a = jetzt(), r = f.apply(this, z), d = jetzt() - a, s = G.summe[k] || (G.summe[k] = [0, 0]);
+      s[0]++; s[1] += d; lang(k, a, d, prog && NAME.get(prog));
+      if (k === 'useProgram') prog = z[0]; else if (k === 'bindFramebuffer') fb = z[1];
+      else if (k === 'shaderSource') NAME.set(z[0], ((z[1].match(/#define SHADER_NAME (\\S+)/) || [])[1] || '') + ':' + z[1].length); else if (k === 'attachShader' && z[0]) NAME.set(z[0], [NAME.get(z[0]), NAME.get(z[1])].filter(Boolean).join('/'));
+      if (M) {
+        if (SCHWER[k] && !(k === 'bufferData' && !(z[1] && z[1].byteLength > 4e5))) heiss(this, k, k === 'bufferData' ? z[1].byteLength : k === 'linkProgram' ? NAME.get(z[0]) : z.filter(v => typeof v === 'number').slice(0, 7).join(','));
+        else if (MALT.test(k) && prog) { let W = WAR.get(prog); if (!W) WAR.set(prog, (W = new Set())); if (!W.has(fb)) { W.add(fb); heiss(this, 'erstes Bild', NAME.get(prog)); } }
+      }
+      return r;
+    };
+  }
+  G.bericht = () => { const S = Object.entries(G.summe).filter(([, v]) => v[1] > 30).sort((a, b) => b[1][1] - a[1][1]).slice(0, 6).map(([k, v]) => [k, v[0], Math.round(v[1])]), L = G.lang.splice(0), T = Object.fromEntries(Object.entries(G.teuer).map(([k, v]) => [k, v.map(Math.round)])); G.summe = {}; G.teuer = {}; return { S, L, T }; };
+})();
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
 // UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
 (() => {
@@ -54,7 +84,7 @@ GANG = """
     let s = {};
     try { s = { runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, ton: window.GAME && GAME.audio && GAME.audio.lager && GAME.audio.lager(), eng: window.NETZLEICHT && [NETZLEICHT.S.eng, NETZLEICHT.S.schlaf, NETZLEICHT.S.geholt], gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
     bilder = 0;
-    fetch('/__melde', { method: 'POST', body: JSON.stringify({ t: Math.round((jetzt - t0) / 1000), n, ...s, F }) }).catch(() => {});
+    fetch('/__melde', { method: 'POST', body: JSON.stringify({ t: Math.round((jetzt - t0) / 1000), n, ...s, uhr2: window.__uhr && __uhr.bericht(), F }) }).catch(() => {});
   }, 3000);
 })();
 """
