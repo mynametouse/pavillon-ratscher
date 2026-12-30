@@ -16,6 +16,8 @@ permissions:
 jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
+    # (a branch handy/webkit… asks for the Linux machine only)
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') }}
     runs-on: ${{ matrix.mac }}
     # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
@@ -55,6 +57,48 @@ jobs:
         if: always()
         with:
           name: handy-${{ matrix.mac }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 2
+
+  # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
+  webkit:
+    name: WebKit wie auf dem iPhone 12 mini
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Asset-Basis
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"; git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
+          cd "$GITHUB_WORKSPACE"; bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"; mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Bauen wie veröffentlicht
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          python viz3/build.py --fast --min
+      - name: WebKit holen
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps webkit
+      - name: Durch den Garten in WebKit
+        run: |
+          mkdir -p out
+          python tools/handy/server.py 9361 viz3/dist out & S=$!
+          sleep 2
+          python tools/handy/webkit.py "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 Mini" 1200 || true
+          kill $S; tail -3 out/melde.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handy-webkit
           path: out/
           if-no-files-found: ignore
           retention-days: 2

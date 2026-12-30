@@ -84,6 +84,13 @@ export const GGEINLEKTION = (() => {
     return !!window.GG.armiert;
   }
   const neuSeit = c => items().filter(i => i.id >= c.nid);
+  // (v60) on a phone the library and the properties cover the garden: away with both where the step is about the garden itself
+  const freieSicht = H => {
+    if (!(window.GERAET && window.GERAET.handy)) return;
+    safe(() => window.GG.waehle(null));
+    const zu = q('#ggbib:not(.zu) [data-bib="zu"]');
+    if (da(zu)) H.leise(zu);
+  };
   // ---------------------------------------------------------------- the garden ----------------------------------------------------------------
   const garten = [
     {
@@ -228,9 +235,10 @@ export const GGEINLEKTION = (() => {
     {
       id: 'zurueck',
       titel: 'Nichts geht kaputt',
-      beginn: c => {
+      beginn: (c, H) => {
         c.n = items().length;
         c.weg = false;
+        freieSicht(H);
       },
       satz: (c, mach) =>
         !mach
@@ -262,7 +270,10 @@ export const GGEINLEKTION = (() => {
     {
       id: 'licht',
       titel: 'Ein anderes Licht',
-      beginn: c => (c.war = licht()),
+      beginn: (c, H) => {
+        c.war = licht();
+        freieSicht(H);
+      },
       satz: (c, mach) =>
         !mach
           ? 'Oben stehen Jahreszeit und Licht: Morgennebel, Abendlicht, Herbst oder Schnee.'
@@ -286,7 +297,10 @@ export const GGEINLEKTION = (() => {
     {
       id: 'hinein',
       titel: 'Hineingehen',
-      beginn: c => Object.assign(c, { x: NaN, y: NaN, w: 0 }),
+      beginn: (c, H) => {
+        Object.assign(c, { x: NaN, y: NaN, w: 0 });
+        freieSicht(H);
+      },
       satz: (c, mach) =>
         P.mode !== 'walk'
           ? mach
