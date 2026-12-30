@@ -15,8 +15,13 @@ permissions:
 
 jobs:
   simulator:
-    name: Safari im iPhone-Simulator
-    runs-on: macos-15
+    name: Safari im iPhone-Simulator (${{ matrix.mac }})
+    runs-on: ${{ matrix.mac }}
+    # (a Mac is not always to be had: whichever of them comes first will do)
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-14]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: handy
+          name: handy-${{ matrix.mac }}
           path: out/
           if-no-files-found: ignore
           retention-days: 2
