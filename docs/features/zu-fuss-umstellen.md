@@ -125,3 +125,5 @@ neue Geometrie, kein Licht.
 - Möbel in einem Haus gehören weiter „Einrichten“.
 - Kleinkram, den das Programm fest in den Garten von heute gebaut hat (Eimer, Leiter, Hackklotz, Holzkorb), kennt auch der Vogelblick nicht als eigenes Ding: Er bietet nichts an.
 - Ein Haus von heute nimmt mit, was zu ihm gehört, nicht, was davor steht.
+
+**V65 online seit 30.12.2026, 23:23** (166470957): Prüfpaket 52849081760, Prüfen 52849081742, Feature 52842361275 (21 grün; „natur_start“ rot, weil das Prüfbild vor den Blumen am Bach kam) und 52848305717 („natur_start“ mit geduldiger Prüfung, grün).
