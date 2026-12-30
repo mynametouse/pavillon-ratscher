@@ -1126,7 +1126,7 @@ export const GGTAGEBUCH = (() => {
   function leereSeite() {
     fuell(
       'links',
-      `<button type="button" class="gg-tb-ablage gross" data-tb="dazu">${ic('kamera', 34)}<b>${U.laedt ? 'Einen Augenblick …' : 'Das erste Foto'}</b><span>hierher ziehen oder klicken und auswählen</span></button>`
+      `<button type="button" class="gg-tb-ablage gross" data-tb="dazu">${ic('kamera', 34)}<b>${U.laedt ? 'Einen Augenblick …' : 'Das erste Foto'}</b><span>${window.GGFINGER && window.GGFINGER.an() ? 'antippen: aufnehmen oder auswählen' : 'hierher ziehen oder klicken und auswählen'}</span></button>`
     );
     fuell(
       'rechts',

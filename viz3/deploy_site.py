@@ -17,9 +17,12 @@ head_part = head_part.replace('<meta name="claude:viewport-fit-sides" content="c
 # the artifact host wraps the fragment in a skeleton with a small reset – reproduce it so the page looks identical outside claude.ai
 HEAD = ('<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta name="robots" content="noindex,nofollow">\n'
-        '<meta name="description" content="Begehbares 3D-Modell des geplanten Gartenpavillons bei Ratscher: Entwurf, Bauphasen, Kosten, 360°-Rundblicke.">\n'
-        '<meta property="og:title" content="Pavillon Ratscher">\n<meta property="og:description" content="Begehbares 3D-Modell des geplanten Gartenpavillons – im Browser, ohne Anmeldung.">\n'
-        f'<meta property="og:image" content="{URL}img/b01.jpg">\n<meta property="og:url" content="{URL}">\n<meta property="og:type" content="website">\n'
+        '<meta name="description" content="Der Garten bei Ratscher in 3D: umsehen, umplanen, die Werkstatt einrichten, genießen.">\n'
+        '<meta property="og:title" content="Pavillon Ratscher">\n<meta property="og:description" content="Der Garten bei Ratscher in 3D, zum Umsehen und Umplanen. Im Browser, ohne Anmeldung, auch auf dem Handy.">\n'
+        f'<meta property="og:image" content="{URL}gaerten/v-naturgarten-tag.jpg">\n<meta property="og:url" content="{URL}">\n<meta property="og:type" content="website">\n'
+        # V60: on the home screen of a phone it is an app of its own, without the browser's bars
+        '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="192x192" href="symbol/icon-192.png">\n<link rel="apple-touch-icon" href="symbol/icon-180.png">\n'
+        '<meta name="apple-mobile-web-app-title" content="Ratscher">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#eceee8">\n'
         '<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
         'body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>\n')
 SKIP = {'index.html', 'pavillon-ratscher.html', 'app.js', '_files.json', '_pub.json'}

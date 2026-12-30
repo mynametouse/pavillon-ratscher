@@ -1314,13 +1314,17 @@ export const GGBEST = (() => {
       groesseHtml() +
       `<p class="gg-note">${ic('baum', 14)}<span>${
         b.neu
-          ? 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
+          ? window.GGFINGER && window.GGFINGER.an()
+            ? 'Diesen Baum hast du ergänzt. Ziehen verschiebt ihn.'
+            : 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
           : (b.t && !b.gross ? b.woher + '. ' : '') +
             (b.richtig
               ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
               : GBBEST.fest(k)
                 ? ''
-                : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
+                : window.GGFINGER && window.GGFINGER.an()
+                  ? 'Steht er in echt woanders? „Verschieben“ antippen, dann ziehen.'
+                  : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
     if (!b.weg && !GBBEST.fest(k))
       h += fuss
@@ -1446,7 +1450,9 @@ export const GGBEST = (() => {
       `<h4>Richtigstellen</h4><p class="gg-note">${ic('haus', 14)}<span>Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m. ${
         anders
           ? `Richtiggestellt: ${[weit && de(weit) + ' m verschoben', b.da && de(Math.abs(b.da), 0) + '° gedreht'].filter(Boolean).join(', ')}.`
-          : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
+          : window.GGFINGER && window.GGFINGER.an()
+            ? 'Steht es in echt etwas anders? „Verschieben“ antippen, dann ziehen.'
+            : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
       } Das gilt überall – in jedem Entwurf und beim Herumgehen – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">` +
       kn(
         'data-gbest="zieh"',

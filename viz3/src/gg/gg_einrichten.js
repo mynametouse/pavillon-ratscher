@@ -1029,7 +1029,9 @@ export const GGEINR = (() => {
                   .join('')}</div>`
               : '')) +
           (N.length ? '<ul class="gb-warns">' + N.map(notiz).join('') + '</ul>' : '') +
-          `<p class="gb-hint">Ziehen verschiebt · Pfeiltasten 10 cm · <span class="gg-key">R</span> dreht · <span class="gg-key">Entf</span> entfernt</p>`
+          (window.GGFINGER && window.GGFINGER.an()
+            ? '<p class="gb-hint">Ziehen verschiebt</p>'
+            : `<p class="gb-hint">Ziehen verschiebt · Pfeiltasten 10 cm · <span class="gg-key">R</span> dreht · <span class="gg-key">Entf</span> entfernt</p>`)
         );
       },
       klick(t) {

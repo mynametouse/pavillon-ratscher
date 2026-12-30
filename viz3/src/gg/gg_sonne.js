@@ -385,7 +385,7 @@ export const GGSONNE = (() => {
     h += chip('geplant', 1, U.geplant, 'mit Geplantem', 'mit den geplanten Bauten und Pflanzen');
     h += chip('geplant', 0, !U.geplant, 'ohne', 'nur was heute steht und gepflanzt ist');
     h += '</div>';
-    h += `<p class="gg-sonne-satz">${p ? esc(p.satz) : 'Klick in den Plan: so viel Sonne hat die Stelle'}</p>`;
+    h += `<p class="gg-sonne-satz">${p ? esc(p.satz) : window.GGFINGER && window.GGFINGER.an() ? 'In den Plan tippen: so viel Sonne hat die Stelle' : 'Klick in den Plan: so viel Sonne hat die Stelle'}</p>`;
     U.pan.innerHTML = h;
   }
   function klickPanel(e) {
