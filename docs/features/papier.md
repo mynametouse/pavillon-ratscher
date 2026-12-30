@@ -32,3 +32,5 @@ Prüfungen: `test/unit/papier_bau.test.mjs`, `test/unit/planer_papier.test.mjs`,
 
 `…/pavillon-ratscher/?bretter` öffnet den Garten und startet „Vom Block zum Brett“ mit dem großen Brett aus ganzen Platten und den Maschinen von heute (`gg/gg_fertigung_link.js`).
 `?bretter=mittel` oder `klein` wählt die Größe, `&platte=heute` sägt vor dem Leimen zu, `&stufe=<id>` nimmt die Maschinen einer Stufe. Eigene Einstellungen in „Alle Zahlen“ bleiben, wie sie sind.
+
+**V59 online seit 30.12.2026, 04:42** (268dcd34a): Prüfpaket 52670752747, Prüfen 52670752581, Feature 52649734305 + 52661507993 + 52670715977.
