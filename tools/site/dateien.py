@@ -24,7 +24,10 @@ def liste(ort):
             with open(f, 'rb') as q:
                 for b in iter(lambda: q.read(1 << 20), b''): h.update(b)
             L.append((p, h.hexdigest()[:10]))
-    return sorted(L)
+    # (V63: of the programs only the one the page names – the one of the version before still lies there for pages that are open)
+    try: jetzt = re.search(r'src="(programm/[0-9a-f]+\.js)"', open(os.path.join(ort, 'index.html'), encoding='utf8').read())
+    except OSError: jetzt = None
+    return sorted(x for x in L if not x[0].startswith('programm/') or (jetzt and x[0] == jetzt[1]))
 
 
 if __name__ == '__main__':

@@ -28,7 +28,7 @@ export const BODENGLSL = (() => {
     uBoR: { value: new THREE.Vector4(0, 1, 0, 0) }, // v25-blick: the turf round the camera (bewuchs/bw_halm.js): full to x, gone at y (m), z: there
   };
   function setze(A, k) {
-    tex.image.data.set(A);
+    tex.image.data = A; // (V63: the very map, no second copy of it – every round makes a new one)
     tex.needsUpdate = true;
     U.uBoB.value.set(k.x0, k.y0, 1 / k.s, 0);
   }

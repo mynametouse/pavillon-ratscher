@@ -14,6 +14,7 @@
 //   GBENTWURF.preise(L, nimm)   v26-zusammen: what the things of L ({ typ, o, solide }) cost, worked out there: nimm(i, [eur, length, width, area]) one after the
 //                            other; what stays out is worked out on the page. false: no worker
 //   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, fehler } for the tests
+import { GERAET } from '../boot/geraet.js';
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBFORM } from './gb_form.js';
@@ -121,15 +122,18 @@ export const GBENTWURF = (() => {
     }
     return !!W;
   }
-  // (two minutes after the last garden it goes: what it keeps is for the next click)
+  // (two minutes after the last garden it goes: what it keeps is for the next click. V63: half a minute on a phone)
   function bald() {
     clearTimeout(ruhe);
-    ruhe = setTimeout(() => {
-      if (OFFEN.size) return bald();
-      if (W) W.terminate();
-      W = daten = site = null;
-      VOR.clear();
-    }, 120000);
+    ruhe = setTimeout(
+      () => {
+        if (OFFEN.size) return bald();
+        if (W) W.terminate();
+        W = daten = site = null;
+        VOR.clear();
+      },
+      GERAET.leicht ? 30000 : 120000
+    );
   }
   const auftrag = o => {
     const { _q, site: s, zeig, nebenbei, sagt, ...opt } = o,

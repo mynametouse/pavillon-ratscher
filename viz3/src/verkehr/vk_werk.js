@@ -18,6 +18,7 @@
 //   VKMOD.shade(m, on)       its soft shadow (and pool of light) follows it each frame (VKMOD.tick)
 // Made by vkWerk(o), o: { THREE, scene, COARSE, markDirty, werker: the worker's address }, so that it can come with the page (verkehr/vk_modelle.js) or be fetched when the
 // first car is needed (the general planner, grund/welt/autos.js: a program beside the page has no three.js of its own).
+import { GERAET } from '../boot/geraet.js';
 import { VKTYPEN } from './vk_typen.js';
 import { VKBAU } from './vk_bau.js';
 export function vkWerk({ THREE, scene, COARSE, markDirty, werker }) {
@@ -295,6 +296,7 @@ if (vkL > 0.5) {
     wid = 0,
     busy = 0;
   const pend = new Map();
+  let ruhe = 0;
   function worker() {
     if (W !== null) return W;
     W = false;
@@ -313,6 +315,12 @@ if (vkL > 0.5) {
           console.warn('verkehr-bau', d.err);
         }
         pump();
+        // (V63: on a phone the car builder goes home when nothing is ordered; the next order gets a new one)
+        clearTimeout(ruhe);
+        if (GERAET.leicht && !busy)
+          ruhe = setTimeout(() => {
+            if (!busy && !S.queue.length && W) W = W.terminate() || null;
+          }, 10000);
       };
       W.onerror = e => {
         // the worker cannot run here (an old browser, a blocked script): build on the main thread from now on

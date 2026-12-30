@@ -552,12 +552,16 @@ const GMASK = (() => {
   c.width = c.height = n;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(gmask, 0, 0, n, n);
-  return { n, d: g.getImageData(0, 0, n, n).data, toPx: toPxF(n) };
+  const px = g.getImageData(0, 0, n, n).data,
+    d = new Uint8Array(n * n); // (V63: only the red one is ever asked for: one megabyte instead of four)
+  for (let i = 0; i < d.length; i++) d[i] = px[i * 4];
+  c.width = c.height = 1;
+  return { n, d, toPx: toPxF(n) };
 })();
 export function gravelMask(x, y) {
   const [px, py] = GMASK.toPx(x, y);
   if (px < 0 || py < 0 || px >= GMASK.n || py >= GMASK.n) return 0;
-  return GMASK.d[(Math.floor(py) * GMASK.n + Math.floor(px)) * 4] / 255;
+  return GMASK.d[Math.floor(py) * GMASK.n + Math.floor(px)] / 255;
 }
 function buildGrass() {
   const gravelAt = gravelMask;

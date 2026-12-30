@@ -9,7 +9,10 @@
 #   lernen     the lesson „Garten“ from its first card to its last, done by the planner: every card in sight, in words for fingers, the library out of the way where the garden is meant
 #   speicher   compressed pictures and the nets' rows of numbers, let go in the page's memory once the graphics card has them; what is asked for again comes back (core/assets.js TEX2.leicht,
 #              core/netz_leicht.js); a visit the phone cut off is followed by the simple view (boot/ohne_3d.js)
+#              V63: rows go up narrower, what nobody has seen yet sleeps, the text of the programs goes (core/netz_schmal.js, netz_leicht.js); a tap unpacks the steps and the birds, not
+#              everything there is to hear (audio/ton_lager.js)
 #   ohnenetz   V62: it lies down on the phone (gg/gg_ohne_netz.js, extra/ohne-netz/dist/sw.js); the server is switched off, and it opens all the same, with what was planned in it
+#              V63: the page as the site has it, its program a file of its own (tools/site/wie_live.sh)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher,ohnenetz]
 import sys, os, json, re, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -222,24 +225,38 @@ with lib.browser() as b:
         E("(() => { const T = new Set(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isCompressedTexture && v.onUpdate && v.mipmaps.length > 3) T.add(v); } }); window.__t = [...T].find(t => GAME.R.properties.get(t).__webglTexture); window.__g = TEX2.leicht.geholt; __t.needsUpdate = true; GAME.R.initTexture(__t); })(); 0")
         a = J("[TEX2.leicht.geholt - __g, [...__t.mipmaps[0].data.slice(0, 64)]]"); ok = bis("(d => d.slice(0, 4096).some((v, i) => v !== d[i % 16]))(__t.mipmaps[0].data)", 40)
         ck('one asked for again comes back from the browser’s store', a[0] == 1 and ok and J("GAME.R.getContext().getError()") == 0, str(a)[:200])
-        # the rows of numbers of the nets (core/netz_leicht.js): let go once they are up; whoever asks gets them back to the last digit, also after the net was taken down
+        # the rows of numbers of the nets (core/netz_leicht.js): let go once they are up; whoever asks gets them back, also after the net was taken down – where it is to the last digit, a colour
+        # to a two hundred and fifty-fifth. (what somebody still holds in hand he gets back himself: only when it has been cleared away does the graphics card have to help)
+        muell = pg.context.new_cdp_session(pg); muell.send('HeapProfiler.enable')
+        def kehren(): pg.wait_for_timeout(200); muell.send('HeapProfiler.collectGarbage'); pg.wait_for_timeout(200); muell.send('HeapProfiler.collectGarbage')
         ok = bis("NETZLEICHT.S.mb > 40", 40); r = J("NETZLEICHT.S")
         E("""(() => { const n = 900, P = new Float32Array(n * 3).map((v, i) => Math.sin(i) * 2), C = new Float32Array(n * 3).map((v, i) => (i % 97) / 97), I = new Uint16Array(n).map((v, i) => (i * 7) % n), g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3)); g.setAttribute('color', new THREE.BufferAttribute(C.slice(), 3)); g.setIndex(new THREE.BufferAttribute(I.slice(), 1));
           const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.raycast = () => {}; m.frustumCulled = false; m.position.set(GAME.cam.position.x, GAME.cam.position.y - 40, GAME.cam.position.z); GAME.scene.add(m);
-          window.__n = { g, m, P, C, I, fort: a => !!Object.getOwnPropertyDescriptor(a, 'array').get, gleich: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]) }; })(); 0""")
-        bild('16_netz'); E("NETZLEICHT.feg(true); 0"); d = J("[__n.fort(__n.g.attributes.position), __n.fort(__n.g.attributes.color), __n.fort(__n.g.index)]")
-        d += J("[__n.gleich(__n.g.attributes.position.array, __n.P), __n.fort(__n.g.attributes.position)]"); E("__n.g.dispose(); 0"); d += J("[__n.gleich(__n.g.index.array, __n.I)]"); bild('16_netz_neu'); d += J("[__n.gleich(__n.g.attributes.color.array, __n.C), GAME.R.getContext().getError()]")
-        ck('the rows of the nets are let go of once the graphics card has them', ok and r['geholt'] < r['n'] * 0.2, json.dumps(r)); ck('… and come back to the last digit, also after the net was taken down', d == [True, True, True, True, False, True, True, 0], str(d))
+          window.__n = { g, m, P, C, I, fort: a => !!Object.getOwnPropertyDescriptor(a, 'array').get, gleich: (a, b, d = 0) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= d) }; })(); 0""")
+        bild('16_netz'); E("NETZLEICHT.feg(true); window.__h = NETZLEICHT.S.geholt; 0"); kehren(); d = J("[__n.fort(__n.g.attributes.position), __n.fort(__n.g.attributes.color), __n.fort(__n.g.index)]")
+        d += J("[__n.gleich(__n.g.attributes.position.array, __n.P), __n.fort(__n.g.attributes.position)]"); E("__n.g.dispose(); 0"); d += J("[__n.gleich(__n.g.index.array, __n.I)]"); bild('16_netz_neu'); d += J("[__n.gleich(__n.g.attributes.color.array, __n.C, 0.002), GAME.R.getContext().getError(), NETZLEICHT.S.geholt - __h >= 3]")
+        ck('the rows of the nets are let go of once the graphics card has them', ok and r['geholt'] < r['n'] * 0.2, json.dumps(r)); ck('… and come back to the last digit, also after the net was taken down', d == [True, True, True, True, False, True, True, 0, True], str(d))
         # pictures the page draws itself hang on a thread once they are up: what nobody holds goes, and is read back dot by dot when somebody asks; what is drawn on again goes up again
-        ok = bis("NETZLEICHT.S.bilder.mb > 40", 30); r = J("NETZLEICHT.S.bilder"); muell = pg.context.new_cdp_session(pg); muell.send('HeapProfiler.enable')
-        def leeren(name): bild(name); E("NETZLEICHT.feg(true); 0"); pg.wait_for_timeout(300); muell.send('HeapProfiler.collectGarbage'); pg.wait_for_timeout(300); muell.send('HeapProfiler.collectGarbage')
+        ok = bis("NETZLEICHT.S.bilder.mb > 40", 30); r = J("NETZLEICHT.S.bilder")
+        def leeren(name): bild(name); E("NETZLEICHT.feg(true); 0"); kehren()
         E("""(() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 64; c.height = 32; for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { g.fillStyle = `rgb(${x * 4},${y * 8},${(x * y) % 256})`; g.fillRect(x, y, 1, 1); }
           const t = (__n.t = new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; __n.lies = () => [...__n.t.image.getContext('2d').getImageData(0, 0, 64, 32).data]; __n.px = [...g.getImageData(0, 0, 64, 32).data]; __n.w = new WeakRef(c); __n.m.material = new THREE.MeshBasicMaterial({ map: t }); })(); 0""")
         leeren('16_bild'); d = J("[!__n.w.deref(), NETZLEICHT.S.bilder.geholt, Math.max(...__n.lies().map((v, i) => Math.abs(v - __n.px[i]))), NETZLEICHT.S.bilder.geholt]")
         E("(() => { const c = __n.t.image, g = c.getContext('2d'); g.fillStyle = '#ff0000'; g.fillRect(3, 5, 4, 4); __n.t.needsUpdate = true; __n.w = new WeakRef(c); })(); 0"); leeren('16_bild_neu')
-        d += J("[!__n.w.deref(), (p => [p[(6 * 64 + 4) * 4], p[(6 * 64 + 4) * 4 + 1], p[(20 * 64 + 30) * 4 + 1]])(__n.lies()), GAME.R.getContext().getError()]"); muell.detach()
+        d += J("[!__n.w.deref(), (p => [p[(6 * 64 + 4) * 4], p[(6 * 64 + 4) * 4 + 1], p[(20 * 64 + 30) * 4 + 1]])(__n.lies()), GAME.R.getContext().getError()]")
         ck('pictures the page has drawn hang on a thread once they are up, and hardly anybody asks for one again', ok and r['geholt'] <= 6, json.dumps(r)[:600])  # (a copy with other edges, first seen later, needs the picture once more); ck('… what nobody holds goes and comes back dot by dot, what is drawn on again goes up again', d[0] and d[1] == r['geholt'] and d[2] <= 1 and d[3] == d[1] + 1 and d[4] and d[5][0] > 250 and d[5][1] < 5 and abs(d[5][2] - 160) <= 1 and d[6] == 0, str(d))
+        # V63: narrower on the graphics card, asleep in the page
+        r = J("[NETZLEICHT.S.eng, NETZLEICHT.S.texte, GLCHECK.run(), GLCHECK.lite]"); ck('the rows go up in half the room and less', r[0]['mb'] < r[0]['statt'] * 0.5 and r[0]['statt'] > 30, json.dumps(r[0]))
+        ck('the text of the programs is gone, what pictures they name is still known', r[1]['n'] > 80 and r[1]['mb'] > 3 and not r[2]['bad'] and not r[2]["broken"] and not r[3] and 8 < r[2]['maxFrag'] <= r[2]['limit'], json.dumps(r[1:])[:300])
+        E('''(() => { const n = 1500, neu = () => { const P = new Float32Array(n * 3).map((v, i) => Math.sin(i * 1.7) * 6), N = new Float32Array(n * 3).map((v, i) => (i % 3 === 2 ? 1 : 0)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); m.visible = false; GAME.scene.add(m); return { m, g, P }; };
+          const a = neu(), b = neu(); window.__s = { a: { m: a.m, g: a.g, P: [...a.P] }, b }; NETZLEICHT.rundgang(); })(); 0''')
+        ok = bis("NETZLEICHT.schlaeft(__s.a.g.attributes.position) && NETZLEICHT.schlaeft(__s.b.g.attributes.position)", 30); kehren(); E("__s.b.P[7] = 42; 0")
+        r = J("[NETZLEICHT.S.schlaf, NETZLEICHT.schlaeft(__s.a.g.attributes.position), __s.b.g.attributes.position.array === __s.b.P, __s.b.g.attributes.position.array[7], Math.max(...__s.a.g.attributes.position.array.map((v, i) => Math.abs(v - __s.a.P[i]))), NETZLEICHT.schlaeft(__s.a.g.attributes.position)]")
+        ck('what nobody has seen yet sleeps on half the room', ok and r[0]['mb'] > 5 and r[1] == 9000, json.dumps(r)); ck('… whoever still holds a row gets that very one back, written on or not', r[2] and r[3] == 42, str(r[2:4])); ck('… the others wake to a tenth of a millimetre', 0 < r[4] < 0.0001 and r[5] == 0, str(r[4:])); muell.detach()
+        # a tap: the sound
+        pg.touchscreen.tap(188, 330); ok = bis("GAME.audio.lager() && GAME.audio.lager().n > 30 && GAME.audio.loaded().amb_wind", 40); r = J("[GAME.audio.lager(), Object.keys(GAME.audio.loaded())]"); n = len(J("SNDMAN"))
+        ck('a tap unpacks the steps, the doors and what sounds now – a seventh of all there is', ok and 'step_grass' in r[1] and not {'owl', 'tractor', 'tablesaw_run'} & set(r[1]) and r[0]['n'] < n and r[0]['mb'] < 24, json.dumps(r)); v = E("GAME.audio.has('owl')"); ck('… the owl when it calls', not v and bis("GAME.audio.has('owl')", 20))
         # a visit the phone cut off: the next one is the simple view, says why, and gives the full one back when asked
         with pg.expect_navigation(wait_until='domcontentloaded', timeout=120000): E("Storage.prototype.removeItem = () => {}; setTimeout(() => location.reload(), 50); 0")  # (a page that is cut off takes nothing back)
         pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=420000); pg.wait_for_timeout(1500)
@@ -248,7 +265,11 @@ with lib.browser() as b:
     if 'ohnenetz' in ARG:
         import subprocess, threading, functools, http.server
         W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); D = os.path.join(W, 'dist')
-        subprocess.run([sys.executable, os.path.join(W, '..', 'tools', 'site', 'dateien.py'), D], check=True)
+        # (the page as the site has it: its program a file of its own. A folder beside the build, everything else in it a link)
+        import tempfile, shutil
+        AUS = tempfile.mkdtemp(); [os.symlink(os.path.join(D, n), os.path.join(AUS, n)) for n in os.listdir(D) if n not in ('index.html', 'app.js', 'programm', 'dateien.txt', 'pavillon-ratscher.html')]
+        shutil.copy2(os.path.join(D, 'pavillon-ratscher.html'), AUS); subprocess.run(['bash', os.path.join(W, '..', 'tools', 'site', 'wie_live.sh'), AUS], check=True, env={**os.environ, 'PYTHON': sys.executable}); D = AUS
+        PROG = os.listdir(os.path.join(D, 'programm')); roh = open(os.path.join(D, 'programm', PROG[0]), 'rb').read(); ck('the published page is small, its program one file of plain letters', len(PROG) == 1 and roh.isascii() and len(roh) > 9e6 and os.path.getsize(os.path.join(D, 'index.html')) < 2e6, f'{PROG} {len(roh)}')
         # (a server of its own, to be switched off)
         class still(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a): pass
@@ -269,6 +290,14 @@ with lib.browser() as b:
         weg = sorted({u.split('?')[0] for u in fehlt if not u.startswith('http') and os.path.exists(os.path.join(D, u.split('?')[0]))}); ck('nothing of it is missing but what is asked anew each time', set(weg) <= {'plan.json', 'dateien.txt', 'tour.mp4', ''}, json.dumps(weg)[:900])
         ck('it knows that it came from the phone', bis('GGOHNENETZ.S.lager', 40), json.dumps(J('GGOHNENETZ.S')))
         E("GGWB.oeffne(); 0"); ck('the workshop opens, too', bis("!!window.GGWB && GGWB.an", 40)); ruhe(); bild('ohnenetz_3_werkstatt')
+        ck('its program came from there, too', J("performance.getEntriesByType('resource').filter(e => /programm\\/[0-9a-f]+\\.js$/.test(e.name)).length") >= 1 and not any('programm' in u for u in fehlt), str([u for u in fehlt if 'programm' in u]))
         q = server(P2); ok = auf(); ck('the network is back: the page comes from there again', ok and bis("GGOHNENETZ.S.da && !GGOHNENETZ.S.lager", 60), json.dumps(J('GGOHNENETZ.S'))); q.shutdown(); c.close()
+        # a page so old that its program is gone: it loads once more, and if that does not help it says so
+        open(os.path.join(D, 'alt.html'), 'w').write(open(os.path.join(D, 'index.html'), encoding='utf8').read().replace(PROG[0], '0000000000.js')); q = server(); c, pg = seite(start=True, query='?leer'); n = [0]; pg.on('framenavigated', lambda f: n.__setitem__(0, n[0] + 1))
+        pg.goto(f'http://localhost:{q.server_address[1]}/alt.html', wait_until='commit'); ok = False
+        for _ in range(60):
+            pg.wait_for_timeout(500); t = pg.evaluate("(document.getElementById('loading') || {}).textContent || ''")
+            if 'neu laden' in t: ok = True; break
+        ck('a page whose program is gone loads once more, then it says so', ok and n[0] == 2, f'{n[0]} {t[:200]}'); errs[:] = [e for e in errs if '404' not in e and 'programm' not in e]; q.shutdown(); c.close(); shutil.rmtree(AUS, ignore_errors=True)
     ck.errors(errs)
 ck.done()

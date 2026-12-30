@@ -3,7 +3,8 @@
 Serves the folder; into index.html it puts one script that says every three seconds how far the page is (POST /__melde → <out>/melde.jsonl) and, once the garden stands, walks
 through its areas – so that a browser nobody can steer from outside (Safari in the simulator) shows all of them. Pictures are taken from outside, tools/handy/simulator.sh.
 Three rounds: the first visit, the second one, and – V62 – a third without a network: as soon as the garden lies on the phone (gg/gg_ohne_netz.js) the page asks for silence (/__aus) and opens
-itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: python tools/site/dateien.py <folder>"""
+itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: bash tools/site/wie_live.sh <folder>
+V63: files may be kept for ten minutes, as GitHub says; and the sound is switched on, as the first tap of a visitor does (nobody taps in the simulator)."""
 import hashlib, http.server, json, os, sys, time, functools
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]
@@ -27,7 +28,7 @@ GANG = """
   const f = () => (bilder++, requestAnimationFrame(f)); requestAnimationFrame(f);
   const S = [
     ['einfuehrung', () => 0, 9000],
-    ['garten', () => { window.GGEIN && GGEIN.zu(); window.GGNEU && GGNEU.zu(); }, 9000],
+    ['garten', () => { window.GGEIN && GGEIN.zu(); window.GGNEU && GGNEU.zu(); GAME.audio.enable(true); }, 9000],
     ['bibliothek', () => GG.bibliothek.zeige('ideen'), 7000],
     ['plan', () => { document.querySelector('#ggbib [title*="inklappen"], #ggbib [aria-label*="zuklappen"]')?.click(); GG.ansicht('plan'); }, 7000],
     ['zufuss', () => GG.ansicht('fuss'), 9000],
@@ -50,7 +51,7 @@ GANG = """
     if (an && jetzt - seit > (i < 0 ? 0 : S[i][2])) { i++; seit = jetzt; try { S[i][1](); } catch (e) { F.push(S[i][0] + ': ' + e.message); } }
     const L = document.querySelector('#loading, .ladebild'), R = window.GAME && GAME.R;
     let s = {};
-    try { s = { runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
+    try { s = { runde: +(sessionStorage.gang || 0), netz: window.GGOHNENETZ && GGOHNENETZ.S, ton: window.GAME && GAME.audio && GAME.audio.lager && GAME.audio.lager(), eng: window.NETZLEICHT && [NETZLEICHT.S.eng, NETZLEICHT.S.schlaf, NETZLEICHT.S.geholt], gg: an, schritt: i < 0 ? '' : S[i][0], seit: Math.round(jetzt - seit), bps: Math.round(bilder / 3), stufe: window.RENDER && RENDER.tier, pr: R && R.getPixelRatio(), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs.length, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, geraet: window.GERAET, netze: window.NETZLEICHT && Math.round(NETZLEICHT.S.mb), laedt: L && getComputedStyle(L).display !== 'none' ? L.innerText.slice(0, 90) : '', breit: document.documentElement.scrollWidth }; } catch (e) { s = { fehler: String(e) }; }
     bilder = 0;
     fetch('/__melde', { method: 'POST', body: JSON.stringify({ t: Math.round((jetzt - t0) / 1000), n, ...s, F }) }).catch(() => {});
   }, 3000);
@@ -60,7 +61,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def end_headers(self):
-        self.send_header('Cache-Control', 'no-store'); super().end_headers()
+        self.send_header('Cache-Control', 'max-age=600' if self.path.split('?')[0].count('.') and not self.path.startswith(('/__', '/index.html', '/dateien.txt', '/sw.js')) else 'no-store'); super().end_headers()
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if self.path == '/__melde':

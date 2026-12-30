@@ -450,8 +450,18 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     S.offen = WARTET.length + (laeuft ? 1 : 0);
     weiter();
   }
+  let feierabend = 0;
   function weiter() {
-    if (laeuft || !WARTET.length) return;
+    clearTimeout(feierabend);
+    if (laeuft) return;
+    if (!WARTET.length) {
+      // (V63: its picture of all the leaves takes forty megabytes. On a phone the painter goes home when nobody has ordered for a while; the next one paints what he needs himself)
+      if (GERAET.leicht && W)
+        feierabend = setTimeout(() => {
+          if (!laeuft && !WARTET.length && W) W = W.terminate() || null;
+        }, 12000);
+      return;
+    }
     const E = (laeuft = WARTET.shift()),
       p = E.P && E.P[0],
       o = E.nur
