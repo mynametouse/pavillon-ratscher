@@ -571,7 +571,15 @@ export class Tree extends THREE.Group {
       new THREE.BufferAttribute(new Uint16Array(this.branches.indices), 1),
     );
     g.computeBoundingSphere();
+    this.branchesMesh.geometry.dispose();
+    this.branchesMesh.geometry = g;
+    this.rindenstoff();
+  }
 
+  /**
+   * pavillon (natur-start): the bark's material alone, for a tree whose nets are there already
+   */
+  rindenstoff() {
     const mat = new THREE.MeshPhongMaterial({
       name: 'branches',
       flatShading: this.options.bark.flatShading,
@@ -585,8 +593,6 @@ export class Tree extends THREE.Group {
       mat.roughnessMap = getBarkTexture(this.options.bark.type, 'roughness', this.options.bark.textureScale);
     }
 
-    this.branchesMesh.geometry.dispose();
-    this.branchesMesh.geometry = g;
     this.branchesMesh.material.dispose();
     this.branchesMesh.material = mat;
     this.branchesMesh.castShadow = true;
@@ -611,7 +617,15 @@ export class Tree extends THREE.Group {
     );
     g.computeVertexNormals();
     g.computeBoundingSphere();
+    this.leavesMesh.geometry.dispose();
+    this.leavesMesh.geometry = g;
+    this.blattstoff();
+  }
 
+  /**
+   * pavillon (natur-start): … and the leaves'
+   */
+  blattstoff() {
     const mat = new THREE.MeshPhongMaterial({
       name: 'leaves',
       map: getLeafTexture(this.options.leaves.type),
@@ -756,8 +770,6 @@ export class Tree extends THREE.Group {
       mat.userData.shader = shader;
     };
 
-    this.leavesMesh.geometry.dispose();
-    this.leavesMesh.geometry = g;
     this.leavesMesh.material.dispose();
 
     this.leavesMesh.material = mat;

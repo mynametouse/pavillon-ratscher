@@ -25,6 +25,7 @@ import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { LADETAKT } from './laden_takt.js'; // v25-fluss
+import { VORRAT } from './laden_vorrat.js'; // natur-start
 import { OHNE3D } from './ohne_3d.js'; // V55
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
@@ -131,6 +132,7 @@ const hideLoading = () => {
   window.PAV_LOADED = true;
   OHNE3D.fertig();
   LADETAKT.ende(); // v25-fluss
+  VORRAT.ende(); // natur-start
   LOADLOG.end();
   markDirty(true);
   qualLabel();
@@ -326,11 +328,17 @@ whenLoaded(() => {
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
   // laden: the garden of today is set up before the first picture is prepared, not after it: what is prepared is what is shown (before, the
   // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
-  prepareGPU(sayLoading, startPhase)
+  // (natur-start: … and the view and the light of the planner, when it is what opens: modus/modus.js)
+  const vorBild = () => {
+    startPhase();
+    if (window.MODUS && MODUS.vorher) MODUS.vorher();
+  };
+  prepareGPU(sayLoading, vorBild)
     .catch(e => console.warn('prepare', e))
     .then(vorlauf) // laden
     .then(() => {
       hideLoading();
+      if (window.MODUS && MODUS.los) MODUS.los(); // natur-start
       softHint();
     });
 });

@@ -5,6 +5,7 @@
 // a building is one mesh. Nothing here is a box. Metres, in the frame of the group (x, y, z up), as in garden/details_haus1_dinge.js.
 import * as THREE from 'three';
 import { V } from '../core/head.js';
+import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { KM, put, rng } from './garten_kit.js';
@@ -223,7 +224,7 @@ export const HS = (() => {
   let stoffM = null;
   function stoff() {
     if (stoffM) return stoffM;
-    const t = new THREE.DataTexture(malen(), SN, SN, THREE.RGBAFormat);
+    const t = new THREE.DataTexture(VORRAT.hole('haus1 stoff', malen), SN, SN, THREE.RGBAFormat);
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;

@@ -9,6 +9,7 @@
 //                           pictures it wears (o.bilder: how many are painted; else one each), turned round; boden(a): the bank under them (none: no earth);
 //                           o.n points round each
 import * as THREE from 'three';
+import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, plain } from '../core/assets.js';
 import { rng } from './garten_kit.js';
 const bild = (b, h) => {
@@ -284,11 +285,13 @@ export function betonplatte(w, l, prof) {
 }
 // ---------------- v25-blick: the steps down to the brook ----------------
 // (they were five sharp boxes with a stretched picture, and as the bank falls away under each of them one saw through below: they hung in the air)
-function trittbild(L) {
+// (natur-start: some twenty-five thousand dabs of the brush – painted once a version, boot/laden_vorrat.js)
+const trittbild = L =>
+  textur(VORRAT.bild('tritt ' + JSON.stringify(L.map(s => [s.w, s.t, !!s.stein])), 512, 1024, q => maleTritt(q, L)));
+function maleTritt(q, L) {
   const B = 512,
     H = 1024,
     n = L.length,
-    [c, q] = bild(B, H),
     R = rng(7207),
     z = (a, b) => a + (b - a) * R();
   L.forEach((s, k) => {
@@ -341,7 +344,6 @@ function trittbild(L) {
     q.restore();
   });
   q.setTransform(1, 0, 0, 1, 0, 0);
-  return textur(c);
 }
 export function trittplatten(L, boden, o = {}) {
   const N = o.n || 36,

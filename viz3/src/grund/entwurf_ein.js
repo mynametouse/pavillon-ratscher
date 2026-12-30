@@ -15,6 +15,7 @@ import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { BASE } from '../core/head.js';
+import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { FORTSCHRITT } from '../core/haeppchen.js';
@@ -108,7 +109,10 @@ export const ENTEIN = (() => {
       key = JSON.stringify(w);
     if (S.vorab && S.vorab.site === site && S.vorab.key === key) return S.vorab;
     if (S.vorab) URL.revokeObjectURL(S.vorab.url);
-    const { ideen, bild } = ENTWMOTOR.vorab(site, w);
+    // (natur-start: for the garden as it was at the last visit they lie ready, boot/laden_vorrat.js)
+    const { ideen, bild } = VORRAT.hole('vorlagen ' + document.documentElement.lang + JSON.stringify([w, site]), () =>
+      ENTWMOTOR.vorab(site, w)
+    );
     return (S.vorab = { site, key, ideen, url: adresse(bild) });
   }
   // those that do not stay leave the shelf when nobody points at it

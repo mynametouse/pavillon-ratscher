@@ -7,7 +7,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GEO_REAL, gmask, S0, toPxF } from './env.js';
 import { HEUTEFIX } from './heute_frueh.js';
-import { inLocal } from './site_base.js';
+import { inLocal, worldOf } from './site_base.js';
 // feat/bewuchs: the vegetation template (viz3/src/bewuchs/) draws the lawn and its flowers – the clumps and the three meadow flowers are not
 // built (their random slots still are, so the garden's random sequence stays); the mowing grid, the tint and GRASS.* stay the interface
 // (GRASS.footRects and GRASS.onFoot tell the template where buildings and worn patches are); ?nobewuchs: the old lawn
@@ -578,10 +578,19 @@ function buildGrass() {
     }
     return out;
   };
+  // (natur-start: the buildings' footprints turned once, not for each of some forty thousand places – the sums of garden/site_base.js inLocal)
+  const FUSS = (window.SITE_FOOT || []).map(f => {
+    const a = (f.b.az * Math.PI) / 180;
+    return { c: Math.sin(a), s: Math.cos(a), w: worldOf(f.b, f.ox || 0, f.oy || 0), hx: f.hx, hy: f.hy };
+  });
   const okLawn = (x, y) => {
     if (amPavillon(x, y)) return false;
     if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return false;
-    for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return false;
+    for (const f of FUSS) {
+      const dx = x - f.w[0],
+        dy = y - f.w[1];
+      if (Math.abs(dx * f.c + dy * f.s) < f.hx && Math.abs(-dx * f.s + dy * f.c) < f.hy) return false;
+    }
     if (gravelAt(x, y) > 0.08) return false;
     if (!inPoly(x, y, STREAM.GARTEN) && Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) > 9) return false;
     const [u, v] = LAGE.zurueck(x, y); // the trees' list is in the drawing's coordinates
@@ -591,7 +600,8 @@ function buildGrass() {
   const N = OFFLINE ? 22000 : HQ0 ? 22000 : 6000;
   const pts = slots(N, 26, (x, y, r) => okLawn(x, y) && rnd() < 1.25 - r / 22);
   // the rest of the garden (north end, workshop, wooden house): a thinner second ring, own random numbers so the rest of the garden keeps its look
-  {
+  // (natur-start: not where the blades of today are drawn, bewuchs/ – nobody asks for these clumps then)
+  if (!BW) {
     const R2 = mulberry(4711),
       N2 = OFFLINE ? 18000 : HQ0 ? 18000 : 5000;
     let tries = 0,

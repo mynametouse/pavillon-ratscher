@@ -1,5 +1,11 @@
 <title>Pavillon Ratscher</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script>
+/* natur-start: what earlier visits worked out, fetched from the browser's store while the program is still on its way (src/boot/laden_vorrat.js) */
+(function(){var o=window.PAV_VORRAT={M:null,db:null,neu:/[?&]vorrat=neu\b/.test(location.search)};o.da=new Promise(function(r){if(/[?&](ohnevorrat|offline)\b/.test(location.search)||!window.indexedDB)return r();var t=setTimeout(r,1500),fertig=function(){clearTimeout(t);r()};
+try{var q=indexedDB.open('pav-vorrat',1);q.onupgradeneeded=function(){q.result.createObjectStore('s')};q.onerror=q.onblocked=fertig;q.onsuccess=function(){var db=q.result;db.onversionchange=function(){db.close()};
+var s=db.transaction('s').objectStore('s'),n=s.getAllKeys(),w=s.getAll();w.onerror=fertig;w.onsuccess=function(){var M=new Map();n.result.forEach(function(k,i){M.set(k,w.result[i])});o.M=M;o.db=db;fertig()}}}catch(e){fertig()}})})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
 <style>

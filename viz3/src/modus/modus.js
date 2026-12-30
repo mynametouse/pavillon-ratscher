@@ -452,14 +452,43 @@ export const MODUS = (() => {
   if (!skip) openPicker(false);
   // natur-einfuehrung: a link that begins with the film (?film), for whoever sees the garden for the first time
   if (!skip && QS.has('film')) kinoAn(QS.get('film'));
-  const iv = setInterval(() => {
-    if (U.open && !U.ingame) loadState();
-    if (!LOAD.ready) return;
+  // ---------------- natur-start: the planner opens with the page, not after it ----------------
+  // It used to open half a second after the garden had come in sight: the light of its own hour, its view and its shelves were worked out then, one picture dissolved into another. Is
+  // „Garten planen“ chosen while the page still loads – by the address or on the start page –, its light and its view are there before the graphics are prepared (vorher, boot/boot.js), so
+  // what is prepared is what one sees, and it is open when the loading picture goes (los)
+  const V = { an: !QS.has('spaeterplaner'), P0: null },
+    BLICK = ['r', 'az', 'el'];
+  const kommt = () =>
+    V.an &&
+    !U.passive &&
+    (U.queued ? U.queued.id === 'garten' && U.queued.how !== 'alt' : direct === 'garten') &&
+    !!(W.GBAU && W.GG && W.GG.kommt && W.GG.kommt());
+  function vorher() {
+    if (LOAD.ready || V.P0 || !kommt() || !W.GGTAGLICHT || !W.GGANSICHT) return;
+    V.P0 = { tgt: P.tgt.slice() };
+    for (const k of BLICK) V.P0[k] = P[k];
+    try {
+      W.GGTAGLICHT.frueh(true);
+      if (P.mode === 'orbit') W.GGANSICHT.geh('vogel', { ganz: true, sofort: true });
+    } catch (e) {
+      console.warn('modus: vorher', e);
+    }
+  }
+  // the view the game had: the planner keeps it for the way back
+  function zurueck() {
+    if (!V.P0) return;
+    P.tgt = V.P0.tgt;
+    for (const k of BLICK) P[k] = V.P0[k];
+  }
+  let begonnen = false;
+  function los() {
+    if (begonnen || !LOAD.ready) return;
+    begonnen = true;
     clearInterval(iv);
     U.early = false;
     if (U.passive) return;
     hideScenes();
-    setTimeout(() => {
+    const beginne = () => {
       if (U.queued) {
         const q = U.queued;
         U.queued = null;
@@ -469,13 +498,28 @@ export const MODUS = (() => {
         set(running());
         if (U.open) renderPicker();
       }
-    }, 450);
+    };
+    zurueck();
+    if (!kommt()) {
+      if (V.P0) W.GGTAGLICHT.frueh(false);
+      return void setTimeout(beginne, 450);
+    }
+    // (no flight there, the picture is the one that was prepared)
+    if (V.P0) W.GGANSICHT.S.gleich = true;
+    beginne();
+    W.GGANSICHT.S.gleich = false;
+  }
+  const iv = setInterval(() => {
+    if (U.open && !U.ingame) loadState();
+    los();
   }, 250);
 
   return {
     MODES,
     PLANER,
     start,
+    vorher,
+    los,
     open: () => openPicker(true),
     close,
     running,

@@ -149,6 +149,40 @@ export const LADEECKEN = (() => {
         };
     }
   };
+  // natur-start: a row of a net as plain numbers of its own (Float32Array), whatever it is packed in: what three's getComponent gives number by number, and deinterleaveGeometry before it
+  const TEILER = new Map([
+    [Uint32Array, [4294967295, 0]],
+    [Uint16Array, [65535, 0]],
+    [Uint8Array, [255, 0]],
+    [Int32Array, [2147483647, 1]],
+    [Int16Array, [32767, 1]],
+    [Int8Array, [127, 1]],
+  ]);
+  S.zahlen = a => {
+    const k = a.itemSize,
+      n = a.count,
+      A = a.isInterleavedBufferAttribute ? a.data.array : a.array,
+      schritt = a.isInterleavedBufferAttribute ? a.data.stride : k,
+      ab = a.isInterleavedBufferAttribute ? a.offset : 0,
+      t = a.normalized && !(A instanceof Float32Array) ? TEILER.get(A.constructor) : null,
+      F = new Float32Array(n * k);
+    if (a.normalized && !t && !(A instanceof Float32Array)) {
+      for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) F[i * k + j] = a.getComponent(i, j);
+      return F;
+    }
+    if (!t && schritt === k && !ab) {
+      F.set(n * k === A.length ? A : A.subarray(0, n * k));
+      return F;
+    }
+    const d = t ? t[0] : 1,
+      z = t && t[1];
+    for (let i = 0, o = 0, q = ab; i < n; i++, q += schritt)
+      for (let j = 0; j < k; j++, o++) {
+        const v = A[q + j] / d;
+        F[o] = z ? Math.max(v, -1) : v;
+      }
+    return F;
+  };
   S.an(THREE);
   return S;
 })();

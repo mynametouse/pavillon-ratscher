@@ -7,6 +7,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { GERAET } from '../boot/geraet.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { LADEECKEN } from '../boot/laden_ecken.js'; // natur-start
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
@@ -1381,9 +1382,7 @@ export function toFloatAttrs(g) {
   for (const n of Object.keys(g.attributes)) {
     const a = g.attributes[n];
     if (a.array instanceof Float32Array && !a.normalized) continue;
-    const f = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
-    g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
+    g.setAttribute(n, new THREE.BufferAttribute(LADEECKEN.zahlen(a), a.itemSize));
   }
   return g;
 }
@@ -1471,10 +1470,13 @@ function mergeByMaterial(root) {
     if (list.length < 2) continue;
     try {
       let geos = list.map(o => {
-        let g = o.geometry;
-        if (Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute))
-          g = BufferGeometryUtils.deinterleaveGeometry(g.clone()) || g;
-        g = toFloatAttrs(g.clone());
+        // (natur-start: every row read once into plain numbers of its own; the corners' order is only looked at)
+        const q = o.geometry,
+          g = new THREE.BufferGeometry();
+        for (const [n, a] of Object.entries(q.attributes))
+          g.setAttribute(n, new THREE.BufferAttribute(LADEECKEN.zahlen(a), a.itemSize));
+        g.index = q.index;
+        g.morphTargetsRelative = q.morphTargetsRelative;
         g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         g.morphAttributes = {};
         return g;

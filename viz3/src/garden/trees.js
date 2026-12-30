@@ -22,6 +22,7 @@ import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { BAUMSPAET } from '../grund/tempo/baum_spaet.js';
+import { VORRAT } from '../boot/laden_vorrat.js';
 import { BAUMARTEN } from './baum_arten.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
 import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
@@ -65,13 +66,23 @@ export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0, raum =
   if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
   return leaf;
 }
-export function buildTreeKind(k) {
-  const t = new Tree();
-  t.loadPreset(k.preset, true); // natur-baeume: generated once, below
-  t.options.seed = k.seed;
-  if (k.mod) k.mod(t.options);
-  if (BAUMARTEN.PLANER[k.key]) BAUMARTEN.PLANER[k.key](t.options); // natur-baeume: what is planted in the planner
-  t.options.leaves.tint = k.tint;
+// natur-start: a net as plain rows of numbers and back (what is put away for the next visit: boot/laden_vorrat.js)
+const reihen = g => ({
+    a: Object.entries(g.attributes).map(([n, q]) => [n, q.array, q.itemSize, q.normalized]),
+    i: g.index && g.index.array,
+    b: g.boundingBox && [...g.boundingBox.min, ...g.boundingBox.max],
+    s: g.boundingSphere && [...g.boundingSphere.center, g.boundingSphere.radius],
+  }),
+  netzAus = q => {
+    const g = new THREE.BufferGeometry();
+    for (const [n, a, k, norm] of q.a) g.setAttribute(n, new THREE.BufferAttribute(a, k, norm));
+    if (q.i) g.setIndex(new THREE.BufferAttribute(q.i, 1));
+    if (q.b) g.boundingBox = new THREE.Box3(new THREE.Vector3(...q.b.slice(0, 3)), new THREE.Vector3(...q.b.slice(3)));
+    if (q.s) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q.s.slice(0, 3)), q.s[3]);
+    return g;
+  };
+// the shape of a kind: the bark near, from 30 m and from 110 m (b, m, f), the leaves (l), its height and radius. Depends on the options and the kind's look alone
+function gestalt(t, k) {
   t.generate();
   const bg = t.branchesMesh.geometry,
     lg = t.leavesMesh.geometry;
@@ -89,6 +100,38 @@ export function buildTreeKind(k) {
   BAUMKRONE.rinde(bg, F, H, k.look);
   BAUMKRONE.knoten(bg, t.branchMeta, H, k.look && k.look.knoten);
   if (k.viertel != null) BAUMARTEN.viertel(lg, k.viertel); // (a quarter of a picture of four: the hedge)
+  // V17g: the bark's levels of detail (barkLOD): without the twigs from 30 m, only the stem and the main boughs from 110 m
+  const L = t.options.branch.levels,
+    meta = t.branchMeta || [],
+    bgMid = meta.length ? barkLOD(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5) : null,
+    bgFar = meta.length ? barkLOD(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4) : null;
+  if (meta.length && fuss > 0)
+    for (const [g, kSeg] of [
+      [bgMid, 0.5],
+      [bgFar, 0.4],
+    ])
+      BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
+  return { b: reihen(bg), m: bgMid && reihen(bgMid), f: bgFar && reihen(bgFar), l: reihen(lg), H, R: Rr };
+}
+export function buildTreeKind(k) {
+  const t = new Tree();
+  t.loadPreset(k.preset, true); // natur-baeume: generated once, below
+  t.options.seed = k.seed;
+  if (k.mod) k.mod(t.options);
+  if (BAUMARTEN.PLANER[k.key]) BAUMARTEN.PLANER[k.key](t.options); // natur-baeume: what is planted in the planner
+  t.options.leaves.tint = k.tint;
+  // natur-start: its shape – bark, twigs, leaves and how the light falls on them – is the same at every start (boot/laden_vorrat.js)
+  const G = VORRAT.hole('baum ' + JSON.stringify([k.seed, k.viertel, k.look, t.options]), () => gestalt(t, k));
+  if (!t.leaves) {
+    // (nothing was grown now: its two materials, with their pictures, are made all the same)
+    t.rindenstoff();
+    t.blattstoff();
+  }
+  const { H, R: Rr } = G,
+    bg = netzAus(G.b),
+    lg = netzAus(G.l),
+    bgMid = G.m ? netzAus(G.m) : bg,
+    bgFar = G.f ? netzAus(G.f) : bg;
   const om = t.branchesMesh.material,
     ol = t.leavesMesh.material;
   const bark = patchSV(
@@ -142,17 +185,6 @@ export function buildTreeKind(k) {
     BAUMLICHT.schatten(leafDepthMats[bild], true);
     leafDepthMats[bild].userData.raum = true;
   }
-  // V17g: the bark's levels of detail (barkLOD): without the twigs from 30 m, only the stem and the main boughs from 110 m
-  const L = t.options.branch.levels,
-    meta = t.branchMeta || [],
-    bgMid = meta.length ? barkLOD(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5) : bg,
-    bgFar = meta.length ? barkLOD(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4) : bg;
-  if (meta.length && fuss > 0)
-    for (const [g, kSeg] of [
-      [bgMid, 0.5],
-      [bgFar, 0.4],
-    ])
-      BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
   return {
     bg,
     bgMid,

@@ -176,7 +176,12 @@ app = open(os.path.join(D, 'app.js')).read()
 # (V60: a browser keeps a program whose letters all fit into one byte in half the memory, 19 MB instead of 38 – and forty-eight dashes and quotation marks in patterns, the only letters
 # esbuild leaves as they are, made all of it wide. Written as numbers they mean the same)
 schmal = lambda t: re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], t)
-app = schmal(app); open(os.path.join(D, 'app.js'), 'w').write(app)
+app = schmal(app)
+# natur-start: the program begins when what earlier visits worked out is there (shell/head.html PAV_VORRAT, src/boot/laden_vorrat.js), at most a second and a half later. PAV_BUILD.h names
+# this very program and its page: another one empties the store
+app = 'await (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + app
+inject += 'window.PAV_BUILD.h=' + json.dumps(hashlib.sha1((app + inject).encode()).hexdigest()[:12]) + ';\n'
+open(os.path.join(D, 'app.js'), 'w').write(app)
 # ---- packages loaded on demand (src/lazy/*.js → dist/lazy/*.js, always minified; e.g. the Anthropic SDK for npc/ki.js) ----
 for _lz in sorted(glob.glob(os.path.join(H, 'src', 'lazy', '*.js'))):
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', _lz, '--bundle', '--minify', '--format=esm', '--target=es2020',
