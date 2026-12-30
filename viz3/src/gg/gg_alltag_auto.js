@@ -20,7 +20,7 @@ export const GGALAUTO = (() => {
     // over the car from the front bumper's lower edge to the rear one's: [y, z, which piece it belongs to from here on]
     LINIE = [
       [2.05, 0.2, 'unten'],
-      [2.115, 0.27, 'unten'],
+      [2.1185, 0.285, 'stoss'],
       [2.145, 0.4, 'stoss'],
       [2.14, 0.53, 'stoss'],
       [2.105, 0.655, 'stoss'],
@@ -41,8 +41,8 @@ export const GGALAUTO = (() => {
       [-2.1, 0.83, 'klappe'],
       [-2.135, 0.64, 'stoss'],
       [-2.145, 0.46, 'stoss'],
-      [-2.12, 0.31, 'unten'],
-      [-2.06, 0.22, 'unten'],
+      [-2.112, 0.285, 'unten'],
+      [-2.05, 0.2, 'unten'],
     ];
   // half its width at a place of its side: widest at the door handles, drawn in above the belt, below the doors, and round the corners in front and behind
   function halb(y, z) {
@@ -75,7 +75,47 @@ export const GGALAUTO = (() => {
     return out;
   }
   // how round the edge between its side and what lies above it is
-  const KANTE = 0.075;
+  const KANTE = 0.075,
+    FUSS = 0.285; // below that it is dark plastic, all round
+  // Nets laid side by side, one of which has corners on their common line that the other has not: flat that is no matter, on a bent body light shines through. A triangle
+  // that passes such a corner is cut there. tri: [a, b, c, tag] …
+  function dicht(pos, tri) {
+    for (let runde = 0; runde < 8; runde++) {
+      const E = new Map(),
+        P = i => [pos[i * 2], pos[i * 2 + 1]],
+        ort = i =>
+          P(i)
+            .map(v => Math.round(v * 1e4))
+            .join(),
+        name = (a, b) => (ort(a) < ort(b) ? ort(a) + '|' + ort(b) : ort(b) + '|' + ort(a));
+      for (const t of tri)
+        for (let k = 0; k < 3; k++) E.set(name(t[k], t[(k + 1) % 3]), (E.get(name(t[k], t[(k + 1) % 3])) || 0) + 1);
+      const rand = new Map();
+      for (const t of tri)
+        for (let k = 0; k < 3; k++)
+          if (E.get(name(t[k], t[(k + 1) % 3])) === 1) for (const i of [t[k], t[(k + 1) % 3]]) rand.set(ort(i), i);
+      let n = 0;
+      tri = tri.flatMap(t => {
+        for (let k = 0; k < 3; k++) {
+          const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+          if (E.get(name(a, b)) !== 1) continue;
+          const [A, B] = [P(a), P(b)],
+            l = hypot(B[0] - A[0], B[1] - A[1]);
+          let best = null;
+          for (const i of rand.values()) {
+            const [y, z] = P(i),
+              f = ((y - A[0]) * (B[0] - A[0]) + (z - A[1]) * (B[1] - A[1])) / (l * l);
+            if (f * l < 1e-3 || (1 - f) * l < 1e-3 || (best && best[0] < f)) continue;
+            if (abs((y - A[0]) * (B[1] - A[1]) - (z - A[1]) * (B[0] - A[0])) / l < 2e-4) best = [f, i];
+          }
+          if (best) return n++, [[a, best[1], c, t[3]], [best[1], b, c, t[3]]]; // prettier-ignore
+        }
+        return [t];
+      });
+      if (!n) break;
+    }
+    return tri;
+  }
 
   function bau(K, par = {}) {
     const lack = par.lack || 'al_lack',
@@ -129,35 +169,94 @@ export const GGALAUTO = (() => {
         stueck(lack, i0, i, p, 1, 2);
         stueck('al_autoglas', i0, i, -p, p, 7);
         // (its black rim)
-        for (const [a, b] of [[i0, i0 + 0.16], [i - 0.12, i]]) stueck('al_tief', a, b, -p, p, 5, 0.002); // prettier-ignore
+        for (const [a, b] of [[i0, i0 + 0.16], [i - 0.12, i]]) stueck('al_tief', a, b, -p, p, 7, 0.004); // prettier-ignore
       } else stueck(m, i0, i, -1, 1, 9);
       i0 = i;
     }
 
     // ---------------- its two sides: cut out along the line above, the sill and the arches ----------------
-    const unten = [];
-    {
-      const z0 = 0.2;
-      unten.push([-2.06, 0.22]);
-      for (const a of [ACHSE[1], ACHSE[0]]) {
-        const g = Math.asin((RAD - z0) / BOGEN);
-        for (let j = 0; j <= 12; j++) {
-          const w = PI + g - ((PI + 2 * g) * j) / 12;
-          unten.push([a + cos(w) * BOGEN, RAD + sin(w) * BOGEN]);
-        }
-      }
-      unten.push([2.05, 0.2]);
-    }
-    const oben = L.slice(1, -1).map(q => [q[0], q[1]]),
-      UM = [...unten, ...oben], // anticlockwise seen from the right side (y to the right, z up)
-      no = unten.length,
-      N = GBFORM.netz(UM, 0.24, KANTE);
-    // how far a place lies below the line above (the arches and the sill are cut square)
-    const linie = [unten[no - 1], ...oben, unten[0]],
+    const g0 = Math.asin((RAD - 0.2) / BOGEN),
+      g1 = Math.asin((RAD - FUSS) / BOGEN),
+      fuss = (a, s, g) => a + s * cos(g) * BOGEN, // where the arch round a meets the sill (0.2 m high: g0) or the seam above it (g1)
+      bogen = a =>
+        Array.from({ length: 13 }, (_, j) => PI + g1 - ((PI + 2 * g1) * j) / 12).map(w => [
+          a + cos(w) * BOGEN,
+          RAD + sin(w) * BOGEN,
+        ]),
+      [vorn, hinten] = [L[1], L[n - 2]],
+      [ah, av] = [ACHSE[1], ACHSE[0]],
+      // near its ends the seam has corners where the side begins to turn the corner
+      saumV = [vorn[0] - KANTE, vorn[0] - 0.028].map(y => [y, FUSS]),
+      saumH = [hinten[0] + 0.028, hinten[0] + KANTE].map(y => [y, FUSS]),
+      saumM = [-0.58, -0.2, 0.18, 0.56].map(y => [y, FUSS]),
+      linie = L.map(q => [q[0], q[1]]),
       R = GBFORM.randVon(linie, true),
+      // the painted side (anticlockwise seen from the right side: y to the right, z up), and below it three pieces of plastic
+      OBEN = [
+        linie[n - 2],
+        ...saumH,
+        ...bogen(ah),
+        ...saumM,
+        ...bogen(av),
+        ...saumV,
+        linie[1],
+        ...linie.slice(2, n - 2),
+      ],
+      UNTEN = [
+        [linie[n - 1], [-2.022, 0.2], [-1.975, 0.2], [fuss(ah, -1, g0), 0.2], [fuss(ah, -1, g1), FUSS], ...saumH.slice().reverse(), linie[n - 2]], // prettier-ignore
+        [[fuss(ah, 1, g0), 0.2], [fuss(av, -1, g0), 0.2], [fuss(av, -1, g1), FUSS], ...saumM.slice().reverse(), [fuss(ah, 1, g1), FUSS]], // prettier-ignore
+        [[fuss(av, 1, g0), 0.2], [1.975, 0.2], [2.022, 0.2], linie[0], linie[1], ...saumV.slice().reverse(), [fuss(av, 1, g1), FUSS]], // prettier-ignore
+      ],
+      N = (() => {
+        const pos = [];
+        let tri = [];
+        [OBEN, ...UNTEN].forEach((P, i) => {
+          const F = GBFORM.netz(P, 0.36, i ? 0 : KANTE),
+            von = pos.length / 2;
+          pos.push(...F.pos);
+          for (let k = 0; k < F.tri.length; k += 3) tri.push([F.tri[k] + von, F.tri[k + 1] + von, F.tri[k + 2] + von, i ? 1 : 0]); // prettier-ignore
+        });
+        tri = dicht(pos, tri);
+        // each stuff with its own places only
+        return [0, 1].map(was => {
+          const neu = new Map(),
+            p = [],
+            I = [];
+          for (const t of tri)
+            if (t[3] === was)
+              for (const i of t.slice(0, 3)) {
+                if (!neu.has(i)) {
+                  neu.set(i, p.length / 2);
+                  p.push(pos[i * 2], pos[i * 2 + 1]);
+                }
+                I.push(neu.get(i));
+              }
+          return { pos: p, tri: I };
+        });
+      })(),
       quer = (y, z) => {
         const d = min(KANTE, R.nah(y, z, KANTE * 1.01));
         return halb(y, z) - (d >= KANTE ? 0 : KANTE * 0.72 * (1 - sqrt(max(0, 1 - (1 - d / KANTE) ** 2))));
+      },
+      // the way out to the line above from a place near it, as long as the rounded edge is steep there: on the line itself the side looks the way the skin above does,
+      // so that light runs round the corner without a crease
+      steil = (y, z) => {
+        let d = KANTE,
+          v = [0, 0];
+        for (let i = 1; i < linie.length; i++) {
+          const [a, b] = [linie[i - 1], linie[i]],
+            [uy, uz] = [b[0] - a[0], b[1] - a[1]],
+            l = hypot(uy, uz) || 1,
+            t = min(1, max(0, ((y - a[0]) * uy + (z - a[1]) * uz) / (l * l))),
+            q = hypot(a[0] + uy * t - y, a[1] + uz * t - z);
+          if (q > d + 1e-4) continue;
+          if (q < d - 1e-4) v = [0, 0];
+          d = min(d, q);
+          v = [v[0] + uz / l, v[1] - uy / l];
+        }
+        const u = 1 - d / KANTE,
+          k = u <= 0 ? 0 : min(8, (0.72 * u) / sqrt(max(1e-6, 1 - u * u))) / (hypot(v[0], v[1]) || 1);
+        return [v[0] * k, v[1] * k];
       },
       seite = (sx, m, P, tri, h = 0) => {
         const v = [],
@@ -166,8 +265,9 @@ export const GGALAUTO = (() => {
           e = 0.012;
         for (let i = 0; i < P.length; i += 2) {
           const [y, z] = [P[i], P[i + 1]],
-            dy = (quer(y + e, z) - quer(y - e, z)) / (2 * e),
-            dz = max(-3, (quer(y, z + e) - quer(y, z - e)) / (2 * e)),
+            [ay, az] = steil(y, z),
+            dy = (halb(y + e, z) - halb(y - e, z)) / (2 * e) - ay,
+            dz = (halb(y, z + e) - halb(y, z - e)) / (2 * e) - az,
             l = hypot(1, dy, dz);
           v.push(sx * (quer(y, z) + h), y, z);
           nor.push(sx / l, -dy / l, -dz / l);
@@ -205,11 +305,10 @@ export const GGALAUTO = (() => {
       [[-1.385, 0.992], [-1.24, 1.374], [-1.5, 1.325], [-1.7, 1.12], [-1.6, 1.0]], // prettier-ignore
     ];
     for (const sx of [1, -1]) {
-      seite(sx, lack, N.pos, N.tri);
-      feld(sx, 'al_tief', [[0.85, 0.968], [0.78, 1.035], [0.27, 1.338], [-0.03, 1.412], [-0.42, 1.432], [-0.95, 1.427], [-1.3, 1.394], [-1.54, 1.34], [-1.76, 1.12], [-1.64, 0.97]], 0.003); // prettier-ignore
-      for (const P of FENSTER) feld(sx, 'al_autoglas', P, 0.0065);
-      // dark plastic along the sill
-      feld(sx, 'al_kunststoff', [[-0.94, 0.203], [0.91, 0.203], [0.9, 0.285], [-0.93, 0.285]], 0.004, 0.6); // prettier-ignore
+      seite(sx, lack, N[0].pos, N[0].tri);
+      seite(sx, 'al_kunststoff', N[1].pos, N[1].tri);
+      feld(sx, 'al_tief', [[0.85, 0.968], [0.78, 1.035], [0.27, 1.338], [-0.03, 1.412], [-0.42, 1.432], [-0.95, 1.427], [-1.3, 1.394], [-1.54, 1.34], [-1.76, 1.12], [-1.64, 0.97]], 0.007); // prettier-ignore
+      for (const P of FENSTER) feld(sx, 'al_autoglas', P, 0.0115);
       // two doors, the lid of the tank, handles
       fuge(sx, [[0.84, 0.97], [0.86, 0.72], [0.83, 0.42], [0.79, 0.29]]); // prettier-ignore
       fuge(sx, [[-0.425, 0.975], [-0.42, 0.6], [-0.4, 0.29]]); // prettier-ignore
@@ -230,7 +329,7 @@ export const GGALAUTO = (() => {
       // a mirror on its foot, black below, its glass looking back
       const w = quer(0.7, 0.99);
       K.stab('al_kunststoff', [sx * (w - 0.02), 0.7, 0.985], [sx * (w + 0.06), 0.69, 1.02], 0.05, 0.03);
-      K.kugel(lack, [sx * (w + 0.118), 0.69, 1.05], 0.1, { seg: [9, 6], s: [0.92, 0.56, 0.72] });
+      K.kugel(lack, [sx * (w + 0.118), 0.69, 1.05], 0.1, { seg: [8, 5], s: [0.92, 0.56, 0.72] });
       K.box(
         'al_autoglas',
         min(sx * (w + 0.05), sx * (w + 0.182)),
@@ -290,7 +389,14 @@ export const GGALAUTO = (() => {
           const vorn = wo === bei,
             // (one side is the other seen in a mirror, behind is in front seen in one: always drawn so that it looks outwards)
             q = H[round((s > 0 ? u : 1 - u) * (H.length - 1))],
-            z = mix(q[1], q[2], vorn ? v : 1 - v);
+            // (the middle row lies on the crease of the body, where it runs through the lamp: a sheet across it would dip into the paint)
+            zk = vorn ? 0.655 : 0.83,
+            z =
+              v > 0.1 && v < 0.9
+                ? zk > q[1] + 0.015 && zk < q[2] - 0.015
+                  ? zk
+                  : (q[1] + q[2]) / 2
+                : mix(q[1], q[2], vorn ? v : 1 - v);
           if (q[0] <= 1) {
             const p = ort(wo(z), s * q[0], h);
             if (q[0] === 1) p[0] += s * h * 0.8;
@@ -301,9 +407,8 @@ export const GGALAUTO = (() => {
           return [s * (quer(y, min(z, oberhalb(y) - 0.004)) + h), y, z];
         });
       lampe('al_autoglas', bei, [[0.5, 0.655, 0.675], [0.64, 0.625, 0.708], [0.82, 0.608, 0.728], [1, 0.603, 0.745], [1.075, 0.612, 0.748], [1.2, 0.66, 0.768], [1.38, 0.745, 0.79]], 0.006); // prettier-ignore
-      lampe('al_scheinwerfer', bei, [[0.56, 0.684, 0.69], [0.78, 0.7, 0.712], [1, 0.712, 0.726], [1.075, 0.718, 0.731], [1.3, 0.754, 0.764]], 0.0105); // prettier-ignore
+      lampe('al_scheinwerfer', bei, [[0.56, 0.684, 0.69], [0.78, 0.7, 0.712], [1, 0.712, 0.726], [1.075, 0.718, 0.731], [1.19, 0.735, 0.747], [1.3, 0.754, 0.764]], 0.0125); // prettier-ignore
       lampe('al_ruecklicht', hint, [[0.58, 0.84, 0.862], [0.7, 0.8, 0.93], [0.86, 0.788, 0.965], [1, 0.785, 0.972], [1.075, 0.79, 0.968], [1.24, 0.84, 0.95]], 0.007); // prettier-ignore
-      lampe('al_autoglas', hint, [[0.68, 0.856, 0.868], [1, 0.862, 0.884], [1.075, 0.866, 0.886]], 0.0115); // prettier-ignore
       // two round lenses behind the glass
       for (const [q, z, r] of [
         [0.7, 0.664, 0.024],
@@ -311,7 +416,7 @@ export const GGALAUTO = (() => {
       ]) {
         // prettier-ignore
         const [cx, cy, cz] = ort(bei(z), s * q, 0.012);
-        K.kugel('al_scheinwerfer', [cx, cy - 0.006, cz], r, { seg: [7, 4], s: [1, 0.42, 1] });
+        K.kugel('al_scheinwerfer', [cx, cy - 0.006, cz], r, { seg: [7, 3], s: [1, 0.3, 1] });
       }
       // fog lamps low in the corners
       const f = s > 0 ? [0.72, 0.9] : [-0.9, -0.72];

@@ -9,6 +9,7 @@ import { sun } from '../garden/env.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
+import { floorAt } from '../game/walkable.js'; // v65-dinge
 import { GGINNEN } from './gg_innen.js';
 import { GGALMEHR } from './gg_alltag_mehr.js';
 export const GGTUN = (() => {
@@ -111,9 +112,55 @@ export const GGTUN = (() => {
     q.riss.geometry.setDrawRange(0, n);
     return true;
   }
+  // ---------------- v65-dinge: what stands on wheels or reaches over a length follows the ground (hang: [half across, half deep] – the four places where it touches the ground, in its
+  // own frame): on a drive that rises a car stands as the drive does, not level with two wheels in the air, and on the paving, not on the lawn three centimetres below. Asked
+  // four times in two seconds, since the way may be laid after the car is parked; nothing is drawn anew as long as nothing has changed.
+  const HOCH = new THREE.Vector3(0, 1, 0),
+    [N, V] = [new THREE.Vector3(), new THREE.Vector3()],
+    [QA, QB] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  function neige(m, q) {
+    const t = GGINNEN.dinge(q.id).find(k => k.g === m);
+    if (!t || !t.e) return false;
+    QA.setFromAxisAngle(HOCH, (-(t.e.az - 90) * Math.PI) / 180);
+    const [a, b] = q.hang,
+      W4 = m.parent.matrixWorld,
+      ort = [
+        [-a, b],
+        [a, b],
+        [-a, -b],
+        [a, -b],
+      ].map(([x, y]) => {
+        V.set(x, 0, -y).applyQuaternion(QA);
+        V.x += t.e.x;
+        V.z -= t.e.y;
+        V.applyMatrix4(W4);
+        const z = KERN.ground(V.x, -V.z);
+        return [z, Math.max(z, Math.min(z + 0.3, floorAt(V.x, -V.z, z + 0.3)))];
+      }),
+      belag = ort.map(q => q[1]),
+      dick = Math.min(...ort.map(q => q[1] - q[0])),
+      // (a deck is level whatever the ground below it does; a way follows the ground, though who walks on it is carried by squares, each level in itself)
+      eben = Math.max(...belag) - Math.min(...belag) < 0.015,
+      Z = ort.map(q => (eben ? q[1] : q[0] + dick) - W4.elements[13]);
+    let sa = (Z[1] + Z[3] - Z[0] - Z[2]) / (4 * a),
+      sb = (Z[0] + Z[1] - Z[2] - Z[3]) / (4 * b);
+    const y = (Z[0] + Z[1] + Z[2] + Z[3]) / 4 + (t.e.z || 0),
+      // (steeper than 20° nothing stands: there it is held at that)
+      k = Math.min(1, 0.36 / (Math.hypot(sa, sb) || 1));
+    if (!Number.isFinite(y + sa + sb)) return false;
+    [sa, sb] = [sa * k, sb * k];
+    QA.multiply(QB.setFromUnitVectors(HOCH, N.set(-sa, 1, sb).normalize()));
+    if (m.quaternion.angleTo(QA) < 0.002 && Math.abs(m.position.y - y) < 0.003) return false;
+    m.quaternion.copy(QA);
+    m.position.y = y;
+    m.updateMatrixWorld(true);
+    markDirty(true);
+    return true;
+  }
   KERN.on('gginnen:ding', ({ id, i }) => {
     const t = GGINNEN.dinge(id).find(q => q.i === i);
     if (!t || !t.g) return;
+    if (t.d && t.d.hang) W.set(t.g, { teil: 'hang', id, i, s: 0, naechst: 0, hang: t.d.hang });
     t.g.traverse(m => {
       if (!m.isMesh || !m.userData.teil) return;
       W.set(m, { teil: m.userData.teil, id, i, s: (id * 0.37 + i * 1.7) % 6.28, naechst: 1, y0: m.position.y });
@@ -148,7 +195,11 @@ export const GGTUN = (() => {
       const e = m.matrixWorld.elements,
         d = Math.hypot(e[12] - cam.position.x, e[13] - cam.position.y, e[14] - cam.position.z),
         P = PUMPE.get(q.id + ':' + q.i) || 0;
-      if (q.teil === 'norden') {
+      if (q.teil === 'hang') {
+        if ((q.naechst -= d0) > 0) continue;
+        q.naechst = d > 60 ? 2 : 0.5;
+        if (neige(m, q)) was = true;
+      } else if (q.teil === 'norden') {
         if ((q.naechst -= d0) > 0) continue;
         q.naechst = d > 40 ? 3 : d > 12 ? 1 : 0.25;
         if (sonnenuhr(m, q)) was = true;

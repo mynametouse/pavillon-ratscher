@@ -21,6 +21,7 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
   Büschel stehen, und wo man geht, ist die Narbe stellenweise dünn getreten – einzelne helle Stellen, kein Strich.
 - **Ausgangspunkt ist heute:** Ein Weg kennt die Garage, das Holzhaus und was geplant wurde. Der große Pavillon zählt nur, wenn er dazugenommen ist: ohne ihn keine Tür, an der
   ein Weg festhält, und kein Hinweis „läuft durch den Pavillon“ – in Bauphase 0 heißt es dort „läuft durch die Garage“.
+- **Pflaster** (Betonstein, Klinker, Rasengitter) samt Einfahrt kam am 30.12.2026 dazu: `natur-pflaster.md`.
 - **Sieben Beläge:** Kies, Splitt, Rindenmulch, Naturstein (unregelmäßige Platten, der Kurve angepasst), Trittsteine (62 cm Schritt, jeder anders), Holzbohlen (in der Kurve
   als Keile geschnitten), gemähter Pfad durch die hohe Wiese. **Fünf Ränder:** verläuft in den Rasen, Feldsteine, gebogene Robinie, Stahl, Klinker.
 - **Wie gewachsen:** Kies und Mulch laufen über einen Saum aus Erde und Moos in den Rasen aus, einzelne Steine liegen im Gras. Die Mitte ist hell und fest getreten, an den Seiten

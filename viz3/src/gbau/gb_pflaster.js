@@ -169,6 +169,43 @@ export const GBPFLASTER = (() => {
     if (w > T / 2) w -= T;
     return { w, klar: m / (s || 1) };
   }
+  // How a car stands at a place of the garden: along the way it is on (every way, whatever it is made of), else along the longer side of the place or the open roof
+  // it is on → a direction [x, y] in the garden, or null where nothing says so. items: the plan's things { typ, x, y, az, o }
+  function laengs(items, x, y) {
+    let weg = null,
+      nah = 0.3,
+      platz = null,
+      klein = Infinity;
+    for (const it of items) {
+      const o = it.o || {};
+      if (it.typ === 'weg-frei' && o.f && o.f.p) {
+        const L = F.welt(it, F.kurve(o.f.p, false, 0.5));
+        for (let i = 1; i < L.length; i++) {
+          const [a, b] = [L[i - 1], L[i]],
+            [ux, uy] = [b[0] - a[0], b[1] - a[1]],
+            l = hypot(ux, uy);
+          if (l < 1e-6) continue;
+          const t = min(1, max(0, ((x - a[0]) * ux + (y - a[1]) * uy) / (l * l))),
+            d = hypot(a[0] + ux * t - x, a[1] + uy * t - y) - (o.f.b || o.d || 1) / 2;
+          if (d < nah) [nah, weg] = [d, [ux / l, uy / l]];
+        }
+        continue;
+      }
+      const frei = it.typ === 'platz-frei' && o.f && o.f.p,
+        r = !frei && /^(sitzpavillon|kies|terrasse)$/.test(it.typ) && o.w && o.d;
+      if (!frei && !r) continue;
+      const P = F.welt(it, frei ? F.kurve(o.f.p, true, 0.4) : [[-o.w / 2, -o.d / 2], [o.w / 2, -o.d / 2], [o.w / 2, o.d / 2], [-o.w / 2, o.d / 2]]); // prettier-ignore
+      if (!F.drin(P, x, y)) continue;
+      const { w } = richtung(P, true, true),
+        [c, s] = [cos(w), sin(w)],
+        U = P.map(q => q[0] * c + q[1] * s),
+        V = P.map(q => q[1] * c - q[0] * s),
+        [lu, lv] = [Math.max(...U) - Math.min(...U), Math.max(...V) - Math.min(...V)];
+      // (the smallest place it is on: the roof rather than the yard below it)
+      if (lu * lv < klein) [klein, platz] = [lu * lv, lu >= lv ? [c, s] : [-s, c]];
+    }
+    return weg || platz;
+  }
   // the surface as one net. o: { z, w: how the bond is turned, von: a place where a joint shall lie, zeile: the row along the edge [along, across] or null,
   // tritt(x, y) 0 … 1 how much it is driven or walked on, zelle, sockel: its side is seen (no edging hides it) }
   // What its points carry: the picture in metres of the bond – the row along the edge has 1000 m added, so the picture knows it –, and f as in gb_weg.js
@@ -757,6 +794,7 @@ export const GBPFLASTER = (() => {
     randsteine,
     innen,
     richtung,
+    laengs,
     BELAEGE,
     WAHL,
     PLATZ,
