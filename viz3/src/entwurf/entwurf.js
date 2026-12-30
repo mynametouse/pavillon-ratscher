@@ -146,7 +146,7 @@ export const ENTWURF = (() => {
       for (;;) {
         yield { sagt };
         const s = g.next();
-        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum });
+        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen }); // prettier-ignore
       }
     }
     // first every idea once: all of them are there in a moment …
@@ -312,7 +312,7 @@ export const ENTWURF = (() => {
       A = liste(L, o.antworten).slice(0, o.anzahl || 7);
     for (const a of A) {
       const D = zeichne(L, a.K, o.antworten, o);
-      if (D) yield Object.assign(D, { eignung: a.wert, eignungSatz: a.warum });
+      if (D) yield Object.assign(D, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen });
     }
   }
   // the best first; a weak one is left out where there are enough good ones to choose from

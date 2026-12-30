@@ -12,6 +12,7 @@
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
 // Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
+import { ENTGUETE } from '../entwurf/entwurf_guete.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { BASE } from '../core/head.js';
@@ -47,7 +48,6 @@ export const ENTEIN = (() => {
     // what the engine can ask and this page cannot do yet: today's ways stay in the picture, so nobody is asked whether they may go
     OHNE = ['bestand'],
     esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-    zahl = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }),
     eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + '\u00a0€',
     neu = () => window.GG && GG.neu && GG.neu();
   const S = {
@@ -69,6 +69,7 @@ export const ENTEIN = (() => {
     gezeigt: null, // the one that lies in the draft …
     D: null, // … and its design, when it comes out of the window (with a corner more, say: the card's is another one)
     war: new Map(), // by their names, those that were laid here: { k, D } („Rückgängig“ brings one back)
+    std: new Map(), // V65: id → the hours of care the window has reckoned for it on this ground: its card on the shelf says the same from then on (only without a wish, like GGORT.ETWA)
     einzeln: '', // the one that is drawn alone just now
     ueber: '', // the card the pointer is on
     gleich: 0,
@@ -127,15 +128,19 @@ export const ENTEIN = (() => {
         S.karten.delete(id);
       }
   }
+  const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
   // are they drawn for the plot and the wishes of now? if not it begins
   function vor() {
     if (!GPLAN.ready || (window.PHASE | 0) > 0) return false;
     const site = GGIDEEN.ort(),
       w = wunsch(),
       ort = { klima: STANDORT.klima(), boden: STANDORT.boden() },
-      key = JSON.stringify([w, ort]);
+      key = schluessel(w);
     if (S.site === site && S.key === key) return !S.laeuft;
-    if (S.site !== site) leere();
+    if (S.site !== site) {
+      leere();
+      S.std.clear();
+    }
     S.frage = { ...w, ...ort };
     if (etwa()) {
       Object.assign(S, { site, key, reihe: null, laeuft: false, fehler: '' }).nr++;
@@ -293,7 +298,11 @@ export const ENTEIN = (() => {
   }
   // (drawn for the wishes of now)
   const gilt = k => !!k && k.nr === S.nr;
-  const std = q => zahl(q.stunden < 10 ? q.stunden : Math.round(q.stunden));
+  // what a card says before its garden is drawn: measured once for all templates – the hours as the window has reckoned them since, if somebody has looked
+  const vorher = id => {
+    const E = etwa();
+    return E && E[id] ? { preis: E[id][0], stunden: S.std.get(id) ?? E[id][1] } : null;
+  };
   function karten() {
     stil();
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
@@ -303,7 +312,7 @@ export const ENTEIN = (() => {
     return V.ideen.map(({ id, name }) => {
       const k = S.karten.get(id),
         T = ENTVORLAGEN.finde(id) || {},
-        q = gilt(k) ? k : E && E[id] ? { preis: E[id][0], stunden: E[id][1] } : null,
+        q = gilt(k) ? k : vorher(id),
         wird = S.wird === id || S.soll === id;
       return {
         id: 'vorlage-' + id,
@@ -318,8 +327,8 @@ export const ENTEIN = (() => {
             ? S.reihe
               ? 'kein Platz dafür'
               : 'wird gezeichnet …'
-            : `${q.preis ? eur(q.preis) + ' · ' : ''}${std(q)}\u00a0h Pflege`,
-        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && `Rund ${std(q)} Stunden Pflege je Woche.`].filter(Boolean).join(' '), // prettier-ignore
+            : `${q.preis ? eur(q.preis) + ' · ' : ''}${ENTGUETE.pflege(q.stunden).replace(' ', '\u00a0')}`,
+        text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && ENTGUETE.pflege(q.stunden, 'satz')].filter(Boolean).join(' '), // prettier-ignore
         gruppe: 'Vorlagen',
         such: `garten vorlage entwurf vorschlag ganz fertig idee plan ${T.kurz || ''} ${T.such || ''}`,
         an: () => !!k && liegt() === k,
@@ -442,6 +451,13 @@ export const ENTEIN = (() => {
         ...ENTWMOTOR.haken(site, GPLAN.data && GPLAN.data.db),
         ohne: OHNE,
         merke: w => SAVE.set(WUNSCH, { v: 1, ...w }),
+        // what the shelf knows of a garden's price, for the wishes it was drawn for; and what the window reckons goes back to the shelf
+        preis(id) {
+          const k = S.karten.get(id),
+            q = S.key === schluessel(wunsch()) && gilt(k) && k.preis ? k : vorher(id);
+          return q && q.preis ? eur(q.preis) : '';
+        },
+        gezeichnet: L => etwa() && L.forEach(D => S.std.set(D.K.id, D.guete.zahlen.stundenWoche)),
         // (the window covers everything: the 3D picture rests behind it, the gardens are there five to ten times sooner)
         offen: an => bild && (bild.hidden = an),
         zu: neu,

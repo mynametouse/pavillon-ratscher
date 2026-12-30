@@ -4,7 +4,8 @@
 // says why everything lies where it lies, puts ready-made corners in and lays it into the garden. Needs nothing but the DOM, so it runs on any page.
 // V65: one garden has the room for itself – the wishes fold away on a laptop, its plan (entwurf_blatt.js) is as large as it can be, and plan and sentences belong together: what the pointer
 // rests on here is marked there. On a phone the plan stays in sight while one reads.
-//   ENTFENSTER.oeffne({ site, el, T, zeig, abstand, darf, licht, nachsehen, art, antworten, info, legen(D), merke({ antworten, info }), ohne }) → { zu(), S }
+//   ENTFENSTER.oeffne({ site, el, T, zeig, abstand, darf, licht, nachsehen, art, antworten, info, legen(D), merke({ antworten, info }), ohne, preis(id), gezeichnet(L) }) → { zu(), S }
+//     preis: what a garden costs, in words, '' where nobody knows     gezeichnet: these designs are finished (the page's own cards say the same hours then)
 //     site: see ENTLAGE.lies     legen: what „In den Garten legen“ does (without it the button is not there)     offen(an): true as it opens, false as it closes – it covers everything, so whoever draws a 3D picture behind it can rest that
 //     zeig: the window opens with this garden, the id of an idea or a design (that one as it is)     T(satz, werte): the page's translation, whole German sentences with { places } as keys (ENTWORTE)     abstand, darf: law and climate, see ENTPFLANZ
 import { ENTWURF } from './entwurf.js';
@@ -12,6 +13,8 @@ import { ENTFRAGEN } from './entwurf_fragen.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTBILD } from './entwurf_bild.js';
 import { ENTBLATT } from './entwurf_blatt.js';
+import { ENTGUETE } from './entwurf_guete.js';
+import { ENTHIER } from './entwurf_hier.js';
 import { ENTORTE } from './entwurf_orte.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTFENSTER = (() => {
@@ -33,19 +36,19 @@ export const ENTFENSTER = (() => {
 .entw-chip:hover{background:#e2e6d8!important}.entw-chip[aria-pressed=true]{background:#20291b!important;color:#fff!important}
 .entw-chip.zeig[aria-pressed=true]{background:#c4562f!important}
 .entw-rechts{overflow:auto;padding:16px;position:relative}
-.entw-orts{margin:0 0 14px;color:#3e4837;font-size:14.5px;max-width:86ch}
+.entw-orts{margin:0 0 12px;color:#3e4837;font-size:14.5px}
 .entw-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--kb,278px),1fr));gap:14px}
 .entw-k{background:#fff!important;border:1px solid #dfe2d6!important;border-radius:14px;text-align:left;padding:0!important;overflow:hidden;display:flex;flex-direction:column}
 .entw-k:hover,.entw-k:focus-visible{border-color:#7a9a5c!important;box-shadow:0 6px 22px #2d3b2022}
 .entw-k .bild{height:var(--kh,232px);background:#eef0e8;display:grid;place-items:center;overflow:hidden}.entw-k svg{width:100%;height:var(--kh,232px)}
 .entw-k .t{padding:11px 13px 13px}.entw-k b{font-size:15px;font-weight:650;display:block}.entw-k p{margin:3px 0 8px;color:#4c5644;font-size:13px}
-.entw-z{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#66705c}
+.entw-k .entw-hier{color:#66705c}.entw-z{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#66705c}.entw-seite>.entw-z{margin-bottom:10px;font-size:13px}
 .entw-leer{height:calc(var(--kh,232px) + 98px);border:1px dashed #cbd0bf;border-radius:14px;display:grid;place-items:center;color:#8b9480;font-size:13px}
 .entw-gr{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;height:100%}
 .entw-plan{background:#eef0e8;border-radius:14px;border:1px solid #dfe2d6;min-height:0;position:relative;overflow:hidden}.entw-plan svg{position:absolute;inset:0;width:100%;height:100%}
 .entw-plan.zeigt{outline:3px solid #c4562f}.entw-wartet{display:grid;place-items:center;color:#8b9480;font-size:13px;cursor:default!important}.entw-seite{min-height:0;display:flex;flex-direction:column}.entw-seite>:not(.entw-liste){flex:none;margin-left:10px}.entw-seite>.entw-zur{align-self:flex-start}.entw-liste{overflow:auto;min-height:0;flex:1;padding:0 6px 12px 10px}
 .entw-zur{color:#5d6754!important;padding:0 0 8px!important;font-size:13px!important}.entw-zur:hover{color:#1e251b!important;text-decoration:underline}
-.entw-seite h2{margin:0 0 4px;font-size:20px;font-weight:650}.entw-seite>p{margin:0 0 10px;color:#3e4837}
+.entw-seite h2{margin:0 0 4px;font-size:20px;font-weight:650}.entw-seite>p{margin:0 0 6px;color:#3e4837}
 .entw-tat{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.entw-gross{background:#20291b!important;color:#fff!important;border-radius:10px;padding:9px 15px!important;font-weight:600!important}
 .entw-gross:hover{background:#3a4a30!important}.entw-neb{border-radius:10px;padding:9px 13px!important;background:#e6e9dd!important}.entw-neb:hover{background:#d9deca!important}
 .entw-reiter{display:flex;gap:2px;border-bottom:1px solid #d9dccf;margin-bottom:10px}.entw-reiter button{padding:7px 11px;color:#5d6754}.entw-reiter button[aria-selected=true]{color:#1e251b;font-weight:650;box-shadow:inset 0 -2px #20291b}
@@ -126,8 +129,10 @@ export const ENTFENSTER = (() => {
       else if (zuerst) {
         const E = await gemach(nr, ENTWURF.alle(S.L, S.antworten, { ...q, nur: zuerst }));
         if (!E) return;
-        if (E.length) zeigEins(E[0]);
-        else {
+        if (E.length) {
+          if (o.gezeichnet) o.gezeichnet(E);
+          zeigEins(E[0]);
+        } else {
           S.direkt = false;
           zeigLinks();
           zeigRechts();
@@ -144,6 +149,7 @@ export const ENTFENSTER = (() => {
       if (!D) return;
       S.D = D;
       S.fertig = true;
+      if (o.gezeichnet) o.gezeichnet(D);
       lauf.textContent = T('{n} Gärten für {m2} m²', { n: S.D.length, m2: S.L.typ.m2 });
       zeig();
     }
@@ -179,6 +185,11 @@ export const ENTFENSTER = (() => {
         `<h3>${T('Das haben wir gesehen')}</h3><ul class="entw-bef">${S.L.befund.map(b => `<li><b>${esc(b.satz)}</b><span>${esc(b.folge)}</span></li>`).join('')}</ul>`;
       links.scrollTop = oben;
     }
+    // hours of care and, where the page knows it, the price: the same words as on the shelf
+    const zahlen = D => {
+      const eur = o.preis ? o.preis(D.K.id) : '';
+      return `<span class="entw-z"><span>${esc(ENTGUETE.pflege(D.guete.zahlen.stundenWoche, 'woche'))}</span>${eur ? `<span>${esc(eur)}</span>` : ''}</span>`; // prettier-ignore
+    };
     // ---- the right side: all gardens, or one of them ----
     const D0 = () => (S.wahl === null ? null : S.eins);
     function zeigRechts() {
@@ -194,11 +205,13 @@ export const ENTFENSTER = (() => {
           v = (Math.max(...Y) - Math.min(...Y) + 3) / (Math.max(...X) - Math.min(...X) + 3),
           kb = v > 1.35 ? 208 : v > 0.9 ? 250 : 300,
           kh = Math.round(Math.min(330, Math.max(180, kb * 1.06 * v)));
+        // what each is about, what is special about it here, what it asks for (V65: three cards in a row had said the same sentence)
+        const hier = ENTHIER.verteile(S.D);
         const orts = S.L.befund
-          .slice(0, 3)
+          .slice(0, 2)
           .map(b => b.satz)
           .join(' ');
-        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(q.eignungSatz)}</p><span class="entw-z"><span>${T(q.raum.mitte && q.raum.mitte.art === 'wiese' ? '{m2} m² Wiese' : '{m2} m² Rasen', { m2: Math.round(q.guete.zahlen.offen) })}</span><span>${T('{h} Std. Arbeit je Woche', { h: q.guete.zahlen.stundenWoche })}</span></span></span></button>`).join('')}${Array.from({ length: Math.min(3, S.rest) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
+        rechts.innerHTML = `<p class="entw-orts">${esc(orts)}</p><div class="entw-gitter" style="--kb:${kb}px;--kh:${kh}px">${S.D.map((q, i) => `<button class="entw-k" data-e="eins" data-i="${i}"><span class="bild">${ENTBILD.plan(q, { b: 300, namen: false, umfeld: 1.2, fragment: 'k' + i + S.lauf })}</span><span class="t"><b>${esc(T(q.K.name))}</b><p>${esc(T(q.K.idee))}</p><p class="entw-hier">${esc(hier[i])}</p>${zahlen(q)}</span></button>`).join('')}${Array.from({ length: Math.min(3, S.rest) }, () => `<div class="entw-leer">${T('wird gezeichnet …')}</div>`).join('')}</div>`; // prettier-ignore
         return;
       }
       const b = D.guete,
@@ -228,7 +241,7 @@ export const ENTFENSTER = (() => {
         masse();
         S.blatt.zeige(D, { zeichen: S.info, fragment: 'g' + S.lauf });
       }
-      seite.innerHTML = `<button class="entw-zur" data-e="alle">‹ ${T('Alle Vorschläge')}</button><h2>${esc(D.text.name)}</h2><p>${esc(D.text.idee)}</p><div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div><div class="entw-liste">${inhalt}</div>`; // prettier-ignore
+      seite.innerHTML = `<button class="entw-zur" data-e="alle">‹ ${T('Alle Vorschläge')}</button><h2>${esc(D.text.name)}</h2><p>${esc(D.text.idee)}</p>${zahlen(D)}<div class="entw-tat">${o.legen ? `<button class="entw-gross" data-e="legen">${T('In den Garten legen')}</button>` : ''}<button class="entw-neb" data-e="anders">${T('Andere Fassung')}</button></div><div class="entw-reiter" role="tablist">${[['warum', 'Warum so'], ['ecken', 'Ecken dazu'], ['zahlen', 'Zahlen']].map(([id, n]) => `<button role="tab" data-e="reiter" data-id="${id}" aria-selected="${S.reiter === id}">${T(n)}</button>`).join('')}</div><div class="entw-liste">${inhalt}</div>`; // prettier-ignore
       hebe();
     }
     // on a phone the plan stands above the list and stays there while one reads: as high as this plot needs it, the rest is the list's
@@ -285,6 +298,7 @@ export const ENTFENSTER = (() => {
     rechts.addEventListener('focusin', e => {
       if (e.target.matches('.entw-seite [data-ort]') && e.target.matches(':focus-visible')) zeigPlatz(e.target, true);
     });
+    const mit = (D, alt) => Object.assign(D, { eignung: alt.eignung, eignungSatz: alt.eignungSatz, eignungEigen: alt.eignungEigen }); // prettier-ignore
     // one garden again with what has changed, so it stays the garden one is looking at
     function eins(D, q) {
       const g = ENTWURF.schritte(S.L, D.K, S.antworten, {
@@ -295,7 +309,7 @@ export const ENTFENSTER = (() => {
       });
       for (;;) {
         const s = g.next();
-        if (s.done) return s.value && Object.assign(s.value, { eignung: D.eignung, eignungSatz: D.eignungSatz });
+        if (s.done) return s.value && mit(s.value, D);
       }
     }
     const TUN = {
@@ -348,14 +362,11 @@ export const ENTFENSTER = (() => {
       },
       ecke(b) {
         const D = ENTWURF.mitEcke(S.eins, b.dataset.id, [+b.dataset.x, +b.dataset.y]);
-        if (D) S.eins = Object.assign(D, { eignung: S.eins.eignung, eignungSatz: S.eins.eignungSatz });
+        if (D) S.eins = mit(D, S.eins);
         zeigRechts();
       },
       eckeweg(b) {
-        S.eins = Object.assign(ENTWURF.ohneEcke(S.eins, b.dataset.id), {
-          eignung: S.eins.eignung,
-          eignungSatz: S.eins.eignungSatz,
-        });
+        S.eins = mit(ENTWURF.ohneEcke(S.eins, b.dataset.id), S.eins);
         zeigRechts();
       },
       anders() {

@@ -10,6 +10,7 @@
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
 import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
+import { ENTHIER } from '../../entwurf/entwurf_hier.js';
 import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
 import { ENTWORTE } from '../../entwurf/entwurf_worte.js';
 import { ENTWURF } from '../../entwurf/entwurf.js';
@@ -149,7 +150,7 @@ export const ENTWMOTOR = (() => {
       id: D.K.id,
       name: I.name,
       satz: D.text.idee,
-      warum: D.eignungSatz,
+      warum: ENTHIER.satz(D), // what is special about it on this plot
       gruende: D.text.warum, // why everything lies where it lies: for the window and for the garden on paper
       wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),

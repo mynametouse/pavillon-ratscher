@@ -21,7 +21,7 @@ const Q = new URLSearchParams(location.search), A = 23.457, c = Math.cos(A * Mat
   site = Q.get('ort') !== 'falko' ? ENTMUSTER.ort(Q.get('ort')) : GGORT.ort(await (await fetch('/test/unit/fixtures/garten_site0_echt.json')).json(), { nach: (x, y) => [-1.2298 + x * c + y * s, -0.7766 - x * s + y * c], achse: A, hoehe: () => 0, ...GGORT.RATSCHER });
 window.gelegt = null; window.gemerkt = null; window.zuletzt = performance.now(); window.pause = 0;
 (function tick() { const t = performance.now(); window.pause = Math.max(window.pause, t - window.zuletzt); window.zuletzt = t; const q = s => document.querySelectorAll(s).length; window.zwischen ||= !!window.F && !F.S.fertig && q('.entw-k') > 0 && q('.entw-leer') > 0; requestAnimationFrame(tick); })();
-window.F = ENTFENSTER.oeffne({ site, zeig: Q.get('zeig') || undefined, legen: D => (window.gelegt = D.K.id), merke: x => (window.gemerkt = x), zu: () => (window.weg = true), offen: an => (window.ruht = an) });
+window.F = ENTFENSTER.oeffne({ site, zeig: Q.get('zeig') || undefined, legen: D => (window.gelegt = D.K.id), merke: x => (window.gemerkt = x), zu: () => (window.weg = true), preis: id => (id === 'skandinavisch' ? '23.300 €' : ''), offen: an => (window.ruht = an) });
 </script></body></html>'''
 
 
@@ -55,6 +55,10 @@ with lib.browser() as b:
         r = E("({ n: document.querySelectorAll('.entw-k').length, p: F.S.D.map(d => d.guete.punkte), quer: document.querySelector('.entw-rechts').scrollWidth - document.querySelector('.entw-rechts').clientWidth, pause: Math.round(window.pause), id: [...document.querySelectorAll('.entw-k svg [id]')].map(e => e.id) })")
         ck('at least four gardens, none of them weak', r['n'] >= 4 and min(r['p']) >= 75, json.dumps(r['p'])); ck('nothing sticks out sideways', r['quer'] <= 0, str(r['quer']))
         ck('no two pictures share an id', len(set(r['id'])) == len(r['id']), str(len(r['id']))); ck('the page breathes in between', r['pause'] < 4000, f"{r['pause']} ms"); bild('liste.png')
+        # (V65: what a garden is about, what is special about it here, its hours, its price where the page knows it – three cards in a row had said the same sentence)
+        K = E("[...document.querySelectorAll('.entw-k')].map((k, i) => ({ id: F.S.D[i].K.id, idee: k.querySelector('p').textContent === F.S.D[i].K.idee, satz: k.querySelector('.entw-hier').textContent, z: k.querySelector('.entw-z').innerText.replace(/\\s+/g, ' '), h: F.S.D[i].guete.zahlen.stundenWoche }))")
+        ck('every card: its idea, a sentence of its own about this plot, its hours of care', all(k['idee'] and k['satz'].endswith('.') and f"{str(k['h']).replace('.0', '').replace('.', ',')} h Pflege je Woche" in k['z'] for k in K) and all(a['satz'] != b['satz'] for a, b in zip(K, K[1:])), json.dumps([[k['satz'], k['z']] for k in K], ensure_ascii=False)[:600])
+        ck('… and the price where it is known', [k['id'] for k in K if '€' in k['z']] == [k['id'] for k in K if k['id'] == 'skandinavisch'], '')
         auf('stadt'); fertig(); ck('seventy square metres get gardens, too', E("document.querySelectorAll('.entw-k').length") >= 3); bild('stadt.png')
     if 'garten' in ARG:
         auf('siedlung'); fertig(); klick('.entw-k'); pg.wait_for_timeout(200)
@@ -64,7 +68,8 @@ with lib.browser() as b:
         klick('[data-e=ecke]'); pg.wait_for_selector('[data-e=eckeweg]'); ck('one is in: in the plan and in the design', E(f"!!F.S.eins.raum['ecke-{id}']")); bild('ecke.png')
         klick('[data-e=eckeweg]'); pg.wait_for_function("!document.querySelector('[data-e=eckeweg]')"); ck('and out again', E(f"!F.S.eins.raum['ecke-{id}']"))
         vor = E("document.querySelector('.entw-plan svg').innerHTML"); klick('[data-e=anders]'); pg.wait_for_timeout(300); ck('another version is another garden', vor != E("document.querySelector('.entw-plan svg').innerHTML"))
-        klick('[data-e=reiter][data-id=zahlen]'); ck('the numbers', E("document.querySelectorAll('.entw-m').length") >= 10); klick('[data-e=legen]'); ck('into the garden', E("gelegt === F.S.eins.K.id"))
+        h = E("document.querySelector('.entw-seite .entw-z').innerText.match(/[\\d,]+/)[0]"); klick('[data-e=reiter][data-id=zahlen]'); ck('the numbers', E("document.querySelectorAll('.entw-m').length") >= 10)
+        z = E("[...document.querySelectorAll('.entw-w li')].map(e => e.innerText).find(t => /in der Woche/.test(t))"); ck('the same hours above and in the numbers', {'0,5': 'eine halbe Stunde', '1': 'eine Stunde'}.get(h, h + ' Stunden') in z, f'{h} / {z}'); klick('[data-e=legen]'); ck('into the garden', E("gelegt === F.S.eins.K.id"))
     if 'fragen' in ARG:
         # (V65: beside one garden the wishes are folded away on a laptop, a button brings them back)
         auf('siedlung'); fertig(); klick('.entw-k'); ck('one garden has the room for itself, the wishes are behind a button', E("!document.querySelector('.entw-links').getClientRects().length && document.querySelector('.entw-plan').clientWidth > 850")); klick('[data-e=links]'); klick('[data-e=frage][data-id=haus]'); klick('[data-e=antwort][data-id=sauna]'); fertig()

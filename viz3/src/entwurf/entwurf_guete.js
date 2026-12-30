@@ -2,6 +2,8 @@
 // The checklist of the skill (.claude/skills/gartenentwurf/referenz/pruefung.md) as numbers, so that a design can be compared with another one, and a change with what was there before.
 //   ENTGUETE.miss(D)   → { punkte 0 … 100, teile: [{ id, name, wert 0 … 1, gewicht, satz }], maengel: [satz], zahlen: { … } }
 //     D: a design, planted or not (ENTPLAN.entwirf, ENTPFLANZ.pflanze)
+//   ENTGUETE.proWoche(jahr)     hours of care a year → a week in the season (April to October), in half hours: the one number every card, sentence and table says
+//   ENTGUETE.pflege(h, wie)     … in words: '1,5 h Pflege' (a card), 'woche' '1,5 h Pflege je Woche', 'satz' 'Rund 1,5 Stunden Pflege je Woche.', 'zahl' 'Geschätzt 1,5 Stunden in der Woche …'
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTBEREICH } from './entwurf_bereiche.js';
 import { GPJDAT } from '../gplan/gp_jahre_daten.js';
@@ -33,6 +35,21 @@ export const ENTGUETE = (() => {
     feuer: 'Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.',
   };
   const WUNSCH = { gemuese: 'Gemüse', obst: 'Obst', spiel: 'Spielplatz', wasser: 'Wasser', haus: 'Gartenhaus', feuer: 'Feuerplatz' }; // prettier-ignore
+  // V65: one garden was said to ask for 2 hours (its card, measured once: gg/gg_ort.js ETWA), for 1.5 (drawn on the ground as it is) and for one (the list of numbers, rounded to whole hours)
+  const WOCHEN = 30,
+    proWoche = jahr => {
+      const h = jahr / WOCHEN;
+      return h < 9.75 ? Math.max(0.5, Math.round(h * 2) / 2) : Math.round(h);
+    };
+  function pflege(h, wie) {
+    const T = ENTWORTE.T;
+    if (!wie) return T('{h} h Pflege', { h });
+    if (wie === 'woche') return T('{h} h Pflege je Woche', { h });
+    const satz = wie === 'satz';
+    if (h === 0.5) return T(satz ? 'Rund eine halbe Stunde Pflege je Woche.' : 'Geschätzt eine halbe Stunde in der Woche von April bis Oktober.'); // prettier-ignore
+    if (h === 1) return T(satz ? 'Rund eine Stunde Pflege je Woche.' : 'Geschätzt eine Stunde in der Woche von April bis Oktober.'); // prettier-ignore
+    return T(satz ? 'Rund {h} Stunden Pflege je Woche.' : 'Geschätzt {h} Stunden in der Woche von April bis Oktober.', { h }); // prettier-ignore
+  }
   function miss(D) {
     const { L, art, flaechen, raum, W } = D,
       R = L.R,
@@ -230,10 +247,10 @@ export const ENTGUETE = (() => {
       teil('bereiche', 'Das weite Land', 14, 0.75 * (n / (Z.length || 1)) + 0.25 * (flaechen.some(f => f.ring) ? 1 : 0.4), '{n} Bereiche, jeder mit einem Ziel, dazwischen {m} m Wege.', { n: Z.length, m }); // prettier-ignore
     }
     // 12 no more work than somebody has time for: hours a week in the season (April to October, thirty weeks), as he said it – a large garden does not make more time
-    const woche = h / 30,
+    const woche = h / WOCHEN,
       // (whoever has a large plot knows that it asks for more: an hour in the week for every thousand square metres)
       zeit = [1.2, 3.2, 9][clamp(W.pflege || 2, 1, 3) - 1] + (A ? D.bereiche.m2 / 1000 : 0);
-    teil('arbeit', 'Arbeit', 8, glocke(woche, 0, zeit, zeit * 0.6), woche < 1.75 ? 'Geschätzt eine Stunde in der Woche von April bis Oktober.' : 'Geschätzt {h} Stunden in der Woche von April bis Oktober.', { h: Math.round(woche) }); // prettier-ignore
+    S0.push({ id: 'arbeit', name: 'Arbeit', gewicht: 8, wert: clamp(glocke(woche, 0, zeit, zeit * 0.6), 0, 1), satz: pflege(proWoche(h), 'zahl') }); // prettier-ignore
     const G = S0.reduce((s, t) => s + t.gewicht, 0),
       punkte = Math.round((100 * S0.reduce((s, t) => s + t.gewicht * t.wert, 0)) / G) - Math.min(12, M.length * 3);
     return {
@@ -241,9 +258,9 @@ export const ENTGUETE = (() => {
       teile: S0,
       wuensche, // what somebody asked for: what of it is there, what found no room
       maengel: M,
-      zahlen: { garten: Math.round(garten), offen: Math.round(offen), gruen: Math.round(gruen * garten), befestigt: Math.round(hart * innen), stundenJahr: Math.round(h / 5) * 5, stundenWoche: Math.max(0.5, Math.round((h / 30) * 2) / 2), m2, ...(A ? { land: Math.round(D.bereiche.m2) } : {}) }, // prettier-ignore
+      zahlen: { garten: Math.round(garten), offen: Math.round(offen), gruen: Math.round(gruen * garten), befestigt: Math.round(hart * innen), stundenJahr: Math.round(h / 5) * 5, stundenWoche: proWoche(h), m2, ...(A ? { land: Math.round(D.bereiche.m2) } : {}) }, // prettier-ignore
     };
   }
   const laenge = L => L.slice(1).reduce((s, p, i) => s + weit(p, L[i]), 0);
-  return { miss, STUNDEN };
+  return { miss, proWoche, pflege, STUNDEN };
 })();

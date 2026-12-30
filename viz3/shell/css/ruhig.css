@@ -66,6 +66,7 @@
 :root[data-look="ruhig"] body .entw h3{font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 :root[data-look="ruhig"] body .entw :is(.entw-lauf,.entw-bef span,.entw-fr>button i,.entw-opt p,.entw-z,.entw-w small,.entw-e span){color:var(--muted)}
 :root[data-look="ruhig"] body .entw :is(.entw-orts,.entw-k p,.entw-seite>p){color:var(--ink)}
+:root[data-look="ruhig"] body .entw .entw-k .entw-hier{color:var(--muted)}
 :root[data-look="ruhig"] body .entw .entw-x{width:32px;height:32px;border:1px solid var(--line);line-height:1}
 :root[data-look="ruhig"] body .entw .entw-links{background:var(--paper);border-color:var(--line)}
 :root[data-look="ruhig"] body .entw :is(.entw-bef li,.entw-w li,.entw-e,.entw-reiter){border-color:var(--line)}
