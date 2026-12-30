@@ -7,6 +7,7 @@
 //   GGPAPIERBLATT.umbruch(doc)       cuts the strips into sheets and numbers them all → how many there are
 import { GBEINKAUF } from '../gbau/gb_einkauf.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
 export const GGPAPIERBLATT = (() => {
@@ -326,6 +327,26 @@ ${leer(D) ? `<p>In diesem Entwurf ist noch nichts geplant. Auf dem letzten Blatt
     }
     return h;
   }
+  // ---------------- the idea, the timetable, the year (gg_papier_bau.js) ----------------
+  function idee(D) {
+    const I = D.idee;
+    if (!I || !I.satz) return '';
+    return `<h2>Die Idee</h2><p class="idee">${esc(I.satz)}</p>${I.warum && I.warum.length ? `<ul class="gruende">${I.warum.map(w => `<li><b>${esc(w.was)}</b>${w.m2 >= 1 ? ` <span class="leise">${R.knapp(w.m2)}\u00a0m²</span>` : ''}<small>${esc(w.satz)}</small></li>`).join('')}</ul>` : ''}`; // prettier-ignore
+  }
+  function ablauf(D, E) {
+    const A = leer(D) ? null : BAU.plan(D, E.Z);
+    if (!A) return '';
+    const kauf = s => s.kauf.map(z => `${GBEINKAUF.viel(z).replace(/,0(?=\D)/, '')} ${esc(z.was)}`).join(', ');
+    return `<h2>So entsteht der Garten</h2><p>${esc(A.satz)} Hellgrün sind die Monate, in denen der Schritt geht, dunkelgrün ist er dran. Stunden und Zeiten sind geschätzt.</p>
+<table class="zeit">${spalten(8, 0, 60, 17, 18)}<thead><tr><th></th><th>Schritt</th><th>${BAU.kopf(A)}</th><th class="z">Arbeit</th><th class="z">etwa</th></tr></thead><tbody>${A.L.map((s, i) => `<tr><td><b class="sch">${i + 1}</b></td><td><b>${esc(s.name)}</b><small>${esc(s.text)}</small>${s.nrs.length ? `<span class="nrs">${s.nrs.map(nr).join('')}</span>` : ''}${s.kauf.length ? `<small class="leise">Vorher bestellen: ${kauf(s)}</small>` : ''}</td><td>${BAU.balken(A, s)}<small class="leise">${BAU.spanne(A, s)}</small></td><td class="z">${s.std >= 1 ? R.de(round(s.std), 0) + '\u00a0Std.' : ''}</td><td class="z">${s.eur ? R.grob(s.eur) : ''}</td></tr>`).join('')}</tbody></table>
+<h3>Vor dem ersten Spatenstich</h3><ul class="gruende">${A.vorher.map(([a, b]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small></li>`).join('')}</ul>`; // prettier-ignore
+  }
+  function pflege(D, E) {
+    const L = leer(D) ? [] : BAU.pflege(D, E.Z);
+    if (!L.length) return '';
+    return `<h2>Das Jahr im Garten</h2><p>Was zu tun ist, wenn alles steht, in der Reihenfolge des Jahres.</p>
+<table class="pfl jahr">${spalten(50, 58, 0)}<thead><tr><th>Arbeit</th><th>${P.jahrKopf()}</th><th></th></tr></thead><tbody>${L.map(q => `<tr><td><b>${esc(q.was)}</b></td><td>${P.jahr({ bl: q.m.flatMap(m => P.monate(m)), farbe: '#4f7a45' })}</td><td>${esc(q.wie)}</td></tr>`).join('')}</tbody></table>`; // prettier-ignore
+  }
   // ---------------- years, hints, what has to be said ----------------
   function jahre(D, E) {
     const J = new Map(),
@@ -376,13 +397,25 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
 .gp-jahr{width:54mm;height:4.4mm}.pfl td{vertical-align:middle;padding-top:.65mm;padding-bottom:.65mm}.pfl th{padding-bottom:.4mm}.lat{color:#5f635a}.nrs{white-space:nowrap;overflow:hidden}.nrs .nr{margin-right:.8mm}
 .fluss h2,.folge h2{margin:0 0 2mm}.fluss p,.folge .inhalt>p{max-width:150mm;margin-bottom:3mm;color:#3c3e37}.fluss table,.folge table{margin-bottom:9mm}.fluss h3,.folge h3{margin:0 0 1.2mm}.beete small{display:block;margin-top:.8mm;font-size:8pt;color:#5f635a}.fluss table.kant,.folge table.kant{margin-bottom:0}
 .fluss h3.ort,.folge h3.ort{display:flex;align-items:baseline;gap:4mm;margin-bottom:0;padding-bottom:.9mm;border-bottom:.25mm solid #23241f}.ort span{flex:1}.ort small{margin-left:2.5mm;font:400 8pt/1.2 'IBM Plex Sans',system-ui,sans-serif;color:#5f635a}.ort em{font-style:normal}h2.ort{display:flex;justify-content:space-between;align-items:baseline}.fluss h3.leer,.folge h3.leer{margin-bottom:9mm}.mat td.z{padding-left:3mm}.kauf{list-style:none;margin:0 0 7mm;padding:0;columns:2;column-gap:8mm}.kauf li{display:flex;gap:2mm;padding:1mm 0;border-bottom:.18mm solid #dcdfd5;break-inside:avoid}.kauf span{flex:1;min-width:0}.kauf small{display:block;font-size:8pt;color:#5f635a}.kauf em{font-style:normal;text-align:right;white-space:nowrap;min-width:15mm}.hin{list-style:none;margin:0 0 5mm;padding:0;columns:2;column-gap:8mm}.hin li{break-inside:avoid;padding:1.8mm 0;border-bottom:.18mm solid #dcdfd5}.hin small{display:block;font-size:8.2pt;color:#5f635a;max-width:160mm}.hin .warn b{color:#8c2f16}
+.fluss p.idee,.folge .inhalt>p.idee{max-width:150mm;margin-bottom:5mm;font-size:12.5pt;line-height:1.45;color:#23241f}.gruende{list-style:none;margin:0 0 9mm;padding:0;columns:2;column-gap:8mm}.gruende li{padding:1.4mm 0;border-bottom:.18mm solid #dcdfd5;break-inside:avoid}.gruende small{display:block;font-size:8.4pt;color:#3c3e37}
+.zeit td{padding-top:1.5mm;padding-bottom:1.5mm}.zeit td>small{display:block;margin-top:.5mm;font-size:8.2pt;color:#3c3e37}.zeit td>small.leise{color:#5f635a}.zeit .nrs{display:block;white-space:normal;margin-top:1mm}.zeit .nrs .nr{margin:0 .8mm .6mm 0}.gp-zeit{display:block;width:58mm;height:4.4mm;overflow:visible}.sch{display:block;font:700 13pt/1 'Zen Kaku Gothic New','IBM Plex Sans',system-ui,sans-serif}.pfl.jahr td{padding-top:1.1mm;padding-bottom:1.1mm}
 .recht{font-size:8pt;color:#5f635a!important}
 .blicke .inhalt{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.blicke figure{margin:0}.blicke figure.breit{grid-column:1/-1}.blicke img{display:block;width:100%;height:auto}figcaption{margin-top:1.4mm;font-size:8.4pt;color:#5f635a}
 .gp-leiste{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:48px;padding:0 20px;background:#fff;border-bottom:1px solid #cfd3c8;font:400 14px/1.3 'IBM Plex Sans',system-ui,sans-serif}
 .gp-leiste span{color:#5f635a}.gp-leiste button{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:4px;background:#23241f;color:#fff;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}.gp-leiste button:focus-visible{outline:3px solid #8fa76a;outline-offset:2px}
 @media print{html{background:#fff}body{padding:0}.gp-leiste{display:none}.blatt{margin:0;box-shadow:none;break-after:page}.blatt:last-of-type{break-after:auto}}`;
   function heft(D, E, bilder = {}, o = {}) {
-    const fluss = [bauen(D, E), gehoelze(D, E), stauden(D, E), material(D), jahre(D, E), wissen(D)]
+    const fluss = [
+      idee(D),
+      ablauf(D, E),
+      bauen(D, E),
+      gehoelze(D, E),
+      stauden(D, E),
+      material(D),
+      jahre(D, E),
+      pflege(D, E),
+      wissen(D),
+    ]
       .filter(Boolean)
       .map(h => `<section class="fluss">${h}</section>`);
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}</style></head><body>${P.muster()}

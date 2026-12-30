@@ -444,7 +444,8 @@ export const MODUS = (() => {
   const OWN_START = ['szenario', 'workshop', 'dorf', 'amt'],
     want = QS.get('modus'),
     forced = want === 'wahl',
-    direct = want && BY[want] ? want : null,
+    // (?bretter: the film of the boards, gg/gg_fertigung_link.js)
+    direct = want && BY[want] ? want : !want && QS.has('bretter') ? 'garten' : null,
     skip = !forced && (direct || OWN_START.some(k => QS.has(k)) || navigator.webdriver);
   // under test automation without ?modus the page stays as it was (menu, scenes) – the older tests click their way as before
   U.passive = !!navigator.webdriver && !want;

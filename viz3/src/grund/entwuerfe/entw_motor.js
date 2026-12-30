@@ -148,6 +148,7 @@ export const ENTWMOTOR = (() => {
       name: I.name,
       satz: D.text.idee,
       warum: D.eignungSatz,
+      gruende: D.text.warum, // why everything lies where it lies: for the window and for the garden on paper
       wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),
       wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),

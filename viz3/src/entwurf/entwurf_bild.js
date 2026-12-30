@@ -240,14 +240,17 @@ export const ENTBILD = (() => {
     if (L.gate) s += `<circle cx="${r2(L.gate[0])}" cy="${r2(L.gate[1])}" r=".45" fill="#fff" stroke="#55604a" stroke-width=".14"/>`; // prettier-ignore
     s += '</g>';
     if (o.namen !== false) {
-      const gr = Math.max(0.62, w / 52),
+      // (where the picture is turned, its words are not: places in the picture, x to the right, y upwards)
+      const gr = Math.max(0.62, (quer ? h : w) / 52),
+        U = quer ? p => [-p[1], p[0]] : p => p,
+        [u0, u1, v0, v1] = quer ? [-y1, -y0, x0, x1] : [x0, x1, y0, y1],
         wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
       for (const P of Object.values(o.zeichen || {}))
-        for (const p of P || []) s += `<circle cx="${r2(p[0])}" cy="${r2(-p[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>`; // prettier-ignore
-      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [x0, x1, y0, y1], zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
+        for (const p of P || []) s += `<circle cx="${r2(U(p)[0])}" cy="${r2(-U(p)[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>`; // prettier-ignore
+      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [u0, u1, v0, v1], dreh: quer, zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
       // five metres and north
-      s += `<g transform="translate(${r2(x0 + 1)} ${r2(-y0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
-      s += `<g transform="translate(${r2(x1 - 1.6)} ${r2(-y1 + 2.4)})"><path d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore
+      s += `<g transform="translate(${r2(u0 + 1)} ${r2(-v0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
+      s += `<g transform="translate(${r2(u1 - 1.6)} ${r2(-v1 + 2.4)})"><path${quer ? ' transform="rotate(-90)"' : ''} d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore
     }
     return s + '</svg>';
   }

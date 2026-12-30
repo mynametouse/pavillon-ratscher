@@ -8,7 +8,7 @@
 //   ENTEIN.oeffne(zeig)     the window over the 3D garden; zeig: with this garden open (the id of its idea, or its design) → { zu(), S }
 //   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins
 //   ENTEIN.zeige(id)        its garden is laid, as a click on the card does (one that is not drawn yet: as soon as it is) → promise
-//   ENTEIN.karte(id)        what is known of it (tests)
+//   ENTEIN.karte(id)        what is known of it (tests)      ENTEIN.worte(titel)   { name, satz, warum: [{ was, m2, satz }] } of the garden that lies in this draft, null for one's own
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
 // Every garden has its place on the shelf from the first moment, in the order of what suits the plot: nothing moves under the hand that points at one.
 import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
@@ -36,6 +36,13 @@ export const ENTEIN = (() => {
       kind: 'json',
       def: null,
       check: w => !!w && w.v === 1 && !!w.antworten && !!w.info,
+    }),
+    // the words of the garden that was laid, by its draft: the garden on paper says them, also tomorrow (gg/gg_papier.js)
+    WORTE = SAVE.key('pav-entwurf-idee-v1', {
+      owner: 'planer',
+      kind: 'json',
+      def: {},
+      check: w => !!w && typeof w === 'object',
     }),
     // what the engine can ask and this page cannot do yet: today's ways stay in the picture, so nobody is asked whether they may go
     OHNE = ['bestand'],
@@ -324,6 +331,7 @@ export const ENTEIN = (() => {
       });
       if (r && r.ok) {
         Object.assign(S, { gezeigt: k.id, D });
+        SAVE.set(WORTE, { ...SAVE.get(WORTE), [GBAU.state.entw.cur]: { name: k.name, satz: k.satz, warum: (k.gruende || []).slice(0, 24) } }); // prettier-ignore
         // (walking in, lying down in the hammock, one colour for the houses: gg/gg_fertig.js)
         if (window.GGFERTIG && window.GGFERTIG.gast) gastgeber(k);
         // (it is built now: what the draft says at the top, the card says too)
@@ -415,8 +423,14 @@ export const ENTEIN = (() => {
       });
     return F;
   }
+  // the words of the garden in this draft, as long as it still has its name (for the garden on paper: gg/gg_papier.js)
+  function worte(titel) {
+    const w = (SAVE.get(WORTE) || {})[GBAU.state.entw.cur];
+    return w && w.name === titel ? w : null;
+  }
   return {
     oeffne,
+    worte,
     karten,
     kopf,
     wort,

@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { sunDir, sunFollow } from '../garden/env.js';
 import { GRADE } from '../render/render.js';
@@ -43,6 +44,7 @@ import { GGSTIMMUNG } from './gg_stimmung.js';
 import { GGRUNDREIN } from './gg_rundgang_rein.js';
 import { GGRUNDGANG } from './gg_rundgang.js';
 import { GGPAPIERREIN as REIN } from './gg_papier_rein.js';
+import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
 import { GGPAPIERBLATT as BLATT } from './gg_papier_blatt.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
@@ -107,7 +109,8 @@ export const GGPAPIER = (() => {
       jahre.push({ jahr: F.jahr, titel: GBPROJ.fachName(R, F), umbau: F.dinge.filter(d => d.art === 'umbau' && d.stand !== 'gebaut').map(d => ({ name: d.name, eur: d.alles, std: d.std })) }); // prettier-ignore
     }
     const dinge = [],
-      offen = [];
+      offen = [],
+      nach = {}; // … by the step of the work they belong to (gg_papier_bau.js)
     for (const it of GBAU.state.items) {
       const B = safe(() => GBAU.built(it), null);
       if (!B) continue;
@@ -158,7 +161,7 @@ export const GGPAPIER = (() => {
         }
       }
       dinge.push(q);
-      if (!fertig) offen.push(B);
+      if (!fertig) (offen.push(B), (nach[BAU.schritt(q)] || (nach[BAU.schritt(q)] = [])).push(B));
     }
     const pfl = new Map();
     for (const F of GBPROJ.belegt(R))
@@ -214,10 +217,16 @@ export const GGPAPIER = (() => {
       arten,
       // everything there is to buy but trees and shrubs, by the shop that has it
       einkauf: safe(() => GBEINKAUF.zusammen(offen, { mehr: jahre.flatMap(F => F.umbau) }), { eur: 0, fracht: '', gruppen: [] }), // prettier-ignore
+      // … and what of it each step needs, the dearest first
+      bestellen: Object.fromEntries(Object.entries(nach).map(([s, L]) => [s, safe(() => GBEINKAUF.zusammen(L).gruppen.filter(g => !/^(erd|klein|umbau)$/.test(g.id)).flatMap(g => g.zeilen).filter(z => z.eur >= 20).sort((a, b) => b.eur - a.eur).map(z => ({ was: z.was, menge: z.menge, einheit: z.einheit })), [])])), // prettier-ignore
+      // the template it began with: its idea in words, and why everything lies where it lies (grund/entwurf_ein.js)
+      idee: safe(() => window.ENTEIN && ENTEIN.worte(GBAU.draftName(k) || ''), null) || null,
       jahre: jahre.map(F => ({ jahr: F.jahr, titel: F.titel })),
       // what is changed on the buildings of today
       umbau: jahre.flatMap(F => F.umbau.map(u => ({ ...u, jahr: F.jahr }))),
       heute: R.heute,
+      // (as many hands as somebody said there are: gg/gg_schau_trupp.js)
+      leute: safe(() => (SAVE.get('pav-trupp-v1') || {}).n, 0) || 2,
       summe: {
         eur: s.offen.alles + s.ideen.alles + gruen,
         eigen: s.offen.eigen + s.ideen.eigen + gruen,

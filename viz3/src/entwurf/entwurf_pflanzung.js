@@ -389,7 +389,9 @@ export const ENTPFLANZ = (() => {
       ),
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
       // (nor over the hollow of the rain: what blooms there wants the sun)
-      zumTeich = R.weite(maske(k => L.wasser[k] || (art[k] && (flaechen[art[k] - 1].art === 'wasser' || flaechen[art[k] - 1].mulde)))),
+      zumTeich = R.weite(
+        maske(k => L.wasser[k] || (art[k] && (flaechen[art[k] - 1].art === 'wasser' || flaechen[art[k] - 1].mulde)))
+      ),
       zumGemuese = R.weite(
         maske(k => art[k] && (flaechen[art[k] - 1].art === 'kueche' || flaechen[art[k] - 1].id === 'haeuschen'))
       ),

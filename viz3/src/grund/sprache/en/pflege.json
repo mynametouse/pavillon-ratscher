@@ -1,4 +1,5 @@
 {
+"bilder": "pictures",
 "Beetroboter als Bausatz (Portal, Motoren, Steuerung, vier Werkzeuge)": "Bed robot as a kit (gantry, motors, control unit, four tools)",
 "Lärchenlatten und Bretter für das Stationsdach": "Larch battens and boards for the station roof",
 "Teichfolie, Drainmatte und Substrat für das Stationsdach": "Pond liner, drainage mat and substrate for the station roof",
@@ -618,7 +619,6 @@
 "{0}½ Stunden": "{0}½ hours",
 "hinaus": "out",
 "heim": "home",
-"bilder": "pictures",
 "hacken": "hoeing",
 "Ventilkasten öffnen": "Open the valve box",
 "Wasser zu": "Water off",

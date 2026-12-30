@@ -193,6 +193,7 @@ export const GGNEU = (() => {
     const alles = () => gesehen() === LISTEN[NEUESTE].v;
     const los = () => {
       if (alles() || (navigator.webdriver && !QS.has('neu'))) return;
+      if (QS.has('bretter')) return; // (V59: whoever follows the link to the film sees the film)
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: who follows a link sees the garden he was sent, not a window before it
       // when the opening flight is over and the pictures of the library are known
       let n = 0;
