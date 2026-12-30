@@ -281,9 +281,10 @@ with lib.browser() as b:
         def server(p=0): q = S1(('127.0.0.1', p), functools.partial(still, directory=D)); q.daemon_threads = True; threading.Thread(target=q.serve_forever, daemon=True).start(); return q
         q = server(); P2 = q.server_address[1]; ZIEL = f'http://localhost:{P2}/?modus=garten&lage=echt&bauphase=0&ohnenetz=1'
         def auf(): pg.goto(ZIEL, wait_until='domcontentloaded', timeout=300000); pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=600000, polling=1000); pg.wait_for_timeout(2500); pg.evaluate('window.FREEZE = true'); return frei(pg)[0]
-        c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg); ok = auf()
-        # (a word stands for five seconds, and on a slow machine a picture may take as long: every one is written down)
-        E("window.__T = []; new MutationObserver(() => { for (const t of document.querySelectorAll('.toast')) if (t.textContent && !__T.includes(t.textContent)) __T.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true }); 0")
+        # (a word stands for some seconds, and it may come while the introduction is still being waited for: from the first moment of a page every one is written down)
+        c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg)
+        pg.add_init_script("(() => { const T = (window.__T = []); new MutationObserver(() => { for (const t of document.querySelectorAll('.toast')) if (t.textContent && !T.includes(t.textContent)) T.push(t.textContent); }).observe(document, { subtree: true, childList: true, characterData: true }); })()")
+        ok = auf()
         da = bis('GGOHNENETZ.S.da', 300); S = J('GGOHNENETZ.S'); ck('some time after the start it lies on the phone, whole', ok and da and S['n'] == S['von'] > 120 and S['b'] > 4e7 and not S['lager'], json.dumps(S))
         ck('one sentence says so', bis("__T.some(t => /ohne Netz/.test(t))", 20) and 'öffnet sich auch <b>ohne Netz</b>' in E('GGOHNENETZ.satz()'), json.dumps([E('GGOHNENETZ.satz()'), J('__T')], ensure_ascii=False))
         E("GGHANDYLINK.zeige(); 0"); steps(2); t = E("document.querySelector('#gghandy').innerText"); bild('ohnenetz_1_fenster'); ck('the window for the home screen, too', 'öffnet sich auch ohne Netz' in t, t[:300]); E("GGHANDYLINK.zu(); 0")
