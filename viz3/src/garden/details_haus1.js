@@ -15,6 +15,7 @@
 // things stay below 1.5 m or within 10 cm of the wall.
 import * as THREE from 'three';
 import { V } from '../core/head.js';
+import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { tagPh } from '../core/geo.js';
@@ -576,7 +577,7 @@ export const HAUS1 = (() => {
   let spurM = null;
   function spuren() {
     if (spurM) return spurM;
-    const t = new THREE.DataTexture(malen(), SN, SN, THREE.RGBAFormat);
+    const t = new THREE.DataTexture(LADEVORRAT.hole('haus1 spuren', malen), SN, SN, THREE.RGBAFormat);
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;

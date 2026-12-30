@@ -17,7 +17,7 @@
 //   BWKARTE.state()            { index, cells, loaded, fallback, guide: [x0, y0], site }
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
-import { markDirty } from '../core/assets.js';
+import { LOAD, markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
@@ -116,6 +116,15 @@ export const BWKARTE = (() => {
     }
   };
   const key = (i, j) => i + '_' + j;
+  // natur-start: are maps still on their way? While the page loads, the windows that are filled from them (the guide, the garden's own map, the far bloom: bewuchs.js) wait until all are
+  // there – they used to begin anew with each of a dozen. offen: something is still to be done (boot/boot.js waits for it before it opens the page)
+  const laedt = () =>
+    S.phase === 'idle' ||
+    S.phase === 'index' ||
+    (!!(S.index && S.index.garten) && !S.garden && !S.gartenFehlt) ||
+    [...S.cells.values()].some(c => c.state === 'load');
+  const wartet = () => !LOAD.ready && laedt();
+  const offen = () => laedt() || !!(S.guide && S.guide.job);
   function loadIndex() {
     if (S.phase !== 'idle') return;
     S.phase = 'index';
@@ -161,7 +170,10 @@ export const BWKARTE = (() => {
         S.garden = Object.assign({ x0: g.x0, y0: g.y0, res: g.res || 0.25 }, r);
         basisNeu();
       })
-      .catch(e => (S.err = String((e && e.message) || e)));
+      .catch(e => {
+        S.gartenFehlt = true;
+        S.err = String((e && e.message) || e);
+      });
   }
   function want(x, y) {
     if (S.phase === 'idle') loadIndex();
@@ -213,7 +225,7 @@ export const BWKARTE = (() => {
         }
       }
     }
-    guideAt(x, y);
+    if (!wartet()) guideAt(x, y);
   }
   // the code at (x, y): the site's (garden and runtime), a cell's, or the rules
   function codeAt(x, y) {
@@ -494,7 +506,7 @@ export const BWKARTE = (() => {
       ALT.terr = te;
       basisNeu();
     }
-    siteTick();
+    if (!wartet()) siteTick();
     // natur-stauden: the things in the very picture in which they stand there – what the garden reports (GRASS.onFoot), new walk surfaces and
     // obstacles (game/walkable.js rebuildGrids makes new grids), another phase, a door more or less
     const n = Object.keys(window.DOORS || {}).length;
@@ -520,7 +532,22 @@ export const BWKARTE = (() => {
     dinge: { formen: S.site.formen, ms: S.site.ms, n: DING.n },
     err: S.err,
   });
-  Object.assign(S, { codeAt, dataAt, dingAt, want, U, siteDirty, basisNeu, neu: stale, tick, state, SITE, ruleAt }); // (neu, v27: something out there stands elsewhere now)
+  Object.assign(S, {
+    codeAt,
+    dataAt,
+    dingAt,
+    want,
+    U,
+    siteDirty,
+    basisNeu,
+    neu: stale,
+    tick,
+    state,
+    SITE,
+    ruleAt,
+    wartet,
+    offen,
+  }); // (neu, v27: something out there stands elsewhere now)
   return S;
 })();
 if (typeof window !== 'undefined') window.BWKARTE = BWKARTE;

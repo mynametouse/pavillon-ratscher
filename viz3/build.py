@@ -158,6 +158,10 @@ def three_ohne_doppelte():
     namen = _re.findall(r'\.replace\( /(NUM_\w+)/g, ([\w.]+) \)', src[i:src.index(';', j) + 1])
     if len(namen) != 11: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): replaceLightNums ' + str(len(namen)))
     src = src[:i] + 'const Z = { ' + ', '.join('%s: %s' % q for q in namen) + ' }; // pavillon\n\treturn string.replace( /' + '|'.join(n for n, _ in sorted(namen, key=lambda q: -len(q[0]))) + '/g, n => Z[ n ] );' + src[src.index(';', j) + 1:]
+    # natur-start: a file whose progress nobody watches is read by the browser itself. three took every one apart into pieces of 64 kB in the page and put them together again, twenty megabytes at a start
+    d = "if ( typeof ReadableStream === 'undefined' || response.body === undefined || response.body.getReader === undefined ) {"
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+    src = src.replace(d, d.replace(' ) {', ' || ! loading[ url ].some( c => c.onProgress ) ) { // pavillon'))
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True)
     f = os.path.join(ziel, 'three.%s.module.js' % hashlib.sha1(src.encode()).hexdigest()[:8]) # (natur-fluss: named by what is in it – work folders that share node_modules wrote over each other's)
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
@@ -167,7 +171,7 @@ def three_ohne_doppelte():
     return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm'),
             '--alias:three/examples/jsm/geometries/RoundedBoxGeometry.js=' + os.path.join(H, 'src', 'boot', 'laden_rundbox.js')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
-cmd += three_ohne_doppelte()
+_drei = three_ohne_doppelte(); cmd += _drei
 if minify: cmd.append('--minify')
 r = subprocess.run(cmd, cwd=H, capture_output=True, text=True)
 if r.returncode: print(r.stdout, r.stderr); sys.exit(1)
@@ -176,7 +180,19 @@ app = open(os.path.join(D, 'app.js')).read()
 # (V60: a browser keeps a program whose letters all fit into one byte in half the memory, 19 MB instead of 38 – and forty-eight dashes and quotation marks in patterns, the only letters
 # esbuild leaves as they are, made all of it wide. Written as numbers they mean the same)
 schmal = lambda t: re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], t)
-app = schmal(app); open(os.path.join(D, 'app.js'), 'w').write(app)
+app = schmal(app)
+# natur-start: the program begins when what earlier visits worked out is there (shell/head.html PAV_VORRAT, src/boot/laden_vorrat.js), at most a second and a half later. PAV_BUILD.h names
+# this very program and its page; PAV_BUILD.q names, group by group, the source files that work out what is kept (src/boot/laden_vorrat.json) – as long as their text stays the same, and
+# three.js, what an older version of the program put away is still good
+def vorrat_marken(drei):
+    S = os.path.join(H, 'src'); T = json.load(open(os.path.join(S, 'boot', 'laden_vorrat.json'), encoding='utf8'))
+    def text(p):
+        L = sorted(glob.glob(os.path.join(S, p, '**', '*.*'), recursive=True)) if p.endswith('/') else [os.path.join(S, p)]
+        return ''.join(os.path.relpath(f, S) + '\n' + open(f, encoding='utf8').read() for f in L)
+    return {g: hashlib.sha1((drei + ''.join(text(p) for p in T['alle'] + L)).encode()).hexdigest()[:10] for g, L in T['gruppen'].items()}
+app = 'window.PAV_T1 = performance.now();\nawait (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + app
+inject += 'window.PAV_BUILD.h=' + json.dumps(hashlib.sha1((app + inject).encode()).hexdigest()[:12]) + ';window.PAV_BUILD.q=' + json.dumps(vorrat_marken(' '.join(os.path.basename(x) for x in _drei if x.startswith('--alias:three=')))) + ';\n'
+open(os.path.join(D, 'app.js'), 'w').write(app)
 # ---- packages loaded on demand (src/lazy/*.js → dist/lazy/*.js, always minified; e.g. the Anthropic SDK for npc/ki.js) ----
 for _lz in sorted(glob.glob(os.path.join(H, 'src', 'lazy', '*.js'))):
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', _lz, '--bundle', '--minify', '--format=esm', '--target=es2020',
