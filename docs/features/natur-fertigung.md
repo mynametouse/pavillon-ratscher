@@ -348,7 +348,7 @@ Falko, 25.12.2026, 0:17: „… realistisch immer mit einem Mensch dabei der das
 
 **Angenommen:** Halbmaske mit Filter P2, je ein Satz für zwei Leute, das Brett selbst gebaut.
 
-**Offen:** Beim Umfüllen von Ammoniak an der Räucherkiste trägt noch niemand Maske, Brille und Handschuhe. In zwei Hallen ist mit „Neue Ideen“ unter dem Dach kein Platz mehr für das Brett (L-Form mit Hof, Lange Halle): Dort steht es draußen. Eine Halbmaske schließt über einem Bart nicht ganz; der Film sagt das dazu.
+**Offen:** Beim Umfüllen von Ammoniak an der Räucherkiste trägt noch niemand Maske, Brille und Handschuhe. Ist eine Halle so voll, dass unter dem Dach in der Nähe der Säge nichts mehr frei ist (Halle mit Giebeldach samt allen Regalen, L-Form und Lange Halle mit „Neue Ideen“), steht das Brett draußen neben dem Tor, wo beide hinein- und hinausgehen. Trocken wäre es an der Wand; ein Brett ohne Füße gibt es noch nicht. Eine Halbmaske schließt über einem Bart nicht ganz; der Film sagt das dazu.
 
 **Prüfungen:** `fert_schutz`, `fert_laden`, `fert_kommen` (Unit), `natur_werkleute` mit den Teilen `schutz`, `wagen`, `kommen`, `pfosten`, `halle`, `umzug`, `balken`. Werkbank: `FILM.bogen(['laden-3', 'feierabend'], { je: 8 })`.
 

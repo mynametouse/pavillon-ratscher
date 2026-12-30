@@ -48,7 +48,9 @@ with lib.browser() as b:
     LAUTE = """(() => { const F = GGFBLOCK, R = [];
       for (const s of F.S.A.schritte) { if (s.schutzt || s.fahrt || /^(leim|scheibe)-([4-9]|1[1-9]|2[0-9])$/.test(s.id)) continue; F.springe(s.t0 + 0.5 * s.d); for (let i = 0; i < 2; i++) GAME.step(0.01);
         const n = FSCHUTZ.braucht(s), da = [0, 1].map(i => { const f = GGFZWEI.figur(i); return !!f && f.g.visible; }), an = GGFSCHUTZ.an;
-        da.forEach((d, i) => { if (!d) return; if (n > 0 && !(an[i].includes('brille') && an[i].includes('ohr') && (n < 2 || an[i].includes('maske')))) R.push(s.id + '/' + i + ' without'); if (n < 0 && an[i].length) R.push(s.id + '/' + i + ' still ' + an[i]); }); }
+        // (who has hung up his things and walks home, more than four metres from the machine, is not at it)
+        const fern = i => { const w = F.S.gang[i].find(q => q.t0 <= F.S.t && F.S.t <= q.t1), [p, q] = [i, 1 - i].map(k => GGFZWEI.figur(k).g.position); return !!w && w.art === 'geht' && Math.hypot(p.x - q.x, p.z - q.z) > 4; };
+        da.forEach((d, i) => { if (!d || fern(i)) return; if (n > 0 && !(an[i].includes('brille') && an[i].includes('ohr') && (n < 2 || an[i].includes('maske')))) R.push(s.id + '/' + i + ' without'); if (n < 0 && an[i].length) R.push(s.id + '/' + i + ' still ' + an[i]); }); }
       return R; })()"""
     def schutz():
         film('heute'); z = J("({ n: GGFBLOCK.S.A.schritte.filter(s => s.schutzt).map(s => [s.id, s.d, s.text]), wo: GGFBLOCK.S.schutz, d: GGFBLOCK.S.A.d })"); print('     ', json.dumps(z, ensure_ascii=False), flush=True)
@@ -62,7 +64,9 @@ with lib.browser() as b:
         ck('afterwards nobody has anything on, the board is gone', J(AN) == [[], []] and not E("!!GAME.scene.getObjectByName('fert-schutzbrett')"), '')
     def halle():
         E("GGWB.oeffne(); 0"); steps(3); E("GGWB.zeige('giebel', 'schnell'); 0"); pg.wait_for_function("GGWB.S.id === 'giebel' && GGWB.S.st === 'schnell' && GGWB.S.E && !GGWB.S.baut", timeout=120000); steps(6)
-        film('schnell'); z = J("({ wo: GGFBLOCK.S.schutz, n: GGFBLOCK.S.A.schritte.filter(s => s.schutzt).map(s => [s.id, s.d, s.text]) })"); print('     ', json.dumps(z, ensure_ascii=False), flush=True); ck('in the hall the board stands under the roof', z['wo']['dach'] is True, json.dumps(z['wo']))
+        film('schnell'); z = J("({ wo: GGFBLOCK.S.schutz, n: GGFBLOCK.S.A.schritte.filter(s => s.schutzt).map(s => [s.id, s.d, s.text]) })"); print('     ', json.dumps(z, ensure_ascii=False), flush=True); q = z['wo']; T = J("GGFHALLE.tore(GGFBLOCK.S.halle.P)")
+        # (this hall is full, with shelves and all that stands in the garden: no dry place within a few steps, so it stands outside, where the two go in and out)
+        neben = [t for t in T if t[2] - 0.5 < q['y'] < t[3] + 0.5 and -1 < max(t[0] - q['x'], q['x'] - t[1])]; ck('in the hall the board stands under the roof, or if it is full right beside its gate, never in it', not any(t[0] < q['x'] < t[1] and t[2] < q['y'] < t[3] for t in T) and (q['dach'] is True or any(max(t[0] - q['x'], q['x'] - t[1]) < 1 for t in neben)), json.dumps([q, T]))
         bei('ueberblick', 0.5, 'halle_ueberblick')
         for k, u in enumerate((0.3, 0.62, 0.8, 0.97)): bei('schutz-1', u, f'halle_an_{k}')
         for k, u in enumerate((0.3, 0.9)): bei('ueberblick', u, f'halle_kommen_{k}', 4.5)

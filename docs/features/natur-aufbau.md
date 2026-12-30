@@ -42,7 +42,7 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 - Beim Anheben mehrerer Teile auf einmal flogen sie für eine halbe Sekunde ans Ziel und zurück. Betraf jedes „Beim Bauen zusehen“.
 - Stand die Arbeit dicht an einer Wand, ging die Kamera so nah heran, dass man nichts ringsum sah. Jetzt bleibt sie auf Abstand und hält sich von Baumstämmen fern.
 - Kisten, Leiter und Kleinkram am Unterstand blieben verschwunden, wenn man den Bereich „Werkstatt“ einmal offen hatte (seit V44). Jetzt sind sie nach dem Schließen wieder da.
-- (V65) Beim Abbauen der Garage hing das Tor zu, obwohl es beim Leerräumen offen stand. Wer noch drin war, lief hindurch. Jetzt hängen die Flügel offen, bis sie ausgehängt werden (`von` in `garageFilme`), und der Torrahmen gilt nicht mehr als Wand (`tuer` in `gg_umzug.js`).
+- (V65) Beim Abbauen der Garage hing das Tor zu, obwohl es beim Leerräumen offen stand. Wer noch drin war, lief hindurch. Jetzt hängen die Flügel offen, bis sie ausgehängt werden (`von` in `garageFilme`), und Torrahmen und Laufschiene gelten nicht mehr als Wand (`tuer` in `gg_umzug.js`; die Schiene reicht mit ihren Führungen am Boden über die ganze Öffnung und sperrte ihn ein).
 
 ## Prüfungen
 

@@ -283,11 +283,11 @@ export const GGUMZUG = (() => {
           passt: drin(0, 4, 1.93, 2.07, HW - 0.12, oben),
         },
         { id: 'ecke', name: 'Eckwinkel', kg: 4, lager: 'holz', je: true, n: b => [0, b[2] < 0 ? -1 : 1], passt: (b, m) => m === M.weiss && b[5] - b[4] > 2 && b[1] - b[0] < 0.075 && b[3] - b[2] < 0.075 }, // prettier-ignore
-        // (the rail with its brackets, the struts behind the corner posts, the end stops; the guides at the foot of the leaves)
-        { id: 'schiene', name: 'Laufschiene', kg: 13, lager: 'holz', n: [0, 1], passt: b => b[2] >= 1.93 && b[3] <= 2.13 && ((b[4] > HW - 0.62 && b[5] > HW - 0.13 && (b[4] > HW - 0.09 || b[0] < -2 || b[1] > 2)) || (b[2] > 2.04 && b[5] < Z0 + 0.1 && Math.abs(b[0]) < 1.7)) }, // prettier-ignore
+        // (the rail with its brackets, the struts behind the corner posts, the end stops; the guides at the foot of the leaves. tuer: one walks through between them – taken for a wall,
+        // like the frame of the gate, it shut in whoever was inside, and he left through the nearest sheet)
+        { id: 'schiene', name: 'Laufschiene', kg: 13, lager: 'holz', tuer: true, n: [0, 1], passt: b => b[2] >= 1.93 && b[3] <= 2.13 && ((b[4] > HW - 0.62 && b[5] > HW - 0.13 && (b[4] > HW - 0.09 || b[0] < -2 || b[1] > 2)) || (b[2] > 2.04 && b[5] < Z0 + 0.1 && Math.abs(b[0]) < 1.7)) }, // prettier-ignore
         { id: 'leiter', name: 'Leiter', kg: 9, lager: 'holz', n: [0, -1], passt: b => b[3] < -1.96 && b[2] > -2.1 && b[4] > 1.1 && b[5] < 1.62 && Math.abs(b[0]) < 1.62 }, // prettier-ignore
         { id: 'ziegel', name: 'Dachziegel', art: 'ziegel', kg: 16, lager: 'platten', n: [-1, 0], passt: b => b[1] < -1.98 && b[0] > -2.3 && b[5] < 0.6 && b[5] - b[4] > 0.1, schnitt: { achse: 'y', bei: STREIFEN } }, // prettier-ignore
-        // (tuer: one walks through it – taken for a wall it shut in whoever was inside, and he left through the nearest sheet)
         { id: 'rahmen', name: 'Torrahmen', kg: 8, lager: 'blech', tuer: true, n: [0, 1], passt: b => drin(0.69, 3.31, 3.87, 4.01, Z0, HW - 0.1)(b) && b[3] - b[2] > 0.1 }, // prettier-ignore
         {
           id: 'sturz',
