@@ -1,5 +1,5 @@
 // ===================== planer: „Meine Gärten“, the page one starts from (GAERTEN) =====================
-// Every garden of this browser as a small site plan with its name; rename, copy, share, go back to an earlier state, throw away and take back; the three examples to try.
+// Every garden of this browser as a small site plan with its name; rename, copy, share, go back to an earlier state, throw away and take back; the four examples to try.
 // What is kept and how: ablage.js. Every word that may come from somebody else goes in as text, never as HTML.
 // A garden somebody sent as a link (…#garten=1.…: teilen.js) is shown first, when the page is built and when such a link is opened in the page that is already there.
 // Who has no garden yet sees one: a picture of the planner's own, by day and in the evening, with the field for one's address on it, and the examples below.
@@ -25,6 +25,7 @@ export const GAERTEN = (() => {
     ['eben', T('Eben und sandig, mit Obstbäumen und Hecke')],
     ['hang', T('Am Hang, mit Mauer und Bach')],
     ['l-form', T('Um die Ecke, mit großem Walnussbaum')],
+    ['schrebergarten', T('300 m² mitten in der Anlage, mit Laube und Apfelbaum')],
   ];
   const MEHR = '<circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/>';
   // a plot nobody has measured yet, drawn like the plans beside it
