@@ -1,6 +1,8 @@
 # Grundstücke: was sie schwierig macht und was hilft
 
-| Art | Woran erkannt (Motor: `L.typ`) | Was schiefgeht | Was hilft | Ideen, die passen |
+Das Werkzeug erkennt die Art selbst (`garten.mjs lesen`) und nennt Ideen, die dazu passen.<!-- nur repo --> Im Motor: `L.typ`.<!-- /nur repo -->
+
+| Art | Woran erkannt | Was schiefgeht | Was hilft | Ideen, die passen |
 |---|---|---|---|---|
 | Reihenhaus, Handtuch | schmaler als 8,5 m und mehr als 1,7-mal so lang | ein Schlauch: Rasen in der Mitte, Beete als Streifen, man sieht sofort das Ende | quer gliedern, den Weg an eine Seite, einen Blickpunkt vor das Ende, schräge Linien; nur **ein** Weg, alles andere zweigt ab ([Q1], [Q2]) | Über Eck, Klare Linien |
 | Stadtgarten, sehr klein | unter 160 m² Garten | zu viele kleine Teile | ein großer Raum, in die Höhe pflanzen, Hochbeete statt Küchengarten, eine Feuerschale statt eines Feuerplatzes | Über Eck, Klare Linien |

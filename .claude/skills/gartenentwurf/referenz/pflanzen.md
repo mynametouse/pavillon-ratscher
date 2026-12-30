@@ -13,14 +13,14 @@ Innerhalb eines Staudenbeets: wenige hohe Gerüststauden, dazu Begleiter in Grup
 
 - **Lebensbereiche** entscheiden, nicht Farben: Gehölz, Gehölzrand, Freifläche, Beet, Steinanlage, Wasserrand, jeweils trocken bis nass ([Q2]).
 - **Unter einer Krone ist Schatten**, auch unter der, die erst in zehn Jahren da ist. Dort kommen Schattenstauden hin, am Rand der Krone Gräser und Schmetterlingspflanzen, keine Prachtstauden.
-- **Nasse Füße** vertragen von den Gehölzen des Motors nur Felsenbirne, Holunder, Schneeball und Faulbaum, und auch die nur für kurze Zeit.
+- **Nasse Füße** vertragen von den üblichen Gartengehölzen nur wenige: Felsenbirne, Holunder, Schneeball und Faulbaum, und auch die nur für kurze Zeit. Dauernd nass stehen Weiden, Erlen und Hartriegel.
 - **Neben einem Teich** keine Krone, die hineinfällt. **Über Schuppen und Feuer** auch keine: bis zu den Flammen bleiben drei Meter, auch bei einer Feuerschale am Sitzplatz.
-- **Klima, Boden und Recht** fragt der Planer für jede Pflanze ab (`o.darf`, `o.abstand`).
+- **Klima, Boden und Recht** fragt das Werkzeug für jede Pflanze ab.<!-- nur repo --> Im Motor: `o.darf`, `o.abstand`.<!-- /nur repo -->
 
 ## Obst
 
 - Ein einzelner Baum muss sich selbst befruchten: Zwetsche, Sauerkirsche, Quitte, Mirabelle.
-- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen (`ENTPFLANZ.sorten`), höchstens 28 m auseinander, sonst finden die Bienen nicht hinüber. Wer keinen Partner findet, wird eine Zwetsche, Sauerkirsche, Quitte oder Mirabelle, die allein trägt.
+- Äpfel und Birnen stehen mindestens zu zweit, in Sorten, die zueinander passen<!-- nur repo --> (`ENTPFLANZ.sorten`)<!-- /nur repo -->, höchstens 28 m auseinander, sonst finden die Bienen nicht hinüber. Wer keinen Partner findet, wird eine Zwetsche, Sauerkirsche, Quitte oder Mirabelle, die allein trägt.
 - Rund 6 m von Stamm zu Stamm, mindestens sieben Stunden Sonne im Mai.
 - Obst braucht mindestens den halben Tag Sonne. In einer Reihe, deren Sorten noch offen sind, gilt für jeden Platz der größte Abstand aller Sorten.
 - Beeren halten zur Grenze jede ihren eigenen Abstand, eine Reihe davon ist vor dem Gesetz keine Hecke.

@@ -63,7 +63,7 @@ const DB = GPMODEL.index({
 function lade(datei) {
   if (/^muster:/.test(datei)) {
     const s = ENTMUSTER.ort(datei.slice(7));
-    return s ? { G: { name: datei.slice(7), wuensche: {} }, site: s, dreh: p => p } : ende('Muster: ' + ENTMUSTER.ORTE.map(o => o.id).join(', ')); // prettier-ignore
+    return s ? { G: { name: datei.slice(7), wuensche: {} }, site: s, dreh: p => p, zurueck: p => p } : ende('Muster: ' + ENTMUSTER.ORTE.map(o => o.id).join(', ')); // prettier-ignore
   }
   let G;
   try {
@@ -74,6 +74,11 @@ function lade(datei) {
   }
   const f = pruefeForm(G);
   if (f.length) ende('Das Grundstück ist noch nicht vollständig:\n- ' + f.join('\n- '));
+  for (const [k, v] of Object.entries(G.wuensche || {})) {
+    const F = ENTFRAGEN.FRAGEN.find(q => q.id === k);
+    if (!F) console.error(`wuensche: „${k}“ fragt niemand. Es gibt ${ENTFRAGEN.FRAGEN.map(q => q.id).join(', ')}`);
+    else for (const w of [].concat(v)) if (!F.opt.some(o => o.id === w)) console.error(`wuensche.${k}: „${w}“ kenne ich nicht, es gibt ${F.opt.map(o => o.id).join(', ')}`); // prettier-ignore
+  }
   return { G, ...ort(G) };
 }
 function pruefeForm(G) {
@@ -94,6 +99,8 @@ function ort(G) {
   const a = ((G.nord || 0) * Math.PI) / 180,
     [c, s] = [Math.cos(a), Math.sin(a)],
     p = q => [r2(q[0] * c + q[1] * s), r2(-q[0] * s + q[1] * c)],
+    // … and back: what is said about a place is said in the numbers of the drawing
+    zurueck = q => [r1(q[0] * c - q[1] * s), r1(q[0] * s + q[1] * c)],
     L = P => (P || []).map(p),
     rund = P => (GBFORM.inhalt(P) < 0 ? P.slice().reverse() : P),
     boundary = rund(L(G.grenze)),
@@ -147,9 +154,9 @@ function ort(G) {
       wege: (G.wege || []).map((w, i) => ({ id: 'weg' + (i + 1), L: L(w.linie || w), b: w.breite || 1, belag: w.belag || 'platten' })),
       bach: G.bach ? { line: L(G.bach.linie || G.bach), w: G.bach.breite || 1.5 } : null,
       ort: lage,
-      ...(G.boden ? { erde: G.boden } : null),
+      ...(G.boden ? { erde: typeof G.boden === 'string' ? { art: G.boden } : G.boden } : null),
     }; // prettier-ignore
-  return { site, dreh: p };
+  return { site, dreh: p, zurueck };
 }
 const INFO = G => {
   const Z = G.zeigen || {},
@@ -231,11 +238,7 @@ function sonneText(X) {
       // (where one could sit: in the garden, not at the street, not at the very fence)
       for (let k = 0; k < R.n; k++) if (L.frei[k] && L.gebiet[k] && L.gebiet[k] !== L.vorn && L.dG[k] > 1.5 && (b < 0 || F[k] > F[b] + 0.05)) b = k; // prettier-ignore
       if (b >= 0 && F[b] > 0.3)
-        Z.push(
-          `- ${was} bei [${R.welt(...R.ort(b))
-            .map(r1)
-            .join(', ')}], ${de(F[b])} Stunden`
-        );
+        Z.push(`- ${was} bei [${X.zurueck(R.welt(...R.ort(b))).join(', ')}], ${de(F[b])} Stunden`);
     };
   bester(L.abend, 'Am längsten Abendsonne');
   bester(L.morgen, 'Am längsten Morgensonne');
@@ -516,6 +519,32 @@ const ART = { terrasse: 1, platz: 1, rasen: 1, wiese: 1, beet: 1, gehoelz: 1, ku
   RAUM = /^(terrasse|platz|kueche|spiel|hof|wasser)$/,
   // metres to the edge, positive outside
   aussen = (P, x, y) => -GBFORM.abstand(P, x, y);
+// every bed of one's own design gets its plants: the kind it was given („bepflanzung“), or what suits the light that falls on it. What lies on top of a bed stays free
+const TON = ['#5f8f4f', '#6f9a5c', '#4c7a42', '#7fa86a'];
+function bepflanzen(X, F, wege) {
+  const { L } = X,
+    tuffs = [],
+    beete = [],
+    oben = (x, y) => (wege.some(w => w.dicht.some((a, i) => i && abstandStrecke([x, y], w.dicht[i - 1], a) <= w.b / 2)) ? null : F.filter(f => GBFORM.drin(f.P.map(p => [p[0], p[1]]), x, y)).pop()); // prettier-ignore
+  for (const f of F) {
+    if (f.art === 'gehoelz' || f.art === 'vorgarten') {
+      for (const q of GBFORM.streu(f.P, 0.8, f.nr, 0.1).slice(0, 400)) if (oben(q[0], q[1]) === f) tuffs.push([q[0], q[1], 0.3 + 0.16 * q[2], TON[Math.floor(q[2] * 97) % 4], 0.55]); // prettier-ignore
+      continue;
+    }
+    if (f.art !== 'beet') continue;
+    const h = feld(X, L.sonne, GBFORM.mitte(f.P)) ?? 6,
+      stil = GBPFLANZUNG.STILE[f.bepflanzung] ? f.bepflanzung : h >= 5 ? 'stauden' : 'schatten',
+      n = {};
+    for (const q of GBPFLANZUNG.beet(f.P, stil, { k: 7 + f.nr }).pflanzen) {
+      if (oben(q.x, q.y) !== f) continue;
+      const a = art(q.art);
+      n[q.art] = (n[q.art] || 0) + 1;
+      tuffs.push([q.x, q.y, Math.max(0.12, Math.min(0.42, (q.d || 0.4) * 0.45)), a.farbe || TON[q.k % 4], 0.85]);
+    }
+    beete.push({ f, stil, n });
+  }
+  return { tuffs, beete };
+}
 function eigen(X) {
   const E = X.G.entwurf || ende('In der Datei fehlt „entwurf“ (Muster: node garten.mjs probe --mit-entwurf)'),
     { dreh } = ort(X.G),
@@ -526,11 +555,12 @@ function eigen(X) {
   for (const f of E.flaechen || []) {
     const a = ART[f.art] === 1 ? f.art : ART[f.art];
     if (!a) fehlt.push(`Fläche „${f.name || f.art}“: art ist eine von ${Object.keys(ART).join(', ')}`);
-    else F.push({ id: f.id || a, nr: nr++, art: a, name: f.name || '', P: L(f.P).map(p => (f.rund ? p : [...p, 1])), belag: f.belag, m2: r2(Math.abs(GBFORM.inhalt(L(f.P)))) }); // prettier-ignore
+    else F.push({ id: f.id || a, nr: nr++, art: a, name: f.name || '', P: L(f.P).map(p => (f.rund ? p : [...p, 1])), belag: f.belag, bepflanzung: f.bepflanzung, m2: r2(Math.abs(GBFORM.inhalt(L(f.P)))) }); // prettier-ignore
   }
   const wege = (E.wege || []).map(w => ({ id: 'weg', nr: nr++, art: 'weg', name: w.name || '', dicht: L(w.linie), b: w.breite || 1, belag: w.belag || 'kies' })); // prettier-ignore
   if (fehlt.length) ende(fehlt.join('\n'));
-  return { K: { id: 'eigen', name: E.name || 'Eigener Entwurf' }, L: X.L, flaechen: [...F, ...wege], beete: [], tuffs: [], F, wege,
+  const { tuffs, beete } = bepflanzen(X, F, wege);
+  return { K: { id: 'eigen', name: E.name || 'Eigener Entwurf' }, L: X.L, flaechen: [...F, ...wege], beete: [], tuffs, bepflanzt: beete, F, wege,
     hecken: (E.hecken || []).map(h => ({ art: 'hecke', L: L(h.linie), dicht: L(h.linie), b: h.breite || 0.8, h: h.hoehe || 1.6 })),
     baeume: (E.baeume || []).map(t => ((q, p) => ({ x: q[0], y: q[1], r: (t.krone || (p ? GPMODEL.finalSize(p, 0.5).w : 4)) / 2, h: t.hoehe || (p ? GPMODEL.finalSize(p, 0.5).h : 6), id: t.id, name: t.name || (p && p.name) || 'Baum' }))(dreh(t.an), DB.byId.get(t.id))),
     straeucher: (E.straeucher || []).map(t => ((q, p) => ({ x: q[0], y: q[1], r: (t.breite || (p ? GPMODEL.finalSize(p, 0.5).w : 2)) / 2, h: t.hoehe || (p ? GPMODEL.finalSize(p, 0.5).h : 2), id: t.id, name: t.name || (p && p.name) || 'Strauch' }))(dreh(t.an), DB.byId.get(t.id))),
@@ -598,7 +628,7 @@ function pruefen(datei, o) {
   const alles = [...D.F.map(f => [f.name || f.art, P2(f)]), ...D.bauten.map(b => [b.name, b.P])];
   for (const [n, P] of alles) {
     const raus = P.filter(p => !GBFORM.drin(site.boundary, p[0], p[1]) && aussen(site.boundary, p[0], p[1]) > 0.06);
-    if (raus.length) ck(false, 'Über der Grenze', `${n} bei [${raus[0].map(r1).join(', ')}]`);
+    if (raus.length) ck(false, 'Über der Grenze', `${n} bei [${X.zurueck(raus[0]).join(', ')}]`);
     const h = site.buildings.find(b => P.some(p => GBFORM.drin(b.foot, p[0], p[1]) && aussen(b.foot, p[0], p[1]) < -0.15) || GBFORM.drin(P, ...GBFORM.mitte(b.foot))); // prettier-ignore
     if (h) ck(false, 'Im Haus', `${n} ragt in „${h.name}“`);
   }
@@ -666,6 +696,7 @@ function zeichnen(datei, o, X = grund(datei), D = X.G.entwurf ? eigen(X) : null)
     b = +o.breite || 1300;
   fs.writeFileSync(aus, D ? ENTBILD.plan(D, { b, titel: D.K.name }) : ENTBILD.heute(X.L, { b }));
   console.log('\nPlan: ' + path.resolve(aus));
+  for (const { f, stil, n } of (D && D.bepflanzt) || []) if (Object.keys(n).length) console.log(`\n${f.name || 'Beet'} (${stil}): ` + Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, z]) => `${z} ${art(k).name}`).join(', ')); // prettier-ignore
 }
 
 // ---------------------------------------------------------------- commands ----------------------------------------------------------------
