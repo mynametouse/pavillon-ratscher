@@ -23,6 +23,11 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
     M=$(sudo footprint -p "$P" 2> /dev/null | grep -m1 -i 'phys_footprint:' | awk '{print $2, $3}')
     echo "$N $W $P ${M:-$(ps -o rss= -p "$P" | awk '{printf "%.0f MB (rss)", $1 / 1024}')}" >> "$OUT/speicher.txt"
   done
+  # what it is made of, now and then: the program's own memory, WebAssembly and typed arrays, pictures, shared surfaces
+  K=$((${K:-0} + 1)); if [ $((K % 6)) -eq 1 ]; then
+    P=$(pgrep -f 'com.apple.WebKit.WebContent' | while read -r Q; do echo "$(ps -o rss= -p "$Q") $Q"; done | sort -n | tail -1 | awk '{print $2}')
+    { echo "== $N s, $P"; sudo footprint -p "$P" 2> /dev/null | head -45; sudo vmmap -summary "$P" 2> /dev/null | sed -n '/REGION TYPE/,$p' | head -70; } >> "$OUT/anteile.txt"
+  fi
 done
 xcrun simctl spawn "$ID" log show --last 10m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
 grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
