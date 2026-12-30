@@ -21,6 +21,26 @@
 | Ein Beet ließ sich zu Fuß nur als Ganzes herumtragen | „Form ändern“ hebt einen darüber und bringt einen genau zurück |
 | Die freie Maus konnte nichts umstellen, der Finger auch nicht wirklich | wählen und ziehen; am Handy ein Täfelchen mit Knöpfen |
 
+## Handgriffe und Sekunden: vorher (4ac724a63) und jetzt
+
+Dieselbe geübte Hand für beide Stände: ein Blick oder Zeigerweg 0,5 bis 0,7 s, 0,25 s Hinsehen, Klick 0,1 s, Taste 0,2 s, ein Knopf am Handy 0,6 s. Gezählt vom „Ich will die Bank da drüben haben“ bis „sie steht da“.
+
+| Aufgabe | vorher | jetzt |
+|---|---|---|
+| **Maus gefangen:** Bank 2 m zur Seite | 4 Handgriffe, 2,3 s | 4 Handgriffe, 2,4 s |
+| … und um 45° gedreht (drei Rasten am Mausrad) | 7, 2,6 s | 7, 2,6 s |
+| Tisch mit vier Stühlen | 20, 15,3 s, ein Stuhl blieb stehen | 4, 2,5 s |
+| Strauch woandershin | 4, 2,3 s | 4, 2,8 s |
+| Stuhl weg | 7, 8,9 s (über den Vogelblick, gewählt war der Strauch daneben) | 2, 1,4 s |
+| Beet größer | 6, 5,5 s, danach stand man 4,9 m woanders | 4, 5,1 s, zurück am selben Platz |
+| **Maus frei:** Bank | landete 3,6 m daneben | 1 Zug, 2,0 s |
+| Tisch mit Stühlen | die Stühle blieben stehen | 1 Zug, 1,8 s |
+| Stuhl weg | ging nicht | 2, 1,2 s |
+| **Handy:** Bank | 4, 4,1 s (erst in die unsichtbare Bildmitte ziehen) | 4, 3,7 s |
+
+Beim einfachsten Fall war die geübte Hand auch vorher schnell. Schwer war es für jeden, der das nicht wusste: Die Maus lief seitenverkehrt, das Ding verschwand in der Hand, und das Wort klang nach etwas anderem. Diese Zeit steht nicht in
+der Tabelle.
+
 ## Bedienen
 
 - **Ruhe.** Wer etwas eine Drittelsekunde ansieht (bis etwa sechs Meter), bekommt eine feine Linie darum und ein Täfelchen: Name, höchstens drei Tasten mit je einem Wort. `Klick umstellen · R drehen · Entf weg`, wenn
