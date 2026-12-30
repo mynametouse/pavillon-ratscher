@@ -13,6 +13,7 @@
 //   ENTWURF.mitEcke(D, id, ort)                    the same garden with a ready-made corner in it (ort [x, y], or where it fits best), or null; D.ecke says where it is
 //   ENTWURF.ohneEcke(D, id)                        … and without it
 //   D: { K, L, W, guete, flaechen, beete, wege, bauten, baeume, straeucher, hecken, moebel, text: { idee, warum: [..] } }
+import { GBFORM } from '../gbau/gb_form.js';
 import { ENTLAGE } from './entwurf_lage.js';
 import { ENTPLAN } from './entwurf_plan.js';
 import { ENTVORLAGEN } from './entwurf_vorlagen.js';
@@ -57,7 +58,7 @@ export const ENTWURF = (() => {
   // one idea drawn: a generator that stops after every drawing and within a long one, so that a page can breathe in between; the last thing it says (return) is the design
   function* schritte(L, K, antworten = {}, o = {}) {
     const L0 = L;
-    K = ENTPFLANZ.fuerBoden(K, L);
+    K = ENTPFLANZ.fuerBoden(ENTPFLANZ.fuerSchreber(K, L), L);
     const W = ENTFRAGEN.programm(L, K, antworten),
       V = o.variante ? [o.variante] : VARIANTEN,
       // (a large plot has room for everything in its first drawing already, and each takes ten times as long)
@@ -79,7 +80,9 @@ export const ENTWURF = (() => {
     let best = null;
     // (a hammock garden without its hammock has to be clearly better than one with it)
     const haupt = eigen.find(e => e.haupt),
-      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0);
+      // (… and an allotment that does not feed anybody better than one that does: a third is what the law asks for)
+      soll = W.schreber && Math.abs(GBFORM.inhalt(L.site.boundary)) / 3,
+      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0); // prettier-ignore
     const probiere = function* (v, i) {
       let D;
       try {

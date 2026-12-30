@@ -251,8 +251,8 @@ function schritt2() {
     el('div', { class: 'wahl', role: 'group', 'aria-label': T('Wie willst du die Grenze festlegen?') }, K.klick, K.zeichnen), // prettier-ignore
     satz,
     meldung,
-    masse,
     kolonie,
+    masse,
     herkunft,
     stuecke,
     el('div', { class: 'werkzeug' }, K.zurueck, K.vor, K.punkt, K.neu)

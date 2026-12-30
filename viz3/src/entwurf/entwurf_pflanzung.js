@@ -6,6 +6,7 @@
 //     o.licht(id) → hours of sun it asks for (on the scale of L.sonne);  o.darf(id) → does it suit the place at all
 //     o.nachsehen([{ id, x, y }]) → [{ k: 'licht' | 'krone' | …, i: indices }]: what somebody who knows plants objects to. It gets another kind or gives way
 import { GBFORM } from '../gbau/gb_form.js';
+import { KLEINGARTEN } from '../gbau/gb_kleingarten.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
 import { ENTWORTE } from './entwurf_worte.js';
@@ -160,6 +161,31 @@ export const ENTPFLANZ = (() => {
       F = M.statt.filter(x => !S.includes(x));
     while (S.length < Math.min(2, P.sonne.length) && F.length) S.push(F.shift());
     return { ...K, boden: bodenArt(L), pflanz: { ...P, sonne: S } };
+  }
+  // V65: a plot in a colony of allotments feeds its people. Every second bed in the sun bears something, berries stand along the border, and the trees are fruit trees that stay small:
+  // clubs do not want woodland trees (docs/features/kleingarten.md)
+  const KLEINOBST = ['sauerkirsche-jade', 'quitte', 'zwetsche-jojo', 'mirabelle'];
+  function fuerSchreber(K, L) {
+    const P = K.pflanz;
+    if (!P || !KLEINGARTEN.gilt(L.site.kleingarten)) return K;
+    const S = (P.sonne || []).filter(x => x !== 'essbar' && x !== 'kraeuter');
+    return {
+      ...K,
+      pflanz: {
+        ...P,
+        sonne: ['essbar', S[0] || 'bauern', 'kraeuter', 'essbar', ...S.slice(1)],
+        hecke: 'beeren',
+        haus: KLEINOBST,
+        hain: KLEINOBST,
+        rand: [...KLEINOBST].reverse(),
+        strauch: STRAUCH.beeren.map(w => w[0]),
+      },
+    };
+  }
+  // so many square metres of a design bear fruit and vegetables: beds by their ground, trees and bushes by their crown (as gbau/gb_kleingarten.js counts them)
+  function ertrag(D) {
+    const kreis = L => L.filter(p => OBST.has(p.id) || STRAUCH.beeren.some(w => w[0] === p.id)).reduce((s, p) => s + Math.PI * p.r * p.r, 0); // prettier-ignore
+    return (D.beetreihen || []).reduce((s, r) => s + r.w * r.d, 0) + (D.beete || []).filter(b => !b.flaeche && /^(essbar|kraeuter|lavendel|gemuese)$/.test(b.pflanzung)).reduce((s, b) => s + b.m2, 0) + kreis(D.baeume || []) + kreis(D.straeucher || []); // prettier-ignore
   }
   function pflanze(D, o = {}) {
     D.licht = o.licht || null; // (for the plants a ready-made corner brings: entwurf_dinge.js)
@@ -1561,5 +1587,5 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
     if (W.stufenlos) for (const f of D.flaechen) if ((f.art === 'weg' && f.wart !== 'tritt') || f.art === 'platz' || f.art === 'hof') f.belag = 'platten'; // prettier-ignore
     return D;
   }
-  return { pflanze, richte, fuerBoden, BAEUME, STRAUCH, KARG, GEHOELZ, sorten, abstandAllgemein };
+  return { pflanze, richte, fuerBoden, fuerSchreber, ertrag, BAEUME, STRAUCH, KARG, GEHOELZ, sorten, abstandAllgemein };
 })();
