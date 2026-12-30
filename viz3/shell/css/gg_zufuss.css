@@ -30,8 +30,8 @@ body[data-ggzf="da"] #p-3d #doorbtn,body[data-ggzf="tipp"] #p-3d #doorbtn{displa
 body[data-ggv="fuss"]:not([data-ggmehr="1"]) #p-3d>#ggeig{display:none}
 body[data-ggv="fuss"]:not([data-ggmehr="1"])[data-ggsel]:not([data-ggsel=""]) #p-3d>:is(#gghebel,#ggwerk,#gghin,#actrow){right:var(--gg-r,12px)}
 /* back to where one stood (above it, for a moment, what one can do up there) */
-.gg-zf-zeile.oben{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 124px)!important}
-.gg-zf-heim{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;border:0;border-radius:999px;background:#fffaf0;color:#23241f;font:600 15.5px/1 var(--f-body);box-shadow:0 6px 20px rgba(0,0,0,.34);cursor:pointer;pointer-events:auto}
+.gg-zf-zeile.oben{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px)!important}
+.gg-zf-heim{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 2px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;border:0;border-radius:999px;background:#fffaf0;color:#23241f;font:600 15.5px/1 var(--f-body);box-shadow:0 6px 20px rgba(0,0,0,.34);cursor:pointer;pointer-events:auto}
 .gg-zf-heim kbd{border-color:rgba(35,36,31,.4)}
 .gg-zf-heim:hover{background:#fff}
 .gg-zf-heim:focus-visible,.gg-zf button:focus-visible{outline:2px solid #f4c542;outline-offset:2px}

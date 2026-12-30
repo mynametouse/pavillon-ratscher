@@ -16,7 +16,7 @@
 | Bis 14 m weit weg, beim Blick nach oben ans Ende des Gartens | höchstens rund neun Meter, beim Blick nach oben bleibt der Abstand |
 | Fünf Beschriftungen auf einmal (Name, Zustand, Maß, Knopf, Tastenzeile) | eine Zeile unten |
 | E zündete die Laterne neben einem an, obwohl man das Beet ansah | E meint, was man ansieht |
-| Zielte man auf den Tisch, kam der Stuhl davor. Der Tisch ging ohne seine Stühle | gemeint ist, worauf das Auge ruht. Stühle gehen mit |
+| Zielte man auf den Tisch, kam der Stuhl davor. Der Tisch ging ohne seine Stühle | gemeint ist, worauf das Auge ruht, auch im Gedränge und durch einen Lattenzaun hindurch. Stühle gehen mit |
 | Entf tat nichts, nach dem Absetzen musste man neu nehmen, um 10 cm zu rücken | Entf nimmt weg, drei Sekunden lang rücken Pfeile und R nach |
 | Ein Beet ließ sich zu Fuß nur als Ganzes herumtragen | „Form ändern“ hebt einen darüber und bringt einen genau zurück |
 | Die freie Maus konnte nichts umstellen, der Finger auch nicht wirklich | wählen und ziehen; am Handy ein Täfelchen mit Knöpfen |
@@ -28,7 +28,9 @@
   wenn nichts darauf steht).
 - **In der Hand.** Es folgt dem Blick weich und rastet an Wänden, Kanten und Nachbarn ein (Alt: frei). Mausrad 15°, mit Umschalt 5°, R 90° (Umschalt+R 15°). Die Pfeile rücken 10 cm, dann bleibt es stehen, bis man deutlich
   wegschaut. Ein Tisch nimmt seine Stühle mit und was darauf steht, Umschalt+Klick nur den Tisch.
-- **Passt es?** Steht es ein wenig falsch, rückt es von selbst an den nächsten richtigen Platz, bis zu einem Meter. Gibt es keinen, wird es rot, und ein kurzer Satz sagt warum. Ein Klick dort sagt es noch einmal.
+- **Passt es?** Steht es falsch, rückt es von selbst an den nächsten richtigen Platz: bis zwei Meter rundherum, sonst so weit, wie es in Blickrichtung geht (über die Grenze geschaut: an die Grenze; an eine Hauswand
+  geschaut: davor, nie dahinter). Was im Weg ist, steht nach einer Viertelsekunde ruhig darunter: „Da ist die Grenze“, „Da steht schon: Lagerfeuer“, „Da ist es 60 cm zu nah an der Grenze“. Rot wird es nur, wenn auch
+  direkt vor einem kein Platz ist, dann mit dem Grund. Ein Klick dort sagt es noch einmal.
 - **Doch nicht:** Rechtsklick, Q oder Esc. Danach: Strg+Z. Was in den drei Sekunden nach dem Hinstellen gerückt oder gedreht wird, gehört zum selben Schritt.
 - **Form ändern:** ein sanfter Flug darüber, ohne Menüs, das Beet ist gewählt, seine Punkte lassen sich ziehen. „Zurück zu Fuß“ (E) führt an genau den Platz und Blick.
 - **Maus frei:** ein Klick wählt (kleine Leiste daneben: drehen, Kopie, weg, Mehr), Ziehen stellt um. Neben den Dingen fängt ein Klick die Maus, Ziehen dreht den Blick, wie bisher.
@@ -60,14 +62,17 @@
 | `game/play.js` | `pick()` fragt `GGZUFUSS.sieb`, was E gerade meinen kann |
 | `gg/gg_rahmen.js` `verlauf.verbinde()` | zwei Schritte werden einer |
 
-**Kosten:** Beim Gehen ein Vergleich je Bild. Ruht der Blick, höchstens zehnmal in der Sekunde ein Durchgang nur über das Geplante in der Nähe (1 bis 4 ms auf dem Prüfrechner, kein Strahl durch die Szene außer bei Hecken und Zäunen).
-In der Hand sucht der Berater den Platz in Portionen von 4 ms je Bild; der Schatten folgt viermal in der Sekunde; eine Pflanze wird zwölfmal in der Sekunde neu hingestellt (0,6 bis 1,4 ms). Kein neues Shader-Programm, keine neue
-Geometrie, kein Licht.
+**Wer gemeint ist:** Umriss im Bild, Abstand zur Mitte, Entfernung. Wo sich Umrisse überdecken (Stuhl vor Tisch, Topf an Topf, Bank am Strauch), zählt dazu, was man dort wirklich sieht: sieben Strahlen dicht um das Fadenkreuz, nur
+gegen diese paar Dinge. Die Gewichte sind an 1500 Blicken in vier volle Gartenecken abgewogen (1,5 bis 5 m, die Hand ein Grad daneben): vorher 94 von 100 auf Anhieb richtig, jetzt 96; im Prüflauf (`treffen`) 98.
+
+**Kosten:** Beim Gehen ein Vergleich je Bild. Ruht der Blick, höchstens zehnmal in der Sekunde ein Durchgang nur über das Geplante in der Nähe (1 bis 4 ms auf dem Prüfrechner, im dichtesten Gedränge bis 19 ms, kein Strahl durch die
+Szene). In der Hand sucht der Berater den Platz in Portionen von 4 ms je Bild; der Schatten folgt viermal in der Sekunde; eine Pflanze wird zwölfmal in der Sekunde neu hingestellt (0,6 bis 1,4 ms). Kein neues Shader-Programm, keine
+neue Geometrie, kein Licht.
 
 ## Prüfen
 
-- `node --test viz3/test/unit/zufuss.test.mjs` (12 Tests der Regeln).
-- `natur_zufuss` mit echter Maus, Tasten und Fingern: `gefangen` (Bank, Tisch mit Stühlen, Stuhl weg, Strauch, Beet), `eng` (Feuer, Grenze, hinsetzen, was heute steht, „Genießen“), `frei` (freie Maus), `handy` (iPhone 12 mini). Bilder
+- `node --test viz3/test/unit/zufuss.test.mjs` (14 Tests der Regeln).
+- `natur_zufuss` mit echter Maus, Tasten und Fingern: `gefangen` (Bank, Tisch mit Stühlen, Stuhl weg, Strauch, Beet), `eng` (Feuer, Grenze, hinsetzen, was heute steht, „Genießen“), `treffen` (Tisch mit Stühlen, Topfgruppe, Bank halb in der Wiese: über 300 Blicke aus 1,5 bis 5 m), `frei` (freie Maus), `handy` (iPhone 12 mini). Bilder
   `out/natur_zufuss/`. Die Prüfrechner geben die Maus nicht immer her, darum sagt der Test der Seite, sie sei gefangen; jede Bewegung und jeder Klick sind echt.
 - `garten_griff:drei`, `garten_griff_gg`, `natur_einfuehrung` prüfen seither den neuen Weg.
 

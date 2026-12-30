@@ -279,10 +279,8 @@ export const GGZUFUSS = (() => {
     }
     return t;
   }
-  function gesehen(K, st) {
-    const L = K.filter(e => e.s && !e.liegt && e.s.neben < 0.8 && e.d < 9)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 6);
+  function gesehen(K, st, war) {
+    const L = R.knapp(K, { war, weit: finger() ? 8 : 6 });
     if (L.length < 2) return;
     const h = Math.hypot(st.d[0], st.d[1]) || 1e-6,
       re = [st.d[1] / h, -st.d[0] / h, 0],
@@ -357,7 +355,7 @@ export const GGZUFUSS = (() => {
       war = S.da ? K.findIndex(e => e.k === S.da.k) : -1;
     S.n.umgeschaut++;
     S.K = K;
-    gesehen(K, st);
+    gesehen(K, st, war);
     let out = null;
     for (let L = K, w = war, i = 0; i < 6; i++) {
       const j = R.waehle(L, { war: w, tief: sofort ? 0 : tief });
@@ -735,7 +733,8 @@ export const GGZUFUSS = (() => {
     S.unter = e;
     S.ang = R.angebot(S.ang, {
       k: e ? e.k : '',
-      nach: e ? e.nach || R.NACH : 0,
+      // (a pointer is laid on a thing on purpose: a large crown, a house need no longer than a chair)
+      nach: !e ? 0 : freieMaus() && !e.liegt ? R.NACH : e.nach || R.NACH,
       still: S.ruhe.still && frei,
       dt: t,
       schon: Math.min(S.ruhe.r, RUHT + t),
@@ -1767,8 +1766,9 @@ export const GGZUFUSS = (() => {
 
   // ---------------- keys ----------------
   // what they mean now: the thing in the hand, the one put down a moment ago, the one looked at, the one chosen with the free mouse
-  const ziel = () => {
-    if (S.nach) return S.nach.c;
+  // which thing a key means: what one looks at; for the arrows (nur) and while one looks at nothing else what was put down a moment ago
+  const ziel = nur => {
+    if (S.nach && (nur || !S.da)) return S.nach.c;
     if (S.da) return S.da.c;
     if (S.tipp) return S.tipp.c;
     const g = G(),
@@ -1788,7 +1788,7 @@ export const GGZUFUSS = (() => {
       return false;
     }
     if (!bereit()) return false;
-    const c = ziel();
+    const c = ziel(/^arrow/.test(k));
     if (k === 'escape') {
       if (S.tipp) return ((S.tipp = null), male(), true);
       const g = G();

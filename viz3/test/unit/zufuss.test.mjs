@@ -137,6 +137,18 @@ test('where outlines overlap the shapes say what one sees', () => {
   assert.equal(zwei(0.36, 0.64, 1), 1);
   assert.equal(zwei(0.36, 0.64, 0), 0);
   assert.equal(zwei(0.88, 0.12, 1), 0);
+  // the shapes are asked only where that could change something: not for the one far beside, nor when only one is under the crosshair
+  const fern = { ...S, s: { ...S.s, neben: 3 } };
+  assert.equal(R.knapp([{ ...S, d: 2.3 }, { ...S, d: 3 }, fern]).length, 2);
+  assert.equal(R.knapp([{ ...S, d: 2.3 }, fern]).length, 1);
+  assert.equal(
+    R.knapp([
+      { ...S, d: 2.3 },
+      { ...S, s: { ...S.s, mitte: [6, 0] } },
+    ]).length,
+    1
+  );
+  assert.equal(R.knapp([]).length, 0);
   // seven looks count for one
   assert.ok(Math.abs(R.ring().reduce((s, q) => s + q[2], 0) - 1) < 1e-9);
   // a crown: met from outside, passed beside, and nothing for whoever stands in it

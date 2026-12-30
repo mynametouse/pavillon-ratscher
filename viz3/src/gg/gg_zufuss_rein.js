@@ -157,21 +157,25 @@ export const GGFUSSREIN = (() => {
   // K: [{ id…, liegt, d: metres from one's feet, gross: its longest side, s: sicht(…) }] → its index or −1. war: the index offered now (it keeps a small lead)
   // weit: how far one sees them (6 m, more for what is large)
   // blick: where outlines overlap, how much of what lies round the crosshair is this thing (0 … 1, RING) – that says more than any outline
+  // (the weights: from 1500 looks into four crowded corners of a garden, from 1.5 to 5 m, the hand a degree off: 96 of 100 find what they mean at once)
+  const SEHEN = 1.5;
+  function note(k, war, weit) {
+    if (!k.s || k.liegt || k.d > weit + Math.min(4, k.gross * 0.6)) return Infinity;
+    if (k.s.neben > (k.nurDrauf ? 0 : kegel(k.s.r))) return Infinity;
+    const mitte = Math.hypot(k.s.mitte[0], k.s.mitte[1]) / Math.max(1.5, k.s.r);
+    return k.s.neben * 0.9 + 5 * Math.min(1.4, mitte) + 0.2 * k.d + (k.schwer || 0) - (war ? 0.9 : 0);
+  }
+  // the ones whose shapes have to be asked at all: under the crosshair, and near enough to the first that it could change who is meant
+  function knapp(K, { war = -1, weit = 6 } = {}) {
+    const N = K.map((k, i) => note(k, i === war, weit)),
+      best = Math.min(...N);
+    return best < Infinity ? K.filter((k, i) => N[i] <= best + SEHEN && k.s.neben < 0.8) : [];
+  }
   function waehle(K, { war = -1, weit = 6, tief = -90 } = {}) {
     let best = -1,
       bs = Infinity;
     K.forEach((k, i) => {
-      if (!k.s || k.liegt || k.d > weit + Math.min(4, k.gross * 0.6)) return;
-      if (k.s.neben > (k.nurDrauf ? 0 : kegel(k.s.r))) return;
-      const mitte = Math.hypot(k.s.mitte[0], k.s.mitte[1]) / Math.max(1.5, k.s.r),
-        // (weighed out on 1500 looks into four crowded corners of a garden, from 1.5 to 5 m, the hand a degree off: 96 of 100 find what they mean at once)
-        s =
-          k.s.neben * 0.9 +
-          5 * Math.min(1.4, mitte) +
-          0.2 * k.d +
-          (k.schwer || 0) -
-          1.5 * (k.blick || 0) -
-          (i === war ? 0.9 : 0);
+      const s = note(k, i === war, weit) - SEHEN * (k.blick || 0);
       if (s < bs) [best, bs] = [i, s];
     });
     if (best >= 0) return best;
@@ -364,6 +368,7 @@ export const GGFUSSREIN = (() => {
     ring,
     krone,
     kegel,
+    knapp,
     waehle,
     ruht,
     angebot,
