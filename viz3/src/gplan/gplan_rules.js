@@ -429,7 +429,8 @@ export const GPRULES = (() => {
           cs = casters.filter(k => k.ref !== a && (!k.c || k.c.zc + k.c.a > z + 0.05));
         if (!cs.length) continue;
         const sh = GPSUN.shadeShare(a.it.x, a.it.y, z, cs, y, m, d, 40).share;
-        if ((sunOnly && sh > 0.5) || (!sunOnly && sh > 0.8)) {
+        // (opts.dunkel: whoever chooses a place keeps a little more light in hand, entw_motor.js)
+        if ((sunOnly && sh > 0.5) || (!sunOnly && sh > (opts.dunkel || 0.8))) {
           const k = a.p.id + (sunOnly ? ':s' : ':h');
           if (!dark.has(k)) dark.set(k, { p: a.p, sunOnly, items: [], sh: [] });
           dark.get(k).items.push(a.i);

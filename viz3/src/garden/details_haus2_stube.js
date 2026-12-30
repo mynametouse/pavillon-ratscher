@@ -1729,9 +1729,10 @@ export function vorhang(S, b, l, f = 0xeee6d3, o = {}) {
     n = Math.round(b / 0.045),
     A = lin(f),
     B = o.streifen && lin(o.streifen);
+  // (v59: four steps a fold and ten down its length: the caravan's fourteen curtains were 22,000 triangles)
   S.tuch(
-    n * 5,
-    o.band ? 14 : 5,
+    n * 4,
+    o.band ? 10 : 5,
     (u, v) => {
       const eng = o.band ? 1 - 0.62 * Math.exp(-(((v - o.band) / 0.16) ** 2)) - 0.18 * glatt(o.band, 1, v) : 1,
         w = u * TAU * n + ph;
