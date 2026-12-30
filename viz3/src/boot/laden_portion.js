@@ -10,7 +10,7 @@
 import { LADETAKT } from './laden_takt.js';
 export const PORTION = (() => {
   const S = { n: 0, ms: 0, laengste: 0, fehler: '' },
-    VIEL = 18; // things at a time
+    VIEL = 24; // things at a time
   async function abwarten(gl, max = 9000) {
     if (!gl.fenceSync || gl.isContextLost()) return 0;
     const t0 = performance.now(),
