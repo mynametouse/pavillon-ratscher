@@ -7,6 +7,7 @@
 // 'gebaut', missing: 'geplant'. Plants have their planting year already (gplan: it.jahr) and are in the ground or planned.
 //   GBPROJ.jahrOf(it, heute), standOf(it), weiter(stand)   year, state, the state after a click (Idee → geplant → gebaut → Idee)
 //   GBPROJ.arbeit(B)                                        hours of work for one thing – an estimate, rules of thumb in STD below
+//   GBPROJ.pflanzSumme(L, db)                               { n, eur } of a list of them ([{ id }])
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
@@ -250,6 +251,18 @@ export const GBPROJ = (() => {
     for (const s of p.schutz || []) e += SCHUTZ[s] || 0;
     return e;
   }
+  // V64: what a list of plants comes to, [{ id }] with the planner's plants (gplan/gplan_model.js) → { n, eur }. The bar, the comparison of the drafts, the cards and „Dein Geld“ ask here; the paper
+  // and „Projekte“ had counted the trees, these had not
+  function pflanzSumme(L, db) {
+    const S = { n: 0, eur: 0 };
+    for (const q of L || []) {
+      const p = db && db.byId ? db.byId.get(q.id) : null;
+      if (!p) continue;
+      S.n++;
+      S.eur += pflanzEur(p);
+    }
+    return S;
+  }
   const leer = () => ({ n: 0, alles: 0, eigen: 0, holzEur: 0, m3: 0, std: 0 });
   const plus = (S, d) => {
     S.n++;
@@ -469,6 +482,7 @@ export const GBPROJ = (() => {
     weiter,
     arbeit,
     pflanzEur,
+    pflanzSumme,
     jahre,
     belegt,
     gleiche,

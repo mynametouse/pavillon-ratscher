@@ -20,7 +20,6 @@ import { SAVE } from '../core/save.js';
 import { FORTSCHRITT } from '../core/haeppchen.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
-import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GGIDEEN } from '../gg/gg_ideen.js';
@@ -361,7 +360,7 @@ export const ENTEIN = (() => {
         if (window.GGFERTIG && window.GGFERTIG.gast) gastgeber(k);
         // (it is built now: what the draft says at the top, the card says too)
         const q = S.karten.get(k.id);
-        if (q) q.preis = GBAU.state.items.reduce((s, it) => s + GBLISTE.summe(GBAU.built(it)).alles, 0);
+        if (q) q.preis = window.GG ? window.GG.summe().alles : 0;
       }
       return r || { ok: false };
     } catch (e) {

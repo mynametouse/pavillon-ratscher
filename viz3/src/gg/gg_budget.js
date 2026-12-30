@@ -7,6 +7,8 @@
 // Nothing runs before the mode starts: the module only registers its section.
 import { SAVE } from '../core/save.js';
 import { toast } from '../audio/audio.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBBUDGET } from '../gbau/gb_budget.js';
@@ -303,13 +305,15 @@ export const GGBUDGET = (() => {
     const w = (WORT(b.s || '') && b.s) || zuWort(R.fuer(z.typ, z.o, b.e, { fest: R.vonHand(z.typ, z.o) }));
     return w === 'fehlt' ? '' : WORT(w === 'klein' ? 'einfach' : w) + ', ';
   }
+  // (V64: the trees and shrubs of the plan)
+  const gruen = () => GBPROJ.pflanzSumme(GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [], GPLAN.data && GPLAN.data.db);
   function gartenHtml() {
     const items = plan();
     if (!items.length) return '';
     const e0 = geld(),
-      G0 = R.garten(items, 0),
+      G0 = R.garten(items, 0, gruen()),
       e = e0 || G0.summe,
-      G1 = R.garten(items, e);
+      G1 = R.garten(items, e, gruen());
     if (!G1.zeilen.length) return '';
     let h =
       `<div class="gg-geld"><h4>Dein Geld</h4><div class="gg-budget-k"><span>Für den ganzen Garten</span><label><input type="number" data-bgg="summe" min="0" max="999999" step="100" value="${Math.round(e)}" aria-label="Budget für den ganzen Garten in Euro"> €</label></div>` +
@@ -325,7 +329,7 @@ export const GGBUDGET = (() => {
               : 'kommt später'
       }</small></button></li>`;
     if (G1.klein.n)
-      h += `<li class="${G1.klein.geht ? 'ja' : 'nein'}"><span class="gg-geld-z"><b>Wege, Beete, Zäune und Kleines</b><span>${eur(G1.klein.eur)} · ${Math.round(G1.klein.anteil * 100)} %</span><small>${G1.klein.geht ? 'geht wie geplant' : 'kommt später'} – zuletzt, wenn keine Karre mehr darüberfährt</small></span></li>`;
+      h += `<li class="${G1.klein.geht ? 'ja' : 'nein'}"><span class="gg-geld-z"><b>Wege, Beete, Zäune${G1.klein.pfl ? ', Pflanzen' : ''} und Kleines</b><span>${eur(G1.klein.eur)} · ${Math.round(G1.klein.anteil * 100)} %</span><small>${G1.klein.geht ? 'geht wie geplant' : 'kommt später'} – zuletzt, wenn keine Karre mehr darüberfährt</small></span></li>`;
     h += '</ol>';
     const n = G1.zeilen.length,
       alles = G1.ganz === n && (!G1.klein.n || G1.klein.geht);
@@ -349,7 +353,7 @@ export const GGBUDGET = (() => {
   const gKlick = ev => {
     const b = ev.target.closest && ev.target.closest('[data-bgg="verteile"]');
     if (!b) return;
-    const V = verteile(geld() || R.garten(plan(), 0).summe);
+    const V = verteile(geld() || R.garten(plan(), 0, gruen()).summe);
     toast(
       V.teile.length
         ? V.teile.map(t => `${t.name}: ${t.stufe}`).join(' · ') +

@@ -16,8 +16,11 @@ export const GERAET = (() => {
     leicht = wahl ? wahl === '1' : finger,
     D = document.documentElement.dataset;
   // (the general planner says it in its page's head for everybody: viz3/planer/bauen3d.py)
+  // V64: here the calm windows and the free place to stand are for everybody, too – one base for both gardens (Falko, 28.12.2026, 9:18: „Verbesserungen, die der allgemeine Gartenplaner
+  // entwickelt … sollen auch im Privatgartenprojekt zur Verfügung stehen“). data-spiele: this page has games as well, they keep their own letters (shell/css/ruhig.css). ?look=alt: as before
+  if (!D.look && !/[?&]look=alt/.test(location.search)) Object.assign(D, { look: 'ruhig', figur: D.figur || 'frei' }, finger ? {} : { spiele: '1' });
   if (finger && !D.finger) {
-    Object.assign(D, { finger: 'an', look: D.look || 'ruhig', figur: D.figur || 'frei' });
+    D.finger = 'an';
     // (every sentence of the program that speaks of clicking is read for fingers as it comes; there its own layer does it, in two languages: grund/sprache/sprache.js)
     FINGERWORT.an();
   }

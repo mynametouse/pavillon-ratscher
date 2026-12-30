@@ -22,6 +22,8 @@ import { LADESHADER } from '../boot/laden_shader.js'; // laden
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { PORTION } from '../boot/laden_portion.js'; // V64
+import { GERAET } from '../boot/geraet.js';
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
 import { PROGRAMME } from './programme.js'; // v25-fluss
 // v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
@@ -41,9 +43,10 @@ try {
 } catch (e) {}
 if (OHNE3D.einfach) TIER_USER = 'schnell'; // (for this visit, nothing of it is kept)
 // laden: what the test of the graphics card found on this machine last time – it holds from the first line on, the test is left out
-const GEMERKT = TIER_USER || OFFLINE ? null : LADESTUFE.lies(R);
+// (V64: a phone or a tablet begins with the lightest level and is not timed, boot/laden_portion.js)
+const GEMERKT = TIER_USER || OFFLINE || GERAET.finger ? null : LADESTUFE.lies(R);
 export const RENDER = {
-  tier: TIER_USER || (GEMERKT ? GEMERKT.tier : HQ0 ? 'hoch' : 'mittel'),
+  tier: TIER_USER || (GEMERKT ? GEMERKT.tier : GERAET.finger ? 'schnell' : HQ0 ? 'hoch' : 'mittel'),
   composer: null,
   ao: null,
   rp: null,
@@ -622,7 +625,8 @@ async function uploadTextures(say, seenOnly) {
     if (performance.now() - slice > 40) {
       LOAD.alive = performance.now();
       say && say('Grafik wird vorbereitet … Texturen ' + n + ' von ' + list.length);
-      await sleep(0);
+      if (GERAET.finger) await PORTION.abwarten(R.getContext()); // (V64: what is asked for does not pile up)
+      else await sleep(0);
       slice = performance.now();
     }
   }
@@ -728,7 +732,14 @@ export async function prepareGPU(say, vorBild) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
+  if (GERAET.finger && !OFFLINE)
+    await PORTION.bild(scene, R.getContext(), () => {
+      R.shadowMap.needsUpdate = true;
+      renderFrame(vorab());
+    });
+  R.shadowMap.needsUpdate = true;
   renderFrame(vorab());
+  if (GERAET.finger) await PORTION.abwarten(R.getContext());
   await nextFrame();
   renderFrame('motion');
   await nextFrame();
@@ -736,7 +747,7 @@ export async function prepareGPU(say, vorBild) {
   // 3) pick the tier once (unless chosen by hand earlier): one probe frame first – a slow GPU goes straight to the lightest tier
   //    (still frames are drawn only when the view stops, so they may take longer; moving frames get their own, cheaper path)
   if (GEMERKT && !soft && !TIER_USER) RENDER.bench = { gemerkt: GEMERKT.ms }; // laden
-  if (!TIER_USER && !OFFLINE && !soft && !GEMERKT) {
+  if (!TIER_USER && !OFFLINE && !soft && !GEMERKT && !GERAET.finger) {
     step('Grafikkarte testen');
     LOAD.alive = performance.now();
     await nextFrame();

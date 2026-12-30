@@ -18,6 +18,7 @@ import { GBIDEEN } from '../../gbau/gb_ideen.js';
 import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GBLASTHILF } from '../../gbau/gb_last_hilf.js';
 import { GBLISTE } from '../../gbau/gb_liste.js';
+import { GBPROJ } from '../../gbau/gb_projekte.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { FORMENGELAENDER } from '../formen/formen_gelaender.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
@@ -192,6 +193,7 @@ export const ENTWMOTOR = (() => {
         if ((await atem()) === false) return false;
         eur += GBLISTE.summe(GBBAU.build(it.typ, it.o)).alles;
       }
+      eur += GBPROJ.pflanzSumme(KARTEN.get(id).idee.pflanzen, db).eur; // (V64: its trees and shrubs)
       zeig({ preise: { [id]: Math.round(eur) } });
     }
     return true;

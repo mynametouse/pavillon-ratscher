@@ -249,6 +249,7 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
   K('pav-texlevel', 'Laden: halbe Texturen nach Absturz', 'num', 1, v => v >= 1 && v <= 4);
   K('pav-loadlog', 'Ladeprotokoll', 'json', null, obj);
   K('pav-view', 'Kamera: Schulter (3) oder Augen (1)', 'text', null, oneOf('3', '1'));
+  K('pav-view-wahl', 'Kamera: selbst gewählt (V, Mausrad)', 'text', null, oneOf('1'));
   K('pav-sound', 'Ton an/aus', 'text', null, oneOf('1', '0'));
   K('pav-fig', 'Spielfigur (m Falko, f Sarah, c Christoph)', 'text', null, oneOf('m', 'f', 'c'));
   K('pav-lock', 'Maus fangen', 'text', null, oneOf('1', '0'));
