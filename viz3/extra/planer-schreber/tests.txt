@@ -1,2 +1,2 @@
-# planer-schreber (Falko, 30.12.2026, 18:09): was OpenStreetMap und die Luftbilder von Schrebergärten zeigen, in allen Ländern
-planer_schreber_probe
+# planer-schreber (Falko, 30.12.2026, 18:09): lernen, wie die Grenze zwischen zwei Schrebergärten von oben aussieht
+planer_schreber_lernen
