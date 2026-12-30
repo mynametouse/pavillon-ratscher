@@ -17,8 +17,9 @@ import { FSTATION } from '../fert/fert_station.js';
 import { FWAGEN } from '../fert/fert_wagen.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
+import { GGFSCHUTZ } from './gg_fertigung_schutz.js';
 import { GGFSGERAET } from './gg_fs_tisch.js';
-const { teil, mix, clamp, v3, ort } = GGFKIT,
+const { teil, mix, clamp, v3, ort, fahrt } = GGFKIT,
   { gruppe, holz, leitung } = GGFSGERAET,
   { H, HUB, GROSS, KLEIN, EX } = FMHAND,
   { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
@@ -33,28 +34,6 @@ const _e = new THREE.Euler(0, 0, 0, 'YXZ'),
 const lage = P => _q.setFromEuler(_e.set((P[4] || 0) * D2R, -(P[3] || 0) * D2R, (P[5] || 0) * D2R, 'YXZ'));
 const an = (P, x, y, z) => (ort(x, y, z, _v).applyQuaternion(lage(P)), [P[0] + _v.x, P[1] - _v.z, P[2] + _v.y]);
 const nach = (P, x, y, z) => (ort(x, y, z, _v).applyQuaternion(lage(P)), [_v.x, -_v.z, _v.y]);
-// k of a way through L = [[when, [number …]] …]: smooth, it stops only at its two ends and where it turns back
-function fahrt(L, k) {
-  const n = L.length;
-  if (k <= L[0][0]) return L[0][1].slice();
-  if (k >= L[n - 1][0]) return L[n - 1][1].slice();
-  let i = 0;
-  while (k > L[i + 1][0]) i++;
-  const [a, A] = L[i],
-    [b, C] = L[i + 1],
-    h = b - a,
-    t = (k - a) / h,
-    u = t * t * (3 - 2 * t),
-    p = t * (1 - t) * (1 - t) * h,
-    q = t * t * (1 - t) * h,
-    steil = (j, m) => {
-      const [x0, X0] = L[m - 1],
-        X1 = L[m][1],
-        [x2, X2] = L[m + 1];
-      return (X1[j] - X0[j]) * (X2[j] - X1[j]) > 0 ? (X2[j] - X0[j]) / (x2 - x0) : 0;
-    };
-  return A.map((v, j) => v + (C[j] - v) * u + (i ? steil(j, i) * p : 0) - (i + 2 < n ? steil(j, i + 1) * q : 0));
-}
 // 0 … 1, evenly but for a soft start and a soft end
 const sanft = v => (v < 0.12 ? (v * v) / 0.24 : v < 0.88 ? v - 0.06 : 0.88 - (1 - v) ** 2 / 0.24) / 0.88;
 // ---------------------------------------------------------------- his hands ----------------------------------------------------------------
@@ -102,7 +81,9 @@ function kontext(Z) {
     c = { Z, B, M, F, O: FMHAND.ORT(B), was: W, P: W.plan, R: W.rille && B.rille, K: W.kante || (W.plan && W.brechen), S: W.schraeg && B.unten === 'schweizer', SPANN: FMHAND.SPANN(B), KABEL: FMHAND.KABEL(M), GALGEN: FMHAND.GALGEN(M), SCH: FHANDF.schlauch(B, W), L: [], W: null, ich: null, v0: [0, 0, 0] }; // prettier-ignore
   c.G = FHANDF.gaenge(B, W);
   c.nr = Object.fromEntries(c.G.map((g, i) => [g.id, i]));
-  for (const [teil, , , , x] of D.schritte0(B, '', { wege: Z.wege })) {
+  // (V65: the story says that he comes with his things on)
+  c.schon = !!(Z.S && Z.S.schutz);
+  for (const [teil, , , , x] of D.schritte0(B, '', { wege: Z.wege, schutz: c.schon })) {
     let t = 0;
     for (const [name, d, arg] of x.griffe) {
       c.L.push({ teil, name, d, arg, t });
@@ -816,101 +797,10 @@ const G = {
 };
 // ---------------------------------------------------------------- what he wears ----------------------------------------------------------------
 // Where his head is only his figure knows, once its pose of this picture is worked out: it calls c.nach, and glasses and ear defenders go to where they sit, whatever he does. His hands
-// take them by what the picture before has said.
-//   so far their zeros are from the joint of his head (metres, his own: right, forward, up), how wide and how high the ear defenders are drawn for him
-const KOPF = {
-  player_m: { brille: [0, 0.113, 0.1], ohr: [0, 0.002, 0.085], b: 1, h: 1 },
-  player_christoph: { brille: [0, 0.107, 0.107], ohr: [0, 0.002, 0.08], b: 0.9, h: 0.95 },
-};
-const _m = new THREE.Matrix4(),
-  _x = v3(),
-  _y = v3(),
-  _z = v3(),
-  _s = v3(),
-  _w = v3(),
-  _r = new THREE.Quaternion();
-const kopf = c =>
-  c.kopf ||
-  // (nobody has said it yet: he stands upright)
-  (c.kopf = {
-    p: ort(c.ich.x + 0.03 * sin(c.ich.az * D2R), c.ich.y + 0.03 * cos(c.ich.az * D2R), 1.56, v3()),
-    q: new THREE.Quaternion().copy(lage([0, 0, 0, c.ich.az])),
-    m: KOPF.player_m,
-  });
-// k: 0 at the end of the boom, 1 on his head; between them before his chest, then past his face or over his crown → p, q in three's frame of the scene, s how wide and high, offen the arms
-function wo(c, was, k, out) {
-  const K = kopf(c),
-    ohr = was === 'ohr',
-    { ich, O } = c,
-    a = ich.az * D2R,
-    A = fahrt([[0.2, O[was].slice(0, 4)], [0.52, [ich.x + 0.36 * sin(a), ich.y + 0.36 * cos(a), ohr ? 1.6 : 1.46, ich.az]]], k), // prettier-ignore
-    S = K.m[was],
-    V = fahrt(ohr ? [[0.46, [0, 0.3, 0.12]], [0.7, [0, 0.07, S[2] + 0.17]], [0.88, S]] : [[0.46, [0, 0.33, 0.0]], [0.72, [0, 0.25, S[2] - 0.01]], [0.88, S]], k), // prettier-ignore
-    w = teil(k, 0.44, 0.66);
-  ort(A[0], A[1], A[2], out.p).lerp(
-    ort(...V, _w)
-      .applyQuaternion(K.q)
-      .add(K.p),
-    w
-  );
-  out.q.copy(lage([0, 0, 0, A[3]])).slerp(K.q, w);
-  // (over his crown he pulls the cups apart)
-  out.s = ohr ? [mix(1, K.m.b, w) * (1 + 0.13 * (teil(k, 0.5, 0.62) - teil(k, 0.8, 0.9))), mix(1, K.m.h, w)] : [1, 1];
-  out.offen = teil(k, 0.32, 0.5);
-  return out;
-}
-const WO = { p: v3(), q: new THREE.Quaternion(), s: [1, 1], offen: 0 };
+// take them by what the picture before has said (V65: gg/gg_fertigung_schutz.js – the same at the board with the hooks, for both of them)
 function traegt(c, k, was, w) {
-  const ohr = was === 'ohr';
-  c.W[was] = w;
   geh(c, k, 0.12, c.STEH + 0.01, 180, 0, 0.3);
-  const P = wo(c, was, w, WO),
-    // a place on it, a direction of it, in the frame of the scene
-    auf = (x, y, z) => (ort(x * P.s[0], y, z * P.s[1], _w).applyQuaternion(P.q).add(P.p), [_w.x, -_w.z, _w.y]),
-    zu = (x, y, z) => (ort(x, y, z, _w).applyQuaternion(P.q), [_w.x, -_w.z, _w.y]),
-    hand = s =>
-      ohr
-        ? { p: auf(s * 0.127, 0, -0.004), art: 'greif', r: 0.045, f: zu(0, 0.25, 0.95), n: zu(-s, 0, 0) }
-        : { p: auf(s * FMHAND.TRAGE.scharnier, -0.012, 0.012), art: 'kante', f: zu(-s * 0.3, 0.55, 0.75), n: zu(-s * 0.8, -0.1, 0.1) }; // prettier-ignore
-  // (his left hand takes the cup that hangs towards him, his right one the glasses; the other hand comes before his chest)
-  c.ich.L = w < 0.95 && (ohr ? w > 0.02 : w > 0.36) ? hand(-1) : null;
-  c.ich.R = w < 0.95 && (ohr ? w > 0.4 : w > 0.02) ? hand(1) : null;
-  const a = c.ich.az * D2R,
-    n = teil(w, 0.4, 0.6),
-    p = auf(0, 0, 0);
-  c.ich.an = [mix(p[0], c.ich.x + 2 * sin(a), n), mix(p[1], c.ich.y + 2 * cos(a), n), mix(p[2], 1.35, n)];
-}
-function sitzt(c) {
-  const { d, W } = c;
-  for (const was of ['brille', 'ohr']) {
-    const o = d[was],
-      P = wo(c, was, W[was], WO);
-    o.position.copy(P.p);
-    o.quaternion.copy(P.q);
-    o.scale.set(P.s[0], P.s[1], 1);
-    if (was === 'ohr') continue;
-    const { zu, auf } = FMHAND.BUEGEL;
-    d.buegel.forEach((g, i) => (g.rotation.y = (i ? -1 : 1) * -mix(zu, auf, P.offen) * D2R));
-  }
-}
-// f: the figure. Its head in the frame of the scene, the axes of the head as he looks: right, up, backwards
-function amKopf(Z) {
-  const { c } = Z.d;
-  return f => {
-    const R = f.rig,
-      K = c.kopf || (c.kopf = { p: v3(), q: new THREE.Quaternion() }),
-      b = R && R.n.Head.b;
-    if (!b) return;
-    b.updateWorldMatrix(true, false);
-    _m.copy(Z.G.matrixWorld).invert().multiply(b.matrixWorld).decompose(K.p, K.q, _s);
-    _y.copy(R.scheitel);
-    _z.copy(R.nase).negate();
-    _x.crossVectors(_y, _z);
-    K.q.multiply(_r.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)));
-    K.m = KOPF[f.person.figur] || KOPF.player_m;
-    for (const o of [c.d.brille, c.d.ohr]) o.visible = true;
-    sitzt(c);
-  };
+  GGFSCHUTZ.hebt(c, was, w);
 }
 // ---------------------------------------------------------------- what several of them need ----------------------------------------------------------------
 const nah = (w, z) => ((((w - z) % 180) + 270) % 180) - 90; // (a board turned by half a turn looks the same)
@@ -1186,17 +1076,16 @@ function baue(Z) {
     // (its hose goes on along the way out)
     d.muffe.quaternion.setFromUnitVectors(v3(0, 1, 0), ort(...RAUS, _v));
   }
-  // what he wears
-  const T = FMHAND.schutz();
-  d.ohr = dazu(T, 'ohr');
-  d.brille = dazu(T, 'brille');
-  d.buegel = [1, -1].map(s => {
-    const g = Z.netz(T, 'buegel');
-    g.position.x = s * FMHAND.TRAGE.scharnier;
-    d.brille.add(g);
-    return g;
-  });
-  c.nach = amKopf(Z);
+  // what he wears (V65: in the story he has his own set on already, it hangs at the board beside the first machine)
+  if (!c.schon) {
+    const g = Z.dazu(gruppe());
+    Object.assign(d, GGFSCHUTZ.dinge(g, FMHAND.C.warn));
+    for (const k of ['maske', 'band']) {
+      d[k].removeFromParent();
+      delete d[k];
+    }
+    c.nach = GGFSCHUTZ.amKopf(Z.G, c);
+  }
   // the board
   neuesBrett(c, true);
   const m = (c.holz = GGFKIT.netz(FSTOFF.geo(c.feld.netz()), holz(Z, 'fein'), 'brett'));
@@ -1289,9 +1178,11 @@ function stelle(Z, was, t) {
     werk.rotation.y = -t * 37 * (W.dreht[n] > 0.05 ? 1 : 0);
   }
   // (on nobody's head they are not seen)
-  d.brille.visible = W.brille < 1;
-  d.ohr.visible = W.ohr < 1;
-  sitzt(c);
+  if (d.brille) {
+    d.brille.visible = W.brille < 1;
+    d.ohr.visible = W.ohr < 1;
+    GGFSCHUTZ.sitzt(c);
+  }
   if (d.fase) d.fase.rotation.y = -t * 41 * (W.dreht.kante > 0.05 ? 1 : 0);
   holzBis(c, ...W.schnitt);
   leitungen(c);
@@ -1352,7 +1243,7 @@ GGFSTAT.zeichne('handfraes', {
       r: R && R.p,
       lh: how(L),
       rh: how(R),
-      nach: Z.d.c.nach,
+      nach: Z.d.c.nach || null,
     };
     return {
       leute: LEUT,

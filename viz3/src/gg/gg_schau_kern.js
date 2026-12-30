@@ -570,7 +570,7 @@ export const GGSCHKERN = (() => {
     U.scene.add(G);
     G.updateMatrixWorld(true);
     // what hides the view, as boxes in the building's frame
-    const HIND = (U.hindernis ? U.hindernis() : []).map(b => {
+    const kasten = b => {
       // (v45-aufbau: a wall by its corners, b.ecken – its box is then taken in the frame of the building, not of the garden)
       const E = (
           b.ecken || [
@@ -589,7 +589,9 @@ export const GGSCHKERN = (() => {
         return [m[0] - r, m[0] + r, m[1] - r, m[1] + r, b[4] - gz, b[5] - gz, 1];
       }
       return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), b[4] - gz, b[5] - gz];
-    });
+    };
+    const HIND = (U.hindernis ? U.hindernis() : []).map(kasten),
+      HOLZ = (U.gebaelk ? U.gebaelk() : []).map(kasten); // V65: the timbers of a hall one looks into from above
     const B = {
       W,
       P,
@@ -1043,7 +1045,10 @@ export const GGSCHKERN = (() => {
       if (!U.kamera || !B.folgt || !B.D) return;
       const k = U.kamera.lies(),
         V = ansicht();
-      if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND, weit: V.weit });
+      if (!B.kam) {
+        const s0 = Q.rahmen(P, B.D, S, Math.sin((V.eng / 2) * RAD), [0, 0, 1], _ra, V.weit)[3]; // (so far off it will be)
+        B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND, weit: V.weit, holz: HOLZ, r: s0 });
+      }
       // where they will be in a moment: the camera is there when they are
       // (v45-aufbau: with somebody who goes a long way it goes along itself, see below)
       const S1 =
@@ -1064,6 +1069,24 @@ export const GGSCHKERN = (() => {
           }
           q[3] = r;
         }
+      // V65: from one place to the next it goes over the rafters, not through them: one that comes within the next second lifts it
+      if (HOLZ.length && dt > 0) {
+        const p = U.auge && U.auge(),
+          v = K.auge;
+        if (p) {
+          const f = v ? 1 / dt : 0,
+            nah = [0, 0.35, 0.7, 1].some(s => {
+              const q = vonOrt(p[0] + (v ? (p[0] - v[0]) * f * s : 0), p[1] + (v ? (p[1] - v[1]) * f * s : 0));
+              _k[0] = q[0];
+              _k[1] = q[1];
+              _k[2] = p[2] - gz + (v ? (p[2] - v[2]) * f * s * 0.4 : 0);
+              return Q.steckt(_k, HOLZ, 0.45);
+            });
+          K.hub = clamp((K.hub || 0) + (nah ? 80 : -16) * dt, 0, 36);
+          K.auge = [p[0], p[1], p[2]];
+        }
+        hoch = Math.max(hoch, Math.min(62, hoch + (K.hub || 0)));
+      }
       // a slow drift keeps the depth of the scene alive
       const az = B.kam.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
         a = azOrt(az) * RAD,
@@ -1128,7 +1151,7 @@ export const GGSCHKERN = (() => {
         _k[1] = q[1] + uy * r;
         _k[2] = q[2] + uz * r;
         q[3] = r;
-        const drin = Q.steckt(_k, FEST, 0.7) || Q.steckt(_k, GROSS, -0.4);
+        const drin = Q.steckt(_k, FEST, 0.7) || Q.steckt(_k, GROSS, -0.4) || (B.D.held && HOLZ.length > 0 && Q.steckt(_k, HOLZ, 0.3)); // prettier-ignore
         if (!drin && !frei) frei = r;
         if (!drin && Q.freieSicht(_k, q, FEST)) return n;
         if (n > 1 && !B.D.held) for (let i = 0; i < 2; i++) q[i] += (B.kam.c[i] - q[i]) * 0.3;

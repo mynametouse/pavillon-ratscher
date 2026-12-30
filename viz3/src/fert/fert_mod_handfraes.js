@@ -12,7 +12,7 @@
 //   FMHAND.klein(B)          'klein', 'kleinmotor', 'acryl' the broad plate, 'kehl', 'schraeg' the cutters (zero at the sole)        .KLEIN the same
 //   FMHAND.rahmen(B)         'rahmen' the frame, its zero: the middle of the board's upper face        .klotz(B) 'klotz' its zero: the middle of its lower side        .besen() 'besen'
 //   FMHAND.kleines(B)        'fase' the cutter in their small router, 'keil', 'schale', 'probe', 'lehre', 'schieber', 'muffe', 'span'
-//   FMHAND.schutz()          what he wears: 'ohr' ear defenders (zero: between his ears), 'brille' glasses (zero: between their hinges), 'buegel' an arm of them (zero: its hinge). Here x is his
+//   FMHAND.schutz(colour)    what he wears: 'ohr' ear defenders (zero: between his ears), 'brille' glasses (zero: between their hinges), 'buegel' an arm of them (zero: its hinge). Here x is his
 //                            right, y where he looks        .TRAGE { ohr, band, scharnier } so wide
 //   FMHAND.ORT(B)            where they lie, stand, hang while nobody needs them: { rille, schraeg, kante, rahmen, klotz, besen, schale, probe, lehre, brille, ohr }: [x, y, z, az, kx, ky]
 //   FMHAND.still(o)          for fert/fert_typen.js: all of it standing still, o: { bruecke, schraege } 'nein' leaves it out → { L: [[nets, part, place, turns …] …], B, P, brett, kante }
@@ -568,7 +568,7 @@ export const FMHAND = (() => {
     return N.fertig();
   }
   // ---------------------------------------------------------------- what he wears ----------------------------------------------------------------
-  function schutz() {
+  function schutz(farbe = C.warn) {
     const N = FNETZ.neu(),
       { dreh, rohr, platte, quader } = N,
       o = TRAGE.ohr;
@@ -579,7 +579,7 @@ export const FMHAND = (() => {
         N.stoff('matt');
         dreh('x', [0, 0, 0], [[0, o + 0.004], [0.022, o + 0.003], [0.03, o], [0.038, o + 0.001], [0.0425, o + 0.007], [0.0405, o + 0.015]], C.gummi, { seg: 20, weich: true }); // prettier-ignore
         N.stoff('lack');
-        dreh('x', [0, 0, 0], [[0.0405, o + 0.015], [0.042, o + 0.018], [0.0415, o + 0.028], [0.036, o + 0.041], [0.024, o + 0.048], [0, o + 0.05]], C.warn, { seg: 20, weich: true }); // prettier-ignore
+        dreh('x', [0, 0, 0], [[0.0405, o + 0.015], [0.042, o + 0.018], [0.0415, o + 0.028], [0.036, o + 0.041], [0.024, o + 0.048], [0, o + 0.05]], farbe, { seg: 20, weich: true }); // prettier-ignore
       });
     const halb = [[0.126, 0.03], [0.126, 0.052], [0.117, 0.08], [0.099, 0.107], [0.073, 0.128], [0.04, 0.142], [0, TRAGE.band]], // prettier-ignore
       bogen = d => {

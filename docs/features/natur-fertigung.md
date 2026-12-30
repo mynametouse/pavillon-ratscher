@@ -316,6 +316,42 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V65: Die Leute im Film (30.12.2026)
+
+Falko, 25.12.2026, 0:17: „… realistisch immer mit einem Mensch dabei der das alles zusammenführt“; 26.12.: „… bitte achte genaustens auf Details und Umsetzbarkeit und jegliche Zwischenschritte“.
+
+**Was neu ist**
+
+- **Brille, Gehörschutz und Staubmaske an jeder lauten Maschine.** Beide haben ihr eigenes Zeug an einem kleinen Brett mit Haken neben der ersten Maschine. Auf, bevor der Motor läuft, dann bleibt es bis zur nächsten lauten Maschine auf. Beim Leimen, Ölen, Packen und in Pausen hängt es am Brett. Zum Schleifen von Hand kommt eine Halbmaske dazu. Keine Handschuhe an laufenden Blättern.
+- **Der Rollwagen wird von Hand beladen und entladen.** Am Stapel trägt einer Rohling für Rohling, der andere legt die Leisten dazwischen. Zwei sieht man in echt, den Rest gerafft; der Schritt sagt, wie viel schneller. An jeder Maschine kommt das erste Brett vom Wagen auf den Tisch und das letzte wieder zurück, geölte Bretter auf die Kante.
+- **Beide kommen und gehen.** Am Anfang kommen sie durchs Tor oder aus dem Garten. Wer nichts mehr zu tun hat, hängt seinen Gehörschutz weg und geht. Wer wieder gebraucht wird, kommt rechtzeitig. Am Ende steht „Feierabend“.
+- **Kamera:** Beim Einrichten der Halle fährt sie über die Dachbalken statt hindurch.
+
+**So geht es** (alles vor dem Film gerechnet, im Bild nur abgelesen)
+
+| Datei | Aufgabe |
+|---|---|
+| `fert/fert_schutz.js` (FSCHUTZ) | welcher Schritt laut oder staubig ist, Schritte `schutz-n`, `s.schutz` an jedem Schritt, Platz und Netze von Brett und Maske |
+| `gg/gg_fertigung_schutz.js` (GGFSCHUTZ) | das Brett, die Handgriffe, was am Kopf sitzt (auch für `gg_fs_handfraes.js`) |
+| `fert/fert_laden.js` (FLADEN) | Schritte `laden-n`, Takt am Stapel mit Zeitraffer, Weg zu Fuß um die Möbel |
+| `gg/gg_fertigung_laden.js` (GGFLADEN) | Tragen am Stapel und einzelner Bretter: Griffe, Weg, Kamera |
+| `fert/fert_kommen.js` (FKOMMEN) | Schritt `feierabend`, wer wann wohin geht, während ein Schritt ihn nicht braucht |
+| `gg/gg_fertigung_block.js` | `werSteht(s, u)`: wo beide in jedem Schritt stehen; `unterwegs(i)`: wer gerade geht (`GGFZWEI.sonst`) |
+
+- **Reihenfolge in `halle()`:** `FBLOCK.fahrten` → `FLADEN.dazu` → `FSCHUTZ.dazu` → `FKOMMEN.dazu`. `fert_ablauf.js` und die Minuten je Brett bleiben, wie sie waren: alle neuen Schritte haben `min: 0`.
+- **Neue Station:** Hat sie einen Motor, gehört sie in `SZENE` von `fert_schutz.js` (der Test sagt es sonst). Liegt am Anfang ein Brett auf ihrem Tisch, das vom Wagen kommt, in `EINS.an` von `fert_laden.js`, für den Rückweg in `EINS.ab`.
+- **Niemand läuft ineinander:** Ein Weg beginnt später, wenn dort gerade der andere oder der Wagen ist. Geht es gar nicht, wartet er. Kommt jemand dem Auge näher als 1,3 m, bleibt er für diese Einstellung weg.
+- **Tor oder Garten:** `GGFHALLE.draussen`.
+- **Behoben:** Eine Bank mit zwei Besuchen verschwand, solange ein anderer Platz dran war (`wechsel`).
+
+**Kosten:** Der Film „Wie heute“ dauert 7:34 statt 6:32 Minuten: 19 s Schutz, 36 s Wagen, 7 s Kommen und Gehen. Keine neuen Lichter, keine neuen Dateien zum Laden.
+
+**Angenommen:** Halbmaske mit Filter P2, je ein Satz für zwei Leute, das Brett selbst gebaut.
+
+**Offen:** Beim Umfüllen von Ammoniak an der Räucherkiste trägt noch niemand Maske, Brille und Handschuhe. Ist eine Halle so voll, dass unter dem Dach in der Nähe der Säge nichts mehr frei ist (Halle mit Giebeldach samt allen Regalen, L-Form und Lange Halle mit „Neue Ideen“), steht das Brett draußen neben dem Tor, wo beide hinein- und hinausgehen. Trocken wäre es an der Wand; ein Brett ohne Füße gibt es noch nicht. Eine Halbmaske schließt über einem Bart nicht ganz; der Film sagt das dazu.
+
+**Prüfungen:** `fert_schutz`, `fert_laden`, `fert_kommen` (Unit), `natur_werkleute` mit den Teilen `schutz`, `wagen`, `kommen`, `pfosten`, `halle`, `umzug`, `balken`. Werkbank: `FILM.bogen(['laden-3', 'feierabend'], { je: 8 })`.
+
 ## V58: Der Block aus ganzen Platten (29.12.2026)
 
 Falko, 29.12.2026, 10:32: „… leider haben sie nur 60er statt 50er Breite Leimholzplatten. Da müssen wir uns was einfallen lassen“; 11:11: „Vielleicht machen wir einfach einen 60er-Block, schneiden immer 10 cm Stirnholz dann ab und kleben die 10 cm dann zum Beispiel zu 5 zu einem 50 x 30 Brett“; 20:25: „… sodass man diese Vorgehensweise in allen Varianten … aber auch für große, kleine, mittlere Bretter eben sehen kann … im Film“.
@@ -378,7 +414,7 @@ Was daraus folgt, und was der Anschaffungsplan deshalb sagt (`fert/fert_kauf.js`
 
 - **Was zusammen gehört** (`FABLAUF.passend`): beide Seiten unter der Brücke oder keine; danach nimmt die Trommel 120 und 150, der 120er Gang allein gehört zum Planen auf der Trommel.
 - **Was fehlt, wird anders gemacht:** Ohne Brücke plant vorher die Trommel. Nur die Schweizer Kante: Der Klotz bleibt für alle Bretter liegen, nichts wird gespannt. Sind die Seiten noch zu sägen (heute), kommt das davor.
-- **Szene** (`fert/fert_st_handfraes.js`, `gg/gg_fs_handfraes.js`, Modell `fert/fert_mod_handfraes.js`): Jede Zeile besteht aus Griffen `[Name, Sekunden, …]`, jeder Griff ist eine Funktion, die da weitermacht, wo der letzte aufgehört hat. Neuer Griff: Funktion in `G`, Name in die Zeile, Blick in `NACH`. Was jemand am Kopf trägt, setzt die Szene erst, wenn die Figur ihre Haltung hat (`leute[i].nach`, `amKopf`); an den anderen lauten Maschinen fehlt das noch.
+- **Szene** (`fert/fert_st_handfraes.js`, `gg/gg_fs_handfraes.js`, Modell `fert/fert_mod_handfraes.js`): Jede Zeile besteht aus Griffen `[Name, Sekunden, …]`, jeder Griff ist eine Funktion, die da weitermacht, wo der letzte aufgehört hat. Neuer Griff: Funktion in `G`, Name in die Zeile, Blick in `NACH`. Was jemand am Kopf trägt, setzt die Szene erst, wenn die Figur ihre Haltung hat (`leute[i].nach`, seit V65 `GGFSCHUTZ.amKopf`).
 - **Ausstattung** `fert-fraesplatz`: Tisch allein, dazu Brücke und dritte Fräse zum Wählen (`zubau`: gerechnet wird nur, was dazukommt). In den fünf Werkstätten steht er bei Säge und Trommel, mindestens einen Meter vom Ofen; die Tischkreissäge ist dort nur abgestellt (`fert_werkstatt_lagen.js`, p).
 - **Auf den Wegen mit dem Wagen** tritt jetzt von Anfang an aus dem Blick, was erst später dazwischen käme (`gg_fertigung_block.js` frei, `GGFHALLE.sicht` mit einem Ziel je Auge).
 
@@ -427,7 +463,7 @@ Falkos Worte (0:17 und 0:23) und die Aufteilung stehen in `docs/plans/auftraege/
 - **Zwei Trommelschleifer ineinander:** Die Maschine aus dem Entwurf wurde nie ausgeblendet, die Kopie des Films war um den Winkel der Säge verdreht. Beides behoben, geprüft mit verschobener und gedrehter Maschine.
 - **Beim Schließen** gibt der Film jetzt alle Netze frei (vorher blieb die zuletzt gespielte Szene auf der Grafikkarte, 33 Netze je Mal); `viz3/test/natur_ausdauer.py` prüft das.
 
-Offen: Auf- und Abladen des Wagens zeigt der Film nicht. Womit die Bretter heute von Maschine zu Maschine kommen, ist angenommen (Rollwagen), ebenso die 20 Bretter im Monat.
+Auf- und Abladen des Wagens: seit V65. Offen: Womit die Bretter heute von Maschine zu Maschine kommen, ist angenommen (Rollwagen), ebenso die 20 Bretter im Monat.
 
 ## V40: Der Film läuft flüssig (25.12.2026)
 

@@ -539,6 +539,7 @@ export const FBLOCK = (() => {
     dunkel,
     durch,
     ablauf,
+    zeiten,
     fahrten,
     zustand,
     ZUM,

@@ -446,6 +446,9 @@ fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step 
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 fert/fert_halle.js           # v42 the workshop as a place: what stands where for every way, the roof over it, the way of the trolley – pure (FHALLE)
+fert/fert_laden.js           # v65 the trolley loaded and unloaded by hand: which steps show it, what lies where when, how much faster – pure (FLADEN)
+fert/fert_kommen.js          # v65 the two come and go: who walks where while a step does without him, the last one goes home – pure (FKOMMEN)
+fert/fert_schutz.js          # v65 goggles, ear defenders, dust mask: which step asks for them, when they go on and off, the board where they hang, the mask – pure (FSCHUTZ)
 fert/fert_dach.js           # v42 a roof over what must not get wet: as few rectangles as are cheapest, no trunk under them, posts out of the way, what they cost
 fert/fert_anleitung.js      # v42 every purchase in words: what it is about, how it is put up, used, built by oneself, what to look out for – pure (FANLEIT)
 fert/fert_kauf.js           # v42 what to buy when: order, months until it is paid, quality, what has to be there before – pure (FKAUF)
@@ -795,6 +798,7 @@ gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams
 gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whatever runs just now, shaking, heard (GGFAGG)
 gg/gg_hand_griffe.js        # echt-bauen hand (only three.js) what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_fertigung_station.js  # v39 the stage for people at a machine: frame, boards in every state, hands, chips and mist (GGFSTAT)
+gg/gg_fertigung_schutz.js   # v65 the two put on goggles, ear defenders and mask at their board and wear them at every loud machine (GGFSCHUTZ)
 gg/gg_fertigung_plane.js      # v42 the tarpaulin comes off the drum sander: lifted over it by two, folded beside it (GGFPLANE)
 gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
@@ -821,6 +825,7 @@ gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into t
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
 gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
 gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
+gg/gg_fertigung_laden.js    # v65 the blanks from the pile onto the trolley, a board from there to the machine and back, by hand (GGFLADEN)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)

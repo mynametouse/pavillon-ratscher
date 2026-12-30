@@ -28,7 +28,7 @@ const mess = () =>
 function los(o = {}) {
   const wege = Object.assign(
     {},
-    FABLAUF.STUFEN.find((q) => q.id === (o.stufe || "heute")).wege,
+    FABLAUF.stufeVon(o.stufe || "heute").wege,
     o.wege,
   );
   GGFBLOCK.zeig({

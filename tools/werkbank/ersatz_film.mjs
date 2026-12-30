@@ -184,3 +184,14 @@ export const WPLATZ = { liste: () => ORTE, gebaeude: () => DACH },
   GB3D = { LIVE: new Map() },
   FTON = { S: { an: false }, lauf() {}, still() {}, klang() {} },
   audio = nichts;
+// (V65: what the film has asked for since: leaves before the eye, colliders, doors, the frame of the garden, the garage)
+export const BAUMLICHT = { BLICK: { value: { x: 0, y: 0, z: 0, w: 0 } }, AST: { value: 0 } },
+  COL = [],
+  CG = new Map(),
+  cellItems = () => [],
+  phOk = () => true,
+  toLocal = (e, x, y) => [x, y],
+  BUILD = [],
+  DOORS = [],
+  LAGE = { nach: (x, y) => [x, y], zurueck: (x, y) => [x, y], az: a => a, winkel: a => a },
+  GARAGE = { frei: false, inside: () => false, innen: (x, y) => [x, y], gestell() {} };

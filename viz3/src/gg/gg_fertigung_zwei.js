@@ -12,7 +12,9 @@
 //                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
 //                                 nach(f): once his pose of this picture is worked out (what he wears on his head)
 //                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
+//   GGFZWEI.sonst(f)              V65: whom a step does without: f(i) → { G: its frame, x, y, z, az, an } on his way in or out, or null: he is not there (gg/gg_fertigung_block.js)
 //   GGFZWEI.wo(i)                 where the one (0) or the other (1) stands by now: [x, y, z, heading] of the site
+//   GGFZWEI.figur(i)              the figure itself (V65: what he wears hangs on it), or null
 //   GGFZWEI.neu()                 the story has jumped: at the next picture they stand there afresh
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
@@ -230,15 +232,15 @@ export const GGFZWEI = (() => {
     o.an = q.an ? welt(o.a) : null;
     return o;
   }
-  function arbeit(G, L2, dt) {
+  let unterwegs = null;
+  const sonst = f => (unterwegs = f);
+  function arbeit(G0, L2, dt) {
     const L = leute();
     if (L.length < 2 || !L.every(f => f && f.da())) return false;
     an = true;
-    // the heading of the frame's +y
-    _r.set(0, 0, -1).transformDirection(G.matrixWorld);
-    const nord = Math.atan2(_r.x, -_r.z) / D2R;
     for (const [i, f] of L.entries()) {
-      const q = L2[i],
+      const q = L2[i] || (unterwegs && unterwegs(i)),
+        G = (q && q.G) || G0,
         Q = ORT[i],
         neu = !f.g.visible;
       f.g.visible = !!q;
@@ -247,7 +249,10 @@ export const GGFZWEI = (() => {
         f.traegt(null);
         continue;
       }
-      G.localToWorld(_p.set(q.x, 0, -q.y));
+      // the heading of the frame's +y
+      _r.set(0, 0, -1).transformDirection(G.matrixWorld);
+      const nord = Math.atan2(_r.x, -_r.z) / D2R;
+      G.localToWorld(_p.set(q.x, q.z || 0, -q.y));
       Q.p[0] = _p.x;
       Q.p[1] = -_p.z;
       Q.p[2] = _p.y;
@@ -302,6 +307,7 @@ export const GGFZWEI = (() => {
   }
   function aus() {
     an = false;
+    if (window.GGFSCHUTZ) window.GGFSCHUTZ.aus(); // (V65: nobody walks home with ear defenders on)
     for (const f of leute()) {
       if (!f) continue;
       f.traegt(null);
@@ -318,6 +324,8 @@ export const GGFZWEI = (() => {
     zwinge,
     presse,
     arbeit,
+    sonst,
+    figur: i => leute()[i] || null,
     wo,
     neu,
     aus,

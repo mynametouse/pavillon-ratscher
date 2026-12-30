@@ -719,6 +719,8 @@ export const GGSCHBUCH = (() => {
       }
       return best;
     }
+    // (no way at all: who, from where, where to – V65, so that one can see what stands there)
+    const geist = (w, a, b) => (D.geister++, (D.geisterWo ||= []).push([w, ...a, ...b].map(v => Math.round(v * 100) / 100))); // prettier-ignore
     // w walks to the place q (from ab on), → when it is there
     function geh(w, q, ab = 0, v = GEH, trag = null, x = null) {
       const c = cur[w],
@@ -736,7 +738,7 @@ export const GGSCHBUCH = (() => {
         return cur[w].t;
       }
       const p = pfad(F, [c.x, c.y], [q.x, q.y], andere([w], a, a + d / v + 1));
-      if (p.geist) D.geister++;
+      if (p.geist) geist(w, [c.x, c.y], [q.x, q.y]);
       if (p.nah) q = bisDahin(p, q);
       const W = wegAus(p.p),
         T = Math.max(0.5, W.L / v + 0.4);
@@ -1270,7 +1272,7 @@ export const GGSCHBUCH = (() => {
                 [Z[k].x, Z[k].y],
                 andere(Lt, a, a + Math.hypot(cur[w].x - Z[k].x, cur[w].y - Z[k].y) / v + 1.5)
               );
-            if (p.geist) D.geister++;
+            if (p.geist) geist(w, [cur[w].x, cur[w].y], [Z[k].x, Z[k].y]);
             if (p.nah) Z[k] = bisDahin(p, Z[k]);
             return wegAus(p.p);
           }),
@@ -3744,7 +3746,11 @@ export const GGSCHBUCH = (() => {
     return best || { ...P.heim[P.da[0]], frei: false };
   }
   // v45-aufbau: beside somebody who goes a long way: from where most of the way lies free, across it rather than from behind
+  // V65: … and in the hall that is being furnished not through its rafters: o.holz: their boxes, o.r: so far off the camera is. From higher up where it has to be, else as before
+  const breiter = (K, r) => K.map(c => [c[0] - r, c[1] + r, c[2] - r, c[3] + r, c[4] - r, c[5] + r]);
   function entlang(H, hind, laub, steht, o) {
+    const holz = breiter(o.holz || [], 0.35),
+      weit = holz.length ? o.r || 8 : 8;
     const l = Math.hypot(H.nach[0] - H.von[0], H.nach[1] - H.von[1]),
       n = Math.max(3, Math.round(l / 2.5)),
       L = Array.from({ length: n + 1 }, (_, i) => [0, 1].map(k => H.von[k] + ((H.nach[k] - H.von[k]) * i) / n).concat(1)), // prettier-ignore
@@ -3752,19 +3758,23 @@ export const GGSCHBUCH = (() => {
       gross = laub.filter(c => c[5] - c[4] > 4),
       az0 = o.az ?? 28;
     let best = null;
-    for (const el of [17, 23, 30, 12])
+    for (const el of holz.length ? [17, 23, 30, 12, 36, 43, 50] : [17, 23, 30, 12])
       for (let da = 0; da < 360; da += 15) {
         const az = az0 + (da > 180 ? da - 360 : da),
           e = el * RAD;
         let f = 0,
           g = 0,
-          drin = 0;
+          drin = 0,
+          quer = 0,
+          vor = null;
         for (const q of L) {
           const K = [
-            q[0] + Math.sin(az * RAD) * Math.cos(e) * 8,
-            q[1] + Math.cos(az * RAD) * Math.cos(e) * 8,
-            q[2] + Math.sin(e) * 8,
+            q[0] + Math.sin(az * RAD) * Math.cos(e) * weit,
+            q[1] + Math.cos(az * RAD) * Math.cos(e) * weit,
+            q[2] + Math.sin(e) * weit,
           ];
+          if (holz.length && (steckt(K, holz) || (vor && !freieSicht(vor, K, holz)))) quer++;
+          vor = K;
           // (nor among the boughs of a big tree: leaves are left out, wood is not)
           if (steckt(K, hind, 0.8) || steckt(K, gross, -0.4)) drin++;
           else if (freieSicht(K, q, hind) && freieSicht(K, q, steht)) f++;
@@ -3777,6 +3787,8 @@ export const GGSCHBUCH = (() => {
           0.15 * Math.cos((az - weg) * RAD) -
           Math.abs(dreh(az0, az)) * 0.0008 -
           (el > 26 ? 0.06 : 0) -
+          (el > 33 ? (el - 30) * 0.006 : 0) -
+          (quer ? 0.35 + (0.4 * quer) / L.length : 0) -
           (el < 14 ? 0.05 : 0);
         if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / L.length };
       }

@@ -26,6 +26,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GGZERL as Z } from './gg_zerlegt.js';
 import { GGUMZUG as U } from './gg_umzug.js';
 import { GGSCHAU } from './gg_schau.js';
+import { GGSCHREIN } from './gg_schau_rein.js';
 import { GGWERK } from './gg_werkstatt.js';
 import { GGVOR } from './gg_vor.js';
 import { FWERKST } from '../fert/fert_werkstatt.js';
@@ -124,7 +125,7 @@ export const GGWBAU = (() => {
     const g = GARAGE.lage();
     return U.ort(g.cx + 2 * g.c - 2 * g.s, g.cy + 2 * g.s + 2 * g.c, (atan2(g.s, g.c) * 180) / PI);
   };
-  const G = { teile: null, netze: null, rest: null };
+  const G = { teile: null, netze: null, rest: null, auf: {} };
   function garage() {
     if (G.teile) return G;
     const alt = GARAGE.alt,
@@ -148,6 +149,8 @@ export const GGWBAU = (() => {
       const N = [];
       t.g.traverse(o => o.isMesh && N.push(o));
       tn.push(...N);
+      // (so far it has still to go until it is open: its box is taken as it hangs just now)
+      G.auf[i ? 'tor-o' : 'tor-w'] = t.side * t.travel * (1 - t.k);
       G.teile.push(...Z.nimm(N, zu, [{ id: i ? 'tor-o' : 'tor-w', name: 'Torflügel', art: 'tor', kg: 26, lager: 'blech', n: [0, 1], passt: () => true }]).teile); // prettier-ignore
     }
     // everything that is the garage – not the base it stands on
@@ -258,7 +261,8 @@ export const GGWBAU = (() => {
       leisten = [{ von: p1, a: H1.leisten }, { von: p2, a: H2.leisten }], // prettier-ignore
       dreh = Z.dreh;
     const F = [
-      { id: 'ab', name: 'Garage abbauen', ort: A, W: U.film({ id: 'garage-ab', name: 'Garage abbauen', teile: T, von: () => A, nach: auf(p1, H1), rahmen: A, haus: true, leisten, schritte: U.GARAGE.ab, ankunft: TOR(), dreh }) }, // prettier-ignore
+      // (V65: the gate still stands open from clearing it out. Closed, whoever is left inside walked right through it)
+      { id: 'ab', name: 'Garage abbauen', ort: A, W: U.film({ id: 'garage-ab', name: 'Garage abbauen', teile: T, von: id => (G.auf[id] ? U.nach(A, U.ort(G.auf[id], 0)) : A), nach: auf(p1, H1), rahmen: A, haus: true, leisten, schritte: U.GARAGE.ab, ankunft: TOR(), dreh }) }, // prettier-ignore
       { id: 'rueber', name: 'Garage nach hinten tragen', ort: p2, W: U.film({ id: 'garage-rueber', name: 'Garage nach hinten tragen', teile: T, von: auf(p1, H1), nach: auf(p2, H2), rahmen: p2, leisten, schritte: U.GARAGE.rueber, ankunft: TOR(), dreh }) }, // prettier-ignore
       { id: 'auf', name: 'Garage aufstellen', ort: B, W: U.film({ id: 'garage-auf', name: 'Garage aufstellen', teile: T, von: auf(p2, H2), nach: () => B, rahmen: B, fertig: true, leisten, schritte: U.GARAGE.auf, ankunft: TOR(), dreh }) }, // prettier-ignore
     ].map(f => film('garage', f, { zeig: an => verstecke(G.netze, an), haus: 'garage', raus: ['sockel', 'leisten'] }));
@@ -419,6 +423,23 @@ export const GGWBAU = (() => {
       B = { o: e.B.o, typ: e.B.typ, doors: e.B.doors, parts: e.B.parts, facts: Object.assign({}, e.B.facts, { name }), werk: () => W }; // prettier-ignore
     return buehne(stufe, { id: String(it.id), name, ort: P, W }, Object.assign({ id: it.id, zeig: ohne([it.id, ...(o.spaeter || [])]) }, o), { it, B, gz: e.gz }, {}); // prettier-ignore
   }
+  // V65: posts, purlins and rafters of the halls one looks into from above (their sheets are off, the timber stays): the camera keeps out of them. By their corners on the site, with heights
+  function gebaelk(ids) {
+    const O = [];
+    for (const it of GBAU.state.items) {
+      if (!(ids || []).includes(it.id) || it.typ !== 'werkschuppen') continue;
+      const B = GBAU.built(it),
+        g = boden(it.x, it.y);
+      for (const p of (B && B.parts) || []) {
+        if (p.m !== 'holz') continue;
+        const b = GGSCHREIN.kasten(GGSCHREIN.ecken(p)),
+          Q = [0, 0, 0, 0, g + b[4], g + b[5]];
+        Q.ecken = GBREGELN.corners(it, b);
+        O.push(Q);
+      }
+    }
+    return O;
+  }
   function buehne(stufe, f, o, L, haken) {
     const id = `werk:${stufe}:${f.id}`,
       P = f.ort;
@@ -442,6 +463,7 @@ export const GGWBAU = (() => {
           ...GGSCHAU.hindernis(o.id || null, o.haus, { x: P.t[0], y: P.t[1] }, new Set(o.offen ? [...o.offen, 'garage'] : [])), // prettier-ignore
           ...(o.waende || []),
         ],
+        gebaelk: () => gebaelk(o.offen),
         // the last step of this film is done: on to the next one, if there is one
         weiter: () => {
           if (!S.an || (S.k >= S.filme.length - 1 && !mehr())) return false;
