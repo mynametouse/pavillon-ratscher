@@ -1,5 +1,7 @@
 # Garten gestalten – den Bestand im Entwurf verändern (V20s, V20t)
 
+> **Seit V65 auch zu Fuß:** Bank, Haus oder Baum von heute ansehen, klicken, hintragen, klicken – dieselben Speicher wie hier, siehe `docs/features/zu-fuss-umstellen.md` („Was heute schon steht“).
+
 Falko, 9.12.2026 09:39: „Es soll auch alles Bestehende in einem bestimmten Modus verschiebbar sein und wenn wirklich komplett anders
 aussehen können. Wenn man neue Gartenideen generiert. Also alles soll grundsätzlich verschiebbar sein und veränderbar.“
 
