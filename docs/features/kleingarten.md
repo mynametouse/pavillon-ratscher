@@ -1,4 +1,4 @@
-# Kleingarten (planer-pruefer, 28.12.2026)
+# Schrebergarten (planer-pruefer, 28.12.2026; einzelne Gärten 30.12.2026)
 
 Aus Sicht von jemandem mit einer Parzelle im Kleingartenverein geprüft. Drei Dinge passten nicht:
 
@@ -6,15 +6,36 @@ Aus Sicht von jemandem mit einer Parzelle im Kleingartenverein geprüft. Drei Di
 2. Der Berater sprach von Baugenehmigung, Abstandsflächen und Nachbarrecht des Bundeslands. In einer Anlage gelten das Bundeskleingartengesetz und die Gartenordnung des Vereins.
 3. Dass etwa ein Drittel Obst und Gemüse sein soll, stand nirgends.
 
+Am 30.12.2026 fragte Falko (F9): „Und funktioniert er auch für kleinere Schrebergärten die auf der Karte irgendwo gewählt werden in de? … Die Gärten sollten dann eigene ‚grundstücke‘ oder besser gesagt Gärten sein. Vielleicht findest du auch ein besseres Wort für Pachtgärten ohne zu verkopft zu wirken.“ Seitdem:
+
+- **Ein Klick meint einen Garten, nicht die Anlage.** Wie der einzelne Garten gefunden wird, steht in `docs/planer/schreber.md`.
+- **Das Wort ist „Schrebergarten“**, die Fläche als Ganzes heißt „Anlage“. So sagt man es überall in Deutschland. „Kleingarten“ steht nur noch im Namen des Gesetzes, „Pachtgarten“ und „Parzelle“ sagt die Oberfläche nicht.
+- **Die gezeichneten Gärten halten sich an das, was dort gilt** (unten: Entwürfe).
+
 ## Was jetzt geschieht
 
 | Wo | Was man sieht |
 |---|---|
-| Schritt 2, ein Flurstück über 1.000 m² in einer Anlage angeklickt | „Dieses Flurstück umfasst mehrere Gärten der Kleingartenanlage „…“. Welcher davon deiner ist, weiß das Amt nicht. Zeichne ihn selbst ein.“, daneben „Meinen Garten zeichnen“: Die Karte geht so nah heran, dass man Lauben und Hecken sieht, dorthin, wo geklickt wurde |
-| Schritt 3 | eine Zeile „Liegt in der Kleingartenanlage „…““ mit den Regeln, dem Gesetz und der Quelle, dazu „Meine Laube einzeichnen“ (das Werkzeug „Schuppen“): Lauben stehen in keiner amtlichen Karte, der Berater zählt sie aber mit |
+| Schritt 2, über einer Anlage | „Hier liegen Schrebergärten. Klick mitten in deinen.“ |
+| … nach dem Klick | der einzelne Garten mit seiner Fläche, dazu „In OpenStreetMap eingezeichnet.“ oder „Vom Luftbild abgelesen.“ und die Bitte, die Linie anzusehen. Daneben „Anderer Vorschlag“, „Selbst zeichnen“, „Ganze Anlage“ |
+| … nichts erkannt, oder kein Luftbild | Es steht dort, und „Selbst zeichnen“ geht so nah heran, dass man Lauben und Hecken sieht |
+| Schritt 3 | eine Zeile „Schrebergarten in der Anlage „…““ mit den Regeln, dem Gesetz und der Quelle, dazu „Meine Laube einzeichnen“ (das Werkzeug „Schuppen“): Lauben stehen in keiner amtlichen Karte, der Berater zählt sie aber mit |
 | Berater im 3D-Garten | Laube: bis 24 m² mit überdachtem Sitzplatz, nur eine, das Vorhandene und ein Anbau daran zählen mit. Obst und Gemüse: wie viel m² im Plan sind und wie viel ein Drittel wäre. Nah am Rand: „steht in der Gartenordnung“ statt der Abstände des Landes |
 
 Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenze, nicht geändert): Das ist kaum ein Pachtgarten, für Eigentümergärten gilt das Gesetz nicht (§ 1 Abs. 2 Nr. 1). Dort bleibt der Berater beim üblichen Recht, Schritt 3 sagt beides.
+
+## Entwürfe
+
+Gilt das Gesetz (`KLEINGARTEN.gilt(site.kleingarten)`), zeichnet der Motor anders (`W.schreber`, `entwurf_fragen.js`):
+
+- Der Gemüsegarten wählt seinen Platz zuerst und bekommt rund ein Fünftel des Gartens, die offene Mitte höchstens 15 % (`entwurf_plan.js`).
+- Beeren stehen am Rand statt einer Hecke, drei von fünf Beeten in der Sonne tragen Essbares oder Kräuter, und die Bäume sind Obstbäume, die klein bleiben (`ENTPFLANZ.fuerSchreber`).
+- Steht eine Laube, kommt kein Schuppen, keine Sauna und keine zweite Laube dazu. Ohne Laube ist es eine, unter 24 m².
+- Von mehreren Zeichnungen gewinnt die, die näher an ein Drittel kommt (`ENTPFLANZ.ertrag`).
+
+Gemessen an fünf erfundenen Gärten in allen Stilen: im Mittel 29 bis 37 % Obst und Gemüse, vorher 1 bis 9 % (nur der Selbstversorger hatte 23 %). Gezählt sind Beete nach ihrer Fläche, Bäume und Beeren nach der Krone, wie es der Berater tut. Geprüft in `viz3/test/unit/entwurf_schreber.test.mjs`.
+
+Zum Ausprobieren ohne eigenen Garten: das Beispiel „Schrebergarten mit Laube“ auf der Startseite (`tools/planer/beispiele.mjs`).
 
 ## Aufbau
 
@@ -32,4 +53,4 @@ Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenz
 ## Offen
 
 - Die Gartenordnungen selbst (Heckenhöhe, Baumarten, Pool, Abstände) sind je Verein und Land verschieden und nicht hinterlegt.
-- Der Entwurfs-Motor nutzt es noch nicht: `site.kleingarten` liegt schon in dem, was er bekommt, und könnte ihm sagen, dass ein Drittel Beet sein soll und nur eine Laube bis 24 m² geht. Den Rat des Beraters kennt er als erlaubt (`GBIDEEN.ERLAUBT`), eine zu große Laube nimmt er heraus.
+- Ohne Laube zeichnet der Motor einen Schuppen. Eine richtige Laube mit überdachtem Sitzplatz (zusammen höchstens 24 m²) wäre schöner.
