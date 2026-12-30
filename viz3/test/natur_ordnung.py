@@ -244,7 +244,8 @@ with lib.browser() as b:
             LIEGT = "(() => { const S = ['#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#ggwerk', '#gghin', '#actrow', '.gg-zonen-leg'], B = S.map(s => [s, NO.box(s)]).filter(q => q[1] && q[1][2] - q[1][0] > 4 && q[1][3] - q[1][1] > 4), X = []; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) X.push([B[i][0], B[j][0]]); } return { B: Object.fromEntries(B), X }; })()"
             bild('12_zu_fuss')
             o = J(LIEGT); print('fuss', json.dumps(o), flush=True)
-            ck('on foot before the hammock nothing lies on anything: panels, lever, quick bar and „Hinlegen · E“', not o['X'] and all(k in o['B'] for k in ('#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#actrow')), json.dumps(o))
+            # (V65: on foot the small bar beside the thing is enough, its window comes with „Mehr“)
+            ck('on foot before the hammock nothing lies on anything: panels, lever, quick bar and „Hinlegen · E“', not o['X'] and all(k in o['B'] for k in ('#ggtop', '#ggbib', '#gghebel', '.gg-griff-schnell', '#actrow')), json.dumps(o))
             # a tool on: its chip has a place of its own as well (natur-verweilen, 23.12.2026: on foot the place finder colours the ground and shows its chip
             # and legend only while something is in the hand – so the measuring tape is the tool here)
             E("document.exitPointerLock && document.exitPointerLock()"); settle(2)

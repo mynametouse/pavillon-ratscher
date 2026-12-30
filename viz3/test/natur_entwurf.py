@@ -33,10 +33,10 @@ with lib.browser() as b:
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])([...document.querySelectorAll('#ggneu .gg-neu-e')].find(k => /vergleichen/.test(k.textContent)))") == ['Gärten vergleichen', True]); lib.page_shot(pg, OUT, 'neu')
-    pg.click('#ggneu .gg-neu-e:has-text("Gärten vergleichen")'); steps(3); ck('and leads to the shelf of gardens', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'gaerten'"), str(E("GG.bibliothek.fachId"))); E("GGNEU.zeige(); 0"); steps(3)
+    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])([...document.querySelectorAll('#ggneu .gg-neu-e')].find(k => /Klinker/.test(k.textContent)))") == ['Pflaster, Klinker, Rasengitter', True]); lib.page_shot(pg, OUT, 'neu')
+    pg.click('#ggneu .gg-neu-e:has-text("Klinker")'); steps(3); ck('and leads to the shelf of ways and places', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'wege'"), str(E("GG.bibliothek.fachId")))
     # (V60: how the garden gets onto the phone – a code for its camera; the code itself is read in viz3/test/unit/handylink.test.mjs)
-    pg.click('#ggneu .gg-neu-e:has-text("Der Garten auf dem Handy")'); steps(2); r = J("(e => e && !e.hidden && [e.querySelectorAll('.hl-qr path').length, e.querySelector('.hl-a').textContent, e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); ck('another card leads to the way onto the phone, whole in the picture', r == [2, 'mynametouse.github.io/pavillon-ratscher/', True], str(r)); lib.page_shot(pg, OUT, 'handy')
+    E("GGHANDYLINK.zeige(); 0"); steps(2); r = J("(e => e && !e.hidden && [e.querySelectorAll('.hl-qr path').length, e.querySelector('.hl-a').textContent, e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); ck('the way onto the phone stands whole in the picture', r == [2, 'mynametouse.github.io/pavillon-ratscher/', True], str(r)); lib.page_shot(pg, OUT, 'handy')
     pg.keyboard.press('Escape'); steps(1); ck('Esc closes it, and only it', E("document.getElementById('gghandy').hidden && GG.on")); E("GG.bibliothek.zeige('dinge'); 0"); steps(3); ck('the shelf of things', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'dinge'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:

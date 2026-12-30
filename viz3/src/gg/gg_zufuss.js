@@ -696,7 +696,8 @@ export const GGZUFUSS = (() => {
         `<button type="button"${T.tun ? '' : ' class="pri"'} data-zf="nehmen">${{ form: 'Form ändern', pflanze: 'Umpflanzen', haus: 'Versetzen' }[e.art] || 'Umstellen'}</button>`
       );
       if (!e.oben && e.art !== 'pflanze') B.push('<button type="button" data-zf="dreh">Drehen</button>');
-      B.push('<button type="button" data-zf="weg">Wegnehmen</button>');
+      // (its sign alone: with „Hinsetzen“ before it all four stand in one row on a small phone)
+      B.push(`<button type="button" class="bild" data-zf="weg" title="Wegnehmen" aria-label="Wegnehmen">${GG.ic('trash', 20)}</button>`); // prettier-ignore
     }
     const g = e.it && e.art === 'ding' ? gedeck(e.it, e.B) : [];
     return `<b>${esc(R.mitStuehlen(e.name, stuehle(g)))}</b><span class="gg-zf-ts">${B.join('') || 'steht schon im Boden'}</span>`;
