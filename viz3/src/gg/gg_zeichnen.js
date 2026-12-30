@@ -1201,6 +1201,8 @@ export const GGZEICHNEN = (() => {
         cam.position.x.toFixed(2),
         cam.position.y.toFixed(2),
         cam.position.z.toFixed(2),
+        cam.projectionMatrix.elements[8],
+        cam.projectionMatrix.elements[9], // (a phone: the picture moves up over a sheet and down again)
       ].join();
       if (k !== kam) {
         kam = k;

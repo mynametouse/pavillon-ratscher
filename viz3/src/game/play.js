@@ -526,11 +526,11 @@ export const PLAY = (() => {
     for (const a of KERN.acts()) out.push(a);
     return out;
   }
-  function reach(a) {
+  function reach(a, mehr = 0) {
     const p = val(a.pos);
     if (!p) return null;
     const d = Math.hypot(p[0] - P.x, p[1] - P.y);
-    if (d > val(a.r)) return null;
+    if (d > val(a.r) + mehr) return null;
     if (p[2] < P.feet - 0.6 || p[2] > P.feet + 2.5) return null;
     // garten-bestand: a building of today taken away in the draft – nothing of it can be used (natur-haus2: what the draft put in its place can: the door
     // and the seats of the new house, gg/gg_nutzen.js)
@@ -549,9 +549,10 @@ export const PLAY = (() => {
     const [fx, fy] = fwd();
     let best = null,
       bs = 1e9;
-    // V65: in the planner E means the thing one looks at, and nothing while the hands are full (gg/gg_zufuss.js)
-    for (const a of window.GGZUFUSS ? window.GGZUFUSS.sieb(candidates()) : candidates()) {
-      const r = reach(a);
+    // V65: in the planner E means the thing one looks at – from a step farther away, too –, and nothing while the hands are full (gg/gg_zufuss.js)
+    const Z = window.GGZUFUSS;
+    for (const a of Z ? Z.sieb(candidates()) : candidates()) {
+      const r = reach(a, Z ? Z.weiter : 0);
       if (!r) continue;
       let lbl;
       try {

@@ -46,6 +46,7 @@ export const GGEINLEKTION = (() => {
     ];
   const items = () => GBAU.state.items,
     ding = id => items().find(i => i.id === id),
+    bankDa = () => items().find(i => i.typ !== 'weg-frei') || null,
     // what is chosen in „Jahreszeit und Licht“ (gg/gg_sonne.js, gg/gg_stimmung.js)
     licht = () =>
       safe(() => {
@@ -318,7 +319,7 @@ export const GGEINLEKTION = (() => {
             : `Geh zu deiner Bank: ${T('W')} ${T('A')} ${T('S')} ${T('D')}, die Maus schaut. ${T('Alt')} gibt die Maus frei.`,
       ziel: () => {
         if (P.mode !== 'walk') return q('#gghebel [data-v="fuss"]');
-        const it = items().find(i => i.typ !== 'weg-frei');
+        const it = bankDa();
         return it ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.7], r: 40 } : null;
       },
       fertig(c) {
@@ -334,6 +335,41 @@ export const GGEINLEKTION = (() => {
           await H.warte(0.6);
         }
         await H.halte('w', 2.4);
+      },
+    },
+    {
+      // V65: … and standing before it one moves it (gg/gg_zufuss.js)
+      id: 'umstellen',
+      titel: 'Umstellen',
+      geht: () => !!window.GGZUFUSS && P.mode === 'walk' && !!bankDa(),
+      beginn: c => (c.n = window.GGZUFUSS.S.n.hin),
+      satz: () =>
+        window.GGZUFUSS.traegt
+          ? F()
+            ? 'Zieh irgendwo auf dem Bild, die Bank wandert mit. Dann <b>Hinstellen</b>.'
+            : 'Sie kommt mit, wohin du schaust. Das Mausrad dreht sie, noch ein <b>Klick</b> stellt sie hin.'
+          : F()
+            ? 'Steht die Bank gut? Tippe auf sie, dann auf <b>Umstellen</b>.'
+            : 'Steht die Bank gut? Geh nah heran, schau sie an, dann ein <b>Klick</b>.',
+      ziel: () => {
+        const it = bankDa();
+        return it && !window.GGZUFUSS.traegt ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.45], r: 40 } : null;
+      },
+      fertig: c => window.GGZUFUSS.S.n.hin > c.n,
+      async tu(H) {
+        const it = bankDa(),
+          Z = window.GGZUFUSS;
+        if (!it) return;
+        P.yaw = P.body = (Math.atan2(it.x - P.x, it.y - P.y) * 180) / Math.PI;
+        await H.warte(0.7);
+        Z.nimm({ art: 'bau', id: it.id });
+        for (let i = 0; i < 24 && Z.traegt; i++) {
+          P.yaw += 0.9;
+          await H.warte(0.04);
+        }
+        await H.warte(0.5);
+        Z.hin();
+        if (Z.traegt) Z.doch();
       },
     },
     {

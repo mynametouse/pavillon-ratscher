@@ -15,7 +15,13 @@ const auge = [0, 0, 1.65],
     return v.map(q => q / l);
   };
 const K = (d, L) =>
-  L.map(q => ({ liegt: false, gross: Math.max(q.w || 0.5, q.t || 0.5), ...q, d: Math.hypot(q.x, q.y) - 0.25, s: R.sicht(auge, d, kasten(q.x, q.y, q.w || 0.5, q.t || 0.5, q.h || 0.9)) }));
+  L.map(q => ({
+    liegt: false,
+    gross: Math.max(q.w || 0.5, q.t || 0.5),
+    ...q,
+    d: Math.hypot(q.x, q.y) - 0.25,
+    s: R.sicht(auge, d, kasten(q.x, q.y, q.w || 0.5, q.t || 0.5, q.h || 0.9)),
+  }));
 
 test('words: what happens to it, never „anfassen“', () => {
   assert.equal(R.wort(R.art({})), 'umstellen');
@@ -24,7 +30,8 @@ test('words: what happens to it, never „anfassen“', () => {
   assert.equal(R.wort(R.art({ liegt: true })), 'Form ändern');
   assert.equal(R.wort(R.art({ linie: true })), 'Form ändern');
   // … and none of them reaches the garden one only enjoys
-  for (const w of ['umstellen', 'umpflanzen', 'versetzen', 'Form ändern']) assert.equal(GGGENREIN.erlaubt('x', 'Gartenbank ' + w), false, w);
+  for (const w of ['umstellen', 'umpflanzen', 'versetzen', 'Form ändern'])
+    assert.equal(GGGENREIN.erlaubt('x', 'Gartenbank ' + w), false, w);
   assert.equal(GGGENREIN.erlaubt('gginnen:3:0', 'Hinsetzen · Gartenbank'), true);
 });
 
@@ -50,6 +57,9 @@ test('a thing one looks at offers itself after a third of a second, what lies af
   };
   assert.ok(Math.abs(wann(R.NACH) - 0.4) < 0.06, String(wann(R.NACH)));
   assert.ok(Math.abs(wann(R.NACHLIEGT) - 1.05) < 0.06, String(wann(R.NACHLIEGT)));
+  // looked for only after a moment of rest: that moment counts
+  assert.equal(R.angebot(null, { k: 'x', schon: 0.2 }).t, 0.2);
+  assert.equal(R.angebot({ k: 'y', t: 1, da: '', weg: 0 }, { k: 'x', schon: 0.2 }).t, 0);
   // another thing: it begins anew, and the old one is gone at once
   let A = { k: 'x', t: 3, da: 'x', weg: 0 };
   A = R.angebot(A, { k: 'y', dt: 0.05 });
@@ -71,7 +81,15 @@ test('what the eye rests on: not what lies a little nearer, nor the bed behind t
     ]);
   assert.equal(R.waehle(L), 1);
   // straight at the chair: the chair
-  assert.equal(R.waehle(K(nach(0.42, 2.4, 0.5), [{ x: 0.42, y: 2.4, h: 0.95 }, { x: 0, y: 3.4, w: 1, t: 1, h: 0.75 }])), 0);
+  assert.equal(
+    R.waehle(
+      K(nach(0.42, 2.4, 0.5), [
+        { x: 0.42, y: 2.4, h: 0.95 },
+        { x: 0, y: 3.4, w: 1, t: 1, h: 0.75 },
+      ])
+    ),
+    0
+  );
   // a small lantern three degrees beside the crosshair is found; a house must be looked at
   const v = nach(0.17, 3, 0.2);
   assert.equal(R.waehle(K(v, [{ x: 0, y: 3, w: 0.15, t: 0.15, h: 0.3 }])), 0);
@@ -85,7 +103,16 @@ test('what the eye rests on: not what lies a little nearer, nor the bed behind t
   assert.equal(R.waehle([beet], { tief: -6 }), -1);
   assert.equal(R.waehle([{ ...beet, bei: 8 }], { tief: -20 }), -1);
   // what lies on something else is the one meant
-  assert.equal(R.waehle([{ ...beet, gross: 12 }, { ...beet, gross: 2 }], { tief: -30 }), 1);
+  assert.equal(
+    R.waehle(
+      [
+        { ...beet, gross: 12 },
+        { ...beet, gross: 2 },
+      ],
+      { tief: -30 }
+    ),
+    1
+  );
 });
 
 test('sicht: on it, beside it, behind one', () => {
@@ -136,7 +163,10 @@ test('nothing jumps: it stays until one looks or walks, then it closes up and ne
 test('the arrows: ten centimetres along the garden, as the picture shows it', () => {
   assert.deepEqual(R.schub('ArrowUp', 4), [0, 0.1]);
   assert.deepEqual(R.schub('ArrowRight', 4), [0.1, 0]);
-  assert.deepEqual(R.schub('ArrowUp', 100).map(v => v + 0), [0.1, 0]);
+  assert.deepEqual(
+    R.schub('ArrowUp', 100).map(v => v + 0),
+    [0.1, 0]
+  );
   const [x, y] = R.schub('ArrowUp', 30, 23.5);
   assert.ok(Math.abs(Math.hypot(x, y) - 0.1) < 1e-3 && Math.abs((Math.atan2(x, y) * 180) / Math.PI - 23.5) < 0.2);
   assert.equal(R.schub('w', 0), null);
@@ -170,7 +200,10 @@ test('it settles at the nearest right place, else it stays there in red', () => 
 
 test('why it does not fit: one short sentence', () => {
   assert.equal(R.grund('überschneidet sich mit Lagerfeuer'), 'kein Platz: Lagerfeuer');
-  assert.equal(R.grund('Gartenlaube: nur 2,4 m von der Grenze – 3 m Abstand halten.'.replace('Gartenlaube: ', '')), '60 cm zu nah an der Grenze');
+  assert.equal(
+    R.grund('Gartenlaube: nur 2,4 m von der Grenze – 3 m Abstand halten.'.replace('Gartenlaube: ', '')),
+    '60 cm zu nah an der Grenze'
+  );
   assert.equal(R.grund('3,1 m vom Bach – im Gewässerrandstreifen'), '1,9 m zu nah am Bach');
   assert.equal(R.grund('steht nicht ganz auf dem Grundstück'), 'steht über der Grenze');
   assert.equal(R.grund('steht auf dem Weg'), 'steht auf dem Weg');

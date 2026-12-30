@@ -138,14 +138,14 @@ export const GGFUSSREIN = (() => {
   const NACH = 0.33, // s on a thing that stands
     NACHLIEGT = 1; // … on what lies
   // A: { k: what the eye is on, t: for how long, da: what is offered } · k: what is under it now ('' none), nach: how long it wants to be looked at, still: hand and
-  // feet rest → the same a moment later. What is offered goes at once when one looks at something else, and after a fifth of a second when one walks off
-  function angebot(A, { k = '', nach = NACH, still = true, dt = 0.1 } = {}) {
+  // feet rest, schon: how long they had rested when it was first looked for → the same a moment later. What is offered goes at once when one looks at something else, and after a fifth of a second when one walks off
+  function angebot(A, { k = '', nach = NACH, still = true, dt = 0.1, schon = 0 } = {}) {
     A = A || { k: '', t: 0, da: '', weg: 0 };
     if (!still) {
       const weg = A.weg + dt;
       return { k: '', t: 0, da: weg > 0.2 ? '' : A.da, weg };
     }
-    const t = k && k === A.k ? A.t + dt : 0,
+    const t = k && k === A.k ? A.t + dt : k && !A.k ? schon : 0,
       da = k && k === A.da ? k : k && t >= nach - 1e-6 ? k : '';
     return { k, t, da, weg: 0 };
   }

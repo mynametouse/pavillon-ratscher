@@ -302,7 +302,8 @@ export const GGZUFUSS = (() => {
       w = -1;
     }
     S.msUm = +(jetzt() - t0).toFixed(2);
-    if (out && sofort && !(out.s.neben <= 1 && !out.liegt)) out = null;
+    // (at once only what is small and lies under the crosshair: a house or a crown fills half the picture and is no aim before its line is there)
+    if (out && sofort && !(out.s.neben <= 1 && !out.liegt && out.art !== 'haus' && out.gross < 2.6)) out = null;
     return out;
   }
   // the leaf of a door under the crosshair or the pointer: that is what a click means (the game opens it)
@@ -339,12 +340,16 @@ export const GGZUFUSS = (() => {
     return GBREGELN.inP(p, GBREGELN.corners(e.it, [-f.hx - 0.35, f.hx + 0.35, -f.hy - 0.35, f.hy + f.ver + 0.35]));
   }
   function sieb(L) {
+    S.weiter = 0;
     if (!S.an) return L;
     if (S.hand || S.heim) return L.filter(a => /^gg:zufuss$/.test(a.id));
     const e = S.da;
     if (!e || P.mode !== 'walk') return L;
     const eigen = L.filter(a => GGGENREIN.erlaubt(a.id, wortVon(a)) && gehoert(a, e));
-    if (eigen.length) return eigen;
+    if (eigen.length) {
+      S.weiter = 0.75; // m (as „Genießen“ has it: a look at the bench is enough)
+      return eigen;
+    }
     if (e.art === 'haus') return L;
     // looked at a chair: not the lamp at one's elbow. What one looks at as well may stay
     const s = blickPunkt();
@@ -501,17 +506,37 @@ export const GGZUFUSS = (() => {
         if (_v.z > 1) return fuss(e, Bd);
         W.push([((_v.x + 1) / 2) * Bd.W, ((1 - _v.y) / 2) * Bd.H]);
       }
-      // a hair's breadth round it
-      const H = R.huelle(W),
-        m = H.reduce((s, q) => [s[0] + q[0] / H.length, s[1] + q[1] / H.length], [0, 0]);
-      return RN.pfad(
-        H.map(q => {
-          const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1;
-          return [q[0] + ((q[0] - m[0]) / l) * 4, q[1] + ((q[1] - m[1]) / l) * 4];
-        })
-      );
+      return rund(W);
     }
-    return fuss(e, Bd);
+    // (a phone has given its shapes back to the graphics card: the box round the thing)
+    const W = kante3(e, Bd);
+    return W ? rund(W) : fuss(e, Bd);
+  }
+  // the corners of the box round what stands there, in the picture – or null (it lies, a plant, one stands in it)
+  function kante3(e, Bd) {
+    if (!e.it || e.art === 'form' || !GB3D.LIVE.get(e.c.id)) return null;
+    const f = e.B.foot,
+      fa = e.B.facts,
+      z = GB3D.LIVE.get(e.c.id).gz,
+      P3 = kasten(
+        e.it,
+        fa.klein ? [-f.hx, f.hx, -f.hy, f.hy + f.ver] : f.roof,
+        z,
+        z + Math.max(0.3, fa.klein ? e.B.o.h || fa.first || 1 : fa.first || e.B.o.h || 1)
+      ),
+      W = P3.map(q => RN.punkt(RN.szene(q[0], q[1], q[2]), Bd.V, Bd.P, Bd.W, Bd.H));
+    return W.every(Boolean) ? W : null;
+  }
+  function rund(W) {
+    // a hair's breadth round it
+    const H = R.huelle(W),
+      m = H.reduce((s, q) => [s[0] + q[0] / H.length, s[1] + q[1] / H.length], [0, 0]);
+    return RN.pfad(
+      H.map(q => {
+        const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1;
+        return [q[0] + ((q[0] - m[0]) / l) * 4, q[1] + ((q[1] - m[1]) / l) * 4];
+      })
+    );
   }
   // (drawn anew when the view or the thing has moved)
   function linie(e) {
@@ -600,6 +625,7 @@ export const GGZUFUSS = (() => {
     const g = e.it && e.art === 'ding' ? gedeck(e.it, e.B) : [];
     return `<b>${esc(R.mitStuehlen(e.name, stuehle(g)))}</b><span class="gg-zf-ts">${B.join('') || 'steht schon im Boden'}</span>`;
   }
+  const RUHT = 0.14; // s
   function biete(dt) {
     S.acc += dt;
     const nah = S.da || (S.ang && S.ang.k);
@@ -617,7 +643,8 @@ export const GGZUFUSS = (() => {
     S.ruhe = R.ruht(S.ruhe, { v, w, dt: t });
     const frei = !finger() && (!freieMaus() || (S.maus.auf && !S.druck));
     let e = S.unter || null;
-    if (!S.ruhe.still || !frei) e = null;
+    // (a moment of rest first: an eye that wanders on asks for nothing)
+    if (S.ruhe.r < RUHT || !frei) e = null;
     else {
       const k = [
         n.x,
@@ -637,7 +664,13 @@ export const GGZUFUSS = (() => {
       }
     }
     S.unter = e;
-    S.ang = R.angebot(S.ang, { k: e ? e.k : '', nach: e ? e.nach || R.NACH : 0, still: S.ruhe.still && frei, dt: t });
+    S.ang = R.angebot(S.ang, {
+      k: e ? e.k : '',
+      nach: e ? e.nach || R.NACH : 0,
+      still: S.ruhe.still && frei,
+      dt: t,
+      schon: Math.min(S.ruhe.r, RUHT + t),
+    });
     const da = S.ang.da ? (e && e.k === S.ang.da ? e : S.da) : null;
     if ((da && da.k) !== (S.da && S.da.k)) markDirty();
     S.da = da;
@@ -662,8 +695,12 @@ export const GGZUFUSS = (() => {
   }
   // a chair does not stand in the bed, a table not in the pond (the adviser says nothing about small things in areas)
   const SITZT = it => istTisch(it) || istSitz(it) || kat(it) === 'schlafen';
-  function liegtIn(it, x, y, ids) {
+  function liegtIn(it, x, y, az, ids) {
     if (!SITZT(it)) return '';
+    const w = GBAU.built(it).foot,
+      // nine points of its outline: a corner may touch the edge, a third of it stands in the flowers
+      P9 = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => [i * 0.85 * w.hx, j * 0.85 * w.hy])),
+      F9 = P9.map(q => GBREGELN.corners({ x, y, az }, [q[0], q[0], q[1], q[1]])[0]);
     for (const q of GBAU.state.items) {
       if (ids.includes(q.id) || Math.abs(q.x - x) > 14 || Math.abs(q.y - y) > 14) continue;
       const beet = /^(beet-frei|stauden|gemuese)$/.test(q.typ),
@@ -671,11 +708,9 @@ export const GGZUFUSS = (() => {
       if (!beet && !teich) continue;
       const B = GBAU.built(q),
         f = B && B.foot;
-      if (
-        f &&
-        GBREGELN.inP([x, y], f.form ? GBREGELN.grundriss(q, B) : GBREGELN.corners(q, [-f.hx, f.hx, -f.hy, f.hy]))
-      )
-        return beet ? 'steht im Beet' : 'steht im Wasser';
+      if (!f) continue;
+      const U = f.form ? GBREGELN.grundriss(q, B) : GBREGELN.corners(q, [-f.hx, f.hx, -f.hy, f.hy]);
+      if (F9.filter(p => GBREGELN.inP(p, U)).length > 2) return beet ? 'steht im Beet' : 'steht im Wasser';
     }
     return '';
   }
@@ -705,7 +740,7 @@ export const GGZUFUSS = (() => {
     }
     let best = { lv: 0, text: '', k: '' };
     const pruef = (it, px, py, paz, mit) => {
-      const im = liegtIn(it, px, py, h.ids),
+      const im = liegtIn(it, px, py, paz, h.ids),
         a = im ? { lv: 2, text: im, k: im } : frage(it, px, py, paz, h.ids);
       if (a.lv > 1 && h.k0.has(a.k)) return;
       if (a.lv > best.lv) best = { lv: a.lv, text: (mit ? 'ein Stuhl: ' : '') + a.text, k: a.k };
@@ -772,7 +807,7 @@ export const GGZUFUSS = (() => {
     if (it) {
       const a = frage(it, l.x, l.y, l.az, h.ids);
       if (a.lv > 1) h.k0.add(a.k);
-      const im = liegtIn(it, l.x, l.y, h.ids);
+      const im = liegtIn(it, l.x, l.y, l.az, h.ids);
       if (im) h.k0.add(im);
     }
     if (o.zeiger) {
@@ -819,6 +854,8 @@ export const GGZUFUSS = (() => {
       u = h.zuletzt;
     let tx = h.z[0],
       ty = h.z[1];
+    // (a phone: walking with the circle takes it along as well)
+    if (h.finger && !h.los && R.los(h.von, P)) h.los = true;
     if (h.zeiger) {
       const Z = h.zeiger,
         st = strahl(Z.px),
@@ -833,7 +870,7 @@ export const GGZUFUSS = (() => {
         soll = Math.max(h.M.nah, Math.min(Math.max(h.M.fern, Math.hypot(h.x0 - P.x, h.y0 - P.y)), d)),
         k = d > 0.01 ? soll / d : 1;
       // (a finger that only rests leaves it where it is)
-      if (!h.finger || h.los || Math.abs(k - 1) > 1e-3) {
+      if (!h.finger || h.los) {
         tx = P.x + (a[0] - P.x) * k;
         ty = P.y + (a[1] - P.y) * k;
         if (h.finger && Math.abs(k - 1) > 1e-3) Z.px = aufSeite([tx, ty]) || Z.px;
@@ -911,7 +948,15 @@ export const GGZUFUSS = (() => {
       n = ganz ? t : [R.weich(s[0], t[0], dt), R.weich(s[1], t[1], dt), R.weichAz(s[2], t[2], dt)];
     if (Math.hypot(n[0] - t[0], n[1] - t[1]) < 0.002 && Math.abs(R.dreh(n[2], t[2])) < 0.1) n.splice(0, 3, ...t);
     if (h.pflanzeSpaeter && jetzt() - h.gepflanzt > 70) stelle(h, s[0], s[1], s[2]);
-    if (Math.hypot(n[0] - s[0], n[1] - s[1]) < 5e-4 && Math.abs(R.dreh(n[2], s[2])) < 0.02) return false;
+    const steht = Math.hypot(n[0] - s[0], n[1] - s[1]) < 5e-4 && Math.abs(R.dreh(n[2], s[2])) < 0.02;
+    // its shadow follows a few times a second, and once more when it rests (drawing the shadows costs more than drawing the thing)
+    const k = n.map(v => v.toFixed(2)).join();
+    if (k !== h.schatten && (steht || jetzt() - (h.schattenT || 0) > 260)) {
+      h.schatten = k;
+      h.schattenT = jetzt();
+      markDirty(true);
+    }
+    if (steht) return false;
     h.s = n;
     stelle(h, n[0], n[1], n[2]);
     MOTION.lastMove = jetzt();
@@ -976,7 +1021,7 @@ export const GGZUFUSS = (() => {
     if (h.it) GB3D.traegt(null);
     GGGRIFF.S.letzte = h.c.art === 'pflanze' ? 'pflanze' : 'bau';
     S.n.hin++;
-    S.nach = { c: h.c, h, bis: jetzt() + 3000 };
+    S.nach = { c: h.c, h, rest: 3 };
     safe(() => SFX.drop());
     sage(`${einzahl(h)} ${finger() ? 'Der Pfeil oben nimmt es zurück.' : 'Strg+Z nimmt es zurück.'}`, 3200);
     KERN.emit('gg:abgelegt', { art: h.c.art, id: h.c.id, x, y, az });
@@ -992,6 +1037,7 @@ export const GGZUFUSS = (() => {
     if (h && h.c.art === 'pflanze') GPLAN.halte(null);
     S.schau = '';
     S.acc = 0;
+    male();
     markDirty(true);
   }
   // it stands where the plan has it: the group and its doors, and then what one bumps into
@@ -1099,7 +1145,7 @@ export const GGZUFUSS = (() => {
     });
     const g = G();
     if (N && g && g.verlauf.verbinde) g.verlauf.verbinde();
-    S.nach = { c, h: N ? N.h : h, bis: jetzt() + 3000 };
+    S.nach = { c, h: N ? N.h : h, rest: 3 };
     S.schau = '';
     markDirty(true);
     return true;
@@ -1191,12 +1237,9 @@ export const GGZUFUSS = (() => {
   }
 
   // ---------------- the quiet line at the bottom ----------------
-  let sagT = 0;
   function sage(t, ms = 4000, rot) {
     seite();
-    clearTimeout(sagT);
-    S.satz = t ? { t, bis: jetzt() + ms, rot: !!rot } : null;
-    if (t) sagT = setTimeout(() => ((S.satz = null), male()), ms);
+    S.satz = t ? { t, rest: ms / 1000, rot: !!rot } : null;
     male();
   }
   const ZEILE = () => {
@@ -1229,7 +1272,7 @@ export const GGZUFUSS = (() => {
     } else if (S.tipp && an) {
       u = linie(S.tipp.e);
       setze(d.tafel, 'html:tafel', tafelFinger(S.tipp));
-    } else if (S.da && an) {
+    } else if (S.da && an && !(S.wahl && S.wahl.k === S.da.k)) {
       u = linie(S.da);
       if (!S.da.html || jetzt() - S.da.ht > 180) {
         S.da.html = tafel(S.da);
@@ -1243,7 +1286,7 @@ export const GGZUFUSS = (() => {
     setze(d.u, 'd:u', u);
     setze(d.r, 'd:r', r);
     setze(d.g, 'c:g', kl);
-    const zeigt = an && !S.hand && (S.tipp || S.da);
+    const zeigt = an && !S.hand && (S.tipp || (S.da && !(S.wahl && S.wahl.k === S.da.k)));
     if (zeigt) {
       // under the thing (its line), so that it covers nothing of it; where there is no room over it, else under the crosshair. The free mouse: under the pointer
       const W = stage.clientWidth,
@@ -1274,6 +1317,7 @@ export const GGZUFUSS = (() => {
     const z = S.hand && !h.finger ? ZEILE().join('') : S.satz ? `<span>${esc(S.satz.t)}</span>` : '';
     if (z) setze(d.zeile, 'html:zeile', z);
     zeig(d.zeile, !!z && (an || P.mode === 'orbit'));
+    if (d.zeile.classList.contains('oben') !== !!S.form) d.zeile.classList.toggle('oben', !!S.form);
     zeig(d.unten, !!S.hand && h.finger);
     if (S.hand && h.finger) {
       const p = h.c.art === 'pflanze';
@@ -1291,6 +1335,12 @@ export const GGZUFUSS = (() => {
     if (!S.an) return;
     try {
       const fuss = zuFuss();
+      // (what was put down a moment ago, the sentence at the bottom: a slow machine gives as much time as a fast one)
+      if (S.nach && (S.nach.rest -= dt) <= 0) S.nach = null;
+      if (S.satz && (S.satz.rest -= dt) <= 0) {
+        S.satz = null;
+        male();
+      }
       if (S.heim) {
         const q = S.heim;
         q.t += dt;
@@ -1331,9 +1381,13 @@ export const GGZUFUSS = (() => {
         }
         S.blick = null;
         S.schau = '';
+        // (its sentence does not go along into „Genießen“ or into the plan)
+        if (S.satz && !fuss && !S.form) {
+          S.satz = null;
+          male();
+        }
         return;
       }
-      if (S.nach && jetzt() > S.nach.bis) S.nach = null;
       applyCam();
       biete(dt);
       // what was chosen with the free mouse keeps its line
@@ -1484,9 +1538,15 @@ export const GGZUFUSS = (() => {
       return;
     }
     const g = G();
-    if (d.zieht && d.e.oben) return void form(d.e.c);
-    if (g) g.waehle(d.e.c.art, d.e.c.id);
+    if (d.zieht) return void (d.e.oben && form(d.e.c)); // (given up under way with Esc: nothing is chosen)
+    GGGRIFF.waehle(d.e.c);
     markDirty();
+  }
+  // the browser took the pointer away (a gesture of its own, another window): what was pulled goes back. (Not the one lass() sends to the game.)
+  function onCancel(e) {
+    if (!S.an || !e.isTrusted) return;
+    S.finger = S.druck = null;
+    if (S.hand && S.hand.zeiger && !S.hand.finger) doch();
   }
   function onWheel(e) {
     if (!S.an || !S.hand || e.ctrlKey) return;
@@ -1621,7 +1681,7 @@ export const GGZUFUSS = (() => {
   // ---------------- keys ----------------
   // what they mean now: the thing in the hand, the one put down a moment ago, the one looked at, the one chosen with the free mouse
   const ziel = () => {
-    if (S.nach && jetzt() < S.nach.bis) return S.nach.c;
+    if (S.nach) return S.nach.c;
     if (S.da) return S.da.c;
     if (S.tipp) return S.tipp.c;
     const g = G(),
@@ -1652,7 +1712,7 @@ export const GGZUFUSS = (() => {
     if (k === 'r') return e.repeat || wende(c, e.shiftKey ? 15 : 90, true) || true;
     if (k === 'delete' || k === 'backspace') return !e.repeat && weg(c);
     // (the arrows walk, as everywhere: they push only what was put down a moment ago or chosen)
-    if (/^arrow/.test(k) && ((S.nach && jetzt() < S.nach.bis) || !S.da)) return schiebe(c, k) || true;
+    if (/^arrow/.test(k) && (S.nach || !S.da)) return schiebe(c, k) || true;
     return false;
   }
   const TASTEN = [
@@ -1703,12 +1763,7 @@ export const GGZUFUSS = (() => {
     [window, 'pointerdown', onDown, true],
     [window, 'pointermove', onMove, true],
     [window, 'pointerup', onUp, true],
-    [
-      window,
-      'pointercancel',
-      () => ((S.finger = S.druck = null), S.hand && S.hand.zeiger && !S.hand.finger && doch()),
-      true,
-    ],
+    [window, 'pointercancel', onCancel, true],
     [window, 'wheel', onWheel, { capture: true, passive: false }],
     [window, 'contextmenu', e => (S.hand || S.heim) && e.preventDefault(), true],
     [window, 'keydown', onKey, true],
@@ -1730,7 +1785,6 @@ export const GGZUFUSS = (() => {
     for (const [z, t, f, o] of HOEREN) z.removeEventListener(t, f, o);
     if (off) off();
     off = null;
-    clearTimeout(sagT);
     S.ruhe = S.ang = S.da = S.nach = S.form = S.tipp = S.druck = S.satz = S.wahl = S.unter = S.blick = null;
     S.schau = '';
     PUNKTE.clear();
@@ -1785,6 +1839,10 @@ export const GGZUFUSS = (() => {
     },
     get traegt() {
       return !!S.hand;
+    },
+    // how much farther than usual E reaches just now (game/play.js pick)
+    get weiter() {
+      return S.weiter || 0;
     },
     get da() {
       return S.da ? { art: S.da.c.art, id: S.da.c.id, name: S.da.name, was: S.da.art } : null;
