@@ -1,0 +1,8 @@
+# werk-v60d: vierte Runde zu V60 – gezeichnete Bilder hängen auf dem Handy nur noch an einem Faden (core/netz_leicht.js), der gemalte Boden gehört seiner Textur (garden/env.js, wetter/wx_boden.js),
+# die Bilder der Modelle bleiben nicht noch einmal als Text liegen (core/assets.js). Alles andere war in der dritten Runde grün.
+natur_handy:garten,fenster
+natur_handy:werkstatt,geniessen
+natur_handy:spiele,hand
+natur_handy:lernen,speicher
+wetter
+natur_fluss

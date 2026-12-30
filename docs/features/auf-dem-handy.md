@@ -23,6 +23,7 @@ Dieselbe Adresse, derselbe Garten: planen, Plan, 3D, Werkstatt, Filme, hindurchg
 | Aufbau ansehen, zu Fuß mitbauen | Leiste in zwei Zeilen, Karte eingeklappt, „Drücken“ bei den Geschicklichkeiten | `handy.css`, `gg_schau_leben.js` |
 | Speicher: Bilder | komprimiert auf die Grafik, die Kopien im Speicher der Seite gehen 6 s danach weg, geladene Dateien auch | `core/assets.js` (`TEX2.leicht`) |
 | Speicher: Netze | Farben, Richtungen, Bildorte gehen 6 s nach dem Hochladen weg, die Ecken nur dort, wo kein Tipp sie sucht. Wer doch fragt, bekommt sie von der Grafikkarte zurück, auf die letzte Stelle | `core/netz_leicht.js` (`NETZLEICHT`) |
+| Speicher: Gezeichnetes | Schilder, Maserungen, verkleinerte Fotos hängen nach dem Hochladen nur noch an einem Faden (`WeakRef`): Wer weiter daran malt, hält sie in der Hand, was niemand hält, räumt der Browser weg. Danach gefragt, kommt es Punkt für Punkt von der Grafikkarte zurück | `core/netz_leicht.js` (`S.bilder`) |
 | Absturz der Grafik | die einfache Ansicht, nach zwei Abstürzen einfache Bilder, in Worten fürs Handy | `boot/ohne_3d.js` |
 | Safari schließt die Seite, weil der Speicher nicht reicht | Die Seite notiert alle vier Sekunden, dass sie da ist, und nimmt die Notiz zurück, wenn man geht. Steht sie noch, frisch, dann kommt der Garten in der einfachen Ansicht mit Bildern in Viertelgröße wieder, sagt warum und bietet „Volle Ansicht versuchen“ an | `boot/ohne_3d.js` (`S.abbruch`) |
 | Verlorenes Bild (Handy war lange weg) | die Seite lädt neu, denn die Kopien sind weg | `core/netz_leicht.js` |
@@ -34,14 +35,15 @@ Dieselbe Adresse, derselbe Garten: planen, Plan, 3D, Werkstatt, Filme, hindurchg
 
 ## Der Speicher, gemessen
 
-Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter. Gezählt mit Chrome im Handy-Profil (Haufen und Zahlenreihen, ohne die Grafikkarte):
+Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter. Gezählt im Handy-Profil, gleich nach dem Laden, ohne die Grafikkarte:
 
 | | vorher | jetzt |
 |---|---|---|
 | Programmtext | 59 MB | 30 MB (fertig verkleinert 38 → 19): 48 Striche und Anführungszeichen in Mustern machten jeden Buchstaben zwei Byte breit, `build.py` `schmal` |
 | Zahlenlisten, aus denen die Kleinigkeiten der Häuser gebaut wurden | 38 MB | 0, `details_haus2_netz.js` `netze(true)` |
+| Bilder der Modelle, noch einmal als Text | 17 MB | 0, `core/assets.js` |
 | Zahlenreihen der Netze und anderes | 356 MB | rund 250 MB |
-| zusammen | 591 MB | rund 420 MB |
+| gezeichnete Bilder (in Safari liegen sie doppelt) | 124 MB | rund 35 MB |
 
 Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
 
@@ -51,7 +53,8 @@ Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schrei
 2. Braucht es zwei Fassungen, beide ausschreiben: `GGFINGER.an() ? 'a' : 'b'`. Keine Ersetzung zur Laufzeit, sonst fehlt der Satz im Englischen.
 3. Nichts nur auf einer Taste: Wer zu Fuß eine Taste benutzt, gibt `finger` mit oder zeigt einen Knopf (`GGFINGER.druecke(k)`, `GGFINGER.halte(k, an)`).
 4. Fenster über `GG.melde` anmelden, dann gilt „eines auf einmal“ und Schließen mit einem Tipp.
-5. Zahlenreihen eines Netzes am Netz selbst holen (`geometry.attributes.x.array`), nicht nebenher aufheben: Eine zweite Stelle, die sie festhält, hält sie im Speicher. Listen, aus denen gebaut wurde, danach leeren.
+5. Eine Leinwand, die nur einmal bemalt wird, in keiner Variablen des Moduls behalten: Ihre Textur genügt, und nur dann kann sie gehen.
+6. Zahlenreihen eines Netzes am Netz selbst holen (`geometry.attributes.x.array`), nicht nebenher aufheben: Eine zweite Stelle, die sie festhält, hält sie im Speicher. Listen, aus denen gebaut wurde, danach leeren.
 
 ## Prüfen
 
