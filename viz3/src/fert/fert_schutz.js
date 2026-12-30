@@ -9,7 +9,7 @@
 //   FSCHUTZ.griffe(q, i)          for one of the two: { von: he stands there, L: [[item, from, to] …], bis } in seconds          .dauer(q)  how long such a step is
 //   FSCHUTZ.BRETT                 the stand, metres in a frame of its own: x along the board, +y where one stands, z up      .haken(i, item)  → [x, y, z, heading] where a thing hangs
 //   FSCHUTZ.STEH(i)               → [x, y] where he stands to reach his hooks
-//   FSCHUTZ.platz(plan, A, dach)  → { x, y, az, m: metres on foot from the mill, eng, dach } where the stand is in the frame of the saw (the plan of FHALLE, the trips of A): out of everybody's way
+//   FSCHUTZ.platz(plan, A, dach, tore)  → { x, y, az, m: metres on foot from the mill, eng, dach } where the stand is in the frame of the saw (the plan of FHALLE, the trips of A): out of everybody's way
 //   FSCHUTZ.brett()               nets of the stand ('fest')         .maske()  nets of the half mask: 'maske' (zero: the middle of its rim, +y the way he looks), 'band' (what goes round the head)
 import { FNETZ } from './fert_netz.js';
 import { FHALLE } from './fert_halle.js';
@@ -281,7 +281,7 @@ export const FSCHUTZ = (() => {
   };
   // dach: roofs over the place, [{ x, y, az, w, d }] in the frame of the saw: under one of them it stays dry – that is worth two steps more
   const REGEN = 3;
-  function platz(plan, A, dach = []) {
+  function platz(plan, A, dach = [], tore = []) {
     const { w, d } = BRETT,
       S = plan.ort.saege || { x: 0, y: 0 },
       her = [S.x - 1.2, S.y + 0.75], // from there he comes: beside the open end of the rails
@@ -344,6 +344,8 @@ export const FSCHUTZ = (() => {
         }
         for (const r of frei) male(r, k, eng);
         for (const r of karre) male(r, k, 0);
+        // (nor in a gate: there everybody goes in and out)
+        for (const r of tore) male(r, k, 0);
         for (const r of spur) male(r, k, luft);
         for (let j = 0; j < ny; j++)
           for (let i = 0; i < nx; i++) {

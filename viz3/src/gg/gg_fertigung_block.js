@@ -868,9 +868,8 @@ export const GGFBLOCK = (() => {
     const A = S.A,
       plan = S.halle.plan,
       SCH = A.schritte,
-      erst = D.find(d => d && (d[0][0] || d[1][0])),
-      von = erst ? erst[0][0] || erst[1][0] : [0, 1.6, 0],
-      aussen = GGFHALLE.draussen(S.halle.P, plan, von),
+      // (from where the trolley waits at the mill: there is room, he himself stands too close to his table to begin a way)
+      aussen = GGFHALLE.draussen(S.halle.P, plan, plan.ort.saege.wagen),
       F9 = new Map(),
       // a trip as it goes on: where he is, five times a second
       fahrt = s => {
@@ -2464,7 +2463,7 @@ export const GGFBLOCK = (() => {
     FSCHUTZ.dazu(A, FBLOCK.zeiten);
     // (home from the packing table: as long as the way out is)
     FKOMMEN.dazu(A, FBLOCK.zeiten, { d: 5.4 });
-    S.schutz = FSCHUTZ.platz(G.plan, A, GGFHALLE.daecher(ortP));
+    S.schutz = FSCHUTZ.platz(G.plan, A, GGFHALLE.daecher(ortP), GGFHALLE.tore(ortP));
   }
   function zeig(o = {}) {
     const ortP = ortSaege();

@@ -855,6 +855,19 @@ export const GGFHALLE = (() => {
     FSTOFF.frei(H.G);
     H.G.removeFromParent();
   }
+  // V65: before the gates of the halls, as wide as they are: [[x0, x1, y0, y1] …] in the frame of the saw. Nothing is put down there
+  function tore(P) {
+    const L = [];
+    for (const it of GBAU.state.items || []) {
+      if (it.typ !== 'werkschuppen' || hypot(it.x - P.x, it.y - P.y) > WEIT) continue;
+      const o = GBKAT.opts(it.typ, it.o);
+      if (o.sv !== 'tor') continue;
+      const [a, b] = FWERKST.torFeld(o),
+        E = [[a, o.d / 2 - 0.5], [b, o.d / 2 - 0.5], [b, o.d / 2 + 2.2], [a, o.d / 2 + 2.2]].map(q => WPREIN.lokal(P, ...WPREIN.welt(it, q[0], q[1]))); // prettier-ignore
+      L.push([min(...E.map(q => q[0])), max(...E.map(q => q[0])), min(...E.map(q => q[1])), max(...E.map(q => q[1]))]); // prettier-ignore
+    }
+    return L;
+  }
   // V65: where they come from in the morning and go to in the evening: some steps outside the gate of the hall the work stands in; a workshop under the open sky they enter from the garden
   // (its middle, wherever a way leads there) → { tor: [x, y] a few steps before it, aussen: [x, y] as far off as nobody looks any more } in the frame of the saw, or null
   function draussen(P, plan, von) {
@@ -904,6 +917,7 @@ export const GGFHALLE = (() => {
   return {
     grundriss,
     daecher,
+    tore,
     draussen,
     bau,
     lage,
