@@ -72,8 +72,8 @@ with lib.browser() as b:
         def geh(was): pg.click(f'#ggtop [data-gg={was}]', timeout=60000); pg.wait_for_timeout(500); steps(6); return J(Z)
         z0 = J(Z)
         # „Rückgängig“ between the click and the garden: it does not come
-        E("ENTEIN.zeige('waldgarten'); 0"); steps(1); wird = J("document.querySelectorAll('#ggbib .gg-card.wird').length"); r = geh('undo'); pg.wait_for_timeout(6000); steps(8); z = J(Z)
-        ck('„Rückgängig“ while a garden is being drawn stops it, and it does not come after all', wird == 1 and r == z0 and z == z0 and J("document.querySelectorAll('#ggbib .gg-card.wird').length") == 0, json.dumps([wird, r, z], ensure_ascii=False))
+        E("ENTEIN.zeige('waldgarten'); 0"); wird = bis("document.querySelectorAll('#ggbib .gg-card.wird').length === 1", 6); r = geh('undo'); pg.wait_for_timeout(6000); steps(8); z = J(Z)
+        ck('„Rückgängig“ while a garden is being drawn stops it, and it does not come after all', wird and r == z0 and z == z0 and J("document.querySelectorAll('#ggbib .gg-card.wird').length") == 0, json.dumps([wird, r, z], ensure_ascii=False))
         ok, H = lege('familiengarten', 'Familiengarten'); a = J(Z); h = J(KOPF)
         sicht = J("(b => [...document.querySelectorAll('#ggbib .gg-card')].filter(k => { const r = k.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }).length)(document.getElementById('ggbib').getBoundingClientRect())"); lib.page_shot(pg, OUT, 'kopf')
         ck('a garden lies there: a short head, and the next cards are in sight under it', ok and h[0] and h[1] < 190 and sicht >= 2, json.dumps([h, sicht]))

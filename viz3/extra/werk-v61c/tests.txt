@@ -1,0 +1,2 @@
+# werk-v61c: nur die Prüfung von Garten zu Garten noch einmal – sie wartete nicht, bis die angeklickte Karte sagt, dass sie gezeichnet wird. Am Programm hat sich seit werk-v61b nichts geändert.
+natur_entwurf:zurueck
