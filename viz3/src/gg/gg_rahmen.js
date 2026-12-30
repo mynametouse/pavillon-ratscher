@@ -230,9 +230,9 @@ export const GG = (() => {
       id: 'verschieben-fuss',
       order: 20,
       ansicht: ['fuss'],
-      was: 'Verschieben',
-      wie: `${T('E')} nimmt in die Hand, worauf du schaust; ein Klick setzt es ab.`,
-      finger: '',
+      was: 'Umstellen',
+      wie: 'Hinschauen, klicken, hintragen, klicken.', // (gg/gg_zufuss.js says it in full)
+      finger: 'Antippen, dann „Umstellen“.',
     },
     {
       id: 'drehen',
@@ -551,6 +551,19 @@ export const GG = (() => {
     const { zurueck: a, vor: b } = s;
     s.zurueck = () => f.zurueck(a);
     s.vor = () => f.vor(b);
+    return true;
+  }
+  // V65: the step just made belongs to the one before it (a thing put down and turned a moment later): „Rückgängig“ takes both back at once
+  function verbinde() {
+    if (G.hist.length < 2) return false;
+    const b = G.hist.pop(),
+      a = G.hist.pop();
+    G.hist.push({
+      name: a.name || 'Umstellen',
+      zurueck: () => (un(b), un(a)),
+      vor: () => (re(a), re(b)),
+    });
+    neu();
     return true;
   }
   // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
@@ -1927,7 +1940,7 @@ export const GG = (() => {
     },
     // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
     // (rechnet: something is still being worked out, „Rückgängig“ stops it – v26-haerte)
-    verlauf: { schritt, zurueck, vor, gruppe, rechnet, dazu, oben: s => G.hist[G.hist.length - 1] === s },
+    verlauf: { schritt, zurueck, vor, gruppe, rechnet, dazu, verbinde, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

@@ -549,7 +549,8 @@ export const PLAY = (() => {
     const [fx, fy] = fwd();
     let best = null,
       bs = 1e9;
-    for (const a of candidates()) {
+    // V65: in the planner E means the thing one looks at, and nothing while the hands are full (gg/gg_zufuss.js)
+    for (const a of window.GGZUFUSS ? window.GGZUFUSS.sieb(candidates()) : candidates()) {
       const r = reach(a);
       if (!r) continue;
       let lbl;

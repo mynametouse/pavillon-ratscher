@@ -655,8 +655,9 @@ export const HUD = (() => {
   });
   document.addEventListener('mousemove', e => {
     if (!LOCK.on) return;
+    // V65: the hand to the right looks to the right. It was the other way round (the sign of a drag, which pulls the world along) – up and down were right
     const k = 0.11;
-    look(-e.movementX * k, -e.movementY * k);
+    look(e.movementX * k, -e.movementY * k);
   });
   const stg0 = $('stage');
   stg0.addEventListener(
