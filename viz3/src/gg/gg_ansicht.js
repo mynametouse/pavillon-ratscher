@@ -585,7 +585,7 @@ export const GGANSICHT = (() => {
     S.merke = true;
     // the Vogelblick round what the plan showed: going back, the plan is exactly as it was left
     S.ausPlan = mode === 'orbit' && von === 'top' && !K.c.fokus && !K.c.ort;
-    const T = S.on && !o.sofort && !ruhig() ? GGAR.dauer(A, eigeneKamera()) : 0;
+    const T = S.on && !o.sofort && !S.gleich && !ruhig() ? GGAR.dauer(A, eigeneKamera()) : 0;
     if (T > 0) {
       S.fl = { A, t: 0, T, v, d: A.d };
       GGCAM.fn = kamera;

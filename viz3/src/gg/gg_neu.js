@@ -75,43 +75,44 @@ export const GGNEU = (() => {
   // V62 (the same message): in the garden the network is thin
   // V63 (Falko, 30.12.2026, 10:30: „Läuft es am Handy gut? … Ggf. eigene Handy Version bauen soweit wie nötig“): the same garden in much less memory
   // V64 (Falko, 30.12.2026, 12:41: „Arbeite weiter zur allgemeinen Verbesserung des Tools“): what grows is there as a plant on every device, and one walks in as on the card's picture
+  // V65 (Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern … Also umstellen und alles Mögliche“; 20:10: „Anfassen praktisch machen“)
   const NEUES = [
     {
-      name: 'Mitten im Garten stehen',
-      satz: 'Jede Staude und jedes Gras steht jetzt als Pflanze da, auch dicht vor den Augen',
-      bild: idee('nah'),
+      name: 'Umstellen, wo du stehst',
+      satz: GGFINGER.an()
+        ? 'Antippen, „Umstellen“, mit dem Finger ziehen, hinstellen'
+        : 'Ein Klick nimmt es, Hinschauen trägt es, ein Klick stellt es hin',
+      bild: idee('umstellen'),
       // (into the garden that lies there; else first to the shelf to choose one)
       hin: GG => (window.GGFERTIG && window.GGFERTIG.hin(0)) || GG.bibliothek.zeige('gaerten'),
     },
     {
-      name: GGFINGER.an() ? 'Leichter, und auch ohne Netz' : 'Der Garten auf dem Handy',
-      satz: GGFINGER.an()
-        ? 'Er braucht viel weniger Speicher und öffnet sich auch mitten auf der Wiese'
-        : 'Alles mit dem Finger, viel leichter und auch ohne Netz. So kommt er dorthin',
-      bild: idee('handy'),
-      hin: () => window.GGHANDYLINK.zeige(),
+      name: 'Vorschläge, die man lesen kann',
+      satz: 'Die Namen stehen im Plan, und zu jedem Platz steht, warum er dort liegt',
+      bild: idee('lesen'),
+      hin: GG => (window.ENTEIN ? window.ENTEIN.oeffne() : GG.bibliothek.zeige('gaerten')),
     },
     {
-      name: 'Gärten vergleichen',
-      satz: 'Eine Vorlage nach der anderen hinlegen, „Rückgängig“ holt die vorige zurück',
-      bild: idee('gaerten'),
-      hin: regal('gaerten'),
+      name: 'Pflaster, Klinker, Rasengitter',
+      satz: 'Einfahrt oder Terrasse ziehen. Ein Auto zum Hinstellen zeigt, ob der Platz reicht',
+      bild: idee('pflaster'),
+      hin: regal('wege', 'Wege und Plätze'),
     },
     {
-      name: 'Gartenplan zum Ausdrucken',
-      satz: 'Plan im Maßstab, jede Pflanze, der Einkauf und was in welchem Monat drankommt',
-      bild: idee('papier'),
-      hin: GG => GG.tue('listen'),
+      name: 'Neun neue Dinge',
+      satz: 'Gartenschach, Matschküche, Sonnenuhr, Slackline, Ampelschirm und mehr',
+      bild: () => karte('moebel', 'al-schach'),
+      hin: regal('dinge'),
     },
     {
       name: 'Bretter aus ganzen Platten',
-      satz: 'Nichts vorher zusägen, aus den Streifen wird noch ein Brett: der Film dazu',
-      bild: idee('ganz'),
+      satz: 'Im Film kommen die Leute durchs Tor, setzen Brille und Gehörschutz auf und laden den Wagen von Hand',
+      bild: idee('leute'),
       hin: ganz,
     },
     {
       name: 'Anderen Garten planen',
-      satz: 'Für Familie und Freunde: Ort suchen, Grenze setzen, Vorschläge ansehen',
+      satz: 'Jedes Grundstück in Deutschland, jetzt auch ein einzelner Schrebergarten',
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
@@ -119,7 +120,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V64',
+  const VERSION = 'V65',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

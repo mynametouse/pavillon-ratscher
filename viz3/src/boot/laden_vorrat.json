@@ -1,0 +1,35 @@
+{
+  "": "natur-start: the source files that work out what the browser keeps from visit to visit (laden_vorrat.js). viz3/build.py makes a mark of their text, group by group: a changed file, a new mark, and the result is worked out anew once. 'alle' counts for every group. 'ohne Einfluss': what these files import besides and has no say in the numbers put away; viz3/test/unit/laden_vorrat.test.mjs watches that no import is forgotten.",
+  "alle": ["boot/laden_vorrat.js", "boot/laden_ecken.js"],
+  "gruppen": {
+    "baum ": ["garden/trees.js", "garden/baum_krone.js", "garden/baum_arten.js", "eztree/"],
+    "haus1 spuren": ["garden/details_haus1.js", "garden/garten_kit.js"],
+    "haus1 stoff": ["garden/details_haus1_stoff.js", "garden/details_haus1.js", "garden/garten_kit.js"],
+    "haus2 flecken": ["garden/details_haus2.js", "garden/details_haus2_flecken.js", "garden/garten_kit.js"],
+    "tritt ": ["garden/boden_alt.js", "garden/garten_kit.js"],
+    "maschinen ": ["werk/mod_stoff.js", "werk/mod_form.js", "werk/mod_muster.js"]
+  },
+  "ohne Einfluss": {
+    "core/zufall.js": "only read, for the tests",
+    "core/head.js": "the scene, short names for vectors",
+    "core/assets.js": "loading, materials",
+    "core/geo.js": "places, colliders",
+    "core/mats.js": "materials",
+    "core/kern.js": "the clock of the world",
+    "core/gartenrahmen.js": "where the site lies: only where a tree stands",
+    "garden/site_base.js": "places",
+    "garden/env.js": "places",
+    "garden/stream_geo.js": "places",
+    "garden/baum_licht.js": "the leaves' material",
+    "pavilion/interior.js": "names of things",
+    "garden/details_haus2_netz.js": "nets, not the stains",
+    "garden/details_haus2_dinge.js": "nets, not the stains",
+    "garden/details_haus2_werkzeug.js": "nets, not the stains",
+    "garden/details_haus2_stube.js": "nets, not the stains",
+    "garden/details_haus2_garage.js": "nets, not the stains",
+    "grund/tempo/an.js": "the bark's pictures, not the shape",
+    "grund/tempo/fein.js": "the bark's pictures, not the shape",
+    "grund/tempo/hoch.js": "the bark's pictures, not the shape",
+    "grund/tempo/baum_spaet.js": "when a tree is grown, not how"
+  }
+}

@@ -77,6 +77,9 @@ def gemalt():
     return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M)) | set(re.findall(r"'([a-z0-9-]+)': \d", u[:u.index('}')]))
 
 
+LANG = {'al-slackline': dict(dreh=38, el=17, fov=30, fuell=(0.92, 0.86)), 'al-reck': dict(dreh=38, el=15, fov=30), 'al-fahnenmast': dict(dreh=24, el=5, fov=30, oben=0.48)}
+
+
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
@@ -91,7 +94,8 @@ def rezept(e):
         h = e['mass'][1]
         # front right like a building; small things and what stands on a table from higher up, flat things (a plate, a rug) from 45°
         el = 45 if h < 0.06 else 34 if (e.get('klein') or h < 0.35) else 26
-        return dict(dreh=28, el=el, fov=30)
+        # v65-dinge: what is long and thin is seen along its length, of a flag its upper half
+        return LANG.get(e['id']) or dict(dreh=28, el=el, fov=30)
     if e['art'] == 'vorlage':
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
@@ -872,6 +876,7 @@ def urteil(R, e, rz):
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
     duenn = (e.get('art') == 'moebel' and e['mass'][2] <= 0.05) or e['id'] in ('vs-regner', 'vs-tropf', 'pf-mikro')     # natur-wasser: a hose, thin pipes
+    duenn = duenn or e.get('id') in LANG     # v65-dinge: a webbing eight metres long, three bars, a pole
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today

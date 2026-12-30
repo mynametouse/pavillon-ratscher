@@ -34,12 +34,12 @@ export const KLEINGARTEN = (() => {
       m = L.reduce((q, b) => q + b.grund, heute),
       n = `${m2(m)} m²`,
       sag = (stufe, text) => [stufe, 'kleingarten-laube', text, GESETZ];
-    if (!L.length) return B.length ? ['hint', 'kleingarten-laube', 'Gewächshaus im Kleingarten: Ob und wie groß, sagt die Gartenordnung.', VEREIN] : null; // prettier-ignore
+    if (!L.length) return B.length ? ['hint', 'kleingarten-laube', 'Gewächshaus im Schrebergarten: Ob und wie groß, sagt die Gartenordnung.', VEREIN] : null; // prettier-ignore
     if (m > LAUBE + 0.05)
-      return sag('warn', heute ? `Mit dem, was schon steht, sind es ${n} unter Dach. Im Kleingarten sind höchstens 24 m² erlaubt.` : L.length > 1 ? `Zusammen ${n} unter Dach: Im Kleingarten sind höchstens 24 m² erlaubt.` : `${L[0].name}, ${n}: Im Kleingarten sind höchstens 24 m² erlaubt.`); // prettier-ignore
+      return sag('warn', heute ? `Mit dem, was schon steht, sind es ${n} unter Dach. Im Schrebergarten sind höchstens 24 m² erlaubt.` : L.length > 1 ? `Zusammen ${n} unter Dach: Im Schrebergarten sind höchstens 24 m² erlaubt.` : `${L[0].name}, ${n}: Im Schrebergarten sind höchstens 24 m² erlaubt.`); // prettier-ignore
     if (L.filter(b => !b.an).length + (heute ? 1 : 0) > 1)
-      return sag('hint', `Zusammen ${n} unter Dach: Die Größe passt, erlaubt ist im Kleingarten aber nur eine Laube.`); // prettier-ignore
-    return sag('gut', heute || L.length > 1 ? `Zusammen ${n} unter Dach: Im Kleingarten sind bis 24 m² erlaubt.` : `${L[0].name}, ${n}: Bis 24 m² ist im Kleingarten eine Laube erlaubt.`); // prettier-ignore
+      return sag('hint', `Zusammen ${n} unter Dach: Die Größe passt, erlaubt ist im Schrebergarten aber nur eine Laube.`); // prettier-ignore
+    return sag('gut', heute || L.length > 1 ? `Zusammen ${n} unter Dach: Im Schrebergarten sind bis 24 m² erlaubt.` : `${L[0].name}, ${n}: Bis 24 m² ist im Schrebergarten eine Laube erlaubt.`); // prettier-ignore
   }
   const zaehlt = it => BEET.has(typ(it)) || (typ(it) === 'beet-frei' && PFLANZUNG.has(((it.B && it.B.o) || it.o || {}).pflanzung)); // prettier-ignore
   // beds by their ground, trees and bushes by their crown where it does not stand in such a bed already
@@ -55,8 +55,8 @@ export const KLEINGARTEN = (() => {
       s = Math.round(soll),
       warum = 'So hat es der Bundesgerichtshof entschieden (17.6.2004, III ZR 281/03), gemeint ist die Anlage im Ganzen. Was heute schon wächst, kommt dazu. Baumkronen zählen hier mit, viele Vereine rechnen anders.'; // prettier-ignore
     return ess >= soll
-      ? ['gut', 'kleingarten-drittel', `Obst und Gemüse auf etwa ${n} m², das sind ${Math.min(100, Math.round((ess / flaeche) * 100))} % deines Gartens. Im Kleingarten soll es ein Drittel sein.`, warum] // prettier-ignore
-      : ['hint', 'kleingarten-drittel', (ess < 1 ? 'Obst und Gemüse: noch nichts im Plan.' : `Obst und Gemüse: bisher etwa ${n} m² im Plan.`) + ` Im Kleingarten soll es ein Drittel sein, hier ${s} m².`, warum]; // prettier-ignore
+      ? ['gut', 'kleingarten-drittel', `Obst und Gemüse auf etwa ${n} m², das sind ${Math.min(100, Math.round((ess / flaeche) * 100))} % deines Gartens. Im Schrebergarten soll es ein Drittel sein.`, warum] // prettier-ignore
+      : ['hint', 'kleingarten-drittel', (ess < 1 ? 'Obst und Gemüse: noch nichts im Plan.' : `Obst und Gemüse: bisher etwa ${n} m² im Plan.`) + ` Im Schrebergarten soll es ein Drittel sein, hier ${s} m².`, warum]; // prettier-ignore
   }
   function rat(items, site, plants = []) {
     if (!gilt((site || {}).kleingarten) || !(items.length || plants.length)) return [];

@@ -228,7 +228,7 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
       for (const w of GPLAN.warnings || [])
         if (w.level === 'warn' || w.level === 'hint') L.push({ lv: w.level, text: w.text, grund: w.why || '' });
     }
-    L = L.slice().sort((a, b) => (a.lv === 'warn' ? 0 : 1) - (b.lv === 'warn' ? 0 : 1));
+    L = L.slice().sort((a, b) => GBHINWEIS.rang(a) - GBHINWEIS.rang(b));
     return GBHINWEIS.gruppen(L); // V48: one matter once, its places behind it
   }
   // what has to be bought: what stands or grows already is not (planer-pruefer)

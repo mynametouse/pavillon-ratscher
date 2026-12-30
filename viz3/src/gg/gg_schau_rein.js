@@ -432,8 +432,8 @@ export const GGSCHREIN = (() => {
     if (G.innen) F.roh.set(G.innen); // (natur waerme: the floor of the house the device stands in)
     for (const T of P.W.teile)
       if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
-      // v45-aufbau: … and what still stands where it will be fetched from
-      else if (T.wo && P.gesetzt.has(T.id)) {
+      // v45-aufbau: … and what still stands where it will be fetched from (a frame one walks through is no wall there either)
+      else if (T.wo && !T.tuer && P.gesetzt.has(T.id)) {
         const b = woKasten(P, T.id);
         if (b[4] < 1.85 && b[5] > 0.06)
           fuer(G, b[0], b[1], b[2], b[3], b[5] > 0.5 ? KOERPER : 0.1, k =>

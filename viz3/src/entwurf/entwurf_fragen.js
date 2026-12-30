@@ -5,6 +5,8 @@
 //   ENTFRAGEN.ZEIGEN              what one can point at on the plan: [{ id, name, satz }] → info of ENTLAGE.lies { kueche, eingang, blick, einblick, laut, nass, frei }
 //   ENTFRAGEN.programm(L, K, antworten)   → W, the programme a design is drawn with; W.fest: what somebody asked for himself
 //   ENTFRAGEN.naechste(L, antworten)      the question that changes most now, or null
+import { GBFORM } from '../gbau/gb_form.js';
+import { KLEINGARTEN } from '../gbau/gb_kleingarten.js';
 export const ENTFRAGEN = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const FRAGEN = [
@@ -155,6 +157,14 @@ export const ENTFRAGEN = (() => {
     }
     // (vegetables ask for more time than all the rest: as many as somebody has the hours for, unless he has asked for them)
     if (!W.fest.gemuese && W.gemuese) W.gemuese *= [0.45, 1, 1.35][clamp(W.pflege || 2, 1, 3) - 1];
+    // V65: a plot in a colony of allotments has a law of its own (gbau/gb_kleingarten.js): a third of it for fruit and vegetables, one hut and no second one, hedges one looks over
+    if (KLEINGARTEN.gilt(L.site.kleingarten)) {
+      W.schreber = W.obst = true;
+      W.gemuese = Math.max(W.gemuese, clamp(g * 0.21, 14, 85));
+      W.hecke = Math.min(W.hecke, 1.2);
+      if ((L.site.buildings || []).some(b => !b.nachbar && b.foot && GBFORM.inhalt(b.foot) > 5)) W.schuppen = false;
+      if (W.haus !== 'gewaechs' && !W.fest.haus) W.haus = null;
+    }
     return W;
   }
   const naechste = (L, antworten = {}) => FRAGEN.find(f => antworten[f.id] === undefined) || null;

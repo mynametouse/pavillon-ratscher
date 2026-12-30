@@ -10,6 +10,7 @@
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
 import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
+import { ENTHIER } from '../../entwurf/entwurf_hier.js';
 import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
 import { ENTWORTE } from '../../entwurf/entwurf_worte.js';
 import { ENTWURF } from '../../entwurf/entwurf.js';
@@ -60,10 +61,10 @@ export const ENTWMOTOR = (() => {
       },
       // the plant adviser itself looks at a planting
       // (alles: also that a fruit tree finds nobody to pollinate it – the engine's own orchard sees to that itself. V59: the garden that is laid out measures its trees a little larger than
-      // the plot the engine was given: in Falko's forest garden two shrubs stood in 83 % shade where 80 are allowed)
+      // the plot the engine was given: in Falko's forest garden two shrubs stood in 83 % shade where 80 are allowed, V65: in Schiller's garden an apple in 54 where 50 are)
       nachsehen: (P, alles) =>
         recht
-          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, { dunkel: 0.72 }).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, { dunkel: 0.72, sonne: 0.44 }).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
           : [],
       // does it suit climate and soil?
       darf(id) {
@@ -92,7 +93,8 @@ export const ENTWMOTOR = (() => {
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
-  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus)$/,
+  // (V65: and the pergola on a slab)
+  const HUETTE = /^(schuppen|laube|sauna|pulthaus|gewaechshaus|pergola)$/,
     FEST = new Map(); // kind and measures → what it lacks as it is
   function fest(it) {
     if (!HUETTE.test(it.typ)) return it;
@@ -149,7 +151,7 @@ export const ENTWMOTOR = (() => {
       id: D.K.id,
       name: I.name,
       satz: D.text.idee,
-      warum: D.eignungSatz,
+      warum: ENTHIER.satz(D), // what is special about it on this plot
       gruende: D.text.warum, // why everything lies where it lies: for the window and for the garden on paper
       wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),

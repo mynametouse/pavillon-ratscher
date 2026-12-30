@@ -4067,7 +4067,7 @@ export const GBIDEEN = (() => {
       const plan = { items: idee.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
         seen = new Set();
       for (const age of o.alter || [0, 10, 20])
-        for (const w of GPRULES.check(plan, db, S, { year: 2026, age, dunkel: o.dunkel })) {
+        for (const w of GPRULES.check(plan, db, S, { year: 2026, age, dunkel: o.dunkel, sonne: o.sonne })) {
           const key = w.key + '|' + w.items.join(',') + '|' + w.level;
           if (seen.has(key)) continue;
           seen.add(key);

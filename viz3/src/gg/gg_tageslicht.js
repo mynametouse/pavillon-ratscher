@@ -5,6 +5,7 @@
 // no test ever saw that (wetter/wetter.js asks nothing in an automated browser). It is lent: the game's clock waits (time/clock.js leihe), clock and weather
 // are as they were when one leaves. A season, an hour, a mood, a weather one chooses stays until then; „Zurück zu heute“ leads back to this light.
 //   GGTAGLICHT.schoen()   that hour (minutes) for the day there is
+//   GGTAGLICHT.frueh(ja)  the light before the planner is there, while the page loads (natur-start)
 //   GGTAGLICHT.S          { vor: the game's own day, minute and weather while the planner is open, or null; wetter: the one lent }
 import { KERN } from '../core/kern.js';
 import { CLOCK } from '../time/clock.js';
@@ -86,6 +87,8 @@ export const GGTAGLICHT = (() => {
     const w = luft();
     if (w !== S.wetter && WETTER.S.preset === S.wetter && !GGSTIMMUNG.cur) WETTER.preset((S.wetter = w));
   }, 'gg/gg_tageslicht');
-  return { S, schoen };
+  // natur-start: the planner is on its way while the page still loads (modus/modus.js): its light is there before the first picture is prepared. false: somebody chose another mode meanwhile
+  const frueh = ja => (ja ? an() : S.vor && !(window.GG && window.GG.on) && aus());
+  return { S, schoen, frueh };
 })();
 window.GGTAGLICHT = GGTAGLICHT;

@@ -1,4 +1,4 @@
-// The three invented properties of the general garden planner (viz3/planer/beispiele/*.json): flat, on a slope, L-shaped. Nobody lives there: the gardens are made up, only their
+// The four invented properties of the general garden planner (viz3/planer/beispiele/*.json): flat, on a slope, L-shaped, an allotment. Nobody lives there: the gardens are made up, only their
 // coordinates lie in public parks, so that sun and climate fit.   node tools/planer/beispiele.mjs
 import fs from "node:fs";
 import { GRUND } from "../../viz3/src/grund/grund_schema.js";
@@ -649,8 +649,98 @@ function gehwege(U) {
   U.wege.push(feldweg);
   nachbar(lform, { haus: [-8, -36, 9, 9], lot: [-23, 7, -24], vorn: -1, dreh: 8, seite: 1, strasse: feldweg, gehweg: 0 }); // prettier-ignore
 }
+// 4. an allotment (V65, docs/features/kleingarten.md): 300 m² in a colony, a hut at the end of the path, fruit trees, a few beds, and round it more of the same
+const klein = {
+  v: 1,
+  id: "beispiel-schrebergarten",
+  name: "Schrebergarten mit Laube",
+  ort: { lat: 51.3286, lon: 12.3561, land: "DE", bundesland: "SN", hoehe: 109, zeitzone: "Europe/Berlin" }, // prettier-ignore
+  grenze: [[-6.2, -12], [6.3, -12.1], [6.2, 12], [-6.3, 11.9]], // prettier-ignore
+  gelaende: {
+    ...gitter(-32, -38, 1, 65, 77, ebenH),
+    fern: gitter(-300, -300, 20, 31, 31, (x, y) => ebenH(x, y) + 0.7 * Math.sin(x / 160) * Math.cos(y / 150)), // prettier-ignore
+  },
+  bestand: [
+    haus("haus1", { grundriss: kasten(2.6, 8.5, 5, 4.4), traufe: 2.25, first: 2.95, dach: "sattel", az: 90, funktion: "laube", aussehen: { wand: { stoff: "holz", farbe: "#8f6242" }, dach: { stoff: "ziegel", farbe: "#9c5640" }, rahmen: "#f2efe6", sprossen: 1, laeden: "#4a6f55", tuer: "#4a6f55" } }), // prettier-ignore
+    { id: "flaeche1", typ: "flaeche", art: "terrasse", umriss: [[0.1, 3.7], [5.1, 3.7], [5.1, 6.3], [0.1, 6.3]] }, // prettier-ignore
+    { id: "weg1", typ: "weg", linie: [[1.4, -12], [1.4, 3.8]], breite: 0.9, belag: "platten" }, // prettier-ignore
+    baum("baum1", -3.5, 3.6, 4.4, 4.6, "apfel"),
+    baum("baum2", 4.2, -5.4, 3.4, 3.9, "pflaume"),
+    { id: "strauch1", typ: "strauch", x: -5.1, y: 9.6, krone: 1.9, hoehe: 2.2, art: "flieder" }, // prettier-ignore
+    { id: "hecke1", typ: "hecke", linie: [[-5.8, -11.5], [0.4, -11.6]], breite: 0.7, hoehe: 1.1, art: "liguster" }, // prettier-ignore
+    { id: "hecke2", typ: "hecke", linie: [[2.4, -11.6], [5.8, -11.7]], breite: 0.7, hoehe: 1.1, art: "liguster" }, // prettier-ignore
+    { id: "zaun1", typ: "zaun", linie: [[-6.1, -11.9], [-6.2, 11.8], [6.1, 11.9], [6.2, -12]], hoehe: 1, art: "draht" }, // prettier-ignore
+  ],
+  umgebung: { radius: 120, haeuser: [], baeume: [], wege: [], flaechen: [], linien: [] }, // prettier-ignore
+  boden: { art: "lehm", ph: 6.8 },
+  kleingarten: { name: "", stand: "2026-12-30" },
+  quellen: ERFUNDEN.map((q) => ({ ...q, was: "Garten, Laube, Bäume", stand: "2026-12-30" })), // prettier-ignore
+};
+{
+  const U = klein.umgebung,
+    r = GRUND.r2,
+    z = (i, j, k) => (((i * 7919 + j * 104729 + k * 31337) % 1009) + 1009) % 1009 / 1009, // prettier-ignore
+    B = 12.5,
+    // rows of gardens: the way they open to, the far end, and which side of it they lie on
+    REIHEN = [
+      { y0: -12, y1: 12, weg: -1 },
+      { y0: 36.2, y1: 12.2, weg: 1 },
+      { y0: -15, y1: -39, weg: 1 },
+      { y0: -66, y1: -42, weg: 1 },
+    ];
+  REIHEN.forEach(({ y0, y1 }, j) => {
+    const v = Math.sign(y1 - y0),
+      y = (t) => r(y0 + v * t); // metres from the way into the garden
+    for (let i = -5; i <= 5; i++) {
+      if (!i && !j) continue;
+      const x = i * B,
+        rechts = z(i, j, 1) > 0.5 ? 1 : -1,
+        lw = r(4.2 + z(i, j, 2) * 1.2),
+        ld = r(3.6 + z(i, j, 3) * 1),
+        hinten = z(i, j, 4) > 0.3, // the hut at the far end, or near the way
+        lx = r(x + rechts * (B / 2 - 1.2 - lw / 2)),
+        ly = hinten ? 24 - 1.3 - ld / 2 : 4 + ld / 2,
+        kiste = (a, b, c, d) => [[r(a), y(b)], [r(c), y(b)], [r(c), y(d)], [r(a), y(d)]]; // prettier-ignore
+      U.flaechen.push({ art: "rasen", umriss: kiste(x - B / 2 + 0.3, 0.5, x + B / 2 - 0.3, 23.7) }); // prettier-ignore
+      U.haeuser.push({ grundriss: kiste(lx - lw / 2, ly - ld / 2, lx + lw / 2, ly + ld / 2), traufe: 2.2, first: r(2.8 + z(i, j, 5) * 0.4), dach: z(i, j, 6) > 0.4 ? "sattel" : "pult", az: 90, funktion: "laube" }); // prettier-ignore
+      U.flaechen.push({ art: "terrasse", umriss: kiste(lx - lw / 2, hinten ? ly - ld / 2 - 2.4 : ly + ld / 2 + 2.4, lx + lw / 2, hinten ? ly - ld / 2 - 0.1 : ly + ld / 2 + 0.1) }); // prettier-ignore
+      const gx = r(x + rechts * 0.6);
+      U.wege.push({ linie: [[gx, y(0)], [gx, y(hinten ? ly - ld / 2 - 2.3 : 16)]], breite: 0.8, belag: z(i, j, 7) > 0.5 ? "platten" : "kies" }); // prettier-ignore
+      // the beds, on the side away from the hut
+      const bx = x - rechts * (B / 2 - 1),
+        n = 3 + Math.floor(z(i, j, 8) * 4),
+        b0 = hinten ? 3 : 8;
+      for (let k = 0; k < n; k++) {
+        const [a, c] = [bx, bx + rechts * 4].sort((p, q) => p - q);
+        U.flaechen.push({ art: "beet", umriss: kiste(a, b0 + k * 1.75, c, b0 + k * 1.75 + 1.2) }); // prettier-ignore
+        if (k % 2) U.linien.push({ typ: "hecke", linie: [[r(a + 0.3), y(b0 + k * 1.75 + 0.6)], [r(c - 0.3), y(b0 + k * 1.75 + 0.6)]], breite: 0.5, hoehe: r(0.35 + 0.4 * z(i, j, 9 + k)), art: "hainbuche" }); // prettier-ignore
+      }
+      // one or two fruit trees and a few berries
+      const ob = ["apfel", "pflaume", "kirsche", "apfel"];
+      U.baeume.push([r(x - rechts * 3), y(hinten ? 17 + z(i, j, 14) * 3 : 20), r(3.4 + z(i, j, 15) * 1.4), r(3.6 + z(i, j, 16)), ob[(i + 9) % 4]]); // prettier-ignore
+      if (z(i, j, 17) > 0.45) U.baeume.push([r(x + rechts * 3.4), y(hinten ? 8 + z(i, j, 18) * 3 : 17), 3.4, 3.8, ob[(i + j + 10) % 4]]); // prettier-ignore
+      for (let k = 0; k < 3; k++) U.baeume.push([r(x - rechts * (B / 2 - 1.1)), y(15 + k * 1.7), 1.3, 1.3, ["hartriegel", "hundsrose", "forsythie"][(i + k + 9) % 3]]); // prettier-ignore
+      // a clipped hedge at the way with a gate in it, wire to the next one
+      const h = r(0.9 + z(i, j, 19) * 0.4);
+      for (const [a, c] of [[x - B / 2 + 0.3, gx - 0.8], [gx + 0.8, x + B / 2 - 0.3]]) if (c - a > 0.6) U.linien.push({ typ: "hecke", linie: [[r(a), y(0.5)], [r(c), y(0.5)]], breite: 0.7, hoehe: h, art: z(i, j, 20) > 0.5 ? "liguster" : "hainbuche" }); // prettier-ignore
+      if (i < 5 && !(j === 0 && (i === -1 || i === 0))) U.linien.push({ typ: "zaun", linie: [[r(x + B / 2), y(0.3)], [r(x + B / 2), y(23.8)]], breite: 0.08, hoehe: 1, art: "draht" }); // prettier-ignore
+    }
+  });
+  // the ways of the colony, the road to it, and what stands round its edge
+  for (const [L, breite, belag] of [
+    [[[-74, -13.5], [74, -13.6]], 2.7, "kies"], // prettier-ignore
+    [[[-74, 37.8], [74, 37.7]], 2.7, "kies"], // prettier-ignore
+    [[[-74, -40.5], [74, -40.6]], 2.7, "kies"], // prettier-ignore
+    [[[-74, 40], [-74, -68]], 3, "kies"], // prettier-ignore
+    [[[74, 40], [74, -68]], 3, "kies"], // prettier-ignore
+    [[[-140, -72], [140, -73]], 5.5, "asphalt"], // prettier-ignore
+  ])
+    U.wege.push({ linie: L, breite, belag });
+  for (let k = 0; k < 13; k++) U.baeume.push([r(-72 + k * 12 + 3 * z(k, 7, 1)), r(44 + 4 * z(k, 7, 2)), r(6.5 + 3 * z(k, 7, 3)), r(9 + 5 * z(k, 7, 4)), ["linde", "ahorn", "birke", "eberesche"][k % 4]]); // prettier-ignore
+  for (const x of [-80, 80]) for (let k = 0; k < 7; k++) U.baeume.push([r(x + 3 * z(k, x, 1)), r(-60 + k * 15), r(6 + 3 * z(k, x, 2)), r(8 + 5 * z(k, x, 3)), ["hainbuche", "birke", "ahorn"][k % 3]]); // prettier-ignore
+}
 fs.mkdirSync(ZIEL, { recursive: true });
-for (const [name, p] of Object.entries({ eben, hang, "l-form": lform })) {
+for (const [name, p] of Object.entries({ eben, hang, "l-form": lform, schrebergarten: klein })) {
   const r = GRUND.lies(p);
   if (r.fehler.length || r.hinweise.length)
     throw new Error(name + ": " + [...r.fehler, ...r.hinweise].join(" · "));

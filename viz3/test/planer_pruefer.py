@@ -82,7 +82,8 @@ with lib.browser() as b:
     for t in (0.2, 0.5, 0.8):
         p = E("""([r, id, t]) => { const R = GG.regale.find(q => q.id === r), e = R.eintraege().find(q => q.id === id), K = WAND; if (e.klick) e.klick(); else GG.arm(e.art || R.art || 'bau', e.id); GAME.step(0.05);
           const x = K.a[0] + (K.b[0] - K.a[0]) * t, y = K.a[1] + (K.b[1] - K.a[1]) * t, v = new THREE.Vector3(x, KERN.ground(x, y) + 2, -y).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }""", [*S[:2], t])
-        pg.mouse.move(p[0] - 3, p[1]); pg.mouse.move(*p); E("GAME.step(0.05)"); pg.mouse.down(); pg.mouse.up(); E("GAME.step(0.05); GG.arm(null)")
+        # (mouse.click sends press and release together; one after the other, a busy machine makes a long press of them)
+        pg.mouse.move(p[0] - 3, p[1]); pg.mouse.move(*p); E("GAME.step(0.05)"); pg.mouse.click(*p); E("GAME.step(0.05); GG.arm(null)")
     L = E("""v => GBAU.state.items.slice(v).map(q => { const K = WAND, d = (q.x - K.a[0]) * K.n[0] + (q.y - K.a[1]) * K.n[1]; return { id: q.id, art: q.type || q.kind || q.art, ab: +d.toFixed(2) }; })""", vor)
     ck('a lamp hangs on the wall of the own house', len(L) >= 1 and all(-0.1 < q['ab'] < 0.5 for q in L), json.dumps(L))
     pg.wait_for_timeout(900); H = E("GG.hinweise().map(h => h.text)")
@@ -134,7 +135,7 @@ with lib.browser() as b:
     ck('a click is a click, however long the machine takes to answer it', Z[0] == 1, json.dumps(Z)); E("window.FREEZE = true")  # (a whole garden seen from above, drawn without a graphics card: a click by hand waited half a minute for its picture)
 
     # --- the drafts' window lies on the library's cards: it goes with the next click there, and the name just typed is kept; what things cost is one price
-    pg.click('#ggtop [data-gg=entwplus]'); pg.click('#ggpop [data-entwname]'); pg.keyboard.type('Am Hang'); offen = E("GG.fenster"); r = pg.locator('#ggbib input').first.bounding_box(); pg.mouse.click(r['x'] + 8, r['y'] + r['height'] / 2); pg.wait_for_timeout(400)
+    pg.click('#ggtop [data-gg=entwplus]'); pg.click('#ggpop [data-entwname]'); pg.keyboard.type('Am Hang'); offen = E("GG.fenster"); pg.wait_for_selector('#ggbib input:visible', timeout=60000); r = pg.locator('#ggbib input:visible').first.bounding_box(); pg.mouse.click(r['x'] + 8, r['y'] + r['height'] / 2); pg.wait_for_timeout(400)
     Z = [offen, E("GG.fenster"), E("GBAU.draftName(GBAU.state.entw.cur)")]; ck('the drafts’ window goes with a click on the library', Z == ['entwplus', None, 'Am Hang'], json.dumps(Z))
     Z = E("document.querySelector('#ggtop [data-gg=kosten]').innerText + ' ' + document.querySelector('#ggtop [data-gg=kosten]').title"); ck('one price: nobody is asked for a forest of their own', '€' in Z and 'Holz' not in Z, Z)
 

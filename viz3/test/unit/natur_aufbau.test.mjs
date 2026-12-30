@@ -97,7 +97,8 @@ test('played: nothing is missing for a moment, nothing jumps, everything arrives
   let start = R.ankunft(P, W.ankunft);
   // they come in at the edge towards the gate, one behind the other
   const rand = Math.max(...P.bauH.map(Math.abs));
-  for (const w of P.da) assert.ok(Math.hypot(start.leute[w].x, start.leute[w].y) > rand, `person ${w} begins at the edge`);
+  for (const w of P.da)
+    assert.ok(Math.hypot(start.leute[w].x, start.leute[w].y) > rand, `person ${w} begins at the edge`);
   for (let i = 0; i < W.schritte.length; i++) {
     const D = Q.drehbuch(P, i, start);
     assert.equal(D.geister, 0);
@@ -108,7 +109,10 @@ test('played: nothing is missing for a moment, nothing jumps, everything arrives
         assert.ok(o.da, `${id} is there at ${t.toFixed(2)} s of step ${i + 1}`);
         const v = letzte.get(id),
           d = Math.hypot(o.m[0] - v[0], o.m[1] - v[1], o.m[2] - v[2]);
-        assert.ok(d < 0.62, `${id} moves ${d.toFixed(2)} m in a twentieth of a second (step ${i + 1}, ${t.toFixed(2)} s)`);
+        assert.ok(
+          d < 0.62,
+          `${id} moves ${d.toFixed(2)} m in a twentieth of a second (step ${i + 1}, ${t.toFixed(2)} s)`
+        );
         letzte.set(id, o.m.slice());
       }
     }
@@ -128,7 +132,10 @@ test('the base of the garage: laid from a yard of its own, in three steps', () =
   for (const t of W.teile) delete t.wo;
   W.ohneHof = false;
   assert.deepEqual(W.schritte.map(s => s.id), ['rand', 'splitt', 'platten']); // prettier-ignore
-  assert.equal(W.schritte.reduce((s, q) => s + q.setzt.length, 0), 16 + 4 + 64);
+  assert.equal(
+    W.schritte.reduce((s, q) => s + q.setzt.length, 0),
+    16 + 4 + 64
+  );
   const P = R.plane(W, { frei: () => true, da: [0, 1, 2, 3] });
   let start = null;
   for (let i = 0; i < 3; i++) {
@@ -185,4 +192,94 @@ test('the calendar: every stage follows the one before', () => {
       assert.equal(K[E[0].id][0], 1);
       assert.equal(bis, Math.ceil(E.reduce((s, e) => s + e.tage, 0) - 1e-6));
     }
+});
+
+test('V65: beside somebody who goes a long way into a hall the eye stays out of its rafters', () => {
+  // (Falko, 25.12.2026, 13:06: „… zuschauen können, wie das Ganze aufgebaut wird“. The sheets of the roof are off then, the timber stays: the eye went through it)
+  const W = umzugFilm(),
+    P = R.plane(W, { frei: () => true, da: [0, 1] }),
+    D = Q.drehbuch(P, 0, R.ankunft(P, W.ankunft)),
+    r = 8.4,
+    HOLZ = [[-9, 9, 2.35, 2.5, 2.35, 2.5], [-9, 9, -2.5, -2.35, 2.35, 2.5], [-9, 9, -0.06, 0.06, 3.5, 3.65]]; // prettier-ignore
+  for (let x = -9; x <= 9.01; x += 0.9) HOLZ.push([x - 0.04, x + 0.04, -2.6, 0, 2.45, 3.62], [x - 0.04, x + 0.04, 0, 2.6, 2.45, 3.62]); // prettier-ignore
+  let vorher = 0;
+  for (const [von, nach] of [
+    [
+      [0, 8],
+      [0, -1],
+    ],
+    [
+      [-7, 6],
+      [5, 0],
+    ],
+    [
+      [6, 7],
+      [-6, 1],
+    ],
+    [
+      [-8, 0],
+      [8, 0],
+    ],
+  ]) {
+    D.held = { w: 0, von, nach };
+    const quer = k => {
+      const e = (k.el * Math.PI) / 180,
+        a = (k.az * Math.PI) / 180,
+        K = Array.from({ length: 41 }, (_, i) => [
+          von[0] + ((nach[0] - von[0]) * i) / 40 + Math.sin(a) * Math.cos(e) * r,
+          von[1] + ((nach[1] - von[1]) * i) / 40 + Math.cos(a) * Math.cos(e) * r,
+          1 + Math.sin(e) * r,
+        ]);
+      // (a hand's breadth beside it is as good as through it)
+      return K.filter((p, i) => Q.steckt(p, HOLZ, 0.3) || (i && !Q.freieSicht(K[i - 1], p, HOLZ))).length;
+    };
+    for (const az of [0, 75, 160, 250]) {
+      const o = { az, hind: [], weit: 1 },
+        k = Q.blick(P, D, { ...o, holz: HOLZ, r });
+      vorher += quer(Q.blick(P, D, o));
+      assert.equal(quer(k), 0, `from ${von} to ${nach}, seen from ${az}: ${JSON.stringify(k)}`);
+      assert.ok(k.el <= 50, 'not from straight above');
+    }
+  }
+  assert.ok(vorher > 0, 'without the timbers it would have gone through them');
+});
+
+test('V65: whoever is still inside leaves by the gate: its rail, over it and at its foot, is no wall', () => {
+  // a shed four metres wide, its gate slid open: three walls, a sheet on each side of the opening, the rail with the guides on the ground (one piece, as high as the gate); the ladder hangs outside
+  const WAND = [[-2, -1.96, -2, 2], [1.96, 2, -2, 2], [-1.96, 1.96, -2, -1.96], [-1.96, -1.25, 1.96, 2], [1.25, 1.96, 1.96, 2]], // prettier-ignore
+    haus = [
+      ...WAND.map(b => netz([...b, 0.02, 2.2], RAND)),
+      netz([-2.6, 2.6, 2.06, 2.1, 2.2, 2.3], PLATTEN),
+      netz([-1.3, 1.3, 2.06, 2.1, 0.02, 0.08], PLATTEN),
+      netz([-2.12, -2.04, -1.2, 0.8, 0.9, 1.3], BUNT),
+    ],
+    raus = tuer => {
+      const regeln = [
+          { id: 'wand', name: 'Wand', kg: 20, lager: 'blech', n: [0, 1], je: true, passt: (b, m) => m === RAND },
+          { id: 'schiene', name: 'Laufschiene', kg: 13, lager: 'holz', tuer, n: [0, 1], passt: (b, m) => m === PLATTEN }, // prettier-ignore
+          { id: 'leiter', name: 'Leiter', kg: 9, lager: 'holz', n: [-1, 0], passt: (b, m) => m === BUNT },
+        ],
+        { teile } = Z.nimm(haus, zu, regeln),
+        H = U.haeufen(teile, [[{ art: 'flach', ids: teile.map(t => t.id) }]]),
+        ziel = U.ort(4, -18, -10, 1.1),
+        schritte = K => K.schritt('eins', 'Abbauen', 'Die Leiter', { setzt: K.je('leiter') }, () => K.hol('leiter', 0)),
+        W = U.film({ id: 'schuppen', name: 'Schuppen', teile, von: () => DORT, nach: id => U.nach(ziel, H.lage.get(id)), rahmen: DORT, haus: true, leisten: [], dreh: Z.dreh, ankunft: [[...U.um(DORT, [0, -0.6, 0]).slice(0, 2), 0]], schritte }), // prettier-ignore
+        P = R.plane(W, { frei: () => true, da: [0] }),
+        D = Q.drehbuch(P, 0, R.ankunft(P, W.ankunft)),
+        S = Q.neuerStand();
+      assert.equal(teile.filter(t => t.id === 'schiene').length, 1, 'rail and guides are one piece');
+      // how long he is in the middle of a sheet
+      let drin = 0;
+      for (let t = 0; t <= D.T; t += 0.02) {
+        Q.stand(P, D, t, S);
+        const { x, y } = S.leute[0];
+        if (WAND.some(b => x > b[0] - 0.03 && x < b[1] + 0.03 && y > b[2] - 0.03 && y < b[3] + 0.03)) drin++;
+      }
+      return [D.geister, drin];
+    };
+  assert.deepEqual(raus(true), [0, 0]);
+  const zuvor = raus(false);
+  assert.ok(zuvor[0] > 0 && zuvor[1] > 0, `taken for a wall it shuts him in, and he goes through a sheet: ${zuvor}`);
+  // … and the garage says so of both, rail and frame
+  assert.deepEqual(U.GARAGE.regeln({}, 0.15, 2.25).filter(r => r.tuer).map(r => r.id), ['schiene', 'rahmen']); // prettier-ignore
 });

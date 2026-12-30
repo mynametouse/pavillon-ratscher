@@ -7,6 +7,9 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { GERAET } from '../boot/geraet.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { LADEECKEN } from '../boot/laden_ecken.js'; // natur-start
+import { LADEBILDER } from '../boot/laden_bilder.js';
+import { LADEVORRAT } from '../boot/laden_vorrat.js';
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
@@ -146,6 +149,7 @@ LM.onLoad = () => {
   const l = $('loading');
   if (!LOAD.finished && l && !l.hidden) l.textContent = 'Modell wird aufgebaut …';
   LOAD.allIn = true;
+  LADEVORRAT.sichere(); // natur-start: what was worked out now goes to the browser's store before the pictures need the room
   LOAD.alive = performance.now();
   LOAD.flushT = setTimeout(
     () => {
@@ -218,6 +222,17 @@ if (window.EMBED_URL) {
   THREE.DefaultLoadingManager.setURLModifier(mod);
 }
 export const TXL = new THREE.TextureLoader(LM);
+// natur-start: on the first visit of a version the pictures' files are on their way while the modules still run (boot/laden_bilder.js)
+LADEBILDER.S.voraus =
+  LADEVORRAT.S.an && LADEVORRAT.S.erst && !window.EMBED_URL && !/[?&]novoraus\b/.test(location.search);
+if (LADEBILDER.S.voraus) {
+  const IL = THREE.ImageLoader.prototype,
+    lade = IL.load;
+  IL.load = function (url, ...a) {
+    LADEBILDER.voraus(this.manager.resolveURL((this.path || '') + url));
+    return lade.call(this, url, ...a);
+  };
+}
 // V16b6: phones and tablets get every image from 512 px up at half its size, right when it is loaded – a quarter of the memory on the CPU and
 // the GPU (iPhone: ~880 MB of decoded images made Safari drop the page while the textures went up). Desktop unchanged. Did a load at that level
 // break off anyway (the previous load log is still open and names its level), the next attempt takes a quarter (from 256 px up: half) and keeps
@@ -1381,9 +1396,7 @@ export function toFloatAttrs(g) {
   for (const n of Object.keys(g.attributes)) {
     const a = g.attributes[n];
     if (a.array instanceof Float32Array && !a.normalized) continue;
-    const f = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
-    g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
+    g.setAttribute(n, new THREE.BufferAttribute(LADEECKEN.zahlen(a), a.itemSize));
   }
   return g;
 }
@@ -1471,10 +1484,13 @@ function mergeByMaterial(root) {
     if (list.length < 2) continue;
     try {
       let geos = list.map(o => {
-        let g = o.geometry;
-        if (Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute))
-          g = BufferGeometryUtils.deinterleaveGeometry(g.clone()) || g;
-        g = toFloatAttrs(g.clone());
+        // (natur-start: every row read once into plain numbers of its own; the corners' order is only looked at)
+        const q = o.geometry,
+          g = new THREE.BufferGeometry();
+        for (const [n, a] of Object.entries(q.attributes))
+          g.setAttribute(n, new THREE.BufferAttribute(LADEECKEN.zahlen(a), a.itemSize));
+        g.index = q.index;
+        g.morphTargetsRelative = q.morphTargetsRelative;
         g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         g.morphAttributes = {};
         return g;

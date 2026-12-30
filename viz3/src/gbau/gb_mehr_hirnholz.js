@@ -329,7 +329,12 @@ export const HIRNHOLZ = (() => {
   GBWEG.MIT_RAND.add('hirnholz');
   GBWEG.NAME.hirnholz = 'Weg aus Hirnholz';
   GBWEG.BELAEGE.push({ id: 'hirnholz', name: 'Hirnholz', text: 'Baumscheiben oder Holzklötze aus eigenem Holz' });
-  GBWEG.RAENDER.push({ id: 'robinie', name: 'Spaltholz', text: 'gespaltene Robinie, stehend, jede anders hoch' });
+  GBWEG.RAENDER.push({
+    id: 'robinie',
+    name: 'Spaltholz',
+    text: 'gespaltene Robinie, stehend, jede anders hoch',
+    wenn: o => !GBWEG.PFLASTER.has(o.belag), // (v65-dinge: paving needs an edge that holds it)
+  });
   for (const [id, name, text, o, b] of [
     [
       'hirnholz',

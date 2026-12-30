@@ -1,0 +1,11 @@
+schreber.json, schreber.bin: ein kleines Netz, das auf einem Luftbild sieht, wo ein Schrebergarten aufhört und der nächste anfängt
+a small net that sees on an aerial photo where one allotment ends and the next begins (docs/planer/schreber.md)
+
+Gemacht für diesen Planer. Gelernt an Gärten, die Menschen in OpenStreetMap eingezeichnet haben, auf den offenen Luftbildern der Länder.
+Made for this planner. Taught with plots that people have drawn into OpenStreetMap, on the open aerial photos of the German states.
+
+  Gärten / plots     © OpenStreetMap-Mitwirkende / contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+  Luftbilder / photos  Berlin, Brandenburg, Niedersachsen, Sachsen, Mecklenburg-Vorpommern, Hessen, Baden-Württemberg, Bayern, Thüringen
+                     (die Quellen und Lizenzen nennt der Planer an jedem Bild / named by the planner beside every photo: viz3/src/grund/karte/luftbild.js)
+
+Kein Foto und kein Umriss eines Gartens steckt in den Dateien. / No photo and no outline of a garden is part of the files.

@@ -1799,10 +1799,17 @@ export const GB3D = (() => {
   // colliders and floors of all buildings into the walker's lists
   const MC_ = [],
     MW_ = [];
+  // V65 zu Fuß (gg/gg_zufuss.js): the things carried just now – ids, or null: nothing is – have no walls and no floors till they stand again
+  let getragen = null;
+  function traegt(ids) {
+    getragen = ids && ids.length ? new Set(ids) : null;
+    setCols();
+  }
   function setCols() {
     let nc = 0,
       nw = 0;
     for (const L of LIVE.values()) {
+      if (getragen && getragen.has(L.it.id)) continue;
       for (const c of L.B.cols) {
         if (nc >= MC_.length) {
           MC_.push(COL.length);
@@ -2062,6 +2069,7 @@ export const GB3D = (() => {
     rotOf,
     geoOf, // garten-aufbau: the geometry of one part in the group's frame – gg/gg_aufbau.js builds a thing's phases from it
     sichtbar, // garten-ansicht
+    traegt, // V65 zu Fuß
     geos, // garten-griff: the preview (gg/gg_geist.js) takes the geometries of a thing's options from the same store …
     release, // garten-griff: … and gives them back
     keyOf, // garten-griff: the store's key of an item

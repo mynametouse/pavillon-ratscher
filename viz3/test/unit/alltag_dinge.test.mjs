@@ -26,7 +26,9 @@ test('the things: named, priced, with words to find them by, a hint where one is
     assert.ok(d.id.startsWith('al-') && d.passt.includes('draussen'), d.id);
     assert.ok(d.text.length > 30 && d.text.length <= 112 && /\.$/.test(d.text), d.id + ': a sentence');
     assert.ok(d.such.split(' ').length >= 3, d.id + ': search words');
-    assert.ok(d.preis > 0, d.id + ': a price');
+    // (v65-dinge: the parked car is nothing one buys for the garden, it would be the dearest row of the list)
+    if (d.umsonst) assert.ok(d.preis === 0 && /^al-auto/.test(d.id), d.id);
+    else assert.ok(d.preis > 0, d.id + ': a price');
     if (d.kat === 'sitzen') assert.ok(d.nutzen.some(n => n.art === 'sitzen'), d.id + ': one can sit');
     // the free room the adviser asks for stands on the card, too
     if (d.platz) assert.match(d.text, new RegExp(`[Rr]ingsum .*${d.platz} m frei`), d.id);
@@ -78,7 +80,8 @@ test('nothing lies inside out: a cloth of one-sided stuff shows its right side, 
     schlecht = [];
   for (const d of A.DINGE)
     for (const p of D.teile(d.id)) {
-      if (D.STOFF[p.m].zwei || !['tuch', 'netz'].includes(p.t)) continue;
+      // (v65-dinge: the car is a skin of open pieces, a pane or a rim has no inside: judged below)
+      if (D.STOFF[p.m].zwei || !['tuch', 'netz'].includes(p.t) || /^al-auto/.test(d.id)) continue;
       const g = D.geo(K, p),
         q = (g.index ? g.toNonIndexed() : g).attributes.position,
         m = new THREE.Box3().setFromBufferAttribute(q).getCenter(new THREE.Vector3());
@@ -97,6 +100,51 @@ test('nothing lies inside out: a cloth of one-sided stuff shows its right side, 
       if (p.t === 'tuch' ? ab > auf * 1.05 && auf + ab > 0.0004 && raum < 1e-9 : raum < -1e-9 && ab > auf * 0.1) schlecht.push(`${d.id}: ${p.t} of ${p.m}`);
     }
   assert.deepEqual(schlecht, []);
+});
+
+test('the car: every piece of its skin looks away from the car, every piece of a wheel to its own side, the arches are holes', () => {
+  const A1 = new THREE.Vector3(),
+    B1 = new THREE.Vector3(),
+    C1 = new THREE.Vector3(),
+    N = new THREE.Vector3(),
+    falsch = [];
+  let inBogen = 0;
+  for (const p of D.teile('al-auto')) {
+    if (!['tuch', 'netz'].includes(p.t)) continue;
+    const g = D.geo(K, p),
+      q = (g.index ? g.toNonIndexed() : g).attributes.position;
+    for (let i = 0; i < q.count; i += 3) {
+      A1.fromBufferAttribute(q, i);
+      B1.fromBufferAttribute(q, i + 1);
+      C1.fromBufferAttribute(q, i + 2);
+      const m = A1.clone().add(B1).add(C1).divideScalar(3);
+      N.crossVectors(B1.sub(A1), C1.sub(A1));
+      const l = N.length();
+      if (l < 0.0024) continue; // (slivers of a few square centimetres where the sill meets an arch)
+      N.divideScalar(l);
+      // (three: x across, y up, −z along; an arch's inside looks at its axle)
+      const achse = [1.29, -1.33].find(a => Math.hypot(-m.z - a, m.y - 0.316) < 0.36);
+      if (p.m === 'al_innenschwarz' && Math.abs(m.x) > 0.59 && Math.abs(m.x) < 0.806) {
+        const a = -m.z > 0 ? 1.29 : -1.33;
+        if (N.y * (0.316 - m.y) - N.z * (a + m.z) < -0.02) falsch.push('arch');
+        continue;
+      }
+      if (p.m === 'gummi') {
+        const dy = m.y - 0.316,
+          dz = -m.z - achse;
+        if (N.x * Math.sign(m.x) < -0.2 && N.y * dy - N.z * dz < -0.02) falsch.push('tyre');
+        continue;
+      }
+      const aus = [m.x, (m.y - 0.75) * 0.9, m.z * 0.42];
+      if (N.x * aus[0] + N.y * aus[1] + N.z * aus[2] < -0.12)
+        falsch.push(`${p.m} at ${[m.x, -m.z, m.y].map(v => v.toFixed(2))}`);
+      // nothing of the body's side lies over a wheel
+      if (p.m === 'al_lack' && achse != null && Math.abs(m.x) > 0.7 && Math.hypot(-m.z - achse, m.y - 0.316) < 0.33)
+        inBogen++;
+    }
+  }
+  assert.deepEqual([...new Set(falsch)], []);
+  assert.equal(inBogen, 0);
 });
 
 test('the same thing every time, and nothing of the adviser against one alone', () => {

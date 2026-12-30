@@ -83,6 +83,10 @@ export const GGORT = (() => {
         r = platz.r;
       belag.push({ id: 'bachplatz', art: 'terrasse', P: Array.from({ length: 12 }, (_, i) => [r2(c[0] + r * Math.cos((i * Math.PI) / 6)), r2(c[1] + r * Math.sin((i * Math.PI) / 6))]) }); // prettier-ignore
     }
+    // V65: the slab the garage stood on (gbau/gb_umzug.js)
+    if (s.platte) belag.push({ id: 'platte', art: 'platte', P: L(s.platte) });
+    // … and the ground before its gate where it stands now
+    const vorTor = s.vorTor && { vorTor: s.vorTor.map(v => ({ ...v, P: L(v.P), m: p(v.m) })) };
     if (s.bridge && s.bridge.length > 2) belag.push({ id: 'bruecke', art: 'weg', P: L(s.bridge) });
     // the hedge and the shrubs that stand there stay: nothing is planted into them, no way leads through one
     const gruen = (s.busch || [])
@@ -122,6 +126,7 @@ export const GGORT = (() => {
       fences: s.fences.map(L),
       orte: (s.orte || []).map(o => ({ ...o, x: p([o.x, o.y])[0], y: p([o.x, o.y])[1] })),
       belag,
+      ...vorTor,
       wege: s.paths.map((w, i) => ({ id: 'weg' + (i + 1), L: L(w), b: s.pathW || 0.6, belag: 'erde' })),
       linien: s.fences.map((f, i) => ({ id: 'zaun' + (i + 1), typ: 'zaun', L: L(f), b: 0.05 })),
       boden: boden(boundary, hoehe),

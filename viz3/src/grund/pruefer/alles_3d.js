@@ -49,6 +49,7 @@ export const ALLES3D = (() => {
       GG.waehle('heute', d.id);
       ['tuer', 'terrasse', 'tor'].some(art => HAUSWAHL.sieh(d.id, art));
     },
+    zufuss: () => GG.ansicht('fuss'), // V65: … and there one looks at a thing and clicks (gg/gg_zufuss.js)
     zeit: () => $('ggtop').querySelector('[data-knopf="jahreszeit"]').click(),
     teilen: () => PLANER_TEILEN(),
     tempo() {

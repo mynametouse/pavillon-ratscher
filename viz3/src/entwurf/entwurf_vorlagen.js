@@ -19,7 +19,7 @@
 //        inseln   the plantings of the islands in a middle of gravel      mulde: a hollow the rain of the roof runs into, planted      hofbaum: a tree with a bench round it in the paving
 //        ranken   { sonne, schatten }: what climbs up the walls
 //   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
-//   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum }]   K: a concept with the theme in it, always the same object for the same two
+//   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum, eigen: said of this theme, not of its lines }]   K: a concept with the theme in it, always the same object for the same two
 import { ENTKONZEPT } from './entwurf_konzept.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTVORLAGEN = (() => {
@@ -176,6 +176,7 @@ export const ENTVORLAGEN = (() => {
       alt: { fertig: 'haengematte' },
       formen: [['wild', 1], ['fluss', 0.95]], // prettier-ignore
       ecken: [['haengematte', 200], ['leseecke', 380], ['abendbank', 600]], // prettier-ignore
+      blick: ['ent-ecke-haengematte', 'ent-matte', 'ent-ecke-leseecke'],
       beete: 0.5,
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'kornelkirsche'], strauch: ['hasel', 'hundsrose', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
       programm: { feuer: false, wasser: false, gemueseMal: 0.5 },
@@ -443,7 +444,7 @@ export const ENTVORLAGEN = (() => {
       // what the plot itself says to a theme: its own words first (mal), then the soil (ERDE)
       const [mal, eigen] = V.mal ? V.mal(L) : [1, ''],
         [mehr, satz] = boden(V.id, L.erde);
-      return { K: vorlage(V, best.id, bach), wert: V.mal ? best.wert * mal : Math.max(0.1, Math.min(1, best.wert + mehr)), warum: eigen || satz ? ENTWORTE.T(eigen || satz) : best.warum }; // prettier-ignore
+      return { K: vorlage(V, best.id, bach), wert: V.mal ? best.wert * mal : Math.max(0.1, Math.min(1, best.wert + mehr)), warum: eigen || satz ? ENTWORTE.T(eigen || satz) : best.warum, eigen: !!(eigen || satz) }; // prettier-ignore
     }).sort((a, b) => b.wert - a.wert || LISTE.findIndex(V => V.id === a.K.id) - LISTE.findIndex(V => V.id === b.K.id)); // prettier-ignore
   }
   const finde = id => LISTE.find(V => V.id === id) || null,

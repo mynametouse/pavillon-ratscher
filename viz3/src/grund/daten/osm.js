@@ -607,5 +607,5 @@ export const OSM = (() => {
       : T('Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden: Versuch es später noch einmal oder zeichne sie selbst ein.'); // prettier-ignore
     return { dinge: [], haeuser: [], quelle: null, hinweise: [hinweis], unbekannt: {} };
   }
-  return { hole, frage, lies };
+  return { hole, frage, lies, SERVER };
 })();

@@ -5,6 +5,8 @@
 //      garden without menus keeps it so); walking also for the next visit – planning always begins with its menus, so that nobody wonders at an empty page.
 //      One can go on working without the menus: a click takes a thing as ever, only then its handles show; Esc lets go of it, the next Esc brings the menus.
 //   On foot, while the mouse is caught and looks about: nothing can be clicked, so the menus fade after two and a half seconds, until the mouse is free.
+//   V65: „Hineingehen“ leads into the new garden (GGNUR.ankunft): at first there is only the garden, as on the card's photo. Bar, lever, map, the little pictures and the line round the meadow
+//      come with the first move – of the mouse, a key, a finger.
 //   Something is dragged, turned, drawn: library and windows are gone until the button is let go. Something is in the hand to be set: they are a breath of
 //      themselves while the pointer is over the garden, and there again when it comes back to them. A slider in the properties moves: only the library goes.
 //   The hiding itself is one rule for all children of the 3D view's panel (shell/css/gg_menue.css) – a window added later needs nothing.
@@ -32,6 +34,8 @@ export const GGNUR = (() => {
     sel: null,
     welt: 'planen',
     geht: 0,
+    da: 0, // V65: when one has arrived in the garden (0: the menus are there)
+    weit: 0, // … and how far the mouse has moved since
   };
   const body = document.body;
   try {
@@ -120,7 +124,7 @@ export const GGNUR = (() => {
   }
   // Esc while the menus are away: what is in the hand, what is chosen, then the menus (a drag is ended by the handles themselves)
   function esc() {
-    if (Z.weg === 'zieht') return false;
+    if (Z.weg === 'zieht' || (window.GGZUFUSS && window.GGZUFUSS.traegt)) return false;
     if (GG.armiert) GG.arm(null);
     else if (GG.sel) GG.waehle(null);
     else return setze(false);
@@ -185,6 +189,33 @@ export const GGNUR = (() => {
       },
       O
     );
+  // ---------------- arriving in a new garden (V65) ----------------
+  const zeigGeht = f => (body.dataset.gggeht || '') !== f && (body.dataset.gggeht = f);
+  function ankunft() {
+    if (!GG || !GG.on || besetzt()) return;
+    // (the flight there begins now; the planner knows some frames later that one is on foot)
+    S.da = performance.now();
+    S.weit = 0;
+    zeigGeht('da');
+  }
+  function istDa() {
+    if (!S.da) return;
+    S.da = 0;
+    zeigGeht('');
+    markDirty(true);
+  }
+  for (const k of ['pointerdown', 'keydown', 'wheel'])
+    // (the click or the key that led here is over before one has arrived)
+    window.addEventListener(k, () => S.da && performance.now() - S.da > 250 && istDa(), O);
+  window.addEventListener(
+    'pointermove',
+    e => {
+      // a hand that only rests on the mouse, or lets go of it, moves it a little; nothing counts while the view is still flying there
+      if (!S.da || body.dataset.ggFlug || performance.now() - S.da < 900) return;
+      if ((S.weit += Math.hypot(e.movementX || 0, e.movementY || 0)) > 24) istDa();
+    },
+    O
+  );
   let acc = 0;
   KERN.tick(dt => {
     if (!GG || !GG.on) return;
@@ -197,8 +228,8 @@ export const GGNUR = (() => {
       jetzt = performance.now();
     if (!geht) S.geht = 0;
     else if (!S.geht) S.geht = jetzt;
-    const f = geht && jetzt - S.geht > 2500 ? '1' : '';
-    if ((body.dataset.gggeht || '') !== f) body.dataset.gggeht = f;
+    if (S.da && ((GG.ansichtNow() !== 'fuss' && jetzt - S.da > 1500) || besetzt())) istDa();
+    zeigGeht(S.da ? 'da' : geht && jetzt - S.geht > 2500 ? '1' : '');
     if (Z.weg === 'setzt' && !GG.armiert) wieder(60);
     if (S.war && S.el && performance.now() > S.ruhe) {
       if (S.el.classList.contains('wort')) wach(false);
@@ -236,6 +267,7 @@ export const GGNUR = (() => {
       else {
         body.dataset.ggnur = body.dataset.gggreif = body.dataset.gggeht = '';
         S.greif = false;
+        S.da = 0;
         if (S.el) S.el.hidden = true;
       }
     });
@@ -252,6 +284,7 @@ export const GGNUR = (() => {
   return {
     setze,
     esc,
+    ankunft,
     get an() {
       return an();
     },

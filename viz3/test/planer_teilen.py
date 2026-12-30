@@ -33,8 +33,8 @@ def menue(pg, name, tu):
 with lib.browser() as b:
     pg = seite(b); auf(pg)
     # ---------------- the first visit ----------------
-    ck('the first visit: no garden yet, a way to a new one, three examples with their plans',
-       pg.locator('.gp-blatt').count() == 0 and pg.locator('.gp-neu').is_visible() and pg.locator('.gp-beispiel img').count() == 3)
+    ck('the first visit: no garden yet, a way to a new one, four examples in one row with their pictures',
+       pg.locator('.gp-blatt').count() == 0 and pg.locator('.gp-neu').is_visible() and pg.locator('.gp-beispiel img').count() == 4 and pg.evaluate("new Set([...document.querySelectorAll('.gp-beispiel')].map(e => Math.round(e.getBoundingClientRect().top))).size") == 1)
     ck('the plans are drawn', pg.evaluate("[...document.querySelectorAll('.gp-beispiel img')].every(i => i.complete && i.naturalWidth > 100)"))
     ck('nothing to roll at 1280 × 631', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1"),
        pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]"))

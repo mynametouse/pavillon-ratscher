@@ -607,7 +607,7 @@ export const GGFWERK = (() => {
     H.mat = FSTOFF.holz(H.haut.tex);
     H.mesh = GGFKIT.netz(H.geo, H.mat, 'werkstueck');
     H.brett = new THREE.Group();
-    H.brett.userData.noMerge = H.brett.userData.lose = true;
+    H.brett.userData.noMerge = H.brett.userData.lose = H.brett.userData.holz = true;
     H.brett.add(H.mesh);
     // ---- what lies on the bench: the board's place is near its front edge, so that a clamp reaches it ----
     H.yb = TT.d / 2 - 0.105 - B.b / 2000;
@@ -1199,6 +1199,7 @@ export const GGFWERK = (() => {
     bereit,
     hobeln,
     stelle,
+    leute,
     ruht,
     strom,
     blick,

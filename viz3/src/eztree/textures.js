@@ -9,6 +9,17 @@ const kopien = new Map(); // natur-baeume: bark picture → its texture objects,
 let textureLoader = null;   // created on first use, with the page's loading manager (so the loading screen waits for the tree textures)
 const TL = () => textureLoader || (textureLoader = new THREE.TextureLoader(globalThis.EZ_TREE_MANAGER));
 
+// V65: a texture object more for a picture that is on the graphics card already. clone() says the picture itself has changed: all of its objects were sent up once more, and a phone, whose
+// page has let go of the picture (core/netz_leicht.js), read it back for that and stood still. Laying a garden did so six times
+function kopie(grund) {
+  const t = new grund.constructor();
+  Object.defineProperty(t, 'needsUpdate', { set() {}, configurable: true });
+  t.copy(grund);
+  delete t.needsUpdate;
+  t.version = 1;
+  return t;
+}
+
 /**
  * Gets a bark texture for the specified bark type
  * @param {string} barkType 
@@ -24,13 +35,12 @@ export function getBarkTexture(barkType, fileType, scale = { x: 1, y: 1 }) {
     K = kopien.get(grund) || kopien.set(grund, new Map()).get(grund);
   let texture = K.get(k);
   if (!texture) {
-    texture = K.size ? grund.clone() : grund;
+    texture = K.size ? kopie(grund) : grund;
     K.set(k, texture);
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.x = scale.x;
     texture.repeat.y = 1 / scale.y;
-    if (texture !== grund && grund.image && grund.image.width) texture.needsUpdate = true;
   }
   return texture;
 }

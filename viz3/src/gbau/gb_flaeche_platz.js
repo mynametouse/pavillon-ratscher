@@ -1,12 +1,13 @@
 // ===================== natur-flaechen 9: places and lawns with a natural outline (GBFLPLATZ, pure) =====================
 // Falko, 22.12.2026: „alles ist sehr gerade, eckig, kantig, rechtwinklig“. A place to sit in any outline: gravel or chippings with an edging, slabs of
 // natural stone broken to fit the curve, a low deck of boards sawn along it. And a lawn with an outline of its own, cut into a high meadow.
-//   GBFLPLATZ.platz(K, T0, o, B)   o.belag: 'kies' | 'splitt' | 'platten' | 'holz', o.rand: an edging of gb_weg.js
+//   GBFLPLATZ.platz(K, T0, o, B)   o.belag: 'kies' | 'splitt' | 'platten' | 'holz', o.rand: an edging of gb_weg.js; paving: gb_pflaster.js
 //   GBFLPLATZ.rasen(K, T0, o, B)   o.rand, o.gras: 'kraeuter' | 'kurz'
 //   GBFLPLATZ.BELAEGE              the choices
 import { GBFORM } from './gb_form.js';
 import { GBGEL } from './gb_gelaende.js';
 import { GBPFLANZUNG } from './gb_pflanzung.js';
+import { GBPFLASTER } from './gb_pflaster.js'; // v65-dinge
 import { GBWEG } from './gb_weg.js';
 export const GBFLPLATZ = (() => {
   const { rnd, drin } = GBFORM,
@@ -18,6 +19,7 @@ export const GBFLPLATZ = (() => {
       { id: 'kies', name: 'Kies', text: 'rund und hell, der Regen versickert' },
       { id: 'splitt', name: 'Splitt', text: 'kantig und fest, Stühle stehen gut darauf' },
       { id: 'holz', name: 'Holzdeck', text: 'Lärchendielen, am Rand im Bogen gesägt' },
+      ...GBPFLASTER.BELAEGE,
     ],
     NAME = { platten: 'Natursteinplatz', kies: 'Kiesplatz', splitt: 'Splittplatz', holz: 'Holzdeck im Bogen' };
   const saat = f => Math.abs(round(f.p[0][0] * 7.3) * 31 + round(f.p[0][1] * 5.9) * 17) % 997;
@@ -264,6 +266,7 @@ export const GBFLPLATZ = (() => {
   }
 
   function platz(K, T0, o, B) {
+    if (GBPFLASTER.ist(o.belag)) return GBPFLASTER.platz(K, T0, o, B);
     const P = GBFORM.umriss(o.f),
       k = saat(o.f),
       A = GBFORM.inhalt(P),

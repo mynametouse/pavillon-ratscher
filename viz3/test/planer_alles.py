@@ -17,7 +17,7 @@ DA = {
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
     'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
     'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
-    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
+    'abend': "document.querySelector('#ggzeit').getClientRects().length > 0", 'geniessen': RING % '#ggtop [data-bereich=geniessen]', 'umstellen': "GAME.P.mode === 'walk' && GGZUFUSS.S.an", 'gaeste': AN % 'gaeste', 'zeitraffer': AN % 'jahre', 'vergleichen': AN % 'vorher', 'foto': AN % 'foto',
     'messen': AN % 'messen', 'hoehenlinien': AN % 'hoehenlinien', 'sonne': AN % 'sonne', 'hinweise': "GG.fenster === 'hinweise'",
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',
@@ -51,7 +51,7 @@ with lib.browser() as b:
         # (from here on nothing is drawn any more: this is about what opens, and a machine without a graphics card spends a second on every picture)
         if i == 0: lib.page_shot(pg, OUT, 'garten'); E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
         # (the contour lines, say, fly to the view from above first: on a slow machine that takes its time)
-        try: pg.wait_for_function(DA[id], timeout=60000); da = True
+        try: pg.wait_for_function(DA[id], timeout=180000); da = True
         except Exception: da = False
         S = E(STAND); viel = [w for w in S['fehlt'] if w not in SPAETER.get(id, [])]
         ck(f'{id}: open, alone, said in words that stand on the screen', da and len(S['offen']) <= 1 and not viel and S['unten'] == 0 and S['wo'] == id, json.dumps({k: S[k] for k in ('offen', 'fehlt', 'satz', 'unten', 'wo', 'dinge')}, ensure_ascii=False))

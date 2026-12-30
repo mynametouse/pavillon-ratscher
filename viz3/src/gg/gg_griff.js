@@ -8,8 +8,8 @@
 // Vogelblick (P.mode 'orbit'): the armed thing follows the pointer over the ground, a click sets it, R turns it (Shift+wheel: finely) –
 // the wheel alone zooms as ever. With nothing armed a click chooses a thing (its outline, a ring with a knob that turns it), dragging
 // moves it (one undo step), a second click on the same place takes what lies below.
-// On foot E takes up a planned thing the crosshair is on (its preview in the hand, the real one hidden); a click or E sets it down,
-// Q puts it back. Areas, hedges, fences and paths are staked out: a click for the start, a click for the end (an area between two
+// Moving what stands there while one walks is gg/gg_zufuss.js (V65: a click takes it, one carries the thing itself); what it carries stands in S.hand here, and this
+// module keeps still meanwhile. Areas, hedges, fences and paths are staked out: a click for the start, a click for the end (an area between two
 // opposite corners; a line in pieces, the next one starting where the last ended – a corner at every click), Q ends.
 // With the frame of the workplace (gg/gg_rahmen.js, window.GG): what is armed and chosen is the frame's, keys come through GG.taste,
 // several changes are one step of its history (GG.verlauf.gruppe), and its action „hier setzen“ gives way to this module's own
@@ -67,9 +67,8 @@ export const GGGRIFF = (() => {
     laedt: false,
     hin: null,
     rahmen: false,
-    // on foot: what the crosshair is on ({ c: { art, id }, p: [x, y, z], name }) and what is in the hand ({ c, name, az, a })
+    // on foot, written by gg/gg_zufuss.js: what is offered under the crosshair ({ c: { art, id }, p, name }) and what is in the hand ({ c, name, az, a })
     fass: null,
-    fassT: 0,
     hand: null,
     // staking out: { art: 'linie' | 'flaeche', a: [x, y] the corner the piece in hand starts at, start: the line's first point, vor: the
     // direction of the piece before (null: none), teile: [{ ids, von, vor, n0, n }] the pieces set so far, corner by corner, t: when
@@ -167,7 +166,8 @@ export const GGGRIFF = (() => {
   }
   // where a thing would stand: on the grid the plan keeps (10 cm; plants 5 cm), snapped where GGMASSE knows a better place
   // frei: no snapping (Alt held while dragging in the Vogelblick; on foot Alt frees the mouse instead)
-  function ort(a, x, y, az, id = 0, frei = false) {
+  // still (V65, carried on foot): it lines up without the lines that say with what
+  function ort(a, x, y, az, id = 0, frei = false, still = false) {
     if (a.art !== 'bau') return GBLAGE.rund(x, y, v => Math.round(v * 20) / 20);
     // garten-griff3: a gate takes its place in the fence line it is held over – its place there and its turn (Alt: it stands free)
     // (a gate that stands and is moved: the fence closes where it stood – also when Alt leaves it free)
@@ -184,6 +184,8 @@ export const GGGRIFF = (() => {
       try {
         const r = mz.raste({ id, typ: a.id, x: rx, y: ry, az, o: a.o || {} }, rx, ry, {
           frei: frei || !!GBKAT.typ(a.id).frei,
+          still,
+          ...(still ? { tol: 0.2 } : {}),
         }); // natur-wege: a free form has no side that could snap
         if (r && Number.isFinite(r.x) && Number.isFinite(r.y)) {
           [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
@@ -745,8 +747,7 @@ export const GGGRIFF = (() => {
       return 0;
     }
     const z = S.ziel;
-    if (!a || !z) return 0;
-    if (a.hand != null) return legeAb(z);
+    if (!a || !z || S.hand) return 0;
     const pa = pflockArt(a);
     // staking out: the first click marks the start
     if (pa && !S.pflock) {
@@ -818,90 +819,20 @@ export const GGGRIFF = (() => {
     arm(null);
     return true;
   }
-  // ---------------- on foot: E takes up a thing, a click or E sets it down, Q puts it back ----------------
-  function verstecke(id, aus) {
-    const L = GB3D.LIVE.get(id),
-      inf = GB3D.info(id);
-    if (L) L.group.visible = !aus;
-    if (inf) for (const k of inf.doors) if (DOORS[k]) DOORS[k].group.visible = !aus;
-    markDirty(true);
-  }
-  function nimm(c) {
-    const l = lage(c);
-    if (!l || l.fest || S.hand) return false;
-    const p = c.art === 'pflanze' && GPLAN.data && GPLAN.data.db ? GPLAN.data.db.byId.get(l.pid) : null,
-      name = c.art === 'bau' ? l.B.facts.name : p ? M.fullName(p) : '';
-    S.hand = {
-      c,
-      name,
-      az: l.az,
-      a: c.art === 'bau' ? { art: 'bau', id: l.typ, o: l.o, hand: c.id } : { art: 'pflanze', id: l.pid, hand: c.id },
-    };
-    // (a plant in the planner is drawn with the others: it stays where it is until it is set down)
-    if (c.art === 'bau') verstecke(c.id, true);
-    S.pflock = null;
-    S.fass = null;
-    markDirty(true);
-    return true;
-  }
-  // what is in the hand back where it stood
-  function zurueck() {
-    const h = S.hand;
-    if (!h) return false;
-    S.hand = null;
-    S.dreh = null;
-    if (h.c.art === 'bau') stelleZurueck(h.c.id);
-    markDirty(true);
-    return true;
-  }
-  function legeAb(z) {
-    const h = S.hand;
-    S.hand = null;
-    S.dreh = null;
-    let ok = false;
-    if (h.c.art === 'bau') {
-      ok = z.tor ? torZiehe(h.c.id, z.tor, z.x, z.y, z.az) : verschiebe(h.c.id, z.x, z.y, z.az);
-      if (ok) verstecke(h.c.id, false);
-      else stelleZurueck(h.c.id);
-    } else ok = pflanzeNach(h.c.id, z.x, z.y);
-    S.letzte = h.c.art;
-    markDirty(true);
-    KERN.emit('gg:abgelegt', { art: h.c.art, id: h.c.id, x: z.x, y: z.y, az: z.az });
-    return ok ? (h.c.art === 'bau' ? h.c.id : h.c.id + 1) : 0;
-  }
-  // what the crosshair (or the free pointer) is on: a planned thing or plant that may be taken up – ten times a second
-  function fassen(walk) {
-    const now = performance.now();
-    if (now - S.fassT < 100) return;
-    S.fassT = now;
-    let f = null;
-    if (walk && !S.hand) {
-      const G = greife(strahl(HUD.LOCK.on), 14),
-        c = G.cands[0],
-        l = c ? lage(c) : null;
-      if (l && !l.fest) {
-        const p = c.art === 'pflanze' && GPLAN.data && GPLAN.data.db ? GPLAN.data.db.byId.get(l.pid) : null;
-        f = { c, p: G.p, name: c.art === 'bau' ? l.B.facts.name : p ? M.fullName(p) : '' };
-      }
-    }
-    // (v44-werk: what is only shown – a proposal, a workshop – is looked at, not taken hold of)
-    if (GBAU.geprobt) f = null;
-    if (!RN.gleich(f && f.c, S.fass && S.fass.c)) markDirty();
-    S.fass = f;
-  }
-  // the game's action button (E, the button, a tap): while something is armed it sets it where the preview stands; on a planned thing it
-  // takes that up – the game's own actions nearby (a door, a person) come first when nothing is armed
+  // ---------------- on foot: what stands there is moved by gg/gg_zufuss.js ----------------
+  const FUSS = () => window.GGZUFUSS || null;
+  const nimm = (c, o) => !!FUSS() && FUSS().nimm(c, o);
+  const zurueck = () => !!FUSS() && FUSS().doch(true);
+  // the game's action button (E, the button, a tap): while something new is armed it sets it where the preview stands
   const AKT = {
     id: 'gg:griff',
     r: 16,
     get prio() {
-      return S.an && armiert() ? 40 : 2;
+      return S.an && !S.hand && armiert() ? 40 : 2;
     },
     label() {
-      if (!S.an || !zuFuss() || misst()) return null;
+      if (!S.an || S.hand || !zuFuss() || misst()) return null;
       const a = armiert();
-      if (a && a.hand != null) return S.ziel ? S.hand.name + ' hier absetzen' : null;
-      if (S.fass) return S.fass.name + ' anfassen';
       if (!a || !S.ziel) return null;
       if (S.pflock) return S.pflock.art === 'linie' ? 'Stück setzen' : 'Fläche setzen';
       const g = rahmen(),
@@ -909,15 +840,10 @@ export const GGGRIFF = (() => {
       return nm + (pflockArt(a) ? ': Anfang hier' : ' hier setzen');
     },
     pos() {
-      if (!S.an) return null;
-      const a = armiert(),
-        q = a && (a.hand != null || !S.fass) ? (S.ziel ? [S.ziel.x, S.ziel.y] : null) : S.fass ? S.fass.p : null;
-      return q ? [q[0], q[1], P.feet + 0.4] : null;
+      return S.an && !S.hand && armiert() && S.ziel ? [S.ziel.x, S.ziel.y, P.feet + 0.4] : null;
     },
     run() {
-      const a = armiert();
-      if (S.fass && !(a && a.hand != null)) return void nimm(S.fass.c);
-      if (!a) return;
+      if (S.hand || !armiert()) return;
       jetzt();
       setze();
     },
@@ -1403,9 +1329,9 @@ export const GGGRIFF = (() => {
       l.B.facts.flaeche ? null : boden(l.x, l.y)
     );
   }
-  // an: the Vogelblick's marks; fuss: on foot, the outline of what E would take up ({ art, id } or null)
-  function maleGriff(an, fuss) {
-    if (!an && !fuss && !Z) return;
+  // an: the Vogelblick's marks (on foot: gg/gg_zufuss.js)
+  function maleGriff(an) {
+    if (!an && !Z) return;
     const z = zeichen(),
       put = (el, k, v) => {
         if (z.last[k] === v) return;
@@ -1446,7 +1372,7 @@ export const GGGRIFF = (() => {
         ru = GGGEIST.spur(RN.kreis(R.x, R.y, R.r, 56), Bd, zz);
         kn = RN.punkt(RN.szene(R.knopf[0], R.knopf[1], boden(R.knopf[0], R.knopf[1]) + 0.05), Bd.V, Bd.P, Bd.W, Bd.H);
       }
-    } else if (fuss) hv = umriss(lage(fuss), GGGEIST.bild());
+    }
     put(z.hv, 'hv', hv);
     put(z.su, 'su', su);
     put(z.s, 's', su);
@@ -1638,6 +1564,7 @@ export const GGGRIFF = (() => {
     else weg();
   }
   function onDown(e) {
+    if (S.hand) return; // V65: gg/gg_zufuss.js
     const fin = finger(e);
     if (fin && !GGFINGER.tippt(e)) return;
     S.ab = null;
@@ -1701,6 +1628,7 @@ export const GGGRIFF = (() => {
     }
   }
   function onUp(e) {
+    if (S.hand) return void (S.ab = null);
     const fin = finger(e);
     if (S.zug) {
       e.stopPropagation();
@@ -1768,7 +1696,7 @@ export const GGGRIFF = (() => {
     S.klick = 0;
   }
   function onWheel(e) {
-    if (e.ctrlKey || !armiert() || fliegt()) return;
+    if (e.ctrlKey || S.hand || !armiert() || fliegt()) return;
     const walk = zuFuss();
     if (walk ? !(HUD.LOCK.on || e.target === cv) : !(P.mode === 'orbit' && e.shiftKey && e.target === cv)) return;
     e.preventDefault();
@@ -1818,6 +1746,7 @@ export const GGGRIFF = (() => {
   function onKey(e) {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     const k = e.key;
+    if (S.hand && k !== 'z' && k !== 'Z') return;
     if (k === 'Alt') {
       // no menu bar of the browser on Alt alone
       if (zuFuss() && !HUD.open) {
@@ -1838,7 +1767,7 @@ export const GGGRIFF = (() => {
       zugEnde(null, true);
       done = true;
     } else if ((k === 'q' || k === 'Q') && !e.ctrlKey && !e.metaKey) done = tasteQ();
-    else if (k === 'Escape') done = !!(S.eigen || S.hand || S.pflock) && ende();
+    else if (k === 'Escape') done = !!(S.eigen || S.pflock) && ende();
     // garten-griff3: while a line or an area is staked out, Rücktaste takes back the last corner and Eingabe ends the line
     else if (k === 'Backspace' && S.pflock) done = eckeZurueck();
     else if (k === 'Enter' && S.pflock) done = pflockFertig();
@@ -1876,8 +1805,6 @@ export const GGGRIFF = (() => {
       h = `Front nach ${GBREGELN.dirName(GBREGELN.frontDeg(S.zug))} · ${K('Umschalt')} frei drehen · ${K('Esc')} zurück`;
     else if (P.mode === 'orbit' && S.zug && S.zug.bewegt)
       h = `loslassen setzt ab · ${K('Alt')} ohne Einrasten · ${K('Esc')} zurück`;
-    else if (a && S.hand)
-      h = `<b>Mausrad</b> dreht · <b>Klick</b> oder ${K('E')} setzt ab · ${K('Q')} zurück an seinen Platz`;
     // garten-griff3: staking says how it goes on, how it ends and how a corner is taken back (on foot Esc belongs to the mouse: Q)
     else if (a && S.pflock) {
       const fuss = P.mode === 'walk',
@@ -1891,7 +1818,7 @@ export const GGGRIFF = (() => {
       h = `<b>Klick</b> setzt ${pa === 'linie' ? 'den Anfang, jeder weitere eine Ecke' : 'die erste Ecke, der zweite die Ecke gegenüber'} · ${P.mode === 'walk' ? K('Q') : K('Esc')} legt weg`;
     else if (a && a.art === 'gilde') h = `<b>Klick</b> setzt die Gilde rund um diesen Punkt · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'walk')
-      h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('E')} Vorhandenes anfassen · ${K('Alt')} Maus frei`;
+      h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`;
     else if (a && P.mode === 'orbit')
       h = S.neu
         ? `<b>Klick</b> setzt noch eins · das eben Gesetzte lässt sich gleich <b>ziehen</b> · ${K('R')} dreht · ${K('Esc')} legt weg`
@@ -1922,7 +1849,7 @@ export const GGGRIFF = (() => {
     // the line names what is in hand first (as the frame's own line does)
     if (h && a) {
       const g = rahmen(),
-        nm = S.hand ? S.hand.name : (g && g.armName && g.armName()) || GGGEIST.S.name || '';
+        nm = (g && g.armName && g.armName()) || GGGEIST.S.name || '';
       if (nm) h = `<b>${nm.replace(/[<>&]/g, '')}</b> · ` + h;
     }
     if (h === (S.hin || '')) return;
@@ -1945,16 +1872,21 @@ export const GGGRIFF = (() => {
     try {
       const mode = P.mode,
         walk = zuFuss();
-      // what is in the hand goes back when the plan is shown or the thing is gone (undone, another draft)
-      if (S.hand && (mode === 'top' || !lage(S.hand.c))) {
-        if (lage(S.hand.c)) zurueck();
-        else S.hand = null;
+      // V65: something that stood there is carried (gg/gg_zufuss.js): no preview, no line of hints of this module
+      if (S.hand) {
+        S.hover = null;
+        weg();
+        maleGriff(false);
+        malePflock(null);
+        hinweis(null);
+        zeiger(null);
+        return;
       }
       // echt-bauen baukasten: while a building is open in the kit nothing else is taken, outlined or previewed (gg/gg_frei.js)
       if (window.GGFREI && GGFREI.faengt()) {
         S.hover = S.fass = null;
         weg();
-        maleGriff(false, null);
+        maleGriff(false);
         malePflock(null);
         hinweis(null);
         zeiger(null);
@@ -1964,7 +1896,7 @@ export const GGGRIFF = (() => {
       if (window.GGZEICHNEN && GGZEICHNEN.fuehrt) {
         S.hover = S.fass = null;
         weg();
-        maleGriff(false, null);
+        maleGriff(false);
         malePflock(null);
         S.hin = null;
         zeiger(null);
@@ -1974,7 +1906,7 @@ export const GGGRIFF = (() => {
       if (window.GGSZENEN && GGSZENEN.fuehrt) {
         S.hover = S.fass = null;
         weg();
-        maleGriff(false, null);
+        maleGriff(false);
         malePflock(null);
         S.hin = null;
         zeiger(null);
@@ -1986,8 +1918,7 @@ export const GGGRIFF = (() => {
         key = a ? a.art + ':' + a.id + ':' + (a.hand != null ? a.hand : '') : '';
       if (key !== S.aKey) {
         S.aKey = key;
-        // a thing taken up keeps its direction; anything else starts as it comes
-        S.dreh = S.hand && a && a.hand != null ? S.hand.az : null;
+        S.dreh = null;
         S.pflock = S.fang = S.neu = null;
       }
       if (S.neu && !dingBau(S.neu.id)) S.neu = null;
@@ -2006,7 +1937,6 @@ export const GGGRIFF = (() => {
         S.schritte = t.n0;
       }
       if (S.alt && !walk) altAus();
-      if (!walk && S.fass) S.fass = null;
       if (S.zug && mode !== 'orbit') zugEnde(null, true);
       if (!a) {
         const vogelfrei = mode === 'orbit',
@@ -2019,29 +1949,21 @@ export const GGGRIFF = (() => {
         } else {
           weg();
           if (S.hover) S.hover = null;
-          if (walk) {
-            applyCam();
-            fassen(true);
-          }
         }
-        maleGriff(vogelfrei && !moebel, walk && S.fass ? S.fass.c : null);
+        maleGriff(vogelfrei && !moebel);
         malePflock(null);
         hinweis(null);
         zeiger(null);
         return;
       }
       if (S.hover) S.hover = null;
-      if (walk) {
-        applyCam();
-        fassen(true);
-      }
       // the camera of this frame (the frame loop sets it only after the ticks)
       applyCam();
       // garten-griff3: the thing set last, under the pointer or dragged: its outline shows that it can be taken – the preview of the
       // next one waits meanwhile (it stood red in the thing just set)
       const ueber = ueberNeu(),
         neuAn = mode === 'orbit' && !!S.neu && (!!S.zug || ueber);
-      maleGriff(neuAn, walk && S.fass ? S.fass.c : null);
+      maleGriff(neuAn);
       // placing: nothing stays chosen meanwhile
       if (GBAU.ui.sel && !rahmen()) GBAU.select(0);
       if (S.zug) zeigeZug();
@@ -2132,12 +2054,12 @@ export const GGGRIFF = (() => {
   // the frame hands its keys over: Q ends, R turns what is armed (the frame's own R turns what is chosen)
   (window.GGQ = window.GGQ || []).push(GG => {
     try {
-      const wenn = () => S.an && !!armiert();
+      const wenn = () => S.an && !S.hand && !!armiert();
       GG.taste('q', () => tasteQ(), { wenn });
       GG.taste('r', e => (P.mode !== 'top' || !!S.pflock) && tasteR(e), { wenn });
       // Esc: a drag given up, what is in the hand put back, the staking ended – before the frame lets go of what is armed or chosen
       GG.taste('escape', () => (S.zug ? (zugEnde(null, true), true) : ende()), {
-        wenn: () => S.an && !!(S.zug || S.hand || S.pflock),
+        wenn: () => S.an && !S.hand && !!(S.zug || S.pflock),
       });
       // garten-griff3: a piece of a staked line – „Ganze Linie“ takes all its pieces (drag moves them, Entf removes them)
       if (GG.eigenschaften && GG.eigenschaften.teil)
@@ -2205,6 +2127,12 @@ export const GGGRIFF = (() => {
     verschiebe,
     nimm,
     zurueck,
+    // V65: what gg/gg_zufuss.js carries things with
+    lage,
+    ort,
+    einSchritt,
+    torZiehe,
+    stelleZurueck,
     wirdFangen, // v27-ferne: would this click catch the mouse?
     pflockArt,
     // garten-griff3: for the plan (gbau/gb_modus.js): a tap while something is armed that is staked out; is this type staked out?

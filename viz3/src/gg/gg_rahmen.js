@@ -230,9 +230,9 @@ export const GG = (() => {
       id: 'verschieben-fuss',
       order: 20,
       ansicht: ['fuss'],
-      was: 'Verschieben',
-      wie: `${T('E')} nimmt in die Hand, worauf du schaust; ein Klick setzt es ab.`,
-      finger: '',
+      was: 'Umstellen',
+      wie: 'Hinschauen, klicken, hintragen, klicken.', // (gg/gg_zufuss.js says it in full)
+      finger: 'Antippen, dann „Umstellen“.',
     },
     {
       id: 'drehen',
@@ -553,6 +553,19 @@ export const GG = (() => {
     s.vor = () => f.vor(b);
     return true;
   }
+  // V65: the step just made belongs to the one before it (a thing put down and turned a moment later): „Rückgängig“ takes both back at once
+  function verbinde() {
+    if (G.hist.length < 2) return false;
+    const b = G.hist.pop(),
+      a = G.hist.pop();
+    G.hist.push({
+      name: a.name || 'Umstellen',
+      zurueck: () => (un(b), un(a)),
+      vor: () => (re(a), re(b)),
+    });
+    neu();
+    return true;
+  }
   // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
   // „Wiederholen“ brought back
   function geh(von, nach, tu) {
@@ -690,18 +703,27 @@ export const GG = (() => {
     const L = [];
     for (const w of GBAU.warnings || [])
       if (w.lvl === 'warn' || w.lvl === 'hint')
-        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', link: w.link, art: 'bau', id: w.id || 0 });
+        L.push({
+          lv: w.lvl,
+          k: w.k,
+          s: w.s,
+          text: w.text,
+          grund: w.grund || '',
+          link: w.link,
+          art: 'bau',
+          id: w.id || 0,
+        });
     for (const w of GPLAN.warnings || [])
       if (w.level === 'warn' || w.level === 'hint')
         L.push({
           lv: w.level,
+          k: w.key,
           text: w.text,
           grund: w.why || w.grund || '', // (V48: the plants' adviser calls it „why“: „Warum?“ never stood there)
           art: 'pflanze',
           id: (w.items || [-1])[0],
         });
-    L.sort((a, b) => (a.lv === b.lv ? 0 : a.lv === 'warn' ? -1 : 1));
-    return L;
+    return L.sort((a, b) => GBHINWEIS.rang(a) - GBHINWEIS.rang(b)); // (V65: what is only good to know comes last)
   }
   // V48: … one matter once (gbau/gb_hinweis_rein.js): the bar counts these, the window lists them
   const hinweisGruppen = () => GBHINWEIS.gruppen(hinweise());
@@ -804,7 +826,9 @@ export const GG = (() => {
     const e = GBAU.state.entw,
       S = summe(),
       eig = GBLISTE.eigenes(S), // (planer: no second price where nobody has timber of their own)
-      H = hinweisGruppen(),
+      R = hinweisGruppen(),
+      H = R.filter(h => !h.rat), // (V65: what is only good to know is no remark: the garden is all right, and there are some tips)
+      nr = R.length - H.length,
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
       used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
@@ -832,7 +856,9 @@ export const GG = (() => {
     h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? (eig ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Kosten aller geplanten Dinge, grob') : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b>${eig ? `<span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : ''}` : '<span class="gg-leise">0 €</span>'}</button>`;
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
-      : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
+      : nr
+        ? `<button type="button" class="gg-chip ok" data-gg="hinweise" title="Der Berater hat nichts einzuwenden. Dazu Tipps zum Bauen und Pflanzen" aria-label="${nr === 1 ? '1 Tipp' : `${nr} Tipps`}">${ic('check', 13)}<span class="gg-nh3">${nr === 1 ? '1 Tipp' : `${nr} Tipps`}</span></button>`
+        : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
     h += `<button type="button" class="gg-btn pri" data-gg="listen" title="Plan zum Drucken, Material, Kosten, Kalender" aria-label="Plan &amp; Listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
     fill(G.el.top, 'top', h);
     engen();
@@ -1195,22 +1221,27 @@ export const GG = (() => {
     if (el.hidden) return;
     let h = '';
     if (G.pop === 'hinweise') {
-      const H = hinweisGruppen();
-      h = '<h4>Was der Berater zum Plan sagt</h4>';
-      h += H.length
-        ? '<ul class="gg-hl">' +
-          // (V48: one matter, one line – Falko's draft had 49 of them, a third said the same of another hedge; natur-menue: not „hint“ as a class – that is the
-          // game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
-          H.map(g => {
-            const wort = g.lv === 'warn' ? 'Warnung' : 'Hinweis',
-              kopf =
-                g.L.length > 1
-                  ? `<b>${wort}</b> ${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
-                  : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen"><b>${wort}</b> ${esc(g.kopf)}</button>`;
-            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${GBREGELN.mehr(g)}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
-          }).join('') +
-          '</ul>'
-        : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
+      const R = hinweisGruppen(),
+        H = R.filter(g => !g.rat),
+        T = R.filter(g => g.rat),
+        NICHTS =
+          'Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.';
+      const reihe = L =>
+        '<ul class="gg-hl">' +
+        // (V48: one matter, one line – Falko's draft had 49 of them, a third said the same of another hedge; natur-menue: not „hint“ as a class – that is the
+        // game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
+        L.map(g => {
+          // (what is only good to know needs no word before it: its heading says so)
+          const wort = g.rat ? '' : g.lv === 'warn' ? '<b>Warnung</b> ' : '<b>Hinweis</b> ',
+            kopf =
+              g.L.length > 1
+                ? `${wort}${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
+                : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen">${wort}${esc(g.kopf)}</button>`;
+          return `<li class="${g.rat ? 'rat' : g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${GBREGELN.mehr(g)}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
+        }).join('') +
+        '</ul>';
+      h = '<h4>Was der Berater zum Plan sagt</h4>' + (H.length ? reihe(H) : `<p class="gg-leise">${NICHTS}</p>`);
+      if (T.length) h += `<h4>Gut zu wissen</h4>${reihe(T)}`;
       h += `<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet ${GBBLATT.amt()}.</p>`;
     } else if (G.pop === 'listen') {
       const S = summe(),
@@ -1909,7 +1940,7 @@ export const GG = (() => {
     },
     // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
     // (rechnet: something is still being worked out, „Rückgängig“ stops it – v26-haerte)
-    verlauf: { schritt, zurueck, vor, gruppe, rechnet, dazu, oben: s => G.hist[G.hist.length - 1] === s },
+    verlauf: { schritt, zurueck, vor, gruppe, rechnet, dazu, verbinde, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

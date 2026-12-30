@@ -273,6 +273,20 @@ export const ALLES = (() => {
           braucht: 'garten',
         },
         {
+          id: 'umstellen',
+          name: T('Umstellen, wo du gerade stehst'),
+          satz: T('Bank, Tisch oder Strauch ansehen, hintragen, hinstellen. Die Stühle gehen mit.'),
+          tu: T(
+            'Schau etwas an und klick: Es kommt mit, wohin du schaust. Mausrad dreht, noch ein Klick stellt es hin, Rechtsklick: doch nicht.'
+          ),
+          finger: T(
+            'Tipp auf ein Ding, dann „Umstellen“. Zieh irgendwo auf dem Bild, es wandert mit, dann „Hinstellen“.'
+          ),
+          weg: T('unten „Zu Fuß“'),
+          auf: ['tu', 'zufuss'],
+          braucht: 'garten',
+        },
+        {
           id: 'gaeste',
           name: T('Gäste einladen'),
           satz: T('Vom Grillabend bis zum Kindergeburtstag. Danach weißt du, was dem Garten noch fehlt.'),

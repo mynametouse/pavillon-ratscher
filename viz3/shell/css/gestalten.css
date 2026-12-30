@@ -102,7 +102,13 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggbib .gg-liste p{margin:0}
 #ggbib .gg-auf{display:none}
 #ggbib.zu{bottom:auto;width:auto;padding:5px}
-#ggbib.zu>:not(.gg-auf){display:none}
+#ggbib.zu>:not(.gg-auf,.gg-dort){display:none}
+#ggbib:not(.zu)>.gg-dort,#ggbib>.gg-dort[hidden]{display:none!important}
+/* (V65: a phone, a ready-made garden lies there: its name and the way into it beside the folded library) */
+#ggbib.zu:has(>.gg-dort:not([hidden])){display:flex;flex-direction:row;align-items:center;gap:4px;right:12px;width:auto}
+#ggbib>.gg-dort{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding-left:10px;border-left:1px solid var(--line)}
+#ggbib>.gg-dort b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13.5px/1.2 var(--f-body)}
+#ggbib>.gg-dort .gg-btn{flex:none}
 #ggbib.zu .gg-auf{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 8px;border:0;border-radius:9px;background:none;color:var(--ink);font:500 12.5px/1 var(--f-body);cursor:pointer}
 
 /* ---- the properties ---- */
@@ -156,6 +162,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggeig .gg-tipps li+li{margin-top:3px}
 #ggeig .gb-warns li,#ggpop .gg-hl li{margin:4px 0;padding:6px 9px;border-radius:9px;background:var(--gg-warnbg);color:var(--gg-warnfg);font-size:12.5px;line-height:1.38}
 #ggeig .gb-warns li.lv-warn,#ggpop .gg-hl li.warn{background:var(--gg-badbg);color:var(--gg-badfg)}
+#ggpop .gg-hl li.rat{background:var(--plate);color:var(--ink)}
 #ggeig .gb-warns li.lv-gut{background:var(--gg-okbg);color:var(--gg-okfg)}
 #ggeig .gb-warns li.lv-tipp{background:var(--plate);color:var(--ink)}
 #ggeig .gb-warns summary{cursor:pointer;list-style:none}

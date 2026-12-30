@@ -46,7 +46,7 @@ with lib.browser() as b:
     pg.keyboard.press('Enter'); pg.wait_for_function('PLANER.S.schritt === 2', timeout=20000); ruhe(pg); bild(pg, '2-luftbild')
     ck('one request to the search', len([1 for a, u in G if a == 'suche']) == 1)
     ck('a needle marks what was found', pg.evaluate('PLANER.karte.nadel()') == [11.0276, 50.9836])
-    ck('two hits, readable', pg.locator('.treffer button').count() == 2 and pg.evaluate("getComputedStyle(document.querySelector('.treffer b')).color") != 'rgb(255, 255, 255)')
+    ck('two hits, readable', pg.locator('.treffer li:not(.oder) button').count() == 2 and pg.evaluate("getComputedStyle(document.querySelector('.treffer b')).color") != 'rgb(255, 255, 255)')
     o = pg.evaluate('PLANER.karte.ort()')
     ck('the map is there', nah(o['lat'], 50.9836, 1e-4) and nah(o['lon'], 11.0276, 1e-4) and o['zoom'] > 17, json.dumps(o))
     ck('the photo comes from Thuringia', any('geoportal-th.de' in u for a, u in G if a == 'luftbild') and not any('geoportal-th.de' not in u for a, u in G if a == 'luftbild'))
@@ -258,7 +258,7 @@ with lib.browser() as b:
     pg.goto(f'{URL}#ort={lat},{lon},18.6', wait_until='load'); ruhe(pg); da = lambda: pg.locator('.herkunft:not([hidden]) button').count()
     klick(pg, px(pg, lon - .0001, lat)); ruhe(pg); eins = [len(stand(pg)['S']), da()]
     klick(pg, px(pg, lon + .0002, lat)); ruhe(pg); pg.wait_for_selector('.herkunft button', timeout=15000); s = sagt(pg); bild(pg, '12-kolonie')
-    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Kleingartenanlage „Musterkolonie“' in s, [eins, s[:500]])
+    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Schrebergartenanlage „Musterkolonie“' in s, [eins, s[:500]])
     pg.click('.herkunft button'); pg.wait_for_function('PLANER.karte.ort().zoom > 19.9', timeout=20000); st = stand(pg); o = pg.evaluate('PLANER.karte.ort()')
     ck('… and one draws one’s own garden there, near by', not st['P'] and pg.get_attribute('.wahl button:nth-child(2)', 'aria-pressed') == 'true' and not da() and nah(o['lon'], lon + .0002, 1e-4), [st['P'], o])
     ctx.close()

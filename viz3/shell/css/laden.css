@@ -8,7 +8,7 @@
 #ladebild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
 #ladebild::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(to top,rgba(18,24,14,.78),rgba(18,24,14,.42) 45%,rgba(18,24,14,0));pointer-events:none}
 .lb-unten{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 48px));text-align:center}
-.lb-satz{position:relative;margin:0 0 14px;height:1.5em;font:500 19px/1.5 var(--f-body);letter-spacing:.005em;text-shadow:0 1px 12px rgba(0,0,0,.45)}
+.lb-satz{position:relative;margin:0 0 14px;height:1.5em;font:500 clamp(15px,4.4vw,19px)/1.5 var(--f-body);letter-spacing:.005em;text-shadow:0 1px 12px rgba(0,0,0,.45)}
 .lb-satz span{position:absolute;inset:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .5s steps(5)}
 .lb-satz span.an{opacity:1}
 /* the first two sentences change by themselves: while the code runs the page cannot paint, an animation can */

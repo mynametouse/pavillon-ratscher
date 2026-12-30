@@ -13,7 +13,7 @@ export const GELSICHT = (() => {
   function ordne(me, x, y) {
     if (!S.an) return;
     const g = me.geometry,
-      P = g.attributes.position,
+      p = g.attributes.position.array, // (natur-start: read straight from the row, two hundred thousand triangles)
       I = g.index.array,
       n = I.length,
       sek = new Uint8Array(n / 3),
@@ -23,17 +23,18 @@ export const GELSICHT = (() => {
       const a = I[t],
         b = I[t + 1],
         c = I[t + 2],
-        mx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3 - x,
-        my = -(P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 - y,
+        mx = (p[a * 3] + p[b * 3] + p[c * 3]) / 3 - x,
+        my = -(p[a * 3 + 2] + p[b * 3 + 2] + p[c * 3 + 2]) / 3 - y,
         s = Math.min(N - 1, Math.floor((Math.atan2(my, mx) + Math.PI) / w)),
         f = F[s];
       sek[t / 3] = s;
       f.n += 3;
-      for (const i of [a, b, c]) {
-        const vx = P.getX(i) - x,
-          vy = -P.getZ(i) - y,
+      for (let k = 0; k < 3; k++) {
+        const i = I[t + k] * 3,
+          vx = p[i] - x,
+          vy = -p[i + 2] - y,
           r = Math.hypot(vx, vy),
-          z = P.getY(i);
+          z = p[i + 1];
         let d = Math.atan2(vy, vx) + Math.PI - (s + 0.5) * w; // from the sector's middle
         if (d > Math.PI) d -= 2 * Math.PI;
         if (d < -Math.PI) d += 2 * Math.PI;

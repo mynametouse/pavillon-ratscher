@@ -12,11 +12,32 @@ Das Werkzeug erkennt die Art selbst (`garten.mjs lesen`) und nennt Ideen, die da
 | Groß | über 1500 m² | alles Rasen, oder überall ein bisschen etwas | am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain | Waldrand und Wiese, Naturnah |
 | Hang | über 6 cm je Meter | die Terrasse schwebt, die Wege sind zu steil | ebene Plätze mit Mauer oder Böschung, Wege quer zum Hang, Stufen | Naturnah, Waldrand |
 | Garten nach Norden | Hauptrichtung zwischen 300 und 60 Grad | die Terrasse liegt im Schatten | ein zweiter Platz dort, wo abends Sonne ist; Schattenbeete am Haus sind kein Makel | alle |
-| Kleingarten ohne Wohnhaus | nur Laube, Garage oder nichts | kein Anfang | der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind, der Weg vom Tor führt hin | Klare Linien, Ernte |
+| Freizeitgarten ohne Wohnhaus | nur Laube, Garage oder nichts | kein Anfang | der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind, der Weg vom Tor führt hin | Klare Linien, Ernte |
+| Schrebergarten | gepachtet, mitten in einer Anlage, meist 200 bis 400 m² | geplant wie am Wohnhaus: viel Rasen, eine zweite Hütte, Waldbäume, hohe Hecke | unten, „Schrebergarten“ | Selbstversorger, Ernte, Klare Linien |
 | Hof | Scheune, Stall, große befestigte Fläche | der Hof trennt Haus und Garten | der Hof bleibt Arbeitsfläche, der Garten beginnt an seiner Kante | Waldrand, Naturnah |
 | Alte Bäume | mehrere Kronen über 7 m | Rasen, der nicht wächst | Waldboden statt Rasen, die Lichtung zur offenen Mitte machen | Waldrand, Kreise |
 | Am Bach | Wasserlauf am Rand | Teich und Obst im nassen Streifen | Abstand halten, dort nur Pflanzen, die nasse Füße vertragen | Naturnah |
 | Mit nasser Senke | die Starkregenkarte zeigt 30 cm Wasser und mehr | Sitzplatz, Hütte oder Gemüse in der Senke | Teich, Mulde oder Regengarten genau dort, alles andere daneben | Naturnah |
 
+## Schrebergarten
+
+In einer Anlage gelten andere Regeln als am Wohnhaus: das Bundeskleingartengesetz und die Gartenordnung des Vereins, nicht das Baurecht und das Nachbarrecht des Landes. Gehört jemandem das Grundstück selbst, gilt das übliche Recht. Im Zweifel fragen.
+
+- **Rund ein Drittel für Obst und Gemüse.** So hat der Bundesgerichtshof entschieden ([III ZR 281/03][Q3]), gemeint ist die Anlage im Ganzen. Viele Vereine zählen je Garten und jeder etwas anders. Gemüse und Kräuter zählen nach der Beetfläche, Bäume und Beeren nach der Krone.
+- **Eine Laube, höchstens 24 m²**, der überdachte Sitzplatz zählt mit, wohnen darf man darin nicht ([§ 3 Abs. 2][Q4]). Steht schon eine, kommt weder Schuppen noch Sauna noch Pavillon dazu. Eine größere von früher darf meist bleiben (§§ 18, 20a).
+- **Alles andere sagt die Gartenordnung:** Höhe der Hecke, erlaubte Bäume, Teich, Pool, Gewächshaus, Abstände. Vor dem Entwurf danach fragen, nicht raten.
+
+Was dort einen guten Garten ausmacht, der Reihe nach:
+
+1. Das Gemüse wählt seinen Platz zuerst: die beste Sonne, rund ein Fünftel des Gartens, Beete 1,20 m breit, dazwischen Wege, auf denen die Schubkarre fährt.
+2. Der Sitzplatz liegt an der Laube, ein zweiter dort, wo abends die Sonne ist. Die offene Mitte bleibt klein, 15 % genügen.
+3. Beeren stehen am Rand, wo sonst eine Hecke stünde: Johannisbeeren, Himbeeren, Stachelbeeren. Hohe Hecken sind meist verboten, und man schaut gern hinüber.
+4. Die Bäume sind Obstbäume, die klein bleiben, einer oder zwei. Kein Walnussbaum, keine Konifere, keine Birke.
+5. Regentonnen an der Laube, der Kompost nah am Gemüse, das Tor breit genug für die Schubkarre.
+
+Für das Werkzeug steht in der Datei `"schrebergarten": true`, oder der Name der Anlage, und die Laube unter `haeuser`. Dann nennt `lesen` die Regeln, `entwerfen` zeichnet danach, und `pruefen` rechnet das Drittel und die 24 m² nach.
+
 [Q1]: https://www.gartenjournal.net/gartenplaner/vorlagen/handtuchgarten
 [Q2]: https://www.selbst.de/gartenideen
+[Q3]: https://lexetius.com/2004,1250
+[Q4]: https://www.gesetze-im-internet.de/bkleingg/__3.html

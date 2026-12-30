@@ -1184,7 +1184,7 @@ export const GGWOREIN = (() => {
       ohne: true,
       monate: e.monate,
       wann: e.wann,
-      aushub: tief * ((B && B.facts && B.facts.grund) || 0),
+      aushub: (B && B.extra && B.extra.aushub) || tief * ((B && B.facts && B.facts.grund) || 0), // (v65-dinge: paving says it itself)
       teile: [],
       annahmen: [],
       schritte: L.map(([titel, k, mat, warten], i) => ({

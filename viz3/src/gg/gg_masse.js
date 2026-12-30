@@ -134,6 +134,7 @@ export const GGMASSE = (() => {
       return null;
     }
     const r = GBMASSE.raste(voll(it), x, y, alle(), site(), Object.assign({ tol: reichweite() }, opt));
+    if (opt.still) return r; // V65: carried on foot – it lines up, and nothing is written over the garden
     S.rast = r.linien.length ? { id: it.id, linien: r.linien } : null;
     if (!imPlan()) S.neu = true;
     return r;
@@ -141,6 +142,7 @@ export const GGMASSE = (() => {
   // the direction a thing would snap to when it is turned to az: { az, art, name, linien }
   function rasteWinkel(it, az, opt = {}) {
     const r = GBMASSE.rasteWinkel(voll(it), az, alle(), site(), opt);
+    if (opt.still) return r;
     S.rast = r.linien.length ? { id: it.id, linien: r.linien } : null;
     if (!imPlan()) S.neu = true;
     return r;

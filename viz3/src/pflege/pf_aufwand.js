@@ -44,7 +44,19 @@ export const PFAUF = (() => {
       )
     ),
     // gravel, slabs, boards: how much there is to weed (assumed)
-    BELAG = { kies: 1, splitt: 1, mulch: 0.7, platten: 0.6, tritt: 0.3, bohlen: 0.3, hirnholz: 0.5, holz: 0.3 };
+    BELAG = {
+      kies: 1,
+      splitt: 1,
+      mulch: 0.7,
+      platten: 0.6,
+      tritt: 0.3,
+      bohlen: 0.3,
+      hirnholz: 0.5,
+      holz: 0.3,
+      pflaster: 0.6,
+      klinker: 0.6,
+      rasengitter: 0.8,
+    };
   // the days a month somebody is there, by the use of the garden
   const tageDa = (wer, m) => (VSNUTZ.tage(VSNUTZ.ok({ wie: wer }), m).tage * 30.4) / 30;
 

@@ -114,6 +114,14 @@ p { margin: 0 0 10px }
 .treffer.knapp button { padding: 4px 10px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .treffer.knapp :is(b, small) { display: inline }
 .treffer.knapp small::before { content: " · " }
+/* (several of them: one line that opens them – in a laptop's low window the panel has no room for a list beside the numbers) */
+.treffer .oder button, .treffer.viele .oder span { display: none }
+.treffer.viele .oder { padding: 0 }
+.treffer.viele .oder button { display: flex; align-items: center; justify-content: space-between; width: 100%; color: var(--leise); font-size: 13px }
+.treffer.viele .oder button::after { content: ''; flex: none; width: 6px; height: 6px; margin: -3px 3px 0 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+.treffer.viele.auf .oder button::after { margin-top: 3px; transform: rotate(-135deg) }
+.treffer.knapp.viele:not(.auf) li:not(.oder) { display: none }
+.treffer.knapp.viele.auf { max-height: 122px }
 .meldung { margin: 10px 0 0; padding: 9px 12px; border-left: 4px solid #e2a21d; background: var(--hinweis); border-radius: 6px; font-size: 14px }
 .meldung[hidden] { display: none }
 .meldung.rot { border-color: var(--rot); background: var(--fehler) }
@@ -134,6 +142,8 @@ p { margin: 0 0 10px }
 .herkunft:is([data-art=geaendert], [data-art=gezeichnet]) { border-color: var(--rand); background: var(--grund) }
 .herkunft[data-art=achtung] { border-color: #e2a21d; background: var(--hinweis) }
 .herkunft button, .gp-schutz details button { display: block; margin: 7px 0 2px; border: 1px solid var(--linie); background: var(--feld); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 550 }
+.herkunft .reihe { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 2px }
+.herkunft .reihe button { margin: 0 }
 .herkunft button:hover, .gp-schutz details button:hover { border-color: var(--tinte) }
 .stuecke { list-style: none; margin: 0 0 10px; padding: 0 }
 .stuecke li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px }

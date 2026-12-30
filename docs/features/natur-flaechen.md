@@ -16,7 +16,7 @@ Alle sechs Sorten haben einen Umriss, den man mit der Hand zeichnet (Werkzeug vo
 - **Sanfter Hügel** (`huegel-frei`) mit Rasen, Blumenwiese oder Stauden: der Boden selbst hebt sich. Man geht hinauf, eine Bank steht darauf, ein Weg läuft darüber.
 - **Naturteich** (`teich-frei`): natürlich, Kiesufer, wild. Wirklich in den Boden gegraben, das Wasser liegt eine Handbreit unter dem Rasen. Das Ufer wechselt: vorn ein flacher
   Strand aus Kies (Ausstieg für Igel), dann Feldsteine, Stauden, hinten Schilf und Rohrkolben; Sumpfzone, Flachwasser, tiefe Stelle mit Seerosen. Wer hineingeht, watet.
-- **Platz** (`platz-frei`): Naturstein (gebrochene Platten, dem Bogen angepasst, Thymian in den Fugen), Kies, Splitt, Holzdeck mit im Bogen gesägten Dielen.
+- **Platz** (`platz-frei`): Naturstein (gebrochene Platten, dem Bogen angepasst, Thymian in den Fugen), Kies, Splitt, Holzdeck mit im Bogen gesägten Dielen. Pflaster, Klinker und Rasengitter: `natur-pflaster.md`.
 - **Rasen** (`rasen-frei`): gemähte Fläche in der hohen Wiese, mit Gänseblümchen, Weißklee, Ehrenpreis und Braunelle oder nur Gras, auf Wunsch mit Stahlkante.
 - **Durchs Jahr:** Austrieb, Blüte, Samenstände, braunes Laub, stehende Gräser im Winter, kahle Erde im Januar; die Seerosen kommen im Mai und gehen im Oktober.
 - **Liste und Berater:** Stückzahl der Stauden, Kubikmeter Mulch, Kompost, Splitt, Hügelerde, Aushub, Quadratmeter Teichfolie; Worte des Beraters zu Größe, Gefälle, Ufer.

@@ -282,7 +282,7 @@ for (const [k, v] of Object.entries({
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
         ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
         # which of the other garden's buildings may give way, and its pavilion
-        ('    const bestand = `<button type="button"', '    // V61: a template lies there', "    const bestand = '';\n"),
+        ('    const bestand = `<button type="button"', '    // V61: a template lies there', "    const bestand = '',\n      umbau = () => '';\n"),
         ('    out.push(pavillon());\n', ''),
     ],
     'gbau/gb_ideen.js': [

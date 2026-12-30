@@ -3,6 +3,7 @@
 // (gb_ideen.js), the site it was drawn for and the plant data → the place on foot from which the piece that carries it stands in the middle of the
 // picture, with much of what is lovely round it and a path at one's feet. In the coordinates of the drawing (gg/gg_fertig.js turns them).
 //   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', ausser: [x, y], sicht: 'vorn' | 'hinten' }) → { x, y, yaw, w: how good it is } or null
+//   GBIDBLICK.wahl(garten, { site, db, zeig: [st, st], mehr, sicht: { st: 'vorn' } })      V65: the two places to stand in a ready-made garden, the first the one „Hineingehen“ leads to
 //   GBIDBLICK.lichter(garten)  how many things in it give light
 //   GBIDBLICK.reste(garten, site, [platz …])  what of today's small things looks forgotten in a finished garden → their keys ('h:…')
 import { GBFORM as F } from './gb_form.js';
@@ -56,6 +57,7 @@ export const GBIDBLICK = (() => {
       'ent-ecke-trockenmauer': /bank/,
       'ent-ecke-rosenbogen': /rosenbogen/,
       'ent-ecke-haengematte': /haengematte/,
+      'ent-matte': /haengematte/,
       'ent-ecke-kaffeetafel': /tafel/,
       'ent-ecke-kerzentisch': /tisch/,
       'ent-ecke-sueden': /garnitur/,
@@ -225,6 +227,18 @@ export const GBIDBLICK = (() => {
     }
     return v;
   };
+  // V65, 0 … 1: how much of the picture looks out of the garden with nothing before it – the neighbours' lawn, a yard, a field. In the general planner the first step
+  // into one's new garden stood at its edge and showed a third of theirs. A house, a hedge, leaves on this side of the border hide it; the last stretch behind a far border counts little.
+  const hinaus = (G, A, B, dicht, p, yaw) =>
+    !G || G.length < 3
+      ? 0
+      : [-32, -24, -16, -8, 0, 8, 16, 24, 32].reduce((s, da) => {
+          const a = yaw + da,
+            t = trifft(G, p, a);
+          return t > 24 || A.wand.some(e => trifft(e.P, p, a) < t + 1) || dicht.some(P => trifft(P, p, a) < t + 1) || B.some(q => insLaub(q, p, a) < t + 1) // prettier-ignore
+            ? s
+            : s + (1 - t / 24) / 9;
+        }, 0);
   // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
   // (liste: an array that takes every place that was weighed – to look at the choice)
   function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null }) {
@@ -280,6 +294,12 @@ export const GBIDBLICK = (() => {
         .concat(...g.items.filter(it => it.typ === 'lichterkette-frei').map(it => F.welt(it, it.o.f.p).map(p => [p[0], p[1]]))); // prettier-ignore
     const A = aufrecht(g, site, db),
       B = laub(g, site, db),
+      // V65: the border of the general planner's plots, and the hedges along it, of today and of the plan (site.land: only there; Falko's garden names the yards one would see, site.neigh)
+      grenze = site.land ? site.boundary : null,
+      hecken = [
+        ...(site.linien || []).filter(l => l.typ === 'hecke').flatMap(l => l.L.slice(1).map((q, i) => [l.L[i], q])),
+        ...frei.filter(e => e.it.typ === 'hecke-frei').map(e => e.U),
+      ],
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
       dicht = B.filter(q => weit(q, m) > q[2] + 0.2),
       tafel = H.find(it => was(it) === 'tafel'),
@@ -347,6 +367,8 @@ export const GBIDBLICK = (() => {
           // (a twig in the corner is welcome, a quarter of the picture in dark leaves is not)
           w -= 22 * Math.max(0, laubAnteil(B, p, yaw) - 0.08);
           w -= 4.5 * hof(site, p, yaw);
+          const aus = hinaus(grenze, A, B, hecken, p, yaw);
+          w -= 14 * aus;
           // a long table is looked at along its length, the lights on both sides
           if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
           // arches are for walking through: they stand one behind the other
@@ -365,13 +387,24 @@ export const GBIDBLICK = (() => {
           w -= 1.6 * Math.max(0, 1 - neben360(echt, 250) / 48);
           w -= 0.12 * Math.abs(r - 6);
           if (liste) liste.push({ w: r2(w), x: r2(p[0]), y: r2(p[1]), yaw: Math.round(yaw), r });
-          if (!best || w > best.w) best = { w, p, yaw };
+          if (!best || w > best.w) best = { w, p, yaw, aus };
         }
       return best;
     };
     // (where there is no such place – a garden built up to the last corner – a little nearer)
     const best = suche(VOR) || suche(1.6) || suche(0.5);
-    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w) } : null;
+    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w), aus: r2(best.aus) } : null; // prettier-ignore
+  }
+  // V65: on a plot of the general planner nobody has looked before where the template's own piece ends up. A forest garden's clearing lay at the foot of a wall behind the garage, and the first step
+  // into the new garden showed that wall and the neighbours' lawn. A piece that can be looked at stays the first (GUT); else one arrives where this garden is at its best (mehr: its other pieces;
+  // none in Falko's garden, there the photos of the cards are taken from these places)
+  const GUT = 6;
+  function wahl(g, { site, db, zeig, mehr = null, sicht = null }) {
+    const wo = st => platz(g, { site, db, zeig: st, sicht: (sicht && sicht[st]) || '' }),
+      L = zeig.map(wo);
+    if (!mehr || (L[0] && L[0].w >= GUT)) return L;
+    const M = [...L, ...mehr.map(wo)].filter(Boolean).sort((a, b) => b.w - a.w);
+    return M.length ? [M[0], M.find(q => weit([q.x, q.y], [M[0].x, M[0].y]) > 3) || M[0]] : L;
   }
   // ---------------- what of today looks forgotten in a finished garden ----------------
   // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table, blue
@@ -405,6 +438,6 @@ export const GBIDBLICK = (() => {
       ...klein.filter(k => IMMER.has(k.key) || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key),
     ];
   }
-  return { platz, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
+  return { platz, wahl, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
 })();
 if (typeof window !== 'undefined') window.GBIDBLICK = GBIDBLICK;

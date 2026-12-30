@@ -13,6 +13,7 @@
 //   ENTWURF.mitEcke(D, id, ort)                    the same garden with a ready-made corner in it (ort [x, y], or where it fits best), or null; D.ecke says where it is
 //   ENTWURF.ohneEcke(D, id)                        … and without it
 //   D: { K, L, W, guete, flaechen, beete, wege, bauten, baeume, straeucher, hecken, moebel, text: { idee, warum: [..] } }
+import { GBFORM } from '../gbau/gb_form.js';
 import { ENTLAGE } from './entwurf_lage.js';
 import { ENTPLAN } from './entwurf_plan.js';
 import { ENTVORLAGEN } from './entwurf_vorlagen.js';
@@ -57,7 +58,7 @@ export const ENTWURF = (() => {
   // one idea drawn: a generator that stops after every drawing and within a long one, so that a page can breathe in between; the last thing it says (return) is the design
   function* schritte(L, K, antworten = {}, o = {}) {
     const L0 = L;
-    K = ENTPFLANZ.fuerBoden(K, L);
+    K = ENTPFLANZ.fuerBoden(ENTPFLANZ.fuerSchreber(K, L), L);
     const W = ENTFRAGEN.programm(L, K, antworten),
       V = o.variante ? [o.variante] : VARIANTEN,
       // (a large plot has room for everything in its first drawing already, and each takes ten times as long)
@@ -77,6 +78,11 @@ export const ENTWURF = (() => {
     const kern = !o.ecken && K.ecken && ENTECKEN.BRINGT[K.ecken[0][0]];
     if (kern && !eigen.some(e => e.haupt) && !(kern === 'wasser' && W.kinder)) W[kern] = true;
     let best = null;
+    // (a hammock garden without its hammock has to be clearly better than one with it)
+    const haupt = eigen.find(e => e.haupt),
+      // (… and an allotment that does not feed anybody better than one that does: a third is what the law asks for)
+      soll = W.schreber && Math.abs(GBFORM.inhalt(L.site.boundary)) / 3,
+      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0); // prettier-ignore
     const probiere = function* (v, i) {
       let D;
       try {
@@ -87,7 +93,7 @@ export const ENTWURF = (() => {
         if (o.streng) throw e;
         return;
       }
-      if (!best || D.guete.punkte > best.guete.punkte) best = D;
+      if (!best || rang(D) > rang(best)) best = D;
     };
     for (let i = 0; i < n; i++) {
       // („another version“: the same idea, beginning with another drawing)
@@ -146,7 +152,7 @@ export const ENTWURF = (() => {
       for (;;) {
         yield { sagt };
         const s = g.next();
-        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum });
+        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen }); // prettier-ignore
       }
     }
     // first every idea once: all of them are there in a moment …
@@ -255,17 +261,23 @@ export const ENTWURF = (() => {
     hecke: 'Ein neuer Weg geht durch die Hecke von heute. Dort bekommt sie eine Öffnung, {n} m breit.',
     zaun: 'Ein neuer Weg geht durch den Zaun von heute. Dort bekommt er eine Öffnung, {n} m breit.',
   };
-  // a design in words: the idea, then why everything lies where it lies
+  // a design in words: the idea, then why everything lies where it lies. von: what each of these sentences is about, so that the window can show it in the plan (entwurf_orte.js)
   function text(D) {
     const T = ENTWORTE.T,
       seen = new Set(),
-      warum = [];
+      warum = [],
+      von = [],
+      sag = (w, was) => (warum.push(w), von.push(was));
+    // (V65: a building of today that stands elsewhere in this garden: where, and what is gained by it – gbau/gb_umzug.js, finished sentences)
+    for (const u of D.L.site.umzug || []) sag({ was: u.was, satz: u.satz }, { haus: u.key });
     // (on a large plot first its parts, as one meets them from the terrace on)
-    if (D.ausbau) for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) warum.push(teilText(D, z));
-    for (const f of D.flaechen) {
+    if (D.ausbau)
+      for (const z of D.ausbau.zonen.slice().sort((a, b) => a.fern - b.fern)) sag(teilText(D, z), { zone: z.nr });
+    // (the ground before a gate comes last)
+    for (const f of D.flaechen.slice().sort((a, b) => !!a.tor - !!b.tor)) {
       if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
-      warum.push({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund });
+      sag({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund }, { name: f.name }); // prettier-ignore
     }
     const B = D.baeume || [];
     for (const b of B)
@@ -273,15 +285,15 @@ export const ENTWURF = (() => {
         seen.add(b.wozu);
         const n = B.filter(x => x.wozu === b.wozu),
           namen = [...new Set(n.map(x => T(x.name)))].join(', ');
-        warum.push({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund });
+        sag({ was: n.length > 1 ? T('{n} Bäume: {namen}', { n: n.length, namen }) : namen, satz: b.grund }, { wozu: b.wozu }); // prettier-ignore
       }
     const quer = (D.hecken || []).filter(h => h.quer).length;
     if (quer)
-      warum.push({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }); // prettier-ignore
+      sag({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }, { quer: true }); // prettier-ignore
     if ((D.ranken || []).length)
-      warum.push({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }); // prettier-ignore
+      sag({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }, { ranken: true }); // prettier-ignore
     if (D.abendbank)
-      warum.push({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }); // prettier-ignore
+      sag({ was: T('Bank in der Abendsonne'), satz: T('Terrasse und Sitzplatz liegen abends im Schatten, hier scheint die Sonne noch rund {n} Stunden.', { n: D.abendbank }) }, { bank: true }); // prettier-ignore
     const weg = D.L.rueckbau;
     if (weg) {
       const n = weg.wege,
@@ -294,22 +306,22 @@ export const ENTWURF = (() => {
           : n > 1
             ? '{n} Wege von heute kommen weg.'
             : 'Der Weg von heute kommt weg.';
-      warum.push({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') });
+      sag({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') }, null);
     }
     for (const typ of Object.keys(DURCH)) {
       const Q = D.durch.filter(q => q.typ === typ);
-      if (Q.length) warum.push({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) });
+      if (Q.length) sag({ was: T('Durchgang'), satz: T(DURCH[typ], { n: Math.max(...Q.map(q => q.b)) }) }, { durch: typ }); // prettier-ignore
     }
-    warum.push(...vorher(D));
-    if (D.W.hund) warum.push({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }); // prettier-ignore
-    return { name: T(D.K.name), idee: T(D.K.idee), warum };
+    for (const w of vorher(D)) sag(w, null);
+    if (D.W.hund) sag({ was: T('Für den Hund'), satz: T('Rundum ein Zaun von 1,20 m, meist in der Hecke versteckt. Keine Eibe, kein Goldregen, kein Kirschlorbeer.') }, { zaun: true }); // prettier-ignore
+    return { name: T(D.K.name), idee: T(D.K.idee), warum, von };
   }
   function* schrittweise(site, o = {}) {
     const L = ENTLAGE.lies(site, o.info || {}),
       A = liste(L, o.antworten).slice(0, o.anzahl || 7);
     for (const a of A) {
       const D = zeichne(L, a.K, o.antworten, o);
-      if (D) yield Object.assign(D, { eignung: a.wert, eignungSatz: a.warum });
+      if (D) yield Object.assign(D, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen });
     }
   }
   // the best first; a weak one is left out where there are enough good ones to choose from

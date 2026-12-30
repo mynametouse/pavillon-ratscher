@@ -312,6 +312,17 @@ export const GBLISTE = (() => {
         ['Findlinge', 85, false],
         ['Mutterboden', 0, false],
         ['Betonplatten als Auflager', 3.5, false],
+        // v65-dinge: paving (gbau/gb_pflaster.js) – estimated, plain ware of the builders' merchant at the end of 2026; clinker on edge takes 88 instead of 48 stones
+        ['Betonpflaster grau', 19, false],
+        ['Betonpflaster anthrazit', 22, false],
+        ['Betonpflaster sandsteinfarben', 29, false],
+        ['Pflasterklinker hochkant', 84, false],
+        ['Pflasterklinker', 46, false],
+        ['Rasengittersteine', 6.5, false],
+        ['Randsteine aus Beton, 100 × 25 × 8', 8.5, false],
+        ['Randsteine aus Beton', 5.5, false],
+        ['Beton für die Randsteine', 160, false],
+        ['Beton unter der Randreihe', 160, false],
         // natur-wege: ways along a hand-drawn line – gravel and chippings by the cubic metre, delivered; edgings by the metre
         ['Wegekies', 62, false],
         ['Wegesplitt', 52, false],

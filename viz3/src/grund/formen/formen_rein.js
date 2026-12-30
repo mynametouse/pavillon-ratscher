@@ -1363,7 +1363,7 @@ export const FORMENREIN = (() => {
     const linie = q => JSON.stringify((GBFORM.ok(q.o && q.o.f, 'linie') || {}).p),
       breit = q => (q.o && q.o.f && +q.o.f.b) || 0,
       // how high its cover lies over the ground (gbau/gb_weg.js BELAG); the steps in it reach up to that
-      decke = q => (q.typ === 'weg-frei' && { kies: 0.036, splitt: 0.034, mulch: 0.045, platten: 0.05, bohlen: 0.115 }[(q.o && q.o.belag) || 'kies']) || 0; // prettier-ignore
+      decke = q => (q.typ === 'weg-frei' && { kies: 0.036, splitt: 0.034, mulch: 0.045, platten: 0.05, bohlen: 0.115, pflaster: 0.032, klinker: 0.032, rasengitter: 0.032 }[(q.o && q.o.belag) || 'kies']) || 0; // prettier-ignore
     for (const it of dinge) {
       let F = ist(it) && it.o && it.o.fuer;
       if (!F) continue;

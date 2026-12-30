@@ -7,6 +7,7 @@
 // 512 points with the program see-through pictures have already). userData.fernR tells core/assets.js CULL (on foot) and render/fern.js (from above) how big the
 // largest piece in a mesh is: the small things are drawn from about 25 m, the big ones from about 90 m. Nothing runs per frame.
 import * as THREE from 'three';
+import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { ANISO, markDirty, plain, whenLoaded } from '../core/assets.js';
 import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -237,8 +238,13 @@ DM.f.name = 'haus2:flecken';
 DM.f.userData.own = true;
 let gemalt = 0;
 function male() {
+  if (!gemalt && LADEVORRAT.da('haus2 flecken')) {
+    PUNKTE.set(LADEVORRAT.hole('haus2 flecken'));
+    gemalt = Infinity;
+  }
   const k = FELDER[gemalt];
   if (!k) {
+    if (gemalt < Infinity) LADEVORRAT.hole('haus2 flecken', () => PUNKTE); // (natur-start: put away for the next visit)
     BILD.needsUpdate = true;
     markDirty();
     return;

@@ -19,6 +19,7 @@ boot/laden_ecken.js         # V61 boxes, normals and copies of nets read straigh
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
 core/zufall.js              # planer the page's random numbers: one sequence, the same at every start; whoever takes fewer than before says so – imports nothing
+boot/laden_vorrat.js        # natur-start what an earlier visit worked out – trees, small things of many parts, painted stains – taken from the browser's store instead (LADEVORRAT)
 core/meldung.js             # planer the short notice at the edge (#toast): one at a time; what must be read stands its time – imports nothing
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
 # planer/tempo: with SITE.tempo the first picture waits only for what it shows (docs/planer/tempo.md); a garden without it starts as before. Before core/assets.js, which asks them
@@ -296,6 +297,7 @@ gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds a
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_weg_gruen.js       # natur-wege what grows along a way: tufts at its edge, plantain, clover, daisies, moss, thyme in the joints – pure (GBWEGGRUEN)
 gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, bark, slabs, stepping stones, boards; edgings; coverings for any outline – pure (GBWEG)
+gbau/gb_pflaster.js        # v65-dinge paving: concrete pavers, clinker, grass pavers for ways, driveways and places; edging stones, what lies under a car – pure (GBPFLASTER)
 gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_bausatz.js          # natur-flaechen meadows and pond plants from ready-made pieces: each kind built in a few versions, then only set down – pure (GBBAUSATZ)
@@ -445,6 +447,9 @@ fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step 
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 fert/fert_halle.js           # v42 the workshop as a place: what stands where for every way, the roof over it, the way of the trolley – pure (FHALLE)
+fert/fert_laden.js           # v65 the trolley loaded and unloaded by hand: which steps show it, what lies where when, how much faster – pure (FLADEN)
+fert/fert_kommen.js          # v65 the two come and go: who walks where while a step does without him, the last one goes home – pure (FKOMMEN)
+fert/fert_schutz.js          # v65 goggles, ear defenders, dust mask: which step asks for them, when they go on and off, the board where they hang, the mask – pure (FSCHUTZ)
 fert/fert_dach.js           # v42 a roof over what must not get wet: as few rectangles as are cheapest, no trunk under them, posts out of the way, what they cost
 fert/fert_anleitung.js      # v42 every purchase in words: what it is about, how it is put up, used, built by oneself, what to look out for – pure (FANLEIT)
 fert/fert_kauf.js           # v42 what to buy when: order, months until it is paid, quality, what has to be there before – pure (FKAUF)
@@ -510,6 +515,7 @@ vs/vs_wasser_bild.js         # natur-wasser the one picture and the materials th
 pflege/rob_bild_rein.js      # v25-roboter … their picture, dot by dot: hood, dirt, stonecrop, soil – pure (ROBMAL)
 pflege/rob_bild.js           # v25-roboter … as a material, painted between frames (ROBBILD)
 gbau/gb_linie_bild.js       # natur-linien … drawn: wood, bark, stone and leaves with a colour at every corner, the leaf of a gate (GBLINBILD)
+gbau/gb_pflaster3d.js      # v65-dinge … drawn: every pixel works out which stone it is on, so nothing repeats (GBPFLASTER3D)
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_hirn3d.js          # natur-hirnholz … its pictures as materials, painted between frames (GBHIRN3D)
 gbau/gb_deckung.js          # V64 the smaller pictures of a sheet with holes keep their cover: a grass head far away is airy, no blot – pure (GBDECKUNG)
@@ -522,6 +528,7 @@ gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and f
 gbau/gb_spaten_rein.js      # natur-sinn does a planned footing, post or tree sit on a cable or pipe in the ground? – pure (GBSPATEN)
 gbau/gb_traufe_rein.js      # natur-sinn what the snow slides onto from a smooth roof: a door, a seat, a way – pure (GBTRAUFE)
 gbau/gb_strauch_rein.js     # natur-sinn which shrubs of today go for a planned thing, and what the adviser says about it – pure (GBSTRAUCHREIN)
+gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gbau/gb_strauch.js          # natur-sinn … they are not drawn while it stands there (GBSTRAUCH)
 gbau/gb_fernbaum_rein.js    # v27-ferne the trees round the garden and today's shrubs put right: numbers, format, sizes, what a ray meets – pure (GBFERNREIN)
 gbau/gb_fernbaum.js         # v27-ferne … applied to the world: instance, collider, trunk, record; found under the pointer (GBFERN)
@@ -593,7 +600,6 @@ vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a
 vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
-gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_gaerten.js    # natur-ideen ten gardens to feel at home in, by day and in the evening – data (GBGAERTEN)
@@ -609,6 +615,7 @@ gbau/gb_ideen_sinn.js       # natur-sinn the last look at a finished garden: no 
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)
 gbau/gb_entwurf.js          # v26-fluss a garden is drawn beside the page: the worker of lazy/entwurf.js, warmed up when the shelf opens (GBENTWURF)
+gbau/gb_umzug.js            # V65 „Bestand darf sich ändern“: which building of today stands where in a new garden, and what is gained by it; the design engine draws on the plot as it is then – pure (GBUMZUG)
 gg/gg_ort.js                # V56 this garden as the design engine reads a plot, and its gardens back in the drawing's coordinates – pure (GGORT)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
 grund/entwurf_ein.js        # V56 whole gardens drawn for this very plot, on the shelf and in a window (viz3/src/entwurf/, docs/features/entwurf.md; from the general planner) (ENTEIN)
@@ -616,6 +623,7 @@ gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button 
 # feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)
 gg/gg_finger.js             # planer the garden mode with fingers: a hint for the mouse becomes words for fingers and buttons that press its keys, whose tap is a click – pure (GGFINGER)
 gg/gg_griff_rein.js         # feat/garten-griff rays and the ground, the preview's place and turn, the adviser about one candidate, staking out, picking, the quick bar – pure (GGGRIFFREIN)
+gg/gg_zufuss_rein.js        # V65 moving things while one stands in the garden: what offers itself when, what is meant, how far away it is held, where it settles, why it does not fit – pure (GGFUSSREIN)
 gg/gg_geist.js              # feat/garten-griff the translucent preview of a catalogue thing, a group or a plant, its outline and label over the picture (GGGEIST)
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
 gg/gg_schild.js             # v25-menue a name for what one points at while the menus are away (GGSCHILD)
@@ -646,6 +654,8 @@ gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, 
 gg/gg_szenen_dinge.js       # natur-szenen the things the corners need that nobody else has: tent, beehives, herb spiral, telescope, guitar, garden bench … – pure (GGSZDINGE)
 gg/gg_alltag_spiel.js       # everyday things, the models one plays on: trampoline, slide, tower, playhouse, pools, goal, table tennis … – pure
 gg/gg_alltag_haus.js        # everyday things, the models about a house: beach chair, garden swing, lounge, shade sail, gas grill, dryer, bins, bicycles … – pure
+gg/gg_alltag_auto.js        # v65-dinge everyday things, a parked car whose skin is reckoned from two drawings, wheel arches cut out – pure (GGALAUTO)
+gg/gg_alltag_mehr.js        # v65-dinge everyday things: mud kitchen, sundial reckoned for the latitude, scarecrow, slackline, garden chess, turning bars, cantilever sunshade, flagpole, blackboard – pure (GGALMEHR)
 gg/gg_alltag_dinge.js       # everyday things (GGALDINGE): their names, sizes, prices, words – they join GGDATEN and with it the shelf of both gardens – pure
 gbau/gb_szenen_daten.js     # natur-szenen the recipes of the ready-made corners: fire place, reading corner, lantern path … – pure, imports nothing (GBSZDATEN)
 gbau/gb_szenen.js           # natur-szenen … laid out, nothing in anything, fitted into the garden, turned to view, sun or brook, the best places, price and work – pure (GBSZENEN)
@@ -793,6 +803,7 @@ gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams
 gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whatever runs just now, shaking, heard (GGFAGG)
 gg/gg_hand_griffe.js        # echt-bauen hand (only three.js) what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_fertigung_station.js  # v39 the stage for people at a machine: frame, boards in every state, hands, chips and mist (GGFSTAT)
+gg/gg_fertigung_schutz.js   # v65 the two put on goggles, ear defenders and mask at their board and wear them at every loud machine (GGFSCHUTZ)
 gg/gg_fertigung_plane.js      # v42 the tarpaulin comes off the drum sander: lifted over it by two, folded beside it (GGFPLANE)
 gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
@@ -819,6 +830,7 @@ gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into t
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
 gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
 gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
+gg/gg_fertigung_laden.js    # v65 the blanks from the pile onto the trolley, a board from there to the machine and back, by hand (GGFLADEN)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
@@ -1261,6 +1273,7 @@ gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest ligh
 # feat/natur-geniessen: trying the planned garden out (after the views, the resting, the walk and the landing it is made of)
 gg/gg_geniessen_rein.js     # natur-geniessen „Garten genießen“: what is offered, in which words, which thing is meant, the lights of a day – pure (GGGENREIN)
 gg/gg_geniessen_tun.js      # natur-geniessen … what one does with things that could do nothing yet: a table, the barbecue, roses, a tree, the lawn (GGGENTUN)
+gg/gg_zufuss.js             # V65 on foot: a click takes a thing, one carries it by looking and walking, a click puts it down; a phone's buttons; beds from above and back (GGZUFUSS)
 gg/gg_geniessen.js          # natur-geniessen … in, out, E and click by the look, the sign at a thing, T for the hour (GGGENUSS)
 gg/gg_vor.js                # v43-vor the window „Vorschläge“: a click shows one built in the garden, from above and on foot, as it is today, and keeps it (GGVOR)
 gg/gg_werkbau.js            # v45-aufbau a workshop built stage by stage with people: garage and lean-to taken down, carried over, put up again (GGWBAU)

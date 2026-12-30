@@ -51,10 +51,12 @@ for f in "$hier"/probe/*.js; do
   rm "$ziel/probe/.$n.html"
 done
 cp -r "$hier/beispiele" "$ziel/beispiele"
-cp extra/garten-bilder/dist/gbau/bilder/moebel-al-*.jpg extra/garten-bilder/dist/gbau/bilder/vorlage-carport.jpg "$ziel/beispiele/bilder/" # (naht_bilder.py NEU)
+(cd extra/garten-bilder/dist/gbau/bilder && ls | grep -E '^(moebel-al-|vorlage-carport\.|bau-(weg|platz)-frei-(pflaster|klinker|einfahrt|rasengitter))' | xargs -I{} cp {} "$ziel/beispiele/bilder/") # (naht_bilder.py NEU)
 cp -r "$hier/schrift" "$ziel/schrift"
 # what looks at the pictures of „Ideen“ (docs/planer/ideen.md): its files, and the frame a public board of Pinterest is read in
 if [ -d "$hier/blick" ]; then cp -r "$hier/blick" "$ziel/blick"; fi
+# the small net that sees where one allotment ends and the next begins (docs/planer/schreber.md)
+cp -r "$hier/netz" "$ziel/netz"
 cp "$hier/pinnwand.html" "$ziel/pinnwand.html"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi

@@ -17,8 +17,10 @@ const groesse = b => {
 };
 
 test('the garden by day and in the evening, and one picture for each example: there, in their size, small enough for a slow line', () => {
-  const beispiele = [...GAERTEN.match(/BEISPIELE = \(\) => \[([\s\S]*?)\];/)[1].matchAll(/\['([a-z-]+)'/g)].map(m => m[1]);
-  assert.deepEqual([...beispiele].sort(), ['eben', 'hang', 'l-form']);
+  const beispiele = [...GAERTEN.match(/BEISPIELE = \(\) => \[([\s\S]*?)\];/)[1].matchAll(/\['([a-z-]+)'/g)].map(
+    m => m[1]
+  );
+  assert.deepEqual([...beispiele].sort(), ['eben', 'hang', 'l-form', 'schrebergarten']);
   const soll = {
     'garten-tag': [1600, 760, 330],
     'garten-abend': [1600, 760, 330],

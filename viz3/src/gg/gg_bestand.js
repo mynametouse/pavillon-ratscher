@@ -2091,6 +2091,7 @@ export const GGBEST = (() => {
     ERSATZ,
     baeume,
     baumBei,
+    getroffen, // V65 (gg/gg_zufuss.js): what of today lies under this point of the page
     faelle,
     dingBei,
     werkBei, // v25-werkstatt

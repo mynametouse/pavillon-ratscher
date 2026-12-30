@@ -188,11 +188,11 @@ export const GGFERTIG = (() => {
       frei();
     }
   }
-  // g: { id, name, idee, hier, haus, zeig: [st, st], sicht?: { st: 'vorn' | 'hinten' } }, i: the garden in the drawing's coordinates, as it was laid
+  // g: { id, name, idee, hier, haus, zeig: [st, st], mehr?: [st …], sicht?: { st: 'vorn' | 'hinten' } }, i: the garden in the drawing's coordinates, as it was laid
   function gast(g, i) {
     GAST.clear();
     GAST.set(g.id, g);
-    DA.set(g.id, { site: GGIDEEN.site0(), idee: i });
+    DA.set(g.id, { site: i.site0 || GGIDEEN.site0(), idee: i }); // (V65: with the garage where it stands in this garden)
     R.gezeigt = g.id;
     if (R.abend) feuerBald();
     neu();
@@ -202,8 +202,7 @@ export const GGFERTIG = (() => {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
-    if (!da.idee.blicke)
-      da.idee.blicke = g.zeig.map(zeig => GBIDBLICK.platz(da.idee, { site: da.site, db: GPLAN.data.db, zeig, sicht: (g.sicht && g.sicht[zeig]) || '' })); // prettier-ignore
+    if (!da.idee.blicke) da.idee.blicke = GBIDBLICK.wahl(da.idee, { site: da.site, db: GPLAN.data.db, ...g });
     const [a, b] = da.idee.blicke,
       p = n ? b : a || b;
     if (!p) return null;
@@ -233,6 +232,7 @@ export const GGFERTIG = (() => {
       setView3(false, true, true);
     }
     if (GG && GG.ansicht) GG.ansicht('fuss', p);
+    if (window.GGNUR) window.GGNUR.ankunft(); // V65: the garden first, the menus with the first move
     feuerBald();
     return true;
   }

@@ -38,12 +38,30 @@ def _brems(b, rate):
         c = raum(*a, **kw); c.new_page = mit(c.new_page); return c
     raum, b.new_page = b.new_context, mit(b.new_page); b.new_context = kontext
 
+def _geduld(b, mal=3, hoechstens=180000):
+    """GitHub's machines draw without a graphics card, and now and then one of them is given half the speed of the others: a change of view that takes 8 s takes 40 there. Three
+    runs of the general planner in a row (30.12.2026) were red in five different places, each time a wait of 20 to 60 s that would have ended well a little later. So whoever waits
+    for something there waits three times as long. Short waits (up to 4 s) stay: they are for what is expected not to come."""
+    from playwright.sync_api import Page
+    def mit(alt):
+        def f(self, *a, **kw):
+            t = kw.get('timeout')
+            if isinstance(t, (int, float)) and 4000 < t < hoechstens: kw['timeout'] = min(t * mal, hoechstens)
+            return alt(self, *a, **kw)
+        f.geduldig = True; return f
+    for n in ('wait_for_function', 'wait_for_selector', 'wait_for_url'):
+        if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, mit(getattr(Page, n)))
+    raum = b.new_context
+    def kontext(*a, **kw): c = raum(*a, **kw); c.set_default_timeout(30000 * mal); return c
+    b.new_context = kontext
+
 @contextlib.contextmanager
 def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(args=ARGS)
         if os.environ.get('LANGSAM'): _brems(b, float(os.environ['LANGSAM']))
+        if os.environ.get('GITHUB_ACTIONS'): _geduld(b)
         try: yield b
         finally: b.close()
 

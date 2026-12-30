@@ -25,6 +25,8 @@ import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { LADETAKT } from './laden_takt.js'; // v25-fluss
+import { LADEBILDER } from './laden_bilder.js'; // natur-start
+import { LADEVORRAT } from './laden_vorrat.js'; // natur-start
 import { OHNE3D } from './ohne_3d.js'; // V55
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
@@ -131,6 +133,7 @@ const hideLoading = () => {
   window.PAV_LOADED = true;
   OHNE3D.fertig();
   LADETAKT.ende(); // v25-fluss
+  LADEVORRAT.ende(); // natur-start
   LOADLOG.end();
   markDirty(true);
   qualLabel();
@@ -298,12 +301,16 @@ async function vorlauf() {
   if (OFFLINE || window.FREEZE) return;
   LADEZEIT.beginne('Vorlauf');
   const offen = () =>
-    (window.BODENECHT && BODENECHT.jetzt().offen) || (window.BWKARTE && BWKARTE.site && BWKARTE.site.job);
+    (window.BODENECHT && BODENECHT.jetzt().offen) ||
+    (window.BWKARTE && ((BWKARTE.site && BWKARTE.site.job) || (BWKARTE.offen && BWKARTE.offen())));
   const t0 = performance.now(),
     grenze = GLINFO.soft ? 6000 : 2500;
+  // (natur-start: at rest is also a world whose step costs no more than the cheapest so far. On a slow machine that is more than seven milliseconds, and the page waited the full
+  // two and a half seconds for nothing)
   let ruhig = 0,
-    luft = t0;
-  while (ruhig < 8 && performance.now() - t0 < grenze) {
+    luft = t0,
+    tief = Infinity;
+  while (ruhig < (tief < 7 ? 8 : 20) && performance.now() - t0 < grenze) {
     const a = performance.now();
     if (window.BWKARTE && BWKARTE.site) for (let k = 0; k < 8 && BWKARTE.site.job; k++) BWKARTE.tick();
     KERN.update(0.033);
@@ -312,7 +319,8 @@ async function vorlauf() {
         fn(0.033);
       } catch (e) {}
     const d = performance.now() - a;
-    ruhig = d < 7 && !offen() ? ruhig + 1 : 0;
+    tief = Math.min(tief, d);
+    ruhig = d < Math.max(7, tief * 1.4) && !offen() ? ruhig + 1 : 0;
     if (performance.now() - luft > 60) {
       LOAD.alive = performance.now();
       await LADETAKT.warte(0); // v25-fluss
@@ -326,11 +334,17 @@ whenLoaded(() => {
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
   // laden: the garden of today is set up before the first picture is prepared, not after it: what is prepared is what is shown (before, the
   // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
-  prepareGPU(sayLoading, startPhase)
+  // (natur-start: … and the view and the light of the planner, when it is what opens: modus/modus.js)
+  const vorBild = () => {
+    startPhase();
+    if (window.MODUS && MODUS.vorher) MODUS.vorher();
+  };
+  prepareGPU(sayLoading, vorBild)
     .catch(e => console.warn('prepare', e))
     .then(vorlauf) // laden
     .then(() => {
       hideLoading();
+      if (window.MODUS && MODUS.los) MODUS.los(); // natur-start
       softHint();
     });
 });
@@ -497,3 +511,5 @@ window.GAME = {
     applyCam();
   },
 };
+// natur-start: the last module has run, from here on the browser fetches the pictures itself
+LADEBILDER.vorausEnde();

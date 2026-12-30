@@ -10,7 +10,9 @@ export const GGGENREIN = (() => {
   // ---------------- what belongs to planning and to other games ----------------
   const WERKZEUG =
       /^(gg:|gginnen:waehle$|gbfrei:|ggmasse:|gplan:|ggtb:|vsm:|mit:|fell:|veh:|trailer:|netz:|verkehr:|kran:|winde:|diesel:|fire:)/,
-    WORTE = /anfassen|versetzen|umsetzen|hier (ab)?setzen|entfernen|baukasten|planen|einrichten|maßband|messen/i;
+    // (V65: umstellen, umpflanzen, Form ändern … – what one does to a garden one plans, not in one one enjoys)
+    WORTE =
+      /anfassen|versetzen|umsetzen|umstellen|umpflanzen|form ändern|hier (ab)?setzen|entfernen|baukasten|planen|einrichten|maßband|messen/i;
   const erlaubt = (id, label) => !WERKZEUG.test(String(id || '')) && !!label && !WORTE.test(label);
 
   // ---------------- words ----------------

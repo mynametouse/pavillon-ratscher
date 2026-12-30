@@ -92,8 +92,14 @@ with lib.browser() as b:
     zieh([ort(*q) for q in J("GGEINLEKTION.WEG")], 5); ck('a path drawn with the mouse', lauf("GGEIN.S.L[GGEIN.S.i].id === 'zurueck'", 6) and J("GBAU.state.items.length") == 2, json.dumps([schritt(), J("GBAU.state.items.map(i => i.typ)")]))
     klick('#ggtop [data-gg="undo"]'); lauf('false', 0.4); s1 = satz(); klick('#ggtop [data-gg="redo"]'); ck('back, and here again', 'wieder her' in s1 and lauf("GGEIN.S.L[GGEIN.S.i].id === 'licht'", 5), s1 + ' ' + str(schritt()))
     klick('#ggtop [data-knopf="jahreszeit"]'); lauf('false', 0.4); s1 = satz(); bild('licht'); klick('#ggzeit [data-stim="abend"]'); ck('the evening light', 'Abendlicht' in s1 and lauf("GGEIN.S.L[GGEIN.S.i].id === 'hinein'", 6) and J("DN.sky(DN.jdOf(CLOCK.t)).sunEl") < 12, s1 + ' ' + str(schritt()))
-    klick('#gghebel [data-v="fuss"]'); lauf("GAME.P.mode === 'walk' && !document.body.dataset.ggFlug", 8); s1 = satz(); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'ende'", 8, f=1); bild('hinein')
-    ck('in and a few steps: all of it is done', 'Geh zu deiner Bank' in s1 and ok, s1 + ' ' + str(schritt()))
+    klick('#gghebel [data-v="fuss"]'); lauf("GAME.P.mode === 'walk' && !document.body.dataset.ggFlug", 8); s1 = satz(); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'umstellen'", 8, f=1); bild('hinein')
+    ck('in and a few steps', 'Geh zu deiner Bank' in s1 and ok, s1 + ' ' + str(schritt()))
+    # (V65: … and the bench is moved while one stands before it, with the free mouse: pulled a little to the side)
+    BANK = "GBAU.state.items.find(i => i.typ !== 'weg-frei')"
+    E("(it => { const P = GAME.P; P.yaw = P.body = Math.atan2(it.x - P.x, it.y - P.y) * 180 / Math.PI; P.pitch = -12; })(" + BANK + ")"); steps(8); raf(); s2, b0 = satz(), J(BANK)
+    q = E("(it => { const v = new THREE.Vector3(it.x, (KERN.ground(it.x, it.y) || 0) + 0.4, -it.y).project(GAME.cam), r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; })(" + BANK + ")")
+    pg.mouse.move(q[0] - 60, q[1] + 60); steps(2); pg.mouse.move(*q); steps(12); zieh([q, [q[0] + 90, q[1] + 8]], 5); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'ende'", 6); b1 = J(BANK)
+    ck('the bench pulled to the side: all of it is done', 'Zieh sie' in s2 and ok and abs(b1['x'] - b0['x']) + abs(b1['y'] - b0['y']) > 0.3, json.dumps([s2, schritt(), b0['x'], b0['y'], b1['x'], b1['y']], ensure_ascii=False))
     klick('#ggein [data-ge="wegraeumen"]'); lauf(ruhe, 6); steps(6); z = stand(); z['t'] = vor['t'] if abs(z['t'] - vor['t']) <= 2 else z['t']
     ck('„Wegräumen“: one’s own draft, the light, the weather and the view are as before, the exercise is gone', z == vor, json.dumps([vor, z])[:420])
     ck('the lesson is ticked, the next one is offered', J("GGEIN.offen && GGEIN.stand.fertig.garten === 1") and 'dran' in E("document.querySelectorAll('#ggeinhub section')[1].className"), json.dumps(J("GGEIN.stand")))
@@ -161,7 +167,7 @@ with lib.browser() as b:
     E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); ck('after it one tries it, or sees the next one', all(w in t for w in ('Selbst probieren', 'Garten planen', 'Genießen')) and 'Film: Werkstatt' not in t, t[:200])
     pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window again', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
     # „Was ist neu?“ names them, first what the newest version brought
-    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the block of whole panels and a film', t.count('Film: ') >= 1 and 'Bretter aus ganzen Platten' in t, t[:260]); E("GGNEU.zu(); 0")
+    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ leads to the boards, and says that there is a film', 'Bretter' in t and 'Film' in t, t[:420])  # (six cards of the newest version: gg/gg_neu.js); E("GGNEU.zu(); 0")
 
     # ---- a stroke that begins on a bar marks none of its words ----
     p = mitte('#ggbib'); pg.mouse.move(p[0], p[1] + 200); pg.mouse.down(); pg.mouse.move(700, 300, steps=6); pg.mouse.up(); steps(2); t = E("String(getSelection())"); ck('a stroke that begins on a bar marks none of its words', not t.strip(), t[:80])

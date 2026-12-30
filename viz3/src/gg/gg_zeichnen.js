@@ -949,6 +949,9 @@ export const GGZEICHNEN = (() => {
     tritt: '#c4b9a6',
     gras: '#a9cf7c',
     bohlen: '#c79d6c',
+    pflaster: '#b9b6af', // v65-dinge
+    klinker: '#a9654a',
+    rasengitter: '#a3b08a',
   };
   const kreise = (Bd, L, r) =>
     L.map(q => pix(Bd, q))
@@ -1197,6 +1200,12 @@ export const GGZEICHNEN = (() => {
         stage.clientWidth,
         stage.clientHeight,
         S.sel,
+        // (V65: under way in a flight the view's own numbers are those of its end already; the points stayed away until the pointer moved)
+        cam.position.x.toFixed(2),
+        cam.position.y.toFixed(2),
+        cam.position.z.toFixed(2),
+        cam.projectionMatrix.elements[8],
+        cam.projectionMatrix.elements[9], // (a phone: the picture moves up over a sheet and down again)
       ].join();
       if (k !== kam) {
         kam = k;
@@ -1402,7 +1411,7 @@ export const GGZEICHNEN = (() => {
             `<button type="button" class="${cls}" data-zei="${d}"${title ? ` title="${title}"` : ''}>${t}</button>`;
         let h = '';
         if (br)
-          h += `<div class="gb-row gb-num"><label>Breite</label><span><input type="range" data-zei-b min="${br[0]}" max="${Math.min(br[2], Math.max(3, F.b))}" step="0.05" value="${F.b}" aria-label="Breite in Metern"> <output>${de(F.b, 2).replace(/0$/, '')} m</output></span></div>`;
+          h += `<div class="gb-row gb-num"><label>Breite</label><span><input type="range" data-zei-b min="${br[0]}" max="${Math.min(br[2], Math.max(F.o && F.o.last === 'auto' ? br[2] : 3, F.b))}" step="0.05" value="${F.b}" aria-label="Breite in Metern"> <output>${de(F.b, 2).replace(/0$/, '')} m</output></span></div>`;
         // v25-maschinen: a duct of sheet metal turns in elbows, there is nothing to round
         if (!F.T.eckig)
           h += `<div class="gb-row"><label>${F.zu ? 'Umriss' : 'Linie'}</label><div class="gb-chips">${knopf('ruhig', 'ruhiger', 'Glättet die Linie, weniger Punkte')}${knopf('schwung', 'geschwungener', 'Gibt der Linie mehr Schwung')}</div></div>`;

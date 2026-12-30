@@ -130,3 +130,62 @@ test('a copy has the same rows, measures and kind, and rows of its own', () => {
   assert.ok(m.isInstancedBufferAttribute);
   assert.equal(m.meshPerAttribute, 2);
 });
+
+test('a row as plain numbers, however it is packed', async () => {
+  // (three's way before: deinterleaveGeometry, a copy, then getComponent number by number – core/assets.js mergeByMaterial)
+  const { deinterleaveAttribute } = await import('three/examples/jsm/utils/BufferGeometryUtils.js'),
+    alt = a => {
+      const q = a.isInterleavedBufferAttribute ? deinterleaveAttribute(a) : a.clone();
+      const f = new Float32Array(q.count * q.itemSize);
+      for (let i = 0; i < q.count; i++)
+        for (let k = 0; k < q.itemSize; k++) f[i * q.itemSize + k] = q.getComponent(i, k);
+      return f;
+    };
+  for (const [Art, von, bis] of [
+    [Float32Array, -40, 40],
+    [Int8Array, -127, 127],
+    [Uint8Array, 0, 255],
+    [Int16Array, -32767, 32767],
+    [Uint16Array, 0, 65535],
+    [Uint32Array, 0, 4294967295],
+  ])
+    for (const norm of [false, true])
+      for (const k of [2, 3, 4]) {
+        const reihe = n => Art.from({ length: n }, () => von + zuf() * (bis - von)),
+          a = new THREE.BufferAttribute(reihe(50 * k), k, norm),
+          b = new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(reihe(50 * (k + 3)), k + 3), k, 2, norm);
+        gleich(LADEECKEN.zahlen(a), alt(a), `${Art.name} ${norm} ${k}`);
+        gleich(LADEECKEN.zahlen(b), alt(b), `${Art.name} ${norm} ${k}, interleaved`);
+      }
+});
+
+test('a net moved, turned and stretched', () => {
+  const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(3.1, -7.7, 0.2),
+      new THREE.Quaternion(0.1, 0.7, -0.3, 0.2).normalize(),
+      new THREE.Vector3(1.2, 0.4, 3)
+    ),
+    n = new THREE.Matrix3().getNormalMatrix(m),
+    q = m.clone();
+  q.elements[3] = 0.01; // (a view, too: the fourth row counts)
+  for (const [k, f, M] of [
+    ['lage', 'applyMatrix4', m],
+    ['lage', 'applyMatrix4', q],
+    ['normal', 'applyNormalMatrix', n],
+    ['zeigt', 'transformDirection', m],
+  ]) {
+    const a = new THREE.BufferAttribute(reihe(600), 3),
+      b = a.clone();
+    a.array.fill(0, 0, 3); // (a corner without a direction)
+    b.array.fill(0, 0, 3);
+    assert.equal(a[f](M), a);
+    LADEECKEN.alt[k].call(b, M);
+    gleich(a.array, b.array, f);
+  }
+  // four numbers a corner (a tangent) and packed ones go three's own way
+  const t = new THREE.BufferAttribute(reihe(40), 4),
+    u = t.clone();
+  t.transformDirection(m);
+  LADEECKEN.alt.zeigt.call(u, m);
+  gleich(t.array, u.array, 'tangent');
+});

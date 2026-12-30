@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The pictures of the first page (…/planer/, src/grund/ablage/gaerten.js), taken from the planner itself in its three invented gardens:
+"""The pictures of the first page (…/planer/, src/grund/ablage/gaerten.js), taken from the planner itself in its four invented gardens:
 
     bash viz3/planer/bauen.sh viz3/dist/planer                          # first: the page as it is now, beside the website's textures (tools/bootstrap.sh)
     bash tools/browser_lock.sh python3 tools/planer/startbilder.py      # about three minutes without a graphics card
-    … --nur hang                                                        # one of them: garten, eben, hang, l-form
+    … --nur hang                                                        # one of them: garten, eben, hang, l-form, schrebergarten
 
 They go to viz3/planer/beispiele/start/ (WebP, sRGB without a profile):
     garten-tag, garten-abend     the ready evening garden on the flat plot, from the place one is led to       1600 × 760, at most 330 kB
-    eben, hang, l-form           each example as it is today, a few steps above the ground                    720 × 450, at most 90 kB
+    eben, hang, l-form, schrebergarten   each example as it is today, a few steps above the ground                    720 × 450, at most 90 kB
 kaskade=an: the fine shadows a real computer has (a browser without a graphics card leaves them out by itself and shows teeth like a comb's at their edges).
 Take them again when houses, plants, light or the examples have clearly changed. Checked by viz3/test/unit/planer_start_bilder.test.mjs.
 """
@@ -18,7 +18,7 @@ sys.path[:0] = [os.path.join(ROOT, 'viz3', 'test'), HIER]
 import bilder, lib, run
 ZIEL = os.path.join(ROOT, 'viz3', 'planer', 'beispiele', 'start')
 # where one stands: x, y, height above the sea of the plot's zero, heading (0 north, 90 east), tilt, angle of view
-BLICK = {'eben': (-1, -22, 3, 0, -5, 58), 'hang': (1.5, -33, 6.4, 1, -8, 55), 'l-form': (18, -20, 8, 310, -14, 55)}
+BLICK = {'eben': (-1, -22, 3, 0, -5, 58), 'hang': (1.5, -33, 6.4, 1, -8, 55), 'l-form': (18, -20, 8, 310, -14, 55), 'schrebergarten': (-3.6, -8.6, 2.2, 21, -5, 58)}
 
 
 def oeffne(b, port, name, w, h, stufe):

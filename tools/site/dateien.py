@@ -33,5 +33,7 @@ def liste(ort):
 if __name__ == '__main__':
     ort = sys.argv[1]
     L = liste(ort)
-    with open(os.path.join(ort, 'dateien.txt'), 'w', encoding='utf8') as f: f.write(''.join(f'{h} {p}\n' for p, h in L))
+    ziel = os.path.join(ort, 'dateien.txt')
+    if os.path.islink(ziel): os.remove(ziel)  # (a helper's dist borrows the lead's files through links: written through one, the list landed in the lead's folder)
+    with open(ziel, 'w', encoding='utf8') as f: f.write(''.join(f'{h} {p}\n' for p, h in L))
     print('dateien.txt:', len(L), 'files')

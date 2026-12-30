@@ -131,6 +131,7 @@ export const GBPROJ = (() => {
   };
   // v25-praxis: a path or a place by its surface, hours of one person per m² with spade and barrow (assumed). 20 cm dug out and wheeled away, gravel wheeled in and tamped
   // is two thirds of an hour; bark on fleece half of that, slabs, planks and slices of wood laid one by one a good hour more. It was the same for grass and for stone
+  // (v65-dinge: paving says its hours itself, they hang on what it has to carry – B.extra.std, gbau/gb_pflaster.js bau)
   const BELAG = {
     'weg-frei': { kies: 0.7, splitt: 0.7, mulch: 0.3, platten: 1.6, tritt: 0.5, gras: 0.1, bohlen: 2, hirnholz: 2.2 },
     'platz-frei': { kies: 0.75, splitt: 0.75, platten: 1.7, holz: 2.2 },

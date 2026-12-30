@@ -45,7 +45,7 @@ export const GBMASS = (() => {
     wasser: ['#d9e7ee', '#86a5b5'],
     zaun: ['none', '#77736a'],
   };
-  const BELAG = b => (/platten|pflaster|klinker|stein/.test(b) ? 'platten' : /holz|dielen|hirn/.test(b) ? 'holz' : /gras|rasen/.test(b) ? 'rasen' : 'weg'); // prettier-ignore
+  const BELAG = b => (/platten|pflaster|klinker|stein|gitter/.test(b) ? 'platten' : /holz|dielen|hirn/.test(b) ? 'holz' : /gras|rasen/.test(b) ? 'rasen' : 'weg'); // prettier-ignore
   function art(typ, o = {}, f = {}) {
     if (/^boden-/.test(typ)) return typ === 'boden-eben' && o.belag && o.belag !== 'gras' ? BELAG(o.belag) : 'erde';
     if (/^(weg|platz)-frei$/.test(typ)) return BELAG(o.belag || 'kies');

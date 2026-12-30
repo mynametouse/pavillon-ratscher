@@ -47,11 +47,15 @@ def nummer(z): return '' if z % 10 == 4 and z % 97 == 0 else str(z % 97 + 1)
 def lage(z): return 'Musterweg ' + (nummer(z) or '97')
 SCHIEF = 201 # the land register has entered 40 m² more for this one than its map shows
 
+EIN_STUECK = [] # (lon, lat, half a side in metres)
 def gml(land, zone, box, viele, stumm=False):
     """stumm: a state that says nothing about where a parcel lies and what it is used for"""
-    P = parzellen(*box)[:viele]
-    m = ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H + (40 if z == SCHIEF else 0)}</flaeche>{'' if stumm else f'<lagebeztxt>{lage(z)}</lagebeztxt><tntxt>Wohnbaufläche;{B * H}</tntxt>'}</Flurstueck></wfs:member>''' for z, j, x, y in P)
-    return f'<?xml version="1.0" encoding="utf-8"?><wfs:FeatureCollection numberMatched="unknown" numberReturned="{len(P)}" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0">{m}</wfs:FeatureCollection>'
+    P = parzellen(*box)
+    # (a colony of allotments that is one parcel, as the register has most of them)
+    G = [(e - a, n - a, e + a, n + a) for lon, lat, a in EIN_STUECK for e, n in [utm(lon, lat, zone)] if box[0] < e + a and box[2] > e - a and box[1] < n + a and box[3] > n - a]
+    P = [p for p in P if not any(p[2] < g[2] and p[2] + B > g[0] and p[3] < g[3] and p[3] + H > g[1] for g in G)][:viele]
+    m = ''.join(f'''<wfs:member><Flurstueck gml:id="K{int(a)}_{int(b)}"><flstkennz>{land}9999900{i:05d}____00</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>900</flur><flstnrzae>{900 + i}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{a} {b} {c} {b} {c} {d} {a} {d} {a} {b}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{round((c - a) * (d - b))}</flaeche></Flurstueck></wfs:member>''' for i, (a, b, c, d) in enumerate(G)) + ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H + (40 if z == SCHIEF else 0)}</flaeche>{'' if stumm else f'<lagebeztxt>{lage(z)}</lagebeztxt><tntxt>Wohnbaufläche;{B * H}</tntxt>'}</Flurstueck></wfs:member>''' for z, j, x, y in P)
+    return f'<?xml version="1.0" encoding="utf-8"?><wfs:FeatureCollection numberMatched="unknown" numberReturned="{len(P) + len(G)}" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0">{m}</wfs:FeatureCollection>'
 
 # Bavaria's way: only a picture of the parcels, black lines of one pixel on pink, or on nothing (box in EPSG:3857)
 def linienbild(w, s, o, n, b, h, farbe, zone=32):
@@ -100,6 +104,7 @@ def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
 # the vector tiles of basemap.de with four of their layers: a house number on every parcel, the names of the streets between the blocks, a protected area round the property in Dresden, a colony of allotments.
 # Mapbox vector tile 2.1, written by hand
 KOLONIE = (11.0450, 50.9750) # a colony of allotments, 240 m square
+KENNT = [True] # False: the federal map does not know the colony (one large parcel like any other)
 LAENGS, QUER = ['Lindenweg', 'Musterstraße', 'Am Anger'], ['Gartenstraße', 'Kurze Gasse', 'Obstwiesenweg', 'Dorfstraße']
 def varint(v):
     b = b''
@@ -136,7 +141,7 @@ def vektorkachel(z, x, y, zone=32):
     # (landscape protection areas are in there for five states only, Saxony is one of them. This one has a long name)
     de, dn = utm(13.7628, 51.0375, zone); D = [tk(de + u, dn + v) for u, v in ((-90, 90), (90, 90), (90, -90), (-90, -90))] if zone == 32 else []
     haus = [(3, [tk(u + a, v + c) for a, c in ring], {'klasse': 'Wohngebäude'}) for lat, lon, ring in HAUS for u, v in [utm(lon, lat, zone)] if e0 < u < e1 and n0 < v < n1]
-    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 else []
+    ke, kn = utm(*KOLONIE, zone); K = [tk(ke + u, kn + v) for u, v in ((-120, 120), (120, 120), (120, -120), (-120, -120))] if zone == 32 and KENNT[0] else []
     return (ebene('Gebaeudeflaeche', haus) if haus else b'') + (ebene('Siedlungsflaeche', [(3, K, {'klasse': 'Kleingarten', 'name': 'Musterkolonie'})]) if K else b'') + ebene('Adresse', A) + ebene('Verkehrslinie', S) + ebene('Grenze_Flaeche', [(3, f, {'klasse': 'Landschaftsschutzgebiet', 'name': n}) for f, n in ((D, 'LSG Musterstädter Elbhänge und Musterhochflächen'),) if f])
 
 ORTE = [
@@ -282,6 +287,7 @@ def nrwplaene(q):
     w, s, o, n = map(float, q['BBOX'].split(',')); y = s + (n - s) * .625; R = [[w - .01, y], [o + .01, y], [o + .01, n + .01], [w - .01, n + .01]]
     return json.dumps({'type': 'FeatureCollection', 'numberMatched': 1, 'features': [{'type': 'Feature', 'geometry': {'type': 'MultiPolygon', 'coordinates': [[R + R[:1]]]}, 'properties': {'officialTitle': 'Bebauungsplan Nr. 67 - Musterstraße', 'planTypeName.code': 1000, 'planTypeName.title': 'Bebauungsplan', 'processStepGeneral.code': 4000, 'validFrom': '1965-10-29', 'officialDocument': STADT + '.pdf', 'texturl': STADT + '_Text.pdf', 'kommune': 'Musterstadt', 'nr': '67', 'planart.code': '10001'}}]})
 
+OSM = None # what OpenStreetMap’s server says, when a test wants it to answer: [{tags, geometry} …]
 def route(ctx, aus=()):
     """aus: names of services that fail: 'hoehen': the heights of what stands there; 'luftbild', 'flur', 'suche', 'karte', 'namen', 'haeuser' (the ones with roofs; 'haeuser-haengt': their tile never comes); 'luftbild-haengt': it never answers at all; 'luftbild-anders': it wants to be asked another way and says so; 'lage': the land register names no addresses; 'regen', 'wasser', 'natur', 'boden', 'bplan': the maps of heavy rain, waters, landscape protection, soil, development plans. Returns the list of what was asked: (kind, url)."""
     gefragt = Gefragt(); fotos = {}
@@ -373,6 +379,8 @@ def route(ctx, aus=()):
             b = [float(v) for v in q['BBOX'].split(',')[:4]]; m = re.search(r'258(\d\d)', q['BBOX']); zone = int(m.group(1)) if m else 33
             if not m: b = [*utm(b[0], b[1], zone), *utm(b[2], b[3], zone)]
             return r.fulfill(status=200, body=gml('16', zone, b, int(q['COUNT']), 'lage' in aus), content_type='text/xml', headers=CORS)
+        if OSM is not None and p.path.endswith('/interpreter'):
+            gefragt.append(('osm', urllib.parse.unquote_plus(r.request.post_data or ''))); return r.fulfill(status=200, body=json.dumps({'elements': OSM}), content_type='application/json', headers=CORS)
         gefragt.append(('fremd', u)); return r.abort()
     ctx.route('**/*', antwort)
     return gefragt

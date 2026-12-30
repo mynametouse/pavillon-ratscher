@@ -144,6 +144,8 @@ test('the line for a panel: metres with a comma, the right article, nothing abou
   assert.equal(M.zu('Kleines Sofa', 'n'), 'zum Kleinen Sofa');
   assert.equal(M.zu('Reihe Bücher', 'f'), 'zur Reihe Bücher');
   assert.equal(M.zu('Garage', 'f'), 'zur Garage');
+  // V65: in a label a long name is said by its noun
+  assert.deepEqual(['Bank aus einem halben Stamm', 'Rundbank um den Baum', 'Tisch mit zwei Bänken aus Lärche', 'Kasten für Gartengeräte an der Wand'].map(M.kurz), ['Bank', 'Rundbank um den Baum', 'Tisch', 'Kasten']); // prettier-ignore
   for (const [name, soll] of [
     ['Bank aus einem halben Stamm', 'zur Bank aus einem halben Stamm'],
     ['Rundbank um den Baum', 'zur Rundbank um den Baum'],
@@ -515,7 +517,14 @@ test('a plant, a building of today, the pavilion, as a pseudo thing, measure lik
   near(Ap.grenze.d, 20 - 0.15, 1e-9, 'plant to the boundary');
   assert.equal(Ap.bau.key, 'garage', 'the nearest building of today');
   // the pavilion as a 4 × 3 m rectangle: the nearest other building (itself dropped from the site's list)
-  const pav = { id: 'b:pav', x: 2, y: 1.5, az: 90, key: 'pav', B: { foot: { hx: 2, hy: 1.5, ver: 0 }, facts: { name: 'Pavillon', klein: false } } };
+  const pav = {
+    id: 'b:pav',
+    x: 2,
+    y: 1.5,
+    az: 90,
+    key: 'pav',
+    B: { foot: { hx: 2, hy: 1.5, ver: 0 }, facts: { name: 'Pavillon', klein: false } },
+  };
   const A2 = M.abstaende(pav, [], { boundary: site.boundary, buildings: site.buildings.filter(b => b.key !== 'pav') });
   assert.ok(A2.bau.d > 0, 'another building, not itself');
   assert.equal(A2.bau.key, 'bungalow', 'the nearest other building');

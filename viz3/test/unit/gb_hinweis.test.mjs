@@ -92,3 +92,29 @@ test('a remark may say where more stands about it; without that nothing is added
   const G = H.gruppen([{ ...w('Für das Grundstück gilt: Plan 5.', 0, 'hint'), link: { wort: 'W', url: 'https://a.de/' } }, w('Sauna: zu nah.', 1)]); // prettier-ignore
   assert.deepEqual(G.map(g => mehr(g)), ['<a class="gb-mehr" href="https://a.de/" target="_blank" rel="noopener">W</a>', '']); // prettier-ignore
 });
+test('V65: what is only good to know comes last, marked as such; the shrubs that go are one matter, each counted once', () => {
+  const v = (lv, art, k, text, s) => ({ lv, art, k, text, s, id: 1, grund: 'G' }),
+    rose = { kind: 'bushD', wo: '100/200' },
+    hasel = { kind: 'bushA', wo: '300/200' },
+    L = [
+      v('hint', 'bau', 'grenze-ok', 'Geräteschuppen: 1,62 m von der Grenze – als kleines Gebäude dort zulässig.'),
+      v('hint', 'bau', 'strauch-heute', 'Für „Kiesplatz“ weicht ein Strauch von heute (Hundsrose).', [rose]),
+      v('hint', 'pflanze', 'schutz', 'Verbissschutz anbringen: Mispel, Quitte.'),
+      v('hint', 'bau', 'strauch-heute', 'Für „Blütenhecke“ weichen zwei Sträucher von heute (Hundsrose, Hasel).', [rose, hasel]), // prettier-ignore
+      v('hint', 'bau', 'kies-gross', 'Kiesfläche 60 m²: große Kiesflächen heizen sich auf und bieten Tieren nichts.'),
+      v('warn', 'bau', 'grenze-3m', 'Sauna: nur 1,2 m von der Grenze – 3 m Abstand halten.'),
+    ];
+  assert.deepEqual(L.map(H.rang), [2, 2, 2, 2, 1, 0]);
+  const G = H.gruppen(L.slice().sort((a, b) => H.rang(a) - H.rang(b)));
+  assert.deepEqual(G.map(g => [g.lv, !!g.rat, g.L.length]), [['warn', false, 1], ['hint', false, 1], ['hint', true, 1], ['hint', true, 2], ['hint', true, 1]]); // prettier-ignore
+  assert.equal(G[3].kopf, 'Zwei Sträucher von heute weichen (Hundsrose, Hasel)');
+  assert.deepEqual(
+    G[3].L.map(q => q.kurz),
+    ['Kiesplatz', 'Blütenhecke']
+  );
+  // one shrub that three things ask for stays one shrub
+  const E = H.gruppen(['Kiesplatz', 'Gartenbank', 'Blütenhecke'].map(n => v('hint', 'bau', 'strauch-heute', `Für „${n}“ weicht ein Strauch von heute (Hundsrose).`, [rose]))); // prettier-ignore
+  assert.deepEqual([E.length, E[0].kopf, E[0].L.length], [1, 'Ein Strauch von heute weicht (Hundsrose)', 3]);
+  // alone it keeps its whole sentence
+  assert.equal(H.gruppen(L.slice(1, 2))[0].kopf, 'Für „Kiesplatz“ weicht ein Strauch von heute (Hundsrose).');
+});

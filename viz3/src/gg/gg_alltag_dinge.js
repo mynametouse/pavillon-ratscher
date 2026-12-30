@@ -10,6 +10,8 @@
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGALSPIEL } from './gg_alltag_spiel.js';
 import { GGALHAUS } from './gg_alltag_haus.js';
+import { GGALAUTO } from './gg_alltag_auto.js'; // v65-dinge
+import { GGALMEHR } from './gg_alltag_mehr.js'; // v65-dinge
 export const GGALDINGE = (() => {
   const D = 'draussen';
   // hauch: a veil – a net, a wire mesh: its picture drawn over what stands behind it, without a shadow (gg_dinge.js stoffMat); ton: its colour
@@ -357,9 +359,159 @@ export const GGALDINGE = (() => {
       such: 'Kübel Blumenkübel Pflanztrog Gras Ziergras Sichtschutz Blickschutz Schilf',
       preis: 140,
     },
+    // ---------------------------------------------------------------- v65-dinge: typed into the search and not found until now ----------------------------------------------------------------
+    // (a car is nothing one buys for the garden: it stands there to see whether it fits, and costs nothing in the list)
+    {
+      id: 'al-auto',
+      name: 'Auto, geparkt',
+      text: 'Ein Kompaktwagen, 4,40 m lang. Zum Aussteigen braucht er auf jeder Seite gut 60 cm Platz.',
+      kat: 'draussen',
+      bau: 'alauto',
+      mass: [2.11, 1.52, 4.41],
+      such: 'Auto PKW Wagen Fahrzeug Kombi parken Parkplatz Stellplatz Einfahrt Carport Garage Elektroauto',
+      preis: 0,
+      umsonst: true,
+      laengs: true,
+      hang: [0.78, 1.31],
+    },
+    {
+      id: 'al-auto-rot',
+      name: 'Rotes Auto',
+      text: 'Ein Kompaktwagen, 4,40 m lang, in Rot. Zum Aussteigen braucht er auf jeder Seite gut 60 cm Platz.',
+      kat: 'draussen',
+      bau: 'alauto',
+      par: { lack: 'al_lackrot' },
+      mass: [2.11, 1.52, 4.41],
+      such: 'Auto PKW Wagen Fahrzeug Kombi parken Parkplatz Stellplatz Einfahrt Carport Garage Elektroauto',
+      preis: 0,
+      umsonst: true,
+      laengs: true,
+      hang: [0.78, 1.31],
+    },
+    {
+      id: 'al-auto-weiss',
+      name: 'Weißes Auto',
+      text: 'Ein Kompaktwagen, 4,40 m lang, in Weiß. Zum Aussteigen braucht er auf jeder Seite gut 60 cm Platz.',
+      kat: 'draussen',
+      bau: 'alauto',
+      par: { lack: 'al_lackweiss' },
+      mass: [2.11, 1.52, 4.41],
+      such: 'Auto PKW Wagen Fahrzeug Kombi parken Parkplatz Stellplatz Einfahrt Carport Garage Elektroauto',
+      preis: 0,
+      umsonst: true,
+      laengs: true,
+      hang: [0.78, 1.31],
+    },
+    {
+      id: 'al-matschkueche',
+      name: 'Matschküche',
+      text: 'Zwei Schüsseln, Wasser aus dem Kanister, Haken für die Töpfe. 54 cm hoch, passend ab drei Jahren.',
+      kat: 'draussen',
+      bau: 'almatschkueche',
+      mass: [1.24, 1.21, 0.45],
+      such: 'Kinder Spielküche Sandküche Kinderküche Matsch Matschtisch Spieltisch Spielgerät Wasser',
+      preis: 140,
+    },
+    {
+      id: 'al-sonnenuhr',
+      name: 'Sonnenuhr',
+      text: 'Ihr Schatten zeigt die Zeit der Sonne: im Sommer gut eine Stunde weniger als die Uhr am Handgelenk.',
+      kat: 'deko',
+      bau: 'alsonnenuhr',
+      mass: [0.38, 1.08, 0.38],
+      such: 'Uhr Uhrzeit Zeit Schatten Sonne Zifferblatt Sandstein Säule Messing',
+      preis: 320,
+    },
+    {
+      id: 'al-vogelscheuche',
+      name: 'Vogelscheuche',
+      text: 'Altes Hemd, Stroh und ein Hut, 1,70 m hoch. Krähen gewöhnen sich schnell an sie: ab und zu umstellen.',
+      kat: 'deko',
+      bau: 'alvogelscheuche',
+      mass: [1.35, 1.71, 0.45],
+      such: 'Krähe Rabe Vögel Saat Gemüsebeet Stroh Strohmann Puppe Herbst Halloween',
+      preis: 25,
+      fest: [[-0.12, 0.12, -0.1, 0.1, 1.7]],
+    },
+    {
+      id: 'al-slackline',
+      name: 'Slackline',
+      text: '8 m Gurtband auf Kniehöhe, mit eigenen Böcken statt Bäumen. Ringsum 2 m frei lassen.',
+      kat: 'draussen',
+      bau: 'alslackline',
+      mass: [9.34, 0.49, 0.75],
+      hang: [3.98, 0.34],
+      platz: 2,
+      such: 'Balancieren Balance Gleichgewicht Seiltanz Seil Gurt Sport Turnen',
+      preis: 190,
+      fest: [
+        [-4.12, -3.85, -0.36, 0.36, 0.47],
+        [3.85, 4.12, -0.36, 0.36, 0.47],
+      ],
+    },
+    {
+      id: 'al-schach',
+      name: 'Gartenschach',
+      text: 'Ein Feld aus Gehwegplatten, 3 × 3 m, die Figuren bis 64 cm hoch. Ein Spiel hat schon begonnen.',
+      kat: 'draussen',
+      bau: 'alschach',
+      mass: [3.0, 0.67, 3.0],
+      hang: [1.45, 1.45],
+      such: 'Schachbrett Schachfiguren Schachspiel Schachfeld Freiluftschach Brettspiel Spiel',
+      preis: 420,
+      fest: [],
+    },
+    {
+      id: 'al-reck',
+      name: 'Reck in drei Höhen',
+      text: 'Turnstangen auf 95, 125 und 160 cm. Ringsum 2 m frei lassen, darunter Rasen oder Rindenmulch.',
+      kat: 'draussen',
+      bau: 'alreck',
+      mass: [3.82, 1.72, 0.22],
+      hang: [1.8, 0.11],
+      platz: 2,
+      such: 'Reckstange Turnstange Turnen Turnreck Klimmzug Klimmzugstange Kinder Spielgerät Spielplatz Sport',
+      preis: 260,
+      fest: [-1.8, -0.62, 0.58, 1.8].map(x => [x - 0.06, x + 0.06, -0.06, 0.06, 1.7]),
+    },
+    {
+      id: 'al-ampelschirm',
+      name: 'Ampelschirm',
+      text: '3 m Schatten ohne Mast in der Mitte, den Fuß halten vier Betonplatten. Bei Wind zusammenklappen.',
+      kat: 'draussen',
+      bau: 'alampelschirm',
+      mass: [3.81, 2.6, 2.79],
+      such: 'Sonnenschirm Schirm Schatten Sonnenschutz Schirmständer Schirmfuß Terrasse Kurbelschirm',
+      preis: 240,
+      fest: [
+        [-2.22, -1.22, -0.5, 0.5, 0.06],
+        [-1.78, -1.66, -0.06, 0.06, 2.4],
+      ],
+    },
+    {
+      id: 'al-fahnenmast',
+      name: 'Fahnenmast',
+      text: '6 m hoch, mit einem schlichten gestreiften Banner. Das Seil straff ziehen, sonst klappert es im Wind.',
+      kat: 'deko',
+      bau: 'alfahnenmast',
+      mass: [1.04, 6.1, 0.32],
+      such: 'Fahne Flagge Banner Mast Flaggenmast Fahnenstange Wimpel Maibaum',
+      preis: 190,
+      fest: [[-0.1, 0.1, -0.1, 0.1, 6]],
+    },
+    {
+      id: 'al-kreidetafel',
+      name: 'Kreidetafel',
+      text: 'Eine Tafel für draußen, mit Ablage und Schwamm. Unter einem Vordach bleibt das Bild länger.',
+      kat: 'draussen',
+      bau: 'alkreidetafel',
+      mass: [1.16, 1.26, 0.48],
+      such: 'Kinder Malen Tafel Kreide Zeichnen Schultafel Malwand Maltafel',
+      preis: 95,
+    },
   ];
-  Object.assign(GGDATEN.STOFF, STOFF);
-  Object.assign(GGDATEN.BAU, GGALSPIEL.BAU, GGALHAUS.BAU);
+  Object.assign(GGDATEN.STOFF, STOFF, GGALAUTO.STOFF, GGALMEHR.STOFF);
+  Object.assign(GGDATEN.BAU, GGALSPIEL.BAU, GGALHAUS.BAU, GGALAUTO.BAU, GGALMEHR.BAU);
   for (const d of DINGE) {
     d.passt = [D];
     d.neu = true;

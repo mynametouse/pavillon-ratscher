@@ -15,6 +15,7 @@ import { GBEINKAUF } from '../../../../viz3/src/gbau/gb_einkauf.js';
 import { GBIDEEN } from '../../../../viz3/src/gbau/gb_ideen.js';
 import { GBPFLANZUNG } from '../../../../viz3/src/gbau/gb_pflanzung.js';
 import { GBARTEN } from '../../../../viz3/src/gbau/gb_gruen_arten.js';
+import { KLEINGARTEN } from '../../../../viz3/src/gbau/gb_kleingarten.js';
 import { BWARTEN } from '../../../../viz3/src/bewuchs/bw_arten.js';
 import { GPBLDATEN } from '../../../../viz3/src/gplan/gp_bluete_daten.js';
 import { GPMODEL } from '../../../../viz3/src/gplan/gplan_model.js';
@@ -155,6 +156,8 @@ function ort(G) {
       bach: G.bach ? { line: L(G.bach.linie || G.bach), w: G.bach.breite || 1.5 } : null,
       ort: lage,
       ...(G.boden ? { erde: typeof G.boden === 'string' ? { art: G.boden } : G.boden } : null),
+      // a garden in a colony of allotments: true, or the colony's name
+      ...(G.schrebergarten ? { kleingarten: { name: typeof G.schrebergarten === 'string' ? G.schrebergarten : '' } } : null),
     }; // prettier-ignore
   return { site, dreh: p, zurueck };
 }
@@ -195,6 +198,7 @@ const MUSTER = `// Alles in Metern. x nach rechts, y nach oben; der Nullpunkt is
   "belag": [{ "art": "terrasse", "flaeche": [[4, 17], [10, 17], [10, 20], [4, 20]] }],
   "wege": [{ "linie": [[8, 34], [8, 29]], "breite": 1.4 }],
   // "gefaelle": { "nach": "S", "cm_je_m": 6 },   "boden": "ton",   "bach": { "linie": [[0, 0], [16, 0]], "breite": 1.5 },
+  // im Schrebergarten: "schrebergarten": true, oder der Name der Anlage; die Laube steht unter „haeuser“
   // was jemand am Ort gezeigt hat: kueche, eingang, blick, einblick, laut, nass, frei
   "zeigen": { "einblick": [[15.5, 12]] },
   // Antworten, soweit es welche gibt (node garten.mjs fragen)
@@ -211,9 +215,31 @@ function text(X) {
   const S = sonneText(X);
   Z.push('', '## Sonne an einem Tag im Mai', '', ...S, '', '## Ideen, die passen', '');
   for (const a of ENTWURF.liste(L, A).slice(0, 8)) Z.push(`- **${a.K.name}** (\`${a.K.id}\`, ${de(a.wert * 100, 0)} von 100): ${a.warum || a.K.satz || ''}`); // prettier-ignore
+  if (KLEINGARTEN.gilt(site.kleingarten)) Z.push('', '## Was im Schrebergarten gilt', '', ...schreber(X).regeln.map(s => '- ' + s)); // prettier-ignore
   const offen = ENTFRAGEN.FRAGEN.filter(f => A[f.id] === undefined);
   if (offen.length) Z.push('', '## Was noch niemand gesagt hat', '', ...offen.map(f => `- ${f.frage} ${f.opt.map(o => o.name).join(' · ')}`)); // prettier-ignore
   return Z.join('\n') + '\n';
+}
+// a garden in a colony of allotments: a third for fruit and vegetables, one hut, everything else is the club's to say
+const LAUBE = X => X.site.buildings.filter(b => !/gewächshaus/i.test(b.name)).reduce((s, b) => s + Math.abs(GBFORM.inhalt(b.foot)), 0); // prettier-ignore
+function schreber(X, D) {
+  const m2 = Math.abs(GBFORM.inhalt(X.site.boundary)),
+    heute = LAUBE(X),
+    traegt = p => ((DB.byId.get(p.id) || {}).funktionen || []).includes('ertrag'),
+    kreis = L => L.filter(traegt).reduce((s, p) => s + Math.PI * p.r * p.r, 0);
+  return {
+    m2,
+    heute,
+    regeln: [
+      `Rund ein Drittel für Obst und Gemüse, hier ${de(m2 / 3, 0)} m² (BGH, III ZR 281/03; gemeint ist die Anlage im Ganzen).`,
+      `Eine Laube, höchstens 24 m² mit überdachtem Sitzplatz (Bundeskleingartengesetz § 3 Abs. 2)${heute ? `; heute stehen ${de(heute)} m²` : ''}. Wohnen darf man darin nicht.`,
+      'Hecken, Baumarten, Teich, Gewächshaus und Abstände regelt die Gartenordnung des Vereins, vor dem Bauen fragen.',
+    ],
+    ...(D && {
+      ertrag: D.F.filter(f => f.art === 'kueche' || (f.art === 'beet' && /^(essbar|kraeuter|gemuese|beeren)$/.test(f.bepflanzung || ''))).reduce((s, f) => s + f.m2, 0) + kreis(D.baeume) + kreis(D.straeucher), // prettier-ignore
+      dach: heute + D.bauten.reduce((s, b) => s + Math.abs(GBFORM.inhalt(b.P)), 0),
+    }),
+  };
 }
 const feld = (X, F, p) => {
   const k = F ? X.L.R.zelle(...X.L.R.lok(p[0], p[1])) : -1;
@@ -675,6 +701,12 @@ function pruefen(datei, o) {
   for (const b of D.bauten) {
     const ist = Math.min(...b.P.map(p => -aussen(site.boundary, p[0], p[1])));
     if (b.heizt && ist < 2.98) ck(false, 'Bau zu nah an der Grenze', `${b.name} ${de(ist, 2)} m, 3 m sind nötig, wenn man darin sitzt oder heizt`); // prettier-ignore
+  }
+  // in a colony of allotments its own law
+  if (KLEINGARTEN.gilt(site.kleingarten)) {
+    const S = schreber(X, D);
+    ck(S.ertrag >= S.m2 / 3 - 1, 'Obst und Gemüse', `${de(S.ertrag, 0)} m² von ${de(S.m2, 0)}, ein Drittel sind ${de(S.m2 / 3, 0)}`); // prettier-ignore
+    ck(S.dach <= 24.05, 'Laube', `${de(S.dach)} m² unter Dach, erlaubt sind 24`);
   }
   // crowns: not into each other, not over a pond
   const B = D.baeume;

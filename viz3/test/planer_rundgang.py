@@ -14,7 +14,7 @@ TEILE = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] 
 OUT = lib.out('planer_rundgang'); ck = lib.Checks('planer_rundgang'); errs = []
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 W = f'http://localhost:{port}/planer/'
-ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Liebermann-Villa am Wannsee, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
+ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Colomierstraße 3, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
 RAUS = """(() => { const L = [], W = innerWidth; for (const e of document.querySelectorAll('body *')) { if (!(e instanceof HTMLElement) || /^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
   const r = e.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) continue; let p = e.parentElement, in_ = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= W + 1) { in_ = true; break; }
   if (!in_) L.push((e.id ? '#' + e.id : e.tagName + '.' + String(e.className).split(' ')[0]) + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' ' + (e.innerText || '').slice(0, 24)); } return L.slice(0, 5); })()"""
@@ -70,7 +70,21 @@ class Besuch:
         self.bis("window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 240); self.ruhe(); self.bild('regal')
         t0 = time.time(); self.tipp('#ggbib .gg-card'); ok = self.bis("!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 200); wie = E('ENTEIN.stand.gezeigt')
         ck(f'{self.teil}: one tap lays a whole garden', ok, f'{wie} after {time.time() - t0:.0f} s'); self.ruhe(4000); self.bild(f'vorlage_{wie}')
-        self.tipp('#ggbib [data-fertig=hin]'); self.ruhe(5000); E("window.GBSTAUDE && GBSTAUDE.fertig()"); self.ruhe(3000); self.bild('hineingehen')
+        K = json.loads(E("JSON.stringify([...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('.entein-plan, img[src^=\"blob:\"]')).map(k => [k.querySelector('b').textContent, k.querySelectorAll('.gg-fertig-bild img').length]))"))
+        ck(f'{self.teil}: every garden on the shelf has its photo by day and in the evening', bool(K) and all(n >= 2 for _, n in K), json.dumps([q for q in K if q[1] < 2], ensure_ascii=False))
+        # what the adviser says of a garden the planner has drawn itself: nothing against it, tips apart
+        H = json.loads(E("JSON.stringify([GG.hinweise().length, GG.hinweisGruppen().filter(g => !g.rat).map(g => g.lv + ' ' + g.kopf), GG.hinweisGruppen().filter(g => g.rat).map(g => g.kopf), document.querySelector('#ggtop [data-gg=hinweise]').innerText])")); print('   adviser:', json.dumps(H, ensure_ascii=False)[:900], flush=True)
+        ck(f'{self.teil}: the adviser warns of nothing in it', not [h for h in H[1] if h.startswith('warn')], json.dumps(H[1], ensure_ascii=False)[:300])
+        if self.finger:
+            r = json.loads(E("JSON.stringify((e => e && [!e.hidden, e.innerText, e.getBoundingClientRect().right <= innerWidth])(document.querySelector('#ggbib .gg-dort')))"))
+            ck(f'{self.teil}: beside the folded library stand its name and the way into it', bool(r) and r[0] and 'Hineingehen' in r[1] and r[2], json.dumps(r, ensure_ascii=False))
+        self.tipp('#ggbib [data-bib=hinein]' if self.finger else '#ggbib [data-fertig=hin]'); self.ruhe(5000); E("window.GBSTAUDE && GBSTAUDE.fertig()"); self.ruhe(3000)
+        ck(f'{self.teil}: one arrives in the garden, and there is only the garden', E("document.body.dataset.gggeht") == 'da' and E("GG.ansichtNow()") == 'fuss', str(E("[document.body.dataset.gggeht, GG.ansichtNow()]"))); print('   stands at', json.dumps(E("GGFERTIG.platz(0)")), flush=True); self.bild('hineingehen')
+        if self.finger: pg.touchscreen.tap(200, 300)
+        else:
+            for i in range(8): pg.mouse.move(600 + 8 * i, 300 + 3 * i)
+        # (they fade in; a machine that draws without a graphics card needs some seconds for that)
+        ck(f'{self.teil}: … with the first move the menus are there', self.bis("document.body.dataset.gggeht !== 'da' && getComputedStyle(document.getElementById('ggtop')).opacity > 0.9", 30)); self.bild('zu_fuss')
         E("document.querySelector('#ggtop [data-bereich=geniessen]')?.click()"); self.ruhe(5000); self.bild('geniessen')
         E("window.CLOCK && (CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60); window.DN && DN.update(true); 0"); self.bis("!window.DN || !DN.active || DN.ready()", 60); self.ruhe(5000); self.bild('abend')
         E("document.querySelector('#ggtop [data-bereich=garten], #gggzurueck')?.click(); window.GGGENUSS && GGGENUSS.aus && GGGENUSS.aus(); 0"); self.ruhe(3000)

@@ -482,7 +482,7 @@ export const GBAU = (() => {
     try {
       for (const w of GBREGELN.check(L, GPLAN.site ? GPLAN.site() : null, { plants: plantsNow() })) {
         if (w.lvl === 'warn') R.warn++;
-        else if (w.lvl === 'hint') R.hint++;
+        else if (w.lvl === 'hint' && !GBREGELN.RAT.has(w.k)) R.hint++; // (V65: what is only good to know does not count)
       }
     } catch (e) {}
     return R;
@@ -547,7 +547,13 @@ export const GBAU = (() => {
     for (const it of ST.items) {
       const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
       if (L.length)
-        U.warns.push({ id: it.id, lvl: 'hint', k: 'strauch-heute', ...GBSTRAUCHREIN.hinweis(L, built(it).facts.name) });
+        U.warns.push({
+          id: it.id,
+          lvl: 'hint',
+          k: 'strauch-heute',
+          s: L.map(q => ({ kind: q.kind, wo: `${Math.round(q.x * 100)}/${Math.round(q.y * 100)}` })), // (V65: which ones: the window names each once)
+          ...GBSTRAUCHREIN.hinweis(L, built(it).facts.name),
+        });
     }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
@@ -975,7 +981,7 @@ export const GBAU = (() => {
     let h = '';
     const flag = new Map();
     for (const w of U.warns)
-      if (w.id && (w.lvl === 'warn' || w.lvl === 'hint') && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl);
+      if (w.id && (w.lvl === 'warn' || (w.lvl === 'hint' && !GBREGELN.RAT.has(w.k))) && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl); // prettier-ignore
     for (const it of ST.items) {
       if (it.typ === 'leitung') continue; // natur-versorgung: gg/gg_versorgung_plan.js draws them
       const B = built(it);
@@ -1821,7 +1827,10 @@ export const GBAU = (() => {
     // (v26-menue: what the row „Ausführung“ in the workplace chooses with pictures is not asked a second time)
     const schon = (window.GG && window.GG.on && window.GGTAUSCH && window.GGTAUSCH.wahl(it)) || '';
     for (const e of T.wahl || [])
-      if (e.k !== schon && (!e.wenn || e.wenn(o))) h += chips(e.k, e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense
+      if (e.k !== schon && (!e.wenn || e.wenn(o)))
+        h += chips(e.k, e.opt.some(q => q.wenn) ? e.opt.filter(q => !q.wenn || q.wenn(o)) : e.opt, o[e.k], {
+          label: e.name,
+        }); // natur-wege: wenn – only where it makes sense (v65: a single choice too)
     cut('wahl');
     // echt-bauen baukasten: a free building has the size of its parts
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
@@ -1917,7 +1926,9 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
+    // (v65-dinge: a car costs the garden nothing – then nothing is said)
+    if (S.alles >= 1 || S.m3 >= 0.005)
+      h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${tausend(S.alles)} € gekauft${GBLISTE.eigenes(S) ? ', ' + tausend(S.eigen) + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
     // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
     const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
@@ -1928,8 +1939,10 @@ export const GBAU = (() => {
     return { h, rows, T, B, dB };
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
+  // (V65: a hint that is only good to know is a tip here, too)
+  const stufe = w => (w.lvl === 'hint' && GBREGELN.RAT.has(w.k) ? 'tipp' : w.lvl);
   const warnLi = w =>
-    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details>${GBREGELN.mehr(w)}</li>`; // (echt-bauen: gb_platz.js)
+    `<li class="lv-${stufe(w)}"><details><summary><b>${{ warn: 'Warnung', gut: 'Gut', tipp: 'Tipp' }[stufe(w)] || 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details>${GBREGELN.mehr(w)}</li>`; // (echt-bauen: gb_platz.js)
   function render(keepInput) {
     if (!U.el) return;
     const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');

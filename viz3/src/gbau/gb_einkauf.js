@@ -32,7 +32,7 @@ export const GBEINKAUF = (() => {
     ],
     [
       'lose',
-      /^(Kies|Wegekies|Dränagekies|Splitt|Wegesplitt|Schotter |Sand\b|Spielsand|Fugensand|Filtersand|Kabelsand|Erde\b|Kompost\b|Hügelerde|Kräutererde|Pflanzerde|Mulch|Rindenmulch|Feldsteine|Findlinge|Naturstein|Mauersteine|Decksteine|Hintermauerung|Blockstufen|Trittplatten|Trittstein|Uferstein|Sitzstein|Quellstein \d|Lesesteine|Gabionensteine|Bodenplatten|Gehwegplatten|Betonplatten|Antrittsplatte|Vogeltränke|Blähton|Lehm mit)/,
+      /^(Kies|Wegekies|Dränagekies|Splitt|Wegesplitt|Schotter |Sand\b|Spielsand|Fugensand|Filtersand|Kabelsand|Erde\b|Kompost\b|Hügelerde|Kräutererde|Pflanzerde|Mulch|Rindenmulch|Feldsteine|Findlinge|Naturstein|Mauersteine|Decksteine|Hintermauerung|Blockstufen|Trittplatten|Trittstein|Uferstein|Sitzstein|Quellstein \d|Lesesteine|Gabionensteine|Bodenplatten|Gehwegplatten|Betonplatten|Betonpflaster|Pflasterklinker|Rasengittersteine|Randsteine aus|Antrittsplatte|Vogeltränke|Blähton|Lehm mit)/,
     ],
   ];
   // Loose goods come by the cubic metre, whatever they are for: [what the row begins with, its name on the order, cm where the row names no thickness]

@@ -5,10 +5,12 @@
 //   FORMENPLAN.zeige(on), .an      .linien() → [{ z, haupt, P }]      .teil(id) → html of the section | ''
 //   FORMENPLAN.platz(id) → { fall (m), ding } | null: the level place a thing on a slope is offered      .eben(id): sets it → its id
 //   FORMENPLAN.steil(id) → { n, ding } | null: the steps a way on a slope is offered (n 0: it only hangs askew and is laid level across)      .stufen(id): sets them → their id
+//   FORMENPLAN.fahrt(id) → how steep a car's drive gets, in centimetres a metre | null: no drive
 import { P as SPIEL } from '../../game/walkable.js';
 import { KERN } from '../../core/kern.js';
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBBILD } from '../../gbau/gb_bilder.js';
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GPLAN } from '../../gplan/gplan.js';
 import { SITEPLAN } from '../../world/siteplan.js';
@@ -269,7 +271,28 @@ export const FORMENPLAN = (() => {
     W = { key, r: K ? { n: K.werke.find(w => w.id === 'neu').stufen.length, ding } : null };
     return W.r;
   }
+  // v65-dinge: a drive a car takes (gbau/gb_pflaster.js „Trägt: Ein Auto“) gets no steps, it is told how steep it is: the steepest two metres of it, in centimetres a metre.
+  // More than 15 no ramp of a larger garage may have (garage regulation of Bavaria, § 3: https://www.gesetze-bayern.de/Content/Document/BayGaV-3)
+  const FAHRT = 15;
+  function fahrt(id) {
+    const it = GBAU.state.items.find(q => q.id === id);
+    if (!it || it.typ !== 'weg-frei' || it.o.last !== 'auto' || !it.o.f) return null;
+    const P = GBFORM.welt(it, GBFORM.kurve(it.o.f.p, false, 0.5)),
+      H = P.map(p => FORMEN.hoehe(p[0], p[1]));
+    let n = 0;
+    for (let i = 0; i < P.length; i++)
+      for (let j = i + 1, l = 0; j < P.length; j++) {
+        l += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
+        if (l < 2) continue;
+        n = max(n, abs(H[j] - H[i]) / l);
+        break;
+      }
+    return round(n * 100);
+  }
   function steilTeil(id) {
+    const n = fahrt(id);
+    if (n !== null)
+      return n <= FAHRT ? '' : `<div class="gp-erd gp-platz"><p>${T('Stellenweise {n} cm Anstieg je Meter. Für Garagenrampen gelten höchstens 15, sonst rutscht das Auto bei Eis.', { n })}</p></div>`; // prettier-ignore
     const s = steil(id);
     if (!s) return '';
     const [satz, knopf] = s.n
@@ -308,7 +331,7 @@ export const FORMENPLAN = (() => {
       GG.eigenschaften.teil({
         id: 'steil',
         order: 10.26,
-        fuer: s => s.art === 'bau' && !!steil(s.id),
+        fuer: s => s.art === 'bau' && (fahrt(s.id) ?? (steil(s.id) ? 99 : 0)) > FAHRT,
         html: s => steilTeil(s.id),
         klick: (t, s) => t.closest('[data-platz]') && stufen(s.id),
       });
@@ -350,7 +373,7 @@ export const FORMENPLAN = (() => {
 .gp-schnitt .wand{fill:none;stroke:#7d766b;stroke-width:5}.gp-schnitt .stufe{fill:#d9cdb2;stroke:#6f675b;stroke-width:.8}.gp-erd li.stark{font-weight:600;flex-basis:100%}.gp-schnitt text{font:600 10.5px/1 var(--f-body);fill:#33322d;text-anchor:middle}.gp-schnitt .ende{fill:#fff;font-weight:700}`;
   document.head.append(css);
 
-  const api = { zeige, linien, teil, platz, eben, steil, stufen };
+  const api = { zeige, linien, teil, platz, eben, steil, stufen, fahrt };
   Object.defineProperty(api, 'an', { get: soll });
   return api;
 })();
