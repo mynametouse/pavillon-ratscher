@@ -374,6 +374,7 @@
       if (
         n % 6 === 0 &&
         H.stand() !== vor &&
+        !GBAU.geprobt && // (while a proposal is looked at, gg/gg_vor.js, another set of things stands there: „Rückgängig“ ends the looking, „Wiederholen“ does not begin it again)
         H.q('#ggtop [data-gg=undo]') &&
         !H.q('#ggtop [data-gg=undo]').disabled &&
         !(window.GGFERTIG && GGFERTIG.stand.laeuft)

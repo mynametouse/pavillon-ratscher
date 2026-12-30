@@ -34,6 +34,7 @@ core/tasks.js               # TASKS: tasks as data – steps advance on KERN eve
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/grob.js                # altlasten: a coarse net of a model for far away (corners drawn together on a grid)
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
+core/bild_lesen.js          # V64 a photo that lies compressed on the graphics card, on a canvas again: for whoever recolours one (bildVon, nachBild)
 core/netz_schmal.js         # V63 rows of numbers of a net in a narrower form: directions and colours in bytes, places in a picture in two bytes (NETZSCHMAL)
 core/netz_leicht.js         # V60 on a phone the rows of numbers of a net are let go of once the graphics card has them; whoever asks gets them read back (NETZLEICHT)
 core/mats.js                # shared materials MAT

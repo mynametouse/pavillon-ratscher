@@ -126,7 +126,7 @@ Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speic
 ## Offen
 
 - Auf Falkos eigenem iPhone ist es noch nicht gelaufen, gemessen sind Simulator und Chrome.
-- Mit komprimierten Bildern behalten Olivenöl-Kanister und Traktor ihre eigene Farbe.
+- (behoben mit V64: Huberts Traktor ist auch auf dem Handy grün, sein Kanister oliv, `core/bild_lesen.js`)
 - „Selbst Hand anlegen“: durchgespielt sind Anzeichnen, Sägen, Bohren, Schrauben und Nageln. Die Wasserwaage und das Ansetzen sind gebaut, aber nur in Teilen geprüft.
 
 **V60 online seit 30.12.2026, 08:12** (8f56d22ad): Prüfpaket 52698792478, Prüfen 52698792485, Feature 52692640176, 52696923033, 52698756625.
