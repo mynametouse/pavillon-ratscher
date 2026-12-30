@@ -67,3 +67,5 @@ Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schrei
 - Auf Falkos eigenem iPhone ist es noch nicht gelaufen, gemessen sind Simulator und Chrome.
 - Mit komprimierten Bildern behalten Olivenöl-Kanister und Traktor ihre eigene Farbe.
 - „Selbst Hand anlegen“: durchgespielt sind Anzeichnen, Sägen, Bohren, Schrauben und Nageln. Die Wasserwaage und das Ansetzen sind gebaut, aber nur in Teilen geprüft.
+
+**V60 online seit 30.12.2026, 08:12** (8f56d22ad): Prüfpaket 52698792478, Prüfen 52698792485, Feature 52692640176, 52696923033, 52698756625.
