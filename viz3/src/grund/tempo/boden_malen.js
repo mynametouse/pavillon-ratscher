@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { rnd, rr } from '../../core/zufall.js';
 export const BODENMALEN = (() => {
-  function korn(g, p, farbe) {
+  function korn(g, p, farbe, zaehl = p) {
     const n = 1024,
       c = document.createElement('canvas'),
       k = c.getContext('2d'),
@@ -18,7 +18,7 @@ export const BODENMALEN = (() => {
       k.fillStyle = '#' + F.getHexString();
       k.fillRect(rnd() * n, rnd() * n, rr(1, 3), rr(1, 4));
     }
-    rnd.vor(7 * (Math.ceil((p * p) / 90) - Math.ceil((n * n) / 90))); // (the single specks took so many: what is built after stands as it did)
+    rnd.vor(7 * (Math.ceil((zaehl * zaehl) / 90) - Math.ceil((n * n) / 90))); // (the single specks took so many: what is built after stands as it did; zaehl: … on a sheet of so many points)
     let lage = 0;
     for (let y = 0; y < p; y += n)
       for (let x = 0; x < p; x += n, lage += 3) {

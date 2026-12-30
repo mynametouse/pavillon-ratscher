@@ -14,7 +14,6 @@
 //   GBENTWURF.preise(L, nimm)   v26-zusammen: what the things of L ({ typ, o, solide }) cost, worked out there: nimm(i, [eur, length, width, area]) one after the
 //                            other; what stays out is worked out on the page. false: no worker
 //   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, fehler } for the tests
-import { GERAET } from '../boot/geraet.js';
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBFORM } from './gb_form.js';
@@ -132,7 +131,7 @@ export const GBENTWURF = (() => {
         W = daten = site = null;
         VOR.clear();
       },
-      GERAET.leicht ? 30000 : 120000
+      window.GERAET && window.GERAET.leicht ? 30000 : 120000
     );
   }
   const auftrag = o => {

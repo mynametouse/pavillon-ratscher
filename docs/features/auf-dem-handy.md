@@ -55,6 +55,32 @@ Ohne Netz fehlen die langen Filme, die Stimmen der Leute und was man noch nie ge
 
 **Prüfen:** `node --test viz3/test/unit/ohne_netz.test.mjs` (der Helfer gegen ein nachgestelltes Netz: keins, ein langsames, eine neue Fassung, eine falsche Prüfsumme), `natur_handy:ohnenetz` (der Server wird abgeschaltet, der Garten öffnet sich mit dem Hochbeet von vorhin), und der iPhone-Simulator geht auf `handy/<n>` eine dritte Runde ohne Netz.
 
+## Die leichte Fassung (V63)
+
+> Falko, 30.12.2026, 10:30: „Läuft es am Handy gut? Bitte soweit es geht selbst prüfen! Ggf. eigene Handy Version bauen soweit wie nötig.“
+
+Dieselbe Adresse, derselbe Garten, aber auf Handy und Tablet mit deutlich weniger Speicher (`GERAET.leicht`; `?leicht=0` schaltet es ab, `?leicht=1` am Laptop ein). Safari schließt eine Seite auf dem iPhone bei etwa 1,5 GB, und der Garten kam beim Laden in Apples Simulator auf 1,4.
+
+| Was | Vorher | Auf dem Handy jetzt | Wo |
+|---|---|---|---|
+| **Töne** | mit dem ersten Tipp alle Aufnahmen und alle Sätze der Nachbarn ausgepackt: 149 MB | Schritte und Türen gleich, Vögel, Wind, Maschinen, Eule erst, wenn sie zu hören sind, ein Satz, wenn ihn jemand sagt, alles halb so fein: 19 MB | `audio/ton_lager.js` |
+| **Zahlenreihen auf der Grafikkarte** | vier Byte je Zahl | Richtungen und Farben ein Byte, Bildorte zwei. three.js merkt nichts davon: `bufferData` wartet einen Moment, bis die Reihe sagt, wovon sie erzählt, `vertexAttribPointer` nennt die wahre Form | `core/netz_schmal.js`, `netz_leicht.js` |
+| **Ecken großer Netze** | blieben in der Seite, damit ein Tipp sie findet | gehen auch, ein Strahl holt sie für zwanzig Sekunden zurück | `core/netz_leicht.js` |
+| **Was noch niemand gesehen hat** (der große Pavillon, das Innere der Häuser) | vier Byte je Zahl | schläft auf der Hälfte, bis es jemand braucht. Wer die alte Reihe noch in der Hand hält, bekommt genau die zurück (`WeakRef`), nichts Geschriebenes geht verloren | `netz_leicht.js` `rundgang()` |
+| **Bilder** | Blätter der Stauden, Bodenbild, Spiegelungen, Körnung des Bodens in voller Größe | halb so breit und hoch, die Maske des Bodens in 16 Bit | `gb_staude.js`, `garden/env.js`, `core/detail.js` |
+| **Helfer neben der Seite** | Staudenmaler (40 MB), Autobauer, Entwurfszeichner blieben | gehen heim, wenn nichts bestellt ist | `gb_staude.js`, `vk_werk.js`, `gb_entwurf.js` |
+| **Text der Shader** | lag je Programm in Seite und Grafik | geht, sobald das Programm verbunden ist; übrig bleiben die Namen seiner Bilder (`GLCHECK` zählt sie) | `netz_leicht.js` |
+| **Dorfanger** 250 m entfernt | drei Linden mit 79.000 Ecken | fehlt auf dem Handy | `world/dorfkern.js`, `village_props.js` |
+
+**Für alle Geräte:** Das Programm ist auf der Website eine eigene Datei, `programm/<Prüfsumme>.js` (`viz3/deploy_site.py`). In die Seite geschrieben lagen seine 19 MB in Safari dreimal im Speicher: als Datei der Seite, als Text zwischen den Marken, als Programm. Als Datei aus lauter einfachen Buchstaben läuft es ohne Kopie, und Chrome hebt die übersetzte Fassung für den nächsten Besuch auf. Das Programm der vorigen Version bleibt bis zur nächsten liegen, weil ein Browser die alte Seite noch zehn Minuten kennen darf; fehlt es doch, lädt die Seite einmal neu. `tools/site/wie_live.sh <Ordner>` macht aus einem Build dieselbe Form (Simulator, `natur_handy:ohnenetz`).
+
+**Dabei gefunden und behoben:**
+
+- Bisher standen die Bäume auf dem Handy anders gedreht als am Laptop. Das Bodenbild ist dort kleiner, zog darum weniger Zufallszahlen, und alles danach Gebaute rückte in der Reihe vor. Jetzt zählt jedes Gerät gleich weit (`garden/env.js` `ZAEHL`, `rnd.vor`).
+- Nach einem Absturz der Grafik mitten im Laden kam die Seite nicht wieder: Wer noch Dateien zählte, überschrieb die Meldung, und der zweite Satz fand seinen Platz nicht mehr (`boot/ohne_3d.js`).
+
+**Prüfen:** `unit/netz_schmal`, `unit/ton_lager`, `unit/site_programm`, `natur_handy:speicher`. Messen: ein Push auf `handy/<n>`; im Chrome-Profil `NETZLEICHT.S` (`eng`, `schlaf`, `texte`, `bilder`), `GAME.audio.lager()`.
+
 ## Der Speicher, gemessen
 
 Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter. Gezählt im Handy-Profil, gleich nach dem Laden, ohne die Grafikkarte:
@@ -67,7 +93,17 @@ Ein iPhone 12 mini hat 4 GB, Safari schließt eine Seite schon deutlich darunter
 | Zahlenreihen der Netze und anderes | 356 MB | rund 250 MB |
 | gezeichnete Bilder (in Safari liegen sie doppelt) | 124 MB | rund 35 MB |
 
-Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
+Mit der leichten Fassung (V63), gleicher Aufbau, zwei Minuten nach dem Start:
+
+| | V62 | V63 |
+|---|---|---|
+| Zahlenreihen in der Seite | 250 MB | 149 MB |
+| Seite zusammen (lesbares Programm) | 395 MB | 300 MB |
+| Grafikkarte, Bilder | 318 MB | 205 MB |
+| Grafikkarte, Netze | 128 MB | 92 MB |
+| Töne nach dem ersten Tipp | 149 MB | 19 MB |
+
+Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
 
 ## Regeln für neue Module
 
@@ -77,6 +113,9 @@ Die ersten beiden gelten auch am Laptop. Woraus Safaris Speicher besteht, schrei
 4. Fenster über `GG.melde` anmelden, dann gilt „eines auf einmal“ und Schließen mit einem Tipp.
 5. Eine Leinwand, die nur einmal bemalt wird, in keiner Variablen des Moduls behalten: Ihre Textur genügt, und nur dann kann sie gehen.
 6. Zahlenreihen eines Netzes am Netz selbst holen (`geometry.attributes.x.array`), nicht nebenher aufheben: Eine zweite Stelle, die sie festhält, hält sie im Speicher. Listen, aus denen gebaut wurde, danach leeren.
+7. Wer auf einem Gerät weniger baut, zieht trotzdem gleich viele Zufallszahlen (`rnd.vor(n)`), sonst steht dort ein anderer Garten.
+8. Richtungen, Farben mit drei Werten und Bildorte kommen auf dem Handy gerundet an (ein Viertelgrad, ein 255stel, ein 65535stel). Wer in einer Farbe mehr versteckt als eine Farbe, nimmt vier Werte oder einen eigenen Namen.
+9. Ein Helfer (Worker) mit eigenen Bildern oder Netzen geht auf dem Handy heim, wenn er nichts zu tun hat.
 
 ## Prüfen
 

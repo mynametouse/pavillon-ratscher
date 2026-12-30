@@ -403,7 +403,10 @@ export let gmask = mkCanvasG(GPX);
     toPx = toPxF(p);
   g.fillStyle = '#71834d';
   g.fillRect(0, 0, p, p);
-  if (TEMPO.an) BODENMALEN.korn(g, p, '#71834d');
+  // V63: the specks take their turn in the page's one row of random numbers before the trees do. On a phone there were fewer of them, and so every tree of Falko's garden stood
+  // turned another way there than on the laptop. Now the row goes on from the same place everywhere
+  const ZAEHL = OFFLINE ? 4096 : 3072;
+  if (TEMPO.an) BODENMALEN.korn(g, p, '#71834d', ZAEHL);
   else {
     g.globalAlpha = 0.4; // natur-boden: (seen from above these grains were spots all over the neighbours' meadows)
     for (let k = 0; k < (p * p) / 90; k++) {
@@ -412,6 +415,7 @@ export let gmask = mkCanvasG(GPX);
       g.fillStyle = '#' + c.getHexString();
       g.fillRect(rnd() * p, rnd() * p, rr(1, 3), rr(1, 4));
     }
+    rnd.vor(7 * (Math.ceil((ZAEHL * ZAEHL) / 90) - Math.ceil((p * p) / 90)));
     g.globalAlpha = 1;
   }
   for (let k = 0; k < 70; k++) {
