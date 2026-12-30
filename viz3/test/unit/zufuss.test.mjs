@@ -115,6 +115,72 @@ test('what the eye rests on: not what lies a little nearer, nor the bed behind t
   );
 });
 
+test('where outlines overlap the shapes say what one sees', () => {
+  // a chair and right behind it a pot: both outlines are under the crosshair, their middles equally far from it. Through the chair's frame one sees the pot: the pot it is
+  const S = K(nach(0, 3, 0.5), [{ x: 0, y: 3 }])[0],
+    zwei = (a, b, war) =>
+      R.waehle(
+        [
+          { ...S, d: 2.3, blick: a },
+          { ...S, d: 3, blick: b },
+        ],
+        { war }
+      );
+  assert.equal(zwei(undefined, undefined), 0);
+  assert.equal(zwei(0.24, 0.76), 1);
+  assert.equal(zwei(0.76, 0.24), 0);
+  // … but the crosshair in the very middle of a chair means the chair, whatever shines through it
+  const n = { ...S, s: { ...S.s, mitte: [4.6, 1] }, d: 3, blick: 0.76 };
+  assert.equal(R.waehle([{ ...S, d: 2.3, blick: 0.24 }, n]), 0);
+  // a hand that trembles on the edge between two does not flip between them: what is offered stays, half a degree further it is the other
+  assert.equal(zwei(0.64, 0.36, 1), 1);
+  assert.equal(zwei(0.36, 0.64, 1), 1);
+  assert.equal(zwei(0.36, 0.64, 0), 0);
+  assert.equal(zwei(0.88, 0.12, 1), 0);
+  // seven looks count for one
+  assert.ok(Math.abs(R.ring().reduce((s, q) => s + q[2], 0) - 1) < 1e-9);
+  // a crown: met from outside, passed beside, and nothing for whoever stands in it
+  const kr = [0, 3, 1, 0.8, 0.9];
+  assert.ok(Math.abs(R.krone([0, 0, 1], [0, 1, 0], kr) - 2.2) < 1e-6);
+  assert.equal(R.krone([2, 0, 1], [0, 1, 0], kr), Infinity);
+  assert.equal(R.krone([0, 3.2, 1], [0, 1, 0], kr), Infinity);
+  assert.equal(R.krone([0, 5, 1], [0, 1, 0], kr), Infinity);
+});
+
+test('a fence is met through its gaps, a hedge round its corner, and neither behind one nor over its top', () => {
+  const zaun = [
+      [-2, 3],
+      [2, 3],
+      [2, 3.08],
+      [-2, 3.08],
+    ],
+    da = (d, F, o = {}) => R.band(auge, d, F, { hoch: 1, ...o });
+  assert.ok(
+    Math.abs(da(nach(0.3, 3, 0.5), zaun) - Math.hypot(0.3, 3, 1.15)) < 0.2,
+    String(da(nach(0.3, 3, 0.5), zaun))
+  );
+  // over its top, past its end, into the grass before it, behind one's back
+  assert.equal(da(nach(0, 3, 1.4), zaun), 0);
+  assert.equal(da(nach(3.4, 3, 0.5), zaun), 0);
+  assert.equal(da(nach(0, 1.5, 0), zaun), 0);
+  assert.equal(da(nach(0, -3, 0.5), zaun), 0);
+  // a hedge in an L: the look goes past its near leg and meets the far one
+  const ecke = [
+    [-3, 2],
+    [-2.4, 2],
+    [-2.4, 5],
+    [2, 5],
+    [2, 5.6],
+    [-3, 5.6],
+  ];
+  const w = da(nach(0, 5, 0.8), ecke);
+  assert.ok(w > 4.7 && w < 5.2, String(w));
+  // on a slope: the ground under it counts
+  assert.ok(da(nach(0, 3, 2), zaun, { boden: (x, y) => y * 0.4 }) > 2.7);
+  // over the figure's shoulder: not the fence between the eye and its back
+  assert.equal(da(nach(0, 3, 0.8), zaun, { ab: 3.6, weit: 12 }), 0);
+});
+
 test('sicht: on it, beside it, behind one', () => {
   const s = R.sicht(auge, nach(0, 3, 0.45), kasten(0, 3, 0.5, 0.5, 0.9));
   assert.equal(s.neben, 0);
@@ -185,6 +251,22 @@ test('it settles at the nearest right place, else it stays there in red', () => 
   // the place of a moment ago is kept while it is as good: no jumping to and fro
   const w = R.platz([0.05, 5], wand, {}, { war: [0.42, 5.1] });
   assert.deepEqual([w.x, w.y], [0.42, 5.1]);
+  // one stands at (4, 5) and looks into the wall, two metres deep: it stands before the wall, on this side, as near to the look as it goes – never behind it
+  const mauer = x => (x > 0.3 || x < -2.2 ? { lv: 0, text: '' } : { lv: 2, text: 'überschneidet sich mit Holzhaus' }),
+    v = R.platz([-1.4, 5], mauer, {}, { r: 1.9, ich: [4, 5, 1.4] });
+  assert.ok(v.lv === 0 && v.x > 0.3 && v.x < 0.6, JSON.stringify(v));
+  // … just behind it is taken only when that is much nearer
+  assert.ok(R.platz([-2.1, 5], mauer, {}, { r: 1.9, ich: [4, 5, 1.4] }).x < -2.2);
+  // looked far over the border: it comes along the look to where it may stand
+  const g = R.platz([-6, 5], wand, {}, { r: 1.9, ich: [4, 5, 1.4] });
+  assert.ok(g.lv === 0 && g.x > 0.3 && g.x < 0.45 && Math.abs(g.y - 5) < 1e-6, JSON.stringify(g));
+  // nowhere, not even close by: red, with the reason
+  assert.equal(R.platz([-6, 5], () => ({ lv: 2, text: 'steht im Beet' }), {}, { r: 1.9, ich: [4, 5, 1.4] }).lv, 2);
+  // a place is there long before the search is over
+  const Z = {};
+  let m = 0;
+  const f = R.platz([-6, 5], wand, Z, { r: 1.9, ich: [4, 5, 1.4], zeit: () => m++ < 16 });
+  assert.ok(f.offen && f.vorerst && f.vorerst.x > 0.3 && Z.hier.lv === 2, JSON.stringify(f));
   // in small portions: it goes on where it stopped
   const S = {};
   let k = 0,
@@ -210,6 +292,14 @@ test('why it does not fit: one short sentence', () => {
   assert.equal(R.grund('steht im Beet'), 'steht im Beet');
   assert.equal(R.grund(''), 'hier geht es nicht');
   assert.equal(R.zuNah(0.2, 0.5, 'am Haus'), '30 cm zu nah am Haus');
+  // it stands beside it: what is there
+  assert.equal(R.dort('kein Platz: Lagerfeuer'), 'Da steht schon: Lagerfeuer');
+  assert.equal(R.dort('steht über der Grenze'), 'Da ist die Grenze');
+  assert.equal(R.dort('60 cm zu nah an der Grenze'), 'Da ist es 60 cm zu nah an der Grenze');
+  assert.equal(R.dort('hier steht ein Baum'), 'Da steht ein Baum');
+  assert.equal(R.dort('steht auf dem Weg'), 'Da ist der Weg');
+  assert.equal(R.dort('ein Stuhl: steht im Beet'), 'Ein Stuhl: steht im Beet');
+  assert.equal(R.dort('hier geht es nicht'), 'Da geht es nicht');
 });
 
 test('a table takes its chairs and what stands on it along', () => {

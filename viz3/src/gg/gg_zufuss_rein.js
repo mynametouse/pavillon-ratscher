@@ -3,12 +3,14 @@
 // dabei irgendwas umzustellen ist ein bisschen unpraktisch“. What gg/gg_zufuss.js decides without the picture (viz3/test/unit/zufuss.test.mjs):
 //   art(f), wort(art)            what kind of thing it is for the hand, and what happens to it, in one word: umstellen, umpflanzen, versetzen, Form ändern
 //   sicht(o, d, P)               how a thing looks from the eye: how far the crosshair is beside it (degrees; 0: on it), where its middle is, how large it looks
+//   band(o, d, F, …)             how far away the look meets a hedge, a fence, a wall – its gaps are no gaps for the eye
+//   ring(), krone(o, d, K)       seven looks close together: where outlines overlap the shapes themselves say what one sees
 //   waehle(K, war)               which of the things in view is meant: what the eye rests on – not what lies a little nearer, nor the bed behind the bench
 //   ruht(R, …), angebot(A, …)    nothing offers itself while one walks or lets the eye wander; a third of a second on a thing, a second on what lies
 //   mass(gross), weite(H, …)     how far away a thing is held: never under one's feet, never farther than some nine metres; looking up it stays where it was
 //   los(h, …), folge(v, …)       it stays where it stood until one looks elsewhere or walks, then it closes up to the look, softly
-//   ringe(r), platz(…)           a thing that stands a little wrong settles at the nearest right place
-//   grund(text)                  why it does not fit, in one short sentence
+//   ringe(r), platz(…)           a thing that stands wrong settles at the nearest right place, at the latest on the way to oneself
+//   grund(text), dort(grund)     why it does not fit, in one short sentence; what is there where one looks, when it stands beside it
 // Angles in degrees, compass as everywhere here: 0 north, 90 east; site coordinates in metres, z up.
 export const GGFUSSREIN = (() => {
   const G = 180 / Math.PI,
@@ -104,10 +106,57 @@ export const GGFUSSREIN = (() => {
       e = Math.max(...ys);
     return { neben: daneben(H), mitte: [(a + b) / 2, (c + e) / 2], r: Math.max(0.3, Math.min(b - a, e - c) / 2), H };
   }
+  // a picket fence is half gaps, a hedge has holes, and the eye means them all the same: what stands along a line is met where the look crosses its outline F (site
+  // coordinates) below its height. boden(x, y): the ground there, ab: from where on one looks (over the figure's shoulder: from the figure on) → how far away it is met, or 0
+  function band(o, d, F, { boden = () => 0, hoch = 1, ab = 0, weit = 9, rand = 0.12 } = {}) {
+    const flach = Math.max(0.05, Math.hypot(d[0], d[1]));
+    let t = Math.max(0.15, ab);
+    for (let i = 0; i < 80 && t < weit; i++) {
+      const p = [o[0] + d[0] * t, o[1] + d[1] * t],
+        z = o[2] + d[2] * t - boden(p[0], p[1]),
+        a = abstand(p, F);
+      if (z < -0.05) return 0;
+      if (a <= rand && z <= hoch) return t;
+      t += Math.max(0.06, (a - rand / 2) / flach);
+    }
+    return 0;
+  }
+  // how far a point is from an outline (0: in it)
+  function abstand(p, F) {
+    let innen = false,
+      best = Infinity;
+    for (let i = 0, j = F.length - 1; i < F.length; j = i++) {
+      const a = F[j],
+        b = F[i],
+        ex = b[0] - a[0],
+        ey = b[1] - a[1],
+        t = klemm(((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1);
+      if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((a[0] - b[0]) * (p[1] - b[1])) / (a[1] - b[1]) + b[0]) innen = !innen;
+      best = Math.min(best, Math.hypot(a[0] + t * ex - p[0], a[1] + t * ey - p[1]));
+    }
+    return innen ? 0 : best;
+  }
+  // seven looks close together, the crosshair and half a degree round it: [to the right, up, how much it counts] (weit: a finger covers more than a crosshair)
+  const ring = (weit = 0.0105) =>
+    [[0, 0, 0.28]].concat(
+      [0, 1, 2, 3, 4, 5].map(i => [Math.sin(i * 1.0472) * weit, Math.cos(i * 1.0472) * weit, 0.12])
+    );
+  // how far away a ray meets a crown (its middle, how wide, how high above and below) – or Infinity, also for whoever stands in it
+  function krone(o, d, K) {
+    const s = [1 / K[3], 1 / K[3], 1 / Math.max(0.05, K[4])],
+      q = [0, 1, 2].map(i => (o[i] - K[i]) * s[i]),
+      v = d.map((c, i) => c * s[i]),
+      a = v[0] * v[0] + v[1] * v[1] + v[2] * v[2],
+      b = q[0] * v[0] + q[1] * v[1] + q[2] * v[2],
+      c = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - 1,
+      x = b * b - a * c;
+    return c > 0 && x > 0 && b < 0 ? (-b - Math.sqrt(x)) / a : Infinity;
+  }
   // the cone round the crosshair: something that looks small is found up to four and a half degrees beside it, something large must be looked at
   const kegel = r => klemm(5 - r * 0.55, 0.8, 4.5);
   // K: [{ id…, liegt, d: metres from one's feet, gross: its longest side, s: sicht(…) }] → its index or −1. war: the index offered now (it keeps a small lead)
   // weit: how far one sees them (6 m, more for what is large)
+  // blick: where outlines overlap, how much of what lies round the crosshair is this thing (0 … 1, RING) – that says more than any outline
   function waehle(K, { war = -1, weit = 6, tief = -90 } = {}) {
     let best = -1,
       bs = Infinity;
@@ -115,7 +164,14 @@ export const GGFUSSREIN = (() => {
       if (!k.s || k.liegt || k.d > weit + Math.min(4, k.gross * 0.6)) return;
       if (k.s.neben > (k.nurDrauf ? 0 : kegel(k.s.r))) return;
       const mitte = Math.hypot(k.s.mitte[0], k.s.mitte[1]) / Math.max(1.5, k.s.r),
-        s = k.s.neben * 0.9 + 3.6 * Math.min(1.4, mitte) + 0.4 * k.d + (k.schwer || 0) - (i === war ? 0.9 : 0);
+        // (weighed out on 1500 looks into four crowded corners of a garden, from 1.5 to 5 m, the hand a degree off: 96 of 100 find what they mean at once)
+        s =
+          k.s.neben * 0.9 +
+          5 * Math.min(1.4, mitte) +
+          0.2 * k.d +
+          (k.schwer || 0) -
+          1.5 * (k.blick || 0) -
+          (i === war ? 0.9 : 0);
       if (s < bs) [best, bs] = [i, s];
     });
     if (best >= 0) return best;
@@ -198,40 +254,89 @@ export const GGFUSSREIN = (() => {
   function ringe(r = 1) {
     if (RINGE.has(r)) return RINGE.get(r);
     const L = [];
-    for (let d = 0.1; d <= r + 1e-6; d += d < 0.39 ? 0.1 : 0.2)
+    for (let d = 0.1; d <= r + 1e-6; d += d < 0.39 ? 0.1 : d < 0.99 ? 0.2 : 0.3)
       for (let i = 0, n = d < 0.25 ? 8 : 16; i < n; i++)
         L.push([d * Math.sin((i / n) * 2 * Math.PI), d * Math.cos((i / n) * 2 * Math.PI)]);
     RINGE.set(r, L);
     return L;
   }
   // The place a thing gets when it is wanted at w = [x, y]: there, when it fits (passt(x, y) → { lv: 0 … 2, text, k }; 2: no); else the nearest place around that
-  // does; else there, in red. war: the place it settled at last (tried first: it does not jump from side to side) · zeit: () → false when there is no more time
-  // in this frame: then { offen: true } and one asks again with the same S. S: {} for each new place wanted
-  function platz(w, passt, S, { war = null, r = 1, zeit = () => true } = {}) {
+  // does (a little rather on this side of what is in the way than behind it); else as far along the look as it goes; only then there, in red.
+  // r: how far around · ich: [x, y, nah] who carries it, and how near to him it may come · war: the place it settled at last (tried first: it does not jump from side
+  // to side) · zeit: () → false when there is no more time in this frame: then { offen: true, vorerst: a place already, or null } and one asks again with the same S.
+  // S: {} for each new place wanted; S.hier: how it is there
+  function platz(w, passt, S, { war = null, r = 1, ich = null, zeit = () => true } = {}) {
+    const ort = (x, y, a, d) => ({ x, y, lv: a.lv, text: '', k: '', weg: d });
     if (!S.hier) {
       S.hier = passt(w[0], w[1]);
       S.i = 0;
       if (S.hier.lv < 2) S.fertig = { x: w[0], y: w[1], lv: S.hier.lv, text: S.hier.text, k: S.hier.k, weg: 0 };
-      else if (war) {
-        const d = Math.hypot(war[0] - w[0], war[1] - w[1]);
-        S.vor = d <= r ? { x: war[0], y: war[1], d } : null;
-        if (S.vor) S.vor.a = passt(S.vor.x, S.vor.y);
-        if (S.vor && S.vor.a.lv >= 2) S.vor = null;
+      else {
+        const d = war ? Math.hypot(war[0] - w[0], war[1] - w[1]) : Infinity;
+        if (d <= r) {
+          const a = passt(war[0], war[1]);
+          if (a.lv < 2) S.vor = ort(war[0], war[1], a, d);
+        }
+        // the way towards oneself
+        const D = ich ? Math.hypot(ich[0] - w[0], ich[1] - w[1]) : 0;
+        S.weg = ich && D > ich[2] ? { d: 0, bis: D - ich[2], e: [(ich[0] - w[0]) / D, (ich[1] - w[1]) / D] } : null;
+        const e = S.weg ? S.weg.e : [0, 0];
+        // (what is farther away than wanted costs twice as much)
+        S.R = ringe(r)
+          .map(([x, y]) => ({
+            x,
+            y,
+            d: Math.hypot(x, y),
+            c: Math.hypot(x, y) + Math.max(0, -(x * e[0] + y * e[1])),
+          }))
+          .sort((a, b) => a.c - b.c);
       }
     }
     if (S.fertig) return S.fertig;
-    const R = ringe(r);
-    for (; S.i < R.length; S.i++) {
-      const [dx, dy] = R[S.i],
-        d = Math.hypot(dx, dy);
-      // (the place of a moment ago is as good: it stays there until another one is clearly nearer)
-      if (S.vor && S.vor.d <= d + 0.12)
-        return (S.fertig = { x: S.vor.x, y: S.vor.y, lv: S.vor.a.lv, text: '', k: '', weg: S.vor.d });
-      if (!zeit()) return { offen: true };
-      const a = passt(w[0] + dx, w[1] + dy);
-      if (a.lv < 2) return (S.fertig = { x: w[0] + dx, y: w[1] + dy, lv: a.lv, text: '', k: '', weg: d });
+    // first along the look, in larger steps, then between the last one that did not fit and the first that did: so there is a place at once
+    const W = S.weg;
+    while (W && !W.da && W.d < W.bis) {
+      if (!zeit()) return { offen: true, vorerst: null };
+      const d = Math.min(W.bis, W.d + (W.d < 1 ? 0.35 : 0.6)),
+        a = passt(w[0] + W.e[0] * d, w[1] + W.e[1] * d);
+      if (a.lv < 2) W.da = { o: ort(w[0] + W.e[0] * d, w[1] + W.e[1] * d, a, d), von: W.d, n: 0 };
+      W.d = d;
     }
-    return (S.fertig = { x: w[0], y: w[1], lv: 2, text: S.hier.text, k: S.hier.k, weg: 0 });
+    while (W && W.da && W.da.n < 3) {
+      if (!zeit()) return { offen: true, vorerst: W.da.o };
+      const d = (W.da.von + W.da.o.weg) / 2,
+        a = passt(w[0] + W.e[0] * d, w[1] + W.e[1] * d);
+      if (a.lv < 2) W.da.o = ort(w[0] + W.e[0] * d, w[1] + W.e[1] * d, a, d);
+      else W.da.von = d;
+      W.da.n++;
+    }
+    const weg = W && W.da ? W.da.o : null;
+    for (; S.i < S.R.length; S.i++) {
+      const q = S.R[S.i];
+      // (the place of a moment ago is as good: it stays there until another one is clearly nearer)
+      if (S.vor && S.vor.weg <= q.c + 0.12) break;
+      if (weg && weg.weg <= q.c) break;
+      if (!zeit()) return { offen: true, vorerst: S.vor || weg };
+      const a = passt(w[0] + q.x, w[1] + q.y);
+      if (a.lv < 2) return (S.fertig = ort(w[0] + q.x, w[1] + q.y, a, q.d));
+    }
+    const gut = S.vor && (!weg || S.vor.weg <= weg.weg + 0.12) ? S.vor : weg;
+    return (S.fertig = gut || { x: w[0], y: w[1], lv: 2, text: S.hier.text, k: S.hier.k, weg: 0 });
+  }
+  // it stands beside the place one looks at: what is there (g: the short sentence of grund())
+  function dort(g) {
+    let m = /^kein Platz: (.+)$/.exec(g);
+    if (m) return 'Da steht schon: ' + m[1];
+    if ((m = /^hier steht (.+)$/.exec(g))) return 'Da steht ' + m[1];
+    if ((m = /^(.+ zu nah .+)$/.exec(g))) return 'Da ist es ' + m[1];
+    return (
+      {
+        'steht über der Grenze': 'Da ist die Grenze',
+        'steht auf dem Weg': 'Da ist der Weg',
+        'steht im Beet': 'Da ist ein Beet',
+        'steht im Wasser': 'Da ist Wasser',
+      }[g] || (/^ein Stuhl: /.test(g) ? 'E' + g.slice(1) : 'Da geht es nicht')
+    );
   }
 
   // ---------------- a table and its chairs ----------------
@@ -255,6 +360,9 @@ export const GGFUSSREIN = (() => {
     huelle,
     daneben,
     sicht,
+    band,
+    ring,
+    krone,
     kegel,
     waehle,
     ruht,
@@ -268,6 +376,7 @@ export const GGFUSSREIN = (() => {
     schub,
     ringe,
     platz,
+    dort,
     gedeck,
     mitStuehlen,
     dreh,

@@ -142,7 +142,9 @@ export const GGZUFUSS = (() => {
   function umgebung(st, g) {
     const L = [],
       ich = [P.x, P.y],
-      bei = g ? Math.hypot(g[0] - P.x, g[1] - P.y) : Infinity;
+      bei = g ? Math.hypot(g[0] - P.x, g[1] - P.y) : Infinity,
+      // (over the figure's shoulder: how far the eye is behind it)
+      ab = Math.max(0, (P.x - st.o[0]) * st.d[0] + (P.y - st.o[1]) * st.d[1]);
     for (const it of GBAU.state.items) {
       const Li = GB3D.LIVE.get(it.id);
       if (!Li || !Li.group.visible) continue;
@@ -165,16 +167,16 @@ export const GGZUFUSS = (() => {
           gross,
         };
       if (w.art === 'form') {
-        // what lies: the look must meet it; a hedge or a fence: its own surface
+        // what lies: the look must meet it; a hedge or a fence: the band it fills, its gaps as well
         const da = w.linie
-          ? trifft(Li.group, st, 9)
+          ? R.band(st.o, st.d, GBREGELN.grundriss(it, B), { boden, hoch: B.o.h || fa.first || 1, ab, weit: ab + 9 })
           : g && GBREGELN.inP(g, f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]));
         if (!da) continue;
         L.push(
           Object.assign(e, {
             liegt: true,
             linie: w.linie,
-            bei: w.linie ? da : bei,
+            bei: w.linie ? Math.hypot(st.o[0] + st.d[0] * da - P.x, st.o[1] + st.d[1] * da - P.y) : bei,
             d: 0,
             nach: 1,
             s: { neben: 0, mitte: [0, 0], r: 9 },
@@ -205,12 +207,16 @@ export const GGZUFUSS = (() => {
           const c = M.crown(e.p, M.sizeAt(e.p, e.age, e.seed)),
             z = boden(e.x, e.y),
             q = Math.max(0.12, c.r * 0.8),
-            pts = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [
-              e.x + Math.sin(i * 0.785) * q,
-              e.y + Math.cos(i * 0.785) * q,
-              z + c.zc,
-            ]);
-          pts.push([e.x, e.y, z], [e.x, e.y, z + c.zc + c.a]);
+            // (one stands under its boughs: they are everywhere, its stem is what one looks at)
+            drin = Math.hypot(e.x - st.o[0], e.y - st.o[1]) < q && st.o[2] < z + c.zc + c.a,
+            pts = drin
+              ? []
+              : [0, 1, 2, 3, 4, 5, 6, 7].map(i => [
+                  e.x + Math.sin(i * 0.785) * q,
+                  e.y + Math.cos(i * 0.785) * q,
+                  z + c.zc,
+                ]);
+          pts.push([e.x, e.y, z], [e.x, e.y, z + (drin ? Math.min(c.zc, 1.4) : c.zc + c.a)]);
           L.push({
             c: { art: 'pflanze', id: e.i },
             k: 'pflanze:' + e.i,
@@ -222,24 +228,87 @@ export const GGZUFUSS = (() => {
             hoch: c.zc + c.a,
             schwer: c.r > 1.2 ? 2 : 0,
             nach: c.r > 1.2 ? 0.7 : R.NACH,
-            nurDrauf: c.r > 1.2,
+            nurDrauf: c.r > 1.2 && !drin,
+            krone: [e.x, e.y, z + c.zc, q, c.a],
             s: R.sicht(st.o, st.d, pts),
           });
         }
     } catch (e) {}
     return L;
   }
-  // does the ray meet this group itself (a curved hedge fills its box only in parts)? → how far away, or 0
-  function trifft(g, st, weit) {
-    _ray.set(_o.set(st.o[0], st.o[2], -st.o[1]), _d.set(st.d[0], st.d[2], -st.d[1]));
-    _ray.far = weit;
-    const h = _ray.intersectObject(g, true)[0];
-    return h ? Math.max(0.1, h.distance) : 0;
+  // where outlines overlap – a chair's back before the table, a pot among pots, a bench with one foot in a shrub – the shapes themselves say what the eye rests on:
+  // seven rays close together, only against the few things they can meet, only while the eye rests. A plant is its crown
+  const NETZE = new Map(),
+    _r = new THREE.Ray(),
+    _m = new THREE.Matrix4(),
+    _p = new THREE.Vector3();
+  function netze(e) {
+    const g = GB3D.LIVE.get(e.c.id).group,
+      m = NETZE.get(e.c.id);
+    if (m && m.g === g && m.n === g.children.length) return m;
+    const L = [];
+    let n = 0;
+    g.traverse(o => {
+      const st = Array.isArray(o.material) ? o.material[0] : o.material,
+        q = o.isMesh && o.geometry;
+      if (!q || !q.attributes || !q.attributes.position || (st && st.transparent && st.depthWrite === false)) return;
+      L.push(o);
+      n += (q.index || q.attributes.position).count * (o.isInstancedMesh ? o.count : 1);
+    });
+    if (NETZE.size > 40) NETZE.clear();
+    // (a phone, or a thing of very many corners: the boxes round its parts are enough)
+    const N = { g, n: g.children.length, L, grob: n > 150000 || !!(window.GERAET && window.GERAET.leicht) };
+    NETZE.set(e.c.id, N);
+    return N;
+  }
+  function trifft(e, weit) {
+    const N = netze(e);
+    let t = weit;
+    for (const o of N.L) {
+      if (!o.visible) continue;
+      if (!N.grob) {
+        _ray.far = t;
+        const h = _ray.intersectObject(o, false)[0];
+        if (h && h.distance < t) t = h.distance;
+        continue;
+      }
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      _r.copy(_ray.ray).applyMatrix4(_m.copy(o.matrixWorld).invert());
+      if (_r.intersectBox(o.geometry.boundingBox, _p))
+        t = Math.min(t, _p.applyMatrix4(o.matrixWorld).distanceTo(_ray.ray.origin));
+    }
+    return t;
+  }
+  function gesehen(K, st) {
+    const L = K.filter(e => e.s && !e.liegt && e.s.neben < 0.8 && e.d < 9)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 6);
+    if (L.length < 2) return;
+    const h = Math.hypot(st.d[0], st.d[1]) || 1e-6,
+      re = [st.d[1] / h, -st.d[0] / h, 0],
+      ob = [(-st.d[2] * st.d[0]) / h, (-st.d[2] * st.d[1]) / h, h];
+    for (const e of L) e.blick = 0;
+    for (const [a, b, w] of R.ring(finger() ? 0.026 : undefined)) {
+      const d = [0, 1, 2].map(i => st.d[i] + re[i] * a + ob[i] * b),
+        l = Math.hypot(...d);
+      for (let i = 0; i < 3; i++) d[i] /= l;
+      _ray.set(_o.set(st.o[0], st.o[2], -st.o[1]), _d.set(d[0], d[2], -d[1]));
+      let wer = null,
+        t = 12;
+      for (const e of L) {
+        // (a crown is half air: what stands at its edge is seen first)
+        const q = e.krone ? R.krone(st.o, d, e.krone) + e.krone[3] * 0.25 : trifft(e, t);
+        if (q < t) [t, wer] = [q, e];
+      }
+      if (wer) wer.blick += w;
+    }
   }
   // is there a wall between the eye and the middle of a thing? (houses of today and planned ones with walls; one stands beside a thing in the same house)
-  function verdeckt(e, st) {
-    const q = e.it ? [e.it.x, e.it.y] : [GPLAN.state.items[e.c.id].x, GPLAN.state.items[e.c.id].y],
-      a = [P.x, P.y],
+  const verdeckt = e =>
+    !!hausVor(e.it ? [e.it.x, e.it.y] : [GPLAN.state.items[e.c.id].x, GPLAN.state.items[e.c.id].y], e.it);
+  // … → the name of the house that stands between oneself and q, or ''
+  function hausVor(q, ohne) {
+    const a = [P.x, P.y],
       kreuzt = F => {
         if (GBREGELN.inP(a, F)) return false;
         if (GBREGELN.inP(q, F)) return true;
@@ -252,19 +321,19 @@ export const GGZUFUSS = (() => {
         return false;
       };
     try {
-      for (const b of GPLAN.site().buildings || []) if (b.foot && kreuzt(b.foot)) return true;
+      for (const b of GPLAN.site().buildings || []) if (b.foot && kreuzt(b.foot)) return b.name || 'Haus';
       for (const it of GBAU.state.items) {
-        const B = it !== e.it && GBAU.built(it);
+        const B = it !== ohne && GBAU.built(it);
         if (
           B &&
           B.facts.geschlossen &&
           Math.hypot(it.x - P.x, it.y - P.y) < 14 &&
           kreuzt(GBREGELN.corners(it, GBREGELN.wallRect(B)))
         )
-          return true;
+          return B.facts.name;
       }
     } catch (er) {}
-    return false;
+    return '';
   }
   // → what the look (or the pointer) is on, or null. sofort: a click asks – only what stands and is met, or what is offered already
   function meint(sofort) {
@@ -288,12 +357,13 @@ export const GGZUFUSS = (() => {
       war = S.da ? K.findIndex(e => e.k === S.da.k) : -1;
     S.n.umgeschaut++;
     S.K = K;
+    gesehen(K, st);
     let out = null;
     for (let L = K, w = war, i = 0; i < 6; i++) {
       const j = R.waehle(L, { war: w, tief: sofort ? 0 : tief });
       if (j < 0) break;
       const e = L[j];
-      if (e.liegt || !verdeckt(e, st)) {
+      if (e.liegt || !verdeckt(e)) {
         out = e;
         break;
       }
@@ -917,29 +987,46 @@ export const GGZUFUSS = (() => {
         h.S = {};
       }
     }
-    // the place it gets there: at once when it fits, else the search goes on a few milliseconds a frame while the thing stays at its last good place
+    // the place it gets there: at once when it fits, else the search goes on a few milliseconds a frame. What is in the way is known at once and said at once
     if (h.S && !h.S.fertig) {
       const bis = jetzt() + 4,
         fuehrt = h.tor && h.tor.zaun;
       if (fuehrt) h.S.fertig = { x: h.w[0], y: h.w[1], lv: 0, text: '', weg: 0 };
-      const r =
-        h.S.fertig ||
-        R.platz(h.w, (x, y) => passt(h, x, y, h.wz), h.S, {
-          war: h.ok,
-          r: h.fest ? 0.25 : 1,
-          zeit: () => jetzt() < bis,
-        });
+      const r = suche(h, () => jetzt() < bis);
+      h.S.t = (h.S.t || 0) + dt;
+      // (a long search: a place that is right already will do for the moment, at once when the thing lags far behind the look)
+      const vor = r.offen && r.vorerst,
+        weg = q => Math.hypot(q.x - h.w[0], q.y - h.w[1]);
+      if (vor && (h.S.t > 0.12 || weg(vor) + 0.5 < weg(h.o))) h.o = vor;
       if (!r.offen) {
         h.o = r;
-        if (r.lv < 2) h.ok = [r.x, r.y];
-        else if (!h.rotSeit) h.rotSeit = jetzt();
-        if (r.lv < 2) h.rotSeit = 0;
+        h.ok = r.lv < 2 ? [r.x, r.y] : h.ok;
         h.grund = r.lv > 1 ? R.grund(r.text) : '';
         markDirty();
       }
     }
+    // why it stands beside the place one looks at (not for a hand's breadth, not in passing)
+    const eng = h.S && h.S.hier && h.S.hier.lv > 1 && h.o.lv < 2 && Math.hypot(h.o.x - h.w[0], h.o.y - h.w[1]) > 0.22;
+    h.eng = eng ? (h.eng || 0) + dt : 0;
+    h.dort = eng && h.eng > 0.25 ? R.dort(R.grund(h.S.hier.text)) : '';
     zeigeAn(h, dt);
   }
+  const suche = (h, zeit) =>
+    h.S.fertig ||
+    R.platz(
+      h.w,
+      (x, y) => {
+        // (nor behind a house, where nobody sees it)
+        const v = hausVor([x, y], h.it);
+        return v ? { lv: 2, text: 'überschneidet sich mit ' + v, k: 'hinter' } : passt(h, x, y, h.wz);
+      },
+      h.S,
+      Object.assign(
+        { war: h.ok, zeit },
+        // (moved by the arrows it stands where they put it)
+        h.fest ? { r: 0.25 } : { r: 1.9, ich: [P.x, P.y, h.M.nah] }
+      )
+    );
   // the thing where it is seen: most of the way in a twelfth of a second
   function zeigeAn(h, dt, ganz) {
     const s = h.s,
@@ -984,7 +1071,7 @@ export const GGZUFUSS = (() => {
     if (!h) return false;
     // the search is still on: to its end now
     if (h.S && !h.S.fertig) {
-      const r = R.platz(h.w, (x, y) => passt(h, x, y, h.wz), h.S, { war: h.ok, r: h.fest ? 0.25 : 1 });
+      const r = suche(h);
       h.o = r;
       h.grund = r.lv > 1 ? R.grund(r.text) : '';
     }
@@ -1261,11 +1348,12 @@ export const GGZUFUSS = (() => {
         e = { it: h.it, B: h.B, c: h.c, gross: h.gross };
       r = fuss(e, Bd, { x: h.s[0], y: h.s[1], az: h.s[2] });
       kl = h.o.lv > 1 ? 'nein' : 'ja';
-      if (h.o.lv > 1) {
+      if (h.o.lv > 1 || h.dort) {
         const p = RN.punkt(RN.szene(h.s[0], h.s[1], boden(h.s[0], h.s[1])), Bd.V, Bd.P, Bd.W, Bd.H),
           x = p ? Math.max(130, Math.min(Bd.W - 130, p[0])) : Bd.W / 2,
           y = p ? Math.max(96, Math.min(Bd.H - (finger() ? 210 : 150), p[1] + 26)) : Bd.H / 2 + 30;
-        setze(d.nein, 'html:nein', esc(h.grund || 'hier geht es nicht'));
+        setze(d.nein, 'html:nein', esc(h.o.lv > 1 ? h.grund || 'hier geht es nicht' : h.dort));
+        if (d.nein.classList.contains('sanft') !== h.o.lv < 2) d.nein.classList.toggle('sanft', h.o.lv < 2);
         setze(d.nein, 'x:nein', `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,0)`);
       }
     } else if (S.tipp && an) {
@@ -1312,7 +1400,7 @@ export const GGZUFUSS = (() => {
     }
     zeig(d.tafel, zeigt);
     if (d.tafel.classList.contains('finger') !== !!S.tipp) d.tafel.classList.toggle('finger', !!S.tipp);
-    zeig(d.nein, !!S.hand && h.o.lv > 1);
+    zeig(d.nein, !!S.hand && (h.o.lv > 1 || !!h.dort));
     const z = S.hand && !h.finger ? ZEILE().join('') : S.satz ? `<span>${esc(S.satz.t)}</span>` : '';
     if (z) setze(d.zeile, 'html:zeile', z);
     zeig(d.zeile, !!z && (an || P.mode === 'orbit'));
@@ -1654,10 +1742,11 @@ export const GGZUFUSS = (() => {
     const st = strahl(px),
       g = RN.bodenpunkt(st.o, st.d, KERN.ground, { max: 16 }),
       K = umgebung(st, g);
+    gesehen(K, st);
     for (let L = K, i = 0; i < 6; i++) {
       const j = R.waehle(L, { tief: -60, weit: 8 });
       if (j < 0) return null;
-      if (L[j].liegt || !verdeckt(L[j], st)) return L[j];
+      if (L[j].liegt || !verdeckt(L[j])) return L[j];
       L = L.filter((q, k) => k !== j);
     }
     return null;

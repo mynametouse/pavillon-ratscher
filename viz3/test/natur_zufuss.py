@@ -1,13 +1,13 @@
 # V65 zu Fuß (Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern … auch die Steuerung dabei irgendwas umzustellen ist ein bisschen
 # unpraktisch … Also umstellen und alles Mögliche“): a garden of the shelf is laid, one walks through it with real mouse, key and touch events: a bench two metres to the side and turned, the table
-# with its chairs, a shrub elsewhere, a chair away, a bed larger. Parts: gefangen (the mouse caught), eng (where it does not fit, what stands today, using, enjoying), frei (the mouse free), handy (a phone)
+# with its chairs, a shrub elsewhere, a chair away, a bed larger. Parts: gefangen (the mouse caught), eng (where it does not fit, what stands today, using, enjoying), treffen (crowded corners: is what one looks at what is offered?), frei (the mouse free), handy (a phone)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9441 --serve natur_zufuss          … natur_zufuss:gefangen          pictures of every step: out/natur_zufuss/
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
-TEILE = lib.parts(['gefangen', 'eng', 'frei', 'handy'])
+TEILE = lib.parts(['gefangen', 'eng', 'treffen', 'frei', 'handy'])
 OUT = lib.out('natur_zufuss')
 ck = lib.Checks('natur_zufuss')
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
@@ -34,6 +34,45 @@ HELF = r"""window.ZF = {
       knopf: z('#doorbtn'), best: PLAY.best ? PLAY.best.label() : '', f: GGZUFUSS.S.fehler + GGGRIFF.S.fehler + GGGEIST.S.fehler }; },
   schrift: s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; },
 }; 0"""
+
+# (what one sees is worked out here from the shapes themselves, not by the rule under test: a net of rays over a thing, the middle of what is not hidden, the hand most of a degree off)
+TREFFEN = r"""window.TF = (() => {
+  const RAY = new THREE.Raycaster(), box = new THREE.Box3(), E = [], ms = [], cam = GAME.cam; let sd = 11;
+  const zuf = () => (sd = (sd * 16807) % 2147483647) / 2147483647, gauss = () => Math.sqrt(-2 * Math.log(zuf() + 1e-9)) * Math.cos(6.2832 * zuf());
+  const ding = (d, x, y, az = 0) => { const m = (GBINNEN.ding(d) || {}).mass || [0.4, 0.5, 0.4]; return GBAU.add('ding', x, y, { az, o: { w: Math.max(0.15, m[0]), d: Math.max(0.15, m[2]), h: Math.max(0.15, m[1]), moebel: [{ d, x: 0, y: 0, az: 90 }] } }); };
+  function ecken() {
+    const V = n => { const i = GBAU.state.items.find(q => GBAU.built(q).facts.name === n); return { typ: i.typ, o: JSON.parse(JSON.stringify(i.o)) }; }, TI = V('Runder Tisch'), ST = V('Bauernstuhl'), wie = (q, x, y, az) => GBAU.add(q.typ, x, y, { az, o: q.o });
+    for (const i of GBAU.state.items.slice()) GBAU.remove(i.id); for (let i = GPLAN.state.items.length - 1; i >= 0; i--) GPLAN.remove(i);
+    const B = GPLAN.site().boundary, frei = GGANSICHT.steht(), X = B.map(p => p[0]), Y = B.map(p => p[1]), P = [];
+    for (const r0 of [5.2, 4.4, 3.6]) for (let x = Math.min(...X) + 3; x < Math.max(...X) - 3; x++) for (let y = Math.min(...Y) + 3; y < Math.max(...Y) - 3; y++) { if (P.length > 2 || !P.every(p => Math.hypot(p[0] - x, p[1] - y) > 9)) continue; let ok = true; for (let k = 0; ok && k < 16; k++) for (const r of [0, 1.5, 3, r0]) { const q = [x + Math.sin(k * 0.3927) * r, y + Math.cos(k * 0.3927) * r]; if (!frei(...q) || !GBREGELN.inP(q, B)) { ok = false; break; } } if (ok) P.push([x, y]); }
+    P.forEach(([x, y], i) => { let L = [], pf = [];
+      if (i === 0) L = [wie(TI, x, y, 0), wie(ST, x + 0.72, y, 270), wie(ST, x - 0.72, y, 90), wie(ST, x, y + 0.72, 180), wie(ST, x, y - 0.72, 0), ding('laterne', x + 1.25, y + 0.5)];
+      if (i === 1) L = [ding('feige', x, y), ding('tontopf', x + 0.6, y + 0.1), ding('topfpflanze', x + 0.35, y - 0.55), ding('laterne', x - 0.5, y - 0.35), ding('lorbeer', x - 0.7, y + 0.4)];
+      if (i === 2) { GBAU.add('blumenwiese', x, y, { az: 0, o: { w: 4, d: 3 } }); L = [GBAU.add('gartenbank', x, y - 1.4, { az: 180 }), ding('feige', x - 1.9, y - 1.2), ding('laterne', x + 1.5, y - 1.45)]; pf = ['holunder', 'gemeiner-schneeball'].map((d, k) => GPLAN.add(d, x - 0.7 + k * 1.5, y + 0.9, { quiet: true })); }
+      E.push({ x, y, L, pf }); });
+    GG.waehle(null); return E.length;
+  }
+  const strahl = (ax, ay) => { const d = new THREE.Vector3(Math.tan(ax / 57.2958), Math.tan(ay / 57.2958), -1).normalize().transformDirection(cam.matrixWorld); RAY.set(new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), d); };
+  function teile(id) { const g = GB3D.LIVE.get(id).group, M = [], b = new THREE.Box3(); g.traverse(m => { const st = Array.isArray(m.material) ? m.material[0] : m.material; if (!m.isMesh || !m.visible || (st && st.transparent && st.depthWrite === false)) return; m.updateWorldMatrix(true, false); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); M.push(m); b.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }); return { id, M, b: b.expandByScalar(0.02) }; }
+  function erste(L) { let w = null, t = 12; for (const q of L) { RAY.far = t; if (!RAY.ray.intersectsBox(q.b)) continue; const h = RAY.intersectObjects(q.M, false)[0]; if (h && h.distance < t) [t, w] = [h.distance, q]; } return w; }
+  function blicke(i, dist) {
+    const e = E[i], out = [], T = e.L.map(teile);
+    for (const me of T) for (let k = 0; k < 6; k++) {
+      const it = GBAU.state.items.find(q => q.id === me.id), a = k * 1.0472 + 0.2 + i, px = it.x + Math.sin(a) * dist, py = it.y + Math.cos(a) * dist;
+      // (one stands neither in a thing nor in a shrub)
+      if (GBAU.state.items.some(q => { const B = GBAU.built(q); return !B.facts.flaeche && Math.hypot(q.x - px, q.y - py) < 0.25 + Math.max(B.foot.hx, B.foot.hy); }) || e.pf.some(p => Math.hypot(GPLAN.state.items[p].x - px, GPLAN.state.items[p].y - py) < 1.6)) continue;
+      const quer = e.pf.some(p => { const q = GPLAN.state.items[p], t = Math.max(0, Math.min(1, ((q.x - px) * (it.x - px) + (q.y - py) * (it.y - py)) / (dist * dist))); return Math.hypot(px + (it.x - px) * t - q.x, py + (it.y - py) * t - q.y) < 1; }); if (quer) continue;
+      ZF.steh(px, py, it.x, it.y, -20); GAME.step(0.001); cam.updateMatrixWorld();
+      let r = [1e9, -1e9, 1e9, -1e9]; for (let c = 0; c < 8; c++) { const v = new THREE.Vector3(c & 1 ? me.b.max.x : me.b.min.x, c & 2 ? me.b.max.y : me.b.min.y, c & 4 ? me.b.max.z : me.b.min.z).applyMatrix4(cam.matrixWorldInverse), x = Math.atan2(v.x, -v.z) * 57.2958, y = Math.atan2(v.y, -v.z) * 57.2958; r = [Math.min(r[0], x), Math.max(r[1], x), Math.min(r[2], y), Math.max(r[3], y)]; }
+      const Z = []; let ganz = 0; for (let u = 0; u < 10; u++) for (let w = 0; w < 10; w++) { const x = r[0] + ((r[1] - r[0]) * (u + 0.5)) / 10, y = r[2] + ((r[3] - r[2]) * (w + 0.5)) / 10; strahl(x, y); if (!erste([me])) continue; ganz++; if (erste(T) === me) Z.push([x, y]); }
+      if (Z.length < 3 || Z.length / ganz < 0.4) continue; // (hidden: one goes a step to the side)
+      const m = Z.reduce((s, z) => [s[0] + z[0] / Z.length, s[1] + z[1] / Z.length], [0, 0]); GAME.P.yaw += m[0] + gauss() * 0.7; GAME.P.pitch += m[1] + gauss() * 0.7; GAME.step(0.001);
+      GGZUFUSS.S.da = null; const t0 = performance.now(), g = GGZUFUSS.meint(false); ms.push(performance.now() - t0); out.push([GBAU.built(it).facts.name, dist, !!g && g.k === 'bau:' + me.id, g ? g.name : '']);
+    }
+    return out;
+  }
+  return { ecken, blicke, ms, steh: i => { const e = E[i]; ZF.steh(e.x + 3, e.y - 2.6, e.x, e.y, -14); } };
+})(); 0"""
 
 
 class Hand:
@@ -185,8 +224,12 @@ with lib.browser() as b:
         ses = J("ZF.alle('Breiter Holzsessel')"); s0 = ses[0]; bt = min(J("ZF.alle('Mondbeet')"), key=lambda q: weit(q, s0)); v = J(f"ZF.vor({s0['x']}, {s0['y']}, 2.4)"); E(f"ZF.steh({v[0]}, {v[1]}, {s0['x']}, {s0['y']})"); H.steps(2); H.blick(s0['x'], s0['y'], 0.45); H.steps(10); H.klick()
         # over the fire: it does not go there, it settles beside it
         fe = J("ZF.alle('Lagerfeuer')")[0]; l = math.dist(v[:2], (fe['x'], fe['y'])); H.blick(fe['x'] + (v[0] - fe['x']) * 0.7 / l, fe['y'] + (v[1] - fe['y']) * 0.7 / l, 0.0); H.steps(14); q = S(); H.bild('am_feuer'); ck('held over the fire it settles beside it, green', q['hand'] and q['hand']['lv'] < 2 and 0.75 < weit(q['hand'], fe) < 1.9 and not q['nein'], kurz(q['hand'], weit(q['hand'], fe)))
-        # far beyond the boundary: no place within a metre
-        g = J("(() => { const b = GPLAN.site().boundary, P = GAME.P; let best = null; for (let i = 0; i < b.length; i++) { const a = b[i], c = b[(i + 1) % b.length], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l], s = GBREGELN.inP([m[0] + n[0], m[1] + n[1]], b) ? 1 : -1; const st = [m[0] + s * n[0] * 1.2, m[1] + s * n[1] * 1.2]; if (GGANSICHT.steht()(st[0], st[1]) && (!best || l > best.l)) best = { l, st, zu: [m[0] - s * n[0] * 3, m[1] - s * n[1] * 3] }; } return best; })()")
+        # beyond the boundary, seen from four metres before it: it comes along the look to where it may stand, and within a second a calm word says why
+        g = J("(() => { const b = GPLAN.site().boundary, P = GAME.P; let best = null; for (let i = 0; i < b.length; i++) { const a = b[i], c = b[(i + 1) % b.length], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l], s = GBREGELN.inP([m[0] + n[0], m[1] + n[1]], b) ? 1 : -1; const st = [m[0] + s * n[0] * 1.2, m[1] + s * n[1] * 1.2], fern = [m[0] + s * n[0] * 4, m[1] + s * n[1] * 4]; if (GGANSICHT.steht()(st[0], st[1]) && GGANSICHT.steht()(fern[0], fern[1]) && (!best || l > best.l)) best = { l, m, st, fern, zu: [m[0] - s * n[0] * 3, m[1] - s * n[1] * 3] }; } return best; })()")
+        E(f"(q => {{ const P = GAME.P; P.x = {g['fern'][0]}; P.y = {g['fern'][1]}; P.feet = KERN.ground(P.x, P.y) || 0; }})(); 0"); H.steps(2); H.blick(g['zu'][0], g['zu'][1], 0); n = 0
+        while n < 40 and not S()['nein']: H.steps(1); n += 1
+        H.steps(10); q = S(); H.bild('an_der_grenze'); ck('beyond the boundary: it settles as near as it may stand, green, and a calm word says why within a second', q['hand'] and q['hand']['lv'] < 2 and q['nein'] == 'Da ist die Grenze' and n <= 20 and E("document.querySelector('.gg-zf-nein').classList.contains('sanft')") and E("(h => GBREGELN.inP([h.s[0], h.s[1]], GPLAN.site().boundary))(GGZUFUSS.S.hand)") and weit(q['hand'], {'x': g['m'][0], 'y': g['m'][1]}) < 2.2, kurz(n * 0.05, q, g['m']))
+        # right at the boundary there is no place before one: red
         E(f"(q => {{ const P = GAME.P; P.x = {g['st'][0]}; P.y = {g['st'][1]}; P.feet = KERN.ground(P.x, P.y) || 0; }})(); 0"); H.steps(2); H.blick(g['zu'][0], g['zu'][1], 0); H.steps(16); q = S(); H.bild('ueber_der_grenze'); ck('beyond the boundary: red, and one short sentence near it says why', q['hand'] and q['hand']['lv'] == 2 and q['nein'] == 'steht über der Grenze', kurz(q))
         H.klick(); q = S(); ck('a click there only says it again', q['hand'] and q['nein'] == 'steht über der Grenze' and E("document.querySelector('.gg-zf-nein').classList.contains('stups')") and weit(J(f"ZF.ding({s0['id']})"), s0) < 0.001, kurz(q)); H.klick('right'); H.steps(12); q = S(); z = J(f"(g => [g.x, -g.z])(GB3D.LIVE.get({s0['id']}).group.position)"); H.bild('doch_nicht')
         ck('the right button: it is back where it was, nothing is left on the screen, no step', not q['hand'] and math.hypot(z[0] - s0['x'], z[1] - s0['y']) < 0.01 and not q['zeile'] and not q['nein'], kurz(q, z))
@@ -206,6 +249,19 @@ with lib.browser() as b:
             H.steps(3); time.sleep(0.02)
             if E("GGGENUSS.an && !document.body.dataset.ggFlug"): break
         E(f"ZF.steh({v2[0]}, {v2[1]}, {s0['x']}, {s0['y']}, -30)"); H.steps(30); q = S(); w = E("document.getElementById('p-3d').innerText"); H.bild('geniessen'); ck('in „Genießen“ no word of it', E("GGGENUSS.an") and not q['da'] and not q['tafel'] and 'umstellen' not in w and 'Form ändern' not in w, kurz(q)); ck('… no error was caught', not q['f'], q['f'][:300]); pg.close()
+
+    # ================================================================ crowded corners
+    def treffen():
+        pg = laptop(False); H = Hand(pg, 'e'); E, J, S = H.E, H.J, H.stand; ck('the garden once more', H.garten())
+        # an empty lawn, three crowded corners on it: a table with four chairs and a lantern, a group of pots with a lantern between them, a bench and a pot half in a meadow with two shrubs behind
+        E(TREFFEN); n = J('TF.ecken()'); H.steps(20); time.sleep(0.5); H.steps(10); A = []
+        for i in range(n):
+            E(f'TF.steh({i})'); H.steps(4); H.bild(f'ecke_{i}')
+            for d in (1.5, 2.2, 3, 4, 5): A += J(f'TF.blicke({i}, {d})')
+        gut = [q for q in A if q[2]]; je = {}
+        for q in A: je.setdefault(q[0], []).append(q[2])
+        print('note looks:', len(A), 'right at once:', len(gut), {k: f'{sum(v)}/{len(v)}' for k, v in je.items()}, 'ms', J('Math.max(...TF.ms).toFixed(1)'), flush=True)
+        ck('from 1.5 to 5 m, close together and half in a bed: what one looks at is what is offered, at the first try', len(A) > 150 and len(gut) / len(A) > 0.92 and all(sum(v) / len(v) >= 0.75 for v in je.values()), kurz([len(gut), len(A)], [q for q in A if not q[2]][:6])); ck('… no error was caught  ', not S()['f'], S()['f'][:300]); pg.close()
 
     # ================================================================ the mouse free
     def frei():
@@ -251,6 +307,6 @@ with lib.browser() as b:
             if not E("!!document.body.dataset.ggFlug"): break
         H.steps(3); ck('… to the very place', J('GAME.P.mode') == 'walk' and math.dist(J("[GAME.P.x, GAME.P.y]"), w0[:2]) < 0.05); s = S(); ck('… no error was caught  ', not s['f'], s['f'][:300]); ctx.close()
 
-    for name, fn in (('gefangen', gefangen), ('eng', eng), ('frei', frei), ('handy', handy)): teil(name, fn)
+    for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('frei', frei), ('handy', handy)): teil(name, fn)
     ck.errors(errs)
     ck.done()

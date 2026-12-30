@@ -413,10 +413,11 @@ with lib.browser() as b:
                         if not sofort:
                             # garten-richtig (V20v): on the test machines the browser now and then refuses to catch the mouse on the key's
                             # release alone (two of four runs of V20u and V20v; the page has let go of Alt, the picture has no lock) – then
-                            # the next click into the picture catches it, as the line of hints says. Nothing armed: the click sets nothing.
+                            # the next click into the picture catches it, as the line of hints says. Nothing armed: the click sets nothing. (V65: on the lawn –
+                            # a click on the bench that stands in the middle now would choose the bench)
                             print('note: no lock on the release of Alt –', json.dumps(J("({ fokus: document.hasFocus(), want: HUD.LOCK.want, on: HUD.LOCK.on, frei: GGGRIFF.mausFrei, sichtbar: document.visibilityState })")), flush=True)
                             E("GGGRIFF.arm(null)")
-                            pg.mouse.click(mx, my)
+                            pg.mouse.click(mx - 330, my + 70)
                             wait("!!document.pointerLockElement", 6000)
                         end = J("({ lock: !!document.pointerLockElement, menu: HUD.open, frei: GGGRIFF.mausFrei })")
                         E("window.FREEZE = true")

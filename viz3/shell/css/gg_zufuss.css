@@ -13,6 +13,8 @@
 body[data-ggschnell="1"]:not([data-ggtraegt="1"]) .gg-zf-zeile:not(.oben){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
 .gg-zf-zeile>span:only-child{white-space:normal;text-align:center;text-wrap:balance}
 .gg-zf-nein{left:0;top:0;padding:7px 14px;border-radius:999px;background:#b3261e;color:#fff;font:600 14.5px/1.25 var(--f-body);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);will-change:transform}
+/* (it stands beside what is in the way: that is said, but nothing is wrong) */
+.gg-zf-nein.sanft{background:rgba(24,24,22,.78);color:#fffaf0;font-weight:500}
 .gg-zf-nein.stups{animation:gg-zf-stups .34s ease-out}
 @keyframes gg-zf-stups{0%{box-shadow:0 0 0 0 rgba(255,120,110,.9)}60%{box-shadow:0 0 0 12px rgba(255,120,110,.25)}100%{box-shadow:0 0 0 16px rgba(255,120,110,0)}}
 /* the lines over the picture (in the layer of gg/gg_geist.js) */
