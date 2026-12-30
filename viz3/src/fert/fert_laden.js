@@ -6,13 +6,28 @@
 //   FLADEN.dazu(A, zeiten, weg)  the story with these steps put in (after FBLOCK.fahrten, before FSCHUTZ.dazu; weg(place): metres from the trolley to where he works): s.laden = { art: 'stapel' | 'holt' | 'bringt', n: boards in all, zu: their state,
 //                               ort: at which place, bei: id of the step whose board it is }
 //   FLADEN.takt(n, d)           the time table of the pile: { L: [[from, to, first board, how many] …], ab: when the time lapse begins, mal: how much faster } in seconds
+//   FLADEN.weg(R, a, b, r)     the shortest way on foot between furniture (R: [[x0, x1, y0, y1, h] …], higher than 15 cm counts), as wide as r on both sides, in a narrow gap sideways → [[x, y] …] or null
 //   FLADEN.lage(T, t)           → { k: which carry, u: 0 … 1 through it, liegt: boards on the trolley, weg: boards taken off the pile, i: the board in his hands, schnell }
 export const FLADEN = (() => {
-  const { min, max, round, ceil } = Math,
+  const { min, max, round, ceil, abs, hypot } = Math,
+    GEHT = 1.6, // metres a second, with a board before him
+    GRIFFE = 1.45, // … and so long he takes it up and lays it down
     ECHT = 1.5, // seconds one board takes him: grip, turn, lay down
     ZWEI = 2, // so many one sees at that pace
     RAFF = 0.74, // … then so long is a carry one sees, and it stands for several boards
-    WORT = ['', '', 'doppelt', 'dreimal', 'viermal', 'fünfmal', 'sechsmal', 'siebenmal', 'achtmal', 'neunmal', 'zehnmal'];
+    WORT = [
+      '',
+      '',
+      'doppelt',
+      'dreimal',
+      'viermal',
+      'fünfmal',
+      'sechsmal',
+      'siebenmal',
+      'achtmal',
+      'neunmal',
+      'zehnmal',
+    ];
   function takt(n) {
     const L = [],
       e = min(ZWEI, n);
@@ -43,19 +58,76 @@ export const FLADEN = (() => {
   const REIHE = s => !!s.serie,
     EINS = {
       an: s => (s.szene ? /^(nachschleifen|feingang|pruefen|leisten|oelregal|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-o|fein-o|saeumen|schweizer|fase|rille|g120|k\d+)$/.test(s.id) && !REIHE(s)), // prettier-ignore
-      ab: s => (s.szene ? /^(nachschleifen|feingang|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-u|fein-u|saeumen|schweizer|fase|rille|g120|k\d+)$/.test(s.id) && !REIHE(s)), // prettier-ignore
+      ab: s => (s.szene ? /^(nachschleifen|feingang|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-u|fein-u|saeumen|schweizer|fase|rille|g120|k\d+|fertig)$/.test(s.id) && !REIHE(s)), // prettier-ignore
     },
     NAME = (s, f) => (f.zu === 'roh' ? 'Stück' : 'Brett');
-  // weit(place): how far it is from the trolley to where he works, metres
-  function dazu(A, zeiten, weg = () => 1.2) {
-    const weit = ort => round(10 * (1.45 + min(1.3, weg(ort) / 1.7))) / 10;
+  // ---- on foot with a board in his hands: the corners of what stands about are the turning points (Dijkstra over the few that can see each other) ----
+  const frei = (R, p, q) =>
+    !R.some(k => {
+      let u = 0,
+        v = 1;
+      for (const i of [0, 1]) {
+        const d = q[i] - p[i],
+          lo = k[i * 2],
+          hi = k[i * 2 + 1];
+        if (abs(d) < 1e-9) {
+          if (p[i] <= lo || p[i] >= hi) return false;
+          continue;
+        }
+        u = max(u, min((lo - p[i]) / d, (hi - p[i]) / d));
+        v = min(v, max((lo - p[i]) / d, (hi - p[i]) / d));
+      }
+      return u < v - 1e-9;
+    });
+  const lang = P => P.reduce((n, p, i) => (i ? n + hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0);
+  function weg(R, a, b, r = 0.24) {
+    const L = hypot(b[0] - a[0], b[1] - a[1]),
+      nah = ([x, y], q) => hypot(max(q[0] - x, x - q[1], 0), max(q[2] - y, y - q[3], 0));
+    let best = null;
+    // (as wide as he likes it; if that is a long way round, narrower)
+    for (const e of [r, r * 0.7, r * 0.45]) {
+      const K = [];
+      for (const q of R) {
+        if (q[4] < 0.15) continue;
+        // where he stands at a table he stands close to it: there it is no wider than that
+        const w = min(e, nah(a, q) - 0.004, nah(b, q) - 0.004);
+        if (w > -0.003) K.push([q[0] - w, q[1] + w, q[2] - w, q[3] + w]);
+      }
+      const N = [a, b],
+        m = 0.002;
+      for (const k of K) for (const p of [[k[0] - m, k[2] - m], [k[1] + m, k[2] - m], [k[0] - m, k[3] + m], [k[1] + m, k[3] + m]]) if (hypot(p[0] - a[0], p[1] - a[1]) + hypot(p[0] - b[0], p[1] - b[1]) < 2.5 * L + 6 && !K.some(q => p[0] > q[0] && p[0] < q[1] && p[1] > q[2] && p[1] < q[3])) N.push(p); // prettier-ignore
+      const D = N.map(() => Infinity),
+        V = N.map(() => -1),
+        fertig = N.map(() => false);
+      D[0] = 0;
+      for (;;) {
+        let i = -1;
+        for (let j = 0; j < N.length; j++) if (!fertig[j] && D[j] < Infinity && (i < 0 || D[j] < D[i])) i = j;
+        if (i < 0 || i === 1) break;
+        fertig[i] = true;
+        for (let j = 1; j < N.length; j++) {
+          const d = D[i] + hypot(N[j][0] - N[i][0], N[j][1] - N[i][1]);
+          if (!fertig[j] && d < D[j] - 1e-9 && frei(K, N[i], N[j])) [D[j], V[j]] = [d, i];
+        }
+      }
+      if (D[1] === Infinity) continue;
+      const P = [];
+      for (let i = 1; i >= 0; i = V[i]) P.unshift(N[i]);
+      if (!best || lang(P) < 0.7 * lang(best) - 0.2) best = P;
+      if (lang(best) < 1.6 * L + 0.5) break;
+    }
+    return best;
+  }
+  // weit(place, which way): how far it is from the trolley to where he works, metres
+  function dazu(A, zeiten, weit = () => 1.2) {
+    const dauer = (ort, art) => round(10 * (GRIFFE + min(2.3, max(0.6, weit(ort, art) / GEHT)))) / 10;
     const S = A.schritte,
       halt = A.halt === undefined ? null : S.findLast(s => Math.abs(s.t0 + s.d - A.halt) < 1e-6),
       R = [];
     let nr = 0;
     const einzeln = (art, s, f, ort) => {
       const eins = /^(platten|leim)$/.test(ort) ? '' : NAME(s, f);
-      return { kap: s.kap, id: 'laden-' + ++nr, d: weit(ort), min: 0, text: art === 'holt' ? `Das erste ${eins} vom Wagen` : `Das letzte ${eins} zurück auf den Wagen`, tun: art === 'holt' ? `Alle ${f.n} gehen hier einzeln durch. Zu sehen ist eines.` : 'Dann rollt alles zusammen zum nächsten Platz.', hand: true, laden: { art, n: f.n, zu: f.zu, ort, bei: s.id }, ort: s.ort }; // prettier-ignore
+      return { kap: s.kap, id: 'laden-' + ++nr, d: dauer(ort, art), min: 0, text: art === 'holt' ? `Das erste ${eins} vom Wagen` : `Das letzte ${eins} zurück auf den Wagen`, tun: art === 'holt' ? `Alle ${f.n} gehen hier einzeln durch. Zu sehen ist eines.` : f.zu === 'oel' ? 'Geölte Bretter stehen auf der Kante, so kommt Luft an beide Seiten.' : 'Dann rollt alles zusammen zum nächsten Platz.', hand: true, laden: { art, n: f.n, zu: f.zu, ort, bei: s.id }, ort: s.ort }; // prettier-ignore
     };
     for (const [i, s] of S.entries()) {
       // off the trolley: before the first step that has the board on its table (the tarpaulin comes off before that)
@@ -81,6 +153,6 @@ export const FLADEN = (() => {
     }
     return A;
   }
-  return { dazu, takt, lage, ECHT, ZWEI };
+  return { dazu, takt, lage, weg, lang, ECHT, ZWEI, GEHT };
 })();
 if (typeof window !== 'undefined') window.FLADEN = FLADEN;

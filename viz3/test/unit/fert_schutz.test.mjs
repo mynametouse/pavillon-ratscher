@@ -10,6 +10,7 @@ const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src')
 for (const f of fs.readdirSync(path.join(SRC, 'fert'))) if (/^fert_st_\w+\.js$/.test(f)) await import(path.join(SRC, 'fert', f)); // prettier-ignore
 const { FSCHUTZ } = await import('../../src/fert/fert_schutz.js'),
   { FBLOCK } = await import('../../src/fert/fert_block.js'),
+  { FLADEN } = await import('../../src/fert/fert_laden.js'),
   { FHALLE } = await import('../../src/fert/fert_halle.js'),
   { FHANDW } = await import('../../src/fert/fert_hand.js'),
   { FABLAUF } = await import('../../src/fert/fert_ablauf.js'),
@@ -42,6 +43,8 @@ function geschichte(st, b, p = null) {
     dauer: () => 5,
     ueber: ['', ''],
   });
+  // (as in the film: first the hands at the trolley, then the gear)
+  FLADEN.dazu(A, FBLOCK.zeiten);
   FSCHUTZ.dazu(A, FBLOCK.zeiten);
   return { A, plan, B, wege };
 }

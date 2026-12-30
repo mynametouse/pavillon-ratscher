@@ -1,8 +1,8 @@
 // ===================== V65: the trolley is loaded and unloaded by hand – to watch (GGFLADEN) =====================
 // What is shown when: fert/fert_laden.js (FLADEN); how boards lie on the trolley: fert/fert_wagen.js (FWAGEN.brett, .leisten). Everything here in the frame of the saw (x, y on the ground, z up).
 //   GGFLADEN.bau(GR, { r, B, P, W, S }) → H     r: the rig of the film, W: its carts (GGFWAGEN)        .stelle(H, s, u)   the moment u of the step s
-//   S.woLiegt(step, u) → { P: the pose of its board, wer: [x, y, heading] he who works there } (gg/gg_fertigung_block.js), S.brett(state) → a board      .vor(H, s)   worked out before it is needed
-//   GGFLADEN.leute(H, dt, person)      .blick(H, u, frei) → [eye, aim, angle, name]      .ruht(H)      .frei(H)      .stapel(H)  so many blanks still lie on the pile at the mill, or null
+//   S.woLiegt(step, u) → { P: the pose of its board, leute: [[x, y, heading] | null, …], hat: [he holds it …] } (gg/gg_fertigung_block.js), S.brett(state) → a board      .vor(H, s)   worked out before it is needed
+//   GGFLADEN.leute(H, dt, person)      .blick(H, u, frei, weg) → [eye, aim, angle, name] (weg(eye, aims): so many machines would have to step aside)      .ruht(H)      .frei(H)      .stapel(H)  so many blanks still lie on the pile at the mill, or null
 import * as THREE from 'three';
 import { FLADEN } from '../fert/fert_laden.js';
 import { FHALLE } from '../fert/fert_halle.js';
@@ -78,7 +78,12 @@ export const GGFLADEN = (() => {
       W0 = [wg[0], wg[1], wg[2]],
       hoch = S.hoch(W0[0], W0[1]),
       dick = P.dicke / 1000;
-    GGFWAGEN.steht(H.W, { x: W0[0], y: W0[1], az: W0[2], z: S.hoch }, { was: 'bretter', zu, n: q.liegt, voll: n }, S.hoch);
+    GGFWAGEN.steht(
+      H.W,
+      { x: W0[0], y: W0[1], az: W0[2], z: S.hoch },
+      { was: 'bretter', zu, n: q.liegt, voll: n },
+      S.hoch
+    );
     H.pile = n - q.weg;
     // from the top of the pile, round before his body as he turns, in from the side under the upper shelf
     const oben = [r.xp, H.yp, H.hp + (n - q.i - 0.5) * dick, 0, 0, 0],
@@ -155,17 +160,23 @@ export const GGFLADEN = (() => {
   const wrap = w => ((((w + 180) % 360) + 360) % 360) - 180,
     vorn = w => [sin(w * D2R), cos(w * D2R)];
   function einzelnVor(H, s) {
-    const { S, B } = H,
+    const { S } = H,
       q = s.laden,
       e = S.halle.plan.ort[q.ort],
       wg = e.wagen,
       hz = S.hoch(wg[0], wg[1]),
       T = S.woLiegt(S.A.von.get(q.bei), q.art === 'holt' ? 0.002 : 0.998);
-    if (!T || !T.P || !T.wer) return null;
+    if (!T) return null;
+    // (whoever is nearer to the board: at the drum sander it comes out on the other one's side)
+    const naehe = T.leute.map(w => (w ? hypot(w[0] - T.P[0], w[1] - T.P[1]) : 99)),
+      i = naehe[1] < naehe[0] - 0.2 ? 1 : 0;
+    T.wer = T.leute[i];
     GGFWAGEN.steht(H.W, { x: wg[0], y: wg[1], az: wg[2], z: S.hoch }, { was: 'bretter', zu: q.zu, n: q.n }, S.hoch);
     const W0 = [wg[0], wg[1], GGFWAGEN.schaut(H.W, 'bretter', wg)],
       nass = /^(nass|oel)$/.test(q.zu),
       A = aufWagen(H, W0, q.n - 1, q.n, hz, nass),
+      // (it may lie with its underside up there: so he carries it, so he lays it down)
+      um = Math.abs(T.P[4]) < 45 ? 180 * Math.round(T.P[5] / 180) : 0,
       // the side of the trolley that is nearer to his work and free
       [ux, uy] = vorn(W0[2]),
       auf = (A[0] - W0[0]) * ux + (A[1] - W0[1]) * uy,
@@ -175,15 +186,25 @@ export const GGFLADEN = (() => {
           y = W0[1] - v * ux * r + uy * auf * 0.9;
         return { x, y, az: atan2(-v * uy, v * ux) / D2R, c: hypot(x - T.wer[0], y - T.wer[1]) + (freiBei(S.halle.plan, x, y, 0.18) ? 0 : 3) };
       }).sort((a, b) => a.c - b.c)[0], // prettier-ignore
-      P = FHALLE.zuFuss(S.halle.plan, [seite.x, seite.y], [T.wer[0], T.wer[1]]),
+      // (a step back from the trolley, a step up to the table)
+      ruck = ([x, y, w], d) => (v => [x - v[0] * d, y - v[1] * d])(vorn(w)),
+      nahe = hypot(seite.x - T.wer[0], seite.y - T.wer[1]) < 0.75,
+      P = nahe ? [[seite.x, seite.y], [T.wer[0], T.wer[1]]] : [[seite.x, seite.y], ...zuFuss(S.halle.plan, ruck([seite.x, seite.y, seite.az], 0.18), ruck(T.wer, 0.28)), [T.wer[0], T.wer[1]]], // prettier-ignore
       // where he stands with his hands at the bar: as the trip before has left him, as the next one needs him
       f = (q.art === 'holt' ? S.A.schritte.slice(0, S.A.schritte.indexOf(s)).findLast(z => z.fahrt && z.fahrt.was === 'bretter') : S.A.schritte.slice(S.A.schritte.indexOf(s)).find(z => z.fahrt && z.fahrt.was === 'bretter')).fahrt, // prettier-ignore
       E = q.art === 'holt' ? f.nach : f.von,
       m = vorn(E.az),
       M = [E.x - m[0] * 0.99, E.y - m[1] * 0.99, E.az];
-    void B;
-    return { A, T: T.P, wer: T.wer, S0: [seite.x, seite.y, seite.az], P, M, l: P.reduce((n, p, i) => (i ? n + hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0) }; // prettier-ignore
+    // where he looks to in the middle of it: from there one sees his face and the board
+    const lz = FLADEN.lang(P) > 0.6,
+      gz = q.art === 'holt' ? P : [...P].reverse(),
+      [w0, w1] = q.art === 'holt' ? [seite.az, T.wer[2]] : [T.wer[2], seite.az],
+      mitte = lz ? entlang(gz, 0.5)[2] : w0 + wrap(w1 - w0) / 2;
+    if (!nass) A[5] += um;
+    return { i, A, um: nass ? 0 : um, T: T.P, wer: T.wer, da: T.leute[1 - i], hat: T.hat[i], mitte, S0: [seite.x, seite.y, seite.az], P, M, l: FLADEN.lang(P) }; // prettier-ignore
   }
+  // On foot with a board before him
+  const zuFuss = (plan, a, b) => FLADEN.weg(FHALLE.hindernisse(plan), a, b) || [a, b];
   // k of a way through the places P, and which way it goes there
   function entlang(P, k) {
     const L = P.slice(1).map((p, i) => hypot(p[0] - P[i][0], p[1] - P[i][1]));
@@ -205,14 +226,29 @@ export const GGFLADEN = (() => {
       links = [-cos(w * D2R), sin(w * D2R)],
       ich = vorn(w),
       X = zu(P, 1, 0, 0),
-      Y = zu(P, 0, 1, 0);
+      Y = zu(P, 0, 1, 0),
+      // (the thumb on top, whichever of its faces that is)
+      hoch = zu(P, 0, 0, zu(P, 0, 0, 1)[2] < 0 ? -1 : 1);
     if (quer) {
       const s = (Y[0] * links[0] + Y[1] * links[1] > 0 ? 1 : -1) * v,
         nahe = -(X[0] * ich[0] + X[1] * ich[1]) > 0 ? 1 : -1;
-      return { p: am(P, nahe * B.l * 0.00016, (s * B.b) / 2000, 0), art: 'brett', r: d, f: zu(P, 0, -s, 0), n: zu(P, 0, 0, 1) };
+      return { p: am(P, nahe * B.l * 0.00016, (s * B.b) / 2000, 0), art: 'brett', r: d, f: zu(P, 0, -s, 0), n: hoch };
     }
     const s = (X[0] * links[0] + X[1] * links[1] > 0 ? 1 : -1) * v;
-    return { p: am(P, (s * B.l) / 2000, 0, 0), art: 'brett', r: d, f: zu(P, -s, 0, 0), n: zu(P, 0, 0, 1) };
+    return { p: am(P, (s * B.l) / 2000, 0, 0), art: 'brett', r: d, f: zu(P, -s, 0, 0), n: hoch };
+  }
+  // a board that stands on its edge like a book: one hand on top of it, the other one at the end towards him
+  function griffSteht(H, P, w, v) {
+    const { B } = H,
+      ich = vorn(w),
+      X = zu(P, 1, 0, 0),
+      oben = zu(P, 0, 1, 0)[2] > 0 ? 1 : -1,
+      nahe = -(X[0] * ich[0] + X[1] * ich[1]) > 0 ? 1 : -1,
+      // (the thumb of either hand at the side of the other hand)
+      links = [-cos(w * D2R), sin(w * D2R)],
+      N = zu(P, 0, 0, 1),
+      n = zu(P, 0, 0, (N[0] * links[0] + N[1] * links[1] > 0 ? -1 : 1) * v);
+    return v < 0 ? { p: am(P, nahe * B.l * 0.00012, (oben * B.b) / 2000, 0), art: 'brett', r: B.h / 2000, f: zu(P, 0, -oben, 0), n } : { p: am(P, (nahe * B.l) / 2000, -oben * B.b * 0.00012, 0), art: 'brett', r: B.h / 2000, f: zu(P, -nahe, 0, 0), n }; // prettier-ignore
   }
   const misch = (a, b, k) => {
     if (!a || k >= 1) return b;
@@ -230,7 +266,9 @@ export const GGFLADEN = (() => {
       wg = S.halle.plan.ort[q.ort].wagen;
     if (!X) return;
     // ---- the time: to the trolley, take, carry, lay down; or take, carry, lay down, to the bar ----
-    const Z = [hin1 ? 0.5 : 0, 0.34, max(0.6, X.l / 1.7), 0.42, hin1 ? 0.06 : 0.5],
+    const zumGriff = X.i === 0,
+      zurStange = hypot(X.M[0] - X.S0[0], X.M[1] - X.S0[1]) / 1.7,
+      Z = [hin1 && zumGriff ? max(0.4, 0.65 * zurStange) : 0.04, hin1 ? 0.34 : 0.55, max(0.6, X.l / FLADEN.GEHT), 0.42, hin1 || !zumGriff ? 0.06 : max(0.5, zurStange)], // prettier-ignore
       f = s.d / Z.reduce((a, b) => a + b, 0),
       E = Z.reduce((L, z) => [...L, L[L.length - 1] + z * f], [0]),
       k = i => min(1, max(0, (t - E[i]) / (E[i + 1] - E[i] || 1))),
@@ -241,12 +279,12 @@ export const GGFLADEN = (() => {
       kg = glatt(k(2));
     // ---- he ----
     let ich;
-    if (hin1 && t < E[1]) {
+    if (hin1 && zumGriff && t < E[1]) {
       const a = glatt(0.35 + 0.65 * k(0)),
         ecke = [mix(X.M[0], X.S0[0], 0.75), mix(X.M[1], X.S0[1], 0.3)],
         p = entlang([X.M, ecke, X.S0], a);
       ich = [p[0], p[1], X.M[2] + wrap(X.S0[2] - X.M[2]) * a];
-    } else if (!hin1 && t > E[4]) {
+    } else if (!hin1 && zumGriff && t > E[4]) {
       const a = glatt(k(4)),
         p = entlang([X.S0, X.M], a);
       ich = [p[0], p[1], X.S0[2] + wrap(X.M[2] - X.S0[2]) * a];
@@ -254,9 +292,15 @@ export const GGFLADEN = (() => {
       const p = entlang(weg, kg),
         lang = X.l > 0.6,
         // (he turns out of his place, looks where he goes, turns to the next one)
-        a = lang ? von.p[2] + wrap(p[2] - von.p[2]) * glatt(min(1, kg / 0.35)) : von.p[2] + wrap(nach.p[2] - von.p[2]) * kg,
+        a = lang
+          ? von.p[2] + wrap(p[2] - von.p[2]) * glatt(min(1, kg / 0.35))
+          : von.p[2] + wrap(nach.p[2] - von.p[2]) * kg,
         z = lang ? a + wrap(nach.p[2] - a) * glatt(max(0, (kg - 0.6) / 0.4)) : a;
-      ich = [mix(p[0], nach.p[0], glatt(max(0, kg - 0.85) / 0.15)), mix(p[1], nach.p[1], glatt(max(0, kg - 0.85) / 0.15)), z];
+      ich = [
+        mix(p[0], nach.p[0], glatt(max(0, kg - 0.85) / 0.15)),
+        mix(p[1], nach.p[1], glatt(max(0, kg - 0.85) / 0.15)),
+        z,
+      ];
     }
     // ---- the board: before his chest it turns from the one way of holding it to the other ----
     const r0 = von.P[3] - von.p[2],
@@ -265,7 +309,7 @@ export const GGFLADEN = (() => {
       halb = (B.l / 2000) * Math.abs(sin(rel * D2R)) + (B.b / 2000) * Math.abs(cos(rel * D2R)),
       brust = (w, h) => {
         const v = vorn(w);
-        return [ich[0] + v[0] * (0.27 + halb), ich[1] + v[1] * (0.27 + halb), h, w + rel, 0, 0];
+        return [ich[0] + v[0] * (0.27 + halb), ich[1] + v[1] * (0.27 + halb), h, w + rel, 0, X.um];
       },
       hb = max(1.04, min(1.2, max(von.P[2], nach.P[2]) + 0.1)),
       auf = P => [P[0], P[1], P[2] + 0.1, P[3], P[4] || 0, P[5] || 0],
@@ -273,10 +317,16 @@ export const GGFLADEN = (() => {
     let P;
     const ab = glatt(k(3)),
       an = k(1);
+    // (he has it in his hands already: to his chest with it, then he goes)
+    const schon = !hin1 && X.hat;
     if (t < E[1]) P = von.P;
-    else if (t < E[2]) P = fahrt([[0.45, von.P], [1, auf(von.P)]], an); // prettier-ignore
+    else if (t < E[2]) {
+      const b = brust(ich[2], hb);
+      const v = eng(von.P, b[3]);
+      P = schon ? fahrt(v[2] < 1.06 ? [[0, v], [0.35, auf(v)], [1, b]] : [[0, v], [1, b]], an) : fahrt([[0.45, von.P], [1, auf(von.P)]], an); // prettier-ignore
+    }
     else if (t < E[3]) {
-      const v = teil(kg, 0, 0.25),
+      const v = schon ? 1 : teil(kg, 0, Math.abs(von.P[4] || 0) > 45 ? 0.5 : 0.25),
         z = teil(kg, 0.8, 1),
         b = brust(ich[2], hb),
         a = eng(auf(von.P), b[3]),
@@ -288,9 +338,11 @@ export const GGFLADEN = (() => {
     // ---- his hands ----
     const quer0 = Math.abs(sin(r0 * D2R)) > 0.5,
       quer1 = Math.abs(sin(r1 * D2R)) > 0.5,
-      g = v => misch(griff(H, P, ich[2], v, quer0), griff(H, P, ich[2], v, quer1), quer0 === quer1 ? 0 : v > 0 ? teil(kg, 0.3, 0.52) : teil(kg, 0.5, 0.72)); // prettier-ignore
+      steht = Math.abs(zu(P, 0, 1, 0)[2]),
+      flach = v => misch(griff(H, P, ich[2], v, quer0), griff(H, P, ich[2], v, quer1), quer0 === quer1 ? 0 : v > 0 ? teil(kg, 0.3, 0.52) : teil(kg, 0.5, 0.72)), // prettier-ignore
+      g = v => (steht < 0.3 ? flach(v) : misch(flach(v), griffSteht(H, P, ich[2], v), teil(steht, 0.3, 0.85)));
     const F = (H.E ||= {}),
-      hat = t > E[1] - 0.1 && t < E[4] - 0.03;
+      hat = (t > E[1] - 0.1 || (!hin1 && X.hat)) && (t < E[4] - 0.03 || (hin1 && X.hat)); // prettier-ignore
     Object.assign(F, { x: ich[0], y: ich[1], az: ich[2], an: hat ? P.slice(0, 3) : hin1 ? von.P.slice(0, 3) : [wg[0], wg[1], 0.9], l: null, r: null, lh: null, rh: null }); // prettier-ignore
     if (hat) {
       F.lh = g(1);
@@ -298,7 +350,16 @@ export const GGFLADEN = (() => {
       F.l = F.lh.p;
       F.r = F.rh.p;
     }
-    H.leute = [F, null];
+    // ---- the other one: at his place there; or, if he does not carry, on his way to the bar of the trolley ----
+    let D = null;
+    if (X.da) {
+      D = H.D ||= {};
+      const los = X.i === 1 && !hin1,
+        a = los ? glatt(min(1, max(0, (t / s.d - 0.1) / 0.8))) : 0,
+        p = los ? entlang(zuFuss(S.halle.plan, X.da, X.M), a) : X.da;
+      Object.assign(D, { x: p[0], y: p[1], az: los ? (a > 0.8 ? p[2] + wrap(X.M[2] - p[2]) * ((a - 0.8) / 0.2) : X.da[2] + wrap(p[2] - X.da[2]) * min(1, a * 5)) : X.da[2], an: los ? null : P.slice(0, 3) }); // prettier-ignore
+    }
+    H.leute = X.i ? [D, F] : [F, D];
     // (it is in his hands, or on the table: the trolley has one less)
     GGFWAGEN.steht(H.W, { x: wg[0], y: wg[1], az: wg[2], z: S.hoch }, { was: 'bretter', zu: q.zu, n: q.n - 1, voll: q.n }, S.hoch); // prettier-ignore
   }
@@ -328,7 +389,7 @@ export const GGFLADEN = (() => {
   const leute = (H, dt, person) => GGFZWEI.arbeit(H.G, [person(H.leute[0], 0), person(H.leute[1], 1)], dt);
   // Both of them from the side, the trolley between them, the pile at the right: from there, if nothing stands before it, else from one place after the other round them
   const WINKEL = [186, 202, 168, 218, 150, 236, 4, 24, 340, 262];
-  function blick(H, u, frei) {
+  function blick(H, u, frei, weg) {
     const { S, s } = H,
       pile = s.laden.art === 'stapel',
       X = s.laden.X,
@@ -341,7 +402,9 @@ export const GGFLADEN = (() => {
             ? [[X.S0[0], X.S0[1], 1.6], [X.wer[0], X.wer[1], 1.6], [X.A[0], X.A[1], X.A[2] + 0.05], [X.T[0], X.T[1], X.T[2] + 0.05]] // prettier-ignore
             : [[W0[0], W0[1], 1]],
         m = pile ? [(W0[0] + H.r.xp) / 2 - 0.05, (W0[1] + H.yp) / 2, 0.82] : [0, 1].map(i => (min(...Z.map(z => z[i])) + max(...Z.map(z => z[i]))) / 2).concat(1.02), // prettier-ignore
-        weit = pile ? 2.75 : 2.35 + 0.45 * hypot(...[0, 1].map(i => max(...Z.map(z => z[i])) - min(...Z.map(z => z[i])))),
+        weit = pile
+          ? 2.75
+          : 2.35 + 0.45 * hypot(...[0, 1].map(i => max(...Z.map(z => z[i])) - min(...Z.map(z => z[i])))),
         // (not behind his back while he lays it down)
         ruecken = X ? X.wer[2] + 180 : null,
         L = pile ? WINKEL : Array.from({ length: 12 }, (_, i) => i * 30 + 15);
@@ -350,17 +413,29 @@ export const GGFLADEN = (() => {
         for (const [i, g] of L.entries()) {
           const E = [m[0] + weit * sin(g * D2R), m[1] + weit * cos(g * D2R), h],
             zu = frei ? Z.reduce((n, z, j) => n + (frei(E, z) ? 0 : j ? 1 : 1.5), 0) : 0,
-            c = zu + (pile ? 0.12 * i : 0.9 * max(0, cos((g - ruecken) * D2R)) + 0.25 * Math.abs(cos((g - ruecken) * D2R))) + (h > 2 ? 0.5 : 0);
+            // (a machine between the eye and the work would have to go: not the one he works at)
+            c = zu + (weg && !pile ? 1.4 * weg(E, Z) : 0) + (pile || !X ? 0.12 * i : 0.9 * max(0, cos((g - ruecken) * D2R)) + 0.25 * Math.abs(cos((g - ruecken) * D2R)) + 0.45 * (1 - cos((g - X.mitte) * D2R))) + (h > 2 ? 0.5 : 0); // prettier-ignore
           if (!best || c < best.c - 1e-9) best = { c, E };
         }
       H.kam = { id: s.id, f: !!frei, E: best.E, m };
     }
-    return [H.kam.E, H.kam.m, 44, s.id];
+    // (the camera turns a little with whoever carries)
+    const w = !pile && X && H.leute[X.i],
+      m = H.kam.m;
+    return [H.kam.E, w ? [mix(m[0], w.x, 0.45), mix(m[1], w.y, 0.45), m[2]] : m, 44, s.id];
   }
   function frei(H) {
     H.G.removeFromParent();
     for (const o of [H.bund, ...H.leiste]) FSTOFF.frei(o);
   }
-  return { bau, stelle, ruht, leute, blick, frei, vor: (H, s) => s.laden.art === 'stapel' || s.laden.X !== undefined || (s.laden.X = einzelnVor(H, s)) };
+  return {
+    bau,
+    stelle,
+    ruht,
+    leute,
+    blick,
+    frei,
+    vor: (H, s) => s.laden.art === 'stapel' || s.laden.X !== undefined || (s.laden.X = einzelnVor(H, s)),
+  };
 })();
 if (typeof window !== 'undefined') window.GGFLADEN = GGFLADEN;

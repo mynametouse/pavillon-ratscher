@@ -642,7 +642,8 @@ export const GGFBLOCK = (() => {
     r.brett.visible = false;
     for (const q in DINGE) DINGE[q](r).visible = false;
     for (const [id, L] of S.E) {
-      const hier = k && k !== 'fahrt' && L.some(e => e.von <= i && e.bis >= i);
+      // (V65: only the one that plays: the bench was gone while somebody worked at the table saw between two visits to it)
+      const hier = L.some(e => e.von <= i && e.bis >= i && e.key === (s.szene || k));
       if (hier) {
         GGFHALLE.zeig(S.halle, id, null);
         continue;
@@ -732,31 +733,54 @@ export const GGFBLOCK = (() => {
     p2 = v3(),
     p3 = v3(),
     _q = new THREE.Quaternion();
-  // V65: where the board of a step lies at its moment u, and where he stands who works there – seen from the saw, for whoever brings it (gg/gg_fertigung_laden.js)
+  // V65: where the board of a step lies at its moment u, and where the two stand – seen from the saw, for whoever brings it (gg/gg_fertigung_laden.js)
   const _mw = new THREE.Matrix4(),
     _eu = new THREE.Euler();
   function woLiegt(s, u) {
     const R9 = 180 / PI;
     let L = null;
-    const nimm = (o, F, w) => {
-      if (!o || !w) return;
+    const nimm = (o, F, W9) => {
+      if (!o || !W9) return;
       R.G.updateWorldMatrix(true, false);
       o.updateWorldMatrix(true, false);
       _mw.copy(R.G.matrixWorld).invert().multiply(o.matrixWorld).decompose(p1, _q, p2);
       _eu.setFromQuaternion(_q, 'YXZ');
       const P = [p1.x, -p1.z, p1.y, -_eu.y * R9, _eu.x * R9, _eu.z * R9],
-        a = (w.az * PI) / 180,
-        v = rein(F, ort(w.x, w.y, 0, v3())),
-        z = rein(F, ort(w.x + sin(a), w.y + cos(a), 0, v3()));
-      L = { P, wer: [v.x, -v.z, Math.atan2(z.x - v.x, v.z - z.z) * R9] };
+        leute = [0, 1].map(i => {
+          const w = W9[i];
+          if (!w) return null;
+          const a = (w.az * PI) / 180,
+            v = rein(F, ort(w.x, w.y, 0, v3())),
+            z = rein(F, ort(w.x + sin(a), w.y + cos(a), 0, v3()));
+          return [v.x, -v.z, Math.atan2(z.x - v.x, v.z - z.z) * R9];
+        });
+      // (hat: he has it in his hands at that moment, it does not lie on anything)
+      if (leute.some(Boolean)) L = { P, leute, hat: [0, 1].map(i => !!W9[i] && (!!W9[i].e || (!!W9[i].l && !!W9[i].r))) }; // prettier-ignore
     };
     if (s.szene) {
       const b = o => o && (o.isObject3D ? o : o.g);
-      GGFSTAT.erst(R.X, s, S, u, (Z, o) => nimm(b(Z.d.brett), Z.G, o && o.leute && o.leute[0]));
+      GGFSTAT.erst(R.X, s, S, u, (Z, o) => nimm(b(Z.d.brett), Z.G, o && o.leute));
+    } else if (s.kap === 'oel') {
+      // (at the table where it is rubbed with oil it is this film's own board)
+      const vor = [W.s, W.u, S.t, S.kam, S.oel, R.RA],
+        F = R.F.bank || R.film,
+        bei = R.brett.parent;
+      [W.s, W.u, S.t, S.kam, R.RA] = [s, u, s.t0 + u * s.d, 'auto', F];
+      F.add(R.brett);
+      if (brettStelle()) {
+        R.G.updateMatrixWorld(true);
+        nimm(R.brett, F, GGFHEUTE.leute(R, S, W, ORTE));
+      }
+      if (bei) bei.add(R.brett);
+      [W.s, W.u, S.t, S.kam, S.oel, R.RA] = vor;
     } else {
+      // (nah: seen with his own eyes he would not be there)
+      const nah = S.nah;
+      S.nah = false;
       GGFWERK.stelle(R.H, s, u, S);
-      nimm(R.H.brett, R.H.st[R.H.o.wo], GGFWERK.leute(R.H, S)[0]);
+      nimm(R.H.brett, R.H.st[R.H.o.wo], GGFWERK.leute(R.H, S));
       GGFWERK.ruht(R.H, S);
+      S.nah = nah;
     }
     return L;
   }
@@ -774,8 +798,7 @@ export const GGFBLOCK = (() => {
     else if (k === 'laden') {
       GGFLADEN.stelle(R.L, s, W.u);
       saegeStelle();
-    }
-    else if (k === 'leim') leimStelle();
+    } else if (k === 'leim') leimStelle();
     else if (k === 'saege') saegeStelle();
     else if (k === 'rauch') {
       kisteStelle();
@@ -1388,7 +1411,7 @@ export const GGFBLOCK = (() => {
       return blick(p, z, f, R.schutz.G);
     }
     if (s.laden) {
-      const [p, z, f, nr] = GGFLADEN.blick(R.L, u, (a, b) => freieSicht(a, b, true));
+      const [p, z, f, nr] = GGFLADEN.blick(R.L, u, (a, b) => freieSicht(a, b, true), (a, Z) => GGFHALLE.sicht(S.halle, [a], Z)); // prettier-ignore
       schnittZu(nr);
       return blick(p, z, f, R.G);
     }
@@ -2202,7 +2225,15 @@ export const GGFBLOCK = (() => {
       ueber: GGFHALLE.worte(H),
     });
     // V65: goggles on, ear defenders on, before the first motor runs; where the board with the hooks is in nobody's way
-    FLADEN.dazu(A, FBLOCK.zeiten, id => (([w, e]) => Math.hypot(w[0] - e.x, w[1] - e.y) - 0.4)([O[id].wagen, O[id]]));
+    FLADEN.dazu(A, FBLOCK.zeiten, (id, art) => {
+      const e = O[id],
+        w = e.wagen;
+      // (under the drum the board goes to the other side: from there it is a longer way)
+      if (id !== 'trommel' || art !== 'bringt')
+        return Math.hypot(w[0] - e.x, w[1] - e.y) + (/^(kreis|bank)$/.test(id) ? 0.5 : -0.4); // (round the table)
+      const P = FLADEN.weg(FHALLE.hindernisse(G.plan), im(e, 0.07, -1.2), w);
+      return P ? FLADEN.lang(P) : 3;
+    });
     FSCHUTZ.dazu(A, FBLOCK.zeiten);
     S.schutz = FSCHUTZ.platz(G.plan, A, GGFHALLE.daecher(ortP));
   }
