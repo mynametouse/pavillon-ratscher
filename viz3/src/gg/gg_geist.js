@@ -499,7 +499,8 @@ export const GGGEIST = (() => {
         // one thing: the place finder's own answer when that module is there (the same colours as the ground)
         if (orte.length === 1 && Z && Z.stufe)
           try {
-            z = Z.stufe(orte[0].typ, orte[0].o, orte[0].az, orte[0].x, orte[0].y);
+            // (V64: without the thing that is being carried – moved by less than its own size it „overlapped itself“, in red)
+            z = Z.stufe(orte[0].typ, orte[0].o, orte[0].az, orte[0].x, orte[0].y, S.ohne || null);
           } catch (e) {}
         if (z && Number.isFinite(z.lv))
           R = { lv: Math.max(0, Math.min(2, Math.round(z.lv))), text: z.text || '', richtung: [] };
