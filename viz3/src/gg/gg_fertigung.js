@@ -61,7 +61,7 @@ export const GGFERTIGUNG = (() => {
     // (no room for it with a roof: one puts it down oneself)
     if (U.an) zeige(false);
     if (R && R.arm) R.arm('bau', 'fert-fraese');
-    toast('Neben der Werkstatt ist kein Platz frei. Klick im Garten dahin, wo die Fräse stehen soll.', 5600);
+    toast('Neben der Werkstatt ist kein Platz frei. Setz die Fräse im Garten dahin, wo sie stehen soll.', 5600);
     return false;
   }
   // V28: the whole story, from the glued panels to the smoked board; the router is one of its chapters

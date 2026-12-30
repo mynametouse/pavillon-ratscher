@@ -16,7 +16,7 @@ export const GGNEU = (() => {
   const KANN = [
     {
       name: 'Vorlagen',
-      satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
+      satz: 'Ein ganzer Garten auf einmal, bei Tag und am Abend',
       bild: () => BASE + 'gaerten/v-abendgarten-abend.jpg',
       hin: regal('gaerten'),
     },
@@ -28,7 +28,7 @@ export const GGNEU = (() => {
     },
     {
       name: 'Wege und Beete zeichnen',
-      satz: 'Mit gedrückter Maus ziehen, die Bögen kommen von selbst',
+      satz: 'Einfach ziehen, die Bögen kommen von selbst',
       bild: () => GGSZBILD.url('laternenweg', 'tag'),
       hin: regal('wege'), // (all its groups: ways, beds, lawns, water, fences – the shelf and its first group have the same name)
     },
@@ -77,8 +77,10 @@ export const GGNEU = (() => {
   };
   const NEUES = [
     {
-      name: 'Der Garten auf dem Handy',
-      satz: 'Alles mit dem Finger: planen, die Werkstatt, durch den Garten gehen. Hier ist der Weg dorthin',
+      name: GGFINGER.an() ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy',
+      satz: GGFINGER.an()
+        ? 'Dann öffnet er sich wie eine App, und deine Entwürfe bleiben da'
+        : 'Planen, Werkstatt, hindurchgehen: alles mit dem Finger. So kommt er dorthin',
       bild: idee('handy'),
       hin: () => window.GGHANDYLINK.zeige(),
     },
@@ -96,7 +98,7 @@ export const GGNEU = (() => {
     },
     {
       name: 'Anderen Garten planen',
-      satz: 'Für Familie und Freunde: Ort suchen, Grenze anklicken, Vorschläge ansehen',
+      satz: 'Für Familie und Freunde: Ort suchen, Grenze setzen, Vorschläge ansehen',
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
@@ -171,7 +173,7 @@ export const GGNEU = (() => {
       da = kennt(),
       NEU = LISTEN[nr].L;
     el.innerHTML =
-      `<div class="gg-neu-k"><header><h3 id="ggneu-t">${neu ? 'Was ist neu?' : da ? 'Was der Garten kann' : 'Willkommen im Garten'}</h3><span class="gg-leise">${neu || da ? 'Ein Klick führt hin.' : 'So kannst du anfangen – ein Klick führt hin.'}</span></header><div class="gg-neu-g">` +
+      `<div class="gg-neu-k"><header><h3 id="ggneu-t">${neu ? 'Was ist neu?' : da ? 'Was der Garten kann' : 'Willkommen im Garten'}</h3><span class="gg-leise">${neu || da ? 'Jedes Bild führt hin.' : 'So kannst du anfangen, jedes Bild führt hin.'}</span></header><div class="gg-neu-g">` +
       NEU.map((n, i) => {
         let u = '';
         try {

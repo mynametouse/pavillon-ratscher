@@ -91,10 +91,10 @@ export const GGEINR = (() => {
     toast(
       `${t.name}: ${wo}. ` +
         (GGWAND.haengt(t)
-          ? 'Auf eine Hauswand klicken.'
+          ? 'Setz es an eine Hauswand.'
           : haus
-            ? 'In einen geplanten Raum klicken.'
-            : 'Dafür zuerst ein Haus aus dem Regal „Bauten“ setzen, dann hineinklicken.'),
+            ? 'Setz es in einen geplanten Raum.'
+            : 'Dafür zuerst ein Haus aus dem Regal „Bauten“ setzen, dann dort hinein.'),
       4200
     );
   }
@@ -1062,7 +1062,7 @@ export const GGEINR = (() => {
         // the same a second time and left room for two cards
         return T
           ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ anklicken.</p>'; // (natur-ordnung: one line)
+          : '<p class="gg-leise">Einen Bau wählen, dann „Einrichten“.</p>'; // (natur-ordnung: one line)
       },
       klick(t) {
         const b = t.closest('[data-ikat]');

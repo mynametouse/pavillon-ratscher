@@ -113,6 +113,7 @@ export const GGSPSEIL = (() => {
     };
     GGSPASS.nutze({
       X,
+      finger: () => [['Abspringen', 'q']],
       ende: () => {
         if (ton) ton.aus();
         LETZTE.t = F.t;
@@ -125,7 +126,10 @@ export const GGSPSEIL = (() => {
     });
     PLAY.sit(seat);
     GGSPKLANG.spiele('knarr', st.x, st.y);
-    GGSPASS.hinweis('Festhalten, Beine hoch – die Feder am Ende bremst · <b>Q</b> springt ab');
+    GGSPASS.hinweis(
+      'Festhalten, Beine hoch – die Feder am Ende bremst · <b>Q</b> springt ab',
+      'Festhalten, Beine hoch, die Feder am Ende bremst'
+    );
     X.laeuft(dt => {
       t += dt;
       // sitting down takes a moment, then a push with both feet

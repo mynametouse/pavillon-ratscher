@@ -4,7 +4,7 @@
 /* (with a hint of the adviser in it: its sign without the number, and closer together) */
 :root[data-handy] #ggtop.e16{gap:2px;padding-left:6px;padding-right:6px}
 :root[data-handy] #ggtop.e16 .gg-sp{display:none}
-:root[data-handy] #ggtop.e16>.gg-chip{padding:0 8px}
+:root[data-handy] #ggtop.e16>.gg-chip{padding:0 6.5px}
 :root[data-handy] #ggtop.e16>.gg-chip.warn{font-size:0}
 /* nothing is selected while a finger pulls, no blue flash under it, no page that bounces */
 :root[data-handy] :is(html,body){overscroll-behavior:none}
@@ -60,3 +60,64 @@
 #gghandy ol{margin:0;padding:0 0 0 20px;display:grid;gap:10px}
 #gghandy .hl-a{user-select:text;overflow-wrap:anywhere;font-weight:600}
 @media (max-width:560px){#gghandy .hl-in{flex-direction:column;align-items:center}}
+/* „Genießen“ on a phone: what is said stands in the sky, clear of the circle and the two buttons below */
+:root[data-handy] body[data-gggenuss="1"] #gggzeile{bottom:auto;top:max(26px,calc(env(safe-area-inset-top,0px) + 14px));font-size:17px}
+:root[data-handy] body[data-gggenuss="1"] #p-3d>:is(#toast,#npcsub.think){bottom:auto;top:max(104px,calc(env(safe-area-inset-top,0px) + 92px))}
+/* what the keys do in a game of the garden (gg/gg_spass.js): buttons at the right thumb, as high as the circle at the left one */
+#ggsfinger{position:absolute;z-index:9;right:max(14px,env(safe-area-inset-right,0px));bottom:140px;display:flex;flex-direction:column;align-items:flex-end;gap:9px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ggsfinger[hidden]{display:none}
+body[data-ggsfinger] #actrow,body[data-ggsfinger] #gggwink{display:none!important}
+#gggweg,#ggsfinger button{min-width:104px;height:44px;padding:0 17px;border:0;border-radius:999px;background:rgba(24,24,20,.66);color:#fffaf0;font:600 15px/1 var(--f-body);box-shadow:inset 0 0 0 1px rgba(255,250,240,.24),0 2px 10px rgba(0,0,0,.24);touch-action:none}
+#ggsfinger button.halt{background:#fffaf0;color:#23251e}
+#ggsfinger button:active,#gggweg:active{transform:scale(.96)}
+/* „Genießen“: getting up, putting down – where the buttons of a game stand; the sign at a thing is a dot to tap, not a letter */
+#gggweg{position:absolute;z-index:9;right:max(14px,env(safe-area-inset-right,0px));bottom:140px;background:#fffaf0;color:#23251e;white-space:nowrap}
+#gggweg[hidden]{display:none}
+:root[data-finger="an"] #gggwink:not(.punkt) i{font-size:0}
+:root[data-finger="an"] #gggwink:not(.punkt) i::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#fffaf0}
+/* one's own hand (gg/gg_selbst.js) on a narrow screen: the plan's slip and the two buttons above, what to do below, the verdict as a sheet */
+@media (max-width:560px){
+.gsb-zettel{left:12px;top:max(66px,calc(env(safe-area-inset-top,0px) + 58px))}
+.gsb-knoepfe{left:12px;right:12px;top:max(12px,env(safe-area-inset-top,0px));justify-content:flex-end}
+.gsb-knoepfe .gg-btn{min-height:40px}
+.gsb-wege{display:none}
+.gsb-hilfe{left:12px;right:12px;transform:none;max-width:none;flex-wrap:wrap;gap:8px 13px}
+.gsb-hilfe div{flex:1;min-width:0}
+.gsb-hilfe kbd{flex:1 0 100%;padding:7px 10px;text-align:center;white-space:normal}
+.gsb-hilfe kbd:empty{display:none}
+.gsb-warn{bottom:168px;max-width:calc(100% - 32px);box-sizing:border-box;white-space:normal;text-align:center}
+.gsb-karte{left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));width:auto;box-sizing:border-box;transform:none}
+.gsb-karte footer .gg-btn{min-height:42px}
+}
+/* there are no keys on a phone: their little signs go (the hands' third line is words, not a key) */
+:root[data-finger="an"] body :is(kbd,.gg-key):not(.gsb-hilfe kbd){display:none}
+.gle-probe button.gle-taste{position:static;display:block;width:100%;min-height:52px;margin:8px 0 4px;padding:0;border:0;border-radius:12px;background:#fffaf0;color:#23251e;font:600 16px/1 var(--f-body);opacity:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.gle-probe button.gle-taste:active{background:#f4c542}
+#gghandy ol.eins{padding:0;list-style:none}
+/* „Was ist neu?“ on a phone: the two buttons have the whole width, what the line beside them says stands in the help */
+:root[data-handy] #ggneu footer .gg-leise{display:none}
+/* watching a building go up on a phone held upright (gg/gg_schau_ui.js): two rows instead of four – the film with its end, then what one can do in it */
+@media (orientation:portrait){
+:root[data-handy] .gg-schau-tasten{gap:9px 5px}
+:root[data-handy] .gg-schau-tasten>*{order:3}
+:root[data-handy] .gg-schau-tasten>:is([data-s="zurueck"],[data-s="spiel"],[data-s="vor"],[data-s="ende"],.gg-schau-nr,.gg-schau-uhr,.gg-schau-tempo){order:1}
+:root[data-handy] .gg-schau-tasten>.gg-schau-luecke{order:2}
+:root[data-handy] .gg-schau-tasten .gg-sq{width:36px}
+:root[data-handy] .gg-schau-tasten .gg-sq.gross{width:46px}
+:root[data-handy] .gg-schau-tempo button{width:29px;padding:0}
+:root[data-handy] .gg-schau-tasten>[data-s="ende"]{flex:none;width:36px;height:36px;padding:0;font-size:0}
+:root[data-handy] .gg-schau-tasten>[data-s="ende"]::after{content:"×";font:400 22px/1 var(--f-body)}
+:root[data-handy] .gg-schau-tasten [data-s="selbst"] span{display:none}
+}
+/* building along on foot: folded, the card says the step and how far it is; faces and buttons come with the explanation */
+:root[data-handy] .gg-mit-karte.zu :is(footer,.gg-schau-trupp){display:none}
+:root[data-handy] .gg-mit-karte.zu{padding-bottom:10px}
+/* one's own hand has the whole picture for itself: no circle to walk with in it */
+body[data-ggselbst] #joy{display:none!important}
+/* (what was chosen while planning lies unseen under „Genießen“: the circle stays) */
+:root[data-finger="an"] body[data-gggenuss="1"][data-mode="walk"]:not([data-verweilt="1"]) #joy{visibility:visible!important}
+/* the walk through the day on a narrow screen: the name of the place stands above the bar, not under it */
+@media (max-width:560px){
+#ggrund .gr-ort{left:26px;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 66px)}
+#ggrund .gr-leiste{left:12px;right:12px;bottom:max(18px,env(safe-area-inset-bottom,0px));justify-content:space-between}
+}

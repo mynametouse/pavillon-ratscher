@@ -3,15 +3,17 @@
 #   garten     the start page, then the garden mode by itself: the bar fits, with a hint in it, too; a bench is set with two taps, chosen it is not under its own properties; plan, on foot
 #   fenster    every window of the bar and of „Werkzeuge“ as wide as the screen, closed with a tap, no word about a mouse or keys
 #   werkstatt  its window is a sheet from below, the hall stands in the picture above it; the head is the handle; the four steps; the film's bar with all its chapters
-#   geniessen  the circle to walk with, a way back, evening with a tap; and the phone held sideways: nothing sticks out
+#   geniessen  the circle to walk with, a way back, evening with a tap; a tap sits one down, a button gets one up again; and the phone held sideways: nothing sticks out
+#   spiele     the keys of a game are buttons (gg/gg_spass.js): boule thrown by holding one down, a swing going higher, the catapult let go
+#   hand       a building going up: its bar in two rows; one's own hand (gg/gg_selbst.js): a finger marks a beam – letting go is the click – and saws it through
 #   lernen     the lesson „Garten“ from its first card to its last, done by the planner: every card in sight, in words for fingers, the library out of the way where the garden is meant
 #   speicher   compressed pictures, let go in the page's memory once the graphics card has them; one asked for again comes back (core/assets.js TEX2.leicht)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,lernen,speicher]
-import sys, os, json, re, time
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher]
+import sys, os, json, re, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'werkstatt', 'geniessen', 'lernen', 'speicher']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'werkstatt', 'geniessen', 'spiele', 'hand', 'lernen', 'speicher']
 OUT = lib.out('natur_handy'); ck = lib.Checks('natur_handy')
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 # what stands out of the picture at a side (inside something that can be pushed it may)
@@ -53,6 +55,16 @@ with lib.browser() as b:
         ok = bis("!!(window.GG && GG.on && GPLAN.ready)", 150); bis("!!(window.GGEIN && GGEIN.offen)", 14)
         r = J("(e => e && (q => [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom])(e.getBoundingClientRect()))(document.querySelector('#ggeinhub .geh-k'))")
         E("window.GGEIN && GGEIN.offen && GGEIN.zu(); window.GGNEU && GGNEU.offen && GGNEU.zu(); document.querySelectorAll('.toast').forEach(e => (e.hidden = true)); 0"); ruhe(); return ok, r
+    class finger:
+        """One finger that comes down, moves and is lifted (touchscreen.tap can only tap)."""
+        def __init__(self, pg): self.pg, self.c, self.unten = pg, pg.context.new_cdp_session(pg), False
+        def an(self, x, y): self.c.send('Input.dispatchTouchEvent', {'type': 'touchMove' if self.unten else 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); self.unten = True
+        def weg(self): self.c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); self.unten = False
+        def mitte(self, s, n=0): q = self.pg.locator(s).nth(n).bounding_box(); return q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
+    # stands d metres before the first use of the garden whose label begins so, the eyes on it
+    VOR = """((w, d) => { const P = GAME.P, frei = GGANSICHT.steht(); for (const a of KERN.acts()) { let p = null, l = ''; const m = [P.x, P.y, P.feet];
+      try { p = typeof a.pos === 'function' ? a.pos() : a.pos; if (p) { [P.x, P.y, P.feet] = [p[0], p[1], KERN.ground(p[0], p[1])]; l = a.label() || ''; } } catch (e) {} [P.x, P.y, P.feet] = m; if (!p || !l.startsWith(w)) continue;
+      for (let k = 0; k < 24; k++) { const g = k * Math.PI / 12, x = p[0] + Math.sin(g) * d, y = p[1] + Math.cos(g) * d; if (!frei(x, y)) continue; P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.vz = 0; P.yaw = P.body = Math.atan2(p[0] - x, p[1] - y) * 180 / Math.PI; P.pitch = -Math.atan2(1.6 - (p[2] - P.feet), d) * 153 / Math.PI; return l; } } return null; })"""
     TOP = "[...document.querySelectorAll('#ggtop button')].filter(e => e.getClientRects().length).map(e => [e.dataset.gg || e.dataset.bereich || e.textContent.trim().slice(0, 9), Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().right)])"
     if 'garten' in ARG:
         c, pg = seite(query='', start=True); pg.wait_for_selector('#modus .md-karte, #modus a, #modus button', timeout=120000); pg.wait_for_timeout(1500); E = pg.evaluate
@@ -86,7 +98,13 @@ with lib.browser() as b:
             if x and x['frei']: pg.touchscreen.tap(x['x'], x['y']); ruhe(2); pg.wait_for_timeout(200)
             if not x or not x['frei'] or E(KREUZ): zu[id] = x
             E("GG.zuFenster(); 0"); steps(2)
-        ck('every window fits on the phone', auf >= 22 and not eng, json.dumps([auf, eng], ensure_ascii=False)[:900]); ck('… is closed with a tap', not zu, json.dumps(zu)); ck('… and none of them speaks of a mouse or of keys', not maus, json.dumps(maus, ensure_ascii=False)[:900]); c.close()
+        ck('every window fits on the phone', auf >= 22 and not eng, json.dumps([auf, eng], ensure_ascii=False)[:900]); ck('… is closed with a tap', not zu, json.dumps(zu)); ck('… and none of them speaks of a mouse or of keys', not maus, json.dumps(maus, ensure_ascii=False)[:900])
+        # one at a time: what is open makes room for the next (gg/gg_fenster_rein.js weicht); nothing in the browser's own type for buttons
+        L = []
+        for id in ('jahre', 'bluete', 'ernte', 'pflege', 'waldgarten', 'sonne'):
+            E("id => { GG.tue(id); }", id); ruhe(3); L.append([id, J("GGFENSTER.offen().filter(w => w.platz !== 'menue').map(w => w.id)")])
+        bild('f_eins'); ck('opened one after another there is only ever one', all(len(q[1]) <= 2 and (len(q[1]) < 2 or 'ggreiter' in q[1]) for q in L) and sum(len(q[1]) for q in L) >= 5, json.dumps(L))
+        E("GG.zuFenster(); GGWB.oeffne(); 0"); ruhe(6); r = J("[...document.querySelectorAll('#p-3d *')].filter(e => e instanceof HTMLElement && e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && /^(Arial|Times)/.test(getComputedStyle(e).fontFamily)).map(e => e.innerText.slice(0, 40))"); ck('every word in the type of the garden', not r, str(r[:4])); c.close()
     if 'werkstatt' in ARG:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); tap('#ggtop [data-bereich="werkstatt"]'); ruhe(6)
         E("[...document.querySelectorAll('#ggtipp [data-get=zu]')].forEach(e => e.click()); 0"); K = "(q => [q.left, q.top, q.right, q.bottom].map(Math.round))(document.getElementById('ggwb').getBoundingClientRect())"; H = J('innerHeight')
@@ -111,10 +129,50 @@ with lib.browser() as b:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); tap('#ggtop [data-bereich="geniessen"]'); ok = bis("GGGENUSS.an", 30); ruhe(10); bild('10_geniessen')
         r = J("['joy', 'gggzurueck'].map(id => (q => [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom, q.width].map(Math.round))(document.getElementById(id).getBoundingClientRect()))"); ck('„Genießen“: the circle to walk with and the way back, both in sight', ok and all(min(q[:4]) >= 0 and q[4] > 60 for q in r), str(r))
         u = J("CLOCK.t % 1440"); tap('#ggglicht'); ck('„Anderes Licht“ makes it evening', bis(f"Math.abs(CLOCK.t % 1440 - {u}) > 45", 20), str([u, J("CLOCK.t % 1440")])); ruhe(6); bild('10_abend')
+        # sitting down with a tap in the picture; without Q a button gets one up again (and puts down what one carries)
+        w = E(VOR + "('Auf den Stuhl setzen', 1.6)"); steps(30); pg.wait_for_timeout(150); steps(6); z = J("(e => [e.classList.contains('da'), e.lastChild.textContent])(document.getElementById('gggwink'))"); pg.touchscreen.tap(200, 250); ok = bis("!!PLAY.seat", 10); ruhe(8); bild('10_sitzt')
+        r = J("(e => (q => [e.innerText, q.left, q.right, q.width])(e.getBoundingClientRect()))(document.getElementById('gggweg'))"); tap('#gggweg'); ck('a tap on the picture sits one down on a chair, the button „Aufstehen“ gets one up again', bool(w) and z[0] and ok and r[0] == 'Aufstehen' and r[2] <= 375 and bis("!PLAY.seat", 10) and bis("document.getElementById('gggweg').hidden", 5), str([w, z, r]))
+        # (something chosen while planning lies unseen under it: the circle stays)
+        E("GG.waehle({ art: 'bau', id: GBAU.add('gartenbank', GAME.P.x + 6, GAME.P.y, { az: 0 }) }); 0"); ruhe(6); ck('… the circle stays with something chosen before', E("getComputedStyle(document.getElementById('joy')).visibility") == 'visible')
         tap('#gggzurueck'); ck('a tap leads back to planning', bis("!GGGENUSS.an", 30)); c.close()
         c, pg = seite(740, 331); E, J, steps, ruhe, bis, tap, bild = werk(pg); ok, r = frei(pg); eng = {'garten': E(ENG)}; bild('11_quer')
         E("GG.bibliothek.zeige('ideen'); 0"); ruhe(4); eng['bibliothek'] = E(ENG); E("GG.tue('listen'); 0"); ruhe(3); eng['listen'] = E(ENG); E("GG.zuFenster(); GGWB.oeffne(); 0"); ruhe(6); eng['werkstatt'] = E(ENG); bild('12_quer_werkstatt')
         ck('held sideways everything is there as well, nothing sticks out', ok and not any(eng.values()), json.dumps(eng, ensure_ascii=False)); c.close()
+    if 'spiele' in ARG:
+        c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); F = finger(pg)
+        SETZ = "((typ, x, y, az) => { const p = LAGE.nach(x, y), i = GBAU.add(typ, p[0], p[1], { az: (((LAGE.an ? LAGE.az(az) : az) % 360) + 360) % 360 }); GG.waehle(null); return i; })"
+        HIN = "((i, x, y, zx, zy) => { const X = GGSPASS.ding(i), P = GAME.P, a = X.welt(x, y), b = X.welt(zx, zy); P.x = a[0]; P.y = a[1]; P.feet = KERN.ground(a[0], a[1]); P.vz = 0; P.yaw = P.body = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; P.pitch = -6; })"
+        LEISTE = "(e => e && !e.hidden && [...e.querySelectorAll('button')].map(b => (q => [b.innerText, q.left, q.right, q.top, q.bottom].map(v => typeof v === 'number' ? Math.round(v) : v))(b.getBoundingClientRect())))(document.getElementById('ggsfinger'))"
+        i = E(SETZ + "('boulebahn', -5, -15, 180)"); E("GG.ansicht('fuss'); 0"); ruhe(10); kr = J(f"GGSPASS.ding({i}).sp.kreis"); E(f"{HIN}({i}, {kr[0]}, {kr[1] - 0.05}, 0, 5); 0"); steps(12); tap('#doorbtn'); steps(8); L = J(LEISTE); bild('14_boule')
+        ck('boule: what the keys do stands on three buttons, clear of the circle and inside the picture', bool(L) and [q[0] for q in L] == ['Werfen', 'halb hoch', 'Aufhören'] and all(q[1] > 130 and q[2] <= 375 for q in L), str(L))
+        x, y = F.mitte('#ggsfinger .halt'); F.an(x, y); steps(14); k = J("GGSPASS.nutzung.X.z.kraft"); bild('14_boule_holt_aus'); F.weg(); steps(6); ok = bis("GGSPASS.LAUF.size === 0", 40); ck('held down it draws back, let go it throws', k > 0.3 and ok and J("GGSPKUGEL.S.wuerfe") == 1 and J("GGSPKUGEL.S.letzter.drin"), json.dumps([k, J("GGSPKUGEL.S")]))
+        tap('#ggsfinger button', 2); steps(6); ck('„Aufhören“ ends it, the buttons are gone', J("[GGSPASS.S.nutzt, document.getElementById('ggsfinger').hidden]") == [None, True]); E(f"GBAU.remove ? GBAU.remove({i}) : 0; 0"); ruhe()
+        i = E(SETZ + "('riesenschaukel', -5, -15, 180)"); ruhe(8); E(f"{HIN}({i}, 0, -1.1, 0, 3); 0"); steps(12); tap('#doorbtn'); steps(24); H = []
+        for n in (0, 1, 0, 1, 0, 1):
+            for _ in range(70):
+                if (J(f"GGSPASS.ding({i}).z.S.w") > 0.05) == (n == 0): break
+                steps(1)
+            F.an(*F.mitte('#ggsfinger button', n)); steps(1)
+            for _ in range(40):
+                steps(1)
+                if (J(f"GGSPASS.ding({i}).z.S.w") > 0) != (n == 0): break
+            F.weg(); steps(1); H.append(round(J(f"GGSPASS.ding({i}).z.S.hoch"), 2))
+        bild('14_schaukel'); ck('the swing: „Vor“ and „Zurück“ in turn take it higher', H[-1] > H[0] + 0.2, str(H)); tap('#ggsfinger button', 2); ck('„Abspringen“ gets one off', bis("!PLAY.seat && !GGSPASS.S.nutzt", 10)); c.close()
+    if 'hand' in ARG:
+        c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); F = finger(pg); i = E("(() => { const p = LAGE.nach(-6, -18); return GBAU.add('laube', p[0], p[1], { az: 90 }); })()"); ruhe(6); E(f"GG.waehle(null); void GGSCHAU.starte({i}, {{ art: 'zuschauen' }}); 0")
+        ok = bis("GGSCHAU.an && !!GGSCHAU.B && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 120); steps(10); bild('15_aufbau')
+        r = J("[...document.querySelectorAll('.gg-schau-tasten > *')].filter(e => e.offsetHeight > 4).map(e => (q => [e.dataset.s || e.className, Math.round(q.left), Math.round(q.right), Math.round(q.top / 20)])(e.getBoundingClientRect()))"); ck('a building going up: the bar has two rows, nothing sticks out', ok and len({q[3] for q in r}) == 2 and all(q[1] >= 0 and q[2] <= 375 for q in r), str(r))
+        ST = "(S => S && { ph: S.ph, w: S.K && S.K.S.ph, stufe: S.stufe, l: S.K && S.K.H && S.K.H.l, top: S.K && S.K.top })(GGSELBST.S)"
+        n = J("[...Array(GGSCHAU.B.N).keys()].find(k => (L => L[0] === 'anzeichnen' && L[1] === 'saegen')(GGSELBST.aufgaben(GGSCHAU.B, k).map(a => a.art)))"); E(f"GGSCHAU.B.zu({n}); 0"); steps(20); tap('#ggschau .gsb-los'); ph = lambda w, s=30: bis(f"!GGSELBST.S || !!GGSELBST.S.K && (GGSELBST.S.K.S.ph === '{w}' || GGSELBST.S.ph === '{w}')", s)
+        ph('tun'); s = J(ST); top = s['top']; ck('one’s own hand comes: no word of a mouse, the circle to walk with is away', s['ph'] == 'tun' and not re.findall(MAUS, E("document.getElementById('ggselbst').innerText")) and E("getComputedStyle(document.getElementById('joy')).display") == 'none', str(s))
+        # a finger lies below what it moves (gg/gg_selbst.js): so many points
+        def zu(p, sek):
+            for _ in range(int(sek / 0.05)):
+                q = J("(p => { const K = GGSELBST.S.K, q = K.P.bild(p), r = document.querySelector('.gsb-feld').getBoundingClientRect(); return [r.left + (q[0] + 1) / 2 * r.width, r.top + (1 - q[1]) / 2 * r.height + Math.min(0.3, 120 / r.height) / 2 * r.height]; })(" + json.dumps(p) + ")"); F.an(max(1, min(373, q[0])), max(1, min(627, q[1]))); steps(1)
+        pg.touchscreen.tap(180, 330); steps(4); ok = ph('strich'); zu([-0.03, 0.03, top], 0.4); da = J(ST)['w']; zu([0, 0.03, top + 0.003], 1.2); bild('15_anzeichnen'); F.weg(); steps(3); ok = ok and da == 'strich' and ph('winkel'); zu([0.035, 0.03, top], 0.4); zu([0, 0.03, top + 0.002], 1.2); F.weg(); ok = ok and ph('karte', 20); steps(4); s = J(ST); bild('15_karte'); ck('a finger marks the beam: it points as long as it lies there, letting go draws the line', ok and s['stufe'][0] >= 2, json.dumps(s))
+        tap('.gsb-karte [data-g=weiter]'); ph('ansetzen'); top = J(ST)['top']; zu([0.0011, 0.03, top], 1.2); F.weg(); steps(4); ok = ph('saegen', 5); u = J("GGSELBST.S.zeig"); x0, y0, T = (u[0] + 1) / 2 * 375, (1 - u[1]) / 2 * 629 + 60, 0
+        while E("!!GGSELBST.S && !!GGSELBST.S.K && GGSELBST.S.K.S.ph === 'saegen'") and T < 45: T += 0.05; F.an(x0, y0 - 75 * (1 - math.cos(T / 1.3 * 2 * math.pi))); steps(1)
+        F.weg(); bild('15_gesaegt'); ck('up and down with the finger saws it through', ok and T < 40 and ph('karte', 20), f'{T:.1f} s ' + json.dumps(J(ST))); c.close()
     if 'lernen' in ARG:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); E("GGEIN.lerne('garten'); 0"); ruhe(4); G, eng, zu, lang = {}, {}, {}, 0
         KARTE = "(() => { const e = document.querySelector('#ggein .ge-karte'); if (!e || e.hidden || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [e.innerText.replace(/\\s+/g, ' '), Math.min(r.left, r.top, innerWidth - r.right, innerHeight - r.bottom), !!document.querySelector('#ggbib:not(.zu)')]; })()"

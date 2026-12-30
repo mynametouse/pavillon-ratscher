@@ -736,7 +736,9 @@ export const GGEIN = (() => {
       return;
     }
     if (M.aus || !frei() || (navigator.webdriver && !QS.has('einf'))) return;
-    const L = ['ansicht:' + g.ansichtNow(), ...(g.sel && g.sel.art === 'bau' ? ['wahl'] : []), ...offen()],
+    const L = ['ansicht:' + g.ansichtNow(), ...(g.sel && g.sel.art === 'bau' ? ['wahl'] : []), ...offen()].filter(
+        w => !RN.TIPP[w] || RN.tippText(w, GGFINGER.an())
+      ),
       id = RN.tipp(L, M, { jetzt: S.uhr, zuletzt: S.tippT });
     if (!id) return;
     // (a window comes in first, then the hint)

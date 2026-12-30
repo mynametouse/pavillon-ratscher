@@ -3,7 +3,7 @@
 // what a key does becomes a button that presses this key. The modules go on writing their hints for the mouse.
 //   GGFINGER.lies('Laube · Klick setzt · R dreht · Mausrad zoomt · Esc legt weg')    → { text: 'Laube · Tippen setzt', knoepfe: [['Drehen', 'r'], ['Weglegen', 'Escape']] }
 //   GGFINGER.an()            is this page used with fingers only (and wants to say so: <html data-finger="an">)
-//   GGFINGER.druecke('r')    the key, for whoever listens to the keyboard
+//   GGFINGER.druecke('r')    the key, for whoever listens to the keyboard      .halte('w', true / false)   pressed, let go again
 //   GGFINGER.zeilen(lines)   the lines of the window „So geht es“ for fingers: their `finger` instead of their `wie`; what only keys can do is left out
 //   GGFINGER.tippt(e)        is this the first finger on a page made for fingers – the one whose tap counts as a click
 //   GGFINGER.mehr            there has been a second finger since the first came down (they move the view: what ends there is no tap)
@@ -45,7 +45,6 @@ export const GGFINGER = (() => {
       [/^Klick in den Garten oder in einen Raum setzt es$/, 'in den Garten oder in einen Raum tippen setzt es'],
       [/^in den Raum klicken setzt es$/, 'in den Raum tippen setzt es'],
       [/^klicken setzt es woanders hin$/, 'tippen setzt es woanders hin'],
-      [/^auf den Boden klicken: ein Hügel$/, 'auf den Boden tippen: ein Hügel'],
       [/^Klick daneben hebt die Auswahl auf$/, 'daneben tippen hebt die Auswahl auf'],
       [/^Möbel anklicken und ziehen$/, 'Möbel antippen und ziehen'],
       [/^Klick: handeln$/, 'Tippen: handeln'],
@@ -101,9 +100,13 @@ export const GGFINGER = (() => {
     mq = mq || matchMedia('(hover: none) and (pointer: coarse)');
     return mq.matches;
   }
-  function druecke(key) {
+  function halte(key, an) {
     const o = { key, code: /^[a-z]$/.test(key) ? 'Key' + key.toUpperCase() : key, bubbles: true, cancelable: true };
-    for (const art of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(art, o));
+    document.body.dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', o));
+  }
+  function druecke(key) {
+    halte(key, true);
+    halte(key, false);
   }
   // ---------------- one finger, or two ----------------
   const LIEGT = new Set(),
@@ -136,6 +139,7 @@ export const GGFINGER = (() => {
     zeilen,
     an,
     druecke,
+    halte,
     tippt,
     beiZwei,
     get mehr() {

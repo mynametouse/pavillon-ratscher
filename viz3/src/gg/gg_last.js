@@ -821,7 +821,7 @@ export const GGLAST = (() => {
           if (PL) {
             S.id = sel.id;
             nimm(PL.patch, H.reihe(PL.L), PL.eur);
-            toast(`Verstärkt: ${H.reihe(PL.L)}. Strg+Z nimmt es zurück.`, 4200);
+            toast(`Verstärkt: ${H.reihe(PL.L)}. „Rückgängig“ nimmt es zurück.`, 4200);
           }
         }
       },

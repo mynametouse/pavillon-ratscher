@@ -152,8 +152,17 @@ export const GGGENUSS = (() => {
         el.licht.blur();
         GGFINGER.druecke('t');
       });
+      // … and no Q: getting up again, putting down what one carries. The game's own second button knows the word
+      el.weg = mk('button', 'gggweg', '');
+      el.weg.type = 'button';
+      el.weg.hidden = true;
+      el.weg.addEventListener('click', e => {
+        e.stopPropagation();
+        el.weg.blur();
+        GGFINGER.druecke('q');
+      });
     }
-    for (const b of [el.zurueck, el.licht].filter(Boolean))
+    for (const b of [el.zurueck, el.licht, el.weg].filter(Boolean))
       for (const k of ['pointerdown', 'pointerup', 'dblclick'])
         b.addEventListener(k, e => e.stopPropagation(), { passive: true });
   }
@@ -313,7 +322,7 @@ export const GGGENUSS = (() => {
     safe(() => PLAY.haendeFrei(false));
     if (ABEND.hand !== V.abend) safe(() => ABEND.alle(V.abend));
     el.wink.classList.remove('da');
-    if (el.licht) el.licht.hidden = true;
+    if (el.licht) el.licht.hidden = el.weg.hidden = true;
     el.zurueck.classList.remove('da');
     el.zurueck.hidden = true;
     sage('');
@@ -469,6 +478,17 @@ export const GGGENUSS = (() => {
 
   // ---------------- the sign: at the thing itself, one at a time ----------------
   const _v = new THREE.Vector3();
+  // what Q does now, as the game says it: „Aufstehen“, „Heu ablegen“
+  const zweites = () => {
+    const q = $('act2');
+    return q && !q.hidden ? q.textContent.split('  ·  ')[0] : '';
+  };
+  function wegKnopf() {
+    if (!el.weg) return;
+    const s = NPCUI.cur() || HUD.open || GGANSICHT.fliegt || GGSPASS.nutzung ? '' : zweites();
+    if (el.weg.textContent !== s) el.weg.textContent = s;
+    if (el.weg.hidden === !!s) el.weg.hidden = !s;
+  }
   function wink(dt) {
     const h = PLAY.hold,
       frei = !PLAY.seat && !NPCUI.cur() && !GGANSICHT.fliegt && !HUD.open,
@@ -486,10 +506,9 @@ export const GGGENUSS = (() => {
       t = text;
       dot = !h && (oft()[R.art(text)] || 0) >= OFT;
       p = safe(() => val(a.pos), null);
-    } else if (frei && !h && !best) {
+    } else if (frei && !h && !best && !el.weg) {
       // something in the hand: how it is put down
-      const q = $('act2'),
-        s = q && !q.hidden ? q.textContent.split('  ·  ')[0] : '';
+      const s = zweites();
       if (s && (oft()['ab:' + s] || 0) < OFT) [id, t, taste] = ['q:' + s, s, 'Q'];
     }
     const e = el.wink;
@@ -677,6 +696,7 @@ export const GGGENUSS = (() => {
     // (another way out of the garden: a scene, the plan)
     if (P.mode !== 'walk' && !GGANSICHT.fliegt) return void ende({ still: true });
     safe(() => wink(dt));
+    wegKnopf();
     if (S.knopfT > 0 && !GGFINGER.an() && (S.knopfT -= dt) <= 0) el.zurueck.classList.remove('da');
     if (S.tSoll !== null && (S.tRuhe -= dt) <= 0) {
       const m = S.tSoll;

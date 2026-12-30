@@ -73,9 +73,9 @@ export const GGGAFEN = (() => {
     const F = S.F;
     let h = `<p class="gg-gaeste-lauf"><b data-ga-uhr>${uhr(F.min)}</b><span data-ga-da></span></p><p class="gg-leise" data-ga-was></p>`;
     h += '<h5>Was kommt</h5><div data-ga-prog>' + programm(F) + '</div>';
-    h += `<h5>Jetzt gleich${o.zuFuss ? ' <span>Tasten 1 bis 6</span>' : ''}</h5><div class="gg-gaeste-r">`;
+    h += `<h5>Jetzt gleich${o.zuFuss && !(window.GGFINGER && window.GGFINGER.an()) ? ' <span>Tasten 1 bis 6</span>' : ''}</h5><div class="gg-gaeste-r">`;
     for (const [z, id, name] of o.TASTEN)
-      if (id !== 'fuehrung' || o.zuFuss) h += `<button type="button" class="gg-chip" data-ga="mach" data-k="${id}">${o.zuFuss ? `<kbd>${z}</kbd>` : ''}${name}</button>`; // prettier-ignore
+      if (id !== 'fuehrung' || o.zuFuss) h += `<button type="button" class="gg-chip" data-ga="mach" data-k="${id}">${o.zuFuss && !(window.GGFINGER && window.GGFINGER.an()) ? `<kbd>${z}</kbd>` : ''}${name}</button>`; // prettier-ignore
     h += `<button type="button" class="gg-chip${o.radio ? ' on' : ''}" data-ga="radio" aria-pressed="${!!o.radio}">Musik</button></div>`; // v26: the one music of the garden
     h += `<div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="fuss">${o.zuFuss ? 'Von oben zusehen' : 'Dazugehen'}</button><button type="button" class="gg-btn" data-ga="gleich" title="Das Fest zu Ende rechnen und gleich sehen, was der Garten braucht">Gleich auswerten</button></div>`;
     return h;

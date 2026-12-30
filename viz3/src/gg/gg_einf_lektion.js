@@ -413,7 +413,9 @@ export const GGEINLEKTION = (() => {
       titel: 'Umstellen',
       beginn: c => (c.n = WB().S.vor.length),
       satz: (c, mach) =>
-        `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, R dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`,
+        F()
+          ? `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, der Knopf „Drehen“ dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`
+          : `${mach ? 'Zieh eine Maschine an ihren neuen Platz' : 'Maschinen lassen sich ziehen'}: Grün passt, rot nicht, R dreht sie. Wird es zu eng, sagt es der Plan und bietet ein Dach im Hof an.`,
       ziel: () => q('#ggwbn [data-wn="kreis"]') || q('#ggwbn button'),
       weiter: () => 'Weiter',
       fertig: c => WB().S.vor.length > c.n && !WB().S.baut,

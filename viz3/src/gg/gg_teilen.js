@@ -78,7 +78,7 @@ export const GGTEILEN = (() => {
         b.parentNode.appendChild(f);
         f.select();
       };
-    if (!l) return void toast('Der Link wird noch gepackt. Gleich noch einmal klicken.', 2200);
+    if (!l) return void toast('Der Link wird noch gepackt. Gleich noch einmal versuchen.', 2200);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(gut, hand);
     else hand();
   }
@@ -208,6 +208,7 @@ export const GGTEILEN = (() => {
         id: 'ggteil',
         name: 'Geteilter Garten',
         platz: 'oben',
+        fest: true, // (V60: whose garden this is stays in sight, on a phone too)
         el: () => K,
         offen: () => !!K && !K.hidden,
         zu: karteZu,

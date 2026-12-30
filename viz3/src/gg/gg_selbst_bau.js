@@ -11,6 +11,8 @@ import { GGSREIN as R } from './gg_selbst_rein.js';
 import { GGSBILD as B3 } from './gg_selbst_bild.js';
 import { GGSGRIFFE } from './gg_selbst_griffe.js';
 import { GGSKERN } from './gg_selbst_kern.js';
+import { GGFINGER } from './gg_finger.js';
+const F = () => GGFINGER.an();
 export const GGSBAU = (() => {
   const { clamp, glatt, misch } = R,
     RAD = Math.PI / 180,
@@ -696,8 +698,10 @@ export const GGSBAU = (() => {
       HILFE = {
         stellen: [
           'Ins Wasser stellen',
-          `Maus hoch ${hebt}. Die Blase braucht einen Moment`,
-          'Klick, wenn sie mittig steht',
+          F()
+            ? `Finger hoch ${hebt}. Die Blase braucht einen Moment`
+            : `Maus hoch ${hebt}. Die Blase braucht einen Moment`,
+          F() ? 'Loslassen, wenn sie mittig steht' : 'Klick, wenn sie mittig steht',
         ],
       };
       S.mitKeil = keil;
@@ -975,8 +979,16 @@ export const GGSBAU = (() => {
       HILFE = {
         stellen: [
           wand ? 'Wand ins Lot stellen' : zwei ? 'Pfosten ins Lot stellen' : 'Ins Lot stellen',
-          `Maus links und rechts drückt ${wand ? 'die Wand' : 'es oben'} hin und her. Die Blase braucht einen Moment`,
-          zwei || wand ? 'Klick: Strebe fest' : 'Klick, wenn sie mittig steht',
+          F()
+            ? `Finger links und rechts drückt ${wand ? 'die Wand' : 'es oben'} hin und her. Die Blase braucht einen Moment`
+            : `Maus links und rechts drückt ${wand ? 'die Wand' : 'es oben'} hin und her. Die Blase braucht einen Moment`,
+          zwei || wand
+            ? F()
+              ? 'Loslassen: Strebe fest'
+              : 'Klick: Strebe fest'
+            : F()
+              ? 'Loslassen, wenn sie mittig steht'
+              : 'Klick, wenn sie mittig steht',
         ],
       };
       S.lehne = lehne;
@@ -1249,7 +1261,13 @@ export const GGSBAU = (() => {
       };
       HILFE = {
         heran: ['Balken zu zweit', 'Jeder fasst an seinem Ende an', 'Eins, zwei, hoch'],
-        richten: ['Einpassen', 'Den Balken mit der Maus auf die Bleistiftstriche führen', 'Klick lässt ihn ab'],
+        richten: [
+          'Einpassen',
+          F()
+            ? 'Den Balken mit dem Finger auf die Bleistiftstriche führen'
+            : 'Den Balken mit der Maus auf die Bleistiftstriche führen',
+          F() ? 'Loslassen lässt ihn ab' : 'Klick lässt ihn ab',
+        ],
         ab: ['Einpassen', 'Langsam und beide zugleich', ''],
       };
     }

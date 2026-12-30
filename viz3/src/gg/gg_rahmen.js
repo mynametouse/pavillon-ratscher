@@ -952,7 +952,7 @@ export const GG = (() => {
         'speichern laden datei leeren alles loeschen',
         'copy',
       ],
-      ['hilfe', 'So geht es', 'Gesten und Tasten dieser Ansicht', 'hilfe steuerung taste anleitung', 'eye'],
+      ['hilfe', 'So geht es', 'Was die Hände in dieser Ansicht tun', 'hilfe steuerung taste anleitung', 'eye'],
     ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
     // V60
     if (window.GGHANDYLINK)
@@ -1249,7 +1249,7 @@ export const GG = (() => {
               ).join('')}</div>`
             : '';
         }).join('') +
-        `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">Gesten und Tasten</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
+        `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">So geht es</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
@@ -1401,7 +1401,7 @@ export const GG = (() => {
           if (GPLAN.plannedClear) GPLAN.plannedClear();
         })
       )
-        toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
+        toast('Entwurf geleert. „Rückgängig“ holt alles zurück.', 3200);
       syncSel();
     } else if (a === 'teilen')
       safe(() => window.GGTEILEN.klick(b)); // v25-praxis

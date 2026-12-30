@@ -4,6 +4,7 @@
 //   GGHANDYLINK.zeige()     from „Was ist neu?“ (gg/gg_neu.js), the search and the help      .zu()  → true when it was open
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGHANDYLINK = (() => {
   const LIVE = 'https://mynametouse.github.io/pavillon-ratscher/',
     // LIVE as a code (qrcode 1.5.4, error correction M, made once: 33 × 33 fields)
@@ -44,13 +45,30 @@ export const GGHANDYLINK = (() => {
       );
     }
     const a = hier(),
-      handy = !!(window.GERAET && window.GERAET.finger),
-      code = !handy && a === LIVE;
-    el.innerHTML = `<div class="hl-k"><header><h3 id="gghandy-t">Der Garten auf dem Handy</h3><button type="button" class="gg-sq sm" data-hl="zu" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
-<div class="hl-in">${code ? `<svg class="hl-qr" viewBox="-3 -3 ${FELDER + 6} ${FELDER + 6}" role="img" aria-label="QR-Code zur Adresse des Gartens" shape-rendering="crispEdges"><path d="M-3-3h${FELDER + 6}v${FELDER + 6}h-${FELDER + 6}z" fill="#fff"/><path d="${CODE}" fill="#1d1f1a"/></svg>` : ''}<ol>
-${handy ? '' : `<li>${code ? 'Halt die Kamera deines Handys auf das Muster und tippe auf den Link.' : 'Öffne diese Adresse auf deinem Handy.'} Es ist dieselbe Adresse wie hier: <span class="hl-a">${esc(a.replace(/^https:\/\//, ''))}</span></li>`}
-<li>Leg ihn dir auf den Home-Bildschirm: im Browser auf <b>Teilen</b>, dann <b>Zum Home-Bildschirm</b>. Danach öffnet er sich wie eine App.</li>
-<li>Jedes Gerät merkt sich seine eigenen Entwürfe. Willst du einen mitnehmen, sichere ihn unter <b>Entwürfe</b> als Datei und lade ihn auf dem anderen Gerät wieder.</li></ol></div></div>`; // prettier-ignore
+      handy = GGFINGER.an(),
+      app =
+        handy &&
+        (navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches)),
+      code = !handy && a === LIVE,
+      L = [];
+    if (!handy)
+      L.push(
+        (code
+          ? 'Halt die Kamera deines Handys auf das Muster und tippe auf den Link. Es ist dieselbe Adresse wie hier:'
+          : 'Öffne auf deinem Handy dieselbe Adresse wie hier:') +
+          ` <span class="hl-a" translate="no">${esc(a.replace(/^https:\/\//, ''))}</span>`
+      );
+    if (!app)
+      L.push(
+        'Leg ihn dir dort auf den Home-Bildschirm: im Browser auf <b>Teilen</b>, dann <b>Zum Home-Bildschirm</b>. Danach öffnet er sich wie eine App.',
+        // (Safari empties what a page has stored after seven days of use without a visit; a page on the home screen counts its own days: webkit.org, „Full Third-Party Cookie Blocking and More“)
+        'Plane am besten gleich in dieser App, sie behält deine Entwürfe. Der Browser kann sie löschen, wenn du die Seite eine Woche lang nicht benutzt.'
+      );
+    L.push(
+      'Jedes Gerät hat seine eigenen Entwürfe. Willst du einen mitnehmen, sichere ihn unter <b>Entwürfe</b> als Datei und lade ihn auf dem anderen Gerät.'
+    );
+    el.innerHTML = `<div class="hl-k"><header><h3 id="gghandy-t">${app ? 'Entwürfe mitnehmen' : handy ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy'}</h3><button type="button" class="gg-sq sm" data-hl="zu" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+<div class="hl-in">${code ? `<svg class="hl-qr" viewBox="-3 -3 ${FELDER + 6} ${FELDER + 6}" role="img" aria-label="QR-Code zur Adresse des Gartens" shape-rendering="crispEdges"><path d="M-3-3h${FELDER + 6}v${FELDER + 6}h-${FELDER + 6}z" fill="#fff"/><path d="${CODE}" fill="#1d1f1a"/></svg>` : ''}<ol${L.length < 2 ? ' class="eins"' : ''}>${L.map(z => `<li>${z}</li>`).join('')}</ol></div></div>`; // prettier-ignore
     el.hidden = false;
     const b = el.querySelector('[data-hl]');
     if (b && !handy) b.focus();

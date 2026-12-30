@@ -719,7 +719,7 @@ export const GGLUFT = (() => {
       t = GGFINGER.an()
         ? 'Ziehen versetzt ihn. Höhe, Krone und Art stellst du unten ein, auch dass er nicht mehr steht.'
         : 'Ziehen versetzt ihn, Pfeiltasten schieben 10 cm. Steht dort keiner mehr: <span class="gg-key">Entf</span>. Höhe, Krone und Art stellst du rechts ein.';
-    else if (U.was === 'baum') t = 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl links die Art und klick.';
+    else if (U.was === 'baum') t = 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl die Art und setz ihn hin.';
     else if (U.was === 'zaun') {
       t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen.';
       k = knopf('zneu', 'Neuer Zaun');

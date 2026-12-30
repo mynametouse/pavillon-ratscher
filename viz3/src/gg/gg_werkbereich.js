@@ -1109,7 +1109,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
       .map(([k, n]) => chip('wbe', k, n, S.ebene === k))
       .join('')}</div>
 <div class="wb-plan">${FWBILD.svg(E.W, E.st, E.plan, E.moebel, { ebene: S.ebene, ort: S.ort, licht: E.licht })}</div>
-<p class="wb-unter">${S.ebene === 'weg' ? `Ein Brett legt hier ${zahl(E.plan.m)} Meter zurück. Klick auf einen Platz, und die Ansicht fliegt hin.` : S.ebene === 'lager' ? 'Was hängt, braucht keinen Boden: Wände und Dach tragen das Lager.' : esc(E.V.strom.satz)}</p>
+<p class="wb-unter">${S.ebene === 'weg' ? `Ein Brett legt hier ${zahl(E.plan.m)} Meter zurück. Wähl einen Platz, und die Ansicht fliegt hin.` : S.ebene === 'lager' ? 'Was hängt, braucht keinen Boden: Wände und Dach tragen das Lager.' : esc(E.V.strom.satz)}</p>
 <ol class="wb-liste">${L.map(q => `<li${q.ort === S.ort && S.ort ? ' class="an"' : ''}><button type="button" data-wbo="${q.ort}"><i>${q.nr || ''}</i><span><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span></button></li>`).join('')}</ol>`; // prettier-ignore
   }
   const einO = () => ({ hat: hat(), stufen: FWERKST.STUFEN, sel: GGWOBEN.S.sel, var: M.var, auf: !!S.falt.spaeter });

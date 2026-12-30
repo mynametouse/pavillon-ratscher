@@ -506,7 +506,7 @@ import { GGFINGER } from './gg_finger.js';
                 ? 'im Entwurf verändert'
                 : 'steht heute im Garten',
           text: nb
-            ? d.name + ' – hinfliegen und an den echten Platz ziehen, R dreht. Das gilt überall, nicht nur im Entwurf.'
+            ? d.name + ' – hinfliegen und an den echten Platz ziehen. Das gilt überall, nicht nur im Entwurf.'
             : d.name +
               (d.fest
                 ? ' von heute – im Entwurf entfernen.'

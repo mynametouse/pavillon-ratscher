@@ -1341,7 +1341,7 @@ const UI = (() => {
     el.innerHTML =
       '<h3>Einrichtung<button type="button" class="x" aria-label="Schließen">×</button></h3>' +
       '<nav class="stabs" role="tablist"></nav><h4>Stil</h4><div class="sstyles"></div><h4>Akzentfarbe</h4><div class="saccents"></div>' +
-      '<p class="fnote">Ein Klick stellt Farben, Stoffe und Möbel des Gebäudes um. Die Wahl bleibt in diesem Browser gespeichert.</p>';
+      '<p class="fnote">Eine Karte stellt Farben, Stoffe und Möbel des Gebäudes um. Die Wahl bleibt in diesem Browser gespeichert.</p>';
     HOST().appendChild(el);
     el.querySelector('.x').addEventListener('click', () => open(false));
     U.el = el;
@@ -1459,9 +1459,7 @@ const UI = (() => {
       // the first time inside one of these buildings: a hint, the button glows for a while
       if (k && !STIL.x('hint') && LATE.PLAY) {
         STIL.x('hint', 1);
-        LATE.PLAY.think(
-          'Neu: Mit „Einrichtung“ oben rechts stellst du Stil und Farben dieses Gebäudes mit einem Klick um.'
-        );
+        LATE.PLAY.think('Neu: Mit „Einrichtung“ oben rechts stellst du Stil und Farben dieses Gebäudes um.');
         U.btn.classList.add('new');
         setTimeout(() => U.btn.classList.remove('new'), 9000);
       }

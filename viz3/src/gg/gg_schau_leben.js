@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { GGTEXTE } from './gg_schau_texte.js';
 import { GGLREIN } from './gg_leben_rein.js';
 import { GGTON } from './gg_schau_ton.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGLEBEN = (() => {
   const LEER = {
     stage: null,
@@ -855,8 +856,25 @@ export const GGLEBEN = (() => {
       el.dataset.spiel = p.spiel;
       el.innerHTML =
         `<div class="gle-pt"><b>${esc(p.titel)}</b><span><kbd>${esc(o.taste || 'E')}</kbd> ${esc(p.hilfe)}</span></div>` +
-        `<svg viewBox="0 0 320 92" xmlns="${N}">${BILD[p.spiel](art)}</svg><strong hidden></strong><button type="button" data-gle="nur" title="Die kleinen Geschicklichkeiten abschalten – im Feierabend wieder an">Nur bauen</button>`;
-      el.querySelector('button').addEventListener('click', () => {
+        `<svg viewBox="0 0 320 92" xmlns="${N}">${BILD[p.spiel](art)}</svg><strong hidden></strong><button type="button" data-gle="nur" title="Die kleinen Geschicklichkeiten abschalten – im Feierabend wieder an">Nur bauen</button>` +
+        // (V60: fingers have no E – a button that is it, held as long as the finger lies on it)
+        (GGFINGER.an() ? '<button type="button" class="gle-taste">Drücken</button>' : '');
+      const tst = el.querySelector('.gle-taste');
+      if (tst)
+        for (const [n, unten] of [
+          ['pointerdown', true],
+          ['pointerup', false],
+          ['pointercancel', false],
+        ])
+          tst.addEventListener(n, e => {
+            e.stopPropagation();
+            e.preventDefault();
+            try {
+              if (unten) tst.setPointerCapture(e.pointerId);
+            } catch (err) {} // (a finger that is gone again)
+            GGFINGER.halte('e', unten);
+          });
+      el.querySelector('[data-gle="nur"]').addEventListener('click', () => {
         einstellung('probe', false);
         const f = P.gerufen.splice(0);
         p.abbrechen();

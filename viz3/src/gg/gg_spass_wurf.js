@@ -240,6 +240,11 @@ export const GGSPWURF = (() => {
     GGSPASS.nutze({
       X,
       tat: () => 'Loslassen',
+      finger: () => [
+        ['Loslassen', 'e'],
+        ['Mehr Steine', 'q'],
+        ['Entladen', 'Escape'],
+      ],
       ende: () => {
         if (X.z.st === 'bereit') loesen(X);
       },
@@ -280,7 +285,10 @@ export const GGSPWURF = (() => {
   }
   const VOLL = ['', 'wenig Steine', 'halb voll', 'gut gefüllt', 'randvoll'];
   function sag(X) {
-    GGSPASS.hinweis(`Umschauen dreht das Gestell · Q legt Steine nach (${VOLL[X.z.n]}) · Esc entlädt`);
+    GGSPASS.hinweis(
+      `Umschauen dreht das Gestell · Q legt Steine nach (${VOLL[X.z.n]}) · Esc entlädt`,
+      `Umschauen dreht das Gestell · ${VOLL[X.z.n]}`
+    );
   }
   function stein(X) {
     const alt = X.z.n;

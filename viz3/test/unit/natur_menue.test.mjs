@@ -25,6 +25,12 @@ test('one place, one window: the new one takes it, a list of the bar goes with e
   assert.deepEqual(F.weicht(W[1], W), ['projekte', 'werkzeuge']);
   assert.deepEqual(F.weicht(W[3], W), ['werkzeuge']);
   assert.deepEqual(F.weicht(null, W), []);
+  // V60: a phone held upright has one place for all of them; a list only lies over the window, what has the whole screen is no neighbour, and one can say that it stays
+  const N = [{ id: 'jahre', platz: 'oben' }, { id: 'bluete', platz: 'unten' }, { id: 'gast', platz: 'oben', fest: true }, { id: 'neu', platz: 'ganz' }, { id: 'liste', platz: 'menue' }, { id: 'pflege', platz: 'links' }]; // prettier-ignore
+  assert.deepEqual(F.weicht(N[5], N), ['liste']);
+  assert.deepEqual(F.weicht(N[5], N, true), ['jahre', 'bluete', 'liste']);
+  assert.deepEqual(F.weicht(N[4], N, true), []);
+  assert.deepEqual(F.weicht(N[3], N, true), ['liste']);
 });
 
 test('planning and walking remember for themselves', () => {
@@ -55,7 +61,11 @@ test('the properties give way to the thing, and do not hop to and fro', () => {
   assert.equal(F.seite('links', [1000, 200, 1100, 300], R, L), 'links', 'it stays where it went');
   assert.equal(F.seite('links', [700, 200, 800, 300], R, L), 'links');
   assert.equal(F.seite('links', [400, 200, 500, 300], R, L), 'rechts');
-  assert.equal(F.seite('rechts', [330, 200, 1260, 300], R, L), 'rechts', 'a way through the whole garden: no better place');
+  assert.equal(
+    F.seite('rechts', [330, 200, 1260, 300], R, L),
+    'rechts',
+    'a way through the whole garden: no better place'
+  );
   assert.equal(F.seite('links', null, R, L), 'links');
 });
 
@@ -97,11 +107,22 @@ test('the start page finds the garden one has begun: the draft shown last, else 
   assert.equal(M.entwurf({ items: [] }, { items: [{ id: 'apfel', st: 'gepflanzt' }] }), null);
   const d = M.entwurf(
     { items: [it(1), it(2), it(3, 'leitung')], best: {}, entw: { cur: 'B', rest: {}, namen: { B: ' Am Bach ' } } },
-    { items: [{ id: 'apfel', x: 1, y: 1 }, { id: 'linde', st: 'gepflanzt' }] }
+    {
+      items: [
+        { id: 'apfel', x: 1, y: 1 },
+        { id: 'linde', st: 'gepflanzt' },
+      ],
+    }
   );
   assert.deepEqual(d, { k: 'B', name: 'Am Bach', dinge: 2, pflanzen: 1, bestand: 0 });
   const e = M.entwurf(
-    { items: [], entw: { cur: 'A', rest: { B: { items: [it(1)] }, C: { items: [it(1), it(2)], pfl: [{ id: 'apfel', x: 0, y: 0 }] }, D: null } } },
+    {
+      items: [],
+      entw: {
+        cur: 'A',
+        rest: { B: { items: [it(1)] }, C: { items: [it(1), it(2)], pfl: [{ id: 'apfel', x: 0, y: 0 }] }, D: null },
+      },
+    },
     null
   );
   assert.equal(e.k, 'C');
@@ -115,9 +136,15 @@ test('the start page finds the garden one has begun: the draft shown last, else 
 test('… and says it in one line', () => {
   const T = (y, m, d, h) => new Date(y, m, d, h).getTime(),
     jetzt = T(2026, 11, 23, 9);
-  assert.equal(M.satz({ dinge: 18, pflanzen: 42 }, T(2026, 11, 22, 23), jetzt), '18 Dinge und 42 Pflanzen geplant, zuletzt gestern');
+  assert.equal(
+    M.satz({ dinge: 18, pflanzen: 42 }, T(2026, 11, 22, 23), jetzt),
+    '18 Dinge und 42 Pflanzen geplant, zuletzt gestern'
+  );
   assert.equal(M.satz({ dinge: 1, pflanzen: 0 }, T(2026, 11, 23, 1), jetzt), 'ein Ding geplant, zuletzt heute');
-  assert.equal(M.satz({ dinge: 0, pflanzen: 1 }, T(2026, 10, 3, 8), jetzt), 'eine Pflanze geplant, zuletzt am 3. November');
+  assert.equal(
+    M.satz({ dinge: 0, pflanzen: 1 }, T(2026, 10, 3, 8), jetzt),
+    'eine Pflanze geplant, zuletzt am 3. November'
+  );
   assert.equal(M.satz({ dinge: 2, pflanzen: 0 }, 0, jetzt), '2 Dinge geplant');
 });
 
@@ -125,7 +152,11 @@ test('V54: the general planner lies beside the garden, from a preview too, on a 
   const an = u => M.planer(new URL(u)),
     web = 'https://mynametouse.github.io/pavillon-ratscher/planer/?von=ratscher';
   for (const u of ['', 'index.html?modus=garten#x', 'vorschau/V54/', 'vorschau/V54/index.html'])
-    assert.equal(new URL(an('https://mynametouse.github.io/pavillon-ratscher/' + u), 'https://mynametouse.github.io/').href, web, u);
+    assert.equal(
+      new URL(an('https://mynametouse.github.io/pavillon-ratscher/' + u), 'https://mynametouse.github.io/').href,
+      web,
+      u
+    );
   assert.equal(an('http://localhost:8965/index.html?modus=garten'), '/planer/?von=ratscher');
   assert.equal(an('file:///home/x/index.html'), web);
   assert.equal(an('https://example.org/copy/'), web);

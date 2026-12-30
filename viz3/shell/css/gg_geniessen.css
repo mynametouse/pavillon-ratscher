@@ -2,7 +2,7 @@
    also for what comes later; what stays is what one uses (a talk, the harvest, a machine's window, the piano, resting) and three things of its own: the
    sign at a thing, a quiet line, the way back. */
 body[data-gggenuss="2"] #p-3d>*{transition:opacity .6s ease}
-body[data-gggenuss="1"] #p-3d>:not(#stage):not(#gggwink):not(#gggzeile):not(#gggzurueck):not(#ggglicht):not(#loading):not(#menu):not(#npcpanel):not(#npcsub):not(#machwin):not(#gearwin):not(#werkbuch):not(#clockwin):not(#invwin):not(#piano):not(#ggernte):not(#toast):not(#actrow):not(.vw-bleibt):not(.ggg-bleibt),
+body[data-gggenuss="1"] #p-3d>:not(#stage):not(#gggwink):not(#gggzeile):not(#gggzurueck):not(#ggglicht):not(#gggweg):not(#loading):not(#menu):not(#npcpanel):not(#npcsub):not(#machwin):not(#gearwin):not(#werkbuch):not(#clockwin):not(#invwin):not(#piano):not(#ggernte):not(#toast):not(#actrow):not(.vw-bleibt):not(.ggg-bleibt),
 body[data-gggenuss="1"] #stage>:not(canvas):not(#gggaestesp):not(#gggaestebild):not(.vw-bleibt):not(.ggg-bleibt){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .45s ease,visibility 0s .45s!important}
 body[data-gggenuss="1"] header.top{display:none}
 /* of the action row only what the kitchen makes of the basket stays: key, small picture, name – like the sign at a thing, no buttons (gg/gg_kochen.js) */
@@ -40,5 +40,5 @@ body[data-gggenuss="1"] #p-3d>#npcsub.think{left:50%;right:auto;bottom:88px;tran
 #gggzurueck kbd{padding:3px 5px;border:1px solid rgba(255,250,240,.4);border-radius:5px;background:none;font:500 10.5px/1 var(--f-mono);color:inherit}
 :is(#gggzurueck,#ggglicht):focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggglicht{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 42px)}
-body[data-ruhe="1"] :is(#gggzurueck,#ggglicht){opacity:0!important;pointer-events:none!important}
+body[data-ruhe="1"] :is(#gggzurueck,#ggglicht,#gggweg){opacity:0!important;pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){#gggwink,#gggzeile,#gggzurueck{transition:none}}

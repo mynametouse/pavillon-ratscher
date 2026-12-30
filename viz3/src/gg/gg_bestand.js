@@ -1689,7 +1689,9 @@ export const GGBEST = (() => {
     if (SETZ.n === 1)
       toast(
         A.name +
-          ' steht jetzt da – überall als Baum von heute. Weiter klicken setzt den nächsten; Esc hört auf, dann lässt sich jeder anklicken und ändern.',
+          (window.GGFINGER && window.GGFINGER.an()
+            ? ' steht jetzt da, überall als Baum von heute. Weiter tippen setzt den nächsten; „Weglegen“ hört auf, dann lässt sich jeder antippen und ändern.'
+            : ' steht jetzt da – überall als Baum von heute. Weiter klicken setzt den nächsten; Esc hört auf, dann lässt sich jeder anklicken und ändern.'),
         5200
       );
     return true;
@@ -1890,7 +1892,7 @@ export const GGBEST = (() => {
       name: A.name,
       bild: bildUrl('heutebaum', art) || artBild(art),
       zeile: A.satz,
-      text: `${A.name} – ${A.satz}. ${A.gruppe === 'strauch' ? 'Ein Strauch, der' : 'Ein Baum, der'} heute schon da steht und im Modell fehlt: wählen und dorthin klicken, wo er steht, im Garten, bei den Nachbarn oder am Weg. Etwa ${de(A.h, 0)} m hoch, Mausrad ändert die Größe.`,
+      text: `${A.name} – ${A.satz}. ${A.gruppe === 'strauch' ? 'Ein Strauch, der' : 'Ein Baum, der'} heute schon da steht und im Modell fehlt: wählen und dorthin setzen, wo er steht, im Garten, bei den Nachbarn oder am Weg. Etwa ${de(A.h, 0)} m hoch, die Größe lässt sich ändern.`,
       gruppe: 'Hier steht ein Baum',
       unter: GRUPPEN[A.gruppe],
       pflanze: A.pflanze || null,
@@ -2043,9 +2045,12 @@ export const GGBEST = (() => {
     setTimeout(() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
+      const F = window.GGFINGER && window.GGFINGER.an(); // (V60: a phone has less room, and the introduction says the rest)
       toast(
-        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
-        9000
+        F
+          ? 'Auch was heute im Garten steht, lässt sich verändern: antippen und ziehen.'
+          : 'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
+        F ? 5000 : 9000
       );
     }, 2500);
   });

@@ -759,7 +759,10 @@ export const GGTBBLICK = (() => {
     const b = document.createElement('footer');
     b.className = 'gg-tbk-fuss';
     b.innerHTML =
-      '<label class="gg-tbk-regler"><span>Modell</span><input type="range" min="0" max="100" step="1" data-tbk-mix aria-label="Wie stark das Foto zu sehen ist"><span>Foto</span></label><span class="gg-tbk-leise">Ziehen dreht den Blick, <span class="gg-key">W</span> <span class="gg-key">A</span> <span class="gg-key">S</span> <span class="gg-key">D</span> gehen, das Mausrad zoomt</span>';
+      '<label class="gg-tbk-regler"><span>Modell</span><input type="range" min="0" max="100" step="1" data-tbk-mix aria-label="Wie stark das Foto zu sehen ist"><span>Foto</span></label>' +
+      (window.GGFINGER && window.GGFINGER.an()
+        ? '<span class="gg-tbk-leise">Wischen dreht den Blick</span>'
+        : '<span class="gg-tbk-leise">Ziehen dreht den Blick, <span class="gg-key">W</span> <span class="gg-key">A</span> <span class="gg-key">S</span> <span class="gg-key">D</span> gehen, das Mausrad zoomt</span>');
     if (o.frueher)
       b.insertAdjacentHTML(
         'afterbegin',
@@ -854,7 +857,7 @@ export const GGTBBLICK = (() => {
         )
         .join('')}</div>`;
     h +=
-      '</section><section class="gg-tbk-p"><h4><i>2</i>Zwei Stellen anklicken</h4><div data-tbk-paare></div></section>';
+      '</section><section class="gg-tbk-p"><h4><i>2</i>Zwei Stellen markieren</h4><div data-tbk-paare></div></section>';
     h += '<details class="gg-tbk-fein"><summary>Fein einstellen</summary>';
     for (const [k, name, a, b, st] of [
       ['fov', 'Bildwinkel', 15, 95, 0.5],
@@ -989,7 +992,7 @@ export const GGTBBLICK = (() => {
     const n = S.paare.length;
     if (S.halb)
       wort(
-        `<b>Dieselbe Stelle ${S.vorlage ? 'im früheren Foto' : 'im Modell'}</b> anklicken <span class="gg-key">Esc</span>`
+        `<b>Dieselbe Stelle ${S.vorlage ? 'im früheren Foto' : 'im Modell'}</b> markieren${window.GGFINGER && window.GGFINGER.an() ? '' : ' <span class="gg-key">Esc</span>'}`
       );
     else if (!n && !S.platz)
       wort(
@@ -998,7 +1001,7 @@ export const GGTBBLICK = (() => {
           : 'Zuerst links im Plan: <b>Wo hast du gestanden?</b>'
       );
     else if (!n)
-      wort(`Eine feste Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b> anklicken, zum Beispiel eine Hausecke`);
+      wort(`Eine feste Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b> markieren, zum Beispiel eine Hausecke`);
     else if (n === 1)
       wort(
         `Gut. Jetzt eine zweite Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b>, möglichst weit weg von der ersten`
@@ -1078,7 +1081,7 @@ export const GGTBBLICK = (() => {
   function klickFinden(e) {
     const [u, v] = spot(e);
     if (!S.halb) {
-      if (!imFoto(u, v)) return void wort('Erst eine Stelle <b>im Foto</b> anklicken');
+      if (!imFoto(u, v)) return void wort('Erst eine Stelle <b>im Foto</b> markieren');
       if (S.paare.length >= 12) return;
       S.halb = { u, v };
       schnappe();

@@ -1070,7 +1070,7 @@ export const GGTAGEBUCH = (() => {
         kleine(e, n) +
         `<div class="gg-tb-ort"><div><div class="gg-tb-tun"><button type="button" class="gg-tb-b" data-tb="richte">${ic('kamera', 15)}${f.sp ? 'Standpunkt ändern' : 'Standpunkt finden'}</button>${e.fotos.length < R.MAXFOTOS ? `<button type="button" class="gg-tb-l" data-tb="dazu">${ic('plus', 13)}Noch ein Foto</button>` : ''}</div></div></div>`;
     } else
-      h += `<button type="button" class="gg-tb-ablage" data-tb="dazu">${ic('kamera', 30)}<b>${U.laedt ? 'Einen Augenblick …' : 'Foto hierher ziehen'}</b><span>oder klicken und auswählen</span></button>`;
+      h += `<button type="button" class="gg-tb-ablage" data-tb="dazu">${ic('kamera', 30)}<b>${U.laedt ? 'Einen Augenblick …' : window.GGFINGER && window.GGFINGER.an() ? 'Ein Foto dazu' : 'Foto hierher ziehen'}</b><span>${window.GGFINGER && window.GGFINGER.an() ? 'antippen: aufnehmen oder auswählen' : 'oder klicken und auswählen'}</span></button>`;
     fuell('links', h);
     if (U.html.rechts === 'edit:' + E.id) return zeitZeile(e); // the fields keep what is being typed
     const p = plan(),

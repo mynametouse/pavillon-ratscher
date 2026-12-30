@@ -122,12 +122,16 @@ export const GGSPKUGEL = (() => {
     if (!GGSPASS.nutzung || GGSPASS.nutzung.X !== X) return;
     const n = X.z.nr,
       A = ARTEN[X.z.art || 0];
-    if (n >= 7) return void GGSPASS.hinweis('Alle geworfen · <b>E</b> sammelt sie ein · <b>Esc</b> hört auf');
+    if (n >= 7)
+      return void GGSPASS.hinweis('Alle geworfen · <b>E</b> sammelt sie ein · <b>Esc</b> hört auf', 'Alle geworfen');
     const kraft = X.z.zieht ? Math.round(X.z.kraft * 10) : 0;
     GGSPASS.hinweis(
       X.z.zieht
         ? `Loslassen wirft · ${'▮'.repeat(kraft)}${'▯'.repeat(10 - kraft)}`
-        : `${n ? (n % 2 ? 'Helle' : 'Dunkle') + ' Kugel' : 'Schweinchen'} · <b>E</b> halten und loslassen · <b>Q</b> ${A.name}`
+        : `${n ? (n % 2 ? 'Helle' : 'Dunkle') + ' Kugel' : 'Schweinchen'} · <b>E</b> halten und loslassen · <b>Q</b> ${A.name}`,
+      X.z.zieht
+        ? `Loslassen wirft · ${'▮'.repeat(kraft)}${'▯'.repeat(10 - kraft)}`
+        : `${n ? (n % 2 ? 'Helle' : 'Dunkle') + ' Kugel' : 'Schweinchen'} · halten holt aus, loslassen wirft`
     );
   }
   function spielen(X) {
@@ -164,6 +168,17 @@ export const GGSPKUGEL = (() => {
     GGSPASS.nutze({
       X,
       tick: halte,
+      finger: () =>
+        X.z.nr >= 7
+          ? [
+              ['Einsammeln', 'e'],
+              ['Aufhören', 'Escape'],
+            ]
+          : [
+              ['Werfen', 'e', 1],
+              [ARTEN[X.z.art || 0].name, 'q'],
+              ['Aufhören', 'Escape'],
+            ],
       taste: (k, an, e) => {
         if (k === 'q') {
           if (an && !e.repeat && !X.z.zieht) {

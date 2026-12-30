@@ -26,6 +26,7 @@ import { GGSBILD } from './gg_selbst_bild.js';
 import { GGSARME } from './gg_selbst_arme.js';
 import { GGSKERN } from './gg_selbst_kern.js';
 import { GGSBAU } from './gg_selbst_bau.js';
+import { GGFINGER } from './gg_finger.js';
 export const GGSELBST = (() => {
   const { clamp, glatt } = R;
   const safe = (f, d) => {
@@ -373,7 +374,9 @@ export const GGSELBST = (() => {
     nageln: 'Nageln',
   };
   const MAUS =
-    '<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9"/><path d="M11 2v9M2 11h18"/><path class="k" d="M3 10.500C3 5.500 6 3 10.300 3v7.500z"/></svg>';
+      '<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9"/><path d="M11 2v9M2 11h18"/><path class="k" d="M3 10.500C3 5.500 6 3 10.300 3v7.500z"/></svg>',
+    HAND =
+      '<svg viewBox="0 0 22 30" aria-hidden="true"><path d="M7.500 17V6.800a1.900 1.900 0 0 1 3.800 0V14l6 1.300a2.400 2.400 0 0 1 1.900 2.700l-.9 6.200a3.500 3.500 0 0 1-3.500 3h-3.600a3.500 3.500 0 0 1-2.900-1.500l-4.200-6.100a1.800 1.800 0 0 1 2.800-2.300z"/></svg>';
   let E = null; // the page's elements
   function oberflaeche(host) {
     const el = document.createElement('div');
@@ -383,7 +386,7 @@ export const GGSELBST = (() => {
       '<aside class="gsb-zettel" hidden><small></small><b></b><span></span></aside>' +
       '<ol class="gsb-wege" aria-label="Was zu tun ist"></ol>' +
       '<div class="gsb-knoepfe"><button type="button" class="gg-btn" data-g="lass" title="Diesen Handgriff macht der Trupp (N)">Überspringen</button><button type="button" class="gg-btn" data-g="ende" title="Aufhören und zurück (Esc)">Zurück</button></div>' +
-      `<div class="gsb-hilfe" role="status" hidden>${MAUS}<div><b></b><span></span></div><kbd></kbd></div>` +
+      `<div class="gsb-hilfe" role="status" hidden>${GGFINGER.an() ? HAND : MAUS}<div><b></b><span></span></div><kbd></kbd></div>` +
       '<div class="gsb-warn" role="status" hidden></div>' +
       '<section class="gsb-karte" hidden></section>';
     host.appendChild(el);
@@ -403,18 +406,30 @@ export const GGSELBST = (() => {
     const zeig = e => {
       if (!S || !S.K) return;
       const r = feld.getBoundingClientRect();
-      S.zeig = [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
+      // (V60: a finger lies on what it moves: the tool is a thumb's width above it)
+      const hoch = e.pointerType === 'touch' ? Math.min(0.3, 120 / Math.max(1, r.height)) : 0;
+      S.zeig = [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2 + hoch];
       S.K.zeiger(S.zeig[0], S.zeig[1]);
     };
     feld.addEventListener('pointermove', zeig);
+    // V60: a mouse points first and clicks then; a finger that comes down already presses. So it points as long as it lies there and lets go when it is right; only what one holds
+    // down – the drill, the driver, the hammer drawn back – is held down from the start, and the saw follows it without any button
+    let hebt = false;
     feld.addEventListener('pointerdown', e => {
       if (e.button) return;
       zeig(e);
       safe(() => feld.setPointerCapture(e.pointerId));
-      taste(true);
+      const will = e.pointerType === 'touch' && S && S.K && S.ph === 'tun' ? String(S.K.hilfe.taste || '') : null;
+      hebt = will !== null && /^(Klick|Loslassen|Tippen)/.test(will);
+      if (will === null || /^Halten/.test(will)) taste(true);
       e.preventDefault();
     });
-    for (const n of ['pointerup', 'pointercancel']) feld.addEventListener(n, () => taste(false));
+    for (const n of ['pointerup', 'pointercancel'])
+      feld.addEventListener(n, () => {
+        if (hebt && n === 'pointerup') taste(true);
+        hebt = false;
+        taste(false);
+      });
     for (const n of ['wheel', 'contextmenu', 'dblclick'])
       feld.addEventListener(n, e => (e.preventDefault(), e.stopPropagation()), { passive: false });
     el.addEventListener('click', e => {
@@ -494,7 +509,7 @@ export const GGSELBST = (() => {
     const i = Math.min(B.i, B.N - 1),
       L = aufgaben(B, i);
     if (!L.length) {
-      toast('Bei diesem Schritt geht es zu Fuß: hingehen, anpacken, E drücken.', 3600);
+      toast('Bei diesem Schritt geht es zu Fuß: hingehen und anpacken.', 3600);
       window.GGSCHAU.wechsle('selbst');
       return true;
     }
