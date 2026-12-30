@@ -10,6 +10,20 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F11 · 30.12.2026, 21:53 · Grundstück, Schrebergarten oder nur der Garten
+
+> „Wie kriegst du es hin, letztendlich einen Kompromiss zu finden bei der Suche des richtigen oder automatischen Suche des richtigen Gartengrundstücks, wenn du zum Teil anhand der Form und Kontur erkennst und zum Teil anhand des Katasters und Katasterplans. Was hätte denn für dich dann Vorrang und was würde Sinn machen, vorrangig zu integrieren oder optional einzustellen … Manchmal geht es ja um das Grundstück und manchmal geht es eben um einen Schrebergarten in einer Kolonie. Manchmal geht es auch wirklich nur um den Garten auf einem Grundstück. Es müsste allerdings so einfach wie möglich sein, die automatische Vorauswahl, aber auch spätere Anpassungen einzurichten oder umzusetzen für den Nutzer.“
+
+So habe ich es ihm vorgeschlagen (21:56), und so gilt es:
+
+1. **Das Kataster hat Vorrang.** Ein Klick nimmt das Flurstück. An dieser Linie hängen Abstände und Nachbarrecht, das Luftbild ändert daran nichts.
+2. **Das Luftbild springt nur ein, wo das Kataster die Frage nicht beantworten kann:** in einer Schrebergarten-Anlage (vorher OpenStreetMap), und auf einem Grundstück über 2.500 m² auf Wunsch („Ist nur ein Teil davon dein Garten?“).
+3. **„Nur der Garten“ ist keine andere Grenze**, sondern eine Angabe für die Vorschläge: Was vor dem Haus liegt, bleibt, wie es ist (`W.nurGarten`, Frage `wo` in `entwurf_fragen.js`, ein Schalter im Regal). Jederzeit änderbar.
+4. **Später ändern:** in „Meine Gärten“ steht im Menü jedes Gartens „Grenze ändern“ (`neu.html?aendern=<id>`), was geplant ist, bleibt an seinem Platz. Kleine Korrekturen gehen wie bisher im 3D-Garten, Regal „Heute“, „Grenze“.
+5. Keine Einstellungen vorab: ein Klick, ein fertiger Vorschlag, höchstens drei Knöpfe.
+
+**Macht der Ratscher-Chat** im Rahmen von F7.
+
 ## F10 · 30.12.2026, 18:27 und 20:10 · Umstellen statt anfassen
 
 > „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern und auch ein bisschen unklar mit den Worten anfassen, weil anfassen klingt halt wie anfassen und wie verschieben oder verändern, aber auch die Steuerung dabei irgendwas umzustellen ist ein bisschen unpraktisch, finde ich, oder schwierig. Probier das mal aus, versuch zu verbessern, danke. Also umstellen und alles Mögliche.“ – „Anfassen praktisch machen“
