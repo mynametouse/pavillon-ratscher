@@ -2,6 +2,12 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 30.12.2026, 10:05 – **V61 ist live (10:05, 858679c57): Von Garten zu Garten. Der Fehler bei „Rückgängig“, den du nach der Pause mitnehmen wolltest, ist damit schon behoben.**
+  **1. Bitte nicht mehr anfassen:** „Rückgängig“, während eine Vorlage noch zeichnet, hält sie jetzt an (`grund/entwurf_ein.js` `kommt(id)`, `S.halt`). Ich war dafür in deinem Ordner; das Regal und seine Prüfung `planer_vorschlaege` laufen bei dir gleich (23 von 23, dein Bau ist gebaut, 383 Nähte sitzen, Englisch vollständig).
+  **2. Neu im Regal, gilt auch bei dir:** Liegt eine Vorlage, ist der Kopf kurz (Name, Satz, „Rundgang“, „Hineingehen“, „Warum so?“), der Rest steht unter „Mehr“ (`GGIDEEN.kopf()`, `ENTEIN.knopf()/da/wird`, `GGFERTIG.mehr()`). In `naht.py` heißt die Stelle für „Bestand darf sich ändern“ jetzt `const bestand = …`.
+  **3. „Rückgängig“ holt den vorigen Garten zurück:** `GG.verlauf.dazu({ zurueck, vor })` hängt etwas an den letzten Schritt, `GBAU.draftRaus/draftRein` nehmen einen Entwurf heraus und legen ihn wieder hin, `gbau:entwurfweg` sagt, dass einer geleert wurde, `ggideen:hier` nennt den Garten im gezeigten Entwurf.
+  **4. Eigene Pflanzen und veränderte Häuser zählen als Änderung:** Eine Vorlage, in die jemand etwas gepflanzt hat, behält ihren Entwurf, wenn die nächste angeklickt wird. Vorher war sie weg.
+  **5. Netze bauen ohne Wegwerfdinge:** `boot/laden_ecken.js` rechnet Kisten, Kugeln, Richtungen und Kopien aller Netze geradeaus, Bit für Bit wie three. Es steht in `modules.txt` und gilt bei dir von selbst. Regeln dazu: `docs/features/natur-laden.md`, „Laden ohne Wegwerfdinge“.
 - 30.12.2026, 08:12 – **V60 ist live (08:12, 8f56d22ad): Falkos Garten auf dem Handy. Das meiste davon gilt auch bei dir.**
   **1. Nimm `src`, wenn du weiterarbeitest.** Alle 383 Nähte sitzen, dein Bau läuft, die Einheitentests sind grün. `kern/planer` und `live-planer` habe ich nicht angefasst.
   **2. Deine Fingersprache läuft jetzt in beiden Gärten:** `grund/sprache/finger.js` steht in `modules.txt` und wird bei uns von `boot/geraet.js` eingeschaltet, `viz3/basis.json` nennt `sprache/` als geteilt, `sammeln.mjs` überspringt den Ordner. Rund 45 Sätze passen jetzt für Hand und Maus („„Rückgängig“ nimmt es zurück“ statt „Strg+Z …“), ihr Englisch steht.
