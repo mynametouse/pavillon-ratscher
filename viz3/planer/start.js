@@ -294,7 +294,7 @@ function schreberHier({ lon, lat, zoom }) {
   const k = [lon, lat].map(v => v.toFixed(4)).join();
   if (!hierIst.has(k)) {
     hierIst.set(k, false);
-    SCHREBER.anlage(lon, lat).then(q => q && (hierIst.set(k, true), neuZwei()));
+    KLEINKARTE.bei(lon, lat).then(q => q && (hierIst.set(k, true), neuZwei()));
   }
   return hierIst.get(k);
 }

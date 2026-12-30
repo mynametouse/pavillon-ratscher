@@ -73,8 +73,8 @@ test('into the packet, with its source; a small parcel of its own is hardly one 
 
 test('what the panels say', () => {
   assert.deepEqual([384, 1000, 1001, 33000].map(KLEINKARTE.gross), [false, false, true, true]);
-  assert.match(KLEINKARTE.ganz({ name: 'KGA Am Bach II' }).join(' '), /die ganze Schrebergartenanlage „Am Bach II“\. .* auf dem Luftbild\.$/); // prettier-ignore
-  assert.match(KLEINKARTE.ganz({ name: '' }).join(' '), /^Das ist eine ganze Schrebergartenanlage\./);
+  assert.match(KLEINKARTE.ganz({ name: 'KGA Am Bach II' }).join(' '), /mehrere Gärten der Schrebergartenanlage „Am Bach II“\. .* auf dem Luftbild\.$/); // prettier-ignore
+  assert.match(KLEINKARTE.ganz({ name: '' }).join(' '), /^Das sind mehrere Gärten einer Schrebergartenanlage\./);
   const [s] = KLEINKARTE.saetze({ name: 'KGA Am Bach II' });
   assert.equal(s.satz, 'Schrebergarten in der Anlage „Am Bach II“');
   assert.match(s.rat, /24 m².*Drittel.*Gartenordnung/);

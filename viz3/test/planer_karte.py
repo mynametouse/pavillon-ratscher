@@ -258,7 +258,7 @@ with lib.browser() as b:
     pg.goto(f'{URL}#ort={lat},{lon},18.6', wait_until='load'); ruhe(pg); da = lambda: pg.locator('.herkunft:not([hidden]) button').count()
     klick(pg, px(pg, lon - .0001, lat)); ruhe(pg); eins = [len(stand(pg)['S']), da()]
     klick(pg, px(pg, lon + .0002, lat)); ruhe(pg); pg.wait_for_selector('.herkunft button', timeout=15000); s = sagt(pg); bild(pg, '12-kolonie')
-    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Kleingartenanlage „Musterkolonie“' in s, [eins, s[:500]])
+    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Schrebergartenanlage „Musterkolonie“' in s, [eins, s[:500]])
     pg.click('.herkunft button'); pg.wait_for_function('PLANER.karte.ort().zoom > 19.9', timeout=20000); st = stand(pg); o = pg.evaluate('PLANER.karte.ort()')
     ck('… and one draws one’s own garden there, near by', not st['P'] and pg.get_attribute('.wahl button:nth-child(2)', 'aria-pressed') == 'true' and not da() and nah(o['lon'], lon + .0002, 1e-4), [st['P'], o])
     ctx.close()

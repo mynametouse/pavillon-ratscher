@@ -2,7 +2,8 @@
 // Falko, 30.12.2026, 18:09: „Und funktioniert er auch für kleinere Schrebergärten die auf der Karte irgendwo gewählt werden in de? … du solltest ja Schrebergärten gut erkennen können an der Form
 // und Kontur. Die Gärten sollten dann eigene ‚grundstücke‘ oder besser gesagt Gärten sein.“ – The register has a colony as one parcel, its gardens stand in no official map. Whoever clicks into it means
 // his own: two ways lead to its border. OpenStreetMap has one garden in thirty (Berlin and Hannover more, most towns none); for the others the photo from the air is read (schreber_bild.js).
-//   await SCHREBER.anlage(lon, lat, { holen }) → { name } | null        does the place lie in a colony? (null also when nobody answers)
+//   await SCHREBER.anlage(lon, lat, { holen }) → { name, stand, osm } | null        does the place lie in a colony? The federal map says it; what that one does not know as one somebody may have drawn
+//       into OpenStreetMap (osm: true): gardens on land of their own, colonies on ground that is something else for the office (Munich, Jena). null also when nobody answers
 //   await SCHREBER.suche({ lon, lat, land }, { holen, bild }) → { vorschlaege: [{ ring: [[lon, lat] …], wie: 'osm' | 'foto', nummer, quelle } …], stumm }        the best first; stumm: no photo came
 //   SCHREBER.ausOsm(answer, lon, lat) → [{ ring, nummer }]  the drawn plots that hold the place, the smallest first (pure)
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -20,7 +21,18 @@ export const SCHREBER = (() => {
       lizenz: 'ODbL 1.0',
       link: 'https://www.openstreetmap.org/copyright',
     };
-  const anlage = (lon, lat, wie) => KLEINKARTE.bei(lon, lat, wie).then(q => q || null);
+  const frag = (satz, holen) => Promise.any(OSM.SERVER.map(async s => { const a = await holen(s, { method: 'POST', body: new URLSearchParams({ data: satz }), signal: AbortSignal.timeout(9000) }); if (!a.ok) throw new Error('HTTP ' + a.status); return a.json(); })); // prettier-ignore
+  async function anlage(lon, lat, { holen } = {}) {
+    const q = await KLEINKARTE.bei(lon, lat, { holen });
+    if (q) return q;
+    try {
+      const r = await frag(`[out:json][timeout:8];is_in(${lat.toFixed(6)},${lon.toFixed(6)})->.a;area.a["landuse"="allotments"];out tags;`, holen || ((...a) => fetch(...a))), // prettier-ignore
+        e = ((r && r.elements) || [])[0];
+      return e ? { name: String((e.tags && e.tags.name) || '').slice(0, 80), stand: heute(), osm: true } : null;
+    } catch (e) {
+      return null;
+    }
+  }
   function ausOsm(antwort, lon, lat) {
     const o = { lon, lat },
       L = [];
@@ -39,7 +51,7 @@ export const SCHREBER = (() => {
   }
   async function osm(lon, lat, holen) {
     const frage = `[out:json][timeout:8];way["allotments"="plot"](around:40,${lat.toFixed(6)},${lon.toFixed(6)});out tags geom;`,
-      r = await Promise.any(OSM.SERVER.map(async s => { const a = await holen(s, { method: 'POST', body: new URLSearchParams({ data: frage }), signal: AbortSignal.timeout(9000) }); if (!a.ok) throw new Error('HTTP ' + a.status); return a.json(); })); // prettier-ignore
+      r = await frag(frage, holen);
     return ausOsm(r, lon, lat).map(q => ({ ...q, wie: 'osm', quelle: { ...QUELLE, stand: heute() } }));
   }
   async function foto(lon, lat, bild) {

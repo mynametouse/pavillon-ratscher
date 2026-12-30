@@ -1,7 +1,7 @@
 // ===================== planer, map: names of streets and numbers of houses over the photo (NAMEN) =====================
 // On a photo from above every roof looks like the next one. The names and numbers come from the vector map of Germany (basemap.de), read by daten/mvt.js, and are drawn as signs:
 // a street's name along the street, a house's number on the house, blue as the plate on the wall – so that it is not taken for the number of a parcel.
-//   NAMEN.baue(karte, { holen, an }) → { an(ja) → bool, neu(), weg() }      hangs itself below the layers that come later; shown over the photo only, the map has its own names
+//   NAMEN.baue(karte, { an }) → { an(ja) → bool, neu(), weg() }      hangs itself below the layers that come later; shown over the photo only, the map has its own names
 //   pure:  NAMEN.will(layer) → bool, for MVT.lies          NAMEN.lies(tile, z, x, y) → { nummern: [{ w, text }], strassen: [{ P: [w …], text }] }      w: [0 … 1, 0 … 1] of the world
 //          NAMEN.verbinde(strassen, tol) → the same with pieces of one street put together
 //          NAMEN.setze({ nummern, strassen }, auf(w) → [px, py], B, H, { messe(text, art), rand }) → [{ px, winkel, text, art: 'strasse' | 'nummer', K }]     none covers another, K: boxes round px
@@ -9,10 +9,10 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { MVT } from '../daten/mvt.js';
+import { BUNDKACHEL } from './bundkachel.js';
 import { LUFTBILD } from './luftbild.js';
 export const NAMEN = (() => {
-  const ADRESSE = 'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/tiles/v2/bm_web_de_3857/',
-    STUFE = 15, // the finest there is, some 770 m a tile; the only one with house numbers
+  const STUFE = BUNDKACHEL.Z, // the finest there is, some 770 m a tile; the only one with house numbers
     AB = 16.2, // from this zoom on: names of streets
     AB_NR = 17.7; // … and numbers of houses
   // names of layers and fields by their letters alone (Straße = strasse)
@@ -184,7 +184,7 @@ export const NAMEN = (() => {
   }
 
   // ---------------- the layer ----------------
-  function baue(karte, { holen = (...a) => fetch(...a), an = true } = {}) {
+  function baue(karte, { an = true } = {}) {
     const kacheln = new Map(), // 'x/y' → { nummern, strassen } | { laedt } | { wieder }
       SCHRIFT = { strasse: '600 13px "IBM Plex Sans", system-ui, sans-serif', nummer: '600 11px "IBM Plex Sans", system-ui, sans-serif' }, // prettier-ignore
       RAND = 260;
@@ -206,19 +206,14 @@ export const NAMEN = (() => {
     async function lade(k, x, y) {
       kacheln.set(k, { laedt: true });
       laufend++;
-      const stopp = new AbortController(),
-        uhr = setTimeout(() => stopp.abort(), 15000);
       try {
-        const r = await holen(`${ADRESSE}${STUFE}/${x}/${y}.pbf`, { signal: stopp.signal });
-        if (!r.ok && r.status !== 404 && r.status !== 204) throw new Error('HTTP ' + r.status);
-        const b = r.ok && r.status !== 204 ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array(0);
-        kacheln.set(k, lies(MVT.lies(await MVT.auf(b), will), STUFE, x, y));
+        const b = await BUNDKACHEL.bytes(x, y);
+        kacheln.set(k, lies(b.length ? MVT.lies(await MVT.auf(b), will) : {}, STUFE, x, y));
         schlecht = 0;
       } catch (e) {
         kacheln.set(k, { wieder: Date.now() + 30000 });
         schlecht++;
       } finally {
-        clearTimeout(uhr);
         laufend--;
       }
       if (!laufend) neu();

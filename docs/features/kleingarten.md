@@ -18,6 +18,7 @@ Am 30.12.2026 fragte Falko (F9): „Und funktioniert er auch für kleinere Schre
 |---|---|
 | Schritt 2, über einer Anlage | „Hier liegen Schrebergärten. Klick mitten in deinen.“ |
 | … nach dem Klick | der einzelne Garten mit seiner Fläche, dazu „In OpenStreetMap eingezeichnet.“ oder „Vom Luftbild abgelesen.“ und die Bitte, die Linie anzusehen. Daneben „Anderer Vorschlag“, „Selbst zeichnen“, „Ganze Anlage“ |
+| … mehrere Flurstücke, oder „Ganze Anlage“ | „Das sind mehrere Gärten der Schrebergartenanlage „…“.“, daneben „Selbst zeichnen“ |
 | … nichts erkannt, oder kein Luftbild | Es steht dort, und „Selbst zeichnen“ geht so nah heran, dass man Lauben und Hecken sieht |
 | Schritt 3 | eine Zeile „Schrebergarten in der Anlage „…““ mit den Regeln, dem Gesetz und der Quelle, dazu „Meine Laube einzeichnen“ (das Werkzeug „Schuppen“): Lauben stehen in keiner amtlichen Karte, der Berater zählt sie aber mit |
 | Berater im 3D-Garten | Laube: bis 24 m² mit überdachtem Sitzplatz, nur eine, das Vorhandene und ein Anbau daran zählen mit. Obst und Gemüse: wie viel m² im Plan sind und wie viel ein Drittel wäre. Nah am Rand: „steht in der Gartenordnung“ statt der Abstände des Landes |

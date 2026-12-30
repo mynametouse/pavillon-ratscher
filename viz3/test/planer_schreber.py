@@ -67,7 +67,7 @@ with lib.browser() as b:
     vor = s['P']; knopf = lambda t: pg.locator('.herkunft button', has_text=t)
     if s['garten']['n'] > 1: knopf('Anderer Vorschlag').click(); pg.wait_for_timeout(300); ck('„Anderer Vorschlag“ shows another one', stand(pg)['P'] != vor and stand(pg)['garten']['i'] == 1)
     knopf('Ganze Anlage').click(); pg.wait_for_function('!PLANER.grenze.stand().garten && PLANER.grenze.stand().S.length === 1'); s = stand(pg); pg.wait_for_timeout(600)
-    ck('„Ganze Anlage“ takes the parcel', abs(s['flaeche'] - 57600) < 200 and 'ganze Schrebergartenanlage „Musterkolonie“' in sagt(pg), [s['flaeche'], sagt(pg)[:300]])
+    ck('„Ganze Anlage“ takes the parcel', abs(s['flaeche'] - 57600) < 200 and 'mehrere Gärten der Schrebergartenanlage „Musterkolonie“' in sagt(pg), [s['flaeche'], sagt(pg)[:300]])
     x, y = mitte(GAERTEN[0, 0]); pg.evaluate('p => PLANER.karte.zeige(p[0], p[1], 20, { sofort: true })', list(ort(x, y))); ruhe(pg); klick(pg, x, y); gefunden(pg); s = stand(pg)
     ck('and a click into it means one garden again', bool(s.get('garten')) and gleich(ring(pg), GAERTEN[0, 0]) > .75, s['flaeche'])
 
@@ -88,6 +88,10 @@ with lib.browser() as b:
     ctx, pg, G = seite(b, aus=('luftbild',)); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); pg.wait_for_function('window.PLANER && !PLANER.sammler.laedt()'); pg.wait_for_timeout(1500); klick(pg, *mitte(GAERTEN[1, 0])); pg.wait_for_function('PLANER.grenze.stand().S.length === 1 && !PLANER.grenze.stand().sucht'); pg.wait_for_timeout(300)
     ck('no photo: it is said', 'Das Luftbild kommt gerade nicht' in sagt(pg) and not stand(pg)['garten'], sagt(pg)[:500]); bild(pg, '4-ohne-luftbild')
     pg.locator('.herkunft button', has_text='Selbst zeichnen').click(); pg.wait_for_timeout(900); ck('… and drawing by hand is one click away', stand(pg)['art'] == 'zeichnen' and not stand(pg)['P'], stand(pg)['art']); ctx.close()
+
+    # ---- the office’s parcels do not come (in Bavaria they are read from a picture, and not everywhere they can be): the photo is enough ----
+    ctx, pg, G = seite(b, aus=('flur',)); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig()'); pg.wait_for_timeout(800); x, y = mitte(GAERTEN[1, 0]); klick(pg, x, y); pg.wait_for_function('PLANER.grenze.stand().garten', timeout=40000); s = stand(pg)
+    ck('without a parcel of the office the garden is found all the same', gleich(ring(pg), GAERTEN[1, 0]) > .75 and s['garten']['name'] == 'Musterkolonie', [s['flaeche'], s['garten']]); ctx.close()
 
     # ---- on a phone ----
     ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, device_scale_factor=2, has_touch=True, is_mobile=True); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg)
