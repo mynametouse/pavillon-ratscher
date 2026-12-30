@@ -125,7 +125,7 @@ export const GGORD = (() => {
       deko: 'Deko',
       tiere: 'Für Tiere',
       spiel: 'Spiel und Spaß',
-      geraet: 'Regale und Werkzeug',
+      geraet: 'Haus und Werkzeug',
     },
     technik: {
       strom: 'Strom',
@@ -163,8 +163,9 @@ export const GGORD = (() => {
     'dinge/Feuer und Grill': 'Feuer und Küche',
     'dinge/Ofen und Küche': 'Feuer und Küche',
     'dinge/Kissen und Betten': 'Betten und Stoffe',
-    'dinge/Regale und Kisten': 'Regale und Werkzeug',
-    'dinge/Werkzeug': 'Regale und Werkzeug',
+    'dinge/Regale und Kisten': 'Haus und Werkzeug',
+    'dinge/Werkzeug': 'Haus und Werkzeug',
+    'dinge/Regale und Werkzeug': 'Haus und Werkzeug', // (since the dryer, the bins and the letter box stand there too)
     'heute/Hier steht ein Baum': 'Bäume von heute',
   };
   const gruppe = (f, name) => FRUEHER[f + '/' + name] || name || '';
@@ -241,6 +242,11 @@ export const GGORD = (() => {
     katzenkorb: 'dinge/tiere',
     'sz-fernrohr': 'dinge/spiel',
     kindertisch: 'dinge/spiel',
+    // (gg/gg_alltag_dinge.js; what is in a family stands where the family stands)
+    'al-trampolin': 'dinge/spiel',
+    'al-spielhaus': 'dinge/spiel',
+    'al-kaninchenstall': 'dinge/tiere',
+    'al-hundehuette': 'dinge/tiere',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
@@ -351,22 +357,27 @@ export const GGORD = (() => {
   const WORTE = [
     ['huette gartenhuette gartenhaus datsche haeuschen bungalow', 'laube blockbohlenhaus schuppen gartenhaus'],
     ['klo wc toilette abort plumpsklo', 'toilettenhaeuschen toilette trenntoilette'],
-    ['pool swimmingpool schwimmbad schwimmbecken planschbecken schwimmen baden planschen whirlpool', 'badezuber teich'],
+    [
+      'pool swimmingpool schwimmbad schwimmbecken schwimmen baden planschen poolleiter',
+      'aufstellpool planschbecken badezuber teich',
+    ],
+    ['whirlpool jacuzzi badefass', 'badezuber'],
     ['couch sofa', 'sofa tagesbett sessel'],
     ['stuhl sitz sitzgelegenheit sitzmoebel', 'stuhl sessel hocker bank'],
     ['lampe leuchte beleuchtung licht', 'licht lampe laterne leucht kerze'],
     ['abend gemuetlich romantisch stimmung', 'laterne kerze lichterkette feuer abend'],
-    ['grillen bbq barbecue', 'grill feuerstelle kesselfeuer'],
+    ['grillen bbq barbecue smoker', 'grill feuerstelle kesselfeuer'],
     ['lagerfeuer feuerplatz', 'feuer'],
-    ['pfad weg gehweg', 'weg pfad trittstein'],
+    ['pfad weg gehweg gartenweg fussweg', 'weg pfad trittstein'],
     ['pflaster pflastersteine steinplatten gehwegplatten', 'naturstein trittstein'],
     ['schotter kiesel', 'kies splitt'],
     ['terrasse', 'terrasse platz deck'],
     ['sitzecke essplatz', 'sitzplatz garnitur tafel'],
     ['dach unterstand ueberdachung regenschutz', 'vordach pavillon veranda holzlager pergola'],
+    ['terrassendach terrassenueberdachung', 'vordach veranda pergola pavillon markise'],
     ['treibhaus', 'gewaechshaus orangerie'],
     ['wintergarten', 'wintergarten orangerie'],
-    ['sichtschutz blickschutz', 'sichtschutz hecke flechtzaun'],
+    ['sichtschutz blickschutz windschutz sichtschutzzaun', 'sichtschutz hecke flechtzaun'],
     ['tor pforte tuer', 'tor'],
     ['bruecke steg', 'bruecke steg wackelbruecke'],
     ['strom solar photovoltaik pv akku', 'solar strom powerstation'],
@@ -375,11 +386,16 @@ export const GGORD = (() => {
     ['kind kinder spielen spielplatz', 'kinder spiel schaukel sand murmel tipi'],
     ['biene hummel', 'biene insekten'],
     ['vogel', 'vogel'],
-    ['tier haustier', 'insekten vogel biene'],
-    ['obst frucht', 'apfel birne kirsche pflaume zwetsche mirabelle quitte'],
-    ['pflaume', 'zwetsche mirabelle reneklode pflaume'],
+    ['tier haustier', 'insekten vogel biene kaninchen hund huehner igel katze'],
+    ['obst frucht obstbaum', 'apfel birne kirsche pflaume zwetsche mirabelle quitte pfirsich'],
+    ['pflaume zwetschge', 'zwetsche mirabelle reneklode pflaume'],
+    [
+      'laubbaum hausbaum schattenbaum',
+      'winterlinde feldahorn bergahorn stieleiche rotbuche hainbuche eberesche walnuss',
+    ],
     ['nadelbaum tanne fichte', 'kiefer laerche eibe fichte'],
     ['blume', 'blume bluete stauden wiese'],
+    ['liegewiese spielwiese', 'blumenrasen rasenhuegel rasenflaeche'],
     ['rose', 'rose'],
     ['gras', 'rasen wiese gras'],
     ['hochbeet beet blumenbeet gemuesebeet', 'beet'],
@@ -387,13 +403,19 @@ export const GGORD = (() => {
     ['holz brennholz scheite', 'holz scheit'],
     ['werkzeug geraet', 'werkzeug spaten axt leiter schuppen'],
     ['musik radio', 'radio gitarre ukulele musik'],
-    ['huepfburg trampolin rutsche klettergeruest', 'schaukel tipi'],
+    ['huepfburg', 'trampolin'],
+    ['klettern klettergeruest kletterwand', 'kletterkuppel spielturm'],
+    ['buddelkiste buddelkasten sandkiste', 'sandkasten sandspielzeug'],
     ['werkstatt werkeln basteln', 'werkbank hobelbank schuppen werkzeug'],
     ['berg huegel erdhaufen', 'huegel terrasse'],
     ['stein felsen', 'stein'],
     ['weihnachten advent', 'weihnacht lichterkette laterne kerze'],
+    ['weihnachtsbaum christbaum tannenbaum', 'fichte'],
     ['pavillon', 'pavillon'],
-    ['parkplatz auto stellplatz carport', 'platz einfahrt carport'],
+    [
+      'parkplatz auto stellplatz garage zufahrt hofeinfahrt hof',
+      'carport einfahrt kiesplatz natursteinplatz splittplatz plattenterrasse',
+    ],
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
     ['haengematte liegen', 'haengematte liege'],
@@ -406,6 +428,7 @@ export const GGORD = (() => {
     ['outdoorkueche sommerkueche gartenkueche', 'aussenkueche kuechenmodul'],
     ['baumstamm holzscheibe stirnholz', 'stamm hirnholz baumscheibe'],
     ['bauwagen zirkuswagen wohnwagen', 'schaeferwagen'],
+    ['tiny tinyhaus tinyhouse minihaus', 'schaeferwagen kubus blockbohlenhaus'],
     ['fasssauna saunafass', 'fass sauna'],
     ['wassermuehle muehlrad', 'wasserrad'],
     ['bachufer ufer', 'bach ufer wasser'],
@@ -413,6 +436,77 @@ export const GGORD = (() => {
     ['vogelhaus vogelhaeuschen meisenkasten brutkasten', 'nistkasten vogelfutterhaus'],
     ['igel', 'igelhaus laubhaufen'],
     ['eidechse blindschleiche', 'lesesteinhaufen trockenmauer'],
+    // the third wave: 250 words a family with a small garden would type, each tried (viz3/test/unit/natur_ordnung.test.mjs holds them)
+    ['muelleimer abfall abfalleimer', 'muelltonne'],
+    ['fahrradhaus fahrradschuppen fahrradgarage fahrradunterstand', 'fahrradstaender geraeteschuppen vordach'],
+    ['geraetehaus geraeteschrank', 'geraeteschuppen'],
+    ['kaminholz kaminholzregal brennholzregal holzunterstand', 'holzlager holzhausen brennholz'],
+    ['blockhaus blockhuette', 'blockbohlenhaus'],
+    ['waescheleine waeschestaender', 'waeschespinne'],
+    ['klingel tuerklingel postkasten hausnummer', 'briefkasten'],
+    [
+      'gabione gabionen palisade hangsicherung stuetzmauer boeschung',
+      'trockenmauer hangterrasse weinbergmauer hangbeet',
+    ],
+    ['rasenkante beetkante beeteinfassung maehkante randstein', 'stahlkante einfassung'],
+    ['wpc dielen podest', 'holzterrasse holzdeck'],
+    ['podest dachterrasse', 'holzterrasse'],
+    ['treppe', 'schwellen'],
+    ['vorgarten hauseingang', 'briefkasten muelltonnenbox natursteinweg gartentor fahrradstaender staudenbeet'],
+    ['rollstuhl rollator barrierefrei kinderwagen rampe', 'plattenterrasse natursteinweg splittweg'],
+    ['bierbank biertisch bierzeltgarnitur festzeltgarnitur', 'picknicktisch tafel'],
+    ['kuehlschrank theke bar outdoor', 'aussenkueche kuechenmodul'],
+    ['pizzaofen steinofen backofen', 'lehmofen'],
+    ['gartenkamin aussenkamin', 'feuerstelle feuerschale grillplatz lehmofen'],
+    ['heizstrahler heizpilz terrassenheizung', 'feuerschale feuerkorb schwedenfeuer'],
+    ['schwimmteich badeteich', 'naturteich teich'],
+    ['fisch goldfisch koi frosch frosche molch libelle', 'teich'],
+    ['springbrunnen fontaene wasserspiel wasserfall', 'quellstein plaetscherstufe staustufe gartenbrunnen'],
+    ['zisterne regenwasser regenwassertank', 'tank regenspeicher regentonne'],
+    ['wassertonne regenfass', 'regentonne'],
+    ['wasserhahn aussenwasserhahn wasseranschluss', 'zapfstelle'],
+    ['bewaesserung giessen tropfschlauch sprinkler sprenger', 'tropfrohr mikrosprueher rasensprenger giessuhr'],
+    ['schlauchwagen schlauchtrommel', 'gartenschlauch'],
+    ['solaranlage solarpanel balkonkraftwerk solarzelle', 'solarmodule faltmodul powerstation'],
+    ['wallbox ladestation elektroauto stromanschluss', 'steckdose'],
+    ['generator notstrom', 'stromerzeuger powerstation'],
+    [
+      'solarleuchte solarlampe gartenbeleuchtung aussenbeleuchtung wegbeleuchtung',
+      'gartenlicht wegleuchte leuchtkugel',
+    ],
+    ['bewegungsmelder aussenleuchte aussenlampe', 'wandleuchte wandlaterne gartenlicht'],
+    ['naschhecke naschgarten beerenstrauch', 'wildobst johannisbeere himbeere stachelbeere'],
+    ['totholzhecke reisighaufen', 'benjeshecke totholz'],
+    ['thuja kirschlorbeer lebensbaum heckenpflanze', 'schnitthecke'],
+    ['buchsbaum buchs', 'buchs wolkenhecke'],
+    ['rhododendron azalee flieder forsythie zierstrauch', 'bluetenhecke'],
+    [
+      'kletterpflanze rankpflanze ranke rankhilfe spalier',
+      'rankgitter rosenbogen rankbogen kletterrosen weinrebe kiwibeere',
+    ],
+    ['hopfen blauregen glyzinie waldrebe', 'rankgitter rankbogen'],
+    ['magnolie zierkirsche zierbaum bluetenbaum', 'felsenbirne kornelkirsche vogelkirsche'],
+    ['bodendecker', 'funkie walderdbeere blumenrasen lungenkraut'],
+    ['bienenkasten bienenkorb imker honig', 'bienenstock'],
+    ['fledermaus fledermauskasten', 'nistkasten'],
+    ['folientunnel tomatenhaus tomatendach', 'gewaechshaus fruehbeet tomaten'],
+    ['anzucht aussaat saatgut', 'keimlinge fruehbeet saatgut pflanztisch'],
+    ['statue skulptur figur gartenfigur', 'gartenzwerg'],
+    ['deko dekoration', 'gartenzwerg windspiel windlicht laterne'],
+    ['bollerwagen handwagen', 'schubkarre'],
+    ['schatten sonnenschutz', 'sonnensegel markise sonnenschirm pergola'],
+    // (a card says „kindersicher“, never „ungiftig“: whoever looks for „giftig“ would find it inside that word – gplan/gp_gift.js)
+    ['ungiftig giftfrei unbedenklich kinderfreundlich', 'kindersicher'],
+    ['karotte mohrruebe', 'moehre'],
+    ['ruebe', 'moehre pastinake'],
+    ['porree', 'lauch'],
+    ['traube weintraube', 'tafeltraube weinrebe'],
+    ['chili peperoni', 'paprika'],
+    ['melisse zitronenmelisse', 'pfefferminze'],
+    ['majoran', 'oregano'],
+    ['brokkoli blumenkohl weisskohl rotkohl rosenkohl wirsing', 'gruenkohl kohlrabi'],
+    ['rucola feldsalat kopfsalat eisbergsalat', 'pfluecksalat'],
+    ['melone wassermelone', 'kuerbis gurke'],
   ];
   const norm = t =>
     String(t || '')
@@ -425,7 +519,7 @@ export const GGORD = (() => {
       .replace(/([^aeoqu]|^)([aou])e/g, '$1$2');
   // the ending of a German word off: Stühle, Bäume, Häuser, Bänke, Lampen → stuhl, baum, haus, bank, lamp
   // (at least four letters stay: Mauer, Feuer, Rosen → mauer, feuer, rose)
-  const KURZ = { wege: 'weg', tore: 'tor', rader: 'rad', hofe: 'hof' };
+  const KURZ = { wege: 'weg', tore: 'tor', rader: 'rad', hofe: 'hof', buchs: 'buchs' };
   const stamm = w => {
     if (KURZ[w]) return KURZ[w];
     for (const E of [/ern$/, /e[mnrs]$/, /[ens]$/])
@@ -440,6 +534,29 @@ export const GGORD = (() => {
       AUCH.set(s, [...new Set([...(AUCH.get(s) || []), ...z])]);
     }
   }
+  // … and those of somebody who reads the page in English, where the thing on the card is called something else („letterbox“, „rain barrel“)
+  const ENGLISCH = new Map();
+  for (const z of `letterbox mailbox postbox: briefkasten|dustbin rubbish trash garbage: mulltonne mull|can: tonne kanne dose|sandbox: sandkasten
+frame: gerust kuppel turm|kid child children playground: kinder spiel|doghouse: hundehutte|hen hens: huhn|house: haus stall kasten|feeder: futter|birdhouse: vogelhaus nistkasten
+clothesline laundry: wasche|shed: schuppen fahrradstander unterstand|parking: stellplatz|space: platz|driveway: einfahrt|paving slab pavers: pflaster naturstein klinker|chippings: splitt|turf sod: rasen|patch: beet
+railing banister handrail: gelander handlauf|stairs stairway: treppe stufe|rain: regen|poisonous toxic: giftig|barrel: tonne fass|cistern: tonne tank|faucet spigot: wasserhahn zapfstelle|fountain: brunnen quellstein
+cascade: wasserfall|creek: bach|jetty pier: steg|arbour arbor bower: laube rosenbogen pergola pavillon|umbrella: schirm|sunbed: liege|obelisk: rankgitter|privacy windbreak: sichtschutz hecke
+screen: sichtschutz wand|polytunnel: gewachshaus|climbing climber: kletter rankgitter|plant: pflanze|ornamental: zier gras|groundcover: bodendecker|evergreen: immergrun|bush: strauch
+pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|teepee tepee: tipi|veg veggies: gemuse|berries: beere|power electricity: strom|wildlife: igel insekt nistkasten`.split(
+    /[|\n]/
+  )) {
+    const [von, zu] = z.split(': ').map(q => q.split(' ').map(stamm));
+    for (const w of von) ENGLISCH.set(w, zu);
+  }
+  const englisch = w => (globalThis.SPRACHE && globalThis.SPRACHE.an && ENGLISCH.get(w)) || null;
+  // everything in a garden can have „Garten“ in front: „Gartenstuhl“ is any chair, what bears the whole word comes first
+  const auch = (w, v) => {
+    const en = englisch(w);
+    if (en) return [...en, ...(AUCH.get(w) || [])];
+    if (AUCH.has(w) || !/^garten.{3,}/.test(v || '')) return AUCH.get(w) || [];
+    const q = stamm(v.slice(6));
+    return [q, ...(AUCH.get(q) || [])];
+  };
   // edit distance with a limit (a letter wrong, missing, too many, two swapped)
   function abstand(a, b, max) {
     if (Math.abs(a.length - b.length) > max) return max + 1;
@@ -469,7 +586,10 @@ export const GGORD = (() => {
       const n = norm(e.name),
         s = norm([e.such, e.gruppe].join(' ')),
         t = norm([e.zeile, e.text].join(' '));
-      I = { n, s, t, w: n.split(/[^a-z0-9]+/).filter(Boolean) };
+      const w = n.split(/[^a-z0-9]+/).filter(Boolean),
+        mit = w.findIndex(q => NEBEN.test(q));
+      // (k: what it is, „Kappsäge“ of „Kappsäge mit Rollentisch“)
+      I = { n, s, t, w, k: (mit > 0 ? w.slice(0, mit) : w).map(stamm) };
       if (KARTEI.size > 4000) KARTEI.clear();
       KARTEI.set(k, I);
     }
@@ -500,6 +620,8 @@ export const GGORD = (() => {
     if (in_(I.t, v)) return 5;
     return 9;
   };
+  // what an everyday word means, and what only looks like it: „Porree“ is „Lauch“, no „Gartenschlauch“; a „Hütte“ a „Laube“, no „Laubhaufen“
+  const KEIN = { lauch: /schlauch/, laub: /\blaub(?!e)/ };
   function suche(W, L, werk, ganz_, wie) {
     const T = [],
       trifft_ = werk ? trifftWerk : trifft,
@@ -516,11 +638,11 @@ export const GGORD = (() => {
       let p = 0;
       for (const [j, w] of W.entries()) {
         // („Klo“, „WC“: a short everyday word that stands on no card is met as a whole word only, not in „Klotz“)
-        const ganz = w.length < 4 && AUCH.has(w) && !AUCH.get(w).includes(w);
+        const ganz = w.length < 4 && (!!englisch(w) || (AUCH.has(w) && !AUCH.get(w).includes(w)));
         let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
-          for (const z of AUCH.get(w) || []) {
-            const t = trifft_(I, z);
+          for (const z of auch(w, wie && wie[j])) {
+            const t = KEIN[z] && KEIN[z].test(I.n) ? 9 : trifft_(I, z);
             if (t < 5) b = Math.min(b, 4 + t / 10);
           }
         if (b === 9) return;
@@ -530,9 +652,42 @@ export const GGORD = (() => {
     });
     return T;
   }
+  // A word made of two that stands on no card: of a plant the first half says which one („Kirschbaum“, „Himbeerstrauch“), of everything else
+  // the last what it is („Sonnenliege“, „Metallzaun“, „Hoftor“). w: as typed, without its stem taken → that half, or ''
+  const NEBEN = /^(mit|aus|fur|im|in|am|an|um|unter|unterm|auf|uber|vol+|voller|zum|und|zwei|drei)$/;
+  function haelfte(w, L) {
+    const gibt = q => suche([stamm(q)], L, false, '', [q]).length > 0,
+      p = /^(.{3,}?)(baume?|strauch(er)?|busche?|stocke?|staude|pflanze)[ns]?$/.exec(w);
+    if (p) return gibt(p[1]) ? p[1] : '';
+    const K = new Set(
+        L.flatMap(e =>
+          kartei(e)
+            .w.filter(k => !NEBEN.test(k))
+            .map(stamm)
+        )
+      ),
+      eigen = q => AUCH.has(stamm(q)) || K.has(stamm(q)),
+      // (or the end of two words at least that differ before it)
+      ende = q => new Set([...K].filter(k => k.endsWith(q)).map(k => k.slice(-q.length - 1))).size > 1;
+    for (let i = 3; i <= w.length - 3; i++) {
+      let q = w.slice(i);
+      // (three letters are a word of their own in „Hoftor“ and „Gartenweg“, not in „Traktor“)
+      if (q.length === 3 && (!AUCH.has(q) || /[aiko]tor$/.test(w))) continue;
+      if (!/[aeiouy]/.test(w.slice(0, i)) || !/[aeiouy]/.test(q) || !(eigen(q) || ende(stamm(q)))) continue;
+      // („Buche-n-hecke“: the joint belongs to neither)
+      const ohne = q.replace(/^(e?[nrs])(?=[a-z]{4})/, '');
+      if (!eigen(q) && eigen(ohne)) q = ohne;
+      if (gibt(q)) return q;
+    }
+    return '';
+  }
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
   // (o.werk: L are tools; genau: a card was asked for in its own words)
+  // („nicht giftig“, „non-toxic“ ask for the opposite of the word in them)
+  const HARMLOS =
+    /\b(?:nicht|keine?|non|not|un)[ -]?(?:giftige?[nrs]?|toxic|poisonous)\b|\b(?:child|kid)s?[ -]?(?:safe|proof)\b/gi;
   function finde(q, L, o = {}) {
+    q = String(q || '').replace(HARMLOS, 'kindersicher');
     const wie = norm(q)
         .split(/[^a-z0-9]+/)
         .filter(Boolean),
@@ -540,6 +695,23 @@ export const GGORD = (() => {
     if (!W.length) return { treffer: [], statt: '' };
     let T = suche(W, L, o.werk, norm(q).trim().replace(/\s+/g, ' '), wie),
       statt = '';
+    // („garden path“, „garden shed“: everything here is in a garden – where no card is called so, the other word counts)
+    if (globalThis.SPRACHE && globalThis.SPRACHE.an && wie.includes('garden') && !T.some(t => t.p < 3)) {
+      const rest = wie.filter(w => w !== 'garden'),
+        T2 = rest.length ? suche(rest.map(stamm), L, o.werk, '', rest) : [];
+      if (T2.length) T = T2;
+    }
+    if (!T.length && !o.werk) {
+      const V = W.map((w, i) => (w.length < 6 || suche([w], L).length ? wie[i] : haelfte(wie[i], L) || wie[i]));
+      // (none of them bears the word that was typed: they count like the everyday words, what is such a thing by its name before the rest)
+      if (V.some((v, i) => v !== wie[i])) {
+        const H = V.map(stamm),
+          ist = I => H.every(h => I.k.some(k => k === h || k.endsWith(h)));
+        T = suche(H, L, false, '', V);
+        if (T.some(t => t.p < 5)) T = T.filter(t => t.p < 5);
+        T = T.map(t => ({ i: t.i, p: ist(kartei(L[t.i])) ? 4 : 5 }));
+      }
+    }
     if (!T.length) {
       // a slip of the finger: the nearest word that stands on a card, or one of the everyday words
       const V = new Set(AUCH.keys()),
@@ -889,7 +1061,7 @@ export const GGORD = (() => {
     'Zaun, Hecke, Mauer': 'zaun-frei:kastanie',
     'Sitzen und Tische': 'gartengarnitur',
     'Feuer und Küche': 'feuerstelle',
-    'Regale und Werkzeug': 'spaten',
+    'Haus und Werkzeug': 'spaten',
     // (a picture that is no card of the group: art/id as GBBILD.url takes them)
     'Bäume von heute': 'pflanze/winterlinde',
   };

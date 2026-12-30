@@ -1623,6 +1623,8 @@ export const GBKAT = (() => {
     // natur-innen: walls, ceiling, floor inside, the colours of the cloths, the light of the evening
     for (const k of ['iw', 'ik', 'ib', 'is', 'il'])
       if (typeof o[k] === 'string' && /^[a-z]{2,12}$/.test(o[k])) r[k] = o[k];
+    // planer „Ideen“: a loose thing's own colours – its cloth, the small cloths on it, its timber (gg/gg_dinge_ton.js)
+    for (const k of ['ts', 'ta', 'th']) if (typeof o[k] === 'string' && /^[0-9a-f]{6}$/.test(o[k])) r[k] = o[k];
     // garten-innen end
     // garten-anbau (V20x): the wall a lean-to leans on and the height its roof may reach there (gbau/gb_anbau.js sets both); the
     // veranda's railings
@@ -1774,6 +1776,24 @@ export const GBKAT = (() => {
         ['holzlager', 3.8, -0.2, 0, {}],
         ['kompost', -2.9, 0, 0, {}],
         ['kies', 1.9, 2.4, 0, { w: 6.4, d: 3 }],
+      ],
+    },
+    // (asked for by this name by whoever has a house: a roof on four posts, as big as such roofs for one car are sold; such: more words for the search)
+    {
+      id: 'carport',
+      name: 'Carport',
+      text: 'Gründach auf vier Pfosten über Kies, 3,20 × 5 m: für ein Auto oder für Fahrräder und Brennholz.',
+      such: 'Garage Stellplatz Parkplatz Auto Unterstand Fahrrad Einfahrt',
+      az: 270,
+      items: [
+        [
+          'sitzpavillon',
+          0,
+          0,
+          0,
+          { w: 3.2, d: 5, h: 2.4, dach: 'pult', neig: 5, ueb: 0.25, deck: 'gruen', innen: 'leer' },
+        ],
+        ['kies', 0, 0.25, 0, { w: 3.6, d: 5.5 }],
       ],
     },
     {

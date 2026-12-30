@@ -1,0 +1,173 @@
+# the general garden planner: ideas out of Pinterest, Instagram, a photo or a 3D file (src/grund/ideen/), walked with real clicks. The pictures are the planner's own
+# (planer/beispiele/bilder/), Pinterest and Instagram are played by this file: no test asks the real ones, their robots.txt does not want programs.
+#   bild    a picture from the clipboard: what is in it, its corner in the garden and taken back, one thing cut out of it as a body, the file that goes to others, after a reload
+#   brett   the link of a public board, whose pictures may only be shown, as Pinterest has it; one of them copied by hand; a screenshot of the whole board; a board nobody may see
+#   insta   the link of an Instagram post, and what one cuts out of the screen; a 3D file (GLB)
+#   handy   the same window for a finger
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen:bild          (needs the website's pictures and models: extra/planer-ideen/tests.txt)
+import sys, os, re, json, math, struct, base64
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); BILDER = os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder')
+TEILE = lib.parts(['bild', 'brett', 'insta', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
+foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
+PIN, INSTA = 'https://de.pinterest.com/test/terrasse/', 'https://www.instagram.com/p/DAbc_12-x/'
+BRETT = [('ecke-haengematte-tag', ''), ('ecke-abendbank-tag', ' '), ('v-rosengarten-tag', 'Rosengarten mit Kletterrosen'), ('ecke-rosenbogen-tag', 'Rosenbogen mit Bank'), ('ecke-grillabend-tag', ''), ('ecke-teich-tag', 'Ideen')] # (more than half of the pins of a usual board say nothing)
+
+def pinterest(r):
+    """what widgets.pinterest.com answers a page that shows a board (their own widget asks the same way)"""
+    u = r.request.url; ruf = re.search(r'callback=(\w+)', u).group(1)
+    pins = [{'id': str(10 ** 12 + i), 'description': t, 'images': {'237x': {'url': f'https://i.pinimg.com/237x/aa/{n}.jpg', 'width': 237, 'height': 150}}} for i, (n, t) in enumerate(BRETT)]
+    d = {'status': 'failure', 'code': 404} if 'geheim' in u else {'status': 'success', 'data': {'pins': pins, 'user': {'full_name': 'Test'}, 'board': {'name': 'Terrasse und Rosen', 'url': '/test/terrasse/'}}}
+    r.fulfill(status=200, content_type='application/javascript', body=f'/**/{ruf}({json.dumps(d)});')
+# (measured on 28.12.2026: only Pinterest's own page may read a picture, everybody may show it)
+def pinimg(r): r.fulfill(status=200, content_type='image/webp', headers={'vary': 'Origin', 'access-control-allow-origin': 'https://www.pinterest.com'}, body=foto(r.request.url.split('/')[-1][:-4]))
+def schirm(pg, namen, sp=3):
+    """what somebody frames on their screen: a board as Pinterest lays it out – columns that are not aligned, words below some of the pictures – as a PNG"""
+    return base64.b64decode(pg.evaluate("""async ([N, sp]) => { const c = document.createElement('canvas'), g = c.getContext('2d'), B = 300, H = Array(sp).fill(84); c.width = sp * (B + 16) + 16; c.height = 84 + Math.ceil(N.length / sp) * 270;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; g.font = '700 30px sans-serif'; g.fillText('Terrasse und Rosen', c.width / 2 - 140, 50); g.font = '600 15px sans-serif';
+      for (const [i, n] of N.entries()) { const m = new Image(); m.src = 'beispiele/bilder/' + n + '.webp'; await m.decode(); const s = i % sp, h = 180 + (i % 2) * 24, f = Math.max(B / m.width, h / m.height), x = 16 + s * (B + 16);
+        g.drawImage(m, (m.width - B / f) / 2, (m.height - h / f) / 2, B / f, h / f, x, H[s], B, h); if (i % 3) g.fillText('Idee für den Garten', x + 6, H[s] + h + 22); H[s] += h + (i % 3 ? 50 : 16); }
+      return c.toDataURL('image/png').split(',')[1]; }""", [namen, sp]))
+
+def seite(b, w=1280, h=631, eigen=False, **kw):
+    """the example on the slope; eigen: opened from the first page, as a garden of one's own (only such a one can be shared). The rules of the test's server are left out: the real one sends none"""
+    cx = b.new_context(viewport={'width': w, 'height': h}, accept_downloads=True, bypass_csp=True, **kw); cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); } catch (e) {}")
+    cx.grant_permissions(['clipboard-read', 'clipboard-write']); cx.on('request', lambda r: NETZ.append((r.method, r.url, r.headers.get('referer', ''))))
+    cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())
+    cx.route(re.compile(r'^https://widgets\.pinterest\.com/'), pinterest); cx.route(re.compile(r'^https://i\.pinimg\.com/'), pinimg)
+    cx.route(re.compile(r'^https://www\.instagram\.com/'), lambda r: r.fulfill(status=200, content_type='text/html', body='<p>Beitrag</p>'))
+    pg = cx.new_page(); pg.set_default_timeout(90000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+    if eigen: pg.goto(f'http://localhost:{port}/planer/'); pg.click('.gp-beispiel[data-b=hang] .gp-auf'); pg.wait_for_url('**/garten.html?g=*'); pg.goto(pg.url + '&gg&novoegel')
+    else: pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel')
+    drin(pg); return pg
+def drin(pg): pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.IDEEN && !!document.querySelector('.gp-id-tuer')"); pg.wait_for_timeout(500)
+# (from here on nothing is drawn: this is about the window, and a machine without a graphics card spends a second on every picture)
+def ruhe(pg): pg.evaluate("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
+bild = lambda pg, n: lib.page_shot(pg, OUT, n)
+def bringe(pg, was, dateien=(), **text):
+    """paste, or a drop in the middle of the garden: files as [(name, type, bytes)], text as text/plain … (html=, uri=)"""
+    pg.evaluate("""([was, F, T]) => { const d = new DataTransfer(); for (const [n, t, b] of F) d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n, { type: t }));
+      for (const [k, v] of Object.entries(T)) d.setData({ text: 'text/plain', html: 'text/html', uri: 'text/uri-list' }[k], v);
+      if (was === 'paste') return void document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+      const c = document.querySelector('#stage canvas'), r = c.getBoundingClientRect();
+      for (const t of ['dragover', 'drop']) c.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: d, clientX: r.left + r.width * .6, clientY: r.top + r.height / 2 })); }""",
+        [was, [[n, t, base64.b64encode(b).decode()] for n, t, b in dateien], text])
+def tasten(pg, png):
+    """the same as somebody does it: a picture in the clipboard of the browser, and the two keys"""
+    pg.evaluate("async b => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/png' }) })])", base64.b64encode(png).decode()); pg.keyboard.press('Control+v')
+AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte")
+FERTIG = lambda pg: pg.wait_for_function('!IDEEN.U.brett.laeuft', timeout=150000)
+def HAT(pg, name):
+    try: pg.wait_for_function("n => !IDEEN.U.warte && [...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].some(e => e.innerText.trim() === n)", arg=name, timeout=60000); return True
+    except Exception: return False
+# (in one call: the window draws itself anew whenever something was found)
+wo = lambda pg, s: pg.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }", s)
+an = lambda pg: pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].map(e => e.innerText.trim())")
+dinge = lambda pg: pg.evaluate("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)")
+fremd = lambda: [u for _, u, _ in NETZ if not re.match(r'(https?://localhost|data:|blob:)', u)]
+HAND = "GGSZENEN.faengt()"
+def stell(pg, knopf):
+    """into the hand, and down where it is proposed – two clicks on the same button"""
+    pg.click(f'#gpideen [data-id={knopf}]'); pg.wait_for_function(HAND); pg.wait_for_function(f"/Hier hinstellen/.test(document.querySelector('#gpideen [data-id={knopf}]')?.innerText)")
+    pg.click(f'#gpideen [data-id={knopf}]'); pg.wait_for_function('!' + HAND)
+def speicher(pg): return pg.evaluate("""(async () => ({ wache: GP_WACHE.verstoesse, namen: Object.keys(localStorage).filter(k => !k.startsWith('gp-')), db: (await indexedDB.databases()).map(d => d.name).filter(n => !n.startsWith('gp-')),
+    bilder: Object.values(localStorage).some(v => /data:image|blob:/.test(v)) }))()""")
+
+def glb(zacken=0):
+    """a red box on legs as a GLB (a ball of so many triangles beside it, when asked for): two metres wide in the file"""
+    P, I = [], []
+    def kiste(a, e):
+        for ax in range(3):
+            for s in (0, 1):
+                o = len(P); u, v = (ax + 1) % 3, (ax + 2) % 3
+                for p, q in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                    c = [0, 0, 0]; c[ax] = (a, e)[s][ax]; c[u] = (a, e)[p][u]; c[v] = (a, e)[q][v]; P.append(c)
+                I.extend([o, o + 1, o + 2, o, o + 2, o + 3] if s else [o, o + 2, o + 1, o, o + 3, o + 2])
+    kiste((-1, .6, -.4), (1, .9, .4)); kiste((-.9, 0, -.3), (-.7, .6, .3)); kiste((.7, 0, -.3), (.9, .6, .3))
+    n = int(math.sqrt(zacken / 2))
+    if n:
+        o = len(P)
+        for i in range(n + 1):
+            for j in range(n + 1):
+                t, f = math.pi * i / n, 2 * math.pi * j / n; P.append((.35 * math.sin(t) * math.cos(f), 1.25 + .35 * math.cos(t), .35 * math.sin(t) * math.sin(f)))
+        for i in range(n):
+            for j in range(n): a = o + i * (n + 1) + j; I.extend([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
+    pos, idx = b''.join(struct.pack('<3f', *p) for p in P), struct.pack(f'<{len(I)}I', *I); lo, hi = [min(p[k] for p in P) for k in range(3)], [max(p[k] for p in P) for k in range(3)]
+    J = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0, 'name': 'Rote Bank'}], 'materials': [{'pbrMetallicRoughness': {'baseColorFactor': [.6, .05, .04, 1], 'metallicFactor': 0, 'roughnessFactor': .7}}],
+         'meshes': [{'primitives': [{'attributes': {'POSITION': 0}, 'indices': 1, 'material': 0}]}], 'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': len(P), 'type': 'VEC3', 'min': lo, 'max': hi}, {'bufferView': 1, 'componentType': 5125, 'count': len(I), 'type': 'SCALAR'}],
+         'bufferViews': [{'buffer': 0, 'byteOffset': 0, 'byteLength': len(pos)}, {'buffer': 0, 'byteOffset': len(pos), 'byteLength': len(idx)}], 'buffers': [{'byteLength': len(pos) + len(idx)}]}
+    j = json.dumps(J).encode(); j += b' ' * (-len(j) % 4); d = pos + idx
+    return struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(j) + 8 + len(d)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(d), b'BIN\0') + d
+
+with lib.browser() as b:
+    if 'bild' in TEILE:
+        pg = seite(b, eigen=True); ck('the garden comes without the small model', not [u for _, u, _ in NETZ if '/blick/' in u or 'ort-wasm' in u])
+        pg.click('.gp-id-tuer'); pg.wait_for_selector('#gpideen .gp-id-wege li'); t = pg.inner_text('#gpideen'); bild(pg, '1-fenster')
+        ck('one click on the shelf opens the window: three ways in, where the pictures stay, what recognises them', pg.locator('.gp-id-wege li').count() == 3 and all(w in t for w in ('Pinterest', 'Instagram', 'Strg', 'bleiben in diesem Browser', 'Womit erkannt wird')), t)
+        q = pg.evaluate("(async () => { const a = document.querySelector('.gp-id-womit a'); const r = await fetch(a.href); return [r.status, (await r.text()).slice(0, 4000)]; })()"); ck('its licences are a click away', q[0] == 200 and all(w in q[1] for w in ('Apache', 'MIT', 'Open Images', 'MediaPipe')), q[0])
+
+        # ---- a picture ----
+        bringe(pg, 'paste', [('bild.webp', 'image/webp', foto('ecke-haengematte-tag'))]); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas'); bild(pg, '2-idee'); t = an(pg)
+        ck('Strg+V: the hammock in the picture is found on this device', 'Hängematte' in t and 'Hängematte' in pg.inner_text('#gpideen h3'), t); ck('the colours of the picture are taken along', pg.locator('.gp-id-farben[aria-pressed=true] .f i').count() >= 3)
+        ck('the model came from the planner itself, and nothing went anywhere', any('/blick/auge-' in u for _, u, _ in NETZ) and not fremd() and all(m == 'GET' for m, _, _ in NETZ), json.dumps([fremd()[:3], [n for n in NETZ if n[0] != 'GET'][:3]]))
+        stell(pg, 'garten'); d = dinge(pg); bild(pg, '3-im-garten'); ck('„In meinen Garten“, „Hier hinstellen“: a hammock stands there with things round it', 'haengematte' in d and pg.evaluate('GBAU.state.items.length') >= 3, d)
+        pg.keyboard.press('Control+z'); pg.wait_for_function('GBAU.state.items.length === 0'); ck('one step back takes the whole corner', True)
+
+        # ---- one thing out of it ----
+        ruhe(pg); pg.click('#gpideen .gp-id-kopf [data-id=liste], #gpideen [data-id=liste]'); AUF(pg, 'liste'); ck('the idea lies in the list', pg.locator('#gpideen .gp-id-l li').count() == 1)
+        pg.click('#gpideen .gp-id-l [data-id=auf]'); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b')
+        r = wo(pg, '#gpideen .gp-id-bild'); pg.mouse.click(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); bild(pg, '4-ausgeschnitten')
+        K = pg.evaluate("[...document.querySelectorAll('#gpideen [data-id=dwahl]')].map(e => e.innerText.trim())"); ck('a click in the picture cuts the thing out: this very one, or some of its kind from the library', K[0] == 'Genau dieses' and len(K) >= 2, K)
+        pg.locator('#gpideen [data-id=dwahl]').first.click(); pg.wait_for_selector('#gpideen [data-dhoehe]'); stell(pg, 'dhin'); d = dinge(pg); pg.wait_for_function("IDEEN.eigen.L.length === 1"); bild(pg, '5-genau-dieses')
+        ck('„Genau dieses“ stands in the garden as a thing of its own', len(d) == 1 and re.match(r'eigen-[rfg]', d[0]), d); nr = d[0].split('-')[-1]
+        S = speicher(pg); ck('all of it lies under the planner’s own names, no picture among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S))
+        pg.click('[data-entw=A]'); pg.click('[data-akt=teilen]'); pg.wait_for_selector('dialog[open] [data-tu=datei]:not([disabled])')
+        with pg.expect_download() as D: pg.click('dialog[open] [data-tu=datei]')
+        D.value.save_as(os.path.join(OUT, 'garten.json')); f = open(os.path.join(OUT, 'garten.json'), encoding='utf8').read(); ck('the file for others holds the thing’s name and not its picture', d[0] in f and 'data:image' not in f and len(f) < 400000, len(f))
+        pg.goto(pg.url); drin(pg); pg.wait_for_function(f"IDEEN.eigen.von('{nr}')"); pg.click('.gp-id-tuer'); pg.wait_for_selector('#gpideen .gp-id-stuecke li'); bild(pg, '6-wieder-da')
+        ck('after a reload idea and thing are still there', pg.locator('#gpideen .gp-id-l:not(.gp-id-stuecke) li').count() == 1 and dinge(pg) == d, dinge(pg)); ck('still nothing went anywhere', not fremd(), fremd()[:3]); pg.context.close()
+
+    if 'brett' in TEILE:
+        NETZ.clear(); pg = seite(b); pg.click('.gp-id-tuer'); pg.wait_for_selector('#gpideen .gp-id-wege li'); ruhe(pg); ck('nobody is asked before somebody brings a link', not fremd(), fremd()[:3])
+        bringe(pg, 'paste', text=PIN); AUF(pg, 'brett'); FERTIG(pg); pg.wait_for_function("[...document.querySelectorAll('.gp-id-brett img')].every(m => m.naturalWidth > 1)"); bild(pg, '7-pinnwand'); t, q = an(pg), pg.inner_text('#gpideen')
+        ck('the link of a board brings all its pictures, and what the words with them have in common', pg.locator('.gp-id-brett li img').count() == len(BRETT) and '2 × Rosen' in t and all(re.match(r'\d+ × ', z) for z in t), t)
+        ck('it says that the pictures could not be looked at, and the one movement that helps', 'zeigt diese Bilder nur' in q and all(w in q for w in ('Umschalt', 'Strg', 'Öffne die Pinnwand', 'jedes Bild')), q[:400])
+        w = {u.split('/')[2] for u in fremd()}; ck('only Pinterest was asked, and it does not learn from which page', w == {'widgets.pinterest.com', 'i.pinimg.com'} and not [z for m, u, z in NETZ if 'pin' in u.split('/')[2] and 'garten.html' in z], [list(w), [z for m, u, z in NETZ if 'pin' in u.split('/')[2]][:3]])
+        G = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-ganze .gg-card')].map(k => [k.dataset.w, !!k.querySelector('img')])"); ck('whole gardens of the same spirit stand below, with their photo', 'vorlage-rosengarten' in [k for k, _ in G] and all(m for _, m in G), G)
+
+        # ---- one of its pictures, copied with the right button; then the whole board as a screenshot ----
+        pg.click('#gpideen [data-id=pin][data-w="0"]'); AUF(pg, 'idee'); q = pg.inner_text('#gpideen'); ck('one of them alone: shown large, its hammock not recognised without words, and what helps', 'Hängematte' not in q and 'Bild kopieren' in q and pg.locator('.gp-id-bild img').count() == 1, q)
+        pg.locator('.gp-id-bild img').click(button='right'); bringe(pg, 'paste', [('image.png', 'image/webp', foto(BRETT[0][0]))]); pg.wait_for_selector('.gp-id-bild canvas.b'); da = HAT(pg, 'Hängematte'); q = pg.evaluate("[IDEEN.U.L.length, document.querySelector('.gp-id-name a')?.href]")
+        ck('„Bild kopieren“, Strg+V: now the hammock is found, and it is still that pin', da and q == [1, f'https://www.pinterest.com/pin/{10 ** 12}/'], [an(pg), q])
+        pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); tasten(pg, schirm(pg, [n for n, _ in BRETT])); pg.wait_for_function('IDEEN.U.brett.eigen'); FERTIG(pg); bild(pg, '8-ausschnitt'); t, q = an(pg), pg.inner_text('#gpideen .gp-id-name')
+        B = pg.evaluate("IDEEN.U.brett.pins.map(p => IDEEN.U.brett && Object.entries(p.b).filter(([, w]) => w >= .5).map(([c]) => c))"); ck('a screenshot of the whole board is cut into its pictures, and each is looked at', len(B) == len(BRETT) and all(B) and 'bank' in B[1] and 'rose' in B[2] and pg.locator('.gp-id-brett canvas').count() == len(BRETT) and 'Terrasse und Rosen' in q, [B, q])
+        bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, ['ecke-feuerplatz-tag', 'ecke-abendbank-tag', 'ecke-picknick-tag', 'v-modern-tag']))]); pg.wait_for_function(f'IDEEN.U.brett.pins.length > {len(BRETT)}'); FERTIG(pg); n = pg.evaluate('IDEEN.U.brett.pins.length'); ck('the next screenshot of a long board joins it', len(BRETT) + 3 <= n <= len(BRETT) + 4, n)
+        pg.click('#gpideen [data-id=ausbrett]'); AUF(pg, 'idee'); t = an(pg); ck('„Ecke daraus bauen“ makes one idea of the board', len(t) >= 2, t); stell(pg, 'garten'); d = pg.evaluate('GBAU.state.items.length'); ck('… and it stands in the garden after two clicks', d >= 2, d)
+        S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S))
+        vor = len(fremd()); bringe(pg, 'paste', text='https://de.pinterest.com/ideas/feuerstelle-garten-pergola/957548106631/'); AUF(pg, 'idee'); da = HAT(pg, 'Feuerstelle') and HAT(pg, 'Pergola'); ck('the address of a page about something says what it is about, and nobody is asked', da and len(fremd()) == vor, an(pg))
+        bringe(pg, 'paste', text='https://www.pinterest.de/test/geheim/'); pg.wait_for_function("/niemandem ohne Konto/.test(document.body.innerText)"); ck('a board nobody may see: it says so and what works instead', True); pg.context.close()
+
+    if 'insta' in TEILE:
+        NETZ.clear(); pg = seite(b); ruhe(pg); bringe(pg, 'paste', text=INSTA + '?igsh=abc'); AUF(pg, 'insta'); t = pg.inner_text('#gpideen'); bild(pg, '9-instagram')
+        ck('the link of a post says in one line what to do, and asks nobody', all(w in t for w in ('Nur noch zwei Griffe', 'Umschalt', 'Strg', 'Beitrag zeigen', 'Bei Instagram öffnen')) and not fremd(), t)
+        pg.click('#gpideen [data-id=igauf]'); pg.wait_for_selector('#gpideengross iframe'); pg.wait_for_timeout(500); ck('a click shows the post itself, as Instagram embeds it', any(u.startswith(INSTA + 'embed') for u in fremd()), fremd()[-2:])
+        bringe(pg, 'paste', [('image.png', 'image/webp', foto('ecke-abendbank-tag'))]); AUF(pg, 'idee'); q = pg.evaluate("(a => a && [a.href, a.innerText])(document.querySelector('#gpideen .gp-id-name a'))"); ck('what one cuts out oneself becomes the idea, with the post as its source', 'Gartenbank' in an(pg) and q and q[0].startswith(INSTA) and 'Instagram' in q[1], [an(pg), q])
+
+        # ---- a finished 3D model ----
+        bringe(pg, 'drop', [('Rote Bank.glb', 'model/gltf-binary', glb(90000))]); pg.wait_for_selector('#gpideen [data-id=dhin]'); pg.wait_for_function('!IDEEN.U.warte'); bild(pg, '10-modell')
+        M = pg.evaluate("(R => R && { mass: R.mass, vor: R.dreiecke[0], n: R.dreiecke[1] })(IDEEN.ding.S.R)"); ck('a 3D file dropped on the garden is there, made light enough', M and M['vor'] > 80000 and 3000 < M['n'] <= 47000, M)
+        pg.fill('#gpideen [data-dname]', 'Rote Bank') if pg.locator('#gpideen [data-dname]').count() else None
+        alt = len(dinge(pg)); stell(pg, 'dhin'); d = dinge(pg); ck('… and stands there after two clicks', len(d) == alt + 1 and d[-1].startswith('eigen-m'), d[-2:]); S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); pg.context.close()
+
+    if 'handy' in TEILE:
+        pg = seite(b, 390, 780, is_mobile=True, has_touch=True); ruhe(pg); pg.evaluate('IDEEN.zeige(true)'); pg.wait_for_selector('#gpideen .gp-id-wege li'); pg.wait_for_timeout(400); t = pg.inner_text('#gpideen'); bild(pg, '11-handy')
+        passt = "(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, [r.left, r.top, r.right, r.bottom].map(Math.round)]; })('%s')"
+        q = pg.evaluate(passt % '#gpideen'); ck('for a finger: choose a picture, no key and no mouse, and it fits', 'Bild auswählen' in t and not re.search(r'Strg|Klick|⌘|herüberziehen', t) and q[0], [q, t])
+        with pg.expect_file_chooser() as F: pg.tap('#gpideen [data-id=waehle]')
+        F.value.set_files(os.path.join(BILDER, 'ecke-haengematte-tag.webp')); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); r = wo(pg, '#gpideen .gp-id-bild')
+        pg.touchscreen.tap(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); pg.wait_for_timeout(400); bild(pg, '12-handy-ding')
+        A, B = pg.evaluate("['#gpideengross', '#gpideen'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); })"); ck('the picture stands above, the window below it', A[1] <= B[0] + 2 and pg.evaluate(passt % '#gpideen')[0], [A, B])
+        pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function(HAND); pg.wait_for_function("document.querySelector('#gpideen').hasAttribute('data-hand')"); q = pg.evaluate(passt % '#gpideen'); bild(pg, '13-handy-hand')
+        ck('in the hand: the garden stays in sight above the window', q[0] and q[1][1] > 330, q); pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function('!' + HAND); ck('… and a tap sets it down', len(dinge(pg)) == 1, dinge(pg)); pg.context.close()
+    ck.errors(errs); ck.done()

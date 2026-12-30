@@ -26,6 +26,9 @@ ERLAUBT = [
     (r'Bekommt ihr Futter', 'the cat'),
     (r'Zurück zu Falkos Garten', 'the way back for whoever came out of that garden (von-falko.md F1); that nobody else sees it: planer_zurueck'),
     (r'name:"Ratscher",text:\w+\("Falkos Garten"\),bild:', 'its card in „Meine Gärten“ for whoever came from there (F4); that nobody else sees it: planer_zurueck'),
+    (r'id:"ratscher",name:\w+\("Falkos Garten „Ratscher“"\)', 'the same garden on the page „Was alles geht“; that nobody else sees it: planer_alles'),
+    (r'\|Ballast\|Budget\|Bungalow\|Carport\|', 'words that are written the same in English and in German (grund/sprache/uebersetzer.js)'),
+    (r'\.titel\|\|"Garten bei Ratscher"|\.bauamt\|\|"das Bauamt des Landkreises Hildburghausen"', 'a value of the garden and what it is where the garden has none (gbau/gb_blatt.js): the planner gives both to every garden, grund/grund_ort.js'),
     (r'Spielfigur \(m Falko, f Sarah, c Christoph\)', 'the note to a key in the store, in the program of the start page, which shows it nowhere'),
 ]
 # what the website has of the other garden: its ready gardens and corners, its films, its photo from above, its rooms, its houses and its brook
@@ -153,7 +156,7 @@ if 'seite' in teile:
         tu('Plan & Listen', '#ggtop [data-gg=listen]', 80); A = [a for a in E("[...document.querySelectorAll('#ggpop [data-akt]')].map(e => e.dataset.akt)") if a != 'zu']
         # (the garden plan without its pictures, they take their time)
         for a in A:
-            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGGARTENPLAN.html({}), 'text/html').documentElement))"); continue
+            if a == 'gartenplan': E("(SEHER.wo('Gartenplan'), (d => { SEHER.geh(d); if (d.textContent.length < 400) throw new Error('leer'); })(new DOMParser().parseFromString(GGPAPIER.html(), 'text/html').documentElement))"); continue
             if E("GG.fenster !== 'listen'"): tu('Plan & Listen', '#ggtop [data-gg=listen]', 40, muss=False)
             n = len(fenster); tu('Liste ' + a, f'#ggpop [data-akt="{a}"]', 60, muss=False)
             pg.keyboard.press('Escape')

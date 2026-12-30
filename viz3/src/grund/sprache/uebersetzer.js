@@ -74,7 +74,9 @@ export const UEBERSETZER = (() => {
   // ---------------- capitals: a German noun has one everywhere, an English word only at the beginning ----------------
   const EIGEN =
     /^(?:I|I'\w+|I’\w+|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|German\w*|Europe\w*|English|British|Norway|Norwegian|Scots|Scottish|Swiss|Swedish|Danish|Dutch|French|Italian|Spanish|Austrian?|Turkish|Persian|Siberian|Chinese|Japanese|Korean|Himalayan|American|Canadian|Virginia\w*|Douglas|Oregon|Bavaria\w*|Lower Saxony|North Rhine|Rhineland|Mecklenburg|Thuringia\w*|Saxon\w*|Hesse|Berlin|Hamburg|Christmas|Easter|Advent|OpenStreetMap|Google|Nordic|Mediterranean|Alpine|Lebanon|Carpathian|Caucasian|Serbian|Cornelian|Portuguese|Greek|Roman|Atlantic|Pacific|African|Asian|Australian|Indian|St)\b/;
-  const klein = (en, de) => (/^\p{Lu}\p{Ll}/u.test(en) && en !== de && !EIGEN.test(en) ? en[0].toLowerCase() + en.slice(1) : en); // prettier-ignore
+  // (the same word in both languages is mostly a name; these are none)
+  const GLEICH = /^(?:Aronia|Asphalt|Ballast|Budget|Bungalow|Carport|Clematis|Deck|Dill|Filter|Garage|Gas|Generator|Hammer|Hand|Kohlrabi|Lounge|Medium|Mirabelle|Motor|Mulch|Olive|Oregano|Palisade|Pause|Pergola|Phase|Phlox|Plan|Pool|Radio|Region|Rhododendron|Rucksack|Sand|Sauna|Smoker|Sofa|Station|Tank|Thermometer|Ukulele|Ultrafiltration|Vase|Veranda|Wind|Winter)(?!\p{L})/u; // prettier-ignore
+  const klein = (en, de) => (/^\p{Lu}\p{Ll}/u.test(en) && (en !== de || GLEICH.test(en)) && !EIGEN.test(en) ? en[0].toLowerCase() + en.slice(1) : en); // prettier-ignore
   const gross = s => s.replace(/^((?:<\w+>|[“„"'(])*)(\p{Ll})/u, (w, v, b) => v + b.toUpperCase());
 
   // ---------------- small words in front of a word of the table ----------------
@@ -141,6 +143,11 @@ export const UEBERSETZER = (() => {
     for (let i = 0; i < S.length - 1; ) if (KURZ.test(S[i])) S.splice(i, 2, S[i] + ' ' + S[i + 1]); else i++; // prettier-ignore
     return S;
   }
+  // signs that part a text more than the words of a sentence do: a gap that reaches over one of them has mostly taken too much („weiter mit 3. 9 | Löcher graben“)
+  const HOCH =
+      /: | · | – |; |\d\. (?!Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)(?=[\p{Lu}\d])|\p{L}[.!?] (?=\p{Lu})/u,
+    BALD = 0.3; // so little German left is mostly a name: no need to look any further
+  const STRICH = /(?<=\p{L})'(?=\p{L})|(?<=\p{L}s)'(?=[\s.,;:)!?–]|$)/gu;
   // words by which German is recognised, besides those of the table
   const DEUTSCH = new Set('der die das den dem des ein eine einen einem einer eines und oder aber nicht kein keine keinen ist sind war wird werden wurde kann können muss müssen soll sollen darf dürfen hat haben ich du er sie es wir ihr dich dir mich mir sich dein deine deinen deinem deiner mein meine sein seine auf aus bei mit nach seit von zu zum zur im am vom beim ins ans um für über unter vor hinter neben zwischen gegen ohne durch bis wenn weil dass damit dann denn doch noch nur auch schon sehr mehr weniger hier dort da wo was wer wie wann warum heute gestern morgen jetzt immer nie nichts etwas alle alles viel viele jede jeder jedes diese dieser dieses welche welcher fehlt steht liegt geht kommt'.split(' ')); // prettier-ignore
   const worte = s => s.replace(/<\/?\w+>/g, ' ').match(/\p{L}{2,}/gu) || [];
@@ -150,9 +157,11 @@ export const UEBERSETZER = (() => {
       MUSTER = [],
       INDEX = new Map(),
       OHNE = [];
-    let WORTE = null;
-    for (const [de, en] of Object.entries(tabelle)) {
-      if (typeof en !== 'string' || !en) continue;
+    let WORTE = null,
+      EINZELN = null;
+    for (const [de, roh] of Object.entries(tabelle)) {
+      if (typeof roh !== 'string' || !roh) continue;
+      const en = roh.replace(STRICH, '’'); // (the tables were written by several hands: “Shepherd's hut” beside “Joiner’s bench”)
       const k = glatt(de);
       if (/\{\w+\}/.test(k)) {
         // („{0} Uhr“: a whole hour gets its two noughts, see below)
@@ -215,11 +224,16 @@ export const UEBERSETZER = (() => {
         const nimm = k => worte(k).forEach(w => !E.has(w.toLowerCase()) && WORTE.add(w.toLowerCase()));
         for (const [k, en] of GENAU) if (k !== en) nimm(k);
         for (const p of MUSTER) nimm(p.teile.join(' '));
+        // („Holz“ and „bunt“ stand in some English sentence, too: hardly a name where the table has a word for them)
+        EINZELN = new Set();
+        for (const [k, en] of GENAU)
+          if (/^\p{L}+$/u.test(k) && k.toLowerCase() !== en.toLowerCase()) EINZELN.add(k.toLowerCase());
       }
       let n = 0;
       for (const w of worte(s.replace(EINHEIT, ' '))) {
         const k = w.toLowerCase();
-        if (!MONTHS.includes(w)) n += DEUTSCH.has(k) || WORTE.has(k) || /[äöüß]/.test(k) ? 1 : 0.05;
+        if (!MONTHS.includes(w))
+          n += DEUTSCH.has(k) || WORTE.has(k) || /[äöüß]/.test(k) ? 1 : EINZELN.has(k) ? BALD : 0.05;
       }
       return n;
     }
@@ -279,8 +293,8 @@ export const UEBERSETZER = (() => {
             de: de.trim(),
             t: de === de.trim() ? (eigen ? de : q.t) : de.replace(de.trim(), eigen ? de.trim() : q.t),
           };
-          if (!eigen) r += q.r;
-          if (p.uhr.includes(n) && /^\d{1,2}$/.test(W[n].t)) W[n].t += ':00';
+          if (!eigen) r += q.r + (HOCH.test(de) && !HOCH.test(p.de) ? BALD : 0);
+          if (p.uhr.includes(n) && /(?:^|[^\d.,:])\d{1,2}$/.test(W[n].t)) W[n].t += ':00';
         });
         let en = '';
         p.en.split(/\{(\w+)\}/).forEach((t, i) => {
@@ -337,10 +351,22 @@ export const UEBERSETZER = (() => {
       if (!best.r) return best;
       if (tiefe > 7 || ++arbeit > GENUG) return (schnitte++, best);
       if (s.length > 60000) return best;
+      // a mark and right behind it, without a space, something else: the number of a step, the kind on a card. Two things side by side, never one sentence
+      const neben = s.match(/^<(\w+)>([^<]+)<\/\1>(?=[\p{Lu}\d<€„])(.+)$/su);
+      if (neben) {
+        const [A, B] = [neben[2], neben[3]].map(q => hole(q.trim(), tiefe + 1));
+        if (A.r + B.r < 1) return { t: `<${neben[1]}>${A.t}</${neben[1]}>${B.t}`, r: A.r + B.r };
+      }
+      // … and the other way round: a heading with its sum („Teich und Bach<span>930 €</span>“)
+      const summe = s.match(/^([^<]*[^<\s])<(\w+)>([^<]+)<\/\2>$/su);
+      if (summe) {
+        const [A, B] = [summe[1], summe[3]].map(q => hole(q.trim(), tiefe + 1));
+        if (A.r + B.r < 1) return { t: `${A.t}<${summe[2]}>${B.t}</${summe[2]}>`, r: A.r + B.r };
+      }
       const kurz = s.length < 4000; // (a list as long as a book: only its parts)
       const nimm = q => {
         if (q && (q.r < best.r || (q.r === best.r && best.roh))) best = q;
-        return best.r === 0 || (q && q.r < 0.5 && q.ganz);
+        return best.r === 0 || (q && q.r < BALD && q.ganz);
       };
       best.roh = true;
 

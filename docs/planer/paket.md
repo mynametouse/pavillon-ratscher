@@ -20,6 +20,7 @@ Jede neue Angabe ist freiwillig; fehlt sie, ist es wie heute. Was das Programm a
 | Bach als Linie | `{ typ: 'wasser', art: 'bach', linie, breite }` | Ufer und Bett macht das Programm, siehe unten |
 | Nachbarn, Straßen, Wald | `umgebung { radius, haeuser, baeume, wege, wasser, flaechen, linien }` | dieselben Dinge wie im Garten; Bäume kurz als `[x, y, krone, hoehe, art]` |
 | Klima, Boden, Quellen | `klima`, `boden`, `quellen` | |
+| was die Ämter über den Ort wissen | `nass`, `schutz`, `bplan`, `kleingarten` | findet Schritt 3 selbst, ohne Angabe fehlen nur die Hinweise dazu; Aufbau in `karte.md`. In `bplan.plaene[]` sind `plan`, `text` und `gruende` Links |
 
 ## 2. Fehlt, und so würde ich es ergänzen
 
@@ -27,8 +28,8 @@ Geordnet danach, wie viel es für Ratscher ausmacht. „Alle“ heißt: Davon ha
 
 | Was | Vorschlag | Ohne Angabe | Für | Baut |
 | --- | --- | --- | --- | --- |
-| **Türen** | `haus.tueren: [{ x, y, az, b, h, art: 'haustuer', 'terrasse', 'neben' oder 'tor' }]`; `az` = Blick beim Hinaustreten. Die Gartenentwürfe lesen `x, y, az` schon, das Haus in 3D noch nicht | Türen werden geschätzt | alle | Planer |
-| **Aussehen** | `haus.aussehen: { wand: { stoff, farbe }, sockel, dach: { stoff, farbe }, tuer, laeden, fenster: { b, h, bruestung, achse } }`, dieselben Namen wie in `BAULOOK.von` | wird passend zu Gegend und Nutzung erfunden und so gekennzeichnet | alle | Planer |
+| **Türen** (gebaut am 28.12.) | `haus.tueren: [{ x, y, b, h, art: 'haustuer', 'terrasse', 'neben' oder 'tor' }]`; x, y ein Punkt an der Hauswand, die Blickrichtung ergibt sich aus der Wand | `geschaetzt: true`: niemand hat sie bestätigt, sie steht aber dort, wo die Karte sie gezeigt hat (Schritt 3, seit dem 28.12.). `weg: true` an einem Eintrag: diese geschätzte Tür gibt es nicht. Eine Art, die in der Liste steht, wird nicht mehr geschätzt; jede andere schon: Haustür zur Straße, Terrassentür zum Garten, am Hang in dem Geschoss, das dort auf Gartenhöhe liegt | alle | Planer |
+| **Aussehen** (gebaut am 28.12.) | `haus.aussehen: { wand: { stoff, farbe }, sockel, giebel: false oder { stoff, farbe }, dach: { stoff, farbe }, rahmen, sprossen: 0, 1 oder 2, laeden: Farbe oder false, tuer, tor, fenster: { b, h, bruestung, achse } }`; Farben `#rrggbb`, die Stoffe stehen in `grund/bau/aussehen_form.js`. Jeder Teil darf fehlen | was fehlt, wird passend zu Gegend und Nutzung erfunden und so gekennzeichnet. Im 3D-Garten stellt es jeder mit einem Klick auf sein Haus ein (`welt/haus_wahl.js`); das liegt beim Entwurf (`haus-aussehen-v1`) und geht vor | alle | Planer |
 | **Kleine Dinge von heute** (Tisch, Bank, Tank, Spielgerät, Trittsteine) | neue Art `{ typ: 'ding', was: Typ im Katalog, x, y, az, o: Maße }`; gebaut mit demselben Katalog wie Geplantes, verschieben und wegnehmen wie Gebäude | nichts | alle | Planer |
 | **Eigener Körper** eines von Hand gebauten Hauses | `haus.modell: 'bungalow'`. Das Paket sagt, wo und wie gedreht, ein Baustein im Programm sagt, wie es aussieht. Bei Nachbarn genauso | das Haus wird aus dem Umriss gebaut | Ratscher | beide, siehe 3. |
 | **Räume** | `haus.raeume: [{ name, umriss, z: Fußboden über dem Gelände, hoehe, art }]`. Mit `modell` bringt der Baustein sein Inneres selbst mit, dann dienen sie Plan, Beratern und dem Hineingehen | Häuser sind zu | alle | Planer, nach den Türen |

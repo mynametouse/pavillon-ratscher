@@ -1,0 +1,9 @@
+# werk-v59b: Nachzug zu V59 – nur, was nach dem breiten Lauf (feat/werk-v59) geändert wurde oder dort rot war: das Tagebuch wartet auf den Speicher, der Zeitplan hält sich an die Jahre,
+# zu dunkel für ein Beet zählt strenger, Vorhänge des Wohnwagens leichter, das Innere geschlossener Häuser unter „hoch“ erst ab 15 m.
+natur_tagebuch
+garten_listen_plan
+natur_papier:mappe
+natur_vorlagen:waldgarten,haengematte,skandinavisch
+natur_ideen
+natur_fluss
+garten_buendel_fern

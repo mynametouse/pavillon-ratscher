@@ -18,6 +18,7 @@ import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
 import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
+import { GBTON } from './gb_ton.js'; // planer „Ideen“: timber in the colour of a picture
 import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
 import { GBSTRAUCH } from './gb_strauch.js'; // v25-sinn: today's shrubs make room
@@ -731,6 +732,9 @@ export const GB3D = (() => {
     if (key.startsWith('fert_')) return FSTOFF.mat(key.slice(5)); // v25-fertigung
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
+    // planer „Ideen“: posts, beams and seats of what is built in the colour of a picture (o.th)
+    if (o && o.th && (key === 'holz' || key === 'moebel'))
+      return GBTON.zwilling(mat(key, Object.assign({}, o, { th: '' })), o.th, 0xead7b4);
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -1634,20 +1638,22 @@ export const GB3D = (() => {
   // held the page up for two seconds. add() takes from here what fits to the letter (same type, same options); what is left over is given back.
   const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
     VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
+  // (pause(0 … 1): how far it is)
   async function vorbau(items, pause) {
     let t0 = performance.now(),
-      t1 = t0;
+      t1 = t0,
+      n = 0;
     const luft = async () => {
-        const n = performance.now();
-        if (n - t0 < HAEPPCHEN.ms(12) && n - t1 < 250) return;
-        await pause();
+        const t = performance.now();
+        if (t - t0 < HAEPPCHEN.ms(12) && t - t1 < 250) return;
+        await pause(n / items.length);
         t0 = t1 = performance.now();
       },
       // (v26-fluss: waiting for the worker is no work, the pictures went on meanwhile. Taken for work it cost one more picture each time – a hundred of them)
       vom = async p => {
-        const n = performance.now(),
+        const t = performance.now(),
           B = await p;
-        if (performance.now() - n > 1) t0 = performance.now();
+        if (performance.now() - t > 1) t0 = performance.now();
         return B;
       };
     // (the plants' pictures first: without them every bed would be built twice, now and when they come – two seconds at most)
@@ -1661,6 +1667,7 @@ export const GB3D = (() => {
     const hole = E && E.bauten(items, GBKARTEN.doy());
     t0 = performance.now();
     for (const [i, q] of items.entries()) {
+      n = i;
       if (!GBKAT.typ(q.typ)) continue;
       const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
         key = keyOf(it);

@@ -65,4 +65,14 @@ export const FUNDESTIL = `
 .gp-fu-schritt .gp-fu-weiter{flex:1}
 .gp-fu-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
 .gp-fu-rund svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:none) and (pointer:coarse){.gp-fu-k kbd{display:none}}
+/* a phone: the six tools one row, and the way on stays in sight while the rest slides beneath it */
+@media (max-width:700px){
+.gp-fu{padding-bottom:10px}
+.gp-fu-wz{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.gp-fu-wz button{padding:5px 0 4px;font-size:11px}
+.gp-fu-unten{display:contents}
+.gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}
+.gp-fu-schritt{position:sticky;bottom:-10px;z-index:2;margin:auto -16px 0;padding:9px 16px 10px;border-top:1px solid var(--l);background:var(--p)}
+}
 `;

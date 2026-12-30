@@ -1,5 +1,4 @@
-// ===================== planer: the packet of a property as the site the 3D program knows (ortVon, pure) =====================
-// The program (garden/, gplan/, gbau/ …) was written for one garden and reads it from window.SITE. planer/laden.js puts ortVon(packet) there before the program starts:
+// ===================== planer: the packet of a property as the site the 3D program knows (ortVon, pure) ==============// The program (garden/, gplan/, gbau/ …) was written for one garden and reads it from window.SITE. planer/laden.js puts ortVon(packet) there before the program starts:
 //   garden   the border                 trees   [x, y, RADIUS of the crown, height, kind] – those of the property first, then those around it (garden/trees.js)
 //   neigh, bld, garage                  none: buildings come from the packet (grund/welt)           path   the track of the other garden, out of sight
 //   zaeune   the fences of today: { id, kind: 'mesh' | 'wood', pts, gate } (garden/fences.js; gate: metres along the line to the middle of its gate)
@@ -250,6 +249,25 @@ function amBach(p) {
     return false;
   });
 }
+// what else is there today, for the plan one prints (gbau/gb_massblatt.js HEUTE): [{ art, name, linie, breite } | { art, name, umriss } | { x, y, r } a shrub]
+// prettier-ignore
+const NAME = {
+  weg: 'Weg', hecke: 'Hecke', mauer: 'Mauer', zaun: 'Zaun', bach: 'Bach', graben: 'Graben', fluss: 'Fluss', teich: 'Teich', see: 'See', becken: 'Becken',
+  terrasse: 'Terrasse', beet: 'Beet', rasen: 'Rasen', wiese: 'Wiese', hof: 'Hof', parkplatz: 'Stellplatz', sand: 'Sand',
+};
+export function heuteVon(p) {
+  const L = [];
+  for (const d of p.bestand) {
+    const flaeche = d.typ === 'flaeche',
+      art = flaeche ? (/terrasse|hof|parkplatz/.test(d.art) ? 'platten' : /sand/.test(d.art) ? 'weg' : 'gruen') : d.typ;
+    if (d.typ === 'strauch') L.push({ x: d.x, y: d.y, r: d.krone / 2 });
+    if (!/^(weg|hecke|mauer|zaun|wasser|flaeche)$/.test(d.typ) || !(d.linie || d.umriss)) continue;
+    const e = { art, name: d.name || NAME[flaeche || d.typ === 'wasser' ? d.art : d.typ] || (d.typ === 'wasser' ? 'Wasser' : 'Fläche') }; // prettier-ignore
+    L.push(d.umriss ? { ...e, umriss: d.umriss.map(paar) } : { ...e, linie: d.linie.map(paar), breite: d.breite || (d.typ === 'zaun' ? 0 : 0.6) }); // prettier-ignore
+  }
+  // (areas below, what runs along a line above them)
+  return L.sort((a, b) => !!a.linie - !!b.linie);
+}
 export function ortVon(p) {
   const trees = [],
     baumVon = [];
@@ -282,6 +300,10 @@ export function ortVon(p) {
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
     planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
+    titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
+    bauamt: 'dein Bauamt',
+    kleingarten: p.kleingarten || null, // a plot in a colony of allotments, another law holds: gbau/gb_kleingarten.js
+    heute: heuteVon(p),
     tempo: true, // the first picture waits only for what it shows (grund/tempo/an.js)
     lichtraum: false, // no light baked for one house and none for its rooms: no surface carries the lines for it (core/assets.js)
     pavillon: false, // … and no lamp is dimmed where the other garden's pavilion stands

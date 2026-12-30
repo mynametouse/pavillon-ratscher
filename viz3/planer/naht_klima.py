@@ -35,10 +35,11 @@ TEXT = {
             r = ORTSRECHT.heckenrat({ name: nm, h: o.h, mitte, tiefe: o.d, P: foot });
           if (r) add(it.id, ...r);
 """),
-        ('      const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);\n', '    if (\n      items.some(\n        it => it.B.facts.terrasse', """      add(null, ...ORTSRECHT.genehmigung(closed.map(it => ({ typ: typeOf(it), name: it.B.facts.name, f: it.B.facts }))));
+        ('      const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);\n', '    if (\n      items.some(\n        it => it.B.facts.terrasse', """      const g = ORTSRECHT.genehmigung(closed.map(it => ({ typ: typeOf(it), name: it.B.facts.name, f: it.B.facts })));
+      if (g) add(null, ...g);
     }
 """),
-        ("      add(\n        null,\n        'gut',\n        'pergola',\n", '    if (atBoundary > 9)\n', '      add(null, ...ORTSRECHT.pergola());\n'),
+        ("      add(\n        null,\n        'gut',\n        'pergola',\n", '    if (atBoundary > 9)\n', '      for (const r of [ORTSRECHT.pergola()].filter(Boolean)) add(null, ...r);\n'),
         ('    if (atBoundary > 9)\n', '    return out;\n  }\n  return { check, corners', '    const an = ORTSRECHT.grenzsumme(atBoundary, langAn);\n    if (an) add(null, ...an);\n'),
     ],
     'gbau/gb_linie.js': [

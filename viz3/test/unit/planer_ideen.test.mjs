@@ -41,6 +41,21 @@ test('which way round a house is drawn does not matter: the same door into the g
     assert.deepEqual(T(q), T(p), n);
   }
 });
+test('a door that is only set, not built yet, leaves the guess in place; one that is not there does not come back as a guess', () => {
+  const p = B('eben'),
+    h = p.bestand.find(d => d.typ === 'haus'),
+    [x, y] = h.grundriss[0];
+  p.bestand = p.bestand.filter(d => d.typ !== 'haus' || d === h);
+  delete h.tueren;
+  const ohne = ideenOrt(p).doors;
+  assert.equal(ohne.length, 1);
+  h.tueren = [{ x, y, art: 'haustuer' }];
+  assert.deepEqual(ideenOrt(p).doors, ohne);
+  h.tueren = [{ x, y, art: 'terrasse', weg: true }];
+  assert.deepEqual(ideenOrt(p).doors, []);
+  h.tueren = [{ x, y, art: 'terrasse', weg: true, az: 180 }, { x, y, az: 90, art: 'tuer' }]; // prettier-ignore
+  assert.deepEqual(ideenOrt(p).doors.map(d => [d.art, d.az]), [['tuer', 90]]); // prettier-ignore
+});
 test('water: a brook is a line with its width, a pond is kept free, without water nothing is wet', () => {
   assert.ok(ideenOrt(B('hang')).bach.line.length >= 2);
   assert.deepEqual(ideenOrt(B('eben')).bach.line, []);

@@ -23,7 +23,11 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBHINWEIS } from '../gbau/gb_hinweis_rein.js'; // V48
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBEINKAUF } from '../gbau/gb_einkauf.js'; // planer-pruefer
+import { GBBLATT } from '../gbau/gb_blatt.js'; // planer-pruefer
+import { GBPROJ } from '../gbau/gb_projekte.js'; // planer-pruefer
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
@@ -100,14 +104,14 @@ export const GG = (() => {
     fuss: null, // where the walker stood last
     last: { bau: 0, pfl: -1 },
   };
-  // The new workplace is on for people at a desk; phones keep the old windows for now, and so do the tests of those windows.
+  // The new workplace is on for people at a desk and where it speaks to fingers (the planner); other phones keep the old windows, and so do the tests of those.
   // v25-menue (lead, 23.12.2026: a laptop's window pulled narrow showed the old windows): with a mouse or a trackpad from 640 × 460 on – the library waits
   // folded there (gg/gg_bibliothek.js), the bar and the lever show signs instead of words
   const maus = () => !!(window.matchMedia && window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches);
   const enabled = () =>
     !QS.has('gartenalt') &&
     (!navigator.webdriver || QS.has('gg')) &&
-    (QS.has('gg') || GGFREIN.passt(window.innerWidth, window.innerHeight, maus()));
+    (QS.has('gg') || GGFREIN.passt(window.innerWidth, window.innerHeight, maus(), GGFINGER.an()));
   const byOrder = (a, b) => (a.order || 50) - (b.order || 50);
   const put = (L, o) => {
     if (!o || !o.id) return o;
@@ -638,11 +642,34 @@ export const GG = (() => {
     });
     return R;
   }
+  // planer-pruefer: what is in the plan, alike things in one row and the dearest first with its price – sixty rows in two columns that said
+  // only their sizes ran out of the window. S: summe()
+  function imPlan(S) {
+    const L = [];
+    for (const it of GBAU.state.items)
+      safe(() => {
+        const B = GBAU.built(it),
+          stand = GBPROJ.standOf(it);
+        L.push({ art: 'bau', name: B.facts.name, jahr: 0, stand, id: it.id, mass: `${de(B.o.w)} × ${de(B.o.d)} m`, eur: S.je.get(it.id) || 0 }); // prettier-ignore
+      });
+    const nach = (a, b) => b.eur - a.eur || a.name.localeCompare(b.name, 'de');
+    return GBPROJ.gleiche(L)
+      .sort(nach)
+      .map(r => {
+        const mehr = r.mehr.length > 1,
+          an = G.sel && G.sel.art === 'bau' && r.mehr.some(q => q.id === G.sel.id),
+          wort = [mehr ? '' : r.mass, r.stand === 'gebaut' ? 'steht schon' : r.stand === 'idee' ? 'Idee' : '']
+            .filter(Boolean)
+            .join(' · ');
+        return `<li><button type="button" data-zeig="bau:${r.mehr.map(q => q.id).join(',')}"${an ? ' class="on"' : ''} title="${mehr ? 'Eins nach dem anderen zeigen' : 'Zeigen'}"><b>${esc(GBPROJ.malName(r))}</b>${wort ? `<small>${wort}</small>` : ''}<span>${GBPROJ.eur(r.eur)}</span></button></li>`;
+      })
+      .join('');
+  }
   function hinweise() {
     const L = [];
     for (const w of GBAU.warnings || [])
       if (w.lvl === 'warn' || w.lvl === 'hint')
-        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', art: 'bau', id: w.id || 0 });
+        L.push({ lv: w.lvl, text: w.text, grund: w.grund || '', link: w.link, art: 'bau', id: w.id || 0 });
     for (const w of GPLAN.warnings || [])
       if (w.level === 'warn' || w.level === 'hint')
         L.push({
@@ -785,7 +812,7 @@ export const GG = (() => {
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
       : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
-    h += `<button type="button" class="gg-btn pri" data-gg="listen" title="Plan zum Drucken, Material, Kosten, Kalender" aria-label="Plan und Listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
+    h += `<button type="button" class="gg-btn pri" data-gg="listen" title="Plan zum Drucken, Material, Kosten, Kalender" aria-label="Plan &amp; Listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
     fill(G.el.top, 'top', h);
     engen();
   }
@@ -793,10 +820,18 @@ export const GG = (() => {
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
-  // (e11 … e13 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, shell/css/ruhig.css)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13'];
+  // (e11 … e14 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, then the other drafts – the window of the draft has
+  // them: wechsel() –, shell/css/ruhig.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14'];
   let engH = null,
     engW = -1;
+  // the drafts, where the bar has no room for them (e14)
+  function wechsel(cur) {
+    const L = GBAU.ALLE.filter(k => k === cur || GBAU.draftUsed(k));
+    if (L.length < 2 || !G.el.top.classList.contains('e14')) return '';
+    const n = k => k + (GBAU.draftName(k) ? ' · ' + esc(GBAU.draftName(k)) : '');
+    return `<div class="gg-akt" role="group" aria-label="Entwurf wechseln">${L.map(k => `<button type="button" class="gg-chip${k === cur ? ' on' : ''}" data-entw="${k}" aria-pressed="${k === cur}">${n(k)}</button>`).join('')}</div>`;
+  }
   function engen() {
     const el = G.el.top;
     if (!el || el.hidden) return;
@@ -1141,32 +1176,24 @@ export const GG = (() => {
                 g.L.length > 1
                   ? `<b>${wort}</b> ${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
                   : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen"><b>${wort}</b> ${esc(g.kopf)}</button>`;
-            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
+            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${GBREGELN.mehr(g)}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
           }).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
-      h +=
-        '<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
+      h += `<p class="gg-fein">Mit Quelle geprüft, aber unverbindlich und keine Rechtsberatung – verbindlich antwortet ${GBBLATT.amt()}.</p>`;
     } else if (G.pop === 'listen') {
       const S = summe(),
         its = GBAU.state.items,
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + (GBLISTE.eigenes(S) ? eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : eur(S.alles) + (S.m3 >= 0.05 ? ' · ' + de(S.m3) + ' m³ Schnittholz' : '')) : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
-      // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
-      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
+      // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first; the new one (gg/gg_papier.js) has something for an empty garden, too: a sheet to draw into
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np || window.GGPAPIER ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4>';
+        // (the calm look lists by groups, gg/gg_teile.js; the other one alike things in one row, the dearest first)
         if (document.documentElement.dataset.look === 'ruhig') h += teileListe(its, S);
-        else {
-          h += '<ul class="gg-imp">';
-          for (const it of its) {
-            const B = safe(() => GBAU.built(it), null);
-            if (B)
-              h += `<li><button type="button" data-zeig="bau:${it.id}"${G.sel && G.sel.art === 'bau' && G.sel.id === it.id ? ' class="on"' : ''}><b>${esc(B.facts.name)}</b><span>${de(B.o.w)} × ${de(B.o.d)} m</span></button></li>`;
-          }
-          h += '</ul>';
-        }
+        else h += `<ul class="gg-imp">${imPlan(S)}</ul>`;
       }
       const used = GBAU.ALLE.filter(k => GBAU.draftUsed(k));
       if (used.length > 1) {
@@ -1215,8 +1242,8 @@ export const GG = (() => {
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
-        // natur-einfuehrung: film, trying it oneself, being shown – beside the name, so that the list keeps its height
-        `<h4>${VNAME[v]} – so geht es</h4>${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}<dl class="gg-hilfe">` +
+        // natur-einfuehrung: film, trying it oneself, being shown – in the line of the name, which stays while the list runs under it (v59: beside it, the name lay over it)
+        `<h4>${VNAME[v]} – so geht es${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}</h4><dl class="gg-hilfe">` +
         hilfeZeilen(v)
           .map(
             z =>
@@ -1233,7 +1260,7 @@ export const GG = (() => {
           !(GPLAN.plannedGet ? GPLAN.plannedGet().length : 0) &&
           !Object.keys(GBAU.state.best || {}).length;
       h =
-        `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
+        `<h4>Entwurf ${cur}</h4>${wechsel(cur)}<label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
         // v25-haerte: earlier states – near the top, one line while folded: who needs them has just lost something
@@ -1268,13 +1295,22 @@ export const GG = (() => {
     w.document.write(html);
     w.document.close();
   }
+  // (planer-pruefer: a sheet to print as the garden plan is one – gbau/gb_blatt.js)
   const textFenster = (titel, text) =>
     fenster(
-      '<title>' +
-        esc(titel) +
-        '</title><pre style="font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-width:100ch;margin:24px auto;padding:0 16px">' +
-        esc(text) +
-        '</pre>'
+      GBBLATT.seite({
+        titel: esc(titel),
+        unter: `${GBBLATT.garten()} · Entwurf ${GBAU.state.entw.cur}`,
+        rechts: 'Stand ' + new Date().toLocaleDateString('de-DE'),
+        inhalt: GBBLATT.zeilen(text),
+      })
+    );
+  // what the nursery has beside trees and shrubs: the perennials of the beds by kind, hedges, seed
+  const stauden = () =>
+    safe(
+      () =>
+        GBEINKAUF.pflanzen(GBAU.state.items.filter(it => GBPROJ.standOf(it) !== 'gebaut').map(it => GBAU.built(it))),
+      ''
     );
   // choose a thing of the plan and bring it into view
   function zeig(art, id) {
@@ -1298,6 +1334,7 @@ export const GG = (() => {
     // qwen/gartenkalender: pick the month of the garden calendar
     const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf], [data-gruppe]');
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
+    if (e.target.closest('[data-entw]')) return onTop(e); // (wechsel)
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, ids] = z.dataset.zeig.split(':'),
@@ -1327,9 +1364,11 @@ export const GG = (() => {
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
-    else if (a === 'holz') textFenster('Holz- und Materialliste', GBAU.listText());
+    else if (a === 'holz')
+      fenster(GBAU.listSeite()); // planer-pruefer
     else if (a === 'pflanz') textFenster('Pflanzliste', GPLAN.listText('plan'));
-    else if (a === 'kauf') textFenster('Einkaufsliste', GPLAN.listText('shop'));
+    else if (a === 'kauf')
+      textFenster('Einkaufsliste', [GPLAN.state.items.length ? GPLAN.listText('shop') : '', stauden()].filter(Boolean).join('\n\n')); // prettier-ignore
     else if (a === 'entwleer') {
       if (entwurfNeu('', {})) toast('Entwurf ' + GBAU.state.entw.cur + ' – noch leer.', 2200);
     } else if (a === 'entwkopie') {

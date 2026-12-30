@@ -473,7 +473,7 @@ export const GGANSICHT = (() => {
           el: P.el,
         },
         fokus: fokusVon(sel),
-        ort: Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x, y: o.y, yaw: o.yaw, r: o.r } : null,
+        ort: Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x, y: o.y, yaw: o.yaw, r: o.r, frei: o.frei } : null,
         ganz: !!o.ganz,
         garten: g,
         W: stage.clientWidth,
@@ -558,7 +558,8 @@ export const GGANSICHT = (() => {
     }
   }
   // the change of view: v = 'plan' | 'vogel' | 'fuss'; o: { x, y: a place, yaw, fokus: { art, id } | { x, y, gr, h, front } | null,
-  // ganz: the whole garden (plan, Vogelblick), sofort: a cut }. → true when the view is (or is on its way to) v
+  // ganz: the whole garden (plan, Vogelblick), sofort: a cut, neben: a window beside which the place is to be seen,
+  // frei: from a side with nothing in the way }. → true when the view is (or is on its way to) v
   function geh(v, o = {}) {
     const mode = MODE[v];
     if (!mode) return false;
@@ -574,11 +575,12 @@ export const GGANSICHT = (() => {
         v === 'plan'
           ? GGAR.zielPlan(K.c)
           : v === 'vogel'
-            ? GGAR.zielVogel(K.c, K.wahl, FREI && K.seite)
+            ? GGAR.zielVogel(K.c, K.wahl, (FREI || o.frei) && K.seite)
             : GGAR.zielFuss(K.c, K.platz, FREI && K.gut);
     // v25-erleben: the plan's noon light and the light of the hour dissolve into each other (gg/gg_hinein.js)
     if (S.on && !o.sofort && window.GGHINEIN) window.GGHINEIN.vor(von, mode);
     setze(Z);
+    if (o.neben) daneben(o.neben, o);
     S.gesetzt = null;
     S.merke = true;
     // the Vogelblick round what the plan showed: going back, the plan is exactly as it was left
@@ -756,6 +758,45 @@ export const GGANSICHT = (() => {
     P.tgt[1] += g[1] - y;
     haltZiel(dz);
     return g;
+  }
+  // A window that speaks of a place lies over the middle of the picture, on a phone always: the place goes into the middle of the largest part that stays free, seen from as far and as
+  // steeply as before. Where the window leaves the middle alone nothing changes
+  function daneben(el, o) {
+    if (P.mode === 'walk' || el.hidden || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return;
+    const q = cv.getBoundingClientRect(),
+      w = el.getBoundingClientRect(),
+      m = q.width * 0.12,
+      mx = q.left + q.width / 2,
+      my = q.top + q.height / 2;
+    if (!w.width || mx < w.left - m || mx > w.right + m || my < w.top - m || my > w.bottom + m) return;
+    const R = raender(),
+      [l, r, t, b] = [q.left, q.right, q.top + R.t, q.bottom - R.b],
+      gross = f => Math.max(0, f[1] - f[0]) * Math.max(0, f[3] - f[2]),
+      F = [[l, r, t, Math.min(b, w.top)], [l, r, Math.max(t, w.bottom), b], [l, w.left, t, b], [w.right, r, t, b]].sort((p, n) => gross(n) - gross(p))[0], // prettier-ignore
+      e = { clientX: (F[0] + F[1]) / 2, clientY: (F[2] + F[3]) / 2 },
+      z = boden(o.x, o.y);
+    if (F[1] - F[0] < 120 || F[3] - F[2] < 120) return;
+    eigeneKamera();
+    const hoch = Math.atan(((my - e.clientY) / (q.height / 2)) * Math.tan((cam.fov * Math.PI) / 360)) * (180 / Math.PI),
+      i = S.innen;
+    S.innen = true;
+    try {
+      if (P.mode === 'orbit') {
+        const el0 = P.el;
+        P.el = GGAR.clamp(P.el + hoch, 8, 80);
+        P.r *= Math.sin((el0 * Math.PI) / 180) / Math.sin((P.el * Math.PI) / 180);
+        S.soll = { az: P.az, el: P.el };
+        for (let k = 0; k < 3; k++) haelt(e, [o.x, o.y, z], z, P.tgt[2] - boden(P.tgt[0], P.tgt[1]));
+      } else {
+        const g = haelt(e, null, z);
+        if (g) {
+          P.tx += o.x - g[0];
+          P.ty += o.y - g[1];
+        }
+      }
+    } finally {
+      S.innen = i;
+    }
   }
   // what is chosen and would lie under that sheet glides into the free part of the picture above it
   function freiMachen() {

@@ -37,6 +37,7 @@ export const GGFINGER = (() => {
       [/^Klick setzt die erste Ecke, der zweite die Ecke gegenüber$/, 'Tippen setzt die erste Ecke, dann die Ecke gegenüber'],
       [/^Klick setzt die Gilde rund um diesen Punkt$/, 'Tippen setzt die Gilde rund um diesen Punkt'],
       [/^Klick setzt die ganze Ecke$/, 'Tippen setzt die ganze Ecke'],
+      [/^Klick stellt es hin$/, 'Tippen stellt es hin'],
       [/^Klick setzt es dort, wo du hinschaust$/, 'Tippen setzt es dort, wo du hinschaust'],
       [/^Klick setzt den Strauch, der nächste Klick den nächsten$/, 'Tippen setzt den Strauch, noch einmal tippen den nächsten'],
       [/^Klick setzt den Baum, der nächste Klick den nächsten$/, 'Tippen setzt den Baum, noch einmal tippen den nächsten'],

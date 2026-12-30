@@ -20,7 +20,9 @@
 import * as THREE from 'three';
 import { $, cam, scene, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { COL } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
+import { CG, cellItems, phOk, toLocal } from '../game/walkable.js';
 import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
@@ -1246,6 +1248,29 @@ export const GGFBLOCK = (() => {
     }
     return L;
   };
+  // V59: nothing between two points of the picture: no machine of the hall, and none of the thin posts that stand there today (on short trips one of the lean-to's stood right before him)
+  const _q1 = new THREE.Vector3(),
+    _q2 = new THREE.Vector3();
+  function freieSicht(a, b) {
+    if (!GGFHALLE.klar(S.halle, a, b)) return false;
+    R.G.localToWorld(_q1.set(a[0], a[2], -a[1]));
+    R.G.localToWorld(_q2.set(b[0], b[2], -b[1]));
+    const n = Math.ceil(_q1.distanceTo(_q2) / 0.12);
+    for (let k = 1; k < n; k++) {
+      const u = k / n,
+        x = _q1.x + (_q2.x - _q1.x) * u,
+        y = -(_q1.z + (_q2.z - _q1.z) * u),
+        z = _q1.y + (_q2.y - _q1.y) * u;
+      for (const i of cellItems(CG, x, y)) {
+        const e = COL[i];
+        if (e[1] - e[0] > 0.4 || e[3] - e[2] > 0.4 || e[5] - e[4] < 1.2 || z < e[4] || z > e[5] || !phOk(e)) continue;
+        // (a building that was moved and turned keeps its colliders in its own frame)
+        const q = e[9] ? toLocal(e, x, y) : [x, y];
+        if (q[0] > e[0] - 0.09 && q[0] < e[1] + 0.09 && q[1] > e[2] - 0.09 && q[1] < e[3] + 0.09) return false;
+      }
+    }
+    return true;
+  }
   const KASTEN = new THREE.Box3();
   function frei() {
     K.neu = false;
@@ -1265,7 +1290,7 @@ export const GGFBLOCK = (() => {
       Z = [v(K.ziel), ...koepfe()];
     if (!W.s.fahrt || S.kam === 'hand') return GGFHALLE.sicht(S.halle, A, Z);
     // V50: on a trip the eye goes along: also what will stand between them later in this shot is out of the way from its first picture on (the garage in the small workshop came in between)
-    const klar = (a, b) => GGFHALLE.klar(S.halle, a, b),
+    const klar = freieSicht,
       nr = GGFWAGEN.blick(R.W, W.u, klar)[3],
       ZZ = [Z];
     for (let u = W.u + 0.08; u <= 1; u += 0.08) {
@@ -1306,7 +1331,7 @@ export const GGFBLOCK = (() => {
       return blick(p, z, f, R.X.z.G);
     }
     if (s.fahrt) {
-      const [p, z, f, nr] = GGFWAGEN.blick(R.W, u, (a, b) => GGFHALLE.klar(S.halle, a, b));
+      const [p, z, f, nr] = GGFWAGEN.blick(R.W, u, freieSicht);
       schnittZu(s.id + nr);
       return blick(p, z, f, R.G);
     }

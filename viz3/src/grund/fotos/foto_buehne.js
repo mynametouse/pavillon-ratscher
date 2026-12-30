@@ -226,7 +226,9 @@ export const FOTOBUEHNE = (() => {
     B.q.tu.textContent = S.halb
       ? ''
       : !S.platz
-        ? T('Zeig links im Plan, wo du gestanden hast')
+        ? S.schmal
+          ? T('Zeig unten im Plan, wo du gestanden hast')
+          : T('Zeig links im Plan, wo du gestanden hast')
         : m && n < 3
           ? n
             ? T('Gut. Noch {n}', { n: 3 - n })

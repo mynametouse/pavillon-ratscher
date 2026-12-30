@@ -94,7 +94,7 @@ export const ENTFENSTER = (() => {
       }
     }
     // (what the page knows of law, climate and plants: the same for the gardens in the window as for those on the shelf)
-    const wissen = Object.fromEntries(['abstand', 'darf', 'licht', 'nachsehen', 'art'].filter(k => o[k]).map(k => [k, o[k]])); // prettier-ignore
+    const wissen = Object.fromEntries(['abstand', 'darf', 'gern', 'licht', 'nachsehen', 'art'].filter(k => o[k]).map(k => [k, o[k]])); // prettier-ignore
     // zuerst: the garden the window was opened for, it is shown before the others are drawn
     async function rechne(zuerst) {
       const nr = ++S.lauf,

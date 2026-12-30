@@ -128,6 +128,7 @@ with lib.browser() as b:
         pg.evaluate("GG.ansicht('plan')"); da(pg, "document.body.dataset.ggv === 'plan' && GAME.P.mode === 'top' && !GGANSICHT.fliegt && document.querySelector('.gp-hoehen path')")
         bk = pg.evaluate("(() => { const i = GBAU.add('gartenbank', -14, -22, { az: 180, o: {} }); GBAU.select(null); Object.assign(GAME.P, { tx: -12, ty: -18, th: 26 }); return i; })()"); pg.wait_for_timeout(900)
         L = pg.evaluate("""([...N]) => { const r = document.querySelector('#stage canvas').getBoundingClientRect();
+          SITEPLAN.ground({ clientX: r.left, clientY: r.top }); // (asking puts the camera where the plan was set to: a slow computer has drawn no picture since)
           return N.map(id => { const l = GB3D.LIVE.get(id), it = GBAU.state.items.find(q => q.id === id), v = l.group.getWorldPosition(new THREE.Vector3()), hoch = v.y, p = SITEPLAN.pr(it.x, it.y); v.project(GAME.cam);
             const g = SITEPLAN.ground({ clientX: r.left + p[0], clientY: r.top + p[1] });
             return { hoch: +hoch.toFixed(2), bild: +Math.hypot(((v.x + 1) / 2) * r.width - p[0], ((1 - v.y) / 2) * r.height - p[1]).toFixed(2), zeiger: +Math.hypot(g[0] - it.x, g[1] - it.y).toFixed(3), ort: [r.left + p[0], r.top + p[1]] }; }); }""", [hu, bk])

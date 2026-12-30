@@ -22,6 +22,7 @@
     "entwurf_ein.js": { "was": "der Entwurfs-Motor (viz3/src/entwurf/) im Regal „Gärten“ und in seinem Fenster", "beide": true },
     "formen/": { "was": "Boden formen, Stützmauern, Stufen", "beide": false },
     "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
+    "ideen/": { "was": "Bilder aus Pinterest, Instagram und Fotos werden zu Ecken im Garten", "beide": false },
     "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
     "sprache/": { "was": "die zweite Sprache", "beide": false },
     "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": true }

@@ -91,7 +91,10 @@ def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True, nebenbei=False):
 
 def messen(pg, orte, sek, still, leer, ankunft=1.5, trotzdem=True):
     pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)}, trotzdem: {json.dumps(trotzdem)} }}); 0")
-    if leer: pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+    if leer:
+        pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+        # (v59: and the browser has to come round to pictures again – drawn by the processor that takes seconds; begun before, two places were measured without one picture, and what waited was counted as the page's own work)
+        pg.evaluate("new Promise(fertig => { let n = 0, t = performance.now(), t0 = t; const f = q => { n = q - t < 40 ? n + 1 : 0; t = q; n > 20 || q - t0 > 60000 ? fertig(0) : requestAnimationFrame(f); }; requestAnimationFrame(f); })")
     print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''; pg.evaluate("window.FREEZE = false; 0")
     while time.time() - t0 < 900:
         pg.wait_for_timeout(2000); s = json.loads(pg.evaluate("JSON.stringify({ l: FLUSS.laeuft, s: FLUSS.stand })"))
@@ -258,16 +261,16 @@ if 'entsteht' in WAS:
         # what is put up at a time, how long that takes, what the line below says; at a fifth, half and four fifths of the garden a picture (its time is not counted)
         pg.evaluate("""(() => { const W = window.__E = { L: [], T: [], P: [], r: null, bild: 0 }, bare = GRASS.bareBuendel, t0 = performance.now(), n = () => GB3D.LIVE.size, ST = [11, 28, 45];
           GRASS.bareBuendel = fn => { const a = performance.now(); bare(fn); const b = performance.now(); W.L.push([Math.round(a - t0 - W.bild), Math.round(b - a), n()]); if (ST.length && n() >= ST[0]) { ST.shift(); GAME.shot(); W.P.push([n(), document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88)]); W.bild += performance.now() - b; } };
-          const el = document.getElementById('toast'); new MutationObserver(() => { const t = el.textContent; if (W.T[W.T.length - 1] !== t) W.T.push(t); }).observe(el, { childList: true, characterData: true, subtree: true });
+          new MutationObserver(() => { for (const e of document.querySelectorAll('.toast')) if (!e.hidden && !W.T.includes(e.textContent)) W.T.push(e.textContent); }).observe(document.getElementById('toast').parentElement, { childList: true, characterData: true, subtree: true });
           GGFERTIG.zeige('familiengarten').then(r => { W.r = r || {}; W.s = Math.round(performance.now() - t0 - W.bild) / 1000; GRASS.bareBuendel = bare; }); })(); 0""")
         t0 = time.time()
         while time.time() - t0 < 180 and not pg.evaluate('!!__E.r'): pg.wait_for_timeout(500)
         pg.wait_for_timeout(1500); L, T = J('__E.L'), J('__E.T'); r = J('__E.r') or {}; n = J('GBAU.state.items.length'); print(f"   the whole garden after {pg.evaluate('__E.s')} s; put up [when, ms, things then]: {L}\n   the line: {T}", flush=True)
         for k, (m, d) in enumerate(J('__E.P')): open(os.path.join(OUT, f'entsteht_{k + 1}_{m}_dinge.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
         pg.evaluate('for (let i = 0; i < 10; i++) GAME.step(0.05); 0'); lib.shot(pg, OUT, 'entsteht_4_fertig')
-        ck('a finished garden is laid out, all of it', r.get('ok') and pg.evaluate('GB3D.LIVE.size') == n > 40, f"{r} {pg.evaluate('GB3D.LIVE.size')} of {n}"); ck('a few things a picture', len(L) >= 4 and L[0][2] < n / 3, str([x[2] for x in L])) # (v25-erleben: behind the held picture of the garden as it was the bites are 36 ms instead of 8 – gg/gg_ideen.js zeigeLangsam)
+        ck('a finished garden is laid out, all of it', r.get('ok') and pg.evaluate('GB3D.LIVE.size') == n > 40, f"{r} {pg.evaluate('GB3D.LIVE.size')} of {n}"); ck('a few things a picture (three steps at least; where the pictures take long a bite is up to 90 ms: core/haeppchen.js)', len(L) >= (4 if sum(x[1] for x in L) > 180 else 3) and L[0][2] < n / 3, str(L)) # (v25-erleben: behind the held picture of the garden as it was the bites are 36 ms instead of 8 – gg/gg_ideen.js zeigeLangsam)
         W = J("[...GB3D.LIVE.values()].map(l => [GB3D.stufe(l.it), Math.hypot(l.it.x - BUILD.bungalow.descs[0].b.c[0], l.it.y - BUILD.bungalow.descs[0].b.c[1])])"); ck('the ground, what is built, what grows – each from the house outwards', all(a[0] < b[0] or a[0] == b[0] and a[1] <= b[1] + 0.01 for a, b in zip(W, W[1:])), str([[a, round(w)] for a, w in W])) # (v26-fluss)
-        ck('the line below counts, and says in the end what stands there', sum('entsteht' in t and ' von ' in t for t in T) >= 3 and 'Familiengarten' in T[-1], str(T[-3:]))
+        E = [t for t in T if 'entsteht' in t]; ck('the line below says how long it still takes, and in the end what stands there', E and all('noch etwa' in t or 'gleich fertig' in t for t in E) and 'Familiengarten' in T[-1], str(E[:2] + T[-2:]))
         # (90 ms until V26; a GitHub machine shares its processor with others: 103 ms seen there on 23.12.2026, the other eight steps 2 to 54 ms)
         ck('no step of it holds the page up (16 ms and the thing it is at: none over 130 ms)', max(x[1] for x in L) < 130, str(sorted(x[1] for x in L)))
         F = J('GBENTWURF.stand'); x = pg.evaluate("GBAU.state.items.filter(i => i.typ === 'ding' || /^ufer/.test(i.typ)).length"); ck('drawn and built beside the page', F['n'] >= 1 and F['bauten'] == 2 * (n - x) and not F['fehler'], json.dumps(F) + f' of {n} things {x} are built here') # (v26-fluss: each for the garden and for the plan)
@@ -360,6 +363,8 @@ if 'zahlen' in WAS or 'wer' in WAS:
             T = "(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s === GAME.scene && !(o.isInstancedMesh && (!o.count || o._zusammen))) { Z[0]++; Z[1] += Math.round(Math.min(gr ? gr.count : 1e9, g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1)); } return f.call(this, c, s, g, m, o, gr); }; try { GAME.shot(); } finally { R.renderBufferDirect = f; } return Z; })()"
             pg.evaluate('window.FREEZE = true; 0'); pg.wait_for_timeout(400); a = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(false); GAME.shot(); 0'); z = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(true); window.FREEZE = false; 0')
             ck('trees of a kind in one call: every one of them drawn once, in fewer calls (the forests far away also behind one\'s back: at most 24 000 triangles a kind)', 0 <= a[1] - z[1] < 60000 and a[0] < z[0] - 30, f'{a} together, {z} cell by cell'); pg.evaluate('GBAU.exit(); 0')
+            # (v59: the finished garden goes again – it stood in „the usual view“ of the numbers below, 59 things more at the gate: 484 calls and 2.7 million triangles with it, 376 and 2.1 without)
+            pg.evaluate('GBAU.draftClear(GBAU.state.entw.cur); for (let i = 0; i < 12; i++) GAME.step(0.2); 0'); ck('the finished garden is gone before the usual view is measured', pg.evaluate('GBAU.state.items.length') == 0)
         if 'zahlen' in WAS:
             e = messen(pg, ALLE, 4, 1.5, True); json.dump(e, open(os.path.join(OUT, 'zahlen.json'), 'w'), indent=1); tafel('this state', e); O = {o['ort']: o for o in e['orte'] if 'bewegt' in o}
             for k in ('tor', 'garten', 'wiese', 'planer'):

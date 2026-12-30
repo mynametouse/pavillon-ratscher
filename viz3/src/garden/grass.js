@@ -885,28 +885,30 @@ function buildDetailPlants() {
     const L = [];
     return { list: L, done: () => (L.forEach(im => footHideReg(im, kind)), nach && nach(L)) };
   };
+  // (v59: cell by cell – each kind was one mesh over the whole garden, drawn whole wherever one looked, 230,000 triangles at the gate. The cells in view are one call again: render/instanzen.js)
+  const cell = 14;
   if (MODELS.grass1 && tufts.length)
     instanceVariants(
       'grass1',
       tufts.filter((_, i) => i % 2 === 0),
-      Object.assign({ cast: false, env: 0.6, tint: 0xe9f0d8, maxD: 38 }, reg())
+      Object.assign({ cast: false, env: 0.6, tint: 0xe9f0d8, maxD: 38, cell }, reg())
     );
   if (MODELS.grass2 && tufts.length)
     instanceVariants(
       'grass2',
       tufts.filter((_, i) => i % 2 === 1),
-      Object.assign({ cast: false, env: 0.6, maxD: 38 }, reg())
+      Object.assign({ cast: false, env: 0.6, maxD: 38, cell }, reg())
     );
   // V17g: the ferns cast no sun shadow (under the trees and on the banks it was a third of the shadow map's triangles there; the ambient
   // occlusion still darkens the ground under them)
   if (MODELS.fern && ferns.length)
-    instanceVariants('fern', ferns, Object.assign({ cast: false, env: 0.6, maxD: 45 }, reg()));
+    instanceVariants('fern', ferns, Object.assign({ cast: false, env: 0.6, maxD: 45, cell }, reg()));
   if (MODELS.dandelion && dand.length)
     instanceVariants(
       'dandelion',
       dand,
       Object.assign(
-        { cast: false, env: 0.6, maxD: 30 },
+        { cast: false, env: 0.6, maxD: 30, cell },
         reg('flower', L => GRASJAHR.netze(L))
       )
     );

@@ -16,6 +16,7 @@ import { GGIMBILD } from '../gg/gg_im_bild.js';
 import { go, besuchEnde } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
+import { STREAM } from '../garden/stream_geo.js'; // planer-pruefer
 import { GPLAN } from '../gplan/gplan.js';
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBKAT } from './gb_katalog.js';
@@ -35,6 +36,9 @@ import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
+import { GBEINKAUF } from './gb_einkauf.js'; // planer-pruefer
+import { GBBLATT } from './gb_blatt.js'; // planer-pruefer
+import { GBMASS } from './gb_massblatt.js'; // planer-pruefer
 import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
@@ -405,7 +409,15 @@ export const GBAU = (() => {
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
           const g = GPMODEL.sizeAt(e.p, 999, e.seed);
-          plants.push({ x: e.x, y: e.y, r: g.w / 2, tree: GPMODEL.isTree(e.p), name: e.p.name });
+          plants.push({
+            id: e.p.id,
+            x: e.x,
+            y: e.y,
+            r: g.w / 2,
+            tree: GPMODEL.isTree(e.p),
+            name: e.p.name,
+            ertrag: (e.p.funktionen || []).includes('ertrag'),
+          });
         }
     } catch (e) {}
     return plants;
@@ -541,6 +553,16 @@ export const GBAU = (() => {
         });
     }
   }
+  // planer-pruefer: and when a plant was set, moved or taken away (a yew beside the sandpit, a tree beside a footing); together with the change of a building it is one look
+  KERN.on('gplan:geaendert', () => {
+    if (!ST.items.length) return;
+    clearTimeout(checkT);
+    checkT = setTimeout(() => {
+      recheck();
+      if (U.on) render();
+      redraw();
+    }, 120);
+  });
   // another construction phase, another garden of today (GPLAN.site()): the adviser looks again
   KERN.on('phase', () => {
     if (!ST.items.length) return;
@@ -1884,7 +1906,7 @@ export const GBAU = (() => {
   }
   const pos = (it, dB) => `Lage ${de(it.x)} / ${de(it.y)} m${dB != null ? ' · ' + de(dB) + ' m zur Grenze' : ''}`;
   const warnLi = w =>
-    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details></li>`; // (echt-bauen: gb_platz.js)
+    `<li class="lv-${w.lvl}"><details><summary><b>${w.lvl === 'warn' ? 'Warnung' : w.lvl === 'gut' ? 'Gut' : w.lvl === 'tipp' ? 'Tipp' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.grund)}</small>${w.k === 'heute-klein' && window.GBPLATZ ? '<div class="gb-chips"><button type="button" data-gb="raeumen">Umräumen</button></div>' : ''}</details>${GBREGELN.mehr(w)}</li>`; // (echt-bauen: gb_platz.js)
   function render(keepInput) {
     if (!U.el) return;
     const show = U.on && (U.kat === 'bauten' || U.kat === 'pavillon');
@@ -1978,8 +2000,7 @@ export const GBAU = (() => {
             .map(w => warnLi(w).replace('<li ', `<li data-pick="${w.id || 0}" `))
             .join('') +
           '</ul>';
-        h +=
-          '<p class="gb-hint">Hinweise mit Quelle, Stand 2.12.2026 – unverbindlich, keine Rechtsberatung. Verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p>';
+        h += `<p class="gb-hint">Hinweise mit Quelle, Stand 2.12.2026 – unverbindlich, keine Rechtsberatung. Verbindlich antwortet ${GBBLATT.amt()}.</p>`;
       }
     } else {
       // the drafts side by side, as soon as two of them hold something
@@ -2017,153 +2038,195 @@ export const GBAU = (() => {
   const today = () => new Date().toLocaleDateString('de-DE');
   // ---------------- the dimensioned plan for printing: boundary, the buildings of today, the planned ones with sizes and their
   // distance to the boundary, planned trees' grown crowns, north, a scale bar, a table (Falko: „Maßplan zum Drucken“) ----------------
-  function massplan() {
+  // (planer-pruefer: the drawing is gbau/gb_massblatt.js – on one sheet, to a scale, equal things of a large garden under one number)
+  function massSzene() {
     const site = GPLAN.site ? GPLAN.site() : { boundary: [], buildings: [] },
+      Z = p => LAGE.zurueck(p[0], p[1]), // lage: the sheet stands along the garden, the garden's „up“ is up
       bd = site.boundary,
-      all = [...bd];
-    const its = ST.items
-      .map((it, i) => ({ it, B: built(it), n: i + 1 }))
-      .map(e => Object.assign(e, { foot: C(e.it, e.B), roof: GBREGELN.corners(e.it, e.B.foot.roof) }));
-    for (const e of its) all.push(...e.roof);
-    // lage: the sheet stands along the garden, its corners measured from the drawing's (off: the site's own)
-    for (let i = 0; i < all.length; i++) all[i] = LAGE.zurueck(all[i][0], all[i][1]);
-    its.sort((a, b) => (b.B.facts.flaeche ? 1 : 0) - (a.B.facts.flaeche ? 1 : 0)); // areas first: they lie below
-    const xs = all.map(p => p[0]),
-      ys = all.map(p => p[1]),
-      x0 = Math.min(...xs) - 3,
-      x1 = Math.max(...xs) + 3,
-      y0 = Math.min(...ys) - 3,
-      y1 = Math.max(...ys) + 3,
-      k = Math.min(1000 / (x1 - x0), 1300 / (y1 - y0)), // px per metre
-      W = (x1 - x0) * k,
-      H = (y1 - y0) * k,
-      B0 = p => [(p[0] - x0) * k, (y1 - p[1]) * k], // on the sheet: the garden's „up“ is up (north, as it was drawn)
-      X = p => B0(LAGE.zurueck(p[0], p[1])),
-      pts = L =>
-        L.map(p =>
-          X(p)
-            .map(v => v.toFixed(1))
-            .join(',')
-        ).join(' '),
-      T = (p, t, cls = '', dy = 0) =>
-        `<text class="${cls}" x="${X(p)[0].toFixed(1)}" y="${(X(p)[1] + dy).toFixed(1)}">${esc(t)}</text>`,
-      mid = L => [L.reduce((a, p) => a + p[0], 0) / L.length, L.reduce((a, p) => a + p[1], 0) / L.length];
-    let g = `<polygon class="bd" points="${pts(bd)}"/>`;
-    // a building of several parts (bungalow with its lean-tos) gets its name once, at the largest part
-    const area = L =>
-        Math.abs(L.reduce((a, p, i) => a + p[0] * L[(i + 1) % L.length][1] - L[(i + 1) % L.length][0] * p[1], 0)) / 2,
-      big = new Map();
-    for (const b of site.buildings || [])
-      if (!big.has(b.name) || area(b.foot) > area(big.get(b.name).foot)) big.set(b.name, b);
-    // garten-umbau2: the buildings of today rebuilt in this draft – outlined, with „Umbau“ under their name
-    const umL = (() => {
-      try {
-        return window.GBUMBAU && window.GBUMBAU.liste ? window.GBUMBAU.liste(ST.best.umbau) : [];
-      } catch (e) {
-        return [];
-      }
-    })(); // garten-umbau2
-    const umK = new Set(umL.map(e => e.key)); // garten-umbau2
-    for (const b of site.buildings || [])
-      g +=
-        `<polygon class="alt${umK.has(b.key) ? ' um' : ''}" points="${pts(b.foot)}"/>` + // garten-umbau2: class um
-        (big.get(b.name) === b
-          ? T(mid(b.foot), b.name, 'altt', 4) + (umK.has(b.key) ? T(mid(b.foot), 'Umbau', 'umt', 15) : '') // garten-umbau2
-          : '');
+      // garten-umbau2: the buildings of today rebuilt in this draft – outlined, with „Umbau“ under their name
+      umL = (() => {
+        try {
+          return window.GBUMBAU && window.GBUMBAU.liste ? window.GBUMBAU.liste(ST.best.umbau) : [];
+        } catch (e) {
+          return [];
+        }
+      })(),
+      umK = new Set(umL.map(e => e.key)),
+      dinge = ST.items.map((it, i) => {
+        const B = built(it),
+          f = B.foot,
+          F = B.facts,
+          r = GB3D.rotOf(it),
+          foot = C(it, B),
+          S = GBLISTE.summe(B),
+          n0 = Z([0, 0]),
+          richt = (x, y) => {
+            const q = Z([x, y]);
+            return [q[0] - n0[0], q[1] - n0[1]];
+          },
+          aus = (lx, ly) => {
+            const a = GB3D.toSite(r, 0, 0),
+              b = GB3D.toSite(r, lx, ly);
+            return richt(b[0] - a[0], b[1] - a[1]);
+          };
+        // the nearest point of the boundary: a dimension line from the footprint
+        let best = null;
+        for (const p of foot)
+          for (let k = 0; k < bd.length; k++) {
+            const a = bd[k],
+              b = bd[(k + 1) % bd.length],
+              ux = b[0] - a[0],
+              uy = b[1] - a[1],
+              t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
+              q = [a[0] + ux * t, a[1] + uy * t],
+              d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (!best || d < best.d) best = { d, p, q };
+          }
+        // the door and the other openings: doors a thick line, windows a thin dashed one – black and white apart
+        const oe = f.door ? [{ tuer: true, p: [f.door[0], f.hy + 0.02], q: [f.door[1], f.hy + 0.02] }] : [];
+        for (const e of (oeff(it) || []).slice(1))
+          oe.push({ tuer: !!GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer', p: e.p, q: e.q });
+        const kabel = it.typ === 'leitung';
+        return {
+          id: it.id,
+          n: i + 1,
+          name: F.name,
+          art: GBMASS.art(it.typ, B.o, F),
+          foot: foot.map(Z),
+          roof: F.klein ? null : GBREGELN.corners(it, f.roof).map(Z),
+          haus: !F.klein,
+          flaeche: !!F.flaeche,
+          linie: !!F.linie || kabel,
+          frei: !!f.form || kabel,
+          grund: F.grund || 0,
+          lang: F.lang || 0,
+          umfang: F.umfang || 0,
+          hoch: F.flaeche && !F.linie ? 0 : F.first || 0,
+          masse: f.form && F.flaeche ? (F.lang ? `${de(F.lang)} m lang, ${de(F.breit)} m breit` : '') : `${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m`, // prettier-ignore
+          seiten: [
+            { m: Z(GB3D.toSite(r, 0, -f.hy)), n: aus(0, -1), t: de(B.o.w) + ' m' },
+            { m: Z(GB3D.toSite(r, -f.hx, f.ver / 2)), n: aus(-1, 0), t: de(B.o.d + f.ver) + ' m' },
+          ],
+          rand: best && { d: best.d, p: Z(best.p), q: Z(best.q) },
+          oeff: oe.map(e => ({ tuer: e.tuer, p: Z(GB3D.toSite(r, e.p[0], e.p[1])), q: Z(GB3D.toSite(r, e.q[0], e.q[1])) })), // prettier-ignore
+          front: F.klein ? '' : (F.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it)),
+          m3: S.m3,
+          alles: S.alles,
+          eigen: S.eigen,
+        };
+      });
+    // what else is there today, and where one comes in: values of the garden (grund/grund_ort.js); without them the brook of the first garden
+    const ort = window.SITE || {},
+      bach = () => {
+        const [a, b] = STREAM.tLim,
+          n = Math.max(1, Math.ceil((b - a) / 2)),
+          t = i => a + ((b - a) * i) / n;
+        return [{ art: 'wasser', name: 'Bach', linie: Array.from({ length: n + 1 }, (_, i) => STREAM.wpt(t(i), STREAM.cOff(t(i)))), breite: 2 * STREAM.WW }]; // prettier-ignore
+      },
+      heute = (ort.heute || (STREAM.WW ? bach() : []))
+        .filter(e => !e.r)
+        .map(e => ({
+          art: e.art,
+          name: e.name,
+          foot: e.umriss ? e.umriss.map(Z) : e.breite ? GBFORM.band(e.linie, e.breite).P.map(Z) : null,
+          linie: e.linie && e.linie.map(Z),
+        }));
+    let pflanzen = [];
     try {
       if (GPLAN.ready)
-        for (const e of GPLAN.entries()) {
-          const r = GPMODEL.sizeAt(e.p, 999, e.seed).w / 2,
-            c = X([e.x, e.y]);
-          if (r > 0.6)
-            g += `<circle class="kr" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${(r * k).toFixed(1)}"/>`;
-          g += `<circle class="st" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="2.2"/>`;
-        }
+        pflanzen = GPLAN.entries().map(e => {
+          const p = Z([e.x, e.y]);
+          return { x: p[0], y: p[1], r: GPMODEL.sizeAt(e.p, 999, e.seed).w / 2, name: GPMODEL.fullName(e.p) };
+        });
     } catch (e) {}
-    const rows = [];
-    for (const e of its) {
-      const { it, B, foot, roof, n } = e,
-        f = B.foot,
-        r = GB3D.rotOf(it),
-        S = GBLISTE.summe(B);
-      g += `${B.facts.klein ? '' : `<polygon class="rf" points="${pts(roof)}"/>`}<polygon class="neu${B.facts.flaeche ? ' fl' : B.facts.klein ? ' kl' : ''}" points="${pts(foot)}"/>`;
-      if (f.door) {
-        const a = GB3D.toSite(r, f.door[0], f.hy + 0.02),
-          b = GB3D.toSite(r, f.door[1], f.hy + 0.02);
-        g += `<line class="tuer" data-gboff="${it.id}" x1="${X(a)[0].toFixed(1)}" y1="${X(a)[1].toFixed(1)}" x2="${X(b)[0].toFixed(1)}" y2="${X(b)[1].toFixed(1)}"/>`;
-      }
-      // the other openings: doors a thick line, windows a thin dashed one - black and white apart
-      const OES = oeff(it);
-      if (OES)
-        for (const e of OES.slice(1)) {
-          const P = X(GB3D.toSite(r, e.p[0], e.p[1])),
-            Q = X(GB3D.toSite(r, e.q[0], e.q[1]));
-          g += `<line class="${GBOEFFREIN.ARTEN[e.art].tuer || e.art === 'dtuer' ? 'tuer' : 'fenster'}" data-gboff="${it.id}" x1="${P[0].toFixed(1)}" y1="${P[1].toFixed(1)}" x2="${Q[0].toFixed(1)}" y2="${Q[1].toFixed(1)}"/>`;
-        }
-      // the nearest point of the boundary: a dimension line from the footprint
-      let best = null;
-      for (const p of foot)
-        for (let i = 0; i < bd.length; i++) {
-          const a = bd[i],
-            b = bd[(i + 1) % bd.length],
-            ux = b[0] - a[0],
-            uy = b[1] - a[1],
-            t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
-            q = [a[0] + ux * t, a[1] + uy * t],
-            d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-          if (!best || d < best.d) best = { d, p, q };
-        }
-      if (best && best.d < 40 && !B.facts.flaeche) {
-        const a = X(best.p),
-          b = X(best.q);
-        g +=
-          `<line class="mass" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>` +
-          T(mid([best.p, best.q]), de(best.d) + ' m', 'masst', -3);
-      }
-      g += T([it.x, it.y], String(n), 'nr', 5);
-      g +=
-        T(GB3D.toSite(r, 0, -f.hy - 0.9), de(B.o.w) + ' m', 'masst') +
-        T(GB3D.toSite(r, -f.hx - 1.1, f.ver / 2), de(B.o.d + f.ver) + ' m', 'masst');
-      rows.push(
-        `<tr><td>${n}</td><td>${esc(B.facts.name)}</td><td>${de(B.o.w)} × ${de(B.o.d)}${f.ver ? ' + ' + de(f.ver) + ' Veranda' : ''} m</td><td>${de(B.facts.grund)} m²</td><td>${B.facts.flaeche ? '–' : de(B.facts.first, 2) + ' m'}</td><td>${best ? de(best.d) + ' m' : '–'}</td><td>${B.facts.klein ? '–' : (B.facts.geschlossen ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</td><td>${S.m3 >= 0.005 ? de(S.m3, 2) + ' m³' : '–'}</td><td>${S.alles} € / ${S.eigen} €</td></tr>`
-      );
-    }
-    // garten-umbau2: a row for every building of today that is rebuilt – what changes, its measured areas, the material's cost
-    for (const e of umL) {
-      const K = GBUMBAUREIN.kosten(e.M, e.c),
-        haut = (GBUMBAUREIN.HAUT[e.M.haut] || GBUMBAUREIN.HAUT.bretter).name;
-      rows.push(
-        `<tr class="um"><td>U</td><td>${esc(GBUMBAUREIN.NAME[e.key] || e.key)} – Umbau: ${esc(GBUMBAUREIN.was(e.key, e.c))}</td><td>${[e.c.farbe ? haut + ' ' + de(e.M.fassade, 0) + ' m²' : '', e.c.dach ? 'Dach ' + de(e.M.dachfl, 0) + ' m², ' + de(e.M.neig, 0) + '°' : ''].filter(Boolean).join(' · ')}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${K.summe} € / ${K.summe} €</td></tr>`
-      );
-    } // garten-umbau2
-    // scale bar of 5 m and north
-    const sb = [x0 + 1.5, y0 + 1.5];
-    g +=
-      `<line class="sb" x1="${B0(sb)[0]}" y1="${B0(sb)[1]}" x2="${B0([sb[0] + 5, sb[1]])[0]}" y2="${B0(sb)[1]}"/>` +
-      T(LAGE.nach(sb[0] + 2.5, sb[1]), '5 m', 'masst', -6);
-    const nordA = GBLAGE.NORD - GBLAGE.achse; // lage: where north points on the sheet
-    g += `<g transform="translate(${W - 34},40)${nordA ? ` rotate(${nordA.toFixed(1)})` : ''}"><path d="M0,-22 L7,8 L0,3 L-7,8 Z" fill="#222"/><text class="masst" x="0" y="24">N</text></g>`;
-    const warn = U.warns.filter(w => w.lvl === 'warn');
-    return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Maßplan – Garten &amp; Bau</title><style>
-body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px}h1{font-size:19px;margin:0 0 2px}p{margin:2px 0 10px;color:#555}
-svg{max-width:100%;height:auto;border:1px solid #bbb;background:#fbfaf6}.bd{fill:#eef3e6;stroke:#222;stroke-width:2}.alt{fill:#d9d6cf;stroke:#777;stroke-width:1}
-.altt{font-size:10px;fill:#555;text-anchor:middle}.alt.um{fill:#ead9bd;stroke:#a8591b;stroke-width:1.6}.umt{font-size:9.5px;font-weight:700;fill:#a8591b;text-anchor:middle}.neu{fill:#f4d9a0;stroke:#222;stroke-width:1.8}.neu.kl{fill:#e3d3b0;stroke-width:1}.neu.fl{fill:#dfe9c8;stroke:#6f8f55;stroke-width:1;stroke-dasharray:4 2}.rf{fill:none;stroke:#666;stroke-width:.8;stroke-dasharray:4 3}
-.tuer{stroke:#fff;stroke-width:3.4}.fenster{stroke:#fff;stroke-width:1.8;stroke-dasharray:5 2.5}.mass{stroke:#b3261e;stroke-width:.9;stroke-dasharray:2 2}.masst{font-size:10.5px;fill:#b3261e;text-anchor:middle}
-.nr{font-size:13px;font-weight:700;text-anchor:middle}.kr{fill:#9cc48a;fill-opacity:.25;stroke:#5a8f47;stroke-width:.8;stroke-dasharray:3 2}.st{fill:#3f7a2f}.sb{stroke:#222;stroke-width:3}
-table{border-collapse:collapse;margin-top:12px;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;font-size:12px}th{background:#eee}
-button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
-</style><button onclick="print()">Drucken / als PDF sichern</button>
-<h1>Maßplan – Garten &amp; Bau, Entwurf ${ST.entw.cur}</h1><p>Garten bei Ratscher · ${today()} · ${LAGE.an ? 'am Garten ausgerichtet, Norden beim Pfeil' : 'Norden oben'} · rot gestrichelt: kleinster Abstand zur Grundstücksgrenze · grün: geplante Bäume, ausgewachsen${umL.length ? ' · braun umrandet: Umbau am Bestand (Zeile U)' : ''}</p>
-<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}">${g}</svg>
-<table><tr><th>Nr.</th><th>Bau</th><th>Maße</th><th>Grundfläche</th><th>Höhe (First)</th><th>zur Grenze</th><th>Front</th><th>Holz</th><th>Kosten grob (gekauft / eigenes Holz)</th></tr>${rows.join('')}</table>
-${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen des Beraters:</b> ' + warn.map(w => esc(w.text)).join(' · ') + '</p>' : ''}
-<p style="margin-top:10px">Planungsskizze aus dem Modell, kein Lageplan eines Vermessers. Hinweise zum Baurecht unverbindlich – verbindlich antwortet das Bauamt des Landkreises Hildburghausen.</p></html>`;
+    return {
+      umL,
+      S: {
+        grenze: bd.map(Z),
+        haeuser: (site.buildings || []).map(b => ({ name: b.name, foot: b.foot.map(Z), um: umK.has(b.key) })),
+        baeume: [...(site.trees || []), ...(ort.heute || []).filter(e => e.r)].map(t => (t.r ? [...Z([t.x, t.y]), t.r] : [...Z(t), t[2]])), // prettier-ignore
+        heute,
+        tor: ort.ankunft && ort.ankunft.tor && ort.ankunft.vor ? { p: Z(ort.ankunft.tor), q: Z(ort.ankunft.vor) } : null, // prettier-ignore
+        pflanzen,
+        dinge,
+        nord: GBLAGE.NORD - GBLAGE.achse, // lage: where north points on the sheet
+      },
+    };
   }
-  const listText = () => {
-    const t = GBLISTE.text(
-      ST.items.map(it => ({ B: built(it) })),
-      { datum: today() }
-    );
+  // the parts of the plan for a room of b × h millimetres (without: a sheet of its own): { svg, tab, legende, sorten, M, quer, … }
+  // std: thing => hours of work, baeume: { n, eur } the planted trees and shrubs   both for the table
+  function massTeile(o = {}) {
+    const { S, umL } = massSzene(),
+      P = o.b ? o : GBMASS.papier(S),
+      R = GBMASS.zeichne(S, P),
+      K = R.pflanzen.map(p => p.k),
+      eigen = S.dinge.some(GBLISTE.eigenes),
+      // garten-umbau2: a row for every building of today that is rebuilt – what changes, its measured areas, the material's cost
+      umbau = SP =>
+        umL
+          .map(e => {
+            const K = GBUMBAUREIN.kosten(e.M, e.c),
+              haut = (GBUMBAUREIN.HAUT[e.M.haut] || GBUMBAUREIN.HAUT.bretter).name,
+              wert = {
+                'Nr.': 'U',
+                Bau: `${esc(GBUMBAUREIN.NAME[e.key] || e.key)} – Umbau: ${esc(GBUMBAUREIN.was(e.key, e.c))}`,
+                Maße: [e.c.farbe ? haut + ' ' + de(e.M.fassade, 0) + ' m²' : '', e.c.dach ? 'Dach ' + de(e.M.dachfl, 0) + ' m², ' + de(e.M.neig, 0) + '°' : ''].filter(Boolean).join(' · '), // prettier-ignore
+              };
+            return `<tr class="um">${SP.map(n => `<td${/^Kosten/.test(n) ? ' class="z"' : ''}>${/^Kosten/.test(n) ? `${GBLISTE.geld(K.summe)}${eigen || !S.dinge.length ? ` / ${GBLISTE.geld(K.summe)}` : ''}` : wert[n] || '–'}</td>`).join('')}</tr>`;
+          })
+          .join(''),
+      warn = U.warns.filter(w => w.lvl === 'warn');
+    return {
+      ...R,
+      quer: P.quer,
+      umbau: umL.length,
+      tab: GBMASS.tabelle(R.gruppen, {
+        eigen: eigen || (umL.length > 0 && !S.dinge.length),
+        mehr: umbau,
+        std: o.std,
+        baeume: o.baeume && K.length ? { ...o.baeume, k: K.length > 1 ? `${K[0]}–${K[K.length - 1]}` : K[0] } : null,
+      }),
+      // (each remark for itself: so each of them has its English)
+      legende: [GBMASS.legende(R), [LAGE.an ? 'Am Garten ausgerichtet, Norden beim Pfeil' : 'Norden oben', 'Zahlen am Rand: Seitenlängen in Metern', R.svg.includes('class="mass"') ? 'rot gestrichelt: kleinster Abstand zur Grundstücksgrenze' : '', umL.length ? 'braun umrandet: Umbau am Bestand (Zeile U)' : ''].filter(Boolean).map(t => `<span>${t}</span>`).join(' · ')].filter(Boolean).join('<br>'), // prettier-ignore
+      sorten: GBMASS.pflanzen(R),
+      massstab: `Maßstab 1 : ${R.M}, gedruckt auf A4 ohne Anpassen (100 %)`,
+      warnung: warn.length ? `<p style="color:#b3261e"><b>Offene Warnungen des Beraters:</b> ${warn.map(w => esc(w.text)).join(' · ')}</p>` : '', // prettier-ignore
+      css: GBMASS.CSS,
+    };
+  }
+  function massplan() {
+    const T = massTeile();
+    return GBBLATT.seite({
+      titel: 'Maßplan – Garten &amp; Bau',
+      kopf: 'Maßplan',
+      unter: `${GBBLATT.garten()} · Entwurf ${ST.entw.cur}`,
+      rechts: `Stand ${today()}<br>${T.massstab}`,
+      quer: T.quer,
+      css: T.css + '\nsvg{display:block;margin:3mm auto 0;border:.3mm solid #bbb;background:#fff}.gp-lg{margin:2mm 0 0;font-size:9pt;color:#444}@media screen{svg{width:100%;height:auto}}@media print{svg{max-width:100%}}', // prettier-ignore
+      inhalt: `${T.svg}<p class="gp-lg">${T.legende}</p>${T.sorten}${T.gruppen.length || T.umbau ? (T.gruppen.length > 6 && T.h > 120 ? `<div class="gp-neu">${T.tab}</div>` : `<div class="gb-ganz">${T.tab}</div>`) : ''}${T.warnung}${GBBLATT.recht()}`,
+    });
+  }
+  // the timber and material list as a page to print: everything together by the shop, then thing by thing
+  function listSeite() {
+    const Bs = ST.items.map(built),
+      eins = Bs.length > 1 ? GBEINKAUF.tabelle(GBEINKAUF.zusammen(Bs)) : '',
+      viele = Bs.length > GBMASS.VIELE;
+    return GBBLATT.seite({
+      titel: 'Holz- und Materialliste',
+      unter: `${GBBLATT.garten()} · Entwurf ${ST.entw.cur}`,
+      rechts: `Stand ${today()}`,
+      inhalt: `${eins ? `<h2>Einkaufen, nach Händler</h2>${eins}` : ''}<h2>${viele ? 'Einzeln, nach den Nummern im Maßplan' : 'Einzeln, Stück für Stück'}</h2>${GBBLATT.zeilen(listText({ ohneSumme: true, nummern: viele, ohneKopf: true }), 'gb-spalten')}`, // prettier-ignore
+    });
+  }
+  // o: { ohneSumme: without what to order altogether, ohneKopf: without its heading, nummern: name the numbers of the plan }
+  const listText = (o = {}) => {
+    const Bs = ST.items.map(built),
+      // planer-pruefer: many things alike have one number in the plan and one entry here
+      NR = new Map(Bs.length > GBMASS.VIELE ? GBMASS.gruppen(massSzene().S.dinge).gruppen.flatMap(g => g.dinge.map(d => [d.id, g.nr])) : ST.items.map((it, i) => [it.id, i + 1])), // prettier-ignore
+      t = GBLISTE.text(
+        Bs.map((B, i) => ({ B, nr: NR.get(ST.items[i].id) })),
+        { datum: today(), zusammen: Bs.length > 1 && !o.ohneSumme ? GBEINKAUF.text(GBEINKAUF.zusammen(Bs)) : '', bett: GBEINKAUF.bett, nummern: o.nummern, ohneKopf: o.ohneKopf } // prettier-ignore
+      );
     // garten-umbau2: the material of the buildings of today rebuilt in this draft (gbau/gb_umbau.js: paint by litres, the roofing
     // with what it needs, the old covering as a note) – before the list's closing note on prices
     let u = '';
@@ -2499,6 +2562,8 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     placeHere,
     listText,
     massplan,
+    massTeile, // planer-pruefer
+    listSeite, // planer-pruefer
     addGroup,
     mehrere, // natur-versorgung
     draft,

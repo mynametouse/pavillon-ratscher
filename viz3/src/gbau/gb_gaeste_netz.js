@@ -4,9 +4,13 @@
 //   GBGANETZ.netz(W)               the grid of a garden: W = { rand, zugang: [[x, y] …], offen: [polygon …] open beyond the border (the lane), zu: [polygon …],
 //                                  zuF(x, y) closed by a rule, teuer: [polygon …] walked round if possible, wege: [{ id, name, L, b, art }],
 //                                  plaetze: [{ id, name, P }], sitze: [{ id, gr, name, x, y, yaw, z, h, art }], orte: [{ id, name, x, y, r, art }] }
+//                                  where the ground is not level: hoehe(x, y) metres – too steep is closed, steep costs more; a polygon's .art says what it is (gb_gaeste_ort.js verbinde);
+//                                  nurDrin: true → nothing is put up on the street; fenster: [x0, x1, y0, y1] a very large garden is only looked at in there
 //   GBGANETZ.schliesse(N, [polygon …])   more is closed (what the host puts out) without working the grid out anew
 //   GBGANETZ.pfad(N, a, b, extra) → [[x, y] …] | null   .gerade(N, a, b, max)   .nahe(N, x, y, r, ok, luft) the nearest open place
+//   GBGANETZ.marken(N, [[x, y] …])   a large garden, when nothing more will be closed: with the places one goes to, paths are found in a tenth of the time and cost at most a few per cent more
 //   GBGANETZ.flaeche(N, x, y, az, w, d) is that rectangle free?   .platz(N, bei, w, d, o) → { x, y, az } | null the nearest free one
+//   GBGANETZ.lage(N, x, y, az, w, d) → { g: how much its ground falls (m per m), r: how far it leaves that plane (m) }
 // Metres, x east, y north; az compass degrees (0 north, 90 east).
 export const GBGANETZ = (() => {
   const Z = 0.25, // cell of the grid
@@ -43,6 +47,8 @@ export const GBGANETZ = (() => {
     for (let i = 0; i + 1 < L.length; i++) d = Math.min(d, strecke(x, y, L[i], L[i + 1]));
     return d;
   };
+  // what closes a cell, the harder to get through the higher (gb_gaeste_ort.js)
+  const MAT = { ding: 1, beet: 2, hang: 3, zaun: 4, hecke: 5, mauer: 6, haus: 7, wasser: 8 };
   const kasten = P => {
     const q = [1e9, -1e9, 1e9, -1e9];
     for (const [x, y] of P) {
@@ -53,9 +59,12 @@ export const GBGANETZ = (() => {
     }
     return q;
   };
-  function netz(W) {
+  // vorher(N): what is done before the seats and places are looked for (gb_gaeste_ort.js verbinde)
+  function netz(W, vorher = null) {
     const offen = W.offen || [],
-      b = kasten([W.rand, W.zugang, ...offen].flat()),
+      b = kasten([W.rand, W.zugang, ...offen].flat()).map((v, i) =>
+        W.fenster ? (i % 2 ? Math.min : Math.max)(v, W.fenster[i]) : v
+      ),
       x0 = b[0] - 1,
       y0 = b[2] - 1,
       nx = Math.ceil((b[1] + 1 - x0) / Z),
@@ -75,6 +84,9 @@ export const GBGANETZ = (() => {
       frei: new Float32Array(n),
       kost: new Float32Array(n),
       gut: new Uint8Array(n),
+      mat: new Uint8Array(n), // of what is closed: what it is (MAT)
+      hoch: null, // where the ground is not level: its height at x, y
+      fall: null, // … and how much it falls at a cell, in per cent
       arb: { g: new Float32Array(n), von: new Int32Array(n), st: new Uint32Array(n), nr: 0, hf: [], hc: [] },
     };
     N.zelle = (x, y) => {
@@ -106,11 +118,15 @@ export const GBGANETZ = (() => {
       for (let c = 0; c < n; c++)
         if (!N.zu[c]) {
           const m = N.mitte(c);
-          if (W.zuF(m[0], m[1])) N.zu[c] = 1;
+          if (W.zuF(m[0], m[1])) {
+            N.zu[c] = 1;
+            N.mat[c] = MAT.wasser;
+          }
         }
-    // the way in stays open: over the bridge, through the gate
+    // the way in stays open: over the bridge, through the gate (nurDrin: but no house and no tree beside it)
     ueber(N, W.zugang, 1, (c, x, y) => {
-      if (zurLinie(W.zugang, x, y) < 0.8) N.zu[c] = 0;
+      const d = zurLinie(W.zugang, x, y);
+      if (d < 0.8 && (!W.nurDrin || d < 0.3 || (N.mat[c] !== MAT.ding && N.mat[c] < MAT.haus))) N.zu[c] = 0;
     });
     W.wege.forEach((w, k) =>
       ueber(N, w.L, w.b / 2, (c, x, y) => {
@@ -122,12 +138,14 @@ export const GBGANETZ = (() => {
         if (inP(p.P, x, y)) N.platz[c] = k;
       })
     );
+    if (W.hoehe) steigung(N);
     // where one does not like to walk: a flower meadow
     for (const P of W.teuer || [])
       ueber(N, P, 0, (c, x, y) => {
-        if (N.weg[c] < 0 && inP(P, x, y)) N.plus[c] = 2.6;
+        if (N.weg[c] < 0 && inP(P, x, y)) N.plus[c] = Math.max(2.6, N.plus[c]);
       });
     rechne(N);
+    if (vorher) vorher(N);
     N.sitze = (W.sitze || [])
       .map(q => Object.assign({ wer: null, zuP: null, mal: 0 }, q))
       .filter(q => {
@@ -156,9 +174,78 @@ export const GBGANETZ = (() => {
       for (let i = i0; i <= i1; i++) f(j * N.nx + i, N.x0 + (i + 0.5) * Z, N.y0 + (j + 0.5) * Z);
   }
   function zumachen(N, P) {
+    const was = MAT[P.art] || MAT.ding;
     ueber(N, P, M, (c, x, y) => {
-      if (!N.zu[c] && (inP(P, x, y) || zumRand(P, x, y) < M)) N.zu[c] = 1;
+      if ((!N.zu[c] || (N.mat[c] && N.mat[c] < was)) && (inP(P, x, y) || zumRand(P, x, y) < M)) {
+        N.zu[c] = 1;
+        N.mat[c] = was;
+      }
     });
+  }
+  // nothing stands there after all: open again (a place to park that nobody takes)
+  function oeffne(N, L) {
+    for (const P of L)
+      ueber(N, P, M, (c, x, y) => {
+        if (N.mat[c] === MAT.ding && (inP(P, x, y) || zumRand(P, x, y) < M)) N.zu[c] = N.mat[c] = 0;
+      });
+    rechne(N);
+  }
+  // where the ground falls: how much at each cell. Nobody walks where it is steeper than 3 in 5 – unless a way or steps lead there –, and round a bank rather than across it
+  function steigung(N) {
+    const { W, nx, ny, x0, y0 } = N,
+      S = 2 * Z,
+      mx = (nx >> 1) + 4,
+      my = (ny >> 1) + 4,
+      H = new Float32Array(mx * my);
+    for (let j = 0; j < my; j++)
+      for (let i = 0; i < mx; i++) H[j * mx + i] = W.hoehe(x0 + (i - 1) * S, y0 + (j - 1) * S) || 0;
+    N.hoch = (x, y) => {
+      const u = clamp((x - x0) / S + 1, 0, mx - 1.001),
+        v = clamp((y - y0) / S + 1, 0, my - 1.001),
+        i = u | 0,
+        j = v | 0,
+        a = u - i,
+        b = v - j,
+        k = j * mx + i;
+      return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + mx] * (1 - a) + H[k + mx + 1] * a) * b;
+    };
+    N.fall = new Uint8Array(nx * ny);
+    // (measured over a metre and a half: the ground of a map is rough, a step or two is no bank)
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const c = j * nx + i,
+          k = ((j >> 1) + 1) * mx + (i >> 1) + 1,
+          gx = (H[k + 2] + H[k + mx + 2] - H[k - 1] - H[k + mx - 1]) / (6 * S),
+          gy = (H[k + 2 * mx] + H[k + 2 * mx + 1] - H[k - mx] - H[k - mx + 1]) / (6 * S),
+          g = Math.min(2.5, Math.hypot(gx, gy));
+        N.fall[c] = Math.round(g * 100);
+        if (N.zu[c] || N.weg[c] >= 0) continue;
+        if (g > 0.6 && !N.aussen[c]) {
+          N.zu[c] = 1;
+          N.mat[c] = MAT.hang;
+        } else if (g > 0.1) N.plus[c] += (g - 0.1) * 5;
+      }
+  }
+  // how a rectangle w (along az) × d lies: its fall and how far its ground leaves that plane
+  function lage(N, x, y, az, w, d) {
+    if (!N.hoch) return { g: 0, r: 0 };
+    const c = Math.sin(az * RAD),
+      s = Math.cos(az * RAD),
+      Q = [];
+    let m = 0,
+      a = 0,
+      b = 0;
+    for (const i of [-1, 0, 1])
+      for (const j of [-1, 0, 1]) {
+        const u = (i * w) / 2,
+          v = (j * d) / 2,
+          h = N.hoch(x + u * c - v * s, y + u * s + v * c);
+        Q.push([u, v, h]);
+        m += h / 9;
+        a += (u * h) / (1.5 * w * w);
+        b += (v * h) / (1.5 * d * d);
+      }
+    return { g: Math.hypot(a, b), r: Math.max(...Q.map(q => Math.abs(q[2] - m - a * q[0] - b * q[1]))) };
   }
   // the distance to what is closed (two sweeps), the cost of a cell, what one gets to from the gate
   function rechne(N) {
@@ -226,6 +313,91 @@ export const GBGANETZ = (() => {
     return best;
   }
   // the cheapest way (A*): paths first, clear of walls; extra(c): more cost of a cell. → [[x, y] …] or null
+  // ---- a garden of half a hectare has 200 000 cells, and a path right across asks more than half of them: 35 ms, six guests at once 200 ms, the picture stands still. So for the places
+  // one goes to it is worked out beforehand how far everything is from them, on squares of twice the size (4 ms each). What two cells differ in there is about the least a path between
+  // them costs („landmarks“, Goldberg and Harrelson 2005): the search goes where it has to and asks one cell in fifty. L: [[x, y] …] such places, the most important first
+  const GROSS = 6e4; // so many cells and more
+  function marken(N, L) {
+    if (N.nx * N.ny < GROSS) return N;
+    const nx = (N.nx + 1) >> 1,
+      n = nx * ((N.ny + 1) >> 1),
+      kost = new Float32Array(n), // 0: closed
+      wie = new Uint8Array(n),
+      da = [];
+    for (let c = 0; c < N.zu.length; c++)
+      if (!N.zu[c]) {
+        const q = halb(N, nx, c);
+        kost[q] += (N.kost[c] - kost[q]) / ++wie[q];
+      }
+    N.marken = { nx, kost, D: [], E: [], war: new Uint32Array(N.zu.length) };
+    for (const p of L) {
+      const c = N.zelle(p[0], p[1]);
+      if (c < 0 || N.zu[c] || da.length > 15 || da.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4)) continue;
+      da.push(p);
+      N.marken.D.push(flut(kost, nx, halb(N, nx, c)));
+    }
+    return N;
+  }
+  const halb = (N, nx, c) => (((c / N.nx) | 0) >> 1) * nx + ((c % N.nx) >> 1);
+  // how far it is from square s to every other one, in steps of a cell, the same there and back (half of what either square costs); in waves of squares that are about as far
+  function flut(kost, nx, s) {
+    const n = kost.length,
+      D = new Float32Array(n).fill(1e9),
+      DD = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
+    let jetzt = [s],
+      dann = [],
+      bis = 6;
+    D[s] = 0;
+    while (jetzt.length) {
+      for (let i = 0; i < jetzt.length; i++) {
+        const c = jetzt[i];
+        if (D[c] >= bis) {
+          dann.push(c);
+          continue;
+        }
+        for (let k = 0; k < 8; k++) {
+          const q = c + DD[k];
+          if (q < 0 || q >= n || !kost[q]) continue;
+          if (k > 3 && (!kost[c + (k === 4 || k === 6 ? 1 : -1)] || !kost[c + (k < 6 ? nx : -nx)])) continue;
+          const v = D[c] + (k > 3 ? 1.4142 : 1) * (kost[q] + kost[c]);
+          if (v > D[q] - 1e-3) continue;
+          D[q] = v;
+          (v < bis ? jetzt : dann).push(q);
+        }
+      }
+      [jetzt, dann] = [dann, []];
+      bis += 6;
+    }
+    return D;
+  }
+  // what is at least left at a cell of a way from s to e: the three places say it that lie best for it. Far away from all of them it is worked out from there, too (E: the last eight)
+  function rest(N, s, e) {
+    const { nx, kost, D, E } = N.marken,
+      [a, b] = [halb(N, nx, s), halb(N, nx, e)],
+      L = [...D, ...E];
+    if (
+      Math.max(...L.map(d => (d[a] < 1e8 && d[b] < 1e8 ? Math.abs(d[b] - d[a]) : 0))) > 80 &&
+      Math.min(...L.map(d => d[b])) > 8
+    ) {
+      if (E.length > 7) E.shift();
+      E.push(flut(kost, nx, b));
+      L.push(E[E.length - 1]);
+    }
+    const Q = L.map(d => [Math.abs(d[b] - d[a]), d])
+      .filter(q => q[0] < 1e8)
+      .sort((p, q) => q[0] - p[0])
+      .slice(0, 3)
+      .map(q => [q[1], q[1][b]]);
+    return c => {
+      const q = halb(N, nx, c);
+      let v = 0;
+      for (let i = 0; i < Q.length; i++) {
+        const w = Math.abs(Q[i][1] - Q[i][0][q]);
+        if (w > v && w < 1e8) v = w;
+      }
+      return v - kost[q]; // (what it costs to come to a square is paid already by whoever stands there)
+    };
+  }
   function pfad(N, a, b, extra = null) {
     const s = N.zelle(a[0], a[1]),
       e = N.zelle(b[0], b[1]),
@@ -236,12 +408,14 @@ export const GBGANETZ = (() => {
     const nr = ++A.nr,
       { g, von, st, hf, hc } = A,
       ex = e % nx,
-      ey = (e / nx) | 0;
+      ey = (e / nx) | 0,
+      rst = N.marken && rest(N, s, e);
     let hn = 0;
     const h = c => {
       const dx = Math.abs((c % nx) - ex),
         dy = Math.abs(((c / nx) | 0) - ey);
-      return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy);
+      const v = Math.max(dx, dy) + 0.4142 * Math.min(dx, dy);
+      return rst ? Math.max(v, rst(c)) * 1.03 : v; // (over a lawn hundreds of ways are equally short: the one begun is followed, three per cent are not worth a search)
     };
     const rein = (f, c) => {
       let i = hn++;
@@ -284,6 +458,10 @@ export const GBGANETZ = (() => {
       if (c === e) {
         da = true;
         break;
+      }
+      if (rst) {
+        if (N.marken.war[c] === nr) continue;
+        N.marken.war[c] = nr; // (once is enough)
       }
       for (let k = 0; k < 8; k++) {
         const q = c + DD[k];
@@ -342,7 +520,7 @@ export const GBGANETZ = (() => {
         const u = -w / 2 + (w * i) / nu,
           v = -d / 2 + (d * j) / nv,
           z = N.zelle(x + u * c - v * s, y + u * s + v * c);
-        if (z < 0 || !N.gut[z] || (!weg && N.weg[z] >= 0)) return false;
+        if (z < 0 || !N.gut[z] || (!weg && N.weg[z] >= 0) || (N.W.nurDrin && N.aussen[z])) return false;
       }
     }
     return true;
@@ -357,7 +535,17 @@ export const GBGANETZ = (() => {
       [-w / 2, d / 2],
     ].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
   };
+  // the first of the limits its ground keeps, else as many as there are
+  const eben = (N, x, y, az, w, d, G) => {
+    const q = lage(N, x, y, az, w, d);
+    let k = 0;
+    while (k < G.length && (q.g > G[k] || q.r > 0.04 + G[k] * 0.6)) k++;
+    return k;
+  };
+  const UMWEG = [0, 4, 9, 16]; // so many metres it is worth to carry something to a place that is level
   // the free rectangle nearest to a point: o: { az: [headings to try], min, max: metres from the point, ok(x, y, az), weg, meide: [[x, y, r] …] }
+  // eben: [so much its ground may fall, else so much …]; k: which limit the place keeps (as many as there are: none of them). A place that keeps a better one may lie a few metres
+  // farther off, not at the other end of the garden
   function platz(N, bei, w, d, o = {}) {
     const A = o.az || [90, 0, 45, 135],
       max = o.max || 14,
@@ -381,9 +569,22 @@ export const GBGANETZ = (() => {
         L.push([e, x, y]);
       }
     L.sort((a, b) => a[0] - b[0]);
-    for (const [, x, y] of L)
-      for (const az of A) if (flaeche(N, x, y, az, w, d, o.weg) && (!o.ok || o.ok(x, y, az))) return { x, y, az };
-    return null;
+    const E = N.hoch && o.eben;
+    let best = null;
+    for (const [e, x, y] of L) {
+      if (best && e >= best.wert) break;
+      // (where it falls far more than it may nobody has to look closer)
+      if (best && N.fall[N.zelle(x, y)] > E[Math.min(best.k, E.length) - 1] * 130 + 8) continue;
+      for (const az of A) {
+        if (!flaeche(N, x, y, az, w, d, o.weg) || (o.ok && !o.ok(x, y, az))) continue;
+        if (!E) return { x, y, az };
+        const k = eben(N, x, y, az, w, d, E),
+          wert = e + (k >= E.length ? 1e3 : UMWEG[Math.min(k, 3)]);
+        if (!best || wert < best.wert) best = { x, y, az, k, wert };
+        if (!k) break;
+      }
+    }
+    return best;
   }
   // may one be seen from a to b – nothing taller than a person between them (closed cells; hoch: only what W.zu says is tall)
   function sieht(N, a, b) {
@@ -399,6 +600,7 @@ export const GBGANETZ = (() => {
   return {
     Z,
     LEIB,
+    MAT,
     RAD,
     clamp,
     azVon,
@@ -409,11 +611,15 @@ export const GBGANETZ = (() => {
     zurLinie,
     kasten,
     netz,
+    rechne,
     schliesse,
+    oeffne,
+    marken,
     nahe,
     pfad,
     gerade,
     flaeche,
+    lage,
     ecken,
     platz,
     sieht,

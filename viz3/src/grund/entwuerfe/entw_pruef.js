@@ -241,7 +241,12 @@ export const ENTWPRUEF = (() => {
       ]) {
         // prettier-ignore
         const p = [z[0], z[1]];
-        if (rand(p[0], p[1], site.boundary) < 1.4 || site.doors.some(d => Math.hypot(d.x - p[0], d.y - p[1]) < 1.8))
+        // (at a door, or at the foot of its steps)
+        if (
+          rand(p[0], p[1], site.boundary) < 1.4 ||
+          site.doors.some(d => Math.hypot(d.x - p[0], d.y - p[1]) < 1.8 || Math.hypot(d.ax - p[0], d.ay - p[1]) < 1)
+        )
+          // prettier-ignore
           continue;
         if (nah(hof, p, 0.9).length) continue;
         if ((site.wege || []).some(q => rand(p[0], p[1], q.L, true) < q.b / 2 + 0.9)) continue;

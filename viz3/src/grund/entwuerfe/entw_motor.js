@@ -58,16 +58,23 @@ export const ENTWMOTOR = (() => {
         return !l.length || l.includes('schatten') ? 0 : l.length === 1 && l[0] === 'sonne' ? 8 : 3.5;
       },
       // the plant adviser itself looks at a planting
-      // (alles: also that a fruit tree finds nobody to pollinate it – the engine's own orchard sees to that itself)
+      // (alles: also that a fruit tree finds nobody to pollinate it – the engine's own orchard sees to that itself. V59: the garden that is laid out measures its trees a little larger than
+      // the plot the engine was given: in Falko's forest garden two shrubs stood in 83 % shade where 80 are allowed)
       nachsehen: (P, alles) =>
         recht
-          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, {}).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
+          ? GBIDEEN.pruefe({ items: [], pflanzen: P }, site, recht, { dunkel: 0.72 }).filter(w => !w.ok && w.art === 'pflanze' && (alles || w.k !== 'befruchter')).map(w => ({ k: w.k, i: w.i })) // prettier-ignore
           : [],
       // does it suit climate and soil?
       darf(id) {
         const p = art(id),
           u = p && STANDORT.urteil(p);
         return !u || u.passt !== 'nein';
+      },
+      // … and does it feel at home here? null: nobody knows
+      gern(id) {
+        const p = art(id),
+          u = p && STANDORT.urteil(p);
+        return u ? u.passt === 'ja' : null;
       },
     };
   }
@@ -124,7 +131,12 @@ export const ENTWMOTOR = (() => {
     I.pflanzen = vertraegt(I.pflanzen, o.nachsehen, o.art || (() => null));
     // (a page that cannot shape its ground yet – Falko's own garden – gets the garden as the land lies)
     if (!GBKAT.typ('boden-eben')) return { ...I, eben: [], items: I.items.map(fest) };
-    const eben = ENTWHANG.ebenen(I.items, site, GBIDEEN.bau),
+    const eben = ENTWHANG.ebenen(
+        I.items,
+        site,
+        GBIDEEN.bau,
+        D.flaechen.filter(f => f.eben && f.P)
+      ),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.form || D.K.id) ? 'holz' : 'stahl',
       boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
@@ -137,6 +149,7 @@ export const ENTWMOTOR = (() => {
       name: I.name,
       satz: D.text.idee,
       warum: D.eignungSatz,
+      gruende: D.text.warum, // why everything lies where it lies: for the window and for the garden on paper
       wunsch: D.guete.wuensche,
       m2: Math.round(z.offen),
       wiese: !!(D.raum.mitte && D.raum.mitte.art === 'wiese'),

@@ -70,6 +70,16 @@ Das gemalte Bodenbild (`grund/welt/boden_bild.js`) hat rund acht bis dreizehn Bi
 
 Auf der Stufe „schnell“ bestanden Stauden und Gräser nur aus drei Karten mit ihrem Bild. Einen Schritt davor war das ein Brei: Ähren standen wie Würste in der Luft, ihr Halm war dünner als ein Bildpunkt. Mit `<html data-stauden="nah">` bekommt auch „schnell“ bis 3 oder 4 Meter die echten Pflanzen (das grobe Modell, höchstens 30.000 Dreiecke statt 60.000; Netz und Programm sind ohnehin da). Auf den Karten ist ein Halm mindestens gut einen Bildpunkt breit (`halm` in `gb_staude_karte.js`), sonst schweben etwa beim Chinaschilf die Blüten. Nah und fern messen jetzt beide bis zum Fuß der Pflanze: vorher fiel eine hohe Ähre dicht vor den Augen durch beide hindurch, sobald das nahe Netz voll war.
 
+## Am Abend
+
+`grund/welt/abendlicht.js`, die Zahlen dazu in `abendlicht_rein.js`. Drei Dinge fielen auf, wenn man die Uhr auf 22 Uhr stellt oder „Lampenabend“ wählt:
+
+- **Das Licht der Fenster hörte an der Scheibe auf.** Jetzt fällt es auf Terrasse und Rasen, und die Lampe neben der Haustür beleuchtet Wand, Stufen und Weg; das Vordach wirft seinen Schatten. Das ist kein Licht für den Rechner: ein Bild, das mit dem Boden dahinter malgenommen wird, wie am Bungalow des anderen Gartens (`FENSTERLICHT`). Ein Netz je Haus, es geht beim Verschieben und Wegnehmen mit, dazu eines für alle Nachbarn bis 160 m. Woher das Licht kommt, sagt das Haus selbst (`daten.lichter` in `bau_haus.js`: welche Öffnung leuchtet, wie hoch, wo die Lampe hängt, wie weit Wand und Vordach reichen).
+- **Graues war königsblau.** Schieferdach, Pflaster und Straße nahmen das ganze Blau des Himmels, die Straße sah aus wie ein Bach. Ein Teil davon wird zurückgenommen (`farbe`), der Himmel selbst bleibt.
+- **Kronen leuchteten.** Im Laub wird das Licht der Sonne von Blatt zu Blatt weitergegeben (`BAUMLICHT`); ohne Sonne gibt es nichts weiterzugeben. Jetzt sind sie abends dunkler als der Rasen, wie in Wirklichkeit.
+
+Am Tag, bei Regen und bei tiefer Sonne ändert sich nichts. Gezeichnete Gärten haben noch keine eigenen Lampen: Das gehört in die gemeinsame Vorlagenliste (F5).
+
 ## Grenze im Vogelblick
 
 `grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
@@ -105,9 +115,22 @@ Das Fenster „Plan & Listen“ nannte die Teile in der Reihenfolge, in der sie 
 
 Die kleine Leiste an einem gewählten Ding (Drehen, Kopie, Löschen, Mehr) liegt nicht mehr auf den Karten der Schnellleiste und erscheint nicht, solange das Ding unter dem Bildrand liegt.
 
+## Der Gartenplan zum Ausdrucken
+
+„Plan & Listen“, „Gartenplan drucken“. Mit `data-look="ruhig"` gibt `gg/gg_gartenplan.js` den Klick an `gg/gg_papier.js` weiter; ohne kommt das bisherige Dokument. Das Fenster geht sofort auf und zählt die Bilder, danach stehen dort Blätter in A4. Ein leerer Garten hat drei: Titel, Plan von heute und eine Zeichnung zum Einzeichnen; der Knopf ist deshalb auch dort an.
+
+- **Reihenfolge.** Titel (der Garten aus der Luft, was entsteht, was es kostet), Plan in Farbe von oben, Bilder zu Fuß, Zeichnung zum Bauen, dann Tabellen: Bauten und Wege mit Maßen, Bäume und Sträucher, Stauden mit Blühkalender, jedes Beet mit seiner Mischung, Material nach Händlern, Jahre, Hinweise. Eine Nummer gilt für eine Sorte, im Plan, in der Zeichnung und in jeder Tabelle.
+- **Maßstab.** Die Zeichnung steht nur in 1:50, 1:100, 1:200, 1:500 oder 1:1000, der Balken darüber ist nachmessbar (`GGPAPIERPLAN.balken`). Bis 1:100 auf einem Blatt; ein langer, schmaler Garten in zwei Teilen in 1:100, nebeneinander, wo sie passen; sonst 1:200 auf einem oder bis zu zwölf Blättern. Gibt es unter mehreren Teilen welche, in denen nichts zu bauen ist (`dicht`: Wiese, Hecken und einzelne Bäume zählen nicht), fallen sie weg, und zuerst kommt der ganze Garten auf einem Blatt; jede Nummer steht dann dort, wo man sie lesen kann. Geschnitten wird dort, wo wenig durchgeschnitten wird (`naht`, `schnitte`), am liebsten durchs Haus. Der Plan in Farbe ist zum Ansehen und darf auch 1:150 oder 1:300 haben; ist die Legende im Weg, bleiben unter ihm nur die Namen der Nummern (`plan.wo: 'knapp'`).
+- **Von oben ohne Verzerrung.** Die Kamera steht sehr weit weg und sieht zwei Grad (`oben`). Bilder entstehen in Kacheln, die sich überlappen, sonst sieht man Nähte (`UEBER`).
+- **Bilder zu Fuß.** `orte` fragt den Rundgang nach den schönsten Plätzen und Beeten und lässt weg, was vor allem Hauswand zeigt (`eigen`: Anteil Garten und Wand im Bild) oder denselben Winkel noch einmal. `ruhe` wartet, bis die Pflanzenbilder der Woche da sind (`GBSTAUDE.fertig`), sonst sind Hochbeete leer. Tag, Uhrzeit, Wetter und Blick sind danach wie vorher. Papier ist dunkler als ein Bildschirm: Jedes Bild wird etwas heller, ein dunkles (Schatten, Abend) mehr (`hell`).
+- **Umbruch.** Bilder und Zeichnungen haben eigene Blätter. Tabellen sind ein langer Streifen, den `umbruch` im Fenster in Blätter schneidet: Kopfzeile wiederholt, nie eine Zeile allein, eine Überschrift bleibt bei dem, was folgt.
+- **Was vom Grundstück kommt,** reicht `grund/welt/papier_ort.js` herein (`GGPAPIER.mit`): Pflaster, Wege, Hecken und Mauern von heute, Höhenlinien, Quellen. Name und Bauamt stehen in `SITE.titel` und `SITE.bauamt`.
+- **Einkaufen.** Die Mengen sind die von `gbau/gb_einkauf.js`; dazu kommen die Längen der Hölzer. Einzeln gesetzte Kräuter (Waldgarten) sind keine Sträucher: eigene Tabelle, eigene Zeile. Was schon gebaut oder gepflanzt ist, steht im Plan, aber nicht auf der Liste.
+- **Prüfen.** `planer_papier` (Fenster, Blätter, Maßstab mit dem Lineal, PDF, Hang), `planer_papier.test.mjs` (Maßstäbe, Schnitte, Summen). Ansehen ohne Drucker: `GGPAPIER.html()` gibt das Dokument ohne Bilder.
+
 ## Handy
 
-Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählte ein Tipp im Vogelblick und zu Fuß nichts, und die Hinweise sprachen von „Klick“, „R“ und „Esc“. Zwei Dinge schalten um: das Wort `data-finger="an"` an `<html>` (nur der Planer hat es) und ein Gerät, das nur Finger kennt (`(hover: none) and (pointer: coarse)`). Dann ist `GGFINGER.an()` wahr (`gg/gg_finger.js`).
+Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählte ein Tipp im Vogelblick und zu Fuß nichts, und die Hinweise sprachen von „Klick“, „R“ und „Esc“. Zwei Dinge schalten um: das Wort `data-finger="an"` an `<html>` (nur der Planer hat es) und ein Gerät, das nur Finger kennt (`(hover: none) and (pointer: coarse)`). Dann ist `GGFINGER.an()` wahr (`gg/gg_finger.js`), und der Gartenmodus startet auch dort von selbst. Alles, was keine Hinweise des Gartens sind (Fenster, Titel, die Seiten davor), liest `sprache/finger.js` für Finger; was am Handy sonst noch auffiel: `pruefer.md`, „Am Handy“.
 
 - **Hinweise.** Die Module schreiben weiter für die Maus. `GGFINGER.lies(text)` macht daraus Worte für Finger und Knöpfe, die die Taste drücken („Gartenlaube · Tippen setzt [Drehen] [×]“). In „So geht es“ hat eine Zeile neben `wie` ein `finger`; was nur Tasten können, fällt weg. Wer einen neuen Hinweis schreibt: Teile mit „ · “ trennen, eine Taste je Teil. `planer_finger.test.mjs` findet Hinweise, in denen ein Wort für die Maus stehen bleibt.
 - **Antippen** ist der Klick: setzen, wählen, daneben tippen hebt die Auswahl auf. Gezogen wird nur, was schon gewählt ist (oder eben gesetzt wurde), sonst verschöbe jeder Blick etwas. Zu Fuß steht die Vorschau dort, wo man hinschaut, und ein Tipp irgendwo setzt sie. Der Ring zum Drehen ist mindestens 56 Bildpunkte weit, damit sein Knopf nicht auf dem Ding liegt.
@@ -154,3 +177,12 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `gbau/gb_staude.js`, `gb_staude_karte.js`, `gb_staude_werk.js` | echte Pflanzen vor den Füßen auch auf „schnell“, Halme mindestens einen Bildpunkt breit | wie bisher, bis `<html>` dort `data-stauden="nah"` bekommt. Für beide gleich: eine Karte weicht nach der Entfernung zum Fuß der Pflanze, nicht zum Bildpunkt |
 | `gg/gg_ansicht.js`, `gg_ansicht_rein.js` | „Zu Fuß“ sucht einen freien Platz mit Aussicht (`guterPlatz`, `sicht`, `imLaub`), der Vogelblick danach eine freie Seite (`freieSeite`); `hindernisse` kennt Nachbarhäuser aus `SITE.haeuser` mit `nachbar` | wie bisher, bis `<html>` dort `data-figur="frei"` bekommt; ohne `SITE.haeuser` keine Nachbarhäuser |
 | `gg/gg_figur.js` | neu: Laub und Äste zwischen Kamera und Figur treten zur Seite | aus, bis dasselbe Wort dort steht |
+| `garden/baum_licht.js` | `BAUMLICHT.RUNDUM`: der Anteil des Lichts, den Blätter einander weitergeben | wie bisher: Der Wert ist 1, nur `abendlicht.js` senkt ihn |
+| `grund/bau/bau_haus.js`, `bau_wand.js`, `bau_schicht.js` | `daten.lichter`, `userData.lichter`: wo abends Licht aus einem Haus fällt | liest dort niemand; Netze und Türen sind gleich |
+| `grund/welt/abendlicht.js`, `abendlicht_rein.js` | neu, siehe „Am Abend“ | laden dort nicht. Sie kennen keinen Ort, brauchen aber Häuser aus einem Paket (`HAEUSER`) |
+| `gg/gg_rahmen.js` („Plan & Listen“) | „Gartenplan drucken“ ist auch im leeren Garten an | aus wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
+| `gg/gg_gartenplan.js` | gibt den Klick auf „Gartenplan drucken“ an `GGPAPIER` weiter | wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
+| `gg/gg_papier.js`, `gg_papier_rein.js`, `gg_papier_plan.js`, `gg_papier_blatt.js` | neu, siehe „Der Gartenplan zum Ausdrucken“ | geladen, aber still bis zu demselben Wort. Sie kennen keinen Ort; Pflaster von heute, Höhenlinien und Quellen kann man über `GGPAPIER.mit` hereinreichen, ohne fehlen sie |
+| `gg/gg_rundgang.js` | gibt `sonnen` heraus (wo die Sonne zu den Stunden des Rundgangs steht) | gleich |
+| `gbau/gb_hinweis_rein.js` | „Mit Pfahl pflanzen …: Apfel, Quitte“ und „Wühlmauskorb …: Apfel, Quitte“ sind zwei Hinweise mit je eigenem Grund (vorher stand die Baumliste als Überschrift über beiden) | gleiche Berichtigung in der Hinweisliste |
+| `gbau/gb_einkauf.js` | jede Holzzeile nennt ihre Längen (`laengen`); `viel`, `schwer`, `wofuer` sind von außen lesbar | gleich |

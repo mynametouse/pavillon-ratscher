@@ -12,6 +12,7 @@
 //       T = { typ, o, x, y, w, hx, hy, vor, fl, kern, name, d? }     fl: lies on the ground · linie: a fence, a gate · kern: the corner is nothing without it ·
 //       dach: a roof, things stand under it · um: it goes round a trunk · los: it stands in another thing on purpose (a gate in its arch)
 //   GBSZENEN.rezept({ id, baue(K) }, { g, k })   the layout of a recipe that is on no shelf (V43, gbau/gb_vor.js), with the same kit
+//   GBSZENEN.dazu({ id, name, …, baue(K) })      a recipe that comes while the program runs: known by its id from now on, not on the shelf (planer: grund/ideen/)
 //   GBSZENEN.setze(L, { x, y, az }, U, { baum })  … at a place of the garden U: { items: [{ typ, x, y, az, o, i }], pflanzen, weg: [names left out], lv, text,
 //                                       bewegt }     baum: the tree it leans on (no other one is planted there)
 //   GBSZENEN.richtung(id, x, y, U)      the heading az the corner takes there by itself, and why: { az, wort }
@@ -516,6 +517,13 @@ export const GBSZENEN = (() => {
     if (MEMO.size > 80) MEMO.delete(MEMO.keys().next().value);
     MEMO.set(key, L);
     return L;
+  }
+  // planer-ideen: a recipe that comes while the program runs – a corner after somebody's picture (grund/ideen/). It is on no shelf, but its id is known from now on:
+  // ghost, best places, sizes and prices work with it as with every other corner. The same id again: the new recipe counts.
+  function dazu(Z) {
+    BY.set(Z.id, Z);
+    for (const k of [...MEMO.keys()]) if (k.startsWith(Z.id + '|')) MEMO.delete(k);
+    return Z;
   }
   // v43-vor: the layout of a recipe that is on no shelf (gbau/gb_vor.js): Z: { id, sucht?, baue(K) }
   function rezept(Z, { g = 1, k = 0 } = {}) {
@@ -1296,6 +1304,7 @@ export const GBSZENEN = (() => {
     finde: id => BY.get(id) || null,
     baue,
     rezept, // v43-vor
+    dazu, // planer-ideen
     setze,
     richtung,
     anker,

@@ -5,6 +5,7 @@
 //   ENTFORM.rechteck(G, { w: [min, max], d: [min, max], m2: [min, max], wert(q) })   the best rectangle of free tiles: q { i0, i1, j0, j1, w, d, m2, P, m } → score (≤ 0: no)
 //   ENTFORM.kreis(L, weite, { r: [min, max], wert(q) })                              the best circle, weite: metres of room round every cell
 //   ENTFORM.weich(L, erlaubt, r)       the same ground without its narrow and sharp corners (opened with a disc of r metres): a flowing figure that fits every plot
+//   ENTFORM.ende(g)                    a calculation written as a generator (it stops now and then, so that a page can breathe), done at once
 //   ENTFORM.weg(L, kosten, von, nach, o)   the cheapest way (o.gerade: along the grid only; o.knick: metres a turn costs) → [[u, v] …] or null
 import { ENTRASTER } from './entwurf_raster.js';
 export const ENTFORM = (() => {
@@ -249,5 +250,12 @@ export const ENTFORM = (() => {
     return Object.assign(Q, { kosten: w });
   }
   const laenge = L => L.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - L[i][0], p[1] - L[i][1]), 0);
-  return { kacheln, rechteck, kreis, rund, weich, weg, laenge, segD: ENTRASTER.segD };
+  // a calculation in steps, done at once: what the generator says at last
+  function ende(g) {
+    for (;;) {
+      const s = g.next();
+      if (s.done) return s.value;
+    }
+  }
+  return { kacheln, rechteck, kreis, rund, weich, weg, laenge, ende, segD: ENTRASTER.segD };
 })();

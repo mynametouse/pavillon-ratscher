@@ -1,0 +1,6 @@
+# the ideas out of pictures, boards and 3D files (docs/planer/ideen.md): on planer/ideen only these run. „#website“ fetches the pictures and models of the website first.
+#website
+planer_ideen:bild
+planer_ideen:brett
+planer_ideen:insta
+planer_ideen:handy

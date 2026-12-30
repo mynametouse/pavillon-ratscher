@@ -158,7 +158,8 @@ export const FERN = (() => {
   // rooms were furnished in detail (V23b to V25) they are 420,000 triangles; from the garden gate 163,000 of them lay behind walls, 17 calls (counted in
   // node, tier „hoch“). What one sees of a room is what hangs at its windows: curtains carry no mark (garden/details_haus2_innen.js) and stay. In the evening the lit rooms show
   // from afar and everything stays; a door that opens brings all of it back. ----
-  const GEH_D = 22;
+  // (v59: fifteen metres on the tiers below „hoch“ – from the gate the furniture of all houses round the garden was in the picture, a tenth of its triangles)
+  const GEH_D = () => (window.RENDER && window.RENDER.tier !== 'hoch' ? 15 : 22);
   // the building a mesh lies in: the one it was made for (userData.drin), or the one its box fits into
   function drin(o, H, box = _b) {
     const g = o.geometry,
@@ -197,7 +198,7 @@ export const FERN = (() => {
       y = -p.z,
       cam = window.GAME && GAME.cam,
       // (through the field glasses, or with a long lens, a window is as near as it looks: 1 at the walker's view of 60° and wider)
-      weit = GEH_D * Math.max(1, 0.577 / Math.tan((((cam && cam.fov) || 60) * Math.PI) / 360)),
+      weit = GEH_D() * Math.max(1, 0.577 / Math.tan((((cam && cam.fov) || 60) * Math.PI) / 360)),
       zu = new Set();
     for (const h of H.values()) if (FERNREIN.abstand(x, y, h.rects) > weit && !auf(h)) zu.add(h.k);
     if (!zu.size) return null;

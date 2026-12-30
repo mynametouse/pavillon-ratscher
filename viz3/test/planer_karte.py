@@ -9,7 +9,7 @@ OUT = lib.out('planer_karte'); ck = lib.Checks('planer_karte'); errs = []
 URL = f'http://localhost:{port}/planer/neu.html'
 
 def seite(b, aus=(), **kw):
-    ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True, accept_downloads=True, **kw)
+    ctx = b.new_context(**{'viewport': {'width': 1280, 'height': 631}, 'bypass_csp': True, 'accept_downloads': True, **kw})
     G = M.route(ctx, aus); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     # (a service that is out says so on the console by itself)
@@ -25,6 +25,12 @@ def zieh(pg, a, b):
     pg.mouse.move(*a); pg.mouse.down()
     for i in range(1, 9): pg.mouse.move(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8)
     pg.mouse.up(); pg.wait_for_timeout(60)
+# a finger that slides from a to b
+def wisch(pg, a, b):
+    c = pg.context.new_cdp_session(pg); t = lambda typ, *p: c.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y} for x, y in p]})
+    t('touchStart', a)
+    for i in range(1, 9): t('touchMove', (a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8))
+    t('touchEnd'); c.detach(); pg.wait_for_timeout(80)
 def sagt(pg): return pg.inner_text('#tafel')
 nah = lambda a, b, t: abs(a - b) <= t
 
@@ -72,6 +78,7 @@ with lib.browser() as b:
     ck('a second one beside it: one border round both', len(s['S']) == 2 and len(s['P']) == 4 and nah(s['flaeche'], 1632, 1.2), json.dumps([len(s['P']), s['flaeche']]))
     t = ' '.join(sagt(pg).split()); ck('the panel names area, number and what is entered officially', '1.632 m²' in t and 'Flurstück ' + a['nummer'] in t and 'Eingetragen sind 1.632 m²' in t, t[-420:])
     bild(pg, '4-zwei')
+    ck('beside its buttons in the corner the map takes the mouse', pg.evaluate("(() => { const r = document.querySelector('.gk-knoepfe').getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.bottom - 20).tagName; })()") == 'CANVAS')
     pg.locator('.stuecke button').first.click(); s = stand(pg); ck('the cross in the list takes one away', len(s['S']) == 1 and nah(s['flaeche'], 816, 0.6), s['flaeche'])
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(60); s = stand(pg); ck('undo brings it back', len(s['S']) == 2)
     klick(pg, px(pg, *a['m'])); s = stand(pg); ck('a click on a chosen one takes it away', len(s['S']) == 1 and s['S'][0]['nummer'] == nb['nummer'])
@@ -105,7 +112,7 @@ with lib.browser() as b:
     # (step 3 is docs/planer/baeume.md; behind it the name and the file)
     pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000)
     a = pg.locator('.gp-schutz details'); a.first.wait_for(timeout=20000); t = a.locator('summary').inner_text(); ck('step 3 says which protected area the property reaches into, in one line', a.count() == 1 and t == 'Zum Teil im Landschaftsschutzgebiet „Musteraue“' and not a.locator('p').first.is_visible(), t)
-    a.locator('summary').click(); t = a.locator('p').first.inner_text(); ck('… and with a click what that means, and the law', a.locator('p').first.is_visible() and 'brauchst du dort oft eine Erlaubnis' in t and a.locator('a').first.get_attribute('href') == 'https://www.gesetze-im-internet.de/bnatschg_2009/__26.html', t); bild(pg, '6-schutzgebiet')
+    a.locator('summary').click(); t = a.locator('p').first.inner_text(); ck('… and with a click what that means, and the law', a.locator('p').first.is_visible() and 'Die Grenze kann einige Meter anders liegen' in t and 'brauchst du dort oft eine Erlaubnis' in t and a.locator('a').first.get_attribute('href') == 'https://www.gesetze-im-internet.de/bnatschg_2009/__26.html', t); bild(pg, '6-schutzgebiet')
     # (the finds are asked for a click by the map of this page, not by the sample map of probe/baeume.html)
     mitte = pg.evaluate("(() => { const r = PLANER.karte.el.getBoundingClientRect(), p = PLANER.teil.funde.zustand().auf(0, 0); return [p[0] + r.left, p[1] + r.top]; })()"); wahl = lambda: pg.evaluate('PLANER.teil.funde.zustand().wahl')
     pg.click('[data-wz=baum]'); klick(pg, mitte); n = pg.evaluate("PLANER.teil.funde.zustand().dinge.filter(d => d.quelle === 'hand').map(d => d.id)"); pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); w = [wahl()]; klick(pg, mitte); w.append(wahl())
@@ -113,7 +120,8 @@ with lib.browser() as b:
     pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
     n = (p.get('nass') or {}).get('flaechen') or []; ck('… and the packet knows where a heavy rain gathers, with the source', [f['ab'] for f in n] == [.1, .3] and all(abs(v) < 40 for f in n for q in f['umriss'] for v in q) and [q['lizenz'] for q in p['quellen'] if 'Starkregen' in q['was']] == ['dl-de/by-2-0'], json.dumps(p.get('nass')))
     a = (p.get('schutz') or {}).get('gebiete') or [{}]; ck('… and which part of it is protected, with the source', len(a) == 1 and a[0].get('art') == 'lsg' and .1 < a[0].get('anteil', 0) < .9 and len(a[0].get('flaechen') or []) >= 1 and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Schutzgebiete'] == ['CC BY 4.0'], json.dumps(p.get('schutz'), ensure_ascii=False))
-    w = [u for a, u in G if a == 'wasser']; ck('… the map of waters was asked too, once: there is none here, and what stays unknown is written down', len(w) == 1 and '/identify?' in w[0] and p['schutz'].get('fehlt') == ['lsg'] and any('WasserBLIcK' in q['von'] for q in p['quellen']), [w, p['schutz'].get('fehlt')])
+    w = [urllib.parse.urlparse(u).path for a, u in G if a == 'natur']; ck('… the vector tiles have no such areas in Thuringia: that one comes from the federal agency, asked once for outlines and once for the middle', sorted(w) == ['/ogc/wfs/schutzgebiet', '/ogc/wms/schutzgebiet'] and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Landschaftsschutzgebiete'] == ['GeoNutzV'], w)
+    w = [u for a, u in G if a == 'wasser']; ck('… the map of waters was asked too, once: there is none here, and nothing stays unknown', len(w) == 1 and '/identify?' in w[0] and p['schutz'].get('fehlt') == [] and any('WasserBLIcK' in q['von'] for q in p['quellen']), [w, p['schutz'].get('fehlt')])
     w = [u for a, u in G if a == 'boden']; ck('… and the federal soil map what the ground is, once, by the neighbourhood', len(w) == 1 and p.get('boden') == {'art': 'lehm', 'ph': None, 'quelle': 'Bodenkarte', 'kalk': True, 'nass': 'grund'} and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Boden'] == ['GeoNutzV'] and re.fullmatch(r'\d+\.\d{1,3},\d+\.\d{1,3}', urllib.parse.parse_qs(urllib.parse.urlparse(w[0]).query)['geometry'][0]), [w, p.get('boden')])
     with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
     datei = json.load(open(d.value.path(), encoding='utf8')); ck('saved as a file', datei == p and d.value.suggested_filename == 'Garten-in-Musterdorf.garten.json', d.value.suggested_filename)
@@ -166,6 +174,21 @@ with lib.browser() as b:
     klick(pg, wo(x0 + 36, y0 + 20)); s = stand(pg); ck('a second click takes it away again', len(s['S']) == 1)
     pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); ruhe(pg); q = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket.quellen)'))
     ck('the packet says so, too', any('abgelesen' in a['was'] and 'Bayerische Vermessungsverwaltung' in a['von'] for a in q), json.dumps(q, ensure_ascii=False))
+    # (of its flood plains the state shows a hatched picture, the other areas of water lie on the federal map)
+    def liegt(pg, name):
+        pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); a = pg.locator('.gp-schutz details'); a.first.wait_for(timeout=20000); pg.wait_for_timeout(800); t = a.locator('summary').all_inner_texts(); a.first.locator('summary').click(); mehr = a.first.locator('p').first.inner_text(); bild(pg, name)
+        pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); return t, mehr, json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)'))
+    t, mehr, p = liegt(pg, '9e-bayern-hochwasser'); S = p['schutz']; w = sorted(urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser')
+    ck('Bavaria: the hatched flood plain is read off its picture, half of the property lies in it', t == ['Zum Teil im Überschwemmungsgebiet'] and [g['art'] for g in S['gebiete']] == ['usg'] and .3 < S['gebiete'][0]['anteil'] < .7 and S['fehlt'] == [], [t, S])
+    ck('… one question to each of the two maps, both are named', w == ['geoportal.bafg.de', 'www.lfu.bayern.de'] and {'Überschwemmungsgebiete': 'CC BY-SA 4.0', 'Wasserschutzgebiete': 'CC BY 4.0'}.items() <= {a['was']: a['lizenz'] for a in p['quellen']}.items(), [w, p['quellen']])
+    ctx.close()
+
+    # ---------------- Baden-Württemberg: two maps of its own for the water; and the federal agency does not answer ----------------
+    ctx, pg, G = seite(b, aus=('natur',)); pg.goto(URL + '#ort=48.80450,9.20750,18.8', wait_until='load'); ruhe(pg); klick(pg, (470, 330)); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000)
+    pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); t, mehr, p = liegt(pg, '9f-baden-wuerttemberg'); S = p['schutz']; w = {urllib.parse.urlparse(u).hostname for a, u in G if a == 'wasser'}
+    ck('Baden-Württemberg: flood plain and water protection area from its own maps, the zone read out of its words', p['ort']['bundesland'] == 'BW' and t == ['Zum Teil im Überschwemmungsgebiet'] and [[g['art'], g['name'], g.get('zone')] for g in S['gebiete']] == [['usg', '', None], ['wsg', 'Musterquellen', 'III']] and .3 < S['gebiete'][0]['anteil'] < .7 and w == {'rips-gdi.lubw.baden-wuerttemberg.de'}, [t, S, sorted(w)])
+    ck('… with a click the second one, too', 'Auch im Wasserschutzgebiet „Musterquellen“, Zone III.' in mehr, mehr)
+    ck('no word from the federal agency: that stays unknown (and the healing springs, of which there is no map), and it is not named as a source', S['fehlt'] == ['lsg', 'hqs'] and len([1 for a, u in G if a == 'natur']) == 2 and not any('BfN' in a['von'] for a in p['quellen']) and any('LUBW' in a['von'] for a in p['quellen']), p['quellen'])
     ctx.close()
 
     # ---------------- an address with its house number: what the land register says of it ----------------
@@ -230,6 +253,15 @@ with lib.browser() as b:
     pg.fill('input[name=q]', '51,0500 13,7400'); pg.keyboard.press('Enter'); pg.wait_for_function('Math.abs(PLANER.karte.ort().lon - 13.74) < 1e-4', timeout=20000)
     ck('coordinates lead to Dresden', True)
     ctx.close()
+    # a colony of allotments is one large parcel in the register (here two): it is said, one draws one's own garden, near enough to see its hedges
+    ctx, pg, G = seite(b); lon, lat = M.KOLONIE
+    pg.goto(f'{URL}#ort={lat},{lon},18.6', wait_until='load'); ruhe(pg); da = lambda: pg.locator('.herkunft:not([hidden]) button').count()
+    klick(pg, px(pg, lon - .0001, lat)); ruhe(pg); eins = [len(stand(pg)['S']), da()]
+    klick(pg, px(pg, lon + .0002, lat)); ruhe(pg); pg.wait_for_selector('.herkunft button', timeout=15000); s = sagt(pg); bild(pg, '12-kolonie')
+    ck('a colony of allotments: said for the large parcel, not for a small one', eins == [1, 0] and 'mehrere Gärten der Kleingartenanlage „Musterkolonie“' in s, [eins, s[:500]])
+    pg.click('.herkunft button'); pg.wait_for_function('PLANER.karte.ort().zoom > 19.9', timeout=20000); st = stand(pg); o = pg.evaluate('PLANER.karte.ort()')
+    ck('… and one draws one’s own garden there, near by', not st['P'] and pg.get_attribute('.wahl button:nth-child(2)', 'aria-pressed') == 'true' and not da() and nah(o['lon'], lon + .0002, 1e-4), [st['P'], o])
+    ctx.close()
     # a photo service that takes the question and never answers must not hold up the map below it
     ctx, pg, G = seite(b, aus=('luftbild-haengt',))
     pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); pg.wait_for_timeout(2500)   # („load“ waits for the pictures, too)
@@ -245,6 +277,26 @@ with lib.browser() as b:
     ruhe(pg); bild(pg, '12-anders'); ck('a photo service that wants to be asked another way is asked what it has, once', [a for a, _ in G].count('auskunft') == 1 and da >= 6, [a for a, _ in G].count('auskunft'))
     ck('… and the photo is there, no complaint', pg.locator('.gk-hinweis').is_hidden() and pg.evaluate('PLANER.karte.fertig()'), pg.evaluate("document.querySelector('.gk-hinweis').textContent"))
     r = pg.evaluate("PLANER.karte.bild({ ort: { lat: 50.9836, lon: 11.0276 }, kasten: [-20, -20, 20, 20], mProPx: 0.2 }).then(r => [r.land, r.data.width, ...r.data.data.slice(0, 3)])"); ck('… as pixels, too', r[:2] == ['TH', 200] and 90 < r[2] < 115, r)
+    ctx.close()
+    # ---------------- a phone: fingers instead of a mouse, and a map only as tall as the panel leaves it ----------------
+    ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
+    pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)
+    ck('on a phone nobody is asked to click', 'Tipp auf dein Grundstück' in sagt(pg) and 'lick' not in sagt(pg), sagt(pg)[:300])
+    pg.get_by_role('button', name='Selbst zeichnen').tap(); punkte = lambda: len(stand(pg)['P'])
+    # (the second corner lies beneath the switch and beside the plus and minus: nothing to be seen there, so the map takes it)
+    ECKEN = [(60, 130), (290, 135), (300, 290), (70, 280)]; wo = pg.evaluate("PLANER.karte.vomBild([60, 130 - PLANER.karte.el.getBoundingClientRect().top])"); n = []
+    for e in ECKEN: pg.touchscreen.tap(*e); pg.wait_for_timeout(150); n.append(punkte())
+    ck('every corner a finger sets is there, close to the buttons, too', n == [1, 2, 3, 4], n)
+    d = px(pg, *wo); ck('… and stays under the finger, although the panel beneath grows', abs(d[0] - 60) < 1.5 and abs(d[1] - 130) < 1.5, d)
+    pg.touchscreen.tap(74, 144); pg.wait_for_timeout(200); s = stand(pg); ck('a tap beside the first corner closes the border', s['zu'] and len(s['P']) == 4, json.dumps([s['zu'], len(s['P'])])); bild(pg, '13-handy')
+    ck('the words are for fingers', 'antippst' in sagt(pg) and 'lick' not in sagt(pg) and 'Enter' not in sagt(pg), sagt(pg)[:300])
+    wisch(pg, (175, 132), (175, 100)); ck('the plus of a side is there without a mouse over it and gives a new corner', punkte() == 5, punkte())
+    pg.touchscreen.tap(300, 290); pg.wait_for_timeout(150); w = pg.evaluate("[...document.querySelectorAll('.werkzeug button')].filter(k => k.offsetWidth).map(k => [k.textContent, Math.round(k.getBoundingClientRect().top)])")
+    ck('a corner that is tapped can be deleted, the buttons stay one row', 'Punkt löschen' in [t for t, _ in w] and len({y for _, y in w}) == 1, json.dumps(w, ensure_ascii=False))
+    pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
+    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
+    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
+    ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)

@@ -247,6 +247,45 @@ body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,
 }
 @media (max-width:1180px){.gg-tb-s{padding-left:24px;padding-right:28px}.gg-tb-s.rechts{padding-left:34px;padding-right:26px}#ggtb .gg-tb-kopf .gg-tb-l{padding:0 6px}}
 
+/* ---- a phone: the pages lie one below the other and slide, the head has three lines, its × stays in the corner ---- */
+@media (max-width:700px){
+#ggtb{gap:8px;padding:8px 10px 10px}
+#ggtb .gg-tb-kopf{position:relative;flex-wrap:wrap;gap:6px 4px;padding-right:42px}
+#ggtb .gg-tb-kopf .gg-sp{order:1}
+#ggtb .gg-tb-kopf .gg-tb-l{order:2;justify-content:center;min-width:38px;height:38px}
+#ggtb .gg-tb-kopf .gg-tb-b{order:3;height:38px}
+#ggtb .gg-tb-kopf .gg-tb-x{position:absolute;top:1px;right:0;width:38px;height:38px;margin:0}
+#ggtb .gg-tb-kopf :is(.gg-reiter,.gg-tb-reiter){order:4;flex:1 0 100%;margin:0 -42px 0 0;box-sizing:border-box}
+#ggtb .gg-tb-kopf :is(.gg-reiter,.gg-tb-reiter) button{flex:1 1 auto;height:34px;padding:0 6px}
+.gg-tb-tisch{position:relative}
+.gg-tb-buch{display:block;overflow:hidden auto;overscroll-behavior:contain}
+.gg-tb-buch::before,.gg-tb-band{display:none}
+.gg-tb-s,.gg-tb-s.links,.gg-tb-s.rechts{padding:20px 20px 14px;overflow:visible}
+#ggtb:is([data-seite="reihen"],[data-seite="summe"]) .gg-tb-s{overflow:visible}
+.gg-tb-s.links{container-type:inline-size}
+.gg-tb-s.links+.gg-tb-s.rechts{border-top:1px solid var(--li)}
+.gg-tb-foto{width:min(100cqw - 18px,46vh*var(--v))}
+.gg-tb-ort{margin-top:0}
+.gg-tb-text{flex:none;min-height:84px;overflow:visible}
+#ggtb textarea.gg-tb-text{min-height:168px}
+#ggtb :is(input,select){font-size:16px}
+#ggtb .gg-tb-ablage{flex:none;min-height:190px}
+.gg-tb-feld.tag{flex-wrap:wrap}
+.gg-tb-feld.tag small{flex:1 0 100%}
+#ggtb:not(.leer) .gg-tb-fuss span:first-child{display:none}
+.gg-tb-plan{flex:none;height:min(76vw,46vh)}
+.gg-tb-kp :is(text:not(.n),path){display:none}
+.gg-tb-anfang{max-width:none;margin:0}
+.gg-tb-werte{flex-wrap:wrap;gap:10px 22px}
+.gg-tb-zeile{flex-wrap:wrap;gap:14px 20px}
+.gg-tb-s footer{flex-wrap:wrap}
+#ggtb .gg-tb-blaetter{position:absolute;z-index:4;bottom:10px;left:10px;width:44px;height:44px;background:rgba(45,43,38,.82)}
+#ggtb .gg-tb-buch~.gg-tb-blaetter{left:auto;right:10px}
+#ggtb .gg-tb-blaetter:disabled{display:none}
+#ggtb:has(.gg-tb-blaetter:not(:disabled)) .gg-tb-s.rechts{padding-bottom:64px}
+.gg-tb-sag{max-width:calc(100% - 24px);width:max-content;box-sizing:border-box}
+}
+
 /* ================ the stage: a photo over the model ================ */
 body[data-ggtbk] #stage>canvas{transform:translate(var(--gg-tbk-x,0),var(--gg-tbk-y,0))}
 #ggtbk{position:absolute;inset:0;z-index:31;overflow:hidden;color:var(--ti);font:400 13.5px/1.45 var(--f-body);user-select:none;-webkit-user-select:none}
@@ -394,3 +433,25 @@ body[data-mode="walk"] .gg-tb-punkte button{pointer-events:none}
 .gg-tb-teil{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .gg-tb-teil-l{padding:2px 0;border:0;background:none;color:var(--muted);font:400 12.5px/1.3 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gg-tb-teil-l:hover{color:var(--ink)}
+
+/* ---- a phone: the picture above, the panel a sheet beneath it (gg_tagebuch_blick.js lays the photo into what is left) ---- */
+@media (max-width:700px){
+.gg-tbk-kopf{gap:8px;padding:0 10px}
+.gg-tbk-kopf b{margin:0 2px;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+#ggtbk[data-art="vergleich"] .gg-tbk-kopf{height:118px;flex-wrap:wrap;align-content:center;gap:6px}
+#ggtbk[data-art="vergleich"] .gg-tbk-kopf .gg-sp{flex:1 0 100%;height:0}
+.gg-tbk-seite{top:auto;right:0;width:auto;height:46%;box-shadow:0 -2px 18px rgba(0,0,0,.35)}
+.gg-tbk-in{padding:12px 16px 6px}
+.gg-tbk-unten{padding:9px 16px 12px}
+.gg-tbk-mini{margin:8px auto 0}
+.gg-tbk-wort{top:58px;left:50%;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:7px 14px;border-radius:12px;font-size:13.5px;text-align:center;white-space:normal}
+#ggtbk[data-art="vergleich"] .gg-tbk-wort{top:126px}
+#ggtbk[data-art="finden"] .gg-tbk-fuss{left:0;bottom:46%;height:44px;gap:14px}
+#ggtbk[data-art="finden"] .gg-tbk-fuss>.gg-tbk-leise{display:none}
+#ggtbk[data-art="vergleich"] .gg-tbk-fuss{height:150px;padding:8px 10px}
+.gg-tbk-arten{flex-wrap:wrap}
+.gg-tbk-arten .gg-tbk-regler,.gg-tbk-film{flex:1 0 100%;justify-content:center;margin-left:0}
+#ggtbk:not([data-vart="blende"]) .gg-tbk-arten .gg-tbk-regler,#ggtbk:not([data-vart="film"]) .gg-tbk-film{display:none}
+.gg-tbk-film b{min-width:0}
+.gg-tbk-marke select{max-width:44vw}
+}

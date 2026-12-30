@@ -219,14 +219,19 @@ with lib.browser() as b:
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || (c.querySelector('svg image') ? 999 : 0)]) })"); bild('09_was_ist_neu')
-            # (the newest version has its own cards: one of them leads into the workshop)
-            W = next((k[0] for k in n['k'] if 'Werkstatt' in k[0]), '')
+            # (the newest version has its own cards: one of them leads into the workshop, to the film of the boards)
+            W = next((k[0] for k in n['k'] if 'Bretter' in k[0]), '')
             ck('„Was ist neu?“ names it, every card has its picture', n['v'] >= 'V52' and W and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
             pg.click(f'#ggneu .gg-neu-e:has-text("{W}")'); settle(4)
+            for _ in range(120):
+                if E("!!(window.GGFBLOCK && GGFBLOCK.S.an)"): break
+                settle(2); time.sleep(0.12)
+            ck('its card leads there: the film of the boards begins, nothing before it', E("GGFBLOCK.S.an && !document.querySelector('#ggneu:not([hidden])')"), json.dumps(J("[!!window.GGFBLOCK && GGFBLOCK.S.an]")))
+            pg.keyboard.press('Escape'); settle(4); E("GGFBLOCK.S.an && GGFBLOCK.zu(); GGWB.oeffne('einrichten'); 0"); settle(4)
             for _ in range(60):
                 if E("!!window.GGWB && GGWB.an && GGWB.S.E && !GGWB.S.baut && document.querySelectorAll('#ggwb [data-wean]').length > 20"): break
                 settle(2); time.sleep(0.12)
-            ck('and its card leads there: into the workshop from above, with a tick for every machine', E("GGWB.an && GGWB.S.schritt === 'einrichten' && GGWOBEN.S.an && document.querySelectorAll('#ggwb [data-wean]').length > 20 && !document.querySelector('#ggneu:not([hidden])')"), json.dumps(J("[GGWB.an, GGWB.S.schritt, document.querySelectorAll('#ggwb [data-wean]').length]")))
+            ck('and the workshop from above, with a tick for every machine', E("GGWB.an && GGWB.S.schritt === 'einrichten' && GGWOBEN.S.an && document.querySelectorAll('#ggwb [data-wean]').length > 20 && !document.querySelector('#ggneu:not([hidden])')"), json.dumps(J("[GGWB.an, GGWB.S.schritt, document.querySelectorAll('#ggwb [data-wean]').length]")))
             E("GGWB.zu()"); settle(2)
 
         import traceback

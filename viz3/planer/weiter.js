@@ -6,11 +6,13 @@
 //   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { DATEN } from '../src/grund/daten/daten.js';
+import { FRISCH } from '../src/grund/daten/frisch.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
+import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
@@ -23,6 +25,9 @@ async function hinein(paket) {
   location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
   return '';
 }
+
+// the place whose true roofs the browser has (dachformen, below)
+let dachort = '';
 
 function funde(el, karte, paket, o) {
   const stopp = new AbortController(),
@@ -77,12 +82,16 @@ function funde(el, karte, paket, o) {
   let schutz = paket.schutz || null,
     bplan = paket.bplan || null;
   const liegt = s => ((schutz = s), zeigeAmtliches());
+  // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
+  let klein = paket.kleingarten || null;
+  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && zeigeAmtliches())); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
+    if (F) p = F.gemerkt(p);
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
-    return { ...BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), name: paket.name };
+    return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore
   };
   // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
   let plaene = [],
@@ -111,12 +120,21 @@ function funde(el, karte, paket, o) {
   function absatz(text, links) {
     const p = document.createElement('p');
     p.append(text);
-    links.forEach(({ wort, link }, i) => {
-      const a = document.createElement('a');
+    links.forEach(({ wort, link, wo }, i) => {
+      const a = document.createElement('a'),
+        s = document.createElement('span');
       Object.assign(a, { href: link, target: '_blank', rel: 'noopener', textContent: wort });
-      p.append(i ? '\u00a0· ' : ' ', a);
+      Object.assign(s, { translate: false, textContent: `\u00a0(${wo})` });
+      p.append(i ? '\u00a0· ' : ' ', a, ...(wo ? [s] : []));
     });
     return p;
+  }
+  // (the summerhouse of an allotment is on no official map, but the adviser counts it: the tool for a shed is in the hand and in sight)
+  function laube() {
+    const w = el.querySelector('[data-wz=schuppen]');
+    if (!w) return;
+    if (w.getAttribute('aria-pressed') !== 'true') w.click();
+    w.scrollIntoView({ block: 'center' });
   }
   function zeigeAmtliches() {
     const land = paket.ort.bundesland,
@@ -125,7 +143,19 @@ function funde(el, karte, paket, o) {
         p.className = 'gp-quelle';
         return p;
       },
-      K = SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
+      K = [
+        ...KLEINKARTE.saetze(klein).map(z =>
+          kasten(
+            'klein',
+            z.satz,
+            z.offen,
+            absatz(z.rat, [z]),
+            knopf('', T('Meine Laube einzeichnen'), laube),
+            quelle(z.quellen)
+          )
+        ),
+        ...SCHUTZ.saetze(schutz, land).map(z => kasten(z.wasser ? 'wasser' : 'natur', z.satz, z.offen, absatz(z.rat, [z]), quelle(z.quellen))), // prettier-ignore
+      ],
       b = BPLAN.zeile(bplan);
     ((plaene = b ? b.plaene : []), (zeigt = null));
     if (b) {
@@ -141,7 +171,16 @@ function funde(el, karte, paket, o) {
           ])
             liste[i].addEventListener(art, () => ((zeigt = q), zeichne()));
         });
-      K.push(kasten('plan', b.satz, false, absatz(b.rat, []), ...liste, quelle([BPLAN.quelle(land)].filter(Boolean))));
+      K.push(
+        kasten(
+          'plan',
+          b.satz,
+          false,
+          absatz(b.rat, []),
+          ...liste,
+          quelle([BPLAN.quelle(land, bplan.stand)].filter(Boolean))
+        )
+      );
     }
     amtlich.className = 'gp-schutz';
     amtlich.replaceChildren(...K);
@@ -196,6 +235,18 @@ function funde(el, karte, paket, o) {
     });
     el.querySelector('.gp-fu>header').after(amtlich);
     zeigeAmtliches();
+    Promise.all([foto.bild, foto.rot]).then(dachformen);
+  }
+  // The true roofs of the houses weigh some megabytes, may not be kept and are asked for anew whenever the garden opens (daten/frisch.js). Fetched here already, when map and photo stand
+  // and behind everything else, the browser has them by then. Once for a place; given up with this step; not for somebody who saves data
+  async function dachformen() {
+    const p = F.paket(),
+      k = [p.ort.lat, p.ort.lon].join();
+    if (navigator.connection && navigator.connection.saveData) return;
+    while (!karte.fertig() && !stopp.signal.aborted) await new Promise(ok => setTimeout(ok, 400));
+    if (stopp.signal.aborted || k === dachort) return;
+    dachort = k;
+    if (!(await FRISCH.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore

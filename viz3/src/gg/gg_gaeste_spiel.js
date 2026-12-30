@@ -87,7 +87,7 @@ export const GGGASPIEL = (() => {
       if (!a || a.drin) return;
       if (w < 2 && (t - letzt < 1.3 || BL.length > 1)) return;
       const star = F.G.find(q => q.star),
-        s = WORTE.satz(e.anlass, Object.assign({ a, g: star && star.g, winter: F.D.winter, spaet: F.min > F.dunkel, wie: F.wie && F.wie[a.gruppe] }, e), Math.random, war); // prettier-ignore
+        s = WORTE.satz(e.anlass, Object.assign({ a, g: star && star.g, winter: F.D.winter, spaet: F.min > F.dunkel, wie: F.wie && F.wie[a.gruppe], strasse: !!(F.N.W.strasse || {}).naechste, sued: F.N.W.sued }, e), Math.random, war); // prettier-ignore
       if (s) sag(a.i, s, w);
     } else if (e.art === 'blitz') bild(e);
     else if (e.art === 'moment' && e.grund && !e.still) toast(e.grund, 4200);

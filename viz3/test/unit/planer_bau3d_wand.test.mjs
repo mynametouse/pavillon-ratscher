@@ -244,6 +244,127 @@ test('on a slope the walls reach into the ground everywhere and no window drowns
   assert.ok(E.W[t.wand].boden((t.t0 + t.t1) / 2, -0.5) < t.z0 + 0.15, 'the door is not under the ground');
 });
 
+// a house on a slope, `neig` metres up per metre towards the north; the street runs on the side `strasse` (1 north, above it; -1 south, below it)
+const amHang = (neig, strasse, d = {}, land = 'TH') => {
+  const D = { typ: 'haus', grundriss: rechteck(10, 8, -5, -4), traufe: 4.6, first: 8.2, dach: 'sattel', az: 90, funktion: 'wohnhaus', ...d }, // prettier-ignore
+    boden = (x, y) => neig * y,
+    paket = {
+      grenze: strasse > 0 ? rechteck(22, 40, -11, -32) : rechteck(22, 40, -11, -8),
+      bestand: [D],
+      umgebung: { haeuser: [], baeume: [], wege: [{ typ: 'weg', linie: [[-60, 13 * strasse], [60, 13 * strasse]], breite: 5 }] }, // prettier-ignore
+    },
+    r = haus(D, { boden, paket, land }),
+    E = r.E,
+    tuer = E.O.find(q => q.art === 'tuer'),
+    garten = E.O.find(q => q.art === 'terrasse'),
+    ueber = q => q.z0 - E.W[q.wand].boden((q.t0 + q.t1) / 2, -0.6); // the sill above the ground before it
+  return { ...r, tuer, garten, ueber, boden };
+};
+test('a house on a steep slope opens to its garden: one storey lower where the garden lies below, and one goes in from the street without a ladder', () => {
+  for (const land of ['TH', 'BY', 'NI'])
+    for (const neig of [0.21, 0.25, 0.3, 0.35]) {
+      const wo = `${land}, ${neig * 100} %`;
+      // the street above, the garden below
+      let q = amHang(neig, 1, {}, land);
+      assert.ok(q.garten, `${wo}: there is a way into the garden`);
+      assert.ok(q.E.W[q.garten.wand].n[1] < -0.99, `${wo}: on the side of the garden`);
+      assert.ok(q.ueber(q.garten) > -0.02 && q.ueber(q.garten) < 0.75, `${wo}: level with it (${q.ueber(q.garten).toFixed(2)} m)`); // prettier-ignore
+      assert.ok(q.garten.z1 - q.garten.z0 >= 1.95, `${wo}: tall enough to walk through`);
+      assert.ok(q.E.W[q.tuer.wand].n[1] > 0.99, `${wo}: the front door towards the street`);
+      assert.ok(q.ueber(q.tuer) > -0.02 && q.ueber(q.tuer) < 1.05, `${wo}: a few steps up at most (${q.ueber(q.tuer).toFixed(2)} m)`); // prettier-ignore
+      assert.ok(q.tuer.z0 > q.garten.z1 + 0.15, `${wo}: a storey above the garden door, with a ceiling between them`);
+      // light in the lower storey: a window beside the garden door that looks into the garden
+      assert.ok(q.E.O.some(o => o.wand === q.garten.wand && o.art === 'fenster' && o.z1 < q.tuer.z0), `${wo}: a window beside it`); // prettier-ignore
+      // the other way round: the street below, the garden above
+      q = amHang(neig, -1, {}, land);
+      assert.ok(q.garten && q.E.W[q.garten.wand].n[1] > 0.99, `${wo}: the garden above the house`);
+      assert.ok(q.ueber(q.garten) > -0.02 && q.ueber(q.garten) < 1.05, `${wo}: out to it (${q.ueber(q.garten).toFixed(2)} m)`); // prettier-ignore
+      assert.ok(q.E.W[q.tuer.wand].n[1] < -0.99 && q.ueber(q.tuer) < 0.75, `${wo}: in from the street below (${q.ueber(q.tuer).toFixed(2)} m)`); // prettier-ignore
+      for (const w of q.E.W)
+        for (const o of w.L) assert.ok(o.z0 > Math.max(w.boden(o.t0), w.boden(o.t1)) - 0.03, `${wo}: ${o.art} is not under the ground`); // prettier-ignore
+    }
+});
+test('on a gentle slope a house is what it always was, on a steeper one steps lead into the garden, and a bungalow gets no second storey', () => {
+  const eben = amHang(0, 1);
+  for (const neig of [0, 0.05])
+    assert.equal(amHang(neig, 1).E.look.eg, eben.look.eg, `${neig * 100} %: the same floor`);
+  for (const neig of [0.05, 0.09, 0.12, 0.15, 0.17]) {
+    const q = amHang(neig, 1),
+      wo = `${neig * 100} %`,
+      w = q.garten && q.E.W[q.garten.wand];
+    assert.ok(w && w.n[1] < -0.99, `${wo}: the French window towards the garden`);
+    assert.ok(q.ueber(q.garten) < 1.95, `${wo}: not too high above it (${q.ueber(q.garten).toFixed(2)} m)`);
+    assert.ok(q.E.W[q.tuer.wand].n[1] > 0.99 && q.ueber(q.tuer) > -0.02, `${wo}: the front door towards the street, clear of the ground`); // prettier-ignore
+    // one arrives beside the flight, on the ground, in front of the same wall
+    const F = q.garten.fuss,
+      T = q.garten.stufen;
+    if (q.ueber(q.garten) > 0.75) {
+      assert.ok(Math.abs(F.z - w.boden(F.t, -0.7)) < 0.12, `${wo}: the flight ends on the ground (${F.z.toFixed(2)})`); // prettier-ignore
+      assert.ok(F.t > 0.3 && F.t < w.l - 0.3, `${wo}: before the corner of the house`);
+      assert.ok(
+        T.every(([, , d0, d1]) => d0 === 0 && d1 < 1.2),
+        `${wo}: beside the wall, not across the terrace`
+      );
+      for (let k = 1; k < T.length; k++) assert.ok(T[k - 1][4] - T[k][4] > 0.1 && T[k - 1][4] - T[k][4] < 0.19, `${wo}: a step one can climb`); // prettier-ignore
+    }
+  }
+  const b = amHang(0.25, 1, { traufe: 2.7, first: 5.2 });
+  assert.equal(b.E.look.eg, b.look.eg);
+});
+
+test('a door that is known stands where it is, the guess only fills in what nobody said', () => {
+  const D = { typ: 'haus', grundriss: rechteck(10, 8, -5, -4), traufe: 4.6, first: 8.2, dach: 'sattel', az: 90, funktion: 'wohnhaus' }, // prettier-ignore
+    paket = { grenze: rechteck(22, 40, -11, -32), bestand: [D], umgebung: { haeuser: [], baeume: [], wege: [{ typ: 'weg', linie: [[-60, 13], [60, 13]], breite: 5 }] } }, // prettier-ignore
+    tueren = (T, neig = 0) =>
+      BAUHAUS.netz({ ...D, tueren: T }, { hoehe: (x, y) => neig * y, land: 'TH', paket, fein: true }).daten.tueren,
+    nah = (q, x, y) => Math.hypot(q.x - x, q.y - y);
+  // (guessed: into the garden in the south, from the street in the north)
+  const g = tueren([]);
+  assert.deepEqual(g.map(q => q.art).sort(), ['terrasse', 'tuer']);
+  assert.ok(g.every(q => Math.abs(q.x) < 4.9));
+  // the French window is in the east wall
+  let T = tueren([{ x: 5.4, y: 1.2, art: 'terrasse' }]);
+  assert.equal(T.filter(q => q.art === 'terrasse').length, 1, 'one, not a second guessed one');
+  assert.ok(
+    nah(
+      T.find(q => q.art === 'terrasse'),
+      5,
+      1.2
+    ) < 0.05,
+    'on the wall, where somebody pointed'
+  );
+  assert.ok(Math.abs(T.find(q => q.art === 'terrasse').az - 90) < 1);
+  assert.ok(
+    T.some(q => q.art === 'tuer' && q.y > 3.9),
+    'the front door is still the guessed one'
+  );
+  // both are known, and a side door
+  T = tueren([{ x: 2, y: 4.1, art: 'haustuer' }, { x: -3, y: -4, art: 'terrasse' }, { x: -5, y: 2, art: 'neben' }]); // prettier-ignore
+  assert.equal(T.length, 3);
+  assert.ok(nah(T.find(q => q.art === 'tuer' && q.y > 3.9), 2, 4) < 0.05 && nah(T.find(q => q.art === 'terrasse'), -3, -4) < 0.05); // prettier-ignore
+  assert.ok(
+    T.some(q => nah(q, -5, 2) < 0.05),
+    'the side door'
+  );
+  // somebody points at the very corner: it moves in until it fits
+  T = tueren([{ x: 4.95, y: -4, art: 'terrasse' }]);
+  const e = T.find(q => q.art === 'terrasse');
+  assert.ok(e && e.y < -3.9 && e.x < 4.3 && e.x > 3, `beside the corner (${e && e.x.toFixed(2)})`);
+  // one that was guessed and is not there: none of its kind any more, the other kind is still guessed; and whoever sets one afterwards has it
+  T = tueren([{ x: 0, y: -4, art: 'terrasse', weg: true }]);
+  assert.deepEqual(
+    T.map(q => q.art),
+    ['tuer']
+  );
+  T = tueren([{ x: 0, y: -4, art: 'terrasse', weg: true }, { x: 5, y: 1.2, art: 'terrasse' }]); // prettier-ignore
+  assert.deepEqual(T.map(q => q.art).sort(), ['terrasse', 'tuer']);
+  // on a slope it opens from the floor that fits the ground there
+  T = tueren([{ x: 0, y: -4, art: 'terrasse' }, { x: 0, y: 4, art: 'haustuer' }], 0.25); // prettier-ignore
+  const q = T.find(p => p.art === 'terrasse'),
+    o = T.find(p => p.art === 'tuer');
+  assert.ok(Math.abs(q.z - 0.25 * -4.7) < 0.5 && o.z - q.z > 1.4, `down in the garden (${q.z.toFixed(2)}), up at the street (${o.z.toFixed(2)})`); // prettier-ignore
+});
+
 test('the three examples: budgets, the front door by the path or the street, the French window by the terrace', () => {
   for (const b of ['eben', 'hang', 'l-form']) {
     const { paket } = GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')),

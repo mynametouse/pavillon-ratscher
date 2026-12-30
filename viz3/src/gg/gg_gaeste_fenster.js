@@ -128,8 +128,8 @@ export const GGGAFEN = (() => {
       S.L.forEach((q, i) => !q.oben && (h += befund(S, q, i)));
       h += '</ol></details>';
     }
-    h +=
-      '<p class="gg-fein">Lautstärke nach VDI 3770 geschätzt, Richtwerte der TA Lärm für Dörfer. Schatten für den 21. Juni gerechnet. Preise sind grobe Richtwerte.</p>';
+    const W = S.welt || {};
+    h += `<p class="gg-fein">${W.gebiet === 'wohnen' ? 'Lautstärke nach VDI 3770 geschätzt, Richtwerte der TA Lärm für Wohngebiete.' : 'Lautstärke nach VDI 3770 geschätzt, Richtwerte der TA Lärm für Dörfer.'} ${W.sued ? 'Schatten für den 21. Dezember gerechnet.' : 'Schatten für den 21. Juni gerechnet.'} Preise sind grobe Richtwerte.</p>`;
     h += '<div class="gg-akt fest"><button type="button" class="gg-btn pri" data-ga="nochmal">Noch einmal</button><button type="button" class="gg-btn" data-ga="zettel">Einkaufszettel</button><button type="button" class="gg-btn" data-ga="anders">Anderes Fest</button></div>'; // prettier-ignore
     return h;
   }
