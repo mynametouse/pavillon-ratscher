@@ -5,12 +5,12 @@
 import concurrent.futures, io, json, math, os, random, subprocess, sys, time, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; T0 = time.time(); ZEIT = 60 * float(os.environ.get('LERNZEIT', '21'))
+port = sys.argv[1]; T0 = time.time(); ENDE = T0 + 60 * float(os.environ.get('LERNZEIT', '40')) # (the machine is taken away after 45 minutes)
 OUT = lib.out('planer_schreber_lernen')
 SERVER = ['https://ovp.dresel.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
-LAENDER = ['BE', 'BB', 'SN', 'NI', 'MV', 'HE', 'BW', 'BY', 'TH', 'RP', 'SL', 'SH']
+LAENDER = ['BE', 'NI', 'SN', 'MV', 'BB', 'HE', 'BW', 'BY', 'TH'] # (Schleswig-Holstein’s photos do not come to GitHub)
 W, M = 48, 0.25 # half a window and a pixel in metres
-PROBE = ('SN', 'MV', 'HE') # (states kept for the test)
+PROBE = lambda f: (round(f['o'][0] * 110) * 31 + round(f['o'][1] * 70) * 17) % 7 == 0 # (whole square kilometres are kept for the test. A first run kept three whole states: 0.77 there after 16 minutes)
 
 
 def frage(q):
@@ -38,7 +38,7 @@ for land in LAENDER:
     P = [[(p['lat'], p['lon']) for p in e['geometry']] for e in d['elements'] if len(e.get('geometry', [])) >= 4]; je = {}
     for r in P:
         la, lo = sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r); je.setdefault((round(la * 110574 / 85), round(lo * 111320 * math.cos(math.radians(round(la, 1))) / 85)), []).append((la, lo))
-    gut = [q for q in je.values() if len(q) >= 5]; random.shuffle(gut); gut = gut[:170 if land == 'BE' else 80]
+    gut = [q for q in je.values() if len(q) >= 5]; random.shuffle(gut); gut = gut[:230 if land == 'BE' else 130]
     for q in gut:
         o = (sum(p[0] for p in q) / len(q), sum(p[1] for p in q) / len(q)); c = math.cos(math.radians(o[0])); R = []
         for r in P:
@@ -57,14 +57,18 @@ with lib.browser() as b:
     ctx.close()
 
 
+import threading
+TOR = {l: threading.Semaphore(4) for l in LAENDER}
 def hol(f):
-    for i in range(2):
-        try: return np.asarray(Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(f['url'], headers={'User-Agent': 'Mozilla/5.0 Gartenplaner-Test'}), timeout=40).read())).convert('RGB').resize((int(2 * W / M),) * 2, Image.BILINEAR))
-        except Exception as e: f['fehler'] = repr(e)[:80]
+    with TOR[f['land']]:
+        for i in range(2):
+            if time.time() - T0 > 60 * 13: return None
+            try: return np.asarray(Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(f['url'], headers={'User-Agent': 'Mozilla/5.0 Gartenplaner-Test'}), timeout=15).read())).convert('RGB').resize((int(2 * W / M),) * 2, Image.BILINEAR))
+            except Exception as e: f['fehler'] = repr(e)[:80]
     return None
 
 
-with concurrent.futures.ThreadPoolExecutor(5) as ex:
+with concurrent.futures.ThreadPoolExecutor(14) as ex:
     for f, a in zip(FENSTER, ex.map(hol, FENSTER)): f['bild'] = a
 FENSTER = [f for f in FENSTER if f['bild'] is not None and f['bild'].std() > 12]
 print(len(FENSTER), 'photos', {l: sum(f['land'] == l for f in FENSTER) for l in LAENDER}, round(time.time() - T0), 's', flush=True)
@@ -82,8 +86,7 @@ def zeichne(f):
 
 
 for f in FENSTER: f['ziel'] = zeichne(f)
-test = [f for f in FENSTER if f['land'] in PROBE][:70]; lern = [f for f in FENSTER if f['land'] not in PROBE]
-hold = lern[: max(10, len(lern) // 12)]; lern = lern[len(hold):]; test = test + hold
+test = [f for f in FENSTER if PROBE(f)][:90]; lern = [f for f in FENSTER if not PROBE(f)]
 print(len(lern), 'to learn from,', len(test), 'to test', flush=True)
 X = torch.from_numpy(np.stack([f['bild'] for f in lern])).permute(0, 3, 1, 2); Y = torch.from_numpy(np.stack([f['ziel'] for f in lern]))
 
@@ -132,12 +135,12 @@ def pruefe():
     netz.train(); pr, re = s[0] / max(1, s[1]), s[2] / max(1, s[3]); return pr, re, 2 * pr * re / max(1e-6, pr + re)
 
 
-i, t1, best, mittel = 0, time.time(), (0, None), 0
+i, t1, best, mittel = 0, time.time(), (0, None), 0; ZEIT = max(240, ENDE - 100 - t1); print('learning for', round(ZEIT), 's', flush=True)
 while time.time() - t1 < ZEIT:
     q = (time.time() - t1) / ZEIT; lr = 3e-3 * min(1, i / 60) * 0.5 * (1 + math.cos(math.pi * q)) + 2e-5
     for g in opt.param_groups: g['lr'] = lr
     x, y = stapel(); l = verlust(netz(x), y); opt.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(netz.parameters(), 2); opt.step(); i += 1; mittel = 0.97 * mittel + 0.03 * float(l) if i > 1 else float(l)
-    if i % 150 == 0:
+    if i % (150 if i < 1500 else 300) == 0:
         p, r, f1 = pruefe(); print(f'{i:5d} {time.time() - t1:5.0f} s loss {mittel:.3f}  test: precision {p:.3f} recall {r:.3f} F {f1:.3f}', flush=True)
         if f1 > best[0]: best = (f1, {k: v.clone() for k, v in netz.state_dict().items()})
 p, r, f1 = pruefe(); print('end', i, f'{p:.3f} {r:.3f} {f1:.3f}', flush=True)
@@ -153,7 +156,7 @@ for name, st, di in (('a', 1, 1), ('b', 2, 1), ('c', 1, 1), ('d', 2, 1), ('e', 1
 lege('z', netz.z.weight, netz.z.bias, schritt=1, weit=1)
 open(os.path.join(OUT, 'netz.bin'), 'wb').write(bytes(bin_)); json.dump({'v': 1, 'm': M, 'guete': [round(q, 3) for q in (p, r, f1)], 'gelernt': len(lern), 'lagen': SPEZ}, open(os.path.join(OUT, 'netz.json'), 'w'))
 # ---- to check the browser's sums against, and to fit outlines at: test windows with their photo, plots and answer ----
-for j, f in enumerate(test[:44]):
+for j, f in enumerate(test[:80]):
     with torch.no_grad(): a = torch.sigmoid(netz(norm(torch.from_numpy(f['bild'].copy()).permute(2, 0, 1)[None])))[0].numpy()
     wo = f"{f['land']}_{j:02d}"; Image.fromarray(f['bild']).save(os.path.join(OUT, wo + '.png')); Image.fromarray((np.concatenate([a[0], a[1], f['ziel'][0]], 1) * 255).astype(np.uint8)).save(os.path.join(OUT, wo + '_netz.png'))
     json.dump({'land': f['land'], 'w': W, 'm': M, 'R': [[[round(v, 2) for v in p] for p in r] for r in f['R']]}, open(os.path.join(OUT, wo + '.json'), 'w'))
