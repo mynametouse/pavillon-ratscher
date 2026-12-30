@@ -20,6 +20,7 @@
 //   GBSTAUDE.S                        { arten, bereit, nah, tris, ecken, ms … } · .fertig() → Promise: everything asked for has come (tests, pictures)
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GERAET } from '../boot/geraet.js';
 import { BASE, cam, QS, R, scene } from '../core/head.js';
 import { markDirty, patchSV } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
@@ -82,15 +83,46 @@ export const GBSTAUDE = (() => {
     t.name = name;
     return t;
   }
+  // V63: on a phone all four at half their size (seventy megabytes, seventeen then)
+  const KLEIN = GERAET.leicht ? 1 : 0;
   function bilder() {
     if (TX.blatt) return TX;
-    TX.blatt = leer(KIT.ATLAS.n, KIT.ATLAS.m, true, 'stauden-blatt');
-    TX.blattN = leer(KIT.ATLAS.n / 2, KIT.ATLAS.m / 2, false, 'stauden-blatt-n');
-    TX.karte = leer(2048, 2048, true, 'stauden-karte');
-    TX.karteN = leer(1024, 1024, false, 'stauden-karte-n');
+    TX.blatt = leer(KIT.ATLAS.n >> KLEIN, KIT.ATLAS.m >> KLEIN, true, 'stauden-blatt');
+    TX.blattN = leer((KIT.ATLAS.n / 2) >> KLEIN, (KIT.ATLAS.m / 2) >> KLEIN, false, 'stauden-blatt-n');
+    TX.karte = leer(2048 >> KLEIN, 2048 >> KLEIN, true, 'stauden-karte');
+    TX.karteN = leer(1024 >> KLEIN, 1024 >> KLEIN, false, 'stauden-karte-n');
     return TX;
   }
+  // four points become one; what is transparent gives no colour
+  function halb(px, w, h, voll) {
+    const W = w >> 1,
+      H = h >> 1,
+      o = new Uint8Array(W * H * 4);
+    for (let y = 0, k = 0; y < H; y++)
+      for (let x = 0; x < W; x++, k += 4) {
+        const a = (y * 2 * w + x * 2) * 4,
+          b = a + 4,
+          c = a + w * 4,
+          d = c + 4,
+          s = px[a + 3] + px[b + 3] + px[c + 3] + px[d + 3];
+        for (let i = 0; i < 3; i++)
+          o[k + i] =
+            voll || !s
+              ? (px[a + i] + px[b + i] + px[c + i] + px[d + i]) >> 2
+              : (px[a + i] * px[a + 3] + px[b + i] * px[b + 3] + px[c + i] * px[c + 3] + px[d + i] * px[d + 3]) / s;
+        o[k + 3] = s >> 2;
+      }
+    return o;
+  }
   function lade(t, x, y, w, h, px) {
+    if (KLEIN) {
+      if (w < 2 || h < 2) return;
+      px = halb(px, w, h, t === TX.blattN || t === TX.karteN); // (the fourth value of the reliefs is no transparency)
+      x >>= 1;
+      y >>= 1;
+      w >>= 1;
+      h >>= 1;
+    }
     R.initTexture(t);
     const gl = R.getContext();
     R.state.activeTexture(gl.TEXTURE0);

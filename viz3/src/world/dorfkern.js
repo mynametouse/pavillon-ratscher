@@ -9,6 +9,7 @@
 // on the ground (docs/features/dorfkern.md, data in world/dorfkern_data.js). Geometry from the kit of world/village_props.js with its
 // materials and the one of world/village_near.js – no new shader programs; a few meshes built once, collisions before world/worldcol.js.
 import * as THREE from 'three';
+import { GERAET } from '../boot/geraet.js';
 import { LATE } from '../core/late.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -21,7 +22,7 @@ import { VNEAR } from './village_near.js';
 import { DKDATA } from './dorfkern_data.js';
 export const DORFKERN = (() => {
   const S = { on: false, ready: false, meshes: [], easter: false };
-  if (!window.RATSCHER || !RATSCHER.on || !DKDATA.open) return S;
+  if (!window.RATSCHER || !RATSCHER.on || !DKDATA.open || GERAET.leicht) return S; // (V63: not on a phone – the village green lies 250 m away)
   const O = DKDATA.open;
   const lin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)),
     L = (r, g, b) => [lin(r), lin(g), lin(b)];

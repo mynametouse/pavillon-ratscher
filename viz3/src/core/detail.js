@@ -16,7 +16,7 @@ import { NACHHER, TEMPO } from '../grund/tempo/an.js';
 import { HOCH } from '../grund/tempo/hoch.js';
 export const DETAIL = (() => {
   const NAMES = ['lawn', 'lawn2', 'gravel', 'forestfloor', 'asphalt', 'needles', 'mossfloor'];
-  const SZ = QUALITY === 'high' ? 1024 : 512,
+  const SZ = GERAET.leicht ? 256 : QUALITY === 'high' ? 1024 : 512, // (V63: a phone shows the grain of the ground on a quarter of the points)
     N = NAMES.length,
     S = { names: NAMES, L: {}, size: SZ, ready: false, tile: {} };
   NAMES.forEach((n, i) => {

@@ -141,11 +141,17 @@ export const OHNE3D = (() => {
     still(true);
     if (einfach) return (zeige(), true);
     merk({ at: Date.now() });
-    const el = platz(
-        '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Die Grafik ist abgestürzt</h2>' +
-          '<div data-o3-w><p><b>Dein Garten ist gespeichert.</b> Er lädt gleich von selbst neu, diesmal in der einfachen Ansicht.</p></div></div>'
-      ),
-      neu = browser().neu;
+    // (v63: whoever still counts files writes his line over it – then it stands there again. In Safari's simulator the garden never came back: the second sentence had lost its place)
+    const sag = (h, el = document.querySelector('#loading [data-o3-w]')) => {
+      el ||= platz(
+        '<div class="o3" role="alertdialog" aria-labelledby="o3-t"><h2 id="o3-t">Die Grafik ist abgestürzt</h2><div data-o3-w></div></div>'
+      ).querySelector('[data-o3-w]');
+      if (el && el.wort !== h) el.innerHTML = el.wort = h;
+    };
+    let wort =
+      '<p><b>Dein Garten ist gespeichert.</b> Er lädt gleich von selbst neu, diesmal in der einfachen Ansicht.</p>';
+    sag(wort);
+    const neu = browser().neu;
     // (Chrome and Edge keep 3D back from the whole address for about two minutes after a crash; a new start of the browser ends that at once)
     let lang = false;
     const los = () => {
@@ -154,7 +160,7 @@ export const OHNE3D = (() => {
       if (s > 150000) return ((S.sturz = false), still(false), zeige());
       if (s > 8000 && !lang) {
         lang = true;
-        el.querySelector('[data-o3-w]').innerHTML =
+        wort =
           '<p><b>Dein Garten ist gespeichert.</b> Nach einem Absturz sperrt der Browser 3D für etwa zwei Minuten. Danach lädt der Garten von selbst, in der einfachen Ansicht.</p>' +
           (neu
             ? `<p>Schneller geht es mit einem Neustart des Browsers: diese Adresse in die Adresszeile einfügen, dann Enter. Deine Tabs kommen zurück.${adresse(neu)}</p>`
@@ -162,6 +168,7 @@ export const OHNE3D = (() => {
           zurueck();
       }
       setTimeout(los, 2500);
+      sag(wort);
     };
     setTimeout(los, 4000); // (long enough to be read)
     return true;

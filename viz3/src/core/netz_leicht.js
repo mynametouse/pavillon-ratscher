@@ -4,9 +4,13 @@
 // the corners themselves only of what no ray ever meets (a tap asks the others what it has hit). Nobody has to know: whoever does ask for a row that is gone – a net that is changed,
 // one that is taken down and put up again, a new net made of old ones – gets it at once, read back from the graphics card, and from then on it stays. What is sent up a second time
 // changes, and stays from the start. A laptop keeps everything as it was.
+// V63: the corners of the large nets go as well (sixty megabytes on a phone). A ray that comes near one reads them back for the moment, and twenty seconds later they are gone again.
 // The same with the pictures the page draws itself (a sign, the grain of a board, a photograph made smaller: 138 canvases, 124 MB, and Safari keeps most of them twice). Once such a picture
 // is up, the page holds it by a thread only: whoever goes on drawing on it has it in hand, and it stays; what nobody holds the browser takes away. Asked for after that, it is read back.
-//   NETZLEICHT.S  { an, n, mb } let go, geholt, geholtMb: read back, bleibt: rows that stay; bilder: { n, mb } on a thread, geholt: drawn anew from the graphics card
+// And the text of the programs (V63): 260 shaders of forty to a hundred and thirty thousand characters, ten megabytes, kept by the page and by the graphics for as long as the program lives,
+// although a program that is linked never looks at it again. It goes when three has linked it (it calls deleteShader then).
+//   NETZLEICHT.S  { an, n, mb } let go, geholt, geholtMb: read back, bleibt: rows that stay; bilder: { n, mb } on a thread, geholt: drawn anew from the graphics card; texte: { n, mb }
+//   .weg(attribute)  the bytes of a row that is let go, 0: it is here (asking does not fetch it)
 //   .feg(alle)  let go now (tests)      ?netzleicht=1|0
 import * as THREE from 'three';
 import { GERAET } from '../boot/geraet.js';
@@ -17,8 +21,10 @@ export const NETZLEICHT = (() => {
     S = { an: q ? q === '1' : GERAET.finger, n: 0, mb: 0, geholt: 0, geholtMb: 0, waisen: 0, bleibt: 0, wo: {} },
     WARTET = new Map(), // the row (an attribute) → { b: its buffer, t: since when }
     FEST = new WeakSet(), // rows that stay
-    GEHALTEN = new Map(); // buffer → what is known of the row it holds the only copy of
-  const nichts = { S, feg() {} };
+    GROSS = GERAET.leicht || q === '1' ? 24000 : Infinity, // (V63) from so many bytes on the corners go, too
+    GEHALTEN = new Map(), // buffer → what is known of the row it holds the only copy of
+    WEG = new WeakMap(); // the row → the same
+  const nichts = { S, feg() {}, weg: () => 0 };
   if (!S.an || !(gl instanceof WebGL2RenderingContext)) return ((S.an = false), nichts);
   // three sends a row (gl.bufferData) and says so at once (onUploadCallback): the buffer is the one bound at that moment
   let eben = null,
@@ -29,6 +35,19 @@ export const NETZLEICHT = (() => {
     eben = { ziel, d };
     return daten.apply(gl, arguments);
   };
+  // a ray only looks: what is read back for it may go again
+  let strahlt = 0;
+  for (const P of [THREE.Mesh.prototype, THREE.InstancedMesh.prototype]) {
+    const f = P.raycast;
+    P.raycast = function (r, L) {
+      strahlt++;
+      try {
+        f.call(this, r, L);
+      } finally {
+        strahlt--;
+      }
+    };
+  }
   // a buffer that holds the only copy outlives the net it was made for, until the row itself is gone
   gl.deleteBuffer = function (b) {
     const l = GEHALTEN.get(b);
@@ -64,12 +83,19 @@ export const NETZLEICHT = (() => {
     gl.bindBuffer(gl.COPY_READ_BUFFER, vorher);
     S.geholt++;
     S.geholtMb += v.byteLength / 1e6;
+    const noch = strahlt && !l.waise;
     loese(a, l);
     wert(a, v);
+    if (noch) {
+      FEST.delete(a);
+      WARTET.set(a, { b: l.b, t: performance.now() + 14000 });
+      if (!feger) feger = setInterval(feg, 3000);
+    }
     return v;
   }
   function loese(a, l) {
     FEST.add(a);
+    WEG.delete(a);
     fort.unregister(l);
     GEHALTEN.delete(l.b);
     if (l.waise) weg.call(gl, l.b);
@@ -78,6 +104,7 @@ export const NETZLEICHT = (() => {
     const v = a.array,
       l = { b: e.b, T: v.constructor, n: v.length, waise: false };
     GEHALTEN.set(l.b, l);
+    WEG.set(a, l);
     fort.register(a, l, l);
     S.n++;
     S.mb += v.byteLength / 1e6;
@@ -113,12 +140,32 @@ export const NETZLEICHT = (() => {
       });
       for (const [a, e] of L) {
         WARTET.delete(a);
-        if (strahl.has(a)) (FEST.add(a), S.bleibt++);
+        if (strahl.has(a) && a.array.byteLength < GROSS) (FEST.add(a), S.bleibt++);
         else lass(a, e);
       }
     }
     if (!WARTET.size) feger = clearInterval(feger) || 0;
   }
+  // ---------------- the text of the programs ----------------
+  const T = (S.texte = { n: 0, mb: 0 }),
+    HAT = new WeakMap(), // shader → its program
+    haengt = gl.attachShader,
+    loescht = gl.deleteShader;
+  gl.attachShader = function (p, s) {
+    HAT.set(s, p);
+    return haengt.call(gl, p, s);
+  };
+  gl.deleteShader = function (s) {
+    const p = s && HAT.get(s);
+    if (p && gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      T.n++;
+      T.mb += (gl.getShaderSource(s) || '').length / 1e6;
+      gl.shaderSource(s, '');
+      gl.detachShader(p, s);
+      HAT.delete(s);
+    }
+    return loescht.call(gl, s);
+  };
   // ---------------- pictures drawn by the page ----------------
   const Q = Symbol('bild'),
     HOCH = new WeakMap(), // canvas → { t: the texture it was sent to, flip }
@@ -249,6 +296,10 @@ export const NETZLEICHT = (() => {
   return {
     S,
     stumm,
+    weg(a) {
+      const l = WEG.get(a);
+      return l ? l.n * l.T.BYTES_PER_ELEMENT : 0;
+    },
     feg(alle) {
       feg(alle);
       fegBild(alle);
