@@ -488,11 +488,9 @@ function buildCrane(S) {
 }
 export const KRAN = (() => {
   const S = { busy: false, seq: null, log: null, CAP: 3600, REACH: 6.1 };
-  if (TRAILER && TRAILER.g) buildCrane(S);
-  else
-    window.addEventListener('pr-veh-built', e => {
-      if (e.detail && e.detail.id === 'trailer') buildCrane(S);
-    });
+  // (V64: it needs both, the trailer and the tractor whose colours it wears. In the garden the trailer comes first, with the plan's data, and the crane never came at all)
+  buildCrane(S);
+  if (!S.start) window.addEventListener('pr-veh-built', () => buildCrane(S));
   return S;
 })();
 window.KRAN = KRAN;

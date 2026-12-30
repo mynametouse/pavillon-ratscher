@@ -17,7 +17,7 @@ PAKET = subprocess.run(['node', '--input-type=module', '-e', "import { ENTWMUSTE
                        cwd=os.path.join(HIER, '..'), capture_output=True, text=True, check=True).stdout
 KARTEN = """[...document.querySelectorAll('.gg-card')].filter(k => k.querySelector('img[src^="blob:"]')).map(k => ({ t: k.innerText.replace(/\\s+/g, ' ').trim(), b: k.querySelector('img[src^="blob:"]').naturalWidth }))"""
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
-SUMME = "GBAU.state.items.reduce((s, it) => s + GBLISTE.summe(GBAU.built(it)).alles, 0)"
+SUMME = "GG.summe().alles" # (V64: with the trees and shrubs, as the bar says)
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); E = pg.evaluate
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))

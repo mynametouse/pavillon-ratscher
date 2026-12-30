@@ -144,6 +144,8 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 
 ## Was an gemeinsamen Modulen anders ist
 
+> **Seit V64 (30.12.2026, Straßen-Chat)** gilt das meiste davon auch in Falkos Garten: `data-look="ruhig"` und `data-figur="frei"` setzt dort `boot/geraet.js`, nahe Stauden sind überall an (`gb_staude.js` `NAHAUF`). Aus sind dort nur noch `SITE.kroneRuhig` und `SITE.planAufGrund`.
+
 | Modul | Änderung | im anderen Garten |
 |---|---|---|
 | `gbau/gb_modus.js` | Dinge ohne eigene Planfarbe bekommen `#8fbf6a` (vorher `fill="undefined"`, also schwarz) | gleich, nur dieser Fehler ist weg; nichts einzuschalten |

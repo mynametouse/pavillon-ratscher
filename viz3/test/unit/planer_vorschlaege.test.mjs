@@ -7,7 +7,8 @@ const { ENTWURF } = await hol('entwurf/entwurf.js'),
   { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
   { GBKAT } = await hol('gbau/gb_katalog.js'),
   { GBBAU } = await hol('gbau/gb_bau.js'),
-  { GBLISTE } = await hol('gbau/gb_liste.js');
+  { GBLISTE } = await hol('gbau/gb_liste.js'),
+  { GBPROJ } = await hol('gbau/gb_projekte.js');
 const ort = p => ((globalThis.GRUNDSTUECK = p), ideenOrt(p)),
   reihe = site => ort(site);
 
@@ -147,7 +148,10 @@ for (const n of ['klein', 'steil'])
     const k = da.get(fertig[0]),
       eur = k.idee.items.map(i => GBLISTE.summe(GBBAU.build(i.typ, i.o)).alles),
       wand = k.idee.items.reduce((s, i, n) => s + (i.typ === 'boden-eben' ? eur[n] : 0), 0);
-    assert.equal(preise[k.id], Math.round(eur.reduce((a, b) => a + b, 0)));
+    // (V64: with its trees and shrubs, as everywhere)
+    const gruen = GBPROJ.pflanzSumme(k.idee.pflanzen, DB).eur;
+    assert.ok(gruen > 0 || !k.idee.pflanzen.length);
+    assert.equal(preise[k.id], Math.round(eur.reduce((a, b) => a + b, 0) + gruen));
     if (n === 'steil') {
       assert.ok(k.idee.items.filter(i => i.typ === 'boden-eben').every(i => i.o.erd && i.o.erd.m2 > 0));
       assert.ok(wand > 500, `level ground on a steep plot: ${wand} €`);

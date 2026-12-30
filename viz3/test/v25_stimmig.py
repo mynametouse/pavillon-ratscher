@@ -184,7 +184,7 @@ with lib.browser() as b:
                 E('GBAU.undo(); 0'); steps(6); ck('… and back with one step', len(set(J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'))) == 1)
                 E('GGPROJEKTE.zu(); 0'); raf(2)
                 E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(0.4)
-                k = E("(document.querySelector('#ggbib .gg-fertig') || {}).innerText || ''")
+                k = E("[...document.querySelectorAll('#ggbib .gg-fertig')].map(e => e.innerText).join('\\n')") # (V64: „Wünsche angeben“ has a row of its own before it)
                 ck('the shelf says what the garden shown is about, and where its buttons lead', J(f"GGFERTIG.liste.find(g => g.id === '{gid}').idee") in k and 'Hineingehen' in k and 'Alle Häuser in' in k, k[:300].replace('\n', ' · '))
                 lib.page_shot(pg, OUT, 'regal_3')
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)

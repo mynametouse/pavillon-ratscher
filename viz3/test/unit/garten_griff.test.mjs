@@ -205,9 +205,9 @@ test('what the adviser says about one candidate here: the place counts, not the 
   assert.equal(G.mass({ w: 3.4, d: 2.6 }, {}), '3,4 × 2,6 m');
   assert.equal(G.mass({ w: 6, d: 0.7, h: 1.6 }, { linie: true, flaeche: true }), '6,0 m lang, 1,6 m hoch');
   assert.equal(G.mass({ w: 6, d: 4 }, { flaeche: true }), '6,0 × 4,0 m · 24 m²');
-  assert.equal(G.eur(3684), '3 680 €');
+  assert.equal(G.eur(3684), '3.680\u00a0€');
   assert.equal(G.eur(120), '120 €');
-  assert.equal(G.eur(12345), '12 350 €');
+  assert.equal(G.eur(12345), '12.350\u00a0€');
 });
 
 test('every type of the catalogue can be asked about a place without an error', () => {

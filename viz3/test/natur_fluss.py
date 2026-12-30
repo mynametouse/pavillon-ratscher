@@ -204,11 +204,12 @@ if 'laptop' in WAS:
         ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o for o in e['orte']) and sum(o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']) >= 2, json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
-        ck('… the browser\'s store too', LADE(pg) == lade, 'keys before and after differ')
+        la, lb = (dict(json.loads(x)) for x in (lade, LADE(pg))); anders = {k: [str(la.get(k))[:90], str(lb.get(k))[:90]] for k in set(la) | set(lb) if la.get(k) != lb.get(k)}
+        ck('… the browser\'s store too', not anders, json.dumps(anders, ensure_ascii=False)[:600])
         # the screen off: one picture a second – it stops at once, says why, and keeps the start and the machine
         pg.evaluate("window.__raf = requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => __raf(f), 900); 0"); g = messen(pg, ['tor'], 1, 1, False, 1, trotzdem=False); pg.evaluate("window.requestAnimationFrame = __raf; 0")
         ck('the screen off (one picture a second): it stops and says so, the start is there', 'unter 20 Bildern' in str(g.get('abgebrochen')) and g['orte'] == [] and g['start']['fertig'], json.dumps(g)[:200])
-        x = pg.evaluate("(() => new Promise(r => { const f = GAME.R.info.render.frame; GAME.P.yaw += 5; GAME.render(); setTimeout(() => r(GAME.R.info.render.frame - f), 6000); }))()"); ck('the garden runs on afterwards', x > 0, str(x))
+        x = pg.evaluate("(() => new Promise(r => { const f = GAME.R.info.render.frame; GAME.P.yaw += 5; GAME.render(); const t0 = performance.now(), i = setInterval(() => { const n = GAME.R.info.render.frame - f; if (n > 0 || performance.now() - t0 > 40000) { clearInterval(i); r(n); } }, 500); }))()"); ck('the garden runs on afterwards', x > 0, str(x)) # (six seconds until V64: a machine without a graphics card draws one picture in that time)
     ck.errors(errs)
 
 if 'programme' in WAS:
@@ -343,7 +344,7 @@ if 'stehen' in WAS:
               for (const [i, it] of I.entries()) for (const k of [0, 1]) { const B = await hole(i, k); if (!B) { seite++; continue; } const x = JSON.stringify(B, flach), y = JSON.stringify(GBBAU.build(it.typ, it.o), flach); if (x === y) gleich++; else { let j = 0; while (x[j] === y[j]) j++; F[it.typ] = x.slice(j - 50, j + 50) + ' || ' + y.slice(j - 50, j + 50); } } window.__G = { A, gleich, seite, F }; })().catch(e => { window.__G = { A: [], F: { fehler: String(e.stack) } }; }); 0"""); t0 = time.time()
             while time.time() - t0 < 300 and not pg.evaluate('!!window.__G'): pg.wait_for_timeout(1000)
             G = J('window.__G') or {'A': [], 'F': {'': 'no answer'}}; print('   the ten gardens beside the page and on it:', G['A'], '\n   their things: the same', G.get('gleich'), ', built on the page', G.get('seite'), ', others', json.dumps(G['F'])[:1500], flush=True)
-            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) == 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 250, str(list(G['F'])[:8])); ck.errors(errs)
+            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) >= 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 250, str(list(G['F'])[:8])); ck.errors(errs)
     finally: q.terminate()
 
 if 'zahlen' in WAS or 'wer' in WAS:

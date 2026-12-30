@@ -105,6 +105,14 @@ Mit der leichten Fassung (V63), gleicher Aufbau, zwei Minuten nach dem Start:
 
 Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speicher besteht, schreibt der Simulator mit: `anteile.txt`, `leistung.log`, `haufen.txt` (siehe „Prüfen“).
 
+## In Portionen (V64)
+
+In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder weg. Es war kein Absturz und kein Speichermangel. Safaris eigenes Protokoll nennt den Grund: `GPUProcess … became unresponsive, terminating it`. Antwortet der Prozess, der zeichnet, 15 Sekunden lang nicht, beendet Safari ihn (gemessen am 30.12.2026, Läufe handy/16 und handy/17: zwischen zwei Abbrüchen liegen genau 15,0 Sekunden). Der Garten hatte ihm alles auf einmal gegeben: 430 Netze, 260 Bilder, hundert Programme, die erst beim ersten Zeichnen fertig werden, die Schatten, und danach dasselbe Bild bis zu sechsmal, um zu messen, wie schnell das Gerät ist. Ein iPhone ist schneller als die Rechner von GitHub, aber ein warmes mit leerem Akku ist auch langsam, und die Grenze ist dieselbe.
+
+- `boot/laden_portion.js` (PORTION), auf jedem Gerät ohne Maus: Das erste Bild entsteht mit je 24 Dingen, danach wartet die Seite, ohne stillzustehen, bis sie gezeichnet sind (`abwarten`, eine Marke in der Reihe der Grafik). Auch die Bilder gehen so hoch.
+- Handy und Tablet beginnen mit der Stufe „schnell“ und werden nicht mehr gemessen. Wer im Menü eine andere wählt, behält sie.
+- **Regel für neue Module:** Auf dem Handy nie viel auf einmal an die Grafik geben, und nie in einer Schleife auf sie warten (`readPixels`, `finish`). `await PORTION.abwarten(gl)` zwischen zwei großen Schritten.
+
 ## Regeln für neue Module
 
 1. Sätze so schreiben, dass sie für Hand und Maus passen: „Ziehen verschiebt, „Rückgängig“ nimmt es zurück“ statt „mit der Maus … Strg+Z“. „Klick“ und „anklicken“ werden von selbst zu „tippen“, Tasten nicht.

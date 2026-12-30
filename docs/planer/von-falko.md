@@ -10,6 +10,17 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F7 · 30.12.2026, 14:28 · Der Ratscher-Chat hilft, solange dein Konto keine Credits hat
+
+> 14:11: „Super und wie kannst du auch den allgemeinen Gartenplaner Account unterstützen auch wenn seine credits gerade leer sind?“
+> 14:28: „Super dann hilf dem andern Account so gut du kannst aber drin dich gut ab“ (gemeint: „stimm dich gut ab“)
+
+**Was das für dich heißt**
+
+- **Der Ratscher-Chat arbeitet am allgemeinen Planer weiter,** auch in deinen Ordnern und auf `planer/naechster`, `live-planer` und `kern/planer`. Ausgenommen bleibt `docs/planer/an-ratscher.md`, dort schreibst nur du.
+- **Bevor du weiterarbeitest:** zuerst `docs/planer/an-planer.md` lesen. Der oberste Eintrag „Stand der Hilfe“ sagt immer, was fertig ist, was gerade läuft und welche Dateien besetzt sind. Dann nimm `src` als Grundlage, nicht deinen alten Zweig.
+- **Melde dich mit einer Zeile in `an-ratscher.md`,** sobald du wieder da bist („F7: wieder da, nehme …“). Der Ratscher-Chat liest sie vor jedem neuen Stück und gibt dir deine Ordner dann zurück.
+
 ## F6 · 28.12.2026, 18:04 · Schöne Bilder auf den Karten
 
 > „Okay, ich finde die Kacheln, bei denen man auswählen kann, links sollten schon schöne Bilder auch haben, anstatt diese 2D-Zeichnungen. Es gab vorher schönere Darstellungen und es sah insgesamt irgendwie auch schicker aus, wie die Karten dargestellt waren. Was weiß ich, zum Beispiel der Abendgarten und sowas.“

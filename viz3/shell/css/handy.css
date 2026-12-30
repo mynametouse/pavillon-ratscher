@@ -47,8 +47,8 @@
 :root[data-handy] #ggfkonto b{min-width:0;font-size:18px}
 }
 /* the pointer that shows the way is a finger here */
-:root[data-finger="an"] #ggein .ge-maus svg{display:none}
-:root[data-finger="an"] #ggein .ge-maus::after{content:"";position:absolute;left:-13px;top:-13px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #fffdf5;background:rgba(40,38,30,.34)}
+:root[data-hand="finger"] #ggein .ge-maus svg{display:none}
+:root[data-hand="finger"] #ggein .ge-maus::after{content:"";position:absolute;left:-13px;top:-13px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #fffdf5;background:rgba(40,38,30,.34)}
 /* the window that says how the garden gets onto the phone (gg/gg_handylink.js) */
 #gghandy{position:absolute;inset:0;z-index:31;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,16,.42);font:400 14px/1.45 var(--f-body);color:var(--ink)}
 #gghandy[hidden]{display:none}
@@ -73,8 +73,8 @@ body[data-ggsfinger] #actrow,body[data-ggsfinger] #gggwink{display:none!importan
 /* „Genießen“: getting up, putting down – where the buttons of a game stand; the sign at a thing is a dot to tap, not a letter */
 #gggweg{position:absolute;z-index:9;right:max(14px,env(safe-area-inset-right,0px));bottom:140px;background:#fffaf0;color:#23251e;white-space:nowrap}
 #gggweg[hidden]{display:none}
-:root[data-finger="an"] #gggwink:not(.punkt) i{font-size:0}
-:root[data-finger="an"] #gggwink:not(.punkt) i::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#fffaf0}
+:root[data-hand="finger"] #gggwink:not(.punkt) i{font-size:0}
+:root[data-hand="finger"] #gggwink:not(.punkt) i::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#fffaf0}
 /* one's own hand (gg/gg_selbst.js) on a narrow screen: the plan's slip and the two buttons above, what to do below, the verdict as a sheet */
 @media (max-width:560px){
 .gsb-zettel{left:12px;top:max(66px,calc(env(safe-area-inset-top,0px) + 58px))}
@@ -90,7 +90,7 @@ body[data-ggsfinger] #actrow,body[data-ggsfinger] #gggwink{display:none!importan
 .gsb-karte footer .gg-btn{min-height:42px}
 }
 /* there are no keys on a phone: their little signs go (the hands' third line is words, not a key) */
-:root[data-finger="an"] body :is(kbd,.gg-key):not(.gsb-hilfe kbd){display:none}
+:root[data-hand="finger"] body :is(kbd,.gg-key):not(.gsb-hilfe kbd){display:none}
 .gle-probe button.gle-taste{position:static;display:block;width:100%;min-height:52px;margin:8px 0 4px;padding:0;border:0;border-radius:12px;background:#fffaf0;color:#23251e;font:600 16px/1 var(--f-body);opacity:1;touch-action:none;user-select:none;-webkit-user-select:none}
 .gle-probe button.gle-taste:active{background:#f4c542}
 #gghandy ol.eins{padding:0;list-style:none}
@@ -115,7 +115,7 @@ body[data-ggsfinger] #actrow,body[data-ggsfinger] #gggwink{display:none!importan
 /* one's own hand has the whole picture for itself: no circle to walk with in it */
 body[data-ggselbst] #joy{display:none!important}
 /* (what was chosen while planning lies unseen under „Genießen“: the circle stays) */
-:root[data-finger="an"] body[data-gggenuss="1"][data-mode="walk"]:not([data-verweilt="1"]) #joy{visibility:visible!important}
+:root[data-hand="finger"] body[data-gggenuss="1"][data-mode="walk"]:not([data-verweilt="1"]) #joy{visibility:visible!important}
 /* the walk through the day on a narrow screen: the name of the place stands above the bar, not under it */
 @media (max-width:560px){
 #ggrund .gr-ort{left:26px;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 66px)}

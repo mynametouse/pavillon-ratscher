@@ -6,7 +6,7 @@
 import { VSWR } from './vs_wasser_regeln.js';
 export const VSWTEXT = (() => {
   const de = VSWR.de,
-    n0 = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' ');
+    n0 = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.');
   const LABOR = [
     { id: 'eisen', name: 'Eisen', einheit: 'mg/l', max: 50 },
     { id: 'mangan', name: 'Mangan', einheit: 'mg/l', max: 10 },

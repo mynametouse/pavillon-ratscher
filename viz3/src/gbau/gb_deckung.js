@@ -37,7 +37,8 @@ export const GBDECKUNG = (() => {
     const M = [],
       Z = Math.floor(n / zelle),
       soll = [];
-    for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) soll.push(anteil(px, n, i * zelle, j * zelle, zelle, schwelle));
+    for (let j = 0; j < Z; j++)
+      for (let i = 0; i < Z; i++) soll.push(anteil(px, n, i * zelle, j * zelle, zelle, schwelle));
     let q = Float32Array.from(px),
       m = n,
       z = zelle;
@@ -53,7 +54,8 @@ export const GBDECKUNG = (() => {
         for (let j = 0; j < Z; j++)
           for (let i = 0; i < Z; i++) {
             const A = [];
-            for (let y = j * z; y < (j + 1) * z; y++) for (let x = i * z; x < (i + 1) * z; x++) A.push(q[(y * m + x) * 4 + 3]);
+            for (let y = j * z; y < (j + 1) * z; y++)
+              for (let x = i * z; x < (i + 1) * z; x++) A.push(q[(y * m + x) * 4 + 3]);
             const w = A.slice().sort((a, b) => b - a),
               k = round(soll[j * Z + i] * z * z);
             if (k <= 0 || k >= w.length) continue;

@@ -1230,7 +1230,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
             }`
           : '',
       h = `<header>${zurueckZu ? `<button type="button" class="gg-sq sm" data-wba="${zurueckZu}" title="Zurück" aria-label="Zurück">${ic('left', 13)}</button>` : ''}<b>${esc(titel)}</b><button type="button" class="gg-sq sm" data-wba="zu" title="Schließen (Esc)" aria-label="Schließen">${ic('x', 13)}</button></header>
-<nav class="wb-seiten" aria-label="Werkstatt">${SEITEN.map(([k, n, t]) => `<button type="button" data-wbk="${k}" aria-current="${k === S.schritt ? 'page' : 'false'}" title="${esc(t)}"${!E && k !== 'halle' ? ' disabled' : ''}>${n}</button>`).join('')}</nav>
+<nav class="wb-seiten" aria-label="Werkstatt">${SEITEN.map(([k, n, t]) => `<button type="button" data-wbk="${k}" aria-current="${k === S.schritt ? 'page' : 'false'}" title="${esc(t)}">${n}</button>`).join('')}</nav>
 <div class="gg-inhalt">${innen}</div>${E && !eins && !breit ? GGWEIN.summe(E, einO()) : ''}${fuss ? `<footer>${fuss}</footer>` : ''}`; // prettier-ignore
     if (h === HTML) return;
     const i = e.querySelector('.gg-inhalt'),
@@ -1272,7 +1272,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.wbk) return void schritt(d.wbk);
+    if (d.wbk) return void (S.E || d.wbk === 'halle' ? schritt(d.wbk) : ohneHalle(d.wbk));
     if (d.wb) return void ((S.schritt = 'halle'), zeige(d.wb));
     if (d.wbst) return void (S.E && (merkVor(), zeige(S.E.W0.id, d.wbst, { bleib: true })));
     if (d.wei) return void karte(d.wei);
@@ -1367,7 +1367,22 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
     if (q.dach) M.dach[e.id] = q.dach;
     else delete M.dach[e.id];
   }
-  // k: the page, stein: the page of one machine. (nothing taken over yet: the hall one looked at last, or the long one, as it would be with today's machines)
+  // one of the other pages while no hall is chosen: it shows the one just clicked, the one looked at last, or the roof of today with the garage beside it, with today's machines
+  // (V64: also from the row of pages itself – three dead words above five pictures were a riddle)
+  function ohneHalle(k, stein) {
+    S.schritt = FRUEHER[k] || k;
+    const id = [S.id, M.zuletzt].find(q => FWERKST.finde(q)) || 'umzug',
+      st =
+        M.stufe === 'eigen'
+          ? M.an
+            ? 'eigen'
+            : 'heute'
+          : FWERKST.STUFEN.some(s => s.id === M.stufe)
+            ? M.stufe
+            : 'heute';
+    return zeige(id, st).then(() => schritt(k) && stein && karte(stein));
+  }
+  // k: the page, stein: the page of one machine. (nothing taken over yet: ohneHalle)
   function oeffne(k, stein) {
     const G = rahmen();
     if (!G) return false;
@@ -1392,10 +1407,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
         hol(e);
         S.schritt = 'einrichten';
         zeige(e.id, e.st).then(() => k && schritt(k) && stein && karte(stein));
-      } else if (k && FRUEHER[k] !== 'halle' && k !== 'halle') {
-        S.schritt = FRUEHER[k] || k;
-        zeige(FWERKST.finde(M.zuletzt) ? M.zuletzt : 'lang', M.stufe === 'eigen' ? (M.an ? 'eigen' : 'heute') : FWERKST.STUFEN.some(s => s.id === M.stufe) ? M.stufe : 'heute').then(() => schritt(k) && stein && karte(stein)); // prettier-ignore
-      }
+      } else if (k && FRUEHER[k] !== 'halle' && k !== 'halle') ohneHalle(k, stein);
     } else if (k && schritt(k) && stein) karte(stein);
     render();
     G.neu();

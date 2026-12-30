@@ -125,10 +125,18 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 - Blüten der Ziergehölze: `gp_bluete_form.js`, Absatz „V54“. `dicht` so viele Büschel mehr als üblich, `fern` ihr Radius von weitem, `decke` die Krone nimmt zur Blüte die Farbe der Blüten an (Zierkirsche, Blutpflaume, Forsythie), `kahl` große Blüten am nackten Holz (Magnolie).
 - Ansehen ohne Browser: `node tools/garten/stauden_bild.mjs out.png krokus:80 krokus:80 krokus:80 --beet --passend 0.84 --el 27`. Karten: `python3 tools/garten/stauden_karten.py <id> --kb 24`.
 
+## Echte Pflanzen vor den Füßen, auf jedem Rechner (V64, 30.12.2026)
+
+Falko, 30.12., 12:41: „Arbeite weiter zur allgemeinen Verbesserung des Tools.“ Ein Gang durch einen fertigen Garten in seinem Fenster (1280 × 631, Stufe „schnell“) zeigte, was dort bisher zu sehen war: Halme in Stücken am Himmel, Blüten ohne Stiel, braune Pfosten quer durchs Bild (ein Grashalm sechs Zentimeter vor der Kamera), und in jeder Wiese beige Flecken wie trockenes Eichenlaub.
+
+- **Nahe Pflanzen gelten jetzt überall** (`gb_staude.js` `NAHAUF`), nicht mehr nur im allgemeinen Planer: auf „schnell“ bis 3,2 m das grobe Modell, höchstens 30.000 Dreiecke, ein Zeichenaufruf, dazu Halme auf den Karten mindestens einen Bildpunkt breit. `?nurkarten` zeigt den Stand davor.
+- **Vor dem Auge ist Platz** (`uFrei`): Näher als 20 cm wird keine Staude gezeichnet, bis 50 cm löst sie sich auf; hinter der Figur, wo die Kamera durch Beete fährt, sind es 70 cm und 1,7 m.
+- **Rispen bleiben luftig** (`gb_deckung.js`, GBDECKUNG): Der Bogen der Wiesenblumen bringt seine kleineren Bilder selbst mit. In jedem davon besteht je Blume derselbe Anteil der Punkte die Probe wie im großen, und zwar die dichtesten. Vorher hob der Shader die Deckung an, bis aus Rispe und Luft eine Fläche wurde. Prüfung: `unit/gb_deckung.test.mjs`.
+
 ## Noch offen
 
 - Bilder vom Naturteich mit diesen Pflanzen gibt es noch nicht (`natur_flaechen:teich` steht dafür in der Testliste).
-- Auf dem Laptop messen: Bilder je Sekunde vor einem vollen Beet, Stufe `mittel` und `schnell`.
+- Auf dem Laptop messen: Bilder je Sekunde vor einem vollen Beet, Stufe `mittel` und (seit V64 mit nahen Pflanzen) `schnell`.
 - Wildblumen und Gräser der Wiese ringsum sind weiter Karten, jetzt in echter Größe und warmen Farben. Wer davor kniet, sieht, dass sie flach sind.
 - Eigene Bausätze für Akelei und Knoblauch.
 

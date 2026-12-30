@@ -18,6 +18,8 @@ import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { markDirty, plain } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
+import { kleinSpaeter } from '../core/bild_lesen.js';
+import { NETZLEICHT } from '../core/netz_leicht.js';
 import { buildTreeKind, treeLeafLevels } from '../garden/trees.js';
 import { BWKARTE } from './bw_karte.js';
 export const BWSTRAUCH = (() => {
@@ -301,33 +303,41 @@ export const BWSTRAUCH = (() => {
   // the mean colour of a kind's leaf picture × its material colour (linear): what the instance colour multiplies
   function leafAvg(K) {
     const ref = [0.16, 0.24, 0.07],
-      img = K.leaf.map && K.leaf.map.image;
+      map = K.leaf.map,
+      mittel = d => {
+        let r = 0,
+          gg = 0,
+          b = 0,
+          n = 0;
+        for (let i = 0; i < d.length; i += 4)
+          if (d[i + 3] > 128) {
+            r += lin(d[i] / 255);
+            gg += lin(d[i + 1] / 255);
+            b += lin(d[i + 2] / 255);
+            n++;
+          }
+        if (!n) return ref;
+        const c = K.leaf.color;
+        return [(r / n) * c.r, (gg / n) * c.g, (b / n) * c.b];
+      };
+    if (!map) return ref;
+    // (V64: on a phone the leaves' picture may be on the graphics card only. To fetch it back at once held the page up until everything asked for was drawn, up to three seconds a kind)
+    if (NETZLEICHT.fort(map.source)) return kleinSpaeter(map, 32).then(mittel, () => ref);
+    const img = map.image;
     if (!img || !img.width) return ref;
     try {
       const cv = document.createElement('canvas');
       cv.width = cv.height = 32;
       const g = cv.getContext('2d', { willReadFrequently: true });
       g.drawImage(img, 0, 0, 32, 32);
-      const d = g.getImageData(0, 0, 32, 32).data;
-      let r = 0,
-        gg = 0,
-        b = 0,
-        n = 0;
-      for (let i = 0; i < d.length; i += 4)
-        if (d[i + 3] > 128) {
-          r += lin(d[i] / 255);
-          gg += lin(d[i + 1] / 255);
-          b += lin(d[i + 2] / 255);
-          n++;
-        }
-      if (!n) return ref;
-      const c = K.leaf.color;
-      return [(r / n) * c.r, (gg / n) * c.g, (b / n) * c.b];
+      return mittel(g.getImageData(0, 0, 32, 32).data);
     } catch (e) {
       return ref;
     }
   }
+  // (S.baut: a kind whose leaves are still being looked at)
   function buildOne() {
+    if (S.baut) return;
     const si = S.queue.shift();
     if (si === undefined) return;
     const s = S.sp[si],
@@ -342,10 +352,12 @@ export const BWSTRAUCH = (() => {
         },
       });
       K.lv = treeLeafLevels(K);
-      K.avg = leafAvg(K);
       K.cards = cardCentres(K.lg, 220);
       K.twigs = twigPoints(K.bg, K.H, 120);
-      S.kinds[s.id] = K;
+      const da = avg => ((K.avg = avg), (S.kinds[s.id] = K), (S.dirty = true), (S.baut = '')),
+        avg = leafAvg(K);
+      if (avg.then) ((S.baut = s.id), avg.then(da));
+      else da(avg);
     } catch (e) {
       S.kinds[s.id] = 'fail';
       S.err = s.id + ': ' + String((e && e.message) || e);
@@ -356,7 +368,7 @@ export const BWSTRAUCH = (() => {
     const s = S.sp[si],
       K = S.kinds[s.id];
     if (K) return K === 'fail' ? null : K;
-    if (!S.queue.includes(si)) S.queue.push(si);
+    if (s.id !== S.baut && !S.queue.includes(si)) S.queue.push(si);
     return null;
   }
   // ---------- the year of a shrub ----------
@@ -677,7 +689,7 @@ export const BWSTRAUCH = (() => {
       drawn: S.drawn,
       kinds: Object.keys(S.kinds).filter(k => S.kinds[k] !== 'fail').length,
       failed: Object.keys(S.kinds).filter(k => S.kinds[k] === 'fail'),
-      queue: S.queue.length,
+      queue: S.queue.length + (S.baut ? 1 : 0),
       dots: S.nDots,
       solid,
       pushes: S.pushes,
