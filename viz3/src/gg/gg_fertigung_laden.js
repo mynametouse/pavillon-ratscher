@@ -413,8 +413,20 @@ export const GGFLADEN = (() => {
         for (const [i, g] of L.entries()) {
           const E = [m[0] + weit * sin(g * D2R), m[1] + weit * cos(g * D2R), h],
             zu = frei ? Z.reduce((n, z, j) => n + (frei(E, z) ? 0 : j ? 1 : 1.5), 0) : 0,
+            // (nor one of the two right before the eye or in the line of sight, wherever they come to stand)
+            davor = X
+              ? [X.da, X.M, X.S0].filter(Boolean).reduce((n, q) => {
+                  const d = hypot(q[0] - E[0], q[1] - E[1]),
+                    im = [X.S0, X.wer].some(z => {
+                      const l = hypot(z[0] - E[0], z[1] - E[1]) || 1,
+                        s = ((q[0] - E[0]) * (z[0] - E[0]) + (q[1] - E[1]) * (z[1] - E[1])) / l;
+                      return s > 0 && s < l - 0.4 && Math.abs((q[0] - E[0]) * (z[1] - E[1]) - (q[1] - E[1]) * (z[0] - E[0])) / l < 0.4; // prettier-ignore
+                    });
+                  return n + (d < 1.7 ? 1.7 - d + 0.5 : 0) + (im ? 0.7 : 0);
+                }, 0)
+              : 0,
             // (a machine between the eye and the work would have to go: not the one he works at)
-            c = zu + (weg && !pile ? 1.4 * weg(E, Z) : 0) + (pile || !X ? 0.12 * i : 0.9 * max(0, cos((g - ruecken) * D2R)) + 0.25 * Math.abs(cos((g - ruecken) * D2R)) + 0.45 * (1 - cos((g - X.mitte) * D2R))) + (h > 2 ? 0.5 : 0); // prettier-ignore
+            c = zu + davor + (weg && !pile ? 1.4 * weg(E, Z) : 0) + (pile || !X ? 0.12 * i : 0.9 * max(0, cos((g - ruecken) * D2R)) + 0.25 * Math.abs(cos((g - ruecken) * D2R)) + 0.45 * (1 - cos((g - X.mitte) * D2R))) + (h > 2 ? 0.5 : 0); // prettier-ignore
           if (!best || c < best.c - 1e-9) best = { c, E };
         }
       H.kam = { id: s.id, f: !!frei, E: best.E, m };

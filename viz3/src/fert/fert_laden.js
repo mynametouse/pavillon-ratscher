@@ -55,10 +55,9 @@ export const FLADEN = (() => {
     return { k, u, i, hat, liegt: u >= 0.86 ? i + m : i, weg: u > 0.26 ? i + m : i, schnell: k >= ZWEI };
   }
   // One board lies on the table of these steps as they begin, as they end: the film's own (not where all of them run in rows under the drum), and scenes of one board
-  const REIHE = s => !!s.serie,
-    EINS = {
-      an: s => (s.szene ? /^(nachschleifen|feingang|pruefen|leisten|oelregal|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-o|fein-o|saeumen|schweizer|fase|rille|g120|k\d+)$/.test(s.id) && !REIHE(s)), // prettier-ignore
-      ab: s => (s.szene ? /^(nachschleifen|feingang|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-u|fein-u|saeumen|schweizer|fase|rille|g120|k\d+|fertig)$/.test(s.id) && !REIHE(s)), // prettier-ignore
+  const EINS = {
+      an: s => (s.szene ? /^(nachschleifen|feingang|pruefen|leisten|oelregal|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-o|fein-o|saeumen|schweizer|fase|rille|g120|k\d+)$/.test(s.id)), // prettier-ignore
+      ab: s => (s.szene ? /^(nachschleifen|feingang|fraestisch|fraeskante|hobel|feile)$/.test(s.szene) : /^(trommel-u|fein-u|saeumen|schweizer|fase|rille|g120|k\d+|fertig)$/.test(s.id)), // prettier-ignore
     },
     NAME = (s, f) => (f.zu === 'roh' ? 'Stück' : 'Brett');
   // ---- on foot with a board in his hands: the corners of what stands about are the turning points (Dijkstra over the few that can see each other) ----
@@ -127,7 +126,7 @@ export const FLADEN = (() => {
     let nr = 0;
     const einzeln = (art, s, f, ort) => {
       const eins = /^(platten|leim)$/.test(ort) ? '' : NAME(s, f);
-      return { kap: s.kap, id: 'laden-' + ++nr, d: dauer(ort, art), min: 0, text: art === 'holt' ? `Das erste ${eins} vom Wagen` : `Das letzte ${eins} zurück auf den Wagen`, tun: art === 'holt' ? `Alle ${f.n} gehen hier einzeln durch. Zu sehen ist eines.` : f.zu === 'oel' ? 'Geölte Bretter stehen auf der Kante, so kommt Luft an beide Seiten.' : 'Dann rollt alles zusammen zum nächsten Platz.', hand: true, laden: { art, n: f.n, zu: f.zu, ort, bei: s.id }, ort: s.ort }; // prettier-ignore
+      return { kap: s.kap, id: 'laden-' + ++nr, d: dauer(ort, art), min: 0, text: art === 'holt' ? `Das erste ${eins} vom Wagen` : `Das letzte ${eins} zurück auf den Wagen`, tun: art === 'holt' ? (s.serie ? `Die übrigen ${f.n - 1} folgen dicht dahinter.` : `Alle ${f.n} gehen hier einzeln durch. Zu sehen ist eines.`) : f.zu === 'oel' ? 'Geölte Bretter stehen auf der Kante, so kommt Luft an beide Seiten.' : 'Dann rollt alles zusammen zum nächsten Platz.', hand: true, laden: { art, n: f.n, zu: f.zu, ort, bei: s.id }, ort: s.ort }; // prettier-ignore
     };
     for (const [i, s] of S.entries()) {
       // off the trolley: before the first step that has the board on its table (the tarpaulin comes off before that)

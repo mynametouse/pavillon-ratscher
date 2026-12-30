@@ -106,7 +106,7 @@ test('at every place the first board comes off the trolley by hand and the last 
         } else if (q.art === 'holt') {
           assert.ok(v && v.fahrt.b === q.ort && v.fahrt.n === q.n && v.fahrt.zu === q.zu, `${sagt}: from the trolley that has just come`); // prettier-ignore
           assert.equal(S[i + 1].id, q.bei, sagt);
-          assert.ok(s.tun.includes(` ${q.n} `), `${sagt}: it says how many there are`);
+          assert.ok(s.tun.includes(` ${S[i + 1].serie ? q.n - 1 : q.n} `), `${sagt}: it says how many there are`);
         } else {
           assert.ok(n && n.fahrt.a === q.ort && n.fahrt.n === q.n && n.fahrt.zu === q.zu, `${sagt}: onto the trolley that leaves next`); // prettier-ignore
           assert.equal(S[i - 1].id, q.bei, sagt);
