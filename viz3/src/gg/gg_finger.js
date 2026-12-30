@@ -96,7 +96,8 @@ export const GGFINGER = (() => {
       );
   let mq = null;
   function an() {
-    if (typeof document === 'undefined' || document.documentElement.dataset.finger !== 'an') return false;
+    const D = typeof document !== 'undefined' && document.documentElement;
+    if (!D || !D.dataset || D.dataset.finger !== 'an') return false;
     mq = mq || matchMedia('(hover: none) and (pointer: coarse)');
     return mq.matches;
   }
@@ -117,7 +118,7 @@ export const GGFINGER = (() => {
     HOERT.add(fn);
     return () => HOERT.delete(fn);
   }
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && window.addEventListener) {
     // (heard before everything else in the window: this module is loaded before those that ask)
     window.addEventListener(
       'pointerdown',

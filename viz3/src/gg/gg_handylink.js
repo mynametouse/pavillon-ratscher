@@ -38,15 +38,6 @@ export const GGHANDYLINK = (() => {
       el.addEventListener('click', e => {
         if (e.target === el || e.target.closest('[data-hl]')) zu();
       });
-      window.addEventListener(
-        'keydown',
-        e => {
-          if (e.key !== 'Escape' || !zu()) return;
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        },
-        true
-      );
     }
     const a = hier(),
       handy = GGFINGER.an(),
@@ -79,6 +70,12 @@ export const GGHANDYLINK = (() => {
     return el;
   }
   KERN.on('gg:modus', d => !(d && d.on) && zu());
+  // one of the windows (gg/gg_fenster.js): it has the page to itself, Esc closes it
+  (window.GGQ = window.GGQ || []).push(GG => {
+    const offen = () => !!el && !el.hidden;
+    if (GG.melde) GG.melde({ id: 'gghandy', name: 'Der Garten auf dem Handy', platz: 'ganz', el: () => el, offen, zu });
+    if (GG.taste) GG.taste('escape', () => zu(), { wenn: offen, fenster: 'gghandy' });
+  });
   return { zeige, zu, app: istApp, LIVE };
 })();
 window.GGHANDYLINK = GGHANDYLINK;

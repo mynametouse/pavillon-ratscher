@@ -146,7 +146,7 @@ with lib.browser() as b:
             z = J("({ m: GAME.P.mode, was: GGLUFT.zustand().was, text: (document.querySelector('#ggluft p') || {}).textContent, chips: [...document.querySelectorAll('#ggluft [data-luft-was]')].map(c => [c.textContent, c.getAttribute('aria-pressed') === 'true', Math.round(c.getBoundingClientRect().top)]) })")
             s = J(SEHEN); bild('05_luftbild_baeume')
             ck('a click on the photo’s card: into the plan, the photo on, „Bäume“ chosen, one sentence says what to do', an and z['m'] == 'top' and z['was'] == 'baum' and [c[0] for c in z['chips']] == ['Häuser und Dinge', 'Bäume', 'Zäune', 'Grenze'] and [c[1] for c in z['chips']] == [False, True, False, False]
-               and z['text'] == 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl links die Art und klick.', json.dumps([an, z], ensure_ascii=False))
+               and z['text'] == 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl die Art und setz ihn hin.', json.dumps([an, z], ensure_ascii=False))
             ck('on the left the kinds lie open', s['gruppe'] == 'Bäume von heute' and len(s['arten']) >= 5, json.dumps([s['gruppe'], s['teile'], len(s['arten'])], ensure_ascii=False))
             k = J("({ kreise: document.querySelectorAll('#topsvg .gg-luft-baum.nur').length, staemme: document.querySelectorAll('#topsvg .gg-luft-stamm').length, da: GGBEST.baeume({ kasten: [-64, 64, -60, 68] }).filter(b => !b.weg && !b.fehlt).length })")
             ck('every tree in the picture has its crown and its trunk', k['kreise'] >= 15 and k['staemme'] == k['kreise'] and k['kreise'] <= k['da'], json.dumps(k))

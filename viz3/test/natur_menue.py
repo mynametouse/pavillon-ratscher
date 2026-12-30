@@ -248,7 +248,7 @@ with lib.browser() as b:
                 except Exception as ex:
                     rot.append([w['id'], 'does not open', repr(ex)[:80]]); continue
                 auf = [i for i in J("MN.offen()") if i not in vorher]
-                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)") or 'ggneu' in auf or 'ggeinhub' in auf  # (V46: the introduction has the page to itself, like „Was ist neu?“)
+                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)") or bool({'ggneu', 'ggeinhub', 'gghandy'} & set(auf))  # (V46: the introduction has the page to itself, like „Was ist neu?“; V60: the way onto the phone too)
                 m = J("MN.mass()")
                 bild('2_' + w['id'])
                 tafel.append([w['id'], auf, m['zu']])

@@ -403,12 +403,24 @@ export const GGSELBST = (() => {
       karte: q('.gsb-karte'),
       alt: '',
     };
+    const ZEIGT = new Set(['null', 'haken', 'strich', 'winkel', 'ansetzen', 'nageln']); // the steps in which one points at a place
+    let ab = null;
     const zeig = e => {
       if (!S || !S.K) return;
       const r = feld.getBoundingClientRect();
-      // (V60: a finger lies on what it moves: the tool is a thumb's width above it)
-      const hoch = e.pointerType === 'touch' ? Math.min(0.3, 120 / Math.max(1, r.height)) : 0;
-      S.zeig = [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2 + hoch];
+      const p = [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
+      if (e.pointerType === 'touch') {
+        // V60: a finger lies on what it moves: the tool is a thumb's width above it. What one pushes, holds or saws with goes on from where it is when the finger comes down again
+        if (ZEIGT.has(S.K.S.ph)) {
+          p[1] += Math.min(0.3, 120 / Math.max(1, r.height));
+          ab = null;
+        } else {
+          if (!ab || e.type === 'pointerdown') ab = [S.zeig[0] - p[0], S.zeig[1] - p[1]];
+          p[0] += ab[0];
+          p[1] += ab[1];
+        }
+      }
+      S.zeig = p;
       S.K.zeiger(S.zeig[0], S.zeig[1]);
     };
     feld.addEventListener('pointermove', zeig);

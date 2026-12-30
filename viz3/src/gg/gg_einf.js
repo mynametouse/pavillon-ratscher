@@ -725,7 +725,9 @@ export const GGEIN = (() => {
     !(window.GGNEU && window.GGNEU.offen) &&
     !(window.GGNUR && window.GGNUR.besetzt) &&
     document.body.dataset.modwahl !== '1' &&
-    !document.body.dataset.ggFlug;
+    !document.body.dataset.ggFlug &&
+    // (v60: on foot the circle and the buttons of a game are where a card would lie on a phone)
+    !(GGFINGER.an() && G().ansichtNow() === 'fuss');
   function schau() {
     const g = G();
     if (S.tippAn) {

@@ -12,7 +12,9 @@ import { GGSBILD as B3 } from './gg_selbst_bild.js';
 import { GGSGRIFFE } from './gg_selbst_griffe.js';
 import { GGSKERN } from './gg_selbst_kern.js';
 import { GGFINGER } from './gg_finger.js';
-const F = () => GGFINGER.an();
+const FINGER = () => GGFINGER.an(); // V60: words and ways for a finger
+// a fingertip covers three centimetres of the wood: near the cross or the head of the nail it finds it
+const nah = q => (FINGER() && Math.hypot(q[0], q[1]) < 0.03 ? [q[0] * 0.15, q[1] * 0.15] : q);
 export const GGSBAU = (() => {
   const { clamp, glatt, misch } = R,
     RAD = Math.PI / 180,
@@ -698,10 +700,10 @@ export const GGSBAU = (() => {
       HILFE = {
         stellen: [
           'Ins Wasser stellen',
-          F()
+          FINGER()
             ? `Finger hoch ${hebt}. Die Blase braucht einen Moment`
             : `Maus hoch ${hebt}. Die Blase braucht einen Moment`,
-          F() ? 'Loslassen, wenn sie mittig steht' : 'Klick, wenn sie mittig steht',
+          FINGER() ? 'Loslassen, wenn sie mittig steht' : 'Klick, wenn sie mittig steht',
         ],
       };
       S.mitKeil = keil;
@@ -979,14 +981,14 @@ export const GGSBAU = (() => {
       HILFE = {
         stellen: [
           wand ? 'Wand ins Lot stellen' : zwei ? 'Pfosten ins Lot stellen' : 'Ins Lot stellen',
-          F()
+          FINGER()
             ? `Finger links und rechts drückt ${wand ? 'die Wand' : 'es oben'} hin und her. Die Blase braucht einen Moment`
             : `Maus links und rechts drückt ${wand ? 'die Wand' : 'es oben'} hin und her. Die Blase braucht einen Moment`,
           zwei || wand
-            ? F()
+            ? FINGER()
               ? 'Loslassen: Strebe fest'
               : 'Klick: Strebe fest'
-            : F()
+            : FINGER()
               ? 'Loslassen, wenn sie mittig steht'
               : 'Klick, wenn sie mittig steht',
         ],
@@ -1263,10 +1265,10 @@ export const GGSBAU = (() => {
         heran: ['Balken zu zweit', 'Jeder fasst an seinem Ende an', 'Eins, zwei, hoch'],
         richten: [
           'Einpassen',
-          F()
+          FINGER()
             ? 'Den Balken mit dem Finger auf die Bleistiftstriche führen'
             : 'Den Balken mit der Maus auf die Bleistiftstriche führen',
-          F() ? 'Loslassen lässt ihn ab' : 'Klick lässt ihn ab',
+          FINGER() ? 'Loslassen lässt ihn ab' : 'Klick lässt ihn ab',
         ],
         ab: ['Einpassen', 'Langsam und beide zugleich', ''],
       };
@@ -1472,7 +1474,7 @@ export const GGSBAU = (() => {
         TAKT = {
           // the point of the bit follows the pointer; near the cross it finds it
           ansetzen(dt) {
-            const q = aufFlaeche(),
+            const q = nah(aufFlaeche()),
               x = clamp(q[0], -0.05, 0.05),
               v = clamp(q[1], -0.05, 0.05),
               k = Math.min(1, dt * 13);
@@ -1544,7 +1546,11 @@ export const GGSBAU = (() => {
           },
         };
         HILFE = {
-          ansetzen: ['Vorbohren', 'Die Spitze genau auf das Kreuz', 'Halten bohrt'],
+          ansetzen: [
+            'Vorbohren',
+            'Die Spitze genau auf das Kreuz',
+            FINGER() ? 'Loslassen setzt sie an' : 'Halten bohrt',
+          ],
           bohren: ['Vorbohren', 'Maschine senkrecht halten, wie der Winkel daneben', 'Halten, bis sie durch ist'],
         };
         S.bohrer = () => BO;
@@ -1727,7 +1733,7 @@ export const GGSBAU = (() => {
         TAKT = {
           // held: the hammer is drawn back; let go: it strikes where the pointer is
           nageln(dt) {
-            const q = aufFlaeche(hoch()),
+            const q = nah(aufFlaeche(hoch())),
               x = clamp(q[0], -0.04, 0.04),
               v = clamp(q[1], -0.04, 0.04);
             if (S.schlagT < 0) {

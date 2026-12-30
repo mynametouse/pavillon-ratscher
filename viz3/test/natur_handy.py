@@ -180,7 +180,20 @@ with lib.browser() as b:
         pg.touchscreen.tap(180, 330); steps(4); ok = ph('strich'); zu([-0.03, 0.03, top], 0.4); da = J(ST)['w']; zu([0, 0.03, top + 0.003], 1.2); bild('15_anzeichnen'); F.weg(); steps(3); ok = ok and da == 'strich' and ph('winkel'); zu([0.035, 0.03, top], 0.4); zu([0, 0.03, top + 0.002], 1.2); F.weg(); ok = ok and ph('karte', 20); steps(4); s = J(ST); bild('15_karte'); ck('a finger marks the beam: it points as long as it lies there, letting go draws the line', ok and s['stufe'][0] >= 2, json.dumps(s))
         tap('.gsb-karte [data-g=weiter]'); ph('ansetzen'); top = J(ST)['top']; zu([0.0011, 0.03, top], 1.2); F.weg(); steps(4); ok = ph('saegen', 5); u = J("GGSELBST.S.zeig"); x0, y0, T = (u[0] + 1) / 2 * 375, (1 - u[1]) / 2 * 629 + 60, 0
         while E("!!GGSELBST.S && !!GGSELBST.S.K && GGSELBST.S.K.S.ph === 'saegen'") and T < 45: T += 0.05; F.an(x0, y0 - 75 * (1 - math.cos(T / 1.3 * 2 * math.pi))); steps(1)
-        F.weg(); bild('15_gesaegt'); ck('up and down with the finger saws it through', ok and T < 40 and ph('karte', 20), f'{T:.1f} s ' + json.dumps(J(ST))); c.close()
+        F.weg(); bild('15_gesaegt'); ck('up and down with the finger saws it through', ok and T < 40 and ph('karte', 20), f'{T:.1f} s ' + json.dumps(J(ST)))
+        # what one holds down: the drill is set where the finger lets go, then it is held; the next touch may be anywhere, the machine stays where it stands
+        def grif(art):
+            k = J("[...Array(GGSCHAU.B.N).keys()].find(k => GGSELBST.aufgaben(GGSCHAU.B, k)[0]?.art === '" + art + "')"); E("GGSELBST.an && GGSELBST.ende(); 0"); steps(40); E(f"GGSCHAU.B.zu({k}); 0"); steps(20); E("GGSELBST.starte(); 0"); steps(4); return ph('tun', 60)
+        ok = grif('bohren') and ph('ansetzen', 10); zu([0.004, 0.003, 0], 1.2); F.weg(); steps(3); da = J(ST)['w']; F.an(210, 430); steps(20); warnt = E("GGSELBST.S.K.hilfe.warn"); ok = ok and da == 'bohren' and ph('schau', 20); F.weg(); ok = ok and ph('karte', 10); steps(4); s = J(ST); ck('the drill: let go it stands on its cross, held down it goes through', ok and not warnt and s['stufe'][-1] >= 2, json.dumps([da, warnt, s]))
+        ok = grif('nageln'); x, y = 190, 342
+        for n in range(9):
+            if J(ST)['ph'] != 'tun': break
+            # (the head sinks and moves in the picture: the finger follows it, as an eye would)
+            for _ in range(6 if n == 0 else 20):
+                F.an(x, y); steps(1); z = J("[GGSELBST.S.K.S.zx * 1000, GGSELBST.S.K.S.zv * 1000]")
+                if max(abs(z[0]), abs(z[1])) > 3 and _ > 2: x, y = x - max(-8, min(8, z[0] * 0.5)), y + max(-8, min(8, z[1] * 0.5))
+            F.weg(); steps(12)
+        ok = ok and ph('karte', 10); steps(4); bild('15_genagelt'); s = J(ST); ck('nails: held it draws back, let go it strikes, the finger need not hit the head by a hair', ok and s['stufe'][-1] >= 1, json.dumps([s, J("GGSELBST.S.erg.at(-1)")])); c.close()
     if 'lernen' in ARG:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); E("GGEIN.lerne('garten'); 0"); ruhe(4); G, eng, zu, lang = {}, {}, {}, 0
         KARTE = "(() => { const e = document.querySelector('#ggein .ge-karte'); if (!e || e.hidden || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [e.innerText.replace(/\\s+/g, ' '), Math.min(r.left, r.top, innerWidth - r.right, innerHeight - r.bottom), !!document.querySelector('#ggbib:not(.zu)')]; })()"

@@ -47,4 +47,3 @@ v27_menue
 v27_waldgarten
 modus
 ohne_3d
-planer_pruefer
