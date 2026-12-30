@@ -2,6 +2,7 @@
 # only (boot/geraet.js, gg/gg_blatt.js, shell/css/handy.css; gg/gg_finger.js and css/ruhig.css come from the general planner, docs/features/auf-dem-handy.md)
 #   garten     the start page, then the garden mode by itself: the bar fits, with a hint in it, too; a bench is set with two taps, chosen it is not under its own properties; plan, on foot
 #   fenster    every window of the bar and of „Werkzeuge“ as wide as the screen, closed with a tap, no word about a mouse or keys
+#   vorlage    V66: the way most people go – the library with the first tap, a ready-made garden with the next, and into it; notices and tips stand in nobody's way
 #   werkstatt  its window is a sheet from below, the hall stands in the picture above it; the head is the handle; the four steps; the film's bar with all its chapters
 #   geniessen  the circle to walk with, a way back, evening with a tap; a tap sits one down, a button gets one up again; and the phone held sideways: nothing sticks out
 #   spiele     the keys of a game are buttons (gg/gg_spass.js): boule thrown by holding one down, a swing going higher, the catapult let go
@@ -13,12 +14,12 @@
 #              everything there is to hear (audio/ton_lager.js)
 #   ohnenetz   V62: it lies down on the phone (gg/gg_ohne_netz.js, extra/ohne-netz/dist/sw.js); the server is switched off, and it opens all the same, with what was planned in it
 #              V63: the page as the site has it, its program a file of its own (tools/site/wie_live.sh)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,werkstatt,geniessen,spiele,hand,lernen,speicher,ohnenetz]
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9357 --serve natur_handy[:garten,fenster,vorlage,werkstatt,geniessen,spiele,hand,lernen,speicher,ohnenetz]
 import sys, os, json, re, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'werkstatt', 'geniessen', 'spiele', 'hand', 'lernen', 'speicher', 'ohnenetz']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['garten', 'fenster', 'vorlage', 'werkstatt', 'geniessen', 'spiele', 'hand', 'lernen', 'speicher', 'ohnenetz']
 OUT = lib.out('natur_handy'); ck = lib.Checks('natur_handy')
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 # what stands out of the picture at a side (inside something that can be pushed it may)
@@ -119,6 +120,16 @@ with lib.browser() as b:
             E("id => { GG.tue(id); }", id); ruhe(3); L.append([id, J("GGFENSTER.offen().filter(w => w.platz !== 'menue').map(w => w.id)")])
         bild('f_eins'); ck('opened one after another there is only ever one', all(len(q[1]) <= 2 and (len(q[1]) < 2 or 'ggreiter' in q[1]) for q in L) and sum(len(q[1]) for q in L) >= 5, json.dumps(L))
         E("GG.zuFenster(); GGWB.oeffne(); 0"); ruhe(6); r = J("[...document.querySelectorAll('#p-3d *')].filter(e => e instanceof HTMLElement && e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && /^(Arial|Times)/.test(getComputedStyle(e).fontFamily)).map(e => e.innerText.slice(0, 40))"); ck('every word in the type of the garden', not r, str(r[:4])); c.close()
+    if 'vorlage' in ARG:
+        c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); BIB = "!document.getElementById('ggbib').classList.contains('zu')"; MITTE = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"
+        # (30.12.2026: „Ton an“ had come with the first tap and lain on „Bibliothek“, and the taps after it closed notices instead of opening the shelf)
+        E("(t => { t.textContent = 'Ein Hinweis, der eine Weile dasteht und über zwei Zeilen geht, wie der zum Ton.'; t.hidden = false; })(document.getElementById('toast')); 0"); ruhe(2); p = E(MITTE, '#ggbib .gg-auf'); bild('v_1_zu')
+        pg.touchscreen.tap(*p); ruhe(4); ok = bis(BIB, 6); pg.wait_for_timeout(500); ruhe(2); bild('v_2_offen'); ck('one tap opens the library, whatever notice stands there', ok); ck('… nothing of it sticks out', not E(ENG), str(E(ENG)))
+        t = J("(t => { const a = t && !t.hidden && t.getClientRects().length ? t.getBoundingClientRect() : null, b = document.querySelector('#ggbib .gg-such').getBoundingClientRect(); return a ? [a.top, a.bottom, b.top, b.bottom] : null; })(document.getElementById('toast'))"); ck('… and no notice lies on the field to search with', not t or t[0] >= t[3] or t[1] <= t[2], str(t))
+        tap('#ggbib .gg-regale [data-fach=gaerten]'); ruhe(4); pg.wait_for_timeout(800); n = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(k => { const r = k.getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }).length"); ck('ready-made gardens with their photos are in sight at once', n >= 2, str(n))
+        m = re.findall(MAUS, E("document.getElementById('ggbib').innerText")); ck('… and nothing there speaks of a mouse', not m, str(m[:4]))
+        tap('#ggbib .gg-card'); ok = bis("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GGIDEEN.laeuft && GBAU.state.items.length > 30", 200); ruhe(8); r = J(f"[{BIB}, document.querySelector('#ggbib .gg-dort') && document.querySelector('#ggbib .gg-dort').innerText.replace(/\\s+/g, ' ')]"); ck('a tap on one lays it, the library goes aside and says which it is', ok and not r[0] and 'Hineingehen' in (r[1] or ''), json.dumps([ok, r], ensure_ascii=False)); bild('v_3_liegt')
+        tap('#ggbib .gg-dort button'); ok = bis("GAME.P.mode === 'walk'", 40); ruhe(12); bild('v_4_drin'); ck('„Hineingehen“: one stands in it, with the circle to walk', ok and J("(q => q.width > 60 && q.left >= 0)(document.getElementById('joy').getBoundingClientRect())")); c.close()
     if 'werkstatt' in ARG:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg); tap('#ggtop [data-bereich="werkstatt"]'); ruhe(6)
         E("[...document.querySelectorAll('#ggtipp [data-get=zu]')].forEach(e => e.click()); 0"); K = "(q => [q.left, q.top, q.right, q.bottom].map(Math.round))(document.getElementById('ggwb').getBoundingClientRect())"; H = J('innerHeight')

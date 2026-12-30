@@ -1159,7 +1159,7 @@ export const GGIDEEN = (() => {
     if (E && E.da && F && F.da) {
       const M = F.mehr(),
         teil = E.teil(),
-        was = [...M.worte, ...(bestand ? ['Bestand'] : []), ...(teil ? ['Nur der Garten'] : []), 'Wünsche'].join(', ');
+        was = [...M.worte, ...(teil ? ['Nur der Garten'] : []), ...(bestand ? ['Bestand'] : []), 'Wünsche'].join(', ');
       return (
         `<div class="gg-ideen-kopf da${E.wird ? ' wird' : ''}">` + // (the next one is coming: its buttons wait)
         (window.GGNATUR ? window.GGNATUR.kopf() : '') +
@@ -1176,7 +1176,7 @@ export const GGIDEEN = (() => {
           'ideen:mehr',
           'Mehr',
           was,
-          `<div class="gg-row">${M.html}${bestand}${teil}${E.knopf('alle')}</div>${umbau()}`
+          `<div class="gg-row">${M.html}${teil}${bestand}${E.knopf('alle')}</div>${umbau()}`
         ) +
         '</div>'
       );

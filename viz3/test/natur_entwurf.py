@@ -80,7 +80,7 @@ with lib.browser() as b:
         ck('a garden lies there: a short head, and the next cards are in sight under it', ok and h[0] and h[1] < 190 and sicht >= 2, json.dumps([h, sicht]))
         q = J("(q => q && [q.scrollWidth - q.clientWidth, q.querySelector('.gg-falt') && !q.querySelector('.gg-falt').open])(document.querySelector('#ggbib .gg-ideen-kopf'))"); ck('nothing in it is wider than the shelf, the rarer things are folded away', q == [0, True], json.dumps(q))
         pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3); m = J("[...document.querySelectorAll('#ggbib [data-falt=\"ideen:mehr\"] button')].filter(b => b.getClientRects().length).map(b => b.textContent)")
-        ck('unfolded: the seat, the colour of the houses, what may change, the wishes', len(m) == 4 and m[2:] == ['Bestand darf sich ändern', 'Wünsche angeben'], json.dumps(m, ensure_ascii=False)); pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3)
+        ck('unfolded: the seat, the colour of the houses, only the garden, what may change, the wishes', len(m) == 5 and m[2:] == ['Nur der Garten', 'Bestand darf sich ändern', 'Wünsche angeben'], json.dumps(m, ensure_ascii=False)); pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3)
         ok, H = lege('haengematte', 'Hängemattengarten'); b1 = J(Z); hoehen = {x[1] for x in H if x}
         ck('the next one: its head is as high at every moment, the cards do not jump', ok and len(hoehen) <= 1 and all(x[0] for x in H if x), json.dumps(sorted(hoehen)))
         ck('the untouched one before gave its draft back', len(b1['entw']) == 1, json.dumps(b1, ensure_ascii=False))

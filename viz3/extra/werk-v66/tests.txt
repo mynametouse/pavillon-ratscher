@@ -14,7 +14,7 @@ natur_entwurf:zurueck
 stil_umbau
 natur_start
 natur_laden:start
-natur_handy:garten,fenster
+natur_handy:garten,fenster,vorlage
 natur_ordnung
 v27_menue:neu
 natur_v54

@@ -127,6 +127,7 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
 9. Ein Helfer (Worker) mit eigenen Bildern oder Netzen geht auf dem Handy heim, wenn er nichts zu tun hat.
 10. `:root[data-hand="finger"]` heißt: Hier hat jemand nur Finger. `:root[data-finger="an"]` heißt nur, dass die Seite Finger versteht; im allgemeinen Planer steht das auch am Laptop da.
 11. Ein Hinweis (`toast`), der gelesen werden soll, steht mindestens sechs Sekunden. Kürzere fallen weg, wenn gerade ein wichtiger steht.
+12. **Nichts, was von selbst kommt, liegt auf einem Knopf** (V66). Eine Meldung (`.toast`) steht unter der eingeklappten Bibliothek und, wenn sie offen ist, über deren unteren Karten; ein Tipp, der von keinem Fenster spricht, wartet, bis keines offen ist (`gg_einf.js` `voll()`). Ein Tippen auf eine Meldung schließt sie: Lag sie auf „Bibliothek“, brauchte es drei Tipper, bis das Regal aufging. Geprüft in `natur_handy:vorlage`.
 
 ## Prüfen
 
