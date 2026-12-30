@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (30.12.2026, 04:42, V59)
+# Übergabe – Stand und offene Punkte (30.12.2026, 08:12, V60)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **30.12.2026, 08:12: V60 – Falkos Garten auf dem Handy** (Straßen-Chat): dieselbe Adresse, alles mit dem Finger, gemessen am iPhone 12 mini; Werkstatt als Blatt von unten, ein Fenster auf einmal, Knöpfe statt Tasten, selbst sägen, bohren und nageln, Home-Bildschirm mit Code für die Kamera (`docs/features/auf-dem-handy.md`). Dazu der Speicher (`core/netz_leicht.js`), der Weg zurück, wenn Safari die Seite schließt (`boot/ohne_3d.js`), und die zweite Fassung des Skills `gartenentwurf`.
 - **30.12.2026, 04:42: V59 – der Garten auf Papier, beide Planer auf einer Basis** (Straßen-Chat): „Gartenplan drucken“ gibt eine Mappe wie vom Gartenbüro (Plan im Maßstab, Bauplan zum Ausmessen, die Idee, Bauzeitenplan mit Monaten, jede Pflanze je Beet, Einkauf nach Händlern, das Jahr im Garten), `docs/features/papier.md`. Dazu der vierzehnte Stand des allgemeinen Planers und ein Link, der den Brettfilm sofort startet (`?bretter`). `src` und `kern/planer` sind damit wieder eins.
 - **29.12.2026, 22:23: V58 – Bretter aus ganzen Platten** (Straßen-Chat): Vor dem Leimen wird nichts gesägt, geteilt wird erst die Scheibe auf der Tischkreissäge, aus den Streifen werden weitere Bretter. Schalter „Der Block: Wie heute | Ganze Platten“ für jede Stufe der Fertigung, im Bereich „Werkstatt“ als Stufe und als Haken; gerechnet und im Film zu sehen für Groß (22 Bretter), Mittel (22) und Klein (50) (`docs/features/natur-fertigung.md`, V58). Niemand hat so einen Block bisher gebaut.
 - **29.12.2026, 00:50: V57 – vier Vorlagen mehr in der einen Bibliothek** (Straßen-Chat): Kiesgarten, Regengarten, Gartenzimmer und Kleiner Hof, jede nur dort, wo das Grundstück dafür gemacht ist (`passt(L)`); bei Falko erscheint der Kiesgarten (`docs/features/entwurf.md`). **Danach Pause auf Falkos Wunsch** (28.12., 22:14: „Ok bringe die Version noch online und pausiere dann erstmal“).
@@ -38,9 +39,9 @@ Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) und 28.12. (15:52, 18:04) 
 
 **Seit dem 28.12.2026 zeichnet der Entwurfs-Motor alle ganzen Gärten** (`viz3/src/entwurf/`, `docs/features/entwurf.md`), auf beiden Seiten, mit Fragen, Zeichen im Plan, 30 fertigen Ecken und Begründungen; dazu der Skill `.claude/skills/gartenentwurf/`. Neue Gärten kommen nur in die eine Liste.
 
-**Zuerst (Reste aus V57 bis V59):**
+**Zuerst (Reste aus V57 bis V60):**
 
-- **Handyfassung (V60)** ist in Arbeit, Zweig `handy/…`, lokal `werk-v60`: dieselbe Adresse, Blatt von unten, Finger statt Maus, gemessen am iPhone 12 mini. In Safari im Simulator läuft sie durch alle Bereiche (`tools/handy/`, `.github/workflows/handy.yml`); offen ist der Speicher (`TEX2.leicht`).
+- **Handyfassung (V60):** auf Falkos eigenem iPhone noch nicht gelaufen, gemessen sind Simulator und Chrome. Bricht Safari dort ab, kommt die einfache Ansicht; der Bericht („Fehler melden“) nennt dann `S.abbruch`. Nachmessen: Push auf `handy/<n>` (`.github/workflows/handy.yml`).
 
 - **Einen Block aus ganzen Platten wirklich bauen** und die angenommenen Zeiten ersetzen: `TEILEN` in `fert/fert_block.js` (0,7 Minuten je Schnitt, 5 zum Einrichten, 8 je Brett aus Streifen), dazu ob die Stunde Pause zwischen den Hälften reicht. Falko will vom 29. bis 31.12. dafür einkaufen.
 - **Fahrten mit dem Rollwagen:** Die Kamera weicht nur Maschinen aus (`GGFHALLE.klar`), nicht den Pfosten des Unterstands; auf kurzen Wegen steht manchmal einer davor.
