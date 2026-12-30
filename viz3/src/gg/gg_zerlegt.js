@@ -284,6 +284,7 @@ export const GGZERL = (() => {
         kg: v(r.kg),
         lager: r.lager,
         roll: r.roll,
+        tuer: r.tuer,
         n: v(r.n),
         box: b,
         mass: r.mass ? r.mass(b, k) : quader(b),

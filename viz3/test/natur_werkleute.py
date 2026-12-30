@@ -28,10 +28,10 @@ with lib.browser() as b:
         pg.wait_for_function("GGFZWEI.da()", timeout=90000); steps(3); ck(f'{stufe}: the film is open', J("GGFBLOCK.S.an && !!GGFBLOCK.rig"), json.dumps(J("[GGFBLOCK.S.an, !!GGFBLOCK.rig, GG.on]")))
     def zu():
         E("GGFBLOCK.S.an && (GGFBLOCK.zu(), 0)"); time.sleep(0.4); steps(8)
-    # the story up to the moment u of a step, at its own pace: hands arrive, people walk
+    # the story up to the moment u of a step, running at its own pace: hands arrive, people walk (moved on while it stands still, feet and hands stay behind)
     def bei(sid, u, name=None, lauf=1.4):
-        E(f"""(() => {{ const F = GGFBLOCK, s = F.S.A.schritte.find(q => q.id === {json.dumps(sid)}), z = s.t0 + {u} * s.d; F.springe(Math.max(0, z - {lauf})); F.lauf(false);
-          for (let i = 0; i < 80 && F.S.t < z - 1e-6; i++) {{ F.S.t = Math.min(z, F.S.t + 0.06); GAME.step(0.06); }} for (let i = 0; i < 3; i++) GAME.step(0.001); }})()""")
+        E(f"""(() => {{ const F = GGFBLOCK, s = F.S.A.schritte.find(q => q.id === {json.dumps(sid)}), z = s.t0 + {u} * s.d; F.springe(Math.max(0, z - {lauf})); F.lauf(true);
+          for (let i = 0; i < 140 && F.S.t < z - 1e-6 && !F.S.halt; i++) GAME.step(Math.min(0.05, z - F.S.t + 1e-4)); F.lauf(false); GAME.step(0.001); }})()""")
         if name: seite(name)
     AN = "GGFSCHUTZ.an"
     HAND = "FSCHUTZ && [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? +(f.mess.hand || 0).toFixed(3) : null; })"
@@ -70,8 +70,8 @@ with lib.browser() as b:
         bei('laden-1', 0.25, 'halle_stapel'); bei('laden-4', 0.6, 'halle_brett'); bei('feierabend', 0.2, 'halle_gehen_0'); bei('feierabend', 0.7, 'halle_gehen_1')
         bei('gerade', 0.4, 'halle_saege'); bei('schutz-2', 0.7, 'halle_maske'); bei('g120', 0.5, 'halle_schleifen'); r = J(LAUTE); ck('the same in a planned hall', r == [], json.dumps(r)); zu()
     # the trolley: every carry of the story, three moments of it – hands at the board, one board less on the trolley than all of them; pictures of some
-    TRAGEN = """(() => { const F = GGFBLOCK, R = [], s = F.S.A.schritte.filter(q => q.laden); for (const q of s) for (const u of [0.3, 0.55, 0.85]) { const z = q.t0 + u * q.d; F.springe(Math.max(0, z - 1.1)); F.lauf(false);
-        for (let i = 0; i < 40 && F.S.t < z - 1e-6; i++) { F.S.t = Math.min(z, F.S.t + 0.06); GAME.step(0.06); }
+    TRAGEN = """(() => { const F = GGFBLOCK, R = [], s = F.S.A.schritte.filter(q => q.laden); for (const q of s) for (const u of [0.3, 0.55, 0.85]) { const z = q.t0 + u * q.d; F.springe(Math.max(0, z - 1.1)); F.lauf(true);
+        for (let i = 0; i < 40 && F.S.t < z - 1e-6; i++) GAME.step(Math.min(0.05, z - F.S.t + 1e-4)); F.lauf(false); GAME.step(0.001);
         const h = [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? Math.round(1000 * (f.mess.hand || 0)) : null; }); R.push([q.id, q.laden.art + ' ' + (q.laden.bei || ''), u, h]); } return R; })()"""
     def wagen():
         film('heute'); z = J("GGFBLOCK.S.A.schritte.filter(s => s.laden).map(s => [s.id, s.laden.art, s.laden.n, s.laden.bei || '', s.d, s.text, s.tun])"); print('     ', json.dumps(z, ensure_ascii=False), flush=True)
@@ -79,9 +79,9 @@ with lib.browser() as b:
         for k, u in enumerate((0.1, 0.17, 0.3, 0.7)): bei('laden-1', u, f'wagen_stapel_{k}')
         for i, u in ((2, 0.4), (3, 0.45), (4, 0.6), (6, 0.6), (9, 0.3), (11, 0.6), (12, 0.35)): bei(f'laden-{i}', u, f'wagen_{i}')
         r = J(TRAGEN); weit = [q for q in r if max([v or 0 for v in q[3]]) > 40]; ck('their hands are at what they carry', not weit, json.dumps(weit)); zu()
-    # the whole film in strides: who is there or gone from one moment to the next within a step, how near the two come to each other
-    GANZ = """(() => { const F = GGFBLOCK, S = F.S, V = GGFZWEI.figur(0).g.position.constructor, R = { weg: [], nah: [], n: 0 }; F.springe(0.02); F.lauf(false); let da = [true, false], alt = null;
-      while (S.t < S.A.d - 0.3) { S.t += 0.2; GAME.step(0.05); const s = F.wo.s, L = [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? f.g.position : null; }), neu = s !== alt; alt = s; R.n++;
+    # the whole film in strides: who is there or gone from one moment to the next within a shot (a trip has a cut in it: then the camera is elsewhere at once), how near the two come to each other
+    GANZ = """(() => { const F = GGFBLOCK, S = F.S, V = GGFZWEI.figur(0).g.position.constructor, R = { weg: [], nah: [], n: 0 }; F.springe(0.02); F.lauf(false); let da = [true, false], alt = null, auge = null;
+      while (S.t < S.A.d - 0.3) { S.t += 0.2; GAME.step(0.05); const s = F.wo.s, L = [0, 1].map(i => { const f = GGFZWEI.figur(i); return f && f.g.visible ? f.g.position : null; }), c = GAME.cam.getWorldPosition(new V()), neu = s !== alt || !auge || c.distanceTo(auge) > 0.8; alt = s; auge = c; R.n++;
         L.forEach((p, i) => { if (!!p !== da[i] && !neu) { const q = p || F.S.war[i], a = S.aussen && F.rig.G.worldToLocal(new V(q.x, q.y, q.z)); R.weg.push([i, s.id, p ? 'there' : 'gone', a ? +Math.hypot(a.x - S.aussen.aussen[0], -a.z - S.aussen.aussen[1]).toFixed(1) : null]); } da[i] = !!p; if (p) (S.war = S.war || [])[i] = p.clone(); });
         if (L[0] && L[1]) { const d = Math.hypot(L[0].x - L[1].x, L[0].z - L[1].z); if (d < 0.42) R.nah.push([s.id, +d.toFixed(2)]); } } return R; })()"""
     def kommen():
@@ -91,7 +91,7 @@ with lib.browser() as b:
         bei('fahrt-3', 0.3, 'kommen_christoph_geht'); bei('fahrt-3', 0.75, 'kommen_christoph_weg')
         for k, u in enumerate((0.12, 0.5, 0.9)): bei('feierabend', u, f'gehen_{k}')
         a = J("[GGFBLOCK.S.A.schritte.at(-1).text, [0, 1].map(i => GGFZWEI.figur(i).g.visible), GGFSCHUTZ.an]"); ck('at the end of the day the last one goes home, his things hang at the board', a == ['Feierabend', [True, False], [[], []]], json.dumps(a, ensure_ascii=False))
-        r = J(GANZ); print('      in between:', json.dumps(r)[:1500], flush=True); weg = [q for q in r['weg'] if not (q[3] is not None and q[3] < 1.5) and q[1] != 'ueberblick']; ck('nobody is there or gone in the middle of a step', not weg, json.dumps(weg[:12])); ck('nobody walks through the other one', not r['nah'], json.dumps(r['nah'][:8])); zu()
+        r = J(GANZ); print('      in between:', json.dumps(r)[:1500], flush=True); weg = [q for q in r['weg'] if not (q[3] is not None and q[3] < 1.5) and q[1] != 'ueberblick']; ck('nobody is there or gone in the middle of a shot', not weg, json.dumps(weg[:12])); ck('nobody walks through the other one', not r['nah'], json.dumps(r['nah'][:8])); zu()
     # today's lean-to: on the trips nothing of the garden between the eye and him or his hands
     PFOSTEN = """(() => { const F = GGFBLOCK, S = F.S, T = window.THREE, V = T.Vector3, cam = GAME.cam, R = { n: 0, vor: [] }, ray = new T.Raycaster(), M = [], K = new T.Sphere(), P = S.halle.P;
       // (what stands within twenty metres of the mill and can be seen, once: plants are left out, the film itself as well)
