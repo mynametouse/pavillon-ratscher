@@ -67,23 +67,7 @@ export const GGPAPIER = (() => {
       return Number.isFinite(z) ? z : 0;
     };
   // ---------------- what the garden is made of ----------------
-  // the everyday name of a plant in a bed; what is added in brackets for the shelf goes
-  const OHNE = {
-    lampenputzer: 'Lampenputzergras',
-    federgras: 'Federgras',
-    farn: 'Wurmfarn',
-    t_tannenwedel: 'Tannenwedel',
-  };
-  // … and the name a nursery sorts it under, where the lists of plants have none (or that of a cousin: salbei there is the one for the kitchen);
-  // the genus alone where any of its garden kinds will do
-  const LATEIN = {
-    rittersporn: 'Delphinium elatum', rose: 'Rosa', margerite: 'Leucanthemum × superbum', tuerkenmohn: 'Papaver orientale', storchschnabel: 'Geranium', lampenputzer: 'Pennisetum alopecuroides',
-    purpurgloeckchen: 'Heuchera', zierlauch: 'Allium', eisenkraut: 'Verbena bonariensis', federgras: 'Stipa tenuissima', farn: 'Dryopteris filix-mas', astilbe: 'Astilbe', elfenblume: 'Epimedium',
-    oregano: 'Origanum vulgare', kamille: 'Matricaria chamomilla', wolfsmilch: 'Euphorbia', steinkraut: 'Aurinia saxatilis', salbei: 'Salvia nemorosa', kuechensalbei: 'Salvia officinalis',
-    beinwell: 'Symphytum officinale', t_minze: 'Mentha aquatica', t_weiderich: 'Lythrum salicaria', t_iris: 'Iris pseudacorus', t_segge: 'Carex', t_sumpfdotter: 'Caltha palustris',
-    t_vergiss: 'Myosotis scorpioides', t_kolben: 'Typha', t_schilf: 'Phragmites australis', t_hechtkraut: 'Pontederia cordata', t_tannenwedel: 'Hippuris vulgaris', t_pfennig: 'Lysimachia nummularia',
-    salomonssiegel: 'Polygonatum', klatschmohn: 'Papaver rhoeas', kornblume: 'Centaurea cyanus', krokus: 'Crocus', christrose: 'Helleborus niger', bergenie: 'Bergenia', dahlie: 'Dahlia', erdbeere: 'Fragaria × ananassa', walderdbeere: 'Fragaria vesca',
-  }; // prettier-ignore
+  const { OHNE, LATEIN } = REIN;
   // (blossoms the lists have no colour for)
   const BUNT = { dahlie: '#c8475c', erdbeere: '#f7f5ee' };
   const beet = k => (BWARTEN.beet || {})[k] || null,

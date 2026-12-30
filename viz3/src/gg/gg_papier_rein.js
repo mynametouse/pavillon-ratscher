@@ -20,6 +20,7 @@
 //   GGPAPIERREIN.quelle({ was, von, lizenz, stand, link }) → one line: whose data it is, the address written out where the licence only says „siehe Link“
 //   GGPAPIERREIN.flug(Q, o)                  a camera in the air that has all points Q [x, y, z] in its picture, as near as that goes: { p, b }   o: { az, el, fov, seite: width / height, rand }
 import { GBFORM } from '../gbau/gb_form.js';
+//   GGPAPIERREIN.OHNE, .LATEIN              names of bed plants the lists have none for (v60: here, so that the tools of the skill „gartenentwurf“ have them too)
 export const GGPAPIERREIN = (() => {
   const { min, max, abs, floor, ceil, round, hypot } = Math,
     MASS = [50, 100, 200, 500, 1000, 2000, 5000],
@@ -418,7 +419,26 @@ export const GGPAPIERREIN = (() => {
     }
     return { p: b.map((q, i) => q - v[i] * d), b, d };
   }
+  // the everyday name of a plant in a bed; what is added in brackets for the shelf goes
+  const OHNE = {
+    lampenputzer: 'Lampenputzergras',
+    federgras: 'Federgras',
+    farn: 'Wurmfarn',
+    t_tannenwedel: 'Tannenwedel',
+  };
+  // … and the name a nursery sorts it under, where the lists of plants have none (or that of a cousin: salbei there is the one for the kitchen);
+  // the genus alone where any of its garden kinds will do
+  const LATEIN = {
+    rittersporn: 'Delphinium elatum', rose: 'Rosa', margerite: 'Leucanthemum × superbum', tuerkenmohn: 'Papaver orientale', storchschnabel: 'Geranium', lampenputzer: 'Pennisetum alopecuroides',
+    purpurgloeckchen: 'Heuchera', zierlauch: 'Allium', eisenkraut: 'Verbena bonariensis', federgras: 'Stipa tenuissima', farn: 'Dryopteris filix-mas', astilbe: 'Astilbe', elfenblume: 'Epimedium',
+    oregano: 'Origanum vulgare', kamille: 'Matricaria chamomilla', wolfsmilch: 'Euphorbia', steinkraut: 'Aurinia saxatilis', salbei: 'Salvia nemorosa', kuechensalbei: 'Salvia officinalis',
+    beinwell: 'Symphytum officinale', t_minze: 'Mentha aquatica', t_weiderich: 'Lythrum salicaria', t_iris: 'Iris pseudacorus', t_segge: 'Carex', t_sumpfdotter: 'Caltha palustris',
+    t_vergiss: 'Myosotis scorpioides', t_kolben: 'Typha', t_schilf: 'Phragmites australis', t_hechtkraut: 'Pontederia cordata', t_tannenwedel: 'Hippuris vulgaris', t_pfennig: 'Lysimachia nummularia',
+    salomonssiegel: 'Polygonatum', klatschmohn: 'Papaver rhoeas', kornblume: 'Centaurea cyanus', krokus: 'Crocus', christrose: 'Helleborus niger', bergenie: 'Bergenia', dahlie: 'Dahlia', erdbeere: 'Fragaria × ananassa', walderdbeere: 'Fragaria vesca',
+  }; // prettier-ignore
   return {
+    OHNE,
+    LATEIN,
     MASS,
     BILD,
     massstab,
