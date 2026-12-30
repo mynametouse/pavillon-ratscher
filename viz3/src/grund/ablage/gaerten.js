@@ -25,7 +25,7 @@ export const GAERTEN = (() => {
     ['eben', T('Eben und sandig, mit Obstbäumen und Hecke')],
     ['hang', T('Am Hang, mit Mauer und Bach')],
     ['l-form', T('Um die Ecke, mit großem Walnussbaum')],
-    ['schrebergarten', T('300 m² mitten in der Anlage, mit Laube und Apfelbaum')],
+    ['schrebergarten', T('300 m² mit Laube, mitten in der Anlage')],
   ];
   const MEHR = '<circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/>';
   // a plot nobody has measured yet, drawn like the plans beside it
@@ -338,18 +338,7 @@ export const GAERTEN = (() => {
       );
 
     // the page that lists what one can do in a garden and opens each of it with a click (viz3/planer/alles.html)
-    const alles = () =>
-      E(
-        'a',
-        { class: 'gp-auf', href: 'alles.html' },
-        E('span', { class: 'gp-plan gp-foto' }, foto(`${beispiele}bilder/ecke-feuerplatz-abend.webp`)),
-        E(
-          'span',
-          { class: 'gp-neben' },
-          E('span', { class: 'gp-name' }, T('Was alles geht')),
-          E('span', { class: 'gp-daten' }, T('Alles der Reihe nach ausprobieren'))
-        )
-      );
+    const alles = () => E('a', { class: 'gp-text', href: 'alles.html', title: T('Alles der Reihe nach ausprobieren') }, T('Was alles geht')); // prettier-ignore
 
     // ---------------- who is here for the first time ----------------
     // the same garden by day and in the evening: the second picture is fetched when somebody asks for it
@@ -424,8 +413,9 @@ export const GAERTEN = (() => {
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
-        Z.bsp.length > 0 && E('h3', { class: 'gp-zwischen' }, T('Zum Ausprobieren')),
-        E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel), Z.bsp.length > 0 && alles()),
+        // (four examples in one row, the list of everything in the line above them: nothing to roll on a laptop)
+        Z.bsp.length > 0 && E('div', { class: 'gp-zwischen' }, E('h3', {}, T('Zum Ausprobieren')), alles()),
+        E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),
         E(
           'footer',
           { class: 'gp-fuss' },
