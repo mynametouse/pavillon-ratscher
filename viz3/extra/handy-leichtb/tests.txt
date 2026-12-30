@@ -1,0 +1,6 @@
+# handy-leichtb (V63, Nachlauf): dieselben Bäume auf jedem Gerät (garden/env.js ZAEHL), der Entwurfszeichner ohne Fenster (gb_entwurf.js), die Karten
+natur_handy:garten,fenster
+natur_handy:speicher,werkstatt
+natur_handy:geniessen,spiele
+natur_entwurf:richtig
+natur_ordnung
