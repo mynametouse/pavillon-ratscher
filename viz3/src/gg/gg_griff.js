@@ -1446,7 +1446,12 @@ export const GGGRIFF = (() => {
         ru = GGGEIST.spur(RN.kreis(R.x, R.y, R.r, 56), Bd, zz);
         kn = RN.punkt(RN.szene(R.knopf[0], R.knopf[1], boden(R.knopf[0], R.knopf[1]) + 0.05), Bd.V, Bd.P, Bd.W, Bd.H);
       }
-    } else if (fuss) hv = umriss(lage(fuss), GGGEIST.bild());
+    } else if (fuss) {
+      // (V65: whoever stands in a meadow or on a terrace is in the middle of its line, a dashed hem across the whole picture: what lies and is larger than a table goes without)
+      const l = lage(fuss),
+        f = l && l.B && l.B.facts;
+      if (!(f && f.flaeche && (f.grund || 0) > 6)) hv = umriss(l, GGGEIST.bild());
+    }
     put(z.hv, 'hv', hv);
     put(z.su, 'su', su);
     put(z.s, 's', su);

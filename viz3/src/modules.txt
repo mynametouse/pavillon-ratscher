@@ -522,6 +522,7 @@ gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and f
 gbau/gb_spaten_rein.js      # natur-sinn does a planned footing, post or tree sit on a cable or pipe in the ground? – pure (GBSPATEN)
 gbau/gb_traufe_rein.js      # natur-sinn what the snow slides onto from a smooth roof: a door, a seat, a way – pure (GBTRAUFE)
 gbau/gb_strauch_rein.js     # natur-sinn which shrubs of today go for a planned thing, and what the adviser says about it – pure (GBSTRAUCHREIN)
+gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gbau/gb_strauch.js          # natur-sinn … they are not drawn while it stands there (GBSTRAUCH)
 gbau/gb_fernbaum_rein.js    # v27-ferne the trees round the garden and today's shrubs put right: numbers, format, sizes, what a ray meets – pure (GBFERNREIN)
 gbau/gb_fernbaum.js         # v27-ferne … applied to the world: instance, collider, trunk, record; found under the pointer (GBFERN)
@@ -593,7 +594,6 @@ vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a
 vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
-gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_gaerten.js    # natur-ideen ten gardens to feel at home in, by day and in the evening – data (GBGAERTEN)

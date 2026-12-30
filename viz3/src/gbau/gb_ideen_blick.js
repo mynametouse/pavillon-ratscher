@@ -225,6 +225,18 @@ export const GBIDBLICK = (() => {
     }
     return v;
   };
+  // V65, 0 … 1: how much of the picture looks out of the garden with nothing before it – the neighbours' lawn, a yard, a field. In the general planner the first step
+  // into one's new garden stood at its edge and showed a third of theirs. A house, a hedge, leaves on this side of the border hide it; the last stretch behind a far border counts little.
+  const hinaus = (G, A, B, dicht, p, yaw) =>
+    !G || G.length < 3
+      ? 0
+      : [-32, -24, -16, -8, 0, 8, 16, 24, 32].reduce((s, da) => {
+          const a = yaw + da,
+            t = trifft(G, p, a);
+          return t > 24 || A.wand.some(e => trifft(e.P, p, a) < t + 1) || dicht.some(P => trifft(P, p, a) < t + 1) || B.some(q => insLaub(q, p, a) < t + 1) // prettier-ignore
+            ? s
+            : s + (1 - t / 24) / 9;
+        }, 0);
   // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
   // (liste: an array that takes every place that was weighed – to look at the choice)
   function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null }) {
@@ -280,6 +292,12 @@ export const GBIDBLICK = (() => {
         .concat(...g.items.filter(it => it.typ === 'lichterkette-frei').map(it => F.welt(it, it.o.f.p).map(p => [p[0], p[1]]))); // prettier-ignore
     const A = aufrecht(g, site, db),
       B = laub(g, site, db),
+      // V65: the border of the general planner's plots, and the hedges along it, of today and of the plan (site.land: only there; Falko's garden names the yards one would see, site.neigh)
+      grenze = site.land ? site.boundary : null,
+      hecken = [
+        ...(site.linien || []).filter(l => l.typ === 'hecke').flatMap(l => l.L.slice(1).map((q, i) => [l.L[i], q])),
+        ...frei.filter(e => e.it.typ === 'hecke-frei').map(e => e.U),
+      ],
       // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
       dicht = B.filter(q => weit(q, m) > q[2] + 0.2),
       tafel = H.find(it => was(it) === 'tafel'),
@@ -347,6 +365,8 @@ export const GBIDBLICK = (() => {
           // (a twig in the corner is welcome, a quarter of the picture in dark leaves is not)
           w -= 22 * Math.max(0, laubAnteil(B, p, yaw) - 0.08);
           w -= 4.5 * hof(site, p, yaw);
+          const aus = hinaus(grenze, A, B, hecken, p, yaw);
+          w -= 14 * aus;
           // a long table is looked at along its length, the lights on both sides
           if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
           // arches are for walking through: they stand one behind the other
@@ -365,13 +385,13 @@ export const GBIDBLICK = (() => {
           w -= 1.6 * Math.max(0, 1 - neben360(echt, 250) / 48);
           w -= 0.12 * Math.abs(r - 6);
           if (liste) liste.push({ w: r2(w), x: r2(p[0]), y: r2(p[1]), yaw: Math.round(yaw), r });
-          if (!best || w > best.w) best = { w, p, yaw };
+          if (!best || w > best.w) best = { w, p, yaw, aus };
         }
       return best;
     };
     // (where there is no such place – a garden built up to the last corner – a little nearer)
     const best = suche(VOR) || suche(1.6) || suche(0.5);
-    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w) } : null;
+    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w), aus: r2(best.aus) } : null; // prettier-ignore
   }
   // ---------------- what of today looks forgotten in a finished garden ----------------
   // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table, blue
