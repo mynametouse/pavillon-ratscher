@@ -77,7 +77,7 @@ def gemalt():
     return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M)) | set(re.findall(r"'([a-z0-9-]+)': \d", u[:u.index('}')]))
 
 
-LANG = {'al-slackline': dict(dreh=64, el=15, fov=34, fuell=(0.9, 0.86)), 'al-reck': dict(dreh=38, el=15, fov=30), 'al-fahnenmast': dict(dreh=24, el=5, fov=30, oben=0.48)}
+LANG = {'al-slackline': dict(dreh=38, el=17, fov=30, fuell=(0.92, 0.86)), 'al-reck': dict(dreh=38, el=15, fov=30), 'al-fahnenmast': dict(dreh=24, el=5, fov=30, oben=0.48)}
 
 
 def rezept(e):

@@ -15,6 +15,7 @@
 - **„Trägt“:** Menschen (20 cm Schotter) oder ein Auto (35 cm). Mehr muss niemand über den Unterbau wissen, der Rest steht in der Liste.
 - **Liste:** Aushub, Abfuhr, Vlies, Schotter, Splitt, Steine, Fugensand oder Erde und Saat, Randsteine, Beton. Gewicht, Preis, Stunden und Einkauf zählen es mit, dazu Pflege, Klang der Schritte, Nässe und Maßblatt.
 - **Berater:** was darunter gehört, wie schwer es ist, wie viel Regen abläuft.
+- **Steile Einfahrt** (allgemeiner Planer): Statt Stufen steht dort, wie viele Zentimeter sie je Meter steigt, sobald es mehr als 15 sind. So viel erlaubt die [bayerische Garagenverordnung, § 3](https://www.gesetze-bayern.de/Content/Document/BayGaV-3) Rampen von Mittel- und Großgaragen höchstens.
 
 ## Wie es gebaut ist
 
@@ -50,4 +51,4 @@ Ein Wort aus zweien, das auf keiner Karte steht, wird zerlegt: „Hühnerhaus“
 
 `natur_pflaster.test.mjs` (Muster, Lagen, Mengen, Rand, Wahl), `alltag_dinge.test.mjs` (Maße, Dreiecke, Auto von allen Seiten), `natur_ordnung.test.mjs` (Suche), im Browser `natur_pflaster` (auch `:planer`).
 
-**Offen:** `wegflur-pflaster` vor dem Livegang einmal unter Windows übersetzen lassen (`docs/planer/grafik.md`). Zur steilen Einfahrt sagt der Berater noch nichts.
+**Offen:** `wegflur-pflaster` vor dem Livegang einmal unter Windows übersetzen lassen (`docs/planer/grafik.md`).

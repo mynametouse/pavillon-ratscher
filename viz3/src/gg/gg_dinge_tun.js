@@ -12,6 +12,7 @@ import { audio } from '../audio/audio.js';
 import { floorAt } from '../game/walkable.js'; // v65-dinge
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GBSZENEN } from '../gbau/gb_szenen.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGALMEHR } from './gg_alltag_mehr.js';
 export const GGTUN = (() => {
@@ -75,6 +76,7 @@ export const GGTUN = (() => {
   let RISS = null;
   function sonnenuhr(m, q) {
     // (which way its group looks: the plate turns back by that, and by what the garden is turned against north)
+    m.parent.updateWorldMatrix(true, false);
     const e = m.parent.matrixWorld.elements,
       dreh = -Math.atan2(-e[2], e[0]) - (NORD * Math.PI) / 180;
     let neu = false;
@@ -95,7 +97,14 @@ export const GGTUN = (() => {
       q.riss.visible = false;
       m.add(q.riss);
     }
-    const k = s ? Math.min(1, sun.intensity / 1.6) : 0,
+    // (behind the house or under a crown it shows nothing: asked again every few seconds, and at once when somebody turns the clock)
+    if (s && ((q.frage = (q.frage || 0) - 1) < 0 || Math.abs((q.az || 0) - s.sunAz) > 2)) {
+      q.frage = 12;
+      q.az = s.sunAz;
+      const U = window.GGSZENEN && window.GGSZENEN.umfeld();
+      q.frei = U && U.bauten ? 1 - GBSZENEN.schattig(e[12], -e[14], s.sunAz + NORD, s.sunEl, U) : 1;
+    }
+    const k = s ? Math.min(1, sun.intensity / 1.6) * (q.frei ?? 1) : 0,
       an = !!s && k > 0.12;
     if (q.riss.visible !== an) {
       q.riss.visible = an;
@@ -135,6 +144,7 @@ export const GGTUN = (() => {
   function neige(m, q) {
     const t = GGINNEN.dinge(q.id).find(k => k.g === m);
     if (!t || !t.e) return false;
+    m.parent.updateWorldMatrix(true, false); // (it may just have been put there: no picture was drawn since)
     QA.setFromAxisAngle(HOCH, (-(t.e.az - 90) * Math.PI) / 180);
     const [a, b] = q.hang,
       W4 = m.parent.matrixWorld,

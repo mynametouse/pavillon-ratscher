@@ -89,7 +89,7 @@ with lib.browser() as b:
             E("TP.leer(); 0"); i = einfahrt(belag); ruhe(); oben(M[0], M[1], 14, 50); bild(f'1_{belag}')
             q = J(f"(l => ({{ name: l.B.facts.name, tris: l.tris, netze: l.group.children.length }}))(GB3D.LIVE.get({i}))")
             t = L[belag] = E("GBAU.listText()")
-            ck(f'{belag}: a drive of 17 m stands there, no more triangles than a gravel path with its stones', wort in q['name'] + t and q['tris'] < (12000 if belag == 'rasengitter' else 9000), json.dumps(q, ensure_ascii=False))
+            ck(f'{belag}: a drive stands there, with fewer triangles than a gravel path of that length', wort in q['name'] + t and q['tris'] < (12000 if belag == 'rasengitter' else 9000), json.dumps(q, ensure_ascii=False))
             ck(f'{belag}: the list has the gravel, the bed and the edging', all(w in t.lower() for w in ('schotter 0/32', 'splitt 2/5', 'randstein')), t[:700])
         P = J("GAME.R.info.programs.filter(p => /wegflur-pflaster/.test(p.cacheKey)).length")
         ck('one program draws all three', P == 1, P)
@@ -101,6 +101,8 @@ with lib.browser() as b:
         C = lambda k: J(f"[...document.querySelectorAll('#ggeig [data-set=\"{k}\"]')].map(e => e.dataset.v)")
         ton, verband, last, rand = C('ton'), C('verband'), C('last'), C('rand')
         ck('the properties offer three colours, the bond, for whom it is built and the edges that fit', len(ton) >= 3 and len(verband) >= 2 and set(last) == {'fuss', 'auto'} and 'bord' in rand and 'stein' not in rand, json.dumps([ton, verband, last, rand]))
+        if PLANER:
+            txt = E("document.querySelector('#ggeig').innerText"); ck('a steep drive is told how steep it is, and nobody offers steps for a car', 'Anstieg je Meter' in txt and 'Stufen anlegen' not in txt, txt[:300])
         t0 = L['pflaster']; E("document.querySelector('#ggeig [data-set=\"last\"][data-v=\"fuss\"]').click(); 0"); steps(4); raf(2); t1 = E("GBAU.listText()")
         kg = lambda t: sum(float(m.replace('.', '').replace(',', '.')) for m in re.findall(r'Schotter[^\n]*?([\d.,]+) (?:m³|t\b)', t))
         ck('„nur zu Fuß“ asks for less gravel than a car does', 0 < kg(t1) < kg(t0) * 0.75, json.dumps([kg(t0), kg(t1)]))
