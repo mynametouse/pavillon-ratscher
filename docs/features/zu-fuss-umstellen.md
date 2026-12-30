@@ -83,7 +83,8 @@ der Tabelle.
 | `gg/gg_rahmen.js` `verlauf.verbinde()` | zwei Schritte werden einer |
 
 **Wer gemeint ist:** Umriss im Bild, Abstand zur Mitte, Entfernung. Wo sich Umrisse überdecken (Stuhl vor Tisch, Topf an Topf, Bank am Strauch), zählt dazu, was man dort wirklich sieht: sieben Strahlen dicht um das Fadenkreuz, nur
-gegen diese paar Dinge. Die Gewichte sind an 1500 Blicken in vier volle Gartenecken abgewogen (1,5 bis 5 m, die Hand ein Grad daneben): vorher 94 von 100 auf Anhieb richtig, jetzt 96; im Prüflauf (`treffen`) 98.
+gegen diese paar Dinge. Die Gewichte sind an 1500 Blicken in vier volle Gartenecken abgewogen (1,5 bis 5 m, die Hand ein Grad daneben): nur nach dem Umriss 94 von 100 auf Anhieb richtig, so 96. Im Prüflauf (`treffen`, nur Dinge,
+ohne Sträucher) waren es 349 von 357. Der Stand davor (4ac724a63) ist so nicht gemessen.
 
 **Kosten:** Beim Gehen ein Vergleich je Bild. Ruht der Blick, höchstens zehnmal in der Sekunde ein Durchgang nur über das Geplante in der Nähe (1 bis 4 ms auf dem Prüfrechner, im dichtesten Gedränge bis 19 ms, kein Strahl durch die
 Szene). In der Hand sucht der Berater den Platz in Portionen von 4 ms je Bild; der Schatten folgt viermal in der Sekunde; eine Pflanze wird zwölfmal in der Sekunde neu hingestellt (0,6 bis 1,4 ms). Kein neues Shader-Programm, keine
