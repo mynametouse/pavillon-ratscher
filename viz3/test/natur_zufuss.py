@@ -370,6 +370,21 @@ with lib.browser() as b:
         # it never lands over the boundary, however far one looks
         H.blick(n['x'], n['y'], 0.3); H.steps(8); H.klick(); g = J("GPLAN.site().boundary")[0]; H.blick(g[0], g[1], 0.2); H.steps(20); q = S(); H.bild('grenze'); H.klick(); H.steps(3)
         ck('over the boundary it does not go', E(f"(i => GBFORM.drin(GPLAN.site().boundary, i.x, i.y))(GBAU.state.items.find(q => q.id === {bk['id']}))"), kurz(q)); H.druck('q', 4)
+        # V66: what stands there today, a tree and the hut (what a garden on the map has by itself)
+        L = lambda art, i: J(f"(e => e && ({{ x: e.x, y: e.y, name: e.name }}))(GGFUSSHEUTE.eintrag({{ art: '{art}', id: {json.dumps(i)} }}))")
+        def an(art, i, d, z, warte):
+            q = L(art, i); v = J(f"ZF.vor({q['x']}, {q['y']}, {d})")
+            if v: E(f"ZF.steh({v[0]}, {v[1]}, {q['x']}, {q['y']})"); H.steps(2); H.blick(q['x'], q['y'], z); H.steps(warte)
+            return q
+        T = J("(() => { const B = GPLAN.site().boundary, L = GGBEST.baeume({ kasten: [Math.min(...B.map(p => p[0])), Math.max(...B.map(p => p[0])), Math.min(...B.map(p => p[1])), Math.max(...B.map(p => p[1]))] }); return L.filter(b => !b.weg && !b.fehlt && b.h > 2 && GBFORM.drin(B, b.x, b.y)).map(b => b.idx); })()"); print('note trees of today in this garden', len(T), flush=True)
+        ok = None
+        for i in T[:4]:
+            t0 = an('baum', i, 4.5, 1.2, 24); q = S(); H.bild('heute_baum')
+            if q['da'] and q['da']['art'] == 'baum' and q['da']['id'] == i: ok = i; break
+        ck('a tree of today is offered: „umpflanzen“', ok is not None and 'Klick umpflanzen' in q['tafel'], kurz(q['tafel'], T[:4]))
+        if ok is not None: H.klick(); H.maus(160, 0); H.steps(14); h = S()['hand']; H.klick(); H.steps(4); t1 = L('baum', ok); z = S()['zeile']; H.druck('Control+z', 6); ck('… it goes where one looks, and back with Strg+Z', h and weit(t1, t0) > 0.5 and z.startswith('Steht jetzt hier') and weit(L('baum', ok), t0) < 0.01, kurz(t0, h, t1, z))
+        K = J("GBBEST.dinge({}).filter(d => d.art === 'haus' && !d.nachbar).map(d => d.key.slice(2))"); c0 = an('heute', K[0], 5, 1.2, 30) if K else None; q = S(); H.bild('heute_haus'); ck('the hut that stands there today: „versetzen“', bool(K) and 'Klick versetzen' in q['tafel'], kurz(K, c0, q['tafel']))
+        if K and q['da']: H.klick(); H.maus(200, 0); H.steps(18); h = S()['hand']; H.bild('heute_haus_getragen'); H.klick(); H.steps(4); c1 = L('heute', K[0]); z = S()['zeile']; H.druck('Control+z', 6); ck('… it stands elsewhere in this draft, and is back with Strg+Z', h and (weit(c1, c0) > 0.5 or 'Da steht' in S()['zeile'] or bool(S()['nein'])) and weit(L('heute', K[0]), c0) < 0.05, kurz(c0, h, c1, z))
         s = S(); ck('… no error was caught', not s['f'], s['f'][:300]); ctx.close()
 
     for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('heute', heute), ('frei', frei), ('handy', handy), ('planer', planer)): teil(name, fn)
