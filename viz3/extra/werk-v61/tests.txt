@@ -1,0 +1,15 @@
+# werk-v61: Laden ohne Wegwerfdinge – die Kisten, Kugeln, Richtungen und Kopien aller Netze (boot/laden_ecken.js), Kronen, Hof, Wege auf der Bodenmaske, Lichterzahlen in den Zeichenprogrammen.
+# Es muss alles so aussehen wie vorher: das Handy, der Garten von heute, Häuser innen und außen, Werkstatt, Film, Wetter, das Budget eines Bildes.
+natur_handy:garten,fenster
+natur_handy:werkstatt,geniessen
+natur_handy:lernen,speicher
+natur_haus2
+farb_buendel
+natur_fluss
+natur_fertigung:ganz
+natur_bestand:vogel
+garten_frei
+garten_schau
+garten_innen_ein
+v27_menue
+wetter

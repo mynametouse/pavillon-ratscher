@@ -14,6 +14,7 @@ core/save.js                # SAVE: every value kept in this browser (registry, 
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
 boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by the browser's helpers just ahead of their upload – imports nothing (LADEBILDER)
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
+boot/laden_ecken.js         # V61 boxes, normals and copies of nets read straight from their rows, bit for bit as three would – fewer throw-away objects at the start (LADEECKEN)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
 core/zufall.js              # planer the page's random numbers: one sequence, the same at every start; whoever takes fewer than before says so – imports nothing

@@ -1,0 +1,24 @@
+# werk-v61b: Von Garten zu Garten – kurzer Kopf des Regals, „Rückgängig“ holt den vorigen Garten zurück, eigene Pflanzen in einer Vorlage bleiben, Namen im Plan nur mit Platz, neue Karten.
+# (Das schnellere Laden hat werk-v61 schon geprüft.) Alles, was Vorlagen legt, Entwürfe wechselt, zurücknimmt, den Kopf oder „Was ist neu?“ liest.
+natur_entwurf:regal
+natur_entwurf:zurueck
+natur_entwurf:richtig
+natur_entwurf:fenster
+natur_vorlagen:regal
+natur_ideen
+natur_erleben:rundgang
+natur_erleben:wechsel,licht,weg
+stil_umbau
+garten_ideen
+garten_rahmen
+garten_heute
+garten_bestand
+garten_bestand2
+natur_ordnung
+natur_einfuehrung
+natur_v54
+natur_vor
+v27_menue
+v25_stimmig:kurz,regal,selbstversorger,landhaus,naturgarten,wald
+natur_handy:garten,fenster
+garten_klar

@@ -568,6 +568,12 @@ export let gmask = mkCanvasG(GPX);
   g.closePath();
   g.fill();
   g.restore();
+  // (v61: the ways as well – each of their strokes blurred the whole sheet, a second of the start)
+  BODENMALEN.nah(
+    g,
+    [...PATHS.flat(), ...[[-1.2, 5.1], [7.2, 5.1], [7.2, -1.2], [-1.2, -1.2]].map(q => (LAGE.an ? LAGE.nach(...q) : q))].map(q => toPx(q[0], q[1])), // prettier-ignore
+    (p / GSZ) * 3
+  );
   g.filter = 'blur(' + Math.max(1, (p / GSZ) * 0.12) + 'px)';
   g.fillStyle = 'rgb(255,255,0)';
   padFill(g, toPx);
@@ -583,7 +589,7 @@ export let gmask = mkCanvasG(GPX);
     });
     g.stroke();
   });
-  g.filter = 'none';
+  g.restore();
   STREAM.paintMask(g, toPx);
 }
 export const gpTex = new THREE.CanvasTexture(gpaint);

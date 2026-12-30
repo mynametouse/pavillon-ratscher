@@ -151,6 +151,13 @@ def three_ohne_doppelte():
     d = 'if ( renderer.debug.checkShaderErrors ) {\n\n\t\t\tconst programLog'
     if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
     src = src.replace(d, d.replace('checkShaderErrors )', 'checkShaderErrors && gl.getProgramParameter( program, gl.LINK_STATUS ) === false )'))
+    # V61: … and the eleven numbers of lights go into a program's text in one walk through it, not in eleven – each made a new copy of fifty thousand letters, for three hundred texts
+    d = 'return string\n\t\t.replace( /NUM_DIR_LIGHTS/g, parameters.numDirLights )'; i = src.find(d); j = src.find('.replace( /NUM_POINT_LIGHT_SHADOWS/g, parameters.numPointLightShadows );', i)
+    if i < 0 or j < i or j - i > 1200: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): replaceLightNums')
+    import re as _re
+    namen = _re.findall(r'\.replace\( /(NUM_\w+)/g, ([\w.]+) \)', src[i:src.index(';', j) + 1])
+    if len(namen) != 11: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): replaceLightNums ' + str(len(namen)))
+    src = src[:i] + 'const Z = { ' + ', '.join('%s: %s' % q for q in namen) + ' }; // pavillon\n\treturn string.replace( /' + '|'.join(n for n, _ in sorted(namen, key=lambda q: -len(q[0]))) + '/g, n => Z[ n ] );' + src[src.index(';', j) + 1:]
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True)
     f = os.path.join(ziel, 'three.%s.module.js' % hashlib.sha1(src.encode()).hexdigest()[:8]) # (natur-fluss: named by what is in it – work folders that share node_modules wrote over each other's)
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:

@@ -98,11 +98,14 @@ import { betonplatte, trittplatten } from './boden_alt.js'; // natur-aussen
         rnd() * 6.283,
         0.4 + rnd(),
       ]);
+    for (const w of waves) w.push(Math.hypot(w[0], w[1] + 0.01));
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
         let v = 0;
-        for (const [kx, ky, ph, a] of waves)
-          v += (a * Math.sin((6.2832 * (kx * x + ky * y)) / n + ph)) / Math.hypot(kx, ky + 0.01);
+        for (let k = 0; k < waves.length; k++) {
+          const w = waves[k];
+          v += (w[3] * Math.sin((6.2832 * (w[0] * x + w[1] * y)) / n + w[2])) / w[4];
+        }
         h[y * n + x] = v;
       }
     for (let y = 0; y < n; y++)

@@ -59,7 +59,6 @@ export const GGNEU = (() => {
   // the table on which one leads the routers by hand has its own page in the area „Werkstatt“ since V52
   const FILME = [
     { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
-    { name: 'Film: Genießen', satz: 'Ernten, kochen, ausruhen und ein Abend am Feuer', ...lang('geniessen') },
   ];
   // V54 (Falko, 28.12.2026, 9:13: „… dass ich den allgemeinen Gartenplaner auch vom Privatgartenplaner starten möchte“; 9:18: „wenn die Bibliothek erweitert wird zum Beispiel, soll die
   // allen zur Verfügung stehen“)
@@ -75,7 +74,15 @@ export const GGNEU = (() => {
       B: Object.assign({}, window.GGFKETTE.Z.B, { l, b, h }),
     });
   };
+  // V60 (Falko, 30.12.2026, 0:54: „… einer vollständigen Version die fürs Handy geeignet ist z.b. für iPhone 12mini“)
+  // V61 (Falko, 29.12.2026, 23:34: „Werde besser! Baue alles besser“): from one garden of the shelf to the next, and back
   const NEUES = [
+    {
+      name: 'Gärten vergleichen',
+      satz: 'Eine Vorlage nach der anderen hinlegen, „Rückgängig“ holt die vorige zurück',
+      bild: idee('gaerten'),
+      hin: regal('gaerten'),
+    },
     {
       name: GGFINGER.an() ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy',
       satz: GGFINGER.an()
@@ -102,12 +109,12 @@ export const GGNEU = (() => {
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
-    ...FILME,
+    FILME[0],
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V60',
+  const VERSION = 'V61',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

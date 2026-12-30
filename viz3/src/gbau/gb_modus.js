@@ -312,6 +312,18 @@ export const GBAU = (() => {
     delete ST.entw.rest[k];
     if (ST.entw.namen) delete ST.entw.namen[k];
     save();
+    KERN.emit('gbau:entwurfweg', { k });
+    return true;
+  }
+  // v61: a draft taken out of the eight, and put back as it was: „Rückgängig“ of a ready-made garden laid over an untouched one (gg/gg_ideen.js zeigeImRahmen)
+  function draftRaus(k) {
+    const d = { r: ST.entw.rest[k], n: draftName(k) };
+    return d.r && draftClear(k) ? d : null;
+  }
+  function draftRein(k, d) {
+    if (!d || !ALLE.includes(k) || draftUsed(k)) return false;
+    ST.entw.rest[k] = d.r;
+    draftName(k, d.n);
     return true;
   }
   // the plan shown, copied into another draft (which it replaces)
@@ -320,6 +332,7 @@ export const GBAU = (() => {
     ST.entw.rest[k] = JSON.parse(schnapp());
     if (GPLAN.plannedGet) ST.entw.rest[k].pfl = GPLAN.plannedGet();
     save();
+    KERN.emit('gbau:entwurfweg', { k });
     render();
     return true;
   }
@@ -2581,6 +2594,8 @@ export const GBAU = (() => {
     draftName,
     draftUsed,
     draftClear,
+    draftRaus,
+    draftRein,
     bestand,
     baum,
     ALLE,
