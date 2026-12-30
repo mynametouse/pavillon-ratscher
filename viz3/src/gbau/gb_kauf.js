@@ -298,6 +298,14 @@ export const GBKAUF = (() => {
     [/^punktfundamente mit/i, 3], // (the shoe; its concrete stands in the steps as cement and gravel)
     [/^punktfundamente (30|\(schraub)|^fundament aus/i, 0], // (all of it stands in the steps)
     [/^punktfundamente/i, 35],
+    // v65-dinge: paving – concrete 2.3 kg to the litre, a brick 2.25 kg, a grass paver by its maker's sheet (docs/features/natur-pflaster.md)
+    [/^betonpflaster/i, { 'm²': 184 }],
+    [/^pflasterklinker hochkant/i, { 'm²': 198 }],
+    [/^pflasterklinker/i, { 'm²': 108 }],
+    [/^rasengittersteine/i, { Stück: 27 }],
+    [/^randsteine aus beton, 100 × 25 × 8/i, { Stück: 46 }],
+    [/^randsteine aus beton/i, { Stück: 29 }],
+    [/^beton (für die randsteine|unter der randreihe)/i, { 'm³': 2300 }],
     [/^betonplatte \(/i, 360],
     [/^streifenfundament/i, 440],
     [/^(gehwegplatten|betonplatten 30)/i, 10],

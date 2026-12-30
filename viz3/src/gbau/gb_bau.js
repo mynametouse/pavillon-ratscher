@@ -4430,7 +4430,7 @@ export const GBBAU = (() => {
     if (B.fakten) Object.assign(facts, B.fakten); // v25-werkstatt
     GBLASTBAU.anwenden(K, T0, o, B, facts); // natur-last: stronger rafters, a ridge beam, braces, ground anchors
     // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
-    const form = o.f ? GBFORM.umriss(o.f) : null;
+    const form = B.umriss || (o.f ? GBFORM.umriss(o.f) : null); // (B.umriss: v65-dinge – paving ends square and is as wide as it says)
     if (form) {
       facts.grund = r2(GBFORM.inhalt(form));
       facts.umfang = r2(GBFORM.laenge(form, true));

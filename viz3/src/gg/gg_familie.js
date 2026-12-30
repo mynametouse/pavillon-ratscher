@@ -16,14 +16,21 @@ export const GGFAM = (() => {
       'Weg',
       'wege/wege',
       'Frei gezogen, in jedem Bogen',
-      'weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster',
+      'weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:pflaster weg-frei:klinker weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster',
     ],
+    [
+      'einfahrt',
+      'Einfahrt',
+      'wege/wege',
+      'Trägt ein Auto, vom Tor bis zur Garage',
+      'weg-frei:einfahrt weg-frei:einfahrt-klinker weg-frei:einfahrt-gitter',
+    ], // v65-dinge
     [
       'platz',
       'Terrasse und Platz',
       'wege/wege',
       'Fester Boden zum Sitzen, rund oder eckig',
-      'platz-frei:platten platz-frei:kies platz-frei:splitt platz-frei:holz holzdeck hirnplatz',
+      'platz-frei:platten platz-frei:pflaster platz-frei:klinker platz-frei:rasengitter platz-frei:kies platz-frei:splitt platz-frei:holz holzdeck hirnplatz',
     ],
     ['rasen', 'Rasen', 'wege/beete', 'Kurz gemäht, zum Spielen und Liegen', 'rasen-frei:kraeuter rasen-frei:stahl'],
     [
@@ -589,8 +596,9 @@ export const GGFAM = (() => {
   // the search, the lists and the heading of the properties. „key=name“, one line per family; one that is missing has its own name
   const KURZ = new Map(
     [
-      'weg-frei:kies=Kies|weg-frei:kies-stein=Kies und Steine|weg-frei:splitt=Splitt, Stahl|weg-frei:mulch=Rindenmulch|weg-frei:platten=Naturstein|weg-frei:tritt=Trittsteine|weg-frei:bohlen=Bohlen|weg-frei:gras=Gemäht|weg-frei:hirnholz=Baumscheiben|weg-frei:holzpflaster=Holzpflaster',
-      'platz-frei:platten=Naturstein|platz-frei:kies=Kies|platz-frei:splitt=Splitt|platz-frei:holz=Holz im Bogen|holzdeck=Holz, eckig|hirnplatz=Hirnholz',
+      'weg-frei:kies=Kies|weg-frei:kies-stein=Kies und Steine|weg-frei:splitt=Splitt, Stahl|weg-frei:mulch=Rindenmulch|weg-frei:platten=Naturstein|weg-frei:pflaster=Pflaster|weg-frei:klinker=Klinker|weg-frei:tritt=Trittsteine|weg-frei:bohlen=Bohlen|weg-frei:gras=Gemäht|weg-frei:hirnholz=Baumscheiben|weg-frei:holzpflaster=Holzpflaster',
+      'weg-frei:einfahrt=Betonpflaster|weg-frei:einfahrt-klinker=Klinker|weg-frei:einfahrt-gitter=Rasengitter',
+      'platz-frei:platten=Naturstein|platz-frei:pflaster=Pflaster|platz-frei:klinker=Klinker|platz-frei:rasengitter=Rasengitter|platz-frei:kies=Kies|platz-frei:splitt=Splitt|platz-frei:holz=Holz im Bogen|holzdeck=Holz, eckig|hirnplatz=Hirnholz',
       'rasen-frei:kraeuter=Mit Blumen|rasen-frei:stahl=Mit Stahlkante',
       'wiese-frei:bunt=Bunt|wiese-frei:margerite=Margeriten|wiese-frei:mohn=Mohn|wiese-frei:hoch=Hohes Gras',
       'beet-frei:stauden=Stauden|beet-frei:rosen=Rosen|beet-frei:bauern=Bauerngarten|beet-frei:falter=Für Falter|beet-frei:praerie=Prärie|beet-frei:graeser=Gräser|beet-frei:weiss=Weiße Blüten|beet-frei:schatten=Schatten|beet-frei:kraeuter=Kräuter|beet-frei:essbar=Essbar|beet-frei:waldboden=Waldboden|beet-frei:steingarten=Steingarten|beet-frei:gemuese=Gemüse',

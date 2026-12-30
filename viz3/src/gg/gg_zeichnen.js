@@ -949,6 +949,9 @@ export const GGZEICHNEN = (() => {
     tritt: '#c4b9a6',
     gras: '#a9cf7c',
     bohlen: '#c79d6c',
+    pflaster: '#b9b6af', // v65-dinge
+    klinker: '#a9654a',
+    rasengitter: '#a3b08a',
   };
   const kreise = (Bd, L, r) =>
     L.map(q => pix(Bd, q))
