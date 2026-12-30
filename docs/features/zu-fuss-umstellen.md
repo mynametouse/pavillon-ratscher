@@ -103,3 +103,5 @@ neue Geometrie, kein Licht.
 - Anbauten an ein Haus (Vordach, Wintergarten) und Dinge an einer Wand führen in den Vogelblick, dort passen sie sich der Wand an.
 - Möbel in einem Haus gehören weiter „Einrichten“.
 - Was heute schon steht (Bank, Tisch, Baum), lässt sich zu Fuß nicht nehmen, nur ein gewählter Baum wie bisher.
+
+**V65 online seit 30.12.2026, 23:23** (166470957): Prüfpaket 52849081760, Prüfen 52849081742, Feature 52842361275 (21 grün; „natur_start“ rot, weil das Prüfbild vor den Blumen am Bach kam) und 52848305717 („natur_start“ mit geduldiger Prüfung, grün).
