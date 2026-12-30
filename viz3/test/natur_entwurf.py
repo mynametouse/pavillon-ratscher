@@ -31,8 +31,10 @@ with lib.browser() as b:
     ck('the garden stands', auf())
     # „Was ist neu?“ leads there
     E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' }); GGNEU.zeige(); 0"); steps(3); lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
-    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelectorAll('#ggneu .gg-neu-e')[1])") == ['Alltägliches im Regal', True]); lib.page_shot(pg, OUT, 'neu')
-    pg.click('#ggneu .gg-neu-e >> nth=1'); steps(4); ck('and leads to the shelf', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'dinge'"), str(E("GG.bibliothek.fachId")))
+    ck('its picture stands among the news', J("(k => [k.querySelector('b').textContent, k.querySelector('img').naturalWidth > 200])(document.querySelectorAll('#ggneu .gg-neu-e')[0])") == ['Der Garten auf dem Handy', True]); lib.page_shot(pg, OUT, 'neu')
+    # (V60: how the garden gets onto the phone – a code for its camera; the code itself is read in viz3/test/unit/handylink.test.mjs)
+    pg.click('#ggneu .gg-neu-e >> nth=0'); steps(2); r = J("(e => e && !e.hidden && [e.querySelectorAll('.hl-qr path').length, e.querySelector('.hl-a').textContent, e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); ck('and leads to the way onto the phone, whole in the picture', r == [2, 'mynametouse.github.io/pavillon-ratscher/', True], str(r)); lib.page_shot(pg, OUT, 'handy')
+    pg.keyboard.press('Escape'); steps(1); ck('Esc closes it, and only it', E("document.getElementById('gghandy').hidden && GG.on")); E("GG.bibliothek.zeige('dinge'); 0"); steps(3); ck('the shelf of things', E("GG.bibliothek.offen && GG.bibliothek.fachId === 'dinge'"), str(E("GG.bibliothek.fachId")))
 
     if 'regal' in ARG:
         p0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); regal(); fertig(False); pg.wait_for_timeout(300); steps(3); st = J('ENTEIN.stand')

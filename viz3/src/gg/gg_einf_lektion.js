@@ -88,8 +88,13 @@ export const GGEINLEKTION = (() => {
   const freieSicht = H => {
     if (!(window.GERAET && window.GERAET.handy)) return;
     safe(() => window.GG.waehle(null));
-    const zu = q('#ggbib:not(.zu) [data-bib="zu"]');
-    if (da(zu)) H.leise(zu);
+    const zu = () => {
+      const b = q('#ggbib:not(.zu) [data-bib="zu"]');
+      if (da(b)) H.leise(b);
+    };
+    zu();
+    // (with the properties gone the library comes back into their place)
+    setTimeout(zu, 350);
   };
   // ---------------------------------------------------------------- the garden ----------------------------------------------------------------
   const garten = [
@@ -166,11 +171,11 @@ export const GGEINLEKTION = (() => {
           weit = it && Math.hypot(it.x - c.x, it.y - c.y) > 0.25;
         return !mach
           ? F()
-            ? 'Ziehen verschiebt, <b>Drehen</b> dreht. Unten stehen Größe, Ausführung und Preis.'
+            ? 'Ziehen verschiebt, der weiße Punkt im Ring dreht. Unten stehen Größe, Ausführung und Preis.'
             : `Ziehen verschiebt, ${T('R')} dreht. Rechts stehen Größe, Ausführung und Preis.`
           : weit
             ? F()
-              ? 'Gut. Und jetzt der Knopf <b>Drehen</b> unten.'
+              ? 'Gut. Und jetzt zieh am <b>weißen Punkt</b> im Ring, das dreht sie.'
               : `Gut. Und jetzt ${T('R')}, das dreht sie ein Stück.`
             : 'Zieh die Bank an einen anderen Platz.';
       },

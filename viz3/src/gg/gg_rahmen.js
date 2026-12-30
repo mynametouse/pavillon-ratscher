@@ -48,6 +48,7 @@ export const GG = (() => {
     vogel: '<path d="M8 2l6 3v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3M8 8v6"/>',
     fuss: '<circle cx="8" cy="3" r="1.6"/><path d="M8 5v5M8 6.5 5 8.5M8 6.5l3 1.5M8 10l-2.5 4M8 10l2.5 4"/>',
     warn: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5V10M8 11.8v.2"/>',
+    handy: '<rect x="4.4" y="1.6" width="7.2" height="12.8" rx="1.6"/><path d="M7.200 12.200h1.600"/>', // V60
     check: '<path d="M3 8.5 6.5 12 13 4.5"/>',
     werk: '<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2"/><path d="M11.4 9v4.8M9 11.4h4.8"/>',
     list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/>',
@@ -953,6 +954,16 @@ export const GG = (() => {
       ],
       ['hilfe', 'So geht es', 'Gesten und Tasten dieser Ansicht', 'hilfe steuerung taste anleitung', 'eye'],
     ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
+    // V60
+    if (window.GGHANDYLINK)
+      fest.push({
+        id: 'handylink',
+        name: 'Auf dem Handy',
+        satz: 'Die Adresse als Code für die Kamera, und wie er wie eine App startet',
+        such: 'iphone android smartphone telefon mobil qr code app home bildschirm tablet ipad unterwegs',
+        bild: ic('handy', 18),
+        tu: () => window.GGHANDYLINK.zeige(),
+      });
     // natur-geniessen
     if (window.GGGENUSS)
       fest.push({

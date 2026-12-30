@@ -77,16 +77,16 @@ export const GGNEU = (() => {
   };
   const NEUES = [
     {
+      name: 'Der Garten auf dem Handy',
+      satz: 'Alles mit dem Finger: planen, die Werkstatt, durch den Garten gehen. Hier ist der Weg dorthin',
+      bild: idee('handy'),
+      hin: () => window.GGHANDYLINK.zeige(),
+    },
+    {
       name: 'Gartenplan zum Ausdrucken',
       satz: 'Plan im Maßstab, jede Pflanze, der Einkauf und was in welchem Monat drankommt',
       bild: idee('papier'),
       hin: GG => GG.tue('listen'),
-    },
-    {
-      name: 'Alltägliches im Regal',
-      satz: 'Trampolin, Strandkorb, Grill, Wäschespinne, Mülltonnen: dreißig Dinge mehr',
-      bild: () => karte('moebel', 'al-strandkorb'),
-      hin: regal('dinge'),
     },
     {
       name: 'Bretter aus ganzen Platten',
@@ -105,7 +105,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V59',
+  const VERSION = 'V60',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

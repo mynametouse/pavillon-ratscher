@@ -693,6 +693,7 @@ gg/gg_zeichnen.js           # natur-wege free forms drawn by hand in the plan an
 gg/gg_linien.js             # natur-linien the section „Durchgang“ of the properties: a gate or a gap anywhere along a fence, a hedge, a wall (GGLINIEN)
 gg/gg_bachufer.js          # natur-bach „Am Bach“: the shelf of what belongs to the bank of the brook (GGBACH)
 gg/gg_hirnholz.js           # natur-hirnholz the shelf „Stamm“, the cutting plan of a trunk, what a thing takes from which log (GGHIRN)
+gg/gg_handylink.js          # V60 how the garden gets onto the phone: the address as a code, the home screen, drafts (GGHANDYLINK)
 gg/gg_neu.js                # natur-ordnung „Was ist neu?“: six pictures at the first start of a new version (GGNEU)
 gg/gg_staende_rein.js       # v25-haerte which earlier states of a draft are kept, their names – pure, imports nothing (GGSTAENDEREIN)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
