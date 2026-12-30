@@ -405,6 +405,8 @@ export const GGFLADEN = (() => {
         weit = pile
           ? 2.75
           : 2.35 + 0.45 * hypot(...[0, 1].map(i => max(...Z.map(z => z[i])) - min(...Z.map(z => z[i])))),
+        // (… and he on his way between the two, head and hands)
+        UNTERWEGS = X ? [0.35, 0.7].flatMap(k => (p => [[p[0], p[1], 1.5], [p[0], p[1], 1.05]])(entlang(X.P, k))) : [], // prettier-ignore
         // (not behind his back while he lays it down)
         ruecken = X ? X.wer[2] + 180 : null,
         L = pile ? WINKEL : Array.from({ length: 12 }, (_, i) => i * 30 + 15);
@@ -412,7 +414,7 @@ export const GGFLADEN = (() => {
       for (const h of [1.9, 2.45])
         for (const [i, g] of L.entries()) {
           const E = [m[0] + weit * sin(g * D2R), m[1] + weit * cos(g * D2R), h],
-            zu = frei ? Z.reduce((n, z, j) => n + (frei(E, z) ? 0 : j ? 1 : 1.5), 0) : 0,
+            zu = frei ? Z.reduce((n, z, j) => n + (frei(E, z) ? 0 : j ? 1 : 1.5), 0) + UNTERWEGS.reduce((n, z) => n + (frei(E, z) ? 0 : 0.5), 0) : 0, // prettier-ignore
             // (nor one of the two right before the eye or in the line of sight, wherever they come to stand)
             davor = X
               ? [X.da, X.M, X.S0].filter(Boolean).reduce((n, q) => {

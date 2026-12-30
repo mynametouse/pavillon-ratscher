@@ -142,7 +142,7 @@ export const FLADEN = (() => {
           was = f.zu === 'scheibe' ? 'Scheiben' : 'Rohlinge';
         // (one looked at the pile for six seconds: now it is seen going)
         s.d = min(s.d, 4.2);
-        R.push({ kap: s.kap, id: 'laden-' + ++nr, d: round(10 * (T.d + 0.2)) / 10, min: 0, text: `Die ${was} auf den Rollwagen`, tun: `Einer trägt, einer legt dünne Leisten dazwischen, damit Luft daran kommt.${T.mal > 1 ? ` Ab ${was === 'Scheiben' ? 'der' : 'dem'} dritten ${WORT[T.mal] || T.mal + '-mal'} so schnell.` : ''}`, hand: true, laden: { art: 'stapel', n: f.n, zu: f.zu, ort: 'saege' }, ort: s.ort }); // prettier-ignore
+        R.push({ kap: s.kap, id: 'laden-' + ++nr, d: round(10 * (T.d + 0.2)) / 10, min: 0, text: `Die ${was} auf den Rollwagen`, tun: `Dünne Leisten dazwischen, damit Luft daran kommt.${T.mal > 1 ? ` Ab ${was === 'Scheiben' ? 'der' : 'dem'} dritten ${WORT[T.mal] || T.mal + '-mal'} so schnell.` : ''}`, hand: true, laden: { art: 'stapel', n: f.n, zu: f.zu, ort: 'saege' }, ort: s.ort }); // prettier-ignore
       }
     }
     A.schritte = R;

@@ -42,6 +42,7 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 - Beim Anheben mehrerer Teile auf einmal flogen sie für eine halbe Sekunde ans Ziel und zurück. Betraf jedes „Beim Bauen zusehen“.
 - Stand die Arbeit dicht an einer Wand, ging die Kamera so nah heran, dass man nichts ringsum sah. Jetzt bleibt sie auf Abstand und hält sich von Baumstämmen fern.
 - Kisten, Leiter und Kleinkram am Unterstand blieben verschwunden, wenn man den Bereich „Werkstatt“ einmal offen hatte (seit V44). Jetzt sind sie nach dem Schließen wieder da.
+- (V65) Beim Abbauen der Garage hing das Tor zu, obwohl es beim Leerräumen offen stand. Wer noch drin war, lief hindurch. Jetzt hängen die Flügel offen, bis sie ausgehängt werden (`von` in `garageFilme`), und der Torrahmen gilt nicht mehr als Wand (`tuer` in `gg_umzug.js`).
 
 ## Prüfungen
 
@@ -50,4 +51,5 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 
 ## Offen
 
+- „Binder und Pfetten auflegen“ beim Aufstellen der Garage: Zu zweit getragene Teile sind vier Meter lang, das Tor ist 2,5 m breit. Die Mitte geht durchs Tor, die Leute an den Enden gehen durchs Blech: beim Binder der am Westende (links neben dem Tor, dann an der Westwand entlang), bei den Pfetten einer durch die Ostwand und einer durch die Rückwand. Allein gebaut passiert es nicht. `D.geister` zählt es nicht mit, weil `paarWege` in `gg_schau_buch.js` bis zu einem Fünftel des Weges im Blech durchlässt. Richtig wäre, die Teile von außen über die Wände zu reichen.
 - Selbst Hand anlegen beim Umzug der Garage („Selbst machen“ geht bisher nur bei geplanten Bauten).
