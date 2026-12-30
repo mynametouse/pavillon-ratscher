@@ -682,7 +682,7 @@ export const GGZUFUSS = (() => {
       if (e.fest) T.push('<span class="gg-zf-t">steht schon im Boden</span>');
       else T.push(taste('Klick', R.wort(e.art)));
       if (!e.fest && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
-      if (!e.fest && T.length < 3 && !tun) T.push(taste('Entf', 'weg'));
+      if (!e.fest && T.length < 3 && !tun) T.push(taste('Entf', 'wegnehmen'));
     }
     return `<b>${esc(name)}</b><span class="gg-zf-ts">${T.join('')}</span>`;
   }
@@ -696,7 +696,7 @@ export const GGZUFUSS = (() => {
         `<button type="button"${T.tun ? '' : ' class="pri"'} data-zf="nehmen">${{ form: 'Form ändern', pflanze: 'Umpflanzen', haus: 'Versetzen' }[e.art] || 'Umstellen'}</button>`
       );
       if (!e.oben && e.art !== 'pflanze') B.push('<button type="button" data-zf="dreh">Drehen</button>');
-      B.push('<button type="button" data-zf="weg">Weg</button>');
+      B.push('<button type="button" data-zf="weg">Wegnehmen</button>');
     }
     const g = e.it && e.art === 'ding' ? gedeck(e.it, e.B) : [];
     return `<b>${esc(R.mitStuehlen(e.name, stuehle(g)))}</b><span class="gg-zf-ts">${B.join('') || 'steht schon im Boden'}</span>`;

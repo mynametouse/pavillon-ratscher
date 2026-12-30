@@ -43,7 +43,7 @@ der Tabelle.
 
 ## Bedienen
 
-- **Ruhe.** Wer etwas eine Drittelsekunde ansieht (bis etwa sechs Meter), bekommt eine feine Linie darum und ein Täfelchen: Name, höchstens drei Tasten mit je einem Wort. `Klick umstellen · R drehen · Entf weg`, wenn
+- **Ruhe.** Wer etwas eine Drittelsekunde ansieht (bis etwa sechs Meter), bekommt eine feine Linie darum und ein Täfelchen: Name, höchstens drei Tasten mit je einem Wort. `Klick umstellen · R drehen · Entf wegnehmen`, wenn
   man es benutzen kann `E hinsetzen · Klick umstellen`. Pflanzen „umpflanzen“, Häuser „versetzen“ (nach 0,8 s), Beete, Wiesen, Wege, Hecken, Zäune, Teiche „Form ändern“ (nach einer Sekunde, nur beim Blick nach unten, nur
   wenn nichts darauf steht).
 - **In der Hand.** Es folgt dem Blick weich und rastet an Wänden, Kanten und Nachbarn ein (Alt: frei). Mausrad 15°, mit Umschalt 5°, R 90° (Umschalt+R 15°). Die Pfeile rücken 10 cm, dann bleibt es stehen, bis man deutlich
