@@ -8,6 +8,7 @@
 // on the ground beneath, and the eight nearest light the facades (world/village.js, uLampV). Collisions: walls and posts are added to
 // RATSCHER.walls / RATSCHER.treeXY before world/worldcol.js builds its grid (module order).
 import * as THREE from 'three';
+import { GERAET } from '../boot/geraet.js';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { cam, scene, V } from '../core/head.js';
@@ -452,27 +453,30 @@ export const VPROPS = (() => {
     hideTrees(x, y, 7);
     let K = null;
     try {
-      K = buildTreeKind({
-        key: 'linde',
-        preset: 'Oak Large',
-        seed: 1888,
-        tint: 0x93b474,
-        mod: o => {
-          // a broad, dense crown down to 3 m (photo 2026)
-          Object.assign(o.branch.angle, { 1: 60, 2: 44, 3: 34 });
-          Object.assign(o.branch.children, { 0: 12, 1: 7, 2: 4 });
-          Object.assign(o.branch.length, { 0: 40, 1: 31, 2: 16, 3: 8 });
-          o.branch.start['1'] = 0.2;
-          o.branch.radius['0'] = 3.6;
-          o.branch.gnarliness['1'] = 0.07;
-          o.branch.force.strength = 0.006;
-          o.leaves.type = 'oak';
-          o.leaves.count = 18;
-          o.leaves.size = 5.6;
-          o.leaves.sizeVariance = 0.55;
-          o.leaves.start = 0.0;
-        },
-      });
+      // (V63: not on a phone – three crowns of 79,000 corners, 250 m from the garden)
+      K = GERAET.leicht
+        ? null
+        : buildTreeKind({
+            key: 'linde',
+            preset: 'Oak Large',
+            seed: 1888,
+            tint: 0x93b474,
+            mod: o => {
+              // a broad, dense crown down to 3 m (photo 2026)
+              Object.assign(o.branch.angle, { 1: 60, 2: 44, 3: 34 });
+              Object.assign(o.branch.children, { 0: 12, 1: 7, 2: 4 });
+              Object.assign(o.branch.length, { 0: 40, 1: 31, 2: 16, 3: 8 });
+              o.branch.start['1'] = 0.2;
+              o.branch.radius['0'] = 3.6;
+              o.branch.gnarliness['1'] = 0.07;
+              o.branch.force.strength = 0.006;
+              o.leaves.type = 'oak';
+              o.leaves.count = 18;
+              o.leaves.size = 5.6;
+              o.leaves.sizeVariance = 0.55;
+              o.leaves.start = 0.0;
+            },
+          });
     } catch (e) {
       console.warn('linde', e);
     }

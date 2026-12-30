@@ -34,6 +34,7 @@ core/tasks.js               # TASKS: tasks as data – steps advance on KERN eve
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/grob.js                # altlasten: a coarse net of a model for far away (corners drawn together on a grid)
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
+core/netz_schmal.js         # V63 rows of numbers of a net in a narrower form: directions and colours in bytes, places in a picture in two bytes (NETZSCHMAL)
 core/netz_leicht.js         # V60 on a phone the rows of numbers of a net are let go of once the graphics card has them; whoever asks gets them read back (NETZLEICHT)
 core/mats.js                # shared materials MAT
 core/geo.js                 # box/cylinder builders with collision + walk registry (COL, WALK), building registry (bldBegin/bldEnd, BUILD)
@@ -131,6 +132,7 @@ game/walkable.js            # the walkable model: player state P, phases, walk s
 game/player.js              # third-person view state, viewpoints, place name, go, jumping and postures
 game/camera.js              # every view mode, the third-person camera kept out of walls, resize
 game/input.js               # keys, mouse, touch, joystick, click to pick, fullscreen
+audio/ton_lager.js          # V63 on a phone a recording is unpacked when it is wanted, at half the fineness (tonLager)
 audio/audio.js              # sound engine: recordings, synthesis, ambience, voices, toast()
 audio/stimme.js             # a voice of its own for each person for what is said live: the device's best voices, ElevenLabs, more engines (STIMME)
 audio/piper.js              # feat/piper natural voices for free: Piper in a worker (lazy/piper.js), models cached, one fitting voice per person (PIPER)
@@ -697,6 +699,7 @@ gg/gg_linien.js             # natur-linien the section „Durchgang“ of the pr
 gg/gg_bachufer.js          # natur-bach „Am Bach“: the shelf of what belongs to the bank of the brook (GGBACH)
 gg/gg_hirnholz.js           # natur-hirnholz the shelf „Stamm“, the cutting plan of a trunk, what a thing takes from which log (GGHIRN)
 gg/gg_handylink.js          # V60 how the garden gets onto the phone: the address as a code, the home screen, drafts (GGHANDYLINK)
+gg/gg_ohne_netz.js          # V62 it lies down on the phone and opens without a network: what the worker beside the page keeps (GGOHNENETZ; viz3/extra/ohne-netz)
 gg/gg_neu.js                # natur-ordnung „Was ist neu?“: six pictures at the first start of a new version (GGNEU)
 gg/gg_staende_rein.js       # v25-haerte which earlier states of a draft are kept, their names – pure, imports nothing (GGSTAENDEREIN)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)

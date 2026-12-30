@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GERAET } from '../boot/geraet.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { OHNE3D } from '../boot/ohne_3d.js';
@@ -448,7 +449,8 @@ export const TEX2 = (() => {
   function feg() {
     const t = performance.now();
     for (const r of [...WARTET]) {
-      if (!r.t || t - r.t < 6000) continue;
+      // (V63: … and one that nothing in sight has asked for in forty seconds: sixteen megabytes. When it is wanted it comes from the browser's store)
+      if (r.t ? t - r.t < 6000 : !GERAET.leicht || t - r.da < 40000) continue;
       WARTET.delete(r);
       S.leicht.n++;
       for (const l of r.L) {
@@ -466,6 +468,7 @@ export const TEX2 = (() => {
       block = m.data.slice(0, je),
       r = { t: 0, L: [], holt: false };
     const warte = () => {
+      r.da = performance.now();
       WARTET.add(r);
       if (!feger) feger = setInterval(feg, 3000);
     };

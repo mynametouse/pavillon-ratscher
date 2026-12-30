@@ -46,12 +46,13 @@ jobs:
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
           python viz3/build.py --fast --min
+          bash tools/site/wie_live.sh viz3/dist
       - name: Durch den Garten in Safari
         run: |
           mkdir -p out
           python tools/handy/server.py 9361 viz3/dist out & S=$!
-          sleep 2; curl -sI http://localhost:9361/app.js | head -1
-          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 420 || true
+          sleep 2; curl -sI http://localhost:9361/index.html | head -1
+          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 660 || true
           kill $S; tail -3 out/melde.jsonl; tail -4 out/speicher.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -84,6 +85,7 @@ jobs:
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
           python viz3/build.py --fast --min
+          bash tools/site/wie_live.sh viz3/dist
       - name: WebKit holen
         run: |
           pip install playwright

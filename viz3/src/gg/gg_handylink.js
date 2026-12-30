@@ -59,10 +59,14 @@ export const GGHANDYLINK = (() => {
         // (Safari empties what a page has stored after seven days of use without a visit; a page on the home screen counts its own days: webkit.org, „Full Third-Party Cookie Blocking and More“)
         'Plane am besten gleich in dieser App, sie behält deine Entwürfe. Der Browser kann sie löschen, wenn du die Seite eine Woche lang nicht benutzt.'
       );
+    // V62: it lies down on the phone and opens without a network (gg/gg_ohne_netz.js)
+    const netz = window.GGOHNENETZ && window.GGOHNENETZ.satz();
+    if (netz) L.push(netz);
+    else if (code) L.push('Beim ersten Mal am besten im WLAN, es sind rund 85 MB. Danach öffnet er sich dort auch <b>ohne Netz</b>, zum Beispiel draußen im Garten.'); // prettier-ignore
     L.push(
       'Jedes Gerät hat seine eigenen Entwürfe. Willst du einen mitnehmen, sichere ihn unter <b>Entwürfe</b> als Datei und lade ihn auf dem anderen Gerät.'
     );
-    el.innerHTML = `<div class="hl-k"><header><h3 id="gghandy-t">${app ? 'Entwürfe mitnehmen' : handy ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy'}</h3><button type="button" class="gg-sq sm" data-hl="zu" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+    el.innerHTML = `<div class="hl-k"><header><h3 id="gghandy-t">${app ? 'Der Garten auf diesem Gerät' : handy ? 'Auf den Home-Bildschirm' : 'Der Garten auf dem Handy'}</h3><button type="button" class="gg-sq sm" data-hl="zu" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
 <div class="hl-in">${code ? `<svg class="hl-qr" viewBox="-3 -3 ${FELDER + 6} ${FELDER + 6}" role="img" aria-label="QR-Code zur Adresse des Gartens" shape-rendering="crispEdges"><path d="M-3-3h${FELDER + 6}v${FELDER + 6}h-${FELDER + 6}z" fill="#fff"/><path d="${CODE}" fill="#1d1f1a"/></svg>` : ''}<ol${L.length < 2 ? ' class="eins"' : ''}>${L.map(z => `<li>${z}</li>`).join('')}</ol></div></div>`; // prettier-ignore
     el.hidden = false;
     const b = el.querySelector('[data-hl]');

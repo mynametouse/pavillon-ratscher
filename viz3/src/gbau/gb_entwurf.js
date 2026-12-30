@@ -121,15 +121,18 @@ export const GBENTWURF = (() => {
     }
     return !!W;
   }
-  // (two minutes after the last garden it goes: what it keeps is for the next click)
+  // (two minutes after the last garden it goes: what it keeps is for the next click. V63: half a minute on a phone)
   function bald() {
     clearTimeout(ruhe);
-    ruhe = setTimeout(() => {
-      if (OFFEN.size) return bald();
-      if (W) W.terminate();
-      W = daten = site = null;
-      VOR.clear();
-    }, 120000);
+    ruhe = setTimeout(
+      () => {
+        if (OFFEN.size) return bald();
+        if (W) W.terminate();
+        W = daten = site = null;
+        VOR.clear();
+      },
+      window.GERAET && window.GERAET.leicht ? 30000 : 120000
+    );
   }
   const auftrag = o => {
     const { _q, site: s, zeig, nebenbei, sagt, ...opt } = o,

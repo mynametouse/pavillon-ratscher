@@ -3,11 +3,17 @@
 // October. The general planner had meanwhile learnt to be used with fingers (gg/gg_finger.js: tap for click, a button for every key; shell/css/ruhig.css: its windows on a narrow screen) – here
 // Falko's own garden says, before anything else runs, that it wants the same: on whatever is used with fingers only. A laptop gets nothing of it, with a touch screen neither: its mouse counts.
 //   GERAET.finger   no mouse, no trackpad: a phone or a tablet      GERAET.handy   … with the narrower side under 600 points: a phone
+//   GERAET.leicht   V63 (Falko, 30.12.2026, 10:30: „Läuft es am Handy gut? … Ggf. eigene Handy Version bauen soweit wie nötig“): on a phone or a tablet the garden takes less memory. Safari
+//                   closes a page on an iPhone at about 1.5 GB, the pictures and nets of the graphics card counted in (webkit.org, bug 268816); the garden stood at 1.4 while it loaded.
+//                   So: the largest pictures at half their size – a phone has a quarter of a laptop's points –, no village green with its lime trees 250 m away, and what is on the
+//                   graphics card does not lie in the page's own memory as well (core/netz_leicht.js). ?leicht=0|1 (docs/features/auf-dem-handy.md, „Die leichte Fassung“)
 import { FINGERWORT } from '../grund/sprache/finger.js';
 export const GERAET = (() => {
   const mq = q => !!(window.matchMedia && matchMedia(q).matches),
     finger = mq('(hover: none) and (pointer: coarse)'),
     handy = finger && Math.min(window.innerWidth, window.innerHeight) < 600,
+    wahl = (location.search.match(/[?&]leicht=(\d)/) || [])[1],
+    leicht = wahl ? wahl === '1' : finger,
     D = document.documentElement.dataset;
   // (the general planner says it in its page's head for everybody: viz3/planer/bauen3d.py)
   if (finger && !D.finger) {
@@ -16,6 +22,6 @@ export const GERAET = (() => {
     FINGERWORT.an();
   }
   if (handy) D.handy = '1';
-  return { finger, handy };
+  return { finger, handy, leicht };
 })();
 window.GERAET = GERAET;

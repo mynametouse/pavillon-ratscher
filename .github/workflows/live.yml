@@ -58,6 +58,8 @@ jobs:
           if git ls-remote --exit-code --heads origin filme >/dev/null; then
             git fetch -q --depth 1 origin filme && rm -rf "$RUNNER_TEMP/site/filme" && mkdir -p "$RUNNER_TEMP/site/filme" && git archive FETCH_HEAD | tar -xf - -C "$RUNNER_TEMP/site/filme"
           fi
+          # V62: every file with its hash, for the worker that keeps the garden on phones (viz3/extra/ohne-netz)
+          python tools/site/dateien.py "$RUNNER_TEMP/site"
           cd "$RUNNER_TEMP/site"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A

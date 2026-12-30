@@ -1,5 +1,6 @@
 // ---------- environment: sky, sun, ground, terrain, neighbours ----------
 import * as THREE from 'three';
+import { GERAET } from '../boot/geraet.js';
 import { LATE } from '../core/late.js';
 import { BASE, HQ0, OFFLINE, QS, R, rnd, rr, scene, V } from '../core/head.js';
 import {
@@ -257,6 +258,11 @@ export const hemi = new THREE.HemisphereLight(0xcfe0f2, 0x7c786a, 0.35);
 scene.add(hemi);
 // fallback environment from the sky until the HDRI arrives
 export const pmrem = new THREE.PMREMGenerator(R);
+// V63: on a phone what is mirrored is half as fine – five pictures of six megabytes each
+if (GERAET.leicht) {
+  const s = pmrem._setSize;
+  pmrem._setSize = n => s.call(pmrem, Math.min(n, 128));
+}
 {
   const es = new THREE.Scene();
   es.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
@@ -264,7 +270,8 @@ export const pmrem = new THREE.PMREMGenerator(R);
 }
 // ---------- near ground (240 x 240 m): painted overview + photo lawn / gravel detail ----------
 export const GSZ = 240,
-  GPX = OFFLINE ? 4096 : HQ0 ? 3072 : 2048;
+  GPX = OFFLINE ? 4096 : HQ0 ? 3072 : 2048,
+  GPM = GERAET.leicht ? 1024 : GPX; // V63: the paint of the overview – the edges of ways and beds are in the mask, the grain comes from the photos (seventeen megabytes)
 export const toPxF = p => (x, y) => [((x + GSZ / 2) / GSZ) * p, ((GSZ / 2 - y) / GSZ) * p];
 // garden paths (gravel): bridge over the stream in the north → between carport and bungalow → front door on the east side; branches to the caravan, bungalow, wash house, greenhouse, wooden house
 // (?lage=echt: from the real gate at the north-east corner, west of the bungalow where it really stands – the points in the drawing's frame)
@@ -388,15 +395,18 @@ function padFill(g, toPx) {
     b = toPx(7.2, -1.2);
   g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
 }
-let gpaint = mkCanvasG(GPX);
+let gpaint = mkCanvasG(GPM);
 export let gmask = mkCanvasG(GPX);
 {
-  const g = gpaint.getContext('2d'),
-    p = GPX,
+  const g = gpaint.getContext('2d'), // (GPM: its points)
+    p = GPM,
     toPx = toPxF(p);
   g.fillStyle = '#71834d';
   g.fillRect(0, 0, p, p);
-  if (TEMPO.an) BODENMALEN.korn(g, p, '#71834d');
+  // V63: the specks take their turn in the page's one row of random numbers before the trees do. On a phone there were fewer of them, and so every tree of Falko's garden stood
+  // turned another way there than on the laptop. Now the row goes on from the same place everywhere
+  const ZAEHL = OFFLINE ? 4096 : 3072;
+  if (TEMPO.an) BODENMALEN.korn(g, p, '#71834d', ZAEHL);
   else {
     g.globalAlpha = 0.4; // natur-boden: (seen from above these grains were spots all over the neighbours' meadows)
     for (let k = 0; k < (p * p) / 90; k++) {
@@ -405,6 +415,7 @@ export let gmask = mkCanvasG(GPX);
       g.fillStyle = '#' + c.getHexString();
       g.fillRect(rnd() * p, rnd() * p, rr(1, 3), rr(1, 4));
     }
+    rnd.vor(7 * (Math.ceil((ZAEHL * ZAEHL) / 90) - Math.ceil((p * p) / 90)));
     g.globalAlpha = 1;
   }
   for (let k = 0; k < 70; k++) {
@@ -597,6 +608,7 @@ gpTex.colorSpace = THREE.SRGBColorSpace;
 gpTex.anisotropy = ANISO;
 const gmTex = new THREE.CanvasTexture(gmask);
 gmTex.anisotropy = ANISO;
+if (GERAET.leicht) gmTex.type = THREE.UnsignedShort4444Type; // V63: sixteen steps are enough for a soft edge (eleven megabytes)
 // (v60: painted once and never again – from here on only their textures know them, core/netz_leicht.js)
 whenLoaded(() => (gpaint = gmask = null));
 // (natur-boden: the litter under the trees is in the map of the ground now, garden/boden_echt.js)

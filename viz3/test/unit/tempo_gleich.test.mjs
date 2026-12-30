@@ -36,3 +36,18 @@ test('the grain of the ground as a tile leaves the sequence where the single spe
   BODENMALEN.korn(g, p, '#71834d');
   assert.equal(rnd(), b);
 });
+
+test('V63: ein kleineres Bodenbild (Handy) lässt die Reihe dort, wo das große sie lässt – dieselben Bäume auf jedem Gerät', () => {
+  const nix = () => {},
+    g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : nix), set: (o, k, v) => ((o[k] = v), true) }),
+    a = rnd.stand(),
+    nach = [];
+  globalThis.document = { createElement: () => ({ getContext: () => g }) };
+  for (const p of [3072, 2048, 1024]) {
+    rnd.stand(a);
+    BODENMALEN.korn(g, p, '#71834d', 3072);
+    nach.push(rnd());
+  }
+  assert.equal(nach[1], nach[0]);
+  assert.equal(nach[2], nach[0]);
+});

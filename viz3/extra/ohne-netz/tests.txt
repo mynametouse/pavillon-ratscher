@@ -1,0 +1,9 @@
+# ohne-netz (V62): der Garten auf dem Handy öffnet sich ohne Netz (gg/gg_ohne_netz.js, dist/sw.js). Dazu, was seine Sätze und Karten liest, und das Handy selbst.
+natur_handy:ohnenetz
+natur_handy:garten,fenster
+natur_handy:lernen,speicher
+natur_entwurf:richtig
+natur_ordnung
+natur_einfuehrung
+natur_v54
+v27_menue

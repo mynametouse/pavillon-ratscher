@@ -1,0 +1,3 @@
+# ohne-netz-b (V62): die drei roten Prüfungen noch einmal – Länge des Tipps (Einheitentest), sein Fenster, der Server, dem der Browser bei einem Film auflegt.
+natur_handy:ohnenetz
+natur_handy:garten,fenster

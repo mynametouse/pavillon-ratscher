@@ -1,0 +1,18 @@
+# handy-leicht (V63): die leichte Fassung fürs Handy (GERAET.leicht) – Bilder halb so fein, Netze schmaler, was niemand sieht, schläft, Töne auf Wunsch (core/netz_schmal.js, netz_leicht.js,
+# audio/ton_lager.js); dazu, was am Laptop dieselben Dateien benutzt: Boden, Stauden, Klang, der Weg zurück nach einem Absturz, die Karten von „Was ist neu?“
+natur_handy:speicher,garten
+natur_handy:fenster,werkstatt
+natur_handy:geniessen,spiele
+natur_handy:hand,lernen
+natur_handy:ohnenetz
+natur_stauden
+natur_boden
+natur_klang
+natur_laden
+natur_fluss
+natur_entwurf:richtig
+natur_ordnung
+natur_einfuehrung
+natur_v54
+v27_menue
+ohne_3d

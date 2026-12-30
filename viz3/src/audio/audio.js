@@ -1,6 +1,8 @@
 // ===================== sound: real recordings (CC0 / CC BY), synthesized fallback =====================
 import * as THREE from 'three';
+import { GERAET } from '../boot/geraet.js';
 import { LATE } from '../core/late.js';
+import { tonLager } from './ton_lager.js';
 import { KERN } from '../core/kern.js';
 import { MELDUNG } from '../core/meldung.js';
 import { SAVE } from '../core/save.js';
@@ -138,7 +140,9 @@ export const audio = (() => {
     tmr.push(setTimeout(fn, ms));
     if (tmr.length > 60) tmr.splice(0, 30);
   };
-  const has = k => BUF[k] && BUF[k].length;
+  let lager = null; // V63: on a phone, what unpacks a sound when it is asked for (audio/ton_lager.js)
+  const liegt = k => BUF[k] && BUF[k].length,
+    has = k => (lager && lager.hole(k), liegt(k));
   const pick = k => BUF[k][Math.floor(Math.random() * BUF[k].length)];
   const gain = v => {
     const g = ctx.createGain();
@@ -308,6 +312,22 @@ export const audio = (() => {
   function loadAll() {
     if (loading) return;
     loading = true;
+    later(() => {
+      if (!has('amb_wind')) startSynthWind();
+    }, 2500);
+    if (GERAET.leicht) {
+      lager = tonLager({
+        ctx,
+        man: SNDMAN,
+        saetze: (window.VOICEMAN && VOICEMAN.lines) || [],
+        basis: BASE + 'snd/',
+        da(kind, buf) {
+          (BUF[kind] || (BUF[kind] = [])).push(buf);
+          if (kind.startsWith('amb_')) startLoops();
+        },
+      });
+      return;
+    }
     for (const s of SNDMAN) {
       fetch(BASE + 'snd/' + s.file)
         .then(r => {
@@ -333,9 +353,6 @@ export const audio = (() => {
         })
         .catch(() => {});
     }
-    later(() => {
-      if (!has('amb_wind')) startSynthWind();
-    }, 2500);
   }
   // v25-erleben: where one listens from above the garden planned, and on the way down into it. It was a fixed point beside the pavilion: whoever looked at the
   // other end of the garden heard its middle, and going in changed nothing – the plan sounded like the lawn. Now the ear goes with the camera: half the way
@@ -409,9 +426,9 @@ export const audio = (() => {
       s.onended = () => res(true);
     });
   }
-  function voice(id, x, y, { vol = 1.2, ref = 7 } = {}) {
+  async function voice(id, x, y, { vol = 1.2, ref = 7 } = {}) {
+    const b = lager ? ready() && (await lager.satz(id)) : BUF['v:' + id] && BUF['v:' + id][0];
     return new Promise(res => {
-      const b = BUF['v:' + id] && BUF['v:' + id][0];
       if (!ready() || !b) {
         res(false);
         return;
@@ -481,7 +498,7 @@ export const audio = (() => {
     delete posLoops[name];
   }
   function loopNode(kind, dest) {
-    if (loops[kind] || !has(kind)) return null;
+    if (loops[kind] || !liegt(kind)) return null;
     const s = ctx.createBufferSource();
     s.buffer = BUF[kind][0];
     s.loop = true;
@@ -497,8 +514,8 @@ export const audio = (() => {
   function startLoops() {
     if (!ctx) return;
     for (const k of ['amb_birds_day', 'amb_wind', 'amb_dusk']) loopNode(k, nat); // natur-klang: nat
-    if (has('amb_stove')) loopNode('amb_stove', sfx);
-    if (has('amb_wind') && windSynth) {
+    if (liegt('amb_stove')) loopNode('amb_stove', sfx);
+    if (liegt('amb_wind') && windSynth) {
       windSynth.gain.setTargetAtTime(0, ctx.currentTime, 1);
     }
   }
@@ -833,6 +850,12 @@ export const audio = (() => {
     const fire = window.STOVE ? LATE.STOVE.level() : tod !== 'day' ? 1 : 0; // V14: the fire burns once it has been lit (game/quests.js)
     stoveVol = inEG && fire > 0 ? THREE.MathUtils.clamp(0.9 / (ds * ds + 0.6), 0, 0.9) * fire : 0;
     if (loops.amb_stove) loops.amb_stove.g.gain.setTargetAtTime(stoveVol, t, 0.3);
+    // (V63: on a phone what surrounds one is unpacked when it is to be heard: a minute of birds takes five megabytes)
+    if (lager) {
+      lager.hole('amb_wind');
+      lager.hole(day ? 'amb_birds_day' : 'amb_dusk');
+      if (stoveVol > 0.01) lager.hole('amb_stove');
+    }
     if (!greeted && ctx.state === 'running') {
       greeted = true;
       toast(
@@ -914,7 +937,7 @@ export const audio = (() => {
     hasLoop: name => !!posLoops[name],
     spatial,
     has: k => !!(ctx && has(k)),
-    hasVoice: id => !!(ctx && BUF['v:' + id]),
+    hasVoice: id => !!(ctx && (lager ? lager.kennt(id) : BUF['v:' + id])),
     voiceBuf,
     // the player's volumes 0–1: gesamt, stimmen, umgebung, effekte, musik (saved: pav-ton-v1)
     vol(k, v) {
@@ -943,6 +966,7 @@ export const audio = (() => {
       return ctx && has(k) ? pick(k) : null;
     },
     inside: () => insideNow(),
+    lager: () => lager && lager.S, // V63
     loaded() {
       return Object.fromEntries(Object.entries(BUF).map(([k, v]) => [k, v.length]));
     },
