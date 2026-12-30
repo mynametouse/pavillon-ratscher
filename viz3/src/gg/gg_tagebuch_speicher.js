@@ -42,7 +42,12 @@ export const GGTBSPEICHER = (() => {
       new Promise((ja, nein) => {
         const I = idb();
         if (!I) return nein(new Error('keine Datenbank'));
-        const t = setTimeout(() => nein(new Error('antwortet nicht')), 6000);
+        // (six seconds, counted in pieces: a page that is busy at a stretch, as at the start, had one long clock run out before it looked whether the answer
+        // was there – and said that this browser keeps nothing)
+        let t = 0,
+          n = 0;
+        const uhr = () => (t = setTimeout(() => (++n > 24 ? nein(new Error('antwortet nicht')) : uhr()), 250));
+        uhr();
         let r = null;
         try {
           r = I.open(NAME, 1);
