@@ -748,7 +748,7 @@ export const GGEIN = (() => {
     S.tippT = S.uhr;
     S.tippAn = id;
     S.tippS = 14;
-    el.tipp.innerHTML = `<svg class="gg-ic" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.600 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/></svg><p>${esc(RN.TIPP[id])} <button type="button" class="ge-leise" data-get="aus">Keine Tipps mehr</button></p><button type="button" class="gg-sq sm" data-get="zu" aria-label="Verstanden" title="Verstanden"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button>`;
+    el.tipp.innerHTML = `<svg class="gg-ic" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.600 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/></svg><p>${esc(RN.tippText(id, !!(window.GGFINGER && window.GGFINGER.an())))} <button type="button" class="ge-leise" data-get="aus">Keine Tipps mehr</button></p><button type="button" class="gg-sq sm" data-get="zu" aria-label="Verstanden" title="Verstanden"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button>`;
     el.tipp.hidden = false;
     tippLage();
   }

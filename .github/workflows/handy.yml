@@ -17,11 +17,11 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     runs-on: ${{ matrix.mac }}
-    # (macos-15 is the one GitHub gives: five minutes of waiting on 30.12.2026; macos-26 and macos-latest never came)
+    # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15]
+        mac: [macos-15, macos-15-intel]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
           mkdir -p out
           python tools/handy/server.py 9361 viz3/dist out & S=$!
           sleep 2; curl -sI http://localhost:9361/app.js | head -1
-          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 300 || true
+          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 420 || true
           kill $S; tail -3 out/melde.jsonl; tail -4 out/speicher.txt
       - uses: actions/upload-artifact@v4
         if: always()

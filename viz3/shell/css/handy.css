@@ -13,7 +13,7 @@
 /* (Safari zooms into a field whose letters are smaller than 16 px, and stays there) */
 :root[data-handy] :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){font-size:16px!important}
 /* the short notice: as wide as it may be, in the middle */
-:root[data-handy] body[data-gg="1"][data-gg="1"][data-gg="1"]:not([data-gggenuss="1"]) .toast{left:12px;right:12px;max-width:min(440px,calc(100vw - 24px))}
+:root[data-handy] body[data-gg="1"][data-gg="1"][data-gg="1"]:not([data-gggenuss="1"]) .toast{left:12px;right:12px;max-width:min(440px,calc(100vw - 24px));transform:none}
 @media (orientation:portrait){
 /* a tip lies where nothing is read just now: over the lower cards, and in the picture above a sheet */
 :root[data-handy] #p-3d>#ggtipp,:root[data-handy] #ggtipp{left:12px!important;right:12px;top:auto!important;bottom:calc(142px + env(safe-area-inset-bottom,0px));width:auto;transform:none!important}

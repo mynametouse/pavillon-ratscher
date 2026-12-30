@@ -24,7 +24,7 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
     echo "$N $W $P ${M:-$(ps -o rss= -p "$P" | awk '{printf "%.0f MB (rss)", $1 / 1024}')}" >> "$OUT/speicher.txt"
   done
 done
-xcrun simctl spawn "$ID" log show --last 8m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
+xcrun simctl spawn "$ID" log show --last 10m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
 grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
 # what the process that draws has to say, and why it went, if it did (the simulator's processes are the Mac's: their crash reports lie with the Mac's)
 grep 'WebKit.GPU' "$OUT/alles.log" | grep -iE 'error|fail|assert|ANGLE|MTL|metal|shader|fault' | cut -c1-600 | tail -150 > "$OUT/gpu.log"; rm -f "$OUT/alles.log"
