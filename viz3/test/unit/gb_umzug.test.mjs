@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GBUMZUG } from '../../src/gbau/gb_umzug.js';
-import { GBVOR } from '../../src/gbau/gb_vor.js';
+import { GBVORDAT } from '../../src/gbau/gb_vor_daten.js';
 import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
@@ -29,7 +29,7 @@ const J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
   WIE = { nach: (x, y) => [-1.2298 + x * c + y * s, -0.7766 - x * s + y * c], achse: ACHSE, ...GGORT.RATSCHER },
   // the settings as they are preset (gg/gg_ideen.js UMBAU_VOR), the places for the garage of the proposals of the 25th
   VOR = { garage: ['versetzen', 'abreissen', 'farbe'], werkstatt: ['versetzen', 'farbe'], holzhaus: ['anbau', 'farbe'], bungalow: ['anbau', 'farbe'], carport: ['anbau', 'farbe'], greenhouse: ['versetzen', 'abreissen'], washhouse: ['versetzen', 'abreissen', 'farbe'] }, // prettier-ignore
-  plaetze = ['neben', 'gang', 'fluegel'].map(v => ({ v, ...GBVOR.bestand('garage', v, { nach: (x, y) => [x, y], da: {} }).garage })), // prettier-ignore
+  plaetze = ['neben', 'gang', 'fluegel'].map(v => ({ v, m: GBVORDAT.GARAGE[v].slice(0, 2), h: GBVORDAT.GARAGE[v][2] })), // (as gg/gg_ideen.js umzug reads them)
   plan = (anders = {}) => GBUMZUG.plan(S0, { darf: { ...VOR, ...anders }, plaetze }),
   fuss = (S, k) => S.buildings.filter(b => b.key === k).map(b => b.foot);
 GBIDEEN.dinge = GGDATEN;

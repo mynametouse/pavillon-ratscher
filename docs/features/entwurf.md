@@ -49,7 +49,7 @@ Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene
 | `mulde` | 12 % der Dachfläche bei Sand, 17 % bei Lehm, 20 % bei Ton, 25 cm tief, 3 m von Haus und Nachbar (2 m, wenn es eng ist); `rinne()` legt das Kiesbett vom Fallrohr, unter Belag ein Rohr | `entwurf_plan.js` |
 | `ranken` | Kletterpflanzen an den Hauswänden, nach Sonne und Nachbarrecht | `entwurf_pflanzung.js` |
 
-Zwei Grundstücke zum Ausprobieren: `ENTWMUSTER.KLEIN` (`innenhof`, `handtuch`), auch für die Fotos (`tools/planer/bilder.py`). Tests: `natur_vorlagen_klein.test.mjs`. Der alte Generator („Bestand darf sich ändern“) kennt diese vier nicht, sie haben kein `alt`.
+Zwei Grundstücke zum Ausprobieren: `ENTWMUSTER.KLEIN` (`innenhof`, `handtuch`), auch für die Fotos (`tools/planer/bilder.py`). Tests: `natur_vorlagen_klein.test.mjs`. Seit V65 gibt es sie auch mit „Bestand darf sich ändern“.
 
 **Eine Vorlage dazu:** ein Eintrag in `LISTE` (`formen`, `ecken`, `mitte`, `belag`, `pflanz`, `programm`, `licht`), ihre Texte in `englisch.json`, dann `natur_vorlagen:<id>` laufen lassen und ihre Fotos machen (unten). Kein Thema zweimal; was fast gleich wäre, wird ein Wort in `such`.
 
@@ -64,7 +64,7 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 | `gg/gg_ort.js` GGORT | rein: `GGIDEEN.site0()` (Falkos Zeichnung) → das Grundstück, wie der Motor es liest (Norden oben, Belag und Wege von heute, Höhen, Türen der Reihe nach), und eine Idee wieder zurück in die Zeichnung. `feld: true`: Nachbarn sind Weide und Acker, dort gilt der doppelte Abstand. `ETWA`: Preis und Stunden jeder Vorlage, wie der Browser-Test sie gemessen hat |
 | `gg/gg_ideen.js` `ort()`, `heim()` | der Weg hin und her; auf der Seite des Planers ist beides nichts, dort ist das Grundstück schon so gebaut |
 | `gg/gg_ideen.js` `site0()` | wird neu gelesen, sobald etwas von heute von Hand berichtigt wurde: Häuser, Grenze, Zäune, Bäume, Sträucher, kleine Dinge. Ein Baum, der „fehlt“, ist keiner mehr |
-| `gg/gg_ideen.js` „Bestand darf sich ändern“ | dieselben Vorlagen mit dem alten Generator, der Häuser versetzen, anbauen und streichen kann (`alt` in der Liste); „Noch eine Fassung“ zeichnet eine andere |
+| `gg/gg_ideen.js` „Bestand darf sich ändern“ | seit V65 dieselben Vorlagen vom selben Motor, auf dem Grundstück, wie es mit versetzter Garage aussieht (unten) |
 | `grund/entwurf_ein.js` ENTEIN | Regal und Fenster, für beide Seiten |
 | `gg/gg_fertig.js` GGFERTIG | der Garten, der liegt: zwei Plätze zum Hinschauen, Abendlicht, „Ausruhen“ |
 | `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`), nichts von heute davor |
@@ -82,6 +82,32 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - **Noch nicht:** Boden formen und Stufen. Kennt der Katalog der Seite `boden-eben` nicht, zeichnet der Motor keine ebenen Plätze und keine Treppen; sobald `grund/formen/` in der Basis hängt, kommt es von selbst.
 - **Der Preis** auf der Karte und in der Leiste zählt Dinge und Beete, nicht die einzelnen Bäume und Sträucher (rund 5 % mehr).
 - **Tests:** `viz3/test/unit/natur_vorlagen.test.mjs`, `natur_entwurf.test.mjs` (Falkos Grundstück als Datei: `fixtures/garten_site0_echt.json`), `planer_vorschlaege_urteil.test.mjs` (dieselben Vorlagen auf den Beispiel-Grundstücken), im Browser `natur_vorlagen`, `natur_entwurf` (von Garten zu Garten: `natur_entwurf:zurueck`).
+
+## V65 (30.12.2026): lesen, vergleichen, umbauen
+
+**Der Plan im Fenster** (`entwurf_blatt.js` ENTBLATT, `entwurf_namen.js`, `entwurf_orte.js` ENTORTE). Auf Falkos Laptop waren die Namen vier bis fünf Punkte hoch, „Bungalow“ stand dreimal da, neben dem schmalen Plan war alles leer.
+
+- Zeichnung und Schrift sind getrennt: Die Zeichnung ist ein SVG ohne Namen, die Namen liegen als Text der Seite darüber, 13 Punkte hoch (Handy 12), und werden bei jeder Größe neu verteilt. Reihenfolge: Terrasse, Haus, Räume des neuen Gartens, Hütten von heute, Rest. Ein Haus aus mehreren Teilen hat einen Namen, ein Name steht auf seinem Ding oder gleich daneben, höchstens ein Viertel des Bildes ist Schrift. Was keinen Platz fand, zeigt der Zeiger.
+- Lange schmale Grundstücke liegen quer, Norden links wie auf den Karten, wenn sie dadurch mindestens 15 % größer werden (`ENTORTE.lage`); die Nadel dreht mit. Falkos Garten: 10,7 statt 7,2 Punkte je Meter.
+- Neben einem Garten klappen die Wünsche weg (Knopf „Wünsche angeben“ oben), unter 1440 Punkten Breite.
+- `D.text.von[i]` sagt, wovon Satz i handelt; `ENTORTE.formen` macht daraus Umrisse, `ENTORTE.bei` findet zum Ort den Satz. Zeigen markiert auf der anderen Seite, auf dem Handy ein Fingertipp; dort bleibt der Plan beim Lesen oben stehen.
+- Klick, Mausrad, zwei Finger, doppeltes Tippen vergrößern; in Bewegung wird nur das fertige Bild geschoben (CSS), in Ruhe neu gezeichnet. Zurück: „Ganzer Plan“ oder Escape. Mit „Warum so?“ geöffnet schließt Escape das Fenster, und die anderen Gärten werden erst gezeichnet, wenn man sie sehen will.
+- Die Pläne auf den Karten sind auf das Byte dieselben.
+
+**Die Karten der Übersicht** (`entwurf_hier.js` ENTHIER): der Satz der Vorlage, dann was ihr Hauptstück hier findet (Abendsonne am Feuer, Sonne am Gemüse), Stunden, Preis. Nachbarn sprechen nie vom Gleichen. Eine neue Vorlage bekommt ihren Satz über `ecken[0]` oder einen Eintrag in `STUECK`.
+
+**Pflegestunden aus einer Hand:** `ENTGUETE.proWoche` rundet auf halbe Stunden, `ENTGUETE.pflege` hat die Worte. Vorher sagte derselbe Garten 2 h (Tabelle `GGORT.ETWA`, an einer älteren Fassung gemessen), 1,5 (neu gezeichnet) und „eine Stunde“ (Zahlen im Fenster, auf ganze Stunden gerundet). `entwurf_karten.test.mjs` zeichnet alle Vorlagen auf dem echten Boden (`fixtures/garten_boden_echt.json`) und wird rot, wenn die Tabelle mehr als eine halbe Stunde oder bei mehr als zwei Gärten abweicht. Hat das Fenster gerechnet, sagen die Karten im Regal danach dieselbe Zahl.
+
+**„Bestand darf sich ändern“** (`gbau/gb_umzug.js` GBUMZUG, rein). Vor dem Motor wird entschieden, welches Haus wo steht, für alle Vorlagen gleich, damit man sie vergleichen kann:
+
+1. `plan()` prüft, was die Einstellungen erlauben: Garage, Gewächshaus, Waschhaus. Versetzt oder abgerissen wird nur, was im Blick von der Terrasse steht und dort mindestens acht Meter Aussicht nimmt. Heute ist das nur die Garage. Sie geht auf den ersten freien Platz aus `gb_vor_daten.js` (neben der Werkstatt, mit Durchgang, als Flügel am Werkhof); die ersten beiden liegen heute unter dem Dach der Werkstatt, darum wird es der Flügel. Darf sie nur abgerissen werden, kommt sie weg.
+2. Ein neues Dach genügt: Auf der freien Betonplatte steht eine Pergola mit langem Tisch. Bleibt die Garage, bekommt ein Haus eine überdachte Terrasse oder ein Vordach, sofern „Terrasse, Vordach, Pergola“ erlaubt ist. „Schuppen, Lager“ baut einen Schuppen an, wo jemand es erlaubt.
+3. `ort()` macht daraus das Grundstück, `GGIDEEN.ort()` gibt es dem Motor. Regal, Fenster, Preise und Wünsche laufen ohne Sonderweg. `GGIDEEN.heim(idee, id)` legt Umzug, Anbau, Farbe der Häuser und Weggeräumtes in den Entwurf.
+4. Was sich ändert und was es bringt, steht über den Karten, im Fenster als erster Satz und markiert im Plan.
+
+- **Kosten:** Mit dem Schalter werden alle Vorlagen gezeichnet (im Hintergrund, rund eine halbe Minute), Preise mit Farbe und Anbau. Die Tabelle `ETWA` gilt dort nicht.
+- **Offen:** Die Werkstatt rückt nicht (kein Garten gewinnt dadurch), Gewächshaus und Waschhaus bleiben aus demselben Grund. Alle Vorlagen teilen sich eine Anordnung; eigene Ideen je Vorlage für die Platte (Sauna, Teehaus, Glashaus aus `gb_vor_daten.js`) wären der nächste Schritt. Der Umzug der Garage selbst (Gehwegplatten, drei Tage zu viert) steht nicht im Preis.
+- **Tests:** `entwurf_blatt`, `entwurf_karten`, `gb_umzug` (Node), im Browser `entwurf_fenster:plan` und `stil_umbau`.
 
 ## Geprüft am 28.12.2026
 

@@ -136,10 +136,10 @@ export const GGIDEEN = (() => {
       U0 = R.umbau || (R.umbau = umbauLies()),
       key = JSON.stringify(Object.keys(U0).map(k => [...U0[k]].sort()));
     if (UM && UM.s0 === s0 && UM.key === key) return UM;
-    const V = window.GBVOR,
+    const V = window.GBVORDAT,
       wie = { nach: LAGE.nach, achse: GBLAGE.achse, hoehe: KERN.ground, ...GGORT.RATSCHER },
       // (where the garage may stand: worked out for the proposals of the 25th of December, gbau/gb_vor_daten.js)
-      plaetze = V ? ['neben', 'gang', 'fluegel'].map(v => ({ v, ...V.bestand('garage', v, { nach: (x, y) => [x, y], da: {} }).garage })) : [], // prettier-ignore
+      plaetze = V ? ['neben', 'gang', 'fluegel'].map(v => ({ v, m: V.GARAGE[v].slice(0, 2), h: V.GARAGE[v][2] })) : [], // prettier-ignore
       darf = Object.fromEntries(Object.entries(U0).map(([k, S]) => [k, [...S].filter(a => a !== 'abreissen' || GBBEST.wegOk(k))])), // prettier-ignore
       plan = GBUMZUG.plan(s0, { darf, plaetze, name: GBBEST.name }),
       dinge = weichtDinge(),
