@@ -265,7 +265,10 @@ function schritt2() {
     weg = setTimeout(() => sag(meldung, ''), 9000);
   };
   // (one garden of a colony has been found: near enough to see its hedges)
-  grenze.gefunden = k => karte.passe(k, { rand: 120, hoechstens: 20.3 });
+  grenze.gefunden = k => {
+    const { width, height } = karte.el.getBoundingClientRect();
+    karte.passe(k, { rand: Math.min(120, 0.17 * Math.min(width, height)), hoechstens: 20.3 });
+  };
   zwei = {
     frage,
     satz,
@@ -372,8 +375,10 @@ function neuZwei() {
         grenze.art('zeichnen');
         karte.zeige(lon, lat, Math.max(karte.ort().zoom, 20));
       };
-    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [selbst, T('Selbst zeichnen')], [() => grenze.garten('ganz'), T('Ganze Anlage')]] : [[selbst, T('Selbst zeichnen')]]; // prettier-ignore
-    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), ...knoepfe.filter(Boolean).flatMap(([onclick, t]) => [el('button', { type: 'button', onclick }, t), ' '])); // prettier-ignore
+    // (drawing by hand is one of the two buttons above; here it goes near enough at the same time, where nothing was found)
+    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [() => grenze.garten('ganz'), T('Ganze Anlage')]] : [[selbst, T('Selbst zeichnen')]]; // prettier-ignore
+    zwei.kolonie.dataset.art = g.garten ? 'gezeichnet' : 'achtung';
+    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), el('span', { class: 'reihe' }, ...knoepfe.filter(Boolean).map(([onclick, t]) => el('button', { type: 'button', onclick }, t)))); // prettier-ignore
   }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;

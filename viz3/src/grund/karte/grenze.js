@@ -848,7 +848,7 @@ export const GRENZE = (() => {
         titel: v.wie === 'osm' ? T('In OpenStreetMap eingezeichnet.') : T('Vom Luftbild abgelesen.'),
         saetze: [
           v.nummer && T('Dort hat er die Nummer {n}.', { n: v.nummer }),
-          g.hand ? T('Du hast sie geändert.') : v.wie === 'osm' ? T('Schau, ob die Linie auf deinen Hecken und Zäunen liegt.') : T('Hecken, Zäune und Wege verraten die Grenze, auf etwa einen Meter genau. Schau, ob sie stimmt.'), // prettier-ignore
+          g.hand ? T('Du hast sie geändert.') : v.wie === 'osm' ? T('Schau, ob die Linie auf deinen Hecken und Zäunen liegt.') : T('Hecken, Zäune und Wege verraten die Grenze, auf etwa einen Meter genau.'), // prettier-ignore
         ].filter(Boolean),
         achtung: !g.hand,
       };

@@ -142,6 +142,8 @@ p { margin: 0 0 10px }
 .herkunft:is([data-art=geaendert], [data-art=gezeichnet]) { border-color: var(--rand); background: var(--grund) }
 .herkunft[data-art=achtung] { border-color: #e2a21d; background: var(--hinweis) }
 .herkunft button, .gp-schutz details button { display: block; margin: 7px 0 2px; border: 1px solid var(--linie); background: var(--feld); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 550 }
+.herkunft .reihe { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 2px }
+.herkunft .reihe button { margin: 0 }
 .herkunft button:hover, .gp-schutz details button:hover { border-color: var(--tinte) }
 .stuecke { list-style: none; margin: 0 0 10px; padding: 0 }
 .stuecke li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px }

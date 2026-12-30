@@ -57,7 +57,7 @@ with lib.browser() as b:
     ck('over a colony the planner says so and asks for a click into one’s own', 'Klick mitten in deinen' in sagt(pg), sagt(pg)[:200])
     werte = []
     for i, (wo, dx, dy) in enumerate([((0, 0), 0, 0), ((2, -1), 2, 4), ((-3, 1), -3, -5), ((1, 1), 1, 6)]):
-        x, y = mitte(GAERTEN[wo]); d = dreh(dx, dy); klick(pg, x + d[0], y + d[1]); gefunden(pg); s = stand(pg); werte.append(round(gleich(ring(pg), GAERTEN[wo]), 2) if s.get('garten') else 0); bild(pg, f'2-garten-{i + 1}')
+        x, y = mitte(GAERTEN[wo]); d = dreh(dx, dy); pg.evaluate('p => PLANER.karte.zeige(p[0], p[1], 19.6, { sofort: true })', list(ort(x + 4, y - 3))); ruhe(pg); klick(pg, x + d[0], y + d[1]); gefunden(pg); s = stand(pg); werte.append(round(gleich(ring(pg), GAERTEN[wo]), 2) if s.get('garten') else 0); bild(pg, f'2-garten-{i + 1}')
     ck('a click finds the garden under it, wherever one clicks', min(werte) > .75, werte); t = sagt(pg)
     ck('it is a garden of its own: the words say so', s['garten']['wie'] == 'foto' and 'Welcher Garten ist es?' in t and 'Das ist mein Garten' in t and 'Vom Luftbild abgelesen' in t and 'Schrebergarten in der Anlage „Musterkolonie“' in t and 'Flurstück 9' not in t, t[:900])
     ck('near enough to see its hedges', pg.evaluate('PLANER.karte.ort().zoom') > 19.9, pg.evaluate('PLANER.karte.ort()'))
@@ -72,9 +72,9 @@ with lib.browser() as b:
     ck('and a click into it means one garden again', bool(s.get('garten')) and gleich(ring(pg), GAERTEN[0, 0]) > .75, s['flaeche'])
 
     # ---- kept, and taken along into the garden ----
-    fl = s['flaeche']; pg.wait_for_timeout(900); pg.reload(wait_until='load'); ruhe(pg); s = stand(pg); pg.wait_for_timeout(800)
+    fl = s['flaeche']; pg.wait_for_timeout(900); pg.goto('about:blank'); pg.goto(URL, wait_until='load'); pg.wait_for_function('window.PLANER && PLANER.grenze.stand().zu'); ruhe(pg); s = stand(pg); pg.wait_for_timeout(800)
     ck('after a reload it is still there', abs(s['flaeche'] - fl) < 1 and s['garten'] and 'Das ist mein Garten' in sagt(pg), [s['flaeche'], fl])
-    P = json.loads(pg.evaluate("JSON.stringify(PLANER.grenze.paket())")); q = [x for x in P['quellen'] if 'Grenze' in x['was']]
+    P = json.loads(pg.evaluate("JSON.stringify(PLANER.grenze.paket().paket)")); q = [x for x in P['quellen'] if 'Grenze' in x['was']]
     ck('its source goes with it: read from the photo, and whose photo it is', len(q) >= 1 and 'Luftbild' in q[0]['was'] and 'GDI-Th' in q[0]['von'], q)
     knopf('Ganze Anlage').click(); pg.wait_for_function('!PLANER.grenze.stand().garten && PLANER.grenze.stand().S.length === 1'); ck('… and „Ganze Anlage“ still works then', abs(stand(pg)['flaeche'] - 57600) < 200, stand(pg)['flaeche'])
     ctx.close()
@@ -92,5 +92,5 @@ with lib.browser() as b:
     # ---- on a phone ----
     ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, device_scale_factor=2, has_touch=True, is_mobile=True); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg)
     x, y = mitte(GAERTEN[0, 0]); p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); pg.touchscreen.tap(*p); gefunden(pg); bild(pg, '5-handy')
-    ck('a finger finds it as well, and nothing sticks out at the side', bool(stand(pg).get('garten')) and pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), stand(pg).get('garten')); ctx.close()
+    ck('a finger finds it as well, one sees it large enough, and nothing sticks out at the side', bool(stand(pg).get('garten')) and pg.evaluate('PLANER.karte.ort().zoom') > 18.6 and pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), stand(pg).get('garten')); ctx.close()
 ck.errors(errs); ck.done()

@@ -15,7 +15,7 @@ export const SCHREBERBILD = (() => {
     GRAD = Math.PI / 180;
   const { min, max, abs, log, hypot, floor, round } = Math;
   // what the marks of a rectangle are worth: fitted to how much of the drawn garden it covers (as below, merkmale)
-  const WERT = [0.42, 0.35, 0.2, 0.12, 0.05, 0.1, 0, -0.5, -0.55, 0, 0, 0.12, 0, 0, -0.06, 0, -0.05, 0, 0];
+  const WERT = [0.339, 0.125, 0.08, 0.088, 0.088, 0.095, 0.077, -0.06, -0.039, -0.029, -0.033, 0.01, 0.014, 0.016, -0.153, 0.021, -0.045, -0.02, -0.118]; // prettier-ignore
 
   // s: how much of an edge its four sides are · inn: … its inside · lu, lv: the strongest line across the inside, each way · wo: how much of it lies in gardens at all · m2, b, h: its size
   function merkmale(s, inn, lu, lv, wo, m2, b, h) {
