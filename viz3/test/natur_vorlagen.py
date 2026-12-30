@@ -97,7 +97,8 @@ with lib.browser() as b:
             E("GGFERTIG.abend(false); NV.uhr(15.6); GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             if not n: lib.page_shot(pg, OUT, '0_regal_gezeigt')
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]; ck(f'{vid}: no page error', not neu, json.dumps([e[:240] for e in neu[:4]]))
-        json.dump(ETWA, open(os.path.join(OUT, 'etwa.json'), 'w')); print('ETWA', json.dumps(ETWA), flush=True)
+        if ETWA: json.dump(ETWA, open(os.path.join(OUT, 'etwa.json'), 'w')) # (the part „regal“ measures none and must not wipe the others')
+        print('ETWA', json.dumps(ETWA), flush=True)
     except Exception as e:
         import traceback; traceback.print_exc(); ck('the test ran through', False, str(e)[:300])
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
