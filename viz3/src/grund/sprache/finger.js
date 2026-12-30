@@ -7,6 +7,8 @@ export const FINGERWORT = (() => {
   // (no lookbehind: an older iPhone would not read the whole script)
   const ZAHL = '(?:(?:zweite|dritte|erste|nächste|weitere|einzige)[nrm]? )?',
     DE = [
+      // (a thing in the hand, gg/gg_zufuss.js: a phone has buttons for it)
+      [/\bMausrad dreht, (?:noch ein Klick stellt es hin|Klick stellt hin), Rechtsklick: doch nicht\./g, 'Die runden Knöpfe drehen, „Hinstellen“ stellt es hin, „Doch nicht“ lässt es, wo es war.'], // prettier-ignore
       [/\b(?:tippen oder klicken|klicken oder tippen)\b/g, 'tippen'],
       [/\bKlick oder Tippen\b/g, 'Tippen'],
       [/\b([Mm])it (?:der )?gedrückter Maus(?:taste)?\b/g, '$1it dem Finger'],
@@ -40,6 +42,7 @@ export const FINGERWORT = (() => {
       [/ ?\bEsc: fertig\./g, ''],
     ],
     EN = [
+      [/\bThe mouse wheel turns it, (?:another|a) click puts it down, right click: never mind\./g, 'The round buttons turn it, “Set it in place” puts it down, “Actually, no” leaves it where it was.'], // prettier-ignore
       [/\b([Tt])ap or click\b/g, '$1ap'],
       [/\b([Cc])lick or tap\b/g, (_, c) => (c === 'C' ? 'Tap' : 'tap')],
       [/\bhold the mouse button and (draw|drag)\b/g, '$1 with your finger'],
