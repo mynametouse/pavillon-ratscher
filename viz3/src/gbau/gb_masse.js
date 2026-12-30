@@ -112,12 +112,14 @@ export const GBMASSE = (() => {
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);
   // „Laube mit Veranda“ → „Laube“, „Offener Sitzpavillon“ → „Sitzpavillon“
-  const kurz = name =>
+  const ohne = name =>
     String(name)
       .split(' mit ')[0]
       .replace(/^Offener? /, '');
   // a type not in the table: by the ending of its name (v25-menue: of the noun itself – „Bank aus einem halben Stamm“ is a bench, no trunk)
-  const kopf = name => kurz(name).split(/ (?:am|an|auf|aus|für|im|in|nach|um|unter|vom|von|vor|zum|zur) /)[0];
+  const kopf = name => ohne(name).split(/ (?:am|an|auf|aus|für|im|in|nach|um|unter|vom|von|vor|zum|zur) /)[0];
+  // (V65: a long one by its noun alone: „0,49 m zur Bank“, on a phone „… aus einem halben Stamm“ covered what it measured)
+  const kurz = name => (ohne(name).length > 20 ? kopf(name) : ohne(name));
   const genus = (typ, name) =>
     GEN.get(typ) ||
     (/(haus|beet|lager|hotel)$/i.test(kopf(name))
