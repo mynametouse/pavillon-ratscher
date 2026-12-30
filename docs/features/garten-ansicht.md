@@ -52,6 +52,12 @@ drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen�
 - **„Hineingehen“ zeigt den Garten mit eigenen Augen**, vom selben Platz wie das Foto auf der Karte. Wer mit V oder dem Mausrad einmal selbst gewählt hat (`pav-view-wahl`), behält seine Ansicht.
 - **Ruhige Fenster** (`data-look="ruhig"`, `shell/css/ruhig.css`) gelten jetzt auch am Laptop: Schrift ab 12 Punkten, keine Schreibmaschinen-Großbuchstaben, „Im Plan“ nach Gruppen, blasse Umrisse, was unter dem Zeiger liegt, hebt sich ab. `boot/geraet.js` setzt es; `?look=alt` zeigt den Stand davor. Die Spiele behalten ihre Schrift (`data-spiele`).
 
+### Seit V65 (30.12.2026): ankommen
+
+- **Erst der Garten, dann die Leisten** (`gg/gg_nur.js` `GGNUR.ankunft`, `body[data-gggeht="da"]`, `shell/css/gg_menue.css`): Nach „Hineingehen“ ist nur der Garten zu sehen, wie auf dem Foto der Karte. Leiste, Hebel, Karte, Kärtchen und Umrisse kommen mit der ersten Bewegung: Klick, Taste, Mausrad, ein Finger, oder die Maus um mehr als 24 Punkte (nach 0,9 s, nicht während des Flugs).
+- **Der schönste Platz** (`gbau/gb_ideen_blick.js` `GBIDBLICK.wahl`): Vor dem Stück, das die Vorlage nennt, wenn man dort etwas sieht (Wert ab 6), sonst vor dem besten der übrigen. Was vom Bild jenseits der Grenze liegt, zählt ab (`hinaus`, nur wo das Grundstück ein `land` hat).
+- **Am Handy** stehen neben der zugeklappten Bibliothek der Name des Gartens und „Hineingehen“ (`.gg-dort`).
+
 ## Entschieden (ohne Rückfrage, zum Ändern hier nachlesen)
 
 1. **Die Ansicht wechselt sofort, die Kamera fliegt hinterher.** `P.mode` und die Werte der Zielansicht werden beim Aufruf gesetzt –

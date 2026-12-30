@@ -94,6 +94,14 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - Klick, Mausrad, zwei Finger, doppeltes Tippen vergrößern; in Bewegung wird nur das fertige Bild geschoben (CSS), in Ruhe neu gezeichnet. Zurück: „Ganzer Plan“ oder Escape. Mit „Warum so?“ geöffnet schließt Escape das Fenster, und die anderen Gärten werden erst gezeichnet, wenn man sie sehen will.
 - Die Pläne auf den Karten sind auf das Byte dieselben.
 
+**Eine Vorlage hat, wonach sie heißt** (`entwurf_plan.js`, „all together“). `K.ecken[0]` ist, worum es geht: die Hängematte, die lange Tafel, das Feuer, die Apfelinsel. Die offene Mitte wählte ihren Platz zuerst, für die Ecke blieb oft nur ein schmaler Rand: Auf sieben von acht Prüfgrundstücken hatte der Hängemattengarten keine Hängematte.
+
+- Findet die Ecke nach der Mitte keinen Platz, wählt sie zuerst: klein (`r[0]`), lieber am Rand der Fläche, die die Mitte gern hätte (`ecke(e, vor)` mit `drin`/`dran`), und die Mitte legt sich darum. Bleiben ihr dann keine 60 % ihrer Größe, gilt der alte Stand. Hat jemand Wünsche angegeben, wählen die zuerst.
+- Von mehreren Zeichnungen gewinnt die mit der Ecke, solange sie höchstens vier Punkte schlechter ist (`entwurf.js` `rang`).
+- Auf sanftem Hang (unter 3 %) genügt der Ecke derselbe Platz wie in der Ebene, bis 6 % wächst er.
+- Wo der Hain nicht passt, steht die Hängematte allein: im Gras, halb im Schatten, nah am zweiten Sitzplatz, kein Stamm darunter (`entwurf_pflanzung.js` `matte`, Stück `ent-matte`).
+- Test: `unit/planer_kern`. Messen: acht Grundstücke, 17 Vorlagen, vorher und nachher im Mittel gleich viele Punkte.
+
 **Die Karten der Übersicht** (`entwurf_hier.js` ENTHIER): der Satz der Vorlage, dann was ihr Hauptstück hier findet (Abendsonne am Feuer, Sonne am Gemüse), Stunden, Preis. Nachbarn sprechen nie vom Gleichen. Eine neue Vorlage bekommt ihren Satz über `ecken[0]` oder einen Eintrag in `STUECK`.
 
 **Pflegestunden aus einer Hand:** `ENTGUETE.proWoche` rundet auf halbe Stunden, `ENTGUETE.pflege` hat die Worte. Vorher sagte derselbe Garten 2 h (Tabelle `GGORT.ETWA`, an einer älteren Fassung gemessen), 1,5 (neu gezeichnet) und „eine Stunde“ (Zahlen im Fenster, auf ganze Stunden gerundet). `entwurf_karten.test.mjs` zeichnet alle Vorlagen auf dem echten Boden (`fixtures/garten_boden_echt.json`) und wird rot, wenn die Tabelle mehr als eine halbe Stunde oder bei mehr als zwei Gärten abweicht. Hat das Fenster gerechnet, sagen die Karten im Regal danach dieselbe Zahl. Der Preis des Gartens, der im Entwurf liegt, steht auf der Karte und im Fenster wie oben in der Leiste (auf zehn Euro), alle anderen auf hundert.

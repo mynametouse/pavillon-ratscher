@@ -14,7 +14,8 @@ Ansicht, Kameraflug, Platz-Finder, Maße, Ideen, Modelle, Aufbau …) haben eige
 - **Oben die Leiste:** Menü (☰) · Entwürfe **A B C** (bis H) – ein Klick wechselt, ein Klick auf den gezeigten öffnet „benennen,
   kopieren, leeren“ · **ein Rückgängig / Wiederholen für alles** (Bauten und Pflanzen in der Reihenfolge, in der sie kamen;
   Strg+Z, Strg+Y) · Uhr des Gartens · **Kosten des ganzen Plans** (gekauft · mit eigenem Holz) · **Hinweise des Beraters** (grün:
-  keine; gelb: Hinweise; rot: Warnungen – das Fenster listet sie, ein Klick zeigt, worum es geht) · **Plan & Listen** (Maßplan,
+  keine; gelb: Hinweise; rot: Warnungen – das Fenster listet sie, ein Klick zeigt, worum es geht; seit V65 zählt für sich, was nur gut zu
+  wissen ist, etwa „Mit Pfahl pflanzen“: „✓ 4 Tipps“, `GPRULES.RAT`, `GBREGELN.RAT`) · **Plan & Listen** (Maßplan,
   Holz- und Materialliste, Pflanzliste, Einkaufsliste; was im Plan steht; Entwürfe im Vergleich) · Beenden.
 - **Links die Bibliothek** – ein Katalog für alles: Fertige Ecken (die sechs Vorlagen) · Bauten · Ausstattung · Flächen & Wege ·
   Hecken & Zäune · Pflanzen (nach Schicht, dazu die Gilden) · Bestand (der Pavillon und die Gebäude von heute). Jede Karte: Bild,
