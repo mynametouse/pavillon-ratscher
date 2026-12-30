@@ -10,6 +10,18 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F10 · 30.12.2026, 18:27 und 20:10 · Umstellen statt anfassen
+
+> „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern und auch ein bisschen unklar mit den Worten anfassen, weil anfassen klingt halt wie anfassen und wie verschieben oder verändern, aber auch die Steuerung dabei irgendwas umzustellen ist ein bisschen unpraktisch, finde ich, oder schwierig. Probier das mal aus, versuch zu verbessern, danke. Also umstellen und alles Mögliche.“ – „Anfassen praktisch machen“
+
+Gilt für beide Gärten. **Macht der Ratscher-Chat** (`gg/gg_zufuss.js`, `docs/features/zu-fuss-umstellen.md`): ein Klick nimmt, Hinschauen und Gehen trägt, das Mausrad dreht, ein Klick stellt hin. Das Wort „anfassen“ kommt auf dem Bildschirm nicht mehr vor: Dinge „umstellen“, Pflanzen „umpflanzen“, Beete und Wege „Form ändern“, Häuser „versetzen“. **Bitte** benutze bei neuen Dingen dieselben Worte.
+
+## F9 · 30.12.2026, 18:09 · Schrebergärten
+
+> „Und funktioniert er auch für kleinere Schrebergärten die auf der Karte irgendwo gewählt werden in de? Prüfe das mal, du solltest ja Schrebergärten gut erkennen können an der Form und Kontur. Die Gärten sollten dann eigene ‚grundstücke‘ oder besser gesagt Gärten sein. Vielleicht findest du auch ein besseres Wort für Pachtgärten ohne zu verkopft zu wirken“
+
+**Macht der Ratscher-Chat** im Rahmen von F7: ein Klick in eine Anlage meint den Garten darunter, seine Grenze kommt aus OpenStreetMap oder vom Luftbild (`docs/planer/schreber.md`), die Entwürfe tragen dort zu einem Drittel Obst und Gemüse (`docs/features/kleingarten.md`). **Das Wort** ist „Schrebergarten“, die Fläche als Ganzes heißt „Anlage“; „Kleingarten“ steht nur im Namen des Gesetzes.
+
 ## F8 · 30.12.2026, 15:54 · Der allgemeine Gartenplaner hat Vorrang
 
 > „Ok weiter und Fokus auf allg. Gartenplaner!“
