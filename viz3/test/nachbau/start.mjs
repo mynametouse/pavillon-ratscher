@@ -4,7 +4,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import v8 from 'node:v8';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ICH = fileURLToPath(import.meta.url),
@@ -33,7 +32,16 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
       y = zahl(B.netze),
       fehlt = [...x].filter(([k, n]) => (y.get(k) || 0) < n).map(([k]) => k),
       mehr = [...y].filter(([k, n]) => (x.get(k) || 0) < n).map(([k]) => k),
-      ok = !fehlt.length && !mehr.length && A.zufall === B.zufall && A.col === B.col;
+      // (the same net in another place is something without a name that was under way: a car, a door in the wind. More than a handful of them is a garden put up wrongly)
+      ohneOrt = k => k.split('|').toSpliced(1, 2).join('|'),
+      anders = new Set(mehr.map(ohneOrt)),
+      unterwegs = fehlt.filter(k => anders.has(ohneOrt(k))).length,
+      ok =
+        fehlt.length === unterwegs &&
+        mehr.length === unterwegs &&
+        unterwegs < 9 &&
+        A.zufall === B.zufall &&
+        A.col === B.col;
     console.log(
       (ok ? 'gut   ' : 'FUND  ') + was,
       JSON.stringify({
@@ -42,6 +50,7 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
         col: A.col === B.col,
         fehlt: fehlt.length,
         mehr: mehr.length,
+        unterwegs,
       })
     );
     for (const k of [...fehlt.slice(0, 12), '–', ...mehr.slice(0, 12)]) if (!ok) console.log('      ', k);
@@ -71,17 +80,12 @@ if (!['aus', 'aus2', 'leer', 'voll'].includes(teil)) {
 }
 const { starte } = await import('./lauf.mjs'),
   { FEHLER } = await import('./seite.mjs'),
-  lager = new Map(teil === 'voll' ? v8.deserialize(fs.readFileSync(datei + '.bin')) : []);
+  LAGER = { b: teil === 'voll' ? new Uint8Array(fs.readFileSync(datei + '.bin')).buffer : null };
 if (!teil.startsWith('aus'))
   globalThis.PAV_VORRAT = {
-    M: new Map([...lager].map(([k, v]) => [k, structuredClone(v)])),
+    ...LAGER,
     da: Promise.resolve(),
-    db: {
-      transaction: () => ({
-        objectStore: () => ({ put: (v, k) => void lager.set(k, structuredClone(v)), clear: () => lager.clear() }),
-      }),
-      close() {},
-    },
+    lager: { put: async (k, a) => void (LAGER.b = await a.arrayBuffer()) },
   };
 process.on(
   'exit',
@@ -93,9 +97,13 @@ const T = await starte({ suche: suche0, uhr: 'rechenzeit' });
 // (what comes in portions – far cells, the harvest, the streets' things – is there after a while; the modules' time is taken before)
 const module = Math.round(LADEZEIT.werte().moduleSumme),
   zufall = VORRAT.zufall();
-for (let i = 0; i < 14; i++) {
+for (let i = 0, n = 0, ruhig = 0; i < 45 && (i < 14 || ruhig < 8); i++) {
   T.schritt(25);
   await T.ruhe(60);
+  let k = 0;
+  GAME.scene.traverse(o => (k += o.isMesh ? 1 : 0));
+  ruhig = k === n ? ruhig + 1 : 0;
+  n = k;
 }
 // (a hash of the bytes: FNV over 32 bits at a time)
 const hash = a => {
@@ -158,6 +166,9 @@ fs.writeFileSync(
     fehler: T.FEHLER.length,
   })
 );
-if (teil === 'leer') fs.writeFileSync(datei + '.bin', v8.serialize([...lager]));
+if (teil === 'leer') {
+  await VORRAT.sichere();
+  if (LAGER.b) fs.writeFileSync(datei + '.bin', new Uint8Array(LAGER.b));
+}
 console.log(teil, 'modules', module, 'ms', 'nets', netze.length, T.FEHLER.slice(0, 2).join(' ').slice(0, 400));
 process.exit(0);

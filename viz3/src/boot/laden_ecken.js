@@ -140,6 +140,52 @@ export const LADEECKEN = (() => {
       g.parameters = Object.assign({}, this.parameters);
       return g;
     };
+    // natur-start: a net moved, turned, stretched: its rows read and written straight, with the sums of three's Vector3
+    const Z = T.BufferAttribute.prototype,
+      eben = a => schlicht(a) && a.array instanceof Float32Array;
+    alt.lage = Z.applyMatrix4;
+    alt.normal = Z.applyNormalMatrix;
+    alt.zeigt = Z.transformDirection;
+    Z.applyMatrix4 = function (m) {
+      if (!eben(this)) return alt.lage.call(this, m);
+      const p = this.array,
+        [a, b, c, d, e, f, g, h, i, j, k, l, q, r, s, t] = m.elements;
+      for (let o = 0, n = this.count * 3; o < n; o += 3) {
+        const x = p[o],
+          y = p[o + 1],
+          z = p[o + 2],
+          w = 1 / (d * x + h * y + l * z + t);
+        p[o] = (a * x + e * y + i * z + q) * w;
+        p[o + 1] = (b * x + f * y + j * z + r) * w;
+        p[o + 2] = (c * x + g * y + k * z + s) * w;
+      }
+      return this;
+    };
+    const drehe = (p, n, a, b, c, d, e, f, g, h, i) => {
+      for (let o = 0; o < n; o += 3) {
+        const x = p[o],
+          y = p[o + 1],
+          z = p[o + 2],
+          u = a * x + d * y + g * z,
+          v = b * x + e * y + h * z,
+          w = c * x + f * y + i * z,
+          k = 1 / (Math.sqrt(u * u + v * v + w * w) || 1);
+        p[o] = u * k;
+        p[o + 1] = v * k;
+        p[o + 2] = w * k;
+      }
+    };
+    Z.applyNormalMatrix = function (m) {
+      if (!eben(this)) return alt.normal.call(this, m);
+      drehe(this.array, this.count * 3, ...m.elements);
+      return this;
+    };
+    Z.transformDirection = function (m) {
+      if (!eben(this)) return alt.zeigt.call(this, m);
+      const e = m.elements;
+      drehe(this.array, this.count * 3, e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]);
+      return this;
+    };
     // … and a copied row is copied once, not twice (its kind knows only how to begin from a list)
     for (const k of ['Int8', 'Uint8', 'Uint8Clamped', 'Int16', 'Uint16', 'Int32', 'Uint32', 'Float32']) {
       const A = T[k + 'BufferAttribute'];
@@ -161,26 +207,27 @@ export const LADEECKEN = (() => {
   S.zahlen = a => {
     const k = a.itemSize,
       n = a.count,
+      L = n * k,
       A = a.isInterleavedBufferAttribute ? a.data.array : a.array,
       schritt = a.isInterleavedBufferAttribute ? a.data.stride : k,
       ab = a.isInterleavedBufferAttribute ? a.offset : 0,
       t = a.normalized && !(A instanceof Float32Array) ? TEILER.get(A.constructor) : null,
-      F = new Float32Array(n * k);
-    if (a.normalized && !t && !(A instanceof Float32Array)) {
+      F = new Float32Array(L);
+    if ((a.normalized && !t && !(A instanceof Float32Array)) || A instanceof Uint32Array || A instanceof Int32Array) {
       for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) F[i * k + j] = a.getComponent(i, j);
       return F;
     }
-    if (!t && schritt === k && !ab) {
-      F.set(n * k === A.length ? A : A.subarray(0, n * k));
-      return F;
+    // (first into one kind of row, all at once – whole numbers of up to sixteen bits stand in it exactly –, then the loops have only that kind)
+    if (schritt === k && !ab) F.set(L === A.length ? A : A.subarray(0, L));
+    else {
+      const X = A instanceof Float32Array ? A : new Float32Array(A);
+      for (let i = 0, o = 0, q = ab; i < n; i++, q += schritt) for (let j = 0; j < k; j++, o++) F[o] = X[q + j];
     }
-    const d = t ? t[0] : 1,
-      z = t && t[1];
-    for (let i = 0, o = 0, q = ab; i < n; i++, q += schritt)
-      for (let j = 0; j < k; j++, o++) {
-        const v = A[q + j] / d;
-        F[o] = z ? Math.max(v, -1) : v;
-      }
+    if (t) {
+      const d = t[0];
+      if (t[1]) for (let o = 0; o < L; o++) F[o] = Math.max(F[o] / d, -1);
+      else for (let o = 0; o < L; o++) F[o] = F[o] / d;
+    }
     return F;
   };
   S.an(THREE);

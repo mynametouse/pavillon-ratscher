@@ -453,21 +453,37 @@ export const GLKAROSSE = (() => {
         let best = null;
         for (const [name, q] of Object.entries(parts)) {
           if (!re.test(name)) continue;
-          const p = q.p;
-          for (let i = 0; i < p.length; i += 9) {
-            const a = [p[i], p[i + 1], p[i + 2]],
-              e1 = [p[i + 3] - a[0], p[i + 4] - a[1], p[i + 5] - a[2]],
-              e2 = [p[i + 6] - a[0], p[i + 7] - a[1], p[i + 8] - a[2]],
-              h = crs(d, e2),
-              det = dot(e1, h);
+          // (natur-start: the same sums with plain numbers – with a list for every edge and product one car made half a gigabyte of them at every start)
+          const p = q.p,
+            n = p.length,
+            [ox, oy, oz] = o,
+            [dx, dy, dz] = d;
+          for (let i = 0; i < n; i += 9) {
+            const ax = p[i],
+              ay = p[i + 1],
+              az = p[i + 2],
+              ex = p[i + 3] - ax,
+              ey = p[i + 4] - ay,
+              ez = p[i + 5] - az,
+              fx = p[i + 6] - ax,
+              fy = p[i + 7] - ay,
+              fz = p[i + 8] - az,
+              hx = dy * fz - dz * fy,
+              hy = dz * fx - dx * fz,
+              hz = dx * fy - dy * fx,
+              det = ex * hx + ey * hy + ez * hz;
             if (Math.abs(det) < 1e-12) continue;
-            const s = sub(o, a),
-              uu = dot(s, h) / det;
+            const sx = ox - ax,
+              sy = oy - ay,
+              sz = oz - az,
+              uu = (sx * hx + sy * hy + sz * hz) / det;
             if (uu < -1e-6 || uu > 1 + 1e-6) continue;
-            const q2 = crs(s, e1),
-              vv = dot(d, q2) / det;
+            const qx = sy * ez - sz * ey,
+              qy = sz * ex - sx * ez,
+              qz = sx * ey - sy * ex,
+              vv = (dx * qx + dy * qy + dz * qz) / det;
             if (vv < -1e-6 || uu + vv > 1 + 1e-6) continue;
-            const t = dot(e2, q2) / det;
+            const t = (fx * qx + fy * qy + fz * qz) / det;
             if (t > 1e-6 && (best == null || t < best)) best = t;
           }
         }
@@ -505,8 +521,15 @@ export const GLKAROSSE = (() => {
           }
           // the corners at one place (to a tenth of a millimetre)
           const at = new Map(),
-            keyOf = i =>
-              Math.round(q.p[i] * 10000) + ',' + Math.round(q.p[i + 1] * 10000) + ',' + Math.round(q.p[i + 2] * 10000);
+            // (one number for the place within six and a half metres, a word only beyond)
+            keyOf = i => {
+              const a = Math.round(q.p[i] * 10000) + 65536,
+                b = Math.round(q.p[i + 1] * 10000) + 65536,
+                c = Math.round(q.p[i + 2] * 10000) + 65536;
+              return a >= 0 && a < 131072 && b >= 0 && b < 131072 && c >= 0 && c < 131072
+                ? (a * 131072 + b) * 131072 + c
+                : a + ',' + b + ',' + c;
+            };
           for (let v = 0; v < nt * 3; v++) {
             const k = keyOf(v * 3);
             let L = at.get(k);

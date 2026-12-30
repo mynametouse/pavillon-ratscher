@@ -300,7 +300,8 @@ async function vorlauf() {
   if (OFFLINE || window.FREEZE) return;
   LADEZEIT.beginne('Vorlauf');
   const offen = () =>
-    (window.BODENECHT && BODENECHT.jetzt().offen) || (window.BWKARTE && BWKARTE.site && BWKARTE.site.job);
+    (window.BODENECHT && BODENECHT.jetzt().offen) ||
+    (window.BWKARTE && ((BWKARTE.site && BWKARTE.site.job) || (BWKARTE.offen && BWKARTE.offen())));
   const t0 = performance.now(),
     grenze = GLINFO.soft ? 6000 : 2500;
   let ruhig = 0,

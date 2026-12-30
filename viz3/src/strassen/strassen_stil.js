@@ -287,6 +287,7 @@ export const STRSTIL = (() => {
       { p, stride, n, hw, kind, surf, st, noL, noR } = way,
       ncs = way.ncs && way.ncs.length ? way.ncs : null,
       R2 = hw + BAND,
+      weit = R2 + 1e-6,
       nc = way.nc || (kind === 3 && (noL || noR)),
       bare = S.code(kind === 3 ? 2 : kind, surf, S.VILLAGE);
     let s0 = way.s0 || 0;
@@ -315,7 +316,10 @@ export const STRSTIL = (() => {
         const py = Y0 + (j + 0.5) * RES - ay;
         for (let i = i0; i <= i1; i++) {
           const px = X0 + (i + 0.5) * RES - ax,
-            t = px * ux + py * uy,
+            lat = ux * py - uy * px; // + to the left of the direction of the points
+          // (natur-start: farther off the way's line than its band reaches: the exact distance is not needed)
+          if (lat > weit || lat < -weit) continue;
+          const t = px * ux + py * uy,
             tc = t < 0 ? 0 : t > L ? L : t,
             d = Math.hypot(px - tc * ux, py - tc * uy),
             e = hw - d;
@@ -323,7 +327,6 @@ export const STRSTIL = (() => {
           const r8 = enc((e - S.EMIN) * eK),
             q = (j * W + i) * 4;
           if (r8 <= D[q]) continue;
-          const lat = ux * py - uy * px; // + to the left of the direction of the points
           let off = nc;
           if (!off && ncs) {
             // an acute junction's stretch (S.acute): no centre line there

@@ -190,12 +190,14 @@ export const BEWUCHS = (() => {
       BWKARTE.want(cam.position.x, -cam.position.z);
       // new map data (cells, the garden's site): the far bloom again
       const kn = BWKARTE.loaded * 1000 + BWKARTE.site.n;
-      if (kn !== S.kn) {
+      const wartet = BWKARTE.wartet(); // (natur-start: while the page loads, once all maps are there)
+      if (kn !== S.kn && !wartet) {
         S.kn = kn;
         BWFERNE.refill();
       }
       // (feat/fotorealismus: with the camera's height above the ground – from high up the fields keep the photo, bw_ferne.js)
-      BWFERNE.want(cam.position.x, -cam.position.z, cam.position.y - KERN.ground(cam.position.x, -cam.position.z));
+      if (!wartet)
+        BWFERNE.want(cam.position.x, -cam.position.z, cam.position.y - KERN.ground(cam.position.x, -cam.position.z));
       BWKARTE.tick();
       const d = doyNow();
       // a new day – or the helper's species and atlas just arrived (bw_blume.js fromArten)

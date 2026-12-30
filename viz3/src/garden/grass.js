@@ -594,7 +594,9 @@ function buildGrass() {
     if (gravelAt(x, y) > 0.08) return false;
     if (!inPoly(x, y, STREAM.GARTEN) && Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) > 9) return false;
     const [u, v] = LAGE.zurueck(x, y); // the trees' list is in the drawing's coordinates
-    for (const t of S0.trees) if (Math.hypot(t[0] - u, t[1] - v) < 0.35) return false;
+    // (natur-start: the exact distance only where it can matter)
+    for (const t of S0.trees)
+      if (Math.abs(t[0] - u) < 0.36 && Math.abs(t[1] - v) < 0.36 && Math.hypot(t[0] - u, t[1] - v) < 0.35) return false;
     return true;
   };
   const N = OFFLINE ? 22000 : HQ0 ? 22000 : 6000;

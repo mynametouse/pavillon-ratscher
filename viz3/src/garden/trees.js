@@ -70,8 +70,8 @@ export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0, raum =
 const reihen = g => ({
     a: Object.entries(g.attributes).map(([n, q]) => [n, q.array, q.itemSize, q.normalized]),
     i: g.index && g.index.array,
-    b: g.boundingBox && [...g.boundingBox.min, ...g.boundingBox.max],
-    s: g.boundingSphere && [...g.boundingSphere.center, g.boundingSphere.radius],
+    b: g.boundingBox && Float64Array.of(...g.boundingBox.min, ...g.boundingBox.max),
+    s: g.boundingSphere && Float64Array.of(...g.boundingSphere.center, g.boundingSphere.radius),
   }),
   netzAus = q => {
     const g = new THREE.BufferGeometry();
@@ -111,7 +111,13 @@ function gestalt(t, k) {
       [bgFar, 0.4],
     ])
       BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
-  return { b: reihen(bg), m: bgMid && reihen(bgMid), f: bgFar && reihen(bgFar), l: reihen(lg), H, R: Rr };
+  return {
+    b: reihen(bg),
+    m: bgMid && reihen(bgMid),
+    f: bgFar && reihen(bgFar),
+    l: reihen(lg),
+    m2: Float64Array.of(H, Rr),
+  };
 }
 export function buildTreeKind(k) {
   const t = new Tree();
@@ -127,7 +133,7 @@ export function buildTreeKind(k) {
     t.rindenstoff();
     t.blattstoff();
   }
-  const { H, R: Rr } = G,
+  const [H, Rr] = G.m2,
     bg = netzAus(G.b),
     lg = netzAus(G.l),
     bgMid = G.m ? netzAus(G.m) : bg,

@@ -613,7 +613,8 @@ function texturesOf(seenOnly) {
   return [...set];
 }
 async function uploadTextures(say, seenOnly) {
-  const list = texturesOf(seenOnly);
+  // (natur-start: not what went up already, beside the shaders)
+  const list = texturesOf(seenOnly).filter(t => R.properties.get(t).__version !== t.version);
   let n = 0,
     slice = performance.now();
   const hoch = LADEBILDER.reihe(list); // laden: the next pictures are unpacked beside the page meanwhile
@@ -690,10 +691,16 @@ export async function prepareGPU(say, vorBild) {
   LOAD.alive = performance.now();
   // laden: what only the finished pavilion shows is not waited for any more – its pictures go up one by one when the page is open (LADEBILDER.nach)
   let spaeter = [];
+  // natur-start: while the driver makes the programs the page mostly waits. The pictures of the first view go up meanwhile, unpacked by the browser's helpers; what only a finished shader
+  // names (the ground's aerial photos) follows afterwards as before. Not on a phone: there one thing after the other (memory). ?nachbilder: all of them afterwards
+  let nebenher = null;
+  const neben = lite && PROGRAMME.S.an && !GERAET.finger && !/[?&]nachbilder\b/.test(location.search);
   await compileShown(say, () => {
     if (lite && !soft && vorBild) spaeter = texturesOf(true);
     if (vorBild) vorBild();
+    if (neben) nebenher = uploadTextures(null, true).catch(e => console.warn('laden: Bilder nebenher', e));
   });
+  if (nebenher) RENDER.texNeben = await nebenher;
   // 2) textures to the GPU one by one; then (hardware) one frame with culling off for the shadow-map programs and post passes, with the hidden
   //    design variant shown for this one frame (switching variants later uploads nothing). A software renderer skips both: every texture
   //    there costs a second, and a frame of everything many more – the first picture comes first, the rest when it is seen

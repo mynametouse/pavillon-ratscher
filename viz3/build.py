@@ -179,7 +179,7 @@ schmal = lambda t: re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], t)
 app = schmal(app)
 # natur-start: the program begins when what earlier visits worked out is there (shell/head.html PAV_VORRAT, src/boot/laden_vorrat.js), at most a second and a half later. PAV_BUILD.h names
 # this very program and its page: another one empties the store
-app = 'await (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + app
+app = 'window.PAV_T1 = performance.now();\nawait (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + app
 inject += 'window.PAV_BUILD.h=' + json.dumps(hashlib.sha1((app + inject).encode()).hexdigest()[:12]) + ';\n'
 open(os.path.join(D, 'app.js'), 'w').write(app)
 # ---- packages loaded on demand (src/lazy/*.js → dist/lazy/*.js, always minified; e.g. the Anthropic SDK for npc/ki.js) ----

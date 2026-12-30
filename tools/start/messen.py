@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """How long from opening the page until the garden can be used, visit after visit (docs/features/natur-laden.md, chapter V65).
 
-    python3 tools/start/messen.py <dist folder> [--besuche 3] [--cpu 1] [--frage '&x=1'] [--profil <file>] [--handy] [--netz MBIT,MS] [--jung 600] [--aus file.json] [--zeichnen] [--vor 'js put into the page before it']
+    python3 tools/start/messen.py <dist folder> [--besuche 3] [--cpu 1] [--frage '&x=1'] [--profil <file>] [--handy] [--netz MBIT,MS] [--jung 600] [--aus file.json] [--zeichnen] [--programm MS] [--vor 'js put into the page before it']
 
 One browser profile on the disk for all visits, the browser started anew for each: the files and the translated program are kept from one visit to the next as at home. The page comes from a
 server that answers like GitHub's (tools/start/seiten.py), its program a file of its own (tools/site/wie_live.sh). Nothing is drawn while it counts (tools/planer/tempo_zaehler.js; --zeichnen: it
-is), the card's name is the laptop's. Seconds are this machine's: good for comparing two builds, not for telling Falko.
+is), the card's name is the laptop's, and a shader program takes --programm milliseconds, four at a time beside the page (30: the browser still
+has them, as on every visit but the first after a new version; 450: as Windows makes them anew, docs/features/natur-fluss.md). Seconds are this machine's: good for comparing two builds, not for telling Falko.
 """
 import argparse, collections, json, os, shutil, socket, statistics, subprocess, sys, tempfile, time
 HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HIER, '..', '..')); sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test')); import lib
@@ -36,7 +37,7 @@ def besuch(pw, profil, url, a, prof=None, vor=''):
     try:
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' else None)
-        opt = {'leer': True, 'programmMs': 120} if not a.zeichnen else {'leer': False}
+        opt = {'leer': True, 'programmMs': a.programm} if not a.zeichnen else {'leer': False}
         if a.handy: opt['karte'] = None
         pg.add_init_script(f'window.TEMPO_OPT = {json.dumps(opt)};' + VOR + vor)
         if not a.zeichnen: pg.add_init_script(open(os.path.join(ROOT, 'tools', 'planer', 'tempo_zaehler.js'), encoding='utf8').read())
@@ -51,7 +52,7 @@ def besuch(pw, profil, url, a, prof=None, vor=''):
             json.dump({'profil': P, 'metrik': m, 'lz': pg.evaluate('({ a: LADEZEIT.S.abschnitt, e: LADEZEIT.S.ende, w: LADEZEIT.werte(1300) })')}, open(prof, 'w'))
         m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}
         r = pg.evaluate("""() => { const w = LADEZEIT.werte(1300), n = __M.nutzbar; return { nutzbar: Math.round(n), auf: Math.round(__M.auf), gg: Math.round(__M.gg), abschnitte: w.abschnitte, seite: w.seite, module: w.module, moduleSumme: w.moduleSumme, bau: w.bau,
-          dateien: w.dateien, lang: __M.lang.filter(l => l[0] < n), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, prog: GAME.R.info.programs.length, zuf: window.rnd ? String(rnd.n ?? '') : '',
+          dateien: w.dateien, lang: __M.lang.filter(l => l[0] < n), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, prog: GAME.R.info.programs.length, vorrat: window.VORRAT ? { ...VORRAT.S, wer: Object.keys(VORRAT.S.wer).length, t: [...((window.PAV_VORRAT || {}).t || []), window.PAV_T1] } : null,
           res: performance.getEntriesByType('resource').map(e => [e.name.replace(/^https?:\\/\\/[^/]+\\//, ''), Math.round(e.startTime), Math.round(e.responseEnd), e.transferSize, e.encodedBodySize, e.decodedBodySize]) }; }""")
         r['cpu'] = {k: round(m.get(k, 0), 2) for k in ('TaskDuration', 'ScriptDuration', 'V8CompileDuration', 'LayoutDuration', 'RecalcStyleDuration', 'TaskOtherDuration')}
         r['wand'] = round(time.time() - t0, 1); r['errs'] = errs
@@ -63,12 +64,12 @@ def besuch(pw, profil, url, a, prof=None, vor=''):
 
 def zeile(i, r):
     A = {a['name']: a for a in r['abschnitte']}; k = '  '.join(f"{n} {A[n]['ms'] / 1000:.1f}/{A[n]['arbeit'] / 1000:.1f}" for n in A)
-    return f"{i}. usable {r['nutzbar'] / 1000:5.1f} s  open {r['auf'] / 1000:5.1f}  busy {sum(l[1] for l in r['lang']) / 1000:5.1f}  cpu {r['cpu']['TaskDuration']:5.1f} (script {r['cpu']['ScriptDuration']:.1f})  modules {r['moduleSumme'] / 1000:.1f}  files {r['dateien']['n']} ({r['dateien']['mb']:.0f} MB, {r['dateien']['cache']} kept)  heap {r['heap']}  |  {k}"
+    return f"{i}. usable {r['nutzbar'] / 1000:5.1f} s  open {r['auf'] / 1000:5.1f}  busy {sum(l[1] for l in r['lang']) / 1000:5.1f}  cpu {r['cpu']['TaskDuration']:5.1f} (script {r['cpu']['ScriptDuration']:.1f})  modules {r['moduleSumme'] / 1000:.1f}  files {r['dateien']['n']} ({r['dateien']['mb']:.0f} MB, {r['dateien']['cache']} kept)  heap {r['heap']}  |  {k}" + (f"  |  store {v['n']} taken, {v['neu']} new, {v['mb']:.0f} MB, asked, there, program ready {[round(x or 0) for x in v['t']]} {v['fehler']}" if (v := r.get('vorrat')) else '')
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('dist'); ap.add_argument('--besuche', type=int, default=3); ap.add_argument('--cpu', type=float, default=1); ap.add_argument('--frage', default=''); ap.add_argument('--profil'); ap.add_argument('--handy', action='store_true')
-    ap.add_argument('--netz'); ap.add_argument('--jung', type=int, default=600); ap.add_argument('--aus'); ap.add_argument('--zeichnen', action='store_true'); ap.add_argument('--danach', type=float, default=4); ap.add_argument('--ordner'); ap.add_argument('--vor', default=''); a = ap.parse_args()
+    ap.add_argument('--netz'); ap.add_argument('--jung', type=int, default=600); ap.add_argument('--aus'); ap.add_argument('--zeichnen', action='store_true'); ap.add_argument('--danach', type=float, default=4); ap.add_argument('--ordner'); ap.add_argument('--vor', default=''); ap.add_argument('--programm', type=int, default=30); a = ap.parse_args()
     p, port = server(os.path.abspath(a.dist), a.jung); prof = a.ordner or tempfile.mkdtemp(prefix='start-profil-'); R = []
     try:
         with sync_playwright() as pw:

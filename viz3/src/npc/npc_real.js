@@ -8,7 +8,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BASE, cam, HQ0, OFFLINE, QS, R, scene } from '../core/head.js';
 import { bildVon, nachBild } from '../core/bild_lesen.js';
-import { VORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { KERN } from '../core/kern.js'; // v26-fluss
 import { vergroebert } from '../core/grob.js'; // altlasten
 import { canonBone, decodeClip } from '../core/rig.js';
@@ -766,22 +765,13 @@ function realGoat(gl, o) {
 // ---- Hubert's tractor: an old weathered red tractor (CC BY); its four wheels are cut out of the one wheel mesh so they can turn ----
 // Hubert's tractor is green with red rims (photos of 26.10.2026; Falko 30.10.: he has no red one) – the red model (CC BY) recoloured once
 // on load: its red paint (Tractor_01, _03) turned to green, the light grey of the rims (Tractor_04) to red; Ronald's copy keeps the red
-// (natur-start: name says which picture it is – recoloured once a version, boot/laden_vorrat.js)
-const recolourMap = (t0, mode, name) =>
-  nachBild(
-    t0,
-    VORRAT.bild(
-      'traktor ' + mode + ' ' + name,
-      t0.image.width,
-      t0.image.height,
-      (c, cv) => umfaerben(t0, mode, c, cv),
-      {
-        willReadFrequently: true,
-      }
-    )
-  );
-function umfaerben(t0, mode, c, cv) {
-  c.drawImage(bildVon(t0), 0, 0); // (V64: on a phone it is compressed)
+function recolourMap(t0, mode) {
+  const img = bildVon(t0), // (V64: on a phone it is compressed)
+    cv = document.createElement('canvas');
+  cv.width = img.width;
+  cv.height = img.height;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0);
   const d = c.getImageData(0, 0, cv.width, cv.height),
     p = d.data;
   for (let i = 0; i < p.length; i += 4) {
@@ -803,6 +793,7 @@ function umfaerben(t0, mode, c, cv) {
     }
   }
   c.putImageData(d, 0, 0);
+  return nachBild(t0, cv);
 }
 function greenTractor(root) {
   const done = new Map();
@@ -815,7 +806,7 @@ function greenTractor(root) {
     if (!m) {
       try {
         m = m0.clone();
-        m.map = recolourMap(m0.map, mode, m0.name);
+        m.map = recolourMap(m0.map, mode);
       } catch (e) {
         console.warn('tractor colour', e);
         m = m0;
