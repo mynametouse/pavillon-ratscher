@@ -1,10 +1,13 @@
-// ===================== V60: on a phone the numbers of a net are let go of once the graphics card has them (NETZLEICHT) =====================
+// ===================== V60: on a phone nets and drawn pictures are let go of once the graphics card has them (NETZLEICHT) =====================
 // Falko, 30.12.2026: „… z. B. für iPhone 12 mini“. Safari closes a page that takes too much memory, and every net lies in it twice: with the graphics card, and as long rows of numbers
 // in the page's own memory, where hardly anybody asks for them again. So six seconds after a net has gone up its rows are let go of: colours, normals, places in the picture always;
 // the corners themselves only of what no ray ever meets (a tap asks the others what it has hit). Nobody has to know: whoever does ask for a row that is gone – a net that is changed,
 // one that is taken down and put up again, a new net made of old ones – gets it at once, read back from the graphics card, and from then on it stays. What is sent up a second time
 // changes, and stays from the start. A laptop keeps everything as it was.
-//   NETZLEICHT.S  { an, n, mb } let go, geholt, geholtMb: read back, bleibt: rows that stay      .feg(alle)  let go now (tests)      ?netzleicht=1|0
+// The same with the pictures the page draws itself (a sign, the grain of a board, a photograph made smaller: 138 canvases, 124 MB, and Safari keeps most of them twice). Once such a picture
+// is up, the page holds it by a thread only: whoever goes on drawing on it has it in hand, and it stays; what nobody holds the browser takes away. Asked for after that, it is read back.
+//   NETZLEICHT.S  { an, n, mb } let go, geholt, geholtMb: read back, bleibt: rows that stay; bilder: { n, mb } on a thread, geholt: drawn anew from the graphics card
+//   .feg(alle)  let go now (tests)      ?netzleicht=1|0
 import * as THREE from 'three';
 import { GERAET } from '../boot/geraet.js';
 import { R, scene } from './head.js';
@@ -116,8 +119,140 @@ export const NETZLEICHT = (() => {
     }
     if (!WARTET.size) feger = clearInterval(feger) || 0;
   }
+  // ---------------- pictures drawn by the page ----------------
+  const Q = Symbol('bild'),
+    HOCH = new WeakMap(), // canvas → { t: the texture it was sent to, flip }
+    HALTER = new Map(), // texture that may be the only copy → { n: threads that hang on it, waise: three has given it up }
+    B = (S.bilder = { n: 0, mb: 0, geholt: 0, wer: [] }),
+    leinwand = c => typeof HTMLCanvasElement === 'function' && c instanceof HTMLCanvasElement;
+  let OFFEN = []; // sources with a canvas, not yet on a thread: { s: weak, t: since when it is up }
+  for (const k of ['texImage2D', 'texSubImage2D']) {
+    const f = gl[k];
+    gl[k] = function (ziel) {
+      const c = arguments[arguments.length - 1];
+      if (ziel === gl.TEXTURE_2D && leinwand(c))
+        HOCH.set(c, { t: gl.getParameter(gl.TEXTURE_BINDING_2D), flip: gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) });
+      return f.apply(gl, arguments);
+    };
+  }
+  const wegBild = gl.deleteTexture;
+  gl.deleteTexture = function (t) {
+    const h = HALTER.get(t);
+    if (!h) return wegBild.call(gl, t);
+    h.waise = true;
+  };
+  const reisst = t => {
+    const h = HALTER.get(t);
+    if (!h || --h.n) return;
+    HALTER.delete(t);
+    if (h.waise) wegBild.call(gl, t);
+  };
+  const fortBild = new FinalizationRegistry(f => reisst(f.t));
+  class Faden {
+    constructor(c, e) {
+      Object.assign(this, { w: new WeakRef(c), t: e.t, flip: e.flip, b: c.width, h: c.height });
+    }
+    // the canvas itself, or one like it
+    canvas() {
+      const c = this.w.deref();
+      if (c) return c;
+      const { b, h } = this,
+        n = document.createElement('canvas'),
+        fb = gl.createFramebuffer(),
+        vorher = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING),
+        px = new Uint8ClampedArray(b * h * 4);
+      n.width = b;
+      n.height = h;
+      B.geholt++;
+      if (B.wer.length < 12) B.wer.push(String(new Error().stack).split('\n').slice(3, 7).join(' < ').slice(0, 400));
+      if (gl.isContextLost()) return n;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.t, 0);
+      gl.readPixels(0, 0, b, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, vorher);
+      gl.deleteFramebuffer(fb);
+      if (this.flip)
+        for (let y = 0, z = b * 4; y < h >> 1; y++) {
+          const o = px.slice(y * z, y * z + z);
+          px.copyWithin(y * z, (h - 1 - y) * z, (h - y) * z);
+          px.set(o, (h - 1 - y) * z);
+        }
+      n.getContext('2d').putImageData(new ImageData(px, b, h), 0, 0);
+      return n;
+    }
+  }
+  // in hand again: somebody asks for it, or has drawn on it – until it is up once more
+  function fest(s) {
+    const f = s[Q];
+    if (!(f instanceof Faden)) return f;
+    const c = f.canvas();
+    s[Q] = c;
+    fortBild.unregister(f);
+    reisst(f.t);
+    OFFEN.push({ s: new WeakRef(s), t: 0 });
+    los();
+    return c;
+  }
+  const SP = THREE.Source.prototype,
+    neu = Object.getOwnPropertyDescriptor(SP, 'needsUpdate').set;
+  Object.defineProperty(SP, 'data', {
+    configurable: true,
+    get() {
+      return fest(this);
+    },
+    set(v) {
+      this[Q] = v;
+      if (leinwand(v)) {
+        OFFEN.push({ s: new WeakRef(this), t: 0 });
+        los();
+      }
+    },
+  });
+  Object.defineProperty(SP, 'needsUpdate', {
+    configurable: true,
+    set(v) {
+      if (v === true) fest(this);
+      neu.call(this, v);
+    },
+  });
+  let uhr = 0;
+  function los() {
+    uhr ||= setInterval(fegBild, 3000);
+  }
+  function fegBild(alle) {
+    const t = performance.now(),
+      L = OFFEN;
+    OFFEN = [];
+    for (const o of L) {
+      const s = o.s.deref(),
+        c = s && s[Q];
+      if (!leinwand(c)) continue;
+      const e = HOCH.get(c),
+        oben = e && R.properties.get(s).__version === s.version && c.width > 1;
+      if (!oben) o.t = 0;
+      else if (!o.t) o.t = t;
+      if (!oben || (alle !== true && t - o.t < 6000)) {
+        OFFEN.push(o);
+        continue;
+      }
+      const f = new Faden(c, e);
+      s[Q] = f;
+      HALTER.set(e.t, HALTER.get(e.t) || { n: 0, waise: false }).get(e.t).n++;
+      fortBild.register(s, f, f);
+      B.n++;
+      B.mb += (c.width * c.height * 4) / 1e6;
+    }
+    if (!OFFEN.length) uhr = clearInterval(uhr) || 0;
+  }
   // the picture was lost (a phone takes it from a page that lies in the background): with it the only copies. The page loads anew
   R.domElement.addEventListener('webglcontextrestored', () => S.n > S.geholt && location.reload());
-  return { S, feg, stumm };
+  return {
+    S,
+    stumm,
+    feg(alle) {
+      feg(alle);
+      fegBild(alle);
+    },
+  };
 })();
 window.NETZLEICHT = NETZLEICHT; // tests

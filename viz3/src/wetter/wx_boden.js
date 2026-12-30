@@ -10,7 +10,7 @@
 import * as THREE from 'three'; // feat/zukunft
 import { markDirty } from '../core/assets.js';
 import { scene } from '../core/head.js';
-import { gpaint } from '../garden/env.js';
+import { gpTex } from '../garden/env.js';
 import { GBWEG3D } from '../gbau/gb_weg3d.js'; // v25-blick
 const DRYC = new THREE.Color(0xb59a58); // feat/zukunft
 export const WXBODEN = (() => {
@@ -24,7 +24,7 @@ export const WXBODEN = (() => {
     // the lawn's grass tufts (garden/grass.js: instanced, thinned with distance): a little darker and glossier when wet, white under
     // snow and hoarfrost (frost whitens the blades first)
     if (o && o.isInstancedMesh && o.userData && o.userData.thin) return { k: 0.08, g: 0.15, s: 0.75, f: 1, dk: 0.8 };
-    if (m.map && m.map.image === gpaint) return { k: 0.26, g: 0.25, s: 1, f: 0.45, dk: 0.5 };
+    if (m.map === gpTex) return { k: 0.26, g: 0.25, s: 1, f: 0.45, dk: 0.5 };
     let key = '';
     try {
       key = m.customProgramCacheKey ? String(m.customProgramCacheKey()) : '';

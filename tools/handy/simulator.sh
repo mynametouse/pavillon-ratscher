@@ -30,6 +30,8 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
     KN=$N; { echo "== $N s, $P"; sudo footprint -p "$P" 2> /dev/null | head -45; sudo vmmap -summary "$P" 2> /dev/null | sed -n '/REGION TYPE/,$p' | head -70; } >> "$OUT/anteile.txt"
   fi
 done
+# the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)
+if [ -n "${P:-}" ]; then { sudo heap -s -H "$P" 2>&1 | head -90; echo; sudo heap -s -H -showSizes "$P" 2>&1 | grep -v '^Process\|^$' | head -120; } > "$OUT/haufen_mac.txt"; fi
 xcrun simctl spawn "$ID" log show --last 10m --style compact --predicate 'process CONTAINS "WebKit" OR process == "MobileSafari"' 2> /dev/null > "$OUT/alles.log"
 grep -iE 'jetsam|exited|memory usage|webgl|gpu process|OutOfMemory' "$OUT/alles.log" | grep -v SuddenTermination | tail -80 > "$OUT/system.log"
 # what Safari itself writes down of its memory: the heap of the program, what hangs on it, pictures, pages

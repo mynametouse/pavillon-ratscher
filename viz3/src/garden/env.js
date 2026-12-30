@@ -2,7 +2,19 @@
 import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { BASE, HQ0, OFFLINE, QS, R, rnd, rr, scene, V } from '../core/head.js';
-import { ANISO, cellsOf, LM, markDirty, patchSV, pbrMat, texFileOf, TEXMAN, texUse, vegReady } from '../core/assets.js';
+import {
+  ANISO,
+  cellsOf,
+  LM,
+  markDirty,
+  patchSV,
+  pbrMat,
+  texFileOf,
+  TEXMAN,
+  texUse,
+  vegReady,
+  whenLoaded,
+} from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { phase } from '../core/geo.js';
 import { DETAIL } from '../core/detail.js';
@@ -376,8 +388,8 @@ function padFill(g, toPx) {
     b = toPx(7.2, -1.2);
   g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
 }
-export const gpaint = mkCanvasG(GPX),
-  gmask = mkCanvasG(GPX);
+let gpaint = mkCanvasG(GPX);
+export let gmask = mkCanvasG(GPX);
 {
   const g = gpaint.getContext('2d'),
     p = GPX,
@@ -574,11 +586,13 @@ export const gpaint = mkCanvasG(GPX),
   g.filter = 'none';
   STREAM.paintMask(g, toPx);
 }
-const gpTex = new THREE.CanvasTexture(gpaint);
+export const gpTex = new THREE.CanvasTexture(gpaint);
 gpTex.colorSpace = THREE.SRGBColorSpace;
 gpTex.anisotropy = ANISO;
 const gmTex = new THREE.CanvasTexture(gmask);
 gmTex.anisotropy = ANISO;
+// (v60: painted once and never again – from here on only their textures know them, core/netz_leicht.js)
+whenLoaded(() => (gpaint = gmask = null));
 // (natur-boden: the litter under the trees is in the map of the ground now, garden/boden_echt.js)
 export function mkGroundMat(cut) {
   const lt = (TEXMAN.lawn && TEXMAN.lawn.tile) || [2, 2],
