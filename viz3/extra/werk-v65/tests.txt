@@ -31,11 +31,11 @@ natur_einfuehrung
 garten_griff_gg
 garten_griff
 garten_rahmen
-natur_pflaster:pflaster,auto
-natur_pflaster:uhr,dinge
+natur_pflaster:pflaster+auto
+natur_pflaster:uhr+dinge
 natur_pflaster:bilder
-natur_wege:form,gabel,bilder
-natur_flaechen:huegel,platz
+natur_wege:form+gabel+bilder
+natur_flaechen:huegel+platz
 natur_ordnung
 v27_menue:neu
 natur_v54
