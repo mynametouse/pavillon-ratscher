@@ -9,7 +9,7 @@
 # messen   (only when asked for) seconds: the version in viz3/extra/natur-v65-start/basis.txt and this one, both as published, in turns on the same machine: later visits, the first visit after
 #          a new version, the first visit at 50 Mbit/s, later visits on a phone. The numbers stand in the log; what is checked is that both open and that nothing got slower
 # Seconds are measured by tools/start/vergleich.py. Each mode from its tile: viz3/test/modus.py. Net for net without a browser: viz3/test/nachbau/start.mjs.
-import sys, os, json, shutil, base64
+import sys, os, json, shutil, base64, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 from playwright.sync_api import sync_playwright
 port = sys.argv[1]; TEILE = [t for t in lib.parts(['erster', 'ohne', 'zweiter', 'zurueck', 'wahl', 'messen']) if t != 'messen' or 'messen' in ','.join(sys.argv[2:])]; OUT = lib.out('natur_start'); ck = lib.Checks('natur_start')
@@ -74,6 +74,14 @@ with sync_playwright() as pw:
             ck(f'{name}: in its own light, and nothing flies or dissolves', a['licht'] and not a['flug'] and not a['ankommen'] and not a['blende'], str(a))
             if name == 'erster': ck('the first visit puts away what it worked out', pg.evaluate("LADEVORRAT.sichere().then(() => LADEVORRAT.S.neu > 15 && !LADEVORRAT.S.fehler && LADEVORRAT.S.mb > 5)"), str(pg.evaluate('LADEVORRAT.S.mb')))
             pg.wait_for_function("!window.BWSTRAUCH || !BWSTRAUCH.S || !BWSTRAUCH.S.queue || !BWSTRAUCH.S.queue.length", timeout=120000, polling=500)
+            # (the wild flowers at the brook come with files of their own, by and by: on a slow machine they were still on their way when the clock was stopped, 30.12.2026, 22:50. Until as many
+            # pictures are painted as at the first visit; there until no more come)
+            soll = len(json.load(open(MERK))['gemalt']) if name != 'erster' and os.path.exists(MERK) else 0; n0, t0 = -1, time.time()
+            while time.time() - t0 < 150:
+                pg.wait_for_timeout(4000); n1 = len(json.loads(pg.evaluate(GEMALT)))
+                if n1 >= soll and n1 == n0: break
+                n0 = n1
+            print(f'   {n1} painted pictures after {time.time() - t0:.0f} s', flush=True)
             pg.wait_for_timeout(1500); pg.evaluate("window.FREEZE = true; 0")
             if name == 'zweiter': lib.page_shot(pg, OUT, 'zweiter_besuch', 25000)
             pg.evaluate("MODUS.close(); 0"); r['gemalt'] = json.loads(pg.evaluate(GEMALT)); r['zufall'] = pg.evaluate('LADEVORRAT.zufall()'); pg.evaluate("GBAU.exit(); 0")
