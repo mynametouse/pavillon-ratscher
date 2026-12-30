@@ -93,7 +93,7 @@ export const GGOHNENETZ = (() => {
     return S;
   }
   const satz = () =>
-    !S.darf
+    !S.darf || (S.fehler && !S.da) // (no room on the phone, a private window: then nothing is promised)
       ? ''
       : S.da || S.lager
         ? `Er liegt auf diesem Gerät${S.b ? ` (${Math.round(S.b / 1e6)} MB)` : ''} und öffnet sich auch <b>ohne Netz</b>, zum Beispiel draußen im Garten.`

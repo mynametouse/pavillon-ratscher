@@ -116,8 +116,9 @@ window.HAERTE = (() => {
         );
     }
     // what stands in the store is what one sees
+    // (while one looks at a proposal, gg/gg_vor.js, another set of things stands in the draft's place: the draft that waits is what is kept)
     const v = SAVE.get('pav-gbau-v1');
-    if (v && JSON.stringify(v.items) !== JSON.stringify(GBAU.state.items))
+    if (v && JSON.stringify(v.items) !== JSON.stringify((GBAU.geprobt || GBAU.state).items))
       fund('gespeichert ist etwas anderes', wo, erst(JSON.stringify(v.items), JSON.stringify(GBAU.state.items)));
   }
   // „Rückgängig“ and „Wiederholen“ once round: back exactly to `vor`, forward exactly to what is now

@@ -158,7 +158,7 @@ export const GGEINREIN = (() => {
     'ansicht:plan': 'Im Plan stehen Maße und Abstände. Die Taste Tab wechselt die Ansicht.',
     'ansicht:fuss': 'E benutzt, wovor du stehst. H zeigt dieselbe Stelle, wie sie heute aussieht.',
     wahl: 'Rechts stehen Größe, Ausführung und Preis. Mit R drehst du, Entf nimmt es wieder weg.',
-    heim: 'Leg dir den Garten auf den Home-Bildschirm. Dann bleiben deine Entwürfe da, und er öffnet sich auch ohne Netz.', // (v60: only on a phone or a tablet)
+    heim: 'Leg dir den Garten auf den Home-Bildschirm. Dann bleiben deine Entwürfe da, auch ohne Netz.', // (v60: only on a phone or a tablet)
   };
   // (v60) the same where a finger does it: what a key or the pointer of a mouse does has another way there
   const TIPPFINGER = {

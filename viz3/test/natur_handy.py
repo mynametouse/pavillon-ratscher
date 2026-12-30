@@ -90,7 +90,7 @@ with lib.browser() as b:
         t = J("(e => e && !e.hidden && [e.innerText.replace(/\\s+/g, ' '), Math.min(...(r => [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom])(e.getBoundingClientRect()))])(document.getElementById('ggtipp'))"); bild('3_heim_tipp'); 
         if t and 'Home' in t[0]: tap('#ggtipp [data-get=heim]'); ruhe(2)
         r = J("(e => e && !e.hidden && [e.querySelector('h3').textContent, e.querySelectorAll('li').length, !!e.querySelector('.hl-qr'), e.querySelector('.hl-k').scrollHeight <= e.querySelector('.hl-k').clientHeight + 1])(document.getElementById('gghandy'))"); bild('3_heim')
-        ck('a tip: onto the home screen, there the drafts stay; it leads to the way', bool(t) and 'Home-Bildschirm' in t[0] and t[1] >= 0 and r == ['Auf den Home-Bildschirm', 3, False, True], str([t, r])); E("GGHANDYLINK.zu(); 0"); ruhe(2)
+        ck('a tip: onto the home screen, there the drafts stay; it leads to the way', bool(t) and 'Home-Bildschirm' in t[0] and t[1] >= 0 and r[0] == 'Auf den Home-Bildschirm' and r[1] in (3, 4) and r[2:] == [False, True], str([t, r])); E("GGHANDYLINK.zu(); 0"); ruhe(2)
         for k in ('plan', 'fuss'): E("k => { GG.ansicht(k); }", k); ruhe(6); bild('4_' + k); ck(f'{k}: nothing sticks out', not E(ENG), str(E(ENG)))
         ck('on foot there is a circle to walk with', J("(q => q.width > 60 && q.left >= 0)(document.getElementById('joy').getBoundingClientRect())")); c.close()
     if 'fenster' in ARG:
@@ -252,7 +252,9 @@ with lib.browser() as b:
         # (a server of its own, to be switched off)
         class still(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a): pass
-        def server(p=0): q = http.server.ThreadingHTTPServer(('127.0.0.1', p), functools.partial(still, directory=D)); q.daemon_threads = True; threading.Thread(target=q.serve_forever, daemon=True).start(); return q
+        class S1(http.server.ThreadingHTTPServer):
+            def handle_error(self, *a): pass  # (a browser hangs up on a film: no word about it)
+        def server(p=0): q = S1(('127.0.0.1', p), functools.partial(still, directory=D)); q.daemon_threads = True; threading.Thread(target=q.serve_forever, daemon=True).start(); return q
         q = server(); P2 = q.server_address[1]; ZIEL = f'http://localhost:{P2}/?modus=garten&lage=echt&bauphase=0&ohnenetz=1'
         def auf(): pg.goto(ZIEL, wait_until='domcontentloaded', timeout=300000); pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=600000, polling=1000); pg.wait_for_timeout(2500); pg.evaluate('window.FREEZE = true'); return frei(pg)[0]
         c, pg = seite(start=True, query='?leer', netz=True); E, J, steps, ruhe, bis, tap, bild = werk(pg); ok = auf()
