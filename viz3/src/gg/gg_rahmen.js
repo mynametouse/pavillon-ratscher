@@ -652,7 +652,10 @@ export const GG = (() => {
     });
     // V64: … and its trees and shrubs (what grows already costs nothing any more)
     safe(() => {
-      const q = GBPROJ.pflanzSumme(GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [], GPLAN.data && GPLAN.data.db);
+      const q = GBPROJ.pflanzSumme(
+        GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [],
+        GPLAN.data && GPLAN.data.db
+      );
       R.pflanzN = q.n;
       R.pflanzEur = q.eur;
       R.alles += q.eur;

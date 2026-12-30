@@ -306,7 +306,8 @@ export const GGBUDGET = (() => {
     return w === 'fehlt' ? '' : WORT(w === 'klein' ? 'einfach' : w) + ', ';
   }
   // (V64: the trees and shrubs of the plan)
-  const gruen = () => GBPROJ.pflanzSumme(GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [], GPLAN.data && GPLAN.data.db);
+  const gruen = () =>
+    GBPROJ.pflanzSumme(GPLAN.ready && GPLAN.plannedGet ? GPLAN.plannedGet() : [], GPLAN.data && GPLAN.data.db);
   function gartenHtml() {
     const items = plan();
     if (!items.length) return '';

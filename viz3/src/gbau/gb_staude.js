@@ -52,7 +52,9 @@ export const GBSTAUDE = (() => {
   // (planer: „schnell“ has the coarse ones right before one's feet: a card seen from a step away is a blur, the spikes of a tall grass stood in the air like
   // sausages. The net and its program are there on every tier; half the triangles. And on the cards a stalk is a pixel wide at least. V64: everywhere, not only in the
   // general planner – on Falko's laptop, tier „schnell“, stalks stood in the sky in pieces. <html data-stauden="karten"> or ?nurkarten: cards only, as before)
-  const NAHAUF = !(typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'karten') && !QS.has('nurkarten'),
+  const NAHAUF =
+      !(typeof document !== 'undefined' && document.documentElement?.dataset?.stauden === 'karten') &&
+      !QS.has('nurkarten'),
     WEITE = {
       hoch: [2.5, 2.9, 8, 9.2],
       mittel: [2.1, 2.5, 7, 8.2],

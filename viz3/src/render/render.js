@@ -625,7 +625,8 @@ async function uploadTextures(say, seenOnly) {
     if (performance.now() - slice > 40) {
       LOAD.alive = performance.now();
       say && say('Grafik wird vorbereitet … Texturen ' + n + ' von ' + list.length);
-      if (GERAET.finger) await PORTION.abwarten(R.getContext()); // (V64: what is asked for does not pile up)
+      if (GERAET.finger)
+        await PORTION.abwarten(R.getContext()); // (V64: what is asked for does not pile up)
       else await sleep(0);
       slice = performance.now();
     }
