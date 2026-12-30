@@ -27,8 +27,9 @@ export const GGOHNENETZ = (() => {
       laeuft: false,
       fehler: '',
     },
-    // what the next visit may ask for although this one did not: the parts of the program that come when they are needed, the photos of the ready-made gardens, rain and snow
-    MUSTER = '^(lazy/|gaerten/v-|gartenplaner/|natur/|wetter/|laden/|symbol/|werk/|manifest)',
+    // what the next visit may ask for although this one did not (or only a moment later): the parts of the program that come when they are needed, the photos of the ready-made gardens,
+    // rain and snow, the timetable of the bus
+    MUSTER = '^(lazy/|gaerten/v-|gartenplaner/|natur/|wetter/|laden/|symbol/|werk/|bus/fahrplan|manifest)',
     HAND = 8,
     ruhe = ms => new Promise(f => setTimeout(f, ms));
   let reg = null,
