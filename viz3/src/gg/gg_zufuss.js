@@ -1408,6 +1408,15 @@ export const GGZUFUSS = (() => {
       const halb = (d.tafel.offsetWidth || 260) / 2 + 10;
       x = Math.max(halb, Math.min(W - halb, x));
       y = Math.max(74, Math.min(unten - hoch, y));
+      // (what E does with something else close by stands in the game's own button: beside it, not on it)
+      const b = !S.tipp && !S.da.tun && $('doorbtn'),
+        br = b && b.getClientRects().length ? b.getBoundingClientRect() : null;
+      if (br && br.width && y < br.bottom - q.top + 6 && y + hoch > br.top - q.top - 6) {
+        const l = br.left - q.left - 10,
+          r = br.right - q.left + 10;
+        if (x + halb - 10 > l && x - halb + 10 < r)
+          x = l - halb + 10 > halb ? l - halb + 10 : Math.min(W - halb, r + halb - 10);
+      }
       setze(d.tafel, 'x:tafel', `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,0)`);
     }
     zeig(d.tafel, zeigt);
