@@ -14,8 +14,18 @@ export const SCHREBERBILD = (() => {
     M = N / 2,
     GRAD = Math.PI / 180;
   const { min, max, abs, log, hypot, floor, round } = Math;
-  // what the marks of a rectangle are worth: fitted to how much of the drawn garden it covers (as below, merkmale)
-  const WERT = [0.339, 0.125, 0.08, 0.088, 0.088, 0.095, 0.077, -0.06, -0.039, -0.029, -0.033, 0.01, 0.014, 0.016, -0.153, 0.021, -0.045, -0.02, -0.118]; // prettier-ignore
+  // What the marks of a rectangle are worth, fitted to how much of the drawn garden it covers (docs/planer/schreber.md): a quick look at all of them, then a closer one at the best three hundred –
+  // there every mark counts once as it is and once squared, and one clicks into the middle of one’s garden rather than into a corner
+  const WERT = [0.339, 0.125, 0.08, 0.088, 0.088, 0.095, 0.077, -0.06, -0.039, -0.029, -0.033, 0.01, 0.014, 0.016, -0.153, 0.021, -0.045, -0.02, -0.118], // prettier-ignore
+    GENAU = [0.2565, -0.1104, 0.2687, 0.1008, -0.2385, 0.0208, 0.443, -1.0608, 0.1032, -0.1441, 0.5599, 0.4813, 0.1172, 0.0711, -0.1307, 0.0589, -0.0224, -0.0273, -0.0647, -0.0887, -1.0401, 0.1523, -0.1058, 0.44, -0.2821, -0.1164, 0.1715, 0.2148, -1.3025, 0.4107, -0.1441, 0.1847, -0.6551, 0.1123, -0.3901, -0.1301, 0.0942, -0.0227, -0.0029, 0.0445, 0.1671, 0.1793, 0.4169, -0.0921, 0.0108]; // prettier-ignore
+  const genau = (f, u0, v0, u1, v1) => {
+    const b = u1 - u0,
+      h = v1 - v0,
+      du = abs((u0 + u1) / 2 - M) / b,
+      dv = abs((v0 + v1) / 2 - M) / h,
+      F = [...f.slice(1), max(du, dv), du * du + dv * dv, min(b, h) / 40, max(b, h) / 60];
+    return F.reduce((s, v, i) => s + v * (GENAU[i + 1] + v * GENAU[i + 1 + F.length]), GENAU[0]);
+  };
 
   // s: how much of an edge its four sides are · inn: … its inside · lu, lv: the strongest line across the inside, each way · wo: how much of it lies in gardens at all · m2, b, h: its size
   function merkmale(s, inn, lu, lv, wo, m2, b, h) {
@@ -189,17 +199,21 @@ export const SCHREBERBILD = (() => {
     rechtecke(K, I, n, z, x, y, (f, ...wo) => {
       let w = 0;
       for (let i = 0; i < f.length; i++) w += f[i] * wert[i];
-      L.push([w, wo]);
+      L.push([w, wo, f]);
     }, wie); // prettier-ignore
-    L = L.sort((a, b) => b[0] - a[0]);
-    const aus = [];
-    for (const [w, wo] of L.slice(0, 400)) {
+    L = L.sort((a, b) => b[0] - a[0]).slice(0, 300).map(([, wo, f]) => [genau(f, ...wo.slice(1)), wo]); // prettier-ignore
+    // (different ones only: two that are filed may end as the same garden)
+    const roh = [],
+      aus = [];
+    for (const [w, wo] of L.sort((a, b) => b[0] - a[0])) {
       const P = ecken(z, x, y, ...wo);
-      if (aus.some(q => gleich(q.roh, P) > 0.62)) continue;
-      aus.push({ roh: P, wert: w });
-      if (aus.length === viele) break;
+      if (roh.some(q => gleich(q, P) > 0.62)) continue;
+      roh.push(P);
+      const Q = feile(P, K, n, z);
+      if (!aus.some(q => gleich(q.P, Q) > 0.8)) aus.push({ P: Q, wert: w });
+      if (aus.length === viele || roh.length === 2 * viele) break;
     }
-    return aus.map(({ roh, wert }) => ({ P: feile(roh, K, n, z), wert }));
+    return aus;
   }
 
   // the piece of the photo round the click, in the net’s own size
@@ -229,5 +243,5 @@ export const SCHREBERBILD = (() => {
       z = (2 * WEITE) / n;
     return passe(kante, innen, n, z, n / 2, n / 2).map(({ P, wert }) => ({ P: P.map(([u, v]) => [x + ((u - n / 2) * z) / mpp, y + ((v - n / 2) * z) / mpp]), wert })); // prettier-ignore
   }
-  return { finde, passe, rechtecke, merkmale, ecken, gleich, feile, WEITE, MPX };
+  return { finde, passe, rechtecke, merkmale, ecken, gleich, feile, WERT, WEITE, MPX };
 })();
