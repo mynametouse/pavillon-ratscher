@@ -14,6 +14,7 @@
 //                                 o: { holz: with its wood, teile: only what stands in these rectangles, moved: [{ x, y, az: the place, r: [x0, x1, y0, y1], um: [dx, dy] in its frame }] }
 //   GGFHALLE.zeig(H, id, key)     which of them stands there now (null: none, there somebody works)
 //   GGFHALLE.sicht(H, eyes, aims) once a shot: what stands between an eye and its aims ([x, y, z] …), or right before the eye, is left out of the picture as long as the shot goes on
+//   GGFHALLE.draussen(P, plan, from) → { tor, aussen } [x, y] where they come from and go to: outside the gate, or in the garden (V65)
 //   GGFHALLE.klar(H, a, b)        → true: nothing stands between two places (boxes only)       .ueberblick(H, aspect) → [eye, aim, angle]       .worte(H) → how many places, how much roof
 //   GGFHALLE.oben(H, aspect, at)  V52: from above over all of it, the yard at the lower edge, leaning to where the work is (at: [x, y]) → [eye, aim, angle]      .OB what whoever looks made of it
 //   H.garage                      does a place of the story lie in the garage?
@@ -38,7 +39,7 @@ import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 export const GGFHALLE = (() => {
-  const { min, max, abs, hypot, sin, cos, tan, PI, round, ceil } = Math,
+  const { min, max, abs, hypot, sin, cos, tan, atan2, PI, round, ceil } = Math,
     { clamp, v3, ort } = GGFKIT,
     D2R = PI / 180,
     { n360 } = WPREIN;
@@ -854,9 +855,56 @@ export const GGFHALLE = (() => {
     FSTOFF.frei(H.G);
     H.G.removeFromParent();
   }
+  // V65: where they come from in the morning and go to in the evening: some steps outside the gate of the hall the work stands in; a workshop under the open sky they enter from the garden
+  // (its middle, wherever a way leads there) → { tor: [x, y] a few steps before it, aussen: [x, y] as far off as nobody looks any more } in the frame of the saw, or null
+  function draussen(P, plan, von) {
+    const meter = FHALLE.gehweit(plan, von),
+      zu = (it, x, y) => WPREIN.lokal(P, ...WPREIN.welt(it, x, y)),
+      [vx, vy] = WPREIN.welt(P, von[0], von[1]);
+    // straight on from there, as far as nothing stands in the way
+    const R = FHALLE.hindernisse(plan),
+      weiter = (p, dx, dy, m) => {
+        let k = 0;
+        while (k < m && !R.some(q => !(q[4] < 0.15) && p[0] + (k + 0.5) * dx > q[0] - 0.4 && p[0] + (k + 0.5) * dx < q[1] + 0.4 && p[1] + (k + 0.5) * dy > q[2] - 0.4 && p[1] + (k + 0.5) * dy < q[3] + 0.4)) k += 0.25; // prettier-ignore
+        return { tor: p, aussen: [p[0] + k * dx, p[1] + k * dy] };
+      };
+    let best = null;
+    for (const it of GBAU.state.items || []) {
+      if (it.typ !== 'werkschuppen' || hypot(it.x - P.x, it.y - P.y) > WEIT) continue;
+      const o = GBKAT.opts(it.typ, it.o);
+      if (o.sv !== 'tor') continue;
+      const [a, b] = FWERKST.torFeld(o),
+        p = zu(it, (a + b) / 2, o.d / 2 + 2),
+        v = WPREIN.lokal(it, vx, vy),
+        // (the hall they work in, not the one beside it)
+        l = meter(p) + (abs(v[0]) < o.w / 2 + 0.3 && abs(v[1]) < o.d / 2 + 0.3 ? 0 : 40);
+      if (l < 90 && (!best || l < best.l)) best = { p, q: zu(it, (a + b) / 2, o.d / 2 + 3), l };
+    }
+    if (best) return weiter(best.p, best.q[0] - best.p[0], best.q[1] - best.p[1], 6);
+    // (round all of it, the machines that stand beside today's mill as well)
+    const E = plan.L.filter(e => !e.aussen).flatMap(e => e.moebel).filter(q => abs(q[0]) < 26 && abs(q[2]) < 26), // prettier-ignore
+      K = [0, 1, 2, 3].map(i => (i % 2 ? max : min)(...E.map(q => q[i]), plan.rahmen[i])),
+      m = [(K[0] + K[1]) / 2, (K[2] + K[3]) / 2],
+      g = WPREIN.lokal(P, ...LAGE.nach(2, 2)),
+      a0 = atan2(g[0] - m[0], g[1] - m[1]);
+    let frei = null;
+    for (const d of [0, 20, -20, 40, -40, 60, -60, 85, -85, 110, -110, 140, -140, 180]) {
+      const s = sin(a0 + d * D2R),
+        c = cos(a0 + d * D2R),
+        r = min((K[1] - K[0]) / 2 / (abs(s) || 1e-6), (K[3] - K[2]) / 2 / (abs(c) || 1e-6)) + 1.9,
+        p = [m[0] + r * s, m[1] + r * c];
+      if (!(meter(p) < 60)) continue;
+      // (rather a little to the side than two steps to the next hedge)
+      const q = weiter(p, s, c, 8),
+        w = (8 - hypot(q.aussen[0] - p[0], q.aussen[1] - p[1])) * 1.2 + abs(d) / 25;
+      if (!frei || w < frei.w) frei = { q, w };
+    }
+    return frei && frei.q;
+  }
   return {
     grundriss,
     daecher,
+    draussen,
     bau,
     lage,
     hoehe,

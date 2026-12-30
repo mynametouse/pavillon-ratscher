@@ -446,6 +446,7 @@ fert/fert_plan.js           # v34 a block of boards on the clock: who does what 
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 fert/fert_halle.js           # v42 the workshop as a place: what stands where for every way, the roof over it, the way of the trolley – pure (FHALLE)
 fert/fert_laden.js           # v65 the trolley loaded and unloaded by hand: which steps show it, what lies where when, how much faster – pure (FLADEN)
+fert/fert_kommen.js          # v65 the two come and go: who walks where while a step does without him, the last one goes home – pure (FKOMMEN)
 fert/fert_schutz.js          # v65 goggles, ear defenders, dust mask: which step asks for them, when they go on and off, the board where they hang, the mask – pure (FSCHUTZ)
 fert/fert_dach.js           # v42 a roof over what must not get wet: as few rectangles as are cheapest, no trunk under them, posts out of the way, what they cost
 fert/fert_anleitung.js      # v42 every purchase in words: what it is about, how it is put up, used, built by oneself, what to look out for – pure (FANLEIT)

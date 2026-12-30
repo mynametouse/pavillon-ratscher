@@ -34,7 +34,7 @@ export const FSCHUTZ = (() => {
   }
   // who is there (at the machines of the scenes one works; the lifting table is let down by the other)
   const leute = s =>
-    s.fahrt || s.id === 'hobeln' ? [true, false] : s.szene ? [s.szene !== 'hubtisch', /^(hubtisch|leimgeraet)$/.test(s.szene)] : [true, /^(leimen|saegen)$/.test(s.kap) || ZWEI.test(s.id)]; // prettier-ignore
+    s.fahrt || s.id === 'hobeln' ? [true, false] : s.laden ? [true, s.laden.art === 'stapel' || ZWEI.test(s.laden.bei)] : s.szene ? [s.szene !== 'hubtisch', /^(hubtisch|leimgeraet)$/.test(s.szene)] : [true, /^(leimen|saegen)$/.test(s.kap) || ZWEI.test(s.id)]; // prettier-ignore
   // ---------------------------------------------------------------- the order of the hands ----------------------------------------------------------------
   // the mask first, its bands lie under everything; then the glasses, their arms go under the rings of the ear defenders. Back it goes the other way round
   const AUF = ['maske', 'brille', 'ohr'],

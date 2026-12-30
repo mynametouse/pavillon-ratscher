@@ -47,6 +47,7 @@ import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FHANDW } from '../fert/fert_hand.js';
 import { FSCHUTZ } from '../fert/fert_schutz.js';
 import { FLADEN } from '../fert/fert_laden.js';
+import { FKOMMEN } from '../fert/fert_kommen.js';
 import { FBLENDE } from './gg_fertigung_fraese.js';
 import { GGFARM } from './gg_fertigung_arm.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
@@ -538,7 +539,7 @@ export const GGFBLOCK = (() => {
     WERK = { tisch: 'bank', trommel: 'trommel', saege: 'kreis' };
   // what plays in a step: a scene of its own, a cart on its way, one of the film's own parts – or nothing, one only looks round
   const lebt = s =>
-    s.schutzt ? 'schutz' : s.laden ? 'laden' : s.szene ? 'szene' : s.fahrt ? 'fahrt' : s.id === 'ueberblick' ? '' : LEIM.test(s.id) ? 'leim' : TEIL[s.kap] || WERK[s.wo] || ''; // prettier-ignore
+    s.schutzt ? 'schutz' : s.laden ? 'laden' : s.szene ? 'szene' : s.fahrt ? 'fahrt' : s.id === 'ueberblick' || s.id === 'feierabend' ? '' : LEIM.test(s.id) ? 'leim' : TEIL[s.kap] || WERK[s.wo] || ''; // prettier-ignore
   // the film's own parts: what of them is seen (r), where it stands
   const DINGE = {
     leim: r => r.F.leim,
@@ -677,6 +678,7 @@ export const GGFBLOCK = (() => {
     ruheDinge(k === 'bank' && s.kap === 'oel');
     wagen(i);
     GGFSCHUTZ.zeig(r.schutz, s.schutz);
+    ANHAT = '';
     r.G.updateMatrixWorld(true);
     K.neu = true;
   }
@@ -736,8 +738,18 @@ export const GGFBLOCK = (() => {
   // V65: where the board of a step lies at its moment u, and where the two stand – seen from the saw, for whoever brings it (gg/gg_fertigung_laden.js)
   const _mw = new THREE.Matrix4(),
     _eu = new THREE.Euler();
+  const R9 = 180 / PI,
+    // people given in the frame F, in the frame of the saw
+    inG = (F, W9) =>
+      [0, 1].map(i => {
+        const w = W9 && W9[i];
+        if (!w) return null;
+        const a = (w.az * PI) / 180,
+          v = rein(F, ort(w.x, w.y, 0, v3())),
+          z = rein(F, ort(w.x + sin(a), w.y + cos(a), 0, v3()));
+        return [v.x, -v.z, w.az == null ? 0 : Math.atan2(z.x - v.x, v.z - z.z) * R9];
+      });
   function woLiegt(s, u) {
-    const R9 = 180 / PI;
     let L = null;
     const nimm = (o, F, W9) => {
       if (!o || !W9) return;
@@ -746,14 +758,7 @@ export const GGFBLOCK = (() => {
       _mw.copy(R.G.matrixWorld).invert().multiply(o.matrixWorld).decompose(p1, _q, p2);
       _eu.setFromQuaternion(_q, 'YXZ');
       const P = [p1.x, -p1.z, p1.y, -_eu.y * R9, _eu.x * R9, _eu.z * R9],
-        leute = [0, 1].map(i => {
-          const w = W9[i];
-          if (!w) return null;
-          const a = (w.az * PI) / 180,
-            v = rein(F, ort(w.x, w.y, 0, v3())),
-            z = rein(F, ort(w.x + sin(a), w.y + cos(a), 0, v3()));
-          return [v.x, -v.z, Math.atan2(z.x - v.x, v.z - z.z) * R9];
-        });
+        leute = inG(F, W9);
       // (hat: he has it in his hands at that moment, it does not lie on anything)
       if (leute.some(Boolean)) L = { P, leute, hat: [0, 1].map(i => !!W9[i] && (!!W9[i].e || (!!W9[i].l && !!W9[i].r))) }; // prettier-ignore
     };
@@ -783,6 +788,147 @@ export const GGFBLOCK = (() => {
       S.nah = nah;
     }
     return L;
+  }
+  // V65: where the two stand at the moment u of a step (0, 1), whatever plays then → [[x, y, heading] | null, …] in the frame of the saw; null: it does without him
+  const VON2 = [
+    [0.04, 0.68, 180],
+    [0, -0.72, 0],
+  ]; // before and behind the gluing table
+  function werSteht(s, u) {
+    const t0 = S.t,
+      k = lebt(s),
+      nur = L => inG(R.G, L);
+    R.G.updateWorldMatrix(true, false);
+    if (k === 'szene') {
+      let L = [null, null];
+      GGFSTAT.erst(R.X, s, S, u, (Z, o) => (L = inG(Z.G, o && o.leute)));
+      return L;
+    }
+    if (k === 'fahrt') {
+      GGFWAGEN.stelle(R.W, s.fahrt, u);
+      R.G.updateMatrixWorld(true);
+      const L = inG(R.W.F, [R.W.ich, null]);
+      GGFWAGEN.ruht(R.W);
+      return L;
+    }
+    if (k === 'laden') {
+      GGFLADEN.stelle(R.L, s, u);
+      const L = nur(R.L.leute);
+      GGFLADEN.ruht(R.L);
+      return L;
+    }
+    if (k === 'schutz') return [0, 1].map(i => (s.schutzt.wer[i] ? amHaken(i) : null));
+    if (k === 'leim') {
+      // (four hours: they go, gg/gg_fertigung_heute.js)
+      const v = s.id === 'trocknen' ? clamp((u - 0.04) / 0.5, 0, 1) : 0;
+      if (v >= 1) return [null, null];
+      return inG(R.F.leim, VON2.map(([x, y, az], i) => ({ x: XT + x + (i ? 2.3 * teil(v, 0.12, 1) : 2.4 * v), y: YT + y + (i ? -0.3 * v : 0.75 * teil(v, 0, 0.35)), az }))); // prettier-ignore
+    }
+    if (k === 'rauch') return s.id === 'nacht' ? [null, null] : inG(R.F.rauch, [{ x: XK, y: YK + R.K.d / 2 + 0.34, az: 180 }, null]); // prettier-ignore
+    if (k === 'bank' && s.kap === 'oel') return inG(R.F.bank, [{ x: R.bank.x + 0.02, y: R.bank.y + 0.57, az: 180 }, null]); // prettier-ignore
+    if (k === 'saege') {
+      // (the other one stands by at the back of the table while he planes)
+      if (s.id === 'hobeln') return inG(R.RA && R.F.leim, [{ x: XT + 0.3, y: YT + 0.66, az: 180 }, { x: XT, y: YT - 0.95, az: 0 }]); // prettier-ignore
+      S.t = s.t0 + u * s.d;
+      const [weg, h] = gangJetzt(),
+        Z = FHEBEN.ZEIT[weg];
+      S.t = t0;
+      if (h >= 0 && h < Z.fort - 0.05 && s.schnitt === undefined && !/^(gerade|tief|stapel|klotz)$/.test(s.id)) return nur([0, 1].map(i => FHEBEN.wer(weg, i, h, R.heb))); // prettier-ignore
+      const Q = {
+        park: R.park || 0.6,
+        ende: R.ende || -0.6,
+        xK: 0,
+        xb: R.xb,
+        stapel: [R.xp, -0.8],
+        u: 0,
+        los: 0,
+        weg: 1,
+      };
+      return nur([{ x: 0.17 + FHEBEN.STEHT.hinten + (Q.park + Q.ende) / 2, y: FHEBEN.STEHT.neben, az: 270 }, FHEBEN.saegt(1, Q, {})]); // prettier-ignore
+    }
+    if (!R.H.st || !k) return [null, null];
+    const nah = S.nah;
+    S.nah = false;
+    GGFWERK.stelle(R.H, s, u, S);
+    const L = inG(R.H.st[R.H.o.wo], GGFWERK.leute(R.H, S));
+    GGFWERK.ruht(R.H, S);
+    S.nah = nah;
+    return L;
+  }
+  // before his own hooks
+  function amHaken(i) {
+    const q = S.schutz;
+    if (!q) return null;
+    const a = (q.az * PI) / 180,
+      [x, y] = FSCHUTZ.STEH(i);
+    return [q.x + x * cos(a) + y * sin(a), q.y - x * sin(a) + y * cos(a), q.az + 180];
+  }
+  // Whoever a step does without: his ways in and out, reckoned once the machines stand (fert/fert_kommen.js). Nobody walks into the trolley or the other one: then he sets off later
+  function gehwege(D) {
+    const A = S.A,
+      plan = S.halle.plan,
+      SCH = A.schritte,
+      erst = D.find(d => d && (d[0][0] || d[1][0])),
+      von = erst ? erst[0][0] || erst[1][0] : [0, 1.6, 0],
+      aussen = GGFHALLE.draussen(S.halle.P, plan, von),
+      F9 = new Map(),
+      // a trip as it goes on: he and the middle of the trolley, ten times a second
+      fahrt = s => {
+        if (F9.has(s)) return F9.get(s);
+        const L = [],
+          n = Math.ceil(s.d / 0.2);
+        for (let i = 0; i <= n; i++) L.push(werSteht(s, i / n)[0]);
+        F9.set(s, L);
+        return L;
+      };
+    let k = 0;
+    S.steht = D;
+    S.aussen = aussen;
+    S.gang = FKOMMEN.gaenge(A, {
+      ...aussen,
+      wo: (i, p, u) => D[i][p][u],
+      weg: (a, b) => FHALLE.zuFuss(plan, a, b),
+      brett: amHaken,
+      hat: (i, p) => SCH[i].schutz && SCH[i].schutz[p],
+      bleibt: [true, false],
+      fort: (i, p) => D[i][p].fort,
+      frei(p, t, x, y) {
+        while (k > 0 && SCH[k].t0 > t) k--;
+        while (k < SCH.length - 1 && SCH[k].t0 + SCH[k].d <= t) k++;
+        const s = SCH[k],
+          fern = (q, r) => !q || Math.hypot(q[0] - x, q[1] - y) > r;
+        if (s.fahrt) {
+          const L = fahrt(s),
+            q = L[min(L.length - 1, Math.round((t - s.t0) / 0.2))];
+          if (!q) return true;
+          if (s.fahrt.was === 'arm') return fern(q, 0.6) && fern(FKOMMEN.vor(q, 0.45), 0.6); // (panels on his arms)
+          // (the trolley before him, as wide and as long as it is)
+          const m = FKOMMEN.vor(q, 0.99),
+            a = (q[2] * PI) / 180,
+            [dx, dy] = [x - m[0], y - m[1]],
+            [quer, vorn] = [abs(dx * cos(a) - dy * sin(a)), abs(dx * sin(a) + dy * cos(a))];
+          return fern(q, 0.5) && !(quer < 0.45 && vorn < 0.7);
+        }
+        return fern(D[k][1 - p][0], 0.5) && fern(D[k][1 - p][1], 0.5);
+      },
+    });
+    for (const [p, L] of S.gang.entries())
+      for (const w of L) {
+        const i = SCH.findLastIndex(s => s.t0 < w.t0 + 1e-6);
+        w.an = i > 0 && SCH[i - 1].schutz ? SCH[i - 1].schutz[p] : null; // (what he still has on until he passes the hooks)
+      }
+  }
+  // the one or the other between two pieces of work, now
+  const GEHER = [{}, {}];
+  function unterwegs(i) {
+    if (!S.gang || !R || !S.an || S.ruht || S.kam === 'augen') return null;
+    if (S.vorn && S.vorn[i] === W.i) return null;
+    // (no way to go, and this very moment has no work for him: he stands where the step has him before or after)
+    const h = S.steht[W.i][i][W.u > 0.5 ? 1 : 0],
+      q = FKOMMEN.lage(S.gang[i], S.t) || (h && { x: h[0], y: h[1], az: h[2] });
+    if (!q) return null;
+    const a = ((q.az || 0) * PI) / 180;
+    return Object.assign(GEHER[i], { G: R.G, x: q.x, y: q.y, z: S.hoch(q.x, q.y), az: q.az, an: q.geht ? null : [q.x + 2 * sin(a), q.y + 2 * cos(a), 1.2] }); // prettier-ignore
   }
   // which way the two are on, and for how many seconds: with the whole block, or with its rest
   const gangJetzt = () => (S.t < R.tHeraus ? ['block', S.t - R.tHeben] : ['rest', S.t - R.tHeraus]);
@@ -1354,6 +1500,7 @@ export const GGFBLOCK = (() => {
     const v = q => [q.x, -q.z, q.y];
     for (const g of R.engWagen.splice(0)) g.visible = true;
     if (W.s.id === 'ueberblick' || S.kam === 'ganz' || S.kam === 'oben') return GGFHALLE.sicht(S.halle, [], []);
+    S.vorn = imBild();
     // (a cart at rest the eye is in)
     R.G.localToWorld(p2.copy(K.pos));
     for (const [was, { G: g }] of Object.entries(R.W.W))
@@ -1376,6 +1523,45 @@ export const GGFBLOCK = (() => {
     }
     GGFHALLE.sicht(S.halle, A, ZZ);
   }
+  // V65: whoever only walks past must not fill the picture: does he come close to the eye in this shot, he keeps out of all of it (as a machine does that would stand before it)
+  function imBild() {
+    const s = W.s;
+    if (!S.gang || /^(ueberblick|feierabend)$/.test(s.id)) return null;
+    const v = [K.pos.x, -K.pos.z];
+    return [0, 1].map(i => {
+      // (who works in this shot stays in it when he is done)
+      if (S.steht[W.i][i][0]) return -1;
+      for (let t = S.t; t <= s.t0 + s.d; t += 0.2) {
+        const h = S.steht[W.i][i][t > s.t0 + s.d / 2 ? 1 : 0],
+          q = FKOMMEN.lage(S.gang[i], t) || (h && { x: h[0], y: h[1] });
+        if (q && Math.hypot(q.x - v[0], q.y - v[1]) < 1.3) return W.i;
+      }
+      return -1;
+    });
+  }
+  // the way home, seen from where he sets off: the eye a little beside it, nothing between them
+  function heimweg() {
+    const w = S.gang && S.gang[0].find(q => q.t0 >= W.s.t0 - 1e-6),
+      q = w && FKOMMEN.lage(S.gang[0], min(S.t, w.t1));
+    if (!w || !q) return null;
+    if (!w.auge) {
+      const [a, b] = [w.P[0], FKOMMEN.stueck(w.P, 1.6, true).at(-1)],
+        r = Math.atan2(b[0] - a[0], b[1] - a[1]),
+        E = w.P.at(-1);
+      let best = null;
+      for (const l of [2.6, 2.1, 1.7])
+        for (const d of [14, -14, 32, -32, 55, -55, 80, -80]) {
+          const g = r + PI + (d * PI) / 180,
+            e = [a[0] + l * sin(g), a[1] + l * cos(g), 1.85],
+            zu = [0.15, 0.5, 0.95].filter(k => (p => !freieSicht(e, [p[0], p[1], 1.45], true))(FKOMMEN.stueck(w.P, k * w.l, true).at(-1))).length, // prettier-ignore
+            c = zu + abs(d) / 160 + (2.6 - l) * 0.3 + (GGFHALLE.sicht(S.halle, [e], [[a[0], a[1], 1.4], [E[0], E[1], 1.4]]) ? 0.5 : 0); // prettier-ignore
+          if (!best || c < best.c) best = { c, e };
+        }
+      w.auge = best.e;
+    }
+    const E = w.P.at(-1);
+    return [w.auge, [mix(q.x, E[0], 0.35), mix(q.y, E[1], 0.35), 1.12]];
+  }
   function soll() {
     const s = W.s,
       u = W.u,
@@ -1394,7 +1580,15 @@ export const GGFBLOCK = (() => {
       schnittZu('oben');
       return blick(p, z, f, R.G);
     }
-    if (s.id === 'ueberblick' || S.kam === 'ganz') {
+    // the last one goes: from behind him, through the gate or out into the garden
+    if (s.id === 'feierabend' && S.kam !== 'ganz') {
+      const b = heimweg();
+      if (b) {
+        schnittZu('feierabend');
+        return blick(b[0], b[1], 46, R.G);
+      }
+    }
+    if (s.id === 'ueberblick' || s.id === 'feierabend' || S.kam === 'ganz') {
       const [p, z, f] = GGFHALLE.ueberblick(S.halle, cam.aspect),
         k = s.id === 'ueberblick' ? 0.035 * (u - 0.5) : 0; // (it moves a little: one sees what stands behind what)
       schnittZu('halle');
@@ -1747,6 +1941,21 @@ export const GGFBLOCK = (() => {
     TISCH.rotation.y = R.G.rotation.y + R.F.leim.parent.rotation.y;
     return TISCH;
   }
+  // what the two have on: as the step says; whoever walks home hangs it up on his way past the hooks (V65)
+  let ANHAT = '';
+  function anhaben() {
+    const L = W.s.schutz || [null, null],
+      o = [0, 1].map(i => {
+        const q = S.gang && FKOMMEN.lage(S.gang[i], S.t);
+        return q && q.w.an && q.w.art === 'geht' ? (S.t < q.w.ab ? q.w.an : null) : L[i];
+      }),
+      key = JSON.stringify(o);
+    if (key !== ANHAT && R.schutz && R.spielt !== 'schutz') {
+      ANHAT = key;
+      GGFSCHUTZ.zeig(R.schutz, o);
+    }
+    return o;
+  }
   // one pushes the saw along the rails, one takes off blank after blank (V32)
   const BEIDE = [{}, {}];
   function amSaegen(dt) {
@@ -1763,12 +1972,12 @@ export const GGFBLOCK = (() => {
   function haende(dt) {
     const k = R.spielt;
     R.G.updateMatrixWorld();
-    if (k !== 'schutz') GGFSCHUTZ.traegt(W.s.schutz);
+    if (k !== 'schutz') GGFSCHUTZ.traegt(anhaben());
     if (k === 'szene') GGFSTAT.leute(R.X, dt);
     else if (k === 'schutz') GGFSCHUTZ.leute(R.schutz, dt, GGFSTAT.person);
     else if (k === 'laden') GGFLADEN.leute(R.L, dt, GGFSTAT.person);
     else if (k === 'fahrt') GGFWAGEN.leute(R.W, dt);
-    else if (!k) GGFZWEI.arbeit(R.G, [null, null], dt);
+    else if (!k) GGFZWEI.arbeit(R.G, [null, null], dt); // (V65: only those who come or go)
     if (!k || /^(szene|fahrt|schutz|laden)$/.test(k)) return GGFHAND.aus();
     if (R.H.s) return GGFWERK.haende(R.H, S, dt);
     if (S.kam !== 'augen' && !S.zwei) {
@@ -1791,7 +2000,13 @@ export const GGFBLOCK = (() => {
     }
     if (S.saege && amSaegen(dt)) return GGFHAND.aus();
     const [weg, h] = gangJetzt(),
-      zwei = GGFZWEI.bild(weg, h > 0 && h < FHEBEN.ZEIT[weg].fort ? h : null, R.heb, R.G, dt);
+      dran = h > 0 && h < FHEBEN.ZEIT[weg].fort;
+    // (V65: a moment without work for either of them: they stand there all the same)
+    if (!dran && S.gang && S.kam !== 'augen') {
+      GGFZWEI.arbeit(R.G, [null, null], dt);
+      return GGFHAND.aus();
+    }
+    const zwei = GGFZWEI.bild(weg, dran ? h : null, R.heb, R.G, dt);
     // (while the two wait one lays the board oneself)
     if (S.kam !== 'augen' || (zwei && !/^(brett|klotz)$/.test(W.s.id))) return GGFHAND.aus();
     // (what is out of an arm's reach goes by itself: better no hands than hands that hold nothing)
@@ -2235,6 +2450,8 @@ export const GGFBLOCK = (() => {
       return P ? FLADEN.lang(P) : 3;
     });
     FSCHUTZ.dazu(A, FBLOCK.zeiten);
+    // (home from the packing table: as long as the way out is)
+    FKOMMEN.dazu(A, FBLOCK.zeiten, { d: 5.4 });
     S.schutz = FSCHUTZ.platz(G.plan, A, GGFHALLE.daecher(ortP));
   }
   function zeig(o = {}) {
@@ -2327,6 +2544,7 @@ export const GGFBLOCK = (() => {
     leisteBau();
     EL.hidden = false;
     document.body.dataset.ggfblock = '1';
+    GGFZWEI.sonst(unterwegs);
     S.gleichLauf = o.lauf !== false;
     S.bau = arbeiten();
     S.msHalle = 0;
@@ -2347,6 +2565,23 @@ export const GGFBLOCK = (() => {
     }); // prettier-ignore
     for (const [id, E] of S.E) for (const e of E) if (e.szene) L.push(() => szenenbild(id, e, e.bis < W.i));
     for (const s of S.A.schritte) if (s.laden) L.push(() => GGFLADEN.vor(R.L, s));
+    // V65: who stands where in every step, then the ways in between
+    S.gang = null;
+    const D = [];
+    for (const [i, s] of S.A.schritte.entries())
+      L.push(() => {
+        const [a, e] = [werSteht(s, 0.004), werSteht(s, 0.996)];
+        D[i] = [0, 1].map(p => [a[p], e[p]]);
+        // (he goes away in the middle of it: when, and where he is by then)
+        for (const p of [0, 1])
+          if (a[p] && !e[p])
+            for (let u = 0.05; u < 0.99; u += 0.05) {
+              const q = werSteht(s, u)[p];
+              if (!q) break;
+              D[i][p].fort = { u, von: q };
+            }
+      });
+    L.push(() => gehwege(D));
     return L;
   }
   function aufbau(ms) {
