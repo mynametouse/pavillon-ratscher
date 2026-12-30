@@ -1,13 +1,13 @@
 # V65 zu Fuß (Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern … auch die Steuerung dabei irgendwas umzustellen ist ein bisschen
 # unpraktisch … Also umstellen und alles Mögliche“): a garden of the shelf is laid, one walks through it with real mouse, key and touch events: a bench two metres to the side and turned, the table
-# with its chairs, a shrub elsewhere, a chair away, a bed larger. Parts: gefangen (the mouse caught), eng (where it does not fit, what stands today, using, enjoying), treffen (crowded corners: is what one looks at what is offered?), frei (the mouse free), handy (a phone)
+# with its chairs, a shrub elsewhere, a chair away, a bed larger. Parts: gefangen (the mouse caught), eng (where it does not fit, what stands today, using, enjoying), treffen (crowded corners: is what one looks at what is offered?), heute (what stands there today: a bench, a tree, a house, the neighbours', on a phone), frei (the mouse free), handy (a phone)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9441 --serve natur_zufuss          … natur_zufuss:gefangen          pictures of every step: out/natur_zufuss/
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
-TEILE = lib.parts(['gefangen', 'eng', 'treffen', 'frei', 'handy', 'planer'])
+TEILE = lib.parts(['gefangen', 'eng', 'treffen', 'heute', 'frei', 'handy', 'planer'])
 if 'planer' in TEILE and len(TEILE) > 1: TEILE = [t for t in TEILE if t != 'planer']  # (only when asked for: it needs the general planner's page, bash viz3/planer/bauen.sh viz3/dist/planer)
 OUT = lib.out('natur_zufuss')
 ck = lib.Checks('natur_zufuss')
@@ -106,6 +106,14 @@ class Hand:
             self.steps(3); time.sleep(0.02)
             if not self.E("!!document.body.dataset.ggFlug"): break
         self.E('GAME.setView3(false); 0'); self.steps(6); return self.E("window.__f === 1 && GAME.P.mode === 'walk'")
+
+    def heute(self):
+        """the garden as it stands today, nothing planned in it"""
+        self.E(HELF); lib.until(self.pg, 'window.GG && GG.on && GPLAN.ready', 120); self.steps(4); self.E("window.GGEIN && GGEIN.offen && GGEIN.zu(); GG.ansicht('fuss'); 0")
+        for _ in range(60):
+            self.steps(3); time.sleep(0.02)
+            if not self.E("!!document.body.dataset.ggFlug"): break
+        self.E('GAME.setView3(false); 0'); self.steps(6); return self.E("GAME.P.mode === 'walk' && !GBAU.state.items.length")
 
     # ---- the mouse caught
     cx, cy = 640, 300
@@ -240,11 +248,6 @@ with lib.browser() as b:
         # close to it E uses it, the click still takes it
         st = J("GGNUTZEN.acts(%d).map(k => KERN.acts().find(a => a.id === k)).filter(Boolean).map(a => a.pos())[0]" % s0['id']); v2 = J(f"ZF.vor({s0['x']}, {s0['y']}, 1.35)"); E(f"ZF.steh({v2[0]}, {v2[1]}, {s0['x']}, {s0['y']})"); H.steps(2); H.blick(s0['x'], s0['y'], 0.45); H.steps(12); q = S(); H.bild('hinsetzen')
         ck('close by using comes first: „E hinsetzen · Klick umstellen“, the game’s own button does not say it twice', q['tafel'] == 'Breiter Holzsessel E hinsetzen Klick umstellen' and not q['knopf'], kurz(q, st)); H.druck('e', 14); ck('E sits down', E("PLAY.seated()")); H.druck('q', 14)
-        # what stands today: said once, kindly
-        haus = J("(() => { const L = GPLAN.site().buildings.filter(b => b.foot && b.foot.length > 3).map(b => ({ name: b.name, c: b.foot.reduce((s, p) => [s[0] + p[0] / b.foot.length, s[1] + p[1] / b.foot.length], [0, 0]), r: Math.max(...b.foot.map(p => Math.hypot(p[0] - b.foot[0][0], p[1] - b.foot[0][1]))) / 2 })); for (const b of L) { const v = ZF.vor(b.c[0], b.c[1], b.r + 2.6); if (v && v[2] > 1) return { ...b, v }; } return null; })()")
-        if haus:
-            E(f"ZF.steh({haus['v'][0]}, {haus['v'][1]}, {haus['c'][0]}, {haus['c'][1]})"); H.steps(4); H.blick(haus['c'][0], haus['c'][1], 1.2); H.steps(12); da = S()['da']; H.klick(); q = S(); H.bild('steht_heute'); print('note a building of today:', haus['name'], da, q['zeile'], flush=True)
-            if not da and q['zeile']: ck('a building of today says kindly that it stands there, and how it could move', 'steht heute schon da' in q['zeile'] and 'Vogelblick' in q['zeile'], q['zeile'])
         # enjoying the garden: none of it
         E("GG.ansicht('fuss', { x: %f, y: %f })" % (v2[0], v2[1])); H.steps(6); pg.keyboard.press('l')
         for _ in range(60):
@@ -264,6 +267,40 @@ with lib.browser() as b:
         for q in A: je.setdefault(q[0], []).append(q[2])
         print('note looks:', len(A), 'right at once:', len(gut), {k: f'{sum(v)}/{len(v)}' for k, v in je.items()}, 'ms', J('Math.max(...TF.ms).toFixed(1)'), flush=True)
         ck('from 1.5 to 5 m, close together and half in a bed: what one looks at is what is offered, at the first try', len(A) > 150 and len(gut) / len(A) > 0.92 and all(sum(v) / len(v) >= 0.75 for v in je.values()), kurz([len(gut), len(A)], [q for q in A if not q[2]][:6])); ck('… no error was caught  ', not S()['f'], S()['f'][:300]); pg.close()
+
+    # ================================================================ what stands there today (Falko, 23.12.2026: „bestehende Bäume, wenn ich sie sehe, umsetzen … Auch auf den Nachbargrundstücken“)
+    def heute():
+        pg = laptop(); H = Hand(pg, 'f'); E, J, S = H.E, H.J, H.stand; ck('the garden of today, one stands in it, the mouse is caught', H.heute() and H.fange())
+        L = lambda art, i: J(f"(e => e && ({{ x: e.x, y: e.y, az: e.it ? e.it.az : 0, name: e.name }}))(GGFUSSHEUTE.eintrag({{ art: '{art}', id: {json.dumps(i)} }}))"); best = lambda: J('GBAU.state.best')
+        def an(art, i, d, z, warte): q = L(art, i); v = J(f"ZF.vor({q['x']}, {q['y']}, {d})"); E(f"ZF.steh({v[0]}, {v[1]}, {q['x']}, {q['y']})"); H.steps(2); H.blick(q['x'], q['y'], z); H.steps(warte); return q
+        n0, W = J('GGZUFUSS.S.n.umgeschaut'), []; E('ZF.steh(1, -13, 6, 2)'); H.steps(2); pg.keyboard.down('w')
+        for i in range(14): H.maus((-1) ** (i // 4) * 26, 0, 2); H.steps(2); W.append(S()['da'])
+        pg.keyboard.up('w'); ck('while one only walks still nothing', not any(W) and J('GGZUFUSS.S.n.umgeschaut') - n0 <= 3, kurz(W[-1]))
+        # ---- the white bench
+        b0 = an('heute', 'bank', 3, 0.4, 12); q = S(); H.bild('bank'); ck('a bench of today is offered like a planned one', q['tafel'] == 'Weiße Bank Klick umstellen R drehen Entf wegnehmen' and q['da']['art'] == 'heute', kurz(q)); w0 = J("(r => [r.position.x, -r.position.z])(HEUTE.get('bank').root)")
+        H.klick(); q = S(); ck('a click takes it: it stays where it stood', q['hand'] and weit(q['hand'], b0) < 0.03 and best() == {}, kurz(q['hand'], b0)); H.blick(2.6, -3.4, 0); H.steps(12); q = S(); w1 = J("(r => [r.position.x, -r.position.z])(HEUTE.get('bank').root)"); H.bild('bank_getragen')
+        ck('the bench itself goes along, nothing is left at its place', q['hand'] and weit(q['hand'], b0) > 0.8 and math.dist(w0, w1) > 0.8, kurz(q['hand'], w0, w1)); pg.mouse.wheel(0, 100); H.steps(8); h = S(); H.klick(); H.steps(3); b1 = L('heute', 'bank'); q = S()
+        ck('a click puts it down: the draft has it', q['zeile'].startswith('Steht.') and list(best()) == ['h:bank'] and weit(b1, b0) > 0.8 and 10 < abs((b1['az'] - b0['az'] + 540) % 360 - 180) < 25, kurz(b1, best(), q['zeile'], q['nein'], h['nein'], h['hand'], q['hand']))
+        E('GBBEST.vorher(true)'); v0 = J("(r => [r.position.x, -r.position.z])(HEUTE.get('bank').root)"); E('GBBEST.vorher(false)'); v1 = J("(r => [r.position.x, -r.position.z])(HEUTE.get('bank').root)"); ck('„Vorher“ shows it where it stands today, „Nachher“ where the draft has it', math.dist(v0, w0) < 0.01 and math.dist(v1, w0) > 0.8, kurz(v0, v1))
+        H.druck('Control+z', 6); ck('one Strg+Z: back', weit(L('heute', 'bank'), b0) < 0.001 and best() == {}, kurz(best())); an('heute', 'bank', 2.6, 0.4, 12); H.druck('Delete', 4); q = S(); ck('Entf: gone in this draft only', L('heute', 'bank') is None and best()['h:bank']['weg'] and q['zeile'] == 'Weiße Bank ist weg. Strg+Z holt es zurück.', kurz(q['zeile'], best())); H.druck('Control+z', 6); ck('… Strg+Z brings it back ', bool(L('heute', 'bank')) and best() == {})
+        s0 = J("(a => (p => [p[0], p[1]])(typeof a.pos === 'function' ? a.pos() : a.pos))(KERN.acts().find(a => a.id === 'seat:garten:weisse-bank'))"); E(f"ZF.steh({s0[0]} + ({s0[0]} - {b0['x']}) * 0.7, {s0[1]} + ({s0[1]} - {b0['y']}) * 0.7, {b0['x']}, {b0['y']})"); H.steps(3); H.blick(b0['x'], b0['y'], 0.45); H.steps(14); q = S(); H.bild('bank_nah'); ck('close by sitting comes first', q['tafel'].startswith('Weiße Bank E ') and 'setzen' in q['tafel'] and 'Klick umstellen' in q['tafel'], kurz(q))
+        # ---- a tree of today
+        t0 = an('baum', 26, 7, 2.2, 22); q = S(); H.bild('baum'); ck('a tree of today: „umpflanzen“', q['tafel'] == 'Apfelbaum Klick umpflanzen Entf wegnehmen', kurz(q['tafel'], q['da'])); H.klick(); H.maus(200, 0); H.steps(14); q = S(); H.bild('baum_getragen'); h = q['hand']; H.klick(); H.steps(4); q = S(); t1 = L('baum', 26); ck('it stands where one looked, and once it is said how it is in reality', h and weit(t1, t0) > 1 and weit(t1, h) < 0.1 and q['zeile'] == 'Steht jetzt hier, in jedem Entwurf. In echt pflanzt man lieber einen jungen Baum.', kurz(h, t1, q['zeile'])); H.druck('Control+z', 6); ck('… Strg+Z: back', weit(L('baum', 26), t0) < 0.01)
+        # ---- a house of today
+        c0 = an('bestand', 'holzhaus', 6, 1.2, 8); frueh = S()['da']; H.steps(14); q = S(); H.bild('haus'); ck('a house speaks up later: „versetzen“', not frueh and q['tafel'] == 'Holzhaus Klick versetzen R drehen Entf wegnehmen', kurz(frueh, q['tafel'])); H.klick(); q = S(); ck('taken it stands where it stood, green', q['hand'] and q['hand']['lv'] < 2 and not q['nein'] and weit(q['hand'], c0) < 0.05, kurz(q['hand'], q['nein'])); H.maus(240, 0); H.steps(16); q = S(); H.bild('haus_getragen'); H.klick(); H.steps(4); c1 = L('bestand', 'holzhaus'); ck('… put down in this draft', weit(c1, c0) > 1 and list(best()) == ['holzhaus'], kurz(c0, c1, best())); H.druck('Control+z', 6); ck('… back with one step ', weit(L('bestand', 'holzhaus'), c0) < 0.01 and best() == {})
+        # ---- the neighbours': as from above, put right for every draft
+        d0 = an('heute', 'nb-tuerschuppen', 5.4, 1.2, 24); q = S(); H.klick(); H.maus(180, 0); H.steps(14); H.klick(); H.steps(4); z = S()['zeile']; d1 = L('heute', 'nb-tuerschuppen'); ck('a shed of the neighbours', 'Klick versetzen' in q['tafel'] and weit(d1, d0) > 0.5 and best() == {} and z.startswith('Steht jetzt hier, in jedem Entwurf.'), kurz(q['tafel'], z)); H.druck('Control+z', 6); ck('… back as well', weit(L('heute', 'nb-tuerschuppen'), d0) < 0.01)
+        # ---- what a look costs where many things stand
+        for wo, x, y in (('the yard at the workshop', -19, -30), ("the bungalow's terrace", 12.7, 2.8)):
+            T = J(f"(() => {{ const T = []; for (let k = 0; k < 72; k++) {{ ZF.steh({x}, {y}, {x} + Math.sin(k * 0.0873), {y} + Math.cos(k * 0.0873), k % 3 ? -14 : -4); GAME.step(0.001); GGZUFUSS.S.da = null; const t = performance.now(); GGZUFUSS.meint(false); T.push(performance.now() - t); }} return T.sort((a, b) => a - b); }})()"); print('note ms of a look,', wo + ': median', round(T[36], 1), '95 %', round(T[68], 1), 'most', round(T[71], 1), flush=True); ck(f'a look round costs little: {wo}', T[36] < 8 and T[68] < 24, kurz([round(v, 1) for v in T[-6:]]))
+        ck('… no error was caught   ', not S()['f'], S()['f'][:300]); pg.close()
+        # ---- a phone
+        ctx = b.new_context(service_workers='block', viewport={'width': 375, 'height': 629}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=UA, locale='de-DE'); pg = ctx.new_page(); lib.preset(pg, 'schnell'); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); lib.boot(pg, port, '?gg&modus=garten&lage=echt&bauphase=0&nogeo=1'); H = Hand(pg, 'g'); E, J, S = H.E, H.J, H.stand; F = Finger(pg); H.heute()
+        tipp = lambda s: (lambda q: pg.touchscreen.tap(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2))(pg.locator(s).first.bounding_box(timeout=8000)); E(f"ZF.steh({b0['x']} - 3, {b0['y']} + 1.2, {b0['x']}, {b0['y']}, -14)"); H.steps(6); q = J(f"ZF.pix({b0['x']}, {b0['y']}, 0.45)"); pg.touchscreen.tap(q[0], q[1]); H.steps(4); H.bild('bank'); s = S(); ck('a tap on the bench: the same plate with buttons', s['tafel'] == 'Weiße Bank Umstellen Drehen' and E("!!document.querySelector('.gg-zf-tafel button.bild[aria-label=Wegnehmen]')"), kurz(s['tafel']))
+        tipp('.gg-zf-tafel [data-zf=nehmen]'); H.steps(4); F.an(230, 330)
+        for i in range(1, 11): F.an(230 - 5 * i, 330 + 3 * i); H.steps(2)
+        F.weg(); H.steps(6); H.bild('bank_getragen'); h = S()['hand']; tipp('.gg-zf-unten [data-zf=hin]'); H.steps(4); b1 = L('heute', 'bank'); ck('… it goes with the finger and stands there', h and weit(b1, h) < 0.1 and weit(b1, b0) > 0.3 and 'Der Pfeil oben' in S()['zeile'], kurz(h, b1, S()['zeile']))
+        E('ZF.steh(1.5, -16, 1.4, 0.3, 0); GGZUFUSS.sage && 0'); H.steps(80); q = J('ZF.pix(1.4, 0.3, 1.4)'); pg.touchscreen.tap(q[0], q[1]); H.steps(4); H.bild('weit_weg'); z = S(); ck('a tap on something of today too far away is answered as well', 'Geh näher heran' in z['zeile'] or bool(z['tafel']) or J("GG.sel && GG.sel.art") == 'baum', kurz(z, J('GG.sel || null'))); ck('… no error was caught    ', not S()['f'], S()['f'][:300]); ctx.close()
 
     # ================================================================ the mouse free
     def frei():
@@ -335,6 +372,6 @@ with lib.browser() as b:
         ck('over the boundary it does not go', E(f"(i => GBFORM.drin(GPLAN.site().boundary, i.x, i.y))(GBAU.state.items.find(q => q.id === {bk['id']}))"), kurz(q)); H.druck('q', 4)
         s = S(); ck('… no error was caught', not s['f'], s['f'][:300]); ctx.close()
 
-    for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('frei', frei), ('handy', handy), ('planer', planer)): teil(name, fn)
+    for name, fn in (('gefangen', gefangen), ('eng', eng), ('treffen', treffen), ('heute', heute), ('frei', frei), ('handy', handy), ('planer', planer)): teil(name, fn)
     ck.errors(errs)
     ck.done()

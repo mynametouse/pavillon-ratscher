@@ -56,7 +56,27 @@ der Tabelle.
 - **Maus frei:** ein Klick wählt (kleine Leiste daneben: drehen, Kopie, weg, Mehr), Ziehen stellt um. Neben den Dingen fängt ein Klick die Maus, Ziehen dreht den Blick, wie bisher.
 - **Handy:** ein Tipp auf ein Ding öffnet das Täfelchen mit Knöpfen (46 Punkte hoch). „Umstellen“: der Finger zieht irgendwo auf dem Bild, das Ding wandert mit und liegt nicht darunter; am Rand dreht sich der Blick mit. Zwei runde
   Knöpfe drehen, „Doch nicht“ und „Hinstellen“ groß unten. Der Kreis zum Gehen geht weiter.
-- **Was heute schon steht**, sagt beim ersten Klick, wie es sich umstellen ließe.
+- **Was heute schon steht** geht genauso (Falko, 23.12.2026: „ich möchte auch bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch auf den Nachbargrundstücken“): dasselbe Täfelchen, derselbe Klick, das Ding selbst in der
+  Hand. Näheres unten.
+
+## Was heute schon steht
+
+| Was | Wort | Wohin damit |
+|---|---|---|
+| Kleine Dinge (Bank, Tisch mit Stühlen, Liegestuhl, Wassertank, Bretterstapel, Maschinen der Werkstatt) | umstellen | in den Entwurf, ein Schritt „Rückgängig“; „Vorher“ zeigt den alten Platz |
+| Junge Bäume mit eigenem Pflanzloch | umpflanzen | in den Entwurf |
+| Was liegt (alte Feuerstelle, Plattenterrasse) | versetzen, nach einer Sekunde | in den Entwurf |
+| Häuser (Holzhaus, Garage, Gewächshaus …, im allgemeinen Planer die Häuser des Grundstücks) | versetzen, nach 0,8 s | in den Entwurf |
+| Bäume und Sträucher, auch nebenan | umpflanzen | richtiggestellt, in jedem Entwurf |
+| Gebäude der Nachbarn | versetzen | richtiggestellt, in jedem Entwurf |
+| Zaun am Feldweg, Trittsteine, gestreute Sträucher | nur wegnehmen | wie im Vogelblick |
+
+- Der Speicher ist der des Vogelblicks (`gg_bestand.js`, `GBAU.bestand`, `GBBEST`). Ein Baum gilt dort als „steht wirklich hier“, darum sagt der Satz „in jedem Entwurf“, und „Vorher“ zeigt ihn am neuen Platz. Beim ersten großen Baum
+  steht dabei: „In echt pflanzt man lieber einen jungen Baum.“
+- Im Weg sind Wände, was herumsteht, Teich und Bach, und was in den Garten gehört, bleibt darin. Der Vogelblick lässt alles überall hin.
+- **Freie Maus:** kleine Dinge lassen sich wählen und ziehen. An Häusern und großen Kronen fängt ein Klick weiter die Maus, sonst käme man kaum zum Gehen. Wer sie im Regal „Bestand“ wählt, kann sie auch ziehen.
+- **Handy:** Ein Tipp auf etwas von heute bleibt nie stumm: in der Nähe das Täfelchen, weiter weg „Garage: Geh näher heran, dann lässt sich das versetzen.“
+- **Kosten:** Im Hof an der Werkstatt und an der Terrasse des Bungalows im Mittel 0,3 bis 0,5 ms je Blick, 95 von 100 unter 4 ms (Prüfrechner). Wie hoch etwas ist, wird in der ersten Sekunde zu Fuß ausgerechnet, ein Ding je Bild.
 
 ## Tasten, die schon belegt waren
 
@@ -75,6 +95,7 @@ der Tabelle.
 |---|---|
 | `gg/gg_zufuss_rein.js` (`GGFUSSREIN`, rein) | Worte je Art, wer gemeint ist (Kegel, Mitte, Abstand), wann es sich anbietet, Abstand in der Hand, wann es sich löst und wie es nachrückt, der nächste richtige Platz, der kurze Satz, ein Tisch und seine Stühle |
 | `gg/gg_zufuss.js` (`GGZUFUSS`) | anbieten, nehmen, tragen, hinstellen, zurück, Form ändern, freie Maus, Finger, Tasten, Linie und Täfelchen |
+| `gg/gg_zufuss_heute.js` (`GGFUSSHEUTE`) | was heute dasteht, für die Hand: was in der Nähe ist und wie es aussieht, wo es steht, wie es mitgeht, was im Weg ist, ablegen und wegnehmen |
 | `shell/css/gg_zufuss.css` | Täfelchen, Zeile, rotes Wort, Knöpfe fürs Handy, „Zurück zu Fuß“; `body[data-ggtraegt]`: solange man trägt, warten Schnellleiste, Hinweis und Aktionsknopf |
 | `gg/gg_griff.js` | Setzen aus dem Regal, Abstecken und Vogelblick wie bisher. `S.hand` und `S.fass` schreibt jetzt `GGZUFUSS`, `armiert()` meldet volle Hände |
 | `gbau/gb_3d.js` `traegt(ids)` | was getragen wird, hat solange keine Wände |
@@ -93,7 +114,7 @@ neue Geometrie, kein Licht.
 ## Prüfen
 
 - `node --test viz3/test/unit/zufuss.test.mjs` (14 Tests der Regeln).
-- `natur_zufuss` mit echter Maus, Tasten und Fingern: `gefangen` (Bank, Tisch mit Stühlen, Stuhl weg, Strauch, Beet), `eng` (Feuer, Grenze, hinsetzen, was heute steht, „Genießen“), `treffen` (Tisch mit Stühlen, Topfgruppe, Bank halb in der Wiese: über 300 Blicke aus 1,5 bis 5 m), `frei` (freie Maus), `handy` (iPhone 12 mini). Bilder
+- `natur_zufuss` mit echter Maus, Tasten und Fingern: `gefangen` (Bank, Tisch mit Stühlen, Stuhl weg, Strauch, Beet), `eng` (Feuer, Grenze, hinsetzen, was heute steht, „Genießen“), `heute` (Bank, Baum, Haus, Schuppen nebenan, Handy), `treffen` (Tisch mit Stühlen, Topfgruppe, Bank halb in der Wiese: über 300 Blicke aus 1,5 bis 5 m), `frei` (freie Maus), `handy` (iPhone 12 mini). Bilder
   `out/natur_zufuss/`. Die Prüfrechner geben die Maus nicht immer her, darum sagt der Test der Seite, sie sei gefangen; jede Bewegung und jeder Klick sind echt.
 - `garten_griff:drei`, `garten_griff_gg`, `natur_einfuehrung` prüfen seither den neuen Weg.
 
@@ -102,4 +123,5 @@ neue Geometrie, kein Licht.
 - Auf Falkos Laptop hat es noch niemand in der Hand gehabt: Maße für Weichheit (0,07 s), Nachrücken (8° Blick) und Kegel (bis 4,5°) sind nach Bild und Test gewählt.
 - Anbauten an ein Haus (Vordach, Wintergarten) und Dinge an einer Wand führen in den Vogelblick, dort passen sie sich der Wand an.
 - Möbel in einem Haus gehören weiter „Einrichten“.
-- Was heute schon steht (Bank, Tisch, Baum), lässt sich zu Fuß nicht nehmen, nur ein gewählter Baum wie bisher.
+- Kleinkram, den das Programm fest in den Garten von heute gebaut hat (Eimer, Leiter, Hackklotz, Holzkorb), kennt auch der Vogelblick nicht als eigenes Ding: Er bietet nichts an.
+- Ein Haus von heute nimmt mit, was zu ihm gehört, nicht, was davor steht.
