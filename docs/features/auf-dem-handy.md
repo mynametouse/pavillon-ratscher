@@ -130,3 +130,5 @@ Die ersten beiden der oberen Tabelle gelten auch am Laptop. Woraus Safaris Speic
 - „Selbst Hand anlegen“: durchgespielt sind Anzeichnen, Sägen, Bohren, Schrauben und Nageln. Die Wasserwaage und das Ansetzen sind gebaut, aber nur in Teilen geprüft.
 
 **V60 online seit 30.12.2026, 08:12** (8f56d22ad): Prüfpaket 52698792478, Prüfen 52698792485, Feature 52692640176, 52696923033, 52698756625.
+
+**V62 online seit 30.12.2026, 12:09** (94998a584): Prüfpaket 52734876126, Prüfen 52734876195, Feature 52719000620, 52722298656.
