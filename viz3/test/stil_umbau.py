@@ -50,7 +50,7 @@ with lib.browser() as b:
         z = J("[...document.querySelectorAll('.gg-ideen-umbau-zeile')].map(e => e.querySelector('.gg-ideen-umbau-name').textContent + ':' + [...e.querySelectorAll('.gg-chip.on')].map(c => c.textContent).join('+'))")
         ck('„Bestand darf sich ändern“: a row per building of today, set as Falko said (Holzhaus, Bungalow, Carport stay)',
            len(z) == 7 and any(x == 'Garage:versetzen+abreißen+streichen' for x in z) and not any(('Holzhaus' in x or 'Bungalow' in x or 'Carport' in x) and ('versetzen' in x or 'abreißen' in x) for x in z), json.dumps(z, ensure_ascii=False))
-        ck('it says at once what changes, and what is gained by it', bool(re.search(r'^Garage: steht hinten .* Von der Terrasse schaut man dort \d+ m weit statt \d+\.$', E(KOPF))), E(KOPF))
+        ck('it says at once what changes, and what is gained by it', bool(re.search(r'^Garage: steht hinten .* Von der Terrasse schaut man jetzt \d+ m weit statt \d+\.$', E(KOPF))), E(KOPF))
         ok = gezeichnet(); K = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('[data-vorlage]')).map(k => ({ n: k.querySelector('b').textContent, plan: !!k.querySelector('img.entein-plan') }))")
         ck('the same templates by the same names, each once, each drawn for the plot as it is then – the Kiesgarten too', ok and sorted(k['n'] for k in K) == sorted(namen) and all(k['plan'] for k in K) and 'Kiesgarten' in namen, json.dumps(K, ensure_ascii=False)[:600])
         lib.page_shot(pg, OUT, 'a_regal')
@@ -80,7 +80,7 @@ with lib.browser() as b:
         pg.click('[data-umbau="garage:abreissen"]', timeout=60000); steps(4)
         ck('what is switched off for a building is not done to it (the garage stays), the wooden house gets a covered terrace instead, and the setting is kept',
            E('GGIDEEN.umzug.zieht.length + GGIDEEN.umzug.weg.length') == 0 and 'Holzhaus: Überdachte Terrasse angebaut.' in E(KOPF) and J("JSON.parse(localStorage.getItem('pav-ideen-umbau') || 'null')")['garage'] == ['farbe'], E(KOPF))
-        ok = gezeichnet() and lege('landhaus')
+        ok = lege('landhaus')  # (a card clicked before all are drawn: its garden comes first)
         A = J("GBAU.state.items.filter(i => /^anbau-/.test(i.typ)).map(i => ({ id: i.id, typ: i.typ, an: i.o.an || null }))"); W = J(WARNT)
         ck('its draft has the lean-to standing at the house, fitted, no adviser warns', ok and [a['an'] for a in A] == ['holzhaus'] and not W and 'garage' not in J('Object.keys(GBAU.state.best)'), json.dumps([A, W], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'd_anbau')

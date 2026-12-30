@@ -141,7 +141,9 @@ export const GGIDEEN = (() => {
       // (where the garage may stand: worked out for the proposals of the 25th of December, gbau/gb_vor_daten.js)
       plaetze = V ? ['neben', 'gang', 'fluegel'].map(v => ({ v, m: V.GARAGE[v].slice(0, 2), h: V.GARAGE[v][2] })) : [], // prettier-ignore
       darf = Object.fromEntries(Object.entries(U0).map(([k, S]) => [k, [...S].filter(a => a !== 'abreissen' || GBBEST.wegOk(k))])), // prettier-ignore
-      plan = GBUMZUG.plan(s0, { darf, plaetze, name: GBBEST.name }),
+      // (what it stands on there is bought, and is no thing of the draft)
+      dazu = V ? { garage: (V.LISTE.find(q => q.id === 'garage') || {}).dazu } : {},
+      plan = GBUMZUG.plan(s0, { darf, plaetze, dazu, name: GBBEST.name }),
       dinge = weichtDinge(),
       site = Object.assign(ohneBestand(GBUMZUG.ort(s0, plan), [], dinge), { ohne: plan.weg.slice() });
     return (UM = { s0, key, plan, dinge, site, ort: GGORT.ort(site, wie) });

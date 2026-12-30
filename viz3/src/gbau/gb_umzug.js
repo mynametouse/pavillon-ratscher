@@ -9,8 +9,8 @@
 //        a shed is built on where somebody has allowed it
 //        → { zieht: [{ key, name, v, da, cx, cy, dx, dy, foot }], weg: [key], anbau: [{ typ, key, x, y, az, o, foot, name }], platte, worte: [{ was, key, satz, kurz }] }
 //        s: the plot of today in the coordinates of the drawing (gg/gg_ideen.js site0)     plaetze: good places for the garage, the best first (gbau/gb_vor_daten.js), h: where its door looks (0 up, 90 right)
-//        abend: hours of evening sun on the terrace of such a plot (without it nothing is said of it)
-//   GBUMZUG.ort(s, plan)       the plot as it is then: the building at its new place with its door, its slab free (s.platte)
+//        abend: hours of evening sun on the terrace of such a plot (without it nothing is said of it)     dazu: { key: [from €, to €, what for] } what a move costs that no thing of the draft has in it
+//   GBUMZUG.ort(s, plan)       the plot as it is then: the building at its new place with its door, its slab free (s.platte), the ground before its gate open (s.vorTor: [{ P, m, name }])
 //   GBUMZUG.geht(s, key, foot) may it stand there? '' or why not
 import { GBANBAUREIN } from './gb_anbau_rein.js';
 import { GBFORM } from './gb_form.js';
@@ -112,6 +112,14 @@ export const GBUMZUG = (() => {
       }
     return best;
   }
+  // one drives up to a gate with a barrow and a mower: as wide as the gate and a step more, three metres and a half deep
+  function vorTor(z, d) {
+    const [[x, y], [ax, ay]] = gedreht([[d.x, d.y], [d.ax, d.ay]], [z.cx, z.cy], z.da, [z.dx, z.dy]), // prettier-ignore
+      l = weit([x, y], [ax, ay]) || 1,
+      v = [(ax - x) / l, (ay - y) / l],
+      bei = (q, t) => [r2(x + v[0] * t - v[1] * q), r2(y + v[1] * t + v[0] * q)];
+    return { key: z.key, name: z.name, m: bei(0, 1.8), P: [bei(-1.8, 0), bei(1.8, 0), bei(1.8, 3.6), bei(-1.8, 3.6)] };
+  }
   function ort(s, plan) {
     const fort = new Set([...plan.weg, ...plan.zieht.map(z => z.key)]),
       dazu = plan.anbau || [];
@@ -138,13 +146,15 @@ export const GBUMZUG = (() => {
       busch: (s.busch || []).filter(t => !nah(t)),
       klein: (s.klein || []).filter(k => !k.P.some(nah)),
       ...(plan.platte ? { platte: PLATTE.map(p => p.slice()) } : null),
+      ...(plan.zieht.length ? { vorTor: plan.zieht.flatMap(z => s.doors.filter(d => d.key === z.key).map(d => vorTor(z, d))) } : null), // prettier-ignore
       umzug: plan.worte,
       ohne: plan.weg.slice(),
     };
   }
   const zahl = v => String(v).replace('.', ','),
+    eur = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.'),
     satz = (z, a, b, mehr) =>
-      `${z ? `Sie steht jetzt ${WO[z.v] || 'an einem neuen Platz'}.` : 'Kommt in diesem Garten weg.'} Bisher endete der Blick von der Terrasse dort nach ${a} m, jetzt reicht er ${b} m weit.` + // prettier-ignore
+      `${z ? `Sie steht jetzt ${WO[z.v] || 'an einem neuen Platz'}.` : 'Kommt in diesem Garten weg.'} Am alten Platz endete der Blick von der Terrasse nach ${a} m, jetzt reicht er ${b} m weit.` + // prettier-ignore
       (mehr >= 0.5 ? ` Abends scheint die Sonne auf der Terrasse ${mehr === 1 ? 'eine Stunde' : zahl(mehr) + ' Stunden'} länger.` : ''); // prettier-ignore
   function plan(s, o = {}) {
     const darf = (k, a) => [...((o.darf || {})[k] || [])].includes(a),
@@ -183,8 +193,8 @@ export const GBUMZUG = (() => {
       A.worte.push({
         was: name(key),
         key,
-        satz: satz(z, m0, m1, mehr),
-        kurz: `${name(key)}: ${z ? KURZ[z.v] || 'an einem neuen Platz' : 'kommt weg'}. Von der Terrasse schaut man dort ${m1} m weit statt ${m0}.`,
+        satz: satz(z, m0, m1, mehr) + (z && (o.dazu || {})[key] ? (([a0, a1, was]) => ` Nicht im Preis: ${was}, rund ${eur(a0)} bis ${eur(a1)} €.`)(o.dazu[key]) : ''), // prettier-ignore
+        kurz: `${name(key)}: ${z ? KURZ[z.v] || 'an einem neuen Platz' : 'kommt weg'}. Von der Terrasse schaut man jetzt ${m1} m weit statt ${m0}.`,
       });
     }
     // one new roof, not three: the slab has its pergola – or a house gets one (the one whose wall has the most of the evening)

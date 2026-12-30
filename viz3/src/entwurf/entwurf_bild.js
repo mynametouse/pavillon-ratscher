@@ -265,7 +265,9 @@ export const ENTBILD = (() => {
         wort = (x, y, t, k = 1) => `<text x="${r2(x)}" y="${r2(-y)}" font-size="${r2(gr * k)}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" fill="#23301d" stroke="#fff" stroke-width="${r2(gr * 0.22)}" stroke-opacity=".85" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
       for (const P of Object.values(o.zeichen || {}))
         for (const p of P || []) s += `<circle cx="${r2(U(p)[0])}" cy="${r2(-U(p)[1])}" r="${r2(gr * 0.55)}" fill="#c4562f" stroke="#fff" stroke-width="${r2(gr * 0.16)}"/>`; // prettier-ignore
-      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [u0, u1, v0, v1], dreh, zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
+      // (the scale in the one corner and the arrow in the other stay free of names)
+      const belegt = [[u0 + 3.5, v0 + 1.2 + gr * 0.4, 2.8, 0.5 + gr * 0.45], [u1 - 1.6, v1 - 3.3, 0.9, 2.2]]; // prettier-ignore
+      for (const q of ENTNAMEN.setze(D, { gr, rahmen: [u0, u1, v0, v1], dreh, belegt, zeichen: o.zeichen, beetnamen: o.beetnamen })) s += wort(q.x, q.y, q.t, q.k); // prettier-ignore
       // five metres and north
       s += `<g transform="translate(${r2(u0 + 1)} ${r2(-v0 - 1)})"><path d="M0 0H5" stroke="#23301d" stroke-width=".18"/><path d="M0 -.3V.3M5 -.3V.3" stroke="#23301d" stroke-width=".12"/><text x="2.5" y="-.5" font-size="${r2(gr * 0.85)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">5 m</text></g>`; // prettier-ignore
       s += `<g transform="translate(${r2(u1 - 1.6)} ${r2(-v1 + 2.4)})"><path${dreh ? ` transform="rotate(${-dreh})"` : ''} d="M0 1.2L0 -1.2M-.45 -.5L0 -1.2L.45 -.5" fill="none" stroke="#23301d" stroke-width=".16"/><text y="2.3" font-size="${r2(gr * 0.9)}" text-anchor="middle" font-family="system-ui,sans-serif" fill="#23301d">N</text></g>`; // prettier-ignore

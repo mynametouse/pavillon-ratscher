@@ -48,7 +48,8 @@ export const ENTEIN = (() => {
     // what the engine can ask and this page cannot do yet: today's ways stay in the picture, so nobody is asked whether they may go
     OHNE = ['bestand'],
     esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-    eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + '\u00a0€',
+    // (what a garden would cost, to the hundred; of the one that lies in the draft the number of the bar at the top, to the ten: gg/gg_rahmen.js)
+    eur = (v, id) => (r => (Math.round(v / r) * r).toLocaleString('de-DE') + '\u00a0€')(id === S.gezeigt ? 10 : 100),
     neu = () => window.GG && GG.neu && GG.neu();
   const S = {
     site: null, // the plot the cards are drawn for …
@@ -331,7 +332,7 @@ export const ENTEIN = (() => {
             ? S.reihe
               ? 'kein Platz dafür'
               : 'wird gezeichnet …'
-            : `${q.preis ? eur(q.preis) + ' · ' : ''}${ENTGUETE.pflege(q.stunden).replace(' ', '\u00a0')}`,
+            : `${q.preis ? eur(q.preis, id) + ' · ' : ''}${ENTGUETE.pflege(q.stunden).replace(' ', '\u00a0')}`,
         text: [T.idee && ENTWORTE.T(T.idee), k && k.wunsch, k && k.warum, q && ENTGUETE.pflege(q.stunden, 'satz')].filter(Boolean).join(' '), // prettier-ignore
         gruppe: 'Vorlagen',
         such: `garten vorlage entwurf vorschlag ganz fertig idee plan ${T.kurz || ''} ${T.such || ''}`,
@@ -387,7 +388,7 @@ export const ENTEIN = (() => {
   // the template's own piece first, then the terrace: where one stands to look at the garden; its paint from the old collection
   function gastgeber(k) {
     const T = ENTVORLAGEN.finde(k.id) || {},
-      I = GGIDEEN.heim(k.idee),
+      I = GGIDEEN.heim(k.idee, k.id),
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
       da = st => I.items.some(it => it.st === st),
       zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
@@ -459,7 +460,7 @@ export const ENTEIN = (() => {
         preis(id) {
           const k = S.karten.get(id),
             q = S.key === schluessel(wunsch()) && gilt(k) && k.preis ? k : vorher(id);
-          return q && q.preis ? eur(q.preis) : '';
+          return q && q.preis ? eur(q.preis, id) : '';
         },
         gezeichnet: L => etwa() && L.forEach(D => S.std.set(D.K.id, D.guete.zahlen.stundenWoche)),
         // (the window covers everything: the 3D picture rests behind it, the gardens are there five to ten times sooner)

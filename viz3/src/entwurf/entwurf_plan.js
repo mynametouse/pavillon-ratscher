@@ -330,6 +330,11 @@ export const ENTPLAN = (() => {
         f = nimm({ id: 'frei' + i, art: 'rasen', name: 'Bleibt frei', m, r: 2.2, frei: true, grund: T('Hier wird nichts gebaut und nichts gepflanzt, was höher ist als eine Hand.') }, R.maske(P), P); // prettier-ignore
       if (f.m2 < 1) flaechen.pop();
     });
+    // V65: … nor before a gate that has moved (site.vorTor: gbau/gb_umzug.js)
+    (L.site.vorTor || []).forEach((v, i) => {
+      const f = nimm({ id: 'tor' + i, art: 'rasen', name: 'Vor dem Tor', m: R.lok(...v.m), tor: true, frei: true, still: true, grund: T('Vor dem Tor bleibt es offen: Mit Schubkarre und Rasenmäher kommt man gut hinein.') }, R.maske(v.P), v.P.map(p => [p[0], p[1], 1])); // prettier-ignore
+      if (f.m2 < 1) flaechen.pop();
+    });
 
     // ---------------- 1b a large plot has parts (entwurf_bereiche.js): what one tends every day stays with the house, the rest is shared out before the first room is set ----------------
     const VG = L.gebiet.map(g => (g && g === L.vorn ? 1 : 0)), // the front garden
@@ -2130,13 +2135,14 @@ export const ENTPLAN = (() => {
     for (const f of flaechen.filter(x => x.ecke && x.art === 'platz' && x !== raum.ziel))
       fuehre(f, 'neben', 0.9, `Weg: ${f.name}`);
     // (berries want to be picked, and a lawn on a step of the slope has a bank all round it: each needs a way of its own where none and no terrace touches it)
-    for (const f of flaechen.filter(x => (x.ecke && x.art === 'beet') || x.eben)) {
+    // (… and so does the ground before a gate, unless a lawn or a meadow comes up to it)
+    for (const f of flaechen.filter(x => (x.ecke && x.art === 'beet') || x.eben || x.tor)) {
       const d = R.weite(maske(k => art[k] === f.nr)),
-        an = f.eben ? /^(weg|terrasse|platz|hof|bestand)$/ : /^(rasen|weg|terrasse|platz|hof|spiel|bestand)$/;
+        an = f.eben ? /^(weg|terrasse|platz|hof|bestand)$/ : f.tor ? /^(rasen|wiese|obst|weg|platz|hof|bestand)$/ : /^(rasen|weg|terrasse|platz|hof|spiel|bestand)$/; // prettier-ignore
       let nah = false;
       for (let k = 0; k < R.n && !nah; k++)
         nah = d[k] < 0.7 && art[k] && art[k] !== f.nr && an.test(flaechen[art[k] - 1].art);
-      if (!nah) fuehre(f, f.eben ? 'neben' : 'tritt', f.eben ? 1 : 0.8, `Weg: ${f.name}`);
+      if (!nah) fuehre(f, f.eben || f.tor ? 'neben' : 'tritt', f.eben || f.tor ? 1 : 0.8, f.tor ? 'Weg zum Tor' : `Weg: ${f.name}`); // prettier-ignore
     }
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
     // the parts of a large plot get what they are there for (entwurf_ausbau.js)

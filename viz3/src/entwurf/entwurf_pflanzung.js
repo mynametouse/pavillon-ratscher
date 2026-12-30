@@ -211,7 +211,8 @@ export const ENTPFLANZ = (() => {
       SPIEL = 0.06,
       // a cell is up to half a metre wide: what the law and the walls ask for is measured on the border and the walls themselves (metres inside the border, before the next wall)
       vomRand = p => GBFORM.abstand(bd, p[0], p[1]),
-      vomHaus = p => Math.min(99, ...(L.site.buildings || []).map(b => -GBFORM.abstand(b.foot, p[0], p[1])));
+      // (V65: and before a gate that has moved)
+      vomHaus = p => Math.min(99, ...[...(L.site.buildings || []).map(b => b.foot), ...(L.site.vorTor || []).map(v => v.P)].map(P => -GBFORM.abstand(P, p[0], p[1]))); // prettier-ignore
     D.hecken = [];
     D.beete = [];
     D.straeucher = [];

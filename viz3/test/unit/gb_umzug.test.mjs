@@ -30,7 +30,7 @@ const J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
   // the settings as they are preset (gg/gg_ideen.js UMBAU_VOR), the places for the garage of the proposals of the 25th
   VOR = { garage: ['versetzen', 'abreissen', 'farbe'], werkstatt: ['versetzen', 'farbe'], holzhaus: ['anbau', 'farbe'], bungalow: ['anbau', 'farbe'], carport: ['anbau', 'farbe'], greenhouse: ['versetzen', 'abreissen'], washhouse: ['versetzen', 'abreissen', 'farbe'] }, // prettier-ignore
   plaetze = ['neben', 'gang', 'fluegel'].map(v => ({ v, m: GBVORDAT.GARAGE[v].slice(0, 2), h: GBVORDAT.GARAGE[v][2] })), // (as gg/gg_ideen.js umzug reads them)
-  plan = (anders = {}) => GBUMZUG.plan(S0, { darf: { ...VOR, ...anders }, plaetze }),
+  plan = (anders = {}, dazu = {}) => GBUMZUG.plan(S0, { darf: { ...VOR, ...anders }, plaetze, dazu }),
   fuss = (S, k) => S.buildings.filter(b => b.key === k).map(b => b.foot);
 GBIDEEN.dinge = GGDATEN;
 STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: 'TH' } });
@@ -62,12 +62,26 @@ test('as preset: the garage goes to the back, its slab stays, all other houses s
   assert.ok(Math.abs(GBFORM.abstand(f, d.x, d.y)) < 0.2 && GBFORM.abstand(f, d.ax, d.ay) < -1);
   assert.ok(!S.buildings.some(b => GBFORM.drin(b.foot, d.ax, d.ay)));
   assert.equal(S.doors.length, S0.doors.length);
+  // … and the ground before it stays open
+  const [v] = S.vorTor;
+  assert.ok(S.vorTor.length === 1 && GBFORM.drin(v.P, d.ax, d.ay) && GBFORM.inhalt(v.P) > 12);
+  assert.ok(
+    !S.buildings.some(b =>
+      GBREGELN.overlap(
+        v.P.map(p => [p[0] + 0.05 * Math.sign(d.ax - d.x), p[1]]),
+        b.foot
+      )
+    )
+  );
+  assert.equal(GBUMZUG.ort(S0, plan({ garage: ['farbe'] })).vorTor, undefined);
   assert.deepEqual(S.platte, GBUMZUG.PLATTE);
   // it says what changed, and what is gained by it, with what was measured
   assert.match(
     A.worte[0].satz,
-    /^Sie steht jetzt hinten .*Bisher endete der Blick von der Terrasse dort nach \d+ m, jetzt reicht er \d+ m weit\./
+    /^Sie steht jetzt hinten .*Am alten Platz endete der Blick von der Terrasse nach \d+ m, jetzt reicht er \d+ m weit\./
   );
+  const mit = plan({}, { garage: GBVORDAT.LISTE.find(q => q.id === 'garage').dazu }).worte[0].satz;
+  assert.match(mit, /weit\. Nicht im Preis: die Gehwegplatten unter der Garage, rund \d+ bis \d\.\d{3} €\.$/);
   const [vorher, nachher] = A.worte[0].satz
       .match(/nach (\d+) m, jetzt reicht er (\d+) m/)
       .slice(1)
@@ -130,6 +144,14 @@ test('all sixteen templates on that plot, by the same engine: the slab has its p
         );
       }
       for (const b of site.buildings) assert.ok(!(I.pflanzen || []).some(q => GBFORM.drin(b.foot, q.x, q.y)), `${K.id}: a plant in ${b.name}`); // prettier-ignore
+      // before its gate: open ground, no bed, no trunk, nothing that stands there
+      for (const v of site.vorTor || []) {
+        const da = [...I.items.filter(it => it.typ === 'ding'), ...(I.pflanzen || [])].filter(q => GBFORM.drin(v.P, q.x, q.y)); // prettier-ignore
+        assert.deepEqual(da.map(q => q.typ || q.id), [], K.id + ': before the gate'); // prettier-ignore
+        const vor = D.flaechen.find(f => f.tor),
+          k = L.R.zelle(...L.R.lok(...v.m));
+        assert.ok(vor && vor.m2 > 8 && D.art[k] === vor.nr, K.id + ': open ground before the gate');
+      }
       const warnt = GBIDEEN.pruefe(I, site, recht, { alter: [0, 10] }).filter(w => w.lvl === 'warn');
       assert.deepEqual(warnt.map(w => w.k + ': ' + w.text), [], `${was}, ${K.id}`); // prettier-ignore
       assert.equal(D.text.warum[0].satz, A.worte[0].satz);
