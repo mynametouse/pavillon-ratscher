@@ -1180,7 +1180,10 @@ export const GGZUFUSS = (() => {
     S.n.hin++;
     S.nach = { c: h.c, h, rest: 3 };
     safe(() => SFX.drop());
-    sage(satzNach(h), h.heu ? 5200 : 3200);
+    sage(satzNach(h), h.heu ? 5200 : 3200, false, () => {
+      const l = HEU.von(h.c) ? HEU.eintrag(h.c) : GGGRIFF.lage(h.c);
+      return !!l && (Math.hypot(l.x - h.x0, l.y - h.y0) > 0.004 || Math.abs(R.dreh(l.az != null ? l.az : l.it ? l.it.az : 0, h.az0)) > 0.05); // prettier-ignore
+    });
     KERN.emit('gg:abgelegt', { art: h.c.art, id: h.c.id, x, y, az });
     markDirty(true);
     return true;
@@ -1355,12 +1358,13 @@ export const GGZUFUSS = (() => {
     }
     if (c.art === 'bau') GBAU.remove(c.id);
     else GPLAN.remove(c.id);
+    const rest = GPLAN.state.items.length;
     GGGRIFF.S.letzte = c.art;
     S.da = S.ang = S.nach = S.tipp = null;
     S.unter = null;
     GGGRIFF.S.fass = null;
     S.schau = '';
-    sage(`${name} ist weg. ${finger() ? 'Der Pfeil oben holt es zurück.' : 'Strg+Z holt es zurück.'}`, 4200);
+    sage(`${name} ist weg. ${finger() ? 'Der Pfeil oben holt es zurück.' : 'Strg+Z holt es zurück.'}`, 4200, false, () => (c.art === 'bau' ? !ding(c.id) : GPLAN.state.items.length === rest)); // prettier-ignore
     markDirty(true);
     return true;
   }
@@ -1381,7 +1385,7 @@ export const GGZUFUSS = (() => {
     GGGRIFF.S.fass = null;
     S.schau = '';
     const z = finger() ? 'Der Pfeil oben holt es zurück.' : 'Strg+Z holt es zurück.';
-    sage(`${e.name} ist weg${w === 'ueberall' ? ', in jedem Entwurf' : ''}. ${z}`, 4600);
+    sage(`${e.name} ist weg${w === 'ueberall' ? ', in jedem Entwurf' : ''}. ${z}`, 4600, false, () => !HEU.gibt(c));
     markDirty(true);
     return true;
   }
@@ -1442,9 +1446,10 @@ export const GGZUFUSS = (() => {
   }
 
   // ---------------- the quiet line at the bottom ----------------
-  function sage(t, ms = 4000, rot) {
+  // gilt: does it still hold? (taken back: „Steht.“, „ist weg.“ is over)
+  function sage(t, ms = 4000, rot, gilt) {
     seite();
-    S.satz = t ? { t, rest: ms / 1000, rot: !!rot } : null;
+    S.satz = t ? { t, rest: ms / 1000, rot: !!rot, gilt: gilt || null, seit: 0 } : null;
     male();
   }
   const ZEILE = () => {
@@ -1561,6 +1566,10 @@ export const GGZUFUSS = (() => {
       const fuss = zuFuss();
       // (what was put down a moment ago, the sentence at the bottom: a slow machine gives as much time as a fast one)
       if (S.nach && (S.nach.rest -= dt) <= 0) S.nach = null;
+      if (S.satz && S.satz.gilt && (S.satz.seit += dt) > 0.2) {
+        S.satz.seit = 0;
+        if (!safe(S.satz.gilt, false)) S.satz.rest = 0;
+      }
       if (S.satz && (S.satz.rest -= dt) <= 0) {
         S.satz = null;
         male();
@@ -1966,8 +1975,6 @@ export const GGZUFUSS = (() => {
     'arrowright',
   ];
   function onKey(e) {
-    // (taken back: what the line at the bottom says about it is over)
-    if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key || '') && S.satz && !S.form) S.satz.rest = 0;
     if (e.key === 'Alt' && S.hand) {
       // with something in the hand Alt lets it stand free (nothing catches it); the mouse stays caught – there is nothing to click now
       e.preventDefault();
