@@ -306,7 +306,10 @@ with lib.browser() as b:
             steps(1); time.sleep(0.5)
         zwei = E("GGFZWEI.da()"); print('      the two are there' if zwei else 'note: the two are not loaded', round(time.time() - T0), 's', flush=True)
         HAND = ['plane', 'trommel-o', 'trommel-u', 'saeumen', 'fase', 'rille', 'schweizer', 'g120', 'wasser', 'trocken', 'k150', 'k240', 'k320']
-        klick('#ggfblock [data-kap="hand"]'); a = J("[!!GGFBLOCK.wo.s.fahrt, GGFBLOCK.S.A.schritte.filter(s => s.kap === 'hand' && !s.fahrt).map(s => s.id)]"); ck('the chapter „Von Hand“: on the trolley to the drum sander, its sheet off, drum, table saw, edge router, template, tilted blade, 120, water, 150, 240, 320', a == [True, HAND], json.dumps(a))
+        # V65: between these steps the two put goggles and ear muffs on and off and carry boards to and from the trolley (natur_werkleute looks at that)
+        OHNE = lambda L: [q for q in L if not q.startswith(('schutz-', 'laden-'))]
+        klick('#ggfblock [data-kap="hand"]'); a = J("[!!GGFBLOCK.wo.s.fahrt, GGFBLOCK.S.A.schritte.filter(s => s.kap === 'hand' && !s.fahrt).map(s => s.id)]"); ck('the chapter „Von Hand“: on the trolley to the drum sander, its sheet off, drum, table saw, edge router, template, tilted blade, 120, water, 150, 240, 320', [a[0], OHNE(a[1])] == [True, HAND], json.dumps(a))
+        a = J("GGFBLOCK.S.A.schritte.filter(s => s.kap === 'hand').map(s => s.id)"); i = [n for n, q in enumerate(a) if q.startswith('fahrt-')]; ck('V65: at every place the first board comes off the trolley, before the next trip the last one goes back onto it', len(i) == 5 and all(any(q.startswith('laden-') for q in a[n + 1:n + 3]) for n in i) and all(any(q.startswith('laden-') for q in a[n - 2:n]) for n in i[1:]), json.dumps(a))
         def an(sid, u, n=22, name=None):
             E(f"(() => {{ const s = GGFBLOCK.S.A.schritte.find(q => q.id === {json.dumps(sid)}); GGFBLOCK.springe(s.t0 + s.d * {u}); GGFBLOCK.lauf(false); }})()"); steps(n); seite('hand_' + (name or sid))
         # both of them are the film's from the first picture to the last (V42; two drum sanders stood in one another, a little twisted: Falko, 25.12.2026, 0:17): the garden's own out of sight, a
@@ -342,7 +345,7 @@ with lib.browser() as b:
             steps(1, 0.1); q = J("[GGFBLOCK.wo.s.id, GGFBLOCK.S.halt]")
             if not L or L[-1] != q[0]: L.append(q[0])
             if q[0] == 'oelen' or q[1]: break
-        ck('step after step without a stop, between two places somebody brings the boards', L[0].startswith('fahrt-') and [q for q in L if not q.startswith('fahrt-')] == HAND + ['oelen'], json.dumps(L)); E("GGFBLOCK.tempo(1); 0")
+        ck('step after step without a stop, between two places somebody brings the boards', L[0].startswith('fahrt-') and [q for q in OHNE(L) if not q.startswith('fahrt-')] == HAND + ['oelen'], json.dumps(L)); E("GGFBLOCK.tempo(1); 0")
         klick('#ggfblock [data-kap="fraesen"]'); warte(0.6, 6); t = E("(document.querySelector('#ggfblock .ggf-schluss') || {}).innerText"); ck('„Mit Fräse“: there is none yet, one can go on by hand', 'steht noch nicht' in t and 'Von Hand weiter' in t, str(t)); klick('#ggfblock .ggf-schluss [data-kap="hand"]'); ck('… and does', J("GGFBLOCK.wo.s.kap") == 'hand')
         pg.keyboard.press('Escape'); steps(4); warte(0.8, 6); a = J("['h:ws-schleifer', 'h:ws-kreissaege'].map(k => WSTUECK.von(k).g.visible).concat([PLAY.things.push.world.visible, GBAU.state.items.length])"); ck('closed: both machines stand there as before, nothing in the draft', a == [True, True, True, n0], json.dumps(a))
         # quicker with the same machines: what one switches on one sees
