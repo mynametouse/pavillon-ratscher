@@ -83,7 +83,7 @@ with sync_playwright() as p:
         mp.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1500000, polling=2000); time.sleep(2); mp.evaluate("window.FREEZE = true")
         mp.evaluate("GAME.shot()"); mp.screenshot(path=os.path.join(OUT, 'd1_phone_orbit.png'), timeout=240000)
         mp.tap('#menubtn'); time.sleep(0.6); mp.screenshot(path=os.path.join(OUT, 'd2_phone_menu.png'), timeout=240000)
-        mp.tap('#menu [data-spot="garten"]'); time.sleep(0.6); mp.wait_for_function("window.AVATAR && (AVATAR.ready || AVATAR.failed)", timeout=600000, polling=1000); mp.evaluate("GAME.step(0.8); GAME.shot()"); mp.screenshot(path=os.path.join(OUT, 'd3_phone_walk.png'), timeout=240000)
+        mp.evaluate("HUD.menuPage('orte')"); time.sleep(0.4); mp.tap('#menu [data-spot="garten"]'); time.sleep(0.6); mp.wait_for_function("window.AVATAR && (AVATAR.ready || AVATAR.failed)", timeout=600000, polling=1000); mp.evaluate("GAME.step(0.8); GAME.shot()"); mp.screenshot(path=os.path.join(OUT, 'd3_phone_walk.png'), timeout=240000)
         print('phone mode', mp.evaluate("GAME.P.mode"), 'moves visible', mp.evaluate("getComputedStyle(document.getElementById('moves')).display"), flush=True)
     print('\n'.join(errs[:40]) or 'no errors', flush=True)
     b.close()

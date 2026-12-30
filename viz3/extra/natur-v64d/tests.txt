@@ -1,0 +1,3 @@
+# natur-v64d: zwei Prüfungen, die selbst einen Fehler hatten: das Wort „ohne Netz“ kam, bevor jemand mitschrieb; das Kapitel „Hingehen“ im Menü war nicht aufgeschlagen
+natur_handy:ohnenetz
+v15a:phone
