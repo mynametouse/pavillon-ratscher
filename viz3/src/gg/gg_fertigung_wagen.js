@@ -245,8 +245,9 @@ export const GGFWAGEN = (() => {
     }
     S9.zahl(mit);
   }
-  function lade(H, W, zu, n, quer, mit = 0) {
-    const key = `${zu} ${n} ${!!quer} ${mit}`;
+  // (voll: so many come onto it in all – their places are those of the full load)
+  function lade(H, W, zu, n, quer, mit = 0, voll = 0) {
+    const key = `${zu} ${n} ${!!quer} ${mit} ${voll}`;
     if (W.key === key) return;
     W.key = key;
     if (W.was === 'platten') {
@@ -270,7 +271,7 @@ export const GGFWAGEN = (() => {
       }
     } else {
       const nass = NASS.test(zu),
-        N = max(zu === 'scheibe' ? 0 : LADUNG(H.P, H.B), n || 0);
+        N = voll || max(zu === 'scheibe' ? 0 : LADUNG(H.P, H.B), n || 0);
       for (const k in W.V) W.V[k].zahl(0);
       let k = 0;
       W.rechen.visible = nass;
@@ -330,7 +331,7 @@ export const GGFWAGEN = (() => {
     const wo = Array.isArray(ort0) ? { x: ort0[0], y: ort0[1], az: ort0[2], z: hoch } : ort0.z === undefined ? Object.assign({}, ort0, { z: hoch }) : ort0; // prettier-ignore
     const W = H.W[(last && last.was) || 'bretter'];
     if (!W) return;
-    lade(H, W, (last && last.zu) || 'roh', last ? (last.n ?? 0) : 0, last && last.quer, (last && last.mit) || 0);
+    lade(H, W, (last && last.zu) || 'roh', last ? (last.n ?? 0) : 0, last && last.quer, (last && last.mit) || 0, (last && last.voll) || 0); // prettier-ignore
     const o = `${wo.x} ${wo.y} ${wo.az} ${typeof wo.z === 'function' ? 'f' : wo.z || 0}`;
     if (W.ort === o && W.G.visible) return;
     setzWagen(W, wo.x, wo.y, H.um.get(platz(W.was, wo)) ?? wo.az, wo.z, null, 1);
@@ -757,6 +758,8 @@ export const GGFWAGEN = (() => {
     H.G.removeFromParent();
     H.T.clear();
   }
-  return { bau, richte, steht, parke, ruht, stelle, leute, blick, ton, dauer, frei, fahrt, MASS, STAPEL };
+  // which way a cart at rest really looks (it stands as its last trip has left it)
+  const schaut = (H, was, [x, y, az]) => H.um.get(platz(was, { x, y, az })) ?? az;
+  return { bau, richte, steht, schaut, parke, ruht, stelle, leute, blick, ton, dauer, frei, fahrt, MASS, STAPEL };
 })();
 if (typeof window !== 'undefined') window.GGFWAGEN = GGFWAGEN;

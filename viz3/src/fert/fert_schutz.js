@@ -26,7 +26,7 @@ export const FSCHUTZ = (() => {
     // those who are at it together: all round the block, and at both ends of the drum sander
     ZWEI = /^(plane|trommel-[ou]|fein-[ou])$/;
   function braucht(s) {
-    if (s.fahrt || s.id === 'ueberblick' || s.schutzt) return 0;
+    if (s.fahrt || s.laden || s.id === 'ueberblick' || s.schutzt) return 0;
     if (s.szene) return SZENE[s.szene] || -1;
     if (STAUB.test(s.id)) return 2;
     if (LAUT.test(s.id)) return 1;
@@ -70,8 +70,13 @@ export const FSCHUTZ = (() => {
     let nr = 0;
     // before the trip that leads there: his things hang where he comes from
     const rein = (kap, wer, auf, wort) => {
+      let i = R.length;
+      const zurueck = ja => i && ja(R[i - 1]) && i--;
+      // (the board he has fetched from the trolley there, the sheet he has taken off the machine: with his things on or off already)
+      zurueck(s => s.laden && s.laden.art === 'holt');
+      zurueck(s => s.id === 'plane');
+      if (!zurueck(s => s.fahrt && s !== halt)) i = i < R.length && R[i].id === 'plane' ? i : R.length;
       const q = Object.assign({ an: auf, wer }, nr > 1 && { nochmal: true }),
-        i = R.length && R[R.length - 1].fahrt && R[R.length - 1] !== halt ? R.length - 1 : R.length,
         v = auf ? null : R[R.length - 1],
         // (taken off as soon as it is quiet: right behind the last loud step, not at the end of a way)
         ort = i < R.length ? R[i] : null;

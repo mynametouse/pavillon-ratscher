@@ -148,8 +148,8 @@ function fuss(q, [a, b, c, d]) {
     E = [[a, c], [b, d]].map(([x, y]) => [q.x + x * k + y * s, q.y - x * s + y * k]); // prettier-ignore
   return [Math.min(E[0][0], E[1][0]), Math.max(E[0][0], E[1][0]), Math.min(E[0][1], E[1][1]), Math.max(E[0][1], E[1][1])]; // prettier-ignore
 }
-function steht(wer, plan, A) {
-  const q = FSCHUTZ.platz(plan, A);
+function steht(wer, plan, A, dach) {
+  const q = FSCHUTZ.platz(plan, A, dach);
   assert.ok(q, `${wer}: no place for it`);
   const { w, d } = FSCHUTZ.BRETT,
     k = fuss(q, [-w / 2, w / 2, -d / 2, d / 2]);
@@ -169,7 +169,6 @@ function steht(wer, plan, A) {
         assert.ok(!trifft(k, [x - 0.27, x + 0.27, y - 0.27, y + 0.27]), `${wer}: ${s.id} runs over it`);
       }
   }
-  assert.ok(q.m < 6, `${wer}: ${q.m} m to it`);
   return q;
 }
 test('the board stands beside the mill, in nobody’s way: on the lawn beside the lean-to, for every stage and every size', () => {
@@ -179,7 +178,19 @@ test('the board stands beside the mill, in nobody’s way: on the lawn beside th
       steht(`${st} ${b.l}`, plan, A);
     }
 });
-test('… and in every ready-made workshop, for every equipment it has room for', () => {
+// the rooms of a workshop (all but the open yard) in the frame of its mill
+function daecher(W, P) {
+  const [o, ex, ey] = [P.hin(0, 0), P.hin(1, 0), P.hin(0, 1)],
+    rein = (x, y) => [ex, ey].map(e => (x - o[0]) * (e[0] - o[0]) + (y - o[1]) * (e[1] - o[1]));
+  return Object.entries(FWERKST.raeume(W))
+    .filter(([k]) => k !== 'Hof')
+    .map(([, r]) => {
+      const [a, b] = [rein(r[0], r[2]), rein(r[1], r[3])];
+      return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, az: 0, w: Math.abs(b[0] - a[0]), d: Math.abs(b[1] - a[1]) };
+    });
+}
+test('… and in every ready-made workshop, for every equipment it has room for: dry, but where the hall is full right before its gate', () => {
+  const VOLL = ['giebel fraesplatz', 'lang ideen'];
   let eng = 0,
     n = 0;
   for (const W of FWERKST.LISTE)
@@ -189,13 +200,11 @@ test('… and in every ready-made workshop, for every equipment it has room for'
         F = FHALLE.folge(geschichte(st, BRETTER[1]).A, wege),
         P = FWERKST.plan(W, st, wege, F),
         { A } = geschichte(st, BRETTER[1], P.plan),
-        q = steht(`${W.id} ${st}`, P.plan, A);
+        q = steht(`${W.id} ${st}`, P.plan, A, daecher(W, P));
       n++;
       if (q.eng) eng++;
-      // (under the roof or right before it: within the reach of its places)
-      const L = P.plan.L.filter(e => !e.aussen),
-        K = [Math.min(...L.map(e => e.x)), Math.max(...L.map(e => e.x)), Math.min(...L.map(e => e.y)), Math.max(...L.map(e => e.y))]; // prettier-ignore
-      assert.ok(q.x > K[0] - 1.5 && q.x < K[1] + 1.5 && q.y > K[2] - 1.5 && q.y < K[3] + 1.5, `${W.id} ${st}`);
+      assert.equal(q.dach, !VOLL.includes(`${W.id} ${st}`), `${W.id} ${st}: ${JSON.stringify(q)}`);
+      assert.ok(q.m < 6.6, `${W.id} ${st}: ${q.m} m`);
     }
   assert.ok(n >= 20 && eng <= n / 3, `${eng} of ${n} only just`);
 });

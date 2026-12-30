@@ -129,6 +129,13 @@ export const GGFSTAT = (() => {
     };
   }
   const bretter = (H, n, zu = 'fein') => viele((H.holz ||= holzer(H)).brett(zu, zu === 'oel'), n);
+  // (V65: one of them, in somebody's hands)
+  function einBrett(H, zu) {
+    const g = new THREE.Group();
+    g.userData.noMerge = g.userData.lose = true;
+    for (const [k, m] of (H.holz ||= holzer(H)).brett(zu, zu === 'oel')) g.add(GGFKIT.netz(k, m, 'brett'));
+    return g;
+  }
   // ---------------------------------------------------------------- one scene ----------------------------------------------------------------
   function kontext(H, id, kap = '') {
     const G = new THREE.Group(),
@@ -171,7 +178,7 @@ export const GGFSTAT = (() => {
         const g = new THREE.Group();
         g.userData.kasten = kasten;
         g.userData.zu = zu;
-        g.userData.lose = true; // (what wanders from station to station: not part of the furniture)
+        g.userData.lose = g.userData.holz = true; // (what wanders from station to station: not part of the furniture)
         for (const [k, m] of brettL(zu)) g.add(GGFKIT.netz(k, m, 'brett'));
         return g;
       },
@@ -181,7 +188,11 @@ export const GGFSTAT = (() => {
         const L = brettL(zu);
         g.children.forEach((m, i) => L[i] && ((m.geometry = L[i][0]), (m.material = L[i][1])));
       },
-      bretter: (n, zu = 'fein') => viele(brettL(zu), n),
+      bretter: (n, zu = 'fein') => {
+        const V = viele(brettL(zu), n);
+        V.G.userData.holz = true;
+        return V;
+      },
       tisch({ w = 1.6, d = 0.75, h = 0.9, matte = true } = {}) {
         const N = FNETZ.neu(),
           a = '#a9824f';
@@ -325,9 +336,9 @@ export const GGFSTAT = (() => {
     H.G.add(Z.G);
     H.G.position.y = Z.boden;
     Z.G.visible = true;
-    moment(H, Z, s, u, S);
+    const o = moment(H, Z, s, u, S);
     Z.G.updateWorldMatrix(true, true);
-    tu(Z);
+    tu(Z, o);
     if (z === Z) return;
     Z.G.visible = false;
     Z.G.removeFromParent();
@@ -375,6 +386,6 @@ export const GGFSTAT = (() => {
     if (H.holz) H.holz.frei();
     H.G.removeFromParent();
   }
-  return { SZENEN, zeichne, bau, szene, erst, stelle, ruht, blick, person, leute, ton, licht, frei, lege, rein, bretter, ZUSTAND }; // prettier-ignore
+  return { SZENEN, zeichne, bau, szene, erst, stelle, ruht, blick, person, leute, ton, licht, frei, lege, rein, bretter, einBrett, ZUSTAND }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.GGFSTAT = GGFSTAT;
