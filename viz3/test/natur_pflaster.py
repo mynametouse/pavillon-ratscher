@@ -121,10 +121,13 @@ with lib.browser() as b:
         E(f"GAME.orbit(300, 9, 8.5, [{it['x']}, {it['y']}, KERN.ground({it['x']}, {it['y']}) + 0.6]); 0"); steps(3); bild('2_auto')
 
     def sonne():
-        E("TP.leer(); 0"); x, y = M[0] + 1.5, M[1] + (0 if PLANER else 3); ids = [E(f"TP.ding('al-sonnenuhr', {x}, {y}, 37)"), E(f"TP.ding('al-sonnenuhr', {x} + 2, {y}, 200)")]; da(ids)
+        # (in the open; in the planner a third one west of the house, which stands in its shade until noon)
+        E("TP.leer(); 0"); x, y = (1.0, -3.0) if PLANER else (M[0] + 1.5, M[1] + 3); ids = [E(f"TP.ding('al-sonnenuhr', {x}, {y}, 37)"), E(f"TP.ding('al-sonnenuhr', {x} + 2, {y}, 200)")]
+        haus = E("TP.ding('al-sonnenuhr', -5.7, 18, 0)") if PLANER else None; da(ids + ([haus] if haus else []))
         E(f"GAME.orbit(180, 48, 1.6, [{x}, {y}, KERN.ground({x}, {y}) + 0.95]); 0"); R = []
         for h in (9.5, 13.2, 17.5):
             uhr(h); steps(30); R.append([J(f"TP.platte({i})") for i in ids]); bild(f'3_uhr_{int(h * 10)}')
+            if haus and h < 10: ck('in the shade of the house it shows no time', J(f"TP.platte({haus})")['schatten'] is None)
         ck('the plate looks north on both pedestals', all(abs(q['nord'] - q['soll']) < 0.6 for z in R for q in z), json.dumps(R[0]))
         def weg(q):
             if not q['schatten'] or not q['sonne']: return False
