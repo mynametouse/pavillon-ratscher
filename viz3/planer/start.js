@@ -14,6 +14,7 @@ import { SUCHE } from '../src/grund/karte/suche.js';
 import { FLUR } from '../src/grund/karte/flurstuecke.js';
 import { GRENZE } from '../src/grund/karte/grenze.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
+import { SCHREBER } from '../src/grund/karte/schreber.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { WEITER } from './weiter.js';
 
@@ -58,7 +59,11 @@ const linien = FLUR.lage(), // (only Bavaria has them as a picture)
   karte = KARTE.baue($('bild'), { ...anfang, lagen: [linien] }),
   namen = NAMEN.baue(karte, { an: alt.namen !== false }), // (before the border: that lies on top)
   sammler = FLUR.sammler(),
-  grenze = GRENZE.baue(karte, { sammler, start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null });
+  grenze = GRENZE.baue(karte, {
+    sammler,
+    schreber: SCHREBER,
+    start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null,
+  });
 const NAH = GRENZE.AB_FLUR; // from here on a single property can be seen
 let sichern = 0,
   eigene = false; // has there been a border on this visit? (a link to a place must not wipe out the one kept from last time)
@@ -239,9 +244,10 @@ function schritt2() {
       punkt: knopf(T('Punkt löschen'), () => grenze.loesche()),
       neu: knopf(T('Neu anfangen'), () => grenze.leere()),
     },
-    weiter = el('button', { type: 'button', class: 'haupt', onclick: fertig }, T('Das ist mein Grundstück'));
+    weiter = el('button', { type: 'button', class: 'haupt', onclick: fertig }, T('Das ist mein Grundstück')),
+    frage = el('h1', {}, T('Welches Grundstück ist es?'));
   rolle.replaceChildren(
-    el('h1', {}, T('Welches Grundstück ist es?')),
+    frage,
     el('div', { class: 'wahl', role: 'group', 'aria-label': T('Wie willst du die Grenze festlegen?') }, K.klick, K.zeichnen), // prettier-ignore
     satz,
     meldung,
@@ -258,7 +264,10 @@ function schritt2() {
     clearTimeout(weg);
     weg = setTimeout(() => sag(meldung, ''), 9000);
   };
+  // (one garden of a colony has been found: near enough to see its hedges)
+  grenze.gefunden = k => karte.passe(k, { rand: 120, hoechstens: 20.3 });
   zwei = {
+    frage,
     satz,
     meldung,
     flaeche,
@@ -275,9 +284,21 @@ function schritt2() {
   }; // (wo: where the map was clicked last)
   neuZwei();
 }
+// V65: does the middle of the map lie in a colony of allotments? (one tile of the federal map, kept; asked where single gardens can be seen)
+const hierIst = new Map();
+function schreberHier({ lon, lat, zoom }) {
+  if (zoom < NAH) return false;
+  const k = [lon, lat].map(v => v.toFixed(4)).join();
+  if (!hierIst.has(k)) {
+    hierIst.set(k, false);
+    SCHREBER.anlage(lon, lat).then(q => q && (hierIst.set(k, true), neuZwei()));
+  }
+  return hierIst.get(k);
+}
 // a colony of allotments is one large parcel in the register, nobody's own garden stands there: chosen parcels → what the federal map says of them
 const kolonien = new WeakMap();
 function kolonieVon(g) {
+  if (g.garten) return g.garten;
   if (!g.zu || g.kreuzt || g.hand || !g.S.length || !KLEINKARTE.gross(g.flaeche)) return null;
   if (!kolonien.has(g.S)) {
     kolonien.set(g.S, null);
@@ -297,7 +318,11 @@ function neuZwei() {
   K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
   K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
   let s;
-  if (g.kreuzt) s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
+  if (g.sucht) s = T('Hier liegen Schrebergärten. Deiner wird auf dem Luftbild gesucht …');
+  else if (g.kreuzt)
+    s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
+  else if (g.garten && g.art === 'klick')
+    s = T('Passt die Linie? Zieh Ecken und Seiten, bis sie stimmt. Ein Klick in einen anderen Garten wählt den.');
   else if (g.zu)
     s = g.art === 'klick' ? T('Gehört noch etwas dazu? Klick es an, ein zweiter Klick nimmt es wieder weg. Punkte und Seiten kannst du ziehen.') : T('Zieh Punkte oder Seiten, bis alles passt. Das Plus auf einer Seite setzt einen neuen Punkt, ein Rechtsklick löscht einen.'); // prettier-ignore
   else if (g.wartet) s = bild ? T('Die Grenze wird abgelesen …') : T('Das Flurstück wird geholt …');
@@ -308,6 +333,7 @@ function neuZwei() {
       s = T('Zoom näher heran, bis die Grenzen der Flurstücke erscheinen. Dann klick auf dein Grundstück.'); // prettier-ignore
     else if (bild)
       s = T('Klick mitten auf dein Grundstück. {land} gibt die Flurstücke nur als Bild frei, darum liest der Planer die Grenze vom amtlichen Kartenbild ab, auf etwa 20 cm genau.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
+    else if (schreberHier(w)) s = T('Hier liegen Schrebergärten. Klick mitten in deinen.');
     else if (g.laedt) s = T('Die amtlichen Grenzen kommen gleich. Dann klick auf dein Grundstück.');
     else s = T('Klick auf dein Grundstück. Gehören mehrere Flurstücke dazu, klick sie nacheinander an.');
   } else if (!g.P.length) s = T('Klick die Ecken deines Grundstücks der Reihe nach an.');
@@ -331,11 +357,14 @@ function neuZwei() {
     // (each sentence by itself: the English page translates them one by one)
     zwei.herkunft.replaceChildren(el('b', {}, h.titel), ...h.saetze.flatMap(t => [' ', el('span', {}, t.replace(/(\d) m²/g, '$1\u00a0m²'))])); // prettier-ignore
   }
-  const kg = kolonieVon(g);
-  if (zwei.kg !== kg) {
-    zwei.kg = kg;
-    zwei.kolonie.hidden = !kg;
-    const [was, tu] = kg ? KLEINKARTE.ganz(kg) : [],
+  const kg = kolonieVon(g),
+    kk = kg && [kg.name, kg.wie, kg.n, kg.i, g.sucht].join();
+  zwei.frage.textContent = kg || g.sucht ? T('Welcher Garten ist es?') : T('Welches Grundstück ist es?');
+  zwei.weiter.textContent = g.garten ? T('Das ist mein Garten') : T('Das ist mein Grundstück');
+  if (zwei.kg !== kk) {
+    zwei.kg = kk;
+    zwei.kolonie.hidden = !kg || g.sucht;
+    const [was, tu] = !kg ? [] : g.garten ? [KLEINKARTE.saetze(kg)[0].satz + '.', ''] : KLEINKARTE.ganz(kg),
       // (an allotment is some 15 × 20 m: close enough to see its hedges, where the parcel was clicked)
       selbst = () => {
         const [lon, lat] = zwei.wo || [karte.ort().lon, karte.ort().lat];
@@ -343,12 +372,13 @@ function neuZwei() {
         grenze.art('zeichnen');
         karte.zeige(lon, lat, Math.max(karte.ort().zoom, 20));
       };
-    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', el('span', {}, tu), ' ', el('button', { type: 'button', onclick: selbst }, T('Meinen Garten zeichnen'))); // prettier-ignore
+    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [selbst, T('Selbst zeichnen')], [() => grenze.garten('ganz'), T('Ganze Anlage')]] : [[selbst, T('Selbst zeichnen')]]; // prettier-ignore
+    if (kg) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), ...knoepfe.filter(Boolean).flatMap(([onclick, t]) => [el('button', { type: 'button', onclick }, t), ' '])); // prettier-ignore
   }
   if (zwei.vorS !== g.S) {
     zwei.vorS = g.S;
     const weg = T('Dieses Flurstück gehört nicht dazu');
-    zwei.stuecke.replaceChildren(...g.S.map((q, i) => el('li', {}, el('span', {}, (q.gelesen ? T('Fläche {n}', { n: i + 1 }) : T('Flurstück {n}', { n: q.nummer || '?' })) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
+    zwei.stuecke.replaceChildren(...(g.garten ? [] : g.S).map((q, i) => el('li', {}, el('span', {}, (q.gelesen ? T('Fläche {n}', { n: i + 1 }) : T('Flurstück {n}', { n: q.nummer || '?' })) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
   }
   K.zurueck.disabled = !g.kannZurueck;
   K.vor.disabled = !g.kannVor;

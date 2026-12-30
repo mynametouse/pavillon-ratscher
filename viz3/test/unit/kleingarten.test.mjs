@@ -73,10 +73,10 @@ test('into the packet, with its source; a small parcel of its own is hardly one 
 
 test('what the panels say', () => {
   assert.deepEqual([384, 1000, 1001, 33000].map(KLEINKARTE.gross), [false, false, true, true]);
-  assert.match(KLEINKARTE.ganz({ name: 'KGA Am Bach II' }).join(' '), /mehrere Gärten der Kleingartenanlage „Am Bach II“\. .* Zeichne ihn selbst ein\.$/); // prettier-ignore
-  assert.match(KLEINKARTE.ganz({ name: '' }).join(' '), /mehrere Gärten einer Kleingartenanlage\./);
+  assert.match(KLEINKARTE.ganz({ name: 'KGA Am Bach II' }).join(' '), /die ganze Schrebergartenanlage „Am Bach II“\. .* auf dem Luftbild\.$/); // prettier-ignore
+  assert.match(KLEINKARTE.ganz({ name: '' }).join(' '), /^Das ist eine ganze Schrebergartenanlage\./);
   const [s] = KLEINKARTE.saetze({ name: 'KGA Am Bach II' });
-  assert.equal(s.satz, 'Liegt in der Kleingartenanlage „Am Bach II“');
+  assert.equal(s.satz, 'Schrebergarten in der Anlage „Am Bach II“');
   assert.match(s.rat, /24 m².*Drittel.*Gartenordnung/);
   assert.equal(new URL(s.link).hostname, 'www.gesetze-im-internet.de');
   assert.match(KLEINKARTE.saetze({ eigen: true })[0].rat, /Gehört dir das Flurstück, gilt das übliche Baurecht/);
@@ -109,13 +109,13 @@ test('one hut of 24 m², the roofed seat counts, glass houses are the club’s b
   assert.deepEqual(eins([]), []);
   const [gut] = eins([setz(1, 'laube', 0, 0)]);
   assert.deepEqual([gut.lvl, gut.id], ['gut', null]);
-  assert.match(gut.text, /^Gartenlaube, 7,2 m²: Bis 24 m² ist im Kleingarten eine Laube erlaubt\.$/);
+  assert.match(gut.text, /^Gartenlaube, 7,2 m²: Bis 24 m² ist im Schrebergarten eine Laube erlaubt\.$/);
   assert.match(gut.grund, /§ 3 Abs\. 2.*Gartenordnung/);
   const [gross] = eins([setz(1, 'laube', 0, 0, { w: 6, d: 5 })]);
   assert.equal(gross.lvl, 'warn');
-  assert.match(gross.text, /30 m²: Im Kleingarten sind höchstens 24 m² erlaubt/);
+  assert.match(gross.text, /30 m²: Im Schrebergarten sind höchstens 24 m² erlaubt/);
   assert.match(eins([setz(1, 'laube', 0, 0), setz(2, 'laube', 0, 8)])[0].text, /^Zusammen 14,4 m² unter Dach: .* nur eine Laube\.$/);
-  assert.match(eins([setz(1, 'gewaechshaus', 0, 0)])[0].text, /^Gewächshaus im Kleingarten: /);
+  assert.match(eins([setz(1, 'gewaechshaus', 0, 0)])[0].text, /^Gewächshaus im Schrebergarten: /);
   assert.equal(eins([setz(1, 'laube', 0, 0), setz(2, 'gewaechshaus', 0, 8)])[0].lvl, 'gut'); // (glass does not count)
   assert.deepEqual(eins([setz(1, 'sandkasten', 0, 0)]), []);
   // with the hut that stands there today; the neighbour's does not count
@@ -124,7 +124,7 @@ test('one hut of 24 m², the roofed seat counts, glass houses are the club’s b
   assert.equal(eins([setz(1, 'laube', 0, -6)], [], [{ ...HUETTE, nachbar: true }])[0].lvl, 'gut');
   // a roof built on to the hut of today is no second hut
   const dran = m2 => KLEINGARTEN.laube([{ typ: 'anbau-veranda', name: 'Veranda', grund: m2, an: true }], 16);
-  assert.deepEqual(dran(6).slice(0, 3), ['gut', 'kleingarten-laube', 'Zusammen 22 m² unter Dach: Im Kleingarten sind bis 24 m² erlaubt.']);
+  assert.deepEqual(dran(6).slice(0, 3), ['gut', 'kleingarten-laube', 'Zusammen 22 m² unter Dach: Im Schrebergarten sind bis 24 m² erlaubt.']);
   assert.equal(dran(9)[0], 'warn');
 });
 

@@ -15,7 +15,11 @@ export const HERKUNFT = (() => {
     if (!Q.length) return '';
     if (Q.every(q => q.von === GEZEICHNET)) return T('Grenze: von Hand gezeichnet');
     const was = Q.map(q => q.was).join(),
-      art = /abgelesen/.test(was)
+      art = /vom Luftbild/.test(was)
+        ? T('vom Luftbild abgelesen') // (V65: one garden of a colony of allotments, schreber.js)
+        : /Schrebergarten/.test(was)
+        ? T('in OpenStreetMap eingezeichnet')
+        : /abgelesen/.test(was)
         ? T('vom amtlichen Kartenbild abgelesen')
         : /Flurstücke \(ALKIS\)/.test(was) && !/amtliche/.test(was) && !hand
           ? T('nach amtlichen Flurstücken') // (a garden of the first days does not tell whether the border was moved)
