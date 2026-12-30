@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   simulator:
-    name: Safari im iPhone-Simulator (${{ matrix.mac }})
+    name: Safari im iPhone-Simulator (${{ matrix.mac }} ${{ matrix.art }})
     # (a branch handy/webkit… asks for the Linux machine only)
     if: ${{ !startsWith(github.ref_name, 'handy/webkit') }}
     runs-on: ${{ matrix.mac }}
@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         mac: [macos-15, macos-15-intel]
+        art: ['alles', 'eng=0']
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -52,12 +53,12 @@ jobs:
           mkdir -p out
           python tools/handy/server.py 9361 viz3/dist out & S=$!
           sleep 2; curl -sI http://localhost:9361/index.html | head -1
-          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 660 || true
+          KURZ=1 bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0&${{ matrix.art }}" out "iPhone 12 mini" 840 || true
           kill $S; tail -3 out/melde.jsonl; tail -4 out/speicher.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: handy-${{ matrix.mac }}
+          name: handy-${{ matrix.mac }}-${{ matrix.art }}
           path: out/
           if-no-files-found: ignore
           retention-days: 2
@@ -65,6 +66,7 @@ jobs:
   # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
   webkit:
     name: WebKit wie auf dem iPhone 12 mini
+    if: ${{ startsWith(github.ref_name, 'handy/webkit') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

@@ -26,10 +26,19 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
   # what it is made of, now and then: the program's own memory, WebAssembly and typed arrays, pictures, shared surfaces
   # (a slow machine gives few rounds: then every one counts)
   read -r GR P <<< "$(pgrep -f 'com.apple.WebKit.WebContent' | while read -r Q; do echo "$(ps -o rss= -p "$Q") $Q"; done | sort -n | tail -1)"
-  if [ "${GR:-0}" -gt 300000 ] && [ $((N - ${KN:-0})) -ge 28 ]; then
+  if [ -z "${KURZ:-}" ] && [ "${GR:-0}" -gt 300000 ] && [ $((N - ${KN:-0})) -ge 28 ]; then
     KN=$N; { echo "== $N s, $P"; sudo footprint -p "$P" 2> /dev/null | head -45; sudo vmmap -summary "$P" 2> /dev/null | sed -n '/REGION TYPE/,$p' | head -70; } >> "$OUT/anteile.txt"
   fi
 done
+# (a short round, KURZ=1: only why the picture went – the crash notes of the Mac and what the drawing process had to say)
+if [ -n "${KURZ:-}" ]; then
+  for D in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports; do
+    find "$D" -name '*.ips' -mmin -40 2> /dev/null | grep -iE 'webkit' | while read -r F; do cp "$F" "$OUT/" 2> /dev/null || sudo cp "$F" "$OUT/"; done
+  done
+  ls "$OUT" | grep ips
+  xcrun simctl spawn "$ID" log show --last 9m --style compact --predicate 'process CONTAINS "WebKit" AND (messageType == error OR messageType == fault)' 2> /dev/null | cut -c1-500 | tail -400 > "$OUT/fehler.log"
+  exit 0
+fi
 # the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)
 if [ -n "${P:-}" ]; then { sudo heap -s -H "$P" 2>&1 | head -90; echo; sudo heap -s -H -showSizes "$P" 2>&1 | grep -v '^Process\|^$' | head -120; } > "$OUT/haufen_mac.txt"; fi
 # … and what stands in the largest ones that come more than once: the first bytes of three of each size say whether it is text, pictures or numbers

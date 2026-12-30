@@ -23,12 +23,13 @@ GANG = """
 })();
 (() => {
   const F = [], t0 = performance.now(); let n = 0, bilder = 0, i = -1, seit = 0;
+  addEventListener('webglcontextlost', e => F.push('WEG ' + Math.round((performance.now() - t0) / 1000) + ' s, ' + (i < 0 ? 'laden' : S[i][0]) + ' ' + (e.statusMessage || '')), true);
   addEventListener('error', e => F.length < 20 && F.push(String(e.message).slice(0, 300) + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno));
   addEventListener('unhandledrejection', e => F.length < 20 && F.push('P ' + String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).slice(0, 300)));
   const f = () => (bilder++, requestAnimationFrame(f)); requestAnimationFrame(f);
   const S = [
     ['einfuehrung', () => 0, 9000],
-    ['garten', () => { window.GGEIN && GGEIN.zu(); window.GGNEU && GGNEU.zu(); GAME.audio.enable(true); }, 9000],
+    ['garten', () => { window.GGEIN && GGEIN.zu(); window.GGNEU && GGNEU.zu(); /[?&]stumm/.test(location.search) || GAME.audio.enable(true); }, 9000],
     ['bibliothek', () => GG.bibliothek.zeige('ideen'), 7000],
     ['plan', () => { document.querySelector('#ggbib [title*="inklappen"], #ggbib [aria-label*="zuklappen"]')?.click(); GG.ansicht('plan'); }, 7000],
     ['zufuss', () => GG.ansicht('fuss'), 9000],

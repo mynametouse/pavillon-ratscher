@@ -27,6 +27,7 @@ export const NETZLEICHT = (() => {
     WARTET = new Map(), // the row (an attribute) → { b: its buffer, t: since when }
     FEST = new WeakSet(), // rows that stay
     LEICHT = GERAET.leicht || q === '1',
+    ENGER = LEICHT && !/[?&]eng=0/.test(location.search), // (?eng=0: rows go up as wide as they are)
     GROSS = LEICHT ? 24000 : Infinity, // (V63) from so many bytes on the corners go, too
     GEHALTEN = new Map(), // buffer → what is known of the row it holds the only copy of
     WEG = new WeakMap(); // the row → the same
@@ -72,7 +73,11 @@ export const NETZLEICHT = (() => {
   }
   function sende(a, e) {
     e.offen = false;
-    const f = a.usage === THREE.StaticDrawUsage && e.d.byteLength >= 1500 && SCHMAL.form(ROLLE.get(a), e.d, a.itemSize);
+    const f =
+      ENGER &&
+      a.usage === THREE.StaticDrawUsage &&
+      e.d.byteLength >= 1500 &&
+      SCHMAL.form(ROLLE.get(a), e.d, a.itemSize);
     if (!f) return daten.call(gl, e.ziel, e.d, e.art);
     const p = SCHMAL.packe(e.d, a.itemSize, (e.f = f));
     daten.call(gl, e.ziel, p, e.art);
