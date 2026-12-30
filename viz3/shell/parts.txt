@@ -82,6 +82,7 @@ css/verkehr.css
 css/bus.css
 css/tutorial.css
 css/ruhig.css
+css/handy.css
 header.html
 panel_3d.html
 menu.html

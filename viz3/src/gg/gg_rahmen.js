@@ -821,8 +821,8 @@ export const GG = (() => {
   // bar's content or width changed.
   // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
   // (e11 … e14 – a phone held upright: what the menu and „Plan & Listen“ say as well, then the gaps, then the other drafts – the window of the draft has
-  // them: wechsel() –, shell/css/ruhig.css)
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14'];
+  // them: wechsel() –, shell/css/ruhig.css; e15 – V60, where the workshop stands in the bar as well –, shell/css/handy.css)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e15'];
   let engH = null,
     engW = -1;
   // the drafts, where the bar has no room for them (e14)

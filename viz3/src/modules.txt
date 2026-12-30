@@ -4,6 +4,7 @@
 # lights are created in pavilion/interior.js, garden/workshop_lamp.js and garden/garten_in.js (one shared). A new module goes below everything it imports – usually before boot/boot.js.
 
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
+boot/geraet.js              # V60 a phone, a tablet or a computer: whoever has fingers only gets the garden mode made for them – imports nothing (GERAET)
 boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
 boot/einfach.js             # planer: the simple view, every surface with a light of a few lines, for a graphics that gives up over the large programs – imports nothing (EINFACH)
 boot/ohne_3d.js             # V55 the browser gives no 3D picture: what has happened and what helps, instead of an empty page; after a crash while loading the simple view (OHNE3D)
@@ -678,6 +679,7 @@ gg/gg_reiter.js              # v26-praxis a tool and its parts: one head with ta
 gg/gg_nur.js                # natur-menue „Nur der Garten“ (G), windows step back while something is dragged or set (GGNUR)
 gg/gg_foto.js               # v25-menue „Nur der Garten“: the picture without menus as a file, to send to somebody (GGFOTO)
 gg/gg_fenster.js            # natur-menue the windows of all modules: Esc closes the last one, the library folds for the garden, the properties give way (GGFENSTER)
+gg/gg_blatt.js              # V60 on a phone held upright a window is a sheet from below, its head the handle, and the picture moves up into what is left free (GGBLATT)
 gg/gg_rueck.js              # v25-menue the plan with the whole garden slides into what the windows at its sides leave free (GGRUECK)
 gg/gg_amding.js             # v25-menue without the menus: turn, copy, delete and „Mehr“ in a small bar beside the chosen thing (GGAMDING)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
