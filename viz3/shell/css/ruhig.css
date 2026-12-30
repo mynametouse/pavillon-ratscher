@@ -32,6 +32,8 @@
 :root[data-look="ruhig"] body .gg-sz-an .gg-row>*{flex:none;padding:0 8px}
 @media (min-width:1100px){
 :root[data-look="ruhig"] body #ggbib:not(.zu){width:320px}
+/* (the small plan beside it, on foot) */
+:root[data-look="ruhig"] body[data-gg="1"]:has(#ggbib:not([hidden]):not(.zu)) .gg-ansicht-mini{left:var(--gg-mini-left,344px)}
 :root[data-look="ruhig"] body[data-ggeig="links"] #p-3d>#ggeig{left:344px}
 }
 /* „Jahreszeit und Licht“: the names of the moods fit under their pictures; a window one opens from the bar may reach down to the edge before it scrolls */

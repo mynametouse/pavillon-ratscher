@@ -204,7 +204,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 #ggbib.zu~#ggpop[data-k="hilfe"]{left:12px}
 #ggpop[data-k="hilfe"]{background:var(--paper)}
 #ggpop[data-k="hilfe"] h4{margin-bottom:10px}
-#ggpop .gg-hilfe{display:grid;grid-template-columns:max-content 1fr;gap:7px 14px;margin:0;font-size:12.5px;line-height:1.4}
+#ggpop .gg-hilfe{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0;font-size:12.5px;line-height:1.4}
 #ggpop .gg-hilfe dt{font-weight:600}
 #ggpop .gg-hilfe dd{margin:0;color:var(--muted)}
 #ggpop .gg-hilfe .gg-key{min-width:18px;height:18px;padding:0 4px;color:var(--ink);vertical-align:1px}

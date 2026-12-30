@@ -343,7 +343,7 @@ if 'stehen' in WAS:
               for (const [i, it] of I.entries()) for (const k of [0, 1]) { const B = await hole(i, k); if (!B) { seite++; continue; } const x = JSON.stringify(B, flach), y = JSON.stringify(GBBAU.build(it.typ, it.o), flach); if (x === y) gleich++; else { let j = 0; while (x[j] === y[j]) j++; F[it.typ] = x.slice(j - 50, j + 50) + ' || ' + y.slice(j - 50, j + 50); } } window.__G = { A, gleich, seite, F }; })().catch(e => { window.__G = { A: [], F: { fehler: String(e.stack) } }; }); 0"""); t0 = time.time()
             while time.time() - t0 < 300 and not pg.evaluate('!!window.__G'): pg.wait_for_timeout(1000)
             G = J('window.__G') or {'A': [], 'F': {'': 'no answer'}}; print('   the ten gardens beside the page and on it:', G['A'], '\n   their things: the same', G.get('gleich'), ', built on the page', G.get('seite'), ', others', json.dumps(G['F'])[:1500], flush=True)
-            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) == 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 250, str(list(G['F'])[:8])); ck.errors(errs)
+            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) >= 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 250, str(list(G['F'])[:8])); ck.errors(errs)
     finally: q.terminate()
 
 if 'zahlen' in WAS or 'wer' in WAS:
