@@ -86,8 +86,10 @@ test('a new version keeps what its files still work out the same way', async () 
   assert.deepEqual(lies(LAGER.fassung).namen, ['karte#v3']);
   assert.deepEqual(await eins('v3', { ...Q, 'baum ': 'b2' }, 5, { neu: true }), [50, 51, 52], '?vorrat=neu');
   assert.deepEqual(await eins('v3', { ...Q, 'baum ': 'b2' }, 6), [50, 51, 52]);
-  // a sheet that broke off, or one of another make
+  // a sheet that broke off in its list or in its rows, or one of another make
   LAGER.dauer = LAGER.dauer.slice(0, 20);
+  assert.deepEqual(await eins('v3', { ...Q, 'baum ': 'b2' }, 6.5), [65, 66, 52]);
+  LAGER.dauer = LAGER.dauer.slice(0, -8);
   assert.deepEqual(await eins('v3', { ...Q, 'baum ': 'b2' }, 7), [70, 71, 52]);
   LAGER.dauer = new TextEncoder().encode('<!doctype html><title>404</title>').buffer;
   assert.deepEqual(await eins('v3', { ...Q, 'baum ': 'b2' }, 8), [80, 81, 52]);

@@ -109,6 +109,9 @@ Oberfläche Deutsch.
    Grafikvorbereitung (höchstens ein Drittel der Zeit) und kurz vor dem Öffnen (`vorlauf` in `boot/boot.js`). Wer in Scheiben rechnet, was man sofort
    sieht, meldet dort, ob er fertig ist. `LADEZEIT` (`boot/laden_zeit.js`) hält die Summen je Abschnitt, Modul (`build.py` setzt hinter jedes Modul eine
    Marke) und `whenLoaded`-Schritt; sie stehen im Fehlerbericht und im Ladeprotokoll. Neue Schatten- und Bildprogramme übersetzt `LADESHADER` vorab.
+5. Seit natur-start (V65): **Was bei jedem Start gleich herauskommt, wird nur einmal ausgerechnet.** `LADEVORRAT` (`boot/laden_vorrat.js`) legt es in die Cache Storage
+   des Browsers (`ratscher-vorrat`: Blatt `dauer`, Blatt `fassung`), das erste Skript der Seite liest es (`shell/head.html`), das Programm beginnt, wenn es da ist
+   (`await` in der ersten Zeile, `build.py`). Welche Quelldateien ein Ergebnis ausrechnen, steht in `boot/laden_vorrat.json`: Ändert sich eine, gilt es nicht mehr.
 
 ## 4 Frame-Schleife
 
@@ -296,7 +299,8 @@ Reihenfolge und Kurzbeschreibung: `viz3/src/modules.txt`. Ordner:
 - `werk/` – Schutzausrüstung, Werkstatt-Spiel, Werkstatt-Fenster; Holz vom Stamm zum Brett (`holz`, `holz_saw`, `holz_dry`, V16d);
   Rückewinde und Kran (`winde`, `kran`)
 - `boot/` – Start; `laden_*.js` (natur-laden): wo die Startzeit bleibt (`LADEZEIT`), gemerkte Grafikstufe (`LADESTUFE`), Bilder neben der Seite entpacken
-  (`LADEBILDER`), Schatten- und Bildprogramme vorab (`LADESHADER`), Netze in einem Zug (`LADENETZE`), runde Kästen (`laden_rundbox`, Alias in `build.py`)
+  (`LADEBILDER`), Schatten- und Bildprogramme vorab (`LADESHADER`), Netze in einem Zug (`LADENETZE`), runde Kästen (`laden_rundbox`, Alias in `build.py`),
+  Ergebnisse früherer Besuche (`LADEVORRAT`)
 - `vehicles/` – Fahrzeug-Kern (`vehicle`: Physik, Ein-/Aussteigen, Kameras, Licht, HUD), Töne (`vsound`), Auto (`car`), Traktor mit Frontlader (`tractor`), Rungenanhänger (`trailer`, V16d), Karte beim Fahren (`minimap`)
 
 ## 10 Leistung (gemessen, SwiftShader-Test, test/prof.py, test/leistung.py)

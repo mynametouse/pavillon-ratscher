@@ -134,6 +134,12 @@ export const LADEZEIT = (() => {
         d.geprueft +
         ' nachgefragt'
     );
+    // natur-start: what came out of the browser's store instead of being worked out (boot/laden_vorrat.js, further down in the order)
+    const v = window.LADEVORRAT && window.LADEVORRAT.S;
+    if (v && (v.n || v.neu))
+      z.push(
+        `Vorrat: ${v.n} übernommen, ${v.neu} neu gerechnet (${s1(v.ms)}), ${Math.round(v.mb)} MB${v.fehler ? ', ' + v.fehler : ''}`
+      );
     if (w.module.length) z.push('Module: ' + w.module.map(m => m[0] + ' ' + s1(m[1])).join(', '));
     if (w.bau.length) z.push('Aufbau: ' + w.bau.map(m => m[0] + ' ' + s1(m[1])).join(', '));
     return z;
@@ -148,6 +154,7 @@ export const LADEZEIT = (() => {
       m: w.module,
       b: w.bau,
       d: [w.dateien.n, Math.round(w.dateien.mb), w.dateien.cache, w.dateien.geprueft],
+      v: (v => v && [v.n, v.neu, Math.round(v.ms), Math.round(v.mb)])(window.LADEVORRAT && window.LADEVORRAT.S),
     };
   };
   return {

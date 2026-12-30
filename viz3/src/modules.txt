@@ -19,7 +19,7 @@ boot/laden_ecken.js         # V61 boxes, normals and copies of nets read straigh
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
 core/zufall.js              # planer the page's random numbers: one sequence, the same at every start; whoever takes fewer than before says so – imports nothing
-boot/laden_vorrat.js        # natur-start what an earlier visit worked out – trees, small things of many parts, painted stains – taken from the browser's store instead (VORRAT)
+boot/laden_vorrat.js        # natur-start what an earlier visit worked out – trees, small things of many parts, painted stains – taken from the browser's store instead (LADEVORRAT)
 core/meldung.js             # planer the short notice at the edge (#toast): one at a time; what must be read stands its time – imports nothing
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
 # planer/tempo: with SITE.tempo the first picture waits only for what it shows (docs/planer/tempo.md); a garden without it starts as before. Before core/assets.js, which asks them

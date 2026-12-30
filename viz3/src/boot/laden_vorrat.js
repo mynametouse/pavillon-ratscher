@@ -60,18 +60,20 @@ export function lies(b) {
     const [m, n] = new Uint32Array(b, 0, 2);
     if (m !== MARKE) return null;
     const L = new Map(Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(b, KOPF, n))))),
-      ab = Math.ceil((KOPF + n) / 8) * 8,
-      hebe = (v, roh) => {
-        if (Array.isArray(v)) return v.map(x => hebe(x, roh));
-        if (!v || typeof v !== 'object') return v;
-        if (v.$) {
-          const r = new REIHEN[v.$[0]](b, ab + v.$[1], v.$[2]);
-          return roh ? r : r.slice();
-        }
-        const q = {};
-        for (const k in v) q[k] = hebe(v[k], roh);
-        return q;
-      };
+      ab = Math.ceil((KOPF + n) / 8) * 8;
+    // (all of it is there? else a row would end in the middle, and with it the start of the page)
+    if ([...L.values()].reduce((o, x) => o + x[1], ab) !== b.byteLength) return null;
+    const hebe = (v, roh) => {
+      if (Array.isArray(v)) return v.map(x => hebe(x, roh));
+      if (!v || typeof v !== 'object') return v;
+      if (v.$) {
+        const r = new REIHEN[v.$[0]](b, ab + v.$[1], v.$[2]);
+        return roh ? r : r.slice();
+      }
+      const q = {};
+      for (const k in v) q[k] = hebe(v[k], roh);
+      return q;
+    };
     return {
       namen: [...L.keys()],
       hat: k => L.has(k),
