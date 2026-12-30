@@ -464,7 +464,7 @@ export const ENTEIN = (() => {
         ? [esc(S.fehler), knopf('alle')]
         : k
           ? [`<b>${esc(k.name)}</b> ${esc(k.satz)}`, nur ? '' : knopf('eins', true) + knopf('alle')]
-          : ['', knopf('alle', true) + teil()];
+          : ['', knopf('alle', true)];
     return `<div class="gg-fertig gg-entein">${satz ? `<p class="gg-fertig-hier" role="status">${satz}</p>` : ''}${knoepfe ? `<div class="gg-row">${knoepfe}</div>` : ''}</div>`;
   }
   function klick(t) {

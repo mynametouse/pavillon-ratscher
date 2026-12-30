@@ -1181,12 +1181,14 @@ export const GGIDEEN = (() => {
         '</div>'
       );
     }
+    const was2 = (E ? E.teil() : '') + bestand;
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
       (window.ENTEIN ? window.ENTEIN.kopf() : '') + // V56
       (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
-      (bestand ? `<div class="gg-row gg-ideen-bestand">${bestand}</div>` : '') +
+      // (what is to be new, side by side: next to „Wünsche angeben“ it had pushed day and evening into a row of their own, and the photos down by one, 30.12.2026, 23:50)
+      (was2 ? `<div class="gg-row gg-ideen-bestand">${was2}</div>` : '') +
       umbau() +
       status +
       (zeigtSich
