@@ -2,7 +2,7 @@
 #   laptop   the first page, the example on the slope, a garden from the shelf, walking in, enjoying, evening, plan, lists, tools – in a window of 1280 × 631 with a mouse
 #   handy    the same on a phone (375 × 629, fingers)
 #   eben, l-form   … with the other examples (laptop)
-#   museum   a plot of one's own on the real map: a farmhouse of an open-air museum, a public place (needs the network: GitHub only)
+#   horn, schiller, foerster, liebermann, esters, muenter   a plot of one's own on the real map: museums with a garden, public places in five states (needs the network: GitHub only)
 # Checked: nothing sticks out at the side, no error in the page, how long one waits. Pictures: out/planer_rundgang/<part>_<n>_<what>.png
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_rundgang:laptop
 import json, os, sys, time
@@ -14,6 +14,7 @@ TEILE = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] 
 OUT = lib.out('planer_rundgang'); ck = lib.Checks('planer_rundgang'); errs = []
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 W = f'http://localhost:{port}/planer/'
+ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Liebermann-Villa am Wannsee, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
 RAUS = """(() => { const L = [], W = innerWidth; for (const e of document.querySelectorAll('body *')) { if (!(e instanceof HTMLElement) || /^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
   const r = e.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) continue; let p = e.parentElement, in_ = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= W + 1) { in_ = true; break; }
   if (!in_) L.push((e.id ? '#' + e.id : e.tagName + '.' + String(e.className).split(' ')[0]) + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' ' + (e.innerText || '').slice(0, 24)); } return L.slice(0, 5); })()"""
@@ -82,11 +83,19 @@ with lib.browser() as b:
         B.E("scrollTo(0, 1e6)"); B.ruhe(400); B.bild('startseite_unten'); B.E("scrollTo(0, 0)")
         B.tipp(f'.gp-beispiel[data-b={wer}] .gp-auf'); B.pg.wait_for_timeout(2500); B.bild('laedt'); B.garten()
         B.pg.goto(W, wait_until='load'); B.pg.wait_for_selector('.gp-blatt'); B.ruhe(1200); B.bild('mein_garten'); B.ctx.close()
-    if 'museum' in TEILE:
-        B = Besuch(b, 'museum'); pg = B.pg; pg.goto(W, wait_until='load'); pg.wait_for_selector('.gp-neu'); B.ruhe(600); B.tipp('.gp-neu'); pg.wait_for_url('**/neu.html*'); B.ruhe(6000); B.bild('karte')
-        # the open-air museum of Thuringia at Hohenfelden: farmhouses with their gardens, a public place
-        s = pg.locator('input[type=search], input[type=text]').first; s.fill('Freilichtmuseum Hohenfelden'); s.press('Enter'); B.ruhe(6000); B.bild('gesucht')
-        L = pg.locator('.gp-treffer button, .gp-treffer li, [role=option]'); print('   hits:', L.count(), flush=True)
-        if L.count(): L.first.click(); B.ruhe(6000)
-        B.bild('ort'); print('   place', pg.url, B.E("JSON.stringify(window.PLANER ? [PLANER.karte.ort && PLANER.karte.ort(), PLANER.S && PLANER.S.schritt] : 0)")); B.ctx.close()
+    # a plot of one's own, from the search box into the 3D garden: public places only (museums with a garden), each in another state with its own offices
+    for teil, wo in ORTE.items():
+        if teil not in TEILE: continue
+        B = Besuch(b, teil); pg = B.pg; pg.goto(W, wait_until='load'); pg.wait_for_selector('.gp-neu'); B.ruhe(600)
+        s = pg.locator('input[type=search], input[type=text]').first; s.fill(wo); s.press('Enter'); pg.wait_for_url('**/neu.html*'); da = B.bis("window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt() && PLANER.grenze.stand().zu", 60); B.ruhe(3000); B.bild('gefunden')
+        print('   place', B.E("JSON.stringify([PLANER.S.ort, PLANER.S.bundesland, PLANER.grenze.stand().zu, document.getElementById('tafel').innerText.replace(/\\s+/g, ' ').slice(0, 500)])"), flush=True)
+        if not da:
+            # (nothing found by itself: the plot in the middle of the picture is clicked, as somebody does)
+            pg.mouse.click(814, 338); da = B.bis("PLANER.grenze.stand().zu", 30); B.ruhe(1500); B.bild('angeklickt')
+        ck(f'{teil}: the plot is found', da)
+        if da and B.tipp('button:has-text("Das ist mein Grundstück")'):
+            B.bis("PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht", 150); B.ruhe(2500); B.bild('funde'); print('   found', B.E("document.getElementById('tafel').innerText.replace(/\\s+/g, ' ').slice(0, 1200)"), flush=True)
+            B.E("try { localStorage.setItem('gp-' + PLANER.S.id + '-tier', 'schnell'); } catch (e) {} 0")
+            B.tipp('button:has-text("Passt so, in 3D öffnen")'); B.pg.wait_for_url('**/garten.html?g=*', timeout=90000); B.garten()
+        B.ctx.close()
     ck.errors(errs); ck.done()
