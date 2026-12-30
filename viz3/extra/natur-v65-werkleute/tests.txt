@@ -1,7 +1,7 @@
 # feat/natur-v65-werkleute: the people in the workshop film – goggles and masks, the trolley, coming and going, the camera over the rafters (one test name per line, as for viz3/test/run.py)
-natur_werkleute:schutz,wagen,kommen
-natur_werkleute:halle,pfosten,umzug,balken
-natur_fertigung:zusehen_a
+natur_werkleute:kommen,halle,umzug
+natur_fertigung:hand
+natur_fertigung:einrichten
 natur_fertigung:block_b
-natur_fertigung:durch
+natur_fertigung:block_c
 natur_aufbau

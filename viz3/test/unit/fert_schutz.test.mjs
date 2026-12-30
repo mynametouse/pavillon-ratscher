@@ -151,8 +151,8 @@ function fuss(q, [a, b, c, d]) {
     E = [[a, c], [b, d]].map(([x, y]) => [q.x + x * k + y * s, q.y - x * s + y * k]); // prettier-ignore
   return [Math.min(E[0][0], E[1][0]), Math.max(E[0][0], E[1][0]), Math.min(E[0][1], E[1][1]), Math.max(E[0][1], E[1][1])]; // prettier-ignore
 }
-function steht(wer, plan, A, dach) {
-  const q = FSCHUTZ.platz(plan, A, dach);
+function steht(wer, plan, A, dach, tore) {
+  const q = FSCHUTZ.platz(plan, A, dach, tore);
   assert.ok(q, `${wer}: no place for it`);
   const { w, d } = FSCHUTZ.BRETT,
     k = fuss(q, [-w / 2, w / 2, -d / 2, d / 2]);
@@ -181,33 +181,59 @@ test('the board stands beside the mill, in nobody’s way: on the lawn beside th
       steht(`${st} ${b.l}`, plan, A);
     }
 });
-// the rooms of a workshop (all but the open yard) in the frame of its mill
+// from the garden into the frame of the mill of a workshop
+const rein = P => {
+  const [o, ex, ey] = [P.hin(0, 0), P.hin(1, 0), P.hin(0, 1)];
+  return (x, y) => [ex, ey].map(e => (x - o[0]) * (e[0] - o[0]) + (y - o[1]) * (e[1] - o[1]));
+};
+// its rooms (all but the open yard)
 function daecher(W, P) {
-  const [o, ex, ey] = [P.hin(0, 0), P.hin(1, 0), P.hin(0, 1)],
-    rein = (x, y) => [ex, ey].map(e => (x - o[0]) * (e[0] - o[0]) + (y - o[1]) * (e[1] - o[1]));
+  const R = rein(P);
   return Object.entries(FWERKST.raeume(W))
     .filter(([k]) => k !== 'Hof')
     .map(([, r]) => {
-      const [a, b] = [rein(r[0], r[2]), rein(r[1], r[3])];
+      const [a, b] = [R(r[0], r[2]), R(r[1], r[3])];
       return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, az: 0, w: Math.abs(b[0] - a[0]), d: Math.abs(b[1] - a[1]) };
     });
 }
-test('… and in every ready-made workshop, for every equipment it has room for: dry, but where the hall is full right before its gate', () => {
-  const VOLL = ['giebel fraesplatz', 'lang ideen'];
+// its gate: the floor that stays free there, and the middle of it two metres outside (GGFHALLE.tore, .draussen)
+function tore(W, P) {
+  const R = rein(P);
+  return W.bau
+    .filter(b => b.o.sv === 'tor')
+    .map(({ o, m, w }) => {
+      const [a, b] = FWERKST.torFeld(o),
+        r = FWERKST.lege([a, b, o.d / 2 - 0.5, o.d / 2 + 2.2], m, w),
+        v = FWERKST.lege([(a + b) / 2, (a + b) / 2, o.d / 2 + 2, o.d / 2 + 2], m, w),
+        [c, e] = [R(r[0], r[2]), R(r[1], r[3])];
+      return { feld: [Math.min(c[0], e[0]), Math.max(c[0], e[0]), Math.min(c[1], e[1]), Math.max(c[1], e[1])], vor: R(v[0], v[2]) }; // prettier-ignore
+    });
+}
+test('… and in every ready-made workshop, for every equipment it has room for: never in its gate, and dry but where the hall is full', () => {
+  const VOLL = ['ell ideen', 'lang ideen'];
   let eng = 0,
     n = 0;
   for (const W of FWERKST.LISTE)
     for (const { id: st } of FWERKST.STUFEN) {
       if (!FWERKST.geht(W, st)) continue;
-      const wege = FABLAUF.passend(FABLAUF.stufeVon(st).wege),
+      const wer = `${W.id} ${st}`,
+        wege = FABLAUF.passend(FABLAUF.stufeVon(st).wege),
         F = FHALLE.folge(geschichte(st, BRETTER[1]).A, wege),
         P = FWERKST.plan(W, st, wege, F),
         { A } = geschichte(st, BRETTER[1], P.plan),
-        q = steht(`${W.id} ${st}`, P.plan, A, daecher(W, P));
+        T = tore(W, P),
+        q = steht(wer, P.plan, A, daecher(W, P), T.map(t => t.feld)); // prettier-ignore
       n++;
       if (q.eng) eng++;
-      assert.equal(q.dach, !VOLL.includes(`${W.id} ${st}`), `${W.id} ${st}: ${JSON.stringify(q)}`);
-      assert.ok(q.m < 6.6, `${W.id} ${st}: ${q.m} m`);
+      assert.equal(q.dach, !VOLL.includes(wer), `${wer}: ${JSON.stringify(q)}`);
+      assert.ok(q.m < 7.6, `${wer}: ${q.m} m`);
+      const { w, d } = FSCHUTZ.BRETT,
+        k = fuss(q, [-w / 2, w / 2, -d / 2, d / 2]);
+      for (const t of T) {
+        assert.ok(!trifft(k, t.feld), `${wer}: in the gate`);
+        // (the two come in through it: from the trolley at the mill one gets there on foot)
+        assert.ok(FHALLE.gehweit(P.plan, P.plan.ort.saege.wagen)(t.vor) < 12, `${wer}: no way to the gate`);
+      }
     }
   assert.ok(n >= 20 && eng <= n / 3, `${eng} of ${n} only just`);
 });
