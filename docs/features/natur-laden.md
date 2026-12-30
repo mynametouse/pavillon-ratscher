@@ -101,7 +101,7 @@ Wo es beim späteren Besuch am Laptop herkommt: Dateien 12,6 → 8,9, Module 3,6
 **Offen**
 
 - Auf Falkos Laptop und auf dem iPhone 12 mini ist nicht gemessen. Dort sagt es das Protokoll des Ladebildschirms (`LADEZEIT`): zweimal öffnen, das zweite Mal zählt.
-- Der größte Posten ist jetzt das Warten auf die Dateien: 8,9 von 22,9 s auf dem Rechner von GitHub, obwohl alles schon im Speicher des Browsers liegt. Auf dem Chat-Rechner sind es nur rund 4 s. Woran das liegt, ist nicht untersucht.
+- Der größte Posten ist jetzt der Abschnitt „Dateien“: 8,9 von 22,9 s auf dem Rechner von GitHub, auf dem Chat-Rechner je nach Last 4 bis 6 s. Die Dateien selbst sind früh da: In einem nachgesehenen Lauf kam die letzte große 1,6 s nach dem letzten Modul an, der Abschnitt dauerte 6,4 s. Der Rest dürfte das Auspacken der Modelle und ihrer Bilder sein; das ist noch nicht aufgeschlüsselt und wäre der nächste Schritt.
 - Die Zeichenprogramme kosten so viel wie vorher.
 - GitHub Pages lässt jede Datei nach zehn Minuten neu nachfragen. Am nächsten Tag sind das über 300 kurze Anfragen. Fürs Handy gibt es dagegen schon den Garten ohne Netz (`gg/gg_ohne_netz.js`), am Laptop ist er aus (`?ohnenetz=1` schaltet ihn zum Prüfen ein).
 
