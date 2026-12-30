@@ -90,8 +90,8 @@ export const LADEVORRAT = (() => {
     GRUPPEN = Object.keys(MARKEN),
     BLATT = ['dauer', 'fassung'], // what lasts, what belongs to this version
     // an: there is a place for it; erst: nothing is there yet, the first visit; n: taken from it; neu: worked out and to be put away; ms: what working it out took (this time);
-    // mb: how large the sheets are; wer: per name [taken, ms]
-    S = { an: !!(P && P.lager && h), erst: true, n: 0, neu: 0, ms: 0, mb: 0, fehler: '', wer: {} },
+    // mb: how large the large sheet is; haelt: how much of it still lies in the page's memory; wer: per name [taken, ms]
+    S = { an: !!(P && P.lager && h), erst: true, n: 0, neu: 0, ms: 0, mb: 0, haelt: 0, fehler: '', wer: {} },
     GRENZE = 60e6, // a sheet larger than this keeps only what was asked for in this visit
     WEG = new Set(), // handed out in this visit: whoever asks a second time gets one worked out anew, rows of its own
     jetzt = () => performance.now(),
@@ -111,7 +111,7 @@ export const LADEVORRAT = (() => {
   const ALT = BLATT.map((_, i) => (S.an && !P.neu && P.b && P.b[i] ? lies(P.b[i]) : null)),
     NEU = [new Map(), new Map()];
   if (P) {
-    if (ALT[0]) S.mb = P.b[0].byteLength / 1e6;
+    if (ALT[0]) S.mb = S.haelt = P.b[0].byteLength / 1e6;
     P.b = null;
   }
   S.erst = !ALT[0];
@@ -128,6 +128,7 @@ export const LADEVORRAT = (() => {
     if (rest.reduce((a, k) => a + A.gross(k), 0) > 2e6) return;
     const R = new Map(rest.map(k => [k, A.lies(k)]));
     ALT[i] = { leicht: true, hat: k => R.has(k), lies: k => R.get(k) };
+    if (!i) S.haelt = 0;
   }
   function hole(name, mach) {
     if (!S.an) return mach();
@@ -204,6 +205,7 @@ export const LADEVORRAT = (() => {
       await sichere();
       S.an = false;
       ALT[0] = ALT[1] = null;
+      S.haelt = 0;
       for (const N of NEU) N.clear();
     }, 30000);
   }

@@ -103,7 +103,9 @@ test('the sheet goes when nearly everything is handed out; what is left is still
   await a.sichere();
   const { LADEVORRAT: b } = await besuch(LAGER);
   assert.equal(b.hole('baum 1', falsch)[5], 1);
+  assert.ok(b.S.haelt > 5);
   assert.equal(b.hole('baum 2', falsch)[2999999], 2);
+  assert.equal(b.S.haelt, 0);
   assert.ok(b.da('stein') && !b.da('baum 1'));
   assert.equal(b.hole('stein', falsch)[0], 3);
   b.hole('baum 3', gross(4));

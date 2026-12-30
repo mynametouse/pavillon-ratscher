@@ -71,7 +71,7 @@ with sync_playwright() as pw:
                 for n, *_ in ORTE:
                     d = abweichung(pg, *['data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(OUT, f'{n}_{q}.jpg'), 'rb').read()).decode() for q in ('erster', name)]); ck(f'{name}: the same view, {n}', d < 4, f'mean difference {d:.2f} of 255')
                 ck(f'{name}: the planner looks from the same place', all(abs(a[k] - E['auf'][k]) < 0.01 for k in ('az', 'el', 'r')), str([E['auf']['r'], a['r']]))
-                if name == 'zweiter': ck('it takes everything from there and works nothing out again', r['S']['n'] >= E['S']['neu'] - 2 and r['S']['neu'] <= 2, str(r['S']))
+                if name == 'zweiter': ck('it takes everything from there, works nothing out again and holds none of it twice', r['S']['n'] >= E['S']['neu'] - 2 and r['S']['neu'] <= 2 and r['S']['haelt'] == 0, str(r['S']))
                 else: ck('?ohnevorrat: nothing is taken', r['S']['n'] == 0 and not r['S']['an'])
             else: ck(f'{name}: there is a first visit of the same build to compare with', False)
             ctx.close()
