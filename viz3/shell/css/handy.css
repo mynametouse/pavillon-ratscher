@@ -50,6 +50,8 @@
 :root[data-handy] #ggfkonto{gap:9px;padding:7px 11px;max-width:calc(100vw - 16px);box-sizing:border-box}
 :root[data-handy] #ggfkonto b{min-width:0;font-size:18px}
 }
+/* the start page puts the keyboard on its first tile: without one the frame round it says nothing */
+:root[data-hand="finger"] #modus button:focus-visible{outline:none}
 /* the pointer that shows the way is a finger here */
 :root[data-hand="finger"] #ggein .ge-maus svg{display:none}
 :root[data-hand="finger"] #ggein .ge-maus::after{content:"";position:absolute;left:-13px;top:-13px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #fffdf5;background:rgba(40,38,30,.34)}
