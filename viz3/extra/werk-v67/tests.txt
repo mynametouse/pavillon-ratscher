@@ -1,10 +1,3 @@
 # werk-v67: das Gartenjahr im eigenen Kalender, „Womit anfangen?“ bei „Plan & Listen“, das Wochenende schlägt vor, was im Monat geht, Blumenbilder als WebP, der Arbeitsplatz auf vergrößerter Seite (docs/CHANGELOG.md)
-garten_kalender
-v26_werkzeuge
-v25_praxis
+# (garten_kalender, v26_werkzeuge, v25_praxis, natur_menue, natur_stauden:beet,alt, bewuchs, natur_wild waren in Lauf 53014579100 grün, am selben Programm; garten_rahmen zählte dort sieben Knöpfe statt acht)
 garten_rahmen
-natur_menue
-natur_stauden:beet,alt
-bewuchs_pflanzen
-bewuchs
-natur_wild

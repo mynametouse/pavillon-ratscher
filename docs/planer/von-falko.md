@@ -10,6 +10,43 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F17 · 31.12.2026, 19:30 · Woran du jetzt arbeitest
+
+> „Ab ca. 20:00 werde ich den anderen Account wieder intensiv arbeiten lassen. An was sollte er sinnvoll arbeiten?“ · 19:33: „Ich werde ihn mit so vielen Helfern wie möglich bestücken. Er wird also schnell sein“
+
+Meine Antwort an ihn: dort, wo ein Tester sofort merkt, ob der Planer gut ist, beim eigenen Garten. Ab 4. Januar kommen die ersten fünf Tester, ab 11. alle fünfzig (`docs/planer/erprobung.md`).
+
+**Acht Pakete, die nebeneinander laufen können.** Je Paket ein Helfer, ein Zweig `planer/<thema>`, ein eigener Arbeitsordner (`git worktree`). Jeder ändert nur die Dateien seiner Zeile; was er woanders braucht, meldet er dir, und du baust es ein.
+
+| | Paket | Ziel | Dateien |
+|---|---|---|---|
+| 1 | **Hecken** (bis 3. 1.) | Auf Luftbildern fehlen sie oft (`baeume.md`, „Offen und ehrlich“). Was das Foto an einer Seite der Grenze sieht, ist bei „Was steht an deiner Grenze?“ schon angekreuzt | `grund/baeume/` (neue Dateien; `funde*.js`, `nachfrage.js` und `ringsum_rein.js` erst nach meinem Stand von heute Nacht) |
+| 2 | **Dächer** (bis 3. 1.) | Flache Dächer werden manchmal als Walmdach geraten. Es soll von selbst stimmen, die Frage danach bleibt für den Rest | `grund/daten/`, `grund/bau/` |
+| 3 | **Schrebergärten** (bis 3. 1.) | Mehr als vier Ecken; die Laube auf dem Foto erkennen und einzeichnen (`schreber.md`, „Offen“) | `grund/karte/schreber*.js`, `planer/netz/` |
+| 4 | **Vorschläge für kleine Gärten** (bis 10. 1.) | Reihenhaus 6 × 20 m, Vorgarten 8 × 4 m, Schrebergarten 300 m² nach den Regeln für Kleingärten, Eckgrundstück, Hof. Jede Vorlage auf jedes legen, ansehen, nachbessern | `entwurf/` (nur dieser Helfer) |
+| 5 | **Gutachter am Hang** (bis 10. 1.) | Dieselbe Prüfung für steile und große Grundstücke: Bilder von oben und auf Augenhöhe, schriftliches Urteil je Vorlage. Schreibt nichts in `entwurf/`, sondern gibt Paket 4 eine Liste mit Stelle und Vorschlag | `tools/planer/`, `docs/planer/entwuerfe.md` |
+| 6 | **Absteckplan** | Zu jedem Beet, Weg und Baum die Entfernung von zwei Hausecken: Mit zwei Maßbändern findet man so jeden Punkt. Ein Blatt in der Mappe und eine Liste zum Abhaken am Handy | `gg/gg_papier_absteck.js` (neu), in `gg/gg_papier*.js` nur der Aufruf |
+| 7 | **Weniger zu laden** | Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kommt später; schwere Bilder und Modelle werden kleiner (die größten: `models/island_tree_02.glb.json` 2,4 MB, `hdri/day_1k.hdr.json` 2,2 MB, das Programm 12,8 MB, gepackt 5,0). Am Handy zählt es doppelt | `docs/planer/tempo.md`, `planer/vorrat.txt`, `planer/bauen3d.py`; nicht `planer/laden*.js` |
+| 8 | **Startseite** für den 1. März | Zeigt in einer Minute, was der Planer kann. Der Name kommt von Falko, bis dahin „Gartenplaner“ | `planer/erprobung/` (neuer Unterordner), öffentliche Seite bleibt zu |
+
+(Ordner ohne Anfang liegen in `viz3/src/`, `planer/` ist `viz3/planer/`.)
+
+**So bleibt es gut:**
+- Beurteilt wird wie von einem Landschaftsarchitekten (Skill `gartenentwurf`). Was nicht überzeugt, wird besser gemacht, nicht herausgenommen. Bekannt: Am steilen Hang fehlt mehreren Vorlagen ihr Platz.
+- Pakete 1 bis 3 messen mit denselben Reihen wie bisher und schreiben vorher und nachher hin. Kein fremder Garten ins Repo, kein Foto, kein Umriss.
+- **Höchstens acht Helfer zugleich:** Auf deinem Rechner läuft immer nur ein Browser (`tools/browser_lock.sh`), und beide Konten teilen sich 20 Rechner auf GitHub. Helfer prüfen darum mit Einheitentests und einer eigenen kurzen Testliste (`viz3/extra/planer-<thema>/tests.txt`), die ganze Prüfung läuft nur für deinen zusammengeführten Stand.
+- Fertiges geht in kleinen Ständen live, nicht alles am Ende: lieber jeden Abend einer.
+
+**Bitte nicht:** Wohnungs- und Werkstattplaner, bis der Test zeigt, was dem Gartenplaner fehlt.
+**Das machen wir im ersten Konto, gerade jetzt:** den Ladebildschirm (F16), Bedienung für alle (Kontrast, Tastatur, Finger), Konten, Testseite und Auswertung. In Arbeit sind dafür `planer/laden*.js`, `planer/schau*.js`, `viz3/shell/css/` (`layout`, `gestalten`, `laden`), `gg/gg_rahmen.js`, `grund/baeume/funde*.js`.
+**Live gehen beide denselben Weg:** `planer/naechster`, alles grün, dann derselbe Stand nach `live-planer`. Hol vor jedem Push `src` und `live-planer` in deinen Stand; lehnt GitHub den Push ab, war das andere Konto schneller. Auf die Testseite (`live-erprobung`, `live-offen`) bringe ich deine Stände.
+
+## F16 · 31.12.2026, 19:27 · Ein Ladebildschirm, der Lust macht und nebenbei erklärt
+
+> „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. Gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“
+
+Baut der Ratscher-Chat, noch am selben Abend: Das eigene Grundstück entsteht als kleines Modell, während es lädt. Nichts zu tun für dich.
+
 ## F15 · 31.12.2026, 16:19 · Ein wirklich sehr gutes Produkt
 
 > „Was sollte als nächstes passieren? Um ein wirklich sehr gutes Produkt auf den Weg zu bringen. Inhaltlich und von User-Perspektive, aber auch funktional und Zugänglichkeit her zum Produkt selbst.“
