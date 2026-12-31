@@ -95,7 +95,7 @@ function funde(el, karte, paket, o) {
   // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
   let klein = paket.kleingarten || null,
     lauben = null, // … whose huts stand on no official map: they are read from the photo, the garden’s own ones are finds, those of the neighbours stand round it
-    steht = false; // (one is among the finds)
+    steht = (paket.bestand || []).some(d => d.funktion === 'laube'); // (its own one, known already or among the finds)
   const kolonie = klein ? Promise.resolve(klein) : KLEINKARTE.fuer(paket),
     huetten = kolonie.then(k => (k ? SCHREBERLAUBE.hole(paket) : null)).then(r => (lauben = r));
   if (!klein) kolonie.then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
