@@ -26,7 +26,7 @@ planer_karte_3d:foto
 planer_haus
 planer_3d:hang
 planer_karte_3d:ohne,haus
-planer_gaeste:hang
+planer_gaeste:hang,handy
 planer_ferne:beispiel
 planer_ideen:handy
 planer_ferne:echt

@@ -426,12 +426,25 @@ test('the Vogelblick of a place: past the neighbour’s house, else as asked', (
   // closed in by houses: from as high as it goes
   const ring = [0, 90, 180, 270].map(w => ({ ...haus, poly: haus.poly.map(([x, y]) => (w === 0 ? [x, -y] : w === 90 ? [-y, x] : w === 180 ? [x, y] : [y, x])) }));
   assert.equal(G.freieSeite(Z, { kronen: [], koerper: ring }).el, 64);
+  // what is to be seen there is known: a table behind a garage. The grass round it is seen over the roof, the table is not
+  const garage = { kronen: [], koerper: [{ poly: [[-2, -4], [2, -4], [2, -2], [-2, -2]], z0: -1, z1: 2.4 }] }, // prettier-ignore
+    tisch = [[0, 0, 0.9], [0.8, 0.5, 0.9], [-0.8, 0.5, 0.9]], // prettier-ignore
+    auge = q => [Math.sin((q.az * Math.PI) / 180) * Math.cos((q.el * Math.PI) / 180) * 20, Math.cos((q.az * Math.PI) / 180) * Math.cos((q.el * Math.PI) / 180) * 20, 1.2 + Math.sin((q.el * Math.PI) / 180) * 20], // prettier-ignore
+    t = G.freieSeite(Z, garage, { punkte: tisch });
+  assert.deepEqual(G.freieSeite(Z, garage), { az: 180, el: 30 });
+  assert.ok(tisch.every(p => !G.durchKoerper(auge(t), p, garage.koerper[0])), JSON.stringify(t));
+  // … under a tree: from lower down, below its crown
+  assert.deepEqual(G.freieSeite({ ...Z, el: 26 }, { kronen: [{ x: 0, y: 0, z: 4.5, rh: 5, rv: 3 }], koerper: [] }, { punkte: [tisch[0]] }), { az: 180, el: 17 }); // prettier-ignore
   // zielVogel asks for it from a walk and from a corner of the plan, not for the whole garden
   const g = G.rahmen([[-20, -20], [20, -20], [20, 20], [-20, 20]]),
     ctx = von => ({ von, P: { x: 0, y: 0, feet: 0, yaw: 0, tx: 3, ty: 4, th: 12 }, garten: g, W: 1280, H: 631, rand: { l: 0, r: 0, t: 0, b: 0 }, boden: () => 0 }),
     seite = () => ({ az: 77, el: 44 });
   assert.deepEqual(['walk', 'top', 'orbit'].map(v => G.zielVogel(ctx(v), null, seite).az === 77), [true, true, false]);
   assert.equal(G.zielVogel(ctx('walk'), null).az, 180);
+  // … and for a place only when that is asked for, with what is to be seen there
+  let was = 0;
+  const ort = frei => G.zielVogel({ ...ctx('top'), ort: { x: 1, y: 2, r: 17, frei } }, null, (_, w) => ((was = w), seite())).az;
+  assert.deepEqual([ort(undefined), ort(true), ort([[1, 2]]), was], [250, 77, 77, [[1, 2]]]);
 });
 
 test('on foot after a garden was laid down: the place is asked for, the way back stays exact', () => {
