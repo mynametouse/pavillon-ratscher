@@ -2,7 +2,7 @@
 // Hedge, wire fence, a path, a row of slabs, or only the line where one lawn ends: what parts two allotments looks different everywhere, and a roof or a bed has edges, too. A small net has learnt it from
 // gardens that people have drawn into OpenStreetMap, on the open photos of eight states (viz3/test/planer_schreber_lernen.py; how good it is: docs/planer/schreber.md). Its weights are a file of some
 // hundred kilobytes (viz3/planer/netz/), fetched when somebody clicks into a colony for the first time.
-//   SCHREBERNETZ.rechne(x, n, layers, bytes) → { kante, innen, n: n / 2 }   x: 3 × n × n numbers (norm), n a multiple of 4; 0 … 1 for every two pixels. Stands by itself: a worker is made of its text
+//   SCHREBERNETZ.rechne(x, n, layers, bytes) → { kante, innen, laube, mein, n: n / 2 }   x: 3 × n × n numbers (norm), n a multiple of 4; 0 … 1 for every two pixels. Stands by itself: a worker is made of its text
 //   SCHREBERNETZ.norm(rgba, n) → x        brightness and contrast of the photo taken out, as in the lessons
 //   await SCHREBERNETZ.frag(rgba, n, { holen }) → the same as rechne, beside the page where the browser has workers; throws when the weights do not come
 export const SCHREBERNETZ = (() => {
@@ -79,53 +79,60 @@ export const SCHREBERNETZ = (() => {
       return A;
     };
     const falte = kern ? schnell : langsam;
-    // a layer whose answer is added to what went in
-    const dazu = (t, l, m) => {
-        const q = falte(l, t, m);
-        for (let i = 0; i < t.length; i++) t[i] += q[i];
-        return t;
-      },
-      // c maps twice as large, every cell four times, and room for more maps behind them
-      doppelt = (t, c, m, mehr = 0) => {
-        const w = 2 * m,
-          Z = new Float32Array((c + mehr) * w * w);
-        for (let o = 0; o < c; o++)
-          for (let j = 0; j < w; j++)
-            for (let i = 0; i < w; i++) Z[(o * w + j) * w + i] = t[(o * m + (j >> 1)) * m + (i >> 1)];
-        return Z;
+    // What each layer is fed: its file may say it (von: ['h+y', 'c'] is the sum of h and y with c behind it; 'bild' the photo, 'klick' the rings below). Without a word it is one of two builds: two
+    // scales, or three with the click. A layer’s answer is mostly added to what it was fed
+    const kette = (...N) => N.map((_, i) => [N.slice(0, i + 1).join('+')]),
+      T = L.u ? kette('p', 'e', 'f', 'y', 'g', 'h') : kette('d', 'e', 'f', 'g', 'h'),
+      U = kette('u', 'v', 'w', 'x'),
+      plan = {
+        ...{ a: ['bild'], b: ['a'], c: ['b'], d: ['c'], e: T[0], f: T[1], i: [...T.at(-1), 'c'], z: ['i'] },
+        ...(L.u ? { p: ['d', 'klick'], u: T[2], v: U[0], w: U[1], x: U[2], y: U[3], g: T[3], h: T[4] } : { g: T[2], h: T[3] }), // prettier-ignore
       };
-    const h = n / 2,
-      v = n / 4,
-      ct = L.d.aus,
-      k = falte(L.c, falte(L.b, falte(L.a, x, n), n), h);
-    let t = falte(L.d, k, h);
-    if (L.p) {
+    const M = { bild: { F: x, m: n, c: 3 } },
       // which garden is meant: rings round the click, in the middle of a piece that is 72 m wide
-      const Q = new Float32Array((ct + 2) * v * v);
-      Q.set(t);
-      for (let j = 0, q = ct * v * v; j < v; j++)
-        for (let i = 0; i < v; i++, q++) {
-          const r = (Math.hypot(i + 0.5 - v / 2, j + 0.5 - v / 2) * 72) / v;
-          Q[q] = Math.exp(-((r / 4) ** 2));
-          Q[q + v * v] = Math.exp(-((r / 11) ** 2));
+      klick = m => {
+        const F = new Float32Array(2 * m * m);
+        for (let j = 0, q = 0; j < m; j++)
+          for (let i = 0; i < m; i++, q++) {
+            const r = (Math.hypot(i + 0.5 - m / 2, j + 0.5 - m / 2) * 72) / m;
+            F[q] = Math.exp(-((r / 4) ** 2));
+            F[q + m * m] = Math.exp(-((r / 11) ** 2));
+          }
+        return { F, m, c: 2 };
+      },
+      // maps side by side, sums of maps; what is smaller is made larger, every cell four times
+      speise = von => {
+        const T = von.map(s =>
+            s
+              .split('+')
+              .map(name => M[name])
+              .filter(Boolean)
+          ),
+          m = Math.max(...T.flat().map(t => t.m)),
+          S = von.map((s, i) => (s === 'klick' ? [klick(m)] : T[i])),
+          F = new Float32Array(S.reduce((s, t) => s + t[0].c, 0) * m * m);
+        let an = 0;
+        for (const t of S) {
+          for (const { F: A, m: k, c } of t) {
+            const s = Math.log2(m / k);
+            for (let o = 0, z = an; o < c; o++)
+              for (let j = 0; j < m; j++) {
+                const q = (o * k + (j >> s)) * k;
+                if (s) for (let i = 0; i < m; i++, z++) F[z] += A[q + (i >> s)];
+                else for (let i = 0; i < m; i++, z++) F[z] += A[q + i];
+              }
+          }
+          an += t[0].c * m * m;
         }
-      t = falte(L.p, Q, v);
+        return [F, m];
+      };
+    for (const { name, von = plan[name] } of lagen) {
+      const [F, m] = von.length === 1 && M[von[0]] ? [M[von[0]].F, M[von[0]].m] : speise(von);
+      M[name] = { F: falte(L[name], F, m, name !== 'z'), m: Math.ceil(m / L[name].schritt), c: L[name].aus };
     }
-    for (const l of L.u ? 'ef' : 'efgh') dazu(t, L[l], v);
-    if (L.u) {
-      // a third scale, two metres a cell: a look at the whole garden and its neighbours
-      const u = falte(L.u, t, v);
-      for (const l of 'vwx') dazu(u, L[l], v / 2);
-      const q = doppelt(falte(L.y, u, v / 2), ct, v / 2);
-      for (let i = 0; i < t.length; i++) t[i] += q[i];
-      for (const l of 'gh') dazu(t, L[l], v);
-    }
-    // both scales side by side: the coarse one twice as large, then the fine one
-    const Z = doppelt(t, ct, v, L.c.aus);
-    Z.set(k, ct * h * h);
-    const a = falte(L.z, falte(L.i, Z, h), h, false).map(q => 1 / (1 + Math.exp(-q))),
+    const { F: a, m: h } = M.z,
       A = { n: h };
-    ['kante', 'innen', 'laube', 'mein'].slice(0, L.z.aus).forEach((name, i) => (A[name] = a.slice(i * h * h, (i + 1) * h * h))); // prettier-ignore
+    ['kante', 'innen', 'laube', 'mein'].slice(0, L.z.aus).forEach((name, i) => (A[name] = a.slice(i * h * h, (i + 1) * h * h).map(q => 1 / (1 + Math.exp(-q))))); // prettier-ignore
     return A;
   }
   function norm(d, n) {

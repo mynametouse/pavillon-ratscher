@@ -1,18 +1,18 @@
 // ===================== planer, map: the huts of a colony of allotments, read from the photo (SCHREBERLAUBE) =====================
 // Nearly every allotment has its hut, and hardly any office has it on its map. The small net that finds the borders (schreber_netz.js) also says of every half metre how much it looks like the roof of a
 // hut; here such a piece becomes a rectangle: place, size and turn, pushed about until it covers the piece as well as it can. The hut of the garden is a find like the trees on the photo (step 3: yes, no,
-// put right by hand), those of the neighbours stand round it in 3D, so that a colony looks like one. How often it is right: docs/planer/schreber.md
+// put right by hand), those of the neighbours stand round it in 3D, so that a colony looks like one. What is as likely a bed or a shadow is left out. How often it is right: docs/planer/schreber.md
 //   await SCHREBERLAUBE.hole({ ort, grenze }, { bild, netz }) → { eigene: [house …], andere: [house …], quelle } | null        houses as in grund_schema.js, the largest first; null: no photo, no net
+//   SCHREBERLAUBE.samt(promise of that | null, finder, seconds) → a finder for step 3 (karte/hochfund.js, FUNDE’s `finde`) that brings the garden’s own huts as well and looks for no tree on a roof
 //   SCHREBERLAUBE.trageEin(paket, that | null) → the packet with the neighbours’ huts in umgebung.haeuser, where no map has a house already
 //   SCHREBERLAUBE.daecher(map, n, { ab }) → [{ P: four corners in cells, sicher }] all roofs of the net’s map, n × n numbers from 0 to 1 (pure)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { LUFTBILD } from './luftbild.js';
 import { SCHREBERBILD } from './schreber_bild.js';
-import { SCHREBERNETZ } from './schreber_netz.js';
 import { SCHREBERUMRISS } from './schreber_umriss.js';
 export const SCHREBERLAUBE = (() => {
   const { min, max, abs, hypot, cos, sin, sqrt, round, atan2, PI } = Math,
-    { WEITE, MPX } = SCHREBERBILD,
+    { WEITE, FOTO, MPX } = SCHREBERBILD,
     KLEIN = 12, // cells (3 m²): smaller than that is a box or a mistake
     GROSS = 90, // m²: the colony’s own house, not a hut
     TRAUF = 0.25, // m: so far the roof one sees from above stands out over the wall
@@ -94,7 +94,7 @@ export const SCHREBERLAUBE = (() => {
       wert: w,
     };
   }
-  const daecher = (L, n, { ab = 0.5, halb = 0.55, richtungen = null } = {}) => stuecke(L, n, ab).map(S => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb)); // prettier-ignore
+  const daecher = (L, n, { ab = 0.5, halb = 0.6, richtungen = null } = {}) => stuecke(L, n, ab).map(S => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb)); // prettier-ignore
 
   // a roof seen from above, in metres (x east, y north) → a house of the packet
   function haus(P, sicher) {
@@ -121,18 +121,20 @@ export const SCHREBERLAUBE = (() => {
       first: laube ? r2(2.2 + 0.2 * min(b, t, 6)) : 2.6,
       az: round(az * 10) / 10,
       quelle: 'luftbild',
-      sicher: r2(sicher),
+      // (how often it was right at the drawn huts: every second one the map is 0.65 sure of, nineteen in twenty at 0.85)
+      sicher: r2(min(0.95, 0.5 + 2.5 * (sicher - 0.7))),
     };
   }
 
-  async function hole({ ort, grenze }, { bild = LUFTBILD.bild, netz = SCHREBERNETZ.frag } = {}) {
+  async function hole({ ort, grenze }, { bild = LUFTBILD.bild, netz } = {}) {
     try {
-      const [x, y] = GBFORM.mitte(grenze),
-        F = await bild({ ort, kasten: [x - WEITE, y - WEITE, x + WEITE, y + WEITE], mProPx: MPX });
+      const [mx, my] = GBFORM.mitte(grenze),
+        F = await bild({ ort, kasten: [mx - FOTO, my - FOTO, mx + FOTO, my + FOTO], mProPx: MPX });
       if (!F) return null;
       const { data, width, height } = F.data,
-        px = (2 * WEITE) / MPX,
-        a = await netz(SCHREBERBILD.stueck(data, width, height, F.mProPx, (x - F.x0) / F.mProPx, (F.y0 - y) / F.mProPx, px), px); // prettier-ignore
+        m = F.mProPx,
+        a = await SCHREBERBILD.karten(data, width, height, m, [(mx - F.x0) / m, (F.y0 - my) / m], { netz }),
+        [x, y] = [F.x0 + a.x * m, F.y0 - a.y * m];
       if (!a.laube) return null;
       // huts stand parallel to a side of their garden, its longest ones say how (nine of ten that people have drawn do so within two degrees)
       const seiten = grenze.map((p, i) => [grenze[(i + 1) % grenze.length][0] - p[0], grenze[(i + 1) % grenze.length][1] - p[1]]).filter(s => hypot(...s) > 6).sort((p, q) => hypot(...q) - hypot(...p)), // prettier-ignore
@@ -145,7 +147,7 @@ export const SCHREBERLAUBE = (() => {
               sicher
             )
           ) // prettier-ignore
-          .filter(h => GBFORM.inhalt(h.grundriss) <= GROSS)
+          .filter(h => h.sicher >= 0.5 && GBFORM.inhalt(h.grundriss) <= GROSS)
           .sort((p, q) => GBFORM.inhalt(q.grundriss) - GBFORM.inhalt(p.grundriss)),
         hier = h => GBFORM.drin(grenze, ...GBFORM.mitte(h.grundriss));
       return {
@@ -156,6 +158,17 @@ export const SCHREBERLAUBE = (() => {
     } catch (e) {
       return null; // (a garden opens without them as well)
     }
+  }
+
+  // the finder of step 3 (called with the photo and what is known, gives a list) with the garden's own huts beside its finds
+  function samt(huetten, sucht, geduld = 8) {
+    return async (bild, o) => {
+      const r = await Promise.race([huetten, new Promise(ok => setTimeout(ok, geduld * 1000, null))]);
+      if (!r) return sucht(bild, o);
+      const L = await sucht(bild, { ...o, haeuser: [...(o.haeuser || []), ...r.eigene, ...r.andere] });
+      L.push(...r.eigene);
+      return L;
+    };
   }
 
   function trageEin(paket, r) {
@@ -172,5 +185,5 @@ export const SCHREBERLAUBE = (() => {
       quellen: [...(paket.quellen || []).filter(q => q.was !== r.quelle.was), r.quelle],
     };
   }
-  return { hole, trageEin, daecher };
+  return { hole, samt, trageEin, daecher };
 })();

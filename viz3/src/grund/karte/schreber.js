@@ -13,7 +13,7 @@ import { KLEINKARTE } from './kleingartenkarte.js';
 import { LUFTBILD } from './luftbild.js';
 import { SCHREBERBILD } from './schreber_bild.js';
 export const SCHREBER = (() => {
-  const { WEITE, MPX } = SCHREBERBILD, // half the piece of the photo that is looked at, and metres a pixel
+  const { FOTO, MPX } = SCHREBERBILD, // half the piece of the photo that is looked at, and metres a pixel
     heute = () => new Date().toISOString().slice(0, 10),
     QUELLE = {
       was: 'Grenze, Schrebergarten',
@@ -56,7 +56,7 @@ export const SCHREBER = (() => {
   }
   async function foto(lon, lat, bild) {
     const ort = { lon, lat },
-      F = await bild({ ort, kasten: [-WEITE, -WEITE, WEITE, WEITE], mProPx: MPX }); // prettier-ignore
+      F = await bild({ ort, kasten: [-FOTO, -FOTO, FOTO, FOTO], mProPx: MPX }); // prettier-ignore
     if (!F) return null;
     const { data, width, height } = F.data,
       m = F.mProPx,
