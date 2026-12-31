@@ -27,6 +27,22 @@
   fahrt('b_kinder', 3, async () => { await steht('familiengarten', 640); const s = GBAU.state.items.find(i => /schaukel/.test(i.typ + JSON.stringify(i.o || ''))); P.sag('Schaukel', s && [s.typ, s.x, s.y, s.az].join(' ')); const [x, y] = s ? [s.x, s.y] : [10, -9];
     return [welt([x + 5.2, y + 5.4, 1.55, x, y, 1.0, 50, 7.2]), welt([x + 3.6, y + 5.0, 1.45, x, y, 1.05, 47, 6])]; }, { gang: geh });
   fahrt('b_wasser', 3, async () => { await steht('wassergarten', 640); const p = platz(0); return [am(p, [-1.3, 0.15, 1.15, 3.2, 0.8, 0.25, 47, 3.6]), am(p, [-0.5, -0.35, 1.0, 3.2, 0.9, 0.25, 45, 3.0])]; }, { gang: geh });
+  // ---- a whole garden runs over another one: both seen on the same way of the camera (…a before, …b after); film.py lays them over each other by how far everything lies from the house (…_m) ----
+  const flug = (g0, g1, r, z, cx, cy, fov = 42) => k => { const a = ((g0 + (g1 - g0) * k) * Math.PI) / 180; return [cx + Math.sin(a) * r, cy + Math.cos(a) * r, z, cx, cy, 0.5, fov, Math.hypot(r, z)]; },
+    zwei = (A, B) => { const a = welt(A), b = welt(B); return k => a.map((v, i) => v + (b[i] - v) * P.ruhig(k, 0.45)); };
+  for (const [n, sek, vor, nach, min, weg, o] of [
+    ['t0', 3.8, 'naturgarten', '', 385, () => zwei([25.6, 1.6, 6.4, 0, -1.5, 1.9, 45, 24], [27.4, 3.4, 10.6, 0, -1.5, 0.9, 44, 26]), { m: 'a' }],
+    ['w0', 6.0, '', 'naturgarten', 600, () => zwei([...HELD, 25], [23.2, 5.6, 11.6, 0.6, -0.9, 0.4, 44, 24]), {}],
+    ['w1', 1.64, 'naturgarten', 'rosengarten', 600, () => flug(327, 335, 25, 30, 1.5, 1.5), { blende: 0.3, proben: 6 }],
+    ['w2', 1.64, 'rosengarten', 'mediterran', 600, () => flug(336, 344, 25, 30, 1.5, 1.5), { blende: 0.3, proben: 6 }],
+    ['w3', 1.64, 'mediterran', 'familiengarten', 600, () => flug(68, 77, 27, 25, 3.2, -1.2), { blende: 0.3, proben: 6 }],
+    ['w4', 1.64, 'familiengarten', 'wassergarten', 600, () => flug(60, 69, 25, 27, 5.5, -0.6), { blende: 0.3, proben: 6 }],
+  ])
+    for (const [s, id] of [['a', vor], ['b', nach]])
+      P.szene(n + s, sek, async () => {
+        if (id) await steht(id, min); else { if (P.liegt) P.sag('note the lawn is not empty any more', P.liegt); P.sommer(); P.uhr(min); }
+        return Object.assign({ proben: 4, blende: 0.003, kam: weg() }, o, { fern: s === (o.m || 'b') });
+      });
   // ---- through it on foot; who lives there ----
   P.szene('f1', 5.8, async () => { await steht('bauerngarten', 1050); const p = platz(0), L = [[-3.4, 0.6, 1.62, 6, 0.7, 1.05, 60, 5], [-1.4, 0.8, 1.62, 7.5, 0.9, 1.15, 60, 5], [0.9, 1.05, 1.64, 9.5, 1.0, 1.3, 60, 5]].map(q => am(p, q));
     return { proben: 4, blende: 0.007, kam: k => { const q = P.bahn(L, k), s = k * 5.8 * 1.75; q[2] += 0.02 * Math.abs(Math.sin(s * Math.PI)) - 0.01; q[0] += 0.012 * Math.sin(s * Math.PI); return q; } }; });
@@ -65,7 +81,22 @@
     const h = GBAU.state.items.find(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))) || { x: 12.4, y: 2.2 }; P.sag('Matte', h.typ, h.x, h.y, h.az); const um = (g, r, z, fov) => welt([h.x + Math.sin((g * Math.PI) / 180) * r, h.y + Math.cos((g * Math.PI) / 180) * r, z, h.x, h.y, 0.85, fov, r - 0.2]); return [um(294, 5.3, 1.5, 47), um(276, 4.8, 1.42, 46), um(258, 4.3, 1.35, 45)];
   }, { gang: geh });
   // ---- what grows to eat ----
-  fahrt('k1', 3.2, async () => { await steht('selbstversorger', 1010); P.tag(8, 12); return [welt([15.0, 2.6, 1.5, 12.8, 7.2, 0.75, 44, 3.4]), welt([14.2, 3.4, 1.35, 12.8, 7.2, 0.8, 41, 3.0])]; }, { proben: 6, blende: 0.013, gang: geh });
+  fahrt('k1', 3.2, async () => {
+    await steht('selbstversorger', 1010); P.tag(8, 12); await P.licht(); if (window.GBSTAUDE) GBSTAUDE.fertig(); P.step(20, 0.05); const L = [welt([14.75, 3.35, 1.5, 12.9, 6.9, 1.02, 43, 2.6]), welt([14.2, 4.35, 1.32, 12.9, 6.9, 1.08, 39, 1.9])];
+    P.stell(...L[1].slice(0, 7)); GGERNTE.zeichne(true); P.step(4, 0.05); return L;
+  }, { proben: 8, blende: 0.02, gang: geh });
+  // ---- the years, from the main camera: ja what stands there, jb what comes next (only while one goes over into the other) ----
+  // [second of the scene, year (its fraction is the season), weather]
+  P.JAHRE = [[0, 0, ''], [2.35, 0.35, ''], [3.9, 0.62, 'schnee'], [6.0, 0.88, 'sonnig'], [7.5, 1, ''], [7.95, 2, ''], [8.4, 3, ''], [8.8, 4, ''], [9.15, 5, ''], [9.45, 6, ''], [9.7, 8, ''], [9.95, 10, '']];
+  P.UEBER = i => (i < 5 ? 1.0 : 0.3); // (seconds one state takes to go over into the next)
+  let jetzt = -1;
+  P.jahr = async i => {
+    i -= 1; if (i === jetzt) return; const w = i >= 2 ? (i === 2 ? 'schnee' : 'sonnig') : ''; if (w && (jetzt < 0 || (i === 2) !== (jetzt === 2))) { WETTER.preset(w); WETTER.snap(); }
+    jetzt = i; GGJAHRE.zeit(P.JAHRE[i][1]); DN.update(true); P.step(i === 2 ? 120 : 24, 0.06); await P.licht(); if (window.GBSTAUDE) GBSTAUDE.fertig(); await P.laden(); P.sag('Jahr', P.JAHRE[i][1]);
+  };
+  const JAHRKAM = () => zwei([26.4, 3.4, 9.0, 0.2, -1.2, 1.2, 44, 25], [23.4, 5.8, 10.6, 0.8, -0.6, 0.7, 43, 23]), stand = n => { const t = n / 25; let i = 0; while (i + 1 < P.JAHRE.length && P.JAHRE[i + 1][0] <= t + 1e-6) i++; return [i, i && t < P.JAHRE[i][0] + P.UEBER(i) ? 1 : 0]; };
+  for (const s of ['ja', 'jb'])
+    P.szene(s, 12, async () => { await steht('naturgarten', 600); await P.licht(); GGJAHRE.zeige(true); P.step(8, 0.05); jetzt = -1; return { proben: 4, blende: 0.003, kam: JAHRKAM(), dt: 0.02, stand: n => { const [i, ueber] = stand(n); return s === 'ja' ? (ueber ? i : i + 1) : i + 1; } }; });
   // ---- the evening: the sun goes, the lights come ----
   P.szene('l1', 6.4, async () => {
     await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1248); const p = platz(1), L = [[0.4, -0.5, 1.4, 8, 0.1, 1.0, 54, 4.6], [1.5, 0.1, 1.32, 8, 0.0, 0.95, 50, 4.2]].map(q => am(p, q));

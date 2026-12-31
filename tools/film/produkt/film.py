@@ -72,7 +72,7 @@ def _boden():
         for j in range(K.N_FLUG - 1, 0, -1):
             z = K.ort(K.U[j])
             if z[2] < 18.93: break
-        g = cv2.warpAffine(lies(W + f'/karte/flug/{j:04d}.jpg'), M(2 ** (20 - z[2]), z), (2 * B, 2 * H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); g = (g * 0.58).astype(np.float32)
+        g = cv2.warpAffine(lies(W + f'/karte/flug_echt/{j:04d}.jpg'), M(2 ** (20 - z[2]), z), (2 * B, 2 * H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); g = (g * 0.58).astype(np.float32)
         f = lies(W + '/karte/erkannt_flach.png').astype(np.float32); m = np.clip(np.minimum(np.minimum(xx / 90, (B - xx) / 90), np.minimum(yy / 90, (H - 74 - yy) / 70)), 0, 1)[..., None]; q = g[H // 2:H // 2 + H, B // 2:B // 2 + B]; q[:] = q * (1 - m) + f * m; _c['boden'] = np.clip(g, 0, 255).astype(np.uint8)
     return _c['boden']
 AB = 56  # (the light starts on a beat: 29.24 s)
@@ -101,11 +101,11 @@ def wahl(n, t, N):
     if e > 0 and a < 1: x = int(-520 * (1 - e) - 540 * a); y = lege(y, u[84:1062, 0:520], x, 84, min(1, 3 * e)); y = lege(y, u[0:84], 0, int(-90 * (1 - e) - 95 * a))
     if t < 4.2: p = weg([(0, 1290, 860), (0.35, 1260, 850), (1.18, 168, 612), (2.05, 168, 612), (2.9, 760, 760)], t); maus(y, *p, druck=(t - 1.42) / 0.45 if t > 1.42 else None, k=weich(t / 0.25) * (1 - weich((t - 3.6) / 0.4)))
     return schild(y, 'Naturgarten', (t - 4.1) / 0.45) if t > 4.1 else y
-def garten(vor, neu, lauf_, titel, ersatz):
+def garten(vor, neu, lauf_, titel, ersatz, ab=14):
     def f(n, t, N):
         if t < 1.5:
             s = 1.042 + 0.022 * t; k = np.clip((t + 0.05) / 1.35, 0, 1); k = k * (2 - k) * 0.5 + 0.5 * k; y = welle(stand(vor, s), stand(neu, s), flach(fern(neu), s), k, 0.13, 0.3) if k < 1 else stand(neu, s); y = look(y, 'tag')
-        else: y = look(lauf(lauf_, n - b(1.5) + 14, ersatz), 'tag')
+        else: y = look(lauf(lauf_, n - b(1.5) + ab, ersatz), 'tag')
         return schild(y, titel, (t - 0.45) / 0.4)
     return f
 
@@ -196,8 +196,8 @@ NENNUNG = ('Alle Bilder aus dem Gartenplaner. Luftbild und Flurkarte: Bayerische
 
 PLAN = [  # name, from, to (seconds of the film), how
     ('a1', 0, 4.5, a1), ('a2', 4.5, 8.25, a2), ('traum', 8.25, 12, traum), ('adresse', 12, 16, 'adresse'), ('flug', 16, 21.24, 'flug'), ('erkannt', 21.24, 27, 'erkannt'), ('verwandlung', 27, 36, verwandlung), ('wahl', 36, 42, wahl),
-    ('rosen', 42, 45, garten('naturgarten_600', 'rosengarten_600', 'b_rosen', 'Rosengarten', ('rosengarten', 'tag_00'))), ('meer', 45, 48, garten('rosengarten_600', 'mediterran_600', 'b_mittelmeer', 'Mittelmeergarten', ('mediterran', 'tag_00'))),
-    ('kinder', 48, 51, garten('mediterran_600', 'familiengarten_600', 'b_kinder', 'Familiengarten', ('familiengarten', 'tag_00'))), ('wasser', 51, 54, garten('familiengarten_600', 'wassergarten_600', 'b_wasser', 'Wassergarten', ('wassergarten', 'tag_00'))),
+    ('rosen', 42, 45, garten('naturgarten_600', 'rosengarten_600', 'b_rosen', 'Rosengarten', ('rosengarten', 'tag_00'), 7)), ('meer', 45, 48, garten('rosengarten_600', 'mediterran_600', 'b_mittelmeer', 'Mittelmeergarten', ('mediterran', 'tag_00'))),
+    ('kinder', 48, 51, garten('mediterran_600', 'familiengarten_600', 'b_kinder', 'Familiengarten', ('familiengarten', 'tag_00'))), ('wasser', 51, 54, garten('familiengarten_600', 'wassergarten_600', 'b_wasser', 'Wassergarten', ('wassergarten', 'tag_00'), 3)),
     ('gehen', 54, 60, gehen), ('biene', 60, 63, einfach('f2', 'tag', 2, ('naturgarten', 'tag_01'))), ('vogel', 63, 66, einfach('f3', 'gold', 4, ('naturgarten', 'gold_10'))), ('baum', 66, 69, mit_zeiger('g1', 6, ('naturgarten', 'tag_11'))), ('weg', 69, 72, mit_zeiger('g2', 6, ('naturgarten', 'tag_10'))),
     ('feuer', 72, 75, einfach('l2', 'daemmer', 4, ('abendgarten', 'abend_00'))), ('idee', 75, 81, idee), ('haengematte', 81, 84, einfach('i1', 'tag', 0, ('haengematte', 'tag_00'))),
     ('laube', 84, 87, einfach('h1', 'tag', 8, ('gartenzimmer', 'tag_00'))), ('sauna', 87, 88.5, einfach('h2', 'tag', 2, ('skandinavisch', 'tag_00'))), ('glas', 88.5, 90, einfach('h3', 'tag', 2, ('selbstversorger', 'tag_00'))), ('baumhaus', 90, 91.5, einfach('h4', 'tag', 2, ('familiengarten', 'tag_10'))),

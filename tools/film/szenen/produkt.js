@@ -78,9 +78,13 @@ window.PF = (() => {
   P.takt = i => { const L = P.offen; if (L.je) L.je(i, i / Math.max(1, P.N - 1)); P.step(L.schritte || 1, L.dt || 0.04); P.n = i; };
   // the n-th picture: offen = { kam(k) → [x, y, z, a, b, c, fov, metres to what is sharp], proben: pictures of the lens, blende: its opening in metres, je(i, k): before the i-th, dt }
   P.bild = (n, q = 0.94) => {
-    const L = P.offen, k = n / Math.max(1, P.N - 1); while (P.n < n) P.takt(P.n + 1); if (L.vor) L.vor(n, k);
+    const L = P.offen, k = n / Math.max(1, P.N - 1); while (P.n < n) P.takt(P.n + 1); if (L.vor) L.vor(n, k); if (L.stand) { const j = L.stand(n); if (j) return P.jahr(j).then(() => P.bild_(L, k, q)); }
+    return P.bild_(L, k, q);
+  };
+  P.mal = 1; // (how many times as many pictures of the lens as the scene asks for: 1.5 for the last version)
+  P.bild_ = (L, k, q) => {
     if ((L.proben || 1) < 2) { P.frei(...L.kam(k).slice(0, 7)); return P.jpg(q); }
-    const K = L.kam(k); return P.linse(K, K[7] || 6, L.blende || 0.004, L.proben, s => L.kam(Math.max(0, Math.min(1, k + (s * 0.55) / P.N))), q);
+    const K = L.kam(k); return P.linse(K, K[7] || 6, L.blende || 0.004, Math.round(L.proben * P.mal), s => L.kam(Math.max(0, Math.min(1, k + (s * 0.55) / P.N))), q);
   };
   // how far each point of the picture lies from (x, y), in metres: white is `weit` metres. The pictures of before and after are laid over each other with it: a garden unrolls over the lawn
   P.ferne = (q, x, y, weit) => {

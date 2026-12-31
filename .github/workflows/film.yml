@@ -22,6 +22,7 @@ jobs:
     outputs:
       teile: ${{ steps.l.outputs.teile }}
       fundus: ${{ steps.l.outputs.fundus }}
+      fein: ${{ steps.l.outputs.fein }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,6 +30,7 @@ jobs:
       - id: l
         run: |
           echo "fundus=$(head -1 tools/film/produkt/teile.txt | sed 's/^@//')" >> "$GITHUB_OUTPUT"
+          echo "fein=$(sed -n '2s/^# *//p' tools/film/produkt/teile.txt | grep -oE '(BREIT|MAL)=[0-9.]+' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
           echo "teile=$(tail -n +2 tools/film/produkt/teile.txt | sed 's/#.*//' | awk 'NF { print $1 }' | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
 
   bild:
@@ -38,7 +40,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 13
+      max-parallel: 16
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
@@ -72,7 +74,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/fundus" && cd "$RUNNER_TEMP/fundus"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ needs.liste.outputs.fundus }}/zip" > f.zip && python3 -I -m zipfile -e f.zip .
       - name: Zeichnen
+        env:
+          # the last version: larger, and more pictures of the lens for each picture of the film (tools/film/produkt/teile.txt, second line „# BREIT=1920 MAL=1.5“)
+          FEIN: ${{ needs.liste.outputs.fein }}
         run: |
+          [ -n "$FEIN" ] && export $FEIN
           set -o pipefail
           export HAR="$(find "$RUNNER_TEMP/fundus" -name murnau.zip | head -1)"
           timeout 2700 python viz3/test/run.py --serve "film_produkt:${{ matrix.teil }}" 2>&1 | grep -v '^$' | cut -c1-260

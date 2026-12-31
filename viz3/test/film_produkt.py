@@ -162,11 +162,12 @@ def held(b, port, L, datei):
 
 
 def szenen(b, port, L, datei):
-    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()")
+    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); pg.evaluate(f"PF.mal = {float(os.environ.get('MAL', 1))}")
     for q in L:
         name, _, teil = q.partition('/'); N = pg.evaluate(f"PF.zahl('{name}')"); von, bis_ = [int(v) for v in teil.split('-')] if teil else (0, N - 1); t0 = time.time(); pg.evaluate(f"PF.oeffne('{name}', {von})"); sag('scene', name, von, bis_, 'open after', round(time.time() - t0), 's'); t0 = time.time()
         for i, n in enumerate(range(von, min(bis_, N - 1) + 1)):
             jpg(pg, f'{name}/{n:04d}', f'PF.bild({n})')
+            if pg.evaluate('!!PF.offen.fern'): d = pg.evaluate(f"PF.ferne(PF.offen.kam({n} / {max(1, N - 1)}).slice(0, 7), 0, -4, 60)"); os.makedirs(os.path.join(OUT, name + '_m'), exist_ok=True); open(os.path.join(OUT, name + '_m', f'{n:04d}.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
             if i in (0, 4) or i % 25 == 24: sag(name, n, round((time.time() - t0) / (i + 1), 1), 's a picture')
         if pg.evaluate('!!PF.offen.punkt'): json.dump([(pg.evaluate(f"(PF.frei(...PF.offen.kam({j} / {max(1, N - 1)}).slice(0, 7)), PF.offen.punkt({j} / {max(1, N - 1)}))")) for j in range(N)], open(os.path.join(OUT, f'{name}_punkt.json'), 'w'))
         if name == 'd':
