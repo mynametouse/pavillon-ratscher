@@ -160,7 +160,7 @@ async function hin(t, knopf, getippt = '') {
   const [ort, zoom] = amt ? [[amt.lon, amt.lat], 19] : [[t.lon, t.lat], t.zoom];
   karte.nadel(zoom >= NAH ? ort : null); // (a village needs none)
   if (nr && (amt || t.haus)) grenze.holeUm(...ort); // (on the way there already)
-  await karte.zeige(...ort, zoom);
+  await karte.zeige(...ort, zoom, { reise: true });
   if (lauf !== hinLauf || S.schritt > 2) return;
   zeig(karte.ort().zoom >= NAH ? 2 : 1);
   if (!nr) return;
@@ -530,7 +530,10 @@ karte.hoer('ruht', w => {
 addEventListener('hashchange', () => {
   vonVorn();
   const h = ausHash();
-  if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
+  if (h)
+    karte
+      .zeige(h.ort[0], h.ort[1], h.zoom, { reise: true })
+      .then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
 });
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (AENDERN) aendere();

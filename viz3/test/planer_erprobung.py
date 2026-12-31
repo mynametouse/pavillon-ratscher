@@ -82,7 +82,12 @@ try:
             pg.goto(W + 'auswertung', wait_until='load'); ck('the first to come sets the password', M.bis("document.querySelector('#tuer button').innerText.includes('Festlegen')", 20)); M.bild('passwort')
             pg.fill('#wort', WORT); M.tipp('#tuer button'); pg.wait_for_selector('.ein textarea'); M.ruhe(400); M.bild('leer', voll=True)
             pg.fill('.ein textarea', 'Erika Muster'); M.tipp('.ein .taste:not(.leicht)'); ck('it does not open without a full address', M.bis("document.querySelector('.ein [role=alert]').innerText.includes('E-Mail')", 20))
-            pg.fill('.ein textarea', IMP); M.tipp('.ein .taste:not(.leicht)'); ck('one click opens the test', M.bis("!document.querySelector('.ein') && document.querySelector('.chip.fertig')", 20)); M.bild('offen', voll=True); M.ctx.close()
+            pg.fill('.ein textarea', IMP); M.tipp('.ein .taste:not(.leicht)'); ck('one click opens the test', M.bis("!document.querySelector('.ein') && document.querySelector('.chip.fertig')", 20)); M.bild('offen', voll=True)
+            # (Falko, 31.12.: closed it again on the first day and had ended it for good – closing for now is one thing, ending asks twice)
+            frei = lambda: pg.request.get(W + 'api/stand').json()['frei']; pg.click('.filter button:has-text("Schließen")'); pg.wait_for_selector('.ein textarea'); M.bild('schalter', voll=True)
+            pg.click('.ein button:has-text("Test beenden")'); M.ruhe(500); a = frei(); pg.click('.ein button:has-text("Wirklich beenden?")'); M.bis("document.querySelector('.ein') && document.querySelector('.ein').innerText.includes('ist beendet')", 20); c = frei()
+            pg.click('.ein button:has-text("Nur geschlossen halten")'); M.bis("document.querySelector('.ein').innerText.includes('ist geschlossen')", 20); d = frei(); pg.click('.ein button:has-text("Test öffnen")'); M.bis("!document.querySelector('.ein')", 20)
+            ck('ending the test asks twice, closing it for now does not end it, and one click opens it again', [a, c, d, frei()] == ['ja', 'aus', 'nein', 'ja'], str([a, c, d, frei()])); M.ctx.close()
             for handy in (False, True):
                 M = Mensch(b, 'seiten_handy' if handy else 'seiten', handy); pg = M.pg
                 for s in ('freunde', 'hilfe', 'datenschutz', 'impressum', 'quellen', 'auswertung'):

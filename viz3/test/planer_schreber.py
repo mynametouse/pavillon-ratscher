@@ -115,6 +115,6 @@ with lib.browser() as b:
 
     # ---- on a phone ----
     ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, device_scale_factor=2, has_touch=True, is_mobile=True); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg)
-    x, y = mitte(GAERTEN[0, 0]); p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); pg.touchscreen.tap(*p); gefunden(pg); bild(pg, '5-handy')
+    x, y = mitte(GAERTEN[0, 0]); d = dreh(0, 6); x, y = x + d[0], y + d[1]; p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); pg.touchscreen.tap(*p); gefunden(pg); bild(pg, '5-handy')
     ck('a finger finds it as well, one sees it large enough, and nothing sticks out at the side', bool(stand(pg).get('garten')) and pg.evaluate('PLANER.karte.ort().zoom') > 18.6 and pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), stand(pg).get('garten')); ctx.close()
 ck.errors(errs); ck.done()

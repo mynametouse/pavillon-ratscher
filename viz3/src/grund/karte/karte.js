@@ -3,7 +3,8 @@
 //   KARTE.baue(el, { ort: { lon, lat } | [lon, lat], zoom, modus: 'luftbild' | 'karte', lagen: [more layers of tiles, as LUFTBILD.lagen() gives them] }) → karte
 //       zoom as everywhere on the web: 19 is about 19 cm a pixel here
 //   karte.aufBild([lon, lat]) → [px, py]   .vomBild([px, py]) → [lon, lat]     CSS pixels from the map's upper left corner
-//   karte.zeige(lon, lat, zoom, { sofort })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
+//   karte.zeige(lon, lat, zoom, { sofort, reise })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
+//       both give a promise: true when it has arrived, false when somebody has taken hold of the map on the way. reise: whoever does that is there at once
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
 //       ev = { typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'dblclick' | 'contextmenu' | 'wheel' | 'pointerleave', px: [x, y], e }. The layer hung in last gets the mouse
 //       first. Who uses up a pointerdown gets every pointermove up to the pointerup, and the map does not slide.
@@ -408,7 +409,7 @@ export const KARTE = (() => {
           z = zZiel = flug.z;
           const f = flug.fertig;
           flug = null;
-          if (f) f();
+          f(true);
         } else unterwegs = true;
       } else {
         if (Math.abs(zZiel - z) > 0.002) {
@@ -442,13 +443,32 @@ export const KARTE = (() => {
       }
       return unterwegs;
     }
-    function halt() {
+    // the flight ends where it is, a journey at its end (an address somebody has looked for: nobody wants to be left standing half way); who waits for it hears whether it has arrived
+    function halt(hin = true) {
+      const f = flug,
+        da = !!f && !!f.reise && hin;
       flug = schwung = null;
+      if (da) {
+        m = f.m;
+        z = f.z;
+      }
       zZiel = z;
       anker = null;
+      if (f) f.fertig(da);
+    }
+    // a press or a turn of the wheel on a journey only means „faster“: it is used up, with the rest of an impatient double tap and of a wheel still turning
+    let stumm = 0; // until when, on the clock of the events
+    function eilig(e) {
+      if (flug && flug.reise) {
+        halt();
+        neu();
+        stumm = e.timeStamp + 450;
+      }
+      return e.timeStamp < stumm;
     }
     function zoomeUm(d, px) {
-      flug = schwung = null;
+      if (flug) halt();
+      schwung = null;
       const p = px || [B / 2, H / 2];
       anker = { px: p, w: inWelt(p) };
       zZiel = clamp(zZiel + d, VON, BIS);
@@ -482,10 +502,10 @@ export const KARTE = (() => {
         },
       };
     }
-    function zeige(lon, lat, zoom = z, { sofort = false } = {}) {
+    function zeige(lon, lat, zoom = z, { sofort = false, reise = false } = {}) {
       const m1 = welt([lon, lat]),
         z1 = clamp(zoom, VON, BIS);
-      halt();
+      halt(false);
       return new Promise(fertig => {
         // what will be seen there is fetched right away
         for (const L of lagen)
@@ -500,11 +520,11 @@ export const KARTE = (() => {
           m = m1;
           z = zZiel = z1;
           neu();
-          fertig();
+          fertig(true);
           return;
         }
         const b = bahn(m1, z1);
-        flug = { bahn: b.q, m: m1, z: z1, dauer: clamp(b.s * 420, 350, 2300), fertig, t0: 0 };
+        flug = { bahn: b.q, m: m1, z: z1, dauer: clamp(b.s * 420, 350, 2300), fertig, reise, t0: 0 };
         neu();
       });
     }
@@ -547,13 +567,13 @@ export const KARTE = (() => {
         zug = { zwei: Math.hypot(a[0] - b[0], a[1] - b[1]), z0: z, w: inWelt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) };
         return;
       }
-      besitzer = gib('pointerdown', e);
+      const nur = eilig(e); // (it may become a drag, but not a click)
+      besitzer = nur ? null : gib('pointerdown', e);
       if (besitzer || e.button) return;
-      const war = !!(schwung || flug);
       if (Math.abs(zZiel - z) < 0.05) halt();
-      flug = schwung = null;
+      schwung = null;
       const p = stelle(e);
-      zug = { p, w: inWelt(p), los: false, L: [[e.timeStamp, ...p]], war };
+      zug = { p, w: inWelt(p), los: false, L: [[e.timeStamp, ...p]], nur };
     });
     cv.addEventListener('pointermove', e => {
       const p = stelle(e);
@@ -608,7 +628,7 @@ export const KARTE = (() => {
           if (Math.hypot(...v) > 0.15) schwung = v.map(c => clamp(c, -4, 4));
         }
         neu();
-      } else if (e.type === 'pointerup' && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
+      } else if (e.type === 'pointerup' && !q.nur && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e }); // prettier-ignore
     };
     cv.addEventListener('pointerup', los);
     cv.addEventListener('pointercancel', los);
@@ -616,7 +636,7 @@ export const KARTE = (() => {
       if (!besitzer && !zug) gib('pointerleave', e);
     });
     cv.addEventListener('dblclick', e => {
-      if (!gib('dblclick', e)) zoomeUm(e.shiftKey ? -1 : 1, stelle(e));
+      if (!eilig(e) && !gib('dblclick', e)) zoomeUm(e.shiftKey ? -1 : 1, stelle(e));
     });
     cv.addEventListener('contextmenu', e => {
       if (gib('contextmenu', e)) e.preventDefault();
@@ -625,6 +645,7 @@ export const KARTE = (() => {
       'wheel',
       e => {
         e.preventDefault();
+        if (eilig(e)) return void (stumm = e.timeStamp + 300); // (as long as it goes on turning)
         if (gib('wheel', e)) return;
         const d = e.deltaMode === 1 ? e.deltaY * 34 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
         zoomeUm(-clamp(d, -300, 300) / (e.ctrlKey ? 60 : 190), stelle(e));

@@ -136,7 +136,7 @@ function zeige() {
 let richteEin = false;
 function einrichten() {
   const e = roh.einstellung || {}, frei = e.frei || 'nein', offen = richteEin || frei !== 'ja',
-    WORT = { ja: 'Der Test ist offen.', nein: 'Der Test ist noch geschlossen.', aus: 'Der Test ist beendet.' };
+    WORT = { ja: 'Der Test ist offen.', nein: 'Der Test ist geschlossen. Neue Leute können nicht anfangen, wer schon dabei ist, kann weitermachen.', aus: 'Der Test ist beendet. Wer den Link öffnet, liest, dass er vorbei ist.' };
   if (!offen) return E('div', { class: 'filter' }, E('span', { class: 'chip fertig' }, 'Offen'), E('button', { onclick: () => ((richteEin = true), zeige()) }, 'Impressum, Links, Schließen'));
   const feld = E('textarea', { rows: 5, maxlength: 800, 'aria-label': 'Impressum', placeholder: 'Vorname Name\nStraße 1\n12345 Ort\nname@beispiel.de' }), sagt = E('p', { role: 'alert', class: 'schwach' });
   feld.value = e.impressum || '';
@@ -147,7 +147,7 @@ function einrichten() {
     knopf = (t, d, pri) => { const b = E('button', { class: 'taste' + (pri ? '' : ' leicht') }, t); b.onclick = tu(d, b); return b; };
   return E('section', { class: 'ein' }, E('h2', {}, frei === 'ja' ? 'Einstellungen' : 'Einrichten'), E('p', {}, WORT[frei]),
     E('h3', {}, 'Impressum'), E('p', { class: 'leise' }, 'Name, Straße, Ort und E-Mail, jede Angabe in eine Zeile. Das steht öffentlich auf der Testseite und ist Pflicht, bevor jemand mitmacht.'), feld, sagt,
-    E('div', { class: 'leiste' }, knopf('Sichern', () => ({ impressum: feld.value })), frei !== 'ja' && knopf(frei === 'aus' ? 'Wieder öffnen' : 'Sichern und Test öffnen', () => ({ impressum: feld.value, frei: 'ja' }), true), frei === 'ja' && knopf('Test beenden', () => ({ frei: 'aus' }))),
+    E('div', { class: 'leiste' }, knopf('Sichern', () => ({ impressum: feld.value })), frei !== 'ja' && knopf(frei === 'aus' ? 'Wieder öffnen' : 'Sichern und Test öffnen', () => ({ impressum: feld.value, frei: 'ja' }), true), frei !== 'nein' && knopf(frei === 'ja' ? 'Vorerst schließen' : 'Nur geschlossen halten', () => ({ frei: 'nein' })), frei === 'ja' && zweimal('Test beenden', 'Wirklich beenden?', () => sag('einstellung', { frei: 'aus' }))),
     E('h3', {}, 'Links zum Verschicken'), E('div', { class: 'tafel' }, E('table', {}, Object.entries(EINLADUNGEN).map(([k, t]) => E('tr', {}, E('td', {}, t), E('td', {}, new URL(k, location.href).href.replace(/^https?:\/\//, '')))))));
 }
 // ---------------- what becomes of it: the subjects Claude has put together, and Falko's click ----------------

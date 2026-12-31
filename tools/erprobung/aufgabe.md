@@ -7,7 +7,7 @@ Text einer geplanten Aufgabe („Gartenprobe: Rückmeldungen“, täglich 19:41 
 Tägliche Runde zum Produkttest des allgemeinen Gartenplaners („Gartenprobe“, https://gartenprobe.pages.dev). Auftrag von Falko, 31.12.2026: Rückmeldungen der Tester sollen von Claude gelesen und ausgewertet werden und auf Bedarf zu Verbesserungen führen. Antworte auf Deutsch, kurz und in einfachen Worten. Arbeite sparsam: Gibt es nichts Neues, endet der Lauf nach einer Minute.
 
 ABLAUF
-1. Uhrzeit nur von „TZ=Europe/Berlin date“. Dann „curl -s https://gartenprobe.pages.dev/api/stand“. Steht „frei“ auf „nein“ (der Test hat noch nicht begonnen): sofort enden, ohne Nachricht.
+1. Uhrzeit nur von „TZ=Europe/Berlin date“. Dann „curl -s https://gartenprobe.pages.dev/api/stand“. Steht „frei“ nicht auf „ja“ (geschlossen oder beendet) und hat noch niemand mitgemacht („holen“ in Schritt 3 zeigt 0 Leute): enden, ohne Nachricht.
 2. Repo mynametouse/pavillon-ratscher holen, falls es fehlt (add_repo mit access push, dann klonen), Zweig src auf den neuesten Stand bringen. Lies .claude/skills/rueckmeldungen/SKILL.md und docs/planer/erprobung.md ganz und arbeite genau danach, mit „--konto 1“. Lies auch die neuesten Einträge in docs/PARALLEL.md und docs/planer/an-ratscher.md, damit nichts doppelt gemacht wird.
 3. „node tools/erprobung/feedback.mjs holen“ und „… auftraege“. Neu ist, was seit dem Vortag 19:30 Uhr kam. Keine neuen Rückmeldungen und keine Aufträge: ohne Nachricht enden.
 4. Neue Rückmeldungen zu Themen zusammenfassen und eintragen, wie der Skill es beschreibt. Was Falko entscheiden muss, bekommt den Stand „frage“ mit deinem Vorschlag.

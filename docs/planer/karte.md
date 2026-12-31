@@ -8,6 +8,7 @@ Ordner `viz3/src/grund/karte/`, Seite `…/planer/neu.html` (`viz3/planer/start.
 ```js
 const karte = KARTE.baue(el, { ort: [11.03, 50.98], zoom: 18 }); // el braucht position und Größe
 karte.schicht({ male(ctx, karte, t) {}, maus({ typ, px, e }, karte) { return verbraucht; } }); // → { neu(), weg() }; die letzte Schicht bekommt die Maus zuerst
+await karte.zeige(lon, lat, 19, { reise: true }); // true: angekommen. Mit reise (zu einer gesuchten Adresse) führt jeder Griff an die Karte sofort ans Ziel, statt die Fahrt abzubrechen; ohne reise hält er sie an (false)
 await karte.bild({ ort, kasten: [w, s, o, n], mProPx: 0.2, infrarot: false }); // Luftbild als Pixel, Meter um ort, erste Zeile Nord; null: kein Infrarot dort
 const sammler = FLUR.sammler(), grenze = GRENZE.baue(karte, { sammler });
 const amt = await ADRESSE.finde({ lon, lat, strasse, nr }); // der amtliche Punkt dieser Hausnummer | null
