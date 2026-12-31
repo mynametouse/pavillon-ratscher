@@ -81,6 +81,8 @@ async function vomRegal(id) {
   window.PLANER_GAST = Q.has('zeig') || (r.neu && RISSPLAN.ausPlan(p.entwurf.lager).length > 0);
   // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
   window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
+  // … is it a plot out of the map, or one of the invented ones?
+  window.PLANER_EIGEN = !(p.quellen || []).some(q => /erfunden/.test(q.von || ''));
   // … and its link without a window (the product test: somebody sends his garden along with a message, planer/erprobung/mitmachen.js)
   window.PLANER_GARTENLINK = () => TEILEN.alsLink({ ...p, entwurf: RAUM.nach(id) || p.entwurf }).link;
   for (const a of document.querySelectorAll('[data-gp-teilen]')) {

@@ -199,7 +199,7 @@ function los() {
     if (vonSelbst) {
       // opened by itself: only where it covers nothing, otherwise the button alone says so
       const k = karte.getBoundingClientRect();
-      if (!frei(k.left, k.top, k.width, k.height)) return zu(true);
+      if (!frei(k.left, k.top, k.width, k.height)) return zu(true), false;
     }
     if (!vonSelbst) P.merk({ klappt: true });
   }
@@ -340,7 +340,14 @@ function los() {
   const sichtbar = s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s));
   // (the garden greets with a window of its own, some seconds after it stands: nothing of ours comes before that is closed)
   const begruesst = () => SEITE !== 'garten' || (geladen > 0 && performance.now() - geladen > 8000 && document.body.dataset.gg === '1' && !sichtbar('#ggneu') && !sichtbar('#ggeinhub'));
-  let geladen = 0, eigene = 0, zahl = -1, gelaufen = 0, gefragt = '';
+  let geladen = 0, eigene = 0, zahl = -1, gelaufen = 0, gefragt = '', mal = 0;
+  // the question comes by itself; where it would lie on something (a hint that is just standing there) it tries again for a minute, after that the button alone calls
+  function ruf(was) {
+    if (karte.hidden && auf(true) === false && ++mal < 40) return;
+    if (!karte.hidden) fuelle();
+    gefragt = was;
+    mal = 0;
+  }
   function schau() {
     if (wurzel.dataset.aus) return;
     if (SEITE === 'neu') {
@@ -350,9 +357,8 @@ function los() {
     if (SEITE === 'garten') {
       if (W.PAV_LOADED && !geladen) {
         geladen = performance.now();
-        const g = new URLSearchParams(location.search).get('g');
         P.sag('seite', { seite: 'garten', ms: Math.round(W.PLANER_LADEZEIT || geladen), stufe: sicher(() => W.RENDER.tier), karte: sicher(() => W.GLINFO.renderer) });
-        schritt('garten', { art: g && g === S().eigen ? 'eigen' : 'beispiel' });
+        schritt('garten', { art: W.PLANER_EIGEN ? 'eigen' : 'beispiel' });
         horche();
         setTimeout(tempo, 25000);
         setTimeout(tempo, 240000);
@@ -371,11 +377,11 @@ function los() {
         // task 2 is a question in itself: when one has looked round for a while
         const a = jetzt();
         if (!frage && a && a.id === 'stimmt' && begruesst() && !(S().los || {}).stimmt) P.merk({ los: { ...(S().los || {}), stimmt: Date.now() } });
-        if (!frage && a && a.id === 'stimmt' && (S().los || {}).stimmt && Date.now() - S().los.stimmt > 30000 && gefragt !== 'stimmt' && ruhig() && karte.hidden) (gefragt = 'stimmt'), auf(true);
+        if (!frage && a && a.id === 'stimmt' && (S().los || {}).stimmt && Date.now() - S().los.stimmt > 30000 && gefragt !== 'stimmt' && ruhig() && karte.hidden) ruf('stimmt');
       }
     }
     if (sichtbar('dialog[open] [data-tu=link]')) schritt('mitnehmen', { wie: 'link' });
-    if (frage && gefragt !== frage && ruhig() && begruesst()) (gefragt = frage), karte.hidden ? auf(true) : fuelle();
+    if (frage && gefragt !== frage && ruhig() && begruesst()) ruf(frage);
   }
   const sicher = f => {
     try {
