@@ -40,8 +40,9 @@ with lib.browser() as b:
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ANKUNFT", timeout=180000)
 
     # --- the first press of the pointer, before the card of the first moment (grund/pruefer/ankunft.js, planer_ankunft.py): it stays away. The welcome with its pictures never comes by itself
-    offen = E("ANKUNFT.offen"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
-    ck('who has begun is not interrupted', offen or not E("ANKUNFT.offen"), f'open before the press: {offen}'); ck('no window stands before the garden', not E("!!GGNEU.offen")); E("ANKUNFT.zu()")
+    # (asked at the very moment of the press: on a slow machine seconds pass between a question from here and the press itself, and the card may come in between)
+    E("addEventListener('pointerdown', () => (window.DA_SCHON = ANKUNFT.offen), { once: true, capture: true })"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
+    offen = E("window.DA_SCHON"); ck('who has begun is not interrupted', offen is not None and (offen or not E("ANKUNFT.offen")), f'open before the press: {offen}'); ck('no window stands before the garden', not E("!!GGNEU.offen")); E("ANKUNFT.zu()")
 
     Z = E("[GAME.P.x - SITE.start.pos[0], GAME.P.y - SITE.start.pos[1], GAME.P.yaw - SITE.start.yaw].map(Math.abs)")
     ck('the walker waits where the first walk begins, before the own house (grund/pruefer/erster_blick.js and its unit test)', max(Z) < 0.5, json.dumps(Z))

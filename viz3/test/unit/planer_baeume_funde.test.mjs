@@ -213,7 +213,7 @@ test('by hand: a tree, a hedge, a shed – sure at once, from hand', () => {
   Z.setze({ typ: 'hecke', linie: [[0, -19], [10, -19], [14, -15]] }); // prettier-ignore
   const w = Z.winkel(8, 10);
   nah(((w % 90) + 90) % 90, 0, 0.01, 'beside the house: parallel to its wall');
-  const s = Z.setze(F.schuppen(9, -3, 3, 2.5, 30));
+  const s = Z.setze(F.gebaeude('schuppen', 9, -3, 3, 2.5, 30));
   const d = Z.ding(s);
   nah(Math.abs(GRUND.inhalt(d.grundriss)), 7.5, 0.05);
   assert.equal(d.funktion, 'schuppen');
@@ -224,7 +224,7 @@ test('by hand: a tree, a hedge, a shed – sure at once, from hand', () => {
 });
 
 test('hands on a shed: a corner moves with the one opposite fixed, it stays a rectangle; it turns about its middle', () => {
-  const d = F.schuppen(0, 0, 3, 2.5, 20),
+  const d = F.gebaeude('schuppen', 0, 0, 3, 2.5, 20),
     gegen = d.grundriss[3],
     e = F.mitEcke(d, 1, [4, -3]);
   nah(e.grundriss[3][0], gegen[0], 0.011);
@@ -236,6 +236,101 @@ test('hands on a shed: a corner moves with the one opposite fixed, it stays a re
   const g = F.gedreht(d, 90);
   nah(Math.abs(GRUND.inhalt(g.grundriss)), 7.5, 0.06);
   nah(F.mitte(g)[0], 0, 0.02);
+});
+
+test('a house no map knows yet: its usual size, along the border however far that is, and so far from it', () => {
+  const grenze = F.rechteck(0, 0, 30, 40, 20),
+    Z = F.neu(paket({ bestand: [], grenze }));
+  assert.deepEqual([Z.zaehle().haus, Z.winkel(0, 0)], [undefined, 0]); // (a shed looks 14 m around, the border is 15 m away)
+  const w = Z.winkel(0, 0, true);
+  nah(((w % 90) + 90) % 90, 20, 0.05);
+  const id = Z.setze(F.gebaeude('wohnhaus', 0, 0, undefined, undefined, w)),
+    d = Z.ding(id);
+  assert.deepEqual([F.masse(d), d.dach, d.traufe, d.first, d.quelle], [[11, 9], 'sattel', 4.2, 8, 'hand']);
+  assert.ok(F.formbar(d) && Z.zaehle().haus === 1);
+  nah(Z.rand(d), 10.5, 0.02, 'its long side along the long side of the garden');
+  // the measures of its plan are typed in: the middle stays, the direction too
+  const e = F.mitMassen(d, 12.3, 8.1);
+  assert.deepEqual(F.masse(e), [12.3, 8.1]);
+  nah(F.mitte(e)[0], 0, 0.02);
+  nah(F.mitte(e)[1], 0, 0.02);
+  nah(Z.rand(e), 15 - 8.1 / 2, 0.02);
+  // across the border it is below 0: so far it stands on the neighbour's ground
+  const q = (20 * Math.PI) / 180;
+  nah(Z.rand(F.verschoben(d, 12 * Math.cos(q), 12 * Math.sin(q))), -1.5, 0.02);
+  // what it is brings roof and height along, and the usual size as long as nobody has said another one
+  Z.aendere(id, { funktion: 'garage' });
+  assert.deepEqual([Z.ding(id).dach, Z.ding(id).traufe, Z.ding(id).first, F.masse(Z.ding(id))], ['flach', 2.7, 2.7, [6, 3]]); // prettier-ignore
+  Z.ersetze(id, F.mitMassen(Z.ding(id), 7, 3.5));
+  Z.aendere(id, { funktion: 'carport' });
+  assert.deepEqual([Z.ding(id).first, F.masse(Z.ding(id))], [2.4, [7, 3.5]]);
+  Z.ersetze(id, F.mitMassen(Z.ding(id), 11, 9));
+  Z.aendere(id, { funktion: 'wohnhaus' });
+  Z.aendere(id, { traufe: 5.8, first: 9.6 }); // (two floors)
+  assert.deepEqual([Z.ding(id).dach, Z.ding(id).traufe, Z.ding(id).first], ['sattel', 5.8, 9.6]);
+  heil(Z.paket());
+  assert.deepEqual(F.ARTEN.funktion.map(a => a[0]).sort(), Object.keys(F.BAU).sort());
+});
+
+test('the doors of a house drawn by hand: they stay on their walls when it gets other measures, is turned or pulled at a corner, and are guessed anew when it becomes a garage', () => {
+  const Z = F.neu(paket({ bestand: [] })),
+    id = Z.setze(F.gebaeude('wohnhaus', 0, 0, 10, 8, 30)),
+    // how far along which wall each door is
+    wo = d => d.tueren.map(t => {
+      const P = d.grundriss,
+        L = P.map((a, i) => {
+          const b = P[(i + 1) % 4],
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+            u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+            q = [t.x - a[0], t.y - a[1]];
+          return { i, k: (q[0] * u[0] + q[1] * u[1]) / l, ab: Math.abs(q[0] * u[1] - q[1] * u[0]) };
+        }).sort((x, y) => x.ab - y.ab);
+      return [t.art, L[0].i, Math.round(L[0].k * 20) / 20, L[0].ab < 0.03];
+    }); // prettier-ignore
+  const P = Z.ding(id).grundriss,
+    an = (i, k) => ({ x: P[i][0] + (P[(i + 1) % 4][0] - P[i][0]) * k, y: P[i][1] + (P[(i + 1) % 4][1] - P[i][1]) * k });
+  Z.tueren(id, [{ ...an(0, 0.3), art: 'terrasse' }, { ...an(2, 0.5), art: 'haustuer' }]);
+  const soll = [['terrasse', 0, 0.3, true], ['haustuer', 2, 0.5, true]], // prettier-ignore
+    d = Z.ding(id);
+  assert.deepEqual(wo(d), soll);
+  for (const [was, q] of Object.entries({ masse: F.mitMassen(d, 13, 7), gedreht: F.gedreht(d, 70), ecke: F.mitEcke(d, 2, [9, 9]), verschoben: F.verschoben(d, 3, -4) })) // prettier-ignore
+    assert.deepEqual(wo(q), soll, was);
+  Z.aendere(id, { dach: 'walm' });
+  assert.equal(Z.ding(id).tueren.length, 2);
+  Z.aendere(id, { funktion: 'garage' });
+  assert.ok(!('tueren' in Z.ding(id)));
+});
+
+test('what the photo shows where the new house stands is not there; it is again when the house moves on; a shed may stand below a crown', () => {
+  const Z = F.neu(paket({ bestand: [] })),
+    orte = (Y = Z) => von(Y, 'baum').map(d => [d.x, d.y].join()).sort(); // prettier-ignore
+  Z.finde(funde());
+  Z.setze({ typ: 'baum', x: 6, y: -7, krone: 3 });
+  const alle = ['-8,-8', '4,-5', '6,-7'],
+    offen = Z.offen().length;
+  assert.deepEqual(orte(), alle);
+  Z.weg(Z.setze(F.gebaeude('schuppen', 4, -5)));
+  assert.deepEqual(orte(), alle);
+  const id = Z.setze(F.gebaeude('wohnhaus', 4, -5));
+  assert.deepEqual(orte(), ['-8,-8', '6,-7']); // (what a hand has set stays where it was set)
+  assert.deepEqual([Z.zaehle().baum, Z.offen().length, Z.entfernt.length], [2, offen - 1, 0]);
+  assert.ok(!Z.treffer(4, -5, 0.1).some(q => Z.ding(q).typ === 'baum'));
+  // the packet goes on its way without it; taken up again, with another look at the photo, it is as it was
+  const P = heil(Z.paket());
+  assert.equal(P.bestand.filter(d => d.typ === 'baum').length, 2);
+  const Y = F.neu(P);
+  Y.finde(funde());
+  assert.deepEqual(orte(Y), ['-8,-8', '6,-7']);
+  Y.weg(Y.dinge.find(d => d.typ === 'haus').id);
+  assert.deepEqual(orte(Y), alle);
+  Z.fasse();
+  Z.ersetze(id, F.verschoben(Z.ding(id), -10, -2));
+  Z.lasse();
+  assert.deepEqual(orte(), ['4,-5', '6,-7']);
+  Z.zurueck();
+  assert.deepEqual([orte(), F.mitte(Z.ding(id))], [['-8,-8', '6,-7'], [4, -5]]);
+  Z.weg(id);
+  assert.deepEqual(orte(), alle);
 });
 
 test('lines: a point moved, one more, one less; never fewer than two', () => {
