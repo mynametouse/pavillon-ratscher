@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: 12
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
