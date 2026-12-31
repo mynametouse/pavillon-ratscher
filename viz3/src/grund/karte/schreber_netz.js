@@ -1,7 +1,7 @@
 // ===================== planer, map: how much of an edge between two gardens is this half metre? (SCHREBERNETZ) =====================
 // Hedge, wire fence, a path, a row of slabs, or only the line where one lawn ends: what parts two allotments looks different everywhere, and a roof or a bed has edges, too. A small net has learnt it from
-// gardens that people have drawn into OpenStreetMap, on the open photos of eight states (viz3/test/planer_schreber_lernen.py; how good it is: docs/planer/schreber.md). Its weights are a file of some
-// hundred kilobytes (viz3/planer/netz/), fetched when somebody clicks into a colony for the first time.
+// gardens that people have drawn into OpenStreetMap, on the open photos of eight states (how it was taught and how good it is: docs/planer/schreber.md). It also says what lies in a garden, what is the roof
+// of a hut, and which garden is the one that was clicked. Its weights are a file of some hundred kilobytes (viz3/planer/netz/), fetched when somebody clicks into a colony for the first time.
 //   SCHREBERNETZ.rechne(x, n, layers, bytes) → { kante, innen, laube, mein, n: n / 2 }   x: 3 × n × n numbers (norm), n a multiple of 4; 0 … 1 for every two pixels. Stands by itself: a worker is made of its text
 //   SCHREBERNETZ.norm(rgba, n) → x        brightness and contrast of the photo taken out, as in the lessons
 //   await SCHREBERNETZ.frag(rgba, n, { holen }) → the same as rechne, beside the page where the browser has workers; throws when the weights do not come
