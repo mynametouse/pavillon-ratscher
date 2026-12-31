@@ -11,7 +11,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 export const DACHPROBE = (() => {
-  const { abs, min, max, exp, log, hypot, atan2 } = Math,
+  const { abs, min, max, exp, log, hypot, atan2, floor } = Math,
     { inhalt, r2 } = GRUND,
     KLEIN = 40, // m²: below that PASSEND.huetten looks after it
     WEIT = 70, // metres: whose roofs count
@@ -51,19 +51,23 @@ export const DACHPROBE = (() => {
       ab: [[14, 0.4], [90, 0.6]], // prettier-ignore
     },
     FRAGE = 0.02, // surer than that without the photo: it is not asked (three houses in four)
-    ZWEIFEL = 0.08; // from here on the person is asked
+    ZWEIFEL = 0.08, // from here on the person is asked
+    // Fewer degrees than that to more than one side are none, whatever stands around: of 50 such roofs 39 were flat to those who saw them, and nobody misses the slope of the others
+    FLAU = 8.5;
   const grenzen = (z, a, b) => min(b, max(a, z)),
     mitte = L => L.sort((a, b) => a - b)[L.length >> 1],
     eben = F => abs(inhalt(F)),
-    // the slope of a face in degrees, its mean height (over its plan)
-    neigung = F => {
+    // upright on a face; its slope in degrees; where it falls to (degrees, null: it is level); its mean height (over its plan)
+    lot = F => {
       const n = [0, 0, 0];
       F.forEach((a, i) => {
         const b = F[(i + 1) % F.length];
         for (let k = 0; k < 3; k++) n[k] += (a[(k + 1) % 3] - b[(k + 1) % 3]) * (a[(k + 2) % 3] + b[(k + 2) % 3]);
       });
-      return (atan2(hypot(n[0], n[1]), abs(n[2])) * 180) / Math.PI;
+      return n;
     },
+    neigung = F => (([x, y, z]) => (atan2(hypot(x, y), abs(z)) * 180) / Math.PI)(lot(F)),
+    fall = F => (([x, y, z]) => (hypot(x, y) < 0.03 * abs(z) ? null : (atan2(x * z, y * z) * 180) / Math.PI))(lot(F)),
     hoch = F => {
       let s = 0,
         g = 0;
@@ -75,6 +79,15 @@ export const DACHPROBE = (() => {
       }
       return s ? g / s : F[0][2];
     };
+
+  // to how many sides the roof falls: which quarters of the compass, from the largest face on, have a part of it worth the name
+  function seiten(F) {
+    const S = F.map(P => ({ a: eben(P), r: fall(P) })).filter(s => s.r !== null),
+      g = S.reduce((p, s) => (s.a > p.a ? s : p), { a: 0, r: 0 }).r,
+      V = [0, 0, 0, 0];
+    for (const s of S) V[floor(((s.r - g + 405) % 360) / 90)] += s.a;
+    return V.filter(a => a > 0.04 * (V[0] + V[1] + V[2] + V[3])).length;
+  }
 
   const wage = (z, W) => 1 / (1 + exp(-Object.keys(z).reduce((s, k) => s + (W[k] || 0) * z[k], 0)));
 
@@ -104,7 +117,7 @@ export const DACHPROBE = (() => {
           n = min(h.neigung, 45),
           F = h.flaechen.map(P => [eben(P), neigung(P)]),
           teil = f => F.reduce((s, q) => s + (f(q[1]) ? q[0] : 0), 0) / (F.reduce((s, q) => s + q[0], 0) || 1);
-        return { i, N, rund, zeuge: { eins: 1, neigung: n, neigung2: (n * n) / 45, hoeher, anstieg: min(h.first - h.traufe, 6), flach: teil(g => g < 6), steil: teil(g => g > 52), wirr: +(h.dach === 'unbekannt'), spitz: max(0, h.neigung - 52), turm: max(0, hoeher - 1.5) } }; // prettier-ignore
+        return { i, N, rund, seiten: seiten(h.flaechen), zeuge: { eins: 1, neigung: n, neigung2: (n * n) / 45, hoeher, anstieg: min(h.first - h.traufe, 6), flach: teil(g => g < 6), steil: teil(g => g > 52), wirr: +(h.dach === 'unbekannt'), spitz: max(0, h.neigung - 52), turm: max(0, hoeher - 1.5) } }; // prettier-ignore
       });
   }
 
@@ -132,9 +145,9 @@ export const DACHPROBE = (() => {
     }
     const hoehe = N => (N.length ? mitte(N.map(q => L[q[0]].first)) : null),
       Z = L.map(() => null);
-    for (const { i, p, zeuge, N, rund } of A) {
+    for (const { i, p, zeuge, N, rund, seiten } of A) {
       const F = K => K.filter(q => L[q[0]].dach === 'flach');
-      Z[i] = { p, zeuge, reihe: hoehe(F(N.filter(q => q[3]))), rund: hoehe(F(rund)) };
+      Z[i] = { p, zeuge, seiten, reihe: hoehe(F(N.filter(q => q[3]))), rund: hoehe(F(rund)) };
     }
     return Z;
   }
@@ -168,6 +181,7 @@ export const DACHPROBE = (() => {
       if (!z) return h;
       const l = z.zeuge.licht,
         { ab } = l === undefined ? OHNE : MIT;
+      if (z.seiten > 1 && h.neigung < FLAU && !(l < -1)) return ohne(h, z);
       // nothing steep goes when the photo sees its slopes
       if (z.p > ab.find(([n]) => h.neigung < n || n === 90)[1] && !(l < -1 && h.neigung >= 14)) return ohne(h, z);
       return z.p > ZWEIFEL ? { ...h, dachGeschaetzt: true } : h;
