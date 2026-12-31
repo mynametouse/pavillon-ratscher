@@ -1,0 +1,6 @@
+# Probe zu planer/ladegewicht: warum der eigene Garten in der Safari-Engine nicht aufgeht (31.12.2026, kommt wieder weg)
+#website
+#browser webkit
+planer_ladeprobe:mit
+planer_ladeprobe:ohne
+planer_ladeprobe:alt
