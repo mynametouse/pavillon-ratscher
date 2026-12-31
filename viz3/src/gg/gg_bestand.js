@@ -1067,6 +1067,8 @@ export const GGBEST = (() => {
     label() {
       if (!zuFuss()) return null;
       if (S.traegt) return S.traegt.name + ' hier absetzen';
+      // (V65: a tree close by is taken with a click, gg/gg_zufuss.js – this is the way for the ones farther off)
+      if (window.GGZUFUSS && (window.GGZUFUSS.traegt || window.GGZUFUSS.da)) return null;
       const s = GGr.sel,
         b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
       return b && !b.weg && !b.fehlt && !GBBEST.fest('b:' + s.id) ? b.name + ' umsetzen' : null;
@@ -2092,6 +2094,13 @@ export const GGBEST = (() => {
     baeume,
     baumBei,
     getroffen, // V65 (gg/gg_zufuss.js): what of today lies under this point of the page
+    // V65 (gg/gg_zufuss_heute.js): the change a thing of today has now – and a new one, put down on foot: one step, nothing left of its way there
+    aend: aendOf,
+    lege(k, c, c0) {
+      const ok = ort(k, c, c0);
+      GBBEST.setze(GBAU.state.best);
+      return ok;
+    },
     faelle,
     dingBei,
     werkBei, // v25-werkstatt

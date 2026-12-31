@@ -1273,6 +1273,7 @@ gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest ligh
 # feat/natur-geniessen: trying the planned garden out (after the views, the resting, the walk and the landing it is made of)
 gg/gg_geniessen_rein.js     # natur-geniessen „Garten genießen“: what is offered, in which words, which thing is meant, the lights of a day – pure (GGGENREIN)
 gg/gg_geniessen_tun.js      # natur-geniessen … what one does with things that could do nothing yet: a table, the barbecue, roses, a tree, the lawn (GGGENTUN)
+gg/gg_zufuss_heute.js       # V65 what stands there today, taken on foot: what is near and how it looks, where it stands, how it goes along, what is in its way; the store is the Vogelblick's (GGFUSSHEUTE)
 gg/gg_zufuss.js             # V65 on foot: a click takes a thing, one carries it by looking and walking, a click puts it down; a phone's buttons; beds from above and back (GGZUFUSS)
 gg/gg_geniessen.js          # natur-geniessen … in, out, E and click by the look, the sign at a thing, T for the hour (GGGENUSS)
 gg/gg_vor.js                # v43-vor the window „Vorschläge“: a click shows one built in the garden, from above and on foot, as it is today, and keeps it (GGVOR)

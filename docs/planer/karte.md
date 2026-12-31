@@ -381,3 +381,14 @@ Im 3D-Garten kam jeder Ort an, ohne Programmfehler. Overpass (OpenStreetMap) war
 ## Offen
 
 Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des Fotos liegen verschmiert auf steilen Hängen.
+
+## Später eine andere Grenze (30.12.2026, F11)
+
+„Meine Gärten“, Menü eines Gartens, **„Grenze ändern“** öffnet `neu.html?aendern=<id>`: dieselbe Karte, die Grenze liegt schon da. Ecken und Seiten ziehen, ein Flurstück dazu anklicken, „Neu anfangen“ für eine ganz andere Wahl. „Grenze übernehmen“ führt zurück in den 3D-Garten.
+
+- **Was geplant ist, bleibt an seinem Platz.** Die Meter zählen weiter vom selben Punkt (`paket.ort`; `grenze.paket({ von })`), nur der Ring ist neu (`karte/grenze_neu.js` GRENZENEU).
+- Bleibt die neue Grenze bis 20 m um die alte, geht es direkt zurück. Reicht sie weiter, werden Häuser, Bäume und Höhen neu gesucht (Schritt 3), der Plan kommt danach wieder dazu.
+- Wurde die Grenze im 3D-Garten schon geradegerückt (Regal „Heute“, „Grenze“), beginnt die Karte damit, und diese Korrektur geht in der neuen Grenze auf.
+- Eine amtliche Grenze, die nur gezogen wurde, nennt weiter ihr Amt, mit dem Zusatz „von Hand geändert“.
+- Eine Grenze, die gerade für einen neuen Garten gezeichnet wird, wartet solange unverändert (`merke()` schweigt).
+- Tests: `unit/planer_grenze_neu.test.mjs`, im Browser am Ende von `planer_schreber`.

@@ -3,14 +3,16 @@
 #            what the draft costs
 #   fenster  „Warum so?“ opens the garden that lies there; a ready-made corner goes in, and the garden with it comes back into the 3D garden
 #   wunsch   an answer changes the cards, lies with the garden and is there again after a reload; a click on a garden that is not drawn yet is kept until it is
-#   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_vorschlaege[:regal|fenster|wunsch]
+#   nur      „Nur der Garten“: one click on the shelf, the cards are drawn anew and nothing new comes before the house; taken off again the garden that lies there is drawn for the whole
+#            plot, and „Rückgängig“ brings back the one before (Falko, 30.12.2026, 21:53)
+#   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_vorschlaege[:regal|fenster|wunsch|nur]
 import sys, os, json, subprocess
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 import lib
 from planer_bild import bild as foto
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'fenster', 'wunsch']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'fenster', 'wunsch', 'nur']
 ORT = os.environ.get('ENTW_ORT', 'teich')
 OUT = lib.out('planer_vorschlaege'); ck = lib.Checks('planer_vorschlaege'); errs = []
 PAKET = subprocess.run(['node', '--input-type=module', '-e', "import { ENTWMUSTER } from './src/grund/entwuerfe/entw_muster.js'; console.log(JSON.stringify(ENTWMUSTER.ORTE[process.argv[1]].paket()))", ORT],
@@ -81,6 +83,16 @@ with lib.browser() as b:
         ck('a click on a garden that is not drawn yet: it is laid as soon as it is', frueh[0] == 0 and warte("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird") and E('ENTEIN.stand.gezeigt') == frueh[1], f"{frueh}, {E('ENTEIN.stand.gezeigt')}"); gezeichnet()
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')
+    if 'nur' in ARG:
+        def mehr(): E("(d => d && !d.open && d.querySelector('summary').click())(document.querySelector('#ggbib [data-falt=\"ideen:mehr\"]')); 0"); pg.wait_for_timeout(300)
+        mehr(); hat = E("(b => b && [b.textContent, b.getAttribute('aria-pressed')])(document.querySelector('[data-entein=teil]'))"); ck('the shelf has a switch „Nur der Garten“, and it is off', hat == ['Nur der Garten', 'false'], json.dumps(hat, ensure_ascii=False))
+        tippe('[data-entein=teil]'); da = gezeichnet(); mehr(); ck('one click, and the gardens are drawn anew for the garden alone', da and E("document.querySelector('[data-entein=teil]').getAttribute('aria-pressed')") == 'true', json.dumps(E('ENTEIN.stand'))[:200])
+        if not E('ENTEIN.stand.gezeigt'): lege(ERSTE, 'a click lays one of them, no adviser warns')
+        foto(pg, OUT, f'{ORT}-nur'); mehr(); tippe('[data-entein=eins]'); pg.wait_for_selector('.entw-plan svg', timeout=60000); pg.wait_for_timeout(600); t = E("document.querySelector('.entw-plan').innerText"); foto(pg, OUT, f'{ORT}-nur-fenster')
+        ck('the plan says what stays as it is', 'Bleibt, wie es ist' in t, t.replace('\n', ' ')[:300]); pg.keyboard.press('Escape'); pg.wait_for_selector('.entw-plan', state='detached', timeout=30000)
+        E('window.VORHER = JSON.stringify(GBAU.state.items)'); mehr(); tippe('[data-entein=teil]'); ok = warte("JSON.stringify(GBAU.state.items) !== window.VORHER && !GGIDEEN.laeuft && !ENTEIN.stand.wird", 150) and gezeichnet()
+        ck('taken off again, the garden that lies there is drawn for the whole plot', ok and E('GBAU.state.items.length') > 8, str(E('GBAU.state.items.length')))
+        E("GG.verlauf.zurueck(); 0"); ck('„Rückgängig“ brings back the garden before', warte('JSON.stringify(GBAU.state.items) === window.VORHER', 60))
     ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0)
     ck.errors(errs, ['404']); ctx.close()
 ck.done()

@@ -136,7 +136,7 @@ export const ENTBILD = (() => {
     if (L.site.lane && L.site.lane.length > 1) s += `<polyline points="${pt(L.site.lane)}" fill="none" stroke="#d5d3ce" stroke-width="4.5"/>`; // prettier-ignore
     s += `<polygon points="${pt(bd)}" fill="${o.grund || FARBE.beet}"/><g clip-path="url(#${id}g)">`;
     // the ground, what lies lowest first
-    const rang = { beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
+    const rang = { bleibt: 0, beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
       // (an island lies in its gravel, the round of a tree in the paving)
       hoch = q => (q.insel || q.klein ? 7 : (rang[q.art] ?? 2)),
       F = [...(D.beete || []).filter(q => !q.flaeche || q.flaeche === 'parterre'), ...D.flaechen].sort((a, c) => hoch(a) - hoch(c)); // prettier-ignore
@@ -154,6 +154,11 @@ export const ENTBILD = (() => {
           continue;
         }
         s += `<polyline points="${pt(P)}" fill="none" stroke="${f.belag === 'gras' ? '#8db45e' : '#b9ab8e'}" stroke-width="${r2(f.b + (f.belag === 'gras' ? 0.3 : 0.12))}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/><polyline points="${pt(P)}" fill="none" stroke="${farbe}" stroke-width="${r2(f.b)}" stroke-linejoin="${f.eckig ? 'miter' : 'round'}"/>`; // prettier-ignore
+        continue;
+      }
+      // (ground that is not to be new: pale, as paper; the ways of today are drawn over it)
+      if (f.art === 'bleibt') {
+        for (const Q of f.teile || []) s += `<polygon points="${pt(rundweg(Q))}" fill="#e9e8df" stroke="#c9c7ba" stroke-width=".1" stroke-dasharray=".5 .35"/>`; // prettier-ignore
         continue;
       }
       if (!f.P) continue;

@@ -180,6 +180,7 @@ export const GAERTEN = (() => {
         nenne: [T('Umbenennen'), () => benenne(k)],
         kopiere: [T('Kopieren'), () => ABLAGE.kopiere(k.id)],
         teile: [T('Teilen'), () => teile(k)],
+        grenze: [T('Grenze ändern'), () => location.assign('neu.html?aendern=' + encodeURIComponent(k.id))], // (karte/grenze_neu.js)
         ...(k.staende ? { staende: [T('Frühere Stände'), () => fruehere(k)] } : {}),
         weg: [T('Löschen'), () => loesche(k)],
       };

@@ -12,7 +12,7 @@ import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'zurueck', 'richtig', 'fenster']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['regal', 'zurueck', 'richtig', 'nur', 'fenster']
 OUT = lib.out('natur_entwurf'); ck = lib.Checks('natur_entwurf')
 WARNT = "[...GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.k + ': ' + w.text), ...GPLAN.warnings.filter(w => w.level === 'warn').map(w => w.key + ': ' + w.text)]"
 with lib.browser() as b:
@@ -42,6 +42,7 @@ with lib.browser() as b:
     if 'regal' in ARG:
         p0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); regal(); fertig(False); pg.wait_for_timeout(300); steps(3); st = J('ENTEIN.stand')
         ck('the library is there, and nothing has been drawn yet', len(st['plaetze']) >= 14 and not st['karten'] and not st['laeuft'], json.dumps(st)[:300])
+        ck('a switch stands there for the garden alone, and it is off', J("(b => b && [b.textContent, b.getAttribute('aria-pressed')])(document.querySelector('[data-entein=teil]'))") == ['Nur der Garten', 'false'])
         # (the pointer on a card: its garden is drawn ahead, the click finds it)
         pg.locator('#ggbib .gg-card').nth(1).hover(timeout=120000); ck('the pointer rests on a card: its garden is drawn ahead', bis("ENTEIN.stand.karten.length === 1 && ENTEIN.stand.karten[0] === ENTEIN.stand.plaetze[1]", 90), json.dumps(J('ENTEIN.stand.karten')))
         n0 = J("[GBAU.state.items.length, GPLAN.state.items.length]"); pg.locator('#ggbib .gg-card').first.click(timeout=120000)
@@ -79,7 +80,7 @@ with lib.browser() as b:
         ck('a garden lies there: a short head, and the next cards are in sight under it', ok and h[0] and h[1] < 190 and sicht >= 2, json.dumps([h, sicht]))
         q = J("(q => q && [q.scrollWidth - q.clientWidth, q.querySelector('.gg-falt') && !q.querySelector('.gg-falt').open])(document.querySelector('#ggbib .gg-ideen-kopf'))"); ck('nothing in it is wider than the shelf, the rarer things are folded away', q == [0, True], json.dumps(q))
         pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3); m = J("[...document.querySelectorAll('#ggbib [data-falt=\"ideen:mehr\"] button')].filter(b => b.getClientRects().length).map(b => b.textContent)")
-        ck('unfolded: the seat, the colour of the houses, what may change, the wishes', len(m) == 4 and m[2:] == ['Bestand darf sich ändern', 'Wünsche angeben'], json.dumps(m, ensure_ascii=False)); pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3)
+        ck('unfolded: the seat, the colour of the houses, only the garden, what may change, the wishes', len(m) == 5 and m[2:] == ['Nur der Garten', 'Bestand darf sich ändern', 'Wünsche angeben'], json.dumps(m, ensure_ascii=False)); pg.click('#ggbib [data-falt="ideen:mehr"] > summary'); steps(3)
         ok, H = lege('haengematte', 'Hängemattengarten'); b1 = J(Z); hoehen = {x[1] for x in H if x}
         ck('the next one: its head is as high at every moment, the cards do not jump', ok and len(hoehen) <= 1 and all(x[0] for x in H if x), json.dumps(sorted(hoehen)))
         ck('the untouched one before gave its draft back', len(b1['entw']) == 1, json.dumps(b1, ensure_ascii=False))
@@ -106,6 +107,12 @@ with lib.browser() as b:
         ck('a shrub taken away leaves its place free', r['straeucher'][1] < r['straeucher'][0] == r['straeucher'][2], json.dumps(r['straeucher']))
         E("GG.neu(); 0"); regal(); ck('the shelf draws its gardens anew for the plot as it is now', bis(f"ENTEIN.stand.nr > {nr}", 60), ''); fertig(False)
 
+    # „Nur der Garten“ (Falko, 30.12.2026, 21:53): the yard at the gate stays as it is, all else is drawn anew for it
+    if 'nur' in ARG:
+        regal(); pg.locator('[data-entein=teil]').click(timeout=120000); da = fertig(); ck('one click, and all gardens are drawn for the garden alone', da and E("document.querySelector('[data-entein=teil]').getAttribute('aria-pressed')") == 'true', json.dumps(J('ENTEIN.stand'))[:300])
+        pg.locator('#ggbib .gg-card').first.click(timeout=120000); ok = bis("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GGIDEEN.laeuft && GBAU.state.items.length > 30", 200); steps(20); w = J(WARNT); ck('one of them is laid, no adviser warns', ok and not w, json.dumps([J('ENTEIN.stand.gezeigt'), w], ensure_ascii=False)[:500])
+        n = J("(() => { const g = GGIDEEN.ort().gate, nah = (x, y) => Math.hypot(x - g[0], y - g[1]) < 7; return [g, GBAU.state.items.filter(i => nah(i.x, i.y)).map(i => i.typ), GPLAN.state.items.filter(i => nah(i.x, i.y)).map(i => i.p)]; })()"); ck('nothing new stands in the yard at the gate', n[0] and not n[1] and not n[2], json.dumps(n))
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(12); lib.settle_light(pg); lib.shot(pg, OUT, 'nur_vogel')
     if 'fenster' in ARG:
         regal(); pg.click('#ggbib [data-entein="alle"]', timeout=120000); pg.wait_for_selector('.entw-k', timeout=120000)
         t = E("document.querySelector('.entw').innerText"); ck('the window tells what it sees of this plot', 'Vom Haus geht es' in t and 'NaN' not in t and 'undefined' not in t, t[:300].replace('\n', ' | '))

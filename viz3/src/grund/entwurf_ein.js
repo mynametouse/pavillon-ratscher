@@ -117,11 +117,11 @@ export const ENTEIN = (() => {
     if (S.vorab && S.vorab.site === site && S.vorab.key === key) return S.vorab;
     if (S.vorab) URL.revokeObjectURL(S.vorab.url);
     // (natur-start: for the garden as it was at the last visit they lie ready, boot/laden_vorrat.js)
-    const { ideen, bild } = LADEVORRAT.hole(
+    const { ideen, bild, wo } = LADEVORRAT.hole(
       'vorlagen ' + document.documentElement.lang + JSON.stringify([w, site]),
       () => ENTWMOTOR.vorab(site, w)
     );
-    return (S.vorab = { site, key, ideen, url: adresse(bild) });
+    return (S.vorab = { site, key, ideen, wo, url: adresse(bild) });
   }
   // those that do not stay leave the shelf when nobody points at it
   function raeume(nr) {
@@ -438,6 +438,25 @@ export const ENTEIN = (() => {
     S.fehler || liegt() ? '' : S.laeuft ? stand() : etwa() || !GGORT.FOTOS ? '' : 'Die Fotos sind Beispiele, die Zeichnung zeigt dein Grundstück.', // prettier-ignore
     wort = () => (sagt() ? `<span class="ee-zwei">${sagt()}</span>` : '');
   const knopf = (was, haupt) => `<button type="button" class="gg-btn${haupt ? ' pri' : ''} sm" data-entein="${was}"${was === 'alle' ? ' title="Was der Garten können soll, was auf dem Grundstück zu beachten ist: Dann passen die Vorlagen noch besser"' : ''}>${was === 'eins' ? 'Warum so?' : gesagt(wunsch()) ? 'Wünsche ändern' : 'Wünsche angeben'}</button>`; // prettier-ignore
+  // V65: only the garden is to be new, what lies before the house stays as it is (the first question of the window, entwurf/entwurf_fragen.js). Here it is one click, whenever one likes: a
+  // garden that lies there is drawn again for it, „Rückgängig“ brings back the one before
+  const nurGarten = () => wunsch().antworten.wo === 'garten';
+  function teil() {
+    // (there from the first moment the cards are: it had come with the plants, and all gardens moved down a row under one's hand, 30.12.2026, 23:25)
+    if (!plaetze().wo) return '';
+    const an = nurGarten();
+    return `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-entein="teil" aria-pressed="${an}" title="${an ? 'Noch einmal klicken: Dann wird das ganze Grundstück neu.' : 'Angeklickt bleibt vor dem Haus alles, wie es heute ist. Neu wird nur der Garten.'}">Nur der Garten</button>`; // prettier-ignore
+  }
+  function teileUm() {
+    const w = wunsch(),
+      antworten = { ...w.antworten },
+      k = liegt();
+    if (nurGarten()) delete antworten.wo;
+    else antworten.wo = 'garten';
+    SAVE.set(WUNSCH, { v: 1, antworten, info: w.info });
+    neu();
+    if (k) zeige(k.id);
+  }
   // (nur, v61: its name and its sentence without the buttons – the shelf puts those where they belong: gg/gg_ideen.js kopf)
   function kopf(nur) {
     const k = liegt(),
@@ -451,7 +470,8 @@ export const ENTEIN = (() => {
   function klick(t) {
     const b = t.closest('[data-entein]');
     if (!b) return false;
-    oeffne(b.dataset.entein === 'eins' ? S.D || S.gezeigt : undefined);
+    if (b.dataset.entein === 'teil') teileUm();
+    else oeffne(b.dataset.entein === 'eins' ? S.D || S.gezeigt : undefined);
     return true;
   }
 
@@ -498,6 +518,7 @@ export const ENTEIN = (() => {
     karten,
     kopf,
     knopf,
+    teil,
     // a template lies in the draft that is shown, and nothing went wrong
     get da() {
       return !S.fehler && !!liegt();

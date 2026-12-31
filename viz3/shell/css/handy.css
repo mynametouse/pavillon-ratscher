@@ -14,6 +14,10 @@
 :root[data-handy] :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){font-size:16px!important}
 /* the short notice: as wide as it may be, in the middle */
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-gg="1"]:not([data-gggenuss="1"]) .toast{left:12px;right:12px;max-width:min(440px,calc(100vw - 24px));transform:none}
+/* … and under the folded library, not on it: a tap on „Bibliothek“ had closed „Ton an“ instead, twice, before the shelf opened (31.12.2026) */
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-gg-jahre="1"],[data-gg-jahr="1"]) #p-3d#p-3d:has(>#ggbib.zu:not([hidden])):not(:has(>#ggpop:not([hidden]),>.gg-luft-pan:not([hidden])))>.toast.toast{top:124px}
+/* (the library open: over its lower cards, not on the field one searches with) */
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d:has(>#ggbib:not(.zu,[hidden])):not(:has(>#ggpop:not([hidden])))>.toast.toast{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 82px)}
 @media (orientation:portrait){
 /* a tip lies where nothing is read just now: over the lower cards, and in the picture above a sheet */
 :root[data-handy] #p-3d>#ggtipp,:root[data-handy] #ggtipp{left:12px!important;right:12px;top:auto!important;bottom:calc(142px + env(safe-area-inset-bottom,0px));width:auto;transform:none!important}
@@ -46,6 +50,8 @@
 :root[data-handy] #ggfkonto{gap:9px;padding:7px 11px;max-width:calc(100vw - 16px);box-sizing:border-box}
 :root[data-handy] #ggfkonto b{min-width:0;font-size:18px}
 }
+/* the start page puts the keyboard on its first tile: without one the frame round it says nothing */
+:root[data-hand="finger"] #modus button:focus-visible{outline:none}
 /* the pointer that shows the way is a finger here */
 :root[data-hand="finger"] #ggein .ge-maus svg{display:none}
 :root[data-hand="finger"] #ggein .ge-maus::after{content:"";position:absolute;left:-13px;top:-13px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #fffdf5;background:rgba(40,38,30,.34)}

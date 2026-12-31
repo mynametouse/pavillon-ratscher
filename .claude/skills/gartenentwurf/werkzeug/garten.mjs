@@ -216,7 +216,7 @@ function text(X) {
   Z.push('', '## Sonne an einem Tag im Mai', '', ...S, '', '## Ideen, die passen', '');
   for (const a of ENTWURF.liste(L, A).slice(0, 8)) Z.push(`- **${a.K.name}** (\`${a.K.id}\`, ${de(a.wert * 100, 0)} von 100): ${a.warum || a.K.satz || ''}`); // prettier-ignore
   if (KLEINGARTEN.gilt(site.kleingarten)) Z.push('', '## Was im Schrebergarten gilt', '', ...schreber(X).regeln.map(s => '- ' + s)); // prettier-ignore
-  const offen = ENTFRAGEN.FRAGEN.filter(f => A[f.id] === undefined);
+  const offen = ENTFRAGEN.fuer(L).filter(f => A[f.id] === undefined);
   if (offen.length) Z.push('', '## Was noch niemand gesagt hat', '', ...offen.map(f => `- ${f.frage} ${f.opt.map(o => o.name).join(' · ')}`)); // prettier-ignore
   return Z.join('\n') + '\n';
 }

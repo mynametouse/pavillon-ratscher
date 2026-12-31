@@ -75,16 +75,23 @@ export const GGNEU = (() => {
   // V62 (the same message): in the garden the network is thin
   // V63 (Falko, 30.12.2026, 10:30: „Läuft es am Handy gut? … Ggf. eigene Handy Version bauen soweit wie nötig“): the same garden in much less memory
   // V64 (Falko, 30.12.2026, 12:41: „Arbeite weiter zur allgemeinen Verbesserung des Tools“): what grows is there as a plant on every device, and one walks in as on the card's picture
+  // V66 (Falko, 30.12.2026, 21:53: „Manchmal geht es auch wirklich nur um den Garten auf einem Grundstück“)
   // V65 (Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern … Also umstellen und alles Mögliche“; 20:10: „Anfassen praktisch machen“)
   const NEUES = [
     {
       name: 'Umstellen, wo du stehst',
       satz: GGFINGER.an()
-        ? 'Antippen, „Umstellen“, mit dem Finger ziehen, hinstellen'
-        : 'Ein Klick nimmt es, Hinschauen trägt es, ein Klick stellt es hin',
+        ? 'Auch was heute schon dasteht: antippen, „Umstellen“, ziehen, hinstellen'
+        : 'Auch Bank, Baum und Hütte von heute: ein Klick nimmt, ein Klick stellt hin',
       bild: idee('umstellen'),
       // (into the garden that lies there; else first to the shelf to choose one)
       hin: GG => (window.GGFERTIG && window.GGFERTIG.hin(0)) || GG.bibliothek.zeige('gaerten'),
+    },
+    {
+      name: 'Nur der Garten',
+      satz: 'Ein Schalter im Regal „Gärten“: Vor dem Haus bleibt alles, wie es heute ist',
+      bild: idee('nur'),
+      hin: regal('gaerten'),
     },
     {
       name: 'Vorschläge, die man lesen kann',
@@ -99,12 +106,6 @@ export const GGNEU = (() => {
       hin: regal('wege', 'Wege und Plätze'),
     },
     {
-      name: 'Neun neue Dinge',
-      satz: 'Gartenschach, Matschküche, Sonnenuhr, Slackline, Ampelschirm und mehr',
-      bild: () => karte('moebel', 'al-schach'),
-      hin: regal('dinge'),
-    },
-    {
       name: 'Bretter aus ganzen Platten',
       satz: 'Im Film kommen die Leute durchs Tor, setzen Brille und Gehörschutz auf und laden den Wagen von Hand',
       bild: idee('leute'),
@@ -112,7 +113,7 @@ export const GGNEU = (() => {
     },
     {
       name: 'Anderen Garten planen',
-      satz: 'Jedes Grundstück in Deutschland, jetzt auch ein einzelner Schrebergarten',
+      satz: 'Jedes Grundstück in Deutschland, auch ein einzelner Schrebergarten. Die Grenze lässt sich später ändern',
       bild: () => BASE + 'modus/planer.jpg',
       hin: () => location.assign(window.MODUS.PLANER.href),
     },
@@ -120,7 +121,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V65',
+  const VERSION = 'V66',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

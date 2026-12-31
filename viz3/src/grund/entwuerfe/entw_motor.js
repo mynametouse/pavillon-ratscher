@@ -10,6 +10,7 @@
 //     atem(): a pause after each step; false: stop
 import { ENTBILD } from '../../entwurf/entwurf_bild.js';
 import { ENTDINGE } from '../../entwurf/entwurf_dinge.js';
+import { ENTFRAGEN } from '../../entwurf/entwurf_fragen.js';
 import { ENTHIER } from '../../entwurf/entwurf_hier.js';
 import { ENTPFLANZ } from '../../entwurf/entwurf_pflanzung.js';
 import { ENTWORTE } from '../../entwurf/entwurf_worte.js';
@@ -169,6 +170,7 @@ export const ENTWMOTOR = (() => {
     return {
       ideen: ENTWURF.liste(L, antworten || {}).map(a => ({ id: a.K.id, name: ENTWORTE.T(a.K.name) })),
       bild: ENTBILD.heute(L, { ...KARTE, fragment: 'r-heute' }),
+      wo: ENTFRAGEN.fuer(L).some(f => f.id === 'wo'), // a house parts garden and street: „Nur der Garten“ makes sense
     };
   }
   async function lauf(site, { antworten, info, db, nur } = {}, zeig, atem = async () => true) {

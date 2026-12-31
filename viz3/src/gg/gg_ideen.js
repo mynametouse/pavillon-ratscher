@@ -1158,7 +1158,8 @@ export const GGIDEEN = (() => {
       F = window.GGFERTIG;
     if (E && E.da && F && F.da) {
       const M = F.mehr(),
-        was = [...M.worte, ...(bestand ? ['Bestand'] : []), 'Wünsche'].join(', ');
+        teil = E.teil(),
+        was = [...M.worte, ...(teil ? ['Nur der Garten'] : []), ...(bestand ? ['Bestand'] : []), 'Wünsche'].join(', ');
       return (
         `<div class="gg-ideen-kopf da${E.wird ? ' wird' : ''}">` + // (the next one is coming: its buttons wait)
         (window.GGNATUR ? window.GGNATUR.kopf() : '') +
@@ -1171,16 +1172,23 @@ export const GGIDEEN = (() => {
               ? `Liegt in Entwurf ${GBAU.state.entw.cur}, wie er in zehn Jahren aussieht.`
               : `Liegt in Entwurf ${GBAU.state.entw.cur}.`
         ) +
-        falt('ideen:mehr', 'Mehr', was, `<div class="gg-row">${M.html}${bestand}${E.knopf('alle')}</div>${umbau()}`) +
+        falt(
+          'ideen:mehr',
+          'Mehr',
+          was,
+          `<div class="gg-row">${M.html}${teil}${bestand}${E.knopf('alle')}</div>${umbau()}`
+        ) +
         '</div>'
       );
     }
+    const was2 = (E ? E.teil() : '') + bestand;
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
       (window.ENTEIN ? window.ENTEIN.kopf() : '') + // V56
       (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
-      (bestand ? `<div class="gg-row gg-ideen-bestand">${bestand}</div>` : '') +
+      // (what is to be new, side by side: next to „Wünsche angeben“ it had pushed day and evening into a row of their own, and the photos down by one, 30.12.2026, 23:50)
+      (was2 ? `<div class="gg-row gg-ideen-bestand">${was2}</div>` : '') +
       umbau() +
       status +
       (zeigtSich

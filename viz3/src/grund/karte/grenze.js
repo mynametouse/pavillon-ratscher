@@ -760,13 +760,14 @@ export const GRENZE = (() => {
         y = E.map(p => p[1]);
       return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
     }
-    function paket({ id = 'garten', name, bundesland, quellen = [] } = {}) {
+    // (von: a garden that is there already keeps its spot, its metres go on counting from there: grenze_neu.js)
+    function paket({ id = 'garten', name, bundesland, quellen = [], von = null } = {}) {
       const s = S();
       if (!s.zu || s.P.length < 3) return null;
       const { o } = s,
         [lon, lat] = GRUNDGEO.grad(o, ...GBFORM.mitte(s.P)),
         land = (s.S[0] && s.S[0].land) || bundesland || LAND.bei(lon, lat, 0.5)[0],
-        ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
+        ort = von || { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
       const g = gartenVon(s);
@@ -813,6 +814,12 @@ export const GRENZE = (() => {
       nimmAdresse,
       garten,
       holeUm: (lon, lat) => holeUm(lon, lat),
+      // a border from elsewhere, in metres round a spot
+      lade(o, P) {
+        wahl = -1;
+        V = UMRISS.verlauf({ o: { lon: o.lon, lat: o.lat }, P: P.map(p => [p[0], p[1]]), zu: true, S: [], hand: true }); // prettier-ignore
+        sagAllen();
+      },
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);

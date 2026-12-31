@@ -735,20 +735,25 @@ export const GGEIN = (() => {
       const w = S.tippAn,
         da =
           w === 'heim'
-            ? heim()
+            ? heim() && !voll()
             : w === 'wahl'
               ? !!g.sel
               : w.startsWith('ansicht:')
-                ? g.ansichtNow() === w.slice(8)
+                ? g.ansichtNow() === w.slice(8) && !voll()
                 : offen().includes(w);
-      if (!da || S.tippS <= 0 || !frei()) tippWeg();
-      else tippLage();
+      if (!da || S.tippS <= 0 || !frei()) {
+        // (a window came over it, it was hardly seen: it comes again. One that went with its own window does not)
+        if (S.tippS > TIPPS - 4 && (w === 'heim' || w.startsWith('ansicht:')) && voll()) {
+          delete M.tipps[w];
+          merke();
+        }
+        tippWeg();
+      } else tippLage();
       return;
     }
     if (M.aus || !frei() || (navigator.webdriver && !QS.has('einf'))) return;
     const L = [
-        ...(heim() ? ['heim'] : []),
-        'ansicht:' + g.ansichtNow(),
+        ...(voll() ? [] : [...(heim() ? ['heim'] : []), 'ansicht:' + g.ansichtNow()]),
         ...(g.sel && g.sel.art === 'bau' ? ['wahl'] : []),
         ...offen(),
       ].filter(w => !RN.TIPP[w] || RN.tippText(w, GGFINGER.an())),
@@ -762,12 +767,18 @@ export const GGEIN = (() => {
     merke();
     S.tippT = S.uhr;
     S.tippAn = id;
-    S.tippS = 14;
+    S.tippS = TIPPS;
     el.tipp.innerHTML = `<svg class="gg-ic" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.600 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/></svg><p>${esc(RN.tippText(id, !!(window.GGFINGER && window.GGFINGER.an())))} ${id === 'heim' ? '<button type="button" class="ge-leise" data-get="heim">So geht es</button> ' : ''}<button type="button" class="ge-leise" data-get="aus">Keine Tipps mehr</button></p><button type="button" class="gg-sq sm" data-get="zu" aria-label="Verstanden" title="Verstanden"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button>`;
     el.tipp.hidden = false;
     tippLage();
   }
+  const TIPPS = 14; // s a hint stays
   const offen = () => safe(() => window.GGFENSTER.offen().map(w => w.id), []);
+  // on a phone a window fills the picture: a hint that does not speak of it waits until it is closed (31.12.2026: „Home-Bildschirm“ lay across the properties of the bench just put there)
+  const voll = () =>
+    GGFINGER.an() &&
+    feld().clientWidth < 620 &&
+    (!!G().sel || offen().length > 0 || (e => !!e && !e.classList.contains('zu') && kasten(e) !== null)($('ggbib')));
   // (v60) in the browser of a phone, as soon as something stands in the garden: the browser may forget a draft, a page on the home screen does not (gg/gg_handylink.js)
   const heim = () =>
     GGFINGER.an() &&
