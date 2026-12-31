@@ -2,8 +2,10 @@
 //   HOCH.nimm(texture, image, dann)      a photo is there. Before the first picture a colour is simply put in; later – and relief and shine always – it waits its turn: if
 //        something in sight wears it, it is unpacked beside the page and goes up by itself, one a frame, so nobody notices; if not, it goes up when it is first drawn
 //   HOCH.getragen() → Set(textures)      worn by what the scene shows; IMMER: those only a shader knows (a uniform), seen all the time
-//   (a colour that is still on its way is no black hole: one light dot of its own stands on the card in its place, FEIN.farbe)
-//   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame
+//   HOCH.getragen(x)                     … by a mesh, a group, a material or a list of them, seen or not
+//   (a colour that is still on its way is no black hole: one dot in the mean colour of its photo stands on the card in its place, FEIN.farbe)
+//   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame (of a page that knows
+//        lighter versions, planer/leicht.js, the one that is just large enough; if it cannot be read, the photo itself)
 import * as THREE from 'three';
 import { R, scene } from '../../core/head.js';
 import { LADEBILDER } from '../../boot/laden_bilder.js';
@@ -17,13 +19,19 @@ export const HOCH = (() => {
   let laeuft = false;
   // three binds nothing where a picture is missing, and nothing is black: cushions and logs lay there like coal until their photo had come. The dot is a warm light grey (its
   // alpha 0, as nothing has it, too: leaves cut out of a picture stay unseen until then); as soon as the photo goes up, three puts its own in this place
-  let punkt = null;
-  FEIN.tupfer = t => {
+  // planer: knows somebody the photo's mean colour (planer/leicht.js), the dot has that: a new bench is brown from the start, and only its grain comes later
+  const PUNKTE = new Map();
+  FEIN.tupfer = (t, ton) => {
     const q = R.properties.get(t);
     if (q.__webglInit) return;
+    let punkt = PUNKTE.get(ton);
     if (!punkt) {
-      const gl = R.getContext();
-      punkt = gl.createTexture();
+      const gl = R.getContext(),
+        [art, farbe] =
+          ton == null
+            ? [gl.RGBA, [78, 70, 58, 0]]
+            : [gl.SRGB8_ALPHA8, [(ton >> 16) & 255, (ton >> 8) & 255, ton & 255, 255]];
+      PUNKTE.set(ton, (punkt = gl.createTexture()));
       R.state.activeTexture(gl.TEXTURE0);
       R.state.bindTexture(gl.TEXTURE_2D, punkt);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -31,18 +39,22 @@ export const HOCH = (() => {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([78, 70, 58, 0]));
+      gl.texImage2D(gl.TEXTURE_2D, 0, art, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(farbe));
       R.state.unbindTexture();
     }
     q.__webglTexture = punkt;
   };
-  function getragen() {
-    const L = new Set(IMMER);
-    scene.traverseVisible(o => {
-      if (o.material)
-        for (const m of Array.isArray(o.material) ? o.material : [o.material])
-          for (const k of KARTEN) if (m && m[k]) L.add(m[k]);
-    });
+  function getragen(x) {
+    const L = new Set(x ? [] : IMMER),
+      stoff = m => {
+        for (const k of KARTEN) if (m && m[k]) L.add(m[k]);
+      },
+      ding = o => {
+        if (Array.isArray(o.material)) o.material.forEach(stoff);
+        else if (o.material) stoff(o.material);
+      };
+    if (!x) scene.traverseVisible(ding);
+    else for (const q of [x].flat()) q.isMaterial ? stoff(q) : q.traverse(ding);
     return L;
   }
   const hinein = (t, im, dann) => {
@@ -95,11 +107,13 @@ export const HOCH = (() => {
     laeuft = false;
   }
   async function schichten(files, n) {
-    const gl = R.getContext(),
+    const LEICHT = window.LEICHT,
+      gl = R.getContext(),
       A = gl.TEXTURE_2D_ARRAY,
-      holen = files.map(f =>
-        (f ? fetch(f).then(r => (r.ok ? r.blob() : null)) : Promise.resolve(null)).catch(() => null)
-      ),
+      hol = f => fetch(f).then(r => (r.ok ? r.blob() : null)).catch(() => null), // prettier-ignore
+      packe = b => b && createImageBitmap(b, { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null), // prettier-ignore
+      leicht = files.map(f => (f && LEICHT && LEICHT.fuer(f, Math.log2(1024 / n))) || null),
+      holen = files.map((f, i) => (f ? hol(leicht[i] || f) : null)),
       t = new THREE.DataArrayTexture(null, n, n, files.length);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -114,8 +128,11 @@ export const HOCH = (() => {
     R.initTexture(t);
     const auf = () => R.state.bindTexture(A, R.properties.get(t).__webglTexture);
     for (const [i, h] of holen.entries()) {
-      const b = await h,
-        bm = b && (await createImageBitmap(b, { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null)); // prettier-ignore
+      let bm = await packe(await h);
+      if (!bm && leicht[i]) {
+        LEICHT.fehlt(leicht[i]);
+        bm = await packe(await hol(files[i]));
+      }
       auf();
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

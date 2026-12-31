@@ -1694,7 +1694,8 @@ export const GB3D = (() => {
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
         if (v.G && v.G.list.some(e => HSTOFF.bunt(e.m))) await HBUNT.vorab(luft); // v26-fluss
         for (const e of v.G ? v.G.list : []) {
-          mat(e.m, B.o);
+          const m = mat(e.m, B.o);
+          window.BILDER?.fuer(m); // (planer: … and its photos are sent for, so that nothing stands there plain first)
           await luft();
         }
         // (a thing on free ground is its furnishing: gg/gg_innen.js sets it up when the thing stands)

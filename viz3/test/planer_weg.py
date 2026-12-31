@@ -39,15 +39,15 @@ with lib.browser() as b:
         pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000)
         pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); soll = pg.evaluate('JSON.stringify(PLANER.S.paket.grenze)')
         # meanwhile the garden's files come (planer/vorholen.js): all are there that are named, and they are nine tenths of what the first picture waits for
-        pg.wait_for_function('PLANER.VORHOLEN.stand.los && PLANER.VORHOLEN.stand.da === PLANER.VORHOLEN.stand.alle', timeout=60000); v = pg.evaluate('({ ...PLANER.VORHOLEN.stand })'); ck('while one looks at the border the files of the garden come', v['alle'] > 40 and not v['fehlt'], v)
+        pg.wait_for_function('PLANER.VORHOLEN.stand.los && PLANER.VORHOLEN.stand.da === PLANER.VORHOLEN.stand.alle', timeout=60000); v = pg.evaluate('({ ...PLANER.VORHOLEN.stand })'); was = v.pop('was'); ck('while one looks at the border the files of the garden come', v['alle'] > 40 and not v['fehlt'], v)
         # step 3: no service knows this village (all of them are out here), so it says so and lets one set things; a tree by hand, then on
         pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_timeout(500); bild(pg, '4-gefunden')
         t = pg.inner_text('#tafel'); ck('step 3 comes although nothing answers, and says what is missing', 'Das habe ich gefunden' in t and 'Gelände' in t and 'Häuser' in t, t[:400])
         pg.get_by_role('button', name='Baum', exact=True).click(); pg.mouse.click(780, 300); pg.wait_for_timeout(200)
         n = pg.evaluate("PLANER.teil.paket().bestand.filter(d => d.typ === 'baum').length"); ck('a tree set by hand', n == 1, n)
         pg.get_by_role('button', name='Passt so, in 3D öffnen').click(); drin(pg)
-        q = pg.evaluate("""fetch('vorrat.json').then(r => r.json()).then(L => { const V = new Set(L.map(u => new URL(u, document.baseURI).href)), E = performance.getEntriesByType('resource').filter(e => e.startTime < (window.PLANER_LADEZEIT || 1e9) && e.name.startsWith(location.origin)),
-          mb = L => Math.round(L.reduce((s, e) => s + e.decodedBodySize, 0) / 1e4) / 100, N = E.filter(e => !V.has(e.name)); return { alle: mb(E), nicht: mb(N), was: N.sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 8).map(e => e.name.replace(location.origin, '') + ' ' + e.decodedBodySize) }; })""")
+        q = pg.evaluate("""was => { const V = new Set(was), E = performance.getEntriesByType('resource').filter(e => e.startTime < (window.PLANER_LADEZEIT || 1e9) && e.name.startsWith(location.origin)),
+          mb = L => Math.round(L.reduce((s, e) => s + e.decodedBodySize, 0) / 1e4) / 100, N = E.filter(e => !V.has(e.name)); return { alle: mb(E), nicht: mb(N), was: N.sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 8).map(e => e.name.replace(location.origin, '') + ' ' + e.decodedBodySize) }; }""", was)
         ck('… and they are nine tenths of what the garden waits for', q['nicht'] < 0.12 * q['alle'], q); rahmen(pg); bild(pg, '5-eigen-3d')
         ck('one\'s own border in 3D', pg.evaluate('JSON.stringify(SITE.garden)') == soll and len(json.loads(soll)) == 4, soll)
         ck('… and the tree in it', pg.evaluate("(GRUNDSTUECK.bestand || []).filter(d => d.typ === 'baum').length") == 1)

@@ -4,12 +4,13 @@
 #   stufen    a garden on two levels: „Hier fehlen Stufen“, steps by one click, next time they walk down them
 #   reihe     a house in a row, snow lying: everybody goes through the house into a garden in June, afterwards the snow lies there again
 #   englisch  the three faces of the window in English, without a German word in them
+#   handy     a phone held upright: the party is to be seen above the window, on foot below it, and so is the place a finding speaks of
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_gaeste        one plot only: planer_gaeste:hang
 import sys, os, re, json, time, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-nur = lib.parts(['hang', 'stufen', 'reihe', 'englisch'])
+nur = lib.parts(['hang', 'stufen', 'reihe', 'englisch', 'handy'])
 OUT = lib.out('planer_gaeste'); ck = lib.Checks('planer_gaeste'); errs = []
 HIER = os.path.dirname(os.path.abspath(__file__)); j = lambda v: json.dumps(v, ensure_ascii=False)
 def stopp(art, e, tb): print('FAIL stopped:', ' '.join(str(e).split())[:200] or art.__name__, flush=True); sys.__excepthook__(art, e, tb)
@@ -30,8 +31,8 @@ MESH = "(() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh && /^(gast|f
 
 with lib.browser() as b:
     # (birds ask for a new picture all the time: without a graphics card, in the browser GitHub has, they pile up)
-    def auf(name, paket=None, mehr=''):
-        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); lib.preset(ctx); pg = ctx.new_page(); errs.clear(); pg.set_default_timeout(120000)
+    def auf(name, paket=None, mehr='', handy=False):
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True) if handy else b.new_context(viewport={'width': 1280, 'height': 631}); lib.preset(ctx); pg = ctx.new_page(); errs.clear(); pg.set_default_timeout(120000)
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' else None)
         if paket: pg.route('**/planer/beispiele/eben.json', lambda r: r.fulfill(body=paket, content_type='application/json'))
         t0 = time.time(); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={"eben" if paket else name}&gg&novoegel{mehr}', wait_until='load')
@@ -136,4 +137,20 @@ with lib.browser() as b:
         vorher, da = lade('grill', 4, 'Tools'); T.append(vorher); merke(); vor(19 * 60 + 10); steps(4); merke(); pg.click('#gggaeste [data-ga=gleich]'); pg.evaluate("document.querySelector('#gggaeste details').open = true"); merke(); pg.click('#gggaeste [data-ga=zettel]'); merke()
         deutsch = sorted({z.strip() for t in T for z in t.replace('TA Lärm', '').split('\n') if re.search(r'[äöüßÄÖÜ]|\b(der|die|das|und|ist|sind|Gäste|von|mit|Uhr|Platz|noch|ein|eine)\b', z)}); print('ENGLISH', ' / '.join(' '.join(t.split()) for t in T)[:1500])
         ck('the window in English: before, while it runs, the findings, the shopping list', da and len(T) == 5 and all(len(t) > 60 for t in T) and not deutsch, j(deutsch)[:500]); lib.page_shot(pg, OUT, 'englisch'); ck.errors(errs); ctx.close()
+    # a phone held upright: the window makes room for the party (shell/css/gg_gaeste.css, gg/gg_ansicht.js daneben), above it from above, below it on foot
+    if 'handy' in nur:
+        ctx, pg = auf('l-form', handy=True); E, J, steps, warte, vor, fenster, wer, lade, bild = seite(pg)
+        # a place of the garden in the browser's window: seen if the picture itself lies there and not a window or a button (a notice goes by itself)
+        wo = lambda p: J(f"(() => {{ GAME.cam.updateMatrixWorld(); const v = GAME.cam.position.clone().set({p[0]}, (KERN.ground({p[0]}, {p[1]}) || 0) + 0.8, {-p[1]}).project(GAME.cam), q = document.querySelector('#stage canvas').getBoundingClientRect(), x = q.left + (v.x + 1) / 2 * q.width, y = q.top + (1 - v.y) / 2 * q.height, e = v.z < 1 && document.elementsFromPoint(x, y).find(q => !q.closest('.toast')); return {{ x: Math.round(x), y: Math.round(y), da: !!e && e.tagName === 'CANVAS' }}; }})()")
+        rand = lambda: J("(r => [r.left, r.top, r.right, r.bottom].map(Math.round))(document.getElementById('gggaeste').getBoundingClientRect())"); passt = lambda r: r[0] >= 0 and r[1] >= 0 and r[2] <= 390 and r[3] <= 844
+        pg.tap('#ggtop [data-gg=werkzeuge]'); pg.tap('#ggpop [data-knopf=gaeste]'); steps(1); r0 = rand(); _, da = lade('grill', 8); vor(19 * 60); steps(24, 0.1); mi = J('GGGAESTE.S.P0.mi'); r1 = rand(); q = wo(mi)
+        ck('a phone: the window fits, before and while they are there', da and passt(r0) and passt(r1) and E('document.documentElement.scrollWidth') <= 390, j([r0, r1]))
+        ck('… it lies below, the party is to be seen above it', q['da'] and q['y'] < r1[1] and r1[3] - r1[1] <= 360, j([q, r1])); lib.page_shot(pg, OUT, 'handy')
+        ck('… and no word of keys to a finger', E("[...document.querySelectorAll('#gggaeste kbd')].every(e => !e.getClientRects().length)"))
+        pg.tap('#gggaeste [data-ga=fuss]'); steps(24, 0.1); r2 = rand(); ck('on foot among them: a few lines at the top, the garden below', E('GAME.P.mode') == 'walk' and passt(r2) and r2[3] < 844 * 0.45 and E("document.elementFromPoint(195, 480).tagName") == 'CANVAS', j(r2)); lib.page_shot(pg, OUT, 'handy-fuss')
+        pg.tap('#gggaeste [data-ga=fuss]'); steps(24, 0.1); q = wo(mi); ck('… and back up again', E('GAME.P.mode') == 'orbit' and q['da'] and q['y'] < rand()[1], j([q, rand()]))
+        pg.tap('#gggaeste [data-ga=gleich]'); steps(4); L = J('GGGAESTE.S.L.map(q => q.oben && q.ort || null)'); i = next(k for k, o in enumerate(L) if o); pg.locator(f'#gggaeste [data-ga=zeig][data-i="{i}"]').tap(); steps(24, 0.1); q = wo(L[i]); r3 = rand()
+        ck('a finding that is tapped: its place in the plan above the window', E('GAME.P.mode') == 'top' and q['da'] and q['y'] < r3[1] and passt(r3), j([q, r3]))
+        nr = J("[...document.querySelectorAll('.gg-gaeste-m .n')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy')])"); ck('… and every number can be read, two findings at one place side by side', len(nr) >= 3 and all((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 > 400 for k, a in enumerate(nr) for c in nr[k + 1:]), j(nr))
+        lib.page_shot(pg, OUT, 'handy-hinweis'); ck.errors(errs); ctx.close()
 ck.done()

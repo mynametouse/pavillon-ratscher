@@ -581,23 +581,34 @@ export const BWBLUME = (() => {
         })
         .catch(() => null);
     // (planer, SITE.tempo: when the network is free, and unpacked beside the page)
-    const lade = file =>
+    const lade = (file, url = base + 'bewuchs/' + file) =>
         new Promise(res => {
           const im = new Image();
           if (!TEMPO.an) {
             im.onload = () => res(im);
             im.onerror = () => res(null);
           }
-          im.src = base + 'bewuchs/' + file;
+          im.src = url;
           if (TEMPO.an)
             im.decode().then(
               () => res(im),
               () => res(null)
             );
         }),
-      // as WebP, a sixth of the size (tools/bewuchs/webp.py); a browser that cannot read it gets the PNG it was made from
-      img = file =>
-        new Promise(res => NACHHER.dann(() => lade(file.replace('.png', '.webp')).then(im => im || lade(file)).then(res))); // prettier-ignore
+      // as WebP, a sixth of the size (tools/bewuchs/webp.py); a browser that cannot read it gets the PNG it was made from. (planer: lighter still, planer/leicht.js, for a
+      // phone at half the size; oft: how often it is halved already)
+      hole = async file => {
+        const LEICHT = window.LEICHT,
+          webp = file.replace('.png', '.webp'),
+          l = LEICHT && LEICHT.fuer(base + 'bewuchs/' + webp);
+        if (l) {
+          const im = await lade(webp, l);
+          if (im) return Object.assign(im, { oft: LEICHT.teil(l) });
+          LEICHT.fehlt(l);
+        }
+        return (await lade(webp)) || lade(file);
+      },
+      img = file => new Promise(res => NACHHER.dann(() => hole(file).then(res)));
     // one picture of 8 × 24 cells: the wildflowers above, the bed plants below them, the crops at the bottom (one material, one draw call
     // per ring); on phones and tablets at the texture level of every other image (core/assets.js TEXHALF: half or a quarter the size)
     Promise.all([
@@ -614,9 +625,10 @@ export const BWBLUME = (() => {
       }
       const L2 = (typeof window !== 'undefined' && window.TEXHALF && window.TEXHALF.level) || 0,
         // natur-stauden: the wild flowers at 256 px a cell (the fine sheet), the bed plants and the crops at 128 px beside each other below them
-        fein = a.width > 1024,
-        w = Math.max(64, a.width >> L2),
-        h = Math.max(64, a.height >> L2),
+        oft = a.oft || 0,
+        fein = a.width << oft > 1024,
+        w = Math.max(64, (a.width << oft) >> L2),
+        h = Math.max(64, (a.height << oft) >> L2),
         cv = document.createElement('canvas');
       cv.width = w;
       cv.height = fein ? h * 1.5 : h * 3;

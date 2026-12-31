@@ -21,7 +21,7 @@
     "entwuerfe/": { "was": "ganze Gärten auf ein Grundstück legen: Lage, Motor, Prüfer, Kosten", "beide": true },
     "entwurf_ein.js": { "was": "der Entwurfs-Motor (viz3/src/entwurf/) im Regal „Gärten“ und in seinem Fenster", "beide": true },
     "formen/": { "was": "Boden formen, Stützmauern, Stufen", "beide": false },
-    "funktionen.js": { "was": "Schalter: welche Funktion an ist, und für wen (docs/planer/konten.md)", "beide": false },
+    "funktionen.js": { "was": "Schalter: welche Funktion an ist, und für wen (docs/planer/konten.md)", "beide": true },
     "fotos/": { "was": "eigene Fotos neben dem Plan, vorher und nachher", "beide": false },
     "ideen/": { "was": "Bilder aus Pinterest, Instagram und Fotos werden zu Ecken im Garten", "beide": false },
     "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
