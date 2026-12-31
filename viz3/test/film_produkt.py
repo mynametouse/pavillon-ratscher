@@ -154,6 +154,7 @@ def szenen(b, port, L, datei):
         for i, n in enumerate(range(von, min(bis_, N - 1) + 1)):
             jpg(pg, f'{name}/{n:04d}', f'PF.bild({n})')
             if i in (0, 4) or i % 25 == 24: sag(name, n, round((time.time() - t0) / (i + 1), 1), 's a picture')
+        if pg.evaluate('!!PF.offen.punkt'): json.dump([(pg.evaluate(f"(PF.frei(...PF.offen.kam({j} / {max(1, N - 1)}).slice(0, 7)), PF.offen.punkt({j} / {max(1, N - 1)}))")) for j in range(N)], open(os.path.join(OUT, f'{name}_punkt.json'), 'w'))
         if name == 'd':
             for n in range(von, min(bis_, N - 1) + 1):
                 d = pg.evaluate(f"PF.ferne(PF.offen.kam({n} / {max(1, N - 1)}).slice(0, 7), 0, -4, 160)"); os.makedirs(os.path.join(OUT, 'd_m'), exist_ok=True); open(os.path.join(OUT, 'd_m', f'{n:04d}.png'), 'wb').write(base64.b64decode(d.split(',')[1]))

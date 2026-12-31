@@ -6,6 +6,7 @@
   // a camera beside a place { x, y, yaw } where one stands well: d metres before it, w right of it, h over the ground, looking at a point zd, zw, zh of the same kind
   const am = (p, [d, w, h, zd, zw, zh, fov, scharf]) => welt([...P.vor(p, d, w), h, ...P.vor(p, zd, zw), zh, fov, scharf]);
   P.HELD = () => welt(HELD);
+  P.schatten = () => { GAME.R.shadowMap.needsUpdate = true; GAME.scene.traverse(o => { if (o.isLight && o.shadow) o.shadow.needsUpdate = true; }); };
   const fahrt = (name, sek, f, o = {}) => P.szene(name, sek, async () => { const L = await f(P); return Object.assign({ kam: k => P.bahn(L, (o.gang || P.ruhig)(k)), proben: 6, blende: 0.018 }, o); });
   const platz = i => GGFERTIG.platz(i);
   const steht = async (id, min) => { await P.garten(id); GGFERTIG.abend(false); P.sommer(); P.uhr(min); };
@@ -18,7 +19,7 @@
   P.szene('d', 9, async () => {
     P.sommer(); P.uhr(600); const h = 87.4, L = [[0, -0.6, h, 0, 0, 0, 45], [0.5, -6, h * 0.92, 0, 0.3, 0, 45], [16, -14, 48, 0, 0, 1, 45], [31, -6, 21, 0, -0.8, 1.2, 44.5], HELD].map(q => (q[2] > 40 ? [q[0], q[1], q[2], q[3], q[4], q[5], q[6], 60] : welt(q)));
     const H = GAME.scene.getObjectByName('heute:haus1');
-    return { proben: 2, blende: 0.001, kam: k => P.bahn(L, P.ruhig(Math.max(0, (k - 0.1) / 0.9), 0.3)), je: (i, k) => { const u = P.sanft((k - 0.36) / 0.2); if (H) { H.scale.y = 0.02 + 0.98 * u; } } };
+    return { proben: 2, blende: 0.001, kam: k => P.bahn(L, P.ruhig(Math.max(0, (k - 0.1) / 0.9), 0.3)), je: (i, k) => { const u = P.sanft((k - 0.36) / 0.2); if (H) { H.scale.y = 0.02 + 0.98 * u; if (u > 0 && u < 1) P.schatten(); } } };
   });
   // ---- whole gardens, in the middle of them ----
   fahrt('b_rosen', 3, async () => { await steht('rosengarten', 1120); const p = platz(0); return [am(p, [-0.4, 0, 1.6, 9, 0, 1.0, 53, 4.5]), am(p, [2.6, 0.55, 1.56, 9, 0.3, 1.1, 53, 3.5])]; }, { gang: geh });
@@ -32,8 +33,20 @@
   fahrt('f2', 3.2, async () => { await steht('naturgarten', 640); const p = platz(0); INSEKTEN.debug.zwinge('biene', 26); P.step(200, 0.05); return [am(p, [2.0, -0.35, 1.05, 5.0, 0.35, 0.72, 34, 3.2]), am(p, [2.45, -0.1, 0.98, 5.0, 0.35, 0.7, 33, 2.7])]; }, { proben: 7, blende: 0.018, gang: geh });
   fahrt('f3', 3.4, async () => { await steht('naturgarten', 1236); const p = platz(0); P.step(120, 0.05); return [am(p, [1.9, -1.0, 1.25, 5, -2.3, 0.75, 37, 2.6]), am(p, [2.3, -1.25, 1.2, 5, -2.25, 0.75, 34, 2.2])]; }, { proben: 9, blende: 0.017, gang: geh });
   // ---- changing it: a tree is taken along, a way is drawn, a fire ----
-  P.szene('g1', 3, async () => {
-    await steht('naturgarten', 640); const L = GPLAN.state.items.map(i => [i, Math.hypot(i.x - 15, i.y - 1)]).sort((a, b) => a[1] - b[1]).map(q => q[0]); P.sag('Bäume', JSON.stringify(L.slice(0, 5).map(i => [i.id || i.key, i.p && i.p.id, i.x, i.y]))); return { proben: 3, kam: () => P.HELD() };
+  const WIESE = k => { const a = welt([26.5, -2.4, 7.0, 11.8, 1.6, 0.8, 43, 16]), b = welt([25.6, -3.0, 6.6, 11.8, 1.6, 0.8, 42, 16]); return a.map((v, i) => v + (b[i] - v) * k); };
+  // where a point of the garden stands in the picture (0 … 1 from the upper left corner), for the pointer that is laid over it
+  P.schirm = (x, y, h = 0) => { const v = new THREE.Vector3(x, P.g(x, y) + h, -y).project(GAME.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+  P.szene('g1', 3.4, async () => {
+    await steht('rosengarten', 610); const id = 'apfel-rebella', vor = GPLAN.state.items.length; if (!P.baum) { GPLAN.add(id, 15.2, -1.2); P.baum = GPLAN.state.items.length - 1; P.step(20, 0.05); } P.sag('Baum', id, vor, GPLAN.state.items.length);
+    const A = [15.2, -1.2], B = [10.4, 4.6], ort = k => { const u = P.sanft((k - 0.26) / 0.5); return [A[0] + (B[0] - A[0]) * u + 0.8 * Math.sin(u * Math.PI), A[1] + (B[1] - A[1]) * u]; }; let war = '';
+    return { proben: 2, blende: 0.002, kam: k => WIESE(k * 0.45), je: (n, k) => { const q = ort(k), s = q.map(v => v.toFixed(2)).join(); if (s !== war) { GPLAN.moveTo(P.baum, ...q); P.schatten(); } war = s; }, punkt: k => P.schirm(...ort(k), 1.2) };
+  });
+  P.szene('g2', 3.4, async () => {
+    await steht('rosengarten', 610); if (P.baum) GPLAN.moveTo(P.baum, 10.4, 4.6); const Q = [[7.6, -1.2], [9.4, -0.9], [11.4, 0.1], [12.6, 1.9], [13.2, 4.2], [14.8, 6.1], [17.2, 7.0]], L = 80; let id = 0, war = -1;
+    const F = Array.from({ length: L + 1 }, (_, i) => P.bahn(Q, i / L));
+    const zieh = n => { if (n === war) return; war = n; if (id) GBAU.remove(id); id = 0; if (n < 4) return; const T = F.slice(0, n + 1).filter((_, i) => i % 6 === 0 || i === n), xs = T.map(p => p[0]), ys = T.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), x = (a + b) / 2, y = (c + d) / 2;
+      id = GBAU.add('weg-frei', x, y, { az: 0, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
+    const bis = k => Math.round(L * P.sanft((k - 0.14) / 0.72)); return { proben: 2, blende: 0.002, kam: k => WIESE(0.45 + k * 0.55), je: (n, k) => zieh(bis(k)), punkt: k => P.schirm(...F[bis(k)], 0.05) };
   });
   // ---- building: a summer house from its first stone, then other houses in the same place ----
   const BAUPLATZ = [12.5, 1.5], BAU = u => { const a = welt([21.6, -3.9, 2.1, 12.5, 1.5, 1.25, 47, 9.6]), b = welt([20.4, -5.0, 2.0, 12.5, 1.5, 1.3, 46, 9.6]); return a.map((v, i) => v + (b[i] - v) * u); };
