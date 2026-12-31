@@ -60,6 +60,9 @@ planer_start
 planer_rundgang:handy
 planer_rundgang:l-form
 planer_schreber
+planer_schreber_laube
+planer_hecken
+planer_klein
 natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop

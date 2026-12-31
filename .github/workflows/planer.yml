@@ -39,12 +39,12 @@ jobs:
     name: Seite im Browser
     if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # the main branch and planer/naechster (what comes next, put together and checked before it becomes the main branch) share the tests among six machines, a helper's branch takes one
+    timeout-minutes: 60
+    # the main branch and planer/naechster (what comes next, put together and checked before it becomes the main branch) share the tests among eight machines, a helper's branch takes one
     strategy:
       fail-fast: false
       matrix:
-        teil: ${{ contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) && fromJSON('[1, 2, 3, 4, 5, 6]') || fromJSON('[1]') }}
+        teil: ${{ contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) && fromJSON('[1, 2, 3, 4, 5, 6, 7, 8]') || fromJSON('[1]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
