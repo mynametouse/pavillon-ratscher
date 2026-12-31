@@ -3,13 +3,14 @@
 #   bild    a picture from the clipboard: what is in it, its corner in the garden and taken back, one thing cut out of it as a body, the file that goes to others, after a reload
 #   brett   the link of a public board, whose pictures may only be shown, as Pinterest has it; one of them copied by hand; a screenshot of the whole board; a board nobody may see
 #   insta   the link of an Instagram post, and what one cuts out of the screen; a 3D file (GLB)
+#   haus    the greenhouse of old windows: from words to the house itself in the garden, on another device too
 #   handy   the same window for a finger
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen:bild          (needs the website's pictures and models: extra/planer-ideen/tests.txt)
 import sys, os, re, json, math, struct, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); BILDER = os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder')
-TEILE = lib.parts(['bild', 'brett', 'insta', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
+TEILE = lib.parts(['bild', 'brett', 'insta', 'haus', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
 foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 PIN, INSTA = 'https://de.pinterest.com/test/terrasse/', 'https://www.instagram.com/p/DAbc_12-x/'
 BRETT = [('ecke-haengematte-tag', ''), ('ecke-abendbank-tag', ' '), ('v-rosengarten-tag', 'Rosengarten mit Kletterrosen'), ('ecke-rosenbogen-tag', 'Rosenbogen mit Bank'), ('ecke-grillabend-tag', ''), ('ecke-teich-tag', 'Ideen')] # (more than half of the pins of a usual board say nothing)
@@ -60,7 +61,8 @@ def tasten(pg, png):
     """the same as somebody does it: a picture in the clipboard of the browser, and the two keys"""
     pg.evaluate("async b => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/png' }) })])", base64.b64encode(png).decode()); pg.keyboard.press('Control+v')
 # (the page is there when it has been drawn: that happens with the next picture, a moment after it was asked for)
-AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte && document.querySelector('#gpideen').dataset.seite === '{s}'")
+# (it is drawn in the next frame, and on a machine without graphics that one takes its time)
+AUF = lambda pg, s: (pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte && document.querySelector('#gpideen').dataset.seite === '{s}'"), pg.evaluate("() => new Promise(ja => requestAnimationFrame(() => requestAnimationFrame(() => ja(true))))"))
 FERTIG = lambda pg: pg.wait_for_function('!IDEEN.U.brett.laeuft', timeout=150000)
 def HAT(pg, name):
     try: pg.wait_for_function("n => !IDEEN.U.warte && [...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].some(e => e.innerText.trim() === n)", arg=name, timeout=60000); return True
@@ -168,6 +170,14 @@ with lib.browser() as b:
         M = pg.evaluate("(R => R && { mass: R.mass, vor: R.dreiecke[0], n: R.dreiecke[1] })(IDEEN.ding.S.R)"); ck('a 3D file dropped on the garden is there, made light enough', M and M['vor'] > 80000 and 3000 < M['n'] <= 47000, M)
         pg.fill('#gpideen [data-dname]', 'Rote Bank') if pg.locator('#gpideen [data-dname]').count() else None
         alt = len(dinge(pg)); stell(pg, 'dhin'); d = dinge(pg); ck('… and stands there after two clicks', len(d) == alt + 1 and d[-1].startswith('eigen-m'), d[-2:]); S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); pg.context.close()
+
+    if 'haus' in TEILE:
+        HAUS = "(m => { const G = []; GAME.scene.traverse(o => o.isMesh && /^altglas/.test(o.material && o.material.name) && /^ding:eigen-h/.test(o.parent.name) && G.push(o.geometry.index.count / 3)); return G; })()"
+        NETZ.clear(); pg = seite(b); pg.click('.gp-id-tuer'); pg.wait_for_selector('#gpideen .gp-id-wege li'); ruhe(pg); ck('its surfaces are fetched with the first one, not before', not [u for _, u, _ in NETZ if '/blick/stoff/' in u or 'altglas' in u])
+        bringe(pg, 'paste', text='Gewächshaus aus alten Fenstern mit Sukkulenten'); AUF(pg, 'idee'); t = an(pg); ck('described in words it is known: this one, and not a greenhouse out of a catalogue', 'Gewächshaus aus alten Fenstern' in t and 'Gewächshaus' not in t, t)
+        stell(pg, 'garten'); d = dinge(pg); H = [x for x in d if str(x).startswith('eigen-h')]; ck('two clicks, and the house stands there', len(H) == 1 and H[0].endswith('-glas'), d)
+        pg.wait_for_function(HAUS.replace('return G', 'return G.length >= 7')); n = pg.evaluate(HAUS); ck('… as it is, with frames, panes and pots, light enough', 30000 < sum(n) < 46000, n)
+        ck('it says what it is', pg.evaluate("id => GBINNEN.ding(id).name", H[0]) == 'Gewächshaus aus alten Fenstern', H); ck('nothing went anywhere', not fremd(), fremd()[:3]); S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); pg.context.close()
 
     if 'handy' in TEILE:
         pg = seite(b, 390, 780, is_mobile=True, has_touch=True); ruhe(pg); pg.evaluate('IDEEN.zeige(true)'); pg.wait_for_selector('#gpideen .gp-id-wege li'); pg.wait_for_timeout(400); t = pg.inner_text('#gpideen'); bild(pg, '11-handy')
