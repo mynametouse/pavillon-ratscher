@@ -1,5 +1,2 @@
 @18356933340
-g1/6-43
-g1/44-82
-g2/6-43
-g2/44-82
+held/rosengarten,mediterran,familiengarten,wassergarten
