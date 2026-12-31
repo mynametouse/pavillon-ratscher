@@ -1,0 +1,2 @@
+# V66b, der Rest der Prüfliste viz3/extra/natur-schreiben/tests.txt: die Prüfung kannte die Worte von V65 („Umstellen“) und den Schalter „Nur der Garten“ noch nicht
+garten_klar

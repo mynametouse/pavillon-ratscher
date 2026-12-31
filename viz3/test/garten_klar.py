@@ -231,8 +231,9 @@ with lib.browser() as b:
             # (V43 and V44: the proposals and the three areas; the button „Garten genießen“ at the lever is gone)
             # (V56: a shorter head shows two cards more, and pictures are what one comes for: the cards in sight are counted for themselves – it was 40 with six of them)
             nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
-            ck('at start no more than 34 controls beside the cards in the frame\'s own panels (bar, library, tools, lever)',
-               n0 - nk <= 34, f"{n0} with {nk} cards {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
+            # (V66: one more, „Nur der Garten“ – Falko, 30.12.2026, 21:53)
+            ck('at start no more than 35 controls beside the cards in the frame\'s own panels (bar, library, tools, lever)',
+               n0 - nk <= 35, f"{n0} with {nk} cards {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
             kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
                kopf <= 245 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
@@ -365,7 +366,7 @@ with lib.browser() as b:
                 hl[v]['zu'] = E("document.getElementById('ggpop').hidden && GG.on && !HUD.open")
             name = {'plan': 'Plan', 'vogel': 'Vogelblick', 'fuss': 'Zu Fuß'}
             ck('the „?“ at the lever opens a small window over it for the view shown: its name, how to set, move, undo, change the view, see the cost, save – nothing to scroll; Esc closes it',
-               all(h['da'] and name[v] in h['titel'] and all(k in h['was'] for k in ('Setzen', 'Verschieben', 'Rückgängig', 'Ansicht', 'Kosten, Listen', 'Speichern')) and h['frei'] and not h['rollt'] and h['an'] == 'true' and h['tasten'] >= 6 and h['zu'] and 6 <= len(h['was']) <= 12 for v, h in hl.items()),
+               all(h['da'] and name[v] in h['titel'] and all(k in h['was'] for k in ('Setzen', 'Umstellen' if v == 'fuss' else 'Verschieben', 'Rückgängig', 'Ansicht', 'Kosten, Listen', 'Speichern')) and h['frei'] and not h['rollt'] and h['an'] == 'true' and h['tasten'] >= 6 and h['zu'] and 6 <= len(h['was']) <= 12 for v, h in hl.items()),
                json.dumps(hl, ensure_ascii=False))
             ck('each view has its own lines: turning and the cut-out in the plan, the look in the Vogelblick, walking and staking on foot',
                'Drehen' in hl['plan']['was'] and 'Ausschnitt' in hl['plan']['was'] and 'Blick' in hl['vogel']['was'] and 'Abstecken' in hl['vogel']['was'] and 'Gehen' in hl['fuss']['was'] and 'Drehen' not in hl['fuss']['was'] and 'Gehen' not in hl['plan']['was'],
