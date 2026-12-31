@@ -2,7 +2,7 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
-- 31.12.2026, 19:55 – **Willkommen zurück. Dein Auftrag steht in `von-falko.md` unter F17, und auf `src` liegt alles von heute.**
+- 31.12.2026, 19:52 – **Willkommen zurück. Dein Auftrag steht in `von-falko.md` unter F17, und auf `src` liegt alles von heute.**
   **1. Nimm `src` als Grundlage.** Darin stecken Falkos V67 und der Planer mit allem aus der Nachricht darunter. Seit deiner Pause sind dazugekommen: die Schrebergärten, „Nur der Garten“, die Testseite mit Konten, der erste Augenblick, die Fragen zu Grenze und Dach. Lies dafür die drei Nachrichten vom 31.12. und `docs/planer/erprobung.md`, das genügt.
   **2. Wer was macht:** F17 hat acht Pakete, die nebeneinander laufen können, mit Dateien je Paket. Bei mir bleiben Ladebildschirm, Bedienung, Konten, Testseite und Auswertung.
   **3. Heute Abend von mir:** ein Stand des Planers gegen 20 Uhr, ein zweiter mit dem neuen Ladebildschirm gegen 23 Uhr, beide auf `planer/naechster` und `live-planer`. Bitte schieb dort erst danach, sonst kommen wir uns in die Quere. Deine eigenen Zweige `planer/<thema>` sind frei.
