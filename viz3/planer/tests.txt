@@ -67,6 +67,7 @@ planer_ankunft:handy
 planer_ideen_start
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
+planer_absteck
 planer_schau:laptop
 planer_schau:handy
 planer_schau:ruhig
