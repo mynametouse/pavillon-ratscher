@@ -109,6 +109,10 @@ def verwandlung(n, t, N):
 
 
 # ---- whole gardens ----
+def menue(u):
+    """the library and the bar above it, each with its shadow, so that no edge of the cut shows"""
+    links = u[:, :600].copy(); r = np.ones((H, 600), np.float32); r[:88] = 0; r[88:104] = np.linspace(0, 1, 16)[:, None]; r[1058:] = 0; r[:, 505:560] *= np.linspace(1, 0, 55)[None]; r[:, 560:] = 0; links[..., 3] = (links[..., 3] * r).astype(np.uint8)
+    oben = u[:122].copy(); r = np.ones((122, B), np.float32); r[90:122] = np.linspace(1, 0, 32)[:, None]; r[100:, :560] = 0; oben[..., 3] = (oben[..., 3] * r).astype(np.uint8); return links, oben
 def wahl(n, t, N):
     """the library, one click, a garden"""
     s = 1.012 + 0.03 * weich(n / N); k = np.clip((t - 1.58) / 2.3, 0, 1); k = k * k * (3 - 2 * k); echt = da(('w0a', min(n, 104)), ('w0b', max(34, n))); y = None if echt else stand('leer_600', s)
@@ -117,7 +121,7 @@ def wahl(n, t, N):
     if not echt: y = look(y, 'tag')
     if n < 7: y = cv2.addWeighted(naeher(look(lauf('d', 224), 'tag'), 1.012), 1 - n / 7, y, n / 7, 0)
     u = merk(W + '/ui/' + ('u1.png' if t < 1.55 else 'u2b.png'), cv2.IMREAD_UNCHANGED); u = cv2.cvtColor(u, cv2.COLOR_BGRA2RGBA); e, a = aus((t - 0.12) / 0.5), weich((t - 3.75) / 0.6)
-    if e > 0 and a < 1: x = int(-520 * (1 - e) - 540 * a); y = lege(y, u[84:1062, 0:520], x, 84, min(1, 3 * e)); y = lege(y, u[0:84], 0, int(-90 * (1 - e) - 95 * a))
+    if e > 0 and a < 1: links, oben = menue(u); y = lege(y, links, int(-600 * (1 - e) - 620 * a), 0, min(1, 3 * e)); y = lege(y, oben, 0, int(-110 * (1 - e) - 115 * a))
     if t < 4.2: p = weg([(0, 1290, 860), (0.35, 1260, 850), (1.18, 168, 612), (2.05, 168, 612), (2.9, 760, 760)], t); maus(y, *p, druck=(t - 1.42) / 0.45 if t > 1.42 else None, k=weich(t / 0.25) * (1 - weich((t - 3.6) / 0.4)))
     return schild(y, 'Naturgarten', (t - 4.1) / 0.45) if t > 4.1 else y
 def garten(vor, neu, lauf_, titel, ersatz, ab=14, w=None):
@@ -198,7 +202,7 @@ def regnen(n, t, N):
 
 # ---- what it bears, what it costs, the plan ----
 def kosten(n, t, N):
-    s = 1.05 + 0.02 * t; y = look(stand('naturgarten_600', s), 'tag'); y = (cv2.GaussianBlur(y, (0, 0), 10) * 0.8).astype(np.uint8); u = cv2.cvtColor(merk(W + '/ui/u3b.png', cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); e = aus(t / 0.42); q = u[84:1062, 1235:1915]; z = 1.30 + 0.04 * t; q = cv2.resize(q, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)
+    s = 1.05 + 0.02 * t; y = look(stand('naturgarten_600', s), 'tag'); y = (cv2.GaussianBlur(y, (0, 0), 10) * 0.8).astype(np.uint8); u = cv2.cvtColor(merk(W + '/ui/u3b.png', cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); e = aus(t / 0.42); q = u[93:1062, 1235:1915]; z = 1.30 + 0.04 * t; q = cv2.resize(q, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)
     return lege(y, q, B / 2 - q.shape[1] / 2 + 420 * (1 - e), 70 - 60 * t, min(1, 2.5 * e))
 def plan(n, t, N):
     """the sheets come out of the printer"""
