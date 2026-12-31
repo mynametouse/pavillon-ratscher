@@ -195,6 +195,11 @@ if __name__ == '__main__':
     with open(os.path.join(ziel, 'garten.html'), 'w', encoding='utf8') as g: g.write(seite(js))
     V = [z.split() for z in lies(os.path.join(HIER, 'vorrat.txt')).split('\n') if z.strip() and not z.startswith('#')]  # (a second word: „laptop“ or „handy“ only)
     weg = [v[0] for v in V if not os.path.exists(os.path.join(ziel, '..', v[0]))]
+    if weg:
+        # (going live, planer-live.yml fetches nothing of the website but the folder of the planner: then its list of files says what lies there)
+        r = subprocess.run(['git', '-C', os.path.join(ziel, '..'), 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True)
+        alle = set(r.stdout.split('\n'))
+        weg = [v for v in weg if v not in alle]
     if weg: ende('vorrat.txt names files the website does not have any more: ' + ', '.join(weg))
     neben = sorted('lazy/' + f for f in os.listdir(os.path.join(ziel, 'lazy')) if f.startswith('ferne-'))
     with open(os.path.join(ziel, 'vorrat.json'), 'w', encoding='utf8') as g: json.dump([js, *neben, *(['../' + v[0], v[1]] if len(v) > 1 else '../' + v[0] for v in V)], g, indent=0)
