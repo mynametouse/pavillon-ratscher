@@ -67,6 +67,7 @@ jobs:
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
       - name: Werkzeuge
         run: |
           mkdir -p viz3/dist
@@ -137,6 +138,7 @@ jobs:
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
@@ -186,6 +188,7 @@ jobs:
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
