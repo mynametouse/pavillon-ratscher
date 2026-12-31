@@ -3,6 +3,7 @@
 //   node viz3/extra/entwurf/testfeld.mjs                    all 15 gardens on all plots (some minutes on four cores): table, objections, a sheet of all plans
 //     --schnell            each plot with three gardens, each garden on many plots: about a minute
 //     --orte a,b   --ideen a,b   --boden sand,ton,nass     only these (a part of a plot's name is enough: --orte hang)
+//     --klein              the small plots instead (klein.mjs): terraced houses, front gardens, allotments, corners, yards; --alles: both fields
 //     --aus DIR            where it writes (default: viz3/out/testfeld): tabelle.tsv, bildbogen.html, plaene/*.svg
 //     --antworten '{"wofuer":["essen"]}'      --ohne3d (no walls, steps and costs)   --bilder (sheets as PNG, one for each plot, with Playwright)
 // It ends with 1 when a design has a fault nobody should see („schwer“). What the columns and the objections mean: messen.mjs; the plots: gelaende.mjs; docs/features/entwurf.md
@@ -14,7 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url)),
-  WURZEL = path.join(HIER, '../..');
+  WURZEL = path.join(HIER, '../..'),
+  r2 = v => Math.round(v * 100) / 100;
 // the modules as the planner's page has them, with its seams (test/planer_entwuerfe_kopie.py): only there the ground can be shaped, and walls, steps and costs are the real ones
 function kopie() {
   const Z = fs.mkdtempSync(path.join(os.tmpdir(), 'testfeld-'));
@@ -33,7 +35,9 @@ async function haupt() {
   const A = process.argv.slice(2),
     wert = n => (A.includes(n) ? A[A.indexOf(n) + 1] : null),
     liste = n => (wert(n) || '').split(',').filter(Boolean),
-    { FELD, BODEN } = await import('./gelaende.mjs'),
+    { FELD: GROSS, BODEN } = await import('./gelaende.mjs'),
+    { KLEIN } = await import('./klein.mjs'),
+    FELD = A.includes('--klein') ? KLEIN : A.includes('--alles') ? { ...GROSS, ...KLEIN } : GROSS,
     { ENTVORLAGEN } = await import('../../src/entwurf/entwurf_vorlagen.js'),
     aus = path.resolve(wert('--aus') || path.join(WURZEL, 'out/testfeld')),
     trifft = (id, S) => !S.length || S.some(s => (id === s ? true : id.includes(s) && !(S.includes(id) && s !== id))),
@@ -67,7 +71,7 @@ async function haupt() {
         weiter = () => (Q.length ? w.postMessage(Q.shift()) : w.terminate().then(fertig));
       w.on('message', m => {
         if (m.bereit) return weiter();
-        Z.push(m);
+        if (!m.ohne) Z.push(m);
         if (process.stdout.isTTY) process.stdout.write(`\r${Z.length}  `);
         weiter();
       });
@@ -111,7 +115,9 @@ function bogen(aus, Z, orte) {
       orte
         .map(o => {
           const L = Z.filter(z => z.ort === o);
-          return L.length ? `<section id="${o}"><h2>${o}, ${L.find(z => z.m2)?.m2 ?? '?'} m² Garten</h2><div>${L.map(karte).join('')}</div></section>` : ''; // prettier-ignore
+          const form = L.find(z => z.form)?.form ?? 1,
+            spalten = form > 2.1 ? 3 : form > 1.35 ? 4 : 5;
+          return L.length ? `<section id="${o}"><h2>${o}, ${L.find(z => z.m2)?.m2 ?? '?'} m² Garten</h2><div style="grid-template-columns:repeat(${spalten},1fr)">${L.map(karte).join('')}</div></section>` : ''; // prettier-ignore
         })
         .join('') +
       '</html>'
@@ -133,7 +139,8 @@ async function bilder(aus, orte) {
 async function arbeiter() {
   await import('../../src/gbau/gb_innen.js');
   await import('../../src/gbau/gb_mehr.js');
-  const [{ FELD, BODEN, nass }, { messe, urteile }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }, { GBKAT }, { GBIDEEN }, { ENTWPRUEF }, { ENTWLAGE }, { ENTWSTUFEN }, { GGDATEN }] = await Promise.all([
+  const { KLEIN } = await import('./klein.mjs');
+  const [{ FELD: GROSS, BODEN, nass }, { messe, urteile }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }, { GBKAT }, { GBIDEEN }, { ENTWPRUEF }, { ENTWLAGE }, { ENTWSTUFEN }, { GGDATEN }] = await Promise.all([
     './gelaende.mjs', './messen.mjs', '../../src/entwurf/entwurf.js', '../../src/entwurf/entwurf_vorlagen.js', '../../src/entwurf/entwurf_bild.js', '../../src/grund/entwuerfe/entw_motor.js',
     '../../src/grund/klima/passt.js', '../../src/gplan/gplan_model.js', '../../src/gbau/gb_liste.js', '../../src/gbau/gb_bau.js', '../../src/gbau/gb_katalog.js',
     '../../src/gbau/gb_ideen.js', '../../src/grund/entwuerfe/entw_pruef.js', '../../src/grund/entwuerfe/entw_lage.js', '../../src/grund/entwuerfe/entw_stufen.js', '../../src/gg/gg_dinge_daten.js'].map(f => import(f))), // prettier-ignore
@@ -176,8 +183,8 @@ async function arbeiter() {
     const z = { ort, idee, boden };
     try {
       if (da.key !== ort + boden) {
-        let site = FELD[ort]();
-        site = { ...site, land: 'BY', ort: { ...site.ort, bundesland: 'BY', boden: BODEN[boden] } };
+        let site = (GROSS[ort] || KLEIN[ort])();
+        site = { ...site, formen: true, land: 'BY', ort: { ...site.ort, bundesland: 'BY', boden: BODEN[boden] } };
         if (BODEN[boden].nass) site = nass(site);
         // (the law is asked for the state of the packet, as in the planner)
         globalThis.GRUNDSTUECK = { id: 'pruef-feld', ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
@@ -192,8 +199,10 @@ async function arbeiter() {
         haken.gern = id => (urteil(id) ? urteil(id) === 'ja' : null);
         da = { key: ort + boden, site, L, haken, K: ENTVORLAGEN.fuer(L, antworten) };
       }
-      const { site, L, haken } = da,
-        K = da.K.find(a => a.K.id === idee).K,
+      const { site, L, haken } = da;
+      // (some templates are made for some plots only, and nobody is offered them elsewhere)
+      if (!da.K.some(a => a.K.id === idee)) return parentPort.postMessage({ ...z, ohne: true });
+      const K = da.K.find(a => a.K.id === idee)?.K,
         t0 = performance.now(),
         g = ENTWURF.schritte(L, K, antworten, { ...haken, versuche: 1, streng: true });
       let [D, lang, t] = [null, 0, t0];
@@ -211,7 +220,13 @@ async function arbeiter() {
       z.ms = Math.round(t - t0);
       z.schritt = Math.round(lang);
       z.svg = `plaene/${ort}-${idee}.svg`;
-      fs.writeFileSync(path.join(aus, z.svg), ENTBILD.plan(D, { b: 700, umfeld: 2, fragment: `${ort}-${idee}-` }));
+      // (a long narrow plot lies on its side, north on the left, as in the window)
+      const X = site.boundary.map(p => p[0]),
+        Y = site.boundary.map(p => p[1]),
+        [bx, by] = [Math.max(...X) - Math.min(...X) + 4, Math.max(...Y) - Math.min(...Y) + 4],
+        quer = by > 1.2 * bx;
+      z.form = r2(quer ? by / bx : bx / by);
+      fs.writeFileSync(path.join(aus, z.svg), ENTBILD.plan(D, { b: 700, umfeld: 2, dreh: quer ? 90 : 0, fragment: `${ort}-${idee}-` })); // prettier-ignore
       let I = null;
       if (!ohne3d) {
         const t2 = performance.now();
