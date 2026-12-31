@@ -1,7 +1,7 @@
 // planer: how the panel of „Das habe ich gefunden“ looks (funde.js puts it into the page once). Colours and shapes are those of today's garden planner
 // (shell/css/layout.css: --paper, --ink, --plate …), with their values as a fallback for the small page.
 export const FUNDESTIL = `
-.gp-fu{--p:var(--paper,#eceee8);--i:var(--ink,#23241f);--m:var(--muted,#666a61);--l:var(--line,#cfd3c8);--t:var(--plate,#e2e5dd);--gut:#3f6b3a;--weg:#9c3a2a;
+.gp-fu{--p:var(--paper,#eceee8);--i:var(--ink,#23241f);--m:var(--muted,#5d6158);--l:var(--line,#cfd3c8);--t:var(--plate,#e2e5dd);--gut:#3f6b3a;--weg:#9c3a2a;
   box-sizing:border-box;display:flex;flex-direction:column;gap:11px;width:100%;height:100%;min-height:0;padding:16px 16px 14px;overflow:hidden auto;
   background:var(--p);color:var(--i);font:400 13.5px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif)}
 .gp-fu *{box-sizing:border-box}
@@ -27,6 +27,7 @@ export const FUNDESTIL = `
 .gp-fu-r>.gp-fu-k{flex:1 1 0}
 .gp-fu-link{padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px}
 .gp-fu-link:hover{text-decoration-color:currentColor}
+@media (pointer:coarse){.gp-fu-link{min-height:32px}}
 /* the one place that changes: what is uncertain, or the thing chosen */
 .gp-fu-karte{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:12px;background:var(--t)}
 .gp-fu-karte b{font-weight:600}

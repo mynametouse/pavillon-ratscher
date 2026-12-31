@@ -15,6 +15,7 @@ import { GPFENSTER } from '../src/grund/ablage/gaerten_fenster.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { LADEWAHL } from './laden_wahl.js';
+import { SCHAU } from './schau.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
@@ -140,12 +141,19 @@ function einmalWillkommen() {
   trag(alle, k);
   addEventListener('pagehide', () => trag(k, alle, true));
 }
-// what one looks at until the garden stands there: its plan (the sentence and the bar lie below it) – and, the first time, beside it what one could begin with (laden_wahl.js)
+// what one looks at until the garden stands there: the show with one's own plot (schau.js), else its plan (the sentence and the bar lie below it) – and, the first time, beside
+// it what one could begin with (laden_wahl.js)
 function riss(p) {
   const el = document.getElementById('ladebild');
   if (!el) return;
   const { links, unten } = LADEWAHL.auf(el, p),
     i = new Image();
+  try {
+    if (SCHAU.auf(el, p, { links, unten })) return;
+  } catch (e) {
+    console.warn('no show while loading:', e); // (then the plan)
+    el.classList.remove('mit-schau');
+  }
   i.alt = '';
   i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - 130 - unten), links })); // prettier-ignore
   el.prepend(i);
@@ -169,6 +177,7 @@ const id = Q.get('g');
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
     ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })
+  .then(p => (SCHAU.farben(p), p))
   .then(async p => {
     // (which functions this visitor has, src/grund/funktionen.js: asked when the page began, long since answered)
     await Promise.race([window.SEITE_ICH, new Promise(ja => setTimeout(ja, 4000))]);

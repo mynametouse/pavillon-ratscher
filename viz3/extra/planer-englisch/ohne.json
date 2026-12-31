@@ -555,5 +555,10 @@
 "platz-frei:platten platz-frei:kies platz-frei:splitt platz-frei:holz holzdeck hirnplatz",
 "weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster",
 "{0} Euer Garten hier bleibt gespeichert.",
-"{0} {1} Lichter"
+"{0} {1} Lichter",
+"Konto",
+"Mit E-Mail und Passwort anmelden, Gärten sichern und auf jedem Gerät weiter planen.",
+"Die Mappe wie vom Gartenbüro: Plan im Maßstab, Bauplan, Bauzeitenplan, Pflanzen je Beet, Einkauf.",
+"UID:{0}@gartenplaner",
+"RRULE:FREQ=YEARLY;BYMONTH={0};BYDAY=1SA"
 ]

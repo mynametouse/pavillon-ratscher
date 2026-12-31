@@ -62,3 +62,9 @@ natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
 planer_ankunft:handy
+planer_schau:laptop
+planer_schau:handy
+planer_schau:ruhig
+planer_zugang:seiten
+planer_zugang:garten
+planer_zugang:handy

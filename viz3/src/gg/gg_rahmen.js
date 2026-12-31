@@ -105,6 +105,8 @@ export const GG = (() => {
     fuss: null, // where the walker stood last
     last: { bau: 0, pfl: -1 },
   };
+  // (the planner for any garden is a page like others: there the Tab key goes from button to button, for whoever uses no mouse; in this garden it changes the view)
+  const JEDER = !!window.GRUNDSTUECK;
   // The new workplace is on for people at a desk and where it speaks to fingers (the planner); other phones keep the old windows, and so do the tests of those.
   // v25-menue (lead, 23.12.2026: a laptop's window pulled narrow showed the old windows): with a mouse or a trackpad from 640 × 460 on – the library waits
   // folded there (gg/gg_bibliothek.js), the bar and the lever show signs instead of words
@@ -293,7 +295,7 @@ export const GG = (() => {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
-      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
+      wie: `${T('Tab')} ${JEDER ? 'geht von Knopf zu Knopf, Enter drückt ihn' : 'wechselt Plan · Vogelblick · Zu Fuß'}. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
       finger: 'Unten: Plan, Vogelblick, zu Fuß. Das Auge zeigt nur den Garten.',
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
@@ -940,7 +942,7 @@ export const GG = (() => {
       ['plan', 'vogel', 'fuss']
         .map(
           k =>
-            `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]} (Tab wechselt die Ansicht)">${ic(k)}${VNAME[k]}</button>`
+            `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]}${JEDER ? '' : ' (Tab wechselt die Ansicht)'}">${ic(k)}${VNAME[k]}</button>`
         )
         .join('') +
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
@@ -1690,6 +1692,7 @@ export const GG = (() => {
         if (safe(() => (!t.o.wenn || t.o.wenn()) && t.fn(e) === true, false)) return stop();
       }
       if (k === 'tab') {
+        if (JEDER) return;
         if (!e.repeat) {
           const L = ['plan', 'vogel', 'fuss'];
           ansicht(L[(L.indexOf(v) + (e.shiftKey ? 2 : 1)) % 3]);
