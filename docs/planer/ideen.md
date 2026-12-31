@@ -30,7 +30,7 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 
 Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus alten Fenstern voller Sukkulenten, und der Katalog hat nichts dergleichen. Seit dem 31.12.2026 zeichnet der Planer es selbst (`id_altglas.js`, rund 42.700 Dreiecke, 2,12 × 1,85 m, 2,29 m hoch): fünfeckig, vorn offen, abblätternder Lack, drei Borde und ein Eisengestell mit 34 Töpfen, abgemessen an dem Bild.
 
-- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er nie an, mit nur einem Blick auf 8.442 bei etwa zehn.
+- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er zweimal zu Unrecht an, beide Male knapp (.56 und .62: eine Terrasse aus alten Fenstern, ein verwittertes Holzhaus), mit nur einem Blick auf 8.442 bei elf.
 - **Hinstellen:** „In meinen Garten“ stellt es auf Kies, daneben nur, was auf dem Bild ist (`BAUE.altglas` in `id_ecke.js`). Einzeln steht es beim Antippen eines Gewächshauses mit zur Wahl.
 - **Teilen:** Sein Name `eigen-h…-glas` sagt Größe, Farben und Inhalt. Es ist nichts aus einem Foto darin, deshalb steht es auf jedem Gerät so da, auch im geteilten Garten.
 - **Noch nicht:** die Farben von Holz und Lack aus dem Bild (`IDALTGLAS.id({ holz, lack })` kann es schon) und die Höhe am Regler.
