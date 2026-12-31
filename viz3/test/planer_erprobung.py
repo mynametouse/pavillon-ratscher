@@ -92,6 +92,8 @@ try:
                         ck(f'{s}: no link of ours leads nowhere', not tot, str(tot[:4]))
                 ck('looking at the pages sends nothing and keeps nothing', not M.gesendet and M.E('localStorage.length') <= 3, str(M.gesendet) + M.E('Object.keys(localStorage).join()')); M.ctx.close()
             M = Mensch(b, 'dunkel', color_scheme='dark'); M.pg.goto(W + 'offen', wait_until='load'); M.ruhe(300); M.bild('willkommen', voll=True); M.ctx.close()
+            M = Mensch(b, 'recht'); M.pg.goto(W + 'planer/neu', wait_until='load'); M.pg.wait_for_selector('#tafel h1, #tafel h2'); M.ruhe(600); M.bild('karte')
+            ck('on the map page the legal links stand in the head and nothing lies on them', M.E("(L => L.length === 2 && L.every(a => { const r = a.getBoundingClientRect(); return r.top < 46 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }))([...document.querySelectorAll('.er-recht a')])")); M.ctx.close()
             M = Mensch(b, 'impressum'); M.pg.goto(W + 'datenschutz', wait_until='load'); t = M.pg.inner_text('main'); M.ctx.close(); ck('name and address stand in the privacy page', 'Erika Muster' in t and 'test@example.org' in t and 'bevor der Test beginnt' not in t)
             h = open(os.path.join(projekt, 'seite/planer/garten.html'), encoding='utf8').read()
             ck('the private garden is not named in the pages', not any(w in h.replace('pavillon-ratscher', '') for w in ('Falko', 'Sarah', 'Christoph', 'Schleusingen')), '')

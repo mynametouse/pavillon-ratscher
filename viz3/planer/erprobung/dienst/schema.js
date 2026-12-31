@@ -2,6 +2,9 @@
 // browser. leute: who (von: by which invitation; n: how many entries) · post: what came from them, counted up in the browser (nr): what is sent twice is kept once · bild: pictures by
 // themselves · zaehler: small counters (the next free second of the address search, wrong passwords of this hour, how much came today) · thema, thema_post: what Claude has put together from
 // the messages, and what Falko says to it · einstellung: password (salted), imprint, open or closed, what may be improved without a click · marke: who is logged in to the evaluation
+// ENDE: the last day of the answers. The pages promise it (bauen.py writes the date into them), and the service keeps the promise by itself: the first question of anybody after that day
+// deletes everything (dienst.js)
+export const ENDE = '2027-03-31';
 export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS leute ( id TEXT PRIMARY KEY, von TEXT NOT NULL, seit INTEGER NOT NULL, zuletzt INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0 )',
   'CREATE TABLE IF NOT EXISTS post ( id TEXT NOT NULL, nr INTEGER NOT NULL, art TEXT NOT NULL, t INTEGER NOT NULL, da INTEGER NOT NULL, daten TEXT NOT NULL, PRIMARY KEY (id, nr) )',

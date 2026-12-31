@@ -5,6 +5,7 @@ import { d1 } from '../../../tools/erprobung/d1.mjs';
 import { dienst, sauber, darfStand, STAND, GRENZEN } from '../../planer/erprobung/dienst/dienst.js';
 import { satz } from '../../planer/erprobung/dienst/zugang.js';
 import { mitImpressum } from '../../planer/erprobung/dienst/seiten.js';
+import { ENDE } from '../../planer/erprobung/dienst/schema.js';
 import { POST, NAME, saeubere } from '../../planer/erprobung/post.js';
 import { werte, umux, mitte, mittel, spanne, geraet, zelle, csv } from '../../planer/erprobung/rechnen.js';
 import { AUFGABEN, SCHLUSS } from '../../planer/erprobung/aufgaben.js';
@@ -114,6 +115,28 @@ test('what does not fit is refused: form, size, foreign pages, unknown kinds', a
   assert.equal(sauber({ nr: 1, art: 'meldung', t: T0, d: { bild: 'data:text/html;base64,AAAA' } }, T0).bild, null);
 });
 
+test('after the promised day everything is deleted by itself, once', async () => {
+  const env = neu(), auf = await falko(env), nach = Date.parse(ENDE + 'T23:00:00Z');
+  await frage(env, 'POST', 'post', { id: ID(1), von: 'offen', L: [{ nr: 1, art: 'meldung', t: T0, d: { text: 'x' } }] });
+  assert.equal((await (await frage(env, 'GET', 'stand', undefined, {}, nach - 2 * 36e5)).json()).frei, 'nein');
+  assert.equal(env.DB.roh.prepare('SELECT COUNT(*) AS n FROM post').get().n, 1);
+  assert.equal((await (await frage(env, 'GET', 'stand', undefined, {}, nach)).json()).frei, 'aus');
+  assert.equal(env.DB.roh.prepare('SELECT COUNT(*) AS n FROM post').get().n, 0);
+  assert.equal((await frage(env, 'POST', 'post', { id: ID(1), von: 'offen', L: [{ nr: 2, art: 'start', t: nach, d: {} }] }, {}, nach)).status, 410);
+  assert.equal((await frage(env, 'POST', 'anmelden', { wort: WORT }, {}, nach)).status, 200, 'Falko still gets in');
+  assert.ok(auf);
+});
+test('pictures: so many a day, after that the words alone', async () => {
+  const env = neu(), alt = GRENZEN.bilderJeTag, bild = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+  GRENZEN.bilderJeTag = 2;
+  try {
+    for (const p of [1, 2, 3]) assert.equal((await frage(env, 'POST', 'post', { id: ID(p), von: 'offen', L: [{ nr: 1, art: 'meldung', t: T0, d: { text: 'x', bild } }] })).status, 200);
+  } finally {
+    GRENZEN.bilderJeTag = alt;
+  }
+  assert.deepEqual(env.DB.roh.prepare('SELECT id FROM bild ORDER BY id').all().map(z => z.id), [ID(1), ID(2)]);
+  assert.deepEqual(env.DB.roh.prepare('SELECT daten FROM post ORDER BY id').all().map(z => JSON.parse(z.daten).bild), [true, true, false]);
+});
 test('nobody can fill the database alone', async () => {
   const env = neu();
   const L = n0 => Array.from({ length: GRENZEN.stapel }, (_, i) => ({ nr: n0 + i + 1, art: 'schritt', t: T0, d: {} }));

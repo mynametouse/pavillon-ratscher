@@ -175,6 +175,14 @@ export const SUCHE = (() => {
       zoom = rang >= 28 || nr ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
     return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
+  // Some houses are entered with their number in the name of the street („Musterweg 6“ and no house number), and would be shown from far above like a street. What the person has typed
+  // tells them from a street that is really called „Straße 12“
+  function nummer(t, q) {
+    const m = t.nr ? null : /^(.*[^\d\s])\s+(\d{1,4})\s?([a-z]?)$/i.exec(t.strasse);
+    if (!m || /^(stra(ß|ss)e|weg|platz|gasse|allee|ring|pfad|zeile|parzelle)$/i.test(m[1])) return t;
+    if (!new RegExp(`(^|\\D)${m[2]}\\s?${m[3]}($|[^\\da-z])`, 'i').test(q)) return t;
+    return { ...t, strasse: m[1], nr: m[2] + m[3], haus: true, zoom: 19 };
+  }
   async function finde(text, { holen = (...a) => fetch(...a) } = {}) {
     const k = koordinaten(text);
     if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
@@ -186,7 +194,7 @@ export const SUCHE = (() => {
     // (the same street comes in pieces, a town as a point and as an area: once is enough)
     const da = new Set();
     return (Array.isArray(L) ? L : [])
-      .map(treffer)
+      .map(t => nummer(treffer(t), q))
       .filter(t => Number.isFinite(t.lat) && Number.isFinite(t.lon))
       .filter(t => {
         const s = t.name + '|' + t.dazu;

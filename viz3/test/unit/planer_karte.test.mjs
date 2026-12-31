@@ -312,6 +312,23 @@ test('the search did not get through: one more try a second later, not when the 
   assert.equal(z3.length, 2, 'too many questions: not one more there, once the second service');
 });
 
+test('a house whose number stands in the name of its street is a house all the same; a street with a number for a name stays one', async () => {
+  const holen = strasse => async () => ({ ok: true, json: async () => [{ lat: '51', lon: '11', name: 'Museum', place_rank: 22, address: { road: strasse, town: 'Musterdorf', state: 'Thüringen' }, boundingbox: ['50.98', '51.02', '10.98', '11.02'] }] }), // prettier-ignore
+    was = async (q, strasse) =>
+      (([t]) => [t.strasse, t.nr, t.haus, t.zoom])(await SUCHE.finde(q, { holen: holen(strasse) }));
+  assert.deepEqual(await was('Musterweg 6, Musterdorf Museum', 'Musterweg 6'), ['Musterweg', '6', true, 19]);
+  assert.deepEqual(await was('Musterweg 6 b Musterdorf', 'Musterweg 6b'), ['Musterweg', '6b', true, 19]);
+  for (const [q, s] of [
+    ['Straße 12, Musterdorf', 'Straße 12'],
+    ['Museum Musterdorf', 'Musterweg 6'],
+    ['Musterweg 16, Musterdorf', 'Musterweg 6'],
+  ]) {
+    // prettier-ignore
+    const [, nr, haus, zoom] = await was(q, s);
+    assert.ok(nr === '' && !haus && zoom < 17, q);
+  }
+});
+
 test('the first service is full: the second one answers in the same words (product test: many people at once)', async () => {
   const U = [],
     photon = { type: 'FeatureCollection', features: [

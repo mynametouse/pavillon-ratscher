@@ -4,15 +4,18 @@
                               models and sounds the planner asks for, out of viz3/dist, without anything of Falko's own garden
     <folder>/functions, dienst, wrangler.toml     the little service with its database
 Needs viz3/dist (the website as a store of pictures) with viz3/dist/planer built. Name and address of who runs the test, the password and whether it is open stand in the database: Falko
-sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID of the database · LOESCHEN the day by which everything is deleted
+sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID of the database
     VORSCHAU=ja   <folder>/seite is the folder gartenprobe/ of the present website instead: it borrows the pictures one floor up, keeps nothing and shows invented people (vorschau.js)
 """
 import glob, hashlib, html, json, os, re, shutil, subprocess, sys, time
 HIER = os.path.dirname(os.path.abspath(__file__)); PLANER = os.path.dirname(HIER); VIZ = os.path.dirname(PLANER); DIST = os.path.join(VIZ, 'dist')
 projekt = os.path.abspath(sys.argv[1]); ziel = os.path.join(projekt, 'seite')
 U = lambda n, d='': os.environ.get(n, '').strip() or d
-ADRESSE, LOESCHEN, NAME = U('ADRESSE', 'https://gartenprobe.pages.dev').rstrip('/'), U('LOESCHEN', '31. März 2027'), U('NAME', 'gartenprobe')
+ADRESSE, NAME = U('ADRESSE', 'https://gartenprobe.pages.dev').rstrip('/'), U('NAME', 'gartenprobe')
 VORSCHAU = U('VORSCHAU') == 'ja'
+# the day by which everything is deleted: the service keeps to the same one (dienst/schema.js)
+ENDE = re.search(r"ENDE = '(\d{4})-(\d\d)-(\d\d)'", open(os.path.join(HIER, 'dienst', 'schema.js'), encoding='utf8').read())
+LOESCHEN = f"{int(ENDE[3])}. {'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split()[int(ENDE[2]) - 1]} {ENDE[1]}"
 def ende(t): sys.exit('erprobung/bauen.py: ' + t)
 def lies(p): return open(p, encoding='utf8').read()
 def schreib(p, t):
@@ -75,7 +78,8 @@ def main():
             if 'PLANER_SUCHPLATZ' not in t: ende('planer/neu.html: no head any more')
             a = '<ol class="schritte" id="schritte"></ol>'
             if t.count(a) != 1: ende('planer/neu.html: no place for the links')
-            t = t.replace(a, a + f'<nav class="er-recht">{recht}</nav><style>.er-recht{{position:fixed;left:20px;bottom:7px;z-index:5;display:flex;gap:14px;font-size:12px;opacity:.75}}.er-recht a{{color:inherit;text-underline-offset:2px}}@media (max-width:760px){{.er-recht{{display:none}}}}</style>')
+            # (in the head, where nothing lies beneath; on a small screen one goes back to the first page for them)
+            t = t.replace(a, a + f'<nav class="er-recht">{recht}</nav><style>.er-recht{{display:flex;gap:18px;margin-left:auto;font-size:13px;opacity:.8}}.er-recht+*{{margin-left:0!important}}.er-recht a{{color:inherit;text-underline-offset:3px}}@media (max-width:1020px){{.er-recht{{display:none}}}}</style>')
         if f == 'garten':
             a = 'data-gp-teilen'
             i = t.find(a)

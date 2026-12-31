@@ -16,7 +16,7 @@
 // What is to be improved is Falko's word: Claude may begin with a subject only when it stands at „verbessern“ or when the setting `auto` covers it, and the service itself sees to that.
 // Kept: nothing about the caller. The address (IP) is not read, the browser's name comes only from the page itself, after consent.
 import { claude } from './zugang.js';
-import { SCHEMA } from './schema.js';
+import { ENDE, SCHEMA } from './schema.js';
 const ARTEN = new Set(['start', 'seite', 'schritt', 'aufgabe', 'meldung', 'fehler', 'schluss', 'tempo', 'weg']);
 export const GRENZEN = {
   koerper: 420e3, // one request (characters): a picture of up to 300 kB and some text
@@ -24,13 +24,15 @@ export const GRENZEN = {
   bild: 340e3,
   stapel: 60, // entries in one request
   jePerson: 1500, // entries altogether
+  bilderJeTag: 200, // (the free database holds 500 MB)
   jeTag: 40e3,
   neueJeTag: 600,
   falsch: 40, // wrong passwords in an hour, from everybody together
   schritt: 1100, // ms between two questions to the address search
   seite: 400, // rows the evaluation gets at once
 };
-const TAG = 864e5;
+const TAG = 864e5,
+  VORBEI = Date.parse(ENDE + 'T22:00:00Z'); // (midnight in Germany)
 const antwort = (d, status = 200, kopf = {}) =>
   new Response(JSON.stringify(d), {
     status,
@@ -133,7 +135,10 @@ async function nimm(req, env, jetzt) {
   const S = [
     db.prepare('INSERT INTO leute (id, von, seit, zuletzt, n) VALUES (?1, ?2, ?3, ?3, ?4) ON CONFLICT (id) DO UPDATE SET zuletzt = ?3, n = n + ?4').bind(q.id, von, jetzt, L.length),
   ];
+  let bilder = L.filter(e => e.bild).length;
+  if (bilder && (await zaehle(db, 'bild-' + tag, bilder)) > GRENZEN.bilderJeTag) bilder = 0; // (too many today: the words are kept, the picture is not)
   for (const e of L) {
+    if (e.bild && !bilder) Object.assign(e, { bild: null, daten: e.daten.replace('"bild":true', '"bild":false') });
     S.push(db.prepare('INSERT OR IGNORE INTO post (id, nr, art, t, da, daten) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(q.id, e.nr, e.art, e.t, jetzt, e.daten));
     if (e.bild) S.push(db.prepare('INSERT OR IGNORE INTO bild (id, nr, da, daten) VALUES (?1, ?2, ?3, ?4)').bind(q.id, e.nr, jetzt, e.bild));
   }
@@ -204,6 +209,13 @@ async function antworte(req, env, jetzt) {
     weg = url.pathname.replace(/^\/api\//, '').replace(/\/$/, ''),
     was = req.method + ' ' + weg,
     db = env.DB;
+  // the day everything is to be gone by has passed
+  if (jetzt >= VORBEI && (await lies(db, 'geloescht')) !== 'ja') {
+    await loesche(db, '');
+    await db.batch(['thema', 'zaehler'].map(t => db.prepare(`DELETE FROM ${t}`)));
+    await setze(db, 'frei', 'aus');
+    await setze(db, 'geloescht', 'ja');
+  }
   // (only our own pages may write: another site cannot send anything in a visitor's name)
   const woher = req.headers.get('origin');
   if (req.method !== 'GET' && woher && woher !== url.origin) return nein(403, 'von einer fremden Seite');

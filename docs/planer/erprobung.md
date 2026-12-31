@@ -47,12 +47,23 @@ Tester schreibt ─► Datenbank ─► Claude liest und fasst zu Themen zusamme
 ## Was gespeichert wird
 
 Eine Zufallsnummer, die Antworten, welche Schritte jemand gemacht hat und wie lange, Fehler der Seite, Browser, Grafikkarte, Bilder je Sekunde. Nicht: Name, IP-Adresse, Lage oder Aussehen des
-Gartens (außer der Tester schickt ihn selbst mit). „Meine Angaben“ löscht jederzeit alles. Spätestens am 31. März 2027 wird alles gelöscht (Auswertung, ganz unten).
+Gartens (außer der Tester schickt ihn selbst mit). „Meine Angaben“ löscht jederzeit alles. Spätestens am 31. März 2027 wird alles gelöscht: in der
+Auswertung ganz unten, und falls das niemand tut, vom Dienst selbst bei der ersten Anfrage danach (`ENDE` in `dienst/schema.js`; die Seiten nennen dasselbe Datum).
+
+## Generalprobe
+
+`tools/erprobung/ansturm.py`, gestartet durch einen Zweig `ansturm/<name>` (`erprobung-ansturm.yml`, Adresse in `tools/erprobung/ansturm.txt`): 17 Rechner, je bis zu drei Besucher, alle innerhalb einer
+Minute, jeder mit einem eigenen Grundstück. Die Orte sind Museen und Gedenkstätten mit Garten in allen 16 Ländern. Nicht ohne Grund wiederholen, die Karten gehören anderen.
+
+**31.12.2026, 11:15, 51 Besucher, Vorschau:** 39 kamen in ihren Garten, bei 38 davon stand die Grenze von selbst, kein Fehler der Seite. Zehn scheiterten nur am Prüfrechner: Die Ämter von Nordrhein-Westfalen,
+Hamburg, Schleswig-Holstein und Sachsen-Anhalt antworten Rechenzentren nicht, Menschen zu Hause schon (`karte.md`). Einer sah sein Haus nur von weit oben (Hausnummer steht dort im Straßennamen, behoben), einem
+kam das Skript mit einem Klick zuvor. Nominatim antwortete allen, die kleinen OpenStreetMap-Server brauchten länger als die eiligen Besucher warteten; Häuser, Bäume und Hecken kommen aus anderen Quellen.
+Von der Einwilligung bis zur Grenze vergingen auf einem freien Rechner 6 bis 20 Sekunden, bis der Garten steht 30 bis 55.
 
 ## Grenzen, die man kennen muss
 
 - Cloudflare kostenlos: 100.000 geschriebene Zeilen am Tag. Ein Tester braucht rund 150 bis 200, das reicht für mehrere hundert Leute am Tag.
-- Die Adresssuche (Nominatim) erlaubt einer Website eine Frage je Sekunde, von allen Besuchern zusammen. Die Testseite stellt sie deshalb an (`/api/platz`), nach sechs Sekunden Wartezeit oder bei
-  einer Absage antwortet Photon (`viz3/src/grund/karte/suche.js`).
+- Die Adresssuche (Nominatim) erlaubt einer Website eine Frage je Sekunde, von allen Besuchern zusammen. Die Testseite stellt sie deshalb an (`/api/platz`), wer länger als sechs Sekunden warten müsste oder eine
+  Absage bekommt, dem antwortet Photon (`viz3/src/grund/karte/suche.js`).
 - Open-Meteo (Klima und Wetter) ist nur für nicht kommerzielle Nutzung frei. Für ein verkauftes Produkt braucht es einen Vertrag oder eine andere Quelle.
 - Safari löscht gespeicherte Gärten nach sieben Tagen ohne Besuch. Die Seite rät deshalb zum Link.
