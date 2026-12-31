@@ -1,0 +1,10 @@
+# V66b: was man gerade schreibt, bleibt stehen, auch wenn sein Fenster neu gezeichnet wird; Tab führt ins nächste Maß; Buchstaben in einem Zahlenfeld sind Tasten des Gartens
+garten_rahmen
+garten_klar
+garten_griff_gg
+natur_entwurf:fenster
+natur_ordnung
+natur_handy:garten,fenster
+natur_einfuehrung
+v25_haerte:heil
+modus

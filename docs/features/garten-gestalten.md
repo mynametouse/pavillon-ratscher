@@ -38,6 +38,8 @@ Ansicht, Kameraflug, Platz-Finder, Maße, Ideen, Modelle, Aufbau …) haben eige
   R / Umschalt+R dreht · Strg+Z / Strg+Y · Strg+D Kopie. Zu Fuß gehen WASD, Leertaste, C/X/Z, E und Q wie im Spiel; die übrigen
   Spieltasten (Tagebuch, Inventar, Karte …) tun im Modus nichts. Zu Fuß gibt **Esc die Maus frei** (für Bibliothek und
   Eigenschaften) – erst das nächste Esc öffnet das Menü.
+- **In Feldern (V66b):** Wird ein Fenster neu gezeichnet, während man darin schreibt, bleibt das Feld mit Wort und Schreibmarke stehen (`gg_rahmen.js` `fill`, `schreibt`,
+  `schreibWeiter`). Was schon übernommen ist, gibt die Tasten wieder her. Tab führt ins nächste Maß. Ein Buchstabe in einem Zahlenfeld ist eine Taste des Gartens (R dreht).
 - **Was geplant ist, steht in jeder Ansicht im Garten** (Bauten wie bisher, geplante Pflanzen jetzt auch ohne den Schalter „im
   Garten“) und bleibt nach „Beenden“ stehen.
 - **Alte Fenster:** `?gartenalt=1`. Auf schmalen Bildschirmen (unter 900 × 500) bleiben vorerst die alten Fenster – das
