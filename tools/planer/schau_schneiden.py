@@ -26,6 +26,7 @@ KAPITEL = {
 
 def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
 def szene(von, name): return next(iter(sorted(glob.glob(os.path.join(von, f'[0-9][0-9]_{name}.mp4')))), None)
+def lang(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, check=True).stdout.strip().strip(','))
 
 
 def main():
@@ -34,7 +35,11 @@ def main():
         da = [(szene(von, n), a, e, v) for n, a, e, v in S]
         fehlt = [n for (n, *_), d in zip(S, da) if not d[0]]
         if fehlt: print(f'{k}: not there yet: {", ".join(fehlt)}'); streng and sys.exit(1)
-        da = [d for d in da if d[0]]
+        # (a scene that was cut shorter since: the last picture of it is the last one here, or the table would say the wrong times)
+        da = [(f, a, min(e, lang(f) - 0.04), v) for f, a, e, v in da if f]
+        for (n, a, e, _), d in zip([q for q in S if q[0] not in fehlt], da):
+            if d[2] < e - 0.1: print(f'{k}: {n} ends at {d[2]:.2f} s, not at {e} s')
+        da = [d for d in da if d[2] - d[1] > 0.4]
         if not da: continue
         L.append((k, t)); bild[k] = t + min(b, sum((e - a) / v for _, a, e, v in da) - 0.2)
         for f, a, e, v in da:

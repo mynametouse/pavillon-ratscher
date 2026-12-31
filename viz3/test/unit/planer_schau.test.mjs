@@ -7,6 +7,7 @@ import { SCHAUREIN as S } from '../../planer/schau_rein.js';
 import { SCHAUBILD } from '../../planer/schau_bild.js';
 import { KAPITEL as K } from '../../planer/schau_kapitel.js';
 import { RISS } from '../../src/grund/ablage/ablage_riss.js';
+import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
 const wo = p => new URL('../../' + p, import.meta.url),
   B = n => JSON.parse(fs.readFileSync(wo(`planer/beispiele/${n}.json`), 'utf8')),
   BEISPIELE = ['eben', 'hang', 'l-form', 'schrebergarten'],
@@ -73,9 +74,14 @@ test('jedes Kapitel hat seinen Satz, sein Bild und sein Englisch', () => {
     assert.ok((i + 1 < K.L.length ? K.L[i + 1][1] : K.dauer) - t >= 2.8, `${id}: zu kurz zum Lesen`);
     assert.ok(fs.existsSync(wo(`planer/schau/${id}.webp`)), id);
   });
-  assert.ok(fs.statSync(wo('planer/schau/schau.mp4')).size < 5.2e6);
-  // (this page loads klein.json only)
-  for (const s of S.SAETZE) for (const t of [s.satz, s.wo, s.finger].filter(Boolean)) assert.ok(EN[t], t);
+  // (without the film the pictures are shown; it is laid beside them by tools/planer/schau_schneiden.py)
+  const film = wo('planer/schau/schau.mp4');
+  assert.ok(!fs.existsSync(film) || fs.statSync(film).size < 5.2e6);
+  // (this page has klein.json at once, the other tables come later)
+  const offen = new Set(),
+    en = UEBERSETZER.baue(EN, { offen });
+  for (const s of S.SAETZE) for (const t of [s.satz, s.wo, s.finger].filter(Boolean)) assert.notEqual(en(t), t);
+  assert.deepEqual([...offen], []);
 });
 test('die Uhr der Kapitel: jede Runde beginnt mit dem nächsten und lässt keine Lücke', () => {
   for (let ab = 0; ab < K.L.length; ab++) {

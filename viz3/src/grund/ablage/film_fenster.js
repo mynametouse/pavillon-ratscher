@@ -7,7 +7,7 @@ import { T } from '../grund_text.js';
 import { GPFENSTER } from './gaerten_fenster.js';
 export const FILMFENSTER = (() => {
   const { E, zeichen } = GPFENSTER;
-  const lang = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const lang = s => ((s = Math.round(s)), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
   function auf(film, W) {
     const sprache = document.documentElement.lang || 'de',
       nicht = E('p', { class: 'gp-klein', hidden: true }, T('Der Film lässt sich in diesem Browser nicht abspielen.')),

@@ -14,7 +14,7 @@ export const SCHAUREIN = (() => {
   const { min, max, hypot } = Math;
   const weich = k => ((k = min(1, max(0, k))), k * k * (3 - 2 * k));
   const SAETZE = [
-    { id: 'gaerten', satz: 'Ein Klick, und ein ganzer Garten liegt da.', wo: 'Links in der Bibliothek, ganz vorn: „Gärten“. Jeder passt sich deinem Grundstück an.', finger: 'In der Bibliothek, ganz vorn: „Gärten“.' }, // prettier-ignore
+    { id: 'gaerten', satz: 'Ein Klick, und ein ganzer Garten liegt da.', wo: 'Links in der Bibliothek unter „Gärten“, passend zu deinem Grundstück.', finger: 'In der Bibliothek unter „Gärten“, passend zu deinem Grundstück.' }, // prettier-ignore
     { id: 'baum', satz: 'Ein Baum steht im Weg? Versetz ihn.', wo: 'Anfassen, ziehen, loslassen.' },
     { id: 'weg', satz: 'Ein Weg? Mal ihn mit einem Strich.', wo: 'Maus gedrückt halten und ziehen. Rund wird er von selbst.', finger: 'Mit dem Finger ziehen. Rund wird er von selbst.' }, // prettier-ignore
     { id: 'feuer', satz: 'Mach ein Feuer an.', wo: 'Feuerplätze liegen in der Bibliothek bei „Ecken“.' },
