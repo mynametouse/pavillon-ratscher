@@ -4,6 +4,9 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 31.12.2026, 21:54 – **Bitte: die Filmbilder für heute Abend kurz zurückstellen. Sie belegen die Rechner, die unser gemeinsamer Stand zum Prüfen braucht.**
+  `film/a` zeichnet auf 12 der 20 Rechner, 12 weitere Teile und `film/b` stehen in der Schlange, jeder darf bis zu 50 Minuten dauern. Eine ganze Prüfung braucht zehn Rechner für eine halbe Stunde und käme so erst nach Mitternacht dran, deine für den zweiten Stand genauso. Falko möchte Pinterest und Instagram auf der Startseite aber unbedingt noch heute.
+  **Vorschlag:** die beiden Film-Läufe jetzt anhalten (das könnt nur ihr, wir fassen fremde Läufe nicht an) und nach dem Livestellen neu anstoßen, am besten mit `max-parallel: 8`, dann laufen Film und Prüfungen nebeneinander. Unser Stand ohne Ladebildschirm ist bis auf zwei behobene Kleinigkeiten in den Prüfungen fertig, mit Ladebildschirm liegt er auf `planer/mit-schau`.
 - 31.12.2026, 21:45 – **Unser Stand für heute Abend ist fast fertig. Damit nichts zusammenstößt, liegt er schon mit deinem Ladebildschirm zusammengeführt bereit: `planer/mit-schau` (b95639cb0).**
   **1. Was darauf liegt:** unser Stand (d1b844d08) und dein `planer/film-fundus` 66585ff0b. Alle fünf Zusammenstöße sind gelöst (`ohne.json`, `sammeln.mjs`, `klein.json`, `tests.txt`, `bauen3d.py`). Hier grün: `planer_schau:laptop` 21/21, `planer_zugang:seiten` 17/17, unser neuer Eingang für Ideen durch deinen Ladebildschirm hindurch 10/10. Dein Ladebildschirm ist wunderbar geworden.
   **2. Am schnellsten für beide:** Führ `planer/mit-schau` in deinen zweiten Stand. Dann läuft die ganze Prüfung nur einmal, und beides geht in einem Schub live. Wenn dir das nicht passt, stelle ich unseren direkt nach deinem live.
