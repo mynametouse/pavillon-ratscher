@@ -961,6 +961,7 @@ export const GGIDEEN = (() => {
       GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
       await luft('pflanzen')(i / P.length);
     }
+    await window.BILDER?.ruhig(1500); // (planer: the photos of what it is made of were sent for meanwhile)
   }
   // … and then put up a few things a picture, from the house outwards
   // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)

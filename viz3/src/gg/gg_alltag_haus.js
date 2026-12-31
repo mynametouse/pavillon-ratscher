@@ -877,6 +877,53 @@ export const GGALHAUS = (() => {
       K.stab('al_weiss', [-0.056, -0.001, 1.504], [-0.01, -0.001, 1.434], 0.006, 0.014, { u: [0.8, 0, 0.5] });
       s(-0.062, -0.003, 1.425, 1.44);
     },
+    // ---------------------------------------------------------------- the heat pump ----------------------------------------------------------------
+    // the outdoor unit of a new house on its slab: slats before the fan, the coils behind, two pipes in their cover down to the ground
+    alpumpe: K => {
+      const w = 0.55,
+        t = 0.2,
+        z0 = 0.14,
+        h = 1.02,
+        xf = -0.16,
+        zf = 0.6;
+      K.box('steinplatte', -w - 0.02, w + 0.02, -0.25, 0.25, 0, 0.09, { r: 0.008 });
+      for (const x of [-0.4, 0.4]) K.box('gummi', x - 0.04, x + 0.04, -t - 0.02, t + 0.02, 0.09, z0);
+      // the case: back half closed, in front a dark hollow behind the slats
+      K.box('al_dunkel', -w, w, -t + 0.02, t - 0.1, z0, h - 0.03, { r: 0.012 });
+      K.box('al_tief', -w + 0.03, w - 0.03, t - 0.1, t - 0.09, z0 + 0.03, h - 0.06);
+      for (const s of [-1, 1])
+        K.box('al_dunkel', s > 0 ? w - 0.03 : -w, s > 0 ? w : -w + 0.03, t - 0.11, t, z0, h - 0.03, { r: 0.008 });
+      K.box('al_dunkel', -w, w, t - 0.11, t, z0, z0 + 0.035, { r: 0.008 });
+      K.box('al_dunkel3', -w - 0.012, w + 0.012, -t + 0.005, t + 0.012, h - 0.035, h, { r: 0.012 });
+      // the fan: a ring, seven blades, the hub
+      K.ring('al_dunkel', [xf, t - 0.06, zf], 0.325, 0.014, 'y', { seg: 28, rad: 5 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * TAU,
+          c = [cos(a), sin(a)],
+          q = [cos(a + 0.42), sin(a + 0.42)],
+          p = (r, k, y) => [xf + k[0] * r, y, zf + k[1] * r];
+        K.netz(
+          'al_dunkel2',
+          [...p(0.06, c, t - 0.075), ...p(0.06, q, t - 0.05), ...p(0.31, q, t - 0.05), ...p(0.31, c, t - 0.08)],
+          [0, 1, 2, 0, 2, 3]
+        );
+      }
+      K.rund('al_dunkel3', [xf, t - 0.09, zf], [xf, t - 0.035, zf], 0.07, { seg: 14, w2: 0.05 });
+      for (let i = 0; i < 15; i++) {
+        const z = z0 + 0.075 + i * 0.0505;
+        K.box('al_dunkel3', -w + 0.028, w - 0.028, t - 0.018, t - 0.002, z, z + 0.017, { g: 'x' });
+      }
+      // the coils behind: a field of thin fins in its frame
+      K.box('alu', -w + 0.05, w - 0.22, -t + 0.004, -t + 0.021, z0 + 0.05, h - 0.09);
+      for (let i = 0; i < 28; i++) {
+        const x = -w + 0.06 + i * 0.0302;
+        K.box('zink', x, x + 0.006, -t - 0.002, -t + 0.005, z0 + 0.05, h - 0.09);
+      }
+      K.box('al_dunkel3', w - 0.2, w - 0.05, -t - 0.035, -t + 0.02, 0.09, 0.42, { r: 0.008 });
+      // the isolating switch on its side
+      K.box('al_weiss', w, w + 0.012, -0.06, 0.03, 0.7, 0.82, { r: 0.004 });
+      K.box('al_rot', w + 0.012, w + 0.02, -0.025, -0.005, 0.735, 0.785);
+    },
     // ---------------------------------------------------------------- the rabbits' hutch ----------------------------------------------------------------
     alstall: (K, par, { zufall }) => {
       const R = zufall(37),

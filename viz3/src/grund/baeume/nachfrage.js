@@ -2,7 +2,7 @@
 // The step „Das habe ich gefunden“ (funde.js) knows from the air where a house and a tree stand. What it does not see decides whether somebody recognises his garden: the hedge and the
 // fence round it, and the roof where the offices have no data about it. Both are asked once, in the panel, with four pictures each; a click on a side of the border asks about that one alone.
 // Where the photo shows a hedge at a side, that one is ticked already (ringsum_foto.js), and the question is about the others.
-//   const N = NACHFRAGE.baue({ Z, G, linien: the hedges and fences the maps know beyond the border, haus() → the house whose roof nobody knows | null, neu() })
+//   const N = NACHFRAGE.baue({ Z, G, linien: the hedges and fences the maps know beyond the border, haus() → the house whose roof nobody knows, or is in doubt | null, neu() })
 //     .tafeln() → { ring, dach }   the questions that are open just now, elements      .wort() → a sentence after an answer | null      .gewaehlt → a side was clicked: its question comes first
 //     .male(g, L, zug)            the sides that are meant; zug(line, width, bright): draws one
 //     .angekreuzt() → { dinge: [thing …], haken: [[x, y] …] }   the hedges from the photo that are ticked just now, and where the ticks belong in the picture
@@ -27,6 +27,7 @@ export const NACHFRAGE = (() => {
       ['pult', 'Pultdach', 'M5 20v-7M19 20V8.500M5 20h14M2.500 13.800l19-6.300'],
     ];
   const HAKEN = 'M4.500 12.500l5 5 10-11';
+  const kennt = h => !!h.dach && h.dach !== 'unbekannt';
   const E = (was, o, ...kinder) => {
     const e = document.createElement(was);
     for (const [k, v] of Object.entries(o)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v); // prettier-ignore
@@ -108,8 +109,8 @@ export const NACHFRAGE = (() => {
           !W.length && !F.length
             ? null
             : tafel('ringsum', eine ? 'Was steht an dieser Seite?' : 'Was steht an deiner Grenze?', satz, K),
-        dach: !h ? null : tafel('dach', 'Welches Dach hat das Haus?', T('Darüber gibt es hier keine amtlichen Daten.'),
-          DACH.map(([id, n, d]) => knopf(d, n, { 'data-dach': id, onclick: () => (Z.aendere(h.id, { dach: id }), neu()) }))), // prettier-ignore
+        dach: !h ? null : tafel('dach', 'Welches Dach hat das Haus?', kennt(h) ? T('Die amtlichen Daten und das Luftbild sagen Verschiedenes.') : T('Darüber gibt es hier keine amtlichen Daten.'),
+          DACH.map(([id, n, d]) => knopf(d, n, { 'data-dach': id, ...(kennt(h) ? { 'aria-pressed': String(h.dach === id) } : {}), onclick: () => (Z.aendere(h.id, { dach: id }), neu()) }))), // prettier-ignore
       };
     }
     return {

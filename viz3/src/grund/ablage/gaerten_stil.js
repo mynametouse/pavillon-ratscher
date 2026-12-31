@@ -18,7 +18,7 @@ export const GAERTENSTIL = `
 @media (max-width:560px){.gp-kopf{flex-wrap:wrap;gap:8px}.gp-kopf h2{flex-basis:100%}.gp-kopf .gp-knopf,.gp-kopf .gp-sprache.gp-sprache{padding:0 10px;font-size:13px}}
 
 /* the first visit: the garden fills the page, the panel lies on it as the panels do in the 3D garden */
-.gp-held{position:relative;display:grid;align-items:center;min-height:clamp(330px,calc(100vh - 262px),640px);padding:18px;border-radius:14px;overflow:hidden;background:#8f9f78}
+.gp-held{position:relative;display:grid;align-items:center;min-height:clamp(306px,calc(100vh - 345px),640px);padding:18px;border-radius:14px;overflow:hidden;background:#8f9f78}
 .gp-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 62%;opacity:0}
 .gp-bild img.gp-da{opacity:1}
 .gp-tafel{position:relative;width:min(392px,100%);padding:24px 24px 20px;border-radius:13px;background:var(--p);box-shadow:0 10px 34px rgb(20 26 14/.28)}
@@ -47,6 +47,7 @@ export const GAERTENSTIL = `
 .gp-knopf.pri{background:var(--t);border-color:var(--t);color:var(--p)!important}
 .gp-text{padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r)}
 .gp-text:hover{text-decoration-color:currentColor}
+@media (pointer:coarse){.gp-text{display:inline-flex;align-items:center;min-height:32px}}
 
 .gp-reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:18px 20px}
 .gp-blatt,.gp-beispiel{position:relative;min-width:0}

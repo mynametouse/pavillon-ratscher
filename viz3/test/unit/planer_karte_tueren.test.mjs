@@ -79,7 +79,7 @@ test('a wall too short for it, or one a neighbour stands against, is left out', 
 });
 
 test('a shed that is moved, turned or pulled larger takes its doors along', () => {
-  const d = { ...F.schuppen(0, 0, 4, 3, 0), quelle: 'hand', id: 'h2', tueren: [{ x: -1, y: -1.5, art: 'neben' }] };
+  const d = { ...F.gebaeude('schuppen', 0, 0, 4, 3, 0), quelle: 'hand', id: 'h2', tueren: [{ x: -1, y: -1.5, art: 'neben' }] };
   assert.deepEqual(F.verschoben(d, 2, 1).tueren, [{ x: 1, y: -0.5, art: 'neben' }]);
   assert.deepEqual(d.tueren, [{ x: -1, y: -1.5, art: 'neben' }]);
   const g = F.gedreht(d, 90).tueren[0];
@@ -89,7 +89,7 @@ test('a shed that is moved, turned or pulled larger takes its doors along', () =
   const e = F.mitEcke(d, 1, [6, -1.5]);
   assert.deepEqual(e.grundriss[1], [6, -1.5]);
   ort(e.tueren[0], 0, -1.5);
-  assert.ok(!('tueren' in F.verschoben(HAUS, 1, 1)) && !('tueren' in F.gedreht(F.schuppen(0, 0), 10)));
+  assert.ok(!('tueren' in F.verschoben(HAUS, 1, 1)) && !('tueren' in F.gedreht(F.gebaeude('schuppen', 0, 0), 10)));
 });
 
 // ---------------- in the list of step 3 ----------------

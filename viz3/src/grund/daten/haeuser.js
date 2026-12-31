@@ -823,15 +823,20 @@ export const HAEUSER = (() => {
   }
 
   // ================ what was never measured ================
-  // the surveyors' rule (https://bayernlabs.bayern.de/mam/ldbv/dateien/lod2_kundeninformation.pdf): without data a building is a box of 9 m, under 25 m² of 3 m. And the top of
-  // a canopy that is higher than any canopy is the roof of the house above it, which the laser hit instead
-  const KISTE = [9, 3];
-  function ehrlich(h, zweck) {
+  // Without data the surveyors put up a box: of 9 m in Baden-Württemberg and Bavaria (https://bayernlabs.bayern.de/mam/ldbv/dateien/lod2_kundeninformation.pdf), of 3 m in Saxony, Berlin and
+  // Thuringia (47, 14 and 14 of the 106 found in 143 quarters), everywhere for what is under 25 m². Flat houses of three storeys and bungalows are as high: a box has its height to the
+  // centimetre, and no roof around is nearly as high (rund: the other houses). And the top of a canopy that is higher than any canopy is the roof of the house above it, which the laser hit instead
+  function ehrlich(h, zweck, rund = []) {
     const a = Math.abs(inhalt(h.grundriss)),
-      { flaechen, traufe, first, neigung, ...o } = h;
+      { flaechen, traufe, first, neigung, ...o } = h,
+      kiste = z => Math.abs(first - z) < 0.006;
     if (/^(ueberdachung|carport)$/.test(zweck) && a < 40 && first > 4) return { ...o, dach: 'flach', az: 0, traufe: 2.6, first: 2.6, hoeheGeschaetzt: true }; // prettier-ignore
-    if (h.dach !== 'flach' || Math.abs(first - KISTE[+(a < 25)]) > 0.015) return h;
-    return a < 25 ? { ...h, hoeheGeschaetzt: true, dachGeschaetzt: true } : { ...o, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true }; // prettier-ignore
+    if (h.dach !== 'flach' || !(kiste(3) || (kiste(9) && a >= 25))) return h;
+    const nah = q => q !== h && q.dach === 'flach' && !(Math.abs(q.first - first) < 0.006) && Math.abs(q.first - first) < 0.35; // prettier-ignore
+    if (a >= 25 && rund.filter(nah).length > 2) return h;
+    return kiste(3) && (a < 40 || /garage|carport|ueberdachung|schuppen|gartenhaus|stall|technik/.test(zweck || nachGroesse(a, first))) // prettier-ignore
+      ? { ...h, hoeheGeschaetzt: true, dachGeschaetzt: true }
+      : { ...o, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true };
   }
   // what it is for when nobody says: by its size
   const nachGroesse = (a, hoch) => (a < 14 ? 'schuppen' : a < 60 && hoch < 4.2 ? 'garage' : 'haus');
@@ -911,23 +916,24 @@ export const HAEUSER = (() => {
     );
     if (schlecht && schlecht === K.length) return leer();
     if (schlecht) hinweise.push(T('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.'));
-    const haeuser = [];
-    for (const H of nach.values()) {
-      const w = funktion(H.zweck);
+    const teile = [];
+    for (const { zweck, dach, wand, kennung } of nach.values()) {
+      const w = funktion(zweck);
       if (w === null) continue;
-      for (const f of formen(H.dach, H.wand)) {
-        const a = Math.abs(inhalt(f.grundriss));
-        if (a < 1 || f.first < 0.8) continue;
-        haeuser.push({
-          typ: 'haus',
-          ...ehrlich(f, w),
-          ...(w ? { funktion: w } : { funktion: nachGroesse(a, f.first), funktionGeschaetzt: true }),
-          kennung: H.kennung,
-          quelle: 'lod2',
-          sicher: 0.95,
-        });
+      for (const f of formen(dach, wand)) {
+        if (Math.abs(inhalt(f.grundriss)) < 1 || f.first < 0.8) continue;
+        teile.push({ f, w, kennung, x: f.grundriss[0][0], y: f.grundriss[0][1] });
       }
     }
+    const rund = t => (t.f.dach === 'flach' ? teile.filter(q => q !== t && Math.hypot(q.x - t.x, q.y - t.y) < 60).map(q => q.f) : []), // prettier-ignore
+      haeuser = teile.map(t => ({
+        typ: 'haus',
+        ...ehrlich(t.f, t.w, rund(t)),
+        ...(t.w ? { funktion: t.w } : { funktion: nachGroesse(Math.abs(inhalt(t.f.grundriss)), t.f.first), funktionGeschaetzt: true }), // prettier-ignore
+        kennung: t.kennung,
+        quelle: 'lod2',
+        sicher: 0.95,
+      }));
     haeuser.sort((a, b) => (a.kennung < b.kennung ? -1 : 1));
     const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
     return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} ${jahr} (Daten verändert)`, stand: jahr } : null, hinweise }; // prettier-ignore

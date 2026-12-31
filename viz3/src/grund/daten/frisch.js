@@ -2,26 +2,38 @@
 // The official 3D houses (haeuser.js) may be shown, but not kept: their licence („basemap.de 3D-Beta“, 2.3) wants the data used with the service only. So a kept garden has
 // the outlines of the open map with a usual roof (daten.js), and while the program of the 3D garden loads, the houses are asked for anew and laid over them, in memory only:
 // planer/laden.js shows what comes back here and keeps, saves and shares what it was given.
-//   await FRISCH.hole(packet, { zeit = 6000 (ms), and what NETZ.mach takes }) → the packet to show, a new one; the very same if nothing came. Never throws
+//   await FRISCH.hole(packet, { zeit = 6000 (ms), foto: the photo of the surroundings (DACHFARBE.hole) or a promise of it, and what NETZ.mach takes }) → the packet to show, a new one;
+//       the very same if nothing came. Never throws
 //   await FRISCH.voraus(packet, { abbruch, and what NETZ.mach takes }) → true: the very same files have been fetched, behind everything else under way, and read by nobody. The
 //       service lets the browser keep them for a day, so they are there when the garden opens (they weigh 2 to 5 MB; planer/weiter.js, step 3). Never throws
 //   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house;
-//       so do the doors somebody has set, each at the part of the house it is nearest to
+//       so do the doors somebody has set, each at the part of the house it is nearest to. What the official model does not have yet looks like its neighbours (nachbardach.js)
+//   FRISCH.geprueft(official houses, photo?) → the same without roofs that cannot be right: a tree over a garage, a slope on a flat roof (passend.js, dachprobe.js, dachlicht.js). What was
+//       put right or is in doubt says dachGeschaetzt
 //   FRISCH.offen(house) → will it get its true roof?
 // A house somebody corrected (geaendert) or drew stays as it is; one that was taken away does not come back.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { LAND } from '../karte/laender.js';
+import { DACHLICHT } from './dachlicht.js';
+import { DACHPROBE } from './dachprobe.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
+import { NACHBARDACH } from './nachbardach.js';
 import { NETZ } from './netz.js';
 import { PASSEND } from './passend.js';
 export const FRISCH = (() => {
-  const FORM = ['grundriss', 'loecher', 'traufe', 'first', 'dach', 'az', 'flaechen', 'quelle', 'sicher'],
+  const FORM = ['grundriss', 'loecher', 'traufe', 'first', 'dach', 'az', 'flaechen', 'quelle', 'sicher', 'hoeheGeschaetzt', 'dachGeschaetzt'], // prettier-ignore
     flach = h => ({ umriss: h.grundriss, loecher: h.loecher }),
     // a house of the open map as it came
     offen = h => h.quelle === 'basemap' && !h.geaendert,
     alle = p => [...p.bestand.filter(d => d.typ === 'haus'), ...((p.umgebung && p.umgebung.haeuser) || [])];
+
+  // the official houses without the roofs that cannot be right
+  function geprueft(H, foto) {
+    const L = PASSEND.huetten(H);
+    return DACHPROBE.pruefe(L, foto ? { licht: DACHLICHT.mach(foto, L) } : {});
+  }
 
   function lege(paket, H, quelle) {
     const boden = paket.gelaende ? GRUND.hoehe(paket) : () => 0,
@@ -52,7 +64,7 @@ export const FRISCH = (() => {
           else q[k] = o[k];
         }
         if (o.funktion && !o.funktionGeschaetzt) q.funktion = o.funktion;
-        for (const k of ['hoeheGeschaetzt', 'dachGeschaetzt', 'geschosse']) delete q[k];
+        delete q.geschosse;
         return PASSEND.aufBoden(q, boden);
       },
       nach = new Map(
@@ -73,10 +85,14 @@ export const FRISCH = (() => {
         return q;
       };
     if (!ersetzt) return paket;
+    // what nobody measured looks like its street
+    const L = [...nach.values()].flat(),
+      wie = new Map(NACHBARDACH.rate(L).map((h, i) => [L[i], h])),
+      alleNeu = d => nach.get(d).map(h => wie.get(h));
     return {
       ...paket,
-      bestand: paket.bestand.flatMap(d => nach.get(d) || [d]),
-      umgebung: { ...paket.umgebung, haeuser: ((paket.umgebung && paket.umgebung.haeuser) || []).flatMap(d => nach.get(d)).map(einfach) }, // prettier-ignore
+      bestand: paket.bestand.flatMap(d => (nach.has(d) ? alleNeu(d) : [d])),
+      umgebung: { ...paket.umgebung, haeuser: ((paket.umgebung && paket.umgebung.haeuser) || []).flatMap(alleNeu).map(einfach) }, // prettier-ignore
       quellen: [...(paket.quellen || []), ...(quelle ? [quelle] : [])],
     };
   }
@@ -106,18 +122,20 @@ export const FRISCH = (() => {
     return da > 0 && !weg;
   }
 
-  async function hole(paket, { zeit = 6000, ...netz } = {}) {
+  async function hole(paket, { zeit = 6000, foto = null, ...netz } = {}) {
     if (!noetig(paket)) return paket;
     const stopp = new AbortController(),
-      uhr = setTimeout(() => stopp.abort(), zeit);
+      uhr = setTimeout(() => stopp.abort(), zeit),
+      // (a photo that comes too late or not at all is none)
+      bild = Promise.race([foto, new Promise(ja => stopp.signal.addEventListener('abort', () => ja(null)))]).catch(() => null); // prettier-ignore
     try {
       const r = await frage(paket, NETZ.mach({ ...netz, abbruch: stopp.signal }));
-      return r.haeuser.length ? lege(paket, PASSEND.huetten(r.haeuser), r.quelle) : paket;
+      return r.haeuser.length ? lege(paket, geprueft(r.haeuser, await bild), r.quelle) : paket;
     } catch (e) {
       return paket;
     } finally {
       clearTimeout(uhr);
     }
   }
-  return { hole, voraus, lege, offen };
+  return { hole, voraus, lege, geprueft, offen };
 })();

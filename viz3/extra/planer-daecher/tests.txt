@@ -1,0 +1,5 @@
+# Dächer (F17, Paket 2, docs/planer/daecher.md): laufen bei jedem Push auf planer/daecher; „#website“ holt zuerst Bilder und Modelle der Website
+#website
+planer_daten
+planer_haus
+planer_bau3d

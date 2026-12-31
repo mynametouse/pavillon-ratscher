@@ -37,11 +37,11 @@ export const TUEREN = (() => {
   box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.28);font:400 13px/1.35 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif)}
 .gp-tw p{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:0 2px 8px}
 .gp-tw b{font-weight:600}
-.gp-tw small{color:var(--muted,#666a61);font-size:12px}
+.gp-tw small{color:var(--muted,#5d6158);font-size:12px}
 .gp-tw div{display:flex;gap:6px}
 .gp-tw div+div{margin-top:8px}
 .gp-tw button{font:500 13px/1.2 inherit;font-family:inherit;color:inherit;cursor:pointer;border:1px solid var(--line,#cfd3c8);background:transparent}
-.gp-tw button:hover{border-color:var(--muted,#666a61)}
+.gp-tw button:hover{border-color:var(--muted,#5d6158)}
 .gp-tw button:disabled{opacity:.4;cursor:default;border-color:var(--line,#cfd3c8)}
 .gp-tw button:focus-visible,.gp-tuer button:focus-visible{outline:2px solid #2f6fb3;outline-offset:2px}
 .gp-tw [data-tuer]{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px;padding:7px 8px 6px;border-radius:10px}
@@ -246,17 +246,20 @@ export const TUEREN = (() => {
       g.lineTo(c[0], c[1] + 5);
       g.lineWidth = 2;
       g.stroke();
+      return { c, u };
     }
     function male(g, L) {
       ordne(L);
       g.globalAlpha = 0.8;
-      if (!wahl && ueber && ueber.ort) plus(g, L, ueber.ort);
+      const setzt = !wahl && !zug && ueber && ueber.ort && plus(g, L, ueber.ort);
       g.globalAlpha = 1;
       for (const q of liegt) zeichne(g, L, q);
       if (wahl && wahl.ort) plus(g, L, wahl.ort);
       const n = zug || (!wahl && ueber && ueber.i !== undefined && ueber),
         q = n && liegt.find(k => k.id === n.id && k.i === n.i);
-      if (q) o.schild(g, q.c[0], q.c[1] + (q.u[1] > 0.5 ? 27 : -27), titel(q.s), true);
+      const name = ({ c, u }, text) => o.schild(g, c[0], c[1] + (u[1] > 0.5 ? 27 : -27), text, true);
+      if (setzt) name(setzt, T('Tür setzen'));
+      if (q) name(q, titel(q.s));
       if (blase) rueckeBlase(L);
     }
     const titel = s => (s.nr >= 0 ? T(NAME[s.art]) : T('{was}, geschätzt', { was: T(NAME[s.art]) }));

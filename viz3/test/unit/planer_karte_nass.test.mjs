@@ -89,6 +89,22 @@ const dienst = (gefragt, kaputt) => ({
   },
 });
 
+test('a park with many pools is read back at once: its garden waits for that when it opens', () => {
+  const F = Array.from({ length: 128 }, (_, i) => {
+    const [x, y] = [-180 + 24 * (i % 16), -80 + 22 * Math.floor(i / 16)];
+    return { ab: 0.1, umriss: Array.from({ length: 16 }, (_, k) => [x + 6 * Math.cos((k * Math.PI) / 8), y + 6 * Math.sin((k * Math.PI) / 8)]) }; // prettier-ignore
+  });
+  const vor = performance.now(),
+    K = NASS.raster(F),
+    ms = performance.now() - vor;
+  nah(
+    K.K.reduce((s, k) => s + k, 0) * K.m * K.m,
+    F.reduce((s, f) => s + GBFORM.inhalt(f.umriss), 0),
+    150
+  );
+  assert.ok(ms < 300, `${Math.round(ms)} ms`);
+});
+
 test('one question for the property and a strip round it; the answer goes into the packet with its source', async () => {
   const G = [],
     n = await NASS.fuer({ ort: WEIMAR, grenze: GARTEN }, dienst(G));

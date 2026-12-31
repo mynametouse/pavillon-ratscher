@@ -30,6 +30,30 @@ export const ALLES = (() => {
           seite: 'neu.html',
         },
         {
+          id: 'neubau',
+          name: T('Dein Haus steht in keiner Karte?'),
+          satz: T('Neubau oder erst geplant: Zieh es selbst auf, mit Länge, Tiefe, Etagen und Dach.'),
+          weg: T('Startseite, „Neuer Garten“, dritter Schritt, „Haus“'),
+          fehlt: T('Nur rechteckige Häuser. Ein Haus über Eck setzt du aus zweien zusammen.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'kleingarten',
+          name: T('Schrebergarten in einer Anlage'),
+          satz: T('Der Planer liest deine Grenze vom Luftbild ab und kennt Regeln wie 24 m² für die Laube.'),
+          weg: T('Startseite, „Neuer Garten“, mitten in deinen Garten klicken'),
+          fehlt: T('Die Gartenordnung deines Vereins kennt er nicht.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'aendern',
+          name: T('Grundstück später ändern'),
+          satz: T('Grenze falsch, Baum gefällt, Haus fertig? Auf der Karte berichtigen. Dein Entwurf bleibt.'),
+          weg: T('Startseite, die drei Punkte auf deinem Garten, oder im Garten das Menü oben links'),
+          fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
+          seite: './',
+        },
+        {
           id: 'karten',
           name: T('Starkregen und Schutzgebiete'),
           satz: T('Amtliche Karten für dein Grundstück: wo Wasser steht, was geschützt ist.'),
@@ -396,6 +420,21 @@ export const ALLES = (() => {
             'Tipp auf „Gartenplan drucken“. Er geht in einem eigenen Fenster auf, dort siehst du ihn vor dem Drucken.'
           ),
           weg: T('oben „Plan & Listen“, „Gartenplan drucken“'),
+          auf: ['fenster', 'listen'],
+          da: '#ggpop [data-akt="gartenplan"]',
+          braucht: 'garten',
+        },
+        {
+          id: 'abstecken',
+          name: T('Den Garten abstecken'),
+          satz: T('Wo kommt was hin? Zu jedem Beet, Weg und Baum zwei Maße von zwei Hausecken.'),
+          tu: T(
+            'Klick rechts auf „Gartenplan drucken“ und blättere zum Blatt „Abstecken“. Mit zwei Maßbändern findest du jeden Punkt.'
+          ),
+          finger: T(
+            'Tipp auf „Gartenplan drucken“ und blättere zum Blatt „Abstecken“. Mit zwei Maßbändern findest du jeden Punkt.'
+          ),
+          weg: T('oben „Plan & Listen“, „Gartenplan drucken“, Blatt „Abstecken“'),
           auf: ['fenster', 'listen'],
           da: '#ggpop [data-akt="gartenplan"]',
           braucht: 'garten',

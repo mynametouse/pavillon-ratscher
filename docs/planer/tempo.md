@@ -33,13 +33,61 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 ## Der erste Augenblick (31.12.2026)
 
-Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltlich und von User-Perspektive.“ Der erste Garten holt rund 36 MB (gepackt 18 MB) und rechnet danach noch. Schneller fühlt es sich an, weil in dieser Zeit etwas geschieht:
+Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltlich und von User-Perspektive.“ Der erste Garten holt rund 16 MB vor dem ersten Bild (über die Leitung, siehe „Leichte Bilder“) und rechnet danach noch. Schneller fühlt es sich an, weil in dieser Zeit etwas geschieht:
 
-1. **Vorholen** (`viz3/planer/vorholen.js`): Sobald die Grenze geschlossen ist (am Laptop schon, wenn die Karte steht), holt die Seite still, was jeder Garten braucht: Programm und 50 Dateien aus `viz3/planer/vorrat.txt`, zwei zur selben Zeit, nachrangig, nicht im Datensparmodus. Der Bau schreibt daraus `vorrat.json` und bricht ab, wenn eine Datei fehlt. Gemessen am ersten eigenen Garten: 28,05 von 28,33 MB lagen dann schon im Browser (`planer_weg:eigen`).
+1. **Vorholen** (`viz3/planer/vorholen.js`): Sobald die Grenze geschlossen ist (am Laptop schon, wenn die Karte steht), holt die Seite still, was jeder Garten braucht: Programm und 50 Dateien aus `viz3/planer/vorrat.txt`, zwei zur selben Zeit, nachrangig, nicht im Datensparmodus. Der Bau schreibt daraus `vorrat.json` und bricht ab, wenn eine Datei fehlt. Von einem leichten Bild holt sie die Fassung, nach der dieses Gerät fragen wird; eine Zeile gilt mit einem zweiten Wort (`laptop`, `handy`) nur dort. Gemessen am ersten eigenen Garten: 20,3 von 20,6 MB (ausgepackt) lagen dann schon im Browser (`planer_weg:eigen`).
 2. **Etwas zu tun, während es lädt** (`viz3/planer/laden_wahl.js`): „Womit möchtest du anfangen?“ mit den 15 Vorlagen, am Laptop dort, wo später die Bibliothek steht, am Handy unter dem Plan. Nur beim ersten Mal in einem leeren Garten. Dieselben Fotos wie im Regal, also nichts doppelt geladen.
 3. **Erst der Garten, dann Worte** (`src/grund/pruefer/ankunft.js`): kein Fenster davor. Eine Karte am unteren Rand sagt „Das ist dein Garten, wie er heute ist“ und bietet das Vorgemerkte oder den passendsten Vorschlag, selbst planen, oder „Etwas stimmt nicht“. Sie geht, sobald jemand anfängt, und kommt in diesem Garten nicht wieder. „Willkommen im Garten“ steht weiter unter „Werkzeuge“.
 
 Tests: `planer_ankunft.py` (Laptop, Handy), `planer_weg.py:eigen`, `unit/planer_ladewahl.test.mjs`.
+
+## Leichte Bilder, Fotos auf Abruf (F17, 31.12.2026)
+
+Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kommt später; schwere Bilder und Modelle werden kleiner. Am Handy zählt es doppelt.“ Gemessen am Garten „hang“, über die Leitung:
+
+| | vor dem ersten Bild | danach |
+|---|---|---|
+| Laptop vorher | 20,4 MB | 11,5 MB |
+| Laptop jetzt | 16,3 MB | 4,3 MB |
+| Handy vorher | 19,6 MB | 11,5 MB |
+| Handy, leichte Bilder | 11,2 MB | 5,6 MB |
+
+**Leichte Bilder** (`viz3/planer/leicht/`, `leicht.js`): Von 133 Bildern der Website gibt es eine Fassung in AVIF, für Handys in halber Größe, für den Boden dort in einem Viertel. Die Seite fragt zuerst nach ihr. Kann der Browser AVIF nicht, ist die Datei kaputt oder fehlt sie, kommt still das Original. Relief und Glanz sind mit voller Farbe gepackt (4:4:4), sonst bekämen Putz und Pflaster Streifen; Glanz genügt überall in halber Größe.
+- **Neues oder geändertes Bild auf der Website:** `python3 viz3/planer/leicht/machen.py` (ein bis zwei Sekunden je Bild), dann ansehen. Bis dahin bleibt der Planer beim Original: Der Bau vergleicht jedes mit Gits Namen dafür (`liste.json`) und sagt, welche er weglässt. `planer_leicht:frisch` wird dann rot.
+- Neue Bilder, die jeder Garten braucht, gehören in `ARTEN` in `machen.py`.
+- `LEICHT.fuer(url)` nennt die leichte Fassung, `LEICHT.ton(url)` die mittlere Farbe eines Fotos. In Falkos Garten gibt es `window.LEICHT` nicht.
+
+**Fotos auf Abruf** (`grund/tempo/bilder.js`): Das Programm legt beim Start die Stoffe von allem an, was man bauen kann. Ihre Fotos holt es erst, wenn etwas daraus im Garten steht (vorher 45 Fotos, 6,4 MB, für niemanden). Bis das Foto da ist, hat die Fläche seine mittlere Farbe.
+- Wer etwas baut, das gleich gezeigt wird: `BILDER.fuer(gruppe)`. Es holt die Fotos schon mit dem Klick (`GB3D.vorbau`, `GGDINGE.vorrat`).
+- Wer ein Bild aufnimmt oder einen ganzen Garten zeigt: `await BILDER.ruhig()`, oder bei `BILDER.fehlt(gruppe)` später noch einmal. Sonst ist die Ersatzfarbe im Bild.
+- `map.image` ist bis dahin leer. Wer die Farbe eines Fotos wissen will, fragt `FEIN.ton(map)`.
+- In Modulen immer `window.BILDER?.…`: Falkos Garten und die Zeichner neben der Seite haben es nicht.
+
+Tests: `planer_leicht.py` (`frisch`, `live`, `laptop`, `handy`, `alt`, `spaet`; auch mit `BROWSER=webkit`), `unit/planer_leicht.test.mjs`, `unit/planer_tempo_fein.test.mjs`.
+
+## Der Ladebildschirm (31.12.2026, F16)
+
+Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“.
+
+**Hauptdarsteller ist das eigene Grundstück.** Sein Plan zeichnet sich, kippt und wird ein schwebendes Stück Erde; Haus, Bäume und Hecken von heute steigen heraus, das Haus in den Farben, die es in 3D hat. Dann plant eine Hand darin: Apfelbaum, Weg, Bank, ein Maulwurf und „Rückgängig“, zehn Jahre, der Lauf der Sonne, der Abend, jemand geht hinein. Zu jeder Szene ein kurzer Satz und eine Zeile, wo das im Planer liegt. Ist der Garten da, blendet das Modell auf ihn über, aus derselben Richtung gesehen.
+
+| Datei (`viz3/planer/`) | Aufgabe |
+|---|---|
+| `schau_rein.js` `SCHAUREIN` | rein, ohne Bild: das Modell aus dem Paket (`modell`), wo die Szenen spielen (`orte`), Dächer, Sonnenstand, das Programm (`SZENEN`, `ablauf`) |
+| `schau_bild.js` `SCHAUBILD` | malt ein Bild des Modells auf eine Leinwand: `male(t)` |
+| `schau_arbeiter.js` | der Helfer neben der Seite, wird `lazy/schau-<Prüfsumme>.js` (`bauen3d.py`). Läuft weiter, während die Seite rechnet; Browser ohne `OffscreenCanvas` laden dieselbe Datei in die Seite |
+| `schau.js` `SCHAU` | in der Seite: Sätze (nur mit CSS bewegt, sie wechseln also auch, wenn die Seite steht), Mitspielen, Anfang und Ende |
+
+**Regeln**
+
+- **Er hält niemanden auf.** Sobald der Garten steht, ist Schluss, egal wo die Schau gerade ist. Wer wiederkommt, sieht die nächste Szene (`gp-schau-v1`) und wird begrüßt.
+- **Nichts erscheint einfach:** Eine Hand bringt es, es wird gezeichnet, oder es kommt aus dem Boden.
+- **Jeder Satz stimmt:** Er nennt nur, was der Planer wirklich kann, und den Ort, an dem es liegt. Höchstens 48 Zeichen, der Hinweis 62; eigene Worte für den Finger (`finger`). Das Englische steht in `klein.json`.
+- **Man sieht, worum es geht:** Was die Hand bringt, steht im Grünen und nicht hinter Baum oder Haus (`orte`, `sieht`).
+- **Laden geht vor:** höchstens 30 Bilder je Sekunde, weniger, sobald ein Bild teuer wird (`laufe`). Gemessen am Chat-Rechner mit zwei Kernen und ohne Grafikkarte: 10,6 statt 10,0 Sekunden bis zum Garten.
+- **Wer keine bewegten Bilder möchte** (Einstellung des Geräts), sieht den Plan wie bisher. Fehlt der Helfer, kommt der Garten trotzdem.
+
+**Eine Szene dazu:** eine Zeile in `SZENEN`, ihr Teil in `male(t)` (`war('id')` heißt: Diese Szene ist vorbei, was sie brachte, steht da), ein Platz in `orte`. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
 
 ## Große Grundstücke (Gärten zeichnen)
 
