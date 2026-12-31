@@ -42,7 +42,7 @@ def flug_bild(k):
     """k 0 … 1 of the way (not of the time)"""
     k = min(1, max(0, k)); z = ort(k)
     if os.path.isdir(K + 'flug_echt'):  # (every picture of the way from the offices themselves)
-        n = min(range(N_FLUG), key=lambda j: abs(U[j] - k)); return drauf(np.zeros((H, B, 3), np.uint8), lies(K + f'flug_echt/{n:04d}.jpg'), ort(U[n]), z, 1.0, np.ones((H, B), np.float32))
+        n = max(j for j in range(N_FLUG) if U[j] <= k + 1e-9); return drauf(np.zeros((H, B, 3), np.uint8), lies(K + f'flug_echt/{n:04d}.jpg'), ort(U[n]), z, 1.0, np.ones((H, B), np.float32))  # (the one before, a little larger: its edge never shows)
     n = min(range(N_FLUG), key=lambda j: abs(U[j] - k)); eins = np.ones((H, B), np.float32); y = drauf(lies(K + f'flug/{n:04d}.jpg'), lies(K + f'flug/{n:04d}.jpg'), ort(U[n]), z, 1.0, eins)
     if 9.3 < z[2] < 15.2:  # where tiles are missing here: the kept picture before, and the next one growing into it
         j = max(i for i in range(0, 61, 6) if ort(i / 60)[2] <= z[2]); a = drauf(y, still(j), ort(j / 60), z, 1.0, eins); y = cv2.addWeighted(y, 1 - weich((z[2] - 9.3) / 0.6), a, weich((z[2] - 9.3) / 0.6), 0) if z[2] < 14.9 else y

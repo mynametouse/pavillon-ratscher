@@ -1,5 +1,5 @@
 """film.py: the product film of the general planner, cut from real pictures of it. docs/planer/produktfilm.md
-  python3 film.py <work folder> <out folder> [scene,scene | alles]      one file for each scene (<out>/<nr>_<scene>.mp4), then <out>/bild.mp4 joined without a second encoding
+  python3 film.py <work folder> <out folder> [scene,scene | alles | fuegen]      one file for each scene (<out>/<nr>_<scene>.mp4), then <out>/bild.mp4 joined without a second encoding
 The music (Scott Buckley, Felicity) has a bar every 3.0 s: every cut lies on a beat (0.75 s). A scene whose pictures are not drawn yet stands in with a still (it says so)."""
 import glob, json, math, os, subprocess, sys
 import cv2, numpy as np
@@ -184,10 +184,10 @@ def daemmerung(n, t, N): return look(lauf('l1', n + 2, ('abendgarten', 'abend_00
 def schluss(n, t, N):
     """up into the evening sky; the name"""
     k = min(159, n); y = lauf('l3', k, ('abendgarten', 'abend_10'), 160); s = 1 + 0.045 * weich(max(0, t - 5.6) / 7.9); y = naeher(y, s, 0.5, 0.75) if s > 1 else y; y = look(y, ('daemmer', 'nacht', 0.35 * weich(t / 9)))
-    if t > 6.7: q = weich((t - 6.7) / 1.0) * 0.42; y = (y * (1 - q * np.clip(1.15 - np.abs(yy / H - 0.42) * 1.5, 0, 1)[..., None])).astype(np.uint8)
+    if t > 6.7: q = weich((t - 6.7) / 1.0) * 0.42; y = (y * (1 - q * np.clip(1.15 - np.abs(yy / H - 0.34) * 1.5, 0, 1)[..., None])).astype(np.uint8)
     e = weich((t - 7.0) / 0.9)
     if e > 0:
-        w = worte('Gartenplaner', 168, schatten=0.5); lege(y, w, B / 2 - w.shape[1] / 2, 330 - 12 * (1 - aus((t - 7.0) / 0.9)), e); w = worte('Deine Adresse genügt.', 54, schatten=0.5); lege(y, w, B / 2 - w.shape[1] / 2, 545, weich((t - 8.0) / 0.8))
+        w = worte('Gartenplaner', 168, schatten=0.5); lege(y, w, B / 2 - w.shape[1] / 2, 236 - 12 * (1 - aus((t - 7.0) / 0.9)), e); w = worte('Deine Adresse genügt.', 54, schatten=0.5); lege(y, w, B / 2 - w.shape[1] / 2, 448, weich((t - 8.0) / 0.8))
         for i, q in enumerate(NENNUNG): w = worte(q, 21, schatten=0.7); lege(y, w, B / 2 - w.shape[1] / 2, H - 118 + 30 * i - 30, 0.82 * weich((t - 8.6) / 0.8))
     if N - n <= 22: y = (y * (1 - weich(1 - (N - n - 1) / 22))).astype(np.uint8)
     return y
@@ -220,6 +220,6 @@ if __name__ == '__main__':
     for nr, p in enumerate(PLAN):
         if p[0] in nur: t0 = time.time(); N = mache(nr, *p); print(f'{nr:02d} {p[0]:12s} {p[1]:7.2f} … {p[2]:6.2f}  {N:4d} pictures  {time.time() - t0:5.1f} s', flush=True)
     L = [f'{Z}/{nr:02d}_{p[0]}.mp4' for nr, p in enumerate(PLAN)]
-    if all(map(os.path.exists, L)):
+    if (len(sys.argv) < 4 or sys.argv[3] in ('alles', 'fuegen')) and all(map(os.path.exists, L)):  # (two at a time cut scenes; one joins them)
         open(Z + '/liste.txt', 'w').write(''.join(f"file '{os.path.abspath(q)}'\n" for q in L)); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', Z + '/liste.txt', '-c', 'copy', '-movflags', '+faststart', Z + '/bild.teil.mp4'], check=True); os.replace(Z + '/bild.teil.mp4', Z + '/bild.mp4'); print('joined', Z + '/bild.mp4')
     print('still standing in:', ', '.join(fehlt) or 'nothing')
