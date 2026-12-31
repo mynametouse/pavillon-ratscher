@@ -127,3 +127,5 @@ neue Geometrie, kein Licht.
 - Ein Haus von heute nimmt mit, was zu ihm gehört, nicht, was davor steht.
 
 **V65 online seit 30.12.2026, 23:23** (166470957): Prüfpaket 52849081760, Prüfen 52849081742, Feature 52842361275 (21 grün; „natur_start“ rot, weil das Prüfbild vor den Blumen am Bach kam) und 52848305717 („natur_start“ mit geduldiger Prüfung, grün).
+
+**V66 online seit 31.12.2026, 01:13** (70feb6d5b): Prüfpaket 52866276945, Prüfen 52866276954, Feature 52860087759 (zwölf Gruppen grün, „natur_einfuehrung“ rot: ein Tipp kam zweimal) und 52866242544 (behoben, grün).
