@@ -1,0 +1,12 @@
+# A house drawn by hand, a plot put right later, a second garden – and everything else that walks through steps 2 and 3 of the map
+#website
+planer_aendern:karte,neu
+planer_aendern:zweiter,3d
+planer_schreber
+planer_karte
+planer_karte_hoehen
+planer_baeume
+planer_karte_tueren
+planer_start
+planer_teilen
+planer_alles
