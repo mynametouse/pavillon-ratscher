@@ -59,7 +59,7 @@ test('das Licht läuft einmal herum und kommt an', () => {
 test('die Zahlen stehen in einer Ecke, in der wenig vom Grundstück liegt', () => {
   const p = { grenze: [[0, 0], [30, 0], [30, 5], [6, 30], [0, 30]], bestand: [] }, // prettier-ignore
     M = S.platz(p, FENSTER[1]),
-    W = SCHAUBILD.block(1280, { was: 'dein Grundstück', haus: '1 Haus', gruen: '6 Bäume' }),
+    W = SCHAUBILD.block({ was: 'dein Grundstück', haus: '1 Haus', gruen: '6 Bäume' }),
     [x, y] = S.ecke(M, W, { x0: 16, y0: 36, x1: 1264, y1: 497 });
   assert.ok(x > 640 && y < 200, `${x} ${y}: oben rechts ist frei`);
   const Q = S.ecke({ rand: [[600, 0], [1280, 0], [1280, 600], [600, 600]] }, W, { x0: 16, y0: 36, x1: 1264, y1: 497 }); // prettier-ignore
@@ -80,7 +80,7 @@ test('jedes Kapitel hat seinen Satz, sein Bild und sein Englisch', () => {
   // (this page has klein.json at once, the other tables come later)
   const offen = new Set(),
     en = UEBERSETZER.baue(EN, { offen });
-  for (const s of S.SAETZE) for (const t of [s.satz, s.wo, s.finger].filter(Boolean)) assert.notEqual(en(t), t);
+  for (const s of S.SAETZE) for (const t of [s.satz, s.wo, s.tipp, s.finger].filter(Boolean)) assert.notEqual(en(t), t);
   assert.deepEqual([...offen], []);
 });
 test('die Uhr der Kapitel: jede Runde beginnt mit dem nächsten und lässt keine Lücke', () => {

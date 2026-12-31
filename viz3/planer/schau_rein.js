@@ -5,7 +5,8 @@
 //                                 the ground stands at cx, cy), rand: [[x, y] …] px from the upper left, lang: its length in px, meter: [m of each side], haeuser, baeume: [[x, y, r]], m2 }
 //   SCHAUREIN.zaehlt(paket) → { haus, wohnhaus, baum, strauch }          SCHAUREIN.spur(M, k) → the first k (0 … 1) of the border, as a line
 //   SCHAUREIN.ecke(M, [w, h], F) → [x, y]   where a block of that size covers the least of the plot: one of the corners of the free part
-//   SCHAUREIN.SAETZE              [{ id, satz, wo, finger? }]: what each chapter of the film says, and where that is in the planner. Its times: schau_kapitel.js
+//   SCHAUREIN.SAETZE              [{ id, satz, wo, tipp?, finger? }]: what each chapter of the film says, and where that is in the planner; tipp and finger: the two for a phone. Its times:
+//                                 schau_kapitel.js
 //   SCHAUREIN.runde(K, ab) → [{ id, nr, von, bis }] ms from the moment chapter ab begins: once through the film (K: { dauer, L: [[id, second] …] })
 //   SCHAUREIN.stelle(K, ab, ms) → the second the film has to stand at, for chapter ab to begin in ms        SCHAUREIN.kapitel(K, s) → which chapter is on at second s
 //   SCHAUREIN.netz({ saveData, effectiveType, downlink }, last) → may the film be fetched? last: { bytes, ms } of what came just now
@@ -14,7 +15,7 @@ export const SCHAUREIN = (() => {
   const { min, max, hypot } = Math;
   const weich = k => ((k = min(1, max(0, k))), k * k * (3 - 2 * k));
   const SAETZE = [
-    { id: 'gaerten', satz: 'Ein Klick, und ein ganzer Garten liegt da.', wo: 'Links in der Bibliothek unter „Gärten“, passend zu deinem Grundstück.', finger: 'In der Bibliothek unter „Gärten“, passend zu deinem Grundstück.' }, // prettier-ignore
+    { id: 'gaerten', satz: 'Ein Klick, und ein ganzer Garten liegt da.', tipp: 'Ein Fingertipp, und ein ganzer Garten liegt da.', wo: 'Links in der Bibliothek unter „Gärten“, passend zu deinem Grundstück.', finger: 'In der Bibliothek unter „Gärten“, passend zu deinem Grundstück.' }, // prettier-ignore
     { id: 'baum', satz: 'Ein Baum steht im Weg? Versetz ihn.', wo: 'Anfassen, ziehen, loslassen.' },
     { id: 'weg', satz: 'Ein Weg? Mal ihn mit einem Strich.', wo: 'Maus gedrückt halten und ziehen. Rund wird er von selbst.', finger: 'Mit dem Finger ziehen. Rund wird er von selbst.' }, // prettier-ignore
     { id: 'feuer', satz: 'Mach ein Feuer an.', wo: 'Feuerplätze liegen in der Bibliothek bei „Ecken“.' },

@@ -19,7 +19,7 @@ KAPITEL = re.findall(r"\['(\w+)', *([\d.]+)\]", open(os.path.join(lib.ROOT, 'viz
 SICHT = """() => { const kasten = e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; }, q = s => document.querySelector(s),
   L = [...document.querySelectorAll('.ls-karte p')].filter(p => +getComputedStyle(p).opacity > .9), k = q('.ls-karte').getBoundingClientRect(), p = L[0], B = [...document.querySelectorAll('.ls-buehne :is(img,video)')].filter(i => +getComputedStyle(i).opacity > .9).pop(), F = [innerWidth, innerHeight],
   zu = [...document.querySelectorAll('#lb-wahl button')].filter(b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > 0 && y > 0 && x < F[0] && y < F[1] && r.top > 60 && !b.contains(document.elementFromPoint(x, y)); }).length;
-  return { satz: L.map(p => p.firstChild.innerText), wo: L.map(p => (p.querySelector('small') || {}).innerText || ''), passt: !p || [...p.children].every(e => { const r = e.getBoundingClientRect(); return r.top >= k.top - 1 && r.bottom <= k.bottom + 1 && r.width <= k.width; }), karte: kasten(q('.ls-karte')), unten: kasten(q('.lb-unten')), wahl: kasten(q('#lb-wahl')), buehne: kasten(q('.ls-buehne')), bild: B ? B.dataset.k || B.tagName : '', quelle: (q('.ls-quelle') || {}).innerText || '', zugedeckt: zu, fenster: F }; }"""
+  return { satz: L.map(p => p.firstChild.innerText), wo: L.map(p => (p.querySelector('small') || {}).innerText || ''), passt: !p || [...p.children].every(e => { const r = e.getBoundingClientRect(); return r.top >= k.top - 1 && r.bottom <= k.bottom + 1 && r.width <= k.width; }), karte: kasten(q('.ls-karte')), unten: kasten(q('.lb-unten')), wahl: kasten(q('#lb-wahl')), buehne: kasten(q('.ls-buehne')), bild: B ? B.dataset.k || B.tagName : '', quelle: (q('.ls-quelle') || {}).innerText || '', quellewo: kasten(q('.ls-quelle')), zugedeckt: zu, fenster: F }; }"""
 frei = lambda a, b: not (a and b) or a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1] # two boxes that do not touch
 RESTE = "document.querySelectorAll('.ls-karte, .ls-buehne, .ls-schleier, .ls-quelle, #lb-platz').length"
 def luft(url):
@@ -29,7 +29,7 @@ def luft(url):
     return png(b, h, [Z[min(15, j * 16 // h)] for j in range(h)])
 def auf(b, teil, wo, handy=False, mehr='&neu&schau', halten='tor', netz='{ effectiveType: "4g", downlink: 20, saveData: false }', karte=False, **k):
     """halten: 'tor' the program of the garden waits at the gate until los(M) lets it in, 'leer' an empty one comes in its place (the page goes on waiting, but nothing computes)"""
-    M = Mensch(b, teil, ck, errs, OUT, W, handy, **({'viewport': {'width': 375, 'height': 812}, 'device_scale_factor': 1} if handy else {}), **k); M.tor, M.halten, M.geholt = [], halten, []
+    M = Mensch(b, teil, ck, errs, OUT, W, handy, bypass_csp=karte, **({'viewport': {'width': 375, 'height': 812}, 'device_scale_factor': 1} if handy else {}), **k); M.tor, M.halten, M.geholt = [], halten, [] # (the rule of the test server lets no page ask anybody else)
     M.ctx.add_init_script(f"Object.defineProperty(navigator, 'connection', {{ get: () => ({netz}), configurable: true }});")
     def weg(r):
         u = r.request.url
@@ -54,6 +54,7 @@ def stand(M, wie=''): Z = M.E('SCHAU.stand()'); print('  ', M.teil, wie, json.du
 def sieht(M, wie): S = M.E(SICHT); print('  ', M.teil, wie, json.dumps(S, ensure_ascii=False), flush=True); return S
 def ordnung(M, wie, S, handy=False):
     ck(f'{M.teil} {wie}: one sentence at a time, and it has room', len(S['satz']) == 1 and S['passt'], json.dumps(S, ensure_ascii=False)); ck(f'{M.teil} {wie}: no button is covered', S['zugedeckt'] == 0)
+    ck(f'{M.teil} {wie}: whose photo it is stands on nothing else', all(frei(S['quellewo'], S[n]) for n in ('buehne', 'wahl', 'karte' if handy else 'unten')), json.dumps(S, ensure_ascii=False))
     ck(f'{M.teil} {wie}: the picture lies on nothing', S['buehne'] and frei(S['buehne'], S['wahl']) and frei(S['buehne'], S['karte' if handy else 'unten']) and S['buehne'][0] >= 0 and S['buehne'][2] <= S['fenster'][0], json.dumps(S, ensure_ascii=False))
 with lib.browser() as b:
     if 'laptop' in TEILE:
@@ -81,8 +82,8 @@ with lib.browser() as b:
         M.ctx.close()
     if 'handy' in TEILE:
         M = auf(b, 'handy', 'eben', True, karte=True, halten='leer'); ck('handy: it begins with one\'s own plot', M.bis("document.querySelector('.ls-karte p')", 60) and liest(M, 'Das ist dein Grundstück.', 8)); M.bis("document.querySelector('.ls-quelle')", 15); M.ruhe(4000); S = sieht(M, 'plot'); M.bild('erkannt')
-        ck('the sentence at the top, the photos below, the plot between them', S['passt'] and S['karte'][1] >= 0 and S['karte'][3] < S['fenster'][1] * .25 and S['wahl'][1] - S['karte'][3] > 220 and S['wahl'][3] <= S['fenster'][1] and S['zugedeckt'] == 0, json.dumps(S, ensure_ascii=False))
-        ck('then the planner itself', liest(M, 'Ein Klick, und ein ganzer Garten liegt da.', 12)); M.ruhe(900); S = sieht(M, 'gaerten'); M.bild('gaerten'); ordnung(M, 'gaerten', S, True); ck('no word of a left side', 'Links' not in S['wo'][0], S['wo'])
+        ck('the sentence at the top, the photos below, the plot between them', S['passt'] and S['karte'][1] >= 0 and S['karte'][3] < S['fenster'][1] * .25 and S['wahl'][1] - S['karte'][3] > 380 and S['wahl'][3] <= S['fenster'][1] and S['zugedeckt'] == 0, json.dumps(S, ensure_ascii=False))
+        ck('then the planner itself', liest(M, 'Ein Fingertipp, und ein ganzer Garten liegt da.', 12)); M.ruhe(900); S = sieht(M, 'gaerten'); M.bild('gaerten'); ordnung(M, 'gaerten', S, True); ck('no word of a left side', 'Links' not in S['wo'][0], S['wo'])
         ck('a way is drawn with the finger', liest(M, 'Ein Weg?', 20)); M.ruhe(600); S = sieht(M, 'weg'); M.bild('weg'); ck('it speaks of fingers', 'Finger' in S['wo'][0], S['wo'])
         eng = M.E("""() => { const K = document.querySelector('.ls-karte'), k = K.getBoundingClientRect(); return [...K.children].filter(p => { const L = [...p.children].map(e => e.getBoundingClientRect()); return Math.max(...L.map(r => r.bottom)) - Math.min(...L.map(r => r.top)) > k.height - 8 || L.some(r => r.width > k.width - 24); }).map(p => p.innerText); }"""); ck('every sentence has room', not eng, json.dumps(eng, ensure_ascii=False)); M.ctx.close()
     if 'ohne' in TEILE:
@@ -104,7 +105,7 @@ with lib.browser() as b:
                 r.continue_() if 'localhost' in u or u.startswith(('data:', 'blob:')) else r.abort()
             M.ctx.route('**/*', weg); M.pg.goto(W + 'planer/', wait_until='load'); M.pg.wait_for_selector('.gp-held, .gp-reihe'); M.ruhe(900); return M
         # what lies at the middle of the button, and what it lies on
-        LAGE = """() => { const k = document.querySelector('[data-tu=film]'), r = k.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), B = document.querySelector('.gp-bild').getBoundingClientRect(); return { text: k.innerText.replace(/\\s+/g, ' ').trim(), oben: k.contains(e), hoch: Math.round(r.height), imBild: r.left >= B.left && r.right <= B.right && r.top >= B.top && r.bottom <= B.bottom, auf: [...document.querySelectorAll('.gp-held :is(button, input, h2, p)')].filter(q => q !== k).filter(q => { const s = q.getBoundingClientRect(); return s.width && s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom; }).map(q => q.innerText || q.placeholder) }; }"""
+        LAGE = """() => { const k = document.querySelector('[data-tu=film]'), r = k.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), B = document.querySelector('.gp-held').getBoundingClientRect(); return { text: k.innerText.replace(/\\s+/g, ' ').trim(), oben: k.contains(e), hoch: Math.round(r.height), imBild: r.left >= B.left && r.right <= B.right && r.top >= B.top && r.bottom <= B.bottom, auf: [...document.querySelectorAll('.gp-held :is(button, input, h2, p)')].filter(q => q !== k).filter(q => { const s = q.getBoundingClientRect(); return s.width && s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom; }).map(q => q.innerText || q.placeholder) }; }"""
         FENSTER = """() => { const d = document.querySelector('dialog[open]'), v = d && d.querySelector('video'), r = v && v.getBoundingClientRect(), q = d && d.getBoundingClientRect(); return d && { titel: d.getAttribute('aria-label'), video: r && [r.left, r.top, r.right, r.bottom].map(Math.round), fenster: [q.left, q.top, q.right, q.bottom].map(Math.round), steuer: v.controls, spuren: v.textTracks.length, an: document.activeElement === v, pause: v.paused, schirm: [innerWidth, innerHeight] }; }"""
         M = seite('ohnefilm', film='window.PLANER_FILM = false;'); ck('film: a site without a film has no button for it', not M.E("!!document.querySelector('[data-tu=film]')") and M.E("!!document.querySelector('.gp-held')")); M.ctx.close()
         for teil, handy in (('kino', False), ('kinohandy', True)):

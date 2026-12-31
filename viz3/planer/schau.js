@@ -22,7 +22,7 @@ export const SCHAU = (() => {
   const STIL = `
 #ladebild.mit-schau{transition:opacity .36s ease}
 #lb-platz{position:absolute;inset:0;width:100%;height:100%;display:block}
-#ladebild .ls-quelle{position:absolute;z-index:1;right:12px;top:calc(8px + env(safe-area-inset-top,0px));max-width:62%;margin:0;color:#fff;font:400 11px/1.35 var(--f-body);text-align:right;text-shadow:0 1px 3px rgb(0 0 0/.8),0 0 8px rgb(0 0 0/.5)}
+#ladebild .ls-quelle{position:absolute;z-index:1;right:12px;bottom:4px;max-width:62%;margin:0;color:#fff;font:400 11px/1.35 var(--f-body);text-align:right;text-shadow:0 1px 3px rgb(0 0 0/.8),0 0 8px rgb(0 0 0/.5)}
 #ladebild .ls-schleier{position:absolute;inset:0;background:rgb(18 22 14/.5);opacity:0;pointer-events:none}
 #ladebild .ls-buehne{position:absolute;z-index:1;overflow:hidden;border-radius:16px;background:#23241f;box-shadow:0 18px 52px rgb(12 16 8/.45);opacity:0;pointer-events:none}
 #ladebild .ls-buehne :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:none;mask-image:none;opacity:0}
@@ -43,7 +43,8 @@ export const SCHAU = (() => {
 #ladebild.mit-schau:has(>#lb-wahl) .lb-unten{width:min(620px,calc(100% - 392px))}
 }
 @media (max-width:${BREIT - 1}px){
-#ladebild .ls-quelle{top:calc(118px + env(safe-area-inset-top,0px));max-width:calc(100% - 24px);font-size:10px}
+#ladebild.mit-schau{position:fixed;inset:0;--ls-o:env(safe-area-inset-top,0px);--ls-u:env(safe-area-inset-bottom,0px)}
+#ladebild .ls-quelle{max-width:calc(100% - 24px);font-size:10px}
 #ladebild .ls-karte{position:fixed;z-index:3;left:8px;right:8px;top:calc(7px + env(safe-area-inset-top,0px));height:104px;border-radius:18px;background:var(--paper);box-shadow:0 8px 26px rgb(20 26 40/.2)}
 #ladebild .ls-karte p{padding:0 16px}
 #ladebild .ls-karte b{font-size:18.5px}
@@ -76,7 +77,7 @@ export const SCHAU = (() => {
     ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches,
     jetzt = () => performance.timeOrigin + performance.now(),
     datei = name => new URL(name, document.baseURI).href;
-  let sag = () => 0,
+  let sag = Object.assign(() => 0, { stumm: true }),
     frage = null,
     zeig = () => 0, // the photo has come, or there is none
     zustand = () => ({});
@@ -84,8 +85,12 @@ export const SCHAU = (() => {
 
   function frei(el, { links = 0, unten = 0 } = {}) {
     if ((!Q.has('schau') && navigator.webdriver) || innerHeight < 340) return null;
+    // (first the look, then the measure: on a phone the picture reaches up to the top of the screen)
+    document.head.append(E('style', { id: 'lb-schau-stil' }, STIL));
+    el.classList.add('mit-schau');
     const h = el.clientHeight || innerHeight,
-      F = innerWidth >= BREIT ? { l: links, r: 0, o: 10, u: 124 } : { l: 0, r: 0, o: 120, u: 48 + unten };
+      rand = q => parseFloat(getComputedStyle(el).getPropertyValue(q)) || 0, // (the notch of a phone, the line at its bottom)
+      F = innerWidth >= BREIT ? { l: links, r: 0, o: 10, u: 124 } : { l: 0, r: 0, o: 130 + rand('--ls-o'), u: (unten ? unten + 74 : 48) + rand('--ls-u') }; // prettier-ignore
     F.u = Math.max(0, Math.min(F.u, h - F.o - 180)); // (never lower than the plan is drawn)
     return F;
   }
@@ -104,8 +109,6 @@ export const SCHAU = (() => {
       M = SCHAUREIN.platz(p, { b, h, frei: F }),
       Z = SCHAUREIN.zaehlt(p),
       leer = !Z.haus && !Z.baum && !Z.strauch;
-    document.head.append(E('style', { id: 'lb-schau-stil' }, STIL));
-    el.classList.add('mit-schau');
     const plan = el.querySelector(':scope > img');
 
     // ---------------- one's own plot ----------------
@@ -124,10 +127,10 @@ export const SCHAU = (() => {
     if (window.PLANER_SCHAU && cv.transferControlToOffscreen && typeof Worker === 'function')
       try {
         const rand = 16,
-          [bw, bh] = worte ? SCHAUBILD.block(b, worte) : [0, 0],
-          X = { x0: F.l + rand, x1: b - rand, y0: F.o + (breit ? 26 : 30), y1: h - F.u - 10 },
-          [ex, ey] = worte ? SCHAUREIN.ecke(M, [bw, bh], X) : [0, 0],
-          rechts = ex > (X.x0 + X.x1 - bw) / 2;
+          [bw, bh] = worte ? SCHAUBILD.block(worte) : [0, 0],
+          X = { x0: F.l + rand, x1: b - rand, y0: F.o + 26, y1: h - F.u - 10 },
+          [ex, ey] = !breit ? [rand, F.o - 9] : worte ? SCHAUREIN.ecke(M, [bw, bh], X) : [0, 0],
+          rechts = breit && ex > (X.x0 + X.x1 - bw) / 2;
         arbeiter = new Worker(datei(window.PLANER_SCHAU), { type: 'module' });
         const o = cv.transferControlToOffscreen();
         arbeiter.onmessage = e => e.data.stand && frage && frage(e.data.stand);
@@ -171,7 +174,7 @@ export const SCHAU = (() => {
         R = SCHAUREIN.runde(K, C.ab),
         L = [...R, { ...R[0], von: D, bis: D + R[0].bis }].map(q => {
           const s = SAETZE.find(a => a.id === q.id) || SAETZE[q.nr];
-          return satz(T(s.satz), T(finger && s.finger ? s.finger : s.wo), los + q.von, los + q.bis);
+          return satz(T(finger && s.tipp ? s.tipp : s.satz), T(finger && s.finger ? s.finger : s.wo), los + q.von, los + q.bis); // prettier-ignore
         });
       karte.replaceChildren(...(t < C.beginn ? [satz(erster, auchNoch, da, C.beginn)] : []), ...L);
       uhr = setTimeout(() => (gleich(), saetze(), bilder(true)), los + D + 400 - t);
@@ -191,7 +194,7 @@ export const SCHAU = (() => {
     let offen = false;
     function passe() {
       const w = el.clientWidth - F.l - F.r - 24,
-        t = el.clientHeight - F.o - F.u - (breit ? 8 : 20),
+        t = el.clientHeight - F.o - F.u - 20,
         B = Math.min(w, (t * 16) / 9, 1240);
       Object.assign(buehne.style, { width: B + 'px', height: (B * 9) / 16 + 'px', left: F.l + 12 + (w - B) / 2 + 'px', top: F.o + (breit ? 4 : 14) + (t - (B * 9) / 16) / 2 + 'px' }); // prettier-ignore
     }
@@ -292,7 +295,8 @@ export const SCHAU = (() => {
     function beginne() {
       if (C || zuEnde) return;
       const los = jetzt() + 60;
-      sag({ los, tempo });
+      // (in a wide window the stage would cover half of the numbers: they go as it comes)
+      sag({ los, tempo, weg: breit && (window.PLANER_SCHAUBILDER || window.PLANER_SCHAUFILM) ? los + lang : 0 });
       C = { ab, beginn: los + lang };
       saetze();
       setTimeout(bilder, still ? 0 : Math.max(0, lang - 1200)); // (no film by then: the pictures, on time)
@@ -307,7 +311,9 @@ export const SCHAU = (() => {
           if (!C && !zuEnde) {
             foto = true;
             arbeiter.postMessage({ foto: B, kasten: [f.x0, f.y0, f.mProPx] }, [B]);
-            el.append(E('p', { class: 'ls-quelle' }, LUFTBILD.name(f.quelle)));
+            el.append(
+              E('p', { class: 'ls-quelle', style: breit ? '' : `bottom:${F.u + 5}px` }, LUFTBILD.name(f.quelle))
+            );
           }
         } catch (e) {}
       clearTimeout(spaet);

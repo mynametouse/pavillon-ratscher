@@ -1,7 +1,7 @@
 // planer: one's own plot is recognised (SCHAUBILD): a light runs round the border, the square metres are counted, the house and the trees light up – over the aerial photo, or over the plan where
 // there is none. Drawn beside the page (schau_arbeiter.js). It is the scene „erkannt“ of the product film (tools/film/produkt/karte.py), made for any plot and any window
 //   const B = SCHAUBILD.neu(canvas, M, { b, h, dpr, ruhig, ecke: [x, y, right?], worte: { m2(n), was, haus, gruen }, sprache })      M: SCHAUREIN.platz(…); worte without functions: see `m2`
-//   B.foto(bitmap, [x0, y0, metres a pixel])  the photo of the ground, first row north; it comes softly         B.male(t, jetzt) → does it go on?   t: ms since the light began
+//   B.foto(bitmap, [x0, y0, metres a pixel])  the photo of the ground, first row north; it comes softly         B.male(t, jetzt, zahlen) → does it go on?   t: ms since the light began; zahlen: how much of the numbers is seen, 1 … 0
 import { SCHAUREIN } from './schau_rein.js';
 export const SCHAUBILD = (() => {
   const { weich, spur } = SCHAUREIN,
@@ -50,7 +50,7 @@ export const SCHAUBILD = (() => {
         x.stroke();
       };
 
-    function male(t, jetzt) {
+    function male(t, jetzt, zahlen = 1) {
       if (ruhig) t = DAUER;
       const s = t / 1000,
         z = F && !ruhig ? 1 + 0.12 * weich(s / 6.2) : 1;
@@ -180,38 +180,43 @@ export const SCHAUBILD = (() => {
       }
       // how large it is, and what stands on it: in a corner, always the same size
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (worte) {
+      if (worte && zahlen > 0) {
         const [X, Y, rechts] = ecke,
           gross = klein ? 31 : 42,
           mass = klein ? 15 : 18;
-        x.textAlign = rechts ? 'right' : 'left';
         x.textBaseline = 'alphabetic';
-        const sag = (T, a, px, y) => {
+        const sag = (T, a, px, y, r = rechts, X_ = X) => {
           if (!T || a <= 0) return;
+          x.textAlign = r ? 'right' : 'left';
           x.font = schrift(600, px);
-          x.globalAlpha = a;
+          x.globalAlpha = a * zahlen;
           x.shadowColor = A.halo;
           x.shadowBlur = 9 * dpr;
           x.fillStyle = A.text;
-          x.fillText(T, X, Y + y);
-          if (!F) x.fillText(T, X, Y + y);
+          x.fillText(T, X_, Y + y);
+          if (!F) x.fillText(T, X_, Y + y);
           x.shadowBlur = 0;
           x.globalAlpha = 1;
         };
         sag(zahl.format(round(M.m2 * weich((s - 0.75) / 1.3))) + ' m²', weich((s - 0.75) / 0.3), gross, gross * 0.8);
-        sag(worte.was, weich((s - 0.95) / 0.3), mass, gross * 0.8 + mass * 1.5);
-        sag(worte.haus, weich((s - 1.9) / 0.3), mass, gross * 0.8 + mass * 2.9);
-        sag(worte.gruen, weich((s - 2.6) / 0.3), mass, gross * 0.8 + mass * (worte.haus ? 4.3 : 2.9));
+        if (klein) {
+          // (a phone has no corner to spare: one line above the plot, what it is says the card at the top)
+          sag(worte.haus, weich((s - 1.9) / 0.3), mass, worte.gruen ? 9 : gross * 0.8, true, b - X);
+          sag(worte.gruen, weich((s - 2.6) / 0.3), mass, worte.haus ? 28 : gross * 0.8, true, b - X);
+        } else {
+          sag(worte.was, weich((s - 0.95) / 0.3), mass, gross * 0.8 + mass * 1.5);
+          sag(worte.haus, weich((s - 1.9) / 0.3), mass, gross * 0.8 + mass * 2.9);
+          sag(worte.gruen, weich((s - 2.6) / 0.3), mass, gross * 0.8 + mass * (worte.haus ? 4.3 : 2.9));
+        }
       }
       return !ruhig && (t < DAUER || (F && da < 1));
     }
     return { foto, male, mitFoto: () => !!F };
   }
-  // the room the numbers take: [width, height]
-  const block = (b, worte) => {
-    const klein = b < 720,
-      gross = klein ? 31 : 42,
-      mass = klein ? 15 : 18,
+  // the room the numbers take in a corner of a wide window: [width, height]
+  const block = worte => {
+    const gross = 42,
+      mass = 18,
       lang = Math.max(worte.was.length, worte.haus.length, worte.gruen.length);
     return [Math.max(gross * 4.4, lang * mass * 0.56), gross * 0.8 + mass * (worte.haus && worte.gruen ? 4.5 : 3.1)];
   };

@@ -11,7 +11,7 @@ HIER = os.path.dirname(os.path.abspath(__file__)); PLANER = os.path.join(HIER, '
 GROSS = 4.6e6  # bytes
 # chapter (SCHAUREIN.SAETZE): the second its picture is taken from, then [(scene, from, to, how many times as fast)]
 KAPITEL = {
-    'gaerten': (5.2, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
+    'gaerten': (2.6, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'baum': (2.2, [('baum', 0, 3.0, 1)]),
     'weg': (2.6, [('weg', 0, 3.0, 1)]),
     'feuer': (2.2, [('feuer', 0, 3.0, 1)]),
