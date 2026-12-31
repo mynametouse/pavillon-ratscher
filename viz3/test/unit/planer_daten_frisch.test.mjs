@@ -103,3 +103,49 @@ test('… it says when they did not come, can be given up, and asks nobody where
   assert.equal(await FRISCH.voraus({ ...behalten, ort: { ...behalten.ort, lat: 41.9, lon: 12.49 } }, nie), false);
   assert.equal(await FRISCH.voraus({ ...behalten, bestand: [], umgebung: { radius: 120, haeuser: [] } }, nie), false);
 });
+
+// ---------------- official roofs that cannot be right (dachprobe.js) ----------------
+test('a flat house whose official roof is a low hip is shown flat, and says that this is a guess', async () => {
+  const { netz, behalten } = await lage(),
+    eck = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
+    amt = (x, y, dach, traufe, first, F) => ({ typ: 'haus', grundriss: eck(x, y, 12, 9), dach, az: 90, traufe, first, neigung: dach === 'flach' ? 0 : 7, flaechen: F || [eck(x, y, 12, 9).map(p => [...p, first])], funktion: 'wohnhaus', quelle: 'lod2', sicher: 0.95 }), // prettier-ignore
+    H = [
+      amt(0, 0, 'sattel', 3.4, 4, [[[0, 0, 3.4], [12, 0, 3.4], [12, 4.5, 4], [0, 4.5, 4]], [[12, 9, 3.4], [0, 9, 3.4], [0, 4.5, 4], [12, 4.5, 4]]]), // prettier-ignore
+      ...[-24, 24].flatMap(y => [-24, 0, 24].map(x => amt(x, y, 'flach', 3.6, 3.6))),
+    ],
+    paket = { ...behalten, gelaende: undefined, bestand: [{ id: 'haus1', typ: 'haus', grundriss: eck(0, 0, 12, 9), dach: 'unbekannt', traufe: 3, first: 6, hoeheGeschaetzt: true, dachGeschaetzt: true, quelle: 'basemap', sicher: 0.6 }], umgebung: { radius: 120, haeuser: [] } }, // prettier-ignore
+    [a] = haeuser(FRISCH.lege(paket, FRISCH.geprueft(H), null));
+  assert.deepEqual([a.id, a.dach, a.quelle, a.dachGeschaetzt, a.hoeheGeschaetzt], ['haus1', 'flach', 'lod2', true, undefined]); // prettier-ignore
+  assert.ok(a.first > 3.5 && a.first < 3.9);
+  // a roof nobody doubts carries no mark, whatever the kept house said about its guess
+  const [b] = haeuser(
+    FRISCH.lege(
+      paket,
+      [H[1]].map(h => ({ ...h, grundriss: eck(0, 0, 12, 9) })),
+      null
+    )
+  );
+  assert.ok(b.quelle === 'lod2' && !b.dachGeschaetzt && !b.hoeheGeschaetzt);
+  assert.ok(netz);
+});
+
+test('the photo of the surroundings has its say, and nobody waits for it longer than for the roofs', async () => {
+  const { netz, behalten } = await lage(),
+    B = { data: { width: 1200, height: 1200, data: new Uint8ClampedArray(4 * 1200 * 1200).fill(120) }, x0: -120, y0: 120, mProPx: 0.2 }, // prettier-ignore
+    ohne = await FRISCH.hole(behalten, netz),
+    mit = await FRISCH.hole(behalten, { ...netz, foto: Promise.resolve(B) });
+  assert.deepEqual(haeuser(mit).map(h => [h.id, h.quelle]), haeuser(ohne).map(h => [h.id, h.quelle])); // prettier-ignore
+  // the official ones are asked about it, those in no doubt are not
+  const eck = (x, y) => [[x, y], [x + 12, y], [x + 12, y + 9], [x, y + 9]], // prettier-ignore
+    amt = (x, y, dach, o) => ({ typ: 'haus', grundriss: eck(x, y), dach, az: 90, traufe: 3.4, first: o, neigung: dach === 'flach' ? 0 : 13, flaechen: dach === 'flach' ? [eck(x, y).map(p => [...p, o])] : [[[x, y, 3.4], [x + 12, y, 3.4], [x + 12, y + 4.5, o], [x, y + 4.5, o]], [[x + 12, y + 9, 3.4], [x, y + 9, 3.4], [x, y + 4.5, o], [x + 12, y + 4.5, o]]], funktion: 'wohnhaus', quelle: 'lod2', sicher: 0.95 }), // prettier-ignore
+    H = [amt(-6, -4, 'sattel', 4.4), amt(-6, 26, 'flach', 3.6), amt(24, -4, 'sattel', 7.2), amt(-36, -4, 'flach', 3.6)],
+    leer = FRISCH.geprueft(H, { ...B, x0: 5000 });
+  assert.deepEqual(leer.map(h => h.dach), FRISCH.geprueft(H).map(h => h.dach)); // prettier-ignore
+  assert.notDeepEqual(FRISCH.geprueft(H, B).map(h => [h.dach, h.dachGeschaetzt]), leer.map(h => [h.dach, h.dachGeschaetzt])); // prettier-ignore
+  // a photo that never comes, one that fails
+  const t = performance.now(),
+    spaet = await FRISCH.hole(behalten, { ...netz, zeit: 400, foto: new Promise(() => {}) }),
+    kaputt = await FRISCH.hole(behalten, { ...netz, foto: Promise.reject(new Error('weg')) });
+  assert.ok(performance.now() - t < 3000);
+  for (const p of [spaet, kaputt]) assert.deepEqual(haeuser(p).map(h => h.quelle), haeuser(ohne).map(h => h.quelle)); // prettier-ignore
+});
