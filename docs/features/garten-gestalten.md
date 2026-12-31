@@ -120,3 +120,5 @@ Nie den Rahmen importieren – anmelden über die Warteschlange (wird beim Start
 - Anfassen im Vogelblick und zu Fuß (Vorschau, Schnellleiste), Kameraflug, Vorher | Nachher – `griff`, `ansicht`.
 - Bilder der Karten aus dem Modell (`bilder`); Platz-Finder, Maße und Einrasten (`zonen`, `masse`); Ideen (`ideen`).
 - Telefon-Layout; die Draufsicht dreht den langen Garten noch nicht quer.
+
+**V66b online seit 31.12.2026, 01:45** (35a1b3c76): Prüfpaket 52871022029, Prüfen 52871022048, Feature 52868826729 (zehn Gruppen grün, „garten_klar“ rot: kannte die Worte von V65 noch nicht) und 52870982693 (nachgezogen, grün).
