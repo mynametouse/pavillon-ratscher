@@ -11,7 +11,14 @@ test('after a sheet was drawn anew its small copy was made anew: python3 tools/b
   for (const [o, liste, namen] of ORDNER) {
     const S = JSON.parse(readFileSync(wo(o + liste), 'utf8'));
     assert.deepEqual(Object.keys(S).sort(), namen);
-    for (const n of namen) assert.equal(createHash('sha1').update(readFileSync(wo(o + n + '.png'))).digest('hex'), S[n], n);
+    for (const n of namen)
+      assert.equal(
+        createHash('sha1')
+          .update(readFileSync(wo(o + n + '.png')))
+          .digest('hex'),
+        S[n],
+        n
+      );
   }
 });
 test('a WebP with transparency, of the same size in pixels, a quarter of the weight at most', () => {
@@ -29,5 +36,8 @@ test('both programs that draw them ask for the small one first and keep the othe
   const blume = readFileSync(wo('src/bewuchs/bw_blume.js'), 'utf8'); // (before both a page may name one that is lighter still: window.LEICHT)
   assert.match(blume, /webp = file\.replace\('\.png', '\.webp'\)/);
   assert.match(blume, /return \(await lade\(webp\)\) \|\| lade\(file\);/);
-  assert.match(readFileSync(wo('src/gbau/gb_karten.js'), 'utf8'), /hole\(A\.bild\.replace\('\.png', '\.webp'\)\)\.then\(t => t \|\| hole\(A\.bild\)\)/);
+  assert.match(
+    readFileSync(wo('src/gbau/gb_karten.js'), 'utf8'),
+    /hole\(A\.bild\.replace\('\.png', '\.webp'\)\)\.then\(t => t \|\| hole\(A\.bild\)\)/
+  );
 });
