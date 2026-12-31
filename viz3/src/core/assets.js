@@ -262,13 +262,16 @@ window.TEXHALF = TEXHALF;
   }
   TEXHALF.on = TEXHALF.level > 0;
 }
-function halfImage(im) {
+// (planer: the page's lighter pictures, below; elsewhere there are none)
+const LEICHT = window.LEICHT;
+// schon: how often it is halved already (a light picture for phones)
+function halfImage(im, schon = 0) {
   const w = im.naturalWidth || im.width || 0,
     h = im.naturalHeight || im.height || 0,
-    m = Math.max(w, h),
+    m = Math.max(w, h) << schon,
     L = TEXHALF.level;
-  const sh = m >= 512 ? L : m >= 256 && L >= 2 ? 1 : 0;
-  if (!sh) return im;
+  const sh = (m >= 512 ? L : m >= 256 && L >= 2 ? 1 : 0) - schon;
+  if (sh <= 0) return im;
   try {
     const c = document.createElement('canvas');
     c.width = Math.max(1, w >> sh);
@@ -290,12 +293,30 @@ if (TEXHALF.on) {
     load0 = IL.load,
     keep = /\/(gi|pano|img)\/|\bsv(_b)?\.png/;
   IL.load = function (url, onLoad, onProgress, onError) {
-    return load0.call(this, url, onLoad && !keep.test(url) ? im => onLoad(halfImage(im)) : onLoad, onProgress, onError);
+    const schon = LEICHT ? LEICHT.teil(url) : 0;
+    return load0.call(this, url, onLoad && !keep.test(url) ? im => onLoad(halfImage(im, schon)) : onLoad, onProgress, onError); // prettier-ignore
   };
   LOADLOG.note('Texturen auf Mobilgerät: ' + (TEXHALF.level > 1 ? 'Viertel' : 'halbe Größe'), true);
   whenLoaded(() =>
     LOADLOG.note('Texturen verkleinert: ' + TEXHALF.n + ', ' + Math.round(TEXHALF.mb) + ' MB gespart', true)
   );
+}
+// planer (docs/planer/tempo.md): a page may know lighter versions of some pictures (window.LEICHT, planer/leicht.js; phones at half the size at once). Such a one is asked for
+// first; if this browser cannot read it, or it is not there, the picture itself comes, and nobody hears of it. Without LEICHT nothing changes
+if (LEICHT) {
+  const IL = THREE.ImageLoader.prototype,
+    lade = IL.load;
+  LEICHT.klein = TEXHALF.on;
+  IL.load = function (url, onLoad, onProgress, onError) {
+    const l = this.path ? null : LEICHT.fuer(url);
+    if (!l) return lade.call(this, url, onLoad, onProgress, onError);
+    // (the same manager counts it, but no file is reported as missing)
+    const still = Object.create(this.manager, { itemError: { value() {} } });
+    return lade.call(Object.create(this, { manager: { value: still } }), l, onLoad, onProgress, () => {
+      LEICHT.fehlt(l);
+      lade.call(this, url, onLoad, onProgress, onError);
+    });
+  };
 }
 // ---------- GPU-compressed textures (KTX2 with Basis Universal, docs/features/texturen.md) ----------
 // The PBR images tex/<name>_{col,nrm,orm} also exist as tex2/<name>.ktx2 (tools/tex/ktx2.py; window.TEX2MAN lists those that belong to the
