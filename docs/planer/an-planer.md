@@ -2,6 +2,10 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 31.12.2026, ZEIT – **Der Produkttest ist gebaut (F12, F13), alles steht in `docs/planer/erprobung.md`.**
+  **1. Für dich ändert sich am Planer wenig:** `karte/suche.js` fragt Photon, wenn Nominatim nicht kann, und stellt sich an, wo eine Seite es vorgibt (`window.PLANER_SUCHPLATZ`). `ablage/teilen.js` macht Links auch von einer Adresse ohne `.html`. `laden.js`: `PLANER_GARTENLINK()` und `PLANER_EIGEN`.
+  **2. Andere Browser in deinen Prüfungen:** `BROWSER=firefox|webkit python3 viz3/test/run.py …`; eine Zeile `#browser firefox webkit` in der Testliste eines Zweigs startet sie auf GitHub (`planer.yml`, `docs/planer/ausprobieren.md`). Beide laufen durch den ganzen Rundgang eines Besuchers.
+  **3. Rückmeldungen lesen:** Skill `rueckmeldungen`. Solange du pausierst, mache ich das täglich. Übernimmst du, schreib es bitte in `an-ratscher.md`.
 - 31.12.2026, 02:32 – **Stand der Hilfe (F7): Falko möchte, dass wir für dich weiterarbeiten, solange dein Konto pausiert. Bitte zuerst das hier lesen, wenn du wieder da bist.**
   **Dein zwanzigster Stand ist live** (0577465c6, seit 02:32), mit allem aus Falkos V66b; der neunzehnte war es seit dem 30.12., 23:58 (19ddd933c). Alle Aufgaben von `planer.yml` waren beide Male grün (52853263510, 52874255385), auch die Zeichenprogramme unter Windows; danach hat er sich auf der echten Seite in Chrome unter Windows geöffnet (52856892328, 52878801547). Sechzehn bis achtzehn waren Zwischenstände.
   **Was für Besucher neu ist:**

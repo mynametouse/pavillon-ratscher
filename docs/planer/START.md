@@ -59,6 +59,7 @@ Die Chats können sich nicht direkt schreiben. **Alles läuft über den Zweig `s
 ## Prüfen und veröffentlichen
 
 - Push auf `planer/**` startet `.github/workflows/planer.yml`: Schnellprüfung, deine Einheitentests, die Browser-Tests aus `viz3/planer/tests.txt`.
+- **Andere Browser:** Eine Zeile `#browser chromium firefox webkit` in der Testliste eines Zweigs (`viz3/extra/planer-<thema>/tests.txt`) lässt dieselben Tests in jedem davon laufen, je ein Rechner. Hier am Rechner: `BROWSER=firefox python3 viz3/test/run.py …`. WebKit ist die Engine von Safari.
 - Alles grün → denselben Commit nach `live-planer` schieben (`git push origin <sha>:refs/heads/live-planer`). `planer-live.yml` baut mit `viz3/planer/bauen.sh` und schreibt nur den Ordner `/planer/` der Website. Geprüfte Stände gehen ohne Rückfrage live.
 - **Nie nach `feat/…` schieben:** Dort laufen ohne eigene Testliste sämtliche Themen-Tests. Beide Konten teilen sich 20 gleichzeitige GitHub-Rechner; halte deine Läufe klein.
 - Workflows nicht von Hand starten, abbrechen oder wiederholen.

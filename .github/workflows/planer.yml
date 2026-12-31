@@ -95,7 +95,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # The same tests in other browsers: a line „#browser firefox webkit“ in the list of a branch planer/<thema> (docs/planer/ausprobieren.md)
+  # The same tests in other browsers: a line „#browser firefox webkit“ in the list of a branch planer/<thema> (docs/planer/START.md)
   welche:
     name: Andere Browser?
     runs-on: ubuntu-latest
