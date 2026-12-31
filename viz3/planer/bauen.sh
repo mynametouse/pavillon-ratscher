@@ -4,6 +4,7 @@
 #   index.html                „Meine Gärten“, the first page (gaerten.js)
 #   neu.html                  a new property: choose the place, draw the border … (start.js, start.css), each program bundled with everything it imports
 #   alles.html                „Was alles geht“: everything there is to try (alles.js)
+#   abstecken.html            the pegs of a garden to tick off on the phone; the list stands in the address (abstecken.js)
 #   garten.html               the garden in 3D (bauen3d.py); needs the website's page one folder up for the lists of its pictures and models
 #   pinnwand.html, blick/     „Ideen“: the frame a public board is read in, the files of the small model that looks at pictures
 #   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
@@ -41,6 +42,8 @@ buendel planer/start.js "$ziel/start.js"
 seite "$hier/neu.html" start.js "$ziel/neu.html"
 buendel planer/alles.js "$ziel/alles.js"
 seite "$hier/alles.html" alles.js "$ziel/alles.html"
+buendel planer/abstecken.js "$ziel/abstecken.js"
+seite "$hier/abstecken.html" abstecken.js "$ziel/abstecken.html"
 for f in "$hier"/probe/*.js; do
   [ -e "$f" ] || continue
   n="$(basename "$f" .js)"

@@ -448,6 +448,12 @@ export const GGPAPIERPLAN = (() => {
     zurGrenze,
     nummern,
     lage,
+    // (the plan for staking out draws with the same pen: gg_papier_absteck.js)
+    kopf,
+    pfad,
+    zug,
+    knopf,
+    text,
     esc,
     abs,
     ceil,
