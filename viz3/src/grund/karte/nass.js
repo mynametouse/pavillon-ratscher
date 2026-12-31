@@ -11,7 +11,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { ABTAST } from './abtasten.js';
 import { STARKREGEN } from './starkregen.js';
 export const NASS = (() => {
-  const { max, abs, round, ceil } = Math,
+  const { max, min, abs, round, ceil, floor } = Math,
     RAND = 5, // so many metres beyond the border: it may still be put right in the garden
     GLATT = 0.45, // the outlines are as exact as that (half the points of 0.25, and 99 of 100 places keep their depth)
     KLEIN = 2, // m²: a smaller pool is noise …
@@ -72,12 +72,14 @@ export const NASS = (() => {
       K = new Uint8Array(b * h);
     for (const { ab, umriss, loecher } of F.sort((p, q) => p.ab - q.ab)) {
       const k = STARKREGEN.AB.indexOf(ab),
-        L = (Array.isArray(loecher) ? loecher : []).filter(ring);
-      for (let q = 0; q < b * h; q++) {
-        const x = x0 + ((q % b) + 0.5) * m,
-          y = y1 - (((q / b) | 0) + 0.5) * m;
-        if (GBFORM.drin(umriss, x, y) && !L.some(P => GBFORM.drin(P, x, y))) K[q] = k;
-      }
+        L = (Array.isArray(loecher) ? loecher : []).filter(ring),
+        [w, o, u, n] = GBFORM.kasten(umriss); // (only round the pool itself: a park has a hundred of them)
+      for (let j = floor((y1 - n) / m); j < min(h, ceil((y1 - u) / m)); j++)
+        for (let i = floor((w - x0) / m); i < min(b, ceil((o - x0) / m)); i++) {
+          const x = x0 + (i + 0.5) * m,
+            y = y1 - (j + 0.5) * m;
+          if (GBFORM.drin(umriss, x, y) && !L.some(P => GBFORM.drin(P, x, y))) K[j * b + i] = k;
+        }
     }
     return { K, b, h, x0, y1, m, stufe: 'selten' };
   }
