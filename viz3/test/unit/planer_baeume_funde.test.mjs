@@ -400,6 +400,37 @@ test('what lies under the pointer: the smallest first, and the handles of the ch
   assert.equal(F.griff(Z.ding('zaun'), 5, -10, 0.4).teil, 'mitte');
 });
 
+test('the hut of an allotment, read from the photo: pulled about like one drawn by hand, and then it is theirs', () => {
+  const laube = { typ: 'haus', funktion: 'laube', grundriss: F.rechteck(4, -10, 6, 4, 10), dach: 'sattel', traufe: 2.2, first: 3, quelle: 'luftbild', sicher: 0.6 }, // prettier-ignore
+    baum = { typ: 'baum', x: 5, y: -10, krone: 5, hoehe: 6, sicher: 0.9, quelle: 'osm' },
+    Z = F.neu(paket({ bestand: [baum], grenze: F.rechteck(0, 0, 30, 40, 0) }));
+  Z.finde([laube]);
+  const d = von(Z, 'haus')[0];
+  assert.ok(F.formbar(d) && F.griff(d, 4, -10, 0.4).teil === 'mitte' && F.griff(d, ...d.grundriss[2], 0.4).teil === 'ecke'); // prettier-ignore
+  assert.equal(Z.zaehle().baum, 1, 'no newer than the photo: the tree above it has not gone');
+  // pulled across the lawn in one go: one step, and only its old place is remembered
+  Z.fasse();
+  for (let i = 1; i <= 8; i++) Z.ersetze(d.id, F.verschoben(d, -i, 0));
+  Z.lasse();
+  const steht = () => [Z.ding(d.id).quelle, Z.ding(d.id).sicher, Z.paket().entfernt];
+  assert.deepEqual(steht(), ['hand', 1, [{ typ: 'haus', x: 4, y: -10 }]]);
+  // taken back it is the find it was
+  Z.zurueck();
+  assert.deepEqual(steht(), ['luftbild', 0.6, undefined]);
+  Z.vor();
+  Z.finde([laube]);
+  assert.deepEqual(von(Z, 'haus').map(h => h.id), [d.id], 'another look at the photo sets no second one where it was'); // prettier-ignore
+  heil(Z.paket());
+  // another roof does not move it: it stays a find, one somebody has agreed to
+  const A = F.neu(paket({ bestand: [] }));
+  A.finde([laube]);
+  A.aendere(A.dinge[0].id, { dach: 'pult' });
+  A.finde([laube]);
+  assert.deepEqual(von(A, 'haus').map(h => [h.quelle, h.dach, h.sicher]), [['luftbild', 'pult', 1]]); // prettier-ignore
+  // what the offices have measured keeps its corners
+  assert.ok(!F.formbar({ ...d, quelle: 'lod2' }) && !F.formbar({ ...d, quelle: 'basemap' }));
+});
+
 test('a drag is one step; a step that changes nothing is none', () => {
   const Z = F.neu(paket());
   Z.finde(funde());
