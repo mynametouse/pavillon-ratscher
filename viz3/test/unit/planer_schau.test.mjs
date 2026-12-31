@@ -1,106 +1,103 @@
-// the show while a garden loads (planer/schau_rein.js): the small model of any plot, the places where its scenes play, the programme
+// what one sees while a garden loads (planer/schau_rein.js, schau_kapitel.js): the plot in the picture, what is counted, the chapters of the film and their clock, when it is fetched at all
+//   node --test viz3/test/unit/planer_schau.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SCHAUREIN as S } from '../../planer/schau_rein.js';
+import { SCHAUBILD } from '../../planer/schau_bild.js';
+import { KAPITEL as K } from '../../planer/schau_kapitel.js';
 import { RISS } from '../../src/grund/ablage/ablage_riss.js';
-const B = n => JSON.parse(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')),
+const wo = p => new URL('../../' + p, import.meta.url),
+  B = n => JSON.parse(fs.readFileSync(wo(`planer/beispiele/${n}.json`), 'utf8')),
   BEISPIELE = ['eben', 'hang', 'l-form', 'schrebergarten'],
-  leer = grenze => ({ grenze, ort: { lat: 51, lon: 10 }, bestand: [] }),
-  ORTE = ['baum', 'bank', 'haufen', 'feuer'];
-const formen = {
-  winzig: [[0, 0], [7, 0], [7, 6], [0, 6]], // prettier-ignore
-  handtuch: [[0, 0], [6, 0], [6, 42], [0, 42]], // prettier-ignore
-  gross: [[-60, -45], [55, -50], [70, 40], [-50, 52]], // prettier-ignore
-  haken: [[0, 0], [30, 0], [30, 8], [9, 8], [9, 30], [0, 30]], // prettier-ignore
-  andersherum: [[0, 6], [7, 6], [7, 0], [0, 0]], // prettier-ignore
-  dreieck: [[0, 0], [24, 2], [6, 19]], // prettier-ignore
-};
-const imGarten = (M, q, wer) => assert.ok(S.drin(M.rand, q[0], q[1]) || S.naechster(M.rand, q[0], q[1]).d < 0.05, `${wer} liegt draußen: ${q}`);
+  EN = JSON.parse(fs.readFileSync(wo('src/grund/sprache/en/klein.json'), 'utf8')),
+  FENSTER = [
+    { b: 1280, h: 631, frei: { l: 332, r: 0, o: 10, u: 124 } },
+    { b: 1280, h: 631, frei: { l: 0, r: 0, o: 10, u: 124 } },
+    { b: 375, h: 812, frei: { l: 0, r: 0, o: 120, u: 236 } },
+  ];
 
-test('jedes Beispiel wird ein Modell, das an einen Helfer gehen kann, und jede Szene hat ihren Platz im Garten', () => {
+test('das Grundstück liegt im freien Teil des Bildes, genau auf dem Plan darunter', () => {
   for (const n of BEISPIELE)
-    for (const seite of [0, 70, 160, 250, 340]) {
+    for (const f of FENSTER) {
       const p = B(n),
-        M = S.modell(p, RISS.geplant(p), seite);
+        M = S.platz(p, f),
+        F = f.frei;
+      for (const [x, y] of M.rand)
+        assert.ok(x >= F.l && x <= f.b - F.r && y >= F.o && y <= f.h - F.u, `${n}: ${x} ${y}`);
+      // (the border as the plan draws it, moved down by what stands above it)
+      const svg = RISS.svg(p, { b: f.b, h: f.h - F.o - F.u, links: F.l }),
+        L = svg
+          .match(/data-t="grenze"[^>]* d="M([^Z]*)Z/)[1]
+          .split('L')
+          .map(q => q.split(' ').map(Number));
+      M.rand.forEach(([x, y], i) =>
+        assert.ok(Math.abs(L[i][0] - x) < 0.11 && Math.abs(L[i][1] + F.o - y) < 0.11, `${n} ${i}: ${L[i]} ${x} ${y}`)
+      );
       structuredClone(M);
-      assert.ok(M.m2 > 100 && M.haeuser.length && M.baeume.length, n);
-      for (const o of ORTE) {
-        imGarten(M, M.orte[o], `${n} ${seite} ${o}`);
-        assert.ok(!M.haeuser.some(h => S.drin(h.P, ...M.orte[o])), `${n} ${seite}: ${o} steht im Haus`);
-      }
-      // (nobody plants an apple tree in the middle of his terrace)
-      for (const f of M.flaechen.filter(f => f.P && /terrasse|hof/.test(f.art))) assert.ok(!S.drin(f.P, ...M.orte.baum), `${n} ${seite}: Baum auf dem Pflaster`);
-      // the way begins at a wall of a house
-      const w = M.orte.weg[0];
-      assert.ok(Math.min(...M.haeuser.map(h => S.naechster(h.P, w[0], w[1]).d)) < 0.05, `${n} ${seite}: Weg beginnt nicht am Haus`);
-      assert.ok(M.orte.wegLang > 1 && M.orte.weg.every(q => q.every(Number.isFinite)));
+      assert.ok(M.m2 > 100 && M.meter.length === p.grenze.length);
     }
 });
-test('was die Hand bringt, steht nicht hinter einem Baum oder einem Haus', () => {
-  // (one looks down at 40 degrees: what stands before a place within that slope hides it)
-  for (const n of BEISPIELE) {
-    const p = B(n),
-      M = S.modell(p, {}, 250),
-      e2 = M.orte.e2;
-    for (const o of ['baum', 'bank', 'haufen'])
-      for (let d = 0.5; d < 14; d += 0.5) {
-        const [x, y] = [M.orte[o][0] - e2[0] * d, M.orte[o][1] - e2[1] * d],
-          h = 0.6 + d * 0.84;
-        assert.ok(!M.baeume.some(b => h > b.h * 0.25 && h < b.h * 0.95 && Math.hypot(b.x - x, b.y - y) < b.r * 0.8), `${n}: ${o} hinter einem Baum`);
-        assert.ok(!M.haeuser.some(q => h < q.F * 0.85 && S.drin(q.P, x, y)), `${n}: ${o} hinter einem Haus`);
-      }
+test('gezählt wird, was dasteht', () => {
+  const p = { grenze: [[0, 0], [20, 0], [20, 20], [0, 20]], bestand: [{ typ: 'haus', funktion: 'wohnhaus', grundriss: [[1, 1], [9, 1], [9, 8], [1, 8]] }, { typ: 'haus', funktion: 'garage' }, { typ: 'baum', x: 12, y: 12, krone: 5 }, { typ: 'strauch', x: 15, y: 3 }, { typ: 'hecke' }] }; // prettier-ignore
+  assert.deepEqual(S.zaehlt(p), { haus: 2, wohnhaus: 1, baum: 1, strauch: 1 });
+  const M = S.platz(p, FENSTER[1]);
+  assert.equal(M.haeuser.length, 1);
+  assert.equal(M.baeume.length, 2);
+  assert.ok(M.baeume[0][0] < M.baeume[1][0], 'von links nach rechts');
+  assert.equal(Math.round(M.m2), 400);
+  assert.deepEqual(S.zaehlt({ grenze: p.grenze }), { haus: 0, wohnhaus: 0, baum: 0, strauch: 0 });
+});
+test('das Licht läuft einmal herum und kommt an', () => {
+  const M = S.platz(B('l-form'), FENSTER[0]),
+    lang = L => L.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) : 0), 0);
+  for (const k of [0, 0.2, 0.5, 0.9, 1]) assert.ok(Math.abs(lang(S.spur(M, k)) - k * M.lang) < 0.01, String(k));
+  const E = S.spur(M, 1).at(-1);
+  assert.ok(Math.hypot(E[0] - M.rand[0][0], E[1] - M.rand[0][1]) < 0.01);
+});
+test('die Zahlen stehen in einer Ecke, in der wenig vom Grundstück liegt', () => {
+  const p = { grenze: [[0, 0], [30, 0], [30, 5], [6, 30], [0, 30]], bestand: [] }, // prettier-ignore
+    M = S.platz(p, FENSTER[1]),
+    W = SCHAUBILD.block(1280, { was: 'dein Grundstück', haus: '1 Haus', gruen: '6 Bäume' }),
+    [x, y] = S.ecke(M, W, { x0: 16, y0: 36, x1: 1264, y1: 497 });
+  assert.ok(x > 640 && y < 200, `${x} ${y}: oben rechts ist frei`);
+  const Q = S.ecke({ rand: [[600, 0], [1280, 0], [1280, 600], [600, 600]] }, W, { x0: 16, y0: 36, x1: 1264, y1: 497 }); // prettier-ignore
+  assert.ok(Q[0] < 100, 'sonst links');
+});
+test('jedes Kapitel hat seinen Satz, sein Bild und sein Englisch', () => {
+  assert.ok(K.L.length >= 8 && K.dauer > 30 && K.dauer < 60);
+  assert.equal(K.L[0][1], 0);
+  K.L.forEach(([id, t], i) => {
+    const s = S.SAETZE.find(q => q.id === id);
+    assert.ok(s, id);
+    assert.ok((i + 1 < K.L.length ? K.L[i + 1][1] : K.dauer) - t >= 2.8, `${id}: zu kurz zum Lesen`);
+    assert.ok(fs.existsSync(wo(`planer/schau/${id}.webp`)), id);
+  });
+  assert.ok(fs.statSync(wo('planer/schau/schau.mp4')).size < 5.2e6);
+  // (this page loads klein.json only)
+  for (const s of S.SAETZE) for (const t of [s.satz, s.wo, s.finger].filter(Boolean)) assert.ok(EN[t], t);
+});
+test('die Uhr der Kapitel: jede Runde beginnt mit dem nächsten und lässt keine Lücke', () => {
+  for (let ab = 0; ab < K.L.length; ab++) {
+    const R = S.runde(K, ab);
+    assert.equal(R[0].id, K.L[ab][0]);
+    assert.equal(R[0].von, 0);
+    R.forEach((q, i) => i && assert.ok(Math.abs(q.von - R[i - 1].bis) < 1e-6, `${ab} ${q.id}`));
+    assert.ok(Math.abs(R.at(-1).bis - K.dauer * 1000) < 1e-6);
+    // the film set so that this chapter begins in 1.4 s, and on air a moment later
+    const s = S.stelle(K, ab, 1400);
+    assert.ok(s >= 0 && s < K.dauer);
+    assert.equal(S.kapitel(K, s + 1.5), ab);
+    assert.equal(S.kapitel(K, s + 1.2), (ab + K.L.length - 1) % K.L.length);
   }
+  assert.equal(S.kapitel(K, K.dauer - 0.1), K.L.length - 1);
 });
-test('auch auf winzigen, schmalen, großen und verwinkelten Grundstücken ohne Haus und Baum', () => {
-  for (const [n, g] of Object.entries(formen)) {
-    const M = S.modell(leer(g), {}, 200);
-    structuredClone(M);
-    assert.ok(S.inhalt(M.rand) > 0, `${n}: gegen den Uhrzeigersinn`);
-    for (const o of ORTE) imGarten(M, M.orte[o], `${n} ${o}`);
-    assert.ok(M.orte.R >= 1.6 && M.orte.R <= 6.5, n);
-    assert.deepEqual(M.eben, [0, 0, 0]);
-  }
-});
-test('der Hang wird eine schiefe Ebene, so steil wie er ist', () => {
-  const p = B('hang'),
-    [a, b] = S.modell(p, {}, 250).eben;
-  assert.ok(Math.hypot(a, b) > 0.1 && Math.hypot(a, b) < 0.25, `${a} ${b}`);
-  assert.ok(Math.hypot(...S.modell(B('eben'), {}, 250).eben.slice(0, 2)) < 0.02);
-});
-test('jede Dachform: die Wände reichen bis ans Dach, nichts ist höher als der First', () => {
-  const G = [[0, 0], [10, 0], [10, 7], [0, 7]]; // prettier-ignore
-  for (const dach of ['flach', 'pult', 'sattel', 'krueppelwalm', 'mansard', 'walm', 'zelt', undefined])
-    for (const az of [90, 0, 37, undefined]) {
-      const D = S.dach({ grundriss: G, traufe: 3, first: 6, dach, az }),
-        Z = D.G.flat().map(q => q[2]);
-      assert.ok(D.G.length >= 1 && D.G.every(f => f.length >= 3 && f.flat().every(Number.isFinite)), `${dach} ${az}`);
-      assert.ok(Math.max(...Z) <= 6.001 && Math.min(...Z) >= 2.9, `${dach} ${az}: ${Math.min(...Z)} … ${Math.max(...Z)}`);
-      assert.ok(D.P.every(q => q[2] >= 2.9 && q[2] <= 6.001), `${dach} ${az}: Wand`);
-    }
-  // the roof as the offices have measured it goes before the form
-  const D = S.dach({ grundriss: G, flaechen: [[[0, 0, 3], [10, 0, 3], [5, 3.5, 8]]] }); // prettier-ignore
-  assert.equal(D.G.length, 1);
-  assert.equal(D.F, 8);
-});
-test('die Sonne: morgens im Osten, mittags hoch im Süden, abends im Westen', () => {
-  const [o] = S.sonne(51, 8),
-    m = S.sonne(51, 13.2),
-    [w, , t] = S.sonne(51, 20.5);
-  assert.ok(o > 0.7 && w < -0.7 && t > 0 && t < 0.2);
-  assert.ok(Math.abs(m[0]) < 0.01 && m[1] < 0 && m[2] > 0.85);
-});
-test('der Ablauf: lückenlos, kurze Sätze, und wer wiederkommt, sieht die nächste Szene', () => {
-  const A = S.ablauf();
-  assert.deepEqual(A.slice(0, 3).map(s => s.id), ['anfang', 'heute', 'baum']);
-  A.forEach((s, i) => assert.equal(s.von, i ? A[i - 1].bis : 0));
-  assert.ok(A[1].bis <= 7000, 'der erste Handgriff kommt in den ersten sieben Sekunden');
-  for (const s of [...A, ...S.SZENEN]) {
-    assert.ok(s.satz.length <= 48, `zu lang: ${s.satz}`);
-    for (const w of [s.wo, s.finger]) if (w) assert.ok(w.length <= 62, `zu lang: ${w}`);
-  }
-  const C = S.ablauf(5);
-  assert.equal(C[2].id, S.SZENEN[5].id);
-  assert.ok(C[1].bis < A[1].bis, 'beim Wiederkommen steht der Garten schneller da');
-  assert.equal(new Set(C.map(s => s.id)).size, S.SZENEN.length + 2);
+test('der Film kommt nur, wo das Netz Platz hat', () => {
+  assert.equal(S.netz(), true);
+  assert.equal(S.netz({ saveData: true }), false);
+  assert.equal(S.netz({ effectiveType: '3g' }), false);
+  assert.equal(S.netz({ effectiveType: '4g', downlink: 1.5 }), false);
+  assert.equal(S.netz({ effectiveType: '4g', downlink: 10 }), true);
+  assert.equal(S.netz({}, { bytes: 3e6, ms: 6000 }), false); // 4 Mbit/s
+  assert.equal(S.netz({}, { bytes: 3e6, ms: 900 }), true);
 });
