@@ -119,6 +119,7 @@ with lib.browser() as b:
         ck('a colour and a roof chosen in the properties change the thing', o.get('farbe') == 'blau' and o.get('dach') == 'pult', str(o))
         pg.fill('#ggeig [data-num=w]', '3.6'); pg.keyboard.press('Tab'); raf()
         ck('a width typed in changes it; „Mehr einstellen“ stays open', E("GBAU.built(GBAU.state.items[0]).o.w === 3.6 && document.querySelector('#ggeig .gg-mehr').open"))
+        r = J("[document.activeElement.tagName, document.activeElement.dataset.num || '']"); ck('… and Tab leads on into the next size, though the properties were drawn anew', r[0] == 'INPUT' and r[1] not in ('', 'w'), str(r))
         pg.keyboard.press('r'); raf()
         ck('R turns the chosen thing by 15°', E("GBAU.state.items[0].az") == (it[0][4] + 15) % 360, str(E("GBAU.state.items[0].az")))
         bar = J("[document.querySelector('#ggtop [data-gg=kosten]').textContent, document.querySelector('#ggtop [data-gg=undo]').disabled, document.querySelector('#ggtop [data-gg=redo]').disabled]")
@@ -269,6 +270,13 @@ with lib.browser() as b:
         E("document.querySelector('#ggtop [data-gg=entwplus]').click()"); raf()
         if not vis('ggpop'):
             E("document.querySelector('#ggtop [data-gg=entwplus]').click()"); raf()
+        # V67: the window is drawn anew while its name is being written (a price has come, a minute has passed; here the draft gets a name from elsewhere): the field keeps the words and the
+        # keys. The rest of „Am Hang“ had been shortcuts: G put all menus away
+        pg.click('#ggpop [data-entwname]'); pg.keyboard.press('Control+a'); pg.keyboard.type('Am H'); lage = lambda: J("[!!(window.GGNUR && GGNUR.an), GG.ansichtNow(), document.activeElement.tagName, document.activeElement.value, !!document.activeElement.__alt]"); E("document.activeElement.__alt = true; 0"); v0 = lage()
+        E("GBAU.draftName('B', 'Von woanders'); GG.neu(); 0"); raf(); raf(); pg.keyboard.type('ang'); r = lage()
+        ck('a window drawn anew while one writes in it keeps the field, its words and the keys', v0 == [False, r[1], 'INPUT', 'Am H', True] and r == [False, v0[1], 'INPUT', 'Am Hang', False], str([v0, r]))
+        pg.keyboard.press('Tab'); raf(); ck('… and what was written is the name', E("GBAU.draftName('B')") == 'Am Hang', str(E("GBAU.draftName('B')")))
+        E("GBAU.draftName('B', 'Laube am Weg'); GG.neu(); 0"); raf()
         pg.click('#ggpop [data-akt=entwweg]'); settle()
         ck('„Diesen Entwurf leeren“ takes buildings and planned plants away', not items() and E("GPLAN.plannedGet().length") == 0)
         pg.keyboard.press('Escape'); raf()
