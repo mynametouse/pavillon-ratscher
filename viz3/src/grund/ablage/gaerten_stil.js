@@ -108,7 +108,7 @@ export const GAERTENSTIL = `
 .gp-zeile{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--r)}
 .gp-zeile .gp-plan{border-radius:4px}
 
-.gp-meldung{position:fixed;z-index:20;left:50%;bottom:22px;display:flex;align-items:center;gap:16px;max-width:min(560px,calc(100vw - 32px));padding:11px 16px;transform:translateX(-50%);border-radius:11px;background:#23241f;color:#f1f2ec;outline:1px solid rgb(241 242 236/.14);font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.gp-meldung{position:fixed;z-index:20;left:50%;bottom:22px;display:flex;align-items:center;gap:16px;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;padding:11px 16px;transform:translateX(-50%);border-radius:11px;background:#23241f;color:#f1f2ec;outline:1px solid rgb(241 242 236/.14);font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgb(0 0 0/.3)}
 .gp-meldung button{flex:none;padding:0;border:0;background:none;color:#f4c542;font-weight:600}
 .gp-gaerten.gp-zieht::after{content:attr(data-zieh);position:fixed;z-index:30;inset:14px;display:grid;place-items:center;border:2px dashed var(--a);border-radius:14px;background:color-mix(in srgb,var(--p) 90%,transparent);font:600 20px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
 @media (prefers-reduced-motion:no-preference){.gp-meldung{animation:gp-hoch .18s ease-out}@keyframes gp-hoch{from{transform:translate(-50%,10px);opacity:0}}}

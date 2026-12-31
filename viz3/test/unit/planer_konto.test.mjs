@@ -260,9 +260,18 @@ test('what comes from the account is what the program opens, whatever was looked
     const r = await B.gleiche();
     assert.deepEqual([r.runter, r.neuer, r.streit], wie === 'open' ? [0, true, []] : [1, false, []]);
     H.t += 1000;
-    if (wie === 'open') await B.nimm('g-eins');
+    if (wie === 'open') {
+      await B.nimm('g-eins');
+      B.R.gilt('g-eins');
+      // (the page that is being left writes once more what it has)
+      B.lager.setItem(gbau, garten('g-eins', '', 2).entwurf.lager['gbau-v1']);
+      B.lager.setItem('gp-g-eins-view', '1');
+      H.t += 1000;
+      assert.equal(B.R.nach('g-eins'), null);
+    }
+    assert.equal(await B.R.heim(), 0, 'the old one does not come back');
     assert.equal(await auf(), n, wie);
-    assert.equal(await B.R.heim(), 0, 'and the old one does not come back');
+    assert.equal(await B.R.heim(), 0);
     assert.deepEqual(await B.gleiche(), { hoch: 0, runter: 0, weg: 0, streit: [], neuer: false });
   }
 });

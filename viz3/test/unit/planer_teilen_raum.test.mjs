@@ -97,6 +97,15 @@ test('what was planned here last wins over an older packet, a newer packet over 
   assert.deepEqual(raum(S, 'g-eins'), { 'gbau-v1': 'neu' });
 });
 
+test('a version without any plan, taken from elsewhere: what was planned here stays, and goes on being kept', () => {
+  const { S, R, U } = haus();
+  R.vor(garten('g-eins', LAGER, 1000));
+  R.gilt('g-eins');
+  assert.equal(R.nach('g-eins'), null);
+  assert.equal(R.vor(garten('g-eins')).neu, false);
+  assert.deepEqual(R.nach('g-eins'), { v: 1, stand: U.t, lager: LAGER });
+});
+
 test('an earlier state taken back is newer than the room', async () => {
   const { S, R, A, U } = haus(),
     p = garten('g-eins', { 'gbau-v1': 'gestern' }, U.t);

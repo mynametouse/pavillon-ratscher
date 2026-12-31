@@ -87,7 +87,7 @@ function neuerStand(was, id) {
       laden.textContent = T('Einen Moment …');
       // (from here on this page writes nothing any more: laden.js)
       W.PLANER_WECHSEL = true;
-      if (await abgleich().nimm(id).catch(() => null)) return location.reload();
+      if (await abgleich().nimm(id).catch(() => null)) return (RAUM.gilt(id), location.reload());
       W.PLANER_WECHSEL = false;
       d.close();
       fenster().melde(T('Keine Verbindung. Versuch es gleich noch einmal.'));

@@ -109,6 +109,7 @@ async function vomRegal(id) {
     stand = e.stand;
     // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened)
     const p1 = (await ABLAGE.lies(id).catch(() => null)) || p;
+    if (window.PLANER_WECHSEL) return;
     if ((await ABLAGE.schreib({ ...p1, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };

@@ -22,7 +22,7 @@ def fuell(M, **F):
 def los(M, geht=True): M.tipp('.ko-form button[type=submit]'); return M.bis("!document.querySelector('.ko-form')", 60) if geht else M.bis("(document.querySelector('.ko-fehler') || {}).textContent", 40) and M.pg.inner_text('.ko-fehler')
 def gesichert(M, s=60): return M.bis("window.PLANER_KONTO && /gesichert/.test(PLANER_KONTO.stand())", s)
 namen = lambda M: M.pg.locator('.gp-blatt .gp-name').all_inner_texts()
-meldung = lambda M: M.pg.inner_text('.gp-meldung') if M.bis("document.querySelector('.gp-meldung')", 40) else ''
+meldung = lambda M: M.E('window.__meldung') if M.bis("(window.__meldung = (document.querySelector('.gp-meldung') || {}).textContent)", 40) else '' # (read in the same moment: it goes after a few seconds)
 gleiche = lambda M: json.loads(M.E('PLANER_KONTO.gleiche().then(r => JSON.stringify(r))'))
 def los_gehts(M):
     """the garden greets whoever opens his first one"""
@@ -59,7 +59,7 @@ try:
             # thrown away here, gone there
             L.tipp('.gp-mehr'); L.tipp('.gp-menue [data-tu=weg]'); L.ruhe(300); gleiche(L); gleiche(H); H.ruhe(300); ck('thrown away on the laptop, in the bin on the phone', namen(H) == [] and H.pg.locator('[data-tu=korb]').count() == 1); H.tipp('[data-tu=korb]'); H.tipp('[data-hole]'); H.ruhe(500); gleiche(H); gleiche(L); L.ruhe(300); ck('… and taken out again there, back here', namen(L) == ['Vom Laptop'], namen(L))
             # another password: the phone has to log in anew
-            L.tipp('[data-tu=konto]'); L.tipp('[data-tu=aendern]'); L.pg.wait_for_selector('.ko-form'); L.ruhe(200); L.bild('aendern'); fuell(L, wort='falsch', neu=NEU); s = los(L, False); ck('the old password is asked for', 'stimmt nicht' in str(s), s); fuell(L, wort=PASS); ck('another password', los(L)); H.pg.reload(wait_until='load'); H.bis('window.PLANER_KONTO', 20); ck('… and the phone is logged out, its garden is still there', H.E('PLANER_KONTO.mail') == '' and namen(H) == ['Vom Laptop'], [H.E('PLANER_KONTO.mail'), namen(H)])
+            L.tipp('[data-tu=konto]'); L.tipp('[data-tu=aendern]'); L.pg.wait_for_selector('.ko-form'); L.ruhe(200); L.bild('aendern'); fuell(L, wort='falsch', neu=NEU); s = los(L, False); ck('the old password is asked for', 'stimmt nicht' in str(s), s); fuell(L, wort=PASS); ck('another password', los(L)); H.pg.reload(wait_until='load'); H.bis("window.PLANER_KONTO && document.querySelector('.gp-blatt')", 40); ck('… and the phone is logged out, its garden is still there', H.E('PLANER_KONTO.mail') == '' and namen(H) == ['Vom Laptop'], [H.E('PLANER_KONTO.mail'), namen(H)])
             H.tipp('.gp-kopf [data-tu=konto]'); H.pg.wait_for_selector('.ko-form'); H.ruhe(300); H.bild('anmelden'); fuell(H, mail=MAIL, wort=PASS); s = los(H, False); ck('the old one opens nothing', 'passen nicht zusammen' in str(s), s); fuell(H, wort=NEU); ck('the new one does', los(H) and gesichert(H)); ck('nothing has doubled', H.ruhe(500) is None and namen(H) == ['Vom Laptop'], namen(H))
             # an account that is there already
             X = Mensch(b, 'nochmal'); regal(X); lege(X, 'g-anderer', 'Am anderen Rechner'); X.tipp('[data-tu=kontoneu]'); X.pg.wait_for_selector('.ko-form'); fuell(X, mail=MAIL, neu=PASS); X.tipp('.ko-form button[type=submit]'); ck('the address has an account already: straight to logging in, the address is kept', X.bis("document.querySelector('.ko-form input[autocomplete=current-password]')", 40) and X.pg.input_value('.ko-form input[type=email]') == MAIL)
