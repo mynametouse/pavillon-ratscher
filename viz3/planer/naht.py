@@ -213,10 +213,10 @@ for (const [k, v] of Object.entries({
     'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort, kleingarten: o.site.kleingarten });')],
     # … and so do the two pictures of the smallest things (seen from less than three metres)
     'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
-    # the walking figure comes when the garden stands there, too
+    # the walking figure (1.3 MB) comes when somebody goes in: before that nobody sees it. The way down takes longer than its files
     'game/avatar.js': [
         ('      setTimeout(\n        () =>\n          setKind(A.kind).then(() => {\n            if (A.ready) setView3(CAM3.want, true);\n          }),\n        900\n      )\n',
-         '      setTimeout(function los() {\n        if (!window.PAV_LOADED) return setTimeout(los, 300);\n        setKind(A.kind).then(() => {\n          if (A.ready) setView3(CAM3.want, true);\n        });\n      }, 900)\n'),
+         '      setTimeout(function los() {\n        if (!window.PAV_LOADED || P.mode !== \'walk\') return setTimeout(los, 300);\n        setKind(A.kind).then(() => {\n          if (A.ready) setView3(CAM3.want, true);\n        });\n      }, 900)\n'),
     ],
     # a garden opens in the light of the afternoon (gg/gg_tageslicht.js finds its finest hour), not at half past seven with the sun behind the trees
     'time/clock.js': [('const S = { t: 7 * 60 + 30, rate:', 'const S = { t: 15 * 60 + 10, rate:')],
