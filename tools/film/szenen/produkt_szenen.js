@@ -88,7 +88,7 @@
   // ---- the years, from the main camera: ja what stands there, jb what comes next (only while one goes over into the other) ----
   // [second of the scene, year (its fraction is the season), weather]
   P.JAHRE = [[0, 0, ''], [2.35, 0.35, ''], [3.9, 0.62, 'schnee'], [6.0, 0.88, 'sonnig'], [7.5, 1, ''], [7.95, 2, ''], [8.4, 3, ''], [8.8, 4, ''], [9.15, 5, ''], [9.45, 6, ''], [9.7, 8, ''], [9.95, 10, '']];
-  P.UEBER = i => (i < 5 ? 1.0 : 0.3); // (seconds one state takes to go over into the next)
+  P.UEBER = i => (i < 4 ? 1.0 : i < 5 ? 0.42 : 0.3); // (seconds one state takes to go over into the next)
   let jetzt = -1;
   P.jahr = async i => {
     i -= 1; if (i === jetzt) return; const w = i >= 2 ? (i === 2 ? 'schnee' : 'sonnig') : ''; if (w && (jetzt < 0 || (i === 2) !== (jetzt === 2))) { WETTER.preset(w); WETTER.snap(); }

@@ -146,7 +146,7 @@ def idee(n, t, N):
 # ---- the years ----
 JAHR = [(0.0, 'jahr_00'), (2.35, 'jahr_01'), (3.9, 'jahr_02'), (6.0, 'jahr_03'), (7.5, 'jahr_04'), (7.95, 'jahr_05'), (8.4, 'jahr_06'), (8.8, 'jahr_07'), (9.15, 'jahr_08'), (9.45, 'jahr_09'), (9.7, 'jahr_10'), (9.95, 'jahr_11')]
 def jahre(n, t, N):
-    s = 1.02 + 0.075 * weich(n / N); i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); a, nm = JAHR[i]; d = 0.85 if i < 5 else 0.32; k = (t - a) / d if i else 1; L = lambda q: ('regen' if q == 'jahr_02' else 'tag'); y = look(stand(nm, s, 0.56, 0.55), L(nm))
+    s = 1.02 + 0.075 * weich(n / N); i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); a, nm = JAHR[i]; d = 1.0 if i < 4 else 0.42 if i < 5 else 0.3; k = (t - a) / d if i else 1; L = lambda q: ('regen' if q == 'jahr_02' else 'tag'); y = look(stand(nm, s, 0.56, 0.55), L(nm))
     if k < 1: v = look(stand(JAHR[i - 1][1], s, 0.56, 0.55), L(JAHR[i - 1][1])); y = welle(v, y, flach(fern('naturgarten_600'), s, 0.56, 0.55), weich(k), 0.25, 0.12) if i < 5 else cv2.addWeighted(v, 1 - weich(k), y, weich(k), 0)
     if 3.9 < t < 6.6: schnee(y, t, weich((t - 4.1) / 0.6) * (1 - weich((t - 5.9) / 0.7)))
     # the seasons, then the years, in one line
