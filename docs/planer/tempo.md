@@ -65,6 +65,30 @@ Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kom
 
 Tests: `planer_leicht.py` (`frisch`, `live`, `laptop`, `handy`, `alt`, `spaet`; auch mit `BROWSER=webkit`), `unit/planer_leicht.test.mjs`, `unit/planer_tempo_fein.test.mjs`.
 
+## Der Ladebildschirm (31.12.2026, F16)
+
+Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“.
+
+**Hauptdarsteller ist das eigene Grundstück.** Sein Plan zeichnet sich, kippt und wird ein schwebendes Stück Erde; Haus, Bäume und Hecken von heute steigen heraus, das Haus in den Farben, die es in 3D hat. Dann plant eine Hand darin: Apfelbaum, Weg, Bank, ein Maulwurf und „Rückgängig“, zehn Jahre, der Lauf der Sonne, der Abend, jemand geht hinein. Zu jeder Szene ein kurzer Satz und eine Zeile, wo das im Planer liegt. Ist der Garten da, blendet das Modell auf ihn über, aus derselben Richtung gesehen.
+
+| Datei (`viz3/planer/`) | Aufgabe |
+|---|---|
+| `schau_rein.js` `SCHAUREIN` | rein, ohne Bild: das Modell aus dem Paket (`modell`), wo die Szenen spielen (`orte`), Dächer, Sonnenstand, das Programm (`SZENEN`, `ablauf`) |
+| `schau_bild.js` `SCHAUBILD` | malt ein Bild des Modells auf eine Leinwand: `male(t)` |
+| `schau_arbeiter.js` | der Helfer neben der Seite, wird `lazy/schau-<Prüfsumme>.js` (`bauen3d.py`). Läuft weiter, während die Seite rechnet; Browser ohne `OffscreenCanvas` laden dieselbe Datei in die Seite |
+| `schau.js` `SCHAU` | in der Seite: Sätze (nur mit CSS bewegt, sie wechseln also auch, wenn die Seite steht), Mitspielen, Anfang und Ende |
+
+**Regeln**
+
+- **Er hält niemanden auf.** Sobald der Garten steht, ist Schluss, egal wo die Schau gerade ist. Wer wiederkommt, sieht die nächste Szene (`gp-schau-v1`) und wird begrüßt.
+- **Nichts erscheint einfach:** Eine Hand bringt es, es wird gezeichnet, oder es kommt aus dem Boden.
+- **Jeder Satz stimmt:** Er nennt nur, was der Planer wirklich kann, und den Ort, an dem es liegt. Höchstens 48 Zeichen, der Hinweis 62; eigene Worte für den Finger (`finger`). Das Englische steht in `klein.json`.
+- **Man sieht, worum es geht:** Was die Hand bringt, steht im Grünen und nicht hinter Baum oder Haus (`orte`, `sieht`).
+- **Laden geht vor:** höchstens 30 Bilder je Sekunde, weniger, sobald ein Bild teuer wird (`laufe`). Gemessen am Chat-Rechner mit zwei Kernen und ohne Grafikkarte: 10,6 statt 10,0 Sekunden bis zum Garten.
+- **Wer keine bewegten Bilder möchte** (Einstellung des Geräts), sieht den Plan wie bisher. Fehlt der Helfer, kommt der Garten trotzdem.
+
+**Eine Szene dazu:** eine Zeile in `SZENEN`, ihr Teil in `male(t)` (`war('id')` heißt: Diese Szene ist vorbei, was sie brachte, steht da), ein Platz in `orte`. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
+
 ## Große Grundstücke (Gärten zeichnen)
 
 Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_gross` (Browser und Modul), `planer_tempo_seite`, `planer_fortschritt`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).

@@ -114,6 +114,15 @@ unten steht in einer dunklen Leiste, was zu klicken ist, „Weiter“ führt dur
 - Die Leiste hat einen eigenen Platz unter dem Bild, weil jede Ecke im Bild schon einem Fenster gehört.
 - Der Test geht mit der Maus alles durch und prüft auch, dass jedes Wort in „…“ wirklich auf dem Bildschirm steht.
 
+## Für alle bedienbar (31.12.2026, `planer_zugang`)
+
+Falko, 16:19: „… aber auch funktional und Zugänglichkeit her zum Produkt selbst.“ Der Test geht durch alle Seiten und den 3D-Garten und misst:
+
+- **Lesbar:** Jede Schrift hebt sich mindestens 4,5 zu 1 von ihrem Grund ab (große 3 zu 1). Das Grau kleiner Worte ist darum etwas dunkler (`--muted` `#5d6158`, vorher 4,3 zu 1).
+- **Mit einem Namen:** Jeder Knopf, jedes Feld und jedes Bild sagt, was es ist, auch vorgelesen.
+- **Mit der Tastatur:** Tab geht von Knopf zu Knopf, und man sieht, wo man ist. Im 3D-Garten schaltete Tab bisher die Ansicht um, wer keine Maus benutzt, kam an keinen Knopf. Im allgemeinen Planer gilt das nicht mehr (`JEDER` in `gg/gg_rahmen.js`); in Falkos Garten bleibt es, wie es war.
+- **Mit dem Finger:** Was man antippt, ist mindestens 24 Punkte groß oder nimmt so weit einen Tipp an. Die zwölf Monate stehen am Handy in zwei Reihen.
+
 ## Wenn Browser oder Netz nicht mitspielen (`planer_technik`)
 
 Voller Speicher, gesperrter Speicher, derselbe Garten in zwei Fenstern, neu geladen im Augenblick nach einer Änderung, „Zurück“ im Browser, kein Netz: Der Garten geht jedes Mal auf, man kann planen, und wo nichts aufgehoben wird, sagt die Seite es.
