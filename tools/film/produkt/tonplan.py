@@ -1,4 +1,4 @@
-"""tonplan.py: what one hears in the product film, second by second. python3 tonplan.py <work folder> <film folder>   → <film folder>/ton.wav, untertitel.srt, untertitel.vtt"""
+"""tonplan.py: what one hears in the product film, second by second. python3 tonplan.py <work folder> <film folder>   → <film folder>/ton.wav, untertitel.srt, untertitel.vtt, untertitel.en.vtt"""
 import json, os, sys
 import numpy as np
 W, Z = sys.argv[1], sys.argv[2]; os.environ['FILMWERK'] = W
@@ -33,6 +33,39 @@ TOENE += [bett(114, 117, f('amb_dusk'), -14, ein=0.5, aus=1.5), bett(115.2, 133.
 PLAN = dict(stimme=[(t, w) for t, w, _ in STIMME], musik=MUSIK, kurve=KURVE, toene=TOENE)
 
 
+# the same in English, sentence by sentence (untertitel.en.vtt)
+ENGLISCH = """Imagine walking through your garden.
+Before the first spade goes in.
+Just type in your address.
+The planner finds your plot:
+its boundary, the house, the trees.
+And seconds later, it all stands before you.
+In 3D.
+One click, and a whole garden is laid out.
+Full of roses.
+Like the Mediterranean.
+For children.
+By the water.
+Walk through it as if you were already there.
+And hear who lives here.
+Move the tree.
+Draw a path.
+Light a fire.
+A picture you like?
+Just drag it in.
+Build a summer house, a sauna, a greenhouse.
+With water from the rain and power from the sun.
+And then watch it grow.
+In the snow.
+In spring.
+In ten years.
+You see what you will harvest and what it costs.
+And you print your plan.
+When it gets dark, you turn on the lights.
+Your garden.
+Before you dig.""".split('\n')
+
+
 def texte():
     """what is said, for eyes: every sentence as long as it is heard, and a little longer"""
     L = []
@@ -42,7 +75,9 @@ def texte():
         else: L[-1][1] = e
     for i, q in enumerate(L): q[1] = min(q[1] + 0.5, (L[i + 1][0] - 0.05) if i + 1 < len(L) else D); q[1] = max(q[1], min(q[0] + 1.2, (L[i + 1][0] - 0.04) if i + 1 < len(L) else D))
     z = lambda t, k: f'{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{int(t % 60):02d}{k}{int(round(t * 1000)) % 1000:03d}'
-    open(Z + '/untertitel.srt', 'w', encoding='utf-8').write('\n'.join(f'{i + 1}\n{z(a, ",")} --> {z(b, ",")}\n{s}\n' for i, (a, b, s) in enumerate(L))); open(Z + '/untertitel.vtt', 'w', encoding='utf-8').write('WEBVTT\n\n' + '\n'.join(f'{z(a, ".")} --> {z(b, ".")}\n{s}\n' for a, b, s in L)); return L
+    open(Z + '/untertitel.srt', 'w', encoding='utf-8').write('\n'.join(f'{i + 1}\n{z(a, ",")} --> {z(b, ",")}\n{s}\n' for i, (a, b, s) in enumerate(L))); assert len(ENGLISCH) == len(L), (len(ENGLISCH), len(L))
+    for datei, saetze in (('untertitel.vtt', [q[2] for q in L]), ('untertitel.en.vtt', ENGLISCH)): open(f'{Z}/{datei}', 'w', encoding='utf-8').write('WEBVTT\n\n' + '\n'.join(f'{z(a, ".")} --> {z(b, ".")}\n{s}\n' for (a, b, _), s in zip(L, saetze)))
+    return L
 
 
 if __name__ == '__main__':

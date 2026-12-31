@@ -66,7 +66,7 @@ Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die Us
 
 **Neu schneiden:** `python3 tools/planer/schau_schneiden.py <Ordner mit den Szenen des Produktfilms> [--streng]` schreibt Film, Bilder und Anfangszeiten zusammen (`--streng`: jede Szene muss da sein). Fehlt `schau.mp4`, kommen die Bilder. **Ein Kapitel dazu:** eine Zeile in `SAETZE` und eine in `KAPITEL` des Werkzeugs. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
 
-**„Film ansehen“ auf der Startseite** (`src/grund/ablage/film_fenster.js`): Wo der Produktfilm liegt, wie lang er ist und welche Untertitel er hat, steht nur in `planer/film.js`. Solange dort `da: false` steht, gibt es keinen Knopf. Auf den eigenen Seiten (`erprobung/bauen.py`) wird er aus `viz3/dist/filme` oder dem Ordner in `FILM` mitgenommen, jede Datei unter 25 MB; fehlt er, bleibt der Knopf dort weg.
+**„Film ansehen“ auf der Startseite** (`src/grund/ablage/film_fenster.js`): Wo der Produktfilm liegt, wie lang er ist und welche Untertitel er hat, steht nur in `planer/film.js`; steht dort `da: false`, gibt es keinen Knopf. Auf kleinen Schirmen und beim Datensparen kommt die kleine Fassung. Wie er auf die Seiten kommt: `docs/planer/produktfilm.md`, „Auf die Startseite“.
 
 ## Große Grundstücke (Gärten zeichnen)
 

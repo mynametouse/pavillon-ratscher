@@ -39,6 +39,20 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 - Musik und Garten treten zurück, solange jemand spricht (14 und 18 dB leiser, `ton.mische`), gesamt −15 LUFS.
 - Geräusche: die des Planers (`viz3/dist/snd`), Klicks, Glocken und Rauschen aus `ton.py`.
 
+## Auf die Startseite
+
+„Film ansehen“ steht auf der ersten Seite des Planers (Falko, 31.12.2026, 20:45: „Startseite des Planers“). Die Dateien sind für das Programm zu groß, sie liegen auf einem eigenen Zweig **`filme-planer`**, Ordner `film/`, und kommen beim Livestellen neben die Seiten (`planer-live.yml`, `erprobung.yml`):
+
+| Datei | Was | Wie gemacht |
+|---|---|---|
+| `planer.mp4` | 1280 × 720, 50 MB | `fertig.py … 1280:27:slow` |
+| `planer-klein.mp4` | 960 × 540, unter 25 MB | zwei Durchgänge, 1.250 kbit/s Bild, 112 kbit/s Ton. Für Handys und Datensparer; auf Cloudflare die einzige, dort darf eine Datei höchstens 25 MB haben |
+| `planer.webp` | das Bild vor dem Start | Sekunde 1,6 |
+| `planer.de.vtt`, `planer.en.vtt` | Untertitel | `tonplan.py`. Wer die Seite auf Englisch liest, sieht die englischen von selbst |
+
+- **Neuer Film:** Dateien auf dem Zweig ersetzen, Länge in `viz3/planer/film.js` anpassen, Planer neu livestellen. **Kein Film:** dort `da: false`.
+- **Safari spielt einen Film nur von einem Server, der Dateien in Teilen herausgibt.** Cloudflare Pages tut das nicht (Antwort 200 statt 206). Dort holt das Fenster den Film erst im Ganzen und zeigt, wie weit es ist (`film_fenster.js`, Test `planer_schau:film`).
+
 ## Prüfen, bevor jemand ihn sieht
 
 1. Drei Bilder je Szene in voller Größe: Rand, Beschriftung, Zahlen (stimmt „6 Bäume, 1 Strauch“ mit den Kreisen?).
