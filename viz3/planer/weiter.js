@@ -18,6 +18,7 @@ import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
+import { SCHREBERLAUBE } from '../src/grund/karte/schreber_laube.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
 import { BODEN } from '../src/grund/klima/boden.js';
@@ -57,8 +58,9 @@ function funde(el, karte, paket, o) {
   async function finde(bild, f) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
-    const L = await HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+    const L = await SCHREBERLAUBE.samt(huetten, (b, w) => HOCHFUND.finde(b, w, hoch, { ort: paket.ort }))(bild, f);
     if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
+    if (lauben && L && L.some(d => lauben.eigene.includes(d))) ((steht = true), zeigeAmtliches());
     return L;
   }
 
@@ -91,14 +93,19 @@ function funde(el, karte, paket, o) {
     bplan = paket.bplan || null;
   const liegt = s => ((schutz = s), zeigeAmtliches());
   // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
-  let klein = paket.kleingarten || null;
-  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
+  let klein = paket.kleingarten || null,
+    lauben = null, // … whose huts stand on no official map: they are read from the photo, the garden’s own ones are finds, those of the neighbours stand round it
+    steht = false; // (one is among the finds)
+  const kolonie = klein ? Promise.resolve(klein) : KLEINKARTE.fuer(paket),
+    huetten = kolonie.then(k => (k ? SCHREBERLAUBE.hole(paket) : null)).then(r => (lauben = r));
+  if (!klein) kolonie.then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
     if (F) p = F.gemerkt(p);
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
+    p = SCHREBERLAUBE.trageEin(p, lauben);
     return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore
   };
   // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
@@ -158,7 +165,7 @@ function funde(el, karte, paket, o) {
             z.satz,
             z.offen,
             absatz(z.rat, [z]),
-            knopf('', T('Meine Laube einzeichnen'), laube),
+            ...(steht ? [] : [knopf('', T('Meine Laube einzeichnen'), laube)]),
             quelle(z.quellen)
           )
         ),
