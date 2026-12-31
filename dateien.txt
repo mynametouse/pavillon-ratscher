@@ -1056,6 +1056,7 @@ e5c9af4837 film/idee_handy.jpg
 882cbe08ce film/idee_lesen.jpg
 4e54819672 film/idee_leute.jpg
 a07dde5d50 film/idee_nah.jpg
+41737e691e film/idee_nur.jpg
 885be84146 film/idee_nut.jpg
 f4d6bde708 film/idee_oben.jpg
 bc4e466cf9 film/idee_papier.jpg
@@ -3245,7 +3246,7 @@ f246d8c287 img/b22.jpg
 18bcb7c9d3 img/b25.jpg
 24a5686300 img/b26.jpg
 4b45155d6b img/b27.jpg
-fee86c1a5b index.html
+a73041ba22 index.html
 8f4d1b639f karte/adr/-10_2.json
 5d1fa4b7eb karte/adr/-10_3.json
 b866472663 karte/adr/-10_4.json
@@ -3542,7 +3543,7 @@ e02fde0a36 karte/orte.json
 cf65eaed0e laden/garten.webp
 0b33ec869b laeden/laeden.json
 e974fc2975 lazy/anthropic.js
-ae2433406b lazy/entwurf.js
+dc76a23eac lazy/entwurf.js
 8573395241 lazy/piper.js
 ccae48f737 lazy/raum.js
 4f1096821a lazy/raumlicht.js
@@ -3661,7 +3662,7 @@ dae6ff4e73 natur/mulch_nrm.webp
 24e03e7a54 natur/neu_nachbarn.jpg
 3abd643b6f natur/splitt_col.webp
 be38ea15d1 natur/splitt_nrm.webp
-3098665786 programm/1285cceb4e.js
+d0b4b7d8fd programm/684e80d616.js
 398d57ac8a schleusingen-ansicht/fassaden.json
 3668bc6a88 schleusingen-ansicht/ratscher.json
 5f04f267f2 schleusingen/stadt.json
