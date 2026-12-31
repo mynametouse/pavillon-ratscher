@@ -554,6 +554,9 @@ export const BAEUME = (() => {
     const Z = o.hecken ? ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze),
       inHecke = c => Z.some(h => h.s >= 0.4 && c.r < h.breite + 0.9 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.75)); // prettier-ignore
     K = K.filter(c => !inHecke(c));
+    // what is not sure and lies in a crown is that crown's edge
+    const imBaum = h => h.s < 0.5 && h.p.length === 2 && [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => K.some(c => c.s >= 0.5 && c.r > 1.5 && Math.hypot(h.p[0][0] + (h.p[1][0] - h.p[0][0]) * t - c.x, h.p[0][1] + (h.p[1][1] - h.p[0][1]) * t - c.y) < c.r)).length > 3; // prettier-ignore
+    if (o.hecken) for (let i = Z.length; i--;) if (imBaum(Z[i])) Z.splice(i, 1); // prettier-ignore
     const winter = kahl(F, o.monat).kahl;
     if (winter) {
       // sure is only what is green there now

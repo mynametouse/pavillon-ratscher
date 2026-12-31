@@ -148,7 +148,8 @@ export const HECKENSPUR = (() => {
         breite = clamp(quer / max(1, n), 0.6, 3),
         a = [p[0] + c * von, p[1] + s * von],
         e = [p[0] + c * bis, p[1] + s * bis];
-      if (l >= KURZ && l >= 1.6 * breite) aus.push({ a, b: e, breite, l, hoch: hoch / max(1, n) });
+      if (l >= KURZ && l >= 1.6 * breite)
+        aus.push({ a, b: e, breite: wahr(breite), roh: breite, l, hoch: hoch / max(1, n) });
       // its cells are gone
       const weit = max(NAH, breite / 2 + 0.6);
       let da = 0;
@@ -171,11 +172,13 @@ export const HECKENSPUR = (() => {
     for (const q of aus) q.s = sicher(q);
     return aus;
   }
-  // how clear it is on the map, how wide, and that hedges stand along borders: fitted to 1,600 lines in windows that were kept out of the lessons (tools/planer/hecken/).
+  // the map blurs a hedge to nearly two metres, whatever it is. Those the laser has met there are 0.9 to 1.2 m wide (the middle half 0.9 to 1.4)
+  const wahr = b => clamp(0.6 + 0.33 * b, 0.8, 1.2);
+  // how clear it is on the map, how wide there, and that hedges stand along borders: fitted to 1,600 lines in windows that were kept out of the lessons (tools/planer/hecken/).
   // The first number is 0.85 lower than the fit's: „sure“ (0.5 and more) are those of which at least seven in ten are right, a wrong one costs more than a question
   let GEWICHT = [-5.45, 5.1, 0.45, 1.3];
   const sicher = q =>
-    1 / (1 + exp(-(GEWICHT[0] + GEWICHT[1] * q.hoch + GEWICHT[2] * q.breite + (q.grenze ? GEWICHT[3] : 0))));
+    1 / (1 + exp(-(GEWICHT[0] + GEWICHT[1] * q.hoch + GEWICHT[2] * q.roh + (q.grenze ? GEWICHT[3] : 0))));
 
   // ---------------- the border ----------------
   function anGrenze(L, G) {
