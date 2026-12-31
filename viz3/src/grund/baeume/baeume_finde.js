@@ -4,13 +4,14 @@
 //   BAEUME.finde(bild, o) → [{ typ: 'baum' | 'strauch', x, y, krone, hoehe, sicher, quelle: 'luftbild' } | { typ: 'hecke', linie, breite, hoehe, sicher, quelle }]
 //      bild: { data: ImageData, x0, y0, mProPx } as karte.bild() gives it (x0, y0: the north-west corner in metres of the property, first row north)
 //      o: { infrarot: ImageData of the same size (red channel: near infrared, green: red) | null, haeuser: [{ grundriss }], grenze, schatten: degrees the shadows fall to, if known,
-//           monat: 1 … 12, when it was flown, if known }
+//           monat: 1 … 12, when it was flown, if known, hecken: where the net sees hedges on it (hecken_netz.js), if somebody asked it }
 //      sicher 0 … 1: about how often such a find is right; under 0.5 the page draws it dashed. hoehe is a guess from the crown.
 //      The list has the property kahl: true if the trees are bare on that photo: then only evergreens can be sure.
 //   BAEUME.krone(bild, x, y, { typ }) → { x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RASTER } from './baeume_raster.js';
 import { HECKEN } from './baeume_hecken.js';
+import { HECKENSPUR } from './hecken_spur.js';
 export const BAEUME = (() => {
   const { weich, mittel, streuung, halb, wert, versetzt, anteil } = RASTER,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -514,33 +515,53 @@ export const BAEUME = (() => {
     return g > 0.045 && l < 0.85 * F.ref;
   }
 
+  // ---------------- the hedges, in metres from the photo's north-west corner ----------------
+  const beide = (L, ...o) =>
+    [L.filter(h => h.s >= 0.5), L.filter(h => h.s < 0.5)].flatMap(H => HECKEN.verbinde(H, ...o)); // (sure ones are not joined to others)
+  // those of the net's map. Along the border every side has its own
+  function ausNetz(K, bild, { grenze, haeuser = [] }) {
+    const an = p => [p[0] - bild.x0, bild.y0 - p[1]],
+      L = HECKENSPUR.suche(HECKENSPUR.ohne(K, haeuser)),
+      M = (grenze ? HECKENSPUR.anGrenze(L, grenze) : L)
+        .filter(h => h.s >= 0.2)
+        .map(h => ({ ...h, a: an(h.a), b: an(h.b) }));
+    return [...HECKENSPUR.ecken(beide(M.filter(h => h.grenze), 2.2, 0.42)), ...beide(M.filter(h => !h.grenze))]; // prettier-ignore
+  }
+  // those that stand out by their looks
+  function ausBild(F, T, az, kronen, grenze) {
+    const H = HECKEN.suche(F, T, az, { kronen }).filter(h => h.s >= 0.2);
+    // a hedge along the border is what one expects there
+    if (grenze)
+      for (const h of H) {
+        let nah = 0;
+        for (let k = 0; k < 8; k++) {
+          const x = F.x0 + h.a[0] + ((h.b[0] - h.a[0]) * (k + 0.5)) / 8,
+            y = F.y0 - h.a[1] - ((h.b[1] - h.a[1]) * (k + 0.5)) / 8;
+          if (grenze.some((q, i) => HECKEN.abst(grenze[i ? i - 1 : grenze.length - 1], q, x, y) < 1.8)) nah++;
+        }
+        if (nah > 5) h.s = 1 / (1 + ((1 - h.s) / h.s) * Math.exp(-0.8));
+      }
+    return beide(H);
+  }
+
   const hoehe = r => r2(2.4 * r + 1), // (a guess: garden trees are a little higher than wide)
     MERK = new WeakMap(); // photo → what finde() computed, for krone()
   function finde(bild, o = {}) {
     const F = felder(bild, o),
       az = o.schatten !== undefined ? o.schatten * GRAD : schatten(F, o.grenze && GBFORM.mitte(o.grenze)).az,
       T = laub(F, az);
-    let K = runde(F, T, az).map(c => anpassen(F, T, c)),
-      H = HECKEN.suche(F, T, az, { kronen: K }).filter(h => h.s >= 0.2);
-    // a hedge along the border is what one expects there
-    if (o.grenze)
-      for (const h of H) {
-        let nah = 0;
-        for (let k = 0; k < 8; k++) {
-          const x = F.x0 + h.a[0] + ((h.b[0] - h.a[0]) * (k + 0.5)) / 8,
-            y = F.y0 - h.a[1] - ((h.b[1] - h.a[1]) * (k + 0.5)) / 8;
-          if (o.grenze.some((q, i) => HECKEN.abst(o.grenze[i ? i - 1 : o.grenze.length - 1], q, x, y) < 1.8)) nah++;
-        }
-        if (nah > 5) h.s = 1 / (1 + ((1 - h.s) / h.s) * Math.exp(-0.8));
-      }
-    const Z = HECKEN.verbinde(H.filter(h => h.s >= 0.5)).concat(HECKEN.verbinde(H.filter(h => h.s < 0.5))),
+    let K = runde(F, T, az).map(c => anpassen(F, T, c));
+    const Z = o.hecken ? ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze),
       inHecke = c => Z.some(h => h.s >= 0.4 && c.r < h.breite + 0.9 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.75)); // prettier-ignore
     K = K.filter(c => !inHecke(c));
+    // what is not sure and lies in a crown is that crown's edge
+    const imBaum = h => h.s < 0.5 && h.p.length === 2 && [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => K.some(c => c.s >= 0.5 && c.r > 1.5 && Math.hypot(h.p[0][0] + (h.p[1][0] - h.p[0][0]) * t - c.x, h.p[0][1] + (h.p[1][1] - h.p[0][1]) * t - c.y) < c.r)).length > 3; // prettier-ignore
+    if (o.hecken) for (let i = Z.length; i--;) if (imBaum(Z[i])) Z.splice(i, 1); // prettier-ignore
     const winter = kahl(F, o.monat).kahl;
     if (winter) {
       // sure is only what is green there now
       for (const c of K) if (!immergruen(F, c.x, c.y, c.r)) c.s = Math.min(c.s, 0.4);
-      for (const h of Z) {
+      for (const h of o.hecken ? [] : Z) {
         const [a, b] = h.p,
           n = [0.15, 0.3, 0.5, 0.7, 0.85].filter(t => immergruen(F, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, h.breite / 2)).length; // prettier-ignore
         if (n < 4) h.s = Math.min(h.s, 0.4);

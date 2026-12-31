@@ -10,8 +10,9 @@
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
 //     Z.tueren(id, [{ x, y, art }])   the doors of a house that were set by hand: all of them
-//     Z.ringsum(art, sides)      along these sides of the border (ringsum_rein.js) stands a hedge, a fence, a wall or 'nichts': one step; what was set there by the same answer before goes.
-//                                From then on Z.gefragt, and paket.ringsum: nobody is asked twice
+//     Z.ringsum(art, sides, alle) along these sides of the border (ringsum_rein.js) stands a hedge, a fence, a wall or 'nichts': one step; what was set there by the same answer before goes,
+//                                and so does the photo's hedge where he says otherwise (ringsum_foto.js). From then on Z.gefragt, and paket.ringsum: nobody is asked twice.
+//                                alle false: he spoke of this side alone, the others are still to be asked about; Z.gesagt are the sides he has spoken of
 //     Z.wird(id, typ)            a hedge that is a fence, a fence that is a wall …: the same line
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
@@ -31,6 +32,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GGECKEN } from '../../gg/gg_ecken.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
 import { RINGSUM } from './ringsum_rein.js';
+import { RINGFOTO } from './ringsum_foto.js';
 export const FUNDEREIN = (() => {
   const SICHER = 0.5, // from here on a thing counts as found
     WOHL = 0.25, // a neighbour's tree that is at least that likely goes along: nobody is asked about it
@@ -415,6 +417,7 @@ export const FUNDEREIN = (() => {
           .filter(e => e && zahl(e.x) && zahl(e.y))
           .map(e => ({ typ: String(e.typ), x: e.x, y: e.y })),
         ringsum: !!paket.ringsum,
+        gesagt: [], // the sides of the border somebody has answered for one by one
       },
       aussen = [],
       hin = [],
@@ -615,12 +618,18 @@ export const FUNDEREIN = (() => {
       if (d.typ === 'haus') tu(mitDing(id, L.length ? { ...d, tueren: L.map(t => ({ ...t, x: r2(t.x), y: r2(t.y) })) } : d)); // prettier-ignore
     }
     // what somebody says about the border: every side a line of its own, so that each can be changed by itself
-    function ringsum(art, W) {
+    function ringsum(art, W, alle = true) {
       const S = RINGSUM.seiten(G),
-        alt = stand.dinge.filter(d => !(d.linie && VORGABE[d.typ] && d.typ !== 'weg' && d.quelle === 'hand' && W.some(i => RINGSUM.auf(S[i].linie, d.linie)))), // prettier-ignore
-        neue = art === 'nichts' ? [] : W.map(i => ({ ...VORGABE[art], ...(paket.kleingarten ? { hoehe: 1.2 } : {}), ...RINGSUM.ding(art, G, i, W), quelle: 'hand', sicher: 1 })).map(d => ({ ...d, linie: d.linie.map(p2) })).map(heil).filter(Boolean); // prettier-ignore
+        foto = RINGFOTO.antwort(G, stand.dinge, art, W, alle),
+        alt = foto.dinge.filter(d => !(d.linie && VORGABE[d.typ] && d.typ !== 'weg' && d.quelle === 'hand' && W.some(i => RINGSUM.auf(S[i].linie, d.linie)))), // prettier-ignore
+        neue = art === 'nichts' ? [] : foto.neu.map(i => ({ ...VORGABE[art], ...(paket.kleingarten ? { hoehe: 1.2 } : {}), ...RINGSUM.ding(art, G, i, W), quelle: 'hand', sicher: 1 })).map(d => ({ ...d, linie: d.linie.map(p2) })).map(heil).filter(Boolean); // prettier-ignore
       for (const d of neue) d.id = name(d.typ);
-      tu({ dinge: [...alt, ...neue], ringsum: true });
+      tu({
+        dinge: [...alt, ...neue],
+        entfernt: [...stand.entfernt, ...foto.weg.flatMap(notiz)],
+        ringsum: stand.ringsum || alle,
+        gesagt: [...stand.gesagt, ...W],
+      });
       return neue.map(d => d.id);
     }
     function wird(id, typ) {
@@ -807,6 +816,9 @@ export const FUNDEREIN = (() => {
       },
       get entfernt() {
         return stand.entfernt;
+      },
+      get gesagt() {
+        return stand.gesagt;
       },
       get gefragt() {
         return stand.ringsum;

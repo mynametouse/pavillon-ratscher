@@ -1,0 +1,12 @@
+hecken.json, hecken.bin: ein kleines Netz, das auf einem Luftbild sieht, wo eine Hecke steht
+a small net that sees on an aerial photo where a hedge stands (docs/planer/hecken.md, tools/planer/hecken/)
+
+Gemacht für diesen Planer. Gelernt an Hecken, die Menschen in OpenStreetMap eingezeichnet haben, und in Sachsen an den amtlichen Laserhöhen, auf den offenen Luftbildern der Länder.
+Made for this planner. Taught with hedges that people have drawn into OpenStreetMap, and in Saxony with the official laser heights, on the open aerial photos of the German states.
+
+  Hecken / hedges      © OpenStreetMap-Mitwirkende / contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+  Höhen / heights      GeoSN, dl-de/by-2-0
+  Luftbilder / photos  Sachsen, Thüringen, Brandenburg, Berlin, Mecklenburg-Vorpommern, Saarland, Rheinland-Pfalz, Niedersachsen, Baden-Württemberg, Bayern
+                       (die Quellen und Lizenzen nennt der Planer an jedem Bild / named by the planner beside every photo: viz3/src/grund/karte/luftbild.js)
+
+Kein Foto, keine Höhe und kein Umriss eines Gartens steckt in den Dateien. / No photo, no height and no outline of a garden is part of the files.
