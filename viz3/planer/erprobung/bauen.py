@@ -64,6 +64,14 @@ def main():
     shutil.rmtree(os.path.join(ziel, 'planer', 'probe'), ignore_errors=True)  # (pages for our own tests)
     bild(os.path.join(ziel, 'planer/beispiele/start/garten-abend.webp'), 1200, os.path.join(ziel, 'planer/beispiele/start/vorschau.jpg'))  # (the picture a messenger shows beside the link)
 
+    # ---- the product film (planer/film.js): from the folder FILM, or as the big website has it. One file may have 25 MB here; without it the first page offers no film ----
+    filme, kino = U('FILM', os.path.join(DIST, 'filme')), False
+    if re.search(r'^  da: true', lies(os.path.join(PLANER, 'film.js')), re.M) and not VORSCHAU:
+        F = [f for f in glob.glob(os.path.join(filme, 'planer.*'))]; m = os.path.join(filme, 'planer.mp4')
+        kino = m in F and all(os.path.getsize(f) < 25 * 2 ** 20 for f in F)
+        if kino: os.makedirs(os.path.join(ziel, 'filme'), exist_ok=True); [shutil.copy2(f, os.path.join(ziel, 'filme')) for f in F]
+        else: print('erprobung/bauen.py: no film here:', m, 'is not there or has more than 25 MB')
+
     # ---- our own programs ----
     os.makedirs(os.path.join(ziel, 'erprobung'))
     if VORSCHAU:
@@ -81,6 +89,7 @@ def main():
         if f in ('index', 'garten'):
             k = f'../erprobung/konto.js?seite={s}&v={V}'; dazu += f'<script type="module" src="{k.replace("&", "&amp;")}"></script>'
             vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
+            if f == 'index' and not kino: vor = '<script>window.PLANER_FILM=false</script>'
             i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
         # (the page fills itself: ours is moved behind that)
         if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu

@@ -41,29 +41,32 @@ Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltli
 
 Tests: `planer_ankunft.py` (Laptop, Handy), `planer_weg.py:eigen`, `unit/planer_ladewahl.test.mjs`.
 
-## Der Ladebildschirm (31.12.2026, F16)
+## Der Ladebildschirm (31.12.2026, F16, zweite Fassung)
 
-Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“.
+Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“. Die erste Fassung war gezeichnet; dazu um 20:30: „nicht gerade aufschlussreich“, gewünscht sind die echten Bilder: Grundstück mit erhellter Grenze, Pflanzen und Gebäuden, dann ganze Gärten aus Vorlagen und die anderen Funktionen.
 
-**Hauptdarsteller ist das eigene Grundstück.** Sein Plan zeichnet sich, kippt und wird ein schwebendes Stück Erde; Haus, Bäume und Hecken von heute steigen heraus, das Haus in den Farben, die es in 3D hat. Dann plant eine Hand darin: Apfelbaum, Weg, Bank, ein Maulwurf und „Rückgängig“, zehn Jahre, der Lauf der Sonne, der Abend, jemand geht hinein. Zu jeder Szene ein kurzer Satz und eine Zeile, wo das im Planer liegt. Ist der Garten da, blendet das Modell auf ihn über, aus derselben Richtung gesehen.
+**Erst das eigene Grundstück, dann der Planer in echten Aufnahmen.** Das Luftbild, das die Karte ohnehin lädt, kommt leicht näher; die Grenze läuft als Licht herum, die Fläche zählt hoch, Haus und Bäume leuchten auf („1 Haus, 6 Bäume“). Nach gut sechs Sekunden öffnet sich darüber eine Bühne mit einem stummen Film, zu jedem Kapitel ein Satz und der Ort, an dem man es findet.
 
 | Datei (`viz3/planer/`) | Aufgabe |
 |---|---|
-| `schau_rein.js` `SCHAUREIN` | rein, ohne Bild: das Modell aus dem Paket (`modell`), wo die Szenen spielen (`orte`), Dächer, Sonnenstand, das Programm (`SZENEN`, `ablauf`) |
-| `schau_bild.js` `SCHAUBILD` | malt ein Bild des Modells auf eine Leinwand: `male(t)` |
-| `schau_arbeiter.js` | der Helfer neben der Seite, wird `lazy/schau-<Prüfsumme>.js` (`bauen3d.py`). Läuft weiter, während die Seite rechnet; Browser ohne `OffscreenCanvas` laden dieselbe Datei in die Seite |
-| `schau.js` `SCHAU` | in der Seite: Sätze (nur mit CSS bewegt, sie wechseln also auch, wenn die Seite steht), Mitspielen, Anfang und Ende |
+| `schau_rein.js` `SCHAUREIN` | rein, ohne Bild: das Grundstück im Bild (`platz`, dieselbe Lage wie der Plan aus `ablage_riss.js`), was gezählt wird, die Sätze (`SAETZE`), die Uhr der Kapitel, wann der Film geholt werden darf (`netz`) |
+| `schau_bild.js` `SCHAUBILD` | malt Luftbild, Licht und Zahlen auf eine Leinwand: `male(t)`. Ohne Luftbild dunkle Linien über dem hellen Plan |
+| `schau_arbeiter.js` | der Helfer neben der Seite, wird `lazy/schau-<Prüfsumme>.js` (`bauen3d.py`). Läuft weiter, während die Seite rechnet; Browser ohne `OffscreenCanvas` behalten den Plan |
+| `schau.js` `SCHAU` | in der Seite: Sätze, Bühne, Film oder Bilder, Anfang und Ende |
+| `schau_kapitel.js`, `schau/` | Anfangszeiten, `schau.mp4` (960 × 540, stumm, höchstens 5 MB) und ein Bild je Kapitel. Schreibt `tools/planer/schau_schneiden.py` |
 
 **Regeln**
 
-- **Er hält niemanden auf.** Sobald der Garten steht, ist Schluss, egal wo die Schau gerade ist. Wer wiederkommt, sieht die nächste Szene (`gp-schau-v1`) und wird begrüßt.
-- **Nichts erscheint einfach:** Eine Hand bringt es, es wird gezeichnet, oder es kommt aus dem Boden.
-- **Jeder Satz stimmt:** Er nennt nur, was der Planer wirklich kann, und den Ort, an dem es liegt. Höchstens 48 Zeichen, der Hinweis 62; eigene Worte für den Finger (`finger`). Das Englische steht in `klein.json`.
-- **Man sieht, worum es geht:** Was die Hand bringt, steht im Grünen und nicht hinter Baum oder Haus (`orte`, `sieht`).
-- **Laden geht vor:** höchstens 30 Bilder je Sekunde, weniger, sobald ein Bild teuer wird (`laufe`). Gemessen am Chat-Rechner mit zwei Kernen und ohne Grafikkarte: 10,6 statt 10,0 Sekunden bis zum Garten.
-- **Wer keine bewegten Bilder möchte** (Einstellung des Geräts), sieht den Plan wie bisher. Fehlt der Helfer, kommt der Garten trotzdem.
+- **Er hält niemanden auf.** Sobald der Garten steht, ist in 0,36 Sekunden Schluss, egal wo die Schau gerade ist. Wer wiederkommt, wird begrüßt und sieht das nächste Kapitel zuerst (`gp-schau-v1`).
+- **Nichts daran braucht die Seite:** Das Grundstück malt der Helfer, der Film spielt von selbst, Sätze und Bilder bewegt CSS mit einmal gerechneten Zeiten. Nach jeder Runde und nach einer Pause des Fensters stellt sich die Uhr nach dem Film.
+- **Der Garten geht vor:** Der Film wird erst geholt, wenn das Programm da ist, nachrangig und im Ganzen. Bei Datensparen, langsamem Netz (`netz`) oder wenn er länger als 14 Sekunden bräuchte, bleibt es bei den Bildern; wer weniger Bewegung möchte, bekommt Bilder, die sich abwechseln.
+- **Jeder Satz stimmt:** Er nennt nur, was der Planer wirklich kann, und den Ort, an dem es liegt; eigene Worte für den Finger (`finger`). Die Sätze liegen über dem Film, nicht darin: So werden sie übersetzt. Das Englische steht in `klein.json`.
+- **Nichts liegt auf einem Knopf:** Die Bühne steht im freien Teil neben oder über „Womit möchtest du anfangen?“ (`laden_wahl.js`).
+- **Keine fremden Grundstücke:** Im Film nur öffentliche Orte und erfundene Gärten.
 
-**Eine Szene dazu:** eine Zeile in `SZENEN`, ihr Teil in `male(t)` (`war('id')` heißt: Diese Szene ist vorbei, was sie brachte, steht da), ein Platz in `orte`. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
+**Neu schneiden:** `python3 tools/planer/schau_schneiden.py <Ordner mit den Szenen des Produktfilms> [--streng]` schreibt Film, Bilder und Anfangszeiten zusammen (`--streng`: jede Szene muss da sein). Fehlt `schau.mp4`, kommen die Bilder. **Ein Kapitel dazu:** eine Zeile in `SAETZE` und eine in `KAPITEL` des Werkzeugs. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
+
+**„Film ansehen“ auf der Startseite** (`src/grund/ablage/film_fenster.js`): Wo der Produktfilm liegt, wie lang er ist und welche Untertitel er hat, steht nur in `planer/film.js`. Solange dort `da: false` steht, gibt es keinen Knopf. Auf den eigenen Seiten (`erprobung/bauen.py`) wird er aus `viz3/dist/filme` oder dem Ordner in `FILM` mitgenommen, jede Datei unter 25 MB; fehlt er, bleibt der Knopf dort weg.
 
 ## Große Grundstücke (Gärten zeichnen)
 
