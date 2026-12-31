@@ -3,11 +3,15 @@
 // five states to go back to, a bin for thirty days. What can go wrong is said in German, and nothing is lost: what the browser would not take stays for this visit and is
 // written with the next chance. No window needed: runs in node with a store in memory (ABLAGE.mach({ lager, jetzt })).
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
+//         … (paket, { geaendert, merken })     a version from another device (planer/konto/abgleich.js): when it was changed there; merken: what it replaces is kept as a state in any case
 //   await ABLAGE.lies(id)             → paket | null (a copy)
 //   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
 //   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
 //   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
+//   await ABLAGE.dazu(id, paket, t)   a version from another device goes among the earlier states of this garden (t: when it was changed there); the garden itself stays as it is
+//   ABLAGE.gleich(p, q)               are these two the same garden, whatever else the program keeps for it (view, hints, sound)
+//   await ABLAGE.vergiss([ids])       off this device for good, not into the bin (they lie in an account: planer/konto/konto.js)
 //   await ABLAGE.staende(id)          → [{ t, name, flaeche, bild }]   the youngest first          .stand(id, t) → { ok, paket }: that one again; today's is kept instead
 //   await ABLAGE.zustand()            → { art: 'browser' | 'fluechtig', offen, text }   text: a sentence for the person, '' when all is well
 //   ABLAGE.nachholen()  .hoer(fn) → stop  .neueId()
@@ -207,7 +211,7 @@ export const ABLAGE = (() => {
 
     // ---------------- writing ----------------
     // the packet p goes onto the shelf; what it replaces is kept as a state when planning has gone on for a while, or when it came from another window
-    async function einlegen(t, p, merken) {
+    async function einlegen(t, p, merken, geaendert) {
       const z = jetzt(),
         alt = await t.lies('karten', p.id),
         zeichen = inhalt(p),
@@ -225,7 +229,7 @@ export const ABLAGE = (() => {
         flaeche: Math.round(GRUND.inhalt(p.grenze)),
         umfang: Math.round(GRUND.umfang(p.grenze)),
         angelegt: alt ? alt.angelegt : z,
-        geaendert: z,
+        geaendert: geaendert || z,
         gemerkt: alt ? alt.gemerkt : z,
         staende: alt ? alt.staende : 0,
         zeichen,
@@ -253,11 +257,11 @@ export const ABLAGE = (() => {
           'Der Speicher dieses Browsers ist voll. Sichere deine Gärten als Datei und lösche, was du nicht mehr brauchst.'
         ),
       FEHLER = () => T('Dieser Garten ließ sich gerade nicht speichern. Sichere ihn als Datei.');
-    async function buche(p, merken) {
+    async function buche(p, merken, geaendert) {
       await da();
       for (let mal = 0; ; mal++)
         try {
-          const k = await L.tue(t => einlegen(t, p, merken));
+          const k = await L.tue(t => einlegen(t, p, merken, geaendert));
           bekannt.set(p.id, k.zeichen);
           nurHier.delete(p.id);
           Z.voll = false;
@@ -288,19 +292,20 @@ export const ABLAGE = (() => {
     // one after the other; what waits is overtaken by a newer version of the same garden
     let reihe = Promise.resolve();
     const wartet = new Map();
-    function einreihen(p, merken) {
+    function einreihen(p, merken, geaendert) {
       const w = wartet.get(p.id);
       if (w) {
         w.p = p;
         w.merken = w.merken || merken;
+        w.geaendert = geaendert;
         return w.fertig;
       }
-      const neu = { p, merken };
+      const neu = { p, merken, geaendert };
       wartet.set(p.id, neu);
       return (neu.fertig = reihe =
         reihe.then(async () => {
           wartet.delete(p.id);
-          const r = await buche(neu.p, neu.merken);
+          const r = await buche(neu.p, neu.merken, neu.geaendert);
           melde();
           return r;
         }));
@@ -312,12 +317,12 @@ export const ABLAGE = (() => {
       if (!zugeteilt.has(wo)) zugeteilt.set(wo, neueId());
       return zugeteilt.get(wo);
     }
-    function schreib(paket) {
+    function schreib(paket, { geaendert, merken } = {}) {
       const { paket: p, fehler } = GRUND.lies(paket);
       if (!p) return Promise.resolve({ ok: false, id: '', grund: 'paket', text: fehler.join(' ') });
       p.id = eigen(p);
       if (paket && typeof paket === 'object') paket.id = p.id;
-      return einreihen(p);
+      return einreihen(p, merken, geaendert);
     }
     async function nachholen() {
       let r = { ok: true, id: '', grund: '', text: '' };
@@ -409,6 +414,18 @@ export const ABLAGE = (() => {
           k = p && r && (await t.lies('karten', p.id));
         if (k) t.setz('karten', { ...k, von: Object.fromEntries([...Object.entries(k.von || {}).slice(-9), [inhalt(r), inhalt(p)]]) }); // prettier-ignore
       });
+    const dazu = (id, paket, t0) =>
+      wandle(async t => {
+        const p = GRUND.lies(paket).paket,
+          k = p && (await t.lies('karten', id));
+        if (!k) return false;
+        const S = (await t.lies('staende', id)) || { id, L: [] },
+          juengster = S.L.reduce((m, q) => Math.max(m, q.t), 0);
+        S.L = bleiben([...S.L, { t: Math.max(t0, juengster + 1), paket: { ...p, id } }], STAENDE, jetzt());
+        t.setz('staende', S);
+        t.setz('karten', { ...k, staende: S.L.length });
+        return true;
+      });
     const hole = id =>
       wandle(async t => {
         const k = await t.lies('karten', id);
@@ -417,6 +434,12 @@ export const ABLAGE = (() => {
           t.setz('karten', k);
         }
         return !!k;
+      });
+    const vergiss = ids =>
+      wandle(async t => {
+        for (const id of ids) for (const n of LAGER) t.weg(n, id);
+        for (const id of ids) (nurHier.delete(id), bekannt.delete(id));
+        return ids.length > 0;
       });
     async function nenne(id, name) {
       const n = String(name || '').trim().slice(0, 80); // prettier-ignore
@@ -475,10 +498,13 @@ export const ABLAGE = (() => {
       liste,
       habe,
       merke,
+      dazu,
+      gleich: (p, q) => inhalt(GRUND.lies(p).paket) === inhalt(GRUND.lies(q).paket),
       nenne,
       kopiere,
       weg,
       hole,
+      vergiss,
       geloescht,
       staende,
       stand,

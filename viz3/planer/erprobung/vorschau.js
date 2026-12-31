@@ -14,8 +14,31 @@
     for (const q of d.post) q.t += um;
     return (daten = d);
   }
+  // the administration, with four invented accounts: its switches work until one reloads (there are no accounts in the preview itself: /api/ich is not answered)
+  const TAG = 864e5, jetzt = Date.now(), konto = (id, mail, seit, gaerten, test, rechte = []) => ({ id, mail, seit: jetzt - seit * TAG, zuletzt: jetzt - (seit % 3) * TAG, gaerten, test, rechte }),
+    V = {
+      funktionen: [
+        { id: 'konto', name: 'Konto', was: 'Mit E-Mail und Passwort anmelden, Gärten sichern und auf jedem Gerät weiter planen.', stand: 'test', probe: 'alle', seit: jetzt - 6 * TAG },
+        { id: 'mappe', name: 'Gartenplan drucken', was: 'Die Mappe wie vom Gartenbüro: Plan im Maßstab, Bauplan, Bauzeitenplan, Pflanzen je Beet, Einkauf.', stand: 'zusatz', probe: 'alle', seit: jetzt - 2 * TAG },
+      ],
+      konten: [konto('k1', 'anna.beispiel@example.org', 5, 2, true, [{ funktion: 'mappe', bis: null }]), konto('k2', 'verein-sonnenhang@example.org', 4, 6, true), konto('k3', 'b.muster@example.org', 3, 1, true), konto('k4', 'gast@example.org', 1, 1, false)],
+      einstellung: { offen: 'nein', freigabe: 'falko' },
+      fassung: { test: 'Vorschau', offen: 'Vorschau' },
+      buch: [{ t: jetzt - 2 * TAG, wer: 'falko', was: 'Gartenplan drucken: Für alle → Nur bestimmte Konten' }],
+    };
+  function verwaltung(q) {
+    const f = V.funktionen.find(z => z.id === (q.id || q.funktion)), K = V.konten.filter(k => (q.konto === 'tester' ? k.test : k.id === (q.konto || q.id)));
+    if (q.tu === 'funktion') Object.assign(f, { stand: q.stand || f.stand, probe: q.probe || f.probe, seit: Date.now() });
+    if (q.tu === 'einstellung') Object.assign(V.einstellung, q.offen ? { offen: q.offen } : { freigabe: q.freigabe });
+    if (q.tu === 'recht') for (const k of K) k.rechte = [...k.rechte.filter(r => r.funktion !== q.funktion), ...(q.an ? [{ funktion: q.funktion, bis: null }] : [])];
+    if (q.tu === 'konto' && q.was === 'weg') V.konten = V.konten.filter(k => k.id !== q.id);
+    if (q.tu) return { ok: true, n: K.length, code: 'NUR-EIN-BEISPIEL' };
+    for (const z of V.funktionen) z.haben = V.konten.filter(k => k.rechte.some(r => r.funktion === z.id)).length;
+    return { ...V, zahlen: { konten: V.konten.length, tester: V.konten.filter(k => k.test).length, gaerten: V.konten.reduce((s, k) => s + k.gaerten, 0) } };
+  }
   async function antwort(was, o) {
     const q = o && o.body ? JSON.parse(o.body) : {};
+    if (was === 'verwaltung') return gut(verwaltung(q));
     if (was === 'stand') return gut({ frei: 'ja', eingerichtet: true });
     if (was === 'platz') return gut({ warte: 0 });
     if (was === 'neues') return gut({ themen: [] });

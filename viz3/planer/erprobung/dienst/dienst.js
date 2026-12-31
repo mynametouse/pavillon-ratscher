@@ -15,6 +15,7 @@
 //   POST   /api/einstellung { auto: 'aus' | 'fehler' | 'klein', frei: 'nein' | 'ja' | 'aus', impressum: 'line\nline …' }      POST /api/weg { id } or { alles: true }
 // What is to be improved is Falko's word: Claude may begin with a subject only when it stands at „verbessern“ or when the setting `auto` covers it, and the service itself sees to that.
 // Kept: nothing about the caller. The address (IP) is not read, the browser's name comes only from the page itself, after consent.
+import { TAG, antwort, bytes, ganz, gleich, hex, mitTabellen, nein, sha, zufall } from '../../konto/dienst/kleines.js';
 import { claude } from './zugang.js';
 import { ENDE, SCHEMA } from './schema.js';
 const ARTEN = new Set(['start', 'seite', 'schritt', 'aufgabe', 'meldung', 'fehler', 'schluss', 'tempo', 'weg']);
@@ -31,16 +32,8 @@ export const GRENZEN = {
   schritt: 1100, // ms between two questions to the address search
   seite: 400, // rows the evaluation gets at once
 };
-const TAG = 864e5,
-  VORBEI = Date.parse(ENDE + 'T22:00:00Z'); // (midnight in Germany)
-const antwort = (d, status = 200, kopf = {}) =>
-  new Response(JSON.stringify(d), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...kopf },
-  });
-const nein = (status, grund) => antwort({ ok: false, grund }, status);
+const VORBEI = Date.parse(ENDE + 'T22:00:00Z'); // (midnight in Germany)
 const istId = s => typeof s === 'string' && /^[a-z0-9]{16,32}$/.test(s);
-const ganz = (z, von, bis) => Number.isSafeInteger(z) && z >= von && z <= bis;
 
 // one entry as it may go into the database, or null
 export function sauber(e, jetzt) {
@@ -58,10 +51,6 @@ export function sauber(e, jetzt) {
   return { nr: e.nr, art: e.art, t, daten, bild };
 }
 
-const bytes = s => new TextEncoder().encode(String(s)),
-  hex = b => [...new Uint8Array(b)].map(z => z.toString(16).padStart(2, '0')).join(''),
-  sha = async s => hex(await crypto.subtle.digest('SHA-256', bytes(s))),
-  zufall = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 // (10 000 rounds: what the free plan's ten milliseconds allow; guessing is held back by the counter below)
 async function koche(wort, salz) {
   const k = await crypto.subtle.importKey('raw', bytes(wort), 'PBKDF2', false, ['deriveBits']);
@@ -78,8 +67,8 @@ async function marke(db, jetzt, lang) {
 const zaehle = async (db, name, n = 1) =>
   (await db.prepare('INSERT INTO zaehler (name, wert) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET wert = wert + ?2 RETURNING wert').bind(name, n).first()).wert;
 
-// who asks for the evaluation: { wer: 'falko' | 'konto-1' … } or an answer that says no
-async function darf(req, env, jetzt, koerper) {
+// who asks for the evaluation or the administration (konto/dienst/konten.js): { wer: 'falko' | 'konto-1' … } or an answer that says no
+export async function darf(req, env, jetzt, koerper) {
   const auth = req.headers.get('authorization') || '';
   if (auth.startsWith('Claude ')) {
     const k = await claude(req, env, jetzt, koerper);
@@ -105,9 +94,7 @@ async function tuer(was, q, env, jetzt, drin) {
     schon = await db.prepare('SELECT wert FROM zaehler WHERE name = ?1').bind(name).first();
   if (schon && schon.wert >= GRENZEN.falsch) return nein(429, 'Zu viele falsche Versuche. In einer Stunde geht es wieder.');
   const [salz, soll] = da.split('$'), ist = await koche(String(q.wort || '').trim(), salz);
-  let u = ist.length ^ soll.length;
-  for (let i = 0; i < soll.length; i++) u |= ist.charCodeAt(i) ^ soll.charCodeAt(i);
-  if (u === 0) return marke(db, jetzt, q.lang === true);
+  if (gleich(ist, soll)) return marke(db, jetzt, q.lang === true);
   await zaehle(db, name);
   return nein(401, 'Das Passwort stimmt nicht.');
 }
@@ -187,22 +174,10 @@ const koerper = async req => {
     return {};
   }
 };
-// (an empty database: the tables are made, then the question is asked once more)
 export async function dienst(req, env, jetzt = Date.now()) {
   // (umlauts take two bytes, hence twice as much as characters; more than that is not even read)
   if (+req.headers.get('content-length') > 2 * GRENZEN.koerper) return nein(413, 'zu groß');
-  const noch = req.clone();
-  try {
-    return await antworte(req, env, jetzt);
-  } catch (e) {
-    if (!/no such table/.test(String((e && e.message) || e) + String((e && e.cause) || ''))) return nein(500, 'Der Dienst hat sich verschluckt.');
-  }
-  try {
-    await env.DB.batch(SCHEMA.map(z => env.DB.prepare(z)));
-    return await antworte(noch, env, jetzt);
-  } catch (e) {
-    return nein(500, 'Der Dienst hat sich verschluckt.');
-  }
+  return mitTabellen(req, env.DB, SCHEMA, r => antworte(r, env, jetzt));
 }
 async function antworte(req, env, jetzt) {
   const url = new URL(req.url),

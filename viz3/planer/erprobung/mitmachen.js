@@ -4,9 +4,11 @@
 // Nothing happens for somebody who has not agreed on the first page (seiten/index.html). Whatever comes up by itself lies on no button (rule 12, docs/features/auf-dem-handy.md): the
 // button looks for a free corner, the card opens by itself only where there is room, and never while somebody drags, places something, types or has a window open.
 import { POST, saeubere } from './post.js';
-import { AUFGABEN, LEICHT, SCHLUSS, MELDUNG } from './aufgaben.js';
+import { AUFGABEN as ALLE, LEICHT, SCHLUSS, MELDUNG } from './aufgaben.js';
 import { STIL } from './stil.js';
 
+// (where there are no accounts, in the preview, nobody is asked to make one: as soon as the service has said so, konto/konto.js)
+let AUFGABEN = ALLE;
 const SEITE = new URL(import.meta.url).searchParams.get('seite') || 'start',
   P = POST.mach({ lager: localStorage, holen: (...a) => fetch(...a) }),
   W = window,
@@ -61,7 +63,8 @@ function los() {
   const S = () => P.da() || { A: {}, S: {} },
     A = () => S().A || {},
     erledigt = id => !!A()[id],
-    jetzt = () => AUFGABEN.find(a => !erledigt(a.id)) || null;
+    // (whoever has answered the last questions is through, even if a task has come since)
+    jetzt = () => (S().ende ? null : AUFGABEN.find(a => !erledigt(a.id)) || null);
   let frage = null, // the task that is being asked about
     klickte = 0;
   addEventListener('pointerdown', () => (klickte = performance.now()), true);
@@ -183,7 +186,11 @@ function los() {
         a.frage && !frage && E('p', {}, a.text),
         E('div', { class: 'mm-frage' }, a.frage && !frage && E('span', { class: 'mm-satz' }, F.frage), skala('mm-note', F.skala, i => ((note = i), (weiter.disabled = false)))),
         E('div', { class: 'mm-frage' }, text), E('div', { class: 'mm-tasten' }, weiter, a.frage && !frage && taste('Klappt nicht', { tu: 'klemmt', fn: () => klemmt(a) })), fuss());
-    } else
+    } else if (a.taste)
+      fuell(karte, kopf(`Aufgabe ${n + 1} von ${AUFGABEN.length}`), E('h3', {}, a.titel), E('p', {}, a.text),
+        E('div', { class: 'mm-tasten' }, taste(a.taste, { pri: true, weit: true, tu: 'konto', fn: () => W.PLANER_KONTO && W.PLANER_KONTO.oeffne('neu') }), taste(a.lieber, { tu: 'lieber', fn: () => fertig(a.id, { wie: 'ohne' }) })),
+        E('div', { class: 'mm-punkte', 'aria-hidden': 'true' }, AUFGABEN.map(q => E('i', { class: erledigt(q.id) ? 'da' : q === a ? 'jetzt' : '' }))), fuss());
+    else
       fuell(karte, kopf(`Aufgabe ${n + 1} von ${AUFGABEN.length}`), E('h3', {}, a.titel), E('p', {}, BAND && a.id !== 'garten' ? 'Öffne dazu deinen Garten, dort steht, was zu tun ist.' : a.text), a.ohne && E('p', { class: 'mm-leise' }, a.ohne), !BAND &&
         E('div', { class: 'mm-tasten' }, taste('Geschafft', { pri: true, weit: true, tu: 'geschafft', fn: () => ((frage = a.id), zeichne()) }), taste('Klappt nicht', { tu: 'klemmt', fn: () => klemmt(a) })),
         E('div', { class: 'mm-punkte', 'aria-hidden': 'true' }, AUFGABEN.map(q => E('i', { class: erledigt(q.id) ? 'da' : q === a ? 'jetzt' : '' }))), fuss());
@@ -324,7 +331,7 @@ function los() {
       weg = taste('Alles löschen und aufhören', { tu: 'loeschen', fn: async () => {
         weg.disabled = true;
         if (await P.weg()) {
-          dank(d, 'Deine Angaben sind gelöscht. Dein Garten bleibt in diesem Browser.');
+          dank(d, 'Deine Angaben sind gelöscht. Deine Gärten bleiben, und dein Konto auch, wenn du eins hast.');
           knopf.hidden = karte.hidden = true;
           wurzel.dataset.aus = '1';
           karte.classList.remove('mm-band');
@@ -333,7 +340,7 @@ function los() {
           hin.textContent = 'Das hat gerade nicht geklappt. Prüf bitte die Verbindung und versuch es noch einmal.';
         }
       } }),
-      hin = E('p', { class: 'mm-leise' }, 'Dein Garten bleibt dabei in diesem Browser.'),
+      hin = E('p', { class: 'mm-leise' }, 'Deine Gärten bleiben dabei, und dein Konto auch, wenn du eins hast.'),
       d = fenster('Meine Angaben',
         E('p', {}, 'Gespeichert sind deine Antworten, deine Rückmeldungen, welche Schritte du gemacht hast, Fehler der Seite und dein Gerät. Kein Name, keine IP-Adresse, kein Ort, außer du hast ihn selbst mitgeschickt.'),
         E('p', { class: 'mm-leise' }, 'Deine Kennung: ' + s.id + (P.offen() ? ` · ${P.offen()} Angaben warten auf Netz` : '')),
@@ -389,6 +396,8 @@ function los() {
       }
     }
     if (sichtbar('dialog[open] [data-tu=link]')) schritt('mitnehmen', { wie: 'link' });
+    // (that there is an account, nothing about whose)
+    if (W.PLANER_KONTO && W.PLANER_KONTO.mail) schritt('konto');
     if (frage && gefragt !== frage && ruhig() && begruesst()) ruf(frage);
   }
   const sicher = f => {
@@ -446,6 +455,11 @@ function los() {
 
   if (!(S().los || {}).garten) P.merk({ los: { garten: Date.now() } });
   zeichne();
+  Promise.resolve(W.SEITE_ICH).then(i => {
+    if (i && i.an.includes('konto')) return;
+    AUFGABEN = ALLE.filter(a => a.id !== 'konto');
+    zeichne();
+  });
   // the card stands open at first and wherever somebody left it open
   if (BAND) {
     auf();

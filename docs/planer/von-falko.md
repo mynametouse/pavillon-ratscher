@@ -10,6 +10,17 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F14 · 31.12.2026, 13:04 · Konten, Testseite und öffentliche Seite, Schalter je Funktion
+
+> „… sollen sie weiter darauf zugreifen können und bearbeiten können und von den Verbesserungen dann gegebenenfalls auch profitieren können. Eigentlich bräuchten sie so etwas wie ein eigenes Konto … eine Art Stage-Variante … und eben eine Production-Variante … dass ich erfolgreich getestete Features freigeben kann oder dass Claude sie eben freigeben kann … dass bestimmte Nutzer Features bekommen, die andere nicht haben … Überleg dir ein gutes Konzept und setz es um.“
+
+**Gebaut vom Ratscher-Chat, alles in `docs/planer/konten.md`.** Was es für dich heißt:
+
+- **Neues, das man an- und ausschalten können soll**, bekommt eine Zeile in `viz3/src/grund/funktionen.js` mit `stand: 'test'` und im Programm `if (FUNKTIONEN.hat('<id>'))`. Es ist dann auf der Testseite an und überall sonst aus, auch auf GitHub, bis Falko es freigibt. Fehler beheben und Bestehendes verbessern braucht keinen Schalter.
+- **Dein Planer unter `/planer/` bleibt, wie er ist.** Konten gibt es nur, wo ein Dienst dahintersteht; ohne ihn fehlen die Haken (`window.PLANER_KONTO`, `PLANER_VORHER`, `SEITE_ICH`), und alles läuft wie zuvor.
+- **Neue Fassungen** gehen von `kern/planer` über `live-erprobung` auf die Testseite und erst danach über `live-offen` auf die öffentliche.
+- **Konten und Gärten darin fragt keine Sitzung ab**, auch nicht über GitHub: So steht es im Datenschutz.
+
 ## F13 · 31.12.2026, 9:42 · Rückmeldungen lesen beide Konten, und daraus werden Verbesserungen
 
 > „und baue es so, dass Nutzerfeedback direkt aufgenommen werden kann von den Accounts, von den Claude-Accounts und gelesen werden kann, ausgewertet werden kann und sogar auf Bedarf automatisch zu Verbesserungen führen kann.“

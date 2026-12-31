@@ -16,6 +16,7 @@
     "n8ao": "^1.9.4",
     "onnxruntime-web": "1.22.0",
     "postprocessing": "^6.36.4",
+    "qrcode-generator": "2.0.4",
     "three": "^0.169.0",
     "trystero": "^0.26.0"
   }

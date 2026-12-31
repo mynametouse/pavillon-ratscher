@@ -35,7 +35,19 @@ Hintergrund: `docs/planer/erprobung.md`. Werkzeug: `node tools/erprobung/feedbac
 7. **Falko sagen**, in höchstens fünf Zeilen: wie viele neu da sind, was am häufigsten vorkommt, was umgesetzt ist, was er entscheiden soll (Link zur Auswertung). Zahlen unter zehn Antworten nicht als
    Trend verkaufen.
 
+## Neue Funktionen und Freigaben
+
+Hintergrund: `docs/planer/konten.md`. Ein Programm, zwei Seiten: Auf der Testseite ist alles an, auf der öffentlichen nur, was freigegeben ist.
+
+- **Etwas Neues, das man an- und ausschalten können soll**, bekommt eine Zeile in `viz3/src/grund/funktionen.js` mit `stand: 'test'`, und im Programm `if (FUNKTIONEN.hat('<id>'))`. Fehler beheben und
+  Bestehendes verbessern braucht keinen Schalter.
+- **Was reif ist**, sagst du Falko mit einem Grund: wie viele es benutzt haben, was sie dazu geschrieben haben, was offen ist. Umschalten tut er in der Auswertung unter „Funktionen“. Hat er dort
+  „Auch Claude“ gewählt: `… freigeben <id>`, frühestens nach drei Tagen im Test und nur ohne offenes Thema der Schwere 3 dazu; `… zurueck <id>`, sobald etwas nicht stimmt. Lehnt der Dienst ab, nicht umgehen.
+- **Eine neue Fassung des Programms** geht erst auf die Testseite. Lief sie dort mindestens drei Tage ohne neue Fehler, derselbe Commit nach `live-offen` (der Lauf prüft, ob er auf der Testseite war).
+- **Konten und Gärten darin sind tabu:** keine Abfrage der Datenbank `gartenkonten`, auch nicht über GitHub oder Wrangler. Du bekommst Zahlen, keine Adressen; so steht es im Datenschutz.
+
 ## Wenn etwas brennt
 
 Mehrere Leute kommen nicht mehr in ihren Garten, oder Gärten gehen verloren: sofort Falko schreiben. Der letzte gute Stand geht so zurück online: den Commit davor als neuen Commit
-(`git revert`, nie überschreiben) durch die Prüfungen und nach `live-erprobung`.
+(`git revert`, nie überschreiben) durch die Prüfungen und nach `live-erprobung`, ist die öffentliche Seite betroffen, danach nach `live-offen`.
+Verlorene Gärten in Konten: Der Dienst hebt auf, wie die letzten sieben Arbeitstage ausgingen (`garten_alt`); der Besitzer holt sie sich zurück, nicht wir.

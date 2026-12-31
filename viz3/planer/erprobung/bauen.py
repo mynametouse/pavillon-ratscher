@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""bauen.py <folder>: the whole website of the product test (docs/planer/erprobung.md), as it goes to Cloudflare Pages:
+"""bauen.py <folder>: one of the two websites of the planner, as it goes to Cloudflare Pages – the one of the product test (docs/planer/erprobung.md), or the public one (docs/planer/konten.md):
     <folder>/seite/           the site: welcome, help, privacy, imprint, sources, evaluation – planer/ (bauen.sh, unchanged but for one script and two links in each page) – the pictures,
                               models and sounds the planner asks for, out of viz3/dist, without anything of Falko's own garden
-    <folder>/functions, dienst, wrangler.toml     the little service with its database
+    <folder>/functions, wrangler.toml     the little services with their databases: the answers of the test, and the accounts, which both sites share
 Needs viz3/dist (the website as a store of pictures) with viz3/dist/planer built. Name and address of who runs the test, the password and whether it is open stand in the database: Falko
-sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID of the database
+sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID, KONTEN_ID of the databases · FASSUNG which version this is
+    SEITE=offen   the public site: without the test, its evaluation and its questions. The pages in seiten/ say for which site a passage is: <!--TEST--> … <!--/TEST-->, <!--OFFEN--> …
     VORSCHAU=ja   <folder>/seite is the folder gartenprobe/ of the present website instead: it borrows the pictures one floor up, keeps nothing and shows invented people (vorschau.js)
 """
 import glob, hashlib, html, json, os, re, shutil, subprocess, sys, time
 HIER = os.path.dirname(os.path.abspath(__file__)); PLANER = os.path.dirname(HIER); VIZ = os.path.dirname(PLANER); DIST = os.path.join(VIZ, 'dist')
 projekt = os.path.abspath(sys.argv[1]); ziel = os.path.join(projekt, 'seite')
 U = lambda n, d='': os.environ.get(n, '').strip() or d
-ADRESSE, NAME = U('ADRESSE', 'https://gartenprobe.pages.dev').rstrip('/'), U('NAME', 'gartenprobe')
+OFFEN = U('SEITE') == 'offen'
+NAME = U('NAME', 'mein-gartenplaner' if OFFEN else 'gartenprobe'); ADRESSE = U('ADRESSE', f'https://{NAME}.pages.dev').rstrip('/')
 VORSCHAU = U('VORSCHAU') == 'ja'
 # the day by which everything is deleted: the service keeps to the same one (dienst/schema.js)
 ENDE = re.search(r"ENDE = '(\d{4})-(\d\d)-(\d\d)'", open(os.path.join(HIER, 'dienst', 'schema.js'), encoding='utf8').read())
@@ -30,6 +32,13 @@ NEUER_NAME = {'chars/player_sarah.json': 'chars/player_w.json', 'chars/player_ch
 def bild(q, w, z):
     from PIL import Image
     b = Image.open(q).convert('RGB'); b.thumbnail((w, w)); b.save(z, quality=84)
+
+def packe(von, nach, *wie):
+    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', von, '--bundle', '--format=esm', '--target=es2022', '--charset=utf8', '--log-level=warning', *wie, f'--outfile={nach}'], cwd=VIZ)
+    if r.returncode: ende(os.path.basename(von) + ' does not build')
+
+# what every page asks before anything else, once: which functions this visitor has, and who he is (konto/konto.js); without an answer the last one holds
+ICH = """<script>window.SEITE_ICH=fetch('/api/ich').then(r=>r.ok?r.json():null).catch(()=>null).then(i=>{try{if(i&&i.an)localStorage.setItem('gp-ich',JSON.stringify(i.an));window.SEITE_FUNKTIONEN=i&&i.an?i.an:JSON.parse(localStorage.getItem('gp-ich'))||undefined}catch(e){}return i&&i.an?i:null})</script>"""
 
 def vorschau(t, hoch, V):
     """the page of the preview: what stands in for the service comes before everything else"""
@@ -59,9 +68,7 @@ def main():
     os.makedirs(os.path.join(ziel, 'erprobung'))
     if VORSCHAU:
         shutil.copy2(os.path.join(HIER, 'vorschau.js'), os.path.join(ziel, 'erprobung')); shutil.copy2(os.path.join(HIER, 'beispiel.json'), os.path.join(ziel, 'erprobung'))
-    for f in ('mitmachen', 'willkommen', 'auswertung'):
-        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, f + '.js'), '--bundle', '--minify', '--format=esm', '--target=es2022', '--charset=utf8', '--log-level=warning', f'--outfile={ziel}/erprobung/{f}.js'], cwd=VIZ)
-        if r.returncode: ende(f + '.js does not build')
+    for f in (['../konto/konto'] if OFFEN else ['../konto/konto', 'mitmachen', 'willkommen', 'auswertung']): packe(os.path.join(HIER, f + '.js'), f'{ziel}/erprobung/{os.path.basename(f)}.js', '--minify')
     V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in sorted(glob.glob(ziel + '/erprobung/*.js*') + glob.glob(HIER + '/seiten/*.css')))).hexdigest()[:8]
 
     # ---- the planner's pages: our script, and the way to the imprint ----
@@ -69,7 +76,12 @@ def main():
     for f, s in (('index', 'start'), ('neu', 'neu'), ('garten', 'garten'), ('alles', 'alles')):
         p = os.path.join(ziel, 'planer', f + '.html'); t = lies(p)
         if t.count('</body>') != 1: ende(f'planer/{f}.html: no single </body>')
-        dazu = f'<script type="module" src="../erprobung/mitmachen.js?seite={s}&amp;v={V}"></script>'
+        dazu = '' if OFFEN else f'<script type="module" src="../erprobung/mitmachen.js?seite={s}&amp;v={V}"></script>'
+        # (an account: on the shelf and in the garden; there the newest version is fetched before it opens, laden.js)
+        if f in ('index', 'garten'):
+            k = f'../erprobung/konto.js?seite={s}&v={V}'; dazu += f'<script type="module" src="{k.replace("&", "&amp;")}"></script>'
+            vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
+            i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
         # (the page fills itself: ours is moved behind that)
         if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu
         if f == 'neu':
@@ -85,7 +97,7 @@ def main():
             i = t.find(a)
             if i < 0: ende('planer/garten.html: the line „Garten teilen“ of the menu is gone')
             j = t.index('</a>', i) + 4
-            t = t[:j] + '\n          ' + recht.replace('<a ', '<a class="mresume" ') + t[j:]
+            t = t[:j] + '\n          <a class="mresume" href="#" role="button" data-gp-konto data-mclose hidden>Mein Konto</a>\n          ' + recht.replace('<a ', '<a class="mresume" ') + t[j:]
             for alt, neu in ({} if VORSCHAU else NEUER_NAME).items():
                 alt, neu = alt.split('/')[1], neu.split('/')[1]
                 if t.count(f'"{alt}"') < 1: ende(f'planer/garten.html does not name {alt} any more')
@@ -105,7 +117,9 @@ def main():
     # ---- imprint, privacy, sources ----
     W = {'V': V, 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
-        t = lies(p)
+        n0 = os.path.basename(p)
+        if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue
+        t = fuer_seite(lies(p))
         for k, v in W.items(): t = t.replace('{{' + k + '}}', v)
         if VORSCHAU and p.endswith('datenschutz.html'):
             a = 'Die Seite liegt bei Cloudflare, Inc., 101 Townsend Street, San Francisco, USA.'
@@ -120,7 +134,7 @@ def main():
         print(f'erprobung, preview: {len(G)} files, {sum(map(os.path.getsize, G)) / 1e6:.0f} MB → {ziel}'); return
 
     # ---- what Cloudflare is to know ----
-    schreib(os.path.join(ziel, '_redirects'), '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
+    schreib(os.path.join(ziel, '_redirects'), '/ /planer/ 302\n' if OFFEN else '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
     lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in ORDNER)
     schreib(os.path.join(ziel, '_headers'), f"""/*
   X-Robots-Tag: noindex
@@ -139,10 +153,13 @@ def main():
   Cache-Control: public, max-age=604800
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
-    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'], 'exclude': []}))
+    # (the public site also asks whether it is open yet: konto/dienst/tor.js)
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe'] if OFFEN else []), 'exclude': []}))
     schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
-    shutil.copytree(os.path.join(HIER, 'functions'), os.path.join(projekt, 'functions')); shutil.copytree(os.path.join(HIER, 'dienst'), os.path.join(projekt, 'dienst'))
-    schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "{NAME}"\ndatabase_id = "{U("DB_ID", "ortlich")}"\n')
+    dienste(projekt)
+    datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
+    schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[vars]\nSEITE = "{"offen" if OFFEN else "test"}"\nFASSUNG = "{U("FASSUNG")}"\n'
+            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
     G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
     gross = [p for s, p in G if s > 25 * 1024 * 1024]
     if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')
@@ -150,6 +167,23 @@ def main():
     for s, p in G:
         if re.search(r'ratscher|falko|klingenholz|schleusingen', os.path.relpath(p, ziel), re.I): ende('that belongs to the private garden: ' + os.path.relpath(p, ziel))
     print(f'erprobung: {len(G)} files, {sum(s for s, _ in G) / 1e6:.0f} MB ({n} of the website) → {ziel}')
+
+def dienste(wohin):
+    """the services, each in one file, as Cloudflare Pages wants them: <folder>/functions/… (tools/erprobung/laufzeit.sh uses the same)"""
+    F = os.path.join(HIER, 'functions')
+    for r, _, L in os.walk(F):
+        for f in L:
+            # (which of them answer on which site: weiche.js, tor.js)
+            if f == '_middleware.js' and not OFFEN: continue
+            packe(os.path.join(r, f), os.path.join(wohin, 'functions', os.path.relpath(os.path.join(r, f), F)))
+
+def fuer_seite(t):
+    """passages for the other site go, the marks of our own, too"""
+    raus, drin = ('TEST', 'OFFEN') if OFFEN else ('OFFEN', 'TEST')
+    t = re.sub(rf'[ \t]*<!--{raus}-->.*?<!--/{raus}-->\n?', '', t, flags=re.S)
+    t = re.sub(rf'<!--/?{drin}-->', '', t)
+    if re.search(r'<!--/?(TEST|OFFEN)-->', t): ende('a passage for one of the sites has no end')
+    return t
 
 def quellen(V):
     """whose pictures, models, sounds and maps these are: the list of the big website without what only it uses, and every office the map asks (out of the program itself)"""
@@ -203,8 +237,9 @@ def quellen(V):
   <h2>Lizenztexte</h2>
   {lic}
 </main>
-<footer class="unten"><a href="./">Zum Test</a><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a></footer>
+<footer class="unten"><a href="./">{'Zum Planer' if OFFEN else 'Zum Test'}</a><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a></footer>
 </body>
 </html>
 """
-main()
+if sys.argv[2:] == ['dienste']: dienste(projekt)
+else: main()

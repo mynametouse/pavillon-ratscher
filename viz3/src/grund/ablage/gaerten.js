@@ -7,6 +7,7 @@
 //     oeffne   gets a checked packet with a name of its own on the shelf; whoever plans in it calls ABLAGE.schreib(paket) after every change (an example is kept from then on)
 //     neu      „Neuer Garten“: the way to a new property begins (ort: what was typed into the field, or nothing)
 //   g.zeichne() shows what is there now (it also follows the shelf by itself)       g.melde(text, knopf?, fn?) a line at the bottom       g.weg()
+// On a website with accounts window.PLANER_KONTO says who is logged in and opens the window for it (planer/konto/konto.js); elsewhere there is none, and nothing here speaks of it.
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { GGSTAENDEREIN } from '../../gg/gg_staende_rein.js'; // „gestern, 21:14“
@@ -403,6 +404,8 @@ export const GAERTEN = (() => {
       );
       const D = ZURUECK.garten(),
         regal = K.length > 0 || !!D;
+      const KO = window.PLANER_KONTO,
+        ohne = KO && !KO.mail; // (nobody is logged in)
       const sichern = E('button', { type: 'button', 'data-tu': 'alle', onclick: () => sichere(K.map(k => k.id)) }, T('Alle als Datei sichern')); // prettier-ignore
       sichern.className = z.text ? 'gp-knopf' : 'gp-text';
       const S = [
@@ -410,9 +413,11 @@ export const GAERTEN = (() => {
           'header',
           { class: 'gp-kopf' },
           regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
+          KO && knopf(ohne ? T('Anmelden') : T('Mein Konto'), { tu: 'konto', onclick: () => KO.oeffne(ohne ? 'an' : '') }), // prettier-ignore
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
+        ohne && K.length > 0 && !z.text && E('div', { class: 'gp-ruhig' }, E('p', {}, T('Deine Gärten liegen nur in diesem Browser.')), knopf(T('Im Konto sichern'), { tu: 'kontoneu', onclick: () => KO.oeffne('neu') })), // prettier-ignore
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
         // (four examples in one row, the list of everything in the line above them: nothing to roll on a laptop)
         Z.bsp.length > 0 && E('div', { class: 'gp-zwischen' }, E('h3', {}, T('Zum Ausprobieren')), alles()),
@@ -420,7 +425,7 @@ export const GAERTEN = (() => {
         E(
           'footer',
           { class: 'gp-fuss' },
-          K.length > 0 && !z.text && E('span', {}, T('Deine Gärten liegen nur in diesem Browser.')),
+          K.length > 0 && !z.text && !ohne && E('span', {}, KO ? KO.stand() : T('Deine Gärten liegen nur in diesem Browser.')), // prettier-ignore
           K.length > 0 && !z.text && sichern,
           weg.length > 0 && E('button', { type: 'button', class: 'gp-text', 'data-tu': 'korb', onclick: korb }, T('Gelöschte Gärten ({n})', { n: weg.length })) // prettier-ignore
         ),
@@ -444,6 +449,7 @@ export const GAERTEN = (() => {
     window.addEventListener('dragleave', e => !e.relatedTarget && wurzel.classList.remove('gp-zieht'), o);
     window.addEventListener('drop', e => hatDatei(e) && (e.preventDefault(), wurzel.classList.remove('gp-zieht'), nimm([...e.dataTransfer.files])), o); // prettier-ignore
     window.addEventListener('hashchange', empfange, o);
+    window.addEventListener('gp-konto', () => !Z.nenne && !menueZu && zeichne(), o);
     // (first what was planned last in 3D and has not reached the shelf: raum.js)
     const komm = async () => {
       await RAUM.heim().catch(() => 0);

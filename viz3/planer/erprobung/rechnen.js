@@ -49,11 +49,12 @@ export function werte(roh) {
       fehler: l.L.filter(q => q.art === 'fehler'), meldungen: l.L.filter(q => q.art === 'meldung'),
     };
   });
-  const hat = (l, id) => l.schritte.has(id) || (l.A[id] && l.A[id].wie !== 'aus');
+  // (wie: 'ohne' – somebody would rather not: no failure, but not done either)
+  const hat = (l, id) => l.schritte.has(id) || (l.A[id] && !['aus', 'ohne'].includes(l.A[id].wie));
   const aufgaben = AUFGABEN.map(a => {
     const N = leute.map(l => l.A[a.id]).filter(q => q && q.note >= 1).map(q => q.note),
       dauer = leute.map(l => l.A[a.id]).filter(q => q && q.dauer > 0 && q.wie !== 'aus').map(q => q.dauer);
-    return { ...a, geschafft: leute.filter(l => hat(l, a.id)).length, aus: leute.filter(l => l.A[a.id] && l.A[a.id].wie === 'aus').length, noten: N, note: mittel(N), spanne: spanne(N), dauer: mitte(dauer),
+    return { ...a, geschafft: leute.filter(l => hat(l, a.id)).length, ohne: leute.filter(l => l.A[a.id] && l.A[a.id].wie === 'ohne').length, aus: leute.filter(l => l.A[a.id] && l.A[a.id].wie === 'aus').length, noten: N, note: mittel(N), spanne: spanne(N), dauer: mitte(dauer),
       texte: leute.filter(l => l.A[a.id] && l.A[a.id].text).map(l => ({ id: l.id, von: l.von, system: l.system, note: l.A[a.id].note, wie: l.A[a.id].wie, text: l.A[a.id].text, t: l.A[a.id].t, nr: l.A[a.id].nr })) };
   });
   const S = leute.map(l => l.schluss).filter(Boolean),

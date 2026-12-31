@@ -2,6 +2,7 @@
 // The sums are in rechnen.js. Every word that comes from a tester goes in as text, never as HTML.
 import { werte, csv, mittel } from './rechnen.js';
 import { EINLADUNGEN, MELDUNG, GAERTEN, AUFGABEN, SCHLUSS } from './aufgaben.js';
+import { VERWALTUNG } from './verwaltung.js';
 const $ = id => document.getElementById(id);
 const E = (was, o = {}, ...K) => {
   const e = document.createElement(was);
@@ -38,9 +39,14 @@ async function hole() {
   }
   roh = alles;
 }
+const V = VERWALTUNG({ E, frage, neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
+// three things in one page: the answers, the functions, the accounts (#funktionen, #konten); the last two only where there is a database for them
+const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
+const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');
+addEventListener('hashchange', () => roh && zeige());
 async function oeffne() {
   try {
-    await hole();
+    await Promise.all([hole(), V.hole().catch(e => { if (e.status === 401) throw e; })]);
   } catch (e) {
     if (e.status === 401) vergiss();
     else $('fehler').textContent = e.message;
@@ -85,7 +91,7 @@ function tabellen(w) {
   lade('Test Personen.csv', csv([
     ['Kennung', 'Einladung', 'Beginn', 'Zuletzt', 'Aktiv (min)', 'Garten', 'Gerät', 'Browser', 'Bildschirm', 'Grafikkarte', 'Bilder je Sekunde', 'Ladezeit (s)', ...AUFGABEN.flatMap(a => [a.kurz, a.kurz + ': Note', a.kurz + ': Text']), ...SCHLUSS.map(f => f.frage), 'Fehler'],
     ...w.leute.map(l => [l.id, EINLADUNGEN[l.von] || l.von, wann(l.seit), wann(l.zuletzt), l.aktiv / 60e3, gartenwort(l.garten), l.system, l.browser, l.schirm, l.karte, l.bilder, l.lade && l.lade / 1000,
-      ...AUFGABEN.flatMap(a => { const q = l.A[a.id]; return [q ? (q.wie === 'aus' ? 'nicht geschafft' : 'geschafft') : l.schritte.has(a.id) ? 'geschafft, ohne Antwort' : '', q && q.note, q && q.text]; }),
+      ...AUFGABEN.flatMap(a => { const q = l.A[a.id]; return [q ? (q.wie === 'aus' ? 'nicht geschafft' : q.wie === 'ohne' ? 'mochte nicht' : 'geschafft') : l.schritte.has(a.id) ? 'geschafft, ohne Antwort' : '', q && q.note, q && q.text]; }),
       ...SCHLUSS.map(f => l.schluss && l.schluss[f.id]), l.fehler.length]),
   ]), 'text/csv;charset=utf-8');
   setTimeout(() => lade('Test Rueckmeldungen.csv', csv([['Zeit', 'Art', 'Text', 'Einladung', 'Gerät', 'Browser', 'Seite', 'Kennung'], ...w.meldungen.map(m => [wann(m.t), (MELDUNG.find(q => q[0] === m.art) || [0, m.art])[1], m.text, EINLADUNGEN[m.von] || m.von, m.system, m.browser, m.seite, m.id])]), 'text/csv;charset=utf-8'), 600);
@@ -94,10 +100,13 @@ function zeige() {
   const gefiltert = wahl === 'alle' ? roh : { leute: roh.leute.filter(l => l.von === wahl), post: roh.post.filter(q => roh.leute.some(l => l.id === q.id && l.von === wahl)) },
     w = werte(gefiltert), n = w.leute.length, neu = roh.leute.length ? Math.max(...roh.leute.map(l => l.zuletzt)) : 0;
   $('stand').textContent = neu ? 'Zuletzt etwas gekommen: ' + wann(neu) : '';
+  const wo = reiter(),
+    oben = V.da && E('nav', { class: 'reiter' }, REITER.map(([k, t]) => E('a', { href: '#' + k, 'aria-current': k === wo ? 'page' : null }, t)));
+  if (wo) return fuell($('seite'), oben, V[wo]());
   const fertig = w.weg[w.weg.length - 1][1],
     knapp = n < 5 ? 'Bei so wenigen Leuten sagen Mittelwerte noch wenig.' : '';
   const kasten = (gross, was, klein) => E('div', {}, E('b', {}, gross), E('span', {}, was), klein && E('small', {}, klein));
-  fuell($('seite'),
+  fuell($('seite'), oben,
     E('div', { class: 'leiste' },
       E('select', { 'aria-label': 'Einladung', onchange: e => ((wahl = e.target.value), zeige()) }, [['alle', 'Alle Einladungen'], ...[...new Set(roh.leute.map(l => l.von))].map(v => [v, EINLADUNGEN[v] || v])].map(([k, t]) => E('option', { value: k, selected: k === wahl }, t))),
       E('span'), E('button', { class: 'taste leicht', onclick: e => ((e.target.disabled = true), oeffne()) }, 'Neu laden'), E('button', { class: 'taste leicht', onclick: () => tabellen(w) }, 'Tabellen für Excel')),
@@ -115,7 +124,7 @@ function zeige() {
       E('h2', {}, 'Was ist leicht, was schwer?'), E('p', { class: 'leise' }, 'Noten von 1 (sehr schwer) bis 7 (sehr leicht). Üblich sind 5,3 bis 5,5; darunter lohnt sich das Nachsehen. Bei „Stimmt er?“ heißt 7: sofort wiedererkannt.'),
       E('div', { class: 'tafel' }, E('table', { class: 'noten' }, E('tr', {}, ['Aufgabe', 'Note', '1 bis 7', 'Antworten', 'Nicht geschafft', 'Dauer'].map(t => E('th', {}, t))), w.aufgaben.map(a => {
         const Z = [1, 2, 3, 4, 5, 6, 7].map(i => a.noten.filter(z => z === i).length), m = Math.max(1, ...Z);
-        return E('tr', {}, E('td', {}, a.kurz), E('td', { class: a.noten.length >= 5 && a.note + a.spanne < 5.5 ? 'schwach' : '' }, zahl(a.note), a.spanne ? E('small', { class: 'leise' }, ' ± ' + zahl(a.spanne)) : ''), E('td', {}, E('span', { class: 'stufen', role: 'img', 'aria-label': Z.join(', ') }, Z.map(z => E('i', { style: `height:${(z / m) * 100}%` })))), E('td', {}, String(a.noten.length)), E('td', {}, String(a.aus)), E('td', {}, dauer(a.dauer)));
+        return E('tr', {}, E('td', {}, a.kurz), E('td', { class: a.noten.length >= 5 && a.note + a.spanne < 5.5 ? 'schwach' : '' }, zahl(a.note), a.spanne ? E('small', { class: 'leise' }, ' ± ' + zahl(a.spanne)) : ''), E('td', {}, E('span', { class: 'stufen', role: 'img', 'aria-label': Z.join(', ') }, Z.map(z => E('i', { style: `height:${(z / m) * 100}%` })))), E('td', {}, String(a.noten.length)), E('td', {}, String(a.aus), a.ohne > 0 && E('small', { class: 'leise' }, ` · ${a.ohne} mochten nicht`)), E('td', {}, dauer(a.dauer)));
       }))),
       E('h2', {}, 'Was sie schreiben'), zettel(w),
       E('h2', {}, 'Schlussfragen'), E('p', { class: 'leise' }, `${w.umux.length} von ${n} haben sie beantwortet.`),
@@ -211,11 +220,11 @@ function zettel(w) {
     G.length > 12 && !viele && E('div', { class: 'filter' }, E('button', { onclick: () => ((viele = true), zeige()) }, `Alle ${G.length} zeigen`))];
 }
 // deleting asks twice, in the button itself
-function zweimal(text, sicher, tu) {
+function zweimal(text, sicher, tu, selbst) {
   const b = E('button', { class: 'taste leicht', onclick: async () => {
     if (!b.dataset.s) { b.dataset.s = 1; b.textContent = sicher; setTimeout(() => { delete b.dataset.s; b.textContent = text; }, 6000); return; }
     b.disabled = true;
-    try { await tu(); await oeffne(); } catch (e) { b.textContent = e.message; }
+    try { await tu(); if (!selbst) await oeffne(); } catch (e) { b.textContent = e.message; b.disabled = false; }
   } }, text);
   return b;
 }

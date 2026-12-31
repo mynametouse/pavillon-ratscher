@@ -1,77 +1,23 @@
 # the website of the product test (docs/planer/erprobung.md), as it goes to Cloudflare, with the very service that runs there (tools/erprobung/server.mjs):
 #   seiten   Falko opens it for the first time: password, imprint, „Test öffnen“ (closed before that) – welcome, help, privacy, imprint, sources: nothing sticks out, no link leads
 #            nowhere, nothing is sent before somebody agrees
-#   laptop   one tester from the invitation to the last question: six tasks noticed by themselves, a message with picture and garden, every answer in the database
+#   laptop   one tester from the invitation to the last question: seven tasks noticed by themselves, a message with picture and garden, every answer in the database
 #   handy    … with fingers on a phone: the button lies on nothing, the card opens on a tap
 #   konten   from the message to the improvement: a Claude account reads with its signature, Falko clicks „Verbessern“ in the evaluation, the tester hears of it
 #   echt     a plot of one's own on the real map (public garden of a museum, needs the network: GitHub only)
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_erprobung:seiten
-import json, os, shutil, sqlite3, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lib
-from planer_rundgang_hilfe import RAUS, UA
+import lib, planer_seite_hilfe as SEITE
+from planer_seite_hilfe import WORT, IMP, baue
 
 TEILE = lib.parts(['seiten', 'laptop', 'handy', 'konten'] + (['echt'] if any('echt' in a for a in sys.argv[2:]) else []))
-OUT = lib.out('planer_erprobung'); ck = lib.Checks('planer_erprobung'); errs = []; port = int(sys.argv[1]) + 20
-IMP = 'Erika Muster\nMusterweg 1\n12345 Musterstadt\ntest@example.org'; WORT = 'Probe und Garten'
-def baue(wohin, **env):
-    r = subprocess.run([sys.executable, os.path.join(lib.ROOT, 'viz3/planer/erprobung/bauen.py'), wohin], env=dict(os.environ, **env), capture_output=True, text=True)
-    print(r.stdout.strip()[-300:], r.stderr.strip()[-600:], flush=True); return r.returncode == 0
-projekt = os.path.join(OUT, 'projekt'); DB = os.path.join(OUT, 'test.db'); ZUGANG = os.path.join(OUT, 'zugang'); HAUS = os.path.join(OUT, 'haus')
-for p in (DB, DB + '-wal', DB + '-shm'):
-    if os.path.exists(p): os.remove(p)
-for p in (ZUGANG, HAUS): shutil.rmtree(p, ignore_errors=True); os.makedirs(p)
+OUT = lib.out('planer_erprobung'); ck = lib.Checks('planer_erprobung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 20); W = haus.W; db = haus.sql; ZUGANG = haus.ZUGANG; HAUS = haus.HAUS
+projekt = os.path.join(OUT, 'projekt')
 if not ck('the website is built', baue(projekt)): ck.done()
-W = f'http://localhost:{port}/'
-def server(ordner=projekt, p=port): 
-    s = subprocess.Popen(['node', '--no-warnings', os.path.join(lib.ROOT, 'tools/erprobung/server.mjs'), ordner, str(p), DB], env=dict(os.environ, ZUGANG=ZUGANG), stdout=subprocess.DEVNULL); time.sleep(1.5); return s
-srv = server()
-def db(sql, *a):
-    c = sqlite3.connect(f'file:{DB}?mode=ro', uri=True); r = c.execute(sql, a).fetchall(); c.close(); return r
-def frage(was, daten, marke=''):
-    q = urllib.request.Request(W + 'api/' + was, json.dumps(daten).encode(), {'content-type': 'application/json', **({'authorization': 'Bearer ' + marke} if marke else {})})
-    return json.loads(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(q, timeout=20).read())
-def oeffne_test():
-    """what Falko does once before it begins (by hand in the part „seiten“)"""
-    m = frage('passwort', {'neu': WORT})['marke']; frage('einstellung', {'impressum': IMP, 'frei': 'ja'}, m)
+haus.auf(projekt); oeffne_test = haus.oeffne_test
+Mensch = lambda b, teil, handy=False, **kw: SEITE.Mensch(b, teil, ck, errs, OUT, W, handy, **kw)
 def art(a): return [json.loads(z[0]) for z in db('SELECT daten FROM post WHERE art = ? ORDER BY rowid', a)]
-
-
-class Mensch:
-    """somebody at a laptop or with a phone, who does not know that he is being tested"""
-    def __init__(self, b, teil, handy=False, **kw):
-        k = dict(viewport={'width': 375, 'height': 667}, is_mobile=True, has_touch=True, device_scale_factor=2, user_agent=UA) if handy else dict(viewport={'width': 1280, 'height': 631})
-        self.handy, self.teil, self.n = handy, teil, 0; self.ctx = b.new_context(locale='de-DE', **{**k, **kw})
-        self.ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { for (const k of ['hang', 'eben', 'l-form']) localStorage.setItem('gp-beispiel-' + k + '-tier', 'schnell'); } catch (e) {}")
-        self.pg = self.ctx.new_page(); self.pg.set_default_timeout(150000); self.E = self.pg.evaluate
-        self.gesendet = []; self.pg.on('request', lambda r: '/api/' in r.url and not r.url.endswith('/api/stand') and self.gesendet.append(r.method + ' ' + r.url.split('/api/')[1]))
-        self.pg.on('pageerror', lambda e: errs.append('PAGEERR ' + teil + ' ' + str(e)[:300]))
-        self.pg.on('response', lambda r: r.status == 404 and r.url.startswith(W) and errs.append('PAGEERR ' + teil + ' 404 ' + r.url))
-    def tipp(self, wo, n=0):
-        q = self.pg.locator(wo).nth(n)
-        try: (q.tap if self.handy else q.click)(timeout=90000); return True
-        except Exception as e: print('   no tap on', wo, repr(e)[:260], flush=True); return False
-    def bis(self, js, s=150):
-        try: self.pg.wait_for_function(js, timeout=s * 1000, polling=300); return True
-        except Exception: return False
-    def ruhe(self, ms=1200): self.pg.wait_for_timeout(ms)
-    def bild(self, was, voll=False):
-        self.n += 1
-        try: self.pg.screenshot(path=os.path.join(OUT, f'{self.teil}_{self.n:02d}_{was}.png'), full_page=voll, timeout=90000)
-        except Exception as e: print('note no picture', was, repr(e)[:100], flush=True)
-        r = self.E(RAUS); ck(f'{self.teil} {was}: nothing sticks out at the side', not r and self.E('document.documentElement.scrollWidth <= innerWidth + 1'), json.dumps(r, ensure_ascii=False))
-    def mach_mit(self, von, garten='haus'):
-        self.pg.goto(W + von, wait_until='load'); ck(f'{self.teil}: the button waits for both answers', self.E("document.getElementById('los').disabled"))
-        self.pg.check(f'input[value={garten}]'); self.pg.check('#ja'); ck(f'{self.teil}: nothing was sent before', not self.gesendet, str(self.gesendet)); self.tipp('#los'); self.pg.wait_for_url('**/planer/'); self.pg.wait_for_selector('.mm-band'); self.ruhe(1500)
-    def karte(self):
-        if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf'); self.ruhe(400)
-    def id(self): return self.E('MITMACHEN.P.da().id')
-    def note(self, n, text=''):
-        """answers the question that stands in the card"""
-        self.karte(); self.pg.wait_for_selector('.mm-karte .mm-skala'); self.pg.check(f'.mm-karte .mm-skala input[value="{n}"]', force=True)
-        if text: self.pg.fill('.mm-karte textarea', text)
-        self.tipp('.mm-karte [data-mm=weiter]'); self.ruhe(600)
-
 
 try:
     with lib.browser() as b:
@@ -112,7 +58,7 @@ try:
         if 'seiten' not in TEILE: oeffne_test()
         if 'laptop' in TEILE:
             M = Mensch(b, 'laptop'); pg, E = M.pg, M.E; M.mach_mit('verein', 'schreber'); M.bild('anfang'); ich = M.id()
-            ck('the first task stands at the top of the page', 'Aufgabe 1 von 6' in pg.inner_text('.mm-band') and E("document.querySelector('.mm-band').getBoundingClientRect().top < 40"))
+            ck('the first task stands at the top of the page', M.bis("document.querySelector('.mm-band').innerText.includes('Aufgabe 1 von 7')", 20) and E("document.querySelector('.mm-band').getBoundingClientRect().top < 40"))
             garten_auf(M)
             ck('the question comes by itself once the garden is open', M.bis("!document.querySelector('.mm-karte').hidden && MITMACHEN.frage === 'garten'", 60)); M.bild('frage'); M.note(6, 'Ging schnell.')
             # two: is it right? (a question in itself; it would come by itself after half a minute)
@@ -130,6 +76,11 @@ try:
             ck('walking is noticed when one comes back', M.bis("(MITMACHEN.P.da().S || {}).gehen", 40)); M.ruhe(2500); M.note(6)
             # six: the link
             E("PLANER_TEILEN()"); ck('sharing is noticed', M.bis("(MITMACHEN.P.da().S || {}).mitnehmen", 30)); pg.keyboard.press('Escape'); M.ruhe(2500); M.note(6)
+            # seven: keep it. Nobody has to; the message in between and the end are the same for who does not
+            M.karte(); ck('the seventh task offers an account, and to go on without one', M.bis("document.querySelector('.mm-karte').innerText.includes('Ohne Konto weiter')", 20)); M.bild('behalten')
+            M.tipp('.mm-karte [data-mm=konto]'); ck('… its button opens the window', M.bis("document.querySelector('.ko-form input[type=email]')", 20)); M.ruhe(400); M.bild('konto'); pg.fill('.ko-form input[type=email]', 'tester@example.org'); pg.fill('.ko-form input[type=password]', 'Amsel Regen Spaten'); M.tipp('.ko-form button[type=submit]')
+            ck('… and with an account it is done', M.bis("(MITMACHEN.P.da().S || {}).konto", 60)); M.ruhe(2500); M.note(7)
+            ck('the garden is in the account, and nothing in the answers says whose it is', M.bis("PLANER_KONTO.stand().includes('gesichert')", 90) and len(db('SELECT id FROM garten', wo='KONTEN')) == 1 and 'tester@' not in json.dumps(db('SELECT daten FROM post')) and not set(z[0] for z in db('SELECT id FROM konto', wo='KONTEN')) & set(z[0] for z in db('SELECT id FROM leute')))
             # a message in between, with picture and garden
             M.karte(); M.tipp('.mm-karte [data-mm=melden]'); pg.wait_for_selector('#mitmachen dialog'); M.ruhe(500); M.bild('meldung')
             ck('nothing is ticked beforehand', E("[...document.querySelectorAll('#mitmachen dialog input[type=checkbox]')].every(c => !c.checked) && document.querySelectorAll('#mitmachen dialog input[type=checkbox]').length === 2"))
@@ -141,7 +92,7 @@ try:
             for f, w in (('kann', 6), ('leicht', 5), ('wirklich', 'ja'), ('wert', '30')): pg.check(f'input[name=mm-{f}][value="{w}"]', force=True)
             pg.fill('#mm-gut', 'Der Abend im Garten'); pg.fill('#mm-mail', 'test@example.org'); M.tipp('[data-mm=abschicken]'); M.ruhe(3500); M.bild('ende')
             ck('everything has gone out', M.bis('MITMACHEN.P.offen() === 0', 40), E('MITMACHEN.P.offen()'))
-            A = {a['id']: a for a in art('aufgabe')}; ck('all six tasks are in the database, noticed by themselves', len(A) == 6 and all(a['wie'] == 'erkannt' for k, a in A.items() if k != 'stimmt'), json.dumps({k: [a['note'], a['wie'], a.get('dauer')] for k, a in A.items()}))
+            A = {a['id']: a for a in art('aufgabe')}; ck('all seven tasks are in the database, noticed by themselves', len(A) == 7 and all(a['wie'] == 'erkannt' for k, a in A.items() if k != 'stimmt'), json.dumps({k: [a['note'], a['wie'], a.get('dauer')] for k, a in A.items()}))
             m = art('meldung'); ck('the message with report and garden', len(m) == 1 and m[0]['garten'].startswith(W + 'planer/#garten=') and 'Fehlerbericht' in m[0]['bericht'] and m[0]['bild'] is True, json.dumps(m)[:300])
             ck('the picture lies by itself', db('SELECT length(daten) FROM bild')[0][0] > 3000); s = art('schluss'); ck('the last questions', len(s) == 1 and s[0]['kann'] == 6 and s[0]['wert'] == '30', json.dumps(s))
             ck('who came by which invitation', db('SELECT von FROM leute WHERE id = ?', ich) == [('verein',)]); alles = json.dumps([z[0] for z in db("SELECT daten FROM post WHERE art NOT IN ('meldung')")])
@@ -197,5 +148,5 @@ try:
     fehlt = json.loads(subprocess.run(['curl', '-s', '--noproxy', 'localhost', W + '__fehlt'], capture_output=True, text=True).stdout or '[]'); ck('no file of the site is missing', not [f for f in fehlt if 'favicon' not in f], str(fehlt[:8]))
 except Exception as e:
     ck('the walk came to its end', False, repr(e)[:300])
-finally: srv.terminate()
+finally: haus.zu()
 ck.errors(errs); ck.done()

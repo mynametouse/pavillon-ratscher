@@ -1,15 +1,17 @@
-// laufzeit.mjs <address>: asks the service of the product test what a tester, Falko and a stranger ask (laufzeit.sh)
+// laufzeit.mjs <test site> <public site>: asks the services what a tester, Falko, somebody with an account and a stranger ask (laufzeit.sh)
 import assert from 'node:assert/strict';
+import { schluessel } from '../../viz3/planer/konto/schluessel.js';
 const W = process.argv[2],
+  O = process.argv[3],
   id = p => 'probe' + String(p).padStart(19, '0'),
   sag = async (art, weg, d, kopf = {}) => {
-    const r = await fetch(W + weg, { method: art, redirect: 'manual', headers: { ...(d ? { 'content-type': 'application/json' } : {}), ...kopf }, ...(d ? { body: JSON.stringify(d) } : {}) });
+    const r = await fetch((/^http/.test(weg) ? '' : W) + weg, { method: art, redirect: 'manual', headers: { ...(d ? { 'content-type': 'application/json' } : {}), ...kopf }, ...(d ? { body: JSON.stringify(d) } : {}) });
     const t = await r.text();
     return { s: r.status, t, k: r.headers, j: /json/.test(r.headers.get('content-type') || '') ? JSON.parse(t) : null };
   };
 for (let i = 0; ; i++) {
   try {
-    await fetch(W + '/404.html');
+    await Promise.all([W, O].map(w => fetch(w + '/404.html')));
     break;
   } catch (e) {
     if (i > 90) throw new Error('the runtime does not come up');
@@ -32,13 +34,13 @@ await mal('the first password', async () => {
   assert.equal((await sag('POST', '/api/anmelden', { wort: 'Kohlrabi im Mai' })).s, 200);
 });
 await mal('the imprint in its two pages', async () => {
-  assert.match((await sag('GET', '/impressum')).t, /bevor der Test beginnt/);
+  assert.match((await sag('GET', '/impressum')).t, /Name und Anschrift stehen hier/);
   assert.equal((await sag('POST', '/api/einstellung', { frei: 'ja' }, auf)).s, 400);
   const r = await sag('POST', '/api/einstellung', { impressum: 'Erika Muster\nMusterweg 1\n12345 Musterstadt\nerika@example.org', frei: 'ja' }, auf);
   assert.equal(r.s, 200, r.t);
   for (const s of ['/impressum', '/datenschutz']) {
     const p = await sag('GET', s);
-    assert.ok(p.s === 200 && /Erika Muster<br>/.test(p.t) && !/bevor der Test beginnt/.test(p.t) && /text\/html/.test(p.k.get('content-type')), s + ' ' + p.s);
+    assert.ok(p.s === 200 && /Erika Muster<br>/.test(p.t) && !/Name und Anschrift stehen hier/.test(p.t) && /text\/html/.test(p.k.get('content-type')), s + ' ' + p.s);
   }
   assert.equal((await sag('GET', '/api/stand')).j.frei, 'ja');
 });
@@ -90,5 +92,73 @@ await mal('a tester deletes everything of his own', async () => {
 await mal('it is over: nobody new', async () => {
   await sag('POST', '/api/einstellung', { frei: 'aus' }, auf);
   assert.equal((await sag('POST', '/api/post', { id: id(98), L: [{ nr: 1, art: 'start', t: Date.now(), d: {} }] })).s, 410);
+});
+// ---------------- accounts, one database for both sites ----------------
+// somebody's browser: keeps its cookies
+const browser = wo => {
+  const K = new Map();
+  return async (art, weg, d, kopf = {}) => {
+    const r = await sag(art, wo + weg, d, { ...(K.size ? { cookie: [...K].map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...kopf });
+    for (const z of r.k.getSetCookie()) K.set(...z.split(';')[0].split('='));
+    return r;
+  };
+};
+const wer = async (n, wort = 'Amsel Regen Spaten') => ({ mail: `mensch${n}@example.org`, schluessel: await schluessel(`mensch${n}@example.org`, wort, 1) });
+await mal('fifty accounts at once, three gardens each, and nobody has the garden of another', async () => {
+  const daten = 'gz:' + 'A'.repeat(60000),
+    L = await Promise.all(
+      Array.from({ length: 50 }, async (_, n) => {
+        const B = browser(W);
+        assert.equal((await B('POST', '/api/konto/neu', await wer(n))).s, 200, 'account ' + n);
+        for (let g = 0; g < 3; g++) assert.equal((await B('PUT', '/api/garten/g-nr-' + g, { auf: 0, t: Date.now(), daten: daten + n })).s, 200);
+        for (let v = 1; v < 4; v++) assert.equal((await B('PUT', '/api/garten/g-nr-0', { auf: v, t: Date.now(), daten: daten + n + '-' + v })).j.v, v + 1);
+        assert.equal((await B('PUT', '/api/garten/g-nr-0', { auf: 2, t: Date.now(), daten })).s, 409);
+        return [(await B('GET', '/api/garten')).j.L.length, (await B('GET', '/api/garten/g-nr-0')).j.daten.slice(60003)];
+      })
+    );
+  assert.deepEqual(L, L.map((_, n) => [3, n + '-3']));
+});
+await mal('the same account on the public site, where accounts are not released yet; the imprint of the test', async () => {
+  const B = browser(O);
+  assert.match((await B('GET', '/')).t, /bald los/);
+  assert.match((await B('GET', '/planer/')).t, /bald los/);
+  assert.equal((await B('GET', '/?ansehen')).s, 302);
+  assert.match((await B('GET', '/planer/')).t, /<title>Planer/);
+  assert.match((await B('GET', '/impressum')).t, /Erika Muster<br>/);
+  assert.ok(!(await B('GET', '/api/ich')).j.an.includes('konto'));
+  assert.equal((await B('POST', '/api/konto/an', await wer(7))).s, 200);
+  assert.equal((await B('GET', '/api/ich')).j.konto.mail, 'mensch7@example.org');
+  assert.equal((await B('GET', '/api/garten')).j.L.length, 3);
+  assert.equal((await B('GET', '/api/verwaltung')).s, 404);
+});
+await mal('Falko switches: a function for one account, one for everybody, the public site open', async () => {
+  const tu = async d => (await sag('POST', '/api/verwaltung', d, auf)).s,
+    v = (await sag('GET', '/api/verwaltung', null, auf)).j;
+  assert.deepEqual([v.zahlen, v.fassung, v.konten.length], [{ konten: 50, tester: 50, gaerten: 150 }, { test: 'probe', offen: 'probe' }, 50]);
+  assert.equal(await tu({ tu: 'recht', konto: v.konten.find(k => k.mail === 'mensch7@example.org').id, funktion: 'konto', an: true }), 200);
+  const B = browser(O), C = browser(O);
+  await B('POST', '/api/konto/an', await wer(7));
+  await C('POST', '/api/konto/an', await wer(8));
+  assert.deepEqual([(await B('GET', '/api/ich')).j.an.includes('konto'), (await C('GET', '/api/ich')).j.an.includes('konto')], [true, false]);
+  assert.equal(await tu({ tu: 'funktion', id: 'konto', stand: 'frei' }), 200);
+  assert.ok((await C('GET', '/api/ich')).j.an.includes('konto'));
+  assert.equal(await tu({ tu: 'recht', konto: 'tester', funktion: 'mappe', an: true }), 200);
+  assert.equal((await C('GET', '/api/ich')).j.konto.zusatz.join(), 'mappe');
+  assert.equal(await tu({ tu: 'einstellung', offen: 'ja' }), 200);
+  assert.equal((await browser(O)('GET', '/')).k.get('location'), '/planer/');
+});
+await mal('a code for another device, a new password, an account deleted', async () => {
+  const A = browser(W), B = browser(W), C = browser(W);
+  await A('POST', '/api/konto/an', await wer(9));
+  const { code } = (await A('POST', '/api/konto/geraet', {})).j;
+  assert.equal((await B('POST', '/api/konto/einmal', { code })).s, 200);
+  assert.equal((await C('POST', '/api/konto/einmal', { code })).s, 410);
+  const alt = await wer(9), neu = await wer(9, 'Neun rote Kannen');
+  assert.equal((await A('POST', '/api/konto/aendere', { schluessel: alt.schluessel, mail: alt.mail, neu: neu.schluessel })).s, 200);
+  assert.equal((await B('GET', '/api/garten')).s, 401);
+  assert.equal((await C('POST', '/api/konto/an', alt)).s, 401);
+  assert.equal((await A('POST', '/api/konto/weg', neu)).s, 200);
+  assert.equal((await C('POST', '/api/konto/an', neu)).s, 401);
+  assert.equal((await sag('GET', '/api/verwaltung', null, auf)).j.zahlen.konten, 49);
 });
 process.exit(0);

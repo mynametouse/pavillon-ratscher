@@ -16,24 +16,30 @@ import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
+// (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
+window.PLANER_ABLAGE = ABLAGE;
 // No garden to show: a window says why and leads on. (The program's own line, #loading, lies behind the picture, and what would bring it to the front, boot/laden_bild.js, is part of
 // the program that did not come.) Should the garden come after all, the window goes by itself
 const fehler = (titel, satz, mehr) => Object.assign(Error(titel), { titel, satz, ...mehr });
 let halt = null;
-function halte({ titel, satz, message, nochmal = !titel }) {
+function halte({ titel, satz, message, konto, nochmal = !titel }) {
   if (halt || window.PAV_LOADED) return;
   const { E, knopf } = GPFENSTER,
+    KO = konto && window.PLANER_KONTO,
+    anmelden = KO && !KO.mail && knopf(T('Anmelden'), { tu: 'anmelden', pri: true, onclick: () => (window.addEventListener('gp-konto', () => KO.mail && location.reload()), KO.oeffne('an')) }), // prettier-ignore
     zurueck = () => location.assign('./'),
     unten = document.querySelector('#ladebild .lb-unten');
   if (unten) unten.hidden = true;
   halt = GPFENSTER.auf().fenster(
     titel || T('Der Garten konnte nicht geladen werden'),
     E('p', {}, satz || T('Lade die Seite noch einmal. Bleibt es dabei, hilft oft ein anderer Browser.')),
+    anmelden && E('p', { style: 'margin-top:10px' }, T('Oder melde dich an, dann kommt er aus deinem Konto.')),
     !titel && E('p', { class: 'gp-klein' }, message),
     E(
       'div',
       { class: 'gp-tasten' },
-      knopf(T('Meine Gärten'), { tu: 'gaerten', pri: !nochmal, onclick: zurueck }),
+      knopf(T('Meine Gärten'), { tu: 'gaerten', pri: !nochmal && !anmelden, onclick: zurueck }),
+      anmelden,
       nochmal && knopf(T('Neu laden'), { tu: 'neu', pri: true, onclick: () => location.reload() })
     )
   );
@@ -64,11 +70,14 @@ window.addEventListener('error', e => {
 window.PAV_ZURUECK = { href: './', text: T('Meine Gärten') };
 // a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
 async function vomRegal(id) {
+  // (with an account another device may have a newer one: it comes first)
+  if (window.PLANER_VORHER) await window.PLANER_VORHER(id).catch(() => 0);
   const p = await ABLAGE.lies(id);
   if (!p)
     throw fehler(
       T('Dieser Garten liegt nicht in diesem Browser'),
-      T('Ein Garten bleibt in dem Browser, in dem er geplant wurde. Zum Weitergeben gibt es dort im Menü „Garten teilen“: Dieser Link öffnet ihn überall.') // prettier-ignore
+      T('Ein Garten bleibt in dem Browser, in dem er geplant wurde. Zum Weitergeben gibt es dort im Menü „Garten teilen“: Dieser Link öffnet ihn überall.'), // prettier-ignore
+      { konto: true }
     );
   window.PAV_RAUM = 'gp-' + id;
   let r = RAUM.vor(p);
@@ -93,7 +102,8 @@ async function vomRegal(id) {
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;
   const sichere = async () => {
-    const e = window.PAV_LOADED && RAUM.nach(id);
+    // (PLANER_WECHSEL: the garden is about to be opened anew with what was planned on another device, konto/konto.js)
+    const e = window.PAV_LOADED && !window.PLANER_WECHSEL && RAUM.nach(id);
     if (!e || e.stand === stand) return;
     const alt = stand;
     stand = e.stand;
@@ -155,6 +165,11 @@ const id = Q.get('g');
       FRISCH.hole(r.paket),
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
     ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
+  })
+  .then(async p => {
+    // (which functions this visitor has, src/grund/funktionen.js: asked when the page began, long since answered)
+    await Promise.race([window.SEITE_ICH, new Promise(ja => setTimeout(ja, 4000))]);
+    return p;
   })
   .then(p => {
     window.GRUNDSTUECK = p;

@@ -2,6 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 export function d1(datei = ':memory:') {
   const db = new DatabaseSync(datei);
+  db.exec('PRAGMA busy_timeout = 4000'); // (two servers may share a file: the test site and the public one)
   const satz = (sql, W = []) => {
     // (?1 … ?n may come more than once: sqlite takes them by number)
     const f = art => {
@@ -17,7 +18,8 @@ export function d1(datei = ':memory:') {
       run: async () => f('run'),
       all: async () => ({ success: true, results: f('all') }),
       first: async () => f('all')[0] || null,
-      sofort: () => f('run'),
+      // (in a batch each statement answers as D1 does: rows where it gives some back, and what it has changed)
+      sofort: () => (/^\s*SELECT|\bRETURNING\b/i.test(sql) ? { success: true, results: f('all'), meta: { changes: 0 } } : { results: [], ...f('run') }),
     };
   };
   return {

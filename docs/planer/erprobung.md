@@ -7,8 +7,10 @@ Angeklickt hat er: eigene Adresse bei Cloudflare mit Datenbank in der EU · Freu
 
 ## Was es ist
 
-Eine eigene Website, die den allgemeinen Planer trägt und drumherum: Begrüßung mit Einwilligung, sechs kleine Aufgaben, eine Frage je Aufgabe, acht Schlussfragen, „Rückmeldung geben“ an jeder
+Eine eigene Website, die den allgemeinen Planer trägt und drumherum: Begrüßung mit Einwilligung, sieben kleine Aufgaben, eine Frage je Aufgabe, acht Schlussfragen, „Rückmeldung geben“ an jeder
 Stelle, Hilfe, Datenschutz, Impressum, Quellen, und für Falko die Auswertung. Am Planer selbst ändert sie nichts; er bleibt derselbe wie unter `/planer/`.
+
+Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, niemand muss. Konten, die öffentliche Seite und Falkos Schalter für neue Funktionen: `docs/planer/konten.md`.
 
 | Teil | Wo |
 |---|---|
@@ -29,8 +31,9 @@ Stelle, Hilfe, Datenschutz, Impressum, Quellen, und für Falko die Auswertung. A
 - **Online seit dem 31.12.2026, 12:05.** Die Datenbank liegt nachweislich in der EU (`jurisdiction=eu`, das Online-Stellen schreibt es als Hinweis an den Lauf).
   50 Leute gleichzeitig am echten Dienst: 400 Anfragen in 4,8 Sekunden, keine ging verloren.
 - Falko öffnet dort einmal `/auswertung`: Passwort festlegen, Impressum eintragen, „Test öffnen“. Vorher kann niemand mitmachen. Name und Anschrift stehen nur in der Datenbank, nie im Repo.
-- Änderungen am allgemeinen Planer kommen auf die Testseite, indem `kern/planer` in den Zweig geholt und derselbe Weg gegangen wird. Während eine Runde läuft, nur Verbesserungen aus Rückmeldungen
-  und Fehler, nichts Neues nebenher: sonst testen die Leute Verschiedenes.
+- Änderungen am allgemeinen Planer kommen auf die Testseite, indem `kern/planer` in den Zweig geholt und derselbe Weg gegangen wird. Neue Funktionen kommen mit einem Schalter dazu (`konten.md`): auf der
+  Testseite an, auf der öffentlichen aus, bis Falko sie freigibt. Die sieben Aufgaben und ihre Fragen bleiben während einer Runde, wie sie sind, sonst lassen sich die Antworten nicht vergleichen.
+- Was drei Tage ohne neue Fehler auf der Testseite lief, geht als derselbe Commit nach `live-offen` auf die öffentliche Seite.
 
 ## Von der Rückmeldung zur Verbesserung
 

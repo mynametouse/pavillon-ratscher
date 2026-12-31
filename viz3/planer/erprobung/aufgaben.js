@@ -40,6 +40,15 @@ export const AUFGABEN = [
     titel: 'Nimm ihn mit',
     text: 'Druck den Plan oder schick deinen Garten jemandem als Link.',
   },
+  // (Falko, 31.12.2026: whoever has taken the trouble keeps his garden. Nobody has to: „Ohne Konto weiter“ is an answer, not a failure)
+  {
+    id: 'konto',
+    kurz: 'Behalten',
+    titel: 'Behalte ihn',
+    text: 'Mit einem Konto bleibt der Garten deiner, auch nach dem Test. Du öffnest ihn auf jedem Gerät und planst weiter.',
+    taste: 'Konto anlegen',
+    lieber: 'Ohne Konto weiter',
+  },
 ];
 // after a task: how easy was it (the „Single Ease Question“, seven steps; what others get on average: 5.5)
 export const LEICHT = { frage: 'Wie leicht war das?', skala: ['sehr schwer', 'sehr leicht'], freitext: 'Was hat gehakt? (muss nicht sein)' };

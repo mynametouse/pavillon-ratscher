@@ -83,6 +83,7 @@ export const GAERTENSTIL = `
 .gp-fuss{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px;color:var(--l);font-size:13px}
 .gp-hinweis{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:10px 14px;border-radius:9px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#6b360c)}
 .gp-hinweis p{flex:1}
+.gp-ruhig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 16px;color:var(--l)}
 .gp-hinweis .gp-knopf{background:transparent;border-color:currentColor}
 
 .gp-menue{position:absolute;z-index:5;right:0;top:calc(100% + 4px);min-width:176px;padding:5px;border:1px solid var(--r);border-radius:11px;background:var(--f);box-shadow:0 8px 26px rgb(35 36 31/.2)}
