@@ -46,5 +46,7 @@
     b.className = 'vorschau-band';
     b.textContent = document.getElementById('tuer') ? 'Vorschau mit erfundenen Leuten. Jedes Passwort öffnet sie.' : 'Vorschau: Antworten werden noch nicht gespeichert.';
     document.body.append(b);
+    // (in the garden the views stand there: said once is enough)
+    if (/\/garten(\.html)?$/.test(location.pathname)) setTimeout(() => b.remove(), 9000);
   });
 })();

@@ -111,7 +111,11 @@ function los() {
     if (document.hidden || knopf.hidden || BAND) return;
     if (vonSelbst && !karte.hidden && !karte.contains(document.activeElement)) {
       const k = karte.getBoundingClientRect();
-      if (!frei(k.left, k.top, k.width, k.height)) return zu(true);
+      if (!frei(k.left, k.top, k.width, k.height)) {
+        // (a hint of the garden's that goes by itself, as a rule: a question somebody has already seen comes back once it has gone, but not again and again)
+        if (performance.now() - aufSeit > 900 && ++gewichen <= 3) gefragt = '';
+        return zu(true);
+      }
     }
     const b = knopf.getBoundingClientRect(),
       w = b.width || 150, h = b.height || 44, r = innerWidth - w - 12, u = innerHeight - h - 12, m = Math.round((innerHeight - h) / 2),
@@ -190,6 +194,7 @@ function los() {
     // (on a phone the card takes the lower half of the screen: there only the button calls)
     if (selbst === true && HANDY) return zeichne();
     vonSelbst = selbst === true;
+    aufSeit = performance.now();
     karte.classList.toggle('mm-unten', HANDY);
     karte.hidden = false;
     knopf.hidden = HANDY;
@@ -199,7 +204,7 @@ function los() {
     if (vonSelbst) {
       // opened by itself: only where it covers nothing, otherwise the button alone says so
       const k = karte.getBoundingClientRect();
-      if (!frei(k.left, k.top, k.width, k.height)) return zu(true), false;
+      if (!frei(k.left, k.top, k.width, k.height)) return zu(true);
     }
     if (!vonSelbst) P.merk({ klappt: true });
   }
@@ -338,12 +343,14 @@ function los() {
   // ---------------- what the pages tell by themselves ----------------
   const ruhig = () => performance.now() - klickte > 1800 && !document.hidden && !document.pointerLockElement && !document.querySelector('dialog[open]') && !document.body.dataset.ggarm && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
   const sichtbar = s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s));
-  // (the garden greets with a window of its own, some seconds after it stands: nothing of ours comes before that is closed)
-  const begruesst = () => SEITE !== 'garten' || (geladen > 0 && performance.now() - geladen > 8000 && document.body.dataset.gg === '1' && !sichtbar('#ggneu') && !sichtbar('#ggeinhub'));
-  let geladen = 0, eigene = 0, zahl = -1, gelaufen = 0, gefragt = '', mal = 0;
+  // (the garden greets with a window of its own, some seconds after it stands, on a slow machine many: nothing of ours comes before that is closed)
+  let gruss = false;
+  const begruesst = () => SEITE !== 'garten' || (geladen > 0 && performance.now() - geladen > (gruss ? 0 : 20000) && document.body.dataset.gg === '1' && !sichtbar('#ggneu') && !sichtbar('#ggeinhub'));
+  let geladen = 0, eigene = 0, zahl = -1, gelaufen = 0, gefragt = '', mal = 0, gewichen = 0, aufSeit = 0;
   // the question comes by itself; where it would lie on something (a hint that is just standing there) it tries again for a minute, after that the button alone calls
   function ruf(was) {
-    if (karte.hidden && auf(true) === false && ++mal < 40) return;
+    if (karte.hidden) auf(true);
+    if (karte.hidden && !HANDY && ++mal < 40) return;
     if (!karte.hidden) fuelle();
     gefragt = was;
     mal = 0;
@@ -355,6 +362,7 @@ function los() {
       if (p && p.S && p.S.schritt >= 3 && S().eigen !== p.S.id) P.merk({ eigen: p.S.id }), P.sag('schritt', { id: 'grenze', land: p.S.bundesland || undefined, ms: Math.round(performance.now()) });
     }
     if (SEITE === 'garten') {
+      gruss = gruss || sichtbar('#ggneu') || sichtbar('#ggeinhub');
       if (W.PAV_LOADED && !geladen) {
         geladen = performance.now();
         P.sag('seite', { seite: 'garten', ms: Math.round(W.PLANER_LADEZEIT || geladen), stufe: sicher(() => W.RENDER.tier), karte: sicher(() => W.GLINFO.renderer) });
