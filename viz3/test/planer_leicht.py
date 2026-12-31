@@ -4,11 +4,12 @@
 #   laptop   the garden asks for them instead of the originals; one that is broken and one that is missing are replaced by the picture itself, and nobody hears of it
 #   handy    a phone gets half the size, the ground a quarter, and nothing is made smaller a second time
 #   alt      a browser that cannot read them never asks for one
+#   spaet    photos of what nobody has placed are not fetched (grund/tempo/bilder.js); what is placed asks for its own, and a whole garden has them before it is shown
 #   BROWSER=webkit python3 viz3/test/run.py --serve planer_leicht:laptop
 import sys, os, json, shutil, subprocess, tempfile
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import lib
-port = int(sys.argv[1]); nur = lib.parts(('frisch', 'live', 'laptop', 'handy', 'alt')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
+port = int(sys.argv[1]); nur = lib.parts(('frisch', 'live', 'laptop', 'handy', 'alt', 'spaet')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
 ck = lib.Checks('planer_leicht'); errs = []
 if 'frisch' in nur:
     sys.path.insert(0, LEICHT); import machen
@@ -33,6 +34,11 @@ if 'live' in nur:
 OHNE = "{ const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { q.set.call(this, String(v).startsWith('data:image/avif') ? 'data:image/avif;base64,AAAA' : v); } }); }"
 
 
+# (a slow line: once the garden stands every photo takes a second longer; and what waits for photos waits for all of them, however slow the machine that tests is)
+LANGSAM = "{ const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { if (window.__langsam && /\\/tex\\//.test(v)) setTimeout(() => q.set.call(this, v), 1000); else q.set.call(this, v); } }); }"
+GEDULD = 'window.__langsam = true; { const r = BILDER.ruhig; BILDER.ruhig = () => r(60000); } 0'
+
+
 def garten(b, vor='', kaputt=(), fehlt=(), **k):
     """the garden „hang“ with an empty cache → (context, page, files asked for, warnings)"""
     ctx = b.new_context(**{'viewport': {'width': 800, 'height': 450}, **k}); pg = ctx.new_page(); L, W = [], []
@@ -49,7 +55,7 @@ def garten(b, vor='', kaputt=(), fehlt=(), **k):
 # every surface that is seen: the file of its picture and how large it is
 STOFFE = """() => { const M = {}; GAME.scene.traverseVisible(o => { for (const m of o.material ? [o.material].flat() : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) { const t = m[k], i = t && t.image, u = i && (i.currentSrc || i.src);
   if (u && !/^(data|blob):/.test(u)) M[u.split('/planer/').pop().replace(/^.*?:\\d+\\//, '')] = i.width; } }); return M; }"""
-if set(nur) & {'laptop', 'handy', 'alt'}:
+if set(nur) & {'laptop', 'handy', 'alt', 'spaet'}:
     liste = json.load(open(os.path.join(DIST, 'planer/leicht/liste.json')))
     doppelt = lambda L: sorted({u for u in L if u in liste and 'planer/leicht/' in ' '.join(q for q in L if os.path.splitext(u)[0] + '.avif' in q)})
     with lib.browser() as b:
@@ -73,4 +79,25 @@ if set(nur) & {'laptop', 'handy', 'alt'}:
         if 'alt' in nur:
             ctx, pg, L, W = garten(b, vor=OHNE); leicht = [u for u in L if u.endswith('.avif')]; ck('a browser that cannot read AVIF never asks for one', not leicht and not pg.evaluate('LEICHT.an'), leicht[:3])
             ck('… and has its garden', 'tex/rooftiles_col.jpg' in L and not [w for w in W if 'Datei fehlt' in w], W[:3]); ctx.close()
+        if 'spaet' in nur:
+            ctx, pg, L, W = garten(b, vor=LANGSAM); pg.evaluate(GEDULD); foto = lambda n: [u for u in L if f'tex/{n}_' in u]
+            nie = [n for n in ('wool', 'linen', 'corrugated', 'char', 'deck', 'clay', 'larch') if foto(n)]; ck('nobody has a cushion, a deck or a bench here: their photos are not fetched', not nie, nie)
+            # a bench: it asks for its photos in the next frame, and until they are there it is as brown as they are on the whole
+            pg.evaluate("GBAU.on || KERN.scenario('gartenbau').run(); 0"); pg.wait_for_function('GBAU.on'); n0 = len(L)
+            t = pg.evaluate("""async () => { const [x, y] = SITE.start.pos, id = GBAU.add('gartenbank', x, y + 4, { az: 0, genau: true }); while (!GB3D.LIVE.get(id)) await new Promise(r => setTimeout(r, 5));
+              const G = GB3D.LIVE.get(id).group, gl = GAME.R.getContext(), T = new Set(), aus = []; GAME.shot();
+              G.traverse(o => { for (const m of o.material ? [o.material].flat() : []) if (m.map && !m.map.isDataTexture && !(m.map.image && m.map.image.width > 1)) T.add(m.map); });
+              for (const t of T) { const f = gl.createFramebuffer(), px = new Uint8Array(4), alt = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GAME.R.properties.get(t).__webglTexture, 0);
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, alt); gl.deleteFramebuffer(f); aus.push([...px]); }
+              await new Promise(r => setTimeout(r, 30)); return { warten: T.size, farben: aus, kommt: BILDER.offen() }; }""")
+            neu = sorted({os.path.basename(u) for u in L[n0:] if 'tex/' in u}); print('   the bench asks for', neu, t)
+            ck('a bench asks for its photos as soon as it is drawn', t['warten'] >= 1 and t['kommt'] >= 1, t)
+            ck('… and has their mean colour until then: no grey, no black', t['farben'] and all(f[3] == 255 and f[0] > f[1] > f[2] for f in t['farben']), t['farben'])
+            pg.wait_for_function('BILDER.offen() === 0', timeout=20000); S = pg.evaluate(STOFFE); ck('… then it wears them', neu and all(any(k.endswith(n) for k in S) for n in neu), [n for n in neu if not any(k.endswith(n) for k in S)])
+            # a whole garden: its photos are sent for while it is built, and nothing stands there without them
+            pg.wait_for_function('ENTEIN.stand.karten.length > 0', timeout=120000)
+            q = pg.evaluate("""async () => { const kahl = () => { const T = new Set(); GAME.scene.traverseVisible(o => { for (const m of o.material ? [o.material].flat() : []) for (const k of ['map', 'normalMap']) if (m[k] && BILDER.fehlt(m)) T.add(m.name || m.type + ' ' + (o.name || o.parent.name)); }); return [...T]; };
+              const n0 = GBAU.state.items.length, id = ENTEIN.stand.karten[0], Q = { id, bilder: 0, ohne: [] }; let an = true; const P = () => { if (!an) return; const n = GBAU.state.items.length; if (n > 3 && n !== n0) { Q.bilder++; for (const k of kahl()) if (!Q.ohne.includes(k)) Q.ohne.push(k); } requestAnimationFrame(P); }; P();
+              await ENTEIN.zeige(id); await new Promise(r => setTimeout(r, 1500)); an = false; return { ...Q, gezeigt: ENTEIN.stand.gezeigt, dinge: GBAU.state.items.length - n0 }; }"""); print('   a garden of a template:', q)
+            ck('a whole garden is shown with all its photos, not one surface after the other', q['gezeigt'] == q['id'] and q['dinge'] > 5 and q['bilder'] > 3 and not q['ohne'], q); ctx.close()
 ck.errors(errs, ['404']); ck.done()

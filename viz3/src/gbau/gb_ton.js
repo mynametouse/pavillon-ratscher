@@ -7,6 +7,7 @@
 //   GBTON.anstrich(number)                   → [r, g, b]: what a thing is painted with so that it looks like this colour in the sun of the garden
 import * as THREE from 'three';
 import { patchSV } from '../core/assets.js';
+import { FEIN } from '../grund/tempo/fein.js';
 export const GBTON = (() => {
   const eins = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
     LIN = Float32Array.from({ length: 256 }, (_, i) => eins(i)),
@@ -16,9 +17,11 @@ export const GBTON = (() => {
   const anstrich = n => lin(n).map(v => v * 0.68);
   // the photographs' means (their pixels leave the memory once the graphics card has them); measured from tex/<name>_col
   const FOTO = { larch: 0x9a7853, oak: 0x816042, weatherwood: 0x474541, deck: 0x6e675d, paintwood: 0xb5a79e, linen: 0xbeaf98, wool: 0xe2d5c7 }; // prettier-ignore
-  // the mean of any other picture as light, or null (not there yet, or packed for the graphics card)
+  // the mean of any other picture as light, or null (not there yet and unknown, or packed for the graphics card)
   const MITTE = new WeakMap();
   function mitte(t) {
+    const ton = t && !t.image ? FEIN.ton(t) : null;
+    if (ton != null) return lin(ton); // (planer: the photo waits, its mean is known)
     if (!t || !t.image || !t.image.width || t.isCompressedTexture || t.isDataTexture) return null;
     if (MITTE.has(t.image)) return MITTE.get(t.image);
     let m = null;
