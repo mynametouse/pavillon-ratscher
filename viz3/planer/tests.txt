@@ -64,3 +64,6 @@ natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
 planer_ankunft:handy
+planer_ideen_start
+planer_leicht:laptop,handy
+planer_leicht:frisch,live,alt
