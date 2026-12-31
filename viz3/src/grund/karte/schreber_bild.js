@@ -243,5 +243,5 @@ export const SCHREBERBILD = (() => {
       z = (2 * WEITE) / n;
     return passe(kante, innen, n, z, n / 2, n / 2).map(({ P, wert }) => ({ P: P.map(([u, v]) => [x + ((u - n / 2) * z) / mpp, y + ((v - n / 2) * z) / mpp]), wert })); // prettier-ignore
   }
-  return { finde, passe, rechtecke, merkmale, ecken, gleich, feile, WERT, WEITE, MPX };
+  return { finde, stueck, passe, rechtecke, merkmale, ecken, gleich, feile, WERT, WEITE, MPX };
 })();

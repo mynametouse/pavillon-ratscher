@@ -2,9 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
+import { GRUND } from '../../src/grund/grund_schema.js';
 import { SCHREBER } from '../../src/grund/karte/schreber.js';
 import { SCHREBERBILD } from '../../src/grund/karte/schreber_bild.js';
+import { SCHREBERLAUBE } from '../../src/grund/karte/schreber_laube.js';
 import { SCHREBERNETZ } from '../../src/grund/karte/schreber_netz.js';
+import { SCHREBERUMRISS } from '../../src/grund/karte/schreber_umriss.js';
 
 // numbers that look random and are the same every time
 const zufall =
@@ -239,6 +242,153 @@ test('a photo of any size: the outline comes back in its own pixels', async () =
   assert.deepEqual(frage, [4 * 288 * 288, 288]);
   const soll = P.map(([a, b]) => [200 + (a - x) * 2.5, 190 + (b - y) * 2.5]);
   assert.ok(SCHREBERBILD.gleich(L[0].P, soll) > 0.8, String(SCHREBERBILD.gleich(L[0].P, soll)));
+});
+
+// ---------------- an outline with as many corners as the garden has ----------------
+// an invented garden: the two maps the net would give for it (a little blurred), n × n cells
+function einGarten(P, { n = 144, flau = 0.9 } = {}) {
+  const M = new Float32Array(n * n),
+    K = new Float32Array(n * n),
+    S = P.map((a, i) => [a, P[(i + 1) % P.length]]);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = i + 0.5,
+        y = j + 0.5;
+      let d = 1e9,
+        drin = false;
+      for (const [a, b] of S) {
+        const u = [b[0] - a[0], b[1] - a[1]],
+          t = Math.max(0, Math.min(1, ((x - a[0]) * u[0] + (y - a[1]) * u[1]) / (u[0] ** 2 + u[1] ** 2)));
+        d = Math.min(d, Math.hypot(a[0] + t * u[0] - x, a[1] + t * u[1] - y));
+        if (a[1] > y !== b[1] > y && x < (u[0] * (y - a[1])) / u[1] + a[0]) drin = !drin;
+      }
+      M[j * n + i] = 0.03 + 0.92 / (1 + Math.exp((drin ? -d : d) / flau));
+      K[j * n + i] = 0.8 * Math.exp(-((d / 1.2) ** 2));
+    }
+  return { M, K, n };
+}
+const gedreht = (P, grad, x = 72, y = 72) => { const c = Math.cos((grad * Math.PI) / 180), s = Math.sin((grad * Math.PI) / 180); return P.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]); }, // prettier-ignore
+  // what two outlines of any shape have in common, by cells
+  deckt = (A, B) => { const drin = (P, x, y) => { let s = false; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) s = !s; } return s; }; let u = 0, s = 0; for (let y = 0.2; y < 144; y += 0.4) for (let x = 0.2; x < 144; x += 0.4) { const a = drin(A, x, y), b = drin(B, x, y); u += a || b; s += a && b; } return s / u; }; // prettier-ignore
+
+test('a garden gets as many corners as it has: four, five where a way cuts one off, six for an L, slanting sides', () => {
+  const FORMEN = {
+    rechteck: [[-12, -20], [12, -20], [12, 20], [-12, 20]], // prettier-ignore
+    'ecke ab': [[-12, -20], [4, -20], [12, -11], [12, 20], [-12, 20]], // prettier-ignore
+    winkel: [[-14, -20], [14, -20], [14, 4], [2, 4], [2, 20], [-14, 20]], // prettier-ignore
+    schräg: [[-12, -20], [13, -13], [12, 20], [-12, 24]], // prettier-ignore
+  };
+  for (const [name, F] of Object.entries(FORMEN))
+    for (const grad of [0, 23, 58]) {
+      const P = gedreht(F, grad),
+        { M, K, n } = einGarten(P),
+        r = SCHREBERUMRISS.leg(M, K, n, 72, 72);
+      assert.equal(r.P.length, F.length, `${name}, ${grad}°`);
+      assert.ok(deckt(r.P, P) > 0.95, `${name}, ${grad}°: ${deckt(r.P, P).toFixed(3)}`);
+    }
+});
+
+test('two pieces on the map: the one under the click counts, the other pulls at nothing', () => {
+  const A = gedreht([[-10, -16], [10, -16], [10, 16], [-10, 16]], 10, 60, 72), // prettier-ignore
+    B = gedreht([[-9, -14], [9, -14], [9, 14], [-9, 14]], 10, 100, 80), // prettier-ignore
+    a = einGarten(A),
+    b = einGarten(B),
+    M = a.M.map((v, i) => Math.max(v, b.M[i])),
+    K = a.K.map((v, i) => Math.max(v, b.K[i]));
+  assert.ok(deckt(SCHREBERUMRISS.leg(M, K, 144, 60, 72).P, A) > 0.93);
+  assert.ok(deckt(SCHREBERUMRISS.leg(M, K, 144, 100, 80).P, B) > 0.93);
+});
+
+test('nothing on the map, or a crumb: no outline', () => {
+  const n = 144,
+    K = new Float32Array(n * n),
+    M = new Float32Array(n * n);
+  assert.equal(SCHREBERUMRISS.leg(M, K, n, 72, 72), null);
+  for (let j = 70; j < 74; j++) for (let i = 70; i < 74; i++) M[j * n + i] = 0.9;
+  assert.equal(SCHREBERUMRISS.leg(M, K, n, 72, 72), null);
+});
+
+// ---------------- the hut ----------------
+const kiste = (x, y, b, t, grad) => gedreht([[-b / 2, -t / 2], [b / 2, -t / 2], [b / 2, t / 2], [-b / 2, t / 2]], grad, x, y), // prettier-ignore
+  // the map of roofs for some huts, as the net gives it: sure in their middle, soft at their edges
+  dachkarte = (...K) => K.map(P => einGarten(P, { flau: 0.7 }).M).reduce((a, b) => a.map((v, i) => Math.max(v, b[i]))),
+  masse = P => { const l = [0, 1].map(i => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); return { lang: Math.max(...l), kurz: Math.min(...l), mitte: mitte(P) }; }; // prettier-ignore
+
+test('a roof on the map becomes a rectangle: its place, its size, its turn', () => {
+  for (const [b, t, grad] of [
+    [12, 9, 0],
+    [11, 8, 31],
+    [8, 8, 45],
+    [14, 7, 77],
+    [6, 5, 12],
+  ]) {
+    // prettier-ignore
+    const P = kiste(70, 80, b, t, grad),
+      L = SCHREBERLAUBE.daecher(dachkarte(P), 144);
+    assert.equal(L.length, 1, `${b} × ${t}, ${grad}°`);
+    const m = masse(L[0].P);
+    assert.ok(Math.hypot(m.mitte[0] - 70, m.mitte[1] - 80) < 0.5, `place: ${m.mitte}`);
+    assert.ok(Math.abs(m.lang / b - 1) < 0.12 && Math.abs(m.kurz / t - 1) < 0.12, `size: ${m.lang} × ${m.kurz}, ${b} × ${t}`); // prettier-ignore
+    assert.ok(deckt(L[0].P, P) > 0.84, `${b} × ${t}, ${grad}°: ${deckt(L[0].P, P).toFixed(2)}`);
+    assert.ok(L[0].sicher > 0.5 && L[0].sicher <= 1);
+  }
+});
+
+test('two huts a metre apart are two, a crumb is none', () => {
+  const L = SCHREBERLAUBE.daecher(dachkarte(kiste(50, 50, 10, 8, 20), kiste(62.5, 54.5, 10, 8, 20), kiste(100, 100, 2, 2, 0)), 144); // prettier-ignore
+  assert.equal(L.length, 2);
+  assert.deepEqual(SCHREBERLAUBE.daecher(new Float32Array(144 * 144), 144), []);
+});
+
+// a garden of 12 × 24 m, 40 m east of the place: its hut, a shed, and the hut of a neighbour
+const GARTEN = { ort: { lon: 11.045, lat: 50.975 }, grenze: [[34, -12], [46, -12], [46, 12], [34, 12]] }, // prettier-ignore
+  netz = async (d, n) => (assert.deepEqual([d.length, n], [4 * 288 * 288, 288]), { n: 144, laube: dachkarte(kiste(74, 60, 11, 9, 5), kiste(82, 90, 5, 4.6, 5), kiste(104, 62, 10, 8, 5)) }), // prettier-ignore
+  foto = { fragen: [], bild: async o => (foto.fragen.push(o), { data: { data: new Uint8ClampedArray(4 * 288 * 288).fill(90), width: 288, height: 288 }, x0: o.kasten[0], y0: o.kasten[3], mProPx: o.mProPx, quelle: { was: 'Luftbild', von: 'Land', lizenz: 'dl-de/by-2-0', link: 'https://example.org' } }) }; // prettier-ignore
+
+test('the huts of a garden come as houses of the packet: walls below the roof, the ridge along the longer side', async () => {
+  const r = await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz });
+  // the photo is asked for round the middle of the garden, 72 m wide
+  assert.deepEqual(foto.fragen[0].kasten.map(Math.round), [4, -36, 76, 36]);
+  assert.equal(r.eigene.length, 2);
+  const [laube, schuppen] = r.eigene;
+  assert.deepEqual([laube.typ, laube.funktion, laube.quelle, schuppen.funktion], ['haus', 'laube', 'luftbild', 'schuppen']); // prettier-ignore
+  // (74, 60) in cells of half a metre from the north west corner: one metre east and six north of the middle
+  const m = masse(laube.grundriss);
+  assert.ok(Math.hypot(m.mitte[0] - 41, m.mitte[1] - 6) < 0.3, `${m.mitte}`);
+  assert.ok(Math.abs(m.lang - 5) < 0.55 && Math.abs(m.kurz - 4) < 0.55, `${m.lang} × ${m.kurz}`); // (half a metre)
+  // On the map it seems to stand askew by five degrees. Huts stand parallel to a side of their garden, nine of ten within two degrees: so does this one
+  assert.equal(laube.az, 90);
+  assert.ok(laube.dach === 'sattel' && laube.traufe > 1.9 && laube.first > laube.traufe + 0.4 && laube.first < 3.6);
+  for (const h of r.eigene) assert.equal(typeof GRUND.ding(h), 'object', String(GRUND.ding(h)));
+  assert.equal(r.andere.length, 1);
+  assert.equal(r.quelle.was, 'Lauben, abgelesen vom Luftbild');
+});
+
+test('a garden that lies askew: its hut is turned with it', async () => {
+  const schief = gedreht(GARTEN.grenze.map(([x, y]) => [x - 40, y]), 8, 40, 0), // prettier-ignore
+    r = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: schief }, { bild: foto.bild, netz: async () => ({ n: 144, laube: dachkarte(kiste(74, 60, 11, 9, -5)) }) }); // prettier-ignore
+  // (eight degrees to the left, as the garden; on the map that has its south below it is minus eight)
+  assert.equal(r.eigene.length, 1);
+  assert.ok(Math.abs(r.eigene[0].az - 82) < 0.2, `${r.eigene[0].az}`);
+});
+
+test('no photo, no net: no huts, and nobody is disturbed by it', async () => {
+  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: async () => null, netz }), null);
+  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: async () => Promise.reject(new Error('busy')), netz }), null);
+  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz: async () => Promise.reject(new Error('404')) }), null); // prettier-ignore
+});
+
+test('the huts of the neighbours stand round the garden, where no map has a house already', async () => {
+  const r = await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz }),
+    leer = { ...GARTEN, bestand: [], umgebung: { radius: 60, haeuser: [] }, quellen: [] },
+    p = SCHREBERLAUBE.trageEin(leer, r);
+  assert.deepEqual([leer.umgebung.haeuser.length, p.umgebung.haeuser.length, p.umgebung.radius], [0, 1, 60]);
+  assert.equal(p.quellen.length, 1);
+  // the same hut drawn on a map, a little beside: that one stays alone
+  const da = { typ: 'haus', funktion: 'gartenhaus', grundriss: r.andere[0].grundriss.map(([x, y]) => [x + 0.8, y - 0.5]) }, // prettier-ignore
+    q = SCHREBERLAUBE.trageEin({ ...leer, umgebung: { radius: 60, haeuser: [da] } }, r);
+  assert.deepEqual(q.umgebung.haeuser, [da]);
+  assert.equal(SCHREBERLAUBE.trageEin(leer, null), leer);
 });
 
 // ---------------- who is asked ----------------
