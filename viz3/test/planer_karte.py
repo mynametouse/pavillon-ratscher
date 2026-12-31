@@ -313,8 +313,8 @@ with lib.browser() as b:
     pg.touchscreen.tap(300, 290); pg.wait_for_timeout(150); w = pg.evaluate("[...document.querySelectorAll('.werkzeug button')].filter(k => k.offsetWidth).map(k => [k.textContent, Math.round(k.getBoundingClientRect().top)])")
     ck('a corner that is tapped can be deleted, the buttons stay one row', 'Punkt löschen' in [t for t, _ in w] and len({y for _, y in w}) == 1, json.dumps(w, ensure_ascii=False))
     pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
-    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
-    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
+    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-dazu .gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
+    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-dazu .gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
     ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once

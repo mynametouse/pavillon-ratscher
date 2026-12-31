@@ -88,6 +88,8 @@ test('the workplace opens in a laptop window pulled narrow (712 × 1182), on a p
   assert.equal(F.passt(712, 1182, true), true, 'the window of 23.12.2026');
   assert.equal(F.passt(900, 631, true), true);
   assert.equal(F.passt(1000, 480, true), true);
+  assert.equal(F.passt(853, 421, true), true, 'a laptop with the page enlarged to 150 per cent');
+  assert.equal(F.passt(853, 340, true), false);
   assert.equal(F.passt(412, 915, false), false, 'a phone');
   assert.equal(F.passt(915, 412, false), false, 'a phone lying on its side');
   assert.equal(F.passt(768, 1024, false), false, 'a tablet held upright, as before');

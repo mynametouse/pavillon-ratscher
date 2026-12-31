@@ -9,6 +9,8 @@ Flächenart `straeucher` und `beete`). **Teil 3** (die Äcker, Klasse 9: Feldfr�
 Atlas) 18.11.2026 – dazu `feldfruechte`, `zwischenfrucht`, `ackerboden`, `atlas_acker` und `flaechen[9].feldfruechte`. Teil 3 liegt nur auf
 `wip/bewuchs-pflanzen`.
 
+> Seit V67 kommen die Bögen als WebP in den Garten (`blumen.webp`, `beete.webp`, `acker.webp`, zusammen 0,9 statt 5 MB). Die PNGs bleiben die Vorlage: Nach jeder Änderung `python3 tools/bewuchs/webp.py`, sonst meldet sich `unit/bewuchs_webp.test.mjs`.
+
 ## Was es gibt
 
 | Datei | Inhalt |

@@ -35,7 +35,7 @@ export const LADEWAHL = (() => {
 #lb-wahl{position:absolute;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;color:var(--ink);font:400 13px/1.4 var(--f-body);text-align:left}
 #lb-wahl h2{margin:0;font:600 17px/1.3 var(--f-body);text-wrap:balance}
 #lb-wahl p{margin:3px 0 10px;color:var(--muted)}
-#lb-wahl button{position:relative;display:block;padding:0 0 9px;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--plate);color:inherit;font:inherit;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#lb-wahl button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:0 0 9px;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--plate);color:inherit;font:inherit;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #lb-wahl button img{position:static;display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;object-position:50% 50%;-webkit-mask-image:none;mask-image:none;background:var(--line)}
 #lb-wahl button :is(b,small){display:block;margin:0 10px}
 #lb-wahl button b{margin-top:7px;font-weight:600;font-size:14px}
@@ -58,7 +58,7 @@ export const LADEWAHL = (() => {
 #lb-wahl button{flex:none;width:138px;scroll-snap-align:start;scroll-margin-left:16px}
 #lb-wahl button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
-@media (max-height:480px){#lb-wahl{display:none}}`;
+@media (max-height:379px),(max-height:480px) and (max-width:${BREIT - 1}px){#lb-wahl{display:none}}`;
   const E = (was, o, ...kinder) => {
     const e = document.createElement(was);
     for (const [k, v] of Object.entries(o)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v); // prettier-ignore
@@ -74,7 +74,11 @@ export const LADEWAHL = (() => {
     }
   };
   function auf(el, p) {
-    const frei = window.PLANER_GAST || innerHeight < 480 || !erstmals() || (p.entwurf && p.entwurf.stand);
+    const frei =
+      window.PLANER_GAST ||
+      innerHeight < (innerWidth < BREIT ? 480 : 380) ||
+      !erstmals() ||
+      (p.entwurf && p.entwurf.stand);
     if (frei || (navigator.webdriver && !/[?&]neu\b/.test(location.search))) return { links: 0, unten: 0 };
     document.head.append(E('style', { id: 'lb-wahl-stil' }, STIL));
     const breit = innerWidth >= BREIT;

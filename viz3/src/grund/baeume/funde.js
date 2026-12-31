@@ -627,7 +627,7 @@ export const FUNDE = (() => {
           knopf('nein', T('Entfernen'), 'nein', () => entscheide('weg'), T('Entf'))), // prettier-ignore
       ];
     }
-    function mitteKarte(n) {
+    function mitteKarte(n, naechste) {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
@@ -639,7 +639,7 @@ export const FUNDE = (() => {
           knopf('reihe', T('Der Reihe nach ansehen'), 'voll', () => weiterZu(true)),
           h('div', { class: 'gp-fu-r', style: 'justify-content:space-around' },
             h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'alleja', onclick: () => (Z.alle('ja'), neu()) }, T('Alle behalten')),
-            h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'alleweg', onclick: () => (Z.alle('weg'), neu()) }, T('Alle weg'))), // prettier-ignore
+            h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'alleweg', onclick: () => (Z.alle('weg'), neu()) }, T('Alle weg')), naechste), // prettier-ignore
           stand(),
         ].filter(Boolean);
       return [
@@ -672,29 +672,36 @@ export const FUNDE = (() => {
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
       kopf.lastChild.textContent = sucht ? '' : zaehlsatz(n);
-      if (!schiebt) {
-        const a = document.activeElement,
-          feld = a && karteEl.contains(a) && a.dataset.feld;
-        karteEl.replaceChildren(...mitteKarte(n));
-        if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
-      }
-      // one question at a time, while nothing else is chosen: what stands along the border (nachfrage.js), where one goes into the garden (karte/tueren.js), which roof
+      // one question at a time, while nothing else is chosen: what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
+      // into the garden (karte/tueren.js), which roof. All at once they were taller than a laptop's window
       const frei = !sucht && !wahl && !werkzeug,
         t = frei && !FRAGEN.gewaehlt && TUER.tafel(),
         { ring, dach } = frei ? FRAGEN.tafeln() : {},
-        N = [ring, t, dach].filter(Boolean),
-        wort = frei && FRAGEN.wort();
-      dran = N.length ? dran % N.length : 0;
-      fragEl.replaceChildren(
-        ...[
-          wort,
-          N[dran],
-          N.length > 1 &&
-            h('div', { class: 'gp-fr-n' }, T('Frage {n} von {alle}', { n: dran + 1, alle: N.length }),
-              h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage'))), // prettier-ignore
-        ].filter(Boolean)
-      );
-      fragEl.hidden = !N.length && !wort;
+        zweifel = frei && !ausfall && !FRAGEN.gewaehlt && n.offen > 0 && karteEl,
+        Q = [ring, zweifel, t, dach].filter(Boolean);
+      dran = Q.length && !FRAGEN.gewaehlt ? dran % Q.length : 0;
+      const q = Q[dran],
+        naechste = () => h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage')); // prettier-ignore
+      if (!schiebt) {
+        const a = document.activeElement,
+          feld = a && karteEl.contains(a) && a.dataset.feld;
+        karteEl.replaceChildren(...mitteKarte(n, Q.length > 1 && q === karteEl && naechste()));
+        if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
+      }
+      karteEl.hidden = !!q && q !== karteEl && !ausfall;
+      const N = [
+        frei && FRAGEN.wort(),
+        ...(q && q !== karteEl
+          ? [
+              q,
+              Q.length > 1 && h('div', { class: 'gp-fr-n' }, T('Frage {n} von {alle}', { n: dran + 1, alle: Q.length }), naechste()), // prettier-ignore
+              // (of when the photo is, and how high things were found to be: it stands in the card that is hidden now, and may be the only one there)
+              !zweifel && !ausfall && stand(),
+            ]
+          : []),
+      ].filter(Boolean);
+      fragEl.replaceChildren(...N);
+      fragEl.hidden = !N.length;
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);

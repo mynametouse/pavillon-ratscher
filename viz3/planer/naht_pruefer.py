@@ -150,6 +150,7 @@ SEITE = {
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl data-ptr="fine">
               <dt>Umschauen</dt><dd>Unten: „Plan“ von oben, „Vogelblick“ schräg, „Zu Fuß“ mittendrin. Hinter dem „?“ stehen die Tasten dazu.</dd>
+              <dt>Größer lesen</dt><dd><kbd>Strg</kbd> <kbd>+</kbd> vergrößert Schrift und Knöpfe, <kbd>Strg</kbd> <kbd>0</kbd> stellt es zurück. Der Planer rückt sich zurecht.</dd>
               <dt>Schnell anfangen</dt><dd>Links bei „Gärten“ und „Ecken“: eine Karte anklicken, und alles steht. Gefällt es dir nicht, nimmt <kbd>Strg</kbd> <kbd>Z</kbd> es zurück.</dd>
               <dt>Selbst setzen</dt><dd>Links aussuchen, dann in den Garten klicken. Ziehen verschiebt, <kbd>R</kbd> dreht, <kbd>Entf</kbd> löscht.</dd>
               <dt>Zeichnen</dt><dd>Wege, Beete, Hecken und Zäune mit gedrückter Maus ziehen, oder Punkt für Punkt klicken und am Ende doppelt.</dd>

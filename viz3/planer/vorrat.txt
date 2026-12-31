@@ -1,10 +1,10 @@
 # What every garden waits for before its first picture, largest first (paths of the website). bauen3d.py writes it into …/planer/vorrat.json, in front of it the program and what runs beside it,
 # and stops when a file is not there any more; vorholen.js puts it into the browser's cache while somebody is still on the map. Measured on 31.12.2026 with an empty cache: 35 MB, 18 on
 # the line, of which these are nine tenths (the check: planer_weg:eigen).
-bewuchs/blumen.png
+bewuchs/blumen.webp
 models/island_tree_02.glb.json
 hdri/day_1k.hdr.json
-bewuchs/beete.png
+bewuchs/beete.webp
 tex/lawn_nrm.jpg
 tex/needles_col.jpg
 tex/mossfloor_col.jpg

@@ -36,6 +36,8 @@ with lib.browser() as b:
     oeffne('?finder=wahrheit')
     s = Z(); alle = len(s['dinge']); u0 = unsicher()
     ck('something found, some of it uncertain, the neighbours only to look at', alle > 6 and len(u0) >= 3 and len(s['aussen']) > 0, f"{alle} things, {len(u0)} uncertain, {len(s['aussen'])} outside")
+    ck('one question at a time: first what stands along the border', pg.locator('[data-frage=ringsum]').is_visible() and not pg.locator('[data-tu=reihe]').is_visible() and 'Frage 1 von 3' in pg.inner_text('.gp-fr-n')); bild('0_frage'); enge.append(platz()); pg.click('[data-tu=frage]'); ruhe()
+    ck('… then what the photo leaves uncertain, with the way on to the next in its own row', pg.locator('.gp-fu-karte [data-tu=frage]').is_visible() and pg.locator('.gp-fr-n').count() == 0)
     ck('the panel counts it', 'Bäume' in satz() and f'Bei {len(u0)} bin ich nicht sicher' in pg.inner_text('.gp-fu-karte'), satz())
     farben = pg.evaluate("(() => { const c = document.querySelector('main canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return s.size; })()")
     ck('drawn on the photo', farben > 40, farben); bild('1_gefunden'); enge.append(platz())
