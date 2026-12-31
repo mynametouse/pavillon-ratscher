@@ -47,6 +47,7 @@ export const GAERTENSTIL = `
 .gp-knopf.pri{background:var(--t);border-color:var(--t);color:var(--p)!important}
 .gp-text{padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r)}
 .gp-text:hover{text-decoration-color:currentColor}
+@media (pointer:coarse){.gp-text{display:inline-flex;align-items:center;min-height:32px}}
 
 .gp-reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:18px 20px}
 .gp-blatt,.gp-beispiel{position:relative;min-width:0}
