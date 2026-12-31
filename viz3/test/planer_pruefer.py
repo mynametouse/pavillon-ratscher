@@ -65,7 +65,8 @@ with lib.browser() as b:
     ORTE = E("['Tor', 'Terrassentür', ...GPLAN.site().buildings.map(b => b.name)]")
     ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
     ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
-    E("GG.fenster && GG.fenster.zu && GG.fenster.zu()")
+    # (its window stands over the top of the picture, taller where the letters are wider: it had lain on the wall the lamp is meant for, 31.12.2026)
+    E("(() => { GG.zuFenster(); if (GGFENSTER.offen().some(w => w.id === 'ggpfade')) GG.tue('pfade'); })()"); pg.wait_for_function("!GGFENSTER.offen().length", timeout=30000)
 
     # --- a lamp on the wall of the own house, with the mouse
     S = E("""() => {
@@ -78,6 +79,10 @@ with lib.browser() as b:
       const R = GG.regale.flatMap(r => r.eintraege().map(e => ({ r, e }))).find(q => q.e.id === 'wandlaterne') || GG.regale.flatMap(r => r.eintraege().map(e => ({ r, e }))).find(q => /laterne/i.test(q.e.name) && /wand/i.test(q.e.id + q.e.name));
       return R ? [R.r.id, R.e.id, R.e.name] : null; }""")
     print('lamp:', S)
+    # (what the page looks like where something does not work – on a busy machine it had been different, and nobody could see how)
+    LAGE = """p => { const k = e => e ? (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0]) : null, B = document.getElementById('ggbib'), r = B && B.getBoundingClientRect(), a = p && document.elementFromPoint(p[0], p[1]);
+      return { bei: p && [k(a), k(a && a.closest('[id]'))], armiert: GG.armiert || null, ansicht: GG.ansichtNow(), mode: GAME.P.mode, fenster: GG.fenster || '', offen: window.GGFENSTER ? GGFENSTER.offen().map(w => w.id) : [], bib: B && [B.className, B.hidden, getComputedStyle(B).visibility, getComputedStyle(B).opacity, Math.round(r.width), Math.round(r.height)], nur: !!(window.GGNUR && GGNUR.an),
+        dialoge: [...document.querySelectorAll('dialog[open], [role=dialog]')].filter(e => e.getClientRects().length).map(e => k(e) + ' ' + e.innerText.slice(0, 60)), worte: [...document.querySelectorAll('.toast, .gg-geist-w, #gghin')].filter(e => e.getClientRects().length).map(e => e.innerText.slice(0, 90)), daten: { ...document.body.dataset }, dinge: GBAU.state.items.length }; }"""
     vor = E("GBAU.state.items.length"); neu = []
     for t in (0.2, 0.5, 0.8):
         p = E("""([r, id, t]) => { const R = GG.regale.find(q => q.id === r), e = R.eintraege().find(q => q.id === id), K = WAND; if (e.klick) e.klick(); else GG.arm(e.art || R.art || 'bau', e.id); GAME.step(0.05);
@@ -89,7 +94,9 @@ with lib.browser() as b:
             pg.mouse.move(p[0] - 3, p[1]); pg.mouse.move(*p); E(BILD); E("GAME.step(0.05)"); pg.mouse.click(*p); E(BILD); E("GAME.step(0.05)")
             if E("GBAU.state.items.length") > n0 or not E("!!GG.armiert"): break
             pg.wait_for_timeout(500)
+            print('   again:', json.dumps(E(LAGE, p), ensure_ascii=False)[:900], flush=True)
         E("GG.arm(null)")
+    if E("GBAU.state.items.length") == vor: lib.page_shot(pg, OUT, 'lampe_fehlt')
     L = E("""v => GBAU.state.items.slice(v).map(q => { const K = WAND, d = (q.x - K.a[0]) * K.n[0] + (q.y - K.a[1]) * K.n[1]; return { id: q.id, art: q.type || q.kind || q.art, ab: +d.toFixed(2) }; })""", vor)
     ck('a lamp hangs on the wall of the own house', len(L) >= 1 and all(-0.1 < q['ab'] < 0.5 for q in L), json.dumps(L))
     pg.wait_for_timeout(900); H = E("GG.hinweise().map(h => h.text)")
@@ -146,7 +153,8 @@ with lib.browser() as b:
     for _ in range(6):
         E("window.GGNUR && GGNUR.an && GGNUR.setze(false); GG.fenster === 'entwplus' || document.querySelector('#ggtop [data-gg=entwplus]').click(); 0"); pg.click('#ggpop [data-entwname]'); pg.keyboard.press('Control+a'); pg.keyboard.type('Am Hang')
         if E("(e => e && 'entwname' in e.dataset && e.value === 'Am Hang')(document.activeElement)"): break
-        pg.wait_for_timeout(700)
+        print('   again:', json.dumps(E(LAGE, None), ensure_ascii=False)[:900], E("(e => e && e.outerHTML.slice(0, 120))(document.activeElement)"), flush=True); pg.wait_for_timeout(700)
+    if not E("(e => !!e && e.getClientRects().length > 0)(document.querySelector('#ggbib input'))"): print('   no library:', json.dumps(E(LAGE, None), ensure_ascii=False)[:1200], flush=True); lib.page_shot(pg, OUT, 'bibliothek_fehlt')
     offen = E("GG.fenster"); pg.wait_for_selector('#ggbib input:visible', timeout=60000); r = pg.locator('#ggbib input:visible').first.bounding_box(); pg.mouse.click(r['x'] + 8, r['y'] + r['height'] / 2); pg.wait_for_timeout(400)
     Z = [offen, E("GG.fenster"), E("GBAU.draftName(GBAU.state.entw.cur)")]; ck('the drafts’ window goes with a click on the library', Z == ['entwplus', None, 'Am Hang'], json.dumps(Z))
     Z = E("document.querySelector('#ggtop [data-gg=kosten]').innerText + ' ' + document.querySelector('#ggtop [data-gg=kosten]').title"); ck('one price: nobody is asked for a forest of their own', '€' in Z and 'Holz' not in Z, Z)
