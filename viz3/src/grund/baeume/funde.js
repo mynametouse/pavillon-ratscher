@@ -390,6 +390,17 @@ export const FUNDE = (() => {
       g.fillStyle = '#23241f';
       g.fillText('?', p[0], p[1] + 0.8);
     }
+    // a side of the border that is ticked already in the question about it (nachfrage.js)
+    function haken(g, x, y) {
+      g.beginPath();
+      g.arc(x, y, 9, 0, 7);
+      g.fillStyle = '#3f7a37';
+      g.fill();
+      linie(g, '#fff', 1.6);
+      g.beginPath();
+      (g.moveTo(x - 4, y + 0.3), g.lineTo(x - 1.2, y + 3.2), g.lineTo(x + 4.2, y - 3.2));
+      linie(g, '#fff', 2);
+    }
     function male(g) {
       if (aus) return;
       const L = lage();
@@ -409,6 +420,7 @@ export const FUNDE = (() => {
         .sort((a, b) => REIHE.indexOf(a.typ) - REIHE.indexOf(b.typ) || (b.krone || 0) - (a.krone || 0));
       for (const d of D) male1(g, L, d, d.id === ueber && !werkzeug ? 'ueber' : '');
       for (const d of D) if (F.unsicher(d)) frage(g, L, d);
+      if (!sucht && !wahl && !werkzeug) for (const q of FRAGEN.angekreuzt().haken) haken(g, ...L.auf(...q));
       const d = wahl && Z.ding(wahl);
       // (the doors lie on the chosen house, too, but beneath its handles)
       if (d) (male1(g, L, d, 'wahl'), stiel(g, L, d));
@@ -842,10 +854,11 @@ export const FUNDE = (() => {
         },
         neu,
       });
-    // a side of the border under a place, where nothing else is meant (a meadow that ends there is not)
+    // a side of the border under a place, where nothing else is meant (a meadow that ends there is not, and a hedge that is ticked in the question about the border means its side)
     const seiteBei = (p, L, id) => {
-      const d = id && Z.ding(id);
-      return !werkzeug && !strich && (!d || d.typ === 'flaeche') ? 8 / L.mass : 0;
+      const d = id && Z.ding(id),
+        an = d && FRAGEN.angekreuzt().dinge.includes(d);
+      return !werkzeug && !strich && (!d || an || d.typ === 'flaeche') ? 8 / L.mass + (an ? 2 : 0) : 0;
     };
     // the sign under the pointer (a finger needs more room), or a place on a wall: a plant or a fence in front of it is meant first
     const tuerBei = ev => (werkzeug || strich ? null : TUER.bei(ev.px, ev.e && ev.e.pointerType === 'touch' ? 9 : 3));

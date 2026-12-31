@@ -54,6 +54,7 @@ export const FUNDESTIL = `
 .gp-fr-n .gp-fu-link{color:var(--i);font-size:12.5px}
 .gp-fr .gp-fu-wz{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
 .gp-fr .gp-fu-wz button{padding-inline:0;font-size:12px;letter-spacing:-.005em}
+.gp-fr .gp-fu-wz .gp-fr-ja{grid-column:1/-1}
 .gp-fr[data-frage=dach] .gp-fu-wz button{font-size:11.5px;letter-spacing:-.02em}
 /* what one can set */
 .gp-fu-tipp{min-height:19px;margin-bottom:8px!important;font-weight:600}
