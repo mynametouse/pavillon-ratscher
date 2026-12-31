@@ -735,8 +735,46 @@ export const GG = (() => {
     if (G.html[k] === h) return false;
     G.html[k] = h;
     if (tausche) tausche(el, h);
-    else el.innerHTML = h;
+    else {
+      const w = schreibt(el);
+      el.innerHTML = h;
+      if (w) schreibWeiter(el, w);
+    }
     return true;
+  }
+  // a window drawn anew while one writes in it (a price has come, a minute has passed): the field keeps its words, its mark and the keys. Without that the rest of „Am Hang“ were
+  // shortcuts – H compares with today, G puts all menus away (31.12.2026, a slow machine)
+  let gesagt = null; // the last field that told of its change, and what stood in it
+  function schreibt(el) {
+    const a = document.activeElement;
+    if (!a || !el.contains(a) || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) return null;
+    if (/^(checkbox|radio|range|color|button|submit|file)$/.test(a.type)) return null;
+    // (what was typed has been taken: the keys belong to the garden again, as ever)
+    if (gesagt && gesagt.t === a && gesagt.w === a.value) return null;
+    const w = { tag: a.tagName, marken: [...a.attributes].filter(q => /^(data-|name$|id$)/.test(q.name)), wert: a.value, neu: a.value !== a.defaultValue, von: null, bis: null }; // prettier-ignore
+    try {
+      [w.von, w.bis] = [a.selectionStart, a.selectionEnd];
+    } catch (e) {}
+    return w.marken.length ? w : null;
+  }
+  function schreibWeiter(el, w) {
+    const f = el.querySelector(w.tag + w.marken.map(q => `[${q.name}="${CSS.escape(q.value)}"]`).join(''));
+    if (!f) return;
+    if (w.neu) f.value = w.wert;
+    f.focus({ preventScroll: true });
+    try {
+      if (w.von !== null) f.setSelectionRange(w.von, w.bis);
+    } catch (e) {}
+    if (!w.neu) return;
+    // (the browser tells of a change only when the hand made it in this very field)
+    f.addEventListener(
+      'blur',
+      () => {
+        if ((gesagt && gesagt.t === f && gesagt.w === f.value) || !f.isConnected || f.value === f.defaultValue) return;
+        f.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      { once: true }
+    );
   }
   function make() {
     if (G.el.top) return;
@@ -771,6 +809,8 @@ export const GG = (() => {
       else if (e.target.closest('[data-armx]')) arm(null);
       else if (e.target.closest('[data-taste]')) GGFINGER.druecke(e.target.closest('[data-taste]').dataset.taste);
     });
+    for (const e of [G.el.eig, G.el.pop, G.el.bib])
+      e.addEventListener('change', ev => (gesagt = { t: ev.target, w: ev.target.value }), true);
     G.el.pop.addEventListener('click', onPop);
     G.el.pop.addEventListener('change', e => {
       if (e.target && e.target.dataset && 'entwname' in e.target.dataset) {
@@ -1637,7 +1677,9 @@ export const GG = (() => {
           document.activeElement.blur();
           stop();
         }
-        return;
+        // (a letter is no part of a number: R turns what is chosen, also while the mark stands in a field of its size)
+        if (feld.type !== 'number' || !/^[a-df-z]$/.test(k) || e.ctrlKey || e.metaKey || e.altKey) return;
+        feld.blur();
       }
       const mod = e.ctrlKey || e.metaKey;
       // natur-menue: „Nur der Garten“ – what is chosen lets go, then the menus come back (not a window one does not see)
