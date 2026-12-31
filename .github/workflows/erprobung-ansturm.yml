@@ -1,5 +1,5 @@
-# The dress rehearsal of the product test (tools/erprobung/ansturm.py): 17 machines with three visitors each, all within a minute, each with a plot of his own on the real map. For a branch
-# ansturm/<name>; the address stands in tools/erprobung/ansturm.txt. Once before the test, and again only when something of weight has changed: the maps are other people's machines
+# The dress rehearsal of the product test (tools/erprobung/ansturm.py): 17 machines with up to three visitors each, all within a minute, each with a plot of his own on the real map. For a
+# branch ansturm/<name>; in tools/erprobung/ansturm.txt stand the address and how many visitors a machine takes (3 for the crowd, 1 to see how fast and how good it is). Once before the test, and again only when something of weight has changed: the maps are other people's machines
 name: Generalprobe
 
 on:
@@ -17,6 +17,7 @@ jobs:
     outputs:
       start: ${{ steps.t.outputs.start }}
       adresse: ${{ steps.t.outputs.adresse }}
+      je: ${{ steps.t.outputs.je }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +28,7 @@ jobs:
           for i in 1 2 3 4 5 6; do curl -sf -o /dev/null --max-time 20 "$A/" && break; sleep 10; done
           curl -sf -o /dev/null --max-time 20 "$A/"
           echo "adresse=$A" >> "$GITHUB_OUTPUT"
+          echo "je=$(sed -n 2p tools/erprobung/ansturm.txt)" >> "$GITHUB_OUTPUT"
           echo "start=$(( $(date +%s) + 240 ))" >> "$GITHUB_OUTPUT"
 
   besuch:
@@ -48,7 +50,7 @@ jobs:
       - run: |
           pip install -q playwright
           timeout 200 python -m playwright install chromium
-      - run: python tools/erprobung/ansturm.py besuch "${{ needs.los.outputs.adresse }}" ${{ matrix.nr }} 17 3 ${{ needs.los.outputs.start }}
+      - run: python tools/erprobung/ansturm.py besuch "${{ needs.los.outputs.adresse }}" ${{ matrix.nr }} 17 ${{ needs.los.outputs.je }} ${{ needs.los.outputs.start }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
