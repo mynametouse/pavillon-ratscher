@@ -61,8 +61,8 @@
   fahrt('h6', 2.6, async () => { await steht('rosengarten', 690); await P.ding('vs-modul', 12.5, 1.5, 205); return [welt([15.3, -2.6, 0.75, 12.5, 1.5, 0.95, 46, 4.4]), welt([14.2, -2.9, 0.9, 12.5, 1.5, 1.0, 44, 4.4])]; }, { proben: 6, blende: 0.014, gang: geh });
   // ---- after a picture somebody liked: the hammock ----
   fahrt('i1', 3, async () => {
-    await steht('rosengarten', 1090); if (window.GG && GG.arm) GG.arm('szene', 'haengematte'); Object.assign(GGSZENEN.S, { dreh: null, g: 1 }); GGSZENEN.lege(12.4, 2.2); GGSZENEN.setze(); await P.warte(() => GBAU.state.items.some(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))), 20); P.step(20, 0.05);
-    const h = GBAU.state.items.find(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))) || { x: 12.4, y: 2.2 }; P.sag('Matte', h.typ, h.x, h.y, h.az); return [welt([h.x + 4.6, h.y - 3.4, 1.45, h.x, h.y, 0.85, 44, 5.6]), welt([h.x + 3.9, h.y - 2.4, 1.3, h.x, h.y, 0.85, 42, 4.6])];
+    await steht('rosengarten', 985); if (window.GG && GG.arm) GG.arm('szene', 'haengematte'); Object.assign(GGSZENEN.S, { dreh: null, g: 1 }); GGSZENEN.lege(12.4, 2.2); GGSZENEN.setze(); await P.warte(() => GBAU.state.items.some(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))), 20); P.step(20, 0.05);
+    const h = GBAU.state.items.find(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))) || { x: 12.4, y: 2.2 }; P.sag('Matte', h.typ, h.x, h.y, h.az); const um = (g, r, z, fov) => welt([h.x + Math.sin((g * Math.PI) / 180) * r, h.y + Math.cos((g * Math.PI) / 180) * r, z, h.x, h.y, 0.85, fov, r - 0.2]); return [um(294, 5.3, 1.5, 47), um(276, 4.8, 1.42, 46), um(258, 4.3, 1.35, 45)];
   }, { gang: geh });
   // ---- what grows to eat ----
   fahrt('k1', 3.2, async () => { await steht('selbstversorger', 1010); P.tag(8, 12); return [welt([15.0, 2.6, 1.5, 12.8, 7.2, 0.75, 44, 3.4]), welt([14.2, 3.4, 1.35, 12.8, 7.2, 0.8, 41, 3.0])]; }, { proben: 6, blende: 0.013, gang: geh });

@@ -20,7 +20,7 @@ def adresse(f, sek=4.0):
     for n in range(N):
         t = n / FPS; i = int(np.clip((t - 0.55) / 0.082 + 0.5 * math.sin(t * 9), 0, text)) if t > 0.55 else 0; im = knopf if t > 3.05 else L[i]
         if n and i != vor and i: tasten.append(round(t, 3))
-        vor = i; s = 1.0 + 0.95 * weich(t / 1.5) + 0.05 * t; cx, cy = 0.5 + (0.215 - 0.5) * weich(t / 1.5), 0.5 + (0.47 - 0.5) * weich(t / 1.5)
+        vor = i; s = 1.0 + 0.95 * weich(t / 1.5) + 0.05 * t; cx, cy = 0.075, 0.54
         y = naeher(im, s, cx, cy); X = lambda x, y_: ((x - cx * B) * s + cx * B, (y_ - cy * H) * s + cy * H); a, b, c = X(fx + fw * 0.55, fy + 130), X(fx + fw * 0.6, fy + 95), X(kx + kw * 0.56, ky + kh * 0.62)
         p = weg([(0, *a), (2.35, *b), (3.12, *c)], t); y = look(y, 'papier'); maus(y, *p, druck=(t - 3.3) / 0.5 if t > 3.3 else None, k=weich((t - 0.2) / 0.4))
         if t > sek - 0.28: y = cv2.addWeighted(y, 1 - weich((t - sek + 0.28) / 0.28), flug_bild(0.0), weich((t - sek + 0.28) / 0.28), 0)
@@ -40,10 +40,15 @@ def drauf(y, bild, q, z, k=1.0, maske=None):
     a = cv2.warpAffine(bild, M, (B, H), flags=f); m = cv2.warpAffine(_m if maske is None else maske, M, (B, H), flags=cv2.INTER_LINEAR)[..., None] * k; return (y.astype(np.float32) * (1 - m) + a.astype(np.float32) * m).astype(np.uint8)
 def flug_bild(k):
     """k 0 … 1 of the way (not of the time)"""
-    k = min(1, max(0, k)); z = ort(k); L = N_FLUG - 1; n = min(range(L + 1), key=lambda j: abs(U[j] - k)); y = drauf(lies(K + f'flug/{n:04d}.jpg'), lies(K + f'flug/{n:04d}.jpg'), ort(U[n]), z, 1.0, np.ones((H, B), np.float32))
-    for i in (12, 18, 24, 30, 36, 42, 48, 54):
+    k = min(1, max(0, k)); z = ort(k)
+    if os.path.isdir(K + 'flug_echt'):  # (every picture of the way from the offices themselves)
+        n = min(range(N_FLUG), key=lambda j: abs(U[j] - k)); return drauf(np.zeros((H, B, 3), np.uint8), lies(K + f'flug_echt/{n:04d}.jpg'), ort(U[n]), z, 1.0, np.ones((H, B), np.float32))
+    n = min(range(N_FLUG), key=lambda j: abs(U[j] - k)); eins = np.ones((H, B), np.float32); y = drauf(lies(K + f'flug/{n:04d}.jpg'), lies(K + f'flug/{n:04d}.jpg'), ort(U[n]), z, 1.0, eins)
+    if 9.3 < z[2] < 15.2:  # where tiles are missing here: the kept picture before, and the next one growing into it
+        j = max(i for i in range(0, 61, 6) if ort(i / 60)[2] <= z[2]); a = drauf(y, still(j), ort(j / 60), z, 1.0, eins); y = cv2.addWeighted(y, 1 - weich((z[2] - 9.3) / 0.6), a, weich((z[2] - 9.3) / 0.6), 0) if z[2] < 14.9 else y
+    for i in (18, 24, 30, 36, 42, 48, 54):
         q = ort(i / 60); d = q[2] - z[2]
-        if -0.55 < d < 1.9: y = drauf(y, still(i), q, z, weich((d + 0.55) / 0.5) * weich((1.9 - d) / 0.5))
+        if -0.2 < d < 1.5: y = drauf(y, still(i), q, z, weich((d + 0.2) / 0.3) * weich((1.5 - d) / 0.35))
     e = lies(K + 'grenze/0001.jpg'); d = 20 - z[2]
     if d < 2.4: y = drauf(y, e, ort(1.0), z, weich((2.4 - d) / 0.6))
     return y
