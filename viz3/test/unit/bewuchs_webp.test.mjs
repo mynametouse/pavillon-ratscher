@@ -26,6 +26,8 @@ test('a WebP with transparency, of the same size in pixels, a quarter of the wei
     }
 });
 test('both programs that draw them ask for the small one first and keep the other as a way out', () => {
-  assert.match(readFileSync(wo('src/bewuchs/bw_blume.js'), 'utf8'), /lade\(file\.replace\('\.png', '\.webp'\)\)\.then\(im => im \|\| lade\(file\)\)/);
+  const blume = readFileSync(wo('src/bewuchs/bw_blume.js'), 'utf8'); // (before both a page may name one that is lighter still: window.LEICHT)
+  assert.match(blume, /webp = file\.replace\('\.png', '\.webp'\)/);
+  assert.match(blume, /return \(await lade\(webp\)\) \|\| lade\(file\);/);
   assert.match(readFileSync(wo('src/gbau/gb_karten.js'), 'utf8'), /hole\(A\.bild\.replace\('\.png', '\.webp'\)\)\.then\(t => t \|\| hole\(A\.bild\)\)/);
 });

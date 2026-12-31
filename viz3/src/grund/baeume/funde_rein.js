@@ -114,6 +114,7 @@ export const FUNDEREIN = (() => {
       ['garage', 'Garage'],
       ['carport', 'Carport'],
       ['schuppen', 'Schuppen'],
+      ['laube', 'Laube'],
       ['gewaechshaus', 'Gewächshaus'],
     ],
     dach: [
@@ -279,6 +280,7 @@ export const FUNDEREIN = (() => {
     garage: [6, 3, 'flach', 2.7, 0],
     carport: [5.5, 3, 'flach', 2.4, 0],
     schuppen: [3, 2.5, 'pult', 2.1, 0.2],
+    laube: [6, 4, 'sattel', 2.2, 0.2], // (24 m²: the largest an allotment may have)
     gewaechshaus: [3, 2.5, 'sattel', 1.7, 0.28],
   };
   const alsArt = (art, kurz) => {
@@ -325,10 +327,10 @@ export const FUNDEREIN = (() => {
       s = Math.sin(a);
     return mitGrundriss(d, P.map(q => p2([m[0] + (q[0] - m[0]) * c - (q[1] - m[1]) * s, m[1] + (q[0] - m[0]) * s + (q[1] - m[1]) * c]))); // prettier-ignore
   }
-  // only what a hand has set has corners to pull: an official outline is measured better than anybody can see it in the photo
-  const formbar = d => d.typ === 'haus' && d.quelle === 'hand' && istRechteck(d);
+  // only what a hand has set has corners to pull, and a hut that was itself read from the photo: an official outline is measured better than anybody can see it there
+  const formbar = d => d.typ === 'haus' && (d.quelle === 'hand' || d.quelle === 'luftbild') && istRechteck(d);
   // a house drawn by hand is newer than the photo: what grew where it stands now is gone (a hut may well stand below a crown)
-  const neubau = d => formbar(d) && GBFORM.inhalt(d.grundriss) >= 20,
+  const neubau = d => d.quelle === 'hand' && formbar(d) && GBFORM.inhalt(d.grundriss) >= 20,
     verbaut = (p, H) => pflanze(p) && p.quelle !== 'hand' && H.some(d => GBFORM.drin(d.grundriss, p.x, p.y));
   // the handle that turns it stands m metres outside its third side
   function drehGriff(d, m) {
@@ -577,7 +579,12 @@ export const FUNDEREIN = (() => {
     }
     function ersetze(id, d) {
       const a = ding(id);
-      if (a && d && d !== a) tu(mitDing(id, { ...d, sicher: 1 }));
+      if (!a || !d || d === a) return;
+      const o = { ...d, sicher: 1 };
+      if (d.typ !== 'haus' || d.quelle !== 'luftbild') return tu(mitDing(id, o));
+      // (a hut read from the photo that somebody has put elsewhere is theirs from now on: another look at the photo does not set it at its old place again)
+      o.quelle = 'hand';
+      tu({ ...mitDing(id, o), entfernt: [...stand.entfernt, ...notiz(a)] });
     }
     function aendere(id, werte) {
       const a = ding(id);
