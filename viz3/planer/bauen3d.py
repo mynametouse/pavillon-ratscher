@@ -16,7 +16,7 @@ VIZ = os.path.dirname(HIER)
 SRC = os.path.join(VIZ, 'src')
 sys.path[:0] = [HIER, os.path.join(HIER, 'leicht')]
 import naht
-from machen import sha
+import machen
 
 ziel = os.path.abspath(sys.argv[1])
 schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
@@ -157,11 +157,11 @@ def leichte():
     aus, alt = {}, []
     for p, e in D.items():
         q = os.path.join(ziel, '..', p)
-        if not (sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
+        if not (machen.sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
         teile = e['wie'].split()[0]
-        for t in teile.replace('o', ''):
-            f = os.path.join(ziel, 'leicht', t, os.path.splitext(p)[0] + '.avif')
-            os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(os.path.join(HIER, 'leicht', t, os.path.splitext(p)[0] + '.avif'), f)
+        for t in teile:
+            f = os.path.join(ziel, 'leicht', t, machen.name(p))
+            os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(machen.ziel(p, t), f)
         aus[p] = teile + ('#' + e['ton'] if 'ton' in e else '')
     if alt: print(f'planer: WARNING: {len(alt)} light pictures belong to an older original and are left out, the pictures themselves come (python3 viz3/planer/leicht/machen.py): ' + ', '.join(alt[:6]), file=sys.stderr)
     os.makedirs(os.path.join(ziel, 'leicht'), exist_ok=True)

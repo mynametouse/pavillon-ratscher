@@ -10,6 +10,7 @@ import { $, BASE, cam, stage } from '../core/head.js';
 import { DOOR, G, ORT, P } from '../game/walkable.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { opt } from '../game/player.js';
+import { TEMPO } from '../grund/tempo/an.js';
 // the short notice (core/meldung.js); muss: it has to be read and is not pushed away by the next one
 export const toast = (msg, ms, muss) => MELDUNG.zeig(msg, ms, muss);
 // The one-time "Neu: …" hints (each marked as seen by its SAVE.once when it is queued). Since 23.10.2026 (Falko on the iPhone: the hints kept
@@ -63,6 +64,7 @@ export function setSound(v) {
 }
 $('soundbtn')?.addEventListener('click', () => setSound(!opt.sound));
 const gesture = e => {
+  if (TEMPO.an && !e.isTrusted) return; // (a click the page makes itself is nobody's tap)
   if (e.target && e.target.closest && e.target.closest('#soundbtn')) return;
   if (opt.sound) audio.enable(true);
 };
@@ -140,7 +142,7 @@ export const audio = (() => {
     tmr.push(setTimeout(fn, ms));
     if (tmr.length > 60) tmr.splice(0, 30);
   };
-  let lager = null; // V63: on a phone, what unpacks a sound when it is asked for (audio/ton_lager.js)
+  let lager = null; // V63: on a phone, and wherever loading counts (grund/tempo), what unpacks a sound when it is asked for (audio/ton_lager.js)
   const liegt = k => BUF[k] && BUF[k].length,
     has = k => (lager && lager.hole(k), liegt(k));
   const pick = k => BUF[k][Math.floor(Math.random() * BUF[k].length)];
@@ -315,12 +317,14 @@ export const audio = (() => {
     later(() => {
       if (!has('amb_wind')) startSynthWind();
     }, 2500);
-    if (GERAET.leicht) {
+    if (GERAET.leicht || TEMPO.an) {
       lager = tonLager({
         ctx,
         man: SNDMAN,
         saetze: (window.VOICEMAN && VOICEMAN.lines) || [],
         basis: BASE + 'snd/',
+        rate: GERAET.leicht ? 24000 : ctx.sampleRate,
+        leicht: u => (GERAET.leicht && window.LEICHT ? window.LEICHT.fuer(u) : null),
         da(kind, buf) {
           (BUF[kind] || (BUF[kind] = [])).push(buf);
           if (kind.startsWith('amb_')) startLoops();
