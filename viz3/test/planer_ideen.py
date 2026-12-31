@@ -61,7 +61,8 @@ def tasten(pg, png):
     """the same as somebody does it: a picture in the clipboard of the browser, and the two keys"""
     pg.evaluate("async b => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/png' }) })])", base64.b64encode(png).decode()); pg.keyboard.press('Control+v')
 # (the page is there when it has been drawn: that happens with the next picture, a moment after it was asked for)
-AUF = lambda pg, s: pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte && document.querySelector('#gpideen').dataset.seite === '{s}'")
+# (it is drawn in the next frame, and on a machine without graphics that one takes its time)
+AUF = lambda pg, s: (pg.wait_for_function(f"IDEEN.U.seite === '{s}' && !IDEEN.U.warte && document.querySelector('#gpideen').dataset.seite === '{s}'"), pg.evaluate("() => new Promise(ja => requestAnimationFrame(() => requestAnimationFrame(() => ja(true))))"))
 FERTIG = lambda pg: pg.wait_for_function('!IDEEN.U.brett.laeuft', timeout=150000)
 def HAT(pg, name):
     try: pg.wait_for_function("n => !IDEEN.U.warte && [...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].some(e => e.innerText.trim() === n)", arg=name, timeout=60000); return True
