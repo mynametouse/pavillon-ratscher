@@ -102,6 +102,17 @@ test('the same slope among gables stays, and so does any real gable', () => {
   for (const h of DACHPROBE.pruefe(L).slice(1)) assert.ok(h.dach === 'sattel' && !h.dachGeschaetzt);
 });
 
+test('a slight slope to several sides is none, whatever stands around; a pent roof may be slight', () => {
+  // (as the official model tells the Haus am Horn in Weimar, a flat roof with a raised middle: 7° to all four sides)
+  const walm = (x, y, b, t, u, o) => haus(x, y, b, t, 'walm', Math.round((Math.atan2(o - u, t / 2) * 180) / Math.PI), u, o, { flaechen: [[[x, y, u], [x + b, y, u], [x + b / 2, y + t / 2, o]], [[x + b, y, u], [x + b, y + t, u], [x + b / 2, y + t / 2, o]], [[x + b, y + t, u], [x, y + t, u], [x + b / 2, y + t / 2, o]], [[x, y + t, u], [x, y, u], [x + b / 2, y + t / 2, o]]] }), // prettier-ignore
+    pult = haus(0, 0, 12, 9, 'pult', 7, 3.2, 4.3, { flaechen: [[[0, 0, 3.2], [12, 0, 3.2], [12, 9, 4.3], [0, 9, 4.3]]] }), // prettier-ignore
+    unter = h => DACHPROBE.pruefe([h, ...viertel((x, y) => sattel(x, y, 11, 9, 6, 11))])[0],
+    a = unter(walm(0, 0, 12.7, 12.7, 3.4, 4.2));
+  assert.equal(a.dach, 'flach');
+  assert.ok(a.first > 3.5 && a.first < 3.9 && a.dachGeschaetzt, JSON.stringify([a.first, a.dachGeschaetzt]));
+  assert.equal(unter(pult).dach, 'pult');
+  assert.equal(unter(walm(0, 0, 12.7, 12.7, 3.4, 4.9)).dach, 'walm'); // 13°
+});
 test('a tree over one house of a flat row', () => {
   const reihe = [0, 1, 2, 3, 4].map(i => flach(7 * i, 0, 7, 11, 6 + 0.02 * i));
   reihe[2] = sattel(14, 0, 7, 11, 8.4, 16.5);

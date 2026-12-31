@@ -7,7 +7,7 @@
 //   await FRISCH.voraus(packet, { abbruch, and what NETZ.mach takes }) → true: the very same files have been fetched, behind everything else under way, and read by nobody. The
 //       service lets the browser keep them for a day, so they are there when the garden opens (they weigh 2 to 5 MB; planer/weiter.js, step 3). Never throws
 //   FRISCH.lege(packet, houses, quelle) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house;
-//       so do the doors somebody has set, each at the part of the house it is nearest to
+//       so do the doors somebody has set, each at the part of the house it is nearest to. What the official model does not have yet looks like its neighbours (nachbardach.js)
 //   FRISCH.geprueft(official houses, photo?) → the same without roofs that cannot be right: a tree over a garage, a slope on a flat roof (passend.js, dachprobe.js, dachlicht.js). What was
 //       put right or is in doubt says dachGeschaetzt
 //   FRISCH.offen(house) → will it get its true roof?
@@ -19,6 +19,7 @@ import { DACHLICHT } from './dachlicht.js';
 import { DACHPROBE } from './dachprobe.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
+import { NACHBARDACH } from './nachbardach.js';
 import { NETZ } from './netz.js';
 import { PASSEND } from './passend.js';
 export const FRISCH = (() => {
@@ -84,10 +85,14 @@ export const FRISCH = (() => {
         return q;
       };
     if (!ersetzt) return paket;
+    // what nobody measured looks like its street
+    const L = [...nach.values()].flat(),
+      wie = new Map(NACHBARDACH.rate(L).map((h, i) => [L[i], h])),
+      alleNeu = d => nach.get(d).map(h => wie.get(h));
     return {
       ...paket,
-      bestand: paket.bestand.flatMap(d => nach.get(d) || [d]),
-      umgebung: { ...paket.umgebung, haeuser: ((paket.umgebung && paket.umgebung.haeuser) || []).flatMap(d => nach.get(d)).map(einfach) }, // prettier-ignore
+      bestand: paket.bestand.flatMap(d => (nach.has(d) ? alleNeu(d) : [d])),
+      umgebung: { ...paket.umgebung, haeuser: ((paket.umgebung && paket.umgebung.haeuser) || []).flatMap(alleNeu).map(einfach) }, // prettier-ignore
       quellen: [...(paket.quellen || []), ...(quelle ? [quelle] : [])],
     };
   }
