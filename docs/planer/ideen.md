@@ -15,7 +15,8 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 | Pinterest oder Instagram, ein Bild | Win+Umschalt+S, Bild einrahmen, Strg+V (bei Pinterest geht auch Rechtsklick, „Bild kopieren“, Strg+V) | wird erkannt, „In meinen Garten“ baut die Ecke |
 | eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), jedes erkannt: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
 | Link einer öffentlichen Pinnwand | Strg+V | alle Bilder zum Ansehen (höchstens 50). Erkannt wird nur, was in Worten dabeisteht, siehe unten; das Fenster sagt es und nennt den Ausschnitt |
-| Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link: Es zählt die Beschreibung, die Pinterest mitgibt |
+| Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link eines Bildes |
+| Link eines einzelnen Bildes bei Pinterest | Strg+V, dann Rechtsklick auf das Bild, „Bild kopieren“, Strg+V | der Link zeigt nur das Bild und diese zwei Handgriffe; nach den Worten dazu geht es erst auf Wunsch weiter |
 | Link einer Themenseite oder Suche („…/ideas/feuerstelle-garten-pergola/…“) | Strg+V | die Worte in der Adresse werden zur Ecke |
 | Link eines Instagram-Beitrags | Strg+V | zeigt ihn auf Wunsch groß zum Einrahmen |
 | Foto, Katalog, Webseite | ziehen, kopieren, Datei wählen | wie ein Bild |
@@ -46,14 +47,15 @@ Der Ordner hängt an keinem Ort und kann in Falkos Garten übernommen werden. F�
 
 - **Fremde Bilder reisen nie mit.** In Link und Datei steht nur ein Kürzel mit Form, Maß und Farbe (`eigen-…`); auf einem anderen Gerät steht dort eine schlichte Form.
 - **Nichts verlässt den Browser von selbst.** Nur Pinterest wird gefragt, und nur nach einem Link, den jemand einfügt. Ein Instagram-Beitrag wird erst nach einem Klick gezeigt.
-- **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
+- **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Beim Link eines einzelnen Bildes rät der Planer seit dem 31.12.2026 nicht mehr aus den Worten: Der erste echte Versuch, ein Gewächshaus aus alten Fenstern, wurde so zu einem „Gewächshaus mit bepflanzter Schubkarre“. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
 - **Instagram wird nicht ausgelesen:** Die Bedingungen von Meta verbieten es, und für Gemerktes gibt es keine Schnittstelle. Deshalb der eigene Bildausschnitt.
 - **Tests fragen Pinterest und Instagram nicht:** Beide sperren Programme in ihrer `robots.txt`. `planer_ideen` spielt ihre Antworten nach. Das Echte prüft ein Mensch.
 - **Kein Dienst für 3D-Modelle aus Bildern.** Ob einer genannt wird, entscheidet Falko, weil das Bild dann an andere geht (`DIENST` in `id_ding.js`, leer).
 
 ## Wie gut es erkennt
 
-Geprüft an 5.671 Gartenfotos, die das Modell nie gesehen hat: Wo Menschen zu einem Foto eine Angabe gemacht haben, stimmten 82 % der Nennungen (591 bestätigt, 126 widerlegt). Zehn Bilder einer Pinnwand dauern auf einem freien Rechner 2,5 s. Schwach: Gewächshaus gegen Pavillon, einzelne Staudenarten und Bilder, die der Planer selbst gezeichnet hat, denn gelernt hat es an Fotos.
+Geprüft an 5.671 Gartenfotos, die das Modell nie gesehen hat: Wo Menschen zu einem Foto eine Angabe gemacht haben, stimmten 82 % der Nennungen (591 bestätigt, 126 widerlegt). Zehn Bilder einer Pinnwand dauern auf einem freien Rechner 2,5 s. Schwach: einzelne Staudenarten und Bilder, die der Planer selbst gezeichnet hat, denn gelernt hat es an Fotos.
+**Gewächshaus und Wintergarten** (31.12.2026): Beide Namen stehen füreinander (`STATT` in `id_sicht.js`), und wo das Modell beide sicher sah, warf jeder den anderen hinaus. Jetzt nimmt der sicherere dem anderen den Platz, und nur einer, der selbst an ist. Auf 1.500 fremden Gartenfotos sind von 18 mit Gewächshaus nun 14 erkannt, vorher 8, ohne eine falsche Nennung mehr (widerlegt 103, wie zuvor).
 Das Modell entstand mit `viz3/extra/planer-ideen/werkstatt/`. Ein größeres (rund 20 MB) ist begonnen; der Tausch beträfe nur `viz3/planer/blick/`.
 
 ## Quellen und Lizenzen
