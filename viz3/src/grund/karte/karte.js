@@ -43,9 +43,10 @@ export const KARTE = (() => {
 .gk-mass i{display:block;height:5px;margin-top:2px;border:2px solid #fff;border-top:0;filter:drop-shadow(0 0 1.5px #000)}
 .gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:color-mix(in srgb,var(--gkp) 90%,transparent);border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
 .gk-quellen a{color:inherit}
+.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:22px;padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
-@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}}
+@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block}.gk-quellen.zu .gk-lang{display:none}}
 .gk-hinweis button{border:1px solid var(--gkl);background:var(--feld,#fff);border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
 `;
   const VON = 5.4,
@@ -673,7 +674,20 @@ export const KARTE = (() => {
       mass = mach('div', 'gk-mass', fussEl),
       massText = mach('span', '', mass),
       massStrich = mach('i', '', mass),
-      quellen = mach('div', 'gk-quellen', fussEl);
+      quellen = mach('div', 'gk-quellen', fussEl),
+      quellenLang = mach('span', 'gk-lang', quellen);
+    // on a phone five lines of sources would lie on a third of the map: they are read out in full at first, then one short line stands for them, and a tap opens them again
+    const quellenKurz = mach('button', 'gk-kurz', quellen);
+    quellenKurz.type = 'button';
+    quellenKurz.textContent = T('© BKG, Länder, OpenStreetMap');
+    const klappe = zu => {
+      quellen.classList.toggle('zu', zu);
+      quellenKurz.setAttribute('aria-expanded', String(!zu));
+    };
+    klappe(false);
+    let vonHand = false; // (whoever has tapped it decides from then on)
+    quellenKurz.addEventListener('click', () => ((vonHand = true), klappe(!quellen.classList.contains('zu'))));
+    W.setTimeout(() => !tot && !vonHand && klappe(true), 7000);
     const extra = new Map(); // sources of other parts (parcels, search): name → [{ text, link }]
     function fuss() {
       const mpp = meterProPx(),
@@ -684,11 +698,11 @@ export const KARTE = (() => {
       const nimm = q => q && !Q.some(p => p.text === q.text) && Q.push(q);
       for (const L of sichtbar().reverse()) L.quellen(ort()).forEach(nimm);
       for (const q of extra.values()) q.forEach(nimm);
-      quellen.textContent = '';
+      quellenLang.textContent = '';
       Q.forEach((q, i) => {
-        if (i) quellen.append(' · ');
-        if (!q.link) return quellen.append(q.text);
-        const a = mach('a', '', quellen);
+        if (i) quellenLang.append(' · ');
+        if (!q.link) return quellenLang.append(q.text);
+        const a = mach('a', '', quellenLang);
         a.href = q.link;
         a.target = '_blank';
         a.rel = 'noopener';

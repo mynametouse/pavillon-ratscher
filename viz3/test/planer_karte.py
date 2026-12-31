@@ -282,6 +282,9 @@ with lib.browser() as b:
     ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
     pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)
     ck('on a phone nobody is asked to click', 'Tipp auf dein Grundstück' in sagt(pg) and 'lick' not in sagt(pg), sagt(pg)[:300])
+    pg.wait_for_function("document.querySelector('.gk-quellen').classList.contains('zu')", timeout=12000); h = pg.evaluate("document.querySelector('.gk-quellen').offsetHeight")
+    ck('on a phone the sources fold into one line after they have been read', h <= 30 and 'BKG' in pg.inner_text('.gk-quellen'), h); pg.locator('.gk-kurz').tap(); q = pg.inner_text('.gk-quellen'); pg.locator('.gk-kurz').tap()
+    ck('… and a tap opens them', 'GDI-Th' in q and 'Flurstücke' in q and pg.evaluate("document.querySelector('.gk-quellen').offsetHeight") <= 30, q)
     pg.get_by_role('button', name='Selbst zeichnen').tap(); punkte = lambda: len(stand(pg)['P'])
     # (the second corner lies beneath the switch and beside the plus and minus: nothing to be seen there, so the map takes it)
     ECKEN = [(60, 130), (290, 135), (300, 290), (70, 280)]; wo = pg.evaluate("PLANER.karte.vomBild([60, 130 - PLANER.karte.el.getBoundingClientRect().top])"); n = []

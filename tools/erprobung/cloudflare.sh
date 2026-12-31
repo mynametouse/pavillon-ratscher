@@ -19,6 +19,11 @@ adresse() { $W pages project list --json | zeile | grep -oE '[a-z0-9-]+\.pages\.
 DB=$(datenbank)
 if [ -z "$DB" ]; then $W d1 create "$N" --jurisdiction eu > /dev/null; DB=$(datenbank); fi
 [ -n "$DB" ] || { echo "::error title=Cloudflare::Die Datenbank lässt sich nicht anlegen"; exit 1; }
+# where does it lie? (the privacy page promises the EU)
+WO=$( ($W d1 list --json | zeile; $W d1 info "$N" --json 2>/dev/null || true) | python3 -c "
+import json, re, sys
+t = sys.stdin.read(); print(' '.join(sorted(set(k + '=' + str(v) for k, v in re.findall(r'\"(jurisdiction|running_in_region|region|num_tables|file_size|database_size)\"\s*:\s*\"?([^\",}]+)', t)))))")
+echo "::notice title=Datenbank::$WO"
 A=$(adresse)
 if [ -z "$A" ]; then $W pages project create "$N" --production-branch main --compatibility-date 2026-12-01 > /dev/null; A=$(adresse); fi
 [ -n "$A" ] || { echo "::error title=Cloudflare::Das Projekt lässt sich nicht anlegen"; exit 1; }
