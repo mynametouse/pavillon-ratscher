@@ -67,6 +67,7 @@ export const ENTVORLAGEN = (() => {
       blick: ['ent-ecke-picknick', 'ent-ecke-feuerplatz'],
       ecken: [['feuerplatz', 300], ['picknick', 520], ['insel-beeren', 380]], // prettier-ignore
       mitte: { art: 'rasen', anteil: 0.38, max: 340, name: 'Spielwiese' },
+      hang: 2, // so many steps of lawn on a slope (entwurf_plan.js hangRasen); without it the slope stays a meadow
       belag: { weg: 'kies', platz: 'splitt', neben: 'kies' },
       pflanz: { sonne: ['bauern', 'falter'], hecke: 'schnitt', haus: ['felsenbirne', 'mispel'], strauch: ['johannisbeere-rot', 'himbeere-sommer', 'aronia', 'forsythie', 'jostabeere'] }, // prettier-ignore
       programm: { personen: 5, spiel: true, wasser: false, feuer: false, obst: true },
@@ -191,6 +192,7 @@ export const ENTVORLAGEN = (() => {
       alt: { stil: 'modern' },
       formen: [['klar', 1], ['diagonal', 1]], // prettier-ignore
       ecken: [['kerzentisch', 380], ['abendbank', 600]], // prettier-ignore
+      hang: 1,
       holz: 'grau',
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'schnitt', haus: ['kugelahorn', 'felsenbirne'], rand: ['felsenbirne', 'zierkirsche', 'feldahorn'], strauch: ['rispenhortensie', 'berberitze', 'eibe'] }, // prettier-ignore
       programm: { spiel: false, wasser: false },
@@ -208,6 +210,7 @@ export const ENTVORLAGEN = (() => {
       ecken: [['rosenbogen', 260], ['fruehstueck', 380], ['leseecke', 700]], // prettier-ignore
       beete: 1.5,
       mitte: { art: 'rasen', anteil: 0.4, max: 420, name: 'Rasen' },
+      hang: 1,
       belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
       holz: 'weiss',
       pflanz: { sonne: ['stauden', 'rosen'], hecke: 'schnitt', haus: ['tulpenmagnolie', 'zierkirsche'], strauch: ['flieder', 'weigelie', 'rispenhortensie', 'pfeifenstrauch'] }, // prettier-ignore
