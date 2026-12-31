@@ -1,12 +1,14 @@
 // ===================== planer: one thing out of a picture (IDDING) =====================
 // The picture large over the garden; what somebody taps in it is cut out on this device and the rest steps back. The window beside it (ideen.js) says what it is and offers it twice:
-// this very thing as a body (id_form.js, id_eigen.js), or what the library has of its kind, in the colours of the picture. One button, and it is in the hand.
+// this very thing as a body, in three dimensions (id_raum.js) or simpler (id_form.js, id_eigen.js), or what the library has of its kind, in the colours of the picture. One button, and
+// it is in the hand.
 //   IDDING.auf(I)                         the picture large                IDDING.zu(): away with it
 //   await IDDING.tippe(I, x, y, was)      the thing at this point (0 … 1); was: the concept, when a find was clicked
 //   IDDING.zeig(R)                        one that was made before, or came as a file (id_modell.js): no picture behind it, everything else the same
 //   IDDING.feld({ el, knopf, platz })     the window's part about it       IDDING.klick(what, button) → true when the click was one of its own
 //   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten, fertig … }      IDDING.hoer(fn): something changed
-// What a body from one picture cannot be is said, not hidden: a chair with legs one looks through is better taken from the library, and it is offered first.
+//      raum: '' | 'fragt' (its network has to come first, 20 MB, on a telephone that is asked) | 'rechnet' | 'da' | 'nichts' (none could be made of it)      K: that body
+// What a picture does not show of a thing is said, not hidden. Plants and paving are better taken from the library, and are offered first from there.
 import { $, stage } from '../../core/head.js';
 import { GPLAN } from '../../gplan/gplan.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
@@ -20,11 +22,13 @@ import { IDFARBE } from './id_farbe.js';
 import { IDFORM } from './id_form.js';
 import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
+import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', dazu: false, fertig: false, echter: false, R: null, Z: null }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null }; // prettier-ignore
   const S = { ...LEER, v: 0 },
-    // what one had better take from the library: things one looks through, plants, buildings
+    // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
     KEINS = new Set(['stil', 'zeit', 'stoff']);
   let neu = () => {},
@@ -102,9 +106,10 @@ export const IDDING = (() => {
       v = S.v + 1;
     if (!c) return;
     if (!dazu) setze({ ...LEER, I, was });
-    setze({ v, laeuft: true, leer: '', R: null });
+    setze({ v, laeuft: true, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false });
     auf(I);
     neu();
+    if (RAUMART.zuerst(was, (IDWORTE.von(was) || {}).g)) IDRAUM.bereit(c, I.id);
     const r = await IDAUGE.tipp(c, x, y);
     if (S.v !== v) return;
     if (!r) return void (setze({ laeuft: false, leer: 'auge' }), male(), neu());
@@ -120,21 +125,62 @@ export const IDDING = (() => {
       S.was = w;
     }
     const e = IDWORTE.von(S.was),
-      karten = regal(S.was, e && e.name);
+      karten = regal(S.was, e && e.name),
+      genau = RAUMART.zuerst(S.was, e && e.g) && (await IDRAUM.gleich());
+    if (S.v !== v) return;
     setze({
       name: e && S.was !== 'ding' ? T(e.name) : '',
       karten,
       toene: farben(c, M),
-      art: IDFORM.art(M, S.was),
+      art: genau ? 'raum' : IDFORM.art(M, S.was),
       hoehe: S.hoehe || IDFORM.hoehe(S.was),
-      wahl: karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
+      wahl: !genau && karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
       laeuft: false,
       dazu: false,
       leer: S.was === 'mensch' ? 'mensch' : '',
     });
     male();
     neu();
+    if (genau) raeumlich();
   }
+
+  // ---------------- in three dimensions (id_raum.js) ----------------
+  function raeumlich() {
+    if (S.dort) return S.dort;
+    const v = S.v,
+      c = IDWERK.lauf(S.I).bild.c,
+      { I, punkte, maske, was, hoehe } = S;
+    return (S.dort = (async () => {
+      if (!S.darf && !(await IDRAUM.gleich())) {
+        if (S.v === v) (setze({ raum: 'fragt', dort: null }), neu());
+        return null;
+      }
+      setze({ raum: 'rechnet', teil: 0 });
+      neu();
+      const K = await IDRAUM.mache({ c, bild: I.id, punkte, maske, was, hoehe }, M => {
+        if (S.v !== v) return;
+        setze({ M, toene: farben(c, M) });
+        male();
+        neu();
+      }).catch(e => (console.warn('ideen/id_raum', e), null));
+      if (S.v !== v) return null;
+      if (K) setze({ raum: 'da', K, el: IDRAUM.buehne(K) });
+      else {
+        // (then as it was before: turned, rounded or flat, or what the library has)
+        const e = IDWORTE.von(was);
+        setze({ raum: 'nichts' });
+        if (S.art === 'raum') S.art = IDFORM.art(S.M, was);
+        if (S.wahl === 'form' && S.karten.length && e && REGAL.has(e.g)) S.wahl = S.karten[0].id;
+      }
+      neu();
+      return K;
+    })());
+  }
+  IDAUGE.hoer((t, was) => {
+    if (was !== 'tiefe' || S.raum !== 'rechnet') return;
+    S.teil = t;
+    neu();
+  });
 
   function zeig(R) {
     zu();
@@ -265,6 +311,12 @@ export const IDDING = (() => {
   let nr = 0;
   async function rezept() {
     const q = { id: `idee-ding-${S.I ? S.I.id : S.R.nr}-${++nr}`, name: S.name || T('Ding aus einem Bild') };
+    if (S.wahl === 'form' && S.art === 'raum') {
+      const R = (S.R3 = S.R3 || (await IDEIGEN.dazu(await IDRAUM.stueck(S.K, { was: S.was, name: q.name, hoehe: S.hoehe, farbe: farbe(), url: S.I.url || S.I.adr || '' })))); // prettier-ignore
+      R.hoehe = S.hoehe;
+      IDEIGEN.merke(R);
+      return GBSZENEN.dazu(IDECKE.einzeln({ ...q, ding: IDEIGEN.id(R) }));
+    }
     if (S.wahl === 'form') {
       const R = (S.R = S.R || (await IDEIGEN.neu({ c: IDWERK.lauf(S.I).bild.c, M: S.M, was: S.was, name: S.name, url: S.I.url || S.I.adr || '' }))); // prettier-ignore
       [R.art, R.hoehe] = [S.art, S.hoehe];
@@ -281,8 +333,27 @@ export const IDDING = (() => {
       })
     );
   }
+  // the colour of it all together: what a garden that is shared shows of it
+  function farbe() {
+    const { M } = S,
+      c = IDWERK.lauf(S.I).bild.c,
+      g = IDBILD.flaeche(M.b, M.h).getContext('2d', { willReadFrequently: true });
+    g.drawImage(c, M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height, 0, 0, M.b, M.h);
+    return IDFORM.farbe(M, g.getImageData(0, 0, M.b, M.h).data);
+  }
   async function hin() {
     const k = S.karten.find(e => e.id === S.wahl);
+    if (S.I && S.wahl === 'form' && S.art === 'raum' && !S.K) {
+      // (whoever is quicker than the body has it in the hand as soon as it is there)
+      const v = S.v;
+      if (S.eilt) return;
+      setze({ eilt: true, darf: true });
+      neu();
+      await raeumlich();
+      if (S.v !== v) return;
+      S.eilt = false;
+      if (!S.K) return void neu();
+    }
     if (k && k.art === 'pflanze') {
       zu();
       window.GG.arm('pflanze', k.id);
@@ -304,7 +375,7 @@ export const IDDING = (() => {
   }
 
   // ---------------- its part of the window ----------------
-  const FORMEN = [['rund', 'Rund', 'Ein Topf, eine Laterne, eine Kugel: rundum gleich'], ['figur', 'Gewölbt', 'Eine Figur, ein Tier, ein Stein: vorn gewölbt, hinten glatt'], ['flach', 'Flach', 'Ein Tor, ein Gitter, ein Schild: was offen ist, bleibt offen']], // prettier-ignore
+  const FORMEN = [['raum', 'Räumlich', 'Genau dieses Ding, so tief, wie es im Bild aussieht'], ['rund', 'Rund', 'Ein Topf, eine Laterne, eine Kugel: rundum gleich'], ['figur', 'Gewölbt', 'Eine Figur, ein Tier, ein Stein: vorn gewölbt, hinten glatt'], ['flach', 'Flach', 'Ein Tor, ein Gitter, ein Schild: was offen ist, bleibt offen']], // prettier-ignore
     mass = h =>
       h < 1
         ? Math.round(h * 100) + ' cm'
@@ -343,6 +414,19 @@ export const IDDING = (() => {
       el('ol', {}, el('li', {}, sichern), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
     );
   }
+  // it turns; until then the piece itself and what is going on
+  function raumfeld({ el, knopf }) {
+    if (S.K) return el('div', { class: 'gp-id-stueck' }, S.el);
+    const stueck = ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360);
+    return el(
+      'div',
+      { class: 'gp-id-stueck wird' },
+      stueck,
+      S.raum === 'fragt'
+        ? knopf('dladen', { class: 'gg-btn pri' }, T('Räumlich machen, lädt einmal 20 MB'))
+        : el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.teil > 0 && S.teil < 1 ? T('Lernt einmal räumlich sehen … {p} %', { p: Math.round(S.teil * 100) }) : T('Macht es räumlich …')) // prettier-ignore
+    );
+  }
   function feld({ el, knopf, platz }) {
     if (S.fertig) return fertiges({ el, knopf, platz });
     if (!S.I) return [];
@@ -350,6 +434,7 @@ export const IDDING = (() => {
     if (S.laeuft || S.leer || !S.M)
       return [el('div', { class: 'gp-id-name' }, el('h3', {}, S.laeuft ? T('Schneidet es aus …') : T('Tippe ein Ding an')), leer)]; // prettier-ignore
     const form = S.wahl === 'form',
+      raum = form && S.art === 'raum',
       wo = hand(),
       stueck = ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 150);
     const karte = (id, name, bild) =>
@@ -357,6 +442,7 @@ export const IDDING = (() => {
     const regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
     return [
       el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })), // prettier-ignore
+      raum && raumfeld({ el, knopf }),
       el(
         'ul',
         { class: 'gp-id-wahl' },
@@ -369,14 +455,10 @@ export const IDDING = (() => {
           'div',
           { class: 'gp-id-form' },
           el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, FORMEN.map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
-          el('label', {}, regler, el('output', {}, mass(S.hoehe)))
+          el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
       form
-        ? el(
-            'p',
-            { class: 'leise' },
-            T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')
-          )
+        ? el('p', { class: 'leise' }, S.raum === 'nichts' && T('Räumlich ging es hier nicht, das Ding hebt sich im Bild zu wenig ab.') + ' ', T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
         : el('p', { class: 'leise' }, T('Aus der Bibliothek, gleich in den Farben vom Bild.')),
       form && !wo && echter({ el, knopf }),
       wo && platz(wo === 'hand'),
@@ -385,7 +467,7 @@ export const IDDING = (() => {
         { class: 'gp-id-tu' },
         wo === 'steht'
           ? knopf('ganz', { class: 'gg-btn' }, T('Noch etwas aus diesem Bild'))
-          : knopf('dhin', { class: 'gg-btn pri' }, wo ? T('Hier hinstellen') : T('In meinen Garten')),
+          : knopf('dhin', { class: 'gg-btn pri', 'aria-busy': String(S.eilt) }, wo ? T('Hier hinstellen') : S.eilt ? T('Kommt gleich in die Hand …') : T('In meinen Garten')), // prettier-ignore
         !wo && form && knopf('ddazu', { class: 'gg-btn' + (S.dazu ? ' on' : ''), 'aria-pressed': String(S.dazu), title: T('Es fehlt ein Stück? Tippe es im Bild an.') }, T('Teil dazu')), // prettier-ignore
         wo === 'hand' && knopf('leg', { class: 'gg-btn' }, T('Weglegen'))
       ),
@@ -402,11 +484,11 @@ export const IDDING = (() => {
       el(
         'div',
         { class: 'gp-id-form' },
-        !datei && el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, FORMEN.map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
+        !datei && el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, FORMEN.slice(1).map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
         datei && el('span', {}, T('Höhe')),
         el('label', {}, regler, el('output', {}, mass(S.hoehe)))
       ),
-      el('p', { class: 'leise' }, datei ? T('Aus deiner Datei. Sie bleibt in diesem Browser, in geteilten Gärten steht an ihrer Stelle eine schlichte Form.') : T('Aus einem Bild gemacht. Es bleibt in diesem Browser.')), // prettier-ignore
+      el('p', { class: 'leise' }, datei && !R.raum ? T('Aus deiner Datei. Sie bleibt in diesem Browser, in geteilten Gärten steht an ihrer Stelle eine schlichte Form.') : T('Aus einem Bild gemacht. Es bleibt in diesem Browser.')), // prettier-ignore
       wo && platz(wo === 'hand'),
       el(
         'div',
@@ -446,8 +528,16 @@ export const IDDING = (() => {
   function klick(w, b) {
     const v = b.dataset.w;
     if (w === 'dwahl') ((S.wahl = v), anders(), neu());
-    else if (w === 'dart') ((S.art = v), anders(), neu());
-    else if (w === 'dhin') hin();
+    else if (w === 'dladen') ((S.darf = true), raeumlich());
+    else if (w === 'dart') {
+      S.art = v;
+      if (v === 'raum' && !S.K) {
+        // (in the garden it changes when the body is there)
+        const da = hand();
+        raeumlich().then(K => K && da && S.art === 'raum' && anders());
+      } else anders();
+      neu();
+    } else if (w === 'dhin') hin();
     else if (w === 'dechter') {
       S.echter = true;
       neu();
@@ -475,7 +565,7 @@ export const IDDING = (() => {
   }
   function nenne(name) {
     S.name = name.trim();
-    if (S.R) ((S.R.name = S.name), IDEIGEN.merke(S.R));
+    for (const R of [S.R, S.R3]) if (R) ((R.name = S.name), IDEIGEN.merke(R));
   }
   function weg() {
     zu();

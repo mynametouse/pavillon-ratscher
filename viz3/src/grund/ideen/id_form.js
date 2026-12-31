@@ -6,7 +6,7 @@
 //   'figur'  an animal, a statue: rounded from its outline towards the middle, the back in the same colours without the face
 // What such a body cannot be: a chair or a table with legs one looks through. For those the catalogue has real models (id_werk.js einzeln).
 //   IDFORM.schneide({ b, h, m }, [x, y], bildB, bildH)    the mask of the whole picture (bytes), the point tapped (0 … 1) or several, the picture's size
-//                                                        → { x0, y0, x1, y1 (0 … 1), b, h, a: alpha b × h } the piece under the point, or null: too small
+//                                                        → { x0, y0, x1, y1 (0 … 1), b, h, a: alpha b × h } the piece under the point, or null: too small; no point: all that is in it
 //   IDFORM.art(M, concept)                               → 'rund' | 'flach' | 'figur'
 //   IDFORM.kontur(M)                                     → { achse, oben, unten, ellipse, radien } of a turned body
 //   IDFORM.bild(M, px, art)                              → { b, h, px }: the picture for it (its colours run on past the edge; on the right half the back)        IDFORM.farbe(M, px) → '8899aa'
@@ -34,7 +34,7 @@ export const IDFORM = (() => {
         return s;
       },
       // (several points: a thing of several parts, the bowl and its foot)
-      S = (Array.isArray(punkte[0]) ? punkte : [punkte]).map(start).filter(i => i >= 0);
+      S = punkte ? (Array.isArray(punkte[0]) ? punkte : [punkte]).map(start).filter(i => i >= 0) : Array.from(m.keys()).filter(an); // prettier-ignore
     if (!S.length) return null;
     const T = new Uint8Array(b * h),
       Q = [...new Set(S)];

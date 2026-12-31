@@ -4,6 +4,7 @@
 //   'gedreht'  a pot, a fountain, a shed seen from its corner: the same once more, turned round its middle
 //   'figur'    an animal, a statue, a stone: closed along its outline, the back as deep as the front, in the same colours without the face
 //   'kasten'   a flat front (a grill, a shed seen straight on): as deep as such things are, its sides in the colours of its edge. 'gedreht' becomes that by itself where the front is flat
+//   'selbst'   nobody knows what it is: open when there is much air in its outline, else as 'gedreht'. What is hollow (a shelter one looks into) is never turned, but open
 // Under a near part (a slat, a pot on a shelf) the far surface goes on, so that no gap shows when one walks round it.
 //   RAUMKOERPER.koerper({ L, B, R, px, b, h }, { hoehe, hinten, tief, … }) → { pos, nor, uv, idx, bild: { b, h, px }, mass: [w, h, d], dreh, hinten }
 //     L, B: RAUMLAGE.lage, .boden   R: RAUMUMRISS.finde().R   px, b, h: the picture (RGBA)   hoehe: how tall in metres   tief: depth of a 'kasten' in widths
@@ -405,6 +406,76 @@ export const RAUMKOERPER = (() => {
   }
 
   // ---------------- the body ----------------
+  // ---------------- open or closed ----------------
+  // much air between its left and its right end: legs, slats, posts
+  function luftig(R, W, H) {
+    let voll = 0,
+      breit = 0;
+    for (let y = 0; y < H; y++) {
+      let l = -1,
+        r = -1;
+      for (let x = 0; x < W; x++)
+        if (R[y * W + x]) {
+          if (l < 0) l = x;
+          r = x;
+          voll++;
+        }
+      if (l >= 0) breit += r - l + 1;
+    }
+    return voll < 0.8 * breit;
+  }
+  // the share of what one sees that lies well behind the front of the whole, level by level (a line stretched over its nearest places): a shelter, a porch, a shelf one looks into
+  function hohl(raum, da, n, w) {
+    const N = 24,
+      Q = 21,
+      O = [];
+    let x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity;
+    for (let i = 0; i < n; i++)
+      if (da[i]) {
+        O.push(i);
+        x0 = min(x0, raum[i * 3]);
+        x1 = max(x1, raum[i * 3]);
+        y0 = min(y0, raum[i * 3 + 1]);
+        y1 = max(y1, raum[i * 3 + 1]);
+      }
+    const S = Array.from({ length: N }, () => Array.from({ length: Q }, () => []));
+    for (const i of O) {
+      const k = min(N - 1, (((raum[i * 3 + 1] - y0) / (y1 - y0 || 1)) * N) | 0),
+        q = min(Q - 1, (((raum[i * 3] - x0) / (x1 - x0 || 1)) * Q) | 0);
+      S[k][q].push(raum[i * 3 + 2]);
+    }
+    let tief = 0,
+      alle = 0;
+    for (const T of S) {
+      const P = T.map((t, q) => (t.length < 3 ? null : [q, t.sort((c, d) => c - d)[(t.length * 0.15) | 0]])).filter(Boolean); // prettier-ignore
+      if (P.length < 4) continue;
+      // (the near side of the smallest convex line round them)
+      const K = [];
+      for (const p of P) {
+        while (K.length > 1) {
+          const [u, v] = [K[K.length - 2], K[K.length - 1]];
+          if ((v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]) > 0) break;
+          K.pop();
+        }
+        K.push(p);
+      }
+      let g = 0;
+      for (const [q] of P) {
+        while (g < K.length - 2 && K[g + 1][0] <= q) g++;
+        const [u, v] = [K[g], K[min(K.length - 1, g + 1)]],
+          z = u === v ? u[1] : u[1] + ((v[1] - u[1]) * (q - u[0])) / (v[0] - u[0]);
+        for (const t of T[q]) {
+          alle++;
+          if (t - z > 0.14 * w) tief++;
+        }
+      }
+    }
+    return tief / (alle || 1);
+  }
+
   function koerper({ L, B, R, px, b, h }, o = {}) {
     const { hoehe = 1, dick = 0.05, unter = 0.06, tief = 0.6, kante = 1024 } = o,
       { W, H, C } = L,
@@ -511,6 +582,11 @@ export const RAUMKOERPER = (() => {
 
     // ---- its middle; what is turned round it has to be round, and upright ----
     const M = mitte(raum, da, n);
+    // (measured on twenty photos: a shelter 0.5, chairs and an open greenhouse 0.3, a shed, a grill, a pot 0 to 0.15; a bowl one looks into from above has 0.3 too, but it is round)
+    const selbst = hinten === 'selbst',
+      tiefer = (selbst || hinten === 'gedreht') && M.rund <= 0.4 ? hohl(raum, da, n, M.w) : 0;
+    if (selbst) hinten = luftig(R, W, H) ? 'offen' : 'gedreht';
+    if (tiefer > (selbst ? 0.25 : 0.42)) hinten = 'offen';
     if (hinten === 'gedreht' && M.bauch < (M.rund > 0.4 ? 0.12 : 0.17)) hinten = 'kasten';
     const hoehen = [];
     for (let i = 0; i < n; i++) if (da[i]) hoehen.push(raum[i * 3 + 1]);
@@ -754,6 +830,7 @@ export const RAUMKOERPER = (() => {
       mass: [(x1 - x0) * m, hoehe, (z1 - z0) * m],
       dreh,
       hinten,
+      hohl: tiefer,
       s: A.s,
       neigung: (atan2(-hoch[2], -hoch[1]) * 180) / PI,
       bauch: M.bauch,
