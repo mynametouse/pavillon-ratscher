@@ -62,3 +62,21 @@
 .ein .tafel { max-width: 620px; }
 @media (max-width: 760px) { .ein { margin-inline: -18px; padding: 24px 18px; border-radius: 0; } }
 .filter .chip { align-self: center; }
+.reiter { display: flex; gap: 6px; margin-bottom: 26px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.reiter a { padding: 12px 14px 11px; border-bottom: 3px solid transparent; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.reiter a:first-child { padding-left: 0; }
+.reiter a[aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.reiter ~ h2:first-of-type { margin-top: 0; }
+.schalter { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; align-items: center; margin-top: 12px; }
+.schalter .filter { margin-top: 0; }
+.zettel .filter button { min-height: 40px; margin: 0; padding: 0 15px; border: 1px solid var(--rand); font-size: 15px; text-decoration: none; }
+.zettel .filter button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--auf); }
+.tu select, .themen input[type=text] { min-height: 42px; max-width: 100%; margin-top: 8px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--feld); color: inherit; font: inherit; font-size: 16px; }
+.themen input[type=text] { width: 100%; }
+.zettel .tu a.taste { display: inline-grid; place-items: center; }
+.chip.aus { background: var(--schlecht); color: #fff; }
+.chip.probe { background: var(--larch); color: #fff; }
+@media (max-width: 760px) { .schalter { grid-template-columns: minmax(0, 1fr); } }
+.themen header .aus { margin-left: auto; }
+.zettel header .aus .taste { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 400; }
+.ausw h3 + .leiste, .ausw p + .leiste { margin-top: 12px; }
