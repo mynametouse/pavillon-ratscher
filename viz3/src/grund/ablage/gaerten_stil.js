@@ -18,7 +18,7 @@ export const GAERTENSTIL = `
 @media (max-width:560px){.gp-kopf{flex-wrap:wrap;gap:8px}.gp-kopf h2{flex-basis:100%}.gp-kopf .gp-knopf,.gp-kopf .gp-sprache.gp-sprache{padding:0 10px;font-size:13px}}
 
 /* the first visit: the garden fills the page, the panel lies on it as the panels do in the 3D garden */
-.gp-held{position:relative;display:grid;align-items:center;min-height:clamp(330px,calc(100vh - 262px),640px);padding:18px;border-radius:14px;overflow:hidden;background:#8f9f78}
+.gp-held{position:relative;display:grid;align-items:center;min-height:clamp(318px,calc(100vh - 332px),640px);padding:18px;border-radius:14px;overflow:hidden;background:#8f9f78}
 .gp-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 62%;opacity:0}
 .gp-bild img.gp-da{opacity:1}
 .gp-tafel{position:relative;width:min(392px,100%);padding:24px 24px 20px;border-radius:13px;background:var(--p);box-shadow:0 10px 34px rgb(20 26 14/.28)}

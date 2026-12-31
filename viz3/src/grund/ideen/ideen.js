@@ -1014,6 +1014,20 @@ export const IDEEN = (() => {
     KERN.on('gg:modus', d => d && d.on && tuer());
     if (GG.on) tuer();
   });
+  // who has brought an idea on the first page (id_eingang.js) comes with it: garten.html?…&zeig=idee. As soon as the garden is there and stands still the window opens, with what was brought
+  if (/[?&]zeig=idee\b/.test(location.search)) {
+    const t = setInterval(async () => {
+      const D = document.body.dataset;
+      if (!garten() || D.ggFlug || D.ankommen || D.gggenuss) return;
+      clearInterval(t);
+      const u = new URL(location.href);
+      u.searchParams.delete('zeig');
+      history.replaceState(history.state, '', u); // (loading the page anew does not open it again)
+      const d = await IDLAGER.eingang();
+      if (d) nimm(d);
+      else zeige(true);
+    }, 300);
+  }
   return {
     U,
     nimm,

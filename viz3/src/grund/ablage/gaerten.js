@@ -19,6 +19,7 @@ import { TEILEN } from './teilen.js';
 import { TEILFENSTER } from './teilen_fenster.js';
 import { GPFENSTER } from './gaerten_fenster.js';
 import { ZURUECK } from './zurueck.js';
+import { IDEINGANG } from '../ideen/id_eingang.js';
 export const GAERTEN = (() => {
   const { E, knopf, zeichen } = GPFENSTER;
   const wann = t => GGSTAENDEREIN.wann(t, Date.now());
@@ -44,7 +45,8 @@ export const GAERTEN = (() => {
       ab = new AbortController(),
       Z = { nenne: '', bsp: [], lauf: 0, gast: 0 },
       W = GPFENSTER.auf(wurzel),
-      { fenster, melde } = W;
+      { fenster, melde } = W,
+      idee = IDEINGANG.auf({ W, signal: ab.signal });
     el.append(wurzel);
 
     // ---------------- windows ----------------
@@ -420,12 +422,14 @@ export const GAERTEN = (() => {
           'header',
           { class: 'gp-kopf' },
           regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
+          regal && idee.knopf(),
           KO && knopf(ohne ? T('Anmelden') : T('Mein Konto'), { tu: 'konto', onclick: () => KO.oeffne(ohne ? 'an' : '') }), // prettier-ignore
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
         ohne && K.length > 0 && !z.text && E('div', { class: 'gp-ruhig' }, E('p', {}, T('Deine Gärten liegen nur in diesem Browser.')), knopf(T('Im Konto sichern'), { tu: 'kontoneu', onclick: () => KO.oeffne('neu') })), // prettier-ignore
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
+        !regal && idee.band(),
         // (four examples in one row, the list of everything in the line above them: nothing to roll on a laptop)
         Z.bsp.length > 0 && E('div', { class: 'gp-zwischen' }, E('h3', {}, T('Zum Ausprobieren')), alles()),
         E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),

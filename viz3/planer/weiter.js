@@ -13,6 +13,7 @@ import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
 import { FUNDEREIN } from '../src/grund/baeume/funde_rein.js';
+import { IDLAGER } from '../src/grund/ideen/id_lager.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
@@ -25,7 +26,9 @@ import { KLIMA } from '../src/grund/klima/klima.js';
 async function hinein(paket) {
   const r = await ABLAGE.schreib(paket);
   if (!r.ok) return r.text;
-  location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
+  // (an idea brought on the first page has waited for this garden: src/grund/ideen/id_eingang.js)
+  const idee = (await IDLAGER.wartet().catch(() => false)) ? '&zeig=idee' : '';
+  location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id) + idee;
   return '';
 }
 

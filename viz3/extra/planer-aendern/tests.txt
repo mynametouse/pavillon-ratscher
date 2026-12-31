@@ -1,12 +1,12 @@
-# A house drawn by hand, a plot put right later, a second garden – and everything else that walks through steps 2 and 3 of the map
+# A house drawn by hand, a plot put right later, a second garden, the entrance for ideas on the first page – and what walks over the pages they touch
 #website
-planer_aendern:karte,neu
-planer_aendern:zweiter,3d
+planer_ideen_start
 planer_schreber
-planer_karte
-planer_karte_hoehen
+planer_aendern:zweiter,3d
+planer_aendern:karte,neu
 planer_baeume
-planer_karte_tueren
+planer_ideen:bild
 planer_start
 planer_teilen
 planer_alles
+planer_karte

@@ -4,6 +4,12 @@ Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was d
 
 **Wo man klickt:** im 3D-Garten links oben „Idee aus Pinterest, Instagram, Foto“ (auch unter „Werkzeuge“ und auf „Was alles geht“).
 
+**Schon auf der Startseite** (`id_eingang.js`, seit 31.12.2026): Strg+V, hineinziehen oder „Bild auswählen“. Ohne Garten hat man die Wahl: gleich im Beispielgarten ausprobieren oder erst den eigenen anlegen,
+dann wartet die Idee dort. Mit einem Garten geht es geradewegs hinein, bei mehreren wird gefragt. Der Garten öffnet sich mit dem Fenster „Ideen“ und dem Bild darin (`garten.html?g=…&zeig=idee`).
+Unterwegs liegt das Bild nur in diesem Browser (`IDLAGER.eingang`, Datenbank `gp-ideen`, höchstens einen Tag); keine Adresse und kein Server sieht es, Pinterest wird auf der Startseite nie gefragt.
+Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = IDEINGANG.auf({ basis: 'planer/' }); el.append(e.band());`. Er bringt sein Aussehen mit und nimmt die Farben der Seite
+(`--p` Papier, `--f` Karte, `--r` Rand, `--t` Tinte, `--l` leise, `--a` Akzent, `--et` und `--e` Taste), wo sie welche hat.
+
 | Woher | Was man tut | Was geschieht |
 |---|---|---|
 | Pinterest oder Instagram, ein Bild | Win+Umschalt+S, Bild einrahmen, Strg+V (bei Pinterest geht auch Rechtsklick, „Bild kopieren“, Strg+V) | wird erkannt, „In meinen Garten“ baut die Ecke |
@@ -24,6 +30,7 @@ Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was d
 | Datei in `viz3/src/grund/ideen/` | Was darin steht |
 |---|---|
 | `ideen.js`, `id_stil.js` | das Fenster, Einfügen, Hineinziehen, Link, Datei |
+| `id_eingang.js` | der Eingang auf der Startseite; `id_lager.js` hebt auf, was von dort mitkommt |
 | `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
 | `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
 | `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild |
