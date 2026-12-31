@@ -181,7 +181,9 @@ with lib.browser() as b:
         dr.set_content(E(js)); T = dr.inner_text('body')
         Z = dr.evaluate("""() => { const s = document.querySelector('svg'), w = s && s.getBoundingClientRect().width / 96 * 25.4, b = s && s.querySelector('.sb').getBBox(), M = s && +/1 : (\\d+)/.exec(s.querySelector('.mst').textContent)[1], m = s && +/(\\d+) m/.exec([...s.querySelectorAll('.kant')].map(t => t.textContent).filter(t => / m$/.test(t)).pop())[1];
           return { breit: document.documentElement.scrollWidth, leiste: s ? (b.width / s.viewBox.baseVal.width) * w / ((m * 1000) / M) : 1, M }; }""")
-        dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        # (only for looking at: once a machine could take no picture, 31.12.2026, and the whole test broke off over it)
+        try: dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        except Exception as e: print('note no picture of', name, repr(e)[:120], flush=True)
         ck(f'„{name}“ fits on its sheet, to scale', Z['breit'] <= 703 and abs(Z['leiste'] - 1) < 0.005 and 'Garten am Hang' in T and not re.search(r'NaN|undefined|Ratscher|Hildburghausen', T), json.dumps(Z) + ' ' + T[:80])
         if name == 'gartenplan':
             ck('the garden plan: what is there today, equal beds in one row, everything to buy once by the shop', all(w in T for w in ('Weg', 'Eingang', 'Einkaufen, nach Händler', 'Sägewerk, Holzhandel', 'dein Bauamt')) and re.search(r'Staudenbeet\s+18\s', T) and T.count('Lärchenbohlen 4 cm\t') == 1, T[:900])
