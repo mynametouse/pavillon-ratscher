@@ -14,8 +14,9 @@ import ast, glob, hashlib, json, os, re, shutil, subprocess, sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 VIZ = os.path.dirname(HIER)
 SRC = os.path.join(VIZ, 'src')
-sys.path.insert(0, HIER)
+sys.path[:0] = [HIER, os.path.join(HIER, 'leicht')]
 import naht
+from machen import sha
 
 ziel = os.path.abspath(sys.argv[1])
 schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
@@ -150,10 +151,13 @@ def listen():
 def leichte():
     """the lighter versions of the pictures (leicht/): copied into the folder, but only those made from the picture the website has today → { path: versions#mean colour }"""
     D = json.loads(lies(os.path.join(HIER, 'leicht', 'liste.json')))
+    # going live, planer-live.yml fetches nothing of the website but the folder of the planner: git's list of its files says what the pictures are
+    r = subprocess.run(['git', '-C', os.path.join(ziel, '..'), 'ls-tree', '-r', 'HEAD'], capture_output=True, text=True)
+    git = {p: k.split()[2] for k, _, p in (z.partition('\t') for z in r.stdout.split('\n')) if p}
     aus, alt = {}, []
     for p, e in D.items():
         q = os.path.join(ziel, '..', p)
-        if not os.path.exists(q) or hashlib.sha1(open(q, 'rb').read()).hexdigest()[:12] != e['sha']: alt.append(p); continue
+        if not (sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
         teile = e['wie'].split()[0]
         for t in teile.replace('o', ''):
             f = os.path.join(ziel, 'leicht', t, os.path.splitext(p)[0] + '.avif')
