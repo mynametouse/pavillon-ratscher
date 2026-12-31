@@ -1,0 +1,52 @@
+// The scenes of the product film „Dein Garten, bevor du gräbst“ (docs/planer/produktfilm.md): put into the open garden of the general planner by viz3/test/film_produkt.py.
+// Falko, 31.12.2026, 20:30: „… warum zeigst du nicht die Adresseingabe und Suche des Gartengrundstücks … und anschließende 3D-Generierung und dann automatische Gestaltung aus Vorlagen
+// ganzer Gärten und also die anderen tollen Features?“ Everything is the planner itself; only the camera is ours.
+//   PF.szene(name, seconds, async P => ({ je(n, first), kam(n) → [x, y, z, a, b, c, fov], … }))      metres of the world: x east, y north, z up
+//   await PF.oeffne(name, first); await PF.bild(n)   → JPEG of the n-th picture (25 a second)
+window.PF = (() => {
+  const S = {}, P = { S, N: 0, T0: performance.now(), offen: null, n: -1 };
+  P.szene = (name, sek, f) => (S[name] = { name, sek, f });
+  P.zahl = name => Math.round(S[name].sek * 25);
+  P.sag = (...a) => console.log('FILM', ...a, Math.round((performance.now() - P.T0) / 1000) + ' s');
+  P.step = (n = 1, dt = 0.04) => { for (let i = 0; i < n; i++) GAME.step(dt); };
+  P.schlaf = ms => new Promise(r => setTimeout(r, ms));
+  P.raf = async (n = 1) => { for (let i = 0; i < n; i++) await Promise.race([new Promise(r => requestAnimationFrame(() => r())), P.schlaf(150)]); };
+  P.warte = async (was, sek = 240, dt = 0.05) => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < sek * 1000) { let ja = false; try { ja = was(); } catch (e) {} if (ja) return true; P.step(2, dt); await P.raf(); await P.schlaf(60); }
+    P.sag('note', String(was).slice(0, 90), 'not in', sek, 's'); return false;
+  };
+  // the light of the hour is worked out over some pictures
+  P.licht = async () => { for (let i = 0; i < 90; i++) { P.step(1, 0.05); if (!window.DN || !DN.active || DN.ready()) break; await P.schlaf(150); } if (window.DN && DN.active) DN.update(true); P.step(1, 0.05); };
+  P.laden = async () => { for (let i = 0, war = -1, n = 0; i < 30 && n < 2; i++) { GAME.shot(); await P.schlaf(400); const da = performance.getEntriesByType('resource').length; n = da === war ? n + 1 : 0; war = da; P.step(2, 1e-4); } };
+  P.uhr = min => { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + min; DN.update(true); };
+  P.g = (x, y) => KERN.ground(x, y) || 0;
+  P.sanft = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // even pace, soft at both ends
+  P.ruhig = (k, r = 0.18) => { k = Math.max(0, Math.min(1, k)); const v = 1 / (1 - r); return k < r ? (v * k * k) / (2 * r) : k > 1 - r ? 1 - (v * (1 - k) * (1 - k)) / (2 * r) : v * (k - r / 2); };
+  P.bahn = (L, k) => {
+    const n = L.length - 1, f = Math.min(n - 1e-6, Math.max(0, k * n)), i = Math.floor(f), t = f - i, g = j => L[Math.max(0, Math.min(n, j))], [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+    return b.map((v, q) => 0.5 * (2 * v + (c[q] - a[q]) * t + (2 * a[q] - 5 * v + 4 * c[q] - d[q]) * t * t + (3 * v - a[q] - 3 * c[q] + d[q]) * t * t * t));
+  };
+  // a point d metres before and w metres right of a place { x, y, yaw }
+  P.vor = (p, d, w = 0) => { const a = (p.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a); return [p.x + s * d + c * w, p.y + c * d - s * w]; };
+  // the camera by hand at (x, y, z) looking at (a, b, c), metres of the world
+  P.stell = (x, y, z, a, b, c, fov = 50, nah = 0.08) => {
+    const k = GAME.cam; k.near = nah; k.fov = fov; k.aspect = P.leinwand().width / P.leinwand().height; k.updateProjectionMatrix(); k.position.set(x, z, -y); k.up.set(0, 1, 0); k.lookAt(a, c, -b); k.updateMatrixWorld(true);
+    if (window.VEG) VEG.update(k.position); if (window.BWHALM) BWHALM.update(true, 0.016); if (window.INSEKTEN && INSEKTEN.debug) INSEKTEN.debug.zeichne();
+  };
+  P.frei = (...q) => { const n = GAME.cam.near; P.stell(...q); GAME.RENDER.composer.render(); GAME.cam.near = n; GAME.cam.updateProjectionMatrix(); };
+  P.leinwand = () => document.querySelector('#stage canvas');
+  P.jpg = (q = 0.93) => P.leinwand().toDataURL('image/jpeg', q);
+  // a whole garden by its name, as a click on its card lays it
+  P.garten = async id => {
+    if (P.liegt === id) return; const t = performance.now();
+    if (id) { await ENTEIN.zeige(id); await P.warte(() => !GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt === id && !(window.GB3D && GB3D.steigt()), 240); if (window.GBSTAUDE) GBSTAUDE.fertig(); P.step(12, 0.05); await P.raf(3); P.step(6, 0.05); }
+    P.liegt = id; P.sag('Garten', id, GBAU.state.items.length, 'Dinge in', Math.round((performance.now() - t) / 1000), 's');
+  };
+  P.sommer = () => { try { GGSONNE.jahreszeit('sommer'); } catch (e) {} WETTER.preset('sonnig'); WETTER.snap(); P.step(4, 0.05); };
+  P.oeffne = async (name, erst = 0) => { const s = S[name]; Object.assign(P, { name, N: P.zahl(name), erst, n: -1 }); P.offen = (await s.f(P)) || {}; await P.laden(); P.sag('offen', name); return P.N; };
+  P.zeichne = n => { const L = P.offen; for (let i = P.n + 1; i <= n; i++) { if (L.je) L.je(i, i === 0); P.step(L.schritte || 1, L.dt || 0.04); } P.n = n; if (L.vor) L.vor(n); P.frei(...L.kam(n, n / Math.max(1, P.N - 1))); };
+  P.bild = (n, q = 0.93) => { P.zeichne(n); return P.jpg(q); };
+  return P;
+})();
