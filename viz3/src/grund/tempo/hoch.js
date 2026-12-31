@@ -3,7 +3,8 @@
 //        something in sight wears it, it is unpacked beside the page and goes up by itself, one a frame, so nobody notices; if not, it goes up when it is first drawn
 //   HOCH.getragen() → Set(textures)      worn by what the scene shows; IMMER: those only a shader knows (a uniform), seen all the time
 //   (a colour that is still on its way is no black hole: one light dot of its own stands on the card in its place, FEIN.farbe)
-//   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame
+//   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame (of a page that knows
+//        lighter versions, planer/leicht.js, the one that is just large enough; if it cannot be read, the photo itself)
 import * as THREE from 'three';
 import { R, scene } from '../../core/head.js';
 import { LADEBILDER } from '../../boot/laden_bilder.js';
@@ -95,11 +96,13 @@ export const HOCH = (() => {
     laeuft = false;
   }
   async function schichten(files, n) {
-    const gl = R.getContext(),
+    const LEICHT = window.LEICHT,
+      gl = R.getContext(),
       A = gl.TEXTURE_2D_ARRAY,
-      holen = files.map(f =>
-        (f ? fetch(f).then(r => (r.ok ? r.blob() : null)) : Promise.resolve(null)).catch(() => null)
-      ),
+      hol = f => fetch(f).then(r => (r.ok ? r.blob() : null)).catch(() => null), // prettier-ignore
+      packe = b => b && createImageBitmap(b, { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null), // prettier-ignore
+      leicht = files.map(f => (f && LEICHT && LEICHT.fuer(f, Math.log2(1024 / n))) || null),
+      holen = files.map((f, i) => (f ? hol(leicht[i] || f) : null)),
       t = new THREE.DataArrayTexture(null, n, n, files.length);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -114,8 +117,11 @@ export const HOCH = (() => {
     R.initTexture(t);
     const auf = () => R.state.bindTexture(A, R.properties.get(t).__webglTexture);
     for (const [i, h] of holen.entries()) {
-      const b = await h,
-        bm = b && (await createImageBitmap(b, { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null)); // prettier-ignore
+      let bm = await packe(await h);
+      if (!bm && leicht[i]) {
+        LEICHT.fehlt(leicht[i]);
+        bm = await packe(await hol(files[i]));
+      }
       auf();
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

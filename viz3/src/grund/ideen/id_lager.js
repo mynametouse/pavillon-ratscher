@@ -5,6 +5,8 @@
 //   await IDLAGER.alle()               → [idea …], the newest first           an idea: { id, art, url, bild (address of the picture) , name, b, farben, stil, wille, zeit … }
 //   await IDLAGER.merke(idea, blob?)   write it (and its picture)              await IDLAGER.weg(id)
 //   await IDLAGER.bild(id)             → its picture as a file, or null        await IDLAGER.formen() / .form(id, value)   shapes made from pictures (id_form.js)
+//   await IDLAGER.eingang({ dateien, html, uri, text, neu })   what was brought on a page before the garden (id_eingang.js) waits here, for a day; neu: for the garden that is yet to be made
+//   await IDLAGER.eingang()            → takes it out, or null                 await IDLAGER.wartet()   → does one wait for a new garden?
 // A browser that keeps nothing (private window, blocked cookies): everything lasts as long as this visit.
 import { SAVE } from '../../core/save.js';
 export const IDLAGER = (() => {
@@ -83,6 +85,17 @@ export const IDLAGER = (() => {
     for (const w of L.slice(HOECHSTENS)) await weg(w.id);
     return ok;
   }
+  const TAG = 86400000;
+  async function eingang(d) {
+    if (d) return setz('bilder', 'eingang', { zeit: Date.now(), dateien: [...(d.dateien || [])].slice(0, 12), html: d.html || '', uri: d.uri || '', text: d.text || '', neu: !!d.neu }); // prettier-ignore
+    const e = await lies('bilder', 'eingang');
+    if (e) await nimm('bilder', 'eingang');
+    return e && Date.now() - e.zeit < TAG ? e : null;
+  }
+  async function wartet() {
+    const e = await lies('bilder', 'eingang');
+    return !!e && !!e.neu && Date.now() - e.zeit < TAG;
+  }
   async function weg(id) {
     await nimm('ideen', id);
     await nimm('bilder', id);
@@ -92,6 +105,8 @@ export const IDLAGER = (() => {
     alle,
     merke,
     weg,
+    eingang,
+    wartet,
     bild: async id => (await lies('bilder', id)) || null,
     formen: () => alles('formen'),
     form: (id, v) => (v === undefined ? lies('formen', id) : v === null ? nimm('formen', id) : setz('formen', id, v)),

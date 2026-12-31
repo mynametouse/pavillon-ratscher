@@ -57,6 +57,8 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Worte für Finger, Knöpfe statt Tasten, ein Fenster auf einmal | `grund/sprache/finger.js`, `gg/gg_finger.js`, `gg/gg_fenster_rein.js` | schon ohne Ort | `boot/geraet.js` schaltet sie ein | **V60, 30.12.** Regeln für neue Sätze: `docs/features/auf-dem-handy.md` |
 | Englisch, Garten als Link teilen | `grund/sprache/`, `grund/ablage/teilen*.js` | wenn Falko es braucht | | später |
 
+**Schalter:** Etwas Neues, das man an- und ausschalten können soll, fragt `FUNKTIONEN.hat('<id>')` (`viz3/src/grund/funktionen.js`, `docs/planer/konten.md`). Falkos Garten kennt keine Schalter: dort gilt der Vorgabewert der Liste.
+
 ## Von Falkos Garten in den allgemeinen Planer
 
 Alles, was in `viz3/src` liegt, kommt beim nächsten Einmischen von selbst mit: Bibliothek, Berater, Pflege, Wetter, Genießen. Weggelassen (`RAUS` in `naht.py`) ist heute, was an Ratscher hängt, aber eines Tages gebraucht wird:

@@ -11,6 +11,7 @@ import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
 import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { IDTEILE } from '../../src/grund/ideen/id_teile.js';
+import { MASS, altglas } from '../../src/grund/ideen/id_altglas.js';
 import { IDSCHNITT } from '../../src/grund/ideen/id_schnitt.js';
 import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
@@ -20,24 +21,43 @@ const kurz = q => q && [q.art, q.pin || q.brett || q.code || '', q.url];
 // ---------------- what somebody brings ----------------
 test('a link says what it is, in a sentence, from any country, with whatever hangs behind it', () => {
   const FAELLE = {
-    'https://www.pinterest.de/pin/123456789012/': ['pin', '123456789012', 'https://www.pinterest.com/pin/123456789012/'],
+    'https://www.pinterest.de/pin/123456789012/': [
+      'pin',
+      '123456789012',
+      'https://www.pinterest.com/pin/123456789012/',
+    ],
     'https://de.pinterest.com/pin/kleiner-garten--987654321098765/?lp=true': ['pin', '987654321098765', 'https://www.pinterest.com/pin/987654321098765/'], // prettier-ignore
     'schau mal https://pin.it/abC12dE.': ['kurz', '', 'https://pin.it/abC12dE'],
-    'https://www.pinterest.co.uk/lena/garten-ideen/': ['brett', 'garten-ideen', 'https://www.pinterest.com/lena/garten-ideen/'],
+    'https://www.pinterest.co.uk/lena/garten-ideen/': [
+      'brett',
+      'garten-ideen',
+      'https://www.pinterest.com/lena/garten-ideen/',
+    ],
     'https://www.pinterest.de/lena/_saved/': ['profil', '', 'https://www.pinterest.com/lena/'],
     'https://www.pinterest.de/search/pins/?q=garten': ['seite', '', 'https://www.pinterest.de/search/pins/?q=garten'],
-    'https://www.instagram.com/p/DAbc_12-x/?img_index=2': ['insta', 'DAbc_12-x', 'https://www.instagram.com/p/DAbc_12-x/'],
+    'https://www.instagram.com/p/DAbc_12-x/?img_index=2': [
+      'insta',
+      'DAbc_12-x',
+      'https://www.instagram.com/p/DAbc_12-x/',
+    ],
     'https://www.instagram.com/gartenfreude/reel/DAbc12345/?igsh=xx': ['insta', 'DAbc12345', 'https://www.instagram.com/p/DAbc12345/'], // prettier-ignore
     'https://example.org/a.webp?x=1': ['bild', '', 'https://example.org/a.webp?x=1'],
     'pinterest.de/lena/terrasse': ['brett', 'terrasse', 'https://www.pinterest.com/lena/terrasse/'],
   };
   for (const [s, soll] of Object.entries(FAELLE)) assert.deepEqual(kurz(IDQUELLE.link(s)), soll, s);
   assert.equal(IDQUELLE.link('https://www.pinterest.com/lena/garten/pergola/').teil, 'pergola');
-  for (const s of ['', 'nur ein Satz', 'javascript:alert(1)', 'ftp://pinterest.de/a/b']) assert.equal(IDQUELLE.link(s), null, s);
+  for (const s of ['', 'nur ein Satz', 'javascript:alert(1)', 'ftp://pinterest.de/a/b'])
+    assert.equal(IDQUELLE.link(s), null, s);
   // a page about something, a search: no picture comes from there, but its address says what it is about
   const thema = IDQUELLE.link('https://de.pinterest.com/ideas/feuerstelle-garten-pergola/957548106631/');
-  assert.deepEqual([thema.art, IDQUELLE.worte(thema.url), IDQUELLE.name(thema)], ['seite', 'ideas feuerstelle garten pergola', 'Pinterest']);
-  assert.equal(IDQUELLE.worte('https://www.pinterest.de/search/pins/?q=rosenbogen%20mit%20bank&rs=typed'), 'rosenbogen mit bank');
+  assert.deepEqual(
+    [thema.art, IDQUELLE.worte(thema.url), IDQUELLE.name(thema)],
+    ['seite', 'ideas feuerstelle garten pergola', 'Pinterest']
+  );
+  assert.equal(
+    IDQUELLE.worte('https://www.pinterest.de/search/pins/?q=rosenbogen%20mit%20bank&rs=typed'),
+    'rosenbogen mit bank'
+  );
 });
 test('a picture dragged over from Pinterest: its largest size, the pin it belongs to, what the page says about it', () => {
   const q = IDQUELLE.bringt({
@@ -62,7 +82,8 @@ function schirm(b, h, grund, { bilder = [], text = [], flach = [] }) {
   const mal = ([x, y, w, k], f) => {
     for (let j = y; j < y + k; j++) for (let i = x; i < x + w; i++) px.set(f(i, j), (j * b + i) * 4);
   };
-  for (const q of bilder) mal(q, (i, j) => [60 + ((i * 7 + j * 3) % 140), 70 + ((i * 3 + j * 11) % 120), 40 + ((i * j) % 90)]);
+  for (const q of bilder)
+    mal(q, (i, j) => [60 + ((i * 7 + j * 3) % 140), 70 + ((i * 3 + j * 11) % 120), 40 + ((i * j) % 90)]);
   for (const q of text) mal(q, (i, j) => ((i + j) % 5 ? grund : [120, 120, 120]));
   for (const q of flach) mal(q, () => [230, 0, 35]);
   return IDSCHNITT.teile(px, b, h).map(q => [q.x, q.y, q.b, q.h]);
@@ -71,21 +92,51 @@ test('a screenshot of a board is cut into its pictures: columns of different hei
   // Pinterest: a line above, three columns that are not aligned, words below some pictures
   const bilder = [[20, 90, 200, 260], [240, 90, 200, 150], [460, 90, 200, 300], [240, 300, 200, 220], [20, 400, 200, 140], [460, 430, 200, 110]], // prettier-ignore
     da = schirm(680, 560, [255, 255, 255], { bilder, text: [[200, 20, 260, 30], [240, 250, 150, 16], [20, 360, 120, 16]], flach: [[590, 14, 80, 40]] }); // prettier-ignore
-  assert.deepEqual(da, bilder.slice().sort((p, q) => p[1] - q[1] || p[0] - q[0]));
+  assert.deepEqual(
+    da,
+    bilder.slice().sort((p, q) => p[1] - q[1] || p[0] - q[0])
+  );
   // Instagram: squares with four points between them, up to the edge, on black too
   const quadrate = [0, 1, 2, 3, 4, 5].map(i => [(i % 3) * 154, ((i / 3) | 0) * 154, 150, 150]);
-  for (const f of [[255, 255, 255], [0, 0, 0]]) assert.deepEqual(schirm(458, 304, f, { bilder: quadrate }), quadrate);
+  for (const f of [
+    [255, 255, 255],
+    [0, 0, 0],
+  ])
+    assert.deepEqual(schirm(458, 304, f, { bilder: quadrate }), quadrate);
   // one picture, two of them, nothing but text: no board
   assert.deepEqual(schirm(400, 300, [255, 255, 255], { bilder: [[0, 0, 400, 300]] }), []);
-  assert.deepEqual(schirm(400, 300, [255, 255, 255], { bilder: [[10, 10, 180, 280], [210, 10, 180, 280]] }), []);
-  assert.deepEqual(schirm(600, 300, [255, 255, 255], { text: [[0, 0, 180, 300], [200, 0, 180, 300], [400, 0, 180, 300]] }), []);
+  assert.deepEqual(
+    schirm(400, 300, [255, 255, 255], {
+      bilder: [
+        [10, 10, 180, 280],
+        [210, 10, 180, 280],
+      ],
+    }),
+    []
+  );
+  assert.deepEqual(
+    schirm(600, 300, [255, 255, 255], {
+      text: [
+        [0, 0, 180, 300],
+        [200, 0, 180, 300],
+        [400, 0, 180, 300],
+      ],
+    }),
+    []
+  );
 });
 
 // ---------------- the words ----------------
 test('the words under a picture, German and English, and no word inside another one', () => {
   const da = s => [...IDTEXT.finde(s)].filter(([, v]) => v >= 0.7).map(([k]) => k);
   const hat = (s, ...L) => L.forEach(k => assert.ok(da(s).includes(k), `${s}: ${k} fehlt in ${da(s)}`));
-  hat('Kleiner Reihenhausgarten: Holzterrasse mit Lounge, Hochbeete und Kiesweg', 'holzdeck', 'lounge', 'hochbeet', 'kies');
+  hat(
+    'Kleiner Reihenhausgarten: Holzterrasse mit Lounge, Hochbeete und Kiesweg',
+    'holzdeck',
+    'lounge',
+    'hochbeet',
+    'kies'
+  );
   hat('Cozy backyard fire pit with string lights and adirondack chairs', 'feuerstelle', 'lichterkette', 'holzsessel');
   hat('Gartenbank unter der Kletterrose', 'bank', 'kletterrose');
   assert.deepEqual(da('Datenbank Prosecco Autobahn'), []);
@@ -98,14 +149,16 @@ test('the words under a picture, German and English, and no word inside another 
 });
 test('every concept has a name, something to be found by, and stands for something the planner has', () => {
   const ids = IDWORTE.LISTE.map(c => c.id),
-    J = f => JSON.parse(fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/' + f, import.meta.url), 'utf8')),
+    J = f =>
+      JSON.parse(fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/' + f, import.meta.url), 'utf8')),
     arten = new Set([...J('pflanzen.json').arten, ...ARTENNEU.arten].map(p => p.id));
   assert.equal(new Set(ids).size, ids.length);
   for (const c of IDWORTE.LISTE) {
     assert.ok(c.name && c.en.length && c.en.every(Boolean), c.id);
     for (const p of c.was.pflanze || []) assert.ok(arten.has(p), `${c.id}: keine Pflanze ${p}`);
   }
-  for (const [k, v] of Object.entries(IDSICHT.STATT)) for (const x of [k, ...v.split(' ')]) assert.ok(IDWORTE.von(x), 'kein Begriff ' + x);
+  for (const [k, v] of Object.entries(IDSICHT.STATT))
+    for (const x of [k, ...v.split(' ')]) assert.ok(IDWORTE.von(x), 'kein Begriff ' + x);
 });
 test('the sentences of the small model are those of the list', () => {
   const ort = new URL('../../planer/blick/', import.meta.url),
@@ -133,6 +186,99 @@ test('what of it goes into the garden: the particular one instead of the general
   // never more than one can take in
   assert.ok(an(Object.fromEntries(IDWORTE.LISTE.map(c => [c.id, 0.9]))).length <= 9);
 });
+test('two that stand for each other never throw each other out: a small greenhouse full of pots is a greenhouse', () => {
+  const an = b => IDSICHT.marken(b).filter(m => m.an).map(m => m.id), // prettier-ignore
+    // (what the small model said about the photo of a greenhouse made of old windows, 31 Dec 2026: the house three times, and none of the three was on)
+    b = IDSICHT.zusammen({ blick: { kuebel: 0.94, orangerie: 0.83, rustikal: 0.74, steingarten: 0.73, sukkulente: 0.72, kraeuter: 0.67, gartenhaus: 0.65, gewaechshaus: 0.62, kies: 0.6, mediterran: 0.45 } }).b, // prettier-ignore
+    A = an(b);
+  assert.equal(A[0], 'gewaechshaus', A.join(' '));
+  assert.ok(!A.includes('orangerie') && !A.includes('gartenhaus') && A.includes('sukkulente') && A.includes('kuebel'), A.join(' ')); // prettier-ignore
+  assert.ok(!A.includes('steingarten'), 'succulents in pots are no rock garden');
+  assert.match(IDECKE.name(IDSICHT.wahl(IDSICHT.marken(b), b)), /^Gewächshaus mit .*Sukkulenten/);
+  assert.deepEqual(an({ orangerie: 0.8, gewaechshaus: 0.7 }), ['orangerie']);
+  assert.deepEqual(an({ orangerie: 0.55, gewaechshaus: 0.83 }), ['gewaechshaus']);
+  // chairs in it: a room of glass to sit in
+  assert.ok(
+    an(IDSICHT.zusammen({ blick: { orangerie: 0.8, gewaechshaus: 0.6, bistro: 0.7 } }).b).includes('orangerie')
+  );
+  // one that is not sure of itself throws nobody out
+  assert.deepEqual(an({ rose: 0.7, kletterrose: 0.45 }), ['rose']);
+  assert.deepEqual(an({ gewaechshaus: 0.69, orangerie: 0.45, rasen: 0.6 }), ['gewaechshaus', 'rasen']);
+});
+test('a greenhouse of old windows is one of its own: seen where it is, and no other house of glass or timber becomes one', () => {
+  const an = blick => {
+    const b = IDSICHT.zusammen({ blick }).b,
+      M = IDSICHT.marken(b);
+    return [M.filter(m => m.an).map(m => m.id), IDECKE.name(IDSICHT.wahl(M, b))];
+  };
+  // (as the small model sees the photo it was built after, whole and cut out of a page)
+  for (const blick of [
+    {
+      altglas: 0.84,
+      rustikal: 0.84,
+      sukkulente: 0.69,
+      steingarten: 0.65,
+      kies: 0.66,
+      kuebel: 0.57,
+      gewaechshaus: 0.44,
+      orangerie: 0.5,
+      gartenhaus: 0.4,
+    },
+    {
+      kuebel: 0.94,
+      altglas: 0.83,
+      orangerie: 0.84,
+      rustikal: 0.73,
+      sukkulente: 0.71,
+      kraeuter: 0.65,
+      gartenhaus: 0.63,
+      gewaechshaus: 0.6,
+    },
+  ]) {
+    // prettier-ignore
+    const [A, name] = an(blick);
+    assert.ok(A.includes('altglas') && !A.some(c => ['gewaechshaus', 'orangerie', 'gartenhaus', 'steingarten'].includes(c)), A.join(' ')); // prettier-ignore
+    assert.match(name, /^Gewächshaus aus alten Fenstern mit .*(Sukkulenten|Kübelpflanzen)/);
+  }
+  // (a hall of glass, a shed with a red door, of the photos it was tried with)
+  assert.deepEqual(an({ altglas: 0.81, gewaechshaus: 0.89, orangerie: 0.83 })[0], ['gewaechshaus']);
+  assert.deepEqual(an({ altglas: 0.69, gartenhaus: 0.76 })[0], ['gartenhaus']);
+  // described in words
+  const w = IDSICHT.zusammen({ worte: IDTEXT.finde('Gewächshaus aus alten Fenstern, selbst gebaut') }).b;
+  assert.equal(IDSICHT.marken(w).filter(m => m.an)[0].id, 'altglas');
+  assert.ok(!IDSICHT.marken(IDSICHT.zusammen({ worte: IDTEXT.finde('Gewächshaus im Garten') }).b).some(m => m.id === 'altglas' && m.an)); // prettier-ignore
+});
+test('the greenhouse of old windows: as large as asked for, on the ground, its middle in the middle, light enough, and its name says all of it', () => {
+  for (const q of [
+    {},
+    { w: 2.76, h: 2.98, d: 2.41 },
+    { inhalt: 'k', holz: '5a3a22', lack: 'f2f2ee' },
+    { inhalt: '0', w: 1.8, h: 1.95, d: 1.57 },
+  ]) {
+    // prettier-ignore
+    const L = altglas(q),
+      soll = ['w', 'h', 'd'].map((k, i) => q[k] || MASS[i]),
+      u = [9, 9, 9],
+      o = [-9, -9, -9];
+    let n = 0;
+    for (const t of L) {
+      n += t.idx.length / 3;
+      assert.ok(
+        [t.pos, t.nor, t.uv, t.far].every(F => F.every(Number.isFinite)),
+        t.name
+      );
+      assert.ok(t.far.every(v => v >= 0 && v <= 1) && t.idx.every(i => i < t.pos.length / 3), t.name);
+      t.pos.forEach((v, i) => ((u[i % 3] = Math.min(u[i % 3], v)), (o[i % 3] = Math.max(o[i % 3], v))));
+    }
+    assert.ok(n > 4000 && n < 45000, 'triangles: ' + n);
+    assert.ok(Math.abs(u[1]) < 0.02 && Math.abs(u[0] + o[0]) < 0.03 && Math.abs(u[2] + o[2]) < 0.01, [u, o].join(' '));
+    soll.forEach((v, i) => assert.ok(Math.abs(o[i] - u[i] - v) < 0.09, `${'whd'[i]}: ${o[i] - u[i]} statt ${v}`));
+  }
+  assert.deepEqual(altglas({}), altglas({}), 'the same house each time');
+  const id = IDFORM.kurz({ art: 'haus', mass: MASS, farbe: '8c7b64', mehr: 'f2f2ee01k000', nr: 'glas' }),
+    q = IDFORM.lies(id);
+  assert.deepEqual([q.art, q.mass, q.farbe, q.mehr, q.radien, q.nr], ['haus', MASS, '8c7b64', 'f2f2ee01k000', null, 'glas']); // prettier-ignore
+});
 test('a picture that shows no garden says so, words and look together are surer than one of them', () => {
   const k = IDWORTE.LISTE.find(c => c.g === 'sonst').id;
   assert.ok(IDSICHT.zusammen({ blick: { [k]: 0.95 } }).garten < 0.5);
@@ -141,9 +287,16 @@ test('a picture that shows no garden says so, words and look together are surer 
     z = q => IDSICHT.zusammen(q).b.pergola;
   assert.ok(z({ worte: w, blick: { pergola: 0.6 } }) > Math.max(z({ worte: w }), z({ blick: { pergola: 0.6 } })));
   assert.ok(z({ worte: w, blick: {} }) < z({ worte: w }));
+  // (the words beside a pin speak of a wheelbarrow, its picture shows none)
+  assert.ok(!IDSICHT.marken(IDSICHT.zusammen({ worte: new Map([['kraeuter', 1]]), blick: { gewaechshaus: 0.8 } }).b).some(m => m.id === 'kraeuter' && m.an)); // prettier-ignore
 });
 test('a board: what most of its pictures have in common comes first', () => {
-  const V = IDSICHT.viele([{ pergola: 0.9, lounge: 0.8 }, { pergola: 0.7, teich: 0.9 }, { pergola: 0.9, lounge: 0.6 }, null]);
+  const V = IDSICHT.viele([
+    { pergola: 0.9, lounge: 0.8 },
+    { pergola: 0.7, teich: 0.9 },
+    { pergola: 0.9, lounge: 0.6 },
+    null,
+  ]);
   assert.deepEqual(V.map(v => [v.id, v.n]), [['pergola', 3], ['lounge', 2], ['teich', 1]]); // prettier-ignore
   assert.ok(Math.abs(V[0].teil - 1) < 1e-9);
 });
@@ -211,7 +364,10 @@ test('typical ideas become corners in all three sizes: something stands in each,
     for (const g of [0, 1, 2]) {
       const L = GBSZENEN.baue(Z.id, { g, k: 0 });
       assert.ok(L.teile.length >= 1, `${n} ${g}`);
-      assert.ok([L.r, ...L.teile.flatMap(t => [t.x, t.y])].every(v => v == null || Number.isFinite(v)), `${n} ${g}`);
+      assert.ok(
+        [L.r, ...L.teile.flatMap(t => [t.x, t.y])].every(v => v == null || Number.isFinite(v)),
+        `${n} ${g}`
+      );
       assert.ok(GBSZENEN.kosten(L).eur >= 0);
       R.push(L.r);
     }
@@ -228,8 +384,14 @@ test('one thing alone is a corner without anything round it', () => {
 
 test('what is large, costly or alive goes into the garden by itself only when it is quite sure, or the surest thing of all', () => {
   const an = b => IDSICHT.marken(b).filter(m => m.an).map(m => m.id); // prettier-ignore
-  assert.ok(!an({ gewaechshaus: 0.82, kraeuter: 0.86, huehner: 0.59 }).includes('huehner'), 'a real photo of a greenhouse: no hens');
-  assert.ok(IDSICHT.marken({ gewaechshaus: 0.82, huehner: 0.59 }).some(m => m.id === 'huehner'), 'they are offered');
+  assert.ok(
+    !an({ gewaechshaus: 0.82, kraeuter: 0.86, huehner: 0.59 }).includes('huehner'),
+    'a real photo of a greenhouse: no hens'
+  );
+  assert.ok(
+    IDSICHT.marken({ gewaechshaus: 0.82, huehner: 0.59 }).some(m => m.id === 'huehner'),
+    'they are offered'
+  );
   assert.ok(an({ huehner: 0.59, kies: 0.4 }).includes('huehner'));
   assert.ok(an({ gewaechshaus: 0.82, huehner: 0.75 }).includes('huehner'));
 });
@@ -239,7 +401,8 @@ test('the colours of a picture: how much of it they are, their names, and what t
   const b = 60,
     h = 40,
     px = new Uint8ClampedArray(b * h * 4);
-  for (let i = 0; i < b * h; i++) px.set(i % b < 30 ? [232, 228, 220, 255] : i % b < 48 ? [122, 84, 52, 255] : [60, 110, 50, 255], i * 4);
+  for (let i = 0; i < b * h; i++)
+    px.set(i % b < 30 ? [232, 228, 220, 255] : i % b < 48 ? [122, 84, 52, 255] : [60, 110, 50, 255], i * 4);
   const P = IDFARBE.palette(px, b, h, { n: 6 });
   assert.ok(P.length >= 3);
   assert.ok(Math.abs(P.reduce((s, f) => s + f.teil, 0) - 1) < 0.05);
@@ -260,10 +423,18 @@ test('the timber of a picture is its brown, not the shade under it; where nothin
     assert.equal(IDFARBE.toene(q).th, '', n);
     assert.equal(IDFARBE.holz(q), null, n);
   }
-  assert.equal(IDFARBE.toene(terrasse, { dunkel: true }).th, '2a2a1c', 'black where the model says so and nothing brown is there');
+  assert.equal(
+    IDFARBE.toene(terrasse, { dunkel: true }).th,
+    '2a2a1c',
+    'black where the model says so and nothing brown is there'
+  );
   assert.equal(IDFARBE.holz(terrasse, { dunkel: true }).farbe, 'schwarz');
   assert.equal(IDFARBE.toene(pergola, { weiss: true }).th, 'eeebe3');
-  assert.equal(IDFARBE.toene(P('1c1c1d:62 555556:20 e8e4da:12 b98a4a:5'), { dunkel: true }).th, '1c1c1d', 'a black lantern with a little brass on it is black');
+  assert.equal(
+    IDFARBE.toene(P('1c1c1d:62 555556:20 e8e4da:12 b98a4a:5'), { dunkel: true }).th,
+    '1c1c1d',
+    'a black lantern with a little brass on it is black'
+  );
   assert.equal(IDFARBE.holz(pergola, { weiss: true }).farbe, 'weiss');
 });
 
@@ -271,10 +442,20 @@ test('the timber of a picture is its brown, not the shade under it; where nothin
 // a mask of 512 × 512 as the scissors give it, and the picture's size
 const maske = fn => ({ b: 512, h: 512, m: Uint8Array.from({ length: 512 * 512 }, (_, i) => (fn((i % 512) + 0.5, ((i / 512) | 0) + 0.5) ? 255 : 0)) }); // prettier-ignore
 const MASKEN = {
-  topf: [maske((x, y) => y > 120 && y < 400 && Math.abs(x - 256) < 120 - (y - 120) * 0.15), [0.5, 0.5], 'kuebel', 'rund'],
+  topf: [
+    maske((x, y) => y > 120 && y < 400 && Math.abs(x - 256) < 120 - (y - 120) * 0.15),
+    [0.5, 0.5],
+    'kuebel',
+    'rund',
+  ],
   kugel: [maske((x, y) => Math.hypot(x - 256, y - 256) < 130), [0.5, 0.5], 'buchs', 'rund'],
   figur: [maske((x, y) => Math.hypot(x - 256, y - 150) < 50 || (y > 180 && y < 420 && Math.abs(x - 256) < 60 + (y - 180) * 0.35)), [0.5, 0.5], 'skulptur', 'figur'], // prettier-ignore
-  gitter: [maske((x, y) => x > 120 && x < 392 && y > 90 && y < 420 && (x % 45 < 12 || y % 45 < 12)), [0.5, 0.5], 'rankgitter', 'flach'],
+  gitter: [
+    maske((x, y) => x > 120 && x < 392 && y > 90 && y < 420 && (x % 45 < 12 || y % 45 < 12)),
+    [0.5, 0.5],
+    'rankgitter',
+    'flach',
+  ],
 };
 // every edge of a closed body is walked once in each direction
 function offen({ pos, idx }) {
@@ -290,7 +471,9 @@ const inhalt = ({ pos: P, idx: I }) => {
   let v = 0;
   for (let i = 0; i < I.length; i += 3) {
     const [a, b, c] = [I[i], I[i + 1], I[i + 2]].map(k => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]]);
-    v += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    v +=
+      (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) /
+      6;
   }
   return v;
 };
@@ -326,7 +509,8 @@ test('the name of such a thing says enough for a plain stand-in elsewhere, and n
     assert.equal(q.nr, 'abc12');
     q.mass.forEach((v, i) => assert.ok(Math.abs(v - N.mass[i]) < 0.011, `${art} ${q.mass} ${N.mass}`));
   }
-  for (const s of ['', 'eigen-', 'bank', 'eigen-x99', 'eigen-r1', 'eigen-r0a0b0c12345-x']) assert.doesNotThrow(() => IDFORM.lies(s), s);
+  for (const s of ['', 'eigen-', 'bank', 'eigen-x99', 'eigen-r1', 'eigen-r0a0b0c12345-x'])
+    assert.doesNotThrow(() => IDFORM.lies(s), s);
 });
 
 // ---------------- a 3D model out of a file ----------------
@@ -335,12 +519,26 @@ function kiste([x0, y0, z0], [x1, y1, z1], stoff) {
   const pos = [],
     nor = [],
     idx = [];
-  for (const [a, s] of [[0, -1], [0, 1], [1, -1], [1, 1], [2, -1], [2, 1]]) { // prettier-ignore
+  for (const [a, s] of [
+    [0, -1],
+    [0, 1],
+    [1, -1],
+    [1, 1],
+    [2, -1],
+    [2, 1],
+  ]) {
+    // prettier-ignore
     const o = pos.length / 3,
       [u, v] = [(a + 1) % 3, (a + 2) % 3],
       A = [x0, y0, z0],
       B = [x1, y1, z1];
-    for (const [p, q] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { // prettier-ignore
+    for (const [p, q] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ]) {
+      // prettier-ignore
       const e = [0, 0, 0],
         n = [0, 0, 0];
       e[a] = s > 0 ? B[a] : A[a];
@@ -356,7 +554,10 @@ function kiste([x0, y0, z0], [x1, y1, z1], stoff) {
 }
 test('a model out of a file stands on the ground, as tall as one says, with its front where ours is', () => {
   // (something red sticks out at the front, +z in a file)
-  const L = [kiste([4, 2, -1], [6, 4, 1], { farbe: [0.2, 0.2, 0.2] }), kiste([4.8, 2.8, 1], [5.2, 3.2, 1.6], { farbe: [0.8, 0, 0] })],
+  const L = [
+      kiste([4, 2, -1], [6, 4, 1], { farbe: [0.2, 0.2, 0.2] }),
+      kiste([4.8, 2.8, 1], [5.2, 3.2, 1.6], { farbe: [0.8, 0, 0] }),
+    ],
     mass = IDTEILE.stelle(L, 1);
   mass.forEach((v, i) => assert.ok(Math.abs(v - [1, 1, 1.3][i]) < 1e-5, String(mass)));
   const [a, b] = IDTEILE.kasten(L);
@@ -368,10 +569,15 @@ test('a model out of a file stands on the ground, as tall as one says, with its 
   const F = IDTEILE.fasse(L);
   assert.equal(F.length, 1);
   assert.equal(IDTEILE.dreiecke(F), 24);
-  assert.deepEqual([...F[0].far.slice(-3)].map(v => Math.round(v * 10)), [8, 0, 0]);
+  assert.deepEqual(
+    [...F[0].far.slice(-3)].map(v => Math.round(v * 10)),
+    [8, 0, 0]
+  );
   // its picture: from the front, the red one is in sight, clear around it
   const B = IDTEILE.skizze(F, 120),
-    rot = Array.from({ length: B.b * B.h }, (_, i) => B.px.slice(i * 4, i * 4 + 4)).filter(p => p[3] > 200 && p[0] > 90 && p[1] < 30).length;
+    rot = Array.from({ length: B.b * B.h }, (_, i) => B.px.slice(i * 4, i * 4 + 4)).filter(
+      p => p[3] > 200 && p[0] > 90 && p[1] < 30
+    ).length;
   assert.ok(Math.max(B.b, B.h) <= 122 && Math.max(B.b, B.h) > 100, `${B.b} × ${B.h}`);
   assert.ok(rot > 60, rot + ' rote Punkte');
   assert.equal(B.px[3], 0);

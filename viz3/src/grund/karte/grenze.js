@@ -8,12 +8,16 @@
 //   G.hoer(fn) → weg()    the state changed    G.zurueck() .vor() .leere() .loesche() (the chosen point) .schliesse()    G.setze(stand)    G.kasten() → [w, s, o, n] | null
 //   G.nimm(lon, lat) as if clicked there    G.nimmWeg(i) parcel i of S goes
 //   G.nimmAdresse({ lon, lat, strasse, nr, amtlich }) all parcels that belong to an address (vorwahl.js); then stand().adresse → { name, wie, nummern }, until something is changed; null: no longer      G.holeUm(lon, lat) asks for the parcels there already
+//   G.abstand([lon, lat]) → metres from the border to a place, 0: in it, or there is none yet    G.woanders() begins anew because the person has gone on to another place, and says so
 //   GRENZE.herkunft(stand) → 'amtlich' as the land register has it · 'abgelesen' off the official picture · 'geaendert' official, then moved by hand · 'gezeichnet' by hand
 //   GRENZE.abweichung(stand) → by how many m² the area entered officially is larger than the one of the map, 0 when they agree or nobody knows
 //   GRENZE.worte(stand) → { art, titel, saetze: [sentence …], achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
 //   G.an(true | false | 'zeigen')      'zeigen': the border alone, nothing can be moved
 //   G.sag = fn(text)      a short word for the person, when a click could not do what was meant
 //   G.paket({ id, name, bundesland, quellen }) → a packet of GRUND, its origin in the middle of the border
+//   G.um({ lat, lon }) → the border in metres around that place (a garden planned in already keeps its origin)
+//   G.bisher(ort, P, land) begins with a border that is there already, nothing before it to go back to. It lies in S like a parcel (bisher: true), so that others can be clicked to it
+//                          and away again
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
@@ -154,6 +158,8 @@ export const GRENZE = (() => {
       const v = vereinige(s.hand ? [s.P, ring] : [...s.S.map(q => q.ring), ring], [...s.S, neu]);
       if (!v) return G.sag(T('Dieses Flurstück lässt sich nicht anfügen. Zieh die Punkte der Grenze dorthin, wo sie hinsollen.')); // prettier-ignore
       if (v.teile.some(Boolean)) return G.sag(T('Dieses Flurstück grenzt nicht an deines. Nimm zuerst das dazwischen dazu.')); // prettier-ignore
+      if (s.S.some(q => q.bisher) && Math.abs(GRUND.inhalt(v.ring)) - Math.abs(GRUND.inhalt(s.P)) < 1)
+        return G.sag(T('Das gehört schon dazu.'));
       setz({ o, P: v.ring, zu: true, S: [...s.S, neu], hand: s.hand, loecher: v.loecher.length });
     }
     // ---------------- V65: one garden of a colony ----------------
@@ -246,16 +252,19 @@ export const GRENZE = (() => {
       if (!v || v.teile.some(Boolean)) return G.sag(T('Ohne dieses Flurstück hängt der Rest nicht mehr zusammen.'));
       setz({ o: s.o, P: v.ring, zu: true, S: rest, hand: false, loecher: v.loecher.length });
     }
-    // more than 300 m between the border and this ring?
-    function weitWeg(ring) {
-      const a = kastenGrad(),
-        x = ring.map(p => p[0]),
+    // more than 300 m between the border and this ring? Then it is another property
+    const weitWeg = ring => abstand(ring) > 300;
+    // how many metres there are between the border and what lies elsewhere; none yet: 0
+    function abstand(ring) {
+      const a = kastenGrad();
+      if (!a) return 0;
+      const x = ring.map(p => p[0]),
         y = ring.map(p => p[1]),
         fy = 111200,
         fx = fy * Math.cos((a[1] * Math.PI) / 180),
         dx = Math.max(Math.min(...x) - a[2], a[0] - Math.max(...x), 0) * fx,
         dy = Math.max(Math.min(...y) - a[3], a[1] - Math.max(...y), 0) * fy;
-      return Math.hypot(dx, dy) > 300;
+      return Math.hypot(dx, dy);
     }
     let wartetAuf = null; // { da: () → it has come and is taken, nichts: () → what to say when nothing comes, bis }
     const pruefe = () => {
@@ -277,6 +286,16 @@ export const GRENZE = (() => {
         g = gartenVon(s);
       zuletzt = ll;
       if (ganz) return nimm(b, LEER);
+      // (a garden that is there already, grenze.bisher: what is clicked joins on to it – but in a colony of allotments the click means another garden of it, never all of them on top)
+      if (s.S.length === 1 && s.S[0].bisher && schreber && inhaltVon(b.t) >= ANLAGE) {
+        if (GBFORM.drin(s.P, ...inMeter(ll))) return G.sag(T('Das gehört schon dazu.'));
+        const los = () => (FLURE.get(k).name !== null ? suchGarten(ll, k) : nimm(b, s));
+        if (FLURE.has(k)) return los();
+        return void schreber.anlage(ll[0], ll[1]).then(q => {
+          FLURE.set(k, { b, name: q ? q.name : null, osm: !!q && q.osm });
+          if (S() === s) los();
+        });
+      }
       // (one garden of this colony is chosen, or none is known yet: the click means the garden under it)
       if (FLURE.has(k) && FLURE.get(k).name !== null && ((g && g.flur === k) || (s.S.length === 1 && s.S[0].k === k && !s.hand))) return suchGarten(ll, k); // prettier-ignore
       nimm(b, g ? LEER : s); // (another parcel somewhere else: it does not join on to an allotment)
@@ -760,20 +779,34 @@ export const GRENZE = (() => {
         y = E.map(p => p[1]);
       return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
     }
-    // (von: a garden that is there already keeps its spot, its metres go on counting from there: grenze_neu.js)
-    function paket({ id = 'garten', name, bundesland, quellen = [], von = null } = {}) {
+    // what the border rests on: { quellen: [FLUR.quelle …] of the parcels, or whoever drew the one garden, kleingarten: { name, stand, osm? } | null, bisher: is it still the one it began with }
+    function belege() {
+      const s = S(),
+        g = gartenVon(s);
+      return {
+        quellen: g ? [g.vorschlaege[g.i].quelle].filter(Boolean) : [...new Set(s.S.filter(q => !q.bisher).map(q => q.land))].map(FLUR.quelle).filter(Boolean), // prettier-ignore
+        kleingarten: g && !g.teil ? { name: g.name || '', stand: new Date().toISOString().slice(0, 10), ...(g.osm && { osm: true }) } : null, // prettier-ignore
+        bisher: s.S.some(q => q.bisher),
+      };
+    }
+    function paket({ id = 'garten', name, bundesland, quellen = [] } = {}) {
       const s = S();
       if (!s.zu || s.P.length < 3) return null;
       const { o } = s,
         [lon, lat] = GRUNDGEO.grad(o, ...GBFORM.mitte(s.P)),
         land = (s.S[0] && s.S[0].land) || bundesland || LAND.bei(lon, lat, 0.5)[0],
-        ort = von || { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
+        ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
-      const g = gartenVon(s);
-      if (g && !g.teil) p.kleingarten = { name: g.name || '', stand: new Date().toISOString().slice(0, 10), ...(g.osm && { osm: true }) }; // prettier-ignore
-      p.quellen = HERKUNFT.eintraege(g ? [g.vorschlaege[g.i].quelle].filter(Boolean) : [...new Set(s.S.map(q => q.land))].map(FLUR.quelle).filter(Boolean), s.hand).concat(quellen); // prettier-ignore
+      const B = belege();
+      if (B.kleingarten) p.kleingarten = B.kleingarten;
+      p.quellen = HERKUNFT.eintraege(B.quellen, s.hand).concat(quellen);
       return GRUND.lies(p);
+    }
+
+    function um(ort) {
+      const { o, P } = S();
+      return P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
     }
 
     const schicht = karte.schicht({ male, maus });
@@ -782,7 +815,9 @@ export const GRENZE = (() => {
         if (an !== true) return;
         const s = S();
         if (art === 'zeichnen') {
-          if (!s.zu) setzPunkt(p, e);
+          // (drawn somewhere else: the border that lies far away is in nobody's way)
+          if (s.zu && weitWeg([lonlat])) G.woanders();
+          if (!S().zu) setzPunkt(p, e);
         } else if (!was(p)) klickFlur(lonlat, karte.ort().zoom);
       }),
       karte.hoer('ruht', flurZeigen),
@@ -814,21 +849,27 @@ export const GRENZE = (() => {
       nimmAdresse,
       garten,
       holeUm: (lon, lat) => holeUm(lon, lat),
-      // a border from elsewhere, in metres round a spot
-      lade(o, P) {
-        wahl = -1;
-        V = UMRISS.verlauf({ o: { lon: o.lon, lat: o.lat }, P: P.map(p => [p[0], p[1]]), zu: true, S: [], hand: true }); // prettier-ignore
-        sagAllen();
-      },
       leere() {
         wahl = -1;
         if (S().P.length) setz(LEER);
+      },
+      // [lon, lat] → metres from the border, 0: in it, or there is none yet
+      abstand: ll => abstand([ll]),
+      // the person has gone on to another place: begin anew, „undo“ brings the old border back
+      woanders() {
+        G.leere();
+        G.sag(T('Neu angefangen, weil die alte Grenze weit weg liegt. Mit „Rückgängig“ kommt sie zurück.'));
       },
       setze({ o, P, zu = true, S: teile = [], hand = true, art: a }) {
         if (a) art = a;
         wahl = -1;
         V = UMRISS.verlauf(LEER);
         V.neu({ o, P, zu, S: teile, hand });
+        sagAllen();
+      },
+      bisher(o, P, land) {
+        wahl = -1;
+        V = UMRISS.verlauf({ o, P, zu: true, hand: false, S: [{ k: 'bisher', id: 'bisher', bisher: true, nummer: '', gemarkung: '', flaeche: null, land, ring: P }] }); // prettier-ignore
         sagAllen();
       },
       an(ja) {
@@ -843,6 +884,8 @@ export const GRENZE = (() => {
       kasten: kastenGrad,
       flurZeigen,
       paket,
+      belege,
+      um,
       weg() {
         weg.forEach(f => f());
         schicht.weg();

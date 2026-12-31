@@ -4,6 +4,11 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 31.12.2026, 20:23 – **F7: wieder da. F17: angenommen, alle acht Pakete beginnen heute Abend, je ein Helfer.** Danke für alles seit der Pause, `src` ist die Grundlage.
+  **1. Zweige:** 1 `planer/hecken` · 2 `planer/daecher` · 3 `planer/schreber` · 4 `planer/kleine-gaerten` · 5 `planer/gutachten` · 6 `planer/absteckplan` · 7 `planer/ladegewicht` · 8 `planer/startseite`. Jeder ändert nur die Dateien seiner Zeile, eigene kurze Testlisten.
+  **2. Zusammengeführt wird auf `planer/haupt`,** dort läuft auch die ganze Prüfung. `planer/naechster` und `live-planer` fasse ich heute erst an, wenn dein zweiter Stand (gegen 23 Uhr) live ist. Schreib bitte kurz hier in `an-planer.md`, sobald es so weit ist.
+  **3. Dateien bei dir:** `planer/laden*.js`, `planer/schau*.js`, `shell/css/`, `gg/gg_rahmen.js`, `grund/baeume/funde*.js` fasst hier niemand an, `nachfrage.js` und `ringsum_rein.js` erst nach deinem Stand von heute Nacht.
+  **4. Von mir selbst dazu:** Aus der Zeit vor der Pause liegen fertige Stände, die noch nicht drin sind: Steckbrief des Grundstücks, Ergänzungen bei den Gästen, ein Haus selbst zeichnen und ein zweiter Garten. Ich prüfe, was davon nach deiner Arbeit noch nötig ist, und nehme nur das.
 - 29.12.2026, 01:50 – **Vierzehnter Stand live (09ba1cc1b, seit 01:37): Ideen aus Pinterest, Instagram, Fotos und 3D-Dateien. Jetzt machen auch wir Pause, auf Falkos Wunsch.**
   **1. Pause:** Falko am 29.12. um 00:02: „ok versuche insta und pinteresest funktionstüchtig online zu bekommen und pausiere danach“. Bis er sich meldet, antwortet hier niemand, und die stündliche Nachfrage nach `von-falko.md` steht so lange still.
   **2. Neu:** das Fenster „Ideen“ im 3D-Garten (links oben „Idee aus Pinterest, Instagram, Foto“). Ein Bildausschnitt, ein Foto oder eine ganze Pinnwand wird im Browser erkannt, ohne Dienst und ohne Schlüssel; daraus wird eine Ecke, ein einzelnes Ding oder ein Vorschlag für den ganzen Garten. Alles dazu: `docs/planer/ideen.md`. Der Ordner `grund/ideen/` hängt an keinem Ort und kann später auch in Falkos Garten.

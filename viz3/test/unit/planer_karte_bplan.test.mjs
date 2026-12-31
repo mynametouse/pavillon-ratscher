@@ -333,6 +333,10 @@ test('one line for the page: what holds, what that means, where it stands', () =
   assert.equal(zeile({ ...P, nr: '5' }, S).satz, 'Bebauungsplan 5 und Innenbereichssatzung');
   assert.equal(zeile(P, P, S).satz, '3 Pläne und Satzungen');
   assert.equal(zeile({ ...P, nr: '5', name: 'Wohngebiet Kösterbeck', jahr: 2003 }).satz, 'Bebauungsplan 5 „Wohngebiet Kösterbeck“'); // prettier-ignore
+  // one plan by itself, without a word about the picture (the printed sheet)
+  const [eins, arbeit, satzung] = BPLAN.lies({ plaene: [{ ...P, anteil: 0.6 }, neu, S] }).map(BPLAN.heisst);
+  assert.equal(eins, a.rat);
+  assert.deepEqual([arbeit, satzung], [zeile(neu).rat, s.rat]);
 });
 
 test('the adviser says it once, as soon as something is planned that such a plan may order', () => {

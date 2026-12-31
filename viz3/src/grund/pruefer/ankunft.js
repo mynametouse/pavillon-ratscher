@@ -12,7 +12,8 @@ import { GGFINGER } from '../../gg/gg_finger.js';
 import { ENTVORLAGEN } from '../../entwurf/entwurf_vorlagen.js';
 import { T } from '../grund_text.js';
 export const ANKUNFT = (() => {
-  const KEY = 'pav-ankunft-v1';
+  const KEY = 'pav-ankunft-v1',
+    GEZEIGT = /[?&]zeig=/.test(location.search); // (who comes to be shown one thing sees that: alles_3d.js, ideen/ideen.js)
   SAVE.key(KEY, { owner: 'planer', kind: 'json', def: null, check: v => v === null || (!!v && v.v === 1) });
   const S = { el: null, uhr: 0, warte: 0, begonnen: false, neu: !SAVE.get(KEY) },
     safe = (f, d) => {
@@ -120,7 +121,7 @@ body:has(>#gpankunft) .gg-griff-schnell{visibility:hidden}
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.taste('escape', () => zu(), { wenn: () => !!S.el, fenster: 'gpankunft' });
     const los = () => {
-      if (S.el || SAVE.get(KEY) || window.PLANER_GAST || geplant()) return;
+      if (S.el || SAVE.get(KEY) || window.PLANER_GAST || GEZEIGT || geplant()) return;
       if (navigator.webdriver && !/[?&]neu\b/.test(location.search)) return;
       // when the opening flight is over; who has clicked by then has begun already – unless a garden waits that he has marked
       let n = 0;

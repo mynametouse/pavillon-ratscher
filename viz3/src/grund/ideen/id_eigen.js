@@ -17,7 +17,7 @@ import { IDFORM } from './id_form.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWORTE } from './id_worte.js';
 export const IDEIGEN = (() => {
-  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null },
+  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null, haus: {} },
     DINGE = new Map(), // id → the thing as the catalogue would describe it
     // a photograph shows colours in the light, a material is given them without it (as gbau/gb_ton.js)
     LICHT = 0.74;
@@ -32,14 +32,16 @@ export const IDEIGEN = (() => {
     if (DINGE.has(id)) return DINGE.get(id);
     lade(); // (its name comes with the list)
     const q = IDFORM.lies(id),
+      // (a house the planner draws itself: id_altglas_bau.js)
+      H = q && q.art === 'haus' && S.haus[q.nr],
       d = q && {
         id,
         eigen: q.nr,
         get name() {
-          return (von(q.nr) || {}).name || T('Ding aus einem Bild');
+          return H ? T(H.name) : (von(q.nr) || {}).name || T('Ding aus einem Bild');
         },
         get text() {
-          return von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
+          return H ? T(H.text) : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
         },
         kat: 'deko',
         mass: q.mass,
@@ -77,6 +79,7 @@ export const IDEIGEN = (() => {
     return m;
   }
   async function baue(q) {
+    if (q.art === 'haus') return (S.haus[q.nr] && (await S.haus[q.nr].baue(q).catch(() => null))) || schlicht(q);
     const t = performance.now(),
       E = await stoffe(q.nr);
     if (!E) return schlicht(q);

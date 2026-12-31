@@ -22,7 +22,7 @@ DA = {
     'kosten': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=holz]', 'drucken': "GG.fenster === 'listen' && " + RING % '#ggpop [data-akt=gartenplan]', 'gartenjahr': AN % 'gartenjahr', 'bauen': AN % 'projekte',
     'entwuerfe': "GG.fenster === 'entwplus'", 'teilen': "!!document.querySelector('dialog[open]')", 'tempo': "HUD.open && " + RING % '#perfbtn', 'einfach': "HUD.open && " + RING % '#einfachbtn',
 }
-ALLE = len(DA) + 4 # (four begin on the map, in a garden of one’s own)
+ALLE = len(DA) + 7 # (seven begin on the map or on the shelf, in a garden of one’s own)
 # words of buttons that come only after the click the sentence asks for
 SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'ideen': ['In meinen Garten'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig']} # (these two stand in the field itself)
 STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = b.getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), t = document.querySelector('#gpalles p').innerText;

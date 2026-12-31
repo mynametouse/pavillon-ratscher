@@ -10,6 +10,7 @@ window.PLANER_ABLAGE = ABLAGE;
 const g = GAERTEN.baue(document.body, {
   // (what was typed goes along behind the #: it stays in the browser)
   neu: ort => (location.href = 'neu.html' + (ort ? '#suche=' + encodeURIComponent(ort) : '')),
+  aendere: (id, was) => (location.href = `neu.html?${was}=${encodeURIComponent(id)}`),
   async oeffne(paket) {
     const r = await ABLAGE.schreib(paket);
     if (!r.ok) return g.melde(r.text);

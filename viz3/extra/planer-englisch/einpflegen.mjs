@@ -13,8 +13,8 @@ import { sammle, tabelle, OHNE, EN, ohne } from './sammeln.mjs';
 export const TAFELN = ['klein', 'garten', 'gg', 'gbau', 'gplan', 'vs', 'pflege', 'tiere', 'klima', 'daten', 'woerter'];
 export const tafel = q => {
   if (!q || !q.wo.length) return 'woerter';
-  // (the ideas are shown in the 3D garden alone: whoever else says the word decides, and what only they say stands with the garden's windows)
-  const wo = q.wo.filter(w => !/^grund\/(?:ideen\/|lazy\/ideen\.js)/.test(w));
+  // (the ideas are shown in the 3D garden alone, all but their entrance on the first page: whoever else says the word decides, and what only they say stands with the garden's windows)
+  const wo = q.wo.filter(w => !/^grund\/(?:ideen\/(?!id_eingang)|lazy\/ideen\.js)/.test(w));
   if (!wo.length) return 'gg';
   if (wo.some(w => /^(?:planer|grund\/(?!klima\/))/.test(w))) return 'klein';
   if (wo[0].startsWith('grund/klima/')) return 'klima'; // (only the 3D garden speaks of the climate)

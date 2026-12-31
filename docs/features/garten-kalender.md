@@ -37,3 +37,5 @@ Noch einmal gespeichert ersetzt die Datei die alten Einträge (gleiche `UID` je 
   Tomate, Hainbuche –, Mai und Oktober anklicken, Texte prüfen, Juli leer; Bilder `out/garten_kalender/`).
 - Daten: 137 Pflanzen, davon 76 mit Pflege-Sätzen, die eine Zeit nennen (bis 22.12.2026 waren es 109 und 60; eine einfache Substring-Zählung
   ergab damals 55 – „Maibeere“ zählt zu Unrecht, satzanfängliches „Nach der Blüte“ zu Unrecht nicht).
+
+**V67 online seit 31.12.2026, 19:49** (e3fe40036): Prüfpaket 53014619852, Prüfen 53014619902, Feature 53014579100 und 53018567337.

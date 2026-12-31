@@ -49,6 +49,12 @@ Für eine ebenere Stelle trägt man die Sachen höchstens 16 m weiter (`UMWEG` i
 
 7.900 m² sind 200.000 Zellen im Wegenetz. Ein Weg quer hindurch fragte mehr als die Hälfte davon ab (35 ms), und wenn eine Gruppe gemeinsam aufbrach, stand das Bild bis zu 0,2 s. Ab 60.000 Zellen rechnet `GBGANETZ.marken` deshalb nach dem Aufbau aus, wie weit alles von den Orten entfernt ist, an die man geht. Die Suche geht dann fast nur noch dort entlang, wo der Weg liegt: längster Schritt 20 ms mit fünfzehn Wegen auf einmal, neun von zehn Wegen kosten höchstens 3 % mehr als der beste. Ohne `verbinde` (Falkos Garten) bleibt alles, wie es war.
 
+## Der Blick aufs Fest
+
+- **Von der freien Seite.** Beim Einladen fliegt die Kamera zum Tisch. Steht ein Haus, eine Garage oder eine Krone davor, nimmt sie eine andere Seite oder geht höher, unter einem Baum tiefer. Gezählt wird, was man sehen will: Tisch, Grill, Feuer und die Plätze ringsum (`blickFest` in `gg_gaeste.js`, `GGAR.freieSeite` mit `punkte`). Vier von fünf müssen frei sein, sonst wird gesucht.
+- **Neben dem Fenster.** Liegt das Fenster über der Bildmitte, rückt der Ort in die Mitte des größten freien Teils (`GG.ansicht(v, { x, y, neben: fenster, frei })`, `daneben` in `gg_ansicht.js`). Auf dem Laptop bleibt alles, wie es war, auf dem Handy ist das Fest damit immer zu sehen.
+- **Auf dem Handy** ist das Fenster ein Blatt am unteren Rand, solange gefeiert oder ein Befund gezeigt wird (`data-lage="blatt"`), und beim Dazugehen ein Streifen oben (`data-lage="fuss"`). Von Tasten ist dort nicht die Rede.
+
 ## Was sich auch in Falkos Garten geändert hat
 
 Verglichen sind 45 Feste, alle Anlässe mit 2, 4, 8 und 12 Gästen: 44 laufen dort Schritt für Schritt wie vorher. Gewollte Änderungen:
@@ -56,11 +62,12 @@ Verglichen sind 45 Feste, alle Anlässe mit 2, 4, 8 und 12 Gästen: 44 laufen do
 - Das 45., das Sommerfest über Nacht mit zwölf Gästen: Wer um 23:15 gerade im Bad oder in der Küche war, blieb die ganze Nacht wach. Jetzt geht jeder schlafen, sobald er zurück ist.
 - Texte für kleine Zahlen („Einer von vier Sitzplätzen“, „Beide holten sich“), beim Offenen Garten wird Kuchen nicht mehr wie ein Abendessen bewertet, im Winter fällt der Rat zum Sonnenschirm weg.
 - Der Schnee eines Winterfests kommt und geht sofort, statt zwanzig Sekunden zu tauen.
+- Der Blick aufs Fest und das Fenster auf dem Handy, wie oben beschrieben.
 
 ## Prüfen
 
 - `node --no-warnings --test viz3/test/unit/planer_gaeste*.test.mjs`: Anreise, Wege hinein, Hang, Befunde, auf den Beispielen, den Mustern aus `entw_muster.js` und auf ausgewürfelten Grundstücken. `planer_gaeste_hilfe.mjs` baut die Welt aus dem Paket: `welt(name)`, `lade(W, fest, n)`, `schau(L)` geht das Fest durch und sagt, wenn jemand in einer Wand steht, stecken bleibt oder nicht heimkommt.
-- `python3 viz3/test/run.py --serve planer_gaeste` (Teile `hang`, `stufen`, `reihe`, `englisch`): mit den Klicks eines Besuchers bis zum Hilfe-Knopf und zum zweiten Fest.
+- `python3 viz3/test/run.py --serve planer_gaeste` (Teile `hang`, `stufen`, `reihe`, `englisch`, `handy`): mit den Klicks eines Besuchers bis zum Hilfe-Knopf und zum zweiten Fest. Jedes Einladen ist sonst ein anderer Nachmittag, die Prüfung setzt `GGGAESTE.S.immer`, dann ist es immer derselbe.
 - `planer_gaeste_gross.test.mjs` zählt auf dem erfundenen 7.900-m²-Grundstück, wie viele Zellen eine Suche ansieht, und vergleicht ihre Wege mit den besten.
 - `natur_gaeste.py` prüft Falkos Garten, `planer_tempo` die Grafikprogramme. `planer_programme` lädt auch Feste (Autos, Zelte, Feuer, Kino, Schnee), damit der Windows-Job ihre Programme übersetzt, bevor ein Stand live geht.
 
@@ -73,6 +80,7 @@ Verglichen sind 45 Feste, alle Anlässe mit 2, 4, 8 und 12 Gästen: 44 laufen do
 
 ## Noch offen
 
+- **Feste in den Gartenvorlagen (28.12.2026, 24:00, noch nicht untersucht):** In sechs Vorlagen auf dem Beispiel „L-Form“ kommen alle acht Gäste an und wieder heim, niemand steckt fest. In fünf davon (Familien-, Abend-, Rosen-, Tafelgarten, Landhaus) meldet die Auswertung aber „Hier fehlt ein Durchgang“, weil eine Hecke zwischen Tor und Sitzplatz liegt, und in allen sechs „Weg zu schmal für zwei“. Zu klären: Legt die Vorlage die Hecke wirklich ohne Lücke, oder liest das Fest sie falsch (`hecke-frei`, `wildhecke` in `gg_gaeste_welt.js`)? Danach die übrigen neun Vorlagen und das Beispiel am Hang.
 - Gäste parken nur an der Straße, nicht in der eigenen Einfahrt oder auf dem eigenen Hof.
 - Im allgemeinen Planer kommen keine bestimmten Nachbarn dazu; in Falkos Garten sind es Hubert und Ronald.
 - Zwölf Gäste sind die größte Runde. Für sehr große Gärten wäre eine Hochzeit oder ein Hoffest mit 30 bis 60 Leuten der nächste Schritt; dafür müssten ferne Gäste einfacher gezeichnet werden.

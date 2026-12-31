@@ -7,14 +7,16 @@ their lists (window.TEXMAN …) out of the page that lies there, so they always 
     garten.html         the page: guard, loader (planer/laden.js: reads the packet, then starts the program), the parts of viz3/shell it needs
     garten-<hash>.js    the program
     vorrat.json         what every garden waits for (vorrat.txt), fetched while somebody is still on the map (vorholen.js)
+    leicht/             lighter versions of the website's pictures and the list of them (leicht/machen.py, leicht.js)
 """
 import ast, glob, hashlib, json, os, re, shutil, subprocess, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 VIZ = os.path.dirname(HIER)
 SRC = os.path.join(VIZ, 'src')
-sys.path.insert(0, HIER)
+sys.path[:0] = [HIER, os.path.join(HIER, 'leicht')]
 import naht
+from machen import sha
 
 ziel = os.path.abspath(sys.argv[1])
 schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
@@ -146,6 +148,27 @@ def listen():
     return ''.join(f'window.{k}={v};\n' for k, v in aus.items())
 
 
+def leichte():
+    """the lighter versions of the pictures (leicht/): copied into the folder, but only those made from the picture the website has today → { path: versions#mean colour }"""
+    D = json.loads(lies(os.path.join(HIER, 'leicht', 'liste.json')))
+    # going live, planer-live.yml fetches nothing of the website but the folder of the planner: git's list of its files says what the pictures are
+    r = subprocess.run(['git', '-C', os.path.join(ziel, '..'), 'ls-tree', '-r', 'HEAD'], capture_output=True, text=True)
+    git = {p: k.split()[2] for k, _, p in (z.partition('\t') for z in r.stdout.split('\n')) if p}
+    aus, alt = {}, []
+    for p, e in D.items():
+        q = os.path.join(ziel, '..', p)
+        if not (sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
+        teile = e['wie'].split()[0]
+        for t in teile.replace('o', ''):
+            f = os.path.join(ziel, 'leicht', t, os.path.splitext(p)[0] + '.avif')
+            os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(os.path.join(HIER, 'leicht', t, os.path.splitext(p)[0] + '.avif'), f)
+        aus[p] = teile + ('#' + e['ton'] if 'ton' in e else '')
+    if alt: print(f'planer: WARNING: {len(alt)} light pictures belong to an older original and are left out, the pictures themselves come (python3 viz3/planer/leicht/machen.py): ' + ', '.join(alt[:6]), file=sys.stderr)
+    os.makedirs(os.path.join(ziel, 'leicht'), exist_ok=True)
+    with open(os.path.join(ziel, 'leicht', 'liste.json'), 'w', encoding='utf8') as g: json.dump(aus, g, separators=(',', ':'))
+    return aus
+
+
 def seite(js):
     namen = [z.split('#', 1)[0].strip() for z in lies(os.path.join(VIZ, 'shell', 'parts.txt')).split('\n')]
     t = ''
@@ -154,9 +177,9 @@ def seite(js):
         eigen = os.path.join(HIER, 'schale', n)
         t += aendere('shell/' + n, lies(eigen if os.path.exists(eigen) else os.path.join(VIZ, 'shell', n)), naht.SEITE.get(n, []))
     t = t.replace('<!--CREDITS-->', '')
-    lader = os.path.join(BAU, 'laden.js')
-    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), '--bundle', '--minify', '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + lader], cwd=VIZ, capture_output=True, text=True)
+    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), os.path.join(HIER, 'leicht_seite.js'), '--bundle', '--minify', '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outdir=' + BAU], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
+    lader = os.path.join(BAU, 'laden.js')
     # the show while the garden loads (schau.js): what draws it runs beside the page
     schau = os.path.join(BAU, 'schau.js')
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'schau_arbeiter.js'), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + schau], cwd=VIZ, capture_output=True, text=True)
@@ -169,7 +192,7 @@ def seite(js):
     englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
     if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)
     kopf += '</head><body>'
-    ende_ = skript(listen()) + skript('window.PLANER_PROGRAMM=%s;window.PLANER_SCHAU=%s;' % (json.dumps(js), json.dumps(sname))) + skript(lies(lader))
+    ende_ = skript(listen()) + skript('window.LEICHT=%s;\n' % json.dumps(leichte(), separators=(',', ':')) + lies(os.path.join(BAU, 'leicht_seite.js'))) + skript('window.PLANER_PROGRAMM=%s;window.PLANER_SCHAU=%s;' % (json.dumps(js), json.dumps(sname))) + skript(lies(lader))
     if t.count('<!--SCRIPTS-->') != 1: ende('shell: <!--SCRIPTS--> has to stand there once')
     return kopf + t.replace('<!--SCRIPTS-->', ende_) + '</body></html>'
 
@@ -184,8 +207,8 @@ if __name__ == '__main__':
     js = 'garten-%s.js' % hashlib.sha1(b).hexdigest()[:8]
     shutil.copy2(p, os.path.join(ziel, js))
     with open(os.path.join(ziel, 'garten.html'), 'w', encoding='utf8') as g: g.write(seite(js))
-    V = [z.strip() for z in lies(os.path.join(HIER, 'vorrat.txt')).split('\n') if z.strip() and not z.startswith('#')]
-    weg = [v for v in V if not os.path.exists(os.path.join(ziel, '..', v))]
+    V = [z.split() for z in lies(os.path.join(HIER, 'vorrat.txt')).split('\n') if z.strip() and not z.startswith('#')]  # (a second word: „laptop“ or „handy“ only)
+    weg = [v[0] for v in V if not os.path.exists(os.path.join(ziel, '..', v[0]))]
     if weg:
         # (going live, planer-live.yml fetches nothing of the website but the folder of the planner: then its list of files says what lies there)
         r = subprocess.run(['git', '-C', os.path.join(ziel, '..'), 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True)
@@ -193,5 +216,5 @@ if __name__ == '__main__':
         weg = [v for v in weg if v not in alle]
     if weg: ende('vorrat.txt names files the website does not have any more: ' + ', '.join(weg))
     neben = [sname_schau(ziel), *sorted('lazy/' + f for f in os.listdir(os.path.join(ziel, 'lazy')) if f.startswith('ferne-'))]
-    with open(os.path.join(ziel, 'vorrat.json'), 'w', encoding='utf8') as g: json.dump([js, *neben, *('../' + v for v in V)], g, indent=0)
+    with open(os.path.join(ziel, 'vorrat.json'), 'w', encoding='utf8') as g: json.dump([js, *neben, *(['../' + v[0], v[1]] if len(v) > 1 else '../' + v[0] for v in V)], g, indent=0)
     print(f'planer: garten.html with {len(L)} modules, {len(b) // 1024} kB')
