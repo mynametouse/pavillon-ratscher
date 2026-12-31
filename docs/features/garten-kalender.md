@@ -8,6 +8,12 @@ der zwölf Monate, was nach den Daten der Pflanzen des Plans fällig ist – **P
 einjährige mit Frosthärte über −15 °C). Die Monate sind Chips, der Gartenmonat voreingestellt; leere Gruppen entfallen, ein leerer
 Monat sagt „In diesem Monat ist nichts zu tun.“. Drucken kommt in einem eigenen Auftrag.
 
+## Im eigenen Kalender (31.12.2026)
+
+Oben rechts im Blatt „Arbeiten“ steht **„In meinen Kalender“**: eine Datei `gartenjahr.ics` mit einem Eintrag je Monat, in dem etwas zu tun ist – ganztägig am ersten Samstag, mit Erinnerung um neun, jedes Jahr wieder.
+Darin steht dasselbe wie im Blatt: rund um den Garten, pflegen, ernten, vor Frost schützen. Gepflanzt wird nur einmal, darum hat „Pflanzzeit im …“ einen eigenen Eintrag ohne Wiederholung.
+Noch einmal gespeichert ersetzt die Datei die alten Einträge (gleiche `UID` je Garten und Monat). Rein: `gplan/gp_kalender_datei.js` (`GPKALDATEI`), Test `unit/gp_kalender_datei.test.mjs`.
+
 ## Regeln (reines Modul `viz3/src/gplan/gp_kalender.js`, Export `GPKALENDER`)
 
 - `GPKALENDER.monat(eintraege, m)` rein (kein window/DOM/three), Einträge wie `GPLAN.entries()`; ungültiger Monat → leere Listen.

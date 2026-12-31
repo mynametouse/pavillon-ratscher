@@ -51,9 +51,7 @@ try:
 
         def garten_auf(M, wer='eben'):
             M.tipp(f'.gp-beispiel[data-b={wer}] .gp-auf'); da = M.bis("window.PAV_LOADED && window.GG && GG.on", 300); ck(f'{M.teil}: the garden opens', da, M.pg.url)
-            M.bis("document.querySelector('#ggneu:not([hidden])')", 30); M.ruhe(4000)
-            ck(f'{M.teil}: while the garden greets nothing of ours lies on it', M.E("(k => { const b = document.querySelector('#ggneu button.pri').getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e.closest('#ggneu'); })()"))
-            M.bild('begruessung'); M.tipp('#ggneu:not([hidden]) button:has-text("Los geht")'); M.ruhe(2500)
+            ck(f'{M.teil}: a card below it says what one can do', M.ankunft(60)); M.ruhe(1000)
 
         if 'seiten' not in TEILE: oeffne_test()
         if 'laptop' in TEILE:

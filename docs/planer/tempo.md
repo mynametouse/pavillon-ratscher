@@ -31,6 +31,16 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 - **Große Leinwände:** ein Weichzeichner arbeitet auf dem ganzen Bogen, darum `BODENMALEN.nah(g, punkte, rand)` davor; Körnung als Kachel, nicht als hunderttausend Flecken.
 - Neuer Stoff im Haus: `texUse(datei, farbe, kachel, dreh, true)` (letztes Wort: darf warten), nicht `TXL.load`.
 
+## Der erste Augenblick (31.12.2026)
+
+Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltlich und von User-Perspektive.“ Der erste Garten holt rund 36 MB (gepackt 18 MB) und rechnet danach noch. Schneller fühlt es sich an, weil in dieser Zeit etwas geschieht:
+
+1. **Vorholen** (`viz3/planer/vorholen.js`): Sobald die Grenze geschlossen ist (am Laptop schon, wenn die Karte steht), holt die Seite still, was jeder Garten braucht: Programm und 50 Dateien aus `viz3/planer/vorrat.txt`, zwei zur selben Zeit, nachrangig, nicht im Datensparmodus. Der Bau schreibt daraus `vorrat.json` und bricht ab, wenn eine Datei fehlt. Gemessen am ersten eigenen Garten: 28,05 von 28,33 MB lagen dann schon im Browser (`planer_weg:eigen`).
+2. **Etwas zu tun, während es lädt** (`viz3/planer/laden_wahl.js`): „Womit möchtest du anfangen?“ mit den 15 Vorlagen, am Laptop dort, wo später die Bibliothek steht, am Handy unter dem Plan. Nur beim ersten Mal in einem leeren Garten. Dieselben Fotos wie im Regal, also nichts doppelt geladen.
+3. **Erst der Garten, dann Worte** (`src/grund/pruefer/ankunft.js`): kein Fenster davor. Eine Karte am unteren Rand sagt „Das ist dein Garten, wie er heute ist“ und bietet das Vorgemerkte oder den passendsten Vorschlag, selbst planen, oder „Etwas stimmt nicht“. Sie geht, sobald jemand anfängt, und kommt in diesem Garten nicht wieder. „Willkommen im Garten“ steht weiter unter „Werkzeuge“.
+
+Tests: `planer_ankunft.py` (Laptop, Handy), `planer_weg.py:eigen`, `unit/planer_ladewahl.test.mjs`.
+
 ## Große Grundstücke (Gärten zeichnen)
 
 Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_gross` (Browser und Modul), `planer_tempo_seite`, `planer_fortschritt`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).

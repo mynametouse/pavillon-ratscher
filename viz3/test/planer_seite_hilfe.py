@@ -60,6 +60,11 @@ class Mensch:
     def mach_mit(self, von, garten='haus'):
         self.pg.goto(self.W + von, wait_until='load'); self.ck(f'{self.teil}: the button waits for both answers', self.E("document.getElementById('los').disabled"))
         self.pg.check(f'input[value={garten}]'); self.pg.check('#ja'); self.ck(f'{self.teil}: nothing was sent before', not self.gesendet, str(self.gesendet)); self.tipp('#los'); self.pg.wait_for_url('**/planer/'); self.pg.wait_for_selector('.mm-band'); self.ruhe(1500)
+    def ankunft(self, s=40):
+        """the first moment in a garden (src/grund/pruefer/ankunft.js): the garden, and a card below it. Nothing of the test lies on it, and one goes on by oneself → did it come"""
+        if not self.bis("window.ANKUNFT && ANKUNFT.offen", s): return False
+        self.ruhe(3500); self.ck(f'{self.teil}: nothing of ours lies on the card of the first moment', self.E("[...document.querySelectorAll('#gpankunft button')].every(k => { const b = k.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e && !!e.closest('#gpankunft'); })"))
+        self.bild('ankunft'); self.tipp('#gpankunft [data-an=selbst]'); self.ruhe(1500); return True
     def karte(self):
         if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf'); self.ruhe(400)
     def id(self): return self.E('MITMACHEN.P.da().id')

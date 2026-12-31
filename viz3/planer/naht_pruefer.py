@@ -6,6 +6,8 @@ DAZU = {
     # „Was alles geht“ (alles.html): the strip that says what to click in the garden
     'grund/pruefer/alles_liste.js': 'boot/report.js',
     'grund/pruefer/alles_3d.js': 'boot/report.js',
+    # the first moment in a garden: the garden itself, and a small card below it
+    'grund/pruefer/ankunft.js': 'boot/report.js',
 }
 TEXT = {
     # „Auf eine Hauswand klicken“: a lamp, a flower box, a wreath found no wall of the property's own houses, and none further away than 26 m – the picture from above stands further off
@@ -96,11 +98,10 @@ export const TOPMAX = '''),
         ('((bx[1] - bx[0]) * H) / vw) * 1.04, 168);', '((bx[1] - bx[0]) * H) / vw) * 1.04, 900);'),
     ],
     'boot/laden_bild.js': [('Dorf, Bach und Hügel werden aufgestellt …', 'Nachbarhäuser, Bäume und Hügel werden aufgestellt …')],
-    # the welcome comes when the pictures are there; who has begun by then is not interrupted
-    'gg/gg_neu.js': [
-        ('      let n = 0;\n      const t = setInterval(() => {\n        if (!GG.on || ++n > 60) return clearInterval(t);\n',
-         "      let n = 0,\n        schon = false;\n      addEventListener('pointerdown', () => (schon = true), { once: true, capture: true });\n      const t = setInterval(() => {\n        if (!GG.on || schon || ++n > 60) return clearInterval(t);\n"),
-    ],
+    # no window before the garden: the welcome stays in „Werkzeuge“, the first moment belongs to grund/pruefer/ankunft.js
+    'gg/gg_neu.js': [("      if (alles() || (navigator.webdriver && !QS.has('neu'))) return;\n", '      return;\n')],
+    # … and one thing at a time: that what stands there today can be changed is said from the second visit on
+    'gg/gg_bestand.js': [('      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis', '      if (window.ANKUNFT && ANKUNFT.neu) return;\n      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis')],
     # „Genießen“ from above: not at the gate, which looks at the street and the wall of the house, but in the garden, with what is planned before one's eyes
     'gg/gg_geniessen.js': [('    if (S.an) return true;\n    if (!g || HUD.open', '''    if (S.an) return true;
     clearInterval(S.wart);

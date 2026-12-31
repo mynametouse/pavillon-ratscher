@@ -9,7 +9,8 @@
 //             throw then; its list can carry .quelle (for paket.quellen), .satz (a line of the panel) and .krone(x, y, typ, crown of the photo) → the crown under a click
 //     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
-// What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here.
+// What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here. What stands along the border, and which roof the house has
+// where no office says so: nachfrage.js.
 // How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
 // a tool stays in the hand until Esc. Enter: right, on to the next uncertain one; Entf: away, on to the next; Strg+Z, Strg+Y; arrows push by 10 cm (Umschalt: 1 m).
 import { GRUNDGEO } from '../grund_geo.js';
@@ -19,6 +20,8 @@ import { FUNDEREIN as F } from './funde_rein.js';
 import { FUNDESTIL } from './funde_stil.js';
 import { BAEUME } from './baeume_finde.js';
 import { TUEREN } from '../karte/tueren.js';
+import { FRISCH } from '../daten/frisch.js';
+import { NACHFRAGE } from './nachfrage.js';
 export const FUNDE = (() => {
   const UM = 15, // m around the border that are looked at, too
     WARTE = 25, // s: a photo that is not there by then does not come any more (the infrared one, which is only a help: ROT)
@@ -123,6 +126,7 @@ export const FUNDE = (() => {
       ausfall = '',
       kahl = false, // the finder saw trees without leaves on the photo
       durch = false, // the uncertain ones were gone through
+      dran = 0, // which of the open questions stands in the panel
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
       aus = false;
 
@@ -399,6 +403,7 @@ export const FUNDE = (() => {
       for (const d of Z.aussen) male1(g, L, d, 'aussen');
       pfad(g, L, G);
       linie(g, GELB, 2.2);
+      if (!sucht && !wahl && !werkzeug) FRAGEN.male(g, (P, breite) => (pfad(g, L, P, false), linie(g, GELB, breite)));
       const D = Z.dinge
         .filter(d => d.id !== wahl)
         .sort((a, b) => REIHE.indexOf(a.typ) - REIHE.indexOf(b.typ) || (b.krone || 0) - (a.krone || 0));
@@ -508,7 +513,7 @@ export const FUNDE = (() => {
         })
       ), // prettier-ignore
       dazu = h('section', { class: 'gp-fu-dazu' }, tipp, wz),
-      tuerEl = h('div', { hidden: true }),
+      fragEl = h('div', { class: 'gp-fu-fragen', hidden: true }),
       bZur = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'zurueck', 'aria-label': T('Rückgängig'), title: T('Rückgängig (Strg+Z)'), onclick: () => schritt(-1) }), // prettier-ignore
       bVor = h('button', { type: 'button', class: 'gp-fu-k gp-fu-rund', 'data-tu': 'vor', 'aria-label': T('Wiederholen'), title: T('Wiederholen (Strg+Y)'), onclick: () => schritt(1) }), // prettier-ignore
       bWeiter = h('button', { type: 'button', class: 'gp-fu-k voll gp-fu-weiter', 'data-tu': 'weiter', onclick: weiter }, o.weiter || T('Weiter')), // prettier-ignore
@@ -522,7 +527,7 @@ export const FUNDE = (() => {
         bleibt,
         ...(o.fuss || [])
       ),
-      leiste = h('div', { class: 'gp-fu' }, kopf, karteEl, tuerEl, dazu, unten);
+      leiste = h('div', { class: 'gp-fu' }, kopf, karteEl, fragEl, dazu, unten);
     bZur.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></svg>';
     bVor.innerHTML =
@@ -548,6 +553,9 @@ export const FUNDE = (() => {
       const s = h('select', { 'data-feld': k, onchange: () => waehleArt(s, k) }, L);
       return h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), s);
     }
+    const artDerLinie = d =>
+      h('label', { class: 'gp-fu-zeile' }, h('span', {}, T('Was')),
+        h('select', { 'data-feld': 'typ', onchange: e => (Z.wird(wahl, e.target.value), e.target.blur(), neu()) }, ['hecke', 'zaun', 'mauer'].map(t => h('option', { value: t, selected: t === d.typ }, T(NAME[t]))))); // prettier-ignore
     function waehleArt(s, k) {
       if (s.value === '#') Z.andersrum(wahl);
       else Z.aendere(wahl, { [k]: s.value });
@@ -599,6 +607,7 @@ export const FUNDE = (() => {
     function eigenschaften(d) {
       const Z1 = [],
         offen = Z.offen().length;
+      if (/^(hecke|zaun|mauer)$/.test(d.typ)) Z1.push(artDerLinie(d));
       if (d.typ === 'baum' || d.typ === 'strauch' || d.typ === 'hecke') Z1.push(auswahl('art', 'Art', F.ARTEN[d.typ], 'weiß ich nicht')); // prettier-ignore
       else if (d.typ === 'zaun') Z1.push(auswahl('art', 'Art', F.ARTEN.zaun, 'weiß ich nicht'));
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
@@ -669,10 +678,23 @@ export const FUNDE = (() => {
         karteEl.replaceChildren(...mitteKarte(n));
         if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
       }
-      // where one goes into the garden: asked as long as nobody has said so, and not while something else is chosen
-      const t = !sucht && !wahl && TUER.tafel();
-      tuerEl.replaceChildren(...(t ? [t] : []));
-      tuerEl.hidden = !t;
+      // one question at a time, while nothing else is chosen: what stands along the border (nachfrage.js), where one goes into the garden (karte/tueren.js), which roof
+      const frei = !sucht && !wahl && !werkzeug,
+        t = frei && !FRAGEN.gewaehlt && TUER.tafel(),
+        { ring, dach } = frei ? FRAGEN.tafeln() : {},
+        N = [ring, t, dach].filter(Boolean),
+        wort = frei && FRAGEN.wort();
+      dran = N.length ? dran % N.length : 0;
+      fragEl.replaceChildren(
+        ...[
+          wort,
+          N[dran],
+          N.length > 1 &&
+            h('div', { class: 'gp-fr-n' }, T('Frage {n} von {alle}', { n: dran + 1, alle: N.length }),
+              h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage'))), // prettier-ignore
+        ].filter(Boolean)
+      );
+      fragEl.hidden = !N.length && !wort;
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);
@@ -688,6 +710,7 @@ export const FUNDE = (() => {
       wahl = id;
       ueber = null;
       TUER.zu();
+      FRAGEN.zu();
       neu();
     };
     function weiterZu(anfang) {
@@ -728,6 +751,7 @@ export const FUNDE = (() => {
       strich = geist = null;
       if (w) wahl = null;
       TUER.zu();
+      FRAGEN.zu();
       zeigerForm();
       neu();
     }
@@ -799,6 +823,23 @@ export const FUNDE = (() => {
         neu,
         schild,
       });
+    // the two questions of nachfrage.js: the roof only for a house nobody has true data of (those with „offen“ get theirs in the garden, daten/frisch.js)
+    const ohneDach = d => d && (!d.dach || d.dach === 'unbekannt') && !d.flaechen && !d.geaendert && !FRISCH.offen(d),
+      FRAGEN = NACHFRAGE.baue({
+        Z,
+        G,
+        linien: (paket.umgebung && paket.umgebung.linien) || [],
+        haus() {
+          const [d] = Z.dinge.filter(fragbar).sort((a, b) => GBFORM.inhalt(b.grundriss) - GBFORM.inhalt(a.grundriss));
+          return ohneDach(d) ? d : null;
+        },
+        neu,
+      });
+    // a side of the border under a place, where nothing else is meant (a meadow that ends there is not)
+    const seiteBei = (p, L, id) => {
+      const d = id && Z.ding(id);
+      return !werkzeug && !strich && (!d || d.typ === 'flaeche') ? 8 / L.mass : 0;
+    };
     // the sign under the pointer (a finger needs more room), or a place on a wall: a plant or a fence in front of it is meant first
     const tuerBei = ev => (werkzeug || strich ? null : TUER.bei(ev.px, ev.e && ev.e.pointerType === 'touch' ? 9 : 3));
     function wandBei(p, L) {
@@ -959,8 +1000,10 @@ export const FUNDE = (() => {
         g = !t && griffBei(p, L),
         w = !k && !t && !g && !TUER.offen && wandBei(p, L),
         id = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null;
-      zeigerForm(k ? 'pointer' : t ? 'grab' : g ? FORM[g.teil] : w || id ? 'pointer' : '');
-      const anders = TUER.schwebe(t || w || null);
+      const s = !k && !t && !g && !w && seiteBei(p, L, id),
+        rand = FRAGEN.schwebe(s ? p : null, s);
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g ? FORM[g.teil] : w || id || FRAGEN.ueber ? 'pointer' : '');
+      const anders = TUER.schwebe(t || w || null) || rand;
       if (id !== ueber || anders) {
         ueber = id;
         ebene.neu();
@@ -984,9 +1027,15 @@ export const FUNDE = (() => {
         const d = druck;
         druck = null;
         if (d && Math.hypot(ev.px[0] - d.px[0], ev.px[1] - d.px[1]) < 5) {
-          const w = !TUER.offen && wandBei(p, L);
-          waehle(w ? null : Z.treffer(p[0], p[1], 6 / L.mass)[0] || null);
-          if (w) TUER.frage(w);
+          const w = !TUER.offen && wandBei(p, L),
+            id = Z.treffer(p[0], p[1], 6 / L.mass)[0] || null,
+            s = !w && seiteBei(p, L, id);
+          if (s && FRAGEN.klick(p, ev.e && ev.e.pointerType === 'touch' ? 1.6 * s : s))
+            ((wahl = ueber = null), TUER.zu(), neu());
+          else {
+            waehle(w ? null : id);
+            if (w) TUER.frage(w);
+          }
         }
         return false;
       }
@@ -1035,6 +1084,7 @@ export const FUNDE = (() => {
         } else if (strich) ((strich = null), neu());
         else if (werkzeug) nimm(null);
         else if (wahl) waehle(null);
+        else if (FRAGEN.zu()) neu();
         else return;
         fertig();
       } else if (wahl && /^Arrow/.test(e.key) && !(t && t.type === 'range')) {
@@ -1103,7 +1153,7 @@ export const FUNDE = (() => {
         notizEl.textContent = satz || '';
       },
       waehle, // (for tests, and for whoever wants to point at something)
-      zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
+      zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), fragen: FRAGEN.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {
         aus = true;
         clearTimeout(warteGeist);

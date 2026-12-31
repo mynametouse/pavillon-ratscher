@@ -10,6 +10,9 @@
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
 //     Z.tueren(id, [{ x, y, art }])   the doors of a house that were set by hand: all of them
+//     Z.ringsum(art, sides)      along these sides of the border (ringsum_rein.js) stands a hedge, a fence, a wall or 'nichts': one step; what was set there by the same answer before goes.
+//                                From then on Z.gefragt, and paket.ringsum: nobody is asked twice
+//     Z.wird(id, typ)            a hedge that is a fence, a fence that is a wall …: the same line
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y) → degrees: along the nearest wall or side
@@ -25,6 +28,7 @@ import { GRUND } from '../grund_schema.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GGECKEN } from '../../gg/gg_ecken.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
+import { RINGSUM } from './ringsum_rein.js';
 export const FUNDEREIN = (() => {
   const SICHER = 0.5, // from here on a thing counts as found
     WOHL = 0.25, // a neighbour's tree that is at least that likely goes along: nobody is asked about it
@@ -374,6 +378,7 @@ export const FUNDEREIN = (() => {
         entfernt: (Array.isArray(paket.entfernt) ? paket.entfernt : [])
           .filter(e => e && zahl(e.x) && zahl(e.y))
           .map(e => ({ typ: String(e.typ), x: e.x, y: e.y })),
+        ringsum: !!paket.ringsum,
       },
       aussen = [],
       hin = [],
@@ -554,6 +559,21 @@ export const FUNDEREIN = (() => {
       const { tueren: _, ...d } = ding(id) || {};
       if (d.typ === 'haus') tu(mitDing(id, L.length ? { ...d, tueren: L.map(t => ({ ...t, x: r2(t.x), y: r2(t.y) })) } : d)); // prettier-ignore
     }
+    // what somebody says about the border: every side a line of its own, so that each can be changed by itself
+    function ringsum(art, W) {
+      const S = RINGSUM.seiten(G),
+        alt = stand.dinge.filter(d => !(d.linie && VORGABE[d.typ] && d.typ !== 'weg' && d.quelle === 'hand' && W.some(i => RINGSUM.auf(S[i].linie, d.linie)))), // prettier-ignore
+        neue = art === 'nichts' ? [] : W.map(i => ({ ...VORGABE[art], ...(paket.kleingarten ? { hoehe: 1.2 } : {}), ...RINGSUM.ding(art, G, i, W), quelle: 'hand', sicher: 1 })).map(d => ({ ...d, linie: d.linie.map(p2) })).map(heil).filter(Boolean); // prettier-ignore
+      for (const d of neue) d.id = name(d.typ);
+      tu({ dinge: [...alt, ...neue], ringsum: true });
+      return neue.map(d => d.id);
+    }
+    function wird(id, typ) {
+      const a = ding(id);
+      if (!a || !a.linie || a.typ === typ || !VORGABE[typ]) return;
+      const { art: _, geschaetzt: __, gemessen: ___, breite: ____, hoehe: _____, ...d } = a;
+      tu(mitDing(id, { ...d, ...VORGABE[typ], typ, quelle: 'hand', sicher: 1 }));
+    }
     // a tree that is a shrub, a shrub that is a tree
     function andersrum(id) {
       const a = ding(id);
@@ -658,6 +678,8 @@ export const FUNDEREIN = (() => {
     function alsPaket() {
       const P = { ...paket, bestand: stand.dinge };
       delete P.offen;
+      if (stand.ringsum) P.ringsum = true;
+      else delete P.ringsum;
       if (stand.entfernt.length) P.entfernt = stand.entfernt;
       else delete P.entfernt;
       // the neighbours' trees cast their shadows, too: those that are likely go along unasked
@@ -695,6 +717,8 @@ export const FUNDEREIN = (() => {
       ersetze,
       aendere,
       tueren,
+      ringsum,
+      wird,
       andersrum,
       hier,
       treffer,
@@ -724,6 +748,9 @@ export const FUNDEREIN = (() => {
       },
       get entfernt() {
         return stand.entfernt;
+      },
+      get gefragt() {
+        return stand.ringsum;
       },
       get aussen() {
         const D = draussen();

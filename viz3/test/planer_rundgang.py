@@ -66,10 +66,8 @@ class Besuch:
         da = self.bis("window.PAV_LOADED && window.GG && GG.on", 300); ck(f'{self.teil}: the 3D garden opens and the planner with it', da, pg.url);
         if not da: self.bild('nicht_da'); return
         self.ruhe(9000); print('   open:', json.dumps(self.fenster(), ensure_ascii=False)[:1500], flush=True); self.bild('erster_blick')
-        # the welcome is closed as one closes it, by its button
-        for _ in range(3):
-            if not E("!!document.querySelector('#ggneu:not([hidden]), #ggeinhub:not([hidden])')"): break
-            self.tipp('#ggneu:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) .geh-x'); self.ruhe(800)
+        # no window stands before the garden, a card below it says what one can do (grund/pruefer/ankunft.js); one goes on by oneself
+        ck(f'{self.teil}: the garden is there first, no window before it', self.bis("ANKUNFT.offen", 30) and not E("!!document.querySelector('#ggneu:not([hidden]), #ggeinhub:not([hidden])')")); self.tipp('#gpankunft [data-an=selbst]'); self.ruhe(800)
         self.ruhe(2500); self.bild('garten')
         if self.finger: E("GG.bibliothek.zeige('ideen'); 0"); self.ruhe()
         self.bis("window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 240); self.ruhe(); self.bild('regal')

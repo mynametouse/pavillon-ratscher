@@ -6,6 +6,7 @@ src/grund/ersatz/ and a few changed lines, bundled like the main page. viz3/src 
 their lists (window.TEXMAN …) out of the page that lies there, so they always fit what is really there.
     garten.html         the page: guard, loader (planer/laden.js: reads the packet, then starts the program), the parts of viz3/shell it needs
     garten-<hash>.js    the program
+    vorrat.json         what every garden waits for (vorrat.txt), fetched while somebody is still on the map (vorholen.js)
 """
 import ast, glob, hashlib, json, os, re, shutil, subprocess, sys
 
@@ -173,4 +174,9 @@ if __name__ == '__main__':
     js = 'garten-%s.js' % hashlib.sha1(b).hexdigest()[:8]
     shutil.copy2(p, os.path.join(ziel, js))
     with open(os.path.join(ziel, 'garten.html'), 'w', encoding='utf8') as g: g.write(seite(js))
+    V = [z.strip() for z in lies(os.path.join(HIER, 'vorrat.txt')).split('\n') if z.strip() and not z.startswith('#')]
+    weg = [v for v in V if not os.path.exists(os.path.join(ziel, '..', v))]
+    if weg: ende('vorrat.txt names files the website does not have any more: ' + ', '.join(weg))
+    neben = sorted('lazy/' + f for f in os.listdir(os.path.join(ziel, 'lazy')) if f.startswith('ferne-'))
+    with open(os.path.join(ziel, 'vorrat.json'), 'w', encoding='utf8') as g: json.dump([js, *neben, *('../' + v for v in V)], g, indent=0)
     print(f'planer: garten.html with {len(L)} modules, {len(b) // 1024} kB')

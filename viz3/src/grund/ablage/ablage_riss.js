@@ -1,9 +1,9 @@
 // ===================== planer: the small plan of a garden for its card (RISS, pure) =====================
 // A site plan as the land registry draws it: north up, true to scale, small circles at the corners of the border, a bar of metres. It is text (SVG) made of numbers only –
 // no word of the packet gets into it, so a garden from a stranger can be shown like one's own. A page shows it as a picture: RISS.bild(svg) → address for <img src>.
-//   RISS.svg(paket, { b = 320, h = 214, stueck }) → '<svg …>'      every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
+//   RISS.svg(paket, { b = 320, h = 214, links = 0, stueck }) → '<svg …>'   every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
 //                                                          (surroundings), grenze, massstab; stueck: [x0, x1, y0, y1] this piece of the ground instead of the whole
-//                                                          garden with its frame, without border and bar
+//                                                          garden with its frame, without border and bar; links: so many px at the left lie behind something, the garden stands in the rest
 //   RISS.ARTEN                            the kinds of planned shapes (riss_plan.js), in the order in which they lie on top of each other
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RISSPLAN } from './riss_plan.js';
@@ -111,15 +111,16 @@ export const RISS = (() => {
     const n = Math.hypot(nx, ny, nz) || 1;
     return 0.5 + (0.7 * (ny - nx)) / n;
   }
-  function svg(p, { b = 320, h = 214, stueck } = {}) {
+  function svg(p, { b = 320, h = 214, links = 0, stueck } = {}) {
     const K = stueck || GBFORM.kasten(p.grenze),
-      rand = stueck ? 0 : Math.min(b, h) * 0.13,
-      s = Math.min((b - 2 * rand) / Math.max(1, K[1] - K[0]), (h - 2 * rand) / Math.max(1, K[3] - K[2])),
+      frei = b - links,
+      rand = stueck ? 0 : Math.min(frei, h) * 0.13,
+      s = Math.min((frei - 2 * rand) / Math.max(1, K[1] - K[0]), (h - 2 * rand) / Math.max(1, K[3] - K[2])),
       mx = (K[0] + K[1]) / 2,
       my = (K[2] + K[3]) / 2,
-      X = x => b / 2 + (x - mx) * s,
+      X = x => links + frei / 2 + (x - mx) * s,
       Y = y => h / 2 - (y - my) * s,
-      W = [mx - b / 2 / s, mx + b / 2 / s, my - h / 2 / s, my + h / 2 / s];
+      W = [mx - (links + frei / 2) / s, mx + frei / 2 / s, my - h / 2 / s, my + h / 2 / s];
     const zug = (P, zu) => 'M' + P.map(q => `${r1(X(q[0]))} ${r1(Y(q[1]))}`).join('L') + (zu ? 'Z' : ''),
       kreis = (x, y, d) => {
         const r = r1(Math.max(0.6, (d / 2) * s)),
@@ -250,7 +251,7 @@ export const RISS = (() => {
     if (p.grenze.length <= 40)
       pfad('punkt', p.grenze.map(q => kreis(q[0], q[1], 4.4 / s)).join(''), `fill="#fff" stroke="${F.tinte}" stroke-width="1"`); // prettier-ignore
     let m = 1;
-    for (const v of [2, 5, 10, 20, 50, 100, 200, 500]) if (v * s <= b * 0.24) m = v;
+    for (const v of [2, 5, 10, 20, 50, 100, 200, 500]) if (v * s <= frei * 0.24) m = v;
     const x1 = b - 10,
       x0 = x1 - m * s,
       y = h - 9;

@@ -37,12 +37,11 @@ with lib.browser() as b:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); E = pg.evaluate
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' and not re.search('ERR_FAILED|Content Security Policy', m.text) else None)
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000)
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ANKUNFT", timeout=180000)
 
-    # --- the first press of the pointer, before the welcome: it stays away
-    offen = E("!!GGNEU.offen"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
-    ck('who has begun is not interrupted by the welcome', offen or not E("!!GGNEU.offen"), f'open before the press: {offen}')
-    E("GGNEU.offen && document.querySelector('[data-neu=x]')?.click()")
+    # --- the first press of the pointer, before the card of the first moment (grund/pruefer/ankunft.js, planer_ankunft.py): it stays away. The welcome with its pictures never comes by itself
+    offen = E("ANKUNFT.offen"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
+    ck('who has begun is not interrupted', offen or not E("ANKUNFT.offen"), f'open before the press: {offen}'); ck('no window stands before the garden', not E("!!GGNEU.offen")); E("ANKUNFT.zu()")
 
     Z = E("[GAME.P.x - SITE.start.pos[0], GAME.P.y - SITE.start.pos[1], GAME.P.yaw - SITE.start.yaw].map(Math.abs)")
     ck('the walker waits where the first walk begins, before the own house (grund/pruefer/erster_blick.js and its unit test)', max(Z) < 0.5, json.dumps(Z))
@@ -211,7 +210,7 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
     pg = ctx.new_page(); E = pg.evaluate; pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ANKUNFT", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
     Z = E("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
       return { zu: document.getElementById('ggbib').classList.contains('zu'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
     ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z))
@@ -221,7 +220,7 @@ with lib.browser() as b:
       for (const e of document.querySelectorAll('#p-3d *')) { if (!(e instanceof HTMLElement) || e.tagName === 'CANVAS' || !e.getClientRects().length) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (c.visibility === 'hidden' || c.opacity < 0.1 || r.width < 4 || r.height < 4 || r.right < 0) continue;
         if (r.left < -1 || r.right > W + 1) { let p = e.parentElement, in_ = false; for (; p && p.id !== 'p-3d'; p = p.parentElement) { const q = p.getBoundingClientRect(); if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX) && q.left >= -1 && q.right <= W + 1) { in_ = true; break; } } if (!in_) L.push('ragt hinaus: ' + wer(e)); }
         if (!e.children.length && e.closest('header.gg-kopf') && e.scrollWidth > e.clientWidth + 2 && c.overflowX !== 'visible') L.push('abgeschnitten: ' + wer(e)); } return L.slice(0, 4); }"""
-    pg.locator('#ggneu button', has_text='Los geht').tap(timeout=20000); pg.wait_for_timeout(600)
+    pg.locator('#gpankunft [data-an=selbst]').tap(timeout=20000); pg.wait_for_timeout(600)
     eng, maus, zu, auf = {}, {}, {}, 0
     # (its ×: in sight, on top and as good as its word)
     KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x')].find(k => k.getClientRects().length); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"

@@ -17,7 +17,7 @@ def drin(pg):
     pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=150000); pg.wait_for_timeout(800)
     # (only windows and stores are looked at from here on: nothing has to be drawn any more)
     pg.evaluate("() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; }")
-    pg.evaluate("GGNEU.offen && document.querySelector('#ggneu button:last-of-type')?.click()"); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 def pflanz(pg, typ='gartenbank', x=1, y=3): return pg.evaluate("([t, x, y]) => { GBAU.mehrere(add => add({ typ: t, x, y, az: 180, o: {} })); return GBAU.state.items.length; }", [typ, x, y])
 def sagt(pg, wort, s=45): # (as long as a machine without a graphics card may take to get to it; it is over as soon as the words are there)
     for _ in range(s * 4):

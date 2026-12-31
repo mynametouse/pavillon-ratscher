@@ -10,7 +10,7 @@ wächst um 70 MB je Sekunde und das Bild steht. Das ist kein Fehler des Planers.
 | Was einem neuen Menschen passierte | Ursache | Jetzt |
 |---|---|---|
 | Beim Laden sah man 20 Sekunden lang ein verschwommenes Foto und die Leiste der alten Ansicht | Bild und Leiste des anderen Gartens | der Plan des eigenen Grundstücks (`laden.js`, `RISS`), ein Satz, ein Balken |
-| Das Willkommen kam, während man schon arbeitete | kommt nach einer festen Zeit | nicht mehr, sobald die Maus einmal gedrückt war |
+| Das Willkommen kam, während man schon arbeitete | kommt nach einer festen Zeit | nicht mehr, sobald die Maus einmal gedrückt war; seit dem 31.12.2026 gar kein Fenster mehr, sondern eine Karte unter dem Garten (`grund/pruefer/ankunft.js`) |
 | Laternen, Blumenkästen und Kränze fanden keine Wand | nur die Häuser des anderen Gartens hatten Wände, und nur bis 26 m | hängen an jedem Haus des Pakets, aus jeder Höhe |
 | „überschneidet sich mit Haus.“ und zugleich „Hier steht heute Haus.“ | Haus als Bau und als Ding von heute | „… mit dem Haus.“, einmal |
 | „Laufwege“ blieb leer (Programmfehler) | fragte nach Tor und Türen des anderen Gartens | Tor, Türen, Wege und Wasser des Pakets |

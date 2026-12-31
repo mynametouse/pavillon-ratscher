@@ -53,10 +53,8 @@ def besuch(adresse, n, start):
             if not bis("window.PAV_LOADED && window.GG && GG.on", 480): raise RuntimeError('der Garten öffnet sich nicht')
             seit('garten')
             # the greeting is closed as one closes it, then one looks
-            for _ in range(3):
-                try: g.locator('#ggneu:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) .geh-x').first.click(timeout=45000 if _ == 0 else 4000)
-                except Exception: break
-                g.wait_for_timeout(900)
+            try: g.locator('#gpankunft [data-an=selbst]').click(timeout=45000)
+            except Exception: pass
             g.wait_for_timeout(5000); bild('garten')
             if bis("window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 420):
                 seit('vorschlaege'); Z['vorschlaege'] = g.evaluate("document.querySelectorAll('#ggbib .gg-card').length")

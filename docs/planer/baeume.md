@@ -26,6 +26,7 @@ MUSTER.garten(nr, { kahl, rauschen }); // → { bild, paket, wahrheit, sonne }: 
 | `baeume_muster.js` | `MUSTER`: erfundene Gärten von oben, mit Sonne, Schlagschatten, Rauschen; auch als Infrarotbild und mit kahlen Bäumen |
 | `funde.js`, `funde_stil.js` | `FUNDE`: Seitenleiste und Zeichnung auf der Karte |
 | `funde_rein.js` | `FUNDEREIN`: die Liste ohne Seite, mit Rückgängig; Arten, Maße, Einrasten |
+| `nachfrage.js`, `ringsum_rein.js` | `NACHFRAGE`, `RINGSUM`: „Was steht an deiner Grenze?“ und „Welches Dach hat das Haus?“ (31.12.2026) |
 | `musterkarte.js` | Karte ohne Netz für Probe und Test, dieselbe Schnittstelle wie `KARTE` |
 
 ## Schritt 3 von vorn bis hinten
@@ -99,6 +100,10 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 - Hecke, Zaun, Weg: Klick für Klick, Doppelklick beendet. Bei Hecke und Zaun nimmt ein Doppelklick auf eine Grenzseite die ganze Seite. Punkte rasten an Ecken, Enden und Grenze ein.
 - Schuppen: 3 × 2,5 m, parallel zur nächsten Wand oder Grenze, mit Ecken und Drehgriff.
 - Amtliche Häuser lassen sich nur bestätigen, entfernen und in Dach und Höhe ändern.
+- **„Was steht an deiner Grenze?“** (seit 31.12.2026): Hecken und Zäune sieht man von oben am schlechtesten, und im Garten fehlen sie zuerst. Gefragt wird einmal, wenn an mindestens einem Viertel der Grenze nichts bekannt ist, und nur für diese Seiten (sie leuchten im Bild). Ein Klick auf Hecke, Zaun, Mauer oder Nichts genügt. Danach fragt ein Klick auf eine Grenzseite nach dieser einen. Eine Hecke steht auf eigenem Boden (halbe Breite innen), Zaun und Mauer auf der Linie; im Kleingarten ist sie 1,2 m hoch. Tor, Wege und die Ausfahrt vor einem Garagentor bleiben im 3D-Garten offen (`bau/bau_luecke.js`, `welt/durchgang.js` `tore`).
+- **„Welches Dach hat das Haus?“** kommt nur, wo keine amtlichen Dächer nachgeladen werden (`FRISCH.offen`) und niemand eine Form kennt.
+- Im Feld steht immer nur eine Frage, die nächste einen Klick weiter. „Passt so“ bleibt am unteren Rand stehen, auch wenn darüber gescrollt wird.
+- Eine Hecke, die ein Zaun ist: anklicken, unter „Was“ umstellen (`Z.wird`), die Linie bleibt.
 - Ohne Luftbild geht alles von Hand. Gewartet wird höchstens 25 s, danach auf Infrarot höchstens 6 s.
 
 ## Was im Paket landet
@@ -106,6 +111,7 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 - Die ganze Liste in `bestand`, auch das Unsichere (28.12.2026): Es behält sein `sicher` und ist beim nächsten Mal in Schritt 3 wieder offen. Vorher blieb es still weg, nach Augenmaß stimmen aber zwei von drei. Wer es nicht will: „Alle weg“. Ältere Pakete haben es noch in `offen`.
 - Entferntes in `entfernt: [{ typ, x, y }]`, Bäume der Nachbarn ab `sicher` 0,25 in `umgebung.baeume` (sie kann niemand bestätigen).
 - Ein Stamm bis 1 m außerhalb der Grenze zählt als eigener.
+- `ringsum: true`: Nach der Grenze wurde gefragt, die Antwort kann auch „Nichts“ gewesen sein. Was gesetzt wurde, sind gewöhnliche Hecken, Zäune und Mauern in `bestand`, je Seite eine.
 - Von den unsicheren Funden bleiben die wahrscheinlichsten und größten: 8 bis 20, einer je 100 m².
 - Beim zweiten Durchgang wird Unbestätigtes aus dem Luftbild ersetzt; Bestätigtes und Entferntes bleibt. Ein Baum aus Karte und Foto wird einer, mit der Krone des Fotos.
 - Arten heißen deutsch (`apfel`, `birke`, `laubbaum` …). `FUNDEREIN.baumart(art)` nennt die Art des heutigen Planers.

@@ -1,0 +1,40 @@
+// planer: the garden's files come while somebody is still on the map (docs/planer/tempo.md). The 3D garden waits for some 18 MB before its first picture; whoever looks at his border and
+// at what was found meanwhile gives them the time. Here they are only put into the browser's cache: the program, then what every garden needs (vorrat.txt → vorrat.json, bauen3d.py), two
+// at a time and behind everything the map asks for. Not where somebody counts his megabytes (data saver, a very slow line).
+//   VORHOLEN.los()      begins, once; harmless to call again          VORHOLEN.stand      { los, alle, da, fehlt } (tests)
+export const VORHOLEN = (() => {
+  const S = { los: false, alle: 0, da: 0, fehlt: 0 };
+  const sparsam = () => {
+    const c = navigator.connection || {};
+    return !!c.saveData || /2g$/.test(c.effectiveType || '');
+  };
+  // (read to its end and thrown away, piece by piece: what is wanted is the copy in the cache, not twelve megabytes in the memory of a phone)
+  async function hole(u) {
+    try {
+      const r = await fetch(u, { priority: 'low', credentials: 'same-origin' });
+      if (!r.ok) throw Error(r.status);
+      const l = r.body && r.body.getReader();
+      if (!l) return void (await r.arrayBuffer());
+      while (!(await l.read()).done);
+      S.da++;
+    } catch (e) {
+      S.fehlt++;
+    }
+  }
+  async function los() {
+    if (S.los || sparsam()) return;
+    S.los = true;
+    try {
+      const wo = new URL('vorrat.json', document.baseURI),
+        L = (await (await fetch(wo, { priority: 'low' })).json()).map(p => new URL(p, wo).href);
+      S.alle = L.length;
+      const reihe = async () => {
+        while (L.length) await hole(L.shift());
+      };
+      await Promise.all([reihe(), reihe()]);
+    } catch (e) {
+      // (without it the garden loads as it always did)
+    }
+  }
+  return { los, stand: S };
+})();

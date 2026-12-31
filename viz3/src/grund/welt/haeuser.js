@@ -92,6 +92,8 @@ export const HAEUSER = (() => {
       markDirty(true);
     });
   }
+  // (in front of a garage's gate hedge, fence and wall are open: linien.js builds its own after this)
+  DURCHGANG.tore(P.bestand.flatMap(d => ((G => (G && G.userData.tueren) || [])(d.typ === 'haus' && B.dinge.get(d.id))).filter(t => t.art === 'tor')), P.grenze); // prettier-ignore
   rebuildGrids();
   // in the evening the lamps behind the windows
   let alt = -1,

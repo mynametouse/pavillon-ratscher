@@ -168,6 +168,9 @@ with lib.browser() as b:
         pg.click('#ggpop [data-akt="gartenjahr"]'); lande()
         ck('„Plan & Listen“ has no calendar of its own, one button leads to „Gartenjahr“', not kal and len(J(KOPF)) == 1 and J(KOPF)[0]['name'] == 'Gartenjahr', json.dumps([kal, J(KOPF)], ensure_ascii=False)[:300])
         frei()
+        pg.click('#ggtop [data-gg=listen]'); ruhe(3); pg.click('#ggpop [data-akt="anfangen"]'); lande()
+        ck('„Womit anfangen?“ leads to the next weekend', len(J(KOPF)) == 1 and J(KOPF)[0]['name'] == 'Bauen' and E("GGWOCHE.an"), json.dumps(J(KOPF), ensure_ascii=False)[:300]); bild('6_anfangen')
+        frei()
     except Exception as e:
         ck('the test ran through', False, repr(e)[:500])
         try:

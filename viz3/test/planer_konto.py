@@ -25,8 +25,8 @@ namen = lambda M: M.pg.locator('.gp-blatt .gp-name').all_inner_texts()
 meldung = lambda M: M.E('window.__meldung') if M.bis("(window.__meldung = (document.querySelector('.gp-meldung') || {}).textContent)", 40) else '' # (read in the same moment: it goes after a few seconds)
 gleiche = lambda M: json.loads(M.E('PLANER_KONTO.gleiche().then(r => JSON.stringify(r))'))
 def los_gehts(M):
-    """the garden greets whoever opens his first one"""
-    if M.bis("document.querySelector('#ggneu:not([hidden])')", 40): M.ruhe(1500); M.tipp('#ggneu:not([hidden]) button:has-text("Los geht")'); M.ruhe(1500)
+    """the card of the first moment, in a garden with nothing in it yet"""
+    M.ankunft()
 def dann(M, f, s=40):
     """waits until f() is true: what stands in the database, or what a promise of the page gives"""
     for _ in range(int(s / .4)):

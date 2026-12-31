@@ -20,6 +20,7 @@ import { SCHREBER } from '../src/grund/karte/schreber.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
+import { VORHOLEN } from './vorholen.js';
 import { WEITER } from './weiter.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
@@ -319,6 +320,8 @@ function kolonieVon(g) {
 }
 function neuZwei() {
   if (S.schritt !== 2 || !zwei) return;
+  // (the garden's files, while he looks at his border: on a phone only once there is one, they may cost him something)
+  if (grenze.stand().zu || matchMedia('(pointer: fine)').matches) VORHOLEN.los();
   const g = grenze.stand(),
     { K } = zwei,
     w = karte.ort(),
@@ -568,4 +571,5 @@ window.PLANER = {
   LAND,
   GRUNDGEO,
   ABLAGE,
+  VORHOLEN,
 };

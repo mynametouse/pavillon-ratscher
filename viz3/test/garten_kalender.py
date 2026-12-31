@@ -92,6 +92,14 @@ with lib.browser() as b:
            json.dumps(k7, ensure_ascii=False)[:300])
         page_shot('k3_juli')
 
+        # the whole year into one's own calendar (gplan/gp_kalender_datei.js; what is in it: unit/gp_kalender_datei.test.mjs)
+        with pg.expect_download(timeout=60000) as d:
+            click('#ggarbeiten [data-arb="datei"]')
+        with open(d.value.path(), encoding='utf8') as f:
+            ics = f.read().replace('\n ', '')
+        ck('„In meinen Kalender“: a file with an entry for every month, the plants’ planting time among them',
+           d.value.suggested_filename == 'gartenjahr.ics' and ics.count('RRULE:FREQ=YEARLY') == 12 and 'SUMMARY:Pflanzzeit im Oktober' in ics and 'Apfel' in ics, ics[:400])
+
         if MISS:
             print('note clicks by script', json.dumps(MISS)[:600], flush=True)
         ck('every click with the real mouse', not MISS, json.dumps(MISS)[:300])
