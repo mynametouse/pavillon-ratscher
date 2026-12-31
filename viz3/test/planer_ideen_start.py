@@ -22,7 +22,7 @@ def seite(b, w=1280, h=631, garten=False, karte=False, **kw):
     if garten: cx.add_init_script("try { localStorage.setItem('gp-beispiel-eben-tier', 'schnell'); } catch (e) {}")
     else: cx.route('**/planer/garten.html*', lambda r: r.fulfill(status=200, body='<!doctype html><title>3D</title><body data-leer>', content_type='text/html'))
     pg = cx.new_page(); pg.set_default_timeout(60000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); start(pg); return pg
-def start(pg): pg.goto(HIER, wait_until='load'); pg.wait_for_selector('.gp-beispiel'); pg.wait_for_timeout(400)
+def start(pg): pg.goto(HIER, wait_until='load'); pg.wait_for_selector('.gp-beispiel'); pg.evaluate('document.fonts.ready.then(() => 1)'); pg.wait_for_timeout(400)
 bild = lambda pg, n: pg.screenshot(path=os.path.join(OUT, n + '.png'))
 def lege(pg, png=None, text=None):
     """into the clipboard, as another program would; then the two keys"""
@@ -68,7 +68,7 @@ with lib.browser() as b:
         u = im_garten(pg); ck('the new garden opens with it', u.endswith('&zeig=idee') and (wartet(pg) or {}).get('bilder') == ['image/webp'], u); pg.context.close()
 
     if 'regal' in nur:
-        pg = seite(b); beispiel(pg, 'eben'); ck('with a garden the button stands in the head', pg.is_visible('.gp-kopf .gp-id-knopf') and not pg.locator('.gp-id-band').count() and quer(pg)); bild(pg, '5-regal')
+        NETZ.clear(); pg = seite(b); beispiel(pg, 'eben'); ck('with a garden the button stands in the head', pg.is_visible('.gp-kopf .gp-id-knopf') and not pg.locator('.gp-id-band').count() and quer(pg)); bild(pg, '5-regal')
         # ---- what is not for the planner
         lege(pg, text='Gießkanne, Handschuhe'); pg.wait_for_timeout(300); ck('words in the clipboard are none of ours', not fenster(pg) and pg.url == HIER, fenster(pg)[:80])
         lege(pg, text='https://www.pinterest.de/jemand/'); pg.wait_for_selector('.gp-meldung, [role=status]'); t = pg.inner_text('body'); ck('the link of a person: what to take instead', 'Öffne darin eine Pinnwand' in t and pg.url == HIER, t[-160:].replace('\n', ' | '))
