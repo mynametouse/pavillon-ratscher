@@ -17,6 +17,9 @@ BRETT = [('ecke-haengematte-tag', ''), ('ecke-abendbank-tag', ' '), ('v-rosengar
 def pinterest(r):
     """what widgets.pinterest.com answers a page that shows a board (their own widget asks the same way)"""
     u = r.request.url; ruf = re.search(r'callback=(\w+)', u).group(1)
+    if 'pins/info' in u: # one pin: its words speak of something its picture does not show
+        d = {'status': 'success', 'data': [{'id': re.search(r'pin_ids=(\d+)', u).group(1), 'description': 'Gewächshaus mit Schubkarre voller Kräuter', 'images': {'237x': {'url': 'https://i.pinimg.com/237x/aa/ecke-haengematte-tag.jpg', 'width': 237, 'height': 150}}}]}
+        r.fulfill(status=200, content_type='application/javascript', body=f'/**/{ruf}({json.dumps(d)});'); return
     pins = [{'id': str(10 ** 12 + i), 'description': t, 'images': {'237x': {'url': f'https://i.pinimg.com/237x/aa/{n}.jpg', 'width': 237, 'height': 150}}} for i, (n, t) in enumerate(BRETT)]
     d = {'status': 'failure', 'code': 404} if 'geheim' in u else {'status': 'success', 'data': {'pins': pins, 'user': {'full_name': 'Test'}, 'board': {'name': 'Terrasse und Rosen', 'url': '/test/terrasse/'}}}
     r.fulfill(status=200, content_type='application/javascript', body=f'/**/{ruf}({json.dumps(d)});')
@@ -145,6 +148,11 @@ with lib.browser() as b:
         B = pg.evaluate("IDEEN.U.brett.pins.map(p => IDEEN.U.brett && Object.entries(p.b).filter(([, w]) => w >= .5).map(([c]) => c))"); ck('a screenshot of the whole board is cut into its pictures, and each is looked at', len(B) == len(BRETT) and all(B) and 'bank' in B[1] and 'rose' in B[2] and pg.locator('.gp-id-brett canvas').count() == len(BRETT) and 'Terrasse und Rosen' in q, [B, q])
         bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, ['ecke-feuerplatz-tag', 'ecke-abendbank-tag', 'ecke-picknick-tag', 'v-modern-tag']))]); pg.wait_for_function(f'IDEEN.U.brett.pins.length > {len(BRETT)}'); FERTIG(pg); n = pg.evaluate('IDEEN.U.brett.pins.length'); ck('the next screenshot of a long board joins it', len(BRETT) + 3 <= n <= len(BRETT) + 4, n)
         pg.click('#gpideen [data-id=ausbrett]'); AUF(pg, 'idee'); t = an(pg); ck('„Ecke daraus bauen“ makes one idea of the board', len(t) >= 2, t); stell(pg, 'garten'); d = pg.evaluate('GBAU.state.items.length'); ck('… and it stands in the garden after two clicks', d >= 2, d)
+        # ---- the link of one pin ----
+        bringe(pg, 'paste', text=f'https://www.pinterest.de/pin/{10 ** 12 + 77}/'); AUF(pg, 'idee'); bild(pg, '8b-pin'); q = pg.inner_text('#gpideen')
+        ck('the link of one pin shows its picture and the two movements that let the planner see it: no guess out of its words, nothing to set yet', all(w in q for w in ('Noch zwei Handgriffe', 'Bild kopieren', 'Strg')) and not re.search('Gewächshaus|Schubkarre|Kräuter', q) and not pg.locator('#gpideen [data-id=garten]').count() and pg.locator('.gp-id-bild img').count() == 1, q)
+        pg.click('#gpideen [data-id=nurworte]'); pg.wait_for_selector('#gpideen [data-id=garten]'); q = pg.inner_text('#gpideen'); ck('the words alone only when somebody asks for them, and it says so', 'Gewächshaus' in q and 'Nur nach den Worten dazu, nicht nach dem Bild' in q, q)
+        pg.locator('.gp-id-bild img').click(button='right'); bringe(pg, 'paste', [('image.png', 'image/webp', foto('ecke-haengematte-tag'))]); pg.wait_for_selector('.gp-id-bild canvas.b'); da = HAT(pg, 'Hängematte'); t = an(pg); ck('its picture put in: what it shows counts, not what the words beside it said', da and 'Gewächshaus' not in t and 'Hängematte' in pg.inner_text('#gpideen h3'), t)
         S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S))
         vor = len(fremd()); bringe(pg, 'paste', text='https://de.pinterest.com/ideas/feuerstelle-garten-pergola/957548106631/'); AUF(pg, 'idee'); da = HAT(pg, 'Feuerstelle') and HAT(pg, 'Pergola'); ck('the address of a page about something says what it is about, and nobody is asked', da and len(fremd()) == vor, an(pg))
         bringe(pg, 'paste', text='https://www.pinterest.de/test/geheim/'); pg.wait_for_function("/niemandem ohne Konto/.test(document.body.innerText)"); ck('a board nobody may see: it says so and what works instead', True); pg.context.close()
