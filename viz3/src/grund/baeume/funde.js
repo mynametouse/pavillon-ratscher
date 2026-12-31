@@ -900,14 +900,16 @@ export const FUNDE = (() => {
         schild,
       });
     // the two questions of nachfrage.js: the roof only for a house nobody has true data of (those with „offen“ get theirs in the garden, daten/frisch.js)
+    // … or whose official roof the photo and the houses beside it speak against (daten/dachprobe.js)
     const ohneDach = d => d && (!d.dach || d.dach === 'unbekannt') && !d.flaechen && !d.geaendert && !FRISCH.offen(d),
+      zweifel = d => d && d.quelle === 'lod2' && d.dachGeschaetzt && !d.geaendert,
       FRAGEN = NACHFRAGE.baue({
         Z,
         G,
         linien: (paket.umgebung && paket.umgebung.linien) || [],
         haus() {
           const [d] = Z.dinge.filter(fragbar).sort((a, b) => GBFORM.inhalt(b.grundriss) - GBFORM.inhalt(a.grundriss));
-          return ohneDach(d) ? d : null;
+          return ohneDach(d) || zweifel(d) ? d : null;
         },
         neu,
       });

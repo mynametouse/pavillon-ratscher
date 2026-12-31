@@ -289,16 +289,42 @@ test('the doors of a house drawn by hand: they stay on their walls when it gets 
     }); // prettier-ignore
   const P = Z.ding(id).grundriss,
     an = (i, k) => ({ x: P[i][0] + (P[(i + 1) % 4][0] - P[i][0]) * k, y: P[i][1] + (P[(i + 1) % 4][1] - P[i][1]) * k });
-  Z.tueren(id, [{ ...an(0, 0.3), art: 'terrasse' }, { ...an(2, 0.5), art: 'haustuer' }]);
+  Z.tueren(id, [
+    { ...an(0, 0.3), art: 'terrasse' },
+    { ...an(2, 0.5), art: 'haustuer' },
+  ]);
   const soll = [['terrasse', 0, 0.3, true], ['haustuer', 2, 0.5, true]], // prettier-ignore
     d = Z.ding(id);
   assert.deepEqual(wo(d), soll);
-  for (const [was, q] of Object.entries({ masse: F.mitMassen(d, 13, 7), gedreht: F.gedreht(d, 70), ecke: F.mitEcke(d, 2, [9, 9]), verschoben: F.verschoben(d, 3, -4) })) // prettier-ignore
+  for (const [was, q] of Object.entries({
+    masse: F.mitMassen(d, 13, 7),
+    gedreht: F.gedreht(d, 70),
+    ecke: F.mitEcke(d, 2, [9, 9]),
+    verschoben: F.verschoben(d, 3, -4),
+  }))
+    // prettier-ignore
     assert.deepEqual(wo(q), soll, was);
   Z.aendere(id, { dach: 'walm' });
   assert.equal(Z.ding(id).tueren.length, 2);
   Z.aendere(id, { funktion: 'garage' });
   assert.ok(!('tueren' in Z.ding(id)));
+});
+
+test('what somebody has said is no guess any more: the height of a wall, the eaves and the roof of a house', () => {
+  const p = paket(),
+    mauer = { id: 'm1', typ: 'mauer', linie: [[-10, 0], [0, 0]], hoehe: 1.5, breite: 0.4, hoeheGeschaetzt: true, quelle: 'basemap', sicher: 0.9 }; // prettier-ignore
+  p.bestand = [{ ...p.bestand[0], quelle: 'lod2', dach: 'walm', dachGeschaetzt: true, hoeheGeschaetzt: true }, mauer];
+  const Z = F.neu(p);
+  Z.aendere('m1', { hoehe: 0.9 });
+  assert.equal(Z.ding('m1').hoehe, 0.9);
+  assert.ok(!('hoeheGeschaetzt' in Z.ding('m1')), 'the wall');
+  Z.aendere('haus1', { traufe: 5 });
+  assert.ok(
+    !('hoeheGeschaetzt' in Z.ding('haus1')) && Z.ding('haus1').dachGeschaetzt,
+    'the eaves say nothing about the roof'
+  );
+  Z.aendere('haus1', { dach: 'sattel' });
+  assert.ok(!('dachGeschaetzt' in Z.ding('haus1')) && Z.ding('haus1').geaendert, 'the roof');
 });
 
 test('what the photo shows where the new house stands is not there; it is again when the house moves on; a shed may stand below a crown', () => {
@@ -328,7 +354,13 @@ test('what the photo shows where the new house stands is not there; it is again 
   Z.lasse();
   assert.deepEqual(orte(), ['4,-5', '6,-7']);
   Z.zurueck();
-  assert.deepEqual([orte(), F.mitte(Z.ding(id))], [['-8,-8', '6,-7'], [4, -5]]);
+  assert.deepEqual(
+    [orte(), F.mitte(Z.ding(id))],
+    [
+      ['-8,-8', '6,-7'],
+      [4, -5],
+    ]
+  );
   Z.weg(id);
   assert.deepEqual(orte(), alle);
 });
@@ -496,7 +528,15 @@ test('a hedge round a corner keeps its width there', () => {
 
 test('thirty doubtful finds: only the likeliest are asked about, sure ones all stay', () => {
   const Z = F.neu(paket()),
-    L = Array.from({ length: 30 }, (_, i) => ({ typ: 'baum', x: -12 + (i % 6) * 5, y: -8 + Math.floor(i / 6) * 4, krone: 1.5, hoehe: 4, sicher: 0.2 + i / 100, quelle: 'luftbild' }));
+    L = Array.from({ length: 30 }, (_, i) => ({
+      typ: 'baum',
+      x: -12 + (i % 6) * 5,
+      y: -8 + Math.floor(i / 6) * 4,
+      krone: 1.5,
+      hoehe: 4,
+      sicher: 0.2 + i / 100,
+      quelle: 'luftbild',
+    }));
   Z.finde([...L, { typ: 'baum', x: 0, y: 11, krone: 4, hoehe: 6, sicher: 0.9, quelle: 'luftbild' }]);
   const n = Z.offen().length;
   assert.ok(n >= 8 && n <= 20, String(n));

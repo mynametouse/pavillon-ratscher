@@ -585,6 +585,9 @@ export const FUNDEREIN = (() => {
         if (werte[k] === '' || werte[k] === undefined) delete d[k];
         else if (R[k]) d[k] = r2(clamp(+werte[k] || 0, R[k][0], R[k][1]));
       }
+      // (what somebody has said is no guess any more: daten/passend.js would set the height of a wall anew)
+      if ('hoehe' in werte || 'traufe' in werte || 'first' in werte) delete d.hoeheGeschaetzt;
+      if ('dach' in werte) delete d.dachGeschaetzt;
       if ('hoehe' in werte) (delete d.geschaetzt, delete d.gemessen);
       else if (pflanze(d) && d.geschaetzt) {
         if ('art' in werte) d.hoehe = hoehe(d.typ, d.krone, d.art);
