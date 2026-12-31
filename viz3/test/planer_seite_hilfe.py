@@ -66,7 +66,11 @@ class Mensch:
         self.ruhe(3500); self.ck(f'{self.teil}: nothing of ours lies on the card of the first moment', self.E("[...document.querySelectorAll('#gpankunft button')].every(k => { const b = k.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e && !!e.closest('#gpankunft'); })"))
         self.bild('ankunft'); self.tipp('#gpankunft [data-an=selbst]'); self.ruhe(1500); return True
     def karte(self):
-        if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf'); self.ruhe(400)
+        # (it opens by itself a moment after something was noticed: a tap that comes just then would fold it away again)
+        for _ in range(5):
+            if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf')
+            self.ruhe(700)
+            if not self.E("document.querySelector('.mm-karte').hidden"): return
     def id(self): return self.E('MITMACHEN.P.da().id')
     def note(self, n, text=''):
         """answers the question that stands in the card"""
