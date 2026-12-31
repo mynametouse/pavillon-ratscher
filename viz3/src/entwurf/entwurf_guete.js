@@ -108,9 +108,12 @@ export const ENTGUETE = (() => {
     // (a court has a paved middle, a dry garden one of gravel)
     const offen = (nah.rasen || 0) + (raum.mitte && /^(wiese|platz)$/.test(raum.mitte.art) ? raum.mitte.m2 : 0),
       anteil = offen / garten,
-      dM = raum.mitte ? R.weite(maske(k => !(art[k] === raum.mitte.nr))) : null,
+      // (bands of plants across a slope belong to the meadow they lie in: one looks out over them)
+      mitM = raum.mitte ? new Set([raum.mitte.nr, ...flaechen.filter(f => f.band && f.in === raum.mitte.nr).map(f => f.nr)]) : null, // prettier-ignore
+      mM = raum.mitte ? [...mitM].reduce((s, n) => s + flaechen[n - 1].m2, 0) : 0,
+      dM = raum.mitte ? R.weite(maske(k => !mitM.has(art[k]))) : null,
       rM = dM ? dM.reduce((a, b) => Math.max(a, b), 0) : 0,
-      klar = raum.mitte ? clamp((Math.PI * rM * rM) / raum.mitte.m2 / 0.55, 0, 1) : 0,
+      klar = raum.mitte ? clamp((Math.PI * rM * rM) / mM / 0.55, 0, 1) : 0,
       klein = garten < 110;
     if (!nurVorn) teil('mitte', 'Offene Mitte', 13, raum.mitte ? 0.55 * glocke(anteil, klein ? 0.12 : 0.17, 0.5, 0.12) + 0.45 * klar : klein ? 0.6 : 0.1, raum.mitte ? 'Eine offene Fläche von {m2} m², {p} Prozent des Gartens.' : 'Keine offene Mitte, nur Wege und Beete.', { m2: raum.mitte ? Math.round(raum.mitte.m2) : 0, p: pz(anteil) }); // prettier-ignore
     if (!raum.mitte && !klein && !nurVorn) M.push(T('Eine offene Mitte fehlt.'));

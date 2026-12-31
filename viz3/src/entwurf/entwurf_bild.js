@@ -145,7 +145,7 @@ export const ENTBILD = (() => {
     // the ground, what lies lowest first
     const rang = { bleibt: 0, beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
       // (an island lies in its gravel, the round of a tree in the paving)
-      hoch = q => (q.insel || q.klein ? 7 : (rang[q.art] ?? 2)),
+      hoch = q => (q.insel || q.klein || q.band ? 7 : (rang[q.art] ?? 2)),
       F = [...(D.beete || []).filter(q => !q.flaeche || q.flaeche === 'parterre'), ...D.flaechen.filter(q => !q.imBelag), ...((D.klein || {}).belag || [])].sort((a, c) => hoch(a) - hoch(c)); // prettier-ignore
     for (const f of F) {
       const bel = f.belag && (TON[f.ton] || BELAG[f.belag]),

@@ -93,7 +93,7 @@ export const ENTECKEN = (() => {
     if ((E.sucht === 'baum' && s < 0.35) || (E.sucht === 'wand' && s < 0.3)) return 0;
     if (E.feuer && (L.dH[k] < 5 || L.krone[k])) return 0;
     if (E.wasser && L.krone[k]) return 0;
-    return 0.62 * s + 0.38 * glocke(d, E.nah, Math.max(4, E.nah * 0.7)) - 0.25 * (L.laut ? L.laut[k] : 0) - (E.insel || E.wasser ? 0 : 0.3 * (L.nass ? L.nass[k] : 0) + (L.steht ? L.steht[k] : 0)); // prettier-ignore
+    return 0.62 * s + 0.38 * glocke(d, E.nah, Math.max(4, E.nah * 0.7)) - 0.25 * (L.laut ? L.laut[k] : 0) - (E.insel || E.wasser ? 0 : 0.3 * (L.nass ? L.nass[k] : 0) + (L.steht ? L.steht[k] : 0)) + (E.wasser && L.nass ? 1.2 * L.nass[k] : 0); // prettier-ignore
   }
   function passend(D, n = 8) {
     const { L, art, flaechen } = D,

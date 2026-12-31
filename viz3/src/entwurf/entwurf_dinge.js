@@ -10,7 +10,7 @@ import { ENTRASTER } from './entwurf_raster.js';
 import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTDINGE = (() => {
   const r2 = v => Math.round(v * 100) / 100,
-    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', gemuese: 'gemuese', feucht: 'feucht' }, // prettier-ignore
+    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', gemuese: 'gemuese', feucht: 'feucht', wolke: 'leer' }, // prettier-ignore
     BELAG = {
       platten: 'platten',
       kies: 'kies',
@@ -164,7 +164,7 @@ export const ENTDINGE = (() => {
           st
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
-        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
+        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, f.loecher); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
         // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them)
         const loch = f.belag === 'kies' ? null : f.loecher;
