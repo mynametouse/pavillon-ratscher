@@ -1,0 +1,8 @@
+# der allgemeine Planer in den Browsern der Tester (31.12.2026): Firefox und die Safari-Engine, dazu einmal Chrome mit den echten Diensten und der Zählung ihrer Anfragen.
+# Eine Zeile „#browser“ nennt sie; planer.yml startet dann je Browser einen Rechner, der die Liste ganz durchläuft
+#website
+#browser chromium firefox webkit
+planer_rundgang:laptop
+planer_rundgang:horn
+planer_rundgang:foerster
+planer_rundgang:handy

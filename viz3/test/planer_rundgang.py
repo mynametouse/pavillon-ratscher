@@ -5,7 +5,7 @@
 #   horn, schiller, foerster, liebermann, esters, muenter   a plot of one's own on the real map: museums with a garden, public places in five states (needs the network: GitHub only)
 # Checked: nothing sticks out at the side, no error in the page, how long one waits. Pictures: out/planer_rundgang/<part>_<n>_<what>.png
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_rundgang:laptop
-import json, os, sys, time
+import collections, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -29,6 +29,13 @@ class Besuch:
         self.ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { for (const k of ['hang', 'eben', 'l-form']) localStorage.setItem('gp-beispiel-' + k + '-tier', 'schnell'); } catch (e) {}")
         self.pg = self.ctx.new_page(); self.pg.set_default_timeout(150000)
         self.pg.on('pageerror', lambda e: errs.append('PAGEERR ' + teil + ' ' + str(e)[:300]))
+        # (how often one visitor asks each of the open services: what fifty of them at once would mean)
+        self.dienste = collections.Counter(); self.bytes = collections.Counter()
+        def merke(r):
+            h = r.url.split('/')[2] if r.url.startswith('http') else ''
+            if h and not h.startswith('localhost'): self.dienste[h + (' ' + str(r.status) if r.status >= 400 else '')] += 1
+        self.pg.on('response', merke)
+        self.pg.on('requestfailed', lambda r: r.url.startswith('http') and 'localhost' not in r.url and self.dienste.update({r.url.split('/')[2] + ' keine Antwort: ' + str(r.failure)[:40]: 1}))
         self.E = self.pg.evaluate
 
     def bild(self, was):
@@ -115,5 +122,5 @@ with lib.browser() as b:
             B.bis("PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht", 150); B.ruhe(2500); B.bild('funde'); print('   found', B.E("document.getElementById('tafel').innerText.replace(/\\s+/g, ' ').slice(0, 1200)"), flush=True)
             B.E("try { localStorage.setItem('gp-' + PLANER.S.id + '-tier', 'schnell'); } catch (e) {} 0")
             B.tipp('button:has-text("Passt so, in 3D öffnen")'); B.pg.wait_for_url('**/garten.html?g=*', timeout=90000); B.garten()
-        B.ctx.close()
+        print('   DIENSTE', teil, json.dumps(B.dienste.most_common(40), ensure_ascii=False), flush=True); B.ctx.close()
     ck.errors(errs); ck.done()

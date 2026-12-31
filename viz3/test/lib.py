@@ -55,11 +55,21 @@ def _geduld(b, mal=3, hoechstens=180000):
     def kontext(*a, **kw): c = raum(*a, **kw); c.set_default_timeout(30000 * mal); return c
     b.new_context = kontext
 
+def _starte(p, welcher):
+    """BROWSER=firefox or webkit (Safari's engine) python3 viz3/test/run.py …: the same test in another browser (31.12.2026: people who try the planner bring their own).
+    Firefox knows no phone (is_mobile), and it draws in 3D without a graphics card only when it is told to."""
+    if welcher == 'webkit': return p.webkit.launch()
+    if welcher != 'firefox': return p.chromium.launch(args=ARGS)
+    b = p.firefox.launch(headless=os.environ.get('SICHTBAR') != '1', firefox_user_prefs={'webgl.force-enabled': True, 'webgl.disable-fail-if-major-performance-caveat': True, 'media.autoplay.default': 0})
+    raum = b.new_context
+    b.new_context = lambda *a, **kw: raum(*a, **{k: v for k, v in kw.items() if k != 'is_mobile'})
+    return b
+
 @contextlib.contextmanager
 def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(args=ARGS)
+        b = _starte(p, os.environ.get('BROWSER', 'chromium'))
         if os.environ.get('LANGSAM'): _brems(b, float(os.environ['LANGSAM']))
         if os.environ.get('GITHUB_ACTIONS'): _geduld(b)
         try: yield b
