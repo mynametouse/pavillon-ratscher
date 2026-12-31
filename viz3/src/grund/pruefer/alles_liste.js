@@ -40,7 +40,7 @@ export const ALLES = (() => {
         {
           id: 'kleingarten',
           name: T('Schrebergarten in einer Anlage'),
-          satz: T('Der Planer liest deine Grenze vom Luftbild ab und kennt die Regeln dort, etwa 24 m² für die Laube.'),
+          satz: T('Der Planer liest deine Grenze vom Luftbild ab und kennt Regeln wie 24 m² für die Laube.'),
           weg: T('Startseite, „Neuer Garten“, mitten in deinen Garten klicken'),
           fehlt: T('Die Gartenordnung deines Vereins kennt er nicht.'),
           seite: 'neu.html',
