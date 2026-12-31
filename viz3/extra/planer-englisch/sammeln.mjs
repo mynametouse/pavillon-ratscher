@@ -47,7 +47,7 @@ export function sammle() {
     }
   };
   // the small pages first, then the page of the 3D garden, its program, the programs beside it, the data
-  for (const f of ['gaerten.js', 'start.js', 'laden.js', 'weiter.js', 'alles.js']) nimm(saetzeAus(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
+  for (const f of ['gaerten.js', 'start.js', 'laden.js', 'laden_wahl.js', 'weiter.js', 'alles.js']) nimm(saetzeAus(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
   for (const f of ['index.html', 'neu.html', 'alles.html']) nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
   for (const f of alle(path.join(VIZ, 'planer/beispiele'), '.json').sort()) {
     const P = JSON.parse(lies(f)),
