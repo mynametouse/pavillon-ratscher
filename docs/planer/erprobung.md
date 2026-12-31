@@ -18,7 +18,7 @@ Stelle, Hilfe, Datenschutz, Impressum, Quellen, und für Falko die Auswertung. A
 | Dienst und Tabellen (legt der Dienst selbst an) | `dienst/dienst.js`, `schema.js`; Claude-Zugang `zugang.js`; Impressum in die Seiten `seiten.js` |
 | Auswertung | `auswertung.js`, Rechnung `rechnen.js` |
 | Zusammenbau der Website | `bauen.py <Ordner>` (331 MB, 2.500 Dateien), Vorschau `VORSCHAU=ja` |
-| Werkzeuge | `tools/erprobung/`: `server.mjs` (dasselbe hier am Rechner), `laufzeit.sh` (der Dienst in Cloudflares echter Laufzeit), `cloudflare.sh` (online stellen), `feedback.mjs` (Rückmeldungen für Claude), `beispiel.mjs` |
+| Werkzeuge | `tools/erprobung/`: `server.mjs` (dasselbe hier am Rechner), `laufzeit.sh` (der Dienst in Cloudflares echter Laufzeit), `cloudflare.sh` (online stellen), `feedback.mjs` (Rückmeldungen für Claude), `aufgabe.md` (Text der täglichen Aufgabe), `ansturm.py` (Generalprobe), `beispiel.mjs` |
 | Tests | `viz3/test/unit/planer_erprobung.test.mjs`, `viz3/test/planer_erprobung.py` (`seiten`, `laptop`, `handy`, `konten`, `echt`) |
 
 ## Online stellen
@@ -26,6 +26,8 @@ Stelle, Hilfe, Datenschutz, Impressum, Quellen, und für Falko die Auswertung. A
 - Zweig `erprobung/<name>`: Schnellprüfung, Einheitentests, Dienst in Cloudflares Laufzeit, die Gänge eines Testers in Chromium, Firefox und Safaris Engine.
 - Alles grün: derselbe Stand nach `live-erprobung`. Das stellt die **Vorschau** nach `…/pavillon-ratscher/gartenprobe/` (speichert nichts, die Auswertung zeigt 23 erfundene Leute) und, sobald
   Falkos Schlüssel `CLOUDFLARE_API_TOKEN` in den GitHub-Secrets liegt, die **echte Seite** nach `https://gartenprobe.pages.dev`.
+- **Online seit dem 31.12.2026, 12:05.** Die Datenbank liegt nachweislich in der EU (`jurisdiction=eu`, das Online-Stellen schreibt es als Hinweis an den Lauf).
+  50 Leute gleichzeitig am echten Dienst: 400 Anfragen in 4,8 Sekunden, keine ging verloren.
 - Falko öffnet dort einmal `/auswertung`: Passwort festlegen, Impressum eintragen, „Test öffnen“. Vorher kann niemand mitmachen. Name und Anschrift stehen nur in der Datenbank, nie im Repo.
 - Änderungen am allgemeinen Planer kommen auf die Testseite, indem `kern/planer` in den Zweig geholt und derselbe Weg gegangen wird. Während eine Runde läuft, nur Verbesserungen aus Rückmeldungen
   und Fehler, nichts Neues nebenher: sonst testen die Leute Verschiedenes.
