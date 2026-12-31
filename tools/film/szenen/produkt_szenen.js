@@ -59,6 +59,11 @@
     P.szene(n, 1.8, async () => { await steht('rosengarten', 600); P.weg(P.dort); P.dort = await P.ding(typ, ...BAUPLATZ, az); return { proben: 3, blende: 0.004, kam: k => BAU(0.5 + k * 0.17) }; });
   fahrt('h5', 2.8, async () => { await steht('wassergarten', 1000); WETTER.preset('regen'); WETTER.snap(); P.step(80, 0.04); const p = platz(0); return [am(p, [-0.95, 0.35, 1.05, 3.0, 0.9, 0.2, 45, 3.4]), am(p, [-0.5, 0.05, 1.0, 3.0, 0.95, 0.2, 43, 3.0])]; }, { proben: 3, blende: 0.008, gang: geh });
   fahrt('h6', 2.6, async () => { await steht('rosengarten', 690); await P.ding('vs-modul', 12.5, 1.5, 205); return [welt([15.3, -2.6, 0.75, 12.5, 1.5, 0.95, 46, 4.4]), welt([14.2, -2.9, 0.9, 12.5, 1.5, 1.0, 44, 4.4])]; }, { proben: 6, blende: 0.014, gang: geh });
+  // ---- after a picture somebody liked: the hammock ----
+  fahrt('i1', 3, async () => {
+    await steht('rosengarten', 1090); if (window.GG && GG.arm) GG.arm('szene', 'haengematte'); Object.assign(GGSZENEN.S, { dreh: null, g: 1 }); GGSZENEN.lege(12.4, 2.2); GGSZENEN.setze(); await P.warte(() => GBAU.state.items.some(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))), 20); P.step(20, 0.05);
+    const h = GBAU.state.items.find(i => /haengematte/.test(i.typ + JSON.stringify(i.o || ''))) || { x: 12.4, y: 2.2 }; P.sag('Matte', h.typ, h.x, h.y, h.az); return [welt([h.x + 4.6, h.y - 3.4, 1.45, h.x, h.y, 0.85, 44, 5.6]), welt([h.x + 3.9, h.y - 2.4, 1.3, h.x, h.y, 0.85, 42, 4.6])];
+  }, { gang: geh });
   // ---- what grows to eat ----
   fahrt('k1', 3.2, async () => { await steht('selbstversorger', 1010); P.tag(8, 12); return [welt([15.0, 2.6, 1.5, 12.8, 7.2, 0.75, 44, 3.4]), welt([14.2, 3.4, 1.35, 12.8, 7.2, 0.8, 41, 3.0])]; }, { proben: 6, blende: 0.013, gang: geh });
   // ---- the evening: the sun goes, the lights come ----

@@ -20,7 +20,7 @@ def seite(b, w, h, dpr=1.0, har=None):
     kw = dict(record_har_path=har, record_har_url_filter=re.compile('^https://'), record_har_content='attach') if har else {}
     c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, locale='de-DE', timezone_id='Europe/Berlin', bypass_csp=True, service_workers='block', **kw)
     c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { sessionStorage.setItem('pav-soft', '1'); } catch (e) {}"); c.add_init_script(ZUFALL)
-    if os.environ.get('HAR'): c.route_from_har(os.environ['HAR'], url=re.compile('^https://'), not_found='abort')
+    if os.environ.get('HAR') and 'flug' not in sys.argv: c.route_from_har(os.environ['HAR'], url=re.compile('^https://'), not_found='abort')
     pg = c.new_page(); pg.set_default_timeout(180000)
     pg.on('pageerror', lambda e: sag('PAGEERR', str(e)[:300])); pg.on('console', lambda m: print(m.text, flush=True) if m.text.startswith('FILM') else None)
     return c, pg
@@ -91,6 +91,20 @@ def karte(b, port):
     garten(pg, 'schnell'); pg.screenshot(path=os.path.join(OUT, 'k4_garten.jpg'), type='jpeg', quality=92, timeout=90000)
     pg.wait_for_timeout(25000)
     json.dump(pg.evaluate("Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"), open(os.path.join(OUT, 'speicher.json'), 'w'), ensure_ascii=False); c.close(); sag('kept', os.path.getsize(os.path.join(OUT, 'murnau.zip')) // 1000, 'kB')
+
+
+def flug(b, port):
+    """the way down once more, picture by picture, from the offices themselves: no border yet, nothing but the map"""
+    c, pg = seite(b, 1280, 720, 1.5); pg.goto(f'http://localhost:{port}/planer/neu.html', wait_until='load'); bis(pg, 'window.PLANER && PLANER.karte.fertig()', 40); pg.add_style_tag(content=VOLL + ' .gk-quellen a { text-decoration: none !important } .gk-hinweis { display: none !important }'); pg.wait_for_timeout(1500)
+    a, T, N = {'lon': 10.35, 'lat': 51.1, 'zoom': 5.9}, {'lon': STELLE[1], 'lat': STELLE[0]}, 135; os.makedirs(os.path.join(OUT, 'flug'), exist_ok=True)
+    for n in range(N):
+        k, r = n / (N - 1), 0.22; v = 1 / (1 - r); u = (v * k * k) / (2 * r) if k < r else 1 - (v * (1 - k) ** 2) / (2 * r) if k > 1 - r else v * (k - r / 2)
+        pg.evaluate(f"([a, T, k]) => {{ const [lon, lat, z] = ({WEG})(a, T, k); PLANER.karte.zeige(lon, lat, z, {{ sofort: true }}); }}", [a, T, u]); da = False
+        try: pg.wait_for_function('PLANER.karte.fertig()', timeout=20000, polling=80); da = True
+        except Exception: pass
+        pg.wait_for_timeout(350); pg.screenshot(path=os.path.join(OUT, 'flug', f'{n:04d}.jpg'), type='jpeg', quality=94)
+        if n % 10 == 0 or not da: sag('way', n, round(pg.evaluate('PLANER.karte.ort().zoom'), 1), '' if da else 'not whole')
+    c.close()
 
 
 def probe(b, port, L):
@@ -166,6 +180,7 @@ def main():
     port, was = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'karte')
     with lib.browser() as b:
         if was == 'karte': karte(b, port)
+        elif was == 'flug': flug(b, port)
         elif was.startswith('probe/'): probe(b, port, was[6:].split(','))
         else:
             datei = os.environ.get('PAKET') or hole(b, port)
