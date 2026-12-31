@@ -172,6 +172,7 @@ export const IDEEN = (() => {
       return null;
     }
     R.text = text;
+    I.blind = ok && !R.bild.lesbar;
     if (U.I === I) U.warte = ok && R.bild.lesbar ? T('Schaut sich das Bild an …') : '';
     male();
     await IDWERK.schau(I, { text, brett: brettName });
@@ -555,7 +556,7 @@ export const IDEEN = (() => {
                 'li',
                 {},
                 knopf('auf', { 'data-w': I.id, title: I.titel || IDWERK.name(I) }, bildVon(I, 240)),
-                el('b', {}, I.titel || IDWERK.name(I)),
+                el('b', {}, blind(I) ? T('Noch nicht angesehen') : I.titel || IDWERK.name(I)),
                 el('small', {}, I.brett ? ausBild(I) : quelle(I)),
                 knopf('weg', { class: 'gp-id-weg' + (U.weg === I.id ? ' ja' : ''), 'data-w': I.id, title: T('Idee löschen'), 'aria-label': T('Idee löschen') }, U.weg === I.id ? T('Löschen?') : '×') // prettier-ignore
               )
@@ -601,6 +602,7 @@ export const IDEEN = (() => {
         steht = IDWERK.steht() === I.id,
         stil = I.stil || Object.keys(I.b).filter(c => IDWORTE.von(c).g === 'stil' && c !== 'klein').sort((p, q) => I.b[q] - I.b[p]).find(c => I.b[c] >= 0.3); // prettier-ignore
       if (IDDING.S.I === I) return IDDING.feld({ el, knopf, platz });
+      if (R.bild && blind(I) && !U.warte) return ohneBlick(I, R, M);
       const chip = (id, name, da) =>
         knopf('marke', { class: 'gg-chip' + (da ? ' on' : ''), 'data-fund': id, 'aria-pressed': String(!!da) }, name);
       return [
@@ -612,8 +614,8 @@ export const IDEEN = (() => {
           el('h3', {}, Object.keys(I.b).length ? IDWERK.name(I) : U.warte ? '…' : T('Hier erkenne ich nichts für den Garten')), // prettier-ignore
           I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? ausBild(I) : quelle(I)) + ' ↗')) // prettier-ignore
         ),
-        R.bild && !R.bild.lesbar && !U.warte &&
-          el('p', { class: 'gp-id-hin' }, M.length ? T('Erkannt nur aus den Worten dazu.') + ' ' : T('Pinterest zeigt das Bild, gibt es aber nicht zum Erkennen frei.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
+        ((R.bild && !R.bild.lesbar && !U.warte) || (I.art === 'worte' && I.url)) &&
+          el('p', { class: 'gp-id-hin' }, T('Nur nach den Worten dazu, nicht nach dem Bild.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
         R.kein && el('p', { class: 'leise' }, T('Das sieht nicht nach einem Garten aus. Tippe an, was du trotzdem haben möchtest.')), // prettier-ignore
         (M.length || stil) &&
           el(
@@ -774,6 +776,31 @@ export const IDEEN = (() => {
   }
   const ausBild = I => (I.brett === '-' ? T('Dein Bildausschnitt') : T('Pinnwand „{n}“', { n: I.brett }));
   const quelle = I => (I.art === 'worte' && !I.url ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
+  // Pinterest shows its picture to everybody and lets nobody read it. A guess out of the few words beside it looked like an answer and was a wrong one (a greenhouse of old windows
+  // became one with a wheelbarrow): so what stands here first is how the planner gets to see it, in two movements; the words alone only when somebody asks for them
+  const blind = I => !!I.blind && !I.brett && !I.nurWorte;
+  function ohneBlick(I, R, M) {
+    return [
+      bildfeld(I, R, []),
+      el(
+        'div',
+        { class: 'gp-id-name' },
+        el('h3', {}, finger() ? T('Zeig dem Planer das Bild') : T('Noch zwei Handgriffe')),
+        I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, quelle(I) + ' ↗')) // prettier-ignore
+      ),
+      finger()
+        ? el('p', {}, T('Mach ein Bildschirmfoto davon und wähle es hier aus.'))
+        : el(
+            'ol',
+            { class: 'gp-id-griffe' },
+            el('li', {}, T('Rechtsklick auf das Bild, dann „Bild kopieren“')),
+            el('li', {}, ...mitTaste('Hier {t} drücken'))
+          ),
+      finger() && el('div', {}, knopf('waehle', { class: 'gg-btn pri' }, T('Bild auswählen'))),
+      el('p', { class: 'leise' }, T('Pinterest zeigt sein Bild hier, lesen darf es der Planer nicht. Kopierst du es selbst, schaut er richtig hin, auf deinem Gerät.')), // prettier-ignore
+      M.length > 0 && knopf('nurworte', { class: 'gp-id-mehr' }, T('Ohne Bild weiter, nur nach den Worten dazu')),
+    ];
+  }
   function bildfeld(I, R, M) {
     // (what can only be shown is an <img>: on that the browser offers „Bild kopieren“)
     const c = R.bild.lesbar ? IDBILD.klein(R.bild.c, 720) : el('img', { src: R.bild.url, alt: '', referrerpolicy: 'no-referrer' }); // prettier-ignore
@@ -856,6 +883,7 @@ export const IDEEN = (() => {
     else if (w === 'marke') schalte(b.dataset.fund);
     else if (w === 'mehr') ((U.mehr = true), male());
     else if (w === 'ton') ((U.I.ton = !U.I.ton), aendere(U.I));
+    else if (w === 'nurworte') ((U.I.nurWorte = true), merke(U.I), male());
     else if (w === 'einzeln') einzeln(b.dataset.fund);
     else if (w === 'garten') inDenGarten();
     else if (w === 'leg') (GGSZENEN.ende(), male());

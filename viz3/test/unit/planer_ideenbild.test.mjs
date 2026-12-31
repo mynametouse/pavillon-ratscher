@@ -133,6 +133,23 @@ test('what of it goes into the garden: the particular one instead of the general
   // never more than one can take in
   assert.ok(an(Object.fromEntries(IDWORTE.LISTE.map(c => [c.id, 0.9]))).length <= 9);
 });
+test('two that stand for each other never throw each other out: a small greenhouse full of pots is a greenhouse', () => {
+  const an = b => IDSICHT.marken(b).filter(m => m.an).map(m => m.id), // prettier-ignore
+    // (what the small model said about the photo of a greenhouse made of old windows, 31 Dec 2026: the house three times, and none of the three was on)
+    b = IDSICHT.zusammen({ blick: { kuebel: 0.94, orangerie: 0.83, rustikal: 0.74, steingarten: 0.73, sukkulente: 0.72, kraeuter: 0.67, gartenhaus: 0.65, gewaechshaus: 0.62, kies: 0.6, mediterran: 0.45 } }).b, // prettier-ignore
+    A = an(b);
+  assert.equal(A[0], 'gewaechshaus', A.join(' '));
+  assert.ok(!A.includes('orangerie') && !A.includes('gartenhaus') && A.includes('sukkulente') && A.includes('kuebel'), A.join(' ')); // prettier-ignore
+  assert.ok(!A.includes('steingarten'), 'succulents in pots are no rock garden');
+  assert.match(IDECKE.name(IDSICHT.wahl(IDSICHT.marken(b), b)), /^Gewächshaus mit .*Sukkulenten/);
+  assert.deepEqual(an({ orangerie: 0.8, gewaechshaus: 0.7 }), ['orangerie']);
+  assert.deepEqual(an({ orangerie: 0.55, gewaechshaus: 0.83 }), ['gewaechshaus']);
+  // chairs in it: a room of glass to sit in
+  assert.ok(an(IDSICHT.zusammen({ blick: { orangerie: 0.8, gewaechshaus: 0.6, bistro: 0.7 } }).b).includes('orangerie'));
+  // one that is not sure of itself throws nobody out
+  assert.deepEqual(an({ rose: 0.7, kletterrose: 0.45 }), ['rose']);
+  assert.deepEqual(an({ gewaechshaus: 0.69, orangerie: 0.45, rasen: 0.6 }), ['gewaechshaus', 'rasen']);
+});
 test('a picture that shows no garden says so, words and look together are surer than one of them', () => {
   const k = IDWORTE.LISTE.find(c => c.g === 'sonst').id;
   assert.ok(IDSICHT.zusammen({ blick: { [k]: 0.95 } }).garten < 0.5);
@@ -141,6 +158,8 @@ test('a picture that shows no garden says so, words and look together are surer 
     z = q => IDSICHT.zusammen(q).b.pergola;
   assert.ok(z({ worte: w, blick: { pergola: 0.6 } }) > Math.max(z({ worte: w }), z({ blick: { pergola: 0.6 } })));
   assert.ok(z({ worte: w, blick: {} }) < z({ worte: w }));
+  // (the words beside a pin speak of a wheelbarrow, its picture shows none)
+  assert.ok(!IDSICHT.marken(IDSICHT.zusammen({ worte: new Map([['kraeuter', 1]]), blick: { gewaechshaus: 0.8 } }).b).some(m => m.id === 'kraeuter' && m.an)); // prettier-ignore
 });
 test('a board: what most of its pictures have in common comes first', () => {
   const V = IDSICHT.viele([{ pergola: 0.9, lounge: 0.8 }, { pergola: 0.7, teich: 0.9 }, { pergola: 0.9, lounge: 0.6 }, null]);
