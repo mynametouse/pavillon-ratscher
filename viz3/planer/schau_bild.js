@@ -1,7 +1,7 @@
 // planer: one's own plot is recognised (SCHAUBILD): a light runs round the border, the square metres are counted, the house and the trees light up – over the aerial photo, or over the plan where
 // there is none. Drawn beside the page (schau_arbeiter.js). It is the scene „erkannt“ of the product film (tools/film/produkt/karte.py), made for any plot and any window
 //   const B = SCHAUBILD.neu(canvas, M, { b, h, dpr, ruhig, ecke: [x, y, right?], worte: { m2(n), was, haus, gruen }, sprache })      M: SCHAUREIN.platz(…); worte without functions: see `m2`
-//   B.foto(bitmap, [x0, y0, metres a pixel])  the photo of the ground, first row north; it comes softly         B.male(t, jetzt, zahlen) → does it go on?   t: ms since the light began; zahlen: how much of the numbers is seen, 1 … 0
+//   B.sprich(worte, sprache)  another language     B.foto(bitmap, [x0, y0, metres a pixel])  the photo of the ground, first row north; it comes softly         B.male(t, jetzt, zahlen) → does it go on?   t: ms since the light began; zahlen: how much of the numbers is seen, 1 … 0
 import { SCHAUREIN } from './schau_rein.js';
 export const SCHAUBILD = (() => {
   const { weich, spur } = SCHAUREIN,
@@ -14,11 +14,17 @@ export const SCHAUBILD = (() => {
     cv.width = round(b * dpr);
     cv.height = round(h * dpr);
     const x = cv.getContext('2d'),
-      zahl = new Intl.NumberFormat(sprache),
-      meter = new Intl.NumberFormat(sprache, { maximumFractionDigits: 1 }),
       schrift = (dick, px) => `${dick} ${px}px Schau,system-ui,"Segoe UI",sans-serif`,
       klein = b < 720;
-    let F = null; // the photo
+    let F = null, // the photo
+      zahl,
+      meter;
+    function sprich(w, l) {
+      worte = w;
+      zahl = new Intl.NumberFormat(l);
+      meter = new Intl.NumberFormat(l, { maximumFractionDigits: 1 });
+    }
+    sprich(worte, sprache);
     function foto(bild, [x0, y0, m]) {
       F = { bild, l: M.cx + (x0 - M.mx) * M.s, o: M.cy - (y0 - M.my) * M.s, w: bild.width * m * M.s, t: bild.height * m * M.s, da: 0 }; // prettier-ignore
       F.ganz = F.l <= 0 && F.o <= 0 && F.l + F.w >= b && F.o + F.t >= h;
@@ -211,7 +217,7 @@ export const SCHAUBILD = (() => {
       }
       return !ruhig && (t < DAUER || (F && da < 1));
     }
-    return { foto, male, mitFoto: () => !!F };
+    return { foto, male, sprich, mitFoto: () => !!F, worte: () => worte && [worte.was, worte.haus, worte.gruen] };
   }
   // the room the numbers take in a corner of a wide window: [width, height]
   const block = worte => {

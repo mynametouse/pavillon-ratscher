@@ -1,5 +1,5 @@
 // planer: one's own plot lights up beside the page (lazy/schau-….js, made by bauen3d.py): the canvas belongs to this worker, and so the light runs on while the page computes. (schau.js)
-//   in: { cv, M, opt, schrift }  { foto: bitmap, kasten }  { los: ms (Date), tempo, weg: ms (Date) when the numbers go, or 0 }  { halt: true }  { stand: true }        out: { stand }
+//   in: { cv, M, opt, schrift }  { foto: bitmap, kasten }  { los: ms (Date), tempo, weg: ms (Date) when the numbers go, or 0 }  { worte, sprache }  { halt: true }  { stand: true }        out: { stand }
 import { SCHAUBILD } from './schau_bild.js';
 const LAUF = { bilder: 0, kosten: 0, t: 0 };
 let bild = null,
@@ -39,6 +39,7 @@ self.onmessage = ({ data: d }) => {
     weg = d.weg || 0;
     male();
     if (weg) setTimeout(male, Math.max(0, weg - jetzt()) + 30);
-  } else if (d.halt) an = false;
-  else if (d.stand) self.postMessage({ stand: { ...LAUF, foto: bild.mitFoto(), an } });
+  } else if (d.sprache) (bild.sprich(d.worte, d.sprache), los && male());
+  else if (d.halt) an = false;
+  else if (d.stand) self.postMessage({ stand: { ...LAUF, foto: bild.mitFoto(), worte: bild.worte(), an } });
 };

@@ -22,7 +22,7 @@ export const SCHAU = (() => {
   const STIL = `
 #ladebild.mit-schau{transition:opacity .36s ease}
 #lb-platz{position:absolute;inset:0;width:100%;height:100%;display:block}
-#ladebild .ls-quelle{position:absolute;z-index:1;right:12px;bottom:4px;max-width:62%;margin:0;color:#fff;font:400 11px/1.35 var(--f-body);text-align:right;text-shadow:0 1px 3px rgb(0 0 0/.8),0 0 8px rgb(0 0 0/.5)}
+#ladebild .ls-quelle{position:absolute;z-index:1;right:12px;bottom:4px;max-width:62%;margin:0;padding:0;color:#fff;font:400 11px/1.35 var(--f-body);text-align:right;text-shadow:0 1px 3px rgb(0 0 0/.8),0 0 8px rgb(0 0 0/.5)}
 #ladebild .ls-schleier{position:absolute;inset:0;background:rgb(18 22 14/.5);opacity:0;pointer-events:none}
 #ladebild .ls-buehne{position:absolute;z-index:1;overflow:hidden;border-radius:16px;background:#23241f;box-shadow:0 18px 52px rgb(12 16 8/.45);opacity:0;pointer-events:none}
 #ladebild .ls-buehne :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:none;mask-image:none;opacity:0}
@@ -44,7 +44,8 @@ export const SCHAU = (() => {
 }
 @media (max-width:${BREIT - 1}px){
 #ladebild.mit-schau{position:fixed;inset:0;--ls-o:env(safe-area-inset-top,0px);--ls-u:env(safe-area-inset-bottom,0px)}
-#ladebild .ls-quelle{max-width:calc(100% - 24px);font-size:10px}
+#ladebild .ls-quelle{bottom:calc(52px + var(--ls-u));max-width:calc(100% - 24px);font-size:10px}
+#ladebild #lb-wahl .ls-quelle{bottom:calc(100% + 5px)}
 #ladebild .ls-karte{position:fixed;z-index:3;left:8px;right:8px;top:calc(7px + env(safe-area-inset-top,0px));height:104px;border-radius:18px;background:var(--paper);box-shadow:0 8px 26px rgb(20 26 40/.2)}
 #ladebild .ls-karte p{padding:0 16px}
 #ladebild .ls-karte b{font-size:18.5px}
@@ -90,7 +91,8 @@ export const SCHAU = (() => {
     el.classList.add('mit-schau');
     const h = el.clientHeight || innerHeight,
       rand = q => parseFloat(getComputedStyle(el).getPropertyValue(q)) || 0, // (the notch of a phone, the line at its bottom)
-      F = innerWidth >= BREIT ? { l: links, r: 0, o: 10, u: 124 } : { l: 0, r: 0, o: 130 + rand('--ls-o'), u: (unten ? unten + 74 : 48) + rand('--ls-u') }; // prettier-ignore
+      wahl = unten && el.querySelector('#lb-wahl'),
+      F = innerWidth >= BREIT ? { l: links, r: 0, o: 10, u: 124 } : { l: 0, r: 0, o: 130 + rand('--ls-o'), u: wahl ? wahl.offsetHeight + 2 : 48 + rand('--ls-u') }; // prettier-ignore
     F.u = Math.max(0, Math.min(F.u, h - F.o - 180)); // (never lower than the plan is drawn)
     return F;
   }
@@ -112,14 +114,17 @@ export const SCHAU = (() => {
     const plan = el.querySelector(':scope > img');
 
     // ---------------- one's own plot ----------------
-    const viele = (z, eins, mehr) => (!z ? '' : z === 1 ? eins : T(mehr, { n: z.toLocaleString(sprache) })),
-      worte = geplant
-        ? null
-        : {
-            was: T('dein Grundstück'),
-            haus: Z.haus === 1 && Z.wohnhaus === 1 ? T('1 Haus') : viele(Z.haus, T('1 Gebäude'), '{n} Gebäude'),
-            gruen: [viele(Z.baum, T('1 Baum'), '{n} Bäume'), viele(Z.strauch, T('1 Strauch'), '{n} Sträucher')].filter(Boolean).join(', '), // prettier-ignore
-          };
+    // (no text of the page: what the worker writes into its picture is translated here, once more when the table of the language has come)
+    const hier = s => (window.SPRACHE ? window.SPRACHE.u(s) : s),
+      viele = (z, eins, mehr) => (!z ? '' : hier(z === 1 ? eins : T(mehr, { n: z.toLocaleString('de') }))),
+      sagt = () => ({
+        was: hier(T('dein Grundstück')),
+        haus: Z.haus === 1 && Z.wohnhaus === 1 ? hier(T('1 Haus')) : viele(Z.haus, T('1 Gebäude'), '{n} Gebäude'),
+        gruen: [viele(Z.baum, T('1 Baum'), '{n} Bäume'), viele(Z.strauch, T('1 Strauch'), '{n} Sträucher')].filter(Boolean).join(', '), // prettier-ignore
+      }),
+      worte = geplant ? null : sagt(),
+      andereSprache = () => sag({ worte: worte && sagt(), sprache: document.documentElement.lang || 'de' });
+    addEventListener('sprache', andereSprache);
     // (what somebody has planned already stands in the plan: that is his garden, and no photo lies over it)
     if (geplant) Object.assign(M, { haeuser: [], baeume: [] });
     const cv = E('canvas', { id: 'lb-platz', 'aria-hidden': 'true' });
@@ -311,9 +316,8 @@ export const SCHAU = (() => {
           if (!C && !zuEnde) {
             foto = true;
             arbeiter.postMessage({ foto: B, kasten: [f.x0, f.y0, f.mProPx] }, [B]);
-            el.append(
-              E('p', { class: 'ls-quelle', style: breit ? '' : `bottom:${F.u + 5}px` }, LUFTBILD.name(f.quelle))
-            );
+            // (on a phone right above the choice, however high that is)
+            ((!breit && el.querySelector('#lb-wahl')) || el).append(E('p', { class: 'ls-quelle' }, LUFTBILD.name(f.quelle))); // prettier-ignore
           }
         } catch (e) {}
       clearTimeout(spaet);
@@ -334,6 +338,7 @@ export const SCHAU = (() => {
         clearInterval(warte);
         abbruch.abort();
         document.removeEventListener('visibilitychange', sichtbar);
+        removeEventListener('sprache', andereSprache);
         removeEventListener('resize', passe);
         setTimeout(() => {
           if (arbeiter) arbeiter.terminate();
