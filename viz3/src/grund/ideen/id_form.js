@@ -567,18 +567,19 @@ export const IDFORM = (() => {
   const fuellt = c => FUELLT[c] || '';
   // ---------------- its name ----------------
   const A36 = (v, n) => max(0, min(36 ** n - 1, round(v))).toString(36).padStart(n, '0'); // prettier-ignore
-  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm' },
+  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm', haus: 'h' },
     TRA = Object.fromEntries(Object.entries(ART).map(e => [e[1], e[0]]));
-  function kurz({ art: form, mass, radien, farbe, nr }) {
+  // (a house the planner draws itself has twelve signs of its own in the place of the outline: id_altglas_bau.js)
+  function kurz({ art: form, mass, radien, farbe, nr, mehr = '' }) {
     const M = mass.map(v => A36(v * 100, 2)).join('');
-    let P = '';
+    let P = mehr;
     if (radien) {
       const g = max(...radien) || 1;
       for (let i = 0; i < 12; i++) P += A36((radien[round((i * (radien.length - 1)) / 11)] / g) * 35, 1);
     }
     return `eigen-${ART[form]}${M}${farbe}${P}-${nr}`;
   }
-  const NAME = /^eigen-([rfgm])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
+  const NAME = /^eigen-([rfgmh])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
   function lies(id) {
     const q = NAME.exec(id || '');
     if (!q) return null;
@@ -586,7 +587,8 @@ export const IDFORM = (() => {
       art: TRA[q[1]],
       mass: [2, 3, 4].map(i => parseInt(q[i], 36) / 100),
       farbe: q[5],
-      radien: q[6] ? [...q[6]].map(c => parseInt(c, 36) / 35) : null,
+      radien: q[6] && q[1] !== 'h' ? [...q[6]].map(c => parseInt(c, 36) / 35) : null,
+      ...(q[1] === 'h' ? { mehr: q[6] || '' } : {}),
       nr: q[7],
     };
   }

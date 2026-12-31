@@ -26,6 +26,15 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 
 **Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
 
+## Das Gewächshaus aus alten Fenstern
+
+Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus alten Fenstern voller Sukkulenten, und der Katalog hat nichts dergleichen. Seit dem 31.12.2026 zeichnet der Planer es selbst (`id_altglas.js`, rund 42.700 Dreiecke, 2,12 × 1,85 m, 2,29 m hoch): fünfeckig, vorn offen, abblätternder Lack, drei Borde und ein Eisengestell mit 34 Töpfen, abgemessen an dem Bild.
+
+- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er nie an, mit nur einem Blick auf 8.442 bei etwa zehn.
+- **Hinstellen:** „In meinen Garten“ stellt es auf Kies, daneben nur, was auf dem Bild ist (`BAUE.altglas` in `id_ecke.js`). Einzeln steht es beim Antippen eines Gewächshauses mit zur Wahl.
+- **Teilen:** Sein Name `eigen-h…-glas` sagt Größe, Farben und Inhalt. Es ist nichts aus einem Foto darin, deshalb steht es auf jedem Gerät so da, auch im geteilten Garten.
+- **Noch nicht:** die Farben von Holz und Lack aus dem Bild (`IDALTGLAS.id({ holz, lack })` kann es schon) und die Höhe am Regler.
+
 ## Dateien
 
 | Datei in `viz3/src/grund/ideen/` | Was darin steht |
@@ -35,9 +44,10 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 | `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
 | `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
 | `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild |
-| `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 169 Begriffe, Texte, Urteil, Farben |
+| `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 170 Begriffe, Texte, Urteil, Farben |
 | `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
 | `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding antippen: ausgeschnitten und als Körper gestellt |
+| `id_altglas.js`, `id_altglas_bau.js`, `viz3/src/grund/lazy/altglas.js`, `viz3/planer/blick/stoff/` | das Gewächshaus aus alten Fenstern: Form (neben der Seite gerechnet), Oberflächen, Name |
 | `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
 | `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
 
@@ -67,7 +77,7 @@ Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LI
 ```bash
 node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer
-bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:handy
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:handy
 ```
 
 ## Fehlt
