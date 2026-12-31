@@ -77,8 +77,8 @@ def mische(plan, D, ziel, still=False, abstand=14.0, spuren=None):
     N = int(D * R); V, M, G, S = (np.zeros((N, 2)) for _ in range(4)); st = holen(W + '/ton/stimme_roh.mp3')
     def rein(Z, t, x): i = int(round(t * R)); j = max(0, -i); i = max(0, i); x = x[j:]; n = min(len(x), N - i); Z[i:i + n] += x[:n] if n > 0 else 0
     saetze = []
-    for t, was in plan['stimme']:  # (every sentence nearly as loud as the others: a fifth of the difference stays, that is how she speaks)
-        a, b = SAGT[was]; x = st[int(a * R):int(b * R)].astype(np.float64); h = huelle(band(x, 200, 7000), 50); l = pegel(x[h > h.max() * db(-22)]); rein(V, t, blende(x * db((-20 - l) * 0.8), 0.012, 0.03)); saetze.append((t + 0.05, t + b - a - 0.05))
+    for t, was in plan['stimme']:  # (every sentence nearly as loud as the others: a little of the difference stays, that is how she speaks)
+        a, b = SAGT[was]; x = st[int(a * R):int(b * R)].astype(np.float64); h = huelle(band(x, 200, 7000), 50); l = pegel(x[h > h.max() * db(-22)]); rein(V, t, blende(x * db((-20 - l) * 0.95), 0.012, 0.03)); saetze.append((t + 0.05, t + b - a - 0.05))
     V = hoch(V, 75); V = V + band(V, 2500, 6500) * 0.10; V *= db(-19.5) / np.sqrt((V[np.abs(V).max(1) > 0.02] ** 2).mean() + 1e-12); k = huelle(V, 90); lim = db(-13.5); V *= (np.where(k > lim, (lim / np.maximum(k, 1e-9)) ** 0.45, 1))[:, None]
     mu = holen(W + '/musik/felicity.mp3')
     for t, a, b, d, ein, aus_ in plan['musik']: rein(M, t - ein, blende(mu[int((a - ein) * R) if a > ein else 0:int((b + aus_) * R)].astype(np.float64), ein, aus_) * db(d))
@@ -91,10 +91,10 @@ def mische(plan, D, ziel, still=False, abstand=14.0, spuren=None):
         if L and a - L[-1][1] < 0.8: L[-1][1] = b
         else: L.append([a, b])
     vb, z = band(V, 250, 8000, 3), np.arange(N) / R; duck = {}
-    for name, X, ab in (('M', M, abstand), ('G', G, abstand + 4), ("S", S, abstand - 2.5)):
+    for name, X, ab in (('M', M, abstand), ('G', G, abstand + 4), ("S", S, abstand - 1)):
         xb = band(X, 250, 8000, 3); g = np.zeros(N)
         for a, b in L:
-            i, j = int(a * R), min(N, int(b * R)); vv = vb[i:j]; laut = huelle(vv, 40) > db(-45); v = pegel(vv[laut]) if laut.any() else -30; f = max(0, min(17, pegel(xb[i:j]) + ab - v)); g = np.maximum(g, f * np.interp(z, [a - 0.5, a - 0.08, b + 0.1, b + 0.85], [0, 1, 1, 0]))
+            i, j = int(a * R), min(N, int(b * R)); vv = vb[i:j]; laut = huelle(vv, 40) > db(-45); v = pegel(vv[laut]) if laut.any() else -30; f = max(0, min(19, pegel(xb[i:j]) + ab - v)); g = np.maximum(g, f * np.interp(z, [a - 0.5, a - 0.08, b + 0.1, b + 0.85], [0, 1, 1, 0]))
         g = tief(g, 3.0, 1); X *= db(-g)[:, None]; duck[name] = g
     y = hoch(V + M + G + S, 28); sf.write(ziel, y, R, subtype='FLOAT')
     i = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', ziel, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr; lufs = float(i.split('I:')[-1].split('LUFS')[0]); g = -15.0 - lufs; tmp = ziel[:-4] + '_x.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', ziel, '-af', f'volume={g:.2f}dB,alimiter=limit=0.84:attack=4:release=90:level=disabled', '-c:a', 'pcm_s16le', tmp], check=True); os.replace(tmp, ziel)

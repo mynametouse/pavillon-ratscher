@@ -1,0 +1,52 @@
+# Der Produktfilm des Gartenplaners
+
+Falko, 31.12.2026: „Wieso sollte da ein Maulwurf vorkommen und warum zeigst du nicht die Adresseingabe und Suche des Gartengrundstücks … und anschließende 3D-Generierung und dann automatische Gestaltung aus Vorlagen ganzer Gärten?“ und „es soll wirklich ein überzeugendes Produktvideo werden, das Lust macht, das Tool und seine Features zu benutzen, auch richtige Sounds“.
+
+**Was es ist:** 2:14 Minuten, 1920 × 1080, 25 Bilder in der Sekunde, Frauenstimme, Musik, Geräusche, Untertitel als eigene Datei. Jedes Bild kommt aus dem Planer selbst. Ort ist ein öffentliches Museum in Murnau, nie ein Garten von jemandem.
+
+## So entsteht er
+
+| Schritt | Womit | Ergebnis |
+|---|---|---|
+| 1. Drehplan | `tools/film/produkt/film.py`, Liste `PLAN` | Szene, Anfang, Ende in Sekunden. Jeder Schnitt liegt auf einem Schlag der Musik (0,75 s) |
+| 2. Karte | `viz3/test/film_produkt.py karte` und `flug` | Startseite beim Tippen, Flug über die Karte, Grenze mit und ohne Linie; dazu alle Antworten der Ämter (`murnau.zip`) und das fertige Paket |
+| 3. Szenen | `tools/film/szenen/produkt.js` (Werkzeug `PF`), `produkt_szenen.js` (die Szenen) | gezeichnet auf GitHub: Zweig `film/<name>`, Liste `tools/film/produkt/teile.txt`, ein Rechner je Zeile |
+| 4. Schnitt | `python3 tools/film/produkt/film.py <Arbeitsordner> <Filmordner> [szene,szene \| alles \| fuegen]` | eine Datei je Szene, am Ende ohne zweites Kodieren zusammengefügt |
+| 5. Ton | `python3 tools/film/produkt/tonplan.py <Arbeitsordner> <Filmordner>` | `ton.wav`, `untertitel.srt`, `untertitel.vtt` |
+| 6. Fertige Dateien | `python3 tools/film/produkt/fertig.py <Arbeitsordner> <Filmordner> „Name“ 1920:20:medium 1280:24:medium` | mp4 zum Verschicken und Einbetten |
+
+Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) liegt nicht im Repo: Das Paket enthält eine Flurstücksgrenze, die Bilder sind zu groß.
+
+## Zeichnen auf GitHub
+
+- Erste Zeile von `teile.txt`: `@<Artefakt>` mit den Antworten der Ämter (gilt 3 Tage, sonst `film_produkt:karte` neu laufen lassen). Zweite Zeile, wenn gewünscht: `# BREIT=1920 MAL=1.5` (Größe, Bilder der Linse mal so viele).
+- Eine Zeile ist `<szene>[/<von>-<bis>]`. Rund 40 Bilder je Rechner sind ein gutes Maß. Jede Aufgabe endet nach 50 Minuten und legt ab, was fertig ist.
+- **Mesas lavapipe statt SwiftShader** (`tools/ci/lavapipe.sh`, `PAV_LAVAPIPE=1` in `viz3/test/lib.py`): 3 bis 15 Sekunden je Bild statt einer bis fünf Minuten. Ohne das geht kein Film an einem Abend.
+- Die Rechner teilen sich beide Konten, höchstens 20. `max-parallel` in `film.yml` so setzen, dass Prüfungen daneben Platz haben, und vorher `an-ratscher.md` lesen.
+
+## Was ein Bild wie Film aussehen lässt
+
+- **Eine echte Linse** (`PF.linse`): mehrere Bilder über die Öffnung verteilt, im Licht addiert. Nahes und Fernes schmilzt, Bewegung verwischt. 6 bis 15 Bilder.
+- **Ein Garten läuft über den anderen** (`ueber`, `welle`): zwei Szenen auf demselben Weg der Kamera (`w1a` vorher, `w1b` nachher) und zu jedem Bild, wie weit jeder Punkt vom Haus liegt (`…_m`). Der Rand ist mit Absicht ungleichmäßig.
+- **Vom Luftbild zu 3D** (`verwandlung`): Die Kamera beginnt senkrecht über dem Haus in genau dem Maßstab des Luftbilds; das Foto liegt über eine Homographie auf dem Boden.
+- **Licht** (`bild.py`, `LOOK`): Tag, Gold, Regen, Winter, Dämmerung, Nacht, Papier.
+- **Zeiger**: eigener Pfeil, weich und auf leichtem Bogen, kurz still vor dem Klick, Ring beim Drücken.
+
+## Ton
+
+- Stimme: „Joana“ von ElevenLabs, ein Satz je Atemzug (`ton.SAGT`), jeder Satz auf gleiche Lautheit gebracht. **Kostenloser Plan: für Tests gut. Für öffentliche Werbung braucht es einen bezahlten Monat; im Abspann steht elevenlabs.io.**
+- Musik: „Felicity“ von Scott Buckley, CC BY 4.0, Nennung im Abspann. Genau 80 Schläge, ein Takt sind 3,0 s. Geschnitten wird nur zwischen Phrasen mit demselben Bass (Liste im Kopf von `tonplan.py`).
+- Musik und Garten treten zurück, solange jemand spricht (14 und 18 dB leiser, `ton.mische`), gesamt −15 LUFS.
+- Geräusche: die des Planers (`viz3/dist/snd`), Klicks, Glocken und Rauschen aus `ton.py`.
+
+## Prüfen, bevor jemand ihn sieht
+
+1. Drei Bilder je Szene in voller Größe: Rand, Beschriftung, Zahlen (stimmt „6 Bäume, 1 Strauch“ mit den Kreisen?).
+2. Ein Bogen über den ganzen Film, alle zwei Sekunden ein Bild: Steht noch ein Ersatzbild darin (`still standing in`)?
+3. Pegel (`ebur128`): −15 ± 1 LUFS, Spitze unter −1 dBFS; jeder Satz mindestens 8 dB über dem Rest.
+4. Nur öffentliche Orte, Nennungen im Abspann lesbar, Untertitel passen zur Stimme.
+
+## Fehler, die der Film am Planer gefunden hat
+
+- Eine Tomatenrispe war von oben eine einzige handgroße Frucht (`gg_ernte.js`, `gg_ernte_bild.js`): repariert.
+- Offen: Helfer „Karl“ hat keine Hose über den Stiefeln; der Richtkranz hängt, bevor das Dach steht; beim Umsetzen eines Baums scheint ein Trampelpfad durch die Krone; eine Feuerstelle auf einem Foto wird als „Freiluftkino“ erkannt; die Suche nach einer neuen Adresse behält eine alte, von Hand gezeichnete Grenze.

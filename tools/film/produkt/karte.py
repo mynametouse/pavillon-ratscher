@@ -20,7 +20,7 @@ def adresse(f, sek=4.0):
     for n in range(N):
         t = n / FPS; i = int(np.clip((t - 0.55) / 0.082 + 0.5 * math.sin(t * 9), 0, text)) if t > 0.55 else 0; im = knopf if t > 3.05 else L[i]
         if n and i != vor and i: tasten.append(round(t, 3))
-        vor = i; s = 1.0 + 0.95 * weich(t / 1.5) + 0.05 * t; cx, cy = 0.075, 0.54
+        vor = i; s = 1.0 + 0.95 * weich(t / 1.5) + 0.05 * t; cx, cy = 0.075, 0.40
         y = naeher(im, s, cx, cy); X = lambda x, y_: ((x - cx * B) * s + cx * B, (y_ - cy * H) * s + cy * H); a, b, c = X(fx + fw * 0.55, fy + 130), X(fx + fw * 0.6, fy + 95), X(kx + kw * 0.56, ky + kh * 0.62)
         p = weg([(0, *a), (2.35, *b), (3.12, *c)], t); y = look(y, 'papier'); maus(y, *p, druck=(t - 3.3) / 0.5 if t > 3.3 else None, k=weich((t - 0.2) / 0.4))
         if t > sek - 0.28: y = cv2.addWeighted(y, 1 - weich((t - sek + 0.28) / 0.28), flug_bild(0.0), weich((t - sek + 0.28) / 0.28), 0)

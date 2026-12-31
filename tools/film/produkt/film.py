@@ -6,7 +6,7 @@ import cv2, numpy as np
 import karte as K
 from bild import *
 
-W, Z = sys.argv[1], sys.argv[2]; os.makedirs(Z, exist_ok=True); D = W + '/bilder/film_produkt/'; PR = glob.glob(W + '/probe/*/film_produkt'); GRUEN = (225, 240, 205); fehlt = []
+W, Z = sys.argv[1], sys.argv[2]; os.makedirs(Z, exist_ok=True); D = W + '/bilder/film_produkt/'; D2 = W + '/bilder2/film_produkt/'; PR = glob.glob(W + '/probe/*/film_produkt'); GRUEN = (225, 240, 205); fehlt = []
 b = lambda t: int(t * FPS + 0.5)
 _c = {}
 def merk(f, wie=None):
@@ -19,28 +19,44 @@ def merk(f, wie=None):
 # ---- pictures that move: a drawn scene, or what stands in for it ----
 def scharf(im, k=0.38): return cv2.addWeighted(im, 1 + k, cv2.GaussianBlur(im, (0, 0), 1.1), -k, 0)
 def probe(garten, was): return next((f for f in (p + f'/{garten}/{was}.jpg' for p in PR) if os.path.exists(f)), None)
+# what the film needs of each scene: the last version (bilder2) counts only when all of it is there, or it would grow sharp in the middle of a scene
+BRAUCHT = dict(a1=(0, 112), a2=(0, 92), d=(74, 224), b_rosen=(7, 43), b_mittelmeer=(14, 50), b_kinder=(14, 50), b_wasser=(3, 39), f1=(0, 144), f2=(2, 76), f3=(4, 78), g1=(6, 80), g2=(6, 80), h1=(8, 82), h2=(2, 39), h3=(2, 38), h4=(2, 39), h5=(6, 61), h6=(2, 57), i1=(0, 74), k1=(8, 63), l1=(2, 151), l2=(4, 78), l3=(0, 159))
+_g = {}
+def ganz(name):
+    k = name.split('/')[0]; k = k[:-2] if k.endswith('_m') else k
+    if k not in _g: _g[k] = k not in BRAUCHT or all(os.path.exists(f'{D2}{k}/{n:04d}.jpg') for n in range(BRAUCHT[k][0], BRAUCHT[k][1] + 1))
+    return _g[k]
+def wo(name): return next((d + name for d in ((D2, D) if ganz(name) else (D,)) if os.path.exists(d + name)), D + name)  # (the last version of a picture, or the one before)
 def lauf(name, n, ersatz=None, zahl=None):
     """picture n of a drawn scene, 1920 × 1080"""
-    f = D + f'{name}/{n:04d}.jpg'
-    if os.path.exists(f): return scharf(groesse(cv2.imread(f)))
+    f = wo(f'{name}/{n:04d}.jpg')
+    if os.path.exists(f): im = cv2.imread(f); return scharf(im, 0.2) if im.shape[1] == B else scharf(groesse(im))
     if name not in fehlt: fehlt.append(name); print('   stands in:', name, 'from', n)
-    L = sorted(glob.glob(D + f'{name}/*.jpg'))
+    L = sorted(glob.glob(D2 + f'{name}/*.jpg') or glob.glob(D + f'{name}/*.jpg'))
     if L and not ersatz: return groesse(cv2.imread(L[min(len(L) - 1, n)]))
     q = merk(probe(*ersatz)); return naeher(q, 1.02 + 0.05 * n / (zahl or 90), 0.5, 0.55)
+def da(*L): return all(os.path.exists(wo(f'{name}/{n:04d}.jpg')) for name, n in L)
 
 
 # ---- the main camera: large stills, and a garden that unrolls ----
 def held(n):
-    f = D + f'held/{n}.jpg'
+    f = wo(f'held/{n}.jpg')
     if os.path.exists(f): return merk(f)
     if n not in fehlt: fehlt.append(n); print('   stands in:', n)
     g = n.split('_')[0]; q = probe(g if g != 'jahr' else 'naturgarten', 'tag_00'); return cv2.resize(merk(q or probe('leer', 'tag_1')), (2560, 1440))
 _r = np.random.default_rng(11); RAU = sum(q * (lambda v: v / v.std())(cv2.resize(cv2.GaussianBlur(_r.normal(size=(H // 2, B // 2)).astype(np.float32), (0, 0), g), (B, H), interpolation=cv2.INTER_CUBIC)) for g, q in ((2.2, 0.55), (11, 0.9), (40, 0.7)))
 def fern(n, weit=30.0):
     """how far everything lies from the house, 0 … 1 (weit metres); a little uneven, so that the light runs over the garden like water and not like a ruler"""
-    f = D + f'held/{n}_m.png'; k = f'm:{n}:{weit}'
+    f = wo(f'held/{n}_m.png'); k = f'm:{n}:{weit}'
     if k not in _c: m = cv2.imread(f, cv2.IMREAD_UNCHANGED) if os.path.exists(f) else None; m = cv2.resize(m[..., 0].astype(np.float32) / 255 * 60, (B, H), interpolation=cv2.INTER_AREA) if m is not None else np.clip(np.hypot(xx - 700, (yy - 760) * 1.8) / 1700, 0, 1) * 34; m = cv2.GaussianBlur(np.minimum(m, weit * 1.25), (0, 0), 5); _c[k] = np.clip((m + RAU * np.clip(m / 9, 0.15, 1)) / weit, 0, 1)
     return _c[k]
+def fern2(name, n, weit=30.0):
+    m = cv2.imread(wo(f'{name}_m/{n:04d}.png'), cv2.IMREAD_UNCHANGED); m = cv2.resize(m[..., 0].astype(np.float32) / 255 * 60, (B, H), interpolation=cv2.INTER_AREA); m = cv2.GaussianBlur(np.minimum(m, weit * 1.25), (0, 0), 5); return np.clip((m + RAU * np.clip(m / 9, 0.15, 1)) / weit, 0, 1)
+def ueber(a, b_, n, k, m, licht, breit=0.13, glanz=0.3):
+    """one garden runs over the other while the camera moves: scene a before, b_ after, m the scene the distances belong to"""
+    if k <= 0: return look(lauf(a, n), licht)
+    if k >= 1: return look(lauf(b_, n), licht)
+    return look(welle(lauf(a, n), lauf(b_, n), fern2(m, n), k, breit, glanz), licht)
 def stand(n, s, x=0.5, y=0.5): return naeher(held(n), s, x, y)
 def flach(m, s, x=0.5, y=0.5): M = np.float32([[s, 0, B * x * (1 - s)], [0, s, H * y * (1 - s)]]); return cv2.warpAffine(m, M, (B, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
@@ -55,7 +71,9 @@ def a1(n, t, N): return look(lauf('a1', n, ('naturgarten', 'gold_00')), 'gold')
 def a2(n, t, N): return look(lauf('a2', n, ('naturgarten', 'gold_10')), 'gold')
 def traum(n, t, N):
     """the whole garden in the morning, then what is there today"""
-    s = 1.03 + 0.05 * weich(n / N); a, l = stand('naturgarten_385', s), stand('leer_385', s); k = np.clip((t - 0.75) / 2.3, 0, 1)
+    k = np.clip((t - 0.75) / 2.3, 0, 1); licht = ('gold', 'tag', 0.6 * weich((t - 1.2) / 1.6))
+    if da(('t0a', min(n, 84)), ('t0b', max(12, n))): return ueber('t0a', 't0b', n, k * k * (3 - 2 * k), 't0a', licht, 0.13, 0.22)
+    s = 1.03 + 0.05 * weich(n / N); a, l = stand('naturgarten_385', s), stand('leer_385', s)
     y = a if k <= 0 else l if k >= 1 else welle(a, l, flach(fern('naturgarten_385'), s), k * k * (3 - 2 * k), 0.13, 0.22); return look(y, ('gold', 'tag', 0.6 * weich((t - 1.2) / 1.6)))
 
 
@@ -84,7 +102,7 @@ def verwandlung(n, t, N):
     if n > AB + 48: g = look(lauf('d', m), 'tag'); return naeher(g, 1 + 0.012 * weich((n - AB - 150) / 40)) if n > AB + 150 else g
     y = cv2.warpPerspective(flat, T @ Hn @ np.float64([[1, 0, -B / 2], [0, 1, -H / 2], [0, 0, 1]]), (B, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     if n >= AB:
-        g = look(lauf('d', m), 'tag'); d = cv2.imread(D + f'd_m/{m:04d}.png', cv2.IMREAD_UNCHANGED); d = cv2.resize(d[..., 0].astype(np.float32) / 255, (B, H), interpolation=cv2.INTER_LINEAR); g, d = (cv2.warpPerspective(q, T, (B, H), flags=cv2.INTER_CUBIC if q.ndim > 2 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for q in (g, d))
+        g = look(lauf('d', m), 'tag'); d = cv2.imread(wo(f'd_m/{m:04d}.png'), cv2.IMREAD_UNCHANGED); d = cv2.resize(d[..., 0].astype(np.float32) / 255, (B, H), interpolation=cv2.INTER_LINEAR); g, d = (cv2.warpPerspective(q, T, (B, H), flags=cv2.INTER_CUBIC if q.ndim > 2 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for q in (g, d))
         k = np.clip((n - AB) / 46, 0, 1); y = welle(y, g, np.clip(d * 2.3, 0, 1), k ** 1.25, 0.12, 0.75) if k > 0 else y
     if n < 9: K.zahlen(y, 9.0, 1 - n / 9)
     return y
@@ -93,17 +111,20 @@ def verwandlung(n, t, N):
 # ---- whole gardens ----
 def wahl(n, t, N):
     """the library, one click, a garden"""
-    s = 1.012 + 0.03 * weich(n / N); y = stand('leer_600', s); k = np.clip((t - 1.58) / 2.3, 0, 1); k = k * k * (3 - 2 * k)
-    if k > 0: y = stand('naturgarten_600', s) if k >= 1 else welle(y, stand('naturgarten_600', s), flach(fern('naturgarten_600'), s), k, 0.12, 0.3)
-    y = look(y, 'tag')
+    s = 1.012 + 0.03 * weich(n / N); k = np.clip((t - 1.58) / 2.3, 0, 1); k = k * k * (3 - 2 * k); echt = da(('w0a', min(n, 104)), ('w0b', max(34, n))); y = None if echt else stand('leer_600', s)
+    if echt: y = ueber('w0a', 'w0b', n, k, 'w0b', 'tag', 0.12, 0.3)
+    elif k > 0: y = stand('naturgarten_600', s) if k >= 1 else welle(y, stand('naturgarten_600', s), flach(fern('naturgarten_600'), s), k, 0.12, 0.3)
+    if not echt: y = look(y, 'tag')
     if n < 7: y = cv2.addWeighted(naeher(look(lauf('d', 224), 'tag'), 1.012), 1 - n / 7, y, n / 7, 0)
     u = merk(W + '/ui/' + ('u1.png' if t < 1.55 else 'u2b.png'), cv2.IMREAD_UNCHANGED); u = cv2.cvtColor(u, cv2.COLOR_BGRA2RGBA); e, a = aus((t - 0.12) / 0.5), weich((t - 3.75) / 0.6)
     if e > 0 and a < 1: x = int(-520 * (1 - e) - 540 * a); y = lege(y, u[84:1062, 0:520], x, 84, min(1, 3 * e)); y = lege(y, u[0:84], 0, int(-90 * (1 - e) - 95 * a))
     if t < 4.2: p = weg([(0, 1290, 860), (0.35, 1260, 850), (1.18, 168, 612), (2.05, 168, 612), (2.9, 760, 760)], t); maus(y, *p, druck=(t - 1.42) / 0.45 if t > 1.42 else None, k=weich(t / 0.25) * (1 - weich((t - 3.6) / 0.4)))
     return schild(y, 'Naturgarten', (t - 4.1) / 0.45) if t > 4.1 else y
-def garten(vor, neu, lauf_, titel, ersatz, ab=14):
+def garten(vor, neu, lauf_, titel, ersatz, ab=14, w=None):
     def f(n, t, N):
-        if t < 1.5:
+        if t < 1.5 and w and da((w + 'a', n), (w + 'b', n)):
+            k = np.clip((t + 0.05) / 1.3, 0, 1); y = ueber(w + 'a', w + 'b', n, k * (2 - k) * 0.5 + 0.5 * k, w + 'b', 'tag', 0.13, 0.3)
+        elif t < 1.5:
             s = 1.042 + 0.022 * t; k = np.clip((t + 0.05) / 1.35, 0, 1); k = k * (2 - k) * 0.5 + 0.5 * k; y = welle(stand(vor, s), stand(neu, s), flach(fern(neu), s), k, 0.13, 0.3) if k < 1 else stand(neu, s); y = look(y, 'tag')
         else: y = look(lauf(lauf_, n - b(1.5) + ab, ersatz), 'tag')
         return schild(y, titel, (t - 0.45) / 0.4)
@@ -117,7 +138,7 @@ def einfach(name, licht, ab=0, ersatz=None):
 def mit_zeiger(name, ab, ersatz):
     """something is taken hold of: the pointer is where the thing is"""
     def f(n, t, N):
-        y = look(lauf(name, n + ab, ersatz), 'tag'); q = D + f'{name}_punkt.json'
+        y = look(lauf(name, n + ab, ersatz), 'tag'); q = wo(f'{name}_punkt.json')
         if os.path.exists(q): P = json.load(open(q)); p = P[min(len(P) - 1, n + ab)]; maus(y, p[0] * B, p[1] * H, druck=(t - 0.12) / 0.5 if t > 0.12 else None)
         return y
     return f
@@ -145,9 +166,14 @@ def idee(n, t, N):
 
 # ---- the years ----
 JAHR = [(0.0, 'jahr_00'), (2.35, 'jahr_01'), (3.9, 'jahr_02'), (6.0, 'jahr_03'), (7.5, 'jahr_04'), (7.95, 'jahr_05'), (8.4, 'jahr_06'), (8.8, 'jahr_07'), (9.15, 'jahr_08'), (9.45, 'jahr_09'), (9.7, 'jahr_10'), (9.95, 'jahr_11')]
+FLECK = np.clip(0.5 + 0.13 * (lambda v: v / v.std())(cv2.resize(cv2.GaussianBlur(np.random.default_rng(3).normal(size=(H // 8, B // 8)).astype(np.float32), (0, 0), 9), (B, H), interpolation=cv2.INTER_CUBIC)) + 0.34 * (yy / H - 0.5), 0, 1)  # (a season comes softly, from above)
 def jahre(n, t, N):
-    s = 1.02 + 0.075 * weich(n / N); i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); a, nm = JAHR[i]; d = 1.0 if i < 4 else 0.42 if i < 5 else 0.3; k = (t - a) / d if i else 1; L = lambda q: ('regen' if q == 'jahr_02' else 'tag'); y = look(stand(nm, s, 0.56, 0.55), L(nm))
-    if k < 1: v = look(stand(JAHR[i - 1][1], s, 0.56, 0.55), L(JAHR[i - 1][1])); y = welle(v, y, flach(fern('naturgarten_600'), s, 0.56, 0.55), weich(k), 0.25, 0.12) if i < 5 else cv2.addWeighted(v, 1 - weich(k), y, weich(k), 0)
+    s = 1.02 + 0.075 * weich(n / N); i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); a, nm = JAHR[i]; d = 1.0 if i < 4 else 0.42 if i < 5 else 0.3; k = (t - a) / d if i else 1; L = lambda q: ('winter' if q == 'jahr_02' else 'tag'); echt = da(('ja', n)) and (k >= 1 or da(('jb', n)))
+    if echt and k >= 1: y = look(lauf('ja', n), L(nm))
+    elif echt: v, y = look(lauf('ja', n), L(JAHR[i - 1][1])), look(lauf('jb', n), L(nm)); y = welle(v, y, FLECK, weich(k), 0.55, 0.0) if i < 4 else cv2.addWeighted(v, 1 - weich(k), y, weich(k), 0)
+    else:
+        y = look(stand(nm, s, 0.56, 0.55), L(nm))
+        if k < 1: v = look(stand(JAHR[i - 1][1], s, 0.56, 0.55), L(JAHR[i - 1][1])); y = welle(v, y, flach(fern('naturgarten_600'), s, 0.56, 0.55), weich(k), 0.25, 0.12) if i < 5 else cv2.addWeighted(v, 1 - weich(k), y, weich(k), 0)
     if 3.9 < t < 6.6: schnee(y, t, weich((t - 4.1) / 0.6) * (1 - weich((t - 5.9) / 0.7)))
     # the seasons, then the years, in one line
     w = 'Sommer' if t < 2.6 else 'Herbst' if t < 4.2 else 'Winter' if t < 6.3 else 'Frühling' if t < 7.7 else None
@@ -160,6 +186,14 @@ def schnee(y, t, k):
     l = np.zeros((H, B), np.uint8)
     for x, z, q, p in FL: X = (x + 0.018 * math.sin(t * 1.3 + p) + 0.02 * t * q) % 1 * B; Y = (z + t * (0.10 + 0.16 * q)) % 1 * H; cv2.circle(l, (int(X * 8), int(Y * 8)), int((1.2 + 3.4 * q * q) * 8), int(110 + 145 * q), -1, cv2.LINE_AA, 3)
     a = cv2.GaussianBlur(l, (0, 0), 1.1).astype(np.float32)[..., None] / 255 * k * 0.85; y[:] = np.clip(y * (1 - a) + 255 * a, 0, 255).astype(np.uint8); return y
+
+
+RG = np.stack([_f.uniform(0, 1, 420), _f.uniform(0, 1, 420), _f.uniform(0.25, 1, 420)], 1)
+def regnen(n, t, N):
+    y = look(lauf('h5', n + 6, ('regengarten', 'tag_00')), 'regen'); l = np.zeros((H, B), np.uint8)
+    for x, z, q in RG:
+        v = 1.5 + 1.9 * q; Y = ((z + t * v) % 1.12 - 0.06) * H; X = ((x + 0.12 * t * v) % 1.06 - 0.03) * B; L = 26 + 66 * q * q; cv2.line(l, (int(X * 8), int(Y * 8)), (int((X - 0.16 * L) * 8), int((Y - L) * 8)), int(34 + 92 * q * q), 1 if q < 0.8 else 2, cv2.LINE_AA, 3)
+    a = cv2.GaussianBlur(l, (0, 0), 0.8).astype(np.float32)[..., None] / 255 * min(1, t / 0.2 + 0.5); return np.clip(y * (1 - a) + np.float32([238, 232, 226]) * a, 0, 255).astype(np.uint8)
 
 
 # ---- what it bears, what it costs, the plan ----
@@ -196,12 +230,12 @@ NENNUNG = ('Alle Bilder aus dem Gartenplaner. Luftbild und Flurkarte: Bayerische
 
 PLAN = [  # name, from, to (seconds of the film), how
     ('a1', 0, 4.5, a1), ('a2', 4.5, 8.25, a2), ('traum', 8.25, 12, traum), ('adresse', 12, 16, 'adresse'), ('flug', 16, 21.24, 'flug'), ('erkannt', 21.24, 27, 'erkannt'), ('verwandlung', 27, 36, verwandlung), ('wahl', 36, 42, wahl),
-    ('rosen', 42, 45, garten('naturgarten_600', 'rosengarten_600', 'b_rosen', 'Rosengarten', ('rosengarten', 'tag_00'), 7)), ('meer', 45, 48, garten('rosengarten_600', 'mediterran_600', 'b_mittelmeer', 'Mittelmeergarten', ('mediterran', 'tag_00'))),
-    ('kinder', 48, 51, garten('mediterran_600', 'familiengarten_600', 'b_kinder', 'Familiengarten', ('familiengarten', 'tag_00'))), ('wasser', 51, 54, garten('familiengarten_600', 'wassergarten_600', 'b_wasser', 'Wassergarten', ('wassergarten', 'tag_00'), 3)),
+    ('rosen', 42, 45, garten('naturgarten_600', 'rosengarten_600', 'b_rosen', 'Rosengarten', ('rosengarten', 'tag_00'), 7, 'w1')), ('meer', 45, 48, garten('rosengarten_600', 'mediterran_600', 'b_mittelmeer', 'Mittelmeergarten', ('mediterran', 'tag_00'), 14, 'w2')),
+    ('kinder', 48, 51, garten('mediterran_600', 'familiengarten_600', 'b_kinder', 'Familiengarten', ('familiengarten', 'tag_00'), 14, 'w3')), ('wasser', 51, 54, garten('familiengarten_600', 'wassergarten_600', 'b_wasser', 'Wassergarten', ('wassergarten', 'tag_00'), 3, 'w4')),
     ('gehen', 54, 60, gehen), ('biene', 60, 63, einfach('f2', 'tag', 2, ('naturgarten', 'tag_01'))), ('vogel', 63, 66, einfach('f3', 'gold', 4, ('naturgarten', 'gold_10'))), ('baum', 66, 69, mit_zeiger('g1', 6, ('naturgarten', 'tag_11'))), ('weg', 69, 72, mit_zeiger('g2', 6, ('naturgarten', 'tag_10'))),
     ('feuer', 72, 75, einfach('l2', 'daemmer', 4, ('abendgarten', 'abend_00'))), ('idee', 75, 81, idee), ('haengematte', 81, 84, einfach('i1', 'tag', 0, ('haengematte', 'tag_00'))),
     ('laube', 84, 87, einfach('h1', 'tag', 8, ('gartenzimmer', 'tag_00'))), ('sauna', 87, 88.5, einfach('h2', 'tag', 2, ('skandinavisch', 'tag_00'))), ('glas', 88.5, 90, einfach('h3', 'tag', 2, ('selbstversorger', 'tag_00'))), ('baumhaus', 90, 91.5, einfach('h4', 'tag', 2, ('familiengarten', 'tag_10'))),
-    ('regen', 91.5, 93.75, einfach('h5', 'regen', 6, ('regengarten', 'tag_00'))), ('sonne', 93.75, 96, einfach('h6', 'tag', 2, ('rosengarten', 'tag_10'))), ('jahre', 96, 108, jahre), ('ernte', 108, 110.25, einfach('k1', 'tag', 8, ('selbstversorger', 'tag_10'))), ('kosten', 110.25, 111.75, kosten), ('plan', 111.75, 114, plan),
+    ('regen', 91.5, 93.75, regnen), ('sonne', 93.75, 96, einfach('h6', 'tag', 2, ('rosengarten', 'tag_10'))), ('jahre', 96, 108, jahre), ('ernte', 108, 110.25, einfach('k1', 'tag', 8, ('selbstversorger', 'tag_10'))), ('kosten', 110.25, 111.75, kosten), ('plan', 111.75, 114, plan),
     ('daemmerung', 114, 120, daemmerung), ('schluss', 120, 133.6, schluss)]
 
 
@@ -222,4 +256,4 @@ if __name__ == '__main__':
     L = [f'{Z}/{nr:02d}_{p[0]}.mp4' for nr, p in enumerate(PLAN)]
     if (len(sys.argv) < 4 or sys.argv[3] in ('alles', 'fuegen')) and all(map(os.path.exists, L)):  # (two at a time cut scenes; one joins them)
         open(Z + '/liste.txt', 'w').write(''.join(f"file '{os.path.abspath(q)}'\n" for q in L)); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', Z + '/liste.txt', '-c', 'copy', '-movflags', '+faststart', Z + '/bild.teil.mp4'], check=True); os.replace(Z + '/bild.teil.mp4', Z + '/bild.mp4'); print('joined', Z + '/bild.mp4')
-    print('still standing in:', ', '.join(fehlt) or 'nothing')
+    print('still standing in:', ', '.join(fehlt) or 'nothing'); print('in full size:', ' '.join(k for k in BRAUCHT if ganz(k)))
