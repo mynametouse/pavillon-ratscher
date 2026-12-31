@@ -340,7 +340,7 @@ export const HECKEN = (() => {
     return aus;
   }
   // ---------------- pieces that go on in one another become one hedge ----------------
-  function verbinde(L, weit = 2.2) {
+  function verbinde(L, weit = 2.2, knick = 1.75) {
     const Z = L.map(h => ({ p: [h.a, h.b], breite: h.breite, s: h.s, l: Math.hypot(h.b[0] - h.a[0], h.b[1] - h.a[1]) })), // prettier-ignore
       ri = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let mal = 0; mal < 60; mal++) {
@@ -362,7 +362,7 @@ export const HECKEN = (() => {
             if (d > weit) continue;
             let w = Math.abs(ri(A[A.length - 2], e) - ri(f, B[1]));
             w = Math.min(w, 2 * Math.PI - w);
-            if (w > 1.75) continue; // (a corner of a garden is 90°)
+            if (w > knick) continue; // (a corner of a garden is 90°)
             const v = d + w;
             if (!best || v < best.v) best = { v, i, j, A, B, w };
           }
