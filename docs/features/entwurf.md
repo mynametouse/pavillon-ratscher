@@ -48,6 +48,9 @@ Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene
 | `kulissen` | Hecken quer durch den Garten, 60 % der Breite, 1,60 m hoch; kein Heckenring außen herum | `entwurf_plan.js` `quer()` |
 | `mulde` | 12 % der Dachfläche bei Sand, 17 % bei Lehm, 20 % bei Ton, 25 cm tief, 3 m von Haus und Nachbar (2 m, wenn es eng ist); `rinne()` legt das Kiesbett vom Fallrohr, unter Belag ein Rohr | `entwurf_plan.js` |
 | `ranken` | Kletterpflanzen an den Hauswänden, nach Sonne und Nachbarrecht | `entwurf_pflanzung.js` |
+| `hang` | so viele ebene Rasenstufen am steilen Hang; ohne das Feld bleibt er Wiese | `entwurf_plan.js` `hangRasen()` |
+| `baender` | Pflanzbänder quer zum Hang, ab 14 % Gefälle: jedes auf einer Höhe, höchstens vier, an einem Ende bleibt Platz zum Durchgehen. Die Liste nennt die Bepflanzung der Reihe nach, `'wolke'` ist eine geschnittene grüne Welle | `entwurf_plan.js` `baender()` |
+| `mauer` | woraus am Hang Mauern und Treppen sind: `'beton'`, `'gabionen'`, `'palisaden'`; ohne das Feld Naturstein, trocken gesetzt | `entw_motor.js` `idee()` |
 
 Zwei Grundstücke zum Ausprobieren: `ENTWMUSTER.KLEIN` (`innenhof`, `handtuch`), auch für die Fotos (`tools/planer/bilder.py`). Tests: `natur_vorlagen_klein.test.mjs`. Seit V65 gibt es sie auch mit „Bestand darf sich ändern“.
 
@@ -67,7 +70,7 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 | `gg/gg_ideen.js` „Bestand darf sich ändern“ | seit V65 dieselben Vorlagen vom selben Motor, auf dem Grundstück, wie es mit versetzter Garage aussieht (unten) |
 | `grund/entwurf_ein.js` ENTEIN | Regal und Fenster, für beide Seiten |
 | `gg/gg_fertig.js` GGFERTIG | der Garten, der liegt: zwei Plätze zum Hinschauen, Abendlicht, „Ausruhen“ |
-| `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`), nichts von heute davor |
+| `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`, der Reihe nach in `ENTVORLAGEN.blicke()`), nichts von heute davor. Am Hang kennt es den Boden (`boden`): nicht von hinter einer Böschung, nicht über eine Mauerkante mit Geländer, nicht von weit unten |
 | `grund/klima/standort.js` `hier()` | Klima und Boden für eine Seite ohne Paket |
 
 - **Karten:** Foto bei Tag und am Abend (`viz3/extra/natur-v56/dist/gaerten/v-<id>-tag.jpg`, `-abend.jpg`), Preis, Stunden Pflege je Woche (Falko, 28.12. 18:04: „die Kacheln … sollten schon schöne Bilder auch haben, anstatt diese 2D-Zeichnungen“). Gezeichnet wird erst, wenn die Maus auf einer Karte ruht oder klickt (rund 3 s). Mit Wünschen, mit Umbau und auf anderen Grundstücken liegt der gezeichnete Plan klein in der Ecke des Fotos und groß darüber, solange die Maus auf der Karte ruht.

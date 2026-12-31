@@ -49,6 +49,7 @@ export const ENTPLAN = (() => {
           m = q.m;
         return (feld(F, m[0], m[1]) + feld(F, m[0] + w, m[1]) + feld(F, m[0] - w, m[1]) + feld(F, m[0], m[1] + d) + feld(F, m[0], m[1] - d)) / 5; // prettier-ignore
       };
+    const mittelwert = A => A.reduce((s, v) => s + v, 0) / A.length;
     // … and over a set of cells
     const mittelVon = (F, m) => {
       let [s, n] = [0, 0];
@@ -1254,6 +1255,106 @@ export const ENTPLAN = (() => {
       f.m2 = r2(zaehl(maske(k => art[k] === f.nr)) * R.q * R.q);
     }
 
+    // ---- a wide slope stays a meadow, and a meadow alone is no picture: bands of what the template is about lie across it (K.baender: what grows in them, from the house downwards), each
+    // at one height. Their roots hold the ground, and one sees them from the front, from the terrace as from below. They reach in from one side and then from the other: one walks through between them
+    function baender() {
+      const H = L.relief;
+      if (!H || !K.baender) return;
+      const hart = form === 'gerade' || form === 'achse' || form === 'diagonal',
+        zu = (...A) => R.weite(maske(k => (art[k] ? A.includes(flaechen[art[k] - 1].art) : 0))),
+        dW = zu('weg', 'bestand'),
+        dP = zu('platz', 'terrasse', 'kueche', 'hof', 'spiel', 'wasser', 'stell'),
+        S = 0.3; // (metres from one point of a line to the next)
+      let nr = 0;
+      for (const f of flaechen.filter(
+        x => x.art === 'wiese' && x.m2 > 50 && !x.drueben && !x.basis && !x.zone && x.id !== 'vornMitte'
+      )) {
+        const M = maske(k => art[k] === f.nr);
+        if (mittelVon(H.steil, M) < 0.14) continue;
+        // down the slope (s) and along it (t), and how far the meadow reaches both ways
+        let [x, y] = [0, 0];
+        for (let k = 0; k < R.n; k++) if (M[k]) [x, y] = [x + H.gu[k], y + H.gv[k]];
+        const l = Math.hypot(x, y) || 1,
+          ab = [-x / l, -y / l],
+          quer = [-ab[1], ab[0]],
+          ort = (t, s) => [quer[0] * t + ab[0] * s, quer[1] * t + ab[1] * s],
+          z = (t, s) => feld(H.z, ...ort(t, s));
+        let [oben, unten, links, rechts] = [1e9, -1e9, 1e9, -1e9];
+        for (let k = 0; k < R.n; k++) {
+          if (!M[k]) continue;
+          const p = R.ort(k),
+            [s, t] = [ab, quer].map(a => p[0] * a[0] + p[1] * a[1]);
+          [oben, unten, links, rechts] = [Math.min(oben, s), Math.max(unten, s), Math.min(links, t), Math.max(rechts, t)]; // prettier-ignore
+        }
+        const tief = unten - oben,
+          m = (links + rechts) / 2,
+          // (few and long ones, one behind the other like the lines of the hill itself; with straight lines closer and narrower)
+          n = clamp(Math.floor(tief / (hart ? 4.6 : 5.6)), 1, 4) - (W.pflege < 2 ? 1 : 0),
+          b = hart ? 1.5 : clamp(tief * 0.16, 1.6, 2.5);
+        f.loecher = f.loecher || [];
+        for (let i = 0; i < n; i++) {
+          // the line at one height: from the middle of the meadow to both sides, never more than a step up or down at a time
+          const anfang = oben + (tief * (i + 0.8)) / (n + 0.35),
+            hoch = [-1, 0, 1].reduce((a, j) => a + z(m, anfang + j * 0.4), 0) / 3,
+            Z = new Map([[0, anfang]]);
+          for (const r of [1, -1])
+            for (let j = r, s = anfang; m + j * S > links - S && m + j * S < rechts + S; j += r) {
+              let [best, d] = [s, 1e9];
+              for (let q = s - 0.3; q < s + 0.31; q += 0.1) {
+                const e = Math.abs(z(m + j * S, q) - hoch) + 0.02 * Math.abs(q - s);
+                if (e < d) [best, d] = [q, e];
+              }
+              Z.set(j, (s = best));
+            }
+          const J = [...Z.keys()].sort((a, c) => a - c),
+            glatt = J.map((_, a) => mittelwert(J.slice(Math.max(0, a - 5), a + 6).map(j => Z.get(j)))),
+            // (as wide as it gets it has to fit: off the ways, not under an old tree, and off what one sits on by as much as its wall needs)
+            geht = J.map((j, a) =>
+              [-1, 0, 1].every(c => {
+                const k = R.zelle(...ort(m + j * S, glatt[a] + (c * b) / 2));
+                return k >= 0 && M[k] && !L.krone[k] && dW[k] > 0.3 && dP[k] > 0.8;
+              })
+            );
+          let [von, lang] = [0, 0];
+          for (let a = 0, c = 0; a <= J.length; a++) {
+            if (a < J.length && geht[a]) continue;
+            if (a - c > lang) [von, lang] = [c, a - c];
+            c = a + 1;
+          }
+          const ganz = lang * S,
+            wie = Math.min(ganz > 5.2 ? ganz - 1.5 : ganz * 0.72, hart ? 20 : 14); // (the way through)
+          if (wie < 3.4) continue;
+          // from one side, then from the other
+          const rechtsher = (i + (spiegel < 0 ? 1 : 0)) % 2 === 0,
+            I = Array.from({ length: Math.min(lang, Math.round(wie / S) + 1) }, (_, a) =>
+              rechtsher ? von + lang - 1 - a : von + a
+            ),
+            Q = [I[0], ...I.slice(1, -1).filter((_, a) => a % 3 === 2), I[I.length - 1]].map((a, c) => [m + J[a] * S, glatt[a] + (hart ? 0 : 0.4 * Math.sin(c * 0.95 + i * 2))]), // prettier-ignore
+            // (where planting begins behind the meadow the two grow together)
+            weiter = Q[0][0] + (rechtsher ? 0.7 : -0.7),
+            k = R.zelle(...ort(weiter, Q[0][1]));
+          if (k >= 0 && !art[k] && L.innen[k]) Q[0][0] = weiter;
+          // (a short one that grows out of nothing would be a patch in the grass)
+          else if (wie < 5 && !(k >= 0 && dW[k] < 0.8)) continue;
+          // (a soft one swells and ends round, a straight one is as wide at its end as at its beginning)
+          const halb = Q.map((_, c) => {
+              const q = c / (Q.length - 1);
+              return (b / 2) * (hart ? 1 : (q > 0.62 ? Math.sqrt(Math.max(0.09, 1 - ((q - 0.62) / 0.4) ** 2)) : 1) * (1 + 0.14 * Math.sin(c * 1.7 + i))); // prettier-ignore
+            }),
+            rund = v => Q.map((p, c) => ort(p[0], p[1] + v * halb[c])),
+            [A, E] = [rund(-1), rund(1)],
+            P = hart ? eckig([A[0], A[A.length - 1], E[E.length - 1], E[0]]) : inWelt([[...A[0], 1], ...A.slice(1), ...E.slice(1).reverse(), [...E[0], 1]]), // prettier-ignore
+            drin = R.maske(P);
+          const pflanzung = K.baender[nr % K.baender.length],
+            [name, grund] = pflanzung === 'wolke' ? ['Grüne Welle', T('Immergrüne Sträucher, zu einer Welle quer zum Hang geschnitten, wie in den Hanggärten Japans. Darunter liegt Rinde.')] : ['Pflanzband', T('Ein Pflanzband quer zum Hang: Seine Wurzeln halten die Erde, und vom Haus wie von unten sieht man es von vorn.')]; // prettier-ignore
+          nimm({ id: 'band' + nr, art: 'beet', name, band: true, still: true, in: f.nr, pflanzung, m: ort(...Q[Q.length >> 1]), linie: inWelt(Q.map(p => ort(...p))), b: r2(b), drueber: true, grund }, maske(k => drin[k] && M[k]), P); // prettier-ignore
+          f.loecher.push(P);
+          nr++;
+        }
+        f.m2 = r2(zaehl(maske(k => art[k] === f.nr)) * R.q * R.q);
+      }
+    }
+
     // ---- what is still wide open: meadow, orchard, grove – the wilder the farther from the house. Whole pieces with calm edges, never patches: what is too small stays planting
     function fuelle() {
       if (K.fuell && !K.fuell.length) return; // (no meadow: what is left is planted)
@@ -2057,7 +2158,14 @@ export const ENTPLAN = (() => {
     // ---------------- all together ----------------
     // (an axis that has no room on this plot is no idea for it)
     // (water follows the ground: where somebody says it stands, the pond comes before the lawn)
-    if (W.wasser && L.nass && !(teilung && teilung.zonen.some(z => z.art === 'teich'))) SETZE.wasser();
+    // (where the garden is about a pond with a jetty that one goes there, entwurf_ecken.js wert: two waters in one house garden are two puddles)
+    if (
+      W.wasser &&
+      L.nass &&
+      !(teilung && teilung.zonen.some(z => z.art === 'teich')) &&
+      !(W.ecken || []).some(e => e.haupt && ENTECKEN.BRINGT[e.id] === 'wasser')
+    )
+      SETZE.wasser();
     // (what the garden is about is seen from the terrace: the hollow chooses its place, the lawn lies round it)
     if (K.mulde && !SETZE.mulde()) return null;
     // the corners of the theme: on a large plot those that want to be farther out go into the part they belong to (entwurf_ausbau.js), at most three stay at the house
@@ -2226,6 +2334,8 @@ export const ENTPLAN = (() => {
       if (!nah) fuehre(f, f.eben || f.tor ? 'neben' : 'tritt', f.eben || f.tor ? 1 : 0.8, f.tor ? 'Weg zur Garage' : `Weg: ${f.name}`); // prettier-ignore
     }
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
+    // (across what the ways have left of a slope)
+    baender();
     // the parts of a large plot get what they are there for (entwurf_ausbau.js)
     yield;
     const ausbau = teilung && (yield* ENTAUSBAU.schritte({ L, K, W, o, thema: eckenWeit.map(e => e.id), form, mod, art, flaechen, wege, raum, teilung, tm, tb, dT, sicht, nimm, maske, inWelt, eckig, umriss, umrisse, feld, mittel, kosten, legWeg, ecken: ENTFORM_ecken, duenn, anschliessen })); // prettier-ignore
