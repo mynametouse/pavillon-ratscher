@@ -11,7 +11,16 @@ import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTDINGE = (() => {
   const r2 = v => Math.round(v * 100) / 100,
     PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', gemuese: 'gemuese', feucht: 'feucht' }, // prettier-ignore
-    BELAG = { platten: 'platten', kies: 'kies', splitt: 'splitt', holz: 'holz', mulch: 'splitt' },
+    BELAG = {
+      platten: 'platten',
+      kies: 'kies',
+      splitt: 'splitt',
+      holz: 'holz',
+      mulch: 'splitt',
+      pflaster: 'pflaster',
+      klinker: 'klinker',
+    },
+    WEGE = new Set(['gras', 'platten', 'kies', 'splitt', 'mulch', 'pflaster', 'klinker', 'bohlen', 'tritt']),
     // what covers the ground of the parts of a large plot: mown grass, or a meadow of its own kind
     GRAS = { nutz: 'kraeuter', spiel: 'kurz', fest: 'kurz', stauden: 'kurz', tiere: 'kraeuter', weide: 'kraeuter', ruhe: 'kurz', werk: 'kraeuter' }, // prettier-ignore
     WIESE = { obst: 'margerite', wiese: 'bunt', teich: 'hoch', wald: 'hoch', wild: 'hoch', feld: 'mohn', gast: 'margerite' }, // prettier-ignore
@@ -128,7 +137,7 @@ export const ENTDINGE = (() => {
     }
     const land = D.ausbau ? grund(D) : null;
     for (const f of D.flaechen) {
-      if (f.bestand || f.platte || !f.P) continue;
+      if (f.bestand || f.platte || !f.P || f.imBelag) continue;
       const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
       if (f.basis) {
         const { art, loch } = land(f);
@@ -172,7 +181,7 @@ export const ENTDINGE = (() => {
         lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: 'weich' }, st);
       }
     }
-    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
+    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
     // (the bed of the rain on its way to the hollow: gravel between field stones)
     for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
@@ -223,6 +232,18 @@ export const ENTDINGE = (() => {
       else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, st);
       else stelle(s.typ, s.x, s.y, s.az + (quer ? 90 : 0), { ...s.o }, st);
     }
+    // what is drawn to the centimetre in a small garden (entwurf_vorn.js): place, way and bins before a front door are paved in one piece
+    for (const f of (D.klein || {}).belag || []) {
+      const stein = f.belag === 'pflaster' || f.belag === 'klinker'; // (no kerb to stumble over: a flush row holds the stones)
+      lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'platten', rand: stein ? 'buendig' : eckig ? 'stahl' : 'weich', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, f.st || 'ent-vorplatz'); // prettier-ignore
+      eben.push({ P: f.P.map(p => [p[0], p[1]]), st: f.st || 'ent-vorplatz' });
+    }
+    for (const s of (D.klein || {}).sachen || []) {
+      if (s.typ === 'ding') moebel(s.ding, s.x, s.y, s.az, s.w, s.d, 'ent-sache', s.h);
+      else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, 'ent-sache');
+      else stelle(s.typ, s.x, s.y, s.az, { ...s.o }, 'ent-sache');
+    }
+    for (const q of (D.klein || {}).linien || []) lege(q.typ, q.L, { ...q.o }, 'ent-linie', false, q.b);
     // furniture: only what one cannot do without – the corners bring the rest
     const M = D.moebel || [],
       eins = w => M.find(m => m.was === w);
