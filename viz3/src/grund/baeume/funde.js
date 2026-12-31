@@ -678,6 +678,8 @@ export const FUNDE = (() => {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
+      // how to draw it is all that counts now (a measure stays on one line)
+      if (werkzeug) return [h('p', {}, T(WERKZEUG.find(q => q[0] === werkzeug)[3]).replace(/([\d×]) (?=[\d×m])/g, '$1\u00a0'))]; // prettier-ignore
       if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)].filter(Boolean); // prettier-ignore
       if (n.offen)
         return [
@@ -766,8 +768,10 @@ export const FUNDE = (() => {
       fragEl.replaceChildren(...N);
       fragEl.hidden = !N.length;
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
-      tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
-      tipp.classList.toggle('leise', !!w);
+      // (how the chosen tool is used stands in the card above, unless that shows a thing or the search)
+      const leise = !!w && (sucht || !!wahl);
+      tipp.textContent = leise ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
+      tipp.classList.toggle('leise', leise);
       leiste.classList.toggle('gewaehlt', !!wahl);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;

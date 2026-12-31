@@ -157,12 +157,12 @@ with lib.browser() as b:
     ck('taken up again: what was confirmed is there once, what was taken away stays away', len(s['dinge']) == len(P['bestand']) and sig(s['dinge']) == sig(P['bestand']), f"{len(s['dinge'])} statt {len(P['bestand'])}"); ck('… and what was uncertain is open again', len(unsicher()) == offen, f'{len(unsicher())} statt {offen}')
 
     # ---- a plot without a house: the page asks ----
-    ohne = "(() => { const p = JSON.parse(JSON.stringify(PROBE.fertig)); p.bestand = p.bestand.filter(d => d.typ !== 'haus' || /schuppen/.test(d.funktion || '')); PROBE.noch(p); })()"
-    ck('with a house nobody is asked for one', 'Kein Haus gefunden' not in karte()); pg.evaluate(ohne); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
-    ck('no house on the plot: a new one? That first, what is uncertain waits', 'Neubauten stehen oft noch in keiner Karte' in karte() and 'nicht sicher' not in karte() and unsicher(), karte()[:200])
-    pg.click('[data-tu=keins]'); ruhe(); ck('none stands here: the next question', 'Kein Haus' not in karte() and 'nicht sicher' in karte(), karte()[:200]); pg.evaluate(ohne); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
-    ck('a new one: one button', pg.locator('[data-tu=haus]').count() == 1); pg.click('[data-tu=haus]'); ruhe(); ck('… takes the tool', Z()['werkzeug'] == 'haus' and not pg.locator('[data-tu=haus]').count())
-    klick(x, y); pg.keyboard.press('Escape'); ruhe(); ck('once it stands the question is gone', 'Kein Haus gefunden' not in karte() and any(d.get('funktion') == 'wohnhaus' for d in Z()['dinge']), karte()[:160])
+    ohne = "(() => { const p = JSON.parse(JSON.stringify(PROBE.fertig)); p.bestand = p.bestand.filter(d => d.typ !== 'haus' || /schuppen/.test(d.funktion || '')); PROBE.noch(p); })()"; frage = lambda: ' '.join(pg.inner_text('[data-frage=haus]').split()) if pg.locator('[data-frage=haus]').count() else ''
+    ck('with a house nobody is asked for one', not frage()); pg.evaluate(ohne); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
+    ck('no house on the plot: is there one? That first, what is uncertain waits', 'Neubauten fehlen dort oft noch' in frage() and not pg.locator('.gp-fu-karte').is_visible() and unsicher(), frage()[:200]); bild('13_kein_haus'); enge.append(platz())
+    pg.click('[data-tu=keins]'); ruhe(); ck('none stands here: the next question', not frage() and pg.locator('[data-tu=reihe]:visible, [data-frage]:visible').count() == 1, pg.inner_text('.gp-fu')[:200]); pg.evaluate(ohne); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
+    ck('a new one: one button', pg.locator('[data-tu=haus]').count() == 1); pg.click('[data-tu=haus]'); ruhe(); ck('… takes the tool, and how it is drawn is what the card says', Z()['werkzeug'] == 'haus' and not frage() and 'Zieh es in seiner Größe auf' in karte(), karte()[:160]); bild('14_haus_ziehen'); enge.append(platz())
+    klick(x, y); pg.keyboard.press('Escape'); ruhe(); ck('once it stands the question is gone', not frage() and any(d.get('funktion') == 'wohnhaus' for d in Z()['dinge']), karte()[:160])
 
     # ---- without a photo everything can still be set by hand ----
     oeffne('?unterlage=0'); s = Z(); ck('no photo: a sentence says so', bool(s['ausfall']) and s['ausfall'] in pg.inner_text('.gp-fu-karte'), s['ausfall'])
