@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 13
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
@@ -62,6 +62,7 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright
           timeout 300 python -m playwright install chromium
+          source tools/ci/lavapipe.sh
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Was die Ämter antworteten
@@ -74,7 +75,7 @@ jobs:
         run: |
           set -o pipefail
           export HAR="$(find "$RUNNER_TEMP/fundus" -name murnau.zip | head -1)"
-          python viz3/test/run.py --serve "film_produkt:${{ matrix.teil }}" 2>&1 | tail -60
+          timeout 2700 python viz3/test/run.py --serve "film_produkt:${{ matrix.teil }}" 2>&1 | grep -v '^$' | cut -c1-260
       - name: Name
         id: n
         if: always()

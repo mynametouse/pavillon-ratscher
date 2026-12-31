@@ -47,7 +47,7 @@ def welle(vorher, nachher, fern, k, breit=0.10, glanz=0.55):
     """k 0 … 1: `nachher` spreads over `vorher` from the point the distances `fern` (0 … 1) are measured from, a soft light on its rim"""
     r = -breit + (1 + 2 * breit) * k; a = np.clip((r - fern) / breit, 0, 1); a = a * a * (3 - 2 * a); a = a[..., None]
     y = vorher.astype(np.float32) * (1 - a) + nachher.astype(np.float32) * a
-    if glanz: s = np.exp(-((fern - r) / (breit * 0.55)) ** 2)[..., None] * glanz * min(1, 5 * k, 5 * (1 - k)); y = y + s * np.float32([150, 225, 255]) * (0.35 + y / 400)
+    if glanz: s = np.exp(-((fern - r) / (breit * 0.55)) ** 2)[..., None] * glanz * min(1, 5 * k, 5 * (1 - k)); y = y + s * np.float32([205, 232, 255]) * (0.42 + y / 520)
     return np.clip(y, 0, 255).astype(np.uint8)
 
 

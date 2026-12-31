@@ -61,7 +61,7 @@ def paket(pg, port, datei, tier='hoch'):
     pg.goto(f'http://localhost:{port}/planer/garten.html?g={id}'); bis(pg, "window.PAV_LOADED && window.GG && GG.on", 420); pg.wait_for_timeout(4000)
     try: pg.locator('#gpankunft [data-an=selbst]').click(timeout=20000)
     except Exception: sag('note no greeting')
-    kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])"))
+    kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])")); sag('drawn by', pg.evaluate("(() => { const g = GAME.R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?'; })()"))
 
 
 def kit(pg):

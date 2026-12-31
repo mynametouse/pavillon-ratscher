@@ -58,12 +58,31 @@ def flug(f, sek=5.25):
     for n in range(N): k = ruhig(n / (N - 1), 0.26); f.bild(flug_bild(k))
 
 
+# ---- closer, with the plot moving to the middle as far as the picture reaches ----
+def heran(y, s, z, k):
+    r = 0.5 / s; cx, cy = (min(1 - r, max(r, 0.5 + (q - 0.5) * k)) for q in z); M = np.float32([[s, 0, B / 2 - cx * B * s], [0, s, H / 2 - cy * H * s]]); return cv2.warpAffine(y, M, (B, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
+def zahlen(y, t, k=1.0):
+    """how large it is, counted up; what stands on it"""
+    if 'z' not in _g: p = json.load(open(W + '/murnau.json')); q = [sum(1 for b in p['bestand'] if b['typ'] == w) for w in ('baum', 'strauch')]; _g['z'] = f'{q[0]} Bäume' + (f', {q[1]} ' + ('Strauch' if q[1] == 1 else 'Sträucher') if q[1] else '')
+    if t <= 0.9: return y
+    z = weich((t - 0.9) / 1.3); w = worte(f'{int(1127 * z):,} m²'.replace(',', '.'), 74); lege(y, w, B - w.shape[1] - 70, 70, k * weich((t - 0.9) / 0.3)); w = worte('dein Grundstück', 34); lege(y, w, B - w.shape[1] - 70, 172, k * weich((t - 1.1) / 0.3))
+    for ab, was, zeile in ((2.0, '1 Haus', 0), (2.9, _g['z'], 1)): w = worte(was, 34); lege(y, w, B - w.shape[1] - 70, 226 + 50 * zeile, k * weich((t - ab) / 0.3))
+    return y
+
+
 # ---- the plot lights up ----
 def erkannt(f, sek=6.0):
     g = json.load(open(K + 'grenze.json')); ohne, mit = lies(K + 'grenze/0001.jpg'), lies(K + 'grenze/0000.jpg'); m = g['mpp']; O = g['mitte']; P = [((O[0] + x / m) * 1.5, (O[1] - y / m) * 1.5) for x, y in g['P']]; P = P + [P[0]]
     L = [math.dist(a, b) for a, b in zip(P, P[1:])]; ganz = sum(L); p = json.load(open(W + '/murnau.json')); co = math.cos(math.radians(47.675)); ox = (p['ort']['lon'] - g['ort']['lon']) * co * 111320 / m, -(p['ort']['lat'] - g['ort']['lat']) * 111132 / m
     welt = lambda x, y: ((640 + ox[0] + x / m) * 1.5, (360 + ox[1] - y / m) * 1.5); haus = np.array([welt(*q) for q in p['bestand'][0]['grundriss']]); baum = sorted([(*welt(b['x'], b['y']), b['krone'] / 2 / m * 1.5) for b in p['bestand'] if b['typ'] in ('baum', 'strauch')], key=lambda q: q[0])
-    voll = np.zeros((H, B), np.uint8); cv2.fillPoly(voll, [np.int32(np.array(P) * 8)], 255, cv2.LINE_AA, 3); innen = cv2.GaussianBlur(voll, (0, 0), 1.5).astype(np.float32)[..., None] / 255; N = round(sek * FPS); ziel = welt(0, 0); toene = []
+    voll = np.zeros((H, B), np.uint8); cv2.fillPoly(voll, [np.int32(np.array(P) * 8)], 255, cv2.LINE_AA, 3); innen = cv2.GaussianBlur(voll, (0, 0), 1.5).astype(np.float32)[..., None] / 255; N = round(sek * FPS); ziel = welt(0, 0); 
+    # every pixel of the line and its little signs appears when the light passes it
+    dif = cv2.dilate((np.abs(mit.astype(np.int16) - ohne).max(2) > 5).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; py, px = np.nonzero(dif); best, wo, l0 = np.full(len(px), 1e9), np.zeros(len(px)), 0
+    for a, b, l in zip(P, P[1:], L):
+        u = np.clip(((px - a[0]) * (b[0] - a[0]) + (py - a[1]) * (b[1] - a[1])) / max(l * l, 1e-6), 0, 1); e = np.hypot(px - a[0] - (b[0] - a[0]) * u, py - a[1] - (b[1] - a[1]) * u); q = e < best; best[q] = e[q]; wo[q] = (l0 + l * u[q]) / ganz; l0 += l
+    ort_k = np.full((H, B), 9.0, np.float32); nah = best < 95; ort_k[py[nah], px[nah]] = wo[nah]
     def spur(k):
         rest, Q = ganz * k, [P[0]]
         for a, b, l in zip(P, P[1:], L):
@@ -71,7 +90,7 @@ def erkannt(f, sek=6.0):
             u = min(1, rest / l); Q.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); rest -= l
         return np.array(Q)
     for n in range(N):
-        t = n / FPS; k = weich((t - 0.45) / 1.25); Q = spur(k); a = np.zeros((H, B), np.uint8); cv2.polylines(a, [np.int32(Q * 8)], False, 255, 74, cv2.LINE_AA, 3); a = cv2.GaussianBlur(a, (0, 0), 7).astype(np.float32)[..., None] / 255
+        t = n / FPS; k = weich((t - 0.45) / 1.25); Q = spur(k); a = np.clip((k * 1.03 - ort_k) / 0.03, 0, 1); a = cv2.GaussianBlur(a, (0, 0), 1.2)[..., None]
         y = ohne.astype(np.float32); y = y * (1 - a) + mit.astype(np.float32) * a if k > 0 else y; d = weich((t - 1.3) / 0.6); y = y * (1 - 0.42 * d * (1 - innen))  # (outside it gets darker)
         glut = np.zeros((H, B), np.uint8); hell = 0.9 * (1 - weich((t - 2.0) / 0.8)) + 0.18
         if k > 0: cv2.polylines(glut, [np.int32(Q * 8)], False, 255, 9, cv2.LINE_AA, 3)
@@ -86,11 +105,9 @@ def erkannt(f, sek=6.0):
             if u <= 0: continue
             e = 1 + 0.35 * math.exp(-5 * u) * math.cos(9 * u); c = np.zeros((H, B), np.uint8); cv2.circle(c, (int(bx * 8), int(by * 8)), int(br * e * 8), 255, 5, cv2.LINE_AA, 3); i = np.zeros((H, B), np.uint8); cv2.circle(i, (int(bx * 8), int(by * 8)), int(br * e * 8), 255, -1, cv2.LINE_AA, 3); a = min(1, u * 1.6)
             y = y + i[..., None].astype(np.float32) / 255 * np.float32([70, 190, 120]) * (0.16 + 0.55 * math.exp(-4 * u)) * a; y = y * (1 - c[..., None] / 255 * a) + c[..., None].astype(np.float32) / 255 * np.float32([150, 245, 190]) * a
-        y = np.clip(y, 0, 255).astype(np.uint8); s = 1 + 0.10 * weich(t / sek); y = naeher(y, s, ziel[0] / B, ziel[1] / H, dx=(ziel[0] / B - 0.5) * weich(t / 3.2), dy=(ziel[1] / H - 0.5) * weich(t / 3.2)) if t > 0 else y
-        # how large it is, counted up
-        z = weich((t - 0.9) / 1.3)
-        if t > 0.9: w = worte(f'{int(1127 * z):,} m²'.replace(',', '.'), 74); lege(y, w, B - w.shape[1] - 70, 70, weich((t - 0.9) / 0.3)); w2 = worte('dein Grundstück', 34); lege(y, w2, B - w2.shape[1] - 70, 172, weich((t - 1.1) / 0.3))
-        for ab, was, zeile in ((2.0, '1 Haus', 0), (2.9, f'{sum(1 for b in p["bestand"] if b["typ"] == "baum")} Bäume', 1)): w = worte(was, 34); lege(y, w, B - w.shape[1] - 70, 226 + 50 * zeile, weich((t - ab) / 0.3))
+        y = flach = np.clip(y, 0, 255).astype(np.uint8); s = 1 + 0.16 * weich(t / (sek - 1 / FPS)); y = heran(y, s, (ziel[0] / B, ziel[1] / H), weich(t / 3.6)) if t > 0 else y
+        if n == N - 1: s = 1.16; cv2.imwrite(W + '/karte/erkannt_flach.png', flach); r = 0.5 / s; cx, cy = (min(1 - r, max(r, q)) for q in (ziel[0] / B, ziel[1] / H)); json.dump([[s, 0, B / 2 - cx * B * s], [0, s, H / 2 - cy * H * s]], open(W + '/karte/erkannt_naehe.json', 'w'))
+        zahlen(y, t)
         f.bild(y)
     return y
 
