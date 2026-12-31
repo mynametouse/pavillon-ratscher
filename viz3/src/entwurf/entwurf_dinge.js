@@ -147,7 +147,7 @@ export const ENTDINGE = (() => {
       }
       if (f.ecke) {
         // (the drawing of a large plot says which way its corners look; in high grass each lies on a mown round)
-        ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r, fest: !!f.zone });
+        ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r, fest: !!(f.zone || f.eben), stufe: f.eben ? f.P : null }); // prettier-ignore
         if (f.zone && WIESE[D.ausbau.zonen[f.zone - 1].art]) lege('rasen-frei', kreis(f.ort, f.r + 0.35), { gras: 'kurz', rand: 'weich' }, 'ent-land'); // prettier-ignore
         continue;
       }
@@ -578,8 +578,8 @@ export const ENTDINGE = (() => {
       setze = az => SZ.setze(l, { x: nah ? a.x : e.x, y: nah ? a.y : e.y, az }, U, nah ? a : null);
     let az = az0,
       S = setze(az0);
-    // (looking there some of it would stand in the way of something: turned a little, more of it finds room)
-    for (const w of (nah && a.az != null) || herein ? [] : [20, -20, 45, -45, 90, -90, 180]) {
+    // (looking there some of it would stand in the way of something: turned a little, more of it finds room – unless it lies on a step in the slope, which is as wide as it is this way round)
+    for (const w of (nah && a.az != null) || herein || e.stufe ? [] : [20, -20, 45, -45, 90, -90, 180]) {
       if (!(S.weg || []).length) break;
       const T = setze((az0 + w + 360) % 360);
       if ((T.weg || []).length < S.weg.length) {
@@ -590,8 +590,12 @@ export const ENTDINGE = (() => {
     e.az = Math.round(az);
     e.fehlt = S.weg || [];
     const st = 'ent-ecke-' + e.id,
-      D0 = S.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st }));
-    items.push(...(herein ? durchs(D0, herein) : angeschlossen(D, e, D0)));
+      // (on a slope nothing is mown beside it: a strip of grass would be dug level or get steps like a way)
+      schraeg = !!L.relief && L.relief.steil[Math.max(0, L.R.zelle(...L.R.lok(e.x, e.y)))] > 0.12,
+      D0 = S.items.filter(it => !(schraeg && it.typ === 'weg-frei' && it.o.belag === 'gras')).map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st })); // prettier-ignore
+    // (what would stand beside that step would need one of its own, with a wall round it: a tub, a pile of wood – it stays away)
+    const drauf = it => !e.stufe || it.typ !== 'ding' || GBFORM.abstand(e.stufe, it.x, it.y) > -0.65;
+    items.push(...endet(D, e, herein ? durchs(D0, herein) : angeschlossen(D, e, D0)).filter(drauf));
     // (what wants more sun than its place in the corner has stays in the nursery)
     const sonne = p => L.sonne[Math.max(0, L.R.zelle(...L.R.lok(p.x, p.y)))];
     for (const p of S.pflanzen) if (!D.licht || D.licht(p.id) <= sonne(p) + 0.5) pflanzen.push({ id: p.id, x: p.x, y: p.y, st: 'ent-ecke-' + e.id }); // prettier-ignore
@@ -607,6 +611,22 @@ export const ENTDINGE = (() => {
       const t = GBFORM.legen(P.map(p => [r2(p[0]), r2(p[1])]), { zu: false, b, az: 90 }); // prettier-ignore
       return t ? { ...it, x: t.x, y: t.y, az: t.az, o: { ...it.o, ...t.o } } : it;
     };
+  // on a step in the slope a corner's own path ends there: led out of it again it would be a stair to nowhere. Where a way of the garden comes in it needs no stepping stones
+  function endet(D, e, L) {
+    if (!e.stufe) return L;
+    const wege = (D.wege || []).filter(w => w.L && w.L.length > 1).flatMap(w => GBFORM.kurve(w.L.map(p => [p[0], p[1]]), false, 0.3)), // prettier-ignore
+      anWeg = p => wege.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.8),
+      hin = wege.some(q => GBFORM.abstand(e.stufe, q[0], q[1]) > -0.5);
+    return L.flatMap(it => {
+      if (it.typ !== 'weg-frei') return [it];
+      if (hin && it.o.belag === 'tritt') return [];
+      const W = GBFORM.kurve(mitte(it), false, 0.25),
+        drin = W.map(p => GBFORM.abstand(e.stufe, p[0], p[1]) > 0.2),
+        [a, z] = [drin.indexOf(true), drin.lastIndexOf(true)],
+        P = a < 0 ? [] : W.slice(anWeg(W[0]) ? 0 : a, (anWeg(W[W.length - 1]) ? W.length - 1 : z) + 1);
+      return P.length > 1 && GBFORM.laenge(P) > 0.6 ? [neuerWeg(it, GBFORM.duenn(P, 0.03), it.o.f.b)] : [];
+    });
+  }
   // the path of a gate begins at the garden's way
   const durchs = (L, { p }) =>
     L.map(it => {
