@@ -1,0 +1,13 @@
+# Zeichnet Mesas lavapipe auf GitHubs Rechnern unsere Prüfungen schneller, und bleiben sie grün? (31.12.2026)
+#website
+planer_3d:hang
+planer_grafik:notfall,sperre
+planer_papier:eben
+planer_vorschlaege:regal,fenster
+planer_formen:hang,plan
+planer_karte_3d:ohne,haus
+planer_gaeste:hang,handy
+planer_tempo_gross
+planer_weg:beispiel
+planer_englisch_3d:weg
+planer_rundgang:handy

@@ -74,6 +74,7 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright
           timeout 300 python -m playwright install chromium
+          source tools/ci/lavapipe.sh  # (Mesas lavapipe zeichnet, wo früher SwiftShader zeichnete)
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
