@@ -55,8 +55,8 @@ def garten(pg, tier='hoch'):
     sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])"))
 
 
-def jpg(pg, name, js='PF.jpg(0.92)'):
-    d = pg.evaluate(js); f = os.path.join(OUT, name + '.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(base64.b64decode(d.split(',')[1]))
+def jpg(pg, name, js='PF.schuss()', arg=None):
+    d = pg.evaluate(js, arg); f = os.path.join(OUT, name + '.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(base64.b64decode(d.split(',')[1]))
 
 
 def karte(b, port):
@@ -81,11 +81,11 @@ def probe(b, port, L):
         for m, n in ((960, 'tag'), (1225, 'gold')):
             pg.evaluate(f"(async () => {{ PF.uhr({m}); await PF.licht(); }})()")
             for i, (d, w, h) in enumerate(((-14, 0, 9), (0, 0, 1.6), (10, 6, 1.6), (18, -10, 14))):
-                pg.evaluate("([d, w, h]) => { const p = { x: SITE.start.pos[0], y: SITE.start.pos[1], yaw: SITE.start.yaw || 0 }, a = PF.vor(p, d, w), M = SITE.garden.reduce((s, q) => [s[0] + q[0] / SITE.garden.length, s[1] + q[1] / SITE.garden.length], [0, 0]); PF.frei(...a, PF.g(...a) + h, ...M, PF.g(...M) + 1, 55); }", [d, w, h]); jpg(pg, f'leer/{n}_{i}')
+                jpg(pg, f'leer/{n}_{i}', "([d, w, h]) => { const p = { x: SITE.start.pos[0], y: SITE.start.pos[1], yaw: SITE.start.yaw || 0 }, a = PF.vor(p, d, w), M = SITE.garden.reduce((s, q) => [s[0] + q[0] / SITE.garden.length, s[1] + q[1] / SITE.garden.length], [0, 0]); return PF.foto(...a, PF.g(...a) + h, ...M, PF.g(...M) + 1, 55); }", [d, w, h])
     for id in [q for q in L if q != 'leer']:
         try: pg.evaluate('id => PF.garten(id)', id)
         except Exception as e: sag('note', id, repr(e)[:200]); continue
-        pg.evaluate("GG.ansicht('vogel'); 0"); pg.evaluate("PF.warte(() => !GGANSICHT.fliegt, 20)"); pg.evaluate("(async () => { PF.uhr(960); await PF.licht(); await PF.laden(); GAME.shot(); })()"); jpg(pg, f'{id}/0_vogel')
+        pg.evaluate("GG.ansicht('vogel'); 0"); pg.evaluate("PF.warte(() => !GGANSICHT.fliegt, 20)"); pg.evaluate("(async () => { PF.uhr(960); await PF.licht(); await PF.laden(); })()"); jpg(pg, f'{id}/0_vogel')
         pl = pg.evaluate("[0, 1].map(i => GGFERTIG.platz(i)).filter(Boolean)"); sag(id, json.dumps(pl), pg.evaluate("GBAU.state.items.map(i => i.typ + (i.o && i.o.moebel ? ':' + i.o.moebel.map(m => m.d).join('+') : '')).slice(0, 60).join(' ')")[:900])
         for m, n in ((990, 'tag'), (1236, 'gold'), (1310, 'abend')):
             if n == 'abend': pg.evaluate("GGFERTIG.abend(true); window.GGABEND && GGABEND.sofort(); 0")
@@ -93,7 +93,7 @@ def probe(b, port, L):
             for i, p in enumerate(pl):
                 for j, (d, w, h, dreh, fov) in enumerate(((0, 0, 1.6, 0, 58), (-2.5, 0.8, 1.1, 0, 50))):
                     if n != 'tag' and j: continue
-                    pg.evaluate("([p, d, w, h, dreh, fov]) => { const a = PF.vor(p, d, w), z = PF.vor({ ...p, yaw: p.yaw + dreh }, 9, 0); PF.frei(...a, PF.g(...a) + h, ...z, PF.g(...a) + h - 0.9, fov); }", [p, d, w, h, dreh, fov]); jpg(pg, f'{id}/{n}_{i}{j}')
+                    jpg(pg, f'{id}/{n}_{i}{j}', "([p, d, w, h, dreh, fov]) => { const a = PF.vor(p, d, w), z = PF.vor({ ...p, yaw: p.yaw + dreh }, 9, 0); return PF.foto(...a, PF.g(...a) + h, ...z, PF.g(...a) + h - 0.9, fov); }", [p, d, w, h, dreh, fov])
             sag(id, n)
         pg.evaluate("GGFERTIG.abend(false); 0")
     c.close()

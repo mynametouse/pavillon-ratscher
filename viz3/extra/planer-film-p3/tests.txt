@@ -1,0 +1,3 @@
+# der Produktfilm: Standbilder ganzer Gärten in Murnau, aus denen die Szenen gewählt werden
+#website
+film_produkt:probe/japanisch,haengematte,tafelgarten,kiesgarten,regengarten

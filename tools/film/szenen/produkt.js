@@ -37,7 +37,10 @@ window.PF = (() => {
   };
   P.frei = (...q) => { const n = GAME.cam.near; P.stell(...q); GAME.RENDER.composer.render(); GAME.cam.near = n; GAME.cam.updateProjectionMatrix(); };
   P.leinwand = () => document.querySelector('#stage canvas');
+  // (the picture has to be fetched in the same breath: the canvas keeps nothing)
   P.jpg = (q = 0.93) => P.leinwand().toDataURL('image/jpeg', q);
+  P.foto = (...q) => { P.frei(...q); return P.jpg(0.92); };
+  P.schuss = () => { GAME.shot(); return P.jpg(0.92); };
   // a whole garden by its name, as a click on its card lays it
   P.garten = async id => {
     if (P.liegt === id) return; const t = performance.now();
