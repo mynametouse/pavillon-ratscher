@@ -65,7 +65,8 @@ with lib.browser() as b:
     ORTE = E("['Tor', 'Terrassentür', ...GPLAN.site().buildings.map(b => b.name)]")
     ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
     ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
-    E("GG.fenster && GG.fenster.zu && GG.fenster.zu()")
+    # (its window stands over the top of the picture, taller where the letters are wider: it had lain on the wall the lamp is meant for, 31.12.2026)
+    E("(() => { GG.zuFenster(); if (GGFENSTER.offen().some(w => w.id === 'ggpfade')) GG.tue('pfade'); })()"); pg.wait_for_function("!GGFENSTER.offen().length", timeout=30000)
 
     # --- a lamp on the wall of the own house, with the mouse
     S = E("""() => {

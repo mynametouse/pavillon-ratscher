@@ -1,3 +1,0 @@
-#website
-# nur zum Nachsehen: warum die Lampe auf einem langsamen Rechner nicht hängt
-planer_pruefer
