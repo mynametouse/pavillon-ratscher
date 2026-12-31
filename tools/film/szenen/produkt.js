@@ -17,7 +17,9 @@ window.PF = (() => {
     P.sag('note', String(was).slice(0, 90), 'not in', sek, 's'); return false;
   };
   // the light of the hour is worked out over some pictures
-  P.licht = async () => { for (let i = 0; i < 90; i++) { P.step(1, 0.05); if (!window.DN || !DN.active || DN.ready()) break; await P.schlaf(150); } if (window.DN && DN.active) DN.update(true); P.step(1, 0.05); };
+  P.licht = async () => { for (let i = 0; i < 90; i++) { P.step(1, 0.05); if (i > 4 && (!window.DN || !DN.active || DN.ready())) break; await P.schlaf(i > 4 ? 150 : 20); } if (window.DN && DN.active) DN.update(true); P.step(20, 0.05); P.linie(false); };
+  // the white dashes of the border belong to planning
+  P.linie = an => { const l = GAME.scene.getObjectByName('grenzlinie'); if (l) l.visible = an; };
   P.laden = async () => { for (let i = 0, war = -1, n = 0; i < 30 && n < 2; i++) { GAME.shot(); await P.schlaf(400); const da = performance.getEntriesByType('resource').length; n = da === war ? n + 1 : 0; war = da; P.step(2, 1e-4); } };
   P.uhr = min => { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + min; DN.update(true); };
   P.g = (x, y) => KERN.ground(x, y) || 0;
@@ -62,9 +64,33 @@ window.PF = (() => {
     if (id) { await ENTEIN.zeige(id); await P.warte(() => !GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt === id && !(window.GB3D && GB3D.steigt()), 240); if (window.GBSTAUDE) GBSTAUDE.fertig(); P.step(12, 0.05); await P.raf(3); P.step(6, 0.05); }
     P.liegt = id; P.sag('Garten', id, GBAU.state.items.length, 'Dinge in', Math.round((performance.now() - t) / 1000), 's');
   };
+  // the day of the year (month, day), the time stays
+  P.tag = (m, d) => { DN.e0 = GGSONNE.nachher(m, d) - Math.floor(CLOCK.t / 1440); DN.update(true); };
+  // something put up by itself, at once: its place, the way it looks, its options
+  P.ding = async (typ, x, y, az, o = {}) => { const id = GBAU.add(typ, x, y, { az, genau: true, o }); await P.warte(() => GB3D.LIVE.get(id), 12); P.step(12, 0.05); await P.raf(2); P.step(6, 0.05); return id; };
+  P.weg = id => { if (id) GBAU.remove(id); P.step(2, 0.05); };
   P.sommer = () => { try { GGSONNE.jahreszeit('sommer'); } catch (e) {} WETTER.preset('sonnig'); WETTER.snap(); P.step(4, 0.05); };
-  P.oeffne = async (name, erst = 0) => { const s = S[name]; Object.assign(P, { name, N: P.zahl(name), erst, n: -1 }); P.offen = (await s.f(P)) || {}; await P.laden(); P.sag('offen', name); return P.N; };
-  P.zeichne = n => { const L = P.offen; for (let i = P.n + 1; i <= n; i++) { if (L.je) L.je(i, i === 0); P.step(L.schritte || 1, L.dt || 0.04); } P.n = n; if (L.vor) L.vor(n); P.frei(...L.kam(n, n / Math.max(1, P.N - 1))); };
-  P.bild = (n, q = 0.93) => { P.zeichne(n); return P.jpg(q); };
+  P.oeffne = async (name, erst = 0) => {
+    const s = S[name]; Object.assign(P, { name, N: P.zahl(name), n: -1, offen: null }); P.offen = (await s.f(P)) || {}; await P.licht(); await P.laden(); P.linie(false);
+    for (let i = 0; i < erst; i++) P.takt(i); // (a later part of the scene: what happens until then happens unseen)
+    P.sag('offen', name, erst); return P.N;
+  };
+  P.takt = i => { const L = P.offen; if (L.je) L.je(i, i / Math.max(1, P.N - 1)); P.step(L.schritte || 1, L.dt || 0.04); P.n = i; };
+  // the n-th picture: offen = { kam(k) → [x, y, z, a, b, c, fov, metres to what is sharp], proben: pictures of the lens, blende: its opening in metres, je(i, k): before the i-th, dt }
+  P.bild = (n, q = 0.94) => {
+    const L = P.offen, k = n / Math.max(1, P.N - 1); while (P.n < n) P.takt(P.n + 1); if (L.vor) L.vor(n, k);
+    if ((L.proben || 1) < 2) { P.frei(...L.kam(k).slice(0, 7)); return P.jpg(q); }
+    const K = L.kam(k); return P.linse(K, K[7] || 6, L.blende || 0.004, L.proben, s => L.kam(Math.max(0, Math.min(1, k + (s * 0.55) / P.N))), q);
+  };
+  // how far each point of the picture lies from (x, y), in metres: white is `weit` metres. The pictures of before and after are laid over each other with it: a garden unrolls over the lawn
+  P.ferne = (q, x, y, weit) => {
+    const M = (P.M_ = P.M_ || new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: new THREE.Vector2() }, w: { value: 60 } },
+      vertexShader: 'varying vec3 p; void main(){ vec4 q = vec4(position, 1.); #ifdef USE_INSTANCING\n q = instanceMatrix * q;\n #endif\n q = modelMatrix * q; p = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }'.replace(/#/g, '\n#'),
+      fragmentShader: 'varying vec3 p; uniform vec2 m; uniform float w; void main(){ float d = clamp(distance(p.xz, m) / w, 0., 1.); gl_FragColor = vec4(d, d, d, 1.); }' }));
+    M.uniforms.m.value.set(x, -y); M.uniforms.w.value = weit; const R = GAME.R, sc = GAME.scene, bg = sc.background, ov = sc.overrideMaterial, aus = [], n = GAME.cam.near;
+    sc.traverse(o => { if (o.visible && (o.isPoints || o.isSprite || (o.isMesh && o.material && !Array.isArray(o.material) && (o.material.isShaderMaterial || o.material.side === THREE.BackSide) && !o.isInstancedMesh))) { o.visible = false; aus.push(o); } });
+    P.stell(...q); sc.background = new THREE.Color(1, 1, 1); sc.overrideMaterial = M; const tm = R.toneMapping, cs = R.outputColorSpace; R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; R.setRenderTarget(null); R.render(sc, GAME.cam); const d = P.leinwand().toDataURL('image/png');
+    sc.overrideMaterial = ov; sc.background = bg; R.toneMapping = tm; R.outputColorSpace = cs; for (const o of aus) o.visible = true; GAME.cam.near = n; GAME.cam.updateProjectionMatrix(); return d;
+  };
   return P;
 })();

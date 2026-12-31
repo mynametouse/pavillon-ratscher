@@ -51,9 +51,22 @@ def garten(pg, tier='hoch'):
     pg.click('button:has-text("Passt so, in 3D öffnen")'); pg.wait_for_url('**/garten.html?g=*', timeout=120000); bis(pg, "window.PAV_LOADED && window.GG && GG.on", 420); pg.wait_for_timeout(5000)
     try: pg.locator('#gpankunft [data-an=selbst]').click(timeout=30000)
     except Exception: sag('note no greeting')
+    kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])"))
+
+
+def paket(pg, port, datei, tier='hoch'):
+    """the same garden opened again from what was found on the map (film_produkt:karte kept it), without the map"""
+    pg.goto(f'http://localhost:{port}/planer/neu.html', wait_until='load'); bis(pg, 'window.PLANER && PLANER.ABLAGE', 40)
+    id = pg.evaluate("""async ([p, t]) => { const r = await PLANER.ABLAGE.schreib(p); const id = r.id || p.id; localStorage.setItem('gp-' + id + '-tier', t); return id; }""", [json.load(open(datei, encoding='utf-8')), tier])
+    pg.goto(f'http://localhost:{port}/planer/garten.html?g={id}'); bis(pg, "window.PAV_LOADED && window.GG && GG.on", 420); pg.wait_for_timeout(4000)
+    try: pg.locator('#gpankunft [data-an=selbst]').click(timeout=20000)
+    except Exception: sag('note no greeting')
+    kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])"))
+
+
+def kit(pg):
     for f in ('produkt.js', 'produkt_szenen.js'):
         if os.path.exists(os.path.join(SZENEN, f)): pg.evaluate(open(os.path.join(SZENEN, f), encoding='utf-8').read() + '\n;0')
-    sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])"))
 
 
 def jpg(pg, name, js='PF.schuss()', arg=None):
@@ -104,11 +117,59 @@ def probe(b, port, L):
     c.close()
 
 
+def hole(b, port):
+    """the package of the garden in Murnau: the way over the map walked once (from what was kept, HAR), as somebody does it"""
+    c, pg = seite(b, 1280, 720, 1.5); suche(pg, port); funde(pg); garten(pg, 'schnell'); pg.wait_for_timeout(6000); p = pg.evaluate('JSON.parse(JSON.stringify(GRUNDSTUECK))'); f = os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), 'murnau.json'); json.dump(p, open(f, 'w'), ensure_ascii=False)
+    h = p['bestand'][0]; sag('package', p['name'], h.get('traufe'), h.get('first'))
+    if not h.get('traufe') or h['traufe'] < 5: raise SystemExit('the house has not its true height')
+    try: c.close()
+    except Exception: pass
+    return f
+
+
+def held(b, port, L, datei):
+    """stills from the main camera, large: the empty lawn, whole gardens, ten years; beside each how far every point lies from the house (…_m.png)"""
+    c, pg = seite(b, 2560, 1440); paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); E = pg.evaluate; bild = lambda n: (jpg(pg, 'held/' + n, "() => PF.linse(PF.HELD(), 25, 0.003, 6, null, 0.95)"), sag('still', n))
+    def maske(n): d = E("PF.ferne(PF.HELD(), 0, -4, 60)"); open(os.path.join(OUT, 'held', n + '_m.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
+    def zeit(m): E("async m => { PF.uhr(m); await PF.licht(); await PF.laden(); }", m)
+    os.makedirs(os.path.join(OUT, 'held'), exist_ok=True)
+    for q in L:
+        if q == 'leer':
+            for m in (600, 385): zeit(m); bild(f'leer_{m}')
+            maske('leer')
+        elif q == 'jahre':
+            E("PF.garten('naturgarten')"); zeit(600); E("GGJAHRE.zeige(true); PF.step(8, .05); 0")
+            for i, (t, w) in enumerate(((0, ''), (0.35, ''), (0.62, 'schnee'), (0.88, 'sonnig'), (1, ''), (2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (8, ''), (10, ''))):
+                E("async ([t, w]) => { if (w) { WETTER.preset(w); WETTER.snap(); } GGJAHRE.zeit(t); DN.update(true); PF.step(w === 'schnee' ? 120 : 24, 0.06); await PF.licht(); await PF.laden(); }", [t, w]); bild(f'jahr_{i:02d}')
+            E("GGJAHRE.zeige(false); 0")
+        else:
+            id, _, m = q.partition('@'); E('id => PF.garten(id)', id); E('GGFERTIG.abend(false); 0'); zeit(int(m or 600)); bild(f'{id}_{m or 600}'); maske(f'{id}_{m or 600}')
+    c.close()
+
+
+def szenen(b, port, L, datei):
+    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()")
+    for q in L:
+        name, _, teil = q.partition('/'); N = pg.evaluate(f"PF.zahl('{name}')"); von, bis_ = [int(v) for v in teil.split('-')] if teil else (0, N - 1); t0 = time.time(); pg.evaluate(f"PF.oeffne('{name}', {von})"); sag('scene', name, von, bis_, 'open after', round(time.time() - t0), 's'); t0 = time.time()
+        for i, n in enumerate(range(von, min(bis_, N - 1) + 1)):
+            jpg(pg, f'{name}/{n:04d}', f'PF.bild({n})')
+            if i in (0, 4) or i % 25 == 24: sag(name, n, round((time.time() - t0) / (i + 1), 1), 's a picture')
+        if name == 'd':
+            for n in range(von, min(bis_, N - 1) + 1):
+                d = pg.evaluate(f"PF.ferne(PF.offen.kam({n} / {max(1, N - 1)}).slice(0, 7), 0, -4, 160)"); os.makedirs(os.path.join(OUT, 'd_m'), exist_ok=True); open(os.path.join(OUT, 'd_m', f'{n:04d}.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
+                if n == von: json.dump([pg.evaluate(f"PF.offen.kam({j} / {max(1, N - 1)})") for j in range(N)], open(os.path.join(OUT, 'd_kamera.json'), 'w'))
+    c.close()
+
+
 def main():
     port, was = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'karte')
     with lib.browser() as b:
         if was == 'karte': karte(b, port)
         elif was.startswith('probe/'): probe(b, port, was[6:].split(','))
+        else:
+            datei = os.environ.get('PAKET') or hole(b, port)
+            if was.startswith('held/'): held(b, port, was[5:].split(','), datei)
+            else: szenen(b, port, was.split(','), datei)
     print('RESULT film_produkt: fertig nach', round(time.time() - T0), 's', flush=True)
 
 
