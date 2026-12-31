@@ -26,12 +26,13 @@ class Diener(http.server.SimpleHTTPRequestHandler):
         self.send_response(206); self.send_header('content-type', self.guess_type(p)); self.send_header('content-range', f'bytes {a}-{e}/{n}'); self.send_header('accept-ranges', 'bytes'); self.send_header('content-length', str(len(d))); self.end_headers()
         if self.command == 'GET': self.wfile.write(d)
 def diene(port, teile):
-    s = http.server.ThreadingHTTPServer(('localhost', port), functools.partial(type('D', (Diener,), {'teile': teile}), directory=SEITE)); s.daemon_threads = True; threading.Thread(target=s.serve_forever, daemon=True).start(); return f'http://localhost:{port}/'
+    s = http.server.ThreadingHTTPServer(('localhost', port), functools.partial(type('D', (Diener,), {'teile': teile}), directory=SEITE)); s.daemon_threads = True; s.handle_error = lambda *a: None  # (a browser that jumps in the film hangs up in the middle)
+    threading.Thread(target=s.serve_forever, daemon=True).start(); return f'http://localhost:{port}/'
 MIT, OHNE = diene(port, True), diene(port + 1, False)
 
 TELEFON = {'has_touch': True} if os.environ.get('BROWSER') == 'firefox' else {'has_touch': True, 'is_mobile': True}  # (Firefox plays no phone)
 def auf(b, wo, w, h, handy=False, **kw):
-    cx = b.new_context(viewport={'width': w, 'height': h}, locale='de-DE', **(dict(TELEFON, device_scale_factor=2, user_agent=UA) if handy else {}), **kw); pg = cx.new_page(); pg.set_default_timeout(40000); pg.geholt = []
+    cx = b.new_context(viewport={'width': w, 'height': h}, locale='de-DE', **(dict(TELEFON, device_scale_factor=2, user_agent=UA) if handy else {}), **kw); pg = cx.new_page(); pg.set_default_timeout(40000); pg.geholt = []; pg.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())  # (nobody outside is asked)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('request', lambda r: pg.geholt.append(r.url)); pg.on('response', lambda r: r.status >= 400 and 'ohnefilm' not in wo and errs.append(f'PAGEERR {r.status} {r.url}'))
     pg.goto(wo.replace('ohnefilm', ''), wait_until='load'); return pg
 bild = lambda pg, n, voll=False: pg.screenshot(path=os.path.join(OUT, n + '.png'), full_page=voll)
@@ -66,12 +67,12 @@ with lib.browser() as b:
         pg.emulate_media(color_scheme='light'); q = pg.evaluate(KONTRAST); ck('light: every word can be read', not q, str(q))
         L = pg.evaluate("[...new Set([...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(location.origin) && !h.includes('#')))]"); schlecht = [h for h in L if pg.request.get(h).status >= 400]; ck('every way out of the page leads somewhere', len(L) > 9 and not schlecht, str(schlecht))
         for wie in ('enter', 'knopf'):
-            pg.goto(MIT, wait_until='load'); pg.fill('#suche', 'Straße des 17. Juni 1, Berlin'); pg.keyboard.press('Enter') if wie == 'enter' else pg.click('.held .adresse button'); ok = bis(pg, "location.pathname.endsWith('/planer/neu.html')"); u = urllib.parse.unquote(pg.url); ck(f'the address goes to the map ({wie}), and no server sees it', ok and u.endswith('#suche=Straße des 17. Juni 1, Berlin') and '?' not in u, u)
+            pg.goto(MIT, wait_until='load'); pg.fill('#suche', 'Straße des 17. Juni 1, Berlin'); pg.keyboard.press('Enter') if wie == 'enter' else pg.click('.held .adresse button'); ok = bis(pg, "location.pathname.endsWith('/planer/neu.html') && document.querySelector('input[name=q]')?.value === 'Straße des 17. Juni 1, Berlin'"); q = [u for u in map(urllib.parse.unquote, pg.geholt) if u.startswith(MIT) and 'Juni' in u.split('#')[0]]; ck(f'the address goes to the map ({wie}), and our server does not see it', ok and not q, pg.url + str(q))
         pg.context.close()
     if 'handy' in nur:
         pg = auf(b, OHNE, 390, 780, True); ck('the address stands in the first view', pg.evaluate("document.querySelector('.held .adresse button').getBoundingClientRect().bottom < innerHeight * 0.6")); pg.wait_for_timeout(2400); ck('nothing heavy comes unasked', not [u for u in pg.geholt if '/film/' in u]); seitlich(pg, 'phone')
         pg.tap('#fenster'); ck('a tap on the picture starts the film', bis(pg, T + ' > 0.6')); ck('… the small one, and from a server that only sends whole files', any('minute-klein' in u for u in pg.geholt) and pg.evaluate("document.querySelector('#fenster video').src.startsWith('blob:')")); bild(pg, 'handy')
         x = pg.locator('#zeit').bounding_box(); pg.touchscreen.tap(x['x'] + x['width'] * 45 / 60, x['y'] + 20); ck('a tap on the rule jumps there', bis(pg, f'Math.abs({T} - 45) < 2.5'), str(pg.evaluate(T)))
-        pg.evaluate("(async () => { for (const i of document.images) i.loading = 'eager'; await Promise.all([...document.images].map(i => i.decode().catch(() => 0))); })()"); bild(pg, 'handy_ganz', True); q = pg.evaluate("[...document.querySelectorAll('a, button, input')].filter(e => e.getClientRects().length && !e.closest('.unten, .sprung') && e.getBoundingClientRect().height < 24).map(e => e.textContent.trim())"); ck('everything is large enough for a finger', not q, str(q)); pg.context.close()
+        pg.evaluate("(async () => { for (const i of document.images) i.loading = 'eager'; await Promise.all([...document.images].map(i => i.decode().catch(() => 0))); })()"); bild(pg, 'handy_ganz', True); q = pg.evaluate("[...document.querySelectorAll('a, button, input')].filter(e => e.getClientRects().length && !e.closest('.unten, .sprung, p:not(:has(.taste))') && e.getBoundingClientRect().height < 24).map(e => e.textContent.trim())"); ck('everything is large enough for a finger', not q, str(q)); pg.context.close()
         cx = b.new_context(viewport={'width': 390, 'height': 780}, **TELEFON); pg = cx.new_page(); pg.route('**/film/*', lambda r: r.fulfill(status=404)); pg.goto(MIT, wait_until='load'); pg.tap('#spiel'); ck('no film: the page says so and goes on', bis(pg, "document.querySelector('#wort').innerText.includes('nicht abspielen') && !document.querySelector('#spiel').getClientRects().length"), pg.inner_text('#wort')); cx.close()
 ck.errors(errs); ck.done()

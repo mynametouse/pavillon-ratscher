@@ -95,7 +95,7 @@ function knopf() {
 // The film is fetched when somebody wants it, in the size and the format his device is best with. A server that sends parts of a file is asked for the parts as they are needed; one that
 // cannot (Safari would then show nothing, and nobody could jump) has sent the whole with its first answer, and that is what plays.
 async function quelle() {
-  const av1 = document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"') === 'probably',
+  const av1 = !schmal && document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"') === 'probably',
     q = new URL(`film/minute-${schmal ? 'klein' : 'gross'}${av1 ? '.av1' : ''}.mp4`, import.meta.url).href + new URL(import.meta.url).search, // prettier-ignore
     r = await fetch(q, { headers: { range: 'bytes=0-1' }, cache: 'no-store' });
   if (!r.ok) throw new Error(r.status);

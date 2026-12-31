@@ -1,5 +1,5 @@
 """schnitt.py <second> …: puts single pictures of the minute together, to look at → $ARBEIT/s_##.#.jpg
-   schnitt.py film: the whole minute → $ARBEIT/minute.mkv (hardly packed) and out of it the page's four films;  schnitt.py bilder: the page's still pictures
+   schnitt.py film: the whole minute → $ARBEIT/minute.mkv (hardly packed) and out of it the page's three films;  schnitt.py bilder: the page's still pictures
    0 – 10 the open aerial photo · 10 – 20 the garden of today · 20.4, 25.4, 30.4 one proposal after the other · 34 – 43 on foot, the apple tree grows · 43 – 46 the sun sets · 47.4 winter · 49.8 – 60 the plan"""
 import json, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -22,10 +22,14 @@ def hol(take, t):
     return Image.open(f"{FILM}{take}_{min(max(nummer(t), nummer(a)), nummer(b) - 1):04d}.jpg").convert('RGB')
 
 
-def ton(im): return ImageEnhance.Color(ImageEnhance.Contrast(im).enhance(1.05)).enhance(1.06)  # (the 3D pictures a touch clearer, as the photo is)
+def ton(im, t=0):
+    """the 3D pictures a touch clearer, as the photo is; in the evening the shadows a little deeper, so that the lamps glow"""
+    a = so(cl((t - 45) / .9)); k = [i / 255 for i in range(256)]
+    if a: im = im.point([int(max(0, min(1, x + 1.68 * a * x * (1 - x) * (x - .42))) * 255 + .5) for x in k] * 3)
+    return ImageEnhance.Color(ImageEnhance.Contrast(im).enhance(1.05 - .05 * a)).enhance(1.06 + .04 * a)
 
 
-def klar(take, t): return ton(hol(take, t))
+def klar(take, t): return ton(hol(take, t), 0 if take == 'plan' else t)
 
 
 def zug(im, Z, stark, breit=6):
@@ -40,9 +44,9 @@ def schrift(n, dick): return ImageFont.truetype(f'{ROOT}/viz3/planer/schrift/ibm
 
 
 def schild(im, x, y, a, b, stark):
-    """a small paper label with its foot at (x, y)"""
+    """a small paper label with its foot at (x, y); a narrow window of the page cuts off up to a sixth on each side, there it does not go"""
     if stark <= 0: return im
-    S = 2; f1, f2 = schrift(25 * S, 600), schrift(25 * S, 400); wa, wb = f1.getlength(a), f2.getlength(b); w, h = wa + wb + 48 * S, 48 * S; X, Y = min(max(x * S - w / 2, 14 * S), W * S - w - 14 * S), y * S - h
+    S = 2; f1, f2 = schrift(25 * S, 600), schrift(25 * S, 400); wa, wb = f1.getlength(a), f2.getlength(b); w, h = wa + wb + 48 * S, 48 * S; X, Y = min(max(x * S - w / 2, 272 * S), (W - 272) * S - w), y * S - h
     l = Image.new('RGBA', (W * S, H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(l); d.rounded_rectangle((X, Y, X + w, Y + h), 10 * S, fill=PAPIER + (255,))
     d.text((X + 18 * S, Y + h / 2), a, font=f1, fill=TINTE, anchor='lm'); d.text((X + 30 * S + wa, Y + h / 2), b, font=f2, fill=TINTE, anchor='lm'); l = l.resize((W, H), Image.LANCZOS); A = l.getchannel('A')
     o = im.copy(); o.paste((15, 18, 10), (0, 3), A.filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * .42 * stark))); o.paste(l.convert('RGB'), (0, 0), A.point(lambda v: int(v * stark))); return o
@@ -57,7 +61,7 @@ def baum(im, t):
     return schild(im, m[0] * W, m[1] * H + 74, 'Apfelbaum', 'frisch gesetzt' if j < 1 else 'nach 1 Jahr' if j == 1 else f'nach {j} Jahren', so(cl((t - SETZT + .1) / .3) * (1 - cl((t - 43.2) / .5))))
 
 
-def bild(t):
+def szene(t):
     if t < 9.5: return hol('a', t)
     if t < 20.4:
         im = klar('heute', t); R = orte('rand.json').get(str(max(nummer(10), nummer(t)))); im = zug(im, R, 1 - so(cl((t - 12.2) / 1.6))) if R else im
@@ -70,13 +74,16 @@ def bild(t):
     return Image.blend(klar('winter', t), klar('plan', t), so(cl((t - 49.8) / .8))) if t < 50.6 else klar('plan', t)
 
 
+def bild(t): return szene(t).resize((W, H), Image.BICUBIC, box=(4, 2.25, W - 4, H - 2.25))  # (the outermost points of the 3D pictures are darker: a narrow frame is cut off)
+
+
 def roh(i): return bild(i / FPS).tobytes()
 
 
 # ---- the films of the page: name, width, codec and its settings (docs/planer/startseite.md: how much they may weigh)
-AV1 = ['-c:v', 'libsvtav1', '-preset', '4', '-svtav1-params', 'tune=0:enable-overlays=1:scd=0']; H264 = ['-c:v', 'libx264', '-preset', 'slower', '-profile:v', 'high', '-level', '4.0', '-refs', '4']
-FILME = [('gross.av1', 1280, AV1 + ['-crf', '40']), ('gross', 1280, H264 + ['-crf', '27']), ('klein.av1', 854, AV1 + ['-crf', '44']), ('klein', 854, H264 + ['-crf', '29'])]
-GANZ = 2 * FPS  # (a whole picture every two seconds: the rule on the page jumps there, and in moving leaves these pictures are the heavy part)
+AV1 = ['-c:v', 'libsvtav1', '-preset', '6', '-svtav1-params', 'tune=0:enable-overlays=1:scd=0']; H264 = ['-c:v', 'libx264', '-preset', 'slower', '-profile:v', 'high', '-level', '4.0', '-refs', '4']
+FILME = [('gross.av1', 1280, AV1 + ['-crf', '47']), ('gross', 1280, H264 + ['-crf', '31']), ('klein', 854, H264 + ['-crf', '31'])]  # (a phone: every one has the parts for H.264, and AV1 would hardly be lighter at this size)
+GANZ = 3 * FPS  # (a whole picture every three seconds: the rule on the page jumps there. In the quiet parts of the minute they are half of the weight)
 FARBE = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 
 
@@ -95,13 +102,13 @@ def packe(*nur):
         print(n, os.path.getsize(z) // 1000, 'kB', flush=True)
 
 
-# ---- the still pictures of the page: name, second, part of the picture (left, top, right, bottom), size
-BILDER = [('abend.webp', 47.2, (0, 0, W, H), (1600, 900)), ('abend-schmal.webp', 47.2, (430, 0, 1600, 900), (1040, 800)), ('mappe.webp', 59.6, (172, 0, 1428, 900), (1200, 860)), ('vorschau.jpg', 47.2, (0, 30, 1600, 870), (1200, 630))]
+# ---- the still pictures of the page: name, second, part of the picture (left, top, right, bottom), size, quality
+BILDER = [('abend.webp', 46, (0, 0, W, H), (1600, 900), 76), ('abend-schmal.webp', 46, (430, 0, 1600, 900), (1040, 800), 76), ('mappe.webp', 57.7, (172, 0, 1428, 900), (1200, 860), 80), ('vorschau.jpg', 46, (0, 30, 1600, 870), (1200, 630), 84)]
 
 
 def bilder():
-    for n, t, k, g in BILDER:
-        im = ImageEnhance.Color(ImageEnhance.Contrast(bild(t)).enhance(1.08)).enhance(1.08) if n[0] != 'm' else bild(t); im.crop(k).resize(g, Image.LANCZOS).save(f'{HIER}/../bilder/{n}', quality=84, method=6)
+    for n, t, k, g, q in BILDER:
+        bild(t).crop(k).resize(g, Image.LANCZOS).save(f'{HIER}/../bilder/{n}', quality=q, method=6)
 
 
 if __name__ == '__main__':

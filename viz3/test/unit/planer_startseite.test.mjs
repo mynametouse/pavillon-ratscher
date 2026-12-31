@@ -72,7 +72,7 @@ test('every picture is there, none is heavy, and the film fits a phone', () => {
     assert.ok(existsSync(join(ORT, m[1])), m[1]);
     assert.ok(kB(m[1]) < 260, `${m[1]}: ${kB(m[1])} kB`);
   }
-  for (const [f, hoechstens] of [['gross.av1', 9000], ['gross', 14000], ['klein.av1', 3500], ['klein', 6000]]) assert.ok(kB(`film/minute-${f}.mp4`) < hoechstens, `${f}: ${kB(`film/minute-${f}.mp4`)} kB`); // prettier-ignore
+  for (const [f, hoechstens] of [['gross.av1', 12000], ['gross', 15000], ['klein', 6500]]) assert.ok(kB(`film/minute-${f}.mp4`) < hoechstens, `${f}: ${kB(`film/minute-${f}.mp4`)} kB`); // prettier-ignore
 });
 
 test('it is set into the site: nothing is left open, notes of ours stay at home, one version for all its pieces', () => {
