@@ -138,8 +138,9 @@ export const GGPAPIER = (() => {
       const e = it.o.erd;
       if (e) q.erde = { ab: e.ab || 0, auf: e.auf || 0, hoch: Math.max(0, ...(e.mauer || []).map(m => m.hoch || 0)), lang: r2((e.mauer || []).reduce((s, m) => s + (m.lang || 0), 0)) }; // prettier-ignore
       if (f.breit) q.breit = r2(f.breit);
-      // (drawn freely: its middle line, which is what one stakes out)
-      if (it.o.f && !it.o.f.zu && it.o.f.b) q.achse = rund(GBFORM.welt(it, it.o.f.p));
+      // (drawn freely: its middle line, which is what one stakes out; the third number says that it has a corner there)
+      if (it.o.f && !it.o.f.zu && it.o.f.b)
+        q.achse = GBFORM.welt(it, it.o.f.p).map(p => [r2(p[0]), r2(p[1]), p[2] ? 1 : 0]);
       if (A && !Array.isArray(A) && !fertig) {
         q.arten = { ...A };
         for (const a of Object.keys(A)) if (!arten[a]) arten[a] = art(a);
@@ -229,7 +230,7 @@ export const GGPAPIER = (() => {
       amt: ort.bauamt || 'das Bauamt des Landkreises Hildburghausen',
     };
     // the heights a tape measure lies over: the ground of today and as it is shaped
-    D.boden = safe(() => ABSTECK.boden(D, window.FORMEN ? FORMEN.grund : null, boden), null);
+    D.boden = safe(() => ABSTECK.boden(D, window.FORMEN ? window.FORMEN.grund : null, boden), null);
     return D;
   }
   function art(k) {
@@ -572,10 +573,14 @@ export const GGPAPIER = (() => {
   // the same pegs as on the sheet, to tick off: a code to print and a link, for whoever has this function
   function handy(D, E) {
     if (!FUNKTIONEN.hat('abstecken')) return null;
-    const A = GGABSTECK.plan(D, E);
-    return A.n && A.ecken.length > 1
-      ? GGABSTECKLISTE.mappe(D, A, new URL(/\/planer(\/|$)/.test(location.pathname) ? 'abstecken.html' : 'planer/abstecken.html', location.href.split(/[?#]/)[0]).href)
-      : null; // prettier-ignore
+    const A = GGABSTECK.plan(D, E),
+      url = new URL(/\/planer(\/|$)/.test(location.pathname) ? 'abstecken.html' : 'planer/abstecken.html', location.href.split(/[?#]/)[0]), // prettier-ignore
+      S = window.SPRACHE;
+    if (!A.n || A.ecken.length < 2) return null;
+    if (!S || !S.an) return GGABSTECKLISTE.mappe(D, A, url.href);
+    // (in English: the other phone need not have chosen it, and its page knows no names of plants and pavings)
+    url.search = '?sprache=en';
+    return GGABSTECKLISTE.mappe({ ...D, titel: S.u(D.titel) }, { ...A, teile: A.teile.map(t => ({ ...t, Z: t.Z.map(z => ({ ...z, name: S.u(z.name) })) })) }, url.href); // prettier-ignore
   }
   // … and without the folder: the list itself, in a page of its own
   function abstecken() {

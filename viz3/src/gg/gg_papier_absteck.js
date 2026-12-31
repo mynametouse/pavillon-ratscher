@@ -49,7 +49,7 @@ export const GGABSTECK = (() => {
       auf = (x, y, r = 0) => x > B.x0 - r && x < B.x1 + r && y > B.y0 - r && y < B.y1 + r,
       weg = (L, zu, mehr) => `<path d="${zu ? P.pfad(L, S) : P.zug(L, S)}" ${mehr}/>`,
       zettel = R.zettel();
-    let h = P.kopf(S, 'gp-werk') + `<defs><clipPath id="${id}"><rect width="${f(S.w)}" height="${f(S.h)}"/></clipPath></defs><rect width="${f(S.w)}" height="${f(S.h)}" fill="#fff"/><g clip-path="url(#${id})">`; // prettier-ignore
+    let h = P.kopf(S, 'gp-absteck') + `<defs><clipPath id="${id}"><rect width="${f(S.w)}" height="${f(S.h)}"/></clipPath></defs><rect width="${f(S.w)}" height="${f(S.h)}" fill="#fff"/><g clip-path="url(#${id})">`; // prettier-ignore
     if (D.grenze.length > 2) h += weg(D.grenze, true, 'fill="#fdfdfb"');
     // today
     for (const w of D.alt.wege) for (const [c, b] of [['#c3c7bb', w.b / mm], ['#eceee8', w.b / mm - 0.3]]) h += weg(w.L, false, `fill="none" stroke="${c}" stroke-width="${f(max(0.2, b))}" stroke-linejoin="round"`); // prettier-ignore
@@ -87,15 +87,17 @@ export const GGABSTECK = (() => {
     // the corners: a disc beside each, away from the wall
     let mark = '';
     const scheibe = (x, y, b, hilf) => `<circle cx="${f(x)}" cy="${f(y)}" r="2.5" fill="${hilf ? '#fff' : TINTE}" stroke="${TINTE}" stroke-width=".35"/><text x="${f(x)}" y="${f(y)}" dy=".355em" text-anchor="middle" font-size="3.3" font-weight="700" fill="${hilf ? TINTE : '#fff'}">${b}</text>`; // prettier-ignore
+    // (what is written stays on the sheet: at its edge on the inner side)
+    const innerhalb = L => ((M) => (M.length ? M : L))(L.filter(({ k }) => k[0] > 0.3 && k[1] > 0.3 && k[2] < S.w - 0.3 && k[3] < S.h - 0.3)); // prettier-ignore
     for (const e of A.ecken) {
-      if (!auf(e.x, e.y, 3 * mm)) continue;
+      if (!auf(e.x, e.y)) continue;
       const x = S.X(e.x),
         y = S.Y(e.y),
         H = D.haus.find(b => !b.weg && b.P.some(p => hypot(p[0] - e.x, p[1] - e.y) < 0.1)),
         c = H ? GBFORM.mitte(H.P) : [e.x, e.y + 1],
         w = atan2(-(e.y - c[1]), e.x - c[0]),
         // (inside the building, where nothing else is drawn; outside where it is too small for that)
-        q = zettel.beste((H ? [PI, PI - 0.3, PI + 0.3, 0, 0.6, -0.6, 1.2, -1.2] : [0, 0.6, -0.6, 1.2, -1.2, 2, -2, PI]).map(v => ((u, t) => ({ x: u, y: t, k: [u - 2.6, t - 2.6, u + 2.6, t + 2.6] }))(x + Math.cos(w + v) * 4.4, y + Math.sin(w + v) * 4.4))); // prettier-ignore
+        q = zettel.beste(innerhalb((H ? [PI, PI - 0.3, PI + 0.3, 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.5, -2.5] : [0, 0.6, -0.6, 1.2, -1.2, 2, -2, PI]).map(v => ((u, t) => ({ x: u, y: t, k: [u - 2.6, t - 2.6, u + 2.6, t + 2.6] }))(x + Math.cos(w + v) * 4.4, y + Math.sin(w + v) * 4.4)))); // prettier-ignore
       zettel.dazu([x - 0.8, y - 0.8, x + 0.8, y + 0.8]);
       mark += `<path d="M${f(x)} ${f(y)}L${f(q.x)} ${f(q.y)}" stroke="${TINTE}" stroke-width=".3"/>${e.hilf ? `<path d="M${f(x)} ${f(y - 1.1)}l1 1.75h-2Z" fill="#fff" stroke="${TINTE}" stroke-width=".3"/>` : `<rect x="${f(x - 0.6)}" y="${f(y - 0.6)}" width="1.2" height="1.2" fill="${TINTE}"/>`}${scheibe(q.x, q.y, e.b, e.hilf)}`; // prettier-ignore
     }
@@ -103,7 +105,9 @@ export const GGABSTECK = (() => {
     const E = Z.flatMap(z => z.L.filter(e => !e.wie && auf(e.x, e.y, -2 * mm)).map(e => ({ z, e }))),
       gut = E.filter(({ e }) => e.q === 0 && !e.wand && A.paare[0] && [A.paare[0].i, A.paare[0].j].every(i => auf(A.ecken[i].x, A.ecken[i].y))),
       c0 = A.paare[0] ? A.paare[0].d : 1,
-      bsp = o.beispiel === false ? null : gut.map(q => ({ q, w: Math.abs(q.e.a - q.e.b) + Math.abs(min(q.e.a, q.e.b) - c0 * 0.8) })).sort((a, b) => a.w - b.w)[0]; // prettier-ignore
+      // (two tapes about equally long that cross as few other things as may be)
+      quer = e => [A.paare[0].i, A.paare[0].j].reduce((s, i) => s + E.filter(q => q.e !== e && A0.daneben([q.e.x, q.e.y], [[A.ecken[i].x, A.ecken[i].y], [e.x, e.y]], false) < 2.4 * mm).length, 0), // prettier-ignore
+      bsp = o.beispiel === false ? null : gut.map(q => ({ q, w: Math.abs(q.e.a - q.e.b) + Math.abs(min(q.e.a, q.e.b) - c0 * 0.8) + quer(q.e) * c0 * 0.12 })).sort((a, b) => a.w - b.w)[0]; // prettier-ignore
     if (bsp) {
       const { e } = bsp.q;
       for (const [k, v] of [
@@ -130,7 +134,7 @@ export const GGABSTECK = (() => {
         innen = z.form === 'umriss' || z.form === 'kasten' ? GBFORM.mitte(z.d.P) : null,
         w0 = innen ? atan2(-(innen[1] - e.y), innen[0] - e.x) : -PI / 4,
         // (into its own thing first: there it can only mean that)
-        q = zettel.beste([0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, PI].flatMap(v => [1, 1.6].map(r => [v, r])).concat([2.4, 3.3, 4.4].flatMap(r => [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI].map(v => [v, r]))).map(([v, r]) => ((u, t) => ({ x: u, y: t, k: [u - b / 2, t - gr * 0.42, u + b / 2, t + gr * 0.42] }))(x + Math.cos(w0 + v) * (r > 2 ? 1.6 * r : (b / 2 + 0.75) * r), y + Math.sin(w0 + v) * (r > 2 ? 1.6 * r : (gr * 0.42 + 0.75) * r)))); // prettier-ignore
+        q = zettel.beste(innerhalb([0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, PI].flatMap(v => [1, 1.6].map(r => [v, r])).concat([2.4, 3.3, 4.4].flatMap(r => [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI].map(v => [v, r]))).map(([v, r]) => ((u, t) => ({ x: u, y: t, k: [u - b / 2, t - gr * 0.42, u + b / 2, t + gr * 0.42] }))(x + Math.cos(w0 + v) * (r > 2 ? 1.6 * r : (b / 2 + 0.75) * r), y + Math.sin(w0 + v) * (r > 2 ? 1.6 * r : (gr * 0.42 + 0.75) * r))))); // prettier-ignore
       if (hypot(q.x - x, q.y - y) > b / 2 + 1.7)
         mark += `<path d="M${f(x)} ${f(y)}L${f(q.x)} ${f(q.y)}" stroke="${LEISE}" stroke-width=".1"/>`;
       mark += `<circle cx="${f(x)}" cy="${f(y)}" r=".55" fill="${z.form === 'baum' ? '#2f4a17' : TINTE}" stroke="#fff" stroke-width=".16"/>` + P.text(q.x, q.y, e.id, { gr, farbe: z.form === 'baum' ? '#2f4a17' : TINTE, fett: true, hof: 0.6 }); // prettier-ignore
@@ -161,7 +165,8 @@ export const GGABSTECK = (() => {
       H = 231,
       eins = R.massstab(K[2] - K[0], K[3] - K[1], W - 6, H - 6, [50, 75, 100, 150, 200, 250]),
       um = q => ({ m: q, x0: (K[0] + K[2]) / 2 - (W * q) / 2000, x1: (K[0] + K[2]) / 2 + (W * q) / 2000, y0: (K[1] + K[3]) / 2 - (min(H, ((K[3] - K[1]) * 1000) / q + 18) * q) / 2000, y1: (K[1] + K[3]) / 2 + (min(H, ((K[3] - K[1]) * 1000) / q + 18) * q) / 2000 }); // prettier-ignore
-    if (eins <= 250) return blatt('Abstecken', mitFuss(zeichnung(D, A, um(eins))), 'werk', eins);
+    if (eins <= 250)
+      return blatt('Abstecken', mitFuss(zeichnung(D, A, um(eins))), 'werk', eins, 'Wo jeder Pflock hinkommt');
     const T = L.filter(B => A.teile.some(t => t.Z.some(z => z.L.some(e => !e.wie && e.x > B.x0 && e.x < B.x1 && e.y > B.y0 && e.y < B.y1)))); // prettier-ignore
     return T.map((B, i) => blatt('Abstecken', mitFuss(zeichnung(D, A, B, { id: i })), 'werk', m, alle.length > 1 ? `Teil ${i + 1} von ${T.length}` : '')).join(''); // prettier-ignore
   }
@@ -202,19 +207,29 @@ export const GGABSTECK = (() => {
       zugleich = max(...A.teile.map(t => t.Z.reduce((s, z) => s + z.L.filter(e => !e.wie).length, 0))),
       C = (handy && handy.codes) || [],
       viele = C.length > 1,
+      // how exact this is, in whole centimetres (a tape is read to one, and gives a little)
+      G = A.teile.flatMap(t => t.Z.flatMap(z => z.L.filter(e => !e.wie && e.fehler >= 0).map(e => e.fehler))).sort((a, b) => a - b), // prettier-ignore
+      genau = i => Math.ceil(G[i] * 100),
       code = c => `<figure style="width:${m2(c.mm).replace(',', '.')}mm">${c.svg}${c.name ? `<figcaption>${esc(c.name)}</figcaption>` : ''}</figure>`,
       codes = `<p><b>Zum Abhaken am Handy</b>${viele ? 'Diese Muster enthalten dieselben Pflöcke, jedes für seinen Teil der Arbeit' : 'Das Muster enthält alle Pflöcke dieser Liste'}. Halt die Kamera darauf und tippe auf den Link.</p>`,
-      schritte = `<ol><li>Zwei halten je ein Maßband an die genannten Ecken, unten an der Wand.</li><li>Du ziehst beide Bänder straff, bis sich die zwei Längen treffen. Dort kommt der Pflock hin.</li><li>Gerade Linien mit der Schnur verbinden, runde mit dem Schlauch, dann mit Sand nachziehen.</li></ol>`; // prettier-ignore
-    return `<h2>Abstecken: die Maße</h2>
+      probe = [
+        'Stimmt eine Länge nicht auf zehn Zentimeter, steht das Haus im Plan nicht ganz richtig, und alle Maße hängen daran.',
+        C.length ? 'Trag die gemessene Länge am Handy ein, dann rechnet es alles um.' : 'Dann bessere zuerst das Haus im Plan nach und druck neu.', // prettier-ignore
+        G.length > 3 && `So genau wird es, geschätzt: die Hälfte der Pflöcke auf ${genau(G.length >> 1)}\u00a0cm, alle auf ${genau(G.length - 1)}\u00a0cm.`, // prettier-ignore
+        hilf && 'Die Hilfspflöcke bleiben stehen, bis alles fertig ist: Von ihnen misst du weiter, wo es vom Haus zu weit wäre.', // prettier-ignore
+        A.schraeg && 'Der Garten ist geneigt: Die Längen sind so gerechnet, wie ein straffes Band am Boden liegt.',
+      ],
+      schritte = `<ol><li>Bei jedem Pflock stehen zwei Ecken. Dort hält je einer ein Maßband an, unten an der Wand.</li><li>Du ziehst beide Bänder straff, bis sich die zwei Längen treffen. Dort kommt der Pflock hin.</li><li>Gerade Linien mit der Schnur verbinden, runde mit dem Schlauch, dann mit Sand nachziehen.</li></ol>`; // prettier-ignore
+    return `<h2>Abstecken: die Maße in Metern</h2>
 <p>Du brauchst zwei Maßbänder von ${band}\u00a0m, ${zugleich} Pflöcke (so viele stehen höchstens zugleich), Maurerschnur, einen Gartenschlauch und hellen Sand.</p>
 <div class="ab-so${C.length === 1 ? ' eins' : ''}"><div>${FIGUR}${schritte}</div>${C.length === 1 ? `<div class="ab-c">${code(C[0])}${codes}</div>` : ''}</div>${viele ? `<div class="ab-c viele">${codes}${C.map(code).join('')}</div>` : ''}
 <h3>Zuerst die Ecken</h3><ul class="ab-e">${A.ecken.map(ecke).join('')}</ul>
-<p><b>Zur Probe:</b> ${und(A.paare.filter(p => !A.ecken[p.i].hilf && !A.ecken[p.j].hilf).map(p => `von ${A.ecken[p.i].b} nach ${A.ecken[p.j].b} ${m2(p.d)} m`))}. Stimmt eine Länge nicht auf zehn Zentimeter, steht das Haus im Plan nicht ganz richtig, und alle Maße hängen daran. ${C.length ? 'Trag die gemessene Länge am Handy ein, dann rechnet es alles um.' : 'Dann bessere zuerst das Haus im Plan nach und druck neu.'}${hilf ? ' Die Hilfspflöcke bleiben stehen, bis alles fertig ist: Von ihnen misst du weiter, wo es vom Haus zu weit wäre.' : ''}${A.schraeg ? ' Der Garten ist geneigt: Die Längen sind so gerechnet, wie ein straffes Band am Boden liegt.' : ''}</p>
+<p><b>Zur Probe:</b> ${und(A.paare.filter(p => !A.ecken[p.i].hilf && !A.ecken[p.j].hilf).map(p => `von ${A.ecken[p.i].b} nach ${A.ecken[p.j].b} ${m2(p.d)} m`))}. ${probe.filter(Boolean).join(' ')}</p>
 <ul class="ab">${A.teile.map(t => buendel(t.Z).map((G, i) => block(G, i ? '' : t.name)).join('')).join('')}</ul>`; // prettier-ignore
   }
   const CSS = `.ab-so{margin:0 0 5mm}.ab-so>div:first-child{display:flex;gap:7mm;align-items:center}.ab-so svg{flex:none}.ab-so ol{flex:1;margin:0;padding-left:5mm}.ab-so li{margin:0 0 1.2mm;padding-left:1mm}.ab-so.eins{display:flex;gap:8mm;justify-content:space-between}.ab-so.eins>div:first-child{flex:1;flex-direction:column;gap:5mm;align-items:flex-start}.ab-so.eins ol{flex:none}.ab-c{flex:none}.ab-c figure{margin:0 0 1mm}.ab-c figure svg{display:block;width:100%;height:auto}.fluss .ab-c p,.folge .ab-c p{margin:0 1.5mm;font-size:8.2pt;line-height:1.35}.ab-c p b{display:block;font-size:9.4pt;color:#23241f}.ab-so.eins .ab-c{width:min-content}.ab-c.viele{display:flex;flex-wrap:wrap;gap:2mm .8mm;margin:0 -1.5mm 5mm}.ab-c.viele figure{flex:0 0 auto;min-width:62mm}.ab-c.viele p{flex:0 0 100%;max-width:none}.ab-c.viele figcaption{white-space:pre-line;margin:.6mm 1.5mm 0;font-size:8pt;line-height:1.3}
 .ab-e{list-style:none;margin:0 0 3mm;padding:0;columns:3;column-gap:6mm}.ab-e li{display:flex;gap:2mm;align-items:center;padding:.7mm 0;break-inside:avoid}.eck{display:inline-flex;flex:none;align-items:center;justify-content:center;width:5mm;height:5mm;border:.35mm solid #23241f;border-radius:50%;background:#23241f;color:#fff;font-size:8pt;line-height:1}.eck.hilf{background:#fff;color:#23241f}
-.ab{list-style:none;margin:0 0 5mm;padding:0;columns:4;column-gap:5mm}.ab>li{break-inside:avoid;padding:1.2mm 0 1.4mm;border-top:.18mm solid #dcdfd5}.ab>li.neu{padding-top:0;border-top:0}.fluss .ab h3,.folge .ab h3{margin:0 0 1.2mm;padding:2.4mm 0 .9mm;border-bottom:.35mm solid #23241f}.ab h4{display:flex;gap:1.4mm;align-items:baseline;margin:0 0 .4mm;font-size:8.2pt;font-weight:600;line-height:1.25}.ab h4 .nr{flex:none}.ab h4 span{min-width:0;hyphens:auto;overflow-wrap:break-word}.ab small{font-size:7.6pt;font-weight:400;color:#5f635a}.ab .nr{transform:scale(.86);margin:-.3mm -.2mm}
+.ab{list-style:none;margin:0 0 5mm;padding:0;columns:4;column-gap:5mm}.ab>li{break-inside:avoid;padding:1.2mm 0 1.4mm;border-top:.18mm solid #dcdfd5}.ab>li.neu{padding-top:0;border-top:0}.fluss .ab h3,.folge .ab h3{margin:0 0 1.2mm;padding:2.4mm 0 .9mm;border-bottom:.35mm solid #23241f}.ab h4{display:flex;gap:1.4mm;align-items:baseline;margin:0 0 .4mm;font-size:8.2pt;font-weight:600;line-height:1.25}.ab h4 .nr{flex:none}.ab h4 span{min-width:0;hyphens:auto;overflow-wrap:break-word}.ab small{hyphens:manual;font-size:7.6pt;font-weight:400;color:#5f635a}.ab .nr{transform:scale(.86);margin:-.3mm -.2mm}
 .ab p{display:flex;gap:1.6mm;align-items:baseline;margin:0;padding:.28mm 0;line-height:1.25;max-width:none;color:#23241f}.ab p>b{width:7.6mm;flex:none}.ab p>span{flex:1;white-space:nowrap}.ab p>span b{margin-right:.8mm;color:#5f635a;font-weight:600}.ab p>span.w{white-space:normal;font-size:8pt}.ab p>span.w b{margin:0}.ab p>i{flex:none;align-self:center;width:2.6mm;height:2.6mm;border:.2mm solid #8a8e83;border-radius:.5mm}.ab p.da,.ab p.da b{color:#5f635a}.ab .rest{display:block;margin-top:.4mm}.ab hr{height:0;margin:.7mm 0 .7mm 9.2mm;border:0;border-top:.18mm dotted #a9ada0}.ab>li.viel{break-inside:auto}.ab .viel h4{break-after:avoid}`;
   return { plan, blaetter, masse, reihe, zeichnung, CSS };
 })();

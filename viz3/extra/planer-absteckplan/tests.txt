@@ -1,0 +1,5 @@
+# staking the garden out with two tapes (docs/planer/absteckplan.md): on planer/absteckplan only this runs, in the browsers of iPhone and Firefox too, because the list is made for the phone.
+# „#website“ fetches the pictures and models of the website first. The rest of the printed folder: planer_papier in viz3/planer/tests.txt
+#website
+#browser firefox webkit
+planer_absteck

@@ -30,11 +30,16 @@ export const GGABSTECKLISTE = (() => {
     cm = v => (v >= 0.995 ? de(v).replace(/,?0+$/, '') + '\u00a0m' : round(v * 100) + '\u00a0cm'),
     qm = v => (v >= 9.95 ? String(round(v)) : de(round(v * 10) / 10, 1).replace(/,0$/, '')) + '\u00a0m²',
     kreis = n => `<i class="nr">${n}</i>`,
-    AM = { Haus: 'am Haus', Grenze: 'an der Grenze', Hecke: 'an der Hecke', Mauer: 'an der Mauer', Zaun: 'am Zaun', Weg: 'am Weg', Terrasse: 'an der Terrasse', Hof: 'am Hof', Stellplatz: 'am Stellplatz', Nachbarhaus: 'am Nachbarhaus' }; // prettier-ignore
-  const sicher = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    AM = { Haus: 'am Haus', Grenze: 'an der Grenze', Hecke: 'an der Hecke', Mauer: 'an der Mauer', Zaun: 'am Zaun', Weg: 'am Weg', Terrasse: 'an der Terrasse', Hof: 'am Hof', Stellplatz: 'am Stellplatz', Nachbarhaus: 'am Nachbarhaus', Garage: 'an der Garage', Carport: 'am Carport', Schuppen: 'am Schuppen', Stall: 'am Stall', Scheune: 'an der Scheune', Werkstatt: 'an der Werkstatt', Laube: 'an der Laube', Bungalow: 'am Bungalow' }; // prettier-ignore
   // what the edge of a thing lies against: „am Haus, am Weg und an 3, 14“
   function an(z) {
-    const alt = [...new Set(z.an.filter(w => !w.nr).map(w => AM[w.name] || `an: ${sicher(w.name)}`))],
+    const alt = [
+        ...new Set(
+          z.an
+            .filter(w => !w.nr)
+            .map(w => AM[w.name] || (/^[A-ZÄÖÜ][a-zäöüß]+haus$/.test(w.name) ? 'am ' + w.name : 'am Gebäude'))
+        ),
+      ],
       nr = [...new Set(z.an.filter(w => w.nr).map(w => w.nr))].sort((a, b) => a - b).map(kreis);
     return und([...alt, ...(nr.length ? ['an ' + nr.join('')] : [])]);
   }
@@ -42,7 +47,7 @@ export const GGABSTECKLISTE = (() => {
     if (z.form === 'rundum') return { art: `wie ${kreis(z.um.nr)}, ringsum ${cm(z.um.rand)} größer` };
     if (z.form === 'baum') return { art: '' };
     if (z.form === 'kreis') return { art: `Mitte, dann mit der Schnur ${cm(z.r)} rundherum` };
-    if (z.form === 'kasten') return { art: z.probe ? `alle Ecken, zur Probe schräg ${cm(z.probe)}` : `lange Kante ${cm(z.b)}, ${cm(z.tief)} tief` }; // prettier-ignore
+    if (z.form === 'kasten') return { art: z.probe ? `vier Ecken, Diagonale ${cm(z.probe)} zur Probe` : `lange Kante ${cm(z.b)}, ${cm(z.tief)} tief` }; // prettier-ignore
     if (z.form === 'linie') return { art: z.L.length ? `Mittellinie, ${cm(z.b)} breit` : `liegt auf ${kreis((z.an[0] || {}).nr || '')}` }; // prettier-ignore
     if (!z.L.length) return { art: `ohne Pflock, liegt ${an(z)}` };
     return { art: z.m2 ? qm(z.m2) : '', rest: z.an.length ? `sonst ${an(z)}` : '' };
@@ -396,7 +401,7 @@ export const GGABSTECKLISTE = (() => {
       .map(([a, b]) => (a === b ? a : b === a + 1 ? `${a}, ${b}` : `${a} bis ${b}`))
       .join(', ');
   function mappe(D, A, adresse) {
-    const mach = (w, name) => ((c) => c && { name, svg: bild(c), n: c.n, mm: (c.n + 6) * FELD })(code(adresse, w)), // prettier-ignore
+    const mach = (w, name) => ((c) => c && { name, svg: bild(c), n: c.n, mm: max(45, (c.n + 6) * FELD) })(code(adresse, w)), // prettier-ignore
       link = adresse + '#' + wort(packe(D, A)),
       ganz = wort(packe(D, A), true);
     if (passt(adresse, ganz, PLATZ[0])) return { link, codes: [mach(ganz, '')].filter(Boolean) };

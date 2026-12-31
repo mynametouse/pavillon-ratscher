@@ -215,7 +215,7 @@ function liste() {
     E(
       'div',
       { class: 'links' },
-      E('header', { class: 'kopf' }, E('h1', {}, T.garten), E('p', {}, `${T.entwurf ? T.entwurf + ', ' : ''}Stand ${datum(T.tag)}`)), // prettier-ignore
+      E('header', { class: 'kopf' }, E('h1', { translate: 'no' }, T.garten), E('p', {}, `${T.entwurf ? T.entwurf + ', ' : ''}Stand ${datum(T.tag)}`)), // prettier-ignore
       breit.matches && oben,
       code &&
         E(

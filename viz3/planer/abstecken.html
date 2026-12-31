@@ -20,7 +20,10 @@ h1, h2, h3 { font-family: 'Zen Kaku Gothic New', 'IBM Plex Sans', system-ui, san
 button, input { font: inherit; color: inherit }
 button { cursor: pointer; touch-action: manipulation }
 :focus-visible { outline: 3px solid #8fa76a; outline-offset: 2px }
-.kopf { padding: 14px 16px 10px; padding-top: max(14px, env(safe-area-inset-top)) }
+.kopf { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 14px 16px 10px; padding-top: max(14px, env(safe-area-inset-top)) }
+.kopf h1, .kopf p { grid-column: 1 }
+/* (the switch of the language puts itself here) */
+.kopf .gp-sprache:not(.mresume) { grid-area: 1 / 2 / span 2; height: 44px; border-radius: 6px }
 .kopf h1 { font-size: 21px }
 .kopf p { color: var(--leise); font-size: 15px }
 .eck { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border: 2px solid var(--tinte); border-radius: 50%; background: var(--tinte); color: #fff; font: 700 1em/1 'IBM Plex Sans', system-ui, sans-serif }
@@ -83,7 +86,7 @@ ul { padding: 0; list-style: none }
 .aufs { display: none }
 .muster { max-width: none; padding: 20px 24px; border: 0; border-radius: 8px; text-align: center }
 .muster::backdrop { background: rgba(35, 36, 31, .6) }
-.muster svg { display: block; width: min(76vh, 88vw); height: min(76vh, 88vw) }
+.muster svg { display: block; width: min(76vh, 88vw); height: min(76vh, 88vw); margin: 0 auto }
 .muster p { padding: 0 0 12px }
 .muster button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--tinte); color: #fff; font-weight: 600 }
 .leer { max-width: 34em; margin: 0 auto; padding: 48px 20px }
