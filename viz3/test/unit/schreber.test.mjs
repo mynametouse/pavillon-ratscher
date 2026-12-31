@@ -12,80 +12,119 @@ const zufall =
   () =>
     (s = (s * 16807) % 2147483647) / 2147483647;
 
-test('the net: nine weights at a time give the same as one at a time, with steps and with gaps', () => {
-  const z = zufall(3),
+// a net with made-up weights as the file has them, and its answer reckoned by the book: every weight by itself. F: [name, maps out, maps in, k, step, gap]
+function buchnetz(F, s) {
+  const z = zufall(s),
     lagen = [],
     teile = [],
     G = {};
   let an = 0;
-  // (the ten layers of the net, only narrower)
-  for (const [name, aus, ein, k, schritt, weit] of [
-    ['a', 3, 3, 3, 1, 1],
-    ['b', 4, 3, 3, 2, 1],
-    ['c', 5, 4, 3, 1, 1],
-    ['d', 6, 5, 3, 2, 1],
-    ['e', 6, 6, 3, 1, 2],
-    ['f', 6, 6, 3, 1, 4],
-    ['g', 6, 6, 3, 1, 8],
-    ['h', 6, 6, 3, 1, 2],
-    ['i', 4, 11, 3, 1, 1],
-    ['z', 2, 4, 1, 1, 1],
-  ]) {
-    // prettier-ignore
+  for (const [name, aus, ein, k, schritt, weit] of F) {
     const n = aus * ein * k * k,
       q = Int8Array.from({ length: n }, () => Math.round(z() * 254 - 127)),
       s = Float32Array.from({ length: aus }, () => 0.002 + 0.004 * z()),
       b = Float32Array.from({ length: aus }, () => z() - 0.5),
-      rand = (4 - (n % 4)) % 4;
+      rand = (4 - (n % 4)) % 4,
+      w = Float32Array.from(q, (v, i) => v * s[Math.floor(i / (ein * k * k))]);
     teile.push(q, new Uint8Array(rand), s, b);
     lagen.push({ name, form: [aus, ein, k, k], an, skala: an + n + rand, schritt, weit });
-    G[name] = {
-      aus,
-      ein,
-      k,
-      schritt,
-      weit,
-      w: Float32Array.from(q, (v, i) => v * s[Math.floor(i / (ein * k * k))]),
-      b,
-    };
+    G[name] = { aus, ein, k, schritt, weit, w, b };
     an += n + rand + 8 * aus;
   }
   const bytes = new Uint8Array(an);
   let o = 0;
   for (const t of teile) (bytes.set(new Uint8Array(t.buffer), o), (o += t.byteLength));
-  const n = 40,
-    x = Float32Array.from({ length: 3 * n * n }, () => z() * 2 - 1);
-  // the same by the book
-  const falte = ({ aus, ein, k, schritt, weit, w, b }, F, m, relu = true) => {
-    const h = Math.ceil(m / schritt),
-      A = new Float32Array(aus * h * h),
-      r = (k - 1) / 2;
-    for (let c = 0; c < aus; c++)
-      for (let j = 0; j < h; j++)
-        for (let i = 0; i < h; i++) {
-          let s = b[c];
-          for (let e = 0; e < ein; e++)
-            for (let v = 0; v < k; v++)
-              for (let u = 0; u < k; u++) {
-                const y = j * schritt + (v - r) * weit,
-                  q = i * schritt + (u - r) * weit;
-                if (y >= 0 && q >= 0 && y < m && q < m) s += w[((c * ein + e) * k + v) * k + u] * F[(e * m + y) * m + q]; // prettier-ignore
-              }
-          A[(c * h + j) * h + i] = relu ? Math.max(0, s) : s;
-        }
-    return A;
+  const falte = (name, F, m, relu = true) => {
+      const { aus, ein, k, schritt, weit, w, b } = G[name],
+        h = Math.ceil(m / schritt),
+        A = new Float32Array(aus * h * h),
+        r = (k - 1) / 2;
+      for (let c = 0; c < aus; c++)
+        for (let j = 0; j < h; j++)
+          for (let i = 0; i < h; i++) {
+            let s = b[c];
+            for (let e = 0; e < ein; e++)
+              for (let v = 0; v < k; v++)
+                for (let u = 0; u < k; u++) {
+                  const y = j * schritt + (v - r) * weit,
+                    q = i * schritt + (u - r) * weit;
+                  if (y >= 0 && q >= 0 && y < m && q < m) s += w[((c * ein + e) * k + v) * k + u] * F[(e * m + y) * m + q]; // prettier-ignore
+                }
+            A[(c * h + j) * h + i] = relu ? Math.max(0, s) : s;
+          }
+      return A;
+    },
+    dazu = (t, name, m) => falte(name, t, m).map((v, i) => v + t[i]),
+    // twice as large, every cell four times
+    doppelt = (t, m) => Float32Array.from({ length: 4 * t.length }, (_, q) => { const c = Math.floor(q / (4 * m * m)), j = Math.floor(q / (2 * m)) % (2 * m), i = q % (2 * m); return t[(c * m + (j >> 1)) * m + (i >> 1)]; }), // prettier-ignore
+    samt = (a, b) => Float32Array.from({ length: a.length + b.length }, (_, i) => (i < a.length ? a[i] : b[i - a.length])); // prettier-ignore
+  return { lagen, bytes: bytes.buffer, falte, dazu, doppelt, samt, z };
+}
+const nah = (ist, soll, was) => {
+  assert.equal(ist.length, soll.length, was);
+  for (let i = 0; i < soll.length; i++) assert.ok(Math.abs(ist[i] - soll[i]) < 1e-4, `${was} ${i}: ${ist[i]} ${soll[i]}`); // prettier-ignore
+};
+const sigma = v => 1 / (1 + Math.exp(-v)),
+  // a browser without WebAssembly (or one that knows no four numbers at a time)
+  ohneKern = fn => {
+    const W = globalThis.WebAssembly;
+    delete globalThis.WebAssembly;
+    try {
+      return fn();
+    } finally {
+      globalThis.WebAssembly = W;
+    }
   };
-  const k = falte(G.c, falte(G.b, falte(G.a, x, n), n), 20);
-  let t = falte(G.d, k, 20);
-  for (const l of 'efgh') t = falte(G[l], t, 10).map((v, i) => v + t[i]);
-  const Z = new Float32Array(11 * 400);
-  for (let c = 0; c < 6; c++) for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) Z[(c * 20 + j) * 20 + i] = t[(c * 10 + (j >> 1)) * 10 + (i >> 1)]; // prettier-ignore
-  Z.set(k, 6 * 400);
-  const soll = falte(G.z, falte(G.i, Z, 20), 20, false).map(v => 1 / (1 + Math.exp(-v))),
-    ist = SCHREBERNETZ.rechne(x, n, lagen, bytes.buffer);
-  assert.equal(ist.n, 20);
-  assert.equal(ist.kante.length, 400);
-  for (let i = 0; i < 400; i++) assert.ok(Math.abs(ist.kante[i] - soll[i]) < 1e-4 && Math.abs(ist.innen[i] - soll[400 + i]) < 1e-4, `${i}: ${ist.kante[i]} ${soll[i]}`); // prettier-ignore
+
+test('the net of two scales: nine weights at a time give the same as one at a time, with steps and with gaps', () => {
+  const B = buchnetz([['a', 3, 3, 3, 1, 1], ['b', 4, 3, 3, 2, 1], ['c', 5, 4, 3, 1, 1], ['d', 6, 5, 3, 2, 1], ['e', 6, 6, 3, 1, 2], ['f', 6, 6, 3, 1, 4], ['g', 6, 6, 3, 1, 8], ['h', 6, 6, 3, 1, 2], ['i', 4, 11, 3, 1, 1], ['z', 2, 4, 1, 1, 1]], 3), // prettier-ignore
+    n = 40,
+    x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
+    k = B.falte('c', B.falte('b', B.falte('a', x, n), n), 20);
+  let t = B.falte('d', k, 20);
+  for (const l of 'efgh') t = B.dazu(t, l, 10);
+  const soll = B.falte('z', B.falte('i', B.samt(B.doppelt(t, 10), k), 20), 20, false).map(sigma),
+    rechne = () => SCHREBERNETZ.rechne(x, n, B.lagen, B.bytes);
+  for (const ist of [rechne(), ohneKern(rechne)]) {
+    assert.equal(ist.n, 20);
+    nah(ist.kante, soll.slice(0, 400), 'kante');
+    nah(ist.innen, soll.slice(400), 'innen');
+    assert.equal(ist.mein, undefined);
+  }
+});
+
+test('the net of three scales: it is told where the click is, and answers for the hut and for the one garden as well', () => {
+  const B = buchnetz([['a', 3, 3, 3, 1, 1], ['b', 4, 3, 3, 2, 1], ['c', 5, 4, 3, 1, 1], ['d', 6, 5, 3, 2, 1], ['p', 6, 8, 1, 1, 1], ['e', 6, 6, 3, 1, 2], ['f', 6, 6, 3, 1, 4], ['u', 7, 6, 3, 2, 1], ['v', 7, 7, 3, 1, 1], ['w', 7, 7, 3, 1, 2], ['x', 7, 7, 3, 1, 4], ['y', 6, 7, 1, 1, 1], ['g', 6, 6, 3, 1, 1], ['h', 6, 6, 3, 1, 2], ['i', 5, 11, 3, 1, 1], ['z', 4, 5, 1, 1, 1]], 5), // prettier-ignore
+    n = 40,
+    x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
+    k = B.falte('c', B.falte('b', B.falte('a', x, n), n), 20),
+    // rings round the middle of the piece, by metres: it always is 72 m wide
+    ring = weit => Float32Array.from({ length: 100 }, (_, q) => Math.exp(-(((Math.hypot((q % 10) + 0.5 - 5, Math.floor(q / 10) + 0.5 - 5) * 7.2) / weit) ** 2))); // prettier-ignore
+  let t = B.falte('p', B.samt(B.samt(B.falte('d', k, 20), ring(4)), ring(11)), 10);
+  for (const l of 'ef') t = B.dazu(t, l, 10);
+  let u = B.falte('u', t, 10);
+  for (const l of 'vwx') u = B.dazu(u, l, 5);
+  const g = B.doppelt(B.falte('y', u, 5), 5);
+  t = t.map((v, i) => v + g[i]);
+  for (const l of 'gh') t = B.dazu(t, l, 10);
+  const soll = B.falte('z', B.falte('i', B.samt(B.doppelt(t, 10), k), 20), 20, false).map(sigma),
+    rechne = () => SCHREBERNETZ.rechne(x, n, B.lagen, B.bytes);
+  for (const ist of [rechne(), ohneKern(rechne)]) {
+    assert.equal(ist.n, 20);
+    ['kante', 'innen', 'laube', 'mein'].forEach((name, i) => nah(ist[name] || [], soll.slice(400 * i, 400 * i + 400), name)); // prettier-ignore
+  }
+});
+
+test('where the browser can, the small kernel reckons several times as fast as plain JavaScript', () => {
+  const B = buchnetz([['a', 8, 3, 3, 1, 1], ['b', 24, 8, 3, 2, 1], ['c', 32, 24, 3, 1, 1], ['d', 40, 32, 3, 2, 1], ['e', 40, 40, 3, 1, 2], ['f', 40, 40, 3, 1, 4], ['g', 40, 40, 3, 1, 8], ['h', 40, 40, 3, 1, 2], ['i', 24, 72, 3, 1, 1], ['z', 2, 24, 1, 1, 1]], 9), // prettier-ignore
+    n = 96,
+    x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
+    rechne = () => SCHREBERNETZ.rechne(x, n, B.lagen, B.bytes),
+    // (the best of three: the machine has other things to do as well)
+    dauer = fn => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); fn(); return performance.now() - t; })), // prettier-ignore
+    schnell = dauer(rechne),
+    langsam = dauer(() => ohneKern(rechne));
+  assert.ok(schnell * 2.5 < langsam, `${schnell.toFixed(0)} ms, without ${langsam.toFixed(0)} ms`);
 });
 
 test('a photo in bright sun and the same one in haze say the same to the net', () => {
