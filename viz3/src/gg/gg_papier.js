@@ -44,6 +44,10 @@ import { GGSTIMMUNG } from './gg_stimmung.js';
 import { GGRUNDREIN } from './gg_rundgang_rein.js';
 import { GGRUNDGANG } from './gg_rundgang.js';
 import { GGPAPIERREIN as REIN } from './gg_papier_rein.js';
+import { GGABSTECKREIN as ABSTECK } from './gg_papier_absteck_rein.js';
+import { GGABSTECK } from './gg_papier_absteck.js';
+import { GGABSTECKLISTE } from './gg_papier_absteck_liste.js';
+import { FUNKTIONEN } from '../grund/funktionen.js';
 import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
 import { GGPAPIERBLATT as BLATT } from './gg_papier_blatt.js';
 import { GGDATEN } from './gg_dinge_daten.js';
@@ -134,6 +138,8 @@ export const GGPAPIER = (() => {
       const e = it.o.erd;
       if (e) q.erde = { ab: e.ab || 0, auf: e.auf || 0, hoch: Math.max(0, ...(e.mauer || []).map(m => m.hoch || 0)), lang: r2((e.mauer || []).reduce((s, m) => s + (m.lang || 0), 0)) }; // prettier-ignore
       if (f.breit) q.breit = r2(f.breit);
+      // (drawn freely: its middle line, which is what one stakes out)
+      if (it.o.f && !it.o.f.zu && it.o.f.b) q.achse = rund(GBFORM.welt(it, it.o.f.p));
       if (A && !Array.isArray(A) && !fertig) {
         q.arten = { ...A };
         for (const a of Object.keys(A)) if (!arten[a]) arten[a] = art(a);
@@ -174,7 +180,7 @@ export const GGPAPIER = (() => {
     const s = R.gesamt,
       gruen = gehoelze.reduce((n, g) => n + g.eur, 0),
       gefaellt = safe(() => (GBBEST.baeume || []).map(i => GBBEST.baum(i)).filter(Boolean), []);
-    return {
+    const D = {
       name,
       entwurf: k,
       titel: safe(() => GBAU.draftName(k), '') || '',
@@ -222,6 +228,9 @@ export const GGPAPIER = (() => {
       quellen: safe(() => (M.quellen ? M.quellen().map(REIN.quelle) : []), []),
       amt: ort.bauamt || 'das Bauamt des Landkreises Hildburghausen',
     };
+    // the heights a tape measure lies over: the ground of today and as it is shaped
+    D.boden = safe(() => ABSTECK.boden(D, window.FORMEN ? FORMEN.grund : null, boden), null);
+    return D;
   }
   function art(k) {
     const a = GBARTEN[k] || {},
@@ -559,6 +568,23 @@ export const GGPAPIER = (() => {
       S.ms = Math.round(performance.now() - t0);
     }
   }
+  // ---------------- staking out on the phone (gg_papier_absteck_liste.js) ----------------
+  // the same pegs as on the sheet, to tick off: a code to print and a link, for whoever has this function
+  function handy(D, E) {
+    if (!FUNKTIONEN.hat('abstecken')) return null;
+    const A = GGABSTECK.plan(D, E);
+    return A.n && A.ecken.length > 1
+      ? GGABSTECKLISTE.mappe(D, A, new URL(/\/planer(\/|$)/.test(location.pathname) ? 'abstecken.html' : 'planer/abstecken.html', location.href.split(/[?#]/)[0]).href)
+      : null; // prettier-ignore
+  }
+  // … and without the folder: the list itself, in a page of its own
+  function abstecken() {
+    const D = lies(),
+      h = handy(D, { Z: REIN.sorten(D) });
+    if (!h) return (toast('In diesem Entwurf gibt es noch nichts abzustecken.', 2600), false);
+    window.open(h.link, '_blank');
+    return true;
+  }
   // the button: the window first (a browser opens one only on the click), with a word on how far it is, then the document in it. While one is being made a second click
   // shows that one; after its window was closed the next one begins when the pictures of the first have put the day back
   let offen = null,
@@ -612,7 +638,7 @@ export const GGPAPIER = (() => {
         });
       });
     if (!B || w.closed) return;
-    schreibe(BLATT.heft(D, E, B, { schrift }));
+    schreibe(BLATT.heft(D, E, B, { schrift, handy: safe(() => handy(D, E), null) }));
     // (the height of a line is only right once its typeface is there)
     await Promise.race([safe(() => w.document.fonts.ready, null), new Promise(r => setTimeout(r, 4000))]);
     BLATT.umbruch(w.document);
@@ -621,9 +647,10 @@ export const GGPAPIER = (() => {
   }
   // its words and drawings without a picture, at once (the tests read them)
   function html() {
-    const D = lies();
-    return BLATT.heft(D, BLATT.entwurf(D), {}, {});
+    const D = lies(),
+      E = BLATT.entwurf(D);
+    return BLATT.heft(D, E, {}, { handy: safe(() => handy(D, E), null) });
   }
-  return { S, html, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, artName, mit: M };
+  return { S, html, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, abstecken, artName, mit: M };
 })();
 window.GGPAPIER = GGPAPIER;
