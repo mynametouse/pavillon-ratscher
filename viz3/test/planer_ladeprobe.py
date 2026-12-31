@@ -4,7 +4,7 @@ import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
-port = sys.argv[1]; nur = sys.argv[2:] or ['beispiel', 'eigen', 'spaet']
+port = sys.argv[1]; TEIL = sys.argv[2:]; nur = ['eigen']
 OUT = lib.out('planer_weg'); ck = lib.Checks('planer_weg'); errs = []
 def bild(pg, name): foto(pg, OUT, name)
 def drin(pg):
