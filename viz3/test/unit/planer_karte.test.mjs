@@ -306,10 +306,46 @@ test('the search did not get through: one more try a second later, not when the 
   assert.ok(z1.length === 2 && z1[1] - z1[0] >= 1000, JSON.stringify(z1));
   const [z2, nie] = mach(weg);
   await assert.rejects(SUCHE.finde('Musterdorf zwei', { holen: nie }), /antwortet gerade nicht/);
-  assert.equal(z2.length, 2);
+  assert.equal(z2.length, 3, 'twice the first service, once the second');
   const [z3, voll] = mach(() => ({ ok: false, status: 429 }));
   await assert.rejects(SUCHE.finde('Musterdorf drei', { holen: voll }), /antwortet gerade nicht/);
-  assert.equal(z3.length, 1, 'too many questions: not one more');
+  assert.equal(z3.length, 2, 'too many questions: not one more there, once the second service');
+});
+
+test('the first service is full: the second one answers in the same words (product test: many people at once)', async () => {
+  const U = [],
+    photon = { type: 'FeatureCollection', features: [
+      { geometry: { type: 'Point', coordinates: [11.03, 50.98] }, properties: { type: 'house', osm_value: 'house', housenumber: '7', street: 'Musterweg', postcode: '99999', city: 'Musterdorf', state: 'Thüringen', countrycode: 'DE' } },
+      { geometry: { type: 'Point', coordinates: [11, 51] }, properties: { type: 'city', osm_value: 'town', name: 'Musterdorf', state: 'Thüringen', countrycode: 'DE', extent: [10.9, 51.1, 11.1, 50.9] } },
+      { geometry: { type: 'Point', coordinates: [16, 48] }, properties: { type: 'city', name: 'Musterdorf', countrycode: 'AT' } },
+    ] }, // prettier-ignore
+    holen = async u => (
+      U.push(u),
+      /photon/.test(u) ? { ok: true, json: async () => photon } : { ok: false, status: 429 }
+    );
+  const L = await SUCHE.finde('Musterweg 7 am anderen Dienst', { holen });
+  assert.equal(L.length, 2, 'only in Germany');
+  assert.deepEqual([L[0].name, L[0].dazu, L[0].bundesland, L[0].haus, L[0].zoom, L[0].strasse, L[0].nr], ['Musterweg 7', '99999 Musterdorf, Thüringen', 'TH', true, 19, 'Musterweg', '7']); // prettier-ignore
+  assert.ok(L[1].name === 'Musterdorf' && L[1].zoom < 17 && L[1].kasten[0] === 10.9 && L[1].kasten[3] === 51.1);
+  assert.ok(U.length === 2 && /^https:\/\/photon\.komoot\.io\/api\/\?q=Musterweg/.test(U[1]));
+  await SUCHE.finde('Musterweg 7 am anderen Dienst', { holen });
+  assert.equal(U.length, 2, 'kept');
+  // many visitors take turns: a short wait is waited, for a long one the second service is asked at once; no answer to that question holds nobody up
+  const Z = [], zaehl = async u => (Z.push([u, Date.now()]), /photon/.test(u) ? { ok: true, json: async () => photon } : { ok: true, json: async () => [] }); // prettier-ignore
+  try {
+    globalThis.PLANER_SUCHPLATZ = async () => 30000;
+    await SUCHE.finde('Schlange lang', { holen: zaehl });
+    assert.ok(Z.length === 1 && /photon/.test(Z[0][0]));
+    globalThis.PLANER_SUCHPLATZ = async () => 1600;
+    const t = Date.now();
+    await SUCHE.finde('Schlange kurz', { holen: zaehl });
+    assert.ok(/nominatim/.test(Z[1][0]) && Z[1][1] - t >= 1500, String(Z[1][1] - t));
+    globalThis.PLANER_SUCHPLATZ = () => Promise.reject(new Error('weg'));
+    await SUCHE.finde('Schlange kaputt', { holen: zaehl });
+    assert.ok(/nominatim/.test(Z[2][0]));
+  } finally {
+    delete globalThis.PLANER_SUCHPLATZ;
+  }
 });
 
 test('a hit names street and number: of a house, of a street alone, of a hamlet whose houses have numbers but no streets', () => {

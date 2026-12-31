@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""bauen.py <folder>: the whole website of the product test (docs/planer/erprobung.md), as it goes to Cloudflare Pages:
+    <folder>/seite/           the site: welcome, help, privacy, imprint, sources, evaluation – planer/ (bauen.sh, unchanged but for one script and two links in each page) – the pictures,
+                              models and sounds the planner asks for, out of viz3/dist, without anything of Falko's own garden
+    <folder>/functions, dienst, wrangler.toml     the little service with its database
+Needs viz3/dist (the website as a store of pictures) with viz3/dist/planer built. Name and address of who runs the test, the password and whether it is open stand in the database: Falko
+sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID of the database · LOESCHEN the day by which everything is deleted
+    VORSCHAU=ja   <folder>/seite is the folder gartenprobe/ of the present website instead: it borrows the pictures one floor up, keeps nothing and shows invented people (vorschau.js)
+"""
+import glob, hashlib, html, json, os, re, shutil, subprocess, sys, time
+HIER = os.path.dirname(os.path.abspath(__file__)); PLANER = os.path.dirname(HIER); VIZ = os.path.dirname(PLANER); DIST = os.path.join(VIZ, 'dist')
+projekt = os.path.abspath(sys.argv[1]); ziel = os.path.join(projekt, 'seite')
+U = lambda n, d='': os.environ.get(n, '').strip() or d
+ADRESSE, LOESCHEN, NAME = U('ADRESSE', 'https://gartenprobe.pages.dev').rstrip('/'), U('LOESCHEN', '31. März 2027'), U('NAME', 'gartenprobe')
+VORSCHAU = U('VORSCHAU') == 'ja'
+def ende(t): sys.exit('erprobung/bauen.py: ' + t)
+def lies(p): return open(p, encoding='utf8').read()
+def schreib(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf8') as f: f.write(t)
+
+# ---- what of the big website the planner uses (its program names these folders). Not: the village, the towns, the films, voices, anybody's name ----
+ORDNER = 'basis bewuchs chars ferne film gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter'.split()
+RAUS = [r'^bewuchs/(z/|garten\.)', r'^film/(?!idee_)', r'^snd/(voice|suhl89|radio|orte)', r'^chars/(hubert|ronald|tractor)', r'^modus/(?!planer\.)', r'^gartenplaner/(testdaten|waldgarten)']
+NEUER_NAME = {'chars/player_sarah.json': 'chars/player_w.json', 'chars/player_christoph.json': 'chars/player_c.json'}
+
+def bild(q, w, z):
+    from PIL import Image
+    b = Image.open(q).convert('RGB'); b.thumbnail((w, w)); b.save(z, quality=84)
+
+def vorschau(t, hoch, V):
+    """the page of the preview: what stands in for the service comes before everything else"""
+    if not VORSCHAU: return t
+    if t.count('</head>') != 1: ende('a page without a head')
+    return t.replace('</head>', f'<script src="{hoch}erprobung/vorschau.js?v={V}"></script><style>.vorschau-band{{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:60;margin:0;padding:3px 12px 4px;border-radius:9px 9px 0 0;background:#7a4a12;color:#fff;font:500 12px/1.35 "IBM Plex Sans",sans-serif;white-space:nowrap;pointer-events:none}}</style></head>')
+
+def main():
+    if not os.path.exists(os.path.join(DIST, 'planer', 'garten.html')): ende('viz3/dist/planer is not there: bash viz3/planer/bauen.sh viz3/dist/planer')
+    shutil.rmtree(projekt, ignore_errors=True); os.makedirs(ziel)
+    n = 0
+    for o in ([] if VORSCHAU else ORDNER):
+        for r, _, F in os.walk(os.path.join(DIST, o)):
+            for f in F:
+                p = os.path.relpath(os.path.join(r, f), DIST).replace(os.sep, '/')
+                if any(re.search(m, p) for m in RAUS): continue
+                q, p = os.path.join(DIST, p), NEUER_NAME.get(p, p)
+                os.makedirs(os.path.dirname(os.path.join(ziel, p)), exist_ok=True)
+                try: os.link(q, os.path.join(ziel, p))
+                except OSError: shutil.copy2(q, os.path.join(ziel, p))
+                n += 1
+    shutil.copytree(os.path.join(DIST, 'planer'), os.path.join(ziel, 'planer'))
+    shutil.rmtree(os.path.join(ziel, 'planer', 'probe'), ignore_errors=True)  # (pages for our own tests)
+    bild(os.path.join(ziel, 'planer/beispiele/start/garten-abend.webp'), 1200, os.path.join(ziel, 'planer/beispiele/start/vorschau.jpg'))  # (the picture a messenger shows beside the link)
+
+    # ---- our own programs ----
+    os.makedirs(os.path.join(ziel, 'erprobung'))
+    if VORSCHAU:
+        shutil.copy2(os.path.join(HIER, 'vorschau.js'), os.path.join(ziel, 'erprobung')); shutil.copy2(os.path.join(HIER, 'beispiel.json'), os.path.join(ziel, 'erprobung'))
+    for f in ('mitmachen', 'willkommen', 'auswertung'):
+        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, f + '.js'), '--bundle', '--minify', '--format=esm', '--target=es2022', '--charset=utf8', '--log-level=warning', f'--outfile={ziel}/erprobung/{f}.js'], cwd=VIZ)
+        if r.returncode: ende(f + '.js does not build')
+    V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in sorted(glob.glob(ziel + '/erprobung/*.js*') + glob.glob(HIER + '/seiten/*.css')))).hexdigest()[:8]
+
+    # ---- the planner's pages: our script, and the way to the imprint ----
+    recht = '<a href="../datenschutz" target="_blank" rel="noopener">Datenschutz</a><a href="../impressum" target="_blank" rel="noopener">Impressum</a>'
+    for f, s in (('index', 'start'), ('neu', 'neu'), ('garten', 'garten'), ('alles', 'alles')):
+        p = os.path.join(ziel, 'planer', f + '.html'); t = lies(p)
+        if t.count('</body>') != 1: ende(f'planer/{f}.html: no single </body>')
+        dazu = f'<script type="module" src="../erprobung/mitmachen.js?seite={s}&amp;v={V}"></script>'
+        # (the page fills itself: ours is moved behind that)
+        if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu
+        if f == 'neu':
+            # (the address search serves all visitors of a website together once a second: ours take turns, karte/suche.js)
+            t = t.replace('<header class="kopf">', "<script>window.PLANER_SUCHPLATZ = () => fetch('/api/platz').then(r => (r.ok ? r.json() : { warte: 0 })).then(j => j.warte)</script>\n<header class=\"kopf\">", 1)
+            if 'PLANER_SUCHPLATZ' not in t: ende('planer/neu.html: no head any more')
+            a = '<ol class="schritte" id="schritte"></ol>'
+            if t.count(a) != 1: ende('planer/neu.html: no place for the links')
+            t = t.replace(a, a + f'<nav class="er-recht">{recht}</nav><style>.er-recht{{position:fixed;left:20px;bottom:7px;z-index:5;display:flex;gap:14px;font-size:12px;opacity:.75}}.er-recht a{{color:inherit;text-underline-offset:2px}}@media (max-width:760px){{.er-recht{{display:none}}}}</style>')
+        if f == 'garten':
+            a = 'data-gp-teilen'
+            i = t.find(a)
+            if i < 0: ende('planer/garten.html: the line „Garten teilen“ of the menu is gone')
+            j = t.index('</a>', i) + 4
+            t = t[:j] + '\n          ' + recht.replace('<a ', '<a class="mresume" ') + t[j:]
+            for alt, neu in ({} if VORSCHAU else NEUER_NAME).items():
+                alt, neu = alt.split('/')[1], neu.split('/')[1]
+                if t.count(f'"{alt}"') < 1: ende(f'planer/garten.html does not name {alt} any more')
+                t = t.replace(f'"{alt}"', f'"{neu}"')
+        # (notes for ourselves, with words of Falko's in them, have no business on this website)
+        t = ''.join(x if x.startswith('<script') else re.sub(r'<!--.*?-->', '', x, flags=re.S) for x in re.split(r'(<script\b.*?</script>)', t, flags=re.S))
+        t = re.sub(r'<a [^>]*data-gp-zurueck[^>]*>.*?</a>\s*', '', t)  # (the way back to his own garden, hidden for everybody else)
+        t = re.sub(r'<style\b[^>]*>.*?</style>', lambda m: re.sub(r'/\*.*?\*/', '', m.group(0), flags=re.S), t, flags=re.S)
+        i = t.index('window.PAV_RAUM'); a = t.rindex('<script>', 0, i); e = t.index('</script>', i)
+        t = t[:a] + re.sub(r'^\s*//.*\n', '', t[a:e], flags=re.M) + t[e:]
+        if VORSCHAU and f == 'garten':
+            for alt, neu in (("ASSET_BASE='../'", "ASSET_BASE='../../'"), ("EZ_TREE_BASE='../tree/'", "EZ_TREE_BASE='../../tree/'")):
+                if t.count(alt) != 1: ende(f'planer/garten.html: {alt} is not there once')
+                t = t.replace(alt, neu)
+        schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
+
+    # ---- imprint, privacy, sources ----
+    W = {'V': V, 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    for p in glob.glob(HIER + '/seiten/*'):
+        t = lies(p)
+        for k, v in W.items(): t = t.replace('{{' + k + '}}', v)
+        if VORSCHAU and p.endswith('datenschutz.html'):
+            a = 'Die Seite liegt bei Cloudflare, Inc., 101 Townsend Street, San Francisco, USA.'
+            if t.count(a) != 1: ende('datenschutz.html: where does the site lie?')
+            t = t.replace(a, 'Diese Vorschau liegt bei GitHub, Inc., San Francisco, USA. Der Test selbst wird so laufen: ' + a)
+        if '{{' in t: ende(f'{p}: a place is left open: ' + t[t.index('{{'):][:40])
+        schreib(os.path.join(ziel, os.path.basename(p)), vorschau(t, '', V) if p.endswith('.html') else t)
+    schreib(os.path.join(ziel, 'quellen.html'), quellen(V))
+
+    if VORSCHAU:
+        G = [os.path.join(r, f) for r, _, F in os.walk(ziel) for f in F]
+        print(f'erprobung, preview: {len(G)} files, {sum(map(os.path.getsize, G)) / 1e6:.0f} MB → {ziel}'); return
+
+    # ---- what Cloudflare is to know ----
+    schreib(os.path.join(ziel, '_redirects'), '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
+    lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in ORDNER)
+    schreib(os.path.join(ziel, '_headers'), f"""/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), payment=()
+{lang}
+/planer/lazy/*
+  Cache-Control: public, max-age=31536000, immutable
+/planer/schrift/*
+  Cache-Control: public, max-age=604800
+/planer/beispiele/*
+  Cache-Control: public, max-age=604800
+""")
+    # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'], 'exclude': []}))
+    schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
+    shutil.copytree(os.path.join(HIER, 'functions'), os.path.join(projekt, 'functions')); shutil.copytree(os.path.join(HIER, 'dienst'), os.path.join(projekt, 'dienst'))
+    schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "{NAME}"\ndatabase_id = "{U("DB_ID", "ortlich")}"\n')
+    G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
+    gross = [p for s, p in G if s > 25 * 1024 * 1024]
+    if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')
+    # nothing of the private garden may have come along
+    for s, p in G:
+        if re.search(r'ratscher|falko|klingenholz|schleusingen', os.path.relpath(p, ziel), re.I): ende('that belongs to the private garden: ' + os.path.relpath(p, ziel))
+    print(f'erprobung: {len(G)} files, {sum(s for s, _ in G) / 1e6:.0f} MB ({n} of the website) → {ziel}')
+
+def quellen(V):
+    """whose pictures, models, sounds and maps these are: the list of the big website without what only it uses, and every office the map asks (out of the program itself)"""
+    h = lies(os.path.join(DIST, 'index.html')); a = h.index('<details class="credits">'); L = re.findall(r'<li>(.*?)</li>', h[a:h.index('</ul>', a)], re.S)
+    weg = re.compile(r'Ratscher|Schleusingen|Suhl|Meiningen|Trusetal|Veßra|Werratal|Zombie|Grenzland|Zukünfte|Entdeckerbuch|Hubert|Läden|Busse|Toreinfahrten|Fernes Gelände|ETHOS|Kronenhöhenmodell|Luftbild Thüringen|Karte, Gebäudegrundrisse|Bach und Feldweg|voice/|Natürliche Stimmen|Spielfiguren Sarah|Dorfbewohner|Straßen \(feat')
+    L = [l for l in L if not weg.search(html.unescape(re.sub(r'<[^>]+>', '', l)))]
+    if len(L) < 30: ende(f'the list of sources has only {len(L)} entries')
+    L.append('Gäste im Garten: Figuren der Microsoft Rocketbox Avatar Library, MIT-Lizenz, Copyright (c) 2020 Microsoft')
+    lic = ''.join(re.findall(r'<details class="lic">.*?</details>', h, re.S))
+    if 'Rocketbox' not in lic or 'd3-celestial' not in lic: ende('the licences that must come along are not in viz3/dist/index.html')
+    js = "import { LUFTBILD } from './src/grund/karte/luftbild.js'; import { FLUR } from './src/grund/karte/flurstuecke.js'; import { LAND } from './src/grund/karte/laender.js'; const n = k => (LAND.name ? LAND.name(k) : '') || k; console.log(JSON.stringify(Object.keys(LUFTBILD.LAND).map(k => [n(k), LUFTBILD.LAND[k].von, LUFTBILD.LAND[k].lizenz, LUFTBILD.LAND[k].lizenzLink, FLUR.LAND[k] && FLUR.LAND[k].von, FLUR.LAND[k] && FLUR.LAND[k].lizenz])))"
+    r = subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', js], cwd=VIZ, capture_output=True, text=True)
+    if r.returncode: ende('the offices of the states: ' + r.stderr[-300:])
+    E = html.escape
+    laender = ''.join(f'<tr><td>{E(k)}</td><td>{E(v)}</td><td><a href="{E(l)}">{E(z)}</a></td></tr>' for k, v, z, l, *_ in sorted(json.loads(r.stdout)))
+    andere = [('Karte, Häuser, Straßen', '© GeoBasis-DE / BKG (Daten bearbeitet), basemap.de', 'CC BY 4.0', 'https://basemap.de'), ('Dächer in 3D', '© GeoBasis-DE / BKG (Daten verändert)', 'Testlizenz 3D-Beta', 'https://basemap.de/produkte-und-dienste/3d/'),
+        ('Ortssuche, Bäume, Hecken, Wege, Schrebergärten', '© OpenStreetMap-Mitwirkende', 'ODbL 1.0', 'https://www.openstreetmap.org/copyright'), ('Gelände', '© Mapterhorn, offene Geländemodelle der Länder', 'je Land', 'https://mapterhorn.com/attribution'), ('Gelände, ersatzweise', 'Terrain Tiles (Mapzen, AWS), EU-DEM', 'siehe dort', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'),
+        ('Klima und Wetter', 'Open-Meteo.com (ERA5, Copernicus/ECMWF; Deutscher Wetterdienst)', 'CC BY 4.0', 'https://open-meteo.com/'), ('Klima der Wetterstationen', 'Deutscher Wetterdienst und NOAA GHCN-Daily, eigene Auswertung', 'frei', 'https://opendata.dwd.de'), ('Boden', 'SoilGrids 2.0, ISRIC – World Soil Information', 'CC BY 4.0', 'https://www.isric.org'), ('Bodenkarte', 'BÜK200, © BGR, Hannover, 2018', 'siehe dort', 'https://www.bgr.bund.de'),
+        ('Schutzgebiete', 'Bundesamt für Naturschutz (Daten bearbeitet)', 'dl-de/by-2-0', 'https://www.bfn.de'), ('Hochwasser', 'WasserBLIcK/BfG und zuständige Behörden der Länder', 'siehe dort', 'https://geoportal.bafg.de'), ('Hochwasser', 'LUBW Landesanstalt für Umwelt Baden-Württemberg; Bayerisches Landesamt für Umwelt', 'siehe dort', 'https://www.lfu.bayern.de'),
+        ('Bebauungspläne', 'Geoportal Berlin, Land Mecklenburg-Vorpommern, Land NRW, GL Berlin-Brandenburg, Freie und Hansestadt Hamburg', 'siehe dort', 'https://www.govdata.de')]
+    prog = [('three.js', 'Copyright © 2010–2026 three.js authors', 'MIT', 'https://github.com/mrdoob/three.js'), ('ez-tree', 'Daniel Greenheck', 'MIT', 'https://github.com/dgreenheck/ez-tree'), ('meshoptimizer', 'Arseny Kapoulkine', 'MIT', 'https://github.com/zeux/meshoptimizer'), ('ONNX Runtime Web', 'Microsoft Corporation', 'MIT', 'https://github.com/microsoft/onnxruntime'), ('Basis Universal', 'Binomial LLC', 'Apache 2.0', 'https://github.com/BinomialLLC/basis_universal'),
+        ('Schriften IBM Plex, Zen Kaku Gothic New', 'IBM Corp.; The Zen Project Authors', 'SIL Open Font License 1.1', 'planer/schrift/LIZENZ.txt'), ('Bilderkennung bei „Ideen“', 'Google, Microsoft und andere', 'Apache 2.0, MIT', 'planer/blick/LIZENZEN.txt')]
+    tafel = lambda K, R: '<div class="tafel"><table><tr>' + ''.join(f'<th>{k}</th>' for k in K) + '</tr>' + R + '</table></div>'
+    zeilen = lambda T: ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td><td><a href="{E(l)}">{E(c)}</a></td></tr>' for a, b, c, l in T)
+    # (html.unescape first: the list may carry its links already)
+    liste = ''.join('<li>' + l + '</li>' for l in L)
+    return f"""<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Quellen und Lizenzen</title>
+<link rel="stylesheet" href="planer/schrift/schrift.css">
+<link rel="stylesheet" href="seite.css?v={V}">
+<style>pre{{overflow-x:auto;white-space:pre-wrap;font-size:13px;line-height:1.45}} .viele li{{overflow-wrap:anywhere;font-size:15px}}</style>
+</head>
+<body class="schmal">
+<header class="kopf"><a class="marke" href="./">Gartenplaner</a></header>
+<main>
+  <h1>Quellen und Lizenzen</h1>
+  <p>Der Planer steht auf offenen Daten und freier Arbeit vieler Leute. Welche Quelle in deinem Garten steckt, zeigt dort der Knopf „Quellen“ am unteren Rand.</p>
+  <h2>Luftbilder und Grundstücksgrenzen</h2>
+  {tafel(['Land', 'Wer', 'Lizenz'], laender)}
+  <h2>Weitere Karten und Daten</h2>
+  {tafel(['Was', 'Wer', 'Lizenz'], zeilen(andere))}
+  <h2>Programme und Schriften</h2>
+  {tafel(['Was', 'Wer', 'Lizenz'], zeilen(prog))}
+  <h2>Bilder, Modelle und Klänge</h2>
+  <ul class="viele">{liste}</ul>
+  <h2>Lizenztexte</h2>
+  {lic}
+</main>
+<footer class="unten"><a href="./">Zum Test</a><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a></footer>
+</body>
+</html>
+"""
+main()

@@ -1,0 +1,64 @@
+/* The evaluation (auswertung.js): read on a phone as well as on a laptop */
+.ausw :is(main, .kopf) { width: min(1120px, 100%); }
+.tuer { display: grid; gap: 10px; width: min(420px, 100%); margin: 8vh auto 0; }
+.tuer h1 { font-size: 30px; }
+.tuer label:not(.haken) { margin-top: 12px; font-weight: 600; }
+.tuer input[type=password], .leiste select, .leiste input { min-height: 46px; padding: 0 14px; border: 1px solid var(--rand); border-radius: 11px; background: var(--feld); color: inherit; font: inherit; }
+.tuer .haken { margin-top: 6px; }
+.tuer .taste { margin-top: 12px; }
+#fehler { color: var(--schlecht); }
+.leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.leiste .taste { min-height: 46px; padding: 0 18px; font-size: 16px; }
+.leiste span { flex: 1; }
+.zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 34px; margin-top: 22px; border-top: 1px solid var(--line); }
+.zahlen > div { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.zahlen b { display: block; font: 700 38px/1.1 var(--anzeige); font-variant-numeric: tabular-nums; }
+.zahlen span { display: block; margin-top: 4px; }
+.zahlen small { display: block; color: var(--muted); font-size: 14px; }
+.ausw h2 { margin-top: 48px; }
+.balken { display: grid; grid-template-columns: minmax(118px, auto) 1fr auto; gap: 9px 14px; align-items: center; margin-top: 16px; }
+.balken i { display: block; height: 22px; border-radius: 0 5px 5px 0; background: var(--larch); min-width: 2px; }
+.balken u { display: block; text-decoration: none; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.balken b { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.balken b small { color: var(--muted); font-weight: 400; }
+.noten { width: 100%; }
+.noten td:not(:first-child), .noten th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.noten .stufen { display: inline-flex; gap: 2px; align-items: flex-end; height: 26px; vertical-align: middle; }
+.noten .stufen i { width: 12px; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--rand); }
+.schwach { color: var(--schlecht); font-weight: 600; }
+.zettel { display: grid; gap: 0; margin-top: 12px; }
+.zettel article { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.zettel article p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.zettel article header { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 14px; }
+.zettel article header b { color: var(--ink); }
+.zettel button { min-height: 34px; margin: 8px 12px 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rand); cursor: pointer; }
+.zettel img { display: block; max-width: 100%; margin-top: 10px; border-radius: 10px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.filter button { min-height: 40px; padding: 0 15px; border: 1px solid var(--rand); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.filter button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--auf); }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+.leer { padding: 60px 0; text-align: center; }
+.leute td { white-space: nowrap; }
+@media (max-width: 760px) { .paar { grid-template-columns: 1fr; } .leiste span { flex-basis: 100%; } .zahlen { grid-template-columns: 1fr 1fr; gap: 0 22px; } .zahlen b { font-size: 31px; } .ausw h2 { margin-top: 38px; } }
+.zettel details { border: 0; }
+.zettel summary { padding: 8px 0 0; font-weight: 400; font-size: 15px; }
+.zettel pre { overflow-x: auto; max-height: 300px; margin: 8px 0; padding: 12px; border-radius: 9px; background: var(--blatt); font-size: 12.5px; line-height: 1.4; }
+.themen article { display: flow-root; padding: 18px 0; }
+.themen h3 { margin-top: 7px; }
+.chip { padding: 1px 10px; border-radius: 20px; background: var(--line); color: var(--ink); font-weight: 600; font-size: 13px; }
+.chip.frage { background: var(--larch); color: #fff; }
+.chip.verbessern, .chip.laeuft { background: var(--ink); color: var(--auf); }
+.chip.fertig { background: var(--gut); color: #fff; }
+.tu { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 4px; }
+.tu textarea { flex: 1 1 100%; }
+.tu textarea { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--feld); color: inherit; font: inherit; font-size: 16px; }
+.zettel .tu button { margin-right: 0; }
+.zettel .tu .taste { min-height: 42px; margin-top: 8px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--auf); text-decoration: none; font-weight: 600; }
+.zettel .tu .taste.leicht { background: transparent; border: 1px solid var(--rand); color: inherit; font-weight: 400; }
+.ein { margin-top: 26px; padding: 26px 28px 28px; border-radius: 16px; background: var(--blatt); }
+.ein h2 { margin-top: 0; }
+.ein textarea { display: block; width: min(460px, 100%); margin-top: 10px; padding: 11px 13px; border: 1px solid var(--rand); border-radius: 11px; background: var(--feld); color: inherit; font: inherit; }
+.ein .leiste { margin-top: 14px; }
+.ein .tafel { max-width: 620px; }
+@media (max-width: 760px) { .ein { margin-inline: -18px; padding: 24px 18px; border-radius: 0; } }
+.filter .chip { align-self: center; }

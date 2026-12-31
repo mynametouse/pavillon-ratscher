@@ -1,0 +1,135 @@
+# The product test of the general garden planner (docs/planer/erprobung.md): a website of its own that carries the planner, asks fifty people for their opinion and keeps their answers in a
+# database in the EU. Two kinds of branches:
+#   erprobung/<name>   checks: quick checks and units, the walks of a tester in Chromium, Firefox and Safari's engine, a plot of one's own on the real map
+#   live-erprobung     a checked commit goes online: the preview below the present website (…/gartenprobe/), and – as soon as Falko's key CLOUDFLARE_API_TOKEN lies in the repository's
+#                      secrets – the real one at Cloudflare (https://gartenprobe.pages.dev) with its database. Nothing else is needed from outside: imprint, password and „Test öffnen“
+#                      are entered by Falko on the site itself (…/auswertung)
+name: Erprobung
+
+on:
+  push:
+    branches: ['erprobung/**', live-erprobung]
+    paths-ignore: ['docs/**', '**.md']
+
+concurrency:
+  group: erprobung-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/live-erprobung' }}
+
+permissions:
+  contents: read
+
+jobs:
+  rechnen:
+    name: Schnellprüfung und Einheitentests
+    if: github.ref != 'refs/heads/live-erprobung'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen, Lint, Format, Abhängigkeiten, Typen
+        run: UNIT=0 bash tools/check.sh
+      - name: Einheitentests des Planers
+        run: node --no-warnings --test viz3/test/unit/planer_*.test.mjs
+      # the service in Cloudflare's own machine room (workerd), not only in our stand-in for it
+      - name: Der Dienst in Cloudflares Laufzeit
+        run: bash tools/erprobung/laufzeit.sh
+
+  gang:
+    name: ${{ matrix.teil }} in ${{ matrix.welcher }}
+    if: github.ref != 'refs/heads/live-erprobung'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        welcher: [chromium, firefox, webkit]
+        teil: ['seiten,konten', laptop, handy, echt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - &vorrat
+        name: Website als Vorrat an Bildern und Modellen
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/' '!/gartenprobe/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Werkzeuge
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install playwright pillow
+          timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
+          python -m playwright install ${{ matrix.welcher }}
+      - name: Bauen
+        run: bash viz3/planer/bauen.sh viz3/dist/planer
+      - name: Browser-Tests
+        env:
+          BROWSER: ${{ matrix.welcher }}
+        run: |
+          set +e +o pipefail
+          xvfb-run -a python viz3/test/run.py --serve planer_erprobung:${{ matrix.teil }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed "s/^/::error title=${{ matrix.welcher }} ${{ matrix.teil }}::/"
+          grep -hE 'DIENSTE' out/run/*.log | cut -c1-900 | sed "s/^/::notice title=${{ matrix.welcher }}::/"
+          exit $s
+      - name: Bilder und Protokolle aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.welcher }}-${{ matrix.teil == 'seiten,konten' && 'seiten' || matrix.teil }}
+          path: |
+            out/**/*.png
+            out/run/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  live:
+    name: Online stellen
+    if: github.ref == 'refs/heads/live-erprobung'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - *vorrat
+      - name: Bauen
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install pillow
+          bash viz3/planer/bauen.sh viz3/dist/planer
+      # the preview: a folder of the present website that borrows its pictures (viz3/deploy_site.py leaves it alone)
+      - name: Vorschau unter der jetzigen Website
+        run: |
+          VORSCHAU=ja ADRESSE=https://mynametouse.github.io/pavillon-ratscher/gartenprobe python3 viz3/planer/erprobung/bauen.py "$RUNNER_TEMP/vorschau"
+          cd "$RUNNER_TEMP/site"
+          git sparse-checkout add '/gartenprobe/' && rm -rf gartenprobe && cp -r "$RUNNER_TEMP/vorschau/seite" gartenprobe
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A gartenprobe
+          git commit -q -m "gartenprobe: $(git -C "$GITHUB_WORKSPACE" log -1 --format='%h %s' | cut -c1-100)" || { echo "nichts geändert"; exit 0; }
+          git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && { echo "::notice title=Vorschau::https://mynametouse.github.io/pavillon-ratscher/gartenprobe/"; exit 0; }; git pull -q --rebase origin gh-pages; done
+          exit 1
+      # the real one: project and database are made on the first time, the tables by the service itself
+      - name: Cloudflare
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice title=Cloudflare::Der Schlüssel CLOUDFLARE_API_TOKEN fehlt noch, es bleibt bei der Vorschau."; exit 0; fi
+          bash tools/erprobung/cloudflare.sh "$RUNNER_TEMP/projekt"

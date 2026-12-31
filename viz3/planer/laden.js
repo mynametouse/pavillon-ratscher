@@ -13,6 +13,7 @@ import { ersterBlick } from '../src/grund/pruefer/erster_blick.js';
 import { punkteVon, seiteVonOben } from '../src/grund/pruefer/blick_von_oben.js';
 import { GPFENSTER } from '../src/grund/ablage/gaerten_fenster.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
+import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // No garden to show: a window says why and leads on. (The program's own line, #loading, lies behind the picture, and what would bring it to the front, boot/laden_bild.js, is part of
@@ -80,6 +81,8 @@ async function vomRegal(id) {
   window.PLANER_GAST = Q.has('zeig') || (r.neu && RISSPLAN.ausPlan(p.entwurf.lager).length > 0);
   // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
   window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
+  // … and its link without a window (the product test: somebody sends his garden along with a message, planer/erprobung/mitmachen.js)
+  window.PLANER_GARTENLINK = () => TEILEN.alsLink({ ...p, entwurf: RAUM.nach(id) || p.entwurf }).link;
   for (const a of document.querySelectorAll('[data-gp-teilen]')) {
     a.hidden = false; // (the line of the menu: naht_pruefer.py)
     a.addEventListener('click', e => (e.preventDefault(), window.PLANER_TEILEN()));
