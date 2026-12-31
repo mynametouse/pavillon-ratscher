@@ -893,7 +893,7 @@ export function texFile(file, srgb, img, spaeter) {
   } else if (spaeter && TEMPO.an) {
     const art = FEIN.art(file);
     rec.fein = !!art;
-    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture());
+    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture(), LEICHT && LEICHT.ton(BASE + file));
     VORRAT.add(rec);
     rec.hol = (manager = LM) => {
       rec.hol = null;
