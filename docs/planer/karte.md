@@ -67,6 +67,14 @@ Straßen, Wege und Gewässer (`tntxt`) werden nie vorgewählt, auch nichts, was 
 
 **Fallen bei Adressen:** „79/81“ sind zwei Häuser, „12/1“ ist eines (BW). „Marktplatz (Stgt)“: Städte mit zwei gleichen Straßen schreiben den Bezirk dahinter. MV und NW kürzen „str.“. OpenStreetMap schreibt „79-81“, das Amt zwei Punkte. Umbenannte Plätze findet die Suche unter dem alten Namen und nennt den neuen.
 
+### Was zwischen zwei Besuchen bleibt, und wie ein Garten heißt
+
+Ein angefangener Garten wartet im Browser (`pav-karte-v1`: Grenze, Name, Ort, Kartenausschnitt). Liegt er im Regal, bleibt davon nur sein Name dort (`fertig`): Der nächste neue Garten beginnt leer, und „Zurück“ im Browser führt aus dem 3D-Garten zu „Grundstück ändern“ desselben Gartens.
+
+- **Der Name gehört zur Grenze** (`S.bei`, ihre Mitte), nicht zum Browser. Liegt die neue Grenze weder darin noch daneben, gibt es einen neuen Vorschlag.
+- **Der Ort im Namen** kommt aus der Suche, solange die Grenze keine 400 m vom gefundenen Haus liegt (`S.ortBei`). Sonst, auch wenn nur ein Dorf gesucht oder die Karte von Hand verschoben wurde, wird Nominatim nach dem Ort gefragt, auf 100 m gerundet und höchstens 1,5 s lang. Ohne Antwort heißt er „Mein Garten“.
+- **Eine alte Grenze liegt nicht im Weg:** Führt die Suche mehr als 300 m weit weg (bei einem Dorf oder einer Stadt mehr als 5 km), beginnt eine neue, ebenso beim Klick auf ein fernes Flurstück und beim Zeichnen woanders. Die Tafel sagt es, „Rückgängig“ holt die alte zurück und zeigt sie.
+
 ### Was nicht gespeichert wird
 
 Adresstext, Nutzung und Buchungskennzeichen der Flurstücke werden nur im Speicher der Seite verglichen. Sie kommen nicht in die gemerkte Grenze, nicht ins Paket, in keinen Link und kein Protokoll; gemerkt werden Nummer, Gemarkung und Fläche. Das Buchungskennzeichen nennt niemanden, es sagt nur „gleicher Eintrag“. Dienste mit Eigentümerdaten werden nie gefragt (SH und ST bieten welche an).
@@ -417,9 +425,10 @@ Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des 
 
 „Meine Gärten“, Menü eines Gartens, **„Grenze ändern“** öffnet `neu.html?aendern=<id>`: dieselbe Karte, die Grenze liegt schon da. Ecken und Seiten ziehen, ein Flurstück dazu anklicken, „Neu anfangen“ für eine ganz andere Wahl. „Grenze übernehmen“ führt zurück in den 3D-Garten.
 
-- **Was geplant ist, bleibt an seinem Platz.** Die Meter zählen weiter vom selben Punkt (`paket.ort`; `grenze.paket({ von })`), nur der Ring ist neu (`karte/grenze_neu.js` GRENZENEU).
-- Bleibt die neue Grenze bis 20 m um die alte, geht es direkt zurück. Reicht sie weiter, werden Häuser, Bäume und Höhen neu gesucht (Schritt 3), der Plan kommt danach wieder dazu.
+- **Was geplant ist, bleibt an seinem Platz.** Die Meter zählen weiter vom selben Punkt (`paket.ort`, `grenze.um`), nur der Ring ist neu. Seit dem 31.12.2026 rechnet das `ablage/aendern_rein.js` (AENDERN), gemeinsam mit „Haus, Bäume, Wege ändern“: `aendern.md`.
+- Kommen weniger als 40 m² dazu, geht es direkt zurück. Bei einem größeren Stück zeigt die Karte zuerst, was dort steht (Schritt 3, das Foto wird nur auf dem neuen Stück abgesucht), der Plan bleibt dabei.
 - Wurde die Grenze im 3D-Garten schon geradegerückt (Regal „Heute“, „Grenze“), beginnt die Karte damit, und diese Korrektur geht in der neuen Grenze auf.
 - Eine amtliche Grenze, die nur gezogen wurde, nennt weiter ihr Amt, mit dem Zusatz „von Hand geändert“.
 - Eine Grenze, die gerade für einen neuen Garten gezeichnet wird, wartet solange unverändert (`merke()` schweigt).
-- Tests: `unit/planer_grenze_neu.test.mjs`, im Browser am Ende von `planer_schreber`.
+- In einer Schrebergarten-Anlage meint ein Klick daneben einen anderen Garten, nicht die ganze Anlage. Ist noch nichts geplant, zieht der Garten dorthin um; sonst sagt die Seite, dass es ein anderes Grundstück ist.
+- Tests: `unit/planer_aendern.test.mjs`, im Browser `planer_aendern` und am Ende von `planer_schreber`.

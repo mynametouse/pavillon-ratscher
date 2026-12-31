@@ -144,8 +144,8 @@ SEITE = {
     # „Hilfe“ in the menu begins with what somebody new wants to know; the keys of the view one is in stand behind the „?“ at the bottom (gg/gg_rahmen.js)
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
-        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
+        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too, and put right on the map (laden.js shows both)
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="neu.html" data-gp-aendern hidden>Grundstück ändern …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl data-ptr="fine">

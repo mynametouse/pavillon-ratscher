@@ -20,6 +20,24 @@ test('one row for each giver, with all that came from them, in the order of the 
   ]);
 });
 
+test('a border put right afterwards: with a parcel clicked to it, by hand, or another one in its place', () => {
+  const AMT = { was: 'Grenze, amtliche Flurstücke (ALKIS)', von: '© GDI-Th', lizenz: 'dl-de/by-2-0', stand: '2026-12-28', link: '' }, // prettier-ignore
+    NACHBAR = { ...AMT, von: '© GeoSN' },
+    Q = [AMT, OSM],
+    was = L => L.map(q => q.was.replace(/^.*\(ALKIS\)/, '') + q.von);
+  assert.deepEqual(HERKUNFT.nachher(Q, [], false), [AMT]);
+  assert.deepEqual(was(HERKUNFT.nachher(Q, [], true)), [', von Hand geändert© GDI-Th']);
+  const zwei = HERKUNFT.nachher(Q, [AMT, NACHBAR], true);
+  assert.deepEqual(was(zwei), [', von Hand geändert© GDI-Th', '© GeoSN']);
+  assert.deepEqual(was(HERKUNFT.nachher(HERKUNFT.nachher(Q, [], true), [], true)), [', von Hand geändert© GDI-Th'], 'said once, however often'); // prettier-ignore
+  assert.deepEqual(HERKUNFT.statt(zwei.concat(OSM), [NACHBAR]), [NACHBAR, OSM]);
+  // drawn first, a parcel clicked to it later
+  const G = HERKUNFT.eintraege([], true);
+  assert.ok(HERKUNFT.gezeichnet([...G, OSM]) && !HERKUNFT.gezeichnet([OSM]) && !HERKUNFT.gezeichnet([...G, AMT]));
+  assert.equal(HERKUNFT.zeile(HERKUNFT.nachher(G, [], true)), 'Grenze: von Hand gezeichnet');
+  assert.equal(HERKUNFT.zeile(HERKUNFT.nachher(G, [AMT], false)), 'Grenze: amtlich, von Hand geändert, © GDI-Th, dl-de/by-2-0'); // prettier-ignore
+});
+
 test('what nobody has to be named for is left out: drawn by hand, invented, no giver', () => {
   const Q = [
     ...HERKUNFT.eintraege([], true),

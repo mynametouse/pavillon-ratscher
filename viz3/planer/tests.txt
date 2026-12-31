@@ -52,6 +52,8 @@ planer_baeume
 planer_teilen
 planer_karte_umgebung
 planer_paket
+planer_aendern:karte,neu
+planer_aendern:zweiter,3d
 planer_weg:spaet
 planer_daten
 planer_start

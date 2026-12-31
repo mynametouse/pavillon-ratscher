@@ -1,13 +1,15 @@
 // ===================== planer: „Das habe ich gefunden“ – the page's third step (FUNDE) =====================
 // Everything found on the property lies on the aerial photo; the person says what is right, puts right what is not and sets what is missing (docs/planer/baeume.md).
-//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, weiter?, fuss? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), weg() }
+//   FUNDE.baue(el, karte, paket, { fertig(paket), bild?, foto?, monat?, finde?, titel?, weiter?, fuss?, hausfrage?, namen? }) → { paket(), suche(), dazu(packet), notiz(sentence, busy), neu(), weg() }
 //     el      the place of the panel (some 320 px wide, as high as the window); everything else is drawn on the map
 //     karte   grund/karte (or musterkarte.js): .schicht, .aufBild, .vomBild, .zeige, .bild, .el
 //     paket   grund_schema.js: ort, grenze, what the services found in bestand and umgebung
 //     bild    the photo as pixels, when it is there already; else karte.bild is asked for the border and 15 m around it (foto: FUNDE.foto(karte, paket), asked for earlier)
 //     finde   what looks at the photo instead of BAEUME.finde (same call; karte/hochfund.js: with the heights measured from the air). It is also asked when there is no photo (null) and may
 //             throw then; its list can carry .quelle (for paket.quellen), .satz (a line of the panel) and .krone(x, y, typ, crown of the photo) → the crown under a click
-//     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it
+//     weiter  what the main button says; it works at any time, also before the photo has been looked at      fuss: more elements below it      titel: the heading
+//     namen   what is new gets none of these names (FUNDEREIN.neu)
+//     hausfrage  () → false: a plot without a house is none that lacks one (an allotment); neu: the panel once more, when that has changed
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
 // What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here. What stands along the border, and which roof the house has
 // where no office says so: nachfrage.js.
@@ -63,7 +65,8 @@ export const FUNDE = (() => {
       ['hecke', 'Hecke', '<path d="M2 19h20M3 19V9c0-1.500.8-2 2-2h14c1.200 0 2 .5 2 2v10M8 11v1M12 14v1M16 11v1M7 15.500v.5M17 15v1"/>', 'Klick für Klick, Doppelklick beendet. Doppelklick auf eine Seite der Grenze: die ganze Seite.'], // prettier-ignore
       ['zaun', 'Zaun', '<path d="M4 20V8l2-2.500L8 8v12M16 20V8l2-2.500L20 8v12M10 20V8l2-2.500L14 8v12M2 11h20M2 16h20"/>', 'Klick für Klick, Doppelklick beendet. Doppelklick auf eine Seite der Grenze: die ganze Seite.'], // prettier-ignore
       ['weg', 'Weg', '<path d="M7 21c0-6 8-6 7-11-.5-3-3-3-3-7M14 21c0-4 7-7 6-12-.5-3-3-3-3-6"/>', 'Klick für Klick den Weg entlang, Doppelklick beendet. Esc: fertig.'], // prettier-ignore
-      ['schuppen', 'Schuppen', '<path d="M3 20V10l9-5 9 5v10zM10 20v-6h4v6"/>', 'Ein Klick setzt 3 × 2,5 m. Oder zieh die Größe selbst auf. Esc: fertig.'], // prettier-ignore
+      ['haus', 'Haus', '<path d="M2.5 11.5L12 4l9.5 7.5M5 9.500V20h14V9.500M10 20v-6h4v6M17 7.500V4"/>', 'Neubau oder nicht auf der Karte? Zieh es in seiner Größe auf, ein Klick setzt 11 × 9 m. Esc: fertig.'], // prettier-ignore
+      ['schuppen', 'Schuppen', '<path d="M4 20V9.500L20 5v15zM9 20v-7h6v7"/>', 'Ein Klick setzt 3 × 2,5 m. Oder zieh die Größe selbst auf. Esc: fertig.'], // prettier-ignore
     ];
   const linig = w => w === 'hecke' || w === 'zaun' || w === 'weg';
 
@@ -109,7 +112,7 @@ export const FUNDE = (() => {
     stil();
     const ort = paket.ort,
       G = paket.grenze,
-      Z = F.neu(paket);
+      Z = F.neu(paket, o.namen);
     let wahl = null, // id of the thing chosen
       werkzeug = null, // the tool in the hand
       strich = null, // a line being drawn: its points so far
@@ -127,6 +130,8 @@ export const FUNDE = (() => {
       kahl = false, // the finder saw trees without leaves on the photo
       durch = false, // the uncertain ones were gone through
       dran = 0, // which of the open questions stands in the panel
+      keins = false, // no house stands here, somebody has said so
+      kommt = false, // more things are on their way (the notice at the foot says so)
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
       aus = false;
 
@@ -467,6 +472,7 @@ export const FUNDE = (() => {
         const P = d.grundriss,
           s = i => Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) * 10) / 10;
         t = T('{a} × {b} m', { a: s(0), b: s(1) });
+        if (d.typ === 'haus') t += ', ' + zurGrenze(d);
       }
       schild(g, ...ueberDing(L, d, 18), t, true);
     }
@@ -483,8 +489,9 @@ export const FUNDE = (() => {
     const FLAECHE = { terrasse: 'Terrasse', beet: 'Beet', rasen: 'Rasen', wiese: 'Wiese', acker: 'Acker', wald: 'Wald', hof: 'Hof', parkplatz: 'Parkplatz', sand: 'Sand' }; // prettier-ignore
     function titel(d) {
       if (d.typ === 'haus') {
-        const f = String(d.funktion || 'Gebäude');
-        return T(f[0].toUpperCase() + f.slice(1));
+        const f = String(d.funktion || 'Gebäude'),
+          [, name] = F.ARTEN.funktion.find(([id]) => id === f) || [];
+        return T(name || f[0].toUpperCase() + f.slice(1));
       }
       if (d.typ === 'flaeche') return T(FLAECHE[d.art] || 'Fläche');
       if (d.typ === 'baum' || d.typ === 'strauch') return artName(d) || T(NAME[d.typ]);
@@ -501,7 +508,7 @@ export const FUNDE = (() => {
     }
 
     // ---------------- the panel ----------------
-    const kopf = h('header', {}, h('h2', {}, T('Das habe ich gefunden')), h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' })), // prettier-ignore
+    const kopf = h('header', {}, h('h2', {}, o.titel || T('Das habe ich gefunden')), h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' })), // prettier-ignore
       karteEl = h('section', { class: 'gp-fu-karte' }),
       tipp = h('p', { class: 'gp-fu-tipp' }),
       wz = h('div', { class: 'gp-fu-wz', role: 'group', 'aria-label': T('Dazusetzen') },
@@ -593,6 +600,46 @@ export const FUNDE = (() => {
       else sag(d[k]);
       return h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), e, wert);
     }
+    // a building drawn by hand: what it is, its two sides to the decimetre, how many floors, how far from the border. A new house is in no official map, its plan is at hand
+    const ETAGEN = [
+      [2.8, '1'],
+      [4.2, '1½'],
+      [5.8, '2'],
+      [8.6, '3'],
+    ]; // eaves of so many floors (½: rooms under the roof)
+    function zurGrenze(d) {
+      const n = Math.round(Z.rand(d) * 10) / 10;
+      return n < 0 ? T('{n} m über der Grenze', { n: -n }) : T('{n} m zur Grenze', { n });
+    }
+    function gebaut(d) {
+      const M = F.masse(d),
+        feld = (i, name) =>
+          h('input', {
+            type: 'number',
+            min: 0.8,
+            max: 60,
+            step: 0.1,
+            value: M[i],
+            'data-feld': 'mass' + i,
+            'aria-label': T(name),
+            onchange(e) {
+              const v = Math.min(60, +e.target.value);
+              if (v >= 0.8) Z.ersetze(d.id, F.mitMassen(Z.ding(d.id), i ? M[0] : v, i ? v : M[1]));
+              neu();
+            },
+          }),
+        hoch = d.first - d.traufe,
+        jetzt = ETAGEN.reduce((a, b) => (Math.abs(b[0] - d.traufe) < Math.abs(a[0] - d.traufe) ? b : a));
+      const [was, wahlfeld] = auswahl('funktion', 'Was', F.ARTEN.funktion, '').children;
+      wahlfeld.setAttribute('aria-label', T('Was'));
+      return [
+        h('div', { class: 'gp-fu-zeile' + (d.funktion === 'wohnhaus' ? ' gp-fu-zwei' : '') }, was, wahlfeld,
+          d.funktion === 'wohnhaus' &&
+            h('select', { 'data-feld': 'etagen', 'aria-label': T('Etagen'), onchange: e => (Z.aendere(d.id, { traufe: +e.target.value, first: +e.target.value + hoch }), neu()) },
+              ETAGEN.map(([v, n]) => h('option', { value: v, selected: v === jetzt[0] }, n === '1' ? T('1 Etage') : T('{n} Etagen', { n }))))), // prettier-ignore
+        h('div', { class: 'gp-fu-zeile gp-fu-masse' }, h('span', {}, T('Größe')), h('span', {}, feld(0, 'Länge in Metern'), '×', feld(1, 'Tiefe in Metern'), 'm')), // prettier-ignore
+      ];
+    }
     let schiebt = false;
     // a measure that follows another one (the estimated height the crown)
     function mitziehen(auser) {
@@ -611,16 +658,16 @@ export const FUNDE = (() => {
       if (d.typ === 'baum' || d.typ === 'strauch' || d.typ === 'hecke') Z1.push(auswahl('art', 'Art', F.ARTEN[d.typ], 'weiß ich nicht')); // prettier-ignore
       else if (d.typ === 'zaun') Z1.push(auswahl('art', 'Art', F.ARTEN.zaun, 'weiß ich nicht'));
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
-      else if (d.typ === 'haus') Z1.push(auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
+      else if (d.typ === 'haus') Z1.push(...(F.formbar(d) ? gebaut(d) : []), auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
       const M = { krone: d.typ === 'baum' ? 'Krone' : 'Breite', hoehe: 'Höhe', breite: 'Breite', traufe: 'Wand', first: 'First' }; // prettier-ignore
       for (const k in F.REGLER[d.typ]) if (k !== 'breite' || d.linie) Z1.push(regler(k, M[k])); // (a yard-like way is an outline: it has no one width)
       const unsicher = F.unsicher(d);
       return [
         h('div', { class: 'gp-fu-titel' }, h('b', {}, unsicher ? T('{was}?', { was: titel(d) }) : titel(d)),
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
-        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
+        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), F.formbar(d) && ' ' + T('{n} m²', { n: Math.round(F.masse(d)[0] * F.masse(d)[1]) }) + ', ' + zurGrenze(d) + '.', d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.gemessen && ' ' + gemessen(d.gemessen), d.quelle === 'hoehen' && d.typ === 'baum' && d.hoehe > 8 && ' ' + T('Im Luftbild steht eine hohe Krone oft etwas daneben.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
-        ...(TUER.hat(d.id) ? [h('p', { class: 'gp-fu-herkunft' }, T('Türen ziehst du im Bild an ihre Stelle.'), fragbar(d) && ' ' + T('Ein Klick auf eine Wand setzt eine dazu.'))] : []), // prettier-ignore
+        ...(!werkzeug && TUER.hat(d.id) ? [h('p', { class: 'gp-fu-herkunft' }, T('Türen ziehst du im Bild an ihre Stelle.'), fragbar(d) && h('span', { class: 'gp-fu-mehr' }, ' ' + T('Ein Klick auf eine Wand setzt eine dazu.')))] : []), // prettier-ignore
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
           d.sicher === 1 && offen > 0 && knopf('weiter1', T('Nächstes'), '', () => weiterZu()),
@@ -631,7 +678,7 @@ export const FUNDE = (() => {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
-      if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)];
+      if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)].filter(Boolean); // prettier-ignore
       if (n.offen)
         return [
           h('div', { class: 'gp-fu-frage' }, h('i', { 'aria-hidden': 'true' }, '?'),
@@ -647,6 +694,17 @@ export const FUNDE = (() => {
         stand(),
       ].filter(Boolean);
     }
+    // a plot without a house: a new one is in no map for a year or two, and gardens are designed from the house. So this is asked first (not in an allotment: o.hausfrage)
+    const keinHaus = n =>
+      !n.haus &&
+      !keins &&
+      !(o.hausfrage && !o.hausfrage()) &&
+      h('section', { class: 'gp-fr', 'data-frage': 'haus', 'aria-label': T('Steht hier ein Haus?') },
+        h('b', {}, T('Steht hier ein Haus?')),
+        h('p', {}, T('Keine Karte kennt eins. Neubauten fehlen dort oft noch.')),
+        h('div', { class: 'gp-fu-r' },
+          knopf('haus', T('Haus einzeichnen'), 'voll', () => nimm('haus')),
+          knopf('keins', T('Hier steht keins'), '', () => ((keins = true), neu())))); // prettier-ignore
     // when the photo was taken: what came later is not on it, and before May a broadleaved tree has no leaves to be seen by
     const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
     function stand() {
@@ -665,6 +723,11 @@ export const FUNDE = (() => {
             : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
       return h('p', { class: 'gp-fu-herkunft' }, satz + auch);
     }
+    // what is still uncertain comes along; how much that is, is known when everything has come
+    function mitkommt(n) {
+      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
+      bleibt.hidden = sucht || kommt || !n.offen;
+    }
     function neu() {
       if (aus) return;
       if (wahl && !Z.ding(wahl)) wahl = null;
@@ -672,13 +735,13 @@ export const FUNDE = (() => {
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
       kopf.lastChild.textContent = sucht ? '' : zaehlsatz(n);
-      // one question at a time, while nothing else is chosen: what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
+      // one question at a time, while nothing else is chosen: whether there is a house where no map knows one, what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
       // into the garden (karte/tueren.js), which roof. All at once they were taller than a laptop's window
       const frei = !sucht && !wahl && !werkzeug,
         t = frei && !FRAGEN.gewaehlt && TUER.tafel(),
         { ring, dach } = frei ? FRAGEN.tafeln() : {},
         zweifel = frei && !ausfall && !FRAGEN.gewaehlt && n.offen > 0 && karteEl,
-        Q = [ring, zweifel, t, dach].filter(Boolean);
+        Q = [frei && !FRAGEN.gewaehlt && keinHaus(n), ring, zweifel, t, dach].filter(Boolean);
       dran = Q.length && !FRAGEN.gewaehlt ? dran % Q.length : 0;
       const q = Q[dran],
         naechste = () => h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage')); // prettier-ignore
@@ -705,10 +768,10 @@ export const FUNDE = (() => {
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       tipp.textContent = w ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
       tipp.classList.toggle('leise', !!w);
+      leiste.classList.toggle('gewaehlt', !!wahl);
       bZur.disabled = !Z.kann.zurueck;
       bVor.disabled = !Z.kann.vor;
-      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
-      bleibt.hidden = sucht || !n.offen;
+      mitkommt(n);
       ebene.neu();
     }
 
@@ -793,15 +856,17 @@ export const FUNDE = (() => {
       return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}), ...(k.gemessen ? { gemessen: k.gemessen } : {}) }; // prettier-ignore
     }
     const fangen = (p, L) => Z.fang(p, 10 / L.mass) || { p, art: '' };
-    const neuerSchuppen = (p, q) => {
-      const w = Z.winkel(p[0], p[1]);
-      if (!q) return F.schuppen(p[0], p[1], 3, 2.5, w);
+    const BAUT = { haus: 'wohnhaus', schuppen: 'schuppen' }; // tool → kind of building
+    const neuerBau = (p, q) => {
+      const was = BAUT[werkzeug],
+        w = Z.winkel(p[0], p[1], was === 'wohnhaus');
+      if (!q) return F.gebaeude(was, p[0], p[1], undefined, undefined, w);
       const a = (w * Math.PI) / 180,
         dx = q[0] - p[0],
         dy = q[1] - p[1],
         l = Math.max(0.8, Math.abs(dx * Math.cos(a) + dy * Math.sin(a))),
         t = Math.max(0.8, Math.abs(dy * Math.cos(a) - dx * Math.sin(a)));
-      return F.schuppen((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, l, t, w);
+      return F.gebaeude(was, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, l, t, w);
     };
     function beende() {
       const L = strich;
@@ -811,7 +876,7 @@ export const FUNDE = (() => {
     }
     function geistBei(p, L) {
       if (linig(werkzeug)) return fangen(p, L);
-      if (werkzeug === 'schuppen') return { d: neuerSchuppen(p) };
+      if (BAUT[werkzeug]) return { d: neuerBau(p) };
       return { d: kroneBei(p, werkzeug) };
     }
 
@@ -854,6 +919,8 @@ export const FUNDE = (() => {
       const d = Z.ding(Z.treffer(p[0], p[1], 6 / L.mass)[0]);
       return d && /baum|strauch|hecke|zaun|mauer/.test(d.typ) ? null : TUER.wand(p, 8 / L.mass);
     }
+    // (a chosen house drawn by hand is moved by all of it: pulled it moves, a mere click on its wall is one for a door)
+    const amHaus = g => g.teil === 'mitte' && Z.ding(wahl).typ === 'haus';
 
     // ---------------- the pointer ----------------
     const zeigerForm = f => (karte.el.style.cursor = f || (werkzeug ? 'crosshair' : ''));
@@ -914,7 +981,7 @@ export const FUNDE = (() => {
           w = q => Math.atan2(q[1] - m[1], q[0] - m[0]);
         Z.ersetze(d.id, F.gedreht(d, ((w(p) - w(z.p)) * 180) / Math.PI));
       } else if (z.teil === 'setzen') {
-        geist = werkzeug === 'schuppen' ? { d: neuerSchuppen(z.p, p) } : { d: { typ: werkzeug, x: z.p[0], y: z.p[1], krone: Math.max(0.5, Math.round(20 * Math.hypot(dx, dy)) / 10) } }; // prettier-ignore
+        geist = BAUT[werkzeug] ? { d: neuerBau(z.p, p) } : { d: { typ: werkzeug, x: z.p[0], y: z.p[1], krone: Math.max(0.5, Math.round(20 * Math.hypot(dx, dy)) / 10) } }; // prettier-ignore
       } else if (z.teil === 'strich' && !strich) {
         const a = fangen(z.p, L);
         strich = [a.p];
@@ -955,6 +1022,7 @@ export const FUNDE = (() => {
           else Z.ja(da);
           wahl = da;
         } else if (d) wahl = Z.setze(d);
+        if (werkzeug === 'haus') werkzeug = null; // (one builds one, and then moves it into place)
         return neu();
       }
       if (z.teil === 'strich') {
@@ -971,6 +1039,8 @@ export const FUNDE = (() => {
       }
       Z.lasse();
       if (!z.bewegt && z.teil === 'mitte') {
+        const w = amHaus(z) && wandBei(p, L);
+        if (w) return (waehle(null), TUER.frage(w));
         // a click on what is chosen already: what else lies there?
         const T1 = Z.treffer(p[0], p[1], 6 / L.mass),
           i = T1.indexOf(wahl);
@@ -1005,11 +1075,11 @@ export const FUNDE = (() => {
       const k = knopfBei(ev.px),
         t = !k && tuerBei(ev),
         g = !t && griffBei(p, L),
-        w = !k && !t && !g && !TUER.offen && wandBei(p, L),
+        w = !k && !t && (!g || amHaus(g)) && !TUER.offen && wandBei(p, L),
         id = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null;
       const s = !k && !t && !g && !w && seiteBei(p, L, id),
         rand = FRAGEN.schwebe(s ? p : null, s);
-      zeigerForm(k ? 'pointer' : t ? 'grab' : g ? FORM[g.teil] : w || id || FRAGEN.ueber ? 'pointer' : '');
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : w || id || FRAGEN.ueber ? 'pointer' : '');
       const anders = TUER.schwebe(t || w || null) || rand;
       if (id !== ueber || anders) {
         ueber = id;
@@ -1155,10 +1225,13 @@ export const FUNDE = (() => {
         neu();
       },
       notiz(satz, laeuft) {
+        kommt = !!satz && !!laeuft;
         notizEl.hidden = !satz;
-        notizEl.classList.toggle('laeuft', !!laeuft);
+        notizEl.classList.toggle('laeuft', kommt);
         notizEl.textContent = satz || '';
+        mitkommt(Z.zaehle());
       },
+      neu,
       waehle, // (for tests, and for whoever wants to point at something)
       zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), fragen: FRAGEN.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {

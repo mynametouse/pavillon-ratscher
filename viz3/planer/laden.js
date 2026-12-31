@@ -6,6 +6,7 @@ import { ortVon } from '../src/grund/grund_ort.js';
 import { FRISCH } from '../src/grund/daten/frisch.js';
 import { DACHFARBE } from '../src/grund/welt/dachfarbe.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { AENDERN } from '../src/grund/ablage/aendern_rein.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
 import { RISSPLAN } from '../src/grund/ablage/riss_plan.js';
@@ -69,6 +70,7 @@ window.addEventListener('error', e => {
   halte({ message: String(e.message || '').replace(/^Uncaught\s*/, '') });
 });
 window.PAV_ZURUECK = { href: './', text: T('Meine Gärten') };
+let aendern = '';
 // a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
 async function vomRegal(id) {
   // (with an account another device may have a newer one: it comes first)
@@ -99,6 +101,9 @@ async function vomRegal(id) {
     a.hidden = false; // (the line of the menu: naht_pruefer.py)
     a.addEventListener('click', e => (e.preventDefault(), window.PLANER_TEILEN()));
   }
+  // „Grundstück ändern“: its border and what stands there, on the map once more (start.js). An invented one is on no map
+  aendern = GRUND.erfunden(p) ? '' : 'neu.html?g=' + encodeURIComponent(id);
+  for (const a of document.querySelectorAll('[data-gp-aendern]')) if (aendern) Object.assign(a, { hidden: false, href: aendern }); // prettier-ignore
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;
@@ -108,10 +113,10 @@ async function vomRegal(id) {
     if (!e || e.stand === stand) return;
     const alt = stand;
     stand = e.stand;
-    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened)
+    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened. It counts the trees of this one: AENDERN tells it the numbers they have now)
     const p1 = (await ABLAGE.lies(id).catch(() => null)) || p;
     if (window.PLANER_WECHSEL) return;
-    if ((await ABLAGE.schreib({ ...p1, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    if ((await ABLAGE.schreib(AENDERN.fertig({ ...p, entwurf: e }, p1))).ok) window.PLANER_GESICHERT = stand;
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
@@ -177,6 +182,7 @@ const id = Q.get('g');
   .then(p => {
     window.GRUNDSTUECK = p;
     window.SITE = ortVon(p);
+    if (aendern) window.SITE.aendern = aendern; // (said in the shelf „Bestand“ too: gg/gg_bibliothek.js)
     window.SITE.start = ersterBlick(p, window.SITE);
     // … and who looks from above: from the side that shows the most of the garden, all of it in the picture (naht_pruefer.py: gg_ansicht_rein.js, on a phone gb_modus.js)
     window.SITE.punkte = punkteVon(p);

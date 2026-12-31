@@ -249,7 +249,6 @@
 "CC BY-SA 4.0",
 "OBJECTID IN ({0})",
 "no collection in the answer",
-"{0}, von Hand geändert",
 "gk-seg auf",
 "© GeoBasis-DE / LVermGeo LSA",
 "ein Bild",
@@ -557,5 +556,6 @@
 "platz-frei:platten platz-frei:kies platz-frei:splitt platz-frei:holz holzdeck hirnplatz",
 "weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster",
 "{0} Euer Garten hier bleibt gespeichert.",
-"{0} {1} Lichter"
+"{0} {1} Lichter",
+"{0}, von Hand geändert"
 ]
