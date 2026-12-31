@@ -41,6 +41,21 @@ window.PF = (() => {
   P.jpg = (q = 0.93) => P.leinwand().toDataURL('image/jpeg', q);
   P.foto = (...q) => { P.frei(...q); return P.jpg(0.92); };
   P.schuss = () => { GAME.shot(); return P.jpg(0.92); };
+  // ---- a camera with a real lens ----
+  // several pictures from all over the opening of a lens, all looking at the point that is sharp, put together in light (not in the picture's own curve): near and far things melt as in a film.
+  // q: [x, y, z, a, b, c, fov]; scharf: metres to what is sharp; blende: metres of the opening (0.02 = a large one); n pictures; zug(i): the camera of the i-th (…of a moving one: motion blur)
+  const HELL = new Float32Array(256).map((_, i) => (i / 255) ** 2.2), ZURUECK = new Uint8ClampedArray(4096).map((_, i) => Math.round(255 * (i / 4095) ** (1 / 2.2)));
+  let K2 = null, SUM = null;
+  P.linse = (q, scharf, blende, n = 8, zug = null, guete = 0.93) => {
+    const L = P.leinwand(), B = L.width, H = L.height; if (!K2 || K2.canvas.width !== B || K2.canvas.height !== H) { const c = document.createElement('canvas'); c.width = B; c.height = H; K2 = c.getContext('2d', { willReadFrequently: true }); SUM = new Float32Array(B * H * 3); } SUM.fill(0);
+    for (let i = 0; i < n; i++) {
+      const z = zug ? zug((i + 0.5) / n - 0.5) : q, r = blende * Math.sqrt((i + 0.5) / n), w = i * 2.39996 + 0.6, d = [z[3] - z[0], z[4] - z[1], z[5] - z[2]], l = Math.hypot(...d), f = d.map(v => v / l), re = [f[1], -f[0], 0], m = Math.hypot(re[0], re[1]) || 1; re[0] /= m; re[1] /= m;
+      const ho = [re[1] * f[2], -re[0] * f[2], re[0] * f[1] - re[1] * f[0]], u = Math.cos(w) * r, v = Math.sin(w) * r, o = [0, 1, 2].map(k => re[k] * u + ho[k] * v), F = [0, 1, 2].map(k => z[k] + f[k] * scharf), A = [0, 1, 2].map(k => z[k] + o[k]);
+      P.frei(...A, ...F, z[6]); K2.drawImage(L, 0, 0); const D = K2.getImageData(0, 0, B, H).data; for (let j = 0, k = 0; k < SUM.length; j += 4, k += 3) { SUM[k] += HELL[D[j]]; SUM[k + 1] += HELL[D[j + 1]]; SUM[k + 2] += HELL[D[j + 2]]; }
+    }
+    const I = K2.createImageData(B, H), D = I.data, g = 4095 / n; for (let j = 0, k = 0; k < SUM.length; j += 4, k += 3) { D[j] = ZURUECK[(SUM[k] * g) | 0]; D[j + 1] = ZURUECK[(SUM[k + 1] * g) | 0]; D[j + 2] = ZURUECK[(SUM[k + 2] * g) | 0]; D[j + 3] = 255; }
+    K2.putImageData(I, 0, 0); return K2.canvas.toDataURL('image/jpeg', guete);
+  };
   // a whole garden by its name, as a click on its card lays it
   P.garten = async id => {
     if (P.liegt === id) return; const t = performance.now();

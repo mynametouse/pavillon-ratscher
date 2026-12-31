@@ -8,7 +8,7 @@ import lib
 
 SZENEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools', 'film', 'szenen')
 ZUFALL = "(() => { let a = 20261231; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()"
-ORT = 'Kottmüllerallee 6, Murnau'
+ORT, STELLE = 'Kottmüllerallee 6, Murnau', (47.6747069, 11.1965919, 19)  # (the search of OpenStreetMap turns GitHub's machines away now and then: the place is known, the way to it is the same)
 OUT = lib.out('film_produkt'); T0 = time.time()
 VOLL = "header.kopf, #tafel, .gk-knoepfe, .gk-modus { display: none !important } main { display: block !important } #bild { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important }"
 
@@ -32,12 +32,13 @@ def bis(pg, js, s=150):
 
 
 def suche(pg, port):
-    """from the empty map to one's own border, as somebody does it"""
-    pg.goto(f'http://localhost:{port}/planer/neu.html', wait_until='load'); bis(pg, 'window.PLANER && PLANER.karte.fertig()', 40); pg.wait_for_timeout(800)
-    anfang = pg.evaluate('PLANER.karte.ort()'); s = pg.locator('.gp-suche input, input[type=search], input[type=text]').first; s.fill(ORT); s.press('Enter')
-    da = bis(pg, "PLANER.karte.fertig() && !PLANER.sammler.laedt() && PLANER.grenze.stand().zu", 90); pg.wait_for_timeout(2500)
-    if not da: pg.mouse.click(814, 338); da = bis(pg, 'PLANER.grenze.stand().zu', 30)
-    sag('place', pg.evaluate("JSON.stringify([PLANER.S.ort, PLANER.S.bundesland, PLANER.grenze.stand().zu, PLANER.karte.ort()])")); return anfang
+    """the plot on the map, chosen as somebody chooses it: a click into it"""
+    pg.goto(f'http://localhost:{port}/planer/neu.html#ort={STELLE[0]},{STELLE[1]},{STELLE[2]}', wait_until='load'); bis(pg, 'window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', 60); pg.wait_for_timeout(1500)
+    r = pg.evaluate("(([lat, lon]) => { const [x, y] = PLANER.karte.aufBild([lon, lat]), q = PLANER.karte.el.getBoundingClientRect(); return [q.left + x, q.top + y]; })([%s, %s])" % STELLE[:2]); da = False
+    for i in range(4):
+        pg.mouse.click(r[0], r[1] + 14 * i); da = bis(pg, 'PLANER.grenze.stand().zu && !PLANER.sammler.laedt()', 25)
+        if da: break
+    pg.evaluate("PLANER.S.ort = 'Murnau am Staffelsee'"); pg.wait_for_timeout(1500); sag('place', da, pg.evaluate("JSON.stringify([PLANER.S.ort, PLANER.S.bundesland, PLANER.grenze.stand().flaeche, PLANER.grenze.stand().P.length, PLANER.karte.ort()])"))
 
 
 def funde(pg):
@@ -59,19 +60,23 @@ def jpg(pg, name, js='PF.schuss()', arg=None):
     d = pg.evaluate(js, arg); f = os.path.join(OUT, name + '.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(base64.b64decode(d.split(',')[1]))
 
 
+# the way down: from the whole country to the plot, the place moves to the middle while one falls
+WEG = "(a, T, k) => { const z = a.zoom + (20 - a.zoom) * k, W = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI, o = 2 ** (a.zoom - z) * (1 - Math.min(1, k * 1.15) ** 2), y = W(T.lat) + (W(a.lat) - W(T.lat)) * o; return [T.lon + (a.lon - T.lon) * o, (2 * Math.atan(Math.exp(y * Math.PI / 180)) - Math.PI / 2) * 180 / Math.PI, z]; }"
+
+
 def karte(b, port):
-    c, pg = seite(b, 1280, 720, 1.5, os.path.join(OUT, 'murnau.zip')); a = suche(pg, port); pg.screenshot(path=os.path.join(OUT, 'k1_grenze.jpg'), type='jpeg', quality=92)
+    c, pg = seite(b, 1280, 720, 1.5, os.path.join(OUT, 'murnau.zip')); a = {'lon': 10.35, 'lat': 51.1, 'zoom': 5.9}; suche(pg, port); pg.screenshot(path=os.path.join(OUT, 'k1_grenze.jpg'), type='jpeg', quality=92)
     z = pg.evaluate('PLANER.karte.ort()'); json.dump({'anfang': a, 'ziel': z, 'grenze': pg.evaluate('JSON.parse(JSON.stringify(PLANER.S))')}, open(os.path.join(OUT, 'ort.json'), 'w'), ensure_ascii=False)
     # the whole way down, filling the window: every tile of it is fetched once
     st = pg.add_style_tag(content=VOLL); pg.wait_for_timeout(1200)
-    for i in range(91):
-        k = i / 90; zoom = a['zoom'] + (20.2 - a['zoom']) * k; pg.evaluate("([z, k, T]) => { const o = 1 - k * k * (3 - 2 * k), px = 60, s = 256 * 2 ** z / 360; PLANER.karte.zeige(T.lon - (o * px) / s, T.lat + (o * px * 0.6) / s, z, { sofort: true }); }", [zoom, k, z])
-        bis(pg, 'PLANER.karte.fertig()', 25)
-        if i % 9 == 0: pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, f'k2_flug_{i:02d}.jpg'), type='jpeg', quality=90); sag('way', i, round(zoom, 1))
+    for i in range(61):
+        k = i / 60; pg.evaluate(f"([a, T, k]) => {{ const [lon, lat, z] = ({WEG})(a, T, k); PLANER.karte.zeige(lon, lat, z, {{ sofort: true }}); }}", [a, z, k]); zoom = pg.evaluate('PLANER.karte.ort().zoom')
+        bis(pg, 'PLANER.karte.fertig()', 12)
+        if i % 6 == 0: pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, f'k2_flug_{i:02d}.jpg'), type='jpeg', quality=90); sag('way', i, round(zoom, 1))
     st.evaluate('e => e.remove()'); pg.evaluate('T => PLANER.karte.zeige(T.lon, T.lat, T.zoom, { sofort: true })', z); pg.wait_for_timeout(1500)
     funde(pg); pg.screenshot(path=os.path.join(OUT, 'k3_funde.jpg'), type='jpeg', quality=92); json.dump(pg.evaluate("JSON.parse(JSON.stringify(PLANER.teil.paket()))"), open(os.path.join(OUT, 'paket.json'), 'w'), ensure_ascii=False)
     garten(pg, 'schnell'); pg.screenshot(path=os.path.join(OUT, 'k4_garten.jpg'), type='jpeg', quality=92, timeout=90000)
-    bis(pg, "window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 420); sag('drafts', pg.evaluate("JSON.stringify([ENTEIN.stand.plaetze, ENTEIN.stand.karten])")); pg.screenshot(path=os.path.join(OUT, 'k5_regal.jpg'), type='jpeg', quality=92, timeout=90000)
+    pg.wait_for_timeout(25000)
     json.dump(pg.evaluate("Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"), open(os.path.join(OUT, 'speicher.json'), 'w'), ensure_ascii=False); c.close(); sag('kept', os.path.getsize(os.path.join(OUT, 'murnau.zip')) // 1000, 'kB')
 
 
