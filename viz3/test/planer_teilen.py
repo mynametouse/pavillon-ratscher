@@ -168,13 +168,13 @@ with lib.browser() as b:
     # ---------------- the program's own store, garden by garden (raum.js), with three windows ----------------
     pg = seite(b); auf(pg)
     ids = pg.evaluate('''async () => { const L = [];
-      for (const n of ['eben', 'hang']) { const p = await (await fetch('../beispiele/' + n + '.json')).json(); p.entwurf = { v: 1, stand: Date.now(), lager: { 'gbau-v1': '{"n": "' + n + '"}', tier: 'hoch' } }; await PROBE.ABLAGE.schreib(p); L.push(p.id); }
+      for (const n of ['eben', 'hang']) { const p = await (await fetch('../beispiele/' + n + '.json')).json(); p.entwurf = { v: 1, stand: Date.now(), lager: { 'gbau-v1': '{"n": "' + n + '"}', view: '3' } }; await PROBE.ABLAGE.schreib(p); L.push(p.id); }
       return L; }''')
     betritt = "async id => { const r = PROBE.RAUM.vor(await PROBE.ABLAGE.lies(id)); await new Promise(ja => setTimeout(ja, 100)); return r; }"
     zwei = pg.context.new_page(); auf(zwei); r2 = zwei.evaluate(betritt, ids[1])
     drei = pg.context.new_page(); auf(drei); r3 = drei.evaluate(betritt, ids[0])
     lager = lambda i: pg.evaluate("v => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith(v)).map(k => [k.slice(v.length), localStorage.getItem(k)]))", f'gp-{ids[i]}-')
-    ck('the plan of each garden lies in its own room before the program starts', r2['neu'] and r3['neu'] and lager(0) == {'gbau-v1': '{"n": "eben"}', 'tier': 'hoch'} and lager(1)['gbau-v1'] == '{"n": "hang"}', json.dumps([lager(0), lager(1)]))
+    ck('the plan of each garden lies in its own room before the program starts', r2['neu'] and r3['neu'] and lager(0) == {'gbau-v1': '{"n": "eben"}', 'view': '3'} and lager(1)['gbau-v1'] == '{"n": "hang"}', json.dumps([lager(0), lager(1)]))
     ck('… and is read back word for word', drei.evaluate("async id => JSON.stringify(PROBE.RAUM.nach(id)) === JSON.stringify((await PROBE.ABLAGE.lies(id)).entwurf)", ids[0]))
     drei.evaluate("id => localStorage.setItem('gp-' + id + '-gbau-v1', '\"zuletzt\"')", ids[0]); drei.close(); pg.wait_for_timeout(200)
     zeig = pg.context.new_page(); auf(zeig); ck('left in a hurry: „Meine Gärten“ brings home what was planned last', zeig.evaluate("async id => (await PROBE.ABLAGE.lies(id)).entwurf.lager['gbau-v1']", ids[0]) == '"zuletzt"'); zeig.close()

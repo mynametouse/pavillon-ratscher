@@ -7,8 +7,9 @@ import { satz } from '../../planer/erprobung/dienst/zugang.js';
 import { mitImpressum } from '../../planer/erprobung/dienst/seiten.js';
 import { ENDE } from '../../planer/erprobung/dienst/schema.js';
 import { POST, NAME, saeubere } from '../../planer/erprobung/post.js';
-import { werte, umux, mitte, mittel, spanne, geraet, zelle, csv } from '../../planer/erprobung/rechnen.js';
-import { AUFGABEN, SCHLUSS } from '../../planer/erprobung/aufgaben.js';
+import { werte, umux, mitte, mittel, spanne, geraet, zelle, csv, probe } from '../../planer/erprobung/rechnen.js';
+import { AUFGABEN, SCHLUSS, naechste } from '../../planer/erprobung/aufgaben.js';
+import { FUNKTIONEN } from '../../src/grund/funktionen.js';
 
 const T0 = Date.UTC(2027, 0, 11, 9),
   W = 'https://gartenprobe.example',
@@ -312,6 +313,23 @@ test('the evaluation: who came how far, what they said, one line per kind of mis
   assert.equal(Math.round(r.note), 83); assert.equal(r.fehler.length, 1); assert.deepEqual([r.fehler[0].n, r.fehler[0].wer], [3, 2]);
   assert.equal(r.meldungen[0].text, 'Teich'); assert.equal(r.systeme.length, 3);
 });
+test('a function that is being tried out: what comes next for whom, and what Falko reads beside its switch', () => {
+  const L = [...AUFGABEN, { id: 'spaeter', neu: '2027-01-20' }], alle = Object.fromEntries(AUFGABEN.map(a => [a.id, 'erkannt']));
+  assert.equal(naechste(L, {}).id, 'garten');
+  assert.equal(naechste(L, { A: alle }).id, 'spaeter');
+  assert.equal(naechste(AUFGABEN, { A: { garten: 'erkannt' }, ende: T0 }), null, 'who has finished is not asked again');
+  assert.equal(naechste(L, { A: { garten: 'erkannt' }, ende: T0 }).id, 'spaeter', '… but for something new');
+  assert.equal(naechste(L, { A: { ...alle, spaeter: 'ohne' }, ende: T0 }), null);
+  for (const a of AUFGABEN) if (a.funktion) assert.ok(FUNKTIONEN.da(a.funktion), a.funktion);
+  const w = K => werte({ leute: K.map((_, i) => ({ id: ID(i), von: 'offen', seit: T0, zuletzt: T0, n: 1 })), post: K.map((d, i) => ({ id: ID(i), nr: 1, art: 'aufgabe', t: T0, daten: JSON.stringify({ id: 'konto', ...d }) })) });
+  assert.equal(probe(w([]), 'mappe'), null);
+  assert.equal(probe(w([]), 'konto').satz, 'Im Test hat sie noch niemand ausprobiert.');
+  assert.equal(probe(w([{ wie: 'erkannt', note: 6 }]), 'konto').satz, 'Im Test: 1 von 1 Person hat sie benutzt. Wie leicht: 6 von 7 bei 1 Antwort, üblich sind 5,5.');
+  const p = probe(w([{ wie: 'erkannt', note: 7 }, { wie: 'selbst', note: 6, text: 'Ging schnell' }, { wie: 'ohne' }, { wie: 'aus', note: 1, text: 'Passwort?' }]), 'konto');
+  assert.equal(p.satz, 'Im Test: 2 von 4 Leuten haben sie benutzt, 1 mochte nicht, bei 1 hat es nicht geklappt. Wie leicht: 4,7 von 7 bei 3 Antworten, üblich sind 5,5.');
+  assert.deepEqual(p.texte.map(t => t.text), ['Ging schnell', 'Passwort?']);
+});
+
 test('the table for Excel: German numbers, no formula gets in', () => {
   assert.equal(zelle(3.456), '3,46'); assert.equal(zelle('=1+1'), "'=1+1"); assert.equal(zelle('a;b'), '"a;b"'); assert.equal(zelle('sagt "ja"\nund'), '"sagt ""ja""\nund"');
   assert.equal(csv([['a', 1.5]]), '\ufeffa;1,5');

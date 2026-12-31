@@ -40,9 +40,12 @@ export const AUFGABEN = [
     titel: 'Nimm ihn mit',
     text: 'Druck den Plan oder schick deinen Garten jemandem als Link.',
   },
+  // funktion: the switch this task tries out (src/grund/funktionen.js); only who has it is asked, and the administration shows beside the switch how it went. A task for something that
+  // comes later gets neu: '<day>', too: who has long finished the test is asked for this one only.
   // (Falko, 31.12.2026: whoever has taken the trouble keeps his garden. Nobody has to: „Ohne Konto weiter“ is an answer, not a failure)
   {
     id: 'konto',
+    funktion: 'konto',
     kurz: 'Behalten',
     titel: 'Behalte ihn',
     text: 'Mit einem Konto bleibt der Garten deiner, auch nach dem Test. Du öffnest ihn auf jedem Gerät und planst weiter.',
@@ -50,6 +53,8 @@ export const AUFGABEN = [
     lieber: 'Ohne Konto weiter',
   },
 ];
+// what comes next for somebody who has answered A: { <id>: how }, and the last questions at the time `ende` → a task | null
+export const naechste = (L, { A = {}, ende } = {}) => L.find(a => !A[a.id] && (!ende || !!a.neu)) || null;
 // after a task: how easy was it (the „Single Ease Question“, seven steps; what others get on average: 5.5)
 export const LEICHT = { frage: 'Wie leicht war das?', skala: ['sehr schwer', 'sehr leicht'], freitext: 'Was hat gehakt? (muss nicht sein)' };
 // at the end. kann + leicht are the two questions of the UMUX-Lite: together 0 … 100, comparable with other programs (average about 68)

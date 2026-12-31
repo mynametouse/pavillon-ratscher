@@ -1,6 +1,6 @@
 // The evaluation of the product test (seiten/auswertung.html), for Falko's phone and laptop: how far people come, what is hard, what they write, on which devices it fails.
 // The sums are in rechnen.js. Every word that comes from a tester goes in as text, never as HTML.
-import { werte, csv, mittel } from './rechnen.js';
+import { werte, csv, mittel, probe } from './rechnen.js';
 import { EINLADUNGEN, MELDUNG, GAERTEN, AUFGABEN, SCHLUSS } from './aufgaben.js';
 import { VERWALTUNG } from './verwaltung.js';
 const $ = id => document.getElementById(id);
@@ -39,7 +39,7 @@ async function hole() {
   }
   roh = alles;
 }
-const V = VERWALTUNG({ E, frage, neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
+const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
 // three things in one page: the answers, the functions, the accounts (#funktionen, #konten); the last two only where there is a database for them
 const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
 const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');

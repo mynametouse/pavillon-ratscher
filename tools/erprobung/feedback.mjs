@@ -14,7 +14,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { satz } from '../../viz3/planer/erprobung/dienst/zugang.js';
-import { werte } from '../../viz3/planer/erprobung/rechnen.js';
+import { werte, probe } from '../../viz3/planer/erprobung/rechnen.js';
 import { AUFGABEN, EINLADUNGEN, MELDUNG } from '../../viz3/planer/erprobung/aufgaben.js';
 
 const ADRESSE = (process.env.ADRESSE || 'https://gartenprobe.pages.dev').replace(/\/$/, ''),
@@ -154,9 +154,9 @@ else if (was === 'holen') {
   writeFileSync(f, Buffer.from(m[2], 'base64'));
   console.log(f);
 } else if (was === 'funktionen') {
-  const v = await frage('GET', 'verwaltung'), WORT = { test: 'im Test', frei: 'für alle', zusatz: 'nur bestimmte Konten', aus: 'aus' };
+  const v = await frage('GET', 'verwaltung'), w = werte(await holen()), WORT = { test: 'im Test', frei: 'für alle', zusatz: 'nur bestimmte Konten', aus: 'aus' };
   console.log([
-    ...v.funktionen.map(f => `${f.id} [${WORT[f.stand]}, seit ${new Date(f.seit).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}] ${f.name}${f.probe === 'einige' ? ' · auf der Testseite nur für einzelne' : ''}${f.haben ? ` · ${f.haben} Konten haben sie eigens` : ''}`),
+    ...v.funktionen.map(f => `${f.id} [${WORT[f.stand]}, seit ${new Date(f.seit).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}] ${f.name}${f.probe === 'einige' ? ' · auf der Testseite nur für einzelne' : ''}${f.haben ? ` · ${f.haben} Konten haben sie eigens` : ''}${probe(w, f.id) ? '\n   ' + probe(w, f.id).satz : ''}`),
     `Freigeben darf: ${v.einstellung.freigabe === 'claude' ? 'auch Claude' : 'nur Falko'} · Öffentliche Seite: ${v.einstellung.offen === 'ja' ? 'offen' : 'geschlossen'} ${v.adresse}`,
     `Konten: ${v.zahlen.konten}, davon ${v.zahlen.tester} aus dem Test, ${v.zahlen.gaerten} Gärten · Fassung Testseite: ${v.fassung.test || '?'} · öffentliche Seite: ${v.fassung.offen || 'noch keine'}`,
   ].join('\n'));

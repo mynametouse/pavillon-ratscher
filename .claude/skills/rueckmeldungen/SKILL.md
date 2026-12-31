@@ -39,9 +39,9 @@ Hintergrund: `docs/planer/erprobung.md`. Werkzeug: `node tools/erprobung/feedbac
 
 Hintergrund: `docs/planer/konten.md`. Ein Programm, zwei Seiten: Auf der Testseite ist alles an, auf der öffentlichen nur, was freigegeben ist.
 
-- **Etwas Neues, das man an- und ausschalten können soll**, bekommt eine Zeile in `viz3/src/grund/funktionen.js` mit `stand: 'test'`, und im Programm `if (FUNKTIONEN.hat('<id>'))`. Fehler beheben und
-  Bestehendes verbessern braucht keinen Schalter.
-- **Was reif ist**, sagst du Falko mit einem Grund: wie viele es benutzt haben, was sie dazu geschrieben haben, was offen ist. Umschalten tut er in der Auswertung unter „Funktionen“. Hat er dort
+- **Etwas Neues, das man an- und ausschalten können soll**, bekommt eine Zeile in `viz3/src/grund/funktionen.js` mit `stand: 'test'`, und im Programm `if (FUNKTIONEN.hat('<id>'))`. Dazu eine Aufgabe in
+  `viz3/planer/erprobung/aufgaben.js` mit `funktion` und `neu`, sonst beurteilt sie niemand. Fehler beheben und Bestehendes verbessern braucht keinen Schalter.
+- **Was reif ist**, sagst du Falko mit einem Grund: `… funktionen` nennt, wie viele es benutzt haben und wie leicht es war; dazu, was sie schreiben und was offen ist. Als Richtwert: drei Tage, fünf Leute, Note 5,5. Umschalten tut er in der Auswertung unter „Funktionen“. Hat er dort
   „Auch Claude“ gewählt: `… freigeben <id>`, frühestens nach drei Tagen im Test und nur ohne offenes Thema der Schwere 3 dazu; `… zurueck <id>`, sobald etwas nicht stimmt. Lehnt der Dienst ab, nicht umgehen.
 - **Eine neue Fassung des Programms** geht erst auf die Testseite. Lief sie dort mindestens drei Tage ohne neue Fehler, derselbe Commit nach `live-offen` (der Lauf prüft, ob er auf der Testseite war).
 - **Konten und Gärten darin sind tabu:** keine Abfrage der Datenbank `gartenkonten`, auch nicht über GitHub oder Wrangler. Du bekommst Zahlen, keine Adressen; so steht es im Datenschutz.

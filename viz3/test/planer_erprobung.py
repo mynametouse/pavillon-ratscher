@@ -131,6 +131,10 @@ try:
             ck('now it stands among the orders', 'Zaun zu hoch' in fb('auftraege').stdout); fb('thema', json.dumps({'id': tid, 'stand': 'laeuft'})); ck('Claude says what it has done', fb('thema', json.dumps({'id': tid, 'stand': 'fertig', 'notiz': 'Zäune lassen sich jetzt von 80 cm bis 1,80 m wählen.'})).returncode == 0)
             pg.goto(W + 'planer/', wait_until='load'); ck('the tester hears of it', M.bis("document.querySelector('.mm-neues') && document.querySelector('.mm-neues').innerText.includes('1,80 m')", 20)); M.bild('bewirkt')
             M.tipp('.mm-neues .mm-zu'); pg.reload(wait_until='load'); M.ruhe(2000); ck('… once', not E("document.querySelector('.mm-neues')"))
+            # something new comes to be tried out: who had finished is asked for this one only
+            DAZU = "MITMACHEN.dazu({ id: 'probe', neu: '2027-01-20', kurz: 'Das Neue', titel: 'Probier das Neue', text: 'Es liegt im Menü.' })"; E("MITMACHEN.P.merk({ ende: Date.now(), A: { garten: 'erkannt' } })"); pg.reload(wait_until='load'); pg.wait_for_selector('.mm-band h3'); vorher = pg.inner_text('.mm-band'); E(DAZU); t = pg.inner_text('.mm-band'); M.bild('neu')
+            pg.goto(W + 'planer/neu', wait_until='load'); M.bis("window.MITMACHEN && document.querySelector('.mm-knopf')", 40); E(DAZU); k = pg.text_content('.mm-knopf'); M.ruhe(1500); M.karte(); M.tipp('.mm-karte [data-mm=geschafft]'); M.note(6, 'Schön'); M.bis('MITMACHEN.P.offen() === 0', 40)
+            ck('something new later on: one task for who had finished, and then thanks again', 'Danke fürs Mitmachen' in vorher and 'Neu zum Ausprobieren' in t and 'Neu zum Ausprobieren' in k and [a['note'] for a in art('aufgabe') if a['id'] == 'probe'] == [6] and 'Danke fürs Mitmachen' in pg.inner_text('.mm-karte'), [vorher[:60], t[:80], k, pg.inner_text('.mm-karte')[:80]])
             H = Mensch(b, 'auswertung_handy', handy=True); H.pg.goto(W + 'auswertung', wait_until='load'); H.pg.fill('#wort', WORT); H.tipp('#tuer button'); H.pg.wait_for_selector('.zahlen'); H.ruhe(400); H.bild('zahlen', voll=True); H.ctx.close(); F.ctx.close(); M.ctx.close()
 
         if 'echt' in TEILE:

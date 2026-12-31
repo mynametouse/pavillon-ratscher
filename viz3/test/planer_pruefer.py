@@ -66,7 +66,11 @@ with lib.browser() as b:
     ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
     ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
     # (its window stands over the top of the picture, taller where the letters are wider: it had lain on the wall the lamp is meant for, 31.12.2026)
-    E("(() => { GG.zuFenster(); if (GGFENSTER.offen().some(w => w.id === 'ggpfade')) GG.tue('pfade'); })()"); pg.wait_for_function("!GGFENSTER.offen().length", timeout=30000)
+    # (Esc, as somebody would, until nothing is open: the line of the tool is a switch, and on a slow computer a window that was just closing was opened by it once more)
+    for _ in range(20):
+        if not E("GGFENSTER.offen().length"): break
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(900)
+    ck('Esc closes what is open, one after the other', not E("GGFENSTER.offen().length"), E("JSON.stringify(GGFENSTER.offen())"))
 
     # --- a lamp on the wall of the own house, with the mouse
     S = E("""() => {

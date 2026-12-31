@@ -80,6 +80,19 @@ export function werte(roh) {
     mails: leute.filter(l => l.schluss && l.schluss.mail).map(l => l.schluss.mail),
   };
 }
+// how it goes with a function that is being tried out, for whoever decides about it: the task that tries it (aufgaben.js, funktion) → { satz, texte } | null, no task does
+export function probe(w, id) {
+  const a = w.aufgaben.find(q => q.funktion === id);
+  if (!a) return null;
+  const n = a.geschafft + a.ohne + a.aus;
+  if (!n) return { satz: 'Im Test hat sie noch niemand ausprobiert.', texte: [] };
+  const satz = [
+    `Im Test: ${a.geschafft} von ${n} ${n === 1 ? 'Person hat' : a.geschafft === 1 ? 'Leuten hat' : 'Leuten haben'} sie benutzt`,
+    a.ohne && `${a.ohne} ${a.ohne === 1 ? 'mochte' : 'mochten'} nicht`,
+    a.aus && `bei ${a.aus} hat es nicht geklappt`,
+  ].filter(Boolean).join(', ') + '.';
+  return { satz: satz + (a.noten.length ? ` Wie leicht: ${zelle(Math.round(a.note * 10) / 10)} von 7 bei ${a.noten.length} ${a.noten.length === 1 ? 'Antwort' : 'Antworten'}, üblich sind 5,5.` : ''), texte: a.texte };
+}
 function sicher(s) {
   try {
     const d = JSON.parse(s);

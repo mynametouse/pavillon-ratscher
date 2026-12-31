@@ -49,8 +49,10 @@ Das setzt der Dienst durch, nicht der gute Wille.
 
 1. Eine Zeile in `FUNKTIONEN.LISTE` mit `stand: 'test'`. Name und Satz liest Falko.
 2. Im Programm dort, wo sie anfängt: `if (FUNKTIONEN.hat('<id>'))`. Bei etwas, das es schon gibt, genügen `weg` (was dorthin führt, verschwindet) und `tor` (die Funktion selbst ist zu).
-3. Auf die Testseite. Falko oder Claude gibt frei.
-4. Ist sie ein paar Wochen für alle da und niemand will sie einzeln vergeben: Zeile und Abfragen wieder heraus.
+3. Eine Aufgabe in `viz3/planer/erprobung/aufgaben.js` mit `funktion: '<id>'` und `neu: '<Tag>'`, damit sie jemand beurteilt. Wer den Test schon fertig hat, bekommt nur diese eine („Neu zum Ausprobieren“).
+   Neben dem Schalter steht dann, wie viele sie benutzt haben, wie leicht sie war und was sie schreiben (`probe` in `rechnen.js`).
+4. Auf die Testseite. Falko oder Claude gibt frei.
+5. Ist sie ein paar Wochen für alle da und niemand will sie einzeln vergeben: Zeile und Abfragen wieder heraus.
 
 Einen Schalter braucht, was jemand sieht und worüber man streiten kann. Fehler beheben und Bestehendes besser machen nicht.
 
