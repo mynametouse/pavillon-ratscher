@@ -1,4 +1,9 @@
 {
+"kakteen": "cacti",
+"kaktus": "cactus",
+"Gewächshaus aus alten Fenstern": "Greenhouse of old windows",
+"Fünfeckig, aus alten Fenstern und Balken, vorn offen, mit drei Borden voller Töpfe.": "Five-sided, made of old windows and beams, open in front, with three shelves full of pots.",
+"Gebaut nach einem Bild, in seinen Farben.": "Built after a picture, in its colours.",
 "wo": "where",
 "Tippe an, was du haben möchtest.": "Tap what you would like to have.",
 "Bild schließen": "Close picture",
@@ -183,7 +188,6 @@
 "Weinreben": "Vines",
 "Geranien": "Geraniums",
 "Sukkulenten": "Succulents",
-"kakteen": "cacti",
 "ländlich": "country style",
 "Boho": "Boho",
 "kleiner Garten": "small garden",
@@ -1010,7 +1014,6 @@
 "Drei Bilder lehnen an der Wand, zwei mit dem Rücken nach vorn.": "Three pictures lean against the wall, two with their backs to the front.",
 "uhrblatt": "clock face",
 "mahagoni": "mahogany",
-"kaktus": "cactus",
 "torftopf": "peat pot",
 "klebeband": "sticky tape",
 "Sitzen": "Seating",
@@ -7279,8 +7282,5 @@
 "{0}{1} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.": "{0}{1} This applies everywhere – in every design and in the game – and stays saved on this device.",
 "„{0}“ liegt jetzt in Entwurf {1}, auf dem Garten von heute: {2}. Die Garage bleibt auf ihrer Platte.": "“{0}” is now in design {1}, on top of today's garden: {2}. The garage stays on its slab.",
 "„{0}“ liegt jetzt in Entwurf {1}, auf dem Garten von heute: {2}. Die Platte der Garage bleibt.": "“{0}” is now in design {1}, on top of today's garden: {2}. The garage slab stays.",
-"„{0}“ steht im Entwurf{1}. Rückgängig mit Strg+Z.": "“{0}” is in the design{1}. Undo with Ctrl+Z.",
-"Gewächshaus aus alten Fenstern": "Greenhouse of old windows",
-"Fünfeckig, aus alten Fenstern und Balken, vorn offen, mit drei Borden voller Töpfe.": "Five-sided, made of old windows and beams, open in front, with three shelves full of pots.",
-"Gebaut nach einem Bild, in seinen Farben.": "Built after a picture, in its colours."
+"„{0}“ steht im Entwurf{1}. Rückgängig mit Strg+Z.": "“{0}” is in the design{1}. Undo with Ctrl+Z."
 }
