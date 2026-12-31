@@ -6,6 +6,12 @@ cd "$(dirname "$0")/../.."
 P="${1:?folder}" N=gartenprobe
 export WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true
 W="npx --yes wrangler@4.177.0"
+# whose account: the key knows it, as a rule
+if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  CLOUDFLARE_ACCOUNT_ID=$(curl -s --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | python3 -c "import json, sys; L = json.load(sys.stdin).get('result') or []; print(L[0]['id'] if len(L) == 1 else '')" || true)
+  [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error title=Cloudflare::Der Schlüssel gilt nicht, oder er sagt nicht, zu welchem Konto er gehört (Secret CLOUDFLARE_ACCOUNT_ID anlegen)"; exit 1; }
+  export CLOUDFLARE_ACCOUNT_ID
+fi
 # (what wrangler lists, whatever the columns are called: the row that has our name in it)
 zeile() { python3 -c "import json, sys; L = json.load(sys.stdin); print(json.dumps(next((d for d in L if '$N' in map(str, d.values())), {})))"; }
 datenbank() { $W d1 list --json | zeile | python3 -c "import json, sys; print(json.load(sys.stdin).get('uuid', ''))"; }
