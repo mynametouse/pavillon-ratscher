@@ -1,0 +1,5 @@
+# shared by the walks of a visitor (planer_rundgang.py, planer_erprobung.py): an iPhone's name, and what sticks out at the side of a page
+UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+RAUS = """(() => { const L = [], W = innerWidth; for (const e of document.querySelectorAll('body *')) { if (!(e instanceof HTMLElement) || /^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
+  const r = e.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) continue; let p = e.parentElement, in_ = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= W + 1) { in_ = true; break; }
+  if (!in_) L.push((e.id ? '#' + e.id : e.tagName + '.' + String(e.className).split(' ')[0]) + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' ' + (e.innerText || '').slice(0, 24)); } return L.slice(0, 5); })()"""

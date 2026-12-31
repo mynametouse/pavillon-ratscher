@@ -15,6 +15,7 @@
 //   GGWOREIN.kette({ vor, n, tempo, werkzeug, H }, weekends)   one weekend after the other, each begins where the last one ended      GGWOREIN.fertigAm(kette)   when it stands
 //   GGWOREIN.text(D)   the same as plain text      GGWOREIN.helfer(D)   a short message to those who come along      GGWOREIN.zeileText(zeile, TAG)   one line of a day in words
 //   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std, B)   steps for what has no work plan
+//   GGWOREIN.jetzt(typ, month) → can one begin with it then      .amEnde(typ) → true: what is made last (a lawn, a meadow)
 //   GGWOREIN.abNach(W, stunden)             the step to go on with after so many hours in the diary
 // Every number is an estimate and is called so where it is shown.
 import { GBTRUPP } from '../gbau/gb_trupp.js';
@@ -1163,6 +1164,9 @@ export const GGWOREIN = (() => {
       wz: ['Schnur', 'Spaten', 'Schubkarre', 'Wasserwaage', 'Rechen'],
     },
   ];
+  // can one begin with it in that month (what is planted or sown has its time), and what comes last in every garden: the green that would be trodden down
+  const jetzt = (typ, m) => (M => !M || M.includes(m))((OHNE.find(q => q.re.test(typ)) || {}).monate),
+    amEnde = typ => /rasen|wiese/.test(typ);
   // B: the thing itself – its surface says how deep one digs, its area how much earth that is (aushub, m³)
   function ohnePlan(typ, name, std, B) {
     const e = OHNE.find(q => q.re.test(typ)) || {},
@@ -1441,6 +1445,8 @@ export const GGWOREIN = (() => {
     garten,
     GARTEN,
     ohnePlan,
+    jetzt,
+    amEnde,
     abNach,
     bisTag,
     kette,

@@ -1,11 +1,14 @@
 // ===================== v26-praxis: „Arbeiten“ in „Gartenjahr“ – what there is to do in which month (GGARBEITEN) =====================
 // The middle tab between „Blüte“ and „Ernte“, a sheet at the bottom like its neighbours. Nothing here is counted anew: what the garden as a whole asks for
 // comes from gg/gg_wochenende_rein.js (GARTEN), what the planned plants ask for from gplan/gp_kalender.js (it stood in „Plan & Listen“ before).
-//   GGARBEITEN.zeige(on)   GGARBEITEN.monat(1 … 12)   GGARBEITEN.an
+// „In meinen Kalender“ gives the whole year to one's own calendar, which reminds every month (gplan/gp_kalender_datei.js).
+//   GGARBEITEN.zeige(on)   GGARBEITEN.monat(1 … 12)   GGARBEITEN.an   GGARBEITEN.datei() → the calendar file as text
 import { stage } from '../core/head.js';
+import { toast } from '../audio/audio.js';
 import { KERN } from '../core/kern.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPKALENDER } from '../gplan/gp_kalender.js';
+import { GPKALDATEI } from '../gplan/gp_kalender_datei.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GGORD } from './gg_ordnung.js';
 import { GGWOREIN } from './gg_wochenende_rein.js';
@@ -28,12 +31,34 @@ export const GGARBEITEN = (() => {
     const h = Math.round(min / 30) / 2;
     return `${Math.floor(h)}${h % 1 ? '½' : ''} Std.`;
   }
-  const imJahr = m => GGWOREIN.GARTEN[m] || [];
+  const imJahr = m => GGWOREIN.GARTEN[m] || [],
+    plan = () => safe(() => (GPLAN.entries ? GPLAN.entries() : []), []),
+    pflanzen = (E, m) => safe(() => GPKALENDER.monat(E, m), null) || { pflanzen: [], pflegen: [], ernten: [], schuetzen: [] }; // prettier-ignore
+  // (in the planner for any garden the page may speak English, and the garden has a name of its own)
+  function datei() {
+    const E = plan(),
+      P = window.GRUNDSTUECK || { id: 'ratscher', name: 'Unser Garten' };
+    return GPKALDATEI.ics({
+      monat: m => ({ garten: imJahr(m), ...pflanzen(E, m) }),
+      dauer,
+      name: P.name,
+      id: P.id,
+      sage: t => (window.SPRACHE ? window.SPRACHE.u(t) : t),
+    });
+  }
+  function sichere() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([datei()], { type: 'text/calendar;charset=utf-8' }));
+    a.download = 'gartenjahr.ics';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    toast('Öffne die Datei: Dein Kalender nimmt die Arbeiten auf und erinnert am ersten Samstag im Monat.', 8000);
+  }
   function html() {
     const m = U.m,
       L = imJahr(m),
-      E = safe(() => (GPLAN.entries ? GPLAN.entries() : []), []),
-      R = safe(() => GPKALENDER.monat(E, m), null) || { pflanzen: [], pflegen: [], ernten: [], schuetzen: [] },
+      E = plan(),
+      R = pflanzen(E, m),
       zeile = z => `<li><b>${esc(z.name)}</b>${z.n > 1 ? ' ×' + z.n : ''}${z.text ? ': ' + esc(z.text) : ''}</li>`,
       spalte = (name, h, leer) =>
         `<div class="gg-er-t"><h5>${name}</h5><div class="gg-er-l">${h ? `<ul>${h}</ul>` : `<p class="gg-leise">${leer}</p>`}</div></div>`,
@@ -42,7 +67,7 @@ export const GGARBEITEN = (() => {
     let h = GGORD.kopf(
       'arbeiten',
       'data-arb="zu"',
-      `<span class="gg-kopf-s">${M.monthName(m)}: ${L.length ? `rund ${dauer(min)} im Garten` : 'der Garten ruht'}${n ? `, dazu ${n === 1 ? 'eine Arbeit' : n + ' Arbeiten'} an deinen Pflanzen` : ''}</span>`
+      `<span class="gg-kopf-s">${M.monthName(m)}: ${L.length ? `rund ${dauer(min)} im Garten` : 'der Garten ruht'}${n ? `, dazu ${n === 1 ? 'eine Arbeit' : n + ' Arbeiten'} an deinen Pflanzen` : ''}</span><button type="button" class="gg-btn sm" data-arb="datei" title="Als Kalenderdatei fürs Handy oder den Rechner: erinnert jeden Monat">In meinen Kalender</button>`
     );
     h += `<div class="gg-arb-m" role="group" aria-label="Monat">${KURZ.map((k, i) => `<button type="button" class="gg-chip sm${i + 1 === m ? ' on' : ''}" aria-pressed="${i + 1 === m}" data-kalmon="${i + 1}">${k}</button>`).join('')}</div>`;
     h += '<div class="gg-er-sp gg-arb-sp">';
@@ -74,6 +99,7 @@ export const GGARBEITEN = (() => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.arb === 'zu') zeige(false);
+      else if (b.dataset.arb === 'datei') sichere();
       else if (b.dataset.kalmon) monat(+b.dataset.kalmon);
       if (e.detail > 0 && document.activeElement === b) b.blur();
     });
@@ -142,6 +168,7 @@ export const GGARBEITEN = (() => {
     zeige,
     monat,
     dauer,
+    datei,
     get an() {
       return U.an;
     },

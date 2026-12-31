@@ -37,12 +37,11 @@ with lib.browser() as b:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); E = pg.evaluate
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' and not re.search('ERR_FAILED|Content Security Policy', m.text) else None)
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000)
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ANKUNFT", timeout=180000)
 
-    # --- the first press of the pointer, before the welcome: it stays away
-    offen = E("!!GGNEU.offen"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
-    ck('who has begun is not interrupted by the welcome', offen or not E("!!GGNEU.offen"), f'open before the press: {offen}')
-    E("GGNEU.offen && document.querySelector('[data-neu=x]')?.click()")
+    # --- the first press of the pointer, before the card of the first moment (grund/pruefer/ankunft.js, planer_ankunft.py): it stays away. The welcome with its pictures never comes by itself
+    offen = E("ANKUNFT.offen"); pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(5000)
+    ck('who has begun is not interrupted', offen or not E("ANKUNFT.offen"), f'open before the press: {offen}'); ck('no window stands before the garden', not E("!!GGNEU.offen")); E("ANKUNFT.zu()")
 
     Z = E("[GAME.P.x - SITE.start.pos[0], GAME.P.y - SITE.start.pos[1], GAME.P.yaw - SITE.start.yaw].map(Math.abs)")
     ck('the walker waits where the first walk begins, before the own house (grund/pruefer/erster_blick.js and its unit test)', max(Z) < 0.5, json.dumps(Z))
@@ -66,7 +65,11 @@ with lib.browser() as b:
     ck('„Laufwege“ finds ways of this garden', W >= 3 and len(N) >= 1, f'{W} {N}')
     ck('and each is named after two places of this garden', all(len(T) == 2 and T[0] in ORTE and T[1] in ORTE and T[0] != T[1] for T in [n.split(' – ') for n in N]), f'{N} of {ORTE}')
     # (its window stands over the top of the picture, taller where the letters are wider: it had lain on the wall the lamp is meant for, 31.12.2026)
-    E("(() => { GG.zuFenster(); if (GGFENSTER.offen().some(w => w.id === 'ggpfade')) GG.tue('pfade'); })()"); pg.wait_for_function("!GGFENSTER.offen().length", timeout=30000)
+    # (Esc, as somebody would, until nothing is open: the line of the tool is a switch, and on a slow computer a window that was just closing was opened by it once more)
+    for _ in range(20):
+        if not E("GGFENSTER.offen().length"): break
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(900)
+    ck('Esc closes what is open, one after the other', not E("GGFENSTER.offen().length"), E("JSON.stringify(GGFENSTER.offen())"))
 
     # --- a lamp on the wall of the own house, with the mouse
     S = E("""() => {
@@ -181,7 +184,9 @@ with lib.browser() as b:
         dr.set_content(E(js)); T = dr.inner_text('body')
         Z = dr.evaluate("""() => { const s = document.querySelector('svg'), w = s && s.getBoundingClientRect().width / 96 * 25.4, b = s && s.querySelector('.sb').getBBox(), M = s && +/1 : (\\d+)/.exec(s.querySelector('.mst').textContent)[1], m = s && +/(\\d+) m/.exec([...s.querySelectorAll('.kant')].map(t => t.textContent).filter(t => / m$/.test(t)).pop())[1];
           return { breit: document.documentElement.scrollWidth, leiste: s ? (b.width / s.viewBox.baseVal.width) * w / ((m * 1000) / M) : 1, M }; }""")
-        dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        # (only for looking at: once a machine could take no picture, 31.12.2026, and the whole test broke off over it)
+        try: dr.screenshot(path=os.path.join(OUT, 'druck_' + name + '.png'), full_page=True)
+        except Exception as e: print('note no picture of', name, repr(e)[:120], flush=True)
         ck(f'„{name}“ fits on its sheet, to scale', Z['breit'] <= 703 and abs(Z['leiste'] - 1) < 0.005 and 'Garten am Hang' in T and not re.search(r'NaN|undefined|Ratscher|Hildburghausen', T), json.dumps(Z) + ' ' + T[:80])
         if name == 'gartenplan':
             ck('the garden plan: what is there today, equal beds in one row, everything to buy once by the shop', all(w in T for w in ('Weg', 'Eingang', 'Einkaufen, nach Händler', 'Sägewerk, Holzhandel', 'dein Bauamt')) and re.search(r'Staudenbeet\s+18\s', T) and T.count('Lärchenbohlen 4 cm\t') == 1, T[:900])
@@ -205,7 +210,7 @@ with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
     ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
     pg = ctx.new_page(); E = pg.evaluate; pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
-    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.GGNEU", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ANKUNFT", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
     Z = E("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
       return { zu: document.getElementById('ggbib').classList.contains('zu'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
     ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z))
@@ -215,7 +220,7 @@ with lib.browser() as b:
       for (const e of document.querySelectorAll('#p-3d *')) { if (!(e instanceof HTMLElement) || e.tagName === 'CANVAS' || !e.getClientRects().length) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (c.visibility === 'hidden' || c.opacity < 0.1 || r.width < 4 || r.height < 4 || r.right < 0) continue;
         if (r.left < -1 || r.right > W + 1) { let p = e.parentElement, in_ = false; for (; p && p.id !== 'p-3d'; p = p.parentElement) { const q = p.getBoundingClientRect(); if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX) && q.left >= -1 && q.right <= W + 1) { in_ = true; break; } } if (!in_) L.push('ragt hinaus: ' + wer(e)); }
         if (!e.children.length && e.closest('header.gg-kopf') && e.scrollWidth > e.clientWidth + 2 && c.overflowX !== 'visible') L.push('abgeschnitten: ' + wer(e)); } return L.slice(0, 4); }"""
-    pg.locator('#ggneu button', has_text='Los geht').tap(timeout=20000); pg.wait_for_timeout(600)
+    pg.locator('#gpankunft [data-an=selbst]').tap(timeout=20000); pg.wait_for_timeout(600)
     eng, maus, zu, auf = {}, {}, {}, 0
     # (its ×: in sight, on top and as good as its word)
     KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x')].find(k => k.getClientRects().length); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"

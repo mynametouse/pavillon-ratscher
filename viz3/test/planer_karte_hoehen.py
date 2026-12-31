@@ -14,6 +14,11 @@ def schritt3(b, aus=(), lat=51.0375, lon=13.7628):
     pg.evaluate("o => PLANER.grenze.setze({ P: [[-15, -20], [15, -20], [15, 20], [-15, 20]], zu: true, S: [], hand: true, o })", {'lat': lat, 'lon': lon}); pg.get_by_role('button', name='Das ist mein Grundstück').click()
     pg.wait_for_function('PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_timeout(400); return ctx, pg, G
 DINGE = "PLANER.teil.funde.zustand().dinge"
+def naechste(pg):
+    """from the question about the border to what the photo leaves uncertain (one question at a time: grund/baeume/funde.js)"""
+    for _ in range(4):
+        if pg.locator('.gp-fu-karte').is_visible() or not pg.locator('[data-tu=frage]').count(): return
+        pg.click('[data-tu=frage]')
 BLAU = """async b => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), g = new OffscreenCanvas(i.width, i.height).getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data;
   let n = 0; for (let k = 0; k < d.length; k += 4) n += d[k + 2] > d[k] + 20; return n / (d.length / 4); }"""
 def blau(pg, w, s, o, n):
@@ -34,7 +39,7 @@ with lib.browser() as b:
         ck('… what is low is a bush, and less sure than a tree', s.get('typ') == 'strauch' and abs(s['hoehe'] - 2.1) < .3 and s['sicher'] < .7, s)
         h = [d for d in L if d['typ'] == 'hecke']; ck('the hedge along the border is one, with its height', len(h) == 1 and abs(h[0]['hoehe'] - 1.7) < .25 and math.dist(h[0]['linie'][0], h[0]['linie'][-1]) > 24, h)
         k = [d for d in L if d['typ'] == 'haus']; ck('a shed that no map knows', len(k) == 1 and k[0].get('funktion') == 'schuppen' and abs(k[0]['first'] - 2.5) < .2 and abs(sum(p[0] for p in k[0]['grundriss']) / 4 - 9) < .3, k)
-        text = pg.inner_text('#tafel'); ck('the panel says how the heights were found, and when; nobody is sent to look for bare trees', 'Höhen 2024 vom Flugzeug aus gemessen.' in text and 'schau genau hin' not in text, text)
+        naechste(pg); text = pg.inner_text('#tafel'); ck('the panel says how the heights were found, and when; nobody is sent to look for bare trees', 'Höhen 2024 vom Flugzeug aus gemessen.' in text and 'schau genau hin' not in text, text)
         # the fullest everyday case in a laptop's window: a protected area with a long name, something uncertain, OpenStreetMap still on its way
         pg.wait_for_selector('.gp-schutz summary'); pg.evaluate("PLANER.teil.funde.notiz('Weitere Bäume und Zäune kommen gleich dazu.', true)"); pg.wait_for_timeout(150); bild(pg, '1-voll')
         voll = pg.evaluate("(() => { const t = document.querySelector('.gp-fu'); return [t.scrollHeight, t.clientHeight, document.querySelector('.gp-schutz summary').textContent, !!document.querySelector('[data-tu=alleja]')]; })()")
@@ -67,7 +72,7 @@ with lib.browser() as b:
         ctx, pg, G = schritt3(b, lat=50.9836, lon=11.0276); ck('a state that gives no such heights is not asked', not any(a.startswith('hoehe') for a, _ in G) and pg.evaluate(DINGE) is not None, [a for a, _ in G]); G.los(); ctx.close()
     if 'meter' in nur:
         # North Rhine-Westphalia: numbers in cells of a metre, the surface and the ground, one file each. The trees are in them, a hedge and a shed are too small
-        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); L = pg.evaluate(DINGE); text = pg.inner_text('#tafel'); bild(pg, '5-meter'); w = [u for a, u in G if a == 'hoehen']
+        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); L = pg.evaluate(DINGE); naechste(pg); text = pg.inner_text('#tafel'); bild(pg, '5-meter'); w = [u for a, u in G if a == 'hoehen']
         ck('cells of a metre: the surface and the ground are asked for, once each', len(w) == 2 and sum('nw_dom' in u for u in w) == sum('nw_dgm' in u for u in w) == 1, w)
         a, t = bei(L, -6, 8), bei(L, 8, 11); ck('… a bare tree stands there, as wide and tall as measured, a very tall one, too', a.get('quelle') == t.get('quelle') == 'hoehen' and a['gemessen'] is t['gemessen'] is True and abs(a['hoehe'] - 11) < .6 and abs(a['krone'] - 8) < 1 and 20 < t['hoehe'] < 22 and 'geschaetzt' not in a, [a, t])
         ck('… what a cell of a metre cannot show is not made up', not any(d.get('quelle') == 'hoehen' and d['typ'] != 'baum' for d in L), L)

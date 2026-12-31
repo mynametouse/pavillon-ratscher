@@ -9,7 +9,7 @@ import { TEILEN } from '../../src/grund/ablage/teilen.js';
 
 const TAG = 864e5,
   eben = () => GRUND.lies(fs.readFileSync(new URL('../../planer/beispiele/eben.json', import.meta.url), 'utf8')).paket,
-  LAGER = { 'gbau-v1': '{"v":2, "items":[{"typ":"laube","x":1.5}]}', 'gplan-v1': '{"v":2,"items":[]}', tier: 'hoch' },
+  LAGER = { 'gbau-v1': '{"v":2, "items":[{"typ":"laube","x":1.5}]}', 'gplan-v1': '{"v":2,"items":[]}', view: '3' },
   garten = (id, lager, stand) => ({ ...eben(), id, ...(lager ? { entwurf: { v: 1, stand, lager } } : {}) });
 class Speicher {
   constructor(o = {}, platz = Infinity) {
@@ -95,6 +95,15 @@ test('what was planned here last wins over an older packet, a newer packet over 
   assert.deepEqual(raum(S, 'g-eins'), { 'gbau-v1': 'neu' });
   assert.equal(R.vor(garten('g-eins')).neu, false, 'a packet without a plan takes nothing away');
   assert.deepEqual(raum(S, 'g-eins'), { 'gbau-v1': 'neu' });
+});
+
+test('a version without any plan, taken from elsewhere: what was planned here stays, and goes on being kept', () => {
+  const { S, R, U } = haus();
+  R.vor(garten('g-eins', LAGER, 1000));
+  R.gilt('g-eins');
+  assert.equal(R.nach('g-eins'), null);
+  assert.equal(R.vor(garten('g-eins')).neu, false);
+  assert.deepEqual(R.nach('g-eins'), { v: 1, stand: U.t, lager: LAGER });
 });
 
 test('an earlier state taken back is newer than the room', async () => {
@@ -225,12 +234,32 @@ test('a key somebody typed into the program stays in this browser, whatever happ
   R.vor(p);
   S.setItem('gp-g-a-ki-key', 'meiner');
   S.setItem('gp-g-a-modus-garten-v1', 'ein Bild, das von selbst wiederkommt');
-  R.vor(garten('g-a', { tier: 'neu' }, U.t + 1));
-  assert.deepEqual(raum(S, 'g-a'), { tier: 'neu', 'ki-key': 'meiner', 'modus-garten-v1': 'ein Bild, das von selbst wiederkommt' }); // prettier-ignore
+  R.vor(garten('g-a', { view: 'neu' }, U.t + 1));
+  assert.deepEqual(raum(S, 'g-a'), { view: 'neu', 'ki-key': 'meiner', 'modus-garten-v1': 'ein Bild, das von selbst wiederkommt' }); // prettier-ignore
   U.offen = [];
   U.t += TAG;
   await R.raeum('');
   assert.deepEqual(raum(S, 'g-a'), { 'ki-key': 'meiner' });
+});
+
+test('what belongs to the device stays there: a garden planned on a phone does not bring its simple pictures along, and a heartbeat is no change', async () => {
+  const { S, R, A, U } = haus(),
+    p = garten('g-a', { ...LAGER, tier: 'schnell', 'einfach-v1': '{"v":1}' }, U.t);
+  await A.schreib(p);
+  S.setItem('gp-g-a-tier', 'hoch');
+  R.vor(p);
+  assert.deepEqual(raum(S, 'g-a'), { ...LAGER, tier: 'hoch' });
+  const stand = R.nach('g-a').stand;
+  for (const [k, v] of [['puls', '{"t":1}'], ['sound', '0'], ['tier', 'mittel']]) S.setItem('gp-g-a-' + k, v); // prettier-ignore
+  U.t += 5000;
+  assert.deepEqual(R.nach('g-a'), { v: 1, stand, lager: LAGER });
+  // the room goes, the choice stays – until the garden goes, too
+  U.offen = [];
+  U.t += TAG;
+  await R.raeum('');
+  assert.deepEqual(raum(S, 'g-a'), { sound: '0', tier: 'mittel' });
+  R.vergiss(['g-a']);
+  assert.deepEqual(raum(S, 'g-a'), {});
 });
 
 test('a browser that cannot say what is open elsewhere: only rooms nobody has touched for a day go', async () => {
@@ -247,16 +276,16 @@ test('a browser that cannot say what is open elsewhere: only rooms nobody has to
 test('a plan from a stranger: only text under plain names, without markup – also not hidden in it – and without keys', async () => {
   const p = garten('g-x', {
     'gbau-v1': '{"v":2,"name":"\\u003cimg src=x onerror=alert(1)\\u003e \\" onclick=\\"x","n":1.5}',
-    tier: 'ho<b>ch',
+    view: 'ho<b>ch',
     'gh-token': 'ghp_x',
     '../x y': 'a',
     liste: ['kein Text'],
   }, 5); // prettier-ignore
   const { paket } = await TEILEN.ausDatei(JSON.stringify(p)),
     L = paket.entwurf.lager;
-  assert.deepEqual(Object.keys(L).sort(), ['gbau-v1', 'tier']);
+  assert.deepEqual(Object.keys(L).sort(), ['gbau-v1', 'view']);
   assert.deepEqual(JSON.parse(L['gbau-v1']), { v: 2, name: '‹img src=x onerror=alert(1)› ” onclick=”x', n: 1.5 });
-  assert.equal(L.tier, 'ho‹b›ch');
+  assert.equal(L.view, 'ho‹b›ch');
   // one's own comes back word for word
   const q = (await TEILEN.ausDatei(TEILEN.alsDatei(garten('g-x', { 'gplan-v1': '{"v":2,"items":[{"id":"rose","x":1.25}]}', view: '3' }, 5)).text)).paket; // prettier-ignore
   assert.deepEqual(q.entwurf, { v: 1, stand: 5, lager: { 'gplan-v1': '{"v":2,"items":[{"id":"rose","x":1.25}]}', view: '3' } }); // prettier-ignore

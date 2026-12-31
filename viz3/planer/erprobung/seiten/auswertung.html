@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Auswertung</title>
+<link rel="stylesheet" href="planer/schrift/schrift.css">
+<link rel="stylesheet" href="seite.css?v={{V}}">
+<link rel="stylesheet" href="auswertung.css?v={{V}}">
+</head>
+<body class="ausw">
+<header class="kopf"><span class="marke">Auswertung</span><span class="leise" id="stand"></span></header>
+<main id="main">
+  <form id="tuer" class="tuer">
+    <h1>Auswertung des Tests</h1>
+    <p id="satz">Nur für die Auswertung, nicht für Tester.</p>
+    <label for="wort">Passwort</label>
+    <input id="wort" type="password" autocomplete="current-password" required>
+    <label class="haken"><input type="checkbox" id="merken"><span>Auf diesem Gerät angemeldet bleiben</span></label>
+    <button class="taste" type="submit">Öffnen</button>
+    <p id="fehler" role="alert"></p>
+  </form>
+  <div id="seite" hidden></div>
+</main>
+<script type="module" src="erprobung/auswertung.js?v={{V}}"></script>
+</body>
+</html>

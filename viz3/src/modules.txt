@@ -269,6 +269,7 @@ gplan/gp_ernte_daten.js    # natur-ernte what is harvested how, dried how long, 
 gplan/gp_ernte.js          # natur-ernte ripe or not, how much, the basket, drying, jars, recipes – pure (GPERNTE)
 gplan/gp_teller_form.js    # natur-korb what the kitchen makes of the harvest: cut pieces, pot, board, knife, the dishes on their plates – pure (GPTELLER)
 gplan/gp_gerichte.js       # natur-korb up to three dishes from just what lies in the basket – pure (GPGERICHTE)
+gplan/gp_kalender_datei.js # the same as a file for one's own calendar (.ics): reminds every month – pure (GPKALDATEI)
 gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month what to plant, care for, harvest, protect from frost – pure (GPKALENDER)
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
 gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)

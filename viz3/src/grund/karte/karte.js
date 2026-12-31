@@ -3,7 +3,8 @@
 //   KARTE.baue(el, { ort: { lon, lat } | [lon, lat], zoom, modus: 'luftbild' | 'karte', lagen: [more layers of tiles, as LUFTBILD.lagen() gives them] }) → karte
 //       zoom as everywhere on the web: 19 is about 19 cm a pixel here
 //   karte.aufBild([lon, lat]) → [px, py]   .vomBild([px, py]) → [lon, lat]     CSS pixels from the map's upper left corner
-//   karte.zeige(lon, lat, zoom, { sofort })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
+//   karte.zeige(lon, lat, zoom, { sofort, reise })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
+//       both give a promise: true when it has arrived, false when somebody has taken hold of the map on the way. reise: whoever does that is there at once
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
 //       ev = { typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'dblclick' | 'contextmenu' | 'wheel' | 'pointerleave', px: [x, y], e }. The layer hung in last gets the mouse
 //       first. Who uses up a pointerdown gets every pointermove up to the pointerup, and the map does not slide.
@@ -43,9 +44,10 @@ export const KARTE = (() => {
 .gk-mass i{display:block;height:5px;margin-top:2px;border:2px solid #fff;border-top:0;filter:drop-shadow(0 0 1.5px #000)}
 .gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:color-mix(in srgb,var(--gkp) 90%,transparent);border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
 .gk-quellen a{color:inherit}
+.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:22px;padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
-@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}}
+@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block}.gk-quellen.zu .gk-lang{display:none}}
 .gk-hinweis button{border:1px solid var(--gkl);background:var(--feld,#fff);border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
 `;
   const VON = 5.4,
@@ -407,7 +409,7 @@ export const KARTE = (() => {
           z = zZiel = flug.z;
           const f = flug.fertig;
           flug = null;
-          if (f) f();
+          f(true);
         } else unterwegs = true;
       } else {
         if (Math.abs(zZiel - z) > 0.002) {
@@ -441,13 +443,32 @@ export const KARTE = (() => {
       }
       return unterwegs;
     }
-    function halt() {
+    // the flight ends where it is, a journey at its end (an address somebody has looked for: nobody wants to be left standing half way); who waits for it hears whether it has arrived
+    function halt(hin = true) {
+      const f = flug,
+        da = !!f && !!f.reise && hin;
       flug = schwung = null;
+      if (da) {
+        m = f.m;
+        z = f.z;
+      }
       zZiel = z;
       anker = null;
+      if (f) f.fertig(da);
+    }
+    // a press or a turn of the wheel on a journey only means „faster“: it is used up, with the rest of an impatient double tap and of a wheel still turning
+    let stumm = 0; // until when, on the clock of the events
+    function eilig(e) {
+      if (flug && flug.reise) {
+        halt();
+        neu();
+        stumm = e.timeStamp + 450;
+      }
+      return e.timeStamp < stumm;
     }
     function zoomeUm(d, px) {
-      flug = schwung = null;
+      if (flug) halt();
+      schwung = null;
       const p = px || [B / 2, H / 2];
       anker = { px: p, w: inWelt(p) };
       zZiel = clamp(zZiel + d, VON, BIS);
@@ -481,10 +502,10 @@ export const KARTE = (() => {
         },
       };
     }
-    function zeige(lon, lat, zoom = z, { sofort = false } = {}) {
+    function zeige(lon, lat, zoom = z, { sofort = false, reise = false } = {}) {
       const m1 = welt([lon, lat]),
         z1 = clamp(zoom, VON, BIS);
-      halt();
+      halt(false);
       return new Promise(fertig => {
         // what will be seen there is fetched right away
         for (const L of lagen)
@@ -499,11 +520,11 @@ export const KARTE = (() => {
           m = m1;
           z = zZiel = z1;
           neu();
-          fertig();
+          fertig(true);
           return;
         }
         const b = bahn(m1, z1);
-        flug = { bahn: b.q, m: m1, z: z1, dauer: clamp(b.s * 420, 350, 2300), fertig, t0: 0 };
+        flug = { bahn: b.q, m: m1, z: z1, dauer: clamp(b.s * 420, 350, 2300), fertig, reise, t0: 0 };
         neu();
       });
     }
@@ -546,13 +567,13 @@ export const KARTE = (() => {
         zug = { zwei: Math.hypot(a[0] - b[0], a[1] - b[1]), z0: z, w: inWelt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) };
         return;
       }
-      besitzer = gib('pointerdown', e);
+      const nur = eilig(e); // (it may become a drag, but not a click)
+      besitzer = nur ? null : gib('pointerdown', e);
       if (besitzer || e.button) return;
-      const war = !!(schwung || flug);
       if (Math.abs(zZiel - z) < 0.05) halt();
-      flug = schwung = null;
+      schwung = null;
       const p = stelle(e);
-      zug = { p, w: inWelt(p), los: false, L: [[e.timeStamp, ...p]], war };
+      zug = { p, w: inWelt(p), los: false, L: [[e.timeStamp, ...p]], nur };
     });
     cv.addEventListener('pointermove', e => {
       const p = stelle(e);
@@ -607,7 +628,7 @@ export const KARTE = (() => {
           if (Math.hypot(...v) > 0.15) schwung = v.map(c => clamp(c, -4, 4));
         }
         neu();
-      } else if (e.type === 'pointerup' && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e });
+      } else if (e.type === 'pointerup' && !q.nur && !gib('pointerup', e)) sag('klick', { lonlat: vomBild(q.p), px: q.p, e }); // prettier-ignore
     };
     cv.addEventListener('pointerup', los);
     cv.addEventListener('pointercancel', los);
@@ -615,7 +636,7 @@ export const KARTE = (() => {
       if (!besitzer && !zug) gib('pointerleave', e);
     });
     cv.addEventListener('dblclick', e => {
-      if (!gib('dblclick', e)) zoomeUm(e.shiftKey ? -1 : 1, stelle(e));
+      if (!eilig(e) && !gib('dblclick', e)) zoomeUm(e.shiftKey ? -1 : 1, stelle(e));
     });
     cv.addEventListener('contextmenu', e => {
       if (gib('contextmenu', e)) e.preventDefault();
@@ -624,6 +645,7 @@ export const KARTE = (() => {
       'wheel',
       e => {
         e.preventDefault();
+        if (eilig(e)) return void (stumm = e.timeStamp + 300); // (as long as it goes on turning)
         if (gib('wheel', e)) return;
         const d = e.deltaMode === 1 ? e.deltaY * 34 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
         zoomeUm(-clamp(d, -300, 300) / (e.ctrlKey ? 60 : 190), stelle(e));
@@ -673,7 +695,20 @@ export const KARTE = (() => {
       mass = mach('div', 'gk-mass', fussEl),
       massText = mach('span', '', mass),
       massStrich = mach('i', '', mass),
-      quellen = mach('div', 'gk-quellen', fussEl);
+      quellen = mach('div', 'gk-quellen', fussEl),
+      quellenLang = mach('span', 'gk-lang', quellen);
+    // on a phone five lines of sources would lie on a third of the map: they are read out in full at first, then one short line stands for them, and a tap opens them again
+    const quellenKurz = mach('button', 'gk-kurz', quellen);
+    quellenKurz.type = 'button';
+    quellenKurz.textContent = T('© BKG, Länder, OpenStreetMap');
+    const klappe = zu => {
+      quellen.classList.toggle('zu', zu);
+      quellenKurz.setAttribute('aria-expanded', String(!zu));
+    };
+    klappe(false);
+    let vonHand = false; // (whoever has tapped it decides from then on)
+    quellenKurz.addEventListener('click', () => ((vonHand = true), klappe(!quellen.classList.contains('zu'))));
+    W.setTimeout(() => !tot && !vonHand && klappe(true), 7000);
     const extra = new Map(); // sources of other parts (parcels, search): name → [{ text, link }]
     function fuss() {
       const mpp = meterProPx(),
@@ -684,11 +719,11 @@ export const KARTE = (() => {
       const nimm = q => q && !Q.some(p => p.text === q.text) && Q.push(q);
       for (const L of sichtbar().reverse()) L.quellen(ort()).forEach(nimm);
       for (const q of extra.values()) q.forEach(nimm);
-      quellen.textContent = '';
+      quellenLang.textContent = '';
       Q.forEach((q, i) => {
-        if (i) quellen.append(' · ');
-        if (!q.link) return quellen.append(q.text);
-        const a = mach('a', '', quellen);
+        if (i) quellenLang.append(' · ');
+        if (!q.link) return quellenLang.append(q.text);
+        const a = mach('a', '', quellenLang);
         a.href = q.link;
         a.target = '_blank';
         a.rel = 'noopener';

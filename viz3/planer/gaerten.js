@@ -5,6 +5,8 @@ import { GAERTEN } from '../src/grund/ablage/gaerten.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { T } from '../src/grund/grund_text.js';
 document.title = T('Gartenplaner für dein Grundstück');
+// (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
+window.PLANER_ABLAGE = ABLAGE;
 const g = GAERTEN.baue(document.body, {
   // (what was typed goes along behind the #: it stays in the browser)
   neu: ort => (location.href = 'neu.html' + (ort ? '#suche=' + encodeURIComponent(ort) : '')),

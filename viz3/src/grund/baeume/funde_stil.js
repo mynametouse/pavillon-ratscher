@@ -44,6 +44,17 @@ export const FUNDESTIL = `
 .gp-fu-such i{flex:none;width:16px;height:16px;border:2px solid var(--l);border-top-color:var(--i);border-radius:50%;animation:gp-fu-dreh .9s linear infinite}
 @keyframes gp-fu-dreh{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.gp-fu-such i{animation-duration:3s}}
+/* two questions the photo cannot answer (nachfrage.js) */
+.gp-fu-fragen{display:flex;flex-direction:column;gap:11px}
+.gp-fr{padding:10px 12px 12px;border-radius:12px;background:var(--t)}
+.gp-fr b{font-weight:600}
+.gp-fr p,.gp-fr-wort{font-size:12.5px;line-height:1.4}
+.gp-fr-wort,.gp-fr-n{color:var(--m)}
+.gp-fr-n{display:flex;justify-content:space-between;align-items:baseline;margin:-5px 2px 0;font-size:12.5px}
+.gp-fr-n .gp-fu-link{color:var(--i);font-size:12.5px}
+.gp-fr .gp-fu-wz{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
+.gp-fr .gp-fu-wz button{padding-inline:0;font-size:12px;letter-spacing:-.005em}
+.gp-fr[data-frage=dach] .gp-fu-wz button{font-size:11.5px;letter-spacing:-.02em}
 /* what one can set */
 .gp-fu-tipp{min-height:19px;margin-bottom:8px!important;font-weight:600}
 .gp-fu-tipp.leise{color:var(--m);font-weight:400;font-size:12.5px;line-height:1.4}
@@ -52,7 +63,8 @@ export const FUNDESTIL = `
 .gp-fu-wz button:hover{border-color:var(--m)}
 .gp-fu-wz button[aria-pressed="true"]{border-color:var(--i);background:var(--i);color:var(--p)}
 .gp-fu-wz svg{display:block;width:24px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.gp-fu-unten{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+/* (the way on stays in sight, whatever else there is to say above it) */
+.gp-fu-unten{position:sticky;bottom:-14px;z-index:2;margin:auto -16px -14px;padding:2px 16px 14px;display:flex;flex-direction:column;gap:8px;background:var(--p);box-shadow:0 -8px 8px var(--p)}
 .gp-fu-unten .gp-fu-weiter{min-height:42px;font-size:14.5px}
 .gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}
 .gp-fu-unten .gp-fu-link{align-self:center;color:var(--m);font-size:12.5px}
@@ -69,7 +81,7 @@ export const FUNDESTIL = `
 /* a phone: the six tools one row, and the way on stays in sight while the rest slides beneath it */
 @media (max-width:700px){
 .gp-fu{padding-bottom:10px}
-.gp-fu-wz{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.gp-fu-dazu .gp-fu-wz{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .gp-fu-wz button{padding:5px 0 4px;font-size:11px}
 .gp-fu-unten{display:contents}
 .gp-fu-unten p{color:var(--m);font-size:12.5px;text-align:center}

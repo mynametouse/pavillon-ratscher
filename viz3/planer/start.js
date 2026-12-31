@@ -20,6 +20,7 @@ import { SCHREBER } from '../src/grund/karte/schreber.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
+import { VORHOLEN } from './vorholen.js';
 import { WEITER } from './weiter.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
@@ -160,7 +161,7 @@ async function hin(t, knopf, getippt = '') {
   const [ort, zoom] = amt ? [[amt.lon, amt.lat], 19] : [[t.lon, t.lat], t.zoom];
   karte.nadel(zoom >= NAH ? ort : null); // (a village needs none)
   if (nr && (amt || t.haus)) grenze.holeUm(...ort); // (on the way there already)
-  await karte.zeige(...ort, zoom);
+  await karte.zeige(...ort, zoom, { reise: true });
   if (lauf !== hinLauf || S.schritt > 2) return;
   zeig(karte.ort().zoom >= NAH ? 2 : 1);
   if (!nr) return;
@@ -319,6 +320,8 @@ function kolonieVon(g) {
 }
 function neuZwei() {
   if (S.schritt !== 2 || !zwei) return;
+  // (the garden's files, while he looks at his border: on a phone only once there is one, they may cost him something)
+  if (grenze.stand().zu || matchMedia('(pointer: fine)').matches) VORHOLEN.los();
   const g = grenze.stand(),
     { K } = zwei,
     w = karte.ort(),
@@ -530,7 +533,10 @@ karte.hoer('ruht', w => {
 addEventListener('hashchange', () => {
   vonVorn();
   const h = ausHash();
-  if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
+  if (h)
+    karte
+      .zeige(h.ort[0], h.ort[1], h.zoom, { reise: true })
+      .then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
 });
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (AENDERN) aendere();
@@ -565,4 +571,5 @@ window.PLANER = {
   LAND,
   GRUNDGEO,
   ABLAGE,
+  VORHOLEN,
 };

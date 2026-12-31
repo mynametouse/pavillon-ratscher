@@ -71,3 +71,17 @@ test('a fence that is moved, drawn or taken away in the draft is asked about whe
   DURCHGANG.setze([weg(5, 4, 5, [[0, -3], [0, 3]])]); // prettier-ignore
   assert.deepEqual(gebaut, []);
 });
+test('a garage of today: what stands along the border is open in front of its gate, draft or not', () => {
+  const G = [[-5, 0], [15, 0], [15, 20], [-5, 20]], // prettier-ignore
+    tor = { x: 5, y: 4, az: 180, breite: 2.5 };
+  assert.equal(DURCHGANG.tore([tor], G), true);
+  assert.deepEqual(stuecke(hecke), [[0, 3.2], [6.8, 10]]); // prettier-ignore
+  assert.deepEqual(stuecke(zaun), [[0, 10]]);
+  DURCHGANG.zeige(false);
+  assert.equal(stuecke(hecke).length, 2);
+  // one that opens towards the garden, or stands far from the border on that side, opens nothing
+  assert.equal(DURCHGANG.tore([{ ...tor, az: 0 }], G), true);
+  assert.deepEqual(stuecke(hecke), [[0, 10]]);
+  assert.equal(DURCHGANG.wege.length, 0);
+  DURCHGANG.tore([], G);
+});

@@ -102,7 +102,7 @@ if 'seite' in teile:
 
         pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='load')
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000, polling=200)
-        pg.wait_for_selector('[data-neu=x]', timeout=30000); zeit('loaded, the welcome stands there'); tu('Willkommen', '[data-neu=x]', muss=False)
+        pg.wait_for_selector('#gpankunft', timeout=60000); zeit('loaded, the card of the first moment stands there'); tu('Ankunft', '#gpankunft [data-an=selbst]', muss=False); pg.evaluate('GGNEU.zeige()'); pg.wait_for_selector('[data-neu=x]', timeout=30000); tu('Willkommen', '[data-neu=x]', muss=False)
         # ---- in the garden: on foot, „Genießen“ and back ----
         tu('zu Fuß', '[data-v=fuss]', 500, muss=False); tu('Genießen', '[data-bereich=geniessen]', 1200, muss=False); tu('Garten', '[data-bereich=garten]', 300, muss=False); zeit('on foot, „Genießen“')
         # (the picture rests from here on, only the windows count – but not before the plan is there: on foot the shelves are folded away, and nothing unfolds them in a frozen garden)

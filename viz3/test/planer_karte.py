@@ -231,6 +231,22 @@ with lib.browser() as b:
     ck('a parcel added by hand: still an official border, but no longer „Musterweg 3“', len(s['S']) == 2 and 'Amtliche Grenze' in t and 'Laut Kataster' not in t, json.dumps([len(s['S']), t[-420:]], ensure_ascii=False))
     pg.fill('input[name=q]', 'Musterweg 96, Musterdorf'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1500); ruhe(pg); n = [f['nummer'] for f in stand(pg)['S']]; ck('a border the person has worked on is left alone', sorted(n) == ['195', '196'], n)
     ctx.close()
+    # somebody who cannot wait (the rehearsal, 31.12.2026: a click on the way broke the journey off, he stood somewhere between Germany and his house and nothing was chosen): whatever he does with the
+    # map, he is there at once and his parcel is taken; what he pressed on the way is no click on what lies there now
+    EILE = """was => new Promise(ok => { const K = PLANER.karte, cv = K.el.querySelector('canvas'), r = cv.getBoundingClientRect(), x = r.left + 0.7 * r.width, y = r.top + 0.6 * r.height, L = []; K.hoer('klick', () => L.push(1));
+      const ev = (t, dx = 0) => cv.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: x + dx, clientY: y, button: 0 })), tipp = () => (ev('pointerdown'), ev('pointerup'));
+      const T = { tipp, doppelt: () => (tipp(), tipp(), cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: x, clientY: y }))), rad: () => { for (let i = 0; i < 6; i++) cv.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY: -240 })); },
+        zug: () => (ev('pointerdown'), ev('pointermove', -30), ev('pointermove', -60), ev('pointerup', -60)), knopf: () => K.el.querySelectorAll('.gk-seg.auf button')[1].click() };
+      const los = () => { const z = K.ort().zoom; if (!(z > 8 && z < 17)) return requestAnimationFrame(los); T[was](); ok([z, K.ort().zoom, L.length]); }; los(); })"""
+    for was, wer in (('tipp', 'a tap'), ('doppelt', 'an impatient double tap'), ('rad', 'the wheel'), ('zug', 'a drag'), ('knopf', 'the button „−“')):
+        ctx, pg, G = seite(b); pg.goto(URL, wait_until='load'); pg.fill('input[name=q]', 'Musterweg 96, Musterdorf'); pg.keyboard.press('Enter'); z = pg.evaluate(EILE, was)
+        pg.wait_for_function("(s => !s.wartet && s.S.length > 0)(PLANER.grenze.stand())", timeout=20000); pg.wait_for_timeout(700); ruhe(pg); n = [f['nummer'] for f in stand(pg)['S']]
+        ck(f'{wer} on the way to an address: there at once, no click, and the parcel of the address is taken', z[0] < 17 and z[1] >= 18 and z[2] == 0 and n == ['192'] and pg.evaluate('PLANER.S.schritt') == 2, [z, n]); ctx.close()
+    # (any other flight stops under the hand, and the click counts: who takes a second parcel does not wait until the map has settled)
+    ctx, pg, G = seite(b); pg.goto(URL + '#ort=50.98365,11.0277,19', wait_until='load'); ruhe(pg)
+    z = pg.evaluate("""() => new Promise(ok => { const K = PLANER.karte, cv = K.el.querySelector('canvas'), r = cv.getBoundingClientRect(), L = []; K.hoer('klick', () => L.push(1)); const p = K.zeige(11.0277, 50.98365, 16.5);
+      const los = () => { const z = K.ort().zoom; if (z > 18.9) return requestAnimationFrame(los); for (const t of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: r.left + 300, clientY: r.top + 200, button: 0 })); p.then(da => ok([z, K.ort().zoom, L.length, da])); }; los(); })""")
+    ck('any other flight stops where it is, the click counts, and who waited for the arrival hears of it', abs(z[0] - z[1]) < 1e-6 and z[2:] == [1, False], z); ctx.close()
     # a state whose land register names no addresses: the official point of the house number; that one missing, too: a guess, and it is called one
     ctx, pg, G = seite(b, aus=('lage',)); pg.goto(URL, wait_until='load'); s, t = waehlt('Musterweg 96', '192'); ck('no addresses in the land register: the official point decides, and it is said', 'Hier liegt der amtliche Adresspunkt von Musterweg 96.' in t and 'Amtliche Grenze' in t, t[-420:]); ctx.close()
     ctx, pg, G = seite(b, aus=('lage', 'namen')); pg.goto(URL, wait_until='load'); s, t = waehlt('Musterweg 96', '192'); bild(pg, '9d-vermutung'); ck('no official point either: only a guess, and it is called one', 'Nur eine Vermutung.' in t and 'Laut OpenStreetMap liegt hier Musterweg 96.' in t and 'Laut Kataster' not in t, t[-420:]); ctx.close()
@@ -282,6 +298,9 @@ with lib.browser() as b:
     ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
     pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)
     ck('on a phone nobody is asked to click', 'Tipp auf dein Grundstück' in sagt(pg) and 'lick' not in sagt(pg), sagt(pg)[:300])
+    pg.wait_for_function("document.querySelector('.gk-quellen').classList.contains('zu')", timeout=12000); h = pg.evaluate("document.querySelector('.gk-quellen').offsetHeight")
+    ck('on a phone the sources fold into one line after they have been read', h <= 30 and 'BKG' in pg.inner_text('.gk-quellen'), h); pg.locator('.gk-kurz').tap(); q = pg.inner_text('.gk-quellen'); pg.locator('.gk-kurz').tap()
+    ck('… and a tap opens them', 'GDI-Th' in q and 'Flurstücke' in q and pg.evaluate("document.querySelector('.gk-quellen').offsetHeight") <= 30, q)
     pg.get_by_role('button', name='Selbst zeichnen').tap(); punkte = lambda: len(stand(pg)['P'])
     # (the second corner lies beneath the switch and beside the plus and minus: nothing to be seen there, so the map takes it)
     ECKEN = [(60, 130), (290, 135), (300, 290), (70, 280)]; wo = pg.evaluate("PLANER.karte.vomBild([60, 130 - PLANER.karte.el.getBoundingClientRect().top])"); n = []
@@ -294,8 +313,8 @@ with lib.browser() as b:
     pg.touchscreen.tap(300, 290); pg.wait_for_timeout(150); w = pg.evaluate("[...document.querySelectorAll('.werkzeug button')].filter(k => k.offsetWidth).map(k => [k.textContent, Math.round(k.getBoundingClientRect().top)])")
     ck('a corner that is tapped can be deleted, the buttons stay one row', 'Punkt löschen' in [t for t, _ in w] and len({y for _, y in w}) == 1, json.dumps(w, ensure_ascii=False))
     pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
-    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
-    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
+    pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-dazu .gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
+    w = pg.evaluate("[...document.querySelectorAll('.gp-fu-dazu .gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
     ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once

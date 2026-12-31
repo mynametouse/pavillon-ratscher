@@ -440,3 +440,9 @@ test('a garden path: tons of gravel to be ordered and earth that has to go somew
   assert.match(M.P.tage[0].zeilen[0].titel, /Grasnarbe/);
   assert.ok(/rund 3 m³/.test(M.klaeren.join(' ')), M.klaeren.join(' '));
 });
+
+test('what to begin with: nobody sows a meadow in January, and a lawn is made last at any time of the year', () => {
+  assert.deepEqual(['wiese-frei', 'rasen', 'hecke-frei', 'beet-frei', 'weg-frei', 'schuppen'].map(t => R.jetzt(t, 1)), [false, false, true, false, true, true]); // prettier-ignore
+  assert.deepEqual(['wiese-frei', 'hecke-frei', 'beet-frei'].map(t => R.jetzt(t, 5)), [true, false, true]);
+  assert.deepEqual(['wiese-frei', 'rasen', 'beet-frei', 'platz'].map(R.amEnde), [true, true, false, false]);
+});

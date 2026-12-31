@@ -48,8 +48,9 @@ export const GPFENSTER = (() => {
       da();
       meld = E('div', { class: 'gp-meldung', role: 'status' }, E('span', {}, text));
       if (taste) meld.append(E('button', { type: 'button', onclick: () => (still(), fn()) }, taste));
-      const an = () => (uhr = setTimeout(still, taste ? 12000 : 7000));
-      // (it waits as long as the mouse is on it)
+      // (it waits as long as the mouse is on it, and for somebody who is in another window just now)
+      const zu = () => (document.hidden ? document.addEventListener('visibilitychange', an, { once: true }) : still()),
+        an = () => (clearTimeout(uhr), (uhr = setTimeout(zu, taste ? 12000 : 7000)));
       meld.addEventListener('mouseenter', () => clearTimeout(uhr));
       meld.addEventListener('mouseleave', an);
       (wurzel.querySelector('dialog[open]') || wurzel).append(meld);

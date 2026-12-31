@@ -5,6 +5,9 @@
 //   SUCHE.wo(lat, lon, { holen }) → { ort, bundesland } | null      which town and state is this? (asked for the place to about 100 m, that is enough)
 // Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second (a second
 // try when nothing came), answers are kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
+// The one second counts for all visitors of a website together: a page that has many of them says when it is one's turn (window.PLANER_SUCHPLATZ = async () => ms to wait, the product
+// test's service: planer/erprobung/dienst/dienst.js). Whoever would wait too long, or gets no answer, is served by the second one, Photon of komoot (photon.komoot.io: free to use within
+// reason; the same data, OpenStreetMap). SUCHE.zweiter = '' leaves it out.
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { LAND } from './laender.js';
@@ -63,34 +66,82 @@ export const SUCHE = (() => {
   }
 
   // ---------------- the service ----------------
-  const suche = { dienst: 'https://nominatim.openstreetmap.org' },
+  const suche = { dienst: 'https://nominatim.openstreetmap.org', zweiter: 'https://photon.komoot.io' },
+    WARTE = 6000, // (longer than this nobody waits for his turn)
     gemerkt = new Map();
+  // Photon's answer in the words of the first service
+  const ALSWAS = {
+    house: ['building', 30],
+    street: ['road', 26],
+    locality: ['locality', 20],
+    district: ['suburb', 19],
+    city: ['city', 16],
+    county: ['county', 12],
+    state: ['state', 8],
+  };
+  function vonPhoton(f) {
+    const p = (f && f.properties) || {},
+      [lon, lat] = (f && f.geometry && f.geometry.coordinates) || [],
+      [addresstype, place_rank] = ALSWAS[p.type] || ['', 18],
+      e = Array.isArray(p.extent) && p.extent.length === 4 ? p.extent : null, // (west, north, east, south)
+      name = p.name || (p.type === 'house' ? '' : p.street) || '';
+    return {
+      lat,
+      lon,
+      name,
+      addresstype,
+      place_rank,
+      type: p.osm_value,
+      display_name: name,
+      ...(e ? { boundingbox: [e[3], e[1], e[0], e[2]] } : {}),
+      address: { house_number: p.housenumber, road: p.street || (p.type === 'street' ? p.name : undefined), postcode: p.postcode, city: p.city || (p.type === 'city' ? p.name : undefined), suburb: p.district, county: p.county, state: p.state }, // prettier-ignore
+    };
+  }
+  async function hole(url, holen, geduld) {
+    const stopp = new AbortController(),
+      uhr = setTimeout(() => stopp.abort(), geduld);
+    try {
+      const r = await holen(url, { signal: stopp.signal });
+      return r.ok ? { j: await r.json() } : { grund: String(r.status), schluss: r.status < 500 }; // (below 500 it says no: too many questions, or a wrong one)
+    } catch (e) {
+      return { grund: e && e.message, schluss: !!e && e.name === 'AbortError' };
+    } finally {
+      clearTimeout(uhr);
+    }
+  }
   let zuletzt = 0;
-  async function frage(pfad, holen, geduld = 15000) {
+  async function frage(pfad, holen, geduld = 15000, zweite = null) {
     if (!suche.dienst) throw new Error(T('Die Ortssuche ist abgeschaltet. Koordinaten gehen weiterhin.'));
     if (gemerkt.has(pfad)) return gemerkt.get(pfad);
-    let grund = '';
-    for (let mal = 0; mal < 2; mal++) {
-      const warten = zuletzt + 1100 - Date.now();
-      zuletzt = Math.max(Date.now(), zuletzt + 1100);
+    let grund = '',
+      dran = 0;
+    if (typeof globalThis.PLANER_SUCHPLATZ === 'function')
+      dran = await Promise.race([globalThis.PLANER_SUCHPLATZ(), new Promise(r => setTimeout(r, 2500, 0))]).catch(
+        () => 0
+      );
+    for (let mal = 0; mal < 2 && !(dran > WARTE && zweite && suche.zweiter); mal++) {
+      const warten = Math.max(zuletzt + 1100 - Date.now(), mal ? 0 : +dran || 0);
+      zuletzt = Math.max(Date.now() + Math.max(0, warten), zuletzt + 1100);
       if (warten > 0) await new Promise(r => setTimeout(r, warten));
-      const stopp = new AbortController(),
-        uhr = setTimeout(() => stopp.abort(), geduld);
-      try {
-        const r = await holen(suche.dienst + pfad, { signal: stopp.signal });
-        if (r.ok) {
-          const j = await r.json();
-          gemerkt.set(pfad, j);
-          return j;
-        }
-        grund = String(r.status);
-        if (r.status < 500) break; // (it says no: too many questions, or a wrong one)
-      } catch (e) {
-        grund = e && e.message;
-        if (e && e.name === 'AbortError') break;
-      } finally {
-        clearTimeout(uhr);
+      const a = await hole(suche.dienst + pfad, holen, geduld);
+      if (a.j) {
+        gemerkt.set(pfad, a.j);
+        return a.j;
       }
+      grund = a.grund;
+      if (a.schluss) break;
+    }
+    if (zweite && suche.zweiter) {
+      const a = await hole(suche.zweiter + zweite, holen, geduld),
+        L = a.j && Array.isArray(a.j.features) ? a.j.features : null;
+      if (L) {
+        const j = L.filter(f => f.geometry && (!f.properties.countrycode || f.properties.countrycode === 'DE')).map(
+          vonPhoton
+        );
+        gemerkt.set(pfad, j);
+        return j;
+      }
+      grund = grund || a.grund;
     }
     const ohne = typeof navigator !== 'undefined' && navigator.onLine === false, // (the browser itself knows that there is no connection)
       f = new Error(ohne ? T('Gerade besteht keine Verbindung ins Internet. Die Suche und das Luftbild brauchen sie.') : T('Die Ortssuche antwortet gerade nicht. Versuch es gleich noch einmal, oder gib Koordinaten ein.')); // prettier-ignore
@@ -124,6 +175,14 @@ export const SUCHE = (() => {
       zoom = rang >= 28 || nr ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
     return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
+  // Some houses are entered with their number in the name of the street („Musterweg 6“ and no house number), and would be shown from far above like a street. What the person has typed
+  // tells them from a street that is really called „Straße 12“
+  function nummer(t, q) {
+    const m = t.nr ? null : /^(.*[^\d\s])\s+(\d{1,4})\s?([a-z]?)$/i.exec(t.strasse);
+    if (!m || /^(stra(ß|ss)e|weg|platz|gasse|allee|ring|pfad|zeile|parzelle)$/i.test(m[1])) return t;
+    if (!new RegExp(`(^|\\D)${m[2]}\\s?${m[3]}($|[^\\da-z])`, 'i').test(q)) return t;
+    return { ...t, strasse: m[1], nr: m[2] + m[3], haus: true, zoom: 19 };
+  }
   async function finde(text, { holen = (...a) => fetch(...a) } = {}) {
     const k = koordinaten(text);
     if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
@@ -131,11 +190,11 @@ export const SUCHE = (() => {
       .trim()
       .replace(/\s+/g, ' ');
     if (q.length < 2) return [];
-    const L = await frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'de', addressdetails: '1', limit: '8', 'accept-language': 'de' }), holen); // prettier-ignore
+    const L = await frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'de', addressdetails: '1', limit: '8', 'accept-language': 'de' }), holen, 15000, '/api/?' + new URLSearchParams({ q, lang: 'de', limit: '8', bbox: '5.8,47.2,15.1,55.1' })); // prettier-ignore
     // (the same street comes in pieces, a town as a point and as an area: once is enough)
     const da = new Set();
     return (Array.isArray(L) ? L : [])
-      .map(treffer)
+      .map(t => nummer(treffer(t), q))
       .filter(t => Number.isFinite(t.lat) && Number.isFinite(t.lon))
       .filter(t => {
         const s = t.name + '|' + t.dazu;
@@ -152,5 +211,5 @@ export const SUCHE = (() => {
     }
   }
   const QUELLE = { text: 'Ortssuche © OpenStreetMap-Mitwirkende', link: 'https://www.openstreetmap.org/copyright' };
-  return Object.assign(suche, { koordinaten, finde, wo, treffer, QUELLE });
+  return Object.assign(suche, { koordinaten, finde, wo, treffer, vonPhoton, QUELLE });
 })();

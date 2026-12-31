@@ -36,7 +36,13 @@ class Seite:
         self.ruhe()
     def taste(self, k): self.pg.keyboard.press(k); self.ruhe()
     def frage(self): e = self.pg.locator('.gp-tw'); return e.inner_text().replace('\n\n', '\n').split('\n') if e.count() else None
-    def tafel(self): e = self.pg.locator('.gp-tuer'); return e.inner_text() if e.count() else ''
+    def tafel(self):
+        # (one question at a time stands in the panel: this one may be behind another)
+        e, n = self.pg.locator('.gp-tuer'), self.pg.locator('[data-tu=frage]')
+        for _ in range(3):
+            if e.count() or not n.count(): break
+            n.click()
+        return e.inner_text() if e.count() else ''
     passt = lambda self: self.pg.evaluate("(() => { const e = document.querySelector('.gp-fu'), d = document.documentElement; return e.scrollWidth <= e.clientWidth && d.scrollWidth <= innerWidth && e.scrollHeight <= e.clientHeight + 1; })()")
 
 with lib.browser() as b:
@@ -108,6 +114,7 @@ with lib.browser() as b:
         LIES = """(() => { const z = PLANER.teil.funde.zustand(), r = PLANER.karte.el.getBoundingClientRect(), t = z.tueren.zeichen.find(q => q.art === 'terrasse'), d = z.dinge.find(d => d.id === t.id), P = d.grundriss, seite = p => [p[0] + r.left, p[1] + r.top];
           const W = P.map((a, i) => { const b = P[(i + 1) % P.length], u = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...u); return { m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l, ab: Math.abs((t.x - a[0]) * u[1] - (t.y - a[1]) * u[0]) / l }; }).filter(w => w.l > 4 && w.ab > 1);
           return { id: t.id, tuer: z.tueren.zeichen.find(q => q.art === 'haustuer'), nr: t.nr, x: t.x, y: t.y, px: seite(t.px), tueren: d.tueren || null, ziel: W.map(w => ({ ...w, px: seite(z.auf(...w.m)) })) }; })()"""
+        if pg.locator('.gp-tuer').count() == 0: pg.click('[data-tu=frage]')
         t = pg.evaluate(LIES); ck('on the real map the house has its doors, too, and the panel asks', t['nr'] == -1 and pg.locator('.gp-tuer').is_visible() and len(t['ziel']) >= 1, json.dumps(t)); pg.screenshot(path=os.path.join(OUT, '10_echt_dunkel.png'))
         k = pg.evaluate("(() => { const e = document.querySelector('.gp-tuer'), l = c => { const m = c.match(/[\\d.]+/g).map(Number); return (m[0] * 3 + m[1] * 6 + m[2]) / 10; }, s = getComputedStyle(e); return [l(s.color), l(s.backgroundColor)]; })()"); ck('in the dark its words are light on dark', k[0] - k[1] > 100, k)
         z = t['ziel'][0]; p, q = t['px'], z['px']; pg.mouse.move(*p); pg.mouse.down(); [pg.mouse.move(p[0] + (q[0] - p[0]) * i / 10, p[1] + (q[1] - p[1]) * i / 10) for i in range(1, 11)]; pg.mouse.up(); pg.wait_for_timeout(300)

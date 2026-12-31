@@ -8,7 +8,9 @@
 //                               shelf now („Meine Gärten“ does that when it is shown, gaerten.js); the rooms stay
 //   await RAUM.raeum(ausser)  → how many went. The small store holds about 5 MB for all pages of this address: the rooms of other gardens go, once the shelf (ablage.js) has
 //                               what is in them. One that is open in another window stays, and one no garden belongs to stays for thirty days
-//   RAUM.nie(name)            what never gets into a packet: keys to other services
+//   RAUM.gilt(id)             the shelf's version is opened next, whatever the program still writes into the room until its page is gone (konto.js: „Neuen Stand laden“)
+//   RAUM.vergiss([ids])       these rooms go, whatever is in them
+//   RAUM.nie(name)            what never gets into a packet: keys to other services, and what belongs to this device and not to the garden (its graphics, its sound)
 // Only names that begin with gp- are touched. Pure but for the store: RAUM.mach({ speicher, ablage, jetzt, schloss }) runs in node.
 import { ABLAGE } from './ablage.js';
 export const RAUM = (() => {
@@ -16,7 +18,11 @@ export const RAUM = (() => {
     RUHE = 60e3, // (somebody may just have come in)
     MARKE = 'gp-raum:', // gp-raum:<id> → { stand, zeichen (of what lay in it then), t (when it was last touched) }
     GEHEIM = /token|passw|secret|(^|-)key(-|$)|^(ki|ms|gh|netz)-/i,
-    nie = n => GEHEIM.test(n) || n === 'modus-garten-v1', // (that one: a photo the program takes anew by itself)
+    // (a garden goes from the phone to the computer: planer/konto. The phone's simple pictures stay where they are)
+    GERAET = new Set(['tier', 'stufe-v1', 'einfach-v1', 'texlevel', 'cockpit-v1', 'sound', 'ton-v1', 'lock']),
+    // what the program writes about itself, every few seconds (boot/haenger.js), and a photo it takes anew by itself
+    LAUF = new Set(['puls', 'haenger', 'loadlog', 'modus-garten-v1']),
+    nie = n => GEHEIM.test(n) || GERAET.has(n) || LAUF.has(n),
     erlaubt = n => /^[a-z0-9][\w.~-]{0,63}$/i.test(n) && !nie(n);
   const zeichen = L => ABLAGE.abdruck(JSON.stringify(Object.keys(L).sort().map(n => [n, L[n]]))); // prettier-ignore
 
@@ -76,7 +82,7 @@ export const RAUM = (() => {
         stand = e && Number.isFinite(e.stand) ? e.stand : 1;
       if (!e || !e.lager || (m && stand <= m.stand)) {
         try {
-          merke(S, id, m || { stand: 0, zeichen: '' });
+          merke(S, id, { stand: 0, zeichen: '', ...m, alt: undefined });
         } catch (x) {}
         return { ok: true, neu: false, grund: '' };
       }
@@ -101,7 +107,7 @@ export const RAUM = (() => {
         L = S ? drin(S, id).filter(([n]) => erlaubt(n)).sort((a, b) => (a[0] < b[0] ? -1 : 1)) : [], // prettier-ignore
         o = Object.fromEntries(L),
         z = zeichen(o);
-      if (!L.length && !m) return null;
+      if ((!L.length && !m) || (m && m.alt)) return null;
       if (m && m.zeichen === z) return { v: 1, stand: m.stand, lager: o };
       const stand = Math.max(jetzt(), (m ? m.stand : 0) + 1);
       try {
@@ -137,13 +143,28 @@ export const RAUM = (() => {
         if (fest.has(id)) {
           if (!(await bringe(id))) continue;
         } else if (still < 30 * TAG) continue;
-        for (const [k] of drin(S, id)) if (!GEHEIM.test(k)) S.removeItem(`gp-${id}-${k}`);
+        for (const [k] of drin(S, id))
+          if (!GEHEIM.test(k) && !(fest.has(id) && GERAET.has(k))) S.removeItem(`gp-${id}-${k}`);
         S.removeItem(MARKE + id);
         n++;
       }
       return n;
     }
-    return { vor, nach, heim, raeum };
+    function gilt(id) {
+      const S = lager();
+      try {
+        if (S) merke(S, id, { stand: 0, zeichen: '', alt: true });
+      } catch (e) {}
+    }
+    function vergiss(ids) {
+      const S = lager();
+      if (!S) return;
+      for (const id of ids) {
+        for (const [k] of drin(S, id)) S.removeItem(`gp-${id}-${k}`);
+        S.removeItem(MARKE + id);
+      }
+    }
+    return { vor, nach, heim, raeum, gilt, vergiss };
   }
   return { mach, nie, erlaubt, ...mach() };
 })();

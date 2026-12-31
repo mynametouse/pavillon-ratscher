@@ -34,8 +34,10 @@ with lib.browser() as b:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(30)
 
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&sprache=en&novoegel', wait_until='load')  # (without the birds: they have every single picture drawn anew, and without a graphics card everything else waits for that)
-    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_selector('[data-neu=x]', timeout=30000); pg.wait_for_timeout(500)
-    print(f'loaded in {time.time() - t0:.0f} s', flush=True); bild(pg, '1-welcome'); merk('welcome'); sicht = [('welcome', pg.inner_text('body'))]
+    pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_selector('#gpankunft', timeout=60000); pg.wait_for_timeout(500)
+    print(f'loaded in {time.time() - t0:.0f} s', flush=True); bild(pg, '1-arrival'); merk('arrival'); ck('the card of the first moment speaks English', 'This is your garden as it is today' in pg.inner_text('#gpankunft') or 'This is what this garden looks like today' in pg.inner_text('#gpankunft'), pg.inner_text('#gpankunft')); tu('arrival', '#gpankunft [data-an=selbst]')
+    # (the welcome with its pictures does not come by itself any more, „Werkzeuge“ still has it)
+    E('GGNEU.zeige()'); pg.wait_for_selector('[data-neu=x]', timeout=30000); bild(pg, '1-welcome'); merk('welcome'); sicht = [('welcome', pg.inner_text('body'))]
     ck('the page is English', E("document.documentElement.lang") == 'en' and E('SPRACHE.an'))
     tu('welcome', '[data-neu=x]'); bild(pg, '2-garden'); sicht.append(('garden', pg.inner_text('body')))
     ck('the bar speaks English', all(w in sicht[-1][1] for w in ('Garden', 'Enjoy', 'Tools', 'Plan & lists', 'My gardens', 'Bird’s-eye view')), sicht[-1][1][:300])

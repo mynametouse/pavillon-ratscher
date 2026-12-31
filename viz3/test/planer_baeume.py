@@ -28,13 +28,16 @@ with lib.browser() as b:
     ding = lambda i: next((d for d in Z()['dinge'] if d['id'] == i), None)
     unsicher = lambda: [d for d in Z()['dinge'] if d.get('sicher', 1) < .5]
     satz = lambda: pg.inner_text('.gp-fu-zahl').replace('\u00a0', ' ')
-    platz = lambda: pg.evaluate("(() => { const e = document.querySelector('.gp-fu'), d = document.documentElement; return [e.scrollWidth <= e.clientWidth, d.scrollWidth <= innerWidth, e.scrollHeight <= e.clientHeight + 1]; })()")
+    # (the third: the button to go on is in sight and on top, however much there is to say above it)
+    platz = lambda: pg.evaluate("(() => { const e = document.querySelector('.gp-fu'), d = document.documentElement, k = document.querySelector('[data-tu=weiter]'), r = k.getBoundingClientRect(); return [e.scrollWidth <= e.clientWidth, d.scrollWidth <= innerWidth, r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === k]; })()")
     enge = []
 
     # ---- what was found lies on the photo ----
     oeffne('?finder=wahrheit')
     s = Z(); alle = len(s['dinge']); u0 = unsicher()
     ck('something found, some of it uncertain, the neighbours only to look at', alle > 6 and len(u0) >= 3 and len(s['aussen']) > 0, f"{alle} things, {len(u0)} uncertain, {len(s['aussen'])} outside")
+    ck('one question at a time: first what stands along the border', pg.locator('[data-frage=ringsum]').is_visible() and not pg.locator('[data-tu=reihe]').is_visible() and 'Frage 1 von 3' in pg.inner_text('.gp-fr-n')); bild('0_frage'); enge.append(platz()); pg.click('[data-tu=frage]'); ruhe()
+    ck('… then what the photo leaves uncertain, with the way on to the next in its own row', pg.locator('.gp-fu-karte [data-tu=frage]').is_visible() and pg.locator('.gp-fr-n').count() == 0)
     ck('the panel counts it', 'Bäume' in satz() and f'Bei {len(u0)} bin ich nicht sicher' in pg.inner_text('.gp-fu-karte'), satz())
     farben = pg.evaluate("(() => { const c = document.querySelector('main canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return s.size; })()")
     ck('drawn on the photo', farben > 40, farben); bild('1_gefunden'); enge.append(platz())
@@ -132,9 +135,23 @@ with lib.browser() as b:
     pg.click('[data-wz=baum]'); klick(K[0] + 5, K[2] + 5); ck('… and a tree can be set all the same', any(d['quelle'] == 'hand' for d in Z()['dinge']))
     pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.evaluate('PROBE.unterlage()'); pg.click('[data-tu=nochmal]'); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); s = Z()
     ck('… and looked for once more when the photo is there: found, and the tree set by hand is still there', not s['ausfall'] and any(d['quelle'] == 'luftbild' for d in s['dinge']) and any(d['quelle'] == 'hand' for d in s['dinge']))
+    # ---- what stands along the border, and which roof the house has where no office says so (nachfrage.js) ----
+    oeffne('?unterlage=0'); F = lambda: pg.evaluate('PROBE.funde.zustand().fragen'); H = lambda t='hecke': [d for d in Z()['dinge'] if d['typ'] == t and d['quelle'] == 'hand']; s = F()
+    ck('asked what stands along the border where nothing is known of it', s['fragt'] and pg.locator('[data-frage=ringsum] button').count() == 4, json.dumps(s)); bild('9_grenze'); enge.append(platz())
+    pg.click('[data-ring=hecke]'); ruhe(); h = H(); ck('one answer: a hedge along every such side', len(h) == len(s['offen']) >= 3 and all(d['sicher'] == 1 and d['breite'] == .8 for d in h), json.dumps([s, len(h)]))
+    ck('… and it is said how one side is changed', pg.locator('[data-frage=ringsum]').count() == 0 and 'Eingetragen' in pg.inner_text('.gp-fu-fragen')); bild('10_hecke')
+    m = [(h[0]['linie'][0][i] + h[0]['linie'][1][i]) / 2 for i in (0, 1)]; klick(*m); ck('a click chooses the hedge of one side', Z()['wahl'] == h[0]['id'])
+    pg.select_option('[data-feld=typ]', 'zaun'); ruhe(); d = ding(h[0]['id']); ck('… which is a fence after all', d['typ'] == 'zaun' and d['hoehe'] == 1.2 and 'breite' not in d, json.dumps(d))
+    pg.keyboard.press('Delete'); ruhe(); g = pg.evaluate('PROBE.paket.grenze'); i = min(range(len(g)), key=lambda i: math.hypot((g[i][0] + g[(i + 1) % len(g)][0]) / 2 - m[0], (g[i][1] + g[(i + 1) % len(g)][1]) / 2 - m[1])); m = [(g[i][k] * .6 + g[(i + 1) % len(g)][k] * .4) for k in (0, 1)]
+    klick(*m); t = pg.inner_text('[data-frage=ringsum]') if pg.locator('[data-frage=ringsum]').count() else ''; ck('taken away, a click on that side of the border asks about it alone', 'an dieser Seite' in t and ' m lang' in t, t); bild('11_seite')
+    pg.click('[data-ring=mauer]'); ruhe(); ck('… a wall there, the other hedges stay', len(H('mauer')) == 1 and len(H()) == len(h) - 1); pg.keyboard.press('Control+z'); ruhe(); ck('Strg+Z takes it back', not H('mauer'))
+    klick(*m); pg.keyboard.press('Escape'); ruhe(); ck('Esc lets the side go', F()['seite'] is None and pg.locator('[data-frage=ringsum]').count() == 0)
+    pg.evaluate("(() => { const p = PROBE.funde.paket(), h = p.bestand.find(d => d.typ === 'haus'); delete h.dach; delete h.flaechen; h.quelle = 'osm'; return PROBE.noch(p); })()"); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
+    ck('taken up again nobody is asked twice', not F()['fragt'] and len(H()) == len(h) - 1); pg.click('[data-tu=frage]') if pg.locator('[data-frage=dach]').count() == 0 else 0; ruhe(); ck('a house whose roof nobody knows: asked with four pictures', pg.locator('[data-frage=dach] button').count() == 4); bild('12_dach'); enge.append(platz())
+    pg.click('[data-dach=flach]'); ruhe(); ck('one click, and it is flat', any(d['typ'] == 'haus' and d.get('dach') == 'flach' for d in Z()['dinge']) and pg.locator('[data-frage=dach]').count() == 0)
     # ---- the finder itself looks at the photo ----
     t0 = time.time(); oeffne(''); s = Z(); ck('the finder’s own suggestions', any(d.get('quelle') == 'luftbild' for d in s['dinge']) and not s['ausfall'], f"{len([d for d in s['dinge'] if d.get('quelle') == 'luftbild'])} on the property, {time.time() - t0:.1f} s with the page"); bild('8_finder')
-    ck('nothing to scroll sideways; the panel fits the window', all(q[0] and q[1] and q[2] for q in enge), json.dumps(enge))
+    ck('nothing to scroll sideways; the button to go on always in sight', all(q[0] and q[1] and q[2] for q in enge), json.dumps(enge))
     ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
     ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
     ck.errors(errs); ck.done()

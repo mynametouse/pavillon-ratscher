@@ -60,3 +60,5 @@ planer_rundgang:l-form
 planer_schreber
 natur_pflaster:planer
 natur_zufuss:planer
+planer_ankunft:laptop
+planer_ankunft:handy

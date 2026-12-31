@@ -1,6 +1,7 @@
 # V25 Praxis: Hilft es im echten Garten?
 
-> „Dieses Wochenende“ steht seit V26 unter „Werkzeuge“: **Bauen: Wochenende** ([v26-praxis.md](v26-praxis.md)).
+> „Dieses Wochenende“ steht seit V26 unter „Werkzeuge“: **Bauen: Wochenende** ([v26-praxis.md](v26-praxis.md)), seit V67 auch als **„Womit anfangen?“** bei „Plan & Listen“.
+> Vorgeschlagen wird seit V67 zuerst, was in dem Monat geht (`GGWOREIN.jetzt`), Rasen und Wiese zuletzt (`GGWOREIN.amEnde`): In einem ganzen Entwurf stand im Januar die Blumenwiese vorn, weil sie die größte Fläche war.
 
 Zweig `feat/natur-praxis`. Drei Vorhaben wurden von Anfang bis Ende durchgespielt wie von einem Handwerker: (a) Hochbeet mit Bank an einem
 Wochenende zu zweit, (b) Geräteschuppen aus eigenem Holz mit zwei Helfern, (c) Strom und Wasser ohne Anschluss. Was dabei nicht stimmte, ist

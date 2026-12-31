@@ -37,6 +37,7 @@ jobs:
 
   seite:
     name: Seite im Browser
+    if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # the main branch and planer/naechster (what comes next, put together and checked before it becomes the main branch) share the tests among six machines, a helper's branch takes one
@@ -66,6 +67,7 @@ jobs:
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
       - name: Werkzeuge
         run: |
           mkdir -p viz3/dist
@@ -94,6 +96,76 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # The same tests in other browsers: a line „#browser firefox webkit“ in the list of a branch planer/<thema> (docs/planer/START.md)
+  welche:
+    name: Andere Browser?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      liste: ${{ steps.l.outputs.liste }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: viz3/extra
+      - id: l
+        run: |
+          T="viz3/extra/planer-${GITHUB_REF_NAME#planer/}/tests.txt"; W=''
+          if [ -f "$T" ]; then W=$(grep -m1 '^#browser' "$T" | cut -d' ' -f2- || true); fi
+          echo "liste=$(python3 -c "import json,sys; print(json.dumps(sys.argv[1].split()))" "$W")" >> "$GITHUB_OUTPUT"
+
+  browser:
+    name: In ${{ matrix.welcher }}
+    needs: welche
+    if: needs.welche.outputs.liste != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        welcher: ${{ fromJSON(needs.welche.outputs.liste) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Vorrat an Bildern und Modellen
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
+      - name: Werkzeuge
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install playwright
+          timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
+          python -m playwright install ${{ matrix.welcher }}
+      - name: Bauen
+        run: bash viz3/planer/bauen.sh viz3/dist/planer
+      - name: Browser-Tests
+        env:
+          BROWSER: ${{ matrix.welcher }}
+        run: |
+          T=$(sed 's/#.*//' "viz3/extra/planer-${GITHUB_REF_NAME#planer/}/tests.txt" | awk 'NF { print $1 }')
+          set +e +o pipefail
+          xvfb-run -a python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed "s/^/::error title=${{ matrix.welcher }}::/"
+          grep -hE 'DIENSTE' out/run/*.log | cut -c1-900 | sed "s/^/::notice title=${{ matrix.welcher }}::/"
+          exit $s
+      - name: Bilder und Protokolle aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.welcher }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
   # On Windows Chrome and Edge hand every shader program to Microsoft's compiler. On 28 December 2026 it broke down over one, all 3D was gone, and none of the machines above could see it
   # (docs/planer/grafik.md). So every program the gardens make is collected here and made once on a Windows machine
   programme:
@@ -116,6 +188,7 @@ jobs:
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund

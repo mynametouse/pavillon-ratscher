@@ -1,0 +1,76 @@
+# The dress rehearsal of the product test (tools/erprobung/ansturm.py): 17 machines with up to three visitors each, all within a minute, each with a plot of his own on the real map. For a
+# branch ansturm/<name>; in tools/erprobung/ansturm.txt stand the address and how many visitors a machine takes (3 for the crowd, 1 to see how fast and how good it is). Once before the test, and again only when something of weight has changed: the maps are other people's machines
+name: Generalprobe
+
+on:
+  push:
+    branches: ['ansturm/**']
+
+permissions:
+  contents: read
+
+jobs:
+  los:
+    name: Startzeit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.t.outputs.start }}
+      adresse: ${{ steps.t.outputs.adresse }}
+      je: ${{ steps.t.outputs.je }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/erprobung
+      - id: t
+        run: |
+          A=$(head -1 tools/erprobung/ansturm.txt)
+          for i in 1 2 3 4 5 6; do curl -sf -o /dev/null --max-time 20 "$A/" && break; sleep 10; done
+          curl -sf -o /dev/null --max-time 20 "$A/"
+          echo "adresse=$A" >> "$GITHUB_OUTPUT"
+          echo "je=$(sed -n 2p tools/erprobung/ansturm.txt)" >> "$GITHUB_OUTPUT"
+          echo "start=$(( $(date +%s) + 240 ))" >> "$GITHUB_OUTPUT"
+
+  besuch:
+    name: Besucher ${{ matrix.nr }}
+    needs: los
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        nr: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/erprobung
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -q playwright
+          timeout 200 python -m playwright install chromium
+      - run: python tools/erprobung/ansturm.py besuch "${{ needs.los.outputs.adresse }}" ${{ matrix.nr }} 17 ${{ needs.los.outputs.je }} ${{ needs.los.outputs.start }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: besuch-${{ matrix.nr }}
+          path: out/ansturm
+          if-no-files-found: ignore
+          retention-days: 5
+
+  ergebnis:
+    name: Was herauskam
+    needs: besuch
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/erprobung
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: besuch-*
+          path: alle
+      - run: python3 tools/erprobung/ansturm.py sammeln alle

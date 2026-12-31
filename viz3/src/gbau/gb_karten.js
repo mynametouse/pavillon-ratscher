@@ -62,14 +62,17 @@ export const GBKARTEN = (() => {
             ]);
       })
       .catch(() => null);
-    const bild = new Promise(res =>
-      TXL.load(
-        BASE + A.bild,
-        t => res(t),
-        undefined,
-        () => res(null)
-      )
-    );
+    // (as WebP, a fifth of the size: tools/bewuchs/webp.py; a browser that cannot read it gets the PNG it was made from)
+    const hole = datei =>
+        new Promise(res =>
+          TXL.load(
+            BASE + datei,
+            t => res(t),
+            undefined,
+            () => res(null)
+          )
+        ),
+      bild = hole(A.bild.replace('.png', '.webp')).then(t => t || hole(A.bild));
     S.laed = Promise.all([bild, tabelle]).then(([t]) => {
       if (!t) {
         S.err = 'beete.png nicht geladen';

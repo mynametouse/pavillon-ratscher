@@ -175,7 +175,10 @@ export const TEILEN = (() => {
   // finest telling that is under 1900, else under 4000; only what is still longer than MAXLINK (many programs cut long addresses off somewhere) loses something one can see
   const KURZ = 1900,
     MAXLINK = 8000;
-  function alsLink(p, { basis = location.href.replace(/[?#].*$/, '').replace(/(index|garten|neu)\.html$/, '') } = {}) {
+  function alsLink(
+    p,
+    { basis = location.href.replace(/[?#].*$/, '').replace(/(index|garten|neu|alles)(\.html)?$/, '') } = {}
+  ) {
     const da = [],
       stufe = i => {
         if (da[i]) return da[i];

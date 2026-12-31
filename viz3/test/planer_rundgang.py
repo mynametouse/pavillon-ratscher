@@ -5,19 +5,17 @@
 #   horn, schiller, foerster, liebermann, esters, muenter   a plot of one's own on the real map: museums with a garden, public places in five states (needs the network: GitHub only)
 # Checked: nothing sticks out at the side, no error in the page, how long one waits. Pictures: out/planer_rundgang/<part>_<n>_<what>.png
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_rundgang:laptop
-import json, os, sys, time
+import collections, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from planer_rundgang_hilfe import RAUS, UA
 
 port = sys.argv[1]
 TEILE = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['laptop', 'handy']
 OUT = lib.out('planer_rundgang'); ck = lib.Checks('planer_rundgang'); errs = []
-UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 W = f'http://localhost:{port}/planer/'
 ORTE = {'horn': 'Haus am Horn, Weimar', 'schiller': 'Schillers Gartenhaus, Jena', 'foerster': 'Karl-Foerster-Garten, Potsdam', 'liebermann': 'Colomierstraße 3, Berlin', 'esters': 'Haus Esters, Krefeld', 'muenter': 'Münter-Haus, Murnau am Staffelsee'}
-RAUS = """(() => { const L = [], W = innerWidth; for (const e of document.querySelectorAll('body *')) { if (!(e instanceof HTMLElement) || /^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
-  const r = e.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) continue; let p = e.parentElement, in_ = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= W + 1) { in_ = true; break; }
-  if (!in_) L.push((e.id ? '#' + e.id : e.tagName + '.' + String(e.className).split(' ')[0]) + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' ' + (e.innerText || '').slice(0, 24)); } return L.slice(0, 5); })()"""
+
 
 
 class Besuch:
@@ -29,6 +27,13 @@ class Besuch:
         self.ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { for (const k of ['hang', 'eben', 'l-form']) localStorage.setItem('gp-beispiel-' + k + '-tier', 'schnell'); } catch (e) {}")
         self.pg = self.ctx.new_page(); self.pg.set_default_timeout(150000)
         self.pg.on('pageerror', lambda e: errs.append('PAGEERR ' + teil + ' ' + str(e)[:300]))
+        # (how often one visitor asks each of the open services: what fifty of them at once would mean)
+        self.dienste = collections.Counter(); self.bytes = collections.Counter()
+        def merke(r):
+            h = r.url.split('/')[2] if r.url.startswith('http') else ''
+            if h and not h.startswith('localhost'): self.dienste[h + (' ' + str(r.status) if r.status >= 400 else '')] += 1
+        self.pg.on('response', merke)
+        self.pg.on('requestfailed', lambda r: r.url.startswith('http') and 'localhost' not in r.url and self.dienste.update({r.url.split('/')[2] + ' keine Antwort: ' + str(r.failure)[:40]: 1}))
         self.E = self.pg.evaluate
 
     def bild(self, was):
@@ -61,10 +66,8 @@ class Besuch:
         da = self.bis("window.PAV_LOADED && window.GG && GG.on", 300); ck(f'{self.teil}: the 3D garden opens and the planner with it', da, pg.url);
         if not da: self.bild('nicht_da'); return
         self.ruhe(9000); print('   open:', json.dumps(self.fenster(), ensure_ascii=False)[:1500], flush=True); self.bild('erster_blick')
-        # the welcome is closed as one closes it, by its button
-        for _ in range(3):
-            if not E("!!document.querySelector('#ggneu:not([hidden]), #ggeinhub:not([hidden])')"): break
-            self.tipp('#ggneu:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) button:has-text("Los geht"), #ggeinhub:not([hidden]) .geh-x'); self.ruhe(800)
+        # no window stands before the garden, a card below it says what one can do (grund/pruefer/ankunft.js); one goes on by oneself
+        ck(f'{self.teil}: the garden is there first, no window before it', self.bis("ANKUNFT.offen", 30) and not E("!!document.querySelector('#ggneu:not([hidden]), #ggeinhub:not([hidden])')")); self.tipp('#gpankunft [data-an=selbst]'); self.ruhe(800)
         self.ruhe(2500); self.bild('garten')
         if self.finger: E("GG.bibliothek.zeige('ideen'); 0"); self.ruhe()
         self.bis("window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 240); self.ruhe(); self.bild('regal')
@@ -115,5 +118,5 @@ with lib.browser() as b:
             B.bis("PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht", 150); B.ruhe(2500); B.bild('funde'); print('   found', B.E("document.getElementById('tafel').innerText.replace(/\\s+/g, ' ').slice(0, 1200)"), flush=True)
             B.E("try { localStorage.setItem('gp-' + PLANER.S.id + '-tier', 'schnell'); } catch (e) {} 0")
             B.tipp('button:has-text("Passt so, in 3D öffnen")'); B.pg.wait_for_url('**/garten.html?g=*', timeout=90000); B.garten()
-        B.ctx.close()
+        print('   DIENSTE', teil, json.dumps(B.dienste.most_common(40), ensure_ascii=False), flush=True); B.ctx.close()
     ck.errors(errs); ck.done()

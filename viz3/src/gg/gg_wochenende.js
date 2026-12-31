@@ -95,8 +95,10 @@ export const GGWOCHE = (() => {
       const G = L.filter(p => p.B.facts.name === q.B.facts.name);
       if (G.length > 1) q.name = `${q.B.facts.name} ${G.indexOf(q) + 1}`;
     }
-    // what was begun first, then what stands next in the years, the larger ones before the small
-    return L.sort((a, b) => (b.war > 0) - (a.war > 0) || a.idee - b.idee || a.jahr - b.jahr || b.gross - a.gross);
+    // what was begun first, then what stands next in the years; of these what can be done in this month (nobody sows a meadow in January, and in no garden is it the first thing), the larger ones before the small
+    const m = +heute().slice(5, 7),
+      spaeter = q => (R.jetzt(q.typ, m) ? 0 : 2) + (R.amEnde(q.typ) ? 1 : 0);
+    return L.sort((a, b) => (b.war > 0) - (a.war > 0) || a.idee - b.idee || a.jahr - b.jahr || spaeter(a) - spaeter(b) || b.gross - a.gross); // prettier-ignore
   }
   // steps and shopping list of a thing: its work plan, or a few honest steps where it has none (kept as long as the thing stays as it is)
   const PL = new WeakMap();

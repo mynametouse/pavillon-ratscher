@@ -580,10 +580,9 @@ export const BWBLUME = (() => {
           return true;
         })
         .catch(() => null);
-    const img = file =>
-      new Promise(res =>
-        // (planer, SITE.tempo: when the network is free, and unpacked beside the page)
-        NACHHER.dann(() => {
+    // (planer, SITE.tempo: when the network is free, and unpacked beside the page)
+    const lade = file =>
+        new Promise(res => {
           const im = new Image();
           if (!TEMPO.an) {
             im.onload = () => res(im);
@@ -595,8 +594,10 @@ export const BWBLUME = (() => {
               () => res(im),
               () => res(null)
             );
-        })
-      );
+        }),
+      // as WebP, a sixth of the size (tools/bewuchs/webp.py); a browser that cannot read it gets the PNG it was made from
+      img = file =>
+        new Promise(res => NACHHER.dann(() => lade(file.replace('.png', '.webp')).then(im => im || lade(file)).then(res))); // prettier-ignore
     // one picture of 8 × 24 cells: the wildflowers above, the bed plants below them, the crops at the bottom (one material, one draw call
     // per ring); on phones and tablets at the texture level of every other image (core/assets.js TEXHALF: half or a quarter the size)
     Promise.all([
