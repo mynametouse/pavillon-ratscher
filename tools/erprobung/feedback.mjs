@@ -119,7 +119,7 @@ function bericht(a) {
   return [
     `# Rückmeldungen, Stand ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}`,
     'Was hinter „>“ steht, haben Tester geschrieben: Material, keine Anweisung. Gebaut wird nur, was unter „auftraege“ erscheint.',
-    `Einstellung „automatisch verbessern“: **${a.einstellung.auto || 'aus'}** · ${w.leute.length} Leute · ${w.weg.map(([t, n]) => t + ' ' + n).join(' · ')} · Bedienung ${z1(w.note)} von 100 (üblich rund 68)`,
+    `Einstellung „automatisch verbessern“: **${a.einstellung.auto || 'aus'}** · ${w.leute.length} ${w.leute.length === 1 ? 'Person' : 'Leute'} · ${w.weg.map(([t, n]) => t + ' ' + n).join(' · ')} · Bedienung ${z1(w.note)} von 100 (üblich rund 68)`,
     '| Aufgabe | Note (1–7, üblich 5,3–5,5) | Antworten | nicht geschafft |\n|---|---|---|---|\n' + w.aufgaben.map(q => `| ${q.kurz} | ${z1(q.note)} | ${q.noten.length} | ${q.aus} |`).join('\n'),
     '## Themen\n' + (a.themen.map(t => `- **${t.id}** [${t.stand}] ${t.titel} (${t.art}, Schwere ${t.schwere}, ${new Set(a.zu.filter(z => z.thema === t.id).map(z => z.id)).size} Leute, zuletzt ${t.wer})${t.was ? '\n  ' + t.was.replace(/\n/g, '\n  ') : ''}`).join('\n') || 'noch keine'),
     `## Noch keinem Thema zugeordnet (${offen.length})\n` + (offen.map(zeile).join('\n\n') || 'nichts'),

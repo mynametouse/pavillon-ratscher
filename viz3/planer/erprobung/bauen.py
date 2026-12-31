@@ -129,6 +129,8 @@ def main():
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), payment=()
 {lang}
+/planer/garten-*
+  Cache-Control: public, max-age=31536000, immutable
 /planer/lazy/*
   Cache-Control: public, max-age=31536000, immutable
 /planer/schrift/*
