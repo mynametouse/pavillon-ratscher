@@ -1232,7 +1232,7 @@ export const GGIDEEN = (() => {
   function eintraege() {
     // V56: one library, drawn round what stands there – or, with „Bestand darf sich ändern“, round where it will stand (V65)
     const still = window.GG && GG.bibliothek.still; // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
-    if (!still && window.ENTEIN) window.ENTEIN.vor();
+    if (!still && window.ENTEIN) window.ENTEIN.vor(true);
     const out = window.ENTEIN ? window.ENTEIN.karten() : [];
     out.push(pavillon());
     return out;

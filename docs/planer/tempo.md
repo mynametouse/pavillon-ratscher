@@ -50,9 +50,20 @@ Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kom
 | Laptop vorher | 20,4 MB | 11,5 MB |
 | Laptop jetzt | 13,7 MB | 1,9 MB |
 | Handy vorher | 19,6 MB | 11,5 MB |
-| Handy jetzt | 8,4 MB | 1,8 MB |
+| Handy jetzt | 8,4 MB | 0,3 MB |
 
-Die Hälfte davon ist das Programm (5,0 MB und 1,5 für den Zeichner neben der Seite). Der erste Klick mit Ton holte dazu alle Aufnahmen, 6 MB; jetzt sind es 1,9, am Handy 1,1.
+Das Größte ist das Programm: 5,0 MB, am Laptop dazu 1,5 für den Zeichner neben der Seite. Der erste Klick mit Ton holte alle Aufnahmen, 6 MB; jetzt sind es 1,9, am Handy 1,1.
+
+In Sekunden, Handy, erster Besuch, bis zum ersten Bild (Grafikkarte nachgeahmt, Rechnen auf dieser Maschine gemessen, „langsam“ heißt vierfach gebremst):
+
+| | ganz | warten auf die Leitung | übersetzen | rechnen | warten auf die Karte |
+|---|---|---|---|---|---|
+| langsames Handy, 10 Mbit/s | 13,7 | 4,2 | 0,7 | 7,8 | 1,0 |
+| langsames Handy, 50 Mbit/s | 10,5 | 0,7 | 0,7 | 7,8 | 1,3 |
+| schnelles Handy, 10 Mbit/s | 9,7 | 5,6 | 0,2 | 2,4 | 1,5 |
+| schnelles Handy, 50 Mbit/s | 5,8 | 1,2 | 0,2 | 2,3 | 2,1 |
+
+Ein halb so schweres Programm brächte auf dem langsamen Handy 2,2 Sekunden bei 10 Mbit/s und eine halbe bei 50, aber nur beim ersten Besuch nach jedem neuen Stand. Weniger Rechnen hilft bei jedem Besuch.
 
 **Leichte Bilder** (`viz3/planer/leicht/`, `leicht.js`): Von 133 Bildern der Website gibt es eine Fassung in AVIF, für Handys in halber Größe, für den Boden dort in einem Viertel. Die Seite fragt zuerst nach ihr. Kann der Browser AVIF nicht, ist die Datei kaputt oder fehlt sie, kommt still das Original. Relief und Glanz sind mit voller Farbe gepackt (4:4:4), sonst bekämen Putz und Pflaster Streifen; Glanz genügt überall in halber Größe.
 - **Neues oder geändertes Bild auf der Website:** `python3 viz3/planer/leicht/machen.py` (ein bis zwei Sekunden je Bild), dann ansehen. Bis dahin bleibt der Planer beim Original: Der Bau vergleicht jedes mit Gits Namen dafür (`liste.json`) und sagt, welche er weglässt. `planer_leicht:frisch` wird dann rot.
@@ -69,6 +80,8 @@ Die Hälfte davon ist das Programm (5,0 MB und 1,5 für den Zeichner neben der S
 - In Modulen immer `window.BILDER?.…`: Falkos Garten und die Zeichner neben der Seite haben es nicht.
 
 **Figur und Geräusche auf Abruf:** Die Spielfigur (1,3 MB) kommt, wenn jemand hineingeht; auf dem Weg nach unten ist Zeit dafür. Bis dahin ist `AVATAR.fig` leer. Geräusche holt die Seite erst, wenn wirklich jemand tippt oder klickt, und dann nur Schritte, Türen, Wind und Vögel; jede andere Aufnahme, wenn sie zum ersten Mal zu hören sein soll (`audio/ton_lager.js`, am Handy schon seit V63).
+
+**Zeichner auf Abruf:** Die Vorlagen im Regal zeichnet ein Programm neben der Seite (`lazy/entwurf`). Am Handy ist das Regal zugeklappt; er kommt, wenn es jemand öffnet (`ENTEIN.vor(true)`, nur mit `SITE.tempo`).
 
 `vorrat.txt` nennt, was schon auf der Karte geholt wird: die Originale, daraus wird die Fassung für dieses Gerät. Ein zweites Wort (`laptop`, `handy`) gilt nur dort.
 
