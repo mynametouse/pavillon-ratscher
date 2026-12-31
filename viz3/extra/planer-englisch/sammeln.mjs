@@ -47,13 +47,16 @@ export function sammle() {
     }
   };
   // the small pages first, then the page of the 3D garden, its program, the programs beside it, the data
-  for (const f of ['gaerten.js', 'start.js', 'laden.js', 'weiter.js', 'alles.js', 'abstecken.js']) nimm(saetzeAus(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
-  for (const f of ['index.html', 'neu.html', 'alles.html', 'abstecken.html']) nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
+  for (const f of ['gaerten.js', 'start.js', 'laden.js', 'weiter.js', 'alles.js']) nimm(saetzeAus(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
+  for (const f of ['index.html', 'neu.html', 'alles.html']) nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
   for (const f of alle(path.join(VIZ, 'planer/beispiele'), '.json').sort()) {
     const P = JSON.parse(lies(f)),
       wo = 'planer/beispiele/' + path.basename(f);
     nimm([P.name, ...(P.quellen || []).map(q => q.was)].filter(Boolean).map(de => ({ de, wo, zeile: 0, art: 'text', luecken: [] })));
   }
+  // (the list of pegs on the phone)
+  nimm(saetzeAus(lies(path.join(VIZ, 'planer/abstecken.js')), 'planer/abstecken.js'));
+  nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer/abstecken.html')), 'planer/abstecken.html'));
   for (const f of alle(path.join(SRC, 'grund'), '.js').filter(f => !/\/(?:ersatz|sprache)\//.test(f)).sort()) nimm(saetzeAus(lies(f), path.relative(SRC, f)));
   if (fs.existsSync(path.join(DIST, 'garten.html'))) nimm(saetzeAusHtml(lies(path.join(DIST, 'garten.html')), 'garten.html'));
   if (fs.existsSync(path.join(KOPIE, '_main.js'))) {

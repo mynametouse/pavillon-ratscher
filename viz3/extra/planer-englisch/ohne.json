@@ -189,6 +189,10 @@
 "a lemon tree in a terracotta pot",
 "zitrone | zitronenbaum | zitronenbäumchen | zitrus | orangenbaum | lemon tree",
 "palm trees in a garden|a palm in a pot on a terrace",
+"abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZ,.-‚‘",
+"Byte",
+"Alphanumeric",
+"<b>Zur Probe:</b> {0}. {1}",
 "round clipped boxwood balls in a garden|topiary balls in pots",
 "buchs | buchsbaum | buchskugeln | buchsbaumkugeln | topiary | formschnitt | kugelförmig",
 "a rhododendron bush in bloom|azaleas in bloom",
@@ -555,9 +559,5 @@
 "platz-frei:platten platz-frei:kies platz-frei:splitt platz-frei:holz holzdeck hirnplatz",
 "weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster",
 "{0} Euer Garten hier bleibt gespeichert.",
-"{0} {1} Lichter",
-"abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZ,.-‚‘",
-"Byte",
-"Alphanumeric",
-"<b>Zur Probe:</b> {0}. {1}"
+"{0} {1} Lichter"
 ]
