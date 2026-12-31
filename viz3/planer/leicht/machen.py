@@ -4,7 +4,7 @@
   python3 viz3/planer/leicht/machen.py             makes what is new or has changed in viz3/dist since the last time, a second or two a picture, and writes liste.json
   python3 viz3/planer/leicht/machen.py --pruefen   only says which of them belong to an older original, or are missing (exit 1)
 
-<how often halved>/<path>.avif: 0 for laptops, 1 for phones and tablets, 2 for the ground on a phone. liste.json: for every original the first letters of its sha1, its weight, the versions
+<how often halved>/<path>.avif: 0 for laptops, 1 for phones and tablets, 2 for the ground on a phone. liste.json: for every original the first letters of git's name for it (git hash-object), its weight, the versions
 there are and the mean colour of a photo (what a surface shows until the photo is there). The page asks for them through ../leicht.js; whoever cannot read them gets the original.
 Needs Pillow 11.3 or newer. The settings were chosen on 31.12.2026 with ssimulacra2 (all of them 66 to 82) and then on the garden's own pictures, seen from above and on the ground."""
 import hashlib, io, json, os, re, sys
@@ -21,8 +21,7 @@ ARTEN = [
     (r'tex/\w+_col\.', ('01', 60, '4:2:0')),
     (r'tex/\w+_nrm\.', ('01', 60, '4:4:4')),
     (r'tex/\w+_orm\.', ('1', 60, '4:4:4')),  # (seen from near and from afar nobody can tell half the size from the whole)
-    (r'tree/fir_twig', None),
-    (r'tree/(oak|willow|pine)_normal_1k\.', ('o1', 60, '4:4:4')),
+    (r'tree/fir_twig|tree/(oak|willow|pine)_(normal|roughness)|tree/pine_ao', None),  # (the first is not used, the others are packed so hard that nothing gets lighter)
     (r'tree/\w+_normal_1k\.', ('01', 60, '4:4:4')),
     (r'tree/\w+_(ao|roughness)_1k\.', ('1', 60, '4:4:4')),
     (r'tree/\w+\.', ('01', 60, '4:2:0')),
@@ -55,7 +54,14 @@ def originale(site):
     return L
 
 
-sha = lambda pfad: hashlib.sha1(open(pfad, 'rb').read()).hexdigest()[:12]
+
+
+def sha(pfad):
+    """what git calls a file with this content: where the website lies without its pictures, its list of files says the same (bauen3d.py)"""
+    b = open(pfad, 'rb').read()
+    return hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()[:12]
+
+
 STAND = 2  # (another way of making them: one more, and all are made anew)
 wie = lambda a: ' '.join(map(str, a)) + f' v{STAND}'
 teile = lambda e: re.match(r'o?(\d+)', e['wie']).group(1)

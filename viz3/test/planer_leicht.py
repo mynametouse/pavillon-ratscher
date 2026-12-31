@@ -1,13 +1,14 @@
 # planer/ladegewicht: lighter versions of the website's pictures (planer/leicht.js, planer/leicht/, docs/planer/tempo.md „Leichte Bilder“)
 #   frisch   each belongs to the picture the website has today (no browser). Red? python3 viz3/planer/leicht/machen.py, and look at what has changed
+#   live     going live nothing of the website lies beside the planner's folder but its page: the build finds out from git's list of files what the pictures are (no browser)
 #   laptop   the garden asks for them instead of the originals; one that is broken and one that is missing are replaced by the picture itself, and nobody hears of it
 #   handy    a phone gets half the size, the ground a quarter, and nothing is made smaller a second time
 #   alt      a browser that cannot read them never asks for one
 #   BROWSER=webkit python3 viz3/test/run.py --serve planer_leicht:laptop
-import sys, os, json, subprocess
+import sys, os, json, shutil, subprocess, tempfile
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import lib
-port = int(sys.argv[1]); nur = lib.parts(('frisch', 'laptop', 'handy', 'alt')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
+port = int(sys.argv[1]); nur = lib.parts(('frisch', 'live', 'laptop', 'handy', 'alt')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
 ck = lib.Checks('planer_leicht'); errs = []
 if 'frisch' in nur:
     sys.path.insert(0, LEICHT); import machen
@@ -17,6 +18,18 @@ if 'frisch' in nur:
     # and the check itself: an original that has changed is noticed, one that is new, and one whose settings are others
     E = json.loads(json.dumps(D)); E['tex/lawn_col.jpg']['sha'] = '0' * 12; del E['tex/slate_col.webp']; E['tree/oak_color.png']['wie'] = '0 1 4:2:0'
     ck('a changed, a new and a differently made one are noticed', set(machen.veraltet(DIST, E, soll)) == {'tex/lawn_col.jpg', 'tex/slate_col.webp', 'tree/oak_color.png'})
+if 'live' in nur:
+    # a website as planer-live.yml has it: a repository that names all of its files, without their contents
+    sys.path.insert(0, LEICHT); import machen
+    with tempfile.TemporaryDirectory() as T:
+        g = lambda *a, ein='': subprocess.run(['git', '-C', T, '-c', 'user.name=t', '-c', 'user.email=t@localhost', *a], input=ein, check=True, capture_output=True, text=True).stdout
+        soll = json.load(open(machen.LISTE, encoding='utf8')); V = {z.split()[0] for z in open(os.path.join(HIER, '../planer/vorrat.txt'), encoding='utf8') if z.strip() and z[0] != '#'}; weg = min(set(soll) - V); P = sorted({*soll, *V} - {weg})
+        g('init', '-q'); N = g('hash-object', '--stdin-paths', ein='\n'.join(os.path.join(os.path.abspath(DIST), p) for p in P)).split(); N[P.index('tex/lawn_col.jpg')] = '1' * 40  # (one picture is another today, one is gone)
+        g('update-index', '--add', '--index-info', ein=''.join(f'100644 {n}\t{p}\n' for n, p in zip(N, P))); g('update-ref', 'HEAD', g('commit-tree', '-m', 'x', g('write-tree', '--missing-ok').strip()).strip()); shutil.copy(os.path.join(DIST, 'index.html'), T)
+        r = subprocess.run(['bash', os.path.join(HIER, '../planer/bauen.sh'), T + '/planer'], capture_output=True, text=True); ck('the planner is built beside a website without its pictures', r.returncode == 0, r.stderr[-600:])
+        da = json.load(open(T + '/planer/leicht/liste.json')) if r.returncode == 0 else {}; ck('… with every light picture whose original is still the same', set(da) == set(soll) - {'tex/lawn_col.jpg', weg}, f'{len(da)} of {len(soll)}')
+        ck('… all of them lie there', da and all(os.path.exists(f'{T}/planer/leicht/{t}/{os.path.splitext(p)[0]}.avif') for p, e in da.items() for t in e.split('#')[0].replace('o', '')))
+        ck('… and it says which ones are left out', 'WARNING: 2 light pictures' in r.stderr and 'tex/lawn_col.jpg' in r.stderr and weg in r.stderr, r.stderr[-300:])
 OHNE = "{ const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { q.set.call(this, String(v).startsWith('data:image/avif') ? 'data:image/avif;base64,AAAA' : v); } }); }"
 
 
