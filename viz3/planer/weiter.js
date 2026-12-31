@@ -16,6 +16,7 @@ import { FUNDEREIN } from '../src/grund/baeume/funde_rein.js';
 import { IDLAGER } from '../src/grund/ideen/id_lager.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
+import { HECKENNETZ } from '../src/grund/baeume/hecken_netz.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
@@ -57,7 +58,7 @@ function funde(el, karte, paket, o) {
   async function finde(bild, f) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
-    const L = await HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+    const L = await HOCHFUND.finde(bild, f, hoch, { ort: paket.ort, sucht: HECKENNETZ.finde });
     if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
     return L;
   }
