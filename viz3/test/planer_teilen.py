@@ -20,7 +20,7 @@ def seite(b, init=None, **kw):
 
 def auf(pg, url=URL):
     # (measured is the page as one reads it: with its own typefaces, a slow machine shows it for a moment with those of the system)
-    pg.goto(url, wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=15000); pg.evaluate('document.fonts.ready.then(() => 1)')
+    pg.goto(url, wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=15000); pg.evaluate('(document.body.offsetHeight, document.fonts.ready.then(() => 1))')
 
 def sagt(pg, wort):
     # (the line at the bottom may still be the one before)
