@@ -1,4 +1,4 @@
-# werk-v67: das Gartenjahr im eigenen Kalender, „Womit anfangen?“ bei „Plan & Listen“, das Wochenende schlägt vor, was im Monat geht, Blumenbilder als WebP, der Arbeitsplatz auf vergrößerter Seite
+# werk-v67: das Gartenjahr im eigenen Kalender, „Womit anfangen?“ bei „Plan & Listen“, das Wochenende schlägt vor, was im Monat geht, Blumenbilder als WebP, der Arbeitsplatz auf vergrößerter Seite (docs/CHANGELOG.md)
 garten_kalender
 v26_werkzeuge
 v25_praxis

@@ -10,6 +10,20 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F15 · 31.12.2026, 16:19 · Ein wirklich sehr gutes Produkt
+
+> „Was sollte als nächstes passieren? Um ein wirklich sehr gutes Produkt auf den Weg zu bringen. Inhaltlich und von User-Perspektive, aber auch funktional und Zugänglichkeit her zum Produkt selbst.“
+
+Meine Antwort an ihn (16:26), in dieser Reihenfolge. Was gebaut ist, steht dahinter:
+
+1. **Schneller Anfang.** Der erste Garten braucht 30 bis 55 Sekunden. *Gebaut am 31.12.:* vorholen, während man die Grenze prüft; sich beim Laden etwas aussuchen; danach steht der Garten da, ohne Fenster davor (`docs/planer/tempo.md`, „Der erste Augenblick“). Die Blumenbilder wiegen 0,9 statt 5 MB.
+2. **Der Garten muss stimmen.** *Gebaut am 31.12.:* „Was steht an deiner Grenze?“, „Welches Dach hat das Haus?“, eine Frage nach der anderen (`docs/planer/baeume.md`).
+3. **Handy.** Auf einem echten iPhone hat noch niemand geprüft.
+4. **Etwas für draußen.** *Gebaut am 31.12.:* „In meinen Kalender“ (erinnert jeden Monat) und „Womit anfangen?“ bei „Plan & Listen“.
+5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz. Offen: Tastatur und Vorlesen einmal ganz durchgehen.
+
+Offen für ihn: eigener Name und Adresse, Startseite, Mailversand. Werkstatt- und Wohnungsplaner warten, bis der Gartenplaner den Test besteht. Fahrplan: 4. bis 10. Januar fünf Tester, ab 11. alle, Februar Name und Recht, 1. März offen.
+
 ## F14 · 31.12.2026, 13:04 · Konten, Testseite und öffentliche Seite, Schalter je Funktion
 
 > „… sollen sie weiter darauf zugreifen können und bearbeiten können und von den Verbesserungen dann gegebenenfalls auch profitieren können. Eigentlich bräuchten sie so etwas wie ein eigenes Konto … eine Art Stage-Variante … und eben eine Production-Variante … dass ich erfolgreich getestete Features freigeben kann oder dass Claude sie eben freigeben kann … dass bestimmte Nutzer Features bekommen, die andere nicht haben … Überleg dir ein gutes Konzept und setz es um.“
