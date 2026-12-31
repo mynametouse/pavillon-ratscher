@@ -35,6 +35,11 @@ const vorgarten = (o = {}) => ({
     P: R4(o.b || 8, o.t || 4), tor: [o.tor ?? 1.8, 0], strasse: [[-40, 3], [40, 3]], dreh: o.dreh,
     nachbarn: [[0, -(o.t || 4) - 5.05, o.b || 8, 10], [-(o.b || 8), -(o.t || 4) - 5.05, o.b || 8, 10], [o.b || 8, -(o.t || 4) - 5.05, o.b || 8, 10]],
   }),
+  // (tuer: metres from the middle of the house to its front door, as the planner's 3D house has it)
+  ...(o.tuer !== undefined && { nachbartueren: [[o.tuer, -(o.t || 4) - 0.05, o.tuer, -(o.t || 4) + 1.25]].map(([x, y, ax, ay]) => {
+    const g = (-(o.dreh || 0) * Math.PI) / 180, r = (u, v) => [u * Math.cos(g) - v * Math.sin(g), u * Math.sin(g) + v * Math.cos(g)].map(q => Math.round(q * 100) / 100), [a, b] = [r(x, y), r(ax, ay)];
+    return { x: a[0], y: a[1], ax: b[0], ay: b[1], art: 'haustuer' };
+  }) }),
 }); // prettier-ignore
 
 // a yard with walls all round: the house in front, the neighbours' walls (or the border) on the other sides
@@ -65,6 +70,9 @@ export const KLEIN = {
   'vorgarten-nord': () => vorgarten(),
   'vorgarten-sued': () => vorgarten({ dreh: 180, tor: -2.4 }),
   'vorgarten-west': () => vorgarten({ dreh: 270 }),
+  'vorgarten-tuer': () => vorgarten({ dreh: 30, tuer: -0.7 }), // (the door is known, two and a half metres beside the gate)
+  'vorgarten-tief': () => vorgarten({ dreh: 200, b: 9, t: 5.5, tor: 0, tuer: 2.6 }),
+  'vorgarten-schmal': () => vorgarten({ dreh: 100, b: 6, t: 3, tor: 1.6, tuer: 1.2 }),
   'vorgarten-haus': () => ENTMUSTER.baue({ P: R4(8, 14.1), haus: { x: 0, y: -9.05, b: 8, t: 10, h: 8.5 }, vorne: [1.6, -4.05], tor: [1.6, 0], strasse: [[-40, 3], [40, 3]], nachbarn: [[-8, -9, 8, 10], [8, -9, 8, 10]], dreh: 200 }), // prettier-ignore
   // allotments, 300 m²
   'schreber-laube': () =>

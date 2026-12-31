@@ -98,6 +98,18 @@ async function haupt() {
     for (const e of L.sort((a, b) => b.schwer - a.schwer).slice(0, +(wert('--zeig') || 3))) console.log(`       ${e.schwer ? '✗' : '·'} ${e.wo}: ${e.text}`); // prettier-ignore
   }
   fs.writeFileSync(path.join(aus, 'einwaende.json'), JSON.stringify(Object.fromEntries(E), null, 1));
+  // how far apart the plans of one small plot are: the same plan with other flowers is one idea, not eighteen
+  const { anders } = await import('./messen.mjs'),
+    W = orte.map(o => {
+      const L = Z.filter(z => z.ort === o && z.muster),
+        P = L.flatMap((a, i) => L.slice(i + 1).map(b => ({ a: a.idee, b: b.idee, w: anders(a.muster, b.muster) }))).sort((a, b) => a.w - b.w); // prettier-ignore
+      return P.length > 5 && { o, mittel: P.reduce((s, q) => s + q.w, 0) / P.length, P };
+    }).filter(Boolean); // prettier-ignore
+  if (W.length) {
+    console.log('\nWie verschieden sind die Pläne eines Grundstücks (Anteil der Fläche, auf dem etwas anderes liegt)?');
+    for (const { o, mittel, P } of W) console.log(`  ${o.padEnd(16)} im Mittel ${Math.round(100 * mittel)} %, am ähnlichsten ${P.slice(0, 3).map(q => `${q.a}/${q.b} ${Math.round(100 * q.w)} %`).join(', ')}`); // prettier-ignore
+    console.log(`  ${'zusammen'.padEnd(16)} im Mittel ${Math.round((100 * W.reduce((s, w) => s + w.mittel, 0)) / W.length)} %, Paare unter 12 %: ${W.reduce((s, w) => s + w.P.filter(q => q.w < 0.12).length, 0)} von ${W.reduce((s, w) => s + w.P.length, 0)}`); // prettier-ignore
+  }
   bogen(aus, Z, orte);
   if (A.includes('--bilder')) await bilder(aus, orte);
   const schwer = Z.filter(z => z.fehler || (z.einwand || []).some(e => e.schwer)).length;
@@ -140,7 +152,7 @@ async function arbeiter() {
   await import('../../src/gbau/gb_innen.js');
   await import('../../src/gbau/gb_mehr.js');
   const { KLEIN } = await import('./klein.mjs');
-  const [{ FELD: GROSS, BODEN, nass }, { messe, urteile }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }, { GBKAT }, { GBIDEEN }, { ENTWPRUEF }, { ENTWLAGE }, { ENTWSTUFEN }, { GGDATEN }] = await Promise.all([
+  const [{ FELD: GROSS, BODEN, nass }, { messe, urteile, muster }, { ENTWURF }, { ENTVORLAGEN }, { ENTBILD }, { ENTWMOTOR }, { PASST }, { GPMODEL }, { GBLISTE }, { GBBAU }, { GBKAT }, { GBIDEEN }, { ENTWPRUEF }, { ENTWLAGE }, { ENTWSTUFEN }, { GGDATEN }] = await Promise.all([
     './gelaende.mjs', './messen.mjs', '../../src/entwurf/entwurf.js', '../../src/entwurf/entwurf_vorlagen.js', '../../src/entwurf/entwurf_bild.js', '../../src/grund/entwuerfe/entw_motor.js',
     '../../src/grund/klima/passt.js', '../../src/gplan/gplan_model.js', '../../src/gbau/gb_liste.js', '../../src/gbau/gb_bau.js', '../../src/gbau/gb_katalog.js',
     '../../src/gbau/gb_ideen.js', '../../src/grund/entwuerfe/entw_pruef.js', '../../src/grund/entwuerfe/entw_lage.js', '../../src/grund/entwuerfe/entw_stufen.js', '../../src/gg/gg_dinge_daten.js'].map(f => import(f))), // prettier-ignore
@@ -244,9 +256,11 @@ async function arbeiter() {
       const M = messe(D, site, { I, arten, passt: PASST });
       Object.assign(z, M, {
         eurM2: z.eur ? Math.round(z.eur / M.m2) : undefined,
-        einwand: [...urteile(M, D, site), ...(z.pruefer || [])],
+        // (before a front door nobody needs a terrace or the evening sun)
+        einwand: [...urteile(M, D, site), ...(z.pruefer || []).filter(q => !(D.nurVorn && /^3D (abend|terrasse)$/.test(q.k)))], // prettier-ignore
       });
       delete z.pruefer;
+      if (M.m2 < 700) z.muster = muster(D);
     } catch (e) {
       z.fehler = String(e.stack || e).split('\n').slice(0, 4).join(' | '); // prettier-ignore
       z.einwand = [{ k: 'absturz', schwer: true, text: z.fehler }];

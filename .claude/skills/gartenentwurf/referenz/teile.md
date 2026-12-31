@@ -11,6 +11,17 @@ Maße ohne Quelle sind Erfahrungswerte.
 - Reine Schotterflächen sind in mehreren Ländern verboten, werden im Sommer heiß und nach drei Jahren doch grün.
 - Vor dem Küchenfenster niedrig bleiben, wer die Straße sehen will.
 
+**Auch 32 m² haben einen Grundriss.** Ein Vorgarten von 8 × 4 m wird gezeichnet wie ein Zimmer, auf den Zentimeter:
+
+1. **Haustür und Tor zuerst.** Zusammen mit dem Vorplatz (1,30 bis 1,60 m tief) nehmen sie ein Drittel. Liegt das Tor nicht vor der Tür, läuft der Weg gerade hinein und an der Wand entlang. Vor der Tür steht nichts, auch kein Topf.
+2. **Tonnen und Räder auf die schmalere Seite**, dicht ans Tor. Dann bleibt die breitere ganz.
+3. **Die breitere Seite ist ein Raum**, sobald sie 3,40 m misst. Was darin steht, macht den Entwurf aus, nicht die Sorte der Blumen:
+   Bank an der Hauswand hinter zwei Metern Stauden · Bank unter dem Rosenbogen am Ende eines schmalen Wegs · Kiesplatz mit Tisch unter dem Baum · Holzkante am Haus, davor Kies, Stein und Ahorn · Kreuz aus Klinker mit vier Beeten · Rundbank um den Stamm · zwei Hochbeete am Weg · Hängesessel im hohen Gras.
+4. **Ein kleiner Baum**, Krone höchstens 4 m. In Bayern steht er 2 m von jeder Grenze, dafür muss der Vorgarten 4 m tief sein; auf 3 m wächst Obst flach am Spalier vor der Wand.
+5. **Mindestens ein Drittel wächst, höchstens ein Viertel ist Kies.** Reicht es nicht, wird der Platz kleiner, nicht das Beet.
+
+Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den Vorgarten plant, hat das Haus nicht auf dem Grundstück). Sie steht dann im Modell des Hauses und nicht bei den eigenen Türen.
+
 ## Terrasse
 
 - Tiefe zuerst: 2,90 m sind das Minimum, 3,50 bis 4 m gut. Eine breite, flache Terrasse ist ein Gang.

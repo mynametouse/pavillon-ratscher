@@ -130,6 +130,19 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - Gezeichnet und angesehen: elf erfundene Grundstücke und Falkos Garten (dort bleiben 174 m² Hof), im Mittel gleich viele Punkte wie vorher.
 - Tests: `unit/entwurf_nur.test.mjs`, im Browser `planer_vorschlaege:nur`.
 
+## F17, Paket 4 (31.12.2026): Vorgärten von wenigen Metern
+
+> Falko, F17: „Reihenhaus 6 × 20 m, Vorgarten 8 × 4 m, Schrebergarten 300 m² nach den Regeln für Kleingärten, Eckgrundstück, Hof. Jede Vorlage auf jedes legen, ansehen, nachbessern“ · „Was nicht überzeugt, wird besser gemacht, nicht herausgenommen.“
+
+**Ein Vorgarten von 32 m² wird gezeichnet wie ein Zimmer**, auf den Zentimeter (`entwurf_vorn.js` mit `entwurf_zeichner.js`): Weg vom Tor, Platz vor der Haustür, Tonnen und Räder, ein kleiner Baum, und auf der breiteren Seite **ein Raum, den nur diese Vorlage hat** (Tabelle `ART`, Feld `raum`; gebaut in `RAUM`). Vorher suchten die Räume großer Gärten dort ihren Platz und fanden keinen.
+
+- **`ENTVORN.nur(L)`**: Das ganze Grundstück ist ein Vorgarten. Bis 80 m², Tor an der einen, Haus an der anderen Seite. `ENTVORN.lege` zeichnet auch den Vorgarten eines Hauses auf dem Grundstück, solange er höchstens 80 m² hat und das Tor davor liegt; ein Tor neben dem Haus (Einfahrt) bleibt beim allgemeinen Weg.
+- **Die Haustür steht im Modell.** Wer nur den Vorgarten plant, hat das Haus unter den Nachbarn. `HAEUSER.mitTueren()` gibt darum auch die Türen der Häuser ringsum, `ideenOrt` legt die als `nachbartueren` ab, die auf das Grundstück aufgehen. Ohne eine wird die Tür in der Mitte der Wand angenommen (`geraten`).
+- **Maße:** Raum ab 3,4 m Breite, Bank ab 2,95 m Tiefe, die anderen ab 3,4 m. Baum nur, wo er 2 m von jeder Grenze steht (Bayern), sonst Obst am Spalier. Welche Bäume in Frage kommen, sagt vorher der Pflanzen-Berater (`nachsehen`), sonst stünde die Rundbank um nichts.
+- **`D.klein`**: was auf den Zentimeter steht. `sachen` (Dinge, bei `baum` hängen sie am Stamm und gehen mit ihm), `baeume`, `straeucher`, `hecken`, `linien`, `belag`; `vorn` hat Rahmen und Türachse.
+- **Prüfen:** `node viz3/extra/entwurf/testfeld.mjs --klein --orte vorgarten` legt jede Vorlage auf sieben Vorgärten und druckt auch, **wie verschieden die Pläne eines Grundstücks sind** (`muster` und `anders` in `messen.mjs`: Anteil der Fläche, auf dem etwas anderes liegt). Heute im Mittel 29 Prozent. `node viz3/extra/entwurf/ortpaket.mjs vorgarten-nord` macht aus einem Grundstück des Felds ein Paket für die 3D-Seite.
+- **Tests:** `unit/planer_vorgaerten.test.mjs` (Weg, Tonnen, Baum, ein Drittel grün, achtzehn Themen sind achtzehn Pläne, nichts vor der Tür), im Browser `planer_klein`.
+
 ## Geprüft am 28.12.2026
 
 - 840 Entwürfe auf 120 zufälligen Grundstücken (200 bis 1.600 m², jede Himmelsrichtung, Hang bis 20 %, Breite −43 bis 60 Grad): keine Fläche ohne Aufgabe, nichts über der Grenze oder im Haus, jeder Raum zu erreichen; im Mittel 95 von 100 Punkten, der schwächste 74, bei nur einer Zeichnung je Idee.
