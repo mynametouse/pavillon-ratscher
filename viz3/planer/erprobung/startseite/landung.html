@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>{{NAME}}: Geh heute durch deinen Garten von morgen</title>
+<meta name="description" content="Der Gartenplaner, der dein Grundstück schon kennt: Adresse eingeben, durch den eigenen Garten in 3D gehen, ihn umplanen, den Plan drucken. Tester gesucht, es kostet nichts.">
+<link rel="canonical" href="{{HIER}}">
+<meta property="og:url" content="{{HIER}}">
+<meta property="og:title" content="Geh heute durch deinen Garten von morgen">
+<meta property="og:description" content="Der Gartenplaner, der dein Grundstück schon kennt. Tester gesucht, es kostet nichts.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="{{NAME}}">
+<meta property="og:image" content="{{ADRESSE}}/start/bilder/vorschau.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="planer/schrift/zen-kaku-gothic-new-latin-700-normal.woff2">
+<link rel="stylesheet" href="planer/schrift/schrift.css">
+<link rel="stylesheet" href="start/start.css?v={{V}}">
+<link rel="stylesheet" href="start/landung.css?v={{V}}">
+<script type="module" src="start/start.js?v={{V}}"></script>
+<script type="module" src="start/dabei.js?v={{V}}"></script>
+</head>
+<body data-ende="Trag dich ein, dann beginnt es von vorn, nur in deinem Garten.">
+<a class="sprung" href="#mail">Zur Anmeldung springen</a>
+<main>
+
+<section class="held" aria-labelledby="titel">
+  <div class="tafel">
+    <header class="kopf"><a class="marke" href="./">{{NAME}}</a><a class="meine" href="#test">So läuft der Test</a></header>
+    <div class="ansprache">
+      <h1 id="titel">Geh heute durch deinen Garten von morgen.</h1>
+      <p>Straße und Hausnummer genügen: Nach etwa einer Minute steht dein Garten in 3D da, mit Grenze, Haus und Bäumen. Dann planst du ihn um.</p>
+      <form class="adresse dabei" novalidate>
+        <label for="mail">Jetzt mittesten, es kostet nichts</label>
+        <span><input id="mail" name="mail" type="email" autocomplete="email" spellcheck="false" enterkeyhint="send" placeholder="Deine E-Mail-Adresse"><button>Mittesten</button></span>
+        <p class="sagt" role="status"></p>
+        <p class="leise">Der Link kommt per E-Mail, sobald ein Platz frei ist. Nur dafür ist die Adresse da, nach dem Test wird sie gelöscht. <a href="datenschutz">Datenschutz</a></p>
+      </form>
+    </div>
+  </div>
+  <div class="fenster" id="fenster">
+    <picture><source media="(max-width: 760px)" srcset="start/bilder/abend-schmal.webp"><img src="start/bilder/abend.webp" width="1600" height="900" alt="Ein Garten am Sommerabend im Planer: Steinstufen führen durch eine Blumenwiese zur Terrasse, darüber hängt eine Lichterkette." fetchpriority="high"></picture>
+  </div>
+{{TEIL minute}}
+</section>
+
+<section class="anfang" aria-labelledby="t-anfang">
+  <div class="text">
+    <h2 id="t-anfang">Andere Planer beginnen mit einem leeren Blatt. Dieser beginnt mit deinem Garten.</h2>
+    <p>Grenze und Häuser kommen aus amtlichen Karten, Bäume, Hecken und Höfe aus dem Luftbild, das Gefälle aus gemessenen Höhen. Was nicht stimmt, rückst du mit zwei Klicks zurecht.</p>
+    <p>Ein Schrebergarten geht genauso, und ein Haus, das erst noch gebaut wird, ziehst du selbst auf.</p>
+  </div>
+  <figure>
+    <img class="gross" src="start/bilder/heute.webp" width="1280" height="720" loading="lazy" alt="Derselbe Ort im Planer, schräg von oben: das Haus mit rotem Dach, die großen Bäume und ein leerer Rasen, in 3D.">
+    <img class="abzug" src="start/bilder/luftbild.webp" width="720" height="540" loading="lazy" alt="Das Luftbild dazu. Die Grenze des Grundstücks ist gelb nachgezeichnet.">
+  </figure>
+</section>
+
+<section class="auswahl" aria-labelledby="t-auswahl">
+  <div class="text">
+    <h2 id="t-auswahl">Ein Klick, und ein fertiger Garten liegt auf deinem Grundstück</h2>
+    <p>Jeder Vorschlag ist für genau diese Fläche gezeichnet, mit Wegen, Sitzplätzen und Pflanzen, die dort wachsen. Der Planer erklärt, warum er so aussieht. Danach baust du um, bis es deiner ist.</p>
+  </div>
+  <div class="wechsel">
+    <div class="bilder">
+      <img src="start/bilder/heute.webp" width="1280" height="720" loading="lazy" alt="Der Garten von heute: ein Haus, alte Bäume, viel Rasen.">
+      <img src="start/bilder/selbstversorger.webp" width="1280" height="720" loading="lazy" alt="Derselbe Garten mit Gemüsebeeten, einem Weg aus Platten und Blumen am Rand.">
+      <img src="start/bilder/modern.webp" width="1280" height="720" loading="lazy" alt="Derselbe Garten mit geradem Weg, rundem Sitzplatz und einer geschnittenen Hecke ringsum.">
+      <img src="start/bilder/naturgarten.webp" width="1280" height="720" loading="lazy" alt="Derselbe Garten mit Blumenwiese, blühender Hecke und einem geschwungenen Weg aus Naturstein.">
+    </div>
+    <div class="schalter" role="radiogroup" aria-label="Derselbe Garten in vier Fassungen">
+      <label><input type="radio" name="fassung" value="1"><span>Heute</span></label>
+      <label><input type="radio" name="fassung" value="2"><span>Selbstversorger</span></label>
+      <label><input type="radio" name="fassung" value="3"><span>Modern</span></label>
+      <label><input type="radio" name="fassung" value="4" checked><span>Naturgarten</span></label>
+    </div>
+  </div>
+</section>
+
+<section class="ideen" aria-labelledby="t-ideen">
+  <div class="text">
+    <h2 id="t-ideen">Was dir gefällt, bringst du mit</h2>
+    <p>Nenn deinen Namen bei Pinterest, und deine Pinnwände stehen im Planer. Oder füg ein Foto ein, ein Bildschirmfoto von Instagram geht auch. Du klickst darin auf ein Ding, und es steht in 3D in deinem Garten. Auf Wunsch baut die KI Claude es genau nach, auch von hinten. Dafür geht das Bild hinaus, aber nur mit deinem Ja.</p>
+  </div>
+  <ol class="folge">
+    <li><img src="start/bilder/idee-1.webp" width="760" height="560" loading="lazy" alt="Eine Pinnwand mit Gartenbildern auf dem Bildschirm, zwölf davon sind eingerahmt."><span>Festhalten, was dir gefällt</span></li>
+    <li><img src="start/bilder/idee-2.webp" width="760" height="560" loading="lazy" alt="Der Planer zählt auf, was er auf den Bildern erkannt hat: Kräuter, breite Holzsessel, Trittsteine, eine Gartenbank. Darunter der Knopf Ecke daraus bauen."><span>Der Planer erkennt, was darauf ist</span></li>
+    <li><img src="start/bilder/idee-3.webp" width="760" height="560" loading="lazy" alt="Daraus ist eine Ecke im Garten geworden: Kräuterspirale, zwei türkise Holzsessel, Trittsteine, Lavendel und eine Hortensie."><span>Die Ecke steht in deinem Garten</span></li>
+  </ol>
+</section>
+
+<section class="bleib" aria-labelledby="t-bleib">
+  <div class="wechsel">
+    <div class="bilder">
+      <img src="start/bilder/sommer.webp" width="1280" height="720" loading="lazy" alt="Auf Augenhöhe vor der Terrasse, mittags im Sommer: Mohn und Margeriten, rechts ein Apfelbaum, daran das Schild: nach zehn Jahren.">
+      <img src="start/bilder/lampen.webp" width="1280" height="720" loading="lazy" alt="Dieselbe Stelle am Abend: Die Lichterkette brennt, auf dem Tisch stehen Kerzen.">
+      <img src="start/bilder/winter.webp" width="1280" height="720" loading="lazy" alt="Dieselbe Stelle im Winter: Schnee auf den Stufen, warmes Licht an der Hauswand.">
+    </div>
+  </div>
+  <div class="text">
+    <h2 id="t-bleib">Bleib bis zum Abend. Oder bis es schneit.</h2>
+    <p>Du gehst zu Fuß hindurch, setzt dich hin, machst Feuer an und lädst Gäste ein. Zieh die Uhr auf Abend und den Kalender auf Dezember. Und schau dir an, wie groß der Apfelbaum in zehn Jahren ist, bevor du ihn vor das Fenster pflanzt.</p>
+    <div class="schalter" role="radiogroup" aria-label="Dieselbe Stelle zu drei Zeiten">
+      <label><input type="radio" name="zeit" value="1" checked><span>Mittag</span></label>
+      <label><input type="radio" name="zeit" value="2"><span>Abend</span></label>
+      <label><input type="radio" name="zeit" value="3"><span>Winter</span></label>
+    </div>
+  </div>
+</section>
+
+{{TEIL mappe}}
+
+<section class="mehr" aria-labelledby="t-mehr">
+  <h2 id="t-mehr">Was er sonst noch kann</h2>
+  <div>
+    <div><h3>Dein Grundstück</h3><ul><li>Hang mit Höhenlinien und Schnitt</li><li>Starkregen und Schutzgebiete, aus amtlichen Karten</li><li>Abstände bis zur Grenze messen</li><li>Dein Haus in deinen Farben</li><li>Regeln für Schrebergärten, wie die 24&nbsp;m² für die Laube</li></ul></div>
+    <div><h3>Planen</h3><ul><li>Wege, Beete und Hecken mit der Maus ziehen</li><li>Terrassen, Stufen und Mauern im Hang</li><li>Teich und Bachlauf, samt Pumpe und Stromkosten</li><li>Lauben, Sauna, Gewächshaus mit Maßen und Preis</li><li>Bis zu acht Entwürfe nebeneinander</li></ul></div>
+    <div><h3>Prüfen</h3><ul><li>Wo es wann sonnig ist</li><li>Ob eine Pflanze zu Klima, Boden und Licht passt</li><li>Was neben dem Sandkasten giftig wäre</li><li>Zu enge Wege, zu kleine Abstände, mit Grund</li><li>Was in welchem Monat blüht und reif wird</li></ul></div>
+    <div><h3>Bauen und zeigen</h3><ul><li>Was alles kostet, geschätzt</li><li>Schritt für Schritt, ein Wochenende oder mehrere Jahre</li><li>Ein Foto von deinem Garten, darin der geplante</li><li>Ein Link, und andere gehen durch deinen Garten</li><li>Ein Konto, und er liegt auf allen deinen Geräten</li></ul></div>
+  </div>
+</section>
+
+<section class="test" id="test" aria-labelledby="t-test">
+  <div class="vorn">
+    <h2 id="t-test">Er ist fast fertig. Jetzt fehlt dein Garten.</h2>
+    <p>An Mustergärten läuft alles. Ob er auch deinen Hang, deine Hecke und deine Laube versteht, zeigt sich nur bei dir. Darum gibt es einen Test, bevor er für alle öffnet.</p>
+  </div>
+  <ol class="schritte">
+    <li><b>Eintragen</b> Eine E-Mail-Adresse genügt.</li>
+    <li><b>Link bekommen</b> Die Einladungen gehen nach und nach hinaus.</li>
+    <li><b>Deinen Garten planen</b> Sieben kleine Aufgaben, zusammen rund 30 Minuten. Am besten am Laptop.</li>
+    <li><b>Sagen, was hakt</b> Das geht an jeder Stelle. Später liest du, was daraus geworden ist.</li>
+  </ol>
+  <div class="offen">
+    <div><h3>Das hast du davon</h3><ul><li>Dein Garten bleibt deiner. Mit einem Konto planst du nach dem Test weiter.</li><li>Du druckst deinen Plan, mit Pflanzliste und Einkaufsliste.</li><li>Was du meldest, ändert den Planer.</li></ul></div>
+    <div><h3>Das kann er noch nicht</h3><ul><li>Gärten außerhalb von Deutschland.</li><li>Jede niedrige Hecke finden. Aus der Luft bleibt manche unsichtbar.</li><li>Preise und Baurecht verbindlich nennen. Das sind Schätzungen und Hinweise.</li></ul></div>
+  </div>
+</section>
+
+<section class="wissen" aria-labelledby="t-wissen">
+  <h2 id="t-wissen">Gut zu wissen</h2>
+  <dl>
+    <div><dt>Was kostet der Test?</dt><dd>Nichts, und du gibst auch keine Zahlungsdaten an. Am Ende fragt der Test, was dir so ein Planer wert wäre.</dd></div>
+    <div><dt>Was brauche ich dafür?</dt><dd>Am besten einen Laptop mit Maus, ein neueres Handy geht auch. Installieren musst du nichts. Der erste Garten lädt etwa 15&nbsp;MB, im WLAN geht das am schnellsten.</dd></div>
+    <div><dt>Was passiert mit meiner E-Mail-Adresse?</dt><dd>Sie liegt in einer Datenbank in der EU und ist nur für den Test da. Spätestens am {{LOESCHEN}} wird sie gelöscht, auf Wunsch sofort.</dd></div>
+    <div><dt>Sieht jemand meinen Garten?</dt><dd>Nein. Er liegt in deinem Browser. Erst wenn du ein Konto anlegst, liegt er auch dort, und erst wenn du ihn mitschickst, sieht ihn jemand an.</dd></div>
+    <div><dt>Darf ich nach dem Plan bauen?</dt><dd>Nimm ihn als Idee. Maße, Mengen, Preise und Hinweise zum Baurecht sind Schätzungen. Miss vor dem Bauen nach und frag beim Bauamt oder beim Verein.</dd></div>
+    <div><dt>Ich habe gar keinen Garten.</dt><dd>Mach trotzdem mit. Du nimmst den von Freunden oder einen der vier Beispielgärten.</dd></div>
+  </dl>
+</section>
+
+<section class="schluss" aria-labelledby="t-schluss">
+  <h2 id="t-schluss">Erst hindurchgehen, dann graben.</h2>
+  <form class="adresse dabei" novalidate>
+    <label for="mail2">Jetzt mittesten, es kostet nichts</label>
+    <span><input id="mail2" name="mail" type="email" autocomplete="email" spellcheck="false" enterkeyhint="send" placeholder="Deine E-Mail-Adresse"><button>Mittesten</button></span>
+    <p class="sagt" role="status"></p>
+  </form>
+</section>
+</main>
+
+{{TEIL unten}}
+<a class="unterwegs" href="#mail" hidden>Mittesten</a>
+
+<template id="danke">
+  <div class="danke" tabindex="-1">
+    <p class="steht"><b>Danke, du stehst auf der Liste.</b> Der Link kommt an <i></i>.</p>
+    <form novalidate>
+      <p>Drei Fragen noch, wenn du magst. Dann passt die Einladung besser.</p>
+      <fieldset><legend>Welcher Garten?</legend><div class="knoepfe" data-frage="garten"></div></fieldset>
+      <fieldset><legend>Womit planst du?</legend><div class="knoepfe" data-frage="geraet"></div></fieldset>
+      <label>Was hast du vor?<input type="text" name="vor" maxlength="200" autocomplete="off" placeholder="Zum Beispiel: Neubau, rundherum nur Erde"></label>
+      <div class="tu"><button class="taste">Abschicken</button></div>
+    </form>
+    <p class="weiter"><button class="taste" type="button">Jemandem davon erzählen</button></p>
+  </div>
+</template>
+<noscript><p class="ohnejs">Zum Anmelden braucht die Seite JavaScript.</p></noscript>
+</body>
+</html>
