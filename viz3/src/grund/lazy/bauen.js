@@ -4,8 +4,8 @@
 //     foto: { breit, hoch, M, px }, the picture it stands in, and what was cut out of it: then it is laid over that (bau_passt.js), and takes its colours from there. passt: how it lies
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
 //   { nr, op: 'waehle', buch: the address of our own patterns (bau_muster.js), nah: { id: how near the picture is to it }, wort: { concept: how much of it is there }, ziel, foto }
-//     → the same, and muster: which one it is, deckt, kanten, z, p
-//     or { nr, keins: true }: none of them (bau_wahl.js)
+//     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p
+//     or { nr, keins: true }: none of them (bau_wahl.js)      vorher: { id, wahl, deckt }: what was built of it from a poorer cut; bleibt: true: it is that one still
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
@@ -81,18 +81,18 @@ function fertig(plan, ziel, passt) {
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;
-async function waehle({ buch, nah, wort, ziel, foto }) {
+async function waehle({ buch, nah, wort, vorher, ziel, foto }) {
   const t = performance.now();
   BUCH =
     BUCH ||
     fetch(buch, { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('muster.json: ' + r.status))))
       .catch(e => ((BUCH = null), Promise.reject(e)));
-  const W = BAUWAHL.waehle(await BUCH, nah, foto, { wort });
+  const W = BAUWAHL.waehle(await BUCH, nah, foto, { wort, vorher });
   if (!W) return { keins: true };
   const plan = BAUWAHL.fertig(W, foto),
-    { m, q, deckt, erklaert, kanten, z, p, liste } = W;
-  return { muster: m.id, kinds: m.kinds, deckt, kanten, z, p, liste, ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
+    { m, wahl, q, deckt, erklaert, kanten, z, p, liste, bleibt } = W;
+  return { muster: m.id, auswahl: wahl, kinds: m.kinds, deckt, kanten, z, p, liste, bleibt, ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
 }
 self.onmessage = async ({ data: { nr, op, ...q } }) => {
   let aus;

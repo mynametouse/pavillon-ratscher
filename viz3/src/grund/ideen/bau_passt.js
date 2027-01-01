@@ -728,6 +728,21 @@ export const BAUPASST = (() => {
     const [A, B] = G.map(g => [...g.values()].filter(W => W[0].length > 14).map(W => sicht(W.map(mitte))));
     return !A.length || !B.length ? -1 : min(...A.map(a => fern(a, B[0])));
   }
+  const sprung = (F, k, o) => 0.3 * abs(F.C[k * 3] - F.C[o * 3]) + 0.59 * abs(F.C[k * 3 + 1] - F.C[o * 3 + 1]) + 0.11 * abs(F.C[k * 3 + 2] - F.C[o * 3 + 2]); // prettier-ignore
+  // how restless the picture is where these parts lie, for how light it is there: a cushion is one plane, between boards one looks through      → 0 … , −1: too little of it to be said
+  function unruhig(H, wahl, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      da = k => S[k] >= 0 && F.A[k] >= 0.9 && wahl[(S[k] / 6) | 0];
+    let [n, d, h] = [0, 0, 0];
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i;
+        if (!da(k) || !da(k + 1) || !da(k + F.b)) continue;
+        (n++, (h += punkt(F, k)), (d += max(sprung(F, k, k + 1), sprung(F, k, k + F.b))));
+      }
+    return n < 60 ? -1 : d / max(0.08 * n, h);
+  }
   // what grows in it, as the photograph has it      gruen: which of its materials are plants      → { blatt, bluete: colours, '' when there are none, anteil: how much of it is in bloom, 0 … 1 }
   // (leaves are green, yellowish or nearly black; blossoms are what is none of that, white ones light and without colour)
   function laub(H, gruen, q, F) {
@@ -823,6 +838,7 @@ export const BAUPASST = (() => {
     toene,
     laub,
     anders,
+    unruhig,
     bild,
     kamera,
     wirf,
