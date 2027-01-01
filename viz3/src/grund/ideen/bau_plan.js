@@ -277,6 +277,8 @@ export const BAUPLAN = (() => {
     const parts = roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
+      // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
         name: String(roh.name || '').slice(0, 60),
@@ -287,6 +289,7 @@ export const BAUPLAN = (() => {
         mats,
         groups,
         parts,
+        ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
       };
     return { plan, hinweise: [...H] };
   }

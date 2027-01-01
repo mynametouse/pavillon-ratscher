@@ -778,7 +778,14 @@ export const BAUFORM = (() => {
     const S = BAUPLAN.stuecke(plan);
     let E = null;
     for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
-    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+      fit = plan.fit;
+    if (fit)
+      for (const t of E.L)
+        for (let i = 0; i < t.pos.length; i += 3) {
+          const n = eins([0, 1, 2].map(e => t.nor[i + e] / fit[e]));
+          for (let e = 0; e < 3; e++) ((t.pos[i + e] *= fit[e]), (t.nor[i + e] = n[e]));
+        }
     for (const t of E.L)
       for (let i = 0; i < t.pos.length; i++) {
         box[i % 3] = min(box[i % 3], t.pos[i]);

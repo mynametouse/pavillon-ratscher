@@ -39,6 +39,68 @@ export const BAUSTOFF = (() => {
       );
     return S.bilder.get(k);
   }
+  // the photograph shows paint that is flaking off. Where a plan says it is better kept, only the middles of the bare places stay, or none of them: the rest is paint, and lies flat
+  const LACK = [211, 218, 205];
+  function gepflegt(worn) {
+    const k = worn < 0.12 ? 0 : worn < 0.28 ? 0.9 : worn < 0.44 ? 0.81 : 0.7;
+    if (!S.bilder.has('lack:' + k))
+      S.bilder.set(
+        'lack:' + k,
+        Promise.all([foto('lack', true), foto('lack_n', false)]).then(T => {
+          if (!T[0] || !T[1]) return T;
+          const [b, h] = [T[0].image.width, T[0].image.height],
+            [f, n] = T.map(t => {
+              const c = document.createElement('canvas'),
+                g = c.getContext('2d', { willReadFrequently: true });
+              c.width = b;
+              c.height = h;
+              g.drawImage(t.image, 0, 0, b, h);
+              return { c, g, d: g.getImageData(0, 0, b, h) };
+            }),
+            N = b * h,
+            kahl = new Float32Array(N),
+            zwei = new Float32Array(N),
+            r = 9;
+          for (let i = 0; i < N; i++) kahl[i] = Math.min(1, Math.max(0, (LACK[0] - f.d.data[i * 4] - 28) / 40));
+          // (the mean of its surroundings, over the edges of the picture)
+          for (const [von, nach, lang, quer, s, z] of [
+            [kahl, zwei, b, h, 1, b],
+            [zwei, kahl, h, b, b, 1],
+          ])
+            for (let q = 0; q < quer; q++) {
+              let u = 0;
+              const ort = i => q * z + ((i + lang) % lang) * s;
+              for (let i = -r; i <= r; i++) u += von[ort(i)];
+              for (let i = 0; i < lang; i++)
+                ((nach[ort(i)] = u / (2 * r + 1)), (u += von[ort(i + r + 1)] - von[ort(i - r)]));
+            }
+          const summe = [0, 0, 0];
+          for (let i = 0; i < N; i++) {
+            const v = k ? Math.min(1, Math.max(0, (kahl[i] - k) / 0.09)) : 0,
+              o = i * 4;
+            for (let e = 0; e < 3; e++) {
+              const a = f.d.data[o + e],
+                // (the fine grain of the brush stays everywhere)
+                rein = LACK[e] + Math.max(-14, Math.min(8, (a - LACK[e]) * 0.35));
+              f.d.data[o + e] = rein + (a - rein) * v;
+              summe[e] += (f.d.data[o + e] / 255) ** 2.2;
+              if (e < 2) n.d.data[o + e] = 128 + (n.d.data[o + e] - 128) * (0.3 + 0.7 * v);
+            }
+          }
+          const aus = [f, n].map((q, i) => {
+            q.g.putImageData(q.d, 0, 0);
+            const t = T[i].clone();
+            t.image = q.c;
+            t.source = new THREE.Source(q.c);
+            t.needsUpdate = true;
+            return t;
+          });
+          aus.mittel = new THREE.Color().setRGB(...summe.map(v => v / N));
+          return aus;
+        })
+      );
+    return S.bilder.get('lack:' + k);
+  }
   function gemalt(B, feld, farbig) {
     // (the garden and the stage show the same picture)
     const da = (B.fertig = B.fertig || {});
@@ -77,7 +139,10 @@ export const BAUSTOFF = (() => {
       m.color.setScalar(LICHT);
     } else if (FOTO[q.kind]) {
       const F = FOTO[q.kind],
-        [map, normalMap] = (await Promise.all([foto(F.n, true), foto(F.n + '_n', false)])).map(t => {
+        T = await (q.kind === 'paint' && (q.worn ?? 0.3) < 0.6
+          ? gepflegt(q.worn ?? 0.3)
+          : Promise.all([foto(F.n, true), foto(F.n + '_n', false)])),
+        [map, normalMap] = T.map(t => {
           if (!t) return null;
           const c = t.clone();
           c.repeat.set(1 / F.m[0], 1 / F.m[1]);
@@ -86,7 +151,7 @@ export const BAUSTOFF = (() => {
       m = plain({ vertexColors: true, roughness: Math.max(0.2, F.rau - 0.55 * gloss), ...(map ? { map } : {}), ...(normalMap ? { normalMap } : {}) }); // prettier-ignore
       if (normalMap) m.normalScale.setScalar(F.relief * (0.5 + (q.worn ?? 0.5)));
       const a = lin(q.color),
-        b = map ? lin(F.mittel) : new THREE.Color(1, 1, 1);
+        b = map ? T.mittel || lin(F.mittel) : new THREE.Color(1, 1, 1);
       m.color.setRGB(...['r', 'g', 'b'].map(c => Math.min(1.25, a[c] / b[c]) * LICHT));
     } else {
       m = plain({ vertexColors: true, roughness: Math.max(0.15, (q.kind === 'leaves' ? 0.75 : 0.62) - 0.45 * gloss) });
