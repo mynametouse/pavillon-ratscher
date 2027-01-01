@@ -226,11 +226,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # the same tester with a MacBook, and the visitor who tries five gardens one after the other; on the Mac before it with an older Safari too
+  # the same tester with a MacBook, and the visitor who tries five gardens one after the other
   mac:
     name: Safari am Mac (${{ matrix.mac }}, ${{ matrix.teil }})
     needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/mac') }}
+    if: ${{ startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/mac-bild') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     strategy:
@@ -239,7 +239,6 @@ jobs:
         include:
           - { mac: macos-15, teil: tester }
           - { mac: macos-15, teil: beispiel }
-          - { mac: macos-14, teil: tester }
     env:
       OHNE_FLICKEN: ja
       TEIL: ${{ matrix.teil }}
@@ -270,6 +269,42 @@ jobs:
           path: |
             out/
             !out/zugang
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # branches handy/mac-bild…: does a browser on that Mac draw the garden at all? Chrome, Safari, Safari with the light version of the phones, and with the patch of the simulator
+  mac-bild:
+    name: Was Safari und Chrome am Mac zeichnen
+    needs: planer-bau
+    if: ${{ startsWith(github.ref_name, 'handy/mac-bild') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: planer-bau
+      - run: |
+          mkdir -p out && tar -xzf planer.tgz
+          ZUGANG=out/zugang KONTEN=out/konten.db SEITE=test node --no-warnings tools/erprobung/server.mjs projekt 9362 out/test.db > out/seite.log 2>&1 & S=$!
+          # (the fourth one: every compressed picture goes through a buffer, as in the simulator – tools/handy/server.py)
+          sleep 5; python tools/handy/server.py 9361 - out planer:beispiel http://localhost:9362 & P=$!
+          sleep 2; A='http://localhost:9362/planer/garten?beispiel=hang&gg'
+          bash tools/handy/mac_bilder.sh out "chrome=Google Chrome=$A" "safari=Safari=$A" "leicht=Safari=$A&leicht=1" "flicken=Safari=${A/9362/9361}" || true
+          kill $S $P; sed 's/^/::notice::/' out/bilder.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-bild
+          path: |
+            out/*.jpg
+            out/*.txt
           if-no-files-found: ignore
           retention-days: 3
 
