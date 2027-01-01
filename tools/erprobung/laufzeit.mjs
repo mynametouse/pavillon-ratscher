@@ -84,6 +84,18 @@ await mal('the evaluation has them all, page after page', async () => {
   assert.ok(erst.leute.length === 50 && erst.leute.every(l => l.n === 24 && l.von === 'verein'));
   assert.equal((await sag('GET', `/api/bild?id=${id(10)}&nr=1`, null, auf)).j.daten.length, bild.length);
 });
+await mal('rebuilt things: twenty laid down at once, list and plans for everybody, one hidden, none on the public site', async () => {
+  const plan = i => JSON.stringify({ v: 1, size: [1 + i / 10, 1, 1], mats: { h: { kind: 'wood', color: '#a9794e' } }, parts: Array.from({ length: 120 }, (_, k) => ({ is: 'box', at: [0, 0.005 + k / 100, 0], size: [1, 0.01, 0.5], mat: 'h' })) }),
+    L = await Promise.all(Array.from({ length: 20 }, (_, i) => sag('POST', '/api/ding?id=' + id(i), { plan: plan(i), name: 'Gartenbank', kat: 'dinge/sitzen', was: 'bank-' + i, mass: [1, 1, 1], farbe: 'a9794e', view: { turn: 20, tilt: 10 }, sprache: 'de' })));
+  assert.ok(L.every(r => r.s === 200 && r.j.neu), L.find(r => r.s !== 200 || !r.j.neu)?.t);
+  const liste = async () => (await sag('GET', '/api/dinge')).j.L, N = (await liste()).map(z => z[0]);
+  assert.equal(new Set(N).size, 20);
+  assert.equal(Object.keys((await sag('GET', '/api/dinge?nr=' + N)).j.P).length, 12);
+  assert.equal((await sag('POST', '/api/dinge', { nr: N[3], stand: 'weg' })).s, 401);
+  assert.equal((await sag('POST', '/api/dinge', { nr: N[3], stand: 'weg', name: 'Alte Bank' }, auf)).s, 200);
+  assert.ok((await liste()).length === 19 && (await sag('GET', '/api/dinge?alle=1', null, auf)).j.L.find(e => e.nr === N[3]).name === 'Alte Bank');
+  assert.equal((await sag('GET', O + '/api/dinge')).s, 404);
+});
 await mal('fifty address searches take turns', async () => {
   const L = (await Promise.all(Array.from({ length: 50 }, () => sag('GET', '/api/platz')))).map(r => r.j.warte).sort((a, b) => a - b);
   assert.ok(L[49] > 48 * 1100 - 3000 && new Set(L.map(z => Math.round(z / 1100))).size > 45, L.join());
