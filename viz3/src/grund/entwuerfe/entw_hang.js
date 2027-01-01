@@ -22,10 +22,11 @@ export const ENTWHANG = (() => {
   // soft things lie on the ground as it is, lines follow it (the brook is made of level basins of its own), a string of lights hangs between its posts
   const WEICH =
     /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette|wasserlauf-frei)/;
-  // an outline d metres larger all round
+  // an outline d metres larger all round (d: one number, or one for each edge, the edge i running from the point i to the next)
   function weiter(P, d) {
     const vz = drehsinn(P),
       n = P.length,
+      je = Array.isArray(d),
       out = [];
     for (let i = 0; i < n; i++) {
       const a = P[(i + n - 1) % n],
@@ -38,7 +39,13 @@ export const ENTWHANG = (() => {
         m = [n1[0] + n2[0], n1[1] + n2[1]],
         l = m[0] * m[0] + m[1] * m[1] || 1,
         k = Math.min(1.6, 2 / l); // (a sharp corner goes out no further than its two sides ask)
-      out.push([b[0] + m[0] * d * k, b[1] + m[1] * d * k]);
+      const [d1, d2] = je ? [d[(i + n - 1) % n], d[i]] : [d, d],
+        q = n1[0] * n2[0] + n1[1] * n2[1],
+        t = Math.max(d1, d2);
+      // (two edges that go out differently: where the two new lines cross. In a bow there is no such place, there the larger one counts)
+      if (d1 !== d2 && Math.abs(q) < 0.9)
+        out.push([0, 1].map(j => b[j] + ((d1 - q * d2) * n1[j] + (d2 - q * d1) * n2[j]) / (1 - q * q)));
+      else out.push([b[0] + m[0] * t * k, b[1] + m[1] * t * k]);
     }
     return out;
   }
@@ -88,6 +95,7 @@ export const ENTWHANG = (() => {
     const hoehe = ENTWLAGE.hoehe(site),
       out = [],
       flaechen = [],
+      weit = [], // … and as far as they would reach with ground all round what is laid there
       hoch = []; // how high each of them lies
     // the ways, a point every ten centimetres
     const wege = items
@@ -187,13 +195,13 @@ export const ENTWHANG = (() => {
       return [e, Q];
     };
     // P: what has to stand level (halt: the outlines of what stands there), d: how much more ground it gets, tuer: the height it shall have (the ground before the door),
-    // weich: it was given room for banks, so it gets them wherever they reach nothing else
-    const dazu = (P, d, tuer, halt, weich) => {
+    // weich: it was given room for banks, so it gets them wherever they reach nothing else; belag: paving, it goes up to the wall that holds it
+    const dazu = (P, d, tuer, halt, weich, belag) => {
       // two places that meet lie on one height: nobody wants a wall between them (unless the slope is too steep for that)
       const eigen = P.reduce((v, p) => v + hoehe(p[0], p[1]), 0) / P.length,
         // (… nor a wall as high as a man on the other side of it)
         gleich = z => Math.abs(z - eigen) < 0.9 && P.every(p => Math.abs(hoehe(p[0], p[1]) - z) < 1.3),
-        nachbar = tuer === undefined ? flaechen.findIndex((A, i) => gleich(hoch[i]) && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
+        nachbar = tuer === undefined ? weit.findIndex((A, i) => gleich(hoch[i]) && GBNATUR.nahe(P, A, 0.12)) : -1; // prettier-ignore
       if (nachbar >= 0) {
         // (that height is written down for both, so that they meet to the centimetre)
         const o = out[nachbar].o;
@@ -219,50 +227,94 @@ export const ENTWHANG = (() => {
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;
       const andere = flaechen.filter((_, i) => i !== nachbar);
       const m = F.mitte(P);
-      let E = ecke(P);
-      // as much room round it as there is before the next level place begins; it ends at the border
-      let Q = null;
-      for (const g of [d, d * 0.6, d * 0.25, 0.03]) {
-        Q = weiter(P, g);
-        if (!andere.some(A => GBNATUR.nahe(Q, A, 0.05))) break;
-      }
       // (a hand's breadth for the wall that may stand there – but never less than what stands on it, and at the least it ends at the border itself)
       const geht = (q, rand) => F.abstand(site.boundary, q[0], q[1]) >= rand && !andere.some(A => GBREGELN.inP(q, A));
       const neben = vorbei(P);
-      Q = Q.map((p, i) => {
-        for (const rand of [RAND, 0.1, 0.02])
-          for (let t = 0; t < 0.95; t += 0.1) {
-            const q = [p[0] + (P[i][0] - p[0]) * t, p[1] + (P[i][1] - p[1]) * t];
-            if (geht(q, rand) && !naechster(neben, q)) return q;
+      // the edge of the level ground, D metres (for each side of P) round what is laid there → [the thing, its outline]
+      const kante = D => {
+        let E = ecke(P);
+        // as much room round it as there is before the next level place begins; it ends at the border
+        let Q = null;
+        for (const g of [1, 0.6, 0.25, 0]) {
+          Q = weiter(
+            P,
+            D.map(d => Math.max(0.03, d * g))
+          );
+          if (!andere.some(A => GBNATUR.nahe(Q, A, 0.05))) break;
+        }
+        Q = Q.map((p, i) => {
+          for (const rand of [RAND, 0.1, 0.02])
+            for (let t = 0; t < 0.95; t += 0.1) {
+              const q = [p[0] + (P[i][0] - p[0]) * t, p[1] + (P[i][1] - p[1]) * t];
+              if (geht(q, rand) && !naechster(neben, q)) return q;
+            }
+          // (a way that lies on its very edge: a hand's breadth more than what is laid there, or that would hang over)
+          if (naechster(neben, P[i])) {
+            const l = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) || 1,
+              q = [P[i][0] + ((p[0] - P[i][0]) * 0.08) / l, P[i][1] + ((p[1] - P[i][1]) * 0.08) / l];
+            if (geht(q, 0.02)) return q;
           }
-        // (a way that lies on its very edge: a hand's breadth more than what is laid there, or that would hang over)
-        if (naechster(neben, P[i])) {
-          const l = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) || 1,
-            q = [P[i][0] + ((p[0] - P[i][0]) * 0.08) / l, P[i][1] + ((p[1] - P[i][1]) * 0.08) / l];
-          if (geht(q, 0.02)) return q;
-        }
-        if (geht(P[i], 0.02)) return P[i];
-        for (let t = 1; t > 0.3; t -= 0.03) {
-          const q = [m[0] + (P[i][0] - m[0]) * t, m[1] + (P[i][1] - m[1]) * t];
-          if (geht(q, 0.02)) return q;
-        }
-        return P[i];
-      });
-      const schmal = zurueck(Q, neben, m, halt);
-      if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
-      let e;
-      [e, Q] = gelegt(Q, E, halt);
+          if (geht(P[i], 0.02)) return P[i];
+          for (let t = 1; t > 0.3; t -= 0.03) {
+            const q = [m[0] + (P[i][0] - m[0]) * t, m[1] + (P[i][1] - m[1]) * t];
+            if (geht(q, 0.02)) return q;
+          }
+          return P[i];
+        });
+        const schmal = zurueck(Q, neben, m, halt);
+        if (schmal !== Q) [Q, E] = [schmal, ecke(schmal)];
+        return gelegt(Q, E, halt);
+      };
+      let [e, Q] = kante(P.map(() => d));
       if (!e) return;
       // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
-      const H = Q.map(p => hoehe(p[0], p[1])),
-        z = tuer === undefined ? H.reduce((s, v) => s + v, 0) / H.length : tuer,
-        tief = Math.max(...H.map(v => Math.abs(v - z))),
-        reicht = 1.5 * tief + 0.2,
+      const hang = Q => {
+        const H = Q.map(p => hoehe(p[0], p[1])),
+          z = tuer === undefined ? H.reduce((s, v) => s + v, 0) / H.length : tuer;
+        return [z, Math.max(...H.map(v => Math.abs(v - z)))];
+      };
+      let [z, tief] = hang(Q);
+      const reicht = 1.5 * tief + 0.2,
         eng =
           tief > 0.55 ||
           site.buildings.some(b => GBNATUR.nahe(Q, b.foot, reicht + 0.3)) ||
           flaechen.some((A, i) => GBNATUR.nahe(Q, A, Math.max(tief, Math.abs(z - hoch[i])) * 1.5 + 0.2)) ||
           Q.some(p => F.abstand(site.boundary, p[0], p[1]) < reicht);
+      weit.push(Q);
+      // (walls hold it: then the paving goes right up to them, a strip of grass in between is reached by no mower. At the house the ground goes on into it, beside a place on the same height up to that,
+      // and where something stands half on the paving as far as it reaches)
+      if (belag && eng) {
+        const stein = U.filter(u => u && !halt.includes(u.P)).flatMap(u => u.P.filter(p => F.abstand(P, p[0], p[1]) < 0 && F.abstand(Q, p[0], p[1]) > 0)), // prettier-ignore
+          // (an edge of A runs along the line from a to b, nearer than e: beside it, not past its end)
+          laengs = (a, b, A, e) =>
+            A.some((p, i) => {
+              const q = A[(i + 1) % A.length],
+                l = Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
+                neben = t => F.fuss([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], p, q);
+              return (
+                Math.abs((b[0] - a[0]) * (q[1] - p[1]) - (b[1] - a[1]) * (q[0] - p[0])) / l < 0.5 &&
+                [0.15, 0.5, 0.85].map(neben).some(f => f.d < e && f.t > 0.01 && f.t < 0.99)
+              );
+            }),
+          // (a way ends there that is too short for its steps: they may begin a foot farther in)
+          kurz = (a, b) =>
+            wege.some(W =>
+              [W, W.slice().reverse()].some(
+                V =>
+                  F.fuss([V[0].x, V[0].y], a, b).d < 0.15 &&
+                  Math.abs(hoehe(V[V.length - 1].x, V[V.length - 1].y) - z) > 0.048 * V.length
+              )
+            ),
+          am = P.map((a, i) => {
+            const b = P[(i + 1) % P.length];
+            return site.buildings.some(h => laengs(a, b, h.foot, 0.7)) || (nachbar >= 0 && laengs(a, b, weit[nachbar], 0.5)) || stein.some(p => F.fuss(p, a, b).d < 0.5) || kurz(a, b) ? d : 0.04; // prettier-ignore
+          }),
+          knapp = kante(am);
+        if (knapp[0]) {
+          [e, Q] = knapp;
+          [z, tief] = hang(Q);
+        }
+      }
       flaechen.push(Q);
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
       const hier =
@@ -345,7 +397,7 @@ export const ENTWHANG = (() => {
       const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
       drauf.push(...(u.stufe ? u.auf.map(v => v.P) : [u.P]));
       if (u.stufe) dazu(P, 0.3, undefined, drauf, u.stufe.eben === 'boeschung');
-      else dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
+      else dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf, false, true);
     }
     // lawns that lie on steps along the slope
     for (const f of stufen) {

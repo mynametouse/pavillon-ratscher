@@ -58,6 +58,7 @@ Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, all
 - Ebene Fläche ist am Hang das Teuerste. Zuerst bekommt sie der Platz, um den es im Garten geht (die Tafel, die Feuerstelle, der Teich), dann der Rasen, und der nur so groß, wie ihn jemand braucht.
 - Bis 1 : 2 hält eine Böschung mit Pflanzen, steiler braucht sie Mauer, Steine oder Palisaden.
 - Zwei Mauern von 80 cm mit einem Beet dazwischen sehen besser aus als eine von 1,60 m und brauchen meist keinen Statiker.
+- Der Belag einer Terrasse reicht bis an die Mauer, die sie hält. Einen Streifen Rasen dazwischen erreicht kein Mäher, und die Mauer wird ohne ihn niedriger (E).
 - Mauern passen zum Garten: Naturstein trocken gesetzt zu weichen Formen, Kräutern und Rosen, glatter Beton zu klaren Kanten. Alle Mauern und Treppen eines Gartens sind aus einem Material.
 - Pflanzbänder quer zum Hang statt Flecken in der Wiese: 1,5 bis 2,5 m breit, jedes auf einer Höhe, etwa alle 5 m eines, höchstens vier. An einem Ende wachsen sie aus Hecke oder Beet heraus, am anderen bleibt Platz zum Durchgehen. Vom Haus und von unten sieht man sie von vorn, wie Bilder an einer Wand.
 - Wasser liegt unten, und einmal: ein Teich dort, wo es ohnehin zusammenläuft, nicht zwei kleine.

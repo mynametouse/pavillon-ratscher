@@ -156,7 +156,9 @@ Was sich geändert hat:
 - Ein Pool (`art: 'becken'`) ist auch Wasser genug: Deck mit zwei Liegen im rechten Winkel zum Rand, Rasen rundum, mit kleinen Kindern Platten und Zaun.
 - Regeln: `test/unit/planer_teich_da.test.mjs` (zehn, auf erfundenen Grundstücken mit einem hineingelegten Teich).
 
-**Stand 1.1.2027:** H1, H2, H6, H11, H12, H14 und H17 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang, der grüne Boden, der Teich von heute). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H13, H15 und H18.
+**Der Belag reicht bis an die Mauer** (H18, `ebenen` in `entw_hang.js`, Regeln: `test/unit/planer_hang_belag.test.mjs`): Wo Mauern eine Terrasse halten, endet die Ebene 4 cm hinter den Platten, am Haus und an einer Böschung bleibt es beim Fuß breit Boden. Auf drei Hängen (48 Gärten) sind es 16 % weniger Mauerfläche und 22 % weniger Geländer, ein Geländer brauchen noch 38 statt 46 Gärten. Die Punkte bleiben gleich.
+
+**Stand 1.1.2027:** H1, H2, H6, H11, H12, H14, H17 und H18 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang, der grüne Boden, der Teich von heute, der Belag an der Mauer). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H13 und H15.
 
 **Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
 
@@ -172,7 +174,7 @@ Was sich geändert hat:
 | Wassergarten | Jetzt **gut**: Ein Bach fällt von Becken zu Becken in den Teich am Deck | Auf ebenem Grund jetzt **sehr gut**: 66 bis 88 m² Wasser vor der Terrasse, Deck am Abendufer, 98 bis 99 Punkte (30.790 € auf 3.000 m²) | |
 | Tafelgarten | **Sehr gut.** Lange Tafel, Pflanzbänder quer zum Hang | Auf Augenhöhe sehr gut, auch auf 20 % Gefälle (58.190 €, 42 m Mauer) | – |
 | Hängemattengarten | Gut | Gut. Die Hängematte ist auf sehr großen Flächen oft weit weg | – |
-| Modern | Jetzt **sehr gut**: Beton, eine Rasenstufe, Lavendel und Katzenminze an der Böschung statt brauner Erde | **Am klarsten von allen:** gerade Achsen bis an die Grenze | Der halbe Meter Rasen zwischen Terrasse und Mauer (H18) |
+| Modern | Jetzt **sehr gut**: Beton, eine Rasenstufe, Lavendel und Katzenminze an der Böschung statt brauner Erde | **Am klarsten von allen:** gerade Achsen bis an die Grenze | – |
 | Landhausgarten | Gut. Rosenbogen, Hochbeete | **Sehr überzeugend:** Bogen mit Zaun und Stauden, Küchengarten von Hecken gefasst. Auf 20 % Gefälle 92.700 € | Erdarbeit auf geneigter Fläche |
 | Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | In Ordnung, aber eher eine Blumenwiese als der Süden | Reihen aus Lavendel und kleinen Bäumen vor der Terrasse |
 | Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | Auf ebenem Grund jetzt **gut**: Der Teich liegt vor der Terrasse, am Ufer Schwertlilien und Seerosen, ein Kiesweg schwingt daran vorbei. Auf 20 % Gefälle schwach | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
@@ -195,4 +197,4 @@ Was sich geändert hat:
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
 | H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |
 | H17 | Wo schon ein Teich liegt, gräbt der Wassergarten vier Meter daneben einen zweiten, die anderen Vorlagen übersehen ihn | `entwurf_teich.js`, `entwurf_plan.js` `amTeich` | erledigt: In allen 17 Vorlagen sitzt jemand am Teich, sein Ufer ist zur Hälfte bepflanzt und zum Haus hin offen, niemand gräbt einen zweiten |
-| H18 | Zwischen Terrasse und Stützmauer bleibt ein halber Meter Rasen, den kein Mäher erreicht | `grund/entwuerfe/entw_hang.js` `ebenen` | Der Belag reicht bis an die Mauer, oder der Streifen wird ein Beet |
+| H18 | Zwischen Terrasse und Stützmauer bleibt ein halber Meter Rasen, den kein Mäher erreicht | `grund/entwuerfe/entw_hang.js` `ebenen` | Erledigt: Der Belag reicht bis an die Mauer |
