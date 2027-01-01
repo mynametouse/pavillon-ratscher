@@ -89,4 +89,4 @@ Was die echten Fotos gezeigt haben, und die eigenen Testbilder nicht:
 ## Was offen ist
 
 - Ob ein bestimmter Chat Bild und Text aus einer Zwischenablage annimmt, lässt sich nur mit einem Konto dort sehen. Die Knöpfe für beides einzeln sind für den Fall da, dass nicht.
-- Ein Weg ohne Kopieren (ein Dienst, der eigene KI-Rechner, ein Modell im Browser) setzt `IDBAU.S.wer`; was Geld kostet oder Bilder verschickt, entscheidet erst die Person.
+- Ein Weg ohne Kopieren (ein Dienst, der eigene KI-Rechner) setzt `IDBAU.S.wer`. Die Wege im Vergleich, mit Güte, Dauer und Kosten: `ideen-verstehen.md`.

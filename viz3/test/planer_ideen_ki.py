@@ -59,6 +59,7 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=kibild]'); pg.wait_for_function("navigator.clipboard.read().then(L => L[0].types.join() === 'image/png')"); pg.click('#gpideen [data-id=kitext]'); pg.wait_for_function("navigator.clipboard.read().then(L => L[0].types.join() === 'text/plain')"); ck('a chat that takes only one of them: each alone', True)
         # back: by the button
         leg(pg, 'Gern! Hier ist die Bauanleitung:\n\n```json\n' + ROH + '\n```\nSag Bescheid, wenn etwas fehlt.'); pg.click('#gpideen [data-id=kihol]'); GEBAUT(pg, KORB); pg.wait_for_selector('#gpideen canvas.dreht[data-winkel]'); pg.wait_for_timeout(500); bild(pg, '4-gebaut')
+        q = [pg.inner_text('#gpideen [data-dpreis]'), pg.evaluate("IDEEN.eigen.S && IDEEN.ding.S.was")]; ck('it costs what such a beach chair costs, not what the tapped bench would', '250 bis 1.200' in q[0], q)
         q = pg.evaluate("(S => [S.art, S.hoehe, S.B.dreiecke, !!S.M])(IDEEN.ding.S)"); ck('the answer, with all the words round it, is built', q[0] == 'bau' and 1.5 < q[1] < 1.9 and q[2] > 2000 and q[3], q)
         pg.click('#gpideen [data-id=dhin]'); pg.wait_for_function('GGSZENEN.faengt()'); pg.wait_for_function("/Hier hinstellen/.test(document.querySelector('#gpideen [data-id=dhin]')?.innerText)"); pg.click('#gpideen [data-id=dhin]'); pg.wait_for_function('!GGSZENEN.faengt()'); d = pg.evaluate(STEHT); ck('two clicks, and it stands in the garden', len(d) == 1 and d[0].startswith('eigen-b'), d)
         # once more, closer: photograph and what was built side by side

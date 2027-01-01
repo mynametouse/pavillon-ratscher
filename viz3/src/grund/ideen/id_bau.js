@@ -23,6 +23,7 @@ import { IDAUGE } from './id_auge.js';
 import { IDBILD } from './id_bild.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDORT } from './id_ort.js';
+import { IDPREIS } from './id_preis.js';
 export const IDBAU = (() => {
   const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null };
   function arbeite(q) {
@@ -152,7 +153,7 @@ export const IDBAU = (() => {
   const netze = K => (K.netze = K.netze || BAUSTOFF.netze(K, BAUBUEHNE.stoff)),
     blick = (K, view) => view || K.passt || K.view || K.plan.view;
   const buehne = async (K, view) => BAUBUEHNE.zeige(await netze(K), K.mass, blick(K, view));
-  // (a picture of it from any side: { turn, tilt }, without one from where the photograph was taken)
+  // (a picture of it from any side: { turn, tilt }, without one from where the photograph was taken; schatten: false: nothing on the ground beside it)
   const bild = async (K, n, view) => BAUBUEHNE.bild(await netze(K), K.mass, blick(K, view), n);
   // (the garden counts the other way round: gg/gg_szenen.js dorthin)
   const seite = K => Math.round(-blick(K).turn);
@@ -163,7 +164,7 @@ export const IDBAU = (() => {
       plan: K.text,
       mass: K.mass,
       hoehe: hoehe || K.mass[1],
-      was: was || K.plan.kind,
+      was: (K.muster && was) || IDPREIS.art(K.plan),
       name: name || K.plan.name,
       url,
       farbe: K.farbe,
