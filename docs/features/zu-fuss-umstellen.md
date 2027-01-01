@@ -5,6 +5,8 @@
 
 **Mit einem Klick nehmen, mit Hinschauen und Gehen tragen, mit dem Mausrad drehen, mit einem Klick hinstellen.** Gilt für Falkos Garten und den allgemeinen Planer.
 
+> **Seit V78 bleibt die Maus frei** ([garten-griff.md](garten-griff.md)): erst anklicken, dann ziehen. Alles über „Maus gefangen“ gilt nur noch für den, der es im Menü einschaltet.
+
 ## Was vorher schwer war (selbst ausprobiert, 1280 × 631 und iPhone 12 mini)
 
 | Gefunden | Jetzt |

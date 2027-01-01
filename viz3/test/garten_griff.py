@@ -170,7 +170,7 @@ with lib.browser() as b:
                 s = J("TST.seite()")
                 ck('it fits here: green, and the label says so – name, size, cost, the distance to the boundary; the outline on the ground; the line of hints',
                    g['lv'] == 0 and s['schild'] and s['name'] == 'Laube mit Veranda' and '3,4 × 2,6 m' in s['mass'] and '€' in s['mass'] and s['zeile'] == g['zeile'] and s['zeile'].startswith('passt hier')
-                   and 'm zur Grenze' in s['zeile'] and 'lv0' in s['cls'] and s['f'] > 40 and 'Mausrad' in s['hin'] and 'Klick' in s['hin'],
+                   and 'm zur Grenze' in s['zeile'] and 'lv0' in s['cls'] and s['f'] > 40 and 'dreht' in s['hin'] and 'Klick' in s['hin'],
                    json.dumps(s, ensure_ascii=False))
                 page_shot('b_vorschau')
                 print('cost of the first preview:', json.dumps({k: g[k] for k in ('tris', 'ms', 'baut', 'legt', 'prueft')}), 'programs', p0, '→', p1, flush=True)

@@ -2003,8 +2003,8 @@ export const GGZUFUSS = (() => {
     if (!c) return false;
     if (k === 'r') return e.repeat || wende(c, e.shiftKey ? 15 : 90, true) || true;
     if (k === 'delete' || k === 'backspace') return !e.repeat && weg(c);
-    // (the arrows walk, as everywhere: they push only what was put down a moment ago or chosen)
-    if (/^arrow/.test(k) && (S.nach || !S.da)) return schiebe(c, k) || true;
+    // (the arrows walk. Only where the mouse is caught, and W A S D do that, they push what was put down a moment ago or chosen)
+    if (/^arrow/.test(k) && HUD.LOCK.on && (S.nach || !S.da)) return schiebe(c, k) || true;
     return false;
   }
   const TASTEN = [
@@ -2108,7 +2108,7 @@ export const GGZUFUSS = (() => {
         order: 21,
         ansicht: ['fuss'],
         was: 'Drehen, weg',
-        wie: `${T('R')} dreht, was du ansiehst, ${T('Entf')} nimmt es weg. In der Hand und gleich danach rücken die Pfeile 10 cm.`,
+        wie: `${T('R')} dreht, was du angeklickt hast oder worauf du zeigst, ${T('Entf')} nimmt es weg.`,
         finger: '',
       });
     }
