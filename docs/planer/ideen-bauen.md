@@ -111,7 +111,8 @@ unübliche Einzelheit ein wenig.
 
 ## Einpassen in das Foto (`bau_passt.js`)
 
-- `passe` dreht, rückt und streckt eine Anleitung von einer KI, bis sie den Umriss deckt; `farben` nimmt den Farbton vom Bild, aber nie die Helligkeit des Tages.
+- `passe` dreht und rückt eine Anleitung von einer KI, bis sie den Umriss deckt; `farben` nimmt den Farbton vom Bild, aber nie die Helligkeit des Tages. Breite und Tiefe bleiben, wie die Anleitung sie sagt
+  (`frei: false`), und unter vier Fünfteln Deckung bleibt alles, wie es dort steht (gemessen: `ideen-eigene-ki.md`, „Was das Foto am Plan noch ändern darf“). Gestreckt werden nur Muster aus dem Buch.
 - `gilt`: Die KI hat das ganze Bild gesehen, der Umriss ist manchmal nur ein Teil (die Bank einer Hollywoodschaukel). Je weiter die Kamera vom Blick der KI weg müsste, desto besser muss es sich decken, sonst bleibt
   die Anleitung, wie sie ist.
 - `toene` ist dasselbe für das Musterbuch. Dort hat niemand etwas beurteilt, also sagt allein das Bild die Farbe. Weißes, grünes, blaues Holz gilt als gestrichen. Was dabei schiefging und jetzt geregelt ist:
