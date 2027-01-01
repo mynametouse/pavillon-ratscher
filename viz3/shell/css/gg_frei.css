@@ -40,7 +40,7 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggbib.zu~#ggfrei{max-width:min(calc(100%
 .gf-last.lv2 i{background:#c9372c}
 .gf-last b{position:relative;padding-left:8px;font:600 11.5px/20px var(--f-body)}
 /* while a building is open the quick bar, the frame's hint and the ring of what is chosen rest */
-body[data-ggfrei="1"] #gggriff .gg-griff-schnell,body[data-ggfrei="1"] #gghin,body[data-ggfrei="1"] #ggwerk{display:none!important}
+body[data-ggfrei="1"] #gghin,body[data-ggfrei="1"] #ggwerk{display:none!important}
 body[data-ggfrei="1"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 262px)!important}
 @media (max-width:820px){
 #ggfrei,body[data-gg="1"]:not([data-ggsel=""]) #ggfrei,#ggbib.zu~#ggfrei{left:8px;right:8px;max-width:calc(100% - 16px)}

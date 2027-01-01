@@ -5,6 +5,8 @@
 //       id: one of STECKBRIEF.TEILE, in that order; a part with nothing to say is left out        was: 24 letters at most        text: whole sentences, what comes out of it first
 //       art: whose word it is, STECKBRIEF.ART[art] says it: 'amtlich' (an office's map) | 'gemessen' | 'berechnet' | 'geschaetzt' | 'gesetz' | 'fragen' (no map knows)
 //       quelle: the giver, or the paragraph        links: [{ wort, link, wo: 'gesetze-im-internet.de' }]: on paper one reads where
+//   STECKBRIEF.hang(paket) → { p: percent, himmel: „Süden“, where it falls to, hoch: metres between the highest and the lowest point, klar: is it one slope? } | null: no heights known
+//   STECKBRIEF.land(ort) → 'BE' | '' where no German law holds        .gewaesser(paket) → [{ art, d: metres beyond the border, drin: does it lie on the property? } …], the nearest of each kind
 //   What nobody answered stands in the last part alone, „offen“, with the office that knows. Where every sentence comes from: docs/planer/karte.md, „Steckbrief“.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
@@ -157,7 +159,7 @@ export const STECKBRIEF = (() => {
     for (const d of haeuser) zelle([d.grundriss, ...(d.loecher || [])]).forEach((f, q) => (dach[q] |= f));
     const bau = zaehle(dach);
     L.push(
-      zeile(T('Bebaut'), bau ? T('{m2} m² ({p} %), Gebäude: {n}. Für Garten und Wege bleiben {frei} m².', { m2: round(bau * m2), p: max(1, round(100 * bau)), n: haeuser.length, frei: round((1 - bau) * m2) }) : T('Nichts, das ganze Grundstück ist frei.'), 'gemessen') // prettier-ignore
+      { ...zeile(T('Bebaut'), bau ? T('{m2} m² ({p} %), Gebäude: {n}. Für Garten und Wege bleiben {frei} m².', { m2: round(bau * m2), p: max(1, round(100 * bau)), n: haeuser.length, frei: round((1 - bau) * m2) }) : T('Nichts, das ganze Grundstück ist frei.'), 'gemessen'), frei: round((1 - bau) * m2) } // prettier-ignore
     );
 
     const [t, d] = haeuser.flatMap(d => (d.tueren || []).filter(t => t.art === 'terrasse' && !t.weg).map(t => [t, d]))[0] || []; // prettier-ignore
@@ -460,7 +462,7 @@ export const STECKBRIEF = (() => {
   function offen({ paket, land, boden: b }) {
     const frage = (was, text, links) => zeile(was, text, 'fragen', { links }),
       L = [];
-    if (!b || !BODEN.ART[b.art]) L.push(frage(T('Bodenart'), T('Keine Karte kennt ihn hier. Mit drei Handgriffen im 3D-Garten findest du heraus, was du hast.'))); // prettier-ignore
+    if (!b || !BODEN.ART[b.art]) L.push(frage(T('Bodenart'), T('Keine Karte kennt sie hier. Mit drei Handgriffen im 3D-Garten findest du heraus, was du hast.'))); // prettier-ignore
     if (land) {
       const s = paket.schutz && Array.isArray(paket.schutz.gebiete) ? paket.schutz : null,
         fehlt = s ? SCHUTZ.fehlt(land, s) : [];
@@ -496,15 +498,27 @@ export const STECKBRIEF = (() => {
   }
 
   // ---------------- the sheet ----------------
+  const landVon = ort => (LAND.NAME[ort.bundesland] ? ort.bundesland : ort.land && ort.land !== 'DE' ? '' : LAND.bei(ort.lon, ort.lat, 0.05)[0] || ''); // prettier-ignore
   function blatt(paket, { klima = null, boden = null } = {}) {
     const { ort, grenze: G } = paket || {};
     if (!ort || !Number.isFinite(ort.lat) || !Number.isFinite(ort.lon) || !Array.isArray(G) || G.length < 3) return [];
-    const land = LAND.NAME[ort.bundesland] ? ort.bundesland : ort.land && ort.land !== 'DE' ? '' : LAND.bei(ort.lon, ort.lat, 0.05)[0] || '', // prettier-ignore
+    const land = landVon(ort),
       o = { paket, land, G, klima, boden, P: punkte(G), haeuser: (paket.bestand || []).filter(d => d.typ === 'haus' && d.grundriss), wasser: gewaesser({ paket, G }) }, // prettier-ignore
       g = grund(o),
       Z = { grund: g.zeilen, bestand: bestand(o, g), wetter: wetter(o), boden: erde(o), gilt: gilt(o), abstand: abstaende(o), offen: offen(o) }, // prettier-ignore
       TITEL = { grund: T('Lage und Größe'), bestand: T('Was heute da ist'), wetter: T('Klima'), boden: T('Boden und Wasser'), gilt: T('Was hier gilt'), abstand: T('Abstand zur Grenze {wo}', { wo: RECHT.wo(land) }), offen: T('Was keine Karte weiß') }; // prettier-ignore
     return TEILE.map(id => ({ id, titel: TITEL[id], zeilen: Z[id] })).filter(t => t.zeilen.length);
   }
-  return { TEILE, ART, blatt };
+  return {
+    TEILE,
+    ART,
+    blatt,
+    land: landVon,
+    gewaesser: paket => gewaesser({ paket, G: paket.grenze }),
+    hang(p) {
+      const P = punkte(p.grenze),
+        h = p.gelaende && P.length > 3 ? hang(p, P) : null;
+      return h && { ...h, himmel: HIMMEL[himmel(-h.x, -h.y)] };
+    },
+  };
 })();

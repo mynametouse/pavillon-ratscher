@@ -382,9 +382,7 @@ export const HUD = (() => {
   menu.querySelectorAll('[data-lock]').forEach(b =>
     b.addEventListener('click', () => {
       LOCK.want = b.dataset.lock === '1';
-      try {
-        SAVE.setRaw('pav-lock', LOCK.want ? '1' : '0');
-      } catch (e) {}
+      LOCK.merke();
       refresh();
     })
   );
@@ -580,15 +578,31 @@ export const HUD = (() => {
     })
   );
   // ---------------- the captured mouse: after a click into the picture the mouse turns the view; a click acts on what is in the middle ----------------
+  // In the games that is so, unless somebody has switched it off. In the garden the pointer stays with the hand, unless somebody has switched it on there (Falko, 1.1.2027, 19:20: „wenn ich den dann aber
+  // weiter bewege, dann ist es so, dass der Mauspfeil auf einmal Teil meiner Perspektivkontrolle wird, ohne dass ich quasi danach gefragt habe. Da muss ich wieder Escape drücken“): one looks round by
+  // dragging, with two fingers on the trackpad (gg/gg_ansicht.js) or with the arrow keys, and a click chooses
   const fine = window.matchMedia ? matchMedia('(pointer: fine)') : { matches: true };
+  const WILL = { spiel: null, garten: null };
+  try {
+    WILL.spiel = SAVE.raw('pav-lock') !== '0';
+    WILL.garten = SAVE.raw('pav-gg-lock') === '1';
+  } catch (e) {
+    WILL.spiel = true;
+  }
+  const imGarten = () => !!(window.GG && window.GG.on);
   const LOCK = {
-    want: (() => {
+    get want() {
+      return !!(imGarten() ? WILL.garten : WILL.spiel);
+    },
+    set want(v) {
+      WILL[imGarten() ? 'garten' : 'spiel'] = !!v;
+    },
+    // (chosen in the menu: kept for the next visit)
+    merke() {
       try {
-        return SAVE.raw('pav-lock') !== '0';
-      } catch (e) {
-        return true;
-      }
-    })(),
+        SAVE.setRaw(imGarten() ? 'pav-gg-lock' : 'pav-lock', LOCK.want ? '1' : '0');
+      } catch (e) {}
+    },
     on: false,
     self: false,
     fail: 0,

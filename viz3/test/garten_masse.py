@@ -90,7 +90,7 @@ with lib.browser() as b:
 
     def drag(p0, p1, n=8, wait=0.05, hold=None):
         """the real mouse from p0 to p1 in n steps; hold(): called before the button is let go"""
-        pg.mouse.move(p0[0], p0[1])
+        lib.erst_klick(pg, p0)
         time.sleep(0.05)
         pg.mouse.down()
         for k in range(1, n + 1):

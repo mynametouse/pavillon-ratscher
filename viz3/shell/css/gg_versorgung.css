@@ -4,7 +4,7 @@
 #ggvs{position:absolute;z-index:6;top:72px;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px);width:392px;display:flex;flex-direction:column;box-sizing:border-box;padding:12px 0 0;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.42 var(--f-body);overflow:hidden}
 @media (min-width:1180px){#ggvs{bottom:max(14px,env(safe-area-inset-bottom,0px))}}
 #ggvs[hidden],#ggvs [hidden]{display:none}
-body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!important}
+body[data-ggvs="1"] #ggbib{display:none!important}
 #ggvs button{font-family:var(--f-body)}
 #ggvs button:focus-visible,#ggvs summary:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggvs p{margin:0}

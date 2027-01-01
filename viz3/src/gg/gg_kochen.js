@@ -298,7 +298,7 @@ export const GGKOCHEN = (() => {
   // hands free, the basket set down, nothing under way
   const frei = () => !G.U.trage && !GGKORB.S.zug && !KU.SP.L && !PLAY.seat && !G.U.lauf && GGKORB.traegt() !== 'teller',
     bereit = () => !!U.K && frei();
-  // 2 and 3 choose the others (1 the first). In the planner the frame hands out the keys, its quick bar makes room meanwhile (gg/gg_schnell.js sichtbar);
+  // 2 and 3 choose the others (1 the first). In the planner the frame hands out the keys;
   // elsewhere they are taken before the game's bar of things gets them
   const waehlt = i => U.zeigt && !!U.L[i];
   (window.GGQ = window.GGQ || []).push(g => {

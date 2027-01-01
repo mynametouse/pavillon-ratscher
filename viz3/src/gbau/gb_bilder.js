@@ -50,8 +50,6 @@ export const GBBILD = (() => {
             (window.GGQ = window.GGQ || []).push(GG => {
               if (GG && GG.neu) GG.neu();
             });
-          // the quick bar of the walker (gg/gg_schnell.js, garten-griff) draws again only when its own key changes: it is asked to
-          if (S.n && window.GGSCHNELL && window.GGSCHNELL.S) window.GGSCHNELL.S.key = '';
         } catch (e) {}
         return S.n;
       });

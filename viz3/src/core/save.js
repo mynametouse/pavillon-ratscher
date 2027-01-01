@@ -253,6 +253,7 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
   K('pav-sound', 'Ton an/aus', 'text', null, oneOf('1', '0'));
   K('pav-fig', 'Spielfigur (m Falko, f Sarah, c Christoph)', 'text', null, oneOf('m', 'f', 'c'));
   K('pav-lock', 'Maus fangen', 'text', null, oneOf('1', '0'));
+  K('pav-gg-lock', 'Maus fangen im Garten (sonst bleibt der Zeiger frei)', 'text', null, oneOf('1', '0'));
   K('pav-wpcard', 'Werkstück-Karte', 'text', null, oneOf('1', '0'));
   K('pav-clean', 'Freie Sicht (Anzeigen aus)', 'text', null, oneOf('1', '0'));
   K('pav-variant', 'Entwurf A/B', 'text', null, oneOf('A', 'B'));
@@ -283,13 +284,6 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
   K('pav-trees-v1', 'Umgefahrene Bäume', 'json', null, obj); // world/treehit.js: { v: 1, t: [[x, y, azimuth°, angle], …] }
   K('pav-amt-v1', 'Ortsvorsteher: Wahl, Meinungen, Versprechen, Anliegen', 'json', null, obj); // feat/ortsvorsteher (amt/amt.js)
   K('pav-gplan-v1', 'Gartenplaner', 'json', null, v => !!v && (v.v === 1 || v.v === 2) && Array.isArray(v.items)); // gplan/gplan.js
-  K(
-    'pav-gg-schnell-v1',
-    'Garten gestalten: Schnellleiste',
-    'json',
-    null,
-    v => v === null || (!!v && v.v === 1 && Array.isArray(v.l) && v.l.length <= 8)
-  ); // feat/garten-griff (gg/gg_schnell.js): { v: 1, l: [{ a: 'bau' | 'pflanze', i: id, t }] }
   K(
     'pav-stil-v1',
     'Einrichtung der Gartengebäude: Stil, Akzentfarbe, Klappsofa, Töpfern, Malen',
@@ -349,6 +343,13 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
     v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
   ); // garten-zonen
   // natur-menue: „Nur der Garten“ on foot (gg/gg_nur.js)
+  K(
+    'pav-gg-fuss-v2',
+    'Garten: zu Fuß, wie oft gezeigt wurde, wie man geht und sich umsieht',
+    'num',
+    0,
+    v => v >= 0 && v <= 9
+  ); // gg/gg_zufuss.js
   K(
     'pav-gg-nur-v1',
     'Garten gestalten: zu Fuß ohne Menüs',

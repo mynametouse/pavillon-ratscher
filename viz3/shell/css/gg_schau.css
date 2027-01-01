@@ -3,7 +3,7 @@
    and the game's corner are away. Pieces (.gg-btn, .gg-chip, .gg-sq, .gg-mono) come from gestalten.css. */
 body[data-ggschau] #ggtop,body[data-ggschau] #ggbib,body[data-ggschau] #ggeig,body[data-ggschau] #gghebel,body[data-ggschau] #ggwerk,body[data-ggschau] #gghin,body[data-ggschau] #ggpop,body[data-ggschau] #ggproj,body[data-ggschau] #gg-ansicht-mini,body[data-ggschau] #hudtr,body[data-ggschau] .hint,body[data-ggschau] #geoattr,body[data-ggschau] #topscale{display:none!important}
 body[data-ggschau] #gbbar,body[data-ggschau] #gbau{display:none!important}
-body[data-ggschau="zu"] #actrow,body[data-ggschau] #hotbar,body[data-ggschau] .gg-griff-schnell,body[data-ggschau] #qtrack{display:none!important}
+body[data-ggschau="zu"] #actrow,body[data-ggschau] #hotbar,body[data-ggschau] #qtrack{display:none!important}
 body[data-ggschau="mit"] #actrow{left:12px!important;right:12px!important;margin-inline:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px)!important}
 #ggschau{position:absolute;inset:0;z-index:7;pointer-events:none;color:var(--ink);font:400 13px/1.45 var(--f-body)}
 #ggschau button,#ggschau .gg-schau-karte,#ggschau .gg-schau-leiste{pointer-events:auto}
@@ -167,7 +167,7 @@ body[data-ggschau="mit"] #moves [data-mv="crouch"],body[data-ggschau="mit"] #mov
 }
 @media (max-width:700px){
 /* (the phone still plans in the older window: the workplace's legend and quick bar would lie across it) */
-body:not([data-gg]) #ggzonen,body:not([data-gg]) .gg-griff-schnell{display:none!important}
+body:not([data-gg]) #ggzonen{display:none!important}
 .gg-schau-karte,.gg-mit-karte,.gg-mit-karte.zu,#ggschau.schmal .gg-schau-karte{top:max(10px,env(safe-area-inset-top,0px));left:10px;right:10px;width:auto;max-width:none;max-height:50%}
 .gg-schau-leiste,#ggschau.schmal .gg-schau-leiste{left:10px;right:10px;padding:9px 10px 10px}
 .gg-schau-tasten{flex-wrap:wrap;justify-content:space-between;gap:8px 6px}

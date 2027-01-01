@@ -98,11 +98,8 @@ export const GGAMDING = (() => {
     if (el.hidden) return;
     const w = el.offsetWidth,
       h = el.offsetHeight,
-      // (above the lever; and above the bar of tools, whose first cards it lay on)
-      // (V65: the bar of tools itself – its layer covers the whole picture, and this one stood at the upper edge, far from the thing)
-      G = document.querySelector('#gggriff .gg-griff-schnell'),
-      g = G && !G.hidden && G.offsetHeight ? G.getBoundingClientRect().top - H.top - 8 : 1e4,
-      unten = Math.min(H.height - 74, g) - h,
+      // (above the lever)
+      unten = H.height - 74 - h,
       // under the ring round the thing; where there is no room, over it
       luft = P.mode === 'walk' ? 14 : 44, // (on foot there is no ring round it)
       y = K[3] + luft <= unten ? K[3] + luft : Math.max(72, Math.min(K[1] - luft - h, unten));

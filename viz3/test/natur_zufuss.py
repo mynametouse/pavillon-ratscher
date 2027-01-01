@@ -33,7 +33,7 @@ HELF = r"""window.ZF = {
   stand: () => { const h = GGZUFUSS.S.hand, z = s => { const e = document.querySelector(s); return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
     return { da: GGZUFUSS.da, hand: h && { name: h.name, x: h.s[0], y: h.s[1], az: h.s[2], lv: h.o.lv, los: h.los, mit: h.mit.length }, tafel: z('.gg-zf-tafel'), zeile: z('.gg-zf-zeile'), nein: z('.gg-zf-nein'), unten: z('.gg-zf-unten'), heim: z('.gg-zf-heim'),
       knopf: z('#doorbtn'), best: PLAY.best ? PLAY.best.label() : '', f: GGZUFUSS.S.fehler + GGGRIFF.S.fehler + GGGEIST.S.fehler }; },
-  zeile: () => { const a = document.querySelector('.gg-zf-zeile').getBoundingClientRect(), b = document.querySelector('#stage .gg-griff-schnell'), r = b && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' ? b.getBoundingClientRect() : null; return { hoch: a.height, oben: a.top, unten: a.bottom, leiste: r && [r.top, r.bottom], frei: !r || a.bottom <= r.top || a.top >= r.bottom }; },
+  zeile: () => { const a = document.querySelector('.gg-zf-zeile').getBoundingClientRect(), b = document.querySelector('#gghebel'), r = b && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' ? b.getBoundingClientRect() : null; return { hoch: a.height, oben: a.top, unten: a.bottom, leiste: r && [r.top, r.bottom], frei: !r || a.bottom <= r.top || a.top >= r.bottom }; },
   schrift: s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; },
 }; 0"""
 
@@ -120,6 +120,7 @@ class Hand:
 
     def fange(self):
         """one click on the free lawn catches the mouse"""
+        self.E('HUD.LOCK.want = true; 0') # (V78: in the garden the pointer stays free; whoever wants it caught says so in the menu)
         self.E("window.FREEZE = false"); self.pg.mouse.move(self.cx, self.cy); self.pg.mouse.down(); self.pg.mouse.up(); self.pg.wait_for_timeout(80); self.E("window.FREEZE = true"); self.steps(2)
         if self.E("!HUD.LOCK.on"): self.E("window.FREEZE = false; HUD.lockNow()"); self.pg.wait_for_timeout(80); self.E("window.FREEZE = true; GG.waehle(null)"); self.steps(2)
         return self.E('HUD.LOCK.on')
@@ -306,7 +307,7 @@ with lib.browser() as b:
     def frei():
         pg = laptop(False); H = Hand(pg, 'c'); E, J, S = H.E, H.J, H.stand; ok = H.garten(); ck('the garden, the mouse free', ok and not E('HUD.LOCK.on'))
         c = J("ZF.alle('Bauernstuhl')")[0]; ti = J("ZF.alle('Runder Tisch')")[0]; v = J(f"ZF.vor({c['x']}, {c['y']}, 3.4)"); E(f"ZF.steh({v[0]}, {v[1]}, {c['x']}, {c['y']}, -13)"); H.steps(3); q = J(f"ZF.pix({c['x']}, {c['y']}, 0.45)")
-        pg.mouse.move(q[0] - 90, q[1] + 90); H.steps(2); pg.mouse.move(q[0], q[1], steps=4); H.steps(12); s = S(); H.bild('zeiger'); ck('the pointer rests on a chair: its line and what the mouse does', s['da'] and s['da']['id'] == c['id'] and s['tafel'] == 'Bauernstuhl Klick wählen Ziehen umstellen', kurz(s))
+        pg.mouse.move(q[0] - 90, q[1] + 90); H.steps(2); pg.mouse.move(q[0], q[1], steps=4); H.steps(12); s = S(); H.bild('zeiger'); ck('the pointer rests on a chair: its line and what the mouse does', s['da'] and s['da']['id'] == c['id'] and s['tafel'].startswith('Bauernstuhl') and s['tafel'].endswith('Klick wählen') and 'Ziehen' not in s['tafel'], kurz(s)); y0 = J('GAME.P.yaw'); pg.mouse.down(); pg.mouse.move(q[0] - 60, q[1], steps=4); H.steps(2); pg.mouse.up(); H.steps(3); ck('pulled at without a click before: one looks round, the chair stays (Falko, 1.1.2027)', abs(J('GAME.P.yaw') - y0) > 3 and not S()['hand'] and not J('GG.sel') and weit(J(f"ZF.ding({c['id']})"), c) < 0.001, kurz(y0, J('GAME.P.yaw'))); E(f"GAME.P.yaw = {y0}"); H.steps(3); pg.mouse.move(q[0], q[1]); H.steps(12)
         pg.mouse.down(); pg.mouse.up(); H.steps(6); H.raf(3); H.steps(3); s = S(); K = J("(() => { const e = document.getElementById('ggamding'), r = e && !e.hidden && e.getBoundingClientRect(); return { sel: GG.sel, an: !!r, r: r && [r.left, r.top, r.right, r.bottom], eig: document.getElementById('ggeig').getClientRects().length }; })()"); H.bild('gewaehlt')
         ck('a click chooses it: the small bar stands beside it, no window of properties, the mouse is not caught', K['sel'] == {'art': 'bau', 'id': c['id']} and K['an'] and K['eig'] == 0 and not E('HUD.LOCK.on') and not s['tafel'] and abs((K['r'][0] + K['r'][2]) / 2 - q[0]) < 160 and abs((K['r'][1] + K['r'][3]) / 2 - q[1]) < 260, kurz(K, q))
         pg.click('#ggamding [data-ad=dreh]'); H.steps(3); d = J(f"ZF.ding({c['id']})"); ck('… it turns there', abs((d['az'] - c['az']) % 360 - 15) < 0.6, kurz(d['az'], c['az'])); H.druck('Control+z', 4)

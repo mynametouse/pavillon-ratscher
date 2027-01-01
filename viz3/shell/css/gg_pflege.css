@@ -8,7 +8,7 @@
 /* (on the plan the scale and the line with its sources stay to be seen; place and size as every window at the left has them, natur-menue) */
 body[data-ggv="plan"] #ggpflege{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px)}
 #ggpflege[hidden],#ggpflege [hidden]{display:none}
-body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display:none!important}
+body[data-ggpflege="1"] #ggbib{display:none!important}
 #ggpflege button{font-family:var(--f-body)}
 #ggpflege button:focus-visible,#ggpflege summary:focus-visible,#ggpflege [role=button]:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggpflege p,#ggpflege ul,#ggpflege h5{margin:0;padding:0}

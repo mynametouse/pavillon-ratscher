@@ -292,7 +292,7 @@ export const GGGENUSS = (() => {
           sage(
             GGFINGER.an()
               ? 'Der Kreis unten links geht, Wischen schaut sich um. Tippen benutzt, wovor du stehst.'
-              : 'W A S D gehen, die Maus schaut. E oder Klick benutzt, wovor du stehst.',
+              : 'Mit den Pfeiltasten gehen, umsehen durch Ziehen oder mit zwei Fingern. E benutzt, wovor du stehst.',
             6200
           ),
         1500

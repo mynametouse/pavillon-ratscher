@@ -188,7 +188,7 @@ with lib.browser() as b:
         pg.wait_for_timeout(1500)
         cdp.send('Profiler.enable')
         cdp.send('Profiler.setSamplingInterval', {'interval': 500})
-        pg.mouse.move(s[0], s[1])
+        lib.erst_klick(pg, s)
         pg.wait_for_timeout(200)
         cdp.send('Profiler.start')
         E("TMP.start()")

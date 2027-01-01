@@ -42,8 +42,8 @@ async function hole() {
 }
 const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true), dazu: id => id === 'claude' && nachbau() });
 const B = BIBLIOTHEK({ E, frage, neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
-// four things in one page: the answers, the functions, the accounts, the library of rebuilt things (#funktionen, #konten, #bibliothek); the last three only where there is a database for them
-const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten'], ['bibliothek', 'Bibliothek']];
+// five things in one page: the answers, who wants to test, the functions, the accounts, the library of rebuilt things (#anmeldungen, #funktionen, #konten, #bibliothek); the last four only where there is a database for them
+const REITER = [['', 'Rückmeldungen'], ['anmeldungen', 'Anmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten'], ['bibliothek', 'Bibliothek']];
 const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');
 addEventListener('hashchange', () => {
   if (!roh) return;
