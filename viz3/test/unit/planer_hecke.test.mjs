@@ -4,7 +4,7 @@
 // Run: node --test viz3/test/unit/planer_hecke.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DB, GBFORM, hol, motor } from './planer_entwuerfe_hilfe.mjs';
+import { DB, ENTWLAGE, GBFORM, GBIDEEN, hol, motor } from './planer_entwuerfe_hilfe.mjs';
 const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor(),
   { ENTMUSTER } = await hol('entwurf/entwurf_muster.js');
 const ORTE = ['siedlung', 'doppelhaus', 'altbestand', 'sued', 'schrebergarten'],
@@ -14,9 +14,9 @@ const ORTE = ['siedlung', 'doppelhaus', 'altbestand', 'sued', 'schrebergarten'],
     ['familiengarten', 'abendgarten', 'skandinavisch'],
   ],
   GEMALT = {};
-function alle(ort, nur) {
+function alle(ort, nur, von = ort) {
   if (GEMALT[ort]) return GEMALT[ort];
-  const site = { ...ENTMUSTER.ort(ort), land: 'BY', formen: true };
+  const site = { ...ENTMUSTER.ort(von), land: 'BY', formen: true };
   site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
   globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
   const L = ENTWURF.lies(site, {});
@@ -134,4 +134,27 @@ test('a garden that has not asked for it keeps its places where they were: the r
   assert.equal(ENTWURF.zeichne(L, K, {}, { versuche: 1 }).o.hecke, 0);
   const M = ENTWURF.lies({ ...site, formen: true }, {});
   assert.ok(ENTWURF.zeichne(M, K, {}, { versuche: 1 }).o.hecke > 0.8);
+});
+
+test('no garden arrives with a remark in orange: what the advisers of the program object to a moment later is not proposed', async () => {
+  const { GBHINWEIS } = await hol('gbau/gb_hinweis_rein.js');
+  await hol('gbau/gb_innen.js');
+  await hol('gbau/gb_mehr.js');
+  const F = [];
+  let n = 0;
+  // (what has been drawn for the tests above, and the gardens that came with one on 1.1.2027: a sauna in a garden nine metres wide, raised beds along the noon sun, a path into the hedge)
+  for (const g of [
+    ...Object.values(GEMALT).flat(),
+    ...alle('hinten-matte', ['haengematte'], 'hinten'),
+    ...alle('ecke-insel', ['waldgarten'], 'ecke'),
+    ...alle('dreieck-hof', ['skandinavisch'], 'dreieck'),
+  ]) {
+    // prettier-ignore
+    n++;
+    globalThis.GRUNDSTUECK = { id: 'pruef', ort: { land: 'DE', bundesland: 'BY' }, grenze: g.site.boundary };
+    for (const w of GBIDEEN.pruefe(g.I, g.site, ENTWLAGE.recht(DB, g.site.land), { echt: true }))
+      if (/^(warn|hint)$/.test(w.lvl) && !GBHINWEIS.rat({ lv: w.lvl, k: w.k, art: w.art })) F.push(`${g.wo}: ${w.text}`); // prettier-ignore
+  }
+  assert.ok(n > 80, `${n} gardens`);
+  assert.deepEqual(F, []);
 });

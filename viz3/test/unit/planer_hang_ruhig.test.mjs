@@ -142,3 +142,7 @@ test('the round beds of a part keep inside the border', () => {
 test('a workshop stands three metres from the border, also where its yard lies at the edge of the plot', () => {
   assert.deepEqual(orange(garten('gross', 'skandinavisch')), []);
 });
+
+test('the path of a ready corner ends before the border', () => {
+  assert.deepEqual(orange(garten('ecke', 'waldgarten')), []);
+});

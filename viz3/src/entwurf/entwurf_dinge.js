@@ -665,7 +665,7 @@ export const ENTDINGE = (() => {
         const m = ab.sort((a, b) => tief(...a) - tief(...b))[0];
         return { ...it, x: r2(m[0]), y: r2(m[1]) };
       },
-      D0 = S.items.filter(it => !(schraeg && it.typ === 'weg-frei' && it.o.belag === 'gras')).map(it => abWand({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st })); // prettier-ignore
+      D0 = S.items.filter(it => !(schraeg && it.typ === 'weg-frei' && it.o.belag === 'gras')).map(it => abWand({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st })).flatMap(it => vorDerHecke(D, it)); // prettier-ignore
     // (what would stand beside that step would need one of its own, with a wall round it: a tub, a pile of wood – it stays away)
     const drauf = it => !e.stufe || it.typ !== 'ding' || GBFORM.abstand(e.stufe, it.x, it.y) > -0.65;
     items.push(...endet(D, e, herein ? durchs(D0, herein) : angeschlossen(D, e, D0)).filter(drauf));
@@ -684,6 +684,23 @@ export const ENTDINGE = (() => {
       const t = GBFORM.legen(P.map(p => [r2(p[0]), r2(p[1])]), { zu: false, b, az: 90 }); // prettier-ignore
       return t ? { ...it, x: t.x, y: t.y, az: t.az, o: { ...it.o, ...t.o } } : it;
     };
+  // a corner's own path ends before the hedge and inside the border, with both of its edges: the longest piece of it that does
+  function vorDerHecke(D, it) {
+    if (it.typ !== 'weg-frei' || it.o.f.zu) return [it];
+    const b = it.o.f.b / 2,
+      H = (D.hecken || []).map(h => ({ L: GBFORM.kurve(h.L.map(p => [p[0], p[1]]), false, 0.25), b: h.b / 2 })), // prettier-ignore
+      W = GBFORM.kurve(mitte(it), false, 0.25),
+      gut = W.map(p => GBFORM.abstand(D.L.site.boundary, p[0], p[1]) > b + 0.08 && !H.some(h => h.L.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < h.b + b))); // prettier-ignore
+    if (gut.every(Boolean)) return [it];
+    let P = [];
+    for (let i = 0; i < W.length;) {
+      let j = i;
+      while (j < W.length && gut[j] === gut[i]) j++;
+      if (gut[i] && j - i > P.length) P = W.slice(i, j);
+      i = j;
+    }
+    return P.length > 1 && GBFORM.laenge(P) > 0.8 ? [neuerWeg(it, GBFORM.duenn(P, 0.03), it.o.f.b)] : [];
+  }
   // on a step in the slope a corner's own path ends there: led out of it again it would be a stair to nowhere. Where a way of the garden comes in it needs no stepping stones
   function endet(D, e, L) {
     if (!e.stufe) return L;

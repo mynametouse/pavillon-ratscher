@@ -1281,7 +1281,8 @@ export const ENTPLAN = (() => {
               : w === 'werkstatt'
                 ? [rand, 2.1, 1]
                 : [rand, 2.1])
-          for (const [b, tief0] of will ? M : M.slice(0, 1)) {
+          // (… and a sauna for two rather than one for four where that keeps the distances a stove needs)
+          for (const [b, tief0] of will || w === 'sauna' ? M : M.slice(0, 1)) {
             const f = stelle(w === 'gewaechs' && quer ? [tief0, b] : [b, tief0], r);
             if (f) {
               f.haus = { was: w, w: b, d: tief0, ...(w === 'gewaechs' ? { g: nachSued * 90 } : null) };
@@ -1305,6 +1306,8 @@ export const ENTPLAN = (() => {
               const kr = mittel(L.krone, q);
               if (w === 'gewaechs' && (kr > 0.03 || so < 5)) return 0;
               if (w === 'sauna' && L.site.trees.length && feld(dKrone, q.m[0], q.m[1]) < 2.6) return 0;
+              // (a hut with a stove stands three metres from the border, whichever way it is turned on its place)
+              if (w === 'sauna' && !will && feld(L.dG, q.m[0], q.m[1]) < 3.05 + Math.min(...D) / 2) return 0;
               // (sparks: a stove keeps five metres to every other house, where the plot has them)
               const f5 = w === 'sauna' ? (feld(L.dH, q.m[0], q.m[1]) - D[0] / 2) / 5.7 : 1,
                 funken = f5 >= 1 ? 1 : 0.6 * clamp(f5, 0.3, 1);
