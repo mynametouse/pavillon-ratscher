@@ -176,7 +176,7 @@ export const GGSCHUI = (() => {
       ph = [...el.querySelectorAll('[data-ph]')],
       spielK = q('[data-s="spiel"]'),
       kamK = q('[data-s="kamera"]');
-    const NAMEN = R.LEUTE.map((l, w) => {
+    const NAMEN = (o.punkt ? R.LEUTE : []).map((l, w) => {
       const e = document.createElement('span');
       e.className = 'w' + w;
       e.textContent = l.name;
@@ -362,7 +362,8 @@ export const GGSCHUI = (() => {
       knoepfe();
     });
     if (KLEIN) {
-      karteAuf(false);
+      // (planer „Ideen“: its card is two lines, and why this comes now is what one wants to know)
+      if (!W.allein) karteAuf(false);
       // the whole head of the card folds it: a finger needs more than the small button
       q('.gg-schau-karte header').addEventListener('click', e => {
         if (!e.target.closest('button')) karteAuf();

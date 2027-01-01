@@ -160,6 +160,8 @@ export const GGSCHEIN = (() => {
     P = new THREE.Vector3(),
     NAH = { n: 0, L: [] }; // where flames are (three's world), for the clock
   const sieht = g => {
+    // (planer „Ideen“: it is being built just now, grund/ideen/bau_schau.js – no flame over an empty place)
+    if (g.userData.baut) return false;
     for (let q = g; q; q = q.parent) if (!q.visible) return false;
     return !!g.parent;
   };

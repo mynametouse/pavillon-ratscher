@@ -46,7 +46,14 @@ export const BAUSCHAU = (() => {
   const stoff = (k, f, mach = plain) => (STOFF[k] = STOFF[k] || mach({ color: f, roughness: 0.92 }));
 
   // ---------------- the slider: up to this step, and nothing else ----------------
-  const nebenbei = D => [...D.L.group.children.filter(c => c.userData.echt), ...D.drauf.map(t => t.g).filter(Boolean)].map(n => [n, n.visible]); // prettier-ignore
+  // what belongs to the whole thing alone: its shade on the ground, what stands on it, its flames (gg/gg_dinge_schein.js) → a function: show them, or not
+  const drumherum = D => {
+    const L = [...D.L.group.children.filter(c => c.userData.echt), ...D.drauf.map(t => t.g).filter(Boolean)].map(n => [n, n.visible]); // prettier-ignore
+    return ganz => {
+      for (const [e, war] of L) e.visible = war && ganz;
+      D.g.userData.baut = !ganz;
+    };
+  };
   const PH = new WeakMap();
   const phasen = q => {
     if (!PH.has(q)) PH.set(q, q.steps.map((s, i) => ({ n: i + 1, ph: i + 1, id: s.id, name: s.eigen ? s.name : T(s.name), kurz: s.eigen ? s.name : T(s.name), text: s.eigen ? s.why : T(s.why) }))); // prettier-ignore
@@ -60,16 +67,16 @@ export const BAUSCHAU = (() => {
       phasen: phasen(D.q),
       auf() {
         const F = BAUFILM.neu(D.g, D.q),
-          neben = nebenbei(D);
+          zeig = drumherum(D);
         return {
           g: D.g,
           stelle(n) {
             if (F) F.stelle(n);
-            for (const [e, v] of neben) e.visible = v && n >= D.q.steps.length;
+            zeig(n >= D.q.steps.length);
           },
           weg() {
             if (F) F.weg();
-            for (const [e, v] of neben) e.visible = v;
+            zeig(true);
           },
         };
       },
@@ -152,8 +159,7 @@ export const BAUSCHAU = (() => {
       [r, l] = [luft(1), luft(-1)],
       F = (S.F = BAUFILM.neu(g, { ...q, kiste: stoff('kiste', 0x96744a), karton: stoff('karton', 0xa17a50), boden, seite: l > r + 0.15 ? -1 : 1, nebenan: min(l, r) > 0.7 })), // prettier-ignore
       N = F ? F.N : 0,
-      neben = nebenbei(D),
-      zeigNeben = an => neben.forEach(([e, war]) => (e.visible = war && an)),
+      zeigNeben = drumherum(D),
       HOERER = [],
       sag = was => HOERER.forEach(f => f(was, B));
     let schatten = 0, // (seconds since the sun's shadow was drawn anew)
