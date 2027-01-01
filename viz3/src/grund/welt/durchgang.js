@@ -3,6 +3,7 @@
 // garden: as soon as one crosses a line, that line is built again with an opening as wide as the way, and closed again when the way is moved, taken away or not shown.
 //   DURCHGANG.wege             [{ linie, breite, weiter, art? }] the ways as grund/bau/ asks for them (always the same list)
 //   DURCHGANG.beete            [outline …]   the beds of the draft: the open leaf of a gate keeps clear of them (grund/bau/bau_linie_tor.js)
+//   DURCHGANG.stand            a word for both: another one as soon as something in them has changed
 //   DURCHGANG.tore(T, grenze)  the gates of today's garages, [{ x, y, az, breite }]: a car gets out, so what stands along the border in front of one is open there, always (haeuser.js)
 //   DURCHGANG.dazu(d, neu, wie?) a line that stands: { id, typ, linie }; neu(): build it again (haeuser.js the walls, linien.js hedges and fences; again whenever its line changed)
 //                              wie(): a word for what else of it the draft decides – another word, and it is built again
@@ -59,6 +60,9 @@ export const DURCHGANG = (() => {
   return {
     wege,
     beete,
+    get stand() {
+      return stand;
+    },
     tore(T, grenze) {
       fest = T.map(t => ausfahrt(t, grenze)).filter(Boolean);
       return wirke();
