@@ -45,8 +45,8 @@ jobs:
           name: seite
           path: seite
       - run: pip install -q playwright
-      - run: python tools/planer/start_windows/start3.py seite tools/planer/start_windows/hang6.json.xz
+      - run: python tools/planer/start_windows/start4.py seite tools/planer/start_windows/hang6.json.xz
         env:
           PYTHONUTF8: '1'
           PYTHONUNBUFFERED: '1'
-          WAS: 'heute,warm,kopf alle,kopf worker'
+          WAS: 'leer,warm,warm2,warm3'
