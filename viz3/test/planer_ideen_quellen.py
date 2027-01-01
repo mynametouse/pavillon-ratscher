@@ -37,9 +37,11 @@ def pinterest(r):
     r.fulfill(headers={'content-type': 'application/javascript'}, body=f'{cb}({json.dumps(d)})')
 
 # ---- Openverse and Commons, played: pictures of a thing, and what comes with them (a map, a museum, a room, somebody without clothes) ----
-SAMMLUNG = {'openverse': True, 'flickr': True}; GEFRAGT = []
+SAMMLUNG = {'openverse': True, 'flickr': True, 'zickt': False}; GEFRAGT = []
 def frei(r):
     u = urllib.parse.urlparse(r.request.url); a = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}; GEFRAGT.append((u.hostname, u.path, a)); offen = {'access-control-allow-origin': '*'}; h = u.hostname
+    # (many at once, and Commons refuses some for a moment: the 5th comes the second time, the 6th never)
+    if SAMMLUNG['zickt'] and h == 'thumb.wikimedia.org' and (u.path.endswith('-6.jpg') or u.path.endswith('-5.jpg') and sum(p == u.path for _, p, _ in GEFRAGT) < 2): return r.abort()
     if h in ('live.staticflickr.com', 'upload.wikimedia.org', 'thumb.wikimedia.org') or '/thumb/' in u.path: return r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': '*' if h != 'live.staticflickr.com' or SAMMLUNG['flickr'] else 'https://www.flickr.com'}, body=BANK)
     if h == 'api.openverse.org':
         if not SAMMLUNG['openverse']: return r.abort()
@@ -119,7 +121,8 @@ with lib.browser() as b:
         n = len(geholt()); pg.click('#gpideen [data-id=suchbild][data-w="0"]'); ok = da(pg, IDEE, 60); ck('one of them: in large, readable, straight from where it lies and not through our service', ok and lesbar(pg) and len(geholt()) == n and any(h == 'live.staticflickr.com' and p.endswith('_b.jpg') for h, p, a in GEFRAGT), GEFRAGT[-3:])
         ck('… and the way to its page, where its maker and its licence stand', pg.locator('#gpideen a[href="https://www.flickr.com/photos/erna4/4/"]').count() >= 1); bild(pg, '12-gewaehlt')
         r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); pg.mouse.click(r[0] + r[2] * .5, r[1] + r[3] * .6); ck('a tap on the bench in it: it can be built', da(pg, "!!document.querySelector('#gpideen [data-id=dilos]')", 60))
-        SAMMLUNG['openverse'] = False; pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); tippe(pg, 'Hängematte'); ck('one of them silent: the other one will do', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 11", 15) and all('Otto' in t for t in kacheln(pg)), kacheln(pg)[:3]); SAMMLUNG['openverse'] = True; pg.context.close()
+        SAMMLUNG['openverse'] = False; SAMMLUNG['zickt'] = True; GEFRAGT.clear(); pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); tippe(pg, 'Hängematte'); ck('one of them silent: the other one will do', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 11", 15) and all('Otto' in t for t in kacheln(pg)), kacheln(pg)[:3])
+        pg.evaluate("document.querySelectorAll('#gpideen .gp-id-brett img').forEach(m => (m.loading = 'eager')); 0"); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 10", 15); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-brett img')].map(m => [m.src.split('-').pop(), m.naturalWidth > 0])"); ck('a small picture that is refused for a moment is asked for again, one that never comes has no tile', ok and ['5.jpg', True] in L and all(v for _, v in L) and not any(n == '6.jpg' for n, _ in L), L); SAMMLUNG['openverse'] = True; SAMMLUNG['zickt'] = False; pg.context.close()
         # on GitHub there is no service of our own; should Flickr let nobody read its pictures one day, Openverse hands them on
         SAMMLUNG['flickr'] = False; n = len(geholt()); pg = seite(b, tuer=False); sammlungen(pg); quelle(pg, 'suche'); tippe(pg, 'Pergola'); da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 20", 15); pg.wait_for_timeout(900); i = next((i for i, t in enumerate(kacheln(pg)) if 'Erna' in t), 0); pg.click(f'#gpideen [data-id=suchbild][data-w="{i}"]')
         ok = da(pg, IDEE, 60); ck('without our service, and Flickr closed: the picture comes through Openverse and can be read', ok and lesbar(pg) and len(geholt()) == n and any(h == 'api.openverse.org' and '/thumb/' in p and a.get('full_size') == 'true' for h, p, a in GEFRAGT), GEFRAGT[-3:]); SAMMLUNG['flickr'] = True; pg.context.close()
