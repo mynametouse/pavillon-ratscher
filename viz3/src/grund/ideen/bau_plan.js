@@ -312,6 +312,8 @@ export const BAUPLAN = (() => {
         size: masse(roh.size) || null,
         view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
         guess: String(roh.guess || '').slice(0, 300),
+        // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
+        ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
         groups,
         parts,

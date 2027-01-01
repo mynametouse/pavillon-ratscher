@@ -20,18 +20,18 @@ export const IDAUFTRAG = (() => {
   const GANZ = (
     L,
     was
-  ) => `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, so that one can walk round it: its back, underside and inside too. The thing meant is the one in full colour. What is round it was faded by a program that cuts roughly: parts of the thing it missed (legs, wheels, a frame, a roof, ropes) belong to it all the same, other things and the ground do not.
+  ) => `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. Two pictures: the whole photo, then nearer.
 
 First think:
 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?
-2. Measure by what has a known size: seat 0.45 m high, table 0.74, arm rest 0.65, door 2.0, step 0.17, brick 0.24 x 0.07, hand 0.09 wide. What is nearer to the camera looks larger.
+2. Measure by what has a known size: seat 0.45 m high, table 0.74, arm rest 0.65, door 2.0, step 0.17, brick 0.24 x 0.07. Nearer looks larger.
 3. Count slats, panes, posts, spokes, stripes, cushions; compare the gaps with the parts.
 4. What must be behind, underneath, inside? Build it as such things are really made, with "seen": false.
-5. Large parts first, then what joins them, then the details that make it this very thing: profiles, handles, hinges, feet, cushions, patterns, wear, plants.
+5. Large parts first, then what joins them, then the details that make it this very thing: handles, hinges, feet, patterns, wear, plants.
 6. Check: every part touches another or the ground, together they are as large as "size", nothing is written twice.
 
 Answer with one JSON code block and nothing else:
-{"v":1,"name":"what it is, in ${L}, 1 to 4 words","size":[width,height,depth],"view":{"turn":degrees the camera stands to the right of its front (left: negative),"tilt":degrees above level},"guess":"one sentence in ${L}: what you assumed about the hidden sides","mats":{"a name":{...}},"groups":{"a name":[parts]},"parts":[parts]}
+{"v":1,"name":"what it is, in ${L}, 1 to 4 words","size":[width,height,depth],"view":{"turn":degrees the camera stands to the right of its front (left: negative),"tilt":degrees above level},"cut":"whole" or "part" in full colour,"guess":"one sentence in ${L}: what you assumed about the hidden sides","mats":{"a name":{...}},"groups":{"a name":[parts]},"parts":[parts]}
 
 Metres. Origin on the ground under its middle, x to the right, y up, z towards somebody who stands before its front.
 
