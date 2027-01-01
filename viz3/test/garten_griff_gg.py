@@ -133,10 +133,7 @@ with lib.browser() as b:
                moved and back and abs(back['x'] - x0) < 0.2 and abs(back['y'] - y0) < 0.2, json.dumps([it, back]))
             pg.keyboard.press('2')
             steps(3)
-            ck('the key 2 of the quick bar arms through the frame', J("GG.armiert") == {'art': 'bau', 'id': 'laube-veranda'}, json.dumps(J("GG.armiert")))
-            pg.keyboard.press('2')
-            steps(2)
-            ck('and again lets go', J("GG.armiert") is None, '')
+            ck('the number keys take up nothing (V78: the library is the only shelf)', J("GG.armiert") is None, json.dumps(J("GG.armiert")))
         except Exception as e:
             fehler('vogel', e)
 
@@ -154,7 +151,7 @@ with lib.browser() as b:
             best = J("GAME.step(0.05).best")
             hin = J("[!document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, !!document.querySelector('#gghin [data-hier]')]")
             ck('on foot armed: the preview stands ahead, the action says „… hier setzen“, the hint names the keys (no button that sets elsewhere)',
-               g['an'] and best == 'Gartenbank hier setzen' and hin[0] and 'Mausrad' in hin[1] and 'anfassen' not in hin[1] and not hin[2], json.dumps([g, best, hin], ensure_ascii=False))
+               g['an'] and best == 'Gartenbank hier setzen' and hin[0] and 'R dreht' in hin[1] and 'Mausrad' not in hin[1] and 'anfassen' not in hin[1] and not hin[2], json.dumps([g, best, hin], ensure_ascii=False))
             lib.shot(pg, OUT, 'b_fuss')
             page_shot('b_fuss')
             n0 = len(J("TST.items()"))
@@ -175,6 +172,9 @@ with lib.browser() as b:
             fa = J("GGGRIFF.S.fass && GGGRIFF.S.fass.c")
             best = J("GAME.step(0.05).best")
             print('note: offered by the game meanwhile:', best, flush=True)
+            # (V78: a click chooses it, then it is pulled)
+            lib.erst_klick(pg, p)
+            steps(3)
             pg.mouse.down()
             pg.mouse.move(p[0] - 70, p[1] + 4, steps=4)
             steps(4)

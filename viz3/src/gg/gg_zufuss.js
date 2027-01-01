@@ -705,11 +705,9 @@ export const GGZUFUSS = (() => {
       name = R.mitStuehlen(e.name, stuehle(g)),
       tun = (e.tun = nutzen(e)),
       T = [];
-    if (freieMaus()) {
-      T.push(taste('Klick', 'wählen'));
-      if (!e.oben && !e.fest && !e.nurWeg) T.push(taste('Ziehen', wortE(e)));
-    } else {
-      if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (freieMaus()) T.push(taste('Klick', 'wählen'));
+    else {
       if (e.fest) T.push('<span class="gg-zf-t">steht schon im Boden</span>');
       else if (!e.nurWeg) T.push(taste('Klick', wortE(e)));
       if (!e.fest && !e.nurWeg && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
@@ -1821,6 +1819,11 @@ export const GGZUFUSS = (() => {
     if (d.zieht) return void (d.e.oben && form(d.e.c)); // (given up under way with Esc: nothing is chosen)
     GGGRIFF.waehle(d.e.c);
     markDirty();
+    // (the first times: what one does with it now)
+    if (d.schaut && !d.e.oben && !d.e.fest && !d.e.nurWeg && (S.gewaehltN = (S.gewaehltN || 0) + 1) < 3) {
+      const k = d.e.k;
+      sage('Jetzt ziehen: Es kommt mit. R dreht, Entf nimmt es weg.', 6000, false, () => !!S.wahl && S.wahl.k === k);
+    }
   }
   // the browser took the pointer away (a gesture of its own, another window): what was pulled goes back. (Not the one lass() sends to the game.)
   function onCancel(e) {

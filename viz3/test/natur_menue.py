@@ -409,7 +409,7 @@ with lib.browser() as b:
             ck('the small plan folds to one line and is remembered', kl[1] < 40 and kl[2] is False, json.dumps(kl))
             pg.keyboard.press('g'); settle(4); time.sleep(0.4)
             g = J("({ t: Object.keys(MN.teile()), key: SAVE.get('pav-gg-nur-v1') })"); bild('61_fuss_nur')
-            ck('G on foot: only the garden and what one can do here; kept for the next visit', set(g['t']) <= {'ggnur', 'ggfoto', 'actrow'} and g['key'] == {'v': 1, 'fuss': True}, json.dumps(g))
+            ck('G on foot: only the garden and what one can do here; kept for the next visit', set(g['t']) <= {'ggnur', 'ggfoto', 'actrow', 'gg-zf'} and g['key'] == {'v': 1, 'fuss': True}, json.dumps(g))
             pg.keyboard.press('Tab'); lande()
             ck('back in the plan the menus are there (planning remembers for itself)', not E("GGNUR.an") and 'ggtop' in J("MN.teile()"), '')
             E("GG.ansicht('fuss')"); lande()

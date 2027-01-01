@@ -500,7 +500,8 @@ export const GGMASSE = (() => {
         tol = Math.min(tol, Math.hypot(H[i].s[0] - H[j].s[0], H[i].s[1] - H[j].s[1]) * 0.45);
     for (const h of H) {
       const d = Math.hypot(h.s[0] - mx, h.s[1] - my);
-      if (d <= tol) {
+      // (… nor than half the way to the middle: whoever takes a small one there wants it somewhere else, not wider)
+      if (d <= tol && d <= Math.hypot(h.s[0] - h.mitte[0], h.s[1] - h.mitte[1]) * 0.45) {
         tol = d;
         best = h;
       }

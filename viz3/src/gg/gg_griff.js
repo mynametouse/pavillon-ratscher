@@ -2187,6 +2187,7 @@ export const GGGRIFF = (() => {
     drehe,
     gewaehlt,
     waehle,
+    sagEs: () => sagEs(false),
     greife: () => greife(strahl(false)),
     verschiebe,
     nimm,

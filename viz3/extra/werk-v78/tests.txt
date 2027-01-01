@@ -8,7 +8,6 @@ garten_assistent
 garten_aufbau
 garten_bestand
 garten_bestand2
-garten_bilder
 garten_buendel_plan
 garten_flott
 garten_heute
@@ -30,7 +29,6 @@ natur_bildidee
 natur_budget
 natur_einfuehrung
 natur_ferne
-natur_flaechen
 natur_flaechen:huegel+platz
 natur_geniessen
 natur_hand

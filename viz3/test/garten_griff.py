@@ -716,8 +716,8 @@ with lib.browser() as b:
                 fa = J("GGGRIFF.S.fass && { c: GGGRIFF.S.fass.c, name: GGGRIFF.S.fass.name }")
                 best = J("GAME.step(0.05).best")
                 tafel = E("(e => (e && !e.hidden ? e.innerText.replace(/\\s+/g, ' ') : ''))(document.querySelector('.gg-zf-tafel'))")
-                ck('on foot, nothing armed: what the pointer rests on gets its line and a plate, „versetzen“ for a house; E does not take it up',
-                   fa and fa['c'] == {'art': 'bau', 'id': L1} and 'anfassen' not in str(best) and 'Laube mit Veranda' in tafel and 'versetzen' in tafel and E("(document.querySelector('#gggriff .gg-zf-u').getAttribute('d') || '').length") > 40, json.dumps([fa, best, tafel], ensure_ascii=False))
+                ck('on foot, nothing armed: what the pointer rests on gets its line and a plate, what a click does; E does not take it up',
+                   fa and fa['c'] == {'art': 'bau', 'id': L1} and 'anfassen' not in str(best) and 'Laube mit Veranda' in tafel and 'wählen' in tafel and E("(document.querySelector('#gggriff .gg-zf-u').getAttribute('d') || '').length") > 40, json.dumps([fa, best, tafel], ensure_ascii=False))
                 lib.shot(pg, OUT, 'm_angesehen')
                 # (V78) not chosen: pulling at it only looks round
                 y0w = E("GAME.P.yaw")
