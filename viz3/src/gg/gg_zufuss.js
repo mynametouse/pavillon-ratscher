@@ -705,11 +705,9 @@ export const GGZUFUSS = (() => {
       name = R.mitStuehlen(e.name, stuehle(g)),
       tun = (e.tun = nutzen(e)),
       T = [];
-    if (freieMaus()) {
-      T.push(taste('Klick', 'wählen'));
-      if (!e.oben && !e.fest && !e.nurWeg) T.push(taste('Ziehen', wortE(e)));
-    } else {
-      if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (freieMaus()) T.push(taste('Klick', 'wählen'));
+    else {
       if (e.fest) T.push('<span class="gg-zf-t">steht schon im Boden</span>');
       else if (!e.nurWeg) T.push(taste('Klick', wortE(e)));
       if (!e.fest && !e.nurWeg && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
@@ -1460,7 +1458,7 @@ export const GGZUFUSS = (() => {
   }
   // The first times on foot: how one goes and looks round, one line where the bar full of things was (Falko, 1.1.2027, 19:20: „diese inventarartige Ansicht … braucht es nicht für diese Art von
   // Objekten“), until one has done both. Three times at most
-  const FUSS = 'pav-gg-fuss-v1',
+  const FUSS = 'pav-gg-fuss-v2',
     LEHRE = { n: null, x: 0, y: 0, yaw: 0, weg: 0, dreh: 0, t: 0, an: false, genug: false },
     lehre = () => [taste('Pfeiltasten', 'gehen'), taste('Ziehen oder zwei Finger', 'umsehen'), taste('Klick', 'wählen')]; // prettier-ignore
   function lehrt(dt) {
@@ -1821,6 +1819,11 @@ export const GGZUFUSS = (() => {
     if (d.zieht) return void (d.e.oben && form(d.e.c)); // (given up under way with Esc: nothing is chosen)
     GGGRIFF.waehle(d.e.c);
     markDirty();
+    // (the first times: what one does with it now)
+    if (d.schaut && !d.e.oben && !d.e.fest && !d.e.nurWeg && (S.gewaehltN = (S.gewaehltN || 0) + 1) < 3) {
+      const k = d.e.k;
+      sage('Jetzt ziehen: Es kommt mit. R dreht, Entf nimmt es weg.', 6000, false, () => !!S.wahl && S.wahl.k === k);
+    }
   }
   // the browser took the pointer away (a gesture of its own, another window): what was pulled goes back. (Not the one lass() sends to the game.)
   function onCancel(e) {
@@ -2003,8 +2006,8 @@ export const GGZUFUSS = (() => {
     if (!c) return false;
     if (k === 'r') return e.repeat || wende(c, e.shiftKey ? 15 : 90, true) || true;
     if (k === 'delete' || k === 'backspace') return !e.repeat && weg(c);
-    // (the arrows walk, as everywhere: they push only what was put down a moment ago or chosen)
-    if (/^arrow/.test(k) && (S.nach || !S.da)) return schiebe(c, k) || true;
+    // (the arrows walk. Only where the mouse is caught, and W A S D do that, they push what was put down a moment ago or chosen)
+    if (/^arrow/.test(k) && HUD.LOCK.on && (S.nach || !S.da)) return schiebe(c, k) || true;
     return false;
   }
   const TASTEN = [
@@ -2108,7 +2111,7 @@ export const GGZUFUSS = (() => {
         order: 21,
         ansicht: ['fuss'],
         was: 'Drehen, weg',
-        wie: `${T('R')} dreht, was du ansiehst, ${T('Entf')} nimmt es weg. In der Hand und gleich danach rücken die Pfeile 10 cm.`,
+        wie: `${T('R')} dreht, was du angeklickt hast oder worauf du zeigst, ${T('Entf')} nimmt es weg.`,
         finger: '',
       });
     }

@@ -81,7 +81,8 @@ with lib.browser() as b:
         raf(2)
 
     def drag(p0, p1, n=6, alt=False):
-        pg.mouse.move(p0[0], p0[1])
+        lib.erst_klick(pg, p0)
+        steps(1)
         if alt:
             pg.keyboard.down('Alt')
         pg.mouse.down()

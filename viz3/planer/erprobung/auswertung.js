@@ -40,8 +40,8 @@ async function hole() {
   roh = alles;
 }
 const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true), dazu: id => id === 'claude' && nachbau() });
-// three things in one page: the answers, the functions, the accounts (#funktionen, #konten); the last two only where there is a database for them
-const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
+// four things in one page: the answers, who wants to test, the functions, the accounts (#anmeldungen, #funktionen, #konten); the last three only where there is a database for them
+const REITER = [['', 'Rückmeldungen'], ['anmeldungen', 'Anmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
 const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');
 addEventListener('hashchange', () => roh && zeige());
 async function oeffne() {

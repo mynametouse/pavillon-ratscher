@@ -129,7 +129,7 @@ with lib.browser() as b:
     def zieh(p0, p1, n=8, messen=None):
         """the real mouse from p0 to p1 (page pixels) in n steps; messen(k): called after every step, its values are returned"""
         out = []
-        pg.mouse.move(p0[0], p0[1])
+        lib.erst_klick(pg, p0)
         steps(2)
         pg.mouse.down()
         for k in range(1, n + 1):
