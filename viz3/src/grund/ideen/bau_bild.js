@@ -497,6 +497,52 @@ export const BAUBILD = (() => {
         },
       };
     },
+    // a clipped hedge, moss, what stands behind the leaves of a shrub: leaves over leaves, those that lie deeper in the dark
+    laub(m) {
+      const S = 512,
+        tile = [0.72, 0.72],
+        je = S / tile[0],
+        c = lin(m.color),
+        hoch = new Float32Array(S * S),
+        hell = new Float32Array(S * S).fill(0.16),
+        gelb = new Float32Array(S * S),
+        N = 3100,
+        // (broad near its foot, pointed at its tip)
+        rand = Float32Array.from({ length: 65 }, (_, i) => sin(PI * (i / 64) ** 0.8) ** 0.85);
+      for (let i = 0; i < N; i++) {
+        const k = i / N,
+          [x0, y0, w] = [zufall(i, 1) * S, zufall(i, 2) * S, zufall(i, 3) * 2 * PI],
+          l = (0.03 + 0.014 * zufall(i, 4)) * je,
+          b = l * (0.25 + 0.08 * zufall(i, 5)),
+          licht = (0.3 + 0.95 * k ** 1.3) * (0.82 + 0.36 * zufall(i, 6)),
+          g = zufall(i, 7) - 0.5,
+          [cw, sw, r] = [sin(w + PI / 2), sin(w), (l >> 1) + 1];
+        for (let y = -r; y <= r; y++)
+          for (let x = -r; x <= r; x++) {
+            const s = (x * cw + y * sw) / l + 0.5;
+            if (s <= 0 || s >= 1) continue;
+            const q = abs(y * cw - x * sw) / (b * rand[(s * 64) | 0] + 1e-6);
+            if (q >= 1) continue;
+            const o = ((floor(y0) + y + S) % S) * S + ((floor(x0) + x + S) % S);
+            hoch[o] = 0.01 * k + 0.0022 * (1 - q * q) + 0.0014 * abs(q - 0.5);
+            hell[o] = licht * (q < 0.12 ? 1.14 : 0.94 + 0.1 * q) * (0.84 + 0.28 * s);
+            gelb[o] = g;
+          }
+      }
+      const mitte = hell.reduce((a, v) => a + v, 0) / hell.length;
+      return {
+        tile,
+        rau: 0.72,
+        P(x, y, P) {
+          const o = (floor(y * je) % S) * S + (floor(x * je) % S),
+            h = hell[o] / mitte;
+          P[0] = hoch[o];
+          P[1] = c[0] * h * (1 + 0.3 * gelb[o]);
+          P[2] = c[1] * h;
+          P[3] = c[2] * h * (1 - 0.34 * gelb[o]);
+        },
+      };
+    },
   };
   function welches(m) {
     const p = m.pattern;
@@ -515,6 +561,7 @@ export const BAUBILD = (() => {
     if (m.kind === 'metal') return MUSTER.blech(m);
     if (m.kind === 'straw') return MUSTER.halme(m);
     if (m.kind === 'soil') return MUSTER.erde(m);
+    if (m.kind === 'leaves') return MUSTER.laub(m);
     return null;
   }
   function male(m, seite = 512) {
@@ -557,5 +604,6 @@ export const BAUBILD = (() => {
     }
     return { b, h, tile: [tw, th], farbe, normal, rau: W.rau, metall: W.metall || 0 };
   }
-  return { male, fugen, lin };
+  // the leaves that stand behind those of a plant: half as bright as white, their colour comes from every point of it (bau_form.js kern)
+  return { male, fugen, lin, LAUB: { kind: 'leaves', color: 'bcbcbc' } };
 })();

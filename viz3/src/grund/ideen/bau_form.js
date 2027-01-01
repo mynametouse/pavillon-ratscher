@@ -566,23 +566,47 @@ export const BAUFORM = (() => {
   }
 
   // ---------------- what has grown or was modelled ----------------
+  // of those rings only the ones without which the body would be another by more than e
+  function ringe(R, e) {
+    const Q = R.map(r => [r[0], r[1], r[2], r[3] / 2, r[4] / 2, (r[5] * max(r[3], r[4])) / 5, (r[6] * PI * max(r[3], r[4])) / 360]), // prettier-ignore
+      weit = (a, b) => hypot(...Q[a].map((v, k) => v - Q[b][k])),
+      weg = [0],
+      L = [R[0]];
+    for (let i = 1; i < R.length; i++) weg.push(weg[i - 1] + max(1e-9, weit(i, i - 1)));
+    for (let a = 0, b; a < R.length - 1; a = b) {
+      b = a + 1;
+      for (let c = a + 2; c < R.length; c++) {
+        let ab = 0;
+        for (let i = a + 1; i < c; i++) {
+          const t = (weg[i] - weg[a]) / (weg[c] - weg[a]);
+          ab = max(ab, hypot(...Q[i].map((v, k) => v - Q[a][k] * (1 - t) - Q[c][k] * t)));
+        }
+        if (ab > e) break;
+        b = c;
+      }
+      L.push(R[b]);
+    }
+    return L;
+  }
   function haut({ axis, rings }, fein) {
     const N = neu(),
       gross = max(...rings.map(r => max(r[3], r[4]))),
       lang = rings.reduce((s, r, i) => s + (i ? fern(r, rings[i - 1]) : 0), 0),
       // between the rings: every number of them runs along a smooth curve
-      R = [],
+      alle = [],
       m = rings.length,
       k = max(1, min(8, round(((lang / (m - 1) / max(0.01, gross)) * 10 + 2) * fein)));
     for (let i = 0; i < m - 1; i++) {
       const Q = [rings[max(0, i - 1)], rings[i], rings[i + 1], rings[min(m - 1, i + 2)]];
       for (let j = 0; j < k; j++) {
         const t = j / k;
-        R.push(Q[1].map((_, e) => 0.5 * (2 * Q[1][e] + (Q[2][e] - Q[0][e]) * t + (2 * Q[0][e] - 5 * Q[1][e] + 4 * Q[2][e] - Q[3][e]) * t * t + (3 * Q[1][e] - Q[0][e] - 3 * Q[2][e] + Q[3][e]) * t ** 3))); // prettier-ignore
+        alle.push(Q[1].map((_, e) => 0.5 * (2 * Q[1][e] + (Q[2][e] - Q[0][e]) * t + (2 * Q[0][e] - 5 * Q[1][e] + 4 * Q[2][e] - Q[3][e]) * t * t + (3 * Q[1][e] - Q[0][e] - 3 * Q[2][e] + Q[3][e]) * t ** 3))); // prettier-ignore
       }
     }
-    R.push(rings[m - 1]);
-    const n = max(10, round((16 + 24 * min(1, gross)) * fein)),
+    alle.push(rings[m - 1]);
+    const R = ringe(alle, max(0.0005, 0.009 * gross) / fein),
+      // (a beak, a finger: round with few sides)
+      n = max(8, round((16 + 24 * min(1, gross)) * min(1, 0.55 + 2.2 * gross) * fein)),
       // (the same way round at every height: on a cone the grain would run aslant)
       um = PI * max(...rings.map(r => abs(r[3]) + abs(r[4]))),
       // across: [width, depth] of a ring lie along these
@@ -622,7 +646,7 @@ export const BAUFORM = (() => {
     const N = neu(),
       g = max(w, h, d),
       // (a coal, a pebble: round with few sides; a boulder needs them)
-      n = max(8, round((7 + 65 * min(0.12, g) + 28 * max(0, min(1, g) - 0.12)) * fein)),
+      n = max(7, round((5 + 82 * min(0.12, g) + 28 * max(0, min(1, g) - 0.12)) * fein)),
       m = max(4, round(n / 2)),
       J = [];
     for (let j = 0; j <= m; j++)
@@ -709,6 +733,38 @@ export const BAUFORM = (() => {
       viereck(N, J[a], J[a + 1], J[a + 4], J[a + 3]);
     } // prettier-ignore
   }
+  // what stands behind the leaves of a shrub: an uneven body of few triangles with leaves drawn on it (bau_bild.js LAUB), so nobody sees through the plant
+  function kern(R, h, k, gross, c, rnd) {
+    const N = { ...neu(), far: [] },
+      W = new Map(),
+      n = 3,
+      f = 0.036 / gross;
+    for (let s = 0; s < 6; s++) {
+      const a = s >> 1,
+        [b, d] = [(a + 1) % 3, (a + 2) % 3],
+        J = [];
+      for (let i = 0; i <= n; i++)
+        for (let j = 0; j <= n; j++) {
+          const q = [0, 0, 0];
+          q[a] = s % 2 ? 1 : -1;
+          q[b] = tan(((2 * i) / n - 1) * (PI / 4));
+          q[d] = tan(((2 * j) / n - 1) * (PI / 4));
+          const r = eins(q),
+            key = r.map(v => round(v * 50)).join(),
+            [z, g] = W.get(key) || W.set(key, [k * rnd(0.9, 1.04), rnd(0.5, 0.8)]).get(key),
+            p = [r[0] * R[0] * z * 0.92, h * (0.48 + 0.48 * r[1] * z), r[2] * R[1] * z * 0.92];
+          J.push(punkt(N, p, eins([r[0] / R[0], r[1] / (h / 2), r[2] / R[1]]), p[b] * f, p[d] * f));
+          // (the picture is half as bright as its leaves)
+          N.far.push(...c.map(v => v * 2 * g * (1 + 0.3 * r[1])));
+        }
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+          const o = i * (n + 1) + j;
+          viereck(N, J[o], J[o + 1], J[o + n + 2], J[o + n + 1]);
+        }
+    }
+    return N;
+  }
   function pflanze({ kind, size: [w, h, d], color, bloom, leaf }, rnd, fein) {
     const N = { ...neu(), far: [] },
       c = lin(color),
@@ -751,10 +807,10 @@ export const BAUFORM = (() => {
           s = rnd(0, 1) ** 0.6,
           r = [sin(a), 0, cos(a)],
           p = [r[0] * R[0] * 0.25 * s, 0, r[2] * R[1] * 0.25 * s],
-          // (half of the way out it leans, half of it hangs)
-          aus = ((hypot(R[0] * r[0], R[1] * r[2]) * (0.3 + 0.6 * s - 0.25 * s)) / h) * 0.5,
+          // (a third of the way out it leans, two thirds of it hang over)
+          aus = (hypot(R[0] * r[0], R[1] * r[2]) * (0.12 + 0.72 * s)) / h,
           g = rnd(0.75, 1.15);
-        blatt(N, p, dazu(hoch, r, aus), r.map(q => -q), h * rnd(0.72, 1.02), max(0.004, weit * 0.018), -aus, hell(0.55 * g), hell(1.1 * g), 4, 0.5); // prettier-ignore
+        blatt(N, p, dazu(hoch, r, aus * 0.36), r.map(q => -q), h * rnd(0.72, 1.02), max(0.004, weit * 0.016), -aus * 0.64, hell(0.55 * g), hell(1.1 * g), 4, 0.5); // prettier-ignore
       }
       if (b) for (let i = 0; i < n(7); i++) bluete(N, [rnd(-1, 1) * R[0] * 0.5, h * rnd(0.9, 1.1), rnd(-1, 1) * R[1] * 0.5], weit * 0.05, b, rnd); // prettier-ignore
     } else {
@@ -763,15 +819,17 @@ export const BAUFORM = (() => {
         gross =
           leaf ||
           max(0.02, min(0.11, (kind === 'shrub' ? 0.11 : 0.15) * (flach ? max(w, h) * 0.35 : min(weit, h * 1.6)))),
-        flaechen = PI * (R[0] * R[1] + (R[0] + R[1]) * h * 0.8),
-        Z = min(n(900), max(n(36), round((flaechen / (gross * gross)) * 1.9 * fein)));
+        flaechen = PI * (R[0] * R[1] + (R[0] + R[1]) * h * 0.8);
+      const innen = { shrub: 0.94, flower: 0.86, herb: 0.66 }[kind] || 0,
+        Z = min(n(innen ? 600 : 900), max(n(36), round((flaechen / (gross * gross)) * (innen ? 1.25 : 1.9) * fein)));
+      if (innen) N.kern = kern(R, h, innen, gross, c, rnd);
       for (let i = 0; i < Z; i++) {
         const t = (i + 0.5) / Z,
           a = i * 2.39996 + rnd(-0.2, 0.2),
           y = flach ? rnd(-1, 1) : 1 - 1.75 * t,
           q = sqrt(max(0, 1 - y * y)),
           r = flach ? [rnd(-1, 1), y, rnd(-0.2, 1)] : [q * sin(a), y, q * cos(a)],
-          tiefe = rnd(0, 1) ** 2 * 0.3,
+          tiefe = innen ? rnd(0, 0.15) : rnd(0, 1) ** 2 * 0.3,
           p = [
             r[0] * R[0] * (1 - tiefe) * 0.92,
             h * (0.5 + 0.5 * y * (1 - tiefe)) * 0.96 + 0.01,
@@ -884,10 +942,8 @@ export const BAUFORM = (() => {
       const V = F.get(s.q);
       if (V.length < (s.is === 'plant' ? 5 : 1))
         V.push(form(s.q, art, rnd, stufe, muster ? BAUBILD.fugen(m) : null, muster));
-      const N = V[s.is === 'plant' ? floor(rnd(0, V.length - 0.001)) : 0],
+      const K = V[s.is === 'plant' ? floor(rnd(0, V.length - 0.001)) : 0],
         M = s.M,
-        T = Z.get(mat) || Z.set(mat, { mat, pos: [], nor: [], uv: [], far: [], idx: [] }).get(mat),
-        o = T.pos.length / 3,
         // (the columns of its inverse, turned over: how normals go)
         [a, b, c] = [M.slice(0, 3), M.slice(3, 6), M.slice(6, 9)],
         Q = [kreuz(b, c), kreuz(c, a), kreuz(a, b)],
@@ -895,21 +951,31 @@ export const BAUFORM = (() => {
         dreht = det < 0 ? -1 : 1,
         hell = s.is === 'plant' || LICHT.has(art) ? 1 : rnd(0.9, 1.07),
         [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)],
-        seite = art === 'wood' && !muster && (N.seiten = N.seiten || seiten(N)),
+        seite = art === 'wood' && !muster && (K.seiten = K.seiten || seiten(K)),
         brett = seite && bretter(seite, rnd);
-      for (let i = 0; i < N.pos.length; i += 3) {
-        const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
-          [u, v, w] = [N.nor[i], N.nor[i + 1], N.nor[i + 2]],
-          nn = eins([0, 1, 2].map(e => (Q[0][e] * u + Q[1][e] * v + Q[2][e] * w) * dreht));
-        T.pos.push(a[0] * x + b[0] * y + c[0] * z + M[9], a[1] * x + b[1] * y + c[1] * z + M[10], a[2] * x + b[2] * y + c[2] * z + M[11]); // prettier-ignore
-        T.nor.push(...nn);
-        const [f, d] = brett ? brett[seite.wer[i / 3]] : [1, du];
-        T.uv.push(N.uv[(i / 3) * 2] * f + d, N.uv[(i / 3) * 2 + 1] + dv);
-        if (N.far) T.far.push(N.far[i], N.far[i + 1], N.far[i + 2]);
-        else T.far.push(hell, hell, hell);
+      for (const [N, wo] of K.kern
+        ? [
+            [K, mat],
+            [K.kern, '·k'],
+          ]
+        : [[K, mat]]) {
+        // prettier-ignore
+        const T = Z.get(wo) || Z.set(wo, { mat: wo, pos: [], nor: [], uv: [], far: [], idx: [] }).get(wo),
+          o = T.pos.length / 3;
+        for (let i = 0; i < N.pos.length; i += 3) {
+          const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
+            [u, v, w] = [N.nor[i], N.nor[i + 1], N.nor[i + 2]],
+            nn = eins([0, 1, 2].map(e => (Q[0][e] * u + Q[1][e] * v + Q[2][e] * w) * dreht));
+          T.pos.push(a[0] * x + b[0] * y + c[0] * z + M[9], a[1] * x + b[1] * y + c[1] * z + M[10], a[2] * x + b[2] * y + c[2] * z + M[11]); // prettier-ignore
+          T.nor.push(...nn);
+          const [f, d] = brett ? brett[seite.wer[i / 3]] : [1, du];
+          T.uv.push(N.uv[(i / 3) * 2] * f + d, N.uv[(i / 3) * 2 + 1] + dv);
+          if (N.far) T.far.push(N.far[i], N.far[i + 1], N.far[i + 2]);
+          else T.far.push(hell, hell, hell);
+        }
+        for (let i = 0; i < N.idx.length; i += 3) T.idx.push(N.idx[i] + o, N.idx[i + (det < 0 ? 2 : 1)] + o, N.idx[i + (det < 0 ? 1 : 2)] + o); // prettier-ignore
+        n += N.idx.length / 3;
       }
-      for (let i = 0; i < N.idx.length; i += 3) T.idx.push(N.idx[i] + o, N.idx[i + (det < 0 ? 2 : 1)] + o, N.idx[i + (det < 0 ? 1 : 2)] + o); // prettier-ignore
-      n += N.idx.length / 3;
     }
     return { L: [...Z.values()], n };
   }
@@ -975,7 +1041,7 @@ export const BAUFORM = (() => {
       merk = new Map();
     for (const t of L) {
       const art = (plan.mats[t.mat] || {}).kind;
-      if (LICHT.has(art)) continue;
+      if (LICHT.has(art) || t.mat === '·k') continue;
       for (let i = 0; i < t.pos.length; i += 3) {
         const p = t.pos.slice(i, i + 3),
           n = t.nor.slice(i, i + 3),
