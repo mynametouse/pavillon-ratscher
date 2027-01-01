@@ -19,6 +19,7 @@
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory                 IDAUGE.vonVorn(): what is under way is given up, the next question
 //                                         gets a program of its own, also after one that could not start (somebody tries once more)
 import { GERAET } from '../../boot/geraet.js';
+import { HAEPPCHEN } from '../../core/haeppchen.js';
 import { BASE } from '../../core/head.js';
 import { IDBILD } from './id_bild.js';
 import { IDORT } from './id_ort.js';
@@ -69,11 +70,15 @@ export const IDAUGE = (() => {
     const w = arbeiter(P);
     if (!w) return Promise.resolve(null);
     clearTimeout(P.uhr);
-    return new Promise(gut => {
-      const nr = ++S.nr;
-      P.offen.set(nr, gut);
-      w.postMessage({ ...m, nr }, t);
-    });
+    // (somebody waits for the window: where the processor draws the garden behind it, that rests meanwhile)
+    return HAEPPCHEN.arbeit(
+      new Promise(gut => {
+        const nr = ++S.nr;
+        P.offen.set(nr, gut);
+        w.postMessage({ ...m, nr }, t);
+      }),
+      true
+    );
   }
   function schau(c, { eng = false } = {}) {
     const px = IDBILD.px(c);
