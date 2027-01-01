@@ -421,6 +421,73 @@ export const BAUPASST = (() => {
     }
     return s / 2;
   }
+  // which way the lines run in it: slats across or upright, a brace, a lattice. How many there are and where exactly each one lies hardly ever fits, the way they run does
+  //   gruen: which of its materials are leaves (they run anyhow)      → −1 … 1: against each other … just the same (0: nothing to be said)
+  const ZELLE = 9;
+  // (what lies inside of it, its openings too, two points away from its edge)
+  function innen(da, b, h) {
+    const oben = new Uint8Array(b),
+      V = new Uint8Array(b * h),
+      I = new Uint8Array(b * h);
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && !da(j * b + l)) l++;
+      while (r > l && !da(j * b + r)) r--;
+      for (let i = l; i <= r; i++) if (da(j * b + i)) oben[i] = V[j * b + i] = 1; else if (oben[i]) V[j * b + i] = 1; // prettier-ignore
+    }
+    for (let j = 2; j < h - 2; j++)
+      for (let i = 2; i < b - 2; i++) {
+        const k = j * b + i;
+        if (V[k] && V[k - 2] && V[k + 2] && V[k - 2 * b] && V[k + 2 * b]) I[k] = 1;
+      }
+    return I;
+  }
+  // (in every cell: how strongly it changes there, and across which direction – as an arrow of twice the angle, so that up and down are one)
+  function lauf(g, I, { b, h }) {
+    const [m, n] = [Math.ceil(b / ZELLE), Math.ceil(h / ZELLE)],
+      L = new Float32Array(m * n * 3),
+      Z = new Uint16Array(m * n);
+    for (let j = 1; j < h - 1; j++)
+      for (let i = 1; i < b - 1; i++) {
+        const k = j * b + i;
+        if (!I[k]) continue;
+        const [x, y] = g(k),
+          c = ((j / ZELLE) | 0) * m + ((i / ZELLE) | 0);
+        ((L[c * 3] += x * x - y * y), (L[c * 3 + 1] += 2 * x * y), (L[c * 3 + 2] += x * x + y * y), Z[c]++);
+      }
+    const E = [];
+    for (let c = 0; c < m * n; c++) {
+      if (Z[c] < (ZELLE * ZELLE) / 4) Z[c] = 0;
+      else E.push(L[c * 3 + 2] / Z[c]);
+    }
+    const ab = E.length ? max(1e-6, E.sort((p, q) => p - q)[Math.floor(E.length * 0.7)]) : 1;
+    for (let c = 0; c < m * n; c++) {
+      if (!Z[c]) continue;
+      const e = L[c * 3 + 2] / Z[c],
+        w = e > 1e-9 ? min(1, e / ab) / L[c * 3 + 2] : 0;
+      ((L[c * 3] *= w), (L[c * 3 + 1] *= w));
+    }
+    return { L, Z };
+  }
+  function strich(H, q, F, gruen = []) {
+    const { b, h, A, C } = F,
+      hell = k => 0.3 * C[k * 3] + 0.59 * C[k * 3 + 1] + 0.11 * C[k * 3 + 2];
+    F.lauf = F.lauf || lauf(k => [hell(k + 1) - hell(k - 1), hell(k + b) - hell(k - b)], innen(k => A[k] > 0.5, b, h), F); // prettier-ignore
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      T = F.tief,
+      ton = k => (S[k] < 0 ? 0 : 0.4 + 0.6 * ((S[k] * 0.618) % 1)),
+      weit = (k, l) => (S[k] < 0 && S[l] < 0 ? 0 : S[k] < 0 ? 1 : S[l] < 0 ? -1 : max(-1, min(1, (T[k] - T[l]) / (0.05 * T[k])))), // prettier-ignore
+      B = lauf(k => [ton(k + 1) - ton(k - 1) + weit(k - 1, k + 1), ton(k + b) - ton(k - b) + weit(k - b, k + b)], innen(k => S[k] >= 0, b, h).map((v, k) => (v && !(S[k] >= 0 && gruen[(S[k] / 6) | 0]) ? 1 : 0)), F); // prettier-ignore
+    let [s, p, r, n] = [0, 0, 0, 0];
+    for (let c = 0; c < B.Z.length; c++) {
+      if (!B.Z[c] || !F.lauf.Z[c]) continue;
+      const [u, v, x, y] = [F.lauf.L[c * 3], F.lauf.L[c * 3 + 1], B.L[c * 3], B.L[c * 3 + 1]];
+      ((s += u * x + v * y), (p += u * u + v * v), (r += x * x + y * y), n++);
+    }
+    return n < 6 || p < 0.2 || r < 0.2 ? 0 : s / sqrt(p * r);
+  }
   // the outline made ready for that, from rough to exact
   function platz(M, { breit, hoch, px }) {
     const F = [feld(M, breit, hoch, 40, 2), feld(M, breit, hoch, 54, 2, px), feld(M, breit, hoch, 84, 1, px), feld(M, breit, hoch, 120, 0, px)]; // prettier-ignore
@@ -834,5 +901,6 @@ export const BAUPASST = (() => {
     grob,
     fein,
     guete,
+    strich,
   };
 })();

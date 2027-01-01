@@ -19,7 +19,7 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), stoff: E.L.map(t => /^(cloth|fabric|cushion)$/.test((plan.mats[t.mat] || {}).kind)), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
+      DA.set(k, E && E.dreiecke ? { plan, mass: [0, 1, 2].map(e => E.box[e + 3] - E.box[e]), H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), stoff: E.L.map(t => /^(cloth|fabric|cushion)$/.test((plan.mats[t.mat] || {}).kind)), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
     }
     return DA.get(k);
   }
@@ -36,8 +36,13 @@ export const BAUWAHL = (() => {
     const d = BAUPASST.anders(H, stoff, q, P.F[2]);
     return d < 0 ? 0 : d < 0.045 ? -0.3 : d > 0.08 ? 0.01 : 0;
   };
+  // (slats across or upright: which way the lines run, and whether it blooms, is looked at once it stands there)
+  const LAUF = 0.2;
+  const dazu = (K, s, P) => ((s.w += bluete(K, s.q, P) + LAUF * BAUPASST.strich(K.H, s.q, P.F[3], K.gruen)), s);
   // (two ways to stand there, far from each other)
   const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25; // prettier-ignore
+  // (taller or broader than the other: a lamp with two arms, a trampoline without its net)
+  const waechst = (A, B) => A.mass.some((v, e) => Math.abs(Math.log(v / B.mass[e])) > 0.1);
   // (a height in between, as a part of the whole height)
   const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
   function waehle(buch, nah, foto, { wort = {}, zuerst = 9, dann = 3 } = {}) {
@@ -71,16 +76,21 @@ export const BAUWAHL = (() => {
     L = L.slice(0, dann).map(e => {
       // other measures first, then one detail after the other, as it stands there
       let { wahl, K } = e,
-        r = BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) });
-      r.w += bluete(K, r.q, P);
+        r = dazu(K, BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) }), P); // prettier-ignore
       let k0 = kissen(K, r.q, P);
       for (const k of Object.keys(e.m.vary || {})) {
         let best = null;
         for (const a of BAUMUSTER.andere(e.m, wahl, k)) {
           const Q = koerper(e.m, a);
           if (!Q) continue;
-          const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
-          s.w += bluete(Q, s.q, P);
+          let s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
+          // (then it stands there differently too: where, is looked for from the beginning)
+          for (const g of waechst(Q, K) ? BAUPASST.grob(Q.H, P).slice(0, 1) : []) {
+            const f = BAUPASST.fein(Q.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 }),
+              n = BAUPASST.fein(Q.H, P, f.q, { stufe: 2, m: 8, weit: 0.5, zuege: 60, knoten: knoten(e.m, Q.H) });
+            if (n.w > s.w) s = n;
+          }
+          dazu(Q, s, P);
           const k1 = kissen(Q, s.q, P);
           if (!best || s.w + k1 > best.s.w + best.k1) best = { s, a, Q, k1 };
         }
@@ -93,7 +103,7 @@ export const BAUWAHL = (() => {
     const e = L[0],
       k = knoten(e.m, e.K.H);
     for (const o of e.R.slice(1)) {
-      const s = BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k });
+      const s = dazu(e.K, BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k }), P); // prettier-ignore
       if (s.w > e.r.w) e.r = s;
     }
     const r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
