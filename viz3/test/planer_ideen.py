@@ -4,13 +4,14 @@
 #   brett   the link of a public board, whose pictures may only be shown, as Pinterest has it; one of them copied by hand; a screenshot of the whole board; a board nobody may see
 #   insta   the link of an Instagram post, and what one cuts out of the screen; a 3D file (GLB)
 #   haus    the greenhouse of old windows: from words to the house itself in the garden, on another device too
-#   handy   the same window for a finger
+#   raum    one thing of a picture in three dimensions: it turns in the window, stands in the garden, is still there after a reload
+#   handy   the same window for a finger; what has to be loaded for three dimensions is asked about first
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen:bild          (needs the website's pictures and models: extra/planer-ideen/tests.txt)
 import sys, os, re, json, math, struct, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); BILDER = os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder')
-TEILE = lib.parts(['bild', 'brett', 'insta', 'haus', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
+TEILE = lib.parts(['bild', 'brett', 'insta', 'haus', 'raum', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
 foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 PIN, INSTA = 'https://de.pinterest.com/test/terrasse/', 'https://www.instagram.com/p/DAbc_12-x/'
 BRETT = [('ecke-haengematte-tag', ''), ('ecke-abendbank-tag', ' '), ('v-rosengarten-tag', 'Rosengarten mit Kletterrosen'), ('ecke-rosenbogen-tag', 'Rosenbogen mit Bank'), ('ecke-grillabend-tag', ''), ('ecke-teich-tag', 'Ideen')] # (more than half of the pins of a usual board say nothing)
@@ -73,6 +74,7 @@ an = lambda pg: pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-mark
 dinge = lambda pg: pg.evaluate("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)")
 fremd = lambda: [u for _, u, _ in NETZ if not re.match(r'(https?://localhost|data:|blob:)', u)]
 HAND = "GGSZENEN.faengt()"
+BANK = (.5, .6) # (where the bench is in ecke-abendbank-tag, as the window crops it)
 def stell(pg, knopf):
     """into the hand, and down where it is proposed – two clicks on the same button"""
     pg.click(f'#gpideen [data-id={knopf}]'); pg.wait_for_function(HAND); pg.wait_for_function(f"/Hier hinstellen/.test(document.querySelector('#gpideen [data-id={knopf}]')?.innerText)")
@@ -125,7 +127,7 @@ with lib.browser() as b:
         pg.click('#gpideen .gp-id-l [data-id=auf]'); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b')
         r = wo(pg, '#gpideen .gp-id-bild'); pg.mouse.click(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); bild(pg, '4-ausgeschnitten')
         K = pg.evaluate("[...document.querySelectorAll('#gpideen [data-id=dwahl]')].map(e => e.innerText.trim())"); ck('a click in the picture cuts the thing out: this very one, or some of its kind from the library', K[0] == 'Genau dieses' and len(K) >= 2, K)
-        pg.locator('#gpideen [data-id=dwahl]').first.click(); pg.wait_for_selector('#gpideen [data-dhoehe]'); stell(pg, 'dhin'); d = dinge(pg); pg.wait_for_function("IDEEN.eigen.L.length === 1"); bild(pg, '5-genau-dieses')
+        pg.locator('#gpideen [data-id=dwahl]').first.click(); pg.click('#gpideen [data-id=dart][data-w=figur]'); pg.wait_for_selector('#gpideen [data-dhoehe]'); stell(pg, 'dhin'); d = dinge(pg); pg.wait_for_function("IDEEN.eigen.L.length === 1"); bild(pg, '5-genau-dieses')
         ck('„Genau dieses“ stands in the garden as a thing of its own', len(d) == 1 and re.match(r'eigen-[rfg]', d[0]), d); nr = d[0].split('-')[-1]
         S = speicher(pg); ck('all of it lies under the planner’s own names, no picture among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S))
         pg.click('[data-entw=A]'); pg.click('[data-akt=teilen]'); pg.wait_for_selector('dialog[open] [data-tu=datei]:not([disabled])')
@@ -179,14 +181,29 @@ with lib.browser() as b:
         pg.wait_for_function(HAUS.replace('return G', 'return G.length >= 7')); n = pg.evaluate(HAUS); ck('… as it is, with frames, panes and pots, light enough', 30000 < sum(n) < 46000, n)
         ck('it says what it is', pg.evaluate("id => GBINNEN.ding(id).name", H[0]) == 'Gewächshaus aus alten Fenstern', H); ck('nothing went anywhere', not fremd(), fremd()[:3]); S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); pg.context.close()
 
+    if 'raum' in TEILE:
+        TIEF = lambda: [u for _, u, _ in NETZ if '/blick/tiefe-' in u]
+        NETZ.clear(); pg = seite(b); ruhe(pg); bringe(pg, 'paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); ck('a picture alone does not fetch the large network', not TIEF())
+        r = wo(pg, '#gpideen .gp-id-bild'); pg.mouse.click(r['x'] + r['width'] * BANK[0], r['y'] + r['height'] * BANK[1]); pg.wait_for_selector('#gpideen .gp-id-stueck.wird [role=status]'); ck('a tap: this very thing is made in three dimensions, and the window says so', 'räumlich' in pg.inner_text('#gpideen .gp-id-stueck'), pg.inner_text('#gpideen')); bild(pg, '14-wird')
+        pg.wait_for_function("['da', 'nichts'].includes(IDEEN.ding.S.raum)"); K = pg.evaluate("(S => ({ raum: S.raum, was: S.was, mass: S.K && S.K.mass, n: S.K && S.K.idx.length / 3, hinten: S.K && S.K.hinten, nan: S.K && S.K.pos.some(v => !Number.isFinite(v)) }))(IDEEN.ding.S)")
+        ck('there is a body: as tall as such things are, light enough', K['raum'] == 'da' and .6 < K['mass'][1] < 1.2 and .8 < K['mass'][0] < 3 and .2 < K['mass'][2] < 2 and 2000 < K['n'] < 22000 and not K['nan'], json.dumps(K)); ck('its network came once, from the planner itself', len(TIEF()) == 1 and not fremd(), [TIEF(), fremd()[:3]])
+        pg.wait_for_selector('#gpideen canvas.dreht[data-winkel]'); w = pg.evaluate("document.querySelector('canvas.dreht').dataset.winkel"); pg.wait_for_function("w => document.querySelector('canvas.dreht').dataset.winkel !== w", arg=w); ck('it turns by itself', True); bild(pg, '15-dreht')
+        r = wo(pg, 'canvas.dreht'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + 90); pg.mouse.down(); pg.mouse.move(r['x'] + r['width'] / 2 - 90, r['y'] + 90, steps=3); pg.mouse.up(); pg.wait_for_timeout(700); w = pg.evaluate("document.querySelector('canvas.dreht').dataset.winkel"); pg.wait_for_timeout(500); ck('whoever takes hold of it turns it, and it stays so', pg.evaluate("document.querySelector('canvas.dreht').dataset.winkel") == w, w)
+        ck('what the picture does not show is called a guess', 'geraten' in pg.inner_text('#gpideen')); stell(pg, 'dhin'); d = dinge(pg); ck('two clicks, and it stands in the garden', len(d) == 1 and d[0].startswith('eigen-m'), d); nr = d[0].split('-')[-1]
+        pg.wait_for_function("n => { let g = 0; GAME.scene.traverse(o => { if (o.isMesh && o.material && o.material.name === 'eigen' && o.material.map) g = Math.max(g, o.geometry.index.count / 3); }); return g > 2000; }", arg=0); ck('… with the picture on it', True); bild(pg, '16-steht')
+        pg.click('#gpideen [data-id=dart][data-w=flach]'); pg.wait_for_function("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).some(m => m.d.startsWith('eigen-f'))"); pg.click('#gpideen [data-id=dart][data-w=raum]'); pg.wait_for_function("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).some(m => m.d.startsWith('eigen-m'))"); ck('another form, and back again, where it stands', len(dinge(pg)) == 1, dinge(pg))
+        S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); ck('nothing went anywhere', not fremd() and all(m == 'GET' for m, _, _ in NETZ), fremd()[:3])
+        pg.goto(pg.url); drin(pg); pg.wait_for_function(f"IDEEN.eigen.von('{nr}')"); q = pg.evaluate(f"(async () => {{ const R = IDEEN.eigen.von('{nr}'), G = await new Promise(ja => GBINNEN.ding(IDEEN.eigen.id(R)).macht(ja)); let n = 0; G.traverse(o => o.isMesh && (n += o.geometry.index.count / 3)); return [R.raum, R.bild && R.bild.size > 500, n]; }})()"); ck('after a reload it is still there, body and picture', q[0] is True and q[1] and q[2] > 2000, q); pg.context.close()
+
     if 'handy' in TEILE:
-        pg = seite(b, 390, 780, is_mobile=True, has_touch=True); ruhe(pg); pg.evaluate('IDEEN.zeige(true)'); pg.wait_for_selector('#gpideen .gp-id-wege li'); pg.wait_for_timeout(400); t = pg.inner_text('#gpideen'); bild(pg, '11-handy')
+        NETZ.clear(); pg = seite(b, 390, 780, is_mobile=True, has_touch=True); ruhe(pg); pg.evaluate('IDEEN.zeige(true)'); pg.wait_for_selector('#gpideen .gp-id-wege li'); pg.wait_for_timeout(400); t = pg.inner_text('#gpideen'); bild(pg, '11-handy')
         passt = "(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, [r.left, r.top, r.right, r.bottom].map(Math.round)]; })('%s')"
         q = pg.evaluate(passt % '#gpideen'); ck('for a finger: choose a picture, no key and no mouse, and it fits', 'Bild auswählen' in t and not re.search(r'Strg|Klick|⌘|herüberziehen', t) and q[0], [q, t])
         with pg.expect_file_chooser() as F: pg.tap('#gpideen [data-id=waehle]')
         F.value.set_files(os.path.join(BILDER, 'ecke-haengematte-tag.webp')); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); r = wo(pg, '#gpideen .gp-id-bild')
         pg.touchscreen.tap(r['x'] + r['width'] * .57, r['y'] + r['height'] * .42); pg.wait_for_selector('#gpideen [data-id=dwahl]'); pg.wait_for_timeout(400); bild(pg, '12-handy-ding')
         A, B = pg.evaluate("['#gpideengross', '#gpideen'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); })"); ck('the picture stands above, the window below it', A[1] <= B[0] + 2 and pg.evaluate(passt % '#gpideen')[0], [A, B])
+        pg.locator('#gpideen [data-id=dwahl]').first.tap(); pg.tap('#gpideen [data-id=dart][data-w=raum]'); pg.wait_for_selector('#gpideen [data-id=dladen]'); ck('three dimensions: on a telephone the 20 MB are asked about first', '20 MB' in pg.inner_text('#gpideen [data-id=dladen]') and not [u for _, u, _ in NETZ if '/blick/tiefe-' in u]); bild(pg, '17-handy-fragt'); pg.tap('#gpideen [data-id=dart][data-w=flach]')
         pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function(HAND); pg.wait_for_function("document.querySelector('#gpideen').hasAttribute('data-hand')"); q = pg.evaluate(passt % '#gpideen'); bild(pg, '13-handy-hand')
         ck('in the hand: the garden stays in sight above the window', q[0] and q[1][1] > 330, q); pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function('!' + HAND); ck('… and a tap sets it down', len(dinge(pg)) == 1, dinge(pg)); pg.context.close()
     ck.errors(errs); ck.done()

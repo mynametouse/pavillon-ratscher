@@ -455,6 +455,7 @@ export const IDDING = (() => {
     const form = S.wahl === 'form',
       raum = form && S.art === 'raum',
       wo = hand(),
+      nichts = T('Räumlich wurde dieses Ding nicht gut, es hebt sich im Bild zu wenig ab.') + ' ',
       stueck = ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 150);
     const karte = (id, name, bild) =>
       el('li', {}, knopf('dwahl', { 'data-w': id, class: S.wahl === id ? 'on' : '', 'aria-pressed': String(S.wahl === id), title: name }, bild, el('span', {}, name))); // prettier-ignore
@@ -477,8 +478,13 @@ export const IDDING = (() => {
           el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
       form
-        ? el('p', { class: 'leise' }, S.raum === 'nichts' && T('Räumlich ging es hier nicht, das Ding hebt sich im Bild zu wenig ab.') + ' ', T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
-        : el('p', { class: 'leise' }, T('Aus der Bibliothek, gleich in den Farben vom Bild.')),
+        ? el('p', { class: 'leise' }, S.raum === 'nichts' ? nichts : '', raum ? T('Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.') : T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
+        : el(
+            'p',
+            { class: 'leise' },
+            S.raum === 'nichts' ? nichts : '',
+            T('Aus der Bibliothek, gleich in den Farben vom Bild.')
+          ),
       form && !wo && echter({ el, knopf }),
       wo && platz(wo === 'hand'),
       el(
