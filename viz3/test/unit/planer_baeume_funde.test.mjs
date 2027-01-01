@@ -577,3 +577,144 @@ test('thirty doubtful finds: only the likeliest are asked about, sure ones all s
   assert.ok(Math.min(...Z.offen().map(d => d.sicher)) > 0.3);
   assert.ok(Z.dinge.some(d => d.krone === 4 && d.sicher === 0.9));
 });
+
+// ---------------- yards, ways and sheds, which the second look at the photo finds (boden_fund.js) ----------------
+const kiste = (x, y, b, h) => [[x, y], [x + b, y], [x + b, y + h], [x, y + h]], // prettier-ignore
+  boden = () => [
+    { typ: 'haus', funktion: 'schuppen', grundriss: kiste(-14, -19, 3, 4), sicher: 0.8, quelle: 'luftbild' },
+    { typ: 'flaeche', art: 'hof', umriss: kiste(6, 8, 6, 12), belag: 'pflaster', sicher: 0.9, quelle: 'luftbild' },
+    { typ: 'flaeche', art: 'terrasse', umriss: kiste(-4, 4, 6, 4), belag: 'platten', sicher: 0.8, quelle: 'luftbild' },
+  ],
+  wer = Z => Z.dinge.map(d => d.id + (d.sicher === 1 ? '!' : ''));
+
+test('what the second look brings comes to what is there: nothing else moves or is renamed, and undoing does not take it out', () => {
+  const Z = F.neu(paket());
+  // (a shed that was measured from the air is one of the first look's)
+  Z.finde([...funde(), { typ: 'haus', funktion: 'schuppen', grundriss: kiste(10, -19, 3, 3), quelle: 'hoehen' }]);
+  const vorher = Z.dinge,
+    baum = Z.dinge.find(d => d.typ === 'baum').id;
+  Z.ja(baum);
+  assert.equal(Z.boden(boden()), 3);
+  assert.deepEqual(Z.dinge.slice(0, vorher.length).map(d => d.id), vorher.map(d => d.id)); // prettier-ignore
+  assert.deepEqual(Z.dinge.slice(vorher.length).map(d => d.art || d.funktion), ['schuppen', 'hof', 'terrasse']); // prettier-ignore
+  assert.equal(new Set(Z.dinge.map(d => d.id)).size, Z.dinge.length);
+  Z.zurueck();
+  assert.equal(Z.ding(baum).sicher, 0.9);
+  assert.equal(Z.dinge.length, vorher.length + 3);
+  assert.deepEqual([Z.zaehle().flaeche, Z.zaehle().klein, Z.zaehle().offen], [2, 2, F.neu(paket()).finde(funde()).zaehle().offen]); // prettier-ignore
+});
+
+test('a second search: a yard nobody touched makes room for the new one, one that was changed stays and is not there twice, one that was taken away stays away', () => {
+  const Z = F.neu(paket()),
+    winkel = [[-14, 17], [-14, -10], [-12, -10], [-12, 15], [14, 15], [14, 17]], // prettier-ignore
+    L = [...boden(), { typ: 'weg', umriss: winkel, sicher: 0.8, quelle: 'luftbild' }];
+  Z.finde(funde());
+  Z.boden(L);
+  const [hof, weg] = [Z.dinge.find(d => d.art === 'hof').id, Z.dinge.find(d => d.typ === 'weg').id];
+  Z.aendere(hof, { belag: 'kies' });
+  Z.weg(weg);
+  Z.finde(funde());
+  Z.boden(L.map(d => (d.art === 'hof' ? { ...d, umriss: kiste(6.3, 8, 5.8, 12) } : d)));
+  assert.deepEqual(Z.dinge.filter(d => d.typ === 'flaeche').map(d => [d.art, d.belag]).sort(), [['hof', 'kies'], ['terrasse', 'platten']]); // prettier-ignore
+  assert.equal(Z.dinge.filter(d => d.typ === 'weg').length, 0);
+  assert.equal(Z.dinge.filter(d => d.funktion === 'schuppen').length, 1);
+});
+
+test('the next look at the photo is told of the buildings one knows, not of those the last one only suggested', () => {
+  const Z = F.neu(paket()),
+    schuppen = { typ: 'haus', funktion: 'schuppen', grundriss: kiste(2, -14, 3, 3), hoehe: 2.4, quelle: 'luftbild', sicher: 0.75 }; // prettier-ignore
+  Z.finde([{ ...schuppen, grundriss: kiste(9, -14, 3, 3), quelle: 'hoehen', sicher: 0.9 }]);
+  Z.boden([schuppen]);
+  const arten = () => Z.haeuser().map(d => d.funktion);
+  assert.equal(Z.dinge.filter(d => d.funktion === 'schuppen').length, 2);
+  assert.deepEqual(arten(), paket().bestand.filter(d => d.grundriss).map(d => d.funktion)); // prettier-ignore
+  Z.ja(Z.dinge.find(d => d.quelle === 'luftbild' && d.funktion === 'schuppen').id);
+  assert.deepEqual(arten().slice(-1), ['schuppen']);
+});
+
+test('what the map draws and the photo shows as a yard is there once; what somebody has drawn stays', () => {
+  const weg = (id, quelle) => ({ id, typ: 'weg', linie: [[8, 19], [8, 9]], breite: 1.5, quelle }), // prettier-ignore
+    platz = { id: 'p', typ: 'flaeche', art: 'parkplatz', umriss: kiste(6, 8.5, 6, 11), quelle: 'osm' },
+    wiese = { id: 'w', typ: 'flaeche', art: 'wiese', umriss: kiste(-15, -20, 30, 40), quelle: 'osm' },
+    garage = { id: 'g', typ: 'haus', funktion: 'garage', grundriss: kiste(-14, -18.5, 3, 4), quelle: 'hand', sicher: 1 }, // prettier-ignore
+    quer = { ...weg('q', 'osm'), linie: [[-15, 12], [8, 12]] }, // prettier-ignore
+    bei = (...mehr) => {
+      const Z = F.neu(paket({ bestand: [...paket().bestand, ...mehr] }));
+      Z.boden(boden().slice(0, 2));
+      return Z.dinge.slice(1).map(d => (/^(a|b|p|q|w|g)$/.test(d.id) ? d.id : d.art || d.funktion));
+    };
+  assert.deepEqual(bei(weg('a', 'osm'), quer, weg('b', 'hand')), ['q', 'b', 'schuppen', 'hof']);
+  // … and the same when the map’s ways come later than the photo
+  const Z = F.neu(paket());
+  Z.boden(boden().slice(0, 2));
+  assert.equal(Z.dazu({ bestand: [weg('a', 'osm'), quer] }), 1);
+  assert.deepEqual(bei(platz), ['p', 'schuppen']);
+  // (a few parking places of the map inside the yard: two kinds of paving would shine through each other)
+  const klein = { ...platz, umriss: kiste(7, 10, 2.5, 4) };
+  assert.deepEqual(bei(klein), ['schuppen', 'hof']);
+  assert.deepEqual(bei({ ...klein, quelle: 'hand' }), ['p', 'schuppen', 'hof']);
+  assert.deepEqual(bei({ ...klein, umriss: kiste(1, 10, 9, 4) }), ['schuppen', 'hof']);
+  assert.deepEqual(bei({ ...klein, umriss: kiste(0, 10, 9, 4) }), ['p', 'schuppen', 'hof']);
+  assert.equal(Z.dazu({ bestand: [klein] }), 0);
+  assert.deepEqual(bei(wiese), ['w', 'schuppen', 'hof']);
+  assert.deepEqual(bei(garage), ['g', 'hof']);
+});
+
+test('one click takes away all that the second look has brought, but not what somebody has said yes to; undoing brings it back', () => {
+  const Z = F.neu(paket());
+  Z.finde(funde());
+  Z.boden(boden());
+  const n = Z.dinge.length,
+    hof = Z.dinge.find(d => d.art === 'hof').id;
+  assert.deepEqual(Z.vomBoden().length, 3);
+  Z.ja(hof);
+  Z.ohneBoden();
+  assert.equal(Z.dinge.length, n - 2);
+  assert.ok(Z.ding(hof));
+  Z.finde(funde());
+  Z.boden(boden());
+  assert.equal(Z.dinge.length, n - 2, 'they do not come back by themselves');
+  const Y = F.neu(paket());
+  Y.boden(boden());
+  Y.ohneBoden();
+  Y.zurueck();
+  assert.equal(Y.dinge.length, 4);
+});
+
+test('a click into a yard means the yard, unless something stands there; a meadow is only taken at its edge', () => {
+  const wiese = { id: 'w', typ: 'flaeche', art: 'wiese', umriss: kiste(-15, -20, 30, 40), quelle: 'osm' },
+    Z = F.neu(paket({ bestand: [...paket().bestand, wiese] }));
+  Z.finde(funde());
+  Z.boden(boden());
+  const hof = Z.dinge.find(d => d.art === 'hof').id;
+  assert.deepEqual(Z.treffer(9, 14, 0.4), [hof]);
+  assert.deepEqual(Z.treffer(0, -15, 0.4), []);
+  Z.setze({ typ: 'baum', x: 9, y: 14, krone: 3 });
+  assert.equal(Z.treffer(9, 14, 0.4)[1], hof);
+});
+
+test('the sign of a yard with a corner in it stands on the yard', () => {
+  const P = [[0, 0], [20, 0], [20, 3], [3, 3], [3, 20], [0, 20]], // prettier-ignore
+    [x, y] = F.mitte({ typ: 'flaeche', art: 'hof', umriss: P });
+  assert.ok((x < 2.5 && y < 19.5) || (y < 2.5 && x < 19.5), `${x}, ${y}`);
+  assert.deepEqual(F.mitte({ typ: 'flaeche', art: 'hof', umriss: kiste(0, 0, 4, 2) }), [2, 1]);
+});
+
+test('a way the photo shows where the map has one already: the map’s stays, it is the same; elsewhere it comes', () => {
+  const karte = { id: 'w', typ: 'weg', linie: [[10, 20], [10, -10]], breite: 1.2, quelle: 'osm' }, // prettier-ignore
+    foto = (x, y0, y1) => ({ typ: 'weg', linie: [[x, y0], [x, y1]], breite: 1.5, sicher: 0.8, quelle: 'luftbild' }), // prettier-ignore
+    bei = (...L) => {
+      const Z = F.neu(paket({ bestand: [...paket().bestand, karte] }));
+      Z.boden(L);
+      return Z.dinge.slice(1).map(d => (d.id === 'w' ? 'karte' : d.linie[0][0]));
+    };
+  assert.deepEqual(bei(foto(10.4, 18, 0)), ['karte']);
+  assert.deepEqual(bei(foto(-12, 18, 0)), ['karte', -12]);
+  // found again after a second search it is not there twice, and one click takes it away with the rest
+  const Z = F.neu(paket());
+  Z.boden([foto(-12, 18, 0)]);
+  Z.boden([foto(-12.2, 18, 0)]);
+  assert.deepEqual(Z.dinge.slice(1).map(d => d.linie[0][0]), [-12.2]); // prettier-ignore
+  Z.ohneBoden();
+  assert.equal(Z.dinge.length, 1);
+});

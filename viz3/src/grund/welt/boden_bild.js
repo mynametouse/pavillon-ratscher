@@ -22,7 +22,12 @@ export const BODENBILD = (() => {
     ...(U.wasser || []).map(von => ({ von, d: { ...von, typ: 'wasser' } })),
     ...(U.wege || []).map(von => ({ von, d: { ...von, typ: 'weg' } })),
     ...P.bestand.filter(d => d.typ === 'flaeche' || d.typ === 'wasser' || d.typ === 'weg').map(d => ({ von: d, d })),
-  ].map(({ von, d }) => ({ d, art: d.typ === 'weg' ? d.belag || 'kies' : d.typ === 'wasser' ? 'wasser' : d.art, schmal: LIEGT.has(von) ? SAUM : 0 })); // prettier-ignore
+  ].map(({ von, d }) => ({ d, art: d.typ === 'weg' ? d.belag || 'kies' : d.typ === 'wasser' ? 'wasser' : (/^(hof|terrasse|parkplatz)$/.test(d.art) && d.belag) || d.art, schmal: LIEGT.has(von) ? SAUM : 0 })); // prettier-ignore
+  // (the tone a yard has on the photo: baeume/boden_fund.js)
+  const getoent = (f, ton) => {
+    const c = Array.isArray(ton) && /^#[0-9a-f]{6}$/i.exec(f);
+    return c ? `rgb(${[1, 3, 5].map((k, i) => Math.round(Math.min(255, parseInt(f.slice(k, k + 2), 16) * ton[i] ** (1 / 2.2))))})` : f; // prettier-ignore
+  };
   // an outline a little further in (null: too narrow for it)
   const innen = (P, r) => BAUZUG.einzug(BAUGITTER.flaeche(P) < 0 ? P.slice().reverse() : P, r);
   function zug(g, toPx, L, zu) {
@@ -35,7 +40,7 @@ export const BODENBILD = (() => {
     g.lineCap = 'butt';
     g.lineJoin = 'round';
     for (const { d, art, schmal } of DINGE) {
-      const f = farbe(art);
+      const f = farbe(art, d);
       if (!f) continue;
       g.fillStyle = g.strokeStyle = f;
       if (d.umriss) {
@@ -147,7 +152,7 @@ export const BODENBILD = (() => {
     fuss(g, toPx, mass);
     ufer(g, toPx, mass, 'rgba(84,80,56,0.55)', 0.75);
     ufer(g, toPx, mass, '#4c4535', 0.4);
-    alle(g, toPx, mass, a => FARBE[a]);
+    alle(g, toPx, mass, (a, d) => getoent(FARBE[a], d.ton));
   };
   // red: bare; green stays (near detail)
   const kahl = a => (FARBE[a] && !weich[a] ? 'rgb(255,255,0)' : null);

@@ -64,6 +64,7 @@ Stand 27.12.2026, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, gro�
 | Wohngärten, 69 Bäume | 41 % | 61 % | 78 % | 44 m |
 | acht erfundene Gärten | 77 % | 87 % | 100 % | 25 m |
 
+- **Höfe, Einfahrten, Terrassen, Wege, Schuppen:** seit dem 1.1.2027 liest sie ein zweites Netz einen Augenblick nach den Bäumen aus dem Foto: [`auge.md`](auge.md).
 - **Hecken:** seit dem 31.12.2026 sieht sie ein eigenes kleines Netz, nachgemessen an 866 Grundstücken in neun Ländern: [`hecken.md`](hecken.md). Ohne das Netz (Rückfall): im erfundenen Garten 91 % gefunden, in Wohngärten 25 % sicher und 45 % mit den unsicheren.
 - **Größe und Ort:** Kronen auf echten Fotos im Mittel 21 % daneben (13 % zu groß), ihr Ort 1,5 m; erfunden 7 % und 0,3 m.
 - **Infrarot** (zehn Ausschnitte): gefunden 84 → 89 %, sichere richtig 82 → 87 %, falsche Hecken halbiert.

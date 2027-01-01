@@ -22,7 +22,7 @@ export const BELAGREIN = (() => {
       wie = d => {
         if (d.typ !== 'flaeche') return d.linie || d.umriss ? d : null;
         const b = FLAECHE[d.art];
-        return !b || !d.umriss ? null : b === 'beet' || b === 'sand' ? d : { typ: 'weg', umriss: d.umriss, belag: b };
+        return !b || !d.umriss ? null : b === 'beet' || b === 'sand' ? d : { typ: 'weg', umriss: d.umriss, belag: d.belag || b, ton: d.ton }; // prettier-ignore
       },
       L = [];
     const nimm = (von, typ, fern) => L.push({ d: wie(typ ? { ...von, typ } : von), fern, von });

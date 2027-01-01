@@ -223,7 +223,7 @@ export const BAUBODEN = (() => {
   };
   const REIHE = { pflaster: 0.1, platten: 0.55, bohlen: 0.1111 };
 
-  function fest(N, G, L, b, belag, H, A) {
+  function fest(N, G, L, b, belag, H, A, ton) {
     const uneben = G.schritt < 3,
       Z = BAUZUG.zug(L),
       h = b / 2,
@@ -237,7 +237,7 @@ export const BAUBODEN = (() => {
       lege(N, G, belag, BAUZUG.stueck(Z, i, -h, h), {
         ab,
         // (a road tells its material where one stands on it: metres along, metres across, half its width)
-        farbe: belag === 'asphalt' && b >= 3 ? (x, y) => [...ort(x, y), h] : GRAU,
+        farbe: belag === 'asphalt' && b >= 3 ? (x, y) => [...ort(x, y), h] : ton || GRAU,
         // asphalt in metres of the site (no seam at a bend), everything laid by hand along the way
         uv: q
           ? (x, y) => {
@@ -278,17 +278,34 @@ export const BAUBODEN = (() => {
       zieh(N, G, 'bord', D, [[-h, -0.06], [-h, ab]], { farbe: KANTE }); // prettier-ignore
     }
   }
-  function festFlaeche(N, G, P0, belag, H) {
+  // the stretches of an outline that are edges: not the two sides of the cut that leads to a gap in the middle (an outline has no holes) → [{ L: points, zu: all round }]
+  function raender(P) {
+    const n = P.length,
+      nah = (a, b) => hypot(a[0] - b[0], a[1] - b[1]) < 0.06,
+      schnitt = P.map((a, i) => P.some((c, j) => j !== i && nah(a, P[(j + 1) % n]) && nah(P[(i + 1) % n], c))),
+      an = schnitt.findIndex((s, i) => !s && schnitt[(i + n - 1) % n]);
+    if (an < 0) return [{ L: P, zu: true }];
+    const R = [];
+    for (let k = 0; k < n; k++) {
+      const i = (an + k) % n;
+      if (schnitt[i]) continue;
+      if (!k || schnitt[(i + n - 1) % n]) R.push({ L: [P[i]], zu: false });
+      R[R.length - 1].L.push(P[(i + 1) % n]);
+    }
+    return R;
+  }
+  // ton: [r, g, b] its colour against the usual one
+  function festFlaeche(N, G, P0, belag, H, ton) {
     const P = ccw(BAUZUG.rein(P0, true)),
       ab = LAGE[belag] || 0.04,
       R = richtung(P),
       q = REIHE[belag] ? 1 : 0;
-    for (const D of dreiecke(P)) lege(N, G, belag, D, { ab, uv: q ? (x, y) => (belag === 'bohlen' ? R(x, y).reverse() : R(x, y)) : null }); // prettier-ignore
+    for (const D of dreiecke(P)) lege(N, G, belag, D, { ab, uv: q ? (x, y) => (belag === 'bohlen' ? R(x, y).reverse() : R(x, y)) : null, farbe: ton }); // prettier-ignore
     if (H.fern) return;
-    const D = BAUZUG.zug(BAUZUG.dicht(P, 2, true), true),
-      w = 0.08,
+    const w = 0.08,
       z = ab + 0.012;
-    zieh(N, G, 'bord', D, [[-w, -0.08], [-w, z], [0, z], [0.004, 0]], { farbe: KANTE, auf: 0 }); // prettier-ignore
+    for (const { L, zu } of raender(P))
+      zieh(N, G, 'bord', BAUZUG.zug(BAUZUG.dicht(L, 2, zu), zu), [[-w, -0.08], [-w, z], [0, z], [0.004, 0]], { farbe: KANTE, auf: 0 }); // prettier-ignore
   }
 
   // a terrace: level, of slabs, with an edge that goes down into the ground
@@ -669,10 +686,14 @@ export const BAUBODEN = (() => {
     if (d.typ === 'wasser') wasser(N, G, d, H);
     else if (d.typ === 'weg') {
       const belag = belagVon(d),
-        lo = ['kies', 'splitt', 'erde', 'sand', 'mulch', 'gras'].includes(belag);
+        lo = ['kies', 'splitt', 'erde', 'sand', 'mulch', 'gras'].includes(belag),
+        // (asphalt has none: there the colour says where on the road one is)
+        ton = belag !== 'asphalt' && Array.isArray(d.ton) && d.ton.length === 3 && d.ton.every(Number.isFinite) ? d.ton : null, // prettier-ignore
+        hell = ton ? (ton[0] + ton[1] + ton[2]) / 3 : 1;
       if (d.umriss) {
-        if (lo) lose(N, G, belag, d.umriss, { ab: LAGE[belag] ?? 0.03, saum: 0.35 });
-        else festFlaeche(N, G, d.umriss, belag, H);
+        if (lo)
+          lose(N, G, belag, d.umriss, { ab: LAGE[belag] ?? 0.03, saum: 0.35, ton: hell }); // prettier-ignore
+        else festFlaeche(N, G, d.umriss, belag, H, ton);
       } else {
         const b = breit(d),
           A = andere(d, H),
@@ -680,8 +701,8 @@ export const BAUBODEN = (() => {
         if (R.length < 2) return N;
         for (const L of gekuerzt(R, d, A))
           if (lo)
-            lose(N, G, belag, bandUmriss(L, b + 0.16), { ab: LAGE[belag] ?? 0.03, saum: min(0.35, b * 0.36), ton: belag === 'gras' ? 1.28 : 1 }); // prettier-ignore
-          else fest(N, G, L, b, belag, H, A);
+            lose(N, G, belag, bandUmriss(L, b + 0.16), { ab: LAGE[belag] ?? 0.03, saum: min(0.35, b * 0.36), ton: belag === 'gras' ? 1.28 : hell }); // prettier-ignore
+          else fest(N, G, L, b, belag, H, A, ton);
       }
     } else if (d.typ === 'flaeche') {
       const P = ccw(BAUZUG.rein(d.umriss, true));

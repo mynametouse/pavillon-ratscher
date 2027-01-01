@@ -7,6 +7,7 @@ import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
 import { BAUGITTER } from '../../src/grund/bau/bau_boden_gitter.js';
 import { BELAGREIN as B } from '../../src/grund/welt/belag_rein.js';
+import { ENTSCHNITT } from '../../src/entwurf/entwurf_schnitt.js';
 const lade = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')).paket, // prettier-ignore
   boden = (p, schritt = 1.5) => GELAENDEREIN.netz(GRUND.hoehe(p), 240, schritt),
   baue = (p, L = B.dinge(p), N = boden(p)) => B.netz(p, L, { gitter: BAUGITTER.fremd(N), hoehe: N.hoehe, BODEN: BAUBODEN }), // prettier-ignore
@@ -91,4 +92,37 @@ test('cheap: one net, few triangles, quickly made; laid again only where the gro
 
 test('nothing to lay: no net', () => {
   assert.equal(baue(lade('eben'), []), null);
+});
+
+test('a yard is of what it is made of, and has the tone the photo shows', () => {
+  const p = lade('eben'),
+    hof = { typ: 'flaeche', art: 'hof', umriss: [[0, 0], [6, 0], [6, 4], [0, 4]] }, // prettier-ignore
+    bei = mehr => baue({ ...p, bestand: [{ ...hof, ...mehr }], umgebung: {} }),
+    was = N => [...new Set(dreiecke(N).map(t => B.ARTEN[t.art]))].sort();
+  assert.deepEqual(was(bei({})), ['bord', 'pflaster']);
+  assert.deepEqual(was(bei({ belag: 'asphalt' })), ['asphalt', 'bord']);
+  assert.deepEqual(was(bei({ belag: 'kies' })), ['kies']);
+  assert.deepEqual(was(bei({ art: 'terrasse', belag: 'holz' })), ['bohlen', 'bord']);
+  const ton = N => [...N.aBeT.slice(0, 3)].map(v => +v.toFixed(2));
+  assert.deepEqual(ton(bei({})), [1, 1, 1]);
+  assert.deepEqual(ton(bei({ ton: [0.9, 0.7, 0.6] })), [0.9, 0.7, 0.6]);
+  assert.deepEqual(ton(bei({ ton: 'rot' })), [1, 1, 1]);
+  assert.deepEqual(ton(bei({ belag: 'asphalt', ton: [0.9, 0.7, 0.6] })), [1, 1, 1]);
+  // … and so has a way
+  const weg = mehr => ton(baue({ ...p, bestand: [{ typ: 'weg', linie: [[0, 0], [8, 0]], breite: 1.4, belag: 'pflaster', ...mehr }], umgebung: {} })); // prettier-ignore
+  assert.deepEqual([weg({}), weg({ ton: [0.9, 0.7, 0.6] })], [[1, 1, 1], [0.9, 0.7, 0.6]]); // prettier-ignore
+});
+
+test('a bed in the middle of a yard: the cut that leads to it has no kerb', () => {
+  const p = lade('eben'),
+    insel = ENTSCHNITT.ohne([[0, 0], [10, 0], [10, 8], [0, 8]], [[4, 3], [6, 3], [6, 5], [4, 5]]), // prettier-ignore
+    D = dreiecke(baue({ ...p, bestand: insel.map(umriss => ({ typ: 'flaeche', art: 'hof', umriss })), umgebung: {} })),
+    bord = D.filter(t => B.ARTEN[t.art] === 'bord').map(t => [0, 1].map(k => (t.P[0][k] + t.P[1][k] + t.P[2][k]) / 3)),
+    aussen = ([x, y]) => x < 0.3 || x > 9.7 || y < 0.3 || y > 7.7,
+    innen = ([x, y]) => x > 3.7 && x < 6.3 && y > 2.7 && y < 5.3;
+  assert.equal(insel.length, 1);
+  assert.ok(bord.some(aussen) && bord.some(innen));
+  assert.deepEqual(bord.filter(q => !aussen(q) && !innen(q)), []); // prettier-ignore
+  const ist = D.filter(t => B.ARTEN[t.art] === 'pflaster').reduce((s, t) => s + flaeche(t.P), 0);
+  assert.ok(Math.abs(ist - 76) < 0.3, String(ist));
 });

@@ -16,6 +16,7 @@ import { FUNDEREIN } from '../src/grund/baeume/funde_rein.js';
 import { IDLAGER } from '../src/grund/ideen/id_lager.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
+import { AUGE } from '../src/grund/baeume/auge.js';
 import { HECKENNETZ } from '../src/grund/baeume/hecken_netz.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
@@ -52,21 +53,45 @@ function funde(el, karte, paket, o) {
     geht = false,
     aus = false,
     rest = null, // the slowest service, while the step is shown already: a promise that never fails
-    wartet = false;
+    wartet = false,
+    haelt = false; // … and right now it is waited for
 
   // the heights of what stands there, where the state measures them from the air: on their way as well. A second look asks a silent service again
   let hoch = HOCHFUND.fuer(paket),
-    gesehen = false;
+    gesehen = false,
+    hoefe = null; // the yards, ways and sheds are still being read from the photo: a promise that never fails
+  // what the second look may know besides: the heights, if they are there by now, the streets and ways of the map, the neighbours' huts
+  async function wissen() {
+    const p = F ? F.paket() : stand,
+      h = await Promise.race([hoch, null]);
+    return {
+      hoch: h && h.R,
+      wege: [...((p.umgebung || {}).wege || []), ...p.bestand.filter(d => d.typ === 'weg')],
+      haeuser: lauben ? lauben.andere : [],
+    };
+  }
+  // (only a part of the photo is to be searched: „Grundstück ändern“)
+  function nur(L) {
+    if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
+    return L;
+  }
   async function finde(bild, f) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
-    const L = await SCHREBERLAUBE.samt(huetten, (b, w) =>
-      HOCHFUND.finde(b, w, hoch, { ort: paket.ort, sucht: HECKENNETZ.finde })
-    )(bild, f);
-    if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
+    const sucht = SCHREBERLAUBE.samt(huetten, (b, w) => HOCHFUND.finde(b, w, hoch, { ort: paket.ort, sucht: HECKENNETZ.finde })), // prettier-ignore
+      L = await AUGE.samt(sucht, wissen)(bild, f);
+    nur(L);
+    if (L && L.spaeter) {
+      const p = (hoefe = L.spaeter = L.spaeter.then(nur));
+      p.then(() => hoefe === p && ((hoefe = null), melde()));
+      melde();
+    }
     if (lauben && L && L.some(d => lauben.eigene.includes(d))) ((steht = true), zeigeAmtliches());
     return L;
   }
+  // the line at the foot: what could not be had, and what is still on its way
+  let fehlte = '';
+  const melde = () => F && !aus && !haelt && F.notiz([fehlte, rest ? T('Weitere Bäume und Zäune kommen gleich dazu.') : hoefe && T('Höfe, Wege und Schuppen kommen gleich dazu.')].filter(Boolean).join(' '), !!(rest || hoefe)); // prettier-ignore
 
   // two lists of sources, each source once
   const samt = (A, B) => [...(A || []), ...(B || [])].filter((q, i, Q) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i); // prettier-ignore
@@ -214,11 +239,17 @@ function funde(el, karte, paket, o) {
   }
   async function los(p) {
     if (geht) return;
-    // (somebody goes on before the ways and fences are there, or the huts of the colony: a few seconds are waited for them, a second click goes at once)
-    if ((rest || fern) && F && !wartet) {
-      wartet = true;
-      F.notiz(rest ? T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.') : T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.'), true); // prettier-ignore
-      await Promise.race([rest || fern, new Promise(ok => setTimeout(ok, rest ? 10000 : 3000))]);
+    // (somebody goes on before the ways and fences are there, the yards, or the huts of the colony: a few seconds are waited for them, a second click goes at once)
+    const noch = [
+      [rest, 10, T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.')],
+      [hoefe, 6, T('Einen Augenblick, Höfe und Wege kommen noch. Ein zweiter Klick öffnet sofort.')],
+      [fern, 3, T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.')],
+    ].filter(q => q[0]);
+    if (noch.length && F && !wartet) {
+      wartet = haelt = true;
+      F.notiz(noch[0][2], true);
+      await Promise.all(noch.map(([p, s]) => Promise.race([p, new Promise(ok => setTimeout(ok, s * 1000))])));
+      haelt = false;
       if (aus || geht) return;
       const q = F.paket();
       p = { ...q, quellen: samt(q.quellen, p.quellen) };
@@ -299,22 +330,22 @@ function funde(el, karte, paket, o) {
         zwischen(r) {
           if (aus) return;
           zeige(mit(r));
-          rest = alles;
-          F.notiz([fehlt(r), T('Weitere Bäume und Zäune kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
+          ((rest = alles), (fehlte = fehlt(r)));
+          melde();
         },
       }
     )
       .then(r => {
         if (aus || geht) return;
         zeige(mit(r));
-        F.notiz(fehlt(r));
+        fehlte = fehlt(r);
       })
       .catch(e => {
         if (aus || geht) return;
         if (!F) zeige(paket);
-        F.notiz(e && e.art === 'abbruch' ? '' : T('Häuser und Gelände ließen sich nicht holen. Du kannst trotzdem weitermachen.')); // prettier-ignore
+        fehlte = e && e.art === 'abbruch' ? '' : T('Häuser und Gelände ließen sich nicht holen. Du kannst trotzdem weitermachen.'); // prettier-ignore
       })
-      .finally(() => (rest = null));
+      .finally(() => ((rest = null), geht || melde()));
   }
 
   return {
