@@ -86,4 +86,4 @@
 .dinge article > input { grid-column: 2; }
 .dinge article > select { grid-column: 3; width: 100%; min-height: 42px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--feld); color: inherit; font: inherit; font-size: 16px; }
 .dinge .weg canvas { opacity: .5; }
-@media (max-width: 760px) { .dinge article { grid-template-columns: 104px minmax(0, 1fr); gap: 0 14px; } .dinge article > canvas { width: 104px; height: 78px; } .dinge article > :is(input, select) { grid-column: 2; } }
+@media (max-width: 760px) { .dinge article { grid-template-columns: 104px minmax(0, 1fr); gap: 0 14px; } .dinge article > canvas { width: 104px; height: 78px; } .dinge article > :is(input, select) { grid-column: 2; } .zettel.dinge .tu .taste { padding: 0 12px; } }

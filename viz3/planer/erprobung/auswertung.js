@@ -121,7 +121,11 @@ function zeige() {
   $('stand').textContent = neu ? 'Zuletzt etwas gekommen: ' + wann(neu) : '';
   const wo = reiter(),
     oben = V.da && E('nav', { class: 'reiter' }, REITER.map(([k, t]) => E('a', { href: '#' + k, 'aria-current': k === wo ? 'page' : null }, t)));
-  if (wo) return fuell($('seite'), oben, wo === 'bibliothek' ? B.seite() : V[wo]());
+  if (wo) {
+    fuell($('seite'), oben, wo === 'bibliothek' ? B.seite() : V[wo]());
+    oben.scrollLeft = oben.querySelector('[aria-current]').offsetLeft - oben.offsetLeft - 60; // (five of them are broader than a phone)
+    return;
+  }
   const fertig = w.weg[w.weg.length - 1][1],
     knapp = n < 5 ? 'Bei so wenigen Leuten sagen Mittelwerte noch wenig.' : '';
   const kasten = (gross, was, klein) => E('div', {}, E('b', {}, gross), E('span', {}, was), klein && E('small', {}, klein));
