@@ -7,6 +7,7 @@
 //   GGPAPIERGRUND.blatt(D)            → { m, wo: 'unter' | 'neben' | 'seite', html }: the inside of the sheet and the scale of its map
 //   GGPAPIERGRUND.karte(D, B)         the map → svg, millimetres on the paper; B: { m, x0, y0, x1, y1 } as in gg_papier_plan.js
 //   GGPAPIERGRUND.zeilen(L, b, pt)    how many lines the pieces L [[words, bold] …] take in b millimetres        .FARBE: the five tints, the longest sun first
+//   GGPAPIERGRUND.passe(doc)          in the window, before it is cut into sheets: makes the words fit where the browser has to set them in another typeface
 import { GBFORM } from '../gbau/gb_form.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
@@ -500,13 +501,22 @@ export const GGPAPIERGRUND = (() => {
     const [q] = wege.sort((a, c) => a.B.m - c.B.m);
     return { m: q.B.m, wo: q.wo, html: q.html(karte(D, q.B)) };
   }
-  const CSS = `.lage .inhalt{display:flex;flex-direction:column;height:${H}mm}.gp-lage{flex:none}
+  // The words were reckoned in the typefaces of the sheet. Where those cannot be loaded the browser takes another, often a wider one: the words get smaller until all of them are on the
+  // sheet, the map stays true. (A function for itself, without anything from here: a test puts it into a page of its own)
+  function passe(doc) {
+    for (const e of doc.querySelectorAll('.lage .inhalt'))
+      for (let g = 97; g > 60 && e.scrollHeight > e.clientHeight + 1; g -= 3) {
+        e.classList.add('eng');
+        e.style.setProperty('--eng', g / 100);
+      }
+  }
+  const CSS = `.lage .inhalt{display:flex;flex-direction:column;height:${H}mm}.lage .eng>:not(.gp-lage,.gp-seit),.lage .eng>.gp-seit>:not(.gp-lage){zoom:var(--eng)}.gp-lage{flex:none}
 .gp-zw{display:flex;flex-wrap:wrap;gap:1mm 3mm;margin:${OBEN[0]}mm 0 0;font-size:8pt;line-height:4.4mm}.gp-zw b{font-size:${PT}pt}.gp-zw span{display:inline-flex;align-items:center;gap:1.3mm;white-space:nowrap}.gp-zw svg{flex:none;height:4mm}.gp-zw+.gp-zw{margin-top:${OBEN[1]}mm}
 .gp-zw i,.gp-fragen li>i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:4.2mm;height:4.2mm;border:.25mm solid #23241f;border-radius:50%;font:600 6.8pt/1 'IBM Plex Sans',system-ui,sans-serif;background:#fff}
 .gp-drei,.gp-breit>div{display:flex;gap:6mm}.gp-seit{display:flex;gap:${STEG}mm}.gp-drei,.gp-breit{margin-top:5mm}.gp-drei>section,.gp-breit>div>div{flex:1 1 0;min-width:0}.gp-seit>div{flex:1 1 0;min-width:0}.gp-breit h3{display:flex;justify-content:space-between;align-items:baseline;gap:6mm}.gp-breit h3 small{flex:none;font:400 8pt/1.2 'IBM Plex Sans',system-ui,sans-serif;color:#5f635a}.gp-seit section+section{margin-top:3mm}
 .lage h3{margin:0 0 1.5mm;padding-bottom:.8mm;border-bottom:.25mm solid #23241f}.lage section p{margin:0 0 ${LUFT}mm;font-size:${PT}pt;line-height:${ZEILE}mm}.lage section p.leise{color:#5f635a}
 .lage .kl{display:flex;gap:2mm;margin-bottom:1.2mm!important}.kl i{flex:none;display:flex;width:7mm;height:6.4mm;margin-top:.5mm;border:.18mm solid #8a8e83;border-radius:.6mm;overflow:hidden}.kl u{flex:1}.kl span{flex:1;min-width:0}.kl em{float:right;font-style:normal;font-weight:600}
 .gp-fragen{margin-top:auto}.gp-seit .gp-fragen ul{grid-template-columns:1fr}.gp-fragen ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.4mm 6mm}.gp-fragen li{display:flex;gap:2.4mm;font-size:${PT}pt;line-height:${ZEILE}mm}.gp-fragen li>i{width:3.2mm;height:3.2mm;margin-top:.25mm;border-radius:.5mm}.lage .gp-fragen p{margin:1.6mm 0 0}`;
-  return { blatt, karte, rahmen, zeilen, breit, FARBE, CSS };
+  return { blatt, karte, rahmen, zeilen, breit, passe, FARBE, CSS };
 })();
 window.GGPAPIERGRUND = GGPAPIERGRUND;

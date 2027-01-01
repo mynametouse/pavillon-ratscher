@@ -65,5 +65,10 @@ with lib.browser() as b:
         for k in ('alles', 'verein', 'Beispiel hang', 'reihe', 'Land BY'):
             try: w.locator('.blatt.lage').nth(B['namen'].index(k)).screenshot(path=os.path.join(OUT, f'{sprache}-{k}.png'.replace(' ', '-').lower()), timeout=20000)
             except Exception as e: print('note no picture', k, repr(e)[:120], flush=True)
+        if sprache == 'deutsch':
+            # where the typefaces could not be loaded the browser takes another, here one a sixth wider: the words get smaller, the map does not
+            w.add_style_tag(content="*{font-family:'DejaVu Sans',sans-serif!important}"); V = w.evaluate(MISS); w.evaluate('h => { (0, eval)(`(${h})`)(document); }', B['passe']); N = w.evaluate(MISS)
+            F = [sum(q['hoch'] > 0.4 or bool(q['auf']) for q in X) for X in (V, N)]
+            ck('in a wider typeface: what would stick out at the end of a sheet fits as well, and the maps stay true', F[0] > 3 and F[1] == 0 and all(abs(q['mm'] - 1) < 0.01 for q in N), j([F, [k for k, q in zip(B['namen'], N) if q['hoch'] > 0.4 or q['auf']]]))
         ctx.close()
 ck.errors(errs); ck.done()

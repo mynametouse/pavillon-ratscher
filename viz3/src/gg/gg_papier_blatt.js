@@ -445,6 +445,7 @@ ${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder
   const warten = (o = {}) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>html{background:#eceee8}body{margin:0;min-height:100vh;display:grid;place-content:center;font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;color:#23241f}h1{margin:0 0 6px;font:700 28px/1.2 'Zen Kaku Gothic New','IBM Plex Sans',system-ui,sans-serif}p{margin:0;color:#5f635a}.gp-balken{width:320px;height:4px;margin:22px 0 10px;background:#cfd3c8;border-radius:2px;overflow:hidden}.gp-balken i{display:block;width:0;height:100%;background:#23241f}</style></head><body><main><h1>Dein Gartenplan entsteht</h1><p>Der Garten wird von oben und von den schönsten Plätzen aus aufgenommen.</p><div class="gp-balken"><i></i></div><p class="gp-weit">Der Garten wird gelesen</p></main></body></html>`; // prettier-ignore
   // ---------------- cutting the strips into sheets ----------------
   function umbruch(doc) {
+    GGPAPIERGRUND.passe(doc);
     const muster = doc.querySelector('.gp-folge').content.firstElementChild;
     let ziel = null;
     const neu = vor => {

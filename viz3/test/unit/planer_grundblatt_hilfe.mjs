@@ -1,5 +1,5 @@
 // what the tests of the printed sheet „Das Grundstück“ share (planer_grundblatt.test.mjs, ../planer_grundblatt.py): invented properties of every kind, and their sheets as the folder prints them
-//   node --no-warnings viz3/test/unit/planer_grundblatt_hilfe.mjs → { namen: whose the sheets are, deutsch, englisch: { html: one document with all of them, breit: how wide the layout takes every word on the maps for } }
+//   node --no-warnings viz3/test/unit/planer_grundblatt_hilfe.mjs → { namen: whose the sheets are, deutsch, englisch: { html: one document with all of them, breit: how wide the layout takes every word on the maps for }, passe: the function that makes them fit in another typeface }
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 globalThis.window = globalThis;
@@ -103,5 +103,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const n of ['eben', 'hang', 'l-form', 'schrebergarten']) P['Beispiel ' + n] = lies(n);
   for (let i = 1; i < 11; i++) P['Zufall ' + i] = ENTWMUSTER.zufall(i);
   for (const k in P) P[k] = [P[k], grund(P[k])];
-  console.log(JSON.stringify({ namen: Object.keys(P), deutsch: buch(P, null, o), englisch: buch(P, englisch, o) }));
+  console.log(
+    JSON.stringify({
+      namen: Object.keys(P),
+      deutsch: buch(P, null, o),
+      englisch: buch(P, englisch, o),
+      passe: String(G.passe),
+    })
+  );
 }
