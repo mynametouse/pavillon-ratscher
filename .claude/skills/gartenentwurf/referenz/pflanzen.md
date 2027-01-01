@@ -10,6 +10,11 @@
 3. **Sträucher** füllen die Tiefe am Rand, jeder mit so viel Platz, wie er ausgewachsen braucht.
 4. **Stauden** liegen an allem, wo man geht und sitzt: ein Streifen von 0,55 m (wenig Zeit), 1,3 m oder 2 m (viel Zeit). In Stücken, die man an einem Tag bepflanzen kann.
 
+5. **Der Boden unter den Sträuchern** gehört dazu. Rindenmulch schützt ihn in den ersten zwei Jahren, ein Bild ist er nicht: Wo jemand sitzt (4 m rundum) oder geht (1,7 m neben dem Weg), wird er bepflanzt, weiter weg reicht hohes Gras, einmal im Jahr gemäht.
+   Immer wenige Arten in Gruppen, die größer sind als ein Strauch: im Schatten Elfenblume, Storchschnabel, Frauenmantel, in der Sonne Katzenminze, Storchschnabel, Lavendel, 5 bis 8 je m², an der Böschung 8 bis 10. Flache Polster wie Thymian sehen an einer Böschung wie Bretter aus.
+   **Kiesbeet** nur in der Sonne und auf fast ebenem Boden, höchstens 1 : 5, sonst wandert der Splitt: Lavendel, Salbei, Thymian, Federgras, fünf bis acht je m², 5 bis 7 cm Splitt, keine Folie. Man sieht mehr Pflanzen als Steine ([LWG, Schottergarten](https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schottergarten.pdf)).
+6. **Ein Beet endet an der Mauer** und geht dahinter weiter: eines am Mauerfuß, eines auf der Krone, nie eines über die Kante.
+
 Innerhalb eines Staudenbeets: wenige hohe Gerüststauden, dazu Begleiter in Gruppen, Bodendecker für die Fläche und kurzlebige Füller für die ersten Jahre ([Q1]).
 
 ## Der richtige Platz

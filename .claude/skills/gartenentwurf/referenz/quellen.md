@@ -13,6 +13,8 @@ Alles hier ist in eigenen Worten wiedergegeben. Wer ein Maß ändert, liest vorh
 - Formensprachen im Überblick. https://www.landscapingnetwork.com/landscape-design/layouts.html
 - Schmale Gärten. https://www.gartenjournal.net/gartenplaner/vorlagen/handtuchgarten, https://www.selbst.de/gartenideen
 - Kiesgarten: vor allem Pflanzen, fünf bis sechs je m², keine Folie. https://www.nabu.de (Stichwort Kiesgarten). Reine Schottergärten sind in mehreren Ländern verboten.
+- Kiesbeet und Schotter: fünf bis acht Pflanzen je m², 5 bis 7 cm Splitt 8/16, die Pflanzen überwiegen: Merkblatt der LWG. https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schottergarten.pdf. Lose Beläge nur auf ebenem oder leicht geneigtem Boden: https://lwg.bayern.de/mam/cms06/landespflege/dateien/kieswege_in.pdf. Die Grenze 1 : 5 ist ein Erfahrungswert.
+- Böschung: dicht wachsende Bodendecker halten die Erde. https://www.gartenjournal.net/boeschung-bepflanzen
 
 **Regenwasser** (V57, Regenmulde)
 - Mulde bis fünfzehn Prozent der angeschlossenen Fläche, höchstens 30 cm tief: Merkblatt der Stadt Karlsruhe zur Versickerung. Zehn bis zwanzig Prozent, 20 bis 30 cm: https://www.baunetzwissen.de

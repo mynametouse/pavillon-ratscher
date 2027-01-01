@@ -4927,6 +4927,9 @@ export const GBIDEEN = (() => {
       feucht: '#7f9fb5',
       essbar: '#a9b765', // v27-insel
       waldboden: '#7fa06c',
+      teppich: '#86a873',
+      polster: '#a3a88f',
+      kiesbeet: '#bcb6a4',
     },
     'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
   };
@@ -4946,6 +4949,9 @@ export const GBIDEEN = (() => {
     feucht: ['#5a6fc0', '#b45fa8', '#f0c83c', '#6f9a5a'],
     essbar: ['#c65a3a', '#e3a63c', '#b48ab8', '#6f9440'], // v27-insel
     waldboden: ['#f3f3ea', '#c0402f', '#4d7a50', '#a9c79a'],
+    teppich: ['#5f8a55', '#a9c79a', '#b98fc0', '#d9d98a'],
+    polster: ['#8f8fc4', '#7f9a62', '#b98fc0', '#a9b59a'],
+    kiesbeet: ['#8f7fb8', '#9fae94', '#d9cfa4', '#7d9a5a'],
   };
   function skizzeFrei(it) {
     const f = it.o.f,
