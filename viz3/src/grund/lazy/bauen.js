@@ -61,7 +61,11 @@ function baue({ plan: roh, ziel, foto }) {
   const t = performance.now(),
     { plan, hinweise, fehler } = BAUPLAN.lies(roh);
   if (!plan) return { fehler };
-  return { hinweise, ...fertig(plan, ziel, foto ? passe(plan, foto) : null), ms: Math.round(performance.now() - t) };
+  return {
+    hinweise,
+    ...fertig(plan, ziel, foto && plan.cut !== 'part' ? passe(plan, foto) : null),
+    ms: Math.round(performance.now() - t),
+  };
 }
 // its bodies and its surfaces
 function fertig(plan, ziel, passt) {

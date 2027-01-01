@@ -494,6 +494,21 @@ test('which colour it is the photograph knows, how light the day was it does not
     dunkel = nehme(Object.fromEntries(Object.entries(TON).map(([k, f]) => [k, f.map(v => v * 0.6)])));
   for (const k of ['platte', 'bein']) rgb(hell[k]).forEach((v, i) => nah(v, rgb(dunkel[k])[i], 9, k));
 });
+test('a part that lies only roughly where it belongs keeps its colour: what stands beside it is not its own', () => {
+  // in the picture a small orange cushion lies on dark wicker; the plan has it much broader, and most of what it covers there is the wicker
+  const mats = { platte: { kind: 'wicker', color: '#2e2a24' }, kissen: { kind: 'cloth', color: '#f08a4b' } },
+    liege = b => BAUPLAN.lies({ name: 'Liege', size: [1.5, 1.1, 1], mats, parts: [{ is: 'box', at: [0, 0.2, 0], size: [1.5, 0.4, 1], mat: 'platte' }, { is: 'box', at: [0, 0.7, -0.45], size: [1.5, 0.8, 0.1], mat: 'platte' }, { is: 'box', at: [0, 0.43, 0], size: [b, 0.06, 0.9], mat: 'kissen' }] }).plan, // prettier-ignore
+    F = foto(liege(0.4), LAGE, { platte: [68, 65, 56], kissen: [250, 150, 96] }),
+    { kissen = 'f08a4b' } = BAUPASST.farben(
+      BAUFORM.baue(liege(1.3), { schatten: false }),
+      LAGE,
+      F.M,
+      liege(1.3).mats,
+      F
+    ),
+    [r, g, b] = [0, 2, 4].map(i => parseInt(kissen.slice(i, i + 2), 16));
+  assert.ok(r > 200 && r > 1.5 * g && g > 1.3 * b, 'still orange: ' + kissen);
+});
 test('asked with a picture, the program beside the page lays the thing over it and says so', async () => {
   const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
     P = JSON.stringify({ ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } }),
@@ -510,6 +525,19 @@ test('asked with a picture, the program beside the page lays the thing over it a
     anders = await frage({ plan: P, foto: stab });
   assert.equal(anders.passt, null);
   nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+});
+test('whoever saw that only a part was cut out says so: then the whole thing is not pressed into it', async () => {
+  const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
+    P = { ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } },
+    [ganz, teil] = [await frage({ plan: JSON.stringify(P), foto: F }), await frage({ plan: JSON.stringify({ ...P, cut: 'part' }), foto: F })]; // prettier-ignore
+  assert.ok(ganz.passt && !ganz.plan.cut);
+  assert.equal(teil.passt, null);
+  assert.equal(teil.plan.cut, 'part');
+  assert.equal(teil.plan.mats.platte.color, '4a5a66');
+  nah(teil.mass[0] / teil.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+  // (and it is still known when the thing comes back; any other word means nothing)
+  assert.equal(BAUPLAN.lies(teil.text).plan.cut, 'part');
+  assert.equal(BAUPLAN.lies({ ...P, cut: 'whole' }).plan.cut, undefined);
 });
 test('a cut that took half of a thing turns it nowhere: the plan is right as it is', async () => {
   // a broad bench hanging in a high frame; the finger met the bench only

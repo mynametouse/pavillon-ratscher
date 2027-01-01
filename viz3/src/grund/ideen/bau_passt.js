@@ -11,7 +11,7 @@
 //   BAUPASST.umfang(mass, q) → [x0, y0, x1, y1], the piece of the picture it takes, from its middle
 //   BAUPASST.bild(E, q, { breit, hoch }, n) → { nr: which material stands at each point (-1: none), tief, b, h }      seen with the camera q that passe found
 export const BAUPASST = (() => {
-  const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI } = Math,
+  const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI, cbrt, hypot } = Math,
     RAD = PI / 180;
   // all of it in one heap, its middle at 0, its height 1
   function haufen({ L, box }) {
@@ -528,11 +528,22 @@ export const BAUPASST = (() => {
       q = lies(b.p);
     return { q, w: -b.w, ...guete(H, q, F) };
   }
-  // the colours as the photograph has them. How light a thing is in itself nobody can read off a picture, whoever wrote the plan has judged it; what the picture knows is which colour it is, and
-  // what is lighter than what. All of it together may be too blue or too dark: that is the light of that day, and it stays out
+  // the colours as the photograph has them. Whoever wrote the plan saw this very picture: how light a thing is in itself they have judged, and nobody can read that off a picture; which colour it
+  // is, the picture knows better. All of it together may be too blue or too dark: that is the light of that day, and it stays out.
+  // A part lies only roughly where it belongs – half a cushion on the wicker, gold lines on the red they are painted on. So a point counts only where it looks more like its own material than
+  // like any other of the plan, and where hardly any does, the plan knows better (measured at 30 places of nine photographs: docs/planer/ideen-eigene-ki.md)
   const kanal = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
     zurueck = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
-    mitte = L => L.sort((a, b) => a - b)[L.length >> 1];
+    mitte = L => L.sort((a, b) => a - b)[L.length >> 1],
+    linear = f => [0, 2, 4].map(i => kanal(parseInt(f.slice(i, i + 2), 16) / 255)),
+    // as far apart as two colours look (Oklab); lighter and darker count little, there are sun and shade
+    sicht = ([r, g, b]) => {
+      const l = cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b),
+        m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b),
+        s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+      return [0.32 * (0.2105 * l + 0.7936 * m - 0.0041 * s), 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; // prettier-ignore
+    },
+    fern = (p, q) => hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   function farben(E, q, M, mats, { breit, hoch, px }, n = 200) {
     const H = haufen(E),
       F = feld(M, breit, hoch, n, 0, px),
@@ -556,33 +567,41 @@ export const BAUPASST = (() => {
           licht = e === 3 ? 1 : e === 2 ? 0.4 : 0.72;
         for (let c = 0; c < 3; c++) G.get(m)[c].push(log(max(0.002, kanal(F.C[k * 3 + c])) / licht));
       }
-    const L = [];
+    // from the colour of the plan to what the picture has there: how much lighter, and which way
+    const weg = (W, a) => {
+        const d = W.map((w, c) => mitte([...w]) - a[c]),
+          hell = d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11;
+        return { hell, bunt: d.map(v => v - hell) };
+      },
+      L = [];
     for (const [m, W] of G) {
-      const name = E.L[m].mat,
-        mat = mats[name];
+      const mat = mats[E.L[m].mat];
       if (!mat || /glass|water|glow/.test(mat.kind) || mat.bands || W[0].length < max(24, 0.004 * alle)) continue;
-      const a = [0, 2, 4].map(i => log(max(0.002, kanal(parseInt(mat.color.slice(i, i + 2), 16) / 255)))),
-        d = W.map((w, c) => mitte(w) - a[c]),
-        hell = (d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11) / 1;
+      const a = linear(mat.color).map(v => log(max(0.002, v)));
       // (bricks and stones are of many colours, with joints, moss and lichen between: there the plan knows better which one is meant)
-      L.push({ name, a, hell, bunt: d.map(v => v - hell), g: W[0].length, ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
+      L.push({ m, W, a, ...weg(W, a), ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
     }
     if (!L.length) return aus;
     // (the light of the day: what all of them have in common)
     const gemein = k => {
-        const Z = L.map(o => [k(o), sqrt(o.g)]).sort((a, b) => a[0] - b[0]),
+        const Z = L.map(o => [k(o), sqrt(o.W[0].length)]).sort((a, b) => a[0] - b[0]),
           s = Z.reduce((v, z) => v + z[1], 0) / 2;
         let v = 0;
         return Z.find(z => (v += z[1]) >= s)[0];
       },
       hell = gemein(o => o.hell),
-      bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0));
-    for (const o of L) {
-      const h = max(-0.3, min(0.3, 0.45 * (o.hell - hell))),
-        f = o.a.map((v, c) =>
-          zurueck(min(0.9, exp(v + h + max(-o.weit, min(o.weit, o.viel * (o.bunt[c] - bunt[c]))))))
-        );
-      aus[o.name] = f.map(v => Math.round(255 * min(1, v)).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+      bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0)),
+      P = E.L.map(({ mat }) => mats[mat] && sicht(linear(mats[mat].color)));
+    for (const { m, W, a, viel, weit } of L) {
+      const eigen = W[0].map((_, i) => {
+          const p = sicht(W.map((w, c) => exp(w[i] - hell - bunt[c]))),
+            d = fern(p, P[m]) - 0.01;
+          return P.every((f, k) => !f || k === m || fern(p, f) >= d);
+        }),
+        Q = W.map(w => w.filter((_, i) => eigen[i]));
+      if (Q[0].length < max(16, 0.12 * W[0].length)) continue;
+      const d = weg(Q, a).bunt.map((v, c) => max(-weit, min(weit, viel * (v - bunt[c]))));
+      aus[E.L[m].mat] = a.map((v, c) => Math.round(255 * zurueck(min(0.9, exp(v + d[c])))).toString(16).padStart(2, '0')).join(''); // prettier-ignore
     }
     return aus;
   }
