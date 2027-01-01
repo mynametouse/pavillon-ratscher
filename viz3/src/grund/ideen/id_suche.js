@@ -7,6 +7,7 @@
 //                                          it throws where nobody answered
 // Two things make it a search for a garden:
 //   the words    they know English better than German: „Gartenbank aus Holz, weiß“ is asked as „white wooden garden bench“ and „garden bench“, and as „Gartenbank“ (DINGE, WIE)
+//   whom         first Commons, which answers everybody; Openverse, which gives a stranger a dozen answers a day, only where that is not enough
 //   the order    a thing whose title or keyword says the word comes first; maps, museums, landscapes, rooms, parties and animals go back (HINTEN), what nobody wants to see in a
 //                garden planner does not come at all (NIE), and of one photographer there are two at most among twenty
 // Pure, for the tests: frage(wort), anfragen(F, seite), lies.openverse(json), lies.commons(json), wert(e, F), waehle(L, n).
@@ -522,6 +523,8 @@ kids : Kinder, Kind`;
   const sicher = (u, wo) => {
     try {
       const a = new URL(u);
+      // (Commons writes behind each of its addresses who asked: nobody needs that)
+      for (const k of [...a.searchParams.keys()]) if (k.startsWith('utm_')) a.searchParams.delete(k);
       return a.protocol === 'https:' && (!wo || wo.test(a.hostname)) ? a.href : '';
     } catch {
       return '';
@@ -562,7 +565,8 @@ kids : Kinder, Kind`;
           const i = (p.imageinfo || [])[0];
           if (!i || !/^image\/(jpeg|png|webp)$/.test(i.mime || '')) return null;
           const m = k => klar(i.extmetadata && i.extmetadata[k] && i.extmetadata[k].value),
-            wo = /^upload\.wikimedia\.org$/,
+            // (its small pictures lie at thumb.… since the end of 2026: measured in Falko's browser on 1 January 2027, when not one of them came through)
+            wo = /^(upload|thumb)\.wikimedia\.org$/,
             klein = sicher(i.thumburl || i.url, wo);
           return {
             klein,
@@ -671,6 +675,9 @@ kids : Kinder, Kind`;
     m.onerror = () => (flickr = false);
     m.src = e.klein;
   }
+  // Openverse answers somebody without an account about a dozen questions, then none for a day (measured on 1 January 2027: „available in 86271 seconds“). So it is asked only where Commons
+  // has too little, one question at a time, and after a no not before the time it names
+  let pause = 0;
   const SCHON = new Map();
   function hole(adr) {
     // (who goes back to a word of before gets the same answer)
@@ -686,6 +693,10 @@ kids : Kinder, Kind`;
       t = setTimeout(() => A.abort(), FRIST);
     try {
       const r = await fetch(adr, { signal: A.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (r.status === 429 && adr.startsWith('https://api.openverse.org/')) {
+        const s = /in (\d+) second/.exec((await r.json().catch(() => ({}))).detail || '');
+        pause = Date.now() + 1000 * Math.min(86400, s ? +s[1] : 600);
+      }
       if (!r.ok) throw new Error('Bildsuche: ' + r.status);
       return await r.json();
     } finally {
@@ -710,25 +721,29 @@ kids : Kinder, Kind`;
     pruefe(k.L.find(e => e.flickr));
     return neu;
   }
-  function frageMehr(k) {
+  async function frageMehr(k) {
     const Q = anfragen(k.F, ++k.blatt);
-    return new Promise((gut, schlecht) => {
-      let offen = Q.length,
-        ohne = 0,
-        neu = 0,
+    let ohne = 0,
+      neu = 0,
+      n = 0;
+    const genug = () => gute(k) >= SEITE,
+      eine = q => (
+        n++,
+        hole(q.adr).then(
+          j => void (neu += nimm(k, lies[q.bei](j))),
+          () => void ohne++
+        )
+      );
+    // Commons, its two questions side by side; once there are enough, who is late is not waited for
+    await new Promise(gut => {
+      const C = Q.filter(q => q.bei === 'commons').map(eine);
+      let offen = C.length,
         t = 0;
-      const fertig = () => (clearTimeout(t), gut());
-      for (const q of Q)
-        hole(q.adr)
-          .then(j => void (neu += nimm(k, lies[q.bei](j))))
-          .catch(() => void ohne++)
-          .then(() => {
-            if (--offen) return void (!t && gute(k) >= SEITE && (t = setTimeout(fertig, NACHZUG)));
-            k.leer = !neu && !ohne;
-            if (ohne === Q.length && !k.L.length) return schlecht(new Error('Bildsuche: niemand antwortet'));
-            fertig();
-          });
+      for (const p of C) p.then(() => (--offen ? !t && genug() && (t = setTimeout(gut, NACHZUG)) : (clearTimeout(t), gut()))); // prettier-ignore
     });
+    for (const q of Q.filter(e => e.bei === 'openverse')) if (!genug() && Date.now() >= pause) await eine(q);
+    k.leer = !neu && !ohne;
+    if (ohne === n && !k.L.length) throw new Error('Bildsuche: niemand antwortet');
   }
   async function suche(wort, { seite = 1 } = {}) {
     const F = frage(wort);
