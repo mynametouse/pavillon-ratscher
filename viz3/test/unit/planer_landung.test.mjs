@@ -26,7 +26,7 @@ const TEST = setz('test', 'https://beispiel.example/'),
 test('name and domain stand in one file, and nowhere else on the page', () => {
   assert.deepEqual(Object.keys(MARKE), ['name', 'adresse']);
   assert.ok(MARKE.name && (!MARKE.adresse || /^https:\/\/[^/]+$/.test(MARKE.adresse)));
-  for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f).replace(/Der Gartenplaner, der/g, '').replace(/Ein Gartenplaner, der/g, ''), new RegExp(MARKE.name + '\\b'), f); // prettier-ignore
+  for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f), new RegExp(MARKE.name + '\\b'), f);
   assert.ok(SEITE.includes(`<a class="marke" href="./">${MARKE.name}</a>`));
 });
 

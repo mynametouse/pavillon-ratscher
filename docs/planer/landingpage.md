@@ -51,26 +51,27 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 
 **Was Tester davon haben** (stimmt heute schon): Der Garten gehört ihnen, mit einem Konto planen sie nach dem Test weiter. Sie drucken ihren Plan. Und sie bestimmen mit, was als Nächstes besser wird. Vorschlag, den nur Falko machen kann: Wer mittestet, nutzt den Planer auch später kostenlos.
 
-## Der Name
+## Der Name: Plotanica
 
-Falko, 1.1.2027, 20:37, zu den ersten, rein deutschen Vorschlägen: „sollte ein Name sein, der auf Deutsch, Englisch und auch in anderen Sprachen irgendwie funktioniert, als Akronym zum Beispiel oder als einfach gut klingendes Wort.“
+**Von Falko am 1.1.2027 um 21:48 auf einer Karte gewählt, seitdem in `marke.json`.** Gesprochen plo-**ta**-ni-ka. Es fehlen noch der Blick ins amtliche Register (unten, zwei Minuten) und danach die Domain. Bis dahin lässt er sich mit einer Zeile tauschen.
+
+Was er sich wünschte, 20:37, zu den ersten, rein deutschen Vorschlägen: „sollte ein Name sein, der auf Deutsch, Englisch und auch in anderen Sprachen irgendwie funktioniert, als Akronym zum Beispiel oder als einfach gut klingendes Wort.“
 
 **21:26 gewählt: Miradiso. 21:32 zurückgenommen:** Lidl verkauft Bettwäsche, Matratzen und Stoffe als [Meradiso](https://trademarks.justia.com/owners/lidl-stiftung-co-kg-3356620/page3), international eingetragen seit 2011. Ein Buchstabe Unterschied, gesprochen fast gleich, und schon die Websuche nach „Miradiso“ brachte Matratzen. Die Suche nach genau dem Wort hatte das nicht gezeigt. Seitdem wird jeder Vorschlag zuerst mit den Marken verglichen, die man kennt (`python3 .claude/skills/landingpage/nah.py <Name> …`).
 
-**Seit 21:42 liegt eine neue Karte bei Falko**, Bild: Projektdateien, `planer/landingpage/namen-neu.jpg`.
+**Die zweite Auswahl**, 21:42 (Bild: Projektdateien, `planer/landingpage/namen-neu.jpg`):
 
 | | Name | Woraus | Was dagegen spricht |
 |---|---|---|---|
-| **1** | **Plotanica** (plo-**ta**-ni-ka) | *plot*, englisch für Grundstück und Beet, in Tschechien und der Slowakei der Zaun, und Botanica. Man „plottet“ auch Pläne | „Plot“ sagt auf Deutsch nicht jedem etwas. Ähnlich: Botanica (Raumdüfte von Air Wick), Plantonica (Sportgetränke, USA), Plotera (kleine Garten-App aus Australien) |
+| **gewählt** | **Plotanica** | *plot*, englisch für Grundstück und Beet, in Tschechien und der Slowakei der Zaun, und Botanica. Man „plottet“ auch Pläne | „Plot“ sagt auf Deutsch nicht jedem etwas. Ähnlich: Botanica (Raumdüfte von Air Wick), Plantonica (Sportgetränke, USA), Plotera (kleine Garten-App aus Australien) |
 | 2 | Pratolino (pra-to-**li**-no) | der [Garten der Medici](https://www.visittuscany.com/en/attractions/pratolino-medici-park/) bei Florenz, Welterbe, berühmt für Grotten und Brunnen | Ein Ort: Im Netz kommt zuerst der Park |
 | 3 | Gartiamo (gar-ti-**a**-mo) | Garten und *ti amo* | Außerhalb des Deutschen hört man den Garten nur halb. Ähnlich: Giardimo (Gartenmöbel, Hausmarke von Galaxus), Italiamo (Lebensmittel von Lidl) |
-| | Bei Miradiso bleiben | | Auf Risiko, siehe oben |
 
 Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenplaner“ allein heißen alle, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen.
 
-**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei sind als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
+**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
 
-**Die amtlichen Register muss ein Mensch ansehen, bevor die Domain gekauft wird:** DPMAregister verbietet Programmen das Lesen, die EUIPO verlangt dafür ein Konto. Es dauert zwei Minuten: [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) öffnen, Feld „Marke“, „Recherche starten“, zweimal: erst der ganze Name, dann mit Platzhaltern für Ähnliches (`?lotani?a`, `?ratolin?`, `?artiamo?`). Dort stehen deutsche Marken, Marken der EU und internationale, die hier gelten ([DPMA](https://dpma.de/docs/dpma/veroeffentlichungen/flyer/recherchemarken_dt.pdf)). Gefährlich ist, was gleich oder ähnlich klingt **und** Software, Gartenplanung oder Gartenbau schützt (Klassen 9, 42, 44), dazu alles sehr Bekannte. Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](https://dpma.de/marken/markenrecherche/index.html). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen. Eine eigene deutsche Marke kostet [290 €](https://www.dpma.de/en/service/fees/trade-mark-fees) für drei Klassen; das ist Falkos Entscheidung und eilt nicht.
+**Die amtlichen Register muss ein Mensch ansehen, bevor die Domain gekauft wird:** DPMAregister verbietet Programmen das Lesen, die EUIPO verlangt dafür ein Konto. Es dauert zwei Minuten: [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) öffnen, Feld „Marke“, „Recherche starten“, zweimal: erst `Plotanica`, dann mit Platzhaltern für Ähnliches `?lotani?a`. Falko schickt ein Bild der Treffer, gelesen wird es hier. Dort stehen deutsche Marken, Marken der EU und internationale, die hier gelten ([DPMA](https://dpma.de/docs/dpma/veroeffentlichungen/flyer/recherchemarken_dt.pdf)). Gefährlich ist, was gleich oder ähnlich klingt **und** Software, Gartenplanung oder Gartenbau schützt (Klassen 9, 42, 44), dazu alles sehr Bekannte. Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](https://dpma.de/marken/markenrecherche/index.html). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen. Eine eigene deutsche Marke kostet [290 €](https://www.dpma.de/en/service/fees/trade-mark-fees) für drei Klassen; das ist Falkos Entscheidung und eilt nicht.
 
 **Noch in Reserve** (.de und .com frei, 1.1.2027): Botaniamo (Botanik und *ti amo*), Edenorama.
 
@@ -100,8 +101,8 @@ Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es �
 
 | | Was | Wer |
 |---|---|---|
-| 1 | Name wählen, im Register nachsehen, Domain registrieren (die zwei Abschnitte darüber) | Falko |
-| 2 | Den Zweig `planer/startseite` hereinnehmen; Name und Domain in `marke.json` eintragen; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
+| 1 | Im Register nach „Plotanica“ sehen, dann die Domain registrieren (die zwei Abschnitte darüber) | Falko |
+| 2 | Den Zweig `planer/startseite` hereinnehmen, der Name steht darin schon; `adresse` in `marke.json` eintragen, sobald die Domain da ist; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
 | 3 | Die Domain bei Cloudflare an das Projekt `mein-gartenplaner` hängen (Schritte 2 bis 4 darüber) | Falko, der Ratscher-Chat hilft |
 | 4 | Impressum und den neuen Absatz der Datenschutzseite lesen und gutheißen | Falko |
 | 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
