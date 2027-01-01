@@ -85,6 +85,38 @@ export const BAUORTE = (() => {
       return true;
     };
   // ---------------- where one could sit ----------------
+  // some cells that hang together, as the largest rectangles that lie in them; what fills its own rectangle well enough stays as it is
+  function gerades(Q, nx, v) {
+    const X = Q.map(c => c % nx),
+      Z = Q.map(c => (c / nx) | 0),
+      [x0, z0] = [X.reduce((a, b) => min(a, b)), Z.reduce((a, b) => min(a, b))],
+      [b, t] = [X.reduce((a, b) => max(a, b)) - x0 + 1, Z.reduce((a, b) => max(a, b)) - z0 + 1];
+    if (Q.length > 0.5 * b * t) return [Q];
+    const A = new Uint8Array(b * t),
+      L = [];
+    for (let i = 0; i < Q.length; i++) A[(Z[i] - z0) * b + X[i] - x0] = 1;
+    while (L.length < 4) {
+      const H = new Int32Array(b); // (how many cells there are above each other up to this row)
+      let g = null;
+      for (let k = 0; k < t; k++) {
+        for (let i = 0; i < b; i++) H[i] = A[k * b + i] ? H[i] + 1 : 0;
+        for (let i = 0; i < b; i++)
+          for (let j = i, h = H[i]; j < b && h; j++) {
+            h = min(h, H[j]);
+            if (!g || h * (j - i + 1) > g.q) g = { q: h * (j - i + 1), i, j, k, h };
+          }
+      }
+      if (!g || g.q * v * v < 0.12 || min(g.j - g.i + 1, g.h) * v < 0.24) break;
+      const q = [];
+      for (let k = g.k - g.h + 1; k <= g.k; k++)
+        for (let i = g.i; i <= g.j; i++) {
+          A[k * b + i] = 0;
+          q.push((k + z0) * nx + i + x0);
+        }
+      L.push(q);
+    }
+    return L.length ? L : [Q];
+  }
   // a level face, as high as a seat, air above it. Slats lie apart: a gap as narrow as that belongs to it
   const HOCH = [0.26, 0.68],
     LUFT = 0.72;
@@ -142,11 +174,14 @@ export const BAUORTE = (() => {
         }
       }
       if (Q.length * R.v * R.v < 0.075) continue;
-      const P = Q.map(c => [R.o[0] + ((c % nx) + 0.5) * R.v, R.o[2] + (((c / nx) | 0) + 0.5) * R.v]),
-        y = Q.map(c => Z[c]).sort((a, b) => a - b)[Q.length >> 1],
-        n = {};
-      for (const c of Q) if (A[c]) n[A[c]] = (n[A[c]] || 0) + 1;
-      F.push({ Q, P, y, m: [0, 1].map(e => P.reduce((s, p) => s + p[e], 0) / P.length), art: Object.entries(n).sort((a, b) => b[1] - a[1])[0][0] }); // prettier-ignore
+      // (a bench that goes round a corner, a bench and the shelf beside it: as many faces as it has straight pieces)
+      for (const q of gerades(Q, nx, R.v)) {
+        const P = q.map(c => [R.o[0] + ((c % nx) + 0.5) * R.v, R.o[2] + (((c / nx) | 0) + 0.5) * R.v]),
+          y = q.map(c => Z[c]).sort((a, b) => a - b)[q.length >> 1],
+          n = {};
+        for (const c of q) if (A[c]) n[A[c]] = (n[A[c]] || 0) + 1;
+        F.push({ Q: q, P, y, m: [0, 1].map(e => P.reduce((s, p) => s + p[e], 0) / P.length), art: Object.entries(n).sort((a, b) => b[1] - a[1])[0][0] }); // prettier-ignore
+      }
     }
     return F;
   }
@@ -191,18 +226,32 @@ export const BAUORTE = (() => {
     const T = tische(R, unten),
       TZ = new Set(T.flatMap(t => t.Q));
     return flaechen(R, unten).map(f => {
-      const L = lehne(R, f, TZ);
+      const L = lehne(R, f, TZ),
+        // (along which of its sides is it longer? One looks across it)
+        quer = () => {
+          let best = null;
+          for (let w = 0; w < 12; w++) {
+            const a = (w * PI) / 12,
+              q = gerade([Math.sin(a), Math.cos(a)]),
+              [u, o] = reicht(f, q);
+            if (!best || o - u < best.b - 0.02) best = { b: o - u, q };
+          }
+          return best.q;
+        },
+        fuellt = r => {
+          const [[a, b], [c, d]] = [reicht(f, [r[1], -r[0]]), reicht(f, r)];
+          return (f.Q.length * R.v * R.v) / ((b - a + R.v) * (d - c + R.v));
+        };
       let r = L && gerade([-L.r[0], -L.r[1]]);
+      if (r && fuellt(r) < 0.55) {
+        // (a bench in a corner has a wall behind it and one beside it: it looks away from the one behind)
+        const q = quer(),
+          s = q[0] * r[0] + q[1] * r[1];
+        if (abs(s) > 0.25 && fuellt(q) > 0.7) r = s < 0 ? [-q[0], -q[1]] : q;
+      }
       if (!r) {
-        // (no back: along which of its sides is it longer? One looks across it – to the table, or else to the front)
-        let best = null;
-        for (let w = 0; w < 12; w++) {
-          const a = (w * PI) / 12,
-            q = gerade([Math.sin(a), Math.cos(a)]),
-            [u, o] = reicht(f, q);
-          if (!best || o - u < best.b - 0.02) best = { b: o - u, q };
-        }
-        r = best.q;
+        // (no back: to the table, or else to the front)
+        r = quer();
         const t = T.map(t => ({ t, d: hypot(t.m[0] - f.m[0], t.m[1] - f.m[1]) - hypot(t.b, t.t) / 2 })).filter(q => q.d < 0.75).sort((a, b) => a.d - b.d)[0], // prettier-ignore
           s = t ? (t.t.m[0] - f.m[0]) * r[0] + (t.t.m[1] - f.m[1]) * r[1] : r[1] * 10 + r[0];
         if (s < 0) r = [-r[0], -r[1]];

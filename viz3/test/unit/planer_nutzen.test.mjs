@@ -87,6 +87,15 @@ test('one sits where a seat is: on a bench, on chairs that look to their table, 
     assert.deepEqual(N(id, was).filter(u => u.art !== 'licht'), [], id);
 });
 
+test('a bench in a corner looks away from the wall behind it, and is as high as it is over the floor it stands on', () => {
+  const L = BAUTUN.nutzen(kennt(muster('kubus-sauna')).orte, 'sauna').nutzen.filter(u => u.art === 'sitzen');
+  assert.ok(L.length >= 3 && L.every(u => u.yaw === 0), JSON.stringify(L));
+  // (a real answer: a wagon whose floor is 80 cm over the ground)
+  const w = lies(fs.readFileSync(new URL('../../extra/planer-ideen-ki/antworten/schaeferwagen.json', import.meta.url), 'utf8')), // prettier-ignore
+    S = BAUTUN.nutzen(kennt(w).orte, 'wagen').nutzen.filter(u => u.art === 'sitzen');
+  assert.ok(S.length && S.every(u => u.eye > 1.9 && u.eye < 2.3), JSON.stringify(S));
+});
+
 test('into every house of the pattern book one gets through its door, and through no wall', () => {
   const HAUS = ['gewaechshaus', 'haus-giebel', 'haus-pult', 'haus-traufe', 'kubus-buero', 'kubus-sauna', 'kubus-zimmer', 'fasssauna', 'schuppen-pult', 'wagen']; // prettier-ignore
   for (const id of HAUS) {
@@ -246,6 +255,36 @@ test('under a roof without walls one walks as it is: an arch, a pergola, a pavil
   // (and a post is a post)
   const g = BAUTUN.gang(kennt(muster('pergola')).orte);
   assert.ok(!geht(g, [-3, -1.3], [3, -1.3]).da || !geht(g, [-3, 1.3], [3, 1.3]).da, 'through the posts of the pergola');
+});
+
+test('a gate opens, a panel of a fence does not; over a bridge one walks on its boards', () => {
+  for (const [id, n] of [
+    ['tor-holz', 1],
+    ['tor-eisen', 1],
+    ['tor-feld', 1],
+    ['tor-einfahrt', 2],
+  ]) {
+    // prettier-ignore
+    const k = kennt(muster(id)),
+      g = BAUTUN.gang(k.orte, 'gartentor');
+    assert.equal(g.tueren.length, n, id);
+    for (const t of g.tueren) durch(g, t, id, 0.8);
+    assert.equal(g.tueren[0].name, 'Tor');
+    assert.equal(BAUTUN.gang(k.orte, 'holzzaun'), null, 'whoever calls it a fence has a fence');
+    // all that hangs between the posts is its leaf
+    const { E } = gebaut(k),
+      B = E.L.filter(t => t.teil);
+    assert.equal(new Set(B.map(t => t.teil)).size, n, id);
+    for (const s of k.H.schnitte) assert.deepEqual(drin(E, s), [], id);
+  }
+  assert.ok(!kennt(muster('zaun-latten')).orte.gang, 'a fence');
+  const b = BAUTUN.gang(kennt(muster('bruecke')).orte, 'bruecke');
+  assert.ok(b && !b.tueren.length);
+  const o = geht(b, [2, 0], [0, 0]),
+    d = geht(b, [2, 0], [-2, 0]);
+  assert.ok(o.da && o.h > 0.35 && o.h < 0.5, 'on its middle one stands high: ' + o.h);
+  assert.ok(d.da && d.h === 0, `and comes down again at ${d.x.toFixed(2)}`);
+  assert.equal(BAUTUN.gang(kennt(muster('bruecke')).orte, 'bank'), null, 'a bench is not climbed');
 });
 
 test('what nobody can go into stays a block, and so does a house one has made into a model', () => {

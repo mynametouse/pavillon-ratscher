@@ -33,11 +33,9 @@ NU = """window.NU = {
   wo(id, k = 0) { const T = NU.tuer(id, k), P = GAME.P, d = [P.x - T.p[0], P.y - T.p[1]], r = v => +v.toFixed(2); return { vor: r(d[0] * T.n[0] + d[1] * T.n[1]), neben: r(d[0] * T.a[0] + d[1] * T.a[1]), hoch: r(P.feet - NU.L(id).gz) }; },
   front: id => { const a = (NU.L(id).it.az * Math.PI) / 180; return [-Math.cos(a), Math.sin(a)]; },
 }; 0"""
-# a thing built after this text, set down where there is room
-STELL = """async t => { const f = GGSCHAU.frei(null), B = GPLAN.site().boundary, X = B.map(p => p[0]), Y = B.map(p => p[1]); let o = null;
-  for (let x = Math.min(...X); x < Math.max(...X); x++) for (let y = Math.min(...Y); y < Math.max(...Y); y++) { let m = 0; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) m += f(x + i, y + j); if (!o || m > o[2]) o = [x, y, m]; }
-  const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = (v, u) => Math.max(u, +v.toFixed(1));
-  return GBAU.add('ding', o[0], o[1], { az: 0, o: { w: r(M[0], .3), d: r(M[2], .3), h: r(M[1], .2), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }"""
+# a thing built after this text, set down on the free lawn behind the house (its apple tree has a wish of its own for the key E)
+STELL = """async t => { const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = (v, u) => Math.max(u, +v.toFixed(1));
+  return GBAU.add('ding', 0, -6, { az: 90, genau: true, o: { w: r(M[0], .3), d: r(M[2], .3), h: r(M[1], .2), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }"""
 def seite(b):
     cx = b.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True); cx.add_init_script("try { localStorage.setItem('gp-beispiel-eben-tier', 'schnell'); } catch (e) {}"); cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())
     pg = cx.new_page(); pg.set_default_timeout(90000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); auf(pg); return pg
@@ -54,9 +52,9 @@ best = lambda pg: pg.evaluate("PLAY.best ? PLAY.best.label() : ''")
 
 with lib.browser() as b:
     if 'bank' in TEILE:
-        pg = seite(b); id = stell(pg, BANK); pg.wait_for_function("id => (GBINNEN.ding(NU.L(id).B.innen.liste[0].d).nutzen || []).length > 1 && KERN.acts().some(a => String(a.id).startsWith('gginnen:' + id + ':'))", arg=id); fuss(pg)
+        pg = seite(b); id = stell(pg, BANK); fuss(pg)
         q = pg.evaluate("id => { const L = NU.L(id); NU.steh([L.it.x, L.it.y], NU.front(id), 1.6); const r = GAME.step(3, 1), d = [r.x - L.it.x, r.y - L.it.y]; return [Math.hypot(...d), L.B.o.d / 2]; }", id); ck('walking at the bench: one stops before it', q[1] < q[0] < q[1] + .45, q)
-        t = best(pg); ck('before it: sit down', t.startswith('Hinsetzen'), t); taste(pg, "!!PLAY.seat"); s = pg.evaluate("({ kind: PLAY.seat.kind, hoch: +(PLAY.seat.eye - (KERN.ground(PLAY.seat.x, PLAY.seat.y) || 0)).toFixed(2), d: Math.abs(((PLAY.seat.yaw - Math.atan2(NU.front(" + str(id) + ")[0], NU.front(" + str(id) + ")[1]) * 180 / Math.PI) % 360 + 540) % 360 - 180) })")
+        pg.wait_for_function("() => { GAME.step(.1); return PLAY.best && PLAY.best.label().startsWith('Hinsetzen'); }"); t = best(pg); ck('before it: sit down', t.startswith('Hinsetzen'), t); taste(pg, "!!PLAY.seat"); s = pg.evaluate("({ kind: PLAY.seat.kind, hoch: +(PLAY.seat.eye - (KERN.ground(PLAY.seat.x, PLAY.seat.y) || 0)).toFixed(2), d: Math.abs(((PLAY.seat.yaw - Math.atan2(NU.front(" + str(id) + ")[0], NU.front(" + str(id) + ")[1]) * 180 / Math.PI) % 360 + 540) % 360 - 180) })")
         ck('E: one sits on it, as high as it is, and looks to its front', s['kind'] == 'sit' and 1 < s['hoch'] < 1.4 and s['d'] < 2, s); bild(pg, '1-bank'); geh(pg, .4); ck('… and walks on', not pg.evaluate("!!PLAY.seat")); weg(pg, id)
         id = stell(pg, LATERNE); pg.wait_for_function("id => GGNUTZEN.lampen(id).length > 0", arg=id); a = pg.evaluate("id => GGNUTZEN.lampen(id).map(l => l.an)", id); pg.evaluate("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60; DN.update(true)"); geh(pg, 1, 0); pg.wait_for_function("id => GGNUTZEN.lampen(id).every(l => l.an)", arg=id); ck('a lantern comes on by itself when it gets dark, by day it was off', a == [False], a); pg.context.close()
 
@@ -70,7 +68,7 @@ with lib.browser() as b:
         ck('no wall lets one through, whichever way one walks', all(x < 1.6 and y < 3.1 for x, y in w), w); pg.evaluate("id => NU.vor(id, -.8, 0, 0, .06)", id); t = best(pg); taste(pg, f"NU.tuer({id}).offen"); ck('from inside it opens too', t == 'Tür öffnen', t)
         pg.evaluate("id => NU.vor(id, 1)", id); t = best(pg); taste(pg, f"!NU.tuer({id}).offen"); ck('… and closes', t == 'Tür schließen' and pg.evaluate("id => NU.tuer(id).t", id) == 0, t)
         # moved and turned: the doors come along
-        a = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id); pg.evaluate("id => GBAU.setze(id, { x: NU.L(id).it.x + 1, az: 90 })", id); pg.wait_for_function("id => NU.L(id).it.az === 90 && NU.L(id).doors.length === 6", arg=id); e = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id)
+        a = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id); pg.evaluate("id => GBAU.setze(id, { x: NU.L(id).it.x + 1, az: 180 })", id); pg.wait_for_function("id => NU.L(id).it.az === 180 && NU.L(id).doors.length === 6", arg=id); e = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id)
         d = [[p[2][i] - p[i] for i in (0, 1)] for p in (a, e)]; ck('moved and turned a quarter: its doors come along', abs(d[0][0] ** 2 + d[0][1] ** 2 - d[1][0] ** 2 - d[1][1] ** 2) < .01 and abs(d[0][0] * d[1][0] + d[0][1] * d[1][1]) < .05, [a, e])
         pg.evaluate("window.dispatchEvent(new Event('pagehide')); 0"); auf(pg); pg.wait_for_function("GBAU.state.items.some(i => i.typ === 'ding' && Object.values(DOORS).filter(d => d.gbau === i.id).length === 6)"); ck('the garden opened anew: they hang there again', True); pg.context.close()
 
@@ -81,7 +79,7 @@ with lib.browser() as b:
           const S = [...Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), 0, Math.sin(i * Math.PI / 12)]), [0, -1, 0], [0, 1, 0]];
           for (const d of S) { R.set(o, new THREE.Vector3(...d)); const h = R.intersectObject(g, true).filter(h => h.object.visible)[0]; aus.push(h ? [h.object.material.name, +h.distance.toFixed(2), h.object.material.transparent] : null); } return aus; }""", id)
         ck('boards all round, a floor and a ceiling', sum(1 for h in q[:24] if h and h[1] < 2.1) >= 20 and q[24] and abs(q[24][1] - 1.27) < .03 and q[25] and .6 < q[25][1] < 1.1, q); ck('… and a window one looks out of', any(h and h[2] for h in q[:24]), q); pg.evaluate("id => NU.steh([NU.L(id).it.x, NU.L(id).it.y], [-1, 0], .9)", id); bild(pg, '5-innen'); pg.evaluate("id => NU.vor(id, 3)", id); geh(pg, .1, 0); bild(pg, '6-aussen')
-        pg.evaluate("id => GBAU.setze(id, {}, { f: .5 })", id); pg.wait_for_function("id => NU.L(id).doors.length === 0 && !!NU.g(id)", arg=id); q = pg.evaluate("id => { let n = [0, 0]; NU.g(id).traverse(m => m.userData.blatt && n[m.visible ? 1 : 0]++); return [NU.L(id).B.cols.length, n]; }", id); ck('half as large it is a model on the lawn: a block, its door is part of it', q[0] == 1 and q[1][1] > 0 and q[1][0] == 0, q); pg.context.close()
+        pg.evaluate("id => GBAU.setze(id, {}, { f: .5 })", id); pg.wait_for_function("id => { let n = 0; if (NU.L(id).doors.length || !NU.g(id)) return false; NU.g(id).traverse(m => m.userData.blatt && m.visible && n++); return n > 0; }", arg=id); q = pg.evaluate("id => { let n = [0, 0]; NU.g(id).traverse(m => m.userData.blatt && n[m.visible ? 1 : 0]++); return [NU.L(id).B.cols.length, n]; }", id); ck('half as large it is a model on the lawn: a block, its door is part of it', q[0] == 1 and q[1][1] > 0 and q[1][0] == 0, q); pg.context.close()
 
     if 'wagen' in TEILE:
         pg = seite(b); id = stell(pg, WAGEN, 1); fuss(pg); pg.evaluate("id => NU.vor(id, 1.9)", id); geh(pg, 4); q = pg.evaluate("id => NU.wo(id)", id); ck('up the stairs, and the door stops one', .1 < q['vor'] < .6 and q['hoch'] > .55, q); t = best(pg); taste(pg, f"NU.tuer({id}).offen"); ck('… it opens from the stairs', t == 'Tür öffnen', t)

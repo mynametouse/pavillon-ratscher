@@ -92,7 +92,7 @@ export const BAUTUN = (() => {
         return { key: q.teil, x: r3(q.at[0] * kx), y: r3(q.at[1] * ky), dreh: r3((Math.atan2(a[1], a[0]) * 180) / PI), w: r3(q.b * l), z0: r3(q.at[2] * kz), z1: r3((q.at[2] + q.h) * kz), sign: a[0] * q.nach[1] - a[1] * q.nach[0] > 0 ? 1 : -1, ...(q.schiebt ? { schiebt: r3(q.schiebt * l) } : {}) }; // prettier-ignore
       });
     // (made so small that nobody fits through its door, or under its roof: a model on the lawn)
-    if (g.hoch * kz < 1.72 || tueren.some(q => q.w < 0.46 || q.z1 - q.z0 < 1.5)) return null;
+    if (g.hoch * kz < 1.72 || tueren.some(q => q.w < 0.46 || (!g.tor && q.z1 - q.z0 < 1.5))) return null;
     return { fest: g.fest.map(recht), boeden: g.boeden.map(recht), tueren: g.tor || was === 'gartentor' ? tueren.map(q => ({ ...q, name: 'Tor' })) : tueren }; // prettier-ignore
   }
   return { nutzen, gang };

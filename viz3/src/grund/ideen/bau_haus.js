@@ -756,13 +756,14 @@ export const BAUHAUS = (() => {
         ring.push([m[0] + f.u[0] * a + f.n[0] * b, m[1] + f.u[1] * a + f.n[1] * b, oben(a * 0.985, b * 0.985)]);
       }
     }
-    const gross = K.K.filter(k => k.T.length && k.art !== 'plant').sort((p, q) => q.q - p.q || (q.box[3] - q.box[0]) * (q.box[4] - q.box[1]) * (q.box[5] - q.box[2]) - (p.box[3] - p.box[0]) * (p.box[4] - p.box[1]) * (p.box[5] - p.box[2]))[0]; // prettier-ignore
+    const gross = K.K.filter(k => k.T.length && k.art !== 'plant').sort((p, q) => (q.box[3] - q.box[0]) * (q.box[4] - q.box[1]) * (q.box[5] - q.box[2]) - (p.box[3] - p.box[0]) * (p.box[4] - p.box[1]) * (p.box[5] - p.box[2]))[0]; // prettier-ignore
     return {
+      z,
       ring,
       m: [...m, oben(0, 0)],
       h: z.h,
       waende,
-      boden: boden ? z.h + 0.03 : null,
+      boden: boden ? z.h + 0.06 : null,
       wer: gross.i,
       art: gross.art,
     };
@@ -907,7 +908,7 @@ export const BAUHAUS = (() => {
       H,
       haut: I,
       schnitte,
-      boden: T.length ? T[0].z.h : 0,
+      boden: T.length ? ((I.find(i => i.z === T[0].z) || {}).boden ?? T[0].z.h) : 0,
       mats: I.length ? STOFF : {},
       trenne: (_, i) => wer.get(i) || '',
       gang: {
