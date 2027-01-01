@@ -132,7 +132,7 @@ export const IDKI = (() => {
   }
 
   // (what comes next is seen without looking for it: the window of a telephone is low. It is drawn in the next frame)
-  const rueck = s => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen ' + s)?.scrollIntoView({ block: 'nearest' }))); // prettier-ignore
+  const rueck = (s, block = 'nearest') => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen ' + s)?.scrollIntoView({ block }))); // prettier-ignore
 
   // ---------------- there ----------------
   const schreibe = async was => {
@@ -297,7 +297,8 @@ export const IDKI = (() => {
       Object.assign(U, LEER, { v: H.S.v, auf: true });
       H.neu();
       bereite();
-      rueck('.gp-id-ki');
+      // (taller than what a telephone shows of the window: from its beginning, so that the first step is in sight)
+      rueck('.gp-id-ki', 'start');
     } else if (w === 'kizu') ((U.auf = false), H.neu());
     else if (w === 'kikopie') kopiere('beides');
     else if (w === 'kibild') kopiere('bild');
@@ -319,7 +320,7 @@ export const IDKI = (() => {
 .gp-id-kiauf{display:grid;gap:3px;padding:10px 13px 11px;border:1.5px solid var(--larch);border-radius:12px;background:color-mix(in srgb,var(--larch) 9%,var(--paper));color:var(--ink);font:400 12.5px/1.4 var(--f-body);text-align:left;cursor:pointer}
 .gp-id-kiauf b{font:600 14px/1.3 var(--f-body)}
 .gp-id-kiauf:hover{background:color-mix(in srgb,var(--larch) 17%,var(--paper))}
-.gp-id-ki{position:relative;padding:12px 14px 12px;border:1.5px solid var(--larch);border-radius:12px;background:var(--gg-feld);font:400 13px/1.5 var(--f-body)}
+.gp-id-ki{position:relative;scroll-margin-top:10px;padding:12px 14px 12px;border:1.5px solid var(--larch);border-radius:12px;background:var(--gg-feld);font:400 13px/1.5 var(--f-body)}
 .gp-id-ki>b{font:600 14px/1.3 var(--f-body)}
 #gpideen .gp-id-ki p{margin:8px 0 0}
 .gp-id-ki .b{height:clamp(96px,20vh,170px);margin-top:9px;border-radius:9px;background:#eeeeec;overflow:hidden}
