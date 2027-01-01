@@ -767,9 +767,12 @@ export const GGBEST = (() => {
   const RC = new THREE.Raycaster(),
     NDC = new THREE.Vector2();
   // v27-ferne: the pointer's ray; on foot with the mouse caught it is what the middle of the picture shows
+  // (the garden's own picture only: a window may hold a canvas too, and a click into that one is no click on the garden behind it)
   function strahl(e, ueberall) {
     const el =
-      e.target && e.target.closest && !ueberall ? e.target.closest('canvas') : document.querySelector('#stage canvas');
+      e.target && e.target.closest && !ueberall
+        ? e.target.closest('#stage canvas')
+        : document.querySelector('#stage canvas');
     if (!el) return false;
     const r = el.getBoundingClientRect(),
       mitte = P.mode === 'walk' && !!document.pointerLockElement;

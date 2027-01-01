@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
 import { $, cam, OFFLINE, R, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { DIRTY, LOAD, LOADLOG, markDirty, VEG } from '../core/assets.js';
 import { STREAM } from '../garden/stream_geo.js';
@@ -149,19 +150,24 @@ function frame0(now) {
       }
       if (window.VEG) VEG.update(cam.position);
       renderFrame('motion');
+      HAEPPCHEN.gemalt();
       if (film) window.GGFILM.bild();
       if (window.STANDBILD) STANDBILD.halt(); // standbild (render/standbild.js): the view moves – the average starts anew
       DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = true;
       PERF.js += performance.now() - t0;
       PERF.n++;
-    } else if (now - MOTION.lastStill > Math.max([33, 45, 60][MOTION.level] || 90, MOTION.stillMs * 2.5)) {
+    } else if (
+      now - MOTION.lastStill >
+      Math.max([33, 45, 60][MOTION.level] || 90, MOTION.stillMs * 2.5, HAEPPCHEN.ruht())
+    ) {
       // V17g: figures walking while the view stands still – as often as this graphics card manages moving frames (it was 11 a second at
       // most on every card: Hubert walked in jerks)
       if (window.VEG) VEG.update(cam.position);
       // standbild (render/standbild.js): drawn as a sample of the still picture – one more for the average when only something animated
       // asked (the water's ripples), anew after a change
       if (!(window.STANDBILD && STANDBILD.still(now, !MOTION.stillDue && !DIRTY.echt))) renderFrame('still');
+      HAEPPCHEN.gemalt();
       DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = false;
       MOTION.lastStill = now;
@@ -169,10 +175,11 @@ function frame0(now) {
   } else if (MOTION.stillDue && now - MOTION.lastMove >= 160) {
     const t0 = performance.now();
     if (!(window.STANDBILD && STANDBILD.still(now, false))) renderFrame('still'); // standbild: sample 0 of the still picture
+    HAEPPCHEN.gemalt();
     MOTION.stillDue = false;
     MOTION.lastStill = now;
     MOTION.stillMs = MOTION.stillMs * 0.7 + (performance.now() - t0) * 0.3;
-  } else if (window.STANDBILD) STANDBILD.weiter(now); // standbild: nothing asked for a frame – one more sample while the view stands
+  } else if (window.STANDBILD && !HAEPPCHEN.an) STANDBILD.weiter(now); // standbild: nothing asked for a frame – one more sample while the view stands
   requestAnimationFrame(frame);
 }
 // safety net: if continuous motion stays far below 20 fps during the first minute, step down one tier once and say so (no silent resolution changes)
